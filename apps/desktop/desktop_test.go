@@ -68,3 +68,31 @@ func TestValidationHelpers(t *testing.T) {
 		t.Fatal("unexpected external URL validation result")
 	}
 }
+
+func TestNormalizeInstallTargets(t *testing.T) {
+	report := PreflightReport{
+		OK: false,
+		Checks: []RuntimeCheckItem{
+			{ID: "node", OK: false},
+			{ID: "shell", OK: false},
+		},
+	}
+	got := normalizeInstallTargets(nil, report)
+	if len(got) != 3 || got[0] != "node" || got[1] != "pi" || got[2] != "shell" {
+		t.Fatalf("unexpected target order: %v", got)
+	}
+	ordered := normalizeInstallTargets([]string{"shell", "pi", "node"}, report)
+	if len(ordered) != 3 || ordered[0] != "node" || ordered[1] != "pi" || ordered[2] != "shell" {
+		t.Fatalf("expected dependency order node->pi->shell, got %v", ordered)
+	}
+}
+
+func TestInstallCommandsFor(t *testing.T) {
+	cmds := installCommandsFor("windows", "cn")
+	if cmds["node"] == "" || cmds["shell"] == "" {
+		t.Fatalf("expected windows node and shell commands: %+v", cmds)
+	}
+	if cmds["pi"] != "npm install -g @earendil-works/pi-coding-agent --registry="+cnNpmRegistry {
+		t.Fatalf("unexpected cn pi command: %q", cmds["pi"])
+	}
+}

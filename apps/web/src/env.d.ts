@@ -38,10 +38,61 @@ interface DesktopUpdateState {
   updatedFrom?: string
 }
 
+interface DesktopRuntimeCheckItem {
+  id: "node" | "pi" | "pi-exports" | "session-version" | "shell"
+  ok: boolean
+  summary: string
+  detail?: string
+}
+
+interface DesktopRuntimePreflightReport {
+  ok: boolean
+  nodeVersion?: string
+  nodePath?: string
+  pi?: {
+    packageDir: string
+    nodeModulesDir: string
+    version: string
+    source: string
+  }
+  sessionVersion?: number
+  checks: DesktopRuntimeCheckItem[]
+}
+
+interface DesktopRuntimeLogLine {
+  level: "cmd" | "info" | "ok" | "error"
+  text: string
+  target?: string
+}
+
+interface DesktopRuntimeState {
+  report: DesktopRuntimePreflightReport
+  installing: boolean
+  activeTarget?: string
+  progress: number
+  mirror: "official" | "cn"
+  error?: string
+  justInstalled: boolean
+  commands: Record<string, string>
+  logs: DesktopRuntimeLogLine[]
+}
+
 interface Window {
   pigDesktop?: {
     setThemeColor(color: string): void
     openPath?(path: string): Promise<boolean>
+    runtime?: {
+      getState(): Promise<DesktopRuntimeState | undefined>
+      check(): Promise<DesktopRuntimeState | undefined>
+      install(
+        targets: string[],
+        mirror: "official" | "cn",
+      ): Promise<DesktopRuntimeState | undefined>
+      cancel(): Promise<void>
+      launch(): Promise<void>
+      onState(listener: (state: DesktopRuntimeState) => void): () => void
+      onLog(listener: (line: DesktopRuntimeLogLine) => void): () => void
+    }
     update?: {
       getState(): Promise<DesktopUpdateState | undefined>
       check(): Promise<void>

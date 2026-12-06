@@ -2,10 +2,12 @@ package main
 
 import (
 	_ "embed"
+	"errors"
 	"fmt"
 	"log"
 	"net/url"
 	"os"
+	"path/filepath"
 	"runtime"
 	"strings"
 	"sync"
@@ -16,8 +18,7 @@ import (
 //go:embed preload.js
 var preloadScript string
 
-//go:embed preflight.html
-var preflightHTML string
+const fallbackMissingWebHTML = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>pig</title></head><body style="font-family:sans-serif;padding:40px"><h2>缺少前端构建产物</h2><p>请先运行 pnpm build:desktop 或重新安装 pig。</p></body></html>`
 
 var appVersion = "0.1.21"
 
@@ -29,13 +30,22 @@ type AppController struct {
 	devURL       string
 	service      *DesktopService
 	updater      *UpdaterController
+	installer    *RuntimeInstaller
 	allowedHost  string
+	frontendSet  bool
 }
 
 func (a *AppController) window() *mygo.Window {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	return a.win
+}
+
+func (a *AppController) stopAll() {
+	if a.installer != nil {
+		a.installer.Cancel()
+	}
+	a.stopGateway()
 }
 
 func (a *AppController) stopGateway() {
@@ -62,10 +72,20 @@ func (a *AppController) pickDirectory() (string, error) {
 }
 
 func (a *AppController) tryStartGateway() (string, PreflightReport, error) {
+	refreshSystemPath()
 	nodePath, report := runPreflight(a.runtimePaths)
-	a.service.SetPreflightState(report)
+	a.installer.SetReport(report)
 	if !report.OK {
 		return "", report, nil
+	}
+	a.mu.Lock()
+	existing := a.gateway
+	a.mu.Unlock()
+	if existing != nil {
+		if a.devURL != "" {
+			return a.devURL, report, nil
+		}
+		return existing.AuthenticatedURL(), report, nil
 	}
 	gw, err := startGatewayProcess(
 		nodePath,
@@ -87,7 +107,7 @@ func (a *AppController) tryStartGateway() (string, PreflightReport, error) {
 			Summary: "启动本机网关失败",
 			Detail:  err.Error(),
 		})
-		a.service.SetPreflightState(report)
+		a.installer.SetReport(report)
 		return "", report, err
 	}
 	a.mu.Lock()
@@ -106,6 +126,38 @@ func originOf(rawURL string) string {
 		return ""
 	}
 	return u.Scheme + "://" + u.Host
+}
+
+func (a *AppController) ensureOfflineFrontend() bool {
+	if a.frontendSet {
+		return true
+	}
+	if a.runtimePaths.WebRoot == "" {
+		return false
+	}
+	if _, err := os.Stat(filepath.Join(a.runtimePaths.WebRoot, "index.html")); err != nil {
+		return false
+	}
+	mygo.SetFrontend(os.DirFS(a.runtimePaths.WebRoot))
+	a.frontendSet = true
+	return true
+}
+
+func (a *AppController) isAllowedNavigation(rawURL string) bool {
+	if rawURL == "about:blank" {
+		return true
+	}
+	u, err := url.Parse(rawURL)
+	if err != nil {
+		return false
+	}
+	if u.Scheme == "mygo" || (u.Scheme == "http" && u.Hostname() == "mygo.localhost") {
+		return true
+	}
+	a.mu.Lock()
+	allowed := a.allowedHost
+	a.mu.Unlock()
+	return allowed != "" && originOf(rawURL) == allowed
 }
 
 func (a *AppController) createWindow(targetURL string) {
@@ -129,6 +181,15 @@ func (a *AppController) createWindow(targetURL string) {
 	devTools := mygo.DevToolsAuto
 	if os.Getenv("PIG_DEVTOOLS") == "1" || a.devURL != "" {
 		devTools = mygo.DevToolsEnabled
+	}
+
+	loadFallback := false
+	if targetURL == "" {
+		if a.ensureOfflineFrontend() {
+			targetURL = "/setup"
+		} else {
+			loadFallback = true
+		}
 	}
 
 	opts := mygo.WindowOptions{
@@ -171,13 +232,7 @@ func (a *AppController) createWindow(targetURL string) {
 	})
 
 	win.Page().OnWillNavigate(func(e *mygo.NavigateEvent) {
-		if e.URL == "about:blank" {
-			return
-		}
-		a.mu.Lock()
-		allowed := a.allowedHost
-		a.mu.Unlock()
-		if allowed != "" && originOf(e.URL) == allowed {
+		if a.isAllowedNavigation(e.URL) {
 			return
 		}
 		e.PreventDefault()
@@ -186,9 +241,36 @@ func (a *AppController) createWindow(targetURL string) {
 		}
 	})
 
-	if targetURL == "" {
-		win.Page().LoadHTML(preflightHTML, "")
+	if loadFallback {
+		win.Page().LoadHTML(fallbackMissingWebHTML, "")
 	}
+}
+
+func (a *AppController) launchAfterSetup() error {
+	targetURL, report, err := a.tryStartGateway()
+	if err != nil {
+		return err
+	}
+	if !report.OK || targetURL == "" {
+		return errors.New("本机运行环境尚未就绪")
+	}
+	a.installer.MarkJustInstalled(true)
+	origin := originOf(targetURL)
+	a.mu.Lock()
+	a.allowedHost = origin
+	oldWin := a.win
+	a.mu.Unlock()
+	if origin != "http://127.0.0.1:41739" {
+		a.createWindow(targetURL)
+		if oldWin != nil && !oldWin.IsDestroyed() {
+			oldWin.Destroy()
+		}
+		return nil
+	}
+	if oldWin != nil && !oldWin.IsDestroyed() {
+		return oldWin.Page().LoadURL(targetURL)
+	}
+	return nil
 }
 
 func main() {
@@ -204,29 +286,13 @@ func main() {
 		runtimePaths: paths,
 		devURL:       strings.TrimSpace(os.Getenv("PIG_DEV_URL")),
 	}
-	controller.updater = newUpdaterController(appVersion, controller.window, controller.stopGateway)
+	controller.updater = newUpdaterController(appVersion, controller.window, controller.stopAll)
+	controller.installer = newRuntimeInstaller(paths, controller.window)
 	controller.service = &DesktopService{
-		win:     controller.window,
-		updater: controller.updater,
-	}
-	controller.service.onRetry = func() PreflightReport {
-		targetURL, report, err := controller.tryStartGateway()
-		if err == nil && report.OK && targetURL != "" {
-			origin := originOf(targetURL)
-			controller.mu.Lock()
-			controller.allowedHost = origin
-			oldWin := controller.win
-			controller.mu.Unlock()
-			if origin != "http://127.0.0.1:41739" {
-				controller.createWindow(targetURL)
-				if oldWin != nil && !oldWin.IsDestroyed() {
-					oldWin.Destroy()
-				}
-			} else if oldWin != nil && !oldWin.IsDestroyed() {
-				_ = oldWin.Page().LoadURL(targetURL)
-			}
-		}
-		return report
+		win:       controller.window,
+		updater:   controller.updater,
+		installer: controller.installer,
+		onLaunch:  controller.launchAfterSetup,
 	}
 
 	mygo.BindAs("Desktop", controller.service)
@@ -242,17 +308,17 @@ func main() {
 	})
 
 	mygo.App.OnWindowAllClosed(func() {
-		controller.stopGateway()
+		controller.stopAll()
 		mygo.App.Quit()
 	})
 
 	mygo.App.OnQuit(func() {
-		controller.stopGateway()
+		controller.stopAll()
 	})
 
 	mygo.App.WhenReady(func() {
 		if pathErr != nil {
-			controller.service.SetPreflightState(PreflightReport{
+			controller.installer.SetReport(PreflightReport{
 				OK: false,
 				Checks: []RuntimeCheckItem{
 					{
@@ -266,12 +332,17 @@ func main() {
 			controller.createWindow("")
 			return
 		}
+		if os.Getenv("PIG_FORCE_SETUP") == "1" {
+			controller.installer.Check()
+			controller.createWindow("")
+			return
+		}
 		targetURL, _, _ := controller.tryStartGateway()
 		controller.createWindow(targetURL)
 	})
 
 	if err := mygo.App.Run(); err != nil {
-		controller.stopGateway()
+		controller.stopAll()
 		log.Fatal(err)
 	}
 }

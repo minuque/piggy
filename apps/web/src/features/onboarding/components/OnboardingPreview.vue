@@ -1,6 +1,18 @@
 <template>
   <span class="pv" aria-hidden="true">
-    <span class="pv-window" data-morph="window">
+    <span
+      class="pv-window"
+      :data-runtime-state="
+        runtime
+          ? runtime.ready
+            ? 'ready'
+            : runtime.installing
+              ? 'installing'
+              : 'waiting'
+          : undefined
+      "
+      data-morph="window"
+    >
       <span class="pv-rail" data-morph="rail">
         <span class="pv-rail-top">
           <span class="pv-icon" data-morph="sidebar-toggle"><PanelLeftIcon /></span>
@@ -64,8 +76,17 @@
           <span>/</span>
           <span class="pv-title">{{ t("onboarding.preview.title") }}</span>
           <span class="pv-spacer" />
-          <span class="pv-icon"><BellIcon /></span>
-          <span class="pv-icon"><PanelRightIcon /></span>
+          <span
+            v-if="runtime"
+            class="pv-runtime-status"
+            :data-state="runtime.ready ? 'ready' : runtime.installing ? 'installing' : 'waiting'"
+          >
+            {{ runtime.statusText }}
+          </span>
+          <template v-else>
+            <span class="pv-icon"><BellIcon /></span>
+            <span class="pv-icon"><PanelRightIcon /></span>
+          </template>
         </span>
 
         <span class="pv-thread">
@@ -102,6 +123,37 @@
             </span>
           </span>
           <span class="pv-answer">{{ t("onboarding.preview.answer") }}</span>
+          <span v-if="runtime" class="pv-runtime-panel">
+            <span class="pv-runtime-note">
+              <StatusIndicator
+                size="s"
+                :status="
+                  runtime.ready
+                    ? 'success'
+                    : runtime.installing
+                      ? 'running'
+                      : runtime.failed
+                        ? 'error'
+                        : 'idle'
+                "
+                :pulse="runtime.installing"
+              />
+              <span>{{ runtime.note }}</span>
+            </span>
+            <span ref="runtimeLogEl" class="pv-runtime-log">
+              <span
+                v-for="(line, lineIndex) in runtime.logs"
+                :key="lineIndex"
+                class="pv-runtime-line"
+                :data-level="line.level"
+              >
+                {{ line.text }}
+              </span>
+              <span v-if="!runtime.logs.length" class="pv-runtime-empty">
+                {{ t("onboarding.runtime.logEmpty") }}
+              </span>
+            </span>
+          </span>
         </span>
 
         <span class="pv-composer" data-morph="composer">
@@ -146,7 +198,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue"
+import { computed, nextTick, ref, watch } from "vue"
 import {
   ArrowUpIcon,
   BellIcon,
@@ -164,8 +216,10 @@ import {
   SettingsIcon,
   SquarePenIcon,
 } from "@lucide/vue"
+import { StatusIndicator } from "@pig/ui/status-indicator"
 import VendorMark from "@components/icons/VendorMark.vue"
 import { useI18n } from "@i18n/index.js"
+import type { RuntimePreviewState } from "@features/onboarding/type.js"
 
 export interface PreviewModel {
   key: string
@@ -180,9 +234,19 @@ const props = defineProps<{
   models: PreviewModel[]
   hint?: "profile" | "model" | undefined
   newProject?: "open" | "ready" | undefined
+  runtime?: RuntimePreviewState | undefined
 }>()
 
 const { t } = useI18n()
+const runtimeLogEl = ref<HTMLElement>()
+
+watch(
+  () => props.runtime?.logs.length ?? 0,
+  () =>
+    nextTick(() => {
+      if (runtimeLogEl.value) runtimeLogEl.value.scrollTop = runtimeLogEl.value.scrollHeight
+    }),
+)
 const cards = computed(() => [
   { mono: "MA", project: "my-app", title: t("onboarding.preview.title"), time: "" },
   {

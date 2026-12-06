@@ -47,10 +47,10 @@ type DesktopService struct {
 	mu           sync.Mutex
 	win          func() *mygo.Window
 	updater      *UpdaterController
+	installer    *RuntimeInstaller
 	closeGuarded bool
 	closeAllowed bool
-	preflight    PreflightReport
-	onRetry      func() PreflightReport
+	onLaunch     func() error
 }
 
 func (s *DesktopService) SetThemeColor(color string) {
@@ -143,23 +143,25 @@ func (s *DesktopService) UpdateSetAuto(auto bool) {
 	s.updater.SetAuto(auto)
 }
 
-func (s *DesktopService) PreflightState() PreflightReport {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return s.preflight
+func (s *DesktopService) RuntimeState() RuntimeStateSnapshot {
+	return s.installer.Snapshot()
 }
 
-func (s *DesktopService) SetPreflightState(report PreflightReport) {
-	s.mu.Lock()
-	s.preflight = report
-	s.mu.Unlock()
+func (s *DesktopService) RuntimeCheck() RuntimeStateSnapshot {
+	return s.installer.Check()
 }
 
-func (s *DesktopService) RetryPreflight() PreflightReport {
-	if s.onRetry == nil {
-		return s.PreflightState()
+func (s *DesktopService) RuntimeInstall(targets []string, mirror string) RuntimeStateSnapshot {
+	return s.installer.StartInstall(targets, mirror)
+}
+
+func (s *DesktopService) RuntimeCancel() {
+	s.installer.Cancel()
+}
+
+func (s *DesktopService) RuntimeLaunch() error {
+	if s.onLaunch == nil {
+		return nil
 	}
-	report := s.onRetry()
-	s.SetPreflightState(report)
-	return report
+	return s.onLaunch()
 }

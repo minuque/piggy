@@ -27,7 +27,7 @@
           :class="{ 'is-done': position <= index }"
           :aria-current="position === index ? 'step' : undefined"
         >
-          <Tooltip v-if="position !== index && position <= reached">
+          <Tooltip v-if="position !== index && position <= reached && entry.id !== 'runtime'">
             <TooltipTrigger>
               <template #render="{ props: part }">
                 <button
@@ -183,7 +183,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue"
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { FolderOpenIcon, ImageUpIcon, LockIcon, PlugIcon } from "@lucide/vue"
 import { Button } from "@pig/ui/button"
 import { TextFieldRoot } from "@pig/ui/text-field"
@@ -544,7 +544,7 @@ async function avatarDataUrl(file: File): Promise<string> {
   return canvas.toDataURL("image/webp", 0.86)
 }
 
-const STEPS = [
+const BASE_STEPS = [
   { id: "welcome", hint: undefined },
   { id: "profile", hint: "profile" },
   { id: "appearance", hint: undefined },
@@ -560,6 +560,7 @@ const { openSettings } = useSettingsDialog()
 const models = useOnboardingModels()
 const root = ref<HTMLElement>()
 const stepEl = ref<HTMLElement>()
+const STEPS = ref<readonly { id: string; hint: "profile" | "model" | undefined }[]>(BASE_STEPS)
 const index = ref(0)
 const reached = ref(0)
 const pending = ref<number>()
@@ -577,7 +578,7 @@ const arriving = ref<string[]>([])
 const landed = ref([...userPreferences.value.favoriteModels])
 const pointingFolder = ref(false)
 const choosing = ref(false)
-const step = computed(() => STEPS[index.value]?.id ?? "welcome")
+const step = computed(() => STEPS.value[index.value]?.id ?? "welcome")
 const favorites = computed(() => userPreferences.value.favoriteModels)
 const modelsLead = computed(() => {
   if (favorites.value.length) return t("onboarding.modelsPicked", { count: favorites.value.length })
@@ -679,7 +680,7 @@ function handOverProfile(forward: boolean) {
 }
 
 function go(next: number) {
-  const clamped = Math.min(STEPS.length - 1, Math.max(0, next))
+  const clamped = Math.min(STEPS.value.length - 1, Math.max(0, next))
 
   if (clamped === index.value || pending.value !== undefined || closing.value) return
 
@@ -765,6 +766,20 @@ function onKeyDown(event: KeyboardEvent) {
   event.preventDefault()
   advance()
 }
+
+onMounted(async () => {
+  const runtimeState = await window.pigDesktop?.runtime?.getState().catch(() => undefined)
+
+  if (runtimeState?.justInstalled && index.value === 0) {
+    STEPS.value = [
+      { id: "welcome", hint: undefined },
+      { id: "runtime", hint: undefined },
+      ...BASE_STEPS.slice(1),
+    ]
+    index.value = 2
+    reached.value = 2
+  }
+})
 
 onBeforeUnmount(() => window.clearTimeout(pendingTimer))
 </script>

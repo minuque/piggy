@@ -90,7 +90,10 @@ func resolveNodeExecutable() (string, error) {
 			candidates = append(candidates, filepath.Join(nvmSymlink, "node.exe"))
 		}
 		if localAppData != "" {
-			candidates = append(candidates, filepath.Join(localAppData, "Programs", "nodejs", "node.exe"))
+			candidates = append(candidates,
+				filepath.Join(portableNodeDir(), "node.exe"),
+				filepath.Join(localAppData, "Programs", "nodejs", "node.exe"),
+			)
 		}
 		if home != "" {
 			candidates = append(candidates,

@@ -19,6 +19,33 @@
     openPath(target) {
       return mygo.call("Desktop.OpenPath", String(target))
     },
+    runtime: {
+      getState() {
+        return mygo.call("Desktop.RuntimeState")
+      },
+      check() {
+        return mygo.call("Desktop.RuntimeCheck")
+      },
+      install(targets, mirror) {
+        return mygo.call(
+          "Desktop.RuntimeInstall",
+          Array.isArray(targets) ? targets : [],
+          String(mirror || "official"),
+        )
+      },
+      cancel() {
+        return mygo.call("Desktop.RuntimeCancel")
+      },
+      launch() {
+        return mygo.call("Desktop.RuntimeLaunch")
+      },
+      onState(listener) {
+        return mygo.on("pig:runtime:state", listener)
+      },
+      onLog(listener) {
+        return mygo.on("pig:runtime:log", listener)
+      },
+    },
     update: {
       getState() {
         return mygo.call("Desktop.UpdateGetState")
