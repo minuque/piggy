@@ -81,7 +81,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from "vue"
+import { computed, onMounted, ref } from "vue"
 import { Button } from "@pig/ui/button"
 import WindowControls from "@components/layout/WindowControls.vue"
 import { useI18n } from "@i18n/index.js"
@@ -95,4 +95,6 @@ const { t } = useI18n()
 const runtime = useOnboardingRuntime()
 const step = ref<"welcome" | "runtime">("runtime")
 const index = computed(() => (step.value === "welcome" ? 0 : 1))
+
+onMounted(() => document.getElementById("startup-splash")?.remove())
 </script>
