@@ -1,0 +1,221 @@
+package nativeui
+
+import (
+	"encoding/json"
+	"strings"
+)
+
+type TranscriptState struct {
+	Snapshot        SessionSnapshot
+	history         []TranscriptItem
+	progressItems   map[string]TranscriptItem
+	progressOrder   []string
+	toolCallBuffers map[string]string
+	replacedIDs     map[string]string
+}
+
+func NewTranscriptState(snapshot SessionSnapshot) *TranscriptState {
+	return &TranscriptState{
+		Snapshot:        snapshot,
+		progressItems:   make(map[string]TranscriptItem),
+		toolCallBuffers: make(map[string]string),
+		replacedIDs:     make(map[string]string),
+	}
+}
+
+func (s *TranscriptState) SetHistory(items []TranscriptItem) {
+	s.history = append([]TranscriptItem(nil), items...)
+}
+
+func (s *TranscriptState) ApplySnapshot(snapshot SessionSnapshot) {
+	if s.Snapshot.ID == snapshot.ID && snapshot.Revision < s.Snapshot.Revision {
+		return
+	}
+	sameSession := s.Snapshot.ID == snapshot.ID
+	if sameSession {
+		s.history = s.Items()
+	} else {
+		s.history = nil
+		s.replacedIDs = make(map[string]string)
+	}
+	s.Snapshot = snapshot
+	s.progressItems = make(map[string]TranscriptItem)
+	s.progressOrder = nil
+	s.toolCallBuffers = make(map[string]string)
+}
+
+func (s *TranscriptState) setProgressItem(item TranscriptItem, replaces string) {
+	if replaces != "" && replaces != item.ID {
+		delete(s.progressItems, replaces)
+		s.replacedIDs[replaces] = item.ID
+		_, exists := s.progressItems[item.ID]
+		if exists {
+			filtered := s.progressOrder[:0]
+			for _, id := range s.progressOrder {
+				if id != replaces {
+					filtered = append(filtered, id)
+				}
+			}
+			s.progressOrder = filtered
+		} else {
+			replaced := false
+			for i, id := range s.progressOrder {
+				if id == replaces {
+					s.progressOrder[i] = item.ID
+					replaced = true
+					break
+				}
+			}
+			if !replaced {
+				s.progressOrder = append(s.progressOrder, item.ID)
+			}
+		}
+	} else if _, exists := s.progressItems[item.ID]; !exists {
+		s.progressOrder = append(s.progressOrder, item.ID)
+	}
+	s.progressItems[item.ID] = item
+}
+
+func parsePartialJSON(raw string) json.RawMessage {
+	if json.Valid([]byte(raw)) {
+		return json.RawMessage(raw)
+	}
+	encoded, _ := json.Marshal(raw)
+	return json.RawMessage(encoded)
+}
+
+func (s *TranscriptState) ApplyProgress(progress TranscriptProgress) {
+	switch progress.Type {
+	case "item_started", "item_updated":
+		if progress.Item != nil {
+			s.setProgressItem(*progress.Item, "")
+		}
+		return
+	case "item_finished":
+		if progress.Item == nil {
+			return
+		}
+		prefixes := make([]string, 0, 2)
+		if progress.Item.ID != "" {
+			prefixes = append(prefixes, progress.Item.ID+":")
+		}
+		if progress.Replaces != "" {
+			prefixes = append(prefixes, progress.Replaces+":")
+		}
+		for key := range s.toolCallBuffers {
+			for _, p := range prefixes {
+				if strings.HasPrefix(key, p) {
+					delete(s.toolCallBuffers, key)
+					break
+				}
+			}
+		}
+		s.setProgressItem(*progress.Item, progress.Replaces)
+		return
+	case "assistant_delta":
+		item, ok := s.progressItems[progress.MessageID]
+		if !ok {
+			for _, existing := range s.Snapshot.Transcript {
+				if existing.ID == progress.MessageID {
+					item = existing
+					ok = true
+					break
+				}
+			}
+		}
+		if !ok || item.Role != "assistant" {
+			return
+		}
+		if progress.ContentIndex < 0 || progress.ContentIndex >= len(item.Content) {
+			return
+		}
+		parts := make([]ContentPart, len(item.Content))
+		copy(parts, item.Content)
+		part := parts[progress.ContentIndex]
+		switch {
+		case progress.Kind == "text" && part.Type == "text":
+			part.Text += progress.Delta
+		case progress.Kind == "thinking" && part.Type == "thinking":
+			part.Thinking += progress.Delta
+		case progress.Kind == "toolCall" && part.Type == "toolCall":
+			key := progress.MessageID + ":" + itoa(progress.ContentIndex)
+			existing, found := s.toolCallBuffers[key]
+			if !found && len(part.Input) > 0 {
+				var str string
+				if json.Unmarshal(part.Input, &str) == nil {
+					existing = str
+				}
+			}
+			buf := existing + progress.Delta
+			s.toolCallBuffers[key] = buf
+			part.Input = parsePartialJSON(buf)
+		default:
+			return
+		}
+		parts[progress.ContentIndex] = part
+		item.Content = parts
+		s.setProgressItem(item, "")
+	}
+}
+
+func (s *TranscriptState) Items() []TranscriptItem {
+	total := len(s.history) + len(s.Snapshot.Transcript) + len(s.progressOrder) + len(s.Snapshot.QueuedSteer)
+	result := make([]TranscriptItem, 0, total)
+	indexByID := make(map[string]int, total)
+	upsert := func(item TranscriptItem) {
+		if targetID, ok := s.replacedIDs[item.ID]; ok {
+			if updated, found := s.progressItems[targetID]; found {
+				item = updated
+			}
+		} else if updated, found := s.progressItems[item.ID]; found {
+			item = updated
+		}
+		if idx, exists := indexByID[item.ID]; exists {
+			result[idx] = item
+			return
+		}
+		indexByID[item.ID] = len(result)
+		result = append(result, item)
+	}
+	for _, item := range s.history {
+		upsert(item)
+	}
+	for _, item := range s.Snapshot.Transcript {
+		upsert(item)
+	}
+	for _, id := range s.progressOrder {
+		if item, ok := s.progressItems[id]; ok {
+			upsert(item)
+		}
+	}
+	for _, item := range s.Snapshot.QueuedSteer {
+		if _, exists := indexByID[item.ID]; exists {
+			continue
+		}
+		indexByID[item.ID] = len(result)
+		result = append(result, item)
+	}
+	return result
+}
+
+func itoa(n int) string {
+	if n == 0 {
+		return "0"
+	}
+	var buf [20]byte
+	i := len(buf)
+	neg := n < 0
+	if neg {
+		n = -n
+	}
+	for n > 0 {
+		i--
+		buf[i] = byte('0' + n%10)
+		n /= 10
+	}
+	if neg {
+		i--
+		buf[i] = '-'
+	}
+	return string(buf[i:])
+}

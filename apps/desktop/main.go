@@ -13,6 +13,8 @@ import (
 	"sync"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/ui"
+	"github.com/pig-agent/pig/apps/desktop/nativeui"
 )
 
 //go:embed preload.js
@@ -33,6 +35,7 @@ type AppController struct {
 	installer    *RuntimeInstaller
 	allowedHost  string
 	frontendSet  bool
+	workbench    *nativeui.Workbench
 }
 
 func (a *AppController) window() *mygo.Window {
@@ -42,6 +45,9 @@ func (a *AppController) window() *mygo.Window {
 }
 
 func (a *AppController) stopAll() {
+	if a.workbench != nil {
+		a.workbench.Close()
+	}
 	if a.installer != nil {
 		a.installer.Cancel()
 	}
@@ -246,6 +252,59 @@ func (a *AppController) createWindow(targetURL string) {
 	}
 }
 
+func (a *AppController) createNativeWindow(origin, token string) *nativeui.Workbench {
+	cwd, _ := os.Getwd()
+	var client nativeui.GatewayClient
+	if origin != "" {
+		client = nativeui.NewWSGatewayClient(origin, token)
+	}
+	wb := nativeui.NewWorkbench(nativeui.WorkbenchOptions{
+		Client:        client,
+		PickDirectory: a.pickDirectory,
+		OpenExternal: func(raw string) {
+			if validateExternalURL(raw) {
+				_ = mygo.Shell.OpenExternal(raw)
+			}
+		},
+		DefaultCwd: cwd,
+		OnCloseGuard: func(guarded bool) {
+			if a.service != nil {
+				a.service.WindowSetCloseGuard(guarded)
+			}
+		},
+	})
+
+	titleBarStyle := mygo.TitleBarHidden
+	var trafficLight *mygo.Point
+	if runtime.GOOS == "darwin" {
+		titleBarStyle = mygo.TitleBarHiddenInset
+		trafficLight = &mygo.Point{X: 14, Y: 14}
+	}
+
+	win := mygo.NewWindow(mygo.WindowOptions{
+		Title:                "pig",
+		Width:                1200,
+		Height:               800,
+		MinWidth:             800,
+		MinHeight:            560,
+		StateKey:             "main-native",
+		TitleBarStyle:        titleBarStyle,
+		TrafficLightPosition: trafficLight,
+		Content:              ui.View(wb.View),
+	})
+
+	a.mu.Lock()
+	a.win = win
+	a.workbench = wb
+	a.mu.Unlock()
+
+	wb.AttachWindow(win)
+	if client != nil {
+		wb.Start()
+	}
+	return wb
+}
+
 func (a *AppController) launchAfterSetup() error {
 	targetURL, report, err := a.tryStartGateway()
 	if err != nil {
@@ -274,7 +333,11 @@ func (a *AppController) launchAfterSetup() error {
 }
 
 func main() {
-	mygo.App.SetName("pig")
+	appName := "pig"
+	if os.Getenv("PIG_NATIVE") == "1" {
+		appName = "pig-native"
+	}
+	mygo.App.SetName(appName)
 	mygo.App.SetVersion(appVersion)
 
 	if !mygo.App.RequestSingleInstanceLock() {
@@ -317,6 +380,34 @@ func main() {
 	})
 
 	mygo.App.WhenReady(func() {
+		if os.Getenv("PIG_NATIVE") == "1" {
+			if extOrigin := strings.TrimSpace(os.Getenv("PIG_GATEWAY_URL")); extOrigin != "" {
+				controller.createNativeWindow(extOrigin, strings.TrimSpace(os.Getenv("PIG_GATEWAY_TOKEN")))
+				return
+			}
+			wb := controller.createNativeWindow("", "")
+			if pathErr != nil {
+				wb.SetBootError("缺少桌面运行时文件：" + pathErr.Error())
+				return
+			}
+			wb.SetBooting(true)
+			go func() {
+				_, report, err := controller.tryStartGateway()
+				if err != nil || !report.OK {
+					msg := "本机运行环境尚未就绪"
+					if err != nil {
+						msg = err.Error()
+					}
+					wb.SetBootError("启动本机网关失败：" + msg)
+					return
+				}
+				controller.mu.Lock()
+				gw := controller.gateway
+				controller.mu.Unlock()
+				wb.ConnectClient(nativeui.NewWSGatewayClient(gw.Origin(), gw.Info().LaunchToken))
+			}()
+			return
+		}
 		if pathErr != nil {
 			controller.installer.SetReport(PreflightReport{
 				OK: false,
