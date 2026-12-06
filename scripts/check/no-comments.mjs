@@ -1,7 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs"
 import { relative, resolve } from "node:path"
 import { pathToFileURL } from "node:url"
-import stylelint from "stylelint"
 import ts from "typescript"
 
 import { lintIgnores } from "./lint-ignores.mjs"
@@ -9,7 +8,6 @@ import { lintIgnores } from "./lint-ignores.mjs"
 const ALLOWED = [
   /^\s*prettier-ignore\b/,
   /^\s*(eslint|eslint-disable|eslint-enable|eslint-disable-line|eslint-disable-next-line|oxlint-disable|oxlint-enable|oxlint-disable-line|oxlint-disable-next-line|global|globals)\b/,
-  /^\s*stylelint-(disable|enable)/,
   /^\s*@ts-(expect-error|ignore|nocheck|check)\b/,
   /^\/\s*<reference\b/,
   /SPDX-License-Identifier|@license\b|Copyright\s+(\(c\)|©)/i,
@@ -21,7 +19,6 @@ const MESSAGE =
 const TYPE_TAG =
   /^@(type|typedef|param|returns?|template|satisfies|import|property|overload|callback)\b/
 const SCRIPT_EXT = /\.(?:[cm]?[jt]sx?)$/
-const VUE_EXT = /\.vue$/
 const root = resolve(import.meta.dirname, "../..")
 
 function isTypeAnnotation(text) {
@@ -38,24 +35,6 @@ function isTypeAnnotation(text) {
 export function isAllowedComment(text) {
   return ALLOWED.some((pattern) => pattern.test(text)) || isTypeAnnotation(text)
 }
-
-const ruleName = "pig/no-comments"
-const messages = stylelint.utils.ruleMessages(ruleName, { comment: MESSAGE })
-const SECTION_HEADER = /^\s*(=+|-+)\s/
-const stylelintRule = (enabled, options) => (rootNode, result) => {
-  if (!enabled) return
-  rootNode.walkComments((comment) => {
-    if (isAllowedComment(comment.text)) return
-
-    if (options?.sectionHeaders && SECTION_HEADER.test(comment.text)) return
-    stylelint.utils.report({ ruleName, result, node: comment, message: messages.comment })
-  })
-}
-
-stylelintRule.ruleName = ruleName
-stylelintRule.messages = messages
-
-export const stylelintPlugin = stylelint.createPlugin(ruleName, stylelintRule)
 
 function scriptKindOf(filePath) {
   if (filePath.endsWith(".tsx")) return ts.ScriptKind.TSX
@@ -102,61 +81,9 @@ function collectScriptViolations(text, { filePath, contractDocs = false, lineOff
   return violations
 }
 
-function walkTemplateComments(node, out) {
-  if (!node || typeof node !== "object") return
-
-  if (node.type === 3) out.push(node)
-
-  if (Array.isArray(node.children)) {
-    for (const child of node.children) walkTemplateComments(child, out)
-  }
-}
-
-let cachedParse
-
-async function getVueParse() {
-  if (cachedParse) return cachedParse
-  const url = pathToFileURL(resolve(root, "apps/web/node_modules/vue/compiler-sfc/index.mjs")).href
-  const mod = await import(url)
-  cachedParse = mod.parse
-  return cachedParse
-}
-
 export async function checkCommentsInSource(filePath, source, { contractDocs } = {}) {
   const normalized = filePath.replaceAll("\\", "/")
   const docs = contractDocs ?? normalized.startsWith("packages/protocol/src/")
-
-  if (VUE_EXT.test(normalized)) {
-    const parse = await getVueParse()
-    const { descriptor } = parse(source, { filename: normalized })
-    const violations = []
-
-    if (descriptor.template?.ast) {
-      const comments = []
-
-      walkTemplateComments(descriptor.template.ast, comments)
-
-      for (const comment of comments) {
-        if (!isAllowedComment(comment.content)) {
-          violations.push({ line: comment.loc.start.line, column: comment.loc.start.column })
-        }
-      }
-    }
-
-    for (const block of [descriptor.script, descriptor.scriptSetup]) {
-      if (!block) continue
-      const ext = block.lang === "tsx" ? ".tsx" : block.lang === "ts" ? ".ts" : ".js"
-      violations.push(
-        ...collectScriptViolations(block.content, {
-          filePath: `${normalized}${ext}`,
-          contractDocs: docs,
-          lineOffset: block.loc.start.line - 1,
-        }),
-      )
-    }
-
-    return violations.sort((a, b) => a.line - b.line || a.column - b.column)
-  }
 
   if (SCRIPT_EXT.test(normalized)) {
     return collectScriptViolations(source, { filePath: normalized, contractDocs: docs })
@@ -222,7 +149,7 @@ function collectFiles(targets) {
 
     if (isIgnored(rel, name, false)) return
 
-    if (SCRIPT_EXT.test(rel) || VUE_EXT.test(rel)) out.push(rel)
+    if (SCRIPT_EXT.test(rel)) out.push(rel)
   }
 
   for (const target of targets) walk(resolve(root, target))

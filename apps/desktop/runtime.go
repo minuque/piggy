@@ -39,7 +39,6 @@ type PreflightReport struct {
 
 type RuntimePaths struct {
 	GatewayEntry string
-	WebRoot      string
 	Packaged     bool
 }
 
@@ -130,18 +129,15 @@ func probeNodeVersion(nodePath string) (string, error) {
 
 func resolveRuntimePaths() (RuntimePaths, error) {
 	if envEntry := strings.TrimSpace(os.Getenv("PIG_GATEWAY_ENTRY")); envEntry != "" {
-		webRoot := strings.TrimSpace(os.Getenv("PIG_WEB_ROOT"))
-		return RuntimePaths{GatewayEntry: envEntry, WebRoot: webRoot, Packaged: false}, nil
+		return RuntimePaths{GatewayEntry: envEntry, Packaged: false}, nil
 	}
 	exePath, err := os.Executable()
 	if err == nil {
 		exeDir := filepath.Dir(exePath)
 		packagedEntry := filepath.Join(exeDir, "runtime", "gateway", "dist", "desktop-entry.js")
-		packagedWeb := filepath.Join(exeDir, "runtime", "web")
 		if _, statErr := os.Stat(packagedEntry); statErr == nil {
 			return RuntimePaths{
 				GatewayEntry: packagedEntry,
-				WebRoot:      packagedWeb,
 				Packaged:     true,
 			}, nil
 		}
@@ -158,10 +154,8 @@ func resolveRuntimePaths() (RuntimePaths, error) {
 		}
 		devEntry := filepath.Join(base, "packages", "gateway", "dist", "desktop-entry.js")
 		if _, statErr := os.Stat(devEntry); statErr == nil {
-			webRoot := filepath.Join(base, "apps", "web", "dist")
 			return RuntimePaths{
 				GatewayEntry: devEntry,
-				WebRoot:      webRoot,
 				Packaged:     false,
 			}, nil
 		}

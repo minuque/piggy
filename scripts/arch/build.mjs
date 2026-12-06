@@ -1,6 +1,5 @@
 import { execFileSync, spawn } from "node:child_process"
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
-import { createRequire } from "node:module"
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname, join, resolve } from "node:path"
 
 import { scanApi } from "./api.mjs"
@@ -16,13 +15,12 @@ const CLIENT_SCRIPTS = [
   "client/views-dep.js",
   "client/views.js",
 ]
-
-function pkgDir(webRequire, name) {
-  let dir = dirname(webRequire.resolve(name))
-
-  while (!existsSync(join(dir, "package.json"))) dir = dirname(dir)
-  return dir
-}
+const BASE_CSS = `:root{--bg:#fcfcfd;--bg-surface:#f6f7f9;--border:#e4e6ec;--fg:#18181b;--fg-muted:#6b7280;--accent:#5e6ad2;}`
+const FALLBACK_ICON =
+  "data:image/svg+xml;base64," +
+  Buffer.from(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#5E6AD2"/></svg>',
+  ).toString("base64")
 
 const read = (path) => readFileSync(path, "utf8")
 const inlineJs = (text) => text.replaceAll("</script", "<\\/script")
@@ -45,14 +43,7 @@ export async function buildArchHtml(root) {
     )
   }
 
-  const webRequire = createRequire(join(root, "apps/web/package.json"))
-  const css = [
-    join(root, "apps/web/src/style/tokens.css"),
-    join(root, "apps/web/src/style/mermaid.css"),
-    join(ARCH_DIR, "page.css"),
-  ]
-    .map(read)
-    .join("\n")
+  const css = `${BASE_CSS}\n${read(join(ARCH_DIR, "page.css"))}`
   const appJs = CLIENT_SCRIPTS.map((file) => read(join(ARCH_DIR, file))).join("\n;\n")
   const data = {
     graph,
@@ -60,8 +51,7 @@ export async function buildArchHtml(root) {
     api,
     flows,
     runtime: [
-      ["apps/web", "packages/gateway", `WS ${api.ws.path} + HTTP`],
-      ["apps/desktop", "packages/gateway", "主进程动态加载"],
+      ["apps/desktop", "packages/gateway", `WS ${api.ws.path} + HTTP + stdio IPC`],
       ["packages/gateway", "Pi Agent Runtime", "SDK"],
       ["packages/extensions", "Pi Agent Runtime", "Extension API"],
       ["Pi Agent Runtime", "模型服务", "HTTP"],
@@ -74,13 +64,10 @@ export async function buildArchHtml(root) {
       hour12: false,
     }).format(new Date()),
   }
-  const icon = readFileSync(join(root, "apps/web/public/icon-192.png")).toString("base64")
   return read(join(ARCH_DIR, "page.html"))
     .replace("/*__CSS__*/", () => css.replaceAll("</style", "<\\/style"))
-    .replace("/*__PELE__*/", () =>
-      inlineJs(read(join(pkgDir(webRequire, "pele"), "dist/pele.global.js"))),
-    )
-    .replaceAll("__ICON__", () => `data:image/png;base64,${icon}`)
+    .replace("/*__PELE__*/", () => "")
+    .replaceAll("__ICON__", () => FALLBACK_ICON)
     .replace("/*__DATA__*/", () => JSON.stringify(data).replaceAll("<", "\\u003c"))
     .replace("/*__APP__*/", () => inlineJs(appJs))
 }

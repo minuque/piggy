@@ -22,33 +22,27 @@ export const flows: Flow[] = [
     channel: "ws",
     steps: [
       {
-        from: "CLI / Desktop",
-        to: "Gateway",
-        text: "只监听 127.0.0.1；CLI 默认 8787，Desktop 由系统分配端口",
-        ref: "packages/gateway/src/server/host.ts#Gateway",
-      },
-      {
         from: "Desktop",
-        to: "Browser",
-        text: "mygo 桌面壳拉起本机 Node + Pi 网关并加载同源回环页，经 PreloadScript 注入桌面桥",
+        to: "Gateway",
+        text: "mygo 原生桌面窗口先首帧渲染，后台拉起本机 Node + Pi 网关子进程",
         ref: "apps/desktop/main.go",
       },
       {
-        from: "Browser",
+        from: "Desktop",
         to: "Gateway",
-        text: "WebSocket 连接 /api/v1/pi",
-        ref: "apps/web/src/client/transport.ts#webSocketUrl",
+        text: "带 Authorization Bearer launchToken 直连回环 /api/v1/pi",
+        ref: "apps/desktop/nativeui/client.go",
       },
       {
         from: "Gateway",
         to: "Gateway",
-        text: "升级前校验本机通行证，通过后交给协议端",
+        text: "升级前校验回环与本机通行证，通过后交给协议端",
         ref: "packages/gateway/src/server/websocket.ts#ProtocolServer.upgrade",
       },
       {
         from: "Gateway",
-        to: "Browser",
-        text: "hello 返回 ServerSnapshot：会话列表与模型",
+        to: "Desktop",
+        text: "hello 返回 ServerSnapshot：会话列表与模型目录",
         ref: "packages/gateway/src/server/websocket.ts#ProtocolServer.serverSnapshot",
       },
     ],
@@ -59,21 +53,15 @@ export const flows: Flow[] = [
     channel: "http",
     steps: [
       {
-        from: "CLI / Desktop",
-        to: "Browser",
-        text: "把一次性 launch token 拼进地址；桌面壳给本机请求补 Authorization",
-        ref: "packages/gateway/src/auth/browser-session.ts#BrowserSession.authenticatedUrl",
-      },
-      {
-        from: "Browser",
+        from: "Desktop",
         to: "Gateway",
-        text: "GET /?token=… 换 HttpOnly cookie，303 跳回干净地址",
-        ref: "packages/gateway/src/auth/browser-session.ts#BrowserSession.authorizeIndex",
+        text: "桌面端经 stdio IPC 收到 launchToken，所有 HTTP 与 WS 请求携带 Bearer 头",
+        ref: "packages/gateway/src/auth/browser-session.ts#BrowserSession.authorizationHeader",
       },
       {
         from: "Gateway",
         to: "Gateway",
-        text: "非回环 host、跨站来源 403，缺通行证 401；静态页、平台 API、WS 升级都过这道门",
+        text: "非回环 host 拒绝 403，缺通行证拒绝 401；平台 API 与 WS 升级都过这道门",
         ref: "packages/gateway/src/auth/browser-session.ts#BrowserSession.rejection",
       },
     ],
@@ -84,22 +72,10 @@ export const flows: Flow[] = [
     channel: "ws",
     steps: [
       {
-        from: "Router",
-        to: "session",
-        text: "路由带 sessionId 打开已有会话，欢迎页带 cwd 创建",
-        ref: "apps/web/src/features/session/hooks/use-session.ts#useSessionLifecycle",
-      },
-      {
-        from: "session",
+        from: "Desktop",
         to: "Gateway",
-        text: "GET platform/transcript 取历史轻量形态，不阻塞连接",
-        ref: "apps/web/src/features/session/hooks/use-session-history.ts#createHistoryStore",
-      },
-      {
-        from: "session",
-        to: "Gateway",
-        text: "WS 命令 attach_session / create_session",
-        ref: "apps/web/src/client/gateway-client.ts#GatewayClient.requestSession",
+        text: "并行拉取 GET platform/transcript 轻量历史与 WS attach_session / create_session",
+        ref: "apps/desktop/nativeui/app.go",
       },
       {
         from: "Gateway",
@@ -109,8 +85,8 @@ export const flows: Flow[] = [
       },
       {
         from: "Gateway",
-        to: "session",
-        text: "SessionSnapshot 只带元数据与当前窗口，正文另走 HTTP",
+        to: "Desktop",
+        text: "SessionSnapshot 带元数据与在途项，历史正文由 HTTP 合并",
         ref: "packages/gateway/src/pi/session-runtime.ts#PiHostSession.snapshot",
       },
     ],
@@ -121,33 +97,27 @@ export const flows: Flow[] = [
     channel: "ws",
     steps: [
       {
-        from: "Composer",
-        to: "session",
-        text: "先放乐观的用户条目，清空草稿",
-        ref: "apps/web/src/features/composer/hooks/use-session-composer.ts#useSessionComposer",
-      },
-      {
-        from: "session",
+        from: "Desktop",
         to: "Gateway",
-        text: "WS 命令 prompt",
-        ref: "apps/web/src/client/gateway-session.ts#GatewaySession.submit",
+        text: "WS 命令 prompt 或 steer，支持附带已 stage 的附件批次",
+        ref: "apps/desktop/nativeui/client.go",
       },
       {
         from: "Gateway",
         to: "Pi",
-        text: "非 idle 或并发操作直接拒绝；空闲时交给 AgentSession 跑 turn 与工具",
+        text: "空闲时交给 AgentSession 跑 turn 与工具",
         ref: "packages/gateway/src/pi/session-runtime.ts#PiHostSession.prompt",
       },
       {
         from: "Pi",
         to: "Gateway",
-        text: "message_* 与 tool_execution_* 事件投影成 progress；同一消息的连续 delta 只发最后一版",
+        text: "message_* 与 tool_execution_* 事件投影成 progress 增量",
         ref: "packages/gateway/src/pi/transcript.ts#TranscriptProjection.progress",
       },
       {
         from: "Gateway",
-        to: "session",
-        text: "session_progress 事件；message_end 后延迟一拍发权威快照收敛流式状态",
+        to: "Desktop",
+        text: "session_progress 增量驱动 mygo/ui/markdown 流式渲染，message_end 后收敛权威快照",
         ref: "packages/gateway/src/pi/session-runtime.ts#PiHostSession",
       },
     ],
@@ -158,16 +128,10 @@ export const flows: Flow[] = [
     channel: "ws",
     steps: [
       {
-        from: "Composer",
-        to: "session",
-        text: "活动 Turn 时发送钮变停止",
-        ref: "apps/web/src/features/session/hooks/use-session.ts#useSessionLifecycle",
-      },
-      {
-        from: "session",
+        from: "Desktop",
         to: "Gateway",
-        text: "WS 命令 abort，不等当前 delta",
-        ref: "apps/web/src/client/gateway-session.ts#GatewaySession.abort",
+        text: "WS 命令 abort，立即中断当前生成",
+        ref: "apps/desktop/nativeui/client.go",
       },
       {
         from: "Gateway",
@@ -183,16 +147,10 @@ export const flows: Flow[] = [
     channel: "ws",
     steps: [
       {
-        from: "Composer",
-        to: "session",
-        text: "空闲时选模型或切档位；在途时不让快照回写覆盖",
-        ref: "apps/web/src/features/composer/hooks/use-session-composer.ts#useSessionComposer",
-      },
-      {
-        from: "session",
+        from: "Desktop",
         to: "Gateway",
         text: "WS 命令 set_model / set_thinking_level",
-        ref: "apps/web/src/client/gateway-session.ts#GatewaySession.setModel",
+        ref: "apps/desktop/nativeui/composer.go",
       },
       {
         from: "Gateway",
@@ -208,10 +166,10 @@ export const flows: Flow[] = [
     channel: "http",
     steps: [
       {
-        from: "session",
+        from: "Desktop",
         to: "Gateway",
-        text: "快照 revision 变化后 GET platform/context-usage",
-        ref: "apps/web/src/features/session/hooks/use-live-subscriptions.ts#useLiveSubscriptions",
+        text: "会话附着与回合结束后 GET platform/context-usage",
+        ref: "apps/desktop/nativeui/composer.go",
       },
       {
         from: "Gateway",
@@ -227,22 +185,16 @@ export const flows: Flow[] = [
     channel: "http",
     steps: [
       {
-        from: "session-nav",
+        from: "Desktop",
         to: "Gateway",
-        text: "选目录、改名、删除走平台 HTTP",
-        ref: "apps/web/src/features/session-nav/hooks/use-workspace-nav.ts#useWorkspaceNav",
+        text: "重命名、归档、删除走平台 HTTP",
+        ref: "apps/desktop/nativeui/app.go",
       },
       {
         from: "Gateway",
         to: "Disk",
-        text: "Electron 对话框选目录；SessionManager 改 JSONL",
+        text: "SessionManager 直接更新本机 JSONL 会话文件",
         ref: "packages/gateway/src/pi/service.ts#PiHostService.renameSession",
-      },
-      {
-        from: "session-nav",
-        to: "Gateway",
-        text: "刷新会话列表与侧栏卡片",
-        ref: "apps/web/src/client/platform.ts#listSessionCards",
       },
     ],
   },
@@ -252,12 +204,6 @@ export const flows: Flow[] = [
     channel: "ws",
     steps: [
       {
-        from: "session",
-        to: "Gateway",
-        text: "显示的会话没挂连接：WS 命令 watch_session 按需订阅",
-        ref: "apps/web/src/features/session/hooks/use-session-file-watch.ts#useSessionFileWatch",
-      },
-      {
         from: "Gateway",
         to: "Disk",
         text: "同一会话多连接共用一个 fs.watch，只在有订阅者时开着",
@@ -265,15 +211,9 @@ export const flows: Flow[] = [
       },
       {
         from: "Gateway",
-        to: "session",
+        to: "Desktop",
         text: "事件防抖合并后推 session_file_changed",
         ref: "packages/gateway/src/server/live-sessions.ts#LiveSessions.watchFile",
-      },
-      {
-        from: "session",
-        to: "session",
-        text: "重拉一次历史，外部追加的回合落进时间线",
-        ref: "apps/web/src/features/session/hooks/use-session-history.ts#createHistoryStore",
       },
     ],
   },
@@ -282,12 +222,6 @@ export const flows: Flow[] = [
     title: "工作区预热",
     channel: "http",
     steps: [
-      {
-        from: "Workbench",
-        to: "Gateway",
-        text: "欢迎页选中目录后 POST platform/warm-workspace",
-        ref: "apps/web/src/client/platform.ts#warmWorkspace",
-      },
       {
         from: "Gateway",
         to: "Pi",

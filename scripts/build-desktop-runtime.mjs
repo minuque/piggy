@@ -47,7 +47,6 @@ run("pnpm", ["--filter", "@pig/gateway", "build"], { cwd: root })
 
 const gatewayOut = join(outDir, "gateway")
 const nodeModulesOut = join(gatewayOut, "node_modules")
-const webOut = join(outDir, "web")
 
 await rm(outDir, { recursive: true, force: true })
 await mkdir(nodeModulesOut, { recursive: true })
@@ -59,5 +58,4 @@ await copyWorkspaceDist("packages/extensions", join(nodeModulesOut, "@pig/extens
 
 for (const name of ["ws", "undici"]) await copyRuntimePackage(name, nodeModulesOut)
 
-await cp(join(root, "apps/web/dist"), webOut, { recursive: true })
 console.log(`Desktop runtime assembled at ${outDir}`)

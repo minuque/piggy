@@ -2,7 +2,7 @@
 
 ## Platform
 
-web
+desktop (native Go + mygo GPU UI)
 
 ## Users
 
@@ -12,18 +12,17 @@ web
 
 ## Product Purpose
 
-本机的 Pi agent 图形工作台。把已有会话、项目目录、模型连接和扩展能力聚到一个窗口里，让人并行推进多件事，并随时看清每个会话在做什么。成功的样子是：切会话比开终端快，长会话读得下去，跑着的活儿不会因为没有可见状态而丢掉。
+本机的 Pi agent 原生图形工作台。把已有会话、项目目录、模型连接和扩展能力聚到一个窗口里，让人并行推进多件事，并随时看清每个会话在做什么。成功的样子是：切会话比开终端快，长会话读得下去，跑着的活儿不会因为没有可见状态而丢掉。
 
 ## Positioning
 
-轻量、高性能的多会话并行工作台，完全继承本机已有的 pi 会话，直接基于 pi agent SDK 构建。它不重新实现 agent，也不内置工具集：把 Pi 的能力原样接到界面上，额外只做编排与会话管理。同类 GUI 通常会自带一套工具或云端会话，这里两者都不做。
+轻量、高性能的纯桌面多会话并行工作台，完全继承本机已有的 pi 会话，界面采用 `mygo/ui` 原生 GPU 渲染，后端通过 `@pig/gateway` 直连本机 Pi agent SDK。它不重新实现 agent，也不内置工具集：把 Pi 的能力原样接到界面上，额外只做编排与会话管理。
 
 ## Operating Context
 
-- 桌面优先。Electron 外壳，界面是同一套 Web 实现。
+- 纯桌面端。Go + `mygo/ui` 原生 GPU 窗口（Windows Direct3D 11、macOS Metal、Linux OpenGL），不启动 WebView，也不提供浏览器自托管模式。
 - 所有状态留在本机：会话、`~/.pi/agent/auth.json` 凭据、`models.json`、skills 与 extensions 与 pi CLI 共用，换到 GUI 不用重新配置。
-- 前端经 `@pig/gateway` 连 Pi agent，不走云端；浏览器模式的用途是开发与自托管，不是主发布形态。
-- 界面默认简体中文，可切英文。
+- 原生前端经 `@pig/gateway` 回环接口连 Pi agent，不走云端。
 - 按工作目录把会话分成项目，跨项目来回切是常态。
 
 ## Constraints
@@ -33,12 +32,6 @@ web
 ## Brand Commitments
 
 - 名称 `pig`，MIT 许可。
-- 界面文案以中文为主，英文为对等翻译；改动文案要两边同时成立。
-
-## Evidence on Hand
-
-- 产品说明的来源只有 README、`docs/` 与界面文案本身。
-- 没有用户评价、客户案例、基准数据、定价页。后续工作不得编造这些内容。
 
 ## Product Principles
 

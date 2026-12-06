@@ -146,15 +146,17 @@ function fileRoutes(root, id) {
   return routes
 }
 
-function webCallSites(root) {
+function clientCallSites(root) {
   const sites = []
   const walk = (dir) => {
-    for (const entry of readdirSync(join(root, dir), { withFileTypes: true })) {
+    const abs = join(root, dir)
+
+    for (const entry of readdirSync(abs, { withFileTypes: true })) {
       const id = `${dir}/${entry.name}`
 
       if (entry.isDirectory()) walk(id)
-      else if (/\.(?:ts|vue)$/.test(entry.name)) {
-        const text = readFileSync(join(root, id), "utf8").replace(/\$\{[^}]*\}/g, "\0")
+      else if (entry.name.endsWith(".go") && !entry.name.endsWith("_test.go")) {
+        const text = readFileSync(join(root, id), "utf8").replace(/%s/g, "\0")
 
         for (const m of text.matchAll(/["'`](?:[A-Z]+ )?(\/api\/[^"'`?]*)/g))
           sites.push({ id, url: m[1] })
@@ -162,7 +164,7 @@ function webCallSites(root) {
     }
   }
 
-  walk("apps/web/src")
+  walk("apps/desktop/nativeui")
   return sites
 }
 
@@ -195,7 +197,7 @@ function unionLiterals(file, typeName, key) {
 
 export function scanApi(root) {
   const servers = readdirSync(join(root, SERVER_DIR)).filter((f) => f.endsWith(".ts"))
-  const sites = webCallSites(root)
+  const sites = clientCallSites(root)
   const seen = new Set()
   const http = servers
     .flatMap((name) => fileRoutes(root, `${SERVER_DIR}/${name}`))

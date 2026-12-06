@@ -14,12 +14,12 @@ describe("scanGraph", () => {
     graph = scanGraph(root)
   })
 
-  it("vue 文件里的别名与 .js 后缀解析到真实 ts 文件", () => {
+  it("相对路径与 .js 后缀解析到真实 ts 文件", () => {
     assert.ok(
       hasEdge(
         graph,
-        "apps/web/src/shell/WorkbenchShell.vue",
-        "apps/web/src/features/session/index.ts",
+        "packages/gateway/src/server/host.ts",
+        "packages/gateway/src/server/websocket.ts",
       ),
     )
   })

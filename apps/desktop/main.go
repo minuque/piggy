@@ -2,13 +2,11 @@ package main
 
 import (
 	"context"
-	_ "embed"
 	"errors"
 	"fmt"
 	"log"
 	"net/url"
 	"os"
-	"path/filepath"
 	"runtime"
 	"strings"
 	"sync"
@@ -18,31 +16,44 @@ import (
 	"github.com/pig-agent/pig/apps/desktop/nativeui"
 )
 
-//go:embed preload.js
-var preloadScript string
-
-const fallbackMissingWebHTML = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>pig</title></head><body style="font-family:sans-serif;padding:40px"><h2>缺少前端构建产物</h2><p>请先运行 pnpm build:desktop 或重新安装 pig。</p></body></html>`
-
 var appVersion = "0.1.21"
+
+func validateExternalURL(raw string) bool {
+	parsed, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil {
+		return false
+	}
+	return parsed.Scheme == "http" || parsed.Scheme == "https"
+}
 
 type AppController struct {
 	mu           sync.Mutex
 	win          *mygo.Window
 	gateway      *GatewayProcess
 	runtimePaths RuntimePaths
-	devURL       string
-	service      *DesktopService
 	updater      *UpdaterController
 	installer    *RuntimeInstaller
-	allowedHost  string
-	frontendSet  bool
 	workbench    *nativeui.Workbench
+	closeGuarded bool
+	closeAllowed bool
 }
 
 func (a *AppController) window() *mygo.Window {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	return a.win
+}
+
+func (a *AppController) setCloseGuard(guarded bool) {
+	a.mu.Lock()
+	a.closeGuarded = guarded
+	a.mu.Unlock()
+}
+
+func (a *AppController) shouldBlockClose() bool {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.closeGuarded && !a.closeAllowed
 }
 
 func (a *AppController) stopAll() {
@@ -78,26 +89,30 @@ func (a *AppController) pickDirectory() (string, error) {
 	return paths[0], nil
 }
 
-func (a *AppController) tryStartGateway() (string, PreflightReport, error) {
+func (a *AppController) pickFiles() ([]string, error) {
+	return mygo.Dialog.Open(mygo.OpenDialogOptions{
+		Parent:   a.window(),
+		Title:    "选择附件",
+		Multiple: true,
+	})
+}
+
+func (a *AppController) tryStartGateway() (PreflightReport, error) {
 	refreshSystemPath()
 	nodePath, report := runPreflight(a.runtimePaths)
 	a.installer.SetReport(report)
 	if !report.OK {
-		return "", report, nil
+		return report, nil
 	}
 	a.mu.Lock()
 	existing := a.gateway
 	a.mu.Unlock()
 	if existing != nil {
-		if a.devURL != "" {
-			return a.devURL, report, nil
-		}
-		return existing.AuthenticatedURL(), report, nil
+		return report, nil
 	}
 	gw, err := startGatewayProcess(
 		nodePath,
 		a.runtimePaths,
-		a.devURL != "",
 		a.pickDirectory,
 		func(exitErr error) {
 			log.Printf("gateway exited unexpectedly: %v", exitErr)
@@ -115,150 +130,12 @@ func (a *AppController) tryStartGateway() (string, PreflightReport, error) {
 			Detail:  err.Error(),
 		})
 		a.installer.SetReport(report)
-		return "", report, err
+		return report, err
 	}
 	a.mu.Lock()
 	a.gateway = gw
 	a.mu.Unlock()
-
-	if a.devURL != "" {
-		return a.devURL, report, nil
-	}
-	return gw.AuthenticatedURL(), report, nil
-}
-
-func originOf(rawURL string) string {
-	u, err := url.Parse(rawURL)
-	if err != nil || u.Scheme == "" || u.Host == "" {
-		return ""
-	}
-	return u.Scheme + "://" + u.Host
-}
-
-func (a *AppController) ensureOfflineFrontend() bool {
-	if a.frontendSet {
-		return true
-	}
-	if a.runtimePaths.WebRoot == "" {
-		return false
-	}
-	if _, err := os.Stat(filepath.Join(a.runtimePaths.WebRoot, "index.html")); err != nil {
-		return false
-	}
-	mygo.SetFrontend(os.DirFS(a.runtimePaths.WebRoot))
-	a.frontendSet = true
-	return true
-}
-
-func (a *AppController) isAllowedNavigation(rawURL string) bool {
-	if rawURL == "about:blank" {
-		return true
-	}
-	u, err := url.Parse(rawURL)
-	if err != nil {
-		return false
-	}
-	if u.Scheme == "mygo" || (u.Scheme == "http" && u.Hostname() == "mygo.localhost") {
-		return true
-	}
-	a.mu.Lock()
-	allowed := a.allowedHost
-	a.mu.Unlock()
-	return allowed != "" && originOf(rawURL) == allowed
-}
-
-func (a *AppController) createWindow(targetURL string) {
-	trustedOrigins := []string{"http://127.0.0.1:41739"}
-	if origin := originOf(targetURL); origin != "" {
-		trustedOrigins = append(trustedOrigins, origin)
-		a.mu.Lock()
-		a.allowedHost = origin
-		a.mu.Unlock()
-	}
-
-	titleBarStyle := mygo.TitleBarHidden
-	hideButtons := true
-	var trafficLight *mygo.Point
-	if runtime.GOOS == "darwin" {
-		titleBarStyle = mygo.TitleBarHiddenInset
-		hideButtons = false
-		trafficLight = &mygo.Point{X: 14, Y: 14}
-	}
-
-	devTools := mygo.DevToolsAuto
-	if os.Getenv("PIG_DEVTOOLS") == "1" || a.devURL != "" {
-		devTools = mygo.DevToolsEnabled
-	}
-
-	loadFallback := false
-	if targetURL == "" {
-		if a.ensureOfflineFrontend() {
-			targetURL = "/setup"
-		} else {
-			loadFallback = true
-		}
-	}
-
-	opts := mygo.WindowOptions{
-		Title:                "pig",
-		Width:                1200,
-		Height:               800,
-		MinWidth:             800,
-		MinHeight:            560,
-		StateKey:             "main",
-		TitleBarStyle:        titleBarStyle,
-		HideWindowButtons:    hideButtons,
-		TrafficLightPosition: trafficLight,
-		BackgroundColor:      "light-dark(#fcfcfd, #121216)",
-		Page: mygo.PageOptions{
-			PreloadScript:  preloadScript,
-			TrustedOrigins: trustedOrigins,
-			DevTools:       devTools,
-		},
-	}
-	if targetURL != "" {
-		opts.URL = targetURL
-	}
-
-	win := mygo.NewWindow(opts)
-	a.mu.Lock()
-	a.win = win
-	a.mu.Unlock()
-
-	win.OnMaximize(func() {
-		_ = eventWindowMaximized.Emit(win, true)
-	})
-	win.OnUnmaximize(func() {
-		_ = eventWindowMaximized.Emit(win, false)
-	})
-	win.OnClose(func(e *mygo.CloseEvent) {
-		if a.service.ShouldBlockClose() {
-			e.PreventDefault()
-			_ = eventWindowCloseRequested.Emit(win, struct{}{})
-		}
-	})
-
-	win.Page().OnWillNavigate(func(e *mygo.NavigateEvent) {
-		if a.isAllowedNavigation(e.URL) {
-			return
-		}
-		e.PreventDefault()
-		if validateExternalURL(e.URL) {
-			_ = mygo.Shell.OpenExternal(e.URL)
-		}
-	})
-
-	if loadFallback {
-		win.Page().LoadHTML(fallbackMissingWebHTML, "")
-	}
-}
-
-func (a *AppController) pickFiles() ([]string, error) {
-	return mygo.Dialog.Open(mygo.OpenDialogOptions{
-		Parent:   a.window(),
-		Title:    "选择附件",
-		Multiple: true,
-	})
+	return report, nil
 }
 
 type nativeRuntimeAdapter struct {
@@ -322,26 +199,6 @@ func (n *nativeRuntimeAdapter) Launch() error {
 	return n.launch()
 }
 
-func (a *AppController) launchNativeAfterSetup() error {
-	_, report, err := a.tryStartGateway()
-	if err != nil {
-		return err
-	}
-	if !report.OK {
-		return errors.New("本机运行环境尚未就绪")
-	}
-	a.installer.MarkJustInstalled(true)
-	a.mu.Lock()
-	gw := a.gateway
-	wb := a.workbench
-	a.mu.Unlock()
-	if wb != nil && gw != nil {
-		wb.ExitOnboarding()
-		wb.ConnectClient(nativeui.NewWSGatewayClient(gw.Origin(), gw.Info().LaunchToken))
-	}
-	return nil
-}
-
 type nativeUpdaterAdapter struct {
 	updater *UpdaterController
 }
@@ -359,10 +216,30 @@ func (u *nativeUpdaterAdapter) State() nativeui.AppUpdateInfo {
 	}
 }
 
-func (u *nativeUpdaterAdapter) SetAuto(auto bool)             { u.updater.SetAuto(auto) }
-func (u *nativeUpdaterAdapter) Check(ctx context.Context)     { u.updater.Check(ctx) }
-func (u *nativeUpdaterAdapter) Download(ctx context.Context)  { u.updater.Download(ctx) }
-func (u *nativeUpdaterAdapter) Install()                      { u.updater.Install() }
+func (u *nativeUpdaterAdapter) SetAuto(auto bool)            { u.updater.SetAuto(auto) }
+func (u *nativeUpdaterAdapter) Check(ctx context.Context)    { u.updater.Check(ctx) }
+func (u *nativeUpdaterAdapter) Download(ctx context.Context) { u.updater.Download(ctx) }
+func (u *nativeUpdaterAdapter) Install()                     { u.updater.Install() }
+
+func (a *AppController) launchNativeAfterSetup() error {
+	report, err := a.tryStartGateway()
+	if err != nil {
+		return err
+	}
+	if !report.OK {
+		return errors.New("本机运行环境尚未就绪")
+	}
+	a.installer.MarkJustInstalled(true)
+	a.mu.Lock()
+	gw := a.gateway
+	wb := a.workbench
+	a.mu.Unlock()
+	if wb != nil && gw != nil {
+		wb.ExitOnboarding()
+		wb.ConnectClient(nativeui.NewWSGatewayClient(gw.Origin(), gw.Info().LaunchToken))
+	}
+	return nil
+}
 
 func (a *AppController) createNativeWindow(origin, token string) *nativeui.Workbench {
 	cwd, _ := os.Getwd()
@@ -385,12 +262,8 @@ func (a *AppController) createNativeWindow(origin, token string) *nativeui.Workb
 				_ = mygo.Shell.OpenExternal(raw)
 			}
 		},
-		DefaultCwd: cwd,
-		OnCloseGuard: func(guarded bool) {
-			if a.service != nil {
-				a.service.WindowSetCloseGuard(guarded)
-			}
-		},
+		DefaultCwd:   cwd,
+		OnCloseGuard: a.setCloseGuard,
 	})
 
 	titleBarStyle := mygo.TitleBarHidden
@@ -406,10 +279,34 @@ func (a *AppController) createNativeWindow(origin, token string) *nativeui.Workb
 		Height:               800,
 		MinWidth:             800,
 		MinHeight:            560,
-		StateKey:             "main-native",
+		StateKey:             "main",
 		TitleBarStyle:        titleBarStyle,
 		TrafficLightPosition: trafficLight,
 		Content:              ui.View(wb.View),
+	})
+
+	win.OnClose(func(e *mygo.CloseEvent) {
+		if !a.shouldBlockClose() {
+			return
+		}
+		e.PreventDefault()
+		go func() {
+			res, err := mygo.Dialog.Message(mygo.MessageOptions{
+				Parent:             win,
+				Type:               mygo.MessageWarning,
+				Message:            "当前仍有运行中的会话回合",
+				Detail:             "现在关闭将中断正在进行的回复，确定退出吗？",
+				Buttons:            []string{"继续运行", "强制关闭"},
+				CancelButton:       0,
+				DestructiveButtons: []int{1},
+			})
+			if err == nil && res.Button == 1 {
+				a.mu.Lock()
+				a.closeAllowed = true
+				a.mu.Unlock()
+				win.Close()
+			}
+		}()
 	})
 
 	a.mu.Lock()
@@ -428,37 +325,10 @@ func (a *AppController) createNativeWindow(origin, token string) *nativeui.Workb
 	return wb
 }
 
-func (a *AppController) launchAfterSetup() error {
-	targetURL, report, err := a.tryStartGateway()
-	if err != nil {
-		return err
-	}
-	if !report.OK || targetURL == "" {
-		return errors.New("本机运行环境尚未就绪")
-	}
-	a.installer.MarkJustInstalled(true)
-	origin := originOf(targetURL)
-	a.mu.Lock()
-	a.allowedHost = origin
-	oldWin := a.win
-	a.mu.Unlock()
-	if origin != "http://127.0.0.1:41739" {
-		a.createWindow(targetURL)
-		if oldWin != nil && !oldWin.IsDestroyed() {
-			oldWin.Destroy()
-		}
-		return nil
-	}
-	if oldWin != nil && !oldWin.IsDestroyed() {
-		return oldWin.Page().LoadURL(targetURL)
-	}
-	return nil
-}
-
 func main() {
-	appName := "pig"
-	if os.Getenv("PIG_NATIVE") == "1" {
-		appName = "pig-native"
+	appName := strings.TrimSpace(os.Getenv("PIG_APP_NAME"))
+	if appName == "" {
+		appName = "pig"
 	}
 	mygo.App.SetName(appName)
 	mygo.App.SetVersion(appVersion)
@@ -470,18 +340,9 @@ func main() {
 	paths, pathErr := resolveRuntimePaths()
 	controller := &AppController{
 		runtimePaths: paths,
-		devURL:       strings.TrimSpace(os.Getenv("PIG_DEV_URL")),
 	}
 	controller.updater = newUpdaterController(appVersion, controller.window, controller.stopAll)
 	controller.installer = newRuntimeInstaller(paths, controller.window)
-	controller.service = &DesktopService{
-		win:       controller.window,
-		updater:   controller.updater,
-		installer: controller.installer,
-		onLaunch:  controller.launchAfterSetup,
-	}
-
-	mygo.BindAs("Desktop", controller.service)
 
 	mygo.App.OnSecondInstance(func(_ []string, _ string) {
 		if w := controller.window(); w != nil && !w.IsDestroyed() {
@@ -503,67 +364,42 @@ func main() {
 	})
 
 	mygo.App.WhenReady(func() {
-		if os.Getenv("PIG_NATIVE") == "1" {
-			if extOrigin := strings.TrimSpace(os.Getenv("PIG_GATEWAY_URL")); extOrigin != "" {
-				controller.createNativeWindow(extOrigin, strings.TrimSpace(os.Getenv("PIG_GATEWAY_TOKEN")))
-				return
-			}
-			wb := controller.createNativeWindow("", "")
-			if pathErr != nil {
-				controller.installer.SetReport(PreflightReport{
-					OK: false,
-					Checks: []RuntimeCheckItem{{
-						ID:      "pi",
-						OK:      false,
-						Summary: "缺少桌面运行时文件",
-						Detail:  pathErr.Error(),
-					}},
-				})
-				wb.ShowOnboarding(toNativeRuntimeStatus(controller.installer.Snapshot()))
-				return
-			}
-			if os.Getenv("PIG_FORCE_SETUP") == "1" {
-				snap := controller.installer.Check()
-				wb.ShowOnboarding(toNativeRuntimeStatus(snap))
-				return
-			}
-			wb.SetBooting(true)
-			go func() {
-				_, report, err := controller.tryStartGateway()
-				if err != nil || !report.OK {
-					wb.SetBooting(false)
-					wb.ShowOnboarding(toNativeRuntimeStatus(controller.installer.Snapshot()))
-					return
-				}
-				controller.mu.Lock()
-				gw := controller.gateway
-				controller.mu.Unlock()
-				wb.ConnectClient(nativeui.NewWSGatewayClient(gw.Origin(), gw.Info().LaunchToken))
-			}()
+		if extOrigin := strings.TrimSpace(os.Getenv("PIG_GATEWAY_URL")); extOrigin != "" {
+			controller.createNativeWindow(extOrigin, strings.TrimSpace(os.Getenv("PIG_GATEWAY_TOKEN")))
 			return
 		}
+		wb := controller.createNativeWindow("", "")
 		if pathErr != nil {
 			controller.installer.SetReport(PreflightReport{
 				OK: false,
-				Checks: []RuntimeCheckItem{
-					{
-						ID:      "pi",
-						OK:      false,
-						Summary: "缺少桌面运行时文件",
-						Detail:  pathErr.Error(),
-					},
-				},
+				Checks: []RuntimeCheckItem{{
+					ID:      "pi",
+					OK:      false,
+					Summary: "缺少桌面运行时文件",
+					Detail:  pathErr.Error(),
+				}},
 			})
-			controller.createWindow("")
+			wb.ShowOnboarding(toNativeRuntimeStatus(controller.installer.Snapshot()))
 			return
 		}
 		if os.Getenv("PIG_FORCE_SETUP") == "1" {
-			controller.installer.Check()
-			controller.createWindow("")
+			snap := controller.installer.Check()
+			wb.ShowOnboarding(toNativeRuntimeStatus(snap))
 			return
 		}
-		targetURL, _, _ := controller.tryStartGateway()
-		controller.createWindow(targetURL)
+		wb.SetBooting(true)
+		go func() {
+			report, err := controller.tryStartGateway()
+			if err != nil || !report.OK {
+				wb.SetBooting(false)
+				wb.ShowOnboarding(toNativeRuntimeStatus(controller.installer.Snapshot()))
+				return
+			}
+			controller.mu.Lock()
+			gw := controller.gateway
+			controller.mu.Unlock()
+			wb.ConnectClient(nativeui.NewWSGatewayClient(gw.Origin(), gw.Info().LaunchToken))
+		}()
 	})
 
 	if err := mygo.App.Run(); err != nil {

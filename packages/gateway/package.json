@@ -5,12 +5,8 @@
   "license": "MIT",
   "type": "module",
   "main": "dist/index.js",
-  "bin": {
-    "pig": "dist/cli.js"
-  },
   "files": [
-    "dist",
-    "web"
+    "dist"
   ],
   "exports": {
     ".": {
@@ -19,8 +15,6 @@
     }
   },
   "scripts": {
-    "dev": "tsx watch src/cli.ts",
-    "start": "tsx src/cli.ts",
     "build": "node ../../scripts/build-package.mjs",
     "prepack": "pnpm build",
     "test": "vitest run",

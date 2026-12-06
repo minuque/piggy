@@ -36,8 +36,9 @@ function workspacePackages(root) {
 
 function webAliases(root) {
   const file = join(root, "apps/web/tsconfig.json")
+  if (!existsSync(file)) return []
   const { config } = ts.readConfigFile(file, ts.sys.readFile)
-  return Object.entries(config.compilerOptions.paths).map(([key, [target]]) => ({
+  return Object.entries(config.compilerOptions?.paths ?? {}).map(([key, [target]]) => ({
     prefix: key.replace(/\*$/, ""),
     target: posix.join("apps/web", target.replace(/\*$/, "")),
   }))

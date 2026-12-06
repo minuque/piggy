@@ -1,8 +1,6 @@
 package main
 
 import (
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -50,21 +48,6 @@ func TestParsePreflightOutput(t *testing.T) {
 }
 
 func TestValidationHelpers(t *testing.T) {
-	if color, ok := parseThemeColor(" #121216 "); !ok || color != "#121216" {
-		t.Fatalf("parseThemeColor failed: %q %v", color, ok)
-	}
-	if _, ok := parseThemeColor("javascript:alert(1)"); ok {
-		t.Fatal("expected invalid color to be rejected")
-	}
-	dir := t.TempDir()
-	if !validateDirectoryPath(dir) {
-		t.Fatalf("expected temp dir %q to validate", dir)
-	}
-	file := filepath.Join(dir, "f.txt")
-	_ = os.WriteFile(file, []byte("x"), 0o600)
-	if validateDirectoryPath(file) {
-		t.Fatal("expected file path to fail directory validation")
-	}
 	if !validateExternalURL("https://example.com") || validateExternalURL("file:///etc/passwd") {
 		t.Fatal("unexpected external URL validation result")
 	}

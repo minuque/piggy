@@ -9,21 +9,17 @@
     "node": ">=22.22.2"
   },
   "scripts": {
-    "dev": "tsx --tsconfig scripts/tsconfig.json scripts/dev.ts",
+    "dev": "pnpm dev:desktop",
     "dev:desktop": "pnpm --filter @pig/desktop dev",
     "build:desktop": "pnpm --filter @pig/desktop build",
     "build": "pnpm --filter @pig/gateway build",
-    "build:web": "pnpm --filter @pig/web build",
     "release:bump": "node scripts/release-bump.mjs",
     "release:win": "node scripts/release-win.mjs",
     "release:publish": "node scripts/publish-win.mjs",
-    "test": "vitest run && node --test \"scripts/**/*.test.mjs\"",
+    "test": "vitest run && pnpm --filter @pig/desktop test && node --test \"scripts/**/*.test.mjs\"",
     "test:platform": "vitest run --project @pig/gateway --project @pig/environment --project @pig/extensions && pnpm --filter @pig/desktop test && node --test \"scripts/**/*.test.mjs\"",
-    "test:e2e": "playwright test -c e2e/playwright.config.ts",
-    "test:electron": "playwright test -c e2e/electron/playwright.config.ts",
-    "test:bench": "tsx --tsconfig e2e/tsconfig.json e2e/perf/run.ts",
-    "probe": "playwright test -c e2e/probe/playwright.config.ts",
-    "fix": "oxfmt . && oxlint --fix . && stylelint \"**/*.{css,vue}\" --fix",
+    "test:e2e": "node scripts/e2e-native.mjs",
+    "fix": "oxfmt . && oxlint --fix .",
     "check": "node scripts/check/check.mjs",
     "check:touched": "node scripts/check/check.mjs --touched",
     "setup:worktree": "node scripts/setup-worktree.mjs",
@@ -50,16 +46,6 @@
       "oxfmt --no-error-on-unmatched-pattern",
       "oxlint --fix",
       "node scripts/check/no-comments.mjs"
-    ],
-    "*.vue": [
-      "oxfmt --no-error-on-unmatched-pattern",
-      "oxlint --fix",
-      "node scripts/check/no-comments.mjs",
-      "stylelint --cache --cache-location node_modules/.cache/stylelint/cache --fix"
-    ],
-    "*.css": [
-      "oxfmt --no-error-on-unmatched-pattern",
-      "stylelint --cache --cache-location node_modules/.cache/stylelint/cache --fix"
     ],
     "*.{json,jsonc,html,md,yml,yaml}": "oxfmt --no-error-on-unmatched-pattern"
   }

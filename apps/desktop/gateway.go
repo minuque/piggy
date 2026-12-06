@@ -70,24 +70,18 @@ func parseChildIPCLine(line string) (childIPCMessage, bool) {
 func startGatewayProcess(
 	nodePath string,
 	paths RuntimePaths,
-	useDevServer bool,
 	pickDirectory func() (string, error),
 	onUnexpectedExit func(err error),
 ) (*GatewayProcess, error) {
 	args := []string{paths.GatewayEntry}
-	if !useDevServer && paths.WebRoot != "" {
-		args = append(args, "--web-root", paths.WebRoot)
+	port := preferredGatewayPort
+	if envPort := strings.TrimSpace(os.Getenv("PIG_GATEWAY_PORT")); envPort != "" {
+		if parsed, err := strconv.Atoi(envPort); err == nil && parsed >= 0 {
+			port = parsed
+		}
 	}
-	if !useDevServer {
-		port := preferredGatewayPort
-		if envPort := strings.TrimSpace(os.Getenv("PIG_GATEWAY_PORT")); envPort != "" {
-			if parsed, err := strconv.Atoi(envPort); err == nil && parsed >= 0 {
-				port = parsed
-			}
-		}
-		if port > 0 {
-			args = append(args, "--port", strconv.Itoa(port))
-		}
+	if port > 0 {
+		args = append(args, "--port", strconv.Itoa(port))
 	}
 	if requireLocalPiFlag() {
 		args = append(args, "--require-local-pi")
@@ -200,10 +194,6 @@ func (gp *GatewayProcess) Info() GatewayReadyInfo {
 
 func (gp *GatewayProcess) Origin() string {
 	return fmt.Sprintf("http://127.0.0.1:%d", gp.info.Port)
-}
-
-func (gp *GatewayProcess) AuthenticatedURL() string {
-	return fmt.Sprintf("http://127.0.0.1:%d/?token=%s", gp.info.Port, gp.info.LaunchToken)
 }
 
 func (gp *GatewayProcess) send(msg parentIPCMessage) error {

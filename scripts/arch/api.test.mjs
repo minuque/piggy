@@ -13,11 +13,11 @@ describe("scanApi", () => {
     api = scanApi(root)
   })
 
-  it("字面量路由带方法、处理文件与 web 调用方", () => {
+  it("字面量路由带方法、处理文件与原生桌面调用方", () => {
     const route = api.http.find((r) => r.path === "/api/v1/platform/rename-session")
     assert.equal(route?.method, "POST")
     assert.equal(route.handler, "packages/gateway/src/server/platform.ts")
-    assert.ok(route.callers.includes("apps/web/src/client/platform.ts"))
+    assert.ok(route.callers.includes("apps/desktop/nativeui/client.go"))
   })
 
   it("路径参数端点显示成 :name", () => {

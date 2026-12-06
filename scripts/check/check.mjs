@@ -16,7 +16,6 @@ if (since === "") {
   process.exit(1)
 }
 
-const STYLELINT_CACHE = "node_modules/.cache/stylelint/cache"
 const CHECK_CONCURRENCY = 4
 // 外部：Windows 命令行上限 8191 字符，留出环境变量与引号余量
 const MAX_ARG_CHARS = process.platform === "win32" ? 6000 : 100_000
@@ -58,24 +57,11 @@ const CHECK_STEPS = [
     args: ["exec", "oxfmt", "--check", "."],
   },
   {
-    name: "typecheck:e2e",
-    args: ["exec", "tsc", "--noEmit", "-p", "e2e/tsconfig.json"],
-  },
-  {
     name: "typecheck:scripts",
     args: ["exec", "tsc", "--noEmit", "-p", "scripts/tsconfig.json"],
   },
-  {
-    name: "stylelint",
-    args: ["exec", "stylelint", "--cache", "--cache-location", STYLELINT_CACHE, "**/*.{css,vue}"],
-  },
-  {
-    name: "vue-template",
-    args: ["exec", "node", "scripts/check/vue-template.mjs", "apps/web/src", "packages/ui/src"],
-  },
   { name: "oxlint", args: ["exec", "oxlint", "."] },
   { name: "no-comments", args: ["exec", "node", "scripts/check/no-comments.mjs"] },
-  { name: "css-tokens", args: ["exec", "node", "scripts/check/css-tokens.mjs"] },
   { name: "repo-rules", args: ["exec", "node", "scripts/check/repo-rules.mjs"] },
 ]
 
@@ -103,8 +89,6 @@ function existingTouched(files) {
 
   scope.formatFiles = keep(scope.formatFiles)
   scope.lintFiles = keep(scope.lintFiles)
-  scope.stylelintFiles = keep(scope.stylelintFiles)
-  scope.vueFiles = keep(scope.vueFiles)
   return { files, scope }
 }
 
@@ -122,13 +106,6 @@ async function fixTouched(scope) {
     ...fileSteps("format", ["exec", "oxfmt", "--no-error-on-unmatched-pattern"], scope.formatFiles),
   )
   steps.push(...fileSteps("oxlint", ["exec", "oxlint", "--fix"], scope.lintFiles))
-  steps.push(
-    ...fileSteps(
-      "stylelint",
-      ["exec", "stylelint", "--cache", "--cache-location", STYLELINT_CACHE, "--fix"],
-      scope.stylelintFiles,
-    ),
-  )
 
   if (steps.length === 0) {
     console.log("check:touched: 无文件需要修复")
@@ -173,23 +150,6 @@ async function checkTouched(scope, files, label = "check:touched") {
   steps.push(
     ...fileSteps("no-comments", ["exec", "node", "scripts/check/no-comments.mjs"], scope.lintFiles),
   )
-  steps.push(
-    ...fileSteps(
-      "stylelint",
-      ["exec", "stylelint", "--cache", "--cache-location", STYLELINT_CACHE],
-      scope.stylelintFiles,
-    ),
-  )
-  steps.push(
-    ...fileSteps(
-      "vue-template",
-      ["exec", "node", "scripts/check/vue-template.mjs"],
-      scope.vueFiles,
-    ),
-  )
-
-  if (scope.packages.includes("@pig/web") || scope.packages.includes("@pig/ui") || scope.scripts)
-    steps.push({ name: "css-tokens", args: ["exec", "node", "scripts/check/css-tokens.mjs"] })
 
   if (scope.scripts) {
     steps.push({
@@ -204,12 +164,6 @@ async function checkTouched(scope, files, label = "check:touched") {
       { name: "arch-flows", args: ["exec", "node", "--test", "scripts/arch/flows.test.mjs"] },
       { name: "arch-layers", args: ["exec", "node", "--test", "scripts/arch/layers.test.mjs"] },
     )
-
-  if (scope.e2e)
-    steps.push({
-      name: "typecheck:e2e",
-      args: ["exec", "tsc", "--noEmit", "-p", "e2e/tsconfig.json"],
-    })
 
   for (const id of scope.packages) {
     steps.push({ name: `typecheck:${id}`, args: ["--filter", id, "typecheck"] })

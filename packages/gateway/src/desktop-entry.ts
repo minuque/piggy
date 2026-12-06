@@ -70,7 +70,6 @@ function createStdioDirectoryPort(canonicalizePath: (path: string) => string) {
 
 const { values } = parseArgs({
   options: {
-    "web-root": { type: "string" },
     port: { type: "string" },
     "pi-node-modules": { type: "string" },
     "require-local-pi": { type: "boolean" },
@@ -148,7 +147,6 @@ try {
 
   const requestedPort = values.port ? Number.parseInt(values.port, 10) : 0
   const listenPort = Number.isInteger(requestedPort) && requestedPort > 0 ? requestedPort : 0
-  const webRoot = values["web-root"] ? resolve(values["web-root"]) : undefined
   const sessionDir = envDir("PIG_SESSION_DIR")
   const pigHome = envDir("PIG_HOME")
   const cwd = envDir("PIG_CWD")
@@ -157,7 +155,6 @@ try {
     platformPort: directory.port,
     port: listenPort,
     fallbackPort: listenPort > 0,
-    ...(webRoot ? { webRoot } : {}),
     ...(sessionDir ? { sessionDir } : {}),
     ...(pigHome ? { pigHome } : {}),
     ...(cwd ? { cwd } : {}),

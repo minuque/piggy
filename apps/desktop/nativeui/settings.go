@@ -392,15 +392,12 @@ func (w *Workbench) viewSettings(c *ui.Context, pal Palette) {
 						bg = pal.SelectedBg
 						fg = t.Text
 					}
-					item := ui.Row(c).Key(fmt.Sprintf("stab:%d", idx)).FillWidth().
-						Padding(8, 10).Radius(6).Background(bg).Cursor(ui.CursorPointer)
-					item.Children(func() {
-						txt := ui.Text(c, label).FontSize(13).TextColor(fg)
-						if w.settings.Tab == idx {
-							txt.FontWeight(600)
-						}
-					})
-					if item.Clicked() && w.settings.Tab != idx {
+					btn := ui.Button(c, label).Key(fmt.Sprintf("stab:%d", idx)).FillWidth().
+						Padding(8, 10).Radius(6).Background(bg).Border(0, ui.Transparent).TextColor(fg)
+					if w.settings.Tab == idx {
+						btn.FontWeight(600)
+					}
+					if btn.Clicked() && w.settings.Tab != idx {
 						w.loadSettingsTab(idx)
 					}
 				}

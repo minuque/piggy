@@ -96,7 +96,7 @@ describe("thin host HTTP shell", () => {
     release()
   })
 
-  it("没有通行证时拒绝平台接口，根路径上的 token 可换成 cookie", async () => {
+  it("没有通行证时拒绝平台接口，带本机 Bearer 通行证时放行", async () => {
     const base = await startGateway()
     expect(
       (await request(base, "/api/v1/platform/session-cards", undefined, "GET", {})).status,
@@ -109,19 +109,10 @@ describe("thin host HTTP shell", () => {
         })
       ).status,
     ).toBe(403)
-
-    const exchanged = await fetch(gateway?.authenticatedUrl(base) ?? base, { redirect: "manual" })
-    expect(exchanged.status).toBe(303)
-    expect(exchanged.headers.get("location")).toBe("/")
-    const setCookie = exchanged.headers.get("set-cookie") ?? ""
-    expect(setCookie).toContain("HttpOnly")
-    expect(setCookie).toContain("SameSite=Strict")
-
-    const authed = await request(base, "/api/v1/platform/session-cards", undefined, "GET", {
-      cookie: setCookie.split(";", 1)[0] ?? "",
-    })
-
-    expect(authed.status).toBe(200)
+    expect(
+      (await request(base, "/api/v1/platform/session-cards", undefined, "GET", authHeaders()))
+        .status,
+    ).toBe(200)
   })
 
   it("桌面壳来源带进程内 Bearer 时放行，壳之外仍要 cookie", async () => {

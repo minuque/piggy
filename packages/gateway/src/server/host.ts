@@ -13,11 +13,9 @@ import { handleAgentConfigRequest } from "./agent-config.js"
 import { handlePlatformRequest } from "./platform.js"
 import { installProviderHttp } from "./provider-http.js"
 import { handleProviderRequest } from "./providers.js"
-import { serveWebFile } from "./static-files.js"
 import { ProtocolServer } from "./websocket.js"
 
 export interface GatewayOptions {
-  webRoot?: string
   sessionDir?: string
   pigHome?: string
   cwd?: string
@@ -35,7 +33,6 @@ export class Gateway {
   private readonly server = createServer(this.handleRequest.bind(this))
   private readonly hostService: PiHostService
   private readonly protocol: ProtocolServer
-  private readonly webRoot: string | undefined
   private readonly platformPort: DirectoryPort
   private readonly listenPort: number
   private readonly fallbackPort: boolean
@@ -44,7 +41,6 @@ export class Gateway {
   private readonly sessionArchives: SessionArchivesStore
 
   constructor(options: GatewayOptions = {}) {
-    this.webRoot = options.webRoot
     this.listenPort = options.port ?? 0
     this.fallbackPort = options.fallbackPort ?? false
     this.browser = new BrowserSession(
@@ -115,26 +111,6 @@ export class Gateway {
 
     if (url.pathname === "/health" && req.method === "GET")
       return this.send(res, 200, { status: "ok" })
-
-    const method = req.method ?? "GET"
-    const exchanging = method === "GET" && url.pathname === "/" && url.searchParams.has("token")
-
-    if (exchanging || (this.webRoot && isAppShell(url.pathname, method))) {
-      if (!this.browser.authorizeIndex(req, res)) return
-    }
-
-    if (
-      this.webRoot &&
-      req.method === "GET" &&
-      !url.pathname.startsWith("/api/") &&
-      (await serveWebFile(
-        this.webRoot,
-        url.pathname,
-        res,
-        typeof req.headers["accept-encoding"] === "string" ? req.headers["accept-encoding"] : "",
-      ))
-    )
-      return
 
     if (
       await handlePreviewRequest(req, res, url, {
@@ -239,14 +215,6 @@ export class Gateway {
     this.server.closeAllConnections()
     await closed
   }
-}
-
-function isAppShell(pathname: string, method: string): boolean {
-  if (method !== "GET" && method !== "HEAD") return false
-
-  if (pathname.startsWith("/api/")) return false
-  const last = pathname.split("/").pop() ?? ""
-  return last === "" || last === "index.html" || !last.includes(".")
 }
 
 export default Gateway

@@ -1,4 +1,4 @@
-import { cp, mkdtemp, rm, writeFile } from "node:fs/promises"
+import { mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 
@@ -10,12 +10,9 @@ const temp = await mkdtemp(join(tmpdir(), "nono-package-"))
 
 try {
   run("pnpm", ["--filter", "@pig/protocol", "build"], { cwd: root })
-  run("pnpm", ["--filter", "@pig/web", "build"], { cwd: root })
   run("pnpm", ["--filter", "@pig/environment", "build"], { cwd: root })
   run("pnpm", ["--filter", "@pig/extensions", "build"], { cwd: root })
   await rm(join(gateway, "dist"), { recursive: true, force: true })
-  await rm(join(gateway, "web"), { recursive: true, force: true })
-  await cp(join(root, "apps/web/dist"), join(gateway, "web"), { recursive: true })
 
   const posix = (path) => path.replaceAll("\\", "/")
   const gatewayConfig = join(temp, "gateway.json")
