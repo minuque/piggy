@@ -711,6 +711,65 @@ func (w *Workbench) drainNextQueuedPrompt(sessionID string) {
 	}()
 }
 
+func (w *Workbench) startEditQueuedPrompt(sessionID, queueID string) {
+	b := w.peekBucket(sessionID)
+	if b == nil {
+		return
+	}
+	for _, item := range b.QueuedPrompts {
+		if item.ID == queueID {
+			w.editingQueueID = queueID
+			w.draft = item.Text
+			w.composerKey++
+			w.saveActiveToBucket()
+			return
+		}
+	}
+}
+
+func (w *Workbench) cancelEditQueuedPrompt() {
+	if w.editingQueueID == "" {
+		return
+	}
+	w.editingQueueID = ""
+	w.draft = ""
+	w.composerKey++
+	w.saveActiveToBucket()
+}
+
+func (w *Workbench) steerQueuedPrompt(sessionID, queueID string) {
+	removed := w.removeQueuedPrompt(sessionID, queueID, false)
+	if removed == nil || w.client == nil {
+		return
+	}
+	if w.editingQueueID == queueID {
+		w.editingQueueID = ""
+		w.draft = ""
+		w.composerKey++
+	}
+	msg := strings.TrimSpace(removed.Text)
+	if msg == "" {
+		return
+	}
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+		snap, err := w.client.Steer(ctx, sessionID, msg)
+		if err != nil {
+			w.runUI(func() {
+				w.noticeText = "引导发送失败：" + err.Error()
+				w.noticeKind = "error"
+			})
+			return
+		}
+		if snap != nil {
+			w.runUI(func() {
+				w.applySessionSnapshot(*snap)
+			})
+		}
+	}()
+}
+
 func (w *Workbench) submitText(raw string) {
 	w.submitTextWithMode(raw, false)
 }
@@ -718,6 +777,31 @@ func (w *Workbench) submitText(raw string) {
 func (w *Workbench) submitTextWithMode(raw string, forceSteer bool) {
 	msg := strings.TrimSpace(raw)
 	if w.activeSessionID == "" || w.client == nil {
+		return
+	}
+	sessionID := w.activeSessionID
+	if w.editingQueueID != "" {
+		if b := w.peekBucket(sessionID); b != nil {
+			for i := range b.QueuedPrompts {
+				if b.QueuedPrompts[i].ID == w.editingQueueID {
+					if msg == "" && b.QueuedPrompts[i].AttachmentBatch == "" {
+						w.removeQueuedPrompt(sessionID, w.editingQueueID, true)
+					} else {
+						b.QueuedPrompts[i].Text = msg
+					}
+					break
+				}
+			}
+		}
+		w.editingQueueID = ""
+		w.draft = ""
+		w.composerKey++
+		w.composerTrigger = nil
+		w.mentionResults = nil
+		w.saveActiveToBucket()
+		if w.currentPhase() == "idle" {
+			w.drainNextQueuedPrompt(sessionID)
+		}
 		return
 	}
 	if msg == "/compact" {
@@ -747,13 +831,12 @@ func (w *Workbench) submitTextWithMode(raw string, forceSteer bool) {
 	phase := w.currentPhase()
 	batch := ""
 	stagedAtts := slices.Clone(w.attachments)
-	if (phase != "turn" || !forceSteer) && len(w.attachments) > 0 {
+	if (!forceSteer || phase != "turn") && len(w.attachments) > 0 {
 		batch = w.attachmentBatch
 	}
 	if msg == "" && batch == "" {
 		return
 	}
-	sessionID := w.activeSessionID
 	w.pushPromptHistory(sessionID, msg)
 	w.draft = ""
 	w.composerKey++
@@ -765,30 +848,7 @@ func (w *Workbench) submitTextWithMode(raw string, forceSteer bool) {
 	w.saveActiveToBucket()
 
 	if phase == "turn" && !forceSteer {
-		if msg != "" {
-			go func() {
-				ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-				defer cancel()
-				snap, err := w.client.Steer(ctx, sessionID, msg)
-				if err != nil {
-					w.runUI(func() {
-						w.noticeText = "发送失败：" + err.Error()
-						w.noticeKind = "error"
-					})
-					return
-				}
-				if snap != nil {
-					w.runUI(func() {
-						w.applySessionSnapshot(*snap)
-						if w.activeSessionID == sessionID {
-							w.refreshContextUsage(sessionID)
-						}
-					})
-				}
-			}()
-		} else {
-			w.enqueuePrompt(sessionID, msg, batch, stagedAtts)
-		}
+		w.enqueuePrompt(sessionID, msg, batch, stagedAtts)
 		return
 	}
 

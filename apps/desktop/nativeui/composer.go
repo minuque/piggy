@@ -223,15 +223,11 @@ func (w *Workbench) stageBytes(name, mimeType string, data []byte) {
 	}()
 }
 
-func (w *Workbench) pickAndStageFiles() {
-	if w.pickFiles == nil {
+func (w *Workbench) stageFilePaths(paths []string) {
+	if len(paths) == 0 {
 		return
 	}
 	go func() {
-		paths, err := w.pickFiles()
-		if err != nil || len(paths) == 0 {
-			return
-		}
 		for _, p := range paths {
 			data, readErr := os.ReadFile(p)
 			if readErr != nil || len(data) == 0 {
@@ -248,6 +244,41 @@ func (w *Workbench) pickAndStageFiles() {
 			})
 		}
 	}()
+}
+
+func (w *Workbench) pickAndStageFiles() {
+	if w.pickFiles == nil {
+		return
+	}
+	go func() {
+		paths, err := w.pickFiles()
+		if err != nil || len(paths) == 0 {
+			return
+		}
+		w.stageFilePaths(paths)
+	}()
+}
+
+func (w *Workbench) removeAttachmentAt(idx int) {
+	if idx < 0 || idx >= len(w.attachments) {
+		return
+	}
+	w.attachments = append(w.attachments[:idx], w.attachments[idx+1:]...)
+	if len(w.attachments) == 0 {
+		w.clearAttachments(true)
+		return
+	}
+	w.saveActiveToBucket()
+}
+
+func formatAttachmentSize(n int) string {
+	if n < 1024 {
+		return fmt.Sprintf("%d B", n)
+	}
+	if n < 1024*1024 {
+		return fmt.Sprintf("%.1f KB", float64(n)/1024.0)
+	}
+	return fmt.Sprintf("%.1f MB", float64(n)/(1024.0*1024.0))
 }
 
 func (w *Workbench) clearAttachments(discard bool) {
@@ -505,10 +536,42 @@ func (w *Workbench) viewComposerControls(c *ui.Context, pal Palette, streaming, 
 	t := c.Theme()
 
 	ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
-		if w.pickFiles != nil && !streaming && !disabled {
+		if w.pickFiles != nil && !disabled {
 			if ui.Button(c, "+ 附件").Key("add-attachment").Padding(4, 8).Clicked() {
 				w.pickAndStageFiles()
 			}
+		}
+
+		ui.Spacer(c)
+
+		if w.contextUsage != nil && w.contextUsage.Window > 0 {
+			pct := int(float64(w.contextUsage.Used) / float64(w.contextUsage.Window) * 100)
+			ctxText := fmt.Sprintf("上下文 %dk/%dk (%d%%)", w.contextUsage.Used/1000, w.contextUsage.Window/1000, pct)
+			ctxBtn := ui.Button(c, ctxText).Key("context-usage-btn").
+				Padding(3, 8).Radius(6).Background(ui.Transparent).
+				Border(0, ui.Transparent).TextColor(t.TextMuted).FontSize(11.5)
+			if ctxBtn.Clicked() {
+				w.contextMenuOpen = !w.contextMenuOpen
+			}
+			ui.Popover(c, ctxBtn, &w.contextMenuOpen, func() {
+				ui.Column(c).Width(260).Padding(10, 12).Gap(8).Children(func() {
+					ui.Text(c, fmt.Sprintf("上下文占用 %d%%", pct)).FontSize(13).FontWeight(600)
+					ui.Text(c, fmt.Sprintf("%d / %d tokens", w.contextUsage.Used, w.contextUsage.Window)).
+						FontSize(12).TextColor(t.TextMuted)
+					if w.contextUsage.Tokens != nil {
+						tok := w.contextUsage.Tokens
+						ui.Text(c, fmt.Sprintf("输入 %d · 输出 %d · 缓存 %d", tok.Input, tok.Output, tok.CacheRead)).
+							FontSize(11.5).TextColor(t.TextMuted)
+						if tok.Cost > 0 {
+							ui.Text(c, fmt.Sprintf("累计费用 $%.4f", tok.Cost)).FontSize(11.5).TextColor(t.TextMuted)
+						}
+					}
+					if ui.Button(c, "压缩上下文").Key("popover-compact").Disabled(streaming || disabled).FillWidth().Padding(5, 10).Clicked() {
+						w.contextMenuOpen = false
+						w.runCompact("")
+					}
+				})
+			})
 		}
 
 		models := w.availableModels()
@@ -519,33 +582,72 @@ func (w *Workbench) viewComposerControls(c *ui.Context, pal Palette, streaming, 
 				w.modelMenuOpen = !w.modelMenuOpen
 			}
 			ui.Popover(c, btn, &w.modelMenuOpen, func() {
-				ui.Column(c).Width(320).MaxHeight(340).Padding(8).Gap(6).Children(func() {
+				ui.Column(c).Width(340).MaxHeight(360).Padding(8).Gap(6).Children(func() {
 					c.Key("model-filter")
 					ui.TextInput(c, &w.modelFilter).Placeholder("筛选模型…").FillWidth()
 					q := strings.ToLower(strings.TrimSpace(w.modelFilter))
-					ui.Scroll(c).MaxHeight(260).FillWidth().Children(func() {
-						ui.Column(c).FillWidth().Gap(2).Children(func() {
-							for _, m := range models {
-								label := m.Provider + "/" + m.ID
-								if q != "" && !strings.Contains(strings.ToLower(label), q) && !strings.Contains(strings.ToLower(m.Name), q) {
-									continue
-								}
-								active := m.Provider == w.transcript.Snapshot.Model.Provider && m.ID == w.transcript.Snapshot.Model.ID
-								bg := ui.Transparent
+					var favs, others []ModelMetadata
+					for _, m := range models {
+						label := m.Provider + "/" + m.ID
+						if q != "" && !strings.Contains(strings.ToLower(label), q) && !strings.Contains(strings.ToLower(m.Name), q) {
+							continue
+						}
+						if w.isFavoriteModel(m.Provider, m.ID) {
+							favs = append(favs, m)
+						} else {
+							others = append(others, m)
+						}
+					}
+					renderModelRow := func(prefix string, m ModelMetadata) {
+						label := m.Provider + "/" + m.ID
+						active := m.Provider == w.transcript.Snapshot.Model.Provider && m.ID == w.transcript.Snapshot.Model.ID
+						fav := w.isFavoriteModel(m.Provider, m.ID)
+						bg := ui.Transparent
+						if active {
+							bg = pal.SelectedBg
+						}
+						row := ui.Row(c).Key(prefix+label).FillWidth().Padding(5, 8).Radius(6).
+							Background(bg).Gap(6).AlignItems(ui.Center)
+						row.Children(func() {
+							starLabel := "☆"
+							starColor := t.TextMuted
+							if fav {
+								starLabel = "★"
+								starColor = t.Accent
+							}
+							if ui.Button(c, starLabel).Key("fav:"+prefix+label).
+								Padding(1, 4).Background(ui.Transparent).Border(0, ui.Transparent).
+								TextColor(starColor).FontSize(12).Clicked() {
+								w.toggleFavoriteModel(m.Provider, m.ID)
+							}
+							pick := ui.Row(c).Key("pick:"+prefix+label).Grow(1).AlignItems(ui.Center).
+								Gap(6).Cursor(ui.CursorPointer)
+							pick.Children(func() {
+								ui.Text(c, label).FontSize(12.5).MaxLines(1).Grow(1)
 								if active {
-									bg = pal.SelectedBg
+									ui.Text(c, "当前").FontSize(11).TextColor(t.Accent)
 								}
-								item := ui.Row(c).Key("m:" + label).FillWidth().Padding(6, 8).Radius(6).
-									Background(bg).Cursor(ui.CursorPointer).Gap(6).AlignItems(ui.Center)
-								item.Children(func() {
-									ui.Text(c, label).FontSize(12.5).MaxLines(1).Grow(1)
-									if active {
-										ui.Text(c, "当前").FontSize(11).TextColor(t.Accent)
-									}
-								})
-								if item.Clicked() {
-									w.modelMenuOpen = false
-									w.setModel(ModelRef{Provider: m.Provider, ID: m.ID})
+							})
+							if pick.Clicked() {
+								w.modelMenuOpen = false
+								w.setModel(ModelRef{Provider: m.Provider, ID: m.ID})
+							}
+						})
+					}
+					ui.Scroll(c).MaxHeight(280).FillWidth().Children(func() {
+						ui.Column(c).FillWidth().Gap(2).Children(func() {
+							if len(favs) > 0 {
+								ui.Text(c, "收藏").FontSize(11).TextColor(t.TextMuted).Padding(2, 6)
+								for _, m := range favs {
+									renderModelRow("f:", m)
+								}
+							}
+							if len(others) > 0 {
+								if len(favs) > 0 {
+									ui.Text(c, "全部模型").FontSize(11).TextColor(t.TextMuted).Padding(4, 6, 2, 6)
+								}
+								for _, m := range others {
+									renderModelRow("m:", m)
 								}
 							}
 						})
@@ -565,30 +667,31 @@ func (w *Workbench) viewComposerControls(c *ui.Context, pal Palette, streaming, 
 			}
 		}
 
-		if w.contextUsage != nil && w.contextUsage.Window > 0 {
-			pct := int(float64(w.contextUsage.Used) / float64(w.contextUsage.Window) * 100)
-			ctxText := fmt.Sprintf("上下文 %dk/%dk (%d%%)", w.contextUsage.Used/1000, w.contextUsage.Window/1000, pct)
-			ui.Text(c, ctxText).FontSize(11.5).TextColor(t.TextMuted)
-		}
-
-		ui.Spacer(c)
-
-		if streaming {
+		hasPayload := strings.TrimSpace(w.draft) != "" || len(w.attachments) > 0
+		if w.editingQueueID != "" {
+			if ui.Button(c, "取消编辑").Key("cancel-queue-edit").Padding(5, 10).Clicked() {
+				w.cancelEditQueuedPrompt()
+			}
+			if ui.PrimaryButton(c, "保存修改").Key("send-btn").Disabled(disabled).Padding(5, 14).Clicked() {
+				w.submitTextWithMode(w.draft, false)
+			}
+		} else if streaming {
+			if hasPayload {
+				if ui.PrimaryButton(c, "排队").Key("send-btn").Disabled(disabled).Padding(5, 12).Clicked() {
+					w.submitTextWithMode(w.draft, false)
+				}
+			}
 			if ui.Button(c, "停止").Key("stop-turn").
 				Background(pal.DangerSolid).TextColor(t.AccentText).
 				Padding(5, 12).Clicked() {
 				w.abortTurn()
 			}
-		}
-		sendLabel := "发送"
-		if streaming {
-			sendLabel = "插队"
-		}
-		canSend := !disabled && (strings.TrimSpace(w.draft) != "" || (!streaming && len(w.attachments) > 0))
-		if ui.PrimaryButton(c, sendLabel).Key("send-btn").
-			Disabled(!canSend).
-			Padding(5, 14).Clicked() {
-			w.submitText(w.draft)
+		} else {
+			if ui.PrimaryButton(c, "发送").Key("send-btn").
+				Disabled(disabled || !hasPayload).
+				Padding(5, 14).Clicked() {
+				w.submitTextWithMode(w.draft, false)
+			}
 		}
 	})
 }

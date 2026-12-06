@@ -125,27 +125,7 @@ func findAskInput(items []TranscriptItem, before int, toolCallID string) json.Ra
 	return nil
 }
 
-func AskBoard(items []TranscriptItem) *Board {
-	index := -1
-	for i := len(items) - 1; i >= 0; i-- {
-		if items[i].Role == "tool" && items[i].ToolName == AskToolName {
-			index = i
-			break
-		}
-	}
-	if index < 0 {
-		return nil
-	}
-	for _, tail := range items[index+1:] {
-		if tail.Role != "system" {
-			return nil
-		}
-	}
-	call := items[index]
-	raw := findAskInput(items, index, call.ToolCallID)
-	if len(raw) == 0 {
-		raw = call.Input
-	}
+func parseAskQuestions(raw json.RawMessage) []BoardQuestion {
 	if len(raw) == 0 {
 		return nil
 	}
@@ -181,6 +161,31 @@ func AskBoard(items []TranscriptItem) *Board {
 			Reply:    reply,
 		})
 	}
+	return questions
+}
+
+func AskBoard(items []TranscriptItem) *Board {
+	index := -1
+	for i := len(items) - 1; i >= 0; i-- {
+		if items[i].Role == "tool" && items[i].ToolName == AskToolName {
+			index = i
+			break
+		}
+	}
+	if index < 0 {
+		return nil
+	}
+	for _, tail := range items[index+1:] {
+		if tail.Role != "system" {
+			return nil
+		}
+	}
+	call := items[index]
+	raw := findAskInput(items, index, call.ToolCallID)
+	if len(raw) == 0 {
+		raw = call.Input
+	}
+	questions := parseAskQuestions(raw)
 	if len(questions) == 0 {
 		return nil
 	}

@@ -44,6 +44,7 @@ type fakeGatewayClient struct {
 	watchedIDs       []string
 	unwatchedIDs     []string
 	transcriptPages  func(sessionID, known, after string) (*TranscriptPageResponse, error)
+	fullItems        map[string]TranscriptItem
 	prefs            *UserPreferences
 }
 
@@ -77,7 +78,13 @@ func (f *fakeGatewayClient) TranscriptPage(_ context.Context, sessionID, known, 
 	return &TranscriptPageResponse{}, nil
 }
 
-func (f *fakeGatewayClient) TranscriptItem(_ context.Context, _ string, _ string) (*TranscriptItem, error) {
+func (f *fakeGatewayClient) TranscriptItem(_ context.Context, _ string, itemID string) (*TranscriptItem, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if item, ok := f.fullItems[itemID]; ok {
+		cp := item
+		return &cp, nil
+	}
 	return nil, nil
 }
 
@@ -1126,6 +1133,223 @@ func TestPreferencesSyncAndQueuedPromptDrain(t *testing.T) {
 		defer client.mu.Unlock()
 		return len(client.prompts) == 1 && client.prompts[0] == "排队里的下一条"
 	})
+}
+
+func TestTranscriptGroupedToolsAskRecordAndFullOutput(t *testing.T) {
+	now := time.Now().UnixMilli()
+	client := &fakeGatewayClient{
+		serverSnap: ServerSnapshot{
+			ProtocolVersion: ProtocolVersion,
+			Sessions:        []SessionMetadata{{ID: "s1", SessionName: "复杂对话", Cwd: `G:\AICode\pig-mygo`}},
+		},
+		sessions: map[string]SessionSnapshot{
+			"s1": {
+				ID:       "s1",
+				Name:     "复杂对话",
+				Cwd:      `G:\AICode\pig-mygo`,
+				Phase:    "idle",
+				Attached: true,
+				Revision: 1,
+				Transcript: []TranscriptItem{
+					{ID: "u1", Role: "user", Content: []ContentPart{{Type: "text", Text: "检查并修改 app.go"}}, Timestamp: now - 5000},
+					{
+						ID:        "a1",
+						Role:      "assistant",
+						Status:    "complete",
+						Timestamp: now - 4000,
+						Content: []ContentPart{
+							{Type: "thinking", Thinking: "先读再改"},
+							{Type: "toolCall", ToolCallID: "tc-read", ToolName: "read", Input: json.RawMessage(`{"path":"apps/desktop/nativeui/app.go"}`)},
+							{Type: "toolCall", ToolCallID: "tc-edit", ToolName: "edit", Input: json.RawMessage(`{"path":"apps/desktop/nativeui/app.go","oldText":"old","newText":"new1\nnew2"}`)},
+						},
+					},
+					{
+						ID:         "tr-read",
+						Role:       "tool",
+						ToolCallID: "tc-read",
+						ToolName:   "read",
+						Status:     "complete",
+						Truncated:  true,
+						Content:    []ContentPart{{Type: "text", Text: "截断预览"}},
+						Timestamp:  now - 3500,
+					},
+					{
+						ID:         "tr-edit",
+						Role:       "tool",
+						ToolCallID: "tc-edit",
+						ToolName:   "edit",
+						Status:     "complete",
+						Content:    []ContentPart{{Type: "text", Text: "ok"}},
+						Timestamp:  now - 3000,
+					},
+					{
+						ID:        "a2",
+						Role:      "assistant",
+						Status:    "complete",
+						Timestamp: now - 2500,
+						Content: []ContentPart{
+							{Type: "text", Text: "已经修改完成。"},
+							{Type: "toolCall", ToolCallID: "ask-1", ToolName: AskToolName, Input: json.RawMessage(`{"questions":[{"header":"库","question":"选哪个库？","options":[{"label":"dayjs"},{"label":"date-fns"}]}]}`)},
+						},
+					},
+					{
+						ID:         "tr-ask",
+						Role:       "tool",
+						ToolCallID: "ask-1",
+						ToolName:   AskToolName,
+						Status:     "complete",
+						Content:    []ContentPart{{Type: "text", Text: "Asked"}},
+						Timestamp:  now - 2000,
+					},
+					{
+						ID:        "u2",
+						Role:      "user",
+						Content:   []ContentPart{{Type: "text", Text: "库：dayjs"}},
+						Timestamp: now - 1500,
+					},
+				},
+			},
+		},
+		fullItems: map[string]TranscriptItem{
+			"tr-read": {
+				ID:         "tr-read",
+				Role:       "tool",
+				ToolCallID: "tc-read",
+				ToolName:   "read",
+				Status:     "complete",
+				Truncated:  false,
+				Content:    []ContentPart{{Type: "text", Text: "这是完整拉取的文件输出正文"}},
+				Timestamp:  now - 3500,
+			},
+		},
+	}
+
+	wb := NewWorkbench(WorkbenchOptions{Client: client})
+	wb.Start()
+	tt := ui.NewTester(wb.View, 1240, 800)
+	waitUntil(t, func() bool {
+		tt.Frame()
+		return tt.HasText("编辑 1 个文件，读 1 次文件") && tt.HasText("已回答") && tt.HasText("dayjs")
+	})
+	if !tt.HasText("+2") || !tt.HasText("-1") {
+		t.Fatalf("expected +2/-1 diff counts in grouped tool summary, got %v", tt.Texts())
+	}
+	if !tt.HasText("复制") {
+		t.Fatalf("expected copy button on assistant message")
+	}
+
+	if err := tt.Click("编辑 1 个文件，读 1 次文件"); err != nil {
+		t.Fatalf("expand tool group: %v", err)
+	}
+	tt.Advance(250 * time.Millisecond)
+	if !tt.HasText("app.go") {
+		t.Fatalf("expected expanded tool target app.go, got %v", tt.Texts())
+	}
+	if err := tt.Click("app.go"); err != nil {
+		t.Fatalf("expand read tool step: %v", err)
+	}
+	tt.Advance(250 * time.Millisecond)
+	if !tt.HasText("加载完整输出") {
+		t.Fatalf("expected load full output button, got %v", tt.Texts())
+	}
+	if err := tt.Click("加载完整输出"); err != nil {
+		t.Fatalf("click load full output: %v", err)
+	}
+	waitUntil(t, func() bool {
+		tt.Frame()
+		return tt.HasText("这是完整拉取的文件输出正文")
+	})
+}
+
+func TestComposerQueueEditSteerFavoritesAndBoardKeyboard(t *testing.T) {
+	client := &fakeGatewayClient{
+		serverSnap: ServerSnapshot{
+			ProtocolVersion: ProtocolVersion,
+			Sessions:        []SessionMetadata{{ID: "s1", SessionName: "交互测试", Cwd: `G:\AICode\pig-mygo`}},
+			Models: []ModelMetadata{
+				{Provider: "anthropic", ID: "claude-sonnet-4", Authenticated: true, Reasoning: true},
+				{Provider: "openai", ID: "gpt-5", Authenticated: true},
+			},
+		},
+		sessions: map[string]SessionSnapshot{
+			"s1": {
+				ID:       "s1",
+				Name:     "交互测试",
+				Cwd:      `G:\AICode\pig-mygo`,
+				Phase:    "turn",
+				Model:    ModelRef{Provider: "anthropic", ID: "claude-sonnet-4"},
+				Attached: true,
+				Revision: 1,
+			},
+		},
+	}
+
+	wb := NewWorkbench(WorkbenchOptions{Client: client})
+	wb.Start()
+	tt := ui.NewTester(wb.View, 1240, 800)
+	waitUntil(t, func() bool {
+		tt.Frame()
+		return wb.activeSessionID == "s1" && !wb.attaching
+	})
+
+	wb.submitText("第一条排队")
+	tt.Frame()
+	if !tt.HasText("待发队列 (1)") || !tt.HasText("第一条排队") {
+		t.Fatalf("expected queued prompt panel, got %v", tt.Texts())
+	}
+	if err := tt.Click("编辑"); err != nil {
+		t.Fatalf("click edit queue: %v", err)
+	}
+	tt.Frame()
+	if wb.draft != "第一条排队" || wb.editingQueueID == "" {
+		t.Fatalf("expected editing queue state, draft=%q id=%q", wb.draft, wb.editingQueueID)
+	}
+	wb.submitText("修改后的排队消息")
+	tt.Frame()
+	if !tt.HasText("修改后的排队消息") {
+		t.Fatalf("expected updated queue item text, got %v", tt.Texts())
+	}
+
+	if err := tt.Click("引导"); err != nil {
+		t.Fatalf("click steer queued item: %v", err)
+	}
+	waitUntil(t, func() bool {
+		client.mu.Lock()
+		defer client.mu.Unlock()
+		return len(client.steers) == 1 && client.steers[0] == "修改后的排队消息"
+	})
+
+	wb.toggleFavoriteModel("openai", "gpt-5")
+	if !wb.isFavoriteModel("openai", "gpt-5") {
+		t.Fatalf("expected openai/gpt-5 marked favorite")
+	}
+
+	wb.draft = "我的草稿保留"
+	wb.saveActiveToBucket()
+	client.emit(ServerEvent{
+		Type:      "extension_ui_request",
+		SessionID: "s1",
+		Request: &ExtensionUIRequest{
+			ID:      "sel-kb",
+			Method:  "select",
+			Title:   "选择发布环境",
+			Options: []string{"staging", "prod"},
+		},
+	})
+	tt.Frame()
+	if !tt.HasText("选择发布环境") {
+		t.Fatalf("expected extension select board")
+	}
+	tt.Key(0, ui.KeyDown)
+	tt.Key(0, ui.KeyEnter)
+	waitUntil(t, func() bool {
+		client.mu.Lock()
+		defer client.mu.Unlock()
+		return len(client.extResponses) == 1 && client.extResponses[0].Value != nil && *client.extResponses[0].Value == "prod"
+	})
+	if wb.draft != "我的草稿保留" {
+		t.Fatalf("expected original draft preserved after board close, got %q", wb.draft)
+	}
 }
 
 func BenchmarkWorkbenchLongSessionFrame(b *testing.B) {

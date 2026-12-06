@@ -40,14 +40,17 @@ func (w *Workbench) viewMain(c *ui.Context, pal Palette) {
 
 		w.viewTranscript(c, pal)
 
-		if board, ext := w.activeBoard(); board != nil {
+		board, ext := w.activeBoard()
+		if board != nil {
 			w.viewQuestionBoard(c, pal, board, ext)
-		} else {
+		} else if w.composerTrigger != nil {
 			w.viewComposerPopup(c, pal)
+		} else {
+			w.viewQueuedPrompts(c, pal)
 		}
 
 		w.viewExtensionStatus(c, pal)
-		w.viewComposer(c, pal)
+		w.viewComposer(c, pal, board != nil && board.Source == "extension")
 	})
 }
 
@@ -132,33 +135,113 @@ func (w *Workbench) viewHeader(c *ui.Context, pal Palette) {
 	})
 }
 
-func (w *Workbench) viewComposer(c *ui.Context, pal Palette) {
+func (w *Workbench) viewQueuedPrompts(c *ui.Context, pal Palette) {
+	b := w.peekBucket(w.activeSessionID)
+	if b == nil || len(b.QueuedPrompts) == 0 {
+		return
+	}
 	t := c.Theme()
-	phase := w.currentPhase()
-	streaming := phase == "turn"
-	disabled := w.activeSessionID == "" || !w.connected
-
-	ui.Row(c).FillWidth().Justify(ui.Center).Padding(0, 24, 16, 24).Children(func() {
-		ui.Column(c).MaxWidth(w.chatMaxWidth()).FillWidth().Padding(10, 12).Gap(8).Radius(12).
-			Background(pal.SurfaceCard).Border(1, t.Border).Children(func() {
-			if len(w.attachments) > 0 {
-				ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
-					for i, att := range w.attachments {
-						ui.Row(c).Padding(3, 8).Gap(6).Radius(6).Background(t.Surface).
-							Border(1, pal.BorderSubtle).AlignItems(ui.Center).Children(func() {
-							ui.Text(c, att.Name).FontSize(12).MaxLines(1)
-							if i == len(w.attachments)-1 {
-								if ui.Button(c, "清空").Key("clear-attachments").Padding(1, 5).Clicked() {
-									w.clearAttachments(true)
-								}
-							}
-						})
+	ui.Row(c).FillWidth().Justify(ui.Center).Padding(0, 24, 6, 24).Children(func() {
+		ui.Column(c).MaxWidth(w.chatMaxWidth()).FillWidth().Padding(8, 12).Gap(4).Radius(10).
+			Background(pal.SurfaceCard).Border(1, pal.BorderSubtle).Children(func() {
+			ui.Text(c, fmt.Sprintf("待发队列 (%d)", len(b.QueuedPrompts))).
+				FontSize(11.5).FontWeight(600).TextColor(t.TextMuted)
+			for idx, item := range b.QueuedPrompts {
+				qItem := item
+				preview := firstLine(qItem.Text)
+				if preview == "" && len(qItem.Attachments) > 0 {
+					preview = fmt.Sprintf("[%d 个附件]", len(qItem.Attachments))
+				}
+				editing := w.editingQueueID == qItem.ID
+				bg := ui.Transparent
+				if editing {
+					bg = pal.SelectedBg
+				}
+				ui.Row(c).Key("qrow:"+qItem.ID).FillWidth().Padding(4, 6).Radius(6).
+					Background(bg).Gap(8).AlignItems(ui.Center).Children(func() {
+					ui.Text(c, fmt.Sprintf("%d.", idx+1)).FontSize(11.5).TextColor(t.TextMuted)
+					ui.Text(c, preview).FontSize(12.5).MaxLines(1).Grow(1)
+					if len(qItem.Attachments) > 0 && qItem.Text != "" {
+						ui.Text(c, fmt.Sprintf("+%d 附件", len(qItem.Attachments))).
+							FontSize(11).TextColor(t.TextMuted)
+					}
+					if w.currentPhase() == "turn" && strings.TrimSpace(qItem.Text) != "" {
+						if ui.Button(c, "引导").Key("qsteer:"+qItem.ID).Padding(1, 6).FontSize(11.5).Clicked() {
+							w.steerQueuedPrompt(w.activeSessionID, qItem.ID)
+						}
+					}
+					if ui.Button(c, "编辑").Key("qedit:"+qItem.ID).Padding(1, 6).FontSize(11.5).Clicked() {
+						w.startEditQueuedPrompt(w.activeSessionID, qItem.ID)
+					}
+					if ui.Button(c, "移除").Key("qdel:"+qItem.ID).Padding(1, 6).FontSize(11.5).Clicked() {
+						if w.editingQueueID == qItem.ID {
+							w.cancelEditQueuedPrompt()
+						}
+						w.removeQueuedPrompt(w.activeSessionID, qItem.ID, true)
 					}
 				})
 			}
-			ph := "输入消息，@ 引用文件，/ 触发命令，Enter 发送…"
-			if streaming {
-				ph = "回复进行中，输入可插队发送，Esc 停止…"
+		})
+	})
+}
+
+func (w *Workbench) viewComposer(c *ui.Context, pal Palette, lockedByExt bool) {
+	t := c.Theme()
+	phase := w.currentPhase()
+	streaming := phase == "turn"
+	disabled := w.activeSessionID == "" || !w.connected || lockedByExt
+
+	ui.Row(c).FillWidth().Justify(ui.Center).Padding(0, 24, 16, 24).Children(func() {
+		card := ui.Column(c).Key("composer-card").MaxWidth(w.chatMaxWidth()).FillWidth().
+			Padding(10, 12).Gap(8).Radius(12).Background(pal.SurfaceCard)
+		if !disabled {
+			if dropped := card.DroppedFiles(); len(dropped) > 0 {
+				w.stageFilePaths(dropped)
+			}
+		}
+		borderColor := t.Border
+		if !disabled && card.FileDragOver() {
+			borderColor = t.Accent
+		}
+		card.Border(1, borderColor).Children(func() {
+			if w.editingQueueID != "" {
+				ui.Row(c).Gap(8).AlignItems(ui.Center).Padding(2, 4).Children(func() {
+					ui.Text(c, "正在编辑待发消息").FontSize(11.5).FontWeight(600).TextColor(t.Accent)
+					ui.Text(c, "按 Enter 保存，Esc 取消").FontSize(11.5).TextColor(t.TextMuted)
+				})
+			}
+			if len(w.attachments) > 0 {
+				ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
+					for i, att := range w.attachments {
+						idx := i
+						ui.Row(c).Key(fmt.Sprintf("att:%d:%s", idx, att.ID)).
+							Padding(3, 8).Gap(6).Radius(6).Background(t.Surface).
+							Border(1, pal.BorderSubtle).AlignItems(ui.Center).Children(func() {
+							ui.Text(c, att.Name).FontSize(12).MaxLines(1)
+							if att.Size > 0 {
+								ui.Text(c, formatAttachmentSize(att.Size)).FontSize(11).TextColor(t.TextMuted)
+							}
+							if ui.Button(c, "×").Key(fmt.Sprintf("att-rm:%d:%s", idx, att.ID)).
+								Padding(0, 4).Background(ui.Transparent).Border(0, ui.Transparent).
+								TextColor(t.TextMuted).FontSize(12).Clicked() {
+								w.removeAttachmentAt(idx)
+							}
+						})
+					}
+					if len(w.attachments) > 1 {
+						if ui.Button(c, "清空").Key("clear-attachments").Padding(1, 6).FontSize(11.5).Clicked() {
+							w.clearAttachments(true)
+						}
+					}
+				})
+			}
+			ph := "按 / 使用命令或技能，@ 引用文件，Enter 发送"
+			if lockedByExt {
+				ph = "请先在上方完成选择…"
+			} else if w.editingQueueID != "" {
+				ph = "编辑待发消息，Enter 保存，Esc 取消…"
+			} else if streaming {
+				ph = "按 Enter 加入待发队列，Ctrl + Enter 引导当前回合"
 			} else if disabled {
 				ph = "先选择或新建一个会话…"
 			}
@@ -168,20 +251,48 @@ func (w *Workbench) viewComposer(c *ui.Context, pal Palette) {
 				Label("消息输入框").
 				Lines(1, 8).
 				FillWidth().
+				Border(0, ui.Transparent).
+				Background(ui.Transparent).
+				Padding(4, 2).
 				Disabled(disabled).
 				OnPaste(w.handleComposerPaste).
 				OnTextKey(func(k ui.TextKey) bool {
 					switch {
-					case k.Key == ui.KeyEnter && k.Mods == 0:
+					case k.Key == ui.KeyEnter && (k.Mods == ui.Ctrl || k.Mods == ui.Super):
 						if strings.TrimSpace(k.Text()) != "" || (!streaming && len(w.attachments) > 0) {
-							w.submitText(k.Text())
+							w.submitTextWithMode(k.Text(), true)
 							k.SetText("")
 						}
 						return true
+					case k.Key == ui.KeyEnter && k.Mods == 0:
+						if w.editingQueueID != "" || strings.TrimSpace(k.Text()) != "" || len(w.attachments) > 0 {
+							w.submitTextWithMode(k.Text(), false)
+							k.SetText("")
+						}
+						return true
+					case k.Key == ui.KeyUp && k.Mods == 0 && w.composerTrigger == nil && !strings.Contains(k.Text(), "\n"):
+						if next, ok := w.navigatePromptHistory(-1); ok {
+							w.draft = next
+							k.SetText(next)
+							w.saveActiveToBucket()
+							return true
+						}
+					case k.Key == ui.KeyDown && k.Mods == 0 && w.composerTrigger == nil && !strings.Contains(k.Text(), "\n"):
+						if next, ok := w.navigatePromptHistory(1); ok {
+							w.draft = next
+							k.SetText(next)
+							w.saveActiveToBucket()
+							return true
+						}
 					case k.Key == ui.KeyEscape && k.Mods == 0:
 						if w.composerTrigger != nil {
 							w.composerTrigger = nil
 							w.mentionResults = nil
+							return true
+						}
+						if w.editingQueueID != "" {
+							w.cancelEditQueuedPrompt()
+							k.SetText("")
 							return true
 						}
 						if streaming {

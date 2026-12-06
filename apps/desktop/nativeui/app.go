@@ -68,9 +68,19 @@ type Workbench struct {
 	activeSessionID string
 	transcript      *TranscriptState
 	transcriptItems []TranscriptItem
+	timelineRows    []TimelineRow
+	rowsGen         uint64
+	rowsBuiltGen    uint64
+	rowsSrcLen      int
+	rowsLastID      string
+	rowsLastStatus  string
+	rowsLastParts   int
+	rowsLastTextLen int
+	rowsLastPhase   string
 	contextUsage    *ContextUsageEstimate
 	loadingSession  bool
 	attaching       bool
+	imageCache      map[string]ui.ImageSource
 
 	sidebarOpen       bool
 	searchQuery       string
@@ -83,6 +93,8 @@ type Workbench struct {
 	transcriptList    ui.ListState
 	draft             string
 	composerKey       int
+	editingQueueID    string
+	contextMenuOpen   bool
 	mdOpts            markdown.Options
 
 	workspaceSkills  []ComposerCommand
@@ -106,6 +118,7 @@ type Workbench struct {
 	boardDone     map[string]bool
 	boardCustom   string
 	boardInputKey string
+	boardFocusIdx int
 
 	noticeText    string
 	noticeKind    string
@@ -136,6 +149,7 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 		archives:         make(map[string]int64),
 		workspaceGit:     make(map[string]WorkspaceGit),
 		buckets:          make(map[string]*SessionBucket),
+		imageCache:       make(map[string]ui.ImageSource),
 		sidebarOpen:      true,
 		selectedRow:      -1,
 		expandedTools:    make(map[string]bool),
@@ -149,6 +163,7 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 	}
 	w.settings.Prefs = prefs
 	w.mdOpts = markdown.Options{
+		ShareSelection: true,
 		Reveal: &markdown.Reveal{
 			Unit:    markdown.ByWord,
 			CatchUp: 220 * time.Millisecond,
@@ -158,6 +173,17 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 			if w.openExternal != nil {
 				w.openExternal(raw)
 			}
+		},
+		LinkMenu: func(m *ui.Menu, dest string) {
+			if m.Item("复制链接").Chosen() {
+				mygo.Clipboard.WriteText(dest)
+			}
+			if w.openExternal != nil && m.Item("打开链接").Chosen() {
+				w.openExternal(dest)
+			}
+		},
+		LoadImage: func(rawURL string) (ui.ImageSource, error) {
+			return w.loadMarkdownImage(rawURL)
 		},
 	}
 	if w.client != nil {

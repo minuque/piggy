@@ -117,10 +117,69 @@ func (w *Workbench) viewQuestionBoard(c *ui.Context, pal Palette, board *Board, 
 	inputKey := fmt.Sprintf("%s:%d", board.ID, step)
 	if w.boardInputKey != inputKey {
 		w.boardInputKey = inputKey
+		w.boardFocusIdx = 0
 		if curAns.Text != "" {
 			w.boardCustom = curAns.Text
 		} else {
 			w.boardCustom = q.Prefill
+		}
+	}
+
+	pickOption := func(optIdx int) {
+		if optIdx < 0 || optIdx >= len(q.Options) {
+			return
+		}
+		opt := q.Options[optIdx]
+		if board.Source == "extension" && ext != nil {
+			if board.Method == "confirm" {
+				confirmed := optIdx == 1
+				w.respondExtDialog(ext, ExtensionUIResponse{ID: board.ID, Confirmed: &confirmed})
+			} else {
+				val := opt.Label
+				w.respondExtDialog(ext, ExtensionUIResponse{ID: board.ID, Value: &val})
+			}
+			return
+		}
+		answers[step] = ToggleOption(curAns, opt.Label, q.Multiple)
+		w.boardAnswers[board.ID] = answers
+		w.boardCustom = ""
+		if !q.Multiple {
+			if next := NextUnanswered(answers, step); next >= 0 {
+				w.boardStep[board.ID] = next
+			}
+		}
+	}
+
+	if !c.FocusTakesText() {
+		if len(q.Options) > 0 {
+			if c.Shortcut(0, ui.KeyDown) {
+				w.boardFocusIdx = (w.boardFocusIdx + 1) % len(q.Options)
+			}
+			if c.Shortcut(0, ui.KeyUp) {
+				w.boardFocusIdx = (w.boardFocusIdx - 1 + len(q.Options)) % len(q.Options)
+			}
+			if c.Shortcut(0, ui.KeyEnter) {
+				pickOption(w.boardFocusIdx)
+				return
+			}
+		}
+		if len(board.Questions) > 1 {
+			if c.Shortcut(0, ui.KeyLeft) && step > 0 {
+				w.boardStep[board.ID] = step - 1
+				return
+			}
+			if c.Shortcut(0, ui.KeyRight) && step < len(board.Questions)-1 {
+				w.boardStep[board.ID] = step + 1
+				return
+			}
+		}
+		if c.Shortcut(0, ui.KeyEscape) {
+			if board.Source == "extension" && ext != nil {
+				w.respondExtDialog(ext, ExtensionUIResponse{ID: board.ID, Cancelled: true})
+			} else {
+				w.boardDone[board.ID] = true
+			}
+			return
 		}
 	}
 
@@ -168,18 +227,23 @@ func (w *Workbench) viewQuestionBoard(c *ui.Context, pal Palette, board *Board, 
 			if len(q.Options) > 0 {
 				ui.Column(c).FillWidth().Gap(6).Children(func() {
 					for optIdx, opt := range q.Options {
+						idx := optIdx
 						picked := slices.Contains(curAns.Picked, opt.Label)
+						focused := !c.FocusTakesText() && w.boardFocusIdx == idx
 						bg := t.Surface
 						borderColor := pal.BorderSubtle
 						if picked {
 							bg = pal.SelectedBg
 							borderColor = t.Accent
+						} else if focused {
+							bg = pal.HoverBg
 						}
-						row := ui.Column(c).Key(fmt.Sprintf("opt:%s:%d:%d", board.ID, step, optIdx)).
+						row := ui.Column(c).Key(fmt.Sprintf("opt:%s:%d:%d", board.ID, step, idx)).
 							FillWidth().Padding(8, 12).Gap(2).Radius(8).
 							Background(bg).Border(1, borderColor).Cursor(ui.CursorPointer)
 						row.Children(func() {
 							ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+								ui.Text(c, fmt.Sprintf("%d.", idx+1)).FontSize(12).TextColor(t.TextMuted)
 								ui.Text(c, opt.Label).FontSize(13.5).FontWeight(500)
 								if picked {
 									ui.Spacer(c)
@@ -191,24 +255,9 @@ func (w *Workbench) viewQuestionBoard(c *ui.Context, pal Palette, board *Board, 
 							}
 						})
 						if row.Clicked() {
-							if board.Source == "extension" && ext != nil {
-								if board.Method == "confirm" {
-									confirmed := optIdx == 1
-									w.respondExtDialog(ext, ExtensionUIResponse{ID: board.ID, Confirmed: &confirmed})
-								} else {
-									val := opt.Label
-									w.respondExtDialog(ext, ExtensionUIResponse{ID: board.ID, Value: &val})
-								}
-								return
-							}
-							answers[step] = ToggleOption(curAns, opt.Label, q.Multiple)
-							w.boardAnswers[board.ID] = answers
-							w.boardCustom = ""
-							if !q.Multiple {
-								if next := NextUnanswered(answers, step); next >= 0 {
-									w.boardStep[board.ID] = next
-								}
-							}
+							w.boardFocusIdx = idx
+							pickOption(idx)
+							return
 						}
 					}
 				})
