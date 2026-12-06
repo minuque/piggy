@@ -105,6 +105,9 @@ func (w *Workbench) refreshContextUsage(sessionID string) {
 			return
 		}
 		w.runUI(func() {
+			if b := w.peekBucket(sessionID); b != nil {
+				b.ContextUsage = usage
+			}
 			if w.activeSessionID == sessionID {
 				w.contextUsage = usage
 			}
@@ -214,6 +217,7 @@ func (w *Workbench) stageBytes(name, mimeType string, data []byte) {
 					MimeType: mimeType,
 					Size:     len(data),
 				})
+				w.saveActiveToBucket()
 			}
 		})
 	}()
@@ -250,6 +254,7 @@ func (w *Workbench) clearAttachments(discard bool) {
 	batch := w.attachmentBatch
 	w.attachmentBatch = ""
 	w.attachments = nil
+	w.saveActiveToBucket()
 	if discard && batch != "" && w.client != nil {
 		go func() {
 			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -277,8 +282,8 @@ func (w *Workbench) setModel(model ModelRef) {
 		}
 		if snap != nil {
 			w.runUI(func() {
+				w.applySessionSnapshot(*snap)
 				if w.activeSessionID == sessionID {
-					w.applySessionSnapshot(*snap)
 					w.refreshContextUsage(sessionID)
 				}
 			})
@@ -330,8 +335,8 @@ func (w *Workbench) runCompact(instructions string) {
 		}
 		if snap != nil {
 			w.runUI(func() {
+				w.applySessionSnapshot(*snap)
 				if w.activeSessionID == sessionID {
-					w.applySessionSnapshot(*snap)
 					w.refreshContextUsage(sessionID)
 				}
 			})
@@ -378,8 +383,8 @@ func (w *Workbench) viewComposerPopup(c *ui.Context, pal Palette) {
 		if len(w.mentionResults) == 0 {
 			return
 		}
-		ui.Box(c).FillWidth().Padding(0, 24, 6, 24).Children(func() {
-			ui.Column(c).MaxWidth(820).FillWidth().Padding(6, 8).Gap(2).Radius(10).
+		ui.Row(c).FillWidth().Justify(ui.Center).Padding(0, 24, 6, 24).Children(func() {
+			ui.Column(c).MaxWidth(w.chatMaxWidth()).FillWidth().Padding(6, 8).Gap(2).Radius(10).
 				Background(pal.SurfaceCard).Border(1, t.Border).Children(func() {
 				ui.Text(c, "引用文件").FontSize(11).TextColor(t.TextMuted).Padding(2, 6)
 				for idx, entry := range w.mentionResults {
@@ -416,8 +421,8 @@ func (w *Workbench) viewComposerPopup(c *ui.Context, pal Palette) {
 		if len(cmds) == 0 {
 			return
 		}
-		ui.Box(c).FillWidth().Padding(0, 24, 6, 24).Children(func() {
-			ui.Column(c).MaxWidth(820).FillWidth().Padding(6, 8).Gap(2).Radius(10).
+		ui.Row(c).FillWidth().Justify(ui.Center).Padding(0, 24, 6, 24).Children(func() {
+			ui.Column(c).MaxWidth(w.chatMaxWidth()).FillWidth().Padding(6, 8).Gap(2).Radius(10).
 				Background(pal.SurfaceCard).Border(1, t.Border).Children(func() {
 				ui.Text(c, "命令与技能").FontSize(11).TextColor(t.TextMuted).Padding(2, 6)
 				for idx, cmd := range cmds {

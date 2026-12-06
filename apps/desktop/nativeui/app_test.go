@@ -40,6 +40,11 @@ type fakeGatewayClient struct {
 	recordedAnswers  []AskAnswer
 	extResponses     []ExtensionUIResponse
 	createdSessionNo int
+	detachedIDs      []string
+	watchedIDs       []string
+	unwatchedIDs     []string
+	transcriptPages  func(sessionID, known, after string) (*TranscriptPageResponse, error)
+	prefs            *UserPreferences
 }
 
 func (f *fakeGatewayClient) Connect(_ context.Context) (*ServerSnapshot, error) {
@@ -57,13 +62,43 @@ func (f *fakeGatewayClient) SessionCards(_ context.Context) ([]SessionCard, erro
 	return append([]SessionCard(nil), f.cards...), nil
 }
 
-func (f *fakeGatewayClient) TranscriptPage(_ context.Context, sessionID string) (*TranscriptPageResponse, error) {
+func (f *fakeGatewayClient) TranscriptPage(_ context.Context, sessionID, known, after string) (*TranscriptPageResponse, error) {
+	f.mu.Lock()
+	fn := f.transcriptPages
+	f.mu.Unlock()
+	if fn != nil {
+		return fn(sessionID, known, after)
+	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if s, ok := f.sessions[sessionID]; ok {
 		return &TranscriptPageResponse{Items: s.Transcript}, nil
 	}
 	return &TranscriptPageResponse{}, nil
+}
+
+func (f *fakeGatewayClient) TranscriptItem(_ context.Context, _ string, _ string) (*TranscriptItem, error) {
+	return nil, nil
+}
+
+func (f *fakeGatewayClient) FetchBytes(_ context.Context, _ string) ([]byte, string, error) {
+	return nil, "", nil
+}
+
+func (f *fakeGatewayClient) Preferences(_ context.Context) (*UserPreferences, bool, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.prefs == nil {
+		p := defaultUserPreferences()
+		return &p, false, nil
+	}
+	p := *f.prefs
+	return &p, true, nil
+}
+
+func (f *fakeGatewayClient) PatchPreferences(_ context.Context, _ map[string]any) (*UserPreferences, error) {
+	p, _, err := f.Preferences(context.Background())
+	return p, err
 }
 
 func (f *fakeGatewayClient) CreateSession(_ context.Context, cwd string) (*SessionSnapshot, error) {
@@ -89,7 +124,35 @@ func (f *fakeGatewayClient) AttachSession(_ context.Context, sessionID string, _
 	return &snap, nil
 }
 
-func (f *fakeGatewayClient) DetachSession(_ context.Context, _ string) error { return nil }
+func (f *fakeGatewayClient) DetachSession(_ context.Context, id string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.detachedIDs = append(f.detachedIDs, id)
+	return nil
+}
+
+func (f *fakeGatewayClient) WatchSession(_ context.Context, id string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.watchedIDs = append(f.watchedIDs, id)
+	return nil
+}
+
+func (f *fakeGatewayClient) UnwatchSession(_ context.Context, id string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.unwatchedIDs = append(f.unwatchedIDs, id)
+	return nil
+}
+
+func (f *fakeGatewayClient) StopTask(_ context.Context, sessionID, _ string) (*SessionSnapshot, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	snap := f.sessions[sessionID]
+	return &snap, nil
+}
+
+func (f *fakeGatewayClient) RefreshWorkspaceGit(_ context.Context) error { return nil }
 
 func (f *fakeGatewayClient) SessionArchives(_ context.Context) (map[string]int64, error) {
 	f.mu.Lock()
@@ -794,6 +857,275 @@ func TestSettingsProvidersAndExtensions(t *testing.T) {
 		return tt.HasText("my-tool") && tt.HasText("内置扩展")
 	})
 	_ = toggledExtPath
+}
+
+func TestMultiSessionDraftIsolationAndBackgroundLiveRun(t *testing.T) {
+	client := &fakeGatewayClient{
+		serverSnap: ServerSnapshot{
+			ProtocolVersion: ProtocolVersion,
+			Sessions: []SessionMetadata{
+				{ID: "s1", SessionName: "会话一", Cwd: `G:\AICode\pig-mygo`, UpdatedAt: 200},
+				{ID: "s2", SessionName: "会话二", Cwd: `G:\AICode\pig-mygo`, UpdatedAt: 100},
+			},
+		},
+		sessions: map[string]SessionSnapshot{
+			"s1": {
+				ID:       "s1",
+				Name:     "会话一",
+				Cwd:      `G:\AICode\pig-mygo`,
+				Phase:    "idle",
+				Attached: true,
+				Revision: 1,
+			},
+			"s2": {
+				ID:       "s2",
+				Name:     "会话二",
+				Cwd:      `G:\AICode\pig-mygo`,
+				Phase:    "idle",
+				Attached: true,
+				Revision: 1,
+			},
+		},
+	}
+
+	var closeGuard bool
+	wb := NewWorkbench(WorkbenchOptions{
+		Client: client,
+		OnCloseGuard: func(guarded bool) {
+			closeGuard = guarded
+		},
+	})
+	wb.Start()
+	tt := ui.NewTester(wb.View, 1200, 760)
+	waitUntil(t, func() bool {
+		tt.Frame()
+		return wb.activeSessionID == "s1" && !wb.attaching
+	})
+
+	wb.draft = "s1 未发草稿"
+	wb.saveActiveToBucket()
+
+	wb.selectSession("s2")
+	waitUntil(t, func() bool {
+		tt.Frame()
+		return wb.activeSessionID == "s2" && !wb.attaching
+	})
+	if wb.draft != "" {
+		t.Fatalf("expected empty draft on s2, got %q", wb.draft)
+	}
+	wb.draft = "s2 未发草稿"
+	wb.saveActiveToBucket()
+
+	wb.selectSession("s1")
+	waitUntil(t, func() bool {
+		tt.Frame()
+		return wb.activeSessionID == "s1" && !wb.attaching
+	})
+	if wb.draft != "s1 未发草稿" {
+		t.Fatalf("expected restored s1 draft, got %q", wb.draft)
+	}
+
+	rawTurn, _ := json.Marshal(SessionSnapshot{
+		ID:       "s1",
+		Name:     "会话一",
+		Cwd:      `G:\AICode\pig-mygo`,
+		Phase:    "turn",
+		Attached: true,
+		Revision: 2,
+	})
+	client.emit(ServerEvent{Type: "session_snapshot", Snapshot: rawTurn})
+	if !closeGuard {
+		t.Fatalf("expected close guard active during s1 turn")
+	}
+
+	client.mu.Lock()
+	client.detachedIDs = nil
+	client.mu.Unlock()
+
+	wb.selectSession("s2")
+	waitUntil(t, func() bool {
+		tt.Frame()
+		return wb.activeSessionID == "s2" && !wb.attaching
+	})
+	client.mu.Lock()
+	for _, id := range client.detachedIDs {
+		if id == "s1" {
+			client.mu.Unlock()
+			t.Fatalf("running session s1 must stay attached in background")
+		}
+	}
+	client.mu.Unlock()
+	if !closeGuard {
+		t.Fatalf("expected close guard to remain active while s1 runs in background")
+	}
+	if !wb.isSessionRunning("s1") {
+		t.Fatalf("expected s1 reported as running in background")
+	}
+
+	client.emit(ServerEvent{
+		Type:      "session_progress",
+		SessionID: "s1",
+		Progress: &TranscriptProgress{
+			Type: "item_started",
+			Item: &TranscriptItem{
+				ID:      "bg-a1",
+				Role:    "assistant",
+				Status:  "streaming",
+				Content: []ContentPart{{Type: "text", Text: "后台完成的内容"}},
+			},
+		},
+	})
+
+	doneSnap := SessionSnapshot{
+		ID:       "s1",
+		Name:     "会话一",
+		Cwd:      `G:\AICode\pig-mygo`,
+		Phase:    "idle",
+		Attached: true,
+		Revision: 3,
+		Transcript: []TranscriptItem{
+			{ID: "bg-a1", Role: "assistant", Status: "complete", Content: []ContentPart{{Type: "text", Text: "后台完成的内容"}}},
+		},
+	}
+	client.mu.Lock()
+	client.sessions["s1"] = doneSnap
+	client.mu.Unlock()
+	rawDone, _ := json.Marshal(doneSnap)
+	client.emit(ServerEvent{Type: "session_snapshot", Snapshot: rawDone})
+
+	waitUntil(t, func() bool {
+		client.mu.Lock()
+		defer client.mu.Unlock()
+		for _, id := range client.detachedIDs {
+			if id == "s1" {
+				return true
+			}
+		}
+		return false
+	})
+	if closeGuard {
+		t.Fatalf("expected close guard cleared after background session finishes")
+	}
+
+	wb.selectSession("s1")
+	waitUntil(t, func() bool {
+		tt.Frame()
+		return tt.HasText("后台完成的内容")
+	})
+}
+
+func TestSessionFileChangedIncrementalAppend(t *testing.T) {
+	var seenKnown, seenAfter string
+	callCount := 0
+	client := &fakeGatewayClient{
+		serverSnap: ServerSnapshot{
+			ProtocolVersion: ProtocolVersion,
+			Sessions:        []SessionMetadata{{ID: "s1", SessionName: "外部同步", Cwd: `G:\AICode\pig-mygo`}},
+		},
+		sessions: map[string]SessionSnapshot{
+			"s1": {ID: "s1", Name: "外部同步", Cwd: `G:\AICode\pig-mygo`, Phase: "idle", Revision: 1},
+		},
+		transcriptPages: func(sessionID, known, after string) (*TranscriptPageResponse, error) {
+			callCount++
+			seenKnown = known
+			seenAfter = after
+			if callCount == 1 {
+				return &TranscriptPageResponse{
+					Items:   []TranscriptItem{{ID: "m1", Role: "user", Content: []ContentPart{{Type: "text", Text: "第一条"}}}},
+					Version: "v1",
+					Timings: []TurnTiming{{UserID: "m1", StartedAt: 1000, Outcome: "complete", EndedAt: 2500}},
+				}, nil
+			}
+			return &TranscriptPageResponse{
+				Append:  []TranscriptItem{{ID: "m2", Role: "assistant", Status: "complete", Content: []ContentPart{{Type: "text", Text: "外部追加回复"}}}},
+				Version: "v2",
+				Timings: []TurnTiming{{UserID: "m1", StartedAt: 1000, Outcome: "complete", EndedAt: 2500}},
+			}, nil
+		},
+	}
+
+	wb := NewWorkbench(WorkbenchOptions{Client: client})
+	wb.Start()
+	tt := ui.NewTester(wb.View, 1200, 760)
+	waitUntil(t, func() bool {
+		tt.Frame()
+		return tt.HasText("第一条")
+	})
+
+	client.emit(ServerEvent{Type: "session_file_changed", SessionID: "s1"})
+	waitUntil(t, func() bool {
+		tt.Frame()
+		return tt.HasText("外部追加回复")
+	})
+	if seenKnown != "v1" || seenAfter != "1:m1" {
+		t.Fatalf("expected incremental query known=v1 after=1:m1, got known=%q after=%q", seenKnown, seenAfter)
+	}
+	if len(wb.activeTimings()) != 1 || wb.activeTimings()[0].UserID != "m1" {
+		t.Fatalf("expected turn timings preserved, got %+v", wb.activeTimings())
+	}
+}
+
+func TestPreferencesSyncAndQueuedPromptDrain(t *testing.T) {
+	client := &fakeGatewayClient{
+		serverSnap: ServerSnapshot{
+			ProtocolVersion: ProtocolVersion,
+			Sessions:        []SessionMetadata{{ID: "s1", SessionName: "队列测试", Cwd: `G:\AICode\pig-mygo`}},
+		},
+		sessions: map[string]SessionSnapshot{
+			"s1": {ID: "s1", Name: "队列测试", Cwd: `G:\AICode\pig-mygo`, Phase: "turn", Attached: true, Revision: 1},
+		},
+	}
+	wb := NewWorkbench(WorkbenchOptions{Client: client})
+	wb.Start()
+	tt := ui.NewTester(wb.View, 1200, 760)
+	waitUntil(t, func() bool {
+		tt.Frame()
+		return wb.activeSessionID == "s1" && !wb.attaching
+	})
+
+	wb.pushPromptHistory("s1", "历史一")
+	wb.pushPromptHistory("s1", "历史二")
+	wb.draft = "当前草稿"
+	if prev, ok := wb.navigatePromptHistory(-1); !ok || prev != "历史二" {
+		t.Fatalf("expected 历史二, got %q (%v)", prev, ok)
+	}
+	if prev, ok := wb.navigatePromptHistory(-1); !ok || prev != "历史一" {
+		t.Fatalf("expected 历史一, got %q (%v)", prev, ok)
+	}
+	if next, ok := wb.navigatePromptHistory(1); !ok || next != "历史二" {
+		t.Fatalf("expected 历史二, got %q (%v)", next, ok)
+	}
+	if next, ok := wb.navigatePromptHistory(1); !ok || next != "当前草稿" {
+		t.Fatalf("expected restored draft 当前草稿, got %q (%v)", next, ok)
+	}
+
+	client.emit(ServerEvent{
+		Type: "preferences_changed",
+		Preferences: &UserPreferences{
+			Theme:     "dark",
+			ChatWidth: "wide",
+		},
+	})
+	if wb.themeOverride != 2 || wb.chatMaxWidth() != 960 {
+		t.Fatalf("expected dark theme & wide width, got themeOverride=%d width=%v", wb.themeOverride, wb.chatMaxWidth())
+	}
+
+	wb.enqueuePrompt("s1", "排队里的下一条", "", nil)
+	rawIdle, _ := json.Marshal(SessionSnapshot{
+		ID:       "s1",
+		Name:     "队列测试",
+		Cwd:      `G:\AICode\pig-mygo`,
+		Phase:    "idle",
+		Attached: true,
+		Revision: 2,
+	})
+	client.emit(ServerEvent{Type: "session_snapshot", Snapshot: rawIdle})
+
+	waitUntil(t, func() bool {
+		client.mu.Lock()
+		defer client.mu.Unlock()
+		return len(client.prompts) == 1 && client.prompts[0] == "排队里的下一条"
+	})
 }
 
 func BenchmarkWorkbenchLongSessionFrame(b *testing.B) {

@@ -212,6 +212,71 @@ type ProtocolError struct {
 	Message string `json:"message"`
 }
 
+type ContextUsageTokens struct {
+	Input      int     `json:"input"`
+	Output     int     `json:"output"`
+	CacheRead  int     `json:"cacheRead"`
+	CacheWrite int     `json:"cacheWrite"`
+	Total      int     `json:"total"`
+	Cost       float64 `json:"cost"`
+}
+
+type ContextUsageSegments struct {
+	SystemPrompt int `json:"systemPrompt"`
+	Memory       int `json:"memory"`
+	Skills       int `json:"skills"`
+	Tools        int `json:"tools"`
+	McpTools     int `json:"mcpTools"`
+	ToolResults  int `json:"toolResults"`
+	Conversation int `json:"conversation"`
+	Other        int `json:"other"`
+	Idle         int `json:"idle"`
+}
+
+type ContextUsagePreview struct {
+	Key     string `json:"key"`
+	Title   string `json:"title"`
+	Content string `json:"content"`
+}
+
+type TurnTiming struct {
+	UserID    string `json:"userId"`
+	StartedAt int64  `json:"startedAt"`
+	Outcome   string `json:"outcome"`
+	EndedAt   int64  `json:"endedAt,omitempty"`
+}
+
+type UserRailLayout struct {
+	Closed []string `json:"closed"`
+	Hidden []string `json:"hidden"`
+}
+
+type UserPreferences struct {
+	Theme          string         `json:"theme"`
+	Palette        string         `json:"palette,omitempty"`
+	CodeTheme      string         `json:"codeTheme,omitempty"`
+	UIFont         string         `json:"uiFont,omitempty"`
+	CodeFont       string         `json:"codeFont,omitempty"`
+	CodeSize       int            `json:"codeSize,omitempty"`
+	Contrast       int            `json:"contrast,omitempty"`
+	Locale         string         `json:"locale,omitempty"`
+	ChatWidth      string         `json:"chatWidth,omitempty"`
+	Notify         bool           `json:"notify"`
+	NotifyInput    bool           `json:"notifyInput"`
+	NotifyError    bool           `json:"notifyError"`
+	UserName       string         `json:"userName,omitempty"`
+	UserAvatar     string         `json:"userAvatar,omitempty"`
+	Onboarded      bool           `json:"onboarded,omitempty"`
+	ClickSound     bool           `json:"clickSound,omitempty"`
+	FavoriteModels []string       `json:"favoriteModels,omitempty"`
+	RailLayout     UserRailLayout `json:"railLayout,omitempty"`
+}
+
+type PreferencesResponse struct {
+	Preferences UserPreferences `json:"preferences"`
+	Exists      bool            `json:"exists"`
+}
+
 type ServerEvent struct {
 	Type        string                   `json:"type"`
 	Snapshot    json.RawMessage          `json:"snapshot,omitempty"`
@@ -220,7 +285,7 @@ type ServerEvent struct {
 	Request     *ExtensionUIRequest      `json:"request,omitempty"`
 	Changes     map[string]*WorkspaceGit `json:"changes,omitempty"`
 	Archives    map[string]int64         `json:"archives,omitempty"`
-	Preferences map[string]any           `json:"preferences,omitempty"`
+	Preferences *UserPreferences         `json:"preferences,omitempty"`
 }
 
 type CommandResult struct {
@@ -248,19 +313,28 @@ type TranscriptPageResponse struct {
 	Unchanged    bool             `json:"unchanged,omitempty"`
 	Items        []TranscriptItem `json:"items,omitempty"`
 	Append       []TranscriptItem `json:"append,omitempty"`
+	Timings      []TurnTiming     `json:"timings,omitempty"`
 	HasMore      bool             `json:"hasMore,omitempty"`
 	Version      string           `json:"version,omitempty"`
 	ExternalTurn bool             `json:"externalTurn,omitempty"`
 }
 
+type TranscriptItemResponse struct {
+	Item *TranscriptItem `json:"item"`
+}
+
 type ContextUsageEstimate struct {
-	Used         int `json:"used"`
-	Window       int `json:"window"`
-	McpToolCount int `json:"mcpToolCount"`
+	Used         int                   `json:"used"`
+	Window       int                   `json:"window"`
+	McpToolCount int                   `json:"mcpToolCount"`
+	Tokens       *ContextUsageTokens   `json:"tokens,omitempty"`
+	Segments     *ContextUsageSegments `json:"segments,omitempty"`
+	Preview      *ContextUsagePreview  `json:"preview,omitempty"`
 }
 
 type ContextUsageResponse struct {
-	Usage *ContextUsageEstimate `json:"usage"`
+	Usage   *ContextUsageEstimate `json:"usage"`
+	Preview *ContextUsagePreview  `json:"preview,omitempty"`
 }
 
 type FileSearchEntry struct {

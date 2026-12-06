@@ -29,16 +29,6 @@ type UpdaterPort interface {
 	Install()
 }
 
-type PreferencesView struct {
-	Theme       string `json:"theme"`
-	ChatWidth   string `json:"chatWidth"`
-	Notify      bool   `json:"notify"`
-	NotifyInput bool   `json:"notifyInput"`
-	NotifyError bool   `json:"notifyError"`
-	UserName    string `json:"userName"`
-	Locale      string `json:"locale"`
-}
-
 type ProviderModelItem struct {
 	ID            string `json:"id"`
 	Name          string `json:"name"`
@@ -160,9 +150,10 @@ type SettingsState struct {
 	Tab          int
 	ScopeIdx     int
 	Loading      bool
+	loadSeq      int
 	StatusMsg    string
 	StatusError  bool
-	Prefs        PreferencesView
+	Prefs        UserPreferences
 	Providers    []ProviderItem
 	DefaultModel *DefaultModelView
 	ProviderTest map[string]string
@@ -200,6 +191,8 @@ func (w *Workbench) loadSettingsTab(tab int) {
 	}
 	w.settings.Tab = tab
 	w.settings.Loading = true
+	w.settings.loadSeq++
+	seq := w.settings.loadSeq
 	w.settings.StatusMsg = ""
 	w.settings.StatusError = false
 	scope := w.settingsScope()
@@ -211,22 +204,28 @@ func (w *Workbench) loadSettingsTab(tab int) {
 		switch tab {
 		case 0:
 			var resp struct {
-				Preferences PreferencesView `json:"preferences"`
+				Preferences UserPreferences `json:"preferences"`
 			}
 			err = w.client.DoJSON(ctx, http.MethodGet, "/api/v1/platform/preferences", nil, &resp)
 			w.runUI(func() {
+				if w.settings.loadSeq != seq {
+					return
+				}
 				w.settings.Loading = false
 				if err != nil {
 					w.settings.StatusMsg = err.Error()
 					w.settings.StatusError = true
 					return
 				}
-				w.settings.Prefs = resp.Preferences
+				w.applyPreferences(resp.Preferences)
 			})
 		case 1:
 			var resp ProviderListPayload
 			err = w.client.DoJSON(ctx, http.MethodGet, "/api/v1/platform/providers", nil, &resp)
 			w.runUI(func() {
+				if w.settings.loadSeq != seq {
+					return
+				}
 				w.settings.Loading = false
 				if err != nil {
 					w.settings.StatusMsg = err.Error()
@@ -240,6 +239,9 @@ func (w *Workbench) loadSettingsTab(tab int) {
 			var resp PiSettingsPayload
 			err = w.client.DoJSON(ctx, http.MethodGet, "/api/v1/platform/pi-settings", nil, &resp)
 			w.runUI(func() {
+				if w.settings.loadSeq != seq {
+					return
+				}
 				w.settings.Loading = false
 				if err != nil {
 					w.settings.StatusMsg = err.Error()
@@ -254,6 +256,9 @@ func (w *Workbench) loadSettingsTab(tab int) {
 			var probes McpProbePayload
 			_ = w.client.DoJSON(ctx, http.MethodGet, "/api/v1/platform/mcp/probes?scope="+url.QueryEscape(scope), nil, &probes)
 			w.runUI(func() {
+				if w.settings.loadSeq != seq {
+					return
+				}
 				w.settings.Loading = false
 				if err != nil {
 					w.settings.StatusMsg = err.Error()
@@ -269,6 +274,9 @@ func (w *Workbench) loadSettingsTab(tab int) {
 			var resp ExtensionScopePayload
 			err = w.client.DoJSON(ctx, http.MethodGet, "/api/v1/platform/extensions?scope="+url.QueryEscape(scope), nil, &resp)
 			w.runUI(func() {
+				if w.settings.loadSeq != seq {
+					return
+				}
 				w.settings.Loading = false
 				if err != nil {
 					w.settings.StatusMsg = err.Error()
@@ -283,6 +291,9 @@ func (w *Workbench) loadSettingsTab(tab int) {
 			err1 := w.client.DoJSON(ctx, http.MethodGet, "/api/v1/platform/skill-settings?scope="+url.QueryEscape(scope), nil, &sk)
 			err2 := w.client.DoJSON(ctx, http.MethodGet, "/api/v1/platform/prompt-settings?scope="+url.QueryEscape(scope), nil, &pr)
 			w.runUI(func() {
+				if w.settings.loadSeq != seq {
+					return
+				}
 				w.settings.Loading = false
 				if err1 != nil {
 					w.settings.StatusMsg = err1.Error()
@@ -309,7 +320,7 @@ func (w *Workbench) patchPreferences(patch map[string]any) {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 		var resp struct {
-			Preferences PreferencesView `json:"preferences"`
+			Preferences UserPreferences `json:"preferences"`
 		}
 		if err := w.client.DoJSON(ctx, http.MethodPatch, "/api/v1/platform/preferences", patch, &resp); err != nil {
 			w.runUI(func() {
@@ -319,17 +330,9 @@ func (w *Workbench) patchPreferences(patch map[string]any) {
 			return
 		}
 		w.runUI(func() {
-			w.settings.Prefs = resp.Preferences
+			w.applyPreferences(resp.Preferences)
 			w.settings.StatusMsg = "已保存"
 			w.settings.StatusError = false
-			switch resp.Preferences.Theme {
-			case "light":
-				w.themeOverride = 1
-			case "dark":
-				w.themeOverride = 2
-			default:
-				w.themeOverride = 0
-			}
 		})
 	}()
 }

@@ -25,7 +25,11 @@ type GatewayClient interface {
 	PatchSessionArchives(ctx context.Context, archive, unarchive []string) (map[string]int64, error)
 	RenameSession(ctx context.Context, id, name string) error
 	DeleteSession(ctx context.Context, id string) error
-	TranscriptPage(ctx context.Context, sessionID string) (*TranscriptPageResponse, error)
+	TranscriptPage(ctx context.Context, sessionID, known, after string) (*TranscriptPageResponse, error)
+	TranscriptItem(ctx context.Context, sessionID, itemID string) (*TranscriptItem, error)
+	FetchBytes(ctx context.Context, path string) ([]byte, string, error)
+	Preferences(ctx context.Context) (*UserPreferences, bool, error)
+	PatchPreferences(ctx context.Context, patch map[string]any) (*UserPreferences, error)
 	ContextUsage(ctx context.Context, sessionID string) (*ContextUsageEstimate, error)
 	SearchFiles(ctx context.Context, cwd, query string) ([]FileSearchEntry, error)
 	WorkspaceCommands(ctx context.Context, cwd, sessionID string) (*WorkspaceCommandsResponse, error)
@@ -47,6 +51,10 @@ type GatewayClient interface {
 	Reload(ctx context.Context, sessionID string) (*SessionSnapshot, error)
 	RecordAskAnswers(ctx context.Context, sessionID, toolCallID string, answers []AskAnswer) (*SessionSnapshot, error)
 	RespondExtensionUI(ctx context.Context, sessionID string, resp ExtensionUIResponse) error
+	WatchSession(ctx context.Context, sessionID string) error
+	UnwatchSession(ctx context.Context, sessionID string) error
+	StopTask(ctx context.Context, sessionID, taskID string) (*SessionSnapshot, error)
+	RefreshWorkspaceGit(ctx context.Context) error
 	DoJSON(ctx context.Context, method, path string, body any, out any) error
 	OnEvent(fn func(ServerEvent))
 	OnDisconnect(fn func(error))
@@ -365,13 +373,73 @@ func (c *WSGatewayClient) DeleteSession(ctx context.Context, id string) error {
 	}, nil)
 }
 
-func (c *WSGatewayClient) TranscriptPage(ctx context.Context, sessionID string) (*TranscriptPageResponse, error) {
+func (c *WSGatewayClient) TranscriptPage(ctx context.Context, sessionID, known, after string) (*TranscriptPageResponse, error) {
 	var resp TranscriptPageResponse
-	path := "/api/v1/platform/transcript?sessionId=" + url.QueryEscape(sessionID)
+	q := url.Values{}
+	q.Set("sessionId", sessionID)
+	if known != "" {
+		q.Set("known", known)
+	}
+	if after != "" {
+		q.Set("after", after)
+	}
+	path := "/api/v1/platform/transcript?" + q.Encode()
 	if err := c.DoJSON(ctx, http.MethodGet, path, nil, &resp); err != nil {
 		return nil, err
 	}
 	return &resp, nil
+}
+
+func (c *WSGatewayClient) TranscriptItem(ctx context.Context, sessionID, itemID string) (*TranscriptItem, error) {
+	var resp TranscriptItemResponse
+	q := url.Values{}
+	q.Set("sessionId", sessionID)
+	q.Set("id", itemID)
+	path := "/api/v1/platform/transcript/item?" + q.Encode()
+	if err := c.DoJSON(ctx, http.MethodGet, path, nil, &resp); err != nil {
+		return nil, err
+	}
+	return resp.Item, nil
+}
+
+func (c *WSGatewayClient) FetchBytes(ctx context.Context, path string) ([]byte, string, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.origin+path, nil)
+	if err != nil {
+		return nil, "", err
+	}
+	if c.token != "" {
+		req.Header.Set("Authorization", "Bearer "+c.token)
+	}
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return nil, "", err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode >= 400 {
+		msgBytes, _ := io.ReadAll(io.LimitReader(resp.Body, 1024))
+		return nil, "", fmt.Errorf("gateway http %d on %s: %s", resp.StatusCode, path, strings.TrimSpace(string(msgBytes)))
+	}
+	data, err := io.ReadAll(io.LimitReader(resp.Body, 20*1024*1024))
+	if err != nil {
+		return nil, "", err
+	}
+	return data, resp.Header.Get("Content-Type"), nil
+}
+
+func (c *WSGatewayClient) Preferences(ctx context.Context) (*UserPreferences, bool, error) {
+	var resp PreferencesResponse
+	if err := c.DoJSON(ctx, http.MethodGet, "/api/v1/platform/preferences", nil, &resp); err != nil {
+		return nil, false, err
+	}
+	return &resp.Preferences, resp.Exists, nil
+}
+
+func (c *WSGatewayClient) PatchPreferences(ctx context.Context, patch map[string]any) (*UserPreferences, error) {
+	var resp PreferencesResponse
+	if err := c.DoJSON(ctx, http.MethodPatch, "/api/v1/platform/preferences", patch, &resp); err != nil {
+		return nil, err
+	}
+	return &resp.Preferences, nil
 }
 
 func (c *WSGatewayClient) ContextUsage(ctx context.Context, sessionID string) (*ContextUsageEstimate, error) {
@@ -639,6 +707,44 @@ func (c *WSGatewayClient) RespondExtensionUI(ctx context.Context, sessionID stri
 		"command":   "extension_ui_response",
 		"sessionId": sessionID,
 		"response":  resp,
+	})
+	return err
+}
+
+func (c *WSGatewayClient) WatchSession(ctx context.Context, sessionID string) error {
+	_, err := c.request(ctx, map[string]any{
+		"command":   "watch_session",
+		"sessionId": sessionID,
+	})
+	return err
+}
+
+func (c *WSGatewayClient) UnwatchSession(ctx context.Context, sessionID string) error {
+	_, err := c.request(ctx, map[string]any{
+		"command":   "unwatch_session",
+		"sessionId": sessionID,
+	})
+	return err
+}
+
+func (c *WSGatewayClient) StopTask(ctx context.Context, sessionID, taskID string) (*SessionSnapshot, error) {
+	res, err := c.request(ctx, map[string]any{
+		"command":   "stop_task",
+		"sessionId": sessionID,
+		"taskId":    taskID,
+	})
+	if err != nil {
+		return nil, err
+	}
+	if res == nil {
+		return nil, nil
+	}
+	return res.Session, nil
+}
+
+func (c *WSGatewayClient) RefreshWorkspaceGit(ctx context.Context) error {
+	_, err := c.request(ctx, map[string]any{
+		"command": "refresh_workspace_git",
 	})
 	return err
 }
