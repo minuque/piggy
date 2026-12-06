@@ -1,5 +1,6 @@
-import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises"
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { createRequire } from "node:module"
+import { tmpdir } from "node:os"
 import { dirname, join, resolve } from "node:path"
 import { pathToFileURL } from "node:url"
 
@@ -45,6 +46,13 @@ async function copyRuntimePackage(name, targetNodeModules) {
   })
 }
 
+function goTarget() {
+  const goos =
+    process.platform === "win32" ? "windows" : process.platform === "darwin" ? "darwin" : "linux"
+  const goarch = process.arch === "arm64" ? "arm64" : process.arch === "ia32" ? "386" : "amd64"
+  return `${goos}/${goarch}`
+}
+
 run("pnpm", ["--filter", "@pig/gateway", "build"], { cwd: root })
 
 const gatewayOut = join(runtimeDir, "gateway")
@@ -62,15 +70,46 @@ for (const name of ["ws", "undici"]) await copyRuntimePackage(name, nodeModulesO
 
 await mkdir(outDir, { recursive: true })
 
-const isWindows = process.platform === "win32"
-const binName = isWindows ? "pig.exe" : "pig"
-const ldflags = isWindows
-  ? `-s -w -H=windowsgui -X main.appVersion=${version}`
-  : `-s -w -X main.appVersion=${version}`
+const goMod = await readFile(join(desktop, "go.mod"), "utf8")
+const mygoMatch = goMod.match(/github\.com\/egoist\/mygo\s+(v[^\s]+)/)
 
-run("go", ["build", `-ldflags=${ldflags}`, "-o", join(outDir, binName), "."], {
-  cwd: desktop,
-  env: { ...process.env, CGO_ENABLED: "0" },
-})
+if (!mygoMatch) {
+  throw new Error("未在 apps/desktop/go.mod 中找到 github.com/egoist/mygo 版本")
+}
+
+const mygoCli = `github.com/egoist/mygo/cmd/mygo@${mygoMatch[1]}`
+const stageDir = await mkdtemp(join(tmpdir(), "pig-mygo-build-"))
+const target = goTarget()
+
+try {
+  run(
+    "go",
+    [
+      "run",
+      mygoCli,
+      "build",
+      "-platform",
+      target,
+      "-version",
+      version,
+      "-skip-installer",
+      "-skip-dmg",
+      "-skip-notarize",
+      "-o",
+      stageDir,
+    ],
+    {
+      cwd: desktop,
+      env: { ...process.env, CGO_ENABLED: "0" },
+    },
+  )
+
+  const platformOut = join(stageDir, target.replace("/", "-"))
+  const binName =
+    process.platform === "win32" ? "pig.exe" : process.platform === "darwin" ? "pig.app" : "pig"
+  await cp(join(platformOut, binName), join(outDir, binName), { recursive: true, force: true })
+} finally {
+  await rm(stageDir, { recursive: true, force: true })
+}
 
 console.info(`Desktop bundle built at ${outDir}`)

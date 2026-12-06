@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="apps/desktop/resources/icon.png" width="160" alt="pig" />
+</p>
+
 # pig
 
 <p align="left">

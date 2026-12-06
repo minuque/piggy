@@ -1,0 +1,8 @@
+{
+  "name": "pig",
+  "slug": "pig",
+  "identifier": "com.pig-agent.pig",
+  "icon": "resources/icon.png",
+  "license": "MIT",
+  "out": "build"
+}
