@@ -1,0 +1,234 @@
+package gateway
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"strings"
+)
+
+func (c *WSGatewayClient) DoJSON(ctx context.Context, method, path string, body any, out any) error {
+	var bodyReader io.Reader
+	if body != nil {
+		raw, err := json.Marshal(body)
+		if err != nil {
+			return err
+		}
+		bodyReader = bytes.NewReader(raw)
+	}
+	req, err := http.NewRequestWithContext(ctx, method, c.origin+path, bodyReader)
+	if err != nil {
+		return err
+	}
+	if body != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	if c.token != "" {
+		req.Header.Set("Authorization", "Bearer "+c.token)
+	}
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode >= 400 {
+		msgBytes, _ := io.ReadAll(io.LimitReader(resp.Body, 2048))
+		return fmt.Errorf("gateway http %d on %s: %s", resp.StatusCode, path, strings.TrimSpace(string(msgBytes)))
+	}
+	if out == nil {
+		return nil
+	}
+	return json.NewDecoder(resp.Body).Decode(out)
+}
+
+func (c *WSGatewayClient) SessionCards(ctx context.Context) ([]SessionCard, error) {
+	var resp SessionCardsResponse
+	if err := c.DoJSON(ctx, http.MethodGet, "/api/v1/platform/session-cards", nil, &resp); err != nil {
+		return nil, err
+	}
+	return resp.Cards, nil
+}
+
+func (c *WSGatewayClient) SessionArchives(ctx context.Context) (map[string]int64, error) {
+	var resp SessionArchivesResponse
+	if err := c.DoJSON(ctx, http.MethodGet, "/api/v1/platform/session-archives", nil, &resp); err != nil {
+		return nil, err
+	}
+	if resp.Archives == nil {
+		return map[string]int64{}, nil
+	}
+	return resp.Archives, nil
+}
+
+func (c *WSGatewayClient) PatchSessionArchives(ctx context.Context, archive, unarchive []string) (map[string]int64, error) {
+	patch := map[string]any{}
+	if len(archive) > 0 {
+		patch["archive"] = archive
+	}
+	if len(unarchive) > 0 {
+		patch["unarchive"] = unarchive
+	}
+	var resp SessionArchivesResponse
+	if err := c.DoJSON(ctx, http.MethodPatch, "/api/v1/platform/session-archives", patch, &resp); err != nil {
+		return nil, err
+	}
+	return resp.Archives, nil
+}
+
+func (c *WSGatewayClient) RenameSession(ctx context.Context, id, name string) error {
+	return c.DoJSON(ctx, http.MethodPost, "/api/v1/platform/rename-session", map[string]string{
+		"id":   id,
+		"name": name,
+	}, nil)
+}
+
+func (c *WSGatewayClient) DeleteSession(ctx context.Context, id string) error {
+	return c.DoJSON(ctx, http.MethodPost, "/api/v1/platform/delete-session", map[string]string{
+		"id": id,
+	}, nil)
+}
+
+func (c *WSGatewayClient) TranscriptPage(ctx context.Context, sessionID, known, after string) (*TranscriptPageResponse, error) {
+	var resp TranscriptPageResponse
+	q := url.Values{}
+	q.Set("sessionId", sessionID)
+	if known != "" {
+		q.Set("known", known)
+	}
+	if after != "" {
+		q.Set("after", after)
+	}
+	path := "/api/v1/platform/transcript?" + q.Encode()
+	if err := c.DoJSON(ctx, http.MethodGet, path, nil, &resp); err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}
+
+func (c *WSGatewayClient) TranscriptItem(ctx context.Context, sessionID, itemID string) (*TranscriptItem, error) {
+	var resp TranscriptItemResponse
+	q := url.Values{}
+	q.Set("sessionId", sessionID)
+	q.Set("id", itemID)
+	path := "/api/v1/platform/transcript/item?" + q.Encode()
+	if err := c.DoJSON(ctx, http.MethodGet, path, nil, &resp); err != nil {
+		return nil, err
+	}
+	return resp.Item, nil
+}
+
+func (c *WSGatewayClient) FetchBytes(ctx context.Context, path string) ([]byte, string, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.origin+path, nil)
+	if err != nil {
+		return nil, "", err
+	}
+	if c.token != "" {
+		req.Header.Set("Authorization", "Bearer "+c.token)
+	}
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return nil, "", err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode >= 400 {
+		msgBytes, _ := io.ReadAll(io.LimitReader(resp.Body, 1024))
+		return nil, "", fmt.Errorf("gateway http %d on %s: %s", resp.StatusCode, path, strings.TrimSpace(string(msgBytes)))
+	}
+	data, err := io.ReadAll(io.LimitReader(resp.Body, 20*1024*1024))
+	if err != nil {
+		return nil, "", err
+	}
+	return data, resp.Header.Get("Content-Type"), nil
+}
+
+func (c *WSGatewayClient) Preferences(ctx context.Context) (*UserPreferences, bool, error) {
+	var resp PreferencesResponse
+	if err := c.DoJSON(ctx, http.MethodGet, "/api/v1/platform/preferences", nil, &resp); err != nil {
+		return nil, false, err
+	}
+	return &resp.Preferences, resp.Exists, nil
+}
+
+func (c *WSGatewayClient) PatchPreferences(ctx context.Context, patch map[string]any) (*UserPreferences, error) {
+	var resp PreferencesResponse
+	if err := c.DoJSON(ctx, http.MethodPatch, "/api/v1/platform/preferences", patch, &resp); err != nil {
+		return nil, err
+	}
+	return &resp.Preferences, nil
+}
+
+func (c *WSGatewayClient) ContextUsage(ctx context.Context, sessionID string) (*ContextUsageEstimate, error) {
+	var resp ContextUsageResponse
+	path := "/api/v1/platform/context-usage?sessionId=" + url.QueryEscape(sessionID)
+	if err := c.DoJSON(ctx, http.MethodGet, path, nil, &resp); err != nil {
+		return nil, err
+	}
+	return resp.Usage, nil
+}
+
+func (c *WSGatewayClient) SearchFiles(ctx context.Context, cwd, query string) ([]FileSearchEntry, error) {
+	var resp FileSearchResponse
+	path := fmt.Sprintf("/api/v1/platform/files?cwd=%s&q=%s", url.QueryEscape(cwd), url.QueryEscape(query))
+	if err := c.DoJSON(ctx, http.MethodGet, path, nil, &resp); err != nil {
+		return nil, err
+	}
+	return resp.Entries, nil
+}
+
+func (c *WSGatewayClient) WorkspaceCommands(ctx context.Context, cwd, sessionID string) (*WorkspaceCommandsResponse, error) {
+	var resp WorkspaceCommandsResponse
+	path := fmt.Sprintf("/api/v1/platform/skills?cwd=%s", url.QueryEscape(cwd))
+	if sessionID != "" {
+		path += "&sessionId=" + url.QueryEscape(sessionID)
+	}
+	if err := c.DoJSON(ctx, http.MethodGet, path, nil, &resp); err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}
+
+func (c *WSGatewayClient) StageAttachment(ctx context.Context, batch, name, mimeType string, data []byte) (string, error) {
+	path := fmt.Sprintf("/api/v1/platform/attachments/stage?batch=%s&name=%s&mimeType=%s",
+		url.QueryEscape(batch), url.QueryEscape(name), url.QueryEscape(mimeType))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.origin+path, bytes.NewReader(data))
+	if err != nil {
+		return "", err
+	}
+	req.Header.Set("Content-Type", mimeType)
+	if c.token != "" {
+		req.Header.Set("Authorization", "Bearer "+c.token)
+	}
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode >= 400 {
+		msgBytes, _ := io.ReadAll(io.LimitReader(resp.Body, 1024))
+		return "", fmt.Errorf("stage attachment http %d: %s", resp.StatusCode, strings.TrimSpace(string(msgBytes)))
+	}
+	var out StageAttachmentResponse
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+		return "", err
+	}
+	return out.ID, nil
+}
+
+func (c *WSGatewayClient) DiscardAttachments(ctx context.Context, batch string) error {
+	return c.DoJSON(ctx, http.MethodPost, "/api/v1/platform/attachments/discard", map[string]string{
+		"batch": batch,
+	}, nil)
+}
+
+func (c *WSGatewayClient) GitDiff(ctx context.Context, cwd string) (*GitDiff, error) {
+	var resp GitDiffResponse
+	path := "/api/v1/platform/git/diff?cwd=" + url.QueryEscape(cwd)
+	if err := c.DoJSON(ctx, http.MethodGet, path, nil, &resp); err != nil {
+		return nil, err
+	}
+	return resp.Diff, nil
+}

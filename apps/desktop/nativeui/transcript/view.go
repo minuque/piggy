@@ -1,196 +1,42 @@
-package nativeui
+package transcript
 
 import (
-	"context"
-	"encoding/base64"
 	"fmt"
-	"os"
-	"path/filepath"
 	"strings"
 	"time"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown"
+	"github.com/pig-agent/pig/apps/desktop/nativeui/session"
+	"github.com/pig-agent/pig/apps/desktop/nativeui/theme"
 )
 
-func (w *Workbench) invalidateTimelineRows() {
-	w.rowsGen++
-}
-
-func (w *Workbench) ensureTimelineRows() []TimelineRow {
-	n := len(w.transcriptItems)
-	lastID := ""
-	lastStatus := ""
-	lastParts := 0
-	lastTextLen := 0
-	if n > 0 {
-		last := w.transcriptItems[n-1]
-		lastID = last.ID
-		lastStatus = last.Status
-		lastParts = len(last.Content)
-		for _, p := range last.Content {
-			lastTextLen += len(p.Text) + len(p.Thinking) + len(p.Input)
-		}
-	}
-	phase := w.currentPhase()
-	if w.rowsBuiltGen == w.rowsGen &&
-		w.rowsSrcLen == n &&
-		w.rowsLastID == lastID &&
-		w.rowsLastStatus == lastStatus &&
-		w.rowsLastParts == lastParts &&
-		w.rowsLastTextLen == lastTextLen &&
-		w.rowsLastPhase == phase {
-		return w.timelineRows
-	}
-	var toolStarts map[string]int64
-	var fullOutputs map[string]TranscriptItem
-	var timings []TurnTiming
-	if b := w.peekBucket(w.activeSessionID); b != nil {
-		toolStarts = b.ToolStartedAt
-		fullOutputs = b.FullToolOutputs
-		timings = b.Timings
-	}
-	w.timelineRows = buildTimelineRows(w.transcriptItems, timings, toolStarts, fullOutputs, phase == "turn")
-	w.rowsBuiltGen = w.rowsGen
-	w.rowsSrcLen = n
-	w.rowsLastID = lastID
-	w.rowsLastStatus = lastStatus
-	w.rowsLastParts = lastParts
-	w.rowsLastTextLen = lastTextLen
-	w.rowsLastPhase = phase
-	return w.timelineRows
-}
-
-func (w *Workbench) loadMarkdownImage(rawURL string) (ui.ImageSource, error) {
-	if strings.HasPrefix(rawURL, "/api/v1/") && w.client != nil {
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
-		data, mimeType, err := w.client.FetchBytes(ctx, rawURL)
-		if err != nil {
-			return nil, err
-		}
-		if strings.Contains(mimeType, "svg") {
-			return ui.ParseSVG(data)
-		}
-		return ui.DecodeBitmap(data)
-	}
-	if strings.HasPrefix(rawURL, "data:") {
-		comma := strings.IndexByte(rawURL, ',')
-		if comma > 0 {
-			header := rawURL[:comma]
-			payload := rawURL[comma+1:]
-			var data []byte
-			var err error
-			if strings.Contains(header, ";base64") {
-				data, err = base64.StdEncoding.DecodeString(payload)
-			} else {
-				data = []byte(payload)
-			}
-			if err != nil {
-				return nil, err
-			}
-			if strings.Contains(header, "svg") {
-				return ui.ParseSVG(data)
-			}
-			return ui.DecodeBitmap(data)
-		}
-	}
-	if strings.Contains(rawURL, "://") {
-		return nil, os.ErrNotExist
-	}
-	p := strings.TrimPrefix(rawURL, "file:")
-	if !filepath.IsAbs(p) {
-		if cwd := w.activeCwd(); cwd != "" {
-			p = filepath.Join(cwd, filepath.FromSlash(p))
-		}
-	}
-	data, err := os.ReadFile(p)
-	if err != nil {
-		return nil, err
-	}
-	if strings.EqualFold(filepath.Ext(p), ".svg") {
-		return ui.ParseSVG(data)
-	}
-	return ui.DecodeBitmap(data)
-}
-
-func (w *Workbench) decodeInlineImage(key, b64, mimeType string) ui.ImageSource {
-	if src, ok := w.imageCache[key]; ok {
-		return src
-	}
-	data, err := base64.StdEncoding.DecodeString(b64)
-	if err != nil {
-		return nil
-	}
-	var src ui.ImageSource
-	if strings.Contains(mimeType, "svg") {
-		src, err = ui.ParseSVG(data)
-	} else {
-		src, err = ui.DecodeBitmap(data)
-	}
-	if err != nil {
-		return nil
-	}
-	if len(w.imageCache) > 48 {
-		clear(w.imageCache)
-	}
-	w.imageCache[key] = src
-	return src
-}
-
-func (w *Workbench) loadFullToolOutput(itemID string) {
-	if w.client == nil || w.activeSessionID == "" || itemID == "" {
-		return
-	}
-	sessionID := w.activeSessionID
-	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-		defer cancel()
-		full, err := w.client.TranscriptItem(ctx, sessionID, itemID)
-		if err != nil || full == nil {
-			w.runUI(func() {
-				if err != nil {
-					w.noticeText = "加载完整输出失败：" + err.Error()
-					w.noticeKind = "error"
-				}
-			})
-			return
-		}
-		w.runUI(func() {
-			if b := w.peekBucket(sessionID); b != nil {
-				b.FullToolOutputs[itemID] = *full
-				if w.activeSessionID == sessionID {
-					w.invalidateTimelineRows()
-				}
-			}
-		})
-	}()
-}
-
-func (w *Workbench) viewTranscript(c *ui.Context, pal Palette) {
+func View(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub) {
 	t := c.Theme()
-	rows := w.ensureTimelineRows()
-	phase := w.currentPhase()
+	rows := st.EnsureRows(hub)
+	phase := hub.CurrentPhase()
 	showTurnTail := phase == "turn" && (len(rows) == 0 || !rows[len(rows)-1].Streaming)
 	totalRows := len(rows)
 	if showTurnTail {
 		totalRows++
 	}
 
-	w.transcriptList.Key = func(i int) any {
+	st.List.Key = func(i int) any {
 		if i < len(rows) {
 			return rows[i].ID
 		}
 		return "turn-status-tail"
 	}
-	w.transcriptList.FollowEnd = true
-	w.transcriptList.FollowAnimation = &ui.Smooth
+	st.List.FollowEnd = true
+	st.List.FollowAnimation = &ui.Smooth
+
+	maxW := session.ChatMaxWidth(hub.Prefs.ChatWidth)
 
 	ui.Box(c).Grow(1).FillWidth().Selectable().Children(func() {
-		if b := w.peekBucket(w.activeSessionID); b != nil && b.HistoryFailed && len(rows) == 0 {
+		if b := hub.PeekBucket(hub.ActiveSessionID); b != nil && b.HistoryFailed && len(rows) == 0 {
 			ui.Row(c).FillWidth().Justify(ui.Center).Padding(16, 24).Children(func() {
-				ui.Row(c).MaxWidth(w.chatMaxWidth()).FillWidth().Padding(10, 14).Radius(8).
+				ui.Row(c).MaxWidth(maxW).FillWidth().Padding(10, 14).Radius(8).
 					Background(pal.DangerSubtle).Border(1, pal.BorderSubtle).AlignItems(ui.Center).Gap(10).Children(func() {
 					msg := "加载会话历史失败"
 					if b.HistoryError != "" {
@@ -198,44 +44,44 @@ func (w *Workbench) viewTranscript(c *ui.Context, pal Palette) {
 					}
 					ui.Text(c, msg).FontSize(12.5).TextColor(pal.DangerSolid).Grow(1)
 					if ui.Button(c, "重试").Key("retry-history").Padding(3, 10).Clicked() {
-						w.loadSessionHistory(w.activeSessionID, true)
+						hub.LoadSessionHistory(hub.ActiveSessionID, true)
 					}
 				})
 			})
 		}
 
 		c.Key("transcript-list")
-		ui.List(c, &w.transcriptList, totalRows, func(i int) {
+		ui.List(c, &st.List, totalRows, func(i int) {
 			if i < len(rows) {
-				w.viewTimelineRow(c, pal, rows[i])
+				viewTimelineRow(c, pal, st, hub, rows[i], maxW)
 			} else {
-				w.viewTurnStatusRow(c, pal, w.activeTurnStartAt(rows))
+				viewTurnStatusRow(c, pal, hub, activeTurnStartAt(rows), maxW)
 			}
 		}).Fill().Padding(16, 24).Gap(14).Justify(ui.End).Children(func() {
 			if totalRows == 0 {
 				emptyMsg := "选择一个会话，或点击「+ 新会话」开始对话"
-				if w.loadingSession {
+				if hub.LoadingSession {
 					emptyMsg = "正在加载会话记录…"
-				} else if w.activeSessionID != "" {
+				} else if hub.ActiveSessionID != "" {
 					emptyMsg = "会话已就绪，输入内容并按 Enter 发送"
 				}
 				ui.Text(c, emptyMsg).TextColor(t.TextMuted).Margin(ui.Auto)
 			}
 		})
 
-		if totalRows > 0 && !w.transcriptList.AtEnd() {
+		if totalRows > 0 && !st.List.AtEnd() {
 			if ui.Button(c, "回到底部").Key("scroll-to-end").
 				Absolute().Right(20).Bottom(14).
 				Padding(6, 12).Radius(999).
 				Background(t.Inverse).TextColor(t.InverseText).
 				Clicked() {
-				w.transcriptList.ScrollToEnd()
+				st.List.ScrollToEnd()
 			}
 		}
 	})
 }
 
-func (w *Workbench) activeTurnStartAt(rows []TimelineRow) int64 {
+func activeTurnStartAt(rows []session.TimelineRow) int64 {
 	for i := len(rows) - 1; i >= 0; i-- {
 		if rows[i].TurnStartAt > 0 {
 			return rows[i].TurnStartAt
@@ -247,16 +93,15 @@ func (w *Workbench) activeTurnStartAt(rows []TimelineRow) int64 {
 	return 0
 }
 
-func (w *Workbench) viewTurnStatusRow(c *ui.Context, pal Palette, startMs int64) {
+func viewTurnStatusRow(c *ui.Context, pal theme.Palette, hub *session.Hub, startMs int64, maxW float32) {
 	t := c.Theme()
-	maxW := w.chatMaxWidth()
 	label := "正在工作"
-	if w.transcript != nil && w.transcript.Snapshot.Activity != nil {
-		switch w.transcript.Snapshot.Activity.Kind {
+	if hub.Transcript != nil && hub.Transcript.Snapshot.Activity != nil {
+		switch hub.Transcript.Snapshot.Activity.Kind {
 		case "compaction":
 			label = "正在压缩上下文"
 		case "retry":
-			label = fmt.Sprintf("正在重试 (%d/%d)", w.transcript.Snapshot.Activity.Attempt, w.transcript.Snapshot.Activity.MaxAttempts)
+			label = fmt.Sprintf("正在重试 (%d/%d)", hub.Transcript.Snapshot.Activity.Attempt, hub.Transcript.Snapshot.Activity.MaxAttempts)
 		}
 	}
 	elapsedText := ""
@@ -276,9 +121,8 @@ func (w *Workbench) viewTurnStatusRow(c *ui.Context, pal Palette, startMs int64)
 	})
 }
 
-func (w *Workbench) viewTimelineRow(c *ui.Context, pal Palette, row TimelineRow) {
+func viewTimelineRow(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, row session.TimelineRow, maxW float32) {
 	t := c.Theme()
-	maxW := w.chatMaxWidth()
 	switch row.Role {
 	case "user":
 		text := row.Text
@@ -300,7 +144,7 @@ func (w *Workbench) viewTimelineRow(c *ui.Context, pal Palette, row TimelineRow)
 					if len(row.Images) > 0 {
 						ui.Row(c).Gap(6).Children(func() {
 							for idx, img := range row.Images {
-								if src := w.decodeInlineImage(fmt.Sprintf("%s:img:%d", row.ID, idx), img.Data, img.MimeType); src != nil {
+								if src := st.DecodeInlineImage(fmt.Sprintf("%s:img:%d", row.ID, idx), img.Data, img.MimeType); src != nil {
 									ui.Image(c, src).Size(72, 72).Radius(6)
 								}
 							}
@@ -314,10 +158,10 @@ func (w *Workbench) viewTimelineRow(c *ui.Context, pal Palette, row TimelineRow)
 		})
 
 	case "tools":
-		w.viewToolGroupRow(c, pal, row, maxW)
+		viewToolGroupRow(c, pal, st, hub, row, maxW)
 
 	case "ask":
-		w.viewAskRecordRow(c, pal, row, maxW)
+		viewAskRecordRow(c, pal, row, maxW)
 
 	case "assistant":
 		ui.Row(c).FillWidth().Justify(ui.Center).Children(func() {
@@ -325,9 +169,9 @@ func (w *Workbench) viewTimelineRow(c *ui.Context, pal Palette, row TimelineRow)
 				if row.Text != "" {
 					c.Key(row.ID + ":md")
 					if row.Streaming {
-						markdown.Stream(c, row.Text, &w.mdOpts)
+						markdown.Stream(c, row.Text, &st.MDOpts)
 					} else {
-						markdown.View(c, row.Text, &w.mdOpts)
+						markdown.View(c, row.Text, &st.MDOpts)
 					}
 				}
 				if row.IsError || row.Aborted {
@@ -363,7 +207,7 @@ func (w *Workbench) viewTimelineRow(c *ui.Context, pal Palette, row TimelineRow)
 							mygo.Clipboard.WriteText(row.Text)
 							c.Toast("已复制")
 						}
-						if rel := formatRelativeTime(row.Timestamp, time.Now()); rel != "" {
+						if rel := session.FormatRelativeTime(row.Timestamp, time.Now()); rel != "" {
 							ui.Text(c, rel).FontSize(11.5).TextColor(t.TextMuted)
 						}
 					})
@@ -396,9 +240,9 @@ func (w *Workbench) viewTimelineRow(c *ui.Context, pal Palette, row TimelineRow)
 	}
 }
 
-func (w *Workbench) viewToolGroupRow(c *ui.Context, pal Palette, row TimelineRow, maxW float32) {
+func viewToolGroupRow(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, row session.TimelineRow, maxW float32) {
 	t := c.Theme()
-	open := w.expandedTools[row.ID]
+	open := hub.ExpandedTools[row.ID]
 	ui.Row(c).FillWidth().Justify(ui.Center).Children(func() {
 		ui.Column(c).MaxWidth(maxW).FillWidth().Gap(6).Children(func() {
 			headerText := row.SummaryLabel
@@ -430,7 +274,7 @@ func (w *Workbench) viewToolGroupRow(c *ui.Context, pal Palette, row TimelineRow
 					ui.Text(c, fmt.Sprintf("%d 项失败", row.FailCount)).FontSize(12).TextColor(pal.DangerSolid)
 				}
 				if row.ElapsedMs > 0 {
-					ui.Text(c, formatDurationShort(row.ElapsedMs)).FontSize(12).TextColor(t.TextMuted)
+					ui.Text(c, session.FormatDurationShort(row.ElapsedMs)).FontSize(12).TextColor(t.TextMuted)
 				}
 				arrow := "›"
 				if open {
@@ -439,16 +283,16 @@ func (w *Workbench) viewToolGroupRow(c *ui.Context, pal Palette, row TimelineRow
 				ui.Text(c, arrow).FontSize(13).TextColor(t.TextMuted)
 			})
 			if tr.Changed() {
-				w.transcriptList.HoldPlace()
-				w.expandedTools[row.ID] = open
+				st.List.HoldPlace()
+				hub.ExpandedTools[row.ID] = open
 			}
 
 			cp.Panel(func() {
 				for idx, step := range row.Steps {
 					if step.Kind == "thinking" {
-						w.viewThoughtStep(c, pal, fmt.Sprintf("%s:th:%d", row.ID, idx), step)
+						viewThoughtStep(c, pal, st, hub, fmt.Sprintf("%s:th:%d", row.ID, idx), step)
 					} else if step.Tool != nil {
-						w.viewToolStep(c, pal, fmt.Sprintf("%s:tl:%d", row.ID, idx), step.Tool)
+						viewToolStep(c, pal, st, hub, fmt.Sprintf("%s:tl:%d", row.ID, idx), step.Tool)
 					}
 				}
 			}).FillWidth().Padding(4, 0, 2, 12).Gap(6).
@@ -457,9 +301,9 @@ func (w *Workbench) viewToolGroupRow(c *ui.Context, pal Palette, row TimelineRow
 	})
 }
 
-func (w *Workbench) viewThoughtStep(c *ui.Context, pal Palette, key string, step ToolStep) {
+func viewThoughtStep(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, key string, step session.ToolStep) {
 	t := c.Theme()
-	open := w.expandedThinking[key]
+	open := hub.ExpandedThinking[key]
 	c.Key("th:" + key)
 	cp := ui.CollapsibleBase(c, &open)
 	tr := cp.Trigger.AlignSelf(ui.Start).AlignItems(ui.Center).Gap(6).Padding(2, 6).Radius(5).Cursor(ui.CursorPointer)
@@ -476,8 +320,8 @@ func (w *Workbench) viewThoughtStep(c *ui.Context, pal Palette, key string, step
 		ui.Text(c, arrow).FontSize(12).TextColor(t.TextMuted)
 	})
 	if tr.Changed() {
-		w.transcriptList.HoldPlace()
-		w.expandedThinking[key] = open
+		st.List.HoldPlace()
+		hub.ExpandedThinking[key] = open
 	}
 	cp.Panel(func() {
 		ui.Box(c).FillWidth().Padding(8, 12).Radius(8).
@@ -487,10 +331,10 @@ func (w *Workbench) viewThoughtStep(c *ui.Context, pal Palette, key string, step
 	}).FillWidth().Padding(2, 0)
 }
 
-func (w *Workbench) viewToolStep(c *ui.Context, pal Palette, key string, entry *ToolCallEntry) {
+func viewToolStep(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, key string, entry *session.ToolCallEntry) {
 	t := c.Theme()
 	detailKey := "step:" + key
-	open := w.expandedTools[detailKey]
+	open := hub.ExpandedTools[detailKey]
 	verb := entry.Verb
 	if entry.Running {
 		verb = entry.LiveVerb
@@ -532,8 +376,8 @@ func (w *Workbench) viewToolStep(c *ui.Context, pal Palette, key string, entry *
 		}
 	})
 	if tr.Changed() {
-		w.transcriptList.HoldPlace()
-		w.expandedTools[detailKey] = open
+		st.List.HoldPlace()
+		hub.ExpandedTools[detailKey] = open
 	}
 	cp.Panel(func() {
 		ui.Column(c).FillWidth().Padding(8, 10).Gap(6).Radius(8).
@@ -556,7 +400,7 @@ func (w *Workbench) viewToolStep(c *ui.Context, pal Palette, key string, entry *
 					ui.Spacer(c)
 					if entry.Truncated && entry.ItemID != "" {
 						if ui.Button(c, "加载完整输出").Key("full:"+entry.ItemID).Padding(1, 6).FontSize(11).Clicked() {
-							w.loadFullToolOutput(entry.ItemID)
+							hub.LoadFullToolOutput(entry.ItemID)
 						}
 					}
 					if ui.Button(c, "复制输出").Key("copyout:"+key).Padding(1, 6).FontSize(11).Clicked() {
@@ -567,14 +411,14 @@ func (w *Workbench) viewToolStep(c *ui.Context, pal Palette, key string, entry *
 				ui.Text(c, out).Selectable().FontSize(11.5).TextColor(t.Text)
 			} else if entry.Truncated && entry.ItemID != "" {
 				if ui.Button(c, "加载完整输出").Key("full:"+entry.ItemID).AlignSelf(ui.Start).Padding(2, 8).FontSize(11.5).Clicked() {
-					w.loadFullToolOutput(entry.ItemID)
+					hub.LoadFullToolOutput(entry.ItemID)
 				}
 			}
 		})
 	}).FillWidth().Padding(2, 0, 2, 10)
 }
 
-func (w *Workbench) viewAskRecordRow(c *ui.Context, pal Palette, row TimelineRow, maxW float32) {
+func viewAskRecordRow(c *ui.Context, pal theme.Palette, row session.TimelineRow, maxW float32) {
 	t := c.Theme()
 	ui.Row(c).FillWidth().Justify(ui.Center).Children(func() {
 		ui.Column(c).MaxWidth(maxW).FillWidth().Padding(10, 14).Gap(6).Radius(10).
@@ -588,41 +432,4 @@ func (w *Workbench) viewAskRecordRow(c *ui.Context, pal Palette, row TimelineRow
 			}
 		})
 	})
-}
-
-func joinTextParts(parts []ContentPart) string {
-	var b strings.Builder
-	for _, p := range parts {
-		if p.Type == "text" && p.Text != "" {
-			if b.Len() > 0 {
-				b.WriteByte('\n')
-			}
-			b.WriteString(p.Text)
-		}
-	}
-	return b.String()
-}
-
-func formatSystemEvent(ev *SystemEvent) string {
-	if ev == nil {
-		return ""
-	}
-	switch ev.Kind {
-	case "model_change":
-		if ev.Model != nil {
-			return fmt.Sprintf("已切换模型：%s / %s", ev.Model.Provider, ev.Model.ID)
-		}
-	case "thinking_level_change":
-		return fmt.Sprintf("已切换思考档位：%s", ev.ThinkingLevel)
-	case "compaction":
-		if ev.Summary != "" {
-			return "上下文已压缩：" + ev.Summary
-		}
-		return "上下文已压缩"
-	case "notice":
-		return ev.Message
-	case "error":
-		return ev.ErrorMessage
-	}
-	return ""
 }

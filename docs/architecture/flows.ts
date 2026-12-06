@@ -31,7 +31,7 @@ export const flows: Flow[] = [
         from: "Desktop",
         to: "Gateway",
         text: "带 Authorization Bearer launchToken 直连回环 /api/v1/pi",
-        ref: "apps/desktop/nativeui/client.go",
+        ref: "apps/desktop/nativeui/gateway/client.go",
       },
       {
         from: "Gateway",
@@ -75,7 +75,7 @@ export const flows: Flow[] = [
         from: "Desktop",
         to: "Gateway",
         text: "并行拉取 GET platform/transcript 轻量历史与 WS attach_session / create_session",
-        ref: "apps/desktop/nativeui/app.go",
+        ref: "apps/desktop/nativeui/session/hub_actions.go",
       },
       {
         from: "Gateway",
@@ -100,7 +100,7 @@ export const flows: Flow[] = [
         from: "Desktop",
         to: "Gateway",
         text: "WS 命令 prompt 或 steer，支持附带已 stage 的附件批次",
-        ref: "apps/desktop/nativeui/client.go",
+        ref: "apps/desktop/nativeui/gateway/client_ws_commands.go",
       },
       {
         from: "Gateway",
@@ -131,7 +131,7 @@ export const flows: Flow[] = [
         from: "Desktop",
         to: "Gateway",
         text: "WS 命令 abort，立即中断当前生成",
-        ref: "apps/desktop/nativeui/client.go",
+        ref: "apps/desktop/nativeui/gateway/client_ws_commands.go",
       },
       {
         from: "Gateway",
@@ -150,7 +150,7 @@ export const flows: Flow[] = [
         from: "Desktop",
         to: "Gateway",
         text: "WS 命令 set_model / set_thinking_level",
-        ref: "apps/desktop/nativeui/composer.go",
+        ref: "apps/desktop/nativeui/session/hub_composer.go",
       },
       {
         from: "Gateway",
@@ -169,7 +169,7 @@ export const flows: Flow[] = [
         from: "Desktop",
         to: "Gateway",
         text: "会话附着与回合结束后 GET platform/context-usage",
-        ref: "apps/desktop/nativeui/composer.go",
+        ref: "apps/desktop/nativeui/session/hub_composer.go",
       },
       {
         from: "Gateway",
@@ -188,7 +188,7 @@ export const flows: Flow[] = [
         from: "Desktop",
         to: "Gateway",
         text: "重命名、归档、删除走平台 HTTP",
-        ref: "apps/desktop/nativeui/app.go",
+        ref: "apps/desktop/nativeui/session/hub_actions.go",
       },
       {
         from: "Gateway",

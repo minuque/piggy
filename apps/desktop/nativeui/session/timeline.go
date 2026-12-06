@@ -1,0 +1,457 @@
+package session
+
+import (
+	"encoding/json"
+	"fmt"
+	"strings"
+
+	"github.com/pig-agent/pig/apps/desktop/nativeui/gateway"
+)
+
+type AskRecordLine struct {
+	Question string
+	Chosen   string
+	Others   []string
+}
+
+type ToolCallEntry struct {
+	CallID     string
+	ToolName   string
+	Variant    string
+	Verb       string
+	LiveVerb   string
+	Target     string
+	Path       string
+	Input      json.RawMessage
+	Output     string
+	IsError    bool
+	Running    bool
+	Truncated  bool
+	ItemID     string
+	Added      int
+	Removed    int
+	StartedAt  int64
+	EndedAt    int64
+	HasImages  bool
+	ImageCount int
+}
+
+type ToolStep struct {
+	Kind      string
+	Thinking  string
+	Streaming bool
+	StartedAt int64
+	EndedAt   int64
+	Tool      *ToolCallEntry
+}
+
+type TimelineRow struct {
+	ID           string
+	Role         string
+	Item         *gateway.TranscriptItem
+	Text         string
+	Streaming    bool
+	IsError      bool
+	Aborted      bool
+	ErrorMessage string
+	Timestamp    int64
+	TurnStartAt  int64
+	Steps        []ToolStep
+	SummaryLabel string
+	RunningLabel string
+	ElapsedMs    int64
+	Added        int
+	Removed      int
+	FailCount    int
+	Live         bool
+	AskLines     []AskRecordLine
+	Images       []gateway.ContentPart
+}
+
+func JoinTextParts(parts []gateway.ContentPart) string {
+	var b strings.Builder
+	for _, p := range parts {
+		if p.Type == "text" && p.Text != "" {
+			if b.Len() > 0 {
+				b.WriteByte('\n')
+			}
+			b.WriteString(p.Text)
+		}
+	}
+	return b.String()
+}
+
+func FormatSystemEvent(ev *gateway.SystemEvent) string {
+	if ev == nil {
+		return ""
+	}
+	switch ev.Kind {
+	case "model_change":
+		if ev.Model != nil {
+			return fmt.Sprintf("已切换模型：%s / %s", ev.Model.Provider, ev.Model.ID)
+		}
+	case "thinking_level_change":
+		return fmt.Sprintf("已切换思考档位：%s", ev.ThinkingLevel)
+	case "compaction":
+		if ev.Summary != "" {
+			return "上下文已压缩：" + ev.Summary
+		}
+		return "上下文已压缩"
+	case "notice":
+		return ev.Message
+	case "error":
+		return ev.ErrorMessage
+	}
+	return ""
+}
+
+func BuildTimelineRows(items []gateway.TranscriptItem, timings []gateway.TurnTiming, toolStartedAt map[string]int64, fullOutputs map[string]gateway.TranscriptItem, livePhase bool) []TimelineRow {
+	if len(items) == 0 {
+		return nil
+	}
+	timingByUser := make(map[string]gateway.TurnTiming, len(timings))
+	for _, tm := range timings {
+		timingByUser[tm.UserID] = tm
+	}
+	askRecs, foldedUsers := extractAskRecords(items)
+
+	toolResults := make(map[string]gateway.TranscriptItem)
+	describedCalls := make(map[string]bool)
+	for _, it := range items {
+		if it.Role == "tool" && it.ToolCallID != "" {
+			if full, ok := fullOutputs[it.ID]; ok {
+				toolResults[it.ToolCallID] = full
+			} else {
+				toolResults[it.ToolCallID] = it
+			}
+		} else if it.Role == "assistant" {
+			for _, part := range it.Content {
+				if part.Type == "toolCall" && part.ToolCallID != "" {
+					describedCalls[part.ToolCallID] = true
+				}
+			}
+		}
+	}
+
+	rows := make([]TimelineRow, 0, len(items))
+	var pendingSteps []ToolStep
+	var pendingStart int64
+	var pendingEnd int64
+	var pendingAborted bool
+	var pendingError bool
+	groupSeq := 0
+	var currentTurnStart int64
+
+	noteTime := func(start, end int64) {
+		if start > 0 && (pendingStart == 0 || start < pendingStart) {
+			pendingStart = start
+		}
+		if end > 0 && end > pendingEnd {
+			pendingEnd = end
+		}
+	}
+
+	flushTools := func(live bool) {
+		if len(pendingSteps) == 0 {
+			return
+		}
+		groupSeq++
+		added, removed, fails := 0, 0, 0
+		anyRunning := false
+		for i := range pendingSteps {
+			st := &pendingSteps[i]
+			if st.Kind == "thinking" && st.Streaming {
+				anyRunning = true
+			}
+			if st.Tool != nil {
+				if st.Tool.Running {
+					anyRunning = true
+				}
+				if st.Tool.IsError {
+					fails++
+				} else {
+					added += st.Tool.Added
+					removed += st.Tool.Removed
+				}
+			}
+		}
+		isLive := live || anyRunning
+		summary, runningLabel := formatToolSummaryLabel(pendingSteps, pendingAborted, isLive)
+		var elapsed int64
+		if pendingStart > 0 && pendingEnd >= pendingStart {
+			elapsed = pendingEnd - pendingStart
+		}
+		rows = append(rows, TimelineRow{
+			ID:           fmt.Sprintf("tools:%d", groupSeq),
+			Role:         "tools",
+			Steps:        pendingSteps,
+			SummaryLabel: summary,
+			RunningLabel: runningLabel,
+			ElapsedMs:    elapsed,
+			Added:        added,
+			Removed:      removed,
+			FailCount:    fails,
+			Aborted:      pendingAborted,
+			IsError:      pendingError || fails > 0,
+			Live:         isLive,
+			Timestamp:    pendingStart,
+		})
+		pendingSteps = nil
+		pendingStart = 0
+		pendingEnd = 0
+		pendingAborted = false
+		pendingError = false
+	}
+
+	renderedCalls := make(map[string]bool)
+	for i := range items {
+		it := items[i]
+		switch it.Role {
+		case "user":
+			flushTools(false)
+			if foldedUsers[it.ID] {
+				continue
+			}
+			if tm, ok := timingByUser[it.ID]; ok && tm.StartedAt > 0 {
+				currentTurnStart = tm.StartedAt
+			} else if it.Timestamp > 0 {
+				currentTurnStart = it.Timestamp
+			}
+			var imgs []gateway.ContentPart
+			for _, p := range it.Content {
+				if p.Type == "image" && p.Data != "" {
+					imgs = append(imgs, p)
+				}
+			}
+			itemCopy := it
+			rows = append(rows, TimelineRow{
+				ID:        it.ID,
+				Role:      "user",
+				Item:      &itemCopy,
+				Text:      JoinTextParts(it.Content),
+				Timestamp: it.Timestamp,
+				Images:    imgs,
+			})
+
+		case "assistant":
+			var textBuf strings.Builder
+			textPartSeq := 0
+			emittedAssistant := false
+			flushText := func(final bool) {
+				text := textBuf.String()
+				if text == "" && !(final && !emittedAssistant && (it.Status == "streaming" || it.Status == "error" || it.Status == "aborted")) {
+					return
+				}
+				flushTools(false)
+				itemCopy := it
+				rowID := it.ID
+				if textPartSeq > 0 {
+					rowID = fmt.Sprintf("%s:p%d", it.ID, textPartSeq)
+				}
+				textPartSeq++
+				emittedAssistant = true
+				rows = append(rows, TimelineRow{
+					ID:           rowID,
+					Role:         "assistant",
+					Item:         &itemCopy,
+					Text:         text,
+					Streaming:    final && it.Status == "streaming",
+					IsError:      final && it.Status == "error",
+					Aborted:      final && it.Status == "aborted",
+					ErrorMessage: it.ErrorMessage,
+					Timestamp:    it.Timestamp,
+					TurnStartAt:  currentTurnStart,
+				})
+				textBuf.Reset()
+			}
+			for _, part := range it.Content {
+				switch part.Type {
+				case "thinking":
+					if strings.TrimSpace(part.Thinking) == "" {
+						continue
+					}
+					flushText(false)
+					pendingSteps = append(pendingSteps, ToolStep{
+						Kind:      "thinking",
+						Thinking:  part.Thinking,
+						Streaming: it.Status == "streaming",
+						StartedAt: it.Timestamp,
+					})
+					noteTime(it.Timestamp, it.Timestamp)
+				case "toolCall":
+					flushText(false)
+					if part.ToolName == gateway.AskToolName {
+						flushTools(false)
+						if lines, ok := askRecs[part.ToolCallID]; ok {
+							rows = append(rows, TimelineRow{
+								ID:        "ask:" + part.ToolCallID,
+								Role:      "ask",
+								AskLines:  lines,
+								Timestamp: it.Timestamp,
+							})
+						}
+						renderedCalls[part.ToolCallID] = true
+						continue
+					}
+					renderedCalls[part.ToolCallID] = true
+					res, hasRes := toolResults[part.ToolCallID]
+					variant := toolVariant(part.ToolName)
+					target, path := toolTarget(part.ToolName, variant, part.Input)
+					added, removed := toolLineChange(part.ToolName, part.Input)
+					running := !hasRes || res.Status == "running"
+					if it.Status == "aborted" || it.Status == "error" {
+						running = false
+					}
+					started := it.Timestamp
+					if ts, ok := toolStartedAt[part.ToolCallID]; ok && ts > 0 {
+						started = ts
+					}
+					ended := int64(0)
+					if hasRes && res.Status != "running" {
+						ended = res.Timestamp
+					}
+					noteTime(started, ended)
+					outText := ""
+					imgCount := 0
+					if hasRes {
+						outText = JoinTextParts(res.Content)
+						for _, cp := range res.Content {
+							if cp.Type == "image" {
+								imgCount++
+							}
+						}
+					}
+					entry := &ToolCallEntry{
+						CallID:     part.ToolCallID,
+						ToolName:   part.ToolName,
+						Variant:    variant,
+						Verb:       toolVerb(variant, part.ToolName, false),
+						LiveVerb:   toolVerb(variant, part.ToolName, true),
+						Target:     target,
+						Path:       path,
+						Input:      part.Input,
+						Output:     outText,
+						IsError:    hasRes && (res.IsError || res.Status == "error"),
+						Running:    running,
+						Truncated:  hasRes && res.Truncated,
+						ItemID:     res.ID,
+						Added:      added,
+						Removed:    removed,
+						StartedAt:  started,
+						EndedAt:    ended,
+						HasImages:  imgCount > 0,
+						ImageCount: imgCount,
+					}
+					if entry.IsError {
+						pendingError = true
+					}
+					pendingSteps = append(pendingSteps, ToolStep{
+						Kind:      "tool",
+						StartedAt: started,
+						EndedAt:   ended,
+						Tool:      entry,
+					})
+				case "text":
+					if part.Text != "" {
+						if textBuf.Len() > 0 {
+							textBuf.WriteByte('\n')
+						}
+						textBuf.WriteString(part.Text)
+					}
+				}
+			}
+			if it.Status == "aborted" {
+				pendingAborted = true
+			} else if it.Status == "error" {
+				pendingError = true
+			}
+			flushText(true)
+
+		case "tool":
+			if it.ToolName == gateway.AskToolName {
+				if !renderedCalls[it.ToolCallID] {
+					flushTools(false)
+					if lines, ok := askRecs[it.ToolCallID]; ok {
+						rows = append(rows, TimelineRow{
+							ID:        "ask:" + it.ToolCallID,
+							Role:      "ask",
+							AskLines:  lines,
+							Timestamp: it.Timestamp,
+						})
+					}
+					renderedCalls[it.ToolCallID] = true
+				}
+				continue
+			}
+			if describedCalls[it.ToolCallID] || renderedCalls[it.ToolCallID] {
+				continue
+			}
+			renderedCalls[it.ToolCallID] = true
+			res := it
+			if full, ok := fullOutputs[it.ID]; ok {
+				res = full
+			}
+			variant := toolVariant(res.ToolName)
+			target, path := toolTarget(res.ToolName, variant, res.Input)
+			added, removed := toolLineChange(res.ToolName, res.Input)
+			started := res.Timestamp
+			if ts, ok := toolStartedAt[res.ToolCallID]; ok && ts > 0 {
+				started = ts
+			}
+			noteTime(started, res.Timestamp)
+			entry := &ToolCallEntry{
+				CallID:    res.ToolCallID,
+				ToolName:  res.ToolName,
+				Variant:   variant,
+				Verb:      toolVerb(variant, res.ToolName, false),
+				LiveVerb:  toolVerb(variant, res.ToolName, true),
+				Target:    target,
+				Path:      path,
+				Input:     res.Input,
+				Output:    JoinTextParts(res.Content),
+				IsError:   res.IsError || res.Status == "error",
+				Running:   res.Status == "running",
+				Truncated: res.Truncated,
+				ItemID:    res.ID,
+				Added:     added,
+				Removed:   removed,
+				StartedAt: started,
+				EndedAt:   res.Timestamp,
+			}
+			pendingSteps = append(pendingSteps, ToolStep{
+				Kind:      "tool",
+				StartedAt: started,
+				EndedAt:   res.Timestamp,
+				Tool:      entry,
+			})
+
+		case "system":
+			flushTools(false)
+			msg := FormatSystemEvent(it.Event)
+			if msg != "" {
+				itemCopy := it
+				rows = append(rows, TimelineRow{
+					ID:        it.ID,
+					Role:      "system",
+					Item:      &itemCopy,
+					Text:      msg,
+					Timestamp: it.Timestamp,
+				})
+			}
+
+		case "task":
+			flushTools(false)
+			if it.Task != nil {
+				itemCopy := it
+				rows = append(rows, TimelineRow{
+					ID:        it.ID,
+					Role:      "task",
+					Item:      &itemCopy,
+					Timestamp: it.Timestamp,
+				})
+			}
+		}
+	}
+	flushTools(livePhase)
+	return rows
+}

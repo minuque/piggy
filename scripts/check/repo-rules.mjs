@@ -4,6 +4,7 @@ import { resolve } from "node:path"
 import { pathToFileURL } from "node:url"
 
 const MAX_LINES = 1000
+const MAX_NATIVEUI_GO_LINES = 600
 const PINNED_FIELDS = ["dependencies", "devDependencies", "optionalDependencies"]
 const EXACT_VERSION = /^(?:\d+\.\d+\.\d+(?:-[\w.]+)?|workspace:.+|catalog:.*)$/
 
@@ -15,12 +16,17 @@ export function auditRepo({ files, read }) {
   const problems = []
 
   for (const file of files) {
-    if (!/\.ts$/.test(file)) continue
+    let limit = 0
+    if (/\.ts$/.test(file)) {
+      limit = MAX_LINES
+    } else if (/\.go$/.test(file) && !/_test\.go$/.test(file)) {
+      limit = file.startsWith("apps/desktop/nativeui/") ? MAX_NATIVEUI_GO_LINES : MAX_LINES
+    }
+    if (limit === 0) continue
 
     const lines = read(file).split("\n").length
 
-    if (lines > MAX_LINES)
-      problems.push(`${file}: ${lines} 行，功能代码不超过 ${MAX_LINES} 行，先拆分`)
+    if (lines > limit) problems.push(`${file}: ${lines} 行，功能代码不超过 ${limit} 行，先拆分`)
   }
 
   for (const file of files) {

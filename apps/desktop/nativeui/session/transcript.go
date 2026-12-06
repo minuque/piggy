@@ -1,33 +1,35 @@
-package nativeui
+package session
 
 import (
 	"encoding/json"
 	"strings"
+
+	"github.com/pig-agent/pig/apps/desktop/nativeui/gateway"
 )
 
 type TranscriptState struct {
-	Snapshot        SessionSnapshot
-	history         []TranscriptItem
-	progressItems   map[string]TranscriptItem
+	Snapshot        gateway.SessionSnapshot
+	history         []gateway.TranscriptItem
+	progressItems   map[string]gateway.TranscriptItem
 	progressOrder   []string
 	toolCallBuffers map[string]string
 	replacedIDs     map[string]string
 }
 
-func NewTranscriptState(snapshot SessionSnapshot) *TranscriptState {
+func NewTranscriptState(snapshot gateway.SessionSnapshot) *TranscriptState {
 	return &TranscriptState{
 		Snapshot:        snapshot,
-		progressItems:   make(map[string]TranscriptItem),
+		progressItems:   make(map[string]gateway.TranscriptItem),
 		toolCallBuffers: make(map[string]string),
 		replacedIDs:     make(map[string]string),
 	}
 }
 
-func (s *TranscriptState) SetHistory(items []TranscriptItem) {
-	s.history = append([]TranscriptItem(nil), items...)
+func (s *TranscriptState) SetHistory(items []gateway.TranscriptItem) {
+	s.history = append([]gateway.TranscriptItem(nil), items...)
 }
 
-func (s *TranscriptState) ApplySnapshot(snapshot SessionSnapshot) {
+func (s *TranscriptState) ApplySnapshot(snapshot gateway.SessionSnapshot) {
 	if s.Snapshot.ID == snapshot.ID && snapshot.Revision < s.Snapshot.Revision {
 		return
 	}
@@ -39,12 +41,12 @@ func (s *TranscriptState) ApplySnapshot(snapshot SessionSnapshot) {
 		s.replacedIDs = make(map[string]string)
 	}
 	s.Snapshot = snapshot
-	s.progressItems = make(map[string]TranscriptItem)
+	s.progressItems = make(map[string]gateway.TranscriptItem)
 	s.progressOrder = nil
 	s.toolCallBuffers = make(map[string]string)
 }
 
-func (s *TranscriptState) setProgressItem(item TranscriptItem, replaces string) {
+func (s *TranscriptState) setProgressItem(item gateway.TranscriptItem, replaces string) {
 	if replaces != "" && replaces != item.ID {
 		delete(s.progressItems, replaces)
 		s.replacedIDs[replaces] = item.ID
@@ -84,7 +86,7 @@ func parsePartialJSON(raw string) json.RawMessage {
 	return json.RawMessage(encoded)
 }
 
-func (s *TranscriptState) ApplyProgress(progress TranscriptProgress) {
+func (s *TranscriptState) ApplyProgress(progress gateway.TranscriptProgress) {
 	switch progress.Type {
 	case "item_started", "item_updated":
 		if progress.Item != nil {
@@ -129,7 +131,7 @@ func (s *TranscriptState) ApplyProgress(progress TranscriptProgress) {
 		if progress.ContentIndex < 0 || progress.ContentIndex >= len(item.Content) {
 			return
 		}
-		parts := make([]ContentPart, len(item.Content))
+		parts := make([]gateway.ContentPart, len(item.Content))
 		copy(parts, item.Content)
 		part := parts[progress.ContentIndex]
 		switch {
@@ -158,11 +160,11 @@ func (s *TranscriptState) ApplyProgress(progress TranscriptProgress) {
 	}
 }
 
-func (s *TranscriptState) Items() []TranscriptItem {
+func (s *TranscriptState) Items() []gateway.TranscriptItem {
 	total := len(s.history) + len(s.Snapshot.Transcript) + len(s.progressOrder) + len(s.Snapshot.QueuedSteer)
-	result := make([]TranscriptItem, 0, total)
+	result := make([]gateway.TranscriptItem, 0, total)
 	indexByID := make(map[string]int, total)
-	upsert := func(item TranscriptItem) {
+	upsert := func(item gateway.TranscriptItem) {
 		if targetID, ok := s.replacedIDs[item.ID]; ok {
 			if updated, found := s.progressItems[targetID]; found {
 				item = updated

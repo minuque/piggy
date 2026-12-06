@@ -1,4 +1,4 @@
-package nativeui
+package onboarding
 
 import (
 	"fmt"
@@ -6,73 +6,21 @@ import (
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
+	"github.com/pig-agent/pig/apps/desktop/nativeui/theme"
 )
 
-type RuntimeCheck struct {
-	ID      string
-	OK      bool
-	Summary string
-	Detail  string
+type Actions struct {
+	Port          RuntimeSetupPort
+	RunUI         func(func())
+	UpdateStatus  func(RuntimeStatus)
+	ToggleTheme   func(dark bool)
 }
 
-type RuntimeLog struct {
-	Level  string
-	Text   string
-	Target string
-}
-
-type RuntimeStatus struct {
-	OK            bool
-	NodeVersion   string
-	Installing    bool
-	ActiveTarget  string
-	Progress      int
-	Mirror        string
-	Error         string
-	JustInstalled bool
-	Checks        []RuntimeCheck
-	Commands      map[string]string
-	Logs          []RuntimeLog
-}
-
-type RuntimeSetupPort interface {
-	Snapshot() RuntimeStatus
-	Check() RuntimeStatus
-	Install(targets []string, mirror string) RuntimeStatus
-	Cancel()
-	Launch() error
-}
-
-func (w *Workbench) ShowOnboarding(status RuntimeStatus) {
-	w.runUI(func() {
-		w.onboardingMode = true
-		w.runtimeStatus = status
-		if status.Mirror == "cn" {
-			w.setupMirrorIdx = 1
-		} else {
-			w.setupMirrorIdx = 0
-		}
-	})
-}
-
-func (w *Workbench) UpdateRuntimeStatus(status RuntimeStatus) {
-	w.runUI(func() {
-		w.runtimeStatus = status
-	})
-}
-
-func (w *Workbench) ExitOnboarding() {
-	w.runUI(func() {
-		w.onboardingMode = false
-		w.setupLaunchErr = ""
-	})
-}
-
-func (w *Workbench) viewOnboarding(c *ui.Context, pal Palette) {
+func View(c *ui.Context, pal theme.Palette, st *State, act Actions) {
 	t := c.Theme()
-	st := w.runtimeStatus
+	rt := st.Status
 	mirror := "official"
-	if w.setupMirrorIdx == 1 {
+	if st.MirrorIdx == 1 {
 		mirror = "cn"
 	}
 
@@ -88,10 +36,8 @@ func (w *Workbench) viewOnboarding(c *ui.Context, pal Palette) {
 				themeLabel = "亮色"
 			}
 			if ui.Button(c, themeLabel).Key("setup-theme").Padding(4, 8).Clicked() {
-				if t.Dark {
-					w.themeOverride = 1
-				} else {
-					w.themeOverride = 2
+				if act.ToggleTheme != nil {
+					act.ToggleTheme(t.Dark)
 				}
 			}
 		})
@@ -110,18 +56,20 @@ func (w *Workbench) viewOnboarding(c *ui.Context, pal Palette) {
 						ui.Text(c, "检测项").FontSize(14).FontWeight(600)
 						ui.Spacer(c)
 						c.Key("setup-mirror")
-						ui.Segmented(c, &w.setupMirrorIdx, "官方源", "国内镜像")
-						if ui.Button(c, "重新检测").Key("setup-recheck").Disabled(st.Installing).Padding(4, 10).Clicked() {
-							if w.runtimeSetup != nil {
+						ui.Segmented(c, &st.MirrorIdx, "官方源", "国内镜像")
+						if ui.Button(c, "重新检测").Key("setup-recheck").Disabled(rt.Installing).Padding(4, 10).Clicked() {
+							if act.Port != nil {
 								go func() {
-									next := w.runtimeSetup.Check()
-									w.UpdateRuntimeStatus(next)
+									next := act.Port.Check()
+									if act.UpdateStatus != nil {
+										act.UpdateStatus(next)
+									}
 								}()
 							}
 						}
 					})
 
-					for _, chk := range st.Checks {
+					for _, chk := range rt.Checks {
 						ui.Row(c).FillWidth().Padding(10, 12).Gap(10).Radius(8).
 							Background(t.Surface).Border(1, pal.BorderSubtle).AlignItems(ui.Center).Children(func() {
 							dot := pal.DangerSolid
@@ -139,56 +87,60 @@ func (w *Workbench) viewOnboarding(c *ui.Context, pal Palette) {
 							})
 							ui.Text(c, badge).FontSize(12).TextColor(dot).FontWeight(600)
 							if !chk.OK {
-								if cmdText := st.Commands[chk.ID]; cmdText != "" {
+								if cmdText := rt.Commands[chk.ID]; cmdText != "" {
 									if ui.Button(c, "复制命令").Key("copy-cmd:" + chk.ID).Padding(3, 8).Clicked() {
 										mygo.Clipboard.WriteText(cmdText)
-										w.setupCopyHint = "已复制 " + chk.ID + " 安装命令"
+										st.CopyHint = "已复制 " + chk.ID + " 安装命令"
 									}
 								}
 							}
 						})
 					}
 
-					if w.setupCopyHint != "" {
-						ui.Text(c, w.setupCopyHint).FontSize(12).TextColor(pal.Cyan)
+					if st.CopyHint != "" {
+						ui.Text(c, st.CopyHint).FontSize(12).TextColor(pal.Cyan)
 					}
-					if st.Error != "" {
-						ui.Text(c, st.Error).FontSize(12.5).TextColor(pal.DangerSolid)
+					if rt.Error != "" {
+						ui.Text(c, rt.Error).FontSize(12.5).TextColor(pal.DangerSolid)
 					}
-					if w.setupLaunchErr != "" {
-						ui.Text(c, w.setupLaunchErr).FontSize(12.5).TextColor(pal.DangerSolid)
+					if st.LaunchErr != "" {
+						ui.Text(c, st.LaunchErr).FontSize(12.5).TextColor(pal.DangerSolid)
 					}
 
 					ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-						if st.Installing {
-							ui.Text(c, fmt.Sprintf("正在安装 %s（%d%%）…", st.ActiveTarget, st.Progress)).
+						if rt.Installing {
+							ui.Text(c, fmt.Sprintf("正在安装 %s（%d%%）…", rt.ActiveTarget, rt.Progress)).
 								FontSize(12.5).TextColor(pal.Cyan)
 							ui.Spacer(c)
 							if ui.Button(c, "取消安装").Key("setup-cancel").Padding(5, 12).Clicked() {
-								if w.runtimeSetup != nil {
-									w.runtimeSetup.Cancel()
+								if act.Port != nil {
+									act.Port.Cancel()
 								}
 							}
 						} else {
 							ui.Spacer(c)
-							if !st.OK {
+							if !rt.OK {
 								if ui.PrimaryButton(c, "一键安装缺失组件").Key("setup-install").Padding(6, 16).Clicked() {
-									if w.runtimeSetup != nil {
+									if act.Port != nil {
 										go func() {
-											next := w.runtimeSetup.Install(nil, mirror)
-											w.UpdateRuntimeStatus(next)
+											next := act.Port.Install(nil, mirror)
+											if act.UpdateStatus != nil {
+												act.UpdateStatus(next)
+											}
 										}()
 									}
 								}
 							}
-							if st.OK {
+							if rt.OK {
 								if ui.PrimaryButton(c, "启动工作台").Key("setup-launch").Padding(6, 16).Clicked() {
-									if w.runtimeSetup != nil {
+									if act.Port != nil {
 										go func() {
-											if err := w.runtimeSetup.Launch(); err != nil {
-												w.runUI(func() {
-													w.setupLaunchErr = "启动失败：" + err.Error()
-												})
+											if err := act.Port.Launch(); err != nil {
+												if act.RunUI != nil {
+													act.RunUI(func() {
+														st.LaunchErr = "启动失败：" + err.Error()
+													})
+												}
 											}
 										}()
 									}
@@ -198,16 +150,16 @@ func (w *Workbench) viewOnboarding(c *ui.Context, pal Palette) {
 					})
 				})
 
-				if len(st.Logs) > 0 {
+				if len(rt.Logs) > 0 {
 					ui.Column(c).FillWidth().Padding(12, 14).Gap(6).Radius(10).
 						Background(pal.CodeSurfaceBg).Border(1, pal.BorderSubtle).Children(func() {
 						ui.Text(c, "安装日志").FontSize(12).FontWeight(600).TextColor(t.TextMuted)
 						var lines strings.Builder
 						start := 0
-						if len(st.Logs) > 80 {
-							start = len(st.Logs) - 80
+						if len(rt.Logs) > 80 {
+							start = len(rt.Logs) - 80
 						}
-						for _, l := range st.Logs[start:] {
+						for _, l := range rt.Logs[start:] {
 							lines.WriteString(l.Text)
 							lines.WriteByte('\n')
 						}

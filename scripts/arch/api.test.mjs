@@ -17,7 +17,7 @@ describe("scanApi", () => {
     const route = api.http.find((r) => r.path === "/api/v1/platform/rename-session")
     assert.equal(route?.method, "POST")
     assert.equal(route.handler, "packages/gateway/src/server/platform.ts")
-    assert.ok(route.callers.includes("apps/desktop/nativeui/client.go"))
+    assert.ok(route.callers.includes("apps/desktop/nativeui/gateway/client_http.go"))
   })
 
   it("路径参数端点显示成 :name", () => {

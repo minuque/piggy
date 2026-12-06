@@ -1,21 +1,21 @@
-package nativeui
+package theme
 
 import "github.com/egoist/mygo/ui"
 
 type Palette struct {
-	Theme          *ui.Theme
-	SidebarBg      ui.Color
-	SurfaceCard    ui.Color
-	SelectedBg     ui.Color
-	HoverBg        ui.Color
-	Cyan           ui.Color
-	CyanSubtle     ui.Color
-	DangerSolid    ui.Color
-	DangerSubtle   ui.Color
-	BorderSubtle   ui.Color
-	UserBubbleBg   ui.Color
-	CodeSurfaceBg  ui.Color
-	StatusBarBg    ui.Color
+	Theme         *ui.Theme
+	SidebarBg     ui.Color
+	SurfaceCard   ui.Color
+	SelectedBg    ui.Color
+	HoverBg       ui.Color
+	Cyan          ui.Color
+	CyanSubtle    ui.Color
+	DangerSolid   ui.Color
+	DangerSubtle  ui.Color
+	BorderSubtle  ui.Color
+	UserBubbleBg  ui.Color
+	CodeSurfaceBg ui.Color
+	StatusBarBg   ui.Color
 }
 
 func BuildPalette(dark bool) Palette {

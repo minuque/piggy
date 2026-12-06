@@ -1,0 +1,20 @@
+package nativeui
+
+import (
+	"github.com/pig-agent/pig/apps/desktop/nativeui/gateway"
+	"github.com/pig-agent/pig/apps/desktop/nativeui/onboarding"
+	"github.com/pig-agent/pig/apps/desktop/nativeui/settings"
+)
+
+type GatewayClient = gateway.GatewayClient
+type WSGatewayClient = gateway.WSGatewayClient
+type RuntimeCheck = onboarding.RuntimeCheck
+type RuntimeLog = onboarding.RuntimeLog
+type RuntimeStatus = onboarding.RuntimeStatus
+type RuntimeSetupPort = onboarding.RuntimeSetupPort
+type AppUpdateInfo = settings.AppUpdateInfo
+type UpdaterPort = settings.UpdaterPort
+
+func NewWSGatewayClient(origin, token string) *WSGatewayClient {
+	return gateway.NewWSGatewayClient(origin, token)
+}

@@ -1,0 +1,294 @@
+package session
+
+import (
+	"context"
+	"strings"
+	"time"
+
+	"github.com/pig-agent/pig/apps/desktop/nativeui/gateway"
+)
+
+func (h *Hub) SelectSession(sessionID string) {
+	if sessionID == "" || sessionID == h.ActiveSessionID {
+		return
+	}
+	prev := h.ActiveSessionID
+	h.SaveActiveToBucket()
+
+	detachPrev := false
+	if prev != "" {
+		prevBucket := h.PeekBucket(prev)
+		if prevBucket != nil && prevBucket.Attached && !prevBucket.ShouldStayAttached() {
+			prevBucket.Attached = false
+			detachPrev = true
+		}
+	}
+
+	h.ActiveSessionID = sessionID
+	h.emitComposerReset()
+	h.emitActiveChanged()
+
+	b := h.Bucket(sessionID)
+	h.SyncActiveFromBucket()
+	alreadyAttached := b.Attached
+	h.LoadingSession = !b.HistoryReady && len(h.TranscriptItems) == 0
+	h.Attaching = !alreadyAttached
+	h.emitSessionsChanged()
+
+	if h.Client == nil {
+		h.LoadingSession = false
+		h.Attaching = false
+		return
+	}
+
+	if detachPrev {
+		go func(id string) {
+			ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+			defer cancel()
+			_ = h.Client.DetachSession(ctx, id)
+		}(prev)
+	}
+
+	h.LoadSessionHistory(sessionID, !b.HistoryReady)
+
+	if alreadyAttached {
+		h.Attaching = false
+		h.SyncWatchedSession()
+		h.RefreshContextUsage(sessionID)
+		if b.Transcript != nil {
+			h.RefreshWorkspaceCommands(b.Transcript.Snapshot.Cwd, sessionID)
+		}
+		return
+	}
+
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		defer cancel()
+		snap, err := h.Client.AttachSession(ctx, sessionID, false)
+		if err != nil {
+			h.RunUI(func() {
+				if h.ActiveSessionID == sessionID {
+					h.LoadingSession = false
+					h.Attaching = false
+					h.Notify("error", "打开会话失败："+err.Error())
+					h.SyncWatchedSession()
+				}
+			})
+			return
+		}
+		h.RunUI(func() {
+			cur := h.Bucket(sessionID)
+			cur.Attached = true
+			if h.ActiveSessionID == sessionID {
+				h.LoadingSession = false
+				h.Attaching = false
+				h.ApplySessionSnapshot(*snap)
+				h.RefreshContextUsage(sessionID)
+				h.RefreshWorkspaceCommands(snap.Cwd, sessionID)
+			} else {
+				h.ApplySessionSnapshot(*snap)
+			}
+		})
+	}()
+}
+
+func (h *Hub) CreateSession(cwd string) {
+	if h.Client == nil {
+		return
+	}
+	if cwd == "" {
+		cwd = h.ActiveCwd()
+	}
+	prev := h.ActiveSessionID
+	h.SaveActiveToBucket()
+	detachPrev := false
+	if prev != "" {
+		prevBucket := h.PeekBucket(prev)
+		if prevBucket != nil && prevBucket.Attached && !prevBucket.ShouldStayAttached() {
+			prevBucket.Attached = false
+			detachPrev = true
+		}
+	}
+	h.LoadingSession = true
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		defer cancel()
+		if detachPrev {
+			_ = h.Client.DetachSession(ctx, prev)
+		}
+		snap, err := h.Client.CreateSession(ctx, cwd)
+		if err != nil {
+			h.RunUI(func() {
+				h.LoadingSession = false
+				h.Notify("error", "创建会话失败："+err.Error())
+			})
+			return
+		}
+		h.RunUI(func() {
+			h.LoadingSession = false
+			h.ActiveSessionID = snap.ID
+			h.emitComposerReset()
+			h.emitActiveChanged()
+			b := h.Bucket(snap.ID)
+			b.Attached = true
+			b.HistoryReady = true
+			h.SyncActiveFromBucket()
+			h.ApplySessionSnapshot(*snap)
+			h.RefreshWorkspaceCommands(snap.Cwd, snap.ID)
+			h.emitSessionsChanged()
+		})
+	}()
+}
+
+func (h *Hub) RenameSession(id, name string) {
+	if h.Client == nil || id == "" {
+		return
+	}
+	trimmed := strings.TrimSpace(name)
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		if err := h.Client.RenameSession(ctx, id, trimmed); err != nil {
+			h.RunUI(func() {
+				h.Notify("error", "重命名失败："+err.Error())
+			})
+			return
+		}
+		h.RunUI(func() {
+			for i := range h.Sessions {
+				if h.Sessions[i].ID == id {
+					h.Sessions[i].SessionName = trimmed
+					break
+				}
+			}
+			if b := h.PeekBucket(id); b != nil && b.Transcript != nil {
+				b.Transcript.Snapshot.Name = trimmed
+			}
+			if h.Transcript != nil && h.Transcript.Snapshot.ID == id {
+				h.Transcript.Snapshot.Name = trimmed
+			}
+			h.emitSessionsChanged()
+		})
+	}()
+}
+
+func (h *Hub) ToggleArchiveSession(id string) {
+	if h.Client == nil || id == "" {
+		return
+	}
+	_, isArchived := h.Archives[id]
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		var (
+			next map[string]int64
+			err  error
+		)
+		if isArchived {
+			next, err = h.Client.PatchSessionArchives(ctx, nil, []string{id})
+		} else {
+			next, err = h.Client.PatchSessionArchives(ctx, []string{id}, nil)
+		}
+		if err != nil {
+			h.RunUI(func() {
+				h.Notify("error", "归档更新失败："+err.Error())
+			})
+			return
+		}
+		h.RunUI(func() {
+			if next != nil {
+				h.Archives = next
+			}
+			h.emitSessionsChanged()
+		})
+	}()
+}
+
+func (h *Hub) DeleteSession(id string, onDeleted func(id string)) {
+	if h.Client == nil || id == "" {
+		return
+	}
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		if err := h.Client.DeleteSession(ctx, id); err != nil {
+			h.RunUI(func() {
+				h.Notify("error", "删除会话失败："+err.Error())
+			})
+			return
+		}
+		h.RunUI(func() {
+			delete(h.Archives, id)
+			delete(h.Cards, id)
+			delete(h.Buckets, id)
+			next := h.Sessions[:0]
+			for _, s := range h.Sessions {
+				if s.ID != id {
+					next = append(next, s)
+				}
+			}
+			h.Sessions = next
+			if h.ActiveSessionID == id {
+				h.ActiveSessionID = ""
+				h.SyncActiveFromBucket()
+				h.SyncWatchedSession()
+			}
+			h.SyncCloseGuard()
+			if onDeleted != nil {
+				onDeleted(id)
+			}
+			h.emitSessionsChanged()
+		})
+	}()
+}
+
+func (h *Hub) RemoveExtDialog(id string) {
+	filtered := h.ExtDialogs[:0]
+	for _, d := range h.ExtDialogs {
+		if d.Request.ID != id {
+			filtered = append(filtered, d)
+		}
+	}
+	h.ExtDialogs = filtered
+}
+
+func (h *Hub) RespondExtDialog(d *PendingExtensionDialog, resp gateway.ExtensionUIResponse) {
+	h.RemoveExtDialog(d.Request.ID)
+	if h.Client == nil {
+		return
+	}
+	sessionID := d.SessionID
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		if err := h.Client.RespondExtensionUI(ctx, sessionID, resp); err != nil {
+			h.RunUI(func() {
+				h.Notify("error", "提交扩展响应失败："+err.Error())
+			})
+		}
+	}()
+}
+
+func (h *Hub) SubmitAskAnswers(toolCallID, formatted string, structured []gateway.AskAnswer) {
+	if h.Client == nil {
+		return
+	}
+	sessionID := h.ActiveSessionID
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+		_, _ = h.Client.RecordAskAnswers(ctx, sessionID, toolCallID, structured)
+		snap, err := h.Client.Prompt(ctx, sessionID, formatted, "")
+		if err != nil {
+			h.RunUI(func() {
+				h.Notify("error", "提交问答失败："+err.Error())
+			})
+			return
+		}
+		if snap != nil {
+			h.RunUI(func() {
+				h.ApplySessionSnapshot(*snap)
+			})
+		}
+	}()
+}

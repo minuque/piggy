@@ -182,16 +182,13 @@ try {
     { PIG_SESSION_DIR: sessionDir, PIG_HOME: pigHome, PIG_CWD: root },
     async (call, winId) => {
       await waitForText(call, winId, "0 个会话", 20_000)
-      await call("act", { window: winId, key: "toggle-filepane", action: "press" })
-      await waitForText(call, winId, "变更")
-      await call("act", { window: winId, key: "filepane-close", action: "press" })
       await call("act", { window: winId, key: "open-settings", action: "press" })
       await waitForText(call, winId, "界面偏好")
       await call("act", { window: winId, key: "stab:4", action: "press" })
       await waitForText(call, winId, "内置扩展")
       await call("act", { window: winId, key: "settings-back", action: "press" })
       await waitForText(call, winId, "+ 新会话")
-      console.log("e2e: workbench + filepane + settings scenario passed")
+      console.log("e2e: workbench + settings scenario passed")
     },
   )
 } finally {

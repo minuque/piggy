@@ -1,0 +1,434 @@
+package session
+
+import (
+	"context"
+	"path/filepath"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/pig-agent/pig/apps/desktop/nativeui/gateway"
+)
+
+type HubHooks struct {
+	RunUI            func(func())
+	OnCloseGuard     func(bool)
+	OnSessionsChange func()
+	OnActiveChange   func(sessionID string)
+	OnTimelineChange func()
+	OnComposerReset  func()
+	OnPrefsChange    func(gateway.UserPreferences)
+	OnNotice         func(kind, text string)
+}
+
+type Hub struct {
+	Client     gateway.GatewayClient
+	DefaultCwd string
+	Hooks      HubHooks
+
+	Connected  bool
+	Connecting bool
+	ConnError  string
+
+	Prefs         gateway.UserPreferences
+	ThemeOverride int
+
+	Sessions     []gateway.SessionMetadata
+	Cards        map[string]gateway.SessionCard
+	Archives     map[string]int64
+	WorkspaceGit map[string]gateway.WorkspaceGit
+	Models       []gateway.ModelMetadata
+
+	Buckets          map[string]*Bucket
+	WatchedSessionID string
+	QueueSeq         uint64
+
+	ActiveSessionID string
+	Transcript      *TranscriptState
+	TranscriptItems []gateway.TranscriptItem
+	ContextUsage    *gateway.ContextUsageEstimate
+	LoadingSession  bool
+	Attaching       bool
+
+	Draft            string
+	EditingQueueID   string
+	AttachmentBatch  string
+	Attachments      []StagedAttachment
+	WorkspaceSkills  []gateway.ComposerCommand
+	WorkspacePrompts []gateway.ComposerCommand
+
+	ExpandedTools    map[string]bool
+	ExpandedThinking map[string]bool
+
+	ExtDialogs []PendingExtensionDialog
+	ExtStatus  map[string]string
+	ExtWidgets map[string][]string
+}
+
+func NewHub(client gateway.GatewayClient, defaultCwd string, hooks HubHooks) *Hub {
+	h := &Hub{
+		Client:           client,
+		DefaultCwd:       defaultCwd,
+		Hooks:            hooks,
+		Prefs:            DefaultPreferences(),
+		Cards:            make(map[string]gateway.SessionCard),
+		Archives:         make(map[string]int64),
+		WorkspaceGit:     make(map[string]gateway.WorkspaceGit),
+		Buckets:          make(map[string]*Bucket),
+		ExpandedTools:    make(map[string]bool),
+		ExpandedThinking: make(map[string]bool),
+		ExtStatus:        make(map[string]string),
+		ExtWidgets:       make(map[string][]string),
+	}
+	if client != nil {
+		h.BindClientEvents()
+	}
+	return h
+}
+
+func (h *Hub) RunUI(fn func()) {
+	if h.Hooks.RunUI != nil {
+		h.Hooks.RunUI(fn)
+		return
+	}
+	fn()
+}
+
+func (h *Hub) Notify(kind, text string) {
+	if h.Hooks.OnNotice != nil {
+		h.Hooks.OnNotice(kind, text)
+	}
+}
+
+func (h *Hub) emitSessionsChanged() {
+	if h.Hooks.OnSessionsChange != nil {
+		h.Hooks.OnSessionsChange()
+	}
+}
+
+func (h *Hub) emitActiveChanged() {
+	if h.Hooks.OnActiveChange != nil {
+		h.Hooks.OnActiveChange(h.ActiveSessionID)
+	}
+}
+
+func (h *Hub) emitTimelineChanged() {
+	if h.Hooks.OnTimelineChange != nil {
+		h.Hooks.OnTimelineChange()
+	}
+}
+
+func (h *Hub) emitComposerReset() {
+	if h.Hooks.OnComposerReset != nil {
+		h.Hooks.OnComposerReset()
+	}
+}
+
+func (h *Hub) BindClientEvents() {
+	if h.Client == nil {
+		return
+	}
+	h.Client.OnEvent(func(ev gateway.ServerEvent) {
+		h.RunUI(func() {
+			h.HandleServerEvent(ev)
+		})
+	})
+	h.Client.OnDisconnect(func(err error) {
+		h.RunUI(func() {
+			h.Connected = false
+			h.WatchedSessionID = ""
+			for _, b := range h.Buckets {
+				b.Attached = false
+			}
+			if err != nil {
+				h.ConnError = "与本机网关断开连接：" + err.Error()
+			}
+		})
+	})
+}
+
+func (h *Hub) AttachClient(client gateway.GatewayClient) {
+	h.Client = client
+	if h.Client != nil {
+		h.BindClientEvents()
+	}
+}
+
+func (h *Hub) Close() {
+	if h.Client != nil {
+		_ = h.Client.Close()
+	}
+}
+
+func (h *Hub) Start(onReady func()) {
+	if h.Client == nil || h.Connecting {
+		return
+	}
+	h.Connecting = true
+	h.ConnError = ""
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		defer cancel()
+		snap, err := h.Client.Connect(ctx)
+		if err != nil {
+			h.RunUI(func() {
+				h.Connecting = false
+				h.Connected = false
+				h.ConnError = "连接网关失败：" + err.Error()
+			})
+			return
+		}
+		cards, _ := h.Client.SessionCards(ctx)
+		archives, _ := h.Client.SessionArchives(ctx)
+		prefs, _, _ := h.Client.Preferences(ctx)
+		h.RunUI(func() {
+			h.Connecting = false
+			h.Connected = true
+			h.ConnError = ""
+			for _, card := range cards {
+				h.Cards[card.ID] = card
+			}
+			if archives != nil {
+				h.Archives = archives
+			}
+			if prefs != nil {
+				h.ApplyPreferences(*prefs)
+			}
+			h.ApplyServerSnapshot(*snap)
+			if h.ActiveSessionID != "" {
+				h.ReattachAfterConnect(h.ActiveSessionID)
+			} else if onReady != nil {
+				onReady()
+			}
+		})
+	}()
+}
+
+func (h *Hub) ReattachAfterConnect(sessionID string) {
+	if h.Client == nil || sessionID == "" {
+		return
+	}
+	h.LoadSessionHistory(sessionID, true)
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		defer cancel()
+		snap, err := h.Client.AttachSession(ctx, sessionID, false)
+		if err != nil {
+			h.RunUI(func() {
+				h.SyncWatchedSession()
+			})
+			return
+		}
+		h.RunUI(func() {
+			b := h.Bucket(sessionID)
+			b.Attached = true
+			h.ApplySessionSnapshot(*snap)
+			if h.ActiveSessionID == sessionID {
+				h.RefreshContextUsage(sessionID)
+				h.RefreshWorkspaceCommands(snap.Cwd, sessionID)
+			}
+		})
+	}()
+}
+
+func (h *Hub) ApplyPreferences(p gateway.UserPreferences) {
+	p = NormalizePreferences(p)
+	h.Prefs = p
+	h.ThemeOverride = ThemeOverrideFor(p.Theme)
+	if h.Hooks.OnPrefsChange != nil {
+		h.Hooks.OnPrefsChange(p)
+	}
+}
+
+func (h *Hub) Bucket(id string) *Bucket {
+	if id == "" {
+		return nil
+	}
+	if b, ok := h.Buckets[id]; ok {
+		return b
+	}
+	b := NewBucket(id)
+	h.Buckets[id] = b
+	return b
+}
+
+func (h *Hub) PeekBucket(id string) *Bucket {
+	if id == "" {
+		return nil
+	}
+	return h.Buckets[id]
+}
+
+func (h *Hub) ActiveBucket() *Bucket {
+	return h.Bucket(h.ActiveSessionID)
+}
+
+func (h *Hub) SaveActiveToBucket() {
+	b := h.PeekBucket(h.ActiveSessionID)
+	if b == nil {
+		return
+	}
+	b.Draft = h.Draft
+	b.AttachmentBatch = h.AttachmentBatch
+	b.Attachments = slices.Clone(h.Attachments)
+	b.ExtStatus = h.ExtStatus
+	b.ExtWidgets = h.ExtWidgets
+	b.ExpandedTools = h.ExpandedTools
+	b.ExpandedThink = h.ExpandedThinking
+	if h.Transcript != nil && h.Transcript.Snapshot.ID == b.ID {
+		b.Transcript = h.Transcript
+	}
+	b.ContextUsage = h.ContextUsage
+}
+
+func (h *Hub) SyncActiveFromBucket() {
+	b := h.ActiveBucket()
+	if b == nil {
+		h.Draft = ""
+		h.AttachmentBatch = ""
+		h.Attachments = nil
+		h.Transcript = nil
+		h.TranscriptItems = nil
+		h.ContextUsage = nil
+		h.ExtStatus = make(map[string]string)
+		h.ExtWidgets = make(map[string][]string)
+		h.ExpandedTools = make(map[string]bool)
+		h.ExpandedThinking = make(map[string]bool)
+		return
+	}
+	h.Draft = b.Draft
+	h.AttachmentBatch = b.AttachmentBatch
+	h.Attachments = slices.Clone(b.Attachments)
+	h.Transcript = b.Transcript
+	h.TranscriptItems = b.Items()
+	h.ContextUsage = b.ContextUsage
+	h.ExtStatus = b.ExtStatus
+	h.ExtWidgets = b.ExtWidgets
+	h.ExpandedTools = b.ExpandedTools
+	h.ExpandedThinking = b.ExpandedThink
+}
+
+func (h *Hub) SessionPhase(id string) string {
+	b := h.PeekBucket(id)
+	if b != nil {
+		return b.Phase()
+	}
+	return "idle"
+}
+
+func (h *Hub) CurrentPhase() string {
+	if h.Transcript != nil && h.Transcript.Snapshot.Phase != "" {
+		return h.Transcript.Snapshot.Phase
+	}
+	return h.SessionPhase(h.ActiveSessionID)
+}
+
+func (h *Hub) IsSessionRunning(id string) bool {
+	b := h.PeekBucket(id)
+	if b != nil && b.LiveRunning {
+		return true
+	}
+	if id == h.ActiveSessionID && h.CurrentPhase() != "idle" {
+		return true
+	}
+	return false
+}
+
+func (h *Hub) IsSessionAwaitingAnswer(id string) bool {
+	for i := range h.ExtDialogs {
+		if h.ExtDialogs[i].SessionID == id {
+			return true
+		}
+	}
+	for _, s := range h.Sessions {
+		if s.ID == id && s.AwaitingAnswer {
+			return true
+		}
+	}
+	return false
+}
+
+func (h *Hub) AnySessionRunning() bool {
+	if h.CurrentPhase() != "idle" {
+		return true
+	}
+	for _, b := range h.Buckets {
+		if b.LiveRunning {
+			return true
+		}
+	}
+	return false
+}
+
+func (h *Hub) SyncCloseGuard() {
+	if h.Hooks.OnCloseGuard != nil {
+		h.Hooks.OnCloseGuard(h.AnySessionRunning())
+	}
+}
+
+func (h *Hub) ActiveTimings() []gateway.TurnTiming {
+	b := h.PeekBucket(h.ActiveSessionID)
+	if b == nil {
+		return nil
+	}
+	return b.Timings
+}
+
+func (h *Hub) ActiveExternalTurn() bool {
+	b := h.PeekBucket(h.ActiveSessionID)
+	if b == nil {
+		return false
+	}
+	return b.ExternalTurn
+}
+
+func (h *Hub) ActiveCwd() string {
+	if h.Transcript != nil && h.Transcript.Snapshot.Cwd != "" {
+		return h.Transcript.Snapshot.Cwd
+	}
+	for _, s := range h.Sessions {
+		if s.ID == h.ActiveSessionID && s.Cwd != "" {
+			return s.Cwd
+		}
+	}
+	return h.DefaultCwd
+}
+
+func (h *Hub) SessionTitle(s gateway.SessionMetadata) string {
+	if strings.TrimSpace(s.SessionName) != "" {
+		return strings.TrimSpace(s.SessionName)
+	}
+	if card, ok := h.Cards[s.ID]; ok && strings.TrimSpace(card.FirstMessage) != "" {
+		first := strings.ReplaceAll(strings.TrimSpace(card.FirstMessage), "\n", " ")
+		runes := []rune(first)
+		if len(runes) > 36 {
+			return string(runes[:36]) + "…"
+		}
+		return first
+	}
+	if len(s.ID) > 8 {
+		return "会话 " + s.ID[:8]
+	}
+	return "新会话"
+}
+
+func ProjectName(cwd string) string {
+	if strings.TrimSpace(cwd) == "" {
+		return "未指定目录"
+	}
+	base := filepath.Base(cwd)
+	if base == "" || base == "." || base == string(filepath.Separator) {
+		return cwd
+	}
+	return base
+}
+
+func (h *Hub) ChildSessionsOf(parentID string) []gateway.SessionMetadata {
+	var out []gateway.SessionMetadata
+	for _, s := range h.Sessions {
+		if s.ParentSessionID == parentID {
+			out = append(out, s)
+		}
+	}
+	return out
+}

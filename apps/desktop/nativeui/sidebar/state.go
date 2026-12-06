@@ -1,0 +1,320 @@
+package sidebar
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"unicode"
+
+	"github.com/egoist/mygo/ui"
+	"github.com/pig-agent/pig/apps/desktop/nativeui/gateway"
+	"github.com/pig-agent/pig/apps/desktop/nativeui/session"
+)
+
+type RowItem struct {
+	Kind    string
+	Label   string
+	Count   int
+	Session gateway.SessionMetadata
+	Pinned  bool
+}
+
+type persistedState struct {
+	PinnedIDs []string `json:"pinnedIds"`
+}
+
+type State struct {
+	Open              bool
+	SearchQuery       string
+	ProjectFilter     string
+	ShowArchived      bool
+	PinnedIDs         []string
+	ScopeFilter       map[string]bool
+	ScopeMenuOpen     bool
+	SearchModalOpen   bool
+	SearchModalQuery  string
+	SearchSelectedIdx int
+	WorkingExpanded   bool
+	SettledExpanded   bool
+	PendingDeleteID   string
+	ProfileMenuOpen   bool
+	RenamingSessionID string
+	RenameDraft       string
+	List              ui.ListState
+	SelectedRow       int
+	Rows              []RowItem
+	Filtered          []gateway.SessionMetadata
+	WorkingSessions   []gateway.SessionMetadata
+	SettledSessions   []gateway.SessionMetadata
+	RootSessionCount  int
+}
+
+func NewState() *State {
+	st := &State{
+		Open:        true,
+		ScopeFilter: make(map[string]bool),
+		SelectedRow: -1,
+	}
+	st.LoadPersisted()
+	return st
+}
+
+func stateFilePath() string {
+	base := strings.TrimSpace(os.Getenv("PIG_HOME"))
+	if base == "" {
+		dir, err := os.UserConfigDir()
+		if err != nil || dir == "" {
+			return ""
+		}
+		base = filepath.Join(dir, "pig")
+	}
+	return filepath.Join(base, "native-sidebar.json")
+}
+
+func (s *State) LoadPersisted() {
+	p := stateFilePath()
+	if p == "" {
+		return
+	}
+	raw, err := os.ReadFile(p)
+	if err != nil {
+		return
+	}
+	var st persistedState
+	if json.Unmarshal(raw, &st) == nil && len(st.PinnedIDs) > 0 {
+		s.PinnedIDs = slices.Clone(st.PinnedIDs)
+	}
+}
+
+func (s *State) SavePersisted() {
+	p := stateFilePath()
+	if p == "" {
+		return
+	}
+	_ = os.MkdirAll(filepath.Dir(p), 0o755)
+	raw, err := json.Marshal(persistedState{PinnedIDs: s.PinnedIDs})
+	if err != nil {
+		return
+	}
+	_ = os.WriteFile(p, raw, 0o644)
+}
+
+func (s *State) IsPinned(id string) bool {
+	return slices.Contains(s.PinnedIDs, id)
+}
+
+func (s *State) TogglePinned(id string, hub *session.Hub) {
+	if id == "" {
+		return
+	}
+	if idx := slices.Index(s.PinnedIDs, id); idx >= 0 {
+		s.PinnedIDs = append(s.PinnedIDs[:idx], s.PinnedIDs[idx+1:]...)
+	} else {
+		s.PinnedIDs = append([]string{id}, s.PinnedIDs...)
+	}
+	s.SavePersisted()
+	s.Rebuild(hub)
+}
+
+func (s *State) RemovePinned(id string) {
+	if idx := slices.Index(s.PinnedIDs, id); idx >= 0 {
+		s.PinnedIDs = append(s.PinnedIDs[:idx], s.PinnedIDs[idx+1:]...)
+		s.SavePersisted()
+	}
+}
+
+func (s *State) MatchesScopeFilter(cwd string) bool {
+	if len(s.ScopeFilter) == 0 {
+		if s.ProjectFilter == "" || s.ProjectFilter == "全部项目" {
+			return true
+		}
+		return session.ProjectName(cwd) == s.ProjectFilter
+	}
+	return s.ScopeFilter[session.ProjectName(cwd)]
+}
+
+func (s *State) Sections(hub *session.Hub) (pinned, active, working, settled []gateway.SessionMetadata) {
+	byID := make(map[string]gateway.SessionMetadata, len(hub.Sessions))
+	pinnedSet := make(map[string]bool, len(s.PinnedIDs))
+	q := strings.ToLower(strings.TrimSpace(s.SearchQuery))
+
+	matches := func(sess gateway.SessionMetadata) bool {
+		if sess.ParentSessionID != "" {
+			return false
+		}
+		if !s.MatchesScopeFilter(sess.Cwd) {
+			return false
+		}
+		if q != "" {
+			title := strings.ToLower(hub.SessionTitle(sess))
+			cwd := strings.ToLower(sess.Cwd)
+			if !strings.Contains(title, q) && !strings.Contains(cwd, q) {
+				return false
+			}
+		}
+		return true
+	}
+
+	for _, sess := range hub.Sessions {
+		if !matches(sess) {
+			continue
+		}
+		byID[sess.ID] = sess
+	}
+
+	for _, id := range s.PinnedIDs {
+		sess, ok := byID[id]
+		if !ok {
+			continue
+		}
+		if _, isArchived := hub.Archives[id]; isArchived {
+			continue
+		}
+		pinned = append(pinned, sess)
+		pinnedSet[id] = true
+	}
+
+	for _, sess := range hub.Sessions {
+		if !matches(sess) || pinnedSet[sess.ID] {
+			continue
+		}
+		if _, isArchived := hub.Archives[sess.ID]; isArchived {
+			settled = append(settled, sess)
+			continue
+		}
+		if hub.IsSessionRunning(sess.ID) {
+			working = append(working, sess)
+			continue
+		}
+		active = append(active, sess)
+	}
+	return pinned, active, working, settled
+}
+
+func (s *State) Rebuild(hub *session.Hub) {
+	pinned, active, working, settled := s.Sections(hub)
+	s.WorkingSessions = working
+	s.SettledSessions = settled
+	rootCount := 0
+	for _, sess := range hub.Sessions {
+		if sess.ParentSessionID == "" {
+			rootCount++
+		}
+	}
+	s.RootSessionCount = rootCount
+
+	s.Filtered = s.Filtered[:0]
+	s.Filtered = append(s.Filtered, pinned...)
+	s.Filtered = append(s.Filtered, active...)
+	s.Filtered = append(s.Filtered, working...)
+	if s.ShowArchived {
+		s.Filtered = append(s.Filtered[:0], settled...)
+	}
+
+	nextRows := make([]RowItem, 0, len(pinned)+len(active)+2)
+	if len(pinned) > 0 {
+		nextRows = append(nextRows, RowItem{Kind: "header", Label: "置顶", Count: len(pinned)})
+		for _, sess := range pinned {
+			nextRows = append(nextRows, RowItem{Kind: "session", Session: sess, Pinned: true})
+		}
+	}
+	if len(active) > 0 {
+		if len(pinned) > 0 {
+			nextRows = append(nextRows, RowItem{Kind: "header", Label: "进行中", Count: len(active)})
+		}
+		for _, sess := range active {
+			nextRows = append(nextRows, RowItem{Kind: "session", Session: sess})
+		}
+	}
+	s.Rows = nextRows
+
+	s.SelectedRow = -1
+	for i, row := range s.Rows {
+		if row.Kind == "session" && row.Session.ID == hub.ActiveSessionID {
+			s.SelectedRow = i
+			break
+		}
+	}
+}
+
+func ProjectFilterOptions(hub *session.Hub) []string {
+	seen := make(map[string]struct{})
+	opts := []string{"全部项目"}
+	for _, sess := range hub.Sessions {
+		if sess.ParentSessionID != "" || sess.Cwd == "" {
+			continue
+		}
+		name := session.ProjectName(sess.Cwd)
+		if _, ok := seen[name]; ok {
+			continue
+		}
+		seen[name] = struct{}{}
+		opts = append(opts, name)
+	}
+	return opts
+}
+
+func ProjectMonogram(name string) string {
+	cleaned := strings.TrimSpace(name)
+	if cleaned == "" {
+		return "PG"
+	}
+	parts := strings.FieldsFunc(cleaned, func(r rune) bool {
+		return r == '-' || r == '_' || r == ' ' || r == '.'
+	})
+	if len(parts) >= 2 {
+		r1 := []rune(parts[0])
+		r2 := []rune(parts[1])
+		if len(r1) > 0 && len(r2) > 0 {
+			return strings.ToUpper(string(r1[0]) + string(r2[0]))
+		}
+	}
+	runes := []rune(cleaned)
+	out := make([]rune, 0, 2)
+	for _, r := range runes {
+		if unicode.IsLetter(r) || unicode.IsDigit(r) {
+			out = append(out, unicode.ToUpper(r))
+			if len(out) == 2 {
+				break
+			}
+		}
+	}
+	if len(out) == 0 {
+		return "PG"
+	}
+	return string(out)
+}
+
+func SearchableSessions(hub *session.Hub, query string) []gateway.SessionMetadata {
+	q := strings.ToLower(strings.TrimSpace(query))
+	out := make([]gateway.SessionMetadata, 0, len(hub.Sessions))
+	for _, sess := range hub.Sessions {
+		if sess.ParentSessionID != "" {
+			continue
+		}
+		if q != "" {
+			title := strings.ToLower(hub.SessionTitle(sess))
+			proj := strings.ToLower(session.ProjectName(sess.Cwd))
+			cwd := strings.ToLower(sess.Cwd)
+			if !strings.Contains(title, q) && !strings.Contains(proj, q) && !strings.Contains(cwd, q) {
+				continue
+			}
+		}
+		out = append(out, sess)
+	}
+	return out
+}
+
+func (s *State) OpenFromSearch(id string, hub *session.Hub) {
+	s.SearchModalOpen = false
+	s.SearchModalQuery = ""
+	s.SearchSelectedIdx = 0
+	if _, isArchived := hub.Archives[id]; isArchived {
+		s.SettledExpanded = true
+	} else if hub.IsSessionRunning(id) && !s.IsPinned(id) {
+		s.WorkingExpanded = true
+	}
+	hub.SelectSession(id)
+}

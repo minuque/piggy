@@ -1,0 +1,337 @@
+package session
+
+import (
+	"context"
+	"fmt"
+	"mime"
+	"net/http"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/pig-agent/pig/apps/desktop/nativeui/gateway"
+)
+
+func (h *Hub) RefreshWorkspaceCommands(cwd, sessionID string) {
+	if h.Client == nil || strings.TrimSpace(cwd) == "" {
+		return
+	}
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+		defer cancel()
+		resp, err := h.Client.WorkspaceCommands(ctx, cwd, sessionID)
+		if err != nil || resp == nil {
+			return
+		}
+		h.RunUI(func() {
+			h.WorkspaceSkills = resp.Skills
+			h.WorkspacePrompts = resp.Prompts
+		})
+	}()
+}
+
+func (h *Hub) RefreshContextUsage(sessionID string) {
+	if h.Client == nil || sessionID == "" {
+		return
+	}
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 6*time.Second)
+		defer cancel()
+		usage, err := h.Client.ContextUsage(ctx, sessionID)
+		if err != nil {
+			return
+		}
+		h.RunUI(func() {
+			if b := h.PeekBucket(sessionID); b != nil {
+				b.ContextUsage = usage
+			}
+			if h.ActiveSessionID == sessionID {
+				h.ContextUsage = usage
+			}
+		})
+	}()
+}
+
+func (h *Hub) LoadFullToolOutput(itemID string) {
+	if h.Client == nil || h.ActiveSessionID == "" || itemID == "" {
+		return
+	}
+	sessionID := h.ActiveSessionID
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		defer cancel()
+		full, err := h.Client.TranscriptItem(ctx, sessionID, itemID)
+		if err != nil || full == nil {
+			h.RunUI(func() {
+				if err != nil {
+					h.Notify("error", "加载完整输出失败："+err.Error())
+				}
+			})
+			return
+		}
+		h.RunUI(func() {
+			if b := h.PeekBucket(sessionID); b != nil {
+				b.FullToolOutputs[itemID] = *full
+				if h.ActiveSessionID == sessionID {
+					h.emitTimelineChanged()
+				}
+			}
+		})
+	}()
+}
+
+func (h *Hub) StageBytes(name, mimeType string, data []byte) {
+	if h.Client == nil || len(data) == 0 {
+		return
+	}
+	if h.AttachmentBatch == "" {
+		h.AttachmentBatch = fmt.Sprintf("batch-%d", time.Now().UnixNano())
+	}
+	batch := h.AttachmentBatch
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		defer cancel()
+		id, err := h.Client.StageAttachment(ctx, batch, name, mimeType, data)
+		if err != nil {
+			h.RunUI(func() {
+				h.Notify("error", "附件暂存失败："+err.Error())
+			})
+			return
+		}
+		h.RunUI(func() {
+			if h.AttachmentBatch == batch {
+				h.Attachments = append(h.Attachments, StagedAttachment{
+					ID:       id,
+					Name:     name,
+					MimeType: mimeType,
+					Size:     len(data),
+				})
+				h.SaveActiveToBucket()
+			}
+		})
+	}()
+}
+
+func (h *Hub) StageFilePaths(paths []string) {
+	if len(paths) == 0 {
+		return
+	}
+	go func() {
+		for _, p := range paths {
+			data, readErr := os.ReadFile(p)
+			if readErr != nil || len(data) == 0 {
+				continue
+			}
+			ext := filepath.Ext(p)
+			mimeType := mime.TypeByExtension(ext)
+			if mimeType == "" {
+				mimeType = "application/octet-stream"
+			}
+			name := filepath.Base(p)
+			h.RunUI(func() {
+				h.StageBytes(name, mimeType, data)
+			})
+		}
+	}()
+}
+
+func (h *Hub) RemoveAttachmentAt(idx int) {
+	if idx < 0 || idx >= len(h.Attachments) {
+		return
+	}
+	h.Attachments = append(h.Attachments[:idx], h.Attachments[idx+1:]...)
+	if len(h.Attachments) == 0 {
+		h.ClearAttachments(true)
+		return
+	}
+	h.SaveActiveToBucket()
+}
+
+func (h *Hub) ClearAttachments(discard bool) {
+	batch := h.AttachmentBatch
+	h.AttachmentBatch = ""
+	h.Attachments = nil
+	h.SaveActiveToBucket()
+	if discard && batch != "" && h.Client != nil {
+		go func() {
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			_ = h.Client.DiscardAttachments(ctx, batch)
+		}()
+	}
+}
+
+func (h *Hub) SetModel(model gateway.ModelRef) {
+	if h.ActiveSessionID == "" || h.Client == nil {
+		return
+	}
+	sessionID := h.ActiveSessionID
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		defer cancel()
+		snap, err := h.Client.SetModel(ctx, sessionID, model)
+		if err != nil {
+			h.RunUI(func() {
+				h.Notify("error", "切换模型失败："+err.Error())
+			})
+			return
+		}
+		if snap != nil {
+			h.RunUI(func() {
+				h.ApplySessionSnapshot(*snap)
+				if h.ActiveSessionID == sessionID {
+					h.RefreshContextUsage(sessionID)
+				}
+			})
+		}
+	}()
+}
+
+func (h *Hub) SetThinkingLevel(level string) {
+	if h.ActiveSessionID == "" || h.Client == nil {
+		return
+	}
+	sessionID := h.ActiveSessionID
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		defer cancel()
+		snap, err := h.Client.SetThinkingLevel(ctx, sessionID, level)
+		if err != nil {
+			h.RunUI(func() {
+				h.Notify("error", "切换思考档位失败："+err.Error())
+			})
+			return
+		}
+		if snap != nil {
+			h.RunUI(func() {
+				if h.ActiveSessionID == sessionID {
+					h.ApplySessionSnapshot(*snap)
+				}
+			})
+		}
+	}()
+}
+
+func (h *Hub) RunCompact(instructions string) {
+	if h.ActiveSessionID == "" || h.Client == nil {
+		return
+	}
+	sessionID := h.ActiveSessionID
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+		defer cancel()
+		snap, err := h.Client.Compact(ctx, sessionID, instructions)
+		if err != nil {
+			h.RunUI(func() {
+				h.Notify("error", "压缩上下文失败："+err.Error())
+			})
+			return
+		}
+		if snap != nil {
+			h.RunUI(func() {
+				h.ApplySessionSnapshot(*snap)
+				if h.ActiveSessionID == sessionID {
+					h.RefreshContextUsage(sessionID)
+				}
+			})
+		}
+	}()
+}
+
+func (h *Hub) RunReload() {
+	if h.ActiveSessionID == "" || h.Client == nil {
+		return
+	}
+	sessionID := h.ActiveSessionID
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+		defer cancel()
+		snap, err := h.Client.Reload(ctx, sessionID)
+		if err != nil {
+			h.RunUI(func() {
+				h.Notify("error", "重新加载失败："+err.Error())
+			})
+			return
+		}
+		if snap != nil {
+			h.RunUI(func() {
+				if h.ActiveSessionID == sessionID {
+					h.ApplySessionSnapshot(*snap)
+					h.RefreshWorkspaceCommands(snap.Cwd, sessionID)
+					h.Notify("info", "已重新加载扩展与技能")
+				}
+			})
+		}
+	}()
+}
+
+func (h *Hub) PatchPreferences(patch map[string]any, onResult func(err error)) {
+	if h.Client == nil {
+		return
+	}
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		var resp struct {
+			Preferences gateway.UserPreferences `json:"preferences"`
+		}
+		err := h.Client.DoJSON(ctx, http.MethodPatch, "/api/v1/platform/preferences", patch, &resp)
+		h.RunUI(func() {
+			if err == nil {
+				h.ApplyPreferences(resp.Preferences)
+			}
+			if onResult != nil {
+				onResult(err)
+			}
+		})
+	}()
+}
+
+func (h *Hub) ToggleFavoriteModel(provider, id string) {
+	key := ModelFavoriteKey(provider, id)
+	next := slices.Clone(h.Prefs.FavoriteModels)
+	if idx := slices.Index(next, key); idx >= 0 {
+		next = append(next[:idx], next[idx+1:]...)
+	} else {
+		next = append(next, key)
+	}
+	h.Prefs.FavoriteModels = next
+	if h.Hooks.OnPrefsChange != nil {
+		h.Hooks.OnPrefsChange(h.Prefs)
+	}
+	h.PatchPreferences(map[string]any{"favoriteModels": next}, nil)
+}
+
+func (h *Hub) AvailableModels() []gateway.ModelMetadata {
+	out := make([]gateway.ModelMetadata, 0, len(h.Models))
+	for _, m := range h.Models {
+		if m.Authenticated {
+			out = append(out, m)
+		}
+	}
+	if len(out) == 0 {
+		return h.Models
+	}
+	return out
+}
+
+func (h *Hub) ThinkingOptionsForActive() []string {
+	if h.Transcript == nil {
+		return nil
+	}
+	cur := h.Transcript.Snapshot.Model
+	for _, m := range h.Models {
+		if m.Provider == cur.Provider && m.ID == cur.ID {
+			if len(m.SupportedThinkingLevels) > 0 {
+				return m.SupportedThinkingLevels
+			}
+			if m.Reasoning {
+				return []string{"off", "low", "medium", "high"}
+			}
+			return nil
+		}
+	}
+	return []string{"off", "low", "medium", "high"}
+}

@@ -1,10 +1,17 @@
-package nativeui
+package session
 
 import (
 	"encoding/json"
 	"slices"
 	"strings"
+
+	"github.com/pig-agent/pig/apps/desktop/nativeui/gateway"
 )
+
+type PendingExtensionDialog struct {
+	SessionID string
+	Request   gateway.ExtensionUIRequest
+}
 
 type BoardOption struct {
 	Label       string
@@ -38,7 +45,7 @@ func (a BoardAnswer) Answered() bool {
 	return len(a.Picked) > 0 || strings.TrimSpace(a.Text) != ""
 }
 
-func ExtensionBoard(req ExtensionUIRequest) *Board {
+func ExtensionBoard(req gateway.ExtensionUIRequest) *Board {
 	switch req.Method {
 	case "select":
 		opts := make([]BoardOption, 0, len(req.Options))
@@ -111,7 +118,7 @@ type askInputPayload struct {
 	} `json:"questions"`
 }
 
-func findAskInput(items []TranscriptItem, before int, toolCallID string) json.RawMessage {
+func findAskInput(items []gateway.TranscriptItem, before int, toolCallID string) json.RawMessage {
 	for i := before - 1; i >= 0; i-- {
 		if items[i].Role != "assistant" {
 			continue
@@ -164,10 +171,10 @@ func parseAskQuestions(raw json.RawMessage) []BoardQuestion {
 	return questions
 }
 
-func AskBoard(items []TranscriptItem) *Board {
+func AskBoard(items []gateway.TranscriptItem) *Board {
 	index := -1
 	for i := len(items) - 1; i >= 0; i-- {
-		if items[i].Role == "tool" && items[i].ToolName == AskToolName {
+		if items[i].Role == "tool" && items[i].ToolName == gateway.AskToolName {
 			index = i
 			break
 		}
@@ -248,15 +255,15 @@ func FormatAskAnswers(questions []BoardQuestion, answers []BoardAnswer) string {
 	return strings.Join(lines, "\n")
 }
 
-func BuildAskAnswers(questions []BoardQuestion, answers []BoardAnswer) []AskAnswer {
-	out := make([]AskAnswer, 0, len(questions))
+func BuildAskAnswers(questions []BoardQuestion, answers []BoardAnswer) []gateway.AskAnswer {
+	out := make([]gateway.AskAnswer, 0, len(questions))
 	for i, q := range questions {
 		var ans BoardAnswer
 		if i < len(answers) {
 			ans = answers[i]
 		}
 		typed := strings.TrimSpace(ans.Text)
-		entry := AskAnswer{
+		entry := gateway.AskAnswer{
 			QuestionIndex: i,
 			Question:      q.Question,
 		}

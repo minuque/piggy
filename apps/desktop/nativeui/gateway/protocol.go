@@ -1,4 +1,4 @@
-package nativeui
+package gateway
 
 import "encoding/json"
 
@@ -384,31 +384,4 @@ type GitDiff struct {
 
 type GitDiffResponse struct {
 	Diff *GitDiff `json:"diff"`
-}
-
-type DirectoryEntry struct {
-	Name string `json:"name"`
-	Kind string `json:"kind"`
-}
-
-type DirectoryListResponse struct {
-	Entries []DirectoryEntry `json:"entries"`
-}
-
-type FileTextResponse struct {
-	Content  string `json:"content,omitempty"`
-	Size     int64  `json:"size"`
-	Binary   bool   `json:"binary"`
-	TooLarge bool   `json:"tooLarge"`
-}
-
-type ContentSearchMatch struct {
-	Path string `json:"path"`
-	Line int    `json:"line"`
-	Text string `json:"text"`
-}
-
-type ContentSearchResponse struct {
-	Matches   []ContentSearchMatch `json:"matches"`
-	Truncated bool                 `json:"truncated"`
 }
