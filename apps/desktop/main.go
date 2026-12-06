@@ -260,16 +260,102 @@ func (a *AppController) pickFiles() ([]string, error) {
 	})
 }
 
+type nativeRuntimeAdapter struct {
+	installer *RuntimeInstaller
+	launch    func() error
+}
+
+func toNativeRuntimeStatus(s RuntimeStateSnapshot) nativeui.RuntimeStatus {
+	checks := make([]nativeui.RuntimeCheck, 0, len(s.Report.Checks))
+	for _, c := range s.Report.Checks {
+		checks = append(checks, nativeui.RuntimeCheck{
+			ID:      c.ID,
+			OK:      c.OK,
+			Summary: c.Summary,
+			Detail:  c.Detail,
+		})
+	}
+	logs := make([]nativeui.RuntimeLog, 0, len(s.Logs))
+	for _, l := range s.Logs {
+		logs = append(logs, nativeui.RuntimeLog{
+			Level:  l.Level,
+			Text:   l.Text,
+			Target: l.Target,
+		})
+	}
+	return nativeui.RuntimeStatus{
+		OK:            s.Report.OK,
+		NodeVersion:   s.Report.NodeVersion,
+		Installing:    s.Installing,
+		ActiveTarget:  s.ActiveTarget,
+		Progress:      s.Progress,
+		Mirror:        s.Mirror,
+		Error:         s.Error,
+		JustInstalled: s.JustInstalled,
+		Checks:        checks,
+		Commands:      s.Commands,
+		Logs:          logs,
+	}
+}
+
+func (n *nativeRuntimeAdapter) Snapshot() nativeui.RuntimeStatus {
+	return toNativeRuntimeStatus(n.installer.Snapshot())
+}
+
+func (n *nativeRuntimeAdapter) Check() nativeui.RuntimeStatus {
+	return toNativeRuntimeStatus(n.installer.Check())
+}
+
+func (n *nativeRuntimeAdapter) Install(targets []string, mirror string) nativeui.RuntimeStatus {
+	return toNativeRuntimeStatus(n.installer.StartInstall(targets, mirror))
+}
+
+func (n *nativeRuntimeAdapter) Cancel() {
+	n.installer.Cancel()
+}
+
+func (n *nativeRuntimeAdapter) Launch() error {
+	if n.launch == nil {
+		return nil
+	}
+	return n.launch()
+}
+
+func (a *AppController) launchNativeAfterSetup() error {
+	_, report, err := a.tryStartGateway()
+	if err != nil {
+		return err
+	}
+	if !report.OK {
+		return errors.New("本机运行环境尚未就绪")
+	}
+	a.installer.MarkJustInstalled(true)
+	a.mu.Lock()
+	gw := a.gateway
+	wb := a.workbench
+	a.mu.Unlock()
+	if wb != nil && gw != nil {
+		wb.ExitOnboarding()
+		wb.ConnectClient(nativeui.NewWSGatewayClient(gw.Origin(), gw.Info().LaunchToken))
+	}
+	return nil
+}
+
 func (a *AppController) createNativeWindow(origin, token string) *nativeui.Workbench {
 	cwd, _ := os.Getwd()
 	var client nativeui.GatewayClient
 	if origin != "" {
 		client = nativeui.NewWSGatewayClient(origin, token)
 	}
+	adapter := &nativeRuntimeAdapter{
+		installer: a.installer,
+		launch:    a.launchNativeAfterSetup,
+	}
 	wb := nativeui.NewWorkbench(nativeui.WorkbenchOptions{
 		Client:        client,
 		PickDirectory: a.pickDirectory,
 		PickFiles:     a.pickFiles,
+		RuntimeSetup:  adapter,
 		OpenExternal: func(raw string) {
 			if validateExternalURL(raw) {
 				_ = mygo.Shell.OpenExternal(raw)
@@ -306,6 +392,10 @@ func (a *AppController) createNativeWindow(origin, token string) *nativeui.Workb
 	a.win = win
 	a.workbench = wb
 	a.mu.Unlock()
+
+	a.installer.SetOnChange(func(snap RuntimeStateSnapshot) {
+		wb.UpdateRuntimeStatus(toNativeRuntimeStatus(snap))
+	})
 
 	wb.AttachWindow(win)
 	if client != nil {
@@ -396,18 +486,29 @@ func main() {
 			}
 			wb := controller.createNativeWindow("", "")
 			if pathErr != nil {
-				wb.SetBootError("缺少桌面运行时文件：" + pathErr.Error())
+				controller.installer.SetReport(PreflightReport{
+					OK: false,
+					Checks: []RuntimeCheckItem{{
+						ID:      "pi",
+						OK:      false,
+						Summary: "缺少桌面运行时文件",
+						Detail:  pathErr.Error(),
+					}},
+				})
+				wb.ShowOnboarding(toNativeRuntimeStatus(controller.installer.Snapshot()))
+				return
+			}
+			if os.Getenv("PIG_FORCE_SETUP") == "1" {
+				snap := controller.installer.Check()
+				wb.ShowOnboarding(toNativeRuntimeStatus(snap))
 				return
 			}
 			wb.SetBooting(true)
 			go func() {
 				_, report, err := controller.tryStartGateway()
 				if err != nil || !report.OK {
-					msg := "本机运行环境尚未就绪"
-					if err != nil {
-						msg = err.Error()
-					}
-					wb.SetBootError("启动本机网关失败：" + msg)
+					wb.SetBooting(false)
+					wb.ShowOnboarding(toNativeRuntimeStatus(controller.installer.Snapshot()))
 					return
 				}
 				controller.mu.Lock()

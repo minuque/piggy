@@ -63,6 +63,13 @@ type RuntimeInstaller struct {
 	logs          []RuntimeLogLine
 	cancelFn      context.CancelFunc
 	activePID     int
+	onChange      func(RuntimeStateSnapshot)
+}
+
+func (r *RuntimeInstaller) SetOnChange(fn func(RuntimeStateSnapshot)) {
+	r.mu.Lock()
+	r.onChange = fn
+	r.mu.Unlock()
 }
 
 func newRuntimeInstaller(paths RuntimePaths, win func() *mygo.Window) *RuntimeInstaller {
@@ -191,6 +198,12 @@ func (r *RuntimeInstaller) snapshotLocked() RuntimeStateSnapshot {
 }
 
 func (r *RuntimeInstaller) emitState(snap RuntimeStateSnapshot) {
+	r.mu.Lock()
+	cb := r.onChange
+	r.mu.Unlock()
+	if cb != nil {
+		cb(snap)
+	}
 	if w := r.win(); w != nil && !w.IsDestroyed() {
 		_ = eventRuntimeState.Emit(w, snap)
 	}
@@ -204,7 +217,15 @@ func (r *RuntimeInstaller) appendLog(level, text, target string) {
 	} else {
 		r.logs = append(r.logs, line)
 	}
+	cb := r.onChange
+	var snap RuntimeStateSnapshot
+	if cb != nil {
+		snap = r.snapshotLocked()
+	}
 	r.mu.Unlock()
+	if cb != nil {
+		cb(snap)
+	}
 	if w := r.win(); w != nil && !w.IsDestroyed() {
 		_ = eventRuntimeLog.Emit(w, line)
 	}

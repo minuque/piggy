@@ -32,6 +32,9 @@ type fakeGatewayClient struct {
 	archives         map[string]int64
 	searchFiles      []FileSearchEntry
 	stagedCount      int
+	gitDiff          *GitDiff
+	dirEntries       []DirectoryEntry
+	fileText         *FileTextResponse
 	recordedAskID    string
 	recordedAnswers  []AskAnswer
 	extResponses     []ExtensionUIResponse
@@ -156,13 +159,24 @@ func (f *fakeGatewayClient) StageAttachment(_ context.Context, _, _, _ string, _
 
 func (f *fakeGatewayClient) DiscardAttachments(_ context.Context, _ string) error { return nil }
 
-func (f *fakeGatewayClient) GitDiff(_ context.Context, _ string) (*GitDiff, error) { return nil, nil }
+func (f *fakeGatewayClient) GitDiff(_ context.Context, _ string) (*GitDiff, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.gitDiff, nil
+}
 
 func (f *fakeGatewayClient) ListDirectory(_ context.Context, _, _ string) ([]DirectoryEntry, error) {
-	return nil, nil
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return append([]DirectoryEntry(nil), f.dirEntries...), nil
 }
 
 func (f *fakeGatewayClient) ReadFileText(_ context.Context, _, _ string) (*FileTextResponse, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.fileText != nil {
+		return f.fileText, nil
+	}
 	return &FileTextResponse{}, nil
 }
 
@@ -622,6 +636,106 @@ func TestComposerMentionsSlashModelAndAttachments(t *testing.T) {
 		client.mu.Lock()
 		defer client.mu.Unlock()
 		return client.compacts == 1
+	})
+}
+
+type fakeRuntimeSetup struct {
+	mu       sync.Mutex
+	status   RuntimeStatus
+	launched bool
+}
+
+func (f *fakeRuntimeSetup) Snapshot() RuntimeStatus {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.status
+}
+
+func (f *fakeRuntimeSetup) Check() RuntimeStatus {
+	return f.Snapshot()
+}
+
+func (f *fakeRuntimeSetup) Install(_ []string, mirror string) RuntimeStatus {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.status.OK = true
+	f.status.Mirror = mirror
+	f.status.Checks = []RuntimeCheck{{ID: "node", OK: true, Summary: "Node.js v24.22.1"}}
+	return f.status
+}
+
+func (f *fakeRuntimeSetup) Cancel() {}
+
+func (f *fakeRuntimeSetup) Launch() error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.launched = true
+	return nil
+}
+
+func TestFilePaneDiffAndOnboardingFlow(t *testing.T) {
+	added := 5
+	deleted := 2
+	client := &fakeGatewayClient{
+		sessions: map[string]SessionSnapshot{
+			"s1": {ID: "s1", Name: "Diff会话", Cwd: `G:\AICode\pig-mygo`, Phase: "idle", Revision: 1},
+		},
+		gitDiff: &GitDiff{
+			Branch: "main",
+			Files:  []GitDiffFile{{Path: "apps/desktop/main.go", Added: &added, Deleted: &deleted}},
+		},
+		fileText: &FileTextResponse{Content: "package main\nfunc main() {}\n"},
+	}
+
+	setup := &fakeRuntimeSetup{
+		status: RuntimeStatus{
+			OK:     false,
+			Mirror: "official",
+			Checks: []RuntimeCheck{{ID: "node", OK: false, Summary: "缺少 Node.js"}},
+		},
+	}
+
+	wb := NewWorkbench(WorkbenchOptions{Client: client, RuntimeSetup: setup})
+	wb.ShowOnboarding(setup.status)
+	tt := ui.NewTester(wb.View, 1180, 760)
+	if !tt.HasText("缺少 Node.js") {
+		t.Fatalf("expected onboarding check text, got %v", tt.Texts())
+	}
+	if err := tt.Click("一键安装缺失组件"); err != nil {
+		t.Fatalf("click install: %v", err)
+	}
+	waitUntil(t, func() bool {
+		tt.Frame()
+		return tt.HasText("启动工作台")
+	})
+	if err := tt.Click("启动工作台"); err != nil {
+		t.Fatalf("click launch: %v", err)
+	}
+	waitUntil(t, func() bool {
+		setup.mu.Lock()
+		defer setup.mu.Unlock()
+		return setup.launched
+	})
+
+	wb.ExitOnboarding()
+	wb.connected = true
+	wb.activeSessionID = "s1"
+	wb.applySessionSnapshot(client.sessions["s1"])
+	tt.Frame()
+
+	if err := tt.Click("文件与差异"); err != nil {
+		t.Fatalf("open file pane: %v", err)
+	}
+	waitUntil(t, func() bool {
+		tt.Frame()
+		return tt.HasText("apps/desktop/main.go")
+	})
+	if err := tt.Click("apps/desktop/main.go"); err != nil {
+		t.Fatalf("open diff file: %v", err)
+	}
+	waitUntil(t, func() bool {
+		tt.Frame()
+		return tt.HasText("分栏")
 	})
 }
 

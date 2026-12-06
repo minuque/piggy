@@ -27,6 +27,7 @@ type WorkbenchOptions struct {
 	OpenExternal  func(string)
 	DefaultCwd    string
 	OnCloseGuard  func(bool)
+	RuntimeSetup  RuntimeSetupPort
 }
 
 type Workbench struct {
@@ -37,6 +38,15 @@ type Workbench struct {
 	openExternal  func(string)
 	defaultCwd    string
 	onCloseGuard  func(bool)
+	runtimeSetup  RuntimeSetupPort
+
+	onboardingMode bool
+	runtimeStatus  RuntimeStatus
+	setupMirrorIdx int
+	setupCopyHint  string
+	setupLaunchErr string
+
+	filePane FilePaneState
 
 	connected  bool
 	connecting bool
@@ -112,6 +122,7 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 		openExternal:     opts.OpenExternal,
 		defaultCwd:       opts.DefaultCwd,
 		onCloseGuard:     opts.OnCloseGuard,
+		runtimeSetup:     opts.RuntimeSetup,
 		cards:            make(map[string]SessionCard),
 		archives:         make(map[string]int64),
 		workspaceGit:     make(map[string]WorkspaceGit),
@@ -927,11 +938,19 @@ func (w *Workbench) View(c *ui.Context) {
 	c.SetTheme(pal.Theme)
 	t := c.Theme()
 
+	if w.onboardingMode {
+		w.viewOnboarding(c, pal)
+		return
+	}
+
 	ui.Row(c).Fill().AlignItems(ui.Stretch).Background(t.Background).Children(func() {
 		if w.sidebarOpen {
 			w.viewSidebar(c, pal)
 		}
 		w.viewMain(c, pal)
+		if w.filePane.Open {
+			w.viewFilePane(c, pal)
+		}
 	})
 }
 
@@ -1193,6 +1212,14 @@ func (w *Workbench) viewHeader(c *ui.Context, pal Palette) {
 		if w.showMetrics {
 			metric := fmt.Sprintf("Heap %.1fMB · Sys %.1fMB · %.1fms", w.heapMB, w.sysMB, w.lastFrameMs)
 			ui.Text(c, metric).FontSize(11).TextColor(t.TextMuted)
+		}
+
+		fileLabel := "文件与差异"
+		if w.filePane.Open {
+			fileLabel = "收起文件"
+		}
+		if ui.Button(c, fileLabel).Key("toggle-filepane").Padding(4, 8).Clicked() {
+			w.toggleFilePane()
 		}
 
 		themeLabel := "暗色"
