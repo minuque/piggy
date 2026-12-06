@@ -35,6 +35,7 @@ type fakeGatewayClient struct {
 	gitDiff          *GitDiff
 	dirEntries       []DirectoryEntry
 	fileText         *FileTextResponse
+	doJSONHandler    func(method, path string, body any, out any) error
 	recordedAskID    string
 	recordedAnswers  []AskAnswer
 	extResponses     []ExtensionUIResponse
@@ -184,7 +185,12 @@ func (f *fakeGatewayClient) SearchContent(_ context.Context, _, _ string) (*Cont
 	return &ContentSearchResponse{}, nil
 }
 
-func (f *fakeGatewayClient) DoJSON(_ context.Context, _, _ string, _ any, _ any) error { return nil }
+func (f *fakeGatewayClient) DoJSON(_ context.Context, method, path string, body any, out any) error {
+	if f.doJSONHandler != nil {
+		return f.doJSONHandler(method, path, body, out)
+	}
+	return nil
+}
 
 func (f *fakeGatewayClient) Prompt(_ context.Context, sessionID, message, attachmentBatch string) (*SessionSnapshot, error) {
 	f.mu.Lock()
@@ -737,6 +743,57 @@ func TestFilePaneDiffAndOnboardingFlow(t *testing.T) {
 		tt.Frame()
 		return tt.HasText("分栏")
 	})
+}
+
+func TestSettingsProvidersAndExtensions(t *testing.T) {
+	var toggledExtPath string
+	client := &fakeGatewayClient{
+		doJSONHandler: func(method, path string, body any, out any) error {
+			switch {
+			case method == "GET" && path == "/api/v1/platform/preferences":
+				raw := `{"preferences":{"theme":"dark","notify":true}}`
+				return json.Unmarshal([]byte(raw), out)
+			case method == "GET" && path == "/api/v1/platform/providers":
+				raw := `{"providers":[{"id":"anthropic","name":"Anthropic","status":{"configured":true},"models":[{"id":"claude-sonnet-4","name":"Claude Sonnet 4","enabled":true}]}]}`
+				return json.Unmarshal([]byte(raw), out)
+			case method == "GET" && strings.HasPrefix(path, "/api/v1/platform/extensions"):
+				raw := `{"builtin":[{"path":"builtin/ask","name":"ask","enabled":true}],"extensions":[{"path":"/ext/my-tool","name":"my-tool","enabled":false}]}`
+				return json.Unmarshal([]byte(raw), out)
+			case method == "PATCH" && path == "/api/v1/platform/extensions/enabled":
+				if m, ok := body.(map[string]any); ok {
+					toggledExtPath, _ = m["path"].(string)
+				}
+				return nil
+			}
+			return nil
+		},
+	}
+
+	wb := NewWorkbench(WorkbenchOptions{Client: client})
+	wb.connected = true
+	tt := ui.NewTester(wb.View, 1180, 760)
+	if err := tt.Click("设置"); err != nil {
+		t.Fatalf("open settings: %v", err)
+	}
+	waitUntil(t, func() bool {
+		tt.Frame()
+		return tt.HasText("界面偏好")
+	})
+	if err := tt.Click("供应商与模型"); err != nil {
+		t.Fatalf("open providers tab: %v", err)
+	}
+	waitUntil(t, func() bool {
+		tt.Frame()
+		return tt.HasText("Anthropic") && tt.HasText("claude-sonnet-4")
+	})
+	if err := tt.Click("扩展"); err != nil {
+		t.Fatalf("open extensions tab: %v", err)
+	}
+	waitUntil(t, func() bool {
+		tt.Frame()
+		return tt.HasText("my-tool") && tt.HasText("内置扩展")
+	})
+	_ = toggledExtPath
 }
 
 func BenchmarkWorkbenchLongSessionFrame(b *testing.B) {

@@ -28,6 +28,7 @@ type WorkbenchOptions struct {
 	DefaultCwd    string
 	OnCloseGuard  func(bool)
 	RuntimeSetup  RuntimeSetupPort
+	Updater       UpdaterPort
 }
 
 type Workbench struct {
@@ -39,6 +40,7 @@ type Workbench struct {
 	defaultCwd    string
 	onCloseGuard  func(bool)
 	runtimeSetup  RuntimeSetupPort
+	updater       UpdaterPort
 
 	onboardingMode bool
 	runtimeStatus  RuntimeStatus
@@ -47,6 +49,7 @@ type Workbench struct {
 	setupLaunchErr string
 
 	filePane FilePaneState
+	settings SettingsState
 
 	connected  bool
 	connecting bool
@@ -123,6 +126,7 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 		defaultCwd:       opts.DefaultCwd,
 		onCloseGuard:     opts.OnCloseGuard,
 		runtimeSetup:     opts.RuntimeSetup,
+		updater:          opts.Updater,
 		cards:            make(map[string]SessionCard),
 		archives:         make(map[string]int64),
 		workspaceGit:     make(map[string]WorkspaceGit),
@@ -943,6 +947,11 @@ func (w *Workbench) View(c *ui.Context) {
 		return
 	}
 
+	if w.settings.Open {
+		w.viewSettings(c, pal)
+		return
+	}
+
 	ui.Row(c).Fill().AlignItems(ui.Stretch).Background(t.Background).Children(func() {
 		if w.sidebarOpen {
 			w.viewSidebar(c, pal)
@@ -1058,6 +1067,9 @@ func (w *Workbench) viewSidebar(c *ui.Context, pal Palette) {
 				if ui.Button(c, "重连").Padding(2, 8).Clicked() {
 					w.Start()
 				}
+			}
+			if ui.Button(c, "设置").Key("open-settings").Padding(2, 8).Clicked() {
+				w.openSettings()
 			}
 		})
 	})

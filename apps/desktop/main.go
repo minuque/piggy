@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	_ "embed"
 	"errors"
 	"fmt"
@@ -341,6 +342,28 @@ func (a *AppController) launchNativeAfterSetup() error {
 	return nil
 }
 
+type nativeUpdaterAdapter struct {
+	updater *UpdaterController
+}
+
+func (u *nativeUpdaterAdapter) State() nativeui.AppUpdateInfo {
+	st := u.updater.State()
+	return nativeui.AppUpdateInfo{
+		Supported: st.Supported,
+		Auto:      st.Auto,
+		Phase:     st.Phase,
+		Failure:   st.Failure,
+		Version:   st.Version,
+		Latest:    st.Latest,
+		Progress:  st.Progress,
+	}
+}
+
+func (u *nativeUpdaterAdapter) SetAuto(auto bool)             { u.updater.SetAuto(auto) }
+func (u *nativeUpdaterAdapter) Check(ctx context.Context)     { u.updater.Check(ctx) }
+func (u *nativeUpdaterAdapter) Download(ctx context.Context)  { u.updater.Download(ctx) }
+func (u *nativeUpdaterAdapter) Install()                      { u.updater.Install() }
+
 func (a *AppController) createNativeWindow(origin, token string) *nativeui.Workbench {
 	cwd, _ := os.Getwd()
 	var client nativeui.GatewayClient
@@ -356,6 +379,7 @@ func (a *AppController) createNativeWindow(origin, token string) *nativeui.Workb
 		PickDirectory: a.pickDirectory,
 		PickFiles:     a.pickFiles,
 		RuntimeSetup:  adapter,
+		Updater:       &nativeUpdaterAdapter{updater: a.updater},
 		OpenExternal: func(raw string) {
 			if validateExternalURL(raw) {
 				_ = mygo.Shell.OpenExternal(raw)
