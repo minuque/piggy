@@ -23,6 +23,7 @@ type PendingExtensionDialog struct {
 type WorkbenchOptions struct {
 	Client        GatewayClient
 	PickDirectory func() (string, error)
+	PickFiles     func() ([]string, error)
 	OpenExternal  func(string)
 	DefaultCwd    string
 	OnCloseGuard  func(bool)
@@ -32,6 +33,7 @@ type Workbench struct {
 	win           *mygo.Window
 	client        GatewayClient
 	pickDirectory func() (string, error)
+	pickFiles     func() ([]string, error)
 	openExternal  func(string)
 	defaultCwd    string
 	onCloseGuard  func(bool)
@@ -43,23 +45,39 @@ type Workbench struct {
 	sessions     []SessionMetadata
 	filtered     []SessionMetadata
 	cards        map[string]SessionCard
+	archives     map[string]int64
 	workspaceGit map[string]WorkspaceGit
 	models       []ModelMetadata
 
 	activeSessionID string
 	transcript      *TranscriptState
 	transcriptItems []TranscriptItem
+	contextUsage    *ContextUsageEstimate
 	loadingSession  bool
 	attaching       bool
 
-	sidebarOpen    bool
-	searchQuery    string
-	sessionList    ui.ListState
-	selectedRow    int
-	transcriptList ui.ListState
-	draft          string
-	composerKey    int
-	mdOpts         markdown.Options
+	sidebarOpen       bool
+	searchQuery       string
+	projectFilter     string
+	showArchived      bool
+	renamingSessionID string
+	renameDraft       string
+	sessionList       ui.ListState
+	selectedRow       int
+	transcriptList    ui.ListState
+	draft             string
+	composerKey       int
+	mdOpts            markdown.Options
+
+	workspaceSkills  []ComposerCommand
+	workspacePrompts []ComposerCommand
+	composerTrigger  *MentionTrigger
+	mentionResults   []FileSearchEntry
+	lastMentionQuery string
+	attachmentBatch  string
+	attachments      []StagedAttachment
+	modelMenuOpen    bool
+	modelFilter      string
 
 	expandedTools    map[string]bool
 	expandedThinking map[string]bool
@@ -90,10 +108,12 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 	w := &Workbench{
 		client:           opts.Client,
 		pickDirectory:    opts.PickDirectory,
+		pickFiles:        opts.PickFiles,
 		openExternal:     opts.OpenExternal,
 		defaultCwd:       opts.DefaultCwd,
 		onCloseGuard:     opts.OnCloseGuard,
 		cards:            make(map[string]SessionCard),
+		archives:         make(map[string]int64),
 		workspaceGit:     make(map[string]WorkspaceGit),
 		sidebarOpen:      true,
 		selectedRow:      -1,
@@ -209,12 +229,16 @@ func (w *Workbench) Start() {
 			return
 		}
 		cards, _ := w.client.SessionCards(ctx)
+		archives, _ := w.client.SessionArchives(ctx)
 		w.runUI(func() {
 			w.connecting = false
 			w.connected = true
 			w.connError = ""
 			for _, card := range cards {
 				w.cards[card.ID] = card
+			}
+			if archives != nil {
+				w.archives = archives
 			}
 			w.applyServerSnapshot(*snap)
 			if w.activeSessionID == "" && len(w.filtered) > 0 {
@@ -263,6 +287,13 @@ func (w *Workbench) rebuildFilteredSessions() {
 		if s.ParentSessionID != "" {
 			continue
 		}
+		_, archived := w.archives[s.ID]
+		if archived != w.showArchived {
+			continue
+		}
+		if w.projectFilter != "" && w.projectFilter != "全部项目" && w.projectName(s.Cwd) != w.projectFilter {
+			continue
+		}
 		if q != "" {
 			title := strings.ToLower(w.sessionTitle(s))
 			cwd := strings.ToLower(s.Cwd)
@@ -279,6 +310,125 @@ func (w *Workbench) rebuildFilteredSessions() {
 			break
 		}
 	}
+}
+
+func (w *Workbench) projectFilterOptions() []string {
+	seen := make(map[string]struct{})
+	opts := []string{"全部项目"}
+	for _, s := range w.sessions {
+		if s.ParentSessionID != "" || s.Cwd == "" {
+			continue
+		}
+		name := w.projectName(s.Cwd)
+		if _, ok := seen[name]; ok {
+			continue
+		}
+		seen[name] = struct{}{}
+		opts = append(opts, name)
+	}
+	return opts
+}
+
+func (w *Workbench) renameSession(id, name string) {
+	w.renamingSessionID = ""
+	if w.client == nil || id == "" {
+		return
+	}
+	trimmed := strings.TrimSpace(name)
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		if err := w.client.RenameSession(ctx, id, trimmed); err != nil {
+			w.runUI(func() {
+				w.noticeText = "重命名失败：" + err.Error()
+				w.noticeKind = "error"
+			})
+			return
+		}
+		w.runUI(func() {
+			for i := range w.sessions {
+				if w.sessions[i].ID == id {
+					w.sessions[i].SessionName = trimmed
+					break
+				}
+			}
+			if w.transcript != nil && w.transcript.Snapshot.ID == id {
+				w.transcript.Snapshot.Name = trimmed
+			}
+			w.rebuildFilteredSessions()
+		})
+	}()
+}
+
+func (w *Workbench) toggleArchiveSession(id string) {
+	if w.client == nil || id == "" {
+		return
+	}
+	_, isArchived := w.archives[id]
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		var (
+			next map[string]int64
+			err  error
+		)
+		if isArchived {
+			next, err = w.client.PatchSessionArchives(ctx, nil, []string{id})
+		} else {
+			next, err = w.client.PatchSessionArchives(ctx, []string{id}, nil)
+		}
+		if err != nil {
+			w.runUI(func() {
+				w.noticeText = "归档更新失败：" + err.Error()
+				w.noticeKind = "error"
+			})
+			return
+		}
+		w.runUI(func() {
+			if next != nil {
+				w.archives = next
+			}
+			w.rebuildFilteredSessions()
+		})
+	}()
+}
+
+func (w *Workbench) deleteSession(id string) {
+	if w.client == nil || id == "" {
+		return
+	}
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		if err := w.client.DeleteSession(ctx, id); err != nil {
+			w.runUI(func() {
+				w.noticeText = "删除会话失败：" + err.Error()
+				w.noticeKind = "error"
+			})
+			return
+		}
+		w.runUI(func() {
+			delete(w.archives, id)
+			delete(w.cards, id)
+			next := w.sessions[:0]
+			for _, s := range w.sessions {
+				if s.ID != id {
+					next = append(next, s)
+				}
+			}
+			w.sessions = next
+			if w.activeSessionID == id {
+				w.activeSessionID = ""
+				w.transcript = nil
+				w.transcriptItems = nil
+				w.contextUsage = nil
+			}
+			w.rebuildFilteredSessions()
+			if w.activeSessionID == "" && len(w.filtered) > 0 {
+				w.selectSession(w.filtered[0].ID)
+			}
+		})
+	}()
 }
 
 func (w *Workbench) handleServerEvent(ev ServerEvent) {
@@ -313,6 +463,11 @@ func (w *Workbench) handleServerEvent(ev ServerEvent) {
 			} else {
 				w.workspaceGit[k] = *v
 			}
+		}
+	case "session_archives_changed":
+		if ev.Archives != nil {
+			w.archives = ev.Archives
+			w.rebuildFilteredSessions()
 		}
 	}
 }
@@ -394,9 +549,11 @@ func (w *Workbench) selectSession(sessionID string) {
 	w.attaching = true
 	w.transcript = nil
 	w.transcriptItems = nil
+	w.contextUsage = nil
 	w.transcriptList = ui.ListState{}
 	w.extStatus = make(map[string]string)
 	w.extWidgets = make(map[string][]string)
+	w.clearAttachments(true)
 	w.rebuildFilteredSessions()
 
 	if w.client == nil {
@@ -441,6 +598,8 @@ func (w *Workbench) selectSession(sessionID string) {
 				w.loadingSession = false
 				w.attaching = false
 				w.applySessionSnapshot(*snap)
+				w.refreshContextUsage(sessionID)
+				w.refreshWorkspaceCommands(snap.Cwd, sessionID)
 			}
 		})
 	}()
@@ -478,7 +637,10 @@ func (w *Workbench) createSession(cwd string) {
 			w.loadingSession = false
 			w.activeSessionID = snap.ID
 			w.transcriptList = ui.ListState{}
+			w.contextUsage = nil
+			w.clearAttachments(true)
 			w.applySessionSnapshot(*snap)
+			w.refreshWorkspaceCommands(snap.Cwd, snap.ID)
 			w.rebuildFilteredSessions()
 		})
 	}()
@@ -512,13 +674,46 @@ func (w *Workbench) currentPhase() string {
 
 func (w *Workbench) submitText(raw string) {
 	msg := strings.TrimSpace(raw)
-	if msg == "" || w.activeSessionID == "" || w.client == nil {
+	if w.activeSessionID == "" || w.client == nil {
+		return
+	}
+	if msg == "/compact" {
+		w.draft = ""
+		w.composerKey++
+		w.composerTrigger = nil
+		w.runCompact("")
+		return
+	}
+	if msg == "/reload" {
+		w.draft = ""
+		w.composerKey++
+		w.composerTrigger = nil
+		w.runReload()
+		return
+	}
+	if msg == "/new" {
+		w.draft = ""
+		w.composerKey++
+		w.composerTrigger = nil
+		w.createSession("")
+		return
+	}
+	phase := w.currentPhase()
+	batch := ""
+	if phase != "turn" && len(w.attachments) > 0 {
+		batch = w.attachmentBatch
+	}
+	if msg == "" && batch == "" {
 		return
 	}
 	sessionID := w.activeSessionID
-	phase := w.currentPhase()
 	w.draft = ""
 	w.composerKey++
+	w.composerTrigger = nil
+	w.mentionResults = nil
+	if batch != "" {
+		w.clearAttachments(false)
+	}
 
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
@@ -530,7 +725,7 @@ func (w *Workbench) submitText(raw string) {
 		if phase == "turn" {
 			snap, err = w.client.Steer(ctx, sessionID, msg)
 		} else {
-			snap, err = w.client.Prompt(ctx, sessionID, msg)
+			snap, err = w.client.Prompt(ctx, sessionID, msg, batch)
 		}
 		if err != nil {
 			w.runUI(func() {
@@ -543,6 +738,7 @@ func (w *Workbench) submitText(raw string) {
 			w.runUI(func() {
 				if w.activeSessionID == sessionID {
 					w.applySessionSnapshot(*snap)
+					w.refreshContextUsage(sessionID)
 				}
 			})
 		}
@@ -652,7 +848,7 @@ func (w *Workbench) submitAskBoard(b *Board) {
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
 		_, _ = w.client.RecordAskAnswers(ctx, sessionID, toolCallID, structured)
-		snap, err := w.client.Prompt(ctx, sessionID, formatted)
+		snap, err := w.client.Prompt(ctx, sessionID, formatted, "")
 		if err != nil {
 			w.runUI(func() {
 				w.noticeText = "提交问答失败：" + err.Error()
@@ -759,12 +955,46 @@ func (w *Workbench) viewSidebar(c *ui.Context, pal Palette) {
 			}
 		})
 
-		ui.Box(c).Padding(0, 12, 8, 12).Children(func() {
+		ui.Column(c).Padding(0, 12, 8, 12).Gap(6).Children(func() {
 			c.Key("session-search")
 			if ui.TextInput(c, &w.searchQuery).Placeholder("搜索会话或目录…").Label("搜索会话").FillWidth().Changed() {
 				w.rebuildFilteredSessions()
 			}
+			ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
+				opts := w.projectFilterOptions()
+				if w.projectFilter == "" {
+					w.projectFilter = "全部项目"
+				}
+				c.Key("project-filter")
+				if ui.Select(c, &w.projectFilter, opts).Grow(1).Changed() {
+					w.rebuildFilteredSessions()
+				}
+				archLabel := "归档"
+				if w.showArchived {
+					archLabel = "返回"
+				}
+				if ui.Button(c, archLabel).Key("toggle-archived").Padding(4, 8).Clicked() {
+					w.showArchived = !w.showArchived
+					w.rebuildFilteredSessions()
+				}
+			})
 		})
+
+		if w.renamingSessionID != "" {
+			ui.Row(c).Padding(4, 12, 8, 12).Gap(6).AlignItems(ui.Center).Children(func() {
+				c.Key("rename-input:" + w.renamingSessionID)
+				in := ui.TextInput(c, &w.renameDraft).Placeholder("输入新名称…").Grow(1).AutoFocus()
+				if in.Submitted() {
+					w.renameSession(w.renamingSessionID, w.renameDraft)
+				}
+				if ui.PrimaryButton(c, "保存").Padding(3, 8).Clicked() {
+					w.renameSession(w.renamingSessionID, w.renameDraft)
+				}
+				if ui.Button(c, "取消").Padding(3, 6).Clicked() {
+					w.renamingSessionID = ""
+				}
+			})
+		}
 
 		w.sessionList.Key = func(i int) any { return w.filtered[i].ID }
 		w.sessionList.Label = func(i int) string { return w.sessionTitle(w.filtered[i]) }
@@ -820,8 +1050,27 @@ func (w *Workbench) viewSessionRow(c *ui.Context, pal Palette, s SessionMetadata
 	title := w.sessionTitle(s)
 	project := w.projectName(s.Cwd)
 	isActive := s.ID == w.activeSessionID
+	_, isArchived := w.archives[s.ID]
 
-	ui.Column(c).FillWidth().Padding(8, 10).Gap(3).Radius(6).Children(func() {
+	row := ui.Column(c).FillWidth().Padding(8, 10).Gap(3).Radius(6)
+	row.ContextMenu(func(m *ui.Menu) {
+		if m.Item("重命名").Chosen() {
+			w.renamingSessionID = s.ID
+			w.renameDraft = title
+		}
+		archText := "归档"
+		if isArchived {
+			archText = "取消归档"
+		}
+		if m.Item(archText).Chosen() {
+			w.toggleArchiveSession(s.ID)
+		}
+		m.Separator()
+		if m.Item("删除会话").Chosen() {
+			w.deleteSession(s.ID)
+		}
+	})
+	row.Children(func() {
 		ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
 			if s.AwaitingAnswer || (isActive && w.currentPhase() == "turn") {
 				ui.Box(c).Size(6, 6).Radius(3).Background(pal.Cyan)
@@ -878,6 +1127,8 @@ func (w *Workbench) viewMain(c *ui.Context, pal Palette) {
 
 		if board, ext := w.activeBoard(); board != nil {
 			w.viewQuestionBoard(c, pal, board, ext)
+		} else {
+			w.viewComposerPopup(c, pal)
 		}
 
 		w.viewExtensionStatus(c, pal)
@@ -1374,58 +1625,61 @@ func (w *Workbench) viewComposer(c *ui.Context, pal Palette) {
 	ui.Box(c).FillWidth().Padding(0, 24, 16, 24).Children(func() {
 		ui.Column(c).MaxWidth(820).FillWidth().Padding(10, 12).Gap(8).Radius(12).
 			Background(pal.SurfaceCard).Border(1, t.Border).Children(func() {
-			ph := "输入消息，Enter 发送，Shift+Enter 换行…"
+			if len(w.attachments) > 0 {
+				ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
+					for i, att := range w.attachments {
+						ui.Row(c).Padding(3, 8).Gap(6).Radius(6).Background(t.Surface).
+							Border(1, pal.BorderSubtle).AlignItems(ui.Center).Children(func() {
+							ui.Text(c, att.Name).FontSize(12).MaxLines(1)
+							if i == len(w.attachments)-1 {
+								if ui.Button(c, "清空").Key("clear-attachments").Padding(1, 5).Clicked() {
+									w.clearAttachments(true)
+								}
+							}
+						})
+					}
+				})
+			}
+			ph := "输入消息，@ 引用文件，/ 触发命令，Enter 发送…"
 			if streaming {
 				ph = "回复进行中，输入可插队发送，Esc 停止…"
 			} else if disabled {
 				ph = "先选择或新建一个会话…"
 			}
 			c.Key(fmt.Sprintf("composer-%d", w.composerKey))
-			ui.TextArea(c, &w.draft).
+			area := ui.TextArea(c, &w.draft).
 				Placeholder(ph).
 				Label("消息输入框").
 				Lines(1, 8).
 				FillWidth().
 				Disabled(disabled).
+				OnPaste(w.handleComposerPaste).
 				OnTextKey(func(k ui.TextKey) bool {
 					switch {
 					case k.Key == ui.KeyEnter && k.Mods == 0:
-						if strings.TrimSpace(k.Text()) != "" {
+						if strings.TrimSpace(k.Text()) != "" || (!streaming && len(w.attachments) > 0) {
 							w.submitText(k.Text())
 							k.SetText("")
 						}
 						return true
-					case k.Key == ui.KeyEscape && k.Mods == 0 && streaming:
-						w.abortTurn()
-						return true
+					case k.Key == ui.KeyEscape && k.Mods == 0:
+						if w.composerTrigger != nil {
+							w.composerTrigger = nil
+							w.mentionResults = nil
+							return true
+						}
+						if streaming {
+							w.abortTurn()
+							return true
+						}
 					}
 					return false
 				})
+			if area.Changed() {
+				w.updateComposerTrigger()
+			}
 
-			ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-				hint := "Enter 发送 · Shift+Enter 换行"
-				if streaming {
-					hint = "Enter 插队 · Esc 停止"
-				}
-				ui.Text(c, hint).FontSize(11.5).TextColor(t.TextMuted)
-				ui.Spacer(c)
-				if streaming {
-					if ui.Button(c, "停止").Key("stop-turn").
-						Background(pal.DangerSolid).TextColor(t.AccentText).
-						Padding(5, 12).Clicked() {
-						w.abortTurn()
-					}
-				}
-				sendLabel := "发送"
-				if streaming {
-					sendLabel = "插队"
-				}
-				if ui.PrimaryButton(c, sendLabel).Key("send-btn").
-					Disabled(disabled || strings.TrimSpace(w.draft) == "").
-					Padding(5, 14).Clicked() {
-					w.submitText(w.draft)
-				}
-			})
+			w.viewComposerControls(c, pal, streaming, disabled)
 		})
 	})
 }

@@ -14,11 +14,15 @@ type ModelRef struct {
 }
 
 type ModelMetadata struct {
-	Provider      string `json:"provider"`
-	ID            string `json:"id"`
-	Name          string `json:"name,omitempty"`
-	ContextWindow int    `json:"contextWindow,omitempty"`
-	Reasoning     bool   `json:"reasoning,omitempty"`
+	Provider                string   `json:"provider"`
+	ID                      string   `json:"id"`
+	Name                    string   `json:"name,omitempty"`
+	API                     string   `json:"api,omitempty"`
+	ContextWindow           int      `json:"contextWindow,omitempty"`
+	MaxTokens               int      `json:"maxTokens,omitempty"`
+	Reasoning               bool     `json:"reasoning,omitempty"`
+	SupportedThinkingLevels []string `json:"supportedThinkingLevels,omitempty"`
+	Authenticated           bool     `json:"authenticated,omitempty"`
 }
 
 type DefaultModelView struct {
@@ -89,17 +93,17 @@ type Usage struct {
 }
 
 type SystemEvent struct {
-	Kind          string        `json:"kind"`
-	Model         *ModelRef     `json:"model,omitempty"`
+	Kind          string          `json:"kind"`
+	Model         *ModelRef       `json:"model,omitempty"`
 	Previous      json.RawMessage `json:"previous,omitempty"`
-	ThinkingLevel string        `json:"thinkingLevel,omitempty"`
-	TokensBefore  int           `json:"tokensBefore,omitempty"`
-	Summary       string        `json:"summary,omitempty"`
-	CustomType    string        `json:"customType,omitempty"`
-	Content       []ContentPart `json:"content,omitempty"`
-	ErrorMessage  string        `json:"errorMessage,omitempty"`
-	Level         string        `json:"level,omitempty"`
-	Message       string        `json:"message,omitempty"`
+	ThinkingLevel string          `json:"thinkingLevel,omitempty"`
+	TokensBefore  int             `json:"tokensBefore,omitempty"`
+	Summary       string          `json:"summary,omitempty"`
+	CustomType    string          `json:"customType,omitempty"`
+	Content       []ContentPart   `json:"content,omitempty"`
+	ErrorMessage  string          `json:"errorMessage,omitempty"`
+	Level         string          `json:"level,omitempty"`
+	Message       string          `json:"message,omitempty"`
 }
 
 type TaskInfo struct {
@@ -209,12 +213,14 @@ type ProtocolError struct {
 }
 
 type ServerEvent struct {
-	Type      string                  `json:"type"`
-	Snapshot  json.RawMessage         `json:"snapshot,omitempty"`
-	SessionID string                  `json:"sessionId,omitempty"`
-	Progress  *TranscriptProgress     `json:"progress,omitempty"`
-	Request   *ExtensionUIRequest     `json:"request,omitempty"`
-	Changes   map[string]*WorkspaceGit `json:"changes,omitempty"`
+	Type        string                   `json:"type"`
+	Snapshot    json.RawMessage          `json:"snapshot,omitempty"`
+	SessionID   string                   `json:"sessionId,omitempty"`
+	Progress    *TranscriptProgress      `json:"progress,omitempty"`
+	Request     *ExtensionUIRequest      `json:"request,omitempty"`
+	Changes     map[string]*WorkspaceGit `json:"changes,omitempty"`
+	Archives    map[string]int64         `json:"archives,omitempty"`
+	Preferences map[string]any           `json:"preferences,omitempty"`
 }
 
 type CommandResult struct {
@@ -245,4 +251,90 @@ type TranscriptPageResponse struct {
 	HasMore      bool             `json:"hasMore,omitempty"`
 	Version      string           `json:"version,omitempty"`
 	ExternalTurn bool             `json:"externalTurn,omitempty"`
+}
+
+type ContextUsageEstimate struct {
+	Used         int `json:"used"`
+	Window       int `json:"window"`
+	McpToolCount int `json:"mcpToolCount"`
+}
+
+type ContextUsageResponse struct {
+	Usage *ContextUsageEstimate `json:"usage"`
+}
+
+type FileSearchEntry struct {
+	Path string `json:"path"`
+	Kind string `json:"kind"`
+}
+
+type FileSearchResponse struct {
+	Entries []FileSearchEntry `json:"entries"`
+}
+
+type ComposerCommand struct {
+	Name         string `json:"name"`
+	Description  string `json:"description"`
+	ArgumentHint string `json:"argumentHint,omitempty"`
+}
+
+type WorkspaceCommandsResponse struct {
+	Ready   bool              `json:"ready"`
+	Skills  []ComposerCommand `json:"skills"`
+	Prompts []ComposerCommand `json:"prompts"`
+}
+
+type SessionArchivesResponse struct {
+	Archives map[string]int64 `json:"archives"`
+	Exists   bool             `json:"exists"`
+}
+
+type StageAttachmentResponse struct {
+	ID string `json:"id"`
+}
+
+type GitDiffFile struct {
+	Path      string `json:"path"`
+	Added     *int   `json:"added"`
+	Deleted   *int   `json:"deleted"`
+	Untracked bool   `json:"untracked"`
+}
+
+type GitDiff struct {
+	Branch string        `json:"branch"`
+	Base   *string       `json:"base"`
+	Ahead  int           `json:"ahead"`
+	Behind int           `json:"behind"`
+	Files  []GitDiffFile `json:"files"`
+}
+
+type GitDiffResponse struct {
+	Diff *GitDiff `json:"diff"`
+}
+
+type DirectoryEntry struct {
+	Name string `json:"name"`
+	Kind string `json:"kind"`
+}
+
+type DirectoryListResponse struct {
+	Entries []DirectoryEntry `json:"entries"`
+}
+
+type FileTextResponse struct {
+	Content  string `json:"content,omitempty"`
+	Size     int64  `json:"size"`
+	Binary   bool   `json:"binary"`
+	TooLarge bool   `json:"tooLarge"`
+}
+
+type ContentSearchMatch struct {
+	Path string `json:"path"`
+	Line int    `json:"line"`
+	Text string `json:"text"`
+}
+
+type ContentSearchResponse struct {
+	Matches   []ContentSearchMatch `json:"matches"`
+	Truncated bool                 `json:"truncated"`
 }

@@ -21,8 +21,17 @@ type fakeGatewayClient struct {
 	onDisconnect func(error)
 
 	prompts          []string
+	promptBatches    []string
 	steers           []string
 	aborts           int
+	compacts         int
+	reloads          int
+	lastModel        ModelRef
+	lastThinking     string
+	renamedTo        string
+	archives         map[string]int64
+	searchFiles      []FileSearchEntry
+	stagedCount      int
 	recordedAskID    string
 	recordedAnswers  []AskAnswer
 	extResponses     []ExtensionUIResponse
@@ -78,10 +87,96 @@ func (f *fakeGatewayClient) AttachSession(_ context.Context, sessionID string, _
 
 func (f *fakeGatewayClient) DetachSession(_ context.Context, _ string) error { return nil }
 
-func (f *fakeGatewayClient) Prompt(_ context.Context, sessionID, message string) (*SessionSnapshot, error) {
+func (f *fakeGatewayClient) SessionArchives(_ context.Context) (map[string]int64, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.archives == nil {
+		return map[string]int64{}, nil
+	}
+	out := make(map[string]int64, len(f.archives))
+	for k, v := range f.archives {
+		out[k] = v
+	}
+	return out, nil
+}
+
+func (f *fakeGatewayClient) PatchSessionArchives(_ context.Context, archive, unarchive []string) (map[string]int64, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.archives == nil {
+		f.archives = map[string]int64{}
+	}
+	for _, id := range archive {
+		f.archives[id] = time.Now().UnixMilli()
+	}
+	for _, id := range unarchive {
+		delete(f.archives, id)
+	}
+	out := make(map[string]int64, len(f.archives))
+	for k, v := range f.archives {
+		out[k] = v
+	}
+	return out, nil
+}
+
+func (f *fakeGatewayClient) RenameSession(_ context.Context, _ string, name string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.renamedTo = name
+	return nil
+}
+
+func (f *fakeGatewayClient) DeleteSession(_ context.Context, id string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	delete(f.sessions, id)
+	return nil
+}
+
+func (f *fakeGatewayClient) ContextUsage(_ context.Context, _ string) (*ContextUsageEstimate, error) {
+	return &ContextUsageEstimate{Used: 18000, Window: 200000}, nil
+}
+
+func (f *fakeGatewayClient) SearchFiles(_ context.Context, _, _ string) ([]FileSearchEntry, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return append([]FileSearchEntry(nil), f.searchFiles...), nil
+}
+
+func (f *fakeGatewayClient) WorkspaceCommands(_ context.Context, _, _ string) (*WorkspaceCommandsResponse, error) {
+	return &WorkspaceCommandsResponse{Ready: true}, nil
+}
+
+func (f *fakeGatewayClient) StageAttachment(_ context.Context, _, _, _ string, _ []byte) (string, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.stagedCount++
+	return fmt.Sprintf("att-%d", f.stagedCount), nil
+}
+
+func (f *fakeGatewayClient) DiscardAttachments(_ context.Context, _ string) error { return nil }
+
+func (f *fakeGatewayClient) GitDiff(_ context.Context, _ string) (*GitDiff, error) { return nil, nil }
+
+func (f *fakeGatewayClient) ListDirectory(_ context.Context, _, _ string) ([]DirectoryEntry, error) {
+	return nil, nil
+}
+
+func (f *fakeGatewayClient) ReadFileText(_ context.Context, _, _ string) (*FileTextResponse, error) {
+	return &FileTextResponse{}, nil
+}
+
+func (f *fakeGatewayClient) SearchContent(_ context.Context, _, _ string) (*ContentSearchResponse, error) {
+	return &ContentSearchResponse{}, nil
+}
+
+func (f *fakeGatewayClient) DoJSON(_ context.Context, _, _ string, _ any, _ any) error { return nil }
+
+func (f *fakeGatewayClient) Prompt(_ context.Context, sessionID, message, attachmentBatch string) (*SessionSnapshot, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.prompts = append(f.prompts, message)
+	f.promptBatches = append(f.promptBatches, attachmentBatch)
 	snap := f.sessions[sessionID]
 	snap.Revision++
 	snap.Transcript = append(snap.Transcript, TranscriptItem{
@@ -109,6 +204,44 @@ func (f *fakeGatewayClient) Abort(_ context.Context, sessionID string) (*Session
 	snap.Phase = "idle"
 	snap.Revision++
 	f.sessions[sessionID] = snap
+	return &snap, nil
+}
+
+func (f *fakeGatewayClient) SetModel(_ context.Context, sessionID string, model ModelRef) (*SessionSnapshot, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.lastModel = model
+	snap := f.sessions[sessionID]
+	snap.Model = model
+	snap.Revision++
+	f.sessions[sessionID] = snap
+	return &snap, nil
+}
+
+func (f *fakeGatewayClient) SetThinkingLevel(_ context.Context, sessionID, level string) (*SessionSnapshot, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.lastThinking = level
+	snap := f.sessions[sessionID]
+	snap.ThinkingLevel = level
+	snap.Revision++
+	f.sessions[sessionID] = snap
+	return &snap, nil
+}
+
+func (f *fakeGatewayClient) Compact(_ context.Context, sessionID, _ string) (*SessionSnapshot, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.compacts++
+	snap := f.sessions[sessionID]
+	return &snap, nil
+}
+
+func (f *fakeGatewayClient) Reload(_ context.Context, sessionID string) (*SessionSnapshot, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.reloads++
+	snap := f.sessions[sessionID]
 	return &snap, nil
 }
 
@@ -397,6 +530,98 @@ func TestWorkbenchAskQuestionBoardAndExtensionDialog(t *testing.T) {
 		client.mu.Lock()
 		defer client.mu.Unlock()
 		return len(client.extResponses) == 1 && client.extResponses[0].Confirmed != nil && *client.extResponses[0].Confirmed
+	})
+}
+
+func TestComposerMentionsSlashModelAndAttachments(t *testing.T) {
+	client := &fakeGatewayClient{
+		serverSnap: ServerSnapshot{
+			ServerID: "srv-1",
+			Sessions: []SessionMetadata{
+				{ID: "s1", SessionName: "工作台", Cwd: `G:\AICode\pig-mygo`, UpdatedAt: 100},
+			},
+			Models: []ModelMetadata{
+				{Provider: "anthropic", ID: "claude-sonnet-4", Authenticated: true, Reasoning: true, SupportedThinkingLevels: []string{"off", "medium", "high"}},
+				{Provider: "openai", ID: "gpt-5", Authenticated: true, Reasoning: true, SupportedThinkingLevels: []string{"off", "high"}},
+			},
+		},
+		sessions: map[string]SessionSnapshot{
+			"s1": {
+				ID:            "s1",
+				Name:          "工作台",
+				Cwd:           `G:\AICode\pig-mygo`,
+				Phase:         "idle",
+				Model:         ModelRef{Provider: "anthropic", ID: "claude-sonnet-4"},
+				ThinkingLevel: "medium",
+				Revision:      1,
+			},
+		},
+		searchFiles: []FileSearchEntry{
+			{Path: "apps/desktop/main.go", Kind: "file"},
+		},
+	}
+
+	wb := NewWorkbench(WorkbenchOptions{Client: client})
+	wb.connected = true
+	wb.applyServerSnapshot(client.serverSnap)
+	wb.activeSessionID = "s1"
+	wb.applySessionSnapshot(client.sessions["s1"])
+
+	tt := ui.NewTester(wb.View, 1180, 760)
+	if err := tt.Click("anthropic/claude-sonnet-4"); err != nil {
+		t.Fatalf("open model picker: %v", err)
+	}
+	if err := tt.Click("openai/gpt-5"); err != nil {
+		t.Fatalf("select gpt-5: %v", err)
+	}
+	waitUntil(t, func() bool {
+		client.mu.Lock()
+		defer client.mu.Unlock()
+		return client.lastModel.ID == "gpt-5"
+	})
+
+	if err := tt.Click("消息输入框"); err != nil {
+		t.Fatalf("focus composer: %v", err)
+	}
+	tt.Type("看看 @main")
+	waitUntil(t, func() bool {
+		tt.Frame()
+		return tt.HasText("apps/desktop/main.go")
+	})
+	if err := tt.Click("apps/desktop/main.go"); err != nil {
+		t.Fatalf("pick mention: %v", err)
+	}
+	if wb.draft != "看看 @apps/desktop/main.go " {
+		t.Fatalf("unexpected draft after mention pick: %q", wb.draft)
+	}
+
+	wb.stageBytes("shot.png", "image/png", []byte{1, 2, 3, 4})
+	waitUntil(t, func() bool {
+		tt.Frame()
+		return tt.HasText("shot.png")
+	})
+	if err := tt.Click("发送"); err != nil {
+		t.Fatalf("send with attachment: %v", err)
+	}
+	waitUntil(t, func() bool {
+		client.mu.Lock()
+		defer client.mu.Unlock()
+		return len(client.prompts) == 1 && client.promptBatches[0] != ""
+	})
+
+	wb.draft = "/comp"
+	wb.updateComposerTrigger()
+	tt.Frame()
+	if !tt.HasText("/compact") {
+		t.Fatalf("expected /compact slash candidate, got %v", tt.Texts())
+	}
+	if err := tt.Click("/compact"); err != nil {
+		t.Fatalf("click /compact: %v", err)
+	}
+	waitUntil(t, func() bool {
+		client.mu.Lock()
+		defer client.mu.Unlock()
+		return client.compacts == 1
 	})
 }
 

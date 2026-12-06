@@ -1,10 +1,12 @@
 package nativeui
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
 	"strings"
@@ -19,15 +21,33 @@ type GatewayClient interface {
 	Connect(ctx context.Context) (*ServerSnapshot, error)
 	Close() error
 	SessionCards(ctx context.Context) ([]SessionCard, error)
+	SessionArchives(ctx context.Context) (map[string]int64, error)
+	PatchSessionArchives(ctx context.Context, archive, unarchive []string) (map[string]int64, error)
+	RenameSession(ctx context.Context, id, name string) error
+	DeleteSession(ctx context.Context, id string) error
 	TranscriptPage(ctx context.Context, sessionID string) (*TranscriptPageResponse, error)
+	ContextUsage(ctx context.Context, sessionID string) (*ContextUsageEstimate, error)
+	SearchFiles(ctx context.Context, cwd, query string) ([]FileSearchEntry, error)
+	WorkspaceCommands(ctx context.Context, cwd, sessionID string) (*WorkspaceCommandsResponse, error)
+	StageAttachment(ctx context.Context, batch, name, mimeType string, data []byte) (string, error)
+	DiscardAttachments(ctx context.Context, batch string) error
+	GitDiff(ctx context.Context, cwd string) (*GitDiff, error)
+	ListDirectory(ctx context.Context, cwd, relPath string) ([]DirectoryEntry, error)
+	ReadFileText(ctx context.Context, cwd, relPath string) (*FileTextResponse, error)
+	SearchContent(ctx context.Context, cwd, query string) (*ContentSearchResponse, error)
 	CreateSession(ctx context.Context, cwd string) (*SessionSnapshot, error)
 	AttachSession(ctx context.Context, sessionID string, takeover bool) (*SessionSnapshot, error)
 	DetachSession(ctx context.Context, sessionID string) error
-	Prompt(ctx context.Context, sessionID, message string) (*SessionSnapshot, error)
+	Prompt(ctx context.Context, sessionID, message, attachmentBatch string) (*SessionSnapshot, error)
 	Steer(ctx context.Context, sessionID, message string) (*SessionSnapshot, error)
 	Abort(ctx context.Context, sessionID string) (*SessionSnapshot, error)
+	SetModel(ctx context.Context, sessionID string, model ModelRef) (*SessionSnapshot, error)
+	SetThinkingLevel(ctx context.Context, sessionID, level string) (*SessionSnapshot, error)
+	Compact(ctx context.Context, sessionID, instructions string) (*SessionSnapshot, error)
+	Reload(ctx context.Context, sessionID string) (*SessionSnapshot, error)
 	RecordAskAnswers(ctx context.Context, sessionID, toolCallID string, answers []AskAnswer) (*SessionSnapshot, error)
 	RespondExtensionUI(ctx context.Context, sessionID string, resp ExtensionUIResponse) error
+	DoJSON(ctx context.Context, method, path string, body any, out any) error
 	OnEvent(fn func(ServerEvent))
 	OnDisconnect(fn func(error))
 }
@@ -56,7 +76,7 @@ func NewWSGatewayClient(origin, token string) *WSGatewayClient {
 		origin: strings.TrimRight(origin, "/"),
 		token:  token,
 		httpClient: &http.Client{
-			Timeout: 15 * time.Second,
+			Timeout: 20 * time.Second,
 		},
 		pending: make(map[string]*pendingCall),
 	}
@@ -264,10 +284,21 @@ func (c *WSGatewayClient) request(ctx context.Context, command map[string]any) (
 	}
 }
 
-func (c *WSGatewayClient) getJSON(ctx context.Context, path string, out any) error {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.origin+path, nil)
+func (c *WSGatewayClient) DoJSON(ctx context.Context, method, path string, body any, out any) error {
+	var bodyReader io.Reader
+	if body != nil {
+		raw, err := json.Marshal(body)
+		if err != nil {
+			return err
+		}
+		bodyReader = bytes.NewReader(raw)
+	}
+	req, err := http.NewRequestWithContext(ctx, method, c.origin+path, bodyReader)
 	if err != nil {
 		return err
+	}
+	if body != nil {
+		req.Header.Set("Content-Type", "application/json")
 	}
 	if c.token != "" {
 		req.Header.Set("Authorization", "Bearer "+c.token)
@@ -278,23 +309,165 @@ func (c *WSGatewayClient) getJSON(ctx context.Context, path string, out any) err
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode >= 400 {
-		return fmt.Errorf("gateway http %d on %s", resp.StatusCode, path)
+		msgBytes, _ := io.ReadAll(io.LimitReader(resp.Body, 2048))
+		return fmt.Errorf("gateway http %d on %s: %s", resp.StatusCode, path, strings.TrimSpace(string(msgBytes)))
+	}
+	if out == nil {
+		return nil
 	}
 	return json.NewDecoder(resp.Body).Decode(out)
 }
 
 func (c *WSGatewayClient) SessionCards(ctx context.Context) ([]SessionCard, error) {
 	var resp SessionCardsResponse
-	if err := c.getJSON(ctx, "/api/v1/platform/session-cards", &resp); err != nil {
+	if err := c.DoJSON(ctx, http.MethodGet, "/api/v1/platform/session-cards", nil, &resp); err != nil {
 		return nil, err
 	}
 	return resp.Cards, nil
 }
 
+func (c *WSGatewayClient) SessionArchives(ctx context.Context) (map[string]int64, error) {
+	var resp SessionArchivesResponse
+	if err := c.DoJSON(ctx, http.MethodGet, "/api/v1/platform/session-archives", nil, &resp); err != nil {
+		return nil, err
+	}
+	if resp.Archives == nil {
+		return map[string]int64{}, nil
+	}
+	return resp.Archives, nil
+}
+
+func (c *WSGatewayClient) PatchSessionArchives(ctx context.Context, archive, unarchive []string) (map[string]int64, error) {
+	patch := map[string]any{}
+	if len(archive) > 0 {
+		patch["archive"] = archive
+	}
+	if len(unarchive) > 0 {
+		patch["unarchive"] = unarchive
+	}
+	var resp SessionArchivesResponse
+	if err := c.DoJSON(ctx, http.MethodPatch, "/api/v1/platform/session-archives", patch, &resp); err != nil {
+		return nil, err
+	}
+	return resp.Archives, nil
+}
+
+func (c *WSGatewayClient) RenameSession(ctx context.Context, id, name string) error {
+	return c.DoJSON(ctx, http.MethodPost, "/api/v1/platform/rename-session", map[string]string{
+		"id":   id,
+		"name": name,
+	}, nil)
+}
+
+func (c *WSGatewayClient) DeleteSession(ctx context.Context, id string) error {
+	return c.DoJSON(ctx, http.MethodPost, "/api/v1/platform/delete-session", map[string]string{
+		"id": id,
+	}, nil)
+}
+
 func (c *WSGatewayClient) TranscriptPage(ctx context.Context, sessionID string) (*TranscriptPageResponse, error) {
 	var resp TranscriptPageResponse
 	path := "/api/v1/platform/transcript?sessionId=" + url.QueryEscape(sessionID)
-	if err := c.getJSON(ctx, path, &resp); err != nil {
+	if err := c.DoJSON(ctx, http.MethodGet, path, nil, &resp); err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}
+
+func (c *WSGatewayClient) ContextUsage(ctx context.Context, sessionID string) (*ContextUsageEstimate, error) {
+	var resp ContextUsageResponse
+	path := "/api/v1/platform/context-usage?sessionId=" + url.QueryEscape(sessionID)
+	if err := c.DoJSON(ctx, http.MethodGet, path, nil, &resp); err != nil {
+		return nil, err
+	}
+	return resp.Usage, nil
+}
+
+func (c *WSGatewayClient) SearchFiles(ctx context.Context, cwd, query string) ([]FileSearchEntry, error) {
+	var resp FileSearchResponse
+	path := fmt.Sprintf("/api/v1/platform/files?cwd=%s&q=%s", url.QueryEscape(cwd), url.QueryEscape(query))
+	if err := c.DoJSON(ctx, http.MethodGet, path, nil, &resp); err != nil {
+		return nil, err
+	}
+	return resp.Entries, nil
+}
+
+func (c *WSGatewayClient) WorkspaceCommands(ctx context.Context, cwd, sessionID string) (*WorkspaceCommandsResponse, error) {
+	var resp WorkspaceCommandsResponse
+	path := fmt.Sprintf("/api/v1/platform/skills?cwd=%s", url.QueryEscape(cwd))
+	if sessionID != "" {
+		path += "&sessionId=" + url.QueryEscape(sessionID)
+	}
+	if err := c.DoJSON(ctx, http.MethodGet, path, nil, &resp); err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}
+
+func (c *WSGatewayClient) StageAttachment(ctx context.Context, batch, name, mimeType string, data []byte) (string, error) {
+	path := fmt.Sprintf("/api/v1/platform/attachments/stage?batch=%s&name=%s&mimeType=%s",
+		url.QueryEscape(batch), url.QueryEscape(name), url.QueryEscape(mimeType))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.origin+path, bytes.NewReader(data))
+	if err != nil {
+		return "", err
+	}
+	req.Header.Set("Content-Type", mimeType)
+	if c.token != "" {
+		req.Header.Set("Authorization", "Bearer "+c.token)
+	}
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode >= 400 {
+		msgBytes, _ := io.ReadAll(io.LimitReader(resp.Body, 1024))
+		return "", fmt.Errorf("stage attachment http %d: %s", resp.StatusCode, strings.TrimSpace(string(msgBytes)))
+	}
+	var out StageAttachmentResponse
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+		return "", err
+	}
+	return out.ID, nil
+}
+
+func (c *WSGatewayClient) DiscardAttachments(ctx context.Context, batch string) error {
+	return c.DoJSON(ctx, http.MethodPost, "/api/v1/platform/attachments/discard", map[string]string{
+		"batch": batch,
+	}, nil)
+}
+
+func (c *WSGatewayClient) GitDiff(ctx context.Context, cwd string) (*GitDiff, error) {
+	var resp GitDiffResponse
+	path := "/api/v1/platform/git/diff?cwd=" + url.QueryEscape(cwd)
+	if err := c.DoJSON(ctx, http.MethodGet, path, nil, &resp); err != nil {
+		return nil, err
+	}
+	return resp.Diff, nil
+}
+
+func (c *WSGatewayClient) ListDirectory(ctx context.Context, cwd, relPath string) ([]DirectoryEntry, error) {
+	var resp DirectoryListResponse
+	path := fmt.Sprintf("/api/v1/platform/fs/list?cwd=%s&path=%s", url.QueryEscape(cwd), url.QueryEscape(relPath))
+	if err := c.DoJSON(ctx, http.MethodGet, path, nil, &resp); err != nil {
+		return nil, err
+	}
+	return resp.Entries, nil
+}
+
+func (c *WSGatewayClient) ReadFileText(ctx context.Context, cwd, relPath string) (*FileTextResponse, error) {
+	var resp FileTextResponse
+	path := fmt.Sprintf("/api/v1/platform/fs/text?cwd=%s&path=%s", url.QueryEscape(cwd), url.QueryEscape(relPath))
+	if err := c.DoJSON(ctx, http.MethodGet, path, nil, &resp); err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}
+
+func (c *WSGatewayClient) SearchContent(ctx context.Context, cwd, query string) (*ContentSearchResponse, error) {
+	var resp ContentSearchResponse
+	path := fmt.Sprintf("/api/v1/platform/fs/search?cwd=%s&q=%s", url.QueryEscape(cwd), url.QueryEscape(query))
+	if err := c.DoJSON(ctx, http.MethodGet, path, nil, &resp); err != nil {
 		return nil, err
 	}
 	return &resp, nil
@@ -335,12 +508,16 @@ func (c *WSGatewayClient) DetachSession(ctx context.Context, sessionID string) e
 	return err
 }
 
-func (c *WSGatewayClient) Prompt(ctx context.Context, sessionID, message string) (*SessionSnapshot, error) {
-	res, err := c.request(ctx, map[string]any{
+func (c *WSGatewayClient) Prompt(ctx context.Context, sessionID, message, attachmentBatch string) (*SessionSnapshot, error) {
+	cmd := map[string]any{
 		"command":   "prompt",
 		"sessionId": sessionID,
 		"message":   message,
-	})
+	}
+	if attachmentBatch != "" {
+		cmd["attachmentBatch"] = attachmentBatch
+	}
+	res, err := c.request(ctx, cmd)
 	if err != nil {
 		return nil, err
 	}
@@ -368,6 +545,68 @@ func (c *WSGatewayClient) Steer(ctx context.Context, sessionID, message string) 
 func (c *WSGatewayClient) Abort(ctx context.Context, sessionID string) (*SessionSnapshot, error) {
 	res, err := c.request(ctx, map[string]any{
 		"command":   "abort",
+		"sessionId": sessionID,
+	})
+	if err != nil {
+		return nil, err
+	}
+	if res == nil {
+		return nil, nil
+	}
+	return res.Session, nil
+}
+
+func (c *WSGatewayClient) SetModel(ctx context.Context, sessionID string, model ModelRef) (*SessionSnapshot, error) {
+	res, err := c.request(ctx, map[string]any{
+		"command":   "set_model",
+		"sessionId": sessionID,
+		"model":     model,
+	})
+	if err != nil {
+		return nil, err
+	}
+	if res == nil {
+		return nil, nil
+	}
+	return res.Session, nil
+}
+
+func (c *WSGatewayClient) SetThinkingLevel(ctx context.Context, sessionID, level string) (*SessionSnapshot, error) {
+	res, err := c.request(ctx, map[string]any{
+		"command":   "set_thinking_level",
+		"sessionId": sessionID,
+		"level":     level,
+	})
+	if err != nil {
+		return nil, err
+	}
+	if res == nil {
+		return nil, nil
+	}
+	return res.Session, nil
+}
+
+func (c *WSGatewayClient) Compact(ctx context.Context, sessionID, instructions string) (*SessionSnapshot, error) {
+	cmd := map[string]any{
+		"command":   "compact",
+		"sessionId": sessionID,
+	}
+	if strings.TrimSpace(instructions) != "" {
+		cmd["instructions"] = instructions
+	}
+	res, err := c.request(ctx, cmd)
+	if err != nil {
+		return nil, err
+	}
+	if res == nil {
+		return nil, nil
+	}
+	return res.Session, nil
+}
+
+func (c *WSGatewayClient) Reload(ctx context.Context, sessionID string) (*SessionSnapshot, error) {
+	res, err := c.request(ctx, map[string]any{
+		"command":   "reload",
 		"sessionId": sessionID,
 	})
 	if err != nil {

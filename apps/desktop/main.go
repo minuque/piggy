@@ -252,6 +252,14 @@ func (a *AppController) createWindow(targetURL string) {
 	}
 }
 
+func (a *AppController) pickFiles() ([]string, error) {
+	return mygo.Dialog.Open(mygo.OpenDialogOptions{
+		Parent:   a.window(),
+		Title:    "选择附件",
+		Multiple: true,
+	})
+}
+
 func (a *AppController) createNativeWindow(origin, token string) *nativeui.Workbench {
 	cwd, _ := os.Getwd()
 	var client nativeui.GatewayClient
@@ -261,6 +269,7 @@ func (a *AppController) createNativeWindow(origin, token string) *nativeui.Workb
 	wb := nativeui.NewWorkbench(nativeui.WorkbenchOptions{
 		Client:        client,
 		PickDirectory: a.pickDirectory,
+		PickFiles:     a.pickFiles,
 		OpenExternal: func(raw string) {
 			if validateExternalURL(raw) {
 				_ = mygo.Shell.OpenExternal(raw)
