@@ -1,0 +1,423 @@
+import assert from "node:assert/strict"
+import { spawn } from "node:child_process"
+import { existsSync } from "node:fs"
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
+import net from "node:net"
+import { tmpdir } from "node:os"
+import { join, resolve } from "node:path"
+
+import { ModelRuntime } from "@earendil-works/pi-coding-agent"
+
+import {
+  fauxAssistantMessage,
+  fauxProvider,
+  fauxText,
+  fauxThinking,
+  fauxToolCall,
+} from "../../packages/gateway/node_modules/@earendil-works/pi-ai/dist/providers/faux.js"
+import { Gateway } from "../../packages/gateway/dist/index.js"
+import { run } from "../run.mjs"
+
+export { fauxAssistantMessage, fauxText, fauxThinking, fauxToolCall }
+
+export const root = resolve(import.meta.dirname, "../..")
+export const desktopDir = join(root, "apps/desktop")
+export const gatewayEntry = join(root, "packages/gateway/dist/desktop-entry.js")
+
+export const FAUX_MODEL = { provider: "faux", id: "faux-1" }
+
+export function sleep(ms) {
+  return new Promise((resolveSleep) => setTimeout(resolveSleep, ms))
+}
+
+export function getFreePort() {
+  return new Promise((resolvePort, reject) => {
+    const srv = net.createServer()
+    srv.once("error", reject)
+    srv.listen(0, "127.0.0.1", () => {
+      const addr = srv.address()
+      const port = typeof addr === "object" && addr ? addr.port : 0
+      srv.close(() => resolvePort(port))
+    })
+  })
+}
+
+export function ensureArtifacts(workDir) {
+  if (!existsSync(gatewayEntry)) {
+    run("pnpm", ["--filter", "@pig/gateway", "build"], { cwd: root })
+  }
+  const binPath = join(workDir, process.platform === "win32" ? "pig-e2e.exe" : "pig-e2e")
+  run("go", ["build", "-tags", "e2e", "-o", binPath, "."], {
+    cwd: desktopDir,
+    env: { ...process.env, CGO_ENABLED: "0" },
+  })
+  return binPath
+}
+
+function connectTCP(port) {
+  return new Promise((resolveSock, reject) => {
+    const sock = net.createConnection({ host: "127.0.0.1", port })
+    sock.once("connect", () => resolveSock(sock))
+    sock.once("error", reject)
+  })
+}
+
+function createRPC(socket) {
+  let nextId = 1
+  let buffer = ""
+  const pending = new Map()
+
+  socket.on("data", (chunk) => {
+    buffer += chunk.toString("utf8")
+    let idx = buffer.indexOf("\n")
+
+    while (idx >= 0) {
+      const line = buffer.slice(0, idx).trim()
+      buffer = buffer.slice(idx + 1)
+      idx = buffer.indexOf("\n")
+
+      if (!line) continue
+      const msg = JSON.parse(line)
+      const entry = pending.get(msg.id)
+
+      if (entry) {
+        pending.delete(msg.id)
+        if (msg.error) entry.reject(new Error(`${msg.error.code}: ${msg.error.message}`))
+        else entry.resolve(msg.result)
+      }
+    }
+  })
+
+  return (method, params = {}) =>
+    new Promise((resolveCall, rejectCall) => {
+      const id = nextId++
+      pending.set(id, { resolve: resolveCall, reject: rejectCall })
+      socket.write(`${JSON.stringify({ id, method, params })}\n`)
+    })
+}
+
+async function waitForAutomation(child, port, timeoutMs) {
+  const deadline = performance.now() + timeoutMs
+
+  while (performance.now() < deadline) {
+    if (child.exitCode !== null) throw new Error(`native binary exited early (${child.exitCode})`)
+
+    try {
+      return await connectTCP(port)
+    } catch {
+      await sleep(50)
+    }
+  }
+
+  throw new Error(`timeout waiting for automation port ${port}`)
+}
+
+function killProcessTree(pid) {
+  if (!pid) return
+
+  if (process.platform === "win32") {
+    spawn("taskkill", ["/pid", String(pid), "/T", "/F"], { stdio: "ignore", windowsHide: true })
+  } else {
+    try {
+      process.kill(pid, "SIGTERM")
+    } catch {}
+  }
+}
+
+export function createDriver(call, windowId) {
+  const getNodes = async () => {
+    const tree = await call("tree", { window: windowId })
+    return tree.nodes ?? []
+  }
+
+  const getTexts = async () => {
+    const nodes = await getNodes()
+    return nodes.flatMap((n) => [n.label, n.value].filter(Boolean))
+  }
+
+  const waitForText = async (match, timeoutMs = 15_000) => {
+    const deadline = performance.now() + timeoutMs
+    let lastTexts = []
+
+    while (performance.now() < deadline) {
+      lastTexts = await getTexts()
+      if (
+        lastTexts.some((text) =>
+          typeof match === "string" ? text.includes(match) : match.test(text),
+        )
+      ) {
+        return lastTexts
+      }
+      await sleep(80)
+    }
+
+    throw new Error(
+      `timeout waiting for text ${String(match)}; visible: ${JSON.stringify(lastTexts)}`,
+    )
+  }
+
+  const waitForNoText = async (match, timeoutMs = 10_000) => {
+    const deadline = performance.now() + timeoutMs
+    let lastTexts = []
+
+    while (performance.now() < deadline) {
+      lastTexts = await getTexts()
+      if (
+        !lastTexts.some((text) =>
+          typeof match === "string" ? text.includes(match) : match.test(text),
+        )
+      ) {
+        return
+      }
+      await sleep(80)
+    }
+
+    throw new Error(
+      `timeout waiting for text to disappear: ${String(match)}; visible: ${JSON.stringify(lastTexts.slice(0, 40))}`,
+    )
+  }
+
+  const waitForNoKey = async (key, timeoutMs = 10_000) => {
+    const deadline = performance.now() + timeoutMs
+
+    while (performance.now() < deadline) {
+      const nodes = await getNodes()
+      if (!nodes.some((n) => n.key === key)) return
+      await sleep(80)
+    }
+
+    throw new Error(`timeout waiting for key to disappear: ${key}`)
+  }
+
+  const waitForKey = async (key, timeoutMs = 10_000) => {
+    const deadline = performance.now() + timeoutMs
+
+    while (performance.now() < deadline) {
+      const nodes = await getNodes()
+      const hit = nodes.find((n) => n.key === key)
+      if (hit) return hit
+      await sleep(80)
+    }
+
+    throw new Error(`timeout waiting for key ${key}`)
+  }
+
+  const pressKey = async (key) => {
+    await waitForKey(key)
+    await call("act", { window: windowId, key, action: "press" })
+  }
+
+  const findNodeByText = async (match, timeoutMs = 10_000) => {
+    const deadline = performance.now() + timeoutMs
+
+    while (performance.now() < deadline) {
+      const nodes = await getNodes()
+      const hit = nodes.find((n) => {
+        const text = n.label || n.value || ""
+        return typeof match === "string" ? text.includes(match) : match.test(text)
+      })
+      if (hit) return hit
+      await sleep(80)
+    }
+
+    throw new Error(`timeout waiting for node matching ${String(match)}`)
+  }
+
+  const clickText = async (match, button = "left") => {
+    const node = await findNodeByText(match)
+    const x = node.bounds.x + node.bounds.width / 2
+    const y = node.bounds.y + node.bounds.height / 2
+    await call("input", { window: windowId, events: [{ type: "click", x, y, button }] })
+  }
+
+  const clickLastText = async (match, button = "left") => {
+    await findNodeByText(match)
+    const nodes = await getNodes()
+    const matches = nodes.filter((n) => {
+      const text = n.label || n.value || ""
+      return typeof match === "string" ? text.includes(match) : match.test(text)
+    })
+    const node = matches[matches.length - 1]
+    const x = node.bounds.x + node.bounds.width / 2
+    const y = node.bounds.y + node.bounds.height / 2
+    await call("input", { window: windowId, events: [{ type: "click", x, y, button }] })
+  }
+
+  const interactiveRoles = new Set([
+    "button",
+    "disclosure",
+    "switch",
+    "checkBox",
+    "radio",
+    "tab",
+    "menuItem",
+    "toggleButton",
+    "popUpButton",
+    "comboBox",
+  ])
+
+  const pressText = async (match) => {
+    await findNodeByText(match)
+    const nodes = await getNodes()
+    const matches = nodes.filter((n) => {
+      const text = n.label || n.value || ""
+      return typeof match === "string" ? text.includes(match) : match.test(text)
+    })
+    const node =
+      [...matches].reverse().find((n) => interactiveRoles.has(n.role)) ??
+      matches[matches.length - 1]
+    await call("act", { window: windowId, id: node.id, action: "press" })
+  }
+
+  const focusText = async (match) => {
+    const node = await findNodeByText(match)
+    await call("act", { window: windowId, id: node.id, action: "focus" })
+  }
+
+  const type = async (text) => {
+    await call("input", { window: windowId, events: [{ type: "text", text }] })
+  }
+
+  const key = async (keySpec) => {
+    await call("input", { window: windowId, events: [{ type: "key", key: keySpec }] })
+  }
+
+  const idle = async (timeout = 1000) => {
+    await call("idle", { window: windowId, timeout })
+  }
+
+  const capture = async (filePath) => {
+    const res = await call("capture", { window: windowId })
+    if (filePath && res.png) {
+      await writeFile(filePath, Buffer.from(res.png, "base64"))
+    }
+    return res
+  }
+
+  return {
+    windowId,
+    call,
+    getNodes,
+    getTexts,
+    waitForText,
+    waitForNoText,
+    waitForKey,
+    waitForNoKey,
+    pressKey,
+    pressText,
+    clickText,
+    clickLastText,
+    focusText,
+    type,
+    key,
+    idle,
+    capture,
+  }
+}
+
+export async function createSandbox(prefix) {
+  const dir = await mkdtemp(join(tmpdir(), `pig-e2e-${prefix}-`))
+  const sessionDir = join(dir, "sessions")
+  const pigHome = join(dir, "home")
+  const agentDir = join(dir, "agent")
+  const cwd = join(dir, "workspace")
+  await mkdir(sessionDir, { recursive: true })
+  await mkdir(pigHome, { recursive: true })
+  await mkdir(agentDir, { recursive: true })
+  await mkdir(cwd, { recursive: true })
+  return {
+    dir,
+    sessionDir,
+    pigHome,
+    agentDir,
+    cwd,
+    cleanup: () => rm(dir, { recursive: true, force: true, maxRetries: 5 }),
+  }
+}
+
+export async function startFauxGateway(sandbox, { responses = [], tokensPerSecond = 200 } = {}) {
+  const faux = fauxProvider({
+    api: "faux",
+    provider: FAUX_MODEL.provider,
+    models: [
+      { id: FAUX_MODEL.id, name: "E2e Faux", reasoning: true, contextWindow: 200_000 },
+      { id: "faux-fast", name: "E2e Faux Fast", reasoning: false, contextWindow: 128_000 },
+    ],
+    tokensPerSecond,
+  })
+  if (responses.length > 0) {
+    faux.setResponses(responses)
+  }
+
+  const gw = new Gateway({
+    sessionDir: sandbox.sessionDir,
+    pigHome: sandbox.pigHome,
+    agentDir: sandbox.agentDir,
+    cwd: sandbox.cwd,
+    port: 0,
+    createRuntime: async () => {
+      const runtime = await ModelRuntime.create({
+        allowModelNetwork: false,
+        authPath: join(sandbox.agentDir, "auth.json"),
+        modelsPath: join(sandbox.agentDir, "models.json"),
+      })
+      runtime.registerNativeProvider(faux.provider)
+      return runtime
+    },
+  })
+  const port = await gw.start()
+  return {
+    gateway: gw,
+    faux,
+    origin: `http://127.0.0.1:${port}`,
+    token: gw.launchToken,
+    stop: () => gw.stop(),
+  }
+}
+
+export async function launchNativeWindow(binPath, envOverrides, verify) {
+  const autoPort = await getFreePort()
+  const stderrChunks = []
+  const child = spawn(binPath, [], {
+    cwd: root,
+    env: {
+      ...process.env,
+      PIG_GATEWAY_PORT: "0",
+      PIG_GATEWAY_ENTRY: gatewayEntry,
+      PIG_APP_NAME: `pig-e2e-${process.pid}-${autoPort}`,
+      MYGO_AUTOMATION: `tcp:127.0.0.1:${autoPort}`,
+      ...envOverrides,
+    },
+    stdio: ["ignore", "pipe", "pipe"],
+  })
+  child.stderr.on("data", (chunk) => stderrChunks.push(chunk.toString("utf8")))
+
+  let socket
+  try {
+    socket = await waitForAutomation(child, autoPort, 20_000)
+    const call = createRPC(socket)
+    let windows = []
+    const deadline = performance.now() + 10_000
+
+    while (performance.now() < deadline) {
+      const res = await call("windows")
+      windows = res.windows ?? []
+      if (windows.length > 0) break
+      await sleep(50)
+    }
+
+    assert.ok(windows.length > 0, "native window should open")
+    assert.equal(windows[0].kind, "content", "window must be pure native content")
+    const driver = createDriver(call, windows[0].id)
+    await verify(driver)
+  } catch (error) {
+    if (stderrChunks.length > 0) {
+      console.error("[native stderr]", stderrChunks.join("").slice(-2000))
+    }
+    throw error
+  } finally {
+    if (socket) socket.destroy()
+    killProcessTree(child.pid)
+    await sleep(300)
+  }
+}

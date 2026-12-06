@@ -1,0 +1,25 @@
+import { createSandbox, launchNativeWindow } from "./harness.mjs"
+
+export async function runOnboardingScenario(binPath) {
+  const sandbox = await createSandbox("onboarding")
+  try {
+    await launchNativeWindow(
+      binPath,
+      {
+        PIG_FORCE_SETUP: "1",
+        PIG_SESSION_DIR: sandbox.sessionDir,
+        PIG_HOME: sandbox.pigHome,
+      },
+      async (app) => {
+        await app.waitForText("首次启动环境准备")
+        await app.waitForText("检测项")
+        await app.pressKey("setup-theme")
+        await app.pressKey("setup-recheck")
+        await app.waitForText("检测项")
+      },
+    )
+    console.log("e2e: 01-onboarding passed")
+  } finally {
+    await sandbox.cleanup()
+  }
+}

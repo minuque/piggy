@@ -1,0 +1,175 @@
+import { SessionManager } from "@earendil-works/pi-coding-agent"
+
+import {
+  createSandbox,
+  fauxAssistantMessage,
+  fauxText,
+  fauxToolCall,
+  launchNativeWindow,
+  startFauxGateway,
+} from "./harness.mjs"
+import { assistantMsg, seedRichHistorySession, seedSession } from "./seed.mjs"
+
+function deferred() {
+  let resolve
+  const promise = new Promise((res) => {
+    resolve = res
+  })
+  return { promise, resolve }
+}
+
+export async function runConversationScenario(binPath) {
+  const sandbox = await createSandbox("conversation")
+  await seedRichHistorySession(sandbox.sessionDir, sandbox.cwd)
+  const secondary = await seedSession(sandbox.sessionDir, sandbox.cwd, {
+    name: "草稿隔离会话",
+    build(mgr) {
+      mgr.appendMessage({
+        role: "user",
+        content: [{ type: "text", text: "这是第二个会话的历史" }],
+        timestamp: Date.now() - 120_000,
+      })
+      mgr.appendMessage(
+        assistantMsg([{ type: "text", text: "第二个会话已完成上一轮" }], Date.now() - 110_000),
+      )
+    },
+  })
+
+  const turnStarted = deferred()
+  const releaseTurn = deferred()
+  let callIndex = 0
+
+  const gw = await startFauxGateway(sandbox, {
+    tokensPerSecond: 1000,
+    responses: [
+      async () => {
+        callIndex++
+        turnStarted.resolve()
+        await releaseTurn.promise
+        return fauxAssistantMessage(fauxText("第一轮真实流式完成"))
+      },
+      () => {
+        callIndex++
+        return fauxAssistantMessage(
+          fauxToolCall(
+            "ask_user_question",
+            {
+              questions: [
+                {
+                  header: "测试策略",
+                  question: "优先强化哪一层测试？",
+                  options: [
+                    { label: "真实端到端", description: "覆盖完整链路" },
+                    { label: "纯性能基准", description: "锁住帧率分配" },
+                  ],
+                },
+              ],
+            },
+            { id: "call-ask-e2e" },
+          ),
+          { stopReason: "toolUse" },
+        )
+      },
+      () => {
+        callIndex++
+        return fauxAssistantMessage(fauxText("已收到选择并完成端到端闭环。"))
+      },
+    ],
+  })
+
+  try {
+    await launchNativeWindow(
+      binPath,
+      {
+        PIG_GATEWAY_URL: gw.origin,
+        PIG_GATEWAY_TOKEN: gw.token,
+        PIG_SESSION_DIR: sandbox.sessionDir,
+        PIG_HOME: sandbox.pigHome,
+        PIG_CWD: sandbox.cwd,
+      },
+      async (app) => {
+        await app.waitForText("2 个会话", 20_000)
+        await app.waitForText("历史改动已完成，等待下一步指令。")
+        await app.waitForText("编辑 1 个文件，读 1 次文件")
+        await app.waitForText("+2")
+        await app.waitForText("-1")
+
+        await app.pressText("编辑 1 个文件，读 1 次文件")
+        await app.waitForText(/^读 main\.go$/)
+        await app.pressText(/^读 main\.go$/)
+        await app.waitForText("加载完整输出")
+        await app.pressText(/^加载完整输出$/)
+        await app.waitForText("line-175: FULL_OUTPUT_SENTINEL")
+
+        await app.pressKey("model-picker")
+        await app.waitForText("faux/faux-fast")
+        await app.clickLastText("faux/faux-fast")
+        await app.waitForText("faux/faux-fast")
+        await app.pressKey("model-picker")
+        await app.clickLastText("faux/faux-1")
+        await app.waitForText("faux/faux-1")
+
+        await app.focusText("消息输入框")
+        await app.type("检查 @main")
+        await app.waitForText(/^src\/main\.go$/)
+        await app.clickLastText(/^src\/main\.go$/)
+        await app.focusText("消息输入框")
+        await app.key("Enter")
+
+        await turnStarted.promise
+        await app.waitForText("生成中")
+
+        await app.focusText("消息输入框")
+        await app.type("流式期间的排队任务")
+        await app.key("Enter")
+        await app.waitForText("待发队列 (1)")
+        await app.waitForText("流式期间的排队任务")
+
+        await app.pressText(/^编辑$/)
+        await app.waitForText("正在编辑待发消息")
+        await app.focusText("消息输入框")
+        await app.key("Ctrl+A")
+        await app.type("修改后的排队引导任务")
+        await app.key("Enter")
+        await app.waitForText("修改后的排队引导任务")
+
+        await app.pressText(/^引导$/)
+        releaseTurn.resolve()
+
+        await app.waitForText("第一轮真实流式完成", 15_000)
+        await app.waitForText("优先强化哪一层测试？", 15_000)
+
+        await app.clickText("真实端到端")
+        await app.waitForText("已选")
+        await app.pressKey("board-submit")
+        await app.waitForText("已收到选择并完成端到端闭环。", 15_000)
+        await app.waitForText("已回答")
+        await app.waitForText(/^发送$/, 10_000)
+
+        await app.focusText("消息输入框")
+        await app.type("留在主会话的草稿")
+        await app.waitForText("留在主会话的草稿")
+        await app.clickText("草稿隔离会话")
+        await app.waitForText("这是第二个会话的历史")
+        await app.clickText("复杂历史会话")
+        await app.waitForText("留在主会话的草稿")
+
+        const extMgr = SessionManager.open(secondary.file)
+        extMgr.appendMessage(
+          assistantMsg([{ type: "text", text: "外部进程写入的新消息" }], Date.now()),
+        )
+        await app.clickLastText("草稿隔离会话")
+        await app.waitForText("这是第二个会话的历史")
+        await app.waitForText("外部进程写入的新消息", 15_000)
+
+        if (callIndex < 3) {
+          throw new Error(`expected at least 3 real faux turns, got ${callIndex}`)
+        }
+      },
+    )
+    console.log("e2e: 03-conversation passed")
+  } finally {
+    await gw.stop()
+    await sandbox.cleanup()
+  }
+}

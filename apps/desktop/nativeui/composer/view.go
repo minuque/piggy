@@ -51,9 +51,8 @@ func ViewPopup(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub) {
 					})
 					if row.Clicked() {
 						hub.Draft = ReplaceRuneRange(hub.Draft, trig.StartRune, trig.EndRune, "@"+entry.Path+" ")
-						st.ComposerKey++
-						st.Trigger = nil
-						st.MentionResults = nil
+						st.Reset(hub.Draft)
+						hub.SaveActiveToBucket()
 					}
 				}
 			})
@@ -89,23 +88,20 @@ func ViewPopup(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub) {
 						switch cmd.Name {
 						case "compact":
 							hub.Draft = ""
-							st.ComposerKey++
-							st.Trigger = nil
+							st.Reset("")
 							hub.RunCompact("")
 						case "reload":
 							hub.Draft = ""
-							st.ComposerKey++
-							st.Trigger = nil
+							st.Reset("")
 							hub.RunReload()
 						case "new":
 							hub.Draft = ""
-							st.ComposerKey++
-							st.Trigger = nil
+							st.Reset("")
 							hub.CreateSession("")
 						default:
 							hub.Draft = "/" + cmd.Name + " "
-							st.ComposerKey++
-							st.Trigger = nil
+							st.Reset(hub.Draft)
+							hub.SaveActiveToBucket()
 						}
 					}
 				}
@@ -227,7 +223,7 @@ func View(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, lockedB
 				ph = "先选择或新建一个会话…"
 			}
 			c.Key(fmt.Sprintf("composer-%d", st.ComposerKey))
-			area := ui.TextArea(c, &hub.Draft).
+			area := ui.TextAreaBuffer(c, st.Buf).
 				Placeholder(ph).
 				Label("消息输入框").
 				Lines(1, 8).
@@ -245,25 +241,29 @@ func View(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, lockedB
 						if strings.TrimSpace(k.Text()) != "" || (!streaming && len(hub.Attachments) > 0) {
 							hub.SubmitTextWithMode(k.Text(), true)
 							k.SetText("")
+							st.LastBufVersion = st.Buf.Version()
 						}
 						return true
 					case k.Key == ui.KeyEnter && k.Mods == 0:
 						if hub.EditingQueueID != "" || strings.TrimSpace(k.Text()) != "" || len(hub.Attachments) > 0 {
 							hub.SubmitTextWithMode(k.Text(), false)
 							k.SetText("")
+							st.LastBufVersion = st.Buf.Version()
 						}
 						return true
 					case k.Key == ui.KeyUp && k.Mods == 0 && st.Trigger == nil && !strings.Contains(k.Text(), "\n"):
 						if next, ok := hub.NavigatePromptHistory(-1); ok {
-							hub.Draft = next
 							k.SetText(next)
+							st.LastBufVersion = st.Buf.Version()
+							hub.Draft = next
 							hub.SaveActiveToBucket()
 							return true
 						}
 					case k.Key == ui.KeyDown && k.Mods == 0 && st.Trigger == nil && !strings.Contains(k.Text(), "\n"):
 						if next, ok := hub.NavigatePromptHistory(1); ok {
-							hub.Draft = next
 							k.SetText(next)
+							st.LastBufVersion = st.Buf.Version()
+							hub.Draft = next
 							hub.SaveActiveToBucket()
 							return true
 						}
@@ -276,6 +276,7 @@ func View(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, lockedB
 						if hub.EditingQueueID != "" {
 							hub.CancelEditQueuedPrompt()
 							k.SetText("")
+							st.LastBufVersion = st.Buf.Version()
 							return true
 						}
 						if streaming {
@@ -285,7 +286,9 @@ func View(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, lockedB
 					}
 					return false
 				})
-			if area.Changed() {
+			if ver := st.Buf.Version(); area.Changed() || ver != st.LastBufVersion {
+				st.LastBufVersion = ver
+				hub.Draft = st.Buf.String()
 				hub.SaveActiveToBucket()
 				st.UpdateTrigger(hub)
 			}

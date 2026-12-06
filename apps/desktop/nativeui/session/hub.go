@@ -17,6 +17,7 @@ type HubHooks struct {
 	OnActiveChange   func(sessionID string)
 	OnTimelineChange func()
 	OnComposerReset  func()
+	ReadDraft        func() string
 	OnPrefsChange    func(gateway.UserPreferences)
 	OnNotice         func(kind, text string)
 }
@@ -267,6 +268,9 @@ func (h *Hub) SaveActiveToBucket() {
 	b := h.PeekBucket(h.ActiveSessionID)
 	if b == nil {
 		return
+	}
+	if h.Hooks.ReadDraft != nil {
+		h.Draft = h.Hooks.ReadDraft()
 	}
 	b.Draft = h.Draft
 	b.AttachmentBatch = h.AttachmentBatch

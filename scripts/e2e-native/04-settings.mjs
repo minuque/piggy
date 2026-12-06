@@ -1,0 +1,81 @@
+import assert from "node:assert/strict"
+import { readFile } from "node:fs/promises"
+import { join } from "node:path"
+
+import { createSandbox, launchNativeWindow, sleep, startFauxGateway } from "./harness.mjs"
+
+export async function runSettingsScenario(binPath) {
+  const sandbox = await createSandbox("settings")
+  const gw = await startFauxGateway(sandbox)
+  try {
+    await launchNativeWindow(
+      binPath,
+      {
+        PIG_GATEWAY_URL: gw.origin,
+        PIG_GATEWAY_TOKEN: gw.token,
+        PIG_SESSION_DIR: sandbox.sessionDir,
+        PIG_HOME: sandbox.pigHome,
+        PIG_CWD: sandbox.cwd,
+      },
+      async (app) => {
+        await app.waitForText("0 个会话", 20_000)
+        await app.pressKey("open-settings")
+        await app.waitForText("界面偏好")
+
+        await app.pressKey("pref-notify")
+        await app.waitForText("已保存")
+
+        await app.pressKey("stab:1")
+        await app.waitForText("faux-1")
+
+        await app.pressKey("stab:2")
+        await app.waitForText("Pi 核心运行设置")
+
+        await app.pressKey("stab:3")
+        await app.waitForText("MCP 服务器")
+
+        await app.pressKey("stab:4")
+        await app.waitForText("内置扩展")
+
+        await app.pressKey("stab:5")
+        await app.waitForText("启用技能斜杠命令")
+
+        await app.pressKey("settings-back")
+        await app.waitForText("+ 新会话")
+      },
+    )
+
+    const prefsRaw = await readFile(join(sandbox.pigHome, "preferences.json"), "utf8")
+    const prefs = JSON.parse(prefsRaw)
+    assert.equal(prefs.notify, false, "notify preference must persist to disk")
+
+    await launchNativeWindow(
+      binPath,
+      {
+        PIG_GATEWAY_URL: gw.origin,
+        PIG_GATEWAY_TOKEN: gw.token,
+        PIG_SESSION_DIR: sandbox.sessionDir,
+        PIG_HOME: sandbox.pigHome,
+        PIG_CWD: sandbox.cwd,
+      },
+      async (app) => {
+        await app.waitForText("0 个会话", 20_000)
+        await app.pressKey("open-settings")
+        await app.waitForText("界面偏好")
+        await sleep(150)
+        const nodes = await app.getNodes()
+        const notifySwitch = nodes.find((n) => n.key === "pref-notify")
+        assert.ok(notifySwitch, "pref-notify switch should exist after restart")
+        assert.ok(
+          !(notifySwitch.states ?? []).includes("checked"),
+          "persisted notify=false should remain unchecked after restart",
+        )
+      },
+    )
+
+    console.log("e2e: 04-settings passed")
+  } finally {
+    await gw.stop()
+    await sandbox.cleanup()
+  }
+}

@@ -251,7 +251,20 @@ func viewToolGroupRow(c *ui.Context, pal theme.Palette, st *State, hub *session.
 			}
 			c.Key("grp:" + row.ID)
 			cp := ui.CollapsibleBase(c, &open)
-			tr := cp.Trigger.Label(headerText).
+			ariaParts := []string{headerText}
+			if row.Added > 0 {
+				ariaParts = append(ariaParts, fmt.Sprintf("+%d", row.Added))
+			}
+			if row.Removed > 0 {
+				ariaParts = append(ariaParts, fmt.Sprintf("-%d", row.Removed))
+			}
+			if row.FailCount > 0 {
+				ariaParts = append(ariaParts, fmt.Sprintf("%d 项失败", row.FailCount))
+			}
+			if row.ElapsedMs > 0 {
+				ariaParts = append(ariaParts, session.FormatDurationShort(row.ElapsedMs))
+			}
+			tr := cp.Trigger.Label(strings.Join(ariaParts, " ")).
 				AlignSelf(ui.Start).AlignItems(ui.Center).Gap(6).
 				Padding(3, 6).Radius(6).Cursor(ui.CursorPointer)
 			tr.Draw(func(p *ui.Painter, r ui.Rect) {

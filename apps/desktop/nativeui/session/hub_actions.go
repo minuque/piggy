@@ -25,11 +25,11 @@ func (h *Hub) SelectSession(sessionID string) {
 	}
 
 	h.ActiveSessionID = sessionID
-	h.emitComposerReset()
 	h.emitActiveChanged()
 
 	b := h.Bucket(sessionID)
 	h.SyncActiveFromBucket()
+	h.emitComposerReset()
 	alreadyAttached := b.Attached
 	h.LoadingSession = !b.HistoryReady && len(h.TranscriptItems) == 0
 	h.Attaching = !alreadyAttached
@@ -41,17 +41,16 @@ func (h *Hub) SelectSession(sessionID string) {
 		return
 	}
 
-	if detachPrev {
-		go func(id string) {
-			ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
-			defer cancel()
-			_ = h.Client.DetachSession(ctx, id)
-		}(prev)
-	}
-
-	h.LoadSessionHistory(sessionID, !b.HistoryReady)
+	h.LoadSessionHistory(sessionID, true)
 
 	if alreadyAttached {
+		if detachPrev {
+			go func(id string) {
+				ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+				defer cancel()
+				_ = h.Client.DetachSession(ctx, id)
+			}(prev)
+		}
 		h.Attaching = false
 		h.SyncWatchedSession()
 		h.RefreshContextUsage(sessionID)
@@ -64,6 +63,9 @@ func (h *Hub) SelectSession(sessionID string) {
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 		defer cancel()
+		if detachPrev {
+			_ = h.Client.DetachSession(ctx, prev)
+		}
 		snap, err := h.Client.AttachSession(ctx, sessionID, false)
 		if err != nil {
 			h.RunUI(func() {
@@ -127,12 +129,12 @@ func (h *Hub) CreateSession(cwd string) {
 		h.RunUI(func() {
 			h.LoadingSession = false
 			h.ActiveSessionID = snap.ID
-			h.emitComposerReset()
 			h.emitActiveChanged()
 			b := h.Bucket(snap.ID)
 			b.Attached = true
 			b.HistoryReady = true
 			h.SyncActiveFromBucket()
+			h.emitComposerReset()
 			h.ApplySessionSnapshot(*snap)
 			h.RefreshWorkspaceCommands(snap.Cwd, snap.ID)
 			h.emitSessionsChanged()

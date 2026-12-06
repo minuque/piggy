@@ -7,6 +7,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/egoist/mygo/ui"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/gateway"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/session"
 )
@@ -20,6 +21,8 @@ type MentionTrigger struct {
 
 type State struct {
 	ComposerKey      int
+	Buf              *ui.TextBuffer
+	LastBufVersion   uint64
 	Trigger          *MentionTrigger
 	MentionResults   []gateway.FileSearchEntry
 	LastMentionQuery string
@@ -29,11 +32,28 @@ type State struct {
 }
 
 func NewState() *State {
-	return &State{}
+	buf := ui.NewTextBuffer("")
+	return &State{
+		Buf:            buf,
+		LastBufVersion: buf.Version(),
+	}
 }
 
-func (s *State) Reset() {
+func (s *State) Draft() string {
+	if s.Buf == nil {
+		return ""
+	}
+	return s.Buf.String()
+}
+
+func (s *State) Reset(draft string) {
 	s.ComposerKey++
+	if s.Buf == nil {
+		s.Buf = ui.NewTextBuffer(draft)
+	} else {
+		s.Buf.Set(draft)
+	}
+	s.LastBufVersion = s.Buf.Version()
 	s.Trigger = nil
 	s.MentionResults = nil
 	s.LastMentionQuery = ""

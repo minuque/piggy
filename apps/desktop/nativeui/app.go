@@ -85,8 +85,9 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 			}
 		},
 		OnComposerReset: func() {
-			w.composer.Reset()
+			w.composer.Reset(w.hub.Draft)
 		},
+		ReadDraft: w.composer.Draft,
 		OnPrefsChange: func(p gateway.UserPreferences) {
 			w.settings.Prefs = p
 		},

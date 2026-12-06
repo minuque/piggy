@@ -1,0 +1,32 @@
+import { createSandbox, launchNativeWindow } from "./harness.mjs"
+
+export async function runLiveApiSmokeScenario(binPath) {
+  if (process.env.PIG_E2E_LIVE !== "1") {
+    console.log("e2e: smoke-live-api skipped (set PIG_E2E_LIVE=1 to run)")
+    return
+  }
+
+  const sandbox = await createSandbox("live-smoke")
+  try {
+    await launchNativeWindow(
+      binPath,
+      {
+        PIG_SESSION_DIR: sandbox.sessionDir,
+        PIG_HOME: sandbox.pigHome,
+        PIG_CWD: sandbox.cwd,
+      },
+      async (app) => {
+        await app.waitForText("0 个会话", 25_000)
+        await app.pressKey("new-session")
+        await app.waitForText("1 个会话", 15_000)
+        await app.focusText("消息输入框")
+        await app.type("只回复两个字：正常")
+        await app.key("Enter")
+        await app.waitForText("正常", 60_000)
+      },
+    )
+    console.log("e2e: smoke-live-api passed")
+  } finally {
+    await sandbox.cleanup()
+  }
+}

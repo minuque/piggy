@@ -297,7 +297,7 @@ func (h *Hub) LoadSessionHistory(sessionID string, force bool) {
 			}
 			if !page.Unchanged {
 				var merged []gateway.TranscriptItem
-				if len(page.Append) > 0 {
+				if page.Append != nil {
 					merged = append(slices.Clone(cur.DiskItems), page.Append...)
 				} else {
 					merged = slices.Clone(page.Items)
@@ -306,7 +306,9 @@ func (h *Hub) LoadSessionHistory(sessionID string, force bool) {
 				cur.History = merged
 				cur.Timings = slices.Clone(page.Timings)
 				cur.HasMore = page.HasMore
-				cur.FileVersion = page.Version
+				if page.Version != "" {
+					cur.FileVersion = page.Version
+				}
 				cur.ExternalTurn = page.ExternalTurn
 				cur.HistoryReady = true
 				cur.HistoryFailed = false
