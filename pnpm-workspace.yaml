@@ -10,9 +10,3 @@ allowBuilds:
   "@google/genai": false
   esbuild: true
   protobufjs: false
-  vue-demi: true
-
-minimumReleaseAgeExclude:
-  - pele@1.6.0
-  - "@ui-sdk/core@0.1.0-beta.20"
-  - "@ui-sdk/vue@0.1.0-beta.20"

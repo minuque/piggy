@@ -6,11 +6,11 @@
 
 - 直接在 main 开发、提交、push，不开分支或 PR，用户点名时除外。
 - 一个逻辑任务通过检查后做一次原子 commit；工作区可能有别的会话在改，只 add 本会话路径，只修本次引入的失败。
-- 代码改动跑 `pnpm check:touched`；主进程、preload、窗口改动加跑 `pnpm test:electron`，耗时、滚动、流式改动加跑 `pnpm test:bench`。
-- 不连接、不操作用户的 dev 实例（Vite 5555、CDP 9999），用户要求时只读；自己起的实例清理按 PID 或 `user-data-dir`，不匹配命令行 `--dev`。
+- 代码改动跑 `pnpm check:touched`；桌面窗口、渲染或协议链路改动加跑 `pnpm test:e2e`，流式与长列表改动加跑 `go test ./nativeui -bench BenchmarkWorkbench -benchmem`（在 `apps/desktop` 下）。
+- 不连接、不操作用户正在运行的桌面实例；自动化探测或测试实例通过 `PIG_APP_NAME`、临时 `PIG_SESSION_DIR` / `PIG_HOME` 与 `PIG_GATEWAY_PORT=0` 隔离，退出时按 PID 精确清理。
 - 发版的版本号问用户；`pnpm release:publish` 对外发布，用户明确要求才跑。
 
 ## 约束
 
 - 已有依赖能表达就复用，不自写组件和行为，不引入功能重复的依赖；依赖缺陷不打本地补丁。
-- 用 ui-sdk 先走 ui-sdk skill；没有 skill 时读 `apps/web/node_modules/@ui-sdk/vue/docs/llms.txt`。
+- 界面统一用 `github.com/egoist/mygo/ui` 原生控件与渲染原语，不引入 WebView 页面层。

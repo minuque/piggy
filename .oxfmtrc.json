@@ -16,10 +16,7 @@
     ".ryugi",
     ".show-me",
     ".diagram-design",
-    "packages/gateway/web",
     "release",
-    "playwright-report",
-    "test-results",
     "coverage",
     ".smoke-ui",
     ".release-install",
@@ -27,7 +24,6 @@
     "package-lock.json",
     "pnpm-lock.yaml",
     "yarn.lock",
-    "nul",
-    "stylelint-suppressions.json"
+    "nul"
   ]
 }

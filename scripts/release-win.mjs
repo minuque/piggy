@@ -15,22 +15,17 @@ if (process.platform !== "win32") {
 
 async function assertStandaloneGatewaySurface(runtimeDir) {
   const entry = join(runtimeDir, "gateway/dist/desktop-entry.js")
-  const webRoot = join(runtimeDir, "web")
 
-  if (!existsSync(join(webRoot, "index.html"))) {
-    throw new Error("缺少 runtime/web/index.html")
+  if (!existsSync(entry)) {
+    throw new Error("缺少 runtime/gateway/dist/desktop-entry.js")
   }
 
   const tempHome = await mkdtemp(join(tmpdir(), "pig-release-check-"))
-  const child = spawn(
-    process.execPath,
-    [entry, "--web-root", webRoot, "--port", "0", "--require-local-pi"],
-    {
-      env: { ...process.env, PIG_HOME: tempHome, PIG_SESSION_DIR: join(tempHome, "sessions") },
-      stdio: ["pipe", "pipe", "pipe"],
-      windowsHide: true,
-    },
-  )
+  const child = spawn(process.execPath, [entry, "--port", "0", "--require-local-pi"], {
+    env: { ...process.env, PIG_HOME: tempHome, PIG_SESSION_DIR: join(tempHome, "sessions") },
+    stdio: ["pipe", "pipe", "pipe"],
+    windowsHide: true,
+  })
 
   try {
     const ready = await new Promise((resolveReady, rejectReady) => {
@@ -119,4 +114,6 @@ const { version } = JSON.parse(await readFile(join(root, "package.json"), "utf8"
 await rm(releaseDir, { recursive: true, force: true })
 run("node", [join(root, "scripts/build-desktop.mjs"), releaseDir], { cwd: root })
 await assertStandaloneGatewaySurface(join(releaseDir, "runtime"))
-console.info(`Windows 桌面产物已构建到 release/win-unpacked/（v${version}，复用本机 Node 与 Pi）。`)
+console.info(
+  `Windows 桌面产物已构建到 release/win-unpacked/（v${version}，纯原生渲染，复用本机 Node 与 Pi）。`,
+)
