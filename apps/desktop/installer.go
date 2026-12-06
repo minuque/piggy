@@ -323,13 +323,12 @@ func (r *RuntimeInstaller) runInstallSequence(ctx context.Context, targets []str
 		r.emitState(snap)
 	}()
 
-	total := len(targets)
 	for idx, target := range targets {
 		if ctx.Err() != nil {
 			r.setError("已取消安装")
 			return
 		}
-		r.setStep(target, (idx*100)/total+10)
+		r.setStep(target, 10)
 
 		var err error
 		switch target {
@@ -351,8 +350,10 @@ func (r *RuntimeInstaller) runInstallSequence(ctx context.Context, targets []str
 			r.Check()
 			return
 		}
-		refreshSystemPath()
-		r.setStep(target, ((idx+1)*100)/total)
+		r.setStep(target, 100)
+		if idx < len(targets)-1 {
+			r.Check()
+		}
 	}
 
 	r.appendLog("info", "正在重新校验本机 Node 与 Pi 环境…", "")
@@ -506,10 +507,37 @@ func (r *RuntimeInstaller) downloadToTempFile(ctx context.Context, target, downl
 		return "", err
 	}
 	tmpPath := tmpFile.Name()
-	if _, err := io.Copy(tmpFile, resp.Body); err != nil {
-		tmpFile.Close()
-		_ = os.Remove(tmpPath)
-		return "", err
+	var written int64
+	lastPct := -1
+	buf := make([]byte, 32*1024)
+	for {
+		n, readErr := resp.Body.Read(buf)
+		if n > 0 {
+			if _, wErr := tmpFile.Write(buf[:n]); wErr != nil {
+				tmpFile.Close()
+				_ = os.Remove(tmpPath)
+				return "", wErr
+			}
+			written += int64(n)
+			if resp.ContentLength > 0 {
+				pct := 10 + int((written*60)/resp.ContentLength)
+				if pct > 70 {
+					pct = 70
+				}
+				if pct >= lastPct+5 {
+					lastPct = pct
+					r.setStep(target, pct)
+				}
+			}
+		}
+		if readErr == io.EOF {
+			break
+		}
+		if readErr != nil {
+			tmpFile.Close()
+			_ = os.Remove(tmpPath)
+			return "", readErr
+		}
 	}
 	if err := tmpFile.Close(); err != nil {
 		_ = os.Remove(tmpPath)
@@ -527,6 +555,7 @@ func (r *RuntimeInstaller) installPortableNodeWindows(ctx context.Context, mirro
 	defer os.Remove(tmpPath)
 
 	targetDir := portableNodeDir()
+	r.setStep("node", 80)
 	r.appendLog("info", "正在解压到 "+targetDir, "node")
 	if err := extractPortableZip(tmpPath, targetDir); err != nil {
 		return err
@@ -679,6 +708,7 @@ func (r *RuntimeInstaller) installGitForWindowsDirect(ctx context.Context, mirro
 	}
 	defer os.Remove(tmpPath)
 
+	r.setStep("shell", 80)
 	r.appendLog("info", "正在免管理员静默安装 Git for Windows…", "shell")
 	if err := r.streamCommand(
 		ctx,

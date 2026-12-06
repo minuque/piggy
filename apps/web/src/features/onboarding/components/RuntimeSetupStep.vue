@@ -61,11 +61,21 @@
 
   <div v-if="showManual && manualCommand" class="onboarding-runtime-manual">
     <code class="onboarding-runtime-cmd" :title="manualCommand">{{ manualCommand }}</code>
-    <Button variant="ghost" color="neutral" size="s" @click="emit('copy')">
+    <IconButton
+      type="button"
+      variant="ghost"
+      :color="copied ? 'success' : 'neutral'"
+      size="s"
+      :aria-label="
+        copied
+          ? t('common.copied')
+          : t('common.copyContent', { label: t('onboarding.runtime.showManual') })
+      "
+      @click="emit('copy')"
+    >
       <CheckIcon v-if="copied" class="size-icon" aria-hidden="true" />
       <CopyIcon v-else class="size-icon" aria-hidden="true" />
-      {{ copied ? t("common.copied") : t("common.copy") }}
-    </Button>
+    </IconButton>
   </div>
 
   <footer class="onboarding-actions">
@@ -96,7 +106,7 @@ import {
   SquareIcon,
   TerminalIcon,
 } from "@lucide/vue"
-import { Button } from "@pig/ui/button"
+import { Button, IconButton } from "@pig/ui/button"
 import { CardList, CardRow } from "@pig/ui/card"
 import { StatusIndicator } from "@pig/ui/status-indicator"
 import { useI18n } from "@i18n/index.js"

@@ -4,10 +4,10 @@
       class="pv-window"
       :data-runtime-state="
         runtime
-          ? runtime.ready
-            ? 'ready'
-            : runtime.installing
-              ? 'installing'
+          ? runtime.installing
+            ? 'installing'
+            : runtime.ready
+              ? 'ready'
               : 'waiting'
           : undefined
       "
@@ -79,7 +79,7 @@
           <span
             v-if="runtime"
             class="pv-runtime-status"
-            :data-state="runtime.ready ? 'ready' : runtime.installing ? 'installing' : 'waiting'"
+            :data-state="runtime.installing ? 'installing' : runtime.ready ? 'ready' : 'waiting'"
           >
             {{ runtime.statusText }}
           </span>
@@ -128,10 +128,10 @@
               <StatusIndicator
                 size="s"
                 :status="
-                  runtime.ready
-                    ? 'success'
-                    : runtime.installing
-                      ? 'running'
+                  runtime.installing
+                    ? 'running'
+                    : runtime.ready
+                      ? 'success'
                       : runtime.failed
                         ? 'error'
                         : 'idle'
