@@ -1,0 +1,19 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "incremental": false,
+    "allowImportingTsExtensions": false,
+    "rewriteRelativeImportExtensions": true,
+    "rootDir": "src",
+    "outDir": "dist",
+    "declaration": false,
+    "declarationMap": false,
+    "sourceMap": false,
+    "paths": {
+      "@pig/protocol/source": ["../protocol/dist/index.d.ts"],
+      "@pig/environment/source": ["../environment/dist/index.d.ts"]
+    }
+  },
+  "include": ["src/**/*.ts"]
+}

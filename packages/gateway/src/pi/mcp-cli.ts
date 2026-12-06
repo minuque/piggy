@@ -1,10 +1,11 @@
 import { spawn, type ChildProcess } from "node:child_process"
 import { randomUUID } from "node:crypto"
-import { dirname, join } from "node:path"
+import { dirname } from "node:path"
 import { fileURLToPath } from "node:url"
 import { ProjectTrustStore } from "@earendil-works/pi-coding-agent"
 import type { AgentConfigScope, LoginEvent, McpProbeReport } from "@pig/protocol"
 
+import { resolvePiCliPath } from "../system/pi-locator.js"
 import { probeMcpScope } from "./mcp-probe.js"
 
 const PROBE_TIMEOUT_MS = 60_000
@@ -33,7 +34,7 @@ interface LoginSession {
 
 function cliPath(): string {
   const entry = fileURLToPath(import.meta.resolve("@earendil-works/pi-coding-agent"))
-  return join(dirname(entry), "bundle", "cli.js")
+  return resolvePiCliPath(dirname(dirname(entry)))
 }
 
 export function killTree(child: ChildProcess): Promise<void> {
@@ -62,9 +63,12 @@ export function killTree(child: ChildProcess): Promise<void> {
 export function piRunner(agentDir: string): PiRunner {
   return (args, { cwd, signal, onLine }) =>
     new Promise((resolve, reject) => {
+      const env: NodeJS.ProcessEnv = { ...process.env, PI_CODING_AGENT_DIR: agentDir }
+
+      if (process.versions.electron) env.ELECTRON_RUN_AS_NODE = "1"
       const child = spawn(process.execPath, [cliPath(), ...args], {
         cwd,
-        env: { ...process.env, PI_CODING_AGENT_DIR: agentDir, ELECTRON_RUN_AS_NODE: "1" },
+        env,
         stdio: ["ignore", "pipe", "pipe"],
         detached: process.platform !== "win32",
         windowsHide: true,

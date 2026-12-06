@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs"
 import { readFile } from "node:fs/promises"
 import { createRequire } from "node:module"
 import { basename, dirname, extname, join } from "node:path"
@@ -13,6 +14,11 @@ const BUILTIN_PACKAGE = dirname(
   createRequire(import.meta.url).resolve("@pig/extensions/package.json"),
 )
 
+function resolveBuiltinEntry(name: string): string {
+  const compiled = join(BUILTIN_PACKAGE, "dist", name, "index.js")
+  return existsSync(compiled) ? compiled : join(BUILTIN_PACKAGE, "src", name, "index.ts")
+}
+
 export const BUILTIN_EXTENSIONS = [
   "turn-timing",
   "file-mentions",
@@ -20,7 +26,7 @@ export const BUILTIN_EXTENSIONS = [
   "subagent",
   "tasks",
   "ask",
-].map((name) => join(BUILTIN_PACKAGE, "src", name, "index.ts"))
+].map(resolveBuiltinEntry)
 
 export interface ExtensionSource {
   view: ExtensionView

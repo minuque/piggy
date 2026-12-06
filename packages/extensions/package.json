@@ -6,6 +6,7 @@
   "type": "module",
   "description": "pig 内置的 pi 扩展，只由 pig 网关加载；只用公开 Extension API",
   "scripts": {
+    "build": "node ../../scripts/build-extensions.mjs",
     "test": "vitest run",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },

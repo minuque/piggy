@@ -23,6 +23,7 @@ export interface GatewayOptions {
   cwd?: string
   platformPort?: DirectoryPort
   port?: number
+  fallbackPort?: boolean
   createRuntime?: PiHostServiceOptions["createRuntime"]
   createSession?: PiHostServiceOptions["createSession"]
   attachmentRootDir?: string
@@ -37,6 +38,7 @@ export class Gateway {
   private readonly webRoot: string | undefined
   private readonly platformPort: DirectoryPort
   private readonly listenPort: number
+  private readonly fallbackPort: boolean
   private readonly browser: BrowserSession
   private readonly preferences: PreferencesStore
   private readonly sessionArchives: SessionArchivesStore
@@ -44,6 +46,7 @@ export class Gateway {
   constructor(options: GatewayOptions = {}) {
     this.webRoot = options.webRoot
     this.listenPort = options.port ?? 0
+    this.fallbackPort = options.fallbackPort ?? false
     this.browser = new BrowserSession(
       options.browserSecretFile ?? browserSecretFile(options.sessionDir, options.pigHome),
     )
@@ -192,20 +195,31 @@ export class Gateway {
     )
     await this.hostService.workspaceGit.load()
     const warming = this.hostService.warm()
-    const port = await new Promise<number>((resolveStart, reject) => {
-      this.server.once("error", reject)
-      this.server.listen(this.listenPort, "127.0.0.1", () => {
-        this.server.off("error", reject)
-        const address = this.server.address()
+    const listenOn = (requestedPort: number): Promise<number> =>
+      new Promise<number>((resolveStart, reject) => {
+        const onError = (error: NodeJS.ErrnoException) => {
+          if (requestedPort > 0 && this.fallbackPort && error.code === "EADDRINUSE") {
+            resolveStart(listenOn(0))
+            return
+          }
 
-        if (!address || typeof address === "string" || address.port === 0) {
-          reject(new Error("Gateway HTTP server has no TCP port"))
-          return
+          reject(error)
         }
 
-        resolveStart(address.port)
+        this.server.once("error", onError)
+        this.server.listen(requestedPort, "127.0.0.1", () => {
+          this.server.off("error", onError)
+          const address = this.server.address()
+
+          if (!address || typeof address === "string" || address.port === 0) {
+            reject(new Error("Gateway HTTP server has no TCP port"))
+            return
+          }
+
+          resolveStart(address.port)
+        })
       })
-    })
+    const port = await listenOn(this.listenPort)
 
     void warming.catch((error) => console.error("host warm failed:", error))
     return port
