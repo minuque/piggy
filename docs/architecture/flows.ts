@@ -30,8 +30,8 @@ export const flows: Flow[] = [
       {
         from: "Desktop",
         to: "Browser",
-        text: "开发窗口加载 Vite；打包后主进程托管 pig://app 并注入 Gateway 地址",
-        ref: "apps/desktop/src/main/protocol.ts#handlePigProtocol",
+        text: "mygo 桌面壳拉起本机 Node + Pi 网关并加载同源回环页，经 PreloadScript 注入桌面桥",
+        ref: "apps/desktop/main.go",
       },
       {
         from: "Browser",

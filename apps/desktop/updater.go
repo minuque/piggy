@@ -1,0 +1,194 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"sync"
+	"time"
+
+	"github.com/egoist/mygo"
+)
+
+type UpdateState struct {
+	Supported   bool    `json:"supported"`
+	Auto        bool    `json:"auto"`
+	Phase       string  `json:"phase"`
+	Failure     string  `json:"failure,omitempty"`
+	Version     string  `json:"version"`
+	Latest      string  `json:"latest,omitempty"`
+	Progress    float64 `json:"progress"`
+	CheckedAt   int64   `json:"checkedAt,omitempty"`
+	UpdatedFrom string  `json:"updatedFrom,omitempty"`
+}
+
+type persistedUpdatePrefs struct {
+	Auto        bool   `json:"auto"`
+	LastVersion string `json:"lastVersion,omitempty"`
+}
+
+var eventUpdateChanged = mygo.NewEvent[UpdateState]("pig:update:changed")
+
+type UpdaterController struct {
+	mu      sync.Mutex
+	state   UpdateState
+	pending *mygo.Update
+	prefs   string
+	win     func() *mygo.Window
+	stopApp func()
+}
+
+func newUpdaterController(version string, win func() *mygo.Window, stopApp func()) *UpdaterController {
+	u := &UpdaterController{
+		win:     win,
+		stopApp: stopApp,
+		state: UpdateState{
+			Supported: mygo.Updater.Enabled(),
+			Auto:      true,
+			Phase:     "idle",
+			Version:   version,
+		},
+	}
+	if dir, err := mygo.App.Path(mygo.PathUserData); err == nil && dir != "" {
+		u.prefs = filepath.Join(dir, "update.json")
+		u.loadPrefs(version)
+	}
+	return u
+}
+
+func (u *UpdaterController) loadPrefs(version string) {
+	raw, err := os.ReadFile(u.prefs)
+	if err != nil {
+		return
+	}
+	var saved persistedUpdatePrefs
+	if json.Unmarshal(raw, &saved) != nil {
+		return
+	}
+	u.state.Auto = saved.Auto
+	if saved.LastVersion != "" && saved.LastVersion != version {
+		u.state.UpdatedFrom = saved.LastVersion
+	}
+}
+
+func (u *UpdaterController) savePrefsLocked() {
+	if u.prefs == "" {
+		return
+	}
+	payload, err := json.Marshal(persistedUpdatePrefs{
+		Auto:        u.state.Auto,
+		LastVersion: u.state.Version,
+	})
+	if err != nil {
+		return
+	}
+	_ = os.MkdirAll(filepath.Dir(u.prefs), 0o755)
+	_ = os.WriteFile(u.prefs, payload, 0o600)
+}
+
+func (u *UpdaterController) emitLocked() {
+	if w := u.win(); w != nil && !w.IsDestroyed() {
+		_ = eventUpdateChanged.Emit(w, u.state)
+	}
+}
+
+func (u *UpdaterController) State() UpdateState {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	return u.state
+}
+
+func (u *UpdaterController) SetAuto(auto bool) {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	u.state.Auto = auto
+	u.savePrefsLocked()
+	u.emitLocked()
+}
+
+func (u *UpdaterController) Check(ctx context.Context) {
+	u.mu.Lock()
+	if !u.state.Supported || u.state.Phase == "checking" || u.state.Phase == "downloading" {
+		u.mu.Unlock()
+		return
+	}
+	u.state.Phase = "checking"
+	u.state.Failure = ""
+	u.emitLocked()
+	u.mu.Unlock()
+
+	update, err := mygo.Updater.Check(ctx)
+
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	u.state.CheckedAt = time.Now().UnixMilli()
+	if err != nil {
+		u.state.Phase = "error"
+		u.state.Failure = "check"
+		u.emitLocked()
+		return
+	}
+	if update == nil {
+		u.pending = nil
+		u.state.Phase = "latest"
+		u.state.Latest = u.state.Version
+		u.emitLocked()
+		return
+	}
+	u.pending = update
+	u.state.Phase = "available"
+	u.state.Latest = update.Version
+	u.state.Progress = 0
+	u.emitLocked()
+}
+
+func (u *UpdaterController) Download(ctx context.Context) {
+	u.mu.Lock()
+	pending := u.pending
+	if !u.state.Supported || pending == nil || u.state.Phase == "downloading" {
+		u.mu.Unlock()
+		return
+	}
+	u.state.Phase = "downloading"
+	u.state.Failure = ""
+	u.state.Progress = 0
+	u.emitLocked()
+	u.mu.Unlock()
+
+	err := pending.Install(ctx, func(downloaded, total int64) {
+		if total <= 0 {
+			return
+		}
+		u.mu.Lock()
+		u.state.Progress = float64(downloaded) / float64(total)
+		u.emitLocked()
+		u.mu.Unlock()
+	})
+
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	if err != nil {
+		u.state.Phase = "error"
+		u.state.Failure = "download"
+		u.emitLocked()
+		return
+	}
+	u.state.Phase = "ready"
+	u.state.Progress = 1
+	u.savePrefsLocked()
+	u.emitLocked()
+}
+
+func (u *UpdaterController) Install() {
+	u.mu.Lock()
+	ready := u.state.Phase == "ready"
+	u.mu.Unlock()
+	if !ready {
+		return
+	}
+	if u.stopApp != nil {
+		u.stopApp()
+	}
+	mygo.App.Relaunch()
+}

@@ -1,0 +1,70 @@
+package main
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+func TestCompareNodeSemver(t *testing.T) {
+	cases := []struct {
+		raw  string
+		want bool
+	}{
+		{"v24.22.1", true},
+		{"v22.22.2", true},
+		{"v22.22.1", false},
+		{"v20.19.0", false},
+		{"invalid", false},
+	}
+	for _, tc := range cases {
+		if got := compareNodeSemver(tc.raw, minNodeVersion); got != tc.want {
+			t.Fatalf("compareNodeSemver(%q) = %v, want %v", tc.raw, got, tc.want)
+		}
+	}
+}
+
+func TestParseChildIPCLine(t *testing.T) {
+	msg, ok := parseChildIPCLine(`__PIG_IPC__:{"type":"ready","port":41739,"launchToken":"tok","piVersion":"1.8.0"}`)
+	if !ok {
+		t.Fatal("expected IPC line to parse")
+	}
+	if msg.Type != "ready" || msg.Port != 41739 || msg.LaunchToken != "tok" || msg.PiVersion != "1.8.0" {
+		t.Fatalf("unexpected IPC message: %+v", msg)
+	}
+	if _, ok := parseChildIPCLine("normal log line"); ok {
+		t.Fatal("expected non-IPC line to be ignored")
+	}
+}
+
+func TestParsePreflightOutput(t *testing.T) {
+	raw := []byte("some warning\n{\"ok\":true,\"nodeVersion\":\"v24.22.1\",\"checks\":[{\"id\":\"node\",\"ok\":true,\"summary\":\"ok\"}]}\n")
+	report, err := parsePreflightOutput(raw)
+	if err != nil {
+		t.Fatalf("parsePreflightOutput error: %v", err)
+	}
+	if !report.OK || report.NodeVersion != "v24.22.1" || len(report.Checks) != 1 {
+		t.Fatalf("unexpected report: %+v", report)
+	}
+}
+
+func TestValidationHelpers(t *testing.T) {
+	if color, ok := parseThemeColor(" #121216 "); !ok || color != "#121216" {
+		t.Fatalf("parseThemeColor failed: %q %v", color, ok)
+	}
+	if _, ok := parseThemeColor("javascript:alert(1)"); ok {
+		t.Fatal("expected invalid color to be rejected")
+	}
+	dir := t.TempDir()
+	if !validateDirectoryPath(dir) {
+		t.Fatalf("expected temp dir %q to validate", dir)
+	}
+	file := filepath.Join(dir, "f.txt")
+	_ = os.WriteFile(file, []byte("x"), 0o600)
+	if validateDirectoryPath(file) {
+		t.Fatal("expected file path to fail directory validation")
+	}
+	if !validateExternalURL("https://example.com") || validateExternalURL("file:///etc/passwd") {
+		t.Fatal("unexpected external URL validation result")
+	}
+}
