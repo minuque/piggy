@@ -86,10 +86,24 @@ type Workbench struct {
 	searchQuery       string
 	projectFilter     string
 	showArchived      bool
+	pinnedIDs         []string
+	scopeFilter       map[string]bool
+	scopeMenuOpen     bool
+	searchModalOpen   bool
+	searchModalQuery  string
+	searchSelectedIdx int
+	workingExpanded   bool
+	settledExpanded   bool
+	pendingDeleteID   string
+	profileMenuOpen   bool
 	renamingSessionID string
 	renameDraft       string
 	sessionList       ui.ListState
 	selectedRow       int
+	sidebarRows       []sidebarRowItem
+	workingSessions   []SessionMetadata
+	settledSessions   []SessionMetadata
+	rootSessionCount  int
 	transcriptList    ui.ListState
 	draft             string
 	composerKey       int
@@ -150,6 +164,7 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 		workspaceGit:     make(map[string]WorkspaceGit),
 		buckets:          make(map[string]*SessionBucket),
 		imageCache:       make(map[string]ui.ImageSource),
+		scopeFilter:      make(map[string]bool),
 		sidebarOpen:      true,
 		selectedRow:      -1,
 		expandedTools:    make(map[string]bool),
@@ -162,6 +177,7 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 		showMetrics:      true,
 	}
 	w.settings.Prefs = prefs
+	w.loadSidebarPersisted()
 	w.mdOpts = markdown.Options{
 		ShareSelection: true,
 		Reveal: &markdown.Reveal{
@@ -506,6 +522,19 @@ func (w *Workbench) View(c *ui.Context) {
 		return
 	}
 
+	if !w.onboardingMode && !w.settings.Open {
+		if c.Shortcut(ui.Ctrl, ui.KeyK) || c.Shortcut(ui.Super, ui.KeyK) {
+			w.searchModalOpen = !w.searchModalOpen
+			w.searchSelectedIdx = 0
+		}
+		if c.Shortcut(ui.Ctrl, ui.KeyN) || c.Shortcut(ui.Super, ui.KeyN) {
+			w.createSession("")
+		}
+		if c.Shortcut(ui.Ctrl, ui.KeyB) || c.Shortcut(ui.Super, ui.KeyB) {
+			w.sidebarOpen = !w.sidebarOpen
+		}
+	}
+
 	ui.Row(c).Fill().AlignItems(ui.Stretch).Background(t.Background).Children(func() {
 		if w.sidebarOpen {
 			w.viewSidebar(c, pal)
@@ -515,4 +544,8 @@ func (w *Workbench) View(c *ui.Context) {
 			w.viewFilePane(c, pal)
 		}
 	})
+
+	if w.searchModalOpen {
+		w.viewSessionSearchModal(c, pal)
+	}
 }

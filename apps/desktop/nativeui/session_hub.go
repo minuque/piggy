@@ -290,6 +290,9 @@ func (w *Workbench) applySessionSnapshot(snap SessionSnapshot) {
 		w.transcriptItems = b.items()
 		w.syncWatchedSession()
 	}
+	if wasRunning != b.LiveRunning {
+		w.rebuildFilteredSessions()
+	}
 	w.syncCloseGuard()
 
 	if snap.Phase == "idle" && len(b.QueuedPrompts) > 0 {

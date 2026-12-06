@@ -1352,6 +1352,86 @@ func TestComposerQueueEditSteerFavoritesAndBoardKeyboard(t *testing.T) {
 	}
 }
 
+func TestSidebarSectionsPinSettleFilterAndSearchModal(t *testing.T) {
+	t.Setenv("PIG_HOME", t.TempDir())
+	client := &fakeGatewayClient{
+		serverSnap: ServerSnapshot{
+			ProtocolVersion: ProtocolVersion,
+			Sessions: []SessionMetadata{
+				{ID: "s1", SessionName: "主工作会话", Cwd: `G:\AICode\alpha-app`, UpdatedAt: 300},
+				{ID: "s2", SessionName: "设计评审", Cwd: `G:\AICode\beta-kit`, UpdatedAt: 200},
+				{ID: "s3", SessionName: "子任务检查", Cwd: `G:\AICode\alpha-app`, ParentSessionID: "s1", UpdatedAt: 250},
+			},
+		},
+		sessions: map[string]SessionSnapshot{
+			"s1": {ID: "s1", Name: "主工作会话", Cwd: `G:\AICode\alpha-app`, Phase: "idle", Attached: true, Revision: 1},
+			"s2": {ID: "s2", Name: "设计评审", Cwd: `G:\AICode\beta-kit`, Phase: "idle", Attached: true, Revision: 1},
+		},
+	}
+
+	wb := NewWorkbench(WorkbenchOptions{Client: client})
+	wb.Start()
+	tt := ui.NewTester(wb.View, 1280, 800)
+	waitUntil(t, func() bool {
+		tt.Frame()
+		return tt.HasText("主工作会话") && tt.HasText("设计评审") && tt.HasText("+1")
+	})
+
+	wb.togglePinned("s2")
+	tt.Frame()
+	if !tt.HasText("置顶") || !tt.HasText("进行中") {
+		t.Fatalf("expected pinned and active section headers, got %v", tt.Texts())
+	}
+
+	if err := tt.Click("✓ 完成"); err != nil {
+		t.Fatalf("click quick settle on active session: %v", err)
+	}
+	waitUntil(t, func() bool {
+		tt.Frame()
+		return len(wb.settledSessions) == 1 && wb.settledSessions[0].ID == "s1"
+	})
+
+	if err := tt.Click("已完成 1"); err != nil {
+		t.Fatalf("expand settled shelf: %v", err)
+	}
+	tt.Advance(250 * time.Millisecond)
+	if !tt.HasText("恢复") {
+		t.Fatalf("expected restore button inside expanded settled shelf, got %v", tt.Texts())
+	}
+	if err := tt.Click("恢复"); err != nil {
+		t.Fatalf("click restore settled session: %v", err)
+	}
+	waitUntil(t, func() bool {
+		tt.Frame()
+		return len(wb.settledSessions) == 0
+	})
+
+	wb.scopeFilter["beta-kit"] = true
+	wb.rebuildFilteredSessions()
+	tt.Frame()
+	if len(wb.sidebarRows) != 2 || wb.sidebarRows[1].Session.ID != "s2" {
+		t.Fatalf("expected scope filter to keep only beta-kit in sidebar, got %+v", wb.sidebarRows)
+	}
+	clear(wb.scopeFilter)
+	wb.rebuildFilteredSessions()
+
+	tt.Key(ui.Ctrl, ui.KeyK)
+	tt.Frame()
+	if !wb.searchModalOpen {
+		t.Fatalf("expected Ctrl+K to open search modal")
+	}
+	wb.searchModalQuery = "评审"
+	tt.Frame()
+	if !tt.HasText("设计评审") {
+		t.Fatalf("expected matching session in search modal, got %v", tt.Texts())
+	}
+	wb.openFromSearch("s2")
+	waitUntil(t, func() bool {
+		tt.Frame()
+		return wb.activeSessionID == "s2" && !wb.searchModalOpen
+	})
+}
+
 func BenchmarkWorkbenchLongSessionFrame(b *testing.B) {
 	sessions := make([]SessionMetadata, 120)
 	for i := range sessions {
