@@ -145,6 +145,7 @@
 
 .onboarding-step {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: start;
   min-width: 0;
 }
@@ -181,6 +182,7 @@
   align-items: center;
   gap: var(--space-xs);
   justify-self: stretch;
+  min-width: 0;
   margin-top: var(--space-2xl);
 }
 
@@ -285,16 +287,23 @@
 
 .onboarding-runtime-list {
   justify-self: stretch;
+  min-width: 0;
+}
+
+.onboarding-title + .onboarding-runtime-list {
+  margin-top: var(--space-md);
 }
 
 .onboarding-runtime-row {
   display: flex;
   align-items: flex-start;
   gap: var(--space-sm);
+  min-width: 0;
   padding-block: var(--space-sm);
 }
 
 .onboarding-runtime-row > [data-slot="status-indicator"] {
+  flex: none;
   margin-top: var(--space-2xs);
 }
 
@@ -310,13 +319,16 @@
   align-items: baseline;
   justify-content: space-between;
   gap: var(--space-xs);
+  min-width: 0;
 }
 
 .onboarding-runtime-name {
+  min-width: 0;
   font-weight: var(--font-weight-medium);
 }
 
 .onboarding-runtime-version {
+  flex: none;
   color: var(--fg-muted);
   font-family: var(--font-mono);
   font-size: var(--text-meta);
@@ -355,13 +367,24 @@
   transition: width var(--duration-normal) var(--ease-out);
 }
 
+.onboarding-runtime-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+  justify-self: stretch;
+  min-width: 0;
+  margin-top: var(--space-sm);
+}
+
 .onboarding-runtime-manual {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-xs);
   justify-self: stretch;
-  margin-top: var(--space-sm);
+  min-width: 0;
+  margin-top: var(--space-xs);
   padding: var(--space-xs) var(--space-sm);
   background: var(--bg-surface);
   border: var(--border-width) solid var(--border);
@@ -370,6 +393,8 @@
 }
 
 .onboarding-runtime-cmd {
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   color: var(--fg-secondary);
   font-family: var(--font-mono);

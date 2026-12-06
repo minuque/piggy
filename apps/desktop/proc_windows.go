@@ -5,6 +5,7 @@ package main
 import (
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"syscall"
@@ -63,6 +64,12 @@ func refreshSystemPath() {
 	}
 	readRegPath(registry.LOCAL_MACHINE, `SYSTEM\CurrentControlSet\Control\Session Manager\Environment`)
 	readRegPath(registry.CURRENT_USER, `Environment`)
+	if local := os.Getenv("LOCALAPPDATA"); local != "" {
+		userGitCmd := filepath.Join(local, "Programs", "Git", "cmd")
+		if info, err := os.Stat(filepath.Join(userGitCmd, "git.exe")); err == nil && !info.IsDir() {
+			addList(userGitCmd)
+		}
+	}
 	addList(os.Getenv("PATH"))
 	if len(parts) > 0 {
 		_ = os.Setenv("PATH", strings.Join(parts, ";"))

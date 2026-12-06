@@ -125,7 +125,7 @@ try {
     process.exit(1)
   }
 
-  registerPiModuleLoader(location.nodeModulesDir)
+  registerPiModuleLoader(location)
   const gatewayMod = await import("./index.js")
   const directory = createStdioDirectoryPort(gatewayMod.canonicalizePath)
   const rl = createInterface({ input: process.stdin, crlfDelay: Number.POSITIVE_INFINITY })

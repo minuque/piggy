@@ -3,6 +3,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -94,5 +95,24 @@ func TestInstallCommandsFor(t *testing.T) {
 	}
 	if cmds["pi"] != "npm install -g @earendil-works/pi-coding-agent --registry="+cnNpmRegistry {
 		t.Fatalf("unexpected cn pi command: %q", cmds["pi"])
+	}
+
+	noWinget := installCommandsForEnv("windows", "cn", "amd64", false)
+	if strings.Contains(noWinget["node"], "winget") || strings.Contains(noWinget["shell"], "winget") {
+		t.Fatalf("expected winget-free fallback commands, got %+v", noWinget)
+	}
+	if !strings.Contains(noWinget["shell"], "registry.npmmirror.com") || !strings.Contains(noWinget["shell"], "/CURRENTUSER") {
+		t.Fatalf("unexpected winget-free cn git command: %q", noWinget["shell"])
+	}
+}
+
+func TestGitForWindowsDownloadURL(t *testing.T) {
+	official64 := gitForWindowsDownloadURL("amd64", "official")
+	if !strings.HasPrefix(official64, "https://github.com/git-for-windows/git/releases/download/") || !strings.HasSuffix(official64, "-64-bit.exe") {
+		t.Fatalf("unexpected official x64 git url: %q", official64)
+	}
+	cnArm := gitForWindowsDownloadURL("arm64", "cn")
+	if !strings.HasPrefix(cnArm, "https://registry.npmmirror.com/-/binary/git-for-windows/") || !strings.HasSuffix(cnArm, "-arm64.exe") {
+		t.Fatalf("unexpected cn arm64 git url: %q", cnArm)
 	}
 }

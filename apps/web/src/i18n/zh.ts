@@ -1103,7 +1103,6 @@ export const zh = {
       "本机 Pi agent 的图形工作台。直接接上你已有的会话、模型和扩展，多个会话同时跑，进度一眼看清。",
     runtime: {
       title: "准备本机运行环境",
-      lead: "pig 直接复用本机 Node.js 与 Pi CLI，不重复内置。缺项可在这里一键安装。",
       ready: "已就绪",
       missing: "未检测到",
       optional: "可选",

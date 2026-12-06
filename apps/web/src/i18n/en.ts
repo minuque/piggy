@@ -1140,7 +1140,6 @@ export const en: Messages = {
       "A desktop workbench for the Pi agent on this computer. Works with the pi sessions, models and extensions you already have, and keeps parallel sessions easy to follow.",
     runtime: {
       title: "Set up local runtime",
-      lead: "pig uses the local Node.js and Pi CLI on this computer without bundling copies. Install missing items here.",
       ready: "Ready",
       missing: "Not found",
       optional: "Optional",

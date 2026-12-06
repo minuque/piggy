@@ -15,11 +15,13 @@ import {
 
 const PI_SCOPE_PREFIX = "@earendil-works/"
 
-let activeNodeModulesDir: string | undefined
+let activeLocation: Pick<PiLocation, "packageDir" | "nodeModulesDir"> | undefined
 let hooksRegistered = false
 
-export function registerPiModuleLoader(nodeModulesDir: string): void {
-  activeNodeModulesDir = nodeModulesDir
+export function registerPiModuleLoader(
+  location: Pick<PiLocation, "packageDir" | "nodeModulesDir">,
+): void {
+  activeLocation = location
 
   if (hooksRegistered) return
   const registerHooks = (
@@ -53,9 +55,19 @@ export function registerPiModuleLoader(nodeModulesDir: string): void {
 
   registerHooks({
     resolve(specifier, context, nextResolve) {
-      if (activeNodeModulesDir && specifier.startsWith(PI_SCOPE_PREFIX)) {
-        const anchor = pathToFileURL(join(activeNodeModulesDir, "_pig_pi_anchor_.mjs")).href
-        return nextResolve(specifier, { ...context, parentURL: anchor })
+      if (activeLocation && specifier.startsWith(PI_SCOPE_PREFIX)) {
+        const packageAnchor = pathToFileURL(
+          join(activeLocation.packageDir, "_pig_pi_anchor_.mjs"),
+        ).href
+
+        try {
+          return nextResolve(specifier, { ...context, parentURL: packageAnchor })
+        } catch {
+          const nodeModulesAnchor = pathToFileURL(
+            join(activeLocation.nodeModulesDir, "_pig_pi_anchor_.mjs"),
+          ).href
+          return nextResolve(specifier, { ...context, parentURL: nodeModulesAnchor })
+        }
       }
 
       return nextResolve(specifier, context)
@@ -121,7 +133,7 @@ export async function verifyPiRuntime(
     detail: location.packageDir,
   })
 
-  registerPiModuleLoader(location.nodeModulesDir)
+  registerPiModuleLoader(location)
 
   let sessionVersion: number | undefined
 

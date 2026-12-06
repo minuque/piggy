@@ -19,9 +19,11 @@ import (
 )
 
 const (
-	portableNodeVersion = "24.22.1"
-	officialNpmRegistry = "https://registry.npmjs.org"
-	cnNpmRegistry       = "https://registry.npmmirror.com"
+	portableNodeVersion  = "24.22.1"
+	gitForWindowsTag     = "v2.56.1.windows.2"
+	gitForWindowsVersion = "2.56.1.2"
+	officialNpmRegistry  = "https://registry.npmjs.org"
+	cnNpmRegistry        = "https://registry.npmmirror.com"
 )
 
 type RuntimeLogLine struct {
@@ -79,7 +81,43 @@ func portableNodeDir() string {
 	return filepath.Join(home, ".pig", "node")
 }
 
+func portableNodeDownloadURL(goarch string, mirror string) string {
+	arch := "x64"
+	if goarch == "arm64" {
+		arch = "arm64"
+	}
+	base := "https://nodejs.org/dist"
+	if mirror == "cn" {
+		base = "https://npmmirror.com/mirrors/node"
+	}
+	return fmt.Sprintf("%s/v%s/node-v%s-win-%s.zip", base, portableNodeVersion, portableNodeVersion, arch)
+}
+
+func gitForWindowsDownloadURL(goarch string, mirror string) string {
+	arch := "64-bit"
+	if goarch == "arm64" {
+		arch = "arm64"
+	}
+	fileName := fmt.Sprintf("Git-%s-%s.exe", gitForWindowsVersion, arch)
+	if mirror == "cn" {
+		return fmt.Sprintf("https://registry.npmmirror.com/-/binary/git-for-windows/%s/%s", gitForWindowsTag, fileName)
+	}
+	return fmt.Sprintf("https://github.com/git-for-windows/git/releases/download/%s/%s", gitForWindowsTag, fileName)
+}
+
+func hasWingetOnWindows() bool {
+	if runtime.GOOS != "windows" {
+		return false
+	}
+	_, err := exec.LookPath("winget")
+	return err == nil
+}
+
 func installCommandsFor(goos string, mirror string) map[string]string {
+	return installCommandsForEnv(goos, mirror, runtime.GOARCH, true)
+}
+
+func installCommandsForEnv(goos string, mirror string, goarch string, hasWinget bool) map[string]string {
 	regFlag := ""
 	if mirror == "cn" {
 		regFlag = " --registry=" + cnNpmRegistry
@@ -87,6 +125,15 @@ func installCommandsFor(goos string, mirror string) map[string]string {
 	piCmd := "npm install -g @earendil-works/pi-coding-agent" + regFlag
 	switch goos {
 	case "windows":
+		if !hasWinget {
+			nodeURL := portableNodeDownloadURL(goarch, mirror)
+			gitURL := gitForWindowsDownloadURL(goarch, mirror)
+			return map[string]string{
+				"node":  fmt.Sprintf(`mkdir "%%LOCALAPPDATA%%\pig\node" 2>nul & curl.exe -fL %s -o "%%TEMP%%\pig-node.zip" && tar.exe -xf "%%TEMP%%\pig-node.zip" --strip-components=1 -C "%%LOCALAPPDATA%%\pig\node"`, nodeURL),
+				"pi":    piCmd,
+				"shell": fmt.Sprintf(`curl.exe -fL %s -o "%%TEMP%%\git-setup.exe" && "%%TEMP%%\git-setup.exe" /CURRENTUSER /VERYSILENT /NORESTART`, gitURL),
+			}
+		}
 		return map[string]string{
 			"node":  "winget install -e --id OpenJS.NodeJS.LTS --silent",
 			"pi":    piCmd,
@@ -138,7 +185,7 @@ func (r *RuntimeInstaller) snapshotLocked() RuntimeStateSnapshot {
 		Mirror:        r.mirror,
 		Error:         r.lastError,
 		JustInstalled: r.justInstalled,
-		Commands:      installCommandsFor(runtime.GOOS, r.mirror),
+		Commands:      installCommandsForEnv(runtime.GOOS, r.mirror, runtime.GOARCH, hasWingetOnWindows()),
 		Logs:          logsCopy,
 	}
 }
@@ -291,7 +338,7 @@ func (r *RuntimeInstaller) runInstallSequence(ctx context.Context, targets []str
 		case "pi":
 			err = r.installPi(ctx, mirror)
 		case "shell":
-			err = r.installGitBash(ctx)
+			err = r.installGitBash(ctx, mirror)
 		}
 		if err != nil {
 			if errors.Is(ctx.Err(), context.Canceled) {
@@ -438,44 +485,46 @@ func (r *RuntimeInstaller) installNode(ctx context.Context, mirror string) error
 	}
 }
 
-func (r *RuntimeInstaller) installPortableNodeWindows(ctx context.Context, mirror string) error {
-	arch := "x64"
-	if runtime.GOARCH == "arm64" {
-		arch = "arm64"
-	}
-	base := "https://nodejs.org/dist"
-	if mirror == "cn" {
-		base = "https://npmmirror.com/mirrors/node"
-	}
-	archiveName := fmt.Sprintf("node-v%s-win-%s.zip", portableNodeVersion, arch)
-	downloadURL := fmt.Sprintf("%s/v%s/%s", base, portableNodeVersion, archiveName)
-	r.appendLog("cmd", "$ download "+downloadURL, "node")
+func (r *RuntimeInstaller) downloadToTempFile(ctx context.Context, target, downloadURL, pattern string) (string, error) {
+	r.appendLog("cmd", "$ download "+downloadURL, target)
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, downloadURL, nil)
 	if err != nil {
-		return err
+		return "", err
 	}
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		return err
+		return "", err
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("下载 Node 便携包失败：HTTP %d", resp.StatusCode)
+		return "", fmt.Errorf("HTTP %d", resp.StatusCode)
 	}
 
-	tmpZip, err := os.CreateTemp("", "pig-node-*.zip")
+	tmpFile, err := os.CreateTemp("", pattern)
 	if err != nil {
-		return err
+		return "", err
 	}
-	tmpPath := tmpZip.Name()
-	defer os.Remove(tmpPath)
+	tmpPath := tmpFile.Name()
+	if _, err := io.Copy(tmpFile, resp.Body); err != nil {
+		tmpFile.Close()
+		_ = os.Remove(tmpPath)
+		return "", err
+	}
+	if err := tmpFile.Close(); err != nil {
+		_ = os.Remove(tmpPath)
+		return "", err
+	}
+	return tmpPath, nil
+}
 
-	if _, err := io.Copy(tmpZip, resp.Body); err != nil {
-		tmpZip.Close()
-		return err
+func (r *RuntimeInstaller) installPortableNodeWindows(ctx context.Context, mirror string) error {
+	downloadURL := portableNodeDownloadURL(runtime.GOARCH, mirror)
+	tmpPath, err := r.downloadToTempFile(ctx, "node", downloadURL, "pig-node-*.zip")
+	if err != nil {
+		return fmt.Errorf("下载 Node 便携包失败：%v", err)
 	}
-	tmpZip.Close()
+	defer os.Remove(tmpPath)
 
 	targetDir := portableNodeDir()
 	r.appendLog("info", "正在解压到 "+targetDir, "node")
@@ -570,23 +619,83 @@ func (r *RuntimeInstaller) installPi(ctx context.Context, mirror string) error {
 	return nil
 }
 
-func (r *RuntimeInstaller) installGitBash(ctx context.Context) error {
+func findGitBashWindows() string {
+	var candidates []string
+	if pf := os.Getenv("ProgramFiles"); pf != "" {
+		candidates = append(candidates, filepath.Join(pf, "Git", "bin", "bash.exe"))
+	}
+	if pf86 := os.Getenv("ProgramFiles(x86)"); pf86 != "" {
+		candidates = append(candidates, filepath.Join(pf86, "Git", "bin", "bash.exe"))
+	}
+	if local := os.Getenv("LOCALAPPDATA"); local != "" {
+		candidates = append(candidates, filepath.Join(local, "Programs", "Git", "bin", "bash.exe"))
+	}
+	for _, candidate := range candidates {
+		if info, err := os.Stat(candidate); err == nil && !info.IsDir() {
+			return candidate
+		}
+	}
+	if gitPath, err := exec.LookPath("git"); err == nil {
+		bash := filepath.Join(filepath.Dir(filepath.Dir(gitPath)), "bin", "bash.exe")
+		if info, err := os.Stat(bash); err == nil && !info.IsDir() {
+			return bash
+		}
+	}
+	return ""
+}
+
+func (r *RuntimeInstaller) installGitBash(ctx context.Context, mirror string) error {
 	if runtime.GOOS != "windows" {
 		return nil
 	}
-	winget, err := exec.LookPath("winget")
-	if err != nil {
-		return errors.New("未找到 winget，请手动安装 Git for Windows（https://git-scm.com）")
+	if winget, err := exec.LookPath("winget"); err == nil {
+		err := r.streamCommand(
+			ctx,
+			"shell",
+			"",
+			winget,
+			"install", "-e", "--id", "Git.Git",
+			"--accept-package-agreements", "--accept-source-agreements", "--silent",
+		)
+		if err == nil {
+			refreshSystemPath()
+			if findGitBashWindows() != "" {
+				r.appendLog("ok", "Git Bash 安装完成", "shell")
+				return nil
+			}
+		} else if errors.Is(ctx.Err(), context.Canceled) {
+			return err
+		}
+		r.appendLog("info", "winget 安装未完成，切换为官方安装包直接下载…", "shell")
 	}
+	return r.installGitForWindowsDirect(ctx, mirror)
+}
+
+func (r *RuntimeInstaller) installGitForWindowsDirect(ctx context.Context, mirror string) error {
+	downloadURL := gitForWindowsDownloadURL(runtime.GOARCH, mirror)
+	tmpPath, err := r.downloadToTempFile(ctx, "shell", downloadURL, "pig-git-*.exe")
+	if err != nil {
+		return fmt.Errorf("下载 Git for Windows 安装包失败：%v", err)
+	}
+	defer os.Remove(tmpPath)
+
+	r.appendLog("info", "正在免管理员静默安装 Git for Windows…", "shell")
 	if err := r.streamCommand(
 		ctx,
 		"shell",
 		"",
-		winget,
-		"install", "-e", "--id", "Git.Git",
-		"--accept-package-agreements", "--accept-source-agreements", "--silent",
+		tmpPath,
+		"/CURRENTUSER",
+		"/VERYSILENT",
+		"/NORESTART",
+		"/NOCANCEL",
+		"/SP-",
 	); err != nil {
 		return fmt.Errorf("安装 Git Bash 失败：%v", err)
+	}
+	refreshSystemPath()
+	if findGitBashWindows() == "" {
+		return errors.New("Git for Windows 安装程序已退出，但未检测到 Git Bash")
 	}
 	r.appendLog("ok", "Git Bash 安装完成", "shell")
 	return nil
