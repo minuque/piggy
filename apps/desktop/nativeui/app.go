@@ -445,12 +445,7 @@ func (w *Workbench) viewFrame() {
 
 		toggle := ui.Toolbar(func() {
 			theme.IconButtonFunc(
-				func() string {
-					if sb.Open.Get() {
-						return "panel-left-close"
-					}
-					return "panel-left-open"
-				},
+				func() string { return "sidebar" },
 				func() string {
 					if sb.Open.Get() {
 						return "收起侧栏"
