@@ -120,7 +120,7 @@ func View(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, act Act
 		list := ui.List(c, &st.List, totalRootSessions, func(i int) {
 			row := rows[i]
 			if row.Kind == "header" {
-				viewGroupHeader(c, pal, hub, row)
+				viewGroupHeader(c, pal, st, hub, row)
 				return
 			}
 			viewSessionCard(c, pal, st, hub, row.Session, row.Pinned, false)
@@ -205,12 +205,28 @@ func viewScopeMenu(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub
 	})
 }
 
-func viewGroupHeader(c *ui.Context, pal theme.Palette, hub *session.Hub, row RowItem) {
+func viewGroupHeader(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, row RowItem) {
 	t := c.Theme()
-	ui.Row(c).FillWidth().Height(rowHeight).Padding(0, 6, 0, 8).Gap(8).AlignItems(ui.Center).
-		Background(pal.SidebarBg).Children(func() {
+	hdr := ui.Row(c).FillWidth().Height(rowHeight).Padding(0, 6, 0, 8).Gap(8).AlignItems(ui.Center).
+		Background(pal.SidebarBg).Radius(8)
+	collapsed := row.Project && st.IsCollapsed(row.Label)
+	if row.Project {
+		hdr.Cursor(ui.CursorPointer).Label(row.Label)
+		hdr.Draw(func(p *ui.Painter, r ui.Rect) {
+			if hdr.Hovered() {
+				p.Fill(r, pal.HoverBg, 8)
+			}
+		})
+	}
+	hdr.Children(func() {
 		icon := "pin"
-		if row.Project {
+		switch {
+		case row.Project && (hdr.Hovered() || collapsed):
+			icon = "chevron-down"
+			if collapsed {
+				icon = "chevron-right"
+			}
+		case row.Project:
 			icon = "folder"
 		}
 		theme.Glyph(c, icon, 14, t.TextMuted)
@@ -225,6 +241,9 @@ func viewGroupHeader(c *ui.Context, pal theme.Palette, hub *session.Hub, row Row
 			}
 		}).Label("项目操作").Padding(0).Shrink(0)
 	})
+	if row.Project && hdr.Clicked() {
+		st.ToggleCollapsed(row.Label, hub)
+	}
 }
 
 const rowHeight = 32
@@ -312,9 +331,9 @@ func viewSessionCard(c *ui.Context, pal theme.Palette, st *State, hub *session.H
 			dot = pal.Cyan
 		}
 		ui.Box(c).Size(7, 7).Radius(4).Background(dot)
-		txt := ui.Text(c, title).FontSize(13).MaxLines(1).Grow(1)
+		txt := ui.Text(c, title).FontSize(13).MaxLines(1).Grow(1).TextColor(t.TextMuted)
 		if isActive {
-			txt.FontWeight(600)
+			txt.FontWeight(600).TextColor(t.Text)
 		}
 		switch {
 		case awaiting:

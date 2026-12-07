@@ -32,6 +32,7 @@ const (
 type persistedState struct {
 	PinnedIDs []string `json:"pinnedIds"`
 	Width     float32  `json:"width,omitempty"`
+	Collapsed []string `json:"collapsed,omitempty"`
 }
 
 type State struct {
@@ -44,6 +45,7 @@ type State struct {
 	ProjectFilter     string
 	ShowArchived      bool
 	PinnedIDs         []string
+	Collapsed         []string
 	ScopeFilter       map[string]bool
 	ScopeMenuOpen     bool
 	SearchModalOpen   bool
@@ -101,6 +103,7 @@ func (s *State) LoadPersisted() {
 		return
 	}
 	s.PinnedIDs = slices.Clone(st.PinnedIDs)
+	s.Collapsed = slices.Clone(st.Collapsed)
 	if st.Width >= MinWidth && st.Width <= MaxWidth {
 		s.Width = st.Width
 	}
@@ -112,7 +115,7 @@ func (s *State) SavePersisted() {
 		return
 	}
 	_ = os.MkdirAll(filepath.Dir(p), 0o755)
-	raw, err := json.Marshal(persistedState{PinnedIDs: s.PinnedIDs, Width: s.Width})
+	raw, err := json.Marshal(persistedState{PinnedIDs: s.PinnedIDs, Width: s.Width, Collapsed: s.Collapsed})
 	if err != nil {
 		return
 	}
@@ -146,6 +149,20 @@ func (s *State) ResetWidth() {
 	s.resizing = false
 	s.Width = DefaultWidth
 	s.SavePersisted()
+}
+
+func (s *State) IsCollapsed(project string) bool {
+	return slices.Contains(s.Collapsed, project)
+}
+
+func (s *State) ToggleCollapsed(project string, hub *session.Hub) {
+	if idx := slices.Index(s.Collapsed, project); idx >= 0 {
+		s.Collapsed = slices.Delete(s.Collapsed, idx, idx+1)
+	} else {
+		s.Collapsed = append(s.Collapsed, project)
+	}
+	s.SavePersisted()
+	s.Rebuild(hub)
 }
 
 func (s *State) IsPinned(id string) bool {
@@ -279,6 +296,9 @@ func (s *State) Rebuild(hub *session.Hub) {
 	for _, name := range projects {
 		group := byProject[name]
 		nextRows = append(nextRows, RowItem{Kind: "header", Label: name, Count: len(group), Cwd: group[0].Cwd, Project: true})
+		if s.IsCollapsed(name) {
+			continue
+		}
 		for _, sess := range group {
 			nextRows = append(nextRows, RowItem{Kind: "session", Session: sess})
 		}

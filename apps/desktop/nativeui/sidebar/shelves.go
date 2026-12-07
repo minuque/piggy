@@ -12,30 +12,14 @@ import (
 
 func viewShelves(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, working, settled []gateway.SessionMetadata) {
 	t := c.Theme()
-	ui.Column(c).FillWidth().Padding(4, 8).Gap(2).
+	ui.Column(c).FillWidth().Padding(4, 8).Gap(3).
 		BorderWidth(1, 0, 0, 0).BorderColor(pal.BorderSubtle).Children(func() {
 		if len(working) > 0 {
 			c.Key("shelf-working")
 			cp := ui.CollapsibleBase(c, &st.WorkingExpanded)
-			tr := cp.Trigger.Label(fmt.Sprintf("工作中 %d", len(working))).
-				FillWidth().AlignItems(ui.Center).Gap(6).Padding(5, 8).Radius(6).Cursor(ui.CursorPointer)
-			tr.Draw(func(p *ui.Painter, r ui.Rect) {
-				if tr.Hovered() {
-					p.Fill(r, pal.HoverBg, 6)
-				}
-			})
-			tr.Children(func() {
-				ui.Box(c).Size(6, 6).Radius(3).Background(pal.Cyan)
-				ui.Text(c, "工作中").FontSize(12).TextColor(t.TextMuted).Grow(1)
-				ui.Text(c, fmt.Sprintf("%d", len(working))).FontSize(11.5).TextColor(t.TextMuted)
-				arrow := "chevron-right"
-				if st.WorkingExpanded {
-					arrow = "chevron-down"
-				}
-				theme.GlyphFor(c, tr, arrow, 16, t.TextMuted)
-			})
+			shelfTrigger(c, pal, cp.Trigger, "工作中", len(working), st.WorkingExpanded, pal.Cyan)
 			cp.Panel(func() {
-				ui.Column(c).FillWidth().Gap(2).Padding(2, 0).Children(func() {
+				ui.Column(c).FillWidth().Gap(3).Children(func() {
 					for _, s := range working {
 						viewShelfSessionRow(c, pal, st, hub, s, false)
 					}
@@ -45,53 +29,62 @@ func viewShelves(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, 
 
 		c.Key("shelf-settled")
 		cp := ui.CollapsibleBase(c, &st.SettledExpanded)
-		tr := cp.Trigger.Label(fmt.Sprintf("已完成 %d", len(settled))).
-			FillWidth().AlignItems(ui.Center).Gap(6).Padding(5, 8).Radius(6).Cursor(ui.CursorPointer)
-		tr.Draw(func(p *ui.Painter, r ui.Rect) {
-			if tr.Hovered() {
-				p.Fill(r, pal.HoverBg, 6)
-			}
-		})
-		tr.Children(func() {
-			ui.Text(c, "已完成").FontSize(12).TextColor(t.TextMuted).Grow(1)
-			ui.Text(c, fmt.Sprintf("%d", len(settled))).FontSize(11.5).TextColor(t.TextMuted)
-			arrow := "chevron-right"
-			if st.SettledExpanded {
-				arrow = "chevron-down"
-			}
-			theme.GlyphFor(c, tr, arrow, 16, t.TextMuted)
-		})
+		shelfTrigger(c, pal, cp.Trigger, "已完成", len(settled), st.SettledExpanded, t.TextMuted.Alpha(0.5))
 		cp.Panel(func() {
 			if len(settled) == 0 {
-				ui.Text(c, "暂无已完成会话").FontSize(11.5).TextColor(t.TextMuted).Padding(4, 10)
+				ui.Text(c, "暂无已完成会话").FontSize(11.5).TextColor(t.TextMuted).Padding(6, 10)
 				return
 			}
 			limit := min(len(settled), 10)
-			ui.Column(c).FillWidth().Gap(2).Padding(2, 0).Children(func() {
+			ui.Column(c).FillWidth().Gap(3).Children(func() {
 				for _, s := range settled[:limit] {
 					viewShelfSessionRow(c, pal, st, hub, s, true)
 				}
 				if len(settled) > limit {
 					ui.Text(c, fmt.Sprintf("还有 %d 个已完成会话，可用搜索查找", len(settled)-limit)).
-						FontSize(11).TextColor(t.TextMuted).Padding(4, 8)
+						FontSize(11.5).TextColor(t.TextMuted).Padding(6, 10)
 				}
 			})
 		}).FillWidth()
 	})
 }
 
+func shelfTrigger(c *ui.Context, pal theme.Palette, tr ui.Element, label string, count int, expanded bool, dot ui.Color) {
+	t := c.Theme()
+	tr.Label(fmt.Sprintf("%s %d", label, count)).FillWidth().Height(rowHeight).Padding(0, 6, 0, 10).
+		Gap(8).Radius(8).AlignItems(ui.Center).Cursor(ui.CursorPointer)
+	tr.Draw(func(p *ui.Painter, r ui.Rect) {
+		if tr.Hovered() {
+			p.Fill(r, pal.HoverBg, 8)
+		}
+	})
+	tr.Children(func() {
+		ui.Box(c).Size(7, 7).Radius(4).Background(dot)
+		ui.Text(c, label).FontSize(12).FontWeight(500).TextColor(t.TextMuted).Grow(1)
+		ui.Text(c, fmt.Sprintf("%d", count)).FontSize(11.5).TextColor(t.TextMuted)
+		arrow := "chevron-right"
+		if expanded {
+			arrow = "chevron-down"
+		}
+		ui.Row(c).Size(24, 24).Justify(ui.Center).AlignItems(ui.Center).Children(func() {
+			theme.GlyphFor(c, tr, arrow, 15, t.TextMuted)
+		})
+	})
+}
+
 func viewShelfSessionRow(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, s gateway.SessionMetadata, settled bool) {
+	t := c.Theme()
 	title := hub.SessionTitle(s)
 	isActive := s.ID == hub.ActiveSessionID
 	bg := ui.Transparent
 	if isActive {
 		bg = pal.SelectedBg
 	}
-	row := ui.Row(c).Key("shelf-item:"+s.ID).FillWidth().Padding(5, 8).Radius(6).
-		Background(bg).Gap(6).AlignItems(ui.Center).Cursor(ui.CursorPointer)
+	row := ui.Row(c).Key("shelf-item:"+s.ID).FillWidth().Height(rowHeight).Padding(0, 6, 0, 10).Radius(8).
+		Background(bg).Gap(8).AlignItems(ui.Center).Cursor(ui.CursorPointer)
 	row.Draw(func(p *ui.Painter, r ui.Rect) {
 		if !isActive && row.Hovered() {
-			p.Fill(r, pal.HoverBg, 6)
+			p.Fill(r, pal.HoverBg, 8)
 		}
 	})
 	row.ContextMenu(func(m *ui.Menu) {
@@ -114,13 +107,18 @@ func viewShelfSessionRow(c *ui.Context, pal theme.Palette, st *State, hub *sessi
 		}
 	})
 	row.Children(func() {
+		dot := t.TextMuted
 		if !settled && hub.IsSessionRunning(s.ID) {
-			ui.Box(c).Size(6, 6).Radius(3).Background(pal.Cyan)
+			dot = pal.Cyan
 		}
-		ui.Text(c, title).FontSize(12.5).MaxLines(1).Grow(1)
-		if settled {
+		ui.Box(c).Size(7, 7).Radius(4).Background(dot)
+		txt := ui.Text(c, title).FontSize(13).MaxLines(1).Grow(1).TextColor(t.TextMuted)
+		if isActive {
+			txt.FontWeight(600).TextColor(t.Text)
+		}
+		if settled && (isActive || row.Hovered()) {
 			ui.Toolbar(c, func() {
-				if theme.IconButton(c, "rotate-cw", "移回进行中").Key("restore:"+s.ID).Clicked() {
+				if rowAction(c, "rotate-cw", "移回进行中").Key("restore:" + s.ID).Clicked() {
 					hub.ToggleArchiveSession(s.ID)
 				}
 			}).Label("会话操作").Padding(0).Shrink(0)
