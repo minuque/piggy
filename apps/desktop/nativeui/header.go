@@ -44,7 +44,7 @@ func (w *Workbench) viewHeader(slotW func() float32) {
 		})
 
 		ui.Show(func() bool { return w.showMetrics.Get() && w.metricsText.Get() != "" }, func() {
-			ui.Text(w.metricsText).Style(style.FontSize(11), style.TextColor(style.Palette.TextMuted))
+			ui.Text(w.metricsText).Style(style.FontSize(11), style.TextColor(style.Palette.TextMuted), style.MaxLines(1), style.NoShrink(true))
 		})
 
 		theme.WindowControls(w.window)

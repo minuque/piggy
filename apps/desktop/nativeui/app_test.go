@@ -170,3 +170,38 @@ func BenchmarkWorkbenchStreamingDelta(b *testing.B) {
 		i++
 	}
 }
+
+func TestFrameBudgetMeter(t *testing.T) {
+	var m frameBudgetMeter
+	if _, ok := m.snapshot(); ok {
+		t.Fatalf("empty meter should report no snapshot")
+	}
+
+	for range 18 {
+		m.record(8333*time.Microsecond, 2*time.Millisecond)
+	}
+	m.record(8333*time.Microsecond, 10*time.Millisecond)
+	m.record(24*time.Millisecond, 12*time.Millisecond)
+
+	snap, ok := m.snapshot()
+	if !ok {
+		t.Fatalf("expected snapshot after recording frames")
+	}
+	if snap.budgetMs < 8.0 || snap.budgetMs > 8.6 {
+		t.Fatalf("expected ~8.3ms budget for 120Hz cadence, got %.2fms", snap.budgetMs)
+	}
+	if snap.over != 2 {
+		t.Fatalf("expected 2 over-budget frames, got %d", snap.over)
+	}
+	if snap.maxMs < 11.9 || snap.maxMs > 12.1 {
+		t.Fatalf("expected max 12ms, got %.2fms", snap.maxMs)
+	}
+	if snap.p95Ms < 9.9 || snap.p95Ms > 10.1 {
+		t.Fatalf("expected p95 10ms, got %.2fms", snap.p95Ms)
+	}
+	got := formatMetricsText(snap, true, 164.2, 252.2)
+	want := fmt.Sprintf("%dfps · p95 10.0ms · max 12.0/%.1fms · over 2 · Heap 164.2MB · Sys 252.2MB", snap.fps, snap.budgetMs)
+	if got != want {
+		t.Fatalf("unexpected metrics text:\n got: %q\nwant: %q", got, want)
+	}
+}

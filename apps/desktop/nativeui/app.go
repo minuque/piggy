@@ -1,8 +1,6 @@
 package nativeui
 
 import (
-	"fmt"
-	"runtime"
 	"strings"
 	"time"
 
@@ -60,6 +58,7 @@ type Workbench struct {
 	phase           *ui.Signal[string]
 	showMetrics     *ui.Signal[bool]
 	metricsText     *ui.Signal[string]
+	syncTelemetry   func()
 }
 
 func NewWorkbench(opts WorkbenchOptions) *Workbench {
@@ -187,6 +186,9 @@ func (w *Workbench) AttachWindow(win *mygo.Window) {
 	if w.ownControls {
 		w.window = &theme.WindowActions{Minimize: win.Minimize, ToggleMaximize: win.ToggleMaximize, Close: win.Close}
 	}
+	if w.syncTelemetry != nil {
+		w.syncTelemetry()
+	}
 }
 
 func (w *Workbench) AttachClient(client GatewayClient) {
@@ -291,40 +293,6 @@ func (w *Workbench) deleteSession(id string) {
 		w.sidebar.Rebuild(w.hub)
 		if w.hub.ActiveSessionID == "" && len(w.sidebar.Filtered) > 0 {
 			w.hub.SelectSession(w.sidebar.Filtered[0].ID)
-		}
-	})
-}
-
-func (w *Workbench) startTelemetry(c *ui.Context) {
-	var tick func()
-	var cancel func()
-	sample := func() {
-		var ms runtime.MemStats
-		runtime.ReadMemStats(&ms)
-		heapMB := float64(ms.HeapAlloc) / (1024 * 1024)
-		sysMB := float64(ms.Sys) / (1024 * 1024)
-		w.metricsText.Set(fmt.Sprintf("Heap %.1fMB · Sys %.1fMB", heapMB, sysMB))
-	}
-	tick = func() {
-		if !w.showMetrics.Peek() {
-			return
-		}
-		sample()
-		cancel = c.After(2*time.Second, tick)
-	}
-	ui.Watch(w.showMetrics.Get, func(on, _ bool) {
-		if cancel != nil {
-			cancel()
-			cancel = nil
-		}
-		if on {
-			sample()
-			cancel = c.After(2*time.Second, tick)
-		}
-	})
-	ui.OnCleanup(func() {
-		if cancel != nil {
-			cancel()
 		}
 	})
 }
