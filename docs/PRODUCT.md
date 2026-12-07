@@ -20,7 +20,7 @@ desktop (native Go + mygo GPU UI)
 
 ## Operating Context
 
-- 纯桌面端。Go + `mygo/ui` 原生 GPU 窗口（Windows Direct3D 11、macOS Metal、Linux OpenGL），不启动 WebView，也不提供浏览器自托管模式。
+- 纯桌面端。Go + `mygo/ui` 原生 GPU 窗口（Windows Direct3D 11、macOS Metal、Linux OpenGL），不提供浏览器自托管模式。
 - 所有状态留在本机：会话、`~/.pi/agent/auth.json` 凭据、`models.json`、skills 与 extensions 与 pi CLI 共用，换到 GUI 不用重新配置。
 - 原生前端经 `@pig/gateway` 回环接口连 Pi agent，不走云端。
 - 按工作目录把会话分成项目，跨项目来回切是常态。

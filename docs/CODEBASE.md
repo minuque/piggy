@@ -4,7 +4,7 @@
 
 ## apps/desktop
 
-- 纯原生桌面应用，基于 `github.com/egoist/mygo` 与 `mygo/ui` GPU 渲染，不启动 WebView。
+- 纯原生桌面应用，基于 `github.com/egoist/mygo` 与 `mygo/ui` GPU 渲染。
 - `main.go` 负责单实例锁、原生窗口生命周期、本机 Node 与 Pi 预检、网关子进程启停及自动更新适配；`nativeui/` 采用四层扁平子包（`gateway`/`theme` → `session` → 各独立功能包 → 顶层 `nativeui` 编排壳），由 `nativeui/arch_test.go` 校验单向依赖边界。
 - 端到端自动化通过构建标签 `e2e`（`automation_e2e.go`）启用 `mygo/plugins/automation`，发布构建不包含自动化插件。
 
