@@ -167,7 +167,14 @@ export class TranscriptProjection {
       } else if (message.role === "assistant") {
         settings.model = { provider: message.provider, id: message.model }
         this.indexToolCalls(message.content, toolCalls)
-        items.push(toAssistantItem(message, entry.id))
+        const completedAt = Date.parse(entry.timestamp)
+        items.push(
+          toAssistantItem(
+            message,
+            entry.id,
+            Number.isFinite(completedAt) ? completedAt : undefined,
+          ),
+        )
       } else if (message.role === "toolResult") {
         const args = toolCalls.get(message.toolCallId)
 
@@ -224,7 +231,8 @@ export class TranscriptProjection {
           stage === "started"
             ? (this.streamingMessageId = this.allocateId())
             : (this.streamingMessageId ?? this.allocateId())
-        const item = toAssistantItem(message, id)
+        const completedAt = stage === "finished" ? Date.now() : undefined
+        const item = toAssistantItem(message, id, completedAt)
 
         this.streamingParts = item.content.map((part) => part.type)
 

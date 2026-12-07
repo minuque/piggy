@@ -144,6 +144,7 @@ type TranscriptItem struct {
 	Task          *TaskInfo       `json:"task,omitempty"`
 	Event         *SystemEvent    `json:"event,omitempty"`
 	Timestamp     int64           `json:"timestamp"`
+	CompletedAt   int64           `json:"completedAt,omitempty"`
 }
 
 type SessionSnapshot struct {

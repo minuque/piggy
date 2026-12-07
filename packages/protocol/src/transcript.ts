@@ -42,6 +42,7 @@ interface AssistantBase {
   responseModel?: string
   usage?: Usage
   timestamp: number
+  completedAt?: number
 }
 
 type StreamingAssistant = AssistantBase & { status: "streaming" }

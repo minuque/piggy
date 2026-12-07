@@ -120,7 +120,11 @@ export function toUserItem(message: UserMessage, id: string): UserTranscriptItem
   return { id, role: "user", content: toMedia(message.content), timestamp: message.timestamp }
 }
 
-export function toAssistantItem(message: AssistantMessage, id: string): AssistantTranscriptItem {
+export function toAssistantItem(
+  message: AssistantMessage,
+  id: string,
+  completedAt?: number,
+): AssistantTranscriptItem {
   const usage = toUsage(message.usage)
   const content = message.content.flatMap((part): AssistantTranscriptItem["content"] => {
     if (part.type === "text") return [{ type: "text", text: part.text }]
@@ -153,6 +157,11 @@ export function toAssistantItem(message: AssistantMessage, id: string): Assistan
     ...(message.responseModel === undefined ? {} : { responseModel: message.responseModel }),
     ...(usage ? { usage } : {}),
     timestamp: message.timestamp,
+    ...(completedAt !== undefined &&
+    Number.isFinite(completedAt) &&
+    completedAt >= message.timestamp
+      ? { completedAt }
+      : {}),
   }
   const errorMessage = message.errorMessage ? { errorMessage: message.errorMessage } : {}
 

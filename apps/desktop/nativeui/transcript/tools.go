@@ -18,9 +18,6 @@ func formatStepDuration(ms int64) string {
 	if ms <= 0 {
 		return ""
 	}
-	if ms < 1000 {
-		return fmt.Sprintf("%dms", ms)
-	}
 	return session.FormatDurationShort(ms)
 }
 
@@ -159,7 +156,6 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 					acc.Root.Style(
 						style.Width(style.Fill),
 						style.Radius(8),
-						style.Background(theme.SurfaceCard),
 						style.BorderWidth(1),
 						style.BorderColor(style.Palette.Border),
 						style.Overflow(style.Clip),
@@ -221,13 +217,27 @@ func thinkingDisplayText(step session.ToolStep) string {
 }
 
 func viewThoughtStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hub *session.Hub, key string, step session.ToolStep) {
+	var stepDur string
+	if !step.Streaming && step.StartedAt > 0 && step.EndedAt > step.StartedAt {
+		stepDur = formatStepDuration(step.EndedAt - step.StartedAt)
+	}
 	if step.Redacted && strings.TrimSpace(step.Thinking) == "" {
-		ui.Row().Style(style.Width(style.Fill), style.Align(style.Center), style.Gap(8), style.Padding(8, 12)).Children(func() {
+		ui.Row().Style(style.Width(style.Fill), style.Align(style.Center), style.Gap(10), style.Padding(8, 12)).Children(func() {
 			ui.Text("思考过程（已加密）").Style(
 				style.Font(ts.MonoFont),
 				style.FontSize(ts.CodeSize),
 				style.TextColor(style.Palette.TextMuted),
+				style.Grow(1),
+				style.MinWidth(0),
 			)
+			if stepDur != "" {
+				ui.Text(stepDur).Style(
+					style.Font(ts.MonoFont),
+					style.FontSize(func() float32 { return max(10, ts.CodeSize.Get()-1) }),
+					style.TextColor(style.Palette.TextMuted),
+					style.NoShrink(true),
+				)
+			}
 		})
 		return
 	}
@@ -239,8 +249,6 @@ func viewThoughtStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hu
 	lbl := "思考过程"
 	if step.Streaming {
 		lbl = "正在思考…"
-	} else if step.StartedAt > 0 && step.EndedAt > step.StartedAt {
-		lbl = "思考 " + formatStepDuration(step.EndedAt-step.StartedAt)
 	}
 	cp := acc.Item(open)
 	tr := cp.Trigger.
@@ -249,10 +257,19 @@ func viewThoughtStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hu
 		Style(
 			style.Width(style.Fill),
 			style.Align(style.Center),
-			style.Gap(8),
+			style.Gap(10),
 			style.Padding(8, 12),
 			style.Cursor(style.CursorPointer),
-			style.Hover(style.Background(theme.HoverBg)),
+			style.TextColor(func() style.Color {
+				if open.Get() {
+					return style.Palette.Text
+				}
+				return style.Palette.TextMuted
+			}),
+			style.Hover(style.Of(
+				style.Background(theme.HoverBg),
+				style.TextColor(style.Palette.Text),
+			)),
 		).
 		OnChange(func() {
 			st.HoldPlace()
@@ -264,18 +281,19 @@ func viewThoughtStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hu
 		ui.Text(lbl).Style(
 			style.Font(ts.MonoFont),
 			style.FontSize(ts.CodeSize),
-			style.TextColor(func() style.Color {
-				if open.Get() {
-					return style.Palette.Text
-				}
-				return style.Palette.TextMuted
-			}),
 			style.SingleLine(true),
 			style.Grow(1),
 			style.MinWidth(0),
 		)
 		if step.Streaming {
 			loading.Ring(loading.Options{Size: 12, Color: theme.Cyan})
+		} else if stepDur != "" {
+			ui.Text(stepDur).Style(
+				style.Font(ts.MonoFont),
+				style.FontSize(func() float32 { return max(10, ts.CodeSize.Get()-1) }),
+				style.TextColor(style.Palette.TextMuted),
+				style.NoShrink(true),
+			)
 		}
 		theme.MutedGlyphForFunc(tr, func() string { return chevron(open.Get()) }, 14)
 	})
@@ -355,37 +373,41 @@ func viewToolStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hub *
 			style.Gap(10),
 			style.Padding(8, 12),
 			style.Cursor(style.CursorPointer),
-			style.Hover(style.Background(theme.HoverBg)),
+			style.TextColor(func() style.Color {
+				if open.Get() {
+					return style.Palette.Text
+				}
+				return style.Palette.TextMuted
+			}),
+			style.Hover(style.Of(
+				style.Background(theme.HoverBg),
+				style.TextColor(style.Palette.Text),
+			)),
 		).
 		OnChange(func() {
 			st.HoldPlace()
 			setExpanded(hub, detailKey, open.Peek())
 		})
 	tr.Children(func() {
-		titleColor := func() style.Color {
-			if open.Get() {
-				return style.Palette.Text
-			}
-			return style.Palette.TextMuted
-		}
 		ui.Row().Style(
 			style.Grow(1),
 			style.MinWidth(0),
 			style.Align(style.Center),
 			style.Gap(6),
 		).Children(func() {
-			ui.Text(verb).Style(
+			verbEl := ui.Text(verb).Style(
 				style.Font(ts.MonoFont),
 				style.FontSize(ts.CodeSize),
 				style.FontWeight(500),
-				style.TextColor(titleColor),
 				style.NoShrink(true),
 			)
+			if entry.IsError {
+				verbEl.Style(style.TextColor(theme.DangerSolid))
+			}
 			if summary != "" {
 				ui.Text(summary).Style(
 					style.Font(ts.MonoFont),
 					style.FontSize(ts.CodeSize),
-					style.TextColor(titleColor),
 					style.SingleLine(true),
 					style.MinWidth(0),
 				)
@@ -402,8 +424,6 @@ func viewToolStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hub *
 		})
 		if entry.Running {
 			loading.Ring(loading.Options{Size: 12, Color: theme.Cyan})
-		} else if entry.IsError {
-			viewDiffChip(ts, "失败", theme.DangerSolid, theme.DangerSubtle)
 		}
 		if stepDur != "" {
 			ui.Text(stepDur).Style(

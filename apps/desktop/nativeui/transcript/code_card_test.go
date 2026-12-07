@@ -230,18 +230,18 @@ func TestTranscriptSummaryRowSpacingAndAccordionCard(t *testing.T) {
 	hub.ApplySessionSnapshot(gateway.SessionSnapshot{
 		ID: "s1",
 		Transcript: []gateway.TranscriptItem{
-			{ID: "a1", Role: "assistant", Timestamp: 1000, Content: []gateway.ContentPart{
+			{ID: "a1", Role: "assistant", Timestamp: 1000, CompletedAt: 4200, Content: []gateway.ContentPart{
 				{Type: "thinking", Thinking: "先检查当前分支和目录结构。"},
 				{Type: "text", Text: "我先摸清项目结构和文档，再写介绍。"},
 			}},
-			{ID: "a2", Role: "assistant", Timestamp: 2000, Content: []gateway.ContentPart{
+			{ID: "a2", Role: "assistant", Timestamp: 5000, CompletedAt: 7100, Content: []gateway.ContentPart{
 				{Type: "thinking", Thinking: "运行 git 命令确认当前分支状态。"},
 				{Type: "toolCall", ToolCallID: "c1", ToolName: "bash", Input: []byte(`{"command":"git branch -a && echo \"---\" && git branch --show-current"}`)},
 				{Type: "toolCall", ToolCallID: "c2", ToolName: "bash", Input: []byte(`{"command":"false"}`)},
 			}},
-			{ID: "t1", Role: "tool", ToolCallID: "c1", ToolName: "bash", Timestamp: 2792, Content: []gateway.ContentPart{{Type: "text", Text: "* main\n---\nmain"}}},
-			{ID: "t2", Role: "tool", ToolCallID: "c2", ToolName: "bash", Timestamp: 4000, IsError: true, Content: []gateway.ContentPart{{Type: "text", Text: "exit status 1"}}},
-			{ID: "a3", Role: "assistant", Timestamp: 5000, Content: []gateway.ContentPart{
+			{ID: "t1", Role: "tool", ToolCallID: "c1", ToolName: "bash", Timestamp: 7892, Content: []gateway.ContentPart{{Type: "text", Text: "* main\n---\nmain"}}},
+			{ID: "t2", Role: "tool", ToolCallID: "c2", ToolName: "bash", Timestamp: 9000, IsError: true, Content: []gateway.ContentPart{{Type: "text", Text: "exit status 1"}}},
+			{ID: "a3", Role: "assistant", Timestamp: 10000, Content: []gateway.ContentPart{
 				{Type: "text", Text: "现在写入文件。"},
 			}},
 		},
@@ -253,9 +253,9 @@ func TestTranscriptSummaryRowSpacingAndAccordionCard(t *testing.T) {
 	}, 1000, 800)
 	tt.Frame()
 
-	thinkRect, ok := tt.Find("思考过程")
+	thinkRect, ok := tt.Find("思考过程 3s")
 	if !ok {
-		t.Fatalf("expected thinking summary trigger")
+		t.Fatalf("expected thinking summary trigger with duration")
 	}
 	firstReplyRect, ok := tt.Find("我先摸清项目结构和文档，再写介绍。")
 	if !ok {
@@ -265,7 +265,7 @@ func TestTranscriptSummaryRowSpacingAndAccordionCard(t *testing.T) {
 		t.Fatalf("gap after thinking summary too wide: %.1f (think=%+v reply=%+v)", gap, thinkRect, firstReplyRect)
 	}
 
-	groupRect, ok := tt.Find("运行 2 条命令 2s")
+	groupRect, ok := tt.Find("运行 2 条命令 4s")
 	if !ok {
 		t.Fatalf("expected tool group summary trigger")
 	}
@@ -277,16 +277,19 @@ func TestTranscriptSummaryRowSpacingAndAccordionCard(t *testing.T) {
 		t.Fatalf("gap after tool summary too wide: %.1f (group=%+v reply=%+v)", gap, groupRect, secondReplyRect)
 	}
 
-	if err := tt.Click("运行 2 条命令 2s"); err != nil {
+	if err := tt.Click("运行 2 条命令 4s"); err != nil {
 		t.Fatalf("expand tool group: %v", err)
 	}
 	tt.Frame()
 
-	if _, ok := tt.Find("792ms"); !ok {
-		t.Fatalf("expected sub-second per-step duration 792ms inside expanded accordion card")
+	if _, ok := tt.Find("<1s"); !ok {
+		t.Fatalf("expected sub-second per-step duration unified as <1s")
 	}
-	if _, ok := tt.Find("失败"); !ok {
-		t.Fatalf("expected error chip inside expanded accordion card")
+	if _, ok := tt.Find("2s"); !ok {
+		t.Fatalf("expected thinking step duration 2s inside expanded accordion card")
+	}
+	if _, ok := tt.Find("失败"); ok {
+		t.Fatalf("error tool row must not render trailing 失败 badge")
 	}
 	cmdLabel := `运行 git branch -a && echo "---" && git branch --show-current`
 	if err := tt.Click(cmdLabel); err != nil {

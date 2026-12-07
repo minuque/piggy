@@ -333,3 +333,36 @@ func TestBuildTimelineRowsRedactedThinkingAndToolImages(t *testing.T) {
 		t.Fatalf("expected tool image attachment, got %+v", rows[0].Steps[1].Tool)
 	}
 }
+
+func TestThinkingDurationFromCompletedAtAndSubSecondFormat(t *testing.T) {
+	if got := FormatDurationShort(695); got != "<1s" {
+		t.Fatalf("expected <1s for sub-second duration, got %q", got)
+	}
+	if got := FormatDurationShort(1000); got != "1s" {
+		t.Fatalf("expected 1s for 1000ms, got %q", got)
+	}
+
+	items := []gateway.TranscriptItem{
+		{
+			ID:          "a1",
+			Role:        "assistant",
+			Status:      "complete",
+			Timestamp:   1000,
+			CompletedAt: 3500,
+			Content: []gateway.ContentPart{
+				{Type: "thinking", Thinking: "先整理思路"},
+				{Type: "text", Text: "结论如下"},
+			},
+		},
+	}
+	rows := BuildTimelineRows(items, nil, nil, nil, false)
+	if len(rows) != 2 || rows[0].Role != "tools" {
+		t.Fatalf("expected thinking row + assistant row, got %+v", rows)
+	}
+	if rows[0].ElapsedMs != 2500 {
+		t.Fatalf("expected standalone thinking elapsed 2500ms, got %d", rows[0].ElapsedMs)
+	}
+	if rows[0].Steps[0].StartedAt != 1000 || rows[0].Steps[0].EndedAt != 3500 {
+		t.Fatalf("unexpected thinking step timestamps: %+v", rows[0].Steps[0])
+	}
+}

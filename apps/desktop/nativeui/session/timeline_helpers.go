@@ -503,7 +503,7 @@ func FormatRelativeTime(tsMs int64, now time.Time) string {
 
 func FormatDurationShort(ms int64) string {
 	if ms < 1000 {
-		return "1s"
+		return "<1s"
 	}
 	sec := ms / 1000
 	if sec < 60 {

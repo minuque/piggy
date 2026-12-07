@@ -263,6 +263,16 @@ func BuildTimelineRows(items []gateway.TranscriptItem, timings []gateway.TurnTim
 				})
 				textBuf.Reset()
 			}
+			msgCompletedAt := it.CompletedAt
+			if msgCompletedAt > 0 {
+				for _, part := range it.Content {
+					if part.Type == "toolCall" && part.ToolCallID != "" {
+						if res, ok := toolResults[part.ToolCallID]; ok && res.Status != "running" && res.Timestamp > 0 && res.Timestamp < msgCompletedAt {
+							msgCompletedAt = res.Timestamp
+						}
+					}
+				}
+			}
 			for partIdx, part := range it.Content {
 				switch part.Type {
 				case "thinking":
@@ -270,14 +280,21 @@ func BuildTimelineRows(items []gateway.TranscriptItem, timings []gateway.TurnTim
 						continue
 					}
 					flushText(false)
+					streaming := it.Status == "streaming" && i == len(items)-1 && !hasLaterContentPart(it.Content, partIdx)
+					started := it.Timestamp
+					var ended int64
+					if !streaming && msgCompletedAt > 0 && msgCompletedAt >= started {
+						ended = max(msgCompletedAt, started+1)
+					}
 					pendingSteps = append(pendingSteps, ToolStep{
 						Kind:      "thinking",
 						Thinking:  part.Thinking,
 						Redacted:  part.Redacted,
-						Streaming: it.Status == "streaming" && i == len(items)-1 && !hasLaterContentPart(it.Content, partIdx),
-						StartedAt: it.Timestamp,
+						Streaming: streaming,
+						StartedAt: started,
+						EndedAt:   ended,
 					})
-					noteTime(it.Timestamp, it.Timestamp)
+					noteTime(started, ended)
 				case "toolCall":
 					flushText(false)
 					if part.ToolName == gateway.AskToolName {
@@ -302,13 +319,18 @@ func BuildTimelineRows(items []gateway.TranscriptItem, timings []gateway.TurnTim
 					if it.Status == "aborted" || it.Status == "error" {
 						running = false
 					}
-					started := it.Timestamp
-					if ts, ok := toolStartedAt[part.ToolCallID]; ok && ts > 0 {
-						started = ts
-					}
 					ended := int64(0)
 					if hasRes && res.Status != "running" {
 						ended = res.Timestamp
+					}
+					started := it.Timestamp
+					if ts, ok := toolStartedAt[part.ToolCallID]; ok && ts > 0 {
+						started = ts
+					} else if msgCompletedAt > 0 && (ended == 0 || ended >= msgCompletedAt) {
+						started = msgCompletedAt
+					}
+					if ended > 0 && started > 0 && ended == started {
+						ended = started + 1
 					}
 					noteTime(started, ended)
 					outText := ""
