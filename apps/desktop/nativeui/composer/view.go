@@ -349,9 +349,9 @@ func viewControls(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub,
 			curLabel := hub.Transcript.Snapshot.Model.Provider + "/" + hub.Transcript.Snapshot.Model.ID
 			btn := ui.Button(c, "").Key("model-picker").Label(curLabel).Tooltip("选择模型").Padding(4, 8)
 			btn.Children(func() {
-				theme.GlyphFor(c, btn, "cpu", 14, t.TextMuted)
+				theme.GlyphFor(c, btn, "cpu", 16, t.TextMuted)
 				ui.Text(c, curLabel).FontSize(12.5).MaxLines(1)
-				theme.GlyphFor(c, btn, "chevron-down", 12, t.TextMuted)
+				theme.GlyphFor(c, btn, "chevron-down", 14, t.TextMuted)
 			})
 			if btn.Clicked() {
 				st.ModelMenuOpen = !st.ModelMenuOpen

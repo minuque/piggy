@@ -21,7 +21,6 @@ type Actions struct {
 func View(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, act Actions) {
 	t := c.Theme()
 	bar := c.TitleBar()
-	topPad := max(bar.Bottom, float32(10))
 	working := st.WorkingSessions
 	settled := st.SettledSessions
 	rows := st.Rows
@@ -31,7 +30,7 @@ func View(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, act Act
 	ui.Column(c).Width(272).FillHeight().Background(pal.SidebarBg).
 		BorderWidth(0, 1, 0, 0).BorderColor(t.Border).Children(func() {
 		var filterBtn ui.Element
-		ui.Row(c).Padding(topPad, 6, 4, 6).AlignItems(ui.Center).DragWindow().Children(func() {
+		ui.Row(c).Height(max(bar.Height, 42)).Padding(0, 6, 0, bar.Left+6).AlignItems(ui.Center).DragWindow().Children(func() {
 			ui.Toolbar(c, func() {
 				if theme.IconButton(c, "panel-left-close", "收起侧栏").Key("toggle-sidebar").Clicked() {
 					st.Open = false
@@ -214,7 +213,7 @@ func viewGroupHeader(c *ui.Context, st *State, hub *session.Hub, row RowItem) {
 		if row.Project {
 			icon = "folder"
 		}
-		theme.Glyph(c, icon, 13, t.TextMuted)
+		theme.Glyph(c, icon, 15, t.TextMuted)
 		ui.Text(c, row.Label).FontSize(11.5).FontWeight(600).TextColor(t.TextMuted).MaxLines(1).Grow(1)
 		if !row.Project || row.Cwd == "" {
 			ui.Text(c, fmt.Sprintf("%d", row.Count)).FontSize(11).TextColor(t.TextMuted).Padding(0, 6)

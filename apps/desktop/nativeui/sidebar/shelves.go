@@ -32,7 +32,7 @@ func viewShelves(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, 
 				if st.WorkingExpanded {
 					arrow = "chevron-down"
 				}
-				theme.GlyphFor(c, tr, arrow, 14, t.TextMuted)
+				theme.GlyphFor(c, tr, arrow, 16, t.TextMuted)
 			})
 			cp.Panel(func() {
 				ui.Column(c).FillWidth().Gap(2).Padding(2, 0).Children(func() {
@@ -59,7 +59,7 @@ func viewShelves(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, 
 			if st.SettledExpanded {
 				arrow = "chevron-down"
 			}
-			theme.GlyphFor(c, tr, arrow, 14, t.TextMuted)
+			theme.GlyphFor(c, tr, arrow, 16, t.TextMuted)
 		})
 		cp.Panel(func() {
 			if len(settled) == 0 {
@@ -133,7 +133,7 @@ func viewShelfSessionRow(c *ui.Context, pal theme.Palette, st *State, hub *sessi
 
 func viewFooter(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, totalSessions int, act Actions) {
 	t := c.Theme()
-	ui.Row(c).Padding(6, 6, 6, 12).Gap(8).AlignItems(ui.Center).
+	ui.Row(c).Padding(6).Gap(8).AlignItems(ui.Center).
 		BorderWidth(1, 0, 0, 0).BorderColor(pal.BorderSubtle).Children(func() {
 		dotColor := t.Success
 		statusText := fmt.Sprintf("%d 个会话", totalSessions)
@@ -157,22 +157,22 @@ func viewFooter(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, t
 			avatarText = string(r[:1])
 		}
 
-		profileBtn := ui.Row(c).Key("profile-menu").Grow(1).Gap(6).AlignItems(ui.Center).
-			Padding(3, 5).Radius(6).Cursor(ui.CursorPointer)
-		profileBtn.Draw(func(p *ui.Painter, r ui.Rect) {
-			if profileBtn.Hovered() {
-				p.Fill(r, pal.HoverBg, 6)
-			}
-		})
-		profileBtn.Children(func() {
-			ui.Box(c).Size(7, 7).Radius(4).Background(dotColor)
-			ui.Text(c, avatarText).FontSize(11).FontWeight(700).TextColor(t.Accent).
-				Padding(2, 6).Radius(999).Background(pal.SelectedBg)
-			ui.Column(c).Gap(0).Grow(1).Children(func() {
-				ui.Text(c, displayName).FontSize(12).FontWeight(500).MaxLines(1)
-				ui.Text(c, statusText).FontSize(10.5).TextColor(t.TextMuted).MaxLines(1)
+		var profileBtn ui.Element
+		profileLabel := displayName + " · " + statusText
+		ui.Toolbar(c, func() {
+			profileBtn = ui.Button(c, "").Key("profile-menu").Label(profileLabel).Tooltip(profileLabel)
+			profileBtn.Children(func() {
+				ui.Box(c).Size(24, 24).Children(func() {
+					ui.Row(c).Size(24, 24).Radius(12).Background(pal.SelectedBg).
+						Justify(ui.Center).AlignItems(ui.Center).Children(func() {
+						ui.Text(c, avatarText).FontSize(11).FontWeight(700).TextColor(t.Accent)
+					})
+					ui.Box(c).Absolute().Right(-1).Bottom(-1).Size(9, 9).Radius(5).
+						Background(dotColor).Border(2, pal.SidebarBg)
+				})
 			})
-		})
+		}).Label("账户").Padding(0).Shrink(0)
+		ui.Spacer(c)
 		if profileBtn.Clicked() {
 			st.ProfileMenuOpen = !st.ProfileMenuOpen
 		}

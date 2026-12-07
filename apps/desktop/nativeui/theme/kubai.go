@@ -9,6 +9,10 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
+const strokeUnits = 1.5
+
+var occBand = (strokeUnits + 2*(0.5*strokeUnits+0.75)) / 2
+
 //go:embed icons/kubai.json
 var kubaiJSON []byte
 
@@ -88,7 +92,7 @@ func newMotionIcon(name string, ic kubaiIcon) *motionIcon {
 		case p.CutD != "":
 			mp.cut = parseSegs(p.CutD)
 		case p.Occ:
-			mp.cut = grow(mp.segs, 2.75)
+			mp.cut = grow(mp.segs, occBand)
 		}
 		m.parts = append(m.parts, mp)
 	}
@@ -237,7 +241,7 @@ func (m *motionIcon) frame(size float32, e float64) []drawOp {
 }
 
 func (m *motionIcon) draw(p *ui.Painter, size float32, col ui.Color, e float64) {
-	width := size / 12
+	width := size * strokeUnits / 24
 	for _, op := range m.frame(size, e) {
 		c := col
 		if op.alpha < 1 {

@@ -8,10 +8,10 @@ func IconButton(c *ui.Context, icon, label string, tint ...ui.Color) ui.Element 
 		col = tint[0]
 	}
 	b := ui.Button(c, "").Label(label).Tooltip(label)
-	return b.Children(func() { GlyphFor(c, b, icon, 16, col) })
+	return b.Children(func() { GlyphFor(c, b, icon, 18, col) })
 }
 
 func PrimaryIconButton(c *ui.Context, icon, label string) ui.Element {
 	b := ui.PrimaryButton(c, "").Label(label).Tooltip(label)
-	return b.Children(func() { GlyphFor(c, b, icon, 16, c.Theme().AccentText) })
+	return b.Children(func() { GlyphFor(c, b, icon, 18, c.Theme().AccentText) })
 }
