@@ -2,6 +2,7 @@ package sidebar
 
 import (
 	"fmt"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/gateway"
@@ -110,6 +111,7 @@ func View(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, act Act
 			}
 			return hub.SessionTitle(row.Session)
 		}
+		st.List.Header = func(i int) bool { return rows[i].Kind == "header" }
 		st.List.Selected = &st.SelectedRow
 		st.List.SelectionColor = pal.SelectedBg
 		st.List.SelectionTextColor = t.Text
@@ -118,7 +120,7 @@ func View(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, act Act
 		list := ui.List(c, &st.List, totalRootSessions, func(i int) {
 			row := rows[i]
 			if row.Kind == "header" {
-				viewGroupHeader(c, st, hub, row)
+				viewGroupHeader(c, pal, hub, row)
 				return
 			}
 			viewSessionCard(c, pal, st, hub, row.Session, row.Pinned, false)
@@ -203,37 +205,66 @@ func viewScopeMenu(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub
 	})
 }
 
-func viewGroupHeader(c *ui.Context, st *State, hub *session.Hub, row RowItem) {
+func viewGroupHeader(c *ui.Context, pal theme.Palette, hub *session.Hub, row RowItem) {
 	t := c.Theme()
-	ui.Row(c).FillWidth().Padding(8, 4, 2, 10).Gap(6).AlignItems(ui.Center).Children(func() {
+	ui.Row(c).FillWidth().Height(rowHeight).Padding(0, 6, 0, 8).Gap(8).AlignItems(ui.Center).
+		Background(pal.SidebarBg).Children(func() {
 		icon := "pin"
 		if row.Project {
 			icon = "folder"
 		}
-		theme.Glyph(c, icon, 15, t.TextMuted)
-		ui.Text(c, row.Label).FontSize(11.5).FontWeight(600).TextColor(t.TextMuted).MaxLines(1).Grow(1)
+		theme.Glyph(c, icon, 14, t.TextMuted)
+		ui.Text(c, row.Label).FontSize(12).FontWeight(500).TextColor(t.TextMuted).MaxLines(1).Grow(1)
 		if !row.Project || row.Cwd == "" {
-			ui.Text(c, fmt.Sprintf("%d", row.Count)).FontSize(11).TextColor(t.TextMuted).Padding(0, 6)
+			ui.Text(c, fmt.Sprintf("%d", row.Count)).FontSize(11.5).TextColor(t.TextMuted)
 			return
 		}
 		ui.Toolbar(c, func() {
-			if theme.IconButton(c, "plus", "在 "+row.Label+" 新建会话").Key("new-in:" + row.Cwd).Clicked() {
+			if rowAction(c, "plus", "在 "+row.Label+" 新建会话").Key("new-in:" + row.Cwd).Clicked() {
 				hub.CreateSession(row.Cwd)
 			}
-		}).Label("项目操作").Shrink(0)
+		}).Label("项目操作").Padding(0).Shrink(0)
 	})
+}
+
+const rowHeight = 32
+
+func rowAction(c *ui.Context, icon, label string) ui.Element {
+	b := ui.Button(c, "").Label(label).Tooltip(label).Size(24, 24).Padding(0).Justify(ui.Center).AlignItems(ui.Center)
+	return b.Children(func() { theme.GlyphFor(c, b, icon, 15, c.Theme().TextMuted) })
+}
+
+func shortAge(tsMs int64, now time.Time) string {
+	if tsMs <= 0 {
+		return ""
+	}
+	at := time.UnixMilli(tsMs)
+	d := max(now.Sub(at), 0)
+	switch {
+	case d < time.Minute:
+		return "刚刚"
+	case d < time.Hour:
+		return fmt.Sprintf("%d 分钟", int(d.Minutes()))
+	case d < 24*time.Hour:
+		return fmt.Sprintf("%d 小时", int(d.Hours()))
+	case d < 7*24*time.Hour:
+		return fmt.Sprintf("%d 天", int(d.Hours()/24))
+	case at.Year() == now.Year():
+		return at.Format("01-02")
+	default:
+		return at.Format("2006-01-02")
+	}
 }
 
 func viewSessionCard(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, s gateway.SessionMetadata, pinned, settled bool) {
 	t := c.Theme()
-	card := hub.Cards[s.ID]
 	title := hub.SessionTitle(s)
 	isActive := s.ID == hub.ActiveSessionID
 	running := hub.IsSessionRunning(s.ID)
 	awaiting := hub.IsSessionAwaitingAnswer(s.ID)
 	children := hub.ChildSessionsOf(s.ID)
 
-	row := ui.Row(c).FillWidth().Padding(6, 6, 6, 10).Gap(8).Radius(8).AlignItems(ui.Center)
+	row := ui.Row(c).FillWidth().Height(rowHeight).Padding(0, 6, 0, 10).Gap(8).Radius(8).AlignItems(ui.Center)
 	row.Draw(func(p *ui.Painter, r ui.Rect) {
 		if !isActive && row.Hovered() {
 			p.Fill(r, pal.HoverBg, 8)
@@ -290,7 +321,7 @@ func viewSessionCard(c *ui.Context, pal theme.Palette, st *State, hub *session.H
 			ui.Text(c, "等你回答").FontSize(11).TextColor(t.Warning).FontWeight(500)
 		case !running && (isActive || row.Hovered()):
 			ui.Toolbar(c, func() {
-				if theme.IconButton(c, "check", "标记完成").Key("settle:" + s.ID).Clicked() {
+				if rowAction(c, "check", "标记完成").Key("settle:" + s.ID).Clicked() {
 					hub.ToggleArchiveSession(s.ID)
 				}
 			}).Label("会话操作").Padding(0).Shrink(0)
@@ -299,8 +330,14 @@ func viewSessionCard(c *ui.Context, pal theme.Palette, st *State, hub *session.H
 				Padding(1, 5).Radius(999).Background(t.Surface)
 		case pinned:
 			ui.Text(c, session.ProjectName(s.Cwd)).FontSize(11).TextColor(t.TextMuted).MaxLines(1)
-		case card.MessageCount > 0:
-			ui.Text(c, fmt.Sprintf("%d", card.MessageCount)).FontSize(11).TextColor(t.TextMuted)
+		default:
+			ts := s.UpdatedAt
+			if ts == 0 {
+				ts = s.CreatedAt
+			}
+			if age := shortAge(ts, time.Now()); age != "" {
+				ui.Text(c, age).FontSize(11.5).TextColor(t.TextMuted).Shrink(0)
+			}
 		}
 	})
 }
