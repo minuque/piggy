@@ -411,3 +411,7 @@ func GlyphForFunc(trigger ui.Element, nameFn func() string, size float32, colFn 
 func MutedGlyphFor(trigger ui.Element, name string, size float32) ui.Element {
 	return glyph(name, size, style.Palette.TextMuted, style.Palette.Text, &trigger)
 }
+
+func MutedGlyphForFunc(trigger ui.Element, nameFn func() string, size float32) ui.Element {
+	return glyphDynamic(nameFn, size, func() style.Color { return style.Palette.TextMuted }, func() style.Color { return style.Palette.Text }, &trigger)
+}
