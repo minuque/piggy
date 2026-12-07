@@ -116,7 +116,7 @@ func viewModelSearchSlot(ts *theme.ThemeState, st *State) {
 					s.Hover(s.Background(theme.HoverBg)),
 				)
 			clearBtn.Children(func() {
-				theme.GlyphFor(clearBtn, "x", 13, s.Palette.TextMuted)
+				theme.MutedGlyphFor(clearBtn, "x", 13)
 			})
 			clearBtn.OnClick(func() {
 				st.ModelFilter.Set("")

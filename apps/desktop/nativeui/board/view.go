@@ -171,7 +171,7 @@ func viewActiveBoard(ts *theme.ThemeState, st *State, hub *session.Hub, b *sessi
 						if b.Source == "extension" {
 							cancelText = "取消"
 						}
-						theme.IconButton("x", cancelText, s.Palette.TextMuted).Key("board-cancel").OnClick(func() {
+						theme.IconButton("x", cancelText).Key("board-cancel").OnClick(func() {
 							if b.Source == "extension" && ext != nil {
 								st.RespondExtDialog(hub, ext, gateway.ExtensionUIResponse{ID: b.ID, Cancelled: true})
 							} else {

@@ -49,12 +49,7 @@ func View(st *State, hub *session.Hub, act Actions) {
 						}
 						return "按项目筛选"
 					},
-					func() style.Color {
-						if st.ScopeFilterCount.Get() > 0 {
-							return style.Palette.Accent
-						}
-						return style.Palette.Text
-					},
+					func() bool { return st.ScopeFilterCount.Get() > 0 },
 				).Key("scope-filter").OnClick(func() {
 					st.ScopeMenuOpen.Set(!st.ScopeMenuOpen.Peek())
 				})
@@ -281,7 +276,7 @@ const rowHeight = 32
 
 func rowAction(icon, label string) ui.Element {
 	b := ui.Button("").Label(label).Tooltip(label).Style(style.Width(24), style.Height(24), style.Padding(0), style.Justify(style.Center), style.Align(style.Center))
-	return b.Children(func() { theme.GlyphFor(b, icon, 15, style.Palette.TextMuted) })
+	return b.Children(func() { theme.MutedGlyphFor(b, icon, 15) })
 }
 
 func shortAge(tsMs int64, now time.Time) string {

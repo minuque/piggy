@@ -247,15 +247,15 @@ func viewTimelineSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 					ui.Show(func() bool { return slot.Text.Get() != "" }, func() {
 						row := slot.Row.Peek()
 						ui.Row().Style(style.Gap(10), style.Align(style.Center), style.Padding(2, 0)).Children(func() {
+							if rel := session.FormatRelativeTime(row.Timestamp, time.Now()); rel != "" {
+								ui.Text(rel).Style(style.FontSize(11.5), style.TextColor(style.Palette.TextMuted))
+							}
 							ui.Toolbar(func() {
-								theme.IconButton("copy", "复制", style.Palette.TextMuted).Key("copy:" + slot.ID).OnClick(func() {
+								theme.IconButton("copy", "复制").Key("copy:" + slot.ID).OnClick(func() {
 									mygo.Clipboard.WriteText(slot.Text.Peek())
 									c.Toast("已复制")
 								})
 							}).Label("消息操作").Style(style.Padding(0), style.NoShrink(true))
-							if rel := session.FormatRelativeTime(row.Timestamp, time.Now()); rel != "" {
-								ui.Text(rel).Style(style.FontSize(11.5), style.TextColor(style.Palette.TextMuted))
-							}
 						})
 					})
 				})

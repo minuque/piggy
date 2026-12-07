@@ -314,7 +314,7 @@ func viewToolCard(ts *theme.ThemeState, st *State, hub *session.Hub, key string,
 				theme.Glyph("check", 16, style.Palette.Success)
 			}
 			ui.Toolbar(func() {
-				theme.IconButton("copy", "复制", style.Palette.TextMuted).Key("copyout:" + key).OnClick(func() {
+				theme.IconButton("copy", "复制").Key("copyout:" + key).OnClick(func() {
 					payload := "$ " + entry.ToolName
 					if hasInput(entry.Input) {
 						payload += "\n" + prettyText(string(entry.Input))

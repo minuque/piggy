@@ -137,11 +137,11 @@ func viewPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 				})
 				ui.Toolbar(func() {
 					ui.Show(func() bool { return st.Tab.Get() != 7 }, func() {
-						theme.IconButton("rotate-cw", "刷新", s.Palette.TextMuted).Key("settings-refresh").OnClick(func() {
+						theme.IconButton("rotate-cw", "刷新").Key("settings-refresh").OnClick(func() {
 							st.LoadTab(hub, st.Tab.Peek())
 						})
 					})
-					theme.IconButton("x", "关闭", s.Palette.TextMuted).Key("settings-close").OnClick(func() {
+					theme.IconButton("x", "关闭").Key("settings-close").OnClick(func() {
 						st.Open.Set(false)
 					})
 				}).Label("设置操作").Style(s.Padding(0), s.Gap(2), s.NoShrink(true))
@@ -244,7 +244,7 @@ func rowWithReset(key, title, desc string, showReset func() bool, onReset func()
 								s.Hover(s.Background(theme.HoverBg)),
 							)
 						reset.Children(func() {
-							theme.GlyphFor(reset, "undo-2", 14, s.Palette.TextMuted)
+							theme.MutedGlyphFor(reset, "undo-2", 14)
 						})
 						reset.OnClick(onReset)
 					})

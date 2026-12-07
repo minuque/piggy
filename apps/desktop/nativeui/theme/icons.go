@@ -5,21 +5,34 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
+const iconButtonPad = 5
+
 func IconButton(icon, label string, tint ...s.Color) ui.Element {
-	col := s.Palette.Text
+	b := ui.Button("").Label(label).Tooltip(label).Style(s.Padding(iconButtonPad))
 	if len(tint) > 0 {
-		col = tint[0]
+		return b.Children(func() { GlyphFor(b, icon, 18, tint[0]) })
 	}
-	b := ui.Button("").Label(label).Tooltip(label)
-	return b.Children(func() { GlyphFor(b, icon, 18, col) })
+	return b.Children(func() { MutedGlyphFor(b, icon, 18) })
 }
 
-func IconButtonFunc(iconFn, labelFn func() string, tintFn func() s.Color) ui.Element {
-	if tintFn == nil {
-		tintFn = func() s.Color { return s.Palette.Text }
+func IconButtonFunc(iconFn, labelFn func() string, accentFn func() bool) ui.Element {
+	if accentFn == nil {
+		accentFn = func() bool { return false }
 	}
-	b := ui.Button("").Label(labelFn).Tooltip(labelFn)
-	return b.Children(func() { GlyphForFunc(b, iconFn, 18, tintFn) })
+	b := ui.Button("").Label(labelFn).Tooltip(labelFn).Style(s.Padding(iconButtonPad))
+	return b.Children(func() {
+		glyphDynamic(iconFn, 18, func() s.Color {
+			if accentFn() {
+				return s.Palette.Accent
+			}
+			return s.Palette.TextMuted
+		}, func() s.Color {
+			if accentFn() {
+				return s.Palette.Accent
+			}
+			return s.Palette.Text
+		}, &b)
+	})
 }
 
 func PrimaryIconButton(icon, label string) ui.Element {

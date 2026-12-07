@@ -459,7 +459,7 @@ func viewAttachButton(st *State, act Actions) {
 				s.Hover(s.Background(theme.HoverBg)),
 			)
 		btn.Children(func() {
-			theme.GlyphFor(btn, "plus", 18, s.Palette.TextMuted)
+			theme.MutedGlyphFor(btn, "plus", 18)
 		})
 		btn.OnClick(func() {
 			act.PickFiles()
@@ -483,7 +483,7 @@ func viewActionButtons(st *State, hub *session.Hub) {
 				s.NoShrink(true),
 				s.Hover(s.Background(theme.HoverBg)),
 			)
-		cancel.Children(func() { theme.GlyphFor(cancel, "x", 16, s.Palette.TextMuted) })
+		cancel.Children(func() { theme.MutedGlyphFor(cancel, "x", 16) })
 		cancel.OnClick(func() {
 			hub.CancelEditQueuedPrompt()
 		})
