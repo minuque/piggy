@@ -343,6 +343,9 @@ func toolCommandText(raw json.RawMessage) string {
 }
 
 func viewToolCard(ts *theme.ThemeState, st *State, hub *session.Hub, key string, entry *session.ToolCallEntry) {
+	if tryViewCodeOrDiffCard(ts, st, hub, key, entry) {
+		return
+	}
 	inputKey := "input:" + key
 	inputOpen := ui.NewSignal(hub.ExpandedTools[inputKey])
 	withInput := hasInput(entry.Input)

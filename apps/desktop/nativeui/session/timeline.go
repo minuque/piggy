@@ -23,6 +23,7 @@ type ToolCallEntry struct {
 	Target     string
 	Path       string
 	Input      json.RawMessage
+	Details    json.RawMessage
 	Output     string
 	IsError    bool
 	Running    bool
@@ -314,7 +315,9 @@ func BuildTimelineRows(items []gateway.TranscriptItem, timings []gateway.TurnTim
 					noteTime(started, ended)
 					outText := ""
 					imgCount := 0
+					var details json.RawMessage
 					if hasRes {
+						details = res.Details
 						outText = JoinTextParts(res.Content)
 						for _, cp := range res.Content {
 							if cp.Type == "image" {
@@ -331,6 +334,7 @@ func BuildTimelineRows(items []gateway.TranscriptItem, timings []gateway.TurnTim
 						Target:     target,
 						Path:       path,
 						Input:      part.Input,
+						Details:    details,
 						Output:     outText,
 						IsError:    hasRes && (res.IsError || res.Status == "error"),
 						Running:    running,
@@ -409,6 +413,7 @@ func BuildTimelineRows(items []gateway.TranscriptItem, timings []gateway.TurnTim
 				Target:    target,
 				Path:      path,
 				Input:     res.Input,
+				Details:   res.Details,
 				Output:    JoinTextParts(res.Content),
 				IsError:   res.IsError || res.Status == "error",
 				Running:   res.Status == "running",

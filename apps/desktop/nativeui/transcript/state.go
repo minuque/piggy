@@ -79,6 +79,8 @@ type State struct {
 	lastItemParts int
 	ImageCache    map[string]ui.ImageSource
 	mermaidCache  map[string]mermaidEntry
+	diffCache     map[string]*diffCacheEntry
+	codeCache     map[string]*codeCacheEntry
 	mdFontRev     *ui.Signal[uint64]
 	MDOpts        markdown.Options
 	mdDark        bool
@@ -105,6 +107,8 @@ func NewState(hub *session.Hub, openExternal func(string)) *State {
 		slotsByID:        make(map[string]*RowSlot),
 		ImageCache:    make(map[string]ui.ImageSource),
 		mermaidCache:  make(map[string]mermaidEntry),
+		diffCache:     make(map[string]*diffCacheEntry),
+		codeCache:     make(map[string]*codeCacheEntry),
 		mdFontRev:     ui.NewSignal(uint64(0)),
 	}
 	st.MDOpts = markdown.Options{
@@ -139,6 +143,8 @@ func NewState(hub *session.Hub, openExternal func(string)) *State {
 
 func (s *State) ResetScroll() {
 	clear(s.slotsByID)
+	clear(s.diffCache)
+	clear(s.codeCache)
 	s.slots = nil
 	s.lastSlot = nil
 	s.lastSrcLen = 0
@@ -332,7 +338,8 @@ func syncMarkdownTheme(c *ui.Context, ts *theme.ThemeState, st *State) {
 		mt.CodeSize = ratio
 		mt.InlineCodeSize = ratio
 	}
-	typographyChanged := st.mdThemeReady && (st.mdUIFont != bodyFont ||
+	typographyChanged := st.mdThemeReady && (st.mdDark != t.Dark ||
+		st.mdUIFont != bodyFont ||
 		st.mdUISize != bodySize ||
 		st.mdLineHeight != lineHeight ||
 		st.mdCodeFont != codeFont ||
