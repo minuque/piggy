@@ -28,7 +28,7 @@ func View(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, act Act
 	countRoot := st.RootSessionCount
 
 	ui.Column(c).Width(272).FillHeight().Background(pal.SidebarBg).
-		BorderWidth(0, 1, 0, 0).BorderColor(t.Border).Children(func() {
+		Radius(12).Border(1, t.Border).Clip().Children(func() {
 		var filterBtn ui.Element
 		ui.Row(c).Height(max(bar.Height, 42)).Padding(0, 6, 0, bar.Left+6).AlignItems(ui.Center).DragWindow().Children(func() {
 			ui.Toolbar(c, func() {

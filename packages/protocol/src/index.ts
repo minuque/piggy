@@ -166,7 +166,6 @@ export type {
   FileStatResponse,
   GitDiff,
   GitDiffFile,
-  GitFileDiff,
   SearchTruncation,
   FileTextResponse,
 } from "./workspace.js"

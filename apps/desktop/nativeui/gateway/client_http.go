@@ -232,12 +232,3 @@ func (c *WSGatewayClient) GitDiff(ctx context.Context, cwd string) (*GitDiff, er
 	}
 	return resp.Diff, nil
 }
-
-func (c *WSGatewayClient) GitFileDiff(ctx context.Context, cwd, file string) (*GitFileDiff, error) {
-	var resp GitFileDiffResponse
-	path := "/api/v1/platform/git/file-diff?cwd=" + url.QueryEscape(cwd) + "&path=" + url.QueryEscape(file)
-	if err := c.DoJSON(ctx, http.MethodGet, path, nil, &resp); err != nil {
-		return nil, err
-	}
-	return resp.Diff, nil
-}

@@ -10,7 +10,6 @@ import (
 	"github.com/pig-agent/pig/apps/desktop/nativeui/board"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/composer"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/gateway"
-	"github.com/pig-agent/pig/apps/desktop/nativeui/inspector"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/onboarding"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/session"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/settings"
@@ -20,18 +19,21 @@ import (
 )
 
 type WorkbenchOptions struct {
-	Client        GatewayClient
-	PickDirectory func() (string, error)
-	PickFiles     func() ([]string, error)
-	OpenExternal  func(string)
-	DefaultCwd    string
-	OnCloseGuard  func(bool)
-	RuntimeSetup  RuntimeSetupPort
-	Updater       UpdaterPort
+	Client         GatewayClient
+	PickDirectory  func() (string, error)
+	PickFiles      func() ([]string, error)
+	OpenExternal   func(string)
+	DefaultCwd     string
+	OnCloseGuard   func(bool)
+	WindowControls bool
+	RuntimeSetup   RuntimeSetupPort
+	Updater        UpdaterPort
 }
 
 type Workbench struct {
 	win           *mygo.Window
+	ownControls   bool
+	window        *theme.WindowActions
 	pickDirectory func() (string, error)
 	pickFiles     func() ([]string, error)
 	runtimeSetup  RuntimeSetupPort
@@ -42,7 +44,6 @@ type Workbench struct {
 	transcript *transcript.State
 	composer   *composer.State
 	board      *board.State
-	inspector  *inspector.State
 	settings   *settings.State
 	onboarding *onboarding.State
 
@@ -63,10 +64,10 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 		pickFiles:     opts.PickFiles,
 		runtimeSetup:  opts.RuntimeSetup,
 		updater:       opts.Updater,
+		ownControls:   opts.WindowControls,
 		sidebar:       sidebar.NewState(),
 		composer:      composer.NewState(),
 		board:         board.NewState(),
-		inspector:     inspector.NewState(),
 		onboarding:    onboarding.NewState(),
 		showMetrics:   true,
 	}
@@ -105,6 +106,9 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 
 func (w *Workbench) AttachWindow(win *mygo.Window) {
 	w.win = win
+	if w.ownControls {
+		w.window = &theme.WindowActions{Minimize: win.Minimize, ToggleMaximize: win.ToggleMaximize, Close: win.Close}
+	}
 }
 
 func (w *Workbench) AttachClient(client GatewayClient) {
@@ -240,10 +244,10 @@ func (w *Workbench) View(c *ui.Context) {
 	}
 	pal := theme.BuildPalette(dark)
 	c.SetTheme(pal.Theme)
-	t := c.Theme()
 
 	if w.onboarding.Active {
 		onboarding.View(c, pal, w.onboarding, onboarding.Actions{
+			Window:       w.window,
 			Port:         w.runtimeSetup,
 			RunUI:        w.runUI,
 			UpdateStatus: w.UpdateRuntimeStatus,
@@ -261,6 +265,7 @@ func (w *Workbench) View(c *ui.Context) {
 	if w.settings.Open {
 		settings.View(c, pal, w.settings, w.hub, settings.Actions{
 			Updater:     w.updater,
+			Window:      w.window,
 			ShowMetrics: &w.showMetrics,
 		})
 		return
@@ -268,7 +273,7 @@ func (w *Workbench) View(c *ui.Context) {
 
 	w.handleGlobalShortcuts(c)
 
-	ui.Row(c).Fill().AlignItems(ui.Stretch).Background(t.Background).Children(func() {
+	ui.Row(c).Fill().AlignItems(ui.Stretch).Background(pal.FrameBg).Padding(8).Gap(8).Children(func() {
 		if w.sidebar.Open {
 			sidebar.View(c, pal, w.sidebar, w.hub, sidebar.Actions{
 				HasPickDirectory: w.pickDirectory != nil,
@@ -286,10 +291,6 @@ func (w *Workbench) View(c *ui.Context) {
 			})
 		}
 		w.viewMain(c, pal)
-		if w.inspector.Open {
-			w.inspector.Sync(w.hub)
-			inspector.View(c, pal, w.inspector, w.hub)
-		}
 	})
 
 	if w.sidebar.SearchModalOpen {
@@ -298,7 +299,8 @@ func (w *Workbench) View(c *ui.Context) {
 }
 
 func (w *Workbench) viewMain(c *ui.Context, pal theme.Palette) {
-	ui.Column(c).Grow(1).FillHeight().Children(func() {
+	t := c.Theme()
+	ui.Column(c).Grow(1).FillHeight().Background(t.Background).Radius(12).Border(1, t.Border).Clip().Children(func() {
 		w.viewHeader(c, pal)
 		w.viewBanners(c, pal)
 

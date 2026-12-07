@@ -1,12 +1,9 @@
 import { execFile } from "node:child_process"
-import { readFile } from "node:fs/promises"
-import path from "node:path"
 import { promisify } from "node:util"
-import type { GitDiff, GitDiffFile, GitFileDiff } from "@pig/protocol"
+import type { GitDiff, GitDiffFile } from "@pig/protocol"
 
 const GIT_TIMEOUT_MS = 15_000
 const GIT_MAX_BUFFER = 32 * 1024 * 1024
-const FILE_TEXT_LIMIT = 1024 * 1024
 const execFileAsync = promisify(execFile)
 
 export type GitRun = (args: string[], cwd: string) => Promise<string>
@@ -86,31 +83,4 @@ export async function readGitDiff(cwd: string, git: GitRun = runGit): Promise<Gi
     behind,
     files: [...trackedFiles(numstat), ...untrackedFiles(untracked)],
   }
-}
-
-function textOrOmit(value: string): string | null {
-  return value.length > FILE_TEXT_LIMIT || value.includes("\0") ? null : value
-}
-
-export async function readGitFileDiff(
-  cwd: string,
-  file: string,
-  git: GitRun = runGit,
-): Promise<GitFileDiff | null> {
-  const root = path.resolve(cwd)
-  const abs = path.resolve(root, file)
-  const rel = path.relative(root, abs)
-
-  if (!rel || rel.startsWith("..") || path.isAbsolute(rel)) return null
-  const base = await resolveBase(cwd, git)
-  const gitPath = rel.split(path.sep).join("/")
-  const [oldRaw, newRaw] = await Promise.all([
-    base ? git(["show", `${base.commit}:${gitPath}`], cwd).catch(() => "") : "",
-    readFile(abs, "utf8").catch(() => ""),
-  ])
-  const oldText = textOrOmit(oldRaw)
-  const newText = textOrOmit(newRaw)
-  if (oldText === null || newText === null)
-    return { path: gitPath, oldText: "", newText: "", omitted: true }
-  return { path: gitPath, oldText, newText, omitted: false }
 }

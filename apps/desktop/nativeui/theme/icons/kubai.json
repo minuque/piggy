@@ -369,6 +369,23 @@
       "o": [17, 12]
     }
   },
+  "minus": {
+    "parts": [
+      {
+        "d": "M3.75 12L20.25 12",
+        "k": "line",
+        "key": "minus",
+        "part": "#0"
+      }
+    ],
+    "fx": {
+      "t": "keys",
+      "on": ["minus"],
+      "o": [12, 12],
+      "sx": [0.55],
+      "ms": 260
+    }
+  },
   "panel-left-close": {
     "parts": [
       {

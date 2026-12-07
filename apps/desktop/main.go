@@ -262,8 +262,9 @@ func (a *AppController) createNativeWindow(origin, token string) *nativeui.Workb
 				_ = mygo.Shell.OpenExternal(raw)
 			}
 		},
-		DefaultCwd:   cwd,
-		OnCloseGuard: a.setCloseGuard,
+		DefaultCwd:     cwd,
+		OnCloseGuard:   a.setCloseGuard,
+		WindowControls: runtime.GOOS != "darwin",
 	})
 
 	titleBarStyle := mygo.TitleBarHidden
@@ -281,6 +282,7 @@ func (a *AppController) createNativeWindow(origin, token string) *nativeui.Workb
 		MinHeight:            560,
 		StateKey:             "main",
 		TitleBarStyle:        titleBarStyle,
+		HideWindowButtons:    runtime.GOOS != "darwin",
 		TrafficLightPosition: trafficLight,
 		Content:              ui.View(wb.View),
 	})

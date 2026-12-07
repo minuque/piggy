@@ -16,6 +16,7 @@ type Palette struct {
 	UserBubbleBg  ui.Color
 	CodeSurfaceBg ui.Color
 	StatusBarBg   ui.Color
+	FrameBg       ui.Color
 }
 
 func BuildPalette(dark bool) Palette {
@@ -48,6 +49,7 @@ func BuildPalette(dark bool) Palette {
 			UserBubbleBg:  ui.Hex("#1E2028"),
 			CodeSurfaceBg: ui.Hex("#16171C"),
 			StatusBarBg:   ui.Hex("#171920"),
+			FrameBg:       ui.Hex("#0B0B0E"),
 		}
 	}
 
@@ -78,5 +80,6 @@ func BuildPalette(dark bool) Palette {
 		UserBubbleBg:  ui.Hex("#F3F4F8"),
 		CodeSurfaceBg: ui.Hex("#F6F7F9"),
 		StatusBarBg:   ui.Hex("#F4F5F8"),
+		FrameBg:       ui.Hex("#E9EBEF"),
 	}
 }

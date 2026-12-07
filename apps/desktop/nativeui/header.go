@@ -13,12 +13,12 @@ func (w *Workbench) viewHeader(c *ui.Context, pal theme.Palette) {
 	bar := c.TitleBar()
 	h := max(bar.Height, float32(42))
 
-	rightPad := bar.Right + 8
-	if w.inspector.Open {
-		rightPad = 8
+	leftPad := float32(12)
+	if !w.sidebar.Open {
+		leftPad = max(leftPad, bar.Left+6)
 	}
 
-	ui.Row(c).Height(h).Padding(0, rightPad, 0, 12).Gap(8).AlignItems(ui.Center).
+	ui.Row(c).Height(h).Padding(0, bar.Right+8, 0, leftPad).Gap(8).AlignItems(ui.Center).
 		BorderWidth(0, 0, 1, 0).BorderColor(t.Border).DragWindow().Children(func() {
 		if !w.sidebar.Open {
 			ui.Toolbar(c, func() {
@@ -59,14 +59,7 @@ func (w *Workbench) viewHeader(c *ui.Context, pal theme.Palette) {
 			ui.Text(c, metric).FontSize(11).TextColor(t.TextMuted)
 		}
 
-		if !w.inspector.Open {
-			ui.Toolbar(c, func() {
-				if theme.IconButton(c, "panel-right", "打开检查器").Key("toggle-inspector").Clicked() {
-					w.inspector.Open = true
-					w.inspector.Refresh(w.hub)
-				}
-			}).Label("检查器").Shrink(0)
-		}
+		theme.WindowControls(c, w.window)
 	})
 }
 

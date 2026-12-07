@@ -385,14 +385,3 @@ type GitDiff struct {
 type GitDiffResponse struct {
 	Diff *GitDiff `json:"diff"`
 }
-
-type GitFileDiff struct {
-	Path    string `json:"path"`
-	OldText string `json:"oldText"`
-	NewText string `json:"newText"`
-	Omitted bool   `json:"omitted"`
-}
-
-type GitFileDiffResponse struct {
-	Diff *GitFileDiff `json:"diff"`
-}

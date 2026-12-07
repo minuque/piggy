@@ -11,6 +11,7 @@ import (
 type Actions struct {
 	Updater     UpdaterPort
 	ShowMetrics *bool
+	Window      *theme.WindowActions
 }
 
 func View(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, act Actions) {
@@ -35,6 +36,7 @@ func View(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, act Act
 			if ui.Button(c, "刷新").Key("settings-refresh").Padding(4, 10).Clicked() {
 				st.LoadTab(hub, st.Tab)
 			}
+			theme.WindowControls(c, act.Window)
 		})
 
 		ui.Row(c).Grow(1).FillWidth().AlignItems(ui.Stretch).Children(func() {

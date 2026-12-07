@@ -14,6 +14,7 @@ type Actions struct {
 	RunUI         func(func())
 	UpdateStatus  func(RuntimeStatus)
 	ToggleTheme   func(dark bool)
+	Window        *theme.WindowActions
 }
 
 func View(c *ui.Context, pal theme.Palette, st *State, act Actions) {
@@ -40,6 +41,7 @@ func View(c *ui.Context, pal theme.Palette, st *State, act Actions) {
 					act.ToggleTheme(t.Dark)
 				}
 			}
+			theme.WindowControls(c, act.Window)
 		})
 
 		ui.Scroll(c).Grow(1).FillWidth().Children(func() {
