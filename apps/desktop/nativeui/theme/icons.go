@@ -1,6 +1,8 @@
 package theme
 
 import (
+	"time"
+
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
@@ -49,4 +51,73 @@ func IconButtonFunc(iconFn, labelFn func() string, accentFn func() bool) ui.Elem
 func PrimaryIconButton(icon, label string) ui.Element {
 	b := ui.PrimaryButton("").Label(label).Tooltip(label)
 	return b.Children(func() { GlyphFor(b, icon, 18, s.Palette.AccentText) })
+}
+
+func copyIconButton(size, pad float32, onCopy func()) ui.Element {
+	c := ui.Current()
+	copied := ui.NewSignal(false)
+	var cancel func()
+	ui.OnCleanup(func() {
+		if cancel != nil {
+			cancel()
+		}
+	})
+	labelFn := func() string {
+		if copied.Get() {
+			return "已复制"
+		}
+		return "复制"
+	}
+	b := ui.Button("").
+		Label(labelFn).
+		Tooltip(labelFn).
+		Style(
+			s.Padding(pad),
+			s.Background(s.Transparent),
+			s.BorderWidth(0),
+		).
+		OnClick(func() {
+			if onCopy != nil {
+				onCopy()
+			}
+			copied.Set(true)
+			if cancel != nil {
+				cancel()
+			}
+			cancel = c.After(1500*time.Millisecond, func() {
+				copied.Set(false)
+			})
+		})
+	return b.Children(func() {
+		glyphDynamic(
+			func() string {
+				if copied.Get() {
+					return "check"
+				}
+				return "copy"
+			},
+			size,
+			func() s.Color {
+				if copied.Get() {
+					return s.Palette.Success
+				}
+				return s.Palette.TextMuted
+			},
+			func() s.Color {
+				if copied.Get() {
+					return s.Palette.Success
+				}
+				return s.Palette.Text
+			},
+			&b,
+		)
+	})
+}
+
+func CopyIconButton(onCopy func()) ui.Element {
+	return copyIconButton(18, iconButtonPad, onCopy)
+}
+
+func SmallCopyIconButton(onCopy func()) ui.Element {
+	return copyIconButton(14, smallIconButtonPad, onCopy)
 }

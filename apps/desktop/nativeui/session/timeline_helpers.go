@@ -175,6 +175,45 @@ func toolLineChange(toolName string, input json.RawMessage) (int, int) {
 	return 0, 0
 }
 
+func intField(m map[string]any, keys ...string) (int, bool) {
+	for _, k := range keys {
+		v, ok := m[k]
+		if !ok || v == nil {
+			continue
+		}
+		switch n := v.(type) {
+		case float64:
+			return int(n), true
+		case int:
+			return n, true
+		}
+	}
+	return 0, false
+}
+
+func readRangeSuffix(m map[string]any) string {
+	offset, hasOffset := intField(m, "offset", "start_line", "startLine")
+	limit, hasLimit := intField(m, "limit")
+	endLine, hasEnd := intField(m, "end_line", "endLine")
+	if !hasOffset && !hasLimit && !hasEnd {
+		return ""
+	}
+	start := offset
+	if start <= 0 {
+		start = 1
+	}
+	if hasEnd && endLine >= start {
+		return fmt.Sprintf(" (%d-%d)", start, endLine)
+	}
+	if hasLimit && limit > 0 {
+		return fmt.Sprintf(" (%d-%d)", start, start+limit-1)
+	}
+	if hasOffset && offset > 0 {
+		return fmt.Sprintf(" (%d-)", offset)
+	}
+	return ""
+}
+
 func toolTarget(toolName, variant string, input json.RawMessage) (string, string) {
 	m := parseJSONObject(input)
 	if m == nil {
@@ -191,7 +230,11 @@ func toolTarget(toolName, variant string, input json.RawMessage) (string, string
 	}
 	p := stringField(m, "path", "file_path", "filePath", "file", "target")
 	if p != "" {
-		return shortBasePath(p), p
+		base := shortBasePath(p)
+		if variant == "read" {
+			base += readRangeSuffix(m)
+		}
+		return base, p
 	}
 	if q := FirstLine(stringField(m, "pattern", "query", "q", "url", "description")); q != "" {
 		if runes := []rune(q); len(runes) > 512 {

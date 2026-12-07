@@ -326,11 +326,30 @@ func viewToolStep(ts *theme.ThemeState, st *State, hub *session.Hub, key string,
 	})
 }
 
+func toolCommandText(raw json.RawMessage) string {
+	if len(raw) == 0 {
+		return ""
+	}
+	var m map[string]any
+	if json.Unmarshal(raw, &m) != nil {
+		return ""
+	}
+	for _, k := range []string{"command", "cmd", "script"} {
+		if s, ok := m[k].(string); ok && strings.TrimSpace(s) != "" {
+			return strings.TrimSpace(s)
+		}
+	}
+	return ""
+}
+
 func viewToolCard(ts *theme.ThemeState, st *State, hub *session.Hub, key string, entry *session.ToolCallEntry) {
-	c := ui.Current()
 	inputKey := "input:" + key
 	inputOpen := ui.NewSignal(hub.ExpandedTools[inputKey])
 	withInput := hasInput(entry.Input)
+	cmdText := ""
+	if entry.Variant == "command" {
+		cmdText = toolCommandText(entry.Input)
+	}
 	ui.Column().Style(
 		style.Width(style.Fill),
 		style.Radius(10),
@@ -364,42 +383,95 @@ func viewToolCard(ts *theme.ThemeState, st *State, hub *session.Hub, key string,
 					})
 				}
 				head.Children(func() {
-					ui.Text("$ "+entry.ToolName).Style(
-						style.Font(ts.MonoFont),
-						style.FontSize(ts.CodeSize),
-						style.TextColor(style.Palette.Text),
-						style.MaxLines(1),
-						style.NoShrink(true),
-					)
-					if withInput {
-						ui.Show(func() bool { return !inputOpen.Get() }, func() {
-							ui.Text(compactJSON(entry.Input)).Style(
-								style.Font(ts.MonoFont),
-								style.FontSize(ts.CodeSize),
-								style.TextColor(style.Palette.TextMuted),
-								style.SingleLine(true),
-								style.Grow(1),
-								style.MinWidth(0),
-							)
-						})
+					switch {
+					case entry.Variant == "command":
+						ui.Text("$").Style(
+							style.Font(ts.MonoFont),
+							style.FontSize(ts.CodeSize),
+							style.TextColor(style.Palette.TextMuted),
+							style.NoShrink(true),
+						)
+						if cmdText != "" {
+							ui.Show(func() bool { return !inputOpen.Get() }, func() {
+								ui.Text(session.FirstLine(cmdText)).Style(
+									style.Font(ts.MonoFont),
+									style.FontSize(ts.CodeSize),
+									style.TextColor(style.Palette.Text),
+									style.SingleLine(true),
+									style.Grow(1),
+									style.MinWidth(0),
+								)
+							})
+						} else if withInput {
+							ui.Show(func() bool { return !inputOpen.Get() }, func() {
+								ui.Text(compactJSON(entry.Input)).Style(
+									style.Font(ts.MonoFont),
+									style.FontSize(ts.CodeSize),
+									style.TextColor(style.Palette.TextMuted),
+									style.SingleLine(true),
+									style.Grow(1),
+									style.MinWidth(0),
+								)
+							})
+						}
+					case entry.Variant == "read" && entry.Path != "":
+						ui.Text(entry.Path).Style(
+							style.Font(ts.MonoFont),
+							style.FontSize(ts.CodeSize),
+							style.TextColor(style.Palette.Text),
+							style.SingleLine(true),
+							style.Grow(1),
+							style.MinWidth(0),
+						)
+					default:
+						ui.Text("$ "+entry.ToolName).Style(
+							style.Font(ts.MonoFont),
+							style.FontSize(ts.CodeSize),
+							style.TextColor(style.Palette.Text),
+							style.MaxLines(1),
+							style.NoShrink(true),
+						)
+						if withInput {
+							ui.Show(func() bool { return !inputOpen.Get() }, func() {
+								ui.Text(compactJSON(entry.Input)).Style(
+									style.Font(ts.MonoFont),
+									style.FontSize(ts.CodeSize),
+									style.TextColor(style.Palette.TextMuted),
+									style.SingleLine(true),
+									style.Grow(1),
+									style.MinWidth(0),
+								)
+							})
+						}
 					}
 				})
-				theme.IconButton("copy", "复制").Key("copyout:" + key).OnClick(func() {
-					payload := "$ " + entry.ToolName
-					if withInput {
-						payload += "\n" + prettyText(string(entry.Input))
+				theme.CopyIconButton(func() {
+					var payload string
+					switch {
+					case entry.Variant == "command" && cmdText != "":
+						payload = "$ " + cmdText
+					case entry.Variant == "read" && entry.Path != "":
+						payload = entry.Path
+					default:
+						payload = "$ " + entry.ToolName
+						if withInput {
+							payload += "\n" + prettyText(string(entry.Input))
+						}
 					}
 					if entry.Output != "" {
 						payload += "\n\n" + entry.Output
 					}
 					mygo.Clipboard.WriteText(payload)
-					c.Toast("已复制")
-				})
+				}).Key("copyout:" + key)
 			})
 			if withInput {
 				ui.Show(inputOpen, func() {
+					detail := prettyText(string(entry.Input))
+					if entry.Variant == "command" && cmdText != "" {
+						detail = cmdText
+					}
 					ui.Box().Style(style.Width(style.Fill), style.Padding(0, 12, 8, 12)).Children(func() {
-						ui.Text(clip(prettyText(string(entry.Input)), 4000)).Style(
+						ui.Text(clip(detail, 4000)).Style(
 							style.Font(ts.MonoFont),
 							style.FontSize(ts.CodeSize),
 							style.TextColor(style.Palette.TextMuted),

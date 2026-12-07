@@ -159,3 +159,22 @@ func TestBuildTimelineRowsStreamingThinkingNoDuplicateStatus(t *testing.T) {
 		t.Fatalf("expected [user, settled tools, streaming assistant], got %+v", rows)
 	}
 }
+
+func TestReadToolTargetIncludesOffsetRange(t *testing.T) {
+	target, path := toolTarget("read", "read", json.RawMessage(`{"path":"g:/aicode/pig/README.md","offset":1,"limit":100}`))
+	if target != "README.md (1-100)" || path != "g:/aicode/pig/README.md" {
+		t.Fatalf("unexpected read target/path: %q / %q", target, path)
+	}
+	target, _ = toolTarget("read", "read", json.RawMessage(`{"path":"g:/aicode/pig/README.md","offset":51,"limit":50}`))
+	if target != "README.md (51-100)" {
+		t.Fatalf("unexpected offset+limit target: %q", target)
+	}
+	target, _ = toolTarget("read", "read", json.RawMessage(`{"path":"g:/aicode/pig/README.md","offset":20}`))
+	if target != "README.md (20-)" {
+		t.Fatalf("unexpected offset-only target: %q", target)
+	}
+	target, _ = toolTarget("read", "read", json.RawMessage(`{"path":"g:/aicode/pig/README.md"}`))
+	if target != "README.md" {
+		t.Fatalf("unexpected plain read target: %q", target)
+	}
+}

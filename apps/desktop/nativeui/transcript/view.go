@@ -297,12 +297,9 @@ func viewTimelineSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 							if rel := session.FormatRelativeTime(row.Timestamp, time.Now()); rel != "" {
 								ui.Text(rel).Style(style.FontSize(11.5), style.TextColor(style.Palette.TextMuted))
 							}
-							ui.Toolbar(func() {
-								theme.SmallIconButton("copy", "复制").Key("copy:" + slot.ID).OnClick(func() {
-									mygo.Clipboard.WriteText(slot.Text.Peek())
-									c.Toast("已复制")
-								})
-							}).Label("消息操作").Style(style.Padding(0), style.NoShrink(true))
+							theme.SmallCopyIconButton(func() {
+								mygo.Clipboard.WriteText(slot.Text.Peek())
+							}).Key("copy:" + slot.ID)
 						})
 					})
 				})
