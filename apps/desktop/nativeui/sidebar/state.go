@@ -23,12 +23,23 @@ type RowItem struct {
 	Pinned  bool
 }
 
+const (
+	MinWidth     float32 = 220
+	MaxWidth     float32 = 420
+	DefaultWidth float32 = 272
+)
+
 type persistedState struct {
 	PinnedIDs []string `json:"pinnedIds"`
+	Width     float32  `json:"width,omitempty"`
 }
 
 type State struct {
 	Open              bool
+	Width             float32
+	ToggleWidth       float32
+	resizing          bool
+	resizeRaw         float32
 	SearchQuery       string
 	ProjectFilter     string
 	ShowArchived      bool
@@ -56,6 +67,7 @@ type State struct {
 func NewState() *State {
 	st := &State{
 		Open:        true,
+		Width:       DefaultWidth,
 		ScopeFilter: make(map[string]bool),
 		SelectedRow: -1,
 	}
@@ -85,8 +97,12 @@ func (s *State) LoadPersisted() {
 		return
 	}
 	var st persistedState
-	if json.Unmarshal(raw, &st) == nil && len(st.PinnedIDs) > 0 {
-		s.PinnedIDs = slices.Clone(st.PinnedIDs)
+	if json.Unmarshal(raw, &st) != nil {
+		return
+	}
+	s.PinnedIDs = slices.Clone(st.PinnedIDs)
+	if st.Width >= MinWidth && st.Width <= MaxWidth {
+		s.Width = st.Width
 	}
 }
 
@@ -96,11 +112,40 @@ func (s *State) SavePersisted() {
 		return
 	}
 	_ = os.MkdirAll(filepath.Dir(p), 0o755)
-	raw, err := json.Marshal(persistedState{PinnedIDs: s.PinnedIDs})
+	raw, err := json.Marshal(persistedState{PinnedIDs: s.PinnedIDs, Width: s.Width})
 	if err != nil {
 		return
 	}
 	_ = os.WriteFile(p, raw, 0o644)
+}
+
+func (s *State) Resizing() bool {
+	return s.resizing
+}
+
+func (s *State) ResizeBy(dx float32) {
+	if !s.resizing {
+		s.resizing = true
+		s.resizeRaw = s.Width
+	}
+	s.resizeRaw += dx
+	if s.resizeRaw < MinWidth/2 {
+		s.Open = false
+		s.EndResize()
+		return
+	}
+	s.Width = min(max(s.resizeRaw, MinWidth), MaxWidth)
+}
+
+func (s *State) EndResize() {
+	s.resizing = false
+	s.SavePersisted()
+}
+
+func (s *State) ResetWidth() {
+	s.resizing = false
+	s.Width = DefaultWidth
+	s.SavePersisted()
 }
 
 func (s *State) IsPinned(id string) bool {

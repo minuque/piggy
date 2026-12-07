@@ -13,21 +13,11 @@ func (w *Workbench) viewHeader(c *ui.Context, pal theme.Palette) {
 	bar := c.TitleBar()
 	h := max(bar.Height, float32(42))
 
-	leftPad := float32(12)
-	if !w.sidebar.Open {
-		leftPad = max(leftPad, bar.Left+6)
-	}
+	toggleRight := w.toggleLeft(bar) + w.sidebar.ToggleWidth
+	leftPad := max(12, toggleRight+8-(framePad+w.sidebarSlotW+panelBorder))
 
 	ui.Row(c).Height(h).Padding(0, bar.Right+8, 0, leftPad).Gap(8).AlignItems(ui.Center).
 		BorderWidth(0, 0, 1, 0).BorderColor(t.Border).DragWindow().Children(func() {
-		if !w.sidebar.Open {
-			ui.Toolbar(c, func() {
-				if theme.IconButton(c, "panel-left-open", "展开侧栏").Key("toggle-sidebar").Clicked() {
-					w.sidebar.Open = true
-				}
-			}).Label("侧栏").Shrink(0)
-		}
-
 		title := "未选择会话"
 		if w.hub.Transcript != nil && w.hub.Transcript.Snapshot.Name != "" {
 			title = w.hub.Transcript.Snapshot.Name

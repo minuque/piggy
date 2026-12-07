@@ -47,16 +47,17 @@ type Workbench struct {
 	settings   *settings.State
 	onboarding *onboarding.State
 
-	noticeText  string
-	dockHeight  float32
-	noticeKind  string
-	frameCount  uint64
-	lastFrameAt time.Time
-	lastFrameMs float64
-	showMetrics bool
-	memStatsAt  time.Time
-	heapMB      float64
-	sysMB       float64
+	sidebarSlotW float32
+	noticeText   string
+	dockHeight   float32
+	noticeKind   string
+	frameCount   uint64
+	lastFrameAt  time.Time
+	lastFrameMs  float64
+	showMetrics  bool
+	memStatsAt   time.Time
+	heapMB       float64
+	sysMB        float64
 }
 
 func NewWorkbench(opts WorkbenchOptions) *Workbench {
@@ -265,25 +266,7 @@ func (w *Workbench) View(c *ui.Context) {
 
 	w.handleGlobalShortcuts(c)
 
-	ui.Row(c).Fill().AlignItems(ui.Stretch).Background(pal.FrameBg).Padding(8).Gap(8).Children(func() {
-		if w.sidebar.Open {
-			sidebar.View(c, pal, w.sidebar, w.hub, sidebar.Actions{
-				HasPickDirectory: w.pickDirectory != nil,
-				PickAndCreate:    w.pickAndCreateSession,
-				OpenSettings: func() {
-					w.settings.OpenPage(w.hub)
-				},
-				Reconnect: w.Start,
-				SetTheme: func(val string, override int) {
-					w.hub.ThemeOverride = override
-					w.hub.Prefs.Theme = val
-					w.settings.PatchPreferences(w.hub, map[string]any{"theme": val})
-				},
-				DeleteSession: w.deleteSession,
-			})
-		}
-		w.viewMain(c, pal)
-	})
+	w.viewFrame(c, pal)
 
 	if w.sidebar.SearchModalOpen {
 		sidebar.ViewSearchModal(c, pal, w.sidebar, w.hub)
@@ -297,7 +280,84 @@ func (w *Workbench) View(c *ui.Context) {
 	}
 }
 
-const dockFade = 40
+const (
+	dockFade    = 40
+	framePad    = 8
+	panelBorder = 1
+	toggleInset = 6
+)
+
+func (w *Workbench) viewFrame(c *ui.Context, pal theme.Palette) {
+	sb := w.sidebar
+	bar := c.TitleBar()
+	frame := ui.Box(c).Key("app-frame").Fill().Background(pal.FrameBg)
+	target := float32(0)
+	if sb.Open {
+		target = sb.Width + framePad
+	}
+	slotW := frame.AnimateTo("sidebar-w", target, ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut})
+	if sb.Resizing() {
+		slotW = target
+	}
+	w.sidebarSlotW = slotW
+
+	frame.Children(func() {
+		ui.Row(c).Fill().AlignItems(ui.Stretch).Padding(framePad).Children(func() {
+			if slotW > 0.5 {
+				ui.Box(c).Key("sidebar-slot").Width(slotW).Shrink(0).FillHeight().Clip().Children(func() {
+					ui.Box(c).Width(sb.Width).FillHeight().Children(func() {
+						sidebar.View(c, pal, sb, w.hub, sidebar.Actions{
+							HasPickDirectory: w.pickDirectory != nil,
+							PickAndCreate:    w.pickAndCreateSession,
+							OpenSettings: func() {
+								w.settings.OpenPage(w.hub)
+							},
+							Reconnect: w.Start,
+							SetTheme: func(val string, override int) {
+								w.hub.ThemeOverride = override
+								w.hub.Prefs.Theme = val
+								w.settings.PatchPreferences(w.hub, map[string]any{"theme": val})
+							},
+							DeleteSession: w.deleteSession,
+						})
+					})
+				})
+			}
+			w.viewMain(c, pal)
+		})
+
+		if sb.Open {
+			handle := ui.Box(c).Key("sidebar-resize").Absolute().Left(framePad + sb.Width).Top(0).Bottom(0).
+				Width(framePad).ZIndex(25).Cursor(ui.CursorResizeEW).Label("调整侧栏宽度")
+			if dx, _, ok := handle.Dragged(); ok {
+				sb.ResizeBy(dx)
+			}
+			if _, _, ended := handle.DragEnded(); ended && sb.Resizing() {
+				sb.EndResize()
+			}
+			if handle.DoubleClicked() {
+				sb.ResetWidth()
+			}
+		}
+
+		icon, label := "panel-left-open", "展开侧栏"
+		if sb.Open {
+			icon, label = "panel-left-close", "收起侧栏"
+		}
+		c.Key("sidebar-toggle")
+		toggle := ui.Toolbar(c, func() {
+			if theme.IconButton(c, icon, label).Key("toggle-sidebar").Clicked() {
+				sb.Open = !sb.Open
+			}
+		}).Label("侧栏").Absolute().Left(w.toggleLeft(bar)).Top(framePad + panelBorder).
+			Height(max(bar.Height, 42)).ZIndex(30)
+		sb.ToggleWidth = toggle.Bounds().W
+	})
+}
+
+func (w *Workbench) toggleLeft(bar ui.TitleBar) float32 {
+	return framePad + panelBorder + bar.Left + toggleInset
+}
 
 func (w *Workbench) viewMain(c *ui.Context, pal theme.Palette) {
 	t := c.Theme()

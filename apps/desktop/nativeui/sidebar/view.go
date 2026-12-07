@@ -27,14 +27,11 @@ func View(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, act Act
 	totalRootSessions := len(rows)
 	countRoot := st.RootSessionCount
 
-	ui.Column(c).Width(272).FillHeight().Background(pal.SidebarBg).
+	ui.Column(c).Fill().Background(pal.SidebarBg).
 		Radius(12).Border(1, t.Border).Clip().Children(func() {
 		var filterBtn ui.Element
-		ui.Row(c).Height(max(bar.Height, 42)).Padding(0, 6, 0, bar.Left+6).AlignItems(ui.Center).DragWindow().Children(func() {
+		ui.Row(c).Height(max(bar.Height, 42)).Padding(0, 6, 0, bar.Left+6+st.ToggleWidth).AlignItems(ui.Center).DragWindow().Children(func() {
 			ui.Toolbar(c, func() {
-				if theme.IconButton(c, "panel-left-close", "收起侧栏").Key("toggle-sidebar").Clicked() {
-					st.Open = false
-				}
 				ui.Spacer(c)
 				filterLabel := "按项目筛选"
 				if n := len(st.ScopeFilter); n > 0 {
@@ -220,7 +217,7 @@ func viewGroupHeader(c *ui.Context, st *State, hub *session.Hub, row RowItem) {
 			return
 		}
 		ui.Toolbar(c, func() {
-			if theme.IconButton(c, "plus", "在 "+row.Label+" 新建会话").Key("new-in:"+row.Cwd).Clicked() {
+			if theme.IconButton(c, "plus", "在 "+row.Label+" 新建会话").Key("new-in:" + row.Cwd).Clicked() {
 				hub.CreateSession(row.Cwd)
 			}
 		}).Label("项目操作").Shrink(0)
@@ -293,7 +290,7 @@ func viewSessionCard(c *ui.Context, pal theme.Palette, st *State, hub *session.H
 			ui.Text(c, "等你回答").FontSize(11).TextColor(t.Warning).FontWeight(500)
 		case !running && (isActive || row.Hovered()):
 			ui.Toolbar(c, func() {
-				if theme.IconButton(c, "check", "标记完成").Key("settle:"+s.ID).Clicked() {
+				if theme.IconButton(c, "check", "标记完成").Key("settle:" + s.ID).Clicked() {
 					hub.ToggleArchiveSession(s.ID)
 				}
 			}).Label("会话操作").Padding(0).Shrink(0)
