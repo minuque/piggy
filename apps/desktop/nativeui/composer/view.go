@@ -347,10 +347,11 @@ func viewControls(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub,
 		models := hub.AvailableModels()
 		if len(models) > 0 && hub.Transcript != nil && !streaming {
 			curLabel := hub.Transcript.Snapshot.Model.Provider + "/" + hub.Transcript.Snapshot.Model.ID
-			btn := ui.Button(c, "").Key("model-picker").Label(curLabel).Tooltip("选择模型").Padding(4, 8).Children(func() {
-				ui.Icon(c, theme.Icon("cpu")).Size(14, 14).TextColor(t.TextMuted)
+			btn := ui.Button(c, "").Key("model-picker").Label(curLabel).Tooltip("选择模型").Padding(4, 8)
+			btn.Children(func() {
+				theme.GlyphFor(c, btn, "cpu", 14, t.TextMuted)
 				ui.Text(c, curLabel).FontSize(12.5).MaxLines(1)
-				ui.Icon(c, theme.Icon("chevron-down")).Size(12, 12).TextColor(t.TextMuted)
+				theme.GlyphFor(c, btn, "chevron-down", 12, t.TextMuted)
 			})
 			if btn.Clicked() {
 				st.ModelMenuOpen = !st.ModelMenuOpen
@@ -390,7 +391,7 @@ func viewControls(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub,
 								favColor = t.Accent
 							}
 							ui.Toolbar(c, func() {
-								if theme.IconButton(c, "pin", favLabel).Key("fav:"+prefix+label).TextColor(favColor).Clicked() {
+								if theme.IconButton(c, "pin", favLabel, favColor).Key("fav:"+prefix+label).Clicked() {
 									hub.ToggleFavoriteModel(m.Provider, m.ID)
 								}
 							}).Label("模型操作").Padding(0).Shrink(0)
@@ -455,8 +456,8 @@ func viewControls(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub,
 					hub.SubmitTextWithMode(hub.Draft, false)
 				}
 			}
-			if theme.IconButton(c, "square", "停止").Key("stop-turn").
-				Background(pal.DangerSolid).TextColor(t.AccentText).Border(0, ui.Transparent).Clicked() {
+			if theme.IconButton(c, "square", "停止", t.AccentText).Key("stop-turn").
+				Background(pal.DangerSolid).Border(0, ui.Transparent).Clicked() {
 				hub.AbortTurn()
 			}
 		} else {

@@ -1,40 +1,17 @@
 package theme
 
-import (
-	"embed"
+import "github.com/egoist/mygo/ui"
 
-	"github.com/egoist/mygo/ui"
-)
-
-//go:embed icons/*.svg
-var iconFS embed.FS
-
-var iconCache = map[string]*ui.SVG{}
-
-func Icon(name string) *ui.SVG {
-	if s, ok := iconCache[name]; ok {
-		return s
+func IconButton(c *ui.Context, icon, label string, tint ...ui.Color) ui.Element {
+	col := c.Theme().Text
+	if len(tint) > 0 {
+		col = tint[0]
 	}
-	data, err := iconFS.ReadFile("icons/" + name + ".svg")
-	if err != nil {
-		panic(err)
-	}
-	s, err := ui.ParseSVG(data)
-	if err != nil {
-		panic(err)
-	}
-	iconCache[name] = s
-	return s
-}
-
-func IconButton(c *ui.Context, icon, label string) ui.Element {
-	return ui.Button(c, "").Label(label).Tooltip(label).Children(func() {
-		ui.Icon(c, Icon(icon)).Size(16, 16)
-	})
+	b := ui.Button(c, "").Label(label).Tooltip(label)
+	return b.Children(func() { GlyphFor(c, b, icon, 16, col) })
 }
 
 func PrimaryIconButton(c *ui.Context, icon, label string) ui.Element {
-	return ui.PrimaryButton(c, "").Label(label).Tooltip(label).Children(func() {
-		ui.Icon(c, Icon(icon)).Size(16, 16)
-	})
+	b := ui.PrimaryButton(c, "").Label(label).Tooltip(label)
+	return b.Children(func() { GlyphFor(c, b, icon, 16, c.Theme().AccentText) })
 }

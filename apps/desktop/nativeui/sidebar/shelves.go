@@ -32,7 +32,7 @@ func viewShelves(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, 
 				if st.WorkingExpanded {
 					arrow = "chevron-down"
 				}
-				ui.Icon(c, theme.Icon(arrow)).Size(14, 14).TextColor(t.TextMuted)
+				theme.GlyphFor(c, tr, arrow, 14, t.TextMuted)
 			})
 			cp.Panel(func() {
 				ui.Column(c).FillWidth().Gap(2).Padding(2, 0).Children(func() {
@@ -59,7 +59,7 @@ func viewShelves(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, 
 			if st.SettledExpanded {
 				arrow = "chevron-down"
 			}
-			ui.Icon(c, theme.Icon(arrow)).Size(14, 14).TextColor(t.TextMuted)
+			theme.GlyphFor(c, tr, arrow, 14, t.TextMuted)
 		})
 		cp.Panel(func() {
 			if len(settled) == 0 {

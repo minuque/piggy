@@ -20,7 +20,7 @@ func View(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub) {
 		BorderWidth(0, 0, 0, 1).BorderColor(t.Border).Children(func() {
 		ui.Row(c).Height(h).Padding(0, bar.Right+8, 0, 14).Gap(6).AlignItems(ui.Center).
 			BorderWidth(0, 0, 1, 0).BorderColor(t.Border).DragWindow().Children(func() {
-			ui.Icon(c, theme.Icon("git-compare")).Size(16, 16).TextColor(t.TextMuted)
+			theme.Glyph(c, "git-compare", 16, t.TextMuted)
 			ui.Text(c, "变更").FontSize(13).FontWeight(600)
 			if st.Diff != nil && st.Diff.Branch != "" {
 				ui.Text(c, st.Diff.Branch).FontSize(11.5).TextColor(t.TextMuted).MaxLines(1).Grow(1)
@@ -68,7 +68,7 @@ func View(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub) {
 				icon = "file-plus"
 			}
 			ui.Row(c).FillWidth().Padding(5, 10).Gap(8).AlignItems(ui.Center).Children(func() {
-				ui.Icon(c, theme.Icon(icon)).Size(14, 14).TextColor(t.TextMuted)
+				theme.Glyph(c, icon, 14, t.TextMuted)
 				ui.Text(c, f.Path).FontSize(12.5).MaxLines(1).Grow(1)
 				if f.Added != nil && *f.Added > 0 {
 					ui.Text(c, fmt.Sprintf("+%d", *f.Added)).FontSize(11.5).TextColor(t.Success)

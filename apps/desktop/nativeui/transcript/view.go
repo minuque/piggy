@@ -70,10 +70,10 @@ func View(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub) {
 		})
 
 		if totalRows > 0 && !st.List.AtEnd() {
-			if theme.IconButton(c, "arrow-down", "回到底部").Key("scroll-to-end").
+			if theme.IconButton(c, "arrow-down", "回到底部", t.InverseText).Key("scroll-to-end").
 				Absolute().Right(20).Bottom(14).
 				Padding(8).Radius(999).Border(0, ui.Transparent).
-				Background(t.Inverse).TextColor(t.InverseText).
+				Background(t.Inverse).
 				Clicked() {
 				st.List.ScrollToEnd()
 			}
@@ -201,7 +201,7 @@ func viewTimelineRow(c *ui.Context, pal theme.Palette, st *State, hub *session.H
 				} else if row.Text != "" {
 					ui.Row(c).Gap(10).AlignItems(ui.Center).Padding(2, 0).Children(func() {
 						ui.Toolbar(c, func() {
-							if theme.IconButton(c, "copy", "复制").Key("copy:"+row.ID).TextColor(t.TextMuted).Clicked() {
+							if theme.IconButton(c, "copy", "复制", t.TextMuted).Key("copy:"+row.ID).Clicked() {
 								mygo.Clipboard.WriteText(row.Text)
 								c.Toast("已复制")
 							}

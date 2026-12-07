@@ -1,0 +1,309 @@
+package theme
+
+import (
+	"embed"
+	"encoding/json"
+	"math"
+	"time"
+
+	"github.com/egoist/mygo/ui"
+)
+
+//go:embed icons/kubai.json
+var kubaiJSON []byte
+
+//go:embed icons/*.svg
+var stillFS embed.FS
+
+type kubaiPart struct {
+	D     string `json:"d"`
+	K     string `json:"k"`
+	Key   string `json:"key"`
+	Part  string `json:"part"`
+	Cap   string `json:"cap"`
+	Ghost bool   `json:"ghost"`
+	Occ   bool   `json:"occ"`
+	CutD  string `json:"cutD"`
+}
+
+type kubaiIcon struct {
+	Parts []kubaiPart     `json:"parts"`
+	FX    json.RawMessage `json:"fx"`
+}
+
+type effect struct {
+	spec   fxSpec
+	groups [][]string
+	length float64
+	origin *[2]float64
+}
+
+type motionPart struct {
+	kubaiPart
+	segs    []seg
+	cut     []seg
+	cutters []int
+}
+
+type motionIcon struct {
+	parts   []motionPart
+	effects []effect
+	length  float64
+	still   *ui.SVG
+}
+
+var motionIcons map[string]*motionIcon
+
+func lookupIcon(name string) *motionIcon {
+	if motionIcons == nil {
+		var raw map[string]kubaiIcon
+		if err := json.Unmarshal(kubaiJSON, &raw); err != nil {
+			panic(err)
+		}
+		motionIcons = make(map[string]*motionIcon, len(raw))
+		for n, ic := range raw {
+			motionIcons[n] = newMotionIcon(n, ic)
+		}
+	}
+	ic, ok := motionIcons[name]
+	if !ok {
+		panic("kubai icon not vendored: " + name)
+	}
+	return ic
+}
+
+func newMotionIcon(name string, ic kubaiIcon) *motionIcon {
+	data, err := stillFS.ReadFile("icons/" + name + ".svg")
+	if err != nil {
+		panic(err)
+	}
+	still, err := ui.ParseSVG(data)
+	if err != nil {
+		panic(err)
+	}
+	m := &motionIcon{still: still}
+	for _, p := range ic.Parts {
+		mp := motionPart{kubaiPart: p, segs: parseSegs(p.D)}
+		switch {
+		case p.CutD != "":
+			mp.cut = parseSegs(p.CutD)
+		case p.Occ:
+			mp.cut = grow(mp.segs, 2.75)
+		}
+		m.parts = append(m.parts, mp)
+	}
+	for i := range m.parts {
+		for j := i + 1; j < len(m.parts); j++ {
+			if m.parts[j].cut != nil && m.parts[j].Part != m.parts[i].Part {
+				m.parts[i].cutters = append(m.parts[i].cutters, j)
+			}
+		}
+	}
+	var specs []fxSpec
+	if len(ic.FX) > 0 && ic.FX[0] == '[' {
+		_ = json.Unmarshal(ic.FX, &specs)
+	} else if len(ic.FX) > 0 && string(ic.FX) != "null" {
+		var one fxSpec
+		_ = json.Unmarshal(ic.FX, &one)
+		specs = []fxSpec{one}
+	}
+	for _, s := range specs {
+		e := effect{spec: s, groups: s.groups(), origin: s.O}
+		e.length = s.length(len(e.groups))
+		if s.OBadge {
+			if p := m.part(e.groups[0][0]); p != nil {
+				x0, y0, x1, y1 := segBounds(p.segs)
+				e.origin = &[2]float64{(x0 + x1) / 2, (y0 + y1) / 2}
+			}
+		}
+		m.effects = append(m.effects, e)
+		m.length = math.Max(m.length, e.length)
+	}
+	return m
+}
+
+func grow(segs []seg, band float64) []seg {
+	x0, y0, x1, y1 := segBounds(segs)
+	w, h := x1-x0, y1-y0
+	if w <= 0 || h <= 0 {
+		return segs
+	}
+	m := scaleAbout((w+2*band)/w, (h+2*band)/h, (x0+x1)/2, (y0+y1)/2)
+	out := make([]seg, len(segs))
+	for i, s := range segs {
+		out[i] = s
+		for k := range s.pts {
+			out[i].pts[k] = m.apply(s.pts[k])
+		}
+	}
+	return out
+}
+
+func (m *motionIcon) part(key string) *motionPart {
+	for i := range m.parts {
+		if m.parts[i].Key == key {
+			return &m.parts[i]
+		}
+	}
+	return nil
+}
+
+func (m *motionIcon) poses(e float64) map[string]pose {
+	out := map[string]pose{}
+	for _, fx := range m.effects {
+		for gi, g := range fx.groups {
+			p := fx.spec.pose(e, gi, len(fx.groups))
+			p.o = fx.origin
+			for _, key := range g {
+				base, ok := out[key]
+				if !ok {
+					base = restPose()
+				}
+				out[key] = base.merge(p)
+			}
+		}
+	}
+	return out
+}
+
+func (m *motionIcon) partTransform(i int, poses map[string]pose, unit affine) (affine, pose) {
+	all, ok := poses["all"]
+	if !ok {
+		all = restPose()
+	}
+	own, ok := poses[m.parts[i].Key]
+	if !ok {
+		own = restPose()
+	}
+	g := own
+	if !own.hasG {
+		g = all
+	}
+	t := identity
+	if g.hasG {
+		ox, oy := g.origin()
+		t = scaleAbout(g.gx, g.gy, ox, oy)
+	}
+	t = t.then(poseAffine(own)).then(poseAffine(all)).then(unit)
+	eff := all.merge(own)
+	if m.parts[i].Ghost && !eff.hasA {
+		eff.a, eff.hasA = 0, true
+	}
+	return t, eff
+}
+
+type drawOp struct {
+	part  int
+	path  *ui.Path
+	clips []*ui.Path
+	alpha float64
+}
+
+var clipFrame = []seg{
+	{kind: segMove, pts: [3][2]float64{{-12, -12}}},
+	{kind: segLine, pts: [3][2]float64{{36, -12}}},
+	{kind: segLine, pts: [3][2]float64{{36, 36}}},
+	{kind: segLine, pts: [3][2]float64{{-12, 36}}},
+	{kind: segClose},
+}
+
+func (m *motionIcon) frame(size float32, e float64) []drawOp {
+	k := float64(size) / 24
+	unit := affine{k, 0, 0, k, 0, 0}
+	poses := m.poses(e)
+	ops := make([]drawOp, 0, len(m.parts))
+	for i, part := range m.parts {
+		t, eff := m.partTransform(i, poses, unit)
+		op := drawOp{part: i, alpha: 1}
+		if eff.hasA {
+			op.alpha = clamp01(eff.a)
+		}
+		if op.alpha <= 0 || (eff.hasW && eff.w < 0.01) {
+			continue
+		}
+		op.path = buildPath(part.segs, t)
+		if eff.hasW && eff.w < 1 {
+			op.path.Trim(0, float32(eff.w))
+		}
+		for _, j := range part.cutters {
+			ct, _ := m.partTransform(j, poses, unit)
+			clip := emitPath(buildPath(clipFrame, unit), m.parts[j].cut, ct)
+			clip.FillRule(ui.EvenOdd)
+			op.clips = append(op.clips, clip)
+		}
+		ops = append(ops, op)
+	}
+	return ops
+}
+
+func (m *motionIcon) draw(p *ui.Painter, size float32, col ui.Color, e float64) {
+	width := size / 12
+	for _, op := range m.frame(size, e) {
+		c := col
+		if op.alpha < 1 {
+			c = col.Alpha(float32(op.alpha))
+		}
+		draw := func() { m.stroke(p, m.parts[op.part], op.path, width, c) }
+		for _, clip := range op.clips {
+			inner := draw
+			draw = func() { p.ClipPath(clip, inner) }
+		}
+		draw()
+	}
+}
+
+func (m *motionIcon) stroke(p *ui.Painter, part motionPart, path *ui.Path, width float32, c ui.Color) {
+	if part.K == "solid" {
+		p.FillPath(path, c)
+		return
+	}
+	if part.Cap == "butt" {
+		path.Cap(ui.ButtCap)
+	}
+	path.Join(ui.RoundJoin)
+	p.StrokePath(path, width, c)
+}
+
+type glyphState struct {
+	hovered bool
+	start   time.Time
+}
+
+func glyph(c *ui.Context, name string, size float32, col ui.Color, trigger *ui.Element) ui.Element {
+	ic := lookupIcon(name)
+	box := ui.Box(c).Size(size, size).Shrink(0)
+	st := ui.Local(box, "kubai", func() glyphState { return glyphState{} })
+	return box.Draw(func(p *ui.Painter, r ui.Rect) {
+		src := box
+		if trigger != nil {
+			src = *trigger
+		}
+		now := p.Now()
+		hovered := src.Hovered()
+		if hovered && !st.hovered && !p.Preferences().ReduceMotion && len(ic.effects) > 0 {
+			st.start = now
+		}
+		st.hovered = hovered
+		e := float64(now.Sub(st.start).Microseconds()) / 1000
+		moving := !st.start.IsZero() && e < ic.length
+		if !moving {
+			st.start = time.Time{}
+		}
+		if !moving {
+			p.Icon(ic.still, r, col)
+			return
+		}
+		p.Transform(ui.Translation(r.X, r.Y), 0, 0, func() {
+			ic.draw(p, r.W, col, e)
+		})
+		p.AnimationFrame()
+	})
+}
+
+func Glyph(c *ui.Context, name string, size float32, col ui.Color) ui.Element {
+	return glyph(c, name, size, col, nil)
+}
+
+func GlyphFor(c *ui.Context, trigger ui.Element, name string, size float32, col ui.Color) ui.Element {
+	return glyph(c, name, size, col, &trigger)
+}

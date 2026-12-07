@@ -41,10 +41,11 @@ func View(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, act Act
 				if n := len(st.ScopeFilter); n > 0 {
 					filterLabel = fmt.Sprintf("按项目筛选（已选 %d）", n)
 				}
-				filterBtn = theme.IconButton(c, "filter", filterLabel).Key("scope-filter")
+				filterColor := t.Text
 				if len(st.ScopeFilter) > 0 {
-					filterBtn.TextColor(t.Accent)
+					filterColor = t.Accent
 				}
+				filterBtn = theme.IconButton(c, "filter", filterLabel, filterColor).Key("scope-filter")
 				if filterBtn.Clicked() {
 					st.ScopeMenuOpen = !st.ScopeMenuOpen
 				}
@@ -213,7 +214,7 @@ func viewGroupHeader(c *ui.Context, st *State, hub *session.Hub, row RowItem) {
 		if row.Project {
 			icon = "folder"
 		}
-		ui.Icon(c, theme.Icon(icon)).Size(13, 13).TextColor(t.TextMuted)
+		theme.Glyph(c, icon, 13, t.TextMuted)
 		ui.Text(c, row.Label).FontSize(11.5).FontWeight(600).TextColor(t.TextMuted).MaxLines(1).Grow(1)
 		if !row.Project || row.Cwd == "" {
 			ui.Text(c, fmt.Sprintf("%d", row.Count)).FontSize(11).TextColor(t.TextMuted).Padding(0, 6)
