@@ -36,6 +36,7 @@ type Workbench struct {
 	window        *theme.WindowActions
 	pickDirectory func() (string, error)
 	pickFiles     func() ([]string, error)
+	openExternal  func(string)
 	runtimeSetup  RuntimeSetupPort
 	updater       UpdaterPort
 
@@ -64,6 +65,7 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 	w := &Workbench{
 		pickDirectory: opts.PickDirectory,
 		pickFiles:     opts.PickFiles,
+		openExternal:  opts.OpenExternal,
 		runtimeSetup:  opts.RuntimeSetup,
 		updater:       opts.Updater,
 		ownControls:   opts.WindowControls,
@@ -95,7 +97,7 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 		},
 		ReadDraft: w.composer.Draft,
 		OnPrefsChange: func(p gateway.UserPreferences) {
-			w.settings.Prefs = p
+			w.settings.SyncPrefs(p)
 		},
 		OnNotice: func(kind, text string) {
 			w.noticeKind = kind
@@ -244,7 +246,12 @@ func (w *Workbench) View(c *ui.Context) {
 	} else if w.hub.ThemeOverride == 2 {
 		dark = true
 	}
-	pal := theme.BuildPalette(dark)
+	pal := theme.BuildPalette(dark, theme.FontPrefs{
+		UIFont:   w.hub.Prefs.UIFont,
+		UISize:   w.hub.Prefs.UISize,
+		CodeFont: w.hub.Prefs.CodeFont,
+		CodeSize: w.hub.Prefs.CodeSize,
+	})
 	c.SetTheme(pal.Theme)
 
 	if w.onboarding.Active {
@@ -274,8 +281,9 @@ func (w *Workbench) View(c *ui.Context) {
 
 	if w.settings.Open {
 		settings.View(c, pal, w.settings, w.hub, settings.Actions{
-			Updater:     w.updater,
-			ShowMetrics: &w.showMetrics,
+			Updater:      w.updater,
+			ShowMetrics:  &w.showMetrics,
+			OpenExternal: w.openExternal,
 		})
 	}
 }

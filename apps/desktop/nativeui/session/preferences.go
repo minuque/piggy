@@ -12,6 +12,8 @@ func DefaultPreferences() gateway.UserPreferences {
 		Theme:     "auto",
 		Palette:   "pig",
 		CodeTheme: "github",
+		UISize:    14,
+		CodeSize:  13,
 		Locale:    "zh-CN",
 		ChatWidth: "comfortable",
 		Notify:    true,
@@ -21,6 +23,12 @@ func DefaultPreferences() gateway.UserPreferences {
 func NormalizePreferences(p gateway.UserPreferences) gateway.UserPreferences {
 	if p.Theme == "" {
 		p.Theme = "auto"
+	}
+	if p.UISize < 12 || p.UISize > 16 {
+		p.UISize = 14
+	}
+	if p.CodeSize < 10 || p.CodeSize > 16 {
+		p.CodeSize = 13
 	}
 	if p.ChatWidth == "" {
 		p.ChatWidth = "comfortable"

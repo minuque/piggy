@@ -13,6 +13,7 @@ import (
 	"github.com/egoist/mygo/ui/markdown"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/gateway"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/session"
+	"github.com/pig-agent/pig/apps/desktop/nativeui/theme"
 )
 
 type State struct {
@@ -28,6 +29,12 @@ type State struct {
 	rowsLastPhase   string
 	ImageCache      map[string]ui.ImageSource
 	MDOpts          markdown.Options
+	mdDark          bool
+	mdUIFont        string
+	mdUISize        float32
+	mdCodeFont      string
+	mdCodeSize      float32
+	mdThemeReady    bool
 }
 
 func NewState(hub *session.Hub, openExternal func(string)) *State {
@@ -67,6 +74,33 @@ func (s *State) ResetScroll() {
 
 func (s *State) InvalidateRows() {
 	s.rowsGen++
+}
+
+func syncMarkdownTheme(pal theme.Palette, st *State) {
+	if st.mdThemeReady &&
+		st.mdDark == pal.Theme.Dark &&
+		st.mdUIFont == pal.UIFont &&
+		st.mdUISize == pal.UISize &&
+		st.mdCodeFont == pal.CodeFont &&
+		st.mdCodeSize == pal.CodeSize {
+		return
+	}
+	mt := markdown.DefaultTheme(pal.Theme)
+	mt.Font = pal.UIFont
+	mt.FontSize = pal.UISize
+	mt.CodeFont = pal.MonoFont()
+	if pal.UISize > 0 {
+		ratio := pal.CodeSize / pal.UISize
+		mt.CodeSize = ratio
+		mt.InlineCodeSize = ratio
+	}
+	st.MDOpts.Theme = mt
+	st.mdDark = pal.Theme.Dark
+	st.mdUIFont = pal.UIFont
+	st.mdUISize = pal.UISize
+	st.mdCodeFont = pal.CodeFont
+	st.mdCodeSize = pal.CodeSize
+	st.mdThemeReady = true
 }
 
 func (s *State) EnsureRows(hub *session.Hub) []session.TimelineRow {

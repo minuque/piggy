@@ -20,25 +20,32 @@ export async function runSettingsScenario(binPath) {
       async (app) => {
         await app.waitForText("0 个会话", 20_000)
         await app.pressKey("open-settings")
-        await app.waitForText("界面偏好")
+        await app.waitForText("通用偏好")
 
         await app.pressKey("pref-notify")
         await app.waitForText("已保存")
 
         await app.pressKey("stab:1")
-        await app.waitForText("faux-1")
+        await app.waitForText("字体与字号")
+        await app.waitForText("对话排版与界面文字预览")
 
         await app.pressKey("stab:2")
-        await app.waitForText("Pi 核心运行设置")
+        await app.waitForText("faux-1")
 
         await app.pressKey("stab:3")
-        await app.waitForText("MCP 服务器")
+        await app.waitForText("Pi 核心运行设置")
 
         await app.pressKey("stab:4")
-        await app.waitForText("内置扩展")
+        await app.waitForText("MCP 服务器")
 
         await app.pressKey("stab:5")
+        await app.waitForText("内置扩展")
+
+        await app.pressKey("stab:6")
         await app.waitForText("启用技能斜杠命令")
+
+        await app.pressKey("stab:7")
+        await app.waitForText("关于 pig")
 
         await app.pressKey("settings-close")
         await app.waitForKey("new-session")
@@ -61,7 +68,7 @@ export async function runSettingsScenario(binPath) {
       async (app) => {
         await app.waitForText("0 个会话", 20_000)
         await app.pressKey("open-settings")
-        await app.waitForText("界面偏好")
+        await app.waitForText("通用偏好")
         await sleep(150)
         const nodes = await app.getNodes()
         const notifySwitch = nodes.find((n) => n.key === "pref-notify")

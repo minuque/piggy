@@ -256,6 +256,7 @@ type UserPreferences struct {
 	Palette        string         `json:"palette,omitempty"`
 	CodeTheme      string         `json:"codeTheme,omitempty"`
 	UIFont         string         `json:"uiFont,omitempty"`
+	UISize         int            `json:"uiSize,omitempty"`
 	CodeFont       string         `json:"codeFont,omitempty"`
 	CodeSize       int            `json:"codeSize,omitempty"`
 	Contrast       int            `json:"contrast,omitempty"`

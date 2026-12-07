@@ -102,10 +102,12 @@ export async function runConversationScenario(binPath) {
         await app.waitForText("line-175: FULL_OUTPUT_SENTINEL")
 
         await app.pressKey("model-picker")
+        await app.waitForKey("model-filter")
         await app.waitForText("faux/faux-fast")
         await app.clickLastText("faux/faux-fast")
         await app.waitForText("faux/faux-fast")
         await app.pressKey("model-picker")
+        await app.waitForKey("model-filter")
         await app.clickLastText("faux/faux-1")
         await app.waitForText("faux/faux-1")
 

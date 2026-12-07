@@ -9,11 +9,12 @@ import (
 )
 
 type Actions struct {
-	Updater     UpdaterPort
-	ShowMetrics *bool
+	Updater      UpdaterPort
+	ShowMetrics  *bool
+	OpenExternal func(string)
 }
 
-var tabs = []string{"通用与更新", "供应商与模型", "Pi 引擎", "MCP 服务", "扩展", "技能与提示词"}
+var tabs = []string{"通用", "外观", "供应商与模型", "Pi 引擎", "MCP 服务", "扩展", "技能与提示词", "关于"}
 
 func View(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, act Actions) {
 	t := c.Theme()
@@ -23,16 +24,21 @@ func View(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, act Act
 			Background(pal.SidebarBg).Border(1, t.Border).
 			Shadow(0, 20, 48, 0, ui.RGBA(0, 0, 0, 0.32)).Clip().Label("设置")
 		ui.Row(c).Fill().AlignItems(ui.Stretch).Children(func() {
-			viewNav(c, pal, st, hub)
+			viewNav(c, pal, st, hub, act)
 			viewPane(c, pal, st, hub, act)
 		})
 	})
 }
 
-func viewNav(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub) {
+func viewNav(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, act Actions) {
 	t := c.Theme()
+	updatePending := false
+	if act.Updater != nil {
+		phase := act.Updater.State().Phase
+		updatePending = phase == "available" || phase == "ready"
+	}
 	ui.Column(c).Width(232).FillHeight().Padding(18, 12, 14, 12).Gap(4).Children(func() {
-		ui.Text(c, "设置").FontSize(16).FontWeight(600).Padding(0, 12, 12, 12)
+		ui.Text(c, "设置").FontSize(pal.FontPx(16)).FontWeight(600).Padding(0, 12, 12, 12)
 		for idx, label := range tabs {
 			active := st.Tab == idx
 			bg, fg, dot := ui.Transparent, t.TextMuted, t.TextMuted.Alpha(0.5)
@@ -49,9 +55,13 @@ func viewNav(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub) {
 			btn.Children(func() {
 				ui.Row(c).FillWidth().Gap(10).AlignItems(ui.Center).Children(func() {
 					ui.Box(c).Size(6, 6).Radius(3).Background(dot)
-					lbl := ui.Text(c, label).FontSize(14).TextColor(fg)
+					lbl := ui.Text(c, label).FontSize(pal.FontPx(14)).TextColor(fg)
 					if active {
 						lbl.FontWeight(600)
+					}
+					if idx == 7 && updatePending {
+						ui.Spacer(c)
+						ui.Box(c).Size(7, 7).Radius(4).Background(t.Accent)
 					}
 				})
 			})
@@ -67,17 +77,19 @@ func viewPane(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, act
 	ui.Box(c).Grow(1).FillHeight().Padding(8, 8, 8, 0).Children(func() {
 		ui.Column(c).Fill().Radius(11).Background(t.Background).Border(1, t.Border).Clip().Children(func() {
 			ui.Row(c).FillWidth().Padding(12, 14, 12, 28).Gap(10).AlignItems(ui.Center).Children(func() {
-				ui.Text(c, tabs[st.Tab]).FontSize(16).FontWeight(600)
+				ui.Text(c, tabs[st.Tab]).FontSize(pal.FontPx(16)).FontWeight(600)
 				ui.Spacer(c)
-				if st.Tab >= 3 {
+				if st.Tab >= 4 && st.Tab <= 6 {
 					c.Key("settings-scope")
 					if ui.Segmented(c, &st.ScopeIdx, "全局", "当前工作区").Changed() {
 						st.LoadTab(hub, st.Tab)
 					}
 				}
 				ui.Toolbar(c, func() {
-					if theme.IconButton(c, "rotate-cw", "刷新", t.TextMuted).Key("settings-refresh").Clicked() {
-						st.LoadTab(hub, st.Tab)
+					if st.Tab != 7 {
+						if theme.IconButton(c, "rotate-cw", "刷新", t.TextMuted).Key("settings-refresh").Clicked() {
+							st.LoadTab(hub, st.Tab)
+						}
 					}
 					if theme.IconButton(c, "x", "关闭", t.TextMuted).Key("settings-close").Clicked() {
 						st.Open = false
@@ -93,25 +105,29 @@ func viewPane(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, act
 						if st.StatusError {
 							fg = pal.DangerSolid
 						}
-						ui.Text(c, st.StatusMsg).FontSize(12.5).TextColor(fg)
+						ui.Text(c, st.StatusMsg).FontSize(pal.FontPx(12.5)).TextColor(fg)
 					}
 					if st.Loading {
-						ui.Text(c, "正在加载配置…").FontSize(13.5).TextColor(t.TextMuted)
+						ui.Text(c, "正在加载配置…").FontSize(pal.FontPx(13.5)).TextColor(t.TextMuted)
 						return
 					}
 					switch st.Tab {
 					case 0:
 						viewGeneral(c, pal, st, hub, act)
 					case 1:
-						viewProviders(c, pal, st, hub)
+						viewAppearance(c, pal, st, hub)
 					case 2:
-						viewPi(c, pal, st, hub)
+						viewProviders(c, pal, st, hub)
 					case 3:
-						viewMcp(c, pal, st, hub)
+						viewPi(c, pal, st, hub)
 					case 4:
-						viewExtensions(c, pal, st, hub)
+						viewMcp(c, pal, st, hub)
 					case 5:
+						viewExtensions(c, pal, st, hub)
+					case 6:
 						viewSkillsAndPrompts(c, pal, st, hub)
+					case 7:
+						viewAbout(c, pal, act)
 					}
 				})
 			})

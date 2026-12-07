@@ -27,6 +27,7 @@ const DEFAULT_BODY = {
   palette: "pig",
   codeTheme: "github",
   uiFont: "",
+  uiSize: 14,
   codeFont: "",
   codeSize: 13,
   contrast: 100,
@@ -236,6 +237,9 @@ describe("preferences 接口", () => {
 
     expect(
       (await request(base, "/api/v1/platform/preferences", "PATCH", { theme: "blue" })).status,
+    ).toBe(400)
+    expect(
+      (await request(base, "/api/v1/platform/preferences", "PATCH", { uiSize: 17 })).status,
     ).toBe(400)
     expect(
       (await request(base, "/api/v1/platform/preferences", "PATCH", { codeSize: 17 })).status,

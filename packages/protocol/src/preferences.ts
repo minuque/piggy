@@ -43,6 +43,7 @@ export interface UserPreferences {
   palette: UserPalette
   codeTheme: UserCodeTheme
   uiFont: string
+  uiSize: number
   codeFont: string
   codeSize: number
   contrast: number

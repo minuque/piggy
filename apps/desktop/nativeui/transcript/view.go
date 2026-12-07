@@ -17,6 +17,7 @@ import (
 
 func View(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, bottomInset float32) {
 	t := c.Theme()
+	syncMarkdownTheme(pal, st)
 	rows := st.EnsureRows(hub)
 	phase := hub.CurrentPhase()
 	showTurnTail := phase == "turn" && (len(rows) == 0 || !rows[len(rows)-1].Streaming)
@@ -154,7 +155,7 @@ func viewTimelineRow(c *ui.Context, pal theme.Palette, st *State, hub *session.H
 						})
 					}
 					if text != "" {
-						ui.Text(c, text).Selectable().FontSize(14)
+						ui.Text(c, text).Selectable().FontSize(pal.UISize)
 					}
 				})
 			})
@@ -407,7 +408,7 @@ func viewToolStep(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub,
 		theme.GlyphFor(c, tr, chevron(open), 14, t.TextMuted)
 		ui.Text(c, verb).FontSize(12.5).FontWeight(500).TextColor(t.Text).Shrink(0)
 		if summary != "" {
-			ui.Text(c, summary).Font("monospace").FontSize(12).TextColor(t.TextMuted).MaxLines(1).Grow(1)
+			ui.Text(c, summary).Font(pal.MonoFont()).FontSize(max(10, pal.CodeSize-1)).TextColor(t.TextMuted).MaxLines(1).Grow(1)
 		} else {
 			ui.Spacer(c)
 		}
@@ -438,7 +439,7 @@ func viewToolCard(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub,
 	inputOpen := hub.ExpandedTools[inputKey]
 	ui.Column(c).FillWidth().Radius(10).Background(pal.CodeSurfaceBg).Border(1, t.Border).Clip().Children(func() {
 		ui.Row(c).FillWidth().Padding(4, 4, 4, 12).Gap(8).AlignItems(ui.Center).Background(pal.SurfaceCard).Children(func() {
-			ui.Text(c, "$ "+entry.ToolName).Font("monospace").FontSize(12.5).TextColor(t.Text).MaxLines(1).Grow(1)
+			ui.Text(c, "$ "+entry.ToolName).Font(pal.MonoFont()).FontSize(pal.CodeSize).TextColor(t.Text).MaxLines(1).Grow(1)
 			switch {
 			case entry.Running:
 				ui.Text(c, "运行中").FontSize(11.5).TextColor(pal.Cyan)
@@ -467,9 +468,9 @@ func viewToolCard(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub,
 			in.Children(func() {
 				ui.Text(c, "输入").FontSize(11.5).TextColor(t.TextMuted).Shrink(0)
 				if inputOpen {
-					ui.Text(c, clip(prettyText(string(entry.Input)), 4000)).Font("monospace").FontSize(12).TextColor(t.TextMuted).Selectable().Grow(1)
+					ui.Text(c, clip(prettyText(string(entry.Input)), 4000)).Font(pal.MonoFont()).FontSize(pal.CodeSize).TextColor(t.TextMuted).Selectable().Grow(1)
 				} else {
-					ui.Text(c, compactJSON(entry.Input)).Font("monospace").FontSize(12).TextColor(t.TextMuted).MaxLines(1).Grow(1)
+					ui.Text(c, compactJSON(entry.Input)).Font(pal.MonoFont()).FontSize(pal.CodeSize).TextColor(t.TextMuted).MaxLines(1).Grow(1)
 				}
 				theme.GlyphFor(c, in, chevron(inputOpen), 14, t.TextMuted)
 			})
@@ -483,7 +484,7 @@ func viewToolCard(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub,
 			ui.Column(c).FillWidth().Padding(10, 12).Gap(8).Children(func() {
 				if entry.Output != "" {
 					ui.Scroll(c).Key("out:"+key).FillWidth().MaxHeight(320).Children(func() {
-						ui.Text(c, clip(prettyText(entry.Output), 6000)).Font("monospace").FontSize(12).TextColor(t.Text).Selectable()
+						ui.Text(c, clip(prettyText(entry.Output), 6000)).Font(pal.MonoFont()).FontSize(pal.CodeSize).TextColor(t.Text).Selectable()
 					})
 				}
 				if entry.Truncated && entry.ItemID != "" {

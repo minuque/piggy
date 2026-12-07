@@ -28,7 +28,10 @@ type State struct {
 	LastMentionQuery string
 	ModelMenuOpen    bool
 	ModelFilter      string
-	ContextMenuOpen  bool
+	Multiline        bool
+	SingleLineWidth  float32
+	InputFocused     bool
+	RefocusInput     bool
 }
 
 func NewState() *State {
@@ -57,6 +60,7 @@ func (s *State) Reset(draft string) {
 	s.Trigger = nil
 	s.MentionResults = nil
 	s.LastMentionQuery = ""
+	s.Multiline = strings.Contains(draft, "\n")
 }
 
 func DetectTrigger(text string) *MentionTrigger {

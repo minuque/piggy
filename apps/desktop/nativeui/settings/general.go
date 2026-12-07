@@ -1,28 +1,24 @@
 package settings
 
 import (
-	"context"
-
 	"github.com/egoist/mygo/ui"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/session"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/theme"
 )
 
+var chatWidthValues = []string{"comfortable", "wide", "full"}
+var chatWidthLabels = []string{"舒适", "宽幅", "满宽"}
+
 func viewGeneral(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, act Actions) {
+	widthIdx := 0
+	for i, v := range chatWidthValues {
+		if v == st.Prefs.ChatWidth {
+			widthIdx = i
+			break
+		}
+	}
+
 	prefs := []func(){
-		func() {
-			row(c, "row-theme", "主题模式", "控制界面浅色、深色或跟随系统", func() {
-				themeVal := st.Prefs.Theme
-				if themeVal == "" {
-					themeVal = "auto"
-				}
-				c.Key("pref-theme")
-				if ui.Select(c, &themeVal, []string{"auto", "light", "dark"}).Width(160).Changed() {
-					st.Prefs.Theme = themeVal
-					st.PatchPreferences(hub, map[string]any{"theme": themeVal})
-				}
-			})
-		},
 		func() {
 			row(c, "row-notify", "完成通知", "回合完成或需要确认时发送系统提醒", func() {
 				notify := st.Prefs.Notify
@@ -30,6 +26,17 @@ func viewGeneral(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, 
 				if ui.Switch(c, &notify).Changed() {
 					st.Prefs.Notify = notify
 					st.PatchPreferences(hub, map[string]any{"notify": notify})
+				}
+			})
+		},
+		func() {
+			row(c, "row-chat-width", "对话内容宽度", "控制消息流与输入区的最大阅读宽度", func() {
+				idx := widthIdx
+				c.Key("pref-chat-width")
+				if ui.Segmented(c, &idx, chatWidthLabels...).Changed() {
+					next := chatWidthValues[idx]
+					st.Prefs.ChatWidth = next
+					st.PatchPreferences(hub, map[string]any{"chatWidth": next})
 				}
 			})
 		},
@@ -42,49 +49,5 @@ func viewGeneral(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, 
 			})
 		})
 	}
-	group(c, pal, "界面偏好", nil, prefs, "")
-
-	if act.Updater == nil {
-		return
-	}
-	up := act.Updater.State()
-	desc := "状态：" + up.Phase
-	if up.Latest != "" {
-		desc += " · 最新 v" + up.Latest
-	}
-	if up.Failure != "" {
-		desc = up.Failure
-	}
-	group(c, pal, "桌面应用更新", nil, []func(){
-		func() {
-			row(c, "row-version", "当前版本 v"+up.Version, desc, func() {
-				if !up.Supported {
-					return
-				}
-				switch up.Phase {
-				case "ready":
-					if ui.PrimaryButton(c, "立即安装").Key("update-install").Clicked() {
-						act.Updater.Install()
-					}
-				case "available":
-					if ui.PrimaryButton(c, "下载更新").Key("update-download").Clicked() {
-						go act.Updater.Download(context.Background())
-					}
-				default:
-					if ui.Button(c, "检查更新").Key("update-check").Clicked() {
-						go act.Updater.Check(context.Background())
-					}
-				}
-			})
-		},
-		func() {
-			row(c, "row-update-auto", "自动更新", "后台检查并下载新版本", func() {
-				auto := up.Auto
-				c.Key("update-auto")
-				if ui.Switch(c, &auto).Changed() {
-					act.Updater.SetAuto(auto)
-				}
-			})
-		},
-	}, "")
+	group(c, pal, "通用偏好", nil, prefs, "")
 }

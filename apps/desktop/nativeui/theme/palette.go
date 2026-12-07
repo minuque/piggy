@@ -2,8 +2,19 @@ package theme
 
 import "github.com/egoist/mygo/ui"
 
+type FontPrefs struct {
+	UIFont   string
+	UISize   int
+	CodeFont string
+	CodeSize int
+}
+
 type Palette struct {
 	Theme         *ui.Theme
+	UIFont        string
+	UISize        float32
+	CodeFont      string
+	CodeSize      float32
 	SidebarBg     ui.Color
 	SurfaceCard   ui.Color
 	SelectedBg    ui.Color
@@ -19,6 +30,20 @@ type Palette struct {
 	FrameBg       ui.Color
 }
 
+func (p Palette) MonoFont() string {
+	if p.CodeFont != "" {
+		return p.CodeFont
+	}
+	return "monospace"
+}
+
+func (p Palette) FontPx(base float32) float32 {
+	if p.UISize <= 0 {
+		return base
+	}
+	return base * (p.UISize / 14.0)
+}
+
 func scrollbars(t *ui.Theme) {
 	t.ScrollbarWidth = 4
 	t.Scrollbar = t.TextMuted.Alpha(0.28)
@@ -32,7 +57,20 @@ func scrollbars(t *ui.Theme) {
 	}
 }
 
-func BuildPalette(dark bool) Palette {
+func BuildPalette(dark bool, prefs ...FontPrefs) Palette {
+	var fp FontPrefs
+	if len(prefs) > 0 {
+		fp = prefs[0]
+	}
+	uiSize := float32(fp.UISize)
+	if uiSize < 12 || uiSize > 16 {
+		uiSize = 14
+	}
+	codeSize := float32(fp.CodeSize)
+	if codeSize < 10 || codeSize > 16 {
+		codeSize = 13
+	}
+
 	var base *ui.Theme
 	if dark {
 		base = ui.DarkTheme().WithAccent(ui.Hex("#5E6AD2"))
@@ -47,10 +85,15 @@ func BuildPalette(dark bool) Palette {
 		base.InverseText = ui.Hex("#121216")
 		base.Radius = 8
 		base.Spacing = 4
-		base.FontSize = 13.5
+		base.Font = fp.UIFont
+		base.FontSize = uiSize
 		scrollbars(base)
 		return Palette{
 			Theme:         base,
+			UIFont:        fp.UIFont,
+			UISize:        uiSize,
+			CodeFont:      fp.CodeFont,
+			CodeSize:      codeSize,
 			SidebarBg:     ui.Hex("#15161B"),
 			SurfaceCard:   ui.Hex("#191A20"),
 			SelectedBg:    ui.Hex("#1A2143"),
@@ -79,10 +122,15 @@ func BuildPalette(dark bool) Palette {
 	base.InverseText = ui.Hex("#FCFCFD")
 	base.Radius = 8
 	base.Spacing = 4
-	base.FontSize = 13.5
+	base.Font = fp.UIFont
+	base.FontSize = uiSize
 	scrollbars(base)
 	return Palette{
 		Theme:         base,
+		UIFont:        fp.UIFont,
+		UISize:        uiSize,
+		CodeFont:      fp.CodeFont,
+		CodeSize:      codeSize,
 		SidebarBg:     ui.Hex("#F7F8FA"),
 		SurfaceCard:   ui.Hex("#FFFFFF"),
 		SelectedBg:    ui.Hex("#EDEFF9"),

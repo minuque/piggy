@@ -39,6 +39,7 @@ const CODE_THEMES = [
 ] as const
 const LOCALES = ["en", "zh-CN"] as const
 const CHAT_WIDTHS = ["comfortable", "wide", "full"] as const
+export const UI_SIZES = [12, 13, 14, 15, 16] as const
 export const CODE_SIZES = [10, 11, 12, 13, 14, 15, 16] as const
 export const CONTRASTS = Array.from({ length: 31 }, (_, index) => 50 + index * 5)
 export const RAIL_SECTIONS = ["environment", "git", "context", "tasks"] as const
@@ -47,6 +48,7 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   palette: "pig",
   codeTheme: "github",
   uiFont: "",
+  uiSize: 14,
   codeFont: "",
   codeSize: 13,
   contrast: 100,
@@ -131,6 +133,7 @@ function railLayout(value: unknown): UserRailLayout {
 const FIRST_RUN = { onboarded: false }
 
 function normalizePreferences(raw: Record<string, unknown>): UserPreferences {
+  const uiSize = UI_SIZES.find((size) => size === raw.uiSize)
   const codeSize = CODE_SIZES.find((size) => size === raw.codeSize)
   const contrast = CONTRASTS.find((value) => value === raw.contrast)
   return {
@@ -138,6 +141,7 @@ function normalizePreferences(raw: Record<string, unknown>): UserPreferences {
     palette: oneOf(raw.palette, PALETTES, DEFAULT_PREFERENCES.palette),
     codeTheme: oneOf(raw.codeTheme, CODE_THEMES, DEFAULT_PREFERENCES.codeTheme),
     uiFont: text(raw.uiFont, DEFAULT_PREFERENCES.uiFont),
+    uiSize: uiSize ?? DEFAULT_PREFERENCES.uiSize,
     codeFont: text(raw.codeFont, DEFAULT_PREFERENCES.codeFont),
     codeSize: codeSize ?? DEFAULT_PREFERENCES.codeSize,
     contrast: contrast ?? DEFAULT_PREFERENCES.contrast,
@@ -174,6 +178,13 @@ function pickPatch(input: Record<string, unknown>): UserPreferencesPatch {
     patch.codeTheme = requiredOneOf("codeTheme", input.codeTheme, CODE_THEMES)
 
   if (patchEntry(input, "uiFont")) patch.uiFont = requiredText("uiFont", input.uiFont)
+
+  if (patchEntry(input, "uiSize")) {
+    const size = UI_SIZES.find((item) => item === input.uiSize)
+
+    if (size === undefined) throw new PreferencesError("uiSize 取值不合法")
+    patch.uiSize = size
+  }
 
   if (patchEntry(input, "codeFont")) patch.codeFont = requiredText("codeFont", input.codeFont)
 

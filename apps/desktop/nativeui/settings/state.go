@@ -8,6 +8,7 @@ import (
 
 	"github.com/pig-agent/pig/apps/desktop/nativeui/gateway"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/session"
+	"github.com/pig-agent/pig/apps/desktop/nativeui/theme"
 )
 
 type AppUpdateInfo struct {
@@ -34,10 +35,12 @@ type State struct {
 	ScopeIdx     int
 	Loading      bool
 	loadSeq      int
-	StatusMsg    string
-	StatusError  bool
-	Prefs        gateway.UserPreferences
-	Providers    []gateway.ProviderItem
+	StatusMsg     string
+	StatusError   bool
+	Prefs         gateway.UserPreferences
+	UIFontInput   string
+	CodeFontInput string
+	Providers     []gateway.ProviderItem
 	DefaultModel *gateway.DefaultModelView
 	ProviderTest map[string]string
 	Pi           gateway.PiSettingsPayload
@@ -50,10 +53,18 @@ type State struct {
 
 func NewState(prefs gateway.UserPreferences) *State {
 	return &State{
-		Prefs:        prefs,
-		ProviderTest: make(map[string]string),
-		McpProbes:    make(map[string]gateway.McpProbeItem),
+		Prefs:         prefs,
+		UIFontInput:   prefs.UIFont,
+		CodeFontInput: prefs.CodeFont,
+		ProviderTest:  make(map[string]string),
+		McpProbes:     make(map[string]gateway.McpProbeItem),
 	}
+}
+
+func (s *State) SyncPrefs(p gateway.UserPreferences) {
+	s.Prefs = p
+	s.UIFontInput = p.UIFont
+	s.CodeFontInput = p.CodeFont
 }
 
 func (s *State) Scope(hub *session.Hub) string {
@@ -77,15 +88,24 @@ func (s *State) OpenPage(hub *session.Hub) {
 }
 
 func (s *State) LoadTab(hub *session.Hub, tab int) {
+	s.Tab = tab
+	s.StatusMsg = ""
+	s.StatusError = false
+	if tab == 1 {
+		theme.EnsureSystemFontsLoaded(func() {
+			hub.RunUI(func() {})
+		})
+	}
+	if tab == 7 {
+		s.Loading = false
+		return
+	}
 	if hub.Client == nil {
 		return
 	}
-	s.Tab = tab
 	s.Loading = true
 	s.loadSeq++
 	seq := s.loadSeq
-	s.StatusMsg = ""
-	s.StatusError = false
 	scope := s.Scope(hub)
 
 	go func() {
@@ -93,7 +113,7 @@ func (s *State) LoadTab(hub *session.Hub, tab int) {
 		defer cancel()
 		var err error
 		switch tab {
-		case 0:
+		case 0, 1:
 			var resp struct {
 				Preferences gateway.UserPreferences `json:"preferences"`
 			}
@@ -110,7 +130,7 @@ func (s *State) LoadTab(hub *session.Hub, tab int) {
 				}
 				hub.ApplyPreferences(resp.Preferences)
 			})
-		case 1:
+		case 2:
 			var resp gateway.ProviderListPayload
 			err = hub.Client.DoJSON(ctx, http.MethodGet, "/api/v1/platform/providers", nil, &resp)
 			hub.RunUI(func() {
@@ -126,7 +146,7 @@ func (s *State) LoadTab(hub *session.Hub, tab int) {
 				s.Providers = resp.Providers
 				s.DefaultModel = resp.DefaultModel
 			})
-		case 2:
+		case 3:
 			var resp gateway.PiSettingsPayload
 			err = hub.Client.DoJSON(ctx, http.MethodGet, "/api/v1/platform/pi-settings", nil, &resp)
 			hub.RunUI(func() {
@@ -141,7 +161,7 @@ func (s *State) LoadTab(hub *session.Hub, tab int) {
 				}
 				s.Pi = resp
 			})
-		case 3:
+		case 4:
 			var resp gateway.McpScopePayload
 			err = hub.Client.DoJSON(ctx, http.MethodGet, "/api/v1/platform/mcp?scope="+url.QueryEscape(scope), nil, &resp)
 			var probes gateway.McpProbePayload
@@ -161,7 +181,7 @@ func (s *State) LoadTab(hub *session.Hub, tab int) {
 					s.McpProbes = probes.Probes
 				}
 			})
-		case 4:
+		case 5:
 			var resp gateway.ExtensionScopePayload
 			err = hub.Client.DoJSON(ctx, http.MethodGet, "/api/v1/platform/extensions?scope="+url.QueryEscape(scope), nil, &resp)
 			hub.RunUI(func() {
@@ -176,7 +196,7 @@ func (s *State) LoadTab(hub *session.Hub, tab int) {
 				}
 				s.Extensions = resp
 			})
-		case 5:
+		case 6:
 			var sk gateway.SkillScopePayload
 			var pr gateway.PromptScopePayload
 			err1 := hub.Client.DoJSON(ctx, http.MethodGet, "/api/v1/platform/skill-settings?scope="+url.QueryEscape(scope), nil, &sk)
