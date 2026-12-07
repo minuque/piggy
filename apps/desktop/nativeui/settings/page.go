@@ -161,10 +161,31 @@ func group(c *ui.Context, pal theme.Palette, title string, trailing func(), rows
 }
 
 func row(c *ui.Context, key, title, desc string, control func()) {
+	rowWithReset(c, theme.Palette{}, key, title, desc, false, nil, control)
+}
+
+func rowWithReset(c *ui.Context, pal theme.Palette, key, title, desc string, showReset bool, onReset func(), control func()) {
 	t := c.Theme()
 	ui.Row(c).Key(key).FillWidth().Padding(14, 18).Gap(16).AlignItems(ui.Center).Children(func() {
 		ui.Column(c).Grow(1).MinWidth(0).Gap(3).Children(func() {
-			ui.Text(c, title).FontSize(13.5).FontWeight(500).MaxLines(1)
+			ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
+				ui.Text(c, title).FontSize(13.5).FontWeight(500).MaxLines(1)
+				if showReset && onReset != nil {
+					reset := ui.ButtonBase(c).Key(key+"-reset").Label("恢复默认").Tooltip("恢复默认").
+						Size(22, 22).Radius(6).Justify(ui.Center).AlignItems(ui.Center).Shrink(0)
+					reset.Draw(func(p *ui.Painter, r ui.Rect) {
+						if reset.Hovered() {
+							p.Fill(r, pal.HoverBg, 6)
+						}
+					})
+					reset.Children(func() {
+						theme.GlyphFor(c, reset, "undo-2", 14, t.TextMuted)
+					})
+					if reset.Clicked() {
+						onReset()
+					}
+				}
+			})
 			if desc != "" {
 				ui.Text(c, desc).FontSize(12).TextColor(t.TextMuted).MaxLines(2)
 			}

@@ -48,53 +48,73 @@ func viewAppearance(c *ui.Context, pal theme.Palette, st *State, hub *session.Hu
 		},
 	}, "")
 
-	uiSizeLabel := fmt.Sprintf("%dpx", normalizeSize(st.Prefs.UISize, 12, 16, 14))
-	codeSizeLabel := fmt.Sprintf("%dpx", normalizeSize(st.Prefs.CodeSize, 10, 16, 13))
+	uiSize := normalizeSize(st.Prefs.UISize, 12, 16, 14)
+	codeSize := normalizeSize(st.Prefs.CodeSize, 10, 16, 13)
+	uiSizeLabel := fmt.Sprintf("%dpx", uiSize)
+	codeSizeLabel := fmt.Sprintf("%dpx", codeSize)
 
 	group(c, pal, "字体与字号", nil, []func(){
 		func() {
-			row(c, "row-ui-font", "界面字体", "应用到侧栏、对话正文与设置控件，支持筛选或手填本机字体名", func() {
-				viewFontCombobox(c, pal, "pref-ui-font", "搜索或输入界面字体", &st.UIFontInput, st.Prefs.UIFont, allFonts, allFonts, ready, func(val string) {
-					st.Prefs.UIFont = val
-					st.UIFontInput = val
-					hub.Prefs.UIFont = val
-					st.PatchPreferences(hub, map[string]any{"uiFont": val})
-				})
+			commitUIFont := func(val string) {
+				st.Prefs.UIFont = val
+				st.UIFontInput = val
+				hub.Prefs.UIFont = val
+				st.PatchPreferences(hub, map[string]any{"uiFont": val})
+			}
+			rowWithReset(c, pal, "row-ui-font", "界面字体", "应用到侧栏、对话正文与设置控件，支持筛选或手填本机字体名", st.Prefs.UIFont != "", func() {
+				commitUIFont("")
+			}, func() {
+				viewFontCombobox(c, pal, "pref-ui-font", "搜索或输入界面字体", &st.UIFontInput, st.Prefs.UIFont, allFonts, allFonts, ready, commitUIFont)
 			})
 		},
 		func() {
-			row(c, "row-ui-size", "界面字号", "调整界面基准字号与正文阅读大小", func() {
+			commitUISize := func(px int) {
+				if px == st.Prefs.UISize {
+					return
+				}
+				st.Prefs.UISize = px
+				hub.Prefs.UISize = px
+				st.PatchPreferences(hub, map[string]any{"uiSize": px})
+			}
+			rowWithReset(c, pal, "row-ui-size", "界面字号", "调整界面基准字号与正文阅读大小", uiSize != 14, func() {
+				commitUISize(14)
+			}, func() {
 				sel := uiSizeLabel
 				c.Key("pref-ui-size")
-				if ui.Select(c, &sel, uiSizeOptions).Width(116).Changed() {
-					if px := parsePx(sel, 14); px != st.Prefs.UISize {
-						st.Prefs.UISize = px
-						hub.Prefs.UISize = px
-						st.PatchPreferences(hub, map[string]any{"uiSize": px})
-					}
+				if ui.Select(c, &sel, uiSizeOptions).Width(220).Changed() {
+					commitUISize(parsePx(sel, 14))
 				}
 			})
 		},
 		func() {
-			row(c, "row-code-font", "代码字体", "用于 Markdown 代码块、行内代码与工具输出", func() {
-				viewFontCombobox(c, pal, "pref-code-font", "搜索或输入等宽字体", &st.CodeFontInput, st.Prefs.CodeFont, monoFonts, allFonts, ready, func(val string) {
-					st.Prefs.CodeFont = val
-					st.CodeFontInput = val
-					hub.Prefs.CodeFont = val
-					st.PatchPreferences(hub, map[string]any{"codeFont": val})
-				})
+			commitCodeFont := func(val string) {
+				st.Prefs.CodeFont = val
+				st.CodeFontInput = val
+				hub.Prefs.CodeFont = val
+				st.PatchPreferences(hub, map[string]any{"codeFont": val})
+			}
+			rowWithReset(c, pal, "row-code-font", "代码字体", "用于 Markdown 代码块、行内代码与工具输出", st.Prefs.CodeFont != "", func() {
+				commitCodeFont("")
+			}, func() {
+				viewFontCombobox(c, pal, "pref-code-font", "搜索或输入等宽字体", &st.CodeFontInput, st.Prefs.CodeFont, monoFonts, allFonts, ready, commitCodeFont)
 			})
 		},
 		func() {
-			row(c, "row-code-size", "代码字号", "调整代码块与命令输出的字号", func() {
+			commitCodeSize := func(px int) {
+				if px == st.Prefs.CodeSize {
+					return
+				}
+				st.Prefs.CodeSize = px
+				hub.Prefs.CodeSize = px
+				st.PatchPreferences(hub, map[string]any{"codeSize": px})
+			}
+			rowWithReset(c, pal, "row-code-size", "代码字号", "调整代码块与命令输出的字号", codeSize != 13, func() {
+				commitCodeSize(13)
+			}, func() {
 				sel := codeSizeLabel
 				c.Key("pref-code-size")
-				if ui.Select(c, &sel, codeSizeOptions).Width(116).Changed() {
-					if px := parsePx(sel, 13); px != st.Prefs.CodeSize {
-						st.Prefs.CodeSize = px
-						hub.Prefs.CodeSize = px
-						st.PatchPreferences(hub, map[string]any{"codeSize": px})
-					}
+				if ui.Select(c, &sel, codeSizeOptions).Width(220).Changed() {
+					commitCodeSize(parsePx(sel, 13))
 				}
 			})
 		},
@@ -186,12 +206,6 @@ func viewFontCombobox(
 				onCommit(query)
 			}
 			cb.SetOpen(false)
-		}
-
-		if current != "" {
-			if ui.Button(c, "默认").Key(key+"-reset").Padding(5, 8).FontSize(12).Clicked() {
-				onCommit("")
-			}
 		}
 	})
 }

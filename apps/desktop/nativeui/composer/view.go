@@ -228,7 +228,7 @@ func viewSingleLinePill(c *ui.Context, pal theme.Palette, st *State, hub *sessio
 			st.SingleLineWidth = w
 		}
 		if !streaming {
-			viewModelPicker(c, pal, st, hub, false)
+			viewModelPicker(c, pal, st, hub)
 		}
 		viewActionButtons(c, pal, hub, streaming, disabled)
 	})
@@ -237,7 +237,7 @@ func viewSingleLinePill(c *ui.Context, pal theme.Palette, st *State, hub *sessio
 func viewMultilineCard(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, streaming, disabled, lockedByExt bool, maxW float32, act Actions) {
 	t := c.Theme()
 	card := ui.Column(c).Key("composer-card").MaxWidth(maxW).FillWidth().
-		Padding(12, 12, 10, 14).Gap(8).Radius(22).
+		Padding(10, 8, 6, 8).Gap(8).Radius(16).
 		Background(pal.SurfaceCard)
 	if !disabled {
 		if dropped := card.DroppedFiles(); len(dropped) > 0 {
@@ -249,46 +249,48 @@ func viewMultilineCard(c *ui.Context, pal theme.Palette, st *State, hub *session
 		borderColor = t.Accent
 	}
 	card.Border(1, borderColor).Children(func() {
-		if hub.EditingQueueID != "" {
-			ui.Row(c).Gap(8).AlignItems(ui.Center).Padding(0, 2).Children(func() {
-				ui.Text(c, "正在编辑待发消息").FontSize(11.5).FontWeight(600).TextColor(t.Accent)
-				ui.Text(c, "按 Enter 保存，Esc 取消").FontSize(11.5).TextColor(t.TextMuted)
-			})
-		}
-		if len(hub.Attachments) > 0 {
-			ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
-				for i, att := range hub.Attachments {
-					idx := i
-					ui.Row(c).Key(fmt.Sprintf("att:%d:%s", idx, att.ID)).
-						Padding(3, 8).Gap(6).Radius(8).Background(t.Surface).
-						Border(1, pal.BorderSubtle).AlignItems(ui.Center).Children(func() {
-						ui.Text(c, att.Name).FontSize(12).MaxLines(1)
-						if att.Size > 0 {
-							ui.Text(c, FormatAttachmentSize(att.Size)).FontSize(11).TextColor(t.TextMuted)
-						}
-						ui.Toolbar(c, func() {
-							if theme.IconButton(c, "x", "移除附件").Key(fmt.Sprintf("att-rm:%d:%s", idx, att.ID)).Clicked() {
-								hub.RemoveAttachmentAt(idx)
+		ui.Column(c).FillWidth().Padding(0, 6).Gap(8).Children(func() {
+			if hub.EditingQueueID != "" {
+				ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+					ui.Text(c, "正在编辑待发消息").FontSize(11.5).FontWeight(600).TextColor(t.Accent)
+					ui.Text(c, "按 Enter 保存，Esc 取消").FontSize(11.5).TextColor(t.TextMuted)
+				})
+			}
+			if len(hub.Attachments) > 0 {
+				ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
+					for i, att := range hub.Attachments {
+						idx := i
+						ui.Row(c).Key(fmt.Sprintf("att:%d:%s", idx, att.ID)).
+							Padding(3, 8).Gap(6).Radius(8).Background(t.Surface).
+							Border(1, pal.BorderSubtle).AlignItems(ui.Center).Children(func() {
+							ui.Text(c, att.Name).FontSize(12).MaxLines(1)
+							if att.Size > 0 {
+								ui.Text(c, FormatAttachmentSize(att.Size)).FontSize(11).TextColor(t.TextMuted)
 							}
-						}).Label("附件操作").Padding(0).Shrink(0)
-					})
-				}
-				if len(hub.Attachments) > 1 {
-					if ui.Button(c, "清空").Key("clear-attachments").Padding(1, 6).FontSize(11.5).Clicked() {
-						hub.ClearAttachments(true)
+							ui.Toolbar(c, func() {
+								if theme.IconButton(c, "x", "移除附件").Key(fmt.Sprintf("att-rm:%d:%s", idx, att.ID)).Clicked() {
+									hub.RemoveAttachmentAt(idx)
+								}
+							}).Label("附件操作").Padding(0).Shrink(0)
+						})
 					}
-				}
-			})
-		}
+					if len(hub.Attachments) > 1 {
+						if ui.Button(c, "清空").Key("clear-attachments").Padding(1, 6).FontSize(11.5).Clicked() {
+							hub.ClearAttachments(true)
+						}
+					}
+				})
+			}
 
-		buildComposerTextArea(c, pal, st, hub, streaming, disabled, lockedByExt, true)
+			buildComposerTextArea(c, pal, st, hub, streaming, disabled, lockedByExt, true)
+		})
 
 		ui.Row(c).FillWidth().Gap(6).AlignItems(ui.Center).Children(func() {
 			viewAttachButton(c, pal, disabled, act)
-			if !streaming {
-				viewModelPicker(c, pal, st, hub, true)
-			}
 			ui.Spacer(c)
+			if !streaming {
+				viewModelPicker(c, pal, st, hub)
+			}
 			viewActionButtons(c, pal, hub, streaming, disabled)
 		})
 	})

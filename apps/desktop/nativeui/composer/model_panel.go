@@ -14,7 +14,7 @@ type providerGroup struct {
 	models   []gateway.ModelMetadata
 }
 
-func viewModelPicker(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, multiline bool) {
+func viewModelPicker(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub) {
 	models := hub.AvailableModels()
 	if len(models) == 0 || hub.Transcript == nil {
 		return
@@ -35,17 +35,12 @@ func viewModelPicker(c *ui.Context, pal theme.Palette, st *State, hub *session.H
 	}
 
 	bg := ui.Transparent
-	padV, padH := float32(6), float32(10)
-	if multiline {
-		bg = t.SurfaceHover
-		padV, padH = 6, 12
-	}
 	if st.ModelMenuOpen {
 		bg = t.SurfaceHover
 	}
 
 	btn := ui.ButtonBase(c).Key("model-picker").Label(ariaLabel).Tooltip("选择模型与思考强度").
-		Padding(padV, padH).Radius(999).Background(bg).Shrink(0)
+		Padding(6, 10).Radius(999).Background(bg).Shrink(0)
 	btn.Draw(func(p *ui.Painter, r ui.Rect) {
 		if btn.Hovered() && !st.ModelMenuOpen {
 			p.Fill(r, pal.HoverBg, r.H/2)
@@ -56,7 +51,9 @@ func viewModelPicker(c *ui.Context, pal theme.Palette, st *State, hub *session.H
 			theme.VendorLogo(c, cur.Provider, 16)
 			ui.Text(c, title).FontSize(pal.FontPx(13)).FontWeight(500).TextColor(t.Text).MaxLines(1)
 			if len(levels) > 0 && curLevel != "" {
-				ui.Text(c, thinkingShortLabel(curLevel)).FontSize(pal.FontPx(12.5)).TextColor(t.TextMuted).MaxLines(1)
+				ui.Text(c, thinkingShortLabel(curLevel)).Key("model-effort-text").
+					FontSize(pal.FontPx(12.5)).TextColor(t.TextMuted).MaxLines(1).
+					ContentTransition(ui.ContentTransition{Numeric: true})
 			}
 			theme.GlyphFor(c, btn, "chevron-down", 13, t.TextMuted)
 		})
@@ -66,12 +63,8 @@ func viewModelPicker(c *ui.Context, pal theme.Palette, st *State, hub *session.H
 	}
 
 	ui.PopoverBase(c, btn, &st.ModelMenuOpen, func(panel ui.Element) {
-		if multiline {
-			panel.AttachTo(btn, ui.AnchorTopStart, ui.AnchorBottomStart)
-		} else {
-			panel.AttachTo(btn, ui.AnchorTopEnd, ui.AnchorBottomEnd)
-		}
-		panel.MarginBottom(8).Width(344).Radius(16).
+		panel.AttachTo(btn, ui.AnchorTopEnd, ui.AnchorBottomEnd).
+			MarginBottom(8).Width(344).Radius(16).
 			Background(pal.SurfaceCard).Border(1, t.Border).
 			Shadow(0, 14, 36, 0, ui.RGBA(0, 0, 0, 0.34)).Clip()
 
@@ -250,7 +243,9 @@ func viewEffortSection(c *ui.Context, pal theme.Palette, hub *session.Hub, level
 		ui.Row(c).FillWidth().AlignItems(ui.Center).Children(func() {
 			ui.Text(c, "思考强度").FontSize(pal.FontPx(12.5)).FontWeight(500).TextColor(t.Text)
 			ui.Spacer(c)
-			ui.Text(c, thinkingDescLabel(levels[selIdx])).FontSize(pal.FontPx(12)).TextColor(t.TextMuted)
+			ui.Text(c, thinkingDescLabel(levels[selIdx])).Key("effort-desc-text").
+				FontSize(pal.FontPx(12)).TextColor(t.TextMuted).
+				ContentTransition(ui.ContentTransition{Numeric: true})
 		})
 
 		c.Key("thinking-segmented")
