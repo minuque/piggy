@@ -94,74 +94,82 @@ func View(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, b *sess
 	maxW := session.ChatMaxWidth(hub.Prefs.ChatWidth)
 
 	ui.Row(c).FillWidth().Justify(ui.Center).Padding(0, 24, 8, 24).Children(func() {
-		ui.Column(c).MaxWidth(maxW).FillWidth().Padding(14, 16).Gap(10).Radius(12).
-			Background(pal.SurfaceCard).Border(1, t.Border).Children(func() {
-			ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+		ui.Column(c).MaxWidth(maxW).FillWidth().Padding(14, 16).Gap(10).Radius(14).
+			Background(pal.SurfaceCard).Border(1, t.Border).Shadow(0, 4, 16, 0, ui.RGBA(0, 0, 0, 0.18)).Children(func() {
+			ui.Row(c).FillWidth().Gap(8).AlignItems(ui.Center).Children(func() {
 				badge := q.Header
 				if badge == "" {
 					badge = "需要确认"
 				}
 				ui.Text(c, badge).FontSize(11.5).FontWeight(600).TextColor(t.Accent).
 					Padding(2, 8).Radius(6).Background(pal.SelectedBg)
-				if len(b.Questions) > 1 {
-					ui.Text(c, fmt.Sprintf("%d / %d", step+1, len(b.Questions))).
-						FontSize(12).TextColor(t.TextMuted)
-				}
 				ui.Spacer(c)
-				if len(b.Questions) > 1 {
-					if ui.Button(c, "上一题").Disabled(step == 0).Padding(2, 8).Clicked() {
-						st.Step[b.ID] = step - 1
+				ui.Toolbar(c, func() {
+					if len(b.Questions) > 1 {
+						if theme.IconButton(c, "chevron-left", "上一题").Key("board-prev").Disabled(step == 0).Clicked() {
+							st.Step[b.ID] = step - 1
+						}
+						ui.Text(c, fmt.Sprintf("%d / %d", step+1, len(b.Questions))).FontSize(12).TextColor(t.TextMuted)
+						if theme.IconButton(c, "chevron-right", "下一题").Key("board-next").Disabled(step >= len(b.Questions)-1).Clicked() {
+							st.Step[b.ID] = step + 1
+						}
 					}
-					if ui.Button(c, "下一题").Disabled(step >= len(b.Questions)-1).Padding(2, 8).Clicked() {
-						st.Step[b.ID] = step + 1
+					cancelText := "跳过"
+					if b.Source == "extension" {
+						cancelText = "取消"
 					}
-				}
-				cancelText := "跳过"
-				if b.Source == "extension" {
-					cancelText = "取消"
-				}
-				if ui.Button(c, cancelText).Key("board-cancel").Padding(2, 8).Clicked() {
-					if b.Source == "extension" && ext != nil {
-						st.RespondExtDialog(hub, ext, gateway.ExtensionUIResponse{ID: b.ID, Cancelled: true})
-					} else {
-						st.Done[b.ID] = true
+					if theme.IconButton(c, "x", cancelText, t.TextMuted).Key("board-cancel").Clicked() {
+						if b.Source == "extension" && ext != nil {
+							st.RespondExtDialog(hub, ext, gateway.ExtensionUIResponse{ID: b.ID, Cancelled: true})
+						} else {
+							st.Done[b.ID] = true
+						}
 					}
-				}
+				}).Label("问答操作").Padding(0).Shrink(0)
 			})
 
-			ui.Text(c, q.Question).FontWeight(600).FontSize(14)
+			ui.Text(c, q.Question).FontWeight(600).FontSize(14.5)
 			if q.Message != "" {
 				ui.Text(c, q.Message).FontSize(13).TextColor(t.TextMuted)
 			}
 
 			if len(q.Options) > 0 {
-				ui.Column(c).FillWidth().Gap(6).Children(func() {
+				ui.Column(c).FillWidth().Gap(6).PaddingTop(2).Children(func() {
 					for optIdx, opt := range q.Options {
 						idx := optIdx
 						picked := slices.Contains(curAns.Picked, opt.Label)
 						focused := !c.FocusTakesText() && st.FocusIdx == idx
-						bg := t.Surface
-						borderColor := pal.BorderSubtle
-						if picked {
-							bg = pal.SelectedBg
-							borderColor = t.Accent
-						} else if focused {
+						bg := t.Background.Alpha(0.55)
+						borderColor := t.Border
+						badgeBg := t.SurfacePressed
+						badgeFg := t.TextMuted
+						switch {
+						case picked:
+							bg, borderColor, badgeBg, badgeFg = pal.SelectedBg, t.Accent, t.Accent, t.AccentText
+						case focused:
 							bg = pal.HoverBg
 						}
-						row := ui.Column(c).Key(fmt.Sprintf("opt:%s:%d:%d", b.ID, step, idx)).
-							FillWidth().Padding(8, 12).Gap(2).Radius(8).
+						row := ui.Row(c).Key(fmt.Sprintf("opt:%s:%d:%d", b.ID, step, idx)).
+							FillWidth().Padding(8, 11).Gap(10).Radius(9).AlignItems(ui.Center).
 							Background(bg).Border(1, borderColor).Cursor(ui.CursorPointer)
+						row.Draw(func(p *ui.Painter, r ui.Rect) {
+							if !picked && row.Hovered() {
+								p.Fill(r, pal.HoverBg, 9)
+							}
+						})
 						row.Children(func() {
-							ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-								ui.Text(c, fmt.Sprintf("%d.", idx+1)).FontSize(12).TextColor(t.TextMuted)
+							ui.Row(c).Size(22, 22).Radius(11).Background(badgeBg).Shrink(0).
+								Justify(ui.Center).AlignItems(ui.Center).Children(func() {
+								ui.Text(c, string(rune('A'+idx%26))).FontSize(11.5).FontWeight(700).TextColor(badgeFg)
+							})
+							ui.Column(c).Grow(1).Gap(2).Children(func() {
 								ui.Text(c, opt.Label).FontSize(13.5).FontWeight(500)
-								if picked {
-									ui.Spacer(c)
-									ui.Text(c, "已选").FontSize(11.5).TextColor(t.Accent).FontWeight(600)
+								if opt.Description != "" {
+									ui.Text(c, opt.Description).FontSize(12).TextColor(t.TextMuted)
 								}
 							})
-							if opt.Description != "" {
-								ui.Text(c, opt.Description).FontSize(12).TextColor(t.TextMuted)
+							if picked {
+								ui.Text(c, "已选").FontSize(11.5).TextColor(t.Accent).FontWeight(600)
 							}
 						})
 						if row.Clicked() {

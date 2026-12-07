@@ -19,6 +19,19 @@ type Palette struct {
 	FrameBg       ui.Color
 }
 
+func scrollbars(t *ui.Theme) {
+	t.ScrollbarWidth = 4
+	t.Scrollbar = t.TextMuted.Alpha(0.28)
+	t.ScrollbarStyle = ui.ScrollbarStyle{
+		TrackWidth: 10,
+		ThumbWidth: 4,
+		MinLength:  28,
+		Thumb:      t.TextMuted.Alpha(0.26),
+		Hover:      t.TextMuted.Alpha(0.52),
+		Active:     t.TextMuted.Alpha(0.76),
+	}
+}
+
 func BuildPalette(dark bool) Palette {
 	var base *ui.Theme
 	if dark {
@@ -35,6 +48,7 @@ func BuildPalette(dark bool) Palette {
 		base.Radius = 8
 		base.Spacing = 4
 		base.FontSize = 13.5
+		scrollbars(base)
 		return Palette{
 			Theme:         base,
 			SidebarBg:     ui.Hex("#15161B"),
@@ -66,6 +80,7 @@ func BuildPalette(dark bool) Palette {
 	base.Radius = 8
 	base.Spacing = 4
 	base.FontSize = 13.5
+	scrollbars(base)
 	return Palette{
 		Theme:         base,
 		SidebarBg:     ui.Hex("#F7F8FA"),

@@ -1,9 +1,12 @@
 package transcript
 
 import (
+	"bytes"
+	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
@@ -12,7 +15,7 @@ import (
 	"github.com/pig-agent/pig/apps/desktop/nativeui/theme"
 )
 
-func View(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub) {
+func View(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, bottomInset float32) {
 	t := c.Theme()
 	rows := st.EnsureRows(hub)
 	phase := hub.CurrentPhase()
@@ -33,7 +36,7 @@ func View(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub) {
 
 	maxW := session.ChatMaxWidth(hub.Prefs.ChatWidth)
 
-	ui.Box(c).Grow(1).FillWidth().Selectable().Children(func() {
+	ui.Box(c).Fill().Selectable().Children(func() {
 		if b := hub.PeekBucket(hub.ActiveSessionID); b != nil && b.HistoryFailed && len(rows) == 0 {
 			ui.Row(c).FillWidth().Justify(ui.Center).Padding(16, 24).Children(func() {
 				ui.Row(c).MaxWidth(maxW).FillWidth().Padding(10, 14).Radius(8).
@@ -57,7 +60,7 @@ func View(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub) {
 			} else {
 				viewTurnStatusRow(c, pal, hub, activeTurnStartAt(rows), maxW)
 			}
-		}).Fill().Padding(16, 24).Gap(14).Justify(ui.End).Children(func() {
+		}).Fill().Padding(16, 24, 16+bottomInset, 24).Gap(14).Justify(ui.End).Children(func() {
 			if totalRows == 0 {
 				emptyMsg := "选择一个会话，或点击「+ 新会话」开始对话"
 				if hub.LoadingSession {
@@ -70,10 +73,10 @@ func View(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub) {
 		})
 
 		if totalRows > 0 && !st.List.AtEnd() {
-			if theme.IconButton(c, "arrow-down", "回到底部", t.InverseText).Key("scroll-to-end").
-				Absolute().Right(20).Bottom(14).
-				Padding(8).Radius(999).Border(0, ui.Transparent).
-				Background(t.Inverse).
+			if theme.IconButton(c, "arrow-down", "回到底部", t.Text).Key("scroll-to-end").
+				Absolute().Right(20).Bottom(14+bottomInset).
+				Padding(7).Radius(999).Border(1, t.Border).
+				Background(pal.SurfaceCard).Shadow(0, 2, 10, 0, ui.RGBA(0, 0, 0, 0.18)).
 				Clicked() {
 				st.List.ScrollToEnd()
 			}
@@ -272,6 +275,7 @@ func viewToolGroupRow(c *ui.Context, pal theme.Palette, st *State, hub *session.
 				}
 			})
 			tr.Children(func() {
+				theme.GlyphFor(c, tr, chevron(open), 14, t.TextMuted)
 				if row.Live {
 					ui.Box(c).Size(6, 6).Radius(3).Background(pal.Cyan)
 				}
@@ -288,11 +292,6 @@ func viewToolGroupRow(c *ui.Context, pal theme.Palette, st *State, hub *session.
 				if row.ElapsedMs > 0 {
 					ui.Text(c, session.FormatDurationShort(row.ElapsedMs)).FontSize(12).TextColor(t.TextMuted)
 				}
-				arrow := "›"
-				if open {
-					arrow = "⌄"
-				}
-				ui.Text(c, arrow).FontSize(13).TextColor(t.TextMuted)
 			})
 			if tr.Changed() {
 				st.List.HoldPlace()
@@ -307,8 +306,7 @@ func viewToolGroupRow(c *ui.Context, pal theme.Palette, st *State, hub *session.
 						viewToolStep(c, pal, st, hub, fmt.Sprintf("%s:tl:%d", row.ID, idx), step.Tool)
 					}
 				}
-			}).FillWidth().Padding(4, 0, 2, 12).Gap(6).
-				BorderWidth(0, 0, 0, 2).BorderColor(pal.BorderSubtle)
+			}).FillWidth().Padding(4, 0, 2, 20).Gap(4)
 		})
 	})
 }
@@ -324,12 +322,8 @@ func viewThoughtStep(c *ui.Context, pal theme.Palette, st *State, hub *session.H
 		if step.Streaming {
 			lbl = "正在思考…"
 		}
-		ui.Text(c, lbl).FontSize(12).TextColor(t.TextMuted).FontWeight(500)
-		arrow := "›"
-		if open {
-			arrow = "⌄"
-		}
-		ui.Text(c, arrow).FontSize(12).TextColor(t.TextMuted)
+		theme.GlyphFor(c, tr, chevron(open), 14, t.TextMuted)
+		ui.Text(c, lbl).FontSize(12.5).TextColor(t.TextMuted).FontWeight(500)
 	})
 	if tr.Changed() {
 		st.List.HoldPlace()
@@ -343,6 +337,48 @@ func viewThoughtStep(c *ui.Context, pal theme.Palette, st *State, hub *session.H
 	}).FillWidth().Padding(2, 0)
 }
 
+func chevron(open bool) string {
+	if open {
+		return "chevron-down"
+	}
+	return "chevron-right"
+}
+
+func compactJSON(raw json.RawMessage) string {
+	var buf bytes.Buffer
+	if json.Compact(&buf, raw) == nil {
+		return buf.String()
+	}
+	return strings.TrimSpace(string(raw))
+}
+
+func prettyText(text string) string {
+	trimmed := strings.TrimSpace(text)
+	if strings.HasPrefix(trimmed, "{") || strings.HasPrefix(trimmed, "[") {
+		var buf bytes.Buffer
+		if json.Indent(&buf, []byte(trimmed), "", "  ") == nil {
+			return buf.String()
+		}
+	}
+	return text
+}
+
+func hasInput(raw json.RawMessage) bool {
+	s := strings.TrimSpace(string(raw))
+	return s != "" && s != "{}" && s != "null"
+}
+
+func clip(s string, n int) string {
+	if len(s) <= n {
+		return s
+	}
+	cut := n
+	for cut > 0 && !utf8.RuneStart(s[cut]) {
+		cut--
+	}
+	return s[:cut] + "\n…（已截断显示）"
+}
+
 func viewToolStep(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, key string, entry *session.ToolCallEntry) {
 	t := c.Theme()
 	detailKey := "step:" + key
@@ -351,27 +387,27 @@ func viewToolStep(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub,
 	if entry.Running {
 		verb = entry.LiveVerb
 	}
-	stepLabel := strings.TrimSpace(verb + " " + entry.Target)
+	summary := entry.Target
+	if summary == "" || summary == verb {
+		summary = ""
+		if hasInput(entry.Input) {
+			summary = compactJSON(entry.Input)
+		}
+	}
 	c.Key(detailKey)
 	cp := ui.CollapsibleBase(c, &open)
-	tr := cp.Trigger.Label(stepLabel).
-		FillWidth().AlignItems(ui.Center).Gap(6).Padding(4, 8).Radius(6).Cursor(ui.CursorPointer)
+	tr := cp.Trigger.Label(strings.TrimSpace(verb + " " + summary)).
+		FillWidth().AlignItems(ui.Center).Gap(6).Padding(3, 6).Radius(6).Cursor(ui.CursorPointer)
 	tr.Draw(func(p *ui.Painter, r ui.Rect) {
 		if tr.Hovered() {
 			p.Fill(r, pal.HoverBg, 6)
 		}
 	})
 	tr.Children(func() {
-		dotColor := t.TextMuted
-		if entry.Running {
-			dotColor = pal.Cyan
-		} else if entry.IsError {
-			dotColor = pal.DangerSolid
-		}
-		ui.Box(c).Size(5, 5).Radius(3).Background(dotColor)
-		ui.Text(c, verb).FontSize(12).FontWeight(500).TextColor(t.Text)
-		if entry.Target != "" && entry.Target != verb {
-			ui.Text(c, entry.Target).FontSize(12).TextColor(t.TextMuted).MaxLines(1).Grow(1)
+		theme.GlyphFor(c, tr, chevron(open), 14, t.TextMuted)
+		ui.Text(c, verb).FontSize(12.5).FontWeight(500).TextColor(t.Text).Shrink(0)
+		if summary != "" {
+			ui.Text(c, summary).Font("monospace").FontSize(12).TextColor(t.TextMuted).MaxLines(1).Grow(1)
 		} else {
 			ui.Spacer(c)
 		}
@@ -382,7 +418,7 @@ func viewToolStep(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub,
 			ui.Text(c, fmt.Sprintf("-%d", entry.Removed)).FontSize(11.5).TextColor(pal.DangerSolid)
 		}
 		if entry.Running {
-			ui.Text(c, "运行中").FontSize(11).TextColor(pal.Cyan)
+			ui.Box(c).Size(6, 6).Radius(3).Background(pal.Cyan)
 		} else if entry.IsError {
 			ui.Text(c, "失败").FontSize(11).TextColor(pal.DangerSolid)
 		}
@@ -392,44 +428,72 @@ func viewToolStep(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub,
 		hub.ExpandedTools[detailKey] = open
 	}
 	cp.Panel(func() {
-		ui.Column(c).FillWidth().Padding(8, 10).Gap(6).Radius(8).
-			Background(pal.CodeSurfaceBg).Border(1, pal.BorderSubtle).Children(func() {
-			if len(entry.Input) > 0 && string(entry.Input) != "{}" && string(entry.Input) != "null" {
-				inputStr := string(entry.Input)
-				if len(inputStr) > 1200 {
-					inputStr = inputStr[:1200] + "…"
-				}
-				ui.Text(c, "参数").FontSize(11).TextColor(t.TextMuted).FontWeight(600)
-				ui.Text(c, inputStr).Selectable().FontSize(11.5).TextColor(t.TextMuted)
+		viewToolCard(c, pal, st, hub, key, entry)
+	}).FillWidth().Padding(4, 0, 4, 20)
+}
+
+func viewToolCard(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, key string, entry *session.ToolCallEntry) {
+	t := c.Theme()
+	inputKey := "input:" + key
+	inputOpen := hub.ExpandedTools[inputKey]
+	ui.Column(c).FillWidth().Radius(10).Background(pal.CodeSurfaceBg).Border(1, t.Border).Clip().Children(func() {
+		ui.Row(c).FillWidth().Padding(4, 4, 4, 12).Gap(8).AlignItems(ui.Center).Background(pal.SurfaceCard).Children(func() {
+			ui.Text(c, "$ "+entry.ToolName).Font("monospace").FontSize(12.5).TextColor(t.Text).MaxLines(1).Grow(1)
+			switch {
+			case entry.Running:
+				ui.Text(c, "运行中").FontSize(11.5).TextColor(pal.Cyan)
+			case entry.IsError:
+				theme.Glyph(c, "x", 16, pal.DangerSolid)
+			default:
+				theme.Glyph(c, "check", 16, t.Success)
 			}
-			if entry.Output != "" {
-				out := entry.Output
-				if len(out) > 6000 {
-					out = out[:6000] + "\n…（已截断显示）"
-				}
-				ui.Row(c).AlignItems(ui.Center).Gap(8).Children(func() {
-					ui.Text(c, "输出").FontSize(11).TextColor(t.TextMuted).FontWeight(600)
-					ui.Spacer(c)
-					if entry.Truncated && entry.ItemID != "" {
-						if ui.Button(c, "加载完整输出").Key("full:"+entry.ItemID).Padding(1, 6).FontSize(11).Clicked() {
-							hub.LoadFullToolOutput(entry.ItemID)
-						}
+			ui.Toolbar(c, func() {
+				if theme.IconButton(c, "copy", "复制", t.TextMuted).Key("copyout:"+key).Clicked() {
+					payload := "$ " + entry.ToolName
+					if hasInput(entry.Input) {
+						payload += "\n" + prettyText(string(entry.Input))
 					}
-					ui.Toolbar(c, func() {
-						if theme.IconButton(c, "copy", "复制输出").Key("copyout:"+key).Clicked() {
-							mygo.Clipboard.WriteText(entry.Output)
-							c.Toast("已复制")
-						}
-					}).Label("输出操作").Padding(0).Shrink(0)
-				})
-				ui.Text(c, out).Selectable().FontSize(11.5).TextColor(t.Text)
-			} else if entry.Truncated && entry.ItemID != "" {
-				if ui.Button(c, "加载完整输出").Key("full:"+entry.ItemID).AlignSelf(ui.Start).Padding(2, 8).FontSize(11.5).Clicked() {
-					hub.LoadFullToolOutput(entry.ItemID)
+					if entry.Output != "" {
+						payload += "\n\n" + entry.Output
+					}
+					mygo.Clipboard.WriteText(payload)
+					c.Toast("已复制")
 				}
-			}
+			}).Label("工具操作").Padding(0).Shrink(0)
 		})
-	}).FillWidth().Padding(2, 0, 2, 10)
+		if hasInput(entry.Input) {
+			ui.Box(c).FillWidth().Height(1).Background(pal.BorderSubtle)
+			in := ui.Row(c).Key("in:"+key).FillWidth().Padding(8, 12).Gap(6).AlignItems(ui.Start).Cursor(ui.CursorPointer)
+			in.Children(func() {
+				ui.Text(c, "输入").FontSize(11.5).TextColor(t.TextMuted).Shrink(0)
+				if inputOpen {
+					ui.Text(c, clip(prettyText(string(entry.Input)), 4000)).Font("monospace").FontSize(12).TextColor(t.TextMuted).Selectable().Grow(1)
+				} else {
+					ui.Text(c, compactJSON(entry.Input)).Font("monospace").FontSize(12).TextColor(t.TextMuted).MaxLines(1).Grow(1)
+				}
+				theme.GlyphFor(c, in, chevron(inputOpen), 14, t.TextMuted)
+			})
+			if in.Clicked() {
+				st.List.HoldPlace()
+				hub.ExpandedTools[inputKey] = !inputOpen
+			}
+		}
+		if entry.Output != "" || (entry.Truncated && entry.ItemID != "") {
+			ui.Box(c).FillWidth().Height(1).Background(pal.BorderSubtle)
+			ui.Column(c).FillWidth().Padding(10, 12).Gap(8).Children(func() {
+				if entry.Output != "" {
+					ui.Scroll(c).Key("out:"+key).FillWidth().MaxHeight(320).Children(func() {
+						ui.Text(c, clip(prettyText(entry.Output), 6000)).Font("monospace").FontSize(12).TextColor(t.Text).Selectable()
+					})
+				}
+				if entry.Truncated && entry.ItemID != "" {
+					if ui.Button(c, "加载完整输出").Key("full:"+entry.ItemID).AlignSelf(ui.Start).Padding(2, 8).FontSize(11.5).Clicked() {
+						hub.LoadFullToolOutput(entry.ItemID)
+					}
+				}
+			})
+		}
+	})
 }
 
 func viewAskRecordRow(c *ui.Context, pal theme.Palette, row session.TimelineRow, maxW float32) {

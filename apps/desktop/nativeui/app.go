@@ -48,6 +48,7 @@ type Workbench struct {
 	onboarding *onboarding.State
 
 	noticeText  string
+	dockHeight  float32
 	noticeKind  string
 	frameCount  uint64
 	lastFrameAt time.Time
@@ -298,27 +299,41 @@ func (w *Workbench) View(c *ui.Context) {
 	}
 }
 
+const dockFade = 40
+
 func (w *Workbench) viewMain(c *ui.Context, pal theme.Palette) {
 	t := c.Theme()
 	ui.Column(c).Grow(1).FillHeight().Background(t.Background).Radius(12).Border(1, t.Border).Clip().Children(func() {
 		w.viewHeader(c, pal)
 		w.viewBanners(c, pal)
 
-		transcript.View(c, pal, w.transcript, w.hub)
+		ui.Box(c).Grow(1).FillWidth().Children(func() {
+			transcript.View(c, pal, w.transcript, w.hub, w.dockHeight)
 
-		activeBoard, ext := w.board.ActiveBoard(w.hub)
-		if activeBoard != nil {
-			board.View(c, pal, w.board, w.hub, activeBoard, ext)
-		} else if w.composer.Trigger != nil {
-			composer.ViewPopup(c, pal, w.composer, w.hub)
-		} else {
-			composer.ViewQueuedPrompts(c, pal, w.hub)
-		}
+			dock := ui.Column(c).Key("dock").Absolute().Left(0).Right(0).Bottom(0)
+			dock.Children(func() {
+				ui.Box(c).FillWidth().Height(dockFade).Gradient(t.Background.Alpha(0), t.Background, 180)
+				ui.Column(c).FillWidth().Background(t.Background).Children(func() {
+					activeBoard, ext := w.board.ActiveBoard(w.hub)
+					if activeBoard != nil {
+						board.View(c, pal, w.board, w.hub, activeBoard, ext)
+					} else if w.composer.Trigger != nil {
+						composer.ViewPopup(c, pal, w.composer, w.hub)
+					} else {
+						composer.ViewQueuedPrompts(c, pal, w.hub)
+					}
 
-		board.ViewExtensionStatus(c, pal, w.hub)
-		composer.View(c, pal, w.composer, w.hub, activeBoard != nil && activeBoard.Source == "extension", composer.Actions{
-			HasPickFiles: w.pickFiles != nil,
-			PickFiles:    w.pickAndStageFiles,
+					board.ViewExtensionStatus(c, pal, w.hub)
+					composer.View(c, pal, w.composer, w.hub, activeBoard != nil && activeBoard.Source == "extension", composer.Actions{
+						HasPickFiles: w.pickFiles != nil,
+						PickFiles:    w.pickAndStageFiles,
+					})
+				})
+			})
+			if h := dock.Bounds().H; h > 0 && h != w.dockHeight {
+				w.dockHeight = h
+				c.Invalidate()
+			}
 		})
 	})
 }
