@@ -436,14 +436,7 @@ func viewExtensionRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 							})
 						}
 						if len(row.Images) > 0 {
-							ui.Row().Style(style.Gap(8)).Children(func() {
-								for idx, img := range row.Images {
-									if src := st.DecodeInlineImage(fmt.Sprintf("%s:extimg:%d", row.ID, idx), img.Data, img.MimeType); src != nil {
-										imgSrc := src
-										ui.Image(func() ui.ImageSource { return imgSrc }).Style(style.Height(110), style.Radius(6))
-									}
-								}
-							})
+							viewImageThumbnails(st, row.ID+":extimg", row.Images, row.EventTitle, 0, 110, ui.Contain, false)
 						}
 					})
 				})

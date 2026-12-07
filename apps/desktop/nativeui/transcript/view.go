@@ -137,6 +137,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, bottomInset func() 
 			})
 		})
 	})
+	viewImageLightbox(ts, st)
 }
 
 func activeTurnStartAt(rows []session.TimelineRow) int64 {
@@ -184,60 +185,16 @@ func viewTurnStatusSlot(ts *theme.ThemeState, st *State, slot *RowSlot) {
 			}).Style(style.FontSize(12.5), style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.MinWidth(0))
 		})
 	})
+	viewImageLightbox(ts, st)
 }
 
 func viewTimelineSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlot) {
-	c := ui.Current()
 	switch slot.Role {
 	case "turn-tail":
 		viewTurnStatusSlot(ts, st, slot)
 
 	case "user":
-		row := slot.Row.Peek()
-		text := row.Text
-		if text == "" && len(row.Images) == 0 {
-			text = "[附件消息]"
-		}
-		ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center)).Children(func() {
-			ui.Row().Style(
-				style.MaxWidth(ts.ChatWidthLength),
-				style.Width(style.Fill),
-			).Children(func() {
-				ui.Spacer()
-				bubble := ui.Column().Style(
-					style.MaxWidth(620),
-					style.Padding(10, 14),
-					style.Gap(6),
-					style.Radius(12),
-					style.Background(theme.UserBubbleBg),
-					style.BorderWidth(1),
-					style.BorderColor(theme.BorderSubtle),
-				)
-				bubble.ContextMenu(func(m *ui.Menu) {
-					if text != "" {
-						m.Item("复制消息").OnClick(func() {
-							mygo.Clipboard.WriteText(text)
-							c.Toast("已复制")
-						})
-					}
-				})
-				bubble.Children(func() {
-					if len(row.Images) > 0 {
-						ui.Row().Style(style.Gap(6)).Children(func() {
-							for idx, img := range row.Images {
-								if src := st.DecodeInlineImage(fmt.Sprintf("%s:img:%d", row.ID, idx), img.Data, img.MimeType); src != nil {
-									imgSrc := src
-									ui.Image(func() ui.ImageSource { return imgSrc }).Style(style.Width(72), style.Height(72), style.Radius(6))
-								}
-							}
-						})
-					}
-					if text != "" {
-						ui.Text(text).Selectable().Style(style.FontSize(ts.UISize))
-					}
-				})
-			})
-		})
+		viewUserRow(ts, st, hub, slot)
 
 	case "tools":
 		viewToolGroupSlot(ts, st, hub, slot)

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/gateway"
@@ -56,8 +57,13 @@ func (sl *RowSlot) update(r session.TimelineRow) {
 	sl.Aborted.Set(r.Aborted)
 	sl.ErrorMessage.Set(r.ErrorMessage)
 	switch r.Role {
-	case "tools", "user", "turn-tail":
+	case "tools", "turn-tail":
 		sl.Row.Set(r)
+	case "user":
+		cur := sl.Row.Peek()
+		if cur.Text != r.Text || len(cur.Images) != len(r.Images) || cur.Timestamp != r.Timestamp {
+			sl.Row.Set(r)
+		}
 	case "event", "alert", "extension":
 		cur := sl.Row.Peek()
 		if cur.EventKind != r.EventKind ||
@@ -124,6 +130,10 @@ type State struct {
 	ActivityOverride *ui.Signal[string]
 	TurnActive       *ui.Signal[bool]
 	ClockSig         *ui.Signal[int64]
+	LightboxOpen     *ui.Signal[bool]
+	LightboxImages   *ui.Signal[[]LightboxImage]
+	LightboxIndex    *ui.Signal[int]
+	openExternal     func(string)
 	listEl           *ui.ListElement[*RowSlot, string]
 	slotsByID     map[string]*RowSlot
 	slots         []*RowSlot
@@ -159,6 +169,10 @@ func NewState(hub *session.Hub, openExternal func(string)) *State {
 		ActivityOverride: ui.NewSignal(""),
 		TurnActive:       ui.NewSignal(false),
 		ClockSig:         ui.NewSignal(time.Now().UnixMilli()),
+		LightboxOpen:     ui.NewSignal(false),
+		LightboxImages:   ui.NewSignalFunc([]LightboxImage(nil), nil),
+		LightboxIndex:    ui.NewSignal(0),
+		openExternal:     openExternal,
 		slotsByID:        make(map[string]*RowSlot),
 		ImageCache:    make(map[string]ui.ImageSource),
 		mermaidCache:  make(map[string]mermaidEntry),
@@ -206,6 +220,7 @@ func (s *State) ResetScroll() {
 	s.lastItemID = ""
 	s.lastItemParts = 0
 	s.listEl = nil
+	s.CloseLightbox()
 	s.RowsSig.Set(nil)
 	s.SessionEpoch.Update(func(v uint64) uint64 { return v + 1 })
 }
@@ -220,6 +235,20 @@ func (s *State) ScrollToEnd() {
 	if s.listEl != nil {
 		s.listEl.ScrollToEnd()
 	}
+}
+
+func (s *State) ScrollToRowID(entryID string) bool {
+	if s.listEl == nil || entryID == "" {
+		return false
+	}
+	prefix := entryID + ":"
+	for i, sl := range s.slots {
+		if sl.ID == entryID || strings.HasPrefix(sl.ID, prefix) {
+			s.listEl.ScrollTo(i, style.Center, ui.Smooth)
+			return true
+		}
+	}
+	return false
 }
 
 func (s *State) SyncStatus(hub *session.Hub) {

@@ -1,0 +1,391 @@
+package session
+
+import (
+	"net/url"
+	"regexp"
+	"strings"
+	"unicode/utf8"
+)
+
+type contextRef struct {
+	kind      string
+	sessionID string
+	entryID   string
+	text      string
+	label     string
+	comment   string
+}
+
+const (
+	contextEnvelopeOpen  = "\n\n<pig_context version=\"1\">\n"
+	contextEnvelopeClose = "\n</pig_context>"
+	contextHrefPrefix    = "pig-context://v1/"
+	contextLabelMax      = 200
+	replyQuoteMax        = 8000
+	replyCommentMax      = 4000
+	replyLabelMax        = 48
+)
+
+var (
+	reContextID          = regexp.MustCompile(`^[A-Za-z0-9_.:-]{1,128}$`)
+	reContextEntry       = regexp.MustCompile(`<context kind="(session|reply)" id="(ctx-\d+)">\n([\s\S]*?)\n</context>`)
+	reContextMarker      = regexp.MustCompile(`\[(Session|Reply): ([^\[\]\n]*); ref=(ctx-\d+)\]`)
+	reContextLink        = regexp.MustCompile(`\[([^\[\]\n]{0,512})\]\((pig-context://v1/[^\s)]+)\)`)
+	reContextUnescape    = regexp.MustCompile(`(?i)&lt;(/?(?:pig_context|context)\b)`)
+	reImageNotesSuffix   = regexp.MustCompile(`(?:\A|\n\n)\[Image[ :][^\n]*\](?:\n\[Image[ :][^\n]*\])*\z`)
+	reMentionBlockSuffix = regexp.MustCompile(`\n\n(?:<file name="[^"]*">[\s\S]*?</file>\n?)+\z`)
+	reAttachedSuffix     = regexp.MustCompile(`(?:\A|\n\n)<attached_files>\n([\s\S]*?)\n</attached_files>\z`)
+	reAttachedLine       = regexp.MustCompile(`^- (.+?) — (\S+) — \d+(?: — (.+))?$`)
+	reSkillPrefix        = regexp.MustCompile(`\A<skill name="([^"]+)"[^>]*>[\s\S]*?</skill>(?:\n\n)?`)
+	reWhitespace         = regexp.MustCompile(`\s+`)
+)
+
+func splitContextEnvelope(text string) (string, map[string]contextRef, bool) {
+	if !strings.HasSuffix(text, contextEnvelopeClose) {
+		return text, nil, false
+	}
+	openIdx := strings.LastIndex(text, contextEnvelopeOpen)
+	if openIdx < 0 {
+		return text, nil, false
+	}
+	body := text[:openIdx]
+	envelope := text[openIdx+len(contextEnvelopeOpen) : len(text)-len(contextEnvelopeClose)]
+	refs := make(map[string]contextRef)
+	for _, m := range reContextEntry.FindAllStringSubmatch(envelope, -1) {
+		if parsed, ok := parseEnvelopeEntry(m[1], m[3]); ok {
+			refs[m[2]] = parsed
+		}
+	}
+	return body, refs, true
+}
+
+func unescapeContextPayload(s string) string {
+	return reContextUnescape.ReplaceAllString(s, "<$1")
+}
+
+func clipRunes(s string, maxLen int) string {
+	if utf8.RuneCountInString(s) <= maxLen {
+		return s
+	}
+	n := 0
+	for i := range s {
+		if n == maxLen {
+			return s[:i]
+		}
+		n++
+	}
+	return s
+}
+
+func sanitizeContextLabel(label, fallback string) string {
+	var b strings.Builder
+	b.Grow(len(label))
+	for _, r := range label {
+		switch r {
+		case '[', ']', '\\', '\r', '\n':
+			b.WriteByte(' ')
+		default:
+			b.WriteRune(r)
+		}
+	}
+	clean := strings.TrimSpace(reWhitespace.ReplaceAllString(b.String(), " "))
+	if clean == "" {
+		return fallback
+	}
+	return clipRunes(clean, contextLabelMax)
+}
+
+func makeReplyLabel(text string) string {
+	preview := sanitizeContextLabel(text, "reply")
+	if utf8.RuneCountInString(preview) > replyLabelMax {
+		return clipRunes(preview, replyLabelMax) + "…"
+	}
+	return preview
+}
+
+func markerLabel(label string) string {
+	repl := strings.NewReplacer(";", " ", "]", " ")
+	return strings.TrimSpace(reWhitespace.ReplaceAllString(repl.Replace(label), " "))
+}
+
+func dedentTwoSpaces(lines []string) string {
+	out := make([]string, len(lines))
+	for i, line := range lines {
+		out[i] = strings.TrimPrefix(line, "  ")
+	}
+	return strings.Join(out, "\n")
+}
+
+func parseEnvelopeEntry(kind, body string) (contextRef, bool) {
+	lines := strings.Split(body, "\n")
+	if kind == "session" {
+		var titleLine, idLine string
+		for _, line := range lines {
+			if titleLine == "" && strings.HasPrefix(line, "title: ") {
+				titleLine = line
+			}
+			if idLine == "" && strings.HasPrefix(line, "sessionId: ") {
+				idLine = line
+			}
+		}
+		if titleLine == "" || idLine == "" {
+			return contextRef{}, false
+		}
+		sid := strings.TrimSpace(strings.TrimPrefix(idLine, "sessionId: "))
+		if !reContextID.MatchString(sid) {
+			return contextRef{}, false
+		}
+		label := sanitizeContextLabel(unescapeContextPayload(strings.TrimPrefix(titleLine, "title: ")), "session")
+		return contextRef{kind: "session", sessionID: sid, label: label}, true
+	}
+
+	var sid, eid string
+	quoteIdx := -1
+	for i, line := range lines {
+		if sid == "" && strings.HasPrefix(line, "sessionId: ") {
+			sid = strings.TrimSpace(strings.TrimPrefix(line, "sessionId: "))
+		}
+		if eid == "" && strings.HasPrefix(line, "entryId: ") {
+			eid = strings.TrimSpace(strings.TrimPrefix(line, "entryId: "))
+		}
+		if quoteIdx < 0 && line == "quote:" {
+			quoteIdx = i
+		}
+	}
+	if !reContextID.MatchString(sid) || !reContextID.MatchString(eid) || quoteIdx < 0 {
+		return contextRef{}, false
+	}
+	tailIdx := len(lines) - 1
+	if tailIdx <= quoteIdx+1 || !strings.HasPrefix(lines[tailIdx], "Read the full response with read_session(") {
+		return contextRef{}, false
+	}
+	commentIdx := -1
+	for i := quoteIdx + 1; i < len(lines); i++ {
+		if lines[i] == "comment:" {
+			commentIdx = i
+			break
+		}
+	}
+	if commentIdx != -1 && (commentIdx <= quoteIdx+1 || commentIdx >= tailIdx-1) {
+		return contextRef{}, false
+	}
+	quoteEnd := tailIdx
+	if commentIdx != -1 {
+		quoteEnd = commentIdx
+	}
+	quoteText := unescapeContextPayload(dedentTwoSpaces(lines[quoteIdx+1 : quoteEnd]))
+	if strings.TrimSpace(quoteText) == "" || utf8.RuneCountInString(quoteText) > replyQuoteMax {
+		return contextRef{}, false
+	}
+	var comment string
+	if commentIdx != -1 {
+		comment = strings.TrimSpace(unescapeContextPayload(dedentTwoSpaces(lines[commentIdx+1 : tailIdx])))
+		if comment == "" || utf8.RuneCountInString(comment) > replyCommentMax {
+			return contextRef{}, false
+		}
+	}
+	labelSrc := quoteText
+	if comment != "" {
+		labelSrc = comment
+	}
+	return contextRef{
+		kind:      "reply",
+		sessionID: sid,
+		entryID:   eid,
+		text:      quoteText,
+		label:     makeReplyLabel(labelSrc),
+		comment:   comment,
+	}, true
+}
+
+func parseContextHref(href, label string) (contextRef, bool) {
+	rest, ok := strings.CutPrefix(href, contextHrefPrefix)
+	if !ok {
+		return contextRef{}, false
+	}
+	pathPart, query, hasQuery := strings.Cut(rest, "?")
+	if hasQuery && strings.Contains(query, "?") {
+		return contextRef{}, false
+	}
+	segs := strings.Split(pathPart, "/")
+	if len(segs) < 2 || len(segs) > 3 {
+		return contextRef{}, false
+	}
+	kind, sid, eid := segs[0], segs[1], ""
+	if len(segs) == 3 {
+		eid = segs[2]
+	}
+	if !reContextID.MatchString(sid) {
+		return contextRef{}, false
+	}
+	if kind == "session" && eid == "" && !hasQuery {
+		return contextRef{kind: "session", sessionID: sid, label: sanitizeContextLabel(label, "session")}, true
+	}
+	if kind != "reply" || !reContextID.MatchString(eid) || !hasQuery {
+		return contextRef{}, false
+	}
+	params, err := url.ParseQuery(query)
+	if err != nil {
+		return contextRef{}, false
+	}
+	texts := params["text"]
+	comments, hasComment := params["comment"]
+	expected := 1
+	if hasComment {
+		expected = 2
+	}
+	if len(params) != expected || len(texts) != 1 || (hasComment && len(comments) != 1) {
+		return contextRef{}, false
+	}
+	quote := texts[0]
+	if strings.TrimSpace(quote) == "" || utf8.RuneCountInString(quote) > replyQuoteMax {
+		return contextRef{}, false
+	}
+	comment := ""
+	if hasComment {
+		if utf8.RuneCountInString(comments[0]) > replyCommentMax {
+			return contextRef{}, false
+		}
+		comment = strings.TrimSpace(comments[0])
+	}
+	return contextRef{
+		kind:      "reply",
+		sessionID: sid,
+		entryID:   eid,
+		text:      quote,
+		label:     sanitizeContextLabel(label, "reply"),
+		comment:   comment,
+	}, true
+}
+
+func contextRefToPart(ref contextRef) UserPart {
+	if ref.kind == "session" {
+		return UserPart{
+			Kind:      UserPartSessionRef,
+			SessionID: ref.sessionID,
+			Label:     ref.label,
+		}
+	}
+	return UserPart{
+		Kind:      UserPartReplyRef,
+		SessionID: ref.sessionID,
+		EntryID:   ref.entryID,
+		Label:     ref.label,
+		Quote:     ref.text,
+		Comment:   ref.comment,
+	}
+}
+
+func stripContextFreeBlocks(text string) (string, []AttachedFile) {
+	s := reImageNotesSuffix.ReplaceAllString(text, "")
+	s = reMentionBlockSuffix.ReplaceAllString(s, "")
+	var files []AttachedFile
+	if loc := reAttachedSuffix.FindStringSubmatchIndex(s); loc != nil {
+		block := s[loc[2]:loc[3]]
+		for _, line := range strings.Split(block, "\n") {
+			if m := reAttachedLine.FindStringSubmatch(line); m != nil {
+				files = append(files, AttachedFile{
+					Name:     m[1],
+					MimeType: m[2],
+					Path:     m[3],
+				})
+			}
+		}
+		s = s[:loc[0]]
+	}
+	if loc := reSkillPrefix.FindStringSubmatchIndex(s); loc != nil {
+		skillName := s[loc[2]:loc[3]]
+		rest := s[loc[1]:]
+		s = strings.TrimRight("/skill:"+skillName+" "+rest, " \t")
+	}
+	return s, files
+}
+
+func appendContextPart(out []UserPart, next UserPart) []UserPart {
+	if next.Kind == UserPartText {
+		if next.Text == "" {
+			return out
+		}
+		if len(out) > 0 && out[len(out)-1].Kind == UserPartText {
+			out[len(out)-1].Text += next.Text
+			return out
+		}
+	}
+	return append(out, next)
+}
+
+func splitInlineContextLinks(out []UserPart, text string) []UserPart {
+	cursor := 0
+	for _, loc := range reContextLink.FindAllStringSubmatchIndex(text, -1) {
+		start, end := loc[0], loc[1]
+		label := text[loc[2]:loc[3]]
+		href := text[loc[4]:loc[5]]
+		ref, ok := parseContextHref(href, label)
+		if !ok {
+			continue
+		}
+		if start > cursor {
+			out = appendContextPart(out, UserPart{Kind: UserPartText, Text: text[cursor:start]})
+		}
+		out = appendContextPart(out, contextRefToPart(ref))
+		cursor = end
+	}
+	if cursor < len(text) {
+		out = appendContextPart(out, UserPart{Kind: UserPartText, Text: text[cursor:]})
+	}
+	return out
+}
+
+func splitContextSegments(body string, refs map[string]contextRef) []UserPart {
+	var out []UserPart
+	if len(refs) == 0 {
+		return splitInlineContextLinks(out, body)
+	}
+	cursor := 0
+	for _, loc := range reContextMarker.FindAllStringSubmatchIndex(body, -1) {
+		start, end := loc[0], loc[1]
+		kindWord := body[loc[2]:loc[3]]
+		refID := body[loc[6]:loc[7]]
+		expected := "reply"
+		if kindWord == "Session" {
+			expected = "session"
+		}
+		ref, ok := refs[refID]
+		if !ok || ref.kind != expected {
+			continue
+		}
+		if start > cursor {
+			out = splitInlineContextLinks(out, body[cursor:start])
+		}
+		out = appendContextPart(out, contextRefToPart(ref))
+		cursor = end
+	}
+	if cursor < len(body) {
+		out = splitInlineContextLinks(out, body[cursor:])
+	}
+	return out
+}
+
+func formatContextDisplayText(clean string, refs map[string]contextRef, stripDangling bool) string {
+	segs := splitContextSegments(clean, refs)
+	var b strings.Builder
+	for _, seg := range segs {
+		switch seg.Kind {
+		case UserPartText:
+			if stripDangling {
+				b.WriteString(reContextMarker.ReplaceAllString(seg.Text, "[$1: $2]"))
+			} else {
+				b.WriteString(seg.Text)
+			}
+		case UserPartSessionRef:
+			b.WriteString("[Session: ")
+			b.WriteString(markerLabel(seg.Label))
+			b.WriteByte(']')
+		case UserPartReplyRef:
+			b.WriteString("[Reply: ")
+			b.WriteString(markerLabel(seg.Label))
+			b.WriteByte(']')
+		}
+	}
+	return b.String()
+}

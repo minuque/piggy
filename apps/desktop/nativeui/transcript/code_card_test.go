@@ -300,3 +300,14 @@ func TestTranscriptSummaryRowSpacingAndAccordionCard(t *testing.T) {
 		t.Fatalf("expected command output inside expanded accordion row")
 	}
 }
+
+func TestCodeEditorThemeResolvesConcreteBackground(t *testing.T) {
+	light := codeEditorTheme(theme.BuildTheme(false))
+	if light.Background != style.Hex("#F6F7F9") {
+		t.Fatalf("expected resolved light code background #F6F7F9, got %+v", light.Background)
+	}
+	dark := codeEditorTheme(theme.BuildTheme(true))
+	if dark.Background != style.Hex("#16171C") {
+		t.Fatalf("expected resolved dark code background #16171C, got %+v", dark.Background)
+	}
+}

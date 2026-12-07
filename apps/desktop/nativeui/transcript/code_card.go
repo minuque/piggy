@@ -99,7 +99,7 @@ func editToolFallbackTexts(raw json.RawMessage) (string, string, bool) {
 
 func codeEditorTheme(t *ui.Theme) *editor.Theme {
 	ct := editor.DefaultTheme(t)
-	ct.Background = theme.CodeSurfaceBg
+	ct.Background = t.Resolve(theme.CodeSurfaceBg)
 	return ct
 }
 

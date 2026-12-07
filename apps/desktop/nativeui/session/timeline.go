@@ -69,6 +69,7 @@ type TimelineRow struct {
 	Live         bool
 	AskLines     []AskRecordLine
 	Images       []gateway.ContentPart
+	UserMsg      *ParsedUserMessage
 	EventKind    string
 	EventLevel   string
 	EventTitle   string
@@ -223,13 +224,15 @@ func BuildTimelineRows(items []gateway.TranscriptItem, timings []gateway.TurnTim
 				}
 			}
 			itemCopy := it
+			parsedUser := ParseUserMessage(JoinTextParts(it.Content), len(imgs))
 			rows = append(rows, TimelineRow{
 				ID:        it.ID,
 				Role:      "user",
 				Item:      &itemCopy,
-				Text:      JoinTextParts(it.Content),
+				Text:      parsedUser.CopyText,
 				Timestamp: it.Timestamp,
 				Images:    imgs,
+				UserMsg:   &parsedUser,
 			})
 
 		case "assistant":

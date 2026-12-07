@@ -366,3 +366,117 @@ func TestThinkingDurationFromCompletedAtAndSubSecondFormat(t *testing.T) {
 		t.Fatalf("unexpected thinking step timestamps: %+v", rows[0].Steps[0])
 	}
 }
+
+func TestParseUserMessageRichPartsAndStripping(t *testing.T) {
+	raw := "<skill name=\"review\" location=\"/s\">full skill body</skill>\n\n" +
+		"请看 @apps/desktop/main.go 和 @\"docs/my guide.md\" 以及 @apps/desktop/nativeui ，" +
+		"保留 `@not/mention` 原文，参考 https://github.com/egoist/mygo/pull/42. " +
+		"[Session: 历史讨论; ref=ctx-1] [Reply: 引用片段; ref=ctx-2] " +
+		"同时查看 report.pdf\n\n" +
+		"<attached_files>\n- report.pdf — application/pdf — 1024 — /tmp/report.pdf\n- extra.csv — text/csv — 512 — /tmp/extra.csv\n</attached_files>\n\n" +
+		"<file name=\"apps/desktop/main.go\">package main\n</file>\n\n" +
+		"[Image #1: 800x600]\n\n" +
+		"<pig_context version=\"1\">\n" +
+		"<context kind=\"session\" id=\"ctx-1\">\n" +
+		"title: 历史讨论\n" +
+		"sessionId: sess-prev\n" +
+		"The user attached this session as reference material.\n" +
+		"</context>\n" +
+		"<context kind=\"reply\" id=\"ctx-2\">\n" +
+		"The user is replying to this excerpt.\n" +
+		"sessionId: sess-cur\n" +
+		"entryId: a-10\n" +
+		"quote:\n" +
+		"  这是被引用的原文内容\n" +
+		"comment:\n" +
+		"  帮我展开说明这点\n" +
+		"Read the full response with read_session({\"sessionId\":\"sess-cur\",\"entryId\":\"a-10\"}).\n" +
+		"</context>\n" +
+		"</pig_context>"
+
+	parsed := ParseUserMessage(raw, 0)
+	if parsed.LikelyOverflow {
+		t.Fatalf("short message should not likely overflow")
+	}
+	if len(parsed.ExtraFiles) != 1 || parsed.ExtraFiles[0].Name != "extra.csv" {
+		t.Fatalf("expected 1 unmatched extra file extra.csv, got %+v", parsed.ExtraFiles)
+	}
+	if parsed.CopyText == "" ||
+		len(parsed.Parts) == 0 ||
+		containsAny(parsed.CopyText, "<file name=", "<attached_files>", "<pig_context", "[Image #1:") {
+		t.Fatalf("expansion blocks should be stripped from CopyText: %q", parsed.CopyText)
+	}
+
+	var hasCmd, hasFileMention, hasQuotedMention, hasDirMention, hasLink, hasSession, hasReply, hasAttachment, hasCodeText bool
+	for _, p := range parsed.Parts {
+		switch p.Kind {
+		case UserPartCommand:
+			if p.Skill && p.Label == "skill:review" {
+				hasCmd = true
+			}
+		case UserPartMention:
+			if p.Path == "apps/desktop/main.go" && p.Label == "main.go" && !p.IsDir {
+				hasFileMention = true
+			}
+			if p.Path == "docs/my guide.md" && p.Label == "my guide.md" && !p.IsDir {
+				hasQuotedMention = true
+			}
+			if p.Path == "apps/desktop/nativeui" && p.Label == "nativeui" && p.IsDir {
+				hasDirMention = true
+			}
+		case UserPartLink:
+			if p.URL == "https://github.com/egoist/mygo/pull/42" && p.Label == "egoist/mygo#42" && p.Site == "github" {
+				hasLink = true
+			}
+		case UserPartSessionRef:
+			if p.SessionID == "sess-prev" && p.Label == "历史讨论" {
+				hasSession = true
+			}
+		case UserPartReplyRef:
+			if p.SessionID == "sess-cur" && p.EntryID == "a-10" && p.Quote == "这是被引用的原文内容" && p.Comment == "帮我展开说明这点" {
+				hasReply = true
+			}
+		case UserPartAttachment:
+			if p.Label == "report.pdf" && p.Path == "/tmp/report.pdf" {
+				hasAttachment = true
+			}
+		case UserPartText:
+			if containsAny(p.Text, "`@not/mention`") {
+				hasCodeText = true
+			}
+		}
+	}
+	if !hasCmd || !hasFileMention || !hasQuotedMention || !hasDirMention || !hasLink || !hasSession || !hasReply || !hasAttachment || !hasCodeText {
+		t.Fatalf("missing expected user parts: cmd=%v file=%v quoted=%v dir=%v link=%v session=%v reply=%v att=%v code=%v parts=%+v",
+			hasCmd, hasFileMention, hasQuotedMention, hasDirMention, hasLink, hasSession, hasReply, hasAttachment, hasCodeText, parsed.Parts)
+	}
+
+	var longLines string
+	for i := 0; i < 15; i++ {
+		if i > 0 {
+			longLines += "\n"
+		}
+		longLines += "line"
+	}
+	if !ParseUserMessage(longLines, 0).LikelyOverflow {
+		t.Fatalf("expected 15-line message to trigger LikelyOverflow")
+	}
+}
+
+func containsAny(s string, subs ...string) bool {
+	for _, sub := range subs {
+		if len(sub) > 0 && indexString(s, sub) >= 0 {
+			return true
+		}
+	}
+	return false
+}
+
+func indexString(s, sub string) int {
+	for i := 0; i+len(sub) <= len(s); i++ {
+		if s[i:i+len(sub)] == sub {
+			return i
+		}
+	}
+	return -1
+}

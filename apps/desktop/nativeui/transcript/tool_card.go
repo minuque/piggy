@@ -2,7 +2,6 @@ package transcript
 
 import (
 	"encoding/json"
-	"fmt"
 	"strings"
 
 	"github.com/egoist/mygo"
@@ -112,13 +111,12 @@ func viewToolOutputWell(ts *theme.ThemeState, st *State, hub *session.Hub, key s
 				})
 			}
 			if len(entry.Images) > 0 {
-				ui.Row().Style(style.Width(style.Fill), style.Padding(8, 10), style.Gap(8)).Children(func() {
-					for idx, img := range entry.Images {
-						if src := st.DecodeInlineImage(fmt.Sprintf("%s:toolimg:%d", key, idx), img.Data, img.MimeType); src != nil {
-							imgSrc := src
-							ui.Image(func() ui.ImageSource { return imgSrc }).Style(style.Height(120), style.Radius(6))
-						}
-					}
+				imgTitle := entry.Target
+				if imgTitle == "" {
+					imgTitle = entry.ToolName
+				}
+				ui.Box().Style(style.Width(style.Fill), style.Padding(8, 10)).Children(func() {
+					viewImageThumbnails(st, key+":toolimg", entry.Images, imgTitle, 0, 120, ui.Contain, false)
 				})
 			}
 			if entry.Truncated && entry.ItemID != "" && hub != nil {
