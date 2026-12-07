@@ -1,13 +1,26 @@
 import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
+import { join, resolve } from "node:path"
 
-import { runOnboardingScenario } from "./e2e-native/01-onboarding.mjs"
-import { runSidebarScenario } from "./e2e-native/02-sidebar.mjs"
-import { runConversationScenario } from "./e2e-native/03-conversation.mjs"
-import { runSettingsScenario } from "./e2e-native/04-settings.mjs"
-import { ensureArtifacts } from "./e2e-native/harness.mjs"
-import { runLiveApiSmokeScenario } from "./e2e-native/smoke-live-api.mjs"
+import { ensureGatewayDist } from "./ensure-gateway-dist.mjs"
+
+ensureGatewayDist(resolve(import.meta.dirname, ".."))
+
+const [
+  { runOnboardingScenario },
+  { runSidebarScenario },
+  { runConversationScenario },
+  { runSettingsScenario },
+  { ensureArtifacts },
+  { runLiveApiSmokeScenario },
+] = await Promise.all([
+  import("./e2e-native/01-onboarding.mjs"),
+  import("./e2e-native/02-sidebar.mjs"),
+  import("./e2e-native/03-conversation.mjs"),
+  import("./e2e-native/04-settings.mjs"),
+  import("./e2e-native/harness.mjs"),
+  import("./e2e-native/smoke-live-api.mjs"),
+])
 
 const filter = process.argv[2]?.trim()
 const buildDir = await mkdtemp(join(tmpdir(), "pig-native-e2e-bin-"))
