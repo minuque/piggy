@@ -30,45 +30,35 @@ func View(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, act Act
 
 	ui.Column(c).Width(272).FillHeight().Background(pal.SidebarBg).
 		BorderWidth(0, 1, 0, 0).BorderColor(t.Border).Children(func() {
-		ui.Row(c).Padding(topPad, 12, 6, 12).Gap(6).AlignItems(ui.Center).DragWindow().Children(func() {
-			ui.Text(c, "pig").Bold().FontSize(14.5)
-			ui.Spacer(c)
-			if len(st.ScopeFilter) > 0 {
-				if ui.Button(c, fmt.Sprintf("筛选(%d) ×", len(st.ScopeFilter))).Key("clear-scope").
-					Padding(2, 6).FontSize(11).Clicked() {
-					clear(st.ScopeFilter)
-					st.Rebuild(hub)
+		var filterBtn ui.Element
+		ui.Row(c).Padding(topPad, 6, 4, 6).AlignItems(ui.Center).DragWindow().Children(func() {
+			ui.Toolbar(c, func() {
+				if theme.IconButton(c, "panel-left-close", "收起侧栏").Key("toggle-sidebar").Clicked() {
+					st.Open = false
 				}
-			}
+				ui.Spacer(c)
+				filterLabel := "按项目筛选"
+				if n := len(st.ScopeFilter); n > 0 {
+					filterLabel = fmt.Sprintf("按项目筛选（已选 %d）", n)
+				}
+				filterBtn = theme.IconButton(c, "filter", filterLabel).Key("scope-filter")
+				if len(st.ScopeFilter) > 0 {
+					filterBtn.TextColor(t.Accent)
+				}
+				if filterBtn.Clicked() {
+					st.ScopeMenuOpen = !st.ScopeMenuOpen
+				}
+				if theme.IconButton(c, "search", "搜索会话").Key("open-search").Clicked() {
+					st.SearchModalOpen = true
+					st.SearchSelectedIdx = 0
+				}
+				if theme.IconButton(c, "square-pen", "新会话").Key("new-session").Clicked() {
+					hub.CreateSession("")
+				}
+			}).Label("会话").FillWidth()
 		})
-
-		ui.Row(c).Padding(0, 12, 8, 12).Gap(4).AlignItems(ui.Center).Children(func() {
-			if ui.Button(c, "+ 新会话").Key("new-session").Grow(1).Padding(5, 10).Clicked() {
-				hub.CreateSession("")
-			}
-
-			filterLabel := "筛选"
-			if len(st.ScopeFilter) > 0 {
-				filterLabel = fmt.Sprintf("筛选 %d", len(st.ScopeFilter))
-			}
-			filterBtn := ui.Button(c, filterLabel).Key("scope-filter").Padding(5, 8)
-			if filterBtn.Clicked() {
-				st.ScopeMenuOpen = !st.ScopeMenuOpen
-			}
-			ui.Popover(c, filterBtn, &st.ScopeMenuOpen, func() {
-				viewScopeMenu(c, pal, st, hub)
-			})
-
-			if act.HasPickDirectory && act.PickAndCreate != nil {
-				if ui.Button(c, "目录").Key("pick-dir").Padding(5, 8).Clicked() {
-					act.PickAndCreate()
-				}
-			}
-
-			if ui.Button(c, "搜索").Key("open-search").Padding(5, 8).Clicked() {
-				st.SearchModalOpen = true
-				st.SearchSelectedIdx = 0
-			}
+		ui.Popover(c, filterBtn, &st.ScopeMenuOpen, func() {
+			viewScopeMenu(c, pal, st, hub)
 		})
 
 		if st.RenamingSessionID != "" {
@@ -112,7 +102,7 @@ func View(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, act Act
 		st.List.Key = func(i int) any {
 			row := rows[i]
 			if row.Kind == "header" {
-				return "hdr:" + row.Label
+				return "hdr:" + row.Cwd + ":" + row.Label
 			}
 			return row.Session.ID
 		}
@@ -131,10 +121,7 @@ func View(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, act Act
 		list := ui.List(c, &st.List, totalRootSessions, func(i int) {
 			row := rows[i]
 			if row.Kind == "header" {
-				ui.Row(c).FillWidth().Padding(6, 10, 2, 10).Gap(6).AlignItems(ui.Center).Children(func() {
-					ui.Text(c, row.Label).FontSize(11).FontWeight(600).TextColor(t.TextMuted)
-					ui.Text(c, fmt.Sprintf("%d", row.Count)).FontSize(11).TextColor(t.TextMuted)
-				})
+				viewGroupHeader(c, st, hub, row)
 				return
 			}
 			viewSessionCard(c, pal, st, hub, row.Session, row.Pinned, false)
@@ -149,7 +136,7 @@ func View(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, act Act
 					}
 					ui.Text(c, msg).FontSize(13).TextColor(t.TextMuted)
 					if !hub.Connecting {
-						if ui.Button(c, "+ 新建会话").Key("empty-new-session").Padding(4, 12).Clicked() {
+						if ui.Button(c, "新建会话").Key("empty-new-session").Padding(4, 12).Clicked() {
 							hub.CreateSession("")
 						}
 					}
@@ -219,18 +206,37 @@ func viewScopeMenu(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub
 	})
 }
 
+func viewGroupHeader(c *ui.Context, st *State, hub *session.Hub, row RowItem) {
+	t := c.Theme()
+	ui.Row(c).FillWidth().Padding(8, 4, 2, 10).Gap(6).AlignItems(ui.Center).Children(func() {
+		icon := "pin"
+		if row.Project {
+			icon = "folder"
+		}
+		ui.Icon(c, theme.Icon(icon)).Size(13, 13).TextColor(t.TextMuted)
+		ui.Text(c, row.Label).FontSize(11.5).FontWeight(600).TextColor(t.TextMuted).MaxLines(1).Grow(1)
+		if !row.Project || row.Cwd == "" {
+			ui.Text(c, fmt.Sprintf("%d", row.Count)).FontSize(11).TextColor(t.TextMuted).Padding(0, 6)
+			return
+		}
+		ui.Toolbar(c, func() {
+			if theme.IconButton(c, "plus", "在 "+row.Label+" 新建会话").Key("new-in:"+row.Cwd).Clicked() {
+				hub.CreateSession(row.Cwd)
+			}
+		}).Label("项目操作").Shrink(0)
+	})
+}
+
 func viewSessionCard(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, s gateway.SessionMetadata, pinned, settled bool) {
 	t := c.Theme()
 	card := hub.Cards[s.ID]
 	title := hub.SessionTitle(s)
-	project := session.ProjectName(s.Cwd)
-	mono := ProjectMonogram(project)
 	isActive := s.ID == hub.ActiveSessionID
 	running := hub.IsSessionRunning(s.ID)
 	awaiting := hub.IsSessionAwaitingAnswer(s.ID)
 	children := hub.ChildSessionsOf(s.ID)
 
-	row := ui.Column(c).FillWidth().Padding(8, 10).Gap(4).Radius(8)
+	row := ui.Row(c).FillWidth().Padding(6, 6, 6, 10).Gap(8).Radius(8).AlignItems(ui.Center)
 	row.Draw(func(p *ui.Painter, r ui.Rect) {
 		if !isActive && row.Hovered() {
 			p.Fill(r, pal.HoverBg, 8)
@@ -270,38 +276,34 @@ func viewSessionCard(c *ui.Context, pal theme.Palette, st *State, hub *session.H
 		}
 	})
 	row.Children(func() {
-		ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, mono).FontSize(10).FontWeight(700).TextColor(t.TextMuted).
-				Padding(1, 4).Radius(4).Background(t.Surface)
-			if pinned {
-				ui.Text(c, "★").FontSize(11).TextColor(t.Accent)
-			}
-			ui.Text(c, project).FontSize(11.5).TextColor(t.TextMuted).MaxLines(1).Grow(1)
-			if awaiting {
-				ui.Text(c, "等你回答").FontSize(11).TextColor(pal.Cyan).FontWeight(500)
-			} else if running {
-				ui.Box(c).Size(6, 6).Radius(3).Background(pal.Cyan)
-			} else if isActive || row.Hovered() {
-				if ui.Button(c, "✓ 完成").Key("settle:"+s.ID).
-					Padding(0, 5).Background(ui.Transparent).Border(0, ui.Transparent).
-					TextColor(t.TextMuted).FontSize(11).Clicked() {
+		dot := t.TextMuted
+		switch {
+		case awaiting:
+			dot = t.Warning
+		case running:
+			dot = pal.Cyan
+		}
+		ui.Box(c).Size(7, 7).Radius(4).Background(dot)
+		txt := ui.Text(c, title).FontSize(13).MaxLines(1).Grow(1)
+		if isActive {
+			txt.FontWeight(600)
+		}
+		switch {
+		case awaiting:
+			ui.Text(c, "等你回答").FontSize(11).TextColor(t.Warning).FontWeight(500)
+		case !running && (isActive || row.Hovered()):
+			ui.Toolbar(c, func() {
+				if theme.IconButton(c, "check", "标记完成").Key("settle:"+s.ID).Clicked() {
 					hub.ToggleArchiveSession(s.ID)
 				}
-			} else if git, ok := hub.WorkspaceGit[s.Cwd]; ok && git.Branch != "" {
-				ui.Text(c, git.Branch).FontSize(10.5).TextColor(t.TextMuted).MaxLines(1)
-			}
-		})
-		ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
-			txt := ui.Text(c, title).FontSize(13).MaxLines(1).Grow(1)
-			if isActive {
-				txt.FontWeight(600)
-			}
-			if len(children) > 0 {
-				ui.Text(c, fmt.Sprintf("+%d", len(children))).FontSize(10.5).TextColor(t.TextMuted).
-					Padding(1, 5).Radius(999).Background(t.Surface)
-			} else if card.MessageCount > 0 {
-				ui.Text(c, fmt.Sprintf("%d", card.MessageCount)).FontSize(11).TextColor(t.TextMuted)
-			}
-		})
+			}).Label("会话操作").Padding(0).Shrink(0)
+		case len(children) > 0:
+			ui.Text(c, fmt.Sprintf("+%d", len(children))).FontSize(10.5).TextColor(t.TextMuted).
+				Padding(1, 5).Radius(999).Background(t.Surface)
+		case pinned:
+			ui.Text(c, session.ProjectName(s.Cwd)).FontSize(11).TextColor(t.TextMuted).MaxLines(1)
+		case card.MessageCount > 0:
+			ui.Text(c, fmt.Sprintf("%d", card.MessageCount)).FontSize(11).TextColor(t.TextMuted)
+		}
 	})
 }

@@ -61,7 +61,7 @@ export async function runSidebarScenario(binPath) {
       async (app) => {
         await app.waitForText("2 个会话", 20_000)
         await app.waitForText("置顶")
-        await app.waitForText("进行中")
+        await app.waitForText("alpha-app")
         await app.waitForText("设计评审")
         await app.waitForText("主工作会话")
         await app.waitForText("+1")

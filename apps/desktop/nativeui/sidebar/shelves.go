@@ -28,11 +28,11 @@ func viewShelves(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, 
 				ui.Box(c).Size(6, 6).Radius(3).Background(pal.Cyan)
 				ui.Text(c, "工作中").FontSize(12).TextColor(t.TextMuted).Grow(1)
 				ui.Text(c, fmt.Sprintf("%d", len(working))).FontSize(11.5).TextColor(t.TextMuted)
-				arrow := "›"
+				arrow := "chevron-right"
 				if st.WorkingExpanded {
-					arrow = "⌄"
+					arrow = "chevron-down"
 				}
-				ui.Text(c, arrow).FontSize(12).TextColor(t.TextMuted)
+				ui.Icon(c, theme.Icon(arrow)).Size(14, 14).TextColor(t.TextMuted)
 			})
 			cp.Panel(func() {
 				ui.Column(c).FillWidth().Gap(2).Padding(2, 0).Children(func() {
@@ -55,11 +55,11 @@ func viewShelves(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, 
 		tr.Children(func() {
 			ui.Text(c, "已完成").FontSize(12).TextColor(t.TextMuted).Grow(1)
 			ui.Text(c, fmt.Sprintf("%d", len(settled))).FontSize(11.5).TextColor(t.TextMuted)
-			arrow := "›"
+			arrow := "chevron-right"
 			if st.SettledExpanded {
-				arrow = "⌄"
+				arrow = "chevron-down"
 			}
-			ui.Text(c, arrow).FontSize(12).TextColor(t.TextMuted)
+			ui.Icon(c, theme.Icon(arrow)).Size(14, 14).TextColor(t.TextMuted)
 		})
 		cp.Panel(func() {
 			if len(settled) == 0 {
@@ -81,7 +81,6 @@ func viewShelves(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, 
 }
 
 func viewShelfSessionRow(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, s gateway.SessionMetadata, settled bool) {
-	t := c.Theme()
 	title := hub.SessionTitle(s)
 	isActive := s.ID == hub.ActiveSessionID
 	bg := ui.Transparent
@@ -120,11 +119,11 @@ func viewShelfSessionRow(c *ui.Context, pal theme.Palette, st *State, hub *sessi
 		}
 		ui.Text(c, title).FontSize(12.5).MaxLines(1).Grow(1)
 		if settled {
-			if ui.Button(c, "恢复").Key("restore:"+s.ID).
-				Padding(1, 6).Background(ui.Transparent).Border(0, ui.Transparent).
-				TextColor(t.TextMuted).FontSize(11).Clicked() {
-				hub.ToggleArchiveSession(s.ID)
-			}
+			ui.Toolbar(c, func() {
+				if theme.IconButton(c, "rotate-cw", "移回进行中").Key("restore:"+s.ID).Clicked() {
+					hub.ToggleArchiveSession(s.ID)
+				}
+			}).Label("会话操作").Padding(0).Shrink(0)
 		}
 	})
 	if row.Clicked() {
@@ -134,7 +133,7 @@ func viewShelfSessionRow(c *ui.Context, pal theme.Palette, st *State, hub *sessi
 
 func viewFooter(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, totalSessions int, act Actions) {
 	t := c.Theme()
-	ui.Row(c).Padding(8, 12).Gap(8).AlignItems(ui.Center).
+	ui.Row(c).Padding(6, 6, 6, 12).Gap(8).AlignItems(ui.Center).
 		BorderWidth(1, 0, 0, 0).BorderColor(pal.BorderSubtle).Children(func() {
 		dotColor := t.Success
 		statusText := fmt.Sprintf("%d 个会话", totalSessions)
@@ -206,11 +205,18 @@ func viewFooter(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, t
 			})
 		})
 
-		if ui.Button(c, "设置").Key("open-settings").Padding(3, 8).Clicked() {
-			if act.OpenSettings != nil {
-				act.OpenSettings()
+		ui.Toolbar(c, func() {
+			if act.HasPickDirectory && act.PickAndCreate != nil {
+				if theme.IconButton(c, "folder-plus", "选择目录新建会话").Key("pick-dir").Clicked() {
+					act.PickAndCreate()
+				}
 			}
-		}
+			if theme.IconButton(c, "settings", "设置").Key("open-settings").Clicked() {
+				if act.OpenSettings != nil {
+					act.OpenSettings()
+				}
+			}
+		}).Label("侧栏操作").Padding(0).Shrink(0)
 	})
 }
 
@@ -251,9 +257,11 @@ func ViewSearchModal(c *ui.Context, pal theme.Palette, st *State, hub *session.H
 					st.OpenFromSearch(results[st.SearchSelectedIdx].ID, hub)
 					return
 				}
-				if ui.Button(c, "关闭").Key("close-search-modal").Padding(3, 8).Clicked() {
-					st.SearchModalOpen = false
-				}
+				ui.Toolbar(c, func() {
+					if theme.IconButton(c, "x", "关闭").Key("close-search-modal").Clicked() {
+						st.SearchModalOpen = false
+					}
+				}).Label("搜索").Padding(0).Shrink(0)
 			})
 
 			if len(results) == 0 {

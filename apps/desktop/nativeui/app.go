@@ -10,6 +10,7 @@ import (
 	"github.com/pig-agent/pig/apps/desktop/nativeui/board"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/composer"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/gateway"
+	"github.com/pig-agent/pig/apps/desktop/nativeui/inspector"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/onboarding"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/session"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/settings"
@@ -41,6 +42,7 @@ type Workbench struct {
 	transcript *transcript.State
 	composer   *composer.State
 	board      *board.State
+	inspector  *inspector.State
 	settings   *settings.State
 	onboarding *onboarding.State
 
@@ -64,6 +66,7 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 		sidebar:       sidebar.NewState(),
 		composer:      composer.NewState(),
 		board:         board.NewState(),
+		inspector:     inspector.NewState(),
 		onboarding:    onboarding.NewState(),
 		showMetrics:   true,
 	}
@@ -283,6 +286,10 @@ func (w *Workbench) View(c *ui.Context) {
 			})
 		}
 		w.viewMain(c, pal)
+		if w.inspector.Open {
+			w.inspector.Sync(w.hub)
+			inspector.View(c, pal, w.inspector, w.hub)
+		}
 	})
 
 	if w.sidebar.SearchModalOpen {

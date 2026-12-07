@@ -22,6 +22,7 @@ var nativeUILayers = map[string]int{
 	"rail":       3,
 	"settings":   3,
 	"onboarding": 3,
+	"inspector":  3,
 	"":           4,
 }
 

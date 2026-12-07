@@ -5,7 +5,7 @@ import path from "node:path"
 import { promisify } from "node:util"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 
-import { readGitDiff } from "../src/system/git-diff.js"
+import { readGitDiff, readGitFileDiff } from "../src/system/git-diff.js"
 
 const execFileAsync = promisify(execFile)
 let dir: string
@@ -76,5 +76,27 @@ describe("readGitDiff", () => {
         { path: "draft.md", added: null, deleted: null, untracked: true },
       ],
     })
+  })
+})
+
+describe("readGitFileDiff", () => {
+  it("给出分叉点与工作区两份文本，新文件旧侧为空", async () => {
+    await writeFile(path.join(dir, "a.txt"), "one\n")
+    await writeFile(path.join(dir, "draft.md"), "draft\n")
+
+    expect(await readGitFileDiff(dir, "a.txt")).toEqual({
+      path: "a.txt",
+      oldText: "one\ntwo\n",
+      newText: "one\n",
+      omitted: false,
+    })
+    expect(await readGitFileDiff(dir, "draft.md")).toMatchObject({
+      oldText: "",
+      newText: "draft\n",
+    })
+  })
+
+  it("拒绝工作区之外的路径", async () => {
+    expect(await readGitFileDiff(dir, "../outside.txt")).toBeNull()
   })
 })

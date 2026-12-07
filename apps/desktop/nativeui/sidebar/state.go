@@ -17,6 +17,8 @@ type RowItem struct {
 	Kind    string
 	Label   string
 	Count   int
+	Cwd     string
+	Project bool
 	Session gateway.SessionMetadata
 	Pinned  bool
 }
@@ -220,11 +222,19 @@ func (s *State) Rebuild(hub *session.Hub) {
 			nextRows = append(nextRows, RowItem{Kind: "session", Session: sess, Pinned: true})
 		}
 	}
-	if len(active) > 0 {
-		if len(pinned) > 0 {
-			nextRows = append(nextRows, RowItem{Kind: "header", Label: "进行中", Count: len(active)})
+	var projects []string
+	byProject := make(map[string][]gateway.SessionMetadata)
+	for _, sess := range active {
+		name := session.ProjectName(sess.Cwd)
+		if _, seen := byProject[name]; !seen {
+			projects = append(projects, name)
 		}
-		for _, sess := range active {
+		byProject[name] = append(byProject[name], sess)
+	}
+	for _, name := range projects {
+		group := byProject[name]
+		nextRows = append(nextRows, RowItem{Kind: "header", Label: name, Count: len(group), Cwd: group[0].Cwd, Project: true})
+		for _, sess := range group {
 			nextRows = append(nextRows, RowItem{Kind: "session", Session: sess})
 		}
 	}

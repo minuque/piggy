@@ -146,15 +146,17 @@ func ViewQueuedPrompts(c *ui.Context, pal theme.Palette, hub *session.Hub) {
 							hub.SteerQueuedPrompt(hub.ActiveSessionID, qItem.ID)
 						}
 					}
-					if ui.Button(c, "编辑").Key("qedit:"+qItem.ID).Padding(1, 6).FontSize(11.5).Clicked() {
-						hub.StartEditQueuedPrompt(hub.ActiveSessionID, qItem.ID)
-					}
-					if ui.Button(c, "移除").Key("qdel:"+qItem.ID).Padding(1, 6).FontSize(11.5).Clicked() {
-						if hub.EditingQueueID == qItem.ID {
-							hub.CancelEditQueuedPrompt()
+					ui.Toolbar(c, func() {
+						if theme.IconButton(c, "square-pen", "编辑").Key("qedit:"+qItem.ID).Clicked() {
+							hub.StartEditQueuedPrompt(hub.ActiveSessionID, qItem.ID)
 						}
-						hub.RemoveQueuedPrompt(hub.ActiveSessionID, qItem.ID, true)
-					}
+						if theme.IconButton(c, "x", "移除").Key("qdel:"+qItem.ID).Clicked() {
+							if hub.EditingQueueID == qItem.ID {
+								hub.CancelEditQueuedPrompt()
+							}
+							hub.RemoveQueuedPrompt(hub.ActiveSessionID, qItem.ID, true)
+						}
+					}).Label("待发操作").Padding(0).Shrink(0)
 				})
 			}
 		})
@@ -198,11 +200,11 @@ func View(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, lockedB
 							if att.Size > 0 {
 								ui.Text(c, FormatAttachmentSize(att.Size)).FontSize(11).TextColor(t.TextMuted)
 							}
-							if ui.Button(c, "×").Key(fmt.Sprintf("att-rm:%d:%s", idx, att.ID)).
-								Padding(0, 4).Background(ui.Transparent).Border(0, ui.Transparent).
-								TextColor(t.TextMuted).FontSize(12).Clicked() {
-								hub.RemoveAttachmentAt(idx)
-							}
+							ui.Toolbar(c, func() {
+								if theme.IconButton(c, "x", "移除附件").Key(fmt.Sprintf("att-rm:%d:%s", idx, att.ID)).Clicked() {
+									hub.RemoveAttachmentAt(idx)
+								}
+							}).Label("附件操作").Padding(0).Shrink(0)
 						})
 					}
 					if len(hub.Attachments) > 1 {
@@ -303,9 +305,11 @@ func viewControls(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub,
 
 	ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
 		if act.HasPickFiles && act.PickFiles != nil && !disabled {
-			if ui.Button(c, "+ 附件").Key("add-attachment").Padding(4, 8).Clicked() {
-				act.PickFiles()
-			}
+			ui.Toolbar(c, func() {
+				if theme.IconButton(c, "paperclip", "添加附件").Key("add-attachment").Clicked() {
+					act.PickFiles()
+				}
+			}).Label("输入工具").Padding(0).Shrink(0)
 		}
 
 		ui.Spacer(c)
@@ -313,7 +317,7 @@ func viewControls(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub,
 		if hub.ContextUsage != nil && hub.ContextUsage.Window > 0 {
 			pct := int(float64(hub.ContextUsage.Used) / float64(hub.ContextUsage.Window) * 100)
 			ctxText := fmt.Sprintf("上下文 %dk/%dk (%d%%)", hub.ContextUsage.Used/1000, hub.ContextUsage.Window/1000, pct)
-			ctxBtn := ui.Button(c, ctxText).Key("context-usage-btn").
+			ctxBtn := ui.Button(c, fmt.Sprintf("%d%%", pct)).Key("context-usage-btn").Label(ctxText).Tooltip(ctxText).
 				Padding(3, 8).Radius(6).Background(ui.Transparent).
 				Border(0, ui.Transparent).TextColor(t.TextMuted).FontSize(11.5)
 			if ctxBtn.Clicked() {
@@ -343,7 +347,11 @@ func viewControls(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub,
 		models := hub.AvailableModels()
 		if len(models) > 0 && hub.Transcript != nil && !streaming {
 			curLabel := hub.Transcript.Snapshot.Model.Provider + "/" + hub.Transcript.Snapshot.Model.ID
-			btn := ui.Button(c, curLabel).Key("model-picker").Padding(4, 8)
+			btn := ui.Button(c, "").Key("model-picker").Label(curLabel).Tooltip("选择模型").Padding(4, 8).Children(func() {
+				ui.Icon(c, theme.Icon("cpu")).Size(14, 14).TextColor(t.TextMuted)
+				ui.Text(c, curLabel).FontSize(12.5).MaxLines(1)
+				ui.Icon(c, theme.Icon("chevron-down")).Size(12, 12).TextColor(t.TextMuted)
+			})
 			if btn.Clicked() {
 				st.ModelMenuOpen = !st.ModelMenuOpen
 			}
@@ -375,17 +383,17 @@ func viewControls(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub,
 						row := ui.Row(c).Key(prefix+label).FillWidth().Padding(5, 8).Radius(6).
 							Background(bg).Gap(6).AlignItems(ui.Center)
 						row.Children(func() {
-							starLabel := "☆"
-							starColor := t.TextMuted
+							favLabel := "收藏模型"
+							favColor := t.TextMuted
 							if fav {
-								starLabel = "★"
-								starColor = t.Accent
+								favLabel = "取消收藏"
+								favColor = t.Accent
 							}
-							if ui.Button(c, starLabel).Key("fav:"+prefix+label).
-								Padding(1, 4).Background(ui.Transparent).Border(0, ui.Transparent).
-								TextColor(starColor).FontSize(12).Clicked() {
-								hub.ToggleFavoriteModel(m.Provider, m.ID)
-							}
+							ui.Toolbar(c, func() {
+								if theme.IconButton(c, "pin", favLabel).Key("fav:"+prefix+label).TextColor(favColor).Clicked() {
+									hub.ToggleFavoriteModel(m.Provider, m.ID)
+								}
+							}).Label("模型操作").Padding(0).Shrink(0)
 							pick := ui.Row(c).Key("pick:"+prefix+label).Grow(1).AlignItems(ui.Center).
 								Gap(6).Cursor(ui.CursorPointer)
 							pick.Children(func() {
@@ -428,34 +436,32 @@ func viewControls(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub,
 				selected = levels[0]
 			}
 			c.Key("thinking-select")
-			if ui.Select(c, &selected, levels).Padding(4, 8).Changed() {
+			if ui.Select(c, &selected, levels).Label("思考强度").Padding(4, 8).Changed() {
 				hub.SetThinkingLevel(selected)
 			}
 		}
 
 		hasPayload := strings.TrimSpace(hub.Draft) != "" || len(hub.Attachments) > 0
 		if hub.EditingQueueID != "" {
-			if ui.Button(c, "取消编辑").Key("cancel-queue-edit").Padding(5, 10).Clicked() {
+			if theme.IconButton(c, "x", "取消编辑").Key("cancel-queue-edit").Clicked() {
 				hub.CancelEditQueuedPrompt()
 			}
-			if ui.PrimaryButton(c, "保存修改").Key("send-btn").Disabled(disabled).Padding(5, 14).Clicked() {
+			if theme.PrimaryIconButton(c, "check", "保存修改").Key("send-btn").Disabled(disabled).Clicked() {
 				hub.SubmitTextWithMode(hub.Draft, false)
 			}
 		} else if streaming {
 			if hasPayload {
-				if ui.PrimaryButton(c, "排队").Key("send-btn").Disabled(disabled).Padding(5, 12).Clicked() {
+				if theme.PrimaryIconButton(c, "list-plus", "加入待发队列").Key("send-btn").Disabled(disabled).Clicked() {
 					hub.SubmitTextWithMode(hub.Draft, false)
 				}
 			}
-			if ui.Button(c, "停止").Key("stop-turn").
-				Background(pal.DangerSolid).TextColor(t.AccentText).
-				Padding(5, 12).Clicked() {
+			if theme.IconButton(c, "square", "停止").Key("stop-turn").
+				Background(pal.DangerSolid).TextColor(t.AccentText).Border(0, ui.Transparent).Clicked() {
 				hub.AbortTurn()
 			}
 		} else {
-			if ui.PrimaryButton(c, "发送").Key("send-btn").
-				Disabled(disabled || !hasPayload).
-				Padding(5, 14).Clicked() {
+			if theme.PrimaryIconButton(c, "arrow-up", "发送").Key("send-btn").
+				Disabled(disabled || !hasPayload).Clicked() {
 				hub.SubmitTextWithMode(hub.Draft, false)
 			}
 		}

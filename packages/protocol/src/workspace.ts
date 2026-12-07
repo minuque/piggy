@@ -89,3 +89,11 @@ export interface GitDiff {
   behind: number
   files: GitDiffFile[]
 }
+
+/** 一个文件在分叉点与工作区的两份文本；超出上限或是二进制时不给文本。 */
+export interface GitFileDiff {
+  path: string
+  oldText: string
+  newText: string
+  omitted: boolean
+}

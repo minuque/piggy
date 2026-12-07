@@ -70,9 +70,9 @@ func View(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub) {
 		})
 
 		if totalRows > 0 && !st.List.AtEnd() {
-			if ui.Button(c, "回到底部").Key("scroll-to-end").
+			if theme.IconButton(c, "arrow-down", "回到底部").Key("scroll-to-end").
 				Absolute().Right(20).Bottom(14).
-				Padding(6, 12).Radius(999).
+				Padding(8).Radius(999).Border(0, ui.Transparent).
 				Background(t.Inverse).TextColor(t.InverseText).
 				Clicked() {
 				st.List.ScrollToEnd()
@@ -200,13 +200,12 @@ func viewTimelineRow(c *ui.Context, pal theme.Palette, st *State, hub *session.H
 					})
 				} else if row.Text != "" {
 					ui.Row(c).Gap(10).AlignItems(ui.Center).Padding(2, 0).Children(func() {
-						copyBtn := ui.Button(c, "复制").Key("copy:"+row.ID).
-							Padding(2, 6).Radius(5).Background(ui.Transparent).
-							Border(0, ui.Transparent).TextColor(t.TextMuted).FontSize(11.5)
-						if copyBtn.Clicked() {
-							mygo.Clipboard.WriteText(row.Text)
-							c.Toast("已复制")
-						}
+						ui.Toolbar(c, func() {
+							if theme.IconButton(c, "copy", "复制").Key("copy:"+row.ID).TextColor(t.TextMuted).Clicked() {
+								mygo.Clipboard.WriteText(row.Text)
+								c.Toast("已复制")
+							}
+						}).Label("消息操作").Padding(0).Shrink(0)
 						if rel := session.FormatRelativeTime(row.Timestamp, time.Now()); rel != "" {
 							ui.Text(c, rel).FontSize(11.5).TextColor(t.TextMuted)
 						}
@@ -416,10 +415,12 @@ func viewToolStep(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub,
 							hub.LoadFullToolOutput(entry.ItemID)
 						}
 					}
-					if ui.Button(c, "复制输出").Key("copyout:"+key).Padding(1, 6).FontSize(11).Clicked() {
-						mygo.Clipboard.WriteText(entry.Output)
-						c.Toast("已复制")
-					}
+					ui.Toolbar(c, func() {
+						if theme.IconButton(c, "copy", "复制输出").Key("copyout:"+key).Clicked() {
+							mygo.Clipboard.WriteText(entry.Output)
+							c.Toast("已复制")
+						}
+					}).Label("输出操作").Padding(0).Shrink(0)
 				})
 				ui.Text(c, out).Selectable().FontSize(11.5).TextColor(t.Text)
 			} else if entry.Truncated && entry.ItemID != "" {

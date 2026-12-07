@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/egoist/mygo/ui"
+	"github.com/pig-agent/pig/apps/desktop/nativeui/session"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/theme"
 )
 
@@ -12,33 +13,25 @@ func (w *Workbench) viewHeader(c *ui.Context, pal theme.Palette) {
 	bar := c.TitleBar()
 	h := max(bar.Height, float32(42))
 
-	ui.Row(c).Height(h).Padding(0, bar.Right+14, 0, 12).Gap(10).AlignItems(ui.Center).
+	rightPad := bar.Right + 8
+	if w.inspector.Open {
+		rightPad = 8
+	}
+
+	ui.Row(c).Height(h).Padding(0, rightPad, 0, 12).Gap(8).AlignItems(ui.Center).
 		BorderWidth(0, 0, 1, 0).BorderColor(t.Border).DragWindow().Children(func() {
-		toggleLabel := "收起侧栏"
 		if !w.sidebar.Open {
-			toggleLabel = "展开侧栏"
-		}
-		if ui.Button(c, toggleLabel).Key("toggle-sidebar").Padding(4, 8).Clicked() {
-			w.sidebar.Open = !w.sidebar.Open
+			ui.Toolbar(c, func() {
+				if theme.IconButton(c, "panel-left-open", "展开侧栏").Key("toggle-sidebar").Clicked() {
+					w.sidebar.Open = true
+				}
+			}).Label("侧栏").Shrink(0)
 		}
 
 		title := "未选择会话"
-		sub := ""
-		if w.hub.Transcript != nil {
-			if w.hub.Transcript.Snapshot.Name != "" {
-				title = w.hub.Transcript.Snapshot.Name
-			} else {
-				for _, s := range w.hub.Sessions {
-					if s.ID == w.hub.ActiveSessionID {
-						title = w.hub.SessionTitle(s)
-						break
-					}
-				}
-			}
-			if w.hub.Transcript.Snapshot.Model.ID != "" {
-				sub = w.hub.Transcript.Snapshot.Model.Provider + " / " + w.hub.Transcript.Snapshot.Model.ID
-			}
-		} else if w.hub.ActiveSessionID != "" {
+		if w.hub.Transcript != nil && w.hub.Transcript.Snapshot.Name != "" {
+			title = w.hub.Transcript.Snapshot.Name
+		} else {
 			for _, s := range w.hub.Sessions {
 				if s.ID == w.hub.ActiveSessionID {
 					title = w.hub.SessionTitle(s)
@@ -47,10 +40,10 @@ func (w *Workbench) viewHeader(c *ui.Context, pal theme.Palette) {
 			}
 		}
 
-		ui.Column(c).Gap(1).Grow(1).Children(func() {
+		ui.Row(c).Gap(6).Grow(1).AlignItems(ui.Center).Children(func() {
 			ui.Text(c, title).FontWeight(600).FontSize(13.5).MaxLines(1)
-			if sub != "" {
-				ui.Text(c, sub).FontSize(11.5).TextColor(t.TextMuted).MaxLines(1)
+			if w.hub.ActiveSessionID != "" {
+				ui.Text(c, "· "+session.ProjectName(w.hub.ActiveCwd())).FontSize(12).TextColor(t.TextMuted).MaxLines(1)
 			}
 		})
 
@@ -66,16 +59,13 @@ func (w *Workbench) viewHeader(c *ui.Context, pal theme.Palette) {
 			ui.Text(c, metric).FontSize(11).TextColor(t.TextMuted)
 		}
 
-		themeLabel := "暗色"
-		if t.Dark {
-			themeLabel = "亮色"
-		}
-		if ui.Button(c, themeLabel).Key("toggle-theme").Padding(4, 8).Clicked() {
-			if t.Dark {
-				w.hub.ThemeOverride = 1
-			} else {
-				w.hub.ThemeOverride = 2
-			}
+		if !w.inspector.Open {
+			ui.Toolbar(c, func() {
+				if theme.IconButton(c, "panel-right", "打开检查器").Key("toggle-inspector").Clicked() {
+					w.inspector.Open = true
+					w.inspector.Refresh(w.hub)
+				}
+			}).Label("检查器").Shrink(0)
 		}
 	})
 }
@@ -86,7 +76,7 @@ func (w *Workbench) viewBanners(c *ui.Context, pal theme.Palette) {
 		ui.Row(c).Padding(8, 16).Gap(8).AlignItems(ui.Center).Background(pal.DangerSubtle).
 			BorderWidth(0, 0, 1, 0).BorderColor(t.Border).Children(func() {
 			ui.Text(c, w.hub.ConnError).FontSize(12.5).TextColor(pal.DangerSolid).Grow(1)
-			if ui.Button(c, "重试").Padding(2, 10).Clicked() {
+			if theme.IconButton(c, "rotate-cw", "重试").Key("banner-retry").Clicked() {
 				w.Start()
 			}
 		})
@@ -102,7 +92,7 @@ func (w *Workbench) viewBanners(c *ui.Context, pal theme.Palette) {
 		ui.Row(c).Padding(6, 16).Gap(8).AlignItems(ui.Center).Background(bg).
 			BorderWidth(0, 0, 1, 0).BorderColor(t.Border).Children(func() {
 			ui.Text(c, w.noticeText).FontSize(12.5).TextColor(fg).Grow(1)
-			if ui.Button(c, "关闭").Padding(2, 8).Clicked() {
+			if theme.IconButton(c, "x", "关闭").Key("banner-close").Clicked() {
 				w.noticeText = ""
 			}
 		})

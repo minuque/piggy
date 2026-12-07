@@ -41,7 +41,7 @@ export async function runSettingsScenario(binPath) {
         await app.waitForText("启用技能斜杠命令")
 
         await app.pressKey("settings-back")
-        await app.waitForText("+ 新会话")
+        await app.waitForKey("new-session")
       },
     )
 
