@@ -64,10 +64,13 @@ type State struct {
 	RowsSig       *ui.Signal[[]*RowSlot]
 	LoadingSig    *ui.Signal[bool]
 	ActiveID      *ui.Signal[string]
-	HistoryFailed *ui.Signal[bool]
-	HistoryError  *ui.Signal[string]
-	ActivityLabel *ui.Signal[string]
-	listEl        *ui.ListElement[*RowSlot, string]
+	HistoryFailed    *ui.Signal[bool]
+	HistoryError     *ui.Signal[string]
+	ActivityLabel    *ui.Signal[string]
+	ActivityOverride *ui.Signal[string]
+	TurnActive       *ui.Signal[bool]
+	ClockSig         *ui.Signal[int64]
+	listEl           *ui.ListElement[*RowSlot, string]
 	slotsByID     map[string]*RowSlot
 	slots         []*RowSlot
 	lastSlot      *RowSlot
@@ -92,10 +95,13 @@ func NewState(hub *session.Hub, openExternal func(string)) *State {
 		RowsSig:       ui.NewSignalFunc([]*RowSlot(nil), nil),
 		LoadingSig:    ui.NewSignal(false),
 		ActiveID:      ui.NewSignal(""),
-		HistoryFailed: ui.NewSignal(false),
-		HistoryError:  ui.NewSignal(""),
-		ActivityLabel: ui.NewSignal("正在工作"),
-		slotsByID:     make(map[string]*RowSlot),
+		HistoryFailed:    ui.NewSignal(false),
+		HistoryError:     ui.NewSignal(""),
+		ActivityLabel:    ui.NewSignal("正在工作"),
+		ActivityOverride: ui.NewSignal(""),
+		TurnActive:       ui.NewSignal(false),
+		ClockSig:         ui.NewSignal(time.Now().UnixMilli()),
+		slotsByID:        make(map[string]*RowSlot),
 		ImageCache:    make(map[string]ui.ImageSource),
 		mermaidCache:  make(map[string]mermaidEntry),
 		mdFontRev:     ui.NewSignal(uint64(0)),
@@ -165,10 +171,17 @@ func (s *State) SyncStatus(hub *session.Hub) {
 	}
 	s.HistoryFailed.Set(failed)
 	s.HistoryError.Set(errMsg)
-	s.ActivityLabel.Set(activityLabelFor(hub))
+	override := activityOverrideFor(hub)
+	s.ActivityOverride.Set(override)
+	if override != "" {
+		s.ActivityLabel.Set(override)
+	} else {
+		s.ActivityLabel.Set("正在工作")
+	}
+	s.TurnActive.Set(hub.CurrentPhase() == "turn")
 }
 
-func activityLabelFor(hub *session.Hub) string {
+func activityOverrideFor(hub *session.Hub) string {
 	if hub.Transcript != nil && hub.Transcript.Snapshot.Activity != nil {
 		switch hub.Transcript.Snapshot.Activity.Kind {
 		case "compaction":
@@ -177,7 +190,7 @@ func activityLabelFor(hub *session.Hub) string {
 			return "正在重试"
 		}
 	}
-	return "正在工作"
+	return ""
 }
 
 func (s *State) SyncStream(hub *session.Hub) {
@@ -211,7 +224,8 @@ func (s *State) SyncRows(hub *session.Hub) {
 	phase := hub.CurrentPhase()
 	rows := session.BuildTimelineRows(hub.TranscriptItems, timings, toolStarts, fullOutputs, phase == "turn")
 
-	showTurnTail := phase == "turn" && (len(rows) == 0 || !rows[len(rows)-1].Streaming)
+	lastBusy := len(rows) > 0 && (rows[len(rows)-1].Streaming || (rows[len(rows)-1].Role == "tools" && rows[len(rows)-1].Live))
+	showTurnTail := phase == "turn" && !lastBusy
 	total := len(rows)
 	if showTurnTail {
 		total++

@@ -195,6 +195,7 @@ func BuildTimelineRows(items []gateway.TranscriptItem, timings []gateway.TurnTim
 			IsError:      pendingError || fails > 0,
 			Live:         isLive,
 			Timestamp:    pendingStart,
+			TurnStartAt:  currentTurnStart,
 		})
 		pendingSteps = nil
 		pendingStart = 0

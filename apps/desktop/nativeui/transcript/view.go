@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/plugins/loading"
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown"
@@ -16,6 +17,36 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, bottomInset func() 
 	c := ui.Current()
 	ui.Effect(func() {
 		syncMarkdownTheme(c, ts, st)
+	})
+	var stopTick func()
+	var tick func()
+	tick = func() {
+		if !st.TurnActive.Peek() {
+			stopTick = nil
+			return
+		}
+		st.ClockSig.Set(time.Now().UnixMilli())
+		stopTick = c.After(time.Second, tick)
+	}
+	syncTick := func(active bool) {
+		if stopTick != nil {
+			stopTick()
+			stopTick = nil
+		}
+		if active {
+			st.ClockSig.Set(time.Now().UnixMilli())
+			stopTick = c.After(time.Second, tick)
+		}
+	}
+	ui.Watch(st.TurnActive.Get, func(active, _ bool) {
+		syncTick(active)
+	})
+	syncTick(st.TurnActive.Peek())
+	ui.OnCleanup(func() {
+		if stopTick != nil {
+			stopTick()
+			stopTick = nil
+		}
 	})
 
 	ui.Box().Style(style.Width(style.Fill), style.Height(style.Fill)).Selectable().Children(func() {
@@ -119,6 +150,19 @@ func activeTurnStartAt(rows []session.TimelineRow) int64 {
 	return 0
 }
 
+func formatElapsedSec(ms int64) string {
+	sec := ms / 1000
+	if sec < 60 {
+		return fmt.Sprintf("%ds", sec)
+	}
+	minPart := sec / 60
+	rem := sec % 60
+	if rem == 0 {
+		return fmt.Sprintf("%dm", minPart)
+	}
+	return fmt.Sprintf("%dm%ds", minPart, rem)
+}
+
 func viewTurnStatusSlot(ts *theme.ThemeState, st *State, slot *RowSlot) {
 	ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center)).Children(func() {
 		ui.Row().Style(
@@ -127,12 +171,12 @@ func viewTurnStatusSlot(ts *theme.ThemeState, st *State, slot *RowSlot) {
 			style.Gap(6),
 			style.Align(style.Center),
 		).Children(func() {
-			ui.Box().Style(style.Width(6), style.Height(6), style.Radius(3), style.Background(theme.Cyan))
+			loading.Ring(loading.Options{Size: 13, Color: theme.Cyan})
 			ui.Text(func() string {
 				label := st.ActivityLabel.Get()
 				if startMs := slot.TurnStartAt.Get(); startMs > 0 {
-					elapsed := max(int64(0), time.Now().UnixMilli()-startMs)
-					return fmt.Sprintf("%s %ds", label, elapsed/1000)
+					elapsed := max(int64(0), st.ClockSig.Get()-startMs)
+					return fmt.Sprintf("%s %s", label, formatElapsedSec(elapsed))
 				}
 				return label
 			}).Style(style.FontSize(12.5), style.TextColor(style.Palette.TextMuted))
@@ -234,24 +278,25 @@ func viewTimelineSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 				})
 				ui.Show(slot.Streaming, func() {
 					ui.Row().Style(style.Gap(6), style.Align(style.Center), style.Padding(2, 0)).Children(func() {
-						ui.Box().Style(style.Width(6), style.Height(6), style.Radius(3), style.Background(theme.Cyan))
+						loading.Ring(loading.Options{Size: 13, Color: theme.Cyan})
 						ui.Text(func() string {
+							label := st.ActivityLabel.Get()
 							if startMs := slot.TurnStartAt.Get(); startMs > 0 {
-								sec := max(int64(0), (time.Now().UnixMilli()-startMs)/1000)
-								return fmt.Sprintf("正在工作 %ds", sec)
+								elapsed := max(int64(0), st.ClockSig.Get()-startMs)
+								return fmt.Sprintf("%s %s", label, formatElapsedSec(elapsed))
 							}
-							return "正在工作"
+							return label
 						}).Style(style.FontSize(12), style.TextColor(style.Palette.TextMuted))
 					})
 				}, func() {
 					ui.Show(func() bool { return slot.Text.Get() != "" }, func() {
 						row := slot.Row.Peek()
-						ui.Row().Style(style.Gap(10), style.Align(style.Center), style.Padding(2, 0)).Children(func() {
+						ui.Row().Style(style.Gap(6), style.Align(style.Center), style.Padding(2, 0)).Children(func() {
 							if rel := session.FormatRelativeTime(row.Timestamp, time.Now()); rel != "" {
 								ui.Text(rel).Style(style.FontSize(11.5), style.TextColor(style.Palette.TextMuted))
 							}
 							ui.Toolbar(func() {
-								theme.IconButton("copy", "复制").Key("copy:" + slot.ID).OnClick(func() {
+								theme.SmallIconButton("copy", "复制").Key("copy:" + slot.ID).OnClick(func() {
 									mygo.Clipboard.WriteText(slot.Text.Peek())
 									c.Toast("已复制")
 								})

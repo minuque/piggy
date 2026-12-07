@@ -5,14 +5,25 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-const iconButtonPad = 5
+const (
+	iconButtonPad      = 5
+	smallIconButtonPad = 4
+)
+
+func iconButton(icon, label string, size, pad float32, tint ...s.Color) ui.Element {
+	b := ui.Button("").Label(label).Tooltip(label).Style(s.Padding(pad))
+	if len(tint) > 0 {
+		return b.Children(func() { GlyphFor(b, icon, size, tint[0]) })
+	}
+	return b.Children(func() { MutedGlyphFor(b, icon, size) })
+}
 
 func IconButton(icon, label string, tint ...s.Color) ui.Element {
-	b := ui.Button("").Label(label).Tooltip(label).Style(s.Padding(iconButtonPad))
-	if len(tint) > 0 {
-		return b.Children(func() { GlyphFor(b, icon, 18, tint[0]) })
-	}
-	return b.Children(func() { MutedGlyphFor(b, icon, 18) })
+	return iconButton(icon, label, 18, iconButtonPad, tint...)
+}
+
+func SmallIconButton(icon, label string, tint ...s.Color) ui.Element {
+	return iconButton(icon, label, 14, smallIconButtonPad, tint...)
 }
 
 func IconButtonFunc(iconFn, labelFn func() string, accentFn func() bool) ui.Element {

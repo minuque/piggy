@@ -8,6 +8,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/plugins/loading"
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/session"
@@ -23,23 +24,54 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 			style.Width(style.Fill),
 			style.Gap(6),
 		).Children(func() {
+			headerText := func(row session.TimelineRow) string {
+				if row.Live {
+					if ov := st.ActivityOverride.Get(); ov != "" {
+						return ov
+					}
+					if row.RunningLabel != "" {
+						return row.RunningLabel
+					}
+				}
+				return row.SummaryLabel
+			}
+			hasDuration := func() bool {
+				row := slot.Row.Get()
+				if row.Live {
+					return row.Timestamp > 0 || row.TurnStartAt > 0
+				}
+				return row.ElapsedMs > 0
+			}
+			durationText := func() string {
+				row := slot.Row.Get()
+				if row.Live {
+					startMs := row.Timestamp
+					if startMs <= 0 {
+						startMs = row.TurnStartAt
+					}
+					if startMs > 0 {
+						return formatElapsedSec(max(int64(0), st.ClockSig.Get()-startMs))
+					}
+					return ""
+				}
+				if row.ElapsedMs > 0 {
+					return session.FormatDurationShort(row.ElapsedMs)
+				}
+				return ""
+			}
 			cp := ui.CollapsibleBase(open)
 			tr := cp.Trigger.
 				Key("grp:" + slot.ID).
 				Label(func() string {
 					row := slot.Row.Get()
-					headerText := row.SummaryLabel
-					if row.Live && row.RunningLabel != "" {
-						headerText = row.RunningLabel
-					}
-					ariaParts := []string{headerText}
+					ariaParts := []string{headerText(row)}
 					if row.Added > 0 {
 						ariaParts = append(ariaParts, fmt.Sprintf("+%d", row.Added))
 					}
 					if row.Removed > 0 {
 						ariaParts = append(ariaParts, fmt.Sprintf("-%d", row.Removed))
 					}
-					if row.ElapsedMs > 0 {
+					if !row.Live && row.ElapsedMs > 0 {
 						ariaParts = append(ariaParts, session.FormatDurationShort(row.ElapsedMs))
 					}
 					return strings.Join(ariaParts, " ")
@@ -59,14 +91,10 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 				})
 			tr.Children(func() {
 				ui.Show(func() bool { return slot.Row.Get().Live }, func() {
-					ui.Box().Style(style.Width(6), style.Height(6), style.Radius(3), style.Background(theme.Cyan))
+					loading.Ring(loading.Options{Size: 13, Color: theme.Cyan})
 				})
 				ui.Text(func() string {
-					row := slot.Row.Get()
-					if row.Live && row.RunningLabel != "" {
-						return row.RunningLabel
-					}
-					return row.SummaryLabel
+					return headerText(slot.Row.Get())
 				}).Style(style.FontSize(func() float32 { return ts.FontPx(12.5) }))
 				ui.Show(func() bool { return slot.Row.Get().Added > 0 }, func() {
 					ui.Text(func() string { return fmt.Sprintf("+%d", slot.Row.Get().Added) }).Style(style.FontSize(12), style.TextColor(style.Palette.Success))
@@ -74,8 +102,8 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 				ui.Show(func() bool { return slot.Row.Get().Removed > 0 }, func() {
 					ui.Text(func() string { return fmt.Sprintf("-%d", slot.Row.Get().Removed) }).Style(style.FontSize(12), style.TextColor(theme.DangerSolid))
 				})
-				ui.Show(func() bool { return slot.Row.Get().ElapsedMs > 0 }, func() {
-					ui.Text(func() string { return session.FormatDurationShort(slot.Row.Get().ElapsedMs) }).Style(style.FontSize(12))
+				ui.Show(hasDuration, func() {
+					ui.Text(durationText).Style(style.FontSize(12))
 				})
 				theme.MutedGlyphForFunc(tr, func() string { return chevron(open.Get()) }, 14)
 			})
@@ -263,7 +291,7 @@ func viewToolStep(ts *theme.ThemeState, st *State, hub *session.Hub, key string,
 			ui.Textf("-%d", entry.Removed).Style(style.FontSize(11.5), style.TextColor(theme.DangerSolid), style.NoShrink(true))
 		}
 		if entry.Running {
-			ui.Box().Style(style.Width(6), style.Height(6), style.Radius(3), style.Background(theme.Cyan), style.NoShrink(true))
+			loading.Ring(loading.Options{Size: 12, Color: theme.Cyan})
 		} else if entry.IsError {
 			ui.Text("失败").Style(style.FontSize(11), style.TextColor(theme.DangerSolid), style.NoShrink(true))
 		}
