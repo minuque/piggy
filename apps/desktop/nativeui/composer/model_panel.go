@@ -161,7 +161,7 @@ func viewModelGroupsList(ts *theme.ThemeState, st *State, hub *session.Hub) {
 				}
 				if len(favs) > 0 {
 					ui.Row().Style(s.Width(s.Fill), s.Padding(4, 10, 2, 10), s.Gap(6), s.Align(s.Center)).Children(func() {
-						theme.Glyph("star-filled", 12, s.Palette.Accent)
+						theme.Glyph("star", 12, s.Palette.Accent)
 						ui.Text("收藏").Style(s.FontSize(11.5), s.FontWeight(600), s.TextColor(s.Palette.TextMuted))
 					})
 					for _, m := range favs {
@@ -219,11 +219,9 @@ func viewModelRow(ts *theme.ThemeState, st *State, hub *session.Hub, prefix stri
 			hub.SetModel(gateway.ModelRef{Provider: m.Provider, ID: m.ID})
 		})
 
-		favIcon := "star"
 		favCol := s.Palette.TextMuted.Alpha(0.55)
 		favLabel := "收藏模型"
 		if fav {
-			favIcon = "star-filled"
 			favCol = s.Palette.Accent
 			favLabel = "取消收藏"
 		}
@@ -238,7 +236,7 @@ func viewModelRow(ts *theme.ThemeState, st *State, hub *session.Hub, prefix stri
 				s.Hover(s.Background(theme.HoverBg)),
 			)
 		favBtn.Children(func() {
-			theme.GlyphFor(favBtn, favIcon, 13, favCol)
+			theme.GlyphFor(favBtn, "star", 13, favCol)
 		})
 		favBtn.OnClick(func() {
 			hub.ToggleFavoriteModel(m.Provider, m.ID)
