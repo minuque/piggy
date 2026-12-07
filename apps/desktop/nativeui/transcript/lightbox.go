@@ -7,10 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/egoist/mygo/plugins/loading"
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-	"github.com/pig-agent/pig/apps/desktop/nativeui/gateway"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/theme"
 )
 
@@ -154,107 +152,6 @@ func (s *State) StepLightbox(delta int) {
 		return
 	}
 	s.LightboxIndex.Set(next)
-}
-
-func viewImageThumbnails(st *State, keyPrefix string, images []gateway.ContentPart, title string, thumbW, thumbH float32, fit ui.Fit, alignEnd bool) {
-	if len(images) == 0 {
-		return
-	}
-	displayTitle := strings.TrimSpace(title)
-	if displayTitle == "" {
-		displayTitle = "图片"
-	}
-	ui.Dynamic(func() {
-		st.ImageRev.Get()
-		resolved := make([]ui.ImageSource, len(images))
-		decoded := make([]LightboxImage, 0, len(images))
-		decodedIdx := make([]int, len(images))
-		anyVisible := false
-		for idx, img := range images {
-			decodedIdx[idx] = -1
-			cacheKey := fmt.Sprintf("%s:%d", keyPrefix, idx)
-			src := st.DecodeInlineImage(cacheKey, img.Data, img.MimeType)
-			if src != nil {
-				resolved[idx] = src
-				decodedIdx[idx] = len(decoded)
-				decoded = append(decoded, LightboxImage{Source: src, Title: displayTitle})
-				anyVisible = true
-			} else if st.IsImageLoading(cacheKey, img.Data) {
-				anyVisible = true
-			}
-		}
-		if !anyVisible {
-			return
-		}
-		row := ui.Row().Style(style.Gap(8), style.Wrap(true))
-		if alignEnd {
-			row.Style(style.Justify(style.End), style.MaxWidth(style.Fill))
-		}
-		row.Children(func() {
-			for idx, img := range images {
-				src := resolved[idx]
-				cacheKey := fmt.Sprintf("%s:%d", keyPrefix, idx)
-				if src == nil {
-					if !st.IsImageLoading(cacheKey, img.Data) {
-						continue
-					}
-					w := thumbW
-					h := thumbH
-					if w <= 0 {
-						w = max(float32(96), h)
-					}
-					if h <= 0 {
-						h = 90
-					}
-					ui.Box().Key(fmt.Sprintf("thumb-loading:%s:%d", keyPrefix, idx)).Style(
-						style.Width(w),
-						style.Height(h),
-						style.Radius(8),
-						style.Background(theme.SurfaceCard),
-						style.BorderWidth(1),
-						style.BorderColor(theme.BorderSubtle),
-						style.Align(style.Center),
-						style.Justify(style.Center),
-					).Children(func() {
-						loading.Ring(loading.Options{Size: 14, Color: style.Palette.TextMuted})
-					})
-					continue
-				}
-				lbIndex := decodedIdx[idx]
-				imgSrc := src
-				btn := ui.ButtonBase().
-					Key(fmt.Sprintf("thumb:%s:%d", keyPrefix, idx)).
-					Label(fmt.Sprintf("预览%s %d", displayTitle, idx+1)).
-					Tooltip("点击放大预览").
-					Style(
-						style.Radius(8),
-						style.Background(theme.SurfaceCard),
-						style.BorderWidth(1),
-						style.BorderColor(theme.BorderSubtle),
-						style.Overflow(style.Clip),
-						style.Cursor(style.CursorPointer),
-						style.Hover(style.BorderColor(style.Palette.Accent)),
-					).
-					OnClick(func() {
-						st.OpenLightbox(decoded, lbIndex)
-					})
-				btn.Children(func() {
-					imgEl := ui.Image(func() ui.ImageSource { return imgSrc }).Fit(fit)
-					if thumbW > 0 && thumbH > 0 {
-						imgEl.Style(style.Width(thumbW), style.Height(thumbH))
-					} else if thumbH > 0 {
-						w, h := ui.ImageSize(imgSrc)
-						if w > 0 && h > 0 {
-							scaledW := min(float32(240), max(float32(56), thumbH*(w/h)))
-							imgEl.Style(style.Width(scaledW), style.Height(thumbH))
-						} else {
-							imgEl.Style(style.Height(thumbH))
-						}
-					}
-				})
-			}
-		})
-	})
 }
 
 func viewImageLightbox(ts *theme.ThemeState, st *State) {

@@ -79,63 +79,74 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 				}
 				return ""
 			}
-			cp := ui.CollapsibleBase(open)
-			tr := cp.Trigger.
-				Key("grp:" + slot.ID).
-				Label(func() string {
-					row := slot.Row.Get()
-					ariaParts := []string{headerText(row, false)}
-					if row.Added > 0 {
-						ariaParts = append(ariaParts, fmt.Sprintf("+%d", row.Added))
-					}
-					if row.Removed > 0 {
-						ariaParts = append(ariaParts, fmt.Sprintf("-%d", row.Removed))
-					}
-					if !row.Live && row.ElapsedMs > 0 {
-						ariaParts = append(ariaParts, session.FormatDurationShort(row.ElapsedMs))
-					}
-					return strings.Join(ariaParts, " ")
-				}).
-				Style(
-					style.AlignSelf(style.Start),
-					style.MaxWidth(style.Fill),
-					style.Align(style.Center),
-					style.Gap(6),
-					style.Padding(2, 0),
-					style.Cursor(style.CursorPointer),
-					style.TextColor(style.Palette.TextMuted),
-					style.Hover(style.TextColor(style.Palette.Text)),
-				).
-				OnChange(func() {
-					st.HoldPlace()
-					setExpanded(hub, slot.ID, open.Peek())
-				})
-			tr.Children(func() {
-				ui.Show(func() bool { return slot.Row.Get().Live }, func() {
-					loading.Ring(loading.Options{Size: 13, Color: theme.Cyan})
-				})
-				ui.Text(func() string {
-					return headerText(slot.Row.Get(), true)
-				}).Style(
-					style.Font(ts.MonoFont),
-					style.FontSize(ts.CodeSize),
-					style.SingleLine(true),
-					style.MinWidth(0),
-				)
-				ui.Show(func() bool { return slot.Row.Get().Added > 0 }, func() {
-					viewDiffChip(ts, func() string { return fmt.Sprintf("+%d", slot.Row.Get().Added) }, style.Palette.Success, theme.SuccessSubtle)
-				})
-				ui.Show(func() bool { return slot.Row.Get().Removed > 0 }, func() {
-					viewDiffChip(ts, func() string { return fmt.Sprintf("-%d", slot.Row.Get().Removed) }, theme.DangerSolid, theme.DangerSubtle)
-				})
-				ui.Show(hasDuration, func() {
-					ui.Text(durationText).Style(
+			var cp *ui.CollapsibleParts
+			ui.Row().Style(style.Width(style.Fill), style.Align(style.Center), style.Gap(8)).Children(func() {
+				cp = ui.CollapsibleBase(open)
+				tr := cp.Trigger.
+					Key("grp:" + slot.ID).
+					Label(func() string {
+						row := slot.Row.Get()
+						ariaParts := []string{headerText(row, false)}
+						if row.Added > 0 {
+							ariaParts = append(ariaParts, fmt.Sprintf("+%d", row.Added))
+						}
+						if row.Removed > 0 {
+							ariaParts = append(ariaParts, fmt.Sprintf("-%d", row.Removed))
+						}
+						if !row.Live && row.ElapsedMs > 0 {
+							ariaParts = append(ariaParts, session.FormatDurationShort(row.ElapsedMs))
+						}
+						return strings.Join(ariaParts, " ")
+					}).
+					Style(
+						style.MaxWidth(style.Fill),
+						style.MinWidth(0),
+						style.Align(style.Center),
+						style.Gap(6),
+						style.Padding(2, 0),
+						style.Cursor(style.CursorPointer),
+						style.TextColor(style.Palette.TextMuted),
+						style.Hover(style.TextColor(style.Palette.Text)),
+					).
+					OnChange(func() {
+						st.HoldPlace()
+						setExpanded(hub, slot.ID, open.Peek())
+					})
+				tr.Children(func() {
+					ui.Show(func() bool { return slot.Row.Get().Live }, func() {
+						loading.Ring(loading.Options{Size: 13, Color: theme.Cyan})
+					})
+					ui.Text(func() string {
+						return headerText(slot.Row.Get(), true)
+					}).Style(
 						style.Font(ts.MonoFont),
-						style.FontSize(func() float32 { return max(10, ts.CodeSize.Get()-0.5) }),
-						style.NoShrink(true),
+						style.FontSize(ts.CodeSize),
+						style.SingleLine(true),
+						style.MinWidth(0),
 					)
+					ui.Show(func() bool { return slot.Row.Get().Added > 0 }, func() {
+						viewDiffChip(ts, func() string { return fmt.Sprintf("+%d", slot.Row.Get().Added) }, style.Palette.Success, theme.SuccessSubtle)
+					})
+					ui.Show(func() bool { return slot.Row.Get().Removed > 0 }, func() {
+						viewDiffChip(ts, func() string { return fmt.Sprintf("-%d", slot.Row.Get().Removed) }, theme.DangerSolid, theme.DangerSubtle)
+					})
+					ui.Show(hasDuration, func() {
+						ui.Text(durationText).Style(
+							style.Font(ts.MonoFont),
+							style.FontSize(func() float32 { return max(10, ts.CodeSize.Get()-0.5) }),
+							style.Margin(0, 0, 0, 2),
+							style.NoShrink(true),
+						)
+					})
+					theme.MutedGlyphForFunc(tr, func() string { return chevron(open.Get()) }, 14)
 				})
-				theme.MutedGlyphForFunc(tr, func() string { return chevron(open.Get()) }, 14)
+				ui.Spacer()
+				ui.Dynamic(func() {
+					thumbs := collectToolGroupThumbs(slot.Row.Get())
+					if len(thumbs) > 0 {
+						viewToolMiniThumbs(ts, st, "grp:"+slot.ID, thumbs, true)
+					}
+				})
 			})
 
 			cp.Panel(func(panel ui.Element) {
@@ -418,10 +429,10 @@ func viewToolStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hub *
 			if entry.Removed > 0 {
 				viewDiffChip(ts, fmt.Sprintf("-%d", entry.Removed), theme.DangerSolid, theme.DangerSubtle)
 			}
-			if len(entry.Images) > 0 {
-				viewDiffChip(ts, fmt.Sprintf("%d 图", len(entry.Images)), style.Palette.TextMuted, theme.HoverBg)
-			}
 		})
+		if len(entry.Images) > 0 {
+			viewToolMiniThumbs(ts, st, "step:"+key, collectToolStepThumbs(key, entry), false)
+		}
 		if entry.Running {
 			loading.Ring(loading.Options{Size: 12, Color: theme.Cyan})
 		}

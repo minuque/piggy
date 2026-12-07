@@ -265,7 +265,7 @@ func TestTranscriptSummaryRowSpacingAndAccordionCard(t *testing.T) {
 		t.Fatalf("gap after thinking summary too wide: %.1f (think=%+v reply=%+v)", gap, thinkRect, firstReplyRect)
 	}
 
-	groupRect, ok := tt.Find("运行 2 条命令 4s")
+	groupRect, ok := tt.Find("运行2条命令 4s")
 	if !ok {
 		t.Fatalf("expected tool group summary trigger")
 	}
@@ -277,7 +277,7 @@ func TestTranscriptSummaryRowSpacingAndAccordionCard(t *testing.T) {
 		t.Fatalf("gap after tool summary too wide: %.1f (group=%+v reply=%+v)", gap, groupRect, secondReplyRect)
 	}
 
-	if err := tt.Click("运行 2 条命令 4s"); err != nil {
+	if err := tt.Click("运行2条命令 4s"); err != nil {
 		t.Fatalf("expand tool group: %v", err)
 	}
 	tt.Frame()

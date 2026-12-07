@@ -284,15 +284,6 @@ func TestTranscriptURLImagesFetchRenderThumbnailAndOpenLightbox(t *testing.T) {
 	}, 1000, 800)
 	tt.Frame()
 
-	if err := tt.Click("读 1 次文件 <1s"); err != nil {
-		t.Fatalf("expand tool summary: %v", err)
-	}
-	tt.Frame()
-	if err := tt.Click("读 issue101.png"); err != nil {
-		t.Fatalf("expand read image step: %v", err)
-	}
-	tt.Frame()
-
 	select {
 	case <-done:
 	case <-time.After(2 * time.Second):
@@ -301,14 +292,33 @@ func TestTranscriptURLImagesFetchRenderThumbnailAndOpenLightbox(t *testing.T) {
 	tt.Frame()
 	tt.Frame()
 
+	if err := tt.Click("预览 issue101.png"); err != nil {
+		t.Fatalf("expected collapsed tool group right-side mini thumb to open lightbox directly: %v", err)
+	}
+	tt.Frame()
+	if !st.LightboxOpen.Peek() {
+		t.Fatalf("expected lightbox to open from collapsed group mini thumb")
+	}
+	if _, ok := tt.Find("issue101.png · 20 × 14"); !ok {
+		t.Fatalf("expected lightbox caption with natural size 20 × 14")
+	}
+	tt.Key(0, ui.KeyEscape)
+	tt.Frame()
+
+	if err := tt.Click("读1次文件 <1s"); err != nil {
+		t.Fatalf("expand tool summary: %v", err)
+	}
+	tt.Frame()
+	if err := tt.Click("读 issue101.png"); err != nil {
+		t.Fatalf("expand read image step: %v", err)
+	}
+	tt.Frame()
+
 	if err := tt.Click("预览issue101.png 1"); err != nil {
-		t.Fatalf("expected fetched image thumbnail to render and be clickable: %v", err)
+		t.Fatalf("expected fetched image thumbnail inside card to render and be clickable: %v", err)
 	}
 	tt.Frame()
 	if !st.LightboxOpen.Peek() {
 		t.Fatalf("expected lightbox to open from fetched tool image thumbnail")
-	}
-	if _, ok := tt.Find("issue101.png · 20 × 14"); !ok {
-		t.Fatalf("expected lightbox caption with natural size 20 × 14")
 	}
 }

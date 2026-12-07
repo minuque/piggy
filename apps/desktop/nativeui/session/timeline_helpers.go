@@ -434,15 +434,15 @@ func formatToolSummaryLabel(steps []ToolStep, aborted, live bool) (string, strin
 		}
 		switch key {
 		case "command":
-			parts = append(parts, fmt.Sprintf("运行 %d 条命令", n))
+			parts = append(parts, fmt.Sprintf("运行%d条命令", n))
 		case "edit":
-			parts = append(parts, fmt.Sprintf("编辑 %d 个文件", n))
+			parts = append(parts, fmt.Sprintf("编辑%d个文件", n))
 		case "read":
-			parts = append(parts, fmt.Sprintf("读 %d 次文件", n))
+			parts = append(parts, fmt.Sprintf("读%d次文件", n))
 		case "search":
-			parts = append(parts, fmt.Sprintf("搜索 %d 次", n))
+			parts = append(parts, fmt.Sprintf("搜索%d次", n))
 		case "tool":
-			parts = append(parts, fmt.Sprintf("调用 %d 次工具", n))
+			parts = append(parts, fmt.Sprintf("调用%d次工具", n))
 		}
 	}
 	var summary string
@@ -471,7 +471,7 @@ func formatToolSummaryLabel(steps []ToolStep, aborted, live bool) (string, strin
 		rt := runningTools[0]
 		runningLabel = strings.TrimSpace(rt.LiveVerb + " " + rt.Target)
 	} else if len(runningTools) > 1 {
-		runningLabel = fmt.Sprintf("正在并行执行 %d 项工具", len(runningTools))
+		runningLabel = fmt.Sprintf("正在并行执行%d项工具", len(runningTools))
 	} else if thinkingStreaming {
 		runningLabel = "正在思考…"
 	}
