@@ -133,6 +133,8 @@ type State struct {
 	LightboxOpen     *ui.Signal[bool]
 	LightboxImages   *ui.Signal[[]LightboxImage]
 	LightboxIndex    *ui.Signal[int]
+	ImageRev         *ui.Signal[uint64]
+	hub              *session.Hub
 	openExternal     func(string)
 	listEl           *ui.ListElement[*RowSlot, string]
 	slotsByID     map[string]*RowSlot
@@ -142,6 +144,8 @@ type State struct {
 	lastItemID    string
 	lastItemParts int
 	ImageCache    map[string]ui.ImageSource
+	imageLoading  map[string]bool
+	imageFailed   map[string]bool
 	mermaidCache  map[string]mermaidEntry
 	diffCache     map[string]*diffCacheEntry
 	codeCache     map[string]*codeCacheEntry
@@ -172,9 +176,13 @@ func NewState(hub *session.Hub, openExternal func(string)) *State {
 		LightboxOpen:     ui.NewSignal(false),
 		LightboxImages:   ui.NewSignalFunc([]LightboxImage(nil), nil),
 		LightboxIndex:    ui.NewSignal(0),
+		ImageRev:         ui.NewSignal(uint64(0)),
+		hub:              hub,
 		openExternal:     openExternal,
 		slotsByID:        make(map[string]*RowSlot),
 		ImageCache:    make(map[string]ui.ImageSource),
+		imageLoading:  make(map[string]bool),
+		imageFailed:   make(map[string]bool),
 		mermaidCache:  make(map[string]mermaidEntry),
 		diffCache:     make(map[string]*diffCacheEntry),
 		codeCache:     make(map[string]*codeCacheEntry),
@@ -214,6 +222,7 @@ func (s *State) ResetScroll() {
 	clear(s.slotsByID)
 	clear(s.diffCache)
 	clear(s.codeCache)
+	clear(s.imageFailed)
 	s.slots = nil
 	s.lastSlot = nil
 	s.lastSrcLen = 0
@@ -538,28 +547,4 @@ func loadMarkdownImage(hub *session.Hub, rawURL string) (ui.ImageSource, error) 
 		return ui.ParseSVG(data)
 	}
 	return ui.DecodeBitmap(data)
-}
-
-func (s *State) DecodeInlineImage(key, b64, mimeType string) ui.ImageSource {
-	if src, ok := s.ImageCache[key]; ok {
-		return src
-	}
-	data, err := base64.StdEncoding.DecodeString(b64)
-	if err != nil {
-		return nil
-	}
-	var src ui.ImageSource
-	if strings.Contains(mimeType, "svg") {
-		src, err = ui.ParseSVG(data)
-	} else {
-		src, err = ui.DecodeBitmap(data)
-	}
-	if err != nil {
-		return nil
-	}
-	if len(s.ImageCache) > 48 {
-		clear(s.ImageCache)
-	}
-	s.ImageCache[key] = src
-	return src
 }

@@ -215,6 +215,18 @@ func (s *State) ToggleCollapsed(project string, hub *session.Hub) {
 	s.Rebuild(hub)
 }
 
+func (s *State) EnsureProjectExpanded(project string) bool {
+	if project == "" {
+		return false
+	}
+	if idx := slices.Index(s.Collapsed, project); idx >= 0 {
+		s.Collapsed = slices.Delete(s.Collapsed, idx, idx+1)
+		s.SavePersisted()
+		return true
+	}
+	return false
+}
+
 func (s *State) IsPinned(id string) bool {
 	return slices.Contains(s.PinnedIDs, id)
 }
@@ -380,6 +392,27 @@ func (s *State) Rebuild(hub *session.Hub) {
 			nextRows = append(nextRows, makeRow(sess, true))
 		}
 	}
+	projectRank := make(map[string]int64)
+	updateRank := func(sess gateway.SessionMetadata) {
+		name := session.ProjectName(sess.Cwd)
+		ts := sess.UpdatedAt
+		if ts == 0 {
+			ts = sess.CreatedAt
+		}
+		if ts > projectRank[name] {
+			projectRank[name] = ts
+		}
+	}
+	for _, sess := range active {
+		updateRank(sess)
+	}
+	for _, sess := range working {
+		updateRank(sess)
+	}
+	for _, sess := range pinned {
+		updateRank(sess)
+	}
+
 	var projects []string
 	byProject := make(map[string][]gateway.SessionMetadata)
 	for _, sess := range active {
@@ -389,6 +422,15 @@ func (s *State) Rebuild(hub *session.Hub) {
 		}
 		byProject[name] = append(byProject[name], sess)
 	}
+	slices.SortFunc(projects, func(a, b string) int {
+		if projectRank[b] > projectRank[a] {
+			return 1
+		}
+		if projectRank[b] < projectRank[a] {
+			return -1
+		}
+		return strings.Compare(a, b)
+	})
 	for _, name := range projects {
 		group := byProject[name]
 		collapsed := s.IsCollapsed(name)

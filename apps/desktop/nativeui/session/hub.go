@@ -45,6 +45,7 @@ type Hub struct {
 
 	Buckets          map[string]*Bucket
 	WatchedSessionID string
+	SwitchSeq        uint64
 	QueueSeq         uint64
 
 	ActiveSessionID string
@@ -254,6 +255,8 @@ func (h *Hub) ReattachAfterConnect(sessionID string) {
 			if h.ActiveSessionID == sessionID {
 				h.RefreshContextUsage(sessionID)
 				h.RefreshWorkspaceCommands(snap.Cwd, sessionID)
+			} else if !b.ShouldStayAttached() {
+				h.RetireBackgroundSession(sessionID)
 			}
 		})
 	}()

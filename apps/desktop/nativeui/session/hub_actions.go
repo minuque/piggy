@@ -8,10 +8,35 @@ import (
 	"github.com/pig-agent/pig/apps/desktop/nativeui/gateway"
 )
 
+func isNotAttachedError(err error) bool {
+	return err != nil && strings.Contains(err.Error(), "not attached to session")
+}
+
+func (h *Hub) runAttachedSessionCommand(ctx context.Context, sessionID string, fn func() (*gateway.SessionSnapshot, error)) (*gateway.SessionSnapshot, error) {
+	snap, err := fn()
+	if !isNotAttachedError(err) || h.Client == nil || sessionID == "" {
+		return snap, err
+	}
+	attSnap, attErr := h.Client.AttachSession(ctx, sessionID, false)
+	if attErr != nil {
+		return nil, err
+	}
+	if attSnap != nil {
+		h.RunUI(func() {
+			if b := h.Bucket(sessionID); b != nil {
+				b.Attached = true
+			}
+			h.ApplySessionSnapshot(*attSnap)
+		})
+	}
+	return fn()
+}
+
 func (h *Hub) SelectSession(sessionID string) {
 	if sessionID == "" || sessionID == h.ActiveSessionID {
 		return
 	}
+	h.SwitchSeq++
 	prev := h.ActiveSessionID
 	h.SaveActiveToBucket()
 
@@ -93,6 +118,9 @@ func (h *Hub) SelectSession(sessionID string) {
 				h.RefreshWorkspaceCommands(snap.Cwd, sessionID)
 			} else {
 				h.ApplySessionSnapshot(*snap)
+				if !cur.ShouldStayAttached() {
+					h.RetireBackgroundSession(sessionID)
+				}
 			}
 		})
 	}()
@@ -105,6 +133,8 @@ func (h *Hub) CreateSession(cwd string) {
 	if cwd == "" {
 		cwd = h.ActiveCwd()
 	}
+	h.SwitchSeq++
+	seq := h.SwitchSeq
 	prev := h.ActiveSessionID
 	h.SaveActiveToBucket()
 	detachPrev := false
@@ -126,19 +156,32 @@ func (h *Hub) CreateSession(cwd string) {
 		snap, err := h.Client.CreateSession(ctx, cwd)
 		if err != nil {
 			h.RunUI(func() {
-				h.LoadingSession = false
-				h.emitStateChanged()
+				if h.SwitchSeq == seq {
+					h.LoadingSession = false
+					h.emitStateChanged()
+				}
 				h.Notify("error", "创建会话失败："+err.Error())
 			})
 			return
 		}
 		h.RunUI(func() {
+			if h.SwitchSeq != seq {
+				b := h.Bucket(snap.ID)
+				b.Attached = true
+				h.ApplySessionSnapshot(*snap)
+				if !b.ShouldStayAttached() {
+					h.RetireBackgroundSession(snap.ID)
+				}
+				return
+			}
 			h.LoadingSession = false
+			h.Attaching = false
 			h.ActiveSessionID = snap.ID
-			h.emitActiveChanged()
+			h.upsertSessionFromSnapshot(*snap)
 			b := h.Bucket(snap.ID)
 			b.Attached = true
 			b.HistoryReady = true
+			h.emitActiveChanged()
 			h.SyncActiveFromBucket()
 			h.emitComposerReset()
 			h.ApplySessionSnapshot(*snap)
@@ -289,8 +332,12 @@ func (h *Hub) SubmitAskAnswers(toolCallID, formatted string, structured []gatewa
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
-		_, _ = h.Client.RecordAskAnswers(ctx, sessionID, toolCallID, structured)
-		snap, err := h.Client.Prompt(ctx, sessionID, formatted, "")
+		_, _ = h.runAttachedSessionCommand(ctx, sessionID, func() (*gateway.SessionSnapshot, error) {
+			return h.Client.RecordAskAnswers(ctx, sessionID, toolCallID, structured)
+		})
+		snap, err := h.runAttachedSessionCommand(ctx, sessionID, func() (*gateway.SessionSnapshot, error) {
+			return h.Client.Prompt(ctx, sessionID, formatted, "")
+		})
 		if err != nil {
 			h.RunUI(func() {
 				h.Notify("error", "提交问答失败："+err.Error())

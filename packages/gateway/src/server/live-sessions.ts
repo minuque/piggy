@@ -157,7 +157,13 @@ export class LiveSessions {
 
       if (!snapshot) return item
       liveById.delete(item.id)
-      return { ...item, ...toMetadata(snapshot) }
+      const liveMeta = toMetadata(snapshot)
+      const updatedAt = Math.max(item.updatedAt ?? 0, liveMeta.updatedAt ?? 0)
+      return {
+        ...item,
+        ...liveMeta,
+        ...(updatedAt > 0 ? { updatedAt } : {}),
+      }
     })
 
     for (const snapshot of liveById.values()) metadata.push(toMetadata(snapshot))

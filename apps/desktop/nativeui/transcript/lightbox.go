@@ -1,9 +1,13 @@
 package transcript
 
 import (
+	"context"
+	"encoding/base64"
 	"fmt"
 	"strings"
+	"time"
 
+	"github.com/egoist/mygo/plugins/loading"
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/gateway"
@@ -13,6 +17,110 @@ import (
 type LightboxImage struct {
 	Source ui.ImageSource
 	Title  string
+}
+
+func imageCacheKey(key, raw string) string {
+	trimmed := strings.TrimSpace(raw)
+	if strings.HasPrefix(trimmed, "/api/v1/") {
+		return trimmed
+	}
+	return key
+}
+
+func decodeImageBytes(data []byte, mimeType string) (ui.ImageSource, error) {
+	if strings.Contains(strings.ToLower(mimeType), "svg") {
+		return ui.ParseSVG(data)
+	}
+	return ui.DecodeBitmap(data)
+}
+
+func (s *State) IsImageLoading(key, raw string) bool {
+	return s.imageLoading[imageCacheKey(key, raw)]
+}
+
+func (s *State) DecodeInlineImage(key, raw, mimeType string) ui.ImageSource {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return nil
+	}
+	cacheKey := imageCacheKey(key, trimmed)
+	if src, ok := s.ImageCache[cacheKey]; ok {
+		return src
+	}
+	if strings.HasPrefix(trimmed, "/api/v1/") {
+		if s.hub == nil || s.hub.Client == nil || s.imageLoading[cacheKey] || s.imageFailed[cacheKey] {
+			return nil
+		}
+		s.imageLoading[cacheKey] = true
+		reqPath := trimmed
+		mt := mimeType
+		go func() {
+			ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+			defer cancel()
+			data, contentType, err := s.hub.Client.FetchBytes(ctx, reqPath)
+			var src ui.ImageSource
+			if err == nil && len(data) > 0 {
+				if contentType != "" {
+					mt = contentType
+				}
+				src, err = decodeImageBytes(data, mt)
+			}
+			s.hub.RunUI(func() {
+				delete(s.imageLoading, cacheKey)
+				if err != nil || src == nil {
+					s.imageFailed[cacheKey] = true
+				} else {
+					if len(s.ImageCache) > 64 {
+						clear(s.ImageCache)
+					}
+					s.ImageCache[cacheKey] = src
+				}
+				s.ImageRev.Update(func(v uint64) uint64 { return v + 1 })
+			})
+		}()
+		return nil
+	}
+	var (
+		data []byte
+		err  error
+		mt   = mimeType
+	)
+	if strings.HasPrefix(trimmed, "data:") {
+		comma := strings.IndexByte(trimmed, ',')
+		if comma <= 0 {
+			return nil
+		}
+		header := trimmed[:comma]
+		payload := trimmed[comma+1:]
+		if strings.Contains(header, ";base64") {
+			data, err = base64.StdEncoding.DecodeString(payload)
+			if err != nil {
+				data, err = base64.RawStdEncoding.DecodeString(payload)
+			}
+		} else {
+			data = []byte(payload)
+		}
+		if strings.Contains(strings.ToLower(header), "svg") {
+			mt = "image/svg+xml"
+		}
+	} else {
+		data, err = base64.StdEncoding.DecodeString(trimmed)
+		if err != nil {
+			data, err = base64.RawStdEncoding.DecodeString(trimmed)
+		}
+	}
+	if err != nil || len(data) == 0 {
+		return nil
+	}
+	src, err := decodeImageBytes(data, mt)
+	if err != nil || src == nil {
+		return nil
+	}
+	if len(s.ImageCache) > 64 {
+		clear(s.ImageCache)
+	}
+	s.ImageCache[cacheKey] = src
+	return src
 }
 
 func (s *State) OpenLightbox(images []LightboxImage, index int) {
@@ -48,72 +156,104 @@ func (s *State) StepLightbox(delta int) {
 	s.LightboxIndex.Set(next)
 }
 
-func decodeLightboxImages(st *State, keyPrefix string, images []gateway.ContentPart, fallbackTitle string) []LightboxImage {
-	if len(images) == 0 {
-		return nil
-	}
-	title := strings.TrimSpace(fallbackTitle)
-	if title == "" {
-		title = "图片"
-	}
-	decoded := make([]LightboxImage, 0, len(images))
-	for idx, img := range images {
-		src := st.DecodeInlineImage(fmt.Sprintf("%s:%d", keyPrefix, idx), img.Data, img.MimeType)
-		if src == nil {
-			continue
-		}
-		decoded = append(decoded, LightboxImage{
-			Source: src,
-			Title:  title,
-		})
-	}
-	return decoded
-}
-
 func viewImageThumbnails(st *State, keyPrefix string, images []gateway.ContentPart, title string, thumbW, thumbH float32, fit ui.Fit, alignEnd bool) {
-	decoded := decodeLightboxImages(st, keyPrefix, images, title)
-	if len(decoded) == 0 {
+	if len(images) == 0 {
 		return
 	}
-	row := ui.Row().Style(style.Gap(8), style.Wrap(true))
-	if alignEnd {
-		row.Style(style.Justify(style.End), style.MaxWidth(style.Fill))
+	displayTitle := strings.TrimSpace(title)
+	if displayTitle == "" {
+		displayTitle = "图片"
 	}
-	row.Children(func() {
-		for idx, item := range decoded {
-			i := idx
-			src := item.Source
-			btn := ui.ButtonBase().
-				Key(fmt.Sprintf("thumb:%s:%d", keyPrefix, i)).
-				Label(fmt.Sprintf("预览%s %d", item.Title, i+1)).
-				Tooltip("点击放大预览").
-				Style(
-					style.Radius(8),
-					style.Background(theme.SurfaceCard),
-					style.BorderWidth(1),
-					style.BorderColor(theme.BorderSubtle),
-					style.Overflow(style.Clip),
-					style.Cursor(style.CursorPointer),
-					style.Hover(style.BorderColor(style.Palette.Accent)),
-				).
-				OnClick(func() {
-					st.OpenLightbox(decoded, i)
-				})
-			btn.Children(func() {
-				imgEl := ui.Image(func() ui.ImageSource { return src }).Fit(fit)
-				if thumbW > 0 && thumbH > 0 {
-					imgEl.Style(style.Width(thumbW), style.Height(thumbH))
-				} else if thumbH > 0 {
-					w, h := ui.ImageSize(src)
-					if w > 0 && h > 0 {
-						scaledW := min(float32(240), max(float32(56), thumbH*(w/h)))
-						imgEl.Style(style.Width(scaledW), style.Height(thumbH))
-					} else {
-						imgEl.Style(style.Height(thumbH))
-					}
-				}
-			})
+	ui.Dynamic(func() {
+		st.ImageRev.Get()
+		resolved := make([]ui.ImageSource, len(images))
+		decoded := make([]LightboxImage, 0, len(images))
+		decodedIdx := make([]int, len(images))
+		anyVisible := false
+		for idx, img := range images {
+			decodedIdx[idx] = -1
+			cacheKey := fmt.Sprintf("%s:%d", keyPrefix, idx)
+			src := st.DecodeInlineImage(cacheKey, img.Data, img.MimeType)
+			if src != nil {
+				resolved[idx] = src
+				decodedIdx[idx] = len(decoded)
+				decoded = append(decoded, LightboxImage{Source: src, Title: displayTitle})
+				anyVisible = true
+			} else if st.IsImageLoading(cacheKey, img.Data) {
+				anyVisible = true
+			}
 		}
+		if !anyVisible {
+			return
+		}
+		row := ui.Row().Style(style.Gap(8), style.Wrap(true))
+		if alignEnd {
+			row.Style(style.Justify(style.End), style.MaxWidth(style.Fill))
+		}
+		row.Children(func() {
+			for idx, img := range images {
+				src := resolved[idx]
+				cacheKey := fmt.Sprintf("%s:%d", keyPrefix, idx)
+				if src == nil {
+					if !st.IsImageLoading(cacheKey, img.Data) {
+						continue
+					}
+					w := thumbW
+					h := thumbH
+					if w <= 0 {
+						w = max(float32(96), h)
+					}
+					if h <= 0 {
+						h = 90
+					}
+					ui.Box().Key(fmt.Sprintf("thumb-loading:%s:%d", keyPrefix, idx)).Style(
+						style.Width(w),
+						style.Height(h),
+						style.Radius(8),
+						style.Background(theme.SurfaceCard),
+						style.BorderWidth(1),
+						style.BorderColor(theme.BorderSubtle),
+						style.Align(style.Center),
+						style.Justify(style.Center),
+					).Children(func() {
+						loading.Ring(loading.Options{Size: 14, Color: style.Palette.TextMuted})
+					})
+					continue
+				}
+				lbIndex := decodedIdx[idx]
+				imgSrc := src
+				btn := ui.ButtonBase().
+					Key(fmt.Sprintf("thumb:%s:%d", keyPrefix, idx)).
+					Label(fmt.Sprintf("预览%s %d", displayTitle, idx+1)).
+					Tooltip("点击放大预览").
+					Style(
+						style.Radius(8),
+						style.Background(theme.SurfaceCard),
+						style.BorderWidth(1),
+						style.BorderColor(theme.BorderSubtle),
+						style.Overflow(style.Clip),
+						style.Cursor(style.CursorPointer),
+						style.Hover(style.BorderColor(style.Palette.Accent)),
+					).
+					OnClick(func() {
+						st.OpenLightbox(decoded, lbIndex)
+					})
+				btn.Children(func() {
+					imgEl := ui.Image(func() ui.ImageSource { return imgSrc }).Fit(fit)
+					if thumbW > 0 && thumbH > 0 {
+						imgEl.Style(style.Width(thumbW), style.Height(thumbH))
+					} else if thumbH > 0 {
+						w, h := ui.ImageSize(imgSrc)
+						if w > 0 && h > 0 {
+							scaledW := min(float32(240), max(float32(56), thumbH*(w/h)))
+							imgEl.Style(style.Width(scaledW), style.Height(thumbH))
+						} else {
+							imgEl.Style(style.Height(thumbH))
+						}
+					}
+				})
+			}
+		})
 	})
 }
 

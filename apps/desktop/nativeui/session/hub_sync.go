@@ -11,17 +11,17 @@ import (
 	"github.com/pig-agent/pig/apps/desktop/nativeui/gateway"
 )
 
-func (h *Hub) ApplyServerSnapshot(snap gateway.ServerSnapshot) {
-	h.Sessions = slices.Clone(snap.Sessions)
-	slices.SortFunc(h.Sessions, func(a, b gateway.SessionMetadata) int {
-		ta := a.UpdatedAt
-		if ta == 0 {
-			ta = a.CreatedAt
-		}
-		tb := b.UpdatedAt
-		if tb == 0 {
-			tb = b.CreatedAt
-		}
+func sessionSortTime(s gateway.SessionMetadata) int64 {
+	if s.UpdatedAt > 0 {
+		return s.UpdatedAt
+	}
+	return s.CreatedAt
+}
+
+func sortSessionMetadata(list []gateway.SessionMetadata) {
+	slices.SortFunc(list, func(a, b gateway.SessionMetadata) int {
+		ta := sessionSortTime(a)
+		tb := sessionSortTime(b)
 		if tb > ta {
 			return 1
 		}
@@ -30,6 +30,48 @@ func (h *Hub) ApplyServerSnapshot(snap gateway.ServerSnapshot) {
 		}
 		return strings.Compare(a.ID, b.ID)
 	})
+}
+
+func (h *Hub) upsertSessionFromSnapshot(snap gateway.SessionSnapshot) {
+	if snap.ID == "" {
+		return
+	}
+	for i := range h.Sessions {
+		if h.Sessions[i].ID == snap.ID {
+			if snap.Name != "" {
+				h.Sessions[i].SessionName = snap.Name
+			}
+			if snap.Cwd != "" {
+				h.Sessions[i].Cwd = snap.Cwd
+			}
+			if snap.CreatedAt > 0 && h.Sessions[i].CreatedAt == 0 {
+				h.Sessions[i].CreatedAt = snap.CreatedAt
+			}
+			if snap.UpdatedAt > h.Sessions[i].UpdatedAt {
+				h.Sessions[i].UpdatedAt = snap.UpdatedAt
+			}
+			sortSessionMetadata(h.Sessions)
+			return
+		}
+	}
+	h.Sessions = append(h.Sessions, gateway.SessionMetadata{
+		ID:          snap.ID,
+		CreatedAt:   snap.CreatedAt,
+		UpdatedAt:   snap.UpdatedAt,
+		SessionName: snap.Name,
+		Cwd:         snap.Cwd,
+	})
+	sortSessionMetadata(h.Sessions)
+}
+
+func (h *Hub) ApplyServerSnapshot(snap gateway.ServerSnapshot) {
+	h.Sessions = slices.Clone(snap.Sessions)
+	if h.ActiveSessionID != "" && h.Transcript != nil && h.Transcript.Snapshot.ID == h.ActiveSessionID {
+		if b := h.PeekBucket(h.ActiveSessionID); b != nil && b.Attached {
+			h.upsertSessionFromSnapshot(h.Transcript.Snapshot)
+		}
+	}
+	sortSessionMetadata(h.Sessions)
 	h.Models = slices.Clone(snap.Models)
 	if snap.WorkspaceGit != nil {
 		h.WorkspaceGit = snap.WorkspaceGit
@@ -185,10 +227,10 @@ func (h *Hub) ApplySessionSnapshot(snap gateway.SessionSnapshot) {
 		h.DrainNextQueuedPrompt(snap.ID)
 		return
 	}
-	if snap.ID != h.ActiveSessionID && b.Attached && !b.LiveRunning {
-		h.RetireBackgroundSession(snap.ID)
-	}
 	if wasRunning && !b.LiveRunning {
+		if snap.ID != h.ActiveSessionID && b.Attached {
+			h.RetireBackgroundSession(snap.ID)
+		}
 		h.LoadSessionHistory(snap.ID, true)
 		if snap.ID == h.ActiveSessionID {
 			h.RefreshContextUsage(snap.ID)

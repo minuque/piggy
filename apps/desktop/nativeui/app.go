@@ -92,9 +92,14 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 			w.sidebar.Rebuild(w.hub)
 			w.syncHeader()
 		},
-		OnActiveChange: func(_ string) {
+		OnActiveChange: func(id string) {
 			if w.transcript != nil {
 				w.transcript.ResetScroll()
+			}
+			if cwd := w.hub.ActiveCwd(); cwd != "" && id != "" {
+				if w.sidebar.EnsureProjectExpanded(session.ProjectName(cwd)) {
+					w.sidebar.Rebuild(w.hub)
+				}
 			}
 			w.syncHeader()
 		},

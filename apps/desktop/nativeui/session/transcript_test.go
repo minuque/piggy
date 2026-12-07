@@ -1,8 +1,12 @@
 package session
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
+	"sync"
 	"testing"
+	"time"
 
 	"github.com/pig-agent/pig/apps/desktop/nativeui/gateway"
 )
@@ -479,4 +483,220 @@ func indexString(s, sub string) int {
 		}
 	}
 	return -1
+}
+
+type stubCreateClient struct {
+	gateway.GatewayClient
+	mu             sync.Mutex
+	onEarlyEvent   func(gateway.SessionSnapshot)
+	detached       []string
+	attached       []string
+	promptAttempts int
+	modelAttempts  int
+	failNotAttach  bool
+}
+
+func (c *stubCreateClient) OnEvent(func(gateway.ServerEvent)) {}
+
+func (c *stubCreateClient) OnDisconnect(func(error)) {}
+
+func (c *stubCreateClient) DetachSession(_ context.Context, sessionID string) error {
+	c.mu.Lock()
+	c.detached = append(c.detached, sessionID)
+	c.mu.Unlock()
+	return nil
+}
+
+func (c *stubCreateClient) CreateSession(_ context.Context, cwd string) (*gateway.SessionSnapshot, error) {
+	snap := gateway.SessionSnapshot{
+		ID:        "sess-new",
+		Cwd:       cwd,
+		Phase:     "idle",
+		Attached:  true,
+		CreatedAt: 5000,
+		UpdatedAt: 5000,
+		Model:     gateway.ModelRef{Provider: "openai", ID: "gpt-5"},
+		Revision:  1,
+	}
+	if c.onEarlyEvent != nil {
+		c.onEarlyEvent(snap)
+	}
+	return &snap, nil
+}
+
+func (c *stubCreateClient) AttachSession(_ context.Context, sessionID string, _ bool) (*gateway.SessionSnapshot, error) {
+	c.mu.Lock()
+	c.attached = append(c.attached, sessionID)
+	c.failNotAttach = false
+	c.mu.Unlock()
+	return &gateway.SessionSnapshot{
+		ID:       sessionID,
+		Phase:    "idle",
+		Attached: true,
+		Model:    gateway.ModelRef{Provider: "openai", ID: "gpt-5"},
+		Revision: 2,
+	}, nil
+}
+
+func (c *stubCreateClient) Prompt(_ context.Context, sessionID, message, _ string) (*gateway.SessionSnapshot, error) {
+	c.mu.Lock()
+	c.promptAttempts++
+	fail := c.failNotAttach
+	c.mu.Unlock()
+	if fail {
+		return nil, errors.New("invalid_request: Connection is not attached to session " + sessionID)
+	}
+	return &gateway.SessionSnapshot{
+		ID:       sessionID,
+		Phase:    "turn",
+		Attached: true,
+		Revision: 3,
+	}, nil
+}
+
+func (c *stubCreateClient) SetModel(_ context.Context, sessionID string, model gateway.ModelRef) (*gateway.SessionSnapshot, error) {
+	c.mu.Lock()
+	c.modelAttempts++
+	fail := c.failNotAttach
+	c.mu.Unlock()
+	if fail {
+		return nil, errors.New("invalid_request: Connection is not attached to session " + sessionID)
+	}
+	return &gateway.SessionSnapshot{
+		ID:       sessionID,
+		Phase:    "idle",
+		Attached: true,
+		Model:    model,
+		Revision: 4,
+	}, nil
+}
+
+func (c *stubCreateClient) WorkspaceCommands(_ context.Context, _, _ string) (*gateway.WorkspaceCommandsResponse, error) {
+	return &gateway.WorkspaceCommandsResponse{}, nil
+}
+
+func (c *stubCreateClient) ContextUsage(_ context.Context, _ string) (*gateway.ContextUsageEstimate, error) {
+	return nil, nil
+}
+
+func TestCreateSessionDoesNotDetachOnEarlySnapshotAndRetriesOnNotAttached(t *testing.T) {
+	var notices []string
+	var mu sync.Mutex
+	doneCreate := make(chan struct{}, 4)
+
+	stub := &stubCreateClient{}
+	hub := NewHub(stub, "/repo/pig", HubHooks{
+		RunUI: func(fn func()) {
+			mu.Lock()
+			defer mu.Unlock()
+			fn()
+		},
+		OnActiveChange: func(id string) {
+			if id == "sess-new" {
+				select {
+				case doneCreate <- struct{}{}:
+				default:
+				}
+			}
+		},
+		OnNotice: func(_, text string) {
+			notices = append(notices, text)
+		},
+	})
+	hub.Connected = true
+	hub.ActiveSessionID = "sess-old"
+	oldBucket := hub.Bucket("sess-old")
+	oldBucket.Attached = true
+	stub.onEarlyEvent = func(snap gateway.SessionSnapshot) {
+		hub.RunUI(func() {
+			hub.ApplySessionSnapshot(snap)
+		})
+	}
+
+	hub.CreateSession("/repo/pig")
+	select {
+	case <-doneCreate:
+	case <-time.After(2 * time.Second):
+		t.Fatalf("timed out waiting for CreateSession")
+	}
+	time.Sleep(30 * time.Millisecond)
+
+	mu.Lock()
+	active := hub.ActiveSessionID
+	newAttached := hub.Bucket("sess-new").Attached
+	hub.ApplyServerSnapshot(gateway.ServerSnapshot{
+		Sessions: []gateway.SessionMetadata{{ID: "sess-old", Cwd: "/repo/pig", UpdatedAt: 1000}},
+	})
+	hasNewAfterStale := false
+	for _, s := range hub.Sessions {
+		if s.ID == "sess-new" {
+			hasNewAfterStale = true
+		}
+	}
+	mu.Unlock()
+
+	if active != "sess-new" || !newAttached {
+		t.Fatalf("expected active sess-new attached, got active=%q attached=%v", active, newAttached)
+	}
+	if !hasNewAfterStale {
+		t.Fatalf("expected active attached new session to survive stale server_snapshot")
+	}
+	stub.mu.Lock()
+	for _, id := range stub.detached {
+		if id == "sess-new" {
+			stub.mu.Unlock()
+			t.Fatalf("newly created session sess-new must never be detached on early snapshot")
+		}
+	}
+	stub.failNotAttach = true
+	stub.mu.Unlock()
+
+	mu.Lock()
+	hub.SetModel(gateway.ModelRef{Provider: "anthropic", ID: "claude-sonnet-4"})
+	mu.Unlock()
+
+	deadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) {
+		stub.mu.Lock()
+		ok := stub.modelAttempts >= 2
+		stub.mu.Unlock()
+		if ok {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	stub.mu.Lock()
+	gotModelAttempts := stub.modelAttempts
+	stub.failNotAttach = true
+	stub.mu.Unlock()
+	if gotModelAttempts != 2 {
+		t.Fatalf("expected SetModel to auto-reattach and retry once, got %d attempts", gotModelAttempts)
+	}
+
+	mu.Lock()
+	hub.SubmitText("hello")
+	mu.Unlock()
+
+	deadline = time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) {
+		stub.mu.Lock()
+		ok := stub.promptAttempts >= 2
+		stub.mu.Unlock()
+		if ok {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	stub.mu.Lock()
+	gotPromptAttempts := stub.promptAttempts
+	stub.mu.Unlock()
+	if gotPromptAttempts != 2 {
+		t.Fatalf("expected Prompt to auto-reattach and retry once, got %d attempts", gotPromptAttempts)
+	}
+	mu.Lock()
+	gotNotices := len(notices)
+	mu.Unlock()
+	if gotNotices != 0 {
+		t.Fatalf("expected zero error notices after transparent reattach, got %v", notices)
+	}
 }

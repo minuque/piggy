@@ -2,7 +2,9 @@ package transcript
 
 import (
 	"bytes"
+	"context"
 	"encoding/base64"
+	"encoding/json"
 	"fmt"
 	"image"
 	"image/color"
@@ -209,5 +211,104 @@ func TestImageLightboxOpenNavigateAndClose(t *testing.T) {
 	tt.Frame()
 	if st.LightboxOpen.Peek() {
 		t.Fatalf("expected lightbox to close")
+	}
+}
+
+type stubImageClient struct {
+	gateway.GatewayClient
+	files map[string][]byte
+}
+
+func (c *stubImageClient) OnEvent(func(gateway.ServerEvent)) {}
+
+func (c *stubImageClient) OnDisconnect(func(error)) {}
+
+func (c *stubImageClient) FetchBytes(_ context.Context, path string) ([]byte, string, error) {
+	if data, ok := c.files[path]; ok {
+		return data, "image/png", nil
+	}
+	return nil, "", fmt.Errorf("not found: %s", path)
+}
+
+func TestTranscriptURLImagesFetchRenderThumbnailAndOpenLightbox(t *testing.T) {
+	pngBytes, err := base64.StdEncoding.DecodeString(makeTestPNGBase64(t, 20, 14, color.RGBA{R: 94, G: 106, B: 210, A: 255}))
+	if err != nil {
+		t.Fatalf("decode test png: %v", err)
+	}
+	imgURL := "/api/v1/platform/transcript/image?sessionId=s1&itemId=t1&index=1"
+
+	done := make(chan struct{}, 2)
+	client := &stubImageClient{files: map[string][]byte{imgURL: pngBytes}}
+	hub := session.NewHub(client, "", session.HubHooks{
+		RunUI: func(fn func()) {
+			fn()
+			select {
+			case done <- struct{}{}:
+			default:
+			}
+		},
+	})
+	hub.ActiveSessionID = "s1"
+	ts := theme.NewThemeState()
+	st := NewState(hub, nil)
+
+	hub.ApplySessionSnapshot(gateway.SessionSnapshot{
+		ID: "s1",
+		Transcript: []gateway.TranscriptItem{
+			{
+				ID:        "a1",
+				Role:      "assistant",
+				Timestamp: 1000,
+				Content: []gateway.ContentPart{
+					{Type: "toolCall", ToolCallID: "tc1", ToolName: "read", Input: json.RawMessage(`{"path":"C:/tmp/issue101.png"}`)},
+				},
+			},
+			{
+				ID:         "t1",
+				Role:       "tool",
+				ToolCallID: "tc1",
+				ToolName:   "read",
+				Status:     "complete",
+				Timestamp:  1200,
+				Content: []gateway.ContentPart{
+					{Type: "text", Text: "Read image file [image/png]"},
+					{Type: "image", Data: imgURL, MimeType: "image/png"},
+				},
+			},
+		},
+	})
+	st.SyncRows(hub)
+
+	tt := ui.NewTester(func() {
+		View(ts, st, hub, func() float32 { return 0 })
+	}, 1000, 800)
+	tt.Frame()
+
+	if err := tt.Click("读 1 次文件 <1s"); err != nil {
+		t.Fatalf("expand tool summary: %v", err)
+	}
+	tt.Frame()
+	if err := tt.Click("读 issue101.png"); err != nil {
+		t.Fatalf("expand read image step: %v", err)
+	}
+	tt.Frame()
+
+	select {
+	case <-done:
+	case <-time.After(2 * time.Second):
+		t.Fatalf("timed out waiting for async /api/v1/platform/transcript/image fetch")
+	}
+	tt.Frame()
+	tt.Frame()
+
+	if err := tt.Click("预览issue101.png 1"); err != nil {
+		t.Fatalf("expected fetched image thumbnail to render and be clickable: %v", err)
+	}
+	tt.Frame()
+	if !st.LightboxOpen.Peek() {
+		t.Fatalf("expected lightbox to open from fetched tool image thumbnail")
+	}
+	if _, ok := tt.Find("issue101.png · 20 × 14"); !ok {
+		t.Fatalf("expected lightbox caption with natural size 20 × 14")
 	}
 }

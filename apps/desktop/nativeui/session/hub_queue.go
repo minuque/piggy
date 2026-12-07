@@ -107,7 +107,9 @@ func (h *Hub) DrainNextQueuedPrompt(sessionID string) {
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
-		snap, err := h.Client.Prompt(ctx, sessionID, next.Text, next.AttachmentBatch)
+		snap, err := h.runAttachedSessionCommand(ctx, sessionID, func() (*gateway.SessionSnapshot, error) {
+			return h.Client.Prompt(ctx, sessionID, next.Text, next.AttachmentBatch)
+		})
 		if err != nil {
 			h.RunUI(func() {
 				h.Notify("error", "排队消息发送失败："+err.Error())
@@ -170,7 +172,9 @@ func (h *Hub) SteerQueuedPrompt(sessionID, queueID string) {
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
-		snap, err := h.Client.Steer(ctx, sessionID, msg)
+		snap, err := h.runAttachedSessionCommand(ctx, sessionID, func() (*gateway.SessionSnapshot, error) {
+			return h.Client.Steer(ctx, sessionID, msg)
+		})
 		if err != nil {
 			h.RunUI(func() {
 				h.Notify("error", "引导发送失败："+err.Error())
@@ -270,9 +274,13 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 			err  error
 		)
 		if phase == "turn" {
-			snap, err = h.Client.Steer(ctx, sessionID, msg)
+			snap, err = h.runAttachedSessionCommand(ctx, sessionID, func() (*gateway.SessionSnapshot, error) {
+				return h.Client.Steer(ctx, sessionID, msg)
+			})
 		} else {
-			snap, err = h.Client.Prompt(ctx, sessionID, msg, batch)
+			snap, err = h.runAttachedSessionCommand(ctx, sessionID, func() (*gateway.SessionSnapshot, error) {
+				return h.Client.Prompt(ctx, sessionID, msg, batch)
+			})
 		}
 		if err != nil {
 			h.RunUI(func() {
@@ -299,7 +307,9 @@ func (h *Hub) AbortTurn() {
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
-		snap, err := h.Client.Abort(ctx, sessionID)
+		snap, err := h.runAttachedSessionCommand(ctx, sessionID, func() (*gateway.SessionSnapshot, error) {
+			return h.Client.Abort(ctx, sessionID)
+		})
 		if err != nil {
 			h.RunUI(func() {
 				h.Notify("error", "停止失败："+err.Error())

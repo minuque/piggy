@@ -176,7 +176,9 @@ func (h *Hub) SetModel(model gateway.ModelRef) {
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 		defer cancel()
-		snap, err := h.Client.SetModel(ctx, sessionID, model)
+		snap, err := h.runAttachedSessionCommand(ctx, sessionID, func() (*gateway.SessionSnapshot, error) {
+			return h.Client.SetModel(ctx, sessionID, model)
+		})
 		if err != nil {
 			h.RunUI(func() {
 				h.Notify("error", "切换模型失败："+err.Error())
@@ -202,7 +204,9 @@ func (h *Hub) SetThinkingLevel(level string) {
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 		defer cancel()
-		snap, err := h.Client.SetThinkingLevel(ctx, sessionID, level)
+		snap, err := h.runAttachedSessionCommand(ctx, sessionID, func() (*gateway.SessionSnapshot, error) {
+			return h.Client.SetThinkingLevel(ctx, sessionID, level)
+		})
 		if err != nil {
 			h.RunUI(func() {
 				h.Notify("error", "切换思考档位失败："+err.Error())
@@ -227,7 +231,9 @@ func (h *Hub) RunCompact(instructions string) {
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 		defer cancel()
-		snap, err := h.Client.Compact(ctx, sessionID, instructions)
+		snap, err := h.runAttachedSessionCommand(ctx, sessionID, func() (*gateway.SessionSnapshot, error) {
+			return h.Client.Compact(ctx, sessionID, instructions)
+		})
 		if err != nil {
 			h.RunUI(func() {
 				h.Notify("error", "压缩上下文失败："+err.Error())
@@ -253,7 +259,9 @@ func (h *Hub) RunReload() {
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 		defer cancel()
-		snap, err := h.Client.Reload(ctx, sessionID)
+		snap, err := h.runAttachedSessionCommand(ctx, sessionID, func() (*gateway.SessionSnapshot, error) {
+			return h.Client.Reload(ctx, sessionID)
+		})
 		if err != nil {
 			h.RunUI(func() {
 				h.Notify("error", "重新加载失败："+err.Error())
