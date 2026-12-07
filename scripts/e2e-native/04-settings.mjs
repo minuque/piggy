@@ -40,7 +40,7 @@ export async function runSettingsScenario(binPath) {
         await app.pressKey("stab:5")
         await app.waitForText("启用技能斜杠命令")
 
-        await app.pressKey("settings-back")
+        await app.pressKey("settings-close")
         await app.waitForKey("new-session")
       },
     )

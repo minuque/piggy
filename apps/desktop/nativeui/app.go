@@ -263,15 +263,6 @@ func (w *Workbench) View(c *ui.Context) {
 		return
 	}
 
-	if w.settings.Open {
-		settings.View(c, pal, w.settings, w.hub, settings.Actions{
-			Updater:     w.updater,
-			Window:      w.window,
-			ShowMetrics: &w.showMetrics,
-		})
-		return
-	}
-
 	w.handleGlobalShortcuts(c)
 
 	ui.Row(c).Fill().AlignItems(ui.Stretch).Background(pal.FrameBg).Padding(8).Gap(8).Children(func() {
@@ -296,6 +287,13 @@ func (w *Workbench) View(c *ui.Context) {
 
 	if w.sidebar.SearchModalOpen {
 		sidebar.ViewSearchModal(c, pal, w.sidebar, w.hub)
+	}
+
+	if w.settings.Open {
+		settings.View(c, pal, w.settings, w.hub, settings.Actions{
+			Updater:     w.updater,
+			ShowMetrics: &w.showMetrics,
+		})
 	}
 }
 
