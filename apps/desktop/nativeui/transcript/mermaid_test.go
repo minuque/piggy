@@ -7,10 +7,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/session"
+	"github.com/pig-agent/pig/apps/desktop/nativeui/theme"
 )
 
 func TestRenderMermaidCommonDiagramsAndTheme(t *testing.T) {
@@ -274,46 +274,56 @@ func TestMarkdownMermaidDialectFences(t *testing.T) {
 	}
 }
 
-func TestTranscriptSmoothWheelScroll(t *testing.T) {
+func TestTranscriptScrollbarDragAndInset(t *testing.T) {
 	slots := make([]*RowSlot, 40)
 	for i := range slots {
 		slots[i] = newRowSlot(session.TimelineRow{
 			ID:   fmt.Sprintf("row-%d", i),
 			Role: "user",
-			Text: fmt.Sprintf("消息 #%d 内容用于验证平滑滚动", i),
+			Text: fmt.Sprintf("消息 #%d 内容用于验证滚动条拖动", i),
 		})
 	}
-	rowsSig := ui.NewSignalFunc(slots, nil)
-	var list *ui.ListElement[*RowSlot, string]
+	ts := theme.NewThemeState()
+	st := NewState(nil, nil)
+	st.RowsSig.Set(slots)
+
+	const bottomDock = float32(100)
 	tt := ui.NewTester(func() {
-		c := ui.Current()
-		list = ui.List(rowsSig, func(sl *RowSlot) string { return sl.ID }, func(sl *RowSlot, _ ui.ListRow) {
-			ui.Box().Style(style.Width(style.Fill), style.Height(48)).Children(func() {
-				ui.Text(sl.Row.Peek().Text)
-			})
-		}).Overscan(6).FollowEnd().Style(style.Width(style.Fill), style.Height(style.Fill))
-		attachSmoothWheel(c, list)
-	}, 600, 300)
+		View(ts, st, nil, func() float32 { return bottomDock })
+	}, 600, 400)
 
 	tt.Frame()
-	if !list.AtEnd() {
-		t.Fatalf("expected list to start at end")
+	if st.listEl == nil || !st.listEl.AtEnd() {
+		t.Fatalf("expected transcript list to start at end")
 	}
 
-	tt.Wheel(ui.Point{X: 300, Y: 150}, 0, -240, false, 0)
-	tt.Advance(32 * time.Millisecond)
-	midEnd := list.AtEnd()
-	tt.Advance(200 * time.Millisecond)
-	if list.AtEnd() {
-		t.Fatalf("expected wheel scroll up to move away from end (midEnd=%v)", midEnd)
-	}
-	if midEnd {
-		t.Fatalf("expected smooth wheel glide to already move off end within 32ms")
+	tt.MoveTo(ui.Point{X: 300, Y: 150})
+	tt.Frame()
+
+	thumbPoint := ui.Point{X: 594, Y: 285}
+	tt.MoveTo(thumbPoint)
+	tt.Press(thumbPoint, 0)
+	tt.MoveTo(ui.Point{X: 594, Y: 10})
+	tt.Release(ui.Point{X: 594, Y: 10})
+	tt.Frame()
+
+	firstAfterUp, _ := st.listEl.Visible()
+	if st.listEl.AtEnd() || firstAfterUp != 0 {
+		t.Fatalf("expected dragging scrollbar thumb to top to show row 0, got first=%d atEnd=%v", firstAfterUp, st.listEl.AtEnd())
 	}
 
-	tt.Wheel(ui.Point{X: 300, Y: 150}, 0, 480, false, 0)
-	tt.Advance(250 * time.Millisecond)
-	if !list.AtEnd() {
-		t.Fatalf("expected smooth wheel scroll down to return to end")
+	tt.Wheel(ui.Point{X: 300, Y: 150}, 0, -120, false, 0)
+	tt.Frame()
+
+	dragStart := ui.Point{X: 594, Y: 12}
+	tt.MoveTo(dragStart)
+	tt.Press(dragStart, 0)
+	tt.MoveTo(ui.Point{X: 594, Y: 295})
+	tt.Release(ui.Point{X: 594, Y: 295})
+	tt.Frame()
+
+	if !st.listEl.AtEnd() {
+		first, last := st.listEl.Visible()
+		t.Fatalf("expected dragging scrollbar thumb downward after wheel-up to reach end, got visible=[%d,%d)", first, last)
 	}
 }

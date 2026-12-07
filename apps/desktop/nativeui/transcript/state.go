@@ -68,7 +68,6 @@ type State struct {
 	HistoryError  *ui.Signal[string]
 	ActivityLabel *ui.Signal[string]
 	listEl        *ui.ListElement[*RowSlot, string]
-	stopWheel     func()
 	slotsByID     map[string]*RowSlot
 	slots         []*RowSlot
 	lastSlot      *RowSlot
@@ -138,10 +137,6 @@ func (s *State) ResetScroll() {
 	s.lastSrcLen = 0
 	s.lastItemID = ""
 	s.lastItemParts = 0
-	if s.stopWheel != nil {
-		s.stopWheel()
-	}
-	s.stopWheel = nil
 	s.listEl = nil
 	s.RowsSig.Set(nil)
 	s.SessionEpoch.Update(func(v uint64) uint64 { return v + 1 })
@@ -154,9 +149,6 @@ func (s *State) HoldPlace() {
 }
 
 func (s *State) ScrollToEnd() {
-	if s.stopWheel != nil {
-		s.stopWheel()
-	}
 	if s.listEl != nil {
 		s.listEl.ScrollToEnd()
 	}

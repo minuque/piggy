@@ -60,8 +60,9 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, bottomInset func() 
 					style.Justify(style.End),
 				)
 			list.Key("transcript-list")
-			stopWheel := attachSmoothWheel(c, list)
-			st.stopWheel = stopWheel
+			ui.Effect(func() {
+				list.ScrollbarInsets(style.Pad(0, 0, bottomInset(), 0))
+			})
 			st.listEl = list
 
 			ui.Show(func() bool { return len(st.RowsSig.Get()) == 0 }, func() {
@@ -99,7 +100,6 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, bottomInset func() 
 						style.Shadow(style.BoxShadow{X: 0, Y: 2, Blur: 10, Spread: 0, Color: style.RGBA(0, 0, 0, 0.18)}),
 					).
 					OnClick(func() {
-						stopWheel()
 						list.ScrollToEnd()
 					})
 			})
