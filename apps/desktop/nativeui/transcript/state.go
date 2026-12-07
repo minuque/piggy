@@ -60,28 +60,30 @@ func (sl *RowSlot) update(r session.TimelineRow) {
 }
 
 type State struct {
-	SessionEpoch    *ui.Signal[uint64]
-	RowsSig         *ui.Signal[[]*RowSlot]
-	LoadingSig      *ui.Signal[bool]
-	ActiveID        *ui.Signal[string]
-	HistoryFailed   *ui.Signal[bool]
-	HistoryError    *ui.Signal[string]
-	ActivityLabel   *ui.Signal[string]
-	listEl          *ui.ListElement[*RowSlot, string]
-	slotsByID       map[string]*RowSlot
-	slots           []*RowSlot
-	lastSlot        *RowSlot
-	lastSrcLen      int
-	lastItemID      string
-	lastItemParts   int
-	ImageCache      map[string]ui.ImageSource
-	MDOpts          markdown.Options
-	mdDark          bool
-	mdUIFont        string
-	mdUISize        float32
-	mdCodeFont      string
-	mdCodeSize      float32
-	mdThemeReady    bool
+	SessionEpoch  *ui.Signal[uint64]
+	RowsSig       *ui.Signal[[]*RowSlot]
+	LoadingSig    *ui.Signal[bool]
+	ActiveID      *ui.Signal[string]
+	HistoryFailed *ui.Signal[bool]
+	HistoryError  *ui.Signal[string]
+	ActivityLabel *ui.Signal[string]
+	listEl        *ui.ListElement[*RowSlot, string]
+	slotsByID     map[string]*RowSlot
+	slots         []*RowSlot
+	lastSlot      *RowSlot
+	lastSrcLen    int
+	lastItemID    string
+	lastItemParts int
+	ImageCache    map[string]ui.ImageSource
+	mermaidCache  map[string]mermaidEntry
+	mdFontRev     *ui.Signal[uint64]
+	MDOpts        markdown.Options
+	mdDark        bool
+	mdUIFont      string
+	mdUISize      float32
+	mdCodeFont    string
+	mdCodeSize    float32
+	mdThemeReady  bool
 }
 
 func NewState(hub *session.Hub, openExternal func(string)) *State {
@@ -95,9 +97,19 @@ func NewState(hub *session.Hub, openExternal func(string)) *State {
 		ActivityLabel: ui.NewSignal("正在工作"),
 		slotsByID:     make(map[string]*RowSlot),
 		ImageCache:    make(map[string]ui.ImageSource),
+		mermaidCache:  make(map[string]mermaidEntry),
+		mdFontRev:     ui.NewSignal(uint64(0)),
+	}
+	mermaidHandler := func(b *markdown.CodeBlockView) {
+		st.viewMermaidCodeBlock(b)
 	}
 	st.MDOpts = markdown.Options{
 		ShareSelection: true,
+		Code: map[string]func(b *markdown.CodeBlockView){
+			"mermaid": mermaidHandler,
+			"Mermaid": mermaidHandler,
+			"MERMAID": mermaidHandler,
+		},
 		Reveal: &markdown.Reveal{
 			Unit:    markdown.ByWord,
 			CatchUp: 220 * time.Millisecond,
@@ -309,6 +321,7 @@ func syncMarkdownTheme(c *ui.Context, ts *theme.ThemeState, st *State) {
 		mt.CodeSize = ratio
 		mt.InlineCodeSize = ratio
 	}
+	fontChanged := st.mdThemeReady && (st.mdUIFont != uiFont || st.mdCodeFont != codeFont)
 	st.MDOpts.Theme = mt
 	st.mdDark = t.Dark
 	st.mdUIFont = uiFont
@@ -316,6 +329,9 @@ func syncMarkdownTheme(c *ui.Context, ts *theme.ThemeState, st *State) {
 	st.mdCodeFont = codeFont
 	st.mdCodeSize = codeSize
 	st.mdThemeReady = true
+	if fontChanged {
+		st.mdFontRev.Update(func(v uint64) uint64 { return v + 1 })
+	}
 }
 
 func loadMarkdownImage(hub *session.Hub, rawURL string) (ui.ImageSource, error) {
