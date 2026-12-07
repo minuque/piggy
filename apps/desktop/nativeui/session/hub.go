@@ -16,7 +16,10 @@ type HubHooks struct {
 	OnSessionsChange func()
 	OnActiveChange   func(sessionID string)
 	OnTimelineChange func()
+	OnStreamDelta    func()
+	OnStateChange    func()
 	OnComposerReset  func()
+	OnScrollToEnd    func()
 	ReadDraft        func() string
 	OnPrefsChange    func(gateway.UserPreferences)
 	OnNotice         func(kind, text string)
@@ -119,9 +122,29 @@ func (h *Hub) emitTimelineChanged() {
 	}
 }
 
+func (h *Hub) emitStreamDelta() {
+	if h.Hooks.OnStreamDelta != nil {
+		h.Hooks.OnStreamDelta()
+	} else if h.Hooks.OnTimelineChange != nil {
+		h.Hooks.OnTimelineChange()
+	}
+}
+
+func (h *Hub) emitStateChanged() {
+	if h.Hooks.OnStateChange != nil {
+		h.Hooks.OnStateChange()
+	}
+}
+
 func (h *Hub) emitComposerReset() {
 	if h.Hooks.OnComposerReset != nil {
 		h.Hooks.OnComposerReset()
+	}
+}
+
+func (h *Hub) emitScrollToEnd() {
+	if h.Hooks.OnScrollToEnd != nil {
+		h.Hooks.OnScrollToEnd()
 	}
 }
 
@@ -144,6 +167,7 @@ func (h *Hub) BindClientEvents() {
 			if err != nil {
 				h.ConnError = "与本机网关断开连接：" + err.Error()
 			}
+			h.emitStateChanged()
 		})
 	})
 }
@@ -167,6 +191,7 @@ func (h *Hub) Start(onReady func()) {
 	}
 	h.Connecting = true
 	h.ConnError = ""
+	h.emitStateChanged()
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 		defer cancel()
@@ -176,6 +201,7 @@ func (h *Hub) Start(onReady func()) {
 				h.Connecting = false
 				h.Connected = false
 				h.ConnError = "连接网关失败：" + err.Error()
+				h.emitStateChanged()
 			})
 			return
 		}
@@ -201,6 +227,7 @@ func (h *Hub) Start(onReady func()) {
 			} else if onReady != nil {
 				onReady()
 			}
+			h.emitStateChanged()
 		})
 	}()
 }

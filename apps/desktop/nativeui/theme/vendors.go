@@ -6,6 +6,7 @@ import (
 	"sync"
 	"unicode"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -198,16 +199,15 @@ func lookupVendorSVG(id string) (parsedVendor, bool) {
 	return entry, true
 }
 
-func VendorLogo(c *ui.Context, provider string, size float32) ui.Element {
-	t := c.Theme()
+func VendorLogo(provider string, size float32) ui.Element {
 	if entry, ok := lookupVendorSVG(provider); ok {
 		if entry.tinted {
-			col := t.Text
-			return ui.Box(c).Size(size, size).Shrink(0).Draw(func(p *ui.Painter, r ui.Rect) {
+			col := s.Palette.Text
+			return ui.Box().Style(s.Width(size), s.Height(size), s.NoShrink(true)).Draw(func(p *ui.Painter, r ui.Rect) {
 				p.Icon(entry.svg, r, col)
 			})
 		}
-		return ui.Image(c, entry.svg).Size(size, size).Shrink(0)
+		return ui.Image(entry.svg).Style(s.Width(size), s.Height(size), s.NoShrink(true))
 	}
 	label := VendorDisplayName(provider)
 	initial := "?"
@@ -215,8 +215,8 @@ func VendorLogo(c *ui.Context, provider string, size float32) ui.Element {
 		initial = string(unicode.ToUpper(r))
 		break
 	}
-	return ui.Box(c).Size(size, size).Radius(size/2).Shrink(0).
-		Background(t.SurfaceHover).Justify(ui.Center).AlignItems(ui.Center).Children(func() {
-		ui.Text(c, initial).FontSize(max(9, size*0.58)).FontWeight(600).TextColor(t.TextMuted)
+	return ui.Box().Style(s.Width(size), s.Height(size), s.Radius(size/2), s.NoShrink(true), s.Background(s.Palette.
+		SurfaceHover), s.Justify(s.Center), s.Align(s.Center)).Children(func() {
+		ui.Text(initial).Style(s.FontSize(max(9, size*0.58)), s.FontWeight(600), s.TextColor(s.Palette.TextMuted))
 	})
 }

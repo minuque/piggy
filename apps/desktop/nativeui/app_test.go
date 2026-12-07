@@ -143,7 +143,7 @@ func BenchmarkWorkbenchStreamingDelta(b *testing.B) {
 			{ID: "u1", Role: "user", Content: []gateway.ContentPart{{Type: "text", Text: "写一篇架构分析"}}},
 		},
 	})
-	wb.hub.Transcript.ApplyProgress(gateway.TranscriptProgress{
+	wb.hub.ApplySessionProgress("s1", gateway.TranscriptProgress{
 		Type: "item_started",
 		Item: &gateway.TranscriptItem{
 			ID:      "a1",
@@ -152,22 +152,20 @@ func BenchmarkWorkbenchStreamingDelta(b *testing.B) {
 			Content: []gateway.ContentPart{{Type: "text", Text: "## 原生流式输出测试\n\n"}},
 		},
 	})
-	wb.hub.TranscriptItems = wb.hub.Transcript.Items()
 	tt := ui.NewTester(wb.View, 1280, 800)
-	chunks := []string{"增量解析", "不会重排", "前面的段落，", "保持 **稳定 60fps**。\n"}
+	chunks := []string{"增量解析", "不会重排", "前面的段落，", "保持 **稳定 60fps**。\n\n"}
 
 	b.ReportAllocs()
 	b.ResetTimer()
 	i := 0
 	for b.Loop() {
-		wb.hub.Transcript.ApplyProgress(gateway.TranscriptProgress{
+		wb.hub.ApplySessionProgress("s1", gateway.TranscriptProgress{
 			Type:         "assistant_delta",
 			MessageID:    "a1",
 			ContentIndex: 0,
 			Kind:         "text",
 			Delta:        chunks[i%len(chunks)],
 		})
-		wb.hub.TranscriptItems = wb.hub.Transcript.Items()
 		tt.Frame()
 		i++
 	}

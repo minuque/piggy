@@ -28,6 +28,7 @@ func (h *Hub) RefreshWorkspaceCommands(cwd, sessionID string) {
 		h.RunUI(func() {
 			h.WorkspaceSkills = resp.Skills
 			h.WorkspacePrompts = resp.Prompts
+			h.emitStateChanged()
 		})
 	}()
 }
@@ -49,6 +50,7 @@ func (h *Hub) RefreshContextUsage(sessionID string) {
 			}
 			if h.ActiveSessionID == sessionID {
 				h.ContextUsage = usage
+				h.emitStateChanged()
 			}
 		})
 	}()
@@ -109,6 +111,7 @@ func (h *Hub) StageBytes(name, mimeType string, data []byte) {
 					Size:     len(data),
 				})
 				h.SaveActiveToBucket()
+				h.emitStateChanged()
 			}
 		})
 	}()
@@ -147,6 +150,7 @@ func (h *Hub) RemoveAttachmentAt(idx int) {
 		return
 	}
 	h.SaveActiveToBucket()
+	h.emitStateChanged()
 }
 
 func (h *Hub) ClearAttachments(discard bool) {
@@ -154,6 +158,7 @@ func (h *Hub) ClearAttachments(discard bool) {
 	h.AttachmentBatch = ""
 	h.Attachments = nil
 	h.SaveActiveToBucket()
+	h.emitStateChanged()
 	if discard && batch != "" && h.Client != nil {
 		go func() {
 			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)

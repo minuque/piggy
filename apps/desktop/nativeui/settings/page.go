@@ -3,6 +3,7 @@ package settings
 import (
 	"fmt"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/session"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/theme"
@@ -10,188 +11,251 @@ import (
 
 type Actions struct {
 	Updater      UpdaterPort
-	ShowMetrics  *bool
+	ShowMetrics  *ui.Signal[bool]
 	OpenExternal func(string)
+	OnThemePref  func()
 }
 
 var tabs = []string{"通用", "外观", "供应商与模型", "Pi 引擎", "MCP 服务", "扩展", "技能与提示词", "关于"}
 
-func View(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, act Actions) {
-	t := c.Theme()
-	ui.DialogBase(c, &st.Open, func(backdrop, panel ui.Element) {
-		backdrop.Background(ui.RGBA(0, 0, 0, 0.5))
-		panel.Width(1040).Height(720).MaxWidthPercent(94).MaxHeightPercent(90).Radius(14).
-			Background(pal.SidebarBg).Border(1, t.Border).
-			Shadow(0, 20, 48, 0, ui.RGBA(0, 0, 0, 0.32)).Clip().Label("设置")
-		ui.Row(c).Fill().AlignItems(ui.Stretch).Children(func() {
-			viewNav(c, pal, st, hub, act)
-			viewPane(c, pal, st, hub, act)
+func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
+	ui.DialogBase(st.Open, func(backdrop, panel ui.Element) {
+		backdrop.Style(s.Background(s.RGBA(0, 0, 0, 0.5)))
+		panel.Style(
+			s.Width(1040),
+			s.Height(720),
+			s.MaxWidth(s.Percent(94)),
+			s.MaxHeight(s.Percent(90)),
+			s.Radius(14),
+			s.Background(theme.SidebarBg),
+			s.BorderWidth(1),
+			s.BorderColor(s.Palette.Border),
+			s.Shadow(s.BoxShadow{X: 0, Y: 20, Blur: 48, Spread: 0, Color: s.RGBA(0, 0, 0, 0.32)}),
+			s.Overflow(s.Clip),
+		).Label("设置")
+		ui.Row().Style(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Stretch)).Children(func() {
+			viewNav(ts, st, hub, act)
+			viewPane(ts, st, hub, act)
 		})
 	})
 }
 
-func viewNav(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, act Actions) {
-	t := c.Theme()
+func viewNav(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	updatePending := false
 	if act.Updater != nil {
 		phase := act.Updater.State().Phase
 		updatePending = phase == "available" || phase == "ready"
 	}
-	ui.Column(c).Width(232).FillHeight().Padding(18, 12, 14, 12).Gap(4).Children(func() {
-		ui.Text(c, "设置").FontSize(pal.FontPx(16)).FontWeight(600).Padding(0, 12, 12, 12)
+	ui.Column().Style(s.Width(232), s.Height(s.Fill), s.Padding(18, 12, 14, 12), s.Gap(4)).Children(func() {
+		ui.Text("设置").Style(s.FontSize(func() float32 { return ts.FontPx(16) }), s.FontWeight(600), s.Padding(0, 12, 12, 12))
 		for idx, label := range tabs {
-			active := st.Tab == idx
-			bg, fg, dot := ui.Transparent, t.TextMuted, t.TextMuted.Alpha(0.5)
-			if active {
-				bg, fg, dot = pal.SelectedBg, t.Text, t.Accent
-			}
-			btn := ui.ButtonBase(c).Key(fmt.Sprintf("stab:%d", idx)).FillWidth().
-				Padding(10, 12).Radius(8).Background(bg).Label(label)
-			btn.Draw(func(p *ui.Painter, r ui.Rect) {
-				if !active && btn.Hovered() {
-					p.Fill(r, pal.HoverBg, 8)
-				}
-			})
-			btn.Children(func() {
-				ui.Row(c).FillWidth().Gap(10).AlignItems(ui.Center).Children(func() {
-					ui.Box(c).Size(6, 6).Radius(3).Background(dot)
-					lbl := ui.Text(c, label).FontSize(pal.FontPx(14)).TextColor(fg)
-					if active {
-						lbl.FontWeight(600)
+			i := idx
+			lblText := label
+			isActive := func() bool { return st.Tab.Get() == i }
+			btn := ui.ButtonBase().Key(fmt.Sprintf("stab:%d", i)).Label(lblText).Style(
+				s.Width(s.Fill),
+				s.Padding(10, 12),
+				s.Radius(8),
+				s.Hover(s.Background(theme.HoverBg)),
+				s.Background(func() s.Color {
+					if isActive() {
+						return theme.SelectedBg
 					}
-					if idx == 7 && updatePending {
-						ui.Spacer(c)
-						ui.Box(c).Size(7, 7).Radius(4).Background(t.Accent)
+					return s.Transparent
+				}),
+			)
+			btn.Children(func() {
+				ui.Row().Style(s.Width(s.Fill), s.Gap(10), s.Align(s.Center)).Children(func() {
+					ui.Box().Style(
+						s.Width(6),
+						s.Height(6),
+						s.Radius(3),
+						s.Background(func() s.Color {
+							if isActive() {
+								return s.Palette.Accent
+							}
+							return s.Palette.TextMuted.Alpha(0.5)
+						}),
+					)
+					ui.Text(lblText).Style(
+						s.FontSize(func() float32 { return ts.FontPx(14) }),
+						s.TextColor(func() s.Color {
+							if isActive() {
+								return s.Palette.Text
+							}
+							return s.Palette.TextMuted
+						}),
+						s.FontWeight(func() s.Weight {
+							if isActive() {
+								return s.Semibold
+							}
+							return s.Regular
+						}),
+					)
+					if i == 7 && updatePending {
+						ui.Spacer()
+						ui.Box().Style(s.Width(7), s.Height(7), s.Radius(4), s.Background(s.Palette.Accent))
 					}
 				})
 			})
-			if btn.Clicked() && !active {
-				st.LoadTab(hub, idx)
-			}
+			btn.OnClick(func() {
+				if st.Tab.Peek() != i {
+					st.LoadTab(hub, i)
+				}
+			})
 		}
 	})
 }
 
-func viewPane(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, act Actions) {
-	t := c.Theme()
-	ui.Box(c).Grow(1).FillHeight().Padding(8, 8, 8, 0).Children(func() {
-		ui.Column(c).Fill().Radius(11).Background(t.Background).Border(1, t.Border).Clip().Children(func() {
-			ui.Row(c).FillWidth().Padding(12, 14, 12, 28).Gap(10).AlignItems(ui.Center).Children(func() {
-				ui.Text(c, tabs[st.Tab]).FontSize(pal.FontPx(16)).FontWeight(600)
-				ui.Spacer(c)
-				if st.Tab >= 4 && st.Tab <= 6 {
-					c.Key("settings-scope")
-					if ui.Segmented(c, &st.ScopeIdx, "全局", "当前工作区").Changed() {
-						st.LoadTab(hub, st.Tab)
+func viewPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
+	ui.Box().Style(s.Grow(1), s.Height(s.Fill), s.Padding(8, 8, 8, 0)).Children(func() {
+		ui.Column().Style(
+			s.Width(s.Fill),
+			s.Height(s.Fill),
+			s.Radius(11),
+			s.Background(s.Palette.Background),
+			s.BorderWidth(1),
+			s.BorderColor(s.Palette.Border),
+			s.Overflow(s.Clip),
+		).Children(func() {
+			ui.Row().Style(s.Width(s.Fill), s.Padding(12, 14, 12, 28), s.Gap(10), s.Align(s.Center)).Children(func() {
+				ui.Text(func() string {
+					tab := st.Tab.Get()
+					if tab >= 0 && tab < len(tabs) {
+						return tabs[tab]
 					}
-				}
-				ui.Toolbar(c, func() {
-					if st.Tab != 7 {
-						if theme.IconButton(c, "rotate-cw", "刷新", t.TextMuted).Key("settings-refresh").Clicked() {
-							st.LoadTab(hub, st.Tab)
-						}
-					}
-					if theme.IconButton(c, "x", "关闭", t.TextMuted).Key("settings-close").Clicked() {
-						st.Open = false
-					}
-				}).Label("设置操作").Padding(0).Gap(2).Shrink(0)
+					return ""
+				}).Style(s.FontSize(func() float32 { return ts.FontPx(16) }), s.FontWeight(600))
+				ui.Spacer()
+				ui.Show(func() bool {
+					tab := st.Tab.Get()
+					return tab >= 4 && tab <= 6
+				}, func() {
+					ui.Segmented(st.ScopeIdx, "全局", "当前工作区").Key("settings-scope").OnChange(func() {
+						st.LoadTab(hub, st.Tab.Peek())
+					})
+				})
+				ui.Toolbar(func() {
+					ui.Show(func() bool { return st.Tab.Get() != 7 }, func() {
+						theme.IconButton("rotate-cw", "刷新", s.Palette.TextMuted).Key("settings-refresh").OnClick(func() {
+							st.LoadTab(hub, st.Tab.Peek())
+						})
+					})
+					theme.IconButton("x", "关闭", s.Palette.TextMuted).Key("settings-close").OnClick(func() {
+						st.Open.Set(false)
+					})
+				}).Label("设置操作").Style(s.Padding(0), s.Gap(2), s.NoShrink(true))
 			})
-			ui.Divider(c)
+			ui.Divider()
 
-			ui.Scroll(c).Key(fmt.Sprintf("settings-scroll:%d", st.Tab)).Grow(1).FillWidth().Children(func() {
-				ui.Column(c).FillWidth().Padding(22, 28, 32, 28).Gap(24).Children(func() {
-					if st.StatusMsg != "" {
-						fg := t.Success
-						if st.StatusError {
-							fg = pal.DangerSolid
-						}
-						ui.Text(c, st.StatusMsg).FontSize(pal.FontPx(12.5)).TextColor(fg)
-					}
-					if st.Loading {
-						ui.Text(c, "正在加载配置…").FontSize(pal.FontPx(13.5)).TextColor(t.TextMuted)
-						return
-					}
-					switch st.Tab {
-					case 0:
-						viewGeneral(c, pal, st, hub, act)
-					case 1:
-						viewAppearance(c, pal, st, hub)
-					case 2:
-						viewProviders(c, pal, st, hub)
-					case 3:
-						viewPi(c, pal, st, hub)
-					case 4:
-						viewMcp(c, pal, st, hub)
-					case 5:
-						viewExtensions(c, pal, st, hub)
-					case 6:
-						viewSkillsAndPrompts(c, pal, st, hub)
-					case 7:
-						viewAbout(c, pal, act)
-					}
+			ui.DynamicOn(st.Tab.Get, func(tab int) {
+				ui.ScrollView().Key(fmt.Sprintf("settings-scroll:%d", tab)).Style(s.Grow(1), s.Width(s.Fill)).Children(func() {
+					ui.Column().Style(s.Width(s.Fill), s.Padding(22, 28, 32, 28), s.Gap(24)).Children(func() {
+						ui.Show(func() bool { return st.StatusMsg.Get() != "" }, func() {
+							ui.Text(st.StatusMsg).Style(
+								s.FontSize(func() float32 { return ts.FontPx(12.5) }),
+								s.TextColor(func() s.Color {
+									if st.StatusError.Get() {
+										return theme.DangerSolid
+									}
+									return s.Palette.Success
+								}),
+							)
+						})
+						ui.Show(st.Loading, func() {
+							ui.Text("正在加载配置…").Style(s.FontSize(func() float32 { return ts.FontPx(13.5) }), s.TextColor(s.Palette.TextMuted))
+						}, func() {
+							switch tab {
+							case 0:
+								viewGeneral(st, hub, act)
+							case 1:
+								viewAppearance(ts, st, hub, act)
+							case 2:
+								viewProviders(st, hub)
+							case 3:
+								viewPi(st, hub)
+							case 4:
+								viewMcp(st, hub)
+							case 5:
+								viewExtensions(st, hub)
+							case 6:
+								viewSkillsAndPrompts(st, hub)
+							case 7:
+								viewAbout(act)
+							}
+						})
+					})
 				})
 			})
 		})
 	})
 }
 
-func group(c *ui.Context, pal theme.Palette, title string, trailing func(), rows []func(), empty string) {
-	t := c.Theme()
-	ui.Column(c).FillWidth().Gap(10).Children(func() {
-		ui.Row(c).FillWidth().MinHeight(26).Gap(10).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, title).FontSize(13).FontWeight(500).TextColor(t.TextMuted)
-			ui.Spacer(c)
+func group(title string, trailing func(), rows []func(), empty string) {
+	ui.Column().Style(s.Width(s.Fill), s.Gap(10)).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.MinHeight(26), s.Gap(10), s.Align(s.Center)).Children(func() {
+			ui.Text(title).Style(s.FontSize(13), s.FontWeight(500), s.TextColor(s.Palette.TextMuted))
+			ui.Spacer()
 			if trailing != nil {
 				trailing()
 			}
 		})
-		ui.Column(c).FillWidth().Radius(10).Background(pal.SurfaceCard).Border(1, t.Border).Clip().Children(func() {
+		ui.Column().Style(
+			s.Width(s.Fill),
+			s.Radius(10),
+			s.Background(theme.SurfaceCard),
+			s.BorderWidth(1),
+			s.BorderColor(s.Palette.Border),
+			s.Overflow(s.Clip),
+		).Children(func() {
 			if len(rows) == 0 {
-				ui.Text(c, empty).FontSize(13).TextColor(t.TextMuted).Padding(18)
+				ui.Text(empty).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted), s.Padding(18))
 				return
 			}
-			for i, row := range rows {
+			for i, r := range rows {
 				if i > 0 {
-					ui.Box(c).FillWidth().Padding(0, 18).Children(func() { ui.Divider(c) })
+					ui.Box().Style(s.Width(s.Fill), s.Padding(0, 18)).Children(func() { ui.Divider() })
 				}
-				row()
+				r()
 			}
 		})
 	})
 }
 
-func row(c *ui.Context, key, title, desc string, control func()) {
-	rowWithReset(c, theme.Palette{}, key, title, desc, false, nil, control)
+func row(key, title, desc string, control func()) {
+	rowWithReset(key, title, desc, nil, nil, control)
 }
 
-func rowWithReset(c *ui.Context, pal theme.Palette, key, title, desc string, showReset bool, onReset func(), control func()) {
-	t := c.Theme()
-	ui.Row(c).Key(key).FillWidth().Padding(14, 18).Gap(16).AlignItems(ui.Center).Children(func() {
-		ui.Column(c).Grow(1).MinWidth(0).Gap(3).Children(func() {
-			ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
-				ui.Text(c, title).FontSize(13.5).FontWeight(500).MaxLines(1)
-				if showReset && onReset != nil {
-					reset := ui.ButtonBase(c).Key(key+"-reset").Label("恢复默认").Tooltip("恢复默认").
-						Size(22, 22).Radius(6).Justify(ui.Center).AlignItems(ui.Center).Shrink(0)
-					reset.Draw(func(p *ui.Painter, r ui.Rect) {
-						if reset.Hovered() {
-							p.Fill(r, pal.HoverBg, 6)
-						}
+func rowWithReset(key, title, desc string, showReset func() bool, onReset func(), control func()) {
+	ui.Row().Key(key).Style(s.Width(s.Fill), s.Padding(14, 18), s.Gap(16), s.Align(s.Center)).Children(func() {
+		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(3)).Children(func() {
+			ui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
+				ui.Text(title).Style(s.FontSize(13.5), s.FontWeight(500), s.MaxLines(1))
+				if showReset != nil && onReset != nil {
+					ui.Show(showReset, func() {
+						reset := ui.ButtonBase().Key(key+"-reset").Label("恢复默认").Tooltip("恢复默认").
+							Style(
+								s.Width(22),
+								s.Height(22),
+								s.Radius(6),
+								s.Justify(s.Center),
+								s.Align(s.Center),
+								s.NoShrink(true),
+								s.Hover(s.Background(theme.HoverBg)),
+							)
+						reset.Children(func() {
+							theme.GlyphFor(reset, "undo-2", 14, s.Palette.TextMuted)
+						})
+						reset.OnClick(onReset)
 					})
-					reset.Children(func() {
-						theme.GlyphFor(c, reset, "undo-2", 14, t.TextMuted)
-					})
-					if reset.Clicked() {
-						onReset()
-					}
 				}
 			})
 			if desc != "" {
-				ui.Text(c, desc).FontSize(12).TextColor(t.TextMuted).MaxLines(2)
+				ui.Text(desc).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.MaxLines(2))
 			}
 		})
 		if control != nil {
-			ui.Row(c).Gap(8).AlignItems(ui.Center).Shrink(0).Children(control)
+			ui.Row().Style(s.Gap(8), s.Align(s.Center), s.NoShrink(true)).Children(control)
 		}
 	})
 }

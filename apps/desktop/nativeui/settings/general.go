@@ -1,53 +1,55 @@
 package settings
 
 import (
+	"slices"
+
 	"github.com/egoist/mygo/ui"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/session"
-	"github.com/pig-agent/pig/apps/desktop/nativeui/theme"
 )
 
 var chatWidthValues = []string{"comfortable", "wide", "full"}
 var chatWidthLabels = []string{"舒适", "宽幅", "满宽"}
 
-func viewGeneral(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, act Actions) {
-	widthIdx := 0
-	for i, v := range chatWidthValues {
-		if v == st.Prefs.ChatWidth {
-			widthIdx = i
-			break
+func viewGeneral(st *State, hub *session.Hub, act Actions) {
+	notify := ui.NewSignal(st.Prefs.Notify)
+	widthIdx := ui.NewSignal(max(0, slices.Index(chatWidthValues, st.Prefs.ChatWidth)))
+	ui.Watch(st.PrefsRev.Get, func(_, _ uint64) {
+		p := st.PrefsSig.Peek()
+		notify.Set(p.Notify)
+		if idx := slices.Index(chatWidthValues, p.ChatWidth); idx >= 0 {
+			widthIdx.Set(idx)
 		}
-	}
+	})
 
 	prefs := []func(){
 		func() {
-			row(c, "row-notify", "完成通知", "回合完成或需要确认时发送系统提醒", func() {
-				notify := st.Prefs.Notify
-				c.Key("pref-notify")
-				if ui.Switch(c, &notify).Changed() {
-					st.Prefs.Notify = notify
-					st.PatchPreferences(hub, map[string]any{"notify": notify})
-				}
+			row("row-notify", "完成通知", "回合完成或需要确认时发送系统提醒", func() {
+				ui.Switch(notify, "").Key("pref-notify").Label("完成通知").OnChange(func() {
+					v := notify.Peek()
+					st.Prefs.Notify = v
+					st.PatchPreferences(hub, map[string]any{"notify": v})
+				})
 			})
 		},
 		func() {
-			row(c, "row-chat-width", "对话内容宽度", "控制消息流与输入区的最大阅读宽度", func() {
-				idx := widthIdx
-				c.Key("pref-chat-width")
-				if ui.Segmented(c, &idx, chatWidthLabels...).Changed() {
-					next := chatWidthValues[idx]
-					st.Prefs.ChatWidth = next
-					st.PatchPreferences(hub, map[string]any{"chatWidth": next})
-				}
+			row("row-chat-width", "对话内容宽度", "控制消息流与输入区的最大阅读宽度", func() {
+				ui.Segmented(widthIdx, chatWidthLabels...).Key("pref-chat-width").OnChange(func() {
+					idx := widthIdx.Peek()
+					if idx >= 0 && idx < len(chatWidthValues) {
+						next := chatWidthValues[idx]
+						st.Prefs.ChatWidth = next
+						st.PatchPreferences(hub, map[string]any{"chatWidth": next})
+					}
+				})
 			})
 		},
 	}
 	if act.ShowMetrics != nil {
 		prefs = append(prefs, func() {
-			row(c, "row-metrics", "性能指标栏", "在顶栏显示 Go 堆内存与单帧耗时", func() {
-				c.Key("pref-metrics")
-				ui.Switch(c, act.ShowMetrics)
+			row("row-metrics", "性能指标栏", "在顶栏显示 Go 堆内存与单帧耗时", func() {
+				ui.Switch(act.ShowMetrics, "").Key("pref-metrics").Label("性能指标栏")
 			})
 		})
 	}
-	group(c, pal, "通用偏好", nil, prefs, "")
+	group("通用偏好", nil, prefs, "")
 }

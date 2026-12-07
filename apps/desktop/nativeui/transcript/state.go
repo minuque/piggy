@@ -16,17 +16,64 @@ import (
 	"github.com/pig-agent/pig/apps/desktop/nativeui/theme"
 )
 
+type RowSlot struct {
+	ID            string
+	Role          string
+	InitStreaming bool
+	Row           *ui.Signal[session.TimelineRow]
+	Text          *ui.Signal[string]
+	Done          *ui.Signal[bool]
+	Streaming     *ui.Signal[bool]
+	TurnStartAt   *ui.Signal[int64]
+	IsError       *ui.Signal[bool]
+	Aborted       *ui.Signal[bool]
+	ErrorMessage  *ui.Signal[string]
+}
+
+func newRowSlot(r session.TimelineRow) *RowSlot {
+	return &RowSlot{
+		ID:            r.ID,
+		Role:          r.Role,
+		InitStreaming: r.Streaming,
+		Row:           ui.NewSignalFunc(r, nil),
+		Text:          ui.NewSignal(r.Text),
+		Done:          ui.NewSignal(!r.Streaming),
+		Streaming:     ui.NewSignal(r.Streaming),
+		TurnStartAt:   ui.NewSignal(r.TurnStartAt),
+		IsError:       ui.NewSignal(r.IsError),
+		Aborted:       ui.NewSignal(r.Aborted),
+		ErrorMessage:  ui.NewSignal(r.ErrorMessage),
+	}
+}
+
+func (sl *RowSlot) update(r session.TimelineRow) {
+	sl.Text.Set(r.Text)
+	sl.Done.Set(!r.Streaming)
+	sl.Streaming.Set(r.Streaming)
+	sl.TurnStartAt.Set(r.TurnStartAt)
+	sl.IsError.Set(r.IsError)
+	sl.Aborted.Set(r.Aborted)
+	sl.ErrorMessage.Set(r.ErrorMessage)
+	if r.Role == "tools" || r.Role == "ask" || r.Role == "task" || r.Role == "user" || r.Role == "turn-tail" {
+		sl.Row.Set(r)
+	}
+}
+
 type State struct {
-	List            ui.ListState
-	TimelineRows    []session.TimelineRow
-	rowsGen         uint64
-	rowsBuiltGen    uint64
-	rowsSrcLen      int
-	rowsLastID      string
-	rowsLastStatus  string
-	rowsLastParts   int
-	rowsLastTextLen int
-	rowsLastPhase   string
+	SessionEpoch    *ui.Signal[uint64]
+	RowsSig         *ui.Signal[[]*RowSlot]
+	LoadingSig      *ui.Signal[bool]
+	ActiveID        *ui.Signal[string]
+	HistoryFailed   *ui.Signal[bool]
+	HistoryError    *ui.Signal[string]
+	ActivityLabel   *ui.Signal[string]
+	listEl          *ui.ListElement[*RowSlot, string]
+	slotsByID       map[string]*RowSlot
+	slots           []*RowSlot
+	lastSlot        *RowSlot
+	lastSrcLen      int
+	lastItemID      string
+	lastItemParts   int
 	ImageCache      map[string]ui.ImageSource
 	MDOpts          markdown.Options
 	mdDark          bool
@@ -39,7 +86,15 @@ type State struct {
 
 func NewState(hub *session.Hub, openExternal func(string)) *State {
 	st := &State{
-		ImageCache: make(map[string]ui.ImageSource),
+		SessionEpoch:  ui.NewSignal(uint64(0)),
+		RowsSig:       ui.NewSignalFunc([]*RowSlot(nil), nil),
+		LoadingSig:    ui.NewSignal(false),
+		ActiveID:      ui.NewSignal(""),
+		HistoryFailed: ui.NewSignal(false),
+		HistoryError:  ui.NewSignal(""),
+		ActivityLabel: ui.NewSignal("正在工作"),
+		slotsByID:     make(map[string]*RowSlot),
+		ImageCache:    make(map[string]ui.ImageSource),
 	}
 	st.MDOpts = markdown.Options{
 		ShareSelection: true,
@@ -54,11 +109,13 @@ func NewState(hub *session.Hub, openExternal func(string)) *State {
 			}
 		},
 		LinkMenu: func(m *ui.Menu, dest string) {
-			if m.Item("复制链接").Chosen() {
+			m.Item("复制链接").OnClick(func() {
 				mygo.Clipboard.WriteText(dest)
-			}
-			if openExternal != nil && m.Item("打开链接").Chosen() {
-				openExternal(dest)
+			})
+			if openExternal != nil {
+				m.Item("打开链接").OnClick(func() {
+					openExternal(dest)
+				})
 			}
 		},
 		LoadImage: func(rawURL string) (ui.ImageSource, error) {
@@ -69,65 +126,75 @@ func NewState(hub *session.Hub, openExternal func(string)) *State {
 }
 
 func (s *State) ResetScroll() {
-	s.List = ui.ListState{}
+	clear(s.slotsByID)
+	s.slots = nil
+	s.lastSlot = nil
+	s.lastSrcLen = 0
+	s.lastItemID = ""
+	s.lastItemParts = 0
+	s.listEl = nil
+	s.RowsSig.Set(nil)
+	s.SessionEpoch.Update(func(v uint64) uint64 { return v + 1 })
 }
 
-func (s *State) InvalidateRows() {
-	s.rowsGen++
-}
-
-func syncMarkdownTheme(pal theme.Palette, st *State) {
-	if st.mdThemeReady &&
-		st.mdDark == pal.Theme.Dark &&
-		st.mdUIFont == pal.UIFont &&
-		st.mdUISize == pal.UISize &&
-		st.mdCodeFont == pal.CodeFont &&
-		st.mdCodeSize == pal.CodeSize {
-		return
+func (s *State) HoldPlace() {
+	if s.listEl != nil {
+		s.listEl.HoldPlace()
 	}
-	mt := markdown.DefaultTheme(pal.Theme)
-	mt.Font = pal.UIFont
-	mt.FontSize = pal.UISize
-	mt.CodeFont = pal.MonoFont()
-	if pal.UISize > 0 {
-		ratio := pal.CodeSize / pal.UISize
-		mt.CodeSize = ratio
-		mt.InlineCodeSize = ratio
-	}
-	st.MDOpts.Theme = mt
-	st.mdDark = pal.Theme.Dark
-	st.mdUIFont = pal.UIFont
-	st.mdUISize = pal.UISize
-	st.mdCodeFont = pal.CodeFont
-	st.mdCodeSize = pal.CodeSize
-	st.mdThemeReady = true
 }
 
-func (s *State) EnsureRows(hub *session.Hub) []session.TimelineRow {
-	n := len(hub.TranscriptItems)
-	lastID := ""
-	lastStatus := ""
-	lastParts := 0
-	lastTextLen := 0
-	if n > 0 {
-		last := hub.TranscriptItems[n-1]
-		lastID = last.ID
-		lastStatus = last.Status
-		lastParts = len(last.Content)
-		for _, p := range last.Content {
-			lastTextLen += len(p.Text) + len(p.Thinking) + len(p.Input)
+func (s *State) ScrollToEnd() {
+	if s.listEl != nil {
+		s.listEl.ScrollToEnd()
+	}
+}
+
+func (s *State) SyncStatus(hub *session.Hub) {
+	s.LoadingSig.Set(hub.LoadingSession)
+	s.ActiveID.Set(hub.ActiveSessionID)
+	failed := false
+	errMsg := ""
+	if b := hub.PeekBucket(hub.ActiveSessionID); b != nil && b.HistoryFailed && len(s.slots) == 0 {
+		failed = true
+		errMsg = b.HistoryError
+	}
+	s.HistoryFailed.Set(failed)
+	s.HistoryError.Set(errMsg)
+	s.ActivityLabel.Set(activityLabelFor(hub))
+}
+
+func activityLabelFor(hub *session.Hub) string {
+	if hub.Transcript != nil && hub.Transcript.Snapshot.Activity != nil {
+		switch hub.Transcript.Snapshot.Activity.Kind {
+		case "compaction":
+			return "正在压缩上下文"
+		case "retry":
+			return "正在重试"
 		}
 	}
-	phase := hub.CurrentPhase()
-	if s.rowsBuiltGen == s.rowsGen &&
-		s.rowsSrcLen == n &&
-		s.rowsLastID == lastID &&
-		s.rowsLastStatus == lastStatus &&
-		s.rowsLastParts == lastParts &&
-		s.rowsLastTextLen == lastTextLen &&
-		s.rowsLastPhase == phase {
-		return s.TimelineRows
+	return "正在工作"
+}
+
+func (s *State) SyncStream(hub *session.Hub) {
+	n := len(hub.TranscriptItems)
+	if n > 0 && n == s.lastSrcLen && s.lastSlot != nil && s.lastSlot.Role == "assistant" {
+		last := hub.TranscriptItems[n-1]
+		if last.ID == s.lastItemID &&
+			last.Role == "assistant" &&
+			last.Status == "streaming" &&
+			len(last.Content) == s.lastItemParts &&
+			s.lastSlot.ID == last.ID {
+			txt := session.JoinTextParts(last.Content)
+			if txt != s.lastSlot.Text.Peek() {
+				s.lastSlot.Text.Set(txt)
+				return
+			}
+		}
 	}
+	s.SyncRows(hub)
+}
+
+func (s *State) SyncRows(hub *session.Hub) {
 	var toolStarts map[string]int64
 	var fullOutputs map[string]gateway.TranscriptItem
 	var timings []gateway.TurnTiming
@@ -136,15 +203,119 @@ func (s *State) EnsureRows(hub *session.Hub) []session.TimelineRow {
 		fullOutputs = b.FullToolOutputs
 		timings = b.Timings
 	}
-	s.TimelineRows = session.BuildTimelineRows(hub.TranscriptItems, timings, toolStarts, fullOutputs, phase == "turn")
-	s.rowsBuiltGen = s.rowsGen
-	s.rowsSrcLen = n
-	s.rowsLastID = lastID
-	s.rowsLastStatus = lastStatus
-	s.rowsLastParts = lastParts
-	s.rowsLastTextLen = lastTextLen
-	s.rowsLastPhase = phase
-	return s.TimelineRows
+	phase := hub.CurrentPhase()
+	rows := session.BuildTimelineRows(hub.TranscriptItems, timings, toolStarts, fullOutputs, phase == "turn")
+
+	showTurnTail := phase == "turn" && (len(rows) == 0 || !rows[len(rows)-1].Streaming)
+	total := len(rows)
+	if showTurnTail {
+		total++
+	}
+
+	next := make([]*RowSlot, 0, total)
+	seen := make(map[string]struct{}, total)
+	listChanged := len(s.slots) != total
+
+	for i, r := range rows {
+		seen[r.ID] = struct{}{}
+		slot, ok := s.slotsByID[r.ID]
+		if !ok || slot.Role != r.Role {
+			slot = newRowSlot(r)
+			s.slotsByID[r.ID] = slot
+			listChanged = true
+		} else {
+			slot.update(r)
+		}
+		if !listChanged && (i >= len(s.slots) || s.slots[i] != slot) {
+			listChanged = true
+		}
+		next = append(next, slot)
+	}
+
+	if showTurnTail {
+		const tailID = "turn-status-tail"
+		seen[tailID] = struct{}{}
+		tailRow := session.TimelineRow{
+			ID:          tailID,
+			Role:        "turn-tail",
+			TurnStartAt: activeTurnStartAt(rows),
+		}
+		slot, ok := s.slotsByID[tailID]
+		if !ok {
+			slot = newRowSlot(tailRow)
+			s.slotsByID[tailID] = slot
+			listChanged = true
+		} else {
+			slot.update(tailRow)
+		}
+		if !listChanged && (len(rows) >= len(s.slots) || s.slots[len(rows)] != slot) {
+			listChanged = true
+		}
+		next = append(next, slot)
+	}
+
+	for id := range s.slotsByID {
+		if _, ok := seen[id]; !ok {
+			delete(s.slotsByID, id)
+		}
+	}
+
+	s.slots = next
+	if len(next) > 0 {
+		s.lastSlot = next[len(next)-1]
+	} else {
+		s.lastSlot = nil
+	}
+	s.lastSrcLen = len(hub.TranscriptItems)
+	if s.lastSrcLen > 0 {
+		last := hub.TranscriptItems[s.lastSrcLen-1]
+		s.lastItemID = last.ID
+		s.lastItemParts = len(last.Content)
+	} else {
+		s.lastItemID = ""
+		s.lastItemParts = 0
+	}
+
+	if listChanged {
+		s.RowsSig.Set(next)
+	}
+	s.SyncStatus(hub)
+}
+
+func syncMarkdownTheme(c *ui.Context, ts *theme.ThemeState, st *State) {
+	t := c.Theme()
+	uiFont := ts.UIFont.Get()
+	uiSize := ts.UISize.Get()
+	codeFont := ts.CodeFont.Get()
+	codeSize := ts.CodeSize.Get()
+	if st.mdThemeReady &&
+		st.mdDark == t.Dark &&
+		st.mdUIFont == uiFont &&
+		st.mdUISize == uiSize &&
+		st.mdCodeFont == codeFont &&
+		st.mdCodeSize == codeSize {
+		return
+	}
+	mt := markdown.DefaultTheme(t)
+	mt.Font = uiFont
+	mt.FontSize = uiSize
+	if codeFont != "" {
+		mt.CodeFont = codeFont
+	} else {
+		mt.CodeFont = "monospace"
+	}
+	if uiSize > 0 {
+		ratio := codeSize / uiSize
+		mt.CodeSize = ratio
+		mt.InlineCodeSize = ratio
+	}
+	st.MDOpts.Theme = mt
+	st.mdDark = t.Dark
+	st.mdUIFont = uiFont
+	st.mdUISize = uiSize
+	st.mdCodeFont = codeFont
+	st.mdCodeSize = codeSize
+	st.mdThemeReady = true
 }
 
 func loadMarkdownImage(hub *session.Hub, rawURL string) (ui.ImageSource, error) {

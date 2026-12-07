@@ -2,18 +2,34 @@ package nativeui
 
 import "github.com/egoist/mygo/ui"
 
-func (w *Workbench) handleGlobalShortcuts(c *ui.Context) {
-	if w.onboarding.Active || w.settings.Open {
-		return
+func (w *Workbench) handleGlobalShortcuts() {
+	canAct := func() bool {
+		return !w.onboarding.Active.Peek() && !w.settings.Open.Peek()
 	}
-	if c.Shortcut(ui.Ctrl, ui.KeyK) || c.Shortcut(ui.Super, ui.KeyK) {
-		w.sidebar.SearchModalOpen = !w.sidebar.SearchModalOpen
-		w.sidebar.SearchSelectedIdx = 0
+	toggleSearch := func() {
+		if !canAct() {
+			return
+		}
+		w.sidebar.SearchModalOpen.Set(!w.sidebar.SearchModalOpen.Peek())
+		w.sidebar.SearchSelectedIdx.Set(0)
 	}
-	if c.Shortcut(ui.Ctrl, ui.KeyN) || c.Shortcut(ui.Super, ui.KeyN) {
+	newSession := func() {
+		if !canAct() {
+			return
+		}
 		w.hub.CreateSession("")
 	}
-	if c.Shortcut(ui.Ctrl, ui.KeyB) || c.Shortcut(ui.Super, ui.KeyB) {
-		w.sidebar.Open = !w.sidebar.Open
+	toggleSidebar := func() {
+		if !canAct() {
+			return
+		}
+		w.sidebar.Open.Set(!w.sidebar.Open.Peek())
 	}
+
+	ui.Shortcut(ui.Ctrl, ui.KeyK, toggleSearch)
+	ui.Shortcut(ui.Super, ui.KeyK, toggleSearch)
+	ui.Shortcut(ui.Ctrl, ui.KeyN, newSession)
+	ui.Shortcut(ui.Super, ui.KeyN, newSession)
+	ui.Shortcut(ui.Ctrl, ui.KeyB, toggleSidebar)
+	ui.Shortcut(ui.Super, ui.KeyB, toggleSidebar)
 }

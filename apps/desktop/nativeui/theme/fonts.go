@@ -6,6 +6,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -55,9 +56,9 @@ func SystemFonts() ([]string, []string, bool) {
 }
 
 func isMonospaceFamily(family string) bool {
-	f := ui.Font{Family: family, Size: 16}
-	w1, _ := ui.ShapeText("iiiiii", f, 0).Size()
-	w2, _ := ui.ShapeText("WWWWWW", f, 0).Size()
+	st := style.Of(style.Font(family), style.FontSize(16))
+	w1 := ui.ShapeText("iiiiii", st, 0).Width
+	w2 := ui.ShapeText("WWWWWW", st, 0).Width
 	return w1 > 0 && math.Abs(float64(w1-w2)) < 0.5
 }
 

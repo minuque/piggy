@@ -3,13 +3,16 @@ package composer
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/gateway"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/session"
+	"github.com/pig-agent/pig/apps/desktop/nativeui/theme"
 )
 
 type MentionTrigger struct {
@@ -20,25 +23,52 @@ type MentionTrigger struct {
 }
 
 type State struct {
-	ComposerKey      int
-	Buf              *ui.TextBuffer
-	LastBufVersion   uint64
-	Trigger          *MentionTrigger
-	MentionResults   []gateway.FileSearchEntry
-	LastMentionQuery string
-	ModelMenuOpen    bool
-	ModelFilter      string
-	Multiline        bool
-	SingleLineWidth  float32
-	InputFocused     bool
-	RefocusInput     bool
+	ComposerKey        *ui.Signal[int]
+	Buf                *ui.TextBuffer
+	DraftSig           *ui.Signal[string]
+	Trigger            *ui.Signal[*MentionTrigger]
+	MentionResults     *ui.Signal[[]gateway.FileSearchEntry]
+	LastMentionQuery   string
+	ModelMenuOpen      *ui.Signal[bool]
+	ModelFilter        *ui.Signal[string]
+	Multiline          *ui.Signal[bool]
+	StreamingSig       *ui.Signal[bool]
+	DisabledSig        *ui.Signal[bool]
+	LockedByExtSig     *ui.Signal[bool]
+	EditingQueueSig    *ui.Signal[string]
+	AttachmentsSig     *ui.Signal[[]session.StagedAttachment]
+	QueueSig           *ui.Signal[[]session.PendingPrompt]
+	HasModelPicker     *ui.Signal[bool]
+	CurrentModelSig    *ui.Signal[gateway.ModelRef]
+	CurrentThinkingSig *ui.Signal[string]
+	ThinkingLevelsSig  *ui.Signal[[]string]
+	ModelRev           *ui.Signal[uint64]
+	SingleLineWidth    float32
+	InputFocused       bool
+	RefocusInput       bool
 }
 
 func NewState() *State {
-	buf := ui.NewTextBuffer("")
 	return &State{
-		Buf:            buf,
-		LastBufVersion: buf.Version(),
+		ComposerKey:        ui.NewSignal(0),
+		Buf:                ui.NewTextBuffer(""),
+		DraftSig:           ui.NewSignal(""),
+		Trigger:            ui.NewSignalFunc((*MentionTrigger)(nil), nil),
+		MentionResults:     ui.NewSignalFunc([]gateway.FileSearchEntry(nil), nil),
+		ModelMenuOpen:      ui.NewSignal(false),
+		ModelFilter:        ui.NewSignal(""),
+		Multiline:          ui.NewSignal(false),
+		StreamingSig:       ui.NewSignal(false),
+		DisabledSig:        ui.NewSignal(true),
+		LockedByExtSig:     ui.NewSignal(false),
+		EditingQueueSig:    ui.NewSignal(""),
+		AttachmentsSig:     ui.NewSignalFunc([]session.StagedAttachment(nil), nil),
+		QueueSig:           ui.NewSignalFunc([]session.PendingPrompt(nil), nil),
+		HasModelPicker:     ui.NewSignal(false),
+		CurrentModelSig:    ui.NewSignal(gateway.ModelRef{}),
+		CurrentThinkingSig: ui.NewSignal(""),
+		ThinkingLevelsSig:  ui.NewSignalFunc([]string(nil), slices.Equal),
+		ModelRev:           ui.NewSignal(uint64(0)),
 	}
 }
 
@@ -50,17 +80,96 @@ func (s *State) Draft() string {
 }
 
 func (s *State) Reset(draft string) {
-	s.ComposerKey++
 	if s.Buf == nil {
 		s.Buf = ui.NewTextBuffer(draft)
 	} else {
 		s.Buf.Set(draft)
 	}
-	s.LastBufVersion = s.Buf.Version()
-	s.Trigger = nil
-	s.MentionResults = nil
+	s.ComposerKey.Update(func(v int) int { return v + 1 })
+	s.DraftSig.Set(draft)
+	s.Trigger.Set(nil)
+	s.MentionResults.Set(nil)
 	s.LastMentionQuery = ""
-	s.Multiline = strings.Contains(draft, "\n")
+	s.Multiline.Set(strings.Contains(draft, "\n"))
+}
+
+func (s *State) HasTrigger() bool {
+	return s.Trigger.Get() != nil
+}
+
+func (s *State) SyncHub(ts *theme.ThemeState, hub *session.Hub, lockedByExt bool) {
+	streaming := hub.CurrentPhase() == "turn"
+	disabled := hub.ActiveSessionID == "" || !hub.Connected || lockedByExt
+	s.StreamingSig.Set(streaming)
+	s.LockedByExtSig.Set(lockedByExt)
+	s.DisabledSig.Set(disabled)
+	s.EditingQueueSig.Set(hub.EditingQueueID)
+	s.AttachmentsSig.Set(slices.Clone(hub.Attachments))
+	if b := hub.PeekBucket(hub.ActiveSessionID); b != nil {
+		s.QueueSig.Set(slices.Clone(b.QueuedPrompts))
+	} else {
+		s.QueueSig.Set(nil)
+	}
+
+	models := hub.AvailableModels()
+	hasPicker := len(models) > 0 && hub.Transcript != nil
+	s.HasModelPicker.Set(hasPicker)
+	if hasPicker {
+		s.CurrentModelSig.Set(hub.Transcript.Snapshot.Model)
+		levels := hub.ThinkingOptionsForActive()
+		s.ThinkingLevelsSig.Set(levels)
+		curLevel := hub.Transcript.Snapshot.ThinkingLevel
+		if len(levels) > 0 && curLevel == "" {
+			curLevel = levels[0]
+		}
+		s.CurrentThinkingSig.Set(curLevel)
+	} else {
+		s.CurrentModelSig.Set(gateway.ModelRef{})
+		s.ThinkingLevelsSig.Set(nil)
+		s.CurrentThinkingSig.Set("")
+	}
+	s.ModelRev.Update(func(v uint64) uint64 { return v + 1 })
+	s.UpdateMultiline(ts, hub)
+}
+
+func (st *State) UpdateMultiline(ts *theme.ThemeState, hub *session.Hub) {
+	next := shouldUseMultiline(ts, st, hub)
+	if next != st.Multiline.Peek() {
+		if st.InputFocused {
+			st.RefocusInput = true
+		}
+		st.Multiline.Set(next)
+	}
+}
+
+func shouldUseMultiline(ts *theme.ThemeState, st *State, hub *session.Hub) bool {
+	if len(hub.Attachments) > 0 || hub.EditingQueueID != "" {
+		return true
+	}
+	draft := st.Draft()
+	if draft == "" {
+		return false
+	}
+	if strings.Contains(draft, "\n") {
+		return true
+	}
+	maxW := float32(820)
+	uiFont := ""
+	uiSize := float32(14)
+	if ts != nil {
+		maxW = ts.ChatWidth.Peek()
+		uiFont = ts.UIFont.Peek()
+		uiSize = ts.UISize.Peek()
+	}
+	slotW := st.SingleLineWidth
+	if slotW < 120 {
+		slotW = max(180, maxW-260)
+	}
+	textW := ui.ShapeText(draft, s.Of(s.Font(uiFont), s.FontSize(uiSize)), 0).Width
+	if st.Multiline.Peek() {
+		return textW > slotW-40
+	}
+	return textW > slotW-12
 }
 
 func DetectTrigger(text string) *MentionTrigger {
@@ -112,9 +221,9 @@ func ReplaceRuneRange(text string, start, end int, replacement string) string {
 
 func (s *State) UpdateTrigger(hub *session.Hub) {
 	trig := DetectTrigger(hub.Draft)
-	s.Trigger = trig
+	s.Trigger.Set(trig)
 	if trig == nil {
-		s.MentionResults = nil
+		s.MentionResults.Set(nil)
 		s.LastMentionQuery = ""
 		return
 	}
@@ -138,7 +247,7 @@ func (s *State) UpdateTrigger(hub *session.Hub) {
 					if len(entries) > 8 {
 						entries = entries[:8]
 					}
-					s.MentionResults = entries
+					s.MentionResults.Set(entries)
 				}
 			})
 		}()

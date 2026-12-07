@@ -6,6 +6,7 @@ import (
 	"net/url"
 	"time"
 
+	"github.com/egoist/mygo/ui"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/gateway"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/session"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/theme"
@@ -30,45 +31,67 @@ type UpdaterPort interface {
 }
 
 type State struct {
-	Open         bool
-	Tab          int
-	ScopeIdx     int
-	Loading      bool
-	loadSeq      int
-	StatusMsg     string
-	StatusError   bool
+	Open          *ui.Signal[bool]
+	Tab           *ui.Signal[int]
+	ScopeIdx      *ui.Signal[int]
+	Loading       *ui.Signal[bool]
+	loadSeq       int
+	StatusMsg     *ui.Signal[string]
+	StatusError   *ui.Signal[bool]
 	Prefs         gateway.UserPreferences
-	UIFontInput   string
-	CodeFontInput string
+	PrefsSig      *ui.Signal[gateway.UserPreferences]
+	PrefsRev      *ui.Signal[uint64]
+	UIFontInput   *ui.Signal[string]
+	CodeFontInput *ui.Signal[string]
+	PiProxySig    *ui.Signal[string]
+	FontsRev      *ui.Signal[uint64]
+	DataRev       *ui.Signal[uint64]
 	Providers     []gateway.ProviderItem
-	DefaultModel *gateway.DefaultModelView
-	ProviderTest map[string]string
-	Pi           gateway.PiSettingsPayload
-	Mcp          gateway.McpScopePayload
-	McpProbes    map[string]gateway.McpProbeItem
-	Extensions   gateway.ExtensionScopePayload
-	Skills       gateway.SkillScopePayload
-	Prompts      gateway.PromptScopePayload
+	DefaultModel  *gateway.DefaultModelView
+	ProviderTest  map[string]string
+	Pi            gateway.PiSettingsPayload
+	Mcp           gateway.McpScopePayload
+	McpProbes     map[string]gateway.McpProbeItem
+	Extensions    gateway.ExtensionScopePayload
+	Skills        gateway.SkillScopePayload
+	Prompts       gateway.PromptScopePayload
 }
 
 func NewState(prefs gateway.UserPreferences) *State {
 	return &State{
+		Open:          ui.NewSignal(false),
+		Tab:           ui.NewSignal(0),
+		ScopeIdx:      ui.NewSignal(0),
+		Loading:       ui.NewSignal(false),
+		StatusMsg:     ui.NewSignal(""),
+		StatusError:   ui.NewSignal(false),
 		Prefs:         prefs,
-		UIFontInput:   prefs.UIFont,
-		CodeFontInput: prefs.CodeFont,
+		PrefsSig:      ui.NewSignalFunc(prefs, nil),
+		PrefsRev:      ui.NewSignal(uint64(0)),
+		UIFontInput:   ui.NewSignal(prefs.UIFont),
+		CodeFontInput: ui.NewSignal(prefs.CodeFont),
+		PiProxySig:    ui.NewSignal(""),
+		FontsRev:      ui.NewSignal(uint64(0)),
+		DataRev:       ui.NewSignal(uint64(0)),
 		ProviderTest:  make(map[string]string),
 		McpProbes:     make(map[string]gateway.McpProbeItem),
 	}
 }
 
+func (s *State) bumpData() {
+	s.DataRev.Update(func(v uint64) uint64 { return v + 1 })
+}
+
 func (s *State) SyncPrefs(p gateway.UserPreferences) {
 	s.Prefs = p
-	s.UIFontInput = p.UIFont
-	s.CodeFontInput = p.CodeFont
+	s.PrefsSig.Set(p)
+	s.PrefsRev.Update(func(v uint64) uint64 { return v + 1 })
+	s.UIFontInput.Set(p.UIFont)
+	s.CodeFontInput.Set(p.CodeFont)
 }
 
 func (s *State) Scope(hub *session.Hub) string {
-	if s.ScopeIdx == 1 {
+	if s.ScopeIdx.Peek() == 1 {
 		if cwd := hub.ActiveCwd(); cwd != "" {
 			return cwd
 		}
@@ -77,33 +100,35 @@ func (s *State) Scope(hub *session.Hub) string {
 }
 
 func (s *State) OpenPage(hub *session.Hub) {
-	s.Open = true
+	s.Open.Set(true)
 	if s.ProviderTest == nil {
 		s.ProviderTest = make(map[string]string)
 	}
 	if s.McpProbes == nil {
 		s.McpProbes = make(map[string]gateway.McpProbeItem)
 	}
-	s.LoadTab(hub, s.Tab)
+	s.LoadTab(hub, s.Tab.Peek())
 }
 
 func (s *State) LoadTab(hub *session.Hub, tab int) {
-	s.Tab = tab
-	s.StatusMsg = ""
-	s.StatusError = false
+	s.Tab.Set(tab)
+	s.StatusMsg.Set("")
+	s.StatusError.Set(false)
 	if tab == 1 {
 		theme.EnsureSystemFontsLoaded(func() {
-			hub.RunUI(func() {})
+			hub.RunUI(func() {
+				s.FontsRev.Update(func(v uint64) uint64 { return v + 1 })
+			})
 		})
 	}
 	if tab == 7 {
-		s.Loading = false
+		s.Loading.Set(false)
 		return
 	}
 	if hub.Client == nil {
 		return
 	}
-	s.Loading = true
+	s.Loading.Set(true)
 	s.loadSeq++
 	seq := s.loadSeq
 	scope := s.Scope(hub)
@@ -122,10 +147,10 @@ func (s *State) LoadTab(hub *session.Hub, tab int) {
 				if s.loadSeq != seq {
 					return
 				}
-				s.Loading = false
+				s.Loading.Set(false)
 				if err != nil {
-					s.StatusMsg = err.Error()
-					s.StatusError = true
+					s.StatusMsg.Set(err.Error())
+					s.StatusError.Set(true)
 					return
 				}
 				hub.ApplyPreferences(resp.Preferences)
@@ -137,14 +162,15 @@ func (s *State) LoadTab(hub *session.Hub, tab int) {
 				if s.loadSeq != seq {
 					return
 				}
-				s.Loading = false
+				s.Loading.Set(false)
 				if err != nil {
-					s.StatusMsg = err.Error()
-					s.StatusError = true
+					s.StatusMsg.Set(err.Error())
+					s.StatusError.Set(true)
 					return
 				}
 				s.Providers = resp.Providers
 				s.DefaultModel = resp.DefaultModel
+				s.bumpData()
 			})
 		case 3:
 			var resp gateway.PiSettingsPayload
@@ -153,13 +179,15 @@ func (s *State) LoadTab(hub *session.Hub, tab int) {
 				if s.loadSeq != seq {
 					return
 				}
-				s.Loading = false
+				s.Loading.Set(false)
 				if err != nil {
-					s.StatusMsg = err.Error()
-					s.StatusError = true
+					s.StatusMsg.Set(err.Error())
+					s.StatusError.Set(true)
 					return
 				}
 				s.Pi = resp
+				s.PiProxySig.Set(resp.HTTPProxy)
+				s.bumpData()
 			})
 		case 4:
 			var resp gateway.McpScopePayload
@@ -170,16 +198,17 @@ func (s *State) LoadTab(hub *session.Hub, tab int) {
 				if s.loadSeq != seq {
 					return
 				}
-				s.Loading = false
+				s.Loading.Set(false)
 				if err != nil {
-					s.StatusMsg = err.Error()
-					s.StatusError = true
+					s.StatusMsg.Set(err.Error())
+					s.StatusError.Set(true)
 					return
 				}
 				s.Mcp = resp
 				if probes.Probes != nil {
 					s.McpProbes = probes.Probes
 				}
+				s.bumpData()
 			})
 		case 5:
 			var resp gateway.ExtensionScopePayload
@@ -188,13 +217,14 @@ func (s *State) LoadTab(hub *session.Hub, tab int) {
 				if s.loadSeq != seq {
 					return
 				}
-				s.Loading = false
+				s.Loading.Set(false)
 				if err != nil {
-					s.StatusMsg = err.Error()
-					s.StatusError = true
+					s.StatusMsg.Set(err.Error())
+					s.StatusError.Set(true)
 					return
 				}
 				s.Extensions = resp
+				s.bumpData()
 			})
 		case 6:
 			var sk gateway.SkillScopePayload
@@ -205,19 +235,20 @@ func (s *State) LoadTab(hub *session.Hub, tab int) {
 				if s.loadSeq != seq {
 					return
 				}
-				s.Loading = false
+				s.Loading.Set(false)
 				if err1 != nil {
-					s.StatusMsg = err1.Error()
-					s.StatusError = true
+					s.StatusMsg.Set(err1.Error())
+					s.StatusError.Set(true)
 					return
 				}
 				if err2 != nil {
-					s.StatusMsg = err2.Error()
-					s.StatusError = true
+					s.StatusMsg.Set(err2.Error())
+					s.StatusError.Set(true)
 					return
 				}
 				s.Skills = sk
 				s.Prompts = pr
+				s.bumpData()
 			})
 		}
 	}()
@@ -226,12 +257,12 @@ func (s *State) LoadTab(hub *session.Hub, tab int) {
 func (s *State) PatchPreferences(hub *session.Hub, patch map[string]any) {
 	hub.PatchPreferences(patch, func(err error) {
 		if err != nil {
-			s.StatusMsg = "保存偏好失败：" + err.Error()
-			s.StatusError = true
+			s.StatusMsg.Set("保存偏好失败：" + err.Error())
+			s.StatusError.Set(true)
 			return
 		}
-		s.StatusMsg = "已保存"
-		s.StatusError = false
+		s.StatusMsg.Set("已保存")
+		s.StatusError.Set(false)
 	})
 }
 
@@ -245,15 +276,17 @@ func (s *State) PatchPiSettings(hub *session.Hub, patch map[string]any) {
 		var resp gateway.PiSettingsPayload
 		if err := hub.Client.DoJSON(ctx, http.MethodPatch, "/api/v1/platform/pi-settings", patch, &resp); err != nil {
 			hub.RunUI(func() {
-				s.StatusMsg = "保存 Pi 设置失败：" + err.Error()
-				s.StatusError = true
+				s.StatusMsg.Set("保存 Pi 设置失败：" + err.Error())
+				s.StatusError.Set(true)
 			})
 			return
 		}
 		hub.RunUI(func() {
 			s.Pi = resp
-			s.StatusMsg = "已写入 " + resp.File
-			s.StatusError = false
+			s.PiProxySig.Set(resp.HTTPProxy)
+			s.StatusMsg.Set("已写入 " + resp.File)
+			s.StatusError.Set(false)
+			s.bumpData()
 		})
 	}()
 }

@@ -6,6 +6,7 @@ import (
 	"math"
 	"time"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -240,7 +241,7 @@ func (m *motionIcon) frame(size float32, e float64) []drawOp {
 	return ops
 }
 
-func (m *motionIcon) draw(p *ui.Painter, size float32, col ui.Color, e float64) {
+func (m *motionIcon) draw(p *ui.Painter, size float32, col style.Color, e float64) {
 	width := size * strokeUnits / 24
 	for _, op := range m.frame(size, e) {
 		c := col
@@ -256,7 +257,7 @@ func (m *motionIcon) draw(p *ui.Painter, size float32, col ui.Color, e float64) 
 	}
 }
 
-func (m *motionIcon) stroke(p *ui.Painter, part motionPart, path *ui.Path, width float32, c ui.Color) {
+func (m *motionIcon) stroke(p *ui.Painter, part motionPart, path *ui.Path, width float32, c style.Color) {
 	if part.K == "solid" {
 		p.FillPath(path, c)
 		return
@@ -268,46 +269,121 @@ func (m *motionIcon) stroke(p *ui.Painter, part motionPart, path *ui.Path, width
 	p.StrokePath(path, width, c)
 }
 
-type glyphState struct {
-	hovered bool
-	start   time.Time
-}
-
-func glyph(c *ui.Context, name string, size float32, col ui.Color, trigger *ui.Element) ui.Element {
+func glyph(name string, size float32, col style.Color, trigger *ui.Element) ui.Element {
 	ic := lookupIcon(name)
-	box := ui.Box(c).Size(size, size).Shrink(0)
-	st := ui.Local(box, "kubai", func() glyphState { return glyphState{} })
+	box := ui.Box().Style(style.Width(size), style.Height(size), style.NoShrink(true))
+	var start time.Time
+	var hovered bool
+	if trigger != nil {
+		trigger.OnHover(func(in bool) {
+			if in && !hovered {
+				c := ui.Current()
+				if !c.Preferences().ReduceMotion && len(ic.effects) > 0 {
+					start = c.Now()
+					box.Repaint()
+				}
+			}
+			hovered = in
+		})
+	}
 	return box.Draw(func(p *ui.Painter, r ui.Rect) {
-		src := box
-		if trigger != nil {
-			src = *trigger
-		}
 		now := p.Now()
-		hovered := src.Hovered()
-		if hovered && !st.hovered && !p.Preferences().ReduceMotion && len(ic.effects) > 0 {
-			st.start = now
+		if trigger == nil {
+			h := p.Hovered()
+			if h && !hovered && !p.Preferences().ReduceMotion && len(ic.effects) > 0 {
+				start = now
+			}
+			hovered = h
 		}
-		st.hovered = hovered
-		e := float64(now.Sub(st.start).Microseconds()) / 1000
-		moving := !st.start.IsZero() && e < ic.length
+		e := float64(now.Sub(start).Microseconds()) / 1000
+		moving := !start.IsZero() && e < ic.length
 		if !moving {
-			st.start = time.Time{}
-		}
-		if !moving {
+			start = time.Time{}
 			p.Icon(ic.still, r, col)
 			return
 		}
-		p.Transform(ui.Translation(r.X, r.Y), 0, 0, func() {
+		p.Transform(ui.Translation(r.X, r.Y), func() {
 			ic.draw(p, r.W, col, e)
 		})
-		p.AnimationFrame()
+		p.RepaintNext()
 	})
 }
 
-func Glyph(c *ui.Context, name string, size float32, col ui.Color) ui.Element {
-	return glyph(c, name, size, col, nil)
+func glyphDynamic(nameFn func() string, size float32, colFn func() style.Color, trigger *ui.Element) ui.Element {
+	box := ui.Box().Style(style.Width(size), style.Height(size), style.NoShrink(true))
+	var curName string
+	var ic *motionIcon
+	var curCol style.Color
+	var start time.Time
+	var hovered bool
+	if trigger != nil {
+		trigger.OnHover(func(in bool) {
+			if in && !hovered && ic != nil {
+				c := ui.Current()
+				if !c.Preferences().ReduceMotion && len(ic.effects) > 0 {
+					start = c.Now()
+					box.Repaint()
+				}
+			}
+			hovered = in
+		})
+	}
+	ui.Effect(func() {
+		next := nameFn()
+		nextCol := colFn()
+		changed := false
+		if next != curName || ic == nil {
+			curName = next
+			ic = lookupIcon(curName)
+			start = time.Time{}
+			changed = true
+		}
+		if nextCol != curCol {
+			curCol = nextCol
+			changed = true
+		}
+		if changed {
+			box.Repaint()
+		}
+	})
+	return box.Draw(func(p *ui.Painter, r ui.Rect) {
+		if ic == nil {
+			return
+		}
+		now := p.Now()
+		if trigger == nil {
+			h := p.Hovered()
+			if h && !hovered && !p.Preferences().ReduceMotion && len(ic.effects) > 0 {
+				start = now
+			}
+			hovered = h
+		}
+		e := float64(now.Sub(start).Microseconds()) / 1000
+		moving := !start.IsZero() && e < ic.length
+		if !moving {
+			start = time.Time{}
+			p.Icon(ic.still, r, curCol)
+			return
+		}
+		p.Transform(ui.Translation(r.X, r.Y), func() {
+			ic.draw(p, r.W, curCol, e)
+		})
+		p.RepaintNext()
+	})
 }
 
-func GlyphFor(c *ui.Context, trigger ui.Element, name string, size float32, col ui.Color) ui.Element {
-	return glyph(c, name, size, col, &trigger)
+func Glyph(name string, size float32, col style.Color) ui.Element {
+	return glyph(name, size, col, nil)
+}
+
+func GlyphFunc(nameFn func() string, size float32, colFn func() style.Color) ui.Element {
+	return glyphDynamic(nameFn, size, colFn, nil)
+}
+
+func GlyphFor(trigger ui.Element, name string, size float32, col style.Color) ui.Element {
+	return glyph(name, size, col, &trigger)
+}
+
+func GlyphForFunc(trigger ui.Element, nameFn func() string, size float32, colFn func() style.Color) ui.Element {
+	return glyphDynamic(nameFn, size, colFn, &trigger)
 }

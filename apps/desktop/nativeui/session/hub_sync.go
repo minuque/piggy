@@ -35,6 +35,7 @@ func (h *Hub) ApplyServerSnapshot(snap gateway.ServerSnapshot) {
 		h.WorkspaceGit = snap.WorkspaceGit
 	}
 	h.emitSessionsChanged()
+	h.emitStateChanged()
 }
 
 func (h *Hub) HandleServerEvent(ev gateway.ServerEvent) {
@@ -75,6 +76,7 @@ func (h *Hub) HandleServerEvent(ev gateway.ServerEvent) {
 				h.WorkspaceGit[k] = *v
 			}
 		}
+		h.emitStateChanged()
 	case "session_archives_changed":
 		if ev.Archives != nil {
 			h.Archives = ev.Archives
@@ -90,6 +92,7 @@ func (h *Hub) HandleExtensionUIRequest(sessionID string, req gateway.ExtensionUI
 			SessionID: sessionID,
 			Request:   req,
 		})
+		h.emitStateChanged()
 	case "notify":
 		h.Notify(req.NotifyType, req.Message)
 	case "setStatus":
@@ -101,6 +104,7 @@ func (h *Hub) HandleExtensionUIRequest(sessionID string, req gateway.ExtensionUI
 			}
 			if sessionID == h.ActiveSessionID {
 				h.ExtStatus = b.ExtStatus
+				h.emitStateChanged()
 			}
 		}
 	case "setWidget":
@@ -112,6 +116,7 @@ func (h *Hub) HandleExtensionUIRequest(sessionID string, req gateway.ExtensionUI
 			}
 			if sessionID == h.ActiveSessionID {
 				h.ExtWidgets = b.ExtWidgets
+				h.emitStateChanged()
 			}
 		}
 	case "set_editor_text":
@@ -168,6 +173,8 @@ func (h *Hub) ApplySessionSnapshot(snap gateway.SessionSnapshot) {
 		h.Transcript = b.Transcript
 		h.TranscriptItems = b.Items()
 		h.SyncWatchedSession()
+		h.emitTimelineChanged()
+		h.emitStateChanged()
 	}
 	if wasRunning != b.LiveRunning {
 		h.emitSessionsChanged()
@@ -195,6 +202,7 @@ func (h *Hub) ApplySessionProgress(sessionID string, progress gateway.Transcript
 		if sessionID == h.ActiveSessionID && h.Transcript != nil {
 			h.Transcript.ApplyProgress(progress)
 			h.TranscriptItems = h.Transcript.Items()
+			h.emitStreamDelta()
 		}
 		return
 	}
@@ -206,6 +214,7 @@ func (h *Hub) ApplySessionProgress(sessionID string, progress gateway.Transcript
 	if sessionID == h.ActiveSessionID {
 		h.Transcript = b.Transcript
 		h.TranscriptItems = b.Items()
+		h.emitStreamDelta()
 	}
 }
 
@@ -289,6 +298,7 @@ func (h *Hub) LoadSessionHistory(sessionID string, force bool) {
 				}
 				if h.ActiveSessionID == sessionID {
 					h.LoadingSession = false
+					h.emitStateChanged()
 				}
 				return
 			}
@@ -320,6 +330,8 @@ func (h *Hub) LoadSessionHistory(sessionID string, force bool) {
 			if h.ActiveSessionID == sessionID {
 				h.LoadingSession = false
 				h.TranscriptItems = cur.Items()
+				h.emitTimelineChanged()
+				h.emitStateChanged()
 			}
 		})
 	}()

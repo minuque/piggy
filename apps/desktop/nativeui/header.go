@@ -1,83 +1,101 @@
 package nativeui
 
 import (
-	"fmt"
-
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-	"github.com/pig-agent/pig/apps/desktop/nativeui/session"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/theme"
 )
 
-func (w *Workbench) viewHeader(c *ui.Context, pal theme.Palette) {
-	t := c.Theme()
+func (w *Workbench) viewHeader(slotW func() float32) {
+	c := ui.Current()
 	bar := c.TitleBar()
-	h := max(bar.Height, float32(42))
 
-	toggleRight := w.toggleLeft(bar) + w.sidebar.ToggleWidth
-	leftPad := max(12, toggleRight+8-(framePad+w.sidebarSlotW+panelBorder))
-
-	ui.Row(c).Height(h).Padding(0, bar.Right+8, 0, leftPad).Gap(8).AlignItems(ui.Center).
-		BorderWidth(0, 0, 1, 0).BorderColor(t.Border).DragWindow().Children(func() {
-		title := "未选择会话"
-		if w.hub.Transcript != nil && w.hub.Transcript.Snapshot.Name != "" {
-			title = w.hub.Transcript.Snapshot.Name
-		} else {
-			for _, s := range w.hub.Sessions {
-				if s.ID == w.hub.ActiveSessionID {
-					title = w.hub.SessionTitle(s)
-					break
-				}
-			}
-		}
-
-		ui.Row(c).Gap(6).Grow(1).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, title).FontWeight(600).FontSize(13.5).MaxLines(1)
-			if w.hub.ActiveSessionID != "" {
-				ui.Text(c, "· "+session.ProjectName(w.hub.ActiveCwd())).FontSize(12).TextColor(t.TextMuted).MaxLines(1)
-			}
+	ui.Row().Style(
+		style.Height(func() style.Length { return style.Px(max(bar.Get().Height, float32(42))) }),
+		style.Padding(func() style.Edges {
+			b := bar.Get()
+			toggleRight := w.toggleLeft(b) + w.sidebar.ToggleWidth.Get()
+			leftPad := max(float32(12), toggleRight+8-(framePad+slotW()+panelBorder))
+			return style.Pad(0, b.Right+8, 0, leftPad)
+		}),
+		style.Gap(8),
+		style.Align(style.Center),
+		style.BorderColor(style.Palette.Border),
+		style.BorderWidth(0, 0, 1, 0),
+	).DragWindow().Children(func() {
+		ui.Row().Style(style.Gap(6), style.Grow(1), style.Align(style.Center)).Children(func() {
+			ui.Text(w.headerTitle).Style(style.FontWeight(600), style.FontSize(13.5), style.MaxLines(1))
+			ui.Show(func() bool { return w.activeSessionID.Get() != "" }, func() {
+				ui.Text(func() string { return "· " + w.headerCwd.Get() }).Style(style.FontSize(12), style.TextColor(style.Palette.TextMuted), style.MaxLines(1))
+			})
 		})
 
-		if w.hub.CurrentPhase() == "turn" {
-			ui.Row(c).Padding(3, 8).Gap(6).Radius(999).Background(pal.CyanSubtle).AlignItems(ui.Center).Children(func() {
-				ui.Box(c).Size(6, 6).Radius(3).Background(pal.Cyan)
-				ui.Text(c, "生成中").FontSize(11.5).TextColor(pal.Cyan).FontWeight(500)
+		ui.Show(func() bool { return w.phase.Get() == "turn" }, func() {
+			ui.Row().Style(
+				style.Padding(3, 8),
+				style.Gap(6),
+				style.Radius(999),
+				style.Background(theme.CyanSubtle),
+				style.Align(style.Center),
+			).Children(func() {
+				ui.Box().Style(style.Width(6), style.Height(6), style.Radius(3), style.Background(theme.Cyan))
+				ui.Text("生成中").Style(style.FontSize(11.5), style.TextColor(theme.Cyan), style.FontWeight(500))
 			})
-		}
+		})
 
-		if w.showMetrics {
-			metric := fmt.Sprintf("Heap %.1fMB · Sys %.1fMB · %.1fms", w.heapMB, w.sysMB, w.lastFrameMs)
-			ui.Text(c, metric).FontSize(11).TextColor(t.TextMuted)
-		}
+		ui.Show(func() bool { return w.showMetrics.Get() && w.metricsText.Get() != "" }, func() {
+			ui.Text(w.metricsText).Style(style.FontSize(11), style.TextColor(style.Palette.TextMuted))
+		})
 
-		theme.WindowControls(c, w.window)
+		theme.WindowControls(w.window)
 	})
 }
 
-func (w *Workbench) viewBanners(c *ui.Context, pal theme.Palette) {
-	t := c.Theme()
-	if w.hub.ConnError != "" {
-		ui.Row(c).Padding(8, 16).Gap(8).AlignItems(ui.Center).Background(pal.DangerSubtle).
-			BorderWidth(0, 0, 1, 0).BorderColor(t.Border).Children(func() {
-			ui.Text(c, w.hub.ConnError).FontSize(12.5).TextColor(pal.DangerSolid).Grow(1)
-			if theme.IconButton(c, "rotate-cw", "重试").Key("banner-retry").Clicked() {
+func (w *Workbench) viewBanners() {
+	ui.Show(func() bool { return w.connError.Get() != "" }, func() {
+		ui.Row().Style(
+			style.Padding(8, 16),
+			style.Gap(8),
+			style.Align(style.Center),
+			style.Background(theme.DangerSubtle),
+			style.BorderColor(style.Palette.Border),
+			style.BorderWidth(0, 0, 1, 0),
+		).Children(func() {
+			ui.Text(w.connError).Style(style.FontSize(12.5), style.TextColor(theme.DangerSolid), style.Grow(1))
+			theme.IconButton("rotate-cw", "重试").Key("banner-retry").OnClick(func() {
 				w.Start()
-			}
+			})
 		})
-	}
+	})
 
-	if w.noticeText != "" {
-		bg := pal.StatusBarBg
-		fg := t.Text
-		if w.noticeKind == "error" {
-			bg = pal.DangerSubtle
-			fg = pal.DangerSolid
-		}
-		ui.Row(c).Padding(6, 16).Gap(8).AlignItems(ui.Center).Background(bg).
-			BorderWidth(0, 0, 1, 0).BorderColor(t.Border).Children(func() {
-			ui.Text(c, w.noticeText).FontSize(12.5).TextColor(fg).Grow(1)
-			if theme.IconButton(c, "x", "关闭").Key("banner-close").Clicked() {
-				w.noticeText = ""
-			}
+	ui.Show(func() bool { return w.noticeText.Get() != "" }, func() {
+		isErr := func() bool { return w.noticeKind.Get() == "error" }
+		ui.Row().Style(
+			style.Padding(6, 16),
+			style.Gap(8),
+			style.Align(style.Center),
+			style.BorderColor(style.Palette.Border),
+			style.BorderWidth(0, 0, 1, 0),
+			style.Background(func() style.Color {
+				if isErr() {
+					return theme.DangerSubtle
+				}
+				return theme.StatusBarBg
+			}),
+		).Children(func() {
+			ui.Text(w.noticeText).Style(
+				style.FontSize(12.5),
+				style.Grow(1),
+				style.TextColor(func() style.Color {
+					if isErr() {
+						return theme.DangerSolid
+					}
+					return style.Palette.Text
+				}),
+			)
+			theme.IconButton("x", "关闭").Key("banner-close").OnClick(func() {
+				w.noticeText.Set("")
+			})
 		})
-	}
+	})
 }

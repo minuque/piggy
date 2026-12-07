@@ -1,6 +1,9 @@
 package theme
 
-import "github.com/egoist/mygo/ui"
+import (
+	s "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+)
 
 type WindowActions struct {
 	Minimize       func()
@@ -8,19 +11,19 @@ type WindowActions struct {
 	Close          func()
 }
 
-func WindowControls(c *ui.Context, w *WindowActions) {
+func WindowControls(w *WindowActions) {
 	if w == nil {
 		return
 	}
-	ui.Toolbar(c, func() {
-		if IconButton(c, "minus", "最小化").Key("window-minimize").Clicked() {
+	ui.Toolbar(func() {
+		IconButton("minus", "最小化").Key("window-minimize").OnClick(func() {
 			w.Minimize()
-		}
-		if IconButton(c, "square", "最大化").Key("window-maximize").Clicked() {
+		})
+		IconButton("square", "最大化").Key("window-maximize").OnClick(func() {
 			w.ToggleMaximize()
-		}
-		if IconButton(c, "x", "关闭窗口").Key("window-close").Clicked() {
+		})
+		IconButton("x", "关闭窗口").Key("window-close").OnClick(func() {
 			w.Close()
-		}
-	}).Label("窗口").Padding(0).Shrink(0)
+		})
+	}).Label("窗口").Style(s.Padding(0), s.NoShrink(true))
 }

@@ -33,11 +33,14 @@ func (h *Hub) SelectSession(sessionID string) {
 	alreadyAttached := b.Attached
 	h.LoadingSession = !b.HistoryReady && len(h.TranscriptItems) == 0
 	h.Attaching = !alreadyAttached
+	h.emitTimelineChanged()
 	h.emitSessionsChanged()
+	h.emitStateChanged()
 
 	if h.Client == nil {
 		h.LoadingSession = false
 		h.Attaching = false
+		h.emitStateChanged()
 		return
 	}
 
@@ -74,6 +77,7 @@ func (h *Hub) SelectSession(sessionID string) {
 					h.Attaching = false
 					h.Notify("error", "打开会话失败："+err.Error())
 					h.SyncWatchedSession()
+					h.emitStateChanged()
 				}
 			})
 			return
@@ -112,6 +116,7 @@ func (h *Hub) CreateSession(cwd string) {
 		}
 	}
 	h.LoadingSession = true
+	h.emitStateChanged()
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 		defer cancel()
@@ -122,6 +127,7 @@ func (h *Hub) CreateSession(cwd string) {
 		if err != nil {
 			h.RunUI(func() {
 				h.LoadingSession = false
+				h.emitStateChanged()
 				h.Notify("error", "创建会话失败："+err.Error())
 			})
 			return
@@ -170,6 +176,7 @@ func (h *Hub) RenameSession(id, name string) {
 				h.Transcript.Snapshot.Name = trimmed
 			}
 			h.emitSessionsChanged()
+			h.emitStateChanged()
 		})
 	}()
 }
@@ -234,6 +241,8 @@ func (h *Hub) DeleteSession(id string, onDeleted func(id string)) {
 				h.ActiveSessionID = ""
 				h.SyncActiveFromBucket()
 				h.SyncWatchedSession()
+				h.emitTimelineChanged()
+				h.emitStateChanged()
 			}
 			h.SyncCloseGuard()
 			if onDeleted != nil {
@@ -252,6 +261,7 @@ func (h *Hub) RemoveExtDialog(id string) {
 		}
 	}
 	h.ExtDialogs = filtered
+	h.emitStateChanged()
 }
 
 func (h *Hub) RespondExtDialog(d *PendingExtensionDialog, resp gateway.ExtensionUIResponse) {

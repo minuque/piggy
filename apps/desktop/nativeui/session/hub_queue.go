@@ -67,6 +67,7 @@ func (h *Hub) EnqueuePrompt(sessionID, text, batch string, atts []StagedAttachme
 		AttachmentBatch: batch,
 		Attachments:     slices.Clone(atts),
 	})
+	h.emitStateChanged()
 }
 
 func (h *Hub) RemoveQueuedPrompt(sessionID, queueID string, discard bool) *PendingPrompt {
@@ -85,6 +86,7 @@ func (h *Hub) RemoveQueuedPrompt(sessionID, queueID string, discard bool) *Pendi
 					_ = h.Client.DiscardAttachments(ctx, batch)
 				}(removed.AttachmentBatch)
 			}
+			h.emitStateChanged()
 			return &removed
 		}
 	}
@@ -101,6 +103,7 @@ func (h *Hub) DrainNextQueuedPrompt(sessionID string) {
 	}
 	next := b.QueuedPrompts[0]
 	b.QueuedPrompts = b.QueuedPrompts[1:]
+	h.emitStateChanged()
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
@@ -133,6 +136,7 @@ func (h *Hub) StartEditQueuedPrompt(sessionID, queueID string) {
 			h.Draft = item.Text
 			h.emitComposerReset()
 			h.SaveActiveToBucket()
+			h.emitStateChanged()
 			return
 		}
 	}
@@ -146,6 +150,7 @@ func (h *Hub) CancelEditQueuedPrompt() {
 	h.Draft = ""
 	h.emitComposerReset()
 	h.SaveActiveToBucket()
+	h.emitStateChanged()
 }
 
 func (h *Hub) SteerQueuedPrompt(sessionID, queueID string) {
@@ -207,6 +212,7 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 		h.Draft = ""
 		h.emitComposerReset()
 		h.SaveActiveToBucket()
+		h.emitStateChanged()
 		if h.CurrentPhase() == "idle" {
 			h.DrainNextQueuedPrompt(sessionID)
 		}
@@ -254,6 +260,7 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 		h.EnqueuePrompt(sessionID, msg, batch, stagedAtts)
 		return
 	}
+	h.emitScrollToEnd()
 
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)

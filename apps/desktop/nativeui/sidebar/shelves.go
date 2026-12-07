@@ -4,179 +4,246 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/gateway"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/session"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/theme"
 )
 
-func viewShelves(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, working, settled []gateway.SessionMetadata) {
-	t := c.Theme()
-	ui.Column(c).FillWidth().Padding(4, 8).Gap(3).
-		BorderWidth(1, 0, 0, 0).BorderColor(pal.BorderSubtle).Children(func() {
-		if len(working) > 0 {
-			c.Key("shelf-working")
-			cp := ui.CollapsibleBase(c, &st.WorkingExpanded)
-			shelfTrigger(c, pal, cp.Trigger, "工作中", len(working), st.WorkingExpanded, pal.Cyan)
-			cp.Panel(func() {
-				ui.Column(c).FillWidth().Gap(3).Children(func() {
-					for _, s := range working {
-						viewShelfSessionRow(c, pal, st, hub, s, false)
+func viewShelves(st *State, hub *session.Hub) {
+	ui.Column().Style(
+		style.Width(style.Fill),
+		style.Padding(4, 8),
+		style.Gap(3),
+		style.BorderColor(theme.BorderSubtle),
+		style.BorderWidth(1, 0, 0, 0),
+	).Children(func() {
+		ui.Show(func() bool { return len(st.WorkingSig.Get()) > 0 }, func() {
+			cp := ui.CollapsibleBase(st.WorkingExpanded)
+			shelfTrigger(cp.Trigger, "工作中", func() int { return len(st.WorkingSig.Get()) }, st.WorkingExpanded, theme.Cyan)
+			cp.Panel(func(panel ui.Element) {
+				panel.Style(style.Width(style.Fill))
+				ui.Column().Style(style.Width(style.Fill), style.Gap(3)).Children(func() {
+					ui.For(st.WorkingSig, func(s gateway.SessionMetadata) string { return s.ID }, func(s gateway.SessionMetadata) {
+						viewShelfSessionRow(st, hub, s, false)
+					})
+				})
+			})
+		})
+
+		cp := ui.CollapsibleBase(st.SettledExpanded)
+		shelfTrigger(cp.Trigger, "已完成", func() int { return len(st.SettledSig.Get()) }, st.SettledExpanded, style.Palette.TextMuted.Alpha(0.5))
+		cp.Panel(func(panel ui.Element) {
+			panel.Style(style.Width(style.Fill))
+			ui.Dynamic(func() {
+				settled := st.SettledSig.Get()
+				if len(settled) == 0 {
+					ui.Text("暂无已完成会话").Style(style.FontSize(11.5), style.TextColor(style.Palette.TextMuted), style.Padding(6, 10))
+					return
+				}
+				limit := min(len(settled), 10)
+				ui.Column().Style(style.Width(style.Fill), style.Gap(3)).Children(func() {
+					for _, s := range settled[:limit] {
+						viewShelfSessionRow(st, hub, s, true)
+					}
+					if len(settled) > limit {
+						ui.Textf("还有 %d 个已完成会话，可用搜索查找", len(settled)-limit).
+							Style(style.FontSize(11.5), style.TextColor(style.Palette.TextMuted), style.Padding(6, 10))
 					}
 				})
-			}).FillWidth()
-		}
-
-		c.Key("shelf-settled")
-		cp := ui.CollapsibleBase(c, &st.SettledExpanded)
-		shelfTrigger(c, pal, cp.Trigger, "已完成", len(settled), st.SettledExpanded, t.TextMuted.Alpha(0.5))
-		cp.Panel(func() {
-			if len(settled) == 0 {
-				ui.Text(c, "暂无已完成会话").FontSize(11.5).TextColor(t.TextMuted).Padding(6, 10)
-				return
-			}
-			limit := min(len(settled), 10)
-			ui.Column(c).FillWidth().Gap(3).Children(func() {
-				for _, s := range settled[:limit] {
-					viewShelfSessionRow(c, pal, st, hub, s, true)
-				}
-				if len(settled) > limit {
-					ui.Text(c, fmt.Sprintf("还有 %d 个已完成会话，可用搜索查找", len(settled)-limit)).
-						FontSize(11.5).TextColor(t.TextMuted).Padding(6, 10)
-				}
 			})
-		}).FillWidth()
-	})
-}
-
-func shelfTrigger(c *ui.Context, pal theme.Palette, tr ui.Element, label string, count int, expanded bool, dot ui.Color) {
-	t := c.Theme()
-	tr.Label(fmt.Sprintf("%s %d", label, count)).FillWidth().Height(rowHeight).Padding(0, 6, 0, 10).
-		Gap(8).Radius(8).AlignItems(ui.Center).Cursor(ui.CursorPointer)
-	tr.Draw(func(p *ui.Painter, r ui.Rect) {
-		if tr.Hovered() {
-			p.Fill(r, pal.HoverBg, 8)
-		}
-	})
-	tr.Children(func() {
-		ui.Box(c).Size(7, 7).Radius(4).Background(dot)
-		ui.Text(c, label).FontSize(12).FontWeight(500).TextColor(t.TextMuted).Grow(1)
-		ui.Text(c, fmt.Sprintf("%d", count)).FontSize(11.5).TextColor(t.TextMuted)
-		arrow := "chevron-right"
-		if expanded {
-			arrow = "chevron-down"
-		}
-		ui.Row(c).Size(24, 24).Justify(ui.Center).AlignItems(ui.Center).Children(func() {
-			theme.GlyphFor(c, tr, arrow, 15, t.TextMuted)
 		})
 	})
 }
 
-func viewShelfSessionRow(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, s gateway.SessionMetadata, settled bool) {
-	t := c.Theme()
-	title := hub.SessionTitle(s)
-	isActive := s.ID == hub.ActiveSessionID
-	bg := ui.Transparent
-	if isActive {
-		bg = pal.SelectedBg
-	}
-	row := ui.Row(c).Key("shelf-item:"+s.ID).FillWidth().Height(rowHeight).Padding(0, 6, 0, 10).Radius(8).
-		Background(bg).Gap(8).AlignItems(ui.Center).Cursor(ui.CursorPointer)
-	row.Draw(func(p *ui.Painter, r ui.Rect) {
-		if !isActive && row.Hovered() {
-			p.Fill(r, pal.HoverBg, 8)
-		}
-	})
-	row.ContextMenu(func(m *ui.Menu) {
-		if settled {
-			if m.Item("移回进行中").Chosen() {
-				hub.ToggleArchiveSession(s.ID)
-			}
-		} else {
-			if m.Item("标记完成").Chosen() {
-				hub.ToggleArchiveSession(s.ID)
-			}
-		}
-		if m.Item("重命名").Chosen() {
-			st.RenamingSessionID = s.ID
-			st.RenameDraft = title
-		}
-		m.Separator()
-		if m.Item("删除会话").Chosen() {
-			st.PendingDeleteID = s.ID
-		}
-	})
-	row.Children(func() {
-		dot := t.TextMuted
-		if !settled && hub.IsSessionRunning(s.ID) {
-			dot = pal.Cyan
-		}
-		ui.Box(c).Size(7, 7).Radius(4).Background(dot)
-		txt := ui.Text(c, title).FontSize(13).MaxLines(1).Grow(1).TextColor(t.TextMuted)
-		if isActive {
-			txt.FontWeight(600).TextColor(t.Text)
-		}
-		if settled && (isActive || row.Hovered()) {
-			ui.Toolbar(c, func() {
-				if rowAction(c, "rotate-cw", "移回进行中").Key("restore:" + s.ID).Clicked() {
-					hub.ToggleArchiveSession(s.ID)
+func shelfTrigger(tr ui.Element, label string, countFn func() int, expanded *ui.Signal[bool], dot style.Color) {
+	tr.Label(func() string { return fmt.Sprintf("%s %d", label, countFn()) }).
+		Style(
+			style.Width(style.Fill),
+			style.Height(rowHeight),
+			style.Padding(0, 6, 0, 10),
+			style.Gap(8),
+			style.Radius(8),
+			style.Align(style.Center),
+			style.Cursor(style.CursorPointer),
+			style.Hover(style.Background(theme.HoverBg)),
+		)
+	tr.Children(func() {
+		ui.Box().Style(style.Width(7), style.Height(7), style.Radius(4), style.Background(dot))
+		ui.Text(label).Style(style.FontSize(12), style.FontWeight(500), style.TextColor(style.Palette.TextMuted), style.Grow(1))
+		ui.Text(func() string { return fmt.Sprintf("%d", countFn()) }).Style(style.FontSize(11.5), style.TextColor(style.Palette.TextMuted))
+		ui.Row().Style(style.Width(24), style.Height(24), style.Justify(style.Center), style.Align(style.Center)).Children(func() {
+			theme.GlyphForFunc(tr, func() string {
+				if expanded.Get() {
+					return "chevron-down"
 				}
-			}).Label("会话操作").Padding(0).Shrink(0)
-		}
+				return "chevron-right"
+			}, 15, func() style.Color { return style.Palette.TextMuted })
+		})
 	})
-	if row.Clicked() {
-		hub.SelectSession(s.ID)
-	}
 }
 
-func viewFooter(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, totalSessions int, act Actions) {
-	t := c.Theme()
-	ui.Row(c).Padding(6).Gap(8).AlignItems(ui.Center).
-		BorderWidth(1, 0, 0, 0).BorderColor(pal.BorderSubtle).Children(func() {
-		dotColor := t.Success
-		statusText := fmt.Sprintf("%d 个会话", totalSessions)
-		if !hub.Connected {
-			dotColor = t.TextMuted
-			statusText = "未连接"
-			if hub.Connecting {
-				dotColor = pal.Cyan
-				statusText = "连接中…"
-			} else if hub.ConnError != "" {
-				dotColor = pal.DangerSolid
-			}
-		}
+func viewShelfSessionRow(st *State, hub *session.Hub, s gateway.SessionMetadata, settled bool) {
+	title := hub.SessionTitle(s)
+	hovered := ui.NewSignal(false)
+	isActive := func() bool { return st.ActiveSel.Is(s.ID) }
 
-		displayName := strings.TrimSpace(hub.Prefs.UserName)
-		if displayName == "" {
-			displayName = "Pig"
+	row := ui.Row().Key("shelf-item:"+s.ID).Style(
+		style.Width(style.Fill),
+		style.Height(rowHeight),
+		style.Padding(0, 6, 0, 10),
+		style.Radius(8),
+		style.Gap(8),
+		style.Align(style.Center),
+		style.Cursor(style.CursorPointer),
+		style.Hover(style.Background(theme.HoverBg)),
+		style.Background(func() style.Color {
+			if isActive() {
+				return theme.SelectedBg
+			}
+			return style.Transparent
+		}),
+	).OnHover(hovered.Set)
+
+	row.ContextMenu(func(m *ui.Menu) {
+		if settled {
+			m.Item("移回进行中").OnClick(func() {
+				hub.ToggleArchiveSession(s.ID)
+			})
+		} else {
+			m.Item("标记完成").OnClick(func() {
+				hub.ToggleArchiveSession(s.ID)
+			})
 		}
-		avatarText := ProjectMonogram(displayName)
-		if r := []rune(avatarText); len(r) > 1 {
-			avatarText = string(r[:1])
+		m.Item("重命名").OnClick(func() {
+			st.RenamingSessionID.Set(s.ID)
+			st.RenameDraft.Set(title)
+		})
+		m.Separator()
+		m.Item("删除会话").Danger().OnClick(func() {
+			st.PendingDeleteID.Set(s.ID)
+		})
+	})
+
+	row.Children(func() {
+		dot := style.Palette.TextMuted
+		if !settled && hub.IsSessionRunning(s.ID) {
+			dot = theme.Cyan
+		}
+		ui.Box().Style(style.Width(7), style.Height(7), style.Radius(4), style.Background(dot))
+		ui.Text(title).Style(
+			style.FontSize(13),
+			style.MaxLines(1),
+			style.Grow(1),
+			style.TextColor(func() style.Color {
+				if isActive() {
+					return style.Palette.Text
+				}
+				return style.Palette.TextMuted
+			}),
+			style.FontWeight(func() style.Weight {
+				if isActive() {
+					return style.Semibold
+				}
+				return style.Regular
+			}),
+		)
+		if settled {
+			ui.Show(func() bool { return isActive() || hovered.Get() }, func() {
+				ui.Toolbar(func() {
+					rowAction("rotate-cw", "移回进行中").Key("restore:" + s.ID).OnClick(func() {
+						hub.ToggleArchiveSession(s.ID)
+					})
+				}).Label("会话操作").Style(style.Padding(0), style.NoShrink(true))
+			})
+		}
+	})
+	row.OnClick(func() {
+		hub.SelectSession(s.ID)
+	})
+}
+
+func viewFooter(st *State, hub *session.Hub, act Actions) {
+	ui.Row().Style(
+		style.Padding(6),
+		style.Gap(8),
+		style.Align(style.Center),
+		style.BorderColor(theme.BorderSubtle),
+		style.BorderWidth(1, 0, 0, 0),
+	).Children(func() {
+		displayName := func() string {
+			name := strings.TrimSpace(st.UserNameSig.Get())
+			if name == "" {
+				return "Pig"
+			}
+			return name
+		}
+		statusText := func() string {
+			if st.ConnectedSig.Get() {
+				return fmt.Sprintf("%d 个会话", st.RootCountSig.Get())
+			}
+			if st.ConnectingSig.Get() {
+				return "连接中…"
+			}
+			return "未连接"
+		}
+		dotColor := func() style.Color {
+			if st.ConnectedSig.Get() {
+				return style.Palette.Success
+			}
+			if st.ConnectingSig.Get() {
+				return theme.Cyan
+			}
+			if st.ConnErrorSig.Get() != "" {
+				return theme.DangerSolid
+			}
+			return style.Palette.TextMuted
 		}
 
 		var profileBtn ui.Element
-		profileLabel := displayName + " · " + statusText
-		ui.Toolbar(c, func() {
-			profileBtn = ui.Button(c, "").Key("profile-menu").Label(profileLabel).Tooltip(profileLabel)
+		profileLabel := func() string { return displayName() + " · " + statusText() }
+		ui.Toolbar(func() {
+			profileBtn = ui.Button("").Key("profile-menu").Label(profileLabel).Tooltip(profileLabel).OnClick(func() {
+				st.ProfileMenuOpen.Set(!st.ProfileMenuOpen.Peek())
+			})
 			profileBtn.Children(func() {
-				ui.Box(c).Size(24, 24).Children(func() {
-					ui.Row(c).Size(24, 24).Radius(12).Background(pal.SelectedBg).
-						Justify(ui.Center).AlignItems(ui.Center).Children(func() {
-						ui.Text(c, avatarText).FontSize(11).FontWeight(700).TextColor(t.Accent)
+				ui.Box().Style(style.Width(24), style.Height(24)).Children(func() {
+					ui.Row().Style(
+						style.Width(24),
+						style.Height(24),
+						style.Radius(12),
+						style.Background(theme.SelectedBg),
+						style.Justify(style.Center),
+						style.Align(style.Center),
+					).Children(func() {
+						ui.Text(func() string {
+							avatarText := ProjectMonogram(displayName())
+							if r := []rune(avatarText); len(r) > 1 {
+								return string(r[:1])
+							}
+							return avatarText
+						}).Style(style.FontSize(11), style.FontWeight(700), style.TextColor(style.Palette.Accent))
 					})
-					ui.Box(c).Absolute().Right(-1).Bottom(-1).Size(9, 9).Radius(5).
-						Background(dotColor).Border(2, pal.SidebarBg)
+					ui.Box().Style(
+						style.Position(style.Absolute),
+						style.Right(-1),
+						style.Bottom(-1),
+						style.Width(9),
+						style.Height(9),
+						style.Radius(5),
+						style.Background(dotColor),
+						style.BorderWidth(2),
+						style.BorderColor(theme.SidebarBg),
+					)
 				})
 			})
-		}).Label("账户").Padding(0).Shrink(0)
-		ui.Spacer(c)
-		if profileBtn.Clicked() {
-			st.ProfileMenuOpen = !st.ProfileMenuOpen
-		}
-		ui.Popover(c, profileBtn, &st.ProfileMenuOpen, func() {
-			ui.Column(c).Width(200).Padding(8).Gap(4).Children(func() {
-				ui.Text(c, "外观主题").FontSize(11).TextColor(t.TextMuted).Padding(2, 6)
+		}).Label("账户").Style(style.Padding(0), style.NoShrink(true))
+		ui.Spacer()
+
+		ui.Popover(profileBtn, st.ProfileMenuOpen, func(panel ui.Element) {
+			ui.Column().Style(style.Width(200), style.Padding(8), style.Gap(4)).Children(func() {
+				ui.Text("外观主题").Style(style.FontSize(11), style.TextColor(style.Palette.TextMuted), style.Padding(2, 6))
 				for _, item := range []struct {
 					label string
 					val   string
@@ -187,125 +254,166 @@ func viewFooter(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, t
 					{"深色", "dark", 2},
 				} {
 					it := item
-					if ui.Button(c, it.label).Key("prof-theme:"+it.val).FillWidth().Padding(4, 8).Clicked() {
+					ui.Button(it.label).Key("prof-theme:"+it.val).Style(style.Width(style.Fill), style.Padding(4, 8)).OnClick(func() {
 						if act.SetTheme != nil {
 							act.SetTheme(it.val, it.ov)
 						}
-						st.ProfileMenuOpen = false
-					}
+						st.ProfileMenuOpen.Set(false)
+					})
 				}
-				if !hub.Connected && !hub.Connecting && act.Reconnect != nil {
-					if ui.Button(c, "重新连接网关").Key("prof-reconnect").FillWidth().Padding(4, 8).Clicked() {
-						st.ProfileMenuOpen = false
+				ui.Show(func() bool {
+					return !st.ConnectedSig.Get() && !st.ConnectingSig.Get() && act.Reconnect != nil
+				}, func() {
+					ui.Button("重新连接网关").Key("prof-reconnect").Style(style.Width(style.Fill), style.Padding(4, 8)).OnClick(func() {
+						st.ProfileMenuOpen.Set(false)
 						act.Reconnect()
-					}
-				}
+					})
+				})
 			})
 		})
 
-		ui.Toolbar(c, func() {
+		ui.Toolbar(func() {
 			if act.HasPickDirectory && act.PickAndCreate != nil {
-				if theme.IconButton(c, "folder-plus", "选择目录新建会话").Key("pick-dir").Clicked() {
+				theme.IconButton("folder-plus", "选择目录新建会话").Key("pick-dir").OnClick(func() {
 					act.PickAndCreate()
-				}
+				})
 			}
-			if theme.IconButton(c, "settings", "设置").Key("open-settings").Clicked() {
+			theme.IconButton("settings", "设置").Key("open-settings").OnClick(func() {
 				if act.OpenSettings != nil {
 					act.OpenSettings()
 				}
-			}
-		}).Label("侧栏操作").Padding(0).Shrink(0)
+			})
+		}).Label("侧栏操作").Style(style.Padding(0), style.NoShrink(true))
 	})
 }
 
-func ViewSearchModal(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub) {
-	t := c.Theme()
-	results := SearchableSessions(hub, st.SearchModalQuery)
-	if st.SearchSelectedIdx >= len(results) {
-		st.SearchSelectedIdx = max(0, len(results)-1)
-	}
+func ViewSearchModal(st *State, hub *session.Hub) {
+	ui.Show(st.SearchModalOpen, func() {
+		resultsMemo := ui.NewMemoFunc(func() []gateway.SessionMetadata {
+			st.SessionsRev.Get()
+			return SearchableSessions(hub, st.SearchModalQuery.Get())
+		}, nil)
 
-	if c.Shortcut(0, ui.KeyEscape) {
-		st.SearchModalOpen = false
-		return
-	}
-	if len(results) > 0 {
-		if c.Shortcut(0, ui.KeyDown) {
-			st.SearchSelectedIdx = (st.SearchSelectedIdx + 1) % len(results)
-		}
-		if c.Shortcut(0, ui.KeyUp) {
-			st.SearchSelectedIdx = (st.SearchSelectedIdx - 1 + len(results)) % len(results)
-		}
-	}
-
-	overlay := ui.Column(c).Key("search-overlay").Absolute().Fill().
-		Background(ui.RGBA(0, 0, 0, 0.35)).AlignItems(ui.Center).Justify(ui.Start).Padding(72, 24)
-	overlay.Children(func() {
-		panel := ui.Column(c).Key("search-dialog").Width(520).MaxHeight(460).Padding(12, 14).Gap(8).Radius(12).
-			Background(pal.SurfaceCard).Border(1, t.Border)
-		panel.Children(func() {
-			ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-				c.Key("search-modal-input")
-				in := ui.TextInput(c, &st.SearchModalQuery).
-					Placeholder("搜索会话和项目…").Label("搜索会话弹层").Grow(1).AutoFocus()
-				if in.Changed() {
-					st.SearchSelectedIdx = 0
-				}
-				if in.Submitted() && len(results) > 0 {
-					st.OpenFromSearch(results[st.SearchSelectedIdx].ID, hub)
-					return
-				}
-				ui.Toolbar(c, func() {
-					if theme.IconButton(c, "x", "关闭").Key("close-search-modal").Clicked() {
-						st.SearchModalOpen = false
-					}
-				}).Label("搜索").Padding(0).Shrink(0)
-			})
-
-			if len(results) == 0 {
-				msg := "没有匹配的会话"
-				if strings.TrimSpace(st.SearchModalQuery) != "" {
-					msg = fmt.Sprintf("没有匹配「%s」的会话", strings.TrimSpace(st.SearchModalQuery))
-				}
-				ui.Text(c, msg).FontSize(12.5).TextColor(t.TextMuted).Padding(16, 8)
-				return
+		ui.Shortcut(0, ui.KeyEscape, func() {
+			st.SearchModalOpen.Set(false)
+		})
+		ui.Shortcut(0, ui.KeyDown, func() {
+			results := resultsMemo.Peek()
+			if len(results) > 0 {
+				st.SearchSelectedIdx.Set((st.SearchSelectedIdx.Peek() + 1) % len(results))
 			}
+		})
+		ui.Shortcut(0, ui.KeyUp, func() {
+			results := resultsMemo.Peek()
+			if len(results) > 0 {
+				st.SearchSelectedIdx.Set((st.SearchSelectedIdx.Peek() - 1 + len(results)) % len(results))
+			}
+		})
 
-			ui.Scroll(c).MaxHeight(360).FillWidth().Children(func() {
-				ui.Column(c).FillWidth().Gap(2).Children(func() {
-					for idx, s := range results {
-						i := idx
-						sess := s
-						selected := i == st.SearchSelectedIdx
-						bg := ui.Transparent
-						if selected {
-							bg = pal.SelectedBg
-						}
-						_, isArchived := hub.Archives[sess.ID]
-						item := ui.Row(c).Key("sr:"+sess.ID).FillWidth().Padding(7, 10).Radius(8).
-							Background(bg).Gap(8).AlignItems(ui.Center).Cursor(ui.CursorPointer)
-						item.Draw(func(p *ui.Painter, r ui.Rect) {
-							if !selected && item.Hovered() {
-								p.Fill(r, pal.HoverBg, 8)
+		overlay := ui.Column().Key("search-overlay").Style(
+			style.Position(style.Absolute),
+			style.Width(style.Fill),
+			style.Height(style.Fill),
+			style.Background(style.RGBA(0, 0, 0, 0.35)),
+			style.Align(style.Center),
+			style.Justify(style.Start),
+			style.Padding(72, 24),
+			style.ZIndex(40),
+		)
+		overlay.Children(func() {
+			panel := ui.Column().Key("search-dialog").Style(
+				style.Width(520),
+				style.MaxHeight(460),
+				style.Padding(12, 14),
+				style.Gap(8),
+				style.Radius(12),
+				style.Background(theme.SurfaceCard),
+				style.BorderWidth(1),
+				style.BorderColor(style.Palette.Border),
+			)
+			panel.Children(func() {
+				ui.Row().Style(style.Gap(8), style.Align(style.Center)).Children(func() {
+					ui.TextInput(st.SearchModalQuery).
+						Placeholder("搜索会话和项目…").
+						OnChange(func() {
+							st.SearchSelectedIdx.Set(0)
+						}).
+						OnSubmit(func() {
+							results := resultsMemo.Peek()
+							if len(results) > 0 {
+								idx := min(max(st.SearchSelectedIdx.Peek(), 0), len(results)-1)
+								st.OpenFromSearch(results[idx].ID, hub)
 							}
+						}).
+						Key("search-modal-input").
+						Label("搜索会话弹层").
+						Style(style.Grow(1)).
+						AutoFocus()
+					ui.Toolbar(func() {
+						theme.IconButton("x", "关闭").Key("close-search-modal").OnClick(func() {
+							st.SearchModalOpen.Set(false)
 						})
-						item.Children(func() {
-							ui.Text(c, ProjectMonogram(session.ProjectName(sess.Cwd))).FontSize(10).FontWeight(700).
-								TextColor(t.TextMuted).Padding(1, 4).Radius(4).Background(t.Surface)
-							ui.Column(c).Gap(1).Grow(1).Children(func() {
-								ui.Text(c, hub.SessionTitle(sess)).FontSize(13).FontWeight(500).MaxLines(1)
-								ui.Text(c, session.ProjectName(sess.Cwd)).FontSize(11).TextColor(t.TextMuted).MaxLines(1)
+					}).Label("搜索").Style(style.Padding(0), style.NoShrink(true))
+				})
+
+				ui.Show(func() bool { return len(resultsMemo.Get()) == 0 }, func() {
+					ui.Text(func() string {
+						q := strings.TrimSpace(st.SearchModalQuery.Get())
+						if q != "" {
+							return fmt.Sprintf("没有匹配「%s」的会话", q)
+						}
+						return "没有匹配的会话"
+					}).Style(style.FontSize(12.5), style.TextColor(style.Palette.TextMuted), style.Padding(16, 8))
+				}, func() {
+					ui.ScrollView().Style(style.MaxHeight(360), style.Width(style.Fill)).Children(func() {
+						ui.Column().Style(style.Width(style.Fill), style.Gap(2)).Children(func() {
+							ui.Dynamic(func() {
+								results := resultsMemo.Get()
+								for idx, s := range results {
+									i := idx
+									sess := s
+									_, isArchived := hub.Archives[sess.ID]
+									item := ui.Row().Key("sr:"+sess.ID).Style(
+										style.Width(style.Fill),
+										style.Padding(7, 10),
+										style.Radius(8),
+										style.Gap(8),
+										style.Align(style.Center),
+										style.Cursor(style.CursorPointer),
+										style.Hover(style.Background(theme.HoverBg)),
+										style.Background(func() style.Color {
+											if st.SearchSelectedIdx.Get() == i {
+												return theme.SelectedBg
+											}
+											return style.Transparent
+										}),
+									)
+									item.Children(func() {
+										ui.Text(ProjectMonogram(session.ProjectName(sess.Cwd))).Style(
+											style.FontSize(10),
+											style.FontWeight(700),
+											style.TextColor(style.Palette.TextMuted),
+											style.Padding(1, 4),
+											style.Radius(4),
+											style.Background(style.Palette.Surface),
+										)
+										ui.Column().Style(style.Gap(1), style.Grow(1)).Children(func() {
+											ui.Text(hub.SessionTitle(sess)).Style(style.FontSize(13), style.FontWeight(500), style.MaxLines(1))
+											ui.Text(session.ProjectName(sess.Cwd)).Style(style.FontSize(11), style.TextColor(style.Palette.TextMuted), style.MaxLines(1))
+										})
+										if isArchived {
+											ui.Text("已完成").Style(style.FontSize(11), style.TextColor(style.Palette.TextMuted))
+										} else if hub.IsSessionRunning(sess.ID) {
+											ui.Text("工作中").Style(style.FontSize(11), style.TextColor(theme.Cyan))
+										}
+									})
+									item.OnClick(func() {
+										st.OpenFromSearch(sess.ID, hub)
+									})
+								}
 							})
-							if isArchived {
-								ui.Text(c, "已完成").FontSize(11).TextColor(t.TextMuted)
-							} else if hub.IsSessionRunning(sess.ID) {
-								ui.Text(c, "工作中").FontSize(11).TextColor(pal.Cyan)
-							}
 						})
-						if item.Clicked() {
-							st.OpenFromSearch(sess.ID, hub)
-						}
-					}
+					})
 				})
 			})
 		})

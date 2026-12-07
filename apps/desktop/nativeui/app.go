@@ -1,11 +1,13 @@
 package nativeui
 
 import (
+	"fmt"
 	"runtime"
 	"strings"
 	"time"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/board"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/composer"
@@ -40,6 +42,7 @@ type Workbench struct {
 	runtimeSetup  RuntimeSetupPort
 	updater       UpdaterPort
 
+	themeState *theme.ThemeState
 	hub        *session.Hub
 	sidebar    *sidebar.State
 	transcript *transcript.State
@@ -48,32 +51,39 @@ type Workbench struct {
 	settings   *settings.State
 	onboarding *onboarding.State
 
-	sidebarSlotW float32
-	noticeText   string
-	dockHeight   float32
-	noticeKind   string
-	frameCount   uint64
-	lastFrameAt  time.Time
-	lastFrameMs  float64
-	showMetrics  bool
-	memStatsAt   time.Time
-	heapMB       float64
-	sysMB        float64
+	noticeText      *ui.Signal[string]
+	noticeKind      *ui.Signal[string]
+	connError       *ui.Signal[string]
+	headerTitle     *ui.Signal[string]
+	headerCwd       *ui.Signal[string]
+	activeSessionID *ui.Signal[string]
+	phase           *ui.Signal[string]
+	showMetrics     *ui.Signal[bool]
+	metricsText     *ui.Signal[string]
 }
 
 func NewWorkbench(opts WorkbenchOptions) *Workbench {
 	w := &Workbench{
-		pickDirectory: opts.PickDirectory,
-		pickFiles:     opts.PickFiles,
-		openExternal:  opts.OpenExternal,
-		runtimeSetup:  opts.RuntimeSetup,
-		updater:       opts.Updater,
-		ownControls:   opts.WindowControls,
-		sidebar:       sidebar.NewState(),
-		composer:      composer.NewState(),
-		board:         board.NewState(),
-		onboarding:    onboarding.NewState(),
-		showMetrics:   true,
+		pickDirectory:   opts.PickDirectory,
+		pickFiles:       opts.PickFiles,
+		openExternal:    opts.OpenExternal,
+		runtimeSetup:    opts.RuntimeSetup,
+		updater:         opts.Updater,
+		ownControls:     opts.WindowControls,
+		themeState:      theme.NewThemeState(),
+		sidebar:         sidebar.NewState(),
+		composer:        composer.NewState(),
+		board:           board.NewState(),
+		onboarding:      onboarding.NewState(),
+		noticeText:      ui.NewSignal(""),
+		noticeKind:      ui.NewSignal(""),
+		connError:       ui.NewSignal(""),
+		headerTitle:     ui.NewSignal("未选择会话"),
+		headerCwd:       ui.NewSignal(""),
+		activeSessionID: ui.NewSignal(""),
+		phase:           ui.NewSignal("idle"),
+		showMetrics:     ui.NewSignal(true),
+		metricsText:     ui.NewSignal(""),
 	}
 	w.settings = settings.NewState(session.DefaultPreferences())
 	w.hub = session.NewHub(opts.Client, opts.DefaultCwd, session.HubHooks{
@@ -81,31 +91,95 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 		OnCloseGuard: opts.OnCloseGuard,
 		OnSessionsChange: func() {
 			w.sidebar.Rebuild(w.hub)
+			w.syncHeader()
 		},
 		OnActiveChange: func(_ string) {
 			if w.transcript != nil {
 				w.transcript.ResetScroll()
 			}
+			w.syncHeader()
 		},
 		OnTimelineChange: func() {
 			if w.transcript != nil {
-				w.transcript.InvalidateRows()
+				w.transcript.SyncRows(w.hub)
 			}
+			w.syncBoardAndComposer()
+			w.syncHeader()
+		},
+		OnStreamDelta: func() {
+			if w.transcript != nil {
+				w.transcript.SyncStream(w.hub)
+			}
+		},
+		OnStateChange: func() {
+			w.syncHubState()
 		},
 		OnComposerReset: func() {
 			w.composer.Reset(w.hub.Draft)
 		},
+		OnScrollToEnd: func() {
+			if w.transcript != nil {
+				w.transcript.ScrollToEnd()
+			}
+		},
 		ReadDraft: w.composer.Draft,
 		OnPrefsChange: func(p gateway.UserPreferences) {
 			w.settings.SyncPrefs(p)
+			w.syncThemePrefs()
+			w.sidebar.SyncStatus(w.hub)
+			w.composer.SyncHub(w.themeState, w.hub, w.board.LockedByExt.Peek())
 		},
 		OnNotice: func(kind, text string) {
-			w.noticeKind = kind
-			w.noticeText = text
+			w.noticeKind.Set(kind)
+			w.noticeText.Set(text)
 		},
 	})
 	w.transcript = transcript.NewState(w.hub, opts.OpenExternal)
+	w.syncThemePrefs()
 	return w
+}
+
+func (w *Workbench) syncThemePrefs() {
+	p := w.hub.Prefs
+	w.themeState.Sync(w.hub.ThemeOverride, theme.FontPrefs{
+		UIFont:   p.UIFont,
+		UISize:   p.UISize,
+		CodeFont: p.CodeFont,
+		CodeSize: p.CodeSize,
+	}, session.ChatMaxWidth(p.ChatWidth))
+}
+
+func (w *Workbench) syncHeader() {
+	title := "未选择会话"
+	if w.hub.Transcript != nil && w.hub.Transcript.Snapshot.Name != "" {
+		title = w.hub.Transcript.Snapshot.Name
+	} else {
+		for _, s := range w.hub.Sessions {
+			if s.ID == w.hub.ActiveSessionID {
+				title = w.hub.SessionTitle(s)
+				break
+			}
+		}
+	}
+	w.headerTitle.Set(title)
+	w.activeSessionID.Set(w.hub.ActiveSessionID)
+	w.headerCwd.Set(session.ProjectName(w.hub.ActiveCwd()))
+	w.phase.Set(w.hub.CurrentPhase())
+}
+
+func (w *Workbench) syncBoardAndComposer() {
+	w.board.SyncHub(w.hub)
+	w.composer.SyncHub(w.themeState, w.hub, w.board.LockedByExt.Peek())
+}
+
+func (w *Workbench) syncHubState() {
+	w.connError.Set(w.hub.ConnError)
+	w.sidebar.SyncStatus(w.hub)
+	if w.transcript != nil {
+		w.transcript.SyncStatus(w.hub)
+	}
+	w.syncBoardAndComposer()
+	w.syncHeader()
 }
 
 func (w *Workbench) AttachWindow(win *mygo.Window) {
@@ -123,6 +197,7 @@ func (w *Workbench) ConnectClient(client GatewayClient) {
 	w.runUI(func() {
 		w.AttachClient(client)
 		w.hub.Connecting = false
+		w.syncHubState()
 		w.Start()
 	})
 }
@@ -132,12 +207,14 @@ func (w *Workbench) SetBootError(msg string) {
 		w.hub.Connecting = false
 		w.hub.Connected = false
 		w.hub.ConnError = msg
+		w.syncHubState()
 	})
 }
 
 func (w *Workbench) SetBooting(booting bool) {
 	w.runUI(func() {
 		w.hub.Connecting = booting
+		w.syncHubState()
 	})
 }
 
@@ -149,7 +226,7 @@ func (w *Workbench) ShowOnboarding(status RuntimeStatus) {
 
 func (w *Workbench) UpdateRuntimeStatus(status RuntimeStatus) {
 	w.runUI(func() {
-		w.onboarding.Status = status
+		w.onboarding.UpdateStatus(status)
 	})
 }
 
@@ -218,44 +295,49 @@ func (w *Workbench) deleteSession(id string) {
 	})
 }
 
-func (w *Workbench) updateTelemetry() {
-	now := time.Now()
-	w.frameCount++
-	if !w.lastFrameAt.IsZero() {
-		dt := now.Sub(w.lastFrameAt)
-		if dt > 0 && dt < 2*time.Second {
-			w.lastFrameMs = float64(dt.Microseconds()) / 1000.0
-		}
-	}
-	w.lastFrameAt = now
-	if w.memStatsAt.IsZero() || now.Sub(w.memStatsAt) >= time.Second {
+func (w *Workbench) startTelemetry(c *ui.Context) {
+	var tick func()
+	var cancel func()
+	sample := func() {
 		var ms runtime.MemStats
 		runtime.ReadMemStats(&ms)
-		w.heapMB = float64(ms.HeapAlloc) / (1024 * 1024)
-		w.sysMB = float64(ms.Sys) / (1024 * 1024)
-		w.memStatsAt = now
+		heapMB := float64(ms.HeapAlloc) / (1024 * 1024)
+		sysMB := float64(ms.Sys) / (1024 * 1024)
+		w.metricsText.Set(fmt.Sprintf("Heap %.1fMB · Sys %.1fMB", heapMB, sysMB))
 	}
+	tick = func() {
+		if !w.showMetrics.Peek() {
+			return
+		}
+		sample()
+		cancel = c.After(2*time.Second, tick)
+	}
+	ui.Watch(w.showMetrics.Get, func(on, _ bool) {
+		if cancel != nil {
+			cancel()
+			cancel = nil
+		}
+		if on {
+			sample()
+			cancel = c.After(2*time.Second, tick)
+		}
+	})
+	ui.OnCleanup(func() {
+		if cancel != nil {
+			cancel()
+		}
+	})
 }
 
-func (w *Workbench) View(c *ui.Context) {
-	w.updateTelemetry()
-
-	dark := c.Theme().Dark
-	if w.hub.ThemeOverride == 1 {
-		dark = false
-	} else if w.hub.ThemeOverride == 2 {
-		dark = true
-	}
-	pal := theme.BuildPalette(dark, theme.FontPrefs{
-		UIFont:   w.hub.Prefs.UIFont,
-		UISize:   w.hub.Prefs.UISize,
-		CodeFont: w.hub.Prefs.CodeFont,
-		CodeSize: w.hub.Prefs.CodeSize,
+func (w *Workbench) View() {
+	c := ui.Current()
+	ui.Effect(func() {
+		w.themeState.Apply(c)
 	})
-	c.SetTheme(pal.Theme)
+	w.startTelemetry(c)
 
-	if w.onboarding.Active {
-		onboarding.View(c, pal, w.onboarding, onboarding.Actions{
+	ui.Show(w.onboarding.Active, func() {
+		onboarding.View(w.onboarding, onboarding.Actions{
 			Window:       w.window,
 			Port:         w.runtimeSetup,
 			RunUI:        w.runUI,
@@ -266,26 +348,20 @@ func (w *Workbench) View(c *ui.Context) {
 				} else {
 					w.hub.ThemeOverride = 2
 				}
+				w.syncThemePrefs()
 			},
 		})
-		return
-	}
-
-	w.handleGlobalShortcuts(c)
-
-	w.viewFrame(c, pal)
-
-	if w.sidebar.SearchModalOpen {
-		sidebar.ViewSearchModal(c, pal, w.sidebar, w.hub)
-	}
-
-	if w.settings.Open {
-		settings.View(c, pal, w.settings, w.hub, settings.Actions{
+	}, func() {
+		w.handleGlobalShortcuts()
+		w.viewFrame()
+		sidebar.ViewSearchModal(w.sidebar, w.hub)
+		settings.View(w.themeState, w.settings, w.hub, settings.Actions{
 			Updater:      w.updater,
-			ShowMetrics:  &w.showMetrics,
+			ShowMetrics:  w.showMetrics,
 			OpenExternal: w.openExternal,
+			OnThemePref:  w.syncThemePrefs,
 		})
-	}
+	})
 }
 
 const (
@@ -295,26 +371,53 @@ const (
 	toggleInset = 6
 )
 
-func (w *Workbench) viewFrame(c *ui.Context, pal theme.Palette) {
+func (w *Workbench) viewFrame() {
+	c := ui.Current()
 	sb := w.sidebar
 	bar := c.TitleBar()
-	frame := ui.Box(c).Key("app-frame").Fill().Background(pal.FrameBg)
-	target := float32(0)
-	if sb.Open {
-		target = sb.Width + framePad
+
+	slotAnim := ui.AnimateTo(func() float32 {
+		if sb.Open.Get() {
+			return sb.Width.Get() + framePad
+		}
+		return 0
+	}, ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut})
+
+	slotW := func() float32 {
+		if sb.ResizingSig.Get() {
+			if sb.Open.Get() {
+				return sb.Width.Get() + framePad
+			}
+			return 0
+		}
+		return slotAnim.Get()
 	}
-	slotW := frame.AnimateTo("sidebar-w", target, ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut})
-	if sb.Resizing() {
-		slotW = target
-	}
-	w.sidebarSlotW = slotW
+
+	frame := ui.Box().Key("app-frame").Style(
+		style.Width(style.Fill),
+		style.Height(style.Fill),
+		style.Background(theme.FrameBg),
+	)
 
 	frame.Children(func() {
-		ui.Row(c).Fill().AlignItems(ui.Stretch).Padding(framePad).Children(func() {
-			if slotW > 0.5 {
-				ui.Box(c).Key("sidebar-slot").Width(slotW).Shrink(0).FillHeight().Clip().Children(func() {
-					ui.Box(c).Width(sb.Width).FillHeight().Children(func() {
-						sidebar.View(c, pal, sb, w.hub, sidebar.Actions{
+		ui.Row().Style(
+			style.Width(style.Fill),
+			style.Height(style.Fill),
+			style.Align(style.Stretch),
+			style.Padding(framePad),
+		).Children(func() {
+			ui.Show(func() bool { return slotW() > 0.5 }, func() {
+				ui.Box().Key("sidebar-slot").Style(
+					style.Width(func() style.Length { return style.Px(slotW()) }),
+					style.NoShrink(true),
+					style.Height(style.Fill),
+					style.Overflow(style.Clip),
+				).Children(func() {
+					ui.Box().Style(
+						style.Width(func() style.Length { return style.Px(sb.Width.Get()) }),
+						style.Height(style.Fill),
+					).Children(func() {
+						sidebar.View(sb, w.hub, sidebar.Actions{
 							HasPickDirectory: w.pickDirectory != nil,
 							PickAndCreate:    w.pickAndCreateSession,
 							OpenSettings: func() {
@@ -324,42 +427,83 @@ func (w *Workbench) viewFrame(c *ui.Context, pal theme.Palette) {
 							SetTheme: func(val string, override int) {
 								w.hub.ThemeOverride = override
 								w.hub.Prefs.Theme = val
+								w.syncThemePrefs()
 								w.settings.PatchPreferences(w.hub, map[string]any{"theme": val})
 							},
 							DeleteSession: w.deleteSession,
 						})
 					})
 				})
-			}
-			w.viewMain(c, pal)
+			})
+			w.viewMain(slotW)
 		})
 
-		if sb.Open {
-			handle := ui.Box(c).Key("sidebar-resize").Absolute().Left(framePad + sb.Width).Top(0).Bottom(0).
-				Width(framePad).ZIndex(25).Cursor(ui.CursorResizeEW).Label("调整侧栏宽度")
-			if dx, _, ok := handle.Dragged(); ok {
-				sb.ResizeBy(dx)
-			}
-			if _, _, ended := handle.DragEnded(); ended && sb.Resizing() {
-				sb.EndResize()
-			}
-			if handle.DoubleClicked() {
-				sb.ResetWidth()
-			}
-		}
+		ui.Show(sb.Open, func() {
+			var dragging bool
+			var lastX float32
+			ui.Box().Key("sidebar-resize").Label("调整侧栏宽度").Style(
+				style.Position(style.Absolute),
+				style.Left(func() style.Length { return style.Px(framePad + sb.Width.Get()) }),
+				style.Top(0),
+				style.Bottom(0),
+				style.Width(framePad),
+				style.ZIndex(25),
+				style.Cursor(style.CursorResizeEW),
+			).OnPointer(func(ev ui.PointerEvent) {
+				switch ev.Kind {
+				case ui.PointerPress:
+					if ev.Clicks == 2 {
+						sb.ResetWidth()
+						return
+					}
+					dragging = true
+					lastX = ev.Window.X
+				case ui.PointerMove:
+					if dragging {
+						dx := ev.Window.X - lastX
+						lastX = ev.Window.X
+						sb.ResizeBy(dx)
+					}
+				case ui.PointerRelease, ui.PointerCancel:
+					if dragging {
+						dragging = false
+						if sb.Resizing() {
+							sb.EndResize()
+						}
+					}
+				}
+			})
+		})
 
-		icon, label := "panel-left-open", "展开侧栏"
-		if sb.Open {
-			icon, label = "panel-left-close", "收起侧栏"
-		}
-		c.Key("sidebar-toggle")
-		toggle := ui.Toolbar(c, func() {
-			if theme.IconButton(c, icon, label).Key("toggle-sidebar").Clicked() {
-				sb.Open = !sb.Open
-			}
-		}).Label("侧栏").Absolute().Left(w.toggleLeft(bar)).Top(framePad + panelBorder).
-			Height(max(bar.Height, 42)).ZIndex(30)
-		sb.ToggleWidth = toggle.Bounds().W
+		toggle := ui.Toolbar(func() {
+			theme.IconButtonFunc(
+				func() string {
+					if sb.Open.Get() {
+						return "panel-left-close"
+					}
+					return "panel-left-open"
+				},
+				func() string {
+					if sb.Open.Get() {
+						return "收起侧栏"
+					}
+					return "展开侧栏"
+				},
+				nil,
+			).Key("toggle-sidebar").OnClick(func() {
+				sb.Open.Set(!sb.Open.Peek())
+			})
+		}).Key("sidebar-toggle").Label("侧栏").Style(
+			style.Position(style.Absolute),
+			style.Left(func() style.Length { return style.Px(w.toggleLeft(bar.Get())) }),
+			style.Top(framePad+panelBorder),
+			style.Height(func() style.Length { return style.Px(max(bar.Get().Height, float32(42))) }),
+			style.ZIndex(30),
+		)
+		toggleSize := toggle.Size()
+		ui.Watch(func() float32 { return toggleSize.Get().Width }, func(val, _ float32) {
+			sb.ToggleWidth.Set(val)
+		})
 	})
 }
 
@@ -367,39 +511,63 @@ func (w *Workbench) toggleLeft(bar ui.TitleBar) float32 {
 	return framePad + panelBorder + bar.Left + toggleInset
 }
 
-func (w *Workbench) viewMain(c *ui.Context, pal theme.Palette) {
-	t := c.Theme()
-	ui.Column(c).Grow(1).FillHeight().Background(t.Background).Radius(12).Border(1, t.Border).Clip().Children(func() {
-		w.viewHeader(c, pal)
-		w.viewBanners(c, pal)
+func (w *Workbench) viewMain(slotW func() float32) {
+	ui.Column().Style(
+		style.Grow(1),
+		style.Height(style.Fill),
+		style.Background(style.Palette.Background),
+		style.Radius(12),
+		style.BorderWidth(1),
+		style.BorderColor(style.Palette.Border),
+		style.Overflow(style.Clip),
+	).Children(func() {
+		w.viewHeader(slotW)
+		w.viewBanners()
 
-		ui.Box(c).Grow(1).FillWidth().Children(func() {
-			transcript.View(c, pal, w.transcript, w.hub, w.dockHeight)
+		ui.Box().Style(style.Grow(1), style.Width(style.Fill)).Children(func() {
+			dockHeightSig := ui.NewSignal(float32(0))
+			transcript.View(w.themeState, w.transcript, w.hub, dockHeightSig.Get)
 
-			dock := ui.Column(c).Key("dock").Absolute().Left(0).Right(0).Bottom(0)
+			dock := ui.Column().Key("dock").Style(
+				style.Position(style.Absolute),
+				style.Left(0),
+				style.Right(0),
+				style.Bottom(0),
+			)
 			dock.Children(func() {
-				ui.Box(c).FillWidth().Height(dockFade).Gradient(t.Background.Alpha(0), t.Background, 180)
-				ui.Column(c).FillWidth().Background(t.Background).Children(func() {
-					activeBoard, ext := w.board.ActiveBoard(w.hub)
-					if activeBoard != nil {
-						board.View(c, pal, w.board, w.hub, activeBoard, ext)
-					} else if w.composer.Trigger != nil {
-						composer.ViewPopup(c, pal, w.composer, w.hub)
-					} else {
-						composer.ViewQueuedPrompts(c, pal, w.hub)
-					}
+				ui.Box().Style(
+					style.Width(style.Fill),
+					style.Height(dockFade),
+					ui.GradientFill(ui.LinearGradient{
+						Angle: 180,
+						From:  style.Palette.Background.Alpha(0),
+						To:    style.Palette.Background,
+					}),
+				)
+				ui.Column().Style(style.Width(style.Fill), style.Background(style.Palette.Background)).Children(func() {
+					ui.Show(w.board.HasActive, func() {
+						board.View(w.themeState, w.board, w.hub)
+					}, func() {
+						ui.Show(w.composer.HasTrigger, func() {
+							composer.ViewPopup(w.themeState, w.composer, w.hub)
+						}, func() {
+							composer.ViewQueuedPrompts(w.themeState, w.composer, w.hub)
+						})
+					})
 
-					board.ViewExtensionStatus(c, pal, w.hub)
-					composer.View(c, pal, w.composer, w.hub, activeBoard != nil && activeBoard.Source == "extension", composer.Actions{
+					board.ViewExtensionStatus(w.themeState, w.board, w.hub)
+					composer.View(w.themeState, w.composer, w.hub, composer.Actions{
 						HasPickFiles: w.pickFiles != nil,
 						PickFiles:    w.pickAndStageFiles,
 					})
 				})
 			})
-			if h := dock.Bounds().H; h > 0 && h != w.dockHeight {
-				w.dockHeight = h
-				c.Invalidate()
-			}
+			dockSize := dock.Size()
+			ui.Watch(func() float32 { return dockSize.Get().Height }, func(h, _ float32) {
+				if h > 0 {
+					dockHeightSig.Set(h)
+				}
+			})
 		})
 	})
 }
