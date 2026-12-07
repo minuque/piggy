@@ -667,5 +667,13 @@
       "deg": 90,
       "o": [12, 12]
     }
+  },
+  "star": {
+    "parts": [],
+    "fx": null
+  },
+  "star-filled": {
+    "parts": [],
+    "fx": null
   }
 }

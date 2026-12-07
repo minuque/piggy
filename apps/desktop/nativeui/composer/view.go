@@ -210,7 +210,7 @@ func shouldUseMultiline(pal theme.Palette, st *State, hub *session.Hub, maxW flo
 func viewSingleLinePill(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, streaming, disabled, lockedByExt bool, maxW float32, act Actions) {
 	t := c.Theme()
 	card := ui.Row(c).Key("composer-card").MaxWidth(maxW).FillWidth().
-		Padding(6, 8, 6, 8).Gap(6).Radius(28).
+		Padding(6, 8, 6, 8).Gap(6).Radius(24).
 		Background(pal.SurfaceCard).AlignItems(ui.Center)
 	if !disabled {
 		if dropped := card.DroppedFiles(); len(dropped) > 0 {
@@ -307,11 +307,10 @@ func buildComposerTextArea(c *ui.Context, pal theme.Palette, st *State, hub *ses
 	}
 
 	c.Key(fmt.Sprintf("composer-%d", st.ComposerKey))
-	area := ui.TextAreaBuffer(c, st.Buf).
+	area := ui.TextAreaBufferBase(c, st.Buf).
 		Placeholder(ph).
 		Label("消息输入框").
-		Border(0, ui.Transparent).
-		Background(ui.Transparent).
+		TextColor(c.Theme().Text).
 		FontSize(pal.UISize).
 		Disabled(disabled).
 		OnPaste(func(text string) bool {
@@ -371,7 +370,7 @@ func buildComposerTextArea(c *ui.Context, pal theme.Palette, st *State, hub *ses
 	if multiline {
 		area.Lines(2, 8).FillWidth().Padding(2, 2)
 	} else {
-		area.Lines(1, 1).Grow(1).MinWidth(0).Padding(4, 2)
+		area.Lines(1, 1).Grow(1).MinWidth(0).Padding(0, 4)
 	}
 	if st.RefocusInput {
 		st.RefocusInput = false

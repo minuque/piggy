@@ -1,7 +1,6 @@
 package composer
 
 import (
-	"fmt"
 	"strings"
 
 	"github.com/egoist/mygo/ui"
@@ -152,7 +151,7 @@ func viewModelGroupsList(c *ui.Context, pal theme.Palette, st *State, hub *sessi
 			}
 			if len(favs) > 0 {
 				ui.Row(c).FillWidth().Padding(4, 10, 2, 10).Gap(6).AlignItems(ui.Center).Children(func() {
-					theme.Glyph(c, "pin", 12, t.Accent)
+					theme.Glyph(c, "star-filled", 12, t.Accent)
 					ui.Text(c, "收藏").FontSize(11.5).FontWeight(600).TextColor(t.TextMuted)
 				})
 				for _, m := range favs {
@@ -164,8 +163,7 @@ func viewModelGroupsList(c *ui.Context, pal theme.Palette, st *State, hub *sessi
 				if gi > 0 || len(favs) > 0 {
 					topPad = 8
 				}
-				ui.Row(c).Key("pgrp:"+g.provider).FillWidth().Padding(topPad, 10, 3, 10).Gap(6).AlignItems(ui.Center).Children(func() {
-					theme.VendorLogo(c, g.provider, 13)
+				ui.Row(c).Key("pgrp:"+g.provider).FillWidth().Padding(topPad, 10, 3, 10).AlignItems(ui.Center).Children(func() {
 					ui.Text(c, theme.VendorDisplayName(g.provider)).FontSize(11.5).FontWeight(600).TextColor(t.TextMuted)
 				})
 				for _, m := range g.models {
@@ -187,31 +185,34 @@ func viewModelRow(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub,
 		rowBg = pal.SelectedBg
 	}
 
-	row := ui.Row(c).Key(prefix+keyID).FillWidth().Padding(7, 10).Radius(10).
-		Background(rowBg).Gap(10).AlignItems(ui.Center)
+	row := ui.Row(c).Key(prefix+keyID).FillWidth().Padding(7, 10).Radius(8).
+		Background(rowBg).Gap(8).AlignItems(ui.Center)
 	row.Draw(func(p *ui.Painter, r ui.Rect) {
 		if !active && row.Hovered() {
-			p.Fill(r, pal.HoverBg, 10)
+			p.Fill(r, pal.HoverBg, 8)
 		}
 	})
 	row.Children(func() {
-		pick := ui.Row(c).Key("pick:"+prefix+keyID).Grow(1).MinWidth(0).Gap(10).
+		pick := ui.Row(c).Key("pick:"+prefix+keyID).Grow(1).MinWidth(0).Gap(8).
 			AlignItems(ui.Center).Cursor(ui.CursorPointer).Label(keyID)
+		weight := 400
+		if active {
+			weight = 500
+		}
 		pick.Children(func() {
-			theme.VendorLogo(c, m.Provider, 20)
-			ui.Column(c).Grow(1).MinWidth(0).Gap(2).Children(func() {
-				ui.Text(c, modelDisplayTitle(&m, m.ID)).FontSize(pal.FontPx(13.5)).FontWeight(500).TextColor(t.Text).MaxLines(1)
-				ui.Text(c, modelSubtitle(m)).FontSize(pal.FontPx(11.5)).TextColor(t.TextMuted).MaxLines(1)
-			})
+			theme.VendorLogo(c, m.Provider, 16)
+			ui.Text(c, modelDisplayTitle(&m, m.ID)).FontSize(pal.FontPx(13)).FontWeight(weight).TextColor(t.Text).MaxLines(1).Grow(1)
 		})
 		if pick.Clicked() {
 			st.ModelMenuOpen = false
 			hub.SetModel(gateway.ModelRef{Provider: m.Provider, ID: m.ID})
 		}
 
+		favIcon := "star"
 		favCol := t.TextMuted.Alpha(0.55)
 		favLabel := "收藏模型"
 		if fav {
+			favIcon = "star-filled"
 			favCol = t.Accent
 			favLabel = "取消收藏"
 		}
@@ -223,7 +224,7 @@ func viewModelRow(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub,
 			}
 		})
 		favBtn.Children(func() {
-			theme.GlyphFor(c, favBtn, "pin", 13, favCol)
+			theme.GlyphFor(c, favBtn, favIcon, 13, favCol)
 		})
 		if favBtn.Clicked() {
 			hub.ToggleFavoriteModel(m.Provider, m.ID)
@@ -312,34 +313,6 @@ func modelDisplayTitle(meta *gateway.ModelMetadata, fallbackID string) string {
 		return meta.Name
 	}
 	return fallbackID
-}
-
-func modelSubtitle(m gateway.ModelMetadata) string {
-	parts := []string{theme.VendorDisplayName(m.Provider)}
-	if m.ContextWindow > 0 {
-		parts = append(parts, formatContextWindow(m.ContextWindow)+" context")
-	}
-	if m.Reasoning {
-		parts = append(parts, "推理")
-	}
-	if len(parts) == 1 && m.Name != "" && m.Name != m.ID {
-		parts = append(parts, m.ID)
-	}
-	return strings.Join(parts, " · ")
-}
-
-func formatContextWindow(tokens int) string {
-	if tokens >= 1_000_000 {
-		m := float64(tokens) / 1_000_000.0
-		if tokens%1_000_000 == 0 {
-			return fmt.Sprintf("%dM", tokens/1_000_000)
-		}
-		return fmt.Sprintf("%.1fM", m)
-	}
-	if tokens >= 1_000 {
-		return fmt.Sprintf("%dK", tokens/1_000)
-	}
-	return fmt.Sprintf("%d", tokens)
 }
 
 func thinkingShortLabel(level string) string {
