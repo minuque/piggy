@@ -240,7 +240,7 @@ func BuildTimelineRows(items []gateway.TranscriptItem, timings []gateway.TurnTim
 			emittedAssistant := false
 			flushText := func(final bool) {
 				text := textBuf.String()
-				if text == "" && !(final && !emittedAssistant && (it.Status == "streaming" || it.Status == "error" || it.Status == "aborted")) {
+				if text == "" && !(final && !emittedAssistant && (it.Status == "error" || it.Status == "aborted")) {
 					return
 				}
 				flushTools(false)
@@ -265,7 +265,7 @@ func BuildTimelineRows(items []gateway.TranscriptItem, timings []gateway.TurnTim
 				})
 				textBuf.Reset()
 			}
-			for _, part := range it.Content {
+			for partIdx, part := range it.Content {
 				switch part.Type {
 				case "thinking":
 					if strings.TrimSpace(part.Thinking) == "" {
@@ -275,7 +275,7 @@ func BuildTimelineRows(items []gateway.TranscriptItem, timings []gateway.TurnTim
 					pendingSteps = append(pendingSteps, ToolStep{
 						Kind:      "thinking",
 						Thinking:  part.Thinking,
-						Streaming: it.Status == "streaming",
+						Streaming: it.Status == "streaming" && i == len(items)-1 && !hasLaterContentPart(it.Content, partIdx),
 						StartedAt: it.Timestamp,
 					})
 					noteTime(it.Timestamp, it.Timestamp)
@@ -455,4 +455,23 @@ func BuildTimelineRows(items []gateway.TranscriptItem, timings []gateway.TurnTim
 	}
 	flushTools(livePhase)
 	return rows
+}
+
+func hasLaterContentPart(parts []gateway.ContentPart, idx int) bool {
+	for j := idx + 1; j < len(parts); j++ {
+		p := parts[j]
+		switch p.Type {
+		case "toolCall":
+			return true
+		case "text":
+			if p.Text != "" {
+				return true
+			}
+		case "thinking":
+			if strings.TrimSpace(p.Thinking) != "" {
+				return true
+			}
+		}
+	}
+	return false
 }

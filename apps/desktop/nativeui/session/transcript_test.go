@@ -130,3 +130,32 @@ func TestBuildTimelineRowsGroupingAndAskRecord(t *testing.T) {
 		t.Fatalf("unexpected ask record: %+v", rows[3].AskLines)
 	}
 }
+
+func TestBuildTimelineRowsStreamingThinkingNoDuplicateStatus(t *testing.T) {
+	thinkingOnly := []gateway.TranscriptItem{
+		{ID: "u1", Role: "user", Timestamp: 1000, Content: []gateway.ContentPart{{Type: "text", Text: "分析问题"}}},
+		{ID: "a1", Role: "assistant", Status: "streaming", Timestamp: 2000, Content: []gateway.ContentPart{{Type: "thinking", Thinking: "正在思考"}}},
+	}
+	rows := BuildTimelineRows(thinkingOnly, nil, nil, nil, true)
+	if len(rows) != 2 || rows[1].Role != "tools" || !rows[1].Live || rows[1].RunningLabel != "正在思考…" {
+		t.Fatalf("expected [user, live tools] without empty streaming assistant, got %+v", rows)
+	}
+
+	thinkingThenText := []gateway.TranscriptItem{
+		{ID: "u1", Role: "user", Timestamp: 1000, Content: []gateway.ContentPart{{Type: "text", Text: "分析问题"}}},
+		{
+			ID:        "a1",
+			Role:      "assistant",
+			Status:    "streaming",
+			Timestamp: 2000,
+			Content: []gateway.ContentPart{
+				{Type: "thinking", Thinking: "思考完毕"},
+				{Type: "text", Text: "结论如下"},
+			},
+		},
+	}
+	rows = BuildTimelineRows(thinkingThenText, nil, nil, nil, true)
+	if len(rows) != 3 || rows[1].Role != "tools" || rows[1].Live || rows[2].Role != "assistant" || !rows[2].Streaming {
+		t.Fatalf("expected [user, settled tools, streaming assistant], got %+v", rows)
+	}
+}
