@@ -1,13 +1,16 @@
 package transcript
 
 import (
+	"fmt"
 	"image/color"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown"
+	"github.com/pig-agent/pig/apps/desktop/nativeui/session"
 )
 
 func TestRenderMermaidCommonDiagramsAndTheme(t *testing.T) {
@@ -203,5 +206,114 @@ func TestMarkdownMermaidStreamingToggleAndFallback(t *testing.T) {
 	ttInvalid.Frame()
 	if err := ttInvalid.Click("查看源码"); err == nil {
 		t.Fatalf("invalid mermaid should fall back to default code block without diagram toggle")
+	}
+}
+
+func TestMarkdownMermaidDialectFences(t *testing.T) {
+	src := "4. 状态图：TUI 模式切换\n\n" +
+		"```statediagram\n" +
+		"stateDiagram-v2\n" +
+		"    state \"Default\" as DefaultMode\n" +
+		"    [*] --> DefaultMode\n" +
+		"    DefaultMode --> Compact: /ccstyle 选 compact\n" +
+		"    Compact --> DefaultMode: /ccstyle 选 on\n" +
+		"    DefaultMode --> Off: /ccstyle 选 off\n" +
+		"    Compact --> Off: /ccstyle 选 off\n" +
+		"    Off --> DefaultMode: /ccstyle 选 on\n" +
+		"    DefaultMode --> Fullscreen: --tui-mode fullscreen\n" +
+		"    Fullscreen --> DefaultMode: 退出全屏\n" +
+		"```\n\n" +
+		"5. 类图：渲染链路\n\n" +
+		"```classdiagram\n" +
+		"classDiagram\n" +
+		"    class MarkdownEnhance {\n" +
+		"        +protectFences(lines)\n" +
+		"        +collectFence(lines, i)\n" +
+		"        +framedSource(src, width)\n" +
+		"    }\n" +
+		"    class PiRenderer {\n" +
+		"        +renderMermaid(src)\n" +
+		"    }\n" +
+		"    class GrokMermaid {\n" +
+		"        +render(src)\n" +
+		"        +sourceBox(src)\n" +
+		"    }\n" +
+		"    MarkdownEnhance --> PiRenderer : 标准 fence\n" +
+		"    MarkdownEnhance --> GrokMermaid : 方言 fence\n" +
+		"```\n\n" +
+		"```statediagram\n" +
+		"[*] --> Ready\n" +
+		"Ready --> Done\n" +
+		"```\n"
+
+	st := NewState(nil, nil)
+	tt := ui.NewTester(func() {
+		markdown.View(src, &st.MDOpts)
+	}, 900, 900)
+	tt.Frame()
+
+	if len(st.mermaidCache) != 3 {
+		t.Fatalf("expected all 3 dialect mermaid fences to render and cache, got %d", len(st.mermaidCache))
+	}
+	for k, entry := range st.mermaidCache {
+		if entry.err != nil || entry.svg == nil {
+			t.Fatalf("dialect fence failed to render: key=%q err=%v", k, entry.err)
+		}
+		if unsup := entry.svg.Unsupported(); len(unsup) > 0 {
+			t.Fatalf("dialect fence produced unsupported SVG features %v", unsup)
+		}
+	}
+
+	reserved := NewState(nil, nil)
+	ttReserved := ui.NewTester(func() {
+		markdown.View("```statediagram\nstateDiagram-v2\n    [*] --> Default\n```\n", &reserved.MDOpts)
+	}, 800, 400)
+	ttReserved.Frame()
+	if !strings.Contains(strings.Join(ttReserved.Texts(), " "), "语法错误 · 第 2 行") {
+		t.Fatalf("expected syntax error badge for reserved state keyword, got texts=%v", ttReserved.Texts())
+	}
+}
+
+func TestTranscriptSmoothWheelScroll(t *testing.T) {
+	slots := make([]*RowSlot, 40)
+	for i := range slots {
+		slots[i] = newRowSlot(session.TimelineRow{
+			ID:   fmt.Sprintf("row-%d", i),
+			Role: "user",
+			Text: fmt.Sprintf("消息 #%d 内容用于验证平滑滚动", i),
+		})
+	}
+	rowsSig := ui.NewSignalFunc(slots, nil)
+	var list *ui.ListElement[*RowSlot, string]
+	tt := ui.NewTester(func() {
+		c := ui.Current()
+		list = ui.List(rowsSig, func(sl *RowSlot) string { return sl.ID }, func(sl *RowSlot, _ ui.ListRow) {
+			ui.Box().Style(style.Width(style.Fill), style.Height(48)).Children(func() {
+				ui.Text(sl.Row.Peek().Text)
+			})
+		}).Overscan(6).FollowEnd().Style(style.Width(style.Fill), style.Height(style.Fill))
+		attachSmoothWheel(c, list)
+	}, 600, 300)
+
+	tt.Frame()
+	if !list.AtEnd() {
+		t.Fatalf("expected list to start at end")
+	}
+
+	tt.Wheel(ui.Point{X: 300, Y: 150}, 0, -240, false, 0)
+	tt.Advance(32 * time.Millisecond)
+	midEnd := list.AtEnd()
+	tt.Advance(200 * time.Millisecond)
+	if list.AtEnd() {
+		t.Fatalf("expected wheel scroll up to move away from end (midEnd=%v)", midEnd)
+	}
+	if midEnd {
+		t.Fatalf("expected smooth wheel glide to already move off end within 32ms")
+	}
+
+	tt.Wheel(ui.Point{X: 300, Y: 150}, 0, 480, false, 0)
+	tt.Advance(250 * time.Millisecond)
+	if !list.AtEnd() {
+		t.Fatalf("expected smooth wheel scroll down to return to end")
 	}
 }

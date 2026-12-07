@@ -68,6 +68,7 @@ type State struct {
 	HistoryError  *ui.Signal[string]
 	ActivityLabel *ui.Signal[string]
 	listEl        *ui.ListElement[*RowSlot, string]
+	stopWheel     func()
 	slotsByID     map[string]*RowSlot
 	slots         []*RowSlot
 	lastSlot      *RowSlot
@@ -100,16 +101,9 @@ func NewState(hub *session.Hub, openExternal func(string)) *State {
 		mermaidCache:  make(map[string]mermaidEntry),
 		mdFontRev:     ui.NewSignal(uint64(0)),
 	}
-	mermaidHandler := func(b *markdown.CodeBlockView) {
-		st.viewMermaidCodeBlock(b)
-	}
 	st.MDOpts = markdown.Options{
 		ShareSelection: true,
-		Code: map[string]func(b *markdown.CodeBlockView){
-			"mermaid": mermaidHandler,
-			"Mermaid": mermaidHandler,
-			"MERMAID": mermaidHandler,
-		},
+		CodeBlock:      st.viewCodeBlock,
 		Reveal: &markdown.Reveal{
 			Unit:    markdown.ByWord,
 			CatchUp: 220 * time.Millisecond,
@@ -144,6 +138,10 @@ func (s *State) ResetScroll() {
 	s.lastSrcLen = 0
 	s.lastItemID = ""
 	s.lastItemParts = 0
+	if s.stopWheel != nil {
+		s.stopWheel()
+	}
+	s.stopWheel = nil
 	s.listEl = nil
 	s.RowsSig.Set(nil)
 	s.SessionEpoch.Update(func(v uint64) uint64 { return v + 1 })
@@ -156,6 +154,9 @@ func (s *State) HoldPlace() {
 }
 
 func (s *State) ScrollToEnd() {
+	if s.stopWheel != nil {
+		s.stopWheel()
+	}
 	if s.listEl != nil {
 		s.listEl.ScrollToEnd()
 	}

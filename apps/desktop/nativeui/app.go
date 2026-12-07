@@ -543,7 +543,7 @@ func (w *Workbench) viewMain(slotW func() float32) {
 						From:  style.Palette.Background.Alpha(0),
 						To:    style.Palette.Background,
 					}),
-				)
+				).PassThrough(true)
 				ui.Column().Style(style.Width(style.Fill), style.Background(style.Palette.Background)).Children(func() {
 					ui.Show(w.board.HasActive, func() {
 						board.View(w.themeState, w.board, w.hub)

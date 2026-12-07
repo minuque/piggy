@@ -2,6 +2,7 @@ package transcript
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"math"
 	"strconv"
@@ -26,6 +27,73 @@ const (
 	mermaidColorMixPrefix = "color-mix(in srgb,var(--_a) "
 	mermaidColorMixSuffix = "%,var(--_bg))"
 )
+
+var mermaidDialectHeaders = map[string]string{
+	"mermaid":            "",
+	"mmd":                "",
+	"flowchart":          "flowchart TD",
+	"flowchart-v2":       "flowchart TD",
+	"flowchart-elk":      "flowchart-elk TD",
+	"graph":              "graph TD",
+	"sequencediagram":    "sequenceDiagram",
+	"sequence":           "sequenceDiagram",
+	"statediagram":       "stateDiagram-v2",
+	"statediagram-v2":    "stateDiagram-v2",
+	"classdiagram":       "classDiagram",
+	"classdiagram-v2":    "classDiagram",
+	"erdiagram":          "erDiagram",
+	"gantt":              "gantt",
+	"pie":                "pie",
+	"mindmap":            "mindmap",
+	"gitgraph":           "gitGraph",
+	"timeline":           "timeline",
+	"journey":            "journey",
+	"quadrantchart":      "quadrantChart",
+	"requirementdiagram": "requirementDiagram",
+	"requirement":        "requirementDiagram",
+	"sankey":             "sankey-beta",
+	"sankey-beta":        "sankey-beta",
+	"xychart":            "xychart-beta",
+	"xychart-beta":       "xychart-beta",
+	"block-beta":         "block-beta",
+	"packet-beta":        "packet-beta",
+	"kanban":             "kanban",
+	"architecture":       "architecture-beta",
+	"architecture-beta":  "architecture-beta",
+	"c4context":          "C4Context",
+	"c4container":        "C4Container",
+	"c4component":        "C4Component",
+	"c4dynamic":          "C4Dynamic",
+	"c4deployment":       "C4Deployment",
+	"radar":              "radar-beta",
+	"radar-beta":         "radar-beta",
+	"treemap":            "treemap-beta",
+	"treemap-beta":       "treemap-beta",
+	"treeview":           "treeView-beta",
+	"treeview-beta":      "treeView-beta",
+	"venn":               "venn-beta",
+	"venn-beta":          "venn-beta",
+	"wardley":            "wardley-beta",
+	"wardley-beta":       "wardley-beta",
+	"ishikawa":           "ishikawa-beta",
+	"ishikawa-beta":      "ishikawa-beta",
+	"railroad":           "railroad-beta",
+	"railroad-beta":      "railroad-beta",
+	"cynefin":            "cynefin-beta",
+	"cynefin-beta":       "cynefin-beta",
+	"usecase":            "usecase-beta",
+	"usecase-beta":       "usecase-beta",
+	"swimlane":           "swimlane-beta",
+	"swimlane-beta":      "swimlane-beta",
+	"agentflow":          "agentflow-beta",
+	"agentflow-beta":     "agentflow-beta",
+	"eventmodeling":      "eventmodeling",
+}
+
+func isMermaidLanguage(lang string) bool {
+	_, ok := mermaidDialectHeaders[strings.ToLower(strings.TrimSpace(lang))]
+	return ok
+}
 
 type mermaidPalette struct {
 	bg         string
@@ -66,25 +134,45 @@ var (
 
 type mermaidEntry struct {
 	svg *ui.SVG
-	ok  bool
+	err error
 }
 
-func (s *State) renderMermaid(code string) (*ui.SVG, bool) {
+func (s *State) viewCodeBlock(b *markdown.CodeBlockView) {
+	if isMermaidLanguage(b.Language) {
+		s.viewMermaidCodeBlock(b)
+		return
+	}
+	markdown.DefaultCodeBlock(b)
+}
+
+func (s *State) renderMermaid(lang, code string) (*ui.SVG, error) {
 	trimmed := strings.TrimSpace(code)
 	if trimmed == "" {
-		return nil, false
+		return nil, nil
 	}
-	key := trimmed + "\x00" + s.mdUIFont + "\x00" + s.mdCodeFont
+	normLang := strings.ToLower(strings.TrimSpace(lang))
+	key := normLang + "\x00" + trimmed + "\x00" + s.mdUIFont + "\x00" + s.mdCodeFont
 	if entry, found := s.mermaidCache[key]; found {
-		return entry.svg, entry.ok
+		return entry.svg, entry.err
 	}
-	svgDoc, err := renderMermaidSVG(trimmed, s.mdUIFont, s.mdCodeFont)
-	entry := mermaidEntry{svg: svgDoc, ok: err == nil && svgDoc != nil}
+	source := normalizeMermaidSource(normLang, trimmed)
+	svgDoc, err := renderMermaidSVG(source, s.mdUIFont, s.mdCodeFont)
+	entry := mermaidEntry{svg: svgDoc, err: err}
 	if len(s.mermaidCache) >= mermaidCacheMaxSize {
 		clear(s.mermaidCache)
 	}
 	s.mermaidCache[key] = entry
-	return entry.svg, entry.ok
+	return entry.svg, entry.err
+}
+
+func normalizeMermaidSource(normLang, source string) string {
+	if pele.Supports(source) {
+		return source
+	}
+	if header := mermaidDialectHeaders[normLang]; header != "" {
+		return header + "\n" + source
+	}
+	return source
 }
 
 func renderMermaidSVG(source, uiFont, codeFont string) (*ui.SVG, error) {
@@ -217,8 +305,12 @@ func (s *State) viewMermaidCodeBlock(b *markdown.CodeBlockView) {
 			return
 		}
 		_ = s.mdFontRev.Get()
-		svgDoc, ok := s.renderMermaid(b.Code())
-		if !ok {
+		svgDoc, err := s.renderMermaid(b.Language, b.Code())
+		if err != nil || svgDoc == nil {
+			if err != nil {
+				viewMermaidErrorBlock(b, err)
+				return
+			}
 			markdown.DefaultCodeBlock(b)
 			return
 		}
@@ -226,7 +318,54 @@ func (s *State) viewMermaidCodeBlock(b *markdown.CodeBlockView) {
 	})
 }
 
+func formatMermaidError(err error) (string, string) {
+	var pe *pele.Error
+	if errors.As(err, &pe) && pe.Line > 0 {
+		return fmt.Sprintf("语法错误 · 第 %d 行", pe.Line), pe.Error()
+	}
+	return "渲染失败", err.Error()
+}
+
+func viewMermaidErrorBlock(b *markdown.CodeBlockView, err error) {
+	langLabel := b.Language
+	if langLabel == "" {
+		langLabel = "mermaid"
+	}
+	badge, detail := formatMermaidError(err)
+	ui.Column().Style(
+		style.Width(style.Fill),
+		style.Background(theme.CodeSurfaceBg),
+		style.BorderWidth(1),
+		style.BorderColor(theme.BorderSubtle),
+		style.Radius(8),
+		style.Overflow(style.Clip),
+	).Role(ui.RoleGroup).Label("Mermaid 源码").Children(func() {
+		ui.Row().Style(
+			style.Width(style.Fill),
+			style.Align(style.Center),
+			style.Padding(5, 8, 5, 12),
+			style.Gap(8),
+		).Children(func() {
+			ui.Text(langLabel).Style(
+				style.FontSize(11.5),
+				style.TextColor(style.Palette.TextMuted),
+			).Unselectable()
+			ui.Text(badge).Style(
+				style.FontSize(11.5),
+				style.TextColor(theme.DangerSolid),
+			).Unselectable().Tooltip(detail)
+			ui.Spacer()
+			b.CopyButton()
+		})
+		b.Body()
+	})
+}
+
 func viewMermaidCard(b *markdown.CodeBlockView, svgDoc *ui.SVG, showSource *ui.Signal[bool]) {
+	langLabel := b.Language
+	if langLabel == "" {
+		langLabel = "mermaid"
+	}
 	box := ui.Column().Style(
 		style.Width(style.Fill),
 		style.Background(theme.SurfaceCard),
@@ -246,7 +385,7 @@ func viewMermaidCard(b *markdown.CodeBlockView, svgDoc *ui.SVG, showSource *ui.S
 			style.BorderColor(theme.BorderSubtle),
 			style.Background(theme.CodeSurfaceBg),
 		).Children(func() {
-			ui.Text("mermaid").Style(
+			ui.Text(langLabel).Style(
 				style.FontSize(11.5),
 				style.TextColor(style.Palette.TextMuted),
 			).Unselectable()
