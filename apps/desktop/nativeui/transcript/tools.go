@@ -7,13 +7,26 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/plugins/loading"
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/session"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/theme"
 )
+
+func formatStepDuration(ms int64) string {
+	if ms <= 0 {
+		return ""
+	}
+	if ms < 1000 {
+		return fmt.Sprintf("%dms", ms)
+	}
+	return session.FormatDurationShort(ms)
+}
+
+func viewAccordionRule() {
+	ui.Box().Style(style.Width(style.Fill), style.Height(1), style.Background(theme.BorderSubtle), style.NoShrink(true))
+}
 
 func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlot) {
 	open := ui.NewSignal(isExpanded(hub, slot.ID))
@@ -88,6 +101,7 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 				}).
 				Style(
 					style.AlignSelf(style.Start),
+					style.MaxWidth(style.Fill),
 					style.Align(style.Center),
 					style.Gap(6),
 					style.Padding(2, 0),
@@ -108,6 +122,8 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 				}).Style(
 					style.Font(ts.MonoFont),
 					style.FontSize(ts.CodeSize),
+					style.SingleLine(true),
+					style.MinWidth(0),
 				)
 				ui.Show(func() bool { return slot.Row.Get().Added > 0 }, func() {
 					viewDiffChip(ts, func() string { return fmt.Sprintf("+%d", slot.Row.Get().Added) }, style.Palette.Success, theme.SuccessSubtle)
@@ -119,6 +135,7 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 					ui.Text(durationText).Style(
 						style.Font(ts.MonoFont),
 						style.FontSize(func() float32 { return max(10, ts.CodeSize.Get()-0.5) }),
+						style.NoShrink(true),
 					)
 				})
 				theme.MutedGlyphForFunc(tr, func() string { return chevron(open.Get()) }, 14)
@@ -138,17 +155,31 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 						})
 						return
 					}
-					ui.Row().Style(style.Width(style.Fill), style.Align(style.Stretch), style.Padding(2, 0, 2, 4), style.Gap(10)).Children(func() {
-						ui.Box().Style(style.Width(1), style.Background(theme.BorderSubtle), style.NoShrink(true))
-						ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(4)).Children(func() {
-							for idx, step := range row.Steps {
-								if step.Kind == "thinking" {
-									viewThoughtStep(ts, st, hub, fmt.Sprintf("%s:th:%d", row.ID, idx), step)
-								} else if step.Tool != nil {
-									viewToolStep(ts, st, hub, fmt.Sprintf("%s:tl:%d", row.ID, idx), step.Tool)
+					acc := ui.AccordionBase()
+					acc.Root.Style(
+						style.Width(style.Fill),
+						style.Radius(8),
+						style.Background(theme.SurfaceCard),
+						style.BorderWidth(1),
+						style.BorderColor(style.Palette.Border),
+						style.Overflow(style.Clip),
+					).Children(func() {
+						rendered := 0
+						for idx, step := range row.Steps {
+							if step.Kind == "thinking" {
+								if rendered > 0 {
+									viewAccordionRule()
 								}
+								viewThoughtStep(acc, ts, st, hub, fmt.Sprintf("%s:th:%d", row.ID, idx), step)
+								rendered++
+							} else if step.Tool != nil {
+								if rendered > 0 {
+									viewAccordionRule()
+								}
+								viewToolStep(acc, ts, st, hub, fmt.Sprintf("%s:tl:%d", row.ID, idx), step.Tool)
+								rendered++
 							}
-						})
+						}
 					})
 				})
 			})
@@ -189,9 +220,9 @@ func thinkingDisplayText(step session.ToolStep) string {
 	return ""
 }
 
-func viewThoughtStep(ts *theme.ThemeState, st *State, hub *session.Hub, key string, step session.ToolStep) {
+func viewThoughtStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hub *session.Hub, key string, step session.ToolStep) {
 	if step.Redacted && strings.TrimSpace(step.Thinking) == "" {
-		ui.Row().Style(style.AlignSelf(style.Start), style.Align(style.Center), style.Gap(6), style.Padding(3, 8)).Children(func() {
+		ui.Row().Style(style.Width(style.Fill), style.Align(style.Center), style.Gap(8), style.Padding(8, 12)).Children(func() {
 			ui.Text("思考过程（已加密）").Style(
 				style.Font(ts.MonoFont),
 				style.FontSize(ts.CodeSize),
@@ -205,17 +236,23 @@ func viewThoughtStep(ts *theme.ThemeState, st *State, hub *session.Hub, key stri
 		initOpen = hub.ExpandedThinking[key]
 	}
 	open := ui.NewSignal(initOpen)
-	cp := ui.CollapsibleBase(open)
+	lbl := "思考过程"
+	if step.Streaming {
+		lbl = "正在思考…"
+	} else if step.StartedAt > 0 && step.EndedAt > step.StartedAt {
+		lbl = "思考 " + formatStepDuration(step.EndedAt-step.StartedAt)
+	}
+	cp := acc.Item(open)
 	tr := cp.Trigger.
 		Key("th:" + key).
+		Label(lbl).
 		Style(
-			style.AlignSelf(style.Start),
+			style.Width(style.Fill),
 			style.Align(style.Center),
-			style.Gap(6),
-			style.Padding(3, 8),
+			style.Gap(8),
+			style.Padding(8, 12),
 			style.Cursor(style.CursorPointer),
-			style.TextColor(style.Palette.TextMuted),
-			style.Hover(style.TextColor(style.Palette.Text)),
+			style.Hover(style.Background(theme.HoverBg)),
 		).
 		OnChange(func() {
 			st.HoldPlace()
@@ -224,19 +261,26 @@ func viewThoughtStep(ts *theme.ThemeState, st *State, hub *session.Hub, key stri
 			}
 		})
 	tr.Children(func() {
-		lbl := "思考过程"
-		if step.Streaming {
-			lbl = "正在思考…"
-		}
 		ui.Text(lbl).Style(
 			style.Font(ts.MonoFont),
 			style.FontSize(ts.CodeSize),
-			style.FontWeight(500),
+			style.TextColor(func() style.Color {
+				if open.Get() {
+					return style.Palette.Text
+				}
+				return style.Palette.TextMuted
+			}),
+			style.SingleLine(true),
+			style.Grow(1),
+			style.MinWidth(0),
 		)
+		if step.Streaming {
+			loading.Ring(loading.Options{Size: 12, Color: theme.Cyan})
+		}
 		theme.MutedGlyphForFunc(tr, func() string { return chevron(open.Get()) }, 14)
 	})
 	cp.Panel(func(panel ui.Element) {
-		panel.Style(style.Width(style.Fill), style.Padding(2, 0, 2, 8))
+		panel.Style(style.Width(style.Fill), style.Padding(0, 12, 10, 12))
 		viewThoughtQuote(ts, step.Thinking)
 	})
 }
@@ -283,7 +327,7 @@ func clip(s string, n int) string {
 	return s[:cut] + "\n…（已截断显示）"
 }
 
-func viewToolStep(ts *theme.ThemeState, st *State, hub *session.Hub, key string, entry *session.ToolCallEntry) {
+func viewToolStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hub *session.Hub, key string, entry *session.ToolCallEntry) {
 	detailKey := "step:" + key
 	open := ui.NewSignal(isExpanded(hub, detailKey))
 	verb := entry.Verb
@@ -297,16 +341,19 @@ func viewToolStep(ts *theme.ThemeState, st *State, hub *session.Hub, key string,
 			summary = compactJSON(entry.Input)
 		}
 	}
-	cp := ui.CollapsibleBase(open)
+	var stepDur string
+	if !entry.Running && entry.StartedAt > 0 && entry.EndedAt > entry.StartedAt {
+		stepDur = formatStepDuration(entry.EndedAt - entry.StartedAt)
+	}
+	cp := acc.Item(open)
 	tr := cp.Trigger.
 		Key(detailKey).
 		Label(strings.TrimSpace(verb + " " + summary)).
 		Style(
 			style.Width(style.Fill),
 			style.Align(style.Center),
-			style.Gap(6),
-			style.Padding(4, 8),
-			style.Radius(6),
+			style.Gap(10),
+			style.Padding(8, 12),
 			style.Cursor(style.CursorPointer),
 			style.Hover(style.Background(theme.HoverBg)),
 		).
@@ -315,6 +362,12 @@ func viewToolStep(ts *theme.ThemeState, st *State, hub *session.Hub, key string,
 			setExpanded(hub, detailKey, open.Peek())
 		})
 	tr.Children(func() {
+		titleColor := func() style.Color {
+			if open.Get() {
+				return style.Palette.Text
+			}
+			return style.Palette.TextMuted
+		}
 		ui.Row().Style(
 			style.Grow(1),
 			style.MinWidth(0),
@@ -325,14 +378,14 @@ func viewToolStep(ts *theme.ThemeState, st *State, hub *session.Hub, key string,
 				style.Font(ts.MonoFont),
 				style.FontSize(ts.CodeSize),
 				style.FontWeight(500),
-				style.TextColor(style.Palette.Text),
+				style.TextColor(titleColor),
 				style.NoShrink(true),
 			)
 			if summary != "" {
 				ui.Text(summary).Style(
 					style.Font(ts.MonoFont),
 					style.FontSize(ts.CodeSize),
-					style.TextColor(style.Palette.TextMuted),
+					style.TextColor(titleColor),
 					style.SingleLine(true),
 					style.MinWidth(0),
 				)
@@ -350,207 +403,21 @@ func viewToolStep(ts *theme.ThemeState, st *State, hub *session.Hub, key string,
 		if entry.Running {
 			loading.Ring(loading.Options{Size: 12, Color: theme.Cyan})
 		} else if entry.IsError {
-			ui.Text("失败").Style(
+			viewDiffChip(ts, "失败", theme.DangerSolid, theme.DangerSubtle)
+		}
+		if stepDur != "" {
+			ui.Text(stepDur).Style(
 				style.Font(ts.MonoFont),
 				style.FontSize(func() float32 { return max(10, ts.CodeSize.Get()-1) }),
-				style.TextColor(theme.DangerSolid),
+				style.TextColor(style.Palette.TextMuted),
 				style.NoShrink(true),
 			)
 		}
 		theme.MutedGlyphForFunc(tr, func() string { return chevron(open.Get()) }, 14)
 	})
 	cp.Panel(func(panel ui.Element) {
-		panel.Style(style.Width(style.Fill), style.Padding(4, 0, 4, 8))
+		panel.Style(style.Width(style.Fill), style.Padding(0, 12, 12, 12), style.Gap(8))
 		viewToolCard(ts, st, hub, key, entry)
-	})
-}
-
-func toolCommandText(raw json.RawMessage) string {
-	if len(raw) == 0 {
-		return ""
-	}
-	var m map[string]any
-	if json.Unmarshal(raw, &m) != nil {
-		return ""
-	}
-	for _, k := range []string{"command", "cmd", "script"} {
-		if s, ok := m[k].(string); ok && strings.TrimSpace(s) != "" {
-			return strings.TrimSpace(s)
-		}
-	}
-	return ""
-}
-
-func viewToolCard(ts *theme.ThemeState, st *State, hub *session.Hub, key string, entry *session.ToolCallEntry) {
-	if tryViewCodeOrDiffCard(ts, st, hub, key, entry) {
-		return
-	}
-	inputKey := "input:" + key
-	inputOpen := ui.NewSignal(isExpanded(hub, inputKey))
-	withInput := hasInput(entry.Input)
-	cmdText := ""
-	if entry.Variant == "command" {
-		cmdText = toolCommandText(entry.Input)
-	}
-	ui.Column().Style(
-		style.Width(style.Fill),
-		style.Radius(10),
-		style.Background(theme.CodeSurfaceBg),
-		style.BorderWidth(1),
-		style.BorderColor(style.Palette.Border),
-		style.Overflow(style.Clip),
-	).Children(func() {
-		ui.Column().Style(
-			style.Width(style.Fill),
-			style.Background(theme.SurfaceCard),
-		).Children(func() {
-			ui.Row().Style(
-				style.Width(style.Fill),
-				style.Padding(5, 8, 5, 12),
-				style.Gap(8),
-				style.Align(style.Center),
-			).Children(func() {
-				head := ui.Row().Style(
-					style.Grow(1),
-					style.MinWidth(0),
-					style.Gap(8),
-					style.Align(style.Center),
-				)
-				if withInput {
-					head.Key("in:" + key).Style(style.Cursor(style.CursorPointer)).OnClick(func() {
-						st.HoldPlace()
-						next := !inputOpen.Peek()
-						inputOpen.Set(next)
-						setExpanded(hub, inputKey, next)
-					})
-				}
-				head.Children(func() {
-					switch {
-					case entry.Variant == "command":
-						ui.Text("$").Style(
-							style.Font(ts.MonoFont),
-							style.FontSize(ts.CodeSize),
-							style.TextColor(style.Palette.TextMuted),
-							style.NoShrink(true),
-						)
-						if cmdText != "" {
-							ui.Show(func() bool { return !inputOpen.Get() }, func() {
-								ui.Text(session.FirstLine(cmdText)).Style(
-									style.Font(ts.MonoFont),
-									style.FontSize(ts.CodeSize),
-									style.TextColor(style.Palette.Text),
-									style.SingleLine(true),
-									style.Grow(1),
-									style.MinWidth(0),
-								)
-							})
-						} else if withInput {
-							ui.Show(func() bool { return !inputOpen.Get() }, func() {
-								ui.Text(compactJSON(entry.Input)).Style(
-									style.Font(ts.MonoFont),
-									style.FontSize(ts.CodeSize),
-									style.TextColor(style.Palette.TextMuted),
-									style.SingleLine(true),
-									style.Grow(1),
-									style.MinWidth(0),
-								)
-							})
-						}
-					case entry.Variant == "read" && entry.Path != "":
-						ui.Text(entry.Path).Style(
-							style.Font(ts.MonoFont),
-							style.FontSize(ts.CodeSize),
-							style.TextColor(style.Palette.Text),
-							style.SingleLine(true),
-							style.Grow(1),
-							style.MinWidth(0),
-						)
-					default:
-						ui.Text("$ "+entry.ToolName).Style(
-							style.Font(ts.MonoFont),
-							style.FontSize(ts.CodeSize),
-							style.TextColor(style.Palette.Text),
-							style.MaxLines(1),
-							style.NoShrink(true),
-						)
-						if withInput {
-							ui.Show(func() bool { return !inputOpen.Get() }, func() {
-								ui.Text(compactJSON(entry.Input)).Style(
-									style.Font(ts.MonoFont),
-									style.FontSize(ts.CodeSize),
-									style.TextColor(style.Palette.TextMuted),
-									style.SingleLine(true),
-									style.Grow(1),
-									style.MinWidth(0),
-								)
-							})
-						}
-					}
-				})
-				theme.CopyIconButton(func() {
-					var payload string
-					switch {
-					case entry.Variant == "command" && cmdText != "":
-						payload = "$ " + cmdText
-					case entry.Variant == "read" && entry.Path != "":
-						payload = entry.Path
-					default:
-						payload = "$ " + entry.ToolName
-						if withInput {
-							payload += "\n" + prettyText(string(entry.Input))
-						}
-					}
-					if entry.Output != "" {
-						payload += "\n\n" + entry.Output
-					}
-					mygo.Clipboard.WriteText(payload)
-				}).Key("copyout:" + key)
-			})
-			if withInput {
-				ui.Show(inputOpen, func() {
-					detail := prettyText(string(entry.Input))
-					if entry.Variant == "command" && cmdText != "" {
-						detail = cmdText
-					}
-					ui.Box().Style(style.Width(style.Fill), style.Padding(0, 12, 8, 12)).Children(func() {
-						ui.Text(clip(detail, 4000)).Style(
-							style.Font(ts.MonoFont),
-							style.FontSize(ts.CodeSize),
-							style.TextColor(style.Palette.TextMuted),
-						).Selectable()
-					})
-				})
-			}
-		})
-		if entry.Output != "" || len(entry.Images) > 0 || (entry.Truncated && entry.ItemID != "") {
-			ui.Box().Style(style.Width(style.Fill), style.Height(1), style.Background(theme.BorderSubtle))
-			ui.Column().Style(style.Width(style.Fill), style.Padding(10, 12), style.Gap(8)).Children(func() {
-				if entry.Output != "" {
-					ui.ScrollView().Key("out:"+key).Style(style.Width(style.Fill), style.MaxHeight(320)).Children(func() {
-						ui.Text(clip(prettyText(entry.Output), 6000)).Style(
-							style.Font(ts.MonoFont),
-							style.FontSize(ts.CodeSize),
-							style.TextColor(style.Palette.Text),
-						).Selectable()
-					})
-				}
-				if len(entry.Images) > 0 {
-					ui.Row().Style(style.Width(style.Fill), style.Gap(8)).Children(func() {
-						for idx, img := range entry.Images {
-							if src := st.DecodeInlineImage(fmt.Sprintf("%s:toolimg:%d", key, idx), img.Data, img.MimeType); src != nil {
-								imgSrc := src
-								ui.Image(func() ui.ImageSource { return imgSrc }).Style(style.Height(120), style.Radius(6))
-							}
-						}
-					})
-				}
-				if entry.Truncated && entry.ItemID != "" && hub != nil {
-					ui.Button("加载完整输出").Key("full:"+entry.ItemID).Style(style.AlignSelf(style.Start), style.Padding(2, 8), style.FontSize(11.5)).OnClick(func() {
-						hub.LoadFullToolOutput(entry.ItemID)
-					})
-				}
-			})
-		}
 	})
 }
 

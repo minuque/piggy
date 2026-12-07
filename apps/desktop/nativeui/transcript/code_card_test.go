@@ -221,3 +221,79 @@ func TestBatch1EventsTasksAlertsAndActivityFormatting(t *testing.T) {
 		t.Errorf("expected failed task row with error line to grow taller, got %+v", b)
 	}
 }
+
+func TestTranscriptSummaryRowSpacingAndAccordionCard(t *testing.T) {
+	ts := theme.NewThemeState()
+	st := NewState(nil, nil)
+	hub := session.NewHub(nil, "", session.HubHooks{})
+	hub.ActiveSessionID = "s1"
+	hub.ApplySessionSnapshot(gateway.SessionSnapshot{
+		ID: "s1",
+		Transcript: []gateway.TranscriptItem{
+			{ID: "a1", Role: "assistant", Timestamp: 1000, Content: []gateway.ContentPart{
+				{Type: "thinking", Thinking: "先检查当前分支和目录结构。"},
+				{Type: "text", Text: "我先摸清项目结构和文档，再写介绍。"},
+			}},
+			{ID: "a2", Role: "assistant", Timestamp: 2000, Content: []gateway.ContentPart{
+				{Type: "thinking", Thinking: "运行 git 命令确认当前分支状态。"},
+				{Type: "toolCall", ToolCallID: "c1", ToolName: "bash", Input: []byte(`{"command":"git branch -a && echo \"---\" && git branch --show-current"}`)},
+				{Type: "toolCall", ToolCallID: "c2", ToolName: "bash", Input: []byte(`{"command":"false"}`)},
+			}},
+			{ID: "t1", Role: "tool", ToolCallID: "c1", ToolName: "bash", Timestamp: 2792, Content: []gateway.ContentPart{{Type: "text", Text: "* main\n---\nmain"}}},
+			{ID: "t2", Role: "tool", ToolCallID: "c2", ToolName: "bash", Timestamp: 4000, IsError: true, Content: []gateway.ContentPart{{Type: "text", Text: "exit status 1"}}},
+			{ID: "a3", Role: "assistant", Timestamp: 5000, Content: []gateway.ContentPart{
+				{Type: "text", Text: "现在写入文件。"},
+			}},
+		},
+	})
+	st.SyncRows(hub)
+
+	tt := ui.NewTester(func() {
+		View(ts, st, hub, func() float32 { return 0 })
+	}, 1000, 800)
+	tt.Frame()
+
+	thinkRect, ok := tt.Find("思考过程")
+	if !ok {
+		t.Fatalf("expected thinking summary trigger")
+	}
+	firstReplyRect, ok := tt.Find("我先摸清项目结构和文档，再写介绍。")
+	if !ok {
+		t.Fatalf("expected first assistant reply")
+	}
+	if gap := firstReplyRect.Y - (thinkRect.Y + thinkRect.H); gap > 22 {
+		t.Fatalf("gap after thinking summary too wide: %.1f (think=%+v reply=%+v)", gap, thinkRect, firstReplyRect)
+	}
+
+	groupRect, ok := tt.Find("运行 2 条命令 2s")
+	if !ok {
+		t.Fatalf("expected tool group summary trigger")
+	}
+	secondReplyRect, ok := tt.Find("现在写入文件。")
+	if !ok {
+		t.Fatalf("expected second assistant reply")
+	}
+	if gap := secondReplyRect.Y - (groupRect.Y + groupRect.H); gap > 22 {
+		t.Fatalf("gap after tool summary too wide: %.1f (group=%+v reply=%+v)", gap, groupRect, secondReplyRect)
+	}
+
+	if err := tt.Click("运行 2 条命令 2s"); err != nil {
+		t.Fatalf("expand tool group: %v", err)
+	}
+	tt.Frame()
+
+	if _, ok := tt.Find("792ms"); !ok {
+		t.Fatalf("expected sub-second per-step duration 792ms inside expanded accordion card")
+	}
+	if _, ok := tt.Find("失败"); !ok {
+		t.Fatalf("expected error chip inside expanded accordion card")
+	}
+	cmdLabel := `运行 git branch -a && echo "---" && git branch --show-current`
+	if err := tt.Click(cmdLabel); err != nil {
+		t.Fatalf("expand bash step: %v", err)
+	}
+	tt.Frame()
+	if _, ok := tt.Find("* main\n---\nmain"); !ok {
+		t.Fatalf("expected command output inside expanded accordion row")
+	}
+}

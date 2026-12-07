@@ -232,7 +232,7 @@ func (s *State) cachedCodeEditor(key string, entry *session.ToolCallEntry, conte
 func viewCodeCardHeader(ts *theme.ThemeState, key, title string, onCopy func()) {
 	ui.Row().Style(
 		style.Width(style.Fill),
-		style.Padding(5, 8, 5, 12),
+		style.Padding(5, 8, 5, 10),
 		style.Gap(8),
 		style.Align(style.Center),
 		style.Background(theme.SurfaceCard),
@@ -240,12 +240,12 @@ func viewCodeCardHeader(ts *theme.ThemeState, key, title string, onCopy func()) 
 		ui.Text(title).Style(
 			style.Font(ts.MonoFont),
 			style.FontSize(ts.CodeSize),
-			style.TextColor(style.Palette.Text),
+			style.TextColor(style.Palette.TextMuted),
 			style.SingleLine(true),
 			style.Grow(1),
 			style.MinWidth(0),
 		)
-		theme.CopyIconButton(onCopy).Key("copyout:" + key)
+		theme.SmallCopyIconButton(onCopy).Key("copyout:" + key)
 	})
 }
 
@@ -286,10 +286,10 @@ func tryViewCodeOrDiffCard(ts *theme.ThemeState, st *State, hub *session.Hub, ke
 		}
 		ui.Column().Style(
 			style.Width(style.Fill),
-			style.Radius(10),
+			style.Radius(6),
 			style.Background(theme.CodeSurfaceBg),
 			style.BorderWidth(1),
-			style.BorderColor(style.Palette.Border),
+			style.BorderColor(theme.BorderSubtle),
 			style.Overflow(style.Clip),
 		).Children(func() {
 			viewCodeCardHeader(ts, key, title, func() {
@@ -319,10 +319,10 @@ func tryViewCodeOrDiffCard(ts *theme.ThemeState, st *State, hub *session.Hub, ke
 		}
 		ui.Column().Style(
 			style.Width(style.Fill),
-			style.Radius(10),
+			style.Radius(6),
 			style.Background(theme.CodeSurfaceBg),
 			style.BorderWidth(1),
-			style.BorderColor(style.Palette.Border),
+			style.BorderColor(theme.BorderSubtle),
 			style.Overflow(style.Clip),
 		).Children(func() {
 			viewCodeCardHeader(ts, key, title, func() {
@@ -346,10 +346,10 @@ func tryViewCodeOrDiffCard(ts *theme.ThemeState, st *State, hub *session.Hub, ke
 		content := entry.Output
 		ui.Column().Style(
 			style.Width(style.Fill),
-			style.Radius(10),
+			style.Radius(6),
 			style.Background(theme.CodeSurfaceBg),
 			style.BorderWidth(1),
-			style.BorderColor(style.Palette.Border),
+			style.BorderColor(theme.BorderSubtle),
 			style.Overflow(style.Clip),
 		).Children(func() {
 			viewCodeCardHeader(ts, key, title, func() {

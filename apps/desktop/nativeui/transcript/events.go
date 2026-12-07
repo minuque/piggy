@@ -116,10 +116,10 @@ func viewToolTaskCard(ts *theme.ThemeState, hub *session.Hub, key string, entry 
 	}
 	ui.Column().Style(
 		style.Width(style.Fill),
-		style.Radius(10),
+		style.Radius(6),
 		style.Background(theme.CodeSurfaceBg),
 		style.BorderWidth(1),
-		style.BorderColor(style.Palette.Border),
+		style.BorderColor(theme.BorderSubtle),
 		style.Overflow(style.Clip),
 	).Children(func() {
 		viewCodeCardHeader(ts, key, title, func() {
