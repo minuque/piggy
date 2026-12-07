@@ -173,13 +173,33 @@ func TestImageLightboxOpenNavigateAndClose(t *testing.T) {
 	if _, ok := tt.Find("图片 · 16 × 12 · 1 / 2"); !ok {
 		t.Fatalf("expected lightbox caption with natural dimensions and 1 / 2 counter")
 	}
+	if closeRect, ok := tt.Find("关闭预览"); !ok || closeRect.Y < 48 {
+		t.Fatalf("expected close button safely below title bar (>=48px), got ok=%v rect=%+v", ok, closeRect)
+	}
+	if _, ok := tt.Find("100%"); !ok {
+		t.Fatalf("expected initial 100%% zoom indicator for small image")
+	}
+	if err := tt.Click("放大"); err != nil {
+		t.Fatalf("click zoom in: %v", err)
+	}
+	tt.Frame()
+	if _, ok := tt.Find("125%"); !ok {
+		t.Fatalf("expected 125%% zoom after zoom in")
+	}
+	if err := tt.Click("重置缩放"); err != nil {
+		t.Fatalf("click zoom reset: %v", err)
+	}
+	tt.Frame()
+	if _, ok := tt.Find("100%"); !ok {
+		t.Fatalf("expected 100%% after zoom reset")
+	}
 
-	if err := tt.Click("下一张"); err != nil {
-		t.Fatalf("click lightbox next button: %v", err)
+	if err := tt.Click("切换到第 2 张"); err != nil {
+		t.Fatalf("click filmstrip second thumb: %v", err)
 	}
 	tt.Frame()
 	if st.LightboxIndex.Peek() != 1 {
-		t.Fatalf("expected lightbox index 1 after next, got %d", st.LightboxIndex.Peek())
+		t.Fatalf("expected lightbox index 1 after filmstrip click, got %d", st.LightboxIndex.Peek())
 	}
 	if _, ok := tt.Find("图片 · 24 × 18 · 2 / 2"); !ok {
 		t.Fatalf("expected updated lightbox caption for image 2")
@@ -189,6 +209,14 @@ func TestImageLightboxOpenNavigateAndClose(t *testing.T) {
 	tt.Frame()
 	if st.LightboxIndex.Peek() != 0 {
 		t.Fatalf("expected KeyLeft to step back to index 0, got %d", st.LightboxIndex.Peek())
+	}
+
+	if err := tt.Click("下一张"); err != nil {
+		t.Fatalf("click lightbox next button: %v", err)
+	}
+	tt.Frame()
+	if st.LightboxIndex.Peek() != 1 {
+		t.Fatalf("expected lightbox index 1 after next, got %d", st.LightboxIndex.Peek())
 	}
 
 	tt.Key(0, ui.KeyEscape)
