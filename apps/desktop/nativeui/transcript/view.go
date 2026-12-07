@@ -246,6 +246,7 @@ func viewTimelineRow(c *ui.Context, pal theme.Palette, st *State, hub *session.H
 func viewToolGroupRow(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub, row session.TimelineRow, maxW float32) {
 	t := c.Theme()
 	open := hub.ExpandedTools[row.ID]
+	onlyThinking := isThinkingOnlySteps(row.Steps)
 	ui.Row(c).FillWidth().Justify(ui.Center).Children(func() {
 		ui.Column(c).MaxWidth(maxW).FillWidth().Gap(6).Children(func() {
 			headerText := row.SummaryLabel
@@ -269,10 +270,10 @@ func viewToolGroupRow(c *ui.Context, pal theme.Palette, st *State, hub *session.
 			}
 			tr := cp.Trigger.Label(strings.Join(ariaParts, " ")).
 				AlignSelf(ui.Start).AlignItems(ui.Center).Gap(6).
-				Padding(3, 6).Radius(6).Cursor(ui.CursorPointer)
+				Padding(3, 6, 3, 0).Radius(6).Cursor(ui.CursorPointer)
 			tr.Draw(func(p *ui.Painter, r ui.Rect) {
 				if tr.Hovered() {
-					p.Fill(r, pal.HoverBg, 6)
+					p.Fill(ui.Rect{X: r.X - 6, Y: r.Y, W: r.W + 6, H: r.H}, pal.HoverBg, 6)
 				}
 			})
 			tr.Children(func() {
@@ -280,7 +281,7 @@ func viewToolGroupRow(c *ui.Context, pal theme.Palette, st *State, hub *session.
 				if row.Live {
 					ui.Box(c).Size(6, 6).Radius(3).Background(pal.Cyan)
 				}
-				ui.Text(c, headerText).FontSize(12.5).TextColor(t.TextMuted)
+				ui.Text(c, headerText).FontSize(pal.FontPx(12.5)).TextColor(t.TextMuted)
 				if row.Added > 0 {
 					ui.Text(c, fmt.Sprintf("+%d", row.Added)).FontSize(12).TextColor(t.Success)
 				}
@@ -299,16 +300,46 @@ func viewToolGroupRow(c *ui.Context, pal theme.Palette, st *State, hub *session.
 				hub.ExpandedTools[row.ID] = open
 			}
 
-			cp.Panel(func() {
-				for idx, step := range row.Steps {
-					if step.Kind == "thinking" {
-						viewThoughtStep(c, pal, st, hub, fmt.Sprintf("%s:th:%d", row.ID, idx), step)
-					} else if step.Tool != nil {
-						viewToolStep(c, pal, st, hub, fmt.Sprintf("%s:tl:%d", row.ID, idx), step.Tool)
+			if onlyThinking {
+				cp.Panel(func() {
+					for _, step := range row.Steps {
+						if strings.TrimSpace(step.Thinking) != "" {
+							viewThoughtQuote(c, pal, step.Thinking)
+						}
 					}
-				}
-			}).FillWidth().Padding(4, 0, 2, 20).Gap(4)
+				}).FillWidth().Padding(2, 0, 4, 6).Gap(8)
+			} else {
+				cp.Panel(func() {
+					for idx, step := range row.Steps {
+						if step.Kind == "thinking" {
+							viewThoughtStep(c, pal, st, hub, fmt.Sprintf("%s:th:%d", row.ID, idx), step)
+						} else if step.Tool != nil {
+							viewToolStep(c, pal, st, hub, fmt.Sprintf("%s:tl:%d", row.ID, idx), step.Tool)
+						}
+					}
+				}).FillWidth().Padding(4, 0, 2, 20).Gap(4)
+			}
 		})
+	})
+}
+
+func isThinkingOnlySteps(steps []session.ToolStep) bool {
+	if len(steps) == 0 {
+		return false
+	}
+	for _, step := range steps {
+		if step.Kind != "thinking" || step.Tool != nil {
+			return false
+		}
+	}
+	return true
+}
+
+func viewThoughtQuote(c *ui.Context, pal theme.Palette, text string) {
+	t := c.Theme()
+	ui.Row(c).FillWidth().AlignItems(ui.Stretch).Gap(12).Children(func() {
+		ui.Box(c).Width(2).Radius(1).Background(t.Border).Shrink(0)
+		ui.Text(c, text).Selectable().FontSize(pal.FontPx(12.5)).TextColor(t.TextMuted).Grow(1)
 	})
 }
 
@@ -317,25 +348,27 @@ func viewThoughtStep(c *ui.Context, pal theme.Palette, st *State, hub *session.H
 	open := hub.ExpandedThinking[key]
 	c.Key("th:" + key)
 	cp := ui.CollapsibleBase(c, &open)
-	tr := cp.Trigger.AlignSelf(ui.Start).AlignItems(ui.Center).Gap(6).Padding(2, 6).Radius(5).Cursor(ui.CursorPointer)
+	tr := cp.Trigger.AlignSelf(ui.Start).AlignItems(ui.Center).Gap(6).Padding(2, 6, 2, 0).Radius(5).Cursor(ui.CursorPointer)
+	tr.Draw(func(p *ui.Painter, r ui.Rect) {
+		if tr.Hovered() {
+			p.Fill(ui.Rect{X: r.X - 6, Y: r.Y, W: r.W + 6, H: r.H}, pal.HoverBg, 5)
+		}
+	})
 	tr.Children(func() {
 		lbl := "思考过程"
 		if step.Streaming {
 			lbl = "正在思考…"
 		}
 		theme.GlyphFor(c, tr, chevron(open), 14, t.TextMuted)
-		ui.Text(c, lbl).FontSize(12.5).TextColor(t.TextMuted).FontWeight(500)
+		ui.Text(c, lbl).FontSize(pal.FontPx(12.5)).TextColor(t.TextMuted).FontWeight(500)
 	})
 	if tr.Changed() {
 		st.List.HoldPlace()
 		hub.ExpandedThinking[key] = open
 	}
 	cp.Panel(func() {
-		ui.Box(c).FillWidth().Padding(8, 12).Radius(8).
-			Background(pal.CodeSurfaceBg).Border(1, pal.BorderSubtle).Children(func() {
-			ui.Text(c, step.Thinking).Selectable().FontSize(12).TextColor(t.TextMuted)
-		})
-	}).FillWidth().Padding(2, 0)
+		viewThoughtQuote(c, pal, step.Thinking)
+	}).FillWidth().Padding(2, 0, 2, 6)
 }
 
 func chevron(open bool) string {
@@ -398,10 +431,10 @@ func viewToolStep(c *ui.Context, pal theme.Palette, st *State, hub *session.Hub,
 	c.Key(detailKey)
 	cp := ui.CollapsibleBase(c, &open)
 	tr := cp.Trigger.Label(strings.TrimSpace(verb + " " + summary)).
-		FillWidth().AlignItems(ui.Center).Gap(6).Padding(3, 6).Radius(6).Cursor(ui.CursorPointer)
+		FillWidth().AlignItems(ui.Center).Gap(6).Padding(3, 6, 3, 0).Radius(6).Cursor(ui.CursorPointer)
 	tr.Draw(func(p *ui.Painter, r ui.Rect) {
 		if tr.Hovered() {
-			p.Fill(r, pal.HoverBg, 6)
+			p.Fill(ui.Rect{X: r.X - 6, Y: r.Y, W: r.W + 6, H: r.H}, pal.HoverBg, 6)
 		}
 	})
 	tr.Children(func() {
