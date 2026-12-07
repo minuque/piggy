@@ -22,7 +22,23 @@ var (
 	CodeSurfaceBg = s.LightDark(s.Hex("#F6F7F9"), s.Hex("#16171C"))
 	StatusBarBg   = s.LightDark(s.Hex("#F4F5F8"), s.Hex("#171920"))
 	FrameBg       = s.LightDark(s.Hex("#E9EBEF"), s.Hex("#0B0B0E"))
+	TooltipBg     = s.LightDark(s.Hex("#FFFFFF"), s.Hex("#1B1C22"))
+	TooltipBorder = s.LightDark(s.Hex("#E2E4EB"), s.Hex("#2F323E"))
+	TooltipShadow = s.LightDark(s.RGBA(0, 0, 0, 0.08), s.RGBA(0, 0, 0, 0.30))
 )
+
+func tooltipStyle(fontSize float32) s.Attr {
+	return s.Of(
+		s.Padding(5, 10),
+		s.Radius(8),
+		s.FontSize(fontSize),
+		s.Background(TooltipBg),
+		s.TextColor(s.Palette.Text),
+		s.BorderWidth(1),
+		s.BorderColor(TooltipBorder),
+		s.Shadow(s.BoxShadow{Y: 4, Blur: 12, Color: TooltipShadow}),
+	)
+}
 
 type FontPrefs struct {
 	UIFont             string
@@ -138,6 +154,7 @@ func (ts *ThemeState) Apply(c *ui.Context) {
 	default:
 		c.SetThemes(light, dark)
 	}
+	c.SetTooltipStyle(tooltipStyle(ts.FontPx(12)))
 }
 
 func scrollbars(t *ui.Theme) {

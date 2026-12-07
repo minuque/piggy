@@ -183,10 +183,10 @@ func viewToolMiniThumbs(ts *theme.ThemeState, st *State, keyPrefix string, specs
 					tip.Style(
 						style.Padding(4),
 						style.Radius(8),
-						style.Background(theme.SurfaceCard),
+						style.Background(theme.TooltipBg),
 						style.BorderWidth(1),
-						style.BorderColor(style.Palette.Border),
-						style.Shadow(style.BoxShadow{X: 0, Y: 6, Blur: 18, Spread: 0, Color: style.RGBA(0, 0, 0, 0.24)}),
+						style.BorderColor(theme.TooltipBorder),
+						style.Shadow(style.BoxShadow{X: 0, Y: 6, Blur: 18, Spread: 0, Color: theme.TooltipShadow}),
 					)
 					ui.Image(func() ui.ImageSource { return imgSrc }).Fit(ui.Contain).Style(style.Width(pw), style.Height(ph), style.Radius(5))
 				})
