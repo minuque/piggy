@@ -161,7 +161,7 @@ func (s *TranscriptState) ApplyProgress(progress gateway.TranscriptProgress) {
 }
 
 func (s *TranscriptState) Items() []gateway.TranscriptItem {
-	total := len(s.history) + len(s.Snapshot.Transcript) + len(s.progressOrder) + len(s.Snapshot.QueuedSteer)
+	total := len(s.history) + len(s.Snapshot.Transcript) + len(s.progressOrder) + len(s.Snapshot.QueuedSteer) + len(s.Snapshot.Notices)
 	result := make([]gateway.TranscriptItem, 0, total)
 	indexByID := make(map[string]int, total)
 	upsert := func(item gateway.TranscriptItem) {
@@ -196,6 +196,24 @@ func (s *TranscriptState) Items() []gateway.TranscriptItem {
 		}
 		indexByID[item.ID] = len(result)
 		result = append(result, item)
+	}
+	for _, notice := range s.Snapshot.Notices {
+		if _, exists := indexByID[notice.ID]; exists {
+			continue
+		}
+		insertAt := len(result)
+		if notice.Timestamp > 0 {
+			for i, existing := range result {
+				if existing.Timestamp > 0 && existing.Timestamp > notice.Timestamp {
+					insertAt = i
+					break
+				}
+			}
+		}
+		result = append(result, gateway.TranscriptItem{})
+		copy(result[insertAt+1:], result[insertAt:])
+		result[insertAt] = notice
+		indexByID[notice.ID] = insertAt
 	}
 	return result
 }

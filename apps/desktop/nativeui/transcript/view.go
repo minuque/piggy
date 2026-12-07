@@ -173,13 +173,14 @@ func viewTurnStatusSlot(ts *theme.ThemeState, st *State, slot *RowSlot) {
 		).Children(func() {
 			loading.Ring(loading.Options{Size: 13, Color: theme.Cyan})
 			ui.Text(func() string {
-				label := st.ActivityLabel.Get()
+				now := st.ClockSig.Get()
+				label := st.FormatActivityLabel(now)
 				if startMs := slot.TurnStartAt.Get(); startMs > 0 {
-					elapsed := max(int64(0), st.ClockSig.Get()-startMs)
+					elapsed := max(int64(0), now-startMs)
 					return fmt.Sprintf("%s %s", label, formatElapsedSec(elapsed))
 				}
 				return label
-			}).Style(style.FontSize(12.5), style.TextColor(style.Palette.TextMuted))
+			}).Style(style.FontSize(12.5), style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.MinWidth(0))
 		})
 	})
 }
@@ -241,7 +242,7 @@ func viewTimelineSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 		viewToolGroupSlot(ts, st, hub, slot)
 
 	case "ask":
-		viewAskRecordRow(ts, slot.Row.Peek())
+		viewAskRecordRow(ts, st, hub, slot)
 
 	case "assistant":
 		ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center)).Children(func() {
@@ -282,13 +283,14 @@ func viewTimelineSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 					ui.Row().Style(style.Gap(6), style.Align(style.Center), style.Padding(2, 0)).Children(func() {
 						loading.Ring(loading.Options{Size: 13, Color: theme.Cyan})
 						ui.Text(func() string {
-							label := st.ActivityLabel.Get()
+							now := st.ClockSig.Get()
+							label := st.FormatActivityLabel(now)
 							if startMs := slot.TurnStartAt.Get(); startMs > 0 {
-								elapsed := max(int64(0), st.ClockSig.Get()-startMs)
+								elapsed := max(int64(0), now-startMs)
 								return fmt.Sprintf("%s %s", label, formatElapsedSec(elapsed))
 							}
 							return label
-						}).Style(style.FontSize(12), style.TextColor(style.Palette.TextMuted))
+						}).Style(style.FontSize(12), style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.MinWidth(0))
 					})
 				}, func() {
 					ui.Show(func() bool { return slot.Text.Get() != "" }, func() {
@@ -306,6 +308,15 @@ func viewTimelineSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 			})
 		})
 
+	case "event":
+		viewEventRow(ts, st, hub, slot)
+
+	case "alert":
+		viewAlertRow(ts, st, hub, slot)
+
+	case "extension":
+		viewExtensionRow(ts, st, hub, slot)
+
 	case "system":
 		row := slot.Row.Peek()
 		if row.Text != "" {
@@ -315,28 +326,6 @@ func viewTimelineSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 		}
 
 	case "task":
-		row := slot.Row.Peek()
-		if row.Item != nil && row.Item.Task != nil {
-			task := row.Item.Task
-			label := task.Label
-			if label == "" {
-				label = task.Command
-			}
-			ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center)).Children(func() {
-				ui.Row().Style(
-					style.MaxWidth(ts.ChatWidthLength),
-					style.Width(style.Fill),
-					style.Padding(6, 10),
-					style.Radius(6),
-					style.Background(theme.StatusBarBg),
-					style.BorderWidth(1),
-					style.BorderColor(theme.BorderSubtle),
-					style.Gap(8),
-				).Children(func() {
-					ui.Text("任务 "+task.Status).Style(style.FontSize(12), style.TextColor(theme.Cyan), style.FontWeight(500))
-					ui.Text(label).Style(style.FontSize(12), style.TextColor(style.Palette.TextMuted), style.MaxLines(1))
-				})
-			})
-		}
+		viewTaskRow(ts, hub, slot)
 	}
 }

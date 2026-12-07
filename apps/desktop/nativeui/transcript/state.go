@@ -3,6 +3,7 @@ package transcript
 import (
 	"context"
 	"encoding/base64"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -54,9 +55,61 @@ func (sl *RowSlot) update(r session.TimelineRow) {
 	sl.IsError.Set(r.IsError)
 	sl.Aborted.Set(r.Aborted)
 	sl.ErrorMessage.Set(r.ErrorMessage)
-	if r.Role == "tools" || r.Role == "ask" || r.Role == "task" || r.Role == "user" || r.Role == "turn-tail" {
+	switch r.Role {
+	case "tools", "user", "turn-tail":
 		sl.Row.Set(r)
+	case "event", "alert", "extension":
+		cur := sl.Row.Peek()
+		if cur.EventKind != r.EventKind ||
+			cur.EventLevel != r.EventLevel ||
+			cur.EventTitle != r.EventTitle ||
+			cur.EventDetail != r.EventDetail ||
+			cur.EventBody != r.EventBody ||
+			len(cur.Images) != len(r.Images) {
+			sl.Row.Set(r)
+		}
+	case "task":
+		cur := sl.Row.Peek()
+		if taskRowChanged(cur.Item, r.Item) {
+			sl.Row.Set(r)
+		}
+	case "ask":
+		cur := sl.Row.Peek()
+		if askRowChanged(cur.AskLines, r.AskLines) {
+			sl.Row.Set(r)
+		}
 	}
+}
+
+func taskRowChanged(a, b *gateway.TranscriptItem) bool {
+	if a == nil || b == nil || a.Task == nil || b.Task == nil {
+		return (a != nil && a.Task != nil) != (b != nil && b.Task != nil)
+	}
+	ta, tb := a.Task, b.Task
+	return ta.ID != tb.ID ||
+		ta.Kind != tb.Kind ||
+		ta.Status != tb.Status ||
+		ta.Description != tb.Description ||
+		ta.Command != tb.Command ||
+		ta.Error != tb.Error ||
+		ta.Summary != tb.Summary ||
+		ta.Output != tb.Output ||
+		ta.SessionID != tb.SessionID ||
+		ta.StartedAt != tb.StartedAt ||
+		ta.CompletedAt != tb.CompletedAt ||
+		len(ta.Steps) != len(tb.Steps)
+}
+
+func askRowChanged(a, b []session.AskRecordLine) bool {
+	if len(a) != len(b) {
+		return true
+	}
+	for i := range a {
+		if a[i].Question != b[i].Question || a[i].Chosen != b[i].Chosen || len(a[i].Others) != len(b[i].Others) {
+			return true
+		}
+	}
+	return false
 }
 
 type State struct {
@@ -66,6 +119,7 @@ type State struct {
 	ActiveID      *ui.Signal[string]
 	HistoryFailed    *ui.Signal[bool]
 	HistoryError     *ui.Signal[string]
+	Activity         *ui.Signal[*gateway.SessionActivity]
 	ActivityLabel    *ui.Signal[string]
 	ActivityOverride *ui.Signal[string]
 	TurnActive       *ui.Signal[bool]
@@ -100,6 +154,7 @@ func NewState(hub *session.Hub, openExternal func(string)) *State {
 		ActiveID:      ui.NewSignal(""),
 		HistoryFailed:    ui.NewSignal(false),
 		HistoryError:     ui.NewSignal(""),
+		Activity:         ui.NewSignalFunc[*gateway.SessionActivity](nil, activityEqual),
 		ActivityLabel:    ui.NewSignal("正在工作"),
 		ActivityOverride: ui.NewSignal(""),
 		TurnActive:       ui.NewSignal(false),
@@ -178,26 +233,71 @@ func (s *State) SyncStatus(hub *session.Hub) {
 	}
 	s.HistoryFailed.Set(failed)
 	s.HistoryError.Set(errMsg)
-	override := activityOverrideFor(hub)
+	var act *gateway.SessionActivity
+	if hub.Transcript != nil && hub.Transcript.Snapshot.Activity != nil {
+		cp := *hub.Transcript.Snapshot.Activity
+		act = &cp
+	}
+	s.Activity.Set(act)
+	override := formatActivityText(act, 0, false)
 	s.ActivityOverride.Set(override)
 	if override != "" {
 		s.ActivityLabel.Set(override)
 	} else {
 		s.ActivityLabel.Set("正在工作")
 	}
-	s.TurnActive.Set(hub.CurrentPhase() == "turn")
+	s.TurnActive.Set(hub.CurrentPhase() == "turn" || act != nil)
 }
 
-func activityOverrideFor(hub *session.Hub) string {
-	if hub.Transcript != nil && hub.Transcript.Snapshot.Activity != nil {
-		switch hub.Transcript.Snapshot.Activity.Kind {
-		case "compaction":
-			return "正在压缩上下文"
-		case "retry":
-			return "正在重试"
+func activityEqual(a, b *gateway.SessionActivity) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+	return *a == *b
+}
+
+func formatActivityText(act *gateway.SessionActivity, nowMs int64, withCountdown bool) string {
+	if act == nil {
+		return ""
+	}
+	switch act.Kind {
+	case "compaction":
+		if reason := strings.TrimSpace(act.Reason); reason != "" {
+			return "正在压缩上下文（" + session.FirstLine(reason) + "）"
 		}
+		return "正在压缩上下文"
+	case "retry":
+		var b strings.Builder
+		b.WriteString("正在重试")
+		if act.Attempt > 0 && act.MaxAttempts > 0 {
+			fmt.Fprintf(&b, "（第 %d/%d 次）", act.Attempt, act.MaxAttempts)
+		} else if act.Attempt > 0 {
+			fmt.Fprintf(&b, "（第 %d 次）", act.Attempt)
+		}
+		if withCountdown && act.RetryAt > 0 && nowMs > 0 {
+			if remMs := act.RetryAt - nowMs; remMs > 0 {
+				sec := (remMs + 999) / 1000
+				fmt.Fprintf(&b, " · %ds 后重试", sec)
+			}
+		}
+		if errText := strings.TrimSpace(act.ErrorMessage); errText != "" {
+			b.WriteString(" · ")
+			b.WriteString(session.FirstLine(errText))
+		}
+		return b.String()
 	}
 	return ""
+}
+
+func (s *State) FormatActivityOverride(nowMs int64) string {
+	return formatActivityText(s.Activity.Get(), nowMs, true)
+}
+
+func (s *State) FormatActivityLabel(nowMs int64) string {
+	if ov := s.FormatActivityOverride(nowMs); ov != "" {
+		return ov
+	}
+	return "正在工作"
 }
 
 func (s *State) SyncStream(hub *session.Hub) {
@@ -232,7 +332,8 @@ func (s *State) SyncRows(hub *session.Hub) {
 	rows := session.BuildTimelineRows(hub.TranscriptItems, timings, toolStarts, fullOutputs, phase == "turn")
 
 	lastBusy := len(rows) > 0 && (rows[len(rows)-1].Streaming || (rows[len(rows)-1].Role == "tools" && rows[len(rows)-1].Live))
-	showTurnTail := phase == "turn" && !lastBusy
+	hasActivity := hub.Transcript != nil && hub.Transcript.Snapshot.Activity != nil
+	showTurnTail := (phase == "turn" || hasActivity) && !lastBusy
 	total := len(rows)
 	if showTurnTail {
 		total++

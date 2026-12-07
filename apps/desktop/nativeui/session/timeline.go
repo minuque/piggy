@@ -35,11 +35,13 @@ type ToolCallEntry struct {
 	EndedAt    int64
 	HasImages  bool
 	ImageCount int
+	Images     []gateway.ContentPart
 }
 
 type ToolStep struct {
 	Kind      string
 	Thinking  string
+	Redacted  bool
 	Streaming bool
 	StartedAt int64
 	EndedAt   int64
@@ -67,6 +69,11 @@ type TimelineRow struct {
 	Live         bool
 	AskLines     []AskRecordLine
 	Images       []gateway.ContentPart
+	EventKind    string
+	EventLevel   string
+	EventTitle   string
+	EventDetail  string
+	EventBody    string
 }
 
 func JoinTextParts(parts []gateway.ContentPart) string {
@@ -83,27 +90,17 @@ func JoinTextParts(parts []gateway.ContentPart) string {
 }
 
 func FormatSystemEvent(ev *gateway.SystemEvent) string {
-	if ev == nil {
+	row, ok := buildSystemTimelineRow(gateway.TranscriptItem{Event: ev})
+	if !ok {
 		return ""
 	}
-	switch ev.Kind {
-	case "model_change":
-		if ev.Model != nil {
-			return fmt.Sprintf("已切换模型：%s / %s", ev.Model.Provider, ev.Model.ID)
-		}
-	case "thinking_level_change":
-		return fmt.Sprintf("已切换思考档位：%s", ev.ThinkingLevel)
-	case "compaction":
-		if ev.Summary != "" {
-			return "上下文已压缩：" + ev.Summary
-		}
-		return "上下文已压缩"
-	case "notice":
-		return ev.Message
-	case "error":
-		return ev.ErrorMessage
+	if row.EventTitle != "" && row.EventDetail != "" {
+		return row.EventTitle + "：" + row.EventDetail
 	}
-	return ""
+	if row.EventTitle != "" {
+		return row.EventTitle
+	}
+	return row.EventDetail
 }
 
 func BuildTimelineRows(items []gateway.TranscriptItem, timings []gateway.TurnTiming, toolStartedAt map[string]int64, fullOutputs map[string]gateway.TranscriptItem, livePhase bool) []TimelineRow {
@@ -269,13 +266,14 @@ func BuildTimelineRows(items []gateway.TranscriptItem, timings []gateway.TurnTim
 			for partIdx, part := range it.Content {
 				switch part.Type {
 				case "thinking":
-					if strings.TrimSpace(part.Thinking) == "" {
+					if strings.TrimSpace(part.Thinking) == "" && !part.Redacted {
 						continue
 					}
 					flushText(false)
 					pendingSteps = append(pendingSteps, ToolStep{
 						Kind:      "thinking",
 						Thinking:  part.Thinking,
+						Redacted:  part.Redacted,
 						Streaming: it.Status == "streaming" && i == len(items)-1 && !hasLaterContentPart(it.Content, partIdx),
 						StartedAt: it.Timestamp,
 					})
@@ -314,16 +312,12 @@ func BuildTimelineRows(items []gateway.TranscriptItem, timings []gateway.TurnTim
 					}
 					noteTime(started, ended)
 					outText := ""
-					imgCount := 0
+					var imgs []gateway.ContentPart
 					var details json.RawMessage
 					if hasRes {
 						details = res.Details
 						outText = JoinTextParts(res.Content)
-						for _, cp := range res.Content {
-							if cp.Type == "image" {
-								imgCount++
-							}
-						}
+						imgs = collectImages(res.Content)
 					}
 					entry := &ToolCallEntry{
 						CallID:     part.ToolCallID,
@@ -344,8 +338,9 @@ func BuildTimelineRows(items []gateway.TranscriptItem, timings []gateway.TurnTim
 						Removed:    removed,
 						StartedAt:  started,
 						EndedAt:    ended,
-						HasImages:  imgCount > 0,
-						ImageCount: imgCount,
+						HasImages:  len(imgs) > 0,
+						ImageCount: len(imgs),
+						Images:     imgs,
 					}
 					if entry.IsError {
 						pendingError = true
@@ -404,25 +399,29 @@ func BuildTimelineRows(items []gateway.TranscriptItem, timings []gateway.TurnTim
 				started = ts
 			}
 			noteTime(started, res.Timestamp)
+			imgs := collectImages(res.Content)
 			entry := &ToolCallEntry{
-				CallID:    res.ToolCallID,
-				ToolName:  res.ToolName,
-				Variant:   variant,
-				Verb:      toolVerb(variant, res.ToolName, false),
-				LiveVerb:  toolVerb(variant, res.ToolName, true),
-				Target:    target,
-				Path:      path,
-				Input:     res.Input,
-				Details:   res.Details,
-				Output:    JoinTextParts(res.Content),
-				IsError:   res.IsError || res.Status == "error",
-				Running:   res.Status == "running",
-				Truncated: res.Truncated,
-				ItemID:    res.ID,
-				Added:     added,
-				Removed:   removed,
-				StartedAt: started,
-				EndedAt:   res.Timestamp,
+				CallID:     res.ToolCallID,
+				ToolName:   res.ToolName,
+				Variant:    variant,
+				Verb:       toolVerb(variant, res.ToolName, false),
+				LiveVerb:   toolVerb(variant, res.ToolName, true),
+				Target:     target,
+				Path:       path,
+				Input:      res.Input,
+				Details:    res.Details,
+				Output:     JoinTextParts(res.Content),
+				IsError:    res.IsError || res.Status == "error",
+				Running:    res.Status == "running",
+				Truncated:  res.Truncated,
+				ItemID:     res.ID,
+				Added:      added,
+				Removed:    removed,
+				StartedAt:  started,
+				EndedAt:    res.Timestamp,
+				HasImages:  len(imgs) > 0,
+				ImageCount: len(imgs),
+				Images:     imgs,
 			}
 			pendingSteps = append(pendingSteps, ToolStep{
 				Kind:      "tool",
@@ -433,16 +432,8 @@ func BuildTimelineRows(items []gateway.TranscriptItem, timings []gateway.TurnTim
 
 		case "system":
 			flushTools(false)
-			msg := FormatSystemEvent(it.Event)
-			if msg != "" {
-				itemCopy := it
-				rows = append(rows, TimelineRow{
-					ID:        it.ID,
-					Role:      "system",
-					Item:      &itemCopy,
-					Text:      msg,
-					Timestamp: it.Timestamp,
-				})
+			if sysRow, ok := buildSystemTimelineRow(it); ok {
+				rows = appendSystemRow(rows, sysRow)
 			}
 
 		case "task":
@@ -473,7 +464,7 @@ func hasLaterContentPart(parts []gateway.ContentPart, idx int) bool {
 				return true
 			}
 		case "thinking":
-			if strings.TrimSpace(p.Thinking) != "" {
+			if strings.TrimSpace(p.Thinking) != "" || p.Redacted {
 				return true
 			}
 		}

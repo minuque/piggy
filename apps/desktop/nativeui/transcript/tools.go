@@ -16,7 +16,7 @@ import (
 )
 
 func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlot) {
-	open := ui.NewSignal(hub.ExpandedTools[slot.ID])
+	open := ui.NewSignal(isExpanded(hub, slot.ID))
 
 	ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center)).Children(func() {
 		ui.Column().Style(
@@ -24,9 +24,19 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 			style.Width(style.Fill),
 			style.Gap(6),
 		).Children(func() {
-			headerText := func(row session.TimelineRow) string {
+			headerText := func(row session.TimelineRow, withClock bool) string {
 				if row.Live {
-					if ov := st.ActivityOverride.Get(); ov != "" {
+					if withClock {
+						if act := st.Activity.Get(); act != nil {
+							var nowMs int64
+							if act.RetryAt > 0 {
+								nowMs = st.ClockSig.Get()
+							}
+							if ov := formatActivityText(act, nowMs, true); ov != "" {
+								return ov
+							}
+						}
+					} else if ov := st.ActivityOverride.Get(); ov != "" {
 						return ov
 					}
 					if row.RunningLabel != "" {
@@ -64,7 +74,7 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 				Key("grp:" + slot.ID).
 				Label(func() string {
 					row := slot.Row.Get()
-					ariaParts := []string{headerText(row)}
+					ariaParts := []string{headerText(row, false)}
 					if row.Added > 0 {
 						ariaParts = append(ariaParts, fmt.Sprintf("+%d", row.Added))
 					}
@@ -87,14 +97,14 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 				).
 				OnChange(func() {
 					st.HoldPlace()
-					hub.ExpandedTools[slot.ID] = open.Peek()
+					setExpanded(hub, slot.ID, open.Peek())
 				})
 			tr.Children(func() {
 				ui.Show(func() bool { return slot.Row.Get().Live }, func() {
 					loading.Ring(loading.Options{Size: 13, Color: theme.Cyan})
 				})
 				ui.Text(func() string {
-					return headerText(slot.Row.Get())
+					return headerText(slot.Row.Get(), true)
 				}).Style(
 					style.Font(ts.MonoFont),
 					style.FontSize(ts.CodeSize),
@@ -121,8 +131,8 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 					if isThinkingOnlySteps(row.Steps) {
 						ui.Column().Style(style.Width(style.Fill), style.Padding(2, 0, 4, 6), style.Gap(8)).Children(func() {
 							for _, step := range row.Steps {
-								if strings.TrimSpace(step.Thinking) != "" {
-									viewThoughtQuote(ts, step.Thinking)
+								if txt := thinkingDisplayText(step); txt != "" {
+									viewThoughtQuote(ts, txt)
 								}
 							}
 						})
@@ -169,8 +179,32 @@ func viewThoughtQuote(ts *theme.ThemeState, text string) {
 	})
 }
 
+func thinkingDisplayText(step session.ToolStep) string {
+	if strings.TrimSpace(step.Thinking) != "" {
+		return step.Thinking
+	}
+	if step.Redacted {
+		return "思考过程（已加密）"
+	}
+	return ""
+}
+
 func viewThoughtStep(ts *theme.ThemeState, st *State, hub *session.Hub, key string, step session.ToolStep) {
-	open := ui.NewSignal(hub.ExpandedThinking[key])
+	if step.Redacted && strings.TrimSpace(step.Thinking) == "" {
+		ui.Row().Style(style.AlignSelf(style.Start), style.Align(style.Center), style.Gap(6), style.Padding(3, 8)).Children(func() {
+			ui.Text("思考过程（已加密）").Style(
+				style.Font(ts.MonoFont),
+				style.FontSize(ts.CodeSize),
+				style.TextColor(style.Palette.TextMuted),
+			)
+		})
+		return
+	}
+	initOpen := false
+	if hub != nil {
+		initOpen = hub.ExpandedThinking[key]
+	}
+	open := ui.NewSignal(initOpen)
 	cp := ui.CollapsibleBase(open)
 	tr := cp.Trigger.
 		Key("th:" + key).
@@ -185,7 +219,9 @@ func viewThoughtStep(ts *theme.ThemeState, st *State, hub *session.Hub, key stri
 		).
 		OnChange(func() {
 			st.HoldPlace()
-			hub.ExpandedThinking[key] = open.Peek()
+			if hub != nil {
+				hub.ExpandedThinking[key] = open.Peek()
+			}
 		})
 	tr.Children(func() {
 		lbl := "思考过程"
@@ -249,7 +285,7 @@ func clip(s string, n int) string {
 
 func viewToolStep(ts *theme.ThemeState, st *State, hub *session.Hub, key string, entry *session.ToolCallEntry) {
 	detailKey := "step:" + key
-	open := ui.NewSignal(hub.ExpandedTools[detailKey])
+	open := ui.NewSignal(isExpanded(hub, detailKey))
 	verb := entry.Verb
 	if entry.Running {
 		verb = entry.LiveVerb
@@ -276,7 +312,7 @@ func viewToolStep(ts *theme.ThemeState, st *State, hub *session.Hub, key string,
 		).
 		OnChange(func() {
 			st.HoldPlace()
-			hub.ExpandedTools[detailKey] = open.Peek()
+			setExpanded(hub, detailKey, open.Peek())
 		})
 	tr.Children(func() {
 		ui.Row().Style(
@@ -306,6 +342,9 @@ func viewToolStep(ts *theme.ThemeState, st *State, hub *session.Hub, key string,
 			}
 			if entry.Removed > 0 {
 				viewDiffChip(ts, fmt.Sprintf("-%d", entry.Removed), theme.DangerSolid, theme.DangerSubtle)
+			}
+			if len(entry.Images) > 0 {
+				viewDiffChip(ts, fmt.Sprintf("%d 图", len(entry.Images)), style.Palette.TextMuted, theme.HoverBg)
 			}
 		})
 		if entry.Running {
@@ -347,7 +386,7 @@ func viewToolCard(ts *theme.ThemeState, st *State, hub *session.Hub, key string,
 		return
 	}
 	inputKey := "input:" + key
-	inputOpen := ui.NewSignal(hub.ExpandedTools[inputKey])
+	inputOpen := ui.NewSignal(isExpanded(hub, inputKey))
 	withInput := hasInput(entry.Input)
 	cmdText := ""
 	if entry.Variant == "command" {
@@ -382,7 +421,7 @@ func viewToolCard(ts *theme.ThemeState, st *State, hub *session.Hub, key string,
 						st.HoldPlace()
 						next := !inputOpen.Peek()
 						inputOpen.Set(next)
-						hub.ExpandedTools[inputKey] = next
+						setExpanded(hub, inputKey, next)
 					})
 				}
 				head.Children(func() {
@@ -483,7 +522,7 @@ func viewToolCard(ts *theme.ThemeState, st *State, hub *session.Hub, key string,
 				})
 			}
 		})
-		if entry.Output != "" || (entry.Truncated && entry.ItemID != "") {
+		if entry.Output != "" || len(entry.Images) > 0 || (entry.Truncated && entry.ItemID != "") {
 			ui.Box().Style(style.Width(style.Fill), style.Height(1), style.Background(theme.BorderSubtle))
 			ui.Column().Style(style.Width(style.Fill), style.Padding(10, 12), style.Gap(8)).Children(func() {
 				if entry.Output != "" {
@@ -495,7 +534,17 @@ func viewToolCard(ts *theme.ThemeState, st *State, hub *session.Hub, key string,
 						).Selectable()
 					})
 				}
-				if entry.Truncated && entry.ItemID != "" {
+				if len(entry.Images) > 0 {
+					ui.Row().Style(style.Width(style.Fill), style.Gap(8)).Children(func() {
+						for idx, img := range entry.Images {
+							if src := st.DecodeInlineImage(fmt.Sprintf("%s:toolimg:%d", key, idx), img.Data, img.MimeType); src != nil {
+								imgSrc := src
+								ui.Image(func() ui.ImageSource { return imgSrc }).Style(style.Height(120), style.Radius(6))
+							}
+						}
+					})
+				}
+				if entry.Truncated && entry.ItemID != "" && hub != nil {
 					ui.Button("加载完整输出").Key("full:"+entry.ItemID).Style(style.AlignSelf(style.Start), style.Padding(2, 8), style.FontSize(11.5)).OnClick(func() {
 						hub.LoadFullToolOutput(entry.ItemID)
 					})
@@ -518,28 +567,5 @@ func viewDiffChip[V ui.StringValue](ts *theme.ThemeState, text V, fg, bg style.C
 			style.FontWeight(500),
 			style.TextColor(fg),
 		)
-	})
-}
-
-func viewAskRecordRow(ts *theme.ThemeState, row session.TimelineRow) {
-	ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center)).Children(func() {
-		ui.Column().Style(
-			style.MaxWidth(ts.ChatWidthLength),
-			style.Width(style.Fill),
-			style.Padding(10, 14),
-			style.Gap(6),
-			style.Radius(10),
-			style.Background(theme.SurfaceCard),
-			style.BorderWidth(1),
-			style.BorderColor(theme.BorderSubtle),
-		).Children(func() {
-			ui.Text("已回答").Style(style.FontSize(11), style.TextColor(style.Palette.Accent), style.FontWeight(600))
-			for _, line := range row.AskLines {
-				ui.Row().Style(style.Gap(8), style.Align(style.Center)).Children(func() {
-					ui.Text(line.Question).Style(style.FontSize(12.5), style.TextColor(style.Palette.TextMuted), style.Grow(1))
-					ui.Text(line.Chosen).Style(style.FontSize(12.5), style.FontWeight(600), style.TextColor(style.Palette.Text))
-				})
-			}
-		})
 	})
 }

@@ -178,3 +178,158 @@ func TestReadToolTargetIncludesOffsetRange(t *testing.T) {
 		t.Fatalf("unexpected plain read target: %q", target)
 	}
 }
+
+func TestTranscriptStateMergesNoticesChronologically(t *testing.T) {
+	st := NewTranscriptState(gateway.SessionSnapshot{
+		ID:       "s1",
+		Phase:    "idle",
+		Revision: 1,
+		Transcript: []gateway.TranscriptItem{
+			{ID: "u1", Role: "user", Timestamp: 1000, Content: []gateway.ContentPart{{Type: "text", Text: "first"}}},
+			{ID: "a1", Role: "assistant", Timestamp: 3000, Content: []gateway.ContentPart{{Type: "text", Text: "reply"}}},
+		},
+		Notices: []gateway.TranscriptItem{
+			{
+				ID:        "n1",
+				Role:      "system",
+				Timestamp: 2000,
+				Event:     &gateway.SystemEvent{Kind: "extension_notice", Level: "warning", Message: "插件提示"},
+			},
+			{
+				ID:        "u1",
+				Role:      "system",
+				Timestamp: 1500,
+				Event:     &gateway.SystemEvent{Kind: "extension_notice", Level: "warning", Message: "duplicate"},
+			},
+		},
+	})
+	items := st.Items()
+	if len(items) != 3 {
+		t.Fatalf("expected 3 merged items, got %d: %+v", len(items), items)
+	}
+	if items[0].ID != "u1" || items[1].ID != "n1" || items[2].ID != "a1" {
+		t.Fatalf("unexpected chronological order: %q %q %q", items[0].ID, items[1].ID, items[2].ID)
+	}
+}
+
+func TestBuildTimelineRowsSystemEventsAndMerge(t *testing.T) {
+	items := []gateway.TranscriptItem{
+		{
+			ID:        "e1",
+			Role:      "system",
+			Timestamp: 1000,
+			Event: &gateway.SystemEvent{
+				Kind:     "model_change",
+				Model:    &gateway.ModelRef{Provider: "anthropic", ID: "claude-4"},
+				Previous: json.RawMessage(`{"provider":"openai","id":"gpt-5"}`),
+			},
+		},
+		{
+			ID:        "e2",
+			Role:      "system",
+			Timestamp: 1050,
+			Event: &gateway.SystemEvent{
+				Kind:          "thinking_level_change",
+				ThinkingLevel: "high",
+				Previous:      json.RawMessage(`"low"`),
+			},
+		},
+		{
+			ID:        "e3",
+			Role:      "system",
+			Timestamp: 2000,
+			Event:     &gateway.SystemEvent{Kind: "compaction", TokensBefore: 48200, Summary: "压缩摘要内容"},
+		},
+		{
+			ID:        "e4",
+			Role:      "system",
+			Timestamp: 2500,
+			Event:     &gateway.SystemEvent{Kind: "branch_summary", Summary: "分支概要\n第二行"},
+		},
+		{
+			ID:        "e5",
+			Role:      "system",
+			Timestamp: 3000,
+			Event:     &gateway.SystemEvent{Kind: "compaction_failed", ErrorMessage: "rate limit exceeded"},
+		},
+		{
+			ID:        "e6",
+			Role:      "system",
+			Timestamp: 3500,
+			Event:     &gateway.SystemEvent{Kind: "extension_notice", Level: "error", Message: "扩展加载失败"},
+		},
+		{
+			ID:        "e7",
+			Role:      "system",
+			Timestamp: 4000,
+			Event: &gateway.SystemEvent{
+				Kind:       "extension_message",
+				CustomType: "git-status",
+				Content: []gateway.ContentPart{
+					{Type: "text", Text: "干净工作区"},
+					{Type: "image", Data: "AAAA", MimeType: "image/png"},
+				},
+			},
+		},
+	}
+
+	rows := BuildTimelineRows(items, nil, nil, nil, false)
+	if len(rows) != 6 {
+		t.Fatalf("expected 6 rows after merging model+thinking, got %d: %+v", len(rows), rows)
+	}
+	if rows[0].Role != "event" || rows[0].EventKind != "setting_change" || rows[0].EventDetail == "" {
+		t.Fatalf("expected merged setting_change event, got %+v", rows[0])
+	}
+	if rows[1].Role != "event" || rows[1].EventKind != "compaction" || rows[1].EventDetail != "48.2k tokens" || rows[1].EventBody != "压缩摘要内容" {
+		t.Fatalf("unexpected compaction row: %+v", rows[1])
+	}
+	if rows[2].Role != "event" || rows[2].EventKind != "branch_summary" || rows[2].EventDetail != "分支概要" {
+		t.Fatalf("unexpected branch_summary row: %+v", rows[2])
+	}
+	if rows[3].Role != "event" || rows[3].EventLevel != "error" || rows[3].EventBody != "rate limit exceeded" {
+		t.Fatalf("unexpected compaction_failed row: %+v", rows[3])
+	}
+	if rows[4].Role != "alert" || rows[4].EventLevel != "error" || rows[4].EventTitle != "扩展错误" {
+		t.Fatalf("unexpected extension_notice row: %+v", rows[4])
+	}
+	if rows[5].Role != "extension" || rows[5].EventTitle != "git-status" || len(rows[5].Images) != 1 {
+		t.Fatalf("unexpected extension_message row: %+v", rows[5])
+	}
+}
+
+func TestBuildTimelineRowsRedactedThinkingAndToolImages(t *testing.T) {
+	items := []gateway.TranscriptItem{
+		{
+			ID:        "a1",
+			Role:      "assistant",
+			Timestamp: 1000,
+			Content: []gateway.ContentPart{
+				{Type: "thinking", Redacted: true},
+				{Type: "toolCall", ToolCallID: "tc-img", ToolName: "read", Input: json.RawMessage(`{"path":"shot.png"}`)},
+			},
+		},
+		{
+			ID:         "t1",
+			Role:       "tool",
+			ToolCallID: "tc-img",
+			ToolName:   "read",
+			Status:     "complete",
+			Timestamp:  1200,
+			Content: []gateway.ContentPart{
+				{Type: "text", Text: "Read image file [image/png]"},
+				{Type: "image", Data: "iVBORw0KGgo=", MimeType: "image/png"},
+			},
+		},
+	}
+
+	rows := BuildTimelineRows(items, nil, nil, nil, false)
+	if len(rows) != 1 || rows[0].Role != "tools" || len(rows[0].Steps) != 2 {
+		t.Fatalf("expected 1 tools row with 2 steps, got %+v", rows)
+	}
+	if rows[0].Steps[0].Kind != "thinking" || !rows[0].Steps[0].Redacted {
+		t.Fatalf("expected redacted thinking step, got %+v", rows[0].Steps[0])
+	}
+	if rows[0].Steps[1].Tool == nil || len(rows[0].Steps[1].Tool.Images) != 1 {
+		t.Fatalf("expected tool image attachment, got %+v", rows[0].Steps[1].Tool)
+	}
+}

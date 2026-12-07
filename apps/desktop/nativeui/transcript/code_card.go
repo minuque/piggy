@@ -264,6 +264,10 @@ func viewCodeCardError(ts *theme.ThemeState, entry *session.ToolCallEntry) {
 }
 
 func tryViewCodeOrDiffCard(ts *theme.ThemeState, st *State, hub *session.Hub, key string, entry *session.ToolCallEntry) bool {
+	if tasks := toolTasksFromDetails(entry.Details); len(tasks) > 0 {
+		viewToolTaskCard(ts, hub, key, entry, tasks)
+		return true
+	}
 	c := ui.Current()
 	title := entry.Path
 	if title == "" {
@@ -338,7 +342,7 @@ func tryViewCodeOrDiffCard(ts *theme.ThemeState, st *State, hub *session.Hub, ke
 		return true
 	}
 
-	if isReadTool(entry.ToolName) && !entry.IsError && entry.Output != "" {
+	if isReadTool(entry.ToolName) && !entry.IsError && entry.Output != "" && len(entry.Images) == 0 {
 		content := entry.Output
 		ui.Column().Style(
 			style.Width(style.Fill),

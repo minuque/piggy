@@ -107,10 +107,22 @@ type SystemEvent struct {
 }
 
 type TaskInfo struct {
-	ID      string `json:"id"`
-	Status  string `json:"status"`
-	Command string `json:"command,omitempty"`
-	Label   string `json:"label,omitempty"`
+	ID          string   `json:"id"`
+	Kind        string   `json:"kind,omitempty"`
+	Description string   `json:"description,omitempty"`
+	Status      string   `json:"status"`
+	StartedAt   int64    `json:"startedAt,omitempty"`
+	CompletedAt int64    `json:"completedAt,omitempty"`
+	Error       string   `json:"error,omitempty"`
+	SessionID   string   `json:"sessionId,omitempty"`
+	Prompt      string   `json:"prompt,omitempty"`
+	Steps       []string `json:"steps,omitempty"`
+	Summary     string   `json:"summary,omitempty"`
+	Tokens      int      `json:"tokens,omitempty"`
+	Command     string   `json:"command,omitempty"`
+	Output      string   `json:"output,omitempty"`
+	ExitCode    *int     `json:"exitCode,omitempty"`
+	LogPath     string   `json:"logPath,omitempty"`
 }
 
 type TranscriptItem struct {
