@@ -30,7 +30,7 @@ func ViewPopup(ts *theme.ThemeState, st *State, hub *session.Hub) {
 			}
 			ui.Row().Style(s.Width(s.Fill), s.Justify(s.Center), s.Padding(0, 24, 6, 24)).Children(func() {
 				ui.Column().Style(
-					s.MaxWidth(func() s.Length { return s.Px(ts.ChatWidth.Get()) }),
+					s.MaxWidth(ts.ChatWidthLength),
 					s.Width(s.Fill),
 					s.Padding(6, 8),
 					s.Gap(2),
@@ -78,7 +78,7 @@ func ViewPopup(ts *theme.ThemeState, st *State, hub *session.Hub) {
 			}
 			ui.Row().Style(s.Width(s.Fill), s.Justify(s.Center), s.Padding(0, 24, 6, 24)).Children(func() {
 				ui.Column().Style(
-					s.MaxWidth(func() s.Length { return s.Px(ts.ChatWidth.Get()) }),
+					s.MaxWidth(ts.ChatWidthLength),
 					s.Width(s.Fill),
 					s.Padding(6, 8),
 					s.Gap(2),
@@ -137,7 +137,7 @@ func ViewQueuedPrompts(ts *theme.ThemeState, st *State, hub *session.Hub) {
 	ui.Show(func() bool { return len(st.QueueSig.Get()) > 0 }, func() {
 		ui.Row().Style(s.Width(s.Fill), s.Justify(s.Center), s.Padding(0, 24, 6, 24)).Children(func() {
 			ui.Column().Style(
-				s.MaxWidth(func() s.Length { return s.Px(ts.ChatWidth.Get()) }),
+				s.MaxWidth(ts.ChatWidthLength),
 				s.Width(s.Fill),
 				s.Padding(8, 12),
 				s.Gap(4),
@@ -212,7 +212,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 func viewSingleLinePill(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	dragOver := ui.NewSignal(false)
 	card := ui.Row().Key("composer-card").Style(
-		s.MaxWidth(func() s.Length { return s.Px(ts.ChatWidth.Get()) }),
+		s.MaxWidth(ts.ChatWidthLength),
 		s.Width(s.Fill),
 		s.Padding(6, 8, 6, 8),
 		s.Gap(6),
@@ -251,7 +251,7 @@ func viewSingleLinePill(ts *theme.ThemeState, st *State, hub *session.Hub, act A
 func viewMultilineCard(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	dragOver := ui.NewSignal(false)
 	card := ui.Column().Key("composer-card").Style(
-		s.MaxWidth(func() s.Length { return s.Px(ts.ChatWidth.Get()) }),
+		s.MaxWidth(ts.ChatWidthLength),
 		s.Width(s.Fill),
 		s.Padding(10, 8, 6, 8),
 		s.Gap(8),

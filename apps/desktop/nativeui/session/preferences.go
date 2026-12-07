@@ -1,6 +1,7 @@
 package session
 
 import (
+	"math"
 	"slices"
 	"strings"
 
@@ -9,14 +10,16 @@ import (
 
 func DefaultPreferences() gateway.UserPreferences {
 	return gateway.UserPreferences{
-		Theme:     "auto",
-		Palette:   "pig",
-		CodeTheme: "github",
-		UISize:    14,
-		CodeSize:  13,
-		Locale:    "zh-CN",
-		ChatWidth: "comfortable",
-		Notify:    true,
+		Theme:              "auto",
+		Palette:            "pig",
+		CodeTheme:          "github",
+		UISize:             14,
+		MarkdownSize:       14,
+		MarkdownLineHeight: 1.5,
+		CodeSize:           13,
+		Locale:             "zh-CN",
+		ChatWidth:          50,
+		Notify:             true,
 	}
 }
 
@@ -27,16 +30,39 @@ func NormalizePreferences(p gateway.UserPreferences) gateway.UserPreferences {
 	if p.UISize < 12 || p.UISize > 16 {
 		p.UISize = 14
 	}
+	if p.MarkdownSize < 12 || p.MarkdownSize > 20 {
+		p.MarkdownSize = 14
+	}
+	p.MarkdownLineHeight = NormalizeMarkdownLineHeight(p.MarkdownLineHeight)
 	if p.CodeSize < 10 || p.CodeSize > 16 {
 		p.CodeSize = 13
 	}
-	if p.ChatWidth == "" {
-		p.ChatWidth = "comfortable"
-	}
+	p.ChatWidth = NormalizeChatWidth(p.ChatWidth)
 	if p.Locale == "" {
 		p.Locale = "zh-CN"
 	}
 	return p
+}
+
+func NormalizeMarkdownLineHeight(v float64) float64 {
+	if math.IsNaN(v) || math.IsInf(v, 0) || v < 1.2 || v > 2.0 {
+		return 1.5
+	}
+	return math.Round(v*10) / 10
+}
+
+func NormalizeChatWidth(v int) int {
+	if v < 40 || v > 100 {
+		return 50
+	}
+	snapped := ((v + 2) / 5) * 5
+	if snapped < 40 {
+		return 40
+	}
+	if snapped > 100 {
+		return 100
+	}
+	return snapped
 }
 
 func ThemeOverrideFor(theme string) int {
@@ -50,15 +76,8 @@ func ThemeOverrideFor(theme string) int {
 	}
 }
 
-func ChatMaxWidth(chatWidth string) float32 {
-	switch chatWidth {
-	case "wide":
-		return 960
-	case "full":
-		return 1400
-	default:
-		return 780
-	}
+func ChatWidthPercent(chatWidth int) float32 {
+	return float32(NormalizeChatWidth(chatWidth))
 }
 
 func ModelFavoriteKey(provider, id string) string {

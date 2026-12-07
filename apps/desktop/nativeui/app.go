@@ -141,11 +141,14 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 func (w *Workbench) syncThemePrefs() {
 	p := w.hub.Prefs
 	w.themeState.Sync(w.hub.ThemeOverride, theme.FontPrefs{
-		UIFont:   p.UIFont,
-		UISize:   p.UISize,
-		CodeFont: p.CodeFont,
-		CodeSize: p.CodeSize,
-	}, session.ChatMaxWidth(p.ChatWidth))
+		UIFont:             p.UIFont,
+		UISize:             p.UISize,
+		MarkdownFont:       p.MarkdownFont,
+		MarkdownSize:       p.MarkdownSize,
+		MarkdownLineHeight: p.MarkdownLineHeight,
+		CodeFont:           p.CodeFont,
+		CodeSize:           p.CodeSize,
+	}, session.ChatWidthPercent(p.ChatWidth))
 }
 
 func (w *Workbench) syncHeader() {

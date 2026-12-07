@@ -41,8 +41,9 @@ type State struct {
 	Prefs         gateway.UserPreferences
 	PrefsSig      *ui.Signal[gateway.UserPreferences]
 	PrefsRev      *ui.Signal[uint64]
-	UIFontInput   *ui.Signal[string]
-	CodeFontInput *ui.Signal[string]
+	UIFontInput       *ui.Signal[string]
+	MarkdownFontInput *ui.Signal[string]
+	CodeFontInput     *ui.Signal[string]
 	PiProxySig    *ui.Signal[string]
 	FontsRev      *ui.Signal[uint64]
 	DataRev       *ui.Signal[uint64]
@@ -68,8 +69,9 @@ func NewState(prefs gateway.UserPreferences) *State {
 		Prefs:         prefs,
 		PrefsSig:      ui.NewSignalFunc(prefs, nil),
 		PrefsRev:      ui.NewSignal(uint64(0)),
-		UIFontInput:   ui.NewSignal(prefs.UIFont),
-		CodeFontInput: ui.NewSignal(prefs.CodeFont),
+		UIFontInput:       ui.NewSignal(prefs.UIFont),
+		MarkdownFontInput: ui.NewSignal(prefs.MarkdownFont),
+		CodeFontInput:     ui.NewSignal(prefs.CodeFont),
 		PiProxySig:    ui.NewSignal(""),
 		FontsRev:      ui.NewSignal(uint64(0)),
 		DataRev:       ui.NewSignal(uint64(0)),
@@ -87,6 +89,7 @@ func (s *State) SyncPrefs(p gateway.UserPreferences) {
 	s.PrefsSig.Set(p)
 	s.PrefsRev.Update(func(v uint64) uint64 { return v + 1 })
 	s.UIFontInput.Set(p.UIFont)
+	s.MarkdownFontInput.Set(p.MarkdownFont)
 	s.CodeFontInput.Set(p.CodeFont)
 }
 

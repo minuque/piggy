@@ -38,8 +38,15 @@ const CODE_THEMES = [
   "tokyo-night",
 ] as const
 const LOCALES = ["en", "zh-CN"] as const
-const CHAT_WIDTHS = ["comfortable", "wide", "full"] as const
+const LEGACY_CHAT_WIDTHS: Record<string, number> = {
+  comfortable: 50,
+  wide: 70,
+  full: 100,
+}
+export const CHAT_WIDTHS = Array.from({ length: 13 }, (_, index) => 40 + index * 5)
 export const UI_SIZES = [12, 13, 14, 15, 16] as const
+export const MARKDOWN_SIZES = [12, 13, 14, 15, 16, 17, 18, 19, 20] as const
+export const MARKDOWN_LINE_HEIGHTS = [1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2] as const
 export const CODE_SIZES = [10, 11, 12, 13, 14, 15, 16] as const
 export const CONTRASTS = Array.from({ length: 31 }, (_, index) => 50 + index * 5)
 export const RAIL_SECTIONS = ["environment", "git", "context", "tasks"] as const
@@ -49,11 +56,14 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   codeTheme: "github",
   uiFont: "",
   uiSize: 14,
+  markdownFont: "",
+  markdownSize: 14,
+  markdownLineHeight: 1.5,
   codeFont: "",
   codeSize: 13,
   contrast: 100,
   locale: "zh-CN",
-  chatWidth: "comfortable",
+  chatWidth: 50,
   notify: true,
   notifyInput: true,
   notifyError: true,
@@ -132,8 +142,23 @@ function railLayout(value: unknown): UserRailLayout {
 
 const FIRST_RUN = { onboarded: false }
 
+function normalizeLineHeight(value: unknown): number | undefined {
+  if (typeof value !== "number" || !Number.isFinite(value)) return undefined
+  const rounded = Math.round(value * 10) / 10
+  return MARKDOWN_LINE_HEIGHTS.find((item) => item === rounded)
+}
+
+function normalizeChatWidth(value: unknown): number {
+  if (typeof value === "number" && CHAT_WIDTHS.includes(value)) return value
+  if (typeof value === "string" && Object.hasOwn(LEGACY_CHAT_WIDTHS, value))
+    return LEGACY_CHAT_WIDTHS[value] as number
+  return DEFAULT_PREFERENCES.chatWidth
+}
+
 function normalizePreferences(raw: Record<string, unknown>): UserPreferences {
   const uiSize = UI_SIZES.find((size) => size === raw.uiSize)
+  const markdownSize = MARKDOWN_SIZES.find((size) => size === raw.markdownSize)
+  const markdownLineHeight = normalizeLineHeight(raw.markdownLineHeight)
   const codeSize = CODE_SIZES.find((size) => size === raw.codeSize)
   const contrast = CONTRASTS.find((value) => value === raw.contrast)
   return {
@@ -142,11 +167,14 @@ function normalizePreferences(raw: Record<string, unknown>): UserPreferences {
     codeTheme: oneOf(raw.codeTheme, CODE_THEMES, DEFAULT_PREFERENCES.codeTheme),
     uiFont: text(raw.uiFont, DEFAULT_PREFERENCES.uiFont),
     uiSize: uiSize ?? DEFAULT_PREFERENCES.uiSize,
+    markdownFont: text(raw.markdownFont, DEFAULT_PREFERENCES.markdownFont),
+    markdownSize: markdownSize ?? DEFAULT_PREFERENCES.markdownSize,
+    markdownLineHeight: markdownLineHeight ?? DEFAULT_PREFERENCES.markdownLineHeight,
     codeFont: text(raw.codeFont, DEFAULT_PREFERENCES.codeFont),
     codeSize: codeSize ?? DEFAULT_PREFERENCES.codeSize,
     contrast: contrast ?? DEFAULT_PREFERENCES.contrast,
     locale: oneOf(raw.locale, LOCALES, DEFAULT_PREFERENCES.locale),
-    chatWidth: oneOf(raw.chatWidth, CHAT_WIDTHS, DEFAULT_PREFERENCES.chatWidth),
+    chatWidth: normalizeChatWidth(raw.chatWidth),
     notify: flag(raw.notify, DEFAULT_PREFERENCES.notify),
     notifyInput: flag(raw.notifyInput, DEFAULT_PREFERENCES.notifyInput),
     notifyError: flag(raw.notifyError, DEFAULT_PREFERENCES.notifyError),
@@ -186,6 +214,23 @@ function pickPatch(input: Record<string, unknown>): UserPreferencesPatch {
     patch.uiSize = size
   }
 
+  if (patchEntry(input, "markdownFont"))
+    patch.markdownFont = requiredText("markdownFont", input.markdownFont)
+
+  if (patchEntry(input, "markdownSize")) {
+    const size = MARKDOWN_SIZES.find((item) => item === input.markdownSize)
+
+    if (size === undefined) throw new PreferencesError("markdownSize 取值不合法")
+    patch.markdownSize = size
+  }
+
+  if (patchEntry(input, "markdownLineHeight")) {
+    const lineHeight = normalizeLineHeight(input.markdownLineHeight)
+
+    if (lineHeight === undefined) throw new PreferencesError("markdownLineHeight 取值不合法")
+    patch.markdownLineHeight = lineHeight
+  }
+
   if (patchEntry(input, "codeFont")) patch.codeFont = requiredText("codeFont", input.codeFont)
 
   if (patchEntry(input, "codeSize")) {
@@ -204,8 +249,12 @@ function pickPatch(input: Record<string, unknown>): UserPreferencesPatch {
 
   if (patchEntry(input, "locale")) patch.locale = requiredOneOf("locale", input.locale, LOCALES)
 
-  if (patchEntry(input, "chatWidth"))
-    patch.chatWidth = requiredOneOf("chatWidth", input.chatWidth, CHAT_WIDTHS)
+  if (patchEntry(input, "chatWidth")) {
+    const width = CHAT_WIDTHS.find((item) => item === input.chatWidth)
+
+    if (width === undefined) throw new PreferencesError("chatWidth 取值不合法")
+    patch.chatWidth = width
+  }
 
   if (patchEntry(input, "notify")) patch.notify = requiredFlag("notify", input.notify)
 

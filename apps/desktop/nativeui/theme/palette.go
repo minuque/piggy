@@ -12,6 +12,7 @@ var (
 	HoverBg       = s.LightDark(s.Hex("#F0F2F7"), s.Hex("#1D202B"))
 	Cyan          = s.LightDark(s.Hex("#0891B2"), s.Hex("#22D3EE"))
 	CyanSubtle    = s.LightDark(s.RGBA(8, 145, 178, 0.11), s.RGBA(34, 211, 238, 0.14))
+	SuccessSubtle = s.LightDark(s.RGBA(22, 163, 74, 0.11), s.RGBA(34, 197, 94, 0.15))
 	DangerSolid   = s.LightDark(s.Hex("#DC2626"), s.Hex("#DC2626"))
 	DangerSubtle  = s.LightDark(s.RGBA(220, 38, 38, 0.10), s.RGBA(220, 38, 38, 0.14))
 	BorderSubtle  = s.LightDark(s.Hex("#ECEEF2"), s.Hex("#22252E"))
@@ -22,36 +23,53 @@ var (
 )
 
 type FontPrefs struct {
-	UIFont   string
-	UISize   int
-	CodeFont string
-	CodeSize int
+	UIFont             string
+	UISize             int
+	MarkdownFont       string
+	MarkdownSize       int
+	MarkdownLineHeight float64
+	CodeFont           string
+	CodeSize           int
 }
 
 type ThemeState struct {
-	ThemeOverride *ui.Signal[int]
-	UIFont        *ui.Signal[string]
-	UISize        *ui.Signal[float32]
-	CodeFont      *ui.Signal[string]
-	CodeSize      *ui.Signal[float32]
-	ChatWidth     *ui.Signal[float32]
+	ThemeOverride      *ui.Signal[int]
+	UIFont             *ui.Signal[string]
+	UISize             *ui.Signal[float32]
+	MarkdownFont       *ui.Signal[string]
+	MarkdownSize       *ui.Signal[float32]
+	MarkdownLineHeight *ui.Signal[float32]
+	CodeFont           *ui.Signal[string]
+	CodeSize           *ui.Signal[float32]
+	ChatWidth          *ui.Signal[float32]
 }
 
 func NewThemeState() *ThemeState {
 	return &ThemeState{
-		ThemeOverride: ui.NewSignal(0),
-		UIFont:        ui.NewSignal(""),
-		UISize:        ui.NewSignal(float32(14)),
-		CodeFont:      ui.NewSignal(""),
-		CodeSize:      ui.NewSignal(float32(13)),
-		ChatWidth:     ui.NewSignal(float32(820)),
+		ThemeOverride:      ui.NewSignal(0),
+		UIFont:             ui.NewSignal(""),
+		UISize:             ui.NewSignal(float32(14)),
+		MarkdownFont:       ui.NewSignal(""),
+		MarkdownSize:       ui.NewSignal(float32(14)),
+		MarkdownLineHeight: ui.NewSignal(float32(1.5)),
+		CodeFont:           ui.NewSignal(""),
+		CodeSize:           ui.NewSignal(float32(13)),
+		ChatWidth:          ui.NewSignal(float32(50)),
 	}
 }
 
-func (ts *ThemeState) Sync(override int, fp FontPrefs, chatWidth float32) {
+func (ts *ThemeState) Sync(override int, fp FontPrefs, chatWidthPct float32) {
 	uiSize := float32(fp.UISize)
 	if uiSize < 12 || uiSize > 16 {
 		uiSize = 14
+	}
+	mdSize := float32(fp.MarkdownSize)
+	if mdSize < 12 || mdSize > 20 {
+		mdSize = 14
+	}
+	mdLH := float32(fp.MarkdownLineHeight)
+	if mdLH < 1.2 || mdLH > 2.0 {
+		mdLH = 1.5
 	}
 	codeSize := float32(fp.CodeSize)
 	if codeSize < 10 || codeSize > 16 {
@@ -60,11 +78,29 @@ func (ts *ThemeState) Sync(override int, fp FontPrefs, chatWidth float32) {
 	ts.ThemeOverride.Set(override)
 	ts.UIFont.Set(fp.UIFont)
 	ts.UISize.Set(uiSize)
+	ts.MarkdownFont.Set(fp.MarkdownFont)
+	ts.MarkdownSize.Set(mdSize)
+	ts.MarkdownLineHeight.Set(mdLH)
 	ts.CodeFont.Set(fp.CodeFont)
 	ts.CodeSize.Set(codeSize)
-	if chatWidth > 0 {
-		ts.ChatWidth.Set(chatWidth)
+	if chatWidthPct >= 40 && chatWidthPct <= 100 {
+		ts.ChatWidth.Set(chatWidthPct)
 	}
+}
+
+func (ts *ThemeState) ChatWidthLength() s.Length {
+	pct := ts.ChatWidth.Get()
+	if pct < 40 || pct > 100 {
+		pct = 50
+	}
+	return s.Percent(pct)
+}
+
+func (ts *ThemeState) BodyFont() string {
+	if f := ts.MarkdownFont.Get(); f != "" {
+		return f
+	}
+	return ts.UIFont.Get()
 }
 
 func (ts *ThemeState) MonoFont() string {

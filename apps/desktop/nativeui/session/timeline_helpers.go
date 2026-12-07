@@ -183,8 +183,8 @@ func toolTarget(toolName, variant string, input json.RawMessage) (string, string
 	if variant == "command" {
 		cmd := FirstLine(stringField(m, "command", "cmd", "script"))
 		if cmd != "" {
-			if len([]rune(cmd)) > 72 {
-				cmd = string([]rune(cmd)[:72]) + "…"
+			if runes := []rune(cmd); len(runes) > 512 {
+				cmd = string(runes[:512]) + "…"
 			}
 			return cmd, ""
 		}
@@ -194,8 +194,8 @@ func toolTarget(toolName, variant string, input json.RawMessage) (string, string
 		return shortBasePath(p), p
 	}
 	if q := FirstLine(stringField(m, "pattern", "query", "q", "url", "description")); q != "" {
-		if len([]rune(q)) > 64 {
-			q = string([]rune(q)[:64]) + "…"
+		if runes := []rune(q); len(runes) > 512 {
+			q = string(runes[:512]) + "…"
 		}
 		return q, ""
 	}

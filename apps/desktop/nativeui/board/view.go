@@ -129,7 +129,7 @@ func viewActiveBoard(ts *theme.ThemeState, st *State, hub *session.Hub, b *sessi
 
 		ui.Row().Style(s.Width(s.Fill), s.Justify(s.Center), s.Padding(0, 24, 8, 24)).Children(func() {
 			ui.Column().Style(
-				s.MaxWidth(func() s.Length { return s.Px(ts.ChatWidth.Get()) }),
+				s.MaxWidth(ts.ChatWidthLength),
 				s.Width(s.Fill),
 				s.Padding(14, 16),
 				s.Gap(10),
@@ -349,7 +349,7 @@ func ViewExtensionStatus(ts *theme.ThemeState, st *State, hub *session.Hub) {
 	ui.Show(st.hasExtInfo, func() {
 		ui.Row().Style(s.Width(s.Fill), s.Justify(s.Center), s.Padding(0, 24, 6, 24)).Children(func() {
 			ui.Column().Style(
-				s.MaxWidth(func() s.Length { return s.Px(ts.ChatWidth.Get()) }),
+				s.MaxWidth(ts.ChatWidthLength),
 				s.Width(s.Fill),
 				s.Padding(6, 12),
 				s.Gap(4),

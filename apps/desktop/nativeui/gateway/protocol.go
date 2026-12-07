@@ -255,13 +255,16 @@ type UserPreferences struct {
 	Theme          string         `json:"theme"`
 	Palette        string         `json:"palette,omitempty"`
 	CodeTheme      string         `json:"codeTheme,omitempty"`
-	UIFont         string         `json:"uiFont,omitempty"`
-	UISize         int            `json:"uiSize,omitempty"`
-	CodeFont       string         `json:"codeFont,omitempty"`
-	CodeSize       int            `json:"codeSize,omitempty"`
-	Contrast       int            `json:"contrast,omitempty"`
-	Locale         string         `json:"locale,omitempty"`
-	ChatWidth      string         `json:"chatWidth,omitempty"`
+	UIFont             string         `json:"uiFont,omitempty"`
+	UISize             int            `json:"uiSize,omitempty"`
+	MarkdownFont       string         `json:"markdownFont,omitempty"`
+	MarkdownSize       int            `json:"markdownSize,omitempty"`
+	MarkdownLineHeight float64        `json:"markdownLineHeight,omitempty"`
+	CodeFont           string         `json:"codeFont,omitempty"`
+	CodeSize           int            `json:"codeSize,omitempty"`
+	Contrast           int            `json:"contrast,omitempty"`
+	Locale             string         `json:"locale,omitempty"`
+	ChatWidth          int            `json:"chatWidth,omitempty"`
 	Notify         bool           `json:"notify"`
 	NotifyInput    bool           `json:"notifyInput"`
 	NotifyError    bool           `json:"notifyError"`

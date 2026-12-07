@@ -84,6 +84,7 @@ type State struct {
 	mdDark        bool
 	mdUIFont      string
 	mdUISize      float32
+	mdLineHeight  float32
 	mdCodeFont    string
 	mdCodeSize    float32
 	mdThemeReady  bool
@@ -303,40 +304,48 @@ func (s *State) SyncRows(hub *session.Hub) {
 
 func syncMarkdownTheme(c *ui.Context, ts *theme.ThemeState, st *State) {
 	t := c.Theme()
-	uiFont := ts.UIFont.Get()
-	uiSize := ts.UISize.Get()
+	bodyFont := ts.BodyFont()
+	bodySize := ts.MarkdownSize.Get()
+	lineHeight := ts.MarkdownLineHeight.Get()
 	codeFont := ts.CodeFont.Get()
 	codeSize := ts.CodeSize.Get()
 	if st.mdThemeReady &&
 		st.mdDark == t.Dark &&
-		st.mdUIFont == uiFont &&
-		st.mdUISize == uiSize &&
+		st.mdUIFont == bodyFont &&
+		st.mdUISize == bodySize &&
+		st.mdLineHeight == lineHeight &&
 		st.mdCodeFont == codeFont &&
 		st.mdCodeSize == codeSize {
 		return
 	}
 	mt := markdown.DefaultTheme(t)
-	mt.Font = uiFont
-	mt.FontSize = uiSize
+	mt.Font = bodyFont
+	mt.FontSize = bodySize
+	mt.LineHeight = lineHeight
 	if codeFont != "" {
 		mt.CodeFont = codeFont
 	} else {
 		mt.CodeFont = "monospace"
 	}
-	if uiSize > 0 {
-		ratio := codeSize / uiSize
+	if bodySize > 0 {
+		ratio := codeSize / bodySize
 		mt.CodeSize = ratio
 		mt.InlineCodeSize = ratio
 	}
-	fontChanged := st.mdThemeReady && (st.mdUIFont != uiFont || st.mdCodeFont != codeFont)
+	typographyChanged := st.mdThemeReady && (st.mdUIFont != bodyFont ||
+		st.mdUISize != bodySize ||
+		st.mdLineHeight != lineHeight ||
+		st.mdCodeFont != codeFont ||
+		st.mdCodeSize != codeSize)
 	st.MDOpts.Theme = mt
 	st.mdDark = t.Dark
-	st.mdUIFont = uiFont
-	st.mdUISize = uiSize
+	st.mdUIFont = bodyFont
+	st.mdUISize = bodySize
+	st.mdLineHeight = lineHeight
 	st.mdCodeFont = codeFont
 	st.mdCodeSize = codeSize
 	st.mdThemeReady = true
-	if fontChanged {
+	if typographyChanged {
 		st.mdFontRev.Update(func(v uint64) uint64 { return v + 1 })
 	}
 }

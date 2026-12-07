@@ -1,24 +1,14 @@
 package settings
 
 import (
-	"slices"
-
 	"github.com/egoist/mygo/ui"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/session"
 )
 
-var chatWidthValues = []string{"comfortable", "wide", "full"}
-var chatWidthLabels = []string{"舒适", "宽幅", "满宽"}
-
 func viewGeneral(st *State, hub *session.Hub, act Actions) {
 	notify := ui.NewSignal(st.Prefs.Notify)
-	widthIdx := ui.NewSignal(max(0, slices.Index(chatWidthValues, st.Prefs.ChatWidth)))
 	ui.Watch(st.PrefsRev.Get, func(_, _ uint64) {
-		p := st.PrefsSig.Peek()
-		notify.Set(p.Notify)
-		if idx := slices.Index(chatWidthValues, p.ChatWidth); idx >= 0 {
-			widthIdx.Set(idx)
-		}
+		notify.Set(st.PrefsSig.Peek().Notify)
 	})
 
 	prefs := []func(){
@@ -28,18 +18,6 @@ func viewGeneral(st *State, hub *session.Hub, act Actions) {
 					v := notify.Peek()
 					st.Prefs.Notify = v
 					st.PatchPreferences(hub, map[string]any{"notify": v})
-				})
-			})
-		},
-		func() {
-			row("row-chat-width", "对话内容宽度", "控制消息流与输入区的最大阅读宽度", func() {
-				ui.Segmented(widthIdx, chatWidthLabels...).Key("pref-chat-width").OnChange(func() {
-					idx := widthIdx.Peek()
-					if idx >= 0 && idx < len(chatWidthValues) {
-						next := chatWidthValues[idx]
-						st.Prefs.ChatWidth = next
-						st.PatchPreferences(hub, map[string]any{"chatWidth": next})
-					}
 				})
 			})
 		},

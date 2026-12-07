@@ -53,7 +53,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, bottomInset func() 
 		ui.Show(st.HistoryFailed, func() {
 			ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center), style.Padding(16, 24)).Children(func() {
 				ui.Row().Style(
-					style.MaxWidth(func() style.Length { return style.Px(ts.ChatWidth.Get()) }),
+					style.MaxWidth(ts.ChatWidthLength),
 					style.Width(style.Fill),
 					style.Padding(10, 14),
 					style.Radius(8),
@@ -166,7 +166,7 @@ func formatElapsedSec(ms int64) string {
 func viewTurnStatusSlot(ts *theme.ThemeState, st *State, slot *RowSlot) {
 	ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center)).Children(func() {
 		ui.Row().Style(
-			style.MaxWidth(func() style.Length { return style.Px(ts.ChatWidth.Get()) }),
+			style.MaxWidth(ts.ChatWidthLength),
 			style.Width(style.Fill),
 			style.Gap(6),
 			style.Align(style.Center),
@@ -198,7 +198,7 @@ func viewTimelineSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 		}
 		ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center)).Children(func() {
 			ui.Row().Style(
-				style.MaxWidth(func() style.Length { return style.Px(ts.ChatWidth.Get()) }),
+				style.MaxWidth(ts.ChatWidthLength),
 				style.Width(style.Fill),
 			).Children(func() {
 				ui.Spacer()
@@ -246,16 +246,18 @@ func viewTimelineSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 	case "assistant":
 		ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center)).Children(func() {
 			ui.Column().Style(
-				style.MaxWidth(func() style.Length { return style.Px(ts.ChatWidth.Get()) }),
+				style.MaxWidth(ts.ChatWidthLength),
 				style.Width(style.Fill),
 				style.Gap(6),
 			).Children(func() {
 				ui.Show(func() bool { return slot.Text.Get() != "" }, func() {
-					if slot.InitStreaming {
-						markdown.Stream(slot.Text, slot.Done, &st.MDOpts).Key(slot.ID + ":md")
-					} else {
-						markdown.View(slot.Text, &st.MDOpts).Key(slot.ID + ":md")
-					}
+					ui.DynamicOn(st.mdFontRev.Get, func(_ uint64) {
+						if slot.InitStreaming && !slot.Done.Peek() {
+							markdown.Stream(slot.Text, slot.Done, &st.MDOpts).Key(slot.ID + ":md")
+						} else {
+							markdown.View(slot.Text, &st.MDOpts).Key(slot.ID + ":md")
+						}
+					})
 				})
 				ui.Show(func() bool { return slot.IsError.Get() || slot.Aborted.Get() }, func() {
 					ui.Box().Style(
@@ -325,7 +327,7 @@ func viewTimelineSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 			}
 			ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center)).Children(func() {
 				ui.Row().Style(
-					style.MaxWidth(func() style.Length { return style.Px(ts.ChatWidth.Get()) }),
+					style.MaxWidth(ts.ChatWidthLength),
 					style.Width(style.Fill),
 					style.Padding(6, 10),
 					style.Radius(6),

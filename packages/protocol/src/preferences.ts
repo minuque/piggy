@@ -29,7 +29,7 @@ export type UserCodeTheme =
 
 export type UserLocale = "en" | "zh-CN"
 
-export type UserChatWidth = "comfortable" | "wide" | "full"
+export type UserChatWidth = number
 
 export type UserRailSection = "environment" | "git" | "context" | "tasks"
 
@@ -44,6 +44,9 @@ export interface UserPreferences {
   codeTheme: UserCodeTheme
   uiFont: string
   uiSize: number
+  markdownFont: string
+  markdownSize: number
+  markdownLineHeight: number
   codeFont: string
   codeSize: number
   contrast: number

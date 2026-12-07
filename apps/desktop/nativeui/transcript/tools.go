@@ -20,7 +20,7 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 
 	ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center)).Children(func() {
 		ui.Column().Style(
-			style.MaxWidth(func() style.Length { return style.Px(ts.ChatWidth.Get()) }),
+			style.MaxWidth(ts.ChatWidthLength),
 			style.Width(style.Fill),
 			style.Gap(6),
 		).Children(func() {
@@ -95,15 +95,21 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 				})
 				ui.Text(func() string {
 					return headerText(slot.Row.Get())
-				}).Style(style.FontSize(func() float32 { return ts.FontPx(12.5) }))
+				}).Style(
+					style.Font(ts.MonoFont),
+					style.FontSize(ts.CodeSize),
+				)
 				ui.Show(func() bool { return slot.Row.Get().Added > 0 }, func() {
-					ui.Text(func() string { return fmt.Sprintf("+%d", slot.Row.Get().Added) }).Style(style.FontSize(12), style.TextColor(style.Palette.Success))
+					viewDiffChip(ts, func() string { return fmt.Sprintf("+%d", slot.Row.Get().Added) }, style.Palette.Success, theme.SuccessSubtle)
 				})
 				ui.Show(func() bool { return slot.Row.Get().Removed > 0 }, func() {
-					ui.Text(func() string { return fmt.Sprintf("-%d", slot.Row.Get().Removed) }).Style(style.FontSize(12), style.TextColor(theme.DangerSolid))
+					viewDiffChip(ts, func() string { return fmt.Sprintf("-%d", slot.Row.Get().Removed) }, theme.DangerSolid, theme.DangerSubtle)
 				})
 				ui.Show(hasDuration, func() {
-					ui.Text(durationText).Style(style.FontSize(12))
+					ui.Text(durationText).Style(
+						style.Font(ts.MonoFont),
+						style.FontSize(func() float32 { return max(10, ts.CodeSize.Get()-0.5) }),
+					)
 				})
 				theme.MutedGlyphForFunc(tr, func() string { return chevron(open.Get()) }, 14)
 			})
@@ -187,7 +193,8 @@ func viewThoughtStep(ts *theme.ThemeState, st *State, hub *session.Hub, key stri
 			lbl = "正在思考…"
 		}
 		ui.Text(lbl).Style(
-			style.FontSize(func() float32 { return ts.FontPx(12.5) }),
+			style.Font(ts.MonoFont),
+			style.FontSize(ts.CodeSize),
 			style.FontWeight(500),
 		)
 		theme.MutedGlyphForFunc(tr, func() string { return chevron(open.Get()) }, 14)
@@ -272,28 +279,44 @@ func viewToolStep(ts *theme.ThemeState, st *State, hub *session.Hub, key string,
 			hub.ExpandedTools[detailKey] = open.Peek()
 		})
 	tr.Children(func() {
-		ui.Text(verb).Style(style.FontSize(12.5), style.FontWeight(500), style.TextColor(style.Palette.Text), style.NoShrink(true))
-		if summary != "" {
-			ui.Text(summary).Style(
+		ui.Row().Style(
+			style.Grow(1),
+			style.MinWidth(0),
+			style.Align(style.Center),
+			style.Gap(6),
+		).Children(func() {
+			ui.Text(verb).Style(
 				style.Font(ts.MonoFont),
-				style.FontSize(func() float32 { return max(10, ts.CodeSize.Get()-1) }),
-				style.TextColor(style.Palette.TextMuted),
-				style.MaxLines(1),
-				style.Grow(1),
+				style.FontSize(ts.CodeSize),
+				style.FontWeight(500),
+				style.TextColor(style.Palette.Text),
+				style.NoShrink(true),
 			)
-		} else {
-			ui.Spacer()
-		}
-		if entry.Added > 0 {
-			ui.Textf("+%d", entry.Added).Style(style.FontSize(11.5), style.TextColor(style.Palette.Success), style.NoShrink(true))
-		}
-		if entry.Removed > 0 {
-			ui.Textf("-%d", entry.Removed).Style(style.FontSize(11.5), style.TextColor(theme.DangerSolid), style.NoShrink(true))
-		}
+			if summary != "" {
+				ui.Text(summary).Style(
+					style.Font(ts.MonoFont),
+					style.FontSize(ts.CodeSize),
+					style.TextColor(style.Palette.TextMuted),
+					style.SingleLine(true),
+					style.MinWidth(0),
+				)
+			}
+			if entry.Added > 0 {
+				viewDiffChip(ts, fmt.Sprintf("+%d", entry.Added), style.Palette.Success, theme.SuccessSubtle)
+			}
+			if entry.Removed > 0 {
+				viewDiffChip(ts, fmt.Sprintf("-%d", entry.Removed), theme.DangerSolid, theme.DangerSubtle)
+			}
+		})
 		if entry.Running {
 			loading.Ring(loading.Options{Size: 12, Color: theme.Cyan})
 		} else if entry.IsError {
-			ui.Text("失败").Style(style.FontSize(11), style.TextColor(theme.DangerSolid), style.NoShrink(true))
+			ui.Text("失败").Style(
+				style.Font(ts.MonoFont),
+				style.FontSize(func() float32 { return max(10, ts.CodeSize.Get()-1) }),
+				style.TextColor(theme.DangerSolid),
+				style.NoShrink(true),
+			)
 		}
 		theme.MutedGlyphForFunc(tr, func() string { return chevron(open.Get()) }, 14)
 	})
@@ -354,8 +377,9 @@ func viewToolCard(ts *theme.ThemeState, st *State, hub *session.Hub, key string,
 								style.Font(ts.MonoFont),
 								style.FontSize(ts.CodeSize),
 								style.TextColor(style.Palette.TextMuted),
-								style.MaxLines(1),
+								style.SingleLine(true),
 								style.Grow(1),
+								style.MinWidth(0),
 							)
 						})
 					}
@@ -406,10 +430,26 @@ func viewToolCard(ts *theme.ThemeState, st *State, hub *session.Hub, key string,
 	})
 }
 
+func viewDiffChip[V ui.StringValue](ts *theme.ThemeState, text V, fg, bg style.Color) {
+	ui.Box().Style(
+		style.Padding(1, 5),
+		style.Radius(4),
+		style.Background(bg),
+		style.NoShrink(true),
+	).Children(func() {
+		ui.Text(text).Style(
+			style.Font(ts.MonoFont),
+			style.FontSize(func() float32 { return max(10, ts.CodeSize.Get()-1.5) }),
+			style.FontWeight(500),
+			style.TextColor(fg),
+		)
+	})
+}
+
 func viewAskRecordRow(ts *theme.ThemeState, row session.TimelineRow) {
 	ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center)).Children(func() {
 		ui.Column().Style(
-			style.MaxWidth(func() style.Length { return style.Px(ts.ChatWidth.Get()) }),
+			style.MaxWidth(ts.ChatWidthLength),
 			style.Width(style.Fill),
 			style.Padding(10, 14),
 			style.Gap(6),

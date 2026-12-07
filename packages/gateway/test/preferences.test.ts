@@ -28,11 +28,14 @@ const DEFAULT_BODY = {
   codeTheme: "github",
   uiFont: "",
   uiSize: 14,
+  markdownFont: "",
+  markdownSize: 14,
+  markdownLineHeight: 1.5,
   codeFont: "",
   codeSize: 13,
   contrast: 100,
   locale: "zh-CN",
-  chatWidth: "comfortable",
+  chatWidth: 50,
   notify: true,
   notifyInput: true,
   notifyError: true,
@@ -245,6 +248,16 @@ describe("preferences 接口", () => {
       (await request(base, "/api/v1/platform/preferences", "PATCH", { codeSize: 17 })).status,
     ).toBe(400)
     expect(
+      (await request(base, "/api/v1/platform/preferences", "PATCH", { markdownSize: 21 })).status,
+    ).toBe(400)
+    expect(
+      (await request(base, "/api/v1/platform/preferences", "PATCH", { markdownLineHeight: 2.5 }))
+        .status,
+    ).toBe(400)
+    expect(
+      (await request(base, "/api/v1/platform/preferences", "PATCH", { chatWidth: 35 })).status,
+    ).toBe(400)
+    expect(
       (await request(base, "/api/v1/platform/preferences", "PATCH", { contrast: 42 })).status,
     ).toBe(400)
 
@@ -306,10 +319,10 @@ describe("preferences 同步", () => {
     const first = await connect(port)
     const second = await connect(port)
 
-    await patchPreferences(base, { chatWidth: "wide" })
+    await patchPreferences(base, { chatWidth: 70 })
 
-    expect(preferencesOf(await first.next(isPreferenceEvent)).chatWidth).toBe("wide")
-    expect(preferencesOf(await second.next(isPreferenceEvent)).chatWidth).toBe("wide")
+    expect(preferencesOf(await first.next(isPreferenceEvent)).chatWidth).toBe(70)
+    expect(preferencesOf(await second.next(isPreferenceEvent)).chatWidth).toBe(70)
     first.close()
     second.close()
   })
