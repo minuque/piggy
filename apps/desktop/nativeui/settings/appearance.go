@@ -14,8 +14,6 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
-const ()
-
 var (
 	themeModeValues     = []string{"auto", "light", "dark"}
 	sidebarModeValues   = []string{"folders", "inbox"}
@@ -32,14 +30,15 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 		})
 	})
 
+	def := session.DefaultPreferences()
 	modeIdx := ui.NewSignal(max(0, slices.Index(themeModeValues, st.Prefs.Theme)))
 	sidebarModeIdx := ui.NewSignal(max(0, slices.Index(sidebarModeValues, st.Prefs.SidebarMode)))
 	sidebarWorkingSig := ui.NewSignal(st.Prefs.SidebarWorkingShelf)
 	chatWidthSig := ui.NewSignal(float64(session.NormalizeChatWidth(st.Prefs.ChatWidth)))
-	uiSizeSel := ui.NewSignal(fmt.Sprintf("%dpx", normalizeSize(st.Prefs.UISize, 12, 16, 14)))
-	mdSizeSel := ui.NewSignal(fmt.Sprintf("%dpx", normalizeSize(st.Prefs.MarkdownSize, 12, 20, 14)))
+	uiSizeSel := ui.NewSignal(fmt.Sprintf("%dpx", normalizeSize(st.Prefs.UISize, 12, 16, def.UISize)))
+	mdSizeSel := ui.NewSignal(fmt.Sprintf("%dpx", normalizeSize(st.Prefs.MarkdownSize, 12, 20, def.MarkdownSize)))
 	mdLHSel := ui.NewSignal(formatLineHeight(st.Prefs.MarkdownLineHeight))
-	codeSizeSel := ui.NewSignal(fmt.Sprintf("%dpx", normalizeSize(st.Prefs.CodeSize, 10, 16, 13)))
+	codeSizeSel := ui.NewSignal(fmt.Sprintf("%dpx", normalizeSize(st.Prefs.CodeSize, 10, 16, def.CodeSize)))
 	ui.Watch(st.PrefsRev.Get, func(_, _ uint64) {
 		p := st.PrefsSig.Peek()
 		if idx := slices.Index(themeModeValues, p.Theme); idx >= 0 {
@@ -50,10 +49,10 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 		}
 		sidebarWorkingSig.Set(p.SidebarWorkingShelf)
 		chatWidthSig.Set(float64(session.NormalizeChatWidth(p.ChatWidth)))
-		uiSizeSel.Set(fmt.Sprintf("%dpx", normalizeSize(p.UISize, 12, 16, 14)))
-		mdSizeSel.Set(fmt.Sprintf("%dpx", normalizeSize(p.MarkdownSize, 12, 20, 14)))
+		uiSizeSel.Set(fmt.Sprintf("%dpx", normalizeSize(p.UISize, 12, 16, def.UISize)))
+		mdSizeSel.Set(fmt.Sprintf("%dpx", normalizeSize(p.MarkdownSize, 12, 20, def.MarkdownSize)))
 		mdLHSel.Set(formatLineHeight(p.MarkdownLineHeight))
-		codeSizeSel.Set(fmt.Sprintf("%dpx", normalizeSize(p.CodeSize, 10, 16, 13)))
+		codeSizeSel.Set(fmt.Sprintf("%dpx", normalizeSize(p.CodeSize, 10, 16, def.CodeSize)))
 	})
 
 	group(locales.AppearanceThemeLayout(), nil, []func(){
@@ -90,8 +89,8 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 				st.PatchPreferences(hub, map[string]any{"chatWidth": pct})
 			}
 			rowWithReset("row-chat-width", locales.AppearanceChatWidth(), locales.AppearanceChatWidthDesc(),
-				func() bool { return session.NormalizeChatWidth(st.PrefsSig.Get().ChatWidth) != 50 },
-				func() { commitChatWidth(50) },
+				func() bool { return session.NormalizeChatWidth(st.PrefsSig.Get().ChatWidth) != def.ChatWidth },
+				func() { commitChatWidth(def.ChatWidth) },
 				func() {
 					ui.Row().Style(style.Gap(10), style.Align(style.Center)).Children(func() {
 						ui.StepSlider(chatWidthSig, 40, 100, 5).Key("pref-chat-width").Label(locales.AppearanceChatWidth()).Style(style.Width(172)).OnChange(func() {
@@ -154,8 +153,8 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 				st.PatchPreferences(hub, map[string]any{"uiFont": val})
 			}
 			rowWithReset("row-ui-font", locales.AppearanceUIFont(), locales.AppearanceUIFontDesc(),
-				func() bool { return st.PrefsSig.Get().UIFont != "" },
-				func() { commitUIFont("") },
+				func() bool { return st.PrefsSig.Get().UIFont != def.UIFont },
+				func() { commitUIFont(def.UIFont) },
 				func() {
 					viewFontCombobox(st, "pref-ui-font", locales.AppearanceUIFontSearch(), locales.FontSystemDefault(), st.UIFontInput,
 						func() string { return st.PrefsSig.Get().UIFont },
@@ -177,11 +176,11 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 				st.PatchPreferences(hub, map[string]any{"uiSize": px})
 			}
 			rowWithReset("row-ui-size", locales.AppearanceUISize(), locales.AppearanceUISizeDesc(),
-				func() bool { return normalizeSize(st.PrefsSig.Get().UISize, 12, 16, 14) != 14 },
-				func() { commitUISize(14) },
+				func() bool { return normalizeSize(st.PrefsSig.Get().UISize, 12, 16, def.UISize) != def.UISize },
+				func() { commitUISize(def.UISize) },
 				func() {
 					ui.Select(uiSizeSel, uiSizeOptions).Key("pref-ui-size").Style(style.Width(220)).OnChange(func() {
-						commitUISize(parsePx(uiSizeSel.Peek(), 14))
+						commitUISize(parsePx(uiSizeSel.Peek(), def.UISize))
 					})
 				},
 			)
@@ -198,8 +197,8 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 				st.PatchPreferences(hub, map[string]any{"markdownFont": val})
 			}
 			rowWithReset("row-md-font", locales.AppearanceMdFont(), locales.AppearanceMdFontDesc(),
-				func() bool { return st.PrefsSig.Get().MarkdownFont != "" },
-				func() { commitMarkdownFont("") },
+				func() bool { return st.PrefsSig.Get().MarkdownFont != def.MarkdownFont },
+				func() { commitMarkdownFont(def.MarkdownFont) },
 				func() {
 					viewFontCombobox(st, "pref-md-font", locales.AppearanceMdFontSearch(), locales.FontFollowUI(), st.MarkdownFontInput,
 						func() string { return st.PrefsSig.Get().MarkdownFont },
@@ -221,11 +220,13 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 				st.PatchPreferences(hub, map[string]any{"markdownSize": px})
 			}
 			rowWithReset("row-md-size", locales.AppearanceMdSize(), locales.AppearanceMdSizeDesc(),
-				func() bool { return normalizeSize(st.PrefsSig.Get().MarkdownSize, 12, 20, 14) != 14 },
-				func() { commitMarkdownSize(14) },
+				func() bool {
+					return normalizeSize(st.PrefsSig.Get().MarkdownSize, 12, 20, def.MarkdownSize) != def.MarkdownSize
+				},
+				func() { commitMarkdownSize(def.MarkdownSize) },
 				func() {
 					ui.Select(mdSizeSel, markdownSizeOptions).Key("pref-md-size").Style(style.Width(220)).OnChange(func() {
-						commitMarkdownSize(parsePx(mdSizeSel.Peek(), 14))
+						commitMarkdownSize(parsePx(mdSizeSel.Peek(), def.MarkdownSize))
 					})
 				},
 			)
@@ -245,11 +246,13 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 				st.PatchPreferences(hub, map[string]any{"markdownLineHeight": lh})
 			}
 			rowWithReset("row-md-line-height", locales.AppearanceMdLineHeight(), locales.AppearanceMdLineHeightDesc(),
-				func() bool { return session.NormalizeMarkdownLineHeight(st.PrefsSig.Get().MarkdownLineHeight) != 1.5 },
-				func() { commitMarkdownLH(1.5) },
+				func() bool {
+					return session.NormalizeMarkdownLineHeight(st.PrefsSig.Get().MarkdownLineHeight) != def.MarkdownLineHeight
+				},
+				func() { commitMarkdownLH(def.MarkdownLineHeight) },
 				func() {
 					ui.Select(mdLHSel, markdownLHOptions).Key("pref-md-line-height").Style(style.Width(220)).OnChange(func() {
-						commitMarkdownLH(parseFloat(mdLHSel.Peek(), 1.5))
+						commitMarkdownLH(parseFloat(mdLHSel.Peek(), def.MarkdownLineHeight))
 					})
 				},
 			)
@@ -266,8 +269,8 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 				st.PatchPreferences(hub, map[string]any{"codeFont": val})
 			}
 			rowWithReset("row-code-font", locales.AppearanceCodeFont(), locales.AppearanceCodeFontDesc(),
-				func() bool { return st.PrefsSig.Get().CodeFont != "" },
-				func() { commitCodeFont("") },
+				func() bool { return st.PrefsSig.Get().CodeFont != def.CodeFont },
+				func() { commitCodeFont(def.CodeFont) },
 				func() {
 					viewFontCombobox(st, "pref-code-font", locales.AppearanceCodeFontSearch(), locales.FontSystemDefault(), st.CodeFontInput,
 						func() string { return st.PrefsSig.Get().CodeFont },
@@ -289,11 +292,11 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 				st.PatchPreferences(hub, map[string]any{"codeSize": px})
 			}
 			rowWithReset("row-code-size", locales.AppearanceCodeSize(), locales.AppearanceCodeSizeDesc(),
-				func() bool { return normalizeSize(st.PrefsSig.Get().CodeSize, 10, 16, 13) != 13 },
-				func() { commitCodeSize(13) },
+				func() bool { return normalizeSize(st.PrefsSig.Get().CodeSize, 10, 16, def.CodeSize) != def.CodeSize },
+				func() { commitCodeSize(def.CodeSize) },
 				func() {
 					ui.Select(codeSizeSel, codeSizeOptions).Key("pref-code-size").Style(style.Width(220)).OnChange(func() {
-						commitCodeSize(parsePx(codeSizeSel.Peek(), 13))
+						commitCodeSize(parsePx(codeSizeSel.Peek(), def.CodeSize))
 					})
 				},
 			)

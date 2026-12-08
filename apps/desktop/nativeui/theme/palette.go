@@ -65,29 +65,29 @@ type ThemeState struct {
 func NewThemeState() *ThemeState {
 	return &ThemeState{
 		ThemeOverride:      ui.NewSignal(0),
-		UIFont:             ui.NewSignal(""),
-		UISize:             ui.NewSignal(float32(14)),
-		MarkdownFont:       ui.NewSignal(""),
-		MarkdownSize:       ui.NewSignal(float32(14)),
-		MarkdownLineHeight: ui.NewSignal(float32(1.5)),
-		CodeFont:           ui.NewSignal(""),
+		UIFont:             ui.NewSignal("Geist"),
+		UISize:             ui.NewSignal(float32(13)),
+		MarkdownFont:       ui.NewSignal("LXGW WenKai Mono"),
+		MarkdownSize:       ui.NewSignal(float32(15)),
+		MarkdownLineHeight: ui.NewSignal(float32(1.6)),
+		CodeFont:           ui.NewSignal("JetBrains Mono NL"),
 		CodeSize:           ui.NewSignal(float32(13)),
-		ChatWidth:          ui.NewSignal(float32(50)),
+		ChatWidth:          ui.NewSignal(float32(60)),
 	}
 }
 
 func (ts *ThemeState) Sync(override int, fp FontPrefs, chatWidthPct float32) {
 	uiSize := float32(fp.UISize)
 	if uiSize < 12 || uiSize > 16 {
-		uiSize = 14
+		uiSize = 13
 	}
 	mdSize := float32(fp.MarkdownSize)
 	if mdSize < 12 || mdSize > 20 {
-		mdSize = 14
+		mdSize = 15
 	}
 	mdLH := float32(fp.MarkdownLineHeight)
 	if mdLH < 1.2 || mdLH > 2.0 {
-		mdLH = 1.5
+		mdLH = 1.6
 	}
 	codeSize := float32(fp.CodeSize)
 	if codeSize < 10 || codeSize > 16 {
@@ -109,7 +109,7 @@ func (ts *ThemeState) Sync(override int, fp FontPrefs, chatWidthPct float32) {
 func (ts *ThemeState) ChatWidthLength() s.Length {
 	pct := ts.ChatWidth.Get()
 	if pct < 40 || pct > 100 {
-		pct = 50
+		pct = 60
 	}
 	return s.Percent(pct)
 }
@@ -179,7 +179,7 @@ func BuildTheme(dark bool, prefs ...FontPrefs) *ui.Theme {
 	}
 	uiSize := float32(fp.UISize)
 	if uiSize < 12 || uiSize > 16 {
-		uiSize = 14
+		uiSize = 13
 	}
 	if dark {
 		base := ui.DarkTheme().WithAccent(s.Hex("#5E6AD2"))

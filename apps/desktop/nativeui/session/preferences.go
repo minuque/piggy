@@ -10,15 +10,18 @@ import (
 
 func DefaultPreferences() gateway.UserPreferences {
 	return gateway.UserPreferences{
-		Theme:              "auto",
-		Palette:            "piggy",
-		CodeTheme:          "github",
-		UISize:             14,
-		MarkdownSize:       14,
-		MarkdownLineHeight: 1.5,
-		CodeSize:           13,
-		Locale:             "zh-CN",
-		ChatWidth:           50,
+		Theme:               "auto",
+		Palette:             "piggy",
+		CodeTheme:           "github",
+		UIFont:              "Geist",
+		UISize:              13,
+		MarkdownFont:        "LXGW WenKai Mono",
+		MarkdownSize:        15,
+		MarkdownLineHeight:  1.6,
+		CodeFont:            "JetBrains Mono NL",
+		CodeSize:            13,
+		Locale:              "zh-CN",
+		ChatWidth:           60,
 		Notify:              true,
 		SidebarMode:         "folders",
 		SidebarWorkingShelf: true,
@@ -26,18 +29,19 @@ func DefaultPreferences() gateway.UserPreferences {
 }
 
 func NormalizePreferences(p gateway.UserPreferences) gateway.UserPreferences {
+	d := DefaultPreferences()
 	if p.Theme == "" {
 		p.Theme = "auto"
 	}
 	if p.UISize < 12 || p.UISize > 16 {
-		p.UISize = 14
+		p.UISize = d.UISize
 	}
 	if p.MarkdownSize < 12 || p.MarkdownSize > 20 {
-		p.MarkdownSize = 14
+		p.MarkdownSize = d.MarkdownSize
 	}
 	p.MarkdownLineHeight = NormalizeMarkdownLineHeight(p.MarkdownLineHeight)
 	if p.CodeSize < 10 || p.CodeSize > 16 {
-		p.CodeSize = 13
+		p.CodeSize = d.CodeSize
 	}
 	p.ChatWidth = NormalizeChatWidth(p.ChatWidth)
 	if p.Locale == "" {
@@ -51,14 +55,14 @@ func NormalizePreferences(p gateway.UserPreferences) gateway.UserPreferences {
 
 func NormalizeMarkdownLineHeight(v float64) float64 {
 	if math.IsNaN(v) || math.IsInf(v, 0) || v < 1.2 || v > 2.0 {
-		return 1.5
+		return DefaultPreferences().MarkdownLineHeight
 	}
 	return math.Round(v*10) / 10
 }
 
 func NormalizeChatWidth(v int) int {
 	if v < 40 || v > 100 {
-		return 50
+		return DefaultPreferences().ChatWidth
 	}
 	snapped := ((v + 2) / 5) * 5
 	if snapped < 40 {
