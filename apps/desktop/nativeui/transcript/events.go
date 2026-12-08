@@ -256,156 +256,150 @@ func viewEventRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSl
 	})
 }
 
+type notice struct {
+	key    string
+	icon   string
+	tone   style.Color
+	title  string
+	detail string
+	panel  func()
+}
+
+func viewNotice(st *State, hub *session.Hub, n notice) {
+	iconCol, iconHover, titleCol := style.Palette.TextMuted, style.Palette.Text, style.Palette.Text
+	if n.tone.IsSet() {
+		iconCol, iconHover, titleCol = n.tone, style.Color{}, n.tone
+	}
+	content := func(tr ui.Element, open *ui.Signal[bool]) {
+		theme.StaticIconFor(tr, n.icon, 14, iconCol, iconHover)
+		ui.Text(n.title).Style(style.FontSize(12.5), style.FontWeight(500), style.TextColor(titleCol), style.NoShrink(true))
+		if n.detail != "" {
+			ui.Show(func() bool { return open == nil || !open.Get() }, func() {
+				ui.Text("· "+n.detail).Style(style.FontSize(12.5), style.SingleLine(true), style.Grow(1), style.MinWidth(0))
+			}, func() {
+				ui.Spacer()
+			})
+		} else {
+			ui.Spacer()
+		}
+		if open != nil {
+			viewDisclosureChevron(tr, open, 14)
+		}
+	}
+	lineStyle := []style.Attr{
+		style.Width(style.Fill),
+		style.Align(style.Center),
+		style.Gap(6),
+		style.Padding(2, 0),
+		style.TextColor(style.Palette.TextMuted),
+	}
+	if n.panel == nil {
+		line := ui.Row().Key(n.key).Style(lineStyle...)
+		line.Children(func() { content(line, nil) })
+		return
+	}
+	open := ui.NewSignal(isExpanded(hub, n.key))
+	cp := ui.CollapsibleBase(open)
+	tr := cp.Trigger.
+		Key(n.key).
+		Label(strings.TrimSpace(n.title+" "+n.detail)).
+		Style(lineStyle...).
+		Style(style.Cursor(style.CursorPointer), style.Hover(style.TextColor(style.Palette.Text))).
+		OnChange(func() {
+			st.HoldPlace()
+			setExpanded(hub, n.key, open.Peek())
+		})
+	tr.Children(func() { content(tr, open) })
+	cp.Panel(func(panel ui.Element) {
+		panel.Style(
+			style.Width(style.Fill),
+			style.Padding(10, 12),
+			style.Radius(8),
+			style.Background(theme.SurfaceCard),
+			style.BorderWidth(1),
+			style.BorderColor(theme.BorderSubtle),
+			collapsePanelMotion(),
+		)
+		n.panel()
+	})
+}
+
+func viewNoticeText(ts *theme.ThemeState, key, body string) {
+	ui.Row().Style(style.Width(style.Fill), style.Align(style.Start), style.Gap(8)).Children(func() {
+		ui.Text(clip(body, 4000)).Selectable().Style(
+			style.Font(ts.MonoFont),
+			style.FontSize(ts.CodeSize),
+			style.TextColor(style.Palette.TextMuted),
+			style.Grow(1),
+		)
+		theme.SmallCopyIconButton(func() {
+			mygo.Clipboard.WriteText(body)
+		}).Key(key)
+	})
+}
+
+func viewNoticeSlot(ts *theme.ThemeState, body func()) {
+	ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center)).Children(func() {
+		ui.Column().Style(
+			style.MaxWidth(ts.ChatWidthLength),
+			style.Width(style.Fill),
+			style.Gap(6),
+		).Children(body)
+	})
+}
+
 func viewAlertRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlot) {
 	ui.Dynamic(func() {
 		row := slot.Row.Get()
-		isErr := row.EventLevel == "error"
-		fg := theme.WarningSolid
-		bg := theme.WarningSubtle
-		if isErr {
-			fg = theme.DangerSolid
-			bg = theme.DangerSubtle
+		n := notice{key: "alert:" + slot.ID, icon: "triangle-alert", tone: theme.WarningSolid, title: row.EventTitle, detail: row.EventDetail}
+		if row.EventLevel == "error" {
+			n.icon, n.tone = "circle-alert", theme.DangerSolid
 		}
-		key := "alert:" + slot.ID
-		open := ui.NewSignal(isExpanded(hub, key))
-
-		ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center)).Children(func() {
-			ui.Column().Style(
-				style.MaxWidth(ts.ChatWidthLength),
-				style.Width(style.Fill),
-				style.Gap(6),
-			).Children(func() {
-				cp := ui.CollapsibleBase(open)
-				tr := cp.Trigger.
-					Key(key).
-					Label(strings.TrimSpace(row.EventTitle+" "+row.EventDetail)).
-					Style(
-						style.Width(style.Fill),
-						style.Align(style.Center),
-						style.Gap(6),
-						style.Padding(6, 10),
-						style.Radius(8),
-						style.Background(bg),
-						style.BorderWidth(1),
-						style.BorderColor(theme.BorderSubtle),
-						style.Cursor(style.CursorPointer),
-					).
-					OnChange(func() {
-						st.HoldPlace()
-						setExpanded(hub, key, open.Peek())
-					})
-				tr.Children(func() {
-					icon := "triangle-alert"
-					if isErr {
-						icon = "circle-alert"
-					}
-					theme.StaticIconFor(tr, icon, 14, fg, style.Color{})
-					ui.Text(row.EventTitle).Style(style.FontSize(12.5), style.FontWeight(600), style.TextColor(fg), style.NoShrink(true))
-					if row.EventDetail != "" {
-						ui.Text(row.EventDetail).Style(
-							style.FontSize(12.5),
-							style.TextColor(style.Palette.Text),
-							style.SingleLine(true),
-							style.Grow(1),
-							style.MinWidth(0),
-						)
-					} else {
-						ui.Spacer()
-					}
-					viewDisclosureChevron(tr, open, 14)
-				})
-				cp.Panel(func(panel ui.Element) {
-					panel.Style(
-						style.Width(style.Fill),
-						style.Padding(10, 12),
-						style.Radius(8),
-						style.Background(theme.SurfaceCard),
-						style.BorderWidth(1),
-						style.BorderColor(theme.BorderSubtle),
-						collapsePanelMotion(),
-					)
-					ui.Row().Style(style.Width(style.Fill), style.Align(style.Start), style.Gap(8)).Children(func() {
-						ui.Text(clip(row.EventBody, 4000)).Selectable().Style(
-							style.Font(ts.MonoFont),
-							style.FontSize(ts.CodeSize),
-							style.TextColor(style.Palette.TextMuted),
-							style.Grow(1),
-						)
-						theme.SmallCopyIconButton(func() {
-							mygo.Clipboard.WriteText(row.EventBody)
-						}).Key("copyalert:" + slot.ID)
-					})
-				})
-			})
-		})
+		if row.EventBody != "" {
+			n.panel = func() { viewNoticeText(ts, "copyalert:"+slot.ID, row.EventBody) }
+		}
+		viewNoticeSlot(ts, func() { viewNotice(st, hub, n) })
 	})
 }
 
 func viewExtensionRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlot) {
 	ui.Dynamic(func() {
 		row := slot.Row.Get()
-		key := "ext:" + slot.ID
-		open := ui.NewSignal(isExpanded(hub, key))
+		n := notice{key: "ext:" + slot.ID, icon: "puzzle", title: row.EventTitle, detail: row.EventDetail}
+		if row.EventBody != "" || len(row.Images) > 0 {
+			n.panel = func() {
+				ui.Column().Style(style.Width(style.Fill), style.Gap(8)).Children(func() {
+					if row.EventBody != "" {
+						ui.DynamicOn(st.mdFontRev.Get, func(_ uint64) {
+							markdown.View(row.EventBody, &st.MDOpts).Key(slot.ID + ":extmd")
+						})
+					}
+					if len(row.Images) > 0 {
+						viewImageThumbnails(st, row.ID+":extimg", row.Images, row.EventTitle, 0, 110, ui.Contain, false)
+					}
+				})
+			}
+		}
+		viewNoticeSlot(ts, func() { viewNotice(st, hub, n) })
+	})
+}
 
-		ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center)).Children(func() {
-			ui.Column().Style(
-				style.MaxWidth(ts.ChatWidthLength),
-				style.Width(style.Fill),
-				style.Gap(6),
-			).Children(func() {
-				cp := ui.CollapsibleBase(open)
-				tr := cp.Trigger.
-					Key(key).
-					Label(strings.TrimSpace(row.EventTitle+" "+row.EventDetail)).
-					Style(
-						style.Width(style.Fill),
-						style.Align(style.Center),
-						style.Gap(6),
-						style.Padding(2, 0),
-						style.Cursor(style.CursorPointer),
-						style.TextColor(style.Palette.TextMuted),
-						style.Hover(style.TextColor(style.Palette.Text)),
-					).
-					OnChange(func() {
-						st.HoldPlace()
-						setExpanded(hub, key, open.Peek())
-					})
-				tr.Children(func() {
-					theme.StaticIconFor(tr, "puzzle", 14, style.Palette.TextMuted, style.Palette.Text)
-					ui.Text(row.EventTitle).Style(style.FontSize(12.5), style.FontWeight(500), style.NoShrink(true))
-					ui.Show(func() bool { return !open.Get() && row.EventDetail != "" }, func() {
-						ui.Text("· "+row.EventDetail).Style(
-							style.FontSize(12.5),
-							style.SingleLine(true),
-							style.Grow(1),
-							style.MinWidth(0),
-						)
-					})
-					viewDisclosureChevron(tr, open, 14)
-				})
-				cp.Panel(func(panel ui.Element) {
-					panel.Style(
-						style.Width(style.Fill),
-						style.Padding(10, 12),
-						style.Radius(8),
-						style.Background(theme.SurfaceCard),
-						style.BorderWidth(1),
-						style.BorderColor(theme.BorderSubtle),
-						collapsePanelMotion(),
-					)
-					ui.Column().Style(style.Width(style.Fill), style.Gap(8)).Children(func() {
-						if row.EventBody != "" {
-							ui.DynamicOn(st.mdFontRev.Get, func(_ uint64) {
-								markdown.View(row.EventBody, &st.MDOpts).Key(slot.ID + ":extmd")
-							})
-						}
-						if len(row.Images) > 0 {
-							viewImageThumbnails(st, row.ID+":extimg", row.Images, row.EventTitle, 0, 110, ui.Contain, false)
-						}
-					})
-				})
-			})
-		})
+func viewTurnEndNotice(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlot) {
+	ui.Dynamic(func() {
+		if slot.Aborted.Get() {
+			viewNotice(st, hub, notice{key: "abort:" + slot.ID, icon: "square", title: locales.TurnAborted()})
+			return
+		}
+		if !slot.IsError.Get() {
+			return
+		}
+		msg := strings.TrimSpace(slot.ErrorMessage.Get())
+		n := notice{key: "err:" + slot.ID, icon: "circle-alert", tone: theme.DangerSolid, title: locales.ModelError()}
+		if msg != "" {
+			n.detail = session.FirstLine(msg)
+			n.panel = func() { viewNoticeText(ts, "copyerr:"+slot.ID, msg) }
+		}
+		viewNotice(st, hub, n)
 	})
 }
 

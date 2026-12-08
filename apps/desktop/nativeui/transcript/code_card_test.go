@@ -429,3 +429,35 @@ func TestCodeEditorThemeResolvesConcreteBackground(t *testing.T) {
 		t.Fatalf("expected resolved dark code background #16171C, got %+v", dark.Background)
 	}
 }
+
+func TestTurnEndNoticeShowsAbortAndExpandableError(t *testing.T) {
+	ts := theme.NewThemeState()
+	st := NewState(nil, nil)
+	aborted := newRowSlot(session.TimelineRow{ID: "a-abort", Role: "assistant", Aborted: true})
+	failed := newRowSlot(session.TimelineRow{ID: "a-err", Role: "assistant", IsError: true, ErrorMessage: "rate limited\nretry after 30s"})
+
+	tt := ui.NewTester(func() {
+		ui.Column().Style(style.Width(640), style.Gap(8)).Children(func() {
+			viewTimelineSlot(ts, st, nil, aborted)
+			viewTimelineSlot(ts, st, nil, failed)
+		})
+	}, 700, 400)
+	tt.Frame()
+
+	if _, ok := tt.Find("已中止本轮回复"); !ok {
+		t.Fatalf("expected aborted turn to show abort notice")
+	}
+	if _, ok := tt.Find("· rate limited"); !ok {
+		t.Fatalf("expected error notice to show first line of the message")
+	}
+	if _, ok := tt.Find("retry after 30s"); ok {
+		t.Fatalf("expected full error message to stay collapsed")
+	}
+	if err := tt.Click("模型返回错误 rate limited"); err != nil {
+		t.Fatalf("expand error notice: %v", err)
+	}
+	tt.Advance(250 * time.Millisecond)
+	if _, ok := tt.Find("rate limited\nretry after 30s"); !ok {
+		t.Fatalf("expected expanded error notice to show the full message")
+	}
+}

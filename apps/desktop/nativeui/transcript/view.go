@@ -215,25 +215,7 @@ func viewTimelineSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 						}
 					})
 				})
-				ui.Show(func() bool { return slot.IsError.Get() || slot.Aborted.Get() }, func() {
-					ui.Box().Style(
-						style.Padding(8, 12),
-						style.Radius(8),
-						style.Background(theme.DangerSubtle),
-						style.BorderWidth(1),
-						style.BorderColor(theme.BorderSubtle),
-					).Children(func() {
-						ui.Text(func() string {
-							if msg := slot.ErrorMessage.Get(); msg != "" {
-								return msg
-							}
-							if slot.Aborted.Get() {
-								return locales.TurnAborted()
-							}
-							return locales.ModelError()
-						}).Style(style.FontSize(12.5), style.TextColor(theme.DangerSolid))
-					})
-				})
+				viewTurnEndNotice(ts, st, hub, slot)
 				ui.Show(slot.Streaming, func() {
 					ui.Row().Style(style.Gap(6), style.Align(style.Center), style.Padding(2, 0)).Children(func() {
 						loading.Ring(loading.Options{Size: 13, Color: theme.Cyan})
