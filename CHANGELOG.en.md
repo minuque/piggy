@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.2.3
+
+### Added
+
+- Folder groups in the sidebar: collapse and expand projects by folder, and idle folders stop taking up room
+- An inbox mode in the sidebar: unarchived conversations in one place, one click away from folder mode
+- Forked branches sit under their parent task, so a family reads at a glance
+
+### Improved
+
+- Cleaner sidebar indentation and collapse motion, with no text clipped while a group expands
+- No idle dots or letter badges, and no drift on inbox hover
+- Status icons moved to the row end, with an icon entry for showing more
+- Drafts reach disk on a delay, so switching conversations stays responsive
+
 ## 0.2.2
 
 ### Added
