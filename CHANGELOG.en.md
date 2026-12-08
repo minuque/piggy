@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.1
+
+### Added
+
+- In-app updates: Settings → About can check for, download and install a new version, and with Auto update on the app downloads it at launch; updates are signature-checked
+
+### Improved
+
+- Internal names, environment variables and data folders are all piggy now; data from the pig days is no longer read
+- About shows the real version, and the update status refreshes as it changes
+
 ## 0.2.0
 
 ### Added
