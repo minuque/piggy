@@ -134,7 +134,7 @@ func stateFilePath() string {
 		if err != nil || dir == "" {
 			return ""
 		}
-		base = filepath.Join(dir, "pig")
+		base = filepath.Join(dir, "piggy")
 	}
 	return filepath.Join(base, "native-sidebar.json")
 }

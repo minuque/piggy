@@ -170,12 +170,12 @@ async function connect(port: number): Promise<TestClient> {
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms))
 
 describe("defaultPigHome", () => {
-  it("默认落到 ~/.pig，设置 PIG_HOME 后以它为根", () => {
+  it("默认落到 ~/.piggy，设置 PIG_HOME 后以它为根", () => {
     const custom = join(tmpdir(), "pig-home-custom")
 
-    expect(defaultPigHome({})).toBe(join(homedir(), ".pig"))
+    expect(defaultPigHome({})).toBe(join(homedir(), ".piggy"))
     expect(defaultPigHome({ PIG_HOME: custom })).toBe(resolve(custom))
-    expect(defaultPigHome({ PIG_HOME: "   " })).toBe(join(homedir(), ".pig"))
+    expect(defaultPigHome({ PIG_HOME: "   " })).toBe(join(homedir(), ".piggy"))
   })
 })
 

@@ -1,9 +1,10 @@
 {
-  "name": "pig",
-  "slug": "pig",
-  "identifier": "com.pig-agent.pig",
+  "name": "piggy",
+  "slug": "piggy",
+  "identifier": "com.pig-agent.piggy",
   "icon": "resources/icon.png",
   "license": "MIT",
   "out": "build",
+  "resources": ["runtime"],
   "i18n": { "dir": "locales", "source": "en" }
 }

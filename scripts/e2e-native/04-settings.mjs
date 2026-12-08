@@ -45,7 +45,7 @@ export async function runSettingsScenario(binPath) {
         await app.waitForText("启用技能斜杠命令")
 
         await app.pressKey("stab:7")
-        await app.waitForText("关于 pig")
+        await app.waitForText("关于 piggy")
 
         await app.pressKey("settings-close")
         await app.waitForKey("new-session")
@@ -79,9 +79,9 @@ export async function runSettingsScenario(binPath) {
             "window-close button should render with visible bounds",
           )
           await app.pressKey("window-close")
-          await app.waitForText("关闭 pig？")
+          await app.waitForText("关闭 piggy？")
           await app.pressText("取消")
-          await app.waitForNoText("关闭 pig？")
+          await app.waitForNoText("关闭 piggy？")
         }
       },
     )

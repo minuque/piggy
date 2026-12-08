@@ -176,7 +176,7 @@ func viewFooter(st *State, hub *session.Hub, act Actions) {
 		displayName := func() string {
 			name := strings.TrimSpace(st.UserNameSig.Get())
 			if name == "" {
-				return "Pig"
+				return "Piggy"
 			}
 			return name
 		}

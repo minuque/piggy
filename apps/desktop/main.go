@@ -291,7 +291,7 @@ func (a *AppController) createNativeWindow(origin, token string) *nativeui.Workb
 	}
 
 	win := mygo.NewWindow(mygo.WindowOptions{
-		Title:                "pig",
+		Title:                appName,
 		Width:                1200,
 		Height:               800,
 		MinWidth:             800,
@@ -331,11 +331,12 @@ func (a *AppController) createNativeWindow(origin, token string) *nativeui.Workb
 }
 
 func main() {
-	appName := strings.TrimSpace(os.Getenv("PIG_APP_NAME"))
-	if appName == "" {
-		appName = "pig"
+	migrateLegacyDataDirs()
+	name := strings.TrimSpace(os.Getenv("PIG_APP_NAME"))
+	if name == "" {
+		name = appName
 	}
-	mygo.App.SetName(appName)
+	mygo.App.SetName(name)
 	mygo.App.SetVersion(appVersion)
 
 	if !mygo.App.RequestSingleInstanceLock() {

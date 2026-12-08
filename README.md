@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="apps/desktop/resources/icon.png" width="160" alt="pig" />
+  <img src="apps/desktop/resources/icon.png" width="160" alt="piggy" />
 </p>
 
-# pig
+# piggy
 
 <p align="left">
   <img alt="Go" src="https://img.shields.io/badge/Go-1.27-00ADD8" />

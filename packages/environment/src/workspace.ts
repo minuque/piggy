@@ -3,7 +3,7 @@ import { join, resolve } from "node:path"
 
 export function defaultPigHome(env: NodeJS.ProcessEnv = process.env): string {
   const configured = env.PIG_HOME?.trim()
-  return configured ? resolve(configured) : join(homedir(), ".pig")
+  return configured ? resolve(configured) : join(homedir(), ".piggy")
 }
 
 export const defaultTaskLogRoot = () => join(defaultPigHome(), "tasks")

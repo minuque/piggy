@@ -1,4 +1,4 @@
-import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
+import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises"
 import { createRequire } from "node:module"
 import { tmpdir } from "node:os"
 import { dirname, join, resolve } from "node:path"
@@ -8,8 +8,10 @@ import { run } from "./run.mjs"
 
 const root = resolve(import.meta.dirname, "..")
 const desktop = join(root, "apps/desktop")
-const outDir = resolve(process.argv[2] ?? join(desktop, "build"))
-const runtimeDir = join(outDir, "runtime")
+const args = process.argv.slice(2)
+const withInstaller = args.includes("--installer")
+const outDir = resolve(args.find((arg) => !arg.startsWith("--")) ?? join(desktop, "build"))
+const runtimeDir = join(desktop, "runtime")
 const gatewayPkgDir = join(root, "packages/gateway")
 const req = createRequire(pathToFileURL(join(gatewayPkgDir, "package.json")).href)
 const { version } = JSON.parse(await readFile(join(root, "package.json"), "utf8"))
@@ -78,7 +80,7 @@ if (!mygoMatch) {
 }
 
 const mygoCli = `github.com/egoist/mygo/cmd/mygo@${mygoMatch[1]}`
-const stageDir = await mkdtemp(join(tmpdir(), "pig-mygo-build-"))
+const stageDir = await mkdtemp(join(tmpdir(), "piggy-mygo-build-"))
 const target = goTarget()
 
 try {
@@ -92,7 +94,7 @@ try {
       target,
       "-version",
       version,
-      "-skip-installer",
+      ...(withInstaller ? [] : ["-skip-installer"]),
       "-skip-dmg",
       "-skip-notarize",
       "-o",
@@ -106,8 +108,19 @@ try {
 
   const platformOut = join(stageDir, target.replace("/", "-"))
   const binName =
-    process.platform === "win32" ? "pig.exe" : process.platform === "darwin" ? "pig.app" : "pig"
+    process.platform === "win32"
+      ? "piggy.exe"
+      : process.platform === "darwin"
+        ? "piggy.app"
+        : "piggy"
   await cp(join(platformOut, binName), join(outDir, binName), { recursive: true, force: true })
+  await cp(runtimeDir, join(outDir, "runtime"), { recursive: true, force: true })
+  if (withInstaller) {
+    const installer = (await readdir(platformOut)).find((name) => name.includes("-setup-"))
+    if (!installer) throw new Error(`mygo 没有产出 Windows 安装包：${platformOut}`)
+    await cp(join(platformOut, installer), join(dirname(outDir), installer), { force: true })
+    console.info(`Installer built at ${join(dirname(outDir), installer)}`)
+  }
 } finally {
   await rm(stageDir, { recursive: true, force: true })
 }

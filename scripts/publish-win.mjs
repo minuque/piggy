@@ -9,11 +9,7 @@ const root = resolve(import.meta.dirname, "..")
 const { version } = JSON.parse(await readFile(join(root, "package.json"), "utf8"))
 const tag = `v${version}`
 const outputDir = join(root, "release")
-const outputs = [
-  `Pig-${version}-x64-Setup.exe`,
-  `Pig-${version}-x64-Setup.exe.blockmap`,
-  "latest.yml",
-]
+const outputs = [`piggy-setup-${version}-amd64.exe`]
 
 function sameTagReleases() {
   const releases = JSON.parse(
@@ -104,7 +100,7 @@ run("pnpm", ["check"], { cwd: root })
 run("pnpm", ["test:e2e"], { cwd: root })
 run("node", [join(root, "scripts/release-win.mjs")], { cwd: root })
 
-const dir = await mkdtemp(join(tmpdir(), "pig-release-"))
+const dir = await mkdtemp(join(tmpdir(), "piggy-release-"))
 const notesFile = join(dir, "notes.md")
 
 try {

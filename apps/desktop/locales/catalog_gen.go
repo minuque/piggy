@@ -1270,49 +1270,49 @@ func (msgs Messages) CommonClose() string {
 	return Catalog.Format(msgs.locale, "commonClose", nil)
 }
 
-// QuitTitle says "Close pig?"
+// QuitTitle says "Close piggy?"
 // in the language the app shows.
 func QuitTitle() string {
 	return i18n.Say(func(l string) string { return In(l).QuitTitle() })
 }
 
-// QuitTitle says "Close pig?"
+// QuitTitle says "Close piggy?"
 // in the language of msgs.
 func (msgs Messages) QuitTitle() string {
 	return Catalog.Format(msgs.locale, "quitTitle", nil)
 }
 
-// QuitRunningMessage says "Some session turns are still running. If you close the window, the replies in progress stop and pig quits."
+// QuitRunningMessage says "Some session turns are still running. If you close the window, the replies in progress stop and piggy quits."
 // in the language the app shows.
 func QuitRunningMessage() string {
 	return i18n.Say(func(l string) string { return In(l).QuitRunningMessage() })
 }
 
-// QuitRunningMessage says "Some session turns are still running. If you close the window, the replies in progress stop and pig quits."
+// QuitRunningMessage says "Some session turns are still running. If you close the window, the replies in progress stop and piggy quits."
 // in the language of msgs.
 func (msgs Messages) QuitRunningMessage() string {
 	return Catalog.Format(msgs.locale, "quitRunningMessage", nil)
 }
 
-// QuitMessage says "Close the window and quit pig?"
+// QuitMessage says "Close the window and quit piggy?"
 // in the language the app shows.
 func QuitMessage() string {
 	return i18n.Say(func(l string) string { return In(l).QuitMessage() })
 }
 
-// QuitMessage says "Close the window and quit pig?"
+// QuitMessage says "Close the window and quit piggy?"
 // in the language of msgs.
 func (msgs Messages) QuitMessage() string {
 	return Catalog.Format(msgs.locale, "quitMessage", nil)
 }
 
-// OnboardingTitleBar says "pig · Runtime check"
+// OnboardingTitleBar says "piggy · Runtime check"
 // in the language the app shows.
 func OnboardingTitleBar() string {
 	return i18n.Say(func(l string) string { return In(l).OnboardingTitleBar() })
 }
 
-// OnboardingTitleBar says "pig · Runtime check"
+// OnboardingTitleBar says "piggy · Runtime check"
 // in the language of msgs.
 func (msgs Messages) OnboardingTitleBar() string {
 	return Catalog.Format(msgs.locale, "onboardingTitleBar", nil)
@@ -1354,13 +1354,13 @@ func (msgs Messages) OnboardingHeading() string {
 	return Catalog.Format(msgs.locale, "onboardingHeading", nil)
 }
 
-// OnboardingIntro says "pig uses the Node.js and Pi CLI sessions already on this computer. It does not need the cloud and has no private tool…"
+// OnboardingIntro says "piggy uses the Node.js and Pi CLI sessions already on this computer. It does not need the cloud and has no private to…"
 // in the language the app shows.
 func OnboardingIntro() string {
 	return i18n.Say(func(l string) string { return In(l).OnboardingIntro() })
 }
 
-// OnboardingIntro says "pig uses the Node.js and Pi CLI sessions already on this computer. It does not need the cloud and has no private tool…"
+// OnboardingIntro says "piggy uses the Node.js and Pi CLI sessions already on this computer. It does not need the cloud and has no private to…"
 // in the language of msgs.
 func (msgs Messages) OnboardingIntro() string {
 	return Catalog.Format(msgs.locale, "onboardingIntro", nil)
@@ -3082,13 +3082,13 @@ func (msgs Messages) AboutAutoUpdateDesc() string {
 	return Catalog.Format(msgs.locale, "aboutAutoUpdateDesc", nil)
 }
 
-// AboutTitle says "About pig"
+// AboutTitle says "About piggy"
 // in the language the app shows.
 func AboutTitle() string {
 	return i18n.Say(func(l string) string { return In(l).AboutTitle() })
 }
 
-// AboutTitle says "About pig"
+// AboutTitle says "About piggy"
 // in the language of msgs.
 func (msgs Messages) AboutTitle() string {
 	return Catalog.Format(msgs.locale, "aboutTitle", nil)

@@ -83,10 +83,10 @@ func newRuntimeInstaller(paths RuntimePaths, win func() *mygo.Window) *RuntimeIn
 
 func portableNodeDir() string {
 	if local := os.Getenv("LOCALAPPDATA"); local != "" {
-		return filepath.Join(local, "pig", "node")
+		return filepath.Join(local, "piggy", "node")
 	}
 	home, _ := os.UserHomeDir()
-	return filepath.Join(home, ".pig", "node")
+	return filepath.Join(home, ".piggy", "node")
 }
 
 func portableNodeDownloadURL(goarch string, mirror string) string {
@@ -137,7 +137,7 @@ func installCommandsForEnv(goos string, mirror string, goarch string, hasWinget 
 			nodeURL := portableNodeDownloadURL(goarch, mirror)
 			gitURL := gitForWindowsDownloadURL(goarch, mirror)
 			return map[string]string{
-				"node":  fmt.Sprintf(`mkdir "%%LOCALAPPDATA%%\pig\node" 2>nul & curl.exe -fL %s -o "%%TEMP%%\pig-node.zip" && tar.exe -xf "%%TEMP%%\pig-node.zip" --strip-components=1 -C "%%LOCALAPPDATA%%\pig\node"`, nodeURL),
+				"node":  fmt.Sprintf(`mkdir "%%LOCALAPPDATA%%\piggy\node" 2>nul & curl.exe -fL %s -o "%%TEMP%%\piggy-node.zip" && tar.exe -xf "%%TEMP%%\piggy-node.zip" --strip-components=1 -C "%%LOCALAPPDATA%%\piggy\node"`, nodeURL),
 				"pi":    piCmd,
 				"shell": fmt.Sprintf(`curl.exe -fL %s -o "%%TEMP%%\git-setup.exe" && "%%TEMP%%\git-setup.exe" /CURRENTUSER /VERYSILENT /NORESTART`, gitURL),
 			}
