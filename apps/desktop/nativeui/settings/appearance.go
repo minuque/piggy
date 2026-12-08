@@ -120,7 +120,7 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 				func() {
 					viewFontCombobox(st, "pref-ui-font", "搜索或输入界面字体", fontDefaultOption, st.UIFontInput,
 						func() string { return st.PrefsSig.Get().UIFont },
-						false, commitUIFont)
+						commitUIFont)
 				},
 			)
 		},
@@ -164,7 +164,7 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 				func() {
 					viewFontCombobox(st, "pref-md-font", "搜索或输入正文字体", mdFontFollowOption, st.MarkdownFontInput,
 						func() string { return st.PrefsSig.Get().MarkdownFont },
-						false, commitMarkdownFont)
+						commitMarkdownFont)
 				},
 			)
 		},
@@ -232,7 +232,7 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 				func() {
 					viewFontCombobox(st, "pref-code-font", "搜索或输入等宽字体", fontDefaultOption, st.CodeFontInput,
 						func() string { return st.PrefsSig.Get().CodeFont },
-						true, commitCodeFont)
+						commitCodeFont)
 				},
 			)
 		},
@@ -271,7 +271,6 @@ func viewFontCombobox(
 	defaultLabel string,
 	input *ui.Signal[string],
 	currentFn func() string,
-	preferMono bool,
 	onCommit func(string),
 ) {
 	c := ui.Current()
@@ -313,14 +312,10 @@ func viewFontCombobox(
 				ui.Column().Style(style.Width(style.Fill), style.Gap(2)).Children(func() {
 					ui.Dynamic(func() {
 						st.FontsRev.Get()
-						allFonts, monoFonts, ready := theme.SystemFonts()
+						allFonts, ready := theme.SystemFonts()
 						query := strings.TrimSpace(cb.Filter())
 						filtering := cb.Filtering() && query != ""
-						pool := allFonts
-						if preferMono && !filtering {
-							pool = monoFonts
-						}
-						matches := filterFonts(pool, query, filtering)
+						matches := filterFonts(allFonts, query, filtering)
 						cur := currentFn()
 
 						if !filtering {
@@ -376,9 +371,6 @@ func viewFontCombobox(
 
 func filterFonts(list []string, query string, filtering bool) []string {
 	if !filtering || query == "" {
-		if len(list) > 80 {
-			return list[:80]
-		}
 		return list
 	}
 	q := strings.ToLower(query)
@@ -389,9 +381,6 @@ func filterFonts(list []string, query string, filtering bool) []string {
 			starts = append(starts, f)
 		} else if strings.Contains(lf, q) {
 			contains = append(contains, f)
-		}
-		if len(starts)+len(contains) >= 80 {
-			break
 		}
 	}
 	return append(starts, contains...)
