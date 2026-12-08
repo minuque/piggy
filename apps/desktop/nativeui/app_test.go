@@ -9,7 +9,6 @@ import (
 
 	"github.com/egoist/mygo/ui"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/gateway"
-	"github.com/pig-agent/pig/apps/desktop/nativeui/theme"
 )
 
 type promptCaptureClient struct {
@@ -216,15 +215,8 @@ func TestWindowControlsPinAndCloseAlertDialog(t *testing.T) {
 			forceClosed++
 		},
 	})
-	wb.window = &theme.WindowActions{
-		AlwaysOnTop: wb.alwaysOnTop,
-		SetAlwaysOnTop: func(v bool) {
-			pinnedCalls = append(pinnedCalls, v)
-		},
-		ShowFrameControls: true,
-		RequestClose: func() {
-			wb.closeConfirmOpen.Set(true)
-		},
+	wb.window.SetAlwaysOnTop = func(v bool) {
+		pinnedCalls = append(pinnedCalls, v)
 	}
 
 	tt := ui.NewTester(wb.View, 1100, 720)

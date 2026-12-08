@@ -93,6 +93,30 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 		closeConfirmOpen: ui.NewSignal(false),
 		closeGuarded:     ui.NewSignal(false),
 	}
+	w.window = &theme.WindowActions{
+		AlwaysOnTop: w.alwaysOnTop,
+		SetAlwaysOnTop: func(v bool) {
+			if w.win == nil {
+				return
+			}
+			w.win.SetAlwaysOnTop(v)
+			w.alwaysOnTop.Set(w.win.IsAlwaysOnTop())
+		},
+		ShowFrameControls: w.ownControls,
+		Minimize: func() {
+			if w.win != nil {
+				w.win.Minimize()
+			}
+		},
+		ToggleMaximize: func() {
+			if w.win != nil {
+				w.win.ToggleMaximize()
+			}
+		},
+		RequestClose: func() {
+			w.closeConfirmOpen.Set(true)
+		},
+	}
 	w.settings = settings.NewState(session.DefaultPreferences())
 	w.hub = session.NewHub(opts.Client, opts.DefaultCwd, session.HubHooks{
 		RunUI: w.runUI,
@@ -206,19 +230,6 @@ func (w *Workbench) syncHubState() {
 func (w *Workbench) AttachWindow(win *mygo.Window) {
 	w.win = win
 	w.alwaysOnTop.Set(win.IsAlwaysOnTop())
-	w.window = &theme.WindowActions{
-		AlwaysOnTop: w.alwaysOnTop,
-		SetAlwaysOnTop: func(v bool) {
-			win.SetAlwaysOnTop(v)
-			w.alwaysOnTop.Set(win.IsAlwaysOnTop())
-		},
-		ShowFrameControls: w.ownControls,
-		Minimize:          win.Minimize,
-		ToggleMaximize:    win.ToggleMaximize,
-		RequestClose: func() {
-			w.closeConfirmOpen.Set(true)
-		},
-	}
 	if w.syncTelemetry != nil {
 		w.syncTelemetry()
 	}
