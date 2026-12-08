@@ -51,11 +51,12 @@
 
 html[data-pig-desktop-platform="darwin"] {
   --titlebar-inset: 44px;
+  --titlebar-controls-inset: calc(var(--control-sm) + var(--space-xs));
   --header-height: var(--titlebar-inset);
 }
 
 html:is([data-pig-desktop-platform="win32"], [data-pig-desktop-platform="linux"]) {
-  --titlebar-controls-inset: calc(3 * var(--control-sm) + 2 * var(--space-2xs) + var(--space-xs));
+  --titlebar-controls-inset: calc(4 * var(--control-sm) + 3 * var(--space-2xs) + var(--space-xs));
 }
 
 html[data-chat-width="wide"] {

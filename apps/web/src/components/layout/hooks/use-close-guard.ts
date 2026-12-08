@@ -9,6 +9,10 @@ export function setGuardRunning(value: boolean): void {
   running.value = value
 }
 
+export function requestConfirm(action: GuardedAction): void {
+  pending.value = action
+}
+
 export function confirmIfRunning(action: GuardedAction): void {
   if (running.value) pending.value = action
   else action.run()

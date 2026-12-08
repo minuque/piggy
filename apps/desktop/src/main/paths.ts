@@ -13,3 +13,12 @@ export function resolveWebRoot(
   if (isPackaged) return join(resourcesPath, "web")
   return fileURLToPath(new URL("../../../web/dist", moduleUrl))
 }
+
+export function resolveAppIcon(
+  isPackaged: boolean,
+  moduleUrl: string,
+  resourcesPath: string,
+): string {
+  if (isPackaged) return join(resourcesPath, "web", "logo.png")
+  return fileURLToPath(new URL("../../../web/public/logo.png", moduleUrl))
+}

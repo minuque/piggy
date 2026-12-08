@@ -51,7 +51,11 @@ const copy = computed(() =>
         body: t("window.installBody"),
         action: t("update.restart"),
       }
-    : { title: t("window.closeTitle"), body: t("window.closeBody"), action: t("window.close") },
+    : {
+        title: t("window.closeTitle"),
+        body: props.hasRunningSessions ? t("window.closeRunningBody") : t("window.closeBody"),
+        action: t("window.close"),
+      },
 )
 
 function confirm() {
