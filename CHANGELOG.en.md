@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.2
+
+### Added
+
+- An update button at the bottom of the sidebar: download a new version in one click, watch its progress in the ring, then click to restart and install
+
+### Improved
+
+- About describes the update status in words (not checked, checking, available, downloading, downloaded, up to date, check or download failed), with a progress bar and percentage while downloading
+- The update status refreshes as it checks, downloads and installs, without reopening Settings
+
 ## 0.2.1
 
 ### Added
