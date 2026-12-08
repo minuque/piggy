@@ -69,9 +69,6 @@ contextBridge.exposeInMainWorld("pigDesktop", {
     toggleMaximize() {
       ipcRenderer.send("pig:window:toggle-maximize")
     },
-    setAlwaysOnTop(value) {
-      ipcRenderer.send("pig:window:set-always-on-top", Boolean(value))
-    },
     close() {
       ipcRenderer.send("pig:window:close")
     },
@@ -90,20 +87,11 @@ contextBridge.exposeInMainWorld("pigDesktop", {
     isMaximized() {
       return ipcRenderer.invoke("pig:window:is-maximized")
     },
-    isAlwaysOnTop() {
-      return ipcRenderer.invoke("pig:window:is-always-on-top")
-    },
     onMaximizedChange(listener) {
       const handler = (_event, value) => listener(Boolean(value))
 
       ipcRenderer.on("pig:window:maximized", handler)
       return () => ipcRenderer.removeListener("pig:window:maximized", handler)
-    },
-    onAlwaysOnTopChange(listener) {
-      const handler = (_event, value) => listener(Boolean(value))
-
-      ipcRenderer.on("pig:window:always-on-top", handler)
-      return () => ipcRenderer.removeListener("pig:window:always-on-top", handler)
     },
   },
 })

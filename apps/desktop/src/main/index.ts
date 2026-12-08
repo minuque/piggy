@@ -6,7 +6,6 @@ import {
   dialog,
   ipcMain,
   Menu,
-  nativeImage,
   screen,
   session,
   utilityProcess,
@@ -31,7 +30,7 @@ import { loadWithRetry } from "./load-retry.js"
 import { parseThemeColor } from "./theme-color.js"
 import { guardWindowClose, registerWindowControls } from "./window-controls.js"
 import { registerUpdater } from "./updater.js"
-import { resolveAppIcon, resolveWebRoot } from "./paths.js"
+import { resolveWebRoot } from "./paths.js"
 import {
   readWindowStateFile,
   restoreWindowFrame,
@@ -176,14 +175,7 @@ void app.whenReady().then(async () => {
     const isDev = isDesktopDev()
     const isPackaged = app.isPackaged
     const webRoot = resolveWebRoot(isDev, isPackaged, import.meta.url, process.resourcesPath)
-    const iconPath = resolveAppIcon(isPackaged, import.meta.url, process.resourcesPath)
     const preloadPath = fileURLToPath(new URL("../preload/index.js", import.meta.url))
-
-    if (!isPackaged && process.platform === "darwin") {
-      const dockIcon = nativeImage.createFromPath(iconPath)
-
-      if (!dockIcon.isEmpty()) app.dock?.setIcon(dockIcon)
-    }
 
     if (webRoot) {
       try {
@@ -226,7 +218,6 @@ void app.whenReady().then(async () => {
     registerUpdater(() => mainWindow, stopChildren)
     mainWindow = createMainWindow(preloadPath, {
       ...(isDev ? {} : { gatewayOrigin: httpOrigin }),
-      icon: iconPath,
       frame,
       persistState: (state) => writeWindowStateFile(stateFile, state),
     })

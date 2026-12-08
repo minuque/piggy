@@ -56,17 +56,7 @@ export function registerWindowControls(getWindow: () => BrowserWindow | undefine
     if (owned(event)) closeGuarded = guarded === true
   })
 
-  ipcMain.on("pig:window:set-always-on-top", (event, value: unknown) => {
-    const window = owned(event)
-
-    if (!window) return
-    window.setAlwaysOnTop(value === true)
-    window.webContents.send("pig:window:always-on-top", window.isAlwaysOnTop())
-  })
-
   ipcMain.handle("pig:window:is-maximized", (event) => owned(event)?.isMaximized() ?? false)
-
-  ipcMain.handle("pig:window:is-always-on-top", (event) => owned(event)?.isAlwaysOnTop() ?? false)
 
   ipcMain.handle("pig:shell:open-path", async (event, path: unknown) => {
     if (!owned(event) || typeof path !== "string" || !isAbsolute(path)) return false
