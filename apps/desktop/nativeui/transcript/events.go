@@ -8,6 +8,7 @@ import (
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown"
+	"github.com/pig-agent/pig/apps/desktop/locales"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/gateway"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/session"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/theme"
@@ -177,7 +178,7 @@ func viewEventRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSl
 				cp := ui.CollapsibleBase(open)
 				tr := cp.Trigger.
 					Key(key).
-					Label(strings.TrimSpace(row.EventTitle + " " + row.EventDetail)).
+					Label(strings.TrimSpace(row.EventTitle+" "+row.EventDetail)).
 					Style(
 						style.Width(style.Fill),
 						style.Align(style.Center),
@@ -277,7 +278,7 @@ func viewAlertRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSl
 				cp := ui.CollapsibleBase(open)
 				tr := cp.Trigger.
 					Key(key).
-					Label(strings.TrimSpace(row.EventTitle + " " + row.EventDetail)).
+					Label(strings.TrimSpace(row.EventTitle+" "+row.EventDetail)).
 					Style(
 						style.Width(style.Fill),
 						style.Align(style.Center),
@@ -355,7 +356,7 @@ func viewExtensionRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 				cp := ui.CollapsibleBase(open)
 				tr := cp.Trigger.
 					Key(key).
-					Label(strings.TrimSpace(row.EventTitle + " " + row.EventDetail)).
+					Label(strings.TrimSpace(row.EventTitle+" "+row.EventDetail)).
 					Style(
 						style.Width(style.Fill),
 						style.Align(style.Center),
@@ -422,7 +423,7 @@ func viewAskRecordRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 				style.BorderWidth(1),
 				style.BorderColor(theme.BorderSubtle),
 			).Children(func() {
-				ui.Text("已回答").Style(style.FontSize(11), style.TextColor(style.Palette.Accent), style.FontWeight(600))
+				ui.Text(locales.BoardAnswered()).Style(style.FontSize(11), style.TextColor(style.Palette.Accent), style.FontWeight(600))
 				for idx, item := range row.AskLines {
 					line := item
 					if len(line.Others) == 0 {
@@ -437,7 +438,7 @@ func viewAskRecordRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 					cp := ui.CollapsibleBase(open)
 					tr := cp.Trigger.
 						Key(key).
-						Label(strings.TrimSpace(line.Question + " " + line.Chosen)).
+						Label(strings.TrimSpace(line.Question+" "+line.Chosen)).
 						Style(
 							style.Width(style.Fill),
 							style.Gap(8),
@@ -455,7 +456,7 @@ func viewAskRecordRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 					})
 					cp.Panel(func(panel ui.Element) {
 						panel.Style(style.Width(style.Fill), style.Padding(2, 0, 2, 8), collapsePanelMotion())
-						ui.Text("其他选项：" + strings.Join(line.Others, " · ")).Style(
+						ui.Text(locales.BoardOtherOptions(strings.Join(line.Others, " · "))).Style(
 							style.FontSize(12),
 							style.TextColor(style.Palette.TextMuted),
 						)

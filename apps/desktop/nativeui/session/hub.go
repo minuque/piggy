@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/pig-agent/pig/apps/desktop/locales"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/gateway"
 )
 
@@ -166,7 +167,7 @@ func (h *Hub) BindClientEvents() {
 				b.Attached = false
 			}
 			if err != nil {
-				h.ConnError = "与本机网关断开连接：" + err.Error()
+				h.ConnError = locales.GatewayDisconnected(err.Error())
 			}
 			h.emitStateChanged()
 		})
@@ -201,7 +202,7 @@ func (h *Hub) Start(onReady func()) {
 			h.RunUI(func() {
 				h.Connecting = false
 				h.Connected = false
-				h.ConnError = "连接网关失败：" + err.Error()
+				h.ConnError = locales.GatewayConnectFailed(err.Error())
 				h.emitStateChanged()
 			})
 			return
@@ -441,14 +442,14 @@ func (h *Hub) SessionTitle(s gateway.SessionMetadata) string {
 		return first
 	}
 	if len(s.ID) > 8 {
-		return "会话 " + s.ID[:8]
+		return locales.SessionFallbackTitle(s.ID[:8])
 	}
-	return "新会话"
+	return locales.NewSession()
 }
 
 func ProjectName(cwd string) string {
 	if strings.TrimSpace(cwd) == "" {
-		return "未指定目录"
+		return locales.NoFolder()
 	}
 	base := filepath.Base(cwd)
 	if base == "" || base == "." || base == string(filepath.Separator) {

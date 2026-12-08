@@ -9,6 +9,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/richtext"
+	"github.com/pig-agent/pig/apps/desktop/locales"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/session"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/theme"
 )
@@ -31,7 +32,7 @@ func ViewQueuedPrompts(ts *theme.ThemeState, st *State, hub *session.Hub) {
 				s.BorderWidth(1),
 				s.BorderColor(theme.BorderSubtle),
 			).Children(func() {
-				ui.Text(func() string { return fmt.Sprintf("待发队列 (%d)", len(st.QueueSig.Get())) }).
+				ui.Text(func() string { return locales.ComposerQueueTitle(len(st.QueueSig.Get())) }).
 					Style(s.FontSize(11.5), s.FontWeight(600), s.TextColor(s.Palette.TextMuted))
 				ui.Dynamic(func() {
 					items := st.QueueSig.Get()
@@ -39,7 +40,7 @@ func ViewQueuedPrompts(ts *theme.ThemeState, st *State, hub *session.Hub) {
 						qItem := item
 						preview := session.FirstLine(qItem.Text)
 						if preview == "" && len(qItem.Attachments) > 0 {
-							preview = fmt.Sprintf("[%d 个附件]", len(qItem.Attachments))
+							preview = locales.ComposerQueueAttachmentsOnly(len(qItem.Attachments))
 						}
 						ui.Row().Key("qrow:"+qItem.ID).Style(
 							s.Width(s.Fill),
@@ -57,25 +58,25 @@ func ViewQueuedPrompts(ts *theme.ThemeState, st *State, hub *session.Hub) {
 							ui.Textf("%d.", idx+1).Style(s.FontSize(11.5), s.TextColor(s.Palette.TextMuted))
 							ui.Text(preview).Style(s.FontSize(func() float32 { return ts.FontPx(12.5) }), s.MaxLines(1), s.Grow(1))
 							if len(qItem.Attachments) > 0 && qItem.Text != "" {
-								ui.Textf("+%d 附件", len(qItem.Attachments)).
+								ui.Text(locales.ComposerQueueAttachmentsMore(len(qItem.Attachments))).
 									Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted))
 							}
 							ui.Show(func() bool { return st.StreamingSig.Get() && strings.TrimSpace(qItem.Text) != "" }, func() {
-								ui.Button("引导").Key("qsteer:"+qItem.ID).Style(s.Padding(1, 6), s.FontSize(11.5)).OnClick(func() {
+								ui.Button(locales.ComposerSteer()).Key("qsteer:"+qItem.ID).Style(s.Padding(1, 6), s.FontSize(11.5)).OnClick(func() {
 									hub.SteerQueuedPrompt(hub.ActiveSessionID, qItem.ID)
 								})
 							})
 							ui.Toolbar(func() {
-								theme.IconButton("square-pen", "编辑").Key("qedit:" + qItem.ID).OnClick(func() {
+								theme.IconButton("square-pen", locales.CommonEdit()).Key("qedit:" + qItem.ID).OnClick(func() {
 									hub.StartEditQueuedPrompt(hub.ActiveSessionID, qItem.ID)
 								})
-								theme.IconButton("x", "移除").Key("qdel:" + qItem.ID).OnClick(func() {
+								theme.IconButton("x", locales.CommonRemove()).Key("qdel:" + qItem.ID).OnClick(func() {
 									if hub.EditingQueueID == qItem.ID {
 										hub.CancelEditQueuedPrompt()
 									}
 									hub.RemoveQueuedPrompt(hub.ActiveSessionID, qItem.ID, true)
 								})
-							}).Label("待发操作").Style(s.Padding(0), s.NoShrink(true))
+							}).Label(locales.ComposerQueueActions()).Style(s.Padding(0), s.NoShrink(true))
 						})
 					}
 				})
@@ -161,8 +162,8 @@ func viewMultilineCard(ts *theme.ThemeState, st *State, hub *session.Hub, act Ac
 		ui.Column().Style(s.Width(s.Fill), s.Padding(0, 6), s.Gap(8)).Children(func() {
 			ui.Show(func() bool { return st.EditingQueueSig.Get() != "" }, func() {
 				ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
-					ui.Text("正在编辑待发消息").Style(s.FontSize(11.5), s.FontWeight(600), s.TextColor(s.Palette.Accent))
-					ui.Text("按 Enter 保存，Esc 取消").Style(s.FontSize(11.5), s.TextColor(s.Palette.TextMuted))
+					ui.Text(locales.ComposerEditingQueued()).Style(s.FontSize(11.5), s.FontWeight(600), s.TextColor(s.Palette.Accent))
+					ui.Text(locales.ComposerEditHint()).Style(s.FontSize(11.5), s.TextColor(s.Palette.TextMuted))
 				})
 			})
 			ui.Show(func() bool { return len(st.AttachmentsSig.Get()) > 0 }, func() {
@@ -186,14 +187,14 @@ func viewMultilineCard(ts *theme.ThemeState, st *State, hub *session.Hub, act Ac
 									ui.Text(FormatAttachmentSize(a.Size)).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted))
 								}
 								ui.Toolbar(func() {
-									theme.IconButton("x", "移除附件").Key(fmt.Sprintf("att-rm:%d:%s", idx, a.ID)).OnClick(func() {
+									theme.IconButton("x", locales.ComposerRemoveAttachment()).Key(fmt.Sprintf("att-rm:%d:%s", idx, a.ID)).OnClick(func() {
 										hub.RemoveAttachmentAt(idx)
 									})
-								}).Label("附件操作").Style(s.Padding(0), s.NoShrink(true))
+								}).Label(locales.ComposerAttachmentActions()).Style(s.Padding(0), s.NoShrink(true))
 							})
 						}
 						if len(atts) > 1 {
-							ui.Button("清空").Key("clear-attachments").Style(s.Padding(1, 6), s.FontSize(11.5)).OnClick(func() {
+							ui.Button(locales.CommonClear()).Key("clear-attachments").Style(s.Padding(1, 6), s.FontSize(11.5)).OnClick(func() {
 								hub.ClearAttachments(true)
 							})
 						}
@@ -217,18 +218,18 @@ func viewMultilineCard(ts *theme.ThemeState, st *State, hub *session.Hub, act Ac
 
 func composerPlaceholder(st *State) string {
 	if st.LockedByExtSig.Get() {
-		return "请先在上方完成选择…"
+		return locales.ComposerPlaceholderBoard()
 	}
 	if st.EditingQueueSig.Get() != "" {
-		return "编辑待发消息，Enter 保存，Esc 取消…"
+		return locales.ComposerPlaceholderEditing()
 	}
 	if st.StreamingSig.Get() {
-		return "Enter 加入待发队列，Ctrl + Enter 引导当前回合"
+		return locales.ComposerPlaceholderRunning()
 	}
 	if st.DisabledSig.Get() {
-		return "先选择或新建一个会话…"
+		return locales.ComposerPlaceholderNoSession()
 	}
-	return "输入消息，/ 使用命令，@ 引用文件…"
+	return locales.ComposerPlaceholder()
 }
 
 func syncDraft(ts *theme.ThemeState, st *State, hub *session.Hub) {
@@ -334,7 +335,7 @@ func buildComposerInput(ts *theme.ThemeState, st *State, hub *session.Hub, multi
 	host.Children(func() {
 		ui.Dynamic(func() {
 			ed := richtext.EditorBase(st.Doc, richtext.EditorOptions{
-				Label:       "消息输入框",
+				Label:       locales.ComposerInputLabel(),
 				Placeholder: placeholder.Get(),
 				FontSize:    ts.UISize.Peek(),
 				NoScrollbar: !multiline,
@@ -368,7 +369,7 @@ func viewAttachButton(st *State, act Actions) {
 		return
 	}
 	ui.Show(func() bool { return !st.DisabledSig.Get() }, func() {
-		btn := ui.ButtonBase().Key("add-attachment").Label("添加附件").Tooltip("添加附件").
+		btn := ui.ButtonBase().Key("add-attachment").Label(locales.ComposerAddAttachment()).Tooltip(locales.ComposerAddAttachment()).
 			Style(
 				s.Width(34),
 				s.Height(34),
@@ -393,7 +394,7 @@ func viewActionButtons(st *State, hub *session.Hub) {
 	}
 
 	ui.Show(func() bool { return st.EditingQueueSig.Get() != "" }, func() {
-		cancel := ui.ButtonBase().Key("cancel-queue-edit").Label("取消编辑").Tooltip("取消编辑").
+		cancel := ui.ButtonBase().Key("cancel-queue-edit").Label(locales.ComposerCancelEdit()).Tooltip(locales.ComposerCancelEdit()).
 			Style(
 				s.Width(34),
 				s.Height(34),
@@ -408,7 +409,7 @@ func viewActionButtons(st *State, hub *session.Hub) {
 			hub.CancelEditQueuedPrompt()
 		})
 
-		save := ui.ButtonBase().Key("send-btn").Label("保存修改").Tooltip("保存修改").
+		save := ui.ButtonBase().Key("send-btn").Label(locales.ComposerSaveEdit()).Tooltip(locales.ComposerSaveEdit()).
 			Style(
 				s.Width(34),
 				s.Height(34),
@@ -425,7 +426,7 @@ func viewActionButtons(st *State, hub *session.Hub) {
 	}, func() {
 		ui.Show(st.StreamingSig, func() {
 			ui.Show(hasPayload, func() {
-				queue := ui.ButtonBase().Key("send-btn").Label("加入待发队列").Tooltip("加入待发队列").
+				queue := ui.ButtonBase().Key("send-btn").Label(locales.ComposerQueue()).Tooltip(locales.ComposerQueue()).
 					Style(
 						s.Width(34),
 						s.Height(34),
@@ -440,7 +441,7 @@ func viewActionButtons(st *State, hub *session.Hub) {
 					hub.SubmitTextWithMode(st.Draft(), false)
 				})
 			})
-			stop := ui.ButtonBase().Key("stop-turn").Label("停止").Tooltip("停止生成").
+			stop := ui.ButtonBase().Key("stop-turn").Label(locales.ComposerStop()).Tooltip(locales.ComposerStopGenerating()).
 				Style(
 					s.Width(34),
 					s.Height(34),
@@ -456,7 +457,7 @@ func viewActionButtons(st *State, hub *session.Hub) {
 			})
 		}, func() {
 			canSend := func() bool { return !st.DisabledSig.Get() && hasPayload() }
-			send := ui.ButtonBase().Key("send-btn").Label("发送").Tooltip("发送").
+			send := ui.ButtonBase().Key("send-btn").Label(locales.ComposerSend()).Tooltip(locales.ComposerSend()).
 				Style(
 					s.Width(34),
 					s.Height(34),

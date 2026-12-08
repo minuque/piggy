@@ -9,22 +9,19 @@ import (
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/pig-agent/pig/apps/desktop/locales"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/session"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/theme"
 )
 
-const (
-	fontDefaultOption   = "系统默认"
-	mdFontFollowOption  = "跟随界面字体"
-)
+const ()
 
 var (
-	themeModeValues       = []string{"auto", "light", "dark"}
-	themeModeLabels       = []string{"跟随系统", "浅色", "深色"}
-	uiSizeOptions         = []string{"12px", "13px", "14px", "15px", "16px"}
-	markdownSizeOptions   = []string{"12px", "13px", "14px", "15px", "16px", "17px", "18px", "19px", "20px"}
-	markdownLHOptions     = []string{"1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "2.0"}
-	codeSizeOptions       = []string{"10px", "11px", "12px", "13px", "14px", "15px", "16px"}
+	themeModeValues     = []string{"auto", "light", "dark"}
+	uiSizeOptions       = []string{"12px", "13px", "14px", "15px", "16px"}
+	markdownSizeOptions = []string{"12px", "13px", "14px", "15px", "16px", "17px", "18px", "19px", "20px"}
+	markdownLHOptions   = []string{"1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "2.0"}
+	codeSizeOptions     = []string{"10px", "11px", "12px", "13px", "14px", "15px", "16px"}
 )
 
 func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
@@ -52,10 +49,10 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 		codeSizeSel.Set(fmt.Sprintf("%dpx", normalizeSize(p.CodeSize, 10, 16, 13)))
 	})
 
-	group("主题与布局", nil, []func(){
+	group(locales.AppearanceThemeLayout(), nil, []func(){
 		func() {
-			row("row-theme", "外观模式", "控制界面浅色、深色或跟随系统", func() {
-				ui.Segmented(modeIdx, themeModeLabels...).Key("pref-theme").OnChange(func() {
+			row("row-theme", locales.AppearanceMode(), locales.AppearanceModeDesc(), func() {
+				ui.Segmented(modeIdx, locales.ThemeSystem(), locales.ThemeLight(), locales.ThemeDark()).Key("pref-theme").OnChange(func() {
 					idx := modeIdx.Peek()
 					if idx >= 0 && idx < len(themeModeValues) {
 						next := themeModeValues[idx]
@@ -85,12 +82,12 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 				}
 				st.PatchPreferences(hub, map[string]any{"chatWidth": pct})
 			}
-			rowWithReset("row-chat-width", "正文宽度", "滑块动态调整对话正文与输入区占主内容区的宽度比例",
+			rowWithReset("row-chat-width", locales.AppearanceChatWidth(), locales.AppearanceChatWidthDesc(),
 				func() bool { return session.NormalizeChatWidth(st.PrefsSig.Get().ChatWidth) != 50 },
 				func() { commitChatWidth(50) },
 				func() {
 					ui.Row().Style(style.Gap(10), style.Align(style.Center)).Children(func() {
-						ui.StepSlider(chatWidthSig, 40, 100, 5).Key("pref-chat-width").Label("正文宽度").Style(style.Width(172)).OnChange(func() {
+						ui.StepSlider(chatWidthSig, 40, 100, 5).Key("pref-chat-width").Label(locales.AppearanceChatWidth()).Style(style.Width(172)).OnChange(func() {
 							commitChatWidth(int(math.Round(chatWidthSig.Peek())))
 						})
 						ui.Text(func() string {
@@ -102,7 +99,7 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 		},
 	}, "")
 
-	group("字体与字号", nil, []func(){
+	group(locales.AppearanceFonts(), nil, []func(){
 		func() {
 			commitUIFont := func(val string) {
 				st.Prefs.UIFont = val
@@ -114,11 +111,11 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 				}
 				st.PatchPreferences(hub, map[string]any{"uiFont": val})
 			}
-			rowWithReset("row-ui-font", "界面字体", "应用到侧栏、顶栏与设置等界面控件，支持筛选或手填本机字体名",
+			rowWithReset("row-ui-font", locales.AppearanceUIFont(), locales.AppearanceUIFontDesc(),
 				func() bool { return st.PrefsSig.Get().UIFont != "" },
 				func() { commitUIFont("") },
 				func() {
-					viewFontCombobox(st, "pref-ui-font", "搜索或输入界面字体", fontDefaultOption, st.UIFontInput,
+					viewFontCombobox(st, "pref-ui-font", locales.AppearanceUIFontSearch(), locales.FontSystemDefault(), st.UIFontInput,
 						func() string { return st.PrefsSig.Get().UIFont },
 						commitUIFont)
 				},
@@ -137,7 +134,7 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 				}
 				st.PatchPreferences(hub, map[string]any{"uiSize": px})
 			}
-			rowWithReset("row-ui-size", "界面字号", "调整侧栏、顶栏与控件基准字号",
+			rowWithReset("row-ui-size", locales.AppearanceUISize(), locales.AppearanceUISizeDesc(),
 				func() bool { return normalizeSize(st.PrefsSig.Get().UISize, 12, 16, 14) != 14 },
 				func() { commitUISize(14) },
 				func() {
@@ -158,11 +155,11 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 				}
 				st.PatchPreferences(hub, map[string]any{"markdownFont": val})
 			}
-			rowWithReset("row-md-font", "Markdown 正文字体", "单独设置对话 Markdown 正文字体，留空则跟随界面字体",
+			rowWithReset("row-md-font", locales.AppearanceMdFont(), locales.AppearanceMdFontDesc(),
 				func() bool { return st.PrefsSig.Get().MarkdownFont != "" },
 				func() { commitMarkdownFont("") },
 				func() {
-					viewFontCombobox(st, "pref-md-font", "搜索或输入正文字体", mdFontFollowOption, st.MarkdownFontInput,
+					viewFontCombobox(st, "pref-md-font", locales.AppearanceMdFontSearch(), locales.FontFollowUI(), st.MarkdownFontInput,
 						func() string { return st.PrefsSig.Get().MarkdownFont },
 						commitMarkdownFont)
 				},
@@ -181,7 +178,7 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 				}
 				st.PatchPreferences(hub, map[string]any{"markdownSize": px})
 			}
-			rowWithReset("row-md-size", "Markdown 正文字号", "独立调整对话 Markdown 正文的阅读字号",
+			rowWithReset("row-md-size", locales.AppearanceMdSize(), locales.AppearanceMdSizeDesc(),
 				func() bool { return normalizeSize(st.PrefsSig.Get().MarkdownSize, 12, 20, 14) != 14 },
 				func() { commitMarkdownSize(14) },
 				func() {
@@ -205,7 +202,7 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 				}
 				st.PatchPreferences(hub, map[string]any{"markdownLineHeight": lh})
 			}
-			rowWithReset("row-md-line-height", "Markdown 正文行高", "调整对话 Markdown 正文段落行距倍数",
+			rowWithReset("row-md-line-height", locales.AppearanceMdLineHeight(), locales.AppearanceMdLineHeightDesc(),
 				func() bool { return session.NormalizeMarkdownLineHeight(st.PrefsSig.Get().MarkdownLineHeight) != 1.5 },
 				func() { commitMarkdownLH(1.5) },
 				func() {
@@ -226,11 +223,11 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 				}
 				st.PatchPreferences(hub, map[string]any{"codeFont": val})
 			}
-			rowWithReset("row-code-font", "代码字体", "用于工具汇总与调用行、Markdown 正文代码块",
+			rowWithReset("row-code-font", locales.AppearanceCodeFont(), locales.AppearanceCodeFontDesc(),
 				func() bool { return st.PrefsSig.Get().CodeFont != "" },
 				func() { commitCodeFont("") },
 				func() {
-					viewFontCombobox(st, "pref-code-font", "搜索或输入等宽字体", fontDefaultOption, st.CodeFontInput,
+					viewFontCombobox(st, "pref-code-font", locales.AppearanceCodeFontSearch(), locales.FontSystemDefault(), st.CodeFontInput,
 						func() string { return st.PrefsSig.Get().CodeFont },
 						commitCodeFont)
 				},
@@ -249,7 +246,7 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 				}
 				st.PatchPreferences(hub, map[string]any{"codeSize": px})
 			}
-			rowWithReset("row-code-size", "代码字号", "调整工具汇总与调用行、Markdown 代码块的字号",
+			rowWithReset("row-code-size", locales.AppearanceCodeSize(), locales.AppearanceCodeSizeDesc(),
 				func() bool { return normalizeSize(st.PrefsSig.Get().CodeSize, 10, 16, 13) != 13 },
 				func() { commitCodeSize(13) },
 				func() {
@@ -356,9 +353,9 @@ func viewFontCombobox(
 							})
 						}
 						if len(matches) == 0 {
-							msg := "正在读取本机字体…"
+							msg := locales.FontsLoading()
 							if ready {
-								msg = "无匹配项，按 Enter 直接使用该名称"
+								msg = locales.FontsNoMatch()
 							}
 							ui.Text(msg).Style(style.FontSize(12), style.TextColor(style.Palette.TextMuted), style.Padding(8, 10))
 						}
@@ -389,7 +386,7 @@ func filterFonts(list []string, query string, filtering bool) []string {
 func viewAppearancePreview(ts *theme.ThemeState, st *State) {
 	ui.Column().Key("appearance-preview-section").Style(style.Width(style.Fill), style.Gap(10)).Children(func() {
 		ui.Row().Style(style.Width(style.Fill), style.MinHeight(26), style.Gap(10), style.Align(style.Center)).Children(func() {
-			ui.Text("效果预览").Style(style.FontSize(13), style.FontWeight(500), style.TextColor(style.Palette.TextMuted))
+			ui.Text(locales.AppearancePreview()).Style(style.FontSize(13), style.FontWeight(500), style.TextColor(style.Palette.TextMuted))
 		})
 		ui.Column().Key("appearance-preview-card").Style(
 			style.Width(style.Fill),
@@ -400,15 +397,15 @@ func viewAppearancePreview(ts *theme.ThemeState, st *State) {
 			style.BorderWidth(1),
 			style.BorderColor(style.Palette.Border),
 		).Children(func() {
-			ui.Text("对话排版与界面文字预览").Style(
+			ui.Text(locales.AppearancePreviewHeading()).Style(
 				style.Font(ts.UIFont),
 				style.FontSize(func() float32 { return ts.UISize.Get() + 1.5 }),
 				style.FontWeight(600),
 			)
-			ui.Text("The quick brown fox jumps over 0123456789. 调整上方 Markdown 正文字体、字号与行高，此处即时反映实际阅读观感与中英文混排密度。").
+			ui.Text(locales.AppearancePreviewBody()).
 				Style(style.Font(ts.BodyFont), style.FontSize(ts.MarkdownSize), style.LineHeight(ts.MarkdownLineHeight), style.TextColor(style.Palette.Text))
 			ui.Row().Style(style.Align(style.Center), style.Gap(6)).Children(func() {
-				ui.Text("运行 2 条命令，编辑 1 个文件").Style(style.Font(ts.MonoFont), style.FontSize(ts.CodeSize), style.TextColor(style.Palette.TextMuted))
+				ui.Text(locales.AppearancePreviewTools()).Style(style.Font(ts.MonoFont), style.FontSize(ts.CodeSize), style.TextColor(style.Palette.TextMuted))
 				ui.Box().Style(style.Padding(1, 5), style.Radius(4), style.Background(theme.SuccessSubtle)).Children(func() {
 					ui.Text("+12").Style(style.Font(ts.MonoFont), style.FontSize(func() float32 { return max(10, ts.CodeSize.Get()-1.5) }), style.FontWeight(500), style.TextColor(style.Palette.Success))
 				})

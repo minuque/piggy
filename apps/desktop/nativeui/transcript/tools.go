@@ -11,6 +11,7 @@ import (
 	"github.com/egoist/mygo/plugins/loading"
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/pig-agent/pig/apps/desktop/locales"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/session"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/theme"
 )
@@ -111,7 +112,7 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 			ui.Row().Style(style.Width(style.Fill), style.Align(style.Center), style.Gap(8)).Children(func() {
 				cp = ui.CollapsibleBase(open)
 				tr := cp.Trigger.
-					Key("grp:" + slot.ID).
+					Key("grp:"+slot.ID).
 					Label(func() string {
 						row := slot.Row.Get()
 						ariaParts := []string{headerText(row, false)}
@@ -251,7 +252,7 @@ func thinkingDisplayText(step session.ToolStep) string {
 		return step.Thinking
 	}
 	if step.Redacted {
-		return "思考过程（已加密）"
+		return locales.ThinkingEncrypted()
 	}
 	return ""
 }
@@ -263,7 +264,7 @@ func viewThoughtStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hu
 	}
 	if step.Redacted && strings.TrimSpace(step.Thinking) == "" {
 		ui.Row().Style(style.Width(style.Fill), style.Align(style.Center), style.Gap(10), style.Padding(8, 12)).Children(func() {
-			ui.Text("思考过程（已加密）").Style(
+			ui.Text(locales.ThinkingEncrypted()).Style(
 				style.Font(ts.MonoFont),
 				style.FontSize(ts.CodeSize),
 				style.TextColor(style.Palette.TextMuted),
@@ -286,13 +287,13 @@ func viewThoughtStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hu
 		initOpen = hub.ExpandedThinking[key]
 	}
 	open := ui.NewSignal(initOpen)
-	lbl := "思考过程"
+	lbl := locales.ThinkingProcess()
 	if step.Streaming {
-		lbl = "正在思考…"
+		lbl = locales.ThinkingInProgress()
 	}
 	cp := acc.Item(open)
 	tr := cp.Trigger.
-		Key("th:" + key).
+		Key("th:"+key).
 		Label(lbl).
 		Style(
 			style.Width(style.Fill),
@@ -375,7 +376,7 @@ func clip(s string, n int) string {
 	for cut > 0 && !utf8.RuneStart(s[cut]) {
 		cut--
 	}
-	return s[:cut] + "\n…（已截断显示）"
+	return s[:cut] + "\n" + locales.OutputTruncated()
 }
 
 func viewToolStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hub *session.Hub, key string, entry *session.ToolCallEntry) {
@@ -399,7 +400,7 @@ func viewToolStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hub *
 	cp := acc.Item(open)
 	tr := cp.Trigger.
 		Key(detailKey).
-		Label(strings.TrimSpace(verb + " " + summary)).
+		Label(strings.TrimSpace(verb+" "+summary)).
 		Style(
 			style.Width(style.Fill),
 			style.Align(style.Center),

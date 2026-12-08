@@ -1,7 +1,12 @@
 package settings
 
 import (
+	"slices"
+
+	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/i18n"
 	"github.com/egoist/mygo/ui"
+	"github.com/pig-agent/pig/apps/desktop/locales"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/session"
 )
 
@@ -12,9 +17,10 @@ func viewGeneral(st *State, hub *session.Hub, act Actions) {
 	})
 
 	prefs := []func(){
+		viewLanguage,
 		func() {
-			row("row-notify", "完成通知", "回合完成或需要确认时发送系统提醒", func() {
-				ui.Switch(notify, "").Key("pref-notify").Label("完成通知").OnChange(func() {
+			row("row-notify", locales.GeneralNotify(), locales.GeneralNotifyDesc(), func() {
+				ui.Switch(notify, "").Key("pref-notify").Label(locales.GeneralNotify()).OnChange(func() {
 					v := notify.Peek()
 					st.Prefs.Notify = v
 					st.PatchPreferences(hub, map[string]any{"notify": v})
@@ -24,10 +30,25 @@ func viewGeneral(st *State, hub *session.Hub, act Actions) {
 	}
 	if act.ShowMetrics != nil {
 		prefs = append(prefs, func() {
-			row("row-metrics", "性能指标栏", "在顶栏显示 Go 堆内存与单帧耗时", func() {
-				ui.Switch(act.ShowMetrics, "").Key("pref-metrics").Label("性能指标栏")
+			row("row-metrics", locales.GeneralMetrics(), locales.GeneralMetricsDesc(), func() {
+				ui.Switch(act.ShowMetrics, "").Key("pref-metrics").Label(locales.GeneralMetrics())
 			})
 		})
 	}
-	group("通用偏好", nil, prefs, "")
+	group(locales.GeneralPrefs(), nil, prefs, "")
+}
+
+func viewLanguage() {
+	tags := append([]string{""}, mygo.App.Languages()...)
+	labels := make([]string, len(tags))
+	labels[0] = locales.LanguageSystem()
+	for i, tag := range tags[1:] {
+		labels[i+1] = i18n.Autonym(tag)
+	}
+	idx := ui.NewSignal(max(0, slices.Index(tags, mygo.App.ChosenLocale())))
+	row("row-language", locales.GeneralLanguage(), locales.GeneralLanguageDesc(), func() {
+		ui.Segmented(idx, labels...).Key("pref-language").OnChange(func() {
+			mygo.App.SetLocale(tags[idx.Peek()])
+		})
+	})
 }

@@ -3,7 +3,6 @@ package transcript
 import (
 	"context"
 	"encoding/base64"
-	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -13,6 +12,7 @@ import (
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown"
+	"github.com/pig-agent/pig/apps/desktop/locales"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/gateway"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/session"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/theme"
@@ -137,10 +137,10 @@ func askRowChanged(a, b []session.AskRecordLine) bool {
 }
 
 type State struct {
-	SessionEpoch  *ui.Signal[uint64]
-	RowsSig       *ui.Signal[[]*RowSlot]
-	LoadingSig    *ui.Signal[bool]
-	ActiveID      *ui.Signal[string]
+	SessionEpoch     *ui.Signal[uint64]
+	RowsSig          *ui.Signal[[]*RowSlot]
+	LoadingSig       *ui.Signal[bool]
+	ActiveID         *ui.Signal[string]
 	HistoryFailed    *ui.Signal[bool]
 	HistoryError     *ui.Signal[string]
 	Activity         *ui.Signal[*gateway.SessionActivity]
@@ -155,39 +155,39 @@ type State struct {
 	hub              *session.Hub
 	openExternal     func(string)
 	listEl           *ui.ListElement[*RowSlot, string]
-	slotsByID     map[string]*RowSlot
-	slots         []*RowSlot
-	lastSlot      *RowSlot
-	lastSrcLen    int
-	lastItemID    string
-	lastItemParts int
-	ImageCache    map[string]ui.ImageSource
-	imageLoading  map[string]bool
-	imageFailed   map[string]bool
-	mermaidCache  map[string]mermaidEntry
-	diffCache     map[string]*diffCacheEntry
-	codeCache     map[string]*codeCacheEntry
-	mdFontRev     *ui.Signal[uint64]
-	MDOpts        markdown.Options
-	mdDark        bool
-	mdUIFont      string
-	mdUISize      float32
-	mdLineHeight  float32
-	mdCodeFont    string
-	mdCodeSize    float32
-	mdThemeReady  bool
+	slotsByID        map[string]*RowSlot
+	slots            []*RowSlot
+	lastSlot         *RowSlot
+	lastSrcLen       int
+	lastItemID       string
+	lastItemParts    int
+	ImageCache       map[string]ui.ImageSource
+	imageLoading     map[string]bool
+	imageFailed      map[string]bool
+	mermaidCache     map[string]mermaidEntry
+	diffCache        map[string]*diffCacheEntry
+	codeCache        map[string]*codeCacheEntry
+	mdFontRev        *ui.Signal[uint64]
+	MDOpts           markdown.Options
+	mdDark           bool
+	mdUIFont         string
+	mdUISize         float32
+	mdLineHeight     float32
+	mdCodeFont       string
+	mdCodeSize       float32
+	mdThemeReady     bool
 }
 
 func NewState(hub *session.Hub, openExternal func(string)) *State {
 	st := &State{
-		SessionEpoch:  ui.NewSignal(uint64(0)),
-		RowsSig:       ui.NewSignalFunc([]*RowSlot(nil), nil),
-		LoadingSig:    ui.NewSignal(false),
-		ActiveID:      ui.NewSignal(""),
+		SessionEpoch:     ui.NewSignal(uint64(0)),
+		RowsSig:          ui.NewSignalFunc([]*RowSlot(nil), nil),
+		LoadingSig:       ui.NewSignal(false),
+		ActiveID:         ui.NewSignal(""),
 		HistoryFailed:    ui.NewSignal(false),
 		HistoryError:     ui.NewSignal(""),
 		Activity:         ui.NewSignalFunc[*gateway.SessionActivity](nil, activityEqual),
-		ActivityLabel:    ui.NewSignal("正在工作"),
+		ActivityLabel:    ui.NewSignal(locales.ActivityWorking()),
 		ActivityOverride: ui.NewSignal(""),
 		TurnActive:       ui.NewSignal(false),
 		ClockSig:         ui.NewSignal(time.Now().UnixMilli()),
@@ -198,13 +198,13 @@ func NewState(hub *session.Hub, openExternal func(string)) *State {
 		hub:              hub,
 		openExternal:     openExternal,
 		slotsByID:        make(map[string]*RowSlot),
-		ImageCache:    make(map[string]ui.ImageSource),
-		imageLoading:  make(map[string]bool),
-		imageFailed:   make(map[string]bool),
-		mermaidCache:  make(map[string]mermaidEntry),
-		diffCache:     make(map[string]*diffCacheEntry),
-		codeCache:     make(map[string]*codeCacheEntry),
-		mdFontRev:     ui.NewSignal(uint64(0)),
+		ImageCache:       make(map[string]ui.ImageSource),
+		imageLoading:     make(map[string]bool),
+		imageFailed:      make(map[string]bool),
+		mermaidCache:     make(map[string]mermaidEntry),
+		diffCache:        make(map[string]*diffCacheEntry),
+		codeCache:        make(map[string]*codeCacheEntry),
+		mdFontRev:        ui.NewSignal(uint64(0)),
 	}
 	st.MDOpts = markdown.Options{
 		ShareSelection: true,
@@ -220,11 +220,11 @@ func NewState(hub *session.Hub, openExternal func(string)) *State {
 			}
 		},
 		LinkMenu: func(m *ui.Menu, dest string) {
-			m.Item("复制链接").OnClick(func() {
+			m.Item(locales.LinkCopy()).OnClick(func() {
 				mygo.Clipboard.WriteText(dest)
 			})
 			if openExternal != nil {
-				m.Item("打开链接").OnClick(func() {
+				m.Item(locales.LinkOpen()).OnClick(func() {
 					openExternal(dest)
 				})
 			}
@@ -300,7 +300,7 @@ func (s *State) SyncStatus(hub *session.Hub) {
 	if override != "" {
 		s.ActivityLabel.Set(override)
 	} else {
-		s.ActivityLabel.Set("正在工作")
+		s.ActivityLabel.Set(locales.ActivityWorking())
 	}
 	s.TurnActive.Set(hub.CurrentPhase() == "turn" || act != nil)
 }
@@ -319,21 +319,21 @@ func formatActivityText(act *gateway.SessionActivity, nowMs int64, withCountdown
 	switch act.Kind {
 	case "compaction":
 		if reason := strings.TrimSpace(act.Reason); reason != "" {
-			return "正在压缩上下文（" + session.FirstLine(reason) + "）"
+			return locales.ActivityCompactingReason(session.FirstLine(reason))
 		}
-		return "正在压缩上下文"
+		return locales.ActivityCompacting()
 	case "retry":
 		var b strings.Builder
-		b.WriteString("正在重试")
+		b.WriteString(locales.ActivityRetrying())
 		if act.Attempt > 0 && act.MaxAttempts > 0 {
-			fmt.Fprintf(&b, "（第 %d/%d 次）", act.Attempt, act.MaxAttempts)
+			b.WriteString(locales.ActivityAttemptOf(act.Attempt, act.MaxAttempts))
 		} else if act.Attempt > 0 {
-			fmt.Fprintf(&b, "（第 %d 次）", act.Attempt)
+			b.WriteString(locales.ActivityAttempt(act.Attempt))
 		}
 		if withCountdown && act.RetryAt > 0 && nowMs > 0 {
 			if remMs := act.RetryAt - nowMs; remMs > 0 {
 				sec := (remMs + 999) / 1000
-				fmt.Fprintf(&b, " · %ds 后重试", sec)
+				b.WriteString(locales.ActivityRetryIn(int(sec)))
 			}
 		}
 		if errText := strings.TrimSpace(act.ErrorMessage); errText != "" {
@@ -353,7 +353,7 @@ func (s *State) FormatActivityLabel(nowMs int64) string {
 	if ov := s.FormatActivityOverride(nowMs); ov != "" {
 		return ov
 	}
-	return "正在工作"
+	return locales.ActivityWorking()
 }
 
 func (s *State) SyncStream(hub *session.Hub) {

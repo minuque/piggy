@@ -6,6 +6,7 @@ import (
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/pig-agent/pig/apps/desktop/locales"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/gateway"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/session"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/theme"
@@ -28,7 +29,7 @@ func viewModelPicker(ts *theme.ThemeState, st *State, hub *session.Hub) {
 			return lbl
 		}
 
-		btn := ui.ButtonBase().Key("model-picker").Label(ariaLabel).Tooltip("选择模型与思考强度").
+		btn := ui.ButtonBase().Key("model-picker").Label(ariaLabel).Tooltip(locales.ModelPickerTooltip()).
 			Style(
 				s.Padding(6, 10),
 				s.Radius(999),
@@ -93,9 +94,9 @@ func viewModelSearchSlot(ts *theme.ThemeState, st *State) {
 	ui.Row().Style(s.Width(s.Fill), s.Padding(8, 12), s.Gap(8), s.Align(s.Center)).Children(func() {
 		theme.Glyph("search", 15, s.Palette.TextMuted)
 		ui.TextInput(st.ModelFilter).
-			Placeholder("搜索模型或供应商…").
+			Placeholder(locales.ModelSearchPlaceholder()).
 			Key("model-filter").
-			Label("搜索模型").
+			Label(locales.ModelSearchLabel()).
 			Style(
 				s.Grow(1),
 				s.MinWidth(0),
@@ -106,7 +107,7 @@ func viewModelSearchSlot(ts *theme.ThemeState, st *State) {
 				s.FontSize(func() float32 { return ts.FontPx(13) }),
 			)
 		ui.Show(func() bool { return strings.TrimSpace(st.ModelFilter.Get()) != "" }, func() {
-			clearBtn := ui.ButtonBase().Key("model-filter-clear").Label("清空搜索").
+			clearBtn := ui.ButtonBase().Key("model-filter-clear").Label(locales.CommonClearSearch()).
 				Style(
 					s.Width(22),
 					s.Height(22),
@@ -156,13 +157,13 @@ func viewModelGroupsList(ts *theme.ThemeState, st *State, hub *session.Hub) {
 				}
 
 				if len(favs) == 0 && len(groups) == 0 {
-					ui.Text("没有匹配的模型").Style(s.FontSize(func() float32 { return ts.FontPx(12.5) }), s.TextColor(s.Palette.TextMuted), s.Padding(16, 10))
+					ui.Text(locales.ModelNoMatch()).Style(s.FontSize(func() float32 { return ts.FontPx(12.5) }), s.TextColor(s.Palette.TextMuted), s.Padding(16, 10))
 					return
 				}
 				if len(favs) > 0 {
 					ui.Row().Style(s.Width(s.Fill), s.Padding(4, 10, 2, 10), s.Gap(6), s.Align(s.Center)).Children(func() {
 						theme.Glyph("star", 12, s.Palette.Accent)
-						ui.Text("收藏").Style(s.FontSize(11.5), s.FontWeight(600), s.TextColor(s.Palette.TextMuted))
+						ui.Text(locales.ModelFavorites()).Style(s.FontSize(11.5), s.FontWeight(600), s.TextColor(s.Palette.TextMuted))
 					})
 					for _, m := range favs {
 						viewModelRow(ts, st, hub, "f:", m, cur)
@@ -220,10 +221,10 @@ func viewModelRow(ts *theme.ThemeState, st *State, hub *session.Hub, prefix stri
 		})
 
 		favCol := s.Palette.TextMuted.Alpha(0.55)
-		favLabel := "收藏模型"
+		favLabel := locales.ModelFavorite()
 		if fav {
 			favCol = s.Palette.Accent
-			favLabel = "取消收藏"
+			favLabel = locales.ModelUnfavorite()
 		}
 		favBtn := ui.ButtonBase().Key("fav:"+prefix+keyID).Label(favLabel).Tooltip(favLabel).
 			Style(
@@ -264,7 +265,7 @@ func viewEffortSection(ts *theme.ThemeState, st *State, hub *session.Hub) {
 
 		ui.Column().Key("model-effort-section").Style(s.Width(s.Fill), s.Padding(10, 12, 12, 12), s.Gap(8)).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
-				ui.Text("思考强度").Style(s.FontSize(func() float32 { return ts.FontPx(12.5) }), s.FontWeight(500), s.TextColor(s.Palette.Text))
+				ui.Text(locales.ThinkingLevel()).Style(s.FontSize(func() float32 { return ts.FontPx(12.5) }), s.FontWeight(500), s.TextColor(s.Palette.Text))
 				ui.Spacer()
 				ui.Text(func() string {
 					idx := min(max(selIdx.Get(), 0), len(levels)-1)
@@ -275,7 +276,7 @@ func viewEffortSection(ts *theme.ThemeState, st *State, hub *session.Hub) {
 			})
 
 			seg := ui.SegmentedBase(selIdx)
-			seg.Group.Key("thinking-segmented").Label("思考强度").
+			seg.Group.Key("thinking-segmented").Label(locales.ThinkingLevel()).
 				Style(
 					s.Width(s.Fill),
 					s.Padding(3),
@@ -296,7 +297,7 @@ func viewEffortSection(ts *theme.ThemeState, st *State, hub *session.Hub) {
 					idx := i
 					level := lvl
 					isActive := func() bool { return selIdx.Get() == idx }
-					item := seg.Segment().Key("effort:" + level).Label(thinkingLevelLabel(level)).
+					item := seg.Segment().Key("effort:"+level).Label(thinkingLevelLabel(level)).
 						Style(
 							s.Grow(1),
 							s.Padding(6, 4),
@@ -392,25 +393,25 @@ func thinkingShortLabel(level string) string {
 }
 
 func thinkingLevelLabel(level string) string {
-	return "思考强度 " + thinkingShortLabel(level)
+	return locales.ThinkingLevelValue(thinkingShortLabel(level))
 }
 
 func thinkingDescLabel(level string) string {
 	switch strings.ToLower(strings.TrimSpace(level)) {
 	case "off":
-		return "关闭思考"
+		return locales.ThinkingOff()
 	case "minimal":
-		return "极简"
+		return locales.ThinkingMinimal()
 	case "low":
-		return "轻量"
+		return locales.ThinkingLow()
 	case "medium":
-		return "均衡"
+		return locales.ThinkingMedium()
 	case "high":
-		return "深度"
+		return locales.ThinkingHigh()
 	case "xhigh":
-		return "极深"
+		return locales.ThinkingXHigh()
 	case "max":
-		return "最大"
+		return locales.ThinkingMax()
 	default:
 		return level
 	}

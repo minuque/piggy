@@ -6,6 +6,7 @@
 
 - 纯原生桌面应用，基于 `github.com/egoist/mygo` 与 `mygo/ui` GPU 渲染。
 - `main.go` 负责单实例锁、原生窗口生命周期、本机 Node 与 Pi 预检、网关子进程启停及自动更新适配；`nativeui/` 采用四层扁平子包（`gateway`/`theme` → `session` → 各独立功能包 → 顶层 `nativeui` 编排壳），由 `nativeui/arch_test.go` 校验单向依赖边界。
+- 界面文案放在 `locales/` 的 mygo 消息目录：源语言 `en.json`，另附 `zh-Hans.json`，应用按系统语言或设置页的选择显示。改 JSON 后在 `apps/desktop` 跑 `go run github.com/egoist/mygo/cmd/mygo@<go.mod 中的版本> generate`，重新生成并提交 `catalog_gen.go`。Go 单测（`TestMain`）与原生 e2e（`MYGO_LOCALE`）固定用 `zh-Hans`。
 - 端到端自动化通过构建标签 `e2e`（`automation_e2e.go`）启用 `mygo/plugins/automation`，发布构建不包含自动化插件。
 
 ## 测试

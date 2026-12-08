@@ -8,6 +8,7 @@ import (
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
+	"github.com/pig-agent/pig/apps/desktop/locales"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/session"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/theme"
 )
@@ -367,7 +368,7 @@ func tryViewCodeOrDiffCard(ts *theme.ThemeState, st *State, hub *session.Hub, ke
 			if entry.Truncated && entry.ItemID != "" && hub != nil {
 				ui.Box().Style(style.Width(style.Fill), style.Height(1), style.Background(theme.BorderSubtle))
 				ui.Box().Style(style.Width(style.Fill), style.Padding(8, 12)).Children(func() {
-					ui.Button("加载完整输出").Key("full:"+entry.ItemID).Style(style.AlignSelf(style.Start), style.Padding(2, 8), style.FontSize(11.5)).OnClick(func() {
+					ui.Button(locales.LoadFullOutput()).Key("full:"+entry.ItemID).Style(style.AlignSelf(style.Start), style.Padding(2, 8), style.FontSize(11.5)).OnClick(func() {
 						hub.LoadFullToolOutput(entry.ItemID)
 					})
 				})

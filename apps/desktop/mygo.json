@@ -4,5 +4,6 @@
   "identifier": "com.pig-agent.pig",
   "icon": "resources/icon.png",
   "license": "MIT",
-  "out": "build"
+  "out": "build",
+  "i18n": { "dir": "locales", "source": "en" }
 }

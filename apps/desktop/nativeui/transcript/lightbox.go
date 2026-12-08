@@ -8,6 +8,7 @@ import (
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/pig-agent/pig/apps/desktop/locales"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/theme"
 )
 
@@ -193,7 +194,7 @@ func viewImageLightbox(ts *theme.ThemeState, st *State) {
 
 		panel.
 			Key("image-lightbox").
-			Label("图片预览").
+			Label(locales.LightboxLabel()).
 			Focusable().
 			AutoFocus().
 			Style(
@@ -346,7 +347,7 @@ func viewImageLightbox(ts *theme.ThemeState, st *State) {
 		ui.Show(func() bool {
 			return len(st.LightboxImages.Get()) > 1 && st.LightboxIndex.Get() > 0
 		}, func() {
-			viewLightboxControl("lightbox-prev", "上一张", "chevron-left", func() {
+			viewLightboxControl("lightbox-prev", locales.LightboxPrev(), "chevron-left", func() {
 				st.StepLightbox(-1)
 			}).Style(
 				style.Position(style.Absolute),
@@ -360,7 +361,7 @@ func viewImageLightbox(ts *theme.ThemeState, st *State) {
 			imgs := st.LightboxImages.Get()
 			return len(imgs) > 1 && st.LightboxIndex.Get() < len(imgs)-1
 		}, func() {
-			viewLightboxControl("lightbox-next", "下一张", "chevron-right", func() {
+			viewLightboxControl("lightbox-next", locales.LightboxNext(), "chevron-right", func() {
 				st.StepLightbox(1)
 			}).Style(
 				style.Position(style.Absolute),
@@ -370,7 +371,7 @@ func viewImageLightbox(ts *theme.ThemeState, st *State) {
 			)
 		})
 
-		viewLightboxControl("lightbox-close", "关闭预览", "x", func() {
+		viewLightboxControl("lightbox-close", locales.LightboxClose(), "x", func() {
 			st.CloseLightbox()
 		}).Style(
 			style.Position(style.Absolute),
@@ -405,7 +406,7 @@ func viewLightboxFilmstrip(st *State) {
 				}
 				btn := ui.ButtonBase().
 					Key(fmt.Sprintf("lightbox-strip:%d", idx)).
-					Label(fmt.Sprintf("切换到第 %d 张", idx+1)).
+					Label(locales.LightboxGoTo(idx+1)).
 					Style(
 						style.Width(42),
 						style.Height(30),
@@ -483,13 +484,13 @@ func viewLightboxToolbar(
 		ui.Box().Style(style.Width(1), style.Height(14), style.Background(style.RGBA(255, 255, 255, 0.16)))
 
 		ui.Row().Style(style.Align(style.Center), style.Gap(2)).Children(func() {
-			viewLightboxToolIcon("lightbox-zoom-out", "缩小", "minus", muted, fg, func() {
+			viewLightboxToolIcon("lightbox-zoom-out", locales.ZoomOut(), "minus", muted, fg, func() {
 				setZoom(zoomSig.Peek() / 1.25)
 			})
 			ui.ButtonBase().
 				Key("lightbox-zoom-reset").
-				Label("重置缩放").
-				Tooltip("重置为适应窗口 (0)").
+				Label(locales.ZoomReset()).
+				Tooltip(locales.ZoomResetTooltip()).
 				Style(
 					style.Padding(3, 6),
 					style.Radius(999),
@@ -511,7 +512,7 @@ func viewLightboxToolbar(
 						style.TextColor(fg),
 					)
 				})
-			viewLightboxToolIcon("lightbox-zoom-in", "放大", "plus", muted, fg, func() {
+			viewLightboxToolIcon("lightbox-zoom-in", locales.ZoomIn(), "plus", muted, fg, func() {
 				setZoom(zoomSig.Peek() * 1.25)
 			})
 		})

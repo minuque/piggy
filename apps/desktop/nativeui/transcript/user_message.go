@@ -8,6 +8,7 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/pig-agent/pig/apps/desktop/locales"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/session"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/theme"
 )
@@ -42,7 +43,7 @@ func viewUserRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlo
 			copyText = ""
 		}
 		if len(parts) == 0 && len(extraFiles) == 0 && len(row.Images) == 0 {
-			parts = []session.UserPart{{Kind: session.UserPartText, Text: "[附件消息]"}}
+			parts = []session.UserPart{{Kind: session.UserPartText, Text: locales.AttachmentMessage()}}
 		}
 
 		overflows := ui.NewSignal(parsed.LikelyOverflow)
@@ -67,9 +68,9 @@ func viewUserRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlo
 					)
 					if copyText != "" {
 						bubble.ContextMenu(func(m *ui.Menu) {
-							m.Item("复制消息").OnClick(func() {
+							m.Item(locales.CopyMessage()).OnClick(func() {
 								mygo.Clipboard.WriteText(copyText)
-								c.Toast("已复制")
+								c.Toast(locales.Copied())
 							})
 						})
 					}
@@ -130,12 +131,12 @@ func viewUserRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlo
 
 						ui.Show(func() bool { return overflows.Get() || expanded.Get() }, func() {
 							ui.ButtonBase().
-								Key("user-toggle:" + slot.ID).
+								Key("user-toggle:"+slot.ID).
 								Label(func() string {
 									if expanded.Get() {
-										return "收起"
+										return locales.CommonCollapse()
 									}
-									return "展开"
+									return locales.CommonExpand()
 								}).
 								Style(
 									style.AlignSelf(style.Start),
@@ -153,9 +154,9 @@ func viewUserRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlo
 								Children(func() {
 									ui.Text(func() string {
 										if expanded.Get() {
-											return "收起"
+											return locales.CommonCollapse()
 										}
-										return "展开"
+										return locales.CommonExpand()
 									}).Style(
 										style.FontSize(12),
 										style.FontWeight(500),
@@ -167,7 +168,7 @@ func viewUserRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlo
 				}
 
 				if len(row.Images) > 0 {
-					viewImageThumbnails(st, row.ID+":img", row.Images, "图片", 120, 90, ui.Cover, true)
+					viewImageThumbnails(st, row.ID+":img", row.Images, locales.ImageLabel(), 120, 90, ui.Cover, true)
 				}
 
 				if copyText != "" || relTime != "" {
@@ -208,7 +209,7 @@ func viewUserParts(c *ui.Context, ts *theme.ThemeState, st *State, hub *session.
 					p := part.Path
 					viewUserInlineChip(c, ts, partKey, icon, part.Label, p, style.Palette.Text, func() {
 						mygo.Clipboard.WriteText(p)
-						c.Toast("已复制路径")
+						c.Toast(locales.PathCopied())
 					})
 				case session.UserPartCommand:
 					fg := style.Palette.Text
@@ -226,7 +227,7 @@ func viewUserParts(c *ui.Context, ts *theme.ThemeState, st *State, hub *session.
 						p := part.Path
 						onClick = func() {
 							mygo.Clipboard.WriteText(p)
-							c.Toast("已复制路径")
+							c.Toast(locales.PathCopied())
 						}
 					}
 					viewUserInlineChip(c, ts, partKey, "paperclip", part.Label, tip, style.Palette.Text, onClick)
@@ -299,7 +300,7 @@ func viewUserInlineChip(c *ui.Context, ts *theme.ThemeState, key, icon, label, t
 }
 
 func viewUserCommandChip(ts *theme.ThemeState, key, label string, fg style.Color) {
-	ui.Row().Key(key).Tooltip("/" + label).Style(
+	ui.Row().Key(key).Tooltip("/"+label).Style(
 		style.Align(style.Center),
 		style.Gap(2),
 		style.Padding(1, 6),
@@ -309,7 +310,7 @@ func viewUserCommandChip(ts *theme.ThemeState, key, label string, fg style.Color
 		style.BorderWidth(1),
 		style.BorderColor(theme.BorderSubtle),
 	).Children(func() {
-		ui.Text("/" + label).Style(
+		ui.Text("/"+label).Style(
 			style.Font(ts.MonoFont),
 			style.FontSize(func() float32 { return max(11, ts.CodeSize.Get()-0.5) }),
 			style.FontWeight(500),
@@ -327,11 +328,11 @@ func viewUserLinkChip(ts *theme.ThemeState, st *State, key string, part session.
 		}
 	}
 	menu := func(m *ui.Menu) {
-		m.Item("复制链接").OnClick(func() {
+		m.Item(locales.LinkCopy()).OnClick(func() {
 			mygo.Clipboard.WriteText(rawURL)
 		})
 		if st != nil && st.openExternal != nil {
-			m.Item("打开链接").OnClick(open)
+			m.Item(locales.LinkOpen()).OnClick(open)
 		}
 	}
 	if part.Site != "" {
@@ -382,7 +383,7 @@ func viewUserReplyCard(ts *theme.ThemeState, st *State, hub *session.Hub, key st
 	ui.Column().Style(style.MaxWidth(style.Fill), style.Gap(4)).Children(func() {
 		btn := ui.ButtonBase().
 			Key(key).
-			Label("跳转到引用回复：" + part.Label).
+			Label(locales.JumpToQuotedReply(part.Label)).
 			Style(
 				style.MaxWidth(style.Fill),
 				style.Align(style.Stretch),

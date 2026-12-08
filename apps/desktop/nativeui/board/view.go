@@ -7,6 +7,7 @@ import (
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/pig-agent/pig/apps/desktop/locales"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/gateway"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/session"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/theme"
@@ -142,7 +143,7 @@ func viewActiveBoard(ts *theme.ThemeState, st *State, hub *session.Hub, b *sessi
 				ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
 					badge := q.Header
 					if badge == "" {
-						badge = "需要确认"
+						badge = locales.BoardNeedsConfirm()
 					}
 					ui.Text(badge).Style(
 						s.FontSize(11.5),
@@ -155,21 +156,21 @@ func viewActiveBoard(ts *theme.ThemeState, st *State, hub *session.Hub, b *sessi
 					ui.Spacer()
 					ui.Toolbar(func() {
 						if len(b.Questions) > 1 {
-							theme.IconButton("chevron-left", "上一题").Key("board-prev").Disabled(step == 0).OnClick(func() {
+							theme.IconButton("chevron-left", locales.BoardPrev()).Key("board-prev").Disabled(step == 0).OnClick(func() {
 								if step > 0 {
 									st.SetStep(b, step-1)
 								}
 							})
 							ui.Textf("%d / %d", step+1, len(b.Questions)).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
-							theme.IconButton("chevron-right", "下一题").Key("board-next").Disabled(step >= len(b.Questions)-1).OnClick(func() {
+							theme.IconButton("chevron-right", locales.BoardNext()).Key("board-next").Disabled(step >= len(b.Questions)-1).OnClick(func() {
 								if step < len(b.Questions)-1 {
 									st.SetStep(b, step+1)
 								}
 							})
 						}
-						cancelText := "跳过"
+						cancelText := locales.BoardSkip()
 						if b.Source == "extension" {
-							cancelText = "取消"
+							cancelText = locales.CommonCancel()
 						}
 						theme.IconButton("x", cancelText).Key("board-cancel").OnClick(func() {
 							if b.Source == "extension" && ext != nil {
@@ -178,7 +179,7 @@ func viewActiveBoard(ts *theme.ThemeState, st *State, hub *session.Hub, b *sessi
 								st.DismissAskBoard(hub, b.ID)
 							}
 						})
-					}).Label("问答操作").Style(s.Padding(0), s.NoShrink(true))
+					}).Label(locales.BoardActions()).Style(s.Padding(0), s.NoShrink(true))
 				})
 
 				ui.Text(q.Question).Style(s.FontWeight(600), s.FontSize(14.5))
@@ -240,7 +241,7 @@ func viewActiveBoard(ts *theme.ThemeState, st *State, hub *session.Hub, b *sessi
 										return s.Palette.SurfacePressed
 									}),
 								).Children(func() {
-									ui.Text(string(rune('A' + idx%26))).Style(
+									ui.Text(string(rune('A'+idx%26))).Style(
 										s.FontSize(11.5),
 										s.FontWeight(700),
 										s.TextColor(func() s.Color {
@@ -258,7 +259,7 @@ func viewActiveBoard(ts *theme.ThemeState, st *State, hub *session.Hub, b *sessi
 									}
 								})
 								ui.Show(isPicked, func() {
-									ui.Text("已选").Style(s.FontSize(11.5), s.TextColor(s.Palette.Accent), s.FontWeight(600))
+									ui.Text(locales.BoardSelected()).Style(s.FontSize(11.5), s.TextColor(s.Palette.Accent), s.FontWeight(600))
 								})
 							})
 							row.OnClick(func() {
@@ -272,7 +273,7 @@ func viewActiveBoard(ts *theme.ThemeState, st *State, hub *session.Hub, b *sessi
 				if q.Reply != "none" {
 					ph := q.Placeholder
 					if ph == "" {
-						ph = "或者直接输入你的回答…"
+						ph = locales.BoardCustomPlaceholder()
 					}
 					if q.Reply == "multiline" {
 						ui.TextArea(st.Custom).
@@ -323,14 +324,14 @@ func viewActiveBoard(ts *theme.ThemeState, st *State, hub *session.Hub, b *sessi
 				ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
 					ui.Spacer()
 					if b.Source == "extension" && ext != nil && q.Reply != "none" {
-						ui.PrimaryButton("提交").Key("board-submit").
+						ui.PrimaryButton(locales.CommonSubmit()).Key("board-submit").
 							Disabled(func() bool { return strings.TrimSpace(st.Custom.Get()) == "" }).
 							OnClick(func() {
 								val := st.Custom.Peek()
 								st.RespondExtDialog(hub, ext, gateway.ExtensionUIResponse{ID: b.ID, Value: &val})
 							})
 					} else if b.Source == "ask" {
-						ui.PrimaryButton("提交回答").Key("board-submit").
+						ui.PrimaryButton(locales.BoardSubmitAnswers()).Key("board-submit").
 							Disabled(func() bool {
 								st.Rev.Get()
 								return !session.AllAnswered(st.AnswersFor(b))

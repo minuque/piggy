@@ -9,6 +9,7 @@ import (
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown"
+	"github.com/pig-agent/pig/apps/desktop/locales"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/session"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/theme"
 )
@@ -65,11 +66,11 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, bottomInset func() 
 				).Children(func() {
 					ui.Text(func() string {
 						if errText := st.HistoryError.Get(); errText != "" {
-							return "加载会话历史失败：" + errText
+							return locales.HistoryLoadFailedWith(errText)
 						}
-						return "加载会话历史失败"
+						return locales.HistoryLoadFailed()
 					}).Style(style.FontSize(12.5), style.TextColor(theme.DangerSolid), style.Grow(1))
-					ui.Button("重试").Key("retry-history").Style(style.Padding(3, 10)).OnClick(func() {
+					ui.Button(locales.CommonRetry()).Key("retry-history").Style(style.Padding(3, 10)).OnClick(func() {
 						hub.LoadSessionHistory(hub.ActiveSessionID, true)
 					})
 				})
@@ -108,18 +109,18 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, bottomInset func() 
 				).PassThrough(true).Children(func() {
 					ui.Text(func() string {
 						if st.LoadingSig.Get() {
-							return "正在加载会话记录…"
+							return locales.HistoryLoading()
 						}
 						if st.ActiveID.Get() != "" {
-							return "会话已就绪，输入内容并按 Enter 发送"
+							return locales.SessionReadyHint()
 						}
-						return "选择一个会话，或点击「+ 新会话」开始对话"
+						return locales.NoSessionHint()
 					}).Style(style.TextColor(style.Palette.TextMuted))
 				})
 			})
 
 			ui.Show(func() bool { return len(st.RowsSig.Get()) > 0 && !list.AtEnd() }, func() {
-				theme.IconButton("arrow-down", "回到底部", style.Palette.Text).Key("scroll-to-end").
+				theme.IconButton("arrow-down", locales.ScrollToBottom(), style.Palette.Text).Key("scroll-to-end").
 					Style(
 						style.Position(style.Absolute),
 						style.Right(20),
@@ -231,9 +232,9 @@ func viewTimelineSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 								return msg
 							}
 							if slot.Aborted.Get() {
-								return "已中止本轮回复"
+								return locales.TurnAborted()
 							}
-							return "模型返回错误"
+							return locales.ModelError()
 						}).Style(style.FontSize(12.5), style.TextColor(theme.DangerSolid))
 					})
 				})

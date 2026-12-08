@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/pig-agent/pig/apps/desktop/locales"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/gateway"
 )
 
@@ -68,7 +69,7 @@ func (h *Hub) LoadFullToolOutput(itemID string) {
 		if err != nil || full == nil {
 			h.RunUI(func() {
 				if err != nil {
-					h.Notify("error", "加载完整输出失败："+err.Error())
+					h.Notify("error", locales.ErrLoadFullOutput(err.Error()))
 				}
 			})
 			return
@@ -98,7 +99,7 @@ func (h *Hub) StageBytes(name, mimeType string, data []byte) {
 		id, err := h.Client.StageAttachment(ctx, batch, name, mimeType, data)
 		if err != nil {
 			h.RunUI(func() {
-				h.Notify("error", "附件暂存失败："+err.Error())
+				h.Notify("error", locales.ErrAttachment(err.Error()))
 			})
 			return
 		}
@@ -181,7 +182,7 @@ func (h *Hub) SetModel(model gateway.ModelRef) {
 		})
 		if err != nil {
 			h.RunUI(func() {
-				h.Notify("error", "切换模型失败："+err.Error())
+				h.Notify("error", locales.ErrSwitchModel(err.Error()))
 			})
 			return
 		}
@@ -209,7 +210,7 @@ func (h *Hub) SetThinkingLevel(level string) {
 		})
 		if err != nil {
 			h.RunUI(func() {
-				h.Notify("error", "切换思考档位失败："+err.Error())
+				h.Notify("error", locales.ErrSwitchThinking(err.Error()))
 			})
 			return
 		}
@@ -236,7 +237,7 @@ func (h *Hub) RunCompact(instructions string) {
 		})
 		if err != nil {
 			h.RunUI(func() {
-				h.Notify("error", "压缩上下文失败："+err.Error())
+				h.Notify("error", locales.ErrCompact(err.Error()))
 			})
 			return
 		}
@@ -264,7 +265,7 @@ func (h *Hub) RunReload() {
 		})
 		if err != nil {
 			h.RunUI(func() {
-				h.Notify("error", "重新加载失败："+err.Error())
+				h.Notify("error", locales.ErrReload(err.Error()))
 			})
 			return
 		}
@@ -273,7 +274,7 @@ func (h *Hub) RunReload() {
 				if h.ActiveSessionID == sessionID {
 					h.ApplySessionSnapshot(*snap)
 					h.RefreshWorkspaceCommands(snap.Cwd, sessionID)
-					h.Notify("info", "已重新加载扩展与技能")
+					h.Notify("info", locales.Reloaded())
 				}
 			})
 		}

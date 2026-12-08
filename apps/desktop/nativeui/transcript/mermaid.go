@@ -14,6 +14,7 @@ import (
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown"
+	"github.com/pig-agent/pig/apps/desktop/locales"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/theme"
 )
 
@@ -343,9 +344,9 @@ func (s *State) viewMermaidCodeBlock(b *markdown.CodeBlockView) {
 func formatMermaidError(err error) (string, string) {
 	var pe *pele.Error
 	if errors.As(err, &pe) && pe.Line > 0 {
-		return fmt.Sprintf("语法错误 · 第 %d 行", pe.Line), pe.Error()
+		return locales.MermaidSyntaxError(pe.Line), pe.Error()
 	}
-	return "渲染失败", err.Error()
+	return locales.MermaidRenderFailed(), err.Error()
 }
 
 func viewMermaidErrorBlock(b *markdown.CodeBlockView, err error) {
@@ -361,7 +362,7 @@ func viewMermaidErrorBlock(b *markdown.CodeBlockView, err error) {
 		style.BorderColor(theme.BorderSubtle),
 		style.Radius(8),
 		style.Overflow(style.Clip),
-	).Role(ui.RoleGroup).Label("Mermaid 源码").Children(func() {
+	).Role(ui.RoleGroup).Label(locales.MermaidSource()).Children(func() {
 		ui.Row().Style(
 			style.Width(style.Fill),
 			style.Align(style.Center),
@@ -395,7 +396,7 @@ func viewMermaidCard(b *markdown.CodeBlockView, svgDoc *ui.SVG, showSource *ui.S
 		style.BorderColor(theme.BorderSubtle),
 		style.Radius(8),
 		style.Overflow(style.Clip),
-	).Role(ui.RoleGroup).Label("Mermaid 图表")
+	).Role(ui.RoleGroup).Label(locales.MermaidDiagram())
 
 	box.Children(func() {
 		ui.Row().Style(
@@ -422,17 +423,17 @@ func viewMermaidCard(b *markdown.CodeBlockView, svgDoc *ui.SVG, showSource *ui.S
 				style.Hover(style.Background(theme.HoverBg)),
 			).Role(ui.RoleButton).Label(func() string {
 				if showSource.Get() {
-					return "查看图表"
+					return locales.MermaidShowDiagram()
 				}
-				return "查看源码"
+				return locales.MermaidShowSource()
 			}).Focusable().OnClick(func() {
 				showSource.Update(func(v bool) bool { return !v })
 			}).Children(func() {
 				ui.Text(func() string {
 					if showSource.Get() {
-						return "图表"
+						return locales.MermaidDiagramTab()
 					}
-					return "源码"
+					return locales.MermaidSourceTab()
 				}).Unselectable()
 			})
 			b.CopyButton()
@@ -461,7 +462,7 @@ func viewMermaidDiagram(svgDoc *ui.SVG) {
 				ui.Image(svgDoc).Fit(ui.Contain).Style(
 					style.Width(w),
 					style.Height(h),
-				).Label("Mermaid 图表")
+				).Label(locales.MermaidDiagram())
 			})
 		})
 		return
@@ -477,6 +478,6 @@ func viewMermaidDiagram(svgDoc *ui.SVG) {
 		if w > 0 && h > 0 {
 			is = style.Of(is, style.Height(style.Auto), style.AspectRatio(w/h))
 		}
-		img.Style(is).Label("Mermaid 图表")
+		img.Style(is).Label(locales.MermaidDiagram())
 	})
 }

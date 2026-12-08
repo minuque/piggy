@@ -1,0 +1,641 @@
+{
+  "@@locale": "en",
+  "runtimeNodeNotFound": "Node.js was not found in PATH or the usual install folders (requires >= {version})",
+  "runtimeGatewayEntryMissing": "Gateway entry desktop-entry.js was not found. Run pnpm --filter @pig/gateway build first",
+  "runtimeNodeMissing": "Node.js was not found on this computer",
+  "runtimeNodeTooOld": "Requires Node >= {required}, found {current}",
+  "runtimeNodeVersionUnreadable": "Cannot read the version of the local Node.js",
+  "runtimePreflightFailed": "The runtime check failed to run",
+  "runtimePreflightInvalid": "The runtime check returned invalid output",
+  "runtimePreflightNoOutput": "The runtime check returned no JSON output",
+  "installCancelled": "Installation cancelled",
+  "installProcessStopped": "Installation process stopped",
+  "installRechecking": "Checking Node and Pi again…",
+  "installCheckPassed": "The runtime check passed. You can continue to setup.",
+  "installCheckStillFailing": "The installation finished, but the runtime check still fails. Read the output above or click Check again.",
+  "installNodeDone": "Node {version} installed",
+  "installNodeWingetFallback": "winget did not finish. Downloading the portable package instead (no admin rights needed)…",
+  "installNoHomebrew": "Homebrew was not found. Install Node.js >= 22.22.2 from https://nodejs.org",
+  "installNodeManual": "Install Node.js >= 22.22.2 with your package manager or fnm/nvm, then click Check again",
+  "installNodeDownloadFailed": "Cannot download the portable Node package: {error}",
+  "installExtracting": "Extracting to {path}",
+  "installPortableNodeReady": "Portable Node v{version} is ready",
+  "installArchiveBadPath": "The archive contains an invalid path: {path}",
+  "installPiNeedsNode": "Install Node.js before you install Pi",
+  "installPiFailed": "Cannot install Pi CLI ({error}). If the network times out, switch to the China mirror and try again.",
+  "installPiDone": "Pi CLI installed",
+  "installGitBashDone": "Git Bash installed",
+  "installGitWingetFallback": "winget did not finish. Downloading the official installer instead…",
+  "installGitDownloadFailed": "Cannot download the Git for Windows installer: {error}",
+  "installGitSilent": "Installing Git for Windows silently (no admin rights needed)…",
+  "installGitBashFailed": "Cannot install Git Bash: {error}",
+  "installGitBashMissing": "The Git for Windows installer exited, but Git Bash was not found",
+  "gatewayExited": "The gateway process exited unexpectedly: {error}",
+  "gatewayStartTimeout": "Timed out while waiting for the local gateway to start",
+  "dialogPickFolder": "Choose a working folder",
+  "dialogPickAttachments": "Choose attachments",
+  "gatewayStoppedTitle": "Gateway stopped",
+  "gatewayStoppedDetail": "The background gateway process exited unexpectedly ({error}). The app will close.",
+  "gatewayStartFailed": "Cannot start the local gateway",
+  "runtimeNotReady": "The local runtime is not ready",
+  "runtimeFilesMissing": "Desktop runtime files are missing",
+  "noSessionSelected": "No session selected",
+  "sidebarResize": "Resize sidebar",
+  "sidebarCollapse": "Collapse sidebar",
+  "sidebarExpand": "Expand sidebar",
+  "sidebarLabel": "Sidebar",
+  "boardNeedsConfirm": "Needs confirmation",
+  "boardPrev": "Previous question",
+  "boardNext": "Next question",
+  "boardSkip": "Skip",
+  "commonCancel": "Cancel",
+  "boardActions": "Question actions",
+  "boardSelected": "Selected",
+  "boardCustomPlaceholder": "Or type your answer…",
+  "commonSubmit": "Submit",
+  "boardSubmitAnswers": "Submit answers",
+  "composerQueueTitle": "Queued ({count})",
+  "@composerQueueTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "composerQueueAttachmentsOnly": "{count, plural, one {[# attachment]} other {[# attachments]}}",
+  "@composerQueueAttachmentsOnly": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "composerQueueAttachmentsMore": "{count, plural, one {+# attachment} other {+# attachments}}",
+  "@composerQueueAttachmentsMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "composerSteer": "Steer",
+  "commonEdit": "Edit",
+  "commonRemove": "Remove",
+  "composerQueueActions": "Queued message actions",
+  "composerEditingQueued": "Editing a queued message",
+  "composerEditHint": "Enter to save, Esc to cancel",
+  "composerRemoveAttachment": "Remove attachment",
+  "composerAttachmentActions": "Attachment actions",
+  "commonClear": "Clear",
+  "composerPlaceholderBoard": "Finish the choice above first…",
+  "composerPlaceholderEditing": "Edit the queued message. Enter to save, Esc to cancel…",
+  "composerPlaceholderRunning": "Enter to queue, Ctrl + Enter to steer the current turn",
+  "composerPlaceholderNoSession": "Select or create a session first…",
+  "composerPlaceholder": "Type a message. / for commands, @ to mention files…",
+  "composerInputLabel": "Message input",
+  "composerAddAttachment": "Add attachment",
+  "composerCancelEdit": "Cancel edit",
+  "composerSaveEdit": "Save changes",
+  "composerQueue": "Add to queue",
+  "composerStop": "Stop",
+  "composerStopGenerating": "Stop generating",
+  "composerSend": "Send",
+  "composerSuggestions": "Suggestions",
+  "slashCompact": "Compact the context of this session",
+  "slashReload": "Reload extensions, skills and prompts",
+  "slashNew": "Start a new session in this folder",
+  "modelPickerTooltip": "Choose the model and thinking level",
+  "modelSearchPlaceholder": "Search models or providers…",
+  "modelSearchLabel": "Search models",
+  "commonClearSearch": "Clear search",
+  "modelNoMatch": "No matching models",
+  "modelFavorites": "Favorites",
+  "modelFavorite": "Add to favorites",
+  "modelUnfavorite": "Remove from favorites",
+  "thinkingLevel": "Thinking level",
+  "thinkingLevelValue": "Thinking: {level}",
+  "thinkingOff": "Off",
+  "thinkingMinimal": "Minimal",
+  "thinkingLow": "Low",
+  "thinkingMedium": "Medium",
+  "thinkingHigh": "High",
+  "thinkingXHigh": "Extra high",
+  "thinkingMax": "Max",
+  "headerGenerating": "Generating",
+  "commonRetry": "Retry",
+  "commonClose": "Close",
+  "quitTitle": "Close pig?",
+  "quitRunningMessage": "Some session turns are still running. If you close the window, the replies in progress stop and pig quits.",
+  "quitMessage": "Close the window and quit pig?",
+  "onboardingTitleBar": "pig · Runtime check",
+  "onboardingThemeLight": "Light",
+  "onboardingThemeDark": "Dark",
+  "onboardingHeading": "Prepare for the first launch",
+  "onboardingIntro": "pig uses the Node.js and Pi CLI sessions already on this computer. It does not need the cloud and has no private toolchain.",
+  "onboardingChecks": "Checks",
+  "onboardingMirrorOfficial": "Official",
+  "onboardingMirrorChina": "China mirror",
+  "onboardingRecheck": "Check again",
+  "onboardingMissing": "Missing",
+  "onboardingReady": "Ready",
+  "onboardingCopyCommand": "Copy command",
+  "onboardingCopiedCommand": "Copied the {name} install command",
+  "onboardingInstalling": "Installing {target} ({progress}%)…",
+  "@onboardingInstalling": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      },
+      "progress": {
+        "type": "int"
+      }
+    }
+  },
+  "onboardingCancelInstall": "Cancel installation",
+  "onboardingInstallMissing": "Install missing components",
+  "onboardingLaunch": "Open workbench",
+  "onboardingLaunchFailed": "Cannot start: {error}",
+  "onboardingLog": "Installation log",
+  "thinkingEncrypted": "Thinking (encrypted)",
+  "thinkingProcess": "Thinking",
+  "thinkingInProgress": "Thinking…",
+  "outputTruncated": "…(truncated)",
+  "taskBgRunning": "Background command running",
+  "taskAgentRunning": "Subagent running",
+  "taskBgQueued": "Background command queued",
+  "taskAgentQueued": "Subagent queued",
+  "taskBgDone": "Background command finished",
+  "taskAgentDone": "Subagent finished",
+  "taskBgFailed": "Background command failed",
+  "taskAgentFailed": "Subagent failed",
+  "taskBgStopped": "Background command stopped",
+  "taskAgentStopped": "Subagent stopped",
+  "taskBgStatus": "Background command {status}",
+  "taskStatus": "Task {status}",
+  "taskSubtasks": "Subtasks ({count})",
+  "@taskSubtasks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "loadFullOutput": "Load full output",
+  "historyLoadFailedWith": "Cannot load the session history: {error}",
+  "historyLoadFailed": "Cannot load the session history",
+  "historyLoading": "Loading the session…",
+  "sessionReadyHint": "The session is ready. Type a message and press Enter to send it",
+  "noSessionHint": "Select a session, or click “+ New session” to start",
+  "scrollToBottom": "Scroll to bottom",
+  "turnAborted": "Reply stopped",
+  "modelError": "The model returned an error",
+  "imageLabel": "Image",
+  "imagePreviewMore": "Preview more images",
+  "imagePreviewTitle": "Preview {title}",
+  "imagePreviewIndex": "Preview {title} {index}",
+  "@imagePreviewIndex": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "imageZoomHint": "Click to enlarge",
+  "boardAnswered": "Answered",
+  "boardOtherOptions": "Other options: {options}",
+  "activityWorking": "Working",
+  "linkCopy": "Copy link",
+  "linkOpen": "Open link",
+  "activityCompactingReason": "Compacting the context ({reason})",
+  "activityCompacting": "Compacting the context",
+  "activityRetrying": "Retrying",
+  "activityAttemptOf": " (attempt {attempt} of {max})",
+  "@activityAttemptOf": {
+    "placeholders": {
+      "attempt": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "activityAttempt": " (attempt {attempt})",
+  "@activityAttempt": {
+    "placeholders": {
+      "attempt": {
+        "type": "int"
+      }
+    }
+  },
+  "activityRetryIn": " · retry in {seconds} s",
+  "@activityRetryIn": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "attachmentMessage": "[Attachment message]",
+  "copyMessage": "Copy message",
+  "copied": "Copied",
+  "commonCollapse": "Collapse",
+  "commonExpand": "Expand",
+  "pathCopied": "Path copied",
+  "jumpToQuotedReply": "Go to the quoted reply: {label}",
+  "lightboxLabel": "Image preview",
+  "lightboxPrev": "Previous image",
+  "lightboxNext": "Next image",
+  "lightboxClose": "Close preview",
+  "lightboxGoTo": "Go to image {index}",
+  "@lightboxGoTo": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "zoomOut": "Zoom out",
+  "zoomIn": "Zoom in",
+  "zoomReset": "Reset zoom",
+  "zoomResetTooltip": "Fit to window (0)",
+  "mermaidSyntaxError": "Syntax error · line {line}",
+  "@mermaidSyntaxError": {
+    "placeholders": {
+      "line": {
+        "type": "int"
+      }
+    }
+  },
+  "mermaidRenderFailed": "Cannot render",
+  "mermaidSource": "Mermaid source",
+  "mermaidDiagram": "Mermaid diagram",
+  "mermaidShowDiagram": "Show diagram",
+  "mermaidShowSource": "Show source",
+  "mermaidDiagramTab": "Diagram",
+  "mermaidSourceTab": "Source",
+  "sidebarWorking": "Working",
+  "sidebarSettled": "Done",
+  "sidebarNoSettled": "No finished sessions",
+  "sidebarSettledMore": "{count, plural, one {# more finished session. Use search to find it} other {# more finished sessions. Use search to find them}}",
+  "@sidebarSettledMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sidebarRestore": "Move back to in progress",
+  "sidebarSettle": "Mark as done",
+  "commonRename": "Rename",
+  "sidebarDeleteSession": "Delete session",
+  "sidebarSessionActions": "Session actions",
+  "sidebarSessionCount": "{count, plural, one {# session} other {# sessions}}",
+  "@sidebarSessionCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sidebarConnecting": "Connecting…",
+  "sidebarDisconnected": "Disconnected",
+  "sidebarAccount": "Account",
+  "sidebarThemeHeading": "Theme",
+  "themeSystem": "System",
+  "themeLight": "Light",
+  "themeDark": "Dark",
+  "sidebarReconnect": "Reconnect to gateway",
+  "sidebarPickFolder": "New session in a folder",
+  "settingsTitle": "Settings",
+  "sidebarActions": "Sidebar actions",
+  "searchPlaceholder": "Search sessions and projects…",
+  "searchDialogLabel": "Search sessions",
+  "commonSearch": "Search",
+  "searchNoMatchQuery": "No sessions match “{query}”",
+  "searchNoMatch": "No matching sessions",
+  "sidebarPinned": "Pinned",
+  "sidebarFilterCount": "Filter by project ({count} selected)",
+  "@sidebarFilterCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sidebarFilter": "Filter by project",
+  "sidebarSearch": "Search sessions",
+  "newSession": "New session",
+  "sidebarSessions": "Sessions",
+  "renamePlaceholder": "Enter a new name…",
+  "commonSave": "Save",
+  "sidebarConfirmDelete": "Delete this session?",
+  "commonDelete": "Delete",
+  "sidebarConnectingGateway": "Connecting to the gateway…",
+  "sidebarAllSettled": "All caught up",
+  "sidebarEmpty": "No sessions yet",
+  "createSession": "New session",
+  "sidebarShowAll": "Show all",
+  "sidebarNewSessionIn": "New session in {project}",
+  "sidebarProjectActions": "Project actions",
+  "ageNow": "now",
+  "ageMinutes": "{count} min",
+  "@ageMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ageHours": "{count} h",
+  "@ageHours": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ageDays": "{count, plural, one {# day} other {# days}}",
+  "@ageDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sidebarPin": "Pin",
+  "sidebarUnpin": "Unpin",
+  "sidebarChildSession": "Subsession: {title}",
+  "sidebarAwaiting": "Waiting for you",
+  "boardDeny": "Deny",
+  "boardAllow": "Allow",
+  "aboutStatus": "Status: {phase}",
+  "aboutLatest": " · latest v{version}",
+  "aboutVersionValue": "Current version v{version}",
+  "aboutVersion": "Current version",
+  "aboutUpdates": "Version and updates",
+  "aboutInstallNow": "Install now",
+  "aboutDownload": "Download update",
+  "aboutCheck": "Check for updates",
+  "aboutAutoUpdate": "Automatic updates",
+  "aboutAutoUpdateDesc": "Check for and download new versions in the background",
+  "aboutTitle": "About pig",
+  "aboutRepoDesc": "MIT License · Native Pi desktop workbench",
+  "aboutIssues": "Report an issue",
+  "aboutRepo": "Repository",
+  "gatewayDisconnected": "Disconnected from the local gateway: {error}",
+  "gatewayConnectFailed": "Cannot connect to the gateway: {error}",
+  "sessionFallbackTitle": "Session {id}",
+  "noFolder": "No folder",
+  "errOpenSession": "Cannot open the session: {error}",
+  "errCreateSession": "Cannot create the session: {error}",
+  "errRename": "Cannot rename: {error}",
+  "errArchive": "Cannot update the archive state: {error}",
+  "errDeleteSession": "Cannot delete the session: {error}",
+  "errExtensionReply": "Cannot send the extension reply: {error}",
+  "errBoardSubmit": "Cannot submit the answers: {error}",
+  "errLoadFullOutput": "Cannot load the full output: {error}",
+  "errAttachment": "Cannot stage the attachment: {error}",
+  "errSwitchModel": "Cannot switch the model: {error}",
+  "errSwitchThinking": "Cannot change the thinking level: {error}",
+  "errCompact": "Cannot compact the context: {error}",
+  "errReload": "Cannot reload: {error}",
+  "errQueuedSend": "Cannot send the queued message: {error}",
+  "errSteer": "Cannot send the steering message: {error}",
+  "errSend": "Cannot send: {error}",
+  "errStop": "Cannot stop: {error}",
+  "reloaded": "Extensions and skills reloaded",
+  "eventModelChange": "Model changed",
+  "eventThinking": "Thinking level",
+  "eventCompacted": "Context compacted",
+  "eventBranchSummary": "Branch summary",
+  "eventCompactFailed": "Context compaction failed",
+  "eventExtNotice": "Extension notice",
+  "eventExtError": "Extension error",
+  "eventExtMessage": "Extension message",
+  "eventImages": "{count, plural, one {# image} other {# images}}",
+  "@eventImages": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "toolRunning": "Running",
+  "toolReading": "Reading",
+  "toolEditing": "Editing",
+  "toolSearching": "Searching",
+  "toolRunningNamed": "Running {tool}",
+  "toolRan": "Ran",
+  "toolRead": "Read",
+  "toolEdited": "Edited",
+  "toolSearched": "Searched",
+  "summaryCommands": "{count, plural, one {ran # command} other {ran # commands}}",
+  "@summaryCommands": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "summaryEdits": "{count, plural, one {edited # file} other {edited # files}}",
+  "@summaryEdits": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "summaryReads": "{count, plural, one {read files once} other {read files # times}}",
+  "@summaryReads": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "summarySearches": "{count, plural, one {searched once} other {searched # times}}",
+  "@summarySearches": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "summaryTools": "{count, plural, one {used a tool once} other {used tools # times}}",
+  "@summaryTools": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "listSeparator": ", ",
+  "stoppedWith": "Stopped · {details}",
+  "stopped": "Stopped",
+  "thinkingNow": "Thinking",
+  "processing": "Processing",
+  "stepsDone": "Steps completed",
+  "toolsParallel": "{count, plural, one {Running # tool in parallel} other {Running # tools in parallel}}",
+  "@toolsParallel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeJustNow": "Just now",
+  "minutesAgo": "{count, plural, one {# minute ago} other {# minutes ago}}",
+  "@minutesAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hoursAgo": "{count, plural, one {# hour ago} other {# hours ago}}",
+  "@hoursAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "yesterdayAt": "Yesterday {time}",
+  "commonCopy": "Copy",
+  "windowUnpin": "Do not keep on top",
+  "windowPin": "Keep on top",
+  "windowMinimize": "Minimize",
+  "windowMaximize": "Maximize",
+  "windowClose": "Close window",
+  "windowControls": "Window",
+  "settingsSavePrefsFailed": "Cannot save preferences: {error}",
+  "settingsSaved": "Saved",
+  "settingsSavePiFailed": "Cannot save Pi settings: {error}",
+  "settingsWrote": "Saved to {file}",
+  "mcpProbeAll": "Probe all connections",
+  "mcpProbeResult": "{status} ({count, plural, one {# tool} other {# tools}})",
+  "@mcpProbeResult": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mcpServers": "MCP servers",
+  "mcpEmpty": "No MCP servers are configured in this scope",
+  "piCoreSettings": "Pi core settings",
+  "piAutoCompact": "Automatic context compaction",
+  "piAutoCompactDesc": "Summarize older messages when the context nears the window limit",
+  "piTransport": "Transport",
+  "piTransportDesc": "The channel used to talk to the model API",
+  "piSteerMode": "Steering mode",
+  "piSteerModeDesc": "How steering messages sent during a reply are delivered",
+  "piHideThinking": "Hide thinking blocks",
+  "piHideThinkingDesc": "Do not expand model thinking in sessions by default",
+  "piProxy": "HTTP proxy",
+  "piProxyDesc": "Proxy address for model requests. Leave empty to use none",
+  "generalNotify": "Completion notifications",
+  "generalNotifyDesc": "Send a system notification when a turn finishes or needs confirmation",
+  "generalMetrics": "Performance bar",
+  "generalMetricsDesc": "Show the Go heap and frame time in the top bar",
+  "generalPrefs": "Preferences",
+  "providersTitle": "Providers",
+  "providersEmpty": "No providers are configured",
+  "providerNotConfigured": "Not configured",
+  "providerConfigured": "Configured",
+  "providerTest": "Test connection",
+  "providerDefault": "Default",
+  "providerSetDefault": "Set as default",
+  "providerNoModels": "No models available",
+  "providerTesting": "Testing…",
+  "providerTestFailed": "Failed: {error}",
+  "providerTestOK": "OK ({ms} ms)",
+  "@providerTestOK": {
+    "placeholders": {
+      "ms": {
+        "type": "int"
+      }
+    }
+  },
+  "providerDefaultUpdated": "Default model set to {model}",
+  "settingsTabGeneral": "General",
+  "settingsTabAppearance": "Appearance",
+  "settingsTabProviders": "Providers and models",
+  "settingsTabPi": "Pi engine",
+  "settingsTabMcp": "MCP services",
+  "settingsTabExtensions": "Extensions",
+  "settingsTabSkills": "Skills and prompts",
+  "settingsTabAbout": "About",
+  "settingsScopeGlobal": "Global",
+  "settingsScopeWorkspace": "This workspace",
+  "commonRefresh": "Refresh",
+  "settingsActions": "Settings actions",
+  "settingsLoading": "Loading settings…",
+  "commonResetDefault": "Reset to default",
+  "extBuiltinBadge": "Built-in",
+  "extBuiltin": "Built-in extensions",
+  "extLocal": "Local and workspace extensions",
+  "extInherited": "Inherited extensions",
+  "skillCommands": "Skill commands",
+  "skillSlashCommands": "Enable skill slash commands",
+  "skillSlashCommandsDesc": "Type /skill:<name> in the input to run a skill",
+  "skillsCount": "Skills ({count})",
+  "@skillsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "skillsEmpty": "No skills available",
+  "promptsCount": "Prompt templates ({count})",
+  "@promptsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "promptsEmpty": "No prompt templates available",
+  "fontSystemDefault": "System default",
+  "fontFollowUI": "Same as interface font",
+  "appearanceThemeLayout": "Theme and layout",
+  "appearanceMode": "Appearance",
+  "appearanceModeDesc": "Light, dark, or the same as the system",
+  "appearanceChatWidth": "Content width",
+  "appearanceChatWidthDesc": "How much of the main pane the conversation and input area use",
+  "appearanceFonts": "Fonts and sizes",
+  "appearanceUIFont": "Interface font",
+  "appearanceUIFontDesc": "Used by the sidebar, top bar, settings and other controls. Filter or type the name of a local font",
+  "appearanceUIFontSearch": "Search or type an interface font",
+  "appearanceUISize": "Interface font size",
+  "appearanceUISizeDesc": "Base font size of the sidebar, top bar and controls",
+  "appearanceMdFont": "Markdown body font",
+  "appearanceMdFontDesc": "Font of Markdown text in conversations. Leave empty to use the interface font",
+  "appearanceMdFontSearch": "Search or type a body font",
+  "appearanceMdSize": "Markdown body size",
+  "appearanceMdSizeDesc": "Reading size of Markdown text in conversations",
+  "appearanceMdLineHeight": "Markdown line height",
+  "appearanceMdLineHeightDesc": "Line spacing of Markdown paragraphs in conversations",
+  "appearanceCodeFont": "Code font",
+  "appearanceCodeFontDesc": "Used by tool summaries, tool call rows and Markdown code blocks",
+  "appearanceCodeFontSearch": "Search or type a monospace font",
+  "appearanceCodeSize": "Code font size",
+  "appearanceCodeSizeDesc": "Font size of tool summaries, tool call rows and Markdown code blocks",
+  "fontsLoading": "Reading local fonts…",
+  "fontsNoMatch": "No match. Press Enter to use this name",
+  "appearancePreview": "Preview",
+  "appearancePreviewHeading": "Conversation layout and interface text",
+  "appearancePreviewBody": "The quick brown fox jumps over 0123456789. 敏捷的棕色狐狸。Change the Markdown font, size and line height above to see how reading and mixed Chinese and English text look.",
+  "appearancePreviewTools": "Ran 2 commands, edited 1 file",
+  "languageSystem": "System",
+  "generalLanguage": "Language",
+  "generalLanguageDesc": "Language of the interface. System uses the language of your computer"
+}

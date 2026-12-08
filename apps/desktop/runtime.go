@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -12,6 +13,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/pig-agent/pig/apps/desktop/locales"
 )
 
 type PiLocation struct {
@@ -112,7 +115,7 @@ func resolveNodeExecutable() (string, error) {
 			return candidate, nil
 		}
 	}
-	return "", fmt.Errorf("未在 PATH 或常见安装目录中找到本机 Node.js（需要 >= %d.%d.%d）", minNodeVersion[0], minNodeVersion[1], minNodeVersion[2])
+	return "", errors.New(locales.RuntimeNodeNotFound(fmt.Sprintf("%d.%d.%d", minNodeVersion[0], minNodeVersion[1], minNodeVersion[2])))
 }
 
 func probeNodeVersion(nodePath string) (string, error) {
@@ -160,7 +163,7 @@ func resolveRuntimePaths() (RuntimePaths, error) {
 			}, nil
 		}
 	}
-	return RuntimePaths{}, fmt.Errorf("未找到网关入口 desktop-entry.js，请先执行 pnpm --filter @pig/gateway build")
+	return RuntimePaths{}, errors.New(locales.RuntimeGatewayEntryMissing())
 }
 
 func requireLocalPiFlag() bool {
@@ -176,7 +179,7 @@ func runPreflight(paths RuntimePaths) (string, PreflightReport) {
 				{
 					ID:      "node",
 					OK:      false,
-					Summary: "未检测到本机 Node.js",
+					Summary: locales.RuntimeNodeMissing(),
 					Detail:  err.Error(),
 				},
 			},
@@ -184,9 +187,9 @@ func runPreflight(paths RuntimePaths) (string, PreflightReport) {
 	}
 	nodeVer, err := probeNodeVersion(nodePath)
 	if err != nil || !compareNodeSemver(nodeVer, minNodeVersion) {
-		summary := fmt.Sprintf("需要 Node >= %d.%d.%d，当前为 %s", minNodeVersion[0], minNodeVersion[1], minNodeVersion[2], nodeVer)
+		summary := locales.RuntimeNodeTooOld(fmt.Sprintf("%d.%d.%d", minNodeVersion[0], minNodeVersion[1], minNodeVersion[2]), nodeVer)
 		if err != nil {
-			summary = "无法读取本机 Node.js 版本"
+			summary = locales.RuntimeNodeVersionUnreadable()
 		}
 		return nodePath, PreflightReport{
 			OK:          false,
@@ -224,7 +227,7 @@ func runPreflight(paths RuntimePaths) (string, PreflightReport) {
 			NodeVersion: nodeVer,
 			Checks: []RuntimeCheckItem{
 				{ID: "node", OK: true, Summary: "Node " + nodeVer, Detail: nodePath},
-				{ID: "pi", OK: false, Summary: "运行时预检执行失败", Detail: detail},
+				{ID: "pi", OK: false, Summary: locales.RuntimePreflightFailed(), Detail: detail},
 			},
 		}
 	}
@@ -236,7 +239,7 @@ func runPreflight(paths RuntimePaths) (string, PreflightReport) {
 			NodeVersion: nodeVer,
 			Checks: []RuntimeCheckItem{
 				{ID: "node", OK: true, Summary: "Node " + nodeVer, Detail: nodePath},
-				{ID: "pi", OK: false, Summary: "预检返回格式无效", Detail: parseErr.Error()},
+				{ID: "pi", OK: false, Summary: locales.RuntimePreflightInvalid(), Detail: parseErr.Error()},
 			},
 		}
 	}
@@ -255,5 +258,5 @@ func parsePreflightOutput(raw []byte) (PreflightReport, error) {
 			return report, nil
 		}
 	}
-	return PreflightReport{}, fmt.Errorf("未收到预检 JSON 输出")
+	return PreflightReport{}, errors.New(locales.RuntimePreflightNoOutput())
 }

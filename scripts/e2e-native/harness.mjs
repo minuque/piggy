@@ -386,6 +386,7 @@ export async function launchNativeWindow(binPath, envOverrides, verify) {
       PIG_GATEWAY_ENTRY: gatewayEntry,
       PIG_APP_NAME: `pig-e2e-${process.pid}-${autoPort}`,
       MYGO_AUTOMATION: `tcp:127.0.0.1:${autoPort}`,
+      MYGO_LOCALE: "zh-Hans",
       ...envOverrides,
     },
     stdio: ["ignore", "pipe", "pipe"],

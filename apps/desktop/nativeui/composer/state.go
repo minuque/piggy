@@ -12,6 +12,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/richtext"
+	"github.com/pig-agent/pig/apps/desktop/locales"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/gateway"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/session"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/theme"
@@ -325,9 +326,9 @@ func SlashCandidates(hub *session.Hub, query string, alone bool) []MenuItem {
 	var all []MenuItem
 	if alone {
 		all = append(all,
-			MenuItem{Kind: "builtin", Name: "compact", Detail: "压缩当前会话上下文"},
-			MenuItem{Kind: "builtin", Name: "reload", Detail: "重新加载扩展、技能和提示词"},
-			MenuItem{Kind: "builtin", Name: "new", Detail: "在当前目录新建会话"},
+			MenuItem{Kind: "builtin", Name: "compact", Detail: locales.SlashCompact()},
+			MenuItem{Kind: "builtin", Name: "reload", Detail: locales.SlashReload()},
+			MenuItem{Kind: "builtin", Name: "new", Detail: locales.SlashNew()},
 		)
 	}
 	for _, sk := range hub.WorkspaceSkills {

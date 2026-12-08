@@ -5,6 +5,7 @@ import (
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/pig-agent/pig/apps/desktop/locales"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/session"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/theme"
 )
@@ -16,7 +17,18 @@ type Actions struct {
 	OnThemePref  func()
 }
 
-var tabs = []string{"通用", "外观", "供应商与模型", "Pi 引擎", "MCP 服务", "扩展", "技能与提示词", "关于"}
+func tabs() []string {
+	return []string{
+		locales.SettingsTabGeneral(),
+		locales.SettingsTabAppearance(),
+		locales.SettingsTabProviders(),
+		locales.SettingsTabPi(),
+		locales.SettingsTabMcp(),
+		locales.SettingsTabExtensions(),
+		locales.SettingsTabSkills(),
+		locales.SettingsTabAbout(),
+	}
+}
 
 func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	ui.DialogBase(st.Open, func(backdrop, panel ui.Element) {
@@ -32,7 +44,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 			s.BorderColor(s.Palette.Border),
 			s.Shadow(s.BoxShadow{X: 0, Y: 20, Blur: 48, Spread: 0, Color: s.RGBA(0, 0, 0, 0.32)}),
 			s.Overflow(s.Clip),
-		).Label("设置")
+		).Label(locales.SettingsTitle())
 		ui.Row().Style(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Stretch)).Children(func() {
 			viewNav(ts, st, hub, act)
 			viewPane(ts, st, hub, act)
@@ -47,8 +59,8 @@ func viewNav(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 		updatePending = phase == "available" || phase == "ready"
 	}
 	ui.Column().Style(s.Width(232), s.Height(s.Fill), s.Padding(18, 12, 14, 12), s.Gap(4)).Children(func() {
-		ui.Text("设置").Style(s.FontSize(func() float32 { return ts.FontPx(16) }), s.FontWeight(600), s.Padding(0, 12, 12, 12))
-		for idx, label := range tabs {
+		ui.Text(locales.SettingsTitle()).Style(s.FontSize(func() float32 { return ts.FontPx(16) }), s.FontWeight(600), s.Padding(0, 12, 12, 12))
+		for idx, label := range tabs() {
 			i := idx
 			lblText := label
 			isActive := func() bool { return st.Tab.Get() == i }
@@ -121,8 +133,8 @@ func viewPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 			ui.Row().Style(s.Width(s.Fill), s.Padding(12, 14, 12, 28), s.Gap(10), s.Align(s.Center)).Children(func() {
 				ui.Text(func() string {
 					tab := st.Tab.Get()
-					if tab >= 0 && tab < len(tabs) {
-						return tabs[tab]
+					if tab >= 0 && tab < len(tabs()) {
+						return tabs()[tab]
 					}
 					return ""
 				}).Style(s.FontSize(func() float32 { return ts.FontPx(16) }), s.FontWeight(600))
@@ -131,20 +143,20 @@ func viewPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 					tab := st.Tab.Get()
 					return tab >= 4 && tab <= 6
 				}, func() {
-					ui.Segmented(st.ScopeIdx, "全局", "当前工作区").Key("settings-scope").OnChange(func() {
+					ui.Segmented(st.ScopeIdx, locales.SettingsScopeGlobal(), locales.SettingsScopeWorkspace()).Key("settings-scope").OnChange(func() {
 						st.LoadTab(hub, st.Tab.Peek())
 					})
 				})
 				ui.Toolbar(func() {
 					ui.Show(func() bool { return st.Tab.Get() != 7 }, func() {
-						theme.IconButton("rotate-cw", "刷新").Key("settings-refresh").OnClick(func() {
+						theme.IconButton("rotate-cw", locales.CommonRefresh()).Key("settings-refresh").OnClick(func() {
 							st.LoadTab(hub, st.Tab.Peek())
 						})
 					})
-					theme.IconButton("x", "关闭").Key("settings-close").OnClick(func() {
+					theme.IconButton("x", locales.CommonClose()).Key("settings-close").OnClick(func() {
 						st.Open.Set(false)
 					})
-				}).Label("设置操作").Style(s.Padding(0), s.Gap(2), s.NoShrink(true))
+				}).Label(locales.SettingsActions()).Style(s.Padding(0), s.Gap(2), s.NoShrink(true))
 			})
 			ui.Divider()
 
@@ -163,7 +175,7 @@ func viewPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 							)
 						})
 						ui.Show(st.Loading, func() {
-							ui.Text("正在加载配置…").Style(s.FontSize(func() float32 { return ts.FontPx(13.5) }), s.TextColor(s.Palette.TextMuted))
+							ui.Text(locales.SettingsLoading()).Style(s.FontSize(func() float32 { return ts.FontPx(13.5) }), s.TextColor(s.Palette.TextMuted))
 						}, func() {
 							switch tab {
 							case 0:
@@ -233,7 +245,7 @@ func rowWithReset(key, title, desc string, showReset func() bool, onReset func()
 				ui.Text(title).Style(s.FontSize(13.5), s.FontWeight(500), s.MaxLines(1))
 				if showReset != nil && onReset != nil {
 					ui.Show(showReset, func() {
-						reset := ui.ButtonBase().Key(key+"-reset").Label("恢复默认").Tooltip("恢复默认").
+						reset := ui.ButtonBase().Key(key+"-reset").Label(locales.CommonResetDefault()).Tooltip(locales.CommonResetDefault()).
 							Style(
 								s.Width(22),
 								s.Height(22),

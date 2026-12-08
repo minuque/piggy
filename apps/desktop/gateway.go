@@ -13,6 +13,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/pig-agent/pig/apps/desktop/locales"
 )
 
 const ipcPrefix = "__PIG_IPC__:"
@@ -166,7 +168,7 @@ func startGatewayProcess(
 		gp.mu.Unlock()
 		if !expected {
 			select {
-			case failCh <- fmt.Errorf("网关进程意外退出: %v", waitErr):
+			case failCh <- errors.New(locales.GatewayExited(fmt.Sprint(waitErr))):
 			default:
 				if onUnexpectedExit != nil {
 					onUnexpectedExit(waitErr)
@@ -184,7 +186,7 @@ func startGatewayProcess(
 		return nil, err
 	case <-time.After(30 * time.Second):
 		_ = gp.Stop()
-		return nil, errors.New("等待本机网关启动超时")
+		return nil, errors.New(locales.GatewayStartTimeout())
 	}
 }
 

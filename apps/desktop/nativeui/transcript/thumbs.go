@@ -7,6 +7,7 @@ import (
 	"github.com/egoist/mygo/plugins/loading"
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/pig-agent/pig/apps/desktop/locales"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/gateway"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/session"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/theme"
@@ -39,7 +40,7 @@ func collectToolStepThumbs(key string, entry *session.ToolCallEntry) []ToolThumb
 		title = strings.TrimSpace(entry.ToolName)
 	}
 	if title == "" {
-		title = "图片"
+		title = locales.ImageLabel()
 	}
 	out := make([]ToolThumbSpec, 0, len(entry.Images))
 	for imgIdx, img := range entry.Images {
@@ -106,7 +107,7 @@ func viewToolMiniThumbs(ts *theme.ThemeState, st *State, keyPrefix string, specs
 					}
 					ui.ButtonBase().
 						Key("thumb-more:"+keyPrefix).
-						Label("预览更多图片").
+						Label(locales.ImagePreviewMore()).
 						Style(
 							style.Padding(1, 3),
 							style.Radius(4),
@@ -159,7 +160,7 @@ func viewToolMiniThumbs(ts *theme.ThemeState, st *State, keyPrefix string, specs
 				lbIdx := decodedIdx[i]
 				btn := ui.ButtonBase().
 					Key(fmt.Sprintf("mini:%s:%d", keyPrefix, i)).
-					Label(fmt.Sprintf("预览 %s", sp.Title)).
+					Label(locales.ImagePreviewTitle(sp.Title)).
 					Style(
 						style.Width(thumbW),
 						style.Height(thumbH),
@@ -201,7 +202,7 @@ func viewImageThumbnails(st *State, keyPrefix string, images []gateway.ContentPa
 	}
 	displayTitle := strings.TrimSpace(title)
 	if displayTitle == "" {
-		displayTitle = "图片"
+		displayTitle = locales.ImageLabel()
 	}
 	ui.Dynamic(func() {
 		st.ImageRev.Get()
@@ -263,8 +264,8 @@ func viewImageThumbnails(st *State, keyPrefix string, images []gateway.ContentPa
 				imgSrc := src
 				btn := ui.ButtonBase().
 					Key(fmt.Sprintf("thumb:%s:%d", keyPrefix, idx)).
-					Label(fmt.Sprintf("预览%s %d", displayTitle, idx+1)).
-					Tooltip("点击放大预览").
+					Label(locales.ImagePreviewIndex(displayTitle, idx+1)).
+					Tooltip(locales.ImageZoomHint()).
 					Style(
 						style.Radius(8),
 						style.Background(theme.SurfaceCard),

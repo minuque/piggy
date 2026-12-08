@@ -271,7 +271,7 @@ func (s *State) ClearScope(hub *session.Hub) {
 
 func (s *State) MatchesScopeFilter(cwd string) bool {
 	if len(s.ScopeFilter) == 0 {
-		if s.ProjectFilter == "" || s.ProjectFilter == "全部项目" {
+		if s.ProjectFilter == "" {
 			return true
 		}
 		return session.ProjectName(cwd) == s.ProjectFilter
@@ -387,7 +387,7 @@ func (s *State) Rebuild(hub *session.Hub) {
 
 	nextRows := make([]RowItem, 0, len(pinned)+len(active)+2)
 	if len(pinned) > 0 {
-		nextRows = append(nextRows, RowItem{Kind: "header", Label: "置顶", Count: len(pinned)})
+		nextRows = append(nextRows, RowItem{Kind: "header", Count: len(pinned)})
 		for _, sess := range pinned {
 			nextRows = append(nextRows, makeRow(sess, true))
 		}
@@ -455,7 +455,7 @@ func (s *State) Rebuild(hub *session.Hub) {
 
 func ProjectFilterOptions(hub *session.Hub) []string {
 	seen := make(map[string]struct{})
-	opts := []string{"全部项目"}
+	var opts []string
 	for _, sess := range hub.Sessions {
 		if sess.ParentSessionID != "" || sess.Cwd == "" {
 			continue

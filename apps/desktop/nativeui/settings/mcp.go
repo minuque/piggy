@@ -2,12 +2,12 @@ package settings
 
 import (
 	"context"
-	"fmt"
 	"net/http"
 	"time"
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/pig-agent/pig/apps/desktop/locales"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/gateway"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/session"
 )
@@ -17,7 +17,7 @@ func viewMcp(st *State, hub *session.Hub) {
 		st.DataRev.Get()
 		scope := st.Scope(hub)
 		probeAll := func() {
-			ui.Button("探测全部连接").Key("mcp-probe-all").OnClick(func() {
+			ui.Button(locales.McpProbeAll()).Key("mcp-probe-all").OnClick(func() {
 				go func() {
 					ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 					defer cancel()
@@ -39,7 +39,7 @@ func viewMcp(st *State, hub *session.Hub) {
 			probe := st.McpProbes[s.Name]
 			meta := s.Transport + " · " + s.Exposure
 			if probe.Status != "" {
-				meta += fmt.Sprintf(" · %s (%d 工具)", probe.Status, len(probe.Tools))
+				meta += " · " + locales.McpProbeResult(probe.Status, len(probe.Tools))
 			}
 			rows = append(rows, func() {
 				row("mcp:"+s.Name, s.Name, meta, func() {
@@ -55,7 +55,7 @@ func viewMcp(st *State, hub *session.Hub) {
 				})
 			})
 		}
-		group("MCP 服务器", probeAll, rows, "当前作用域没有配置 MCP 服务器")
+		group(locales.McpServers(), probeAll, rows, locales.McpEmpty())
 	})
 }
 

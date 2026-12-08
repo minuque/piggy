@@ -14,6 +14,7 @@ import (
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
+	"github.com/pig-agent/pig/apps/desktop/locales"
 	"github.com/pig-agent/pig/apps/desktop/nativeui"
 )
 
@@ -93,7 +94,7 @@ func (a *AppController) stopGateway() {
 func (a *AppController) pickDirectory() (string, error) {
 	paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{
 		Parent:            a.window(),
-		Title:             "选择工作目录",
+		Title:             locales.DialogPickFolder(),
 		Directory:         true,
 		CreateDirectories: true,
 	})
@@ -106,7 +107,7 @@ func (a *AppController) pickDirectory() (string, error) {
 func (a *AppController) pickFiles() ([]string, error) {
 	return mygo.Dialog.Open(mygo.OpenDialogOptions{
 		Parent:   a.window(),
-		Title:    "选择附件",
+		Title:    locales.DialogPickAttachments(),
 		Multiple: true,
 	})
 }
@@ -131,7 +132,7 @@ func (a *AppController) tryStartGateway() (PreflightReport, error) {
 		func(exitErr error) {
 			log.Printf("gateway exited unexpectedly: %v", exitErr)
 			a.stopGateway()
-			mygo.Dialog.Error("网关已退出", fmt.Sprintf("后台网关进程意外退出（%v），应用将关闭。", exitErr))
+			mygo.Dialog.Error(locales.GatewayStoppedTitle(), locales.GatewayStoppedDetail(fmt.Sprint(exitErr)))
 			mygo.App.Quit()
 		},
 	)
@@ -140,7 +141,7 @@ func (a *AppController) tryStartGateway() (PreflightReport, error) {
 		report.Checks = append(report.Checks, RuntimeCheckItem{
 			ID:      "pi",
 			OK:      false,
-			Summary: "启动本机网关失败",
+			Summary: locales.GatewayStartFailed(),
 			Detail:  err.Error(),
 		})
 		a.installer.SetReport(report)
@@ -241,7 +242,7 @@ func (a *AppController) launchNativeAfterSetup() error {
 		return err
 	}
 	if !report.OK {
-		return errors.New("本机运行环境尚未就绪")
+		return errors.New(locales.RuntimeNotReady())
 	}
 	a.installer.MarkJustInstalled(true)
 	a.mu.Lock()
@@ -382,7 +383,7 @@ func main() {
 				Checks: []RuntimeCheckItem{{
 					ID:      "pi",
 					OK:      false,
-					Summary: "缺少桌面运行时文件",
+					Summary: locales.RuntimeFilesMissing(),
 					Detail:  pathErr.Error(),
 				}},
 			})

@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/pig-agent/pig/apps/desktop/locales"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/gateway"
 )
 
@@ -100,7 +101,7 @@ func (h *Hub) SelectSession(sessionID string) {
 				if h.ActiveSessionID == sessionID {
 					h.LoadingSession = false
 					h.Attaching = false
-					h.Notify("error", "打开会话失败："+err.Error())
+					h.Notify("error", locales.ErrOpenSession(err.Error()))
 					h.SyncWatchedSession()
 					h.emitStateChanged()
 				}
@@ -160,7 +161,7 @@ func (h *Hub) CreateSession(cwd string) {
 					h.LoadingSession = false
 					h.emitStateChanged()
 				}
-				h.Notify("error", "创建会话失败："+err.Error())
+				h.Notify("error", locales.ErrCreateSession(err.Error()))
 			})
 			return
 		}
@@ -201,7 +202,7 @@ func (h *Hub) RenameSession(id, name string) {
 		defer cancel()
 		if err := h.Client.RenameSession(ctx, id, trimmed); err != nil {
 			h.RunUI(func() {
-				h.Notify("error", "重命名失败："+err.Error())
+				h.Notify("error", locales.ErrRename(err.Error()))
 			})
 			return
 		}
@@ -243,7 +244,7 @@ func (h *Hub) ToggleArchiveSession(id string) {
 		}
 		if err != nil {
 			h.RunUI(func() {
-				h.Notify("error", "归档更新失败："+err.Error())
+				h.Notify("error", locales.ErrArchive(err.Error()))
 			})
 			return
 		}
@@ -265,7 +266,7 @@ func (h *Hub) DeleteSession(id string, onDeleted func(id string)) {
 		defer cancel()
 		if err := h.Client.DeleteSession(ctx, id); err != nil {
 			h.RunUI(func() {
-				h.Notify("error", "删除会话失败："+err.Error())
+				h.Notify("error", locales.ErrDeleteSession(err.Error()))
 			})
 			return
 		}
@@ -318,7 +319,7 @@ func (h *Hub) RespondExtDialog(d *PendingExtensionDialog, resp gateway.Extension
 		defer cancel()
 		if err := h.Client.RespondExtensionUI(ctx, sessionID, resp); err != nil {
 			h.RunUI(func() {
-				h.Notify("error", "提交扩展响应失败："+err.Error())
+				h.Notify("error", locales.ErrExtensionReply(err.Error()))
 			})
 		}
 	}()
@@ -340,7 +341,7 @@ func (h *Hub) SubmitAskAnswers(toolCallID, formatted string, structured []gatewa
 		})
 		if err != nil {
 			h.RunUI(func() {
-				h.Notify("error", "提交问答失败："+err.Error())
+				h.Notify("error", locales.ErrBoardSubmit(err.Error()))
 			})
 			return
 		}

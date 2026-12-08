@@ -16,6 +16,7 @@ import (
 	"sync"
 
 	"github.com/egoist/mygo"
+	"github.com/pig-agent/pig/apps/desktop/locales"
 )
 
 const (
@@ -346,7 +347,7 @@ func (r *RuntimeInstaller) runInstallSequence(ctx context.Context, targets []str
 
 	for idx, target := range targets {
 		if ctx.Err() != nil {
-			r.setError("已取消安装")
+			r.setError(locales.InstallCancelled())
 			return
 		}
 		r.setStep(target, 10)
@@ -362,8 +363,8 @@ func (r *RuntimeInstaller) runInstallSequence(ctx context.Context, targets []str
 		}
 		if err != nil {
 			if errors.Is(ctx.Err(), context.Canceled) {
-				r.appendLog("error", "已中止安装进程", target)
-				r.setError("已取消安装")
+				r.appendLog("error", locales.InstallProcessStopped(), target)
+				r.setError(locales.InstallCancelled())
 			} else {
 				r.appendLog("error", err.Error(), target)
 				r.setError(err.Error())
@@ -377,7 +378,7 @@ func (r *RuntimeInstaller) runInstallSequence(ctx context.Context, targets []str
 		}
 	}
 
-	r.appendLog("info", "正在重新校验本机 Node 与 Pi 环境…", "")
+	r.appendLog("info", locales.InstallRechecking(), "")
 	snap := r.Check()
 	if snap.Report.OK {
 		r.mu.Lock()
@@ -386,10 +387,10 @@ func (r *RuntimeInstaller) runInstallSequence(ctx context.Context, targets []str
 		r.lastError = ""
 		finalSnap := r.snapshotLocked()
 		r.mu.Unlock()
-		r.appendLog("ok", "本机运行环境校验通过，可以继续进入配置。", "")
+		r.appendLog("ok", locales.InstallCheckPassed(), "")
 		r.emitState(finalSnap)
 	} else {
-		r.setError("安装已结束但环境预检仍未通过，请查看上方输出或点击重新检测。")
+		r.setError(locales.InstallCheckStillFailing())
 	}
 }
 
@@ -486,24 +487,24 @@ func (r *RuntimeInstaller) installNode(ctx context.Context, mirror string) error
 				refreshSystemPath()
 				if nodePath, findErr := resolveNodeExecutable(); findErr == nil {
 					if ver, vErr := probeNodeVersion(nodePath); vErr == nil && compareNodeSemver(ver, minNodeVersion) {
-						r.appendLog("ok", "Node "+ver+" 安装完成", "node")
+						r.appendLog("ok", locales.InstallNodeDone(ver), "node")
 						return nil
 					}
 				}
 			} else if errors.Is(ctx.Err(), context.Canceled) {
 				return err
 			}
-			r.appendLog("info", "winget 安装未完成，切换为免管理员便携包下载…", "node")
+			r.appendLog("info", locales.InstallNodeWingetFallback(), "node")
 		}
 		return r.installPortableNodeWindows(ctx, mirror)
 	case "darwin":
 		brew, err := exec.LookPath("brew")
 		if err != nil {
-			return errors.New("未找到 Homebrew，请从 https://nodejs.org 安装 Node.js >= 22.22.2")
+			return errors.New(locales.InstallNoHomebrew())
 		}
 		return r.streamCommand(ctx, "node", "", brew, "install", "node")
 	default:
-		return errors.New("请使用系统包管理器或 fnm/nvm 安装 Node.js >= 22.22.2 后点击重新检测")
+		return errors.New(locales.InstallNodeManual())
 	}
 }
 
@@ -571,17 +572,17 @@ func (r *RuntimeInstaller) installPortableNodeWindows(ctx context.Context, mirro
 	downloadURL := portableNodeDownloadURL(runtime.GOARCH, mirror)
 	tmpPath, err := r.downloadToTempFile(ctx, "node", downloadURL, "pig-node-*.zip")
 	if err != nil {
-		return fmt.Errorf("下载 Node 便携包失败：%v", err)
+		return errors.New(locales.InstallNodeDownloadFailed(err.Error()))
 	}
 	defer os.Remove(tmpPath)
 
 	targetDir := portableNodeDir()
 	r.setStep("node", 80)
-	r.appendLog("info", "正在解压到 "+targetDir, "node")
+	r.appendLog("info", locales.InstallExtracting(targetDir), "node")
 	if err := extractPortableZip(tmpPath, targetDir); err != nil {
 		return err
 	}
-	r.appendLog("ok", "便携版 Node v"+portableNodeVersion+" 已就绪", "node")
+	r.appendLog("ok", locales.InstallPortableNodeReady(portableNodeVersion), "node")
 	return nil
 }
 
@@ -605,7 +606,7 @@ func extractPortableZip(zipPath, targetDir string) error {
 		}
 		dest := filepath.Join(targetDir, filepath.FromSlash(parts[1]))
 		if !strings.HasPrefix(filepath.Clean(dest)+string(os.PathSeparator), cleanTarget) && filepath.Clean(dest) != filepath.Clean(targetDir) {
-			return fmt.Errorf("压缩包包含非法路径: %s", f.Name)
+			return errors.New(locales.InstallArchiveBadPath(f.Name))
 		}
 		if f.FileInfo().IsDir() {
 			if err := os.MkdirAll(dest, 0o755); err != nil {
@@ -655,7 +656,7 @@ func (r *RuntimeInstaller) installPi(ctx context.Context, mirror string) error {
 	refreshSystemPath()
 	nodePath, err := resolveNodeExecutable()
 	if err != nil {
-		return errors.New("安装 Pi 前需要先完成 Node.js 安装")
+		return errors.New(locales.InstallPiNeedsNode())
 	}
 	npmPath := resolveNpmForNode(nodePath)
 	args := []string{"install", "-g", "@earendil-works/pi-coding-agent"}
@@ -663,9 +664,9 @@ func (r *RuntimeInstaller) installPi(ctx context.Context, mirror string) error {
 		args = append(args, "--registry="+cnNpmRegistry)
 	}
 	if err := r.streamCommand(ctx, "pi", filepath.Dir(nodePath), npmPath, args...); err != nil {
-		return fmt.Errorf("安装 Pi CLI 失败（%v）。如遇网络超时可切换国内镜像后重试。", err)
+		return errors.New(locales.InstallPiFailed(err.Error()))
 	}
-	r.appendLog("ok", "Pi CLI 安装完成", "pi")
+	r.appendLog("ok", locales.InstallPiDone(), "pi")
 	return nil
 }
 
@@ -710,13 +711,13 @@ func (r *RuntimeInstaller) installGitBash(ctx context.Context, mirror string) er
 		if err == nil {
 			refreshSystemPath()
 			if findGitBashWindows() != "" {
-				r.appendLog("ok", "Git Bash 安装完成", "shell")
+				r.appendLog("ok", locales.InstallGitBashDone(), "shell")
 				return nil
 			}
 		} else if errors.Is(ctx.Err(), context.Canceled) {
 			return err
 		}
-		r.appendLog("info", "winget 安装未完成，切换为官方安装包直接下载…", "shell")
+		r.appendLog("info", locales.InstallGitWingetFallback(), "shell")
 	}
 	return r.installGitForWindowsDirect(ctx, mirror)
 }
@@ -725,12 +726,12 @@ func (r *RuntimeInstaller) installGitForWindowsDirect(ctx context.Context, mirro
 	downloadURL := gitForWindowsDownloadURL(runtime.GOARCH, mirror)
 	tmpPath, err := r.downloadToTempFile(ctx, "shell", downloadURL, "pig-git-*.exe")
 	if err != nil {
-		return fmt.Errorf("下载 Git for Windows 安装包失败：%v", err)
+		return errors.New(locales.InstallGitDownloadFailed(err.Error()))
 	}
 	defer os.Remove(tmpPath)
 
 	r.setStep("shell", 80)
-	r.appendLog("info", "正在免管理员静默安装 Git for Windows…", "shell")
+	r.appendLog("info", locales.InstallGitSilent(), "shell")
 	if err := r.streamCommand(
 		ctx,
 		"shell",
@@ -742,12 +743,12 @@ func (r *RuntimeInstaller) installGitForWindowsDirect(ctx context.Context, mirro
 		"/NOCANCEL",
 		"/SP-",
 	); err != nil {
-		return fmt.Errorf("安装 Git Bash 失败：%v", err)
+		return errors.New(locales.InstallGitBashFailed(err.Error()))
 	}
 	refreshSystemPath()
 	if findGitBashWindows() == "" {
-		return errors.New("Git for Windows 安装程序已退出，但未检测到 Git Bash")
+		return errors.New(locales.InstallGitBashMissing())
 	}
-	r.appendLog("ok", "Git Bash 安装完成", "shell")
+	r.appendLog("ok", locales.InstallGitBashDone(), "shell")
 	return nil
 }

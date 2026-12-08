@@ -9,6 +9,7 @@ import (
 	"github.com/egoist/mygo/plugins/loading"
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/pig-agent/pig/apps/desktop/locales"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/gateway"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/session"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/theme"
@@ -19,34 +20,34 @@ func taskStatusLabel(task *gateway.TaskInfo) string {
 	switch task.Status {
 	case "running":
 		if isBash {
-			return "后台命令运行中"
+			return locales.TaskBgRunning()
 		}
-		return "子代理运行中"
+		return locales.TaskAgentRunning()
 	case "queued":
 		if isBash {
-			return "后台命令排队中"
+			return locales.TaskBgQueued()
 		}
-		return "子代理排队中"
+		return locales.TaskAgentQueued()
 	case "completed":
 		if isBash {
-			return "后台命令已完成"
+			return locales.TaskBgDone()
 		}
-		return "子代理已完成"
+		return locales.TaskAgentDone()
 	case "failed":
 		if isBash {
-			return "后台命令失败"
+			return locales.TaskBgFailed()
 		}
-		return "子代理失败"
+		return locales.TaskAgentFailed()
 	case "stopped":
 		if isBash {
-			return "后台命令已停止"
+			return locales.TaskBgStopped()
 		}
-		return "子代理已停止"
+		return locales.TaskAgentStopped()
 	default:
 		if isBash {
-			return "后台命令 " + task.Status
+			return locales.TaskBgStatus(task.Status)
 		}
-		return "任务 " + task.Status
+		return locales.TaskStatus(task.Status)
 	}
 }
 
@@ -96,7 +97,7 @@ func toolTasksFromDetails(raw json.RawMessage) []gateway.TaskInfo {
 }
 
 func viewToolTaskCard(ts *theme.ThemeState, hub *session.Hub, key string, entry *session.ToolCallEntry, tasks []gateway.TaskInfo) {
-	title := fmt.Sprintf("子任务 (%d)", len(tasks))
+	title := locales.TaskSubtasks(len(tasks))
 	if entry.Target != "" && entry.Target != entry.ToolName {
 		title = entry.Target
 	}
@@ -175,7 +176,7 @@ func viewToolTaskCard(ts *theme.ThemeState, hub *session.Hub, key string, entry 
 						ui.Spacer()
 					}
 					if t.StartedAt > 0 && t.CompletedAt > t.StartedAt {
-						ui.Text(session.FormatDurationShort(t.CompletedAt - t.StartedAt)).Style(
+						ui.Text(session.FormatDurationShort(t.CompletedAt-t.StartedAt)).Style(
 							style.Font(ts.MonoFont),
 							style.FontSize(11.5),
 							style.TextColor(style.Palette.TextMuted),
@@ -250,7 +251,7 @@ func viewTaskRow(ts *theme.ThemeState, hub *session.Hub, slot *RowSlot) {
 						ui.Spacer()
 					}
 					if task.StartedAt > 0 && task.CompletedAt > task.StartedAt {
-						ui.Text(session.FormatDurationShort(task.CompletedAt - task.StartedAt)).Style(
+						ui.Text(session.FormatDurationShort(task.CompletedAt-task.StartedAt)).Style(
 							style.Font(ts.MonoFont),
 							style.FontSize(11.5),
 							style.TextColor(style.Palette.TextMuted),

@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/pig-agent/pig/apps/desktop/locales"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/gateway"
 )
 
@@ -112,7 +113,7 @@ func (h *Hub) DrainNextQueuedPrompt(sessionID string) {
 		})
 		if err != nil {
 			h.RunUI(func() {
-				h.Notify("error", "排队消息发送失败："+err.Error())
+				h.Notify("error", locales.ErrQueuedSend(err.Error()))
 			})
 			return
 		}
@@ -177,7 +178,7 @@ func (h *Hub) SteerQueuedPrompt(sessionID, queueID string) {
 		})
 		if err != nil {
 			h.RunUI(func() {
-				h.Notify("error", "引导发送失败："+err.Error())
+				h.Notify("error", locales.ErrSteer(err.Error()))
 			})
 			return
 		}
@@ -284,7 +285,7 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 		}
 		if err != nil {
 			h.RunUI(func() {
-				h.Notify("error", "发送失败："+err.Error())
+				h.Notify("error", locales.ErrSend(err.Error()))
 			})
 			return
 		}
@@ -312,7 +313,7 @@ func (h *Hub) AbortTurn() {
 		})
 		if err != nil {
 			h.RunUI(func() {
-				h.Notify("error", "停止失败："+err.Error())
+				h.Notify("error", locales.ErrStop(err.Error()))
 			})
 			return
 		}

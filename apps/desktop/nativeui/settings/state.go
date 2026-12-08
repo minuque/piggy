@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+	"github.com/pig-agent/pig/apps/desktop/locales"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/gateway"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/session"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/theme"
@@ -31,52 +32,52 @@ type UpdaterPort interface {
 }
 
 type State struct {
-	Open          *ui.Signal[bool]
-	Tab           *ui.Signal[int]
-	ScopeIdx      *ui.Signal[int]
-	Loading       *ui.Signal[bool]
-	loadSeq       int
-	StatusMsg     *ui.Signal[string]
-	StatusError   *ui.Signal[bool]
-	Prefs         gateway.UserPreferences
-	PrefsSig      *ui.Signal[gateway.UserPreferences]
-	PrefsRev      *ui.Signal[uint64]
+	Open              *ui.Signal[bool]
+	Tab               *ui.Signal[int]
+	ScopeIdx          *ui.Signal[int]
+	Loading           *ui.Signal[bool]
+	loadSeq           int
+	StatusMsg         *ui.Signal[string]
+	StatusError       *ui.Signal[bool]
+	Prefs             gateway.UserPreferences
+	PrefsSig          *ui.Signal[gateway.UserPreferences]
+	PrefsRev          *ui.Signal[uint64]
 	UIFontInput       *ui.Signal[string]
 	MarkdownFontInput *ui.Signal[string]
 	CodeFontInput     *ui.Signal[string]
-	PiProxySig    *ui.Signal[string]
-	FontsRev      *ui.Signal[uint64]
-	DataRev       *ui.Signal[uint64]
-	Providers     []gateway.ProviderItem
-	DefaultModel  *gateway.DefaultModelView
-	ProviderTest  map[string]string
-	Pi            gateway.PiSettingsPayload
-	Mcp           gateway.McpScopePayload
-	McpProbes     map[string]gateway.McpProbeItem
-	Extensions    gateway.ExtensionScopePayload
-	Skills        gateway.SkillScopePayload
-	Prompts       gateway.PromptScopePayload
+	PiProxySig        *ui.Signal[string]
+	FontsRev          *ui.Signal[uint64]
+	DataRev           *ui.Signal[uint64]
+	Providers         []gateway.ProviderItem
+	DefaultModel      *gateway.DefaultModelView
+	ProviderTest      map[string]string
+	Pi                gateway.PiSettingsPayload
+	Mcp               gateway.McpScopePayload
+	McpProbes         map[string]gateway.McpProbeItem
+	Extensions        gateway.ExtensionScopePayload
+	Skills            gateway.SkillScopePayload
+	Prompts           gateway.PromptScopePayload
 }
 
 func NewState(prefs gateway.UserPreferences) *State {
 	return &State{
-		Open:          ui.NewSignal(false),
-		Tab:           ui.NewSignal(0),
-		ScopeIdx:      ui.NewSignal(0),
-		Loading:       ui.NewSignal(false),
-		StatusMsg:     ui.NewSignal(""),
-		StatusError:   ui.NewSignal(false),
-		Prefs:         prefs,
-		PrefsSig:      ui.NewSignalFunc(prefs, nil),
-		PrefsRev:      ui.NewSignal(uint64(0)),
+		Open:              ui.NewSignal(false),
+		Tab:               ui.NewSignal(0),
+		ScopeIdx:          ui.NewSignal(0),
+		Loading:           ui.NewSignal(false),
+		StatusMsg:         ui.NewSignal(""),
+		StatusError:       ui.NewSignal(false),
+		Prefs:             prefs,
+		PrefsSig:          ui.NewSignalFunc(prefs, nil),
+		PrefsRev:          ui.NewSignal(uint64(0)),
 		UIFontInput:       ui.NewSignal(prefs.UIFont),
 		MarkdownFontInput: ui.NewSignal(prefs.MarkdownFont),
 		CodeFontInput:     ui.NewSignal(prefs.CodeFont),
-		PiProxySig:    ui.NewSignal(""),
-		FontsRev:      ui.NewSignal(uint64(0)),
-		DataRev:       ui.NewSignal(uint64(0)),
-		ProviderTest:  make(map[string]string),
-		McpProbes:     make(map[string]gateway.McpProbeItem),
+		PiProxySig:        ui.NewSignal(""),
+		FontsRev:          ui.NewSignal(uint64(0)),
+		DataRev:           ui.NewSignal(uint64(0)),
+		ProviderTest:      make(map[string]string),
+		McpProbes:         make(map[string]gateway.McpProbeItem),
 	}
 }
 
@@ -260,11 +261,11 @@ func (s *State) LoadTab(hub *session.Hub, tab int) {
 func (s *State) PatchPreferences(hub *session.Hub, patch map[string]any) {
 	hub.PatchPreferences(patch, func(err error) {
 		if err != nil {
-			s.StatusMsg.Set("保存偏好失败：" + err.Error())
+			s.StatusMsg.Set(locales.SettingsSavePrefsFailed(err.Error()))
 			s.StatusError.Set(true)
 			return
 		}
-		s.StatusMsg.Set("已保存")
+		s.StatusMsg.Set(locales.SettingsSaved())
 		s.StatusError.Set(false)
 	})
 }
@@ -279,7 +280,7 @@ func (s *State) PatchPiSettings(hub *session.Hub, patch map[string]any) {
 		var resp gateway.PiSettingsPayload
 		if err := hub.Client.DoJSON(ctx, http.MethodPatch, "/api/v1/platform/pi-settings", patch, &resp); err != nil {
 			hub.RunUI(func() {
-				s.StatusMsg.Set("保存 Pi 设置失败：" + err.Error())
+				s.StatusMsg.Set(locales.SettingsSavePiFailed(err.Error()))
 				s.StatusError.Set(true)
 			})
 			return
@@ -287,7 +288,7 @@ func (s *State) PatchPiSettings(hub *session.Hub, patch map[string]any) {
 		hub.RunUI(func() {
 			s.Pi = resp
 			s.PiProxySig.Set(resp.HTTPProxy)
-			s.StatusMsg.Set("已写入 " + resp.File)
+			s.StatusMsg.Set(locales.SettingsWrote(resp.File))
 			s.StatusError.Set(false)
 			s.bumpData()
 		})

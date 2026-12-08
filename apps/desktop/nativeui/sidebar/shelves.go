@@ -6,6 +6,7 @@ import (
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/pig-agent/pig/apps/desktop/locales"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/gateway"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/session"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/theme"
@@ -21,7 +22,7 @@ func viewShelves(st *State, hub *session.Hub) {
 	).Children(func() {
 		ui.Show(func() bool { return len(st.WorkingSig.Get()) > 0 }, func() {
 			cp := ui.CollapsibleBase(st.WorkingExpanded)
-			shelfTrigger(cp.Trigger, "工作中", func() int { return len(st.WorkingSig.Get()) }, st.WorkingExpanded, theme.Cyan)
+			shelfTrigger(cp.Trigger, locales.SidebarWorking(), func() int { return len(st.WorkingSig.Get()) }, st.WorkingExpanded, theme.Cyan)
 			cp.Panel(func(panel ui.Element) {
 				panel.Style(style.Width(style.Fill))
 				ui.Column().Style(style.Width(style.Fill), style.Gap(3)).Children(func() {
@@ -33,13 +34,13 @@ func viewShelves(st *State, hub *session.Hub) {
 		})
 
 		cp := ui.CollapsibleBase(st.SettledExpanded)
-		shelfTrigger(cp.Trigger, "已完成", func() int { return len(st.SettledSig.Get()) }, st.SettledExpanded, style.Palette.TextMuted.Alpha(0.5))
+		shelfTrigger(cp.Trigger, locales.SidebarSettled(), func() int { return len(st.SettledSig.Get()) }, st.SettledExpanded, style.Palette.TextMuted.Alpha(0.5))
 		cp.Panel(func(panel ui.Element) {
 			panel.Style(style.Width(style.Fill))
 			ui.Dynamic(func() {
 				settled := st.SettledSig.Get()
 				if len(settled) == 0 {
-					ui.Text("暂无已完成会话").Style(style.FontSize(11.5), style.TextColor(style.Palette.TextMuted), style.Padding(6, 10))
+					ui.Text(locales.SidebarNoSettled()).Style(style.FontSize(11.5), style.TextColor(style.Palette.TextMuted), style.Padding(6, 10))
 					return
 				}
 				limit := min(len(settled), 10)
@@ -48,7 +49,7 @@ func viewShelves(st *State, hub *session.Hub) {
 						viewShelfSessionRow(st, hub, s, true)
 					}
 					if len(settled) > limit {
-						ui.Textf("还有 %d 个已完成会话，可用搜索查找", len(settled)-limit).
+						ui.Text(locales.SidebarSettledMore(len(settled)-limit)).
 							Style(style.FontSize(11.5), style.TextColor(style.Palette.TextMuted), style.Padding(6, 10))
 					}
 				})
@@ -108,20 +109,20 @@ func viewShelfSessionRow(st *State, hub *session.Hub, s gateway.SessionMetadata,
 
 	row.ContextMenu(func(m *ui.Menu) {
 		if settled {
-			m.Item("移回进行中").OnClick(func() {
+			m.Item(locales.SidebarRestore()).OnClick(func() {
 				hub.ToggleArchiveSession(s.ID)
 			})
 		} else {
-			m.Item("标记完成").OnClick(func() {
+			m.Item(locales.SidebarSettle()).OnClick(func() {
 				hub.ToggleArchiveSession(s.ID)
 			})
 		}
-		m.Item("重命名").OnClick(func() {
+		m.Item(locales.CommonRename()).OnClick(func() {
 			st.RenamingSessionID.Set(s.ID)
 			st.RenameDraft.Set(title)
 		})
 		m.Separator()
-		m.Item("删除会话").Danger().OnClick(func() {
+		m.Item(locales.SidebarDeleteSession()).Danger().OnClick(func() {
 			st.PendingDeleteID.Set(s.ID)
 		})
 	})
@@ -152,10 +153,10 @@ func viewShelfSessionRow(st *State, hub *session.Hub, s gateway.SessionMetadata,
 		if settled {
 			ui.Show(func() bool { return isActive() || hovered.Get() }, func() {
 				ui.Toolbar(func() {
-					rowAction("rotate-cw", "移回进行中").Key("restore:" + s.ID).OnClick(func() {
+					rowAction("rotate-cw", locales.SidebarRestore()).Key("restore:" + s.ID).OnClick(func() {
 						hub.ToggleArchiveSession(s.ID)
 					})
-				}).Label("会话操作").Style(style.Padding(0), style.NoShrink(true))
+				}).Label(locales.SidebarSessionActions()).Style(style.Padding(0), style.NoShrink(true))
 			})
 		}
 	})
@@ -181,12 +182,12 @@ func viewFooter(st *State, hub *session.Hub, act Actions) {
 		}
 		statusText := func() string {
 			if st.ConnectedSig.Get() {
-				return fmt.Sprintf("%d 个会话", st.RootCountSig.Get())
+				return locales.SidebarSessionCount(st.RootCountSig.Get())
 			}
 			if st.ConnectingSig.Get() {
-				return "连接中…"
+				return locales.SidebarConnecting()
 			}
-			return "未连接"
+			return locales.SidebarDisconnected()
 		}
 		dotColor := func() style.Color {
 			if st.ConnectedSig.Get() {
@@ -238,20 +239,20 @@ func viewFooter(st *State, hub *session.Hub, act Actions) {
 					)
 				})
 			})
-		}).Label("账户").Style(style.Padding(0), style.NoShrink(true))
+		}).Label(locales.SidebarAccount()).Style(style.Padding(0), style.NoShrink(true))
 		ui.Spacer()
 
 		ui.Popover(profileBtn, st.ProfileMenuOpen, func(panel ui.Element) {
 			ui.Column().Style(style.Width(200), style.Padding(8), style.Gap(4)).Children(func() {
-				ui.Text("外观主题").Style(style.FontSize(11), style.TextColor(style.Palette.TextMuted), style.Padding(2, 6))
+				ui.Text(locales.SidebarThemeHeading()).Style(style.FontSize(11), style.TextColor(style.Palette.TextMuted), style.Padding(2, 6))
 				for _, item := range []struct {
 					label string
 					val   string
 					ov    int
 				}{
-					{"跟随系统", "auto", 0},
-					{"浅色", "light", 1},
-					{"深色", "dark", 2},
+					{locales.ThemeSystem(), "auto", 0},
+					{locales.ThemeLight(), "light", 1},
+					{locales.ThemeDark(), "dark", 2},
 				} {
 					it := item
 					ui.Button(it.label).Key("prof-theme:"+it.val).Style(style.Width(style.Fill), style.Padding(4, 8)).OnClick(func() {
@@ -264,7 +265,7 @@ func viewFooter(st *State, hub *session.Hub, act Actions) {
 				ui.Show(func() bool {
 					return !st.ConnectedSig.Get() && !st.ConnectingSig.Get() && act.Reconnect != nil
 				}, func() {
-					ui.Button("重新连接网关").Key("prof-reconnect").Style(style.Width(style.Fill), style.Padding(4, 8)).OnClick(func() {
+					ui.Button(locales.SidebarReconnect()).Key("prof-reconnect").Style(style.Width(style.Fill), style.Padding(4, 8)).OnClick(func() {
 						st.ProfileMenuOpen.Set(false)
 						act.Reconnect()
 					})
@@ -274,16 +275,16 @@ func viewFooter(st *State, hub *session.Hub, act Actions) {
 
 		ui.Toolbar(func() {
 			if act.HasPickDirectory && act.PickAndCreate != nil {
-				theme.IconButton("folder-plus", "选择目录新建会话").Key("pick-dir").OnClick(func() {
+				theme.IconButton("folder-plus", locales.SidebarPickFolder()).Key("pick-dir").OnClick(func() {
 					act.PickAndCreate()
 				})
 			}
-			theme.IconButton("settings", "设置").Key("open-settings").OnClick(func() {
+			theme.IconButton("settings", locales.SettingsTitle()).Key("open-settings").OnClick(func() {
 				if act.OpenSettings != nil {
 					act.OpenSettings()
 				}
 			})
-		}).Label("侧栏操作").Style(style.Padding(0), style.NoShrink(true))
+		}).Label(locales.SidebarActions()).Style(style.Padding(0), style.NoShrink(true))
 	})
 }
 
@@ -334,7 +335,7 @@ func ViewSearchModal(st *State, hub *session.Hub) {
 			panel.Children(func() {
 				ui.Row().Style(style.Gap(8), style.Align(style.Center)).Children(func() {
 					ui.TextInput(st.SearchModalQuery).
-						Placeholder("搜索会话和项目…").
+						Placeholder(locales.SearchPlaceholder()).
 						OnChange(func() {
 							st.SearchSelectedIdx.Set(0)
 						}).
@@ -346,23 +347,23 @@ func ViewSearchModal(st *State, hub *session.Hub) {
 							}
 						}).
 						Key("search-modal-input").
-						Label("搜索会话弹层").
+						Label(locales.SearchDialogLabel()).
 						Style(style.Grow(1)).
 						AutoFocus()
 					ui.Toolbar(func() {
-						theme.IconButton("x", "关闭").Key("close-search-modal").OnClick(func() {
+						theme.IconButton("x", locales.CommonClose()).Key("close-search-modal").OnClick(func() {
 							st.SearchModalOpen.Set(false)
 						})
-					}).Label("搜索").Style(style.Padding(0), style.NoShrink(true))
+					}).Label(locales.CommonSearch()).Style(style.Padding(0), style.NoShrink(true))
 				})
 
 				ui.Show(func() bool { return len(resultsMemo.Get()) == 0 }, func() {
 					ui.Text(func() string {
 						q := strings.TrimSpace(st.SearchModalQuery.Get())
 						if q != "" {
-							return fmt.Sprintf("没有匹配「%s」的会话", q)
+							return locales.SearchNoMatchQuery(q)
 						}
-						return "没有匹配的会话"
+						return locales.SearchNoMatch()
 					}).Style(style.FontSize(12.5), style.TextColor(style.Palette.TextMuted), style.Padding(16, 8))
 				}, func() {
 					ui.ScrollView().Style(style.MaxHeight(360), style.Width(style.Fill)).Children(func() {
@@ -402,9 +403,9 @@ func ViewSearchModal(st *State, hub *session.Hub) {
 											ui.Text(session.ProjectName(sess.Cwd)).Style(style.FontSize(11), style.TextColor(style.Palette.TextMuted), style.MaxLines(1))
 										})
 										if isArchived {
-											ui.Text("已完成").Style(style.FontSize(11), style.TextColor(style.Palette.TextMuted))
+											ui.Text(locales.SidebarSettled()).Style(style.FontSize(11), style.TextColor(style.Palette.TextMuted))
 										} else if hub.IsSessionRunning(sess.ID) {
-											ui.Text("工作中").Style(style.FontSize(11), style.TextColor(theme.Cyan))
+											ui.Text(locales.SidebarWorking()).Style(style.FontSize(11), style.TextColor(theme.Cyan))
 										}
 									})
 									item.OnClick(func() {

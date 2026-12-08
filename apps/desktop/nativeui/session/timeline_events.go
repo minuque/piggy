@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/pig-agent/pig/apps/desktop/locales"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/gateway"
 )
 
@@ -99,7 +100,7 @@ func buildSystemTimelineRow(it gateway.TranscriptItem) (TimelineRow, bool) {
 		prevRef := parsePreviousModel(ev.Previous)
 		prev := formatModelLabel(prevRef)
 		row.Role = "event"
-		row.EventTitle = "切换模型"
+		row.EventTitle = locales.EventModelChange()
 		if prev != "" && prev != cur {
 			row.EventDetail = prev + " → " + cur
 		} else {
@@ -118,7 +119,7 @@ func buildSystemTimelineRow(it gateway.TranscriptItem) (TimelineRow, bool) {
 		}
 		prev := parsePreviousString(ev.Previous)
 		row.Role = "event"
-		row.EventTitle = "思考档位"
+		row.EventTitle = locales.EventThinking()
 		if prev != "" && prev != cur {
 			row.EventDetail = prev + " → " + cur
 		} else {
@@ -132,14 +133,14 @@ func buildSystemTimelineRow(it gateway.TranscriptItem) (TimelineRow, bool) {
 
 	case "compaction":
 		row.Role = "event"
-		row.EventTitle = "已压缩上下文"
+		row.EventTitle = locales.EventCompacted()
 		row.EventDetail = formatTokenCountShort(ev.TokensBefore)
 		row.EventBody = strings.TrimSpace(ev.Summary)
 		return row, true
 
 	case "branch_summary":
 		row.Role = "event"
-		row.EventTitle = "分支摘要"
+		row.EventTitle = locales.EventBranchSummary()
 		row.EventBody = strings.TrimSpace(ev.Summary)
 		if row.EventBody != "" {
 			row.EventDetail = FirstLine(row.EventBody)
@@ -149,7 +150,7 @@ func buildSystemTimelineRow(it gateway.TranscriptItem) (TimelineRow, bool) {
 	case "compaction_failed":
 		row.Role = "event"
 		row.EventLevel = "error"
-		row.EventTitle = "压缩上下文失败"
+		row.EventTitle = locales.EventCompactFailed()
 		row.EventBody = strings.TrimSpace(ev.ErrorMessage)
 		if row.EventBody != "" {
 			row.EventDetail = FirstLine(row.EventBody)
@@ -167,9 +168,9 @@ func buildSystemTimelineRow(it gateway.TranscriptItem) (TimelineRow, bool) {
 		}
 		row.Role = "alert"
 		row.EventLevel = level
-		row.EventTitle = "扩展通知"
+		row.EventTitle = locales.EventExtNotice()
 		if level == "error" {
-			row.EventTitle = "扩展错误"
+			row.EventTitle = locales.EventExtError()
 		}
 		row.EventDetail = FirstLine(msg)
 		row.EventBody = msg
@@ -183,14 +184,14 @@ func buildSystemTimelineRow(it gateway.TranscriptItem) (TimelineRow, bool) {
 		}
 		title := strings.TrimSpace(ev.CustomType)
 		if title == "" {
-			title = "扩展消息"
+			title = locales.EventExtMessage()
 		}
 		row.Role = "extension"
 		row.EventTitle = title
 		if body != "" {
 			row.EventDetail = FirstLine(body)
 		} else if len(imgs) > 0 {
-			row.EventDetail = fmt.Sprintf("%d 张图片", len(imgs))
+			row.EventDetail = locales.EventImages(len(imgs))
 		}
 		row.EventBody = body
 		row.Images = imgs

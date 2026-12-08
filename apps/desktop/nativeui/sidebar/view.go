@@ -1,12 +1,12 @@
 package sidebar
 
 import (
-	"fmt"
 	"strings"
 	"time"
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/pig-agent/pig/apps/desktop/locales"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/session"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/theme"
 )
@@ -45,22 +45,22 @@ func View(st *State, hub *session.Hub, act Actions) {
 					func() string { return "filter" },
 					func() string {
 						if n := st.ScopeFilterCount.Get(); n > 0 {
-							return fmt.Sprintf("按项目筛选（已选 %d）", n)
+							return locales.SidebarFilterCount(n)
 						}
-						return "按项目筛选"
+						return locales.SidebarFilter()
 					},
 					func() bool { return st.ScopeFilterCount.Get() > 0 },
 				).Key("scope-filter").OnClick(func() {
 					st.ScopeMenuOpen.Set(!st.ScopeMenuOpen.Peek())
 				})
-				theme.IconButton("search", "搜索会话").Key("open-search").OnClick(func() {
+				theme.IconButton("search", locales.SidebarSearch()).Key("open-search").OnClick(func() {
 					st.SearchModalOpen.Set(true)
 					st.SearchSelectedIdx.Set(0)
 				})
-				theme.IconButton("square-pen", "新会话").Key("new-session").OnClick(func() {
+				theme.IconButton("square-pen", locales.NewSession()).Key("new-session").OnClick(func() {
 					hub.CreateSession("")
 				})
-			}).Label("会话").Style(style.Width(style.Fill))
+			}).Label(locales.SidebarSessions()).Style(style.Width(style.Fill))
 		})
 		ui.Popover(filterBtn, st.ScopeMenuOpen, func(panel ui.Element) {
 			viewScopeMenu(st, hub)
@@ -74,13 +74,13 @@ func View(st *State, hub *session.Hub, act Actions) {
 					hub.RenameSession(id, name)
 				}
 				ui.TextInput(st.RenameDraft).
-					Placeholder("输入新名称…").
+					Placeholder(locales.RenamePlaceholder()).
 					OnSubmit(commit).
 					Key("rename-input").
 					Style(style.Grow(1)).
 					AutoFocus()
-				ui.PrimaryButton("保存").Style(style.Padding(3, 8)).OnClick(commit)
-				ui.Button("取消").Style(style.Padding(3, 6)).OnClick(func() {
+				ui.PrimaryButton(locales.CommonSave()).Style(style.Padding(3, 8)).OnClick(commit)
+				ui.Button(locales.CommonCancel()).Style(style.Padding(3, 6)).OnClick(func() {
 					st.RenamingSessionID.Set("")
 				})
 			})
@@ -95,8 +95,8 @@ func View(st *State, hub *session.Hub, act Actions) {
 				style.BorderColor(theme.BorderSubtle),
 				style.BorderWidth(1, 0, 1, 0),
 			).Children(func() {
-				ui.Text("确认删除该会话？").Style(style.FontSize(12), style.TextColor(theme.DangerSolid), style.Grow(1))
-				ui.Button("删除").Key("confirm-delete").Style(
+				ui.Text(locales.SidebarConfirmDelete()).Style(style.FontSize(12), style.TextColor(theme.DangerSolid), style.Grow(1))
+				ui.Button(locales.CommonDelete()).Key("confirm-delete").Style(
 					style.Background(theme.DangerSolid),
 					style.TextColor(style.Palette.AccentText),
 					style.Padding(2, 8),
@@ -108,7 +108,7 @@ func View(st *State, hub *session.Hub, act Actions) {
 						act.DeleteSession(id)
 					}
 				})
-				ui.Button("取消").Key("cancel-delete").Style(style.Padding(2, 6), style.FontSize(11.5)).OnClick(func() {
+				ui.Button(locales.CommonCancel()).Key("cancel-delete").Style(style.Padding(2, 6), style.FontSize(11.5)).OnClick(func() {
 					st.PendingDeleteID.Set("")
 				})
 			})
@@ -118,15 +118,15 @@ func View(st *State, hub *session.Hub, act Actions) {
 			ui.Column().Style(style.Grow(1), style.Width(style.Fill), style.Padding(24, 14), style.Gap(8), style.Align(style.Center)).Children(func() {
 				ui.Text(func() string {
 					if st.ConnectingSig.Get() {
-						return "正在连接网关…"
+						return locales.SidebarConnectingGateway()
 					}
 					if st.RootCountSig.Get() > 0 {
-						return "都整理好了"
+						return locales.SidebarAllSettled()
 					}
-					return "暂无会话"
+					return locales.SidebarEmpty()
 				}).Style(style.FontSize(13), style.TextColor(style.Palette.TextMuted))
 				ui.Show(func() bool { return !st.ConnectingSig.Get() }, func() {
-					ui.Button("新建会话").Key("empty-new-session").Style(style.Padding(4, 12)).OnClick(func() {
+					ui.Button(locales.CreateSession()).Key("empty-new-session").Style(style.Padding(4, 12)).OnClick(func() {
 						hub.CreateSession("")
 					})
 				})
@@ -142,7 +142,7 @@ func View(st *State, hub *session.Hub, act Actions) {
 				Header(func(row RowItem) bool { return row.Kind == "header" }).
 				RowLabel(func(row RowItem) string {
 					if row.Kind == "header" {
-						return row.Label
+						return headerLabel(row)
 					}
 					return row.Title
 				}).
@@ -171,9 +171,9 @@ func View(st *State, hub *session.Hub, act Actions) {
 func viewScopeMenu(st *State, hub *session.Hub) {
 	ui.Column().Style(style.Width(240), style.MaxHeight(300), style.Padding(8), style.Gap(4)).Children(func() {
 		ui.Row().Style(style.Align(style.Center), style.Padding(2, 4)).Children(func() {
-			ui.Text("按项目筛选").Style(style.FontSize(12), style.FontWeight(600), style.Grow(1))
+			ui.Text(locales.SidebarFilter()).Style(style.FontSize(12), style.FontWeight(600), style.Grow(1))
 			ui.Show(func() bool { return st.ScopeFilterCount.Get() > 0 }, func() {
-				ui.Button("全部显示").Key("scope-clear-all").Style(style.Padding(1, 6), style.FontSize(11)).OnClick(func() {
+				ui.Button(locales.SidebarShowAll()).Key("scope-clear-all").Style(style.Padding(1, 6), style.FontSize(11)).OnClick(func() {
 					st.ClearScope(hub)
 				})
 			})
@@ -184,9 +184,6 @@ func viewScopeMenu(st *State, hub *session.Hub) {
 					st.SessionsRev.Get()
 					opts := ProjectFilterOptions(hub)
 					for _, proj := range opts {
-						if proj == "全部项目" {
-							continue
-						}
 						name := proj
 						isChecked := func() bool {
 							st.ScopeRev.Get()
@@ -259,16 +256,16 @@ func viewGroupHeader(st *State, hub *session.Hub, row RowItem) {
 		} else {
 			theme.Glyph("pin", 14, style.Palette.TextMuted)
 		}
-		ui.Text(row.Label).Style(style.FontSize(12), style.FontWeight(500), style.TextColor(style.Palette.TextMuted), style.MaxLines(1), style.Grow(1))
+		ui.Text(headerLabel(row)).Style(style.FontSize(12), style.FontWeight(500), style.TextColor(style.Palette.TextMuted), style.MaxLines(1), style.Grow(1))
 		if !row.Project || row.Cwd == "" {
 			ui.Textf("%d", row.Count).Style(style.FontSize(11.5), style.TextColor(style.Palette.TextMuted))
 			return
 		}
 		ui.Toolbar(func() {
-			rowAction("plus", "在 "+row.Label+" 新建会话").Key("new-in:" + row.Cwd).OnClick(func() {
+			rowAction("plus", locales.SidebarNewSessionIn(row.Label)).Key("new-in:" + row.Cwd).OnClick(func() {
 				hub.CreateSession(row.Cwd)
 			})
-		}).Label("项目操作").Style(style.Padding(0), style.NoShrink(true))
+		}).Label(locales.SidebarProjectActions()).Style(style.Padding(0), style.NoShrink(true))
 	})
 }
 
@@ -287,13 +284,13 @@ func shortAge(tsMs int64, now time.Time) string {
 	d := max(now.Sub(at), 0)
 	switch {
 	case d < time.Minute:
-		return "刚刚"
+		return locales.AgeNow()
 	case d < time.Hour:
-		return fmt.Sprintf("%d 分钟", int(d.Minutes()))
+		return locales.AgeMinutes(int(d.Minutes()))
 	case d < 24*time.Hour:
-		return fmt.Sprintf("%d 小时", int(d.Hours()))
+		return locales.AgeHours(int(d.Hours()))
 	case d < 7*24*time.Hour:
-		return fmt.Sprintf("%d 天", int(d.Hours()/24))
+		return locales.AgeDays(int(d.Hours() / 24))
 	case at.Year() == now.Year():
 		return at.Format("01-02")
 	default:
@@ -317,31 +314,31 @@ func viewSessionCard(st *State, hub *session.Hub, item RowItem) {
 	).OnHover(hovered.Set)
 
 	row.ContextMenu(func(m *ui.Menu) {
-		pinText := "置顶"
+		pinText := locales.SidebarPin()
 		if item.Pinned {
-			pinText = "取消置顶"
+			pinText = locales.SidebarUnpin()
 		}
 		m.Item(pinText).OnClick(func() {
 			st.TogglePinned(s.ID, hub)
 		})
-		m.Item("重命名").OnClick(func() {
+		m.Item(locales.CommonRename()).OnClick(func() {
 			st.RenamingSessionID.Set(s.ID)
 			st.RenameDraft.Set(item.Title)
 		})
-		m.Item("标记完成").OnClick(func() {
+		m.Item(locales.SidebarSettle()).OnClick(func() {
 			hub.ToggleArchiveSession(s.ID)
 		})
 		if children := hub.ChildSessionsOf(s.ID); len(children) > 0 {
 			m.Separator()
 			for _, ch := range children {
 				childID := ch.ID
-				m.Item("子会话：" + hub.SessionTitle(ch)).OnClick(func() {
+				m.Item(locales.SidebarChildSession(hub.SessionTitle(ch))).OnClick(func() {
 					hub.SelectSession(childID)
 				})
 			}
 		}
 		m.Separator()
-		m.Item("删除会话").Danger().OnClick(func() {
+		m.Item(locales.SidebarDeleteSession()).Danger().OnClick(func() {
 			st.PendingDeleteID.Set(s.ID)
 		})
 	})
@@ -374,15 +371,15 @@ func viewSessionCard(st *State, hub *session.Hub, item RowItem) {
 		)
 		switch {
 		case item.Awaiting:
-			ui.Text("等你回答").Style(style.FontSize(11), style.TextColor(style.Palette.Warning), style.FontWeight(500))
+			ui.Text(locales.SidebarAwaiting()).Style(style.FontSize(11), style.TextColor(style.Palette.Warning), style.FontWeight(500))
 		default:
 			showSettle := func() bool { return !item.Running && (isActive() || hovered.Get()) }
 			ui.Show(showSettle, func() {
 				ui.Toolbar(func() {
-					rowAction("check", "标记完成").Key("settle:" + s.ID).OnClick(func() {
+					rowAction("check", locales.SidebarSettle()).Key("settle:" + s.ID).OnClick(func() {
 						hub.ToggleArchiveSession(s.ID)
 					})
-				}).Label("会话操作").Style(style.Padding(0), style.NoShrink(true))
+				}).Label(locales.SidebarSessionActions()).Style(style.Padding(0), style.NoShrink(true))
 			}, func() {
 				switch {
 				case item.ChildCount > 0:
@@ -401,4 +398,11 @@ func viewSessionCard(st *State, hub *session.Hub, item RowItem) {
 			})
 		}
 	})
+}
+
+func headerLabel(row RowItem) string {
+	if row.Project {
+		return row.Label
+	}
+	return locales.SidebarPinned()
 }

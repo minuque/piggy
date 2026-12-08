@@ -5,6 +5,7 @@ import (
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/pig-agent/pig/apps/desktop/locales"
 )
 
 const (
@@ -64,9 +65,9 @@ func copyIconButton(size, pad float32, onCopy func()) ui.Element {
 	})
 	labelFn := func() string {
 		if copied.Get() {
-			return "已复制"
+			return locales.Copied()
 		}
-		return "复制"
+		return locales.CommonCopy()
 	}
 	b := ui.Button("").
 		Label(labelFn).

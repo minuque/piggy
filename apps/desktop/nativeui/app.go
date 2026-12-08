@@ -7,6 +7,7 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/pig-agent/pig/apps/desktop/locales"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/board"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/composer"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/gateway"
@@ -83,7 +84,7 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 		noticeText:       ui.NewSignal(""),
 		noticeKind:       ui.NewSignal(""),
 		connError:        ui.NewSignal(""),
-		headerTitle:      ui.NewSignal("未选择会话"),
+		headerTitle:      ui.NewSignal(locales.NoSessionSelected()),
 		headerCwd:        ui.NewSignal(""),
 		activeSessionID:  ui.NewSignal(""),
 		phase:            ui.NewSignal("idle"),
@@ -195,7 +196,7 @@ func (w *Workbench) syncThemePrefs() {
 }
 
 func (w *Workbench) syncHeader() {
-	title := "未选择会话"
+	title := locales.NoSessionSelected()
 	if w.hub.Transcript != nil && w.hub.Transcript.Snapshot.Name != "" {
 		title = w.hub.Transcript.Snapshot.Name
 	} else {
@@ -233,6 +234,13 @@ func (w *Workbench) AttachWindow(win *mygo.Window) {
 	if w.syncTelemetry != nil {
 		w.syncTelemetry()
 	}
+	mygo.App.OnLocaleChanged(func(string) {
+		w.sidebar.Rebuild(w.hub)
+		if w.transcript != nil {
+			w.transcript.SyncRows(w.hub)
+		}
+		w.syncHubState()
+	})
 }
 
 func (w *Workbench) RequestCloseConfirm() {
@@ -461,7 +469,7 @@ func (w *Workbench) viewFrame() {
 		ui.Show(sb.Open, func() {
 			var dragging bool
 			var lastX float32
-			ui.Box().Key("sidebar-resize").Label("调整侧栏宽度").Style(
+			ui.Box().Key("sidebar-resize").Label(locales.SidebarResize()).Style(
 				style.Position(style.Absolute),
 				style.Left(func() style.Length { return style.Px(framePad + sb.Width.Get()) }),
 				style.Top(0),
@@ -500,15 +508,15 @@ func (w *Workbench) viewFrame() {
 				func() string { return "sidebar" },
 				func() string {
 					if sb.Open.Get() {
-						return "收起侧栏"
+						return locales.SidebarCollapse()
 					}
-					return "展开侧栏"
+					return locales.SidebarExpand()
 				},
 				nil,
 			).Key("toggle-sidebar").OnClick(func() {
 				sb.Open.Set(!sb.Open.Peek())
 			})
-		}).Key("sidebar-toggle").Label("侧栏").Style(
+		}).Key("sidebar-toggle").Label(locales.SidebarLabel()).Style(
 			style.Position(style.Absolute),
 			style.Left(func() style.Length { return style.Px(w.toggleLeft(bar.Get())) }),
 			style.Top(framePad+panelBorder),

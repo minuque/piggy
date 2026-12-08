@@ -1,12 +1,12 @@
 package onboarding
 
 import (
-	"fmt"
 	"strings"
 
 	"github.com/egoist/mygo"
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/pig-agent/pig/apps/desktop/locales"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/theme"
 )
 
@@ -30,13 +30,13 @@ func View(st *State, act Actions) {
 			s.BorderColor(s.Palette.Border),
 			s.BorderWidth(0, 0, 1, 0),
 		).DragWindow().Children(func() {
-			ui.Text("pig · 本机运行环境检查").Style(s.FontSize(14), s.FontWeight(600))
+			ui.Text(locales.OnboardingTitleBar()).Style(s.FontSize(14), s.FontWeight(600))
 			ui.Spacer()
 			ui.Button(func() string {
 				if c.Theme().Dark {
-					return "亮色"
+					return locales.OnboardingThemeLight()
 				}
-				return "暗色"
+				return locales.OnboardingThemeDark()
 			}).Key("setup-theme").Style(s.Padding(4, 8)).OnClick(func() {
 				if act.ToggleTheme != nil {
 					act.ToggleTheme(c.Theme().Dark)
@@ -48,8 +48,8 @@ func View(st *State, act Actions) {
 		ui.ScrollView().Style(s.Grow(1), s.Width(s.Fill)).Children(func() {
 			ui.Column().Style(s.MaxWidth(760), s.Width(s.Fill), s.Margin(s.AutoMargin), s.Padding(24, 24), s.Gap(16)).Children(func() {
 				ui.Column().Style(s.Gap(6)).Children(func() {
-					ui.Text("首次启动环境准备").Style(s.FontSize(22), s.FontWeight(600))
-					ui.Text("pig 直接复用本机 Node.js 与 Pi CLI 会话资产，不绑定云端也不自带私有工具链。").
+					ui.Text(locales.OnboardingHeading()).Style(s.FontSize(22), s.FontWeight(600))
+					ui.Text(locales.OnboardingIntro()).
 						Style(s.FontSize(13.5), s.TextColor(s.Palette.TextMuted))
 				})
 
@@ -63,10 +63,10 @@ func View(st *State, act Actions) {
 					s.BorderColor(s.Palette.Border),
 				).Children(func() {
 					ui.Row().Style(s.Align(s.Center), s.Gap(8)).Children(func() {
-						ui.Text("检测项").Style(s.FontSize(14), s.FontWeight(600))
+						ui.Text(locales.OnboardingChecks()).Style(s.FontSize(14), s.FontWeight(600))
 						ui.Spacer()
-						ui.Segmented(st.MirrorIdx, "官方源", "国内镜像").Key("setup-mirror")
-						ui.Button("重新检测").Key("setup-recheck").Disabled(func() bool {
+						ui.Segmented(st.MirrorIdx, locales.OnboardingMirrorOfficial(), locales.OnboardingMirrorChina()).Key("setup-mirror")
+						ui.Button(locales.OnboardingRecheck()).Key("setup-recheck").Disabled(func() bool {
 							return st.Status.Get().Installing
 						}).Style(s.Padding(4, 10)).OnClick(func() {
 							if act.Port != nil {
@@ -85,10 +85,10 @@ func View(st *State, act Actions) {
 						for _, chk := range rt.Checks {
 							item := chk
 							dot := theme.DangerSolid
-							badge := "缺失"
+							badge := locales.OnboardingMissing()
 							if item.OK {
 								dot = s.Palette.Success
-								badge = "就绪"
+								badge = locales.OnboardingReady()
 							}
 							ui.Row().Key("chk:"+item.ID).Style(
 								s.Width(s.Fill),
@@ -110,9 +110,9 @@ func View(st *State, act Actions) {
 								ui.Text(badge).Style(s.FontSize(12), s.TextColor(dot), s.FontWeight(600))
 								if !item.OK {
 									if cmdText := rt.Commands[item.ID]; cmdText != "" {
-										ui.Button("复制命令").Key("copy-cmd:" + item.ID).Style(s.Padding(3, 8)).OnClick(func() {
+										ui.Button(locales.OnboardingCopyCommand()).Key("copy-cmd:" + item.ID).Style(s.Padding(3, 8)).OnClick(func() {
 											mygo.Clipboard.WriteText(cmdText)
-											st.CopyHint.Set("已复制 " + item.ID + " 安装命令")
+											st.CopyHint.Set(locales.OnboardingCopiedCommand(item.ID))
 										})
 									}
 								}
@@ -134,10 +134,10 @@ func View(st *State, act Actions) {
 						ui.Show(func() bool { return st.Status.Get().Installing }, func() {
 							ui.Text(func() string {
 								rt := st.Status.Get()
-								return fmt.Sprintf("正在安装 %s（%d%%）…", rt.ActiveTarget, rt.Progress)
+								return locales.OnboardingInstalling(rt.ActiveTarget, rt.Progress)
 							}).Style(s.FontSize(12.5), s.TextColor(theme.Cyan))
 							ui.Spacer()
-							ui.Button("取消安装").Key("setup-cancel").Style(s.Padding(5, 12)).OnClick(func() {
+							ui.Button(locales.OnboardingCancelInstall()).Key("setup-cancel").Style(s.Padding(5, 12)).OnClick(func() {
 								if act.Port != nil {
 									act.Port.Cancel()
 								}
@@ -145,7 +145,7 @@ func View(st *State, act Actions) {
 						}, func() {
 							ui.Spacer()
 							ui.Show(func() bool { return !st.Status.Get().OK }, func() {
-								ui.PrimaryButton("一键安装缺失组件").Key("setup-install").Style(s.Padding(6, 16)).OnClick(func() {
+								ui.PrimaryButton(locales.OnboardingInstallMissing()).Key("setup-install").Style(s.Padding(6, 16)).OnClick(func() {
 									if act.Port != nil {
 										mirror := "official"
 										if st.MirrorIdx.Peek() == 1 {
@@ -161,13 +161,13 @@ func View(st *State, act Actions) {
 								})
 							})
 							ui.Show(func() bool { return st.Status.Get().OK }, func() {
-								ui.PrimaryButton("启动工作台").Key("setup-launch").Style(s.Padding(6, 16)).OnClick(func() {
+								ui.PrimaryButton(locales.OnboardingLaunch()).Key("setup-launch").Style(s.Padding(6, 16)).OnClick(func() {
 									if act.Port != nil {
 										go func() {
 											if err := act.Port.Launch(); err != nil {
 												if act.RunUI != nil {
 													act.RunUI(func() {
-														st.LaunchErr.Set("启动失败：" + err.Error())
+														st.LaunchErr.Set(locales.OnboardingLaunchFailed(err.Error()))
 													})
 												}
 											}
@@ -189,7 +189,7 @@ func View(st *State, act Actions) {
 						s.BorderWidth(1),
 						s.BorderColor(theme.BorderSubtle),
 					).Children(func() {
-						ui.Text("安装日志").Style(s.FontSize(12), s.FontWeight(600), s.TextColor(s.Palette.TextMuted))
+						ui.Text(locales.OnboardingLog()).Style(s.FontSize(12), s.FontWeight(600), s.TextColor(s.Palette.TextMuted))
 						ui.Text(func() string {
 							logs := st.Status.Get().Logs
 							var lines strings.Builder

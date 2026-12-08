@@ -7,7 +7,10 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
+	"github.com/pig-agent/pig/apps/desktop/locales"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/gateway"
 )
 
@@ -41,26 +44,26 @@ func toolVerb(variant, toolName string, live bool) string {
 	if live {
 		switch variant {
 		case "command":
-			return "正在运行"
+			return locales.ToolRunning()
 		case "read":
-			return "正在读"
+			return locales.ToolReading()
 		case "edit":
-			return "正在编辑"
+			return locales.ToolEditing()
 		case "search":
-			return "正在搜索"
+			return locales.ToolSearching()
 		default:
-			return "正在执行 " + toolName
+			return locales.ToolRunningNamed(toolName)
 		}
 	}
 	switch variant {
 	case "command":
-		return "运行"
+		return locales.ToolRan()
 	case "read":
-		return "读"
+		return locales.ToolRead()
 	case "edit":
-		return "编辑"
+		return locales.ToolEdited()
 	case "search":
-		return "搜索"
+		return locales.ToolSearched()
 	default:
 		return toolName
 	}
@@ -434,36 +437,36 @@ func formatToolSummaryLabel(steps []ToolStep, aborted, live bool) (string, strin
 		}
 		switch key {
 		case "command":
-			parts = append(parts, fmt.Sprintf("运行%d条命令", n))
+			parts = append(parts, locales.SummaryCommands(n))
 		case "edit":
-			parts = append(parts, fmt.Sprintf("编辑%d个文件", n))
+			parts = append(parts, locales.SummaryEdits(n))
 		case "read":
-			parts = append(parts, fmt.Sprintf("读%d次文件", n))
+			parts = append(parts, locales.SummaryReads(n))
 		case "search":
-			parts = append(parts, fmt.Sprintf("搜索%d次", n))
+			parts = append(parts, locales.SummarySearches(n))
 		case "tool":
-			parts = append(parts, fmt.Sprintf("调用%d次工具", n))
+			parts = append(parts, locales.SummaryTools(n))
 		}
 	}
 	var summary string
 	if aborted {
 		if len(parts) > 0 {
-			summary = "已停止 · " + strings.Join(parts, "，")
+			summary = locales.StoppedWith(strings.Join(parts, locales.ListSeparator()))
 		} else {
-			summary = "已停止"
+			summary = locales.Stopped()
 		}
 	} else if len(parts) > 0 {
-		summary = strings.Join(parts, "，")
+		summary = upperFirst(strings.Join(parts, locales.ListSeparator()))
 	} else if hasThinking {
 		if thinkingStreaming || live {
-			summary = "正在思考"
+			summary = locales.ThinkingNow()
 		} else {
-			summary = "思考过程"
+			summary = locales.ThinkingProcess()
 		}
 	} else if live {
-		summary = "正在处理"
+		summary = locales.Processing()
 	} else {
-		summary = "已完成步骤"
+		summary = locales.StepsDone()
 	}
 
 	runningLabel := ""
@@ -471,9 +474,9 @@ func formatToolSummaryLabel(steps []ToolStep, aborted, live bool) (string, strin
 		rt := runningTools[0]
 		runningLabel = strings.TrimSpace(rt.LiveVerb + " " + rt.Target)
 	} else if len(runningTools) > 1 {
-		runningLabel = fmt.Sprintf("正在并行执行%d项工具", len(runningTools))
+		runningLabel = locales.ToolsParallel(len(runningTools))
 	} else if thinkingStreaming {
-		runningLabel = "正在思考…"
+		runningLabel = locales.ThinkingInProgress()
 	}
 	return summary, runningLabel
 }
@@ -489,13 +492,13 @@ func FormatRelativeTime(tsMs int64, now time.Time) string {
 	}
 	switch {
 	case diff < 45*time.Second:
-		return "刚刚"
+		return locales.TimeJustNow()
 	case diff < time.Hour:
-		return fmt.Sprintf("%d 分钟前", int(diff.Minutes()))
+		return locales.MinutesAgo(int(diff.Minutes()))
 	case diff < 24*time.Hour:
-		return fmt.Sprintf("%d 小时前", int(diff.Hours()))
+		return locales.HoursAgo(int(diff.Hours()))
 	case diff < 48*time.Hour:
-		return "昨天 " + t.Format("15:04")
+		return locales.YesterdayAt(t.Format("15:04"))
 	default:
 		return t.Format("01-02 15:04")
 	}
@@ -515,4 +518,9 @@ func FormatDurationShort(ms int64) string {
 		return fmt.Sprintf("%dm", minPart)
 	}
 	return fmt.Sprintf("%dm%ds", minPart, rem)
+}
+
+func upperFirst(s string) string {
+	r, n := utf8.DecodeRuneInString(s)
+	return string(unicode.ToUpper(r)) + s[n:]
 }

@@ -5,6 +5,7 @@ import (
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/pig-agent/pig/apps/desktop/locales"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/session"
 )
 
@@ -18,11 +19,11 @@ func viewPi(st *State, hub *session.Hub) {
 				ui.Text(file).Style(s.FontSize(11.5), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
 			}
 		}
-		group("Pi 核心运行设置", trailing, []func(){
+		group(locales.PiCoreSettings(), trailing, []func(){
 			func() {
-				row("row-pi-compact", "自动上下文压缩", "接近上下文窗口阈值时自动总结旧消息", func() {
+				row("row-pi-compact", locales.PiAutoCompact(), locales.PiAutoCompactDesc(), func() {
 					en := ui.NewSignal(st.Pi.Compaction.Enabled)
-					ui.Switch(en, "").Key("pi-compact").Label("自动上下文压缩").OnChange(func() {
+					ui.Switch(en, "").Key("pi-compact").Label(locales.PiAutoCompact()).OnChange(func() {
 						v := en.Peek()
 						st.Pi.Compaction.Enabled = v
 						st.PatchPiSettings(hub, map[string]any{"compaction": map[string]any{"enabled": v}})
@@ -30,7 +31,7 @@ func viewPi(st *State, hub *session.Hub) {
 				})
 			},
 			func() {
-				row("row-pi-transport", "传输协议", "与模型接口通信的传输通道", func() {
+				row("row-pi-transport", locales.PiTransport(), locales.PiTransportDesc(), func() {
 					initTr := st.Pi.Transport
 					if initTr == "" {
 						initTr = "auto"
@@ -45,7 +46,7 @@ func viewPi(st *State, hub *session.Hub) {
 				})
 			},
 			func() {
-				row("row-pi-steer", "插队模式", "回复进行中连续插队消息的投递方式", func() {
+				row("row-pi-steer", locales.PiSteerMode(), locales.PiSteerModeDesc(), func() {
 					initSm := st.Pi.SteeringMode
 					if initSm == "" {
 						initSm = "one-at-a-time"
@@ -60,9 +61,9 @@ func viewPi(st *State, hub *session.Hub) {
 				})
 			},
 			func() {
-				row("row-pi-hide-think", "隐藏思考块", "默认不在会话里展开模型思考内容", func() {
+				row("row-pi-hide-think", locales.PiHideThinking(), locales.PiHideThinkingDesc(), func() {
 					hide := ui.NewSignal(st.Pi.HideThinkingBlock)
-					ui.Switch(hide, "").Key("pi-hide-think").Label("隐藏思考块").OnChange(func() {
+					ui.Switch(hide, "").Key("pi-hide-think").Label(locales.PiHideThinking()).OnChange(func() {
 						v := hide.Peek()
 						st.Pi.HideThinkingBlock = v
 						st.PatchPiSettings(hub, map[string]any{"hideThinkingBlock": v})
@@ -70,12 +71,12 @@ func viewPi(st *State, hub *session.Hub) {
 				})
 			},
 			func() {
-				row("row-pi-proxy", "HTTP 代理", "模型请求经过的代理地址，留空不使用", func() {
+				row("row-pi-proxy", locales.PiProxy(), locales.PiProxyDesc(), func() {
 					ui.TextInput(st.PiProxySig).
 						Placeholder("http://127.0.0.1:7890").
 						Key("pi-proxy").
 						Style(s.Width(240))
-					ui.Button("保存").Key("pi-proxy-save").OnClick(func() {
+					ui.Button(locales.CommonSave()).Key("pi-proxy-save").OnClick(func() {
 						val := strings.TrimSpace(st.PiProxySig.Peek())
 						st.Pi.HTTPProxy = val
 						var patchVal any = val

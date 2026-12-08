@@ -3,6 +3,7 @@ package theme
 import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/pig-agent/pig/apps/desktop/locales"
 )
 
 type WindowActions struct {
@@ -25,9 +26,9 @@ func WindowControls(w *WindowActions) {
 		if w.AlwaysOnTop != nil {
 			pinLabel := func() string {
 				if w.AlwaysOnTop.Get() {
-					return "取消置顶"
+					return locales.WindowUnpin()
 				}
-				return "窗口置顶"
+				return locales.WindowPin()
 			}
 			pinBtn := ui.Toggle(w.AlwaysOnTop, "").
 				Key("window-pin").
@@ -75,20 +76,20 @@ func WindowControls(w *WindowActions) {
 		}
 
 		if w.ShowFrameControls {
-			IconButton("minus", "最小化").Key("window-minimize").OnClick(func() {
+			IconButton("minus", locales.WindowMinimize()).Key("window-minimize").OnClick(func() {
 				if w.Minimize != nil {
 					w.Minimize()
 				}
 			})
-			IconButton("square", "最大化").Key("window-maximize").OnClick(func() {
+			IconButton("square", locales.WindowMaximize()).Key("window-maximize").OnClick(func() {
 				if w.ToggleMaximize != nil {
 					w.ToggleMaximize()
 				}
 			})
 			closeBtn := ui.Button("").
 				Key("window-close").
-				Label("关闭窗口").
-				Tooltip("关闭窗口").
+				Label(locales.WindowClose()).
+				Tooltip(locales.WindowClose()).
 				Style(
 					s.Padding(iconButtonPad),
 					s.Hover(s.Background(DangerSolid)),
@@ -103,5 +104,5 @@ func WindowControls(w *WindowActions) {
 				StillGlyphFor(closeBtn, "x", 18, s.Palette.TextMuted, s.Palette.AccentText)
 			})
 		}
-	}).Label("窗口").Style(s.Padding(0), s.NoShrink(true))
+	}).Label(locales.WindowControls()).Style(s.Padding(0), s.NoShrink(true))
 }

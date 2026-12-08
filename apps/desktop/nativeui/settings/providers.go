@@ -9,6 +9,7 @@ import (
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/pig-agent/pig/apps/desktop/locales"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/gateway"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/session"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/theme"
@@ -18,22 +19,22 @@ func viewProviders(st *State, hub *session.Hub) {
 	ui.Dynamic(func() {
 		st.DataRev.Get()
 		if len(st.Providers) == 0 {
-			group("供应商", nil, nil, "暂无供应商配置")
+			group(locales.ProvidersTitle(), nil, nil, locales.ProvidersEmpty())
 			return
 		}
 		for _, p := range st.Providers {
 			prov := p
 			trailing := func() {
-				badge, badgeColor := "未配置", s.Palette.TextMuted
+				badge, badgeColor := locales.ProviderNotConfigured(), s.Palette.TextMuted
 				if prov.Status.Configured {
-					badge, badgeColor = "已配置", s.Palette.Success
+					badge, badgeColor = locales.ProviderConfigured(), s.Palette.Success
 				}
 				if res, ok := st.ProviderTest[prov.ID]; ok && res != "" {
 					ui.Text(res).Style(s.FontSize(12), s.TextColor(theme.Cyan), s.MaxLines(1))
 				}
 				ui.Text(badge).Style(s.FontSize(12), s.TextColor(badgeColor), s.FontWeight(600))
 				if prov.Status.Configured {
-					ui.Button("测试连通性").Key("test:"+prov.ID).OnClick(func() {
+					ui.Button(locales.ProviderTest()).Key("test:" + prov.ID).OnClick(func() {
 						testProvider(st, hub, prov.ID)
 					})
 				}
@@ -49,28 +50,28 @@ func viewProviders(st *State, hub *session.Hub) {
 					row("pm:"+prov.ID+":"+model.ID, model.ID, "", func() {
 						isDefault := st.DefaultModel != nil && st.DefaultModel.Provider == prov.ID && st.DefaultModel.ID == model.ID
 						if isDefault {
-							ui.Text("默认").Style(s.FontSize(12), s.TextColor(s.Palette.Accent), s.FontWeight(600))
+							ui.Text(locales.ProviderDefault()).Style(s.FontSize(12), s.TextColor(s.Palette.Accent), s.FontWeight(600))
 						} else if prov.Status.Configured {
-							ui.Button("设为默认").Key("def:"+prov.ID+":"+model.ID).OnClick(func() {
+							ui.Button(locales.ProviderSetDefault()).Key("def:" + prov.ID + ":" + model.ID).OnClick(func() {
 								setDefaultModel(st, hub, prov.ID, model.ID)
 							})
 						}
 						en := ui.NewSignal(model.Enabled)
-						ui.Switch(en, "").Key("men:"+prov.ID+":"+model.ID).Label(model.ID).OnChange(func() {
+						ui.Switch(en, "").Key("men:" + prov.ID + ":" + model.ID).Label(model.ID).OnChange(func() {
 							setModelEnabled(st, hub, prov.ID, model.ID, en.Peek())
 						})
 					})
 				})
 			}
 			ui.Box().Key("prov:" + prov.ID).Style(s.Width(s.Fill)).Children(func() {
-				group(prov.Name, trailing, rows, "没有可用模型")
+				group(prov.Name, trailing, rows, locales.ProviderNoModels())
 			})
 		}
 	})
 }
 
 func testProvider(st *State, hub *session.Hub, id string) {
-	st.ProviderTest[id] = "测试中…"
+	st.ProviderTest[id] = locales.ProviderTesting()
 	st.bumpData()
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
@@ -79,11 +80,11 @@ func testProvider(st *State, hub *session.Hub, id string) {
 		err := hub.Client.DoJSON(ctx, http.MethodPost, "/api/v1/platform/providers/test", map[string]string{"providerId": id}, &res)
 		hub.RunUI(func() {
 			if err != nil {
-				st.ProviderTest[id] = "失败：" + err.Error()
+				st.ProviderTest[id] = locales.ProviderTestFailed(err.Error())
 			} else if res.OK {
-				st.ProviderTest[id] = fmt.Sprintf("正常 (%dms)", res.LatencyMs)
+				st.ProviderTest[id] = locales.ProviderTestOK(res.LatencyMs)
 			} else {
-				st.ProviderTest[id] = "失败：" + res.Message
+				st.ProviderTest[id] = locales.ProviderTestFailed(res.Message)
 			}
 			st.bumpData()
 		})
@@ -108,7 +109,7 @@ func setDefaultModel(st *State, hub *session.Hub, pid, mid string) {
 				return
 			}
 			st.DefaultModel = resp.DefaultModel
-			st.StatusMsg.Set("已更新默认模型：" + pid + "/" + mid)
+			st.StatusMsg.Set(locales.ProviderDefaultUpdated(pid + "/" + mid))
 			st.StatusError.Set(false)
 			st.bumpData()
 		})

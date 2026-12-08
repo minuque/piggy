@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/pig-agent/pig/apps/desktop/locales"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/gateway"
 )
 
@@ -72,7 +73,7 @@ func ExtensionBoard(req gateway.ExtensionUIRequest) *Board {
 				Header:   req.Title,
 				Question: req.Title,
 				Message:  req.Message,
-				Options:  []BoardOption{{Label: "拒绝"}, {Label: "允许"}},
+				Options:  []BoardOption{{Label: locales.BoardDeny()}, {Label: locales.BoardAllow()}},
 				Reply:    "none",
 			}},
 		}

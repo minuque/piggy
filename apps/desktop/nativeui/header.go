@@ -3,6 +3,7 @@ package nativeui
 import (
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/pig-agent/pig/apps/desktop/locales"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/theme"
 )
 
@@ -39,7 +40,7 @@ func (w *Workbench) viewHeader(slotW func() float32) {
 				style.Align(style.Center),
 			).Children(func() {
 				ui.Box().Style(style.Width(6), style.Height(6), style.Radius(3), style.Background(theme.Cyan))
-				ui.Text("生成中").Style(style.FontSize(11.5), style.TextColor(theme.Cyan), style.FontWeight(500))
+				ui.Text(locales.HeaderGenerating()).Style(style.FontSize(11.5), style.TextColor(theme.Cyan), style.FontWeight(500))
 			})
 		})
 
@@ -62,7 +63,7 @@ func (w *Workbench) viewBanners() {
 			style.BorderWidth(0, 0, 1, 0),
 		).Children(func() {
 			ui.Text(w.connError).Style(style.FontSize(12.5), style.TextColor(theme.DangerSolid), style.Grow(1))
-			theme.IconButton("rotate-cw", "重试").Key("banner-retry").OnClick(func() {
+			theme.IconButton("rotate-cw", locales.CommonRetry()).Key("banner-retry").OnClick(func() {
 				w.Start()
 			})
 		})
@@ -93,7 +94,7 @@ func (w *Workbench) viewBanners() {
 					return style.Palette.Text
 				}),
 			)
-			theme.IconButton("x", "关闭").Key("banner-close").OnClick(func() {
+			theme.IconButton("x", locales.CommonClose()).Key("banner-close").OnClick(func() {
 				w.noticeText.Set("")
 			})
 		})
@@ -103,16 +104,16 @@ func (w *Workbench) viewBanners() {
 func (w *Workbench) viewCloseConfirm() {
 	ui.AlertDialog(
 		w.closeConfirmOpen,
-		"关闭 pig？",
+		locales.QuitTitle(),
 		func() string {
 			if w.closeGuarded.Get() {
-				return "当前仍有运行中的会话回合，关闭窗口会中断正在进行的回复并退出 pig。"
+				return locales.QuitRunningMessage()
 			}
-			return "确认关闭窗口并退出 pig 吗？"
+			return locales.QuitMessage()
 		},
-		ui.AlertButton{Label: "取消"},
+		ui.AlertButton{Label: locales.CommonCancel()},
 		ui.AlertButton{
-			Label:       "关闭",
+			Label:       locales.CommonClose(),
 			Destructive: true,
 			OnClick: func() {
 				if w.forceClose != nil {

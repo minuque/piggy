@@ -6,6 +6,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/richtext"
+	"github.com/pig-agent/pig/apps/desktop/locales"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/session"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/theme"
 )
@@ -51,7 +52,7 @@ func viewMenuCard(ts *theme.ThemeState, st *State, hub *session.Hub) {
 				s.Radius(8),
 				s.Hover(s.Background(theme.HoverBg)),
 			)).
-			Label("补全建议")
+			Label(locales.ComposerSuggestions())
 		list.KeepFocus().Key("composer-menu")
 		list.Style(s.Width(s.Fill), s.MinHeight(0), s.Padding(0), s.Height(func() float32 {
 			return float32(min(len(st.MenuItems.Get()), 9)) * menuRowHeight

@@ -6,6 +6,7 @@ import { pathToFileURL } from "node:url"
 const MAX_LINES = 1000
 const MAX_NATIVEUI_GO_LINES = 600
 const PINNED_FIELDS = ["dependencies", "devDependencies", "optionalDependencies"]
+const GENERATED_GO = /^\/\/ Code generated .* DO NOT EDIT\.$/m
 const EXACT_VERSION = /^(?:\d+\.\d+\.\d+(?:-[\w.]+)?|workspace:.+|catalog:.*)$/
 
 /**
@@ -24,7 +25,11 @@ export function auditRepo({ files, read }) {
     }
     if (limit === 0) continue
 
-    const lines = read(file).split("\n").length
+    const text = read(file)
+
+    if (file.endsWith(".go") && GENERATED_GO.test(text)) continue
+
+    const lines = text.split("\n").length
 
     if (lines > limit) problems.push(`${file}: ${lines} 行，功能代码不超过 ${limit} 行，先拆分`)
   }
