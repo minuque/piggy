@@ -31,6 +31,8 @@ type Bucket struct {
 	AttachmentBatch   string
 	Attachments       []StagedAttachment
 	QueuedPrompts     []PendingPrompt
+	DraftModel        gateway.ModelRef
+	DraftThinking     string
 
 	Transcript      *TranscriptState
 	History         []gateway.TranscriptItem

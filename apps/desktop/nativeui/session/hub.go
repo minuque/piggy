@@ -45,6 +45,7 @@ type Hub struct {
 	Archives     map[string]int64
 	WorkspaceGit map[string]gateway.WorkspaceGit
 	Models       []gateway.ModelMetadata
+	DefaultModel gateway.ModelRef
 
 	Buckets          map[string]*Bucket
 	WatchedSessionID string

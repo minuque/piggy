@@ -165,15 +165,14 @@ func (s *State) SyncHub(ts *theme.ThemeState, hub *session.Hub, lockedByExt bool
 		s.QueueSig.Set(nil)
 	}
 
-	models := hub.AvailableModels()
-	hasPicker := len(models) > 0 && hub.Transcript != nil
+	model, curLevel, hasModel := hub.ActiveModel()
+	hasPicker := len(hub.AvailableModels()) > 0 && hasModel
 	s.HasModelPicker.Set(hasPicker)
 	if hasPicker {
-		s.CurrentModelSig.Set(hub.Transcript.Snapshot.Model)
+		s.CurrentModelSig.Set(model)
 		levels := hub.ThinkingOptionsForActive()
 		s.ThinkingLevelsSig.Set(levels)
-		curLevel := hub.Transcript.Snapshot.ThinkingLevel
-		if len(levels) > 0 && curLevel == "" {
+		if len(levels) > 0 && curLevel == "" && hub.Transcript != nil {
 			curLevel = levels[0]
 		}
 		s.CurrentThinkingSig.Set(curLevel)

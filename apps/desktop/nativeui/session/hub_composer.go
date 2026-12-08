@@ -169,7 +169,29 @@ func (h *Hub) ClearAttachments(discard bool) {
 	}
 }
 
+func (h *Hub) ActiveModel() (gateway.ModelRef, string, bool) {
+	if h.Transcript != nil {
+		return h.Transcript.Snapshot.Model, h.Transcript.Snapshot.ThinkingLevel, true
+	}
+	if !IsDraftSessionID(h.ActiveSessionID) {
+		return gateway.ModelRef{}, "", false
+	}
+	model, thinking := h.DefaultModel, ""
+	if b := h.PeekBucket(h.ActiveSessionID); b != nil {
+		if b.DraftModel.ID != "" {
+			model = b.DraftModel
+		}
+		thinking = b.DraftThinking
+	}
+	return model, thinking, model.ID != ""
+}
+
 func (h *Hub) SetModel(model gateway.ModelRef) {
+	if IsDraftSessionID(h.ActiveSessionID) {
+		h.Bucket(h.ActiveSessionID).DraftModel = model
+		h.emitStateChanged()
+		return
+	}
 	if h.ActiveSessionID == "" || h.Client == nil {
 		return
 	}
@@ -198,6 +220,11 @@ func (h *Hub) SetModel(model gateway.ModelRef) {
 }
 
 func (h *Hub) SetThinkingLevel(level string) {
+	if IsDraftSessionID(h.ActiveSessionID) {
+		h.Bucket(h.ActiveSessionID).DraftThinking = level
+		h.emitStateChanged()
+		return
+	}
 	if h.ActiveSessionID == "" || h.Client == nil {
 		return
 	}
@@ -332,10 +359,10 @@ func (h *Hub) AvailableModels() []gateway.ModelMetadata {
 }
 
 func (h *Hub) ThinkingOptionsForActive() []string {
-	if h.Transcript == nil {
+	cur, _, ok := h.ActiveModel()
+	if !ok {
 		return nil
 	}
-	cur := h.Transcript.Snapshot.Model
 	for _, m := range h.Models {
 		if m.Provider == cur.Provider && m.ID == cur.ID {
 			if len(m.SupportedThinkingLevels) > 0 {

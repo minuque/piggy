@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"slices"
 	"sync"
 	"testing"
 	"time"
@@ -500,6 +501,7 @@ type stubCreateClient struct {
 	promptAttempts int
 	modelAttempts  int
 	failNotAttach  bool
+	calls          []string
 }
 
 func (c *stubCreateClient) OnEvent(func(gateway.ServerEvent)) {}
@@ -547,6 +549,7 @@ func (c *stubCreateClient) AttachSession(_ context.Context, sessionID string, _ 
 func (c *stubCreateClient) Prompt(_ context.Context, sessionID, message, _ string) (*gateway.SessionSnapshot, error) {
 	c.mu.Lock()
 	c.promptAttempts++
+	c.calls = append(c.calls, "prompt")
 	fail := c.failNotAttach
 	c.mu.Unlock()
 	if fail {
@@ -563,6 +566,7 @@ func (c *stubCreateClient) Prompt(_ context.Context, sessionID, message, _ strin
 func (c *stubCreateClient) SetModel(_ context.Context, sessionID string, model gateway.ModelRef) (*gateway.SessionSnapshot, error) {
 	c.mu.Lock()
 	c.modelAttempts++
+	c.calls = append(c.calls, "model:"+model.ID)
 	fail := c.failNotAttach
 	c.mu.Unlock()
 	if fail {
@@ -704,5 +708,53 @@ func TestCreateSessionDoesNotDetachOnEarlySnapshotAndRetriesOnNotAttached(t *tes
 	mu.Unlock()
 	if gotNotices != 0 {
 		t.Fatalf("expected zero error notices after transparent reattach, got %v", notices)
+	}
+}
+
+func TestDraftModelPickedBeforeCreateAppliesBeforeFirstPrompt(t *testing.T) {
+	var mu sync.Mutex
+	stub := &stubCreateClient{}
+	hub := NewHub(stub, "/repo/piggy", HubHooks{
+		RunUI: func(fn func()) {
+			mu.Lock()
+			defer mu.Unlock()
+			fn()
+		},
+	})
+	hub.Connected = true
+	hub.ApplyServerSnapshot(gateway.ServerSnapshot{
+		Models:       []gateway.ModelMetadata{{Provider: "openai", ID: "gpt-5"}, {Provider: "anthropic", ID: "claude-sonnet-4"}},
+		DefaultModel: &gateway.DefaultModelView{Provider: "openai", ID: "gpt-5"},
+	})
+	draftID := hub.OpenDraftSession("/repo/piggy")
+	hub.ActiveSessionID = draftID
+
+	if model, _, ok := hub.ActiveModel(); !ok || model.ID != "gpt-5" {
+		t.Fatalf("expected draft to show default model, got %+v ok=%v", model, ok)
+	}
+	hub.SetModel(gateway.ModelRef{Provider: "anthropic", ID: "claude-sonnet-4"})
+	if model, _, _ := hub.ActiveModel(); model.ID != "claude-sonnet-4" {
+		t.Fatalf("expected draft to show picked model, got %+v", model)
+	}
+
+	mu.Lock()
+	hub.SubmitText("hello")
+	mu.Unlock()
+
+	deadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) {
+		stub.mu.Lock()
+		n := stub.promptAttempts
+		stub.mu.Unlock()
+		if n > 0 {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	stub.mu.Lock()
+	calls := slices.Clone(stub.calls)
+	stub.mu.Unlock()
+	if !slices.Equal(calls, []string{"model:claude-sonnet-4", "prompt"}) {
+		t.Fatalf("expected picked model applied before first prompt, got %v", calls)
 	}
 }

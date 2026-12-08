@@ -255,6 +255,11 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 	}
 	isDraft := IsDraftSessionID(sessionID)
 	draftCwd := DraftSessionCwd(sessionID)
+	var draftModel gateway.ModelRef
+	var draftThinking string
+	if b := h.PeekBucket(sessionID); isDraft && b != nil {
+		draftModel, draftThinking = b.DraftModel, b.DraftThinking
+	}
 	h.PushPromptHistory(sessionID, msg)
 	h.Draft = ""
 	h.emitComposerReset()
@@ -296,6 +301,16 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 				h.RefreshWorkspaceCommands(created.Cwd, realID)
 				h.emitSessionsChanged()
 			})
+			if draftModel.ID != "" && draftModel != created.Model {
+				h.applyDraftSetting(ctx, realID, func() (*gateway.SessionSnapshot, error) {
+					return h.Client.SetModel(ctx, realID, draftModel)
+				}, locales.ErrSwitchModel)
+			}
+			if draftThinking != "" && draftThinking != created.ThinkingLevel {
+				h.applyDraftSetting(ctx, realID, func() (*gateway.SessionSnapshot, error) {
+					return h.Client.SetThinkingLevel(ctx, realID, draftThinking)
+				}, locales.ErrSwitchThinking)
+			}
 			snap, err := h.runAttachedSessionCommand(ctx, realID, func() (*gateway.SessionSnapshot, error) {
 				return h.Client.Prompt(ctx, realID, msg, batch)
 			})
@@ -383,4 +398,17 @@ func (h *Hub) AbortTurn() {
 			})
 		}
 	}()
+}
+
+func (h *Hub) applyDraftSetting(ctx context.Context, sessionID string, run func() (*gateway.SessionSnapshot, error), errText func(string) string) {
+	snap, err := h.runAttachedSessionCommand(ctx, sessionID, run)
+	h.RunUI(func() {
+		if err != nil {
+			h.Notify("error", errText(err.Error()))
+			return
+		}
+		if snap != nil {
+			h.ApplySessionSnapshot(*snap)
+		}
+	})
 }
