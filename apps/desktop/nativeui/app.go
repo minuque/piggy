@@ -462,6 +462,8 @@ func (w *Workbench) viewFrame() {
 								w.settings.PatchPreferences(w.hub, map[string]any{"theme": val})
 							},
 							DeleteSession: w.deleteSession,
+							Update:        w.sidebarUpdate,
+							ApplyUpdate:   w.applyUpdate,
 						})
 					})
 				})

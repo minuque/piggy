@@ -274,6 +274,31 @@ func viewFooter(st *State, hub *session.Hub, act Actions) {
 		})
 
 		ui.Toolbar(func() {
+			if act.Update != nil && act.ApplyUpdate != nil {
+				phase := func() string { return act.Update().Phase }
+				ui.Show(func() bool {
+					p := phase()
+					return p == "available" || p == "downloading" || p == "ready"
+				}, func() {
+					theme.IconButtonFunc(func() string {
+						if phase() == "ready" {
+							return "rotate-cw"
+						}
+						return "arrow-down"
+					}, func() string {
+						up := act.Update()
+						switch up.Phase {
+						case "ready":
+							return locales.SidebarUpdateInstall(up.Latest)
+						case "downloading":
+							return locales.SidebarUpdateDownloading(fmt.Sprintf("%d", int(up.Progress*100)))
+						}
+						return locales.SidebarUpdateDownload(up.Latest)
+					}, func() bool { return true }).Key("update-apply").Disabled(func() bool {
+						return phase() == "downloading"
+					}).OnClick(act.ApplyUpdate)
+				})
+			}
 			if act.HasPickDirectory && act.PickAndCreate != nil {
 				theme.IconButton("folder-plus", locales.SidebarPickFolder()).Key("pick-dir").OnClick(func() {
 					act.PickAndCreate()

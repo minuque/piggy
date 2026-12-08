@@ -2374,6 +2374,42 @@ func (msgs Messages) SidebarSettledMore(count int) string {
 	return Catalog.Format(msgs.locale, "sidebarSettledMore", map[string]any{"count": count})
 }
 
+// SidebarUpdateDownload says "Download update v{version}"
+// in the language the app shows.
+func SidebarUpdateDownload(version string) string {
+	return i18n.Say(func(l string) string { return In(l).SidebarUpdateDownload(version) })
+}
+
+// SidebarUpdateDownload says "Download update v{version}"
+// in the language of msgs.
+func (msgs Messages) SidebarUpdateDownload(version string) string {
+	return Catalog.Format(msgs.locale, "sidebarUpdateDownload", map[string]any{"version": version})
+}
+
+// SidebarUpdateDownloading says "Downloading update {percent}%"
+// in the language the app shows.
+func SidebarUpdateDownloading(percent string) string {
+	return i18n.Say(func(l string) string { return In(l).SidebarUpdateDownloading(percent) })
+}
+
+// SidebarUpdateDownloading says "Downloading update {percent}%"
+// in the language of msgs.
+func (msgs Messages) SidebarUpdateDownloading(percent string) string {
+	return Catalog.Format(msgs.locale, "sidebarUpdateDownloading", map[string]any{"percent": percent})
+}
+
+// SidebarUpdateInstall says "Restart to update to v{version}"
+// in the language the app shows.
+func SidebarUpdateInstall(version string) string {
+	return i18n.Say(func(l string) string { return In(l).SidebarUpdateInstall(version) })
+}
+
+// SidebarUpdateInstall says "Restart to update to v{version}"
+// in the language of msgs.
+func (msgs Messages) SidebarUpdateInstall(version string) string {
+	return Catalog.Format(msgs.locale, "sidebarUpdateInstall", map[string]any{"version": version})
+}
+
 // SidebarRestore says "Move back to in progress"
 // in the language the app shows.
 func SidebarRestore() string {

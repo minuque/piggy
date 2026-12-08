@@ -18,6 +18,14 @@ type Actions struct {
 	Reconnect        func()
 	SetTheme         func(val string, override int)
 	DeleteSession    func(id string)
+	Update           func() UpdateInfo
+	ApplyUpdate      func()
+}
+
+type UpdateInfo struct {
+	Phase    string
+	Latest   string
+	Progress float64
 }
 
 func View(st *State, hub *session.Hub, act Actions) {

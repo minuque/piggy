@@ -288,6 +288,9 @@
       }
     }
   },
+  "sidebarUpdateDownload": "Download update v{version}",
+  "sidebarUpdateDownloading": "Downloading update {percent}%",
+  "sidebarUpdateInstall": "Restart to update to v{version}",
   "sidebarRestore": "Move back to in progress",
   "sidebarSettle": "Mark as done",
   "commonRename": "Rename",
