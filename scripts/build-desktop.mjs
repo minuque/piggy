@@ -1,6 +1,7 @@
+import { existsSync } from "node:fs"
 import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises"
 import { createRequire } from "node:module"
-import { tmpdir } from "node:os"
+import { homedir, tmpdir } from "node:os"
 import { dirname, join, resolve } from "node:path"
 import { pathToFileURL } from "node:url"
 
@@ -46,6 +47,19 @@ async function copyRuntimePackage(name, targetNodeModules) {
     recursive: true,
     filter: (src) => !src.endsWith(".d.ts") && !src.endsWith(".map"),
   })
+}
+
+async function updaterKeyEnv() {
+  if (process.env.MYGO_UPDATER_PRIVATE_KEY) return {}
+  const keyFile = join(
+    process.env.APPDATA ?? join(homedir(), ".config"),
+    "mygo",
+    "update-keys",
+    "mygo-update.key",
+  )
+  if (!existsSync(keyFile))
+    throw new Error(`缺少更新签名私钥：设置 MYGO_UPDATER_PRIVATE_KEY，或放到 ${keyFile}`)
+  return { MYGO_UPDATER_PRIVATE_KEY: (await readFile(keyFile, "utf8")).trim() }
 }
 
 function goTarget() {
@@ -102,7 +116,7 @@ try {
     ],
     {
       cwd: desktop,
-      env: { ...process.env, CGO_ENABLED: "0" },
+      env: { ...process.env, CGO_ENABLED: "0", ...(withInstaller ? await updaterKeyEnv() : {}) },
     },
   )
 
@@ -116,10 +130,23 @@ try {
   await cp(join(platformOut, binName), join(outDir, binName), { recursive: true, force: true })
   await cp(runtimeDir, join(outDir, "runtime"), { recursive: true, force: true })
   if (withInstaller) {
-    const installer = (await readdir(platformOut)).find((name) => name.includes("-setup-"))
-    if (!installer) throw new Error(`mygo 没有产出 Windows 安装包：${platformOut}`)
-    await cp(join(platformOut, installer), join(dirname(outDir), installer), { force: true })
-    console.info(`Installer built at ${join(dirname(outDir), installer)}`)
+    const artifacts = (await readdir(platformOut)).filter(
+      (name) =>
+        name.includes("-setup-") ||
+        name.endsWith(".tar.gz") ||
+        /^update-.+\.json$/.test(name) ||
+        name === "install.ps1",
+    )
+    if (!artifacts.some((name) => name.includes("-setup-")))
+      throw new Error(`mygo 没有产出 Windows 安装包：${platformOut}`)
+    if (!artifacts.some((name) => name.startsWith("update-") && name.endsWith(".json")))
+      throw new Error(`mygo 没有产出签名更新清单：${platformOut}`)
+    for (const name of artifacts)
+      await cp(join(platformOut, name), join(dirname(outDir), name), {
+        recursive: true,
+        force: true,
+      })
+    console.info(`Release artifacts: ${artifacts.join(", ")}`)
   }
 } finally {
   await rm(stageDir, { recursive: true, force: true })

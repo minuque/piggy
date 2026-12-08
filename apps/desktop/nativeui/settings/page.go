@@ -12,6 +12,7 @@ import (
 
 type Actions struct {
 	Updater      UpdaterPort
+	Update       *ui.Signal[AppUpdateInfo]
 	ShowMetrics  *ui.Signal[bool]
 	OpenExternal func(string)
 	OnThemePref  func()
@@ -55,7 +56,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 func viewNav(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	updatePending := false
 	if act.Updater != nil {
-		phase := act.Updater.State().Phase
+		phase := act.Update.Get().Phase
 		updatePending = phase == "available" || phase == "ready"
 	}
 	ui.Column().Style(s.Width(232), s.Height(s.Fill), s.Padding(18, 12, 14, 12), s.Gap(4)).Children(func() {

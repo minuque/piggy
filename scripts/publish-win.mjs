@@ -9,7 +9,12 @@ const root = resolve(import.meta.dirname, "..")
 const { version } = JSON.parse(await readFile(join(root, "package.json"), "utf8"))
 const tag = `v${version}`
 const outputDir = join(root, "release")
-const outputs = [`piggy-setup-${version}-amd64.exe`]
+const outputs = [
+  `piggy-setup-${version}-amd64.exe`,
+  `piggy-${version}-windows-amd64.tar.gz`,
+  "update-windows-amd64.json",
+  "install.ps1",
+]
 
 function sameTagReleases() {
   const releases = JSON.parse(

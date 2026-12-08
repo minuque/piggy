@@ -11,7 +11,7 @@ const repoURL = "https://github.com/minuque/piggy"
 
 func viewAbout(act Actions) {
 	if act.Updater != nil {
-		up := act.Updater.State()
+		up := act.Update.Get()
 		desc := locales.AboutStatus(up.Phase)
 		if up.Latest != "" {
 			desc += locales.AboutLatest(up.Latest)

@@ -42,6 +42,7 @@ type Workbench struct {
 	openExternal  func(string)
 	runtimeSetup  RuntimeSetupPort
 	updater       UpdaterPort
+	updateInfo    *ui.Signal[AppUpdateInfo]
 
 	themeState *theme.ThemeState
 	hub        *session.Hub
@@ -74,6 +75,7 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 		openExternal:     opts.OpenExternal,
 		runtimeSetup:     opts.RuntimeSetup,
 		updater:          opts.Updater,
+		updateInfo:       ui.NewSignal(initialUpdateInfo(opts.Updater)),
 		ownControls:      opts.WindowControls,
 		forceClose:       opts.ForceClose,
 		themeState:       theme.NewThemeState(),
@@ -383,6 +385,7 @@ func (w *Workbench) View() {
 		sidebar.ViewSearchModal(w.sidebar, w.hub)
 		settings.View(w.themeState, w.settings, w.hub, settings.Actions{
 			Updater:      w.updater,
+			Update:       w.updateInfo,
 			ShowMetrics:  w.showMetrics,
 			OpenExternal: w.openExternal,
 			OnThemePref:  w.syncThemePrefs,

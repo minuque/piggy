@@ -28,20 +28,17 @@ type persistedUpdatePrefs struct {
 	LastVersion string `json:"lastVersion,omitempty"`
 }
 
-var eventUpdateChanged = mygo.NewEvent[UpdateState]("piggy:update:changed")
-
 type UpdaterController struct {
-	mu      sync.Mutex
-	state   UpdateState
-	pending *mygo.Update
-	prefs   string
-	win     func() *mygo.Window
-	stopApp func()
+	mu       sync.Mutex
+	state    UpdateState
+	pending  *mygo.Update
+	prefs    string
+	onChange func(UpdateState)
+	stopApp  func()
 }
 
-func newUpdaterController(version string, win func() *mygo.Window, stopApp func()) *UpdaterController {
+func newUpdaterController(version string, stopApp func()) *UpdaterController {
 	u := &UpdaterController{
-		win:     win,
 		stopApp: stopApp,
 		state: UpdateState{
 			Supported: mygo.Updater.Enabled(),
@@ -87,9 +84,25 @@ func (u *UpdaterController) savePrefsLocked() {
 	_ = os.WriteFile(u.prefs, payload, 0o600)
 }
 
+func (u *UpdaterController) SetOnChange(fn func(UpdateState)) {
+	u.mu.Lock()
+	u.onChange = fn
+	u.mu.Unlock()
+}
+
 func (u *UpdaterController) emitLocked() {
-	if w := u.win(); w != nil && !w.IsDestroyed() {
-		_ = eventUpdateChanged.Emit(w, u.state)
+	if u.onChange != nil {
+		u.onChange(u.state)
+	}
+}
+
+func (u *UpdaterController) AutoUpdate(ctx context.Context) {
+	if !u.State().Auto {
+		return
+	}
+	u.Check(ctx)
+	if u.State().Phase == "available" {
+		u.Download(ctx)
 	}
 }
 

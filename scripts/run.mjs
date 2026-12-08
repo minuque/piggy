@@ -62,13 +62,14 @@ function spawnOptions(plan, cwd) {
 /**
  * @param {string} command
  * @param {string[]} args
- * @param {{ cwd?: string, capture?: boolean }} [options]
+ * @param {{ cwd?: string, capture?: boolean, env?: NodeJS.ProcessEnv }} [options]
  * @returns {string}
  */
-export function run(command, args, { cwd, capture = false } = {}) {
+export function run(command, args, { cwd, capture = false, env } = {}) {
   const plan = buildCommand(command, args)
   const result = spawnSync(plan.command, plan.args, {
     ...spawnOptions(plan, cwd),
+    ...(env ? { env } : {}),
     stdio: capture ? "pipe" : "inherit",
     encoding: capture ? "utf8" : undefined,
   })

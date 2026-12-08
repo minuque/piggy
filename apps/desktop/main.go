@@ -23,8 +23,6 @@ const appName = "piggy"
 //go:embed resources/icon.png
 var appIconPNG []byte
 
-var appVersion = "0.1.21"
-
 func validateExternalURL(raw string) bool {
 	parsed, err := url.Parse(strings.TrimSpace(raw))
 	if err != nil {
@@ -221,7 +219,10 @@ type nativeUpdaterAdapter struct {
 }
 
 func (u *nativeUpdaterAdapter) State() nativeui.AppUpdateInfo {
-	st := u.updater.State()
+	return toAppUpdateInfo(u.updater.State())
+}
+
+func toAppUpdateInfo(st UpdateState) nativeui.AppUpdateInfo {
 	return nativeui.AppUpdateInfo{
 		Supported: st.Supported,
 		Auto:      st.Auto,
@@ -321,6 +322,9 @@ func (a *AppController) createNativeWindow(origin, token string) *nativeui.Workb
 	a.workbench = wb
 	a.mu.Unlock()
 
+	a.updater.SetOnChange(func(st UpdateState) {
+		wb.SetUpdateInfo(toAppUpdateInfo(st))
+	})
 	a.installer.SetOnChange(func(snap RuntimeStateSnapshot) {
 		wb.UpdateRuntimeStatus(toNativeRuntimeStatus(snap))
 	})
@@ -338,7 +342,6 @@ func main() {
 		name = appName
 	}
 	mygo.App.SetName(name)
-	mygo.App.SetVersion(appVersion)
 
 	if !mygo.App.RequestSingleInstanceLock() {
 		return
@@ -348,7 +351,7 @@ func main() {
 	controller := &AppController{
 		runtimePaths: paths,
 	}
-	controller.updater = newUpdaterController(appVersion, controller.window, controller.stopAll)
+	controller.updater = newUpdaterController(mygo.App.Version(), controller.stopAll)
 	controller.installer = newRuntimeInstaller(paths, controller.window)
 
 	mygo.App.OnSecondInstance(func(_ []string, _ string) {
@@ -379,6 +382,7 @@ func main() {
 			return
 		}
 		wb := controller.createNativeWindow("", "")
+		go controller.updater.AutoUpdate(context.Background())
 		if pathErr != nil {
 			controller.installer.SetReport(PreflightReport{
 				OK: false,
