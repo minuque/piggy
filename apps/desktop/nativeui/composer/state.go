@@ -56,7 +56,7 @@ type State struct {
 	ThinkingLevelsSig  *ui.Signal[[]string]
 	ModelRev           *ui.Signal[uint64]
 	SingleLineWidth    float32
-	InputFocused       bool
+	Input              ui.Element
 	RefocusInput       bool
 }
 
@@ -185,10 +185,14 @@ func (s *State) SyncHub(ts *theme.ThemeState, hub *session.Hub, lockedByExt bool
 	s.UpdateMultiline(ts, hub)
 }
 
+func (st *State) inputFocused() bool {
+	return st.Input.Valid() && st.Input.Focused()
+}
+
 func (st *State) UpdateMultiline(ts *theme.ThemeState, hub *session.Hub) {
 	next := shouldUseMultiline(ts, st, hub)
 	if next != st.Multiline.Peek() {
-		if st.InputFocused {
+		if st.inputFocused() {
 			st.RefocusInput = true
 		}
 		st.Multiline.Set(next)

@@ -327,7 +327,7 @@ func buildComposerInput(ts *theme.ThemeState, st *State, hub *session.Hub, multi
 	}
 	placeholder := ui.NewMemo(func() string { return composerPlaceholder(st) })
 	ui.Watch(placeholder.Get, func(_, _ string) {
-		if st.InputFocused {
+		if st.inputFocused() {
 			st.RefocusInput = true
 		}
 	})
@@ -353,9 +353,7 @@ func buildComposerInput(ts *theme.ThemeState, st *State, hub *session.Hub, multi
 				},
 			})
 			ed.Key("composer-input").Disabled(st.DisabledSig).Style(s.Width(s.Fill), s.Height(s.Fill), s.TextColor(s.Palette.Text))
-			ed.OnFocus(func(focused bool) {
-				st.InputFocused = focused
-			})
+			st.Input = ed
 			if st.RefocusInput {
 				st.RefocusInput = false
 				ed.AutoFocus()
