@@ -112,10 +112,13 @@ export async function runConversationScenario(binPath) {
         await app.waitForText("faux/faux-1")
 
         await app.focusText("消息输入框")
-        await app.type("检查 @main")
-        await app.waitForText(/^src\/main\.go$/)
-        await app.clickLastText(/^src\/main\.go$/)
-        await app.focusText("消息输入框")
+        await app.type("检查")
+        await app.key("Shift+Enter")
+        await app.type("@main")
+        await app.waitForText(/^main\.go$/)
+        await app.key("Down")
+        await app.key("Enter")
+        await app.waitForText("@src/main.go ")
         await app.key("Enter")
 
         await turnStarted.promise

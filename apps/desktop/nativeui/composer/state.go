@@ -3,10 +3,11 @@ package composer
 import (
 	"context"
 	"fmt"
+	"path"
 	"slices"
 	"strings"
 	"time"
-	"unicode/utf8"
+	"unicode"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -22,12 +23,23 @@ type MentionTrigger struct {
 	EndRune   int
 }
 
+type MenuItem struct {
+	Key    string
+	Kind   string
+	Name   string
+	Detail string
+}
+
 type State struct {
 	ComposerKey        *ui.Signal[int]
 	Buf                *ui.TextBuffer
+	Input              *ui.TextAreaElement
 	DraftSig           *ui.Signal[string]
 	Trigger            *ui.Signal[*MentionTrigger]
 	MentionResults     *ui.Signal[[]gateway.FileSearchEntry]
+	MenuItems          *ui.Signal[[]MenuItem]
+	MenuSel            *ui.Signal[string]
+	MenuList           *ui.ListElement[MenuItem, string]
 	LastMentionQuery   string
 	ModelMenuOpen      *ui.Signal[bool]
 	ModelFilter        *ui.Signal[string]
@@ -55,6 +67,8 @@ func NewState() *State {
 		DraftSig:           ui.NewSignal(""),
 		Trigger:            ui.NewSignalFunc((*MentionTrigger)(nil), nil),
 		MentionResults:     ui.NewSignalFunc([]gateway.FileSearchEntry(nil), nil),
+		MenuItems:          ui.NewSignalFunc([]MenuItem(nil), nil),
+		MenuSel:            ui.NewSignal(""),
 		ModelMenuOpen:      ui.NewSignal(false),
 		ModelFilter:        ui.NewSignal(""),
 		Multiline:          ui.NewSignal(false),
@@ -87,14 +101,60 @@ func (s *State) Reset(draft string) {
 	}
 	s.ComposerKey.Update(func(v int) int { return v + 1 })
 	s.DraftSig.Set(draft)
-	s.Trigger.Set(nil)
-	s.MentionResults.Set(nil)
-	s.LastMentionQuery = ""
+	s.CloseMenu()
 	s.Multiline.Set(strings.Contains(draft, "\n"))
 }
 
 func (s *State) HasTrigger() bool {
 	return s.Trigger.Get() != nil
+}
+
+func (s *State) CloseMenu() {
+	s.Trigger.Set(nil)
+	s.MentionResults.Set(nil)
+	s.MenuItems.Set(nil)
+	s.LastMentionQuery = ""
+}
+
+func (s *State) MenuOpen() bool {
+	return s.Trigger.Peek() != nil && len(s.MenuItems.Peek()) > 0
+}
+
+func (s *State) StepMenu(delta int) {
+	items := s.MenuItems.Peek()
+	if len(items) == 0 {
+		return
+	}
+	cur := slices.IndexFunc(items, func(it MenuItem) bool { return it.Key == s.MenuSel.Peek() })
+	next := (cur + delta + len(items)) % len(items)
+	if cur < 0 && delta < 0 {
+		next = len(items) - 1
+	}
+	s.MenuSel.Set(items[next].Key)
+	if s.MenuList != nil {
+		s.MenuList.ScrollTo(next, 0)
+	}
+}
+
+func (s *State) ChosenMenuItem() (MenuItem, bool) {
+	items := s.MenuItems.Peek()
+	i := slices.IndexFunc(items, func(it MenuItem) bool { return it.Key == s.MenuSel.Peek() })
+	if i < 0 {
+		return MenuItem{}, false
+	}
+	return items[i], true
+}
+
+func (s *State) setMenuItems(items []MenuItem) {
+	s.MenuItems.Set(items)
+	if len(items) == 0 {
+		s.MenuSel.Set("")
+		return
+	}
+	s.MenuSel.Set(items[0].Key)
+	if s.MenuList != nil {
+		s.MenuList.ScrollTo(0, 0)
+	}
 }
 
 func (s *State) SyncHub(ts *theme.ThemeState, hub *session.Hub, lockedByExt bool) {
@@ -172,35 +232,23 @@ func shouldUseMultiline(ts *theme.ThemeState, st *State, hub *session.Hub) bool 
 	return textW > slotW-12
 }
 
-func DetectTrigger(text string) *MentionTrigger {
-	if text == "" {
-		return nil
-	}
-	if strings.HasPrefix(text, "/") && !strings.ContainsAny(text, " \t\n\r") {
-		return &MentionTrigger{
-			Kind:      "slash",
-			Query:     strings.TrimPrefix(text, "/"),
-			StartRune: 0,
-			EndRune:   utf8.RuneCountInString(text),
-		}
-	}
+func DetectTrigger(text string, cursor int) *MentionTrigger {
 	runes := []rune(text)
-	for i := len(runes) - 1; i >= 0; i-- {
-		r := runes[i]
-		if r == ' ' || r == '\t' || r == '\n' || r == '\r' {
+	cursor = max(0, min(cursor, len(runes)))
+	start := cursor
+	for start > 0 && !unicode.IsSpace(runes[start-1]) {
+		start--
+	}
+	token := string(runes[start:cursor])
+	switch {
+	case strings.HasPrefix(token, "/"):
+		query := token[1:]
+		if strings.Contains(query, "/") {
 			return nil
 		}
-		if r == '@' {
-			if i == 0 || runes[i-1] == ' ' || runes[i-1] == '\t' || runes[i-1] == '\n' {
-				return &MentionTrigger{
-					Kind:      "file",
-					Query:     string(runes[i+1:]),
-					StartRune: i,
-					EndRune:   len(runes),
-				}
-			}
-			return nil
-		}
+		return &MentionTrigger{Kind: "slash", Query: query, StartRune: start, EndRune: cursor}
+	case strings.HasPrefix(token, "@"):
+		return &MentionTrigger{Kind: "file", Query: token[1:], StartRune: start, EndRune: cursor}
 	}
 	return nil
 }
@@ -219,64 +267,88 @@ func ReplaceRuneRange(text string, start, end int, replacement string) string {
 	return string(runes[:start]) + replacement + string(runes[end:])
 }
 
-func (s *State) UpdateTrigger(hub *session.Hub) {
-	trig := DetectTrigger(hub.Draft)
-	s.Trigger.Set(trig)
+func (s *State) UpdateTrigger(hub *session.Hub, cursor int) {
+	trig := DetectTrigger(hub.Draft, cursor)
 	if trig == nil {
-		s.MentionResults.Set(nil)
-		s.LastMentionQuery = ""
+		s.CloseMenu()
 		return
 	}
-	if trig.Kind == "file" {
-		cwd := hub.ActiveCwd()
-		key := cwd + "\x00" + trig.Query
-		if key == s.LastMentionQuery || cwd == "" || hub.Client == nil {
+	prev := s.Trigger.Peek()
+	s.Trigger.Set(trig)
+	if trig.Kind == "slash" {
+		s.MentionResults.Set(nil)
+		s.LastMentionQuery = ""
+		if prev == nil || prev.Kind != trig.Kind || prev.Query != trig.Query || prev.StartRune != trig.StartRune {
+			s.setMenuItems(SlashCandidates(hub, trig.Query, strings.TrimSpace(ReplaceRuneRange(hub.Draft, trig.StartRune, trig.EndRune, "")) == ""))
+		}
+		return
+	}
+	cwd := hub.ActiveCwd()
+	key := cwd + "\x00" + trig.Query
+	if key == s.LastMentionQuery || cwd == "" || hub.Client == nil {
+		return
+	}
+	if prev == nil || prev.Kind != "file" {
+		s.setMenuItems(nil)
+	}
+	s.LastMentionQuery = key
+	query := trig.Query
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 4*time.Second)
+		defer cancel()
+		entries, err := hub.Client.SearchFiles(ctx, cwd, query)
+		if err != nil {
 			return
 		}
-		s.LastMentionQuery = key
-		query := trig.Query
-		go func() {
-			ctx, cancel := context.WithTimeout(context.Background(), 4*time.Second)
-			defer cancel()
-			entries, err := hub.Client.SearchFiles(ctx, cwd, query)
-			if err != nil {
+		hub.RunUI(func() {
+			if s.LastMentionQuery != key {
 				return
 			}
-			hub.RunUI(func() {
-				if s.LastMentionQuery == key {
-					if len(entries) > 8 {
-						entries = entries[:8]
-					}
-					s.MentionResults.Set(entries)
-				}
-			})
-		}()
-	}
+			s.MentionResults.Set(entries)
+			s.setMenuItems(fileMenuItems(entries))
+		})
+	}()
 }
 
-func SlashCandidates(hub *session.Hub, query string) []gateway.ComposerCommand {
-	q := strings.ToLower(strings.TrimSpace(query))
-	all := []gateway.ComposerCommand{
-		{Name: "compact", Description: "压缩当前会话上下文"},
-		{Name: "reload", Description: "重新加载扩展、技能和提示词"},
-		{Name: "new", Description: "在当前目录新建会话"},
+func fileMenuItems(entries []gateway.FileSearchEntry) []MenuItem {
+	out := make([]MenuItem, 0, len(entries))
+	for _, e := range entries {
+		clean := strings.TrimSuffix(e.Path, "/")
+		dir := path.Dir(clean)
+		if dir == "." {
+			dir = ""
+		}
+		out = append(out, MenuItem{Key: "file:" + e.Path, Kind: e.Kind, Name: path.Base(clean), Detail: dir})
 	}
-	for _, s := range hub.WorkspaceSkills {
-		all = append(all, gateway.ComposerCommand{
-			Name:        "skill:" + s.Name,
-			Description: s.Description,
-		})
+	return out
+}
+
+func SlashCandidates(hub *session.Hub, query string, alone bool) []MenuItem {
+	q := strings.ToLower(strings.TrimSpace(query))
+	var all []MenuItem
+	if alone {
+		all = append(all,
+			MenuItem{Kind: "builtin", Name: "compact", Detail: "压缩当前会话上下文"},
+			MenuItem{Kind: "builtin", Name: "reload", Detail: "重新加载扩展、技能和提示词"},
+			MenuItem{Kind: "builtin", Name: "new", Detail: "在当前目录新建会话"},
+		)
+	}
+	for _, sk := range hub.WorkspaceSkills {
+		all = append(all, MenuItem{Kind: "command", Name: "skill:" + sk.Name, Detail: sk.Description})
 	}
 	for _, p := range hub.WorkspacePrompts {
-		all = append(all, p)
+		all = append(all, MenuItem{Kind: "command", Name: p.Name, Detail: p.Description})
 	}
-	out := make([]gateway.ComposerCommand, 0, 8)
-	for _, cmd := range all {
-		if q == "" || strings.Contains(strings.ToLower(cmd.Name), q) || strings.Contains(strings.ToLower(cmd.Description), q) {
-			out = append(out, cmd)
-			if len(out) >= 8 {
-				break
-			}
+	out := make([]MenuItem, 0, len(all))
+	seen := make(map[string]bool, len(all))
+	for _, it := range all {
+		if seen[it.Name] {
+			continue
+		}
+		if q == "" || strings.Contains(strings.ToLower(it.Name), q) || strings.Contains(strings.ToLower(it.Detail), q) {
+			seen[it.Name] = true
+			it.Key = "cmd:" + it.Name
+			out = append(out, it)
 		}
 	}
 	return out

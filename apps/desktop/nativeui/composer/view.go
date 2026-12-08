@@ -17,120 +17,90 @@ type Actions struct {
 	PickFiles    func()
 }
 
-func ViewPopup(ts *theme.ThemeState, st *State, hub *session.Hub) {
-	ui.Dynamic(func() {
-		trig := st.Trigger.Get()
-		if trig == nil {
-			return
-		}
-		if trig.Kind == "file" {
-			entries := st.MentionResults.Get()
-			if len(entries) == 0 {
-				return
-			}
-			ui.Row().Style(s.Width(s.Fill), s.Justify(s.Center), s.Padding(0, 24, 6, 24)).Children(func() {
-				ui.Column().Style(
-					s.MaxWidth(ts.ChatWidthLength),
-					s.Width(s.Fill),
-					s.Padding(6, 8),
-					s.Gap(2),
-					s.Radius(10),
-					s.Background(theme.SurfaceCard),
-					s.BorderWidth(1),
-					s.BorderColor(s.Palette.Border),
-				).Children(func() {
-					ui.Text("引用文件").Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted), s.Padding(2, 6))
-					for idx, entry := range entries {
-						e := entry
-						row := ui.Row().Key(fmt.Sprintf("mention:%d:%s", idx, e.Path)).
-							Style(
-								s.Width(s.Fill),
-								s.Padding(5, 8),
-								s.Radius(6),
-								s.Gap(8),
-								s.Align(s.Center),
-								s.Cursor(s.CursorPointer),
-								s.Hover(s.Background(theme.HoverBg)),
-							)
-						row.Children(func() {
-							badge := "文件"
-							if e.Kind == "directory" {
-								badge = "目录"
-							}
-							ui.Text(badge).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted))
-							ui.Text(e.Path).Style(s.FontSize(func() float32 { return ts.FontPx(12.5) }), s.MaxLines(1))
-						})
-						row.OnClick(func() {
-							hub.Draft = ReplaceRuneRange(hub.Draft, trig.StartRune, trig.EndRune, "@"+e.Path+" ")
-							st.Reset(hub.Draft)
-							hub.SaveActiveToBucket()
-						})
-					}
-				})
-			})
-			return
-		}
+const menuRowHeight = 34
 
-		if trig.Kind == "slash" {
-			cmds := SlashCandidates(hub, trig.Query)
-			if len(cmds) == 0 {
-				return
-			}
-			ui.Row().Style(s.Width(s.Fill), s.Justify(s.Center), s.Padding(0, 24, 6, 24)).Children(func() {
-				ui.Column().Style(
-					s.MaxWidth(ts.ChatWidthLength),
-					s.Width(s.Fill),
-					s.Padding(6, 8),
-					s.Gap(2),
-					s.Radius(10),
-					s.Background(theme.SurfaceCard),
-					s.BorderWidth(1),
-					s.BorderColor(s.Palette.Border),
-				).Children(func() {
-					ui.Text("命令与技能").Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted), s.Padding(2, 6))
-					for idx, cmd := range cmds {
-						item := cmd
-						row := ui.Row().Key(fmt.Sprintf("slash:%d:%s", idx, item.Name)).
-							Style(
-								s.Width(s.Fill),
-								s.Padding(5, 8),
-								s.Radius(6),
-								s.Gap(10),
-								s.Align(s.Center),
-								s.Cursor(s.CursorPointer),
-								s.Hover(s.Background(theme.HoverBg)),
-							)
-						row.Children(func() {
-							ui.Text("/"+item.Name).Style(s.FontSize(func() float32 { return ts.FontPx(12.5) }), s.FontWeight(600), s.TextColor(s.Palette.Accent))
-							if item.Description != "" {
-								ui.Text(item.Description).Style(s.FontSize(func() float32 { return ts.FontPx(12) }), s.TextColor(s.Palette.TextMuted), s.MaxLines(1), s.Grow(1))
-							}
-						})
-						row.OnClick(func() {
-							switch item.Name {
-							case "compact":
-								hub.Draft = ""
-								st.Reset("")
-								hub.RunCompact("")
-							case "reload":
-								hub.Draft = ""
-								st.Reset("")
-								hub.RunReload()
-							case "new":
-								hub.Draft = ""
-								st.Reset("")
-								hub.CreateSession("")
-							default:
-								hub.Draft = "/" + item.Name + " "
-								st.Reset(hub.Draft)
-								hub.SaveActiveToBucket()
-							}
-						})
-					}
-				})
+func ViewPopup(ts *theme.ThemeState, st *State, hub *session.Hub) {
+	ui.Show(func() bool { return len(st.MenuItems.Get()) > 0 }, func() {
+		ui.Row().Style(s.Width(s.Fill), s.Justify(s.Center), s.Padding(0, 24, 6, 24)).Children(func() {
+			card := ui.Column().Style(
+				s.MaxWidth(ts.ChatWidthLength),
+				s.Width(s.Fill),
+				s.Padding(6),
+				s.Radius(12),
+				s.Background(theme.SurfaceCard),
+				s.BorderWidth(1),
+				s.BorderColor(s.Palette.Border),
+			)
+			card.Children(func() {
+				list := ui.List(st.MenuItems, func(it MenuItem) string { return it.Key }, func(it MenuItem, row ui.ListRow) {
+					row.Element().OnClick(func() { applyMenuItem(st, hub, it) })
+					viewMenuRow(ts, it)
+				}).
+					Select(st.MenuSel).
+					RowHeight(menuRowHeight).
+					RowLabel(func(it MenuItem) string { return it.Name }).
+					SelectionColor(theme.SelectedBg).
+					SelectionTextColor(s.Palette.Text).
+					RowStyle(s.Of(
+						s.Direction(s.Horizontal),
+						s.Align(s.Center),
+						s.Gap(10),
+						s.Padding(0, 12),
+						s.Radius(8),
+						s.Hover(s.Background(theme.HoverBg)),
+					)).
+					Label("补全建议")
+				list.KeepFocus().Key("composer-menu")
+				list.Style(s.Width(s.Fill), s.MinHeight(0), s.Padding(0), s.Height(func() float32 {
+					return float32(min(len(st.MenuItems.Get()), 9)) * menuRowHeight
+				}))
+				st.MenuList = list
 			})
-		}
+		})
 	})
+}
+
+func viewMenuRow(ts *theme.ThemeState, it MenuItem) {
+	switch it.Kind {
+	case "file", "directory":
+		icon := "file-code"
+		if it.Kind == "directory" {
+			icon = "folder"
+		}
+		theme.Glyph(icon, 15, theme.Cyan)
+		ui.Text(it.Name).Style(s.FontSize(func() float32 { return ts.FontPx(13) }), s.FontWeight(500), s.SingleLine(true), s.NoShrink(true))
+	default:
+		ui.Text("/"+it.Name).Style(s.FontSize(func() float32 { return ts.FontPx(13) }), s.FontWeight(600), s.SingleLine(true), s.NoShrink(true))
+	}
+	if it.Detail != "" {
+		ui.Text(it.Detail).Style(s.FontSize(func() float32 { return ts.FontPx(12.5) }), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.Grow(1), s.MinWidth(0))
+	}
+}
+
+func applyMenuItem(st *State, hub *session.Hub, it MenuItem) {
+	trig := st.Trigger.Peek()
+	if trig == nil || st.Input == nil {
+		return
+	}
+	switch it.Kind {
+	case "builtin":
+		hub.Draft = ""
+		st.Reset("")
+		switch it.Name {
+		case "compact":
+			hub.RunCompact("")
+		case "reload":
+			hub.RunReload()
+		case "new":
+			hub.CreateSession("")
+		}
+		return
+	case "file", "directory":
+		st.Input.ReplaceText(trig.StartRune, trig.EndRune, "@"+strings.TrimPrefix(it.Key, "file:")+" ")
+	default:
+		st.Input.ReplaceText(trig.StartRune, trig.EndRune, "/"+it.Name+" ")
+	}
+	st.CloseMenu()
 }
 
 func ViewQueuedPrompts(ts *theme.ThemeState, st *State, hub *session.Hub) {
@@ -329,22 +299,23 @@ func viewMultilineCard(ts *theme.ThemeState, st *State, hub *session.Hub, act Ac
 }
 
 func buildComposerTextArea(ts *theme.ThemeState, st *State, hub *session.Hub, multiline bool) ui.Element {
-	ta := ui.TextAreaBufferBase(st.Buf).
-		Placeholder(func() string {
-			if st.LockedByExtSig.Get() {
-				return "请先在上方完成选择…"
-			}
-			if st.EditingQueueSig.Get() != "" {
-				return "编辑待发消息，Enter 保存，Esc 取消…"
-			}
-			if st.StreamingSig.Get() {
-				return "Enter 加入待发队列，Ctrl + Enter 引导当前回合"
-			}
-			if st.DisabledSig.Get() {
-				return "先选择或新建一个会话…"
-			}
-			return "输入消息，/ 使用命令，@ 引用文件…"
-		}).
+	ta := ui.TextAreaBufferBase(st.Buf)
+	st.Input = ta
+	ta.Placeholder(func() string {
+		if st.LockedByExtSig.Get() {
+			return "请先在上方完成选择…"
+		}
+		if st.EditingQueueSig.Get() != "" {
+			return "编辑待发消息，Enter 保存，Esc 取消…"
+		}
+		if st.StreamingSig.Get() {
+			return "Enter 加入待发队列，Ctrl + Enter 引导当前回合"
+		}
+		if st.DisabledSig.Get() {
+			return "先选择或新建一个会话…"
+		}
+		return "输入消息，/ 使用命令，@ 引用文件…"
+	}).
 		OnPaste(func(text string) bool {
 			return handlePaste(hub, text)
 		}).
@@ -353,19 +324,34 @@ func buildComposerTextArea(ts *theme.ThemeState, st *State, hub *session.Hub, mu
 			hub.Draft = draft
 			st.DraftSig.Set(draft)
 			hub.SaveActiveToBucket()
-			st.UpdateTrigger(hub)
+			_, caret := ta.TextSelection()
+			st.UpdateTrigger(hub, caret)
 			st.UpdateMultiline(ts, hub)
 		}).
 		OnTextKey(func(k ui.TextKey) bool {
 			streaming := st.StreamingSig.Peek()
+			if st.MenuOpen() && k.Mods == 0 {
+				switch k.Key {
+				case ui.KeyUp:
+					st.StepMenu(-1)
+					return true
+				case ui.KeyDown:
+					st.StepMenu(1)
+					return true
+				case ui.KeyEnter, ui.KeyTab:
+					if it, ok := st.ChosenMenuItem(); ok {
+						applyMenuItem(st, hub, it)
+						return true
+					}
+				}
+			}
 			switch {
 			case k.Key == ui.KeyEnter && (k.Mods == ui.Ctrl || k.Mods == ui.Super):
 				if strings.TrimSpace(k.Text()) != "" || (!streaming && len(hub.Attachments) > 0) {
 					hub.SubmitTextWithMode(k.Text(), true)
 					k.SetText("")
 					st.DraftSig.Set("")
-					st.Trigger.Set(nil)
-					st.MentionResults.Set(nil)
+					st.CloseMenu()
 					st.UpdateMultiline(ts, hub)
 				}
 				return true
@@ -374,8 +360,7 @@ func buildComposerTextArea(ts *theme.ThemeState, st *State, hub *session.Hub, mu
 					hub.SubmitTextWithMode(k.Text(), false)
 					k.SetText("")
 					st.DraftSig.Set("")
-					st.Trigger.Set(nil)
-					st.MentionResults.Set(nil)
+					st.CloseMenu()
 					st.UpdateMultiline(ts, hub)
 				}
 				return true
@@ -399,8 +384,7 @@ func buildComposerTextArea(ts *theme.ThemeState, st *State, hub *session.Hub, mu
 				}
 			case k.Key == ui.KeyEscape && k.Mods == 0:
 				if st.Trigger.Peek() != nil {
-					st.Trigger.Set(nil)
-					st.MentionResults.Set(nil)
+					st.CloseMenu()
 					return true
 				}
 				if hub.EditingQueueID != "" {
