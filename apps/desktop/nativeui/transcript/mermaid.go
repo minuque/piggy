@@ -186,6 +186,7 @@ func renderMermaidSVG(source, font string, size float64) (*ui.SVG, error) {
 		FontFamily:     pele.Ptr(font),
 		FontFamilyMono: pele.Ptr(font),
 		FontSize:       pele.Ptr(size),
+		Measurer:       shapeMeasurer{font: font},
 		MaxWidth:       pele.Ptr(mermaidDefaultMaxW),
 		Padding:        pele.Ptr(mermaidDefaultPadPx),
 		Responsive:     pele.Ptr(false),
@@ -196,6 +197,27 @@ func renderMermaidSVG(source, font string, size float64) (*ui.SVG, error) {
 	}
 	adapted := adaptMermaidSVG(res.SVG)
 	return ui.ParseSVG([]byte(adapted))
+}
+
+type shapeMeasurer struct {
+	font string
+}
+
+func (m shapeMeasurer) Width(text string, size float64, st pele.Style) float64 {
+	if st&(pele.Sub|pele.Sup) != 0 {
+		size /= 1.2
+	}
+	weight := 400
+	if st&pele.Bold != 0 {
+		weight = 700
+	}
+	attrs := style.Of(
+		style.Font(m.font),
+		style.FontSize(float32(size)),
+		style.FontWeight(weight),
+		style.Italic(st&pele.Italic != 0),
+	)
+	return float64(ui.ShapeText(text, attrs, 0).Width)
 }
 
 func adaptMermaidSVG(raw string) string {
