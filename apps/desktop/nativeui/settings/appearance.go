@@ -390,23 +390,6 @@ func viewAppearancePreview(ts *theme.ThemeState, st *State) {
 	ui.Column().Key("appearance-preview-section").Style(style.Width(style.Fill), style.Gap(10)).Children(func() {
 		ui.Row().Style(style.Width(style.Fill), style.MinHeight(26), style.Gap(10), style.Align(style.Center)).Children(func() {
 			ui.Text("效果预览").Style(style.FontSize(13), style.FontWeight(500), style.TextColor(style.Palette.TextMuted))
-			ui.Spacer()
-			ui.Text(func() string {
-				p := st.PrefsSig.Get()
-				mdFontName := p.MarkdownFont
-				if mdFontName == "" {
-					mdFontName = mdFontFollowOption
-				}
-				codeFontName := p.CodeFont
-				if codeFontName == "" {
-					codeFontName = fontDefaultOption
-				}
-				mdPx := normalizeSize(p.MarkdownSize, 12, 20, 14)
-				mdLH := formatLineHeight(p.MarkdownLineHeight)
-				codePx := normalizeSize(p.CodeSize, 10, 16, 13)
-				widthPct := session.NormalizeChatWidth(p.ChatWidth)
-				return fmt.Sprintf("正文 %s %dpx/%s · 代码 %s %dpx · 宽度 %d%%", mdFontName, mdPx, mdLH, codeFontName, codePx, widthPct)
-			}).Style(style.FontSize(11.5), style.TextColor(style.Palette.TextMuted))
 		})
 		ui.Column().Key("appearance-preview-card").Style(
 			style.Width(style.Fill),
@@ -417,22 +400,11 @@ func viewAppearancePreview(ts *theme.ThemeState, st *State) {
 			style.BorderWidth(1),
 			style.BorderColor(style.Palette.Border),
 		).Children(func() {
-			ui.Row().Style(style.Width(style.Fill), style.Align(style.Center), style.Gap(10)).Children(func() {
-				ui.Text("对话排版与界面文字预览").Style(
-					style.Font(ts.UIFont),
-					style.FontSize(func() float32 { return ts.UISize.Get() + 1.5 }),
-					style.FontWeight(600),
-				)
-				ui.Spacer()
-				ui.Box().Style(style.Padding(2, 8), style.Radius(999), style.Background(theme.SelectedBg)).Children(func() {
-					ui.Text("实时生效").Style(
-						style.Font(ts.UIFont),
-						style.FontSize(func() float32 { return max(11, ts.UISize.Get()-2) }),
-						style.FontWeight(500),
-						style.TextColor(style.Palette.Accent),
-					)
-				})
-			})
+			ui.Text("对话排版与界面文字预览").Style(
+				style.Font(ts.UIFont),
+				style.FontSize(func() float32 { return ts.UISize.Get() + 1.5 }),
+				style.FontWeight(600),
+			)
 			ui.Text("The quick brown fox jumps over 0123456789. 调整上方 Markdown 正文字体、字号与行高，此处即时反映实际阅读观感与中英文混排密度。").
 				Style(style.Font(ts.BodyFont), style.FontSize(ts.MarkdownSize), style.LineHeight(ts.MarkdownLineHeight), style.TextColor(style.Palette.Text))
 			ui.Row().Style(style.Align(style.Center), style.Gap(6)).Children(func() {
