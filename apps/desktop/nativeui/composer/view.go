@@ -63,11 +63,7 @@ func ViewPopup(ts *theme.ThemeState, st *State, hub *session.Hub) {
 func viewMenuRow(ts *theme.ThemeState, it MenuItem) {
 	switch it.Kind {
 	case "file", "directory":
-		icon := "file-code"
-		if it.Kind == "directory" {
-			icon = "folder"
-		}
-		theme.Glyph(icon, 15, theme.Cyan)
+		theme.FileIcon(it.Name, it.Kind == "directory", 16)
 		ui.Text(it.Name).Style(s.FontSize(func() float32 { return ts.FontPx(13) }), s.FontWeight(500), s.SingleLine(true), s.NoShrink(true))
 	default:
 		ui.Text("/"+it.Name).Style(s.FontSize(func() float32 { return ts.FontPx(13) }), s.FontWeight(600), s.SingleLine(true), s.NoShrink(true))
