@@ -34,13 +34,24 @@ var scenarios = []scenario{
 		start: func(wb *nativeui.Workbench) { wb.Start() },
 	},
 	{
+		key:   "update-available",
+		title: "完整工作台 · 有新版本",
+		desc:  "检查到 0.3.0，侧栏显示下载按钮。点下载会模拟进度，完成后变成重启安装。",
+		setup: withUpdate("available", 0),
+		start: func(wb *nativeui.Workbench) { wb.Start() },
+	},
+	{
+		key:   "update-downloading",
+		title: "完整工作台 · 下载中",
+		desc:  "更新下载到 60%，侧栏按钮显示进度圆环，并继续走到下载完成。",
+		setup: withUpdate("downloading", 0.6),
+		start: func(wb *nativeui.Workbench) { wb.Start() },
+	},
+	{
 		key:   "update",
-		title: "完整工作台 · 有可用更新",
-		desc:  "同完整工作台，更新已下载完成，侧栏与关于页显示重启安装。",
-		setup: func(wb *nativeui.Workbench, opts *nativeui.WorkbenchOptions) {
-			withClient(fullWorld)(wb, opts)
-			opts.Updater = &labUpdater{info: nativeui.AppUpdateInfo{Supported: true, Auto: true, Phase: "ready", Version: "0.2.2", Latest: "0.3.0", Progress: 1}}
-		},
+		title: "完整工作台 · 待重启安装",
+		desc:  "更新已下载完成，侧栏与关于页显示重启安装。",
+		setup: withUpdate("ready", 1),
 		start: func(wb *nativeui.Workbench) { wb.Start() },
 	},
 	{
@@ -86,6 +97,13 @@ var scenarios = []scenario{
 func withClient(world func() labWorld) func(*nativeui.Workbench, *nativeui.WorkbenchOptions) {
 	return func(_ *nativeui.Workbench, opts *nativeui.WorkbenchOptions) {
 		opts.Client = newLabClient(world())
+	}
+}
+
+func withUpdate(phase string, progress float64) func(*nativeui.Workbench, *nativeui.WorkbenchOptions) {
+	return func(wb *nativeui.Workbench, opts *nativeui.WorkbenchOptions) {
+		withClient(fullWorld)(wb, opts)
+		opts.Updater = &labUpdater{info: nativeui.AppUpdateInfo{Supported: true, Auto: true, Phase: phase, Version: "0.2.2", Latest: "0.3.0", Progress: progress}}
 	}
 }
 
@@ -157,6 +175,12 @@ func openScenario(sc scenario) {
 		rt, _ = opts.RuntimeSetup.(*labRuntime)
 	}
 	wb := nativeui.NewWorkbench(opts)
+	if u, ok := opts.Updater.(*labUpdater); ok {
+		u.wb = wb
+		if u.info.Phase == "downloading" {
+			go u.Download(context.Background())
+		}
+	}
 
 	titleBarStyle := mygo.TitleBarHidden
 	var trafficLight *mygo.Point
@@ -185,8 +209,10 @@ func openScenario(sc scenario) {
 }
 
 type labUpdater struct {
-	mu   sync.Mutex
-	info nativeui.AppUpdateInfo
+	mu          sync.Mutex
+	info        nativeui.AppUpdateInfo
+	wb          *nativeui.Workbench
+	downloading bool
 }
 
 func (u *labUpdater) State() nativeui.AppUpdateInfo {
@@ -201,9 +227,51 @@ func (u *labUpdater) SetAuto(auto bool) {
 	u.mu.Unlock()
 }
 
-func (u *labUpdater) Check(context.Context)    {}
-func (u *labUpdater) Download(context.Context) {}
-func (u *labUpdater) Install()                 {}
+func (u *labUpdater) set(fn func(*nativeui.AppUpdateInfo)) {
+	u.mu.Lock()
+	fn(&u.info)
+	info := u.info
+	u.mu.Unlock()
+	u.wb.SetUpdateInfo(info)
+}
+
+func (u *labUpdater) Check(context.Context) {}
+
+func (u *labUpdater) Download(ctx context.Context) {
+	u.mu.Lock()
+	if u.downloading || u.info.Phase == "ready" {
+		u.mu.Unlock()
+		return
+	}
+	u.downloading = true
+	u.mu.Unlock()
+	defer func() {
+		u.mu.Lock()
+		u.downloading = false
+		u.mu.Unlock()
+	}()
+	u.set(func(i *nativeui.AppUpdateInfo) { i.Phase = "downloading" })
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(300 * time.Millisecond):
+		}
+		done := false
+		u.set(func(i *nativeui.AppUpdateInfo) {
+			i.Progress = min(1, i.Progress+0.01)
+			if i.Progress >= 1 {
+				i.Phase = "ready"
+				done = true
+			}
+		})
+		if done {
+			return
+		}
+	}
+}
+
+func (u *labUpdater) Install() {}
 
 type labRuntime struct {
 	mu     sync.Mutex
