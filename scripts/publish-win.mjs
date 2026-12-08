@@ -13,7 +13,7 @@ const outputs = [`piggy-setup-${version}-amd64.exe`]
 
 function sameTagReleases() {
   const releases = JSON.parse(
-    run("gh", ["api", "repos/minuque/pig/releases?per_page=100"], { cwd: root, capture: true }),
+    run("gh", ["api", "repos/minuque/piggy/releases?per_page=100"], { cwd: root, capture: true }),
   )
 
   return releases.filter((release) => release.tag_name === tag)
@@ -43,7 +43,7 @@ function uploadAssets(target, notesFile) {
 
   for (const file of files) if (!existsSync(file)) throw new Error(`缺少 ${file}`)
   if (singleRelease()) {
-    run("gh", ["release", "upload", tag, ...files, "--repo", "minuque/pig", "--clobber"], {
+    run("gh", ["release", "upload", tag, ...files, "--repo", "minuque/piggy", "--clobber"], {
       cwd: root,
     })
   } else {
@@ -55,7 +55,7 @@ function uploadAssets(target, notesFile) {
         tag,
         ...files,
         "--repo",
-        "minuque/pig",
+        "minuque/piggy",
         "--draft",
         "--target",
         target,
@@ -113,7 +113,7 @@ try {
       "edit",
       tag,
       "--repo",
-      "minuque/pig",
+      "minuque/piggy",
       "--draft=false",
       "--latest",
       "--target",
@@ -129,4 +129,4 @@ try {
   await rm(dir, { recursive: true, force: true })
 }
 
-console.info(`${tag} 已发布：https://github.com/minuque/pig/releases/tag/${tag}`)
+console.info(`${tag} 已发布：https://github.com/minuque/piggy/releases/tag/${tag}`)

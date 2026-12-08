@@ -7,7 +7,7 @@ import (
 	"github.com/pig-agent/pig/apps/desktop/locales"
 )
 
-const repoURL = "https://github.com/minuque/pig"
+const repoURL = "https://github.com/minuque/piggy"
 
 func viewAbout(act Actions) {
 	if act.Updater != nil {
