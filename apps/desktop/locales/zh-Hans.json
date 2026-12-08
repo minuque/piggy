@@ -154,7 +154,7 @@
   "sessionReadyHint": "会话已就绪，输入内容并按 Enter 发送",
   "noSessionHint": "选择一个会话，或点击「+ 新会话」开始对话",
   "scrollToBottom": "回到底部",
-  "turnAborted": "已中止本轮回复",
+  "turnAborted": "Abort",
   "modelError": "模型返回错误",
   "imageLabel": "图片",
   "imagePreviewMore": "预览更多图片",

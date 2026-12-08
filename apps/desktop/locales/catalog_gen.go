@@ -1882,13 +1882,13 @@ func (msgs Messages) ScrollToBottom() string {
 	return Catalog.Format(msgs.locale, "scrollToBottom", nil)
 }
 
-// TurnAborted says "Reply stopped"
+// TurnAborted says "Abort"
 // in the language the app shows.
 func TurnAborted() string {
 	return i18n.Say(func(l string) string { return In(l).TurnAborted() })
 }
 
-// TurnAborted says "Reply stopped"
+// TurnAborted says "Abort"
 // in the language of msgs.
 func (msgs Messages) TurnAborted() string {
 	return Catalog.Format(msgs.locale, "turnAborted", nil)

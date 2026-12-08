@@ -444,7 +444,7 @@ func TestTurnEndNoticeShowsAbortAndExpandableError(t *testing.T) {
 	}, 700, 400)
 	tt.Frame()
 
-	if _, ok := tt.Find("已中止本轮回复"); !ok {
+	if _, ok := tt.Find("Abort"); !ok {
 		t.Fatalf("expected aborted turn to show abort notice")
 	}
 	if _, ok := tt.Find("· rate limited"); !ok {

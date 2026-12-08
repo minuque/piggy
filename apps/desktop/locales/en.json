@@ -209,7 +209,7 @@
   "sessionReadyHint": "The session is ready. Type a message and press Enter to send it",
   "noSessionHint": "Select a session, or click “+ New session” to start",
   "scrollToBottom": "Scroll to bottom",
-  "turnAborted": "Reply stopped",
+  "turnAborted": "Abort",
   "modelError": "The model returned an error",
   "imageLabel": "Image",
   "imagePreviewMore": "Preview more images",
