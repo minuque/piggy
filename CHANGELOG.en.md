@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.2.0
+
+### Added
+
+- The app is renamed piggy. On first launch, settings, archives and the local Node in `~/.pig`, `%APPDATA%\pig` and `%LOCALAPPDATA%\pig` move to the piggy folders, so nothing needs to be set up again
+- The client now uses Go and mygo native GPU rendering instead of Electron and a web engine, so it starts faster and uses less memory
+- The interface is available in English and Simplified Chinese
+- First-run setup checks for and installs the local Node, Git Bash and Pi
+- The composer edits Markdown as you see it; the completion panel floats above the composer and you can pick commands and files with the arrow keys
+- Mermaid diagrams render natively in the transcript; edit tool cards show a diff view, and read and write cards show line numbers and code highlighting
+- The image lightbox can zoom, pan and show a filmstrip
+- You can drag the sidebar to resize it, it animates when it opens and closes, and folder groups can collapse
+- Settings is a two-column dialog for providers, MCP, extensions and skills
+
+### Improved
+
+- Window controls are drawn by the app, can keep the window on top, and ask before closing while sessions run
+- The Windows installer is now `piggy-setup-<version>-amd64.exe`; older versions do not update to 0.2.0 automatically, so download and install it by hand
+
 ## 0.1.21
 
 ### Added
