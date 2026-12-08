@@ -141,7 +141,7 @@ func View(st *State, hub *session.Hub, act Actions) {
 			})
 		}, func() {
 			ui.DynamicOn(st.ModeSig.Get, func(mode string) {
-				ui.List(st.RowsSig, func(row RowItem) string { return row.Key() }, func(row RowItem, _ ui.ListRow) {
+				list := ui.List(st.RowsSig, func(row RowItem) string { return row.Key() }, func(row RowItem, _ ui.ListRow) {
 					switch row.Kind {
 					case "header":
 						viewGroupHeader(st, hub, row)
@@ -155,7 +155,7 @@ func View(st *State, hub *session.Hub, act Actions) {
 						}
 					}
 				}).
-					Header(func(row RowItem) bool { return row.Kind == "header" || row.Kind == "more" }).
+					Header(func(row RowItem) bool { return row.Kind == "header" }).
 					RowLabel(func(row RowItem) string {
 						switch row.Kind {
 						case "header":
@@ -169,8 +169,11 @@ func View(st *State, hub *session.Hub, act Actions) {
 					Select(st.SelectedKey).
 					SelectionColor(theme.SelectedBg).
 					SelectionTextColor(style.Palette.Text).
-					Style(style.Grow(1), style.Padding(4, 8), style.Gap(3)).
-					Key("session-list").
+					Style(style.Grow(1), style.Padding(0, 8, 4, 8), style.Gap(3))
+				if mode == "inbox" {
+					list.RowHeight(52)
+				}
+				list.Key("session-list").
 					OnChange(func() {
 						id := st.SelectedKey.Peek()
 						if id != "" && !strings.HasPrefix(id, "hdr:") && !strings.HasPrefix(id, "more:") {

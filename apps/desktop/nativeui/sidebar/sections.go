@@ -3,7 +3,6 @@ package sidebar
 import (
 	"slices"
 	"strings"
-	"unicode"
 
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
@@ -364,37 +363,6 @@ func ProjectFilterOptions(hub *session.Hub, workspaces []string) []string {
 		add(ws)
 	}
 	return opts
-}
-
-func ProjectMonogram(name string) string {
-	cleaned := strings.TrimSpace(name)
-	if cleaned == "" {
-		return "PG"
-	}
-	parts := strings.FieldsFunc(cleaned, func(r rune) bool {
-		return r == '-' || r == '_' || r == ' ' || r == '.'
-	})
-	if len(parts) >= 2 {
-		r1 := []rune(parts[0])
-		r2 := []rune(parts[1])
-		if len(r1) > 0 && len(r2) > 0 {
-			return strings.ToUpper(string(r1[0]) + string(r2[0]))
-		}
-	}
-	runes := []rune(cleaned)
-	out := make([]rune, 0, 2)
-	for _, r := range runes {
-		if unicode.IsLetter(r) || unicode.IsDigit(r) {
-			out = append(out, unicode.ToUpper(r))
-			if len(out) == 2 {
-				break
-			}
-		}
-	}
-	if len(out) == 0 {
-		return "PG"
-	}
-	return string(out)
 }
 
 func SearchableSessions(hub *session.Hub, query string) []gateway.SessionMetadata {

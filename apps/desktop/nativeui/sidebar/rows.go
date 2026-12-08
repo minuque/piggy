@@ -97,7 +97,8 @@ func rowAction(icon, label string) ui.Element {
 
 func borderlessAction(icon, label, key string, onClick func()) {
 	btn := ui.ButtonBase().Key(key).Label(label).Tooltip(label).Style(
-		style.Padding(2, 4),
+		style.Height(18),
+		style.Padding(0, 2),
 		style.Gap(4),
 		style.Align(style.Center),
 		style.Cursor(style.CursorPointer),
@@ -152,104 +153,109 @@ func attachSessionContextMenu(el ui.Element, st *State, hub *session.Hub, act Ac
 
 func viewGroupHeader(st *State, hub *session.Hub, row RowItem) {
 	hovered := ui.NewSignal(false)
-	attrs := []style.Attr{
-		style.Width(style.Fill),
-		style.Height(rowHeight),
-		style.Padding(0, 6, 0, 8),
-		style.Gap(7),
-		style.Align(style.Center),
-		style.Background(theme.SidebarBg),
-		style.Radius(8),
-	}
-	if row.Project {
-		attrs = append(attrs, style.Cursor(style.CursorPointer), style.Hover(style.Background(theme.HoverBg)))
-	}
-	hdr := ui.Row().Style(attrs...)
-	if row.Project {
-		hdr.Label(row.Label).OnHover(hovered.Set).OnClick(func() {
-			st.ToggleCollapsed(row.Label, hub)
-		})
-		hdr.ContextMenu(func(m *ui.Menu) {
-			if row.Cwd != "" {
-				m.Item(locales.SidebarNewSessionIn(row.Label)).OnClick(func() {
-					hub.OpenDraftSession(row.Cwd)
-				})
-				if row.EmptyWorkspace {
-					m.Separator()
-					m.Item(locales.SidebarRemoveFolder()).Danger().OnClick(func() {
-						st.RemoveWorkspace(row.Cwd, hub)
-					})
-				}
-			}
-		})
-	}
-	hdr.Children(func() {
-		if !row.Project {
-			theme.StaticIcon("pin", 13, style.Palette.TextMuted)
-			ui.Text(fmt.Sprintf("%s (%d)", locales.SidebarPinned(), row.Count)).Style(
-				style.FontSize(11.5),
-				style.FontWeight(500),
-				style.TextColor(style.Palette.TextMuted),
-				style.MaxLines(1),
-				style.Grow(1),
-			)
-			return
+	ui.Box().Style(style.Width(style.Fill), style.Background(theme.SidebarBg)).Children(func() {
+		attrs := []style.Attr{
+			style.Width(style.Fill),
+			style.Height(rowHeight),
+			style.Padding(0, 6, 0, 8),
+			style.Gap(7),
+			style.Align(style.Center),
+			style.Background(theme.SidebarBg),
+			style.Radius(8),
 		}
-		expanded := !row.Collapsed
-		if expanded {
-			theme.StaticIcon("folder-open", 14, style.Palette.Accent)
-		} else {
-			theme.StaticIcon("folder", 14, style.Palette.TextMuted)
+		if row.Project {
+			attrs = append(attrs, style.Cursor(style.CursorPointer), style.Hover(style.Background(theme.HoverBg)))
 		}
-		titleColor := style.Palette.TextMuted
-		titleWeight := style.Medium
-		if expanded {
-			titleColor = style.Palette.Text
-			titleWeight = style.Semibold
-		}
-		ui.Row().Style(style.Grow(1), style.MinWidth(0), style.Align(style.Center), style.Gap(4)).Children(func() {
-			ui.Text(row.Label).Style(
-				style.FontSize(12.5),
-				style.FontWeight(titleWeight),
-				style.TextColor(titleColor),
-				style.MaxLines(1),
-			)
-			if row.Collapsed && row.Count > 0 {
-				ui.Textf("(%d)", row.Count).Style(
-					style.FontSize(11.5),
-					style.TextColor(style.Palette.TextMuted),
-					style.NoShrink(true),
-				)
-			}
-		})
-		if row.Collapsed && row.HiddenState != "" {
-			if ic, col := stateIconAndColor(row.HiddenState); ic != "" {
-				theme.StaticIcon(ic, 13, col)
-			}
-		}
-		if row.Cwd != "" {
-			ui.Show(hovered.Get, func() {
-				ui.Toolbar(func() {
-					rowAction("plus", locales.SidebarNewSessionIn(row.Label)).Key("new-in:" + row.Cwd).OnClick(func() {
+		hdr := ui.Row().Style(attrs...)
+		if row.Project {
+			hdr.Label(row.Label).OnHover(hovered.Set).OnClick(func() {
+				st.ToggleCollapsed(row.Label, hub)
+			})
+			hdr.ContextMenu(func(m *ui.Menu) {
+				if row.Cwd != "" {
+					m.Item(locales.SidebarNewSessionIn(row.Label)).OnClick(func() {
 						hub.OpenDraftSession(row.Cwd)
 					})
-				}).Label(locales.SidebarProjectActions()).Style(style.Padding(0), style.NoShrink(true))
+					if row.EmptyWorkspace {
+						m.Separator()
+						m.Item(locales.SidebarRemoveFolder()).Danger().OnClick(func() {
+							st.RemoveWorkspace(row.Cwd, hub)
+						})
+					}
+				}
 			})
 		}
-		chev := "chevron-down"
-		if row.Collapsed {
-			chev = "chevron-right"
-		}
-		theme.StaticIcon(chev, 13, style.Palette.TextMuted)
+		hdr.Children(func() {
+			if !row.Project {
+				theme.StaticIcon("pin", 13, style.Palette.TextMuted)
+				ui.Text(fmt.Sprintf("%s (%d)", locales.SidebarPinned(), row.Count)).Style(
+					style.FontSize(11.5),
+					style.FontWeight(500),
+					style.TextColor(style.Palette.TextMuted),
+					style.MaxLines(1),
+					style.Grow(1),
+				)
+				return
+			}
+			expanded := !row.Collapsed
+			if expanded {
+				theme.StaticIcon("folder-open", 14, style.Palette.Accent)
+			} else {
+				theme.StaticIcon("folder", 14, style.Palette.TextMuted)
+			}
+			titleColor := style.Palette.TextMuted
+			titleWeight := style.Medium
+			if expanded {
+				titleColor = style.Palette.Text
+				titleWeight = style.Semibold
+			}
+			ui.Row().Style(style.Grow(1), style.MinWidth(0), style.Align(style.Center), style.Gap(4)).Children(func() {
+				ui.Text(row.Label).Style(
+					style.FontSize(12.5),
+					style.FontWeight(titleWeight),
+					style.TextColor(titleColor),
+					style.MaxLines(1),
+				)
+				if row.Collapsed && row.Count > 0 {
+					ui.Textf("(%d)", row.Count).Style(
+						style.FontSize(11.5),
+						style.TextColor(style.Palette.TextMuted),
+						style.NoShrink(true),
+					)
+				}
+			})
+			if row.Collapsed && row.HiddenState != "" {
+				if ic, col := stateIconAndColor(row.HiddenState); ic != "" {
+					theme.StaticIcon(ic, 13, col)
+				}
+			}
+			if row.Cwd != "" {
+				ui.Show(hovered.Get, func() {
+					ui.Toolbar(func() {
+						rowAction("plus", locales.SidebarNewSessionIn(row.Label)).Key("new-in:" + row.Cwd).OnClick(func() {
+							hub.OpenDraftSession(row.Cwd)
+						})
+					}).Label(locales.SidebarProjectActions()).Style(style.Padding(0), style.NoShrink(true))
+				})
+			}
+			chev := "chevron-down"
+			if row.Collapsed {
+				chev = "chevron-right"
+			}
+			theme.StaticIcon(chev, 13, style.Palette.TextMuted)
+		})
 	})
 }
 
 func viewMoreRow(st *State, hub *session.Hub, row RowItem) {
 	btn := ui.ButtonBase().Key("more:"+row.Label).Label(locales.SidebarShowMore(row.Count)).Style(
 		style.Width(style.Fill),
-		style.Height(26),
-		style.Padding(0, 8, 0, 26),
+		style.Height(28),
+		style.Padding(0, 8, 0, 10),
+		style.Gap(6),
+		style.Justify(style.Start),
 		style.Align(style.Center),
+		style.Radius(6),
 		style.Cursor(style.CursorPointer),
 		style.TextColor(style.Palette.TextMuted),
 		style.Hover(style.TextColor(style.Palette.Text)),
@@ -257,7 +263,8 @@ func viewMoreRow(st *State, hub *session.Hub, row RowItem) {
 		st.ExpandFolder(row.Label, hub)
 	})
 	btn.Children(func() {
-		ui.Text(locales.SidebarShowMore(row.Count)).Style(style.FontSize(11.5), style.MaxLines(1))
+		theme.StaticIconFor(btn, "chevron-down", 13, style.Palette.TextMuted, style.Palette.Text)
+		ui.Text(locales.SidebarShowMore(row.Count)).Style(style.FontSize(12), style.MaxLines(1))
 	})
 }
 
@@ -307,8 +314,6 @@ func viewFolderSessionRow(st *State, hub *session.Hub, act Actions, item RowItem
 			theme.StaticIcon(ic, 13, col)
 		} else if item.IsFork {
 			theme.StaticIcon("git-fork", 12.5, style.Palette.TextMuted)
-		} else {
-			ui.Box().Style(style.Width(5), style.Height(5), style.Radius(3), style.Background(style.Palette.TextMuted.Alpha(0.45)), style.Margin(0, 4))
 		}
 
 		ui.Text(item.Title).Style(
@@ -376,8 +381,10 @@ func viewInboxSessionCard(st *State, hub *session.Hub, act Actions, item RowItem
 
 	attrs := []style.Attr{
 		style.Width(style.Fill),
-		style.Padding(6, 9),
-		style.Gap(3),
+		style.Height(52),
+		style.Padding(5, 9),
+		style.Gap(2),
+		style.Justify(style.Center),
 		style.Radius(8),
 		style.Hover(style.Background(theme.HoverBg)),
 	}
@@ -393,26 +400,14 @@ func viewInboxSessionCard(st *State, hub *session.Hub, act Actions, item RowItem
 	attachSessionContextMenu(card, st, hub, act, item)
 
 	card.Children(func() {
-		ui.Row().Style(style.Width(style.Fill), style.Gap(6), style.Align(style.Center)).Children(func() {
-			ui.Row().Style(
-				style.Width(18),
-				style.Height(18),
-				style.Radius(4),
-				style.Background(style.Palette.Surface),
-				style.Justify(style.Center),
-				style.Align(style.Center),
-				style.NoShrink(true),
-			).Children(func() {
-				ui.Text(ProjectMonogram(item.ProjectName)).Style(
-					style.FontSize(9.5),
-					style.FontWeight(700),
-					style.TextColor(style.Palette.TextMuted),
-				)
-			})
+		ui.Row().Style(style.Width(style.Fill), style.Height(18), style.Gap(6), style.Align(style.Center)).Children(func() {
+			theme.StaticIcon("folder", 13.5, style.Palette.TextMuted)
 			if item.Pinned {
 				pinHover := ui.NewSignal(false)
 				pinBtn := ui.ButtonBase().Key("unpin:"+s.ID).Label(locales.SidebarUnpin()).Tooltip(locales.SidebarUnpin()).Style(
+					style.Height(18),
 					style.Padding(0),
+					style.Align(style.Center),
 					style.Cursor(style.CursorPointer),
 					style.NoShrink(true),
 				).OnHover(pinHover.Set).OnClick(func() {
@@ -429,16 +424,20 @@ func viewInboxSessionCard(st *State, hub *session.Hub, act Actions, item RowItem
 			ui.Text(item.ProjectName).Style(
 				style.FontSize(11.5),
 				style.TextColor(style.Palette.TextMuted),
-				style.MaxLines(1),
+				style.SingleLine(true),
+				style.MinWidth(0),
 				style.Grow(1),
 			)
-			viewInboxStateSlot(st, hub, item, hovered, isActive)
+			ui.Row().Style(style.Height(18), style.Align(style.Center), style.NoShrink(true)).Children(func() {
+				viewInboxStateSlot(st, hub, item, hovered, isActive)
+			})
 		})
 
-		ui.Row().Style(style.Width(style.Fill), style.Gap(6), style.Align(style.Center)).Children(func() {
+		ui.Row().Style(style.Width(style.Fill), style.Height(20), style.Gap(6), style.Align(style.Center)).Children(func() {
 			ui.Text(item.Title).Style(
 				style.FontSize(13),
-				style.MaxLines(1),
+				style.SingleLine(true),
+				style.MinWidth(0),
 				style.Grow(1),
 				style.TextColor(func() style.Color {
 					if isActive() {

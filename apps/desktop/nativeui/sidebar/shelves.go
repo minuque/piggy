@@ -57,7 +57,12 @@ func viewShelves(st *State, hub *session.Hub, act Actions) {
 						if len(settled) > limit {
 							rem := len(settled) - limit
 							more := ui.ButtonBase().Key("archived-load-more").Label(locales.SidebarShowMore(rem)).Style(
-								style.Padding(4, 6),
+								style.Width(style.Fill),
+								style.Height(28),
+								style.Padding(0, 6),
+								style.Gap(6),
+								style.Justify(style.Start),
+								style.Align(style.Center),
 								style.Cursor(style.CursorPointer),
 								style.TextColor(style.Palette.TextMuted),
 								style.Hover(style.TextColor(style.Palette.Text)),
@@ -65,7 +70,8 @@ func viewShelves(st *State, hub *session.Hub, act Actions) {
 								st.ArchivedLimit.Set(st.ArchivedLimit.Peek() + archivedPageStep)
 							})
 							more.Children(func() {
-								ui.Text(locales.SidebarShowMore(rem)).Style(style.FontSize(11.5))
+								theme.StaticIconFor(more, "chevron-down", 13, style.Palette.TextMuted, style.Palette.Text)
+								ui.Text(locales.SidebarShowMore(rem)).Style(style.FontSize(12))
 							})
 						}
 					})
@@ -114,8 +120,10 @@ func viewWorkingShelfRow(st *State, hub *session.Hub, act Actions, item RowItem)
 
 	card := ui.Column().Key("work-item:"+s.ID).Style(
 		style.Width(style.Fill),
-		style.Padding(6, 8),
-		style.Gap(3),
+		style.Height(50),
+		style.Padding(5, 8),
+		style.Gap(2),
+		style.Justify(style.Center),
 		style.Radius(7),
 		style.Cursor(style.CursorPointer),
 		style.Hover(style.Background(theme.HoverBg)),
@@ -131,22 +139,8 @@ func viewWorkingShelfRow(st *State, hub *session.Hub, act Actions, item RowItem)
 	attachSessionContextMenu(card, st, hub, act, item)
 
 	card.Children(func() {
-		ui.Row().Style(style.Width(style.Fill), style.Gap(6), style.Align(style.Center)).Children(func() {
-			ui.Row().Style(
-				style.Width(18),
-				style.Height(18),
-				style.Radius(4),
-				style.Background(style.Palette.Surface),
-				style.Justify(style.Center),
-				style.Align(style.Center),
-				style.NoShrink(true),
-			).Children(func() {
-				ui.Text(ProjectMonogram(item.ProjectName)).Style(
-					style.FontSize(9.5),
-					style.FontWeight(700),
-					style.TextColor(style.Palette.TextMuted),
-				)
-			})
+		ui.Row().Style(style.Width(style.Fill), style.Height(18), style.Gap(6), style.Align(style.Center)).Children(func() {
+			theme.StaticIcon("folder", 13.5, style.Palette.TextMuted)
 			ui.Text(item.ProjectName).Style(style.FontSize(11.5), style.TextColor(style.Palette.TextMuted), style.MaxLines(1), style.Grow(1))
 			ui.Row().Style(style.Gap(4), style.Align(style.Center), style.NoShrink(true)).Children(func() {
 				theme.StaticIcon("circle-dashed", 12, theme.Cyan)
@@ -179,7 +173,6 @@ func viewWorkingShelfRow(st *State, hub *session.Hub, act Actions, item RowItem)
 
 func viewArchivedShelfRow(st *State, hub *session.Hub, act Actions, s gateway.SessionMetadata) {
 	title := hub.SessionTitle(s)
-	proj := session.ProjectName(s.Cwd)
 	hovered := ui.NewSignal(false)
 	isActive := func() bool { return st.ActiveSel.Is(s.ID) }
 
@@ -224,21 +217,7 @@ func viewArchivedShelfRow(st *State, hub *session.Hub, act Actions, s gateway.Se
 	})
 
 	row.Children(func() {
-		ui.Row().Style(
-			style.Width(18),
-			style.Height(18),
-			style.Radius(4),
-			style.Background(style.Palette.Surface),
-			style.Justify(style.Center),
-			style.Align(style.Center),
-			style.NoShrink(true),
-		).Children(func() {
-			ui.Text(ProjectMonogram(proj)).Style(
-				style.FontSize(9.5),
-				style.FontWeight(700),
-				style.TextColor(style.Palette.TextMuted),
-			)
-		})
+		theme.StaticIcon("folder", 13.5, style.Palette.TextMuted)
 		ui.Text(title).Style(
 			style.FontSize(12.5),
 			style.MaxLines(1),
@@ -329,11 +308,7 @@ func viewFooter(st *State, hub *session.Hub, act Actions) {
 						style.Align(style.Center),
 					).Children(func() {
 						ui.Text(func() string {
-							avatarText := ProjectMonogram(displayName())
-							if r := []rune(avatarText); len(r) > 1 {
-								return string(r[:1])
-							}
-							return avatarText
+							return userInitial(displayName())
 						}).Style(style.FontSize(11), style.FontWeight(700), style.TextColor(style.Palette.Accent))
 					})
 					ui.Box().Style(
@@ -512,14 +487,7 @@ func ViewSearchModal(st *State, hub *session.Hub) {
 										}),
 									)
 									item.Children(func() {
-										ui.Text(ProjectMonogram(session.ProjectName(sess.Cwd))).Style(
-											style.FontSize(10),
-											style.FontWeight(700),
-											style.TextColor(style.Palette.TextMuted),
-											style.Padding(1, 4),
-											style.Radius(4),
-											style.Background(style.Palette.Surface),
-										)
+										theme.StaticIcon("folder", 14, style.Palette.TextMuted)
 										ui.Column().Style(style.Gap(1), style.Grow(1)).Children(func() {
 											ui.Row().Style(style.Gap(5), style.Align(style.Center)).Children(func() {
 												ui.Text(hub.SessionTitle(sess)).Style(style.FontSize(13), style.FontWeight(500), style.MaxLines(1))
@@ -548,6 +516,13 @@ func ViewSearchModal(st *State, hub *session.Hub) {
 			})
 		})
 	})
+}
+
+func userInitial(name string) string {
+	for _, r := range strings.TrimSpace(name) {
+		return strings.ToUpper(string(r))
+	}
+	return "P"
 }
 
 func viewUpdateButton(act Actions) {

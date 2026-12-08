@@ -176,8 +176,6 @@ func (w *Workbench) viewLineagePopover() {
 								theme.StaticIcon(ic, 12.5, col)
 							} else if member.Depth > 0 {
 								theme.StaticIcon("git-fork", 12, style.Palette.TextMuted)
-							} else {
-								ui.Box().Style(style.Width(5), style.Height(5), style.Radius(3), style.Background(style.Palette.TextMuted.Alpha(0.5)), style.Margin(0, 3))
 							}
 							titleColor := style.Palette.Text
 							if member.Archived && !member.IsCurrent {
