@@ -285,8 +285,10 @@ type UserPreferences struct {
 	UserAvatar     string         `json:"userAvatar,omitempty"`
 	Onboarded      bool           `json:"onboarded,omitempty"`
 	ClickSound     bool           `json:"clickSound,omitempty"`
-	FavoriteModels []string       `json:"favoriteModels,omitempty"`
-	RailLayout     UserRailLayout `json:"railLayout,omitempty"`
+	FavoriteModels      []string       `json:"favoriteModels,omitempty"`
+	RailLayout          UserRailLayout `json:"railLayout,omitempty"`
+	SidebarMode         string         `json:"sidebarMode,omitempty"`
+	SidebarWorkingShelf bool           `json:"sidebarWorkingShelf"`
 }
 
 type PreferencesResponse struct {

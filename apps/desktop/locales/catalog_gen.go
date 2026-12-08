@@ -442,6 +442,18 @@ func (msgs Messages) DialogPickAttachments() string {
 	return Catalog.Format(msgs.locale, "dialogPickAttachments", nil)
 }
 
+// DialogExportSession says "Export session"
+// in the language the app shows.
+func DialogExportSession() string {
+	return i18n.Say(func(l string) string { return In(l).DialogExportSession() })
+}
+
+// DialogExportSession says "Export session"
+// in the language of msgs.
+func (msgs Messages) DialogExportSession() string {
+	return Catalog.Format(msgs.locale, "dialogExportSession", nil)
+}
+
 // GatewayStoppedTitle says "Gateway stopped"
 // in the language the app shows.
 func GatewayStoppedTitle() string {
@@ -1244,6 +1256,42 @@ func HeaderGenerating() string {
 // in the language of msgs.
 func (msgs Messages) HeaderGenerating() string {
 	return Catalog.Format(msgs.locale, "headerGenerating", nil)
+}
+
+// HeaderForkedFrom says "Forked from {parent} · {count, plural, one {# branch} other {# branches}}"
+// in the language the app shows.
+func HeaderForkedFrom(parent string, count int) string {
+	return i18n.Say(func(l string) string { return In(l).HeaderForkedFrom(parent, count) })
+}
+
+// HeaderForkedFrom says "Forked from {parent} · {count, plural, one {# branch} other {# branches}}"
+// in the language of msgs.
+func (msgs Messages) HeaderForkedFrom(parent string, count int) string {
+	return Catalog.Format(msgs.locale, "headerForkedFrom", map[string]any{"parent": parent, "count": count})
+}
+
+// HeaderBranchCount says "{count, plural, one {# branch} other {# branches}}"
+// in the language the app shows.
+func HeaderBranchCount(count int) string {
+	return i18n.Say(func(l string) string { return In(l).HeaderBranchCount(count) })
+}
+
+// HeaderBranchCount says "{count, plural, one {# branch} other {# branches}}"
+// in the language of msgs.
+func (msgs Messages) HeaderBranchCount(count int) string {
+	return Catalog.Format(msgs.locale, "headerBranchCount", map[string]any{"count": count})
+}
+
+// HeaderLineageTitle says "Session branches"
+// in the language the app shows.
+func HeaderLineageTitle() string {
+	return i18n.Say(func(l string) string { return In(l).HeaderLineageTitle() })
+}
+
+// HeaderLineageTitle says "Session branches"
+// in the language of msgs.
+func (msgs Messages) HeaderLineageTitle() string {
+	return Catalog.Format(msgs.locale, "headerLineageTitle", nil)
 }
 
 // CommonRetry says "Retry"
@@ -2338,37 +2386,37 @@ func (msgs Messages) SidebarWorking() string {
 	return Catalog.Format(msgs.locale, "sidebarWorking", nil)
 }
 
-// SidebarSettled says "Done"
+// SidebarSettled says "Archived"
 // in the language the app shows.
 func SidebarSettled() string {
 	return i18n.Say(func(l string) string { return In(l).SidebarSettled() })
 }
 
-// SidebarSettled says "Done"
+// SidebarSettled says "Archived"
 // in the language of msgs.
 func (msgs Messages) SidebarSettled() string {
 	return Catalog.Format(msgs.locale, "sidebarSettled", nil)
 }
 
-// SidebarNoSettled says "No finished sessions"
+// SidebarNoSettled says "No archived sessions"
 // in the language the app shows.
 func SidebarNoSettled() string {
 	return i18n.Say(func(l string) string { return In(l).SidebarNoSettled() })
 }
 
-// SidebarNoSettled says "No finished sessions"
+// SidebarNoSettled says "No archived sessions"
 // in the language of msgs.
 func (msgs Messages) SidebarNoSettled() string {
 	return Catalog.Format(msgs.locale, "sidebarNoSettled", nil)
 }
 
-// SidebarSettledMore says "{count, plural, one {# more finished session. Use search to find it} other {# more finished sessions. Use search to f…"
+// SidebarSettledMore says "{count, plural, one {# more archived session. Use search to find it} other {# more archived sessions. Use search to f…"
 // in the language the app shows.
 func SidebarSettledMore(count int) string {
 	return i18n.Say(func(l string) string { return In(l).SidebarSettledMore(count) })
 }
 
-// SidebarSettledMore says "{count, plural, one {# more finished session. Use search to find it} other {# more finished sessions. Use search to f…"
+// SidebarSettledMore says "{count, plural, one {# more archived session. Use search to find it} other {# more archived sessions. Use search to f…"
 // in the language of msgs.
 func (msgs Messages) SidebarSettledMore(count int) string {
 	return Catalog.Format(msgs.locale, "sidebarSettledMore", map[string]any{"count": count})
@@ -2410,28 +2458,160 @@ func (msgs Messages) SidebarUpdateInstall(version string) string {
 	return Catalog.Format(msgs.locale, "sidebarUpdateInstall", map[string]any{"version": version})
 }
 
-// SidebarRestore says "Move back to in progress"
+// SidebarRestore says "Restore session"
 // in the language the app shows.
 func SidebarRestore() string {
 	return i18n.Say(func(l string) string { return In(l).SidebarRestore() })
 }
 
-// SidebarRestore says "Move back to in progress"
+// SidebarRestore says "Restore session"
 // in the language of msgs.
 func (msgs Messages) SidebarRestore() string {
 	return Catalog.Format(msgs.locale, "sidebarRestore", nil)
 }
 
-// SidebarSettle says "Mark as done"
+// SidebarRestoreShort says "Restore"
+// in the language the app shows.
+func SidebarRestoreShort() string {
+	return i18n.Say(func(l string) string { return In(l).SidebarRestoreShort() })
+}
+
+// SidebarRestoreShort says "Restore"
+// in the language of msgs.
+func (msgs Messages) SidebarRestoreShort() string {
+	return Catalog.Format(msgs.locale, "sidebarRestoreShort", nil)
+}
+
+// SidebarSettle says "Archive"
 // in the language the app shows.
 func SidebarSettle() string {
 	return i18n.Say(func(l string) string { return In(l).SidebarSettle() })
 }
 
-// SidebarSettle says "Mark as done"
+// SidebarSettle says "Archive"
 // in the language of msgs.
 func (msgs Messages) SidebarSettle() string {
 	return Catalog.Format(msgs.locale, "sidebarSettle", nil)
+}
+
+// SidebarSettleShort says "Archive"
+// in the language the app shows.
+func SidebarSettleShort() string {
+	return i18n.Say(func(l string) string { return In(l).SidebarSettleShort() })
+}
+
+// SidebarSettleShort says "Archive"
+// in the language of msgs.
+func (msgs Messages) SidebarSettleShort() string {
+	return Catalog.Format(msgs.locale, "sidebarSettleShort", nil)
+}
+
+// SidebarStateDone says "Done"
+// in the language the app shows.
+func SidebarStateDone() string {
+	return i18n.Say(func(l string) string { return In(l).SidebarStateDone() })
+}
+
+// SidebarStateDone says "Done"
+// in the language of msgs.
+func (msgs Messages) SidebarStateDone() string {
+	return Catalog.Format(msgs.locale, "sidebarStateDone", nil)
+}
+
+// SidebarStateFailed says "Failed"
+// in the language the app shows.
+func SidebarStateFailed() string {
+	return i18n.Say(func(l string) string { return In(l).SidebarStateFailed() })
+}
+
+// SidebarStateFailed says "Failed"
+// in the language of msgs.
+func (msgs Messages) SidebarStateFailed() string {
+	return Catalog.Format(msgs.locale, "sidebarStateFailed", nil)
+}
+
+// SidebarStateDraft says "Draft"
+// in the language the app shows.
+func SidebarStateDraft() string {
+	return i18n.Say(func(l string) string { return In(l).SidebarStateDraft() })
+}
+
+// SidebarStateDraft says "Draft"
+// in the language of msgs.
+func (msgs Messages) SidebarStateDraft() string {
+	return Catalog.Format(msgs.locale, "sidebarStateDraft", nil)
+}
+
+// SidebarDiscardDraft says "Discard draft"
+// in the language the app shows.
+func SidebarDiscardDraft() string {
+	return i18n.Say(func(l string) string { return In(l).SidebarDiscardDraft() })
+}
+
+// SidebarDiscardDraft says "Discard draft"
+// in the language of msgs.
+func (msgs Messages) SidebarDiscardDraft() string {
+	return Catalog.Format(msgs.locale, "sidebarDiscardDraft", nil)
+}
+
+// SidebarDiscardDraftShort says "Discard"
+// in the language the app shows.
+func SidebarDiscardDraftShort() string {
+	return i18n.Say(func(l string) string { return In(l).SidebarDiscardDraftShort() })
+}
+
+// SidebarDiscardDraftShort says "Discard"
+// in the language of msgs.
+func (msgs Messages) SidebarDiscardDraftShort() string {
+	return Catalog.Format(msgs.locale, "sidebarDiscardDraftShort", nil)
+}
+
+// SidebarExportHTML says "Export HTML"
+// in the language the app shows.
+func SidebarExportHTML() string {
+	return i18n.Say(func(l string) string { return In(l).SidebarExportHTML() })
+}
+
+// SidebarExportHTML says "Export HTML"
+// in the language of msgs.
+func (msgs Messages) SidebarExportHTML() string {
+	return Catalog.Format(msgs.locale, "sidebarExportHTML", nil)
+}
+
+// SidebarExportJSONL says "Export JSONL"
+// in the language the app shows.
+func SidebarExportJSONL() string {
+	return i18n.Say(func(l string) string { return In(l).SidebarExportJSONL() })
+}
+
+// SidebarExportJSONL says "Export JSONL"
+// in the language of msgs.
+func (msgs Messages) SidebarExportJSONL() string {
+	return Catalog.Format(msgs.locale, "sidebarExportJSONL", nil)
+}
+
+// SidebarRemoveFolder says "Remove folder"
+// in the language the app shows.
+func SidebarRemoveFolder() string {
+	return i18n.Say(func(l string) string { return In(l).SidebarRemoveFolder() })
+}
+
+// SidebarRemoveFolder says "Remove folder"
+// in the language of msgs.
+func (msgs Messages) SidebarRemoveFolder() string {
+	return Catalog.Format(msgs.locale, "sidebarRemoveFolder", nil)
+}
+
+// SidebarShowMore says "Show {count} more"
+// in the language the app shows.
+func SidebarShowMore(count int) string {
+	return i18n.Say(func(l string) string { return In(l).SidebarShowMore(count) })
+}
+
+// SidebarShowMore says "Show {count} more"
+// in the language of msgs.
+func (msgs Messages) SidebarShowMore(count int) string {
+	return Catalog.Format(msgs.locale, "sidebarShowMore", map[string]any{"count": count})
 }
 
 // CommonRename says "Rename"
@@ -3356,6 +3536,30 @@ func ErrDeleteSession(error string) string {
 // in the language of msgs.
 func (msgs Messages) ErrDeleteSession(error string) string {
 	return Catalog.Format(msgs.locale, "errDeleteSession", map[string]any{"error": error})
+}
+
+// ErrExportSession says "Cannot export the session: {error}"
+// in the language the app shows.
+func ErrExportSession(error string) string {
+	return i18n.Say(func(l string) string { return In(l).ErrExportSession(error) })
+}
+
+// ErrExportSession says "Cannot export the session: {error}"
+// in the language of msgs.
+func (msgs Messages) ErrExportSession(error string) string {
+	return Catalog.Format(msgs.locale, "errExportSession", map[string]any{"error": error})
+}
+
+// ExportSessionDone says "Exported {file}"
+// in the language the app shows.
+func ExportSessionDone(file string) string {
+	return i18n.Say(func(l string) string { return In(l).ExportSessionDone(file) })
+}
+
+// ExportSessionDone says "Exported {file}"
+// in the language of msgs.
+func (msgs Messages) ExportSessionDone(file string) string {
+	return Catalog.Format(msgs.locale, "exportSessionDone", map[string]any{"file": file})
 }
 
 // ErrExtensionReply says "Cannot send the extension reply: {error}"
@@ -4820,6 +5024,78 @@ func AppearanceChatWidthDesc() string {
 // in the language of msgs.
 func (msgs Messages) AppearanceChatWidthDesc() string {
 	return Catalog.Format(msgs.locale, "appearanceChatWidthDesc", nil)
+}
+
+// AppearanceSidebarMode says "Sidebar layout"
+// in the language the app shows.
+func AppearanceSidebarMode() string {
+	return i18n.Say(func(l string) string { return In(l).AppearanceSidebarMode() })
+}
+
+// AppearanceSidebarMode says "Sidebar layout"
+// in the language of msgs.
+func (msgs Messages) AppearanceSidebarMode() string {
+	return Catalog.Format(msgs.locale, "appearanceSidebarMode", nil)
+}
+
+// AppearanceSidebarModeDesc says "Switch between project folders and the T3 Code inbox"
+// in the language the app shows.
+func AppearanceSidebarModeDesc() string {
+	return i18n.Say(func(l string) string { return In(l).AppearanceSidebarModeDesc() })
+}
+
+// AppearanceSidebarModeDesc says "Switch between project folders and the T3 Code inbox"
+// in the language of msgs.
+func (msgs Messages) AppearanceSidebarModeDesc() string {
+	return Catalog.Format(msgs.locale, "appearanceSidebarModeDesc", nil)
+}
+
+// SidebarModeFolders says "Folders"
+// in the language the app shows.
+func SidebarModeFolders() string {
+	return i18n.Say(func(l string) string { return In(l).SidebarModeFolders() })
+}
+
+// SidebarModeFolders says "Folders"
+// in the language of msgs.
+func (msgs Messages) SidebarModeFolders() string {
+	return Catalog.Format(msgs.locale, "sidebarModeFolders", nil)
+}
+
+// SidebarModeInbox says "Inbox"
+// in the language the app shows.
+func SidebarModeInbox() string {
+	return i18n.Say(func(l string) string { return In(l).SidebarModeInbox() })
+}
+
+// SidebarModeInbox says "Inbox"
+// in the language of msgs.
+func (msgs Messages) SidebarModeInbox() string {
+	return Catalog.Format(msgs.locale, "sidebarModeInbox", nil)
+}
+
+// AppearanceSidebarWorking says "Working shelf"
+// in the language the app shows.
+func AppearanceSidebarWorking() string {
+	return i18n.Say(func(l string) string { return In(l).AppearanceSidebarWorking() })
+}
+
+// AppearanceSidebarWorking says "Working shelf"
+// in the language of msgs.
+func (msgs Messages) AppearanceSidebarWorking() string {
+	return Catalog.Format(msgs.locale, "appearanceSidebarWorking", nil)
+}
+
+// AppearanceSidebarWorkingDesc says "Group running sessions in a collapsible shelf while in Inbox mode"
+// in the language the app shows.
+func AppearanceSidebarWorkingDesc() string {
+	return i18n.Say(func(l string) string { return In(l).AppearanceSidebarWorkingDesc() })
+}
+
+// AppearanceSidebarWorkingDesc says "Group running sessions in a collapsible shelf while in Inbox mode"
+// in the language of msgs.
+func (msgs Messages) AppearanceSidebarWorkingDesc() string {
+	return Catalog.Format(msgs.locale, "appearanceSidebarWorkingDesc", nil)
 }
 
 // AppearanceFonts says "Fonts and sizes"

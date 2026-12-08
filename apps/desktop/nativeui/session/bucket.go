@@ -43,9 +43,11 @@ type Bucket struct {
 	HistoryFailed   bool
 	HistoryError    string
 	HistoryReqSeq   int
-	Attached        bool
-	LiveRunning     bool
-	ContextUsage    *gateway.ContextUsageEstimate
+	Attached         bool
+	LiveRunning      bool
+	RunningStartedAt int64
+	ReturnedAt       int64
+	ContextUsage     *gateway.ContextUsageEstimate
 	ExtStatus       map[string]string
 	ExtWidgets      map[string][]string
 	ExpandedTools   map[string]bool

@@ -45,6 +45,8 @@ const DEFAULT_BODY = {
   clickSound: true,
   favoriteModels: [],
   railLayout: { closed: [], hidden: [] },
+  sidebarMode: "folders",
+  sidebarWorkingShelf: true,
 }
 let gateway: Gateway | undefined
 let root: string | undefined

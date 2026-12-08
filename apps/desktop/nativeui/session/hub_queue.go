@@ -241,7 +241,7 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 		h.Draft = ""
 		h.emitComposerReset()
 		h.SaveActiveToBucket()
-		h.CreateSession("")
+		h.OpenDraftSession("")
 		return
 	}
 	phase := h.CurrentPhase()
@@ -253,6 +253,8 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 	if msg == "" && batch == "" {
 		return
 	}
+	isDraft := IsDraftSessionID(sessionID)
+	draftCwd := DraftSessionCwd(sessionID)
 	h.PushPromptHistory(sessionID, msg)
 	h.Draft = ""
 	h.emitComposerReset()
@@ -260,6 +262,62 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 		h.ClearAttachments(false)
 	}
 	h.SaveActiveToBucket()
+
+	if isDraft {
+		h.emitScrollToEnd()
+		go func() {
+			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+			defer cancel()
+			created, err := h.Client.CreateSession(ctx, draftCwd)
+			if err != nil {
+				h.RunUI(func() {
+					h.Notify("error", locales.ErrCreateSession(err.Error()))
+				})
+				return
+			}
+			realID := created.ID
+			h.RunUI(func() {
+				delete(h.Drafts, sessionID)
+				oldBucket := h.PeekBucket(sessionID)
+				delete(h.Buckets, sessionID)
+				h.upsertSessionFromSnapshot(*created)
+				nb := h.Bucket(realID)
+				nb.Attached = true
+				nb.HistoryReady = true
+				if oldBucket != nil {
+					nb.PromptHistory = oldBucket.PromptHistory
+				}
+				if h.ActiveSessionID == sessionID {
+					h.ActiveSessionID = realID
+					h.emitActiveChanged()
+					h.SyncActiveFromBucket()
+				}
+				h.ApplySessionSnapshot(*created)
+				h.RefreshWorkspaceCommands(created.Cwd, realID)
+				h.emitSessionsChanged()
+			})
+			snap, err := h.runAttachedSessionCommand(ctx, realID, func() (*gateway.SessionSnapshot, error) {
+				return h.Client.Prompt(ctx, realID, msg, batch)
+			})
+			if err != nil {
+				h.RunUI(func() {
+					h.MarkFinished(realID, "error")
+					h.Notify("error", locales.ErrSend(err.Error()))
+					h.emitSessionsChanged()
+				})
+				return
+			}
+			if snap != nil {
+				h.RunUI(func() {
+					h.ApplySessionSnapshot(*snap)
+					if h.ActiveSessionID == realID {
+						h.RefreshContextUsage(realID)
+					}
+				})
+			}
+		}()
+		return
+	}
 
 	if phase == "turn" && !forceSteer {
 		h.EnqueuePrompt(sessionID, msg, batch, stagedAtts)
@@ -285,7 +343,9 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 		}
 		if err != nil {
 			h.RunUI(func() {
+				h.MarkFinished(sessionID, "error")
 				h.Notify("error", locales.ErrSend(err.Error()))
+				h.emitSessionsChanged()
 			})
 			return
 		}

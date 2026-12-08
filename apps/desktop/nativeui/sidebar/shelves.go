@@ -3,6 +3,7 @@ package sidebar
 import (
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -12,91 +13,110 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
-func viewShelves(st *State, hub *session.Hub) {
+var shelfChevronTx = &ui.Transition{Animation: ui.Animation{Duration: 180 * time.Millisecond, Ease: ui.EaseOut}, Pose: true}
+
+func viewShelves(st *State, hub *session.Hub, act Actions) {
 	ui.Column().Style(
 		style.Width(style.Fill),
-		style.Padding(4, 8),
-		style.Gap(3),
+		style.Padding(6, 10),
+		style.Gap(4),
 		style.BorderColor(theme.BorderSubtle),
 		style.BorderWidth(1, 0, 0, 0),
 	).Children(func() {
-		ui.Show(func() bool { return len(st.WorkingSig.Get()) > 0 }, func() {
+		hasWorking := func() bool { return len(st.WorkingSig.Get()) > 0 }
+		ui.Show(hasWorking, func() {
 			cp := ui.CollapsibleBase(st.WorkingExpanded)
-			shelfTrigger(cp.Trigger, locales.SidebarWorking(), func() int { return len(st.WorkingSig.Get()) }, st.WorkingExpanded, theme.Cyan)
+			shelfSummaryTrigger(cp.Trigger, "shelf-working", locales.SidebarWorking(), func() int { return len(st.WorkingSig.Get()) }, st.WorkingExpanded)
 			cp.Panel(func(panel ui.Element) {
 				panel.Style(style.Width(style.Fill))
-				ui.Column().Style(style.Width(style.Fill), style.Gap(3)).Children(func() {
-					ui.For(st.WorkingSig, func(s gateway.SessionMetadata) string { return s.ID }, func(s gateway.SessionMetadata) {
-						viewShelfSessionRow(st, hub, s, false)
+				ui.Column().Style(style.Width(style.Fill), style.Gap(2)).Children(func() {
+					ui.For(st.WorkingSig, func(r RowItem) string { return r.Session.ID }, func(r RowItem) {
+						viewWorkingShelfRow(st, hub, act, r)
 					})
 				})
 			})
+			ui.Box().Style(style.Width(style.Fill), style.Height(1), style.Background(theme.BorderSubtle), style.Margin(2, 0))
 		})
 
 		cp := ui.CollapsibleBase(st.SettledExpanded)
-		shelfTrigger(cp.Trigger, locales.SidebarSettled(), func() int { return len(st.SettledSig.Get()) }, st.SettledExpanded, style.Palette.TextMuted.Alpha(0.5))
+		shelfSummaryTrigger(cp.Trigger, "shelf-archived", locales.SidebarSettled(), func() int { return len(st.SettledSig.Get()) }, st.SettledExpanded)
 		cp.Panel(func(panel ui.Element) {
 			panel.Style(style.Width(style.Fill))
 			ui.Dynamic(func() {
 				settled := st.SettledSig.Get()
 				if len(settled) == 0 {
-					ui.Text(locales.SidebarNoSettled()).Style(style.FontSize(11.5), style.TextColor(style.Palette.TextMuted), style.Padding(6, 10))
+					ui.Text(locales.SidebarNoSettled()).Style(style.FontSize(11.5), style.TextColor(style.Palette.TextMuted), style.Padding(4, 2))
 					return
 				}
-				limit := min(len(settled), 10)
-				ui.Column().Style(style.Width(style.Fill), style.Gap(3)).Children(func() {
-					for _, s := range settled[:limit] {
-						viewShelfSessionRow(st, hub, s, true)
-					}
-					if len(settled) > limit {
-						ui.Text(locales.SidebarSettledMore(len(settled)-limit)).
-							Style(style.FontSize(11.5), style.TextColor(style.Palette.TextMuted), style.Padding(6, 10))
-					}
+				limit := min(len(settled), st.ArchivedLimit.Get())
+				ui.ScrollView().Style(style.MaxHeight(220), style.Width(style.Fill)).Children(func() {
+					ui.Column().Style(style.Width(style.Fill), style.Gap(2)).Children(func() {
+						for _, s := range settled[:limit] {
+							viewArchivedShelfRow(st, hub, act, s)
+						}
+						if len(settled) > limit {
+							rem := len(settled) - limit
+							more := ui.ButtonBase().Key("archived-load-more").Label(locales.SidebarShowMore(rem)).Style(
+								style.Padding(4, 6),
+								style.Cursor(style.CursorPointer),
+								style.TextColor(style.Palette.TextMuted),
+								style.Hover(style.TextColor(style.Palette.Text)),
+							).OnClick(func() {
+								st.ArchivedLimit.Set(st.ArchivedLimit.Peek() + archivedPageStep)
+							})
+							more.Children(func() {
+								ui.Text(locales.SidebarShowMore(rem)).Style(style.FontSize(11.5))
+							})
+						}
+					})
 				})
 			})
 		})
 	})
 }
 
-func shelfTrigger(tr ui.Element, label string, countFn func() int, expanded *ui.Signal[bool], dot style.Color) {
-	tr.Label(func() string { return fmt.Sprintf("%s %d", label, countFn()) }).
-		Style(
-			style.Width(style.Fill),
-			style.Height(rowHeight),
-			style.Padding(0, 6, 0, 10),
-			style.Gap(8),
-			style.Radius(8),
-			style.Align(style.Center),
-			style.Cursor(style.CursorPointer),
-			style.Hover(style.Background(theme.HoverBg)),
-		)
+func shelfSummaryTrigger(tr ui.Element, key, label string, countFn func() int, expanded *ui.Signal[bool]) {
+	tr.Key(key).Label(func() string {
+		if expanded.Get() {
+			return label
+		}
+		return fmt.Sprintf("%s (%d)", label, countFn())
+	}).Style(
+		style.Padding(3, 2),
+		style.Gap(5),
+		style.Align(style.Center),
+		style.Cursor(style.CursorPointer),
+		style.TextColor(style.Palette.TextMuted),
+		style.Hover(style.TextColor(style.Palette.Text)),
+	)
 	tr.Children(func() {
-		ui.Box().Style(style.Width(7), style.Height(7), style.Radius(4), style.Background(dot))
-		ui.Text(label).Style(style.FontSize(12), style.FontWeight(500), style.TextColor(style.Palette.TextMuted), style.Grow(1))
-		ui.Text(func() string { return fmt.Sprintf("%d", countFn()) }).Style(style.FontSize(11.5), style.TextColor(style.Palette.TextMuted))
-		ui.Row().Style(style.Width(24), style.Height(24), style.Justify(style.Center), style.Align(style.Center)).Children(func() {
-			theme.GlyphForFunc(tr, func() string {
+		ui.Text(func() string {
+			if expanded.Get() {
+				return label
+			}
+			return fmt.Sprintf("%s (%d)", label, countFn())
+		}).Style(style.FontSize(12), style.FontWeight(500), style.NoShrink(true))
+		theme.StaticIconFor(tr, "chevron-right", 13, style.Palette.TextMuted, style.Palette.Text).Style(
+			ui.Animate(shelfChevronTx),
+			style.Dynamic(func() style.Attr {
 				if expanded.Get() {
-					return "chevron-down"
+					return style.Rotate(90)
 				}
-				return "chevron-right"
-			}, 15, func() style.Color { return style.Palette.TextMuted })
-		})
+				return style.Rotate(0)
+			}),
+		)
 	})
 }
 
-func viewShelfSessionRow(st *State, hub *session.Hub, s gateway.SessionMetadata, settled bool) {
-	title := hub.SessionTitle(s)
-	hovered := ui.NewSignal(false)
+func viewWorkingShelfRow(st *State, hub *session.Hub, act Actions, item RowItem) {
+	s := item.Session
 	isActive := func() bool { return st.ActiveSel.Is(s.ID) }
 
-	row := ui.Row().Key("shelf-item:"+s.ID).Style(
+	card := ui.Column().Key("work-item:"+s.ID).Style(
 		style.Width(style.Fill),
-		style.Height(rowHeight),
-		style.Padding(0, 6, 0, 10),
-		style.Radius(8),
-		style.Gap(8),
-		style.Align(style.Center),
+		style.Padding(6, 8),
+		style.Gap(3),
+		style.Radius(7),
 		style.Cursor(style.CursorPointer),
 		style.Hover(style.Background(theme.HoverBg)),
 		style.Background(func() style.Color {
@@ -105,38 +125,42 @@ func viewShelfSessionRow(st *State, hub *session.Hub, s gateway.SessionMetadata,
 			}
 			return style.Transparent
 		}),
-	).OnHover(hovered.Set)
-
-	row.ContextMenu(func(m *ui.Menu) {
-		if settled {
-			m.Item(locales.SidebarRestore()).OnClick(func() {
-				hub.ToggleArchiveSession(s.ID)
-			})
-		} else {
-			m.Item(locales.SidebarSettle()).OnClick(func() {
-				hub.ToggleArchiveSession(s.ID)
-			})
-		}
-		m.Item(locales.CommonRename()).OnClick(func() {
-			st.RenamingSessionID.Set(s.ID)
-			st.RenameDraft.Set(title)
-		})
-		m.Separator()
-		m.Item(locales.SidebarDeleteSession()).Danger().OnClick(func() {
-			st.PendingDeleteID.Set(s.ID)
-		})
+	).OnClick(func() {
+		hub.SelectSession(s.ID)
 	})
+	attachSessionContextMenu(card, st, hub, act, item)
 
-	row.Children(func() {
-		dot := style.Palette.TextMuted
-		if !settled && hub.IsSessionRunning(s.ID) {
-			dot = theme.Cyan
-		}
-		ui.Box().Style(style.Width(7), style.Height(7), style.Radius(4), style.Background(dot))
-		ui.Text(title).Style(
-			style.FontSize(13),
+	card.Children(func() {
+		ui.Row().Style(style.Width(style.Fill), style.Gap(6), style.Align(style.Center)).Children(func() {
+			ui.Row().Style(
+				style.Width(18),
+				style.Height(18),
+				style.Radius(4),
+				style.Background(style.Palette.Surface),
+				style.Justify(style.Center),
+				style.Align(style.Center),
+				style.NoShrink(true),
+			).Children(func() {
+				ui.Text(ProjectMonogram(item.ProjectName)).Style(
+					style.FontSize(9.5),
+					style.FontWeight(700),
+					style.TextColor(style.Palette.TextMuted),
+				)
+			})
+			ui.Text(item.ProjectName).Style(style.FontSize(11.5), style.TextColor(style.Palette.TextMuted), style.MaxLines(1), style.Grow(1))
+			ui.Row().Style(style.Gap(4), style.Align(style.Center), style.NoShrink(true)).Children(func() {
+				theme.StaticIcon("circle-dashed", 12, theme.Cyan)
+				ui.Text(func() string {
+					if el := formatElapsedShort(item.StartedAt, st.ClockSig.Get()); el != "" {
+						return locales.SidebarWorking() + " " + el
+					}
+					return locales.SidebarWorking()
+				}).Style(style.FontSize(11), style.TextColor(theme.Cyan), style.FontWeight(500))
+			})
+		})
+		ui.Text(item.Title).Style(
+			style.FontSize(12.5),
 			style.MaxLines(1),
-			style.Grow(1),
 			style.TextColor(func() style.Color {
 				if isActive() {
 					return style.Palette.Text
@@ -150,15 +174,101 @@ func viewShelfSessionRow(st *State, hub *session.Hub, s gateway.SessionMetadata,
 				return style.Regular
 			}),
 		)
-		if settled {
-			ui.Show(func() bool { return isActive() || hovered.Get() }, func() {
-				ui.Toolbar(func() {
-					rowAction("rotate-cw", locales.SidebarRestore()).Key("restore:" + s.ID).OnClick(func() {
-						hub.ToggleArchiveSession(s.ID)
-					})
-				}).Label(locales.SidebarSessionActions()).Style(style.Padding(0), style.NoShrink(true))
+	})
+}
+
+func viewArchivedShelfRow(st *State, hub *session.Hub, act Actions, s gateway.SessionMetadata) {
+	title := hub.SessionTitle(s)
+	proj := session.ProjectName(s.Cwd)
+	hovered := ui.NewSignal(false)
+	isActive := func() bool { return st.ActiveSel.Is(s.ID) }
+
+	row := ui.Row().Key("shelf-item:"+s.ID).Style(
+		style.Width(style.Fill),
+		style.Height(30),
+		style.Padding(0, 6, 0, 6),
+		style.Radius(7),
+		style.Gap(7),
+		style.Align(style.Center),
+		style.Cursor(style.CursorPointer),
+		style.Hover(style.Background(theme.HoverBg)),
+		style.Background(func() style.Color {
+			if isActive() {
+				return theme.SelectedBg
+			}
+			return style.Transparent
+		}),
+	).OnHover(hovered.Set)
+
+	row.ContextMenu(func(m *ui.Menu) {
+		m.Item(locales.SidebarRestore()).OnClick(func() {
+			hub.ToggleArchiveSession(s.ID)
+		})
+		m.Item(locales.CommonRename()).OnClick(func() {
+			st.RenamingSessionID.Set(s.ID)
+			st.RenameDraft.Set(title)
+		})
+		if act.ExportSession != nil {
+			m.Separator()
+			m.Item(locales.SidebarExportHTML()).OnClick(func() {
+				act.ExportSession(s.ID, "html")
+			})
+			m.Item(locales.SidebarExportJSONL()).OnClick(func() {
+				act.ExportSession(s.ID, "jsonl")
 			})
 		}
+		m.Separator()
+		m.Item(locales.SidebarDeleteSession()).Danger().OnClick(func() {
+			st.PendingDeleteID.Set(s.ID)
+		})
+	})
+
+	row.Children(func() {
+		ui.Row().Style(
+			style.Width(18),
+			style.Height(18),
+			style.Radius(4),
+			style.Background(style.Palette.Surface),
+			style.Justify(style.Center),
+			style.Align(style.Center),
+			style.NoShrink(true),
+		).Children(func() {
+			ui.Text(ProjectMonogram(proj)).Style(
+				style.FontSize(9.5),
+				style.FontWeight(700),
+				style.TextColor(style.Palette.TextMuted),
+			)
+		})
+		ui.Text(title).Style(
+			style.FontSize(12.5),
+			style.MaxLines(1),
+			style.Grow(1),
+			style.TextColor(func() style.Color {
+				if isActive() || hovered.Get() {
+					return style.Palette.Text
+				}
+				return style.Palette.TextMuted
+			}),
+			style.FontWeight(func() style.Weight {
+				if isActive() {
+					return style.Semibold
+				}
+				return style.Regular
+			}),
+		)
+		ui.Show(func() bool { return isActive() || hovered.Get() }, func() {
+			borderlessAction("rotate-ccw", locales.SidebarRestoreShort(), "restore:"+s.ID, func() {
+				hub.ToggleArchiveSession(s.ID)
+			})
+		}, func() {
+			ts := s.UpdatedAt
+			if ts == 0 {
+				ts = s.CreatedAt
+			}
+			if age := shortAge(ts, time.Now()); age != "" {
+				ui.Text(age).Style(style.FontSize(11), style.TextColor(style.Palette.TextMuted), style.NoShrink(true))
+			}
+		})
 	})
 	row.OnClick(func() {
 		hub.SelectSession(s.ID)
@@ -411,13 +521,20 @@ func ViewSearchModal(st *State, hub *session.Hub) {
 											style.Background(style.Palette.Surface),
 										)
 										ui.Column().Style(style.Gap(1), style.Grow(1)).Children(func() {
-											ui.Text(hub.SessionTitle(sess)).Style(style.FontSize(13), style.FontWeight(500), style.MaxLines(1))
+											ui.Row().Style(style.Gap(5), style.Align(style.Center)).Children(func() {
+												ui.Text(hub.SessionTitle(sess)).Style(style.FontSize(13), style.FontWeight(500), style.MaxLines(1))
+												if sess.ParentSessionID != "" {
+													theme.StaticIcon("git-fork", 11.5, style.Palette.TextMuted)
+												}
+											})
 											ui.Text(session.ProjectName(sess.Cwd)).Style(style.FontSize(11), style.TextColor(style.Palette.TextMuted), style.MaxLines(1))
 										})
 										if isArchived {
 											ui.Text(locales.SidebarSettled()).Style(style.FontSize(11), style.TextColor(style.Palette.TextMuted))
-										} else if hub.IsSessionRunning(sess.ID) {
-											ui.Text(locales.SidebarWorking()).Style(style.FontSize(11), style.TextColor(theme.Cyan))
+										} else if stName := hub.SessionState(sess.ID); stName != "" {
+											if ic, col := stateIconAndColor(stName); ic != "" {
+												theme.StaticIcon(ic, 13, col)
+											}
 										}
 									})
 									item.OnClick(func() {

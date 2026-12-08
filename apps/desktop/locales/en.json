@@ -34,6 +34,7 @@
   "gatewayStartTimeout": "Timed out while waiting for the local gateway to start",
   "dialogPickFolder": "Choose a working folder",
   "dialogPickAttachments": "Choose attachments",
+  "dialogExportSession": "Export session",
   "gatewayStoppedTitle": "Gateway stopped",
   "gatewayStoppedDetail": "The background gateway process exited unexpectedly ({error}). The app will close.",
   "gatewayStartFailed": "Cannot start the local gateway",
@@ -122,6 +123,26 @@
   "thinkingXHigh": "Extra high",
   "thinkingMax": "Max",
   "headerGenerating": "Generating",
+  "headerForkedFrom": "Forked from {parent} · {count, plural, one {# branch} other {# branches}}",
+  "@headerForkedFrom": {
+    "placeholders": {
+      "parent": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "headerBranchCount": "{count, plural, one {# branch} other {# branches}}",
+  "@headerBranchCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "headerLineageTitle": "Session branches",
   "commonRetry": "Retry",
   "commonClose": "Close",
   "quitTitle": "Close piggy?",
@@ -278,9 +299,9 @@
   "mermaidDiagramTab": "Diagram",
   "mermaidSourceTab": "Source",
   "sidebarWorking": "Working",
-  "sidebarSettled": "Done",
-  "sidebarNoSettled": "No finished sessions",
-  "sidebarSettledMore": "{count, plural, one {# more finished session. Use search to find it} other {# more finished sessions. Use search to find them}}",
+  "sidebarSettled": "Archived",
+  "sidebarNoSettled": "No archived sessions",
+  "sidebarSettledMore": "{count, plural, one {# more archived session. Use search to find it} other {# more archived sessions. Use search to find them}}",
   "@sidebarSettledMore": {
     "placeholders": {
       "count": {
@@ -291,8 +312,26 @@
   "sidebarUpdateDownload": "Download update v{version}",
   "sidebarUpdateDownloading": "Downloading update {percent}%",
   "sidebarUpdateInstall": "Restart to update to v{version}",
-  "sidebarRestore": "Move back to in progress",
-  "sidebarSettle": "Mark as done",
+  "sidebarRestore": "Restore session",
+  "sidebarRestoreShort": "Restore",
+  "sidebarSettle": "Archive",
+  "sidebarSettleShort": "Archive",
+  "sidebarStateDone": "Done",
+  "sidebarStateFailed": "Failed",
+  "sidebarStateDraft": "Draft",
+  "sidebarDiscardDraft": "Discard draft",
+  "sidebarDiscardDraftShort": "Discard",
+  "sidebarExportHTML": "Export HTML",
+  "sidebarExportJSONL": "Export JSONL",
+  "sidebarRemoveFolder": "Remove folder",
+  "sidebarShowMore": "Show {count} more",
+  "@sidebarShowMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "commonRename": "Rename",
   "sidebarDeleteSession": "Delete session",
   "sidebarSessionActions": "Session actions",
@@ -405,6 +444,8 @@
   "errRename": "Cannot rename: {error}",
   "errArchive": "Cannot update the archive state: {error}",
   "errDeleteSession": "Cannot delete the session: {error}",
+  "errExportSession": "Cannot export the session: {error}",
+  "exportSessionDone": "Exported {file}",
   "errExtensionReply": "Cannot send the extension reply: {error}",
   "errBoardSubmit": "Cannot submit the answers: {error}",
   "errLoadFullOutput": "Cannot load the full output: {error}",
@@ -621,6 +662,12 @@
   "appearanceModeDesc": "Light, dark, or the same as the system",
   "appearanceChatWidth": "Content width",
   "appearanceChatWidthDesc": "How much of the main pane the conversation and input area use",
+  "appearanceSidebarMode": "Sidebar layout",
+  "appearanceSidebarModeDesc": "Switch between project folders and the T3 Code inbox",
+  "sidebarModeFolders": "Folders",
+  "sidebarModeInbox": "Inbox",
+  "appearanceSidebarWorking": "Working shelf",
+  "appearanceSidebarWorkingDesc": "Group running sessions in a collapsible shelf while in Inbox mode",
   "appearanceFonts": "Fonts and sizes",
   "appearanceUIFont": "Interface font",
   "appearanceUIFontDesc": "Used by the sidebar, top bar, settings and other controls. Filter or type the name of a local font",

@@ -38,6 +38,7 @@ const CODE_THEMES = [
   "tokyo-night",
 ] as const
 const LOCALES = ["en", "zh-CN"] as const
+const SIDEBAR_MODES = ["folders", "inbox"] as const
 const LEGACY_CHAT_WIDTHS: Record<string, number> = {
   comfortable: 50,
   wide: 70,
@@ -73,6 +74,8 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   clickSound: true,
   favoriteModels: [],
   railLayout: { closed: [], hidden: [] },
+  sidebarMode: "folders",
+  sidebarWorkingShelf: true,
 }
 
 export class PreferencesError extends Error {}
@@ -184,6 +187,8 @@ function normalizePreferences(raw: Record<string, unknown>): UserPreferences {
     clickSound: flag(raw.clickSound, DEFAULT_PREFERENCES.clickSound),
     favoriteModels: modelKeys(raw.favoriteModels),
     railLayout: railLayout(raw.railLayout),
+    sidebarMode: oneOf(raw.sidebarMode, SIDEBAR_MODES, DEFAULT_PREFERENCES.sidebarMode),
+    sidebarWorkingShelf: flag(raw.sidebarWorkingShelf, DEFAULT_PREFERENCES.sidebarWorkingShelf),
   }
 }
 
@@ -290,6 +295,12 @@ function pickPatch(input: Record<string, unknown>): UserPreferencesPatch {
   }
 
   if (patchEntry(input, "railLayout")) patch.railLayout = requiredRailLayout(input.railLayout)
+
+  if (patchEntry(input, "sidebarMode"))
+    patch.sidebarMode = requiredOneOf("sidebarMode", input.sidebarMode, SIDEBAR_MODES)
+
+  if (patchEntry(input, "sidebarWorkingShelf"))
+    patch.sidebarWorkingShelf = requiredFlag("sidebarWorkingShelf", input.sidebarWorkingShelf)
   return patch
 }
 

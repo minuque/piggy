@@ -112,6 +112,24 @@ func (a *AppController) pickFiles() ([]string, error) {
 	})
 }
 
+func (a *AppController) saveFile(defaultName, filterName, ext string, data []byte) error {
+	target, err := mygo.Dialog.Save(mygo.SaveDialogOptions{
+		Parent:      a.window(),
+		Title:       locales.DialogExportSession(),
+		DefaultPath: defaultName,
+		Filters: []mygo.FileFilter{
+			{Name: filterName, Extensions: []string{ext}},
+		},
+	})
+	if err != nil {
+		return err
+	}
+	if strings.TrimSpace(target) == "" {
+		return errors.New("cancelled")
+	}
+	return os.WriteFile(target, data, 0o644)
+}
+
 func (a *AppController) tryStartGateway() (PreflightReport, error) {
 	refreshSystemPath()
 	nodePath, report := runPreflight(a.runtimePaths)
@@ -273,6 +291,7 @@ func (a *AppController) createNativeWindow(origin, token string) *nativeui.Workb
 		Client:        client,
 		PickDirectory: a.pickDirectory,
 		PickFiles:     a.pickFiles,
+		SaveFile:      a.saveFile,
 		RuntimeSetup:  adapter,
 		Updater:       &nativeUpdaterAdapter{updater: a.updater},
 		OpenExternal: func(raw string) {

@@ -40,9 +40,11 @@ func (h *Hub) SelectSession(sessionID string) {
 	h.SwitchSeq++
 	prev := h.ActiveSessionID
 	h.SaveActiveToBucket()
+	h.cleanupEmptyDraft(prev)
+	h.ClearFinished(sessionID)
 
 	detachPrev := false
-	if prev != "" {
+	if prev != "" && !IsDraftSessionID(prev) {
 		prevBucket := h.PeekBucket(prev)
 		if prevBucket != nil && prevBucket.Attached && !prevBucket.ShouldStayAttached() {
 			prevBucket.Attached = false
@@ -56,6 +58,24 @@ func (h *Hub) SelectSession(sessionID string) {
 	b := h.Bucket(sessionID)
 	h.SyncActiveFromBucket()
 	h.emitComposerReset()
+	if IsDraftSessionID(sessionID) {
+		b.HistoryReady = true
+		h.LoadingSession = false
+		h.Attaching = false
+		h.SyncWatchedSession()
+		h.emitTimelineChanged()
+		h.emitSessionsChanged()
+		h.emitStateChanged()
+		if detachPrev && h.Client != nil {
+			go func(id string) {
+				ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+				defer cancel()
+				_ = h.Client.DetachSession(ctx, id)
+			}(prev)
+		}
+		h.RefreshWorkspaceCommands(DraftSessionCwd(sessionID), "")
+		return
+	}
 	alreadyAttached := b.Attached
 	h.LoadingSession = !b.HistoryReady && len(h.TranscriptItems) == 0
 	h.Attaching = !alreadyAttached
@@ -193,7 +213,7 @@ func (h *Hub) CreateSession(cwd string) {
 }
 
 func (h *Hub) RenameSession(id, name string) {
-	if h.Client == nil || id == "" {
+	if h.Client == nil || id == "" || IsDraftSessionID(id) {
 		return
 	}
 	trimmed := strings.TrimSpace(name)
@@ -226,7 +246,7 @@ func (h *Hub) RenameSession(id, name string) {
 }
 
 func (h *Hub) ToggleArchiveSession(id string) {
-	if h.Client == nil || id == "" {
+	if h.Client == nil || id == "" || IsDraftSessionID(id) {
 		return
 	}
 	_, isArchived := h.Archives[id]
@@ -258,7 +278,17 @@ func (h *Hub) ToggleArchiveSession(id string) {
 }
 
 func (h *Hub) DeleteSession(id string, onDeleted func(id string)) {
-	if h.Client == nil || id == "" {
+	if id == "" {
+		return
+	}
+	if IsDraftSessionID(id) {
+		h.DiscardDraft(id)
+		if onDeleted != nil {
+			onDeleted(id)
+		}
+		return
+	}
+	if h.Client == nil {
 		return
 	}
 	go func() {

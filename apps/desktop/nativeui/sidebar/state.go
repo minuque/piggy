@@ -6,45 +6,28 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
-	"unicode"
+	"sync"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 )
 
-type RowItem struct {
-	Kind       string
-	Label      string
-	Count      int
-	Cwd        string
-	Project    bool
-	Collapsed  bool
-	Session    gateway.SessionMetadata
-	Title      string
-	Pinned     bool
-	Running    bool
-	Awaiting   bool
-	ChildCount int
-}
-
-func (r RowItem) Key() string {
-	if r.Kind == "header" {
-		return "hdr:" + r.Cwd + ":" + r.Label
-	}
-	return r.Session.ID
-}
-
 const (
-	MinWidth     float32 = 220
-	MaxWidth     float32 = 420
-	DefaultWidth float32 = 272
+	MinWidth           float32 = 220
+	MaxWidth           float32 = 420
+	DefaultWidth       float32 = 272
+	folderPreviewLimit         = 5
+	archivedInitLimit          = 10
+	archivedPageStep           = 25
 )
 
 type persistedState struct {
-	PinnedIDs []string `json:"pinnedIds"`
-	Width     float32  `json:"width,omitempty"`
-	Collapsed []string `json:"collapsed,omitempty"`
+	PinnedIDs  []string `json:"pinnedIds"`
+	Width      float32  `json:"width,omitempty"`
+	Collapsed  []string `json:"collapsed,omitempty"`
+	Workspaces []string `json:"workspaces,omitempty"`
 }
 
 type State struct {
@@ -55,9 +38,10 @@ type State struct {
 	resizeRaw         float32
 	SearchQuery       string
 	ProjectFilter     string
-	ShowArchived      bool
 	PinnedIDs         []string
 	Collapsed         []string
+	Workspaces        []string
+	ExpandedFolders   map[string]bool
 	ScopeFilter       map[string]bool
 	ScopeFilterCount  *ui.Signal[int]
 	ScopeRev          *ui.Signal[uint64]
@@ -65,8 +49,12 @@ type State struct {
 	SearchModalOpen   *ui.Signal[bool]
 	SearchModalQuery  *ui.Signal[string]
 	SearchSelectedIdx *ui.Signal[int]
+	ModeSig           *ui.Signal[string]
+	WorkingEnabledSig *ui.Signal[bool]
 	WorkingExpanded   *ui.Signal[bool]
 	SettledExpanded   *ui.Signal[bool]
+	ArchivedLimit     *ui.Signal[int]
+	ClockSig          *ui.Signal[int64]
 	PendingDeleteID   *ui.Signal[string]
 	ProfileMenuOpen   *ui.Signal[bool]
 	RenamingSessionID *ui.Signal[string]
@@ -75,7 +63,7 @@ type State struct {
 	ActiveID          *ui.Signal[string]
 	ActiveSel         *ui.Selector[string]
 	RowsSig           *ui.Signal[[]RowItem]
-	WorkingSig        *ui.Signal[[]gateway.SessionMetadata]
+	WorkingSig        *ui.Signal[[]RowItem]
 	SettledSig        *ui.Signal[[]gateway.SessionMetadata]
 	RootCountSig      *ui.Signal[int]
 	ConnectedSig      *ui.Signal[bool]
@@ -88,6 +76,9 @@ type State struct {
 	WorkingSessions   []gateway.SessionMetadata
 	SettledSessions   []gateway.SessionMetadata
 	RootSessionCount  int
+
+	clockMu   sync.Mutex
+	clockStop chan struct{}
 }
 
 func NewState() *State {
@@ -97,6 +88,7 @@ func NewState() *State {
 		Width:             ui.NewSignal(DefaultWidth),
 		ToggleWidth:       ui.NewSignal(float32(0)),
 		ResizingSig:       ui.NewSignal(false),
+		ExpandedFolders:   make(map[string]bool),
 		ScopeFilter:       make(map[string]bool),
 		ScopeFilterCount:  ui.NewSignal(0),
 		ScopeRev:          ui.NewSignal(uint64(0)),
@@ -104,8 +96,12 @@ func NewState() *State {
 		SearchModalOpen:   ui.NewSignal(false),
 		SearchModalQuery:  ui.NewSignal(""),
 		SearchSelectedIdx: ui.NewSignal(0),
+		ModeSig:           ui.NewSignal("folders"),
+		WorkingEnabledSig: ui.NewSignal(true),
 		WorkingExpanded:   ui.NewSignal(false),
 		SettledExpanded:   ui.NewSignal(false),
+		ArchivedLimit:     ui.NewSignal(archivedInitLimit),
+		ClockSig:          ui.NewSignal(time.Now().UnixMilli()),
 		PendingDeleteID:   ui.NewSignal(""),
 		ProfileMenuOpen:   ui.NewSignal(false),
 		RenamingSessionID: ui.NewSignal(""),
@@ -114,7 +110,7 @@ func NewState() *State {
 		ActiveID:          activeID,
 		ActiveSel:         ui.NewSelector(activeID),
 		RowsSig:           ui.NewSignalFunc([]RowItem(nil), nil),
-		WorkingSig:        ui.NewSignalFunc([]gateway.SessionMetadata(nil), nil),
+		WorkingSig:        ui.NewSignalFunc([]RowItem(nil), nil),
 		SettledSig:        ui.NewSignalFunc([]gateway.SessionMetadata(nil), nil),
 		RootCountSig:      ui.NewSignal(0),
 		ConnectedSig:      ui.NewSignal(false),
@@ -154,6 +150,7 @@ func (s *State) LoadPersisted() {
 	}
 	s.PinnedIDs = slices.Clone(st.PinnedIDs)
 	s.Collapsed = slices.Clone(st.Collapsed)
+	s.Workspaces = session.UniqueCleanPaths(st.Workspaces)
 	if st.Width >= MinWidth && st.Width <= MaxWidth {
 		s.Width.Set(st.Width)
 	}
@@ -165,11 +162,46 @@ func (s *State) SavePersisted() {
 		return
 	}
 	_ = os.MkdirAll(filepath.Dir(p), 0o755)
-	raw, err := json.Marshal(persistedState{PinnedIDs: s.PinnedIDs, Width: s.Width.Peek(), Collapsed: s.Collapsed})
+	raw, err := json.Marshal(persistedState{
+		PinnedIDs:  s.PinnedIDs,
+		Width:      s.Width.Peek(),
+		Collapsed:  s.Collapsed,
+		Workspaces: s.Workspaces,
+	})
 	if err != nil {
 		return
 	}
 	_ = os.WriteFile(p, raw, 0o644)
+}
+
+func (s *State) AddWorkspace(dir string) {
+	cleaned := strings.TrimSpace(dir)
+	if cleaned == "" {
+		return
+	}
+	cleaned = filepath.Clean(cleaned)
+	if !session.ContainsPath(s.Workspaces, cleaned) {
+		s.Workspaces = append([]string{cleaned}, s.Workspaces...)
+		s.SavePersisted()
+	}
+	s.EnsureProjectExpanded(session.ProjectName(cleaned))
+}
+
+func (s *State) RemoveWorkspace(dir string, hub *session.Hub) {
+	key := strings.ToLower(filepath.Clean(strings.TrimSpace(dir)))
+	next := s.Workspaces[:0]
+	for _, w := range s.Workspaces {
+		if strings.ToLower(filepath.Clean(strings.TrimSpace(w))) != key {
+			next = append(next, w)
+		}
+	}
+	s.Workspaces = next
+	s.SavePersisted()
+	s.Rebuild(hub)
+}
+
+func (s *State) HasWorkspace(dir string) bool {
+	return session.ContainsPath(s.Workspaces, dir)
 }
 
 func (s *State) Resizing() bool {
@@ -215,6 +247,11 @@ func (s *State) ToggleCollapsed(project string, hub *session.Hub) {
 	s.Rebuild(hub)
 }
 
+func (s *State) ExpandFolder(project string, hub *session.Hub) {
+	s.ExpandedFolders[project] = true
+	s.Rebuild(hub)
+}
+
 func (s *State) EnsureProjectExpanded(project string) bool {
 	if project == "" {
 		return false
@@ -232,7 +269,7 @@ func (s *State) IsPinned(id string) bool {
 }
 
 func (s *State) TogglePinned(id string, hub *session.Hub) {
-	if id == "" {
+	if id == "" || session.IsDraftSessionID(id) {
 		return
 	}
 	if idx := slices.Index(s.PinnedIDs, id); idx >= 0 {
@@ -279,62 +316,12 @@ func (s *State) MatchesScopeFilter(cwd string) bool {
 	return s.ScopeFilter[session.ProjectName(cwd)]
 }
 
-func (s *State) Sections(hub *session.Hub) (pinned, active, working, settled []gateway.SessionMetadata) {
-	byID := make(map[string]gateway.SessionMetadata, len(hub.Sessions))
-	pinnedSet := make(map[string]bool, len(s.PinnedIDs))
-	q := strings.ToLower(strings.TrimSpace(s.SearchQuery))
+func (s *State) IsInboxMode(hub *session.Hub) bool {
+	return hub != nil && hub.Prefs.SidebarMode == "inbox"
+}
 
-	matches := func(sess gateway.SessionMetadata) bool {
-		if sess.ParentSessionID != "" {
-			return false
-		}
-		if !s.MatchesScopeFilter(sess.Cwd) {
-			return false
-		}
-		if q != "" {
-			title := strings.ToLower(hub.SessionTitle(sess))
-			cwd := strings.ToLower(sess.Cwd)
-			if !strings.Contains(title, q) && !strings.Contains(cwd, q) {
-				return false
-			}
-		}
-		return true
-	}
-
-	for _, sess := range hub.Sessions {
-		if !matches(sess) {
-			continue
-		}
-		byID[sess.ID] = sess
-	}
-
-	for _, id := range s.PinnedIDs {
-		sess, ok := byID[id]
-		if !ok {
-			continue
-		}
-		if _, isArchived := hub.Archives[id]; isArchived {
-			continue
-		}
-		pinned = append(pinned, sess)
-		pinnedSet[id] = true
-	}
-
-	for _, sess := range hub.Sessions {
-		if !matches(sess) || pinnedSet[sess.ID] {
-			continue
-		}
-		if _, isArchived := hub.Archives[sess.ID]; isArchived {
-			settled = append(settled, sess)
-			continue
-		}
-		if hub.IsSessionRunning(sess.ID) {
-			working = append(working, sess)
-			continue
-		}
-		active = append(active, sess)
-	}
-	return pinned, active, working, settled
+func (s *State) workingShelfActive(hub *session.Hub) bool {
+	return s.IsInboxMode(hub) && hub.Prefs.SidebarWorkingShelf
 }
 
 func (s *State) SyncStatus(hub *session.Hub) {
@@ -342,193 +329,39 @@ func (s *State) SyncStatus(hub *session.Hub) {
 	s.ConnectingSig.Set(hub.Connecting)
 	s.ConnErrorSig.Set(hub.ConnError)
 	s.UserNameSig.Set(hub.Prefs.UserName)
+	s.ModeSig.Set(hub.Prefs.SidebarMode)
+	s.WorkingEnabledSig.Set(hub.Prefs.SidebarWorkingShelf)
 	s.ActiveID.Set(hub.ActiveSessionID)
 	s.SelectedKey.Set(hub.ActiveSessionID)
 }
 
-func (s *State) Rebuild(hub *session.Hub) {
-	pinned, active, working, settled := s.Sections(hub)
-	s.WorkingSessions = working
-	s.SettledSessions = settled
-	rootCount := 0
-	for _, sess := range hub.Sessions {
-		if sess.ParentSessionID == "" {
-			rootCount++
+func (s *State) syncClock(hub *session.Hub, needClock bool) {
+	s.clockMu.Lock()
+	defer s.clockMu.Unlock()
+	if needClock {
+		if s.clockStop != nil {
+			return
 		}
-	}
-	s.RootSessionCount = rootCount
-
-	s.Filtered = s.Filtered[:0]
-	s.Filtered = append(s.Filtered, pinned...)
-	s.Filtered = append(s.Filtered, active...)
-	s.Filtered = append(s.Filtered, working...)
-	if s.ShowArchived {
-		s.Filtered = append(s.Filtered[:0], settled...)
-	}
-
-	childCounts := make(map[string]int)
-	for _, sess := range hub.Sessions {
-		if sess.ParentSessionID != "" {
-			childCounts[sess.ParentSessionID]++
-		}
-	}
-
-	makeRow := func(sess gateway.SessionMetadata, isPinned bool) RowItem {
-		return RowItem{
-			Kind:       "session",
-			Session:    sess,
-			Title:      hub.SessionTitle(sess),
-			Pinned:     isPinned,
-			Running:    hub.IsSessionRunning(sess.ID),
-			Awaiting:   hub.IsSessionAwaitingAnswer(sess.ID),
-			ChildCount: childCounts[sess.ID],
-		}
-	}
-
-	nextRows := make([]RowItem, 0, len(pinned)+len(active)+2)
-	if len(pinned) > 0 {
-		nextRows = append(nextRows, RowItem{Kind: "header", Count: len(pinned)})
-		for _, sess := range pinned {
-			nextRows = append(nextRows, makeRow(sess, true))
-		}
-	}
-	projectRank := make(map[string]int64)
-	updateRank := func(sess gateway.SessionMetadata) {
-		name := session.ProjectName(sess.Cwd)
-		ts := sess.UpdatedAt
-		if ts == 0 {
-			ts = sess.CreatedAt
-		}
-		if ts > projectRank[name] {
-			projectRank[name] = ts
-		}
-	}
-	for _, sess := range active {
-		updateRank(sess)
-	}
-	for _, sess := range working {
-		updateRank(sess)
-	}
-	for _, sess := range pinned {
-		updateRank(sess)
-	}
-
-	var projects []string
-	byProject := make(map[string][]gateway.SessionMetadata)
-	for _, sess := range active {
-		name := session.ProjectName(sess.Cwd)
-		if _, seen := byProject[name]; !seen {
-			projects = append(projects, name)
-		}
-		byProject[name] = append(byProject[name], sess)
-	}
-	slices.SortFunc(projects, func(a, b string) int {
-		if projectRank[b] > projectRank[a] {
-			return 1
-		}
-		if projectRank[b] < projectRank[a] {
-			return -1
-		}
-		return strings.Compare(a, b)
-	})
-	for _, name := range projects {
-		group := byProject[name]
-		collapsed := s.IsCollapsed(name)
-		nextRows = append(nextRows, RowItem{Kind: "header", Label: name, Count: len(group), Cwd: group[0].Cwd, Project: true, Collapsed: collapsed})
-		if collapsed {
-			continue
-		}
-		for _, sess := range group {
-			nextRows = append(nextRows, makeRow(sess, false))
-		}
-	}
-	s.Rows = nextRows
-
-	s.RowsSig.Set(nextRows)
-	s.WorkingSig.Set(working)
-	s.SettledSig.Set(settled)
-	s.RootCountSig.Set(rootCount)
-	s.ActiveID.Set(hub.ActiveSessionID)
-	s.SelectedKey.Set(hub.ActiveSessionID)
-	s.SessionsRev.Update(func(v uint64) uint64 { return v + 1 })
-}
-
-func ProjectFilterOptions(hub *session.Hub) []string {
-	seen := make(map[string]struct{})
-	var opts []string
-	for _, sess := range hub.Sessions {
-		if sess.ParentSessionID != "" || sess.Cwd == "" {
-			continue
-		}
-		name := session.ProjectName(sess.Cwd)
-		if _, ok := seen[name]; ok {
-			continue
-		}
-		seen[name] = struct{}{}
-		opts = append(opts, name)
-	}
-	return opts
-}
-
-func ProjectMonogram(name string) string {
-	cleaned := strings.TrimSpace(name)
-	if cleaned == "" {
-		return "PG"
-	}
-	parts := strings.FieldsFunc(cleaned, func(r rune) bool {
-		return r == '-' || r == '_' || r == ' ' || r == '.'
-	})
-	if len(parts) >= 2 {
-		r1 := []rune(parts[0])
-		r2 := []rune(parts[1])
-		if len(r1) > 0 && len(r2) > 0 {
-			return strings.ToUpper(string(r1[0]) + string(r2[0]))
-		}
-	}
-	runes := []rune(cleaned)
-	out := make([]rune, 0, 2)
-	for _, r := range runes {
-		if unicode.IsLetter(r) || unicode.IsDigit(r) {
-			out = append(out, unicode.ToUpper(r))
-			if len(out) == 2 {
-				break
+		stop := make(chan struct{})
+		s.clockStop = stop
+		go func() {
+			ticker := time.NewTicker(time.Second)
+			defer ticker.Stop()
+			for {
+				select {
+				case <-stop:
+					return
+				case now := <-ticker.C:
+					hub.RunUI(func() {
+						s.ClockSig.Set(now.UnixMilli())
+					})
+				}
 			}
-		}
+		}()
+		return
 	}
-	if len(out) == 0 {
-		return "PG"
+	if s.clockStop != nil {
+		close(s.clockStop)
+		s.clockStop = nil
 	}
-	return string(out)
-}
-
-func SearchableSessions(hub *session.Hub, query string) []gateway.SessionMetadata {
-	q := strings.ToLower(strings.TrimSpace(query))
-	out := make([]gateway.SessionMetadata, 0, len(hub.Sessions))
-	for _, sess := range hub.Sessions {
-		if sess.ParentSessionID != "" {
-			continue
-		}
-		if q != "" {
-			title := strings.ToLower(hub.SessionTitle(sess))
-			proj := strings.ToLower(session.ProjectName(sess.Cwd))
-			cwd := strings.ToLower(sess.Cwd)
-			if !strings.Contains(title, q) && !strings.Contains(proj, q) && !strings.Contains(cwd, q) {
-				continue
-			}
-		}
-		out = append(out, sess)
-	}
-	return out
-}
-
-func (s *State) OpenFromSearch(id string, hub *session.Hub) {
-	s.SearchModalOpen.Set(false)
-	s.SearchModalQuery.Set("")
-	s.SearchSelectedIdx.Set(0)
-	if _, isArchived := hub.Archives[id]; isArchived {
-		s.SettledExpanded.Set(true)
-	} else if hub.IsSessionRunning(id) && !s.IsPinned(id) {
-		s.WorkingExpanded.Set(true)
-	}
-	hub.SelectSession(id)
 }

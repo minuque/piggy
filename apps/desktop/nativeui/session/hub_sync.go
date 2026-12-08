@@ -72,6 +72,7 @@ func (h *Hub) ApplyServerSnapshot(snap gateway.ServerSnapshot) {
 		}
 	}
 	sortSessionMetadata(h.Sessions)
+	h.pruneFinished()
 	h.Models = slices.Clone(snap.Models)
 	if snap.WorkspaceGit != nil {
 		h.WorkspaceGit = snap.WorkspaceGit
@@ -208,6 +209,19 @@ func (h *Hub) ApplySessionSnapshot(snap gateway.SessionSnapshot) {
 	}
 	b.RecordToolStarts(snap.Transcript)
 	b.LiveRunning = SnapshotIsRunning(snap)
+	if !wasRunning && b.LiveRunning {
+		b.RunningStartedAt = time.Now().UnixMilli()
+		h.ClearFinished(snap.ID)
+	}
+	if wasRunning && !b.LiveRunning {
+		b.RunningStartedAt = 0
+		b.ReturnedAt = time.Now().UnixMilli()
+		if snapshotEndedWithError(snap) {
+			h.MarkFinished(snap.ID, "error")
+		} else if snap.ID != h.ActiveSessionID {
+			h.MarkFinished(snap.ID, "complete")
+		}
+	}
 	if snap.Attached {
 		b.Attached = true
 	}
@@ -282,7 +296,7 @@ func (h *Hub) SyncWatchedSession() {
 		return
 	}
 	target := ""
-	if h.ActiveSessionID != "" {
+	if h.ActiveSessionID != "" && !IsDraftSessionID(h.ActiveSessionID) {
 		b := h.PeekBucket(h.ActiveSessionID)
 		if b == nil || !b.Attached {
 			target = h.ActiveSessionID

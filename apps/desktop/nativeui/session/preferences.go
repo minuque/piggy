@@ -18,8 +18,10 @@ func DefaultPreferences() gateway.UserPreferences {
 		MarkdownLineHeight: 1.5,
 		CodeSize:           13,
 		Locale:             "zh-CN",
-		ChatWidth:          50,
-		Notify:             true,
+		ChatWidth:           50,
+		Notify:              true,
+		SidebarMode:         "folders",
+		SidebarWorkingShelf: true,
 	}
 }
 
@@ -40,6 +42,9 @@ func NormalizePreferences(p gateway.UserPreferences) gateway.UserPreferences {
 	p.ChatWidth = NormalizeChatWidth(p.ChatWidth)
 	if p.Locale == "" {
 		p.Locale = "zh-CN"
+	}
+	if p.SidebarMode != "folders" && p.SidebarMode != "inbox" {
+		p.SidebarMode = "folders"
 	}
 	return p
 }

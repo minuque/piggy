@@ -23,6 +23,7 @@ type GatewayClient interface {
 	PatchSessionArchives(ctx context.Context, archive, unarchive []string) (map[string]int64, error)
 	RenameSession(ctx context.Context, id, name string) error
 	DeleteSession(ctx context.Context, id string) error
+	ExportSession(ctx context.Context, id, format string) ([]byte, error)
 	TranscriptPage(ctx context.Context, sessionID, known, after string) (*TranscriptPageResponse, error)
 	TranscriptItem(ctx context.Context, sessionID, itemID string) (*TranscriptItem, error)
 	FetchBytes(ctx context.Context, path string) ([]byte, string, error)

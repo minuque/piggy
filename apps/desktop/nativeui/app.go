@@ -1,7 +1,6 @@
 package nativeui
 
 import (
-	"strings"
 	"time"
 
 	"github.com/egoist/mygo"
@@ -23,6 +22,7 @@ type WorkbenchOptions struct {
 	Client         GatewayClient
 	PickDirectory  func() (string, error)
 	PickFiles      func() ([]string, error)
+	SaveFile       func(defaultName, filterName, ext string, data []byte) error
 	OpenExternal   func(string)
 	DefaultCwd     string
 	OnCloseGuard   func(bool)
@@ -39,6 +39,7 @@ type Workbench struct {
 	forceClose    func()
 	pickDirectory func() (string, error)
 	pickFiles     func() ([]string, error)
+	saveFile      func(defaultName, filterName, ext string, data []byte) error
 	openExternal  func(string)
 	runtimeSetup  RuntimeSetupPort
 	updater       UpdaterPort
@@ -58,6 +59,8 @@ type Workbench struct {
 	connError        *ui.Signal[string]
 	headerTitle      *ui.Signal[string]
 	headerCwd        *ui.Signal[string]
+	headerFamily     *ui.Signal[session.SessionFamilyInfo]
+	lineageMenuOpen  *ui.Signal[bool]
 	activeSessionID  *ui.Signal[string]
 	phase            *ui.Signal[string]
 	showMetrics      *ui.Signal[bool]
@@ -72,6 +75,7 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 	w := &Workbench{
 		pickDirectory:    opts.PickDirectory,
 		pickFiles:        opts.PickFiles,
+		saveFile:         opts.SaveFile,
 		openExternal:     opts.OpenExternal,
 		runtimeSetup:     opts.RuntimeSetup,
 		updater:          opts.Updater,
@@ -88,6 +92,8 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 		connError:        ui.NewSignal(""),
 		headerTitle:      ui.NewSignal(locales.NoSessionSelected()),
 		headerCwd:        ui.NewSignal(""),
+		headerFamily:     ui.NewSignalFunc(session.SessionFamilyInfo{}, nil),
+		lineageMenuOpen:  ui.NewSignal(false),
 		activeSessionID:  ui.NewSignal(""),
 		phase:            ui.NewSignal("idle"),
 		showMetrics:      ui.NewSignal(true),
@@ -172,6 +178,7 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 			w.settings.SyncPrefs(p)
 			w.syncThemePrefs()
 			w.sidebar.SyncStatus(w.hub)
+			w.sidebar.Rebuild(w.hub)
 			w.composer.SyncHub(w.themeState, w.hub, w.board.LockedByExt.Peek())
 		},
 		OnNotice: func(kind, text string) {
@@ -199,20 +206,24 @@ func (w *Workbench) syncThemePrefs() {
 
 func (w *Workbench) syncHeader() {
 	title := locales.NoSessionSelected()
-	if w.hub.Transcript != nil && w.hub.Transcript.Snapshot.Name != "" {
-		title = w.hub.Transcript.Snapshot.Name
-	} else {
-		for _, s := range w.hub.Sessions {
-			if s.ID == w.hub.ActiveSessionID {
-				title = w.hub.SessionTitle(s)
-				break
-			}
+	if session.IsDraftSessionID(w.hub.ActiveSessionID) {
+		if s, ok := w.hub.SessionByID(w.hub.ActiveSessionID); ok {
+			title = w.hub.SessionTitle(s)
 		}
+	} else if w.hub.Transcript != nil && w.hub.Transcript.Snapshot.Name != "" {
+		title = w.hub.Transcript.Snapshot.Name
+	} else if s, ok := w.hub.SessionByID(w.hub.ActiveSessionID); ok {
+		title = w.hub.SessionTitle(s)
 	}
 	w.headerTitle.Set(title)
 	w.activeSessionID.Set(w.hub.ActiveSessionID)
 	w.headerCwd.Set(session.ProjectName(w.hub.ActiveCwd()))
 	w.phase.Set(w.hub.CurrentPhase())
+	fam := w.hub.SessionFamily(w.hub.ActiveSessionID)
+	w.headerFamily.Set(fam)
+	if len(fam.Members) <= 1 {
+		w.lineageMenuOpen.Set(false)
+	}
 }
 
 func (w *Workbench) syncBoardAndComposer() {
@@ -318,22 +329,6 @@ func (w *Workbench) Close() {
 	w.hub.Close()
 }
 
-func (w *Workbench) pickAndCreateSession() {
-	if w.pickDirectory == nil {
-		w.hub.CreateSession("")
-		return
-	}
-	go func() {
-		dir, err := w.pickDirectory()
-		if err != nil || strings.TrimSpace(dir) == "" {
-			return
-		}
-		w.runUI(func() {
-			w.hub.CreateSession(dir)
-		})
-	}()
-}
-
 func (w *Workbench) pickAndStageFiles() {
 	if w.pickFiles == nil {
 		return
@@ -384,11 +379,12 @@ func (w *Workbench) View() {
 		w.viewFrame()
 		sidebar.ViewSearchModal(w.sidebar, w.hub)
 		settings.View(w.themeState, w.settings, w.hub, settings.Actions{
-			Updater:      w.updater,
-			Update:       w.updateInfo,
-			ShowMetrics:  w.showMetrics,
-			OpenExternal: w.openExternal,
-			OnThemePref:  w.syncThemePrefs,
+			Updater:       w.updater,
+			Update:        w.updateInfo,
+			ShowMetrics:   w.showMetrics,
+			OpenExternal:  w.openExternal,
+			OnThemePref:   w.syncThemePrefs,
+			OnSidebarPref: func() { w.sidebar.Rebuild(w.hub) },
 		})
 	})
 
@@ -450,7 +446,7 @@ func (w *Workbench) viewFrame() {
 					).Children(func() {
 						sidebar.View(sb, w.hub, sidebar.Actions{
 							HasPickDirectory: w.pickDirectory != nil,
-							PickAndCreate:    w.pickAndCreateSession,
+							PickAndCreate:    w.pickAndAddWorkspace,
 							OpenSettings: func() {
 								w.settings.OpenPage(w.hub)
 							},
@@ -462,6 +458,7 @@ func (w *Workbench) viewFrame() {
 								w.settings.PatchPreferences(w.hub, map[string]any{"theme": val})
 							},
 							DeleteSession: w.deleteSession,
+							ExportSession: w.exportSession,
 							Update:        w.sidebarUpdate,
 							ApplyUpdate:   w.applyUpdate,
 						})

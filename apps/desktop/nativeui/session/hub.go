@@ -39,6 +39,8 @@ type Hub struct {
 	ThemeOverride int
 
 	Sessions     []gateway.SessionMetadata
+	Drafts       map[string]gateway.SessionMetadata
+	Finished     map[string]string
 	Cards        map[string]gateway.SessionCard
 	Archives     map[string]int64
 	WorkspaceGit map[string]gateway.WorkspaceGit
@@ -77,6 +79,8 @@ func NewHub(client gateway.GatewayClient, defaultCwd string, hooks HubHooks) *Hu
 		DefaultCwd:       defaultCwd,
 		Hooks:            hooks,
 		Prefs:            DefaultPreferences(),
+		Drafts:           make(map[string]gateway.SessionMetadata),
+		Finished:         make(map[string]string),
 		Cards:            make(map[string]gateway.SessionCard),
 		Archives:         make(map[string]int64),
 		WorkspaceGit:     make(map[string]gateway.WorkspaceGit),
@@ -418,6 +422,11 @@ func (h *Hub) ActiveExternalTurn() bool {
 }
 
 func (h *Hub) ActiveCwd() string {
+	if IsDraftSessionID(h.ActiveSessionID) {
+		if cwd := DraftSessionCwd(h.ActiveSessionID); cwd != "" {
+			return cwd
+		}
+	}
 	if h.Transcript != nil && h.Transcript.Snapshot.Cwd != "" {
 		return h.Transcript.Snapshot.Cwd
 	}
@@ -430,6 +439,14 @@ func (h *Hub) ActiveCwd() string {
 }
 
 func (h *Hub) SessionTitle(s gateway.SessionMetadata) string {
+	if IsDraftSessionID(s.ID) {
+		if b := h.PeekBucket(s.ID); b != nil {
+			if first := firstDraftLine(b.Draft); first != "" {
+				return first
+			}
+		}
+		return locales.NewSession()
+	}
 	if strings.TrimSpace(s.SessionName) != "" {
 		return strings.TrimSpace(s.SessionName)
 	}

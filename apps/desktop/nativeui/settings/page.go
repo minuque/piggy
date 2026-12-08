@@ -11,11 +11,12 @@ import (
 )
 
 type Actions struct {
-	Updater      UpdaterPort
-	Update       *ui.Signal[AppUpdateInfo]
-	ShowMetrics  *ui.Signal[bool]
-	OpenExternal func(string)
-	OnThemePref  func()
+	Updater       UpdaterPort
+	Update        *ui.Signal[AppUpdateInfo]
+	ShowMetrics   *ui.Signal[bool]
+	OpenExternal  func(string)
+	OnThemePref   func()
+	OnSidebarPref func()
 }
 
 func tabs() []string {

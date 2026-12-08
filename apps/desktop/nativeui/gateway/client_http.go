@@ -92,6 +92,13 @@ func (c *WSGatewayClient) DeleteSession(ctx context.Context, id string) error {
 	}, nil)
 }
 
+func (c *WSGatewayClient) ExportSession(ctx context.Context, id, format string) ([]byte, error) {
+	path := fmt.Sprintf("/api/v1/platform/sessions/%s/export?format=%s",
+		url.PathEscape(id), url.QueryEscape(format))
+	data, _, err := c.FetchBytes(ctx, path)
+	return data, err
+}
+
 func (c *WSGatewayClient) TranscriptPage(ctx context.Context, sessionID, known, after string) (*TranscriptPageResponse, error) {
 	var resp TranscriptPageResponse
 	q := url.Values{}

@@ -17,7 +17,7 @@ func (w *Workbench) handleGlobalShortcuts() {
 		if !canAct() {
 			return
 		}
-		w.hub.CreateSession("")
+		w.hub.OpenDraftSession("")
 	}
 	toggleSidebar := func() {
 		if !canAct() {

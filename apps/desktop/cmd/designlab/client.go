@@ -516,6 +516,10 @@ func (c *labClient) OnEvent(fn func(gateway.ServerEvent)) {
 	c.mu.Unlock()
 }
 
+func (c *labClient) ExportSession(_ context.Context, _, _ string) ([]byte, error) {
+	return []byte("{}\n"), nil
+}
+
 func (c *labClient) OnDisconnect(func(error)) {}
 
 func roundTrip(v any, out any) error {

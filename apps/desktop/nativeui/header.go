@@ -1,11 +1,52 @@
 package nativeui
 
 import (
+	"strings"
+
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
+
+func (w *Workbench) pickAndAddWorkspace() {
+	if w.pickDirectory == nil {
+		w.hub.OpenDraftSession("")
+		return
+	}
+	go func() {
+		dir, err := w.pickDirectory()
+		if err != nil || strings.TrimSpace(dir) == "" {
+			return
+		}
+		w.runUI(func() {
+			w.sidebar.AddWorkspace(dir)
+			w.hub.OpenDraftSession(dir)
+			w.sidebar.Rebuild(w.hub)
+		})
+	}()
+}
+
+func (w *Workbench) exportSession(id, format string) {
+	w.hub.ExportSession(id, format, w.saveFile)
+}
+
+func lineageStateGlyph(state string) (string, style.Color) {
+	switch state {
+	case "waiting":
+		return "message-circle-question", theme.WarningSolid
+	case "running":
+		return "circle-dashed", theme.Cyan
+	case "unread":
+		return "circle-check", style.Palette.Success
+	case "error":
+		return "circle-alert", theme.DangerSolid
+	case "draft":
+		return "pen", theme.WarningSolid
+	default:
+		return "", style.Palette.TextMuted
+	}
+}
 
 func (w *Workbench) viewHeader(slotW func() float32) {
 	c := ui.Current()
@@ -31,6 +72,8 @@ func (w *Workbench) viewHeader(slotW func() float32) {
 			})
 		})
 
+		w.viewHeaderLineage()
+
 		ui.Show(func() bool { return w.phase.Get() == "turn" }, func() {
 			ui.Row().Style(
 				style.Padding(3, 8),
@@ -49,6 +92,119 @@ func (w *Workbench) viewHeader(slotW func() float32) {
 		})
 
 		theme.WindowControls(w.window)
+	})
+}
+
+func (w *Workbench) viewHeaderLineage() {
+	ui.Show(func() bool { return len(w.headerFamily.Get().Members) > 1 }, func() {
+		pillLabel := func() string {
+			fam := w.headerFamily.Get()
+			if fam.Parent != nil {
+				return locales.HeaderForkedFrom(fam.Parent.Title, len(fam.Members))
+			}
+			return locales.HeaderBranchCount(len(fam.Members))
+		}
+		btn := ui.ButtonBase().Key("header-lineage").Label(pillLabel).Style(
+			style.Padding(3, 9),
+			style.Gap(5),
+			style.Radius(999),
+			style.Align(style.Center),
+			style.Cursor(style.CursorPointer),
+			style.Background(theme.SelectedBg),
+			style.BorderWidth(1),
+			style.BorderColor(style.Palette.Border),
+			style.NoShrink(true),
+		).OnClick(func() {
+			w.lineageMenuOpen.Set(!w.lineageMenuOpen.Peek())
+		})
+		btn.Children(func() {
+			theme.StaticIcon("git-fork", 12, style.Palette.Accent)
+			ui.Text(pillLabel).Style(
+				style.FontSize(11.5),
+				style.FontWeight(500),
+				style.TextColor(style.Palette.Accent),
+				style.MaxLines(1),
+				style.MaxWidth(240),
+			)
+			theme.StaticIcon("chevron-down", 12, style.Palette.Accent)
+		})
+		ui.Popover(btn, w.lineageMenuOpen, func(panel ui.Element) {
+			w.viewLineagePopover()
+		})
+	})
+}
+
+func (w *Workbench) viewLineagePopover() {
+	ui.Column().Style(style.Width(300), style.MaxHeight(340), style.Padding(8), style.Gap(4)).Children(func() {
+		ui.Text(locales.HeaderLineageTitle()).Style(
+			style.FontSize(11.5),
+			style.FontWeight(600),
+			style.TextColor(style.Palette.TextMuted),
+			style.Padding(2, 6),
+		)
+		ui.ScrollView().Style(style.MaxHeight(290), style.Width(style.Fill)).Children(func() {
+			ui.Column().Style(style.Width(style.Fill), style.Gap(2)).Children(func() {
+				ui.Dynamic(func() {
+					fam := w.headerFamily.Get()
+					activeCwd := w.hub.ActiveCwd()
+					for _, m := range fam.Members {
+						member := m
+						indent := float32(min(member.Depth, 3) * 14)
+						row := ui.Row().Key("fam:"+member.Session.ID).Style(
+							style.Width(style.Fill),
+							style.Padding(6, 8, 6, 8+indent),
+							style.Radius(7),
+							style.Gap(6),
+							style.Align(style.Center),
+							style.Cursor(style.CursorPointer),
+							style.Hover(style.Background(theme.HoverBg)),
+							style.Background(func() style.Color {
+								if member.IsCurrent {
+									return theme.SelectedBg
+								}
+								return style.Transparent
+							}),
+						).OnClick(func() {
+							w.lineageMenuOpen.Set(false)
+							if member.Archived {
+								w.sidebar.SettledExpanded.Set(true)
+							}
+							w.hub.SelectSession(member.Session.ID)
+						})
+						row.Children(func() {
+							if ic, col := lineageStateGlyph(member.State); ic != "" {
+								theme.StaticIcon(ic, 12.5, col)
+							} else if member.Depth > 0 {
+								theme.StaticIcon("git-fork", 12, style.Palette.TextMuted)
+							} else {
+								ui.Box().Style(style.Width(5), style.Height(5), style.Radius(3), style.Background(style.Palette.TextMuted.Alpha(0.5)), style.Margin(0, 3))
+							}
+							titleColor := style.Palette.Text
+							if member.Archived && !member.IsCurrent {
+								titleColor = style.Palette.TextMuted
+							}
+							weight := style.Regular
+							if member.IsCurrent {
+								weight = style.Semibold
+							}
+							ui.Text(member.Title).Style(
+								style.FontSize(12.5),
+								style.FontWeight(weight),
+								style.TextColor(titleColor),
+								style.MaxLines(1),
+								style.Grow(1),
+							)
+							if member.Session.Cwd != "" && member.Session.Cwd != activeCwd {
+								ui.Text(member.Project).Style(style.FontSize(10.5), style.TextColor(style.Palette.TextMuted), style.NoShrink(true))
+							}
+							if member.Archived {
+								ui.Text(locales.SidebarSettled()).Style(style.FontSize(10.5), style.TextColor(style.Palette.TextMuted), style.NoShrink(true))
+							}
+						})
+					}
+				})
+			})
+		})
 	})
 }
 

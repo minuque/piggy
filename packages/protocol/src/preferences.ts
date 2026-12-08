@@ -31,6 +31,8 @@ export type UserLocale = "en" | "zh-CN"
 
 export type UserChatWidth = number
 
+export type UserSidebarMode = "folders" | "inbox"
+
 export type UserRailSection = "environment" | "git" | "context" | "tasks"
 
 export interface UserRailLayout {
@@ -61,6 +63,8 @@ export interface UserPreferences {
   clickSound: boolean
   favoriteModels: string[]
   railLayout: UserRailLayout
+  sidebarMode: UserSidebarMode
+  sidebarWorkingShelf: boolean
 }
 
 export type UserPreferencesPatch = Partial<UserPreferences>
