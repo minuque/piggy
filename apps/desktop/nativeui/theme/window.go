@@ -35,6 +35,8 @@ func WindowControls(w *WindowActions) {
 				Tooltip(pinLabel).
 				Style(
 					s.Padding(iconButtonPad),
+					s.Background(s.Transparent),
+					s.BorderWidth(0),
 					s.Checked(s.Background(SelectedBg)),
 				).
 				OnChange(func() {
@@ -61,6 +63,15 @@ func WindowControls(w *WindowActions) {
 					&pinBtn,
 				)
 			})
+		}
+
+		if w.AlwaysOnTop != nil && w.ShowFrameControls {
+			ui.Divider().Style(
+				s.Width(1),
+				s.Height(16),
+				s.AlignSelf(s.Center),
+				s.Margin(0, 2),
+			)
 		}
 
 		if w.ShowFrameControls {

@@ -221,6 +221,20 @@ func TestWindowControlsPinAndCloseAlertDialog(t *testing.T) {
 
 	tt := ui.NewTester(wb.View, 1100, 720)
 
+	ref, ok := tt.Find("新会话")
+	if !ok {
+		t.Fatalf("expected sidebar button 新会话")
+	}
+	for _, label := range []string{"窗口置顶", "最小化", "最大化", "关闭窗口"} {
+		r, found := tt.Find(label)
+		if !found {
+			t.Fatalf("expected window control %q", label)
+		}
+		if r.W != ref.W || r.H != ref.H {
+			t.Fatalf("window control %q size (%.1fx%.1f) must match sidebar button (%.1fx%.1f)", label, r.W, r.H, ref.W, ref.H)
+		}
+	}
+
 	if err := tt.Click("窗口置顶"); err != nil {
 		t.Fatalf("click pin button: %v", err)
 	}
