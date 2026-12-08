@@ -21,7 +21,7 @@ type Actions struct {
 
 func ViewQueuedPrompts(ts *theme.ThemeState, st *State, hub *session.Hub) {
 	ui.Show(func() bool { return len(st.QueueSig.Get()) > 0 }, func() {
-		ui.Row().Style(s.Width(s.Fill), s.Justify(s.Center), s.Padding(0, 24, 6, 24)).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Justify(s.Center), s.Padding(0, 24-theme.ScrollTrack, 6, 24-theme.ScrollTrack)).Children(func() {
 			ui.Column().Style(
 				s.MaxWidth(ts.ChatWidthLength),
 				s.Width(s.Fill),
@@ -86,7 +86,7 @@ func ViewQueuedPrompts(ts *theme.ThemeState, st *State, hub *session.Hub) {
 }
 
 func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
-	ui.Row().Style(s.Width(s.Fill), s.Justify(s.Center), s.Padding(0, 24, 16, 24)).Children(func() {
+	ui.Row().Style(s.Width(s.Fill), s.Justify(s.Center), s.Padding(0, 24-theme.ScrollTrack, 16, 24-theme.ScrollTrack)).Children(func() {
 		ui.Show(st.Multiline, func() {
 			viewMultilineCard(ts, st, hub, act)
 		}, func() {

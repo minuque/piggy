@@ -157,11 +157,13 @@ func (ts *ThemeState) Apply(c *ui.Context) {
 	c.SetTooltipStyle(tooltipStyle(ts.FontPx(12)))
 }
 
+const ScrollTrack = 10
+
 func scrollbars(t *ui.Theme) {
 	t.ScrollbarWidth = 4
 	t.Scrollbar = t.TextMuted.Alpha(0.28)
 	t.ScrollbarStyle = ui.ScrollbarStyle{
-		TrackWidth: 10,
+		TrackWidth: ScrollTrack,
 		ThumbWidth: 4,
 		MinLength:  28,
 		Thumb:      t.TextMuted.Alpha(0.26),

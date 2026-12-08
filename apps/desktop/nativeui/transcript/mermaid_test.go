@@ -274,7 +274,7 @@ func TestMarkdownMermaidDialectFences(t *testing.T) {
 	}
 }
 
-func TestTranscriptScrollbarDragAndInset(t *testing.T) {
+func TestTranscriptScrollbarDrag(t *testing.T) {
 	slots := make([]*RowSlot, 40)
 	for i := range slots {
 		slots[i] = newRowSlot(session.TimelineRow{
@@ -300,7 +300,7 @@ func TestTranscriptScrollbarDragAndInset(t *testing.T) {
 	tt.MoveTo(ui.Point{X: 300, Y: 150})
 	tt.Frame()
 
-	thumbPoint := ui.Point{X: 594, Y: 285}
+	thumbPoint := ui.Point{X: 594, Y: 390}
 	tt.MoveTo(thumbPoint)
 	tt.Press(thumbPoint, 0)
 	tt.MoveTo(ui.Point{X: 594, Y: 10})
@@ -318,8 +318,8 @@ func TestTranscriptScrollbarDragAndInset(t *testing.T) {
 	dragStart := ui.Point{X: 594, Y: 12}
 	tt.MoveTo(dragStart)
 	tt.Press(dragStart, 0)
-	tt.MoveTo(ui.Point{X: 594, Y: 295})
-	tt.Release(ui.Point{X: 594, Y: 295})
+	tt.MoveTo(ui.Point{X: 594, Y: 399})
+	tt.Release(ui.Point{X: 594, Y: 399})
 	tt.Frame()
 
 	if !st.listEl.AtEnd() {

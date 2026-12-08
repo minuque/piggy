@@ -90,13 +90,12 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, bottomInset func() 
 					style.Height(style.Fill),
 					style.Padding(func() style.Edges { return style.Pad(16, 24, 16+bottomInset(), 24) }),
 					style.Gap(14),
-					style.Justify(style.End),
 				)
 			list.Key("transcript-list")
-			ui.Effect(func() {
-				list.ScrollbarInsets(style.Pad(0, 0, bottomInset(), 0))
-			})
 			st.listEl = list
+			ui.Watch(list.AtEnd, func(atEnd, _ bool) {
+				st.atEnd.Set(atEnd)
+			})
 
 			ui.Show(func() bool { return len(st.RowsSig.Get()) == 0 }, func() {
 				ui.Box().Style(
@@ -118,27 +117,24 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, bottomInset func() 
 					}).Style(style.TextColor(style.Palette.TextMuted))
 				})
 			})
-
-			ui.Show(func() bool { return len(st.RowsSig.Get()) > 0 && !list.AtEnd() }, func() {
-				theme.IconButton("arrow-down", locales.ScrollToBottom(), style.Palette.Text).Key("scroll-to-end").
-					Style(
-						style.Position(style.Absolute),
-						style.Right(20),
-						style.Bottom(func() style.Length { return style.Px(14 + bottomInset()) }),
-						style.Padding(7),
-						style.Radius(999),
-						style.BorderWidth(1),
-						style.BorderColor(style.Palette.Border),
-						style.Background(theme.SurfaceCard),
-						style.Shadow(style.BoxShadow{X: 0, Y: 2, Blur: 10, Spread: 0, Color: style.RGBA(0, 0, 0, 0.18)}),
-					).
-					OnClick(func() {
-						list.ScrollToEnd()
-					})
-			})
 		})
 	})
 	viewImageLightbox(ts, st)
+}
+
+func ScrollToEndButton(st *State) {
+	ui.Show(func() bool { return len(st.RowsSig.Get()) > 0 && !st.atEnd.Get() }, func() {
+		theme.SmallIconButton("arrow-down", locales.ScrollToBottom(), style.Palette.Text).Key("scroll-to-end").
+			Style(
+				style.Padding(6),
+				style.Radius(999),
+				style.BorderWidth(1),
+				style.BorderColor(theme.TooltipBorder),
+				style.Background(theme.SurfaceCard),
+				style.Shadow(style.BoxShadow{Y: 4, Blur: 12, Color: theme.TooltipShadow}),
+			).
+			OnClick(st.ScrollToEnd)
+	})
 }
 
 func activeTurnStartAt(rows []session.TimelineRow) int64 {

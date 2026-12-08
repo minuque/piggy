@@ -155,6 +155,7 @@ type State struct {
 	hub              *session.Hub
 	openExternal     func(string)
 	listEl           *ui.ListElement[*RowSlot, string]
+	atEnd            *ui.Signal[bool]
 	slotsByID        map[string]*RowSlot
 	slots            []*RowSlot
 	lastSlot         *RowSlot
@@ -205,6 +206,7 @@ func NewState(hub *session.Hub, openExternal func(string)) *State {
 		diffCache:        make(map[string]*diffCacheEntry),
 		codeCache:        make(map[string]*codeCacheEntry),
 		mdFontRev:        ui.NewSignal(uint64(0)),
+		atEnd:            ui.NewSignal(true),
 	}
 	st.MDOpts = markdown.Options{
 		ShareSelection: true,
@@ -247,6 +249,7 @@ func (s *State) ResetScroll() {
 	s.lastItemID = ""
 	s.lastItemParts = 0
 	s.listEl = nil
+	s.atEnd.Set(true)
 	s.CloseLightbox()
 	s.RowsSig.Set(nil)
 	s.SessionEpoch.Update(func(v uint64) uint64 { return v + 1 })

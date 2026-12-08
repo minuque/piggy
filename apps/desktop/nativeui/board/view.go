@@ -128,7 +128,7 @@ func viewActiveBoard(ts *theme.ThemeState, st *State, hub *session.Hub, b *sessi
 		q := b.Questions[step]
 		inputKey := fmt.Sprintf("%s:%d", b.ID, step)
 
-		ui.Row().Style(s.Width(s.Fill), s.Justify(s.Center), s.Padding(0, 24, 8, 24)).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Justify(s.Center), s.Padding(0, 24-theme.ScrollTrack, 8, 24-theme.ScrollTrack)).Children(func() {
 			ui.Column().Style(
 				s.MaxWidth(ts.ChatWidthLength),
 				s.Width(s.Fill),
@@ -348,7 +348,7 @@ func viewActiveBoard(ts *theme.ThemeState, st *State, hub *session.Hub, b *sessi
 
 func ViewExtensionStatus(ts *theme.ThemeState, st *State, hub *session.Hub) {
 	ui.Show(st.hasExtInfo, func() {
-		ui.Row().Style(s.Width(s.Fill), s.Justify(s.Center), s.Padding(0, 24, 6, 24)).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Justify(s.Center), s.Padding(0, 24-theme.ScrollTrack, 6, 24-theme.ScrollTrack)).Children(func() {
 			ui.Column().Style(
 				s.MaxWidth(ts.ChatWidthLength),
 				s.Width(s.Fill),

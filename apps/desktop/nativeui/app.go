@@ -555,20 +555,24 @@ func (w *Workbench) viewMain(slotW func() float32) {
 
 			dock := ui.Column().Key("dock").Style(
 				style.Position(style.Absolute),
-				style.Left(0),
-				style.Right(0),
+				style.Left(theme.ScrollTrack),
+				style.Right(theme.ScrollTrack),
 				style.Bottom(0),
 			)
 			dock.Children(func() {
 				ui.Box().Style(
 					style.Width(style.Fill),
 					style.Height(dockFade),
+					style.Justify(style.Center),
+					style.Align(style.Center),
 					ui.GradientFill(ui.LinearGradient{
 						Angle: 180,
 						From:  style.Palette.Background.Alpha(0),
 						To:    style.Palette.Background,
 					}),
-				).PassThrough(true)
+				).PassThrough(true).Children(func() {
+					transcript.ScrollToEndButton(w.transcript)
+				})
 				ui.Column().Style(style.Width(style.Fill), style.Background(style.Palette.Background)).Children(func() {
 					ui.Show(w.board.HasActive, func() {
 						board.View(w.themeState, w.board, w.hub)
