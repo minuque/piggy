@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
 
 	s "github.com/egoist/mygo/style"
@@ -22,6 +23,7 @@ func viewProviders(st *State, hub *session.Hub) {
 			group(locales.ProvidersTitle(), nil, nil, locales.ProvidersEmpty())
 			return
 		}
+		viewDefaultModel(st, hub)
 		for _, p := range st.Providers {
 			prov := p
 			trailing := func() {
@@ -51,10 +53,6 @@ func viewProviders(st *State, hub *session.Hub) {
 						isDefault := st.DefaultModel != nil && st.DefaultModel.Provider == prov.ID && st.DefaultModel.ID == model.ID
 						if isDefault {
 							ui.Text(locales.ProviderDefault()).Style(s.FontSize(12), s.TextColor(s.Palette.Accent), s.FontWeight(600))
-						} else if prov.Status.Configured {
-							ui.Button(locales.ProviderSetDefault()).Key("def:" + prov.ID + ":" + model.ID).OnClick(func() {
-								setDefaultModel(st, hub, prov.ID, model.ID)
-							})
 						}
 						en := ui.NewSignal(model.Enabled)
 						ui.Switch(en, "").Key("men:" + prov.ID + ":" + model.ID).Label(model.ID).OnChange(func() {
@@ -91,25 +89,64 @@ func testProvider(st *State, hub *session.Hub, id string) {
 	}()
 }
 
-func setDefaultModel(st *State, hub *session.Hub, pid, mid string) {
+func viewDefaultModel(st *State, hub *session.Hub) {
+	models := hub.AvailableModels()
+	options := make([]string, 0, len(models))
+	for _, m := range models {
+		options = append(options, m.Provider+"/"+m.ID)
+	}
+	var current gateway.DefaultModelView
+	if st.DefaultModel != nil {
+		current = *st.DefaultModel
+	}
+	levels := []string{"off", "minimal", "low", "medium", "high", "xhigh", "max"}
+	for _, m := range models {
+		if m.Provider == current.Provider && m.ID == current.ID && len(m.SupportedThinkingLevels) > 0 {
+			levels = m.SupportedThinkingLevels
+		}
+	}
+	group(locales.DefaultModelTitle(), nil, []func(){
+		func() {
+			row("row-default-model", locales.DefaultModelTitle(), locales.DefaultModelDesc(), func() {
+				sel := ui.NewSignal("")
+				if current.ID != "" {
+					sel.Set(current.Provider + "/" + current.ID)
+				}
+				ui.Select(sel, options).Key("default-model").Label(locales.DefaultModelTitle()).Style(s.Width(260)).OnChange(func() {
+					provider, id, ok := strings.Cut(sel.Peek(), "/")
+					if ok {
+						setDefaultModel(st, hub, map[string]string{"provider": provider, "modelId": id})
+					}
+				})
+			})
+		},
+		func() {
+			row("row-default-thinking", locales.DefaultThinking(), locales.DefaultThinkingDesc(), func() {
+				sel := ui.NewSignal(current.ThinkingLevel)
+				ui.Select(sel, levels).Key("default-thinking").Label(locales.DefaultThinking()).Style(s.Width(180)).OnChange(func() {
+					setDefaultModel(st, hub, map[string]string{"thinkingLevel": sel.Peek()})
+				})
+			})
+		},
+	}, "")
+}
+
+func setDefaultModel(st *State, hub *session.Hub, patch map[string]string) {
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 		var resp struct {
 			DefaultModel *gateway.DefaultModelView `json:"defaultModel"`
 		}
-		err := hub.Client.DoJSON(ctx, http.MethodPut, "/api/v1/platform/providers/default-model", map[string]string{
-			"provider": pid,
-			"modelId":  mid,
-		}, &resp)
+		err := hub.Client.DoJSON(ctx, http.MethodPut, "/api/v1/platform/providers/default-model", patch, &resp)
 		hub.RunUI(func() {
 			if err != nil {
 				st.StatusMsg.Set(err.Error())
 				st.StatusError.Set(true)
+				st.bumpData()
 				return
 			}
 			st.DefaultModel = resp.DefaultModel
-			st.StatusMsg.Set(locales.ProviderDefaultUpdated(pid + "/" + mid))
 			st.StatusError.Set(false)
 			st.bumpData()
 		})

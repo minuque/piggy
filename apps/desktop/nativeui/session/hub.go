@@ -38,14 +38,15 @@ type Hub struct {
 	Prefs         gateway.UserPreferences
 	ThemeOverride int
 
-	Sessions     []gateway.SessionMetadata
-	Drafts       map[string]gateway.SessionMetadata
-	Finished     map[string]string
-	Cards        map[string]gateway.SessionCard
-	Archives     map[string]int64
-	WorkspaceGit map[string]gateway.WorkspaceGit
-	Models       []gateway.ModelMetadata
-	DefaultModel gateway.ModelRef
+	Sessions        []gateway.SessionMetadata
+	Drafts          map[string]gateway.SessionMetadata
+	Finished        map[string]string
+	Cards           map[string]gateway.SessionCard
+	Archives        map[string]int64
+	WorkspaceGit    map[string]gateway.WorkspaceGit
+	Models          []gateway.ModelMetadata
+	DefaultModel    gateway.ModelRef
+	DefaultThinking string
 
 	Buckets          map[string]*Bucket
 	WatchedSessionID string

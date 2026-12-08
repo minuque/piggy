@@ -603,7 +603,10 @@
   "providerConfigured": "Configured",
   "providerTest": "Test connection",
   "providerDefault": "Default",
-  "providerSetDefault": "Set as default",
+  "defaultModelTitle": "Default model",
+  "defaultModelDesc": "Model that new sessions start with",
+  "defaultThinking": "Default thinking",
+  "defaultThinkingDesc": "Thinking level that new sessions start with",
   "providerNoModels": "No models available",
   "providerTesting": "Testing…",
   "providerTestFailed": "Failed: {error}",
@@ -615,7 +618,6 @@
       }
     }
   },
-  "providerDefaultUpdated": "Default model set to {model}",
   "settingsTabGeneral": "General",
   "settingsTabAppearance": "Appearance",
   "settingsTabProviders": "Providers and models",

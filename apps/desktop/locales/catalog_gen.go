@@ -4570,16 +4570,52 @@ func (msgs Messages) ProviderDefault() string {
 	return Catalog.Format(msgs.locale, "providerDefault", nil)
 }
 
-// ProviderSetDefault says "Set as default"
+// DefaultModelTitle says "Default model"
 // in the language the app shows.
-func ProviderSetDefault() string {
-	return i18n.Say(func(l string) string { return In(l).ProviderSetDefault() })
+func DefaultModelTitle() string {
+	return i18n.Say(func(l string) string { return In(l).DefaultModelTitle() })
 }
 
-// ProviderSetDefault says "Set as default"
+// DefaultModelTitle says "Default model"
 // in the language of msgs.
-func (msgs Messages) ProviderSetDefault() string {
-	return Catalog.Format(msgs.locale, "providerSetDefault", nil)
+func (msgs Messages) DefaultModelTitle() string {
+	return Catalog.Format(msgs.locale, "defaultModelTitle", nil)
+}
+
+// DefaultModelDesc says "Model that new sessions start with"
+// in the language the app shows.
+func DefaultModelDesc() string {
+	return i18n.Say(func(l string) string { return In(l).DefaultModelDesc() })
+}
+
+// DefaultModelDesc says "Model that new sessions start with"
+// in the language of msgs.
+func (msgs Messages) DefaultModelDesc() string {
+	return Catalog.Format(msgs.locale, "defaultModelDesc", nil)
+}
+
+// DefaultThinking says "Default thinking"
+// in the language the app shows.
+func DefaultThinking() string {
+	return i18n.Say(func(l string) string { return In(l).DefaultThinking() })
+}
+
+// DefaultThinking says "Default thinking"
+// in the language of msgs.
+func (msgs Messages) DefaultThinking() string {
+	return Catalog.Format(msgs.locale, "defaultThinking", nil)
+}
+
+// DefaultThinkingDesc says "Thinking level that new sessions start with"
+// in the language the app shows.
+func DefaultThinkingDesc() string {
+	return i18n.Say(func(l string) string { return In(l).DefaultThinkingDesc() })
+}
+
+// DefaultThinkingDesc says "Thinking level that new sessions start with"
+// in the language of msgs.
+func (msgs Messages) DefaultThinkingDesc() string {
+	return Catalog.Format(msgs.locale, "defaultThinkingDesc", nil)
 }
 
 // ProviderNoModels says "No models available"
@@ -4628,18 +4664,6 @@ func ProviderTestOK(ms int) string {
 // in the language of msgs.
 func (msgs Messages) ProviderTestOK(ms int) string {
 	return Catalog.Format(msgs.locale, "providerTestOK", map[string]any{"ms": ms})
-}
-
-// ProviderDefaultUpdated says "Default model set to {model}"
-// in the language the app shows.
-func ProviderDefaultUpdated(model string) string {
-	return i18n.Say(func(l string) string { return In(l).ProviderDefaultUpdated(model) })
-}
-
-// ProviderDefaultUpdated says "Default model set to {model}"
-// in the language of msgs.
-func (msgs Messages) ProviderDefaultUpdated(model string) string {
-	return Catalog.Format(msgs.locale, "providerDefaultUpdated", map[string]any{"model": model})
 }
 
 // SettingsTabGeneral says "General"

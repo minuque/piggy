@@ -74,9 +74,10 @@ func (h *Hub) ApplyServerSnapshot(snap gateway.ServerSnapshot) {
 	sortSessionMetadata(h.Sessions)
 	h.pruneFinished()
 	h.Models = slices.Clone(snap.Models)
-	h.DefaultModel = gateway.ModelRef{}
+	h.DefaultModel, h.DefaultThinking = gateway.ModelRef{}, ""
 	if snap.DefaultModel != nil {
 		h.DefaultModel = gateway.ModelRef{Provider: snap.DefaultModel.Provider, ID: snap.DefaultModel.ID}
+		h.DefaultThinking = snap.DefaultModel.ThinkingLevel
 	}
 	if snap.WorkspaceGit != nil {
 		h.WorkspaceGit = snap.WorkspaceGit

@@ -26,8 +26,9 @@ type ModelMetadata struct {
 }
 
 type DefaultModelView struct {
-	Provider string `json:"provider"`
-	ID       string `json:"id"`
+	Provider      string `json:"provider"`
+	ID            string `json:"id"`
+	ThinkingLevel string `json:"thinkingLevel,omitempty"`
 }
 
 type WorkspaceGit struct {
@@ -265,26 +266,26 @@ type UserRailLayout struct {
 }
 
 type UserPreferences struct {
-	Theme          string         `json:"theme"`
-	Palette        string         `json:"palette,omitempty"`
-	CodeTheme      string         `json:"codeTheme,omitempty"`
-	UIFont             string         `json:"uiFont,omitempty"`
-	UISize             int            `json:"uiSize,omitempty"`
-	MarkdownFont       string         `json:"markdownFont,omitempty"`
-	MarkdownSize       int            `json:"markdownSize,omitempty"`
-	MarkdownLineHeight float64        `json:"markdownLineHeight,omitempty"`
-	CodeFont           string         `json:"codeFont,omitempty"`
-	CodeSize           int            `json:"codeSize,omitempty"`
-	Contrast           int            `json:"contrast,omitempty"`
-	Locale             string         `json:"locale,omitempty"`
-	ChatWidth          int            `json:"chatWidth,omitempty"`
-	Notify         bool           `json:"notify"`
-	NotifyInput    bool           `json:"notifyInput"`
-	NotifyError    bool           `json:"notifyError"`
-	UserName       string         `json:"userName,omitempty"`
-	UserAvatar     string         `json:"userAvatar,omitempty"`
-	Onboarded      bool           `json:"onboarded,omitempty"`
-	ClickSound     bool           `json:"clickSound,omitempty"`
+	Theme               string         `json:"theme"`
+	Palette             string         `json:"palette,omitempty"`
+	CodeTheme           string         `json:"codeTheme,omitempty"`
+	UIFont              string         `json:"uiFont,omitempty"`
+	UISize              int            `json:"uiSize,omitempty"`
+	MarkdownFont        string         `json:"markdownFont,omitempty"`
+	MarkdownSize        int            `json:"markdownSize,omitempty"`
+	MarkdownLineHeight  float64        `json:"markdownLineHeight,omitempty"`
+	CodeFont            string         `json:"codeFont,omitempty"`
+	CodeSize            int            `json:"codeSize,omitempty"`
+	Contrast            int            `json:"contrast,omitempty"`
+	Locale              string         `json:"locale,omitempty"`
+	ChatWidth           int            `json:"chatWidth,omitempty"`
+	Notify              bool           `json:"notify"`
+	NotifyInput         bool           `json:"notifyInput"`
+	NotifyError         bool           `json:"notifyError"`
+	UserName            string         `json:"userName,omitempty"`
+	UserAvatar          string         `json:"userAvatar,omitempty"`
+	Onboarded           bool           `json:"onboarded,omitempty"`
+	ClickSound          bool           `json:"clickSound,omitempty"`
 	FavoriteModels      []string       `json:"favoriteModels,omitempty"`
 	RailLayout          UserRailLayout `json:"railLayout,omitempty"`
 	SidebarMode         string         `json:"sidebarMode,omitempty"`

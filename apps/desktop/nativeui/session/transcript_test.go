@@ -724,13 +724,13 @@ func TestDraftModelPickedBeforeCreateAppliesBeforeFirstPrompt(t *testing.T) {
 	hub.Connected = true
 	hub.ApplyServerSnapshot(gateway.ServerSnapshot{
 		Models:       []gateway.ModelMetadata{{Provider: "openai", ID: "gpt-5"}, {Provider: "anthropic", ID: "claude-sonnet-4"}},
-		DefaultModel: &gateway.DefaultModelView{Provider: "openai", ID: "gpt-5"},
+		DefaultModel: &gateway.DefaultModelView{Provider: "openai", ID: "gpt-5", ThinkingLevel: "high"},
 	})
 	draftID := hub.OpenDraftSession("/repo/piggy")
 	hub.ActiveSessionID = draftID
 
-	if model, _, ok := hub.ActiveModel(); !ok || model.ID != "gpt-5" {
-		t.Fatalf("expected draft to show default model, got %+v ok=%v", model, ok)
+	if model, thinking, ok := hub.ActiveModel(); !ok || model.ID != "gpt-5" || thinking != "high" {
+		t.Fatalf("expected draft to show default model and thinking, got %+v %q ok=%v", model, thinking, ok)
 	}
 	hub.SetModel(gateway.ModelRef{Provider: "anthropic", ID: "claude-sonnet-4"})
 	if model, _, _ := hub.ActiveModel(); model.ID != "claude-sonnet-4" {

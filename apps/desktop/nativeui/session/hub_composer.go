@@ -176,12 +176,14 @@ func (h *Hub) ActiveModel() (gateway.ModelRef, string, bool) {
 	if !IsDraftSessionID(h.ActiveSessionID) {
 		return gateway.ModelRef{}, "", false
 	}
-	model, thinking := h.DefaultModel, ""
+	model, thinking := h.DefaultModel, h.DefaultThinking
 	if b := h.PeekBucket(h.ActiveSessionID); b != nil {
 		if b.DraftModel.ID != "" {
 			model = b.DraftModel
 		}
-		thinking = b.DraftThinking
+		if b.DraftThinking != "" {
+			thinking = b.DraftThinking
+		}
 	}
 	return model, thinking, model.ID != ""
 }
