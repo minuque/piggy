@@ -55,9 +55,9 @@ func taskIndicator(status string) {
 	case "running":
 		loading.Ring(loading.Options{Size: 12, Color: theme.Cyan})
 	case "completed":
-		theme.Glyph("check", 13, style.Palette.Success)
+		theme.StaticIcon("check", 13, style.Palette.Success)
 	case "failed":
-		theme.Glyph("x", 13, theme.DangerSolid)
+		theme.StaticIcon("x", 13, theme.DangerSolid)
 	default:
 		ui.Box().Style(style.Width(6), style.Height(6), style.Radius(3), style.Background(style.Palette.TextMuted), style.NoShrink(true))
 	}
@@ -183,7 +183,7 @@ func viewToolTaskCard(ts *theme.ThemeState, hub *session.Hub, key string, entry 
 						)
 					}
 					if canOpen {
-						theme.MutedGlyphFor(rowEl, "chevron-right", 14)
+						theme.StaticIconFor(rowEl, "chevron-right", 14, style.Palette.TextMuted, style.Palette.Text)
 					}
 				})
 			}
@@ -258,7 +258,7 @@ func viewTaskRow(ts *theme.ThemeState, hub *session.Hub, slot *RowSlot) {
 						)
 					}
 					if canOpen {
-						theme.MutedGlyphFor(rowEl, "chevron-right", 14)
+						theme.StaticIconFor(rowEl, "chevron-right", 14, style.Palette.TextMuted, style.Palette.Text)
 					}
 				})
 				if task.Status == "failed" && task.Error != "" {

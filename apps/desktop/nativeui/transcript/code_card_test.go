@@ -326,7 +326,11 @@ func TestEventCompactionMarkdownAndIcons(t *testing.T) {
 			Role:        "event",
 			EventKind:   "model_change",
 			EventTitle:  "切换模型",
-			EventDetail: "opencode-go/deepseek-v4.1-flash → deepseek/deepseek-flash",
+			EventDetail: "deepseek-v4.1-flash → deepseek-flash",
+			ModelSwitch: &session.ModelSwitchEvent{
+				From: session.ModelSetting{Model: &gateway.ModelRef{Provider: "opencode-go", ID: "deepseek-v4.1-flash"}},
+				To:   session.ModelSetting{Model: &gateway.ModelRef{Provider: "deepseek", ID: "deepseek-flash"}},
+			},
 		}),
 		newRowSlot(session.TimelineRow{
 			ID:          "ev-think",
@@ -334,12 +338,20 @@ func TestEventCompactionMarkdownAndIcons(t *testing.T) {
 			EventKind:   "thinking_level_change",
 			EventTitle:  "思考档位",
 			EventDetail: "low → high",
+			ModelSwitch: &session.ModelSwitchEvent{
+				From: session.ModelSetting{Model: &gateway.ModelRef{Provider: "anthropic", ID: "claude-sonnet-4-5"}, ThinkingLevel: "low"},
+				To:   session.ModelSetting{Model: &gateway.ModelRef{Provider: "anthropic", ID: "claude-sonnet-4-5"}, ThinkingLevel: "high"},
+			},
 		}),
 		newRowSlot(session.TimelineRow{
 			ID:          "ev-setting",
 			Role:        "event",
 			EventKind:   "setting_change",
-			EventDetail: "切换模型 a → b · 思考档位 low → high",
+			EventDetail: "切换模型 claude-sonnet-4-5 → gpt-5.4 · 思考档位 low → high",
+			ModelSwitch: &session.ModelSwitchEvent{
+				From: session.ModelSetting{Model: &gateway.ModelRef{Provider: "anthropic", ID: "claude-sonnet-4-5"}, ThinkingLevel: "low"},
+				To:   session.ModelSetting{Model: &gateway.ModelRef{Provider: "openai", ID: "gpt-5.4"}, ThinkingLevel: "high"},
+			},
 		}),
 		newRowSlot(session.TimelineRow{
 			ID:          "ev-branch",
@@ -395,6 +407,15 @@ func TestEventCompactionMarkdownAndIcons(t *testing.T) {
 	}
 	if _, ok := tt.Find("## Goal"); ok {
 		t.Fatalf("expected compaction panel to render markdown instead of raw syntax")
+	}
+	if _, ok := tt.Find("deepseek-v4.1-flash"); !ok {
+		t.Fatalf("expected model switch source model ID to render")
+	}
+	if _, ok := tt.Find("deepseek-flash"); !ok {
+		t.Fatalf("expected model switch target model ID to render")
+	}
+	if _, ok := tt.Find("opencode-go/deepseek-v4.1-flash"); ok {
+		t.Fatalf("expected model switch to show model ID only without provider prefix")
 	}
 }
 

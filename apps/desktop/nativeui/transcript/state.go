@@ -71,7 +71,8 @@ func (sl *RowSlot) update(r session.TimelineRow) {
 			cur.EventTitle != r.EventTitle ||
 			cur.EventDetail != r.EventDetail ||
 			cur.EventBody != r.EventBody ||
-			len(cur.Images) != len(r.Images) {
+			len(cur.Images) != len(r.Images) ||
+			!modelSwitchEqual(cur.ModelSwitch, r.ModelSwitch) {
 			sl.Row.Set(r)
 		}
 	case "task":
@@ -85,6 +86,23 @@ func (sl *RowSlot) update(r session.TimelineRow) {
 			sl.Row.Set(r)
 		}
 	}
+}
+
+func modelRefEqual(a, b *gateway.ModelRef) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+	return a.Provider == b.Provider && a.ID == b.ID
+}
+
+func modelSwitchEqual(a, b *session.ModelSwitchEvent) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+	return modelRefEqual(a.From.Model, b.From.Model) &&
+		modelRefEqual(a.To.Model, b.To.Model) &&
+		a.From.ThinkingLevel == b.From.ThinkingLevel &&
+		a.To.ThinkingLevel == b.To.ThinkingLevel
 }
 
 func taskRowChanged(a, b *gateway.TranscriptItem) bool {

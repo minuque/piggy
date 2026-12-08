@@ -48,6 +48,16 @@ type ToolStep struct {
 	Tool      *ToolCallEntry
 }
 
+type ModelSetting struct {
+	Model         *gateway.ModelRef
+	ThinkingLevel string
+}
+
+type ModelSwitchEvent struct {
+	From ModelSetting
+	To   ModelSetting
+}
+
 type TimelineRow struct {
 	ID           string
 	Role         string
@@ -75,6 +85,7 @@ type TimelineRow struct {
 	EventTitle   string
 	EventDetail  string
 	EventBody    string
+	ModelSwitch  *ModelSwitchEvent
 }
 
 func JoinTextParts(parts []gateway.ContentPart) string {

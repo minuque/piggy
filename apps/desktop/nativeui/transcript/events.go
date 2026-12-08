@@ -8,6 +8,7 @@ import (
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown"
+	"github.com/pig-agent/pig/apps/desktop/nativeui/gateway"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/session"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/theme"
 )
@@ -28,7 +29,7 @@ func setExpanded(hub *session.Hub, key string, val bool) {
 func eventIconName(kind string) string {
 	switch kind {
 	case "compaction":
-		return "minimize"
+		return "minimize-2"
 	case "branch_summary":
 		return "git-branch"
 	case "compaction_failed":
@@ -37,15 +38,96 @@ func eventIconName(kind string) string {
 		return "rotate-ccw"
 	case "aborted":
 		return "square"
-	case "model_change":
-		return "cpu"
-	case "thinking_level_change":
-		return "sparkles"
-	case "setting_change":
-		return "sliders"
 	default:
 		return ""
 	}
+}
+
+func formatThinkingEffort(level string) string {
+	switch strings.ToLower(strings.TrimSpace(level)) {
+	case "off":
+		return "Off"
+	case "minimal":
+		return "Min"
+	case "low":
+		return "Low"
+	case "medium":
+		return "Medium"
+	case "high":
+		return "High"
+	case "xhigh":
+		return "Xhigh"
+	case "max":
+		return "Max"
+	default:
+		return level
+	}
+}
+
+func modelIDLabel(m *gateway.ModelRef) string {
+	if m == nil {
+		return ""
+	}
+	if m.ID != "" {
+		return m.ID
+	}
+	return m.Provider
+}
+
+func viewModelSide(m *gateway.ModelRef, effort string) {
+	ui.Row().Style(style.Align(style.Center), style.Gap(5), style.NoShrink(true)).Children(func() {
+		if m != nil {
+			if m.Provider != "" {
+				theme.VendorLogo(m.Provider, 14)
+			}
+			if lbl := modelIDLabel(m); lbl != "" {
+				ui.Text(lbl).Style(style.FontSize(12), style.FontWeight(500), style.TextColor(style.Palette.Text))
+			}
+		}
+		if effort != "" {
+			ui.Text(formatThinkingEffort(effort)).Style(style.FontSize(12), style.TextColor(style.Palette.TextMuted))
+		}
+	})
+}
+
+func viewModelSwitchPill(ms *session.ModelSwitchEvent) {
+	modelChanged := ms.From.Model != nil && ms.To.Model != nil && !modelRefEqual(ms.From.Model, ms.To.Model)
+	thinkingChanged := ms.From.ThinkingLevel != "" && ms.To.ThinkingLevel != "" && ms.From.ThinkingLevel != ms.To.ThinkingLevel
+	current := ms.To.Model
+	if current == nil {
+		current = ms.From.Model
+	}
+	ui.Row().Style(style.Align(style.Center), style.Gap(8), style.NoShrink(true)).Children(func() {
+		if !modelChanged && !thinkingChanged {
+			effort := ms.To.ThinkingLevel
+			if effort == "" {
+				effort = ms.From.ThinkingLevel
+			}
+			viewModelSide(current, effort)
+			return
+		}
+		var leftModel *gateway.ModelRef
+		var leftEffort string
+		if modelChanged && ms.From.Model != nil {
+			leftModel = ms.From.Model
+		} else if !modelChanged && current != nil {
+			leftModel = current
+		}
+		if thinkingChanged {
+			leftEffort = ms.From.ThinkingLevel
+		}
+		viewModelSide(leftModel, leftEffort)
+		theme.StaticIcon("arrow-right", 13, style.Palette.TextMuted)
+		var rightModel *gateway.ModelRef
+		var rightEffort string
+		if modelChanged && ms.To.Model != nil {
+			rightModel = ms.To.Model
+		}
+		if thinkingChanged {
+			rightEffort = ms.To.ThinkingLevel
+		}
+		viewModelSide(rightModel, rightEffort)
+	})
 }
 
 func viewEventRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlot) {
@@ -66,17 +148,25 @@ func viewEventRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSl
 				if row.EventBody == "" {
 					ui.Row().Style(style.Width(style.Fill), style.Align(style.Center), style.Gap(10), style.Padding(2, 0)).Children(func() {
 						ui.Box().Style(style.Grow(1), style.Height(1), style.Background(theme.BorderSubtle))
-						ui.Row().Style(style.Align(style.Center), style.Gap(6), style.NoShrink(true)).Children(func() {
-							if icon != "" {
-								theme.Glyph(icon, 13, toneCol)
-							}
-							if row.EventTitle != "" {
-								ui.Text(row.EventTitle).Style(style.FontSize(12), style.FontWeight(500), style.TextColor(toneCol))
-							}
-							if row.EventDetail != "" {
-								ui.Text(row.EventDetail).Style(style.FontSize(12), style.TextColor(toneCol))
-							}
-						})
+						if row.ModelSwitch != nil {
+							viewModelSwitchPill(row.ModelSwitch)
+						} else {
+							ui.Row().Style(style.Align(style.Center), style.Gap(6), style.NoShrink(true)).Children(func() {
+								if icon != "" {
+									theme.StaticIcon(icon, 13, toneCol)
+								}
+								if row.EventTitle != "" {
+									ui.Text(row.EventTitle).Style(style.FontSize(12), style.FontWeight(500), style.TextColor(toneCol))
+								}
+								if row.EventDetail != "" {
+									detail := row.EventDetail
+									if row.EventTitle != "" {
+										detail = "· " + detail
+									}
+									ui.Text(detail).Style(style.FontSize(12), style.TextColor(toneCol))
+								}
+							})
+						}
 						ui.Box().Style(style.Grow(1), style.Height(1), style.Background(theme.BorderSubtle))
 					})
 					return
@@ -108,16 +198,20 @@ func viewEventRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSl
 					ui.Row().Style(style.Align(style.Center), style.Gap(6), style.MaxWidth(style.Percent(82)), style.MinWidth(0)).Children(func() {
 						if icon != "" {
 							if isDanger {
-								theme.GlyphFor(tr, icon, 13, toneCol)
+								theme.StaticIconFor(tr, icon, 13, toneCol, style.Color{})
 							} else {
-								theme.MutedGlyphFor(tr, icon, 13)
+								theme.StaticIconFor(tr, icon, 13, style.Palette.TextMuted, style.Palette.Text)
 							}
 						}
 						if row.EventTitle != "" {
 							ui.Text(row.EventTitle).Style(style.FontSize(12), style.FontWeight(500), style.NoShrink(true))
 						}
 						if row.EventDetail != "" {
-							ui.Text(row.EventDetail).Style(style.FontSize(12), style.SingleLine(true), style.MinWidth(0))
+							detail := row.EventDetail
+							if row.EventTitle != "" {
+								detail = "· " + detail
+							}
+							ui.Text(detail).Style(style.FontSize(12), style.SingleLine(true), style.MinWidth(0))
 						}
 						viewDisclosureChevron(tr, open, 14)
 					})
@@ -204,7 +298,7 @@ func viewAlertRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSl
 					if isErr {
 						icon = "circle-alert"
 					}
-					theme.GlyphFor(tr, icon, 14, fg)
+					theme.StaticIconFor(tr, icon, 14, fg, style.Color{})
 					ui.Text(row.EventTitle).Style(style.FontSize(12.5), style.FontWeight(600), style.TextColor(fg), style.NoShrink(true))
 					if row.EventDetail != "" {
 						ui.Text(row.EventDetail).Style(
@@ -276,7 +370,7 @@ func viewExtensionRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 						setExpanded(hub, key, open.Peek())
 					})
 				tr.Children(func() {
-					theme.MutedGlyphFor(tr, "puzzle", 14)
+					theme.StaticIconFor(tr, "puzzle", 14, style.Palette.TextMuted, style.Palette.Text)
 					ui.Text(row.EventTitle).Style(style.FontSize(12.5), style.FontWeight(500), style.NoShrink(true))
 					ui.Show(func() bool { return !open.Get() && row.EventDetail != "" }, func() {
 						ui.Text("· "+row.EventDetail).Style(

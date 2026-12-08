@@ -31,7 +31,7 @@ func collapsePanelMotion() style.Attr {
 }
 
 func viewDisclosureChevron(trigger ui.Element, open *ui.Signal[bool], size float32) ui.Element {
-	return theme.MutedGlyphFor(trigger, "chevron-right", size).Style(
+	return theme.StaticIconFor(trigger, "chevron-right", size, style.Palette.TextMuted, style.Palette.Text).Style(
 		ui.Animate(chevronRotateTx),
 		style.Dynamic(func() style.Attr {
 			if open.Get() {

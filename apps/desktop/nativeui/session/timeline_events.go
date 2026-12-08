@@ -21,12 +21,24 @@ func formatTokenCountShort(n int) string {
 	return fmt.Sprintf("%d tokens", n)
 }
 
+func cloneModelRef(m *gateway.ModelRef) *gateway.ModelRef {
+	if m == nil {
+		return nil
+	}
+	cp := *m
+	return &cp
+}
+
+func sameModelRef(a, b *gateway.ModelRef) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+	return a.Provider == b.Provider && a.ID == b.ID
+}
+
 func formatModelLabel(m *gateway.ModelRef) string {
 	if m == nil {
 		return ""
-	}
-	if m.Provider != "" && m.ID != "" {
-		return m.Provider + "/" + m.ID
 	}
 	if m.ID != "" {
 		return m.ID
@@ -84,13 +96,18 @@ func buildSystemTimelineRow(it gateway.TranscriptItem) (TimelineRow, bool) {
 		if cur == "" {
 			return TimelineRow{}, false
 		}
-		prev := formatModelLabel(parsePreviousModel(ev.Previous))
+		prevRef := parsePreviousModel(ev.Previous)
+		prev := formatModelLabel(prevRef)
 		row.Role = "event"
 		row.EventTitle = "切换模型"
 		if prev != "" && prev != cur {
 			row.EventDetail = prev + " → " + cur
 		} else {
 			row.EventDetail = cur
+		}
+		row.ModelSwitch = &ModelSwitchEvent{
+			From: ModelSetting{Model: prevRef},
+			To:   ModelSetting{Model: cloneModelRef(ev.Model)},
 		}
 		return row, true
 
@@ -106,6 +123,10 @@ func buildSystemTimelineRow(it gateway.TranscriptItem) (TimelineRow, bool) {
 			row.EventDetail = prev + " → " + cur
 		} else {
 			row.EventDetail = cur
+		}
+		row.ModelSwitch = &ModelSwitchEvent{
+			From: ModelSetting{Model: cloneModelRef(ev.Model), ThinkingLevel: prev},
+			To:   ModelSetting{Model: cloneModelRef(ev.Model), ThinkingLevel: cur},
 		}
 		return row, true
 
@@ -178,16 +199,42 @@ func buildSystemTimelineRow(it gateway.TranscriptItem) (TimelineRow, bool) {
 	return TimelineRow{}, false
 }
 
+func isModelSwitchRow(row TimelineRow) bool {
+	return row.Role == "event" && row.EventBody == "" && row.ModelSwitch != nil
+}
+
 func appendSystemRow(rows []TimelineRow, next TimelineRow) []TimelineRow {
-	if len(rows) > 0 && next.Role == "event" && (next.EventKind == "model_change" || next.EventKind == "thinking_level_change") {
+	if len(rows) > 0 && isModelSwitchRow(next) && isModelSwitchRow(rows[len(rows)-1]) {
 		last := &rows[len(rows)-1]
-		if last.Role == "event" && (last.EventKind == "model_change" || last.EventKind == "thinking_level_change") && last.EventKind != next.EventKind && last.EventBody == "" {
-			last.EventKind = "setting_change"
-			last.EventDetail = strings.TrimSpace(last.EventTitle+" "+last.EventDetail) + " · " + strings.TrimSpace(next.EventTitle+" "+next.EventDetail)
-			last.EventTitle = ""
-			last.Timestamp = next.Timestamp
-			return rows
+		prev := last.ModelSwitch
+		cur := next.ModelSwitch
+		merged := ModelSwitchEvent{
+			From: cur.From,
+			To:   prev.To,
 		}
+		if prev.From.Model != nil {
+			merged.From.Model = prev.From.Model
+		}
+		if prev.From.ThinkingLevel != "" {
+			merged.From.ThinkingLevel = prev.From.ThinkingLevel
+		}
+		if cur.To.Model != nil {
+			merged.To.Model = cur.To.Model
+		}
+		if cur.To.ThinkingLevel != "" {
+			merged.To.ThinkingLevel = cur.To.ThinkingLevel
+		}
+		modelChanged := merged.From.Model != nil && merged.To.Model != nil && !sameModelRef(merged.From.Model, merged.To.Model)
+		thinkingChanged := merged.From.ThinkingLevel != "" && merged.To.ThinkingLevel != "" && merged.From.ThinkingLevel != merged.To.ThinkingLevel
+		if !modelChanged && !thinkingChanged {
+			return rows[:len(rows)-1]
+		}
+		last.EventKind = "setting_change"
+		last.ModelSwitch = &merged
+		last.EventDetail = strings.TrimSpace(last.EventTitle+" "+last.EventDetail) + " · " + strings.TrimSpace(next.EventTitle+" "+next.EventDetail)
+		last.EventTitle = ""
+		last.Timestamp = next.Timestamp
+		return rows
 	}
 	return append(rows, next)
 }

@@ -284,6 +284,12 @@ func TestBuildTimelineRowsSystemEventsAndMerge(t *testing.T) {
 	if rows[0].Role != "event" || rows[0].EventKind != "setting_change" || rows[0].EventDetail == "" {
 		t.Fatalf("expected merged setting_change event, got %+v", rows[0])
 	}
+	if rows[0].ModelSwitch == nil ||
+		rows[0].ModelSwitch.From.Model == nil || rows[0].ModelSwitch.From.Model.Provider != "openai" || rows[0].ModelSwitch.From.Model.ID != "gpt-5" ||
+		rows[0].ModelSwitch.To.Model == nil || rows[0].ModelSwitch.To.Model.Provider != "anthropic" || rows[0].ModelSwitch.To.Model.ID != "claude-4" ||
+		rows[0].ModelSwitch.From.ThinkingLevel != "low" || rows[0].ModelSwitch.To.ThinkingLevel != "high" {
+		t.Fatalf("unexpected merged ModelSwitch: %+v", rows[0].ModelSwitch)
+	}
 	if rows[1].Role != "event" || rows[1].EventKind != "compaction" || rows[1].EventDetail != "48.2k tokens" || rows[1].EventBody != "压缩摘要内容" {
 		t.Fatalf("unexpected compaction row: %+v", rows[1])
 	}
