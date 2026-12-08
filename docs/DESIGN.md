@@ -2,6 +2,8 @@
 
 只记与 `mygo/ui` 原生渲染契合的视觉偏好与约束；具体色值集中在 [`apps/desktop/nativeui/theme/palette.go`](../apps/desktop/nativeui/theme/palette.go)，本文不重复罗列。
 
+看各状态的实际效果跑 `pnpm designlab`：启动器列出全部场景，每个场景开一个真实 `Workbench` 窗口，数据来自 [`apps/desktop/cmd/designlab`](../apps/desktop/cmd/designlab) 的内存假网关。新增会话状态或界面变体时，在 `fixtures.go` 补一个对应会话。
+
 ## 偏好
 
 克制、安静。表面与文字取 Linear 冷灰；唯一强调色 `#5E6AD2`，选中行底色固定为浅 `#EDEFF9`、深 `#1A2143`；青色（`#0891B2` / `#22D3EE`）只用于链接、进行中状态与工具调用标记。

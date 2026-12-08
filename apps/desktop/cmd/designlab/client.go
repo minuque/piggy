@@ -1,0 +1,544 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"slices"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+)
+
+type labSession struct {
+	meta       gateway.SessionMetadata
+	history    []gateway.TranscriptItem
+	live       []gateway.TranscriptItem
+	phase      string
+	activity   *gateway.SessionActivity
+	tasks      []gateway.TaskInfo
+	model      gateway.ModelRef
+	thinking   string
+	historyErr string
+	onAttach   func(c *labClient, id string)
+	revision   int
+	abort      chan struct{}
+}
+
+type labWorld struct {
+	sessions   []*labSession
+	prefs      gateway.UserPreferences
+	connectErr string
+	settings   map[string]any
+}
+
+type labClient struct {
+	mu       sync.Mutex
+	world    labWorld
+	byID     map[string]*labSession
+	handlers []func(gateway.ServerEvent)
+	seq      int
+}
+
+func newLabClient(w labWorld) *labClient {
+	c := &labClient{world: w, byID: map[string]*labSession{}}
+	for _, s := range w.sessions {
+		if s.phase == "" {
+			s.phase = "idle"
+		}
+		if s.model.ID == "" {
+			s.model = labModels[0].ref()
+		}
+		if s.thinking == "" {
+			s.thinking = "medium"
+		}
+		c.byID[s.meta.ID] = s
+	}
+	return c
+}
+
+func (c *labClient) nextID(prefix string) string {
+	c.seq++
+	return fmt.Sprintf("%s-%d-%d", prefix, time.Now().UnixMilli(), c.seq)
+}
+
+func (c *labClient) emit(ev gateway.ServerEvent) {
+	c.mu.Lock()
+	hs := slices.Clone(c.handlers)
+	c.mu.Unlock()
+	for _, h := range hs {
+		h(ev)
+	}
+}
+
+func (c *labClient) snapshotLocked(s *labSession) gateway.SessionSnapshot {
+	s.revision++
+	return gateway.SessionSnapshot{
+		ID:            s.meta.ID,
+		Name:          s.meta.SessionName,
+		Cwd:           s.meta.Cwd,
+		CreatedAt:     s.meta.CreatedAt,
+		UpdatedAt:     s.meta.UpdatedAt,
+		Phase:         s.phase,
+		Activity:      s.activity,
+		Model:         s.model,
+		ThinkingLevel: s.thinking,
+		Attached:      true,
+		Revision:      s.revision,
+		Transcript:    slices.Clone(s.live),
+		Tasks:         slices.Clone(s.tasks),
+	}
+}
+
+func (c *labClient) emitSnapshot(id string) {
+	c.mu.Lock()
+	s, ok := c.byID[id]
+	if !ok {
+		c.mu.Unlock()
+		return
+	}
+	raw, _ := json.Marshal(c.snapshotLocked(s))
+	c.mu.Unlock()
+	c.emit(gateway.ServerEvent{Type: "session_snapshot", SessionID: id, Snapshot: raw})
+}
+
+func (c *labClient) emitProgress(id string, p gateway.TranscriptProgress) {
+	c.emit(gateway.ServerEvent{Type: "session_progress", SessionID: id, Progress: &p})
+}
+
+func (c *labClient) session(id string) (*labSession, error) {
+	s, ok := c.byID[id]
+	if !ok {
+		return nil, fmt.Errorf("session %s not found", id)
+	}
+	return s, nil
+}
+
+func (c *labClient) Connect(context.Context) (*gateway.ServerSnapshot, error) {
+	if c.world.connectErr != "" {
+		return nil, errors.New(c.world.connectErr)
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	metas := make([]gateway.SessionMetadata, 0, len(c.world.sessions))
+	for _, s := range c.world.sessions {
+		metas = append(metas, s.meta)
+	}
+	models := make([]gateway.ModelMetadata, 0, len(labModels))
+	for _, m := range labModels {
+		models = append(models, m.ModelMetadata)
+	}
+	def := labModels[0].ref()
+	return &gateway.ServerSnapshot{
+		ServerID:        "design-lab",
+		ProtocolVersion: gateway.ProtocolVersion,
+		Revision:        1,
+		Sessions:        metas,
+		Models:          models,
+		DefaultModel:    &gateway.DefaultModelView{Provider: def.Provider, ID: def.ID},
+		WorkspaceGit: map[string]gateway.WorkspaceGit{
+			labCwdMain:  {Branch: "main"},
+			labCwdOther: {Branch: "feat/design-lab", Worktree: true},
+		},
+	}, nil
+}
+
+func (c *labClient) Close() error { return nil }
+
+func (c *labClient) SessionCards(context.Context) ([]gateway.SessionCard, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	cards := make([]gateway.SessionCard, 0, len(c.world.sessions))
+	for _, s := range c.world.sessions {
+		model := s.model
+		first := ""
+		for _, it := range s.history {
+			if it.Role == "user" && len(it.Content) > 0 {
+				first = it.Content[0].Text
+				break
+			}
+		}
+		cards = append(cards, gateway.SessionCard{ID: s.meta.ID, MessageCount: len(s.history) + len(s.live), Model: &model, FirstMessage: first})
+	}
+	return cards, nil
+}
+
+func (c *labClient) SessionArchives(context.Context) (map[string]int64, error) {
+	return map[string]int64{}, nil
+}
+
+func (c *labClient) PatchSessionArchives(_ context.Context, archive, unarchive []string) (map[string]int64, error) {
+	out := map[string]int64{}
+	for _, id := range archive {
+		out[id] = time.Now().UnixMilli()
+	}
+	for _, id := range unarchive {
+		delete(out, id)
+	}
+	return out, nil
+}
+
+func (c *labClient) RenameSession(_ context.Context, id, name string) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	s, err := c.session(id)
+	if err != nil {
+		return err
+	}
+	s.meta.SessionName = name
+	return nil
+}
+
+func (c *labClient) DeleteSession(_ context.Context, id string) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	delete(c.byID, id)
+	c.world.sessions = slices.DeleteFunc(c.world.sessions, func(s *labSession) bool { return s.meta.ID == id })
+	return nil
+}
+
+func (c *labClient) TranscriptPage(_ context.Context, sessionID, _, _ string) (*gateway.TranscriptPageResponse, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	s, err := c.session(sessionID)
+	if err != nil {
+		return nil, err
+	}
+	if s.historyErr != "" {
+		return nil, errors.New(s.historyErr)
+	}
+	return &gateway.TranscriptPageResponse{Items: slices.Clone(s.history), Version: fmt.Sprintf("v%d", len(s.history))}, nil
+}
+
+func (c *labClient) TranscriptItem(_ context.Context, sessionID, itemID string) (*gateway.TranscriptItem, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	s, err := c.session(sessionID)
+	if err != nil {
+		return nil, err
+	}
+	for _, it := range append(slices.Clone(s.history), s.live...) {
+		if it.ID == itemID {
+			it.Truncated = false
+			return &it, nil
+		}
+	}
+	return nil, fmt.Errorf("item %s not found", itemID)
+}
+
+func (c *labClient) FetchBytes(context.Context, string) ([]byte, string, error) {
+	return nil, "", errors.ErrUnsupported
+}
+
+func (c *labClient) Preferences(context.Context) (*gateway.UserPreferences, bool, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	p := c.world.prefs
+	return &p, true, nil
+}
+
+func (c *labClient) PatchPreferences(_ context.Context, patch map[string]any) (*gateway.UserPreferences, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if err := mergeJSON(&c.world.prefs, patch); err != nil {
+		return nil, err
+	}
+	p := c.world.prefs
+	return &p, nil
+}
+
+func (c *labClient) ContextUsage(context.Context, string) (*gateway.ContextUsageEstimate, error) {
+	return &gateway.ContextUsageEstimate{
+		Used:   58200,
+		Window: 200000,
+		Tokens: &gateway.ContextUsageTokens{Input: 41000, Output: 9800, CacheRead: 7400, Total: 58200, Cost: 0.42},
+		Segments: &gateway.ContextUsageSegments{
+			SystemPrompt: 6200, Memory: 1800, Skills: 2400, Tools: 9100, McpTools: 3200,
+			ToolResults: 14500, Conversation: 21000, Other: 0, Idle: 141800,
+		},
+	}, nil
+}
+
+func (c *labClient) SearchFiles(_ context.Context, _, query string) ([]gateway.FileSearchEntry, error) {
+	var out []gateway.FileSearchEntry
+	for _, e := range labFiles {
+		if query == "" || strings.Contains(strings.ToLower(e.Path), strings.ToLower(query)) {
+			out = append(out, e)
+		}
+	}
+	return out, nil
+}
+
+func (c *labClient) WorkspaceCommands(context.Context, string, string) (*gateway.WorkspaceCommandsResponse, error) {
+	return &labCommands, nil
+}
+
+func (c *labClient) StageAttachment(_ context.Context, _, name, _ string, _ []byte) (string, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.nextID("att-" + name), nil
+}
+
+func (c *labClient) DiscardAttachments(context.Context, string) error { return nil }
+
+func (c *labClient) GitDiff(context.Context, string) (*gateway.GitDiff, error) {
+	base := "origin/main"
+	a, d := 42, 7
+	return &gateway.GitDiff{
+		Branch: "main", Base: &base, Ahead: 2, Behind: 1,
+		Files: []gateway.GitDiffFile{
+			{Path: "apps/desktop/nativeui/app.go", Added: &a, Deleted: &d},
+			{Path: "docs/DESIGN.md", Untracked: true},
+		},
+	}, nil
+}
+
+func (c *labClient) CreateSession(_ context.Context, cwd string) (*gateway.SessionSnapshot, error) {
+	c.mu.Lock()
+	if cwd == "" {
+		cwd = labCwdMain
+	}
+	now := time.Now().UnixMilli()
+	s := &labSession{
+		meta:     gateway.SessionMetadata{ID: c.nextID("new"), CreatedAt: now, UpdatedAt: now, Cwd: cwd},
+		phase:    "idle",
+		model:    labModels[0].ref(),
+		thinking: "medium",
+	}
+	c.world.sessions = append([]*labSession{s}, c.world.sessions...)
+	c.byID[s.meta.ID] = s
+	snap := c.snapshotLocked(s)
+	metas := make([]gateway.SessionMetadata, 0, len(c.world.sessions))
+	for _, x := range c.world.sessions {
+		metas = append(metas, x.meta)
+	}
+	c.mu.Unlock()
+	raw, _ := json.Marshal(gateway.ServerSnapshot{ServerID: "design-lab", ProtocolVersion: gateway.ProtocolVersion, Revision: int(now), Sessions: metas})
+	go c.emit(gateway.ServerEvent{Type: "server_snapshot", Snapshot: raw})
+	return &snap, nil
+}
+
+func (c *labClient) AttachSession(_ context.Context, sessionID string, _ bool) (*gateway.SessionSnapshot, error) {
+	c.mu.Lock()
+	s, err := c.session(sessionID)
+	if err != nil {
+		c.mu.Unlock()
+		return nil, err
+	}
+	snap := c.snapshotLocked(s)
+	hook := s.onAttach
+	c.mu.Unlock()
+	if hook != nil {
+		go func() {
+			time.Sleep(300 * time.Millisecond)
+			hook(c, sessionID)
+		}()
+	}
+	return &snap, nil
+}
+
+func (c *labClient) DetachSession(context.Context, string) error { return nil }
+
+func (c *labClient) Prompt(_ context.Context, sessionID, message, _ string) (*gateway.SessionSnapshot, error) {
+	return c.startTurn(sessionID, message)
+}
+
+func (c *labClient) Steer(_ context.Context, sessionID, message string) (*gateway.SessionSnapshot, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	s, err := c.session(sessionID)
+	if err != nil {
+		return nil, err
+	}
+	s.live = append(s.live, userItem(c.nextID("steer"), message))
+	snap := c.snapshotLocked(s)
+	return &snap, nil
+}
+
+func (c *labClient) Abort(_ context.Context, sessionID string) (*gateway.SessionSnapshot, error) {
+	c.mu.Lock()
+	s, err := c.session(sessionID)
+	if err != nil {
+		c.mu.Unlock()
+		return nil, err
+	}
+	if s.abort != nil {
+		close(s.abort)
+		s.abort = nil
+		c.mu.Unlock()
+		return nil, nil
+	}
+	s.history = append(s.history, s.live...)
+	s.live = nil
+	s.phase = "idle"
+	s.activity = nil
+	snap := c.snapshotLocked(s)
+	c.mu.Unlock()
+	return &snap, nil
+}
+
+func (c *labClient) SetModel(_ context.Context, sessionID string, model gateway.ModelRef) (*gateway.SessionSnapshot, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	s, err := c.session(sessionID)
+	if err != nil {
+		return nil, err
+	}
+	s.model = model
+	snap := c.snapshotLocked(s)
+	return &snap, nil
+}
+
+func (c *labClient) SetThinkingLevel(_ context.Context, sessionID, level string) (*gateway.SessionSnapshot, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	s, err := c.session(sessionID)
+	if err != nil {
+		return nil, err
+	}
+	s.thinking = level
+	snap := c.snapshotLocked(s)
+	return &snap, nil
+}
+
+func (c *labClient) Compact(_ context.Context, sessionID, _ string) (*gateway.SessionSnapshot, error) {
+	c.mu.Lock()
+	s, err := c.session(sessionID)
+	if err != nil {
+		c.mu.Unlock()
+		return nil, err
+	}
+	s.phase = "compacting"
+	s.activity = &gateway.SessionActivity{Kind: "compaction", Reason: "手动压缩"}
+	snap := c.snapshotLocked(s)
+	c.mu.Unlock()
+	go func() {
+		time.Sleep(2 * time.Second)
+		c.mu.Lock()
+		s.phase = "idle"
+		s.activity = nil
+		s.history = append(s.history, systemItem(c.nextID("compact"), gateway.SystemEvent{Kind: "compaction", TokensBefore: 128400, Summary: "已压缩早期对话：保留需求、决策与未完成事项。"}))
+		c.mu.Unlock()
+		c.emitSnapshot(sessionID)
+	}()
+	return &snap, nil
+}
+
+func (c *labClient) Reload(_ context.Context, sessionID string) (*gateway.SessionSnapshot, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	s, err := c.session(sessionID)
+	if err != nil {
+		return nil, err
+	}
+	snap := c.snapshotLocked(s)
+	return &snap, nil
+}
+
+func (c *labClient) RecordAskAnswers(_ context.Context, sessionID, toolCallID string, answers []gateway.AskAnswer) (*gateway.SessionSnapshot, error) {
+	c.mu.Lock()
+	s, err := c.session(sessionID)
+	if err != nil {
+		c.mu.Unlock()
+		return nil, err
+	}
+	details, _ := json.Marshal(map[string]any{"answers": answers})
+	for i := range s.history {
+		if s.history[i].ToolCallID == toolCallID && s.history[i].Role == "tool" {
+			s.history[i].Details = details
+		}
+	}
+	s.meta.AwaitingAnswer = false
+	snap := c.snapshotLocked(s)
+	c.mu.Unlock()
+	return &snap, nil
+}
+
+func (c *labClient) RespondExtensionUI(context.Context, string, gateway.ExtensionUIResponse) error {
+	return nil
+}
+
+func (c *labClient) WatchSession(context.Context, string) error   { return nil }
+func (c *labClient) UnwatchSession(context.Context, string) error { return nil }
+
+func (c *labClient) StopTask(_ context.Context, sessionID, taskID string) (*gateway.SessionSnapshot, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	s, err := c.session(sessionID)
+	if err != nil {
+		return nil, err
+	}
+	for i := range s.tasks {
+		if s.tasks[i].ID == taskID {
+			s.tasks[i].Status = "stopped"
+			s.tasks[i].CompletedAt = time.Now().UnixMilli()
+		}
+	}
+	snap := c.snapshotLocked(s)
+	return &snap, nil
+}
+
+func (c *labClient) RefreshWorkspaceGit(context.Context) error { return nil }
+
+func (c *labClient) DoJSON(_ context.Context, method, path string, body any, out any) error {
+	route := path
+	if i := strings.IndexByte(route, '?'); i >= 0 {
+		route = route[:i]
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if route == "/api/v1/platform/preferences" {
+		if method == http.MethodPatch {
+			if patch, ok := body.(map[string]any); ok {
+				if err := mergeJSON(&c.world.prefs, patch); err != nil {
+					return err
+				}
+			}
+		}
+		return roundTrip(gateway.PreferencesResponse{Preferences: c.world.prefs, Exists: true}, out)
+	}
+	if method != http.MethodGet || out == nil {
+		return nil
+	}
+	if v, ok := c.world.settings[route]; ok {
+		return roundTrip(v, out)
+	}
+	return nil
+}
+
+func (c *labClient) OnEvent(fn func(gateway.ServerEvent)) {
+	c.mu.Lock()
+	c.handlers = append(c.handlers, fn)
+	c.mu.Unlock()
+}
+
+func (c *labClient) OnDisconnect(func(error)) {}
+
+func roundTrip(v any, out any) error {
+	raw, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	return json.Unmarshal(raw, out)
+}
+
+func mergeJSON(dst any, patch map[string]any) error {
+	raw, err := json.Marshal(dst)
+	if err != nil {
+		return err
+	}
+	var m map[string]any
+	if err := json.Unmarshal(raw, &m); err != nil {
+		return err
+	}
+	for k, v := range patch {
+		m[k] = v
+	}
+	return roundTrip(m, dst)
+}
+
+var _ gateway.GatewayClient = (*labClient)(nil)

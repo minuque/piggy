@@ -11,6 +11,7 @@
   "scripts": {
     "dev": "pnpm dev:desktop",
     "dev:desktop": "pnpm --filter @piggy/desktop dev",
+    "designlab": "pnpm --filter @piggy/desktop designlab",
     "build:desktop": "pnpm --filter @piggy/desktop build",
     "release:bump": "node scripts/release-bump.mjs",
     "release:win": "node scripts/release-win.mjs",
