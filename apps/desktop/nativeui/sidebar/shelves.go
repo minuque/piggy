@@ -273,43 +273,30 @@ func viewFooter(st *State, hub *session.Hub, act Actions) {
 			})
 		})
 
-		ui.Toolbar(func() {
-			if act.Update != nil && act.ApplyUpdate != nil {
-				phase := func() string { return act.Update().Phase }
-				ui.Show(func() bool {
-					p := phase()
-					return p == "available" || p == "downloading" || p == "ready"
-				}, func() {
-					theme.IconButtonFunc(func() string {
-						if phase() == "ready" {
-							return "rotate-cw"
-						}
-						return "arrow-down"
-					}, func() string {
-						up := act.Update()
-						switch up.Phase {
-						case "ready":
-							return locales.SidebarUpdateInstall(up.Latest)
-						case "downloading":
-							return locales.SidebarUpdateDownloading(fmt.Sprintf("%d", int(up.Progress*100)))
-						}
-						return locales.SidebarUpdateDownload(up.Latest)
-					}, func() bool { return true }).Key("update-apply").Disabled(func() bool {
-						return phase() == "downloading"
-					}).OnClick(act.ApplyUpdate)
-				})
+		showUpdate := func() bool {
+			if act.Update == nil || act.ApplyUpdate == nil {
+				return false
 			}
-			if act.HasPickDirectory && act.PickAndCreate != nil {
-				theme.IconButton("folder-plus", locales.SidebarPickFolder()).Key("pick-dir").OnClick(func() {
-					act.PickAndCreate()
-				})
-			}
-			theme.IconButton("settings", locales.SettingsTitle()).Key("open-settings").OnClick(func() {
-				if act.OpenSettings != nil {
-					act.OpenSettings()
+			p := act.Update().Phase
+			return p == "available" || p == "downloading" || p == "ready"
+		}
+		ui.DynamicOn(showUpdate, func(withUpdate bool) {
+			ui.Toolbar(func() {
+				if withUpdate {
+					viewUpdateButton(act)
 				}
-			})
-		}).Label(locales.SidebarActions()).Style(style.Padding(0), style.NoShrink(true))
+				if act.HasPickDirectory && act.PickAndCreate != nil {
+					theme.IconButton("folder-plus", locales.SidebarPickFolder()).Key("pick-dir").OnClick(func() {
+						act.PickAndCreate()
+					})
+				}
+				theme.IconButton("settings", locales.SettingsTitle()).Key("open-settings").OnClick(func() {
+					if act.OpenSettings != nil {
+						act.OpenSettings()
+					}
+				})
+			}).Label(locales.SidebarActions()).Style(style.Padding(0), style.NoShrink(true))
+		})
 	})
 }
 
@@ -444,4 +431,27 @@ func ViewSearchModal(st *State, hub *session.Hub) {
 			})
 		})
 	})
+}
+
+func viewUpdateButton(act Actions) {
+	theme.ProgressIconButton(func() string {
+		if act.Update().Phase == "ready" {
+			return "rotate-cw"
+		}
+		return "arrow-down"
+	}, func() string {
+		up := act.Update()
+		switch up.Phase {
+		case "ready":
+			return locales.SidebarUpdateInstall(up.Latest)
+		case "downloading":
+			return locales.SidebarUpdateDownloading(fmt.Sprintf("%d", int(up.Progress*100)))
+		}
+		return locales.SidebarUpdateDownload(up.Latest)
+	}, func() float64 {
+		if up := act.Update(); up.Phase == "downloading" {
+			return up.Progress
+		}
+		return -1
+	}).Key("update-apply").OnClick(act.ApplyUpdate)
 }

@@ -2998,28 +2998,112 @@ func (msgs Messages) BoardAllow() string {
 	return Catalog.Format(msgs.locale, "boardAllow", nil)
 }
 
-// AboutStatus says "Status: {phase}"
+// AboutUpdateUnsupported says "This build doesn't update itself"
 // in the language the app shows.
-func AboutStatus(phase string) string {
-	return i18n.Say(func(l string) string { return In(l).AboutStatus(phase) })
+func AboutUpdateUnsupported() string {
+	return i18n.Say(func(l string) string { return In(l).AboutUpdateUnsupported() })
 }
 
-// AboutStatus says "Status: {phase}"
+// AboutUpdateUnsupported says "This build doesn't update itself"
 // in the language of msgs.
-func (msgs Messages) AboutStatus(phase string) string {
-	return Catalog.Format(msgs.locale, "aboutStatus", map[string]any{"phase": phase})
+func (msgs Messages) AboutUpdateUnsupported() string {
+	return Catalog.Format(msgs.locale, "aboutUpdateUnsupported", nil)
 }
 
-// AboutLatest says " · latest v{version}"
+// AboutUpdateIdle says "Not checked yet"
 // in the language the app shows.
-func AboutLatest(version string) string {
-	return i18n.Say(func(l string) string { return In(l).AboutLatest(version) })
+func AboutUpdateIdle() string {
+	return i18n.Say(func(l string) string { return In(l).AboutUpdateIdle() })
 }
 
-// AboutLatest says " · latest v{version}"
+// AboutUpdateIdle says "Not checked yet"
 // in the language of msgs.
-func (msgs Messages) AboutLatest(version string) string {
-	return Catalog.Format(msgs.locale, "aboutLatest", map[string]any{"version": version})
+func (msgs Messages) AboutUpdateIdle() string {
+	return Catalog.Format(msgs.locale, "aboutUpdateIdle", nil)
+}
+
+// AboutUpdateChecking says "Checking for updates…"
+// in the language the app shows.
+func AboutUpdateChecking() string {
+	return i18n.Say(func(l string) string { return In(l).AboutUpdateChecking() })
+}
+
+// AboutUpdateChecking says "Checking for updates…"
+// in the language of msgs.
+func (msgs Messages) AboutUpdateChecking() string {
+	return Catalog.Format(msgs.locale, "aboutUpdateChecking", nil)
+}
+
+// AboutUpdateLatest says "You're up to date"
+// in the language the app shows.
+func AboutUpdateLatest() string {
+	return i18n.Say(func(l string) string { return In(l).AboutUpdateLatest() })
+}
+
+// AboutUpdateLatest says "You're up to date"
+// in the language of msgs.
+func (msgs Messages) AboutUpdateLatest() string {
+	return Catalog.Format(msgs.locale, "aboutUpdateLatest", nil)
+}
+
+// AboutUpdateAvailable says "Version {version} is available"
+// in the language the app shows.
+func AboutUpdateAvailable(version string) string {
+	return i18n.Say(func(l string) string { return In(l).AboutUpdateAvailable(version) })
+}
+
+// AboutUpdateAvailable says "Version {version} is available"
+// in the language of msgs.
+func (msgs Messages) AboutUpdateAvailable(version string) string {
+	return Catalog.Format(msgs.locale, "aboutUpdateAvailable", map[string]any{"version": version})
+}
+
+// AboutUpdateDownloading says "Downloading v{version}"
+// in the language the app shows.
+func AboutUpdateDownloading(version string) string {
+	return i18n.Say(func(l string) string { return In(l).AboutUpdateDownloading(version) })
+}
+
+// AboutUpdateDownloading says "Downloading v{version}"
+// in the language of msgs.
+func (msgs Messages) AboutUpdateDownloading(version string) string {
+	return Catalog.Format(msgs.locale, "aboutUpdateDownloading", map[string]any{"version": version})
+}
+
+// AboutUpdateReady says "v{version} is downloaded. Restart to install it"
+// in the language the app shows.
+func AboutUpdateReady(version string) string {
+	return i18n.Say(func(l string) string { return In(l).AboutUpdateReady(version) })
+}
+
+// AboutUpdateReady says "v{version} is downloaded. Restart to install it"
+// in the language of msgs.
+func (msgs Messages) AboutUpdateReady(version string) string {
+	return Catalog.Format(msgs.locale, "aboutUpdateReady", map[string]any{"version": version})
+}
+
+// AboutUpdateCheckFailed says "Couldn't check for updates"
+// in the language the app shows.
+func AboutUpdateCheckFailed() string {
+	return i18n.Say(func(l string) string { return In(l).AboutUpdateCheckFailed() })
+}
+
+// AboutUpdateCheckFailed says "Couldn't check for updates"
+// in the language of msgs.
+func (msgs Messages) AboutUpdateCheckFailed() string {
+	return Catalog.Format(msgs.locale, "aboutUpdateCheckFailed", nil)
+}
+
+// AboutUpdateDownloadFailed says "Couldn't download the update"
+// in the language the app shows.
+func AboutUpdateDownloadFailed() string {
+	return i18n.Say(func(l string) string { return In(l).AboutUpdateDownloadFailed() })
+}
+
+// AboutUpdateDownloadFailed says "Couldn't download the update"
+// in the language of msgs.
+func (msgs Messages) AboutUpdateDownloadFailed() string {
+	return Catalog.Format(msgs.locale, "aboutUpdateDownloadFailed", nil)
 }
 
 // AboutVersionValue says "Current version v{version}"

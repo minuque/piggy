@@ -2,7 +2,9 @@ package settings
 
 import (
 	"context"
+	"fmt"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
 )
@@ -12,13 +14,7 @@ const repoURL = "https://github.com/minuque/piggy"
 func viewAbout(act Actions) {
 	if act.Updater != nil {
 		ui.DynamicOn(act.Update.Get, func(up AppUpdateInfo) {
-			desc := locales.AboutStatus(up.Phase)
-			if up.Latest != "" {
-				desc += locales.AboutLatest(up.Latest)
-			}
-			if up.Failure != "" {
-				desc = up.Failure
-			}
+			desc := updateStatus(up)
 			versionTitle := locales.AboutVersion()
 			if up.Version != "" {
 				versionTitle = locales.AboutVersionValue(up.Version)
@@ -38,6 +34,13 @@ func viewAbout(act Actions) {
 							ui.PrimaryButton(locales.AboutDownload()).Key("update-download").OnClick(func() {
 								go act.Updater.Download(context.Background())
 							})
+						case "downloading":
+							ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+								ui.Text(fmt.Sprintf("%d%%", int(up.Progress*100))).Style(s.FontSize(12.5), s.TextColor(s.Palette.TextMuted))
+								ui.ProgressBar(up.Progress).Style(s.Width(120))
+							})
+						case "checking":
+							ui.Button(locales.AboutCheck()).Key("update-check").Disabled(true)
 						default:
 							ui.Button(locales.AboutCheck()).Key("update-check").OnClick(func() {
 								go act.Updater.Check(context.Background())
@@ -71,4 +74,28 @@ func viewAbout(act Actions) {
 			})
 		},
 	}, "")
+}
+
+func updateStatus(up AppUpdateInfo) string {
+	if !up.Supported {
+		return locales.AboutUpdateUnsupported()
+	}
+	switch up.Phase {
+	case "checking":
+		return locales.AboutUpdateChecking()
+	case "latest":
+		return locales.AboutUpdateLatest()
+	case "available":
+		return locales.AboutUpdateAvailable(up.Latest)
+	case "downloading":
+		return locales.AboutUpdateDownloading(up.Latest)
+	case "ready":
+		return locales.AboutUpdateReady(up.Latest)
+	case "error":
+		if up.Failure == "download" {
+			return locales.AboutUpdateDownloadFailed()
+		}
+		return locales.AboutUpdateCheckFailed()
+	}
+	return locales.AboutUpdateIdle()
 }

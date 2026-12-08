@@ -173,9 +173,12 @@ func (u *UpdaterController) Download(ctx context.Context) {
 		if total <= 0 {
 			return
 		}
+		progress := float64(downloaded) / float64(total)
 		u.mu.Lock()
-		u.state.Progress = float64(downloaded) / float64(total)
-		u.emitLocked()
+		if int(progress*100) != int(u.state.Progress*100) {
+			u.state.Progress = progress
+			u.emitLocked()
+		}
 		u.mu.Unlock()
 	})
 
