@@ -173,7 +173,9 @@ func View(st *State, hub *session.Hub, act Actions) {
 				if mode == "inbox" {
 					list.RowHeight(52)
 				}
-				list.Key("session-list").
+				list.MoveAnimation(shelfPanelTx.Animation).
+					RowStyle(style.Of(ui.Animate(shelfPanelTx), style.Enter(style.Opacity(0)))).
+					Key("session-list").
 					OnChange(func() {
 						id := st.SelectedKey.Peek()
 						if id != "" && !strings.HasPrefix(id, "hdr:") && !strings.HasPrefix(id, "more:") {

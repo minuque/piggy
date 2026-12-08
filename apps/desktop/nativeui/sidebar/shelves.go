@@ -13,7 +13,18 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
-var shelfChevronTx = &ui.Transition{Animation: ui.Animation{Duration: 180 * time.Millisecond, Ease: ui.EaseOut}, Pose: true}
+var (
+	shelfPanelTx   = &ui.Transition{Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut}}
+	shelfChevronTx = &ui.Transition{Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut}, Pose: true}
+)
+
+func shelfPanelMotion() style.Attr {
+	return style.Of(
+		ui.Animate(shelfPanelTx),
+		style.Enter(style.Collapse(true), style.Opacity(0)),
+		style.Exit(style.Collapse(true), style.Opacity(0)),
+	)
+}
 
 func viewShelves(st *State, hub *session.Hub, act Actions) {
 	ui.Column().Style(
@@ -28,20 +39,19 @@ func viewShelves(st *State, hub *session.Hub, act Actions) {
 			cp := ui.CollapsibleBase(st.WorkingExpanded)
 			shelfSummaryTrigger(cp.Trigger, "shelf-working", locales.SidebarWorking(), func() int { return len(st.WorkingSig.Get()) }, st.WorkingExpanded)
 			cp.Panel(func(panel ui.Element) {
-				panel.Style(style.Width(style.Fill))
+				panel.Style(style.Width(style.Fill), shelfPanelMotion())
 				ui.Column().Style(style.Width(style.Fill), style.Gap(2)).Children(func() {
 					ui.For(st.WorkingSig, func(r RowItem) string { return r.Session.ID }, func(r RowItem) {
 						viewWorkingShelfRow(st, hub, act, r)
 					})
 				})
 			})
-			ui.Box().Style(style.Width(style.Fill), style.Height(1), style.Background(theme.BorderSubtle), style.Margin(2, 0))
 		})
 
 		cp := ui.CollapsibleBase(st.SettledExpanded)
 		shelfSummaryTrigger(cp.Trigger, "shelf-archived", locales.SidebarSettled(), func() int { return len(st.SettledSig.Get()) }, st.SettledExpanded)
 		cp.Panel(func(panel ui.Element) {
-			panel.Style(style.Width(style.Fill))
+			panel.Style(style.Width(style.Fill), shelfPanelMotion())
 			ui.Dynamic(func() {
 				settled := st.SettledSig.Get()
 				if len(settled) == 0 {
@@ -88,8 +98,9 @@ func shelfSummaryTrigger(tr ui.Element, key, label string, countFn func() int, e
 		}
 		return fmt.Sprintf("%s (%d)", label, countFn())
 	}).Style(
-		style.Padding(3, 2),
-		style.Gap(5),
+		style.Width(style.Fill),
+		style.Padding(3, 4, 3, 2),
+		style.Gap(6),
 		style.Align(style.Center),
 		style.Cursor(style.CursorPointer),
 		style.TextColor(style.Palette.TextMuted),
@@ -102,6 +113,7 @@ func shelfSummaryTrigger(tr ui.Element, key, label string, countFn func() int, e
 			}
 			return fmt.Sprintf("%s (%d)", label, countFn())
 		}).Style(style.FontSize(12), style.FontWeight(500), style.NoShrink(true))
+		ui.Spacer()
 		theme.StaticIconFor(tr, "chevron-right", 13, style.Palette.TextMuted, style.Palette.Text).Style(
 			ui.Animate(shelfChevronTx),
 			style.Dynamic(func() style.Attr {

@@ -45,6 +45,7 @@ type State struct {
 	ScopeFilter       map[string]bool
 	ScopeFilterCount  *ui.Signal[int]
 	ScopeRev          *ui.Signal[uint64]
+	CollapsedRev      *ui.Signal[uint64]
 	ScopeMenuOpen     *ui.Signal[bool]
 	SearchModalOpen   *ui.Signal[bool]
 	SearchModalQuery  *ui.Signal[string]
@@ -92,6 +93,7 @@ func NewState() *State {
 		ScopeFilter:       make(map[string]bool),
 		ScopeFilterCount:  ui.NewSignal(0),
 		ScopeRev:          ui.NewSignal(uint64(0)),
+		CollapsedRev:      ui.NewSignal(uint64(0)),
 		ScopeMenuOpen:     ui.NewSignal(false),
 		SearchModalOpen:   ui.NewSignal(false),
 		SearchModalQuery:  ui.NewSignal(""),
@@ -244,6 +246,7 @@ func (s *State) ToggleCollapsed(project string, hub *session.Hub) {
 		s.Collapsed = append(s.Collapsed, project)
 	}
 	s.SavePersisted()
+	s.CollapsedRev.Update(func(v uint64) uint64 { return v + 1 })
 	s.Rebuild(hub)
 }
 
@@ -259,6 +262,7 @@ func (s *State) EnsureProjectExpanded(project string) bool {
 	if idx := slices.Index(s.Collapsed, project); idx >= 0 {
 		s.Collapsed = slices.Delete(s.Collapsed, idx, idx+1)
 		s.SavePersisted()
+		s.CollapsedRev.Update(func(v uint64) uint64 { return v + 1 })
 		return true
 	}
 	return false

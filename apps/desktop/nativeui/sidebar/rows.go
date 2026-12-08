@@ -197,38 +197,45 @@ func viewGroupHeader(st *State, hub *session.Hub, row RowItem) {
 				)
 				return
 			}
-			expanded := !row.Collapsed
-			if expanded {
+			isCollapsed := func() bool {
+				st.CollapsedRev.Get()
+				return st.IsCollapsed(row.Label)
+			}
+			ui.Show(func() bool { return !isCollapsed() }, func() {
 				theme.StaticIcon("folder-open", 14, style.Palette.Accent)
-			} else {
+			}, func() {
 				theme.StaticIcon("folder", 14, style.Palette.TextMuted)
-			}
-			titleColor := style.Palette.TextMuted
-			titleWeight := style.Medium
-			if expanded {
-				titleColor = style.Palette.Text
-				titleWeight = style.Semibold
-			}
+			})
 			ui.Row().Style(style.Grow(1), style.MinWidth(0), style.Align(style.Center), style.Gap(4)).Children(func() {
 				ui.Text(row.Label).Style(
 					style.FontSize(12.5),
-					style.FontWeight(titleWeight),
-					style.TextColor(titleColor),
+					style.FontWeight(func() style.Weight {
+						if !isCollapsed() {
+							return style.Semibold
+						}
+						return style.Medium
+					}),
+					style.TextColor(func() style.Color {
+						if !isCollapsed() {
+							return style.Palette.Text
+						}
+						return style.Palette.TextMuted
+					}),
 					style.MaxLines(1),
 				)
-				if row.Collapsed && row.Count > 0 {
+				ui.Show(func() bool { return isCollapsed() && row.Count > 0 }, func() {
 					ui.Textf("(%d)", row.Count).Style(
 						style.FontSize(11.5),
 						style.TextColor(style.Palette.TextMuted),
 						style.NoShrink(true),
 					)
-				}
+				})
 			})
-			if row.Collapsed && row.HiddenState != "" {
+			ui.Show(func() bool { return isCollapsed() && row.HiddenState != "" }, func() {
 				if ic, col := stateIconAndColor(row.HiddenState); ic != "" {
 					theme.StaticIcon(ic, 13, col)
 				}
-			}
+			})
 			if row.Cwd != "" {
 				ui.Show(hovered.Get, func() {
 					ui.Toolbar(func() {
@@ -238,11 +245,15 @@ func viewGroupHeader(st *State, hub *session.Hub, row RowItem) {
 					}).Label(locales.SidebarProjectActions()).Style(style.Padding(0), style.NoShrink(true))
 				})
 			}
-			chev := "chevron-down"
-			if row.Collapsed {
-				chev = "chevron-right"
-			}
-			theme.StaticIcon(chev, 13, style.Palette.TextMuted)
+			theme.StaticIcon("chevron-right", 13, style.Palette.TextMuted).Style(
+				ui.Animate(shelfChevronTx),
+				style.Dynamic(func() style.Attr {
+					if !isCollapsed() {
+						return style.Rotate(90)
+					}
+					return style.Rotate(0)
+				}),
+			)
 		})
 	})
 }
@@ -274,7 +285,7 @@ func viewFolderSessionRow(st *State, hub *session.Hub, act Actions, item RowItem
 	isActive := func() bool { return st.ActiveSel.Is(s.ID) }
 	leftPad := float32(10)
 	if item.Indent > 0 {
-		leftPad = 24
+		leftPad = 28
 	}
 
 	attrs := []style.Attr{
@@ -296,13 +307,23 @@ func viewFolderSessionRow(st *State, hub *session.Hub, act Actions, item RowItem
 				p.StrokeDashed(r, theme.WarningSolid.Alpha(0.42), 8, 1)
 			}
 			if item.Indent > 0 {
-				col := style.Palette.TextMuted.Alpha(0.32)
-				x := r.X + 12
+				col := style.Palette.TextMuted.Alpha(0.4)
+				x := r.X + 16.5
 				midY := r.Y + r.H/2
-				p.Line(x, r.Y-3, x, midY, 1, col)
-				p.Line(x, midY, x+8, midY, 1, col)
+				rad := float32(5)
+				var curve ui.Path
+				curve.Cap(ui.RoundCap).Join(ui.RoundJoin)
+				curve.MoveTo(x, r.Y-3)
+				curve.LineTo(x, midY-rad)
+				curve.QuadTo(x, midY, x+rad, midY)
+				curve.LineTo(x+8.5, midY)
+				p.StrokePath(&curve, 1, col)
 				if item.HasNextSibling {
-					p.Line(x, midY, x, r.Y+r.H+3, 1, col)
+					var cont ui.Path
+					cont.Cap(ui.RoundCap)
+					cont.MoveTo(x, midY-rad)
+					cont.LineTo(x, r.Y+r.H+3)
+					p.StrokePath(&cont, 1, col)
 				}
 			}
 		})

@@ -14,7 +14,6 @@ type RowItem struct {
 	Count          int
 	Cwd            string
 	Project        bool
-	Collapsed      bool
 	HiddenState    string
 	EmptyWorkspace bool
 	Session        gateway.SessionMetadata
@@ -308,7 +307,6 @@ func (s *State) buildFolderRows(hub *session.Hub, pinned, active []gateway.Sessi
 			Count:          len(ordered),
 			Cwd:            cwd,
 			Project:        true,
-			Collapsed:      collapsed,
 			HiddenState:    highestState(ordered),
 			EmptyWorkspace: s.HasWorkspace(cwd),
 		})
