@@ -262,8 +262,7 @@ func viewMoreRow(st *State, hub *session.Hub, row RowItem) {
 	btn := ui.ButtonBase().Key("more:"+row.Label).Label(locales.SidebarShowMore(row.Count)).Style(
 		style.Width(style.Fill),
 		style.Height(28),
-		style.Padding(0, 8, 0, 10),
-		style.Gap(6),
+		style.Padding(0, 8, 0, 29),
 		style.Justify(style.Start),
 		style.Align(style.Center),
 		style.Radius(6),
@@ -274,7 +273,6 @@ func viewMoreRow(st *State, hub *session.Hub, row RowItem) {
 		st.ExpandFolder(row.Label, hub)
 	})
 	btn.Children(func() {
-		theme.StaticIconFor(btn, "chevron-down", 13, style.Palette.TextMuted, style.Palette.Text)
 		ui.Text(locales.SidebarShowMore(row.Count)).Style(style.FontSize(12), style.MaxLines(1))
 	})
 }
@@ -283,9 +281,9 @@ func viewFolderSessionRow(st *State, hub *session.Hub, act Actions, item RowItem
 	s := item.Session
 	hovered := ui.NewSignal(false)
 	isActive := func() bool { return st.ActiveSel.Is(s.ID) }
-	leftPad := float32(10)
+	leftPad := float32(29)
 	if item.Indent > 0 {
-		leftPad = 46
+		leftPad = 45
 	}
 
 	attrs := []style.Attr{
@@ -308,7 +306,7 @@ func viewFolderSessionRow(st *State, hub *session.Hub, act Actions, item RowItem
 			}
 			if item.Indent > 0 {
 				col := style.Palette.TextMuted.Alpha(0.4)
-				x := r.X + 34
+				x := r.X + 33.5
 				midY := r.Y + r.H/2
 				rad := float32(5)
 				var curve ui.Path
@@ -331,16 +329,6 @@ func viewFolderSessionRow(st *State, hub *session.Hub, act Actions, item RowItem
 	attachSessionContextMenu(row, st, hub, act, item)
 
 	row.Children(func() {
-		if ic, col := stateIconAndColor(item.State); ic != "" {
-			theme.StaticIcon(ic, 13, col)
-		} else if item.Indent == 0 {
-			if item.IsFork {
-				theme.StaticIcon("git-fork", 13, style.Palette.TextMuted)
-			} else {
-				ui.Box().Style(style.Width(13), style.Height(13), style.NoShrink(true))
-			}
-		}
-
 		ui.Text(item.Title).Style(
 			style.FontSize(13),
 			style.MaxLines(1),
@@ -365,17 +353,23 @@ func viewFolderSessionRow(st *State, hub *session.Hub, act Actions, item RowItem
 					hub.DiscardDraft(s.ID)
 				})
 			}, func() {
-				ui.Text(locales.SidebarStateDraft()).Style(style.FontSize(11), style.TextColor(theme.WarningSolid), style.FontWeight(500), style.NoShrink(true))
+				ui.Row().Style(style.Gap(4), style.Align(style.Center), style.NoShrink(true)).Children(func() {
+					theme.StaticIcon("pen", 12, theme.WarningSolid)
+					ui.Text(locales.SidebarStateDraft()).Style(style.FontSize(11), style.TextColor(theme.WarningSolid), style.FontWeight(500))
+				})
 			})
 			return
 		}
 		if item.Running {
-			ui.Text(func() string {
-				if el := formatElapsedShort(item.StartedAt, st.ClockSig.Get()); el != "" {
-					return el
-				}
-				return locales.SidebarWorking()
-			}).Style(style.FontSize(11), style.TextColor(theme.Cyan), style.FontWeight(500), style.NoShrink(true))
+			ui.Row().Style(style.Gap(4), style.Align(style.Center), style.NoShrink(true)).Children(func() {
+				theme.StaticIcon("circle-dashed", 12, theme.Cyan)
+				ui.Text(func() string {
+					if el := formatElapsedShort(item.StartedAt, st.ClockSig.Get()); el != "" {
+						return el
+					}
+					return locales.SidebarWorking()
+				}).Style(style.FontSize(11), style.TextColor(theme.Cyan), style.FontWeight(500))
+			})
 			return
 		}
 		showArchive := func() bool { return isActive() || hovered.Get() }
@@ -384,17 +378,24 @@ func viewFolderSessionRow(st *State, hub *session.Hub, act Actions, item RowItem
 				hub.ToggleArchiveSession(s.ID)
 			})
 		}, func() {
-			if item.Pinned {
-				ui.Text(item.ProjectName).Style(style.FontSize(11), style.TextColor(style.Palette.TextMuted), style.MaxLines(1), style.NoShrink(true))
-				return
-			}
-			ts := s.UpdatedAt
-			if ts == 0 {
-				ts = s.CreatedAt
-			}
-			if age := shortAge(ts, time.Now()); age != "" {
-				ui.Text(age).Style(style.FontSize(11), style.TextColor(style.Palette.TextMuted), style.NoShrink(true))
-			}
+			ui.Row().Style(style.Gap(4), style.Align(style.Center), style.NoShrink(true)).Children(func() {
+				if ic, col := stateIconAndColor(item.State); ic != "" {
+					theme.StaticIcon(ic, 12.5, col)
+				} else if item.IsFork && item.Indent == 0 {
+					theme.StaticIcon("git-fork", 12, style.Palette.TextMuted)
+				}
+				if item.Pinned {
+					ui.Text(item.ProjectName).Style(style.FontSize(11), style.TextColor(style.Palette.TextMuted), style.MaxLines(1))
+					return
+				}
+				ts := s.UpdatedAt
+				if ts == 0 {
+					ts = s.CreatedAt
+				}
+				if age := shortAge(ts, time.Now()); age != "" {
+					ui.Text(age).Style(style.FontSize(11), style.TextColor(style.Palette.TextMuted))
+				}
+			})
 		})
 	})
 }

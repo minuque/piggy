@@ -69,8 +69,7 @@ func viewShelves(st *State, hub *session.Hub, act Actions) {
 							more := ui.ButtonBase().Key("archived-load-more").Label(locales.SidebarShowMore(rem)).Style(
 								style.Width(style.Fill),
 								style.Height(28),
-								style.Padding(0, 6),
-								style.Gap(6),
+								style.Padding(0, 6, 0, 27),
 								style.Justify(style.Start),
 								style.Align(style.Center),
 								style.Cursor(style.CursorPointer),
@@ -80,7 +79,6 @@ func viewShelves(st *State, hub *session.Hub, act Actions) {
 								st.ArchivedLimit.Set(st.ArchivedLimit.Peek() + archivedPageStep)
 							})
 							more.Children(func() {
-								theme.StaticIconFor(more, "chevron-down", 13, style.Palette.TextMuted, style.Palette.Text)
 								ui.Text(locales.SidebarShowMore(rem)).Style(style.FontSize(12))
 							})
 						}
