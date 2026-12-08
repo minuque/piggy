@@ -285,7 +285,7 @@ func viewFolderSessionRow(st *State, hub *session.Hub, act Actions, item RowItem
 	isActive := func() bool { return st.ActiveSel.Is(s.ID) }
 	leftPad := float32(10)
 	if item.Indent > 0 {
-		leftPad = 28
+		leftPad = 30
 	}
 
 	attrs := []style.Attr{
@@ -333,8 +333,12 @@ func viewFolderSessionRow(st *State, hub *session.Hub, act Actions, item RowItem
 	row.Children(func() {
 		if ic, col := stateIconAndColor(item.State); ic != "" {
 			theme.StaticIcon(ic, 13, col)
-		} else if item.IsFork {
-			theme.StaticIcon("git-fork", 12.5, style.Palette.TextMuted)
+		} else if item.Indent == 0 {
+			if item.IsFork {
+				theme.StaticIcon("git-fork", 13, style.Palette.TextMuted)
+			} else {
+				ui.Box().Style(style.Width(13), style.Height(13), style.NoShrink(true))
+			}
 		}
 
 		ui.Text(item.Title).Style(
