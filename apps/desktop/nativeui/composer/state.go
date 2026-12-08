@@ -102,10 +102,6 @@ func (s *State) Reset(draft string) {
 	s.Multiline.Set(strings.Contains(draft, "\n"))
 }
 
-func (s *State) HasTrigger() bool {
-	return s.Trigger.Get() != nil
-}
-
 func (s *State) CloseMenu() {
 	s.Trigger.Set(nil)
 	s.MentionResults.Set(nil)

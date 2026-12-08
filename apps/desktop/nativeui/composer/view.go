@@ -18,101 +18,6 @@ type Actions struct {
 	PickFiles    func()
 }
 
-const menuRowHeight = 34
-
-func ViewPopup(ts *theme.ThemeState, st *State, hub *session.Hub) {
-	ui.Show(func() bool { return len(st.MenuItems.Get()) > 0 }, func() {
-		ui.Row().Style(s.Width(s.Fill), s.Justify(s.Center), s.Padding(0, 24, 6, 24)).Children(func() {
-			card := ui.Column().Style(
-				s.MaxWidth(ts.ChatWidthLength),
-				s.Width(s.Fill),
-				s.Padding(6),
-				s.Radius(12),
-				s.Background(theme.SurfaceCard),
-				s.BorderWidth(1),
-				s.BorderColor(s.Palette.Border),
-			)
-			card.Children(func() {
-				list := ui.List(st.MenuItems, func(it MenuItem) string { return it.Key }, func(it MenuItem, row ui.ListRow) {
-					row.Element().OnClick(func() { applyMenuItem(ts, st, hub, it) })
-					viewMenuRow(ts, it)
-				}).
-					Select(st.MenuSel).
-					RowHeight(menuRowHeight).
-					RowLabel(func(it MenuItem) string { return it.Name }).
-					SelectionColor(theme.SelectedBg).
-					SelectionTextColor(s.Palette.Text).
-					RowStyle(s.Of(
-						s.Direction(s.Horizontal),
-						s.Align(s.Center),
-						s.Gap(10),
-						s.Padding(0, 12),
-						s.Radius(8),
-						s.Hover(s.Background(theme.HoverBg)),
-					)).
-					Label("补全建议")
-				list.KeepFocus().Key("composer-menu")
-				list.Style(s.Width(s.Fill), s.MinHeight(0), s.Padding(0), s.Height(func() float32 {
-					return float32(min(len(st.MenuItems.Get()), 9)) * menuRowHeight
-				}))
-				st.MenuList = list
-			})
-		})
-	})
-}
-
-func viewMenuRow(ts *theme.ThemeState, it MenuItem) {
-	switch it.Kind {
-	case "file", "directory":
-		theme.FileIcon(it.Name, it.Kind == "directory", 16)
-		ui.Text(it.Name).Style(s.FontSize(func() float32 { return ts.FontPx(13) }), s.FontWeight(500), s.SingleLine(true), s.NoShrink(true))
-	default:
-		ui.Text("/"+it.Name).Style(s.FontSize(func() float32 { return ts.FontPx(13) }), s.FontWeight(600), s.SingleLine(true), s.NoShrink(true))
-	}
-	if it.Detail != "" {
-		ui.Text(it.Detail).Style(s.FontSize(func() float32 { return ts.FontPx(12.5) }), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.Grow(1), s.MinWidth(0))
-	}
-}
-
-func applyMenuItem(ts *theme.ThemeState, st *State, hub *session.Hub, it MenuItem) {
-	trig := st.Trigger.Peek()
-	if trig == nil {
-		return
-	}
-	switch it.Kind {
-	case "builtin":
-		hub.Draft = ""
-		st.Reset("")
-		switch it.Name {
-		case "compact":
-			hub.RunCompact("")
-		case "reload":
-			hub.RunReload()
-		case "new":
-			hub.CreateSession("")
-		}
-		return
-	}
-	st.Doc.Edit(func(e *richtext.Edit) {
-		switch it.Kind {
-		case "file", "directory":
-			ref := "@" + strings.TrimPrefix(it.Key, "file:")
-			e.ReplaceString(trig.StartRune, trig.EndRune, " ", richtext.Attributes{})
-			e.ReplaceString(trig.StartRune, trig.StartRune, ref, richtext.Attributes{Tag: "file"})
-			n := trig.StartRune + len([]rune(ref)) + 1
-			e.Select(n, n)
-		default:
-			cmd := "/" + it.Name + " "
-			e.ReplaceString(trig.StartRune, trig.EndRune, cmd, richtext.Attributes{})
-			n := trig.StartRune + len([]rune(cmd))
-			e.Select(n, n)
-		}
-	})
-	st.Doc.SetTypingAttributes(richtext.Attributes{})
-	syncDraft(ts, st, hub)
-	st.CloseMenu()
-}
-
 func ViewQueuedPrompts(ts *theme.ThemeState, st *State, hub *session.Hub) {
 	ui.Show(func() bool { return len(st.QueueSig.Get()) > 0 }, func() {
 		ui.Row().Style(s.Width(s.Fill), s.Justify(s.Center), s.Padding(0, 24, 6, 24)).Children(func() {
@@ -212,6 +117,7 @@ func viewSingleLinePill(ts *theme.ThemeState, st *State, hub *session.Hub, act A
 		}
 	})
 
+	viewPopup(ts, st, hub, card)
 	card.Children(func() {
 		viewAttachButton(st, act)
 		area := buildComposerInput(ts, st, hub, false)
@@ -250,6 +156,7 @@ func viewMultilineCard(ts *theme.ThemeState, st *State, hub *session.Hub, act Ac
 		}
 	})
 
+	viewPopup(ts, st, hub, card)
 	card.Children(func() {
 		ui.Column().Style(s.Width(s.Fill), s.Padding(0, 6), s.Gap(8)).Children(func() {
 			ui.Show(func() bool { return st.EditingQueueSig.Get() != "" }, func() {

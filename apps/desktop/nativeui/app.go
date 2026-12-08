@@ -563,11 +563,7 @@ func (w *Workbench) viewMain(slotW func() float32) {
 					ui.Show(w.board.HasActive, func() {
 						board.View(w.themeState, w.board, w.hub)
 					}, func() {
-						ui.Show(w.composer.HasTrigger, func() {
-							composer.ViewPopup(w.themeState, w.composer, w.hub)
-						}, func() {
-							composer.ViewQueuedPrompts(w.themeState, w.composer, w.hub)
-						})
+						composer.ViewQueuedPrompts(w.themeState, w.composer, w.hub)
 					})
 
 					board.ViewExtensionStatus(w.themeState, w.board, w.hub)
