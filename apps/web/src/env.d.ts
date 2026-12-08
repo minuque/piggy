@@ -53,12 +53,15 @@ interface Window {
     window: {
       minimize(): void
       toggleMaximize(): void
+      setAlwaysOnTop(value: boolean): void
       close(): void
       forceClose(): void
       setCloseGuard(guarded: boolean): void
       onCloseRequested(listener: () => void): () => void
       isMaximized(): Promise<boolean>
+      isAlwaysOnTop(): Promise<boolean>
       onMaximizedChange(listener: (maximized: boolean) => void): () => void
+      onAlwaysOnTopChange(listener: (alwaysOnTop: boolean) => void): () => void
     }
   }
 }

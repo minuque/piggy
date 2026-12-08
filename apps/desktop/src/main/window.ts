@@ -1,4 +1,4 @@
-import { BrowserWindow, nativeTheme, shell, type Input } from "electron"
+import { BrowserWindow, nativeImage, nativeTheme, shell, type Input } from "electron"
 
 import { installExternalLinks } from "./external-links.js"
 import { gatewayOriginArg, isBackgroundWindow, isDesktopBench } from "./urls.js"
@@ -15,6 +15,7 @@ const BENCH_WINDOW_BOUND = 80
 
 export type CreateMainWindowOptions = {
   gatewayOrigin?: string
+  icon?: string
   frame?: WindowFrame
   persistState?: (state: WindowState) => void
 }
@@ -27,11 +28,14 @@ export function createMainWindow(
   const frame = options.frame ?? { ...DEFAULT_WINDOW_SIZE, isMaximized: false }
   const bench = isDesktopBench()
   const background = isBackgroundWindow()
+  const iconImage = options.icon ? nativeImage.createFromPath(options.icon) : undefined
+  const windowIcon = iconImage && !iconImage.isEmpty() ? iconImage : undefined
   const window = new BrowserWindow({
     title: "pig",
     width: frame.width,
     height: frame.height,
     ...(frame.x !== undefined && frame.y !== undefined ? { x: frame.x, y: frame.y } : {}),
+    ...(windowIcon ? { icon: windowIcon } : {}),
     show: false,
     skipTaskbar: background,
     backgroundColor: nativeTheme.shouldUseDarkColors ? "#121216" : "#fcfcfd",
@@ -55,9 +59,13 @@ export function createMainWindow(
   const sendMaximized = (): void => {
     window.webContents.send("pig:window:maximized", window.isMaximized())
   }
+  const sendAlwaysOnTop = (): void => {
+    window.webContents.send("pig:window:always-on-top", window.isAlwaysOnTop())
+  }
 
   window.on("maximize", sendMaximized)
   window.on("unmaximize", sendMaximized)
+  window.on("always-on-top-changed", sendAlwaysOnTop)
 
   if (options.persistState && !bench && !background) {
     persistWindowState(window, options.persistState)
