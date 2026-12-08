@@ -8,11 +8,12 @@ const MAX_MENTION_FILES = 16
 const MAX_INLINE_BYTES = 512 * 1024
 const MAX_TOTAL_INLINE_BYTES = 2 * 1024 * 1024
 const BINARY_BYTES = /[\u0000-\u0008\u000e-\u001f]/
+const MARKDOWN_ESCAPE = /\\([!-/:-@[-`{-~])/g
 
 interface MentionToken {
   start: number
   end: number
-  path: string
+  paths: string[]
 }
 
 function findMentionTokens(text: string): MentionToken[] {
@@ -27,7 +28,8 @@ function findMentionTokens(text: string): MentionToken[] {
     const path = match[2] !== undefined ? raw.replace(/\\(["\\])/g, "$1") : raw
 
     if (!path || isAbsolute(path)) continue
-    tokens.push({ start: at, end: tail, path })
+    const unescaped = path.replace(MARKDOWN_ESCAPE, "$1")
+    tokens.push({ start: at, end: tail, paths: unescaped === path ? [path] : [path, unescaped] })
   }
 
   return tokens
@@ -88,7 +90,12 @@ async function expandTokens(
 
   for (const token of tokens.slice(0, MAX_MENTION_FILES)) {
     try {
-      const target = await source.locate(token.path)
+      let target: string | undefined
+
+      for (const path of token.paths) {
+        target = await source.locate(path).catch(() => undefined)
+        if (target) break
+      }
 
       if (!target || seen.has(target)) continue
       seen.add(target)
@@ -120,5 +127,5 @@ async function expandTokens(
 }
 
 export function mentionPaths(text: string): string[] {
-  return findMentionTokens(text).map((token) => token.path)
+  return findMentionTokens(text).map((token) => token.paths.at(-1)!)
 }

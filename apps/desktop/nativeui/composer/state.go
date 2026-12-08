@@ -11,6 +11,7 @@ import (
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/egoist/mygo/ui/richtext"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/gateway"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/session"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/theme"
@@ -32,8 +33,7 @@ type MenuItem struct {
 
 type State struct {
 	ComposerKey        *ui.Signal[int]
-	Buf                *ui.TextBuffer
-	Input              *ui.TextAreaElement
+	Doc                *richtext.Document
 	DraftSig           *ui.Signal[string]
 	Trigger            *ui.Signal[*MentionTrigger]
 	MentionResults     *ui.Signal[[]gateway.FileSearchEntry]
@@ -63,7 +63,7 @@ type State struct {
 func NewState() *State {
 	return &State{
 		ComposerKey:        ui.NewSignal(0),
-		Buf:                ui.NewTextBuffer(""),
+		Doc:                richtext.NewDocument(richtext.NewText("")),
 		DraftSig:           ui.NewSignal(""),
 		Trigger:            ui.NewSignalFunc((*MentionTrigger)(nil), nil),
 		MentionResults:     ui.NewSignalFunc([]gateway.FileSearchEntry(nil), nil),
@@ -87,18 +87,15 @@ func NewState() *State {
 }
 
 func (s *State) Draft() string {
-	if s.Buf == nil {
-		return ""
-	}
-	return s.Buf.String()
+	return s.Doc.Text().Markdown()
+}
+
+func (s *State) PlainDraft() string {
+	return s.Doc.Text().String()
 }
 
 func (s *State) Reset(draft string) {
-	if s.Buf == nil {
-		s.Buf = ui.NewTextBuffer(draft)
-	} else {
-		s.Buf.Set(draft)
-	}
+	s.Doc.SetText(richtext.ParseMarkdown(draft))
 	s.ComposerKey.Update(func(v int) int { return v + 1 })
 	s.DraftSig.Set(draft)
 	s.CloseMenu()
@@ -206,7 +203,7 @@ func shouldUseMultiline(ts *theme.ThemeState, st *State, hub *session.Hub) bool 
 	if len(hub.Attachments) > 0 || hub.EditingQueueID != "" {
 		return true
 	}
-	draft := st.Draft()
+	draft := st.PlainDraft()
 	if draft == "" {
 		return false
 	}
@@ -267,8 +264,8 @@ func ReplaceRuneRange(text string, start, end int, replacement string) string {
 	return string(runes[:start]) + replacement + string(runes[end:])
 }
 
-func (s *State) UpdateTrigger(hub *session.Hub, cursor int) {
-	trig := DetectTrigger(hub.Draft, cursor)
+func (s *State) UpdateTrigger(hub *session.Hub, plain string, cursor int) {
+	trig := DetectTrigger(plain, cursor)
 	if trig == nil {
 		s.CloseMenu()
 		return
@@ -279,7 +276,7 @@ func (s *State) UpdateTrigger(hub *session.Hub, cursor int) {
 		s.MentionResults.Set(nil)
 		s.LastMentionQuery = ""
 		if prev == nil || prev.Kind != trig.Kind || prev.Query != trig.Query || prev.StartRune != trig.StartRune {
-			s.setMenuItems(SlashCandidates(hub, trig.Query, strings.TrimSpace(ReplaceRuneRange(hub.Draft, trig.StartRune, trig.EndRune, "")) == ""))
+			s.setMenuItems(SlashCandidates(hub, trig.Query, strings.TrimSpace(ReplaceRuneRange(plain, trig.StartRune, trig.EndRune, "")) == ""))
 		}
 		return
 	}

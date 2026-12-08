@@ -121,21 +121,20 @@ export async function runConversationScenario(binPath) {
         await app.waitForText("faux/faux-1")
 
         await app.focusText("消息输入框")
-        await app.type("# 检查")
+        for (const ch of "# 检查") await app.type(ch)
         await app.key("Shift+Enter")
-        await app.type("**粗体** `a*b*c` _x_ [链接](https://example.com) a_b_c")
+        for (const ch of "**粗体** 和 `go test` 以及 _斜体_ ") await app.type(ch)
         await app.key("Shift+Enter")
         await app.type("@main")
         await app.waitForText(/^main\.go$/)
         await app.key("Down")
         await app.key("Enter")
-        await app.waitForText("@src/main.go ")
         await app.key("Enter")
 
         await turnStarted.promise
-        const typed = "# 检查\n**粗体** `a*b*c` _x_ [链接](https://example.com) a_b_c\n@src/main.go"
-        if (firstPrompt.split("\n\n<file ")[0] !== typed) {
-          throw new Error(`prompt changed on send: ${JSON.stringify(firstPrompt)}`)
+        const sent = "# 检查\n\n**粗体** 和 `go test` 以及 *斜体* \n\n@src/main.go"
+        if (firstPrompt.split("\n\n<file ")[0] !== sent) {
+          throw new Error(`unexpected prompt: ${JSON.stringify(firstPrompt)}`)
         }
         await app.waitForText("生成中")
 

@@ -8,6 +8,7 @@ import (
 	"github.com/egoist/mygo"
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/egoist/mygo/ui/richtext"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/session"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/theme"
 )
@@ -33,7 +34,7 @@ func ViewPopup(ts *theme.ThemeState, st *State, hub *session.Hub) {
 			)
 			card.Children(func() {
 				list := ui.List(st.MenuItems, func(it MenuItem) string { return it.Key }, func(it MenuItem, row ui.ListRow) {
-					row.Element().OnClick(func() { applyMenuItem(st, hub, it) })
+					row.Element().OnClick(func() { applyMenuItem(ts, st, hub, it) })
 					viewMenuRow(ts, it)
 				}).
 					Select(st.MenuSel).
@@ -73,9 +74,9 @@ func viewMenuRow(ts *theme.ThemeState, it MenuItem) {
 	}
 }
 
-func applyMenuItem(st *State, hub *session.Hub, it MenuItem) {
+func applyMenuItem(ts *theme.ThemeState, st *State, hub *session.Hub, it MenuItem) {
 	trig := st.Trigger.Peek()
-	if trig == nil || st.Input == nil {
+	if trig == nil {
 		return
 	}
 	switch it.Kind {
@@ -91,11 +92,24 @@ func applyMenuItem(st *State, hub *session.Hub, it MenuItem) {
 			hub.CreateSession("")
 		}
 		return
-	case "file", "directory":
-		st.Input.ReplaceText(trig.StartRune, trig.EndRune, "@"+strings.TrimPrefix(it.Key, "file:")+" ")
-	default:
-		st.Input.ReplaceText(trig.StartRune, trig.EndRune, "/"+it.Name+" ")
 	}
+	st.Doc.Edit(func(e *richtext.Edit) {
+		switch it.Kind {
+		case "file", "directory":
+			ref := "@" + strings.TrimPrefix(it.Key, "file:")
+			e.ReplaceString(trig.StartRune, trig.EndRune, " ", richtext.Attributes{})
+			e.ReplaceString(trig.StartRune, trig.StartRune, ref, richtext.Attributes{Tag: "file"})
+			n := trig.StartRune + len([]rune(ref)) + 1
+			e.Select(n, n)
+		default:
+			cmd := "/" + it.Name + " "
+			e.ReplaceString(trig.StartRune, trig.EndRune, cmd, richtext.Attributes{})
+			n := trig.StartRune + len([]rune(cmd))
+			e.Select(n, n)
+		}
+	})
+	st.Doc.SetTypingAttributes(richtext.Attributes{})
+	syncDraft(ts, st, hub)
 	st.CloseMenu()
 }
 
@@ -200,7 +214,7 @@ func viewSingleLinePill(ts *theme.ThemeState, st *State, hub *session.Hub, act A
 
 	card.Children(func() {
 		viewAttachButton(st, act)
-		area := buildComposerTextArea(ts, st, hub, false)
+		area := buildComposerInput(ts, st, hub, false)
 		areaSize := area.Size()
 		ui.Effect(func() {
 			if w := areaSize.Get().Width; w > 80 {
@@ -280,7 +294,7 @@ func viewMultilineCard(ts *theme.ThemeState, st *State, hub *session.Hub, act Ac
 				})
 			})
 
-			buildComposerTextArea(ts, st, hub, true)
+			buildComposerInput(ts, st, hub, true)
 		})
 
 		ui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Align(s.Center)).Children(func() {
@@ -294,137 +308,154 @@ func viewMultilineCard(ts *theme.ThemeState, st *State, hub *session.Hub, act Ac
 	})
 }
 
-func buildComposerTextArea(ts *theme.ThemeState, st *State, hub *session.Hub, multiline bool) ui.Element {
-	ta := ui.TextAreaBufferBase(st.Buf)
-	st.Input = ta
-	ta.TextRanges(func() []ui.TextRange {
-		st.Buf.Edits()
-		return DraftRanges(st.Buf.String())
-	})
-	ta.Placeholder(func() string {
-		if st.LockedByExtSig.Get() {
-			return "请先在上方完成选择…"
+func composerPlaceholder(st *State) string {
+	if st.LockedByExtSig.Get() {
+		return "请先在上方完成选择…"
+	}
+	if st.EditingQueueSig.Get() != "" {
+		return "编辑待发消息，Enter 保存，Esc 取消…"
+	}
+	if st.StreamingSig.Get() {
+		return "Enter 加入待发队列，Ctrl + Enter 引导当前回合"
+	}
+	if st.DisabledSig.Get() {
+		return "先选择或新建一个会话…"
+	}
+	return "输入消息，/ 使用命令，@ 引用文件…"
+}
+
+func syncDraft(ts *theme.ThemeState, st *State, hub *session.Hub) {
+	draft := st.Draft()
+	hub.Draft = draft
+	st.DraftSig.Set(draft)
+	hub.SaveActiveToBucket()
+	_, caret := st.Doc.Selection()
+	st.UpdateTrigger(hub, st.PlainDraft(), caret)
+	st.UpdateMultiline(ts, hub)
+}
+
+func setDraft(ts *theme.ThemeState, st *State, hub *session.Hub, draft string) {
+	st.Doc.SetText(richtext.ParseMarkdown(draft))
+	hub.Draft = draft
+	st.DraftSig.Set(draft)
+	st.CloseMenu()
+	st.UpdateMultiline(ts, hub)
+}
+
+func composerKey(ts *theme.ThemeState, st *State, hub *session.Hub, key ui.Key, mods ui.Modifiers) bool {
+	streaming := st.StreamingSig.Peek()
+	if st.MenuOpen() && mods == 0 {
+		switch key {
+		case ui.KeyUp:
+			st.StepMenu(-1)
+			return true
+		case ui.KeyDown:
+			st.StepMenu(1)
+			return true
+		case ui.KeyEnter, ui.KeyTab:
+			if it, ok := st.ChosenMenuItem(); ok {
+				applyMenuItem(ts, st, hub, it)
+				return true
+			}
 		}
-		if st.EditingQueueSig.Get() != "" {
-			return "编辑待发消息，Enter 保存，Esc 取消…"
+	}
+	plain := st.PlainDraft()
+	switch {
+	case key == ui.KeyEnter && (mods == ui.Ctrl || mods == ui.Super):
+		if strings.TrimSpace(plain) != "" || (!streaming && len(hub.Attachments) > 0) {
+			hub.SubmitTextWithMode(st.Draft(), true)
+			setDraft(ts, st, hub, "")
 		}
-		if st.StreamingSig.Get() {
-			return "Enter 加入待发队列，Ctrl + Enter 引导当前回合"
+		return true
+	case key == ui.KeyEnter && mods == 0:
+		if hub.EditingQueueID != "" || strings.TrimSpace(plain) != "" || len(hub.Attachments) > 0 {
+			hub.SubmitTextWithMode(st.Draft(), false)
+			setDraft(ts, st, hub, "")
 		}
-		if st.DisabledSig.Get() {
-			return "先选择或新建一个会话…"
-		}
-		return "输入消息，/ 使用命令，@ 引用文件…"
-	}).
-		OnPaste(func(text string) bool {
-			return handlePaste(hub, text)
-		}).
-		OnChange(func() {
-			draft := st.Buf.String()
-			hub.Draft = draft
-			st.DraftSig.Set(draft)
+		return true
+	case key == ui.KeyUp && mods == 0 && st.Trigger.Peek() == nil && !strings.Contains(plain, "\n"):
+		if next, ok := hub.NavigatePromptHistory(-1); ok {
+			setDraft(ts, st, hub, next)
 			hub.SaveActiveToBucket()
-			_, caret := ta.TextSelection()
-			st.UpdateTrigger(hub, caret)
-			st.UpdateMultiline(ts, hub)
-		}).
-		OnTextKey(func(k ui.TextKey) bool {
-			streaming := st.StreamingSig.Peek()
-			if st.MenuOpen() && k.Mods == 0 {
-				switch k.Key {
-				case ui.KeyUp:
-					st.StepMenu(-1)
-					return true
-				case ui.KeyDown:
-					st.StepMenu(1)
-					return true
-				case ui.KeyEnter, ui.KeyTab:
-					if it, ok := st.ChosenMenuItem(); ok {
-						applyMenuItem(st, hub, it)
-						return true
-					}
-				}
-			}
-			switch {
-			case k.Key == ui.KeyEnter && (k.Mods == ui.Ctrl || k.Mods == ui.Super):
-				if strings.TrimSpace(k.Text()) != "" || (!streaming && len(hub.Attachments) > 0) {
-					hub.SubmitTextWithMode(k.Text(), true)
-					k.SetText("")
-					st.DraftSig.Set("")
-					st.CloseMenu()
-					st.UpdateMultiline(ts, hub)
-				}
-				return true
-			case k.Key == ui.KeyEnter && k.Mods == 0:
-				if hub.EditingQueueID != "" || strings.TrimSpace(k.Text()) != "" || len(hub.Attachments) > 0 {
-					hub.SubmitTextWithMode(k.Text(), false)
-					k.SetText("")
-					st.DraftSig.Set("")
-					st.CloseMenu()
-					st.UpdateMultiline(ts, hub)
-				}
-				return true
-			case k.Key == ui.KeyUp && k.Mods == 0 && st.Trigger.Peek() == nil && !strings.Contains(k.Text(), "\n"):
-				if next, ok := hub.NavigatePromptHistory(-1); ok {
-					k.SetText(next)
-					hub.Draft = next
-					st.DraftSig.Set(next)
-					hub.SaveActiveToBucket()
-					st.UpdateMultiline(ts, hub)
-					return true
-				}
-			case k.Key == ui.KeyDown && k.Mods == 0 && st.Trigger.Peek() == nil && !strings.Contains(k.Text(), "\n"):
-				if next, ok := hub.NavigatePromptHistory(1); ok {
-					k.SetText(next)
-					hub.Draft = next
-					st.DraftSig.Set(next)
-					hub.SaveActiveToBucket()
-					st.UpdateMultiline(ts, hub)
-					return true
-				}
-			case k.Key == ui.KeyEscape && k.Mods == 0:
-				if st.Trigger.Peek() != nil {
-					st.CloseMenu()
-					return true
-				}
-				if hub.EditingQueueID != "" {
-					hub.CancelEditQueuedPrompt()
-					k.SetText("")
-					st.DraftSig.Set("")
-					st.UpdateMultiline(ts, hub)
-					return true
-				}
-				if streaming {
-					hub.AbortTurn()
-					return true
-				}
-			}
-			return false
-		})
+			return true
+		}
+	case key == ui.KeyDown && mods == 0 && st.Trigger.Peek() == nil && !strings.Contains(plain, "\n"):
+		if next, ok := hub.NavigatePromptHistory(1); ok {
+			setDraft(ts, st, hub, next)
+			hub.SaveActiveToBucket()
+			return true
+		}
+	case key == ui.KeyEscape && mods == 0:
+		if st.Trigger.Peek() != nil {
+			st.CloseMenu()
+			return true
+		}
+		if hub.EditingQueueID != "" {
+			hub.CancelEditQueuedPrompt()
+			setDraft(ts, st, hub, "")
+			return true
+		}
+		if streaming {
+			hub.AbortTurn()
+			return true
+		}
+	}
+	return false
+}
 
-	var el ui.Element
+func buildComposerInput(ts *theme.ThemeState, st *State, hub *session.Hub, multiline bool) ui.Element {
+	lineH := func() float32 { return ts.UISize.Get() * 1.6 }
+	host := ui.Box()
 	if multiline {
-		el = ta.Lines(2, 8).
-			Key("composer-input").
-			Label("消息输入框").
-			Disabled(st.DisabledSig).
-			Style(s.TextColor(s.Palette.Text), s.FontSize(ts.UISize), s.Width(s.Fill), s.Padding(2, 2))
+		host.Style(s.Width(s.Fill), s.Height(func() float32 {
+			st.Doc.Version()
+			h, ok := st.Doc.ContentHeight()
+			if !ok {
+				h = lineH() * 2
+			}
+			return min(max(h, lineH()*2), lineH()*8)
+		}))
 	} else {
-		el = ta.Lines(1, 1).
-			Key("composer-input").
-			Label("消息输入框").
-			Disabled(st.DisabledSig).
-			Style(s.TextColor(s.Palette.Text), s.FontSize(ts.UISize), s.Grow(1), s.MinWidth(0), s.Padding(0, 4))
+		host.Style(s.Grow(1), s.MinWidth(0), s.Height(lineH), s.Padding(0, 4))
 	}
-
-	el.OnFocus(func(focused bool) {
-		st.InputFocused = focused
+	placeholder := ui.NewMemo(func() string { return composerPlaceholder(st) })
+	ui.Watch(placeholder.Get, func(_, _ string) {
+		if st.InputFocused {
+			st.RefocusInput = true
+		}
 	})
-	if st.RefocusInput {
-		st.RefocusInput = false
-		el.AutoFocus()
-	}
-	return el
+	host.Children(func() {
+		ui.Dynamic(func() {
+			ed := richtext.EditorBase(st.Doc, richtext.EditorOptions{
+				Label:       "消息输入框",
+				Placeholder: placeholder.Get(),
+				FontSize:    ts.UISize.Peek(),
+				NoScrollbar: !multiline,
+				OnChange:    func() { syncDraft(ts, st, hub) },
+				OnKey: func(key ui.Key, mods ui.Modifiers) bool {
+					return composerKey(ts, st, hub, key, mods)
+				},
+				OnCommand: func(name string) bool {
+					if name != "paste" && name != "pasteAndMatchStyle" {
+						return false
+					}
+					return mygo.Clipboard.ReadText() == "" && handlePaste(hub, "")
+				},
+				TagStyle: func(tag string) s.Attr {
+					return s.Of(s.TextColor(theme.Cyan), s.Background(theme.CyanSubtle), s.Radius(4))
+				},
+			})
+			ed.Key("composer-input").Disabled(st.DisabledSig).Style(s.Width(s.Fill), s.Height(s.Fill), s.TextColor(s.Palette.Text))
+			ed.OnFocus(func(focused bool) {
+				st.InputFocused = focused
+			})
+			if st.RefocusInput {
+				st.RefocusInput = false
+				ed.AutoFocus()
+			}
+		})
+	})
+	return host
 }
 
 func viewAttachButton(st *State, act Actions) {

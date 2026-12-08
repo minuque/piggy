@@ -13,6 +13,8 @@ await writeFile(join(root, "src/a.ts"), "const a = 1\n")
 
 await writeFile(join(root, "with space.md"), "# 标题\n")
 
+await writeFile(join(root, "src/app_test.ts"), "const t = 1\n")
+
 await writeFile(join(root, "empty.txt"), "")
 
 afterAll(async () => {
@@ -39,6 +41,11 @@ describe("expandFileMentions", () => {
     expect(out).toContain("看下 @src/a.ts")
     expect(out).toContain(`<file name="${join(root, "src/a.ts")}">`)
     expect(out).toContain("const a = 1")
+  })
+
+  it("Markdown 转义过的路径仍指向原文件", async () => {
+    const out = await expandFileMentions("看下 @src/app\\_test.ts", root)
+    expect(out).toContain(`<file name="${join(root, "src/app_test.ts")}">`)
   })
 
   it("引号路径同样展开", async () => {
