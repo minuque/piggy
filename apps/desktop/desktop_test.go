@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"image/png"
 	"strings"
 	"testing"
 )
@@ -105,5 +106,13 @@ func TestEmbeddedAppIconPNG(t *testing.T) {
 	pngSig := []byte{0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n'}
 	if !bytes.HasPrefix(appIconPNG, pngSig) {
 		t.Fatalf("expected embedded appIconPNG to be a valid PNG (%d bytes)", len(appIconPNG))
+	}
+	scaled := scaleIconPNG(appIconPNG, 48)
+	cfg, err := png.DecodeConfig(bytes.NewReader(scaled))
+	if err != nil {
+		t.Fatalf("decode scaled PNG: %v", err)
+	}
+	if cfg.Width != 48 || cfg.Height != 48 {
+		t.Fatalf("expected 48x48 scaled icon, got %dx%d", cfg.Width, cfg.Height)
 	}
 }

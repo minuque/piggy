@@ -301,8 +301,8 @@ func (a *AppController) createNativeWindow(origin, token string) *nativeui.Workb
 		TrafficLightPosition: trafficLight,
 		Content:              ui.View(wb.View),
 	})
-	if len(appIconPNG) > 0 {
-		_ = win.SetIcon(appIconPNG)
+	if !mygo.App.IsPackaged() && len(appIconPNG) > 0 {
+		_ = win.SetIcon(scaleIconPNG(appIconPNG, windowIconSize(win.NativeHandle())))
 	}
 
 	win.OnClose(func(e *mygo.CloseEvent) {
