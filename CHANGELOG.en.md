@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.2.4
+
+### Added
+
+- Pick the default model and thinking level on the Providers settings page; new sessions start with them
+- Choose the model and thinking level in a new conversation's draft; the choice applies before the first message
+- Answer board questions right in the composer: send submits and moves to the next question, and your draft comes back when the board closes
+
+### Improved
+
+- The chat column defaults to 60% width
+- Messages stack from the top and the scrollbar runs to the bottom; the scroll-to-bottom button sits centered above the composer and is smaller
+- Extension notices, extension messages and model errors share one inline style without a card, with details on expand
+- Stopped replies show a centered Abort divider
+
 ## 0.2.3
 
 ### Added
