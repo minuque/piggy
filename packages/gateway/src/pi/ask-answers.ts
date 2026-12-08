@@ -5,7 +5,7 @@ import {
   type AskAnswer,
   type JsonValue,
   type TranscriptItem,
-} from "@pig/protocol"
+} from "@piggy/protocol"
 
 const KINDS = new Set<AskAnswer["kind"]>(["option", "custom", "multi"])
 

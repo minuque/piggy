@@ -14,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/pig-agent/pig/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/locales"
 )
 
 type PiLocation struct {
@@ -72,7 +72,7 @@ func compareNodeSemver(raw string, minimum [3]int) bool {
 }
 
 func resolveNodeExecutable() (string, error) {
-	if custom := strings.TrimSpace(os.Getenv("PIG_NODE_PATH")); custom != "" {
+	if custom := strings.TrimSpace(os.Getenv("PIGGY_NODE_PATH")); custom != "" {
 		if info, err := os.Stat(custom); err == nil && !info.IsDir() {
 			return custom, nil
 		}
@@ -131,7 +131,7 @@ func probeNodeVersion(nodePath string) (string, error) {
 }
 
 func resolveRuntimePaths() (RuntimePaths, error) {
-	if envEntry := strings.TrimSpace(os.Getenv("PIG_GATEWAY_ENTRY")); envEntry != "" {
+	if envEntry := strings.TrimSpace(os.Getenv("PIGGY_GATEWAY_ENTRY")); envEntry != "" {
 		return RuntimePaths{GatewayEntry: envEntry, Packaged: false}, nil
 	}
 	exePath, err := os.Executable()
@@ -167,7 +167,7 @@ func resolveRuntimePaths() (RuntimePaths, error) {
 }
 
 func requireLocalPiFlag() bool {
-	return os.Getenv("PIG_ALLOW_WORKSPACE_PI") != "1"
+	return os.Getenv("PIGGY_ALLOW_WORKSPACE_PI") != "1"
 }
 
 func runPreflight(paths RuntimePaths) (string, PreflightReport) {

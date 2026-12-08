@@ -16,7 +16,7 @@ import type {
   SkillFileView,
   SkillScopeView,
   SkillView,
-} from "@pig/protocol"
+} from "@piggy/protocol"
 
 import { settingsWithoutPackages } from "./resource-loader.js"
 

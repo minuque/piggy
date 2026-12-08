@@ -63,7 +63,7 @@ export interface ServerSnapshot {
   workspaceGit: Record<string, WorkspaceGit>
 }
 
-/** 会话命令名照 pi RPC（prompt / steer / abort / set_model / set_thinking_level）；会话路由是 pig 自己的。 */
+/** 会话命令名照 pi RPC（prompt / steer / abort / set_model / set_thinking_level）；会话路由是 piggy 自己的。 */
 export type Command =
   | { command: "list_sessions" }
   | {
@@ -117,7 +117,7 @@ export type ProtocolErrorCode =
   | "version"
   | "busy"
   | "session_locked"
-  /** 会话文件在 pig 持有期间被别处追加：运行时已释放，重拉历史后再发。 */
+  /** 会话文件在 piggy 持有期间被别处追加：运行时已释放，重拉历史后再发。 */
   | "session_changed_elsewhere"
   | "not_found"
   | "invalid_request"

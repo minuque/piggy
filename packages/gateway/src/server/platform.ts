@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http"
-import { localEnvironment } from "@pig/environment"
+import { localEnvironment } from "@piggy/environment"
 import { AttachmentError, type AttachmentErrorCode, sanitizeMimeType } from "../pi/attachments.js"
 import { isContextPreviewKey } from "../pi/context-usage.js"
 import { GatewayError, SessionNotFoundError } from "../pi/runtime-types.js"

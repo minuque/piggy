@@ -56,7 +56,7 @@ export interface ContentSearchResponse {
   truncationReasons: SearchTruncation[]
 }
 
-export const PREVIEW_LINK_MESSAGE_TYPE = "pig-preview-link"
+export const PREVIEW_LINK_MESSAGE_TYPE = "piggy-preview-link"
 
 export interface PreviewLinkMessage {
   type: typeof PREVIEW_LINK_MESSAGE_TYPE

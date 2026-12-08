@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
-	"github.com/pig-agent/pig/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 )
 
 type promptCaptureClient struct {
@@ -32,14 +32,14 @@ func TestWorkbenchChineseIMECompositionDoesNotSubmit(t *testing.T) {
 		ServerID:        "srv-1",
 		ProtocolVersion: gateway.ProtocolVersion,
 		Sessions: []gateway.SessionMetadata{
-			{ID: "s1", SessionName: "主会话", Cwd: `G:\AICode\pig-mygo`, UpdatedAt: 200},
+			{ID: "s1", SessionName: "主会话", Cwd: `G:\AICode\piggy-mygo`, UpdatedAt: 200},
 		},
 	})
 	wb.hub.ActiveSessionID = "s1"
 	wb.hub.ApplySessionSnapshot(gateway.SessionSnapshot{
 		ID:       "s1",
 		Name:     "主会话",
-		Cwd:      `G:\AICode\pig-mygo`,
+		Cwd:      `G:\AICode\piggy-mygo`,
 		Phase:    "idle",
 		Attached: true,
 		Model:    gateway.ModelRef{Provider: "anthropic", ID: "claude-sonnet-4"},
@@ -86,7 +86,7 @@ func BenchmarkWorkbenchLongSessionFrame(b *testing.B) {
 		sessions[i] = gateway.SessionMetadata{
 			ID:          fmt.Sprintf("sess-%d", i),
 			SessionName: fmt.Sprintf("会话项目 #%d — 性能优化探讨", i),
-			Cwd:         `G:\AICode\pig-mygo`,
+			Cwd:         `G:\AICode\piggy-mygo`,
 			UpdatedAt:   int64(10000 - i),
 		}
 	}

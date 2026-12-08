@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http"
-import type { AgentConfigScope, LoginEvent, McpExposure } from "@pig/protocol"
+import type { AgentConfigScope, LoginEvent, McpExposure } from "@piggy/protocol"
 import { mcpConfigFile, readMcpScope, validateServer } from "../pi/mcp-config.js"
 import { patchMcpServer, putMcpServer, removeMcpServer } from "../pi/mcp-config-write.js"
 import { patchPiSettings, PiSettingsError, readPiSettings } from "../pi/pi-settings.js"

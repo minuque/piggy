@@ -3,7 +3,7 @@ package theme
 import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-	"github.com/pig-agent/pig/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/locales"
 )
 
 type WindowActions struct {

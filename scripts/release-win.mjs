@@ -22,7 +22,7 @@ async function assertStandaloneGatewaySurface(runtimeDir) {
 
   const tempHome = await mkdtemp(join(tmpdir(), "piggy-release-check-"))
   const child = spawn(process.execPath, [entry, "--port", "0", "--require-local-pi"], {
-    env: { ...process.env, PIG_HOME: tempHome, PIG_SESSION_DIR: join(tempHome, "sessions") },
+    env: { ...process.env, PIGGY_HOME: tempHome, PIGGY_SESSION_DIR: join(tempHome, "sessions") },
     stdio: ["pipe", "pipe", "pipe"],
     windowsHide: true,
   })
@@ -40,8 +40,8 @@ async function assertStandaloneGatewaySurface(runtimeDir) {
         buffer += chunk.toString("utf8")
 
         for (const line of buffer.split(/\r?\n/)) {
-          if (!line.startsWith("__PIG_IPC__:")) continue
-          const msg = JSON.parse(line.slice("__PIG_IPC__:".length))
+          if (!line.startsWith("__PIGGY_IPC__:")) continue
+          const msg = JSON.parse(line.slice("__PIGGY_IPC__:".length))
 
           if (msg.type === "ready") {
             clearTimeout(timer)

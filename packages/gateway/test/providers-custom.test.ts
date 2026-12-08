@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { SettingsManager } from "@earendil-works/pi-coding-agent"
 import Gateway from "../src/index.js"
 import { ProviderService } from "../src/pi/provider-service.js"
-import type { CustomProviderInput } from "@pig/protocol"
+import type { CustomProviderInput } from "@piggy/protocol"
 
 const input = (overrides: Partial<CustomProviderInput> = {}): CustomProviderInput => ({
   id: "ollama",
@@ -45,7 +45,7 @@ afterEach(async () => {
 })
 
 async function paths() {
-  tempDir = await mkdtemp(join(tmpdir(), "pig-custom-"))
+  tempDir = await mkdtemp(join(tmpdir(), "piggy-custom-"))
   const agentDir = join(tempDir, "agent")
 
   await mkdir(agentDir, { recursive: true })
@@ -138,7 +138,7 @@ describe("ProviderService custom providers", () => {
 
     await providers.saveCustom(
       input({
-        headers: { "x-team": "pig" },
+        headers: { "x-team": "piggy" },
         authHeader: true,
         compat: { thinkingFormat: "qwen" },
         models: [
@@ -160,7 +160,7 @@ describe("ProviderService custom providers", () => {
       ).providers.ollama
 
     expect(await read()).toMatchObject({
-      headers: { "x-team": "pig" },
+      headers: { "x-team": "piggy" },
       authHeader: true,
       compat: { supportsStore: false, thinkingFormat: "qwen" },
       models: [
@@ -176,7 +176,7 @@ describe("ProviderService custom providers", () => {
     const { providers: views } = await providers.listProviders()
 
     expect(views[0]).toMatchObject({
-      headers: { "x-team": "pig" },
+      headers: { "x-team": "piggy" },
       authHeader: true,
       compat: { thinkingFormat: "qwen" },
     })

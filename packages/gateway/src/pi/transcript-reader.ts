@@ -1,4 +1,4 @@
-import type { SessionTranscriptPage, TranscriptItem } from "@pig/protocol"
+import type { SessionTranscriptPage, TranscriptItem } from "@piggy/protocol"
 import { SessionNotFoundError } from "./runtime-types.js"
 import { DiskTranscripts } from "./disk-transcripts.js"
 import {

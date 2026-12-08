@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs"
 import { resolve } from "node:path"
-import { writeJsonAtomic } from "./pig-file.js"
+import { writeJsonAtomic } from "./piggy-file.js"
 
 export function extensionKey(path: string): string {
   const full = resolve(path)

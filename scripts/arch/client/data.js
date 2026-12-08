@@ -406,7 +406,7 @@ void (() => {
   }
 
   function initTheme() {
-    const THEME_KEY = "pig-arch-theme"
+    const THEME_KEY = "piggy-arch-theme"
     const systemDark = matchMedia("(prefers-color-scheme: dark)")
     const themeButton = document.getElementById("theme")
     const apply = (suppressTransition) => {

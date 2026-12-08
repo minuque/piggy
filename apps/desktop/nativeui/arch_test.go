@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-const nativeUIPkgPrefix = "github.com/pig-agent/pig/apps/desktop/nativeui"
+const nativeUIPkgPrefix = "github.com/minuque/piggy/apps/desktop/nativeui"
 
 var nativeUILayers = map[string]int{
 	"gateway":    1,

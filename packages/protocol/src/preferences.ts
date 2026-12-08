@@ -2,7 +2,7 @@
 export type UserThemeMode = "auto" | "light" | "dark"
 
 export type UserPalette =
-  | "pig"
+  | "piggy"
   | "catppuccin"
   | "rose-pine"
   | "solarized"

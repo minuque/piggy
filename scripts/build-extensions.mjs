@@ -21,8 +21,8 @@ async function rewriteImports(dir) {
     if (!entry.name.endsWith(".js")) continue
     const source = await readFile(full, "utf8")
     const updated = source
-      .replaceAll('"@pig/protocol/source"', '"@pig/protocol"')
-      .replaceAll('"@pig/environment/source"', '"@pig/environment"')
+      .replaceAll('"@piggy/protocol/source"', '"@piggy/protocol"')
+      .replaceAll('"@piggy/environment/source"', '"@piggy/environment"')
 
     if (updated !== source) await writeFile(full, updated, "utf8")
   }

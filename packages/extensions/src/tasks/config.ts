@@ -1,5 +1,5 @@
-import { defaultTaskLogRoot } from "@pig/environment/source"
-import type { TaskChannels } from "@pig/protocol"
+import { defaultTaskLogRoot } from "@piggy/environment/source"
+import type { TaskChannels } from "@piggy/protocol"
 
 export const taskConfig = {
   maxRunning: 8,
@@ -10,6 +10,6 @@ export const taskConfig = {
 
 export type TaskConfig = typeof taskConfig
 
-export const TASKS_CHANNEL = "pig:tasks" satisfies keyof TaskChannels
-export const TASK_STOP_CHANNEL = "pig:tasks:stop" satisfies keyof TaskChannels
-export const TASK_MESSAGE = "pig.task"
+export const TASKS_CHANNEL = "piggy:tasks" satisfies keyof TaskChannels
+export const TASK_STOP_CHANNEL = "piggy:tasks:stop" satisfies keyof TaskChannels
+export const TASK_MESSAGE = "piggy.task"

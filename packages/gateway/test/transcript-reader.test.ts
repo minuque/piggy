@@ -2,7 +2,7 @@ import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { SessionManager } from "@earendil-works/pi-coding-agent"
-import type { TranscriptItem } from "@pig/protocol"
+import type { TranscriptItem } from "@piggy/protocol"
 import { afterEach, describe, expect, it } from "vitest"
 import { TranscriptReader } from "../src/pi/transcript-reader.js"
 
@@ -44,7 +44,7 @@ describe("历史接口：after 对得上只回尾巴", () => {
   })
 
   it("磁盘会话：known 没变回 unchanged，文件变了回尾巴与新版本", async () => {
-    root = await mkdtemp(join(tmpdir(), "pig-reader-"))
+    root = await mkdtemp(join(tmpdir(), "piggy-reader-"))
     const manager = SessionManager.create(join(root, "work"), join(root, "sessions"), { id: "d" })
     manager.appendModelChange("test", "test-model")
     manager.appendMessage({ role: "user", content: "一", timestamp: 1 })
@@ -66,7 +66,7 @@ describe("历史接口：after 对得上只回尾巴", () => {
   })
 
   it("历史分页去重工具入参并将大图替换为按需 HTTP 地址，取单图返回原始字节", async () => {
-    root = await mkdtemp(join(tmpdir(), "pig-reader-img-"))
+    root = await mkdtemp(join(tmpdir(), "piggy-reader-img-"))
     const manager = SessionManager.create(join(root, "work"), join(root, "sessions"), {
       id: "img",
     })

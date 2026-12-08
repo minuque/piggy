@@ -1,6 +1,6 @@
 import path from "node:path"
-import { localEnvironment, type Environment } from "@pig/environment"
-import type { WorkspaceGit } from "@pig/protocol"
+import { localEnvironment, type Environment } from "@piggy/environment"
+import type { WorkspaceGit } from "@piggy/protocol"
 
 type GitReader = Pick<Environment, "stat" | "readFile">
 

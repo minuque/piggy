@@ -22,7 +22,11 @@
           {
             "patterns": [
               {
-                "group": ["@pig/gateway", "@pig/gateway/**", "@earendil-works/pi-coding-agent/**"],
+                "group": [
+                  "@piggy/gateway",
+                  "@piggy/gateway/**",
+                  "@earendil-works/pi-coding-agent/**"
+                ],
                 "message": "内置扩展只用 pi 的公开 Extension API，不引 gateway 或 SDK 内部路径。"
               }
             ]

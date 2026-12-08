@@ -1,6 +1,6 @@
 import type { AgentSession, AgentSessionEvent } from "@earendil-works/pi-coding-agent"
 import { SessionManager } from "@earendil-works/pi-coding-agent"
-import type { TranscriptProgress } from "@pig/protocol"
+import type { TranscriptProgress } from "@piggy/protocol"
 import { describe, expect, it } from "vitest"
 import type { SessionRuntimeEvent } from "../src/pi/runtime-types.js"
 import { PiHostSession } from "../src/pi/session-runtime.js"
@@ -130,7 +130,7 @@ describe("TranscriptProjection", () => {
     expect(items[2]).toMatchObject({ role: "tool", toolCallId: "call-1", toolName: "read" })
   })
 
-  it("pig ask 落盘的回答并进对应 ask 工具的 details；工具自带 details 时不覆盖", () => {
+  it("piggy ask 落盘的回答并进对应 ask 工具的 details；工具自带 details 时不覆盖", () => {
     const manager = SessionManager.inMemory("/tmp")
     const answers = [
       { questionIndex: 0, question: "用哪个库？", kind: "option", answer: "dayjs" },
@@ -143,19 +143,19 @@ describe("TranscriptProjection", () => {
       assistantMessage({
         stopReason: "toolUse",
         content: [
-          { type: "toolCall", id: "ask-pig", name: "ask_user_question", arguments: {} },
+          { type: "toolCall", id: "ask-piggy", name: "ask_user_question", arguments: {} },
           { type: "toolCall", id: "ask-rpiv", name: "ask_user_question", arguments: {} },
         ],
       }),
     )
     manager.appendMessage(
-      toolResultMessage({ toolCallId: "ask-pig", toolName: "ask_user_question" }),
+      toolResultMessage({ toolCallId: "ask-piggy", toolName: "ask_user_question" }),
     )
     manager.appendMessage(
       toolResultMessage({ toolCallId: "ask-rpiv", toolName: "ask_user_question", details: rpiv }),
     )
-    manager.appendCustomEntry("pig.ask-answers", { toolCallId: "ask-pig", answers })
-    manager.appendCustomEntry("pig.ask-answers", { toolCallId: "ask-rpiv", answers })
+    manager.appendCustomEntry("piggy.ask-answers", { toolCallId: "ask-piggy", answers })
+    manager.appendCustomEntry("piggy.ask-answers", { toolCallId: "ask-rpiv", answers })
 
     const tools = new TranscriptProjection()
       .transcript(manager.getBranch())

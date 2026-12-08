@@ -24,7 +24,7 @@ type TranscriptPageMeta = {
   hasMore: boolean
   /** 磁盘会话的文件版本；活会话不带。 */
   version?: string
-  /** 别处正在跑回合：pig 这边只读。 */
+  /** 别处正在跑回合：piggy 这边只读。 */
   externalTurn: boolean
 }
 

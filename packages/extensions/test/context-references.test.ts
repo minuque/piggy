@@ -2,7 +2,7 @@ import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { SessionManager } from "@earendil-works/pi-coding-agent"
-import { formatContextReference, projectContextForAgent, sessionReference } from "@pig/protocol"
+import { formatContextReference, projectContextForAgent, sessionReference } from "@piggy/protocol"
 import { afterAll, describe, expect, it } from "vitest"
 import {
   createReadSessionTool,
@@ -12,7 +12,7 @@ import {
 
 type AppendMessage = Parameters<SessionManager["appendMessage"]>[0]
 
-const root = await mkdtemp(join(tmpdir(), "pig-read-session-"))
+const root = await mkdtemp(join(tmpdir(), "piggy-read-session-"))
 
 process.env.PI_CODING_AGENT_DIR = root
 
@@ -82,7 +82,7 @@ describe("read_session", () => {
 
     expect(first).toContain("Entries 1-5 of 41. nextOffset=5")
     expect(first).toContain("第 0 问 [Session: 别的会话]")
-    expect(first).not.toContain("<pig_context")
+    expect(first).not.toContain("<piggy_context")
     expect(first).toContain('→ read({"path":"a.ts"})')
     expect(first).toContain("← read")
     expect(first).not.toContain("内部思考")

@@ -7,7 +7,7 @@ import type {
   TranscriptItem,
   TranscriptProgress,
   ToolTranscriptItem,
-} from "@pig/protocol"
+} from "@piggy/protocol"
 import {
   sanitizeDetails,
   toAssistantItem,

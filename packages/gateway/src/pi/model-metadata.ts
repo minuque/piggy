@@ -1,5 +1,5 @@
 import { getSupportedThinkingLevels, type Api, type Model } from "@earendil-works/pi-ai"
-import type { ModelMetadata } from "@pig/protocol"
+import type { ModelMetadata } from "@piggy/protocol"
 
 const nonNegative = (value: number) => (Number.isFinite(value) && value > 0 ? value : 0)
 

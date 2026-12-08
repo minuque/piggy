@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { createEventBus, SessionManager } from "@earendil-works/pi-coding-agent"
-import type { ServerMessage, ServerSnapshot } from "@pig/protocol"
+import type { ServerMessage, ServerSnapshot } from "@piggy/protocol"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { WebSocket } from "ws"
 
@@ -76,13 +76,13 @@ async function connect(port: number) {
 }
 
 describe("HTTP 写操作广播服务快照", () => {
-  it("供应商配置变了：派发 pig:models:changed 给扩展，并通知 Gateway", async () => {
-    root = await mkdtemp(join(tmpdir(), "pig-snapshot-"))
+  it("供应商配置变了：派发 piggy:models:changed 给扩展，并通知 Gateway", async () => {
+    root = await mkdtemp(join(tmpdir(), "piggy-snapshot-"))
     const events = createEventBus()
     const changed: unknown[] = []
     const onCatalogChange = vi.fn()
 
-    events.on("pig:models:changed", (data) => changed.push(data))
+    events.on("piggy:models:changed", (data) => changed.push(data))
 
     const host = new PiHostService({
       agentDir: join(root, "agent"),
@@ -99,7 +99,7 @@ describe("HTTP 写操作广播服务快照", () => {
   })
 
   it("重命名、删除会话与刷新供应商都推 server_snapshot", async () => {
-    root = await mkdtemp(join(tmpdir(), "pig-snapshot-"))
+    root = await mkdtemp(join(tmpdir(), "piggy-snapshot-"))
     const cwd = join(root, "work")
     const sessionDir = join(root, "sessions")
 

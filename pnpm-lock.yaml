@@ -169,7 +169,7 @@ importers:
       '@earendil-works/pi-coding-agent':
         specifier: 1.7.0
         version: 1.7.0(@smithy/signature-v4@5.7.5)(google-auth-library@10.9.1(supports-color@7.2.0))(supports-color@7.2.0)(ws@8.23.1)(zod@3.25.76)
-      '@pig/protocol':
+      '@piggy/protocol':
         specifier: workspace:*
         version: link:packages/protocol
       '@types/node':
@@ -207,10 +207,10 @@ importers:
 
   packages/extensions:
     dependencies:
-      '@pig/environment':
+      '@piggy/environment':
         specifier: workspace:*
         version: link:../environment
-      '@pig/protocol':
+      '@piggy/protocol':
         specifier: workspace:*
         version: link:../protocol
     devDependencies:
@@ -229,13 +229,13 @@ importers:
       '@earendil-works/pi-mcp':
         specifier: 1.7.0
         version: 1.7.0
-      '@pig/environment':
+      '@piggy/environment':
         specifier: workspace:*
         version: link:../environment
-      '@pig/extensions':
+      '@piggy/extensions':
         specifier: workspace:*
         version: link:../extensions
-      '@pig/protocol':
+      '@piggy/protocol':
         specifier: workspace:*
         version: link:../protocol
       undici:

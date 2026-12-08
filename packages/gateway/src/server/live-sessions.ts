@@ -5,7 +5,7 @@ import type {
   ServerMessage,
   SessionMetadata,
   SessionSnapshot,
-} from "@pig/protocol"
+} from "@piggy/protocol"
 import {
   GatewayError,
   type SessionRuntime,

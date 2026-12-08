@@ -1,7 +1,7 @@
 {
   "@@locale": "zh-Hans",
   "runtimeNodeNotFound": "未在 PATH 或常见安装目录中找到本机 Node.js（需要 >= {version}）",
-  "runtimeGatewayEntryMissing": "未找到网关入口 desktop-entry.js，请先执行 pnpm --filter @pig/gateway build",
+  "runtimeGatewayEntryMissing": "未找到网关入口 desktop-entry.js，请先执行 pnpm --filter @piggy/gateway build",
   "runtimeNodeMissing": "未检测到本机 Node.js",
   "runtimeNodeTooOld": "需要 Node >= {required}，当前为 {current}",
   "runtimeNodeVersionUnreadable": "无法读取本机 Node.js 版本",

@@ -57,14 +57,14 @@ export function registerPiModuleLoader(
     resolve(specifier, context, nextResolve) {
       if (activeLocation && specifier.startsWith(PI_SCOPE_PREFIX)) {
         const packageAnchor = pathToFileURL(
-          join(activeLocation.packageDir, "_pig_pi_anchor_.mjs"),
+          join(activeLocation.packageDir, "_piggy_pi_anchor_.mjs"),
         ).href
 
         try {
           return nextResolve(specifier, { ...context, parentURL: packageAnchor })
         } catch {
           const nodeModulesAnchor = pathToFileURL(
-            join(activeLocation.nodeModulesDir, "_pig_pi_anchor_.mjs"),
+            join(activeLocation.nodeModulesDir, "_piggy_pi_anchor_.mjs"),
           ).href
           return nextResolve(specifier, { ...context, parentURL: nodeModulesAnchor })
         }
@@ -173,7 +173,7 @@ export async function verifyPiRuntime(
       ok: versionMatch,
       summary: versionMatch
         ? `会话格式版本 v${sessionVersion ?? EXPECTED_SESSION_VERSION}`
-        : `会话格式版本不匹配：本机 Pi 为 v${sessionVersion}，当前 pig 期望 v${EXPECTED_SESSION_VERSION}`,
+        : `会话格式版本不匹配：本机 Pi 为 v${sessionVersion}，当前 piggy 期望 v${EXPECTED_SESSION_VERSION}`,
     })
 
     if (process.platform === "win32") {

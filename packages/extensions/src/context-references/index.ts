@@ -1,5 +1,5 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent"
-import { projectContextForAgent } from "@pig/protocol/source"
+import { projectContextForAgent } from "@piggy/protocol/source"
 
 import { createReadSessionTool } from "./read-session.ts"
 

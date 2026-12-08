@@ -11,7 +11,7 @@ const stagedFile: StagedAttachment = {
   name: "note.md",
   mimeType: "text/markdown",
   size: 2,
-  path: "/tmp/pig-attachments/b1/f1-note.md",
+  path: "/tmp/piggy-attachments/b1/f1-note.md",
 }
 
 function memorySink(items: readonly StagedAttachment[] = [stagedFile]) {

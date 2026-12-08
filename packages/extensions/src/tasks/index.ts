@@ -3,8 +3,8 @@ import {
   type ExtensionContext,
   type ToolDefinition,
 } from "@earendil-works/pi-coding-agent"
-import { localEnvironment, type Environment } from "@pig/environment/source"
-import type { Task, TaskStopEvent, TasksEvent } from "@pig/protocol"
+import { localEnvironment, type Environment } from "@piggy/environment/source"
+import type { Task, TaskStopEvent, TasksEvent } from "@piggy/protocol"
 
 import { startBashTask } from "./bash.ts"
 import {

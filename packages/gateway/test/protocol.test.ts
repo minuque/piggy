@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { SessionManager } from "@earendil-works/pi-coding-agent"
-import type { ClientMessage, Command, ServerMessage, SessionSnapshot } from "@pig/protocol"
+import type { ClientMessage, Command, ServerMessage, SessionSnapshot } from "@piggy/protocol"
 import { afterEach, describe, expect, it } from "vitest"
 import { WebSocket } from "ws"
 
@@ -70,9 +70,9 @@ async function connect(port: number) {
   return { socket, hello, request, next }
 }
 
-describe("pig 协议：断线重连后会话完整恢复", () => {
+describe("piggy 协议：断线重连后会话完整恢复", () => {
   it("新连接 attach 已有会话，快照空闲可用，历史经 HTTP 完整取回，握手快照列出该会话", async () => {
-    root = await mkdtemp(join(tmpdir(), "pig-protocol-"))
+    root = await mkdtemp(join(tmpdir(), "piggy-protocol-"))
     const cwd = join(root, "work")
     const sessionDir = join(root, "sessions")
     const manager = SessionManager.create(cwd, sessionDir, { id: "s-1" })
@@ -122,7 +122,7 @@ describe("pig 协议：断线重连后会话完整恢复", () => {
   }, 15_000)
 
   it("未 attach 就发 prompt 被拒为 invalid_request，连接不断", async () => {
-    root = await mkdtemp(join(tmpdir(), "pig-protocol-"))
+    root = await mkdtemp(join(tmpdir(), "piggy-protocol-"))
     gateway = new Gateway({
       sessionDir: root,
       cwd: root,
@@ -163,7 +163,7 @@ describe("Pi 配置目录：给了 agentDir 就只读那里的模型与凭据", 
   }
 
   it("新会话用 agentDir 里的模型，不用本机默认配置目录里的", async () => {
-    root = await mkdtemp(join(tmpdir(), "pig-agent-dir-"))
+    root = await mkdtemp(join(tmpdir(), "piggy-agent-dir-"))
     process.env.PI_CODING_AGENT_DIR = join(root, "home-pi")
     await piConfig(join(root, "home-pi"), "home")
     await piConfig(join(root, "agent"), "isolated")

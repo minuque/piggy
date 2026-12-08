@@ -1,4 +1,4 @@
-import type { CustomModelInput, CustomProviderInput, ModelParamsPatch } from "@pig/protocol"
+import type { CustomModelInput, CustomProviderInput, ModelParamsPatch } from "@piggy/protocol"
 
 import { isThinkingLevel } from "./provider-view.js"
 import { ProviderServiceError } from "./provider-error.js"

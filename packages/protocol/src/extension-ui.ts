@@ -1,6 +1,6 @@
 export const ASK_TOOL = "ask_user_question"
 
-export const ASK_ANSWERS_ENTRY = "pig.ask-answers"
+export const ASK_ANSWERS_ENTRY = "piggy.ask-answers"
 
 /** ask 的结构化回答，字段照 rpiv-ask-user-question 写在工具结果 details.answers 里的格式。 */
 export interface AskAnswer {

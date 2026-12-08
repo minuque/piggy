@@ -1,4 +1,4 @@
-import type { SessionMetadata } from "@pig/protocol"
+import type { SessionMetadata } from "@piggy/protocol"
 import type { SessionEntry } from "@earendil-works/pi-coding-agent"
 
 export function firstUserMessageText(entries: readonly SessionEntry[]): string | undefined {

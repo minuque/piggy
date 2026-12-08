@@ -1,7 +1,7 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent"
-import type { TurnTiming } from "@pig/protocol"
+import type { TurnTiming } from "@piggy/protocol"
 
-const TIMING_ENTRY = "pig.turn-timing"
+const TIMING_ENTRY = "piggy.turn-timing"
 
 type Outcome = Exclude<TurnTiming["outcome"], "running">
 

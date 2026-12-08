@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto"
 import type { IncomingMessage, ServerResponse } from "node:http"
-import { PREVIEW_LINK_MESSAGE_TYPE } from "@pig/protocol"
+import { PREVIEW_LINK_MESSAGE_TYPE } from "@piggy/protocol"
 
 import { MIME, resolveFile, sendRaw, type Target } from "./fs-routes.js"
 import type { PlatformRequestDeps } from "./platform.js"

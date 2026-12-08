@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto"
 import type { ExtensionUIContext, Theme } from "@earendil-works/pi-coding-agent"
-import type { ExtensionUiDialog, ExtensionUiRequest, ExtensionUiResponse } from "@pig/protocol"
+import type { ExtensionUiDialog, ExtensionUiRequest, ExtensionUiResponse } from "@piggy/protocol"
 
 // 外部：pi 把当前主题挂在这个全局键上；RPC 模式的 ctx.ui.theme 也读它
 const THEME_KEY = Symbol.for("@earendil-works/pi-coding-agent:theme")
@@ -86,7 +86,7 @@ export class ExtensionUiBridge {
     },
     getAllThemes: () => [],
     getTheme: () => undefined,
-    setTheme: () => ({ success: false, error: "Theme switching is not supported in pig" }),
+    setTheme: () => ({ success: false, error: "Theme switching is not supported in piggy" }),
     getToolsExpanded: () => false,
     setToolsExpanded: () => {},
   } as ExtensionUIContext

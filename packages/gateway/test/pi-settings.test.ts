@@ -19,7 +19,7 @@ let temp: string
 let agentDir: string
 
 beforeEach(async () => {
-  temp = await mkdtemp(join(tmpdir(), "pig-pi-settings-"))
+  temp = await mkdtemp(join(tmpdir(), "piggy-pi-settings-"))
   agentDir = join(temp, "agent")
   await mkdir(agentDir, { recursive: true })
 })

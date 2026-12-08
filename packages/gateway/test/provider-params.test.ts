@@ -46,7 +46,7 @@ afterEach(async () => {
 })
 
 async function serviceWith(models: Record<string, unknown>) {
-  tempDir = await mkdtemp(join(tmpdir(), "pig-params-"))
+  tempDir = await mkdtemp(join(tmpdir(), "piggy-params-"))
   const agentDir = join(tempDir, "agent")
   const modelsPath = join(agentDir, "models.json")
   const settings = fakeSettings()
@@ -199,7 +199,7 @@ describe("params route", () => {
   })
 
   it("PUT 保存参数并回 { ok }", async () => {
-    tempDir = await mkdtemp(join(tmpdir(), "pig-params-route-"))
+    tempDir = await mkdtemp(join(tmpdir(), "piggy-params-route-"))
     const agentDir = join(tempDir, "agent")
 
     await mkdir(agentDir, { recursive: true })
@@ -230,7 +230,7 @@ describe("params route", () => {
 
 describe("model compactionOverride", () => {
   it("updateModelParams 写入与清空 settings.json 单模型压缩覆盖，listProviders 暴露默认值与覆盖", async () => {
-    tempDir = await mkdtemp(join(tmpdir(), "pig-compaction-override-"))
+    tempDir = await mkdtemp(join(tmpdir(), "piggy-compaction-override-"))
     const agentDir = join(tempDir, "agent")
 
     await mkdir(agentDir, { recursive: true })

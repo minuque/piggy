@@ -1,7 +1,7 @@
 import { readdir, readFile, stat } from "node:fs/promises"
 import { join } from "node:path"
 import { getAgentDir } from "@earendil-works/pi-coding-agent"
-import { writeJsonAtomic } from "../system/pig-file.js"
+import { writeJsonAtomic } from "../system/piggy-file.js"
 import { indexSessionStream, indexSessionText, type IndexedSession } from "./session-scan.js"
 
 export { indexSessionText, type IndexedSession }

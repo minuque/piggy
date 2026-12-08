@@ -14,9 +14,11 @@ import (
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
-	"github.com/pig-agent/pig/apps/desktop/locales"
-	"github.com/pig-agent/pig/apps/desktop/nativeui"
+	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui"
 )
+
+const appName = "piggy"
 
 //go:embed resources/icon.png
 var appIconPNG []byte
@@ -331,8 +333,7 @@ func (a *AppController) createNativeWindow(origin, token string) *nativeui.Workb
 }
 
 func main() {
-	migrateLegacyDataDirs()
-	name := strings.TrimSpace(os.Getenv("PIG_APP_NAME"))
+	name := strings.TrimSpace(os.Getenv("PIGGY_APP_NAME"))
 	if name == "" {
 		name = appName
 	}
@@ -373,8 +374,8 @@ func main() {
 		if !mygo.App.IsPackaged() && len(appIconPNG) > 0 {
 			_ = mygo.App.Dock.SetIcon(appIconPNG)
 		}
-		if extOrigin := strings.TrimSpace(os.Getenv("PIG_GATEWAY_URL")); extOrigin != "" {
-			controller.createNativeWindow(extOrigin, strings.TrimSpace(os.Getenv("PIG_GATEWAY_TOKEN")))
+		if extOrigin := strings.TrimSpace(os.Getenv("PIGGY_GATEWAY_URL")); extOrigin != "" {
+			controller.createNativeWindow(extOrigin, strings.TrimSpace(os.Getenv("PIGGY_GATEWAY_TOKEN")))
 			return
 		}
 		wb := controller.createNativeWindow("", "")
@@ -391,7 +392,7 @@ func main() {
 			wb.ShowOnboarding(toNativeRuntimeStatus(controller.installer.Snapshot()))
 			return
 		}
-		if os.Getenv("PIG_FORCE_SETUP") == "1" {
+		if os.Getenv("PIGGY_FORCE_SETUP") == "1" {
 			snap := controller.installer.Check()
 			wb.ShowOnboarding(toNativeRuntimeStatus(snap))
 			return

@@ -13,7 +13,7 @@ afterEach(async () => {
 })
 
 async function file(content?: string) {
-  temp = await mkdtemp(join(tmpdir(), "pig-mcp-write-"))
+  temp = await mkdtemp(join(tmpdir(), "piggy-mcp-write-"))
   const path = join(temp, ".pi", "mcp.json")
 
   if (content !== undefined) {

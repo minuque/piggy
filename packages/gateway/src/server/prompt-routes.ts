@@ -1,4 +1,4 @@
-import type { AgentConfigScope } from "@pig/protocol"
+import type { AgentConfigScope } from "@piggy/protocol"
 import {
   createPrompt,
   deletePrompt,

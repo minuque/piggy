@@ -12,13 +12,13 @@
 ## 测试
 
 - 后端单测（`packages/gateway`、`packages/protocol`、`packages/extensions`、`packages/environment`）验证本机会话持久化、协议与扩展编排，始终保留。
-- 原生端到端测试（`pnpm test:e2e`，`scripts/e2e-native/`）作为主防线：单次编译带 `e2e` 标签的原生桌面程序，在隔离 `mkdtemp` 沙箱中拉起真实 `@pig/gateway`、`SessionManager` 会话文件与 Pi 内置 `fauxProvider`，经 `mygo` 自动化协议驱动真实窗口走完引导、侧栏、流式对话与问答板、设置持久化闭环（设置 `PIG_E2E_LIVE=1` 可追加真实外部 API 冒烟）。
+- 原生端到端测试（`pnpm test:e2e`，`scripts/e2e-native/`）作为主防线：单次编译带 `e2e` 标签的原生桌面程序，在隔离 `mkdtemp` 沙箱中拉起真实 `@piggy/gateway`、`SessionManager` 会话文件与 Pi 内置 `fauxProvider`，经 `mygo` 自动化协议驱动真实窗口走完引导、侧栏、流式对话与问答板、设置持久化闭环（设置 `PIGGY_E2E_LIVE=1` 可追加真实外部 API 冒烟）。
 - Go 层只保留零 mock 守卫：`nativeui/arch_test.go`（四层依赖边界）、`nativeui/session/transcript_test.go`（纯时间线与流式状态机）、`nativeui/app_test.go`（中文 IME 组合态防误发与长会话/流式帧耗时基准）。
 
 ## gateway 与扩展
 
 - 内置扩展只用 pi 公开的 Extension API；不够用时不在 gateway 给扩展开私有接口。
-- 用户在 pi 里装的扩展默认不加载，设置页打开且 pi 里也启用才加载；`packages` 里的包 pig 不加载也不替用户安装。
+- 用户在 pi 里装的扩展默认不加载，设置页打开且 pi 里也启用才加载；`packages` 里的包 piggy 不加载也不替用户安装。
 - SDK 跟版：本机 pi 可以比仓库锁定的版本新，兼容底线是两边 `CURRENT_SESSION_VERSION` 一致。
 
 ## worktree 与架构看板

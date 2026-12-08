@@ -1,5 +1,5 @@
 import { SessionManager, type SessionEntry } from "@earendil-works/pi-coding-agent"
-import type { SessionCard, TranscriptItem } from "@pig/protocol"
+import type { SessionCard, TranscriptItem } from "@piggy/protocol"
 import type { IndexedSession } from "./session-index.js"
 import { TranscriptProjection } from "./transcript.js"
 

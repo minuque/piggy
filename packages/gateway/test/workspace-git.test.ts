@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { LocalEnvironment } from "@pig/environment"
+import { LocalEnvironment } from "@piggy/environment"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 
 import { readGit } from "../src/pi/workspace-git.js"
@@ -10,7 +10,7 @@ const env = new LocalEnvironment()
 let base: string
 
 beforeEach(async () => {
-  base = await mkdtemp(path.join(tmpdir(), "pig-git-"))
+  base = await mkdtemp(path.join(tmpdir(), "piggy-git-"))
 })
 
 afterEach(async () => {

@@ -1,7 +1,7 @@
 {
   "name": "piggy",
   "slug": "piggy",
-  "identifier": "com.pig-agent.piggy",
+  "identifier": "com.minuque.piggy",
   "icon": "resources/icon.png",
   "license": "MIT",
   "out": "build",

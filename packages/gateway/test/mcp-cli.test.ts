@@ -14,7 +14,7 @@ import { probeMcpScope, type McpTransportFactory } from "../src/pi/mcp-probe.js"
 let temp: string
 
 beforeEach(async () => {
-  temp = await mkdtemp(join(tmpdir(), "pig-mcp-cli-"))
+  temp = await mkdtemp(join(tmpdir(), "piggy-mcp-cli-"))
 })
 
 afterEach(async () => {

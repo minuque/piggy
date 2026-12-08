@@ -1,8 +1,8 @@
 import { createSandbox, launchNativeWindow } from "./harness.mjs"
 
 export async function runLiveApiSmokeScenario(binPath) {
-  if (process.env.PIG_E2E_LIVE !== "1") {
-    console.log("e2e: smoke-live-api skipped (set PIG_E2E_LIVE=1 to run)")
+  if (process.env.PIGGY_E2E_LIVE !== "1") {
+    console.log("e2e: smoke-live-api skipped (set PIGGY_E2E_LIVE=1 to run)")
     return
   }
 
@@ -11,9 +11,9 @@ export async function runLiveApiSmokeScenario(binPath) {
     await launchNativeWindow(
       binPath,
       {
-        PIG_SESSION_DIR: sandbox.sessionDir,
-        PIG_HOME: sandbox.pigHome,
-        PIG_CWD: sandbox.cwd,
+        PIGGY_SESSION_DIR: sandbox.sessionDir,
+        PIGGY_HOME: sandbox.piggyHome,
+        PIGGY_CWD: sandbox.cwd,
       },
       async (app) => {
         await app.waitForText("0 个会话", 25_000)

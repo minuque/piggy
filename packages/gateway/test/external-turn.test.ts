@@ -2,7 +2,7 @@ import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { SessionManager } from "@earendil-works/pi-coding-agent"
-import type { ClientMessage, ServerMessage, SessionTranscriptPage } from "@pig/protocol"
+import type { ClientMessage, ServerMessage, SessionTranscriptPage } from "@piggy/protocol"
 import { afterEach, describe, expect, it } from "vitest"
 import { WebSocket } from "ws"
 
@@ -44,7 +44,7 @@ afterEach(async () => {
 })
 
 async function start() {
-  root = await mkdtemp(join(tmpdir(), "pig-external-"))
+  root = await mkdtemp(join(tmpdir(), "piggy-external-"))
   const sessionDir = join(root, "sessions")
   const manager = SessionManager.create(join(root, "work"), sessionDir, { id: "s-1" })
   manager.appendModelChange("test", "test-model")

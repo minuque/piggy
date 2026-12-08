@@ -46,7 +46,7 @@ describe("WindowsDirectoryPort", () => {
   })
 
   it("pwsh 不存在时回退到 powershell.exe", async () => {
-    tempRoot = await mkdtemp(join(tmpdir(), "pig-dir-"))
+    tempRoot = await mkdtemp(join(tmpdir(), "piggy-dir-"))
     const expected = canonicalizePath(await realpath(tempRoot))
     const tried: string[] = []
     const exec: DirectoryExecFile = async (file) => {

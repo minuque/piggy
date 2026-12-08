@@ -24,7 +24,7 @@ describe("scanGraph", () => {
     )
   })
 
-  it("@pig/* 包名解析到该包 src/index.ts", () => {
+  it("@piggy/* 包名解析到该包 src/index.ts", () => {
     assert.ok(
       hasEdge(graph, "packages/gateway/src/pi/context-usage.ts", "packages/protocol/src/index.ts"),
     )

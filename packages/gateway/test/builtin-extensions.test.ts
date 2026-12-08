@@ -9,7 +9,7 @@ import {
   fauxToolCall,
   type FauxResponseStep,
 } from "@earendil-works/pi-ai/providers/faux"
-import type { Command, ServerMessage } from "@pig/protocol"
+import type { Command, ServerMessage } from "@piggy/protocol"
 import { afterAll, beforeAll, expect, it } from "vitest"
 import { WebSocket } from "ws"
 
@@ -29,7 +29,7 @@ let seq = 0
 const pending = new Map<string, (message: Response) => void>()
 
 beforeAll(async () => {
-  root = await realpath(await mkdtemp(join(tmpdir(), "pig-builtin-")))
+  root = await realpath(await mkdtemp(join(tmpdir(), "piggy-builtin-")))
   workspace = join(root, "workspace")
   sessionDir = join(root, "sessions")
   await mkdir(workspace)
@@ -94,7 +94,7 @@ async function persisted(sessionId: string) {
       entry.type === "message" && entry.message.role === "user" ? [entry] : [],
     ),
     timings: entries.flatMap((entry) =>
-      entry.type === "custom" && entry.customType === "pig.turn-timing"
+      entry.type === "custom" && entry.customType === "piggy.turn-timing"
         ? [entry.data as { userId: string; startedAt: number; outcome: string }]
         : [],
     ),

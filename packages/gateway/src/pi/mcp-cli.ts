@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto"
 import { dirname } from "node:path"
 import { fileURLToPath } from "node:url"
 import { ProjectTrustStore } from "@earendil-works/pi-coding-agent"
-import type { AgentConfigScope, LoginEvent, McpProbeReport } from "@pig/protocol"
+import type { AgentConfigScope, LoginEvent, McpProbeReport } from "@piggy/protocol"
 
 import { resolvePiCliPath } from "../system/pi-locator.js"
 import { probeMcpScope } from "./mcp-probe.js"

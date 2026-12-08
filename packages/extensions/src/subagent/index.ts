@@ -1,5 +1,5 @@
 import type { ExtensionAPI, ToolDefinition } from "@earendil-works/pi-coding-agent"
-import type { AgentTask, ModelChannels, TaskDetails } from "@pig/protocol"
+import type { AgentTask, ModelChannels, TaskDetails } from "@piggy/protocol"
 import { type AgentConfig, type AgentScope, discoverAgents } from "./agents.ts"
 import { taskConfig } from "../tasks/config.ts"
 import { registryFor } from "../tasks/registry.ts"
@@ -10,7 +10,7 @@ import {
   type StartChild,
 } from "./run.ts"
 
-const MODELS_CHANGED_CHANNEL = "pig:models:changed" satisfies keyof ModelChannels
+const MODELS_CHANGED_CHANNEL = "piggy:models:changed" satisfies keyof ModelChannels
 const MAX_TASKS = 8
 const MAX_CONCURRENCY = 4
 const RECENT_STEPS = 3

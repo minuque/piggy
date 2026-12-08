@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import type { ClientMessage, ServerMessage, SessionArchives } from "@pig/protocol"
+import type { ClientMessage, ServerMessage, SessionArchives } from "@piggy/protocol"
 import { afterEach, describe, expect, it } from "vitest"
 import { WebSocket } from "ws"
 
@@ -37,9 +37,9 @@ afterEach(async () => {
 })
 
 async function startGateway() {
-  root = await mkdtemp(join(tmpdir(), "pig-archives-"))
+  root = await mkdtemp(join(tmpdir(), "piggy-archives-"))
   const sessionDir = join(root, "sessions")
-  const pigHome = join(root, "pig-home")
+  const piggyHome = join(root, "piggy-home")
 
   await mkdir(sessionDir)
   gateway = new Gateway({
@@ -49,10 +49,10 @@ async function startGateway() {
       throw new Error("unexpected createSession")
     }) as never,
     sessionDir,
-    pigHome,
+    piggyHome,
   })
   const port = await gateway.start()
-  return { base: `http://127.0.0.1:${port}`, port, pigHome }
+  return { base: `http://127.0.0.1:${port}`, port, piggyHome }
 }
 
 function request(base: string, path: string, method = "GET", body?: unknown): Promise<Response> {
@@ -156,8 +156,8 @@ describe("session-archives 接口", () => {
   })
 
   it("PATCH 原子写入、合并归档并保留已有归档时间戳", async () => {
-    const { base, pigHome } = await startGateway()
-    const file = join(pigHome, "session-archives.json")
+    const { base, piggyHome } = await startGateway()
+    const file = join(piggyHome, "session-archives.json")
 
     await writeFile(file, JSON.stringify({ version: 1, archives: { s1: 12345 } }))
 
@@ -180,12 +180,12 @@ describe("session-archives 接口", () => {
 
     expect(saved.version).toBe(1)
     expect(saved.archives).toEqual(unarchived)
-    expect((await readdir(pigHome)).filter((name) => name.endsWith(".tmp"))).toEqual([])
+    expect((await readdir(piggyHome)).filter((name) => name.endsWith(".tmp"))).toEqual([])
   })
 
   it("非法请求返回 400 且不落盘", async () => {
-    const { base, pigHome } = await startGateway()
-    const file = join(pigHome, "session-archives.json")
+    const { base, piggyHome } = await startGateway()
+    const file = join(piggyHome, "session-archives.json")
 
     expect(
       (await request(base, "/api/v1/platform/session-archives", "PATCH", { unknown: [] })).status,
@@ -202,8 +202,8 @@ describe("session-archives 接口", () => {
   })
 
   it("损坏的 JSON 返回 409 并保留原文件", async () => {
-    const { base, pigHome } = await startGateway()
-    const file = join(pigHome, "session-archives.json")
+    const { base, piggyHome } = await startGateway()
+    const file = join(piggyHome, "session-archives.json")
     const contents = "{ broken json"
 
     await writeFile(file, contents)
@@ -218,7 +218,7 @@ describe("session-archives 接口", () => {
   })
 
   it("remove 会清掉被删除会话的归档条目且不额外建空文件", async () => {
-    root = await mkdtemp(join(tmpdir(), "pig-archives-store-"))
+    root = await mkdtemp(join(tmpdir(), "piggy-archives-store-"))
     const file = join(root, "session-archives.json")
     const store = new SessionArchivesStore(file)
 
@@ -235,7 +235,7 @@ describe("session-archives 接口", () => {
   })
 
   it("store.patch 非法入参返回 rejected Promise，且未 watch 时不开启目录监听", async () => {
-    root = await mkdtemp(join(tmpdir(), "pig-archives-store-"))
+    root = await mkdtemp(join(tmpdir(), "piggy-archives-store-"))
     const file = join(root, "session-archives.json")
     const store = new SessionArchivesStore(file)
     const rejected = store.patch({ unknown: 1 })
@@ -245,9 +245,9 @@ describe("session-archives 接口", () => {
     store.close()
   })
 
-  it("browserSecretFile 同时传入 sessionDir 与 pigHome 时优先使用 pigHome", () => {
-    expect(browserSecretFile("/tmp/sessions", "/tmp/pig-home")).toBe(
-      join("/tmp/pig-home", "browser-session-secret"),
+  it("browserSecretFile 同时传入 sessionDir 与 piggyHome 时优先使用 piggyHome", () => {
+    expect(browserSecretFile("/tmp/sessions", "/tmp/piggy-home")).toBe(
+      join("/tmp/piggy-home", "browser-session-secret"),
     )
     expect(browserSecretFile("/tmp/sessions")).toBe(join("/tmp/sessions", "browser-session-secret"))
   })
@@ -255,8 +255,8 @@ describe("session-archives 接口", () => {
 
 describe("session-archives 同步", () => {
   it("自身写入只推送一次，外部原子替换与多客户端都能实时收到更新", async () => {
-    const { base, port, pigHome } = await startGateway()
-    const file = join(pigHome, "session-archives.json")
+    const { base, port, piggyHome } = await startGateway()
+    const file = join(piggyHome, "session-archives.json")
     const first = await connect(port)
     const second = await connect(port)
     const updated = await patchArchives(base, { archive: ["s1"] })
@@ -267,7 +267,7 @@ describe("session-archives 同步", () => {
     await sleep(300)
     expect(first.take(isArchiveEvent)).toEqual([])
 
-    const temp = join(pigHome, "replace.tmp")
+    const temp = join(piggyHome, "replace.tmp")
 
     await writeFile(temp, JSON.stringify({ version: 1, archives: { s9: 999 } }))
     await rename(temp, file)

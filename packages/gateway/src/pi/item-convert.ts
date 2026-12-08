@@ -9,7 +9,7 @@ import type {
   ToolTranscriptItem,
   Usage,
   UserTranscriptItem,
-} from "@pig/protocol"
+} from "@piggy/protocol"
 
 type AgentMessage = Extract<SessionEntry, { type: "message" }>["message"]
 

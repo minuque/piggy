@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/pig-agent/pig/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 )
 
 func sessionSortTime(s gateway.SessionMetadata) int64 {

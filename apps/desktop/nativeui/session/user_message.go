@@ -55,8 +55,8 @@ const userCollapsedLines = 12
 
 var (
 	reAttachmentNote     = regexp.MustCompile(`\s*\[Attached (?:image|file|document) "([^"\n]+)" is saved at: ([^\]\n]+?)(?: \(text extracted to: [^)\n]+\))?\]`)
-	reAttachmentToken    = regexp.MustCompile(`^\[([^\[\]\n]{1,200})\]\(pig-attachment:([\w-]{1,64})\)`)
-	reAttachmentTokenAll = regexp.MustCompile(`\[([^\[\]\n]{1,200})\]\(pig-attachment:([\w-]{1,64})\)`)
+	reAttachmentToken    = regexp.MustCompile(`^\[([^\[\]\n]{1,200})\]\(piggy-attachment:([\w-]{1,64})\)`)
+	reAttachmentTokenAll = regexp.MustCompile(`\[([^\[\]\n]{1,200})\]\(piggy-attachment:([\w-]{1,64})\)`)
 	reBlockPrefix        = regexp.MustCompile(`^[ \t]*(?:(?:[-*+]|\d{1,9}[.)])[ \t]+(?:\[[ xX]\][ \t]+)?|>[ \t]?|#{1,6}[ \t]+)*$`)
 	rePathToken          = regexp.MustCompile(`^[\p{L}\p{N}_./\\~:+-]+$`)
 	reFileExt            = regexp.MustCompile(`\.[A-Za-z0-9]+$`)

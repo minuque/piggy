@@ -1,4 +1,4 @@
-import type { Task } from "@pig/protocol"
+import type { Task } from "@piggy/protocol"
 
 export interface TaskHost {
   publish(tasks: Task[]): void
@@ -87,7 +87,7 @@ export class TaskRegistry {
 }
 
 // 外部：扩展经 jiti 加载可能得到不同模块实例，登记表挂 globalThis 才能共用
-const REGISTRIES = Symbol.for("pig.tasks.registries")
+const REGISTRIES = Symbol.for("piggy.tasks.registries")
 const registries = ((globalThis as { [REGISTRIES]?: Map<string, TaskRegistry> })[REGISTRIES] ??=
   new Map())
 

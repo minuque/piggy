@@ -16,22 +16,22 @@ desktop (native Go + mygo GPU UI)
 
 ## Positioning
 
-轻量、高性能的纯桌面多会话并行工作台，完全继承本机已有的 pi 会话，界面采用 `mygo/ui` 原生 GPU 渲染，后端通过 `@pig/gateway` 直连本机 Pi agent SDK。它不重新实现 agent，也不内置工具集：把 Pi 的能力原样接到界面上，额外只做编排与会话管理。
+轻量、高性能的纯桌面多会话并行工作台，完全继承本机已有的 pi 会话，界面采用 `mygo/ui` 原生 GPU 渲染，后端通过 `@piggy/gateway` 直连本机 Pi agent SDK。它不重新实现 agent，也不内置工具集：把 Pi 的能力原样接到界面上，额外只做编排与会话管理。
 
 ## Operating Context
 
 - 纯桌面端。Go + `mygo/ui` 原生 GPU 窗口（Windows Direct3D 11、macOS Metal、Linux OpenGL），不提供浏览器自托管模式。
 - 所有状态留在本机：会话、`~/.pi/agent/auth.json` 凭据、`models.json`、skills 与 extensions 与 pi CLI 共用，换到 GUI 不用重新配置。
-- 原生前端经 `@pig/gateway` 回环接口连 Pi agent，不走云端。
+- 原生前端经 `@piggy/gateway` 回环接口连 Pi agent，不走云端。
 - 按工作目录把会话分成项目，跨项目来回切是常态。
 
 ## Constraints
 
-- 界面拿不到的事实先补 `@pig/protocol` 与 gateway，不在前端造数据。
+- 界面拿不到的事实先补 `@piggy/protocol` 与 gateway，不在前端造数据。
 
 ## Brand Commitments
 
-- 名称 `pig`，MIT 许可。
+- 名称 `piggy`，MIT 许可。
 
 ## Product Principles
 

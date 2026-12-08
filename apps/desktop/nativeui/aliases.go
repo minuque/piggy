@@ -1,9 +1,9 @@
 package nativeui
 
 import (
-	"github.com/pig-agent/pig/apps/desktop/nativeui/gateway"
-	"github.com/pig-agent/pig/apps/desktop/nativeui/onboarding"
-	"github.com/pig-agent/pig/apps/desktop/nativeui/settings"
+	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/onboarding"
+	"github.com/minuque/piggy/apps/desktop/nativeui/settings"
 )
 
 type GatewayClient = gateway.GatewayClient

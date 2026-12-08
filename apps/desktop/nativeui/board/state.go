@@ -4,8 +4,8 @@ import (
 	"fmt"
 
 	"github.com/egoist/mygo/ui"
-	"github.com/pig-agent/pig/apps/desktop/nativeui/gateway"
-	"github.com/pig-agent/pig/apps/desktop/nativeui/session"
+	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 )
 
 type ActiveSnapshot struct {

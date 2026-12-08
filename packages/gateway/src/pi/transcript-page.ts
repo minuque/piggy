@@ -4,7 +4,7 @@ import type {
   ToolTranscriptItem,
   TranscriptItem,
   TranscriptProgress,
-} from "@pig/protocol"
+} from "@piggy/protocol"
 
 export const LIGHT_TOOL_TEXT = 4_000
 export const LIGHT_TOOL_INPUT_TEXT = 16_000

@@ -1,15 +1,15 @@
 import { randomUUID } from "node:crypto"
 import { mkdir, rename, rm, writeFile } from "node:fs/promises"
 import { dirname, join } from "node:path"
-import { defaultPigHome } from "@pig/environment"
+import { defaultPiggyHome } from "@piggy/environment"
 
 const RENAME_ATTEMPTS = 4
 
-export function pigHomeFile(filename: string, sessionDir?: string, pigHome?: string): string {
-  if (pigHome) return join(pigHome, filename)
+export function piggyHomeFile(filename: string, sessionDir?: string, piggyHome?: string): string {
+  if (piggyHome) return join(piggyHome, filename)
 
   if (sessionDir) return join(sessionDir, filename)
-  return join(defaultPigHome(), filename)
+  return join(defaultPiggyHome(), filename)
 }
 
 async function renameAside(from: string, to: string): Promise<void> {

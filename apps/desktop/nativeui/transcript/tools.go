@@ -11,9 +11,9 @@ import (
 	"github.com/egoist/mygo/plugins/loading"
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-	"github.com/pig-agent/pig/apps/desktop/locales"
-	"github.com/pig-agent/pig/apps/desktop/nativeui/session"
-	"github.com/pig-agent/pig/apps/desktop/nativeui/theme"
+	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/session"
+	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
 var (

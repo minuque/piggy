@@ -6,7 +6,7 @@ import { classifyTouched } from "./scope.mjs"
 describe("classifyTouched", () => {
   it("只映射脏文件所属包", () => {
     const scope = classifyTouched(["packages/extensions/src/ask/index.ts"])
-    assert.deepEqual(scope.packages, ["@pig/extensions"])
+    assert.deepEqual(scope.packages, ["@piggy/extensions"])
     assert.equal(scope.escalate, false)
     assert.deepEqual(scope.lintFiles, ["packages/extensions/src/ask/index.ts"])
   })
@@ -20,7 +20,7 @@ describe("classifyTouched", () => {
 
   it("删除的包内路径仍映射到所属包", () => {
     const scope = classifyTouched(["packages/extensions/src/gone.ts"])
-    assert.deepEqual(scope.packages, ["@pig/extensions"])
+    assert.deepEqual(scope.packages, ["@piggy/extensions"])
     assert.deepEqual(scope.lintFiles, ["packages/extensions/src/gone.ts"])
     assert.deepEqual(scope.formatFiles, ["packages/extensions/src/gone.ts"])
   })
@@ -33,13 +33,13 @@ describe("classifyTouched", () => {
 
   it("改上游包连带检查依赖它的包", () => {
     assert.deepEqual(classifyTouched(["packages/gateway/src/index.ts"]).packages, [
-      "@pig/gateway",
-      "@pig/desktop",
+      "@piggy/gateway",
+      "@piggy/desktop",
     ])
     assert.deepEqual(classifyTouched(["packages/protocol/src/wire.ts"]).packages, [
-      "@pig/protocol",
-      "@pig/gateway",
-      "@pig/desktop",
+      "@piggy/protocol",
+      "@piggy/gateway",
+      "@piggy/desktop",
     ])
   })
 })

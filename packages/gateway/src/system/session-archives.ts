@@ -1,8 +1,8 @@
 import { watch, type FSWatcher } from "node:fs"
 import { mkdir, readFile } from "node:fs/promises"
 import { basename, dirname } from "node:path"
-import type { SessionArchives } from "@pig/protocol"
-import { pigHomeFile, writeJsonAtomic } from "./pig-file.js"
+import type { SessionArchives } from "@piggy/protocol"
+import { piggyHomeFile, writeJsonAtomic } from "./piggy-file.js"
 
 const DEBOUNCE_MS = 80
 
@@ -14,8 +14,8 @@ export class SessionArchivesCorruptedError extends Error {
   }
 }
 
-export function sessionArchivesFile(sessionDir?: string, pigHome?: string): string {
-  return pigHomeFile("session-archives.json", sessionDir, pigHome)
+export function sessionArchivesFile(sessionDir?: string, piggyHome?: string): string {
+  return piggyHomeFile("session-archives.json", sessionDir, piggyHome)
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

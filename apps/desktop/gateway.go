@@ -14,10 +14,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/pig-agent/pig/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/locales"
 )
 
-const ipcPrefix = "__PIG_IPC__:"
+const ipcPrefix = "__PIGGY_IPC__:"
 const preferredGatewayPort = 41739
 
 type childIPCMessage struct {
@@ -77,7 +77,7 @@ func startGatewayProcess(
 ) (*GatewayProcess, error) {
 	args := []string{paths.GatewayEntry}
 	port := preferredGatewayPort
-	if envPort := strings.TrimSpace(os.Getenv("PIG_GATEWAY_PORT")); envPort != "" {
+	if envPort := strings.TrimSpace(os.Getenv("PIGGY_GATEWAY_PORT")); envPort != "" {
 		if parsed, err := strconv.Atoi(envPort); err == nil && parsed >= 0 {
 			port = parsed
 		}

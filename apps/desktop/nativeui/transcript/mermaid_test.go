@@ -9,8 +9,8 @@ import (
 
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown"
-	"github.com/pig-agent/pig/apps/desktop/nativeui/session"
-	"github.com/pig-agent/pig/apps/desktop/nativeui/theme"
+	"github.com/minuque/piggy/apps/desktop/nativeui/session"
+	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
 func TestRenderMermaidCommonDiagramsAndTheme(t *testing.T) {
@@ -83,7 +83,7 @@ func TestRenderMermaidCommonDiagramsAndTheme(t *testing.T) {
 		{
 			name: "mindmap",
 			src: `mindmap
-	root((Pig))
+	root((Piggy))
 		桌面端
 			mygo
 			pele-go

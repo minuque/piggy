@@ -29,7 +29,7 @@ export async function exportSessionFile(
   format: ExportFormat,
   options: { agentDir: string; runtime: () => Promise<Runtime> },
 ): Promise<ExportedSession> {
-  const filename = `pig-session-${sessionId.replace(/[^\w.-]/g, "_")}.${format}`
+  const filename = `piggy-session-${sessionId.replace(/[^\w.-]/g, "_")}.${format}`
 
   if (format === "jsonl") {
     const manager = SessionManager.open(path)
@@ -43,7 +43,7 @@ export async function exportSessionFile(
     }
   }
 
-  const dir = await mkdtemp(join(tmpdir(), "pig-export-"))
+  const dir = await mkdtemp(join(tmpdir(), "piggy-export-"))
   let session: AgentSession | undefined
 
   try {

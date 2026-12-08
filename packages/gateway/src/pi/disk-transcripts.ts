@@ -1,6 +1,6 @@
 import { stat } from "node:fs/promises"
 import { SessionManager } from "@earendil-works/pi-coding-agent"
-import type { TranscriptItem, TurnTiming } from "@pig/protocol"
+import type { TranscriptItem, TurnTiming } from "@piggy/protocol"
 import { TranscriptProjection } from "./transcript.js"
 import { readTurnTimings } from "./turn-timing.js"
 import { isTurnUnfinished } from "./turn-state.js"

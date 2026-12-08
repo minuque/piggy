@@ -9,7 +9,7 @@ import {
   SessionManager,
   type EventBus,
 } from "@earendil-works/pi-coding-agent"
-import { defaultTaskLogRoot } from "@pig/environment"
+import { defaultTaskLogRoot } from "@piggy/environment"
 import type {
   ComposerCommand,
   ContextPreviewKey,
@@ -20,7 +20,7 @@ import type {
   SessionCard,
   SessionMetadata,
   TranscriptItem,
-} from "@pig/protocol"
+} from "@piggy/protocol"
 import { GatewayError, SessionBusyError, SessionNotFoundError } from "./runtime-types.js"
 import type {
   CreateSessionOptions,
@@ -30,7 +30,7 @@ import type {
 } from "./runtime-types.js"
 import { canonicalizePath } from "../system/directory.js"
 import { ExtensionAllowlist, extensionKey } from "../system/extension-allowlist.js"
-import { pigHomeFile } from "../system/pig-file.js"
+import { piggyHomeFile } from "../system/piggy-file.js"
 import { loadAuthorizedWorkspaces, saveAuthorizedWorkspaces } from "./authorized-workspaces.js"
 import { AttachmentStore } from "./attachments.js"
 import { selectComposerPrompts } from "./composer-commands.js"
@@ -54,11 +54,11 @@ export type Runtime = Awaited<ReturnType<typeof ModelRuntime.create>>
 
 type SessionFactory = typeof createAgentSession
 
-const MODELS_CHANGED_CHANNEL = "pig:models:changed" satisfies keyof ModelChannels
+const MODELS_CHANGED_CHANNEL = "piggy:models:changed" satisfies keyof ModelChannels
 
 export interface PiHostServiceOptions {
   sessionDir?: string
-  pigHome?: string
+  piggyHome?: string
   cwd?: string
   attachmentRootDir?: string
   agentDir?: string
@@ -95,9 +95,11 @@ export class PiHostService implements SessionService {
 
   constructor(private readonly options: PiHostServiceOptions = {}) {
     this.sessionIndex = new SessionIndex(options.sessionDir, {
-      cacheFile: pigHomeFile("session-index-cache.json", options.sessionDir, options.pigHome),
+      cacheFile: piggyHomeFile("session-index-cache.json", options.sessionDir, options.piggyHome),
     })
-    this.workspaceGit = new WorkspaceGitStore(workspaceGitFile(options.sessionDir, options.pigHome))
+    this.workspaceGit = new WorkspaceGitStore(
+      workspaceGitFile(options.sessionDir, options.piggyHome),
+    )
     this.events = options.events ?? createEventBus()
     this.agentDir = options.agentDir ?? getAgentDir()
     this.mcpCli = new McpCli({
@@ -106,7 +108,7 @@ export class PiHostService implements SessionService {
         (await (await this.modelRuntime()).getAuth(provider).catch(() => undefined))?.auth.apiKey,
     })
     this.extensionAllowlist = new ExtensionAllowlist(
-      pigHomeFile("extensions.json", options.sessionDir, options.pigHome),
+      piggyHomeFile("extensions.json", options.sessionDir, options.piggyHome),
     )
     this.resources = new WorkspaceResources(
       {
@@ -188,16 +190,18 @@ export class PiHostService implements SessionService {
     const key = canonicalizePath(cwd)
     const authorized = await (this.authorizedLoad ??= loadAuthorizedWorkspaces(
       this.options.sessionDir,
-      this.options.pigHome,
+      this.options.piggyHome,
     ).then((paths) => new Set(paths)))
 
     if (authorized.has(key)) return
     authorized.add(key)
     this.knownWorkspaces.add(key)
 
-    await saveAuthorizedWorkspaces(this.options.sessionDir, authorized, this.options.pigHome).catch(
-      () => undefined,
-    )
+    await saveAuthorizedWorkspaces(
+      this.options.sessionDir,
+      authorized,
+      this.options.piggyHome,
+    ).catch(() => undefined)
   }
 
   async isKnownWorkspace(cwd: string): Promise<boolean> {
@@ -207,7 +211,7 @@ export class PiHostService implements SessionService {
 
     const authorized = await (this.authorizedLoad ??= loadAuthorizedWorkspaces(
       this.options.sessionDir,
-      this.options.pigHome,
+      this.options.piggyHome,
     ).then((paths) => new Set(paths)))
 
     if (authorized.has(key)) {

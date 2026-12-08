@@ -46,13 +46,13 @@ func (msgs Messages) RuntimeNodeNotFound(version string) string {
 	return Catalog.Format(msgs.locale, "runtimeNodeNotFound", map[string]any{"version": version})
 }
 
-// RuntimeGatewayEntryMissing says "Gateway entry desktop-entry.js was not found. Run pnpm --filter @pig/gateway build first"
+// RuntimeGatewayEntryMissing says "Gateway entry desktop-entry.js was not found. Run pnpm --filter @piggy/gateway build first"
 // in the language the app shows.
 func RuntimeGatewayEntryMissing() string {
 	return i18n.Say(func(l string) string { return In(l).RuntimeGatewayEntryMissing() })
 }
 
-// RuntimeGatewayEntryMissing says "Gateway entry desktop-entry.js was not found. Run pnpm --filter @pig/gateway build first"
+// RuntimeGatewayEntryMissing says "Gateway entry desktop-entry.js was not found. Run pnpm --filter @piggy/gateway build first"
 // in the language of msgs.
 func (msgs Messages) RuntimeGatewayEntryMissing() string {
 	return Catalog.Format(msgs.locale, "runtimeGatewayEntryMissing", nil)

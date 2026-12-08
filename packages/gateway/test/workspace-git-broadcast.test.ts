@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { SessionManager } from "@earendil-works/pi-coding-agent"
-import type { ServerMessage } from "@pig/protocol"
+import type { ServerMessage } from "@piggy/protocol"
 import { afterEach, describe, expect, it } from "vitest"
 import { WebSocket } from "ws"
 
@@ -59,17 +59,17 @@ async function connect(port: number) {
 
 describe("git 状态随快照下发、变化时推送", () => {
   it("hello 快照带上次落盘的分支；终端切分支后推 workspace_git_changed", async () => {
-    root = await mkdtemp(join(tmpdir(), "pig-git-push-"))
+    root = await mkdtemp(join(tmpdir(), "piggy-git-push-"))
     const cwd = join(root, "work")
     const sessionDir = join(root, "sessions")
-    const pigHome = join(root, "pig-home")
+    const piggyHome = join(root, "piggy-home")
     const key = canonicalizePath(cwd)
 
     await mkdir(join(cwd, ".git"), { recursive: true })
     await writeFile(join(cwd, ".git", "HEAD"), "ref: refs/heads/main\n")
-    await mkdir(pigHome, { recursive: true })
+    await mkdir(piggyHome, { recursive: true })
     await writeFile(
-      join(pigHome, "workspace-git.json"),
+      join(piggyHome, "workspace-git.json"),
       JSON.stringify({
         version: 1,
         workspaces: { [key]: { branch: "main", detached: false, worktree: false } },
@@ -82,7 +82,7 @@ describe("git 状态随快照下发、变化时推送", () => {
     })
     gateway = new Gateway({
       sessionDir,
-      pigHome,
+      piggyHome,
       cwd,
       agentDir: join(root, "agent"),
       createRuntime: async () => runtime as never,

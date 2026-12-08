@@ -26,7 +26,7 @@ func TestCompareNodeSemver(t *testing.T) {
 }
 
 func TestParseChildIPCLine(t *testing.T) {
-	msg, ok := parseChildIPCLine(`__PIG_IPC__:{"type":"ready","port":41739,"launchToken":"tok","piVersion":"1.8.0"}`)
+	msg, ok := parseChildIPCLine(`__PIGGY_IPC__:{"type":"ready","port":41739,"launchToken":"tok","piVersion":"1.8.0"}`)
 	if !ok {
 		t.Fatal("expected IPC line to parse")
 	}

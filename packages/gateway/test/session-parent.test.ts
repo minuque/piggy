@@ -25,7 +25,7 @@ function header(id: string, cwd: string, at: string, parentSession?: string): st
 
 describe("会话列表里的分叉关系", () => {
   it("子会话文件头里的 parentSession 路径映射成父会话 id", async () => {
-    root = await mkdtemp(join(tmpdir(), "pig-fork-"))
+    root = await mkdtemp(join(tmpdir(), "piggy-fork-"))
     const dir = join(root, "sessions")
     const cwd = join(root, "w")
     await mkdir(dir, { recursive: true })

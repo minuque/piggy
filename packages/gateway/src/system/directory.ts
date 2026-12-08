@@ -2,7 +2,7 @@ import { execFile } from "node:child_process"
 import { realpath } from "node:fs/promises"
 import { resolve } from "node:path"
 import { promisify } from "node:util"
-import { canonicalizeWorkspacePath } from "@pig/protocol"
+import { canonicalizeWorkspacePath } from "@piggy/protocol"
 
 const execFileAsync = promisify(execFile)
 const PICKER_TIMEOUT_MS = 60_000

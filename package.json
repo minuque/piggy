@@ -1,5 +1,5 @@
 {
-  "name": "pig",
+  "name": "piggy",
   "version": "0.2.0",
   "private": true,
   "license": "MIT",
@@ -10,13 +10,13 @@
   },
   "scripts": {
     "dev": "pnpm dev:desktop",
-    "dev:desktop": "pnpm --filter @pig/desktop dev",
-    "build:desktop": "pnpm --filter @pig/desktop build",
+    "dev:desktop": "pnpm --filter @piggy/desktop dev",
+    "build:desktop": "pnpm --filter @piggy/desktop build",
     "release:bump": "node scripts/release-bump.mjs",
     "release:win": "node scripts/release-win.mjs",
     "release:publish": "node scripts/publish-win.mjs",
-    "test": "vitest run && pnpm --filter @pig/desktop test && node --test \"scripts/**/*.test.mjs\"",
-    "test:platform": "vitest run --project @pig/gateway --project @pig/environment --project @pig/extensions --project @pig/protocol && pnpm --filter @pig/desktop test && node --test \"scripts/**/*.test.mjs\"",
+    "test": "vitest run && pnpm --filter @piggy/desktop test && node --test \"scripts/**/*.test.mjs\"",
+    "test:platform": "vitest run --project @piggy/gateway --project @piggy/environment --project @piggy/extensions --project @piggy/protocol && pnpm --filter @piggy/desktop test && node --test \"scripts/**/*.test.mjs\"",
     "test:e2e": "node scripts/e2e-native.mjs",
     "fix": "oxfmt . && oxlint --fix .",
     "check": "node scripts/check/check.mjs",
@@ -27,7 +27,7 @@
   },
   "devDependencies": {
     "@earendil-works/pi-coding-agent": "1.7.0",
-    "@pig/protocol": "workspace:*",
+    "@piggy/protocol": "workspace:*",
     "@types/node": "24.19.4",
     "husky": "9.1.7",
     "lint-staged": "17.6.3",

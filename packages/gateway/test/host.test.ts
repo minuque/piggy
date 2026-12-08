@@ -40,8 +40,8 @@ const idleRuntime = {
 }
 
 async function startGateway(options?: ConstructorParameters<typeof Gateway>[0]) {
-  sessionDir = await mkdtemp(join(tmpdir(), "pig-host-"))
-  attachmentRootDir = await mkdtemp(join(tmpdir(), "pig-attach-"))
+  sessionDir = await mkdtemp(join(tmpdir(), "piggy-host-"))
+  attachmentRootDir = await mkdtemp(join(tmpdir(), "piggy-attach-"))
   gateway = new Gateway({
     platformPort: directoryPort,
     createRuntime: async () => idleRuntime as never,
@@ -120,7 +120,7 @@ describe("thin host HTTP shell", () => {
     const bearer = gateway?.authorizationHeader() ?? ""
     const shellHeaders = {
       authorization: bearer,
-      origin: "pig://app",
+      origin: "piggy://app",
       "sec-fetch-site": "cross-site",
     }
 
@@ -242,8 +242,8 @@ describe("thin host WebSocket", () => {
 
   it("文件搜索只放行选过的目录，warm 不能自行授权", async () => {
     const base = await startGateway()
-    const picked = await mkdtemp(join(tmpdir(), "pig-picked-"))
-    const stranger = await mkdtemp(join(tmpdir(), "pig-stranger-"))
+    const picked = await mkdtemp(join(tmpdir(), "piggy-picked-"))
+    const stranger = await mkdtemp(join(tmpdir(), "piggy-stranger-"))
 
     try {
       selectedDirectory = picked

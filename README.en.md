@@ -12,7 +12,7 @@
 
 **[简体中文](README.md)** · English
 
-A local native desktop workbench for Pi agent. The UI renders directly on the GPU with `mygo/ui` (Direct3D 11 / Metal / OpenGL), while `@pig/gateway` bridges local Pi CLI sessions and extensions.
+A local native desktop workbench for Pi agent. The UI renders directly on the GPU with `mygo/ui` (Direct3D 11 / Metal / OpenGL), while `@piggy/gateway` bridges local Pi CLI sessions and extensions.
 
 > Early stage: directories, interfaces and UI are still changing fast and may break at any time. Do not depend on it yet.
 

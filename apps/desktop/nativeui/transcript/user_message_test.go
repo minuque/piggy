@@ -14,9 +14,9 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
-	"github.com/pig-agent/pig/apps/desktop/nativeui/gateway"
-	"github.com/pig-agent/pig/apps/desktop/nativeui/session"
-	"github.com/pig-agent/pig/apps/desktop/nativeui/theme"
+	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/session"
+	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
 func makeTestPNGBase64(t *testing.T, w, h int, c color.RGBA) string {

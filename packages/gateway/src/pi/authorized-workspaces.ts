@@ -1,18 +1,18 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { dirname } from "node:path"
-import { pigHomeFile } from "../system/pig-file.js"
+import { piggyHomeFile } from "../system/piggy-file.js"
 
-function authorizedWorkspacesFile(sessionDir?: string, pigHome?: string): string {
-  return pigHomeFile("authorized-workspaces.json", sessionDir, pigHome)
+function authorizedWorkspacesFile(sessionDir?: string, piggyHome?: string): string {
+  return piggyHomeFile("authorized-workspaces.json", sessionDir, piggyHome)
 }
 
 export async function loadAuthorizedWorkspaces(
   sessionDir?: string,
-  pigHome?: string,
+  piggyHome?: string,
 ): Promise<string[]> {
   try {
     const parsed: unknown = JSON.parse(
-      await readFile(authorizedWorkspacesFile(sessionDir, pigHome), "utf-8"),
+      await readFile(authorizedWorkspacesFile(sessionDir, piggyHome), "utf-8"),
     )
 
     if (!Array.isArray(parsed)) return []
@@ -25,9 +25,9 @@ export async function loadAuthorizedWorkspaces(
 export async function saveAuthorizedWorkspaces(
   sessionDir: string | undefined,
   paths: Set<string>,
-  pigHome?: string,
+  piggyHome?: string,
 ) {
-  const file = authorizedWorkspacesFile(sessionDir, pigHome)
+  const file = authorizedWorkspacesFile(sessionDir, piggyHome)
 
   await mkdir(dirname(file), { recursive: true })
   await writeFile(file, JSON.stringify([...paths]), "utf-8")

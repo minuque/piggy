@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto"
-import type { LoginPrompt } from "@pig/protocol"
+import type { LoginPrompt } from "@piggy/protocol"
 
 import { ProviderServiceError } from "./provider-error.js"
 import { errorText } from "./provider-config.js"

@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname } from "node:path"
 import { isMcpServerOverride } from "@earendil-works/pi-mcp"
-import type { McpExposure } from "@pig/protocol"
+import type { McpExposure } from "@piggy/protocol"
 
 type Entry = Record<string, unknown>
 

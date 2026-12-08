@@ -14,9 +14,9 @@ import type {
   PromptFileView,
   PromptScopeView,
   PromptTemplateView,
-} from "@pig/protocol"
+} from "@piggy/protocol"
 
-import { writeTextAtomic } from "../system/pig-file.js"
+import { writeTextAtomic } from "../system/piggy-file.js"
 import { PiSettingsError } from "./pi-settings.js"
 import { settingsWithoutPackages } from "./resource-loader.js"
 

@@ -18,7 +18,7 @@ afterEach(async () => {
 })
 
 async function setup() {
-  temp = await mkdtemp(join(tmpdir(), "pig-resources-"))
+  temp = await mkdtemp(join(tmpdir(), "piggy-resources-"))
   const agentDir = join(temp, "agent")
   const workspace = join(temp, "ws")
 

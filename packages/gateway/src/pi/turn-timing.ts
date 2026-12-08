@@ -1,7 +1,7 @@
 import type { SessionEntry } from "@earendil-works/pi-coding-agent"
-import type { TurnTiming } from "@pig/protocol"
+import type { TurnTiming } from "@piggy/protocol"
 
-const CUSTOM_TYPE = "pig.turn-timing"
+const CUSTOM_TYPE = "piggy.turn-timing"
 
 function parseTiming(data: unknown): TurnTiming | undefined {
   if (

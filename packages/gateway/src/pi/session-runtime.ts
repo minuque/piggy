@@ -14,8 +14,8 @@ import type {
   SystemTranscriptItem,
   ThinkingLevel,
   TranscriptProgress,
-} from "@pig/protocol"
-import { ASK_ANSWERS_ENTRY, ASK_TOOL } from "@pig/protocol"
+} from "@piggy/protocol"
+import { ASK_ANSWERS_ENTRY, ASK_TOOL } from "@piggy/protocol"
 import {
   GatewayError,
   SessionBusyError,
@@ -44,8 +44,8 @@ const SNAPSHOT_SKIP_EVENTS = new Set([
   "tool_execution_update",
   "bash_execution_update",
 ])
-const TASKS_CHANNEL = "pig:tasks" satisfies keyof TaskChannels
-const TASK_STOP_CHANNEL = "pig:tasks:stop" satisfies keyof TaskChannels
+const TASKS_CHANNEL = "piggy:tasks" satisfies keyof TaskChannels
+const TASK_STOP_CHANNEL = "piggy:tasks:stop" satisfies keyof TaskChannels
 const PROGRESS_COALESCE_MS = 16
 
 type StreamingProgress = Extract<TranscriptProgress, { type: "item_updated" | "assistant_delta" }>

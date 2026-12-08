@@ -45,7 +45,7 @@ function seed(sessionDir: string, id: string, cwd: string, prompt: string, at: n
 
 describe("会话索引：侧栏元数据与 pi 自己的列表一致", () => {
   it("id、目录、首句名与最近活动时间同 SessionManager.listAll，改名后列表跟上", async () => {
-    root = await mkdtemp(join(tmpdir(), "pig-index-"))
+    root = await mkdtemp(join(tmpdir(), "piggy-index-"))
     const dir = join(root, "sessions")
     seed(dir, "a", join(root, "w1"), "第一个会话的提问", 1_000_000)
     const b = seed(dir, "b", join(root, "w2"), "第二个", 2_000_000)
@@ -71,7 +71,7 @@ describe("会话索引：侧栏元数据与 pi 自己的列表一致", () => {
   })
 
   it("subagent 开的子会话标记出来，侧栏不列", async () => {
-    root = await mkdtemp(join(tmpdir(), "pig-index-"))
+    root = await mkdtemp(join(tmpdir(), "piggy-index-"))
     const dir = join(root, "sessions")
     seed(dir, "parent", join(root, "w"), "主会话", 1_000_000)
 
@@ -80,7 +80,7 @@ describe("会话索引：侧栏元数据与 pi 自己的列表一致", () => {
       parentSession: "parent.jsonl",
     })
 
-    child.appendCustomEntry("pig.subagent", { agent: "scout" })
+    child.appendCustomEntry("piggy.subagent", { agent: "scout" })
     child.appendMessage({ role: "user", content: "子任务", timestamp: 1_000_500 })
     child.appendMessage(assistant("好", 1_000_600))
 
@@ -90,7 +90,7 @@ describe("会话索引：侧栏元数据与 pi 自己的列表一致", () => {
   })
 
   it("分支切换、模型与工具统计与 SessionManager 分支一致，并持久化缓存到磁盘", async () => {
-    root = await mkdtemp(join(tmpdir(), "pig-index-"))
+    root = await mkdtemp(join(tmpdir(), "piggy-index-"))
     const dir = join(root, "sessions")
     const cacheFile = join(root, "cache", "session-index.json")
     const manager = SessionManager.create(join(root, "w"), dir, { id: "branched" })

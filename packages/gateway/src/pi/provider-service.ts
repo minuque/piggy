@@ -10,7 +10,7 @@ import type {
   ProviderListResponse,
   ProviderTestResult,
   ThinkingLevel,
-} from "@pig/protocol"
+} from "@piggy/protocol"
 
 import { toModelMetadata } from "./model-metadata.js"
 import { ModelsConfigError, ProviderConfigStore } from "./models-config.js"

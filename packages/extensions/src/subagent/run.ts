@@ -13,7 +13,7 @@ import { join, resolve } from "node:path"
 
 import type { AgentConfig } from "./agents.ts"
 
-export const SUBAGENT_ENTRY = "pig.subagent"
+export const SUBAGENT_ENTRY = "piggy.subagent"
 
 type Model = NonNullable<Parameters<typeof createAgentSession>[0]>["model"]
 

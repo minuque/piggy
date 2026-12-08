@@ -3,7 +3,7 @@ import type { FSWatcher, WatchListener } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { SessionManager } from "@earendil-works/pi-coding-agent"
-import type { ClientMessage, Command, ServerMessage } from "@pig/protocol"
+import type { ClientMessage, Command, ServerMessage } from "@piggy/protocol"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { WebSocket } from "ws"
 
@@ -194,9 +194,9 @@ describe("会话文件监听：按需开关", () => {
   })
 })
 
-describe("pig 协议：watch_session 跟随外部追加", () => {
+describe("piggy 协议：watch_session 跟随外部追加", () => {
   async function start() {
-    root = await mkdtemp(join(tmpdir(), "pig-watch-protocol-"))
+    root = await mkdtemp(join(tmpdir(), "piggy-watch-protocol-"))
     const sessionDir = join(root, "sessions")
     const manager = SessionManager.create(join(root, "work"), sessionDir, { id: "s-1" })
 

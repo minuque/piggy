@@ -1,6 +1,6 @@
 import type { ExtensionAPI, ToolDefinition } from "@earendil-works/pi-coding-agent"
 
-import { ASK_TOOL } from "@pig/protocol/source"
+import { ASK_TOOL } from "@piggy/protocol/source"
 
 export { ASK_TOOL }
 

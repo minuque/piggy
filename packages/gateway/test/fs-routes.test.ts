@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { LocalEnvironment } from "@pig/environment"
+import { LocalEnvironment } from "@piggy/environment"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import Gateway from "../src/index.js"
@@ -13,9 +13,9 @@ let outside: string
 let base: string
 
 beforeEach(async () => {
-  sessionDir = await mkdtemp(join(tmpdir(), "pig-fs-session-"))
-  workspace = await mkdtemp(join(tmpdir(), "pig-fs-ws-"))
-  outside = await mkdtemp(join(tmpdir(), "pig-fs-outside-"))
+  sessionDir = await mkdtemp(join(tmpdir(), "piggy-fs-session-"))
+  workspace = await mkdtemp(join(tmpdir(), "piggy-fs-ws-"))
+  outside = await mkdtemp(join(tmpdir(), "piggy-fs-outside-"))
   await mkdir(join(workspace, "src"))
   await writeFile(join(workspace, "src", "main.ts"), "export const answer = 42\n")
   await writeFile(join(workspace, "logo.bin"), Buffer.from([0x89, 0x50, 0x00, 0x01, 0x02, 0x03]))
@@ -258,7 +258,7 @@ describe("HTML 预览的令牌地址", () => {
     expect(page.headers.get("content-type")).toBe("text/html; charset=utf-8")
     expect(page.headers.get("content-security-policy")).toBe("sandbox allow-scripts")
     expect(page.headers.get("referrer-policy")).toBe("no-referrer")
-    expect(await page.text()).toContain("pig-preview-link")
+    expect(await page.text()).toContain("piggy-preview-link")
 
     const asset = await fetch(`${base}/api/v1/preview/${value}/site/app.js`)
 

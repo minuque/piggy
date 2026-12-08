@@ -1,13 +1,13 @@
-export const CONTEXT_REFERENCE_MIME = "application/x-pig-context"
+export const CONTEXT_REFERENCE_MIME = "application/x-piggy-context"
 export const READ_SESSION_TOOL = "read_session"
 export const CONTEXT_LABEL_MAX = 200
 export const REPLY_QUOTE_MAX = 8_000
 export const REPLY_COMMENT_MAX = 4_000
 const REPLY_LABEL_MAX = 48
-const HREF_PREFIX = "pig-context://v1/"
+const HREF_PREFIX = "piggy-context://v1/"
 const ID = /^[A-Za-z0-9_.:-]{1,128}$/
-const LINK = /\[([^[\]\n]{0,512})\]\((pig-context:\/\/v1\/[^\s)]+)\)/gy
-const ENVELOPE_TAG = "pig_context"
+const LINK = /\[([^[\]\n]{0,512})\]\((piggy-context:\/\/v1\/[^\s)]+)\)/gy
+const ENVELOPE_TAG = "piggy_context"
 const ENTRY_TAG = "context"
 const ENVELOPE_OPEN = `\n\n<${ENVELOPE_TAG} version="1">\n`
 const ENVELOPE_CLOSE = `\n</${ENVELOPE_TAG}>`

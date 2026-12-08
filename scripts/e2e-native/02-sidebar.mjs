@@ -42,7 +42,7 @@ export async function runSidebarScenario(binPath) {
   })
 
   await writeFile(
-    join(sandbox.pigHome, "native-sidebar.json"),
+    join(sandbox.piggyHome, "native-sidebar.json"),
     JSON.stringify({ pinnedIds: [s2.id] }),
     "utf8",
   )
@@ -52,11 +52,11 @@ export async function runSidebarScenario(binPath) {
     await launchNativeWindow(
       binPath,
       {
-        PIG_GATEWAY_URL: gw.origin,
-        PIG_GATEWAY_TOKEN: gw.token,
-        PIG_SESSION_DIR: sandbox.sessionDir,
-        PIG_HOME: sandbox.pigHome,
-        PIG_CWD: alphaCwd,
+        PIGGY_GATEWAY_URL: gw.origin,
+        PIGGY_GATEWAY_TOKEN: gw.token,
+        PIGGY_SESSION_DIR: sandbox.sessionDir,
+        PIGGY_HOME: sandbox.piggyHome,
+        PIGGY_CWD: alphaCwd,
       },
       async (app) => {
         await app.waitForText("2 个会话", 20_000)

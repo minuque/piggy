@@ -18,9 +18,9 @@
     "skipLibCheck": true,
     "ignoreDeprecations": "6.0",
     "paths": {
-      "@pig/protocol": ["./packages/protocol/src/index.ts"],
-      "@pig/gateway": ["./packages/gateway/src/index.ts"],
-      "@pig/environment": ["./packages/environment/src/index.ts"]
+      "@piggy/protocol": ["./packages/protocol/src/index.ts"],
+      "@piggy/gateway": ["./packages/gateway/src/index.ts"],
+      "@piggy/environment": ["./packages/environment/src/index.ts"]
     }
   }
 }

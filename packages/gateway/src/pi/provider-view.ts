@@ -5,7 +5,7 @@ import type {
   ModelCostView,
   ProviderView,
   ThinkingLevel,
-} from "@pig/protocol"
+} from "@piggy/protocol"
 
 export type ModelRuntimeLike = Awaited<ReturnType<typeof ModelRuntime.create>>
 

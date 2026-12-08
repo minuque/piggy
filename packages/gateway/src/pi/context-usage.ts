@@ -4,7 +4,7 @@ import type {
   ContextUsageEstimate,
   ContextUsagePreview,
   ContextUsageTokens,
-} from "@pig/protocol"
+} from "@piggy/protocol"
 
 export const CONTEXT_PREVIEW_KEYS = [
   "systemPrompt",

@@ -3,7 +3,7 @@ import type {
   PlatformHttpRouteKey,
   PlatformRouteParams,
   PlatformRouteResponse,
-} from "@pig/protocol"
+} from "@piggy/protocol"
 
 export type HttpDeps = {
   send(res: ServerResponse, status: number, body?: unknown): void

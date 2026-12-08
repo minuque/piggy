@@ -11,8 +11,8 @@
     "declarationMap": false,
     "sourceMap": false,
     "paths": {
-      "@pig/protocol/source": ["../protocol/dist/index.d.ts"],
-      "@pig/environment/source": ["../environment/dist/index.d.ts"]
+      "@piggy/protocol/source": ["../protocol/dist/index.d.ts"],
+      "@piggy/environment/source": ["../environment/dist/index.d.ts"]
     }
   },
   "include": ["src/**/*.ts"]

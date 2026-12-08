@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/egoist/mygo/ui"
-	"github.com/pig-agent/pig/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/locales"
 )
 
 const repoURL = "https://github.com/minuque/piggy"

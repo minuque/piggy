@@ -22,7 +22,7 @@ let workspace: string
 const saved = { HOME: process.env.HOME, USERPROFILE: process.env.USERPROFILE }
 
 beforeEach(async () => {
-  temp = await mkdtemp(join(tmpdir(), "pig-prompts-"))
+  temp = await mkdtemp(join(tmpdir(), "piggy-prompts-"))
   home = join(temp, "home")
   agentDir = join(home, ".pi", "agent")
   workspace = join(temp, "ws")

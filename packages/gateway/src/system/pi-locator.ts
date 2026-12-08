@@ -273,14 +273,14 @@ export function locateLocalPi(options: LocatePiOptions = {}): PiLocation | undef
   const platform = options.platform ?? process.platform
   const execPath = options.execPath ?? process.execPath
 
-  if (env.PIG_PI_ROOT) {
-    const found = fromPackageRoot(env.PIG_PI_ROOT, "env")
+  if (env.PIGGY_PI_ROOT) {
+    const found = fromPackageRoot(env.PIGGY_PI_ROOT, "env")
 
     if (found) return found
   }
 
-  if (env.PIG_PI_NODE_MODULES) {
-    const found = fromNodeModules(env.PIG_PI_NODE_MODULES, "env")
+  if (env.PIGGY_PI_NODE_MODULES) {
+    const found = fromNodeModules(env.PIGGY_PI_NODE_MODULES, "env")
 
     if (found) return found
   }

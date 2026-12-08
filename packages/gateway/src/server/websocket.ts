@@ -8,7 +8,7 @@ import {
   type ServerSnapshot,
   type SessionArchives,
   type UserPreferences,
-} from "@pig/protocol"
+} from "@piggy/protocol"
 import { WebSocket, WebSocketServer, type RawData } from "ws"
 import { GatewayError, type SessionService } from "../pi/runtime-types.js"
 import type { WorkspaceGitChanges, WorkspaceGitStore } from "../pi/workspace-git-store.js"

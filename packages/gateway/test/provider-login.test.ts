@@ -71,7 +71,7 @@ async function collect(events: AsyncIterable<LoginEventView>) {
 
 describe("ProviderService login", () => {
   it("按顺序推送 auth_url 与 prompt，回答后落 done 并刷新 runtime", async () => {
-    tempDir = await mkdtemp(join(tmpdir(), "pig-login-"))
+    tempDir = await mkdtemp(join(tmpdir(), "piggy-login-"))
     const fake = loginRuntime()
     const changed = vi.fn()
     const providers = service(fake.runtime, changed)
@@ -98,7 +98,7 @@ describe("ProviderService login", () => {
   })
 
   it("after 重放只给序号更大的事件", async () => {
-    tempDir = await mkdtemp(join(tmpdir(), "pig-login-"))
+    tempDir = await mkdtemp(join(tmpdir(), "piggy-login-"))
     const providers = service(loginRuntime().runtime)
     const { loginId } = await providers.login("anthropic", "api_key")
     const first = collect(providers.loginEvents(loginId, 0))
@@ -112,7 +112,7 @@ describe("ProviderService login", () => {
   })
 
   it("同一供应商已有登录进行中时拒绝第二次", async () => {
-    tempDir = await mkdtemp(join(tmpdir(), "pig-login-"))
+    tempDir = await mkdtemp(join(tmpdir(), "piggy-login-"))
     const providers = service(loginRuntime().runtime)
     await providers.login("anthropic", "api_key")
 
@@ -121,7 +121,7 @@ describe("ProviderService login", () => {
   })
 
   it("取消中止进行中的登录并删除会话", async () => {
-    tempDir = await mkdtemp(join(tmpdir(), "pig-login-"))
+    tempDir = await mkdtemp(join(tmpdir(), "piggy-login-"))
     const providers = service(loginRuntime().runtime)
     const { loginId } = await providers.login("anthropic", "api_key")
     const events: LoginEventView[] = []
@@ -140,7 +140,7 @@ describe("ProviderService login", () => {
   })
 
   it("登录失败推送 error 事件并保留给订阅者重放", async () => {
-    tempDir = await mkdtemp(join(tmpdir(), "pig-login-"))
+    tempDir = await mkdtemp(join(tmpdir(), "piggy-login-"))
     const providers = service(loginRuntime({ fail: true }).runtime)
     const { loginId } = await providers.login("anthropic", "api_key")
     const events: LoginEventView[] = []
@@ -159,7 +159,7 @@ describe("ProviderService login", () => {
   })
 
   it("未知供应商与不支持的接入方式直接拒绝", async () => {
-    tempDir = await mkdtemp(join(tmpdir(), "pig-login-"))
+    tempDir = await mkdtemp(join(tmpdir(), "piggy-login-"))
     const providers = service(loginRuntime().runtime)
 
     await expect(providers.login("missing", "api_key")).rejects.toMatchObject({ status: 404 })
@@ -171,7 +171,7 @@ describe("ProviderService login", () => {
   })
 
   it("登出清凭据并刷新 runtime", async () => {
-    tempDir = await mkdtemp(join(tmpdir(), "pig-login-"))
+    tempDir = await mkdtemp(join(tmpdir(), "piggy-login-"))
     const fake = loginRuntime()
     const providers = service(fake.runtime)
     await providers.logout("anthropic")
@@ -193,7 +193,7 @@ describe("login routes", () => {
     const fake = loginRuntime()
     gateway = new Gateway({
       createRuntime: async () => fake.runtime as never,
-      sessionDir: join((tempDir = await mkdtemp(join(tmpdir(), "pig-login-"))), "sessions"),
+      sessionDir: join((tempDir = await mkdtemp(join(tmpdir(), "piggy-login-"))), "sessions"),
       agentDir: join(tempDir, "agent"),
     })
     const base = `http://127.0.0.1:${await gateway.start()}`

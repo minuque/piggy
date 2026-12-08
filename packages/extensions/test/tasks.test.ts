@@ -4,8 +4,8 @@ import { mkdtemp, readFile, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import type { Environment, ExecOptions } from "@pig/environment"
-import type { BashTask, Task } from "@pig/protocol"
+import type { Environment, ExecOptions } from "@piggy/environment"
+import type { BashTask, Task } from "@piggy/protocol"
 import { createTasksExtension } from "../src/tasks/index.ts"
 
 let brokenLogPath: string | undefined
@@ -37,7 +37,7 @@ const logStreams: WriteStream[] = []
 const shutdowns: Array<() => void> = []
 
 beforeEach(async () => {
-  logDir = await mkdtemp(join(tmpdir(), "pig-tasks-"))
+  logDir = await mkdtemp(join(tmpdir(), "piggy-tasks-"))
 })
 
 afterEach(async () => {
@@ -103,7 +103,7 @@ function setup(overrides: { maxRunning?: number; logMaxBytes?: number } = {}) {
     },
     workspace: () => ({ env, cwd: "/work" }),
   })(pi as never)
-  pi.events.on("pig:tasks", (data) => published.push((data as { tasks: Task[] }).tasks))
+  pi.events.on("piggy:tasks", (data) => published.push((data as { tasks: Task[] }).tasks))
   void handlers.get("session_start")?.(...([{}, ctx] as never[]))
   shutdowns.push(() => void handlers.get("session_shutdown")?.(...([{}, ctx] as never[])))
 
@@ -150,7 +150,7 @@ describe("后台任务：启动、结束、停止", () => {
 
     await call("bg_task_start", { command: "pnpm test", description: "跑测试" })
     await settle()
-    pi.events.on("pig:tasks", () => order.push(`publish:${sent.length}`))
+    pi.events.on("piggy:tasks", () => order.push(`publish:${sent.length}`))
     runs[0]!.exit(0)
     await settle()
     expect(order[0]).toBe("publish:1")
@@ -187,9 +187,9 @@ describe("后台任务：启动、结束、停止", () => {
       await call("bg_task_start", { command: "pnpm dev", description: "开发服务器" }),
     )![0]
 
-    pi.events.emit("pig:tasks:stop", { sessionId: "other", taskId: id })
+    pi.events.emit("piggy:tasks:stop", { sessionId: "other", taskId: id })
     expect(latest()[0]).toMatchObject({ status: "running" })
-    pi.events.emit("pig:tasks:stop", { sessionId, taskId: id })
+    pi.events.emit("piggy:tasks:stop", { sessionId, taskId: id })
     await settle()
     expect(latest()[0]).toMatchObject({ status: "stopped" })
   })

@@ -4,7 +4,7 @@
 
 ### Added
 
-- The app is renamed piggy. On first launch, settings, archives and the local Node in `~/.pig`, `%APPDATA%\pig` and `%LOCALAPPDATA%\pig` move to the piggy folders, so nothing needs to be set up again
+- The app is renamed piggy, and its data folders are now `~/.piggy`, `%APPDATA%\piggy` and `%LOCALAPPDATA%\piggy`
 - The client now uses Go and mygo native GPU rendering instead of Electron and a web engine, so it starts faster and uses less memory
 - The interface is available in English and Simplified Chinese
 - First-run setup checks for and installs the local Node, Git Bash and Pi

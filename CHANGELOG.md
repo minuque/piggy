@@ -4,7 +4,7 @@
 
 ### 新增
 
-- 品牌名改为 piggy；首次启动会把 `~/.pig`、`%APPDATA%\pig`、`%LOCALAPPDATA%\pig` 里的设置、归档与本机 Node 整体搬到 piggy 目录，不用重新配置
+- 品牌名改为 piggy，数据目录改为 `~/.piggy`、`%APPDATA%\piggy` 与 `%LOCALAPPDATA%\piggy`
 - 客户端换成 Go + mygo 原生 GPU 渲染，不再带 Electron 与网页内核，启动更快、占用更低
 - 界面支持英文与简体中文
 - 首次启动引导直接检查并安装本机 Node、Git Bash 与 Pi

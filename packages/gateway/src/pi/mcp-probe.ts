@@ -31,7 +31,7 @@ import type {
   McpProbeReport,
   McpServerView,
   McpToolView,
-} from "@pig/protocol"
+} from "@piggy/protocol"
 
 import { mcpConfigFile, readMcpScope } from "./mcp-config.js"
 

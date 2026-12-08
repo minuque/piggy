@@ -55,7 +55,7 @@ function goTarget() {
   return `${goos}/${goarch}`
 }
 
-run("pnpm", ["--filter", "@pig/gateway", "build"], { cwd: root })
+run("pnpm", ["--filter", "@piggy/gateway", "build"], { cwd: root })
 
 const gatewayOut = join(runtimeDir, "gateway")
 const nodeModulesOut = join(gatewayOut, "node_modules")
@@ -64,9 +64,9 @@ await rm(runtimeDir, { recursive: true, force: true })
 await mkdir(nodeModulesOut, { recursive: true })
 
 await copyWorkspaceDist("packages/gateway", gatewayOut)
-await copyWorkspaceDist("packages/protocol", join(nodeModulesOut, "@pig/protocol"))
-await copyWorkspaceDist("packages/environment", join(nodeModulesOut, "@pig/environment"))
-await copyWorkspaceDist("packages/extensions", join(nodeModulesOut, "@pig/extensions"))
+await copyWorkspaceDist("packages/protocol", join(nodeModulesOut, "@piggy/protocol"))
+await copyWorkspaceDist("packages/environment", join(nodeModulesOut, "@piggy/environment"))
+await copyWorkspaceDist("packages/extensions", join(nodeModulesOut, "@piggy/extensions"))
 
 for (const name of ["ws", "undici"]) await copyRuntimePackage(name, nodeModulesOut)
 

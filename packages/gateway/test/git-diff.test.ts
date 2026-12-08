@@ -21,7 +21,7 @@ async function commit(file: string, content: string, message: string): Promise<v
 }
 
 beforeEach(async () => {
-  dir = await mkdtemp(path.join(tmpdir(), "pig-git-diff-"))
+  dir = await mkdtemp(path.join(tmpdir(), "piggy-git-diff-"))
   await git("init", "-q", "-b", "main")
   await git("config", "user.email", "test@example.com")
   await git("config", "user.name", "test")

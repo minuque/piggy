@@ -28,7 +28,7 @@ type persistedUpdatePrefs struct {
 	LastVersion string `json:"lastVersion,omitempty"`
 }
 
-var eventUpdateChanged = mygo.NewEvent[UpdateState]("pig:update:changed")
+var eventUpdateChanged = mygo.NewEvent[UpdateState]("piggy:update:changed")
 
 type UpdaterController struct {
 	mu      sync.Mutex

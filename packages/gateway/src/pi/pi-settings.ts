@@ -2,9 +2,9 @@ import { existsSync } from "node:fs"
 import { readFile } from "node:fs/promises"
 import { join } from "node:path"
 import { getShellConfig } from "@earendil-works/pi-coding-agent"
-import type { PiSettingsView, PiTimeoutSetting } from "@pig/protocol"
+import type { PiSettingsView, PiTimeoutSetting } from "@piggy/protocol"
 
-import { writeTextAtomic } from "../system/pig-file.js"
+import { writeTextAtomic } from "../system/piggy-file.js"
 import {
   applyModelCompactionOverride,
   applyPiSettingsPatch,

@@ -23,7 +23,7 @@ const [
 ])
 
 const filter = process.argv[2]?.trim()
-const buildDir = await mkdtemp(join(tmpdir(), "pig-native-e2e-bin-"))
+const buildDir = await mkdtemp(join(tmpdir(), "piggy-native-e2e-bin-"))
 
 const scenarios = [
   ["01-onboarding", runOnboardingScenario],

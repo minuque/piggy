@@ -1,4 +1,4 @@
-# Design System: pig 原生工作台
+# Design System: piggy 原生工作台
 
 只记与 `mygo/ui` 原生渲染契合的视觉偏好与约束；具体色值集中在 [`apps/desktop/nativeui/theme/palette.go`](../apps/desktop/nativeui/theme/palette.go)，本文不重复罗列。
 

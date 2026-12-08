@@ -44,9 +44,9 @@ export function getFreePort() {
 
 export function ensureArtifacts(workDir) {
   if (!existsSync(gatewayEntry)) {
-    run("pnpm", ["--filter", "@pig/gateway", "build"], { cwd: root })
+    run("pnpm", ["--filter", "@piggy/gateway", "build"], { cwd: root })
   }
-  const binPath = join(workDir, process.platform === "win32" ? "pig-e2e.exe" : "pig-e2e")
+  const binPath = join(workDir, process.platform === "win32" ? "piggy-e2e.exe" : "piggy-e2e")
   run("go", ["build", "-tags", "e2e", "-o", binPath, "."], {
     cwd: desktopDir,
     env: { ...process.env, CGO_ENABLED: "0" },
@@ -316,19 +316,19 @@ export function createDriver(call, windowId) {
 }
 
 export async function createSandbox(prefix) {
-  const dir = await mkdtemp(join(tmpdir(), `pig-e2e-${prefix}-`))
+  const dir = await mkdtemp(join(tmpdir(), `piggy-e2e-${prefix}-`))
   const sessionDir = join(dir, "sessions")
-  const pigHome = join(dir, "home")
+  const piggyHome = join(dir, "home")
   const agentDir = join(dir, "agent")
   const cwd = join(dir, "workspace")
   await mkdir(sessionDir, { recursive: true })
-  await mkdir(pigHome, { recursive: true })
+  await mkdir(piggyHome, { recursive: true })
   await mkdir(agentDir, { recursive: true })
   await mkdir(cwd, { recursive: true })
   return {
     dir,
     sessionDir,
-    pigHome,
+    piggyHome,
     agentDir,
     cwd,
     cleanup: () => rm(dir, { recursive: true, force: true, maxRetries: 5 }),
@@ -351,7 +351,7 @@ export async function startFauxGateway(sandbox, { responses = [], tokensPerSecon
 
   const gw = new Gateway({
     sessionDir: sandbox.sessionDir,
-    pigHome: sandbox.pigHome,
+    piggyHome: sandbox.piggyHome,
     agentDir: sandbox.agentDir,
     cwd: sandbox.cwd,
     port: 0,
@@ -382,9 +382,9 @@ export async function launchNativeWindow(binPath, envOverrides, verify) {
     cwd: root,
     env: {
       ...process.env,
-      PIG_GATEWAY_PORT: "0",
-      PIG_GATEWAY_ENTRY: gatewayEntry,
-      PIG_APP_NAME: `pig-e2e-${process.pid}-${autoPort}`,
+      PIGGY_GATEWAY_PORT: "0",
+      PIGGY_GATEWAY_ENTRY: gatewayEntry,
+      PIGGY_APP_NAME: `piggy-e2e-${process.pid}-${autoPort}`,
       MYGO_AUTOMATION: `tcp:127.0.0.1:${autoPort}`,
       MYGO_LOCALE: "zh-Hans",
       ...envOverrides,

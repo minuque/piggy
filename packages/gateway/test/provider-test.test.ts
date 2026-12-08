@@ -91,7 +91,7 @@ describe("test route", () => {
   })
 
   it("POST /providers/test 返回结果，未知供应商回 404", async () => {
-    tempDir = await mkdtemp(join(tmpdir(), "pig-provider-test-"))
+    tempDir = await mkdtemp(join(tmpdir(), "piggy-provider-test-"))
     const runtime = testRuntime()
     gateway = new Gateway({
       createRuntime: async () => runtime as never,

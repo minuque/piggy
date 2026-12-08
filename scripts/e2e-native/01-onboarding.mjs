@@ -6,9 +6,9 @@ export async function runOnboardingScenario(binPath) {
     await launchNativeWindow(
       binPath,
       {
-        PIG_FORCE_SETUP: "1",
-        PIG_SESSION_DIR: sandbox.sessionDir,
-        PIG_HOME: sandbox.pigHome,
+        PIGGY_FORCE_SETUP: "1",
+        PIGGY_SESSION_DIR: sandbox.sessionDir,
+        PIGGY_HOME: sandbox.piggyHome,
       },
       async (app) => {
         await app.waitForText("首次启动环境准备")

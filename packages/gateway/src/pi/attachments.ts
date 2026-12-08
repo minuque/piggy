@@ -11,7 +11,7 @@ import {
   MAX_BATCH_ITEMS,
   MAX_FILE_BYTES,
   MAX_IMAGE_BYTES,
-} from "@pig/protocol"
+} from "@piggy/protocol"
 
 export { MAX_BATCH_ITEMS, MAX_FILE_BYTES, MAX_IMAGE_BYTES }
 
@@ -21,7 +21,7 @@ export const ATTACHMENT_TTL_MS = 30 * 60 * 1000
 export const CONSUMED_FILE_TTL_MS = 24 * 60 * 60 * 1000
 const SWEEP_INTERVAL_MS = 60 * 1000
 const STALE_FILE_MS = 30 * 60 * 1000
-const ROOT_DIR = join(tmpdir(), "pig-attachments")
+const ROOT_DIR = join(tmpdir(), "piggy-attachments")
 const BATCH_PATTERN = /^[A-Za-z0-9_-]{1,64}$/
 const MIME_PATTERN = /^[\w.+-]+\/[\w.+-]+$/
 const MAX_NAME_LENGTH = 120

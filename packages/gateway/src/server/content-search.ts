@@ -1,5 +1,5 @@
-import type { Environment } from "@pig/environment"
-import type { ContentSearchMatch, ContentSearchResponse, SearchTruncation } from "@pig/protocol"
+import type { Environment } from "@piggy/environment"
+import type { ContentSearchMatch, ContentSearchResponse, SearchTruncation } from "@piggy/protocol"
 
 const MAX_MATCHES = 241
 const MAX_FILES = 5_000

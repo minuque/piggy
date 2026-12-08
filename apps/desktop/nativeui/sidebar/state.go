@@ -9,8 +9,8 @@ import (
 	"unicode"
 
 	"github.com/egoist/mygo/ui"
-	"github.com/pig-agent/pig/apps/desktop/nativeui/gateway"
-	"github.com/pig-agent/pig/apps/desktop/nativeui/session"
+	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 )
 
 type RowItem struct {
@@ -128,7 +128,7 @@ func NewState() *State {
 }
 
 func stateFilePath() string {
-	base := strings.TrimSpace(os.Getenv("PIG_HOME"))
+	base := strings.TrimSpace(os.Getenv("PIGGY_HOME"))
 	if base == "" {
 		dir, err := os.UserConfigDir()
 		if err != nil || dir == "" {

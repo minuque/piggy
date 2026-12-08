@@ -10,7 +10,7 @@ let root: string
 const local = new LocalEnvironment()
 
 beforeEach(async () => {
-  root = await mkdtemp(join(tmpdir(), "pig-env-"))
+  root = await mkdtemp(join(tmpdir(), "piggy-env-"))
 })
 
 afterEach(() => rm(root, { recursive: true, force: true }))

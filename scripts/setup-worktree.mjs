@@ -22,7 +22,7 @@ function step(name, args) {
 console.log(`初始化 worktree：${target}`)
 
 step("安装依赖", ["install", "--frozen-lockfile", "--ignore-scripts"])
-step("构建 gateway", ["--filter", "@pig/gateway", "build"])
+step("构建 gateway", ["--filter", "@piggy/gateway", "build"])
 
 const ok = existsSync(join(target, "packages/gateway/dist/desktop-entry.js"))
 

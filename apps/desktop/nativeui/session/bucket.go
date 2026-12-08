@@ -3,7 +3,7 @@ package session
 import (
 	"time"
 
-	"github.com/pig-agent/pig/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 )
 
 const MaxPromptHistory = 50

@@ -5,7 +5,7 @@ import type {
   LoginEvent,
   ModelParamsPatch,
   ThinkingLevel,
-} from "@pig/protocol"
+} from "@piggy/protocol"
 import { PiSettingsError } from "../pi/pi-settings.js"
 import { ProviderServiceError, type ProviderService } from "../pi/provider-service.js"
 import {

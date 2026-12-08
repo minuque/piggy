@@ -17,7 +17,7 @@ import { ProtocolServer } from "./websocket.js"
 
 export interface GatewayOptions {
   sessionDir?: string
-  pigHome?: string
+  piggyHome?: string
   cwd?: string
   platformPort?: DirectoryPort
   port?: number
@@ -44,11 +44,11 @@ export class Gateway {
     this.listenPort = options.port ?? 0
     this.fallbackPort = options.fallbackPort ?? false
     this.browser = new BrowserSession(
-      options.browserSecretFile ?? browserSecretFile(options.sessionDir, options.pigHome),
+      options.browserSecretFile ?? browserSecretFile(options.sessionDir, options.piggyHome),
     )
-    this.preferences = new PreferencesStore(preferencesFile(options.sessionDir, options.pigHome))
+    this.preferences = new PreferencesStore(preferencesFile(options.sessionDir, options.piggyHome))
     this.sessionArchives = new SessionArchivesStore(
-      sessionArchivesFile(options.sessionDir, options.pigHome),
+      sessionArchivesFile(options.sessionDir, options.piggyHome),
     )
     this.platformPort =
       options.platformPort ??
@@ -56,7 +56,7 @@ export class Gateway {
 
     this.hostService = new PiHostService({
       ...(options.sessionDir ? { sessionDir: options.sessionDir } : {}),
-      ...(options.pigHome ? { pigHome: options.pigHome } : {}),
+      ...(options.piggyHome ? { piggyHome: options.piggyHome } : {}),
       ...(options.cwd ? { cwd: options.cwd } : {}),
       ...(options.attachmentRootDir ? { attachmentRootDir: options.attachmentRootDir } : {}),
       ...(options.agentDir ? { agentDir: options.agentDir } : {}),

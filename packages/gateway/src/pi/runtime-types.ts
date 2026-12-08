@@ -11,7 +11,7 @@ import type {
   ThinkingLevel,
   TranscriptProgress,
   ProtocolErrorCode,
-} from "@pig/protocol"
+} from "@piggy/protocol"
 
 export class GatewayError extends Error {
   constructor(

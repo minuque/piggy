@@ -8,7 +8,7 @@ import { compareSemver, locateLocalPi, resolvePiCliPath } from "../src/system/pi
 const tempDirs: string[] = []
 
 function makeTempDir(): string {
-  const dir = mkdtempSync(join(tmpdir(), "pig-pi-locator-"))
+  const dir = mkdtempSync(join(tmpdir(), "piggy-pi-locator-"))
   tempDirs.push(dir)
   return dir
 }
@@ -55,13 +55,13 @@ describe("locateLocalPi", () => {
     expect(found?.nodeModulesDir).toBe(releaseNm)
   })
 
-  it("prefers explicit PIG_PI_NODE_MODULES over managed install", () => {
+  it("prefers explicit PIGGY_PI_NODE_MODULES over managed install", () => {
     const home = makeTempDir()
     const overrideNm = join(makeTempDir(), "node_modules")
     const pkgDir = writeFakePi(overrideNm, "1.9.0")
 
     const found = locateLocalPi({
-      env: { PIG_PI_NODE_MODULES: overrideNm },
+      env: { PIGGY_PI_NODE_MODULES: overrideNm },
       homeDir: home,
       platform: "win32",
     })

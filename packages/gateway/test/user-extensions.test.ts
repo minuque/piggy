@@ -14,7 +14,7 @@ let agentDir: string
 let cwd: string
 
 beforeEach(async () => {
-  root = await mkdtemp(join(tmpdir(), "pig-user-ext-"))
+  root = await mkdtemp(join(tmpdir(), "piggy-user-ext-"))
   agentDir = join(root, "agent")
   cwd = join(root, "work")
   await mkdir(join(agentDir, "extensions"), { recursive: true })
@@ -30,7 +30,7 @@ afterEach(async () => {
   await rm(root, { recursive: true, force: true, maxRetries: 5 })
 })
 
-describe("用户扩展默认不加载，只加载 pig 里打开的", () => {
+describe("用户扩展默认不加载，只加载 piggy 里打开的", () => {
   it("本机与仓库目录里的扩展都不执行，内置扩展与 skills 照常", async () => {
     const marker = join(root, "marker")
     const probe = `import { writeFileSync } from "node:fs"\nexport default function () { writeFileSync(${JSON.stringify(marker)}, "loaded") }\n`
@@ -72,8 +72,8 @@ else if (args.includes("root")) console.log(${JSON.stringify(join(root, "npm-glo
 `,
     )
     const npmCommand = [process.execPath, fakeNpm]
-    const globalRaw = `\uFEFF${JSON.stringify({ npmCommand, defaultThinkingLevel: "high", packages: ["npm:pig-missing-global"] })}`
-    const projectRaw = JSON.stringify({ npmCommand, packages: ["npm:pig-missing-project"] })
+    const globalRaw = `\uFEFF${JSON.stringify({ npmCommand, defaultThinkingLevel: "high", packages: ["npm:piggy-missing-global"] })}`
+    const projectRaw = JSON.stringify({ npmCommand, packages: ["npm:piggy-missing-project"] })
     await writeFile(join(agentDir, "settings.json"), globalRaw)
     await writeFile(join(cwd, ".pi", "settings.json"), projectRaw)
     const loader = await createResourceLoader(cwd, { agentDir })
@@ -84,7 +84,7 @@ else if (args.includes("root")) console.log(${JSON.stringify(join(root, "npm-glo
     await expect(readFile(join(cwd, ".pi", "settings.json"), "utf-8")).resolves.toBe(projectRaw)
   })
 
-  it("在 pig 里打开的扩展会加载，没打开的和缺失的包仍不加载也不安装", async () => {
+  it("在 piggy 里打开的扩展会加载，没打开的和缺失的包仍不加载也不安装", async () => {
     const marker = join(root, "marker")
     const otherMarker = join(root, "other-marker")
     const installMarker = join(root, "install-marker")
@@ -102,7 +102,7 @@ else console.log(${JSON.stringify(join(root, "npm-global"))})
     )
     await writeFile(
       join(agentDir, "settings.json"),
-      JSON.stringify({ npmCommand: [process.execPath, fakeNpm], packages: ["npm:pig-missing"] }),
+      JSON.stringify({ npmCommand: [process.execPath, fakeNpm], packages: ["npm:piggy-missing"] }),
     )
     await writeFile(join(agentDir, "extensions", "probe.ts"), probe(marker))
     await writeFile(join(agentDir, "extensions", "other.ts"), probe(otherMarker))

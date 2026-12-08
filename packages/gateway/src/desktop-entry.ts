@@ -7,7 +7,7 @@ import type { DirectoryPort } from "./system/directory.js"
 import { locateLocalPi, type PiLocation } from "./system/pi-locator.js"
 import { registerPiModuleLoader, verifyPiRuntime } from "./system/pi-loader.js"
 
-const IPC_PREFIX = "__PIG_IPC__:"
+const IPC_PREFIX = "__PIGGY_IPC__:"
 
 type ChildIpcMessage =
   | {
@@ -30,7 +30,7 @@ function emit(message: ChildIpcMessage): void {
   process.stdout.write(`${IPC_PREFIX}${JSON.stringify(message)}\n`)
 }
 
-function envDir(name: "PIG_SESSION_DIR" | "PIG_CWD" | "PIG_HOME"): string | undefined {
+function envDir(name: "PIGGY_SESSION_DIR" | "PIGGY_CWD" | "PIGGY_HOME"): string | undefined {
   const value = process.env[name]
   return value ? resolve(value) : undefined
 }
@@ -79,7 +79,7 @@ const { values } = parseArgs({
 
 const env: NodeJS.ProcessEnv = { ...process.env }
 
-if (values["pi-node-modules"]) env.PIG_PI_NODE_MODULES = values["pi-node-modules"]
+if (values["pi-node-modules"]) env.PIGGY_PI_NODE_MODULES = values["pi-node-modules"]
 
 const allowWorkspaceFallback = values["require-local-pi"] !== true
 const location: PiLocation | undefined = locateLocalPi({ env, allowWorkspaceFallback })
@@ -147,16 +147,16 @@ try {
 
   const requestedPort = values.port ? Number.parseInt(values.port, 10) : 0
   const listenPort = Number.isInteger(requestedPort) && requestedPort > 0 ? requestedPort : 0
-  const sessionDir = envDir("PIG_SESSION_DIR")
-  const pigHome = envDir("PIG_HOME")
-  const cwd = envDir("PIG_CWD")
+  const sessionDir = envDir("PIGGY_SESSION_DIR")
+  const piggyHome = envDir("PIGGY_HOME")
+  const cwd = envDir("PIGGY_CWD")
 
   gateway = new gatewayMod.default({
     platformPort: directory.port,
     port: listenPort,
     fallbackPort: listenPort > 0,
     ...(sessionDir ? { sessionDir } : {}),
-    ...(pigHome ? { pigHome } : {}),
+    ...(piggyHome ? { piggyHome } : {}),
     ...(cwd ? { cwd } : {}),
   })
   const port = await gateway.start()

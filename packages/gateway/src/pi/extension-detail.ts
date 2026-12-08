@@ -1,6 +1,6 @@
 import { readdir, readFile, realpath, stat } from "node:fs/promises"
 import { basename, extname, isAbsolute, join, relative, resolve, sep } from "node:path"
-import type { ExtensionCapability, ExtensionDetailView, FileTextResponse } from "@pig/protocol"
+import type { ExtensionCapability, ExtensionDetailView, FileTextResponse } from "@piggy/protocol"
 import { extensionKey } from "../system/extension-allowlist.js"
 import type { ExtensionSource } from "./user-extensions.js"
 

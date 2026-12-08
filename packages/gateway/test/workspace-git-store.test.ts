@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import type { WorkspaceGit } from "@pig/protocol"
+import type { WorkspaceGit } from "@piggy/protocol"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { WorkspaceGitStore } from "../src/pi/workspace-git-store.js"
@@ -13,8 +13,8 @@ let file: string
 const stores: WorkspaceGitStore[] = []
 
 beforeEach(async () => {
-  base = await mkdtemp(path.join(tmpdir(), "pig-git-store-"))
-  file = path.join(base, "pig-home", "workspace-git.json")
+  base = await mkdtemp(path.join(tmpdir(), "piggy-git-store-"))
+  file = path.join(base, "piggy-home", "workspace-git.json")
 })
 
 afterEach(async () => {

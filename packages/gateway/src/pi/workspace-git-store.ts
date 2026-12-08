@@ -1,8 +1,8 @@
 import { watch, type FSWatcher } from "node:fs"
 import { readFile } from "node:fs/promises"
 import { basename, dirname } from "node:path"
-import type { WorkspaceGit } from "@pig/protocol"
-import { pigHomeFile, writeJsonAtomic } from "../system/pig-file.js"
+import type { WorkspaceGit } from "@piggy/protocol"
+import { piggyHomeFile, writeJsonAtomic } from "../system/piggy-file.js"
 import { readWorkspaceGitHead } from "./workspace-git.js"
 
 export type WorkspaceGitChanges = Record<string, WorkspaceGit | null>
@@ -13,8 +13,8 @@ interface HeadWatch {
   timer: NodeJS.Timeout | undefined
 }
 
-export function workspaceGitFile(sessionDir?: string, pigHome?: string): string {
-  return pigHomeFile("workspace-git.json", sessionDir, pigHome)
+export function workspaceGitFile(sessionDir?: string, piggyHome?: string): string {
+  return piggyHomeFile("workspace-git.json", sessionDir, piggyHome)
 }
 
 function isWorkspaceGit(value: unknown): value is WorkspaceGit {

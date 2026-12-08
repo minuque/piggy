@@ -17,9 +17,9 @@ type contextRef struct {
 }
 
 const (
-	contextEnvelopeOpen  = "\n\n<pig_context version=\"1\">\n"
-	contextEnvelopeClose = "\n</pig_context>"
-	contextHrefPrefix    = "pig-context://v1/"
+	contextEnvelopeOpen  = "\n\n<piggy_context version=\"1\">\n"
+	contextEnvelopeClose = "\n</piggy_context>"
+	contextHrefPrefix    = "piggy-context://v1/"
 	contextLabelMax      = 200
 	replyQuoteMax        = 8000
 	replyCommentMax      = 4000
@@ -30,8 +30,8 @@ var (
 	reContextID          = regexp.MustCompile(`^[A-Za-z0-9_.:-]{1,128}$`)
 	reContextEntry       = regexp.MustCompile(`<context kind="(session|reply)" id="(ctx-\d+)">\n([\s\S]*?)\n</context>`)
 	reContextMarker      = regexp.MustCompile(`\[(Session|Reply): ([^\[\]\n]*); ref=(ctx-\d+)\]`)
-	reContextLink        = regexp.MustCompile(`\[([^\[\]\n]{0,512})\]\((pig-context://v1/[^\s)]+)\)`)
-	reContextUnescape    = regexp.MustCompile(`(?i)&lt;(/?(?:pig_context|context)\b)`)
+	reContextLink        = regexp.MustCompile(`\[([^\[\]\n]{0,512})\]\((piggy-context://v1/[^\s)]+)\)`)
+	reContextUnescape    = regexp.MustCompile(`(?i)&lt;(/?(?:piggy_context|context)\b)`)
 	reImageNotesSuffix   = regexp.MustCompile(`(?:\A|\n\n)\[Image[ :][^\n]*\](?:\n\[Image[ :][^\n]*\])*\z`)
 	reMentionBlockSuffix = regexp.MustCompile(`\n\n(?:<file name="[^"]*">[\s\S]*?</file>\n?)+\z`)
 	reAttachedSuffix     = regexp.MustCompile(`(?:\A|\n\n)<attached_files>\n([\s\S]*?)\n</attached_files>\z`)

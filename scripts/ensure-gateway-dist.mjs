@@ -37,6 +37,6 @@ export function ensureGatewayDist(root) {
     }
   }
   if (needBuild) {
-    run("pnpm", ["--filter", "@pig/gateway", "build"], { cwd: root })
+    run("pnpm", ["--filter", "@piggy/gateway", "build"], { cwd: root })
   }
 }

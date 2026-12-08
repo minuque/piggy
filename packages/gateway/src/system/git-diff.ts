@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process"
 import { promisify } from "node:util"
-import type { GitDiff, GitDiffFile } from "@pig/protocol"
+import type { GitDiff, GitDiffFile } from "@piggy/protocol"
 
 const GIT_TIMEOUT_MS = 15_000
 const GIT_MAX_BUFFER = 32 * 1024 * 1024

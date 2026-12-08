@@ -1,7 +1,7 @@
 {
   "@@locale": "en",
   "runtimeNodeNotFound": "Node.js was not found in PATH or the usual install folders (requires >= {version})",
-  "runtimeGatewayEntryMissing": "Gateway entry desktop-entry.js was not found. Run pnpm --filter @pig/gateway build first",
+  "runtimeGatewayEntryMissing": "Gateway entry desktop-entry.js was not found. Run pnpm --filter @piggy/gateway build first",
   "runtimeNodeMissing": "Node.js was not found on this computer",
   "runtimeNodeTooOld": "Requires Node >= {required}, found {current}",
   "runtimeNodeVersionUnreadable": "Cannot read the version of the local Node.js",

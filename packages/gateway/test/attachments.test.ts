@@ -22,7 +22,7 @@ const roots: string[] = []
 let rootDir = ""
 
 async function makeStore(): Promise<AttachmentStore> {
-  rootDir = await mkdtemp(join(tmpdir(), "pig-attach-test-"))
+  rootDir = await mkdtemp(join(tmpdir(), "piggy-attach-test-"))
   roots.push(rootDir)
   const store = new AttachmentStore({ sweepIntervalMs: 0, rootDir })
   stores.push(store)
@@ -252,7 +252,7 @@ describe("composePrompt", () => {
   })
 
   it("附件按顺序列进 <attached_files> 块，图片转 ImageContent 且只列名称不带路径", () => {
-    const path = join(tmpdir(), "pig-attachments", "b1", "abcd1234-报告 v2.pdf")
+    const path = join(tmpdir(), "piggy-attachments", "b1", "abcd1234-报告 v2.pdf")
     const composed = composePrompt("看这两个文件", [
       file("报告 v2.pdf", 12, path),
       {
@@ -299,7 +299,7 @@ describe("composePrompt", () => {
   })
 
   it("无文字只有文件时不带前导空行", () => {
-    const path = join(tmpdir(), "pig-attachments", "b1", "abcd1234-note.pdf")
+    const path = join(tmpdir(), "piggy-attachments", "b1", "abcd1234-note.pdf")
     const composed = composePrompt("", [file("note.pdf", 7, path)])
 
     expect(composed.text).toBe(

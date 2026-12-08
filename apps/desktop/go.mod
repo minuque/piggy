@@ -1,4 +1,4 @@
-module github.com/pig-agent/pig/apps/desktop
+module github.com/minuque/piggy/apps/desktop
 
 go 1.27.3
 

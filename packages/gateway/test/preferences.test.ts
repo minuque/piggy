@@ -1,8 +1,8 @@
 import { mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from "node:fs/promises"
 import { homedir, tmpdir } from "node:os"
 import { join, resolve } from "node:path"
-import { defaultPigHome } from "@pig/environment"
-import type { ClientMessage, ServerMessage, UserPreferences } from "@pig/protocol"
+import { defaultPiggyHome } from "@piggy/environment"
+import type { ClientMessage, ServerMessage, UserPreferences } from "@piggy/protocol"
 import { afterEach, describe, expect, it } from "vitest"
 import { WebSocket } from "ws"
 
@@ -24,7 +24,7 @@ const directoryPort: DirectoryPort = {
 }
 const DEFAULT_BODY = {
   theme: "auto",
-  palette: "pig",
+  palette: "piggy",
   codeTheme: "github",
   uiFont: "",
   uiSize: 14,
@@ -60,9 +60,9 @@ afterEach(async () => {
 })
 
 async function startGateway() {
-  root = await mkdtemp(join(tmpdir(), "pig-preferences-"))
+  root = await mkdtemp(join(tmpdir(), "piggy-preferences-"))
   const sessionDir = join(root, "sessions")
-  const pigHome = join(root, "pig-home")
+  const piggyHome = join(root, "piggy-home")
 
   await mkdir(sessionDir)
   gateway = new Gateway({
@@ -72,10 +72,10 @@ async function startGateway() {
       throw new Error("unexpected createSession")
     }) as never,
     sessionDir,
-    pigHome,
+    piggyHome,
   })
   const port = await gateway.start()
-  return { base: `http://127.0.0.1:${port}`, port, pigHome }
+  return { base: `http://127.0.0.1:${port}`, port, piggyHome }
 }
 
 function request(base: string, path: string, method = "GET", body?: unknown): Promise<Response> {
@@ -169,13 +169,13 @@ async function connect(port: number): Promise<TestClient> {
 
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms))
 
-describe("defaultPigHome", () => {
-  it("默认落到 ~/.piggy，设置 PIG_HOME 后以它为根", () => {
-    const custom = join(tmpdir(), "pig-home-custom")
+describe("defaultPiggyHome", () => {
+  it("默认落到 ~/.piggy，设置 PIGGY_HOME 后以它为根", () => {
+    const custom = join(tmpdir(), "piggy-home-custom")
 
-    expect(defaultPigHome({})).toBe(join(homedir(), ".piggy"))
-    expect(defaultPigHome({ PIG_HOME: custom })).toBe(resolve(custom))
-    expect(defaultPigHome({ PIG_HOME: "   " })).toBe(join(homedir(), ".piggy"))
+    expect(defaultPiggyHome({})).toBe(join(homedir(), ".piggy"))
+    expect(defaultPiggyHome({ PIGGY_HOME: custom })).toBe(resolve(custom))
+    expect(defaultPiggyHome({ PIGGY_HOME: "   " })).toBe(join(homedir(), ".piggy"))
   })
 })
 
@@ -189,11 +189,11 @@ describe("preferences 接口", () => {
   })
 
   it("首次写入的新文件待引导，已有文件缺 onboarded 视为老用户", async () => {
-    const { base, pigHome } = await startGateway()
+    const { base, piggyHome } = await startGateway()
 
     expect((await patchPreferences(base, { userName: "小猪" })).onboarded).toBe(false)
 
-    await writeFile(join(pigHome, "preferences.json"), JSON.stringify({ theme: "dark" }))
+    await writeFile(join(piggyHome, "preferences.json"), JSON.stringify({ theme: "dark" }))
     const response = await request(base, "/api/v1/platform/preferences")
     const { preferences } = (await response.json()) as { preferences: UserPreferences }
 
@@ -201,8 +201,8 @@ describe("preferences 接口", () => {
   })
 
   it("PATCH 原子写入、合并字段并保留磁盘上的未知字段", async () => {
-    const { base, pigHome } = await startGateway()
-    const file = join(pigHome, "preferences.json")
+    const { base, piggyHome } = await startGateway()
+    const file = join(piggyHome, "preferences.json")
 
     await writeFile(file, JSON.stringify({ theme: "dark", unknownTop: { keep: true } }))
 
@@ -227,12 +227,12 @@ describe("preferences 接口", () => {
     expect(saved.theme).toBe("dark")
     expect(saved.locale).toBe("en")
     expect(saved.userName).toBe("小猪")
-    expect((await readdir(pigHome)).filter((name) => name.endsWith(".tmp"))).toEqual([])
+    expect((await readdir(piggyHome)).filter((name) => name.endsWith(".tmp"))).toEqual([])
   })
 
   it("未知字段与非法取值返回 400，且不落盘", async () => {
-    const { base, pigHome } = await startGateway()
-    const file = join(pigHome, "preferences.json")
+    const { base, piggyHome } = await startGateway()
+    const file = join(piggyHome, "preferences.json")
     const unknown = await request(base, "/api/v1/platform/preferences", "PATCH", { nope: 1 })
 
     expect(unknown.status).toBe(400)
@@ -274,8 +274,8 @@ describe("preferences 接口", () => {
   })
 
   it("损坏的 JSON 拒绝覆写并保留原文件", async () => {
-    const { base, pigHome } = await startGateway()
-    const file = join(pigHome, "preferences.json")
+    const { base, piggyHome } = await startGateway()
+    const file = join(piggyHome, "preferences.json")
     const contents = "{ not json"
 
     await writeFile(file, contents)
@@ -292,8 +292,8 @@ describe("preferences 接口", () => {
 
 describe("preferences 同步", () => {
   it("自身写入只推送一次，外部原子替换后再推送新值", async () => {
-    const { base, port, pigHome } = await startGateway()
-    const file = join(pigHome, "preferences.json")
+    const { base, port, piggyHome } = await startGateway()
+    const file = join(piggyHome, "preferences.json")
     const client = await connect(port)
 
     await patchPreferences(base, { theme: "dark" })
@@ -302,7 +302,7 @@ describe("preferences 同步", () => {
     await sleep(300)
     expect(client.take(isPreferenceEvent)).toEqual([])
 
-    const temp = join(pigHome, "replace.tmp")
+    const temp = join(piggyHome, "replace.tmp")
 
     await writeFile(temp, JSON.stringify({ theme: "light", locale: "en" }))
     await rename(temp, file)

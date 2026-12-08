@@ -5,13 +5,13 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/pig-agent/pig/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 )
 
 func DefaultPreferences() gateway.UserPreferences {
 	return gateway.UserPreferences{
 		Theme:              "auto",
-		Palette:            "pig",
+		Palette:            "piggy",
 		CodeTheme:          "github",
 		UISize:             14,
 		MarkdownSize:       14,

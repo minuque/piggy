@@ -51,7 +51,7 @@ async function start(
   runtime: Record<string, unknown> = fakeRuntime(),
   settings?: Record<string, unknown>,
 ) {
-  tempDir = await mkdtemp(join(tmpdir(), "pig-providers-"))
+  tempDir = await mkdtemp(join(tmpdir(), "piggy-providers-"))
 
   if (settings) {
     const agentDir = join(tempDir, "agent")

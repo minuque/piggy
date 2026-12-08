@@ -5,7 +5,7 @@ import type {
   PiSteeringMode,
   PiTimeoutSetting,
   PiTransport,
-} from "@pig/protocol"
+} from "@piggy/protocol"
 
 export class PiSettingsError extends Error {
   constructor(

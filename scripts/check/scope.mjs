@@ -1,13 +1,13 @@
 export const PACKAGES = [
-  { id: "@pig/protocol", prefix: "packages/protocol/" },
-  { id: "@pig/environment", prefix: "packages/environment/" },
-  { id: "@pig/extensions", prefix: "packages/extensions/" },
-  { id: "@pig/desktop", prefix: "apps/desktop/" },
-  { id: "@pig/gateway", prefix: "packages/gateway/" },
+  { id: "@piggy/protocol", prefix: "packages/protocol/" },
+  { id: "@piggy/environment", prefix: "packages/environment/" },
+  { id: "@piggy/extensions", prefix: "packages/extensions/" },
+  { id: "@piggy/desktop", prefix: "apps/desktop/" },
+  { id: "@piggy/gateway", prefix: "packages/gateway/" },
 ]
 const PACKAGE_DEPENDENTS = {
-  "@pig/gateway": ["@pig/desktop"],
-  "@pig/protocol": ["@pig/gateway", "@pig/desktop"],
+  "@piggy/gateway": ["@piggy/desktop"],
+  "@piggy/protocol": ["@piggy/gateway", "@piggy/desktop"],
 }
 const ROOT_TOOLING =
   /^(\.oxlintrc\.json$|vitest\.config\.|vitest\.workers\.mjs$|scripts\/check\/lint-ignores\.mjs$|package\.json$|pnpm-workspace\.yaml$|pnpm-lock\.yaml$|tsconfig\.base\.json$|\.oxfmtrc\.json$)/

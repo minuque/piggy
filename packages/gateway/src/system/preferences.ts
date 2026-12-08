@@ -6,13 +6,13 @@ import type {
   UserPreferencesPatch,
   UserRailLayout,
   UserRailSection,
-} from "@pig/protocol"
-import { pigHomeFile, writeJsonAtomic } from "./pig-file.js"
+} from "@piggy/protocol"
+import { piggyHomeFile, writeJsonAtomic } from "./piggy-file.js"
 
 const DEBOUNCE_MS = 80
 const THEME_MODES = ["auto", "light", "dark"] as const
 const PALETTES = [
-  "pig",
+  "piggy",
   "catppuccin",
   "rose-pine",
   "solarized",
@@ -52,7 +52,7 @@ export const CONTRASTS = Array.from({ length: 31 }, (_, index) => 50 + index * 5
 export const RAIL_SECTIONS = ["environment", "git", "context", "tasks"] as const
 export const DEFAULT_PREFERENCES: UserPreferences = {
   theme: "auto",
-  palette: "pig",
+  palette: "piggy",
   codeTheme: "github",
   uiFont: "",
   uiSize: 14,
@@ -317,8 +317,8 @@ function requiredRailLayout(value: unknown): UserRailLayout {
   return { closed: railSections(raw.closed), hidden: railSections(raw.hidden) }
 }
 
-export function preferencesFile(sessionDir?: string, pigHome?: string): string {
-  return pigHomeFile("preferences.json", sessionDir, pigHome)
+export function preferencesFile(sessionDir?: string, piggyHome?: string): string {
+  return piggyHomeFile("preferences.json", sessionDir, piggyHome)
 }
 
 export class PreferencesStore {

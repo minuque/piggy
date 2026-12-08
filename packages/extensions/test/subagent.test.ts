@@ -4,7 +4,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 import { createSubagentTool, type SubagentDetails } from "../src/subagent/index.ts"
-import type { Task } from "@pig/protocol"
+import type { Task } from "@piggy/protocol"
 import { childResourceLoader, type ChildRun, type StartChild } from "../src/subagent/run.ts"
 import { dropRegistry, registryFor } from "../src/tasks/registry.ts"
 
@@ -12,7 +12,7 @@ let root: string
 const previousAgentDir = process.env.PI_CODING_AGENT_DIR
 
 beforeEach(async () => {
-  root = await mkdtemp(join(tmpdir(), "pig-subagent-"))
+  root = await mkdtemp(join(tmpdir(), "piggy-subagent-"))
   process.env.PI_CODING_AGENT_DIR = root
   await mkdir(join(root, "agents"))
 
@@ -260,8 +260,8 @@ else if (args.includes("root")) console.log(${JSON.stringify(join(root, "npm-glo
 `,
     )
     const npmCommand = [process.execPath, fakeNpm]
-    const globalRaw = `\uFEFF${JSON.stringify({ npmCommand, defaultThinkingLevel: "high", packages: ["npm:pig-missing-global"] })}`
-    const projectRaw = JSON.stringify({ npmCommand, packages: ["npm:pig-missing-project"] })
+    const globalRaw = `\uFEFF${JSON.stringify({ npmCommand, defaultThinkingLevel: "high", packages: ["npm:piggy-missing-global"] })}`
+    const projectRaw = JSON.stringify({ npmCommand, packages: ["npm:piggy-missing-project"] })
     await writeFile(join(root, "settings.json"), globalRaw)
     await writeFile(join(cwd, ".pi", "settings.json"), projectRaw)
     const loader = await childResourceLoader({ cwd, agent: { systemPrompt: "" } } as never)

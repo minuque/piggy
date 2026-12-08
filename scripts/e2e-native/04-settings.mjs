@@ -11,11 +11,11 @@ export async function runSettingsScenario(binPath) {
     await launchNativeWindow(
       binPath,
       {
-        PIG_GATEWAY_URL: gw.origin,
-        PIG_GATEWAY_TOKEN: gw.token,
-        PIG_SESSION_DIR: sandbox.sessionDir,
-        PIG_HOME: sandbox.pigHome,
-        PIG_CWD: sandbox.cwd,
+        PIGGY_GATEWAY_URL: gw.origin,
+        PIGGY_GATEWAY_TOKEN: gw.token,
+        PIGGY_SESSION_DIR: sandbox.sessionDir,
+        PIGGY_HOME: sandbox.piggyHome,
+        PIGGY_CWD: sandbox.cwd,
       },
       async (app) => {
         await app.waitForText("0 个会话", 20_000)
@@ -86,18 +86,18 @@ export async function runSettingsScenario(binPath) {
       },
     )
 
-    const prefsRaw = await readFile(join(sandbox.pigHome, "preferences.json"), "utf8")
+    const prefsRaw = await readFile(join(sandbox.piggyHome, "preferences.json"), "utf8")
     const prefs = JSON.parse(prefsRaw)
     assert.equal(prefs.notify, false, "notify preference must persist to disk")
 
     await launchNativeWindow(
       binPath,
       {
-        PIG_GATEWAY_URL: gw.origin,
-        PIG_GATEWAY_TOKEN: gw.token,
-        PIG_SESSION_DIR: sandbox.sessionDir,
-        PIG_HOME: sandbox.pigHome,
-        PIG_CWD: sandbox.cwd,
+        PIGGY_GATEWAY_URL: gw.origin,
+        PIGGY_GATEWAY_TOKEN: gw.token,
+        PIGGY_SESSION_DIR: sandbox.sessionDir,
+        PIGGY_HOME: sandbox.piggyHome,
+        PIGGY_CWD: sandbox.cwd,
       },
       async (app) => {
         await app.waitForText("0 个会话", 20_000)

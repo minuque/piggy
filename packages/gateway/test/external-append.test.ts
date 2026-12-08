@@ -2,7 +2,7 @@ import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { SessionManager } from "@earendil-works/pi-coding-agent"
-import type { Command, ServerMessage, SessionTranscriptPage } from "@pig/protocol"
+import type { Command, ServerMessage, SessionTranscriptPage } from "@piggy/protocol"
 import { afterEach, describe, expect, it } from "vitest"
 import { WebSocket } from "ws"
 
@@ -62,7 +62,7 @@ function append(manager: SessionManager, question: string, answer: string, times
 }
 
 async function start() {
-  root = await mkdtemp(join(tmpdir(), "pig-append-"))
+  root = await mkdtemp(join(tmpdir(), "piggy-append-"))
   const sessionDir = join(root, "sessions")
   const manager = SessionManager.create(join(root, "work"), sessionDir, { id: "s-1" })
   manager.appendModelChange("test", "test-model")
@@ -126,8 +126,8 @@ const texts = (page: SessionTranscriptPage) =>
       )
     : []
 
-describe("pig 持有会话时文件被外部追加", () => {
-  it("pig 自己写入不误判；外部追加后历史读盘，挂着的连接下一条命令得知", async () => {
+describe("piggy 持有会话时文件被外部追加", () => {
+  it("piggy 自己写入不误判；外部追加后历史读盘，挂着的连接下一条命令得知", async () => {
     const { path, transcript, request } = await start()
 
     expect(await request({ command: "attach_session", sessionId: "s-1" })).toMatchObject({

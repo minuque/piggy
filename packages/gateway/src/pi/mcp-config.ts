@@ -7,7 +7,7 @@ import type {
   McpInvalidEntry,
   McpScopeView,
   McpServerView,
-} from "@pig/protocol"
+} from "@piggy/protocol"
 
 const EXPOSURES: readonly McpExposure[] = ["codemode", "deferred", "direct", "hidden"]
 const EXPOSURE_ALIASES: Record<string, McpExposure> = { "codemode-deferred": "codemode" }

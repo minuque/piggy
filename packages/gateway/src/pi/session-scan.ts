@@ -1,6 +1,6 @@
 import { createReadStream } from "node:fs"
 import { createInterface } from "node:readline"
-import { ASK_ANSWERS_ENTRY, ASK_TOOL, type SessionCard } from "@pig/protocol"
+import { ASK_ANSWERS_ENTRY, ASK_TOOL, type SessionCard } from "@piggy/protocol"
 
 const FIRST_MESSAGE_MAX_CHARS = 256
 
@@ -310,7 +310,7 @@ class SessionScanner {
 
     if (!entry) return true
 
-    if (!this.subagent && entry.type === "custom" && entry.customType === "pig.subagent")
+    if (!this.subagent && entry.type === "custom" && entry.customType === "piggy.subagent")
       this.subagent = true
 
     if (entry.type === "session_info") {

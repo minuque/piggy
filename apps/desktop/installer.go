@@ -16,7 +16,7 @@ import (
 	"sync"
 
 	"github.com/egoist/mygo"
-	"github.com/pig-agent/pig/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/locales"
 )
 
 const (
@@ -46,8 +46,8 @@ type RuntimeStateSnapshot struct {
 }
 
 var (
-	eventRuntimeState = mygo.NewEvent[RuntimeStateSnapshot]("pig:runtime:state")
-	eventRuntimeLog   = mygo.NewEvent[RuntimeLogLine]("pig:runtime:log")
+	eventRuntimeState = mygo.NewEvent[RuntimeStateSnapshot]("piggy:runtime:state")
+	eventRuntimeLog   = mygo.NewEvent[RuntimeLogLine]("piggy:runtime:log")
 )
 
 type RuntimeInstaller struct {
@@ -570,7 +570,7 @@ func (r *RuntimeInstaller) downloadToTempFile(ctx context.Context, target, downl
 
 func (r *RuntimeInstaller) installPortableNodeWindows(ctx context.Context, mirror string) error {
 	downloadURL := portableNodeDownloadURL(runtime.GOARCH, mirror)
-	tmpPath, err := r.downloadToTempFile(ctx, "node", downloadURL, "pig-node-*.zip")
+	tmpPath, err := r.downloadToTempFile(ctx, "node", downloadURL, "piggy-node-*.zip")
 	if err != nil {
 		return errors.New(locales.InstallNodeDownloadFailed(err.Error()))
 	}
@@ -724,7 +724,7 @@ func (r *RuntimeInstaller) installGitBash(ctx context.Context, mirror string) er
 
 func (r *RuntimeInstaller) installGitForWindowsDirect(ctx context.Context, mirror string) error {
 	downloadURL := gitForWindowsDownloadURL(runtime.GOARCH, mirror)
-	tmpPath, err := r.downloadToTempFile(ctx, "shell", downloadURL, "pig-git-*.exe")
+	tmpPath, err := r.downloadToTempFile(ctx, "shell", downloadURL, "piggy-git-*.exe")
 	if err != nil {
 		return errors.New(locales.InstallGitDownloadFailed(err.Error()))
 	}

@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/pig-agent/pig/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 )
 
 func TestTranscriptStateStreamingAndReplaces(t *testing.T) {
@@ -165,19 +165,19 @@ func TestBuildTimelineRowsStreamingThinkingNoDuplicateStatus(t *testing.T) {
 }
 
 func TestReadToolTargetIncludesOffsetRange(t *testing.T) {
-	target, path := toolTarget("read", "read", json.RawMessage(`{"path":"g:/aicode/pig/README.md","offset":1,"limit":100}`))
-	if target != "README.md (1-100)" || path != "g:/aicode/pig/README.md" {
+	target, path := toolTarget("read", "read", json.RawMessage(`{"path":"g:/aicode/piggy/README.md","offset":1,"limit":100}`))
+	if target != "README.md (1-100)" || path != "g:/aicode/piggy/README.md" {
 		t.Fatalf("unexpected read target/path: %q / %q", target, path)
 	}
-	target, _ = toolTarget("read", "read", json.RawMessage(`{"path":"g:/aicode/pig/README.md","offset":51,"limit":50}`))
+	target, _ = toolTarget("read", "read", json.RawMessage(`{"path":"g:/aicode/piggy/README.md","offset":51,"limit":50}`))
 	if target != "README.md (51-100)" {
 		t.Fatalf("unexpected offset+limit target: %q", target)
 	}
-	target, _ = toolTarget("read", "read", json.RawMessage(`{"path":"g:/aicode/pig/README.md","offset":20}`))
+	target, _ = toolTarget("read", "read", json.RawMessage(`{"path":"g:/aicode/piggy/README.md","offset":20}`))
 	if target != "README.md (20-)" {
 		t.Fatalf("unexpected offset-only target: %q", target)
 	}
-	target, _ = toolTarget("read", "read", json.RawMessage(`{"path":"g:/aicode/pig/README.md"}`))
+	target, _ = toolTarget("read", "read", json.RawMessage(`{"path":"g:/aicode/piggy/README.md"}`))
 	if target != "README.md" {
 		t.Fatalf("unexpected plain read target: %q", target)
 	}
@@ -386,7 +386,7 @@ func TestParseUserMessageRichPartsAndStripping(t *testing.T) {
 		"<attached_files>\n- report.pdf — application/pdf — 1024 — /tmp/report.pdf\n- extra.csv — text/csv — 512 — /tmp/extra.csv\n</attached_files>\n\n" +
 		"<file name=\"apps/desktop/main.go\">package main\n</file>\n\n" +
 		"[Image #1: 800x600]\n\n" +
-		"<pig_context version=\"1\">\n" +
+		"<piggy_context version=\"1\">\n" +
 		"<context kind=\"session\" id=\"ctx-1\">\n" +
 		"title: 历史讨论\n" +
 		"sessionId: sess-prev\n" +
@@ -402,7 +402,7 @@ func TestParseUserMessageRichPartsAndStripping(t *testing.T) {
 		"  帮我展开说明这点\n" +
 		"Read the full response with read_session({\"sessionId\":\"sess-cur\",\"entryId\":\"a-10\"}).\n" +
 		"</context>\n" +
-		"</pig_context>"
+		"</piggy_context>"
 
 	parsed := ParseUserMessage(raw, 0)
 	if parsed.LikelyOverflow {
@@ -413,7 +413,7 @@ func TestParseUserMessageRichPartsAndStripping(t *testing.T) {
 	}
 	if parsed.CopyText == "" ||
 		len(parsed.Parts) == 0 ||
-		containsAny(parsed.CopyText, "<file name=", "<attached_files>", "<pig_context", "[Image #1:") {
+		containsAny(parsed.CopyText, "<file name=", "<attached_files>", "<piggy_context", "[Image #1:") {
 		t.Fatalf("expansion blocks should be stripped from CopyText: %q", parsed.CopyText)
 	}
 
@@ -591,7 +591,7 @@ func TestCreateSessionDoesNotDetachOnEarlySnapshotAndRetriesOnNotAttached(t *tes
 	doneCreate := make(chan struct{}, 4)
 
 	stub := &stubCreateClient{}
-	hub := NewHub(stub, "/repo/pig", HubHooks{
+	hub := NewHub(stub, "/repo/piggy", HubHooks{
 		RunUI: func(fn func()) {
 			mu.Lock()
 			defer mu.Unlock()
@@ -619,7 +619,7 @@ func TestCreateSessionDoesNotDetachOnEarlySnapshotAndRetriesOnNotAttached(t *tes
 		})
 	}
 
-	hub.CreateSession("/repo/pig")
+	hub.CreateSession("/repo/piggy")
 	select {
 	case <-doneCreate:
 	case <-time.After(2 * time.Second):
@@ -631,7 +631,7 @@ func TestCreateSessionDoesNotDetachOnEarlySnapshotAndRetriesOnNotAttached(t *tes
 	active := hub.ActiveSessionID
 	newAttached := hub.Bucket("sess-new").Attached
 	hub.ApplyServerSnapshot(gateway.ServerSnapshot{
-		Sessions: []gateway.SessionMetadata{{ID: "sess-old", Cwd: "/repo/pig", UpdatedAt: 1000}},
+		Sessions: []gateway.SessionMetadata{{ID: "sess-old", Cwd: "/repo/piggy", UpdatedAt: 1000}},
 	})
 	hasNewAfterStale := false
 	for _, s := range hub.Sessions {

@@ -12,7 +12,7 @@ afterEach(async () => {
 })
 
 async function storeWith(contents: string) {
-  tempDir = await mkdtemp(join(tmpdir(), "pig-models-config-"))
+  tempDir = await mkdtemp(join(tmpdir(), "piggy-models-config-"))
   const path = join(tempDir, "models.json")
   await writeFile(path, contents)
   return { store: new ProviderConfigStore(path), path }

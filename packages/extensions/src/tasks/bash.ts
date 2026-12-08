@@ -3,8 +3,8 @@ import { createWriteStream, mkdirSync, type WriteStream } from "node:fs"
 import { dirname, join } from "node:path"
 import { StringDecoder } from "node:string_decoder"
 
-import type { Environment } from "@pig/environment/source"
-import type { BashTask } from "@pig/protocol"
+import type { Environment } from "@piggy/environment/source"
+import type { BashTask } from "@piggy/protocol"
 
 import type { TaskConfig } from "./config.ts"
 import type { TaskRegistry } from "./registry.ts"

@@ -7,11 +7,11 @@ import {
   SettingsManager,
   type ResolvedResource,
 } from "@earendil-works/pi-coding-agent"
-import type { AgentConfigScope, ExtensionScopeView, ExtensionView } from "@pig/protocol"
+import type { AgentConfigScope, ExtensionScopeView, ExtensionView } from "@piggy/protocol"
 import { extensionKey, type ExtensionToggles } from "../system/extension-allowlist.js"
 
 const BUILTIN_PACKAGE = dirname(
-  createRequire(import.meta.url).resolve("@pig/extensions/package.json"),
+  createRequire(import.meta.url).resolve("@piggy/extensions/package.json"),
 )
 
 function resolveBuiltinEntry(name: string): string {
@@ -82,7 +82,7 @@ function builtinSource(path: string, disabled: ReadonlySet<string>): ExtensionSo
     view: {
       path,
       name: extensionName(path),
-      source: "pig",
+      source: "piggy",
       scope: "builtin",
       piEnabled: true,
       enabled: !disabled.has(extensionKey(path)),

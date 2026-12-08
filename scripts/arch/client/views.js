@@ -283,7 +283,7 @@ void (() => {
         <div class="view-head">
           <div>
             <h1>通信接口</h1>
-            <p class="lead">从 Gateway 路由与 @pig/protocol 联合类型自动扫描的 HTTP 端点与 WebSocket 契约。</p>
+            <p class="lead">从 Gateway 路由与 @piggy/protocol 联合类型自动扫描的 HTTP 端点与 WebSocket 契约。</p>
           </div>
           <span class="meta num">${allRoutes.length} HTTP · ${DATA.api.ws.commands.length} 命令 · ${DATA.api.ws.events.length} 事件</span>
         </div>
@@ -499,20 +499,20 @@ void (() => {
     if (path.startsWith("dep/")) {
       const target = path.slice(4)
       arch.renderDeps(target)
-      document.title = target ? `依赖 · ${target} — pig 架构看板` : "依赖分层 — pig 架构看板"
+      document.title = target ? `依赖 · ${target} — piggy 架构看板` : "依赖分层 — piggy 架构看板"
       arch.announce(`已切换到依赖视图 ${target || "全部包"}`)
     } else if (path === "flows" || path.startsWith("flows/")) {
       const flowId = path.startsWith("flows/") ? path.slice(6) : ""
       renderFlows(flowId)
-      document.title = "核心数据流 — pig 架构看板"
+      document.title = "核心数据流 — piggy 架构看板"
       arch.announce("已切换到核心数据流")
     } else if (path === "api") {
       renderApi(params.get("q") ?? "")
-      document.title = "通信接口 — pig 架构看板"
+      document.title = "通信接口 — piggy 架构看板"
       arch.announce("已切换到通信接口")
     } else {
       renderOverview()
-      document.title = "pig 架构看板"
+      document.title = "piggy 架构看板"
       arch.announce("已切换到系统总览")
     }
 

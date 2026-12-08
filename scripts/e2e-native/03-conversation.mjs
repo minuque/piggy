@@ -90,11 +90,11 @@ export async function runConversationScenario(binPath) {
     await launchNativeWindow(
       binPath,
       {
-        PIG_GATEWAY_URL: gw.origin,
-        PIG_GATEWAY_TOKEN: gw.token,
-        PIG_SESSION_DIR: sandbox.sessionDir,
-        PIG_HOME: sandbox.pigHome,
-        PIG_CWD: sandbox.cwd,
+        PIGGY_GATEWAY_URL: gw.origin,
+        PIGGY_GATEWAY_TOKEN: gw.token,
+        PIGGY_SESSION_DIR: sandbox.sessionDir,
+        PIGGY_HOME: sandbox.piggyHome,
+        PIGGY_CWD: sandbox.cwd,
       },
       async (app) => {
         await app.waitForText("2 个会话", 20_000)

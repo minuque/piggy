@@ -2,12 +2,12 @@ import { createHmac, randomBytes, timingSafeEqual } from "node:crypto"
 import { chmod, mkdir, readFile, writeFile } from "node:fs/promises"
 import type { IncomingMessage, ServerResponse } from "node:http"
 import { dirname } from "node:path"
-import { pigHomeFile } from "../system/pig-file.js"
+import { piggyHomeFile } from "../system/piggy-file.js"
 
 const SECRET_BYTES = 32
 const COOKIE_DAYS = 30
 const DAY_MS = 24 * 60 * 60 * 1000
-const COOKIE_PREFIX = "pig-auth-"
+const COOKIE_PREFIX = "piggy-auth-"
 
 interface CookiePayload {
   version: 1
@@ -16,8 +16,8 @@ interface CookiePayload {
   expiresAt: number
 }
 
-export function browserSecretFile(sessionDir?: string, pigHome?: string): string {
-  return pigHomeFile("browser-session-secret", sessionDir, pigHome)
+export function browserSecretFile(sessionDir?: string, piggyHome?: string): string {
+  return piggyHomeFile("browser-session-secret", sessionDir, piggyHome)
 }
 
 function encode(value: Buffer): string {
@@ -67,7 +67,7 @@ function sign(secret: Buffer, body: string): string {
 }
 
 function cookieName(authority: string): string {
-  return COOKIE_PREFIX + createHmac("sha256", "pig-auth").update(authority).digest("base64url")
+  return COOKIE_PREFIX + createHmac("sha256", "piggy-auth").update(authority).digest("base64url")
 }
 
 function readCookie(raw: string, name: string): string | undefined {
