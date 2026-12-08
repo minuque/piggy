@@ -54,10 +54,12 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 }
 
 func viewNav(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
-	updatePending := false
-	if act.Updater != nil {
+	updatePending := func() bool {
+		if act.Updater == nil {
+			return false
+		}
 		phase := act.Update.Get().Phase
-		updatePending = phase == "available" || phase == "ready"
+		return phase == "available" || phase == "ready"
 	}
 	ui.Column().Style(s.Width(232), s.Height(s.Fill), s.Padding(18, 12, 14, 12), s.Gap(4)).Children(func() {
 		ui.Text(locales.SettingsTitle()).Style(s.FontSize(func() float32 { return ts.FontPx(16) }), s.FontWeight(600), s.Padding(0, 12, 12, 12))
@@ -105,9 +107,11 @@ func viewNav(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 							return s.Regular
 						}),
 					)
-					if i == 7 && updatePending {
-						ui.Spacer()
-						ui.Box().Style(s.Width(7), s.Height(7), s.Radius(4), s.Background(s.Palette.Accent))
+					if i == 7 {
+						ui.Show(updatePending, func() {
+							ui.Spacer()
+							ui.Box().Style(s.Width(7), s.Height(7), s.Radius(4), s.Background(s.Palette.Accent))
+						})
 					}
 				})
 			})
