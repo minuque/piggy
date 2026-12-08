@@ -53,6 +53,7 @@
   "boardActions": "Question actions",
   "boardSelected": "Selected",
   "boardCustomPlaceholder": "Or type your answer…",
+  "boardAnswerPlaceholder": "Type your answer…",
   "commonSubmit": "Submit",
   "boardSubmitAnswers": "Submit answers",
   "composerQueueTitle": "Queued ({count})",

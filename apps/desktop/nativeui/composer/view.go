@@ -86,6 +86,11 @@ func ViewQueuedPrompts(ts *theme.ThemeState, st *State, hub *session.Hub) {
 }
 
 func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
+	if st.Answers.Current != nil {
+		ui.Watch(st.Answers.Current, func(next, prev Answer) {
+			st.applyAnswer(ts, hub, next, prev)
+		})
+	}
 	ui.Row().Style(s.Width(s.Fill), s.Justify(s.Center), s.Padding(0, 24-theme.ScrollTrack, 16, 24-theme.ScrollTrack)).Children(func() {
 		ui.Show(st.Multiline, func() {
 			viewMultilineCard(ts, st, hub, act)
@@ -166,7 +171,7 @@ func viewMultilineCard(ts *theme.ThemeState, st *State, hub *session.Hub, act Ac
 					ui.Text(locales.ComposerEditHint()).Style(s.FontSize(11.5), s.TextColor(s.Palette.TextMuted))
 				})
 			})
-			ui.Show(func() bool { return len(st.AttachmentsSig.Get()) > 0 }, func() {
+			ui.Show(func() bool { return st.AnswerSig.Get().Key == "" && len(st.AttachmentsSig.Get()) > 0 }, func() {
 				ui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
 					ui.Dynamic(func() {
 						atts := st.AttachmentsSig.Get()
@@ -217,8 +222,8 @@ func viewMultilineCard(ts *theme.ThemeState, st *State, hub *session.Hub, act Ac
 }
 
 func composerPlaceholder(st *State) string {
-	if st.LockedByExtSig.Get() {
-		return locales.ComposerPlaceholderBoard()
+	if a := st.AnswerSig.Get(); a.Key != "" {
+		return a.Placeholder
 	}
 	if st.EditingQueueSig.Get() != "" {
 		return locales.ComposerPlaceholderEditing()
@@ -233,6 +238,13 @@ func composerPlaceholder(st *State) string {
 }
 
 func syncDraft(ts *theme.ThemeState, st *State, hub *session.Hub) {
+	if st.Answering() {
+		text := st.PlainDraft()
+		st.DraftSig.Set(text)
+		st.Answers.Change(text)
+		st.UpdateMultiline(ts, hub)
+		return
+	}
 	draft := st.Draft()
 	hub.Draft = draft
 	st.DraftSig.Set(draft)
@@ -266,6 +278,15 @@ func composerKey(ts *theme.ThemeState, st *State, hub *session.Hub, key ui.Key, 
 				return true
 			}
 		}
+	}
+	if st.Answering() {
+		if key == ui.KeyEnter && (mods == 0 || mods == ui.Ctrl || mods == ui.Super) {
+			if st.Answers.CanSubmit() {
+				st.Answers.Submit()
+			}
+			return true
+		}
+		return false
 	}
 	plain := st.PlainDraft()
 	switch {
@@ -353,7 +374,10 @@ func buildComposerInput(ts *theme.ThemeState, st *State, hub *session.Hub, multi
 					return s.Of(s.TextColor(theme.Cyan), s.Background(theme.CyanSubtle), s.Radius(4))
 				},
 			})
-			ed.Key("composer-input").Disabled(st.DisabledSig).Style(s.Width(s.Fill), s.Height(s.Fill), s.TextColor(s.Palette.Text))
+			ed.Key("composer-input").Disabled(func() bool {
+				a := st.AnswerSig.Get()
+				return st.DisabledSig.Get() || (a.Key != "" && !a.Editable)
+			}).Style(s.Width(s.Fill), s.Height(s.Fill), s.TextColor(s.Palette.Text))
 			st.Input = ed
 			if st.RefocusInput {
 				st.RefocusInput = false
@@ -368,7 +392,7 @@ func viewAttachButton(st *State, act Actions) {
 	if !act.HasPickFiles || act.PickFiles == nil {
 		return
 	}
-	ui.Show(func() bool { return !st.DisabledSig.Get() }, func() {
+	ui.Show(func() bool { return !st.DisabledSig.Get() && st.AnswerSig.Get().Key == "" }, func() {
 		btn := ui.ButtonBase().Key("add-attachment").Label(locales.ComposerAddAttachment()).Tooltip(locales.ComposerAddAttachment()).
 			Style(
 				s.Width(34),
@@ -393,6 +417,14 @@ func viewActionButtons(st *State, hub *session.Hub) {
 		return strings.TrimSpace(st.DraftSig.Get()) != "" || len(st.AttachmentsSig.Get()) > 0
 	}
 
+	ui.Show(func() bool { return st.AnswerSig.Get().Key != "" }, func() {
+		viewSendButton("submit-answer", st.Answers.SubmitLabel, st.Answers.CanSubmit, st.Answers.Submit)
+	}, func() {
+		viewDraftActions(st, hub, hasPayload)
+	})
+}
+
+func viewDraftActions(st *State, hub *session.Hub, hasPayload func() bool) {
 	ui.Show(func() bool { return st.EditingQueueSig.Get() != "" }, func() {
 		cancel := ui.ButtonBase().Key("cancel-queue-edit").Label(locales.ComposerCancelEdit()).Tooltip(locales.ComposerCancelEdit()).
 			Style(
@@ -456,35 +488,38 @@ func viewActionButtons(st *State, hub *session.Hub) {
 				hub.AbortTurn()
 			})
 		}, func() {
-			canSend := func() bool { return !st.DisabledSig.Get() && hasPayload() }
-			send := ui.ButtonBase().Key("send-btn").Label(locales.ComposerSend()).Tooltip(locales.ComposerSend()).
-				Style(
-					s.Width(34),
-					s.Height(34),
-					s.Radius(17),
-					s.Justify(s.Center),
-					s.Align(s.Center),
-					s.NoShrink(true),
-					s.Background(func() s.Color {
-						if canSend() {
-							return s.Palette.Accent
-						}
-						return s.Palette.SurfaceHover
-					}),
-				).Disabled(func() bool { return !canSend() })
-			send.Children(func() {
-				theme.GlyphForFunc(send, func() string { return "arrow-up" }, 17, func() s.Color {
-					if canSend() {
-						return s.Palette.AccentText
-					}
-					return s.Palette.TextMuted
-				})
-			})
-			send.OnClick(func() {
+			viewSendButton("send-btn", locales.ComposerSend, func() bool { return !st.DisabledSig.Get() && hasPayload() }, func() {
 				hub.SubmitTextWithMode(st.Draft(), false)
 			})
 		})
 	})
+}
+
+func viewSendButton(key string, label func() string, canSend func() bool, onSend func()) {
+	send := ui.ButtonBase().Key(key).Label(label).Tooltip(label).
+		Style(
+			s.Width(34),
+			s.Height(34),
+			s.Radius(17),
+			s.Justify(s.Center),
+			s.Align(s.Center),
+			s.NoShrink(true),
+			s.Background(func() s.Color {
+				if canSend() {
+					return s.Palette.Accent
+				}
+				return s.Palette.SurfaceHover
+			}),
+		).Disabled(func() bool { return !canSend() })
+	send.Children(func() {
+		theme.GlyphForFunc(send, func() string { return "send" }, 17, func() s.Color {
+			if canSend() {
+				return s.Palette.AccentText
+			}
+			return s.Palette.TextMuted
+		})
+	})
+	send.OnClick(onSend)
 }
 
 func handlePaste(hub *session.Hub, text string) bool {

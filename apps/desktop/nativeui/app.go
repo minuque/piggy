@@ -173,13 +173,13 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 				w.transcript.ScrollToEnd()
 			}
 		},
-		ReadDraft: w.composer.Draft,
+		ReadDraft: w.readDraft,
 		OnPrefsChange: func(p gateway.UserPreferences) {
 			w.settings.SyncPrefs(p)
 			w.syncThemePrefs()
 			w.sidebar.SyncStatus(w.hub)
 			w.sidebar.Rebuild(w.hub)
-			w.composer.SyncHub(w.themeState, w.hub, w.board.LockedByExt.Peek())
+			w.composer.SyncHub(w.themeState, w.hub)
 		},
 		OnNotice: func(kind, text string) {
 			w.noticeKind.Set(kind)
@@ -187,6 +187,7 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 		},
 	})
 	w.transcript = transcript.NewState(w.hub, opts.OpenExternal)
+	w.composer.Answers = w.boardAnswers()
 	w.syncThemePrefs()
 	return w
 }
@@ -228,7 +229,7 @@ func (w *Workbench) syncHeader() {
 
 func (w *Workbench) syncBoardAndComposer() {
 	w.board.SyncHub(w.hub)
-	w.composer.SyncHub(w.themeState, w.hub, w.board.LockedByExt.Peek())
+	w.composer.SyncHub(w.themeState, w.hub)
 }
 
 func (w *Workbench) syncHubState() {

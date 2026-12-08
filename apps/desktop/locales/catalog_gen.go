@@ -670,6 +670,18 @@ func (msgs Messages) BoardCustomPlaceholder() string {
 	return Catalog.Format(msgs.locale, "boardCustomPlaceholder", nil)
 }
 
+// BoardAnswerPlaceholder says "Type your answer…"
+// in the language the app shows.
+func BoardAnswerPlaceholder() string {
+	return i18n.Say(func(l string) string { return In(l).BoardAnswerPlaceholder() })
+}
+
+// BoardAnswerPlaceholder says "Type your answer…"
+// in the language of msgs.
+func (msgs Messages) BoardAnswerPlaceholder() string {
+	return Catalog.Format(msgs.locale, "boardAnswerPlaceholder", nil)
+}
+
 // CommonSubmit says "Submit"
 // in the language the app shows.
 func CommonSubmit() string {

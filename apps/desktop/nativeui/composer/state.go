@@ -32,6 +32,21 @@ type MenuItem struct {
 	Detail string
 }
 
+type Answer struct {
+	Key         string
+	Text        string
+	Placeholder string
+	Editable    bool
+}
+
+type AnswerPort struct {
+	Current     func() Answer
+	SubmitLabel func() string
+	CanSubmit   func() bool
+	Change      func(string)
+	Submit      func()
+}
+
 type State struct {
 	ComposerKey        *ui.Signal[int]
 	Doc                *richtext.Document
@@ -47,7 +62,8 @@ type State struct {
 	Multiline          *ui.Signal[bool]
 	StreamingSig       *ui.Signal[bool]
 	DisabledSig        *ui.Signal[bool]
-	LockedByExtSig     *ui.Signal[bool]
+	AnswerSig          *ui.Signal[Answer]
+	Answers            AnswerPort
 	EditingQueueSig    *ui.Signal[string]
 	AttachmentsSig     *ui.Signal[[]session.StagedAttachment]
 	QueueSig           *ui.Signal[[]session.PendingPrompt]
@@ -75,7 +91,7 @@ func NewState() *State {
 		Multiline:          ui.NewSignal(false),
 		StreamingSig:       ui.NewSignal(false),
 		DisabledSig:        ui.NewSignal(true),
-		LockedByExtSig:     ui.NewSignal(false),
+		AnswerSig:          ui.NewSignal(Answer{}),
 		EditingQueueSig:    ui.NewSignal(""),
 		AttachmentsSig:     ui.NewSignalFunc([]session.StagedAttachment(nil), nil),
 		QueueSig:           ui.NewSignalFunc([]session.PendingPrompt(nil), nil),
@@ -95,7 +111,14 @@ func (s *State) PlainDraft() string {
 	return s.Doc.Text().String()
 }
 
+func (s *State) Answering() bool {
+	return s.AnswerSig.Peek().Key != ""
+}
+
 func (s *State) Reset(draft string) {
+	if s.Answering() {
+		return
+	}
 	s.Doc.SetText(richtext.ParseMarkdown(draft))
 	s.ComposerKey.Update(func(v int) int { return v + 1 })
 	s.DraftSig.Set(draft)
@@ -151,11 +174,10 @@ func (s *State) setMenuItems(items []MenuItem) {
 	}
 }
 
-func (s *State) SyncHub(ts *theme.ThemeState, hub *session.Hub, lockedByExt bool) {
+func (s *State) SyncHub(ts *theme.ThemeState, hub *session.Hub) {
 	streaming := hub.CurrentPhase() == "turn"
-	disabled := hub.ActiveSessionID == "" || !hub.Connected || lockedByExt
+	disabled := hub.ActiveSessionID == "" || !hub.Connected
 	s.StreamingSig.Set(streaming)
-	s.LockedByExtSig.Set(lockedByExt)
 	s.DisabledSig.Set(disabled)
 	s.EditingQueueSig.Set(hub.EditingQueueID)
 	s.AttachmentsSig.Set(slices.Clone(hub.Attachments))
@@ -199,8 +221,28 @@ func (st *State) UpdateMultiline(ts *theme.ThemeState, hub *session.Hub) {
 	}
 }
 
+func (st *State) applyAnswer(ts *theme.ThemeState, hub *session.Hub, next, prev Answer) {
+	st.AnswerSig.Set(next)
+	switch {
+	case next.Key == "" && prev.Key != "":
+		st.Doc.SetText(richtext.ParseMarkdown(hub.Draft))
+		st.DraftSig.Set(hub.Draft)
+	case next.Key != "" && (next.Key != prev.Key || next.Text != st.PlainDraft()):
+		st.Doc.SetText(richtext.NewText(next.Text))
+		st.DraftSig.Set(next.Text)
+	default:
+		return
+	}
+	if st.inputFocused() {
+		st.RefocusInput = true
+	}
+	st.CloseMenu()
+	st.UpdateMultiline(ts, hub)
+}
+
 func shouldUseMultiline(ts *theme.ThemeState, st *State, hub *session.Hub) bool {
-	if len(hub.Attachments) > 0 || hub.EditingQueueID != "" {
+	answering := st.Answering()
+	if !answering && (len(hub.Attachments) > 0 || hub.EditingQueueID != "") {
 		return true
 	}
 	draft := st.PlainDraft()

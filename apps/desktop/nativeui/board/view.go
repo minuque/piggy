@@ -3,7 +3,6 @@ package board
 import (
 	"fmt"
 	"slices"
-	"strings"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -126,7 +125,6 @@ func viewActiveBoard(ts *theme.ThemeState, st *State, hub *session.Hub, b *sessi
 
 	ui.DynamicOn(curStep, func(step int) {
 		q := b.Questions[step]
-		inputKey := fmt.Sprintf("%s:%d", b.ID, step)
 
 		ui.Row().Style(s.Width(s.Fill), s.Justify(s.Center), s.Padding(0, 24-theme.ScrollTrack, 8, 24-theme.ScrollTrack)).Children(func() {
 			ui.Column().Style(
@@ -269,78 +267,6 @@ func viewActiveBoard(ts *theme.ThemeState, st *State, hub *session.Hub, b *sessi
 						}
 					})
 				}
-
-				if q.Reply != "none" {
-					ph := q.Placeholder
-					if ph == "" {
-						ph = locales.BoardCustomPlaceholder()
-					}
-					if q.Reply == "multiline" {
-						ui.TextArea(st.Custom).
-							Placeholder(ph).
-							Lines(2, 6).
-							OnChange(func() {
-								answers := st.AnswersFor(b)
-								answers[step] = session.BoardAnswer{Text: st.Custom.Peek()}
-								st.Answers[b.ID] = answers
-								st.bump()
-							}).
-							Key("board-input:" + inputKey).
-							Style(s.Width(s.Fill))
-					} else {
-						ui.TextInput(st.Custom).
-							Placeholder(ph).
-							OnChange(func() {
-								answers := st.AnswersFor(b)
-								txt := st.Custom.Peek()
-								if strings.TrimSpace(txt) != "" {
-									answers[step] = session.BoardAnswer{Text: txt}
-								} else {
-									answers[step] = session.BoardAnswer{Picked: answers[step].Picked}
-								}
-								st.Answers[b.ID] = answers
-								st.bump()
-							}).
-							OnSubmit(func() {
-								txt := st.Custom.Peek()
-								if strings.TrimSpace(txt) == "" {
-									return
-								}
-								if b.Source == "extension" && ext != nil {
-									val := txt
-									st.RespondExtDialog(hub, ext, gateway.ExtensionUIResponse{ID: b.ID, Value: &val})
-									return
-								}
-								answers := st.AnswersFor(b)
-								if session.AllAnswered(answers) {
-									st.SubmitAskBoard(hub, b)
-								}
-							}).
-							Key("board-input:" + inputKey).
-							Style(s.Width(s.Fill))
-					}
-				}
-
-				ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
-					ui.Spacer()
-					if b.Source == "extension" && ext != nil && q.Reply != "none" {
-						ui.PrimaryButton(locales.CommonSubmit()).Key("board-submit").
-							Disabled(func() bool { return strings.TrimSpace(st.Custom.Get()) == "" }).
-							OnClick(func() {
-								val := st.Custom.Peek()
-								st.RespondExtDialog(hub, ext, gateway.ExtensionUIResponse{ID: b.ID, Value: &val})
-							})
-					} else if b.Source == "ask" {
-						ui.PrimaryButton(locales.BoardSubmitAnswers()).Key("board-submit").
-							Disabled(func() bool {
-								st.Rev.Get()
-								return !session.AllAnswered(st.AnswersFor(b))
-							}).
-							OnClick(func() {
-								st.SubmitAskBoard(hub, b)
-							})
-					}
-				})
 			})
 		})
 	})

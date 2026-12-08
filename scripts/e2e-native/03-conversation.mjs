@@ -160,7 +160,7 @@ export async function runConversationScenario(binPath) {
 
         await app.clickText("真实端到端")
         await app.waitForText("已选")
-        await app.pressKey("board-submit")
+        await app.pressKey("submit-answer")
         await app.waitForText("已收到选择并完成端到端闭环。", 15_000)
         await app.waitForText("已回答")
         await app.waitForText(/^发送$/, 10_000)

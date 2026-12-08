@@ -53,6 +53,7 @@
   "boardActions": "问答操作",
   "boardSelected": "已选",
   "boardCustomPlaceholder": "或者直接输入你的回答…",
+  "boardAnswerPlaceholder": "输入你的回答…",
   "commonSubmit": "提交",
   "boardSubmitAnswers": "提交回答",
   "composerQueueTitle": "待发队列 ({count})",
