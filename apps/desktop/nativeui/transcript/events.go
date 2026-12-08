@@ -75,6 +75,31 @@ func modelIDLabel(m *gateway.ModelRef) string {
 	return m.Provider
 }
 
+func viewDividerLine(label func()) {
+	ui.Row().Style(style.Width(style.Fill), style.Align(style.Center), style.Gap(10), style.Padding(2, 0)).Children(func() {
+		ui.Box().Style(style.Grow(1), style.Height(1), style.Background(theme.BorderSubtle))
+		label()
+		ui.Box().Style(style.Grow(1), style.Height(1), style.Background(theme.BorderSubtle))
+	})
+}
+
+func viewDividerLabel(icon, title, detail string, col style.Color) {
+	ui.Row().Style(style.Align(style.Center), style.Gap(6), style.NoShrink(true)).Children(func() {
+		if icon != "" {
+			theme.StaticIcon(icon, 13, col)
+		}
+		if title != "" {
+			ui.Text(title).Style(style.FontSize(12), style.FontWeight(500), style.TextColor(col))
+		}
+		if detail != "" {
+			if title != "" {
+				detail = "· " + detail
+			}
+			ui.Text(detail).Style(style.FontSize(12), style.TextColor(col))
+		}
+	})
+}
+
 func viewModelSide(m *gateway.ModelRef, effort string) {
 	ui.Row().Style(style.Align(style.Center), style.Gap(5), style.NoShrink(true)).Children(func() {
 		if m != nil {
@@ -147,28 +172,12 @@ func viewEventRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSl
 				style.Gap(6),
 			).Children(func() {
 				if row.EventBody == "" {
-					ui.Row().Style(style.Width(style.Fill), style.Align(style.Center), style.Gap(10), style.Padding(2, 0)).Children(func() {
-						ui.Box().Style(style.Grow(1), style.Height(1), style.Background(theme.BorderSubtle))
+					viewDividerLine(func() {
 						if row.ModelSwitch != nil {
 							viewModelSwitchPill(row.ModelSwitch)
 						} else {
-							ui.Row().Style(style.Align(style.Center), style.Gap(6), style.NoShrink(true)).Children(func() {
-								if icon != "" {
-									theme.StaticIcon(icon, 13, toneCol)
-								}
-								if row.EventTitle != "" {
-									ui.Text(row.EventTitle).Style(style.FontSize(12), style.FontWeight(500), style.TextColor(toneCol))
-								}
-								if row.EventDetail != "" {
-									detail := row.EventDetail
-									if row.EventTitle != "" {
-										detail = "· " + detail
-									}
-									ui.Text(detail).Style(style.FontSize(12), style.TextColor(toneCol))
-								}
-							})
+							viewDividerLabel(icon, row.EventTitle, row.EventDetail, toneCol)
 						}
-						ui.Box().Style(style.Grow(1), style.Height(1), style.Background(theme.BorderSubtle))
 					})
 					return
 				}
@@ -387,7 +396,9 @@ func viewExtensionRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 func viewTurnEndNotice(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlot) {
 	ui.Dynamic(func() {
 		if slot.Aborted.Get() {
-			viewNotice(st, hub, notice{key: "abort:" + slot.ID, icon: "square", title: locales.TurnAborted()})
+			viewDividerLine(func() {
+				viewDividerLabel("square", locales.TurnAborted(), "", style.Palette.TextMuted)
+			})
 			return
 		}
 		if !slot.IsError.Get() {
