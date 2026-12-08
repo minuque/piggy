@@ -285,7 +285,7 @@ func viewFolderSessionRow(st *State, hub *session.Hub, act Actions, item RowItem
 	isActive := func() bool { return st.ActiveSel.Is(s.ID) }
 	leftPad := float32(10)
 	if item.Indent > 0 {
-		leftPad = 30
+		leftPad = 46
 	}
 
 	attrs := []style.Attr{
@@ -308,7 +308,7 @@ func viewFolderSessionRow(st *State, hub *session.Hub, act Actions, item RowItem
 			}
 			if item.Indent > 0 {
 				col := style.Palette.TextMuted.Alpha(0.4)
-				x := r.X + 16.5
+				x := r.X + 34
 				midY := r.Y + r.H/2
 				rad := float32(5)
 				var curve ui.Path
@@ -322,7 +322,7 @@ func viewFolderSessionRow(st *State, hub *session.Hub, act Actions, item RowItem
 					var cont ui.Path
 					cont.Cap(ui.RoundCap)
 					cont.MoveTo(x, midY-rad)
-					cont.LineTo(x, r.Y+r.H+3)
+					cont.LineTo(x, r.Y+r.H)
 					p.StrokePath(&cont, 1, col)
 				}
 			}
