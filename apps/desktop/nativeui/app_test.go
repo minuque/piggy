@@ -9,6 +9,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/gateway"
+	"github.com/pig-agent/pig/apps/desktop/nativeui/theme"
 )
 
 type promptCaptureClient struct {
@@ -203,5 +204,64 @@ func TestFrameBudgetMeter(t *testing.T) {
 	want := fmt.Sprintf("%dfps · p95 10.0ms · max 12.0/%.1fms · over 2 · Heap 164.2MB · Sys 252.2MB", snap.fps, snap.budgetMs)
 	if got != want {
 		t.Fatalf("unexpected metrics text:\n got: %q\nwant: %q", got, want)
+	}
+}
+
+func TestWindowControlsPinAndCloseAlertDialog(t *testing.T) {
+	var pinnedCalls []bool
+	var forceClosed int
+	wb := NewWorkbench(WorkbenchOptions{
+		WindowControls: true,
+		ForceClose: func() {
+			forceClosed++
+		},
+	})
+	wb.window = &theme.WindowActions{
+		AlwaysOnTop: wb.alwaysOnTop,
+		SetAlwaysOnTop: func(v bool) {
+			pinnedCalls = append(pinnedCalls, v)
+		},
+		ShowFrameControls: true,
+		RequestClose: func() {
+			wb.closeConfirmOpen.Set(true)
+		},
+	}
+
+	tt := ui.NewTester(wb.View, 1100, 720)
+
+	if err := tt.Click("窗口置顶"); err != nil {
+		t.Fatalf("click pin button: %v", err)
+	}
+	if !wb.alwaysOnTop.Peek() || len(pinnedCalls) != 1 || !pinnedCalls[0] {
+		t.Fatalf("expected pin on, signal=%v calls=%v", wb.alwaysOnTop.Peek(), pinnedCalls)
+	}
+	if err := tt.Click("取消置顶"); err != nil {
+		t.Fatalf("click unpin button: %v", err)
+	}
+	if wb.alwaysOnTop.Peek() || len(pinnedCalls) != 2 || pinnedCalls[1] {
+		t.Fatalf("expected pin off, signal=%v calls=%v", wb.alwaysOnTop.Peek(), pinnedCalls)
+	}
+
+	if err := tt.Click("关闭窗口"); err != nil {
+		t.Fatalf("click close button: %v", err)
+	}
+	if !wb.closeConfirmOpen.Peek() {
+		t.Fatalf("expected close confirmation AlertDialog to open")
+	}
+	if err := tt.Click("取消"); err != nil {
+		t.Fatalf("click cancel in AlertDialog: %v", err)
+	}
+	if wb.closeConfirmOpen.Peek() || forceClosed != 0 {
+		t.Fatalf("cancel should dismiss dialog without closing, open=%v closed=%d", wb.closeConfirmOpen.Peek(), forceClosed)
+	}
+
+	if err := tt.Click("关闭窗口"); err != nil {
+		t.Fatalf("click close button second time: %v", err)
+	}
+	if err := tt.Click("关闭"); err != nil {
+		t.Fatalf("click confirm close in AlertDialog: %v", err)
+	}
+	if forceClosed != 1 {
+		t.Fatalf("expected ForceClose to be called once, got %d", forceClosed)
 	}
 }

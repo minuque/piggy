@@ -415,3 +415,22 @@ func MutedGlyphFor(trigger ui.Element, name string, size float32) ui.Element {
 func MutedGlyphForFunc(trigger ui.Element, nameFn func() string, size float32) ui.Element {
 	return glyphDynamic(nameFn, size, func() style.Color { return style.Palette.TextMuted }, func() style.Color { return style.Palette.Text }, &trigger)
 }
+
+func StillGlyphFor(trigger ui.Element, name string, size float32, col, hover style.Color) ui.Element {
+	ic := lookupIcon(name)
+	box := ui.Box().Style(style.Width(size), style.Height(size), style.NoShrink(true))
+	var hovered bool
+	trigger.OnHover(func(in bool) {
+		if in != hovered && hover.IsSet() {
+			box.Repaint()
+		}
+		hovered = in
+	})
+	return box.Draw(func(p *ui.Painter, r ui.Rect) {
+		c := col
+		if hovered && hover.IsSet() {
+			c = hover
+		}
+		p.Icon(ic.still, r, c)
+	})
+}

@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	_ "embed"
 	"errors"
 	"fmt"
 	"log"
@@ -15,6 +16,9 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/pig-agent/pig/apps/desktop/nativeui"
 )
+
+//go:embed resources/icon.png
+var appIconPNG []byte
 
 var appVersion = "0.1.21"
 
@@ -54,6 +58,16 @@ func (a *AppController) shouldBlockClose() bool {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	return a.closeGuarded && !a.closeAllowed
+}
+
+func (a *AppController) forceClose() {
+	a.mu.Lock()
+	a.closeAllowed = true
+	win := a.win
+	a.mu.Unlock()
+	if win != nil && !win.IsDestroyed() {
+		win.Close()
+	}
 }
 
 func (a *AppController) stopAll() {
@@ -264,6 +278,7 @@ func (a *AppController) createNativeWindow(origin, token string) *nativeui.Workb
 		},
 		DefaultCwd:     cwd,
 		OnCloseGuard:   a.setCloseGuard,
+		ForceClose:     a.forceClose,
 		WindowControls: runtime.GOOS != "darwin",
 	})
 
@@ -286,29 +301,16 @@ func (a *AppController) createNativeWindow(origin, token string) *nativeui.Workb
 		TrafficLightPosition: trafficLight,
 		Content:              ui.View(wb.View),
 	})
+	if len(appIconPNG) > 0 {
+		_ = win.SetIcon(appIconPNG)
+	}
 
 	win.OnClose(func(e *mygo.CloseEvent) {
 		if !a.shouldBlockClose() {
 			return
 		}
 		e.PreventDefault()
-		go func() {
-			res, err := mygo.Dialog.Message(mygo.MessageOptions{
-				Parent:             win,
-				Type:               mygo.MessageWarning,
-				Message:            "当前仍有运行中的会话回合",
-				Detail:             "现在关闭将中断正在进行的回复，确定退出吗？",
-				Buttons:            []string{"继续运行", "强制关闭"},
-				CancelButton:       0,
-				DestructiveButtons: []int{1},
-			})
-			if err == nil && res.Button == 1 {
-				a.mu.Lock()
-				a.closeAllowed = true
-				a.mu.Unlock()
-				win.Close()
-			}
-		}()
+		wb.RequestCloseConfirm()
 	})
 
 	a.mu.Lock()
@@ -366,6 +368,9 @@ func main() {
 	})
 
 	mygo.App.WhenReady(func() {
+		if !mygo.App.IsPackaged() && len(appIconPNG) > 0 {
+			_ = mygo.App.Dock.SetIcon(appIconPNG)
+		}
 		if extOrigin := strings.TrimSpace(os.Getenv("PIG_GATEWAY_URL")); extOrigin != "" {
 			controller.createNativeWindow(extOrigin, strings.TrimSpace(os.Getenv("PIG_GATEWAY_TOKEN")))
 			return

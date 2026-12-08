@@ -25,6 +25,7 @@ type WorkbenchOptions struct {
 	OpenExternal   func(string)
 	DefaultCwd     string
 	OnCloseGuard   func(bool)
+	ForceClose     func()
 	WindowControls bool
 	RuntimeSetup   RuntimeSetupPort
 	Updater        UpdaterPort
@@ -34,6 +35,7 @@ type Workbench struct {
 	win           *mygo.Window
 	ownControls   bool
 	window        *theme.WindowActions
+	forceClose    func()
 	pickDirectory func() (string, error)
 	pickFiles     func() ([]string, error)
 	openExternal  func(string)
@@ -49,45 +51,57 @@ type Workbench struct {
 	settings   *settings.State
 	onboarding *onboarding.State
 
-	noticeText      *ui.Signal[string]
-	noticeKind      *ui.Signal[string]
-	connError       *ui.Signal[string]
-	headerTitle     *ui.Signal[string]
-	headerCwd       *ui.Signal[string]
-	activeSessionID *ui.Signal[string]
-	phase           *ui.Signal[string]
-	showMetrics     *ui.Signal[bool]
-	metricsText     *ui.Signal[string]
-	syncTelemetry   func()
+	noticeText       *ui.Signal[string]
+	noticeKind       *ui.Signal[string]
+	connError        *ui.Signal[string]
+	headerTitle      *ui.Signal[string]
+	headerCwd        *ui.Signal[string]
+	activeSessionID  *ui.Signal[string]
+	phase            *ui.Signal[string]
+	showMetrics      *ui.Signal[bool]
+	metricsText      *ui.Signal[string]
+	alwaysOnTop      *ui.Signal[bool]
+	closeConfirmOpen *ui.Signal[bool]
+	closeGuarded     *ui.Signal[bool]
+	syncTelemetry    func()
 }
 
 func NewWorkbench(opts WorkbenchOptions) *Workbench {
 	w := &Workbench{
-		pickDirectory:   opts.PickDirectory,
-		pickFiles:       opts.PickFiles,
-		openExternal:    opts.OpenExternal,
-		runtimeSetup:    opts.RuntimeSetup,
-		updater:         opts.Updater,
-		ownControls:     opts.WindowControls,
-		themeState:      theme.NewThemeState(),
-		sidebar:         sidebar.NewState(),
-		composer:        composer.NewState(),
-		board:           board.NewState(),
-		onboarding:      onboarding.NewState(),
-		noticeText:      ui.NewSignal(""),
-		noticeKind:      ui.NewSignal(""),
-		connError:       ui.NewSignal(""),
-		headerTitle:     ui.NewSignal("未选择会话"),
-		headerCwd:       ui.NewSignal(""),
-		activeSessionID: ui.NewSignal(""),
-		phase:           ui.NewSignal("idle"),
-		showMetrics:     ui.NewSignal(true),
-		metricsText:     ui.NewSignal(""),
+		pickDirectory:    opts.PickDirectory,
+		pickFiles:        opts.PickFiles,
+		openExternal:     opts.OpenExternal,
+		runtimeSetup:     opts.RuntimeSetup,
+		updater:          opts.Updater,
+		ownControls:      opts.WindowControls,
+		forceClose:       opts.ForceClose,
+		themeState:       theme.NewThemeState(),
+		sidebar:          sidebar.NewState(),
+		composer:         composer.NewState(),
+		board:            board.NewState(),
+		onboarding:       onboarding.NewState(),
+		noticeText:       ui.NewSignal(""),
+		noticeKind:       ui.NewSignal(""),
+		connError:        ui.NewSignal(""),
+		headerTitle:      ui.NewSignal("未选择会话"),
+		headerCwd:        ui.NewSignal(""),
+		activeSessionID:  ui.NewSignal(""),
+		phase:            ui.NewSignal("idle"),
+		showMetrics:      ui.NewSignal(true),
+		metricsText:      ui.NewSignal(""),
+		alwaysOnTop:      ui.NewSignal(false),
+		closeConfirmOpen: ui.NewSignal(false),
+		closeGuarded:     ui.NewSignal(false),
 	}
 	w.settings = settings.NewState(session.DefaultPreferences())
 	w.hub = session.NewHub(opts.Client, opts.DefaultCwd, session.HubHooks{
-		RunUI:        w.runUI,
-		OnCloseGuard: opts.OnCloseGuard,
+		RunUI: w.runUI,
+		OnCloseGuard: func(guarded bool) {
+			w.closeGuarded.Set(guarded)
+			if opts.OnCloseGuard != nil {
+				opts.OnCloseGuard(guarded)
+			}
+		},
 		OnSessionsChange: func() {
 			w.sidebar.Rebuild(w.hub)
 			w.syncHeader()
@@ -191,12 +205,29 @@ func (w *Workbench) syncHubState() {
 
 func (w *Workbench) AttachWindow(win *mygo.Window) {
 	w.win = win
-	if w.ownControls {
-		w.window = &theme.WindowActions{Minimize: win.Minimize, ToggleMaximize: win.ToggleMaximize, Close: win.Close}
+	w.alwaysOnTop.Set(win.IsAlwaysOnTop())
+	w.window = &theme.WindowActions{
+		AlwaysOnTop: w.alwaysOnTop,
+		SetAlwaysOnTop: func(v bool) {
+			win.SetAlwaysOnTop(v)
+			w.alwaysOnTop.Set(win.IsAlwaysOnTop())
+		},
+		ShowFrameControls: w.ownControls,
+		Minimize:          win.Minimize,
+		ToggleMaximize:    win.ToggleMaximize,
+		RequestClose: func() {
+			w.closeConfirmOpen.Set(true)
+		},
 	}
 	if w.syncTelemetry != nil {
 		w.syncTelemetry()
 	}
+}
+
+func (w *Workbench) RequestCloseConfirm() {
+	w.runUI(func() {
+		w.closeConfirmOpen.Set(true)
+	})
 }
 
 func (w *Workbench) AttachClient(client GatewayClient) {
@@ -338,6 +369,8 @@ func (w *Workbench) View() {
 			OnThemePref:  w.syncThemePrefs,
 		})
 	})
+
+	w.viewCloseConfirm()
 }
 
 const (

@@ -99,3 +99,30 @@ func (w *Workbench) viewBanners() {
 		})
 	})
 }
+
+func (w *Workbench) viewCloseConfirm() {
+	ui.AlertDialog(
+		w.closeConfirmOpen,
+		"关闭 pig？",
+		func() string {
+			if w.closeGuarded.Get() {
+				return "当前仍有运行中的会话回合，关闭窗口会中断正在进行的回复并退出 pig。"
+			}
+			return "确认关闭窗口并退出 pig 吗？"
+		},
+		ui.AlertButton{Label: "取消"},
+		ui.AlertButton{
+			Label:       "关闭",
+			Destructive: true,
+			OnClick: func() {
+				if w.forceClose != nil {
+					w.forceClose()
+					return
+				}
+				if w.win != nil {
+					w.win.Close()
+				}
+			},
+		},
+	)
+}

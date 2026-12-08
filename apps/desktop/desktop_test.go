@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"strings"
 	"testing"
 )
@@ -97,5 +98,12 @@ func TestGitForWindowsDownloadURL(t *testing.T) {
 	cnArm := gitForWindowsDownloadURL("arm64", "cn")
 	if !strings.HasPrefix(cnArm, "https://registry.npmmirror.com/-/binary/git-for-windows/") || !strings.HasSuffix(cnArm, "-arm64.exe") {
 		t.Fatalf("unexpected cn arm64 git url: %q", cnArm)
+	}
+}
+
+func TestEmbeddedAppIconPNG(t *testing.T) {
+	pngSig := []byte{0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n'}
+	if !bytes.HasPrefix(appIconPNG, pngSig) {
+		t.Fatalf("expected embedded appIconPNG to be a valid PNG (%d bytes)", len(appIconPNG))
 	}
 }
