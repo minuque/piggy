@@ -82,12 +82,8 @@ func viewUserRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlo
 								}
 								return style.Px(userCollapsedMaxHeight(ts))
 							}),
-							style.Overflow(func() style.OverflowMode {
-								if expanded.Get() {
-									return style.Visible
-								}
-								return style.Clip
-							}),
+							style.Overflow(style.Clip),
+							ui.Animate(heightExpandTx),
 						)
 						viewport.Children(func() {
 							bodyInner := ui.Column().Style(
@@ -125,6 +121,9 @@ func viewUserRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlo
 										From:  theme.UserBubbleBg.Alpha(0),
 										To:    theme.UserBubbleBg,
 									}),
+									ui.Animate(fadeOverlayTx),
+									style.Enter(style.Opacity(0)),
+									style.Exit(style.Opacity(0)),
 								).PassThrough(true)
 							})
 						})

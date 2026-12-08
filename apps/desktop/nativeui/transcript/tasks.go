@@ -1,0 +1,274 @@
+package transcript
+
+import (
+	"encoding/json"
+	"fmt"
+	"strings"
+
+	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/plugins/loading"
+	"github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+	"github.com/pig-agent/pig/apps/desktop/nativeui/gateway"
+	"github.com/pig-agent/pig/apps/desktop/nativeui/session"
+	"github.com/pig-agent/pig/apps/desktop/nativeui/theme"
+)
+
+func taskStatusLabel(task *gateway.TaskInfo) string {
+	isBash := task.Kind == "bash"
+	switch task.Status {
+	case "running":
+		if isBash {
+			return "后台命令运行中"
+		}
+		return "子代理运行中"
+	case "queued":
+		if isBash {
+			return "后台命令排队中"
+		}
+		return "子代理排队中"
+	case "completed":
+		if isBash {
+			return "后台命令已完成"
+		}
+		return "子代理已完成"
+	case "failed":
+		if isBash {
+			return "后台命令失败"
+		}
+		return "子代理失败"
+	case "stopped":
+		if isBash {
+			return "后台命令已停止"
+		}
+		return "子代理已停止"
+	default:
+		if isBash {
+			return "后台命令 " + task.Status
+		}
+		return "任务 " + task.Status
+	}
+}
+
+func taskIndicator(status string) {
+	switch status {
+	case "running":
+		loading.Ring(loading.Options{Size: 12, Color: theme.Cyan})
+	case "completed":
+		theme.Glyph("check", 13, style.Palette.Success)
+	case "failed":
+		theme.Glyph("x", 13, theme.DangerSolid)
+	default:
+		ui.Box().Style(style.Width(6), style.Height(6), style.Radius(3), style.Background(style.Palette.TextMuted), style.NoShrink(true))
+	}
+}
+
+func taskDetailText(task gateway.TaskInfo) string {
+	if task.Error != "" {
+		return session.FirstLine(task.Error)
+	}
+	if task.Kind == "agent" {
+		if task.Summary != "" {
+			return session.FirstLine(task.Summary)
+		}
+		if len(task.Steps) > 0 {
+			return session.FirstLine(task.Steps[len(task.Steps)-1])
+		}
+		return session.FirstLine(task.Prompt)
+	}
+	if task.Output != "" {
+		return session.FirstLine(task.Output)
+	}
+	return session.FirstLine(task.Command)
+}
+
+func toolTasksFromDetails(raw json.RawMessage) []gateway.TaskInfo {
+	if len(raw) == 0 {
+		return nil
+	}
+	var payload struct {
+		Tasks []gateway.TaskInfo `json:"tasks"`
+	}
+	if json.Unmarshal(raw, &payload) != nil || len(payload.Tasks) == 0 {
+		return nil
+	}
+	return payload.Tasks
+}
+
+func viewToolTaskCard(ts *theme.ThemeState, hub *session.Hub, key string, entry *session.ToolCallEntry, tasks []gateway.TaskInfo) {
+	title := fmt.Sprintf("子任务 (%d)", len(tasks))
+	if entry.Target != "" && entry.Target != entry.ToolName {
+		title = entry.Target
+	}
+	ui.Column().Style(
+		style.Width(style.Fill),
+		style.Radius(6),
+		style.Background(theme.CodeSurfaceBg),
+		style.BorderWidth(1),
+		style.BorderColor(theme.BorderSubtle),
+		style.Overflow(style.Clip),
+	).Children(func() {
+		viewCodeCardHeader(ts, key, title, func() {
+			var b strings.Builder
+			for i, t := range tasks {
+				if i > 0 {
+					b.WriteByte('\n')
+				}
+				name := t.Description
+				if name == "" {
+					name = t.Command
+				}
+				b.WriteString(fmt.Sprintf("[%s] %s", t.Status, name))
+				if detail := taskDetailText(t); detail != "" {
+					b.WriteString(" - " + detail)
+				}
+			}
+			mygo.Clipboard.WriteText(b.String())
+		})
+		ui.Box().Style(style.Width(style.Fill), style.Height(1), style.Background(theme.BorderSubtle))
+		ui.Column().Style(style.Width(style.Fill), style.Padding(6, 8), style.Gap(4)).Children(func() {
+			for idx, item := range tasks {
+				t := item
+				name := t.Description
+				if name == "" {
+					name = t.Command
+				}
+				if name == "" {
+					name = t.ID
+				}
+				detail := taskDetailText(t)
+				canOpen := t.Kind == "agent" && t.SessionID != "" && hub != nil
+				rowEl := ui.Row().Key(fmt.Sprintf("subtask:%s:%d", key, idx)).Style(
+					style.Width(style.Fill),
+					style.Padding(5, 8),
+					style.Radius(6),
+					style.Gap(8),
+					style.Align(style.Center),
+				)
+				if canOpen {
+					rowEl.Style(style.Cursor(style.CursorPointer), style.Hover(style.Background(theme.HoverBg))).OnClick(func() {
+						hub.SelectSession(t.SessionID)
+					})
+				}
+				rowEl.Children(func() {
+					taskIndicator(t.Status)
+					ui.Text(name).Style(
+						style.FontSize(12.5),
+						style.FontWeight(500),
+						style.TextColor(style.Palette.Text),
+						style.NoShrink(true),
+					)
+					if detail != "" {
+						col := style.Palette.TextMuted
+						if t.Status == "failed" {
+							col = theme.DangerSolid
+						}
+						ui.Text(detail).Style(
+							style.Font(ts.MonoFont),
+							style.FontSize(func() float32 { return max(10, ts.CodeSize.Get()-0.5) }),
+							style.TextColor(col),
+							style.SingleLine(true),
+							style.Grow(1),
+							style.MinWidth(0),
+						)
+					} else {
+						ui.Spacer()
+					}
+					if t.StartedAt > 0 && t.CompletedAt > t.StartedAt {
+						ui.Text(session.FormatDurationShort(t.CompletedAt - t.StartedAt)).Style(
+							style.Font(ts.MonoFont),
+							style.FontSize(11.5),
+							style.TextColor(style.Palette.TextMuted),
+							style.NoShrink(true),
+						)
+					}
+					if canOpen {
+						theme.MutedGlyphFor(rowEl, "chevron-right", 14)
+					}
+				})
+			}
+		})
+	})
+}
+
+func viewTaskRow(ts *theme.ThemeState, hub *session.Hub, slot *RowSlot) {
+	ui.Dynamic(func() {
+		row := slot.Row.Get()
+		if row.Item == nil || row.Item.Task == nil {
+			return
+		}
+		task := row.Item.Task
+		desc := task.Description
+		if desc == "" {
+			desc = task.Command
+		}
+		if desc == "" {
+			desc = task.ID
+		}
+		lbl := taskStatusLabel(task)
+		labelCol := style.Palette.TextMuted
+		if task.Status == "failed" {
+			labelCol = theme.DangerSolid
+		} else if task.Status == "running" {
+			labelCol = theme.Cyan
+		}
+		canOpen := task.Kind == "agent" && task.SessionID != "" && hub != nil
+
+		ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center)).Children(func() {
+			ui.Column().Style(
+				style.MaxWidth(ts.ChatWidthLength),
+				style.Width(style.Fill),
+				style.Gap(4),
+			).Children(func() {
+				rowEl := ui.Row().Style(
+					style.Width(style.Fill),
+					style.Padding(6, 10),
+					style.Radius(8),
+					style.Background(theme.StatusBarBg),
+					style.BorderWidth(1),
+					style.BorderColor(theme.BorderSubtle),
+					style.Align(style.Center),
+					style.Gap(8),
+				)
+				if canOpen {
+					rowEl.Style(style.Cursor(style.CursorPointer), style.Hover(style.Background(theme.HoverBg))).OnClick(func() {
+						hub.SelectSession(task.SessionID)
+					})
+				}
+				rowEl.Children(func() {
+					taskIndicator(task.Status)
+					ui.Text(lbl).Style(style.FontSize(12), style.FontWeight(500), style.TextColor(labelCol), style.NoShrink(true))
+					if desc != "" {
+						ui.Text("· "+desc).Style(
+							style.FontSize(12),
+							style.TextColor(style.Palette.TextMuted),
+							style.SingleLine(true),
+							style.Grow(1),
+							style.MinWidth(0),
+						)
+					} else {
+						ui.Spacer()
+					}
+					if task.StartedAt > 0 && task.CompletedAt > task.StartedAt {
+						ui.Text(session.FormatDurationShort(task.CompletedAt - task.StartedAt)).Style(
+							style.Font(ts.MonoFont),
+							style.FontSize(11.5),
+							style.TextColor(style.Palette.TextMuted),
+							style.NoShrink(true),
+						)
+					}
+					if canOpen {
+						theme.MutedGlyphFor(rowEl, "chevron-right", 14)
+					}
+				})
+				if task.Status == "failed" && task.Error != "" {
+					ui.Text(session.FirstLine(task.Error)).Selectable().Style(
+						style.FontSize(12),
+						style.TextColor(theme.DangerSolid),
+						style.Padding(0, 10),
+					)
+				}
+			})
+		})
+	})
+}

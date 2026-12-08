@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/egoist/mygo/plugins/loading"
@@ -13,6 +14,33 @@ import (
 	"github.com/pig-agent/pig/apps/desktop/nativeui/session"
 	"github.com/pig-agent/pig/apps/desktop/nativeui/theme"
 )
+
+var (
+	collapsePanelTx = &ui.Transition{Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut}}
+	chevronRotateTx = &ui.Transition{Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut}, Pose: true}
+	heightExpandTx  = &ui.Transition{Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut}, Height: true}
+	fadeOverlayTx   = &ui.Transition{Animation: ui.Animation{Duration: 160 * time.Millisecond, Ease: ui.EaseOut}, Opacity: true}
+)
+
+func collapsePanelMotion() style.Attr {
+	return style.Of(
+		ui.Animate(collapsePanelTx),
+		style.Enter(style.Collapse(true), style.Opacity(0)),
+		style.Exit(style.Collapse(true), style.Opacity(0)),
+	)
+}
+
+func viewDisclosureChevron(trigger ui.Element, open *ui.Signal[bool], size float32) ui.Element {
+	return theme.MutedGlyphFor(trigger, "chevron-right", size).Style(
+		ui.Animate(chevronRotateTx),
+		style.Dynamic(func() style.Attr {
+			if open.Get() {
+				return style.Rotate(90)
+			}
+			return style.Rotate(0)
+		}),
+	)
+}
 
 func formatStepDuration(ms int64) string {
 	if ms <= 0 {
@@ -138,7 +166,7 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 							style.NoShrink(true),
 						)
 					})
-					theme.MutedGlyphForFunc(tr, func() string { return chevron(open.Get()) }, 14)
+					viewDisclosureChevron(tr, open, 14)
 				})
 				ui.Spacer()
 				ui.Dynamic(func() {
@@ -150,7 +178,7 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 			})
 
 			cp.Panel(func(panel ui.Element) {
-				panel.Style(style.Width(style.Fill))
+				panel.Style(style.Width(style.Fill), collapsePanelMotion())
 				ui.Dynamic(func() {
 					row := slot.Row.Get()
 					if isThinkingOnlySteps(row.Steps) {
@@ -306,19 +334,12 @@ func viewThoughtStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hu
 				style.NoShrink(true),
 			)
 		}
-		theme.MutedGlyphForFunc(tr, func() string { return chevron(open.Get()) }, 14)
+		viewDisclosureChevron(tr, open, 14)
 	})
 	cp.Panel(func(panel ui.Element) {
-		panel.Style(style.Width(style.Fill), style.Padding(0, 12, 10, 12))
+		panel.Style(style.Width(style.Fill), style.Padding(0, 12, 10, 12), collapsePanelMotion())
 		viewThoughtQuote(ts, step.Thinking)
 	})
-}
-
-func chevron(open bool) string {
-	if open {
-		return "chevron-down"
-	}
-	return "chevron-right"
 }
 
 func compactJSON(raw json.RawMessage) string {
@@ -444,10 +465,10 @@ func viewToolStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hub *
 				style.NoShrink(true),
 			)
 		}
-		theme.MutedGlyphForFunc(tr, func() string { return chevron(open.Get()) }, 14)
+		viewDisclosureChevron(tr, open, 14)
 	})
 	cp.Panel(func(panel ui.Element) {
-		panel.Style(style.Width(style.Fill), style.Padding(0, 12, 12, 12), style.Gap(8))
+		panel.Style(style.Width(style.Fill), style.Padding(0, 12, 12, 12), style.Gap(8), collapsePanelMotion())
 		viewToolCard(ts, st, hub, key, entry)
 	})
 }

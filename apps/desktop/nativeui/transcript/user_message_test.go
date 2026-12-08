@@ -107,8 +107,10 @@ func TestUserMessageRichChipsCollapseAndMetaRow(t *testing.T) {
 	if err := tt.Click("展开"); err != nil {
 		t.Fatalf("click expand toggle: %v", err)
 	}
-	tt.Frame()
-	tt.Frame()
+	if !tt.Animating() {
+		t.Fatalf("expected user bubble expansion to animate")
+	}
+	tt.Advance(250 * time.Millisecond)
 
 	expandedToggle, ok := tt.Find("收起")
 	if !ok {
@@ -125,7 +127,7 @@ func TestUserMessageRichChipsCollapseAndMetaRow(t *testing.T) {
 	if err := tt.Click("收起"); err != nil {
 		t.Fatalf("click collapse toggle (rect=%+v): %v", expandedToggle, err)
 	}
-	tt.Frame()
+	tt.Advance(250 * time.Millisecond)
 	if _, ok := tt.Find("展开"); !ok {
 		t.Fatalf("expected expand toggle after collapsing back")
 	}
@@ -336,11 +338,11 @@ func TestTranscriptURLImagesFetchRenderThumbnailAndOpenLightbox(t *testing.T) {
 	if err := tt.Click("读1次文件 <1s"); err != nil {
 		t.Fatalf("expand tool summary: %v", err)
 	}
-	tt.Frame()
+	tt.Advance(800 * time.Millisecond)
 	if err := tt.Click("读 issue101.png"); err != nil {
 		t.Fatalf("expand read image step: %v", err)
 	}
-	tt.Frame()
+	tt.Advance(800 * time.Millisecond)
 
 	if err := tt.Click("预览issue101.png 1"); err != nil {
 		t.Fatalf("expected fetched image thumbnail inside card to render and be clickable: %v", err)

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -280,7 +281,10 @@ func TestTranscriptSummaryRowSpacingAndAccordionCard(t *testing.T) {
 	if err := tt.Click("运行2条命令 4s"); err != nil {
 		t.Fatalf("expand tool group: %v", err)
 	}
-	tt.Frame()
+	if !tt.Animating() {
+		t.Fatalf("expected tool group expansion to animate")
+	}
+	tt.Advance(250 * time.Millisecond)
 
 	if _, ok := tt.Find("<1s"); !ok {
 		t.Fatalf("expected sub-second per-step duration unified as <1s")
@@ -295,9 +299,102 @@ func TestTranscriptSummaryRowSpacingAndAccordionCard(t *testing.T) {
 	if err := tt.Click(cmdLabel); err != nil {
 		t.Fatalf("expand bash step: %v", err)
 	}
-	tt.Frame()
+	if !tt.Animating() {
+		t.Fatalf("expected accordion step expansion to animate")
+	}
+	tt.Advance(250 * time.Millisecond)
 	if _, ok := tt.Find("* main\n---\nmain"); !ok {
 		t.Fatalf("expected command output inside expanded accordion row")
+	}
+}
+
+func TestEventCompactionMarkdownAndIcons(t *testing.T) {
+	ts := theme.NewThemeState()
+	st := NewState(nil, nil)
+
+	slots := []*RowSlot{
+		newRowSlot(session.TimelineRow{
+			ID:          "ev-compact",
+			Role:        "event",
+			EventKind:   "compaction",
+			EventTitle:  "已压缩上下文",
+			EventDetail: "43.3k tokens",
+			EventBody:   "## Goal\n\n- **核心目标**：保持清晰",
+		}),
+		newRowSlot(session.TimelineRow{
+			ID:          "ev-model",
+			Role:        "event",
+			EventKind:   "model_change",
+			EventTitle:  "切换模型",
+			EventDetail: "opencode-go/deepseek-v4.1-flash → deepseek/deepseek-flash",
+		}),
+		newRowSlot(session.TimelineRow{
+			ID:          "ev-think",
+			Role:        "event",
+			EventKind:   "thinking_level_change",
+			EventTitle:  "思考档位",
+			EventDetail: "low → high",
+		}),
+		newRowSlot(session.TimelineRow{
+			ID:          "ev-setting",
+			Role:        "event",
+			EventKind:   "setting_change",
+			EventDetail: "切换模型 a → b · 思考档位 low → high",
+		}),
+		newRowSlot(session.TimelineRow{
+			ID:          "ev-branch",
+			Role:        "event",
+			EventKind:   "branch_summary",
+			EventTitle:  "分支摘要",
+			EventDetail: "总结内容",
+			EventBody:   "### 分支\n\n已完成改造",
+		}),
+		newRowSlot(session.TimelineRow{
+			ID:          "ev-fail",
+			Role:        "event",
+			EventKind:   "compaction_failed",
+			EventLevel:  "error",
+			EventTitle:  "压缩上下文失败",
+			EventDetail: "timeout",
+			EventBody:   "context deadline exceeded",
+		}),
+		newRowSlot(session.TimelineRow{
+			ID:          "ev-retry",
+			Role:        "event",
+			EventKind:   "retry_recovered",
+			EventTitle:  "已重试恢复",
+			EventDetail: "2 次",
+		}),
+		newRowSlot(session.TimelineRow{
+			ID:         "ev-abort",
+			Role:       "event",
+			EventKind:  "aborted",
+			EventTitle: "已中止",
+		}),
+	}
+
+	tt := ui.NewTester(func() {
+		ui.Column().Style(style.Width(640), style.Gap(8)).Children(func() {
+			for _, sl := range slots {
+				viewEventRow(ts, st, nil, sl)
+			}
+		})
+	}, 700, 900)
+	tt.Frame()
+
+	if err := tt.Click("已压缩上下文 43.3k tokens"); err != nil {
+		t.Fatalf("expand compaction summary: %v", err)
+	}
+	if !tt.Animating() {
+		t.Fatalf("expected compaction panel expansion to animate")
+	}
+	tt.Advance(250 * time.Millisecond)
+
+	if _, ok := tt.Find("Goal"); !ok {
+		t.Fatalf("expected compaction markdown heading to render")
+	}
+	if _, ok := tt.Find("## Goal"); ok {
+		t.Fatalf("expected compaction panel to render markdown instead of raw syntax")
 	}
 }
 
