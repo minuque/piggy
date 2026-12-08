@@ -297,6 +297,10 @@ func viewMultilineCard(ts *theme.ThemeState, st *State, hub *session.Hub, act Ac
 func buildComposerTextArea(ts *theme.ThemeState, st *State, hub *session.Hub, multiline bool) ui.Element {
 	ta := ui.TextAreaBufferBase(st.Buf)
 	st.Input = ta
+	ta.TextRanges(func() []ui.TextRange {
+		st.Buf.Edits()
+		return DraftRanges(st.Buf.String())
+	})
 	ta.Placeholder(func() string {
 		if st.LockedByExtSig.Get() {
 			return "请先在上方完成选择…"

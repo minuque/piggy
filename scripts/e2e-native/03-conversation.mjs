@@ -38,12 +38,21 @@ export async function runConversationScenario(binPath) {
   const turnStarted = deferred()
   const releaseTurn = deferred()
   let callIndex = 0
+  let firstPrompt
 
   const gw = await startFauxGateway(sandbox, {
     tokensPerSecond: 1000,
     responses: [
-      async () => {
+      async (context) => {
         callIndex++
+        const last = context.messages.findLast((m) => m.role === "user")
+        firstPrompt =
+          typeof last.content === "string"
+            ? last.content
+            : last.content
+                .filter((c) => c.type === "text")
+                .map((c) => c.text)
+                .join("")
         turnStarted.resolve()
         await releaseTurn.promise
         return fauxAssistantMessage(fauxText("第一轮真实流式完成"))
@@ -112,7 +121,9 @@ export async function runConversationScenario(binPath) {
         await app.waitForText("faux/faux-1")
 
         await app.focusText("消息输入框")
-        await app.type("检查")
+        await app.type("# 检查")
+        await app.key("Shift+Enter")
+        await app.type("**粗体** `a*b*c` _x_ [链接](https://example.com) a_b_c")
         await app.key("Shift+Enter")
         await app.type("@main")
         await app.waitForText(/^main\.go$/)
@@ -122,6 +133,10 @@ export async function runConversationScenario(binPath) {
         await app.key("Enter")
 
         await turnStarted.promise
+        const typed = "# 检查\n**粗体** `a*b*c` _x_ [链接](https://example.com) a_b_c\n@src/main.go"
+        if (firstPrompt.split("\n\n<file ")[0] !== typed) {
+          throw new Error(`prompt changed on send: ${JSON.stringify(firstPrompt)}`)
+        }
         await app.waitForText("生成中")
 
         await app.focusText("消息输入框")
