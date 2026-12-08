@@ -30,6 +30,7 @@ import { ExternalAppendCheck } from "./external-append.js"
 import { composePrompt, type AttachmentSink } from "./attachments.js"
 import { estimateContextUsage } from "./context-usage.js"
 import { firstUserMessageText, sessionListName } from "./session-label.js"
+import { activityTime } from "./session-scan.js"
 import { TranscriptProjection } from "./transcript.js"
 import { lightLiveProgress } from "./transcript-page.js"
 import { readTurnTimings } from "./turn-timing.js"
@@ -495,11 +496,12 @@ export class PiHostSession implements SessionRuntime {
     return Number.isFinite(parsed) ? parsed : Date.now()
   }
 
-  private sessionUpdatedAt(entries: readonly { timestamp: string }[], createdAt: number): number {
-    const last = entries[entries.length - 1]
+  private sessionUpdatedAt(entries: readonly object[], createdAt: number): number {
+    for (let i = entries.length - 1; i >= 0; i--) {
+      const time = activityTime(entries[i] as Record<string, unknown>)
 
-    if (!last) return createdAt
-    const parsed = Date.parse(last.timestamp)
-    return Number.isFinite(parsed) ? parsed : createdAt
+      if (time !== undefined) return time
+    }
+    return createdAt
   }
 }

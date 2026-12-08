@@ -104,7 +104,7 @@ function assistantToolCallIds(message: Record<string, unknown>): string[] | unde
   return ids.length > 0 ? ids : undefined
 }
 
-function activityTime(entry: Record<string, unknown>): number | undefined {
+export function activityTime(entry: Record<string, unknown>): number | undefined {
   const message = entry.message as Record<string, unknown> | undefined
 
   if (!message || (message.role !== "user" && message.role !== "assistant")) return undefined
