@@ -22,7 +22,6 @@ const (
 	mermaidCacheMaxSize   = 64
 	mermaidMaxFitWidth    = 1000
 	mermaidDefaultMaxW    = 740.0
-	mermaidDefaultFontPx  = 13.5
 	mermaidDefaultPadPx   = 12.0
 	mermaidColorMixPrefix = "color-mix(in srgb,var(--_a) "
 	mermaidColorMixSuffix = "%,var(--_bg))"
@@ -151,12 +150,17 @@ func (s *State) renderMermaid(lang, code string) (*ui.SVG, error) {
 		return nil, nil
 	}
 	normLang := strings.ToLower(strings.TrimSpace(lang))
-	key := normLang + "\x00" + trimmed + "\x00" + s.mdUIFont + "\x00" + s.mdCodeFont
+	font := s.mdCodeFont
+	if font == "" {
+		font = "monospace"
+	}
+	size := float64(s.mdCodeSize)
+	key := normLang + "\x00" + trimmed + "\x00" + font + "\x00" + strconv.FormatFloat(size, 'f', -1, 64)
 	if entry, found := s.mermaidCache[key]; found {
 		return entry.svg, entry.err
 	}
 	source := normalizeMermaidSource(normLang, trimmed)
-	svgDoc, err := renderMermaidSVG(source, s.mdUIFont, s.mdCodeFont)
+	svgDoc, err := renderMermaidSVG(source, font, size)
 	entry := mermaidEntry{svg: svgDoc, err: err}
 	if len(s.mermaidCache) >= mermaidCacheMaxSize {
 		clear(s.mermaidCache)
@@ -175,20 +179,16 @@ func normalizeMermaidSource(normLang, source string) string {
 	return source
 }
 
-func renderMermaidSVG(source, uiFont, codeFont string) (*ui.SVG, error) {
+func renderMermaidSVG(source, font string, size float64) (*ui.SVG, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), mermaidRenderTimeout)
 	defer cancel()
 	opts := pele.Options{
-		FontSize:   pele.Ptr(mermaidDefaultFontPx),
-		MaxWidth:   pele.Ptr(mermaidDefaultMaxW),
-		Padding:    pele.Ptr(mermaidDefaultPadPx),
-		Responsive: pele.Ptr(false),
-	}
-	if uiFont != "" {
-		opts.FontFamily = pele.Ptr(uiFont)
-	}
-	if codeFont != "" {
-		opts.FontFamilyMono = pele.Ptr(codeFont)
+		FontFamily:     pele.Ptr(font),
+		FontFamilyMono: pele.Ptr(font),
+		FontSize:       pele.Ptr(size),
+		MaxWidth:       pele.Ptr(mermaidDefaultMaxW),
+		Padding:        pele.Ptr(mermaidDefaultPadPx),
+		Responsive:     pele.Ptr(false),
 	}
 	res, err := pele.Render(ctx, source, opts)
 	if err != nil {

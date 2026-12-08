@@ -238,7 +238,8 @@ func viewThoughtQuote(ts *theme.ThemeState, text string) {
 	ui.Row().Style(style.Width(style.Fill), style.Align(style.Stretch), style.Gap(12)).Children(func() {
 		ui.Box().Style(style.Width(2), style.Radius(1), style.Background(style.Palette.Border), style.NoShrink(true))
 		ui.Text(text).Selectable().Style(
-			style.FontSize(func() float32 { return ts.FontPx(12.5) }),
+			style.Font(ts.MonoFont),
+			style.FontSize(ts.CodeSize),
 			style.TextColor(style.Palette.TextMuted),
 			style.Grow(1),
 		)

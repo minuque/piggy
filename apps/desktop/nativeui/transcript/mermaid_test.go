@@ -109,7 +109,7 @@ func TestRenderMermaidCommonDiagramsAndTheme(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			doc, err := renderMermaidSVG(tc.src, "", "")
+			doc, err := renderMermaidSVG(tc.src, "monospace", 13)
 			if err != nil {
 				t.Fatalf("render %s failed: %v", tc.name, err)
 			}
