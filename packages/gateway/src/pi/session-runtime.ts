@@ -273,26 +273,20 @@ export class PiHostSession implements SessionRuntime {
   }
 
   async setModel(model: ModelRef): Promise<void> {
-    await this.exclusive(async () => {
-      if (!this.session.isIdle) throw new SessionBusyError("Session is busy")
-      const resolved = this.session.modelRuntime.getModel(model.provider, model.id)
+    const resolved = this.session.modelRuntime.getModel(model.provider, model.id)
 
-      if (!resolved) {
-        throw new GatewayError(
-          "invalid_request",
-          `Model ${model.provider}/${model.id} is unavailable`,
-        )
-      }
+    if (!resolved) {
+      throw new GatewayError(
+        "invalid_request",
+        `Model ${model.provider}/${model.id} is unavailable`,
+      )
+    }
 
-      await this.session.setModel(resolved)
-    })
+    await this.session.setModel(resolved)
   }
 
   async setThinking(thinkingLevel: ThinkingLevel): Promise<void> {
-    await this.exclusive(async () => {
-      if (!this.session.isIdle) throw new SessionBusyError("Session is busy")
-      this.session.setThinkingLevel(thinkingLevel)
-    })
+    this.session.setThinkingLevel(thinkingLevel)
   }
 
   setSessionName(name: string): void {

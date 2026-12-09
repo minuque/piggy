@@ -29,7 +29,7 @@ func viewModelPicker(ts *theme.ThemeState, st *State, hub *session.Hub) {
 			return lbl
 		}
 
-		btn := ui.ButtonBase().Key("model-picker").Label(ariaLabel).Tooltip(locales.ModelPickerTooltip()).Disabled(st.StreamingSig).
+		btn := ui.ButtonBase().Key("model-picker").Label(ariaLabel).Tooltip(locales.ModelPickerTooltip()).
 			Style(
 				s.Padding(6, 10),
 				s.Radius(999),

@@ -180,9 +180,6 @@ func (s *State) SyncHub(ts *theme.ThemeState, hub *session.Hub) {
 	streaming := hub.CurrentPhase() == "turn"
 	disabled := hub.ActiveSessionID == "" || !hub.Connected
 	s.StreamingSig.Set(streaming)
-	if streaming {
-		s.ModelMenuOpen.Set(false)
-	}
 	s.DisabledSig.Set(disabled)
 	s.EditingQueueSig.Set(hub.EditingQueueID)
 	s.AttachmentsSig.Set(slices.Clone(hub.Attachments))
