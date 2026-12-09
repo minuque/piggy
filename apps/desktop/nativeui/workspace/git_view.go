@@ -34,11 +34,14 @@ func viewGitLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
 		return buildGitTree(diff.Files, st.GitSearchQuery.Get())
 	}
 
-	ui.Column().Style(
+	rail := ui.Column().Style(
 		style.Width(style.Fill),
 		style.Height(style.Fill),
 		style.Background(theme.SidebarBg),
-	).Children(func() {
+	)
+	railSize := rail.Size()
+	railH := func() float32 { return railSize.Get().Height }
+	rail.Children(func() {
 		viewRailHead(ts, st, hub, func() {
 			ui.SearchField(st.GitSearchQuery).
 				Placeholder(locales.WorkspaceDiffSearchPlaceholder()).
@@ -91,18 +94,26 @@ func viewGitLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
 			})
 		})
 
-		viewCommitsDrawer(ts, st, hub)
+		viewCommitsDrawer(ts, st, hub, railH)
 	})
 }
 
-func viewCommitsDrawer(ts *theme.ThemeState, st *State, hub *session.Hub) {
+var (
+	commitsPanelTx   = &ui.Transition{Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut}}
+	commitsChevronTx = &ui.Transition{Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut}, Pose: true}
+)
+
+func viewCommitsDrawer(ts *theme.ThemeState, st *State, hub *session.Hub, railH func() float32) {
 	ui.Column().Style(
 		style.Width(style.Fill),
 		style.BorderColor(style.Palette.Border),
 		style.BorderWidth(1, 0, 0, 0),
 		style.NoShrink(true),
 	).Children(func() {
-		ui.Row().Key("ws-commits-header").Style(
+		ui.Show(st.CommitsOpen, func() {
+			viewCommitsResizeHandle(st, railH)
+		})
+		header := ui.Row().Key("ws-commits-header").Style(
 			style.Width(style.Fill),
 			style.Height(32),
 			style.Padding(0, 10),
@@ -112,14 +123,17 @@ func viewCommitsDrawer(ts *theme.ThemeState, st *State, hub *session.Hub) {
 			style.Cursor(style.CursorPointer),
 		).OnClick(func() {
 			st.CommitsOpen.Set(!st.CommitsOpen.Peek())
-		}).Children(func() {
-			ui.Dynamic(func() {
-				if st.CommitsOpen.Get() {
-					theme.StaticIcon("chevron-down", 12, style.Palette.TextMuted)
-				} else {
-					theme.StaticIcon("chevron-right", 12, style.Palette.TextMuted)
-				}
-			})
+		})
+		header.Children(func() {
+			theme.StaticIconFor(header, "chevron-right", 12, style.Palette.TextMuted, style.Palette.Text).Style(
+				ui.Animate(commitsChevronTx),
+				style.Dynamic(func() style.Attr {
+					if st.CommitsOpen.Get() {
+						return style.Rotate(90)
+					}
+					return style.Rotate(0)
+				}),
+			)
 			ui.Text(locales.WorkspaceCommits()).Style(
 				style.FontSize(ts.FontPx(12.5)),
 				style.FontWeight(style.Medium),
@@ -134,7 +148,22 @@ func viewCommitsDrawer(ts *theme.ThemeState, st *State, hub *session.Hub) {
 		})
 
 		ui.Show(st.CommitsOpen, func() {
-			ui.Column().Style(style.Width(style.Fill), style.MaxHeight(210), style.Padding(4), style.Gap(2)).Children(func() {
+			ui.Column().Style(
+				style.Width(style.Fill),
+				style.Height(func() style.Length {
+					h := st.CommitsHeight.Get()
+					if total := railH(); total > 0 {
+						h = min(h, max(minCommitsH, total-minRailTreeH))
+					}
+					return style.Px(h)
+				}),
+				style.Padding(4),
+				style.Gap(2),
+				style.Overflow(style.Clip),
+				ui.Animate(commitsPanelTx),
+				style.Enter(style.Collapse(true), style.Opacity(0)),
+				style.Exit(style.Collapse(true), style.Opacity(0)),
+			).Children(func() {
 				ui.Row().Key("commit-all").Style(
 					style.Width(style.Fill),
 					style.Padding(5, 8),
@@ -199,9 +228,43 @@ func viewCommitsDrawer(ts *theme.ThemeState, st *State, hub *session.Hub) {
 						})
 					},
 				)
-				list.Style(style.Width(style.Fill), style.Height(164))
+				list.Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0))
 			})
 		})
+	})
+}
+
+func viewCommitsResizeHandle(st *State, railH func() float32) {
+	var dragging bool
+	var lastY float32
+	ui.Box().Key("ws-commits-resize").Style(
+		style.Position(style.Absolute),
+		style.Left(0),
+		style.Right(0),
+		style.Top(-3),
+		style.Height(6),
+		style.ZIndex(5),
+		style.Cursor(style.CursorResizeNS),
+	).OnPointer(func(ev ui.PointerEvent) {
+		switch ev.Kind {
+		case ui.PointerPress:
+			if ev.Clicks == 2 {
+				st.CommitsHeight.Set(DefaultCommitsH)
+				return
+			}
+			dragging = true
+			lastY = ev.Window.Y
+		case ui.PointerMove:
+			if !dragging {
+				return
+			}
+			dy := lastY - ev.Window.Y
+			lastY = ev.Window.Y
+			maxH := max(minCommitsH, railH()-minRailTreeH)
+			st.CommitsHeight.Set(min(maxH, max(minCommitsH, st.CommitsHeight.Peek()+dy)))
+		case ui.PointerRelease, ui.PointerCancel:
+			dragging = false
+		}
 	})
 }
 

@@ -22,6 +22,9 @@ const (
 
 const (
 	DefaultTreeWidth   float32 = 260
+	DefaultCommitsH    float32 = 210
+	minCommitsH        float32 = 96
+	minRailTreeH       float32 = 120
 	largeDiffThreshold         = 8
 )
 
@@ -59,6 +62,7 @@ type State struct {
 	GitCommitsTotal *ui.Signal[int]
 	GitRefs         *ui.Signal[[]string]
 	CommitsOpen     *ui.Signal[bool]
+	CommitsHeight   *ui.Signal[float32]
 	GitDiffSplit    *ui.Signal[bool]
 	GitSearchQuery  *ui.Signal[string]
 	GitSelectedPath *ui.Signal[string]
@@ -111,6 +115,7 @@ func NewState() *State {
 		GitCommitsTotal:   ui.NewSignal(0),
 		GitRefs:           ui.NewSignalFunc([]string(nil), nil),
 		CommitsOpen:       ui.NewSignal(true),
+		CommitsHeight:     ui.NewSignal(DefaultCommitsH),
 		GitDiffSplit:      ui.NewSignal(false),
 		GitSearchQuery:    ui.NewSignal(""),
 		GitSelectedPath:   ui.NewSignal(""),
