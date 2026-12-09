@@ -443,7 +443,7 @@ func (w *Workbench) viewFrame() {
 			style.Align(style.Stretch),
 			style.Padding(framePad),
 		).Children(func() {
-			ui.Show(func() bool { return slotW() > 0.5 && !(w.workspace.Open.Get() && w.workspace.Fullscreen.Get()) }, func() {
+			ui.Show(func() bool { return slotW() > 0.5 }, func() {
 				ui.Box().Key("sidebar-slot").Style(
 					style.Width(func() style.Length { return style.Px(slotW()) }),
 					style.NoShrink(true),
@@ -461,7 +461,7 @@ func (w *Workbench) viewFrame() {
 			w.viewMainWithWorkspace(slotW)
 		})
 
-		ui.Show(func() bool { return sb.Open.Get() && !(w.workspace.Open.Get() && w.workspace.Fullscreen.Get()) }, func() {
+		ui.Show(sb.Open, func() {
 			var dragging bool
 			var lastX float32
 			ui.Box().Key("sidebar-resize").Label(locales.SidebarResize()).Style(
@@ -498,31 +498,29 @@ func (w *Workbench) viewFrame() {
 			})
 		})
 
-		ui.Show(func() bool { return !(w.workspace.Open.Get() && w.workspace.Fullscreen.Get()) }, func() {
-			toggle := ui.Toolbar(func() {
-				theme.IconButtonFunc(
-					func() string { return "sidebar" },
-					func() string {
-						if sb.Open.Get() {
-							return locales.SidebarCollapse()
-						}
-						return locales.SidebarExpand()
-					},
-					nil,
-				).Key("toggle-sidebar").OnClick(func() {
-					sb.Open.Set(!sb.Open.Peek())
-				})
-			}).Key("sidebar-toggle").Label(locales.SidebarLabel()).Style(
-				style.Position(style.Absolute),
-				style.Left(func() style.Length { return style.Px(w.toggleLeft(bar.Get())) }),
-				style.Top(framePad+panelBorder),
-				style.Height(func() style.Length { return style.Px(max(bar.Get().Height, float32(42))) }),
-				style.ZIndex(30),
-			)
-			toggleSize := toggle.Size()
-			ui.Watch(func() float32 { return toggleSize.Get().Width }, func(val, _ float32) {
-				sb.ToggleWidth.Set(val)
+		toggle := ui.Toolbar(func() {
+			theme.IconButtonFunc(
+				func() string { return "sidebar" },
+				func() string {
+					if sb.Open.Get() {
+						return locales.SidebarCollapse()
+					}
+					return locales.SidebarExpand()
+				},
+				nil,
+			).Key("toggle-sidebar").OnClick(func() {
+				sb.Open.Set(!sb.Open.Peek())
 			})
+		}).Key("sidebar-toggle").Label(locales.SidebarLabel()).Style(
+			style.Position(style.Absolute),
+			style.Left(func() style.Length { return style.Px(w.toggleLeft(bar.Get())) }),
+			style.Top(framePad+panelBorder),
+			style.Height(func() style.Length { return style.Px(max(bar.Get().Height, float32(42))) }),
+			style.ZIndex(30),
+		)
+		toggleSize := toggle.Size()
+		ui.Watch(func() float32 { return toggleSize.Get().Width }, func(val, _ float32) {
+			sb.ToggleWidth.Set(val)
 		})
 	})
 }

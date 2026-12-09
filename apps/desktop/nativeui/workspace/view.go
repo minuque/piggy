@@ -48,7 +48,11 @@ func viewHeader(ts *theme.ThemeState, st *State, hub *session.Hub, actions Actio
 		style.Height(func() style.Length { return style.Px(max(bar.Get().Height, float32(42))) }),
 		style.Padding(func() style.Edges {
 			b := bar.Get()
-			return style.Pad(0, b.Right+8, 0, 8)
+			leftPad := float32(8)
+			if actions.HeaderLeftPad != nil {
+				leftPad = actions.HeaderLeftPad(b)
+			}
+			return style.Pad(0, b.Right+8, 0, leftPad)
 		}),
 		style.Gap(6),
 		style.Align(style.Center),

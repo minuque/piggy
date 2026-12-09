@@ -11,9 +11,16 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/workspace"
 )
 
-func (w *Workbench) workspaceActions() workspace.Actions {
+func (w *Workbench) workspaceActions(slotW func() float32) workspace.Actions {
 	return workspace.Actions{
 		Window: w.window,
+		HeaderLeftPad: func(b ui.TitleBar) float32 {
+			if !w.workspace.Fullscreen.Get() {
+				return 8
+			}
+			toggleRight := w.toggleLeft(b) + w.sidebar.ToggleWidth.Get()
+			return max(float32(8), toggleRight+8-(framePad+slotW()+panelBorder))
+		},
 		CiteFile: func(relPath string) {
 			w.composer.AppendReference(w.hub, relPath)
 		},
@@ -145,25 +152,71 @@ func (w *Workbench) viewHeaderWorkspaceTriggers() {
 }
 
 func (w *Workbench) viewMainWithWorkspace(slotW func() float32) {
+	actions := w.workspaceActions(slotW)
 	ui.Show(func() bool { return w.workspace.Open.Get() && w.workspace.Fullscreen.Get() }, func() {
 		ui.Box().Style(style.Grow(1), style.Height(style.Fill), style.MinWidth(0)).Children(func() {
-			workspace.View(w.themeState, w.workspace, w.hub, w.workspaceActions())
+			workspace.View(w.themeState, w.workspace, w.hub, actions)
 		})
 	}, func() {
 		ui.Show(w.workspace.Open, func() {
-			ui.Split(
-				w.workspace.Width,
-				func() { w.viewMain(slotW) },
-				func() { workspace.View(w.themeState, w.workspace, w.hub, w.workspaceActions()) },
-			).Second().Gap(framePad).Limits(ui.SplitLimits{
-				FirstMin:  320,
-				SecondMin: workspace.MinDrawerWidth,
-				SecondMax: workspace.MaxDrawerWidth,
-			}).Reset(workspace.DefaultDrawerWidth).Style(
+			row := ui.Row().Style(
 				style.Grow(1),
 				style.Height(style.Fill),
 				style.MinWidth(0),
+				style.Align(style.Stretch),
 			)
+			rowSize := row.Size()
+			row.Children(func() {
+				w.viewMain(slotW)
+
+				var dragging bool
+				var lastX float32
+				ui.Box().Key("workspace-resize").Label(locales.WorkspaceResize()).Style(
+					style.Width(framePad),
+					style.Height(style.Fill),
+					style.NoShrink(true),
+					style.Cursor(style.CursorResizeEW),
+				).OnPointer(func(ev ui.PointerEvent) {
+					switch ev.Kind {
+					case ui.PointerPress:
+						if ev.Clicks == 2 {
+							w.workspace.Width.Set(workspace.DefaultDrawerWidth)
+							return
+						}
+						dragging = true
+						lastX = ev.Window.X
+					case ui.PointerMove:
+						if dragging {
+							dx := lastX - ev.Window.X
+							lastX = ev.Window.X
+							maxW := workspace.MaxDrawerWidth
+							if cw := rowSize.Peek().Width; cw > 0 {
+								maxW = min(maxW, max(workspace.MinDrawerWidth, cw-320-framePad))
+							}
+							next := min(maxW, max(workspace.MinDrawerWidth, w.workspace.Width.Peek()+dx))
+							w.workspace.Width.Set(next)
+						}
+					case ui.PointerRelease, ui.PointerCancel:
+						dragging = false
+					}
+				})
+
+				ui.Box().Style(
+					style.Width(func() style.Length {
+						cur := w.workspace.Width.Get()
+						if cw := rowSize.Get().Width; cw > 0 {
+							limit := max(workspace.MinDrawerWidth, cw-320-framePad)
+							cur = min(cur, limit)
+						}
+						return style.Px(cur)
+					}),
+					style.Height(style.Fill),
+					style.NoShrink(true),
+					style.Overflow(style.Clip),
+				).Children(func() {
+					workspace.View(w.themeState, w.workspace, w.hub, actions)
+				})
+			})
 		}, func() {
 			w.viewMain(slotW)
 		})

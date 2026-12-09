@@ -29,10 +29,11 @@ const (
 )
 
 type Actions struct {
-	Window       *theme.WindowActions
-	CiteFile     func(relPath string)
-	CopyText     func(text string)
-	OpenExternal func(url string)
+	Window        *theme.WindowActions
+	HeaderLeftPad func(ui.TitleBar) float32
+	CiteFile      func(relPath string)
+	CopyText      func(text string)
+	OpenExternal  func(url string)
 }
 
 type gitFileEntry struct {
