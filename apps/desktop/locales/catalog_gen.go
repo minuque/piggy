@@ -1318,18 +1318,6 @@ func (msgs Messages) ThinkingMax() string {
 	return Catalog.Format(msgs.locale, "thinkingMax", nil)
 }
 
-// HeaderGenerating says "Generating"
-// in the language the app shows.
-func HeaderGenerating() string {
-	return i18n.Say(func(l string) string { return In(l).HeaderGenerating() })
-}
-
-// HeaderGenerating says "Generating"
-// in the language of msgs.
-func (msgs Messages) HeaderGenerating() string {
-	return Catalog.Format(msgs.locale, "headerGenerating", nil)
-}
-
 // HeaderForkedFrom says "Forked from {parent} · {count, plural, one {# branch} other {# branches}}"
 // in the language the app shows.
 func HeaderForkedFrom(parent string, count int) string {

@@ -138,7 +138,7 @@ export async function runConversationScenario(binPath) {
         if (firstPrompt.split("\n\n<file ")[0] !== sent) {
           throw new Error(`unexpected prompt: ${JSON.stringify(firstPrompt)}`)
         }
-        await app.waitForText("生成中")
+        await app.waitForKey("stop-turn")
 
         await app.focusText("消息输入框")
         await app.type("流式期间的排队任务")

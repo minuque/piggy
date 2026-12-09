@@ -135,7 +135,6 @@
   "thinkingHigh": "High",
   "thinkingXHigh": "Extra high",
   "thinkingMax": "Max",
-  "headerGenerating": "Generating",
   "headerForkedFrom": "Forked from {parent} · {count, plural, one {# branch} other {# branches}}",
   "@headerForkedFrom": {
     "placeholders": {

@@ -107,7 +107,6 @@
   "thinkingHigh": "深度",
   "thinkingXHigh": "极深",
   "thinkingMax": "最大",
-  "headerGenerating": "生成中",
   "headerForkedFrom": "派生自：{parent} · {count} 个分支",
   "headerBranchCount": "{count} 个分支",
   "headerLineageTitle": "派生分支",

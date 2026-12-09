@@ -238,19 +238,6 @@ func (w *Workbench) viewHeader(slotW func() float32) {
 
 		w.viewHeaderLineage()
 
-		ui.Show(func() bool { return w.phase.Get() == "turn" }, func() {
-			ui.Row().Style(
-				style.Padding(3, 8),
-				style.Gap(6),
-				style.Radius(999),
-				style.Background(theme.CyanSubtle),
-				style.Align(style.Center),
-			).Children(func() {
-				ui.Box().Style(style.Width(6), style.Height(6), style.Radius(3), style.Background(theme.Cyan))
-				ui.Text(locales.HeaderGenerating()).Style(style.FontSize(11.5), style.TextColor(theme.Cyan), style.FontWeight(500))
-			})
-		})
-
 		ui.Show(func() bool { return w.showMetrics.Get() && w.metricsText.Get() != "" }, func() {
 			ui.Text(w.metricsText).Style(style.FontSize(11), style.TextColor(style.Palette.TextMuted), style.MaxLines(1), style.NoShrink(true))
 		})
