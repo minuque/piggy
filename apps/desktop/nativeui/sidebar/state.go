@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
@@ -135,11 +136,11 @@ func NewState() *State {
 func stateFilePath() string {
 	base := strings.TrimSpace(os.Getenv("PIGGY_HOME"))
 	if base == "" {
-		dir, err := os.UserConfigDir()
+		dir, err := mygo.App.Path(mygo.PathUserData)
 		if err != nil || dir == "" {
 			return ""
 		}
-		base = filepath.Join(dir, "piggy")
+		base = dir
 	}
 	return filepath.Join(base, "native-sidebar.json")
 }

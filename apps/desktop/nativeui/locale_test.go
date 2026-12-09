@@ -9,5 +9,12 @@ import (
 
 func TestMain(m *testing.M) {
 	i18n.SetLocaleFunc(func() string { return "zh-Hans" })
-	os.Exit(m.Run())
+	home, err := os.MkdirTemp("", "piggy-nativeui-test-")
+	if err != nil {
+		panic(err)
+	}
+	os.Setenv("PIGGY_HOME", home)
+	code := m.Run()
+	os.RemoveAll(home)
+	os.Exit(code)
 }
