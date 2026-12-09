@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { afterEach, describe, expect, it } from "vitest"
@@ -8,7 +8,7 @@ import { compareSemver, locateLocalPi, resolvePiCliPath } from "../src/system/pi
 const tempDirs: string[] = []
 
 function makeTempDir(): string {
-  const dir = mkdtempSync(join(tmpdir(), "piggy-pi-locator-"))
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), "piggy-pi-locator-")))
   tempDirs.push(dir)
   return dir
 }
