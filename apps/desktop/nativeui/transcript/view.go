@@ -87,6 +87,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, bottomInset func() 
 				Style(
 					style.Width(style.Fill),
 					style.Height(style.Fill),
+					style.Justify(style.End),
 					style.Padding(func() style.Edges { return style.Pad(16, 24, 16+bottomInset(), 24) }),
 					style.Gap(14),
 				)
