@@ -284,8 +284,6 @@ func viewFolderSessionRow(st *State, hub *session.Hub, act Actions, item RowItem
 	leftPad := float32(29)
 	if item.HasChildren {
 		leftPad = 8
-	} else if item.Indent > 0 {
-		leftPad = 41
 	}
 
 	attrs := []style.Attr{
