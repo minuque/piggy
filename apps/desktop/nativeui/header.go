@@ -3,6 +3,7 @@ package nativeui
 import (
 	"context"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -84,6 +85,49 @@ func (w *Workbench) sidebarActions() sidebar.Actions {
 	}
 }
 
+func (w *Workbench) deleteProject(cwd string) {
+	key := session.CanonicalProjectKey(cwd)
+	if key == "" {
+		return
+	}
+	name := session.ProjectName(cwd)
+	w.hub.DeleteProjectSessions(cwd, func(deletedIDs []string, failed int) {
+		for _, id := range deletedIDs {
+			w.sidebar.RemovePinned(id)
+		}
+		if failed > 0 {
+			w.sidebar.Rebuild(w.hub)
+			w.settings.NotifyProjectChanged(locales.ProjectDeletePartialError(strconv.Itoa(failed)), true)
+			return
+		}
+		w.sidebar.ClearProjectState(cwd)
+		patch := make(map[string]any)
+		if _, hasIcon := session.ProjectIconFor(w.hub.Prefs, cwd); hasIcon {
+			nextIcons := session.WithProjectIcon(w.hub.Prefs, cwd, nil)
+			w.hub.Prefs.ProjectIcons = nextIcons
+			patch["projectIcons"] = nextIcons
+		}
+		if session.IsPinnedProject(w.hub.Prefs, cwd) {
+			nextPinned := session.WithoutPinnedProject(w.hub.Prefs, cwd)
+			w.hub.Prefs.PinnedProjects = nextPinned
+			patch["pinnedProjects"] = nextPinned
+		}
+		if len(patch) > 0 {
+			w.settings.SyncPrefs(w.hub.Prefs)
+			w.settings.PatchPreferences(w.hub, patch)
+		}
+		if session.CanonicalProjectKey(w.settings.ScopeCwd.Peek()) == key {
+			w.settings.SelectScope(w.hub, "")
+		}
+		w.sidebar.BumpIcons()
+		w.sidebar.Rebuild(w.hub)
+		if w.hub.ActiveSessionID == "" && len(w.sidebar.Filtered) > 0 {
+			w.hub.SelectSession(w.sidebar.Filtered[0].ID)
+		}
+		w.settings.NotifyProjectChanged(locales.ProjectDeleted(name), false)
+	})
+}
+
 func (w *Workbench) settingsActions() settings.Actions {
 	return settings.Actions{
 		Updater:       w.updater,
@@ -100,6 +144,7 @@ func (w *Workbench) settingsActions() settings.Actions {
 		PickImageFile: w.pickImageFile,
 		ListProjects:  func() []session.ProjectItem { return session.KnownProjects(w.hub, w.sidebar.Workspaces) },
 		CopyText:      func(text string) { mygo.Clipboard.WriteText(text) },
+		DeleteProject: w.deleteProject,
 	}
 }
 

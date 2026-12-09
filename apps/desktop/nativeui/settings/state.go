@@ -38,9 +38,11 @@ type State struct {
 	ScopeCwd            *ui.Signal[string]
 	ScopeMenuOpen       *ui.Signal[bool]
 	ScopeSearch         *ui.Signal[string]
-	IconPopOpen         *ui.Signal[bool]
-	IconPopTab          *ui.Signal[int]
-	Loading             *ui.Signal[bool]
+	IconPopOpen          *ui.Signal[bool]
+	IconPopTab           *ui.Signal[int]
+	PendingDeleteProject *ui.Signal[string]
+	DeleteConfirmOpen    *ui.Signal[bool]
+	Loading              *ui.Signal[bool]
 	loadSeq             int
 	StatusMsg           *ui.Signal[string]
 	StatusError         *ui.Signal[bool]
@@ -75,9 +77,11 @@ func NewState(prefs gateway.UserPreferences) *State {
 		ScopeCwd:          ui.NewSignal(""),
 		ScopeMenuOpen:     ui.NewSignal(false),
 		ScopeSearch:       ui.NewSignal(""),
-		IconPopOpen:       ui.NewSignal(false),
-		IconPopTab:        ui.NewSignal(0),
-		Loading:           ui.NewSignal(false),
+		IconPopOpen:          ui.NewSignal(false),
+		IconPopTab:           ui.NewSignal(0),
+		PendingDeleteProject: ui.NewSignal(""),
+		DeleteConfirmOpen:    ui.NewSignal(false),
+		Loading:              ui.NewSignal(false),
 		StatusMsg:         ui.NewSignal(""),
 		StatusError:       ui.NewSignal(false),
 		Prefs:             prefs,
@@ -102,6 +106,20 @@ func NewState(prefs gateway.UserPreferences) *State {
 
 func (s *State) bumpData() {
 	s.DataRev.Update(func(v uint64) uint64 { return v + 1 })
+}
+
+func (s *State) RequestDeleteProject(cwd string) {
+	if strings.TrimSpace(cwd) == "" {
+		return
+	}
+	s.PendingDeleteProject.Set(cwd)
+	s.DeleteConfirmOpen.Set(true)
+}
+
+func (s *State) NotifyProjectChanged(msg string, isErr bool) {
+	s.bumpData()
+	s.StatusMsg.Set(msg)
+	s.StatusError.Set(isErr)
 }
 
 func (s *State) SyncPrefs(p gateway.UserPreferences) {

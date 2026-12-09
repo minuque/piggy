@@ -200,16 +200,42 @@ func (s *State) AddWorkspace(dir string) {
 }
 
 func (s *State) RemoveWorkspace(dir string, hub *session.Hub) {
-	key := strings.ToLower(filepath.Clean(strings.TrimSpace(dir)))
+	key := session.CanonicalProjectKey(dir)
 	next := s.Workspaces[:0]
 	for _, w := range s.Workspaces {
-		if strings.ToLower(filepath.Clean(strings.TrimSpace(w))) != key {
+		if session.CanonicalProjectKey(w) != key {
 			next = append(next, w)
 		}
 	}
 	s.Workspaces = next
 	s.SavePersisted()
 	s.Rebuild(hub)
+}
+
+func (s *State) ClearProjectState(dir string) {
+	key := session.CanonicalProjectKey(dir)
+	if key == "" {
+		return
+	}
+	next := s.Workspaces[:0]
+	for _, w := range s.Workspaces {
+		if session.CanonicalProjectKey(w) != key {
+			next = append(next, w)
+		}
+	}
+	s.Workspaces = next
+	name := session.ProjectName(dir)
+	if s.ScopeFilter[name] {
+		delete(s.ScopeFilter, name)
+		s.ScopeFilterCount.Set(len(s.ScopeFilter))
+		s.ScopeRev.Update(func(v uint64) uint64 { return v + 1 })
+	}
+	if idx := slices.Index(s.Collapsed, name); idx >= 0 {
+		s.Collapsed = slices.Delete(s.Collapsed, idx, idx+1)
+		s.CollapsedRev.Update(func(v uint64) uint64 { return v + 1 })
+	}
+	delete(s.ExpandedFolders, name)
+	s.SavePersisted()
 }
 
 func (s *State) HasWorkspace(dir string) bool {

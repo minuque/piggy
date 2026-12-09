@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	s "github.com/egoist/mygo/style"
@@ -149,6 +150,26 @@ func viewProjectDirectoryList(st *State, hub *session.Hub, act Actions) {
 						togglePinnedProject(st, hub, act, p.Cwd)
 					})
 				})
+				if act.DeleteProject != nil {
+					ui.Show(hovered.Get, func() {
+						delLbl := locales.ProjectDeleteFor(p.Name)
+						delBtn := ui.ButtonBase().Key("proj-list-delete:"+p.Cwd).Label(delLbl).Tooltip(delLbl).Style(
+							s.Width(26),
+							s.Height(26),
+							s.Radius(6),
+							s.Justify(s.Center),
+							s.Align(s.Center),
+							s.Cursor(s.CursorPointer),
+							s.NoShrink(true),
+							s.Hover(s.Background(theme.DangerSubtle)),
+						).OnClick(func() {
+							st.RequestDeleteProject(p.Cwd)
+						})
+						delBtn.Children(func() {
+							theme.StaticIconFor(delBtn, "trash-2", 13.5, s.Palette.TextMuted, theme.DangerSolid)
+						})
+					})
+				}
 				theme.StaticIcon("chevron-right", 14, s.Palette.TextMuted)
 			})
 		})
@@ -252,6 +273,57 @@ func viewProjectDetail(st *State, hub *session.Hub, act Actions, cwd string) {
 
 	viewProjectPiOverrides(st, hub, true)
 	viewProjectInstructions(st, hub, cwd)
+	if act.DeleteProject != nil {
+		group(locales.ProjectDangerZone(), nil, []func(){
+			func() {
+				row("row-proj-delete", locales.ProjectDelete(), locales.ProjectDeleteDesc(), func() {
+					ui.Button(locales.ProjectDeleteAction()).Key("proj-detail-delete").Style(
+						s.Background(theme.DangerSolid),
+						s.TextColor(s.Palette.AccentText),
+						s.BorderColor(theme.DangerSolid),
+					).OnClick(func() {
+						st.RequestDeleteProject(cwd)
+					})
+				})
+			},
+		}, "")
+	}
+}
+
+func viewProjectDeleteConfirm(st *State, hub *session.Hub, act Actions) {
+	ui.AlertDialog(
+		st.DeleteConfirmOpen,
+		func() string {
+			return locales.ProjectDeleteConfirmTitle(session.ProjectName(st.PendingDeleteProject.Get()))
+		},
+		func() string {
+			cwd := st.PendingDeleteProject.Get()
+			name := session.ProjectName(cwd)
+			if hub != nil {
+				if n := hub.ProjectSessionCount(cwd); n > 0 {
+					return locales.ProjectDeleteConfirmSessions(strconv.Itoa(n), name)
+				}
+			}
+			return locales.ProjectDeleteConfirmEmpty(name)
+		},
+		ui.AlertButton{
+			Label: locales.CommonCancel(),
+			OnClick: func() {
+				st.PendingDeleteProject.Set("")
+			},
+		},
+		ui.AlertButton{
+			Label:       locales.ProjectDeleteAction(),
+			Destructive: true,
+			OnClick: func() {
+				cwd := st.PendingDeleteProject.Peek()
+				st.PendingDeleteProject.Set("")
+				if cwd != "" && act.DeleteProject != nil {
+					act.DeleteProject(cwd)
+				}
+			},
+		},
+	)
 }
 
 func viewIconPickerPopover(st *State, hub *session.Hub, act Actions, cwd string) {

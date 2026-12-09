@@ -327,6 +327,122 @@ func (h *Hub) DeleteSession(id string, onDeleted func(id string)) {
 	}()
 }
 
+func (h *Hub) ProjectSessionCount(cwd string) int {
+	key := CanonicalProjectKey(cwd)
+	if key == "" {
+		return 0
+	}
+	count := 0
+	for _, s := range h.Sessions {
+		if CanonicalProjectKey(s.Cwd) == key {
+			count++
+		}
+	}
+	for _, d := range h.Drafts {
+		if CanonicalProjectKey(d.Cwd) == key {
+			count++
+		}
+	}
+	return count
+}
+
+func (h *Hub) DeleteProjectSessions(cwd string, onDone func(deletedIDs []string, failed int)) {
+	key := CanonicalProjectKey(cwd)
+	if key == "" {
+		if onDone != nil {
+			onDone(nil, 0)
+		}
+		return
+	}
+	var draftIDs, persistedIDs []string
+	for id, d := range h.Drafts {
+		if CanonicalProjectKey(d.Cwd) == key {
+			draftIDs = append(draftIDs, id)
+		}
+	}
+	for _, s := range h.Sessions {
+		if CanonicalProjectKey(s.Cwd) == key {
+			persistedIDs = append(persistedIDs, s.ID)
+		}
+	}
+
+	activeCleared := false
+	for _, id := range draftIDs {
+		delete(h.Drafts, id)
+		delete(h.Buckets, id)
+		if h.ActiveSessionID == id {
+			h.ActiveSessionID = ""
+			activeCleared = true
+		}
+	}
+
+	if len(persistedIDs) == 0 || h.Client == nil {
+		if activeCleared {
+			h.SyncActiveFromBucket()
+			h.SyncWatchedSession()
+			h.emitComposerReset()
+			h.emitTimelineChanged()
+			h.emitStateChanged()
+		}
+		if onDone != nil {
+			onDone(draftIDs, 0)
+		}
+		h.emitSessionsChanged()
+		return
+	}
+
+	go func() {
+		deleted := make([]string, 0, len(persistedIDs))
+		failed := 0
+		for _, id := range persistedIDs {
+			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+			err := h.Client.DeleteSession(ctx, id)
+			cancel()
+			if err != nil {
+				failed++
+				continue
+			}
+			deleted = append(deleted, id)
+		}
+		h.RunUI(func() {
+			deletedSet := make(map[string]struct{}, len(deleted))
+			for _, id := range deleted {
+				deletedSet[id] = struct{}{}
+				delete(h.Archives, id)
+				delete(h.Cards, id)
+				delete(h.Buckets, id)
+				delete(h.Finished, id)
+				if h.ActiveSessionID == id {
+					h.ActiveSessionID = ""
+					activeCleared = true
+				}
+			}
+			if len(deletedSet) > 0 {
+				next := h.Sessions[:0]
+				for _, s := range h.Sessions {
+					if _, removed := deletedSet[s.ID]; !removed {
+						next = append(next, s)
+					}
+				}
+				h.Sessions = next
+			}
+			if activeCleared {
+				h.SyncActiveFromBucket()
+				h.SyncWatchedSession()
+				h.emitComposerReset()
+				h.emitTimelineChanged()
+				h.emitStateChanged()
+			}
+			h.SyncCloseGuard()
+			allDeleted := append(draftIDs, deleted...)
+			if onDone != nil {
+				onDone(allDeleted, failed)
+			}
+			h.emitSessionsChanged()
+		})
+	}()
+}
+
 func (h *Hub) RemoveExtDialog(id string) {
 	filtered := h.ExtDialogs[:0]
 	for _, d := range h.ExtDialogs {

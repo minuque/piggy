@@ -21,6 +21,7 @@ type Actions struct {
 	PickImageFile func() (string, error)
 	ListProjects  func() []session.ProjectItem
 	CopyText      func(string)
+	DeleteProject func(cwd string)
 }
 
 func tabs() []string {
@@ -61,6 +62,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 			viewPane(ts, st, hub, act)
 		})
 	})
+	viewProjectDeleteConfirm(st, hub, act)
 }
 
 func viewNav(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {

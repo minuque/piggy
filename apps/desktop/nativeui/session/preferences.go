@@ -180,6 +180,21 @@ func WithToggledPinnedProject(prefs gateway.UserPreferences, cwd string) []strin
 	return next
 }
 
+func WithoutPinnedProject(prefs gateway.UserPreferences, cwd string) []string {
+	key := CanonicalProjectKey(cwd)
+	if key == "" {
+		return slices.Clone(prefs.PinnedProjects)
+	}
+	next := make([]string, 0, len(prefs.PinnedProjects))
+	for _, raw := range prefs.PinnedProjects {
+		if CanonicalProjectKey(raw) == key {
+			continue
+		}
+		next = append(next, raw)
+	}
+	return next
+}
+
 func KnownProjects(hub *Hub, workspaces []string) []ProjectItem {
 	seen := make(map[string]struct{})
 	var out []ProjectItem

@@ -5650,6 +5650,126 @@ func (msgs Messages) ProjectUnpin() string {
 	return Catalog.Format(msgs.locale, "projectUnpin", nil)
 }
 
+// ProjectDangerZone says "Danger zone"
+// in the language the app shows.
+func ProjectDangerZone() string {
+	return i18n.Say(func(l string) string { return In(l).ProjectDangerZone() })
+}
+
+// ProjectDangerZone says "Danger zone"
+// in the language of msgs.
+func (msgs Messages) ProjectDangerZone() string {
+	return Catalog.Format(msgs.locale, "projectDangerZone", nil)
+}
+
+// ProjectDelete says "Delete project directory"
+// in the language the app shows.
+func ProjectDelete() string {
+	return i18n.Say(func(l string) string { return In(l).ProjectDelete() })
+}
+
+// ProjectDelete says "Delete project directory"
+// in the language of msgs.
+func (msgs Messages) ProjectDelete() string {
+	return Catalog.Format(msgs.locale, "projectDelete", nil)
+}
+
+// ProjectDeleteDesc says "Deletes this directory's sessions in piggy and removes it from the list without touching files on disk"
+// in the language the app shows.
+func ProjectDeleteDesc() string {
+	return i18n.Say(func(l string) string { return In(l).ProjectDeleteDesc() })
+}
+
+// ProjectDeleteDesc says "Deletes this directory's sessions in piggy and removes it from the list without touching files on disk"
+// in the language of msgs.
+func (msgs Messages) ProjectDeleteDesc() string {
+	return Catalog.Format(msgs.locale, "projectDeleteDesc", nil)
+}
+
+// ProjectDeleteAction says "Delete directory"
+// in the language the app shows.
+func ProjectDeleteAction() string {
+	return i18n.Say(func(l string) string { return In(l).ProjectDeleteAction() })
+}
+
+// ProjectDeleteAction says "Delete directory"
+// in the language of msgs.
+func (msgs Messages) ProjectDeleteAction() string {
+	return Catalog.Format(msgs.locale, "projectDeleteAction", nil)
+}
+
+// ProjectDeleteFor says "Delete project {name}"
+// in the language the app shows.
+func ProjectDeleteFor(name string) string {
+	return i18n.Say(func(l string) string { return In(l).ProjectDeleteFor(name) })
+}
+
+// ProjectDeleteFor says "Delete project {name}"
+// in the language of msgs.
+func (msgs Messages) ProjectDeleteFor(name string) string {
+	return Catalog.Format(msgs.locale, "projectDeleteFor", map[string]any{"name": name})
+}
+
+// ProjectDeleteConfirmTitle says "Delete project \"{name}\"?"
+// in the language the app shows.
+func ProjectDeleteConfirmTitle(name string) string {
+	return i18n.Say(func(l string) string { return In(l).ProjectDeleteConfirmTitle(name) })
+}
+
+// ProjectDeleteConfirmTitle says "Delete project \"{name}\"?"
+// in the language of msgs.
+func (msgs Messages) ProjectDeleteConfirmTitle(name string) string {
+	return Catalog.Format(msgs.locale, "projectDeleteConfirmTitle", map[string]any{"name": name})
+}
+
+// ProjectDeleteConfirmSessions says "This deletes {count} sessions under \"{name}\" and removes it from piggy. Local files on disk are not touched. This can…"
+// in the language the app shows.
+func ProjectDeleteConfirmSessions(count string, name string) string {
+	return i18n.Say(func(l string) string { return In(l).ProjectDeleteConfirmSessions(count, name) })
+}
+
+// ProjectDeleteConfirmSessions says "This deletes {count} sessions under \"{name}\" and removes it from piggy. Local files on disk are not touched. This can…"
+// in the language of msgs.
+func (msgs Messages) ProjectDeleteConfirmSessions(count string, name string) string {
+	return Catalog.Format(msgs.locale, "projectDeleteConfirmSessions", map[string]any{"count": count, "name": name})
+}
+
+// ProjectDeleteConfirmEmpty says "This removes \"{name}\" from piggy without touching local files on disk."
+// in the language the app shows.
+func ProjectDeleteConfirmEmpty(name string) string {
+	return i18n.Say(func(l string) string { return In(l).ProjectDeleteConfirmEmpty(name) })
+}
+
+// ProjectDeleteConfirmEmpty says "This removes \"{name}\" from piggy without touching local files on disk."
+// in the language of msgs.
+func (msgs Messages) ProjectDeleteConfirmEmpty(name string) string {
+	return Catalog.Format(msgs.locale, "projectDeleteConfirmEmpty", map[string]any{"name": name})
+}
+
+// ProjectDeleted says "Removed project \"{name}\""
+// in the language the app shows.
+func ProjectDeleted(name string) string {
+	return i18n.Say(func(l string) string { return In(l).ProjectDeleted(name) })
+}
+
+// ProjectDeleted says "Removed project \"{name}\""
+// in the language of msgs.
+func (msgs Messages) ProjectDeleted(name string) string {
+	return Catalog.Format(msgs.locale, "projectDeleted", map[string]any{"name": name})
+}
+
+// ProjectDeletePartialError says "Failed to delete {count} sessions. Please retry"
+// in the language the app shows.
+func ProjectDeletePartialError(count string) string {
+	return i18n.Say(func(l string) string { return In(l).ProjectDeletePartialError(count) })
+}
+
+// ProjectDeletePartialError says "Failed to delete {count} sessions. Please retry"
+// in the language of msgs.
+func (msgs Messages) ProjectDeletePartialError(count string) string {
+	return Catalog.Format(msgs.locale, "projectDeletePartialError", map[string]any{"count": count})
+}
+
 // SettingsTabProjects says "Projects"
 // in the language the app shows.
 func SettingsTabProjects() string {

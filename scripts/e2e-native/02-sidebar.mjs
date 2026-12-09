@@ -1,5 +1,5 @@
 import assert from "node:assert/strict"
-import { readFile, writeFile } from "node:fs/promises"
+import { mkdir, readFile, stat, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 
 import { createSandbox, launchNativeWindow, startFauxGateway } from "./harness.mjs"
@@ -9,6 +9,8 @@ export async function runSidebarScenario(binPath) {
   const sandbox = await createSandbox("sidebar")
   const alphaCwd = join(sandbox.dir, "alpha-app")
   const betaCwd = join(sandbox.dir, "beta-kit")
+  const gammaCwd = join(sandbox.dir, "gamma-tmp")
+  await mkdir(gammaCwd, { recursive: true })
 
   const s1 = await seedSession(sandbox.sessionDir, alphaCwd, {
     name: "主工作会话",
@@ -41,6 +43,16 @@ export async function runSidebarScenario(binPath) {
       })
     },
   })
+  await seedSession(sandbox.sessionDir, gammaCwd, {
+    name: "待清理任务",
+    build(mgr) {
+      mgr.appendMessage({
+        role: "user",
+        content: [{ type: "text", text: "清理测试" }],
+        timestamp: Date.now() - 30_000,
+      })
+    },
+  })
 
   await writeFile(
     join(sandbox.piggyHome, "native-sidebar.json"),
@@ -60,7 +72,7 @@ export async function runSidebarScenario(binPath) {
         PIGGY_CWD: alphaCwd,
       },
       async (app) => {
-        await app.waitForText("3 个会话", 20_000)
+        await app.waitForText("4 个会话", 20_000)
         await app.waitForText("置顶 (1)")
         await app.waitForText("alpha-app")
         await app.waitForText("设计评审")
@@ -127,7 +139,29 @@ export async function runSidebarScenario(binPath) {
         await app.pressKey("settings-close")
         await app.waitForNoText("置顶 (1)")
         await app.waitForText("设计评审")
+
+        await app.pressKey("open-settings")
+        await app.pressKey("stab:7")
+        await app.waitForText("gamma-tmp")
+        await app.clickLastText("gamma-tmp")
+        await app.waitForKey("proj-detail-delete")
+        await app.pressKey("proj-detail-delete")
+        await app.waitForText("删除项目「gamma-tmp」？")
+        await app.clickLastText("取消")
+        await app.waitForNoText("删除项目「gamma-tmp」？")
+        await app.waitForKey("proj-detail-delete")
+        await app.pressKey("proj-detail-delete")
+        await app.waitForText("删除项目「gamma-tmp」？")
+        await app.clickLastText("删除目录")
+        await app.waitForText("已移除项目「gamma-tmp」")
+        await app.waitForNoText(/^gamma-tmp$/)
+        await app.pressKey("settings-close")
+        await app.waitForNoText("待清理任务")
       },
+    )
+    assert.ok(
+      (await stat(gammaCwd)).isDirectory(),
+      "local project directory on disk must not be deleted",
     )
     const prefs = JSON.parse(await readFile(join(sandbox.piggyHome, "preferences.json"), "utf8"))
     const iconValues = Object.values(prefs.projectIcons ?? {})
