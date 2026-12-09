@@ -219,14 +219,9 @@ func viewGroupHeader(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 			ui.Row().Style(style.Grow(1), style.MinWidth(0), style.Align(style.Center), style.Gap(4)).Children(func() {
 				ui.Text(row.Label).Style(
 					style.FontSize(func() float32 { return dirFontSize(ts) }),
-					style.FontWeight(func() style.Weight {
-						if !isCollapsed() {
-							return style.Semibold
-						}
-						return style.Medium
-					}),
+					style.FontWeight(style.Regular),
 					style.TextColor(func() style.Color {
-						if !isCollapsed() {
+						if !isCollapsed() || hovered.Get() {
 							return style.Palette.Text
 						}
 						return style.Palette.TextMuted
@@ -373,19 +368,14 @@ func viewFolderSessionRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 		}
 		ui.Text(item.Title).Style(
 			style.FontSize(func() float32 { return bodyFontSize(ts) }),
+			style.FontWeight(style.Regular),
 			style.MaxLines(1),
 			style.Grow(1),
 			style.TextColor(func() style.Color {
-				if isActive() {
+				if isActive() || hovered.Get() {
 					return style.Palette.Text
 				}
 				return style.Palette.TextMuted
-			}),
-			style.FontWeight(func() style.Weight {
-				if isActive() {
-					return style.Semibold
-				}
-				return style.Regular
 			}),
 		)
 
@@ -491,7 +481,13 @@ func viewInboxSessionCard(ts *theme.ThemeState, st *State, hub *session.Hub, act
 			}
 			ui.Text(item.ProjectName).Style(
 				style.FontSize(func() float32 { return dirFontSize(ts) }),
-				style.TextColor(style.Palette.TextMuted),
+				style.FontWeight(style.Regular),
+				style.TextColor(func() style.Color {
+					if isActive() || hovered.Get() {
+						return style.Palette.Text
+					}
+					return style.Palette.TextMuted
+				}),
 				style.SingleLine(true),
 				style.MinWidth(0),
 				style.Grow(1),
@@ -504,20 +500,15 @@ func viewInboxSessionCard(ts *theme.ThemeState, st *State, hub *session.Hub, act
 		ui.Row().Style(style.Width(style.Fill), style.Height(22), style.Gap(6), style.Align(style.Center)).Children(func() {
 			ui.Text(item.Title).Style(
 				style.FontSize(func() float32 { return bodyFontSize(ts) }),
+				style.FontWeight(style.Regular),
 				style.SingleLine(true),
 				style.MinWidth(0),
 				style.Grow(1),
 				style.TextColor(func() style.Color {
-					if isActive() {
+					if isActive() || hovered.Get() {
 						return style.Palette.Text
 					}
 					return style.Palette.TextMuted
-				}),
-				style.FontWeight(func() style.Weight {
-					if isActive() {
-						return style.Semibold
-					}
-					return style.Regular
 				}),
 			)
 			if item.IsFork {

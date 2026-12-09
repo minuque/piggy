@@ -126,6 +126,7 @@ func shelfSummaryTrigger(tr ui.Element, key, label string, countFn func() int, e
 
 func viewWorkingShelfRow(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, item RowItem) {
 	s := item.Session
+	hovered := ui.NewSignal(false)
 	isActive := func() bool { return st.ActiveSel.Is(s.ID) }
 
 	card := ui.Column().Key("work-item:"+s.ID).Style(
@@ -143,7 +144,7 @@ func viewWorkingShelfRow(ts *theme.ThemeState, st *State, hub *session.Hub, act 
 			}
 			return style.Transparent
 		}),
-	).OnClick(func() {
+	).OnHover(hovered.Set).OnClick(func() {
 		hub.SelectSession(s.ID)
 	})
 	attachSessionContextMenu(card, st, hub, act, item)
@@ -151,7 +152,18 @@ func viewWorkingShelfRow(ts *theme.ThemeState, st *State, hub *session.Hub, act 
 	card.Children(func() {
 		ui.Row().Style(style.Width(style.Fill), style.Height(20), style.Gap(6), style.Align(style.Center)).Children(func() {
 			projectIconView(st, hub, s.Cwd, nil, func() float32 { return dirFontSize(ts) })
-			ui.Text(item.ProjectName).Style(style.FontSize(func() float32 { return dirFontSize(ts) }), style.TextColor(style.Palette.TextMuted), style.MaxLines(1), style.Grow(1))
+			ui.Text(item.ProjectName).Style(
+				style.FontSize(func() float32 { return dirFontSize(ts) }),
+				style.FontWeight(style.Regular),
+				style.TextColor(func() style.Color {
+					if isActive() || hovered.Get() {
+						return style.Palette.Text
+					}
+					return style.Palette.TextMuted
+				}),
+				style.MaxLines(1),
+				style.Grow(1),
+			)
 			ui.Row().Style(style.Gap(4), style.Align(style.Center), style.NoShrink(true)).Children(func() {
 				theme.StaticIcon("circle-dashed", 12, theme.Cyan)
 				ui.Text(func() string {
@@ -164,18 +176,13 @@ func viewWorkingShelfRow(ts *theme.ThemeState, st *State, hub *session.Hub, act 
 		})
 		ui.Text(item.Title).Style(
 			style.FontSize(func() float32 { return bodyFontSize(ts) }),
+			style.FontWeight(style.Regular),
 			style.MaxLines(1),
 			style.TextColor(func() style.Color {
-				if isActive() {
+				if isActive() || hovered.Get() {
 					return style.Palette.Text
 				}
 				return style.Palette.TextMuted
-			}),
-			style.FontWeight(func() style.Weight {
-				if isActive() {
-					return style.Semibold
-				}
-				return style.Regular
 			}),
 		)
 	})
@@ -230,6 +237,7 @@ func viewArchivedShelfRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 		projectIconView(st, hub, s.Cwd, nil, func() float32 { return dirFontSize(ts) })
 		ui.Text(title).Style(
 			style.FontSize(func() float32 { return bodyFontSize(ts) }),
+			style.FontWeight(style.Regular),
 			style.MaxLines(1),
 			style.Grow(1),
 			style.TextColor(func() style.Color {
@@ -237,12 +245,6 @@ func viewArchivedShelfRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 					return style.Palette.Text
 				}
 				return style.Palette.TextMuted
-			}),
-			style.FontWeight(func() style.Weight {
-				if isActive() {
-					return style.Semibold
-				}
-				return style.Regular
 			}),
 		)
 		ui.Show(func() bool { return isActive() || hovered.Get() }, func() {
