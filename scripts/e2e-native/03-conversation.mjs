@@ -123,7 +123,8 @@ export async function runConversationScenario(binPath) {
         await app.focusText("消息输入框")
         for (const ch of "# 检查") await app.type(ch)
         await app.key("Shift+Enter")
-        for (const ch of "**粗体** 和 `go test` 以及 _斜体_ ") await app.type(ch)
+        for (const ch of "**粗体** 和 `go test` 以及 _斜体_ a_b_c 2*3 <kbd>x</kbd> ")
+          await app.type(ch)
         await app.key("Shift+Enter")
         await app.type("@main")
         await app.waitForText(/^main\.go$/)
@@ -132,7 +133,8 @@ export async function runConversationScenario(binPath) {
         await app.key("Enter")
 
         await turnStarted.promise
-        const sent = "# 检查\n\n**粗体** 和 `go test` 以及 *斜体* \n\n@src/main.go"
+        const sent =
+          "# 检查\n\n**粗体** 和 `go test` 以及 *斜体* a_b_c 2*3 <kbd>x</kbd> \n\n@src/main.go"
         if (firstPrompt.split("\n\n<file ")[0] !== sent) {
           throw new Error(`unexpected prompt: ${JSON.stringify(firstPrompt)}`)
         }
