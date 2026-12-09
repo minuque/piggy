@@ -15,7 +15,6 @@ type GitTreeNode struct {
 	IsDir    bool
 	File     *gateway.GitDiffFile
 	Children []*GitTreeNode
-	Guides   []bool
 }
 
 type FileTreeNode struct {
@@ -23,7 +22,6 @@ type FileTreeNode struct {
 	Name     string
 	IsDir    bool
 	Children []*FileTreeNode
-	Guides   []bool
 }
 
 func filterGitFiles(files []gateway.GitDiffFile, query string) []gateway.GitDiffFile {
@@ -81,22 +79,7 @@ func buildGitTree(files []gateway.GitDiffFile, query string) []*GitTreeNode {
 	}
 
 	sortAndCompactGitTree(root)
-	assignGitGuides(root.Children, nil, true)
 	return root.Children
-}
-
-func childGuides(parent []bool, isRoot, hasNext bool) []bool {
-	if isRoot {
-		return nil
-	}
-	return append(append(make([]bool, 0, len(parent)+1), parent...), hasNext)
-}
-
-func assignGitGuides(nodes []*GitTreeNode, parent []bool, isRoot bool) {
-	for i, n := range nodes {
-		n.Guides = childGuides(parent, isRoot, i < len(nodes)-1)
-		assignGitGuides(n.Children, n.Guides, false)
-	}
 }
 
 func sortAndCompactGitTree(node *GitTreeNode) {
@@ -127,29 +110,28 @@ func sortAndCompactGitTree(node *GitTreeNode) {
 func (s *State) buildFileTreeRoots() []*FileTreeNode {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.buildFileTreeLevel(".", nil, true)
+	return s.buildFileTreeLevel(".")
 }
 
-func (s *State) buildFileTreeLevel(dirPath string, parent []bool, isRoot bool) []*FileTreeNode {
+func (s *State) buildFileTreeLevel(dirPath string) []*FileTreeNode {
 	entries, ok := s.dirCache[dirPath]
 	if !ok {
 		return nil
 	}
 	nodes := make([]*FileTreeNode, 0, len(entries))
-	for i, e := range entries {
+	for _, e := range entries {
 		childPath := e.Name
 		if dirPath != "" && dirPath != "." {
 			childPath = dirPath + "/" + e.Name
 		}
 		isDir := e.Kind == "directory"
 		n := &FileTreeNode{
-			Path:   childPath,
-			Name:   e.Name,
-			IsDir:  isDir,
-			Guides: childGuides(parent, isRoot, i < len(entries)-1),
+			Path:  childPath,
+			Name:  e.Name,
+			IsDir: isDir,
 		}
 		if isDir {
-			if sub := s.buildFileTreeLevel(childPath, n.Guides, false); sub != nil {
+			if sub := s.buildFileTreeLevel(childPath); sub != nil {
 				n.Children = sub
 			} else {
 				n.Children = []*FileTreeNode{}

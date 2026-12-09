@@ -81,7 +81,7 @@ func viewFilesLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
 						},
 						func(n *FileTreeNode, r ui.TreeRow) {
 							node := n
-							viewTreeRow(ts, hub, &st.fileTreeAnim, node.Path, node.IsDir, node.Guides, r, func() {
+							viewTreeRow(ts, hub, &st.fileTreeAnim, node.Path, node.IsDir, r, func() {
 								if node.IsDir {
 									st.EnsureDirLoaded(hub, node.Path)
 									r.Toggle()
@@ -142,32 +142,41 @@ func (a *treeAnim) revealed(p string) bool {
 
 var treeRowTx = &ui.Transition{Animation: ui.Animation{Duration: 180 * time.Millisecond, Ease: ui.EaseOut}}
 
-func viewTreeRow(ts *theme.ThemeState, hub *session.Hub, anim *treeAnim, p string, isDir bool, guides []bool, r ui.TreeRow, onClick func(), content func()) {
+var treeChevronTx = &ui.Transition{Animation: ui.Animation{Duration: 150 * time.Millisecond, Ease: ui.EaseOut}, Pose: true}
+
+func viewTreeRow(ts *theme.ThemeState, hub *session.Hub, anim *treeAnim, p string, isDir bool, r ui.TreeRow, onClick func(), content func()) {
 	inner := func(attrs ...style.Attr) {
 		ui.Row().Style(append([]style.Attr{
 			style.Width(style.Fill),
 			style.Height(style.Fill),
-			style.Gap(func() float32 { return ts.FontPx(6) }),
+			style.Gap(func() float32 { return ts.FontPx(5) }),
 			style.Align(style.Center),
 		}, attrs...)...).Children(func() {
-			ui.Dynamic(func() {
-				viewTreeGuides(guides, ts.FontPx(8), ts.FontPx(16), ts.FontPx(6), ts.FontPx(15))
-				if !isDir {
-					theme.FileIcon(p, false, ts.FontPx(15))
+			ui.DynamicOn(ts.UISize.Get, func(float32) {
+				arrow := ts.FontPx(12)
+				ui.Box().Style(style.Width(ts.FontPx(1)+float32(r.Depth())*ts.FontPx(16)), style.NoShrink(true))
+				if isDir {
+					theme.StaticIcon("chevron-right", arrow, style.Palette.TextMuted).Style(
+						ui.Animate(treeChevronTx),
+						style.Dynamic(func() style.Attr {
+							if r.Expanded() {
+								return style.Rotate(90)
+							}
+							return style.Rotate(0)
+						}),
+					)
+					theme.FolderIcon(r.Expanded, ts.FontPx(16))
 					return
 				}
-				name := "folder"
-				if r.Expanded() {
-					name = "folder-open"
-				}
-				theme.Glyph(name, ts.FontPx(15), style.Palette.TextMuted)
+				ui.Box().Style(style.Width(arrow), style.NoShrink(true))
+				theme.FileIcon(p, false, ts.FontPx(16))
 			})
 			content()
 		})
 	}
 	ui.Row().Style(
 		style.Width(style.Fill),
-		style.Height(func() style.Length { return style.Px(ts.FontPx(26)) }),
+		style.Height(func() style.Length { return style.Px(ts.FontPx(24)) }),
 		style.Cursor(style.CursorPointer),
 	).OnClick(func() {
 		if isDir && !r.Expanded() {
@@ -184,46 +193,6 @@ func viewTreeRow(ts *theme.ThemeState, hub *session.Hub, anim *treeAnim, p strin
 		ui.Show(shown, func() {
 			inner(ui.Animate(treeRowTx), style.Enter(style.Opacity(0), style.Y(-6)))
 		})
-	})
-}
-
-func viewTreeGuides(guides []bool, base, indent, gap, icon float32) {
-	depth := len(guides)
-	ui.Box().Style(
-		style.Width(base+float32(depth)*indent),
-		style.Height(style.Fill),
-		style.NoShrink(true),
-	).Draw(func(pt *ui.Painter, rc ui.Rect) {
-		if depth == 0 {
-			return
-		}
-		col := style.Palette.TextMuted.Alpha(0.35)
-		column := func(k int) float32 { return rc.X + base + float32(k)*indent + gap + icon/2 - indent }
-		for k := 0; k < depth-1; k++ {
-			if !guides[k] {
-				continue
-			}
-			var line ui.Path
-			line.MoveTo(column(k+1), rc.Y)
-			line.LineTo(column(k+1), rc.Y+rc.H)
-			pt.StrokePath(&line, 1, col)
-		}
-		x := column(depth)
-		midY := rc.Y + rc.H/2
-		rad := float32(4)
-		var elbow ui.Path
-		elbow.Cap(ui.RoundCap).Join(ui.RoundJoin)
-		elbow.MoveTo(x, rc.Y)
-		elbow.LineTo(x, midY-rad)
-		elbow.QuadTo(x, midY, x+rad, midY)
-		elbow.LineTo(rc.X+rc.W+gap-3, midY)
-		pt.StrokePath(&elbow, 1, col)
-		if guides[depth-1] {
-			var cont ui.Path
-			cont.MoveTo(x, midY-rad)
-			cont.LineTo(x, rc.Y+rc.H)
-			pt.StrokePath(&cont, 1, col)
-		}
 	})
 }
 

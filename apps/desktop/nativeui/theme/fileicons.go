@@ -74,7 +74,7 @@ func lookupFileIcon(name string) (fileIcon, bool) {
 
 func FileIcon(filePath string, dir bool, size float32) ui.Element {
 	if dir {
-		return Glyph("folder", size, s.Palette.TextMuted)
+		return FolderIcon(func() bool { return false }, size)
 	}
 	icon, ok := lookupFileIcon(path.Base(strings.TrimSuffix(filePath, "/")))
 	if !ok {
@@ -83,4 +83,37 @@ func FileIcon(filePath string, dir bool, size float32) ui.Element {
 	return ui.Box().Style(s.Width(size), s.Height(size), s.NoShrink(true)).Draw(func(p *ui.Painter, r ui.Rect) {
 		p.Icon(icon.svg, r, icon.color)
 	})
+}
+
+const (
+	folderClosedSVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path fill="currentColor" d="M1 4a2 2 0 0 1 2-2h2.59a1.5 1.5 0 0 1 1.06.44L7.8 3.6a1.5 1.5 0 0 0 1.06.44H13a2 2 0 0 1 2 2V12a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2z"/></svg>`
+	folderOpenSVG   = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path fill="currentColor" opacity=".5" d="M1 4a2 2 0 0 1 2-2h2.59a1.5 1.5 0 0 1 1.06.44L7.8 3.6a1.5 1.5 0 0 0 1.06.44H13a2 2 0 0 1 2 2V12a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2z"/><path fill="currentColor" d="M2.6 7.04A1.5 1.5 0 0 1 4.04 6h10.4a1 1 0 0 1 .96 1.28l-1.6 5.47A1.75 1.75 0 0 1 12.12 14H2.5a1 1 0 0 1-.96-1.28z"/></svg>`
+)
+
+var (
+	folderSVGOnce sync.Once
+	folderSVGs    [2]*ui.SVG
+)
+
+func FolderIcon(open func() bool, size float32) ui.Element {
+	folderSVGOnce.Do(func() {
+		folderSVGs[0], _ = ui.ParseSVG([]byte(folderClosedSVG))
+		folderSVGs[1], _ = ui.ParseSVG([]byte(folderOpenSVG))
+	})
+	shown := 0
+	box := ui.Box().Style(s.Width(size), s.Height(size), s.NoShrink(true))
+	box.Draw(func(p *ui.Painter, r ui.Rect) {
+		p.Icon(folderSVGs[shown], r, s.Palette.TextMuted)
+	})
+	ui.Effect(func() {
+		next := 0
+		if open() {
+			next = 1
+		}
+		if next != shown {
+			shown = next
+			box.Repaint()
+		}
+	})
+	return box
 }
