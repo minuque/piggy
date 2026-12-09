@@ -27,6 +27,11 @@ func pasteMarkdown(clip ui.Clipboard, ts *theme.ThemeState, st *State, hub *sess
 		hub.AddPasted(text)
 		return true
 	}
+	if !st.RichText.Peek() {
+		st.Doc.Insert(richtext.NewText(text))
+		syncDraft(ts, st, hub)
+		return true
+	}
 	for _, f := range clip.Formats() {
 		if f == richtext.Format || f == transfer.HTML || f == richtext.RTF || f == transfer.Markdown {
 			return false
@@ -41,7 +46,7 @@ func expandPasted(ts *theme.ThemeState, st *State, hub *session.Hub, idx int) {
 	if idx < 0 || idx >= len(hub.Pasted) {
 		return
 	}
-	st.Doc.Insert(richtext.ParseMarkdown(hub.Pasted[idx]))
+	st.Doc.Insert(st.draftText(hub.Pasted[idx]))
 	syncDraft(ts, st, hub)
 	hub.RemovePastedAt(idx)
 	if st.Input.Valid() {

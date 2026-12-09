@@ -62,6 +62,7 @@ export interface UserPreferences {
   notify: boolean
   notifyInput: boolean
   notifyError: boolean
+  composerRichText: boolean
   userName: string
   userAvatar: string
   onboarded: boolean

@@ -609,6 +609,8 @@
   "piProxyDesc": "Proxy address for model requests. Leave empty to use none",
   "generalNotify": "Completion notifications",
   "generalNotifyDesc": "Send a system notification when a turn finishes or needs confirmation",
+  "generalComposerRichText": "Rich text composer",
+  "generalComposerRichTextDesc": "Format Markdown as you type; when off, messages are sent as plain text",
   "generalMetrics": "Performance bar",
   "generalMetricsDesc": "Show the Go heap and frame time in the top bar",
   "generalPrefs": "Preferences",

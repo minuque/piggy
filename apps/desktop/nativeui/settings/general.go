@@ -12,8 +12,10 @@ import (
 
 func viewGeneral(st *State, hub *session.Hub, act Actions) {
 	notify := ui.NewSignal(st.Prefs.Notify)
+	richText := ui.NewSignal(st.Prefs.ComposerRichText)
 	ui.Watch(st.PrefsRev.Get, func(_, _ uint64) {
 		notify.Set(st.PrefsSig.Peek().Notify)
+		richText.Set(st.PrefsSig.Peek().ComposerRichText)
 	})
 
 	prefs := []func(){
@@ -24,6 +26,15 @@ func viewGeneral(st *State, hub *session.Hub, act Actions) {
 					v := notify.Peek()
 					st.Prefs.Notify = v
 					st.PatchPreferences(hub, map[string]any{"notify": v})
+				})
+			})
+		},
+		func() {
+			row("row-composer-rich-text", locales.GeneralComposerRichText(), locales.GeneralComposerRichTextDesc(), func() {
+				ui.Switch(richText, "").Key("pref-composer-rich-text").Label(locales.GeneralComposerRichText()).OnChange(func() {
+					v := richText.Peek()
+					st.Prefs.ComposerRichText = v
+					st.PatchPreferences(hub, map[string]any{"composerRichText": v})
 				})
 			})
 		},

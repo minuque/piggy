@@ -60,6 +60,7 @@ type State struct {
 	ModelMenuOpen      *ui.Signal[bool]
 	ModelFilter        *ui.Signal[string]
 	Multiline          *ui.Signal[bool]
+	RichText           *ui.Signal[bool]
 	StreamingSig       *ui.Signal[bool]
 	DisabledSig        *ui.Signal[bool]
 	AnswerSig          *ui.Signal[Answer]
@@ -90,6 +91,7 @@ func NewState() *State {
 		ModelMenuOpen:      ui.NewSignal(false),
 		ModelFilter:        ui.NewSignal(""),
 		Multiline:          ui.NewSignal(false),
+		RichText:           ui.NewSignal(true),
 		StreamingSig:       ui.NewSignal(false),
 		DisabledSig:        ui.NewSignal(true),
 		AnswerSig:          ui.NewSignal(Answer{}),
@@ -106,7 +108,17 @@ func NewState() *State {
 }
 
 func (s *State) Draft() string {
+	if !s.RichText.Peek() {
+		return s.Doc.Text().String()
+	}
 	return s.Doc.Text().Markdown()
+}
+
+func (s *State) draftText(draft string) richtext.Text {
+	if !s.RichText.Peek() {
+		return richtext.NewText(draft)
+	}
+	return richtext.ParseMarkdown(draft)
 }
 
 func (s *State) PlainDraft() string {
@@ -121,7 +133,7 @@ func (s *State) Reset(draft string) {
 	if s.Answering() {
 		return
 	}
-	s.Doc.SetText(richtext.ParseMarkdown(draft))
+	s.Doc.SetText(s.draftText(draft))
 	s.ComposerKey.Update(func(v int) int { return v + 1 })
 	s.DraftSig.Set(draft)
 	s.CloseMenu()
@@ -180,6 +192,12 @@ func (s *State) SyncHub(ts *theme.ThemeState, hub *session.Hub) {
 	streaming := hub.CurrentPhase() == "turn"
 	disabled := hub.ActiveSessionID == "" || !hub.Connected
 	s.StreamingSig.Set(streaming)
+	if rich := hub.Prefs.ComposerRichText; rich != s.RichText.Peek() {
+		s.RichText.Set(rich)
+		if !s.Answering() {
+			s.Doc.SetText(s.draftText(hub.Draft))
+		}
+	}
 	s.DisabledSig.Set(disabled)
 	s.EditingQueueSig.Set(hub.EditingQueueID)
 	s.AttachmentsSig.Set(slices.Clone(hub.Attachments))
@@ -228,7 +246,7 @@ func (st *State) applyAnswer(ts *theme.ThemeState, hub *session.Hub, next, prev 
 	st.AnswerSig.Set(next)
 	switch {
 	case next.Key == "" && prev.Key != "":
-		st.Doc.SetText(richtext.ParseMarkdown(hub.Draft))
+		st.Doc.SetText(st.draftText(hub.Draft))
 		st.DraftSig.Set(hub.Draft)
 	case next.Key != "" && (next.Key != prev.Key || next.Text != st.PlainDraft()):
 		st.Doc.SetText(richtext.NewText(next.Text))

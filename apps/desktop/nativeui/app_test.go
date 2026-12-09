@@ -49,7 +49,7 @@ func TestWorkbenchChineseIMECompositionDoesNotSubmit(t *testing.T) {
 	wb.hub.Client = stub
 
 	tt := ui.NewTester(wb.View, 1100, 720)
-	if err := tt.Click("消息输入框"); err != nil {
+	if err := tt.Focus("消息输入框"); err != nil {
 		t.Fatalf("focus composer: %v", err)
 	}
 
@@ -285,7 +285,7 @@ func TestWorkbenchPastedMarkdownSendsAsPasted(t *testing.T) {
 	wb.hub.ApplySessionSnapshot(gateway.SessionSnapshot{ID: "s1", Name: "主会话", Cwd: `G:\AICode\piggy-mygo`, Phase: "idle", Attached: true, Revision: 1})
 
 	tt := ui.NewTester(wb.View, 1100, 720)
-	if err := tt.Click("消息输入框"); err != nil {
+	if err := tt.Focus("消息输入框"); err != nil {
 		t.Fatalf("focus composer: %v", err)
 	}
 	pasted := "找到了两处调用。\n\n- `main.go` 负责创建窗口\n- `nativeui/app.go` 定义 `Workbench`\n\n**结论**：a_b_c 与 2*3 照原样。"
@@ -314,7 +314,7 @@ func TestWorkbenchLongPasteCollapsesAndSendsInFull(t *testing.T) {
 	wb.hub.Client = stub
 
 	tt := ui.NewTester(wb.View, 1100, 720)
-	if err := tt.Click("消息输入框"); err != nil {
+	if err := tt.Focus("消息输入框"); err != nil {
 		t.Fatalf("focus composer: %v", err)
 	}
 	lines := make([]string, 30)
@@ -343,7 +343,7 @@ func TestWorkbenchLongPasteCollapsesAndSendsInFull(t *testing.T) {
 	wb.hub.Draft = ""
 	wb.composer.Reset("")
 	tt.Frame()
-	if err := tt.Click("消息输入框"); err != nil {
+	if err := tt.Focus("消息输入框"); err != nil {
 		t.Fatalf("refocus composer: %v", err)
 	}
 	tt.SetClipboard(pasted)

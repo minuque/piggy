@@ -4558,6 +4558,30 @@ func (msgs Messages) GeneralNotifyDesc() string {
 	return Catalog.Format(msgs.locale, "generalNotifyDesc", nil)
 }
 
+// GeneralComposerRichText says "Rich text composer"
+// in the language the app shows.
+func GeneralComposerRichText() string {
+	return i18n.Say(func(l string) string { return In(l).GeneralComposerRichText() })
+}
+
+// GeneralComposerRichText says "Rich text composer"
+// in the language of msgs.
+func (msgs Messages) GeneralComposerRichText() string {
+	return Catalog.Format(msgs.locale, "generalComposerRichText", nil)
+}
+
+// GeneralComposerRichTextDesc says "Format Markdown as you type; when off, messages are sent as plain text"
+// in the language the app shows.
+func GeneralComposerRichTextDesc() string {
+	return i18n.Say(func(l string) string { return In(l).GeneralComposerRichTextDesc() })
+}
+
+// GeneralComposerRichTextDesc says "Format Markdown as you type; when off, messages are sent as plain text"
+// in the language of msgs.
+func (msgs Messages) GeneralComposerRichTextDesc() string {
+	return Catalog.Format(msgs.locale, "generalComposerRichTextDesc", nil)
+}
+
 // GeneralMetrics says "Performance bar"
 // in the language the app shows.
 func GeneralMetrics() string {

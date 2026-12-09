@@ -377,6 +377,8 @@
   "piProxyDesc": "模型请求经过的代理地址，留空不使用",
   "generalNotify": "完成通知",
   "generalNotifyDesc": "回合完成或需要确认时发送系统提醒",
+  "generalComposerRichText": "富文本输入框",
+  "generalComposerRichTextDesc": "输入时按 Markdown 实时排版；关闭后按纯文本原样发送",
   "generalMetrics": "性能指标栏",
   "generalMetricsDesc": "在顶栏显示 Go 堆内存与单帧耗时",
   "generalPrefs": "通用偏好",

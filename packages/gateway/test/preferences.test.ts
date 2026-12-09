@@ -39,6 +39,7 @@ const DEFAULT_BODY = {
   notify: true,
   notifyInput: true,
   notifyError: true,
+  composerRichText: true,
   userName: "",
   userAvatar: "",
   onboarded: false,

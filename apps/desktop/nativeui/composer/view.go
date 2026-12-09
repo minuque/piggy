@@ -295,7 +295,7 @@ func syncDraft(ts *theme.ThemeState, st *State, hub *session.Hub) {
 }
 
 func setDraft(ts *theme.ThemeState, st *State, hub *session.Hub, draft string) {
-	st.Doc.SetText(richtext.ParseMarkdown(draft))
+	st.Doc.SetText(st.draftText(draft))
 	hub.Draft = draft
 	st.DraftSig.Set(draft)
 	st.CloseMenu()
@@ -387,7 +387,7 @@ func buildComposerInput(ts *theme.ThemeState, st *State, hub *session.Hub, multi
 			return min(max(h, lineH()*2), lineH()*8)
 		}))
 	} else {
-		host.Style(s.Grow(1), s.MinWidth(0), s.Height(lineH), s.Padding(0, 4))
+		host.Style(s.Grow(1), s.MinWidth(0), s.Height(lineH), s.Padding(0, 2))
 	}
 	hostSize := host.Size()
 	placeholder := ui.NewMemo(func() string {
@@ -409,6 +409,8 @@ func buildComposerInput(ts *theme.ThemeState, st *State, hub *session.Hub, multi
 				Label:       locales.ComposerInputLabel(),
 				Placeholder: placeholder.Get(),
 				FontSize:    ts.UISize.Peek(),
+				LineHeight:  1.6,
+				NoMarkdown:  !st.RichText.Get(),
 				NoScrollbar: !multiline,
 				OnChange:    func() { syncDraft(ts, st, hub) },
 				OnKey: func(key ui.Key, mods ui.Modifiers) bool {
@@ -430,7 +432,7 @@ func buildComposerInput(ts *theme.ThemeState, st *State, hub *session.Hub, multi
 			ed.Key("composer-input").Disabled(func() bool {
 				a := st.AnswerSig.Get()
 				return st.DisabledSig.Get() || (a.Key != "" && !a.Editable)
-			}).Style(s.Width(s.Fill), s.Height(s.Fill), s.TextColor(s.Palette.Text))
+			}).Style(s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0), s.TextColor(s.Palette.Text))
 			st.Input = ed
 			edSize := ed.Size()
 			ui.Watch(edSize.Get, func(_, _ ui.Size) {
