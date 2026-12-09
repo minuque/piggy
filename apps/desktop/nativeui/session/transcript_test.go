@@ -165,6 +165,38 @@ func TestBuildTimelineRowsStreamingThinkingNoDuplicateStatus(t *testing.T) {
 	}
 }
 
+func TestBuildTimelineRowsMarksLastAssistantInTurn(t *testing.T) {
+	items := []gateway.TranscriptItem{
+		{ID: "u1", Role: "user", Timestamp: 1000, Content: []gateway.ContentPart{{Type: "text", Text: "问题一"}}},
+		{
+			ID:        "a1",
+			Role:      "assistant",
+			Timestamp: 2000,
+			Content: []gateway.ContentPart{
+				{Type: "text", Text: "中间说明"},
+				{Type: "toolCall", ToolCallID: "c1", ToolName: "read", Input: json.RawMessage(`{"path":"README.md"}`)},
+			},
+		},
+		{ID: "t1", Role: "tool", ToolCallID: "c1", ToolName: "read", Timestamp: 3000, Content: []gateway.ContentPart{{Type: "text", Text: "文件内容"}}},
+		{ID: "a2", Role: "assistant", Timestamp: 4000, Content: []gateway.ContentPart{{Type: "text", Text: "最终答复"}}},
+		{ID: "u2", Role: "user", Timestamp: 5000, Content: []gateway.ContentPart{{Type: "text", Text: "问题二"}}},
+		{ID: "a3", Role: "assistant", Timestamp: 6000, Content: []gateway.ContentPart{{Type: "text", Text: "第二轮答复"}}},
+	}
+	rows := BuildTimelineRows(items, nil, nil, nil, false)
+	byText := map[string]bool{}
+	for _, r := range rows {
+		if r.Role == "assistant" {
+			byText[r.Text] = r.LastInTurn
+		}
+	}
+	if byText["中间说明"] {
+		t.Errorf("mid-turn assistant segment must not be marked last in turn: %+v", rows)
+	}
+	if !byText["最终答复"] || !byText["第二轮答复"] {
+		t.Errorf("final assistant segment of each turn must be marked: %+v", rows)
+	}
+}
+
 func TestReadToolTargetIncludesOffsetRange(t *testing.T) {
 	target, path := toolTarget("read", json.RawMessage(`{"path":"g:/aicode/piggy/README.md","offset":1,"limit":100}`))
 	if target != "README.md (1-100)" || path != "g:/aicode/piggy/README.md" {

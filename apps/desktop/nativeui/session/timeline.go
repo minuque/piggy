@@ -77,6 +77,7 @@ type TimelineRow struct {
 	Removed      int
 	FailCount    int
 	Live         bool
+	LastInTurn   bool
 	AskLines     []AskRecordLine
 	Images       []gateway.ContentPart
 	UserMsg      *ParsedUserMessage
@@ -486,6 +487,18 @@ func BuildTimelineRows(items []gateway.TranscriptItem, timings []gateway.TurnTim
 		}
 	}
 	flushTools(livePhase)
+	seenAssistant := false
+	for i := len(rows) - 1; i >= 0; i-- {
+		switch rows[i].Role {
+		case "user":
+			seenAssistant = false
+		case "assistant":
+			if !seenAssistant {
+				rows[i].LastInTurn = true
+				seenAssistant = true
+			}
+		}
+	}
 	return rows
 }
 

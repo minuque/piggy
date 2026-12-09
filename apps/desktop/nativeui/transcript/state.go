@@ -26,6 +26,7 @@ type RowSlot struct {
 	Text          *ui.Signal[string]
 	Done          *ui.Signal[bool]
 	Streaming     *ui.Signal[bool]
+	LastInTurn    *ui.Signal[bool]
 	TurnStartAt   *ui.Signal[int64]
 	IsError       *ui.Signal[bool]
 	Aborted       *ui.Signal[bool]
@@ -41,6 +42,7 @@ func newRowSlot(r session.TimelineRow) *RowSlot {
 		Text:          ui.NewSignal(r.Text),
 		Done:          ui.NewSignal(!r.Streaming),
 		Streaming:     ui.NewSignal(r.Streaming),
+		LastInTurn:    ui.NewSignal(r.LastInTurn),
 		TurnStartAt:   ui.NewSignal(r.TurnStartAt),
 		IsError:       ui.NewSignal(r.IsError),
 		Aborted:       ui.NewSignal(r.Aborted),
@@ -52,6 +54,7 @@ func (sl *RowSlot) update(r session.TimelineRow) {
 	sl.Text.Set(r.Text)
 	sl.Done.Set(!r.Streaming)
 	sl.Streaming.Set(r.Streaming)
+	sl.LastInTurn.Set(r.LastInTurn)
 	sl.TurnStartAt.Set(r.TurnStartAt)
 	sl.IsError.Set(r.IsError)
 	sl.Aborted.Set(r.Aborted)

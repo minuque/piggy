@@ -228,7 +228,7 @@ func viewTimelineSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 						}, true, style.FontSize(12), style.SingleLine(true), style.MinWidth(0))
 					})
 				}, func() {
-					ui.Show(func() bool { return slot.Text.Get() != "" }, func() {
+					ui.Show(func() bool { return slot.Text.Get() != "" && slot.LastInTurn.Get() }, func() {
 						row := slot.Row.Peek()
 						ui.Row().Style(style.Gap(6), style.Align(style.Center), style.Padding(2, 0)).Children(func() {
 							if rel := session.FormatRelativeTime(row.Timestamp, time.Now()); rel != "" {
