@@ -284,12 +284,8 @@ func viewNotice(st *State, hub *session.Hub, n notice) {
 		ui.Text(n.title).Style(style.FontSize(12.5), style.FontWeight(500), style.TextColor(titleCol), style.NoShrink(true))
 		if n.detail != "" {
 			ui.Show(func() bool { return open == nil || !open.Get() }, func() {
-				ui.Text("· "+n.detail).Style(style.FontSize(12.5), style.SingleLine(true), style.Grow(1), style.MinWidth(0))
-			}, func() {
-				ui.Spacer()
+				ui.Text("· "+n.detail).Style(style.FontSize(12.5), style.SingleLine(true), style.MinWidth(0))
 			})
-		} else {
-			ui.Spacer()
 		}
 		if open != nil {
 			viewDisclosureChevron(tr, open, 14)
