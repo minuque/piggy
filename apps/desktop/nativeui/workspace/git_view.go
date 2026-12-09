@@ -65,7 +65,7 @@ func viewGitLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
 				},
 				func(n *GitTreeNode, r ui.TreeRow) {
 					node := n
-					viewTreeRow(ts, node.Path, node.IsDir, r, func() {
+					viewTreeRow(ts, hub, &st.gitTreeAnim, node.Path, node.IsDir, node.Guides, r, func() {
 						if node.IsDir {
 							r.Toggle()
 							return
@@ -73,7 +73,7 @@ func viewGitLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
 						st.FocusAndExpandGitFile(hub, node.Path)
 					}, func() {
 						ui.Text(node.Name).Style(
-							style.FontSize(ts.FontPx(12.5)),
+							style.FontSize(ts.UISize),
 							style.TextColor(style.Palette.Text),
 							style.MaxLines(1),
 							style.Grow(1),
@@ -86,7 +86,7 @@ func viewGitLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
 				},
 			)
 			tree.Expanded(st.GitTreeExpanded.Peek())
-			styleTree(ts, tree, st.GitTreeChosen)
+			styleTree(tree, st.GitTreeChosen)
 			tree.OnActivate(func(n *GitTreeNode) {
 				if !n.IsDir {
 					st.FocusAndExpandGitFile(hub, n.Path)

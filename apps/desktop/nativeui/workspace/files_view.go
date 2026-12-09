@@ -1,8 +1,10 @@
 package workspace
 
 import (
+	"path"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -79,7 +81,7 @@ func viewFilesLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
 						},
 						func(n *FileTreeNode, r ui.TreeRow) {
 							node := n
-							viewTreeRow(ts, node.Path, node.IsDir, r, func() {
+							viewTreeRow(ts, hub, &st.fileTreeAnim, node.Path, node.IsDir, node.Guides, r, func() {
 								if node.IsDir {
 									st.EnsureDirLoaded(hub, node.Path)
 									r.Toggle()
@@ -88,7 +90,7 @@ func viewFilesLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
 								st.OpenFile(hub, node.Path, 0)
 							}, func() {
 								ui.Text(node.Name).Style(
-									style.FontSize(ts.FontPx(12.5)),
+									style.FontSize(ts.UISize),
 									style.TextColor(style.Palette.Text),
 									style.MaxLines(1),
 									style.Grow(1),
@@ -98,7 +100,7 @@ func viewFilesLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
 						},
 					)
 					tree.Expanded(st.FileTreeExpanded.Peek())
-					styleTree(ts, tree, st.FileTreeChosen)
+					styleTree(tree, st.FileTreeChosen)
 					tree.OnActivate(func(n *FileTreeNode) {
 						if !n.IsDir {
 							st.OpenFile(hub, n.Path, 0)
@@ -125,36 +127,108 @@ func viewRailHead(field func()) {
 	})
 }
 
-func viewTreeRow(ts *theme.ThemeState, path string, isDir bool, r ui.TreeRow, onClick func(), content func()) {
+type treeAnim struct {
+	dir string
+	at  time.Time
+}
+
+func (a *treeAnim) mark(dir string) {
+	a.dir, a.at = dir, time.Now()
+}
+
+func (a *treeAnim) revealed(p string) bool {
+	return a.dir != "" && path.Dir(p) == a.dir && time.Since(a.at) < 400*time.Millisecond
+}
+
+var treeRowTx = &ui.Transition{Animation: ui.Animation{Duration: 180 * time.Millisecond, Ease: ui.EaseOut}}
+
+func viewTreeRow(ts *theme.ThemeState, hub *session.Hub, anim *treeAnim, p string, isDir bool, guides []bool, r ui.TreeRow, onClick func(), content func()) {
+	inner := func(attrs ...style.Attr) {
+		ui.Row().Style(append([]style.Attr{
+			style.Width(style.Fill),
+			style.Height(style.Fill),
+			style.Gap(func() float32 { return ts.FontPx(6) }),
+			style.Align(style.Center),
+		}, attrs...)...).Children(func() {
+			ui.Dynamic(func() {
+				viewTreeGuides(guides, ts.FontPx(8), ts.FontPx(16), ts.FontPx(6), ts.FontPx(15))
+				if !isDir {
+					theme.FileIcon(p, false, ts.FontPx(15))
+					return
+				}
+				name := "folder"
+				if r.Expanded() {
+					name = "folder-open"
+				}
+				theme.Glyph(name, ts.FontPx(15), style.Palette.TextMuted)
+			})
+			content()
+		})
+	}
 	ui.Row().Style(
 		style.Width(style.Fill),
-		style.Gap(6),
-		style.Align(style.Center),
+		style.Height(func() style.Length { return style.Px(ts.FontPx(26)) }),
 		style.Cursor(style.CursorPointer),
-	).OnClick(onClick).Children(func() {
-		ui.Dynamic(func() {
-			size := ts.FontPx(14)
-			if !isDir {
-				theme.FileIcon(path, false, size)
-				return
-			}
-			name := "folder"
-			if r.Expanded() {
-				name = "folder-open"
-			}
-			theme.Glyph(name, size, style.Palette.TextMuted)
+	).OnClick(func() {
+		if isDir && !r.Expanded() {
+			anim.mark(p)
+		}
+		onClick()
+	}).Children(func() {
+		if !anim.revealed(p) || hub == nil {
+			inner()
+			return
+		}
+		shown := ui.NewSignal(false)
+		hub.RunUI(func() { shown.Set(true) })
+		ui.Show(shown, func() {
+			inner(ui.Animate(treeRowTx), style.Enter(style.Opacity(0), style.Y(-6)))
 		})
-		content()
 	})
 }
 
-func styleTree[T any](ts *theme.ThemeState, tree *ui.TreeElement[T, string], chosen *ui.Signal[string]) {
-	tree.Prefix(func(r ui.TreeRow) {
-		ui.Box().Style(
-			style.Width(func() style.Length { return style.Px(ts.FontPx(8) + float32(r.Depth())*ts.FontPx(14)) }),
-			style.NoShrink(true),
-		)
+func viewTreeGuides(guides []bool, base, indent, gap, icon float32) {
+	depth := len(guides)
+	ui.Box().Style(
+		style.Width(base+float32(depth)*indent),
+		style.Height(style.Fill),
+		style.NoShrink(true),
+	).Draw(func(pt *ui.Painter, rc ui.Rect) {
+		if depth == 0 {
+			return
+		}
+		col := style.Palette.TextMuted.Alpha(0.35)
+		column := func(k int) float32 { return rc.X + base + float32(k)*indent + gap + icon/2 - indent }
+		for k := 0; k < depth-1; k++ {
+			if !guides[k] {
+				continue
+			}
+			var line ui.Path
+			line.MoveTo(column(k+1), rc.Y)
+			line.LineTo(column(k+1), rc.Y+rc.H)
+			pt.StrokePath(&line, 1, col)
+		}
+		x := column(depth)
+		midY := rc.Y + rc.H/2
+		rad := float32(4)
+		var elbow ui.Path
+		elbow.Cap(ui.RoundCap).Join(ui.RoundJoin)
+		elbow.MoveTo(x, rc.Y)
+		elbow.LineTo(x, midY-rad)
+		elbow.QuadTo(x, midY, x+rad, midY)
+		elbow.LineTo(rc.X+rc.W+gap-3, midY)
+		pt.StrokePath(&elbow, 1, col)
+		if guides[depth-1] {
+			var cont ui.Path
+			cont.MoveTo(x, midY-rad)
+			cont.LineTo(x, rc.Y+rc.H)
+			pt.StrokePath(&cont, 1, col)
+		}
 	})
+}
+
+func styleTree[T any](tree *ui.TreeElement[T, string], chosen *ui.Signal[string]) {
+	tree.Prefix(func(ui.TreeRow) {})
 	tree.Select(chosen)
 	tree.SelectionColor(theme.SelectedBg)
 	tree.Style(style.Width(style.Fill), style.Height(style.Fill), style.Padding(4))

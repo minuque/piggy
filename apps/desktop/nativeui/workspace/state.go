@@ -92,18 +92,20 @@ type State struct {
 	SearchTruncated   *ui.Signal[bool]
 	SearchLoading     *ui.Signal[bool]
 
-	mu          sync.Mutex
-	gitFiles    map[string]*gitFileEntry
-	dirCache    map[string][]gateway.DirectoryEntry
-	dirLoading  map[string]bool
-	fileEd      *editor.State
-	fileEdSig   string
-	gitSeq      uint64
-	commitSeq   uint64
-	fileSeq     uint64
-	searchSeq   uint64
-	searchTimer *time.Timer
-	saveTimer   *time.Timer
+	mu           sync.Mutex
+	gitFiles     map[string]*gitFileEntry
+	dirCache     map[string][]gateway.DirectoryEntry
+	dirLoading   map[string]bool
+	fileEd       *editor.State
+	fileEdSig    string
+	gitSeq       uint64
+	commitSeq    uint64
+	fileSeq      uint64
+	searchSeq    uint64
+	searchTimer  *time.Timer
+	saveTimer    *time.Timer
+	fileTreeAnim treeAnim
+	gitTreeAnim  treeAnim
 }
 
 type persistedState struct {
