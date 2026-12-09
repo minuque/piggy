@@ -24,6 +24,8 @@ func viewProviderDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act A
 	})
 	if prov.Status.Configured {
 		viewProviderModelsSection(ts, st, hub, prov)
+	} else if len(prov.Models) > 0 {
+		viewProviderModelsPreview(ts, prov)
 	}
 }
 
@@ -86,6 +88,21 @@ func viewProviderHeader(st *State, prov gateway.ProviderItem) {
 				})
 			})
 		})
+		if prov.Kind == "custom" {
+			ui.Row().Style(s.Gap(6), s.Align(s.Center), s.NoShrink(true)).Children(func() {
+				ui.Button(locales.ProviderEdit()).Key("pedithead:" + prov.ID).OnClick(func() {
+					pui.CustomDraft = newCustomDraft(&prov)
+					pui.EditingID.Set(prov.ID)
+				})
+				ui.Button(locales.ProviderDelete()).Key("pdelhead:" + prov.ID).Style(
+					s.TextColor(theme.DangerSolid),
+					s.BorderColor(theme.DangerSolid.Alpha(0.45)),
+				).OnClick(func() {
+					pui.CustomDraft = newCustomDraft(&prov)
+					pui.DeleteConfirm.Set(true)
+				})
+			})
+		}
 	})
 }
 
@@ -220,12 +237,6 @@ func viewProviderConnection(ts *theme.ThemeState, st *State, hub *session.Hub, a
 					ui.Button(locales.CommonCancel()).Key("pcancelkey:" + prov.ID).OnClick(func() {
 						pui.EditingKey.Set(false)
 						pui.APIKeyDraft.Set("")
-					})
-				}
-				if prov.Kind == "custom" {
-					ui.Button(locales.ProviderEdit()).Key("peditcustom:" + prov.ID).OnClick(func() {
-						pui.CustomDraft = newCustomDraft(&prov)
-						pui.EditingID.Set(prov.ID)
 					})
 				}
 				canTest := prov.Status.Configured && len(prov.Models) > 0

@@ -476,6 +476,83 @@ func saveModelParams(st *State, hub *session.Hub, reasoning bool) {
 	}()
 }
 
+func resetModelParams(st *State, hub *session.Hub, pid, mid string) {
+	if hub.Client == nil || pid == "" || mid == "" {
+		return
+	}
+	d := st.ProvidersUI.ParamsDraft
+	if d != nil {
+		if d.Saving {
+			return
+		}
+		d.Saving = true
+		st.ProvidersUI.bumpParams()
+	}
+	patch := map[string]any{
+		"maxTokens": nil, "contextWindow": nil,
+		"compactionReserveTokens": nil, "compactionKeepRecentTokens": nil,
+		"thinkingLevel": nil, "samplingParams": nil,
+	}
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		defer cancel()
+		path := fmt.Sprintf("/api/v1/platform/providers/%s/models/%s/params", url.PathEscape(pid), url.PathEscape(mid))
+		err := hub.Client.DoJSON(ctx, http.MethodPut, path, patch, nil)
+		hub.RunUI(func() {
+			if d != nil {
+				d.Saving = false
+			}
+			if err != nil {
+				st.Toast("settings-model-params", "error", err.Error(), "")
+				st.ProvidersUI.bumpParams()
+				return
+			}
+			st.ProvidersUI.ExpandedModelID.Set("")
+			st.ProvidersUI.ParamsDraft = nil
+			st.Toast("settings-model-params", "success", locales.SettingsSaved(), "")
+			st.ProvidersUI.bumpParams()
+			reloadProvidersQuiet(st, hub, pid)
+		})
+	}()
+}
+
+func setAllModelsEnabled(st *State, hub *session.Hub, prov gateway.ProviderItem, enabled bool) {
+	if hub.Client == nil || st.ProvidersUI.BulkUpdating.Peek() {
+		return
+	}
+	var targets []string
+	for _, m := range prov.Models {
+		if m.Enabled != enabled {
+			targets = append(targets, m.ID)
+		}
+	}
+	if len(targets) == 0 {
+		return
+	}
+	st.ProvidersUI.BulkUpdating.Set(true)
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
+		defer cancel()
+		var lastErr error
+		for _, mid := range targets {
+			path := fmt.Sprintf("/api/v1/platform/providers/%s/models/%s/enabled", url.PathEscape(prov.ID), url.PathEscape(mid))
+			if err := hub.Client.DoJSON(ctx, http.MethodPut, path, map[string]bool{"enabled": enabled}, nil); err != nil {
+				lastErr = err
+				break
+			}
+		}
+		hub.RunUI(func() {
+			st.ProvidersUI.BulkUpdating.Set(false)
+			if lastErr != nil {
+				st.Toast("settings-model-en", "error", lastErr.Error(), "")
+			} else {
+				st.Toast("settings-model-en", "success", locales.SettingsSaved(), "")
+			}
+			reloadProvidersQuiet(st, hub, prov.ID)
+		})
+	}()
+}
+
 func setDefaultModel(st *State, hub *session.Hub, patch map[string]string) {
 	if hub.Client == nil {
 		return

@@ -236,6 +236,9 @@ func (s *State) LoadTab(hub *session.Hub, tab int) {
 	s.Tab.Set(tab)
 	s.ScopeMenuOpen.Set(false)
 	s.IconPopOpen.Set(false)
+	if s.ProvidersUI != nil {
+		s.ProvidersUI.DefaultMenuOpen.Set(false)
+	}
 	if tab == 1 {
 		theme.EnsureSystemFontsLoaded(func() {
 			hub.RunUI(func() {

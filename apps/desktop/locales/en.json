@@ -981,7 +981,50 @@
   "providerSaved": "Provider saved",
   "providerDeleted": "Provider deleted",
   "providerRequiredFields": "Provider ID and Base URL are required",
-  "providerSetDefault": "Set as default",
+  "providerModelEnabledCount": "{enabled} / {total} enabled",
+  "@providerModelEnabledCount": {
+    "placeholders": {
+      "enabled": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "providerFilterAll": "All ({count})",
+  "@providerFilterAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "providerFilterEnabled": "Enabled ({count})",
+  "@providerFilterEnabled": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "providerFilterFavorites": "Favorites ({count})",
+  "@providerFilterFavorites": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "providerCapReasoning": "Reasoning",
+  "providerCapImage": "Image",
+  "providerParamsCustomized": "Customized",
+  "providerParamsReset": "Reset defaults",
+  "providerPreviewModels": "Included models preview",
+  "providerPreviewModelsHint": "Connect credentials above to enable, favorite, or tune these models",
+  "providerSearchDefaultModel": "Search enabled models or providers…",
+  "providerEnableAll": "Enable all",
+  "providerDisableAll": "Disable all",
   "mcpSearch": "Search MCP servers…",
   "mcpNoMatch": "No servers match “{query}”",
   "mcpAdd": "Add",

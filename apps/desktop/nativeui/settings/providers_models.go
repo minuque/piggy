@@ -15,17 +15,43 @@ import (
 )
 
 const (
-	modelSearchThreshold  = 8
-	modelVirtualThreshold = 40
+	modelSearchThreshold  = 4
+	modelVirtualThreshold = 60
+	modelBulkMaxCount     = 30
 )
 
 func viewProviderModelsSection(ts *theme.ThemeState, st *State, hub *session.Hub, prov gateway.ProviderItem) {
 	pui := st.ProvidersUI
+	enabledCount := countEnabledModels(prov.Models)
 	ui.Column().Style(s.Width(s.Fill), s.Gap(10)).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
 			ui.Text(locales.ProviderModelList()).Style(s.FontSize(13), s.FontWeight(500), s.TextColor(s.Palette.TextMuted))
-			ui.Text(locales.ProviderModelCount(len(prov.Models))).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+			ui.Text(locales.ProviderModelEnabledCount(enabledCount, len(prov.Models))).Style(
+				s.FontSize(11.5),
+				s.TextColor(s.Palette.TextMuted),
+				s.Background(s.Palette.SurfaceHover),
+				s.Padding(2, 8),
+				s.Radius(999),
+			)
 			ui.Spacer()
+			if len(prov.Models) > 1 && len(prov.Models) <= modelBulkMaxCount {
+				targetEnable := enabledCount < len(prov.Models)
+				bulkLbl := locales.ProviderEnableAll()
+				if !targetEnable {
+					bulkLbl = locales.ProviderDisableAll()
+				}
+				bulkBtn := ui.ButtonBase().Key("pbulk:" + prov.ID).Label(bulkLbl).Disabled(pui.BulkUpdating.Get).Style(
+					s.Padding(4, 8),
+					s.Radius(6),
+					s.Cursor(s.CursorPointer),
+					s.Hover(s.Background(theme.HoverBg)),
+				).OnClick(func() {
+					setAllModelsEnabled(st, hub, prov, targetEnable)
+				})
+				bulkBtn.Children(func() {
+					ui.Text(bulkLbl).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+				})
+			}
 			refBtn := ui.ButtonBase().Key("prefresh:" + prov.ID).Label(locales.ProviderRefreshModels()).Disabled(pui.RefreshingModels).Style(
 				s.Padding(4, 8),
 				s.Radius(6),
@@ -41,42 +67,60 @@ func viewProviderModelsSection(ts *theme.ThemeState, st *State, hub *session.Hub
 				ui.Text(locales.ProviderRefreshModels()).Style(s.FontSize(12), s.FontWeight(500), s.TextColor(s.Palette.Accent))
 			})
 		})
-		if len(prov.Models) > modelSearchThreshold {
-			ui.Row().Style(
-				s.Width(s.Fill),
-				s.Padding(6, 10),
-				s.Gap(8),
-				s.Align(s.Center),
-				s.Radius(8),
-				s.Background(theme.SurfaceCard),
-				s.BorderWidth(1),
-				s.BorderColor(s.Palette.Border),
-			).Children(func() {
-				theme.StaticIcon("search", 13.5, s.Palette.TextMuted)
-				ui.TextInput(pui.ModelSearch).
-					Placeholder(locales.ProviderSearchModels()).
-					Key("pmodel-search:" + prov.ID).
-					Label(locales.ProviderSearchModels()).
-					Style(
-						s.Grow(1),
-						s.MinWidth(0),
-						s.BorderWidth(0),
-						s.BorderColor(s.Transparent),
-						s.Background(s.Transparent),
-						s.Padding(2, 0),
-						s.FontSize(12.5),
-					)
-				ui.Show(func() bool { return strings.TrimSpace(pui.ModelSearch.Get()) != "" }, func() {
-					clr := ui.ButtonBase().Key("pmodel-search-clear").Label(locales.CommonClearSearch()).Style(
-						s.Width(20), s.Height(20), s.Radius(10), s.Justify(s.Center), s.Align(s.Center), s.Hover(s.Background(theme.HoverBg)),
-					).OnClick(func() { pui.ModelSearch.Set("") })
-					clr.Children(func() { theme.StaticIcon("x", 12, s.Palette.TextMuted) })
+		if len(prov.Models) > 0 {
+			ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
+				ui.Dynamic(func() {
+					st.PrefsRev.Get()
+					favCount := countFavoriteModels(prov.ID, prov.Models, st.PrefsSig.Peek())
+					ui.Segmented(
+						pui.ModelFilter,
+						locales.ProviderFilterAll(len(prov.Models)),
+						locales.ProviderFilterEnabled(enabledCount),
+						locales.ProviderFilterFavorites(favCount),
+					).Key("pmodel-filter:" + prov.ID)
 				})
+				if len(prov.Models) > modelSearchThreshold {
+					ui.Row().Style(
+						s.Grow(1),
+						s.MinWidth(140),
+						s.Padding(5, 10),
+						s.Gap(6),
+						s.Align(s.Center),
+						s.Radius(8),
+						s.Background(theme.SurfaceCard),
+						s.BorderWidth(1),
+						s.BorderColor(s.Palette.Border),
+					).Children(func() {
+						theme.StaticIcon("search", 13, s.Palette.TextMuted)
+						ui.TextInput(pui.ModelSearch).
+							Placeholder(locales.ProviderSearchModels()).
+							Key("pmodel-search:" + prov.ID).
+							Label(locales.ProviderSearchModels()).
+							Style(
+								s.Grow(1),
+								s.MinWidth(0),
+								s.BorderWidth(0),
+								s.BorderColor(s.Transparent),
+								s.Background(s.Transparent),
+								s.Padding(1, 0),
+								s.FontSize(12.5),
+							)
+						ui.Show(func() bool { return strings.TrimSpace(pui.ModelSearch.Get()) != "" }, func() {
+							clr := ui.ButtonBase().Key("pmodel-search-clear").Label(locales.CommonClearSearch()).Style(
+								s.Width(20), s.Height(20), s.Radius(10), s.Justify(s.Center), s.Align(s.Center), s.Hover(s.Background(theme.HoverBg)),
+							).OnClick(func() { pui.ModelSearch.Set("") })
+							clr.Children(func() { theme.StaticIcon("x", 12, s.Palette.TextMuted) })
+						})
+					})
+				}
 			})
 		}
 		ui.Dynamic(func() {
+			st.PrefsRev.Get()
 			q := pui.ModelSearch.Get()
-			visible := filterProviderModels(prov.Models, q)
+			filter := pui.ModelFilter.Get()
+			prefs := st.PrefsSig.Peek()
+			visible := filterAndSortProviderModels(prov.ID, prov.Models, filter, q, st.DefaultModel, prefs)
 			ui.Column().Style(
 				s.Width(s.Fill),
 				s.Radius(10),
@@ -94,7 +138,7 @@ func viewProviderModelsSection(ts *theme.ThemeState, st *State, hub *session.Hub
 					return
 				}
 				if len(visible) > modelVirtualThreshold {
-					ui.Box().Style(s.Width(s.Fill), s.Height(420)).Children(func() {
+					ui.Box().Style(s.Width(s.Fill), s.Height(460)).Children(func() {
 						ui.List(visible, func(m gateway.ProviderModelItem) string { return prov.ID + ":" + m.ID }, func(m gateway.ProviderModelItem, r ui.ListRow) {
 							ui.Show(func() bool { return r.Index() > 0 }, func() {
 								ui.Box().Style(s.Width(s.Fill), s.Padding(0, 14)).Children(func() { ui.Divider() })
@@ -115,16 +159,98 @@ func viewProviderModelsSection(ts *theme.ThemeState, st *State, hub *session.Hub
 	})
 }
 
+func viewProviderModelsPreview(ts *theme.ThemeState, prov gateway.ProviderItem) {
+	limit := min(len(prov.Models), 12)
+	ui.Column().Style(s.Width(s.Fill), s.Gap(10)).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
+			ui.Text(locales.ProviderPreviewModels()).Style(s.FontSize(13), s.FontWeight(500), s.TextColor(s.Palette.TextMuted))
+			ui.Text(locales.ProviderModelCount(len(prov.Models))).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+		})
+		ui.Column().Style(
+			s.Width(s.Fill),
+			s.Radius(10),
+			s.Background(theme.SurfaceCard),
+			s.BorderWidth(1),
+			s.BorderColor(s.Palette.Border),
+			s.Overflow(s.Clip),
+		).Children(func() {
+			ui.Box().Style(s.Width(s.Fill), s.Padding(9, 14), s.Background(s.Palette.Surface)).Children(func() {
+				ui.Text(locales.ProviderPreviewModelsHint()).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+			})
+			for i := 0; i < limit; i++ {
+				m := prov.Models[i]
+				ui.Divider()
+				title := m.Name
+				if title == "" {
+					title = m.ID
+				}
+				ui.Row().Style(s.Width(s.Fill), s.Padding(8, 14), s.Gap(10), s.Align(s.Center)).Children(func() {
+					theme.ModelLogo(prov.ID, m.ID, 15)
+					ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(2)).Children(func() {
+						ui.Text(title).Style(s.FontSize(12.5), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
+						viewModelMetaChips(ts, m, title)
+					})
+				})
+			}
+		})
+	})
+}
+
+func viewModelMetaChips(ts *theme.ThemeState, model gateway.ProviderModelItem, title string) {
+	cw := formatModelContext(model.ContextWindow)
+	cost := formatModelCost(model.Cost)
+	hasImg := slices.Contains(model.Input, "image")
+	if cw == "" && !model.Reasoning && !hasImg && cost == "" {
+		if title != model.ID {
+			ui.Text(model.ID).Style(s.Font(ts.MonoFont), s.FontSize(11.5), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
+		}
+		return
+	}
+	ui.Row().Style(s.Gap(5), s.Align(s.Center)).Children(func() {
+		if cw != "" {
+			ui.Text(cw).Style(s.Font(ts.MonoFont), s.FontSize(11.5), s.TextColor(s.Palette.TextMuted))
+		}
+		if model.Reasoning {
+			ui.Text(locales.ProviderCapReasoning()).Style(
+				s.FontSize(10.5),
+				s.TextColor(s.Palette.TextMuted),
+				s.Background(s.Palette.SurfaceHover),
+				s.Padding(1, 5),
+				s.Radius(4),
+				s.NoShrink(true),
+			)
+		}
+		if hasImg {
+			ui.Text(locales.ProviderCapImage()).Style(
+				s.FontSize(10.5),
+				s.TextColor(s.Palette.TextMuted),
+				s.Background(s.Palette.SurfaceHover),
+				s.Padding(1, 5),
+				s.Radius(4),
+				s.NoShrink(true),
+			)
+		}
+		if cost != "" {
+			ui.Text(cost).Style(s.Font(ts.MonoFont), s.FontSize(11.5), s.TextColor(s.Palette.TextMuted))
+		}
+	})
+}
+
 func viewProviderModelRow(ts *theme.ThemeState, st *State, hub *session.Hub, prov gateway.ProviderItem, model gateway.ProviderModelItem) {
 	pui := st.ProvidersUI
 	modelKey := prov.ID + "/" + model.ID
 	isDefault := st.DefaultModel != nil && st.DefaultModel.Provider == prov.ID && st.DefaultModel.ID == model.ID
+	isFav := session.IsFavoriteModel(st.PrefsSig.Peek(), prov.ID, model.ID)
+	customized := isModelCustomized(model)
 	testing := pui.TestingModels[modelKey]
 	title := model.Name
 	if title == "" {
 		title = model.ID
 	}
-	meta := formatModelMeta(model)
+	titleCol := s.Palette.Text
+	if !model.Enabled {
+		titleCol = s.Palette.TextMuted
+	}
 	toggleExpand := func() {
 		if pui.ExpandedModelID.Peek() == modelKey {
 			pui.ExpandedModelID.Set("")
@@ -135,13 +261,13 @@ func viewProviderModelRow(ts *theme.ThemeState, st *State, hub *session.Hub, pro
 		pui.ExpandedModelID.Set(modelKey)
 	}
 	ui.Column().Key("pm:" + prov.ID + ":" + model.ID).Style(s.Width(s.Fill)).Children(func() {
-		ui.Row().Style(s.Width(s.Fill), s.MinHeight(50), s.Padding(8, 12, 8, 14), s.Gap(10), s.Align(s.Center)).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.MinHeight(50), s.Padding(8, 12, 8, 14), s.Gap(8), s.Align(s.Center)).Children(func() {
 			toggle := ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Gap(10), s.Align(s.Center), s.Cursor(s.CursorPointer)).OnClick(toggleExpand)
 			toggle.Children(func() {
 				theme.ModelLogo(prov.ID, model.ID, 16)
 				ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(2)).Children(func() {
 					ui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
-						ui.Text(title).Style(s.FontSize(13), s.FontWeight(500), s.SingleLine(true))
+						ui.Text(title).Style(s.FontSize(13), s.FontWeight(500), s.TextColor(titleCol), s.SingleLine(true))
 						if isDefault {
 							ui.Text(locales.ProviderDefault()).Style(
 								s.FontSize(11),
@@ -153,28 +279,35 @@ func viewProviderModelRow(ts *theme.ThemeState, st *State, hub *session.Hub, pro
 								s.NoShrink(true),
 							)
 						}
+						if customized {
+							ui.Text(locales.ProviderParamsCustomized()).Style(
+								s.FontSize(11),
+								s.FontWeight(500),
+								s.TextColor(theme.Cyan),
+								s.Background(theme.CyanSubtle),
+								s.Padding(1, 6),
+								s.Radius(999),
+								s.NoShrink(true),
+							)
+						}
 					})
-					if meta != "" {
-						ui.Text(meta).Style(s.FontSize(11.5), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
-					} else if title != model.ID {
-						ui.Text(model.ID).Style(s.Font(ts.MonoFont), s.FontSize(11.5), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
-					}
+					viewModelMetaChips(ts, model, title)
 				})
 			})
-			if !isDefault && prov.Status.Configured && model.Enabled {
-				defBtn := ui.ButtonBase().Key("psetdef:" + prov.ID + ":" + model.ID).Label(locales.ProviderSetDefault()).Style(
-					s.Padding(3, 8),
-					s.Radius(6),
-					s.Cursor(s.CursorPointer),
-					s.NoShrink(true),
-					s.Hover(s.Background(theme.HoverBg)),
-				).OnClick(func() {
-					setDefaultModel(st, hub, map[string]string{"provider": prov.ID, "modelId": model.ID})
-				})
-				defBtn.Children(func() {
-					ui.Text(locales.ProviderSetDefault()).Style(s.FontSize(11.5), s.FontWeight(500), s.TextColor(s.Palette.TextMuted))
-				})
+			favCol := s.Palette.TextMuted.Alpha(0.55)
+			favLabel := locales.ModelFavorite()
+			if isFav {
+				favCol = theme.WarningSolid
+				favLabel = locales.ModelUnfavorite()
 			}
+			favBtn := ui.ButtonBase().Key("pfav:" + prov.ID + ":" + model.ID).Label(favLabel).Tooltip(favLabel).Style(
+				s.Width(26), s.Height(26), s.Radius(6), s.Justify(s.Center), s.Align(s.Center), s.Cursor(s.CursorPointer), s.NoShrink(true), s.Hover(s.Background(theme.HoverBg)),
+			).OnClick(func() {
+				hub.ToggleFavoriteModel(prov.ID, model.ID)
+			})
+			favBtn.Children(func() {
+				theme.GlyphFor(favBtn, "star", 13.5, favCol)
+			})
 			testBtn := ui.ButtonBase().Key("ptestm:" + prov.ID + ":" + model.ID).Label(locales.ProviderTestModel()).Tooltip(locales.ProviderTestModel()).Disabled(!model.Enabled || testing).Style(
 				s.Width(26), s.Height(26), s.Radius(6), s.Justify(s.Center), s.Align(s.Center), s.Cursor(s.CursorPointer), s.NoShrink(true), s.Hover(s.Background(theme.HoverBg)),
 			).OnClick(func() {
@@ -185,7 +318,7 @@ func viewProviderModelRow(ts *theme.ThemeState, st *State, hub *session.Hub, pro
 				if testing {
 					col = theme.Cyan
 				}
-				theme.StaticIcon("plug", 13.5, col)
+				theme.StaticIcon("zap", 13.5, col)
 			})
 			en := ui.NewSignal(model.Enabled)
 			ui.Switch(en, "").Key("men:" + prov.ID + ":" + model.ID).Label(locales.ProviderModelEnabled(title)).OnChange(func() {
@@ -322,7 +455,10 @@ func viewModelParamsForm(st *State, hub *session.Hub, prov gateway.ProviderItem,
 		})
 		ui.Dynamic(func() {
 			pui.ParamsRev.Get()
-			ui.Row().Style(s.Width(s.Fill), s.Justify(s.End)).Children(func() {
+			ui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8)).Children(func() {
+				ui.Button(locales.ProviderParamsReset()).Key("mp-reset:" + model.ID).Disabled(d.Saving).OnClick(func() {
+					resetModelParams(st, hub, prov.ID, model.ID)
+				})
 				ui.PrimaryButton(locales.CommonSave()).Key("mp-save:" + model.ID).Disabled(d.Saving).OnClick(func() {
 					saveModelParams(st, hub, model.Reasoning)
 				})

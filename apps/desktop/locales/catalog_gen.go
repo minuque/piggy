@@ -8146,16 +8146,160 @@ func (msgs Messages) ProviderRequiredFields() string {
 	return Catalog.Format(msgs.locale, "providerRequiredFields", nil)
 }
 
-// ProviderSetDefault says "Set as default"
+// ProviderModelEnabledCount says "{enabled} / {total} enabled"
 // in the language the app shows.
-func ProviderSetDefault() string {
-	return i18n.Say(func(l string) string { return In(l).ProviderSetDefault() })
+func ProviderModelEnabledCount(enabled int, total int) string {
+	return i18n.Say(func(l string) string { return In(l).ProviderModelEnabledCount(enabled, total) })
 }
 
-// ProviderSetDefault says "Set as default"
+// ProviderModelEnabledCount says "{enabled} / {total} enabled"
 // in the language of msgs.
-func (msgs Messages) ProviderSetDefault() string {
-	return Catalog.Format(msgs.locale, "providerSetDefault", nil)
+func (msgs Messages) ProviderModelEnabledCount(enabled int, total int) string {
+	return Catalog.Format(msgs.locale, "providerModelEnabledCount", map[string]any{"enabled": enabled, "total": total})
+}
+
+// ProviderFilterAll says "All ({count})"
+// in the language the app shows.
+func ProviderFilterAll(count int) string {
+	return i18n.Say(func(l string) string { return In(l).ProviderFilterAll(count) })
+}
+
+// ProviderFilterAll says "All ({count})"
+// in the language of msgs.
+func (msgs Messages) ProviderFilterAll(count int) string {
+	return Catalog.Format(msgs.locale, "providerFilterAll", map[string]any{"count": count})
+}
+
+// ProviderFilterEnabled says "Enabled ({count})"
+// in the language the app shows.
+func ProviderFilterEnabled(count int) string {
+	return i18n.Say(func(l string) string { return In(l).ProviderFilterEnabled(count) })
+}
+
+// ProviderFilterEnabled says "Enabled ({count})"
+// in the language of msgs.
+func (msgs Messages) ProviderFilterEnabled(count int) string {
+	return Catalog.Format(msgs.locale, "providerFilterEnabled", map[string]any{"count": count})
+}
+
+// ProviderFilterFavorites says "Favorites ({count})"
+// in the language the app shows.
+func ProviderFilterFavorites(count int) string {
+	return i18n.Say(func(l string) string { return In(l).ProviderFilterFavorites(count) })
+}
+
+// ProviderFilterFavorites says "Favorites ({count})"
+// in the language of msgs.
+func (msgs Messages) ProviderFilterFavorites(count int) string {
+	return Catalog.Format(msgs.locale, "providerFilterFavorites", map[string]any{"count": count})
+}
+
+// ProviderCapReasoning says "Reasoning"
+// in the language the app shows.
+func ProviderCapReasoning() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderCapReasoning() })
+}
+
+// ProviderCapReasoning says "Reasoning"
+// in the language of msgs.
+func (msgs Messages) ProviderCapReasoning() string {
+	return Catalog.Format(msgs.locale, "providerCapReasoning", nil)
+}
+
+// ProviderCapImage says "Image"
+// in the language the app shows.
+func ProviderCapImage() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderCapImage() })
+}
+
+// ProviderCapImage says "Image"
+// in the language of msgs.
+func (msgs Messages) ProviderCapImage() string {
+	return Catalog.Format(msgs.locale, "providerCapImage", nil)
+}
+
+// ProviderParamsCustomized says "Customized"
+// in the language the app shows.
+func ProviderParamsCustomized() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderParamsCustomized() })
+}
+
+// ProviderParamsCustomized says "Customized"
+// in the language of msgs.
+func (msgs Messages) ProviderParamsCustomized() string {
+	return Catalog.Format(msgs.locale, "providerParamsCustomized", nil)
+}
+
+// ProviderParamsReset says "Reset defaults"
+// in the language the app shows.
+func ProviderParamsReset() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderParamsReset() })
+}
+
+// ProviderParamsReset says "Reset defaults"
+// in the language of msgs.
+func (msgs Messages) ProviderParamsReset() string {
+	return Catalog.Format(msgs.locale, "providerParamsReset", nil)
+}
+
+// ProviderPreviewModels says "Included models preview"
+// in the language the app shows.
+func ProviderPreviewModels() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderPreviewModels() })
+}
+
+// ProviderPreviewModels says "Included models preview"
+// in the language of msgs.
+func (msgs Messages) ProviderPreviewModels() string {
+	return Catalog.Format(msgs.locale, "providerPreviewModels", nil)
+}
+
+// ProviderPreviewModelsHint says "Connect credentials above to enable, favorite, or tune these models"
+// in the language the app shows.
+func ProviderPreviewModelsHint() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderPreviewModelsHint() })
+}
+
+// ProviderPreviewModelsHint says "Connect credentials above to enable, favorite, or tune these models"
+// in the language of msgs.
+func (msgs Messages) ProviderPreviewModelsHint() string {
+	return Catalog.Format(msgs.locale, "providerPreviewModelsHint", nil)
+}
+
+// ProviderSearchDefaultModel says "Search enabled models or providers…"
+// in the language the app shows.
+func ProviderSearchDefaultModel() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderSearchDefaultModel() })
+}
+
+// ProviderSearchDefaultModel says "Search enabled models or providers…"
+// in the language of msgs.
+func (msgs Messages) ProviderSearchDefaultModel() string {
+	return Catalog.Format(msgs.locale, "providerSearchDefaultModel", nil)
+}
+
+// ProviderEnableAll says "Enable all"
+// in the language the app shows.
+func ProviderEnableAll() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderEnableAll() })
+}
+
+// ProviderEnableAll says "Enable all"
+// in the language of msgs.
+func (msgs Messages) ProviderEnableAll() string {
+	return Catalog.Format(msgs.locale, "providerEnableAll", nil)
+}
+
+// ProviderDisableAll says "Disable all"
+// in the language the app shows.
+func ProviderDisableAll() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderDisableAll() })
+}
+
+// ProviderDisableAll says "Disable all"
+// in the language of msgs.
+func (msgs Messages) ProviderDisableAll() string {
+	return Catalog.Format(msgs.locale, "providerDisableAll", nil)
 }
 
 // McpSearch says "Search MCP servers…"

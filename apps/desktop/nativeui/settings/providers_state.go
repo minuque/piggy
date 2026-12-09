@@ -10,6 +10,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 )
 
 var knownModelAPIs = []string{
@@ -117,6 +118,10 @@ type ModelParamsDraft struct {
 type ProvidersUIState struct {
 	Search           *ui.Signal[string]
 	ModelSearch      *ui.Signal[string]
+	ModelFilter      *ui.Signal[int]
+	DefaultMenuOpen  *ui.Signal[bool]
+	DefaultSearch    *ui.Signal[string]
+	BulkUpdating     *ui.Signal[bool]
 	SelectedID       *ui.Signal[string]
 	Creating         *ui.Signal[bool]
 	EditingID        *ui.Signal[string]
@@ -141,6 +146,10 @@ func newProvidersUIState() *ProvidersUIState {
 	return &ProvidersUIState{
 		Search:          ui.NewSignal(""),
 		ModelSearch:     ui.NewSignal(""),
+		ModelFilter:     ui.NewSignal(0),
+		DefaultMenuOpen: ui.NewSignal(false),
+		DefaultSearch:   ui.NewSignal(""),
+		BulkUpdating:    ui.NewSignal(false),
 		SelectedID:      ui.NewSignal(""),
 		Creating:        ui.NewSignal(false),
 		EditingID:       ui.NewSignal(""),
@@ -253,20 +262,104 @@ func filterProviderModels(models []gateway.ProviderModelItem, query string) []ga
 	return out
 }
 
-func formatModelMeta(m gateway.ProviderModelItem) string {
-	var parts []string
-	if m.ContextWindow >= 10_000 {
-		parts = append(parts, fmt.Sprintf("%dK", (m.ContextWindow+500)/1000))
-	} else if m.ContextWindow > 0 {
-		parts = append(parts, strconv.Itoa(m.ContextWindow))
+func countEnabledModels(models []gateway.ProviderModelItem) int {
+	n := 0
+	for _, m := range models {
+		if m.Enabled {
+			n++
+		}
 	}
-	if m.Reasoning {
-		parts = append(parts, "reasoning")
+	return n
+}
+
+func countFavoriteModels(provID string, models []gateway.ProviderModelItem, prefs gateway.UserPreferences) int {
+	n := 0
+	for _, m := range models {
+		if session.IsFavoriteModel(prefs, provID, m.ID) {
+			n++
+		}
 	}
-	if m.Cost != nil && (m.Cost.Input > 0 || m.Cost.Output > 0) {
-		parts = append(parts, fmt.Sprintf("$%g/$%g", m.Cost.Input, m.Cost.Output))
+	return n
+}
+
+func isModelCustomized(m gateway.ProviderModelItem) bool {
+	if m.ThinkingLevel != "" || len(m.SamplingParams) > 0 {
+		return true
 	}
-	return strings.Join(parts, " · ")
+	if m.CompactionOverride != nil && (m.CompactionOverride.ReserveTokens != nil || m.CompactionOverride.KeepRecentTokens != nil) {
+		return true
+	}
+	return false
+}
+
+func filterAndSortProviderModels(
+	provID string,
+	models []gateway.ProviderModelItem,
+	filter int,
+	query string,
+	def *gateway.DefaultModelView,
+	prefs gateway.UserPreferences,
+) []gateway.ProviderModelItem {
+	q := strings.ToLower(strings.TrimSpace(query))
+	out := make([]gateway.ProviderModelItem, 0, len(models))
+	for _, m := range models {
+		if filter == 1 && !m.Enabled {
+			continue
+		}
+		if filter == 2 && !session.IsFavoriteModel(prefs, provID, m.ID) {
+			continue
+		}
+		if q != "" && !strings.Contains(strings.ToLower(m.Name), q) && !strings.Contains(strings.ToLower(m.ID), q) {
+			continue
+		}
+		out = append(out, m)
+	}
+	rank := func(m gateway.ProviderModelItem) int {
+		if def != nil && def.Provider == provID && def.ID == m.ID {
+			return 0
+		}
+		fav := session.IsFavoriteModel(prefs, provID, m.ID)
+		if m.Enabled && fav {
+			return 1
+		}
+		if m.Enabled {
+			return 2
+		}
+		if fav {
+			return 3
+		}
+		return 4
+	}
+	buckets := [5][]gateway.ProviderModelItem{}
+	for _, m := range out {
+		r := rank(m)
+		buckets[r] = append(buckets[r], m)
+	}
+	sorted := make([]gateway.ProviderModelItem, 0, len(out))
+	for i := range buckets {
+		sorted = append(sorted, buckets[i]...)
+	}
+	return sorted
+}
+
+func formatModelContext(cw int) string {
+	if cw >= 1_000_000 && cw%1_000_000 == 0 {
+		return fmt.Sprintf("%dM", cw/1_000_000)
+	}
+	if cw >= 10_000 {
+		return fmt.Sprintf("%dK", (cw+500)/1000)
+	}
+	if cw > 0 {
+		return strconv.Itoa(cw)
+	}
+	return ""
+}
+
+func formatModelCost(c *gateway.ModelCostView) string {
+	if c == nil || (c.Input <= 0 && c.Output <= 0) {
+		return ""
+	}
+	return fmt.Sprintf("$%g/$%g", c.Input, c.Output)
 }
 
 func providerSourceLabel(src *string) string {
