@@ -375,7 +375,7 @@ func viewFolderSessionTrailing(st *State, hub *session.Hub, item RowItem, hovere
 					return el
 				}
 				return locales.SidebarWorking()
-			}).Style(style.FontSize(11), style.TextColor(theme.Cyan), style.FontWeight(500), style.FontFeatures("tnum"), theme.WidthTransition())
+			}).Style(style.FontSize(11), style.TextColor(theme.Cyan), style.FontWeight(500), style.FontFeatures("tnum"), style.NoWrap(true), theme.WidthTransition())
 		})
 		return
 	}
@@ -509,7 +509,7 @@ func viewInboxStateSlot(st *State, hub *session.Hub, item RowItem, hovered *ui.S
 					return locales.SidebarWorking() + " " + el
 				}
 				return locales.SidebarWorking()
-			}).Style(style.FontSize(11), style.TextColor(theme.Cyan), style.FontWeight(500), style.FontFeatures("tnum"), theme.WidthTransition())
+			}).Style(style.FontSize(11), style.TextColor(theme.Cyan), style.FontWeight(500), style.FontFeatures("tnum"), style.NoWrap(true), theme.WidthTransition())
 		})
 		return
 	}
