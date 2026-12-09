@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"github.com/egoist/mygo"
-	"github.com/egoist/mygo/plugins/loading"
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown"
@@ -169,9 +168,9 @@ func viewTurnStatusSlot(ts *theme.ThemeState, st *State, slot *RowSlot) {
 			style.Width(style.Fill),
 			style.Gap(6),
 			style.Align(style.Center),
+			style.TextColor(style.Palette.TextMuted),
 		).Children(func() {
-			loading.Ring(loading.Options{Size: 13, Color: theme.Cyan})
-			ui.Text(func() string {
+			theme.RollText(func() string {
 				now := st.ClockSig.Get()
 				label := st.FormatActivityLabel(now)
 				if startMs := slot.TurnStartAt.Get(); startMs > 0 {
@@ -179,7 +178,7 @@ func viewTurnStatusSlot(ts *theme.ThemeState, st *State, slot *RowSlot) {
 					return fmt.Sprintf("%s %s", label, formatElapsedSec(elapsed))
 				}
 				return label
-			}).Style(style.FontSize(12.5), style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.MinWidth(0))
+			}, true, style.FontSize(12.5), style.SingleLine(true), style.MinWidth(0))
 		})
 	})
 	viewImageLightbox(ts, st)
@@ -217,9 +216,8 @@ func viewTimelineSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 				})
 				viewTurnEndNotice(ts, st, hub, slot)
 				ui.Show(slot.Streaming, func() {
-					ui.Row().Style(style.Gap(6), style.Align(style.Center), style.Padding(2, 0)).Children(func() {
-						loading.Ring(loading.Options{Size: 13, Color: theme.Cyan})
-						ui.Text(func() string {
+					ui.Row().Style(style.Gap(6), style.Align(style.Center), style.Padding(2, 0), style.TextColor(style.Palette.TextMuted)).Children(func() {
+						theme.RollText(func() string {
 							now := st.ClockSig.Get()
 							label := st.FormatActivityLabel(now)
 							if startMs := slot.TurnStartAt.Get(); startMs > 0 {
@@ -227,7 +225,7 @@ func viewTimelineSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 								return fmt.Sprintf("%s %s", label, formatElapsedSec(elapsed))
 							}
 							return label
-						}).Style(style.FontSize(12), style.TextColor(style.Palette.TextMuted), style.SingleLine(true), style.MinWidth(0))
+						}, true, style.FontSize(12), style.SingleLine(true), style.MinWidth(0))
 					})
 				}, func() {
 					ui.Show(func() bool { return slot.Text.Get() != "" }, func() {

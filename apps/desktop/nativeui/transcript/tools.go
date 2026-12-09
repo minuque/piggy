@@ -457,19 +457,15 @@ func viewToolStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hub *
 			setExpanded(hub, detailKey, open.Peek())
 		})
 	tr.Children(func() {
-		ui.Row().Style(
-			style.Grow(1),
-			style.MinWidth(0),
-			style.Align(style.Center),
-			style.Gap(6),
-		).Children(func() {
-			theme.RollText(verb, running,
+		theme.ShimmerRow(running, func() {
+			theme.RollingText(verb,
 				style.Font(ts.MonoFont),
 				style.FontSize(ts.CodeSize),
 				style.FontWeight(500),
 				style.SingleLine(true),
+				style.NoShrink(true),
 				style.When(isError, style.TextColor(theme.DangerSolid)),
-			).Style(style.NoShrink(true))
+			)
 			ui.Show(func() bool { return summary.Get() != "" }, func() {
 				ui.Text(summary).Style(
 					style.Font(ts.MonoFont),
@@ -484,7 +480,7 @@ func viewToolStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hub *
 			ui.Show(func() bool { return removed.Get() > 0 }, func() {
 				viewDiffChip(ts, func() string { return fmt.Sprintf("-%d", removed.Get()) }, theme.DangerSolid, theme.DangerSubtle)
 			})
-		})
+		}, style.Grow(1), style.MinWidth(0), style.Gap(6))
 		ui.DynamicOn(imageCount.Get, func(n int) {
 			if n > 0 {
 				viewToolMiniThumbs(ts, st, "step:"+key, collectToolStepThumbs(key, entry.Peek()), false)

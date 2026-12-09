@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	"github.com/egoist/mygo"
-	"github.com/egoist/mygo/plugins/loading"
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
@@ -54,7 +53,7 @@ func taskStatusLabel(task *gateway.TaskInfo) string {
 func taskIndicator(status string) {
 	switch status {
 	case "running":
-		loading.Ring(loading.Options{Size: 12, Color: theme.Cyan})
+		ui.Box().Style(style.Width(6), style.Height(6), style.Radius(3), style.Background(theme.Cyan), style.NoShrink(true))
 	case "completed":
 		theme.StaticIcon("check", 13, style.Palette.Success)
 	case "failed":
@@ -153,12 +152,13 @@ func viewToolTaskCard(ts *theme.ThemeState, hub *session.Hub, key string, entry 
 				}
 				rowEl.Children(func() {
 					taskIndicator(t.Status)
-					ui.Text(name).Style(
+					running := t.Status == "running"
+					theme.RollText(name, running,
 						style.FontSize(12.5),
 						style.FontWeight(500),
-						style.TextColor(style.Palette.Text),
+						style.When(!running, style.TextColor(style.Palette.Text)),
 						style.NoShrink(true),
-					)
+					).Style(style.NoShrink(true), style.When(running, style.TextColor(style.Palette.TextMuted)))
 					if detail != "" {
 						col := style.Palette.TextMuted
 						if t.Status == "failed" {
@@ -210,8 +210,6 @@ func viewTaskRow(ts *theme.ThemeState, hub *session.Hub, slot *RowSlot) {
 		labelCol := style.Palette.TextMuted
 		if task.Status == "failed" {
 			labelCol = theme.DangerSolid
-		} else if task.Status == "running" {
-			labelCol = theme.Cyan
 		}
 		canOpen := task.Kind == "agent" && task.SessionID != "" && hub != nil
 
@@ -238,7 +236,9 @@ func viewTaskRow(ts *theme.ThemeState, hub *session.Hub, slot *RowSlot) {
 				}
 				rowEl.Children(func() {
 					taskIndicator(task.Status)
-					ui.Text(lbl).Style(style.FontSize(12), style.FontWeight(500), style.TextColor(labelCol), style.NoShrink(true))
+					running := task.Status == "running"
+					theme.RollText(lbl, running, style.FontSize(12), style.FontWeight(500), style.When(!running, style.TextColor(labelCol)), style.NoShrink(true)).
+						Style(style.NoShrink(true), style.When(running, style.TextColor(style.Palette.TextMuted)))
 					if desc != "" {
 						ui.Text("· "+desc).Style(
 							style.FontSize(12),

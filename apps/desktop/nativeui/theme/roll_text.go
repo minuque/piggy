@@ -21,12 +21,25 @@ var shimmerFrames = []ui.Keyframe{
 	{At: shimmerCycle, Value: 1},
 }
 
+var rollWidth = ui.Animate(&ui.Transition{Width: true})
+
 func RollText[V ui.StringValue, L ui.BoolValue](text V, live L, attrs ...style.Attr) ui.Element {
-	z := ui.ZStack().Style(style.MinWidth(0), style.Justify(style.Start))
+	return ShimmerRow(live, func() {
+		RollingText(text, attrs...)
+	}, style.MinWidth(0))
+}
+
+func RollingText[V ui.StringValue](text V, attrs ...style.Attr) ui.Element {
+	return ui.Text(text).Style(attrs...).Style(rollWidth).ContentTransition(ui.ContentTransition{Numeric: true})
+}
+
+func ShimmerRow[L ui.BoolValue](live L, content func(), attrs ...style.Attr) ui.Element {
+	z := ui.ZStack().Style(style.Justify(style.Start)).Style(attrs...)
 	z.Children(func() {
-		ui.Text(text).Style(attrs...).ContentTransition(ui.ContentTransition{Numeric: true})
+		ui.Row().Style(style.Width(style.Fill), style.Align(style.Center)).Style(attrs...).Children(content)
 		ui.Show(live, func() {
-			shine := ui.Text(text).Style(attrs...).Style(style.TextColor(style.Palette.Text))
+			shine := ui.Row().Style(style.Width(style.Fill), style.Align(style.Center)).Style(attrs...).Style(style.TextColor(style.Palette.Text))
+			shine.Children(content)
 			sweep := ui.Keyframes(shimmerFrames, ui.KeyframeOptions{Repeat: ui.RepeatForever})
 			ui.Effect(func() {
 				shine.Mask(ui.Mask{Image: shimmerBand(sweep.Get())})
