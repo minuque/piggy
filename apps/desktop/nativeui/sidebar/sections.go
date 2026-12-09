@@ -294,6 +294,17 @@ func (s *State) buildFolderRows(hub *session.Hub, pinned, active []gateway.Sessi
 	}
 
 	slices.SortFunc(projects, func(a, b string) int {
+		pa := session.PinnedProjectIndex(hub.Prefs, projectCwd[a])
+		pb := session.PinnedProjectIndex(hub.Prefs, projectCwd[b])
+		if pa >= 0 || pb >= 0 {
+			if pa < 0 {
+				return 1
+			}
+			if pb < 0 {
+				return -1
+			}
+			return pa - pb
+		}
 		if projectRank[b] > projectRank[a] {
 			return 1
 		}
@@ -313,6 +324,7 @@ func (s *State) buildFolderRows(hub *session.Hub, pinned, active []gateway.Sessi
 			Count:          len(byProject[name]),
 			Cwd:            cwd,
 			Project:        true,
+			Pinned:         session.IsPinnedProject(hub.Prefs, cwd),
 			HiddenState:    highestState(ordered),
 			EmptyWorkspace: s.HasWorkspace(cwd),
 		})

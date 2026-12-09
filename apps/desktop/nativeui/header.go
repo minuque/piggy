@@ -54,12 +54,22 @@ func (w *Workbench) openProjectSettings(cwd string) {
 	w.settings.OpenProjectPage(w.hub, cwd)
 }
 
+func (w *Workbench) togglePinnedProject(cwd string) {
+	next := session.WithToggledPinnedProject(w.hub.Prefs, cwd)
+	w.hub.Prefs.PinnedProjects = next
+	w.settings.SyncPrefs(w.hub.Prefs)
+	w.sidebar.BumpIcons()
+	w.sidebar.Rebuild(w.hub)
+	w.settings.PatchPreferences(w.hub, map[string]any{"pinnedProjects": next})
+}
+
 func (w *Workbench) sidebarActions() sidebar.Actions {
 	return sidebar.Actions{
 		HasPickDirectory:    w.pickDirectory != nil,
 		PickAndCreate:       w.pickAndAddWorkspace,
 		OpenSettings:        func() { w.settings.OpenPage(w.hub) },
 		OpenProjectSettings: w.openProjectSettings,
+		TogglePinnedProject: w.togglePinnedProject,
 		Reconnect:           w.Start,
 		SetTheme: func(val string, override int) {
 			w.hub.ThemeOverride = override

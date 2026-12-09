@@ -142,6 +142,44 @@ func WithProjectIcon(prefs gateway.UserPreferences, cwd string, icon *gateway.Pr
 	return next
 }
 
+func PinnedProjectIndex(prefs gateway.UserPreferences, cwd string) int {
+	key := CanonicalProjectKey(cwd)
+	if key == "" {
+		return -1
+	}
+	for i, raw := range prefs.PinnedProjects {
+		if CanonicalProjectKey(raw) == key {
+			return i
+		}
+	}
+	return -1
+}
+
+func IsPinnedProject(prefs gateway.UserPreferences, cwd string) bool {
+	return PinnedProjectIndex(prefs, cwd) >= 0
+}
+
+func WithToggledPinnedProject(prefs gateway.UserPreferences, cwd string) []string {
+	key := CanonicalProjectKey(cwd)
+	cleaned := filepath.Clean(strings.TrimSpace(cwd))
+	if key == "" || cleaned == "" {
+		return slices.Clone(prefs.PinnedProjects)
+	}
+	next := make([]string, 0, len(prefs.PinnedProjects)+1)
+	found := false
+	for _, raw := range prefs.PinnedProjects {
+		if CanonicalProjectKey(raw) == key {
+			found = true
+			continue
+		}
+		next = append(next, raw)
+	}
+	if !found {
+		next = append([]string{cleaned}, next...)
+	}
+	return next
+}
+
 func KnownProjects(hub *Hub, workspaces []string) []ProjectItem {
 	seen := make(map[string]struct{})
 	var out []ProjectItem
@@ -172,7 +210,22 @@ func KnownProjects(hub *Hub, workspaces []string) []ProjectItem {
 	if hub != nil && len(out) == 0 && strings.TrimSpace(hub.DefaultCwd) != "" {
 		add(hub.DefaultCwd)
 	}
+	var prefs gateway.UserPreferences
+	if hub != nil {
+		prefs = hub.Prefs
+	}
 	slices.SortFunc(out, func(a, b ProjectItem) int {
+		pa := PinnedProjectIndex(prefs, a.Cwd)
+		pb := PinnedProjectIndex(prefs, b.Cwd)
+		if pa >= 0 || pb >= 0 {
+			if pa < 0 {
+				return 1
+			}
+			if pb < 0 {
+				return -1
+			}
+			return pa - pb
+		}
 		if cmp := strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name)); cmp != 0 {
 			return cmp
 		}

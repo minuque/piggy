@@ -13,34 +13,6 @@ import (
 
 const rowHeight = 32
 
-func projectIconSpec(hub *session.Hub, cwd string) theme.ProjectIconSpec {
-	if hub == nil {
-		return theme.ProjectIconSpec{}
-	}
-	ic, ok := session.ProjectIconFor(hub.Prefs, cwd)
-	if !ok {
-		return theme.ProjectIconSpec{}
-	}
-	return theme.ProjectIconSpec{
-		Kind:    ic.Kind,
-		Glyph:   ic.Glyph,
-		Color:   ic.Color,
-		Emoji:   ic.Emoji,
-		DataURL: ic.DataURL,
-	}
-}
-
-func projectIconView(st *State, hub *session.Hub, cwd string, expanded func() bool, size func() float32) {
-	ui.Dynamic(func() {
-		st.IconsRev.Get()
-		isExp := false
-		if expanded != nil {
-			isExp = expanded()
-		}
-		theme.ProjectIcon(projectIconSpec(hub, cwd), isExp, size())
-	})
-}
-
 func stateIconAndColor(state string) (string, style.Color) {
 	switch state {
 	case "waiting":
@@ -179,7 +151,7 @@ func attachSessionContextMenu(el ui.Element, st *State, hub *session.Hub, act Ac
 	})
 }
 
-func viewGroupHeader(ts *theme.ThemeState, st *State, hub *session.Hub, row RowItem) {
+func viewGroupHeader(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, row RowItem) {
 	hovered := ui.NewSignal(false)
 	ui.Box().Style(style.Width(style.Fill), style.Background(theme.SidebarBg)).Children(func() {
 		attrs := []style.Attr{
@@ -204,6 +176,20 @@ func viewGroupHeader(ts *theme.ThemeState, st *State, hub *session.Hub, row RowI
 					m.Item(locales.SidebarNewSessionIn(row.Label)).OnClick(func() {
 						hub.OpenDraftSession(row.Cwd)
 					})
+					if act.TogglePinnedProject != nil {
+						pinLbl := locales.ProjectPin()
+						if row.Pinned {
+							pinLbl = locales.ProjectUnpin()
+						}
+						m.Item(pinLbl).OnClick(func() {
+							act.TogglePinnedProject(row.Cwd)
+						})
+					}
+					if act.OpenProjectSettings != nil {
+						m.Item(locales.SidebarProjectSettings(row.Label)).OnClick(func() {
+							act.OpenProjectSettings(row.Cwd)
+						})
+					}
 					if row.EmptyWorkspace {
 						m.Separator()
 						m.Item(locales.SidebarRemoveFolder()).Danger().OnClick(func() {
@@ -255,6 +241,9 @@ func viewGroupHeader(ts *theme.ThemeState, st *State, hub *session.Hub, row RowI
 					)
 				})
 			})
+			if row.Pinned {
+				theme.StaticIcon("pin", 11.5, style.Palette.TextMuted)
+			}
 			ui.Show(func() bool { return isCollapsed() && row.HiddenState != "" }, func() {
 				if ic, col := stateIconAndColor(row.HiddenState); ic != "" {
 					theme.StaticIcon(ic, 13, col)

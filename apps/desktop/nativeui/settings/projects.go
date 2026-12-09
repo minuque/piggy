@@ -44,6 +44,45 @@ func saveProjectIcon(st *State, hub *session.Hub, act Actions, cwd string, icon 
 	st.PatchPreferences(hub, map[string]any{"projectIcons": nextIcons})
 }
 
+func togglePinnedProject(st *State, hub *session.Hub, act Actions, cwd string) {
+	next := session.WithToggledPinnedProject(st.Prefs, cwd)
+	st.Prefs.PinnedProjects = next
+	st.PrefsSig.Set(st.Prefs)
+	st.PrefsRev.Update(func(v uint64) uint64 { return v + 1 })
+	hub.Prefs.PinnedProjects = next
+	if act.OnSidebarPref != nil {
+		act.OnSidebarPref()
+	}
+	st.PatchPreferences(hub, map[string]any{"pinnedProjects": next})
+}
+
+func viewProjectPinButton(key, name string, pinned bool, onClick func()) {
+	lbl := locales.SidebarPinProject(name)
+	col := s.Palette.TextMuted
+	if pinned {
+		lbl = locales.SidebarUnpinProject(name)
+		col = s.Palette.Accent
+	}
+	hovered := ui.NewSignal(false)
+	btn := ui.ButtonBase().Key(key).Label(lbl).Tooltip(lbl).Style(
+		s.Width(26),
+		s.Height(26),
+		s.Radius(6),
+		s.Justify(s.Center),
+		s.Align(s.Center),
+		s.Cursor(s.CursorPointer),
+		s.NoShrink(true),
+		s.Hover(s.Background(s.Palette.Border)),
+	).OnHover(hovered.Set).OnClick(onClick)
+	btn.Children(func() {
+		ui.Show(func() bool { return pinned && hovered.Get() }, func() {
+			theme.StaticIcon("pin-off", 13.5, s.Palette.Text)
+		}, func() {
+			theme.StaticIconFor(btn, "pin", 13.5, col, s.Palette.Text)
+		})
+	})
+}
+
 func mimeForIconExt(path string) string {
 	switch strings.ToLower(filepath.Ext(path)) {
 	case ".png":
@@ -78,21 +117,37 @@ func viewProjectDirectoryList(st *State, hub *session.Hub, act Actions) {
 	for _, proj := range items {
 		p := proj
 		rows = append(rows, func() {
+			isPinned := session.IsPinnedProject(st.PrefsSig.Peek(), p.Cwd)
+			hovered := ui.NewSignal(false)
 			r := ui.Row().Key("proj-list:"+p.Cwd).Style(
 				s.Width(s.Fill),
-				s.Padding(12, 18),
-				s.Gap(12),
+				s.Padding(10, 14, 10, 18),
+				s.Gap(10),
 				s.Align(s.Center),
-				s.Cursor(s.CursorPointer),
 				s.Hover(s.Background(theme.HoverBg)),
-			).OnClick(func() {
-				st.SelectScope(hub, p.Cwd)
-			})
+			).OnHover(hovered.Set)
 			r.Children(func() {
-				theme.ProjectIcon(projectIconSpec(st, p.Cwd), false, 18)
-				ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(2)).Children(func() {
-					ui.Text(p.Name).Style(s.FontSize(13.5), s.FontWeight(500), s.MaxLines(1))
-					ui.Text(p.Cwd).Style(s.FontSize(11.5), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
+				pick := ui.Row().Style(
+					s.Grow(1),
+					s.MinWidth(0),
+					s.Padding(2, 0),
+					s.Gap(12),
+					s.Align(s.Center),
+					s.Cursor(s.CursorPointer),
+				).OnClick(func() {
+					st.SelectScope(hub, p.Cwd)
+				})
+				pick.Children(func() {
+					theme.ProjectIcon(projectIconSpec(st, p.Cwd), false, 18)
+					ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(2)).Children(func() {
+						ui.Text(p.Name).Style(s.FontSize(13.5), s.FontWeight(500), s.MaxLines(1))
+						ui.Text(p.Cwd).Style(s.FontSize(11.5), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
+					})
+				})
+				ui.Show(func() bool { return isPinned || hovered.Get() }, func() {
+					viewProjectPinButton("proj-list-pin:"+p.Cwd, p.Name, isPinned, func() {
+						togglePinnedProject(st, hub, act, p.Cwd)
+					})
 				})
 				theme.StaticIcon("chevron-right", 14, s.Palette.TextMuted)
 			})
@@ -163,6 +218,14 @@ func viewProjectDetail(st *State, hub *session.Hub, act Actions, cwd string) {
 			)
 		},
 		func() {
+			pinSig := ui.NewSignal(session.IsPinnedProject(st.PrefsSig.Peek(), cwd))
+			row("row-proj-pin", locales.ProjectPin(), locales.ProjectPinDesc(), func() {
+				ui.Switch(pinSig, "").Key("proj-pin-switch").Label(locales.ProjectPin()).OnChange(func() {
+					togglePinnedProject(st, hub, act, cwd)
+				})
+			})
+		},
+		func() {
 			row("row-proj-dir", locales.ProjectDirectory(), cwd, func() {
 				if act.CopyText != nil {
 					ui.Button(locales.CommonCopy()).Key("proj-copy-cwd").OnClick(func() {
@@ -175,9 +238,17 @@ func viewProjectDetail(st *State, hub *session.Hub, act Actions, cwd string) {
 		},
 	}, "")
 
-	ui.Popover(chooseBtn, st.IconPopOpen, func(_ ui.Element) {
+	ui.PopoverBase(chooseBtn, st.IconPopOpen, func(panel ui.Element) {
+		panel.Style(
+			s.Radius(12),
+			s.Background(theme.SurfaceCard),
+			s.BorderWidth(1),
+			s.BorderColor(s.Palette.Border),
+			s.Shadow(s.BoxShadow{X: 0, Y: 10, Blur: 28, Spread: 0, Color: s.RGBA(0, 0, 0, 0.28)}),
+			s.Overflow(s.Clip),
+		)
 		viewIconPickerPopover(st, hub, act, cwd)
-	})
+	}, ui.Placement{Side: ui.SideBottom, Align: s.End, Offset: 6})
 
 	viewProjectPiOverrides(st, hub, true)
 	viewProjectInstructions(st, hub, cwd)

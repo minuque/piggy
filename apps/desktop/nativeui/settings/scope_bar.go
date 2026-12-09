@@ -82,24 +82,36 @@ func viewScopeBar(st *State, hub *session.Hub, act Actions, tab int) {
 		}
 	})
 
-	ui.Popover(trigger, st.ScopeMenuOpen, func(_ ui.Element) {
-		ui.Column().Style(s.Width(286), s.MaxHeight(340), s.Padding(8), s.Gap(6)).Children(func() {
-			ui.Row().Style(
-				s.Width(s.Fill),
-				s.Padding(4, 6, 6, 6),
-				s.Gap(6),
-				s.Align(s.Center),
-				s.BorderColor(s.Palette.Border),
-				s.BorderWidth(0, 0, 1, 0),
-			).Children(func() {
-				theme.StaticIcon("search", 13, s.Palette.TextMuted)
-				ui.TextInput(st.ScopeSearch).
-					Placeholder(locales.SidebarSearchProjects()).
-					Key("settings-scope-search").
-					Style(s.Grow(1), s.MinWidth(0))
-			})
-			ui.ScrollView().Style(s.MaxHeight(268), s.Width(s.Fill)).Children(func() {
-				ui.Column().Style(s.Width(s.Fill), s.Gap(2)).Children(func() {
+	ui.PopoverBase(trigger, st.ScopeMenuOpen, func(panel ui.Element) {
+		panel.Style(
+			s.Width(300),
+			s.MaxHeight(380),
+			s.Radius(12),
+			s.Background(theme.SurfaceCard),
+			s.BorderWidth(1),
+			s.BorderColor(s.Palette.Border),
+			s.Shadow(s.BoxShadow{X: 0, Y: 10, Blur: 28, Spread: 0, Color: s.RGBA(0, 0, 0, 0.28)}),
+			s.Overflow(s.Clip),
+		)
+		ui.Column().Style(s.Width(s.Fill)).Children(func() {
+			ui.SearchField(st.ScopeSearch).
+				Placeholder(locales.SidebarSearchProjects()).
+				Label(locales.SettingsScopeAppliesTo()).
+				Key("settings-scope-search").
+				Style(
+					s.Width(s.Fill),
+					s.MinHeight(38),
+					s.Padding(9, 28, 9, 30),
+					s.Radius(0),
+					s.Background(s.Transparent),
+					s.BorderWidth(0, 0, 1, 0),
+					s.BorderColor(s.Palette.Border),
+					s.Hover(s.BorderColor(s.Palette.Border)),
+					s.Focused(s.BorderColor(s.Palette.Accent)),
+					s.FontSize(13),
+				).AutoFocus()
+			ui.ScrollView().Style(s.MaxHeight(320), s.Width(s.Fill)).Children(func() {
+				ui.Column().Style(s.Width(s.Fill), s.Padding(6, theme.ScrollTrack+2, 6, 6), s.Gap(2)).Children(func() {
 					ui.Dynamic(func() {
 						st.PrefsRev.Get()
 						cur := st.ScopeCwd.Get()
@@ -108,7 +120,7 @@ func viewScopeBar(st *State, hub *session.Hub, act Actions, tab int) {
 							allOpt := ui.Row().Key("scope-opt:global").Style(
 								s.Width(s.Fill),
 								s.Padding(7, 8),
-								s.Radius(7),
+								s.Radius(8),
 								s.Gap(8),
 								s.Align(s.Center),
 								s.Cursor(s.CursorPointer),
@@ -135,13 +147,14 @@ func viewScopeBar(st *State, hub *session.Hub, act Actions, tab int) {
 								continue
 							}
 							selected := session.CanonicalProjectKey(cur) == session.CanonicalProjectKey(p.Cwd)
+							isPinned := session.IsPinnedProject(st.PrefsSig.Peek(), p.Cwd)
+							hovered := ui.NewSignal(false)
 							opt := ui.Row().Key("scope-opt:"+p.Cwd).Style(
 								s.Width(s.Fill),
-								s.Padding(6, 8),
-								s.Radius(7),
-								s.Gap(9),
+								s.Padding(4, 4, 4, 8),
+								s.Radius(8),
+								s.Gap(6),
 								s.Align(s.Center),
-								s.Cursor(s.CursorPointer),
 								s.Hover(s.Background(theme.HoverBg)),
 								s.Background(func() s.Color {
 									if selected {
@@ -149,23 +162,38 @@ func viewScopeBar(st *State, hub *session.Hub, act Actions, tab int) {
 									}
 									return s.Transparent
 								}),
-							).OnClick(func() {
-								st.SelectScope(hub, p.Cwd)
-							})
+							).OnHover(hovered.Set)
 							opt.Children(func() {
-								theme.ProjectIcon(projectIconSpec(st, p.Cwd), false, 15)
-								ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(1)).Children(func() {
-									ui.Text(p.Name).Style(s.FontSize(13), s.FontWeight(500), s.MaxLines(1))
-									ui.Text(p.Cwd).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
+								pick := ui.Row().Style(
+									s.Grow(1),
+									s.MinWidth(0),
+									s.Padding(2, 0),
+									s.Gap(9),
+									s.Align(s.Center),
+									s.Cursor(s.CursorPointer),
+								).OnClick(func() {
+									st.SelectScope(hub, p.Cwd)
+								})
+								pick.Children(func() {
+									theme.ProjectIcon(projectIconSpec(st, p.Cwd), false, 14)
+									ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(1)).Children(func() {
+										ui.Text(p.Name).Style(s.FontSize(13), s.FontWeight(500), s.MaxLines(1))
+										ui.Text(p.Cwd).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
+									})
 								})
 								if selected {
 									theme.StaticIcon("check", 13, s.Palette.Accent)
 								}
+								ui.Show(func() bool { return isPinned || hovered.Get() }, func() {
+									viewProjectPinButton("scope-pin:"+p.Cwd, p.Name, isPinned, func() {
+										togglePinnedProject(st, hub, act, p.Cwd)
+									})
+								})
 							})
 						}
 					})
 				})
 			})
 		})
-	})
+	}, ui.Placement{Side: ui.SideBottom, Align: s.Start, Offset: 6})
 }

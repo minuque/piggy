@@ -74,6 +74,7 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   sidebarMode: "folders",
   sidebarWorkingShelf: true,
   projectIcons: {},
+  pinnedProjects: [],
 }
 
 export class PreferencesError extends Error {}
@@ -195,6 +196,32 @@ function requiredProjectIcons(value: unknown): Record<string, ProjectIcon> {
   return out
 }
 
+function normalizePinnedProjects(value: unknown): string[] {
+  if (!Array.isArray(value)) return []
+  const seen = new Set<string>()
+  const out: string[] = []
+
+  for (const item of value) {
+    if (typeof item !== "string") continue
+    const trimmed = item.trim()
+
+    if (!trimmed) continue
+    const key = canonicalizePath(trimmed)
+
+    if (seen.has(key)) continue
+    seen.add(key)
+    out.push(key)
+  }
+
+  return out
+}
+
+function requiredPinnedProjects(value: unknown): string[] {
+  if (!Array.isArray(value) || value.some((item) => typeof item !== "string"))
+    throw new PreferencesError("pinnedProjects 必须是字符串数组")
+  return normalizePinnedProjects(value)
+}
+
 function modelKeys(value: unknown): string[] {
   if (!Array.isArray(value)) return []
   return [
@@ -262,6 +289,7 @@ function normalizePreferences(raw: Record<string, unknown>): UserPreferences {
     sidebarMode: oneOf(raw.sidebarMode, SIDEBAR_MODES, DEFAULT_PREFERENCES.sidebarMode),
     sidebarWorkingShelf: flag(raw.sidebarWorkingShelf, DEFAULT_PREFERENCES.sidebarWorkingShelf),
     projectIcons: normalizeProjectIcons(raw.projectIcons),
+    pinnedProjects: normalizePinnedProjects(raw.pinnedProjects),
   }
 }
 
@@ -377,6 +405,9 @@ function pickPatch(input: Record<string, unknown>): UserPreferencesPatch {
 
   if (patchEntry(input, "projectIcons"))
     patch.projectIcons = requiredProjectIcons(input.projectIcons)
+
+  if (patchEntry(input, "pinnedProjects"))
+    patch.pinnedProjects = requiredPinnedProjects(input.pinnedProjects)
   return patch
 }
 

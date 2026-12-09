@@ -299,6 +299,7 @@ type UserPreferences struct {
 	SidebarMode         string                 `json:"sidebarMode,omitempty"`
 	SidebarWorkingShelf bool                   `json:"sidebarWorkingShelf"`
 	ProjectIcons        map[string]ProjectIcon `json:"projectIcons,omitempty"`
+	PinnedProjects      []string               `json:"pinnedProjects,omitempty"`
 }
 
 type PreferencesResponse struct {

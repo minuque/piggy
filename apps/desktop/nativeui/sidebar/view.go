@@ -15,12 +15,41 @@ type Actions struct {
 	PickAndCreate       func()
 	OpenSettings        func()
 	OpenProjectSettings func(cwd string)
+	TogglePinnedProject func(cwd string)
 	Reconnect           func()
 	SetTheme            func(val string, override int)
 	DeleteSession       func(id string)
 	ExportSession       func(id, format string)
 	Update              func() UpdateInfo
 	ApplyUpdate         func()
+}
+
+func projectIconSpec(hub *session.Hub, cwd string) theme.ProjectIconSpec {
+	if hub == nil {
+		return theme.ProjectIconSpec{}
+	}
+	ic, ok := session.ProjectIconFor(hub.Prefs, cwd)
+	if !ok {
+		return theme.ProjectIconSpec{}
+	}
+	return theme.ProjectIconSpec{
+		Kind:    ic.Kind,
+		Glyph:   ic.Glyph,
+		Color:   ic.Color,
+		Emoji:   ic.Emoji,
+		DataURL: ic.DataURL,
+	}
+}
+
+func projectIconView(st *State, hub *session.Hub, cwd string, expanded func() bool, size func() float32) {
+	ui.Dynamic(func() {
+		st.IconsRev.Get()
+		isExp := false
+		if expanded != nil {
+			isExp = expanded()
+		}
+		theme.ProjectIcon(projectIconSpec(hub, cwd), isExp, size())
+	})
 }
 
 type UpdateInfo struct {
@@ -82,9 +111,19 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 				})
 			}).Label(locales.SidebarSessions()).Style(style.Width(style.Fill))
 		})
-		ui.Popover(filterBtn, st.ScopeMenuOpen, func(panel ui.Element) {
+		ui.PopoverBase(filterBtn, st.ScopeMenuOpen, func(panel ui.Element) {
+			panel.Style(
+				style.Width(280),
+				style.MaxHeight(400),
+				style.Radius(12),
+				style.Background(theme.SurfaceCard),
+				style.BorderWidth(1),
+				style.BorderColor(style.Palette.Border),
+				style.Shadow(style.BoxShadow{X: 0, Y: 10, Blur: 28, Spread: 0, Color: style.RGBA(0, 0, 0, 0.28)}),
+				style.Overflow(style.Clip),
+			)
 			viewScopeMenu(ts, st, hub, act)
-		})
+		}, ui.Placement{Side: ui.SideBottom, Align: style.Start, Offset: 6})
 
 		ui.Show(func() bool { return st.RenamingSessionID.Get() != "" }, func() {
 			ui.Row().Style(style.Padding(4, 12, 8, 12), style.Gap(6), style.Align(style.Center)).Children(func() {
@@ -156,7 +195,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 				list := ui.List(st.RowsSig, func(row RowItem) string { return row.Key() }, func(row RowItem, _ ui.ListRow) {
 					switch row.Kind {
 					case "header":
-						viewGroupHeader(ts, st, hub, row)
+						viewGroupHeader(ts, st, hub, act, row)
 					case "more":
 						viewMoreRow(st, hub, row)
 					default:
@@ -208,24 +247,25 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 }
 
 func viewScopeMenu(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
-	ui.Column().Style(style.Width(264), style.MaxHeight(380), style.Padding(6), style.Gap(4)).Children(func() {
-		ui.Row().Style(
-			style.Width(style.Fill),
-			style.Padding(4, 6, 7, 6),
-			style.Gap(6),
-			style.Align(style.Center),
-			style.BorderColor(style.Palette.Accent),
-			style.BorderWidth(0, 0, 1, 0),
-		).Children(func() {
-			theme.StaticIcon("search", 13.5, style.Palette.TextMuted)
-			ui.TextInput(st.ScopeSearchQuery).
-				Placeholder(locales.SidebarSearchProjects()).
-				Label(locales.SidebarFilter()).
-				Key("scope-search").
-				Style(style.Grow(1), style.MinWidth(0))
-		})
-		ui.ScrollView().Style(style.MaxHeight(310), style.Width(style.Fill)).Children(func() {
-			ui.Column().Style(style.Width(style.Fill), style.Gap(2)).Children(func() {
+	ui.Column().Style(style.Width(style.Fill)).Children(func() {
+		ui.SearchField(st.ScopeSearchQuery).
+			Placeholder(locales.SidebarSearchProjects()).
+			Label(locales.SidebarFilter()).
+			Key("scope-search").
+			Style(
+				style.Width(style.Fill),
+				style.MinHeight(38),
+				style.Padding(9, 28, 9, 30),
+				style.Radius(0),
+				style.Background(style.Transparent),
+				style.BorderWidth(0, 0, 1, 0),
+				style.BorderColor(style.Palette.Border),
+				style.Hover(style.BorderColor(style.Palette.Border)),
+				style.Focused(style.BorderColor(style.Palette.Accent)),
+				style.FontSize(func() float32 { return dirFontSize(ts) }),
+			).AutoFocus()
+		ui.ScrollView().Style(style.MaxHeight(342), style.Width(style.Fill)).Children(func() {
+			ui.Column().Style(style.Width(style.Fill), style.Padding(6, theme.ScrollTrack+2, 6, 6), style.Gap(2)).Children(func() {
 				ui.Dynamic(func() {
 					st.SessionsRev.Get()
 					st.IconsRev.Get()
@@ -238,7 +278,7 @@ func viewScopeMenu(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 								style.Width(style.Fill),
 								style.Height(34),
 								style.Padding(0, 8),
-								style.Radius(7),
+								style.Radius(8),
 								style.Gap(9),
 								style.Align(style.Center),
 								style.Cursor(style.CursorPointer),
@@ -257,7 +297,7 @@ func viewScopeMenu(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 							style.Width(style.Fill),
 							style.Height(34),
 							style.Padding(0, 8),
-							style.Radius(7),
+							style.Radius(8),
 							style.Gap(9),
 							style.Align(style.Center),
 							style.Cursor(style.CursorPointer),
@@ -289,6 +329,7 @@ func viewScopeMenu(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 						}
 						matched++
 						hovered := ui.NewSignal(false)
+						isPinned := session.IsPinnedProject(hub.Prefs, p.Cwd)
 						isChecked := func() bool {
 							st.ScopeRev.Get()
 							return st.ScopeFilter[p.Name]
@@ -296,11 +337,10 @@ func viewScopeMenu(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 						row := ui.Row().Key("scope:"+p.Cwd).Style(
 							style.Width(style.Fill),
 							style.Height(34),
-							style.Padding(0, 6, 0, 8),
-							style.Radius(7),
-							style.Gap(9),
+							style.Padding(0, 4, 0, 8),
+							style.Radius(8),
+							style.Gap(4),
 							style.Align(style.Center),
-							style.Cursor(style.CursorPointer),
 							style.Hover(style.Background(theme.HoverBg)),
 							style.Background(func() style.Color {
 								if isChecked() {
@@ -308,12 +348,22 @@ func viewScopeMenu(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 								}
 								return style.Transparent
 							}),
-						).OnHover(hovered.Set).OnClick(func() {
-							st.ToggleScope(p.Name, hub)
-						})
+						).OnHover(hovered.Set)
 						row.Children(func() {
-							theme.ProjectIcon(projectIconSpec(hub, p.Cwd), false, dirSz)
-							ui.Text(p.Name).Style(style.FontSize(dirSz), style.MaxLines(1), style.Grow(1), style.MinWidth(0))
+							pick := ui.Row().Style(
+								style.Grow(1),
+								style.MinWidth(0),
+								style.Height(34),
+								style.Gap(9),
+								style.Align(style.Center),
+								style.Cursor(style.CursorPointer),
+							).OnClick(func() {
+								st.ToggleScope(p.Name, hub)
+							})
+							pick.Children(func() {
+								theme.ProjectIcon(projectIconSpec(hub, p.Cwd), false, dirSz)
+								ui.Text(p.Name).Style(style.FontSize(dirSz), style.MaxLines(1), style.Grow(1), style.MinWidth(0))
+							})
 							ui.Show(isChecked, func() {
 								theme.StaticIcon("check", 13, style.Palette.Accent)
 							})
@@ -335,6 +385,37 @@ func viewScopeMenu(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 									})
 									gear.Children(func() {
 										theme.StaticIconFor(gear, "settings", 13.5, style.Palette.TextMuted, style.Palette.Text)
+									})
+								})
+							}
+							if act.TogglePinnedProject != nil {
+								ui.Show(func() bool { return isPinned || hovered.Get() }, func() {
+									pinLbl := locales.SidebarPinProject(p.Name)
+									pinIcon := "pin"
+									pinCol := style.Palette.TextMuted
+									if isPinned {
+										pinLbl = locales.SidebarUnpinProject(p.Name)
+										pinCol = style.Palette.Accent
+									}
+									pinHovered := ui.NewSignal(false)
+									pinBtn := ui.ButtonBase().Key("proj-pin:"+p.Cwd).Label(pinLbl).Tooltip(pinLbl).Style(
+										style.Width(24),
+										style.Height(24),
+										style.Radius(6),
+										style.Justify(style.Center),
+										style.Align(style.Center),
+										style.Cursor(style.CursorPointer),
+										style.NoShrink(true),
+										style.Hover(style.Background(style.Palette.Border)),
+									).OnHover(pinHovered.Set).OnClick(func() {
+										act.TogglePinnedProject(p.Cwd)
+									})
+									pinBtn.Children(func() {
+										ui.Show(func() bool { return isPinned && pinHovered.Get() }, func() {
+											theme.StaticIcon("pin-off", 13, style.Palette.Text)
+										}, func() {
+											theme.StaticIconFor(pinBtn, pinIcon, 13, pinCol, style.Palette.Text)
+										})
 									})
 								})
 							}

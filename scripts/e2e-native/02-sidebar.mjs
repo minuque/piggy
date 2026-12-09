@@ -81,10 +81,12 @@ export async function runSidebarScenario(binPath) {
         await app.pressKey("proj-icon-choose")
         await app.pressKey("icon-glyph:monitor")
         await app.waitForText("已保存")
+        await app.pressKey("proj-pin-switch")
         await app.pressKey("proj-tool:codemode")
         await app.waitForText("settings.json")
         await app.pressKey("settings-close")
         await app.pressKey("scope-filter")
+        await app.waitForText("取消置顶项目 beta-kit")
         await app.pressKey("scope-clear-all")
         await app.waitForText("主工作会话")
         await app.pressKey("scope-filter")
@@ -132,6 +134,10 @@ export async function runSidebarScenario(binPath) {
     assert.ok(
       iconValues.some((ic) => ic.kind === "glyph" && ic.glyph === "monitor"),
       "custom project icon should persist to preferences.json",
+    )
+    assert.ok(
+      (prefs.pinnedProjects ?? []).some((p) => p.toLowerCase().endsWith("beta-kit")),
+      "pinnedProjects should persist to preferences.json",
     )
     const projPi = JSON.parse(await readFile(join(betaCwd, ".pi", "settings.json"), "utf8"))
     assert.deepEqual(

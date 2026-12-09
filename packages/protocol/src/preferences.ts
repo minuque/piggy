@@ -71,6 +71,7 @@ export interface UserPreferences {
   sidebarMode: UserSidebarMode
   sidebarWorkingShelf: boolean
   projectIcons: Record<string, ProjectIcon>
+  pinnedProjects: string[]
 }
 
 export type UserPreferencesPatch = Partial<UserPreferences>

@@ -48,6 +48,7 @@ const DEFAULT_BODY = {
   sidebarMode: "folders",
   sidebarWorkingShelf: true,
   projectIcons: {},
+  pinnedProjects: [],
 }
 let gateway: Gateway | undefined
 let root: string | undefined
@@ -290,7 +291,24 @@ describe("preferences 接口", () => {
         (await request(base, "/api/v1/platform/preferences", "PATCH", { projectIcons })).status,
       ).toBe(400)
     }
+
+    for (const pinnedProjects of ["invalid", [123]]) {
+      expect(
+        (await request(base, "/api/v1/platform/preferences", "PATCH", { pinnedProjects })).status,
+      ).toBe(400)
+    }
     await expect(readFile(file, "utf8")).rejects.toMatchObject({ code: "ENOENT" })
+  })
+
+  it("pinnedProjects 规范化去重并保持置顶顺序", async () => {
+    const { base } = await startGateway()
+    const pinned = await patchPreferences(base, {
+      pinnedProjects: ["/tmp/proj-b", "/tmp/proj-a", "/tmp/proj-b", "   "],
+    })
+
+    expect(pinned.pinnedProjects).toHaveLength(2)
+    expect(pinned.pinnedProjects[0]).toMatch(/proj-b$/i)
+    expect(pinned.pinnedProjects[1]).toMatch(/proj-a$/i)
   })
 
   it("损坏的 JSON 拒绝覆写并保留原文件", async () => {

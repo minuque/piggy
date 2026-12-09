@@ -5590,6 +5590,66 @@ func (msgs Messages) SidebarProjectSettings(name string) string {
 	return Catalog.Format(msgs.locale, "sidebarProjectSettings", map[string]any{"name": name})
 }
 
+// SidebarPinProject says "Pin project {name}"
+// in the language the app shows.
+func SidebarPinProject(name string) string {
+	return i18n.Say(func(l string) string { return In(l).SidebarPinProject(name) })
+}
+
+// SidebarPinProject says "Pin project {name}"
+// in the language of msgs.
+func (msgs Messages) SidebarPinProject(name string) string {
+	return Catalog.Format(msgs.locale, "sidebarPinProject", map[string]any{"name": name})
+}
+
+// SidebarUnpinProject says "Unpin project {name}"
+// in the language the app shows.
+func SidebarUnpinProject(name string) string {
+	return i18n.Say(func(l string) string { return In(l).SidebarUnpinProject(name) })
+}
+
+// SidebarUnpinProject says "Unpin project {name}"
+// in the language of msgs.
+func (msgs Messages) SidebarUnpinProject(name string) string {
+	return Catalog.Format(msgs.locale, "sidebarUnpinProject", map[string]any{"name": name})
+}
+
+// ProjectPin says "Pin project"
+// in the language the app shows.
+func ProjectPin() string {
+	return i18n.Say(func(l string) string { return In(l).ProjectPin() })
+}
+
+// ProjectPin says "Pin project"
+// in the language of msgs.
+func (msgs Messages) ProjectPin() string {
+	return Catalog.Format(msgs.locale, "projectPin", nil)
+}
+
+// ProjectPinDesc says "Keep this project at the top of the sidebar and project lists"
+// in the language the app shows.
+func ProjectPinDesc() string {
+	return i18n.Say(func(l string) string { return In(l).ProjectPinDesc() })
+}
+
+// ProjectPinDesc says "Keep this project at the top of the sidebar and project lists"
+// in the language of msgs.
+func (msgs Messages) ProjectPinDesc() string {
+	return Catalog.Format(msgs.locale, "projectPinDesc", nil)
+}
+
+// ProjectUnpin says "Unpin project"
+// in the language the app shows.
+func ProjectUnpin() string {
+	return i18n.Say(func(l string) string { return In(l).ProjectUnpin() })
+}
+
+// ProjectUnpin says "Unpin project"
+// in the language of msgs.
+func (msgs Messages) ProjectUnpin() string {
+	return Catalog.Format(msgs.locale, "projectUnpin", nil)
+}
+
 // SettingsTabProjects says "Projects"
 // in the language the app shows.
 func SettingsTabProjects() string {
