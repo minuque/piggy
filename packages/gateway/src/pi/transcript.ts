@@ -114,6 +114,7 @@ export class TranscriptProjection {
     const toolCalls = new Map<string, JsonValue>()
     const items: TranscriptItem[] = []
     const settings: { model?: ModelRef; thinking?: ThinkingLevel } = {}
+    let replied: ModelRef | undefined
 
     for (const entry of entries) {
       if (entry.type === "custom_message") {
@@ -125,12 +126,7 @@ export class TranscriptProjection {
       }
 
       if (entry.type === "model_change") {
-        const model = { provider: entry.provider, id: entry.modelId }
-        const previous = settings.model
-        settings.model = model
-
-        if (previous && (previous.provider !== model.provider || previous.id !== model.id))
-          items.push(systemItem(entry, { kind: "model_change", model, previous }))
+        settings.model = { provider: entry.provider, id: entry.modelId }
         continue
       }
 
@@ -165,7 +161,17 @@ export class TranscriptProjection {
       if (message.role === "user") {
         items.push(toUserItem(message, entry.id))
       } else if (message.role === "assistant") {
-        settings.model = { provider: message.provider, id: message.model }
+        const model = { provider: message.provider, id: message.model }
+
+        if (replied && (replied.provider !== model.provider || replied.id !== model.id))
+          items.push({
+            id: `${entry.id}:model`,
+            role: "system",
+            event: { kind: "model_change", model, previous: replied },
+            timestamp: message.timestamp,
+          })
+        replied = model
+        settings.model = model
         this.indexToolCalls(message.content, toolCalls)
         const completedAt = Date.parse(entry.timestamp)
         items.push(
