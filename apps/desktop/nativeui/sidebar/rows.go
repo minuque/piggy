@@ -290,7 +290,8 @@ func viewFolderSessionRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 	hovered := ui.NewSignal(false)
 	isActive := func() bool { return st.ActiveSel.Is(s.ID) }
 	leftPad := float32(28)
-	if item.HasChildren {
+	showProjectIcon := item.Pinned && !item.HasChildren
+	if item.HasChildren || showProjectIcon {
 		leftPad = 8
 	}
 
@@ -366,6 +367,11 @@ func viewFolderSessionRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 				)
 			})
 		}
+		if showProjectIcon {
+			ui.Box().Style(style.Width(13), style.Align(style.Center), style.Justify(style.Center), style.NoShrink(true)).Children(func() {
+				projectIconView(st, hub, s.Cwd, nil, func() float32 { return 13 })
+			})
+		}
 		ui.Text(item.Title).Style(
 			style.FontSize(func() float32 { return bodyFontSize(ts) }),
 			style.FontWeight(style.Regular),
@@ -415,6 +421,9 @@ func viewFolderSessionRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 					theme.StaticIcon(ic, 12.5, col)
 				} else if item.IsFork && item.Indent == 0 {
 					theme.StaticIcon("git-fork", 12, style.Palette.TextMuted)
+				}
+				if item.Pinned {
+					ui.Text(item.ProjectName).Style(style.FontSize(11), style.TextColor(style.Palette.TextMuted), style.MaxLines(1), style.MaxWidth(72))
 				}
 				ts := s.UpdatedAt
 				if ts == 0 {
