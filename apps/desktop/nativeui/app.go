@@ -395,8 +395,7 @@ func (w *Workbench) View() {
 
 const (
 	dockFade    = 40
-	framePad    = 8
-	panelGap    = 6
+	framePad    = 6
 	panelBorder = 1
 	toggleInset = 6
 )
@@ -408,7 +407,7 @@ func (w *Workbench) viewFrame() {
 
 	slotAnim := ui.AnimateTo(func() float32 {
 		if sb.Open.Get() {
-			return sb.Width.Get() + panelGap
+			return sb.Width.Get() + framePad
 		}
 		return 0
 	}, ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut})
@@ -416,7 +415,7 @@ func (w *Workbench) viewFrame() {
 	slotW := func() float32 {
 		if sb.ResizingSig.Get() {
 			if sb.Open.Get() {
-				return sb.Width.Get() + panelGap
+				return sb.Width.Get() + framePad
 			}
 			return 0
 		}
@@ -462,7 +461,7 @@ func (w *Workbench) viewFrame() {
 				style.Left(func() style.Length { return style.Px(framePad + sb.Width.Get()) }),
 				style.Top(0),
 				style.Bottom(0),
-				style.Width(panelGap),
+				style.Width(framePad),
 				style.ZIndex(25),
 				style.Cursor(style.CursorResizeEW),
 			).OnPointer(func(ev ui.PointerEvent) {
