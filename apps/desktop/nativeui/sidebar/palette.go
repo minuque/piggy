@@ -1,0 +1,188 @@
+package sidebar
+
+import (
+	"strings"
+	"time"
+
+	"github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/session"
+	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
+)
+
+const projectItemPrefix = "proj:"
+
+func (s *State) OpenSearch() {
+	s.PalettePicking.Set(false)
+	s.Palette.Chosen.Set("")
+	s.Palette.Open.Set(true)
+}
+
+func (s *State) OpenProjectPicker(hub *session.Hub) {
+	s.PalettePicking.Set(true)
+	s.Palette.Chosen.Set(projectItemPrefix + strings.TrimSpace(hub.ActiveCwd()))
+	s.Palette.Open.Set(true)
+}
+
+func ViewCommandPalette(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
+	textSize := func() float32 { return bodyFontSize(ts) }
+	detailSize := func() float32 { return max(11.5, bodyFontSize(ts)-2) }
+	picking := st.PalettePicking.Get
+
+	theme.CommandPalette(st.Palette, theme.PaletteOptions{
+		Label: func() string {
+			if picking() {
+				return locales.SidebarSearchProjects()
+			}
+			return locales.SearchDialogLabel()
+		},
+		Placeholder: func() string {
+			if picking() {
+				return locales.SidebarSearchProjects()
+			}
+			return locales.SearchPlaceholder()
+		},
+		Empty: func() string {
+			if picking() {
+				return locales.SidebarNoMatchingProjects()
+			}
+			if q := strings.TrimSpace(st.Palette.Query.Get()); q != "" {
+				return locales.SearchNoMatchQuery(q)
+			}
+			return locales.SearchNoMatch()
+		},
+		TextSize: textSize,
+		OnBack: func() {
+			if st.PalettePicking.Peek() {
+				st.PalettePicking.Set(false)
+			}
+		},
+	}, func() []theme.PaletteItem {
+		st.SessionsRev.Get()
+		st.IconsRev.Get()
+		q := st.Palette.Query.Get()
+		if picking() {
+			return projectPaletteItems(st, hub, act, q, detailSize)
+		}
+		return sessionPaletteItems(st, hub, q, detailSize)
+	}, func(id string) {
+		if cwd, ok := strings.CutPrefix(id, projectItemPrefix); ok {
+			hub.OpenDraftSession(cwd)
+			return
+		}
+		st.OpenFromSearch(id, hub)
+	})
+}
+
+func sessionPaletteItems(st *State, hub *session.Hub, query string, detailSize func() float32) []theme.PaletteItem {
+	sessions := SearchableSessions(hub, query)
+	now := time.Now()
+	out := make([]theme.PaletteItem, 0, len(sessions))
+	for _, sess := range sessions {
+		sess := sess
+		_, archived := hub.Archives[sess.ID]
+		item := theme.PaletteItem{
+			ID:    sess.ID,
+			Title: hub.SessionTitle(sess),
+			Icon: func() {
+				theme.StaticIcon("message-square", 16, style.Palette.TextMuted)
+			},
+			Detail: func() {
+				projectIconView(st, hub, sess.Cwd, nil, detailSize)
+				ui.Text(session.ProjectName(sess.Cwd)).Style(
+					style.FontSize(detailSize),
+					style.TextColor(style.Palette.TextMuted),
+					style.MaxLines(1),
+					style.MinWidth(0),
+				)
+				if archived {
+					ui.Text(locales.SidebarSettled()).Style(
+						style.FontSize(11),
+						style.TextColor(style.Palette.TextMuted),
+						style.Padding(0, 5),
+						style.Radius(4),
+						style.Background(style.Palette.Border),
+					)
+				}
+			},
+			Trailing: func(ui.ListRow) {
+				if !archived {
+					if ic, col := stateIconAndColor(hub.SessionState(sess.ID)); ic != "" {
+						theme.StaticIcon(ic, 13, col)
+					}
+				}
+				ui.Text(session.FormatRelativeTime(max(sess.UpdatedAt, sess.CreatedAt), now)).Style(
+					style.FontSize(detailSize),
+					style.TextColor(style.Palette.TextMuted),
+					style.MinWidth(48),
+					style.TextAlign(style.End),
+				)
+			},
+		}
+		if sess.ParentSessionID != "" {
+			item.Mark = func() { theme.StaticIcon("git-fork", 11.5, style.Palette.TextMuted) }
+		}
+		out = append(out, item)
+	}
+	return out
+}
+
+func projectPaletteItems(st *State, hub *session.Hub, act Actions, query string, detailSize func() float32) []theme.PaletteItem {
+	q := strings.ToLower(strings.TrimSpace(query))
+	projects := session.KnownProjects(hub, st.Workspaces)
+	out := make([]theme.PaletteItem, 0, len(projects))
+	for _, proj := range projects {
+		p := proj
+		if q != "" && !strings.Contains(strings.ToLower(p.Name), q) && !strings.Contains(strings.ToLower(p.Cwd), q) {
+			continue
+		}
+		pinned := session.IsPinnedProject(hub.Prefs, p.Cwd)
+		item := theme.PaletteItem{
+			ID:    projectItemPrefix + p.Cwd,
+			Title: p.Name,
+			Icon: func() {
+				projectIconView(st, hub, p.Cwd, nil, func() float32 { return detailSize() + 3 })
+			},
+			Detail: func() {
+				ui.Text(p.Cwd).Style(
+					style.FontSize(detailSize),
+					style.TextColor(style.Palette.TextMuted),
+					style.MaxLines(1),
+					style.MinWidth(0),
+				)
+			},
+		}
+		if act.TogglePinnedProject != nil {
+			item.Trailing = func(row ui.ListRow) {
+				hovered := ui.NewSignal(false)
+				row.Element().OnHover(hovered.Set)
+				ui.Show(func() bool { return pinned || hovered.Get() || row.Selected() }, func() {
+					label := locales.SidebarPinProject(p.Name)
+					col := style.Palette.TextMuted
+					if pinned {
+						label = locales.SidebarUnpinProject(p.Name)
+						col = style.Palette.Accent
+					}
+					btn := ui.ButtonBase().Key("palette-pin:"+p.Cwd).Label(label).Tooltip(label).Style(
+						style.Width(26),
+						style.Height(26),
+						style.Radius(6),
+						style.Justify(style.Center),
+						style.Align(style.Center),
+						style.Cursor(style.CursorPointer),
+						style.NoShrink(true),
+						style.Hover(style.Background(style.Palette.Border)),
+					).OnClick(func() {
+						act.TogglePinnedProject(p.Cwd)
+					})
+					btn.Children(func() {
+						theme.StaticIconFor(btn, "pin", 13.5, col, style.Palette.Text)
+					})
+				})
+			}
+		}
+		out = append(out, item)
+	}
+	return out
+}

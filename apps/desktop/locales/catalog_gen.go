@@ -1390,6 +1390,30 @@ func (msgs Messages) CommonClose() string {
 	return Catalog.Format(msgs.locale, "commonClose", nil)
 }
 
+// PaletteNavigate says "Navigate"
+// in the language the app shows.
+func PaletteNavigate() string {
+	return i18n.Say(func(l string) string { return In(l).PaletteNavigate() })
+}
+
+// PaletteNavigate says "Navigate"
+// in the language of msgs.
+func (msgs Messages) PaletteNavigate() string {
+	return Catalog.Format(msgs.locale, "paletteNavigate", nil)
+}
+
+// PaletteSelect says "Select"
+// in the language the app shows.
+func PaletteSelect() string {
+	return i18n.Say(func(l string) string { return In(l).PaletteSelect() })
+}
+
+// PaletteSelect says "Select"
+// in the language of msgs.
+func (msgs Messages) PaletteSelect() string {
+	return Catalog.Format(msgs.locale, "paletteSelect", nil)
+}
+
 // QuitTitle says "Close piggy?"
 // in the language the app shows.
 func QuitTitle() string {

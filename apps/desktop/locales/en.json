@@ -158,6 +158,8 @@
   "headerLineageTitle": "Session branches",
   "commonRetry": "Retry",
   "commonClose": "Close",
+  "paletteNavigate": "Navigate",
+  "paletteSelect": "Select",
   "quitTitle": "Close piggy?",
   "quitRunningMessage": "Some session turns are still running. If you close the window, the replies in progress stop and piggy quits.",
   "quitMessage": "Close the window and quit piggy?",

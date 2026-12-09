@@ -10,8 +10,7 @@ func (w *Workbench) handleGlobalShortcuts() {
 		if !canAct() {
 			return
 		}
-		w.sidebar.SearchModalOpen.Set(!w.sidebar.SearchModalOpen.Peek())
-		w.sidebar.SearchSelectedIdx.Set(0)
+		w.sidebar.OpenSearch()
 	}
 	newSession := func() {
 		if !canAct() {

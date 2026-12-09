@@ -1,0 +1,237 @@
+package theme
+
+import (
+	"slices"
+
+	"github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+	"github.com/minuque/piggy/apps/desktop/locales"
+)
+
+type PaletteItem struct {
+	ID       string
+	Title    string
+	Mark     func()
+	Icon     func()
+	Detail   func()
+	Trailing func(row ui.ListRow)
+}
+
+type PaletteState struct {
+	Open   *ui.Signal[bool]
+	Query  *ui.Signal[string]
+	Chosen *ui.Signal[string]
+}
+
+func NewPaletteState() *PaletteState {
+	return &PaletteState{Open: ui.NewSignal(false), Query: ui.NewSignal(""), Chosen: ui.NewSignal("")}
+}
+
+type PaletteOptions struct {
+	Label       func() string
+	Placeholder func() string
+	Empty       func() string
+	TextSize    func() float32
+	OnBack      func()
+}
+
+const (
+	paletteWidth     = 560
+	paletteRowHeight = 50
+	paletteRows      = 7
+)
+
+func CommandPalette(s *PaletteState, opts PaletteOptions, items func() []PaletteItem, choose func(id string)) {
+	ui.Watch(s.Open.Get, func(open, _ bool) {
+		if !open {
+			s.Query.Set("")
+		}
+	})
+	ui.Dialog(s.Open, func(panel ui.Element) {
+		panel.Key("command-palette").Label(opts.Label()).Style(
+			style.Width(paletteWidth),
+			style.MaxWidth(style.Percent(100)),
+			style.Padding(0),
+			style.Gap(0),
+			style.Radius(12),
+			style.Background(SurfaceCard),
+			style.BorderWidth(1),
+			style.BorderColor(style.Palette.Border),
+			style.Overflow(style.Clip),
+		)
+		viewPalette(s, opts, items, choose)
+	})
+}
+
+func viewPalette(s *PaletteState, opts PaletteOptions, items func() []PaletteItem, choose func(id string)) {
+	shown := ui.NewMemoFunc(items, nil)
+	var list *ui.ListElement[PaletteItem, string]
+
+	indexOf := func(id string) int {
+		return slices.IndexFunc(shown.Peek(), func(it PaletteItem) bool { return it.ID == id })
+	}
+	pick := func(id string) {
+		if indexOf(id) < 0 {
+			return
+		}
+		s.Open.Set(false)
+		choose(id)
+	}
+	step := func(n int) {
+		rows := shown.Peek()
+		if len(rows) == 0 {
+			return
+		}
+		i := min(max(indexOf(s.Chosen.Peek())+n, 0), len(rows)-1)
+		s.Chosen.Set(rows[i].ID)
+		if list != nil {
+			list.ScrollTo(i, 0)
+		}
+	}
+
+	lastQuery := s.Query.Peek()
+	ui.Effect(func() {
+		rows, q := shown.Get(), s.Query.Get()
+		ui.Untrack(func() struct{} {
+			keep := q == lastQuery && indexOf(s.Chosen.Peek()) >= 0
+			lastQuery = q
+			if !keep {
+				id := ""
+				if len(rows) > 0 {
+					id = rows[0].ID
+				}
+				s.Chosen.Set(id)
+			}
+			return struct{}{}
+		})
+	})
+
+	field := ui.SearchField(s.Query).
+		Placeholder(opts.Placeholder()).
+		OnSubmit(func() { pick(s.Chosen.Peek()) }).
+		Label(opts.Label()).
+		Key("command-palette-input").
+		Style(
+			style.Width(style.Fill),
+			style.MinHeight(46),
+			style.Padding(12, 32, 12, 36),
+			style.Radius(0),
+			style.Background(style.Transparent),
+			style.BorderWidth(0, 0, 1, 0),
+			style.BorderColor(style.Palette.Border),
+			style.Hover(style.BorderColor(style.Palette.Border)),
+			style.Focused(style.BorderColor(style.Palette.Border)),
+			style.FontSize(opts.TextSize),
+		)
+	field.Focus()
+	field.OnKey(func(k ui.KeyEvent) bool {
+		if k.Mods != 0 {
+			return false
+		}
+		switch k.Key {
+		case ui.KeyDown:
+			step(1)
+		case ui.KeyUp:
+			step(-1)
+		case ui.KeyPageDown:
+			step(paletteRows)
+		case ui.KeyPageUp:
+			step(-paletteRows)
+		case ui.KeyEscape:
+			s.Open.Set(false)
+		case ui.KeyBackspace:
+			if opts.OnBack == nil || s.Query.Peek() != "" {
+				return false
+			}
+			opts.OnBack()
+		default:
+			return false
+		}
+		return true
+	})
+
+	ui.Show(func() bool { return len(shown.Get()) == 0 }, func() {
+		ui.Box().Style(
+			style.Width(style.Fill),
+			style.Height(paletteRowHeight*paletteRows+16),
+			style.Align(style.Center),
+			style.Justify(style.Center),
+		).Children(func() {
+			ui.Text(opts.Empty).Role(ui.RoleStatus).Style(style.FontSize(opts.TextSize), style.TextColor(style.Palette.TextMuted))
+		})
+	}, func() {
+		list = ui.List(shown, func(it PaletteItem) string { return it.ID }, func(it PaletteItem, row ui.ListRow) {
+			row.Element().OnClick(func() { pick(it.ID) })
+			if it.Icon != nil {
+				ui.Box().Style(style.Height(paletteRowHeight-16), style.Align(style.Center), style.NoShrink(true)).Children(it.Icon)
+			}
+			ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(2), style.Justify(style.Center)).Children(func() {
+				ui.Row().Style(style.Gap(5), style.Align(style.Center), style.MinWidth(0)).Children(func() {
+					ui.Text(it.Title).Style(style.FontSize(opts.TextSize), style.FontWeight(500), style.MaxLines(1), style.MinWidth(0))
+					if it.Mark != nil {
+						it.Mark()
+					}
+				})
+				if it.Detail != nil {
+					ui.Row().Style(style.Gap(5), style.Align(style.Center), style.MinWidth(0)).Children(it.Detail)
+				}
+			})
+			if it.Trailing != nil {
+				ui.Row().Style(style.Gap(6), style.Align(style.Center), style.NoShrink(true)).Children(func() { it.Trailing(row) })
+			}
+		}).
+			Select(s.Chosen).
+			SelectionColor(SelectedBg).
+			SelectionTextColor(style.Palette.Text).
+			KeepFocus().
+			RowHeight(paletteRowHeight).
+			RowLabel(func(it PaletteItem) string { return it.Title }).
+			RowStyle(style.Of(
+				style.Direction(style.Horizontal),
+				style.Align(style.Center),
+				style.Gap(10),
+				style.Padding(0, 10),
+				style.Radius(8),
+				style.Cursor(style.CursorPointer),
+				style.Hover(style.Background(HoverBg)),
+			))
+		list.Key("command-palette-list").Label(opts.Label()).Style(
+			style.Height(paletteRowHeight*paletteRows+16),
+			style.MinHeight(0),
+			style.Padding(8, 8, 8, 8),
+		)
+	})
+
+	ui.Row().Style(
+		style.Width(style.Fill),
+		style.Padding(8, 14),
+		style.Gap(14),
+		style.Align(style.Center),
+		style.Background(HoverBg),
+		style.BorderWidth(1, 0, 0, 0),
+		style.BorderColor(style.Palette.Border),
+	).Children(func() {
+		paletteHint(locales.PaletteNavigate(), "↑", "↓")
+		paletteHint(locales.PaletteSelect(), "Enter")
+		paletteHint(locales.CommonClose(), "Esc")
+	})
+}
+
+func paletteHint(label string, keys ...string) {
+	ui.Row().Style(style.Gap(4), style.Align(style.Center)).Children(func() {
+		for _, k := range keys {
+			ui.Box().Style(
+				style.MinWidth(18),
+				style.Height(18),
+				style.Padding(0, 5),
+				style.Radius(4),
+				style.Align(style.Center),
+				style.Justify(style.Center),
+				style.Background(style.Palette.Border),
+			).Children(func() {
+				ui.Text(k).Style(style.FontSize(11.5), style.FontWeight(500))
+			})
+		}
+		ui.Text(label).Style(style.FontSize(12), style.TextColor(style.Palette.TextMuted))
+	})
+}

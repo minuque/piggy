@@ -386,7 +386,7 @@ func (w *Workbench) View() {
 	}, func() {
 		w.handleGlobalShortcuts()
 		w.viewFrame()
-		sidebar.ViewSearchModal(w.themeState, w.sidebar, w.hub)
+		sidebar.ViewCommandPalette(w.themeState, w.sidebar, w.hub, w.sidebarActions())
 		settings.View(w.themeState, w.settings, w.hub, w.settingsActions())
 	})
 

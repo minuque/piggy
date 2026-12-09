@@ -400,9 +400,6 @@ func SearchableSessions(hub *session.Hub, query string) []gateway.SessionMetadat
 }
 
 func (s *State) OpenFromSearch(id string, hub *session.Hub) {
-	s.SearchModalOpen.Set(false)
-	s.SearchModalQuery.Set("")
-	s.SearchSelectedIdx.Set(0)
 	if _, isArchived := hub.Archives[id]; isArchived {
 		s.SettledExpanded.Set(true)
 	} else if s.workingShelfActive(hub) && hub.IsSessionRunning(id) && !s.IsPinned(id) {

@@ -18,6 +18,8 @@ export async function runLiveApiSmokeScenario(binPath) {
       async (app) => {
         await app.waitForText("0 个会话", 25_000)
         await app.pressKey("new-session")
+        await app.waitForKey("command-palette-input")
+        await app.key("Enter")
         await app.waitForText("1 个会话", 15_000)
         await app.focusText("消息输入框")
         await app.type("只回复两个字：正常")

@@ -102,12 +102,9 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 				).Key("scope-filter").OnClick(func() {
 					st.ScopeMenuOpen.Set(!st.ScopeMenuOpen.Peek())
 				})
-				theme.IconButton("search", locales.SidebarSearch()).Key("open-search").OnClick(func() {
-					st.SearchModalOpen.Set(true)
-					st.SearchSelectedIdx.Set(0)
-				})
+				theme.IconButton("search", locales.SidebarSearch()).Key("open-search").OnClick(st.OpenSearch)
 				theme.IconButton("square-pen", locales.NewSession()).Key("new-session").OnClick(func() {
-					hub.OpenDraftSession("")
+					st.OpenProjectPicker(hub)
 				})
 			}).Label(locales.SidebarSessions()).Style(style.Width(style.Fill))
 		})
@@ -273,25 +270,6 @@ func viewScopeMenu(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 					q := strings.ToLower(strings.TrimSpace(st.ScopeSearchQuery.Get()))
 
 					if q == "" {
-						if act.HasPickDirectory && act.PickAndCreate != nil {
-							addRow := ui.Row().Key("scope-add-project").Label(locales.SidebarAddProject()).Style(
-								style.Width(style.Fill),
-								style.Height(34),
-								style.Padding(0, 8),
-								style.Radius(8),
-								style.Gap(9),
-								style.Align(style.Center),
-								style.Cursor(style.CursorPointer),
-								style.Hover(style.Background(theme.HoverBg)),
-							).OnClick(func() {
-								st.ScopeMenuOpen.Set(false)
-								act.PickAndCreate()
-							})
-							addRow.Children(func() {
-								theme.StaticIcon("folder-plus", dirSz, style.Palette.TextMuted)
-								ui.Text(locales.SidebarAddProject()).Style(style.FontSize(dirSz), style.MaxLines(1), style.Grow(1))
-							})
-						}
 						allActive := func() bool { return st.ScopeFilterCount.Get() == 0 }
 						allRow := ui.Row().Key("scope-clear-all").Label(locales.SidebarAllProjects()).Style(
 							style.Width(style.Fill),

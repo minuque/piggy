@@ -113,6 +113,8 @@
   "headerLineageTitle": "派生分支",
   "commonRetry": "重试",
   "commonClose": "关闭",
+  "paletteNavigate": "切换",
+  "paletteSelect": "选择",
   "quitTitle": "关闭 piggy？",
   "quitRunningMessage": "当前仍有运行中的会话回合，关闭窗口会中断正在进行的回复并退出 piggy。",
   "quitMessage": "确认关闭窗口并退出 piggy 吗？",

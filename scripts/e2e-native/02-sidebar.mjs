@@ -114,12 +114,11 @@ export async function runSidebarScenario(binPath) {
         await app.waitForText("置顶 (1)")
 
         await app.key("Ctrl+K")
-        await app.waitForKey("close-search-modal")
-        await app.focusText("搜索会话弹层")
+        await app.waitForKey("command-palette-input")
         await app.type("子任务")
         await app.waitForText("子任务检查")
         await app.key("Enter")
-        await app.waitForNoKey("close-search-modal")
+        await app.waitForNoKey("command-palette-input")
         await app.waitForText("子任务内容")
         await app.waitForKey("header-lineage")
         await app.pressKey("header-lineage")
@@ -128,6 +127,9 @@ export async function runSidebarScenario(binPath) {
         await app.waitForText("检查 alpha 架构")
 
         await app.pressKey("new-session")
+        await app.waitForKey("command-palette-input")
+        await app.key("Enter")
+        await app.waitForNoKey("command-palette-input")
         await app.waitForText("草稿")
 
         await app.pressKey("open-settings")
