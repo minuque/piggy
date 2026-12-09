@@ -264,10 +264,11 @@ func viewFolderSessionRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 		style.Gap(7),
 		style.Radius(8),
 		style.Align(style.Center),
-		style.Hover(style.Background(theme.HoverBg)),
 	}
 	if item.Draft {
 		attrs = append(attrs, style.Background(theme.WarningSubtle))
+	} else {
+		attrs = append(attrs, style.Hover(style.Background(theme.HoverBg)))
 	}
 	row := ui.Row().Style(attrs...).OnHover(hovered.Set)
 	if item.Indent > 0 || item.Draft {
@@ -412,10 +413,11 @@ func viewInboxSessionCard(ts *theme.ThemeState, st *State, hub *session.Hub, act
 		style.Gap(2),
 		style.Justify(style.Center),
 		style.Radius(8),
-		style.Hover(style.Background(theme.HoverBg)),
 	}
 	if item.Draft {
 		attrs = append(attrs, style.Background(theme.WarningSubtle))
+	} else {
+		attrs = append(attrs, style.Hover(style.Background(theme.HoverBg)))
 	}
 	card := ui.Column().Style(attrs...).OnHover(hovered.Set)
 	bg := rowBg(hovered, isActive, item.Draft)

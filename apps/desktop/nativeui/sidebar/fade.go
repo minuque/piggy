@@ -12,14 +12,22 @@ const (
 )
 
 func rowBg(hovered *ui.Signal[bool], isActive func() bool, draft bool) func() style.Color {
+	if draft {
+		overSelected := theme.WarningSubtle.Over(theme.SelectedBg)
+		overSidebar := theme.WarningSubtle.Over(theme.SidebarBg)
+		return func() style.Color {
+			if isActive() {
+				return overSelected
+			}
+			return overSidebar
+		}
+	}
 	return func() style.Color {
 		switch {
 		case hovered.Get():
 			return theme.HoverBg
 		case isActive():
 			return theme.SelectedBg
-		case draft:
-			return theme.WarningSubtle
 		}
 		return theme.SidebarBg
 	}
