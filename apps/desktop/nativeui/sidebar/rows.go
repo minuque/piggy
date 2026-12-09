@@ -342,7 +342,11 @@ func viewFolderSessionRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 				return style.Palette.TextMuted
 			}),
 		)
-		fadeTrailing(bg, 6, func() {
+		inset := float32(0)
+		if item.Draft {
+			inset = 1
+		}
+		fadeTrailing(bg, 6, inset, func() {
 			viewFolderSessionTrailing(st, hub, item, hovered)
 		})
 	})
@@ -404,6 +408,10 @@ func viewInboxSessionCard(ts *theme.ThemeState, st *State, hub *session.Hub, act
 	isActive := func() bool { return st.ActiveSel.Is(s.ID) }
 
 	bg := rowBg(hovered, isActive)
+	rightInset := float32(0)
+	if item.Draft {
+		rightInset = 1
+	}
 	attrs := []style.Attr{
 		style.Width(style.Fill),
 		style.Height(54),
@@ -453,7 +461,7 @@ func viewInboxSessionCard(ts *theme.ThemeState, st *State, hub *session.Hub, act
 					return style.Palette.TextMuted
 				}),
 			)
-			fadeTrailing(bg, 0, func() {
+			fadeTrailing(bg, rightInset, 0, func() {
 				viewInboxStateSlot(st, hub, item, hovered, isActive)
 			})
 		})
@@ -469,7 +477,7 @@ func viewInboxSessionCard(ts *theme.ThemeState, st *State, hub *session.Hub, act
 					return style.Palette.TextMuted
 				}),
 			)
-			fadeTrailing(bg, 0, func() {
+			fadeTrailing(bg, rightInset, 0, func() {
 				if item.IsFork {
 					theme.StaticIcon("git-fork", 12, style.Palette.TextMuted)
 				}

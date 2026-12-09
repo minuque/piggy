@@ -29,12 +29,12 @@ func clippedText(text string, attrs ...style.Attr) {
 	})
 }
 
-func fadeTrailing(bg func() style.Color, right float32, children func()) {
+func fadeTrailing(bg func() style.Color, right float32, inset float32, children func()) {
 	el := ui.Row().Style(
 		style.Position(style.Absolute),
 		style.Right(right),
-		style.Top(0),
-		style.Bottom(0),
+		style.Top(inset),
+		style.Bottom(inset),
 		style.Padding(0, 0, 0, trailingFade+trailingSolid),
 		style.Gap(4),
 		style.Align(style.Center),
