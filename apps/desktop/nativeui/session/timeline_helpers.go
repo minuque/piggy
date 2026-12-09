@@ -461,7 +461,7 @@ func formatToolSummaryLabel(steps []ToolStep, aborted, live bool) (string, strin
 		if thinkingStreaming || live {
 			summary = locales.ThinkingNow()
 		} else {
-			summary = locales.ThinkingProcess()
+			summary = locales.ThinkingDone()
 		}
 	} else if live {
 		summary = locales.Processing()

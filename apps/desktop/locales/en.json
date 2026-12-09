@@ -193,7 +193,7 @@
   "onboardingLaunchFailed": "Cannot start: {error}",
   "onboardingLog": "Installation log",
   "thinkingEncrypted": "Thinking (encrypted)",
-  "thinkingProcess": "Thinking",
+  "thinkingDone": "Thought",
   "thinkingInProgress": "Thinking…",
   "outputTruncated": "…(truncated)",
   "taskBgRunning": "Background command running",

@@ -254,7 +254,7 @@ func TestTranscriptSummaryRowSpacingAndAccordionCard(t *testing.T) {
 	}, 1000, 800)
 	tt.Frame()
 
-	thinkRect, ok := tt.Find("思考过程 3s")
+	thinkRect, ok := tt.Find("已思考 3s")
 	if !ok {
 		t.Fatalf("expected thinking summary trigger with duration")
 	}

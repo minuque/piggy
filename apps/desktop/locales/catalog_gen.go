@@ -1690,16 +1690,16 @@ func (msgs Messages) ThinkingEncrypted() string {
 	return Catalog.Format(msgs.locale, "thinkingEncrypted", nil)
 }
 
-// ThinkingProcess says "Thinking"
+// ThinkingDone says "Thought"
 // in the language the app shows.
-func ThinkingProcess() string {
-	return i18n.Say(func(l string) string { return In(l).ThinkingProcess() })
+func ThinkingDone() string {
+	return i18n.Say(func(l string) string { return In(l).ThinkingDone() })
 }
 
-// ThinkingProcess says "Thinking"
+// ThinkingDone says "Thought"
 // in the language of msgs.
-func (msgs Messages) ThinkingProcess() string {
-	return Catalog.Format(msgs.locale, "thinkingProcess", nil)
+func (msgs Messages) ThinkingDone() string {
+	return Catalog.Format(msgs.locale, "thinkingDone", nil)
 }
 
 // ThinkingInProgress says "Thinking…"

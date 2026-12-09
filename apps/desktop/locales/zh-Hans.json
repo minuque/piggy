@@ -138,7 +138,7 @@
   "onboardingLaunchFailed": "启动失败：{error}",
   "onboardingLog": "安装日志",
   "thinkingEncrypted": "思考过程（已加密）",
-  "thinkingProcess": "思考过程",
+  "thinkingDone": "已思考",
   "thinkingInProgress": "正在思考…",
   "outputTruncated": "…（已截断显示）",
   "taskBgRunning": "后台命令运行中",

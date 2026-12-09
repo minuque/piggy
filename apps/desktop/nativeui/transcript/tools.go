@@ -311,7 +311,7 @@ func viewThoughtStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hu
 			if streaming.Get() {
 				return locales.ThinkingInProgress()
 			}
-			return locales.ThinkingProcess()
+			return locales.ThinkingDone()
 		}
 		cp := acc.Item(open)
 		tr := cp.Trigger.
