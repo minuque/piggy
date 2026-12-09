@@ -2,6 +2,9 @@ package workspace
 
 import (
 	"context"
+	"encoding/json"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"time"
@@ -99,8 +102,43 @@ type State struct {
 	searchTimer *time.Timer
 }
 
+type persistedState struct {
+	CommitsHeight float32 `json:"commitsHeight,omitempty"`
+}
+
+func (s *State) LoadPersisted() {
+	p := theme.StateFilePath("native-workspace.json")
+	if p == "" {
+		return
+	}
+	raw, err := os.ReadFile(p)
+	if err != nil {
+		return
+	}
+	var st persistedState
+	if json.Unmarshal(raw, &st) != nil {
+		return
+	}
+	if st.CommitsHeight >= minCommitsH {
+		s.CommitsHeight.Set(st.CommitsHeight)
+	}
+}
+
+func (s *State) SavePersisted() {
+	p := theme.StateFilePath("native-workspace.json")
+	if p == "" {
+		return
+	}
+	_ = os.MkdirAll(filepath.Dir(p), 0o755)
+	raw, err := json.Marshal(persistedState{CommitsHeight: s.CommitsHeight.Peek()})
+	if err != nil {
+		return
+	}
+	_ = os.WriteFile(p, raw, 0o644)
+}
+
 func NewState() *State {
-	return &State{
+	st := &State{
 		Open:              ui.NewSignal(false),
 		ActiveTab:         ui.NewSignal(TabGit),
 		TreeWidth:         ui.NewSignal(DefaultTreeWidth),
@@ -141,6 +179,8 @@ func NewState() *State {
 		dirCache:          make(map[string][]gateway.DirectoryEntry),
 		dirLoading:        make(map[string]bool),
 	}
+	st.LoadPersisted()
+	return st
 }
 
 func (s *State) SyncWorkspace(hub *session.Hub, cwd string) {
@@ -269,21 +309,17 @@ func (s *State) RefreshGitSummary(hub *session.Hub) {
 				return
 			}
 			s.seedGitTreeExpansion(diff.Files)
-			if len(diff.Files) > 0 && len(diff.Files) <= largeDiffThreshold {
+			exp := s.GitExpanded.Peek()
+			if exp.Len() == 0 && len(diff.Files) > 0 && len(diff.Files) <= largeDiffThreshold {
 				first := diff.Files[0].Path
 				if s.GitSelectedPath.Peek() == "" {
 					s.selectGitFile(first)
 				}
-				exp := s.GitExpanded.Peek()
-				if exp.Len() == 0 {
-					exp.Add(first)
-					s.LoadGitFileDiff(hub, first)
-				} else {
-					for _, f := range diff.Files {
-						if exp.PeekHas(f.Path) {
-							s.LoadGitFileDiff(hub, f.Path)
-						}
-					}
+				exp.Add(first)
+			}
+			for _, f := range diff.Files {
+				if exp.PeekHas(f.Path) {
+					s.LoadGitFileDiff(hub, f.Path)
 				}
 			}
 		})

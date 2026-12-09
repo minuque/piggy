@@ -250,6 +250,7 @@ func viewCommitsResizeHandle(st *State, railH func() float32) {
 		case ui.PointerPress:
 			if ev.Clicks == 2 {
 				st.CommitsHeight.Set(DefaultCommitsH)
+				st.SavePersisted()
 				return
 			}
 			dragging = true
@@ -263,7 +264,10 @@ func viewCommitsResizeHandle(st *State, railH func() float32) {
 			maxH := max(minCommitsH, railH()-minRailTreeH)
 			st.CommitsHeight.Set(min(maxH, max(minCommitsH, st.CommitsHeight.Peek()+dy)))
 		case ui.PointerRelease, ui.PointerCancel:
-			dragging = false
+			if dragging {
+				dragging = false
+				st.SavePersisted()
+			}
 		}
 	})
 }
@@ -277,7 +281,6 @@ func viewGitRightFeed(ts *theme.ThemeState, st *State, hub *session.Hub, actions
 	).Children(func() {
 		ui.Column().Style(style.Width(style.Fill), style.Padding(8, 10, 16, 10), style.Gap(6)).Children(func() {
 			ui.Dynamic(func() {
-				st.GitFileCacheRev.Get()
 				diff := st.GitDiff.Get()
 				if st.GitLoading.Get() && diff == nil {
 					viewCenteredEmpty("git-compare", locales.WorkspaceDiffLoading(), "")
@@ -300,118 +303,139 @@ func viewGitRightFeed(ts *theme.ThemeState, st *State, hub *session.Hub, actions
 					)
 				}
 				exp := st.GitExpanded.Get()
-				selected := st.GitSelectedPath.Get()
 				split := st.GitDiffSplit.Get()
 				font := editor.Font{Family: ts.MonoFont(), Size: ts.CodeSize.Get()}
 				edTheme := codeEditorTheme(c.Theme())
 				dark := c.Theme().Dark
-
 				for _, file := range files {
-					f := file
-					isOpen := exp.Has(f.Path)
-					isSelected := selected == f.Path
-					dir, base := splitDirBase(f.Path)
-
-					ui.Column().Key("diffcard:"+f.Path).Style(
-						style.Width(style.Fill),
-						style.Radius(8),
-						style.BorderWidth(1),
-						style.BorderColor(func() style.Color {
-							if isSelected {
-								return style.Palette.Accent
-							}
-							return theme.BorderSubtle
-						}),
-						style.Background(theme.SurfaceCard),
-						style.Overflow(style.Clip),
-					).Children(func() {
-						ui.Row().Style(
-							style.Width(style.Fill),
-							style.Padding(6, 10),
-							style.Gap(7),
-							style.Align(style.Center),
-							style.Cursor(style.CursorPointer),
-							style.Hover(style.Background(theme.HoverBg)),
-						).OnClick(func() {
-							st.ToggleGitFile(hub, f.Path)
-						}).Children(func() {
-							if isOpen {
-								theme.StaticIcon("chevron-down", 12, style.Palette.TextMuted)
-							} else {
-								theme.StaticIcon("chevron-right", 12, style.Palette.TextMuted)
-							}
-							theme.FileIcon(f.Path, false, 14)
-							ui.Text(base).Style(
-								style.Font(ts.MonoFont),
-								style.FontSize(ts.FontPx(12.5)),
-								style.FontWeight(style.Semibold),
-								style.TextColor(style.Palette.Text),
-								style.NoShrink(true),
-							)
-							if dir != "" {
-								ui.Text(dir).Style(
-									style.Font(ts.MonoFont),
-									style.FontSize(11.5),
-									style.TextColor(style.Palette.TextMuted),
-									style.MaxLines(1),
-									style.Grow(1),
-									style.MinWidth(0),
-								)
-							} else {
-								ui.Box().Style(style.Grow(1))
-							}
-							viewDiffCounts(ts, f)
-							if isOpen {
-								viewSmallActionPill("open:"+f.Path, locales.WorkspaceFileOpenInTree(), false, func() {
-									st.OpenFile(hub, f.Path, 0)
-								})
-								if actions.CiteFile != nil {
-									viewSmallActionPill("cite:"+f.Path, locales.WorkspaceFileCite(), true, func() {
-										actions.CiteFile(f.Path)
-									})
-								}
-							}
-						})
-
-						if isOpen {
-							ui.Box().Style(style.Width(style.Fill), style.Height(1), style.Background(theme.BorderSubtle))
-							entry := st.cachedGitDiffEntry(f.Path)
-							switch {
-							case entry == nil || entry.loading:
-								ui.Text(locales.WorkspaceDiffLoading()).Style(
-									style.FontSize(12),
-									style.TextColor(style.Palette.TextMuted),
-									style.Padding(10, 12),
-								)
-							case entry.errText != "":
-								ui.Text(entry.errText).Style(
-									style.FontSize(12),
-									style.TextColor(theme.DangerSolid),
-									style.Padding(10, 12),
-								)
-							case entry.resp != nil && entry.resp.Binary:
-								ui.Text(locales.WorkspaceDiffBinary()).Style(
-									style.FontSize(12),
-									style.TextColor(style.Palette.TextMuted),
-									style.Padding(10, 12),
-								)
-							case entry.resp != nil && entry.resp.TooLarge:
-								ui.Text(locales.WorkspaceDiffTooLarge()).Style(
-									style.FontSize(12),
-									style.TextColor(style.Palette.TextMuted),
-									style.Padding(10, 12),
-								)
-							default:
-								if d := st.diffStateFor(entry, f.Path, split, font, edTheme, dark); d != nil {
-									editor.DiffView(d).Key("dv:"+f.Path).Style(style.Width(style.Fill))
-								}
-							}
-						}
+					viewGitDiffCard(ts, st, hub, actions, exp, file, func(entry *gitFileEntry, path string) *editor.DiffState {
+						return st.diffStateFor(entry, path, split, font, edTheme, dark)
 					})
 				}
 			})
 		})
 	})
+}
+
+func viewGitDiffCard(ts *theme.ThemeState, st *State, hub *session.Hub, actions Actions, exp *ui.Set[string], f gateway.GitDiffFile, diffState func(*gitFileEntry, string) *editor.DiffState) {
+	isOpen := func() bool { return exp.Has(f.Path) }
+	dir, base := splitDirBase(f.Path)
+	ui.Column().Key("diffcard:"+f.Path).Style(
+		style.Width(style.Fill),
+		style.Radius(8),
+		style.BorderWidth(1),
+		style.BorderColor(func() style.Color {
+			if st.GitSelectedPath.Get() == f.Path {
+				return style.Palette.Accent
+			}
+			return theme.BorderSubtle
+		}),
+		style.Background(theme.SurfaceCard),
+		style.Overflow(style.Clip),
+	).Children(func() {
+		head := ui.Row().Style(
+			style.Width(style.Fill),
+			style.Padding(6, 10),
+			style.Gap(7),
+			style.Align(style.Center),
+			style.Cursor(style.CursorPointer),
+			style.Hover(style.Background(theme.HoverBg)),
+		).OnClick(func() {
+			st.ToggleGitFile(hub, f.Path)
+		})
+		head.Children(func() {
+			theme.StaticIconFor(head, "chevron-right", 12, style.Palette.TextMuted, style.Palette.Text).Style(
+				ui.Animate(commitsChevronTx),
+				style.Dynamic(func() style.Attr {
+					if isOpen() {
+						return style.Rotate(90)
+					}
+					return style.Rotate(0)
+				}),
+			)
+			theme.FileIcon(f.Path, false, 14)
+			ui.Text(base).Style(
+				style.Font(ts.MonoFont),
+				style.FontSize(ts.FontPx(12.5)),
+				style.FontWeight(style.Semibold),
+				style.TextColor(style.Palette.Text),
+				style.NoShrink(true),
+			)
+			if dir != "" {
+				ui.Text(dir).Style(
+					style.Font(ts.MonoFont),
+					style.FontSize(11.5),
+					style.TextColor(style.Palette.TextMuted),
+					style.MaxLines(1),
+					style.Grow(1),
+					style.MinWidth(0),
+				)
+			} else {
+				ui.Box().Style(style.Grow(1))
+			}
+			viewDiffCounts(ts, f)
+			ui.Show(isOpen, func() {
+				viewSmallActionPill("open:"+f.Path, locales.WorkspaceFileOpenInTree(), false, func() {
+					st.OpenFile(hub, f.Path, 0)
+				})
+				if actions.CiteFile != nil {
+					viewSmallActionPill("cite:"+f.Path, locales.WorkspaceFileCite(), true, func() {
+						actions.CiteFile(f.Path)
+					})
+				}
+			})
+		})
+
+		ui.Show(isOpen, func() {
+			ui.Column().Style(
+				style.Width(style.Fill),
+				style.Overflow(style.Clip),
+				ui.Animate(commitsPanelTx),
+				style.Enter(style.Collapse(true), style.Opacity(0)),
+				style.Exit(style.Collapse(true), style.Opacity(0)),
+			).Children(func() {
+				ui.Box().Style(style.Width(style.Fill), style.Height(1), style.Background(theme.BorderSubtle))
+				view := ui.NewMemo(func() gitEntryView {
+					st.GitFileCacheRev.Get()
+					e := st.cachedGitDiffEntry(f.Path)
+					if e == nil {
+						return gitEntryView{}
+					}
+					return gitEntryView{entry: e, loading: e.loading, errText: e.errText, resp: e.resp}
+				})
+				ui.Dynamic(func() {
+					viewGitDiffBody(view.Get().entry, f.Path, diffState)
+				})
+			})
+		})
+	})
+}
+
+type gitEntryView struct {
+	entry   *gitFileEntry
+	loading bool
+	errText string
+	resp    *gateway.GitFileDiffResponse
+}
+
+func viewGitDiffBody(entry *gitFileEntry, path string, diffState func(*gitFileEntry, string) *editor.DiffState) {
+	note := func(text string, col style.Color) {
+		ui.Text(text).Style(style.FontSize(12), style.TextColor(col), style.Padding(10, 12))
+	}
+	switch {
+	case entry == nil || entry.loading:
+		note(locales.WorkspaceDiffLoading(), style.Palette.TextMuted)
+	case entry.errText != "":
+		note(entry.errText, theme.DangerSolid)
+	case entry.resp != nil && entry.resp.Binary:
+		note(locales.WorkspaceDiffBinary(), style.Palette.TextMuted)
+	case entry.resp != nil && entry.resp.TooLarge:
+		note(locales.WorkspaceDiffTooLarge(), style.Palette.TextMuted)
+	default:
+		if d := diffState(entry, path); d != nil {
+			editor.DiffView(d).Key("dv:" + path).Style(style.Width(style.Fill))
+		}
+	}
 }
 
 func viewDiffCounts(ts *theme.ThemeState, f gateway.GitDiffFile) {
