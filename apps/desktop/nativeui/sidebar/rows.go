@@ -257,7 +257,7 @@ func viewFolderSessionRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 		leftPad = 8
 	}
 
-	bg := rowBg(hovered, isActive, item.Draft)
+	bg := rowBg(hovered, isActive)
 	attrs := []style.Attr{
 		style.Width(style.Fill),
 		style.Height(rowHeight),
@@ -265,11 +265,7 @@ func viewFolderSessionRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 		style.Gap(7),
 		style.Radius(8),
 		style.Align(style.Center),
-	}
-	if item.Draft {
-		attrs = append(attrs, style.Background(bg))
-	} else {
-		attrs = append(attrs, style.Hover(style.Background(theme.HoverBg)))
+		style.Hover(style.Background(theme.HoverBg)),
 	}
 	row := ui.Row().Style(attrs...).OnHover(hovered.Set)
 	if item.Indent > 0 || item.Draft {
@@ -407,7 +403,7 @@ func viewInboxSessionCard(ts *theme.ThemeState, st *State, hub *session.Hub, act
 	hovered := ui.NewSignal(false)
 	isActive := func() bool { return st.ActiveSel.Is(s.ID) }
 
-	bg := rowBg(hovered, isActive, item.Draft)
+	bg := rowBg(hovered, isActive)
 	attrs := []style.Attr{
 		style.Width(style.Fill),
 		style.Height(54),
@@ -415,11 +411,7 @@ func viewInboxSessionCard(ts *theme.ThemeState, st *State, hub *session.Hub, act
 		style.Gap(2),
 		style.Justify(style.Center),
 		style.Radius(8),
-	}
-	if item.Draft {
-		attrs = append(attrs, style.Background(bg))
-	} else {
-		attrs = append(attrs, style.Hover(style.Background(theme.HoverBg)))
+		style.Hover(style.Background(theme.HoverBg)),
 	}
 	card := ui.Column().Style(attrs...).OnHover(hovered.Set)
 	if item.Draft {

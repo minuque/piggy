@@ -14,7 +14,6 @@ var (
 	CyanSubtle    = s.LightDark(s.RGBA(8, 145, 178, 0.11), s.RGBA(34, 211, 238, 0.14))
 	SuccessSubtle = s.LightDark(s.RGBA(22, 163, 74, 0.11), s.RGBA(34, 197, 94, 0.15))
 	WarningSolid  = s.LightDark(s.Hex("#B45309"), s.Hex("#F59E0B"))
-	WarningSubtle = s.LightDark(s.RGBA(217, 119, 6, 0.10), s.RGBA(245, 158, 11, 0.14))
 	DangerSolid   = s.LightDark(s.Hex("#DC2626"), s.Hex("#DC2626"))
 	DangerSubtle  = s.LightDark(s.RGBA(220, 38, 38, 0.10), s.RGBA(220, 38, 38, 0.14))
 	BorderSubtle  = s.LightDark(s.Hex("#ECEEF2"), s.Hex("#22252E"))
