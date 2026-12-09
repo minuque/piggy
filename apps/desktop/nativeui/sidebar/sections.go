@@ -25,6 +25,7 @@ type RowItem struct {
 	State          string
 	Draft          bool
 	IsFork         bool
+	HasChildren    bool
 	Indent         int
 	HasNextSibling bool
 	StartedAt      int64
@@ -115,7 +116,7 @@ func makeSessionRow(hub *session.Hub, sess gateway.SessionMetadata, isPinned boo
 	}
 }
 
-func orderFolderWithForks(hub *session.Hub, group []gateway.SessionMetadata) []RowItem {
+func orderFolderWithForks(hub *session.Hub, group []gateway.SessionMetadata, folded []string) []RowItem {
 	inFolder := make(map[string]gateway.SessionMetadata, len(group))
 	for _, sess := range group {
 		inFolder[sess.ID] = sess
@@ -147,8 +148,13 @@ func orderFolderWithForks(hub *session.Hub, group []gateway.SessionMetadata) []R
 	}
 	out := make([]RowItem, 0, len(group))
 	for _, root := range roots {
-		out = append(out, makeSessionRow(hub, root, false))
 		kids := childrenByRoot[root.ID]
+		r := makeSessionRow(hub, root, false)
+		r.HasChildren = len(kids) > 0
+		out = append(out, r)
+		if r.HasChildren && slices.Contains(folded, root.ID) {
+			continue
+		}
 		for i, ch := range kids {
 			r := makeSessionRow(hub, ch, false)
 			r.Indent = 1
@@ -298,13 +304,13 @@ func (s *State) buildFolderRows(hub *session.Hub, pinned, active []gateway.Sessi
 	})
 
 	for _, name := range projects {
-		ordered := orderFolderWithForks(hub, byProject[name])
+		ordered := orderFolderWithForks(hub, byProject[name], s.Folded)
 		collapsed := s.IsCollapsed(name)
 		cwd := projectCwd[name]
 		nextRows = append(nextRows, RowItem{
 			Kind:           "header",
 			Label:          name,
-			Count:          len(ordered),
+			Count:          len(byProject[name]),
 			Cwd:            cwd,
 			Project:        true,
 			HiddenState:    highestState(ordered),

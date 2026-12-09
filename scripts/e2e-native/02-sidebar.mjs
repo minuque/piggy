@@ -65,6 +65,10 @@ export async function runSidebarScenario(binPath) {
         await app.waitForText("设计评审")
         await app.waitForText("主工作会话")
         await app.waitForText("子任务检查")
+        await app.pressKey(`fold:${s1.id}`)
+        await app.waitForNoText("子任务检查")
+        await app.pressKey(`fold:${s1.id}`)
+        await app.waitForText("子任务检查")
 
         await app.pressKey("scope-filter")
         await app.waitForText("按项目筛选")

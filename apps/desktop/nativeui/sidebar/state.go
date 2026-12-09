@@ -27,6 +27,7 @@ type persistedState struct {
 	PinnedIDs  []string `json:"pinnedIds"`
 	Width      float32  `json:"width,omitempty"`
 	Collapsed  []string `json:"collapsed,omitempty"`
+	Folded     []string `json:"foldedSessions,omitempty"`
 	Workspaces []string `json:"workspaces,omitempty"`
 }
 
@@ -40,12 +41,14 @@ type State struct {
 	ProjectFilter     string
 	PinnedIDs         []string
 	Collapsed         []string
+	Folded            []string
 	Workspaces        []string
 	ExpandedFolders   map[string]bool
 	ScopeFilter       map[string]bool
 	ScopeFilterCount  *ui.Signal[int]
 	ScopeRev          *ui.Signal[uint64]
 	CollapsedRev      *ui.Signal[uint64]
+	FoldedRev         *ui.Signal[uint64]
 	ScopeMenuOpen     *ui.Signal[bool]
 	SearchModalOpen   *ui.Signal[bool]
 	SearchModalQuery  *ui.Signal[string]
@@ -94,6 +97,7 @@ func NewState() *State {
 		ScopeFilterCount:  ui.NewSignal(0),
 		ScopeRev:          ui.NewSignal(uint64(0)),
 		CollapsedRev:      ui.NewSignal(uint64(0)),
+		FoldedRev:         ui.NewSignal(uint64(0)),
 		ScopeMenuOpen:     ui.NewSignal(false),
 		SearchModalOpen:   ui.NewSignal(false),
 		SearchModalQuery:  ui.NewSignal(""),
@@ -152,6 +156,7 @@ func (s *State) LoadPersisted() {
 	}
 	s.PinnedIDs = slices.Clone(st.PinnedIDs)
 	s.Collapsed = slices.Clone(st.Collapsed)
+	s.Folded = slices.Clone(st.Folded)
 	s.Workspaces = session.UniqueCleanPaths(st.Workspaces)
 	if st.Width >= MinWidth && st.Width <= MaxWidth {
 		s.Width.Set(st.Width)
@@ -168,6 +173,7 @@ func (s *State) SavePersisted() {
 		PinnedIDs:  s.PinnedIDs,
 		Width:      s.Width.Peek(),
 		Collapsed:  s.Collapsed,
+		Folded:     s.Folded,
 		Workspaces: s.Workspaces,
 	})
 	if err != nil {
@@ -248,6 +254,22 @@ func (s *State) ToggleCollapsed(project string, hub *session.Hub) {
 	s.SavePersisted()
 	s.CollapsedRev.Update(func(v uint64) uint64 { return v + 1 })
 	s.Rebuild(hub)
+}
+
+func (s *State) ToggleFolded(id string, hub *session.Hub) {
+	if idx := slices.Index(s.Folded, id); idx >= 0 {
+		s.Folded = slices.Delete(s.Folded, idx, idx+1)
+	} else {
+		s.Folded = append(s.Folded, id)
+	}
+	s.SavePersisted()
+	s.FoldedRev.Update(func(v uint64) uint64 { return v + 1 })
+	s.Rebuild(hub)
+}
+
+func (s *State) IsFolded(id string) bool {
+	s.FoldedRev.Get()
+	return slices.Contains(s.Folded, id)
 }
 
 func (s *State) ExpandFolder(project string, hub *session.Hub) {

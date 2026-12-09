@@ -282,8 +282,10 @@ func viewFolderSessionRow(st *State, hub *session.Hub, act Actions, item RowItem
 	hovered := ui.NewSignal(false)
 	isActive := func() bool { return st.ActiveSel.Is(s.ID) }
 	leftPad := float32(29)
-	if item.Indent > 0 {
-		leftPad = 45
+	if item.HasChildren {
+		leftPad = 8
+	} else if item.Indent > 0 {
+		leftPad = 41
 	}
 
 	attrs := []style.Attr{
@@ -306,7 +308,7 @@ func viewFolderSessionRow(st *State, hub *session.Hub, act Actions, item RowItem
 			}
 			if item.Indent > 0 {
 				col := style.Palette.TextMuted.Alpha(0.4)
-				x := r.X + 33.5
+				x := r.X + 15.5
 				midY := r.Y + r.H/2
 				rad := float32(5)
 				var curve ui.Path
@@ -329,6 +331,35 @@ func viewFolderSessionRow(st *State, hub *session.Hub, act Actions, item RowItem
 	attachSessionContextMenu(row, st, hub, act, item)
 
 	row.Children(func() {
+		if item.HasChildren {
+			fold := ui.ButtonBase().Key("fold:"+s.ID).Label(func() string {
+				if st.IsFolded(s.ID) {
+					return locales.CommonExpand()
+				}
+				return locales.CommonCollapse()
+			}).Style(
+				style.Width(14),
+				style.Height(rowHeight),
+				style.Padding(0),
+				style.Justify(style.Center),
+				style.Align(style.Center),
+				style.Cursor(style.CursorPointer),
+				style.NoShrink(true),
+			).OnClick(func() {
+				st.ToggleFolded(s.ID, hub)
+			})
+			fold.Children(func() {
+				theme.StaticIconFor(fold, "chevron-right", 13, style.Palette.TextMuted, style.Palette.Text).Style(
+					ui.Animate(shelfChevronTx),
+					style.Dynamic(func() style.Attr {
+						if st.IsFolded(s.ID) {
+							return style.Rotate(0)
+						}
+						return style.Rotate(90)
+					}),
+				)
+			})
+		}
 		ui.Text(item.Title).Style(
 			style.FontSize(13),
 			style.MaxLines(1),
