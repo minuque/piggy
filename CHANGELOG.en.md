@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.2.5
+
+### Added
+
+- The top bar gains a right-side Git changes and read-only file panel, viewable side by side
+- Switch model and thinking level while a reply is generating; the marker lands before the first reply from the new model
+- Search and new conversations now use the command palette, in one place
+- Long pastes fold into a "Pasted N lines" block that expands in the composer; Ctrl+V renders as Markdown
+- Your messages render as Markdown, with file and session references shown as icon links
+- Settings gains a Project folders page: add and remove folders, custom project icons, pinning from both entries
+- In folder mode a parent session folds its subagent sessions, with tree lines aligned to the fold arrow
+- Settings can turn off the rich-text composer
+
+### Improved
+
+- Running tool rows shimmer instead of spinning a ring and flip their text when done; turn status and background tasks shimmer too
+- Sidebar and palette times share one compact format within 3 characters; pinned sessions show project icon, name and time
+- Session rows and inbox cards fade out further with a solid gap; the archive button appears only on hover
+- Composer text is vertically centered, single-line placeholders truncate to width, plain-text pastes parse as Markdown, and height follows the laid-out content
+- The chat column caps at a pixel width, so dragging the sidebar no longer reflows it; window margins and panel gaps are uniformly 6px
+- Sidebar type sizes and margins line up across both modes, hover and selection highlight text without bolding; the top bar reads as a project breadcrumb
+- Dragging the right panel drops the middle divider, and full-screen expansion keeps the left sidebar
+
 ## 0.2.4
 
 ### Added
