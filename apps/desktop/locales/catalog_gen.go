@@ -6358,6 +6358,18 @@ func (msgs Messages) WorkspaceCommits() string {
 	return Catalog.Format(msgs.locale, "workspaceCommits", nil)
 }
 
+// WorkspaceMore says "More options"
+// in the language the app shows.
+func WorkspaceMore() string {
+	return i18n.Say(func(l string) string { return In(l).WorkspaceMore() })
+}
+
+// WorkspaceMore says "More options"
+// in the language of msgs.
+func (msgs Messages) WorkspaceMore() string {
+	return Catalog.Format(msgs.locale, "workspaceMore", nil)
+}
+
 // WorkspaceSplitDiff says "Side-by-side diff"
 // in the language the app shows.
 func WorkspaceSplitDiff() string {

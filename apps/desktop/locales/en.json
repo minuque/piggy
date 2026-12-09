@@ -794,6 +794,7 @@
   "workspaceVsRef": "vs {ref}",
   "workspaceCompareAgainst": "Compare against",
   "workspaceCommits": "Commits",
+  "workspaceMore": "More options",
   "workspaceSplitDiff": "Side-by-side diff",
   "workspaceUnifiedDiff": "Unified diff",
   "workspaceExpandAll": "Expand all files",

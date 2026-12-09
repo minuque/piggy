@@ -83,6 +83,7 @@ export async function runWorkspaceScenario(binPath) {
         await app.waitForText("@README.md")
 
         await app.pressKey("view-files")
+        await app.pressKey("ws-tree-more")
         await app.pressKey("ws-new-file")
         await app.focusKey("ws-create-input")
         await app.type("notes.md")

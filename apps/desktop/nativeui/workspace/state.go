@@ -58,6 +58,7 @@ type State struct {
 	Cwd       *ui.Signal[string]
 
 	ScopeMenuOpen *ui.Signal[bool]
+	TreeMenuOpen  *ui.Signal[bool]
 
 	GitDiff         *ui.Signal[*gateway.GitDiff]
 	GitLoading      *ui.Signal[bool]
@@ -164,6 +165,7 @@ func NewState() *State {
 		TreeWidth:         ui.NewSignal(DefaultTreeWidth),
 		Cwd:               ui.NewSignal(""),
 		ScopeMenuOpen:     ui.NewSignal(false),
+		TreeMenuOpen:      ui.NewSignal(false),
 		GitDiff:           ui.NewSignalFunc((*gateway.GitDiff)(nil), nil),
 		GitLoading:        ui.NewSignal(false),
 		GitBase:           ui.NewSignal(""),

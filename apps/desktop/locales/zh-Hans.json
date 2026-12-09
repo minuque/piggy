@@ -527,6 +527,7 @@
   "workspaceVsRef": "对比 {ref}",
   "workspaceCompareAgainst": "切换对比基准",
   "workspaceCommits": "提交记录",
+  "workspaceMore": "更多选项",
   "workspaceSplitDiff": "双栏对比",
   "workspaceUnifiedDiff": "统一视图",
   "workspaceExpandAll": "展开全部文件",

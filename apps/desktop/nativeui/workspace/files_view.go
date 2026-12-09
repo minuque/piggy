@@ -59,15 +59,7 @@ func viewFilesLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
 					style.MinWidth(0),
 					style.FontSize(ts.FontPx(12.5)),
 				)
-			ui.Toolbar(func() {
-				theme.SmallIconButton("file-plus", locales.WorkspaceNewFile()).Key("ws-new-file").OnClick(func() {
-					st.StartCreateEntry("file")
-				})
-				theme.SmallIconButton("folder-plus", locales.WorkspaceNewFolder()).Key("ws-new-folder").OnClick(func() {
-					st.StartCreateEntry("directory")
-				})
-				theme.SmallIconButton("fold-vertical", locales.WorkspaceCollapseFolders()).Key("ws-collapse-tree").OnClick(st.CollapseFileTree)
-			}).Label(locales.WorkspaceFiles()).Style(style.Gap(0), style.Padding(0), style.NoShrink(true))
+			viewFileTreeMenu(st)
 		})
 		ui.Show(func() bool { return st.FileCreateKind.Get() != "" }, func() {
 			viewCreateEntryRow(ts, st, hub)
@@ -208,6 +200,31 @@ func viewTreeRow(ts *theme.ThemeState, hub *session.Hub, anim *treeAnim, p strin
 		hub.RunUI(func() { shown.Set(true) })
 		ui.Show(shown, func() {
 			inner(ui.Animate(treeRowTx), style.Enter(style.Opacity(0), style.Y(-6)))
+		})
+	})
+}
+
+func viewFileTreeMenu(st *State) {
+	btn := viewHeaderIconBtn("ws-tree-more", "ellipsis-vertical", locales.WorkspaceMore, st.TreeMenuOpen.Get, func() {
+		st.TreeMenuOpen.Set(!st.TreeMenuOpen.Peek())
+	})
+	ui.Popover(btn, st.TreeMenuOpen, func(panel ui.Element) {
+		panel.Style(style.Radius(12), style.Padding(4))
+		ui.Column().Style(style.Width(180), style.Gap(2)).Children(func() {
+			none := func() string { return "" }
+			off := func() bool { return false }
+			viewPopoverRow("ws-new-file", locales.WorkspaceNewFile(), none, off, func() {
+				st.TreeMenuOpen.Set(false)
+				st.StartCreateEntry("file")
+			})
+			viewPopoverRow("ws-new-folder", locales.WorkspaceNewFolder(), none, off, func() {
+				st.TreeMenuOpen.Set(false)
+				st.StartCreateEntry("directory")
+			})
+			viewPopoverRow("ws-collapse-tree", locales.WorkspaceCollapseFolders(), none, off, func() {
+				st.TreeMenuOpen.Set(false)
+				st.CollapseFileTree()
+			})
 		})
 	})
 }
