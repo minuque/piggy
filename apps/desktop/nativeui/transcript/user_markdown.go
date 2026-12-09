@@ -87,7 +87,31 @@ func userPartsMarkdown(parts []session.UserPart) string {
 			link(part.Label, "<"+strings.ReplaceAll(part.URL, ">", "%3E")+">")
 		}
 	}
-	return b.String()
+	return hardLineBreaks(b.String())
+}
+
+func hardLineBreaks(src string) string {
+	lines := strings.Split(src, "\n")
+	fence := ""
+	for i, line := range lines {
+		trimmed := strings.TrimSpace(line)
+		if len(line)-len(strings.TrimLeft(line, " ")) <= 3 && len(trimmed) >= 3 {
+			if mark := trimmed[:3]; fence == "" && (mark == "```" || mark == "~~~") {
+				fence = mark
+				continue
+			} else if fence != "" && strings.Trim(trimmed, fence[:1]) == "" {
+				fence = ""
+				continue
+			}
+		}
+		if fence != "" || i+1 >= len(lines) || trimmed == "" || strings.TrimSpace(lines[i+1]) == "" {
+			continue
+		}
+		if !strings.HasSuffix(line, "  ") && !strings.HasSuffix(line, "\\") {
+			lines[i] = line + "  "
+		}
+	}
+	return strings.Join(lines, "\n")
 }
 
 func (s *State) userMarkdownOptions() markdown.Options {
