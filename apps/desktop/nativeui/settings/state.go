@@ -58,7 +58,8 @@ type State struct {
 	DataRev             *ui.Signal[uint64]
 	Providers           []gateway.ProviderItem
 	DefaultModel        *gateway.DefaultModelView
-	ProviderTest        map[string]string
+	CompactionDefaults  *gateway.CompactionDefaultsView
+	ProvidersUI         *ProvidersUIState
 	Pi                  gateway.PiSettingsPayload
 	Mcp                 gateway.McpScopePayload
 	McpProbes           map[string]gateway.McpProbeItem
@@ -92,7 +93,7 @@ func NewState(prefs gateway.UserPreferences) *State {
 		PiShellPrefixSig:  ui.NewSignal(""),
 		FontsRev:          ui.NewSignal(uint64(0)),
 		DataRev:           ui.NewSignal(uint64(0)),
-		ProviderTest:      make(map[string]string),
+		ProvidersUI:       newProvidersUIState(),
 		McpProbes:         make(map[string]gateway.McpProbeItem),
 		InstructionDrafts: map[string]*ui.Signal[string]{
 			"agents":        ui.NewSignal(""),
@@ -161,8 +162,8 @@ func (s *State) OpenPage(hub *session.Hub) {
 	s.ScopeSearch.Set("")
 	s.IconPopOpen.Set(false)
 	s.Open.Set(true)
-	if s.ProviderTest == nil {
-		s.ProviderTest = make(map[string]string)
+	if s.ProvidersUI == nil {
+		s.ProvidersUI = newProvidersUIState()
 	}
 	if s.McpProbes == nil {
 		s.McpProbes = make(map[string]gateway.McpProbeItem)
@@ -180,8 +181,8 @@ func (s *State) OpenProjectPage(hub *session.Hub, cwd string) {
 	s.ScopeSearch.Set("")
 	s.IconPopOpen.Set(false)
 	s.Open.Set(true)
-	if s.ProviderTest == nil {
-		s.ProviderTest = make(map[string]string)
+	if s.ProvidersUI == nil {
+		s.ProvidersUI = newProvidersUIState()
 	}
 	if s.McpProbes == nil {
 		s.McpProbes = make(map[string]gateway.McpProbeItem)
@@ -283,6 +284,8 @@ func (s *State) LoadTab(hub *session.Hub, tab int) {
 				}
 				s.Providers = resp.Providers
 				s.DefaultModel = resp.DefaultModel
+				s.CompactionDefaults = resp.CompactionDefaults
+				s.ProvidersUI.SyncSelection(resp.Providers)
 				s.bumpData()
 			})
 		case 3:

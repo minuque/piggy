@@ -859,5 +859,122 @@
   "piShellPathDesc": "Executable used for shell tool calls; leave empty for system default",
   "piShellPrefix": "Command prefix",
   "piShellPrefixDesc": "Prepended before every shell command",
-  "commonOpenFile": "Open file"
+  "commonOpenFile": "Open file",
+  "providerSearch": "Search providers",
+  "providerNoMatch": "No providers matching “{query}”",
+  "providerGroupConnected": "Connected",
+  "providerGroupBuiltin": "Built-in",
+  "providerGroupCustom": "Custom",
+  "providerAdd": "Add provider",
+  "providerNew": "New provider",
+  "providerStatusConnected": "Connected",
+  "providerStatusDisconnected": "Not connected",
+  "providerStatusAuthorizing": "Authorizing",
+  "providerSourceApp": "Stored in app",
+  "providerSourceEnv": "Environment",
+  "providerSourceModelsJson": "models.json",
+  "providerConnection": "Connection",
+  "providerAuthMethod": "Auth method",
+  "providerSourceLabel": "Credential source",
+  "providerApiKey": "API Key",
+  "providerOauth": "Subscription (OAuth)",
+  "providerAmbient": "Environment",
+  "providerUseApiKey": "Use API Key",
+  "providerUseOauth": "Use OAuth",
+  "providerEditKey": "Edit API Key",
+  "providerCopyKey": "Copy API Key",
+  "providerKeyCopied": "API Key copied",
+  "providerSaveKey": "Save",
+  "providerSaveAndConnect": "Save and connect",
+  "providerSignIn": "Sign in",
+  "providerLogout": "Log out",
+  "providerLogoutTitle": "Log out of {name}?",
+  "providerLogoutBody": "This deletes the saved credential in piggy, and its models become unavailable.",
+  "providerLoggedOut": "Logged out of {name}",
+  "providerWaitingAuth": "Waiting for browser authorization…",
+  "providerVerifyingKey": "Verifying API Key…",
+  "providerAuthorized": "Authorization complete",
+  "providerOpenAuthPage": "Open authorization page",
+  "providerCopyCode": "Copy code",
+  "providerProceed": "Continue",
+  "providerPasteHint": "Use when remote or SSH environments cannot receive the callback.",
+  "providerLoginInterrupted": "Login stream ended unexpectedly",
+  "providerModelList": "Models",
+  "providerModelCount": "{count}",
+  "@providerModelCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "providerRefreshModels": "Refresh models",
+  "providerSearchModels": "Search models…",
+  "providerTestModel": "Test model",
+  "providerTestModelOk": "{model} ok ({ms}ms)",
+  "@providerTestModelOk": {
+    "placeholders": {
+      "model": {
+        "type": "String"
+      },
+      "ms": {
+        "type": "int"
+      }
+    }
+  },
+  "providerModelEnabled": "Toggle {name}",
+  "providerExpandModel": "Model parameters",
+  "providerReasoningUnsupported": "This model does not support reasoning",
+  "providerMaxTokens": "Max output",
+  "providerMaxTokensPlaceholder": "Model default",
+  "providerContextWindow": "Context window",
+  "providerContextWindowPlaceholder": "Model default",
+  "providerAdvancedParams": "Advanced parameters",
+  "providerCompactionReserve": "Compaction reserve tokens",
+  "providerCompactionKeepRecent": "Compaction keep recent tokens",
+  "providerCompactionDefault": "Default {value}",
+  "@providerCompactionDefault": {
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "providerSamplingParams": "Sampling parameters",
+  "providerAddParam": "Add parameter",
+  "providerParamKey": "Key",
+  "providerParamValue": "Value",
+  "providerRemoveParam": "Remove",
+  "providerInvalidNumbers": "Check numeric fields (positive integers required)",
+  "providerBasicInfo": "Basic info",
+  "providerIdLabel": "Provider ID",
+  "providerDisplayName": "Display name",
+  "providerDisplayNameOptional": "Defaults to Provider ID",
+  "providerBaseUrl": "Base URL",
+  "providerApiType": "API type",
+  "providerKeySet": "Saved, leave empty to keep",
+  "providerAdvanced": "Advanced",
+  "providerThinkingFormat": "Thinking format",
+  "providerThinkingFormatAuto": "Auto (by Base URL)",
+  "providerAuthHeader": "Authorization header",
+  "providerHeaders": "Custom headers",
+  "providerAddHeader": "Add header",
+  "providerHeaderKey": "Header name",
+  "providerHeaderValue": "Value",
+  "providerAddModel": "Add model",
+  "providerNewModel": "New model",
+  "providerModelId": "Model ID",
+  "providerModelDisplayNameOptional": "Defaults to Model ID",
+  "providerCostInput": "Input cost ($/M)",
+  "providerCostOutput": "Output cost ($/M)",
+  "providerImageInput": "Image input",
+  "providerReasoning": "Reasoning",
+  "providerRemoveModel": "Remove model",
+  "providerEdit": "Edit",
+  "providerDelete": "Delete provider",
+  "providerDeleteTitle": "Delete {name}?",
+  "providerDeleteBody": "This removes the provider from models.json and makes its models unavailable.",
+  "providerSaved": "Provider saved",
+  "providerDeleted": "Provider deleted",
+  "providerRequiredFields": "Provider ID and Base URL are required"
 }

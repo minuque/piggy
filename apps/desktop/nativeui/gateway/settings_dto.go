@@ -1,20 +1,57 @@
 package gateway
 
+type ModelCostView struct {
+	Input      float64 `json:"input"`
+	Output     float64 `json:"output"`
+	CacheRead  float64 `json:"cacheRead,omitempty"`
+	CacheWrite float64 `json:"cacheWrite,omitempty"`
+}
+
+type ModelCompactionOverride struct {
+	ReserveTokens    *int `json:"reserveTokens,omitempty"`
+	KeepRecentTokens *int `json:"keepRecentTokens,omitempty"`
+}
+
+type CompactionDefaultsView struct {
+	ReserveTokens    int `json:"reserveTokens"`
+	KeepRecentTokens int `json:"keepRecentTokens"`
+}
+
 type ProviderModelItem struct {
-	ID            string `json:"id"`
-	Name          string `json:"name"`
-	Reasoning     bool   `json:"reasoning"`
-	ContextWindow int    `json:"contextWindow"`
-	Enabled       bool   `json:"enabled"`
+	ID                 string                   `json:"id"`
+	Name               string                   `json:"name"`
+	Input              []string                 `json:"input,omitempty"`
+	Reasoning          bool                     `json:"reasoning"`
+	ContextWindow      int                      `json:"contextWindow"`
+	MaxTokens          int                      `json:"maxTokens,omitempty"`
+	SamplingParams     map[string]any           `json:"samplingParams,omitempty"`
+	ThinkingLevel      string                   `json:"thinkingLevel,omitempty"`
+	CompactionOverride *ModelCompactionOverride `json:"compactionOverride,omitempty"`
+	Cost               *ModelCostView           `json:"cost,omitempty"`
+	Enabled            bool                     `json:"enabled"`
+}
+
+type ProviderCompatView struct {
+	ThinkingFormat string `json:"thinkingFormat,omitempty"`
+}
+
+type ProviderCapabilitiesView struct {
+	APIKey  bool `json:"apiKey"`
+	OAuth   bool `json:"oauth"`
+	Ambient bool `json:"ambient"`
 }
 
 type ProviderItem struct {
-	ID      string `json:"id"`
-	Name    string `json:"name"`
-	Kind    string `json:"kind"`
-	BaseURL string `json:"baseUrl,omitempty"`
-	API     string `json:"api,omitempty"`
-	Status  struct {
+	ID           string                   `json:"id"`
+	Name         string                   `json:"name"`
+	Kind         string                   `json:"kind"`
+	BaseURL      string                   `json:"baseUrl,omitempty"`
+	API          string                   `json:"api,omitempty"`
+	Headers      map[string]string        `json:"headers,omitempty"`
+	AuthHeader   *bool                    `json:"authHeader,omitempty"`
+	Compat       *ProviderCompatView      `json:"compat,omitempty"`
+	Capabilities ProviderCapabilitiesView `json:"capabilities"`
+	Status       struct {
 		Configured bool    `json:"configured"`
 		Source     *string `json:"source"`
 		Hint       *string `json:"hint"`
@@ -23,14 +60,41 @@ type ProviderItem struct {
 }
 
 type ProviderListPayload struct {
-	Providers    []ProviderItem    `json:"providers"`
-	DefaultModel *DefaultModelView `json:"defaultModel"`
+	Providers          []ProviderItem          `json:"providers"`
+	DefaultModel       *DefaultModelView       `json:"defaultModel"`
+	CompactionDefaults *CompactionDefaultsView `json:"compactionDefaults,omitempty"`
 }
 
 type ProviderTestPayload struct {
 	OK        bool   `json:"ok"`
 	LatencyMs int    `json:"latencyMs,omitempty"`
 	Message   string `json:"message,omitempty"`
+}
+
+type LoginPromptOption struct {
+	ID          string `json:"id"`
+	Label       string `json:"label"`
+	Description string `json:"description,omitempty"`
+}
+
+type LoginPrompt struct {
+	ID          string              `json:"id"`
+	Type        string              `json:"type"`
+	Message     string              `json:"message"`
+	Placeholder string              `json:"placeholder,omitempty"`
+	Options     []LoginPromptOption `json:"options,omitempty"`
+}
+
+type LoginEvent struct {
+	Type            string       `json:"type"`
+	Message         string       `json:"message,omitempty"`
+	URL             string       `json:"url,omitempty"`
+	Instructions    string       `json:"instructions,omitempty"`
+	UserCode        string       `json:"userCode,omitempty"`
+	VerificationURI string       `json:"verificationUri,omitempty"`
+	ID              string       `json:"id,omitempty"`
+	Prompt          *LoginPrompt `json:"prompt,omitempty"`
+	Seq             int          `json:"seq"`
 }
 
 type PiSettingsPayload struct {

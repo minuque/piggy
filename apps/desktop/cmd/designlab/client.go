@@ -568,6 +568,8 @@ func (c *labClient) DoJSON(_ context.Context, method, path string, body any, out
 	return nil
 }
 
+func (c *labClient) StreamSSE(context.Context, string, func(string, string)) error { return nil }
+
 func (c *labClient) OnEvent(fn func(gateway.ServerEvent)) {
 	c.mu.Lock()
 	c.handlers = append(c.handlers, fn)

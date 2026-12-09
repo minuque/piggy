@@ -6981,3 +6981,1119 @@ func CommonOpenFile() string {
 func (msgs Messages) CommonOpenFile() string {
 	return Catalog.Format(msgs.locale, "commonOpenFile", nil)
 }
+
+// ProviderSearch says "Search providers"
+// in the language the app shows.
+func ProviderSearch() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderSearch() })
+}
+
+// ProviderSearch says "Search providers"
+// in the language of msgs.
+func (msgs Messages) ProviderSearch() string {
+	return Catalog.Format(msgs.locale, "providerSearch", nil)
+}
+
+// ProviderNoMatch says "No providers matching “{query}”"
+// in the language the app shows.
+func ProviderNoMatch(query string) string {
+	return i18n.Say(func(l string) string { return In(l).ProviderNoMatch(query) })
+}
+
+// ProviderNoMatch says "No providers matching “{query}”"
+// in the language of msgs.
+func (msgs Messages) ProviderNoMatch(query string) string {
+	return Catalog.Format(msgs.locale, "providerNoMatch", map[string]any{"query": query})
+}
+
+// ProviderGroupConnected says "Connected"
+// in the language the app shows.
+func ProviderGroupConnected() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderGroupConnected() })
+}
+
+// ProviderGroupConnected says "Connected"
+// in the language of msgs.
+func (msgs Messages) ProviderGroupConnected() string {
+	return Catalog.Format(msgs.locale, "providerGroupConnected", nil)
+}
+
+// ProviderGroupBuiltin says "Built-in"
+// in the language the app shows.
+func ProviderGroupBuiltin() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderGroupBuiltin() })
+}
+
+// ProviderGroupBuiltin says "Built-in"
+// in the language of msgs.
+func (msgs Messages) ProviderGroupBuiltin() string {
+	return Catalog.Format(msgs.locale, "providerGroupBuiltin", nil)
+}
+
+// ProviderGroupCustom says "Custom"
+// in the language the app shows.
+func ProviderGroupCustom() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderGroupCustom() })
+}
+
+// ProviderGroupCustom says "Custom"
+// in the language of msgs.
+func (msgs Messages) ProviderGroupCustom() string {
+	return Catalog.Format(msgs.locale, "providerGroupCustom", nil)
+}
+
+// ProviderAdd says "Add provider"
+// in the language the app shows.
+func ProviderAdd() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderAdd() })
+}
+
+// ProviderAdd says "Add provider"
+// in the language of msgs.
+func (msgs Messages) ProviderAdd() string {
+	return Catalog.Format(msgs.locale, "providerAdd", nil)
+}
+
+// ProviderNew says "New provider"
+// in the language the app shows.
+func ProviderNew() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderNew() })
+}
+
+// ProviderNew says "New provider"
+// in the language of msgs.
+func (msgs Messages) ProviderNew() string {
+	return Catalog.Format(msgs.locale, "providerNew", nil)
+}
+
+// ProviderStatusConnected says "Connected"
+// in the language the app shows.
+func ProviderStatusConnected() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderStatusConnected() })
+}
+
+// ProviderStatusConnected says "Connected"
+// in the language of msgs.
+func (msgs Messages) ProviderStatusConnected() string {
+	return Catalog.Format(msgs.locale, "providerStatusConnected", nil)
+}
+
+// ProviderStatusDisconnected says "Not connected"
+// in the language the app shows.
+func ProviderStatusDisconnected() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderStatusDisconnected() })
+}
+
+// ProviderStatusDisconnected says "Not connected"
+// in the language of msgs.
+func (msgs Messages) ProviderStatusDisconnected() string {
+	return Catalog.Format(msgs.locale, "providerStatusDisconnected", nil)
+}
+
+// ProviderStatusAuthorizing says "Authorizing"
+// in the language the app shows.
+func ProviderStatusAuthorizing() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderStatusAuthorizing() })
+}
+
+// ProviderStatusAuthorizing says "Authorizing"
+// in the language of msgs.
+func (msgs Messages) ProviderStatusAuthorizing() string {
+	return Catalog.Format(msgs.locale, "providerStatusAuthorizing", nil)
+}
+
+// ProviderSourceApp says "Stored in app"
+// in the language the app shows.
+func ProviderSourceApp() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderSourceApp() })
+}
+
+// ProviderSourceApp says "Stored in app"
+// in the language of msgs.
+func (msgs Messages) ProviderSourceApp() string {
+	return Catalog.Format(msgs.locale, "providerSourceApp", nil)
+}
+
+// ProviderSourceEnv says "Environment"
+// in the language the app shows.
+func ProviderSourceEnv() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderSourceEnv() })
+}
+
+// ProviderSourceEnv says "Environment"
+// in the language of msgs.
+func (msgs Messages) ProviderSourceEnv() string {
+	return Catalog.Format(msgs.locale, "providerSourceEnv", nil)
+}
+
+// ProviderSourceModelsJson says "models.json"
+// in the language the app shows.
+func ProviderSourceModelsJson() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderSourceModelsJson() })
+}
+
+// ProviderSourceModelsJson says "models.json"
+// in the language of msgs.
+func (msgs Messages) ProviderSourceModelsJson() string {
+	return Catalog.Format(msgs.locale, "providerSourceModelsJson", nil)
+}
+
+// ProviderConnection says "Connection"
+// in the language the app shows.
+func ProviderConnection() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderConnection() })
+}
+
+// ProviderConnection says "Connection"
+// in the language of msgs.
+func (msgs Messages) ProviderConnection() string {
+	return Catalog.Format(msgs.locale, "providerConnection", nil)
+}
+
+// ProviderAuthMethod says "Auth method"
+// in the language the app shows.
+func ProviderAuthMethod() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderAuthMethod() })
+}
+
+// ProviderAuthMethod says "Auth method"
+// in the language of msgs.
+func (msgs Messages) ProviderAuthMethod() string {
+	return Catalog.Format(msgs.locale, "providerAuthMethod", nil)
+}
+
+// ProviderSourceLabel says "Credential source"
+// in the language the app shows.
+func ProviderSourceLabel() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderSourceLabel() })
+}
+
+// ProviderSourceLabel says "Credential source"
+// in the language of msgs.
+func (msgs Messages) ProviderSourceLabel() string {
+	return Catalog.Format(msgs.locale, "providerSourceLabel", nil)
+}
+
+// ProviderApiKey says "API Key"
+// in the language the app shows.
+func ProviderApiKey() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderApiKey() })
+}
+
+// ProviderApiKey says "API Key"
+// in the language of msgs.
+func (msgs Messages) ProviderApiKey() string {
+	return Catalog.Format(msgs.locale, "providerApiKey", nil)
+}
+
+// ProviderOauth says "Subscription (OAuth)"
+// in the language the app shows.
+func ProviderOauth() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderOauth() })
+}
+
+// ProviderOauth says "Subscription (OAuth)"
+// in the language of msgs.
+func (msgs Messages) ProviderOauth() string {
+	return Catalog.Format(msgs.locale, "providerOauth", nil)
+}
+
+// ProviderAmbient says "Environment"
+// in the language the app shows.
+func ProviderAmbient() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderAmbient() })
+}
+
+// ProviderAmbient says "Environment"
+// in the language of msgs.
+func (msgs Messages) ProviderAmbient() string {
+	return Catalog.Format(msgs.locale, "providerAmbient", nil)
+}
+
+// ProviderUseApiKey says "Use API Key"
+// in the language the app shows.
+func ProviderUseApiKey() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderUseApiKey() })
+}
+
+// ProviderUseApiKey says "Use API Key"
+// in the language of msgs.
+func (msgs Messages) ProviderUseApiKey() string {
+	return Catalog.Format(msgs.locale, "providerUseApiKey", nil)
+}
+
+// ProviderUseOauth says "Use OAuth"
+// in the language the app shows.
+func ProviderUseOauth() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderUseOauth() })
+}
+
+// ProviderUseOauth says "Use OAuth"
+// in the language of msgs.
+func (msgs Messages) ProviderUseOauth() string {
+	return Catalog.Format(msgs.locale, "providerUseOauth", nil)
+}
+
+// ProviderEditKey says "Edit API Key"
+// in the language the app shows.
+func ProviderEditKey() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderEditKey() })
+}
+
+// ProviderEditKey says "Edit API Key"
+// in the language of msgs.
+func (msgs Messages) ProviderEditKey() string {
+	return Catalog.Format(msgs.locale, "providerEditKey", nil)
+}
+
+// ProviderCopyKey says "Copy API Key"
+// in the language the app shows.
+func ProviderCopyKey() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderCopyKey() })
+}
+
+// ProviderCopyKey says "Copy API Key"
+// in the language of msgs.
+func (msgs Messages) ProviderCopyKey() string {
+	return Catalog.Format(msgs.locale, "providerCopyKey", nil)
+}
+
+// ProviderKeyCopied says "API Key copied"
+// in the language the app shows.
+func ProviderKeyCopied() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderKeyCopied() })
+}
+
+// ProviderKeyCopied says "API Key copied"
+// in the language of msgs.
+func (msgs Messages) ProviderKeyCopied() string {
+	return Catalog.Format(msgs.locale, "providerKeyCopied", nil)
+}
+
+// ProviderSaveKey says "Save"
+// in the language the app shows.
+func ProviderSaveKey() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderSaveKey() })
+}
+
+// ProviderSaveKey says "Save"
+// in the language of msgs.
+func (msgs Messages) ProviderSaveKey() string {
+	return Catalog.Format(msgs.locale, "providerSaveKey", nil)
+}
+
+// ProviderSaveAndConnect says "Save and connect"
+// in the language the app shows.
+func ProviderSaveAndConnect() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderSaveAndConnect() })
+}
+
+// ProviderSaveAndConnect says "Save and connect"
+// in the language of msgs.
+func (msgs Messages) ProviderSaveAndConnect() string {
+	return Catalog.Format(msgs.locale, "providerSaveAndConnect", nil)
+}
+
+// ProviderSignIn says "Sign in"
+// in the language the app shows.
+func ProviderSignIn() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderSignIn() })
+}
+
+// ProviderSignIn says "Sign in"
+// in the language of msgs.
+func (msgs Messages) ProviderSignIn() string {
+	return Catalog.Format(msgs.locale, "providerSignIn", nil)
+}
+
+// ProviderLogout says "Log out"
+// in the language the app shows.
+func ProviderLogout() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderLogout() })
+}
+
+// ProviderLogout says "Log out"
+// in the language of msgs.
+func (msgs Messages) ProviderLogout() string {
+	return Catalog.Format(msgs.locale, "providerLogout", nil)
+}
+
+// ProviderLogoutTitle says "Log out of {name}?"
+// in the language the app shows.
+func ProviderLogoutTitle(name string) string {
+	return i18n.Say(func(l string) string { return In(l).ProviderLogoutTitle(name) })
+}
+
+// ProviderLogoutTitle says "Log out of {name}?"
+// in the language of msgs.
+func (msgs Messages) ProviderLogoutTitle(name string) string {
+	return Catalog.Format(msgs.locale, "providerLogoutTitle", map[string]any{"name": name})
+}
+
+// ProviderLogoutBody says "This deletes the saved credential in piggy, and its models become unavailable."
+// in the language the app shows.
+func ProviderLogoutBody() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderLogoutBody() })
+}
+
+// ProviderLogoutBody says "This deletes the saved credential in piggy, and its models become unavailable."
+// in the language of msgs.
+func (msgs Messages) ProviderLogoutBody() string {
+	return Catalog.Format(msgs.locale, "providerLogoutBody", nil)
+}
+
+// ProviderLoggedOut says "Logged out of {name}"
+// in the language the app shows.
+func ProviderLoggedOut(name string) string {
+	return i18n.Say(func(l string) string { return In(l).ProviderLoggedOut(name) })
+}
+
+// ProviderLoggedOut says "Logged out of {name}"
+// in the language of msgs.
+func (msgs Messages) ProviderLoggedOut(name string) string {
+	return Catalog.Format(msgs.locale, "providerLoggedOut", map[string]any{"name": name})
+}
+
+// ProviderWaitingAuth says "Waiting for browser authorization…"
+// in the language the app shows.
+func ProviderWaitingAuth() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderWaitingAuth() })
+}
+
+// ProviderWaitingAuth says "Waiting for browser authorization…"
+// in the language of msgs.
+func (msgs Messages) ProviderWaitingAuth() string {
+	return Catalog.Format(msgs.locale, "providerWaitingAuth", nil)
+}
+
+// ProviderVerifyingKey says "Verifying API Key…"
+// in the language the app shows.
+func ProviderVerifyingKey() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderVerifyingKey() })
+}
+
+// ProviderVerifyingKey says "Verifying API Key…"
+// in the language of msgs.
+func (msgs Messages) ProviderVerifyingKey() string {
+	return Catalog.Format(msgs.locale, "providerVerifyingKey", nil)
+}
+
+// ProviderAuthorized says "Authorization complete"
+// in the language the app shows.
+func ProviderAuthorized() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderAuthorized() })
+}
+
+// ProviderAuthorized says "Authorization complete"
+// in the language of msgs.
+func (msgs Messages) ProviderAuthorized() string {
+	return Catalog.Format(msgs.locale, "providerAuthorized", nil)
+}
+
+// ProviderOpenAuthPage says "Open authorization page"
+// in the language the app shows.
+func ProviderOpenAuthPage() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderOpenAuthPage() })
+}
+
+// ProviderOpenAuthPage says "Open authorization page"
+// in the language of msgs.
+func (msgs Messages) ProviderOpenAuthPage() string {
+	return Catalog.Format(msgs.locale, "providerOpenAuthPage", nil)
+}
+
+// ProviderCopyCode says "Copy code"
+// in the language the app shows.
+func ProviderCopyCode() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderCopyCode() })
+}
+
+// ProviderCopyCode says "Copy code"
+// in the language of msgs.
+func (msgs Messages) ProviderCopyCode() string {
+	return Catalog.Format(msgs.locale, "providerCopyCode", nil)
+}
+
+// ProviderProceed says "Continue"
+// in the language the app shows.
+func ProviderProceed() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderProceed() })
+}
+
+// ProviderProceed says "Continue"
+// in the language of msgs.
+func (msgs Messages) ProviderProceed() string {
+	return Catalog.Format(msgs.locale, "providerProceed", nil)
+}
+
+// ProviderPasteHint says "Use when remote or SSH environments cannot receive the callback."
+// in the language the app shows.
+func ProviderPasteHint() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderPasteHint() })
+}
+
+// ProviderPasteHint says "Use when remote or SSH environments cannot receive the callback."
+// in the language of msgs.
+func (msgs Messages) ProviderPasteHint() string {
+	return Catalog.Format(msgs.locale, "providerPasteHint", nil)
+}
+
+// ProviderLoginInterrupted says "Login stream ended unexpectedly"
+// in the language the app shows.
+func ProviderLoginInterrupted() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderLoginInterrupted() })
+}
+
+// ProviderLoginInterrupted says "Login stream ended unexpectedly"
+// in the language of msgs.
+func (msgs Messages) ProviderLoginInterrupted() string {
+	return Catalog.Format(msgs.locale, "providerLoginInterrupted", nil)
+}
+
+// ProviderModelList says "Models"
+// in the language the app shows.
+func ProviderModelList() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderModelList() })
+}
+
+// ProviderModelList says "Models"
+// in the language of msgs.
+func (msgs Messages) ProviderModelList() string {
+	return Catalog.Format(msgs.locale, "providerModelList", nil)
+}
+
+// ProviderModelCount says "{count}"
+// in the language the app shows.
+func ProviderModelCount(count int) string {
+	return i18n.Say(func(l string) string { return In(l).ProviderModelCount(count) })
+}
+
+// ProviderModelCount says "{count}"
+// in the language of msgs.
+func (msgs Messages) ProviderModelCount(count int) string {
+	return Catalog.Format(msgs.locale, "providerModelCount", map[string]any{"count": count})
+}
+
+// ProviderRefreshModels says "Refresh models"
+// in the language the app shows.
+func ProviderRefreshModels() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderRefreshModels() })
+}
+
+// ProviderRefreshModels says "Refresh models"
+// in the language of msgs.
+func (msgs Messages) ProviderRefreshModels() string {
+	return Catalog.Format(msgs.locale, "providerRefreshModels", nil)
+}
+
+// ProviderSearchModels says "Search models…"
+// in the language the app shows.
+func ProviderSearchModels() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderSearchModels() })
+}
+
+// ProviderSearchModels says "Search models…"
+// in the language of msgs.
+func (msgs Messages) ProviderSearchModels() string {
+	return Catalog.Format(msgs.locale, "providerSearchModels", nil)
+}
+
+// ProviderTestModel says "Test model"
+// in the language the app shows.
+func ProviderTestModel() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderTestModel() })
+}
+
+// ProviderTestModel says "Test model"
+// in the language of msgs.
+func (msgs Messages) ProviderTestModel() string {
+	return Catalog.Format(msgs.locale, "providerTestModel", nil)
+}
+
+// ProviderTestModelOk says "{model} ok ({ms}ms)"
+// in the language the app shows.
+func ProviderTestModelOk(model string, ms int) string {
+	return i18n.Say(func(l string) string { return In(l).ProviderTestModelOk(model, ms) })
+}
+
+// ProviderTestModelOk says "{model} ok ({ms}ms)"
+// in the language of msgs.
+func (msgs Messages) ProviderTestModelOk(model string, ms int) string {
+	return Catalog.Format(msgs.locale, "providerTestModelOk", map[string]any{"model": model, "ms": ms})
+}
+
+// ProviderModelEnabled says "Toggle {name}"
+// in the language the app shows.
+func ProviderModelEnabled(name string) string {
+	return i18n.Say(func(l string) string { return In(l).ProviderModelEnabled(name) })
+}
+
+// ProviderModelEnabled says "Toggle {name}"
+// in the language of msgs.
+func (msgs Messages) ProviderModelEnabled(name string) string {
+	return Catalog.Format(msgs.locale, "providerModelEnabled", map[string]any{"name": name})
+}
+
+// ProviderExpandModel says "Model parameters"
+// in the language the app shows.
+func ProviderExpandModel() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderExpandModel() })
+}
+
+// ProviderExpandModel says "Model parameters"
+// in the language of msgs.
+func (msgs Messages) ProviderExpandModel() string {
+	return Catalog.Format(msgs.locale, "providerExpandModel", nil)
+}
+
+// ProviderReasoningUnsupported says "This model does not support reasoning"
+// in the language the app shows.
+func ProviderReasoningUnsupported() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderReasoningUnsupported() })
+}
+
+// ProviderReasoningUnsupported says "This model does not support reasoning"
+// in the language of msgs.
+func (msgs Messages) ProviderReasoningUnsupported() string {
+	return Catalog.Format(msgs.locale, "providerReasoningUnsupported", nil)
+}
+
+// ProviderMaxTokens says "Max output"
+// in the language the app shows.
+func ProviderMaxTokens() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderMaxTokens() })
+}
+
+// ProviderMaxTokens says "Max output"
+// in the language of msgs.
+func (msgs Messages) ProviderMaxTokens() string {
+	return Catalog.Format(msgs.locale, "providerMaxTokens", nil)
+}
+
+// ProviderMaxTokensPlaceholder says "Model default"
+// in the language the app shows.
+func ProviderMaxTokensPlaceholder() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderMaxTokensPlaceholder() })
+}
+
+// ProviderMaxTokensPlaceholder says "Model default"
+// in the language of msgs.
+func (msgs Messages) ProviderMaxTokensPlaceholder() string {
+	return Catalog.Format(msgs.locale, "providerMaxTokensPlaceholder", nil)
+}
+
+// ProviderContextWindow says "Context window"
+// in the language the app shows.
+func ProviderContextWindow() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderContextWindow() })
+}
+
+// ProviderContextWindow says "Context window"
+// in the language of msgs.
+func (msgs Messages) ProviderContextWindow() string {
+	return Catalog.Format(msgs.locale, "providerContextWindow", nil)
+}
+
+// ProviderContextWindowPlaceholder says "Model default"
+// in the language the app shows.
+func ProviderContextWindowPlaceholder() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderContextWindowPlaceholder() })
+}
+
+// ProviderContextWindowPlaceholder says "Model default"
+// in the language of msgs.
+func (msgs Messages) ProviderContextWindowPlaceholder() string {
+	return Catalog.Format(msgs.locale, "providerContextWindowPlaceholder", nil)
+}
+
+// ProviderAdvancedParams says "Advanced parameters"
+// in the language the app shows.
+func ProviderAdvancedParams() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderAdvancedParams() })
+}
+
+// ProviderAdvancedParams says "Advanced parameters"
+// in the language of msgs.
+func (msgs Messages) ProviderAdvancedParams() string {
+	return Catalog.Format(msgs.locale, "providerAdvancedParams", nil)
+}
+
+// ProviderCompactionReserve says "Compaction reserve tokens"
+// in the language the app shows.
+func ProviderCompactionReserve() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderCompactionReserve() })
+}
+
+// ProviderCompactionReserve says "Compaction reserve tokens"
+// in the language of msgs.
+func (msgs Messages) ProviderCompactionReserve() string {
+	return Catalog.Format(msgs.locale, "providerCompactionReserve", nil)
+}
+
+// ProviderCompactionKeepRecent says "Compaction keep recent tokens"
+// in the language the app shows.
+func ProviderCompactionKeepRecent() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderCompactionKeepRecent() })
+}
+
+// ProviderCompactionKeepRecent says "Compaction keep recent tokens"
+// in the language of msgs.
+func (msgs Messages) ProviderCompactionKeepRecent() string {
+	return Catalog.Format(msgs.locale, "providerCompactionKeepRecent", nil)
+}
+
+// ProviderCompactionDefault says "Default {value}"
+// in the language the app shows.
+func ProviderCompactionDefault(value int) string {
+	return i18n.Say(func(l string) string { return In(l).ProviderCompactionDefault(value) })
+}
+
+// ProviderCompactionDefault says "Default {value}"
+// in the language of msgs.
+func (msgs Messages) ProviderCompactionDefault(value int) string {
+	return Catalog.Format(msgs.locale, "providerCompactionDefault", map[string]any{"value": value})
+}
+
+// ProviderSamplingParams says "Sampling parameters"
+// in the language the app shows.
+func ProviderSamplingParams() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderSamplingParams() })
+}
+
+// ProviderSamplingParams says "Sampling parameters"
+// in the language of msgs.
+func (msgs Messages) ProviderSamplingParams() string {
+	return Catalog.Format(msgs.locale, "providerSamplingParams", nil)
+}
+
+// ProviderAddParam says "Add parameter"
+// in the language the app shows.
+func ProviderAddParam() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderAddParam() })
+}
+
+// ProviderAddParam says "Add parameter"
+// in the language of msgs.
+func (msgs Messages) ProviderAddParam() string {
+	return Catalog.Format(msgs.locale, "providerAddParam", nil)
+}
+
+// ProviderParamKey says "Key"
+// in the language the app shows.
+func ProviderParamKey() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderParamKey() })
+}
+
+// ProviderParamKey says "Key"
+// in the language of msgs.
+func (msgs Messages) ProviderParamKey() string {
+	return Catalog.Format(msgs.locale, "providerParamKey", nil)
+}
+
+// ProviderParamValue says "Value"
+// in the language the app shows.
+func ProviderParamValue() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderParamValue() })
+}
+
+// ProviderParamValue says "Value"
+// in the language of msgs.
+func (msgs Messages) ProviderParamValue() string {
+	return Catalog.Format(msgs.locale, "providerParamValue", nil)
+}
+
+// ProviderRemoveParam says "Remove"
+// in the language the app shows.
+func ProviderRemoveParam() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderRemoveParam() })
+}
+
+// ProviderRemoveParam says "Remove"
+// in the language of msgs.
+func (msgs Messages) ProviderRemoveParam() string {
+	return Catalog.Format(msgs.locale, "providerRemoveParam", nil)
+}
+
+// ProviderInvalidNumbers says "Check numeric fields (positive integers required)"
+// in the language the app shows.
+func ProviderInvalidNumbers() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderInvalidNumbers() })
+}
+
+// ProviderInvalidNumbers says "Check numeric fields (positive integers required)"
+// in the language of msgs.
+func (msgs Messages) ProviderInvalidNumbers() string {
+	return Catalog.Format(msgs.locale, "providerInvalidNumbers", nil)
+}
+
+// ProviderBasicInfo says "Basic info"
+// in the language the app shows.
+func ProviderBasicInfo() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderBasicInfo() })
+}
+
+// ProviderBasicInfo says "Basic info"
+// in the language of msgs.
+func (msgs Messages) ProviderBasicInfo() string {
+	return Catalog.Format(msgs.locale, "providerBasicInfo", nil)
+}
+
+// ProviderIdLabel says "Provider ID"
+// in the language the app shows.
+func ProviderIdLabel() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderIdLabel() })
+}
+
+// ProviderIdLabel says "Provider ID"
+// in the language of msgs.
+func (msgs Messages) ProviderIdLabel() string {
+	return Catalog.Format(msgs.locale, "providerIdLabel", nil)
+}
+
+// ProviderDisplayName says "Display name"
+// in the language the app shows.
+func ProviderDisplayName() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderDisplayName() })
+}
+
+// ProviderDisplayName says "Display name"
+// in the language of msgs.
+func (msgs Messages) ProviderDisplayName() string {
+	return Catalog.Format(msgs.locale, "providerDisplayName", nil)
+}
+
+// ProviderDisplayNameOptional says "Defaults to Provider ID"
+// in the language the app shows.
+func ProviderDisplayNameOptional() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderDisplayNameOptional() })
+}
+
+// ProviderDisplayNameOptional says "Defaults to Provider ID"
+// in the language of msgs.
+func (msgs Messages) ProviderDisplayNameOptional() string {
+	return Catalog.Format(msgs.locale, "providerDisplayNameOptional", nil)
+}
+
+// ProviderBaseUrl says "Base URL"
+// in the language the app shows.
+func ProviderBaseUrl() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderBaseUrl() })
+}
+
+// ProviderBaseUrl says "Base URL"
+// in the language of msgs.
+func (msgs Messages) ProviderBaseUrl() string {
+	return Catalog.Format(msgs.locale, "providerBaseUrl", nil)
+}
+
+// ProviderApiType says "API type"
+// in the language the app shows.
+func ProviderApiType() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderApiType() })
+}
+
+// ProviderApiType says "API type"
+// in the language of msgs.
+func (msgs Messages) ProviderApiType() string {
+	return Catalog.Format(msgs.locale, "providerApiType", nil)
+}
+
+// ProviderKeySet says "Saved, leave empty to keep"
+// in the language the app shows.
+func ProviderKeySet() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderKeySet() })
+}
+
+// ProviderKeySet says "Saved, leave empty to keep"
+// in the language of msgs.
+func (msgs Messages) ProviderKeySet() string {
+	return Catalog.Format(msgs.locale, "providerKeySet", nil)
+}
+
+// ProviderAdvanced says "Advanced"
+// in the language the app shows.
+func ProviderAdvanced() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderAdvanced() })
+}
+
+// ProviderAdvanced says "Advanced"
+// in the language of msgs.
+func (msgs Messages) ProviderAdvanced() string {
+	return Catalog.Format(msgs.locale, "providerAdvanced", nil)
+}
+
+// ProviderThinkingFormat says "Thinking format"
+// in the language the app shows.
+func ProviderThinkingFormat() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderThinkingFormat() })
+}
+
+// ProviderThinkingFormat says "Thinking format"
+// in the language of msgs.
+func (msgs Messages) ProviderThinkingFormat() string {
+	return Catalog.Format(msgs.locale, "providerThinkingFormat", nil)
+}
+
+// ProviderThinkingFormatAuto says "Auto (by Base URL)"
+// in the language the app shows.
+func ProviderThinkingFormatAuto() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderThinkingFormatAuto() })
+}
+
+// ProviderThinkingFormatAuto says "Auto (by Base URL)"
+// in the language of msgs.
+func (msgs Messages) ProviderThinkingFormatAuto() string {
+	return Catalog.Format(msgs.locale, "providerThinkingFormatAuto", nil)
+}
+
+// ProviderAuthHeader says "Authorization header"
+// in the language the app shows.
+func ProviderAuthHeader() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderAuthHeader() })
+}
+
+// ProviderAuthHeader says "Authorization header"
+// in the language of msgs.
+func (msgs Messages) ProviderAuthHeader() string {
+	return Catalog.Format(msgs.locale, "providerAuthHeader", nil)
+}
+
+// ProviderHeaders says "Custom headers"
+// in the language the app shows.
+func ProviderHeaders() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderHeaders() })
+}
+
+// ProviderHeaders says "Custom headers"
+// in the language of msgs.
+func (msgs Messages) ProviderHeaders() string {
+	return Catalog.Format(msgs.locale, "providerHeaders", nil)
+}
+
+// ProviderAddHeader says "Add header"
+// in the language the app shows.
+func ProviderAddHeader() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderAddHeader() })
+}
+
+// ProviderAddHeader says "Add header"
+// in the language of msgs.
+func (msgs Messages) ProviderAddHeader() string {
+	return Catalog.Format(msgs.locale, "providerAddHeader", nil)
+}
+
+// ProviderHeaderKey says "Header name"
+// in the language the app shows.
+func ProviderHeaderKey() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderHeaderKey() })
+}
+
+// ProviderHeaderKey says "Header name"
+// in the language of msgs.
+func (msgs Messages) ProviderHeaderKey() string {
+	return Catalog.Format(msgs.locale, "providerHeaderKey", nil)
+}
+
+// ProviderHeaderValue says "Value"
+// in the language the app shows.
+func ProviderHeaderValue() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderHeaderValue() })
+}
+
+// ProviderHeaderValue says "Value"
+// in the language of msgs.
+func (msgs Messages) ProviderHeaderValue() string {
+	return Catalog.Format(msgs.locale, "providerHeaderValue", nil)
+}
+
+// ProviderAddModel says "Add model"
+// in the language the app shows.
+func ProviderAddModel() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderAddModel() })
+}
+
+// ProviderAddModel says "Add model"
+// in the language of msgs.
+func (msgs Messages) ProviderAddModel() string {
+	return Catalog.Format(msgs.locale, "providerAddModel", nil)
+}
+
+// ProviderNewModel says "New model"
+// in the language the app shows.
+func ProviderNewModel() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderNewModel() })
+}
+
+// ProviderNewModel says "New model"
+// in the language of msgs.
+func (msgs Messages) ProviderNewModel() string {
+	return Catalog.Format(msgs.locale, "providerNewModel", nil)
+}
+
+// ProviderModelId says "Model ID"
+// in the language the app shows.
+func ProviderModelId() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderModelId() })
+}
+
+// ProviderModelId says "Model ID"
+// in the language of msgs.
+func (msgs Messages) ProviderModelId() string {
+	return Catalog.Format(msgs.locale, "providerModelId", nil)
+}
+
+// ProviderModelDisplayNameOptional says "Defaults to Model ID"
+// in the language the app shows.
+func ProviderModelDisplayNameOptional() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderModelDisplayNameOptional() })
+}
+
+// ProviderModelDisplayNameOptional says "Defaults to Model ID"
+// in the language of msgs.
+func (msgs Messages) ProviderModelDisplayNameOptional() string {
+	return Catalog.Format(msgs.locale, "providerModelDisplayNameOptional", nil)
+}
+
+// ProviderCostInput says "Input cost ($/M)"
+// in the language the app shows.
+func ProviderCostInput() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderCostInput() })
+}
+
+// ProviderCostInput says "Input cost ($/M)"
+// in the language of msgs.
+func (msgs Messages) ProviderCostInput() string {
+	return Catalog.Format(msgs.locale, "providerCostInput", nil)
+}
+
+// ProviderCostOutput says "Output cost ($/M)"
+// in the language the app shows.
+func ProviderCostOutput() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderCostOutput() })
+}
+
+// ProviderCostOutput says "Output cost ($/M)"
+// in the language of msgs.
+func (msgs Messages) ProviderCostOutput() string {
+	return Catalog.Format(msgs.locale, "providerCostOutput", nil)
+}
+
+// ProviderImageInput says "Image input"
+// in the language the app shows.
+func ProviderImageInput() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderImageInput() })
+}
+
+// ProviderImageInput says "Image input"
+// in the language of msgs.
+func (msgs Messages) ProviderImageInput() string {
+	return Catalog.Format(msgs.locale, "providerImageInput", nil)
+}
+
+// ProviderReasoning says "Reasoning"
+// in the language the app shows.
+func ProviderReasoning() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderReasoning() })
+}
+
+// ProviderReasoning says "Reasoning"
+// in the language of msgs.
+func (msgs Messages) ProviderReasoning() string {
+	return Catalog.Format(msgs.locale, "providerReasoning", nil)
+}
+
+// ProviderRemoveModel says "Remove model"
+// in the language the app shows.
+func ProviderRemoveModel() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderRemoveModel() })
+}
+
+// ProviderRemoveModel says "Remove model"
+// in the language of msgs.
+func (msgs Messages) ProviderRemoveModel() string {
+	return Catalog.Format(msgs.locale, "providerRemoveModel", nil)
+}
+
+// ProviderEdit says "Edit"
+// in the language the app shows.
+func ProviderEdit() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderEdit() })
+}
+
+// ProviderEdit says "Edit"
+// in the language of msgs.
+func (msgs Messages) ProviderEdit() string {
+	return Catalog.Format(msgs.locale, "providerEdit", nil)
+}
+
+// ProviderDelete says "Delete provider"
+// in the language the app shows.
+func ProviderDelete() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderDelete() })
+}
+
+// ProviderDelete says "Delete provider"
+// in the language of msgs.
+func (msgs Messages) ProviderDelete() string {
+	return Catalog.Format(msgs.locale, "providerDelete", nil)
+}
+
+// ProviderDeleteTitle says "Delete {name}?"
+// in the language the app shows.
+func ProviderDeleteTitle(name string) string {
+	return i18n.Say(func(l string) string { return In(l).ProviderDeleteTitle(name) })
+}
+
+// ProviderDeleteTitle says "Delete {name}?"
+// in the language of msgs.
+func (msgs Messages) ProviderDeleteTitle(name string) string {
+	return Catalog.Format(msgs.locale, "providerDeleteTitle", map[string]any{"name": name})
+}
+
+// ProviderDeleteBody says "This removes the provider from models.json and makes its models unavailable."
+// in the language the app shows.
+func ProviderDeleteBody() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderDeleteBody() })
+}
+
+// ProviderDeleteBody says "This removes the provider from models.json and makes its models unavailable."
+// in the language of msgs.
+func (msgs Messages) ProviderDeleteBody() string {
+	return Catalog.Format(msgs.locale, "providerDeleteBody", nil)
+}
+
+// ProviderSaved says "Provider saved"
+// in the language the app shows.
+func ProviderSaved() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderSaved() })
+}
+
+// ProviderSaved says "Provider saved"
+// in the language of msgs.
+func (msgs Messages) ProviderSaved() string {
+	return Catalog.Format(msgs.locale, "providerSaved", nil)
+}
+
+// ProviderDeleted says "Provider deleted"
+// in the language the app shows.
+func ProviderDeleted() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderDeleted() })
+}
+
+// ProviderDeleted says "Provider deleted"
+// in the language of msgs.
+func (msgs Messages) ProviderDeleted() string {
+	return Catalog.Format(msgs.locale, "providerDeleted", nil)
+}
+
+// ProviderRequiredFields says "Provider ID and Base URL are required"
+// in the language the app shows.
+func ProviderRequiredFields() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderRequiredFields() })
+}
+
+// ProviderRequiredFields says "Provider ID and Base URL are required"
+// in the language of msgs.
+func (msgs Messages) ProviderRequiredFields() string {
+	return Catalog.Format(msgs.locale, "providerRequiredFields", nil)
+}

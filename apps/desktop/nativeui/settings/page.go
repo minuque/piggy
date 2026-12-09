@@ -68,6 +68,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 		})
 	})
 	viewProjectDeleteConfirm(st, hub, act)
+	viewProviderConfirms(st, hub)
 }
 
 func viewNav(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
@@ -187,6 +188,7 @@ func viewPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 						})
 					})
 					theme.IconButton("x", locales.CommonClose()).Key("settings-close").OnClick(func() {
+						resetProviderLogin(st, hub)
 						st.Open.Set(false)
 					})
 				}).Label(locales.SettingsActions()).Style(s.Padding(0), s.Gap(2), s.NoShrink(true))
@@ -194,6 +196,16 @@ func viewPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 			ui.Divider()
 
 			ui.DynamicOn(st.Tab.Get, func(tab int) {
+				if tab == 2 {
+					ui.Column().Key("settings-providers-pane").Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Padding(16, 20, 16, 20), s.Gap(12)).Children(func() {
+						ui.Show(st.Loading, func() {
+							ui.Text(locales.SettingsLoading()).Style(s.FontSize(func() float32 { return ts.FontPx(13.5) }), s.TextColor(s.Palette.TextMuted))
+						}, func() {
+							viewProviders(ts, st, hub, act)
+						})
+					})
+					return
+				}
 				ui.ScrollView().Key(fmt.Sprintf("settings-scroll:%d", tab)).Style(s.Grow(1), s.Width(s.Fill)).Children(func() {
 					ui.Column().Style(s.Width(s.Fill), s.Padding(20, 28, 32, 28), s.Gap(20)).Children(func() {
 						if isScopedTab(tab) {
@@ -207,8 +219,6 @@ func viewPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 								viewGeneral(st, hub, act)
 							case 1:
 								viewAppearance(ts, st, hub, act)
-							case 2:
-								viewProviders(st, hub)
 							case 3:
 								viewPi(st, hub, act)
 							case 4:

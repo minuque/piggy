@@ -51,6 +51,8 @@ var vendorNames = map[string]string{
 	"ollama":      "Ollama",
 	"ant-ling":    "Ant Ling",
 	"baseten":     "Baseten",
+	"meta":        "Meta",
+	"cohere":      "Cohere",
 }
 
 var vendorAliases = map[string]string{
@@ -71,6 +73,16 @@ var vendorAliases = map[string]string{
 	"claudecode":             "anthropic",
 	"opencode":               "anthropic",
 	"opencode-go":            "opencode",
+	"x-ai":                   "xai",
+	"deepseek-ai":            "deepseek",
+	"meta-llama":             "meta",
+	"mistralai":              "mistral",
+	"minimaxai":              "minimax",
+	"z-ai":                   "zhipu",
+	"coherelabs":             "cohere",
+	"alibaba":                "qwen",
+	"moonshotai":             "kimi",
+	"google-gemini":          "gemini",
 }
 
 var vendorSpecs = map[string]vendorSpec{
@@ -106,6 +118,8 @@ var vendorSpecs = map[string]vendorSpec{
 	"ollama":      {file: "ollama.svg", tinted: true},
 	"ant-ling":    {file: "antgroup-color.svg", tinted: false},
 	"baseten":     {file: "baseten.svg", tinted: true},
+	"meta":        {file: "meta-color.svg", tinted: false},
+	"cohere":      {file: "cohere-color.svg", tinted: false},
 }
 
 type parsedVendor struct {
@@ -155,8 +169,111 @@ func vendorFamily(id string) string {
 		return "gemini"
 	case strings.HasPrefix(key, "google"):
 		return "google"
+	case strings.HasPrefix(key, "meta"):
+		return "meta"
+	case strings.HasPrefix(key, "cohere"):
+		return "cohere"
 	}
 	return key
+}
+
+func modelVendorFamily(modelID string) string {
+	key := strings.ToLower(strings.TrimSpace(modelID))
+	key = strings.TrimPrefix(key, "~")
+	if key == "" {
+		return ""
+	}
+	for _, prefix := range []string{"@cf/", "accounts/fireworks/models/"} {
+		key = strings.TrimPrefix(key, prefix)
+	}
+	if slash := strings.IndexByte(key, '/'); slash > 0 {
+		ns := key[:slash]
+		fam := vendorFamily(ns)
+		if _, ok := vendorSpecs[fam]; ok {
+			return fam
+		}
+	}
+	name := key
+	if slash := strings.LastIndexByte(name, '/'); slash >= 0 {
+		name = name[slash+1:]
+	}
+	for _, region := range []string{"us.", "eu.", "apac.", "global."} {
+		name = strings.TrimPrefix(name, region)
+	}
+	if dot := strings.IndexByte(name, '.'); dot > 0 {
+		prefix := name[:dot]
+		if prefix == "amazon" {
+			return "bedrock"
+		}
+		if fam := vendorFamily(prefix); fam != prefix {
+			if _, ok := vendorSpecs[fam]; ok {
+				return fam
+			}
+		} else if _, ok := vendorSpecs[prefix]; ok {
+			return prefix
+		}
+	}
+	switch {
+	case strings.HasPrefix(name, "claude"):
+		return "anthropic"
+	case strings.HasPrefix(name, "gpt"),
+		strings.HasPrefix(name, "chatgpt"),
+		strings.HasPrefix(name, "codex"),
+		matchesOpenAIOReasoning(name):
+		return "openai"
+	case strings.HasPrefix(name, "gemini"):
+		return "gemini"
+	case strings.HasPrefix(name, "gemma"), strings.HasPrefix(name, "deep-research"):
+		return "google"
+	case strings.HasPrefix(name, "deepseek"):
+		return "deepseek"
+	case strings.HasPrefix(name, "qwen"), strings.HasPrefix(name, "qwq"):
+		return "qwen"
+	case strings.HasPrefix(name, "glm"), strings.HasPrefix(name, "chatglm"):
+		return "zhipu"
+	case strings.HasPrefix(name, "kimi"), strings.HasPrefix(name, "moonshot"):
+		return "kimi"
+	case strings.HasPrefix(name, "minimax"):
+		return "minimax"
+	case strings.HasPrefix(name, "grok"):
+		return "xai"
+	case strings.HasPrefix(name, "mistral"),
+		strings.HasPrefix(name, "mixtral"),
+		strings.HasPrefix(name, "codestral"),
+		strings.HasPrefix(name, "devstral"),
+		strings.HasPrefix(name, "pixtral"),
+		strings.HasPrefix(name, "ministral"),
+		strings.HasPrefix(name, "magistral"):
+		return "mistral"
+	case strings.HasPrefix(name, "llama"), strings.HasPrefix(name, "muse-"):
+		return "meta"
+	case strings.HasPrefix(name, "mimo"):
+		return "xiaomi"
+	case strings.HasPrefix(name, "nova"), strings.HasPrefix(name, "titan"):
+		return "bedrock"
+	case strings.HasPrefix(name, "ling-"), strings.HasPrefix(name, "ring-"), strings.HasPrefix(name, "bailing"):
+		return "ant-ling"
+	case strings.HasPrefix(name, "command"):
+		return "cohere"
+	}
+	return ""
+}
+
+func matchesOpenAIOReasoning(name string) bool {
+	if len(name) < 2 || name[0] != 'o' {
+		return false
+	}
+	if name[1] != '1' && name[1] != '3' && name[1] != '4' {
+		return false
+	}
+	return len(name) == 2 || name[2] == '-' || name[2] == '.'
+}
+
+func ModelLogo(provider, modelID string, size float32) ui.Element {
+	if fam := modelVendorFamily(modelID); fam != "" {
+		return VendorLogo(fam, size)
+	}
+	return VendorLogo(provider, size)
 }
 
 func VendorDisplayName(id string) string {

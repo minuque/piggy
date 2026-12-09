@@ -1,6 +1,7 @@
 package gateway
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"encoding/json"
@@ -43,6 +44,66 @@ func (c *WSGatewayClient) DoJSON(ctx context.Context, method, path string, body 
 		return nil
 	}
 	return json.NewDecoder(resp.Body).Decode(out)
+}
+
+func (c *WSGatewayClient) StreamSSE(ctx context.Context, path string, onEvent func(eventType, data string)) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.origin+path, nil)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Accept", "text/event-stream")
+	if c.token != "" {
+		req.Header.Set("Authorization", "Bearer "+c.token)
+	}
+	streamClient := &http.Client{Transport: c.httpClient.Transport}
+	resp, err := streamClient.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode >= 400 {
+		msgBytes, _ := io.ReadAll(io.LimitReader(resp.Body, 2048))
+		return fmt.Errorf("gateway http %d on %s: %s", resp.StatusCode, path, strings.TrimSpace(string(msgBytes)))
+	}
+	scanner := bufio.NewScanner(resp.Body)
+	scanner.Buffer(make([]byte, 0, 16*1024), 256*1024)
+	var eventType string
+	var dataLines []string
+	flush := func() {
+		if len(dataLines) == 0 {
+			eventType = ""
+			return
+		}
+		ev := eventType
+		if ev == "" {
+			ev = "message"
+		}
+		if onEvent != nil {
+			onEvent(ev, strings.Join(dataLines, "\n"))
+		}
+		eventType = ""
+		dataLines = dataLines[:0]
+	}
+	for scanner.Scan() {
+		line := strings.TrimSuffix(scanner.Text(), "\r")
+		if line == "" {
+			flush()
+			continue
+		}
+		if strings.HasPrefix(line, ":") {
+			continue
+		}
+		if rest, ok := strings.CutPrefix(line, "event:"); ok {
+			eventType = strings.TrimSpace(rest)
+		} else if rest, ok := strings.CutPrefix(line, "data:"); ok {
+			dataLines = append(dataLines, strings.TrimPrefix(rest, " "))
+		}
+	}
+	flush()
+	if err := scanner.Err(); err != nil && ctx.Err() == nil {
+		return err
+	}
+	return nil
 }
 
 func (c *WSGatewayClient) SessionCards(ctx context.Context) ([]SessionCard, error) {

@@ -44,8 +44,8 @@ func viewModelPicker(ts *theme.ThemeState, st *State, hub *session.Hub) {
 			)
 		btn.Children(func() {
 			ui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
-				ui.DynamicOn(func() string { return st.CurrentModelSig.Get().Provider }, func(prov string) {
-					theme.VendorLogo(prov, 16)
+				ui.DynamicOn(func() gateway.ModelRef { return st.CurrentModelSig.Get() }, func(cur gateway.ModelRef) {
+					theme.ModelLogo(cur.Provider, cur.ID, 16)
 				})
 				ui.Text(func() string {
 					st.ModelRev.Get()
@@ -173,7 +173,8 @@ func viewModelGroupsList(ts *theme.ThemeState, st *State, hub *session.Hub) {
 					if gi > 0 || len(favs) > 0 {
 						topPad = 8
 					}
-					ui.Row().Key("pgrp:"+g.provider).Style(s.Width(s.Fill), s.Padding(topPad, 10, 3, 10), s.Align(s.Center)).Children(func() {
+					ui.Row().Key("pgrp:"+g.provider).Style(s.Width(s.Fill), s.Padding(topPad, 10, 3, 10), s.Gap(6), s.Align(s.Center)).Children(func() {
+						theme.VendorLogo(g.provider, 13)
 						ui.Text(theme.VendorDisplayName(g.provider)).Style(s.FontSize(11.5), s.FontWeight(600), s.TextColor(s.Palette.TextMuted))
 					})
 					for _, m := range g.models {
@@ -211,7 +212,7 @@ func viewModelRow(ts *theme.ThemeState, st *State, hub *session.Hub, prefix stri
 			weight = s.Medium
 		}
 		pick.Children(func() {
-			theme.VendorLogo(m.Provider, 16)
+			theme.ModelLogo(m.Provider, m.ID, 16)
 			ui.Text(modelDisplayTitle(&m, m.ID)).Style(s.FontSize(func() float32 { return ts.FontPx(13) }), s.FontWeight(weight), s.TextColor(s.Palette.Text), s.MaxLines(1), s.Grow(1))
 		})
 		pick.OnClick(func() {

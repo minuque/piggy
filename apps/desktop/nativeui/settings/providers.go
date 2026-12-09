@@ -1,12 +1,8 @@
 package settings
 
 import (
-	"context"
 	"fmt"
-	"net/http"
-	"net/url"
 	"strings"
-	"time"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -16,155 +12,343 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
-func viewProviders(st *State, hub *session.Hub) {
-	ui.Dynamic(func() {
-		st.DataRev.Get()
-		if len(st.Providers) == 0 {
-			group(locales.ProvidersTitle(), nil, nil, locales.ProvidersEmpty())
-			return
-		}
-		viewDefaultModel(st, hub)
-		for _, p := range st.Providers {
-			prov := p
-			trailing := func() {
-				badge, badgeColor := locales.ProviderNotConfigured(), s.Palette.TextMuted
-				if prov.Status.Configured {
-					badge, badgeColor = locales.ProviderConfigured(), s.Palette.Success
-				}
-				if res, ok := st.ProviderTest[prov.ID]; ok && res != "" {
-					ui.Text(res).Style(s.FontSize(12), s.TextColor(theme.Cyan), s.MaxLines(1))
-				}
-				ui.Text(badge).Style(s.FontSize(12), s.TextColor(badgeColor), s.FontWeight(600))
-				if prov.Status.Configured {
-					ui.Button(locales.ProviderTest()).Key("test:" + prov.ID).OnClick(func() {
-						testProvider(st, hub, prov.ID)
-					})
-				}
-			}
-			models := prov.Models
-			if len(models) > 8 {
-				models = models[:8]
-			}
-			rows := make([]func(), 0, len(models))
-			for _, m := range models {
-				model := m
-				rows = append(rows, func() {
-					row("pm:"+prov.ID+":"+model.ID, model.ID, "", func() {
-						isDefault := st.DefaultModel != nil && st.DefaultModel.Provider == prov.ID && st.DefaultModel.ID == model.ID
-						if isDefault {
-							ui.Text(locales.ProviderDefault()).Style(s.FontSize(12), s.TextColor(s.Palette.Accent), s.FontWeight(600))
+func viewProviders(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
+	pui := st.ProvidersUI
+	viewDefaultModelBar(st, hub)
+	ui.Row().Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Gap(14), s.Align(s.Stretch)).Children(func() {
+		viewProviderRail(st, hub)
+		ui.ScrollView().Key("provider-inspector-scroll").Style(s.Grow(1), s.MinWidth(0), s.Height(s.Fill)).Children(func() {
+			ui.Column().Style(s.Width(s.Fill), s.Padding(2, 4, 24, 2), s.Gap(16)).Children(func() {
+				ui.Dynamic(func() {
+					st.DataRev.Get()
+					creating := pui.Creating.Get()
+					editID := pui.EditingID.Get()
+					selID := pui.SelectedID.Get()
+					if creating {
+						if pui.CustomDraft == nil || pui.CustomDraft.EditID != "" {
+							pui.CustomDraft = newCustomDraft(nil)
 						}
-						en := ui.NewSignal(model.Enabled)
-						ui.Switch(en, "").Key("men:" + prov.ID + ":" + model.ID).Label(model.ID).OnChange(func() {
-							setModelEnabled(st, hub, prov.ID, model.ID, en.Peek())
-						})
-					})
+						viewCustomProviderForm(st, hub)
+						return
+					}
+					sel := findProviderByID(st.Providers, selID)
+					if sel == nil && len(st.Providers) > 0 {
+						sel = &st.Providers[0]
+					}
+					if sel == nil {
+						ui.Text(locales.ProvidersEmpty()).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted), s.Padding(16))
+						return
+					}
+					if sel.Kind == "custom" && editID == sel.ID {
+						if pui.CustomDraft == nil || pui.CustomDraft.EditID != sel.ID {
+							pui.CustomDraft = newCustomDraft(sel)
+						}
+						viewCustomProviderForm(st, hub)
+						return
+					}
+					viewProviderDetail(ts, st, hub, act, *sel)
 				})
-			}
-			ui.Box().Key("prov:" + prov.ID).Style(s.Width(s.Fill)).Children(func() {
-				group(prov.Name, trailing, rows, locales.ProviderNoModels())
 			})
-		}
+		})
 	})
 }
 
-func testProvider(st *State, hub *session.Hub, id string) {
-	st.ProviderTest[id] = locales.ProviderTesting()
-	st.bumpData()
-	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
-		defer cancel()
-		var res gateway.ProviderTestPayload
-		err := hub.Client.DoJSON(ctx, http.MethodPost, "/api/v1/platform/providers/test", map[string]string{"providerId": id}, &res)
-		hub.RunUI(func() {
-			if err != nil {
-				st.ProviderTest[id] = locales.ProviderTestFailed(err.Error())
-			} else if res.OK {
-				st.ProviderTest[id] = locales.ProviderTestOK(res.LatencyMs)
-			} else {
-				st.ProviderTest[id] = locales.ProviderTestFailed(res.Message)
-			}
-			st.bumpData()
-		})
-	}()
-}
-
-func viewDefaultModel(st *State, hub *session.Hub) {
-	models := hub.AvailableModels()
-	options := make([]string, 0, len(models))
-	for _, m := range models {
-		options = append(options, m.Provider+"/"+m.ID)
-	}
-	var current gateway.DefaultModelView
-	if st.DefaultModel != nil {
-		current = *st.DefaultModel
-	}
-	levels := []string{"off", "minimal", "low", "medium", "high", "xhigh", "max"}
-	for _, m := range models {
-		if m.Provider == current.Provider && m.ID == current.ID && len(m.SupportedThinkingLevels) > 0 {
-			levels = m.SupportedThinkingLevels
+func viewDefaultModelBar(st *State, hub *session.Hub) {
+	ui.Dynamic(func() {
+		st.DataRev.Get()
+		models := hub.AvailableModels()
+		options := make([]string, 0, len(models))
+		for _, m := range models {
+			options = append(options, m.Provider+"/"+m.ID)
 		}
-	}
-	group(locales.DefaultModelTitle(), nil, []func(){
-		func() {
-			row("row-default-model", locales.DefaultModelTitle(), locales.DefaultModelDesc(), func() {
+		if len(options) == 0 {
+			for _, p := range st.Providers {
+				if !p.Status.Configured {
+					continue
+				}
+				for _, m := range p.Models {
+					if m.Enabled {
+						options = append(options, p.ID+"/"+m.ID)
+					}
+				}
+			}
+		}
+		var current gateway.DefaultModelView
+		if st.DefaultModel != nil {
+			current = *st.DefaultModel
+		}
+		levels := thinkingLevels
+		for _, m := range models {
+			if m.Provider == current.Provider && m.ID == current.ID && len(m.SupportedThinkingLevels) > 0 {
+				levels = m.SupportedThinkingLevels
+				break
+			}
+		}
+		ui.Row().Key("default-model-bar").Style(
+			s.Width(s.Fill),
+			s.Padding(10, 14),
+			s.Gap(14),
+			s.Align(s.Center),
+			s.Radius(10),
+			s.Background(theme.SurfaceCard),
+			s.BorderWidth(1),
+			s.BorderColor(s.Palette.Border),
+			s.NoShrink(true),
+		).Children(func() {
+			ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Gap(8), s.Align(s.Center)).Children(func() {
+				ui.Text(locales.DefaultModelTitle()).Style(s.FontSize(12.5), s.FontWeight(500), s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
+				if current.Provider != "" || current.ID != "" {
+					theme.ModelLogo(current.Provider, current.ID, 16)
+				}
 				sel := ui.NewSignal("")
 				if current.ID != "" {
 					sel.Set(current.Provider + "/" + current.ID)
 				}
-				ui.Select(sel, options).Key("default-model").Label(locales.DefaultModelTitle()).Style(s.Width(260)).OnChange(func() {
+				ui.Select(sel, options).Key("default-model").Label(locales.DefaultModelTitle()).Style(s.Grow(1), s.MinWidth(140), s.MaxWidth(300)).OnChange(func() {
 					provider, id, ok := strings.Cut(sel.Peek(), "/")
 					if ok {
 						setDefaultModel(st, hub, map[string]string{"provider": provider, "modelId": id})
 					}
 				})
 			})
-		},
-		func() {
-			row("row-default-thinking", locales.DefaultThinking(), locales.DefaultThinkingDesc(), func() {
+			ui.Row().Style(s.Gap(8), s.Align(s.Center), s.NoShrink(true)).Children(func() {
+				ui.Text(locales.DefaultThinking()).Style(s.FontSize(12.5), s.FontWeight(500), s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
 				sel := ui.NewSignal(current.ThinkingLevel)
-				ui.Select(sel, levels).Key("default-thinking").Label(locales.DefaultThinking()).Style(s.Width(180)).OnChange(func() {
+				ui.Select(sel, levels).Key("default-thinking").Label(locales.DefaultThinking()).Style(s.Width(120)).OnChange(func() {
 					setDefaultModel(st, hub, map[string]string{"thinkingLevel": sel.Peek()})
 				})
 			})
-		},
-	}, "")
+		})
+	})
 }
 
-func setDefaultModel(st *State, hub *session.Hub, patch map[string]string) {
-	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
-		var resp struct {
-			DefaultModel *gateway.DefaultModelView `json:"defaultModel"`
+func viewProviderRail(st *State, hub *session.Hub) {
+	pui := st.ProvidersUI
+	ui.Column().Key("provider-rail").Style(
+		s.Width(220),
+		s.Height(s.Fill),
+		s.Radius(10),
+		s.Background(theme.SurfaceCard),
+		s.BorderWidth(1),
+		s.BorderColor(s.Palette.Border),
+		s.Overflow(s.Clip),
+		s.NoShrink(true),
+	).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Padding(8, 10), s.Gap(6), s.Align(s.Center)).Children(func() {
+			theme.StaticIcon("search", 13.5, s.Palette.TextMuted)
+			ui.TextInput(pui.Search).
+				Placeholder(locales.ProviderSearch()).
+				Key("provider-search").
+				Label(locales.ProviderSearch()).
+				Style(
+					s.Grow(1),
+					s.MinWidth(0),
+					s.BorderWidth(0),
+					s.BorderColor(s.Transparent),
+					s.Background(s.Transparent),
+					s.Padding(2, 0),
+					s.FontSize(12.5),
+				)
+			ui.Show(func() bool { return strings.TrimSpace(pui.Search.Get()) != "" }, func() {
+				clearBtn := ui.ButtonBase().Key("provider-search-clear").Label(locales.CommonClearSearch()).Style(
+					s.Width(20),
+					s.Height(20),
+					s.Radius(10),
+					s.Justify(s.Center),
+					s.Align(s.Center),
+					s.Hover(s.Background(theme.HoverBg)),
+				).OnClick(func() {
+					pui.Search.Set("")
+				})
+				clearBtn.Children(func() {
+					theme.StaticIcon("x", 12, s.Palette.TextMuted)
+				})
+			})
+		})
+		ui.Divider()
+		ui.ScrollView().Key("provider-rail-scroll").Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(func() {
+			ui.Column().Style(s.Width(s.Fill), s.Padding(6), s.Gap(2)).Children(func() {
+				ui.Dynamic(func() {
+					st.DataRev.Get()
+					query := pui.Search.Get()
+					groups := groupProviders(st.Providers, query)
+					if len(st.Providers) > 0 && len(groups) == 0 {
+						ui.Text(locales.ProviderNoMatch(strings.TrimSpace(query))).Style(
+							s.FontSize(12),
+							s.TextColor(s.Palette.TextMuted),
+							s.Padding(10, 8),
+						)
+						return
+					}
+					for gi, g := range groups {
+						topPad := float32(4)
+						if gi > 0 {
+							topPad = 10
+						}
+						ui.Text(g.Title).Style(
+							s.FontSize(11.5),
+							s.FontWeight(600),
+							s.TextColor(s.Palette.TextMuted),
+							s.Padding(topPad, 8, 4, 8),
+						)
+						for _, item := range g.Providers {
+							prov := item
+							viewProviderRailRow(st, hub, prov)
+						}
+					}
+				})
+			})
+		})
+		ui.Divider()
+		ui.Box().Style(s.Width(s.Fill), s.Padding(6)).Children(func() {
+			addBtn := ui.ButtonBase().Key("provider-add").Label(locales.ProviderAdd()).Style(
+				s.Width(s.Fill),
+				s.Padding(7, 10),
+				s.Radius(6),
+				s.Gap(6),
+				s.Align(s.Center),
+				s.Justify(s.Center),
+				s.Cursor(s.CursorPointer),
+				s.Hover(s.Background(theme.HoverBg)),
+				s.Background(func() s.Color {
+					if pui.Creating.Get() {
+						return theme.SelectedBg
+					}
+					return s.Transparent
+				}),
+			).OnClick(func() {
+				resetProviderLogin(st, hub)
+				pui.EditingID.Set("")
+				pui.CustomDraft = newCustomDraft(nil)
+				pui.Creating.Set(true)
+			})
+			addBtn.Children(func() {
+				theme.StaticIcon("plus", 13.5, s.Palette.Text)
+				ui.Text(locales.ProviderAdd()).Style(s.FontSize(12.5), s.FontWeight(500), s.TextColor(s.Palette.Text))
+			})
+		})
+	})
+}
+
+func viewProviderRailRow(st *State, hub *session.Hub, prov gateway.ProviderItem) {
+	pui := st.ProvidersUI
+	isActive := func() bool {
+		return !pui.Creating.Get() && pui.SelectedID.Get() == prov.ID
+	}
+	btn := ui.ButtonBase().Key("prail:" + prov.ID).Label(prov.Name).Style(
+		s.Width(s.Fill),
+		s.Padding(7, 8),
+		s.Radius(6),
+		s.Cursor(s.CursorPointer),
+		s.Hover(s.Background(theme.HoverBg)),
+		s.Background(func() s.Color {
+			if isActive() {
+				return theme.SelectedBg
+			}
+			return s.Transparent
+		}),
+	).OnClick(func() {
+		if pui.SelectedID.Peek() != prov.ID || pui.Creating.Peek() || pui.EditingID.Peek() != "" {
+			resetProviderLogin(st, hub)
+			pui.Creating.Set(false)
+			pui.EditingID.Set("")
+			pui.EditingKey.Set(false)
+			pui.APIKeyDraft.Set("")
+			pui.ModelSearch.Set("")
+			pui.ExpandedModelID.Set("")
+			pui.ParamsDraft = nil
+			pui.SelectedID.Set(prov.ID)
 		}
-		err := hub.Client.DoJSON(ctx, http.MethodPut, "/api/v1/platform/providers/default-model", patch, &resp)
-		hub.RunUI(func() {
-			if err != nil {
-				st.Toast("settings-default-model", "error", err.Error(), "")
-				st.bumpData()
-				return
+	})
+	btn.Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
+			theme.VendorLogo(prov.ID, 16)
+			ui.Text(prov.Name).Style(
+				s.Grow(1),
+				s.MinWidth(0),
+				s.FontSize(13),
+				s.SingleLine(true),
+				s.FontWeight(func() s.Weight {
+					if isActive() {
+						return s.Medium
+					}
+					return s.Regular
+				}),
+				s.TextColor(func() s.Color {
+					if isActive() {
+						return s.Palette.Text
+					}
+					return s.Palette.TextMuted
+				}),
+			)
+			if prov.Status.Configured {
+				ui.Text(fmt.Sprintf("%d", len(prov.Models))).Style(
+					s.FontSize(11.5),
+					s.TextColor(s.Palette.TextMuted),
+					s.NoShrink(true),
+				)
+				ui.Box().Style(
+					s.Width(6),
+					s.Height(6),
+					s.Radius(3),
+					s.Background(s.Palette.Success),
+					s.NoShrink(true),
+				)
 			}
-			st.DefaultModel = resp.DefaultModel
-			st.Toast("settings-default-model", "success", locales.SettingsSaved(), "")
-			st.bumpData()
 		})
-	}()
+	})
 }
 
-func setModelEnabled(st *State, hub *session.Hub, pid, mid string, enabled bool) {
-	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
-		path := fmt.Sprintf("/api/v1/platform/providers/%s/models/%s/enabled", url.PathEscape(pid), url.PathEscape(mid))
-		err := hub.Client.DoJSON(ctx, http.MethodPut, path, map[string]bool{"enabled": enabled}, nil)
-		hub.RunUI(func() {
-			if err != nil {
-				st.Toast("settings-model-en", "error", err.Error(), "")
-			} else {
-				st.Toast("settings-model-en", "success", locales.SettingsSaved(), "")
+func viewProviderConfirms(st *State, hub *session.Hub) {
+	pui := st.ProvidersUI
+	ui.AlertDialog(
+		pui.LogoutConfirm,
+		func() string {
+			p := findProviderByID(st.Providers, pui.SelectedID.Get())
+			name := pui.SelectedID.Get()
+			if p != nil {
+				name = p.Name
 			}
-			st.LoadTab(hub, 2)
-		})
-	}()
+			return locales.ProviderLogoutTitle(name)
+		},
+		locales.ProviderLogoutBody(),
+		ui.AlertButton{Label: locales.CommonCancel()},
+		ui.AlertButton{
+			Label:       locales.ProviderLogout(),
+			Destructive: true,
+			OnClick: func() {
+				pid := pui.SelectedID.Peek()
+				name := pid
+				if p := findProviderByID(st.Providers, pid); p != nil {
+					name = p.Name
+				}
+				logoutProvider(st, hub, pid, name)
+			},
+		},
+	)
+	ui.AlertDialog(
+		pui.DeleteConfirm,
+		func() string {
+			name := pui.EditingID.Get()
+			if pui.CustomDraft != nil {
+				if n := strings.TrimSpace(pui.CustomDraft.Name.Peek()); n != "" {
+					name = n
+				} else if id := strings.TrimSpace(pui.CustomDraft.ID.Peek()); id != "" {
+					name = id
+				}
+			}
+			return locales.ProviderDeleteTitle(name)
+		},
+		locales.ProviderDeleteBody(),
+		ui.AlertButton{Label: locales.CommonCancel()},
+		ui.AlertButton{
+			Label:       locales.ProviderDelete(),
+			Destructive: true,
+			OnClick: func() {
+				if pui.CustomDraft != nil && pui.CustomDraft.EditID != "" {
+					deleteCustomProvider(st, hub, pui.CustomDraft.EditID)
+				}
+			},
+		},
+	)
 }

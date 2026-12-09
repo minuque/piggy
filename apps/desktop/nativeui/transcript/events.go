@@ -103,8 +103,8 @@ func viewDividerLabel(icon, title, detail string, col style.Color) {
 func viewModelSide(m *gateway.ModelRef, effort string) {
 	ui.Row().Style(style.Align(style.Center), style.Gap(5), style.NoShrink(true)).Children(func() {
 		if m != nil {
-			if m.Provider != "" {
-				theme.VendorLogo(m.Provider, 14)
+			if m.Provider != "" || m.ID != "" {
+				theme.ModelLogo(m.Provider, m.ID, 14)
 			}
 			if lbl := modelIDLabel(m); lbl != "" {
 				ui.Text(lbl).Style(style.FontSize(12), style.FontWeight(500), style.TextColor(style.Palette.Text))

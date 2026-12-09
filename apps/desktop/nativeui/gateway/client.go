@@ -58,6 +58,7 @@ type GatewayClient interface {
 	StopTask(ctx context.Context, sessionID, taskID string) (*SessionSnapshot, error)
 	RefreshWorkspaceGit(ctx context.Context) error
 	DoJSON(ctx context.Context, method, path string, body any, out any) error
+	StreamSSE(ctx context.Context, path string, onEvent func(eventType, data string)) error
 	OnEvent(fn func(ServerEvent))
 	OnDisconnect(fn func(error))
 }

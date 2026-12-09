@@ -318,15 +318,50 @@ func labPrefs() gateway.UserPreferences {
 }
 
 func labSettings() map[string]any {
-	src := "env"
+	envSrc := "environment"
+	storedSrc := "stored"
+	openaiHint := "8f2a"
+	openrouterModels := []gateway.ProviderModelItem{
+		{ID: "anthropic/claude-opus-5-5", Name: "Claude Opus 5.5", Reasoning: true, ContextWindow: 200000, MaxTokens: 64000, Cost: &gateway.ModelCostView{Input: 15, Output: 75}, Enabled: true},
+		{ID: "openai/gpt-5.2", Name: "GPT-5.2", Reasoning: true, ContextWindow: 400000, MaxTokens: 32000, Cost: &gateway.ModelCostView{Input: 5, Output: 15}, Enabled: true},
+		{ID: "google/gemini-2.5-pro", Name: "Gemini 2.5 Pro", Reasoning: true, ContextWindow: 1000000, MaxTokens: 65536, Enabled: true},
+		{ID: "deepseek/deepseek-v4-pro", Name: "DeepSeek V4 Pro", Reasoning: true, ContextWindow: 128000, MaxTokens: 16384, Enabled: true},
+		{ID: "alibaba/qwen-3-32b", Name: "Qwen 3 32B", Reasoning: true, ContextWindow: 128000, Enabled: true},
+		{ID: "z-ai/glm-5.2", Name: "GLM 5.2", Reasoning: true, ContextWindow: 128000, Enabled: true},
+		{ID: "moonshotai/kimi-k2.7-code", Name: "Kimi K2.7 Code", Reasoning: true, ContextWindow: 256000, Enabled: true},
+		{ID: "minimaxai/minimax-m3", Name: "MiniMax M3", Reasoning: false, ContextWindow: 128000, Enabled: true},
+		{ID: "x-ai/grok-4.6", Name: "Grok 4.6", Reasoning: true, ContextWindow: 256000, Enabled: true},
+		{ID: "meta-llama/muse-spark-1.2", Name: "Muse Spark 1.2", Reasoning: false, ContextWindow: 128000, Enabled: false},
+	}
+	anthropic := providerItem("anthropic", "Anthropic", true, &envSrc, nil, true, true, labModels[0], labModels[1])
+	openai := providerItem("openai", "OpenAI", true, &storedSrc, &openaiHint, true, true, labModels[2])
+	openrouter := gateway.ProviderItem{
+		ID:           "openrouter",
+		Name:         "OpenRouter",
+		Kind:         "builtin",
+		Capabilities: gateway.ProviderCapabilitiesView{APIKey: true, OAuth: true},
+		Models:       openrouterModels,
+	}
+	openrouter.Status.Configured = true
+	openrouter.Status.Source = &storedSrc
+	google := providerItem("google", "Google", false, nil, nil, true, false, labModels[3])
+	customProv := gateway.ProviderItem{
+		ID:      "local-proxy",
+		Name:    "Local Proxy",
+		Kind:    "custom",
+		BaseURL: "http://127.0.0.1:8080/v1",
+		API:     "openai-completions",
+		Models: []gateway.ProviderModelItem{
+			{ID: "claude-sonnet-4", Name: "Claude Sonnet 4", Reasoning: true, ContextWindow: 200000, MaxTokens: 16384, Enabled: true},
+		},
+	}
+	customProv.Status.Configured = true
+	customProv.Status.Source = &storedSrc
 	return map[string]any{
 		"/api/v1/platform/providers": gateway.ProviderListPayload{
-			Providers: []gateway.ProviderItem{
-				providerItem("anthropic", "Anthropic", true, &src, labModels[0], labModels[1]),
-				providerItem("openai", "OpenAI", true, nil, labModels[2]),
-				providerItem("google", "Google", false, nil, labModels[3]),
-			},
-			DefaultModel: &gateway.DefaultModelView{Provider: "anthropic", ID: "claude-opus-5-5"},
+			Providers:          []gateway.ProviderItem{anthropic, openai, openrouter, google, customProv},
+			DefaultModel:       &gateway.DefaultModelView{Provider: "anthropic", ID: "claude-opus-5-5", ThinkingLevel: "medium"},
+			CompactionDefaults: &gateway.CompactionDefaultsView{ReserveTokens: 16384, KeepRecentTokens: 20000},
 		},
 		"/api/v1/platform/pi-settings": gateway.PiSettingsPayload{File: `C:\Users\lab\.pi\settings.json`, SteeringMode: "one-at-a-time", Transport: "sse"},
 		"/api/v1/platform/mcp": gateway.McpScopePayload{
@@ -353,12 +388,18 @@ func labSettings() map[string]any {
 	}
 }
 
-func providerItem(id, name string, configured bool, source *string, models ...labModel) gateway.ProviderItem {
-	p := gateway.ProviderItem{ID: id, Name: name, Kind: "builtin"}
+func providerItem(id, name string, configured bool, source, hint *string, apiKey, oauth bool, models ...labModel) gateway.ProviderItem {
+	p := gateway.ProviderItem{
+		ID:           id,
+		Name:         name,
+		Kind:         "builtin",
+		Capabilities: gateway.ProviderCapabilitiesView{APIKey: apiKey, OAuth: oauth},
+	}
 	p.Status.Configured = configured
 	p.Status.Source = source
+	p.Status.Hint = hint
 	for _, m := range models {
-		p.Models = append(p.Models, gateway.ProviderModelItem{ID: m.ID, Name: m.Name, Reasoning: m.Reasoning, ContextWindow: m.ContextWindow, Enabled: true})
+		p.Models = append(p.Models, gateway.ProviderModelItem{ID: m.ID, Name: m.Name, Reasoning: m.Reasoning, ContextWindow: m.ContextWindow, MaxTokens: m.MaxTokens, Enabled: true})
 	}
 	return p
 }

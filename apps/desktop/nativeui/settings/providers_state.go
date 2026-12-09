@@ -1,0 +1,389 @@
+package settings
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"strconv"
+	"strings"
+
+	"github.com/egoist/mygo/ui"
+	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+)
+
+var knownModelAPIs = []string{
+	"openai-completions",
+	"openai-responses",
+	"anthropic-messages",
+	"google-generative-ai",
+	"google-vertex",
+	"azure-openai-responses",
+	"openai-codex-responses",
+	"bedrock-converse-stream",
+	"mistral-conversations",
+	"pi-messages",
+}
+
+var thinkingLevels = []string{
+	"off",
+	"minimal",
+	"low",
+	"medium",
+	"high",
+	"xhigh",
+	"max",
+}
+
+var thinkingFormats = []string{
+	"auto",
+	"openai",
+	"zai",
+	"qwen",
+	"qwen-chat-template",
+}
+
+type LoginDeviceCode struct {
+	UserCode        string
+	VerificationURI string
+}
+
+type ProviderLoginState struct {
+	ProviderID  string
+	Kind        string
+	LoginID     string
+	Phase       string
+	Seq         int
+	Prompt      *gateway.LoginPrompt
+	Links       []string
+	DeviceCodes []LoginDeviceCode
+	Instruction string
+	Progress    string
+	Error       string
+	Starting    bool
+	Answered    bool
+	PromptInput *ui.Signal[string]
+	Cancel      context.CancelFunc
+}
+
+type KVRow struct {
+	Key   *ui.Signal[string]
+	Value *ui.Signal[string]
+}
+
+type CustomModelDraft struct {
+	ID             *ui.Signal[string]
+	Name           *ui.Signal[string]
+	ContextWindow  *ui.Signal[string]
+	MaxTokens      *ui.Signal[string]
+	Reasoning      *ui.Signal[bool]
+	Image          *ui.Signal[bool]
+	CostInput      *ui.Signal[string]
+	CostOutput     *ui.Signal[string]
+	Open           *ui.Signal[bool]
+	SamplingParams map[string]any
+}
+
+type CustomProviderDraft struct {
+	EditID         string
+	ID             *ui.Signal[string]
+	Name           *ui.Signal[string]
+	BaseURL        *ui.Signal[string]
+	API            *ui.Signal[string]
+	APIKey         *ui.Signal[string]
+	AuthHeader     *ui.Signal[bool]
+	ThinkingFormat *ui.Signal[string]
+	AdvancedOpen   *ui.Signal[bool]
+	Configured     bool
+	Headers        []*KVRow
+	Models         []*CustomModelDraft
+	Saving         bool
+	ErrorText      string
+}
+
+type ModelParamsDraft struct {
+	ProviderID    string
+	ModelID       string
+	ThinkingLevel *ui.Signal[string]
+	MaxTokens     *ui.Signal[string]
+	ContextWindow *ui.Signal[string]
+	ReserveTokens *ui.Signal[string]
+	KeepRecent    *ui.Signal[string]
+	AdvancedOpen  *ui.Signal[bool]
+	Sampling      []*KVRow
+	Saving        bool
+}
+
+type ProvidersUIState struct {
+	Search           *ui.Signal[string]
+	ModelSearch      *ui.Signal[string]
+	SelectedID       *ui.Signal[string]
+	Creating         *ui.Signal[bool]
+	EditingID        *ui.Signal[string]
+	EditingKey       *ui.Signal[bool]
+	APIKeyDraft      *ui.Signal[string]
+	ExpandedModelID  *ui.Signal[string]
+	LogoutConfirm    *ui.Signal[bool]
+	DeleteConfirm    *ui.Signal[bool]
+	LoginRev         *ui.Signal[uint64]
+	CustomRev        *ui.Signal[uint64]
+	ParamsRev        *ui.Signal[uint64]
+	PreferredMethod  map[string]string
+	TestingProvider  map[string]bool
+	TestingModels    map[string]bool
+	RefreshingModels bool
+	Login            *ProviderLoginState
+	CustomDraft      *CustomProviderDraft
+	ParamsDraft      *ModelParamsDraft
+}
+
+func newProvidersUIState() *ProvidersUIState {
+	return &ProvidersUIState{
+		Search:          ui.NewSignal(""),
+		ModelSearch:     ui.NewSignal(""),
+		SelectedID:      ui.NewSignal(""),
+		Creating:        ui.NewSignal(false),
+		EditingID:       ui.NewSignal(""),
+		EditingKey:      ui.NewSignal(false),
+		APIKeyDraft:     ui.NewSignal(""),
+		ExpandedModelID: ui.NewSignal(""),
+		LogoutConfirm:   ui.NewSignal(false),
+		DeleteConfirm:   ui.NewSignal(false),
+		LoginRev:        ui.NewSignal(uint64(0)),
+		CustomRev:       ui.NewSignal(uint64(0)),
+		ParamsRev:       ui.NewSignal(uint64(0)),
+		PreferredMethod: make(map[string]string),
+		TestingProvider: make(map[string]bool),
+		TestingModels:   make(map[string]bool),
+		Login: &ProviderLoginState{
+			Phase:       "idle",
+			PromptInput: ui.NewSignal(""),
+		},
+	}
+}
+
+func (p *ProvidersUIState) bumpLogin() {
+	p.LoginRev.Update(func(v uint64) uint64 { return v + 1 })
+}
+
+func (p *ProvidersUIState) bumpCustom() {
+	p.CustomRev.Update(func(v uint64) uint64 { return v + 1 })
+}
+
+func (p *ProvidersUIState) bumpParams() {
+	p.ParamsRev.Update(func(v uint64) uint64 { return v + 1 })
+}
+
+func (p *ProvidersUIState) SyncSelection(providers []gateway.ProviderItem) {
+	cur := p.SelectedID.Peek()
+	if cur != "" {
+		for _, item := range providers {
+			if item.ID == cur {
+				return
+			}
+		}
+	}
+	for _, item := range providers {
+		if item.Status.Configured {
+			p.SelectedID.Set(item.ID)
+			return
+		}
+	}
+	if len(providers) > 0 {
+		p.SelectedID.Set(providers[0].ID)
+		return
+	}
+	p.SelectedID.Set("")
+}
+
+func findProviderByID(providers []gateway.ProviderItem, id string) *gateway.ProviderItem {
+	for i := range providers {
+		if providers[i].ID == id {
+			return &providers[i]
+		}
+	}
+	return nil
+}
+
+type providerGroup struct {
+	ID        string
+	Title     string
+	Providers []gateway.ProviderItem
+}
+
+func groupProviders(providers []gateway.ProviderItem, query string) []providerGroup {
+	q := strings.ToLower(strings.TrimSpace(query))
+	var connected, builtin, custom []gateway.ProviderItem
+	for _, prov := range providers {
+		if q != "" && !strings.Contains(strings.ToLower(prov.Name), q) && !strings.Contains(strings.ToLower(prov.ID), q) {
+			continue
+		}
+		if prov.Status.Configured {
+			connected = append(connected, prov)
+		} else if prov.Kind == "custom" {
+			custom = append(custom, prov)
+		} else {
+			builtin = append(builtin, prov)
+		}
+	}
+	groups := make([]providerGroup, 0, 3)
+	if len(connected) > 0 {
+		groups = append(groups, providerGroup{ID: "connected", Title: locales.ProviderGroupConnected(), Providers: connected})
+	}
+	if len(builtin) > 0 {
+		groups = append(groups, providerGroup{ID: "builtin", Title: locales.ProviderGroupBuiltin(), Providers: builtin})
+	}
+	if len(custom) > 0 {
+		groups = append(groups, providerGroup{ID: "custom", Title: locales.ProviderGroupCustom(), Providers: custom})
+	}
+	return groups
+}
+
+func filterProviderModels(models []gateway.ProviderModelItem, query string) []gateway.ProviderModelItem {
+	q := strings.ToLower(strings.TrimSpace(query))
+	if q == "" {
+		return models
+	}
+	out := make([]gateway.ProviderModelItem, 0, len(models))
+	for _, m := range models {
+		if strings.Contains(strings.ToLower(m.Name), q) || strings.Contains(strings.ToLower(m.ID), q) {
+			out = append(out, m)
+		}
+	}
+	return out
+}
+
+func formatModelMeta(m gateway.ProviderModelItem) string {
+	var parts []string
+	if m.ContextWindow >= 10_000 {
+		parts = append(parts, fmt.Sprintf("%dK", (m.ContextWindow+500)/1000))
+	} else if m.ContextWindow > 0 {
+		parts = append(parts, strconv.Itoa(m.ContextWindow))
+	}
+	if m.Reasoning {
+		parts = append(parts, "reasoning")
+	}
+	if m.Cost != nil && (m.Cost.Input > 0 || m.Cost.Output > 0) {
+		parts = append(parts, fmt.Sprintf("$%g/$%g", m.Cost.Input, m.Cost.Output))
+	}
+	return strings.Join(parts, " · ")
+}
+
+func providerSourceLabel(src *string) string {
+	if src == nil {
+		return ""
+	}
+	switch *src {
+	case "stored", "runtime":
+		return locales.ProviderSourceApp()
+	case "environment":
+		return locales.ProviderSourceEnv()
+	case "models_json_key", "models_json_command":
+		return locales.ProviderSourceModelsJson()
+	default:
+		return ""
+	}
+}
+
+func effectiveAuthMethod(p *ProvidersUIState, prov gateway.ProviderItem) string {
+	if pref, ok := p.PreferredMethod[prov.ID]; ok && pref != "" {
+		if pref == "apiKey" && prov.Capabilities.APIKey {
+			return "apiKey"
+		}
+		if pref == "oauth" && prov.Capabilities.OAuth {
+			return "oauth"
+		}
+	}
+	if prov.Status.Hint != nil && *prov.Status.Hint != "" {
+		return "apiKey"
+	}
+	if prov.Status.Configured {
+		src := ""
+		if prov.Status.Source != nil {
+			src = *prov.Status.Source
+		}
+		if src == "environment" || src == "models_json_key" {
+			return "apiKey"
+		}
+		if src == "models_json_command" || src == "fallback" {
+			return "ambient"
+		}
+		if prov.Capabilities.OAuth {
+			return "oauth"
+		}
+		return "apiKey"
+	}
+	if prov.Capabilities.APIKey {
+		return "apiKey"
+	}
+	if prov.Capabilities.OAuth {
+		return "oauth"
+	}
+	return "ambient"
+}
+
+func canLogoutProvider(prov gateway.ProviderItem) bool {
+	if !prov.Status.Configured || prov.Status.Source == nil {
+		return false
+	}
+	src := *prov.Status.Source
+	return src == "stored" || src == "runtime"
+}
+
+func parsePositiveInt(text string) (int, bool) {
+	t := strings.TrimSpace(text)
+	if t == "" {
+		return 0, false
+	}
+	v, err := strconv.Atoi(t)
+	return v, err == nil && v > 0
+}
+
+func parseOptionalRangeInt(text string, minVal, maxVal int) (any, bool) {
+	t := strings.TrimSpace(text)
+	if t == "" {
+		return nil, true
+	}
+	v, err := strconv.Atoi(t)
+	if err != nil || v < minVal || v > maxVal {
+		return nil, false
+	}
+	return v, true
+}
+
+func parseNonNegativeFloat(text string) (float64, bool) {
+	t := strings.TrimSpace(text)
+	if t == "" {
+		return 0, true
+	}
+	v, err := strconv.ParseFloat(t, 64)
+	return v, err == nil && v >= 0
+}
+
+func formatSamplingValue(v any) string {
+	if s, ok := v.(string); ok {
+		return s
+	}
+	raw, err := json.Marshal(v)
+	if err != nil {
+		return fmt.Sprint(v)
+	}
+	return string(raw)
+}
+
+func parseSamplingValue(text string) (any, bool) {
+	t := strings.TrimSpace(text)
+	if t == "" {
+		return nil, false
+	}
+	var parsed any
+	if err := json.Unmarshal([]byte(t), &parsed); err == nil {
+		switch parsed.(type) {
+		case map[string]any, []any:
+			return nil, false
+		default:
+			return parsed, true
+		}
+	}
+	return text, true
+}
