@@ -271,3 +271,30 @@ func TestWindowControlsPinAndCloseAlertDialog(t *testing.T) {
 		t.Fatalf("expected ForceClose to be called once, got %d", forceClosed)
 	}
 }
+
+func TestWorkbenchPastedMarkdownSendsAsPasted(t *testing.T) {
+	wb := NewWorkbench(WorkbenchOptions{})
+	wb.hub.Connected = true
+	wb.hub.ApplyServerSnapshot(gateway.ServerSnapshot{
+		ServerID:        "srv-1",
+		ProtocolVersion: gateway.ProtocolVersion,
+		Sessions:        []gateway.SessionMetadata{{ID: "s1", SessionName: "主会话", Cwd: `G:\AICode\piggy-mygo`, UpdatedAt: 200}},
+	})
+	wb.hub.ActiveSessionID = "s1"
+	wb.hub.ApplySessionSnapshot(gateway.SessionSnapshot{ID: "s1", Name: "主会话", Cwd: `G:\AICode\piggy-mygo`, Phase: "idle", Attached: true, Revision: 1})
+
+	tt := ui.NewTester(wb.View, 1100, 720)
+	if err := tt.Click("消息输入框"); err != nil {
+		t.Fatalf("focus composer: %v", err)
+	}
+	pasted := "找到了两处调用。\n\n- `main.go` 负责创建窗口\n- `nativeui/app.go` 定义 `Workbench`\n\n**结论**：a_b_c 与 2*3 照原样。"
+	tt.SetClipboard(pasted)
+	tt.Command("paste")
+	tt.Frame()
+	if got := wb.composer.Draft(); got != pasted {
+		t.Fatalf("pasted Markdown changed:\n got %q\nwant %q", got, pasted)
+	}
+	if !wb.composer.Multiline.Peek() {
+		t.Fatal("multi-paragraph paste should switch the composer to multiline")
+	}
+}

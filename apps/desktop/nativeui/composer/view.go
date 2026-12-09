@@ -7,6 +7,7 @@ import (
 
 	"github.com/egoist/mygo"
 	s "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/transfer"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/richtext"
 	"github.com/minuque/piggy/apps/desktop/locales"
@@ -346,9 +347,11 @@ func composerKey(ts *theme.ThemeState, st *State, hub *session.Hub, key ui.Key, 
 func buildComposerInput(ts *theme.ThemeState, st *State, hub *session.Hub, multiline bool) ui.Element {
 	lineH := func() float32 { return ts.UISize.Get() * 1.6 }
 	host := ui.Box()
+	laidOut := ui.NewSignal(uint64(0))
 	if multiline {
 		host.Style(s.Width(s.Fill), s.Height(func() float32 {
 			st.Doc.Version()
+			laidOut.Get()
 			h, ok := st.Doc.ContentHeight()
 			if !ok {
 				h = lineH() * 2
@@ -371,6 +374,7 @@ func buildComposerInput(ts *theme.ThemeState, st *State, hub *session.Hub, multi
 			st.RefocusInput = true
 		}
 	})
+	clip := ui.Current().Clipboard()
 	host.Children(func() {
 		ui.Dynamic(func() {
 			ed := richtext.EditorBase(st.Doc, richtext.EditorOptions{
@@ -386,7 +390,7 @@ func buildComposerInput(ts *theme.ThemeState, st *State, hub *session.Hub, multi
 					if name != "paste" && name != "pasteAndMatchStyle" {
 						return false
 					}
-					return mygo.Clipboard.ReadText() == "" && handlePaste(hub, "")
+					return pasteMarkdown(clip, ts, st, hub, name == "paste")
 				},
 				TagStyle: func(tag string) s.Attr {
 					return s.Of(s.TextColor(theme.Cyan), s.Background(theme.CyanSubtle), s.Radius(4))
@@ -397,6 +401,10 @@ func buildComposerInput(ts *theme.ThemeState, st *State, hub *session.Hub, multi
 				return st.DisabledSig.Get() || (a.Key != "" && !a.Editable)
 			}).Style(s.Width(s.Fill), s.Height(s.Fill), s.TextColor(s.Palette.Text))
 			st.Input = ed
+			edSize := ed.Size()
+			ui.Watch(edSize.Get, func(_, _ ui.Size) {
+				laidOut.Update(func(v uint64) uint64 { return v + 1 })
+			})
 			if st.RefocusInput {
 				st.RefocusInput = false
 				ed.AutoFocus()
@@ -538,6 +546,24 @@ func viewSendButton(key string, label func() string, canSend func() bool, onSend
 		})
 	})
 	send.OnClick(onSend)
+}
+
+func pasteMarkdown(clip ui.Clipboard, ts *theme.ThemeState, st *State, hub *session.Hub, parse bool) bool {
+	text := clip.Text()
+	if text == "" {
+		return handlePaste(hub, "")
+	}
+	if !parse || st.Answering() {
+		return false
+	}
+	for _, f := range clip.Formats() {
+		if f == richtext.Format || f == transfer.HTML || f == richtext.RTF || f == transfer.Markdown {
+			return false
+		}
+	}
+	st.Doc.Insert(richtext.ParseMarkdown(strings.ReplaceAll(text, "\r\n", "\n")))
+	syncDraft(ts, st, hub)
+	return true
 }
 
 func handlePaste(hub *session.Hub, text string) bool {
