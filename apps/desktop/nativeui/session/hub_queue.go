@@ -200,6 +200,11 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 		return
 	}
 	sessionID := h.ActiveSessionID
+	if len(h.Pasted) > 0 {
+		msg = strings.TrimSpace(strings.Join(append([]string{msg}, h.Pasted...), "\n\n"))
+		h.Pasted = nil
+		defer h.emitStateChanged()
+	}
 	if h.EditingQueueID != "" {
 		if b := h.PeekBucket(sessionID); b != nil {
 			for i := range b.QueuedPrompts {

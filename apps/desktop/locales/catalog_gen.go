@@ -838,6 +838,54 @@ func (msgs Messages) ComposerAttachmentActions() string {
 	return Catalog.Format(msgs.locale, "composerAttachmentActions", nil)
 }
 
+// ComposerPastedLines says "{count, plural, one {Pasted # line} other {Pasted # lines}}"
+// in the language the app shows.
+func ComposerPastedLines(count int) string {
+	return i18n.Say(func(l string) string { return In(l).ComposerPastedLines(count) })
+}
+
+// ComposerPastedLines says "{count, plural, one {Pasted # line} other {Pasted # lines}}"
+// in the language of msgs.
+func (msgs Messages) ComposerPastedLines(count int) string {
+	return Catalog.Format(msgs.locale, "composerPastedLines", map[string]any{"count": count})
+}
+
+// ComposerRemovePasted says "Remove pasted text"
+// in the language the app shows.
+func ComposerRemovePasted() string {
+	return i18n.Say(func(l string) string { return In(l).ComposerRemovePasted() })
+}
+
+// ComposerRemovePasted says "Remove pasted text"
+// in the language of msgs.
+func (msgs Messages) ComposerRemovePasted() string {
+	return Catalog.Format(msgs.locale, "composerRemovePasted", nil)
+}
+
+// UserMessageShowMore says "Show more"
+// in the language the app shows.
+func UserMessageShowMore() string {
+	return i18n.Say(func(l string) string { return In(l).UserMessageShowMore() })
+}
+
+// UserMessageShowMore says "Show more"
+// in the language of msgs.
+func (msgs Messages) UserMessageShowMore() string {
+	return Catalog.Format(msgs.locale, "userMessageShowMore", nil)
+}
+
+// UserMessageShowLess says "Show less"
+// in the language the app shows.
+func UserMessageShowLess() string {
+	return i18n.Say(func(l string) string { return In(l).UserMessageShowLess() })
+}
+
+// UserMessageShowLess says "Show less"
+// in the language of msgs.
+func (msgs Messages) UserMessageShowLess() string {
+	return Catalog.Format(msgs.locale, "userMessageShowLess", nil)
+}
+
 // CommonClear says "Clear"
 // in the language the app shows.
 func CommonClear() string {

@@ -3,11 +3,8 @@ package composer
 import (
 	"fmt"
 	"strings"
-	"time"
 
-	"github.com/egoist/mygo"
 	s "github.com/egoist/mygo/style"
-	"github.com/egoist/mygo/transfer"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/richtext"
 	"github.com/minuque/piggy/apps/desktop/locales"
@@ -172,8 +169,32 @@ func viewMultilineCard(ts *theme.ThemeState, st *State, hub *session.Hub, act Ac
 					ui.Text(locales.ComposerEditHint()).Style(s.FontSize(11.5), s.TextColor(s.Palette.TextMuted))
 				})
 			})
-			ui.Show(func() bool { return st.AnswerSig.Get().Key == "" && len(st.AttachmentsSig.Get()) > 0 }, func() {
-				ui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
+			ui.Show(func() bool {
+				return st.AnswerSig.Get().Key == "" && (len(st.AttachmentsSig.Get()) > 0 || len(st.PastedSig.Get()) > 0)
+			}, func() {
+				ui.Row().Style(s.Gap(6), s.Align(s.Center), s.Wrap(true)).Children(func() {
+					ui.Dynamic(func() {
+						for i, text := range st.PastedSig.Get() {
+							idx := i
+							ui.Row().Key(fmt.Sprintf("pasted:%d", idx)).Tooltip(session.FirstLine(text)).Style(
+								s.Padding(3, 8),
+								s.Gap(6),
+								s.Radius(8),
+								s.Background(s.Palette.Surface),
+								s.BorderWidth(1),
+								s.BorderColor(theme.BorderSubtle),
+								s.Align(s.Center),
+							).Children(func() {
+								ui.Text(locales.ComposerPastedLines(pastedLineCount(text))).Style(s.FontSize(12), s.MaxLines(1))
+								ui.Text(FormatAttachmentSize(len(text))).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted))
+								ui.Toolbar(func() {
+									theme.IconButton("x", locales.ComposerRemovePasted()).Key(fmt.Sprintf("pasted-rm:%d", idx)).OnClick(func() {
+										hub.RemovePastedAt(idx)
+									})
+								}).Label(locales.ComposerAttachmentActions()).Style(s.Padding(0), s.NoShrink(true))
+							})
+						}
+					})
 					ui.Dynamic(func() {
 						atts := st.AttachmentsSig.Get()
 						for i, att := range atts {
@@ -303,13 +324,13 @@ func composerKey(ts *theme.ThemeState, st *State, hub *session.Hub, key ui.Key, 
 	plain := st.PlainDraft()
 	switch {
 	case key == ui.KeyEnter && (mods == ui.Ctrl || mods == ui.Super):
-		if strings.TrimSpace(plain) != "" || (!streaming && len(hub.Attachments) > 0) {
+		if strings.TrimSpace(plain) != "" || len(hub.Pasted) > 0 || (!streaming && len(hub.Attachments) > 0) {
 			hub.SubmitTextWithMode(st.Draft(), true)
 			setDraft(ts, st, hub, "")
 		}
 		return true
 	case key == ui.KeyEnter && mods == 0:
-		if hub.EditingQueueID != "" || strings.TrimSpace(plain) != "" || len(hub.Attachments) > 0 {
+		if hub.EditingQueueID != "" || strings.TrimSpace(plain) != "" || len(hub.Pasted) > 0 || len(hub.Attachments) > 0 {
 			hub.SubmitTextWithMode(st.Draft(), false)
 			setDraft(ts, st, hub, "")
 		}
@@ -384,6 +405,9 @@ func buildComposerInput(ts *theme.ThemeState, st *State, hub *session.Hub, multi
 				NoScrollbar: !multiline,
 				OnChange:    func() { syncDraft(ts, st, hub) },
 				OnKey: func(key ui.Key, mods ui.Modifiers) bool {
+					if key == ui.KeyV && mods == ui.Cmd {
+						return pasteMarkdown(clip, ts, st, hub, true)
+					}
 					return composerKey(ts, st, hub, key, mods)
 				},
 				OnCommand: func(name string) bool {
@@ -440,7 +464,7 @@ func viewAttachButton(st *State, act Actions) {
 
 func viewActionButtons(st *State, hub *session.Hub) {
 	hasPayload := func() bool {
-		return strings.TrimSpace(st.DraftSig.Get()) != "" || len(st.AttachmentsSig.Get()) > 0
+		return strings.TrimSpace(st.DraftSig.Get()) != "" || len(st.AttachmentsSig.Get()) > 0 || len(st.PastedSig.Get()) > 0
 	}
 
 	ui.Show(func() bool { return st.AnswerSig.Get().Key != "" }, func() {
@@ -546,33 +570,4 @@ func viewSendButton(key string, label func() string, canSend func() bool, onSend
 		})
 	})
 	send.OnClick(onSend)
-}
-
-func pasteMarkdown(clip ui.Clipboard, ts *theme.ThemeState, st *State, hub *session.Hub, parse bool) bool {
-	text := clip.Text()
-	if text == "" {
-		return handlePaste(hub, "")
-	}
-	if !parse || st.Answering() {
-		return false
-	}
-	for _, f := range clip.Formats() {
-		if f == richtext.Format || f == transfer.HTML || f == richtext.RTF || f == transfer.Markdown {
-			return false
-		}
-	}
-	st.Doc.Insert(richtext.ParseMarkdown(strings.ReplaceAll(text, "\r\n", "\n")))
-	syncDraft(ts, st, hub)
-	return true
-}
-
-func handlePaste(hub *session.Hub, text string) bool {
-	if text == "" {
-		if png := mygo.Clipboard.ReadImage(); len(png) > 0 {
-			name := fmt.Sprintf("clipboard-%d.png", time.Now().Unix())
-			hub.StageBytes(name, "image/png", png)
-			return true
-		}
-	}
-	return false
 }

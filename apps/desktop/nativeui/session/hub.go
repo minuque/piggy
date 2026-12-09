@@ -64,6 +64,7 @@ type Hub struct {
 	EditingQueueID   string
 	AttachmentBatch  string
 	Attachments      []StagedAttachment
+	Pasted           []string
 	WorkspaceSkills  []gateway.ComposerCommand
 	WorkspacePrompts []gateway.ComposerCommand
 
@@ -312,6 +313,7 @@ func (h *Hub) SaveActiveToBucket() {
 	b.Draft = h.Draft
 	b.AttachmentBatch = h.AttachmentBatch
 	b.Attachments = slices.Clone(h.Attachments)
+	b.Pasted = slices.Clone(h.Pasted)
 	b.ExtStatus = h.ExtStatus
 	b.ExtWidgets = h.ExtWidgets
 	b.ExpandedTools = h.ExpandedTools
@@ -328,6 +330,7 @@ func (h *Hub) SyncActiveFromBucket() {
 		h.Draft = ""
 		h.AttachmentBatch = ""
 		h.Attachments = nil
+		h.Pasted = nil
 		h.Transcript = nil
 		h.TranscriptItems = nil
 		h.ContextUsage = nil
@@ -340,6 +343,7 @@ func (h *Hub) SyncActiveFromBucket() {
 	h.Draft = b.Draft
 	h.AttachmentBatch = b.AttachmentBatch
 	h.Attachments = slices.Clone(b.Attachments)
+	h.Pasted = slices.Clone(b.Pasted)
 	h.Transcript = b.Transcript
 	h.TranscriptItems = b.Items()
 	h.ContextUsage = b.ContextUsage

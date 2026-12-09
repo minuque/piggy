@@ -30,32 +30,33 @@ type Bucket struct {
 	HistorySavedDraft string
 	AttachmentBatch   string
 	Attachments       []StagedAttachment
+	Pasted            []string
 	QueuedPrompts     []PendingPrompt
 	DraftModel        gateway.ModelRef
 	DraftThinking     string
 
-	Transcript      *TranscriptState
-	History         []gateway.TranscriptItem
-	DiskItems       []gateway.TranscriptItem
-	Timings         []gateway.TurnTiming
-	FileVersion     string
-	HasMore         bool
-	ExternalTurn    bool
-	HistoryReady    bool
-	HistoryFailed   bool
-	HistoryError    string
-	HistoryReqSeq   int
+	Transcript       *TranscriptState
+	History          []gateway.TranscriptItem
+	DiskItems        []gateway.TranscriptItem
+	Timings          []gateway.TurnTiming
+	FileVersion      string
+	HasMore          bool
+	ExternalTurn     bool
+	HistoryReady     bool
+	HistoryFailed    bool
+	HistoryError     string
+	HistoryReqSeq    int
 	Attached         bool
 	LiveRunning      bool
 	RunningStartedAt int64
 	ReturnedAt       int64
 	ContextUsage     *gateway.ContextUsageEstimate
-	ExtStatus       map[string]string
-	ExtWidgets      map[string][]string
-	ExpandedTools   map[string]bool
-	ExpandedThink   map[string]bool
-	ToolStartedAt   map[string]int64
-	FullToolOutputs map[string]gateway.TranscriptItem
+	ExtStatus        map[string]string
+	ExtWidgets       map[string][]string
+	ExpandedTools    map[string]bool
+	ExpandedThink    map[string]bool
+	ToolStartedAt    map[string]int64
+	FullToolOutputs  map[string]gateway.TranscriptItem
 }
 
 func NewBucket(id string) *Bucket {

@@ -88,6 +88,17 @@
   "composerEditHint": "Enter to save, Esc to cancel",
   "composerRemoveAttachment": "Remove attachment",
   "composerAttachmentActions": "Attachment actions",
+  "composerPastedLines": "{count, plural, one {Pasted # line} other {Pasted # lines}}",
+  "@composerPastedLines": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "composerRemovePasted": "Remove pasted text",
+  "userMessageShowMore": "Show more",
+  "userMessageShowLess": "Show less",
   "commonClear": "Clear",
   "composerPlaceholderBoard": "Finish the choice above first…",
   "composerPlaceholderEditing": "Edit the queued message. Enter to save, Esc to cancel…",

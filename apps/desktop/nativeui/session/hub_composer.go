@@ -141,6 +141,21 @@ func (h *Hub) StageFilePaths(paths []string) {
 	}()
 }
 
+func (h *Hub) AddPasted(text string) {
+	h.Pasted = append(h.Pasted, text)
+	h.SaveActiveToBucket()
+	h.emitStateChanged()
+}
+
+func (h *Hub) RemovePastedAt(idx int) {
+	if idx < 0 || idx >= len(h.Pasted) {
+		return
+	}
+	h.Pasted = slices.Delete(h.Pasted, idx, idx+1)
+	h.SaveActiveToBucket()
+	h.emitStateChanged()
+}
+
 func (h *Hub) RemoveAttachmentAt(idx int) {
 	if idx < 0 || idx >= len(h.Attachments) {
 		return

@@ -3,6 +3,7 @@ package nativeui
 import (
 	"context"
 	"fmt"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -289,7 +290,7 @@ func TestWorkbenchPastedMarkdownSendsAsPasted(t *testing.T) {
 	}
 	pasted := "找到了两处调用。\n\n- `main.go` 负责创建窗口\n- `nativeui/app.go` 定义 `Workbench`\n\n**结论**：a_b_c 与 2*3 照原样。"
 	tt.SetClipboard(pasted)
-	tt.Command("paste")
+	tt.Key(ui.Cmd, ui.KeyV)
 	tt.Frame()
 	if got := wb.composer.Draft(); got != pasted {
 		t.Fatalf("pasted Markdown changed:\n got %q\nwant %q", got, pasted)
@@ -297,4 +298,58 @@ func TestWorkbenchPastedMarkdownSendsAsPasted(t *testing.T) {
 	if !wb.composer.Multiline.Peek() {
 		t.Fatal("multi-paragraph paste should switch the composer to multiline")
 	}
+}
+
+func TestWorkbenchLongPasteCollapsesAndSendsInFull(t *testing.T) {
+	stub := &promptCaptureClient{}
+	wb := NewWorkbench(WorkbenchOptions{})
+	wb.hub.Connected = true
+	wb.hub.ApplyServerSnapshot(gateway.ServerSnapshot{
+		ServerID:        "srv-1",
+		ProtocolVersion: gateway.ProtocolVersion,
+		Sessions:        []gateway.SessionMetadata{{ID: "s1", SessionName: "主会话", Cwd: `G:\AICode\piggy-mygo`, UpdatedAt: 200}},
+	})
+	wb.hub.ActiveSessionID = "s1"
+	wb.hub.ApplySessionSnapshot(gateway.SessionSnapshot{ID: "s1", Name: "主会话", Cwd: `G:\AICode\piggy-mygo`, Phase: "idle", Attached: true, Revision: 1})
+	wb.hub.Client = stub
+
+	tt := ui.NewTester(wb.View, 1100, 720)
+	if err := tt.Click("消息输入框"); err != nil {
+		t.Fatalf("focus composer: %v", err)
+	}
+	lines := make([]string, 30)
+	for i := range lines {
+		lines[i] = fmt.Sprintf("log line %d *keep*", i)
+	}
+	pasted := strings.Join(lines, "\n")
+	tt.SetClipboard(pasted)
+	tt.Key(ui.Cmd, ui.KeyV)
+	tt.Frame()
+	if got := wb.composer.PlainDraft(); got != "" {
+		t.Fatalf("long paste should not land in the editor, got %q", got)
+	}
+	if _, ok := tt.Find("已粘贴 30 行"); !ok {
+		t.Fatal("expected a pasted-lines chip")
+	}
+
+	tt.Type("看下这段日志")
+	tt.Key(0, ui.KeyEnter)
+	want := "看下这段日志\n\n" + pasted
+	deadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) {
+		stub.mu.Lock()
+		done := len(stub.prompts) == 1 && stub.prompts[0] == want
+		stub.mu.Unlock()
+		if done {
+			tt.Frame()
+			if _, ok := tt.Find("已粘贴 30 行"); ok {
+				t.Fatal("pasted chip should clear after sending")
+			}
+			return
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	stub.mu.Lock()
+	defer stub.mu.Unlock()
+	t.Fatalf("expected draft and pasted text sent together, got %q", stub.prompts)
 }

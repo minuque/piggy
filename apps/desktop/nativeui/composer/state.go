@@ -66,6 +66,7 @@ type State struct {
 	Answers            AnswerPort
 	EditingQueueSig    *ui.Signal[string]
 	AttachmentsSig     *ui.Signal[[]session.StagedAttachment]
+	PastedSig          *ui.Signal[[]string]
 	QueueSig           *ui.Signal[[]session.PendingPrompt]
 	HasModelPicker     *ui.Signal[bool]
 	CurrentModelSig    *ui.Signal[gateway.ModelRef]
@@ -94,6 +95,7 @@ func NewState() *State {
 		AnswerSig:          ui.NewSignal(Answer{}),
 		EditingQueueSig:    ui.NewSignal(""),
 		AttachmentsSig:     ui.NewSignalFunc([]session.StagedAttachment(nil), nil),
+		PastedSig:          ui.NewSignalFunc([]string(nil), slices.Equal),
 		QueueSig:           ui.NewSignalFunc([]session.PendingPrompt(nil), nil),
 		HasModelPicker:     ui.NewSignal(false),
 		CurrentModelSig:    ui.NewSignal(gateway.ModelRef{}),
@@ -181,6 +183,7 @@ func (s *State) SyncHub(ts *theme.ThemeState, hub *session.Hub) {
 	s.DisabledSig.Set(disabled)
 	s.EditingQueueSig.Set(hub.EditingQueueID)
 	s.AttachmentsSig.Set(slices.Clone(hub.Attachments))
+	s.PastedSig.Set(slices.Clone(hub.Pasted))
 	if b := hub.PeekBucket(hub.ActiveSessionID); b != nil {
 		s.QueueSig.Set(slices.Clone(b.QueuedPrompts))
 	} else {
@@ -242,7 +245,7 @@ func (st *State) applyAnswer(ts *theme.ThemeState, hub *session.Hub, next, prev 
 
 func shouldUseMultiline(ts *theme.ThemeState, st *State, hub *session.Hub) bool {
 	answering := st.Answering()
-	if !answering && (len(hub.Attachments) > 0 || hub.EditingQueueID != "") {
+	if !answering && (len(hub.Attachments) > 0 || len(hub.Pasted) > 0 || hub.EditingQueueID != "") {
 		return true
 	}
 	draft := st.PlainDraft()

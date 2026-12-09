@@ -136,12 +136,12 @@ func viewUserRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlo
 								Key("user-toggle:"+slot.ID).
 								Label(func() string {
 									if expanded.Get() {
-										return locales.CommonCollapse()
+										return locales.UserMessageShowLess()
 									}
-									return locales.CommonExpand()
+									return locales.UserMessageShowMore()
 								}).
 								Style(
-									style.AlignSelf(style.Start),
+									style.AlignSelf(style.End),
 									style.Padding(1, 4),
 									style.Radius(4),
 									style.Cursor(style.CursorPointer),
@@ -156,9 +156,9 @@ func viewUserRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlo
 								Children(func() {
 									ui.Text(func() string {
 										if expanded.Get() {
-											return locales.CommonCollapse()
+											return locales.UserMessageShowLess()
 										}
-										return locales.CommonExpand()
+										return locales.UserMessageShowMore()
 									}).Style(
 										style.FontSize(12),
 										style.FontWeight(500),
