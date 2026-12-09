@@ -5,6 +5,9 @@ import type {
   McpScopeView,
   PromptFileView,
   PromptScopeView,
+  ProjectInstructionFile,
+  ProjectInstructionId,
+  ProjectInstructionsView,
   SkillFileView,
   SkillScopeView,
   ExtensionDetailView,
@@ -59,6 +62,10 @@ export interface PlatformHttpRoutes {
   "POST /api/v1/platform/warm-workspace": {
     body: { path: string }
     response: { ok: true }
+  }
+  "POST /api/v1/platform/authorize-workspace": {
+    body: { path: string }
+    response: { path: string }
   }
   "GET /api/v1/platform/session-cards": { response: { cards: SessionCard[] } }
   "GET /api/v1/platform/context-usage": {
@@ -324,10 +331,21 @@ export interface PlatformHttpRoutes {
     body: { scope: string; path: string }
     response: { ok: true }
   }
-  "GET /api/v1/platform/pi-settings": { response: PiSettingsView }
-  "PATCH /api/v1/platform/pi-settings": {
-    body: PiSettingsPatch
+  "GET /api/v1/platform/pi-settings": {
+    query?: { scope?: string }
     response: PiSettingsView
+  }
+  "PATCH /api/v1/platform/pi-settings": {
+    body: PiSettingsPatch & { scope?: string }
+    response: PiSettingsView
+  }
+  "GET /api/v1/platform/project-instructions": {
+    query: { scope: string }
+    response: ProjectInstructionsView
+  }
+  "PUT /api/v1/platform/project-instructions": {
+    body: { scope: string; id: ProjectInstructionId; content: string }
+    response: ProjectInstructionFile
   }
 }
 

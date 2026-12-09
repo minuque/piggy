@@ -20,8 +20,13 @@ export const STEERING_MODES = new Set<PiSteeringMode>(["one-at-a-time", "all"])
 export const CACHE_WARMING_MODES = new Set<PiCacheWarmingMode>(["off", "streaming", "idle"])
 export const TRANSPORTS = new Set<PiTransport>(["auto", "sse", "websocket", "websocket-cached"])
 export const CODEMODE_MODES = new Set<PiCodemodeMode>(["on", "only"])
+export const THINKING_LEVELS = new Set(["off", "minimal", "low", "medium", "high", "xhigh", "max"])
+export const GLOBAL_ONLY_PI_KEYS = new Set(["httpProxy", "cacheWarming"])
 
 const TOP_KEYS = new Set([
+  "defaultProvider",
+  "defaultModel",
+  "defaultThinkingLevel",
   "compaction",
   "steeringMode",
   "cacheWarming",
@@ -168,9 +173,18 @@ function defined<T extends Record<string, unknown>>(entries: T): DefinedProps<T>
   return out as DefinedProps<T>
 }
 
-export function validatePiSettingsPatch(raw: unknown): PiSettingsPatch {
+export function validatePiSettingsPatch(
+  raw: unknown,
+  options: { projectScope?: boolean } = {},
+): PiSettingsPatch {
   if (!isRecord(raw)) throw invalidRequest()
   assertKeys(raw, TOP_KEYS)
+
+  if (options.projectScope) {
+    for (const key of Object.keys(raw)) {
+      if (GLOBAL_ONLY_PI_KEYS.has(key)) throw invalidRequest()
+    }
+  }
 
   const compactionRaw = assertRecordField(raw.compaction, COMPACTION_KEYS)
   const imagesRaw = assertRecordField(raw.images, IMAGES_KEYS)
@@ -182,6 +196,9 @@ export function validatePiSettingsPatch(raw: unknown): PiSettingsPatch {
   const codemodeRaw = assertRecordField(raw.codemode, CODEMODE_KEYS)
 
   return defined({
+    defaultProvider: assertStringOrNull(raw.defaultProvider, true),
+    defaultModel: assertStringOrNull(raw.defaultModel, true),
+    defaultThinkingLevel: assertEnumOrNull(raw.defaultThinkingLevel, THINKING_LEVELS),
     compaction: compactionRaw
       ? defined({
           enabled: assertBoolOrNull(compactionRaw.enabled),
@@ -266,6 +283,9 @@ export function applyPiSettingsPatch(
 ): Record<string, unknown> {
   const next = { ...current }
 
+  applyEntry(next, "defaultProvider", patch.defaultProvider)
+  applyEntry(next, "defaultModel", patch.defaultModel)
+  applyEntry(next, "defaultThinkingLevel", patch.defaultThinkingLevel)
   applyNested(next, "compaction", patch.compaction)
   applyEntry(next, "steeringMode", patch.steeringMode)
   applyEntry(next, "cacheWarming", patch.cacheWarming)

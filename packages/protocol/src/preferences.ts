@@ -40,6 +40,11 @@ export interface UserRailLayout {
   hidden: UserRailSection[]
 }
 
+export type ProjectIcon =
+  | { kind: "glyph"; glyph: string; color: string }
+  | { kind: "emoji"; emoji: string }
+  | { kind: "image"; dataUrl: string }
+
 export interface UserPreferences {
   theme: UserThemeMode
   palette: UserPalette
@@ -65,6 +70,7 @@ export interface UserPreferences {
   railLayout: UserRailLayout
   sidebarMode: UserSidebarMode
   sidebarWorkingShelf: boolean
+  projectIcons: Record<string, ProjectIcon>
 }
 
 export type UserPreferencesPatch = Partial<UserPreferences>

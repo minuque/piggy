@@ -2,11 +2,13 @@ import { watch, type FSWatcher } from "node:fs"
 import { mkdir, readFile } from "node:fs/promises"
 import { basename, dirname } from "node:path"
 import type {
+  ProjectIcon,
   UserPreferences,
   UserPreferencesPatch,
   UserRailLayout,
   UserRailSection,
 } from "@piggy/protocol"
+import { canonicalizePath } from "./directory.js"
 import { piggyHomeFile, writeJsonAtomic } from "./piggy-file.js"
 
 const DEBOUNCE_MS = 80
@@ -71,6 +73,7 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   railLayout: { closed: [], hidden: [] },
   sidebarMode: "folders",
   sidebarWorkingShelf: true,
+  projectIcons: {},
 }
 
 export class PreferencesError extends Error {}
@@ -105,12 +108,91 @@ function flag(value: unknown, fallback: boolean): boolean {
 
 const AVATAR_MAX = 256 * 1024
 const AVATAR_PATTERN = /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/
+const PROJECT_ICON_IMAGE_MAX = 128 * 1024
+const PROJECT_ICON_IMAGE_PATTERN =
+  /^data:image\/(?:png|jpeg|webp|svg\+xml);base64,[A-Za-z0-9+/]+={0,2}$/
+const PROJECT_ICON_GLYPH_PATTERN = /^[a-z0-9-]{1,32}$/
+const PROJECT_ICON_COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/
 
 function avatar(value: unknown): string | undefined {
   if (value === "") return ""
   return typeof value === "string" && value.length <= AVATAR_MAX && AVATAR_PATTERN.test(value)
     ? value
     : undefined
+}
+
+function normalizeProjectIcon(value: unknown): ProjectIcon | undefined {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return undefined
+  const raw = value as Record<string, unknown>
+
+  if (raw.kind === "glyph") {
+    if (
+      typeof raw.glyph === "string" &&
+      PROJECT_ICON_GLYPH_PATTERN.test(raw.glyph) &&
+      typeof raw.color === "string" &&
+      PROJECT_ICON_COLOR_PATTERN.test(raw.color)
+    ) {
+      return { kind: "glyph", glyph: raw.glyph, color: raw.color }
+    }
+
+    return undefined
+  }
+
+  if (raw.kind === "emoji") {
+    const emoji = typeof raw.emoji === "string" ? raw.emoji.trim() : ""
+
+    if (emoji.length > 0 && emoji.length <= 16) return { kind: "emoji", emoji }
+    return undefined
+  }
+
+  if (raw.kind === "image") {
+    if (
+      typeof raw.dataUrl === "string" &&
+      raw.dataUrl.length <= PROJECT_ICON_IMAGE_MAX &&
+      PROJECT_ICON_IMAGE_PATTERN.test(raw.dataUrl)
+    ) {
+      return { kind: "image", dataUrl: raw.dataUrl }
+    }
+
+    return undefined
+  }
+
+  return undefined
+}
+
+function normalizeProjectIcons(value: unknown): Record<string, ProjectIcon> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {}
+  const out: Record<string, ProjectIcon> = {}
+
+  for (const [rawKey, entry] of Object.entries(value as Record<string, unknown>)) {
+    const trimmed = rawKey.trim()
+
+    if (!trimmed) continue
+    const icon = normalizeProjectIcon(entry)
+
+    if (!icon) continue
+    out[canonicalizePath(trimmed)] = icon
+  }
+
+  return out
+}
+
+function requiredProjectIcons(value: unknown): Record<string, ProjectIcon> {
+  if (!value || typeof value !== "object" || Array.isArray(value))
+    throw new PreferencesError("projectIcons 必须是对象")
+  const out: Record<string, ProjectIcon> = {}
+
+  for (const [rawKey, entry] of Object.entries(value as Record<string, unknown>)) {
+    const trimmed = rawKey.trim()
+
+    if (!trimmed) throw new PreferencesError("projectIcons 路径不能为空")
+    const icon = normalizeProjectIcon(entry)
+
+    if (!icon) throw new PreferencesError("projectIcons 图标定义不合法")
+    out[canonicalizePath(trimmed)] = icon
+  }
+
+  return out
 }
 
 function modelKeys(value: unknown): string[] {
@@ -179,6 +261,7 @@ function normalizePreferences(raw: Record<string, unknown>): UserPreferences {
     railLayout: railLayout(raw.railLayout),
     sidebarMode: oneOf(raw.sidebarMode, SIDEBAR_MODES, DEFAULT_PREFERENCES.sidebarMode),
     sidebarWorkingShelf: flag(raw.sidebarWorkingShelf, DEFAULT_PREFERENCES.sidebarWorkingShelf),
+    projectIcons: normalizeProjectIcons(raw.projectIcons),
   }
 }
 
@@ -291,6 +374,9 @@ function pickPatch(input: Record<string, unknown>): UserPreferencesPatch {
 
   if (patchEntry(input, "sidebarWorkingShelf"))
     patch.sidebarWorkingShelf = requiredFlag("sidebarWorkingShelf", input.sidebarWorkingShelf)
+
+  if (patchEntry(input, "projectIcons"))
+    patch.projectIcons = requiredProjectIcons(input.projectIcons)
   return patch
 }
 

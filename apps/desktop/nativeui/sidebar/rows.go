@@ -13,6 +13,34 @@ import (
 
 const rowHeight = 32
 
+func projectIconSpec(hub *session.Hub, cwd string) theme.ProjectIconSpec {
+	if hub == nil {
+		return theme.ProjectIconSpec{}
+	}
+	ic, ok := session.ProjectIconFor(hub.Prefs, cwd)
+	if !ok {
+		return theme.ProjectIconSpec{}
+	}
+	return theme.ProjectIconSpec{
+		Kind:    ic.Kind,
+		Glyph:   ic.Glyph,
+		Color:   ic.Color,
+		Emoji:   ic.Emoji,
+		DataURL: ic.DataURL,
+	}
+}
+
+func projectIconView(st *State, hub *session.Hub, cwd string, expanded func() bool, size float32) {
+	ui.Dynamic(func() {
+		st.IconsRev.Get()
+		isExp := false
+		if expanded != nil {
+			isExp = expanded()
+		}
+		theme.ProjectIcon(projectIconSpec(hub, cwd), isExp, size)
+	})
+}
+
 func stateIconAndColor(state string) (string, style.Color) {
 	switch state {
 	case "waiting":
@@ -201,11 +229,7 @@ func viewGroupHeader(st *State, hub *session.Hub, row RowItem) {
 				st.CollapsedRev.Get()
 				return st.IsCollapsed(row.Label)
 			}
-			ui.Show(func() bool { return !isCollapsed() }, func() {
-				theme.StaticIcon("folder-open", 14, style.Palette.Accent)
-			}, func() {
-				theme.StaticIcon("folder", 14, style.Palette.TextMuted)
-			})
+			projectIconView(st, hub, row.Cwd, func() bool { return !isCollapsed() }, 14)
 			ui.Row().Style(style.Grow(1), style.MinWidth(0), style.Align(style.Center), style.Gap(4)).Children(func() {
 				ui.Text(row.Label).Style(
 					style.FontSize(12.5),
@@ -456,7 +480,7 @@ func viewInboxSessionCard(st *State, hub *session.Hub, act Actions, item RowItem
 
 	card.Children(func() {
 		ui.Row().Style(style.Width(style.Fill), style.Height(18), style.Gap(6), style.Align(style.Center)).Children(func() {
-			theme.StaticIcon("folder", 13.5, style.Palette.TextMuted)
+			projectIconView(st, hub, s.Cwd, nil, 13.5)
 			if item.Pinned {
 				pinHover := ui.NewSignal(false)
 				pinBtn := ui.ButtonBase().Key("unpin:"+s.ID).Label(locales.SidebarUnpin()).Tooltip(locales.SidebarUnpin()).Style(

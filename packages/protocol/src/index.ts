@@ -49,6 +49,9 @@ export type {
   PromptFileView,
   PromptScopeView,
   PromptTemplateView,
+  ProjectInstructionFile,
+  ProjectInstructionId,
+  ProjectInstructionsView,
   SkillDiagnosticView,
   SkillFileView,
   SkillScopeView,
@@ -70,6 +73,7 @@ export type {
 export type { ModelChannels, ModelMetadata, ModelRef, ThinkingLevel } from "./model.js"
 
 export type {
+  ProjectIcon,
   UserChatMaxWidth,
   UserCodeTheme,
   UserLocale,

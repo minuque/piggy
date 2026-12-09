@@ -112,6 +112,20 @@ func (a *AppController) pickFiles() ([]string, error) {
 	})
 }
 
+func (a *AppController) pickImageFile() (string, error) {
+	paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{
+		Parent: a.window(),
+		Title:  locales.DialogPickIconImage(),
+		Filters: []mygo.FileFilter{
+			{Name: "Images", Extensions: []string{"png", "jpg", "jpeg", "webp", "svg"}},
+		},
+	})
+	if err != nil || len(paths) == 0 {
+		return "", err
+	}
+	return paths[0], nil
+}
+
 func (a *AppController) saveFile(defaultName, filterName, ext string, data []byte) error {
 	target, err := mygo.Dialog.Save(mygo.SaveDialogOptions{
 		Parent:      a.window(),
@@ -291,6 +305,7 @@ func (a *AppController) createNativeWindow(origin, token string) *nativeui.Workb
 		Client:        client,
 		PickDirectory: a.pickDirectory,
 		PickFiles:     a.pickFiles,
+		PickImageFile: a.pickImageFile,
 		SaveFile:      a.saveFile,
 		RuntimeSetup:  adapter,
 		Updater:       &nativeUpdaterAdapter{updater: a.updater},

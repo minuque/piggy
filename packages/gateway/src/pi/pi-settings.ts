@@ -2,7 +2,7 @@ import { existsSync } from "node:fs"
 import { readFile } from "node:fs/promises"
 import { join } from "node:path"
 import { getShellConfig } from "@earendil-works/pi-coding-agent"
-import type { PiSettingsView, PiTimeoutSetting } from "@piggy/protocol"
+import type { AgentConfigScope, PiSettingsView, PiTimeoutSetting } from "@piggy/protocol"
 
 import { writeTextAtomic } from "../system/piggy-file.js"
 import {
@@ -13,6 +13,7 @@ import {
   isRecord,
   PiSettingsError,
   STEERING_MODES,
+  THINKING_LEVELS,
   TRANSPORTS,
   validatePiSettingsPatch,
 } from "./pi-settings-patch.js"
@@ -20,6 +21,9 @@ import {
 export { PiSettingsError }
 
 export const PI_SETTINGS_DEFAULTS: Omit<PiSettingsView, "file" | "defaultShellPath"> = {
+  defaultProvider: "",
+  defaultModel: "",
+  defaultThinkingLevel: "",
   compaction: {
     enabled: true,
     reserveTokens: 16_384,
@@ -122,6 +126,16 @@ function projectPiSettings(file: string, raw: Record<string, unknown>): PiSettin
   return {
     file,
     defaultShellPath: resolveDefaultShellPath(),
+    defaultProvider:
+      typeof raw.defaultProvider === "string"
+        ? raw.defaultProvider.trim()
+        : defaults.defaultProvider,
+    defaultModel:
+      typeof raw.defaultModel === "string" ? raw.defaultModel.trim() : defaults.defaultModel,
+    defaultThinkingLevel:
+      typeof raw.defaultThinkingLevel === "string" && THINKING_LEVELS.has(raw.defaultThinkingLevel)
+        ? raw.defaultThinkingLevel
+        : defaults.defaultThinkingLevel,
     compaction: {
       enabled: boolOf(compaction.enabled, defaults.compaction.enabled),
       reserveTokens: nonNegIntOrDefault(
@@ -214,29 +228,106 @@ function enqueueWrite<T>(file: string, fn: () => Promise<T>): Promise<T> {
   return next
 }
 
-export function piSettingsFile(agentDir: string): string {
-  return join(agentDir, "settings.json")
+export function piSettingsFile(agentDir: string, scope: AgentConfigScope = "global"): string {
+  return scope === "global" ? join(agentDir, "settings.json") : join(scope, ".pi", "settings.json")
+}
+
+function mergeSettingsRaw(
+  globalRaw: Record<string, unknown>,
+  projectRaw: Record<string, unknown>,
+): Record<string, unknown> {
+  const merged: Record<string, unknown> = { ...globalRaw }
+
+  for (const [key, value] of Object.entries(projectRaw)) {
+    if (key === "httpProxy" || key === "cacheWarming") continue
+
+    if (isRecord(value) && isRecord(merged[key])) {
+      const nested: Record<string, unknown> = { ...merged[key], ...value }
+
+      if (key === "retry" && isRecord(value.provider) && isRecord(merged[key].provider)) {
+        nested.provider = { ...merged[key].provider, ...value.provider }
+      }
+
+      merged[key] = nested
+    } else {
+      merged[key] = value
+    }
+  }
+
+  return merged
+}
+
+function collectOverriddenKeys(raw: Record<string, unknown>): string[] {
+  const keys: string[] = []
+
+  for (const [key, value] of Object.entries(raw)) {
+    if (value === undefined) continue
+
+    if (isRecord(value)) {
+      for (const nestedKey of Object.keys(value)) {
+        keys.push(`${key}.${nestedKey}`)
+      }
+    } else {
+      keys.push(key)
+    }
+  }
+
+  return keys
 }
 
 export async function readPiSettings(agentDir: string): Promise<PiSettingsView> {
-  const file = piSettingsFile(agentDir)
-  const { parsed } = await readRawSettings(file)
-  return projectPiSettings(file, parsed)
+  return readScopedPiSettings(agentDir, "global")
+}
+
+export async function readScopedPiSettings(
+  agentDir: string,
+  scope: AgentConfigScope,
+): Promise<PiSettingsView> {
+  const globalFile = piSettingsFile(agentDir, "global")
+  const { parsed: globalRaw } = await readRawSettings(globalFile)
+
+  if (scope === "global") return projectPiSettings(globalFile, globalRaw)
+
+  const projectFile = piSettingsFile(agentDir, scope)
+  const { parsed: projectRaw } = await readRawSettings(projectFile)
+  const view = projectPiSettings(projectFile, mergeSettingsRaw(globalRaw, projectRaw))
+  return {
+    ...view,
+    overridden: collectOverriddenKeys(projectRaw),
+    projectTools: toolsOf(projectRaw.defaultTools),
+  }
 }
 
 export async function patchPiSettings(
   agentDir: string,
   rawPatch: unknown,
 ): Promise<PiSettingsView> {
-  const patch = validatePiSettingsPatch(rawPatch)
-  const file = piSettingsFile(agentDir)
+  return patchScopedPiSettings(agentDir, "global", rawPatch)
+}
+
+export async function patchScopedPiSettings(
+  agentDir: string,
+  scope: AgentConfigScope,
+  rawPatch: unknown,
+): Promise<PiSettingsView> {
+  const isProject = scope !== "global"
+  const patch = validatePiSettingsPatch(rawPatch, { projectScope: isProject })
+  const file = piSettingsFile(agentDir, scope)
 
   return enqueueWrite(file, async () => {
     const { parsed, indent } = await readRawSettings(file)
     const next = applyPiSettingsPatch(parsed, patch)
 
     await writeTextAtomic(file, `${JSON.stringify(next, null, indent)}\n`)
-    return projectPiSettings(file, next)
+
+    if (!isProject) return projectPiSettings(file, next)
+    const { parsed: globalRaw } = await readRawSettings(piSettingsFile(agentDir, "global"))
+    const view = projectPiSettings(file, mergeSettingsRaw(globalRaw, next))
+    return {
+      ...view,
+      overridden: collectOverriddenKeys(next),
+      projectTools: toolsOf(next.defaultTools),
+    }
   })
 }
 

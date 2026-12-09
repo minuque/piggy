@@ -2,6 +2,8 @@ package session
 
 import (
 	"math"
+	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 
@@ -90,4 +92,91 @@ func ModelFavoriteKey(provider, id string) string {
 
 func IsFavoriteModel(prefs gateway.UserPreferences, provider, id string) bool {
 	return slices.Contains(prefs.FavoriteModels, ModelFavoriteKey(provider, id))
+}
+
+type ProjectItem struct {
+	Name string
+	Cwd  string
+}
+
+func CanonicalProjectKey(cwd string) string {
+	cleaned := strings.TrimSpace(cwd)
+	if cleaned == "" {
+		return ""
+	}
+	cleaned = filepath.Clean(cleaned)
+	if runtime.GOOS == "windows" {
+		return strings.ToLower(cleaned)
+	}
+	return cleaned
+}
+
+func ProjectIconFor(prefs gateway.UserPreferences, cwd string) (gateway.ProjectIcon, bool) {
+	key := CanonicalProjectKey(cwd)
+	if key == "" || len(prefs.ProjectIcons) == 0 {
+		return gateway.ProjectIcon{}, false
+	}
+	if ic, ok := prefs.ProjectIcons[cwd]; ok {
+		return ic, true
+	}
+	for rawKey, ic := range prefs.ProjectIcons {
+		if CanonicalProjectKey(rawKey) == key {
+			return ic, true
+		}
+	}
+	return gateway.ProjectIcon{}, false
+}
+
+func WithProjectIcon(prefs gateway.UserPreferences, cwd string, icon *gateway.ProjectIcon) map[string]gateway.ProjectIcon {
+	key := CanonicalProjectKey(cwd)
+	next := make(map[string]gateway.ProjectIcon, len(prefs.ProjectIcons)+1)
+	for rawKey, ic := range prefs.ProjectIcons {
+		if CanonicalProjectKey(rawKey) == key {
+			continue
+		}
+		next[rawKey] = ic
+	}
+	if icon != nil && icon.Kind != "" && strings.TrimSpace(cwd) != "" {
+		next[filepath.Clean(strings.TrimSpace(cwd))] = *icon
+	}
+	return next
+}
+
+func KnownProjects(hub *Hub, workspaces []string) []ProjectItem {
+	seen := make(map[string]struct{})
+	var out []ProjectItem
+	add := func(cwd string) {
+		cleaned := strings.TrimSpace(cwd)
+		if cleaned == "" {
+			return
+		}
+		cleaned = filepath.Clean(cleaned)
+		key := CanonicalProjectKey(cleaned)
+		if _, ok := seen[key]; ok {
+			return
+		}
+		seen[key] = struct{}{}
+		out = append(out, ProjectItem{
+			Name: ProjectName(cleaned),
+			Cwd:  cleaned,
+		})
+	}
+	if hub != nil {
+		for _, sess := range hub.AllSessions() {
+			add(sess.Cwd)
+		}
+	}
+	for _, ws := range workspaces {
+		add(ws)
+	}
+	if hub != nil && len(out) == 0 && strings.TrimSpace(hub.DefaultCwd) != "" {
+		add(hub.DefaultCwd)
+	}
+	slices.SortFunc(out, func(a, b ProjectItem) int {
+		if cmp := strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name)); cmp != 0 {
+			return cmp
+		}
+		return strings.Compare(strings.ToLower(a.Cwd), strings.ToLower(b.Cwd))
+	})
+	return out
 }

@@ -67,6 +67,19 @@ const platformRoutes = {
     return { ok: true }
   },
 
+  "POST /api/v1/platform/authorize-workspace": async (ctx) => {
+    const { hostService, platformPort } = ctx.deps
+    const payload = await ctx.json()
+    const raw = typeof payload.path === "string" ? payload.path.trim() : ""
+
+    if (!raw) throw new HttpError(400, "INVALID_REQUEST")
+    const valid = await platformPort.validateDirectory(raw)
+
+    if (!valid) throw new HttpError(400, "INVALID_REQUEST")
+    await hostService.authorizeWorkspace(valid)
+    return { path: valid }
+  },
+
   "GET /api/v1/platform/preferences": async ({ deps }) => deps.preferences.read(),
 
   "PATCH /api/v1/platform/preferences": async (ctx) => ({

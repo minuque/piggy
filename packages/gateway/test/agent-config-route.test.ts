@@ -398,6 +398,103 @@ describe("Pi 设置路由", () => {
       steeringMode: "all",
     })
   })
+
+  it("支持按项目目录读写 .pi/settings.json 覆写并拒绝全局专属字段", async () => {
+    await call("PATCH", "/api/v1/platform/pi-settings", {
+      defaultProvider: "anthropic",
+      defaultModel: "claude-sonnet-4-5",
+      defaultThinkingLevel: "medium",
+    })
+
+    const patched = await call("PATCH", "/api/v1/platform/pi-settings", {
+      scope: workspace,
+      defaultProvider: "openai",
+      defaultModel: "gpt-5",
+      defaultThinkingLevel: "high",
+      defaultTools: ["+codemode", "-bash"],
+      shellCommandPrefix: "direnv exec .",
+    })
+
+    expect(patched.status).toBe(200)
+    const body = await patched.json()
+
+    expect(body).toMatchObject({
+      file: join(workspace, ".pi", "settings.json"),
+      defaultProvider: "openai",
+      defaultModel: "gpt-5",
+      defaultThinkingLevel: "high",
+      projectTools: ["+codemode", "-bash"],
+      shellCommandPrefix: "direnv exec .",
+    })
+    expect(body.overridden).toEqual(
+      expect.arrayContaining(["defaultProvider", "defaultModel", "defaultThinkingLevel"]),
+    )
+
+    const globalOnly = await call("PATCH", "/api/v1/platform/pi-settings", {
+      scope: workspace,
+      httpProxy: "http://127.0.0.1:7890",
+    })
+
+    expect(globalOnly.status).toBe(400)
+
+    const reset = await call("PATCH", "/api/v1/platform/pi-settings", {
+      scope: workspace,
+      defaultProvider: null,
+      defaultModel: null,
+      defaultThinkingLevel: null,
+    })
+
+    expect(reset.status).toBe(200)
+    expect(await reset.json()).toMatchObject({
+      defaultProvider: "anthropic",
+      defaultModel: "claude-sonnet-4-5",
+      defaultThinkingLevel: "medium",
+    })
+  })
+})
+
+describe("项目指令文件路由", () => {
+  it("读取并写入 AGENTS.md 与 .pi/APPEND_SYSTEM.md，未知工作区 403", async () => {
+    const unknown = await call(
+      "GET",
+      scoped("/api/v1/platform/project-instructions", join(temp, "other")),
+    )
+
+    expect(unknown.status).toBe(403)
+
+    const initial = await call("GET", scoped("/api/v1/platform/project-instructions", workspace))
+
+    expect(initial.status).toBe(200)
+    expect(await initial.json()).toEqual({
+      files: [
+        expect.objectContaining({ id: "agents", name: "AGENTS.md", exists: false, content: "" }),
+        expect.objectContaining({
+          id: "append-system",
+          name: ".pi/APPEND_SYSTEM.md",
+          exists: false,
+          content: "",
+        }),
+      ],
+    })
+
+    const saved = await call("PUT", "/api/v1/platform/project-instructions", {
+      scope: workspace,
+      id: "append-system",
+      content: "保持改动最小",
+    })
+
+    expect(saved.status).toBe(200)
+    expect(await readFile(join(workspace, ".pi", "APPEND_SYSTEM.md"), "utf8")).toBe("保持改动最小")
+
+    const reread = await call("GET", scoped("/api/v1/platform/project-instructions", workspace))
+
+    expect(await reread.json()).toMatchObject({
+      files: [
+        { id: "agents", exists: false },
+        { id: "append-system", exists: true, content: "保持改动最小" },
+      ],
+    })
+  })
 })
 
 describe("Prompts 路由", () => {

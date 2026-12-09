@@ -63,6 +63,9 @@ export interface PiCodemodeSettingsView {
 export interface PiSettingsView {
   file: string
   defaultShellPath: string | null
+  defaultProvider: string
+  defaultModel: string
+  defaultThinkingLevel: string
   compaction: PiCompactionSettingsView
   steeringMode: PiSteeringMode
   cacheWarming: PiCacheWarmingMode
@@ -78,9 +81,14 @@ export interface PiSettingsView {
   defaultTools: string[] | null
   codemode: PiCodemodeSettingsView
   hideThinkingBlock: boolean
+  overridden?: string[]
+  projectTools?: string[] | null
 }
 
 export interface PiSettingsPatch {
+  defaultProvider?: string | null
+  defaultModel?: string | null
+  defaultThinkingLevel?: string | null
   compaction?: {
     enabled?: boolean | null
     reserveTokens?: number | null

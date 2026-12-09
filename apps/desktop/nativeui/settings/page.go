@@ -17,6 +17,10 @@ type Actions struct {
 	OpenExternal  func(string)
 	OnThemePref   func()
 	OnSidebarPref func()
+	PickDirectory func()
+	PickImageFile func() (string, error)
+	ListProjects  func() []session.ProjectItem
+	CopyText      func(string)
 }
 
 func tabs() []string {
@@ -28,8 +32,13 @@ func tabs() []string {
 		locales.SettingsTabMcp(),
 		locales.SettingsTabExtensions(),
 		locales.SettingsTabSkills(),
+		locales.SettingsTabProjects(),
 		locales.SettingsTabAbout(),
 	}
+}
+
+func isScopedTab(tab int) bool {
+	return tab >= 3 && tab <= 7
 }
 
 func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
@@ -70,7 +79,7 @@ func viewNav(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 			isActive := func() bool { return st.Tab.Get() == i }
 			btn := ui.ButtonBase().Key(fmt.Sprintf("stab:%d", i)).Label(lblText).Style(
 				s.Width(s.Fill),
-				s.Padding(10, 12),
+				s.Padding(9, 12),
 				s.Radius(8),
 				s.Hover(s.Background(theme.HoverBg)),
 				s.Background(func() s.Color {
@@ -108,7 +117,7 @@ func viewNav(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 							return s.Regular
 						}),
 					)
-					if i == 7 {
+					if i == 8 {
 						ui.Show(updatePending, func() {
 							ui.Spacer()
 							ui.Box().Style(s.Width(7), s.Height(7), s.Radius(4), s.Background(s.Palette.Accent))
@@ -137,24 +146,35 @@ func viewPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 			s.Overflow(s.Clip),
 		).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Padding(12, 14, 12, 28), s.Gap(10), s.Align(s.Center)).Children(func() {
-				ui.Text(func() string {
+				ui.Dynamic(func() {
 					tab := st.Tab.Get()
+					cwd := st.ScopeCwd.Get()
+					st.PrefsRev.Get()
+					title := ""
 					if tab >= 0 && tab < len(tabs()) {
-						return tabs()[tab]
+						title = tabs()[tab]
 					}
-					return ""
-				}).Style(s.FontSize(func() float32 { return ts.FontPx(16) }), s.FontWeight(600))
-				ui.Spacer()
-				ui.Show(func() bool {
-					tab := st.Tab.Get()
-					return tab >= 4 && tab <= 6
-				}, func() {
-					ui.Segmented(st.ScopeIdx, locales.SettingsScopeGlobal(), locales.SettingsScopeWorkspace()).Key("settings-scope").OnChange(func() {
-						st.LoadTab(hub, st.Tab.Peek())
+					ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+						ui.Text(title).Style(
+							s.FontSize(func() float32 { return ts.FontPx(16) }),
+							s.FontWeight(600),
+							s.TextColor(func() s.Color {
+								if isScopedTab(tab) && cwd != "" {
+									return s.Palette.TextMuted
+								}
+								return s.Palette.Text
+							}),
+						)
+						if isScopedTab(tab) && cwd != "" {
+							ui.Text("/").Style(s.FontSize(func() float32 { return ts.FontPx(14) }), s.TextColor(s.Palette.TextMuted))
+							theme.ProjectIcon(projectIconSpec(st, cwd), false, 16)
+							ui.Text(session.ProjectName(cwd)).Style(s.FontSize(func() float32 { return ts.FontPx(15) }), s.FontWeight(600))
+						}
 					})
 				})
+				ui.Spacer()
 				ui.Toolbar(func() {
-					ui.Show(func() bool { return st.Tab.Get() != 7 }, func() {
+					ui.Show(func() bool { return st.Tab.Get() != 8 }, func() {
 						theme.IconButton("rotate-cw", locales.CommonRefresh()).Key("settings-refresh").OnClick(func() {
 							st.LoadTab(hub, st.Tab.Peek())
 						})
@@ -168,7 +188,10 @@ func viewPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 
 			ui.DynamicOn(st.Tab.Get, func(tab int) {
 				ui.ScrollView().Key(fmt.Sprintf("settings-scroll:%d", tab)).Style(s.Grow(1), s.Width(s.Fill)).Children(func() {
-					ui.Column().Style(s.Width(s.Fill), s.Padding(22, 28, 32, 28), s.Gap(24)).Children(func() {
+					ui.Column().Style(s.Width(s.Fill), s.Padding(20, 28, 32, 28), s.Gap(20)).Children(func() {
+						if isScopedTab(tab) {
+							viewScopeBar(st, hub, act, tab)
+						}
 						ui.Show(func() bool { return st.StatusMsg.Get() != "" }, func() {
 							ui.Text(st.StatusMsg).Style(
 								s.FontSize(func() float32 { return ts.FontPx(12.5) }),
@@ -199,6 +222,8 @@ func viewPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 							case 6:
 								viewSkillsAndPrompts(st, hub)
 							case 7:
+								viewProjects(st, hub, act)
+							case 8:
 								viewAbout(act)
 							}
 						})

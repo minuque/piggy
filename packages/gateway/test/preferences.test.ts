@@ -47,6 +47,7 @@ const DEFAULT_BODY = {
   railLayout: { closed: [], hidden: [] },
   sidebarMode: "folders",
   sidebarWorkingShelf: true,
+  projectIcons: {},
 }
 let gateway: Gateway | undefined
 let root: string | undefined
@@ -214,6 +215,9 @@ describe("preferences 接口", () => {
       userAvatar: "data:image/png;base64,iVBORw0KGgo=",
       onboarded: true,
       favoriteModels: ["anthropic/claude", "invalid", "anthropic/claude"],
+      projectIcons: {
+        "G:/Demo/Pig": { kind: "glyph", glyph: "monitor", color: "#10b981" },
+      },
     })
 
     expect(preferences.locale).toBe("en")
@@ -221,6 +225,9 @@ describe("preferences 接口", () => {
     expect(preferences.userAvatar).toBe("data:image/png;base64,iVBORw0KGgo=")
     expect(preferences.onboarded).toBe(true)
     expect(preferences.favoriteModels).toEqual(["anthropic/claude"])
+    expect(Object.values(preferences.projectIcons)).toEqual([
+      { kind: "glyph", glyph: "monitor", color: "#10b981" },
+    ])
     expect(preferences.theme).toBe("dark")
 
     const saved = JSON.parse(await readFile(file, "utf8")) as Record<string, unknown>
@@ -270,6 +277,17 @@ describe("preferences 接口", () => {
     ]) {
       expect(
         (await request(base, "/api/v1/platform/preferences", "PATCH", { userAvatar })).status,
+      ).toBe(400)
+    }
+
+    for (const projectIcons of [
+      "invalid",
+      { "/tmp/p": { kind: "glyph", glyph: "bad icon", color: "#10b981" } },
+      { "/tmp/p": { kind: "glyph", glyph: "monitor", color: "green" } },
+      { "/tmp/p": { kind: "image", dataUrl: "https://example.com/a.png" } },
+    ]) {
+      expect(
+        (await request(base, "/api/v1/platform/preferences", "PATCH", { projectIcons })).status,
       ).toBe(400)
     }
     await expect(readFile(file, "utf8")).rejects.toMatchObject({ code: "ENOENT" })

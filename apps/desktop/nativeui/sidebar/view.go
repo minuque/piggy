@@ -11,15 +11,16 @@ import (
 )
 
 type Actions struct {
-	HasPickDirectory bool
-	PickAndCreate    func()
-	OpenSettings     func()
-	Reconnect        func()
-	SetTheme         func(val string, override int)
-	DeleteSession    func(id string)
-	ExportSession    func(id, format string)
-	Update           func() UpdateInfo
-	ApplyUpdate      func()
+	HasPickDirectory    bool
+	PickAndCreate       func()
+	OpenSettings        func()
+	OpenProjectSettings func(cwd string)
+	Reconnect           func()
+	SetTheme            func(val string, override int)
+	DeleteSession       func(id string)
+	ExportSession       func(id, format string)
+	Update              func() UpdateInfo
+	ApplyUpdate         func()
 }
 
 type UpdateInfo struct {
@@ -71,7 +72,7 @@ func View(st *State, hub *session.Hub, act Actions) {
 			}).Label(locales.SidebarSessions()).Style(style.Width(style.Fill))
 		})
 		ui.Popover(filterBtn, st.ScopeMenuOpen, func(panel ui.Element) {
-			viewScopeMenu(st, hub)
+			viewScopeMenu(st, hub, act)
 		})
 
 		ui.Show(func() bool { return st.RenamingSessionID.Get() != "" }, func() {
@@ -195,53 +196,144 @@ func View(st *State, hub *session.Hub, act Actions) {
 	})
 }
 
-func viewScopeMenu(st *State, hub *session.Hub) {
-	ui.Column().Style(style.Width(240), style.MaxHeight(300), style.Padding(8), style.Gap(4)).Children(func() {
-		ui.Row().Style(style.Align(style.Center), style.Padding(2, 4)).Children(func() {
-			ui.Text(locales.SidebarFilter()).Style(style.FontSize(12), style.FontWeight(600), style.Grow(1))
-			ui.Show(func() bool { return st.ScopeFilterCount.Get() > 0 }, func() {
-				ui.Button(locales.SidebarShowAll()).Key("scope-clear-all").Style(style.Padding(1, 6), style.FontSize(11)).OnClick(func() {
-					st.ClearScope(hub)
-				})
-			})
+func viewScopeMenu(st *State, hub *session.Hub, act Actions) {
+	ui.Column().Style(style.Width(264), style.MaxHeight(380), style.Padding(6), style.Gap(4)).Children(func() {
+		ui.Row().Style(
+			style.Width(style.Fill),
+			style.Padding(4, 6, 7, 6),
+			style.Gap(6),
+			style.Align(style.Center),
+			style.BorderColor(style.Palette.Accent),
+			style.BorderWidth(0, 0, 1, 0),
+		).Children(func() {
+			theme.StaticIcon("search", 13.5, style.Palette.TextMuted)
+			ui.TextInput(st.ScopeSearchQuery).
+				Placeholder(locales.SidebarSearchProjects()).
+				Label(locales.SidebarFilter()).
+				Key("scope-search").
+				Style(style.Grow(1), style.MinWidth(0))
 		})
-		ui.ScrollView().Style(style.MaxHeight(240), style.Width(style.Fill)).Children(func() {
+		ui.ScrollView().Style(style.MaxHeight(310), style.Width(style.Fill)).Children(func() {
 			ui.Column().Style(style.Width(style.Fill), style.Gap(2)).Children(func() {
 				ui.Dynamic(func() {
 					st.SessionsRev.Get()
-					opts := ProjectFilterOptions(hub, st.Workspaces)
-					for _, proj := range opts {
-						name := proj
-						isChecked := func() bool {
-							st.ScopeRev.Get()
-							return st.ScopeFilter[name]
+					st.IconsRev.Get()
+					q := strings.ToLower(strings.TrimSpace(st.ScopeSearchQuery.Get()))
+
+					if q == "" {
+						if act.HasPickDirectory && act.PickAndCreate != nil {
+							addRow := ui.Row().Key("scope-add-project").Label(locales.SidebarAddProject()).Style(
+								style.Width(style.Fill),
+								style.Height(34),
+								style.Padding(0, 8),
+								style.Radius(7),
+								style.Gap(9),
+								style.Align(style.Center),
+								style.Cursor(style.CursorPointer),
+								style.Hover(style.Background(theme.HoverBg)),
+							).OnClick(func() {
+								st.ScopeMenuOpen.Set(false)
+								act.PickAndCreate()
+							})
+							addRow.Children(func() {
+								theme.StaticIcon("folder-plus", 15, style.Palette.TextMuted)
+								ui.Text(locales.SidebarAddProject()).Style(style.FontSize(13), style.MaxLines(1), style.Grow(1))
+							})
 						}
-						row := ui.Row().Key("scope:"+name).Style(
+						allActive := func() bool { return st.ScopeFilterCount.Get() == 0 }
+						allRow := ui.Row().Key("scope-clear-all").Label(locales.SidebarAllProjects()).Style(
 							style.Width(style.Fill),
-							style.Padding(5, 8),
-							style.Radius(6),
-							style.Gap(8),
+							style.Height(34),
+							style.Padding(0, 8),
+							style.Radius(7),
+							style.Gap(9),
 							style.Align(style.Center),
 							style.Cursor(style.CursorPointer),
+							style.Hover(style.Background(theme.HoverBg)),
+							style.Background(func() style.Color {
+								if allActive() {
+									return theme.SelectedBg
+								}
+								return style.Transparent
+							}),
+						).OnClick(func() {
+							st.ClearScope(hub)
+						})
+						allRow.Children(func() {
+							theme.StaticIcon("folder", 15, style.Palette.TextMuted)
+							ui.Text(locales.SidebarAllProjects()).Style(style.FontSize(13), style.MaxLines(1), style.Grow(1))
+							ui.Show(allActive, func() {
+								theme.StaticIcon("check", 13, style.Palette.Accent)
+							})
+						})
+					}
+
+					projects := session.KnownProjects(hub, st.Workspaces)
+					matched := 0
+					for _, proj := range projects {
+						p := proj
+						if q != "" && !strings.Contains(strings.ToLower(p.Name), q) && !strings.Contains(strings.ToLower(p.Cwd), q) {
+							continue
+						}
+						matched++
+						hovered := ui.NewSignal(false)
+						isChecked := func() bool {
+							st.ScopeRev.Get()
+							return st.ScopeFilter[p.Name]
+						}
+						row := ui.Row().Key("scope:"+p.Cwd).Style(
+							style.Width(style.Fill),
+							style.Height(34),
+							style.Padding(0, 6, 0, 8),
+							style.Radius(7),
+							style.Gap(9),
+							style.Align(style.Center),
+							style.Cursor(style.CursorPointer),
+							style.Hover(style.Background(theme.HoverBg)),
 							style.Background(func() style.Color {
 								if isChecked() {
 									return theme.SelectedBg
 								}
 								return style.Transparent
 							}),
-						)
+						).OnHover(hovered.Set).OnClick(func() {
+							st.ToggleScope(p.Name, hub)
+						})
 						row.Children(func() {
-							ui.Text(func() string {
-								if isChecked() {
-									return "●"
-								}
-								return "○"
-							}).Style(style.FontSize(11), style.TextColor(style.Palette.Accent))
-							ui.Text(name).Style(style.FontSize(12.5), style.MaxLines(1), style.Grow(1))
+							theme.ProjectIcon(projectIconSpec(hub, p.Cwd), false, 15)
+							ui.Text(p.Name).Style(style.FontSize(13), style.MaxLines(1), style.Grow(1), style.MinWidth(0))
+							ui.Show(isChecked, func() {
+								theme.StaticIcon("check", 13, style.Palette.Accent)
+							})
+							if act.OpenProjectSettings != nil {
+								ui.Show(func() bool { return hovered.Get() || isChecked() }, func() {
+									gear := ui.ButtonBase().Key("proj-settings:"+p.Cwd).Label(locales.SidebarProjectSettings(p.Name)).Tooltip(locales.SidebarProjectSettings(p.Name)).Style(
+										style.Width(24),
+										style.Height(24),
+										style.Radius(6),
+										style.Justify(style.Center),
+										style.Align(style.Center),
+										style.Cursor(style.CursorPointer),
+										style.NoShrink(true),
+										style.Hover(style.Background(style.Palette.Border)),
+									).OnClick(func() {
+										st.ScopeMenuOpen.Set(false)
+										st.ScopeSearchQuery.Set("")
+										act.OpenProjectSettings(p.Cwd)
+									})
+									gear.Children(func() {
+										theme.StaticIconFor(gear, "settings", 13.5, style.Palette.TextMuted, style.Palette.Text)
+									})
+								})
+							}
 						})
-						row.OnClick(func() {
-							st.ToggleScope(name, hub)
-						})
+					}
+					if matched == 0 {
+						ui.Text(locales.SidebarNoMatchingProjects()).Style(
+							style.FontSize(12.5),
+							style.TextColor(style.Palette.TextMuted),
+							style.Padding(12, 8),
+						)
 					}
 				})
 			})

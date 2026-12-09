@@ -5529,3 +5529,483 @@ func GeneralLanguageDesc() string {
 func (msgs Messages) GeneralLanguageDesc() string {
 	return Catalog.Format(msgs.locale, "generalLanguageDesc", nil)
 }
+
+// SidebarSearchProjects says "Search projects..."
+// in the language the app shows.
+func SidebarSearchProjects() string {
+	return i18n.Say(func(l string) string { return In(l).SidebarSearchProjects() })
+}
+
+// SidebarSearchProjects says "Search projects..."
+// in the language of msgs.
+func (msgs Messages) SidebarSearchProjects() string {
+	return Catalog.Format(msgs.locale, "sidebarSearchProjects", nil)
+}
+
+// SidebarAddProject says "Add project"
+// in the language the app shows.
+func SidebarAddProject() string {
+	return i18n.Say(func(l string) string { return In(l).SidebarAddProject() })
+}
+
+// SidebarAddProject says "Add project"
+// in the language of msgs.
+func (msgs Messages) SidebarAddProject() string {
+	return Catalog.Format(msgs.locale, "sidebarAddProject", nil)
+}
+
+// SidebarAllProjects says "All projects"
+// in the language the app shows.
+func SidebarAllProjects() string {
+	return i18n.Say(func(l string) string { return In(l).SidebarAllProjects() })
+}
+
+// SidebarAllProjects says "All projects"
+// in the language of msgs.
+func (msgs Messages) SidebarAllProjects() string {
+	return Catalog.Format(msgs.locale, "sidebarAllProjects", nil)
+}
+
+// SidebarNoMatchingProjects says "No matching projects"
+// in the language the app shows.
+func SidebarNoMatchingProjects() string {
+	return i18n.Say(func(l string) string { return In(l).SidebarNoMatchingProjects() })
+}
+
+// SidebarNoMatchingProjects says "No matching projects"
+// in the language of msgs.
+func (msgs Messages) SidebarNoMatchingProjects() string {
+	return Catalog.Format(msgs.locale, "sidebarNoMatchingProjects", nil)
+}
+
+// SidebarProjectSettings says "Project settings for {name}"
+// in the language the app shows.
+func SidebarProjectSettings(name string) string {
+	return i18n.Say(func(l string) string { return In(l).SidebarProjectSettings(name) })
+}
+
+// SidebarProjectSettings says "Project settings for {name}"
+// in the language of msgs.
+func (msgs Messages) SidebarProjectSettings(name string) string {
+	return Catalog.Format(msgs.locale, "sidebarProjectSettings", map[string]any{"name": name})
+}
+
+// SettingsTabProjects says "Projects"
+// in the language the app shows.
+func SettingsTabProjects() string {
+	return i18n.Say(func(l string) string { return In(l).SettingsTabProjects() })
+}
+
+// SettingsTabProjects says "Projects"
+// in the language of msgs.
+func (msgs Messages) SettingsTabProjects() string {
+	return Catalog.Format(msgs.locale, "settingsTabProjects", nil)
+}
+
+// SettingsScopeAppliesTo says "Applies to"
+// in the language the app shows.
+func SettingsScopeAppliesTo() string {
+	return i18n.Say(func(l string) string { return In(l).SettingsScopeAppliesTo() })
+}
+
+// SettingsScopeAppliesTo says "Applies to"
+// in the language of msgs.
+func (msgs Messages) SettingsScopeAppliesTo() string {
+	return Catalog.Format(msgs.locale, "settingsScopeAppliesTo", nil)
+}
+
+// SettingsScopeAllGlobal says "All projects (Global)"
+// in the language the app shows.
+func SettingsScopeAllGlobal() string {
+	return i18n.Say(func(l string) string { return In(l).SettingsScopeAllGlobal() })
+}
+
+// SettingsScopeAllGlobal says "All projects (Global)"
+// in the language of msgs.
+func (msgs Messages) SettingsScopeAllGlobal() string {
+	return Catalog.Format(msgs.locale, "settingsScopeAllGlobal", nil)
+}
+
+// SettingsScopeAllProjects says "All projects"
+// in the language the app shows.
+func SettingsScopeAllProjects() string {
+	return i18n.Say(func(l string) string { return In(l).SettingsScopeAllProjects() })
+}
+
+// SettingsScopeAllProjects says "All projects"
+// in the language of msgs.
+func (msgs Messages) SettingsScopeAllProjects() string {
+	return Catalog.Format(msgs.locale, "settingsScopeAllProjects", nil)
+}
+
+// SettingsBackAllProjects says "All projects"
+// in the language the app shows.
+func SettingsBackAllProjects() string {
+	return i18n.Say(func(l string) string { return In(l).SettingsBackAllProjects() })
+}
+
+// SettingsBackAllProjects says "All projects"
+// in the language of msgs.
+func (msgs Messages) SettingsBackAllProjects() string {
+	return Catalog.Format(msgs.locale, "settingsBackAllProjects", nil)
+}
+
+// ProjectsEmpty says "No project directories yet"
+// in the language the app shows.
+func ProjectsEmpty() string {
+	return i18n.Say(func(l string) string { return In(l).ProjectsEmpty() })
+}
+
+// ProjectsEmpty says "No project directories yet"
+// in the language of msgs.
+func (msgs Messages) ProjectsEmpty() string {
+	return Catalog.Format(msgs.locale, "projectsEmpty", nil)
+}
+
+// ProjectsPickPrompt says "Choose a project to manage its icon, Pi overrides, and instruction files"
+// in the language the app shows.
+func ProjectsPickPrompt() string {
+	return i18n.Say(func(l string) string { return In(l).ProjectsPickPrompt() })
+}
+
+// ProjectsPickPrompt says "Choose a project to manage its icon, Pi overrides, and instruction files"
+// in the language of msgs.
+func (msgs Messages) ProjectsPickPrompt() string {
+	return Catalog.Format(msgs.locale, "projectsPickPrompt", nil)
+}
+
+// ProjectAppearance says "Appearance and directory"
+// in the language the app shows.
+func ProjectAppearance() string {
+	return i18n.Say(func(l string) string { return In(l).ProjectAppearance() })
+}
+
+// ProjectAppearance says "Appearance and directory"
+// in the language of msgs.
+func (msgs Messages) ProjectAppearance() string {
+	return Catalog.Format(msgs.locale, "projectAppearance", nil)
+}
+
+// ProjectIcon says "Project icon"
+// in the language the app shows.
+func ProjectIcon() string {
+	return i18n.Say(func(l string) string { return In(l).ProjectIcon() })
+}
+
+// ProjectIcon says "Project icon"
+// in the language of msgs.
+func (msgs Messages) ProjectIcon() string {
+	return Catalog.Format(msgs.locale, "projectIcon", nil)
+}
+
+// ProjectIconDefault says "Default folder"
+// in the language the app shows.
+func ProjectIconDefault() string {
+	return i18n.Say(func(l string) string { return In(l).ProjectIconDefault() })
+}
+
+// ProjectIconDefault says "Default folder"
+// in the language of msgs.
+func (msgs Messages) ProjectIconDefault() string {
+	return Catalog.Format(msgs.locale, "projectIconDefault", nil)
+}
+
+// ProjectIconGlyph says "Custom icon"
+// in the language the app shows.
+func ProjectIconGlyph() string {
+	return i18n.Say(func(l string) string { return In(l).ProjectIconGlyph() })
+}
+
+// ProjectIconGlyph says "Custom icon"
+// in the language of msgs.
+func (msgs Messages) ProjectIconGlyph() string {
+	return Catalog.Format(msgs.locale, "projectIconGlyph", nil)
+}
+
+// ProjectIconEmoji says "Emoji"
+// in the language the app shows.
+func ProjectIconEmoji() string {
+	return i18n.Say(func(l string) string { return In(l).ProjectIconEmoji() })
+}
+
+// ProjectIconEmoji says "Emoji"
+// in the language of msgs.
+func (msgs Messages) ProjectIconEmoji() string {
+	return Catalog.Format(msgs.locale, "projectIconEmoji", nil)
+}
+
+// ProjectIconImage says "Custom image"
+// in the language the app shows.
+func ProjectIconImage() string {
+	return i18n.Say(func(l string) string { return In(l).ProjectIconImage() })
+}
+
+// ProjectIconImage says "Custom image"
+// in the language of msgs.
+func (msgs Messages) ProjectIconImage() string {
+	return Catalog.Format(msgs.locale, "projectIconImage", nil)
+}
+
+// ProjectIconChoose says "Choose icon"
+// in the language the app shows.
+func ProjectIconChoose() string {
+	return i18n.Say(func(l string) string { return In(l).ProjectIconChoose() })
+}
+
+// ProjectIconChoose says "Choose icon"
+// in the language of msgs.
+func (msgs Messages) ProjectIconChoose() string {
+	return Catalog.Format(msgs.locale, "projectIconChoose", nil)
+}
+
+// ProjectIconChooseFile says "Choose file"
+// in the language the app shows.
+func ProjectIconChooseFile() string {
+	return i18n.Say(func(l string) string { return In(l).ProjectIconChooseFile() })
+}
+
+// ProjectIconChooseFile says "Choose file"
+// in the language of msgs.
+func (msgs Messages) ProjectIconChooseFile() string {
+	return Catalog.Format(msgs.locale, "projectIconChooseFile", nil)
+}
+
+// ProjectIconTabGlyph says "Icons"
+// in the language the app shows.
+func ProjectIconTabGlyph() string {
+	return i18n.Say(func(l string) string { return In(l).ProjectIconTabGlyph() })
+}
+
+// ProjectIconTabGlyph says "Icons"
+// in the language of msgs.
+func (msgs Messages) ProjectIconTabGlyph() string {
+	return Catalog.Format(msgs.locale, "projectIconTabGlyph", nil)
+}
+
+// ProjectIconTabEmoji says "Emoji"
+// in the language the app shows.
+func ProjectIconTabEmoji() string {
+	return i18n.Say(func(l string) string { return In(l).ProjectIconTabEmoji() })
+}
+
+// ProjectIconTabEmoji says "Emoji"
+// in the language of msgs.
+func (msgs Messages) ProjectIconTabEmoji() string {
+	return Catalog.Format(msgs.locale, "projectIconTabEmoji", nil)
+}
+
+// ProjectIconInvalidImage says "Unsupported or oversized image (max 96 KB)"
+// in the language the app shows.
+func ProjectIconInvalidImage() string {
+	return i18n.Say(func(l string) string { return In(l).ProjectIconInvalidImage() })
+}
+
+// ProjectIconInvalidImage says "Unsupported or oversized image (max 96 KB)"
+// in the language of msgs.
+func (msgs Messages) ProjectIconInvalidImage() string {
+	return Catalog.Format(msgs.locale, "projectIconInvalidImage", nil)
+}
+
+// ProjectDirectory says "Working directory"
+// in the language the app shows.
+func ProjectDirectory() string {
+	return i18n.Say(func(l string) string { return In(l).ProjectDirectory() })
+}
+
+// ProjectDirectory says "Working directory"
+// in the language of msgs.
+func (msgs Messages) ProjectDirectory() string {
+	return Catalog.Format(msgs.locale, "projectDirectory", nil)
+}
+
+// ProjectPiOverrides says "New session and Pi overrides"
+// in the language the app shows.
+func ProjectPiOverrides() string {
+	return i18n.Say(func(l string) string { return In(l).ProjectPiOverrides() })
+}
+
+// ProjectPiOverrides says "New session and Pi overrides"
+// in the language of msgs.
+func (msgs Messages) ProjectPiOverrides() string {
+	return Catalog.Format(msgs.locale, "projectPiOverrides", nil)
+}
+
+// ProjectFollowGlobal says "Follow global"
+// in the language the app shows.
+func ProjectFollowGlobal() string {
+	return i18n.Say(func(l string) string { return In(l).ProjectFollowGlobal() })
+}
+
+// ProjectFollowGlobal says "Follow global"
+// in the language of msgs.
+func (msgs Messages) ProjectFollowGlobal() string {
+	return Catalog.Format(msgs.locale, "projectFollowGlobal", nil)
+}
+
+// ProjectToolsOverride says "Default tools override"
+// in the language the app shows.
+func ProjectToolsOverride() string {
+	return i18n.Say(func(l string) string { return In(l).ProjectToolsOverride() })
+}
+
+// ProjectToolsOverride says "Default tools override"
+// in the language of msgs.
+func (msgs Messages) ProjectToolsOverride() string {
+	return Catalog.Format(msgs.locale, "projectToolsOverride", nil)
+}
+
+// ProjectToolsOverrideDesc says "Click to cycle: inherit, enable (+name), or disable (-name)"
+// in the language the app shows.
+func ProjectToolsOverrideDesc() string {
+	return i18n.Say(func(l string) string { return In(l).ProjectToolsOverrideDesc() })
+}
+
+// ProjectToolsOverrideDesc says "Click to cycle: inherit, enable (+name), or disable (-name)"
+// in the language of msgs.
+func (msgs Messages) ProjectToolsOverrideDesc() string {
+	return Catalog.Format(msgs.locale, "projectToolsOverrideDesc", nil)
+}
+
+// ProjectShellPath says "Shell path"
+// in the language the app shows.
+func ProjectShellPath() string {
+	return i18n.Say(func(l string) string { return In(l).ProjectShellPath() })
+}
+
+// ProjectShellPath says "Shell path"
+// in the language of msgs.
+func (msgs Messages) ProjectShellPath() string {
+	return Catalog.Format(msgs.locale, "projectShellPath", nil)
+}
+
+// ProjectShellPathDesc says "Leave empty to inherit the global shell"
+// in the language the app shows.
+func ProjectShellPathDesc() string {
+	return i18n.Say(func(l string) string { return In(l).ProjectShellPathDesc() })
+}
+
+// ProjectShellPathDesc says "Leave empty to inherit the global shell"
+// in the language of msgs.
+func (msgs Messages) ProjectShellPathDesc() string {
+	return Catalog.Format(msgs.locale, "projectShellPathDesc", nil)
+}
+
+// ProjectShellPrefix says "Command prefix"
+// in the language the app shows.
+func ProjectShellPrefix() string {
+	return i18n.Say(func(l string) string { return In(l).ProjectShellPrefix() })
+}
+
+// ProjectShellPrefix says "Command prefix"
+// in the language of msgs.
+func (msgs Messages) ProjectShellPrefix() string {
+	return Catalog.Format(msgs.locale, "projectShellPrefix", nil)
+}
+
+// ProjectShellPrefixDesc says "Prepended before every shell command in this project"
+// in the language the app shows.
+func ProjectShellPrefixDesc() string {
+	return i18n.Say(func(l string) string { return In(l).ProjectShellPrefixDesc() })
+}
+
+// ProjectShellPrefixDesc says "Prepended before every shell command in this project"
+// in the language of msgs.
+func (msgs Messages) ProjectShellPrefixDesc() string {
+	return Catalog.Format(msgs.locale, "projectShellPrefixDesc", nil)
+}
+
+// ProjectInstructions says "Instruction files"
+// in the language the app shows.
+func ProjectInstructions() string {
+	return i18n.Say(func(l string) string { return In(l).ProjectInstructions() })
+}
+
+// ProjectInstructions says "Instruction files"
+// in the language of msgs.
+func (msgs Messages) ProjectInstructions() string {
+	return Catalog.Format(msgs.locale, "projectInstructions", nil)
+}
+
+// ProjectFileActive says "Active"
+// in the language the app shows.
+func ProjectFileActive() string {
+	return i18n.Say(func(l string) string { return In(l).ProjectFileActive() })
+}
+
+// ProjectFileActive says "Active"
+// in the language of msgs.
+func (msgs Messages) ProjectFileActive() string {
+	return Catalog.Format(msgs.locale, "projectFileActive", nil)
+}
+
+// ProjectFileMissing says "Not created"
+// in the language the app shows.
+func ProjectFileMissing() string {
+	return i18n.Say(func(l string) string { return In(l).ProjectFileMissing() })
+}
+
+// ProjectFileMissing says "Not created"
+// in the language of msgs.
+func (msgs Messages) ProjectFileMissing() string {
+	return Catalog.Format(msgs.locale, "projectFileMissing", nil)
+}
+
+// ProjectInstructionsPlaceholder says "Add project instructions for Pi…"
+// in the language the app shows.
+func ProjectInstructionsPlaceholder() string {
+	return i18n.Say(func(l string) string { return In(l).ProjectInstructionsPlaceholder() })
+}
+
+// ProjectInstructionsPlaceholder says "Add project instructions for Pi…"
+// in the language of msgs.
+func (msgs Messages) ProjectInstructionsPlaceholder() string {
+	return Catalog.Format(msgs.locale, "projectInstructionsPlaceholder", nil)
+}
+
+// ProjectOverrideTag says "Overridden"
+// in the language the app shows.
+func ProjectOverrideTag() string {
+	return i18n.Say(func(l string) string { return In(l).ProjectOverrideTag() })
+}
+
+// ProjectOverrideTag says "Overridden"
+// in the language of msgs.
+func (msgs Messages) ProjectOverrideTag() string {
+	return Catalog.Format(msgs.locale, "projectOverrideTag", nil)
+}
+
+// DialogPickIconImage says "Choose project icon image"
+// in the language the app shows.
+func DialogPickIconImage() string {
+	return i18n.Say(func(l string) string { return In(l).DialogPickIconImage() })
+}
+
+// DialogPickIconImage says "Choose project icon image"
+// in the language of msgs.
+func (msgs Messages) DialogPickIconImage() string {
+	return Catalog.Format(msgs.locale, "dialogPickIconImage", nil)
+}
+
+// CommonEnabled says "Enabled"
+// in the language the app shows.
+func CommonEnabled() string {
+	return i18n.Say(func(l string) string { return In(l).CommonEnabled() })
+}
+
+// CommonEnabled says "Enabled"
+// in the language of msgs.
+func (msgs Messages) CommonEnabled() string {
+	return Catalog.Format(msgs.locale, "commonEnabled", nil)
+}
+
+// CommonDisabled says "Disabled"
+// in the language the app shows.
+func CommonDisabled() string {
+	return i18n.Say(func(l string) string { return In(l).CommonDisabled() })
+}
+
+// CommonDisabled says "Disabled"
+// in the language of msgs.
+func (msgs Messages) CommonDisabled() string {
+	return Catalog.Format(msgs.locale, "commonDisabled", nil)
+}

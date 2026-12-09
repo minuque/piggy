@@ -150,7 +150,7 @@ func viewWorkingShelfRow(st *State, hub *session.Hub, act Actions, item RowItem)
 
 	card.Children(func() {
 		ui.Row().Style(style.Width(style.Fill), style.Height(18), style.Gap(6), style.Align(style.Center)).Children(func() {
-			theme.StaticIcon("folder", 13.5, style.Palette.TextMuted)
+			projectIconView(st, hub, s.Cwd, nil, 13.5)
 			ui.Text(item.ProjectName).Style(style.FontSize(11.5), style.TextColor(style.Palette.TextMuted), style.MaxLines(1), style.Grow(1))
 			ui.Row().Style(style.Gap(4), style.Align(style.Center), style.NoShrink(true)).Children(func() {
 				theme.StaticIcon("circle-dashed", 12, theme.Cyan)
@@ -227,7 +227,7 @@ func viewArchivedShelfRow(st *State, hub *session.Hub, act Actions, s gateway.Se
 	})
 
 	row.Children(func() {
-		theme.StaticIcon("folder", 13.5, style.Palette.TextMuted)
+		projectIconView(st, hub, s.Cwd, nil, 13.5)
 		ui.Text(title).Style(
 			style.FontSize(12.5),
 			style.MaxLines(1),
@@ -497,7 +497,7 @@ func ViewSearchModal(st *State, hub *session.Hub) {
 										}),
 									)
 									item.Children(func() {
-										theme.StaticIcon("folder", 14, style.Palette.TextMuted)
+										projectIconView(st, hub, sess.Cwd, nil, 14)
 										ui.Column().Style(style.Gap(1), style.Grow(1)).Children(func() {
 											ui.Row().Style(style.Gap(5), style.Align(style.Center)).Children(func() {
 												ui.Text(hub.SessionTitle(sess)).Style(style.FontSize(13), style.FontWeight(500), style.MaxLines(1))

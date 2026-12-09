@@ -34,13 +34,20 @@ type ProviderTestPayload struct {
 }
 
 type PiSettingsPayload struct {
-	File              string `json:"file"`
-	SteeringMode      string `json:"steeringMode"`
-	Transport         string `json:"transport"`
-	HTTPProxy         string `json:"httpProxy"`
-	ShellPath         string `json:"shellPath"`
-	HideThinkingBlock bool   `json:"hideThinkingBlock"`
-	Compaction        struct {
+	File                 string   `json:"file"`
+	DefaultProvider      string   `json:"defaultProvider"`
+	DefaultModel         string   `json:"defaultModel"`
+	DefaultThinkingLevel string   `json:"defaultThinkingLevel"`
+	SteeringMode         string   `json:"steeringMode"`
+	Transport            string   `json:"transport"`
+	HTTPProxy            string   `json:"httpProxy"`
+	ShellPath            string   `json:"shellPath"`
+	ShellCommandPrefix   string   `json:"shellCommandPrefix"`
+	DefaultTools         []string `json:"defaultTools"`
+	ProjectTools         []string `json:"projectTools"`
+	Overridden           []string `json:"overridden"`
+	HideThinkingBlock    bool     `json:"hideThinkingBlock"`
+	Compaction           struct {
 		Enabled          bool `json:"enabled"`
 		ReserveTokens    int  `json:"reserveTokens"`
 		KeepRecentTokens int  `json:"keepRecentTokens"`
@@ -114,4 +121,16 @@ type PromptTemplateItem struct {
 type PromptScopePayload struct {
 	Prompts   []PromptTemplateItem `json:"prompts"`
 	Inherited []PromptTemplateItem `json:"inherited"`
+}
+
+type ProjectInstructionFile struct {
+	ID      string `json:"id"`
+	Name    string `json:"name"`
+	Path    string `json:"path"`
+	Exists  bool   `json:"exists"`
+	Content string `json:"content"`
+}
+
+type ProjectInstructionsPayload struct {
+	Files []ProjectInstructionFile `json:"files"`
 }

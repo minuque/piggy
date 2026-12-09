@@ -1,4 +1,5 @@
-import { writeFile } from "node:fs/promises"
+import assert from "node:assert/strict"
+import { readFile, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 
 import { createSandbox, launchNativeWindow, startFauxGateway } from "./harness.mjs"
@@ -75,6 +76,15 @@ export async function runSidebarScenario(binPath) {
         await app.clickLastText("beta-kit")
         await app.waitForNoText("主工作会话")
         await app.waitForText("设计评审")
+        await app.pressText("beta-kit 项目设置")
+        await app.waitForText("外观与目录")
+        await app.pressKey("proj-icon-choose")
+        await app.pressKey("icon-glyph:monitor")
+        await app.waitForText("已保存")
+        await app.pressKey("proj-tool:codemode")
+        await app.waitForText("settings.json")
+        await app.pressKey("settings-close")
+        await app.pressKey("scope-filter")
         await app.pressKey("scope-clear-all")
         await app.waitForText("主工作会话")
         await app.pressKey("scope-filter")
@@ -116,6 +126,18 @@ export async function runSidebarScenario(binPath) {
         await app.waitForNoText("置顶 (1)")
         await app.waitForText("设计评审")
       },
+    )
+    const prefs = JSON.parse(await readFile(join(sandbox.piggyHome, "preferences.json"), "utf8"))
+    const iconValues = Object.values(prefs.projectIcons ?? {})
+    assert.ok(
+      iconValues.some((ic) => ic.kind === "glyph" && ic.glyph === "monitor"),
+      "custom project icon should persist to preferences.json",
+    )
+    const projPi = JSON.parse(await readFile(join(betaCwd, ".pi", "settings.json"), "utf8"))
+    assert.deepEqual(
+      projPi.defaultTools,
+      ["+codemode"],
+      "project Pi settings override should persist to .pi/settings.json",
     )
     console.log("e2e: 02-sidebar passed")
   } finally {

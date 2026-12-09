@@ -1,11 +1,18 @@
 package nativeui
 
 import (
+	"context"
+	"net/http"
 	"strings"
+	"time"
 
+	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/session"
+	"github.com/minuque/piggy/apps/desktop/nativeui/settings"
+	"github.com/minuque/piggy/apps/desktop/nativeui/sidebar"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
@@ -19,12 +26,71 @@ func (w *Workbench) pickAndAddWorkspace() {
 		if err != nil || strings.TrimSpace(dir) == "" {
 			return
 		}
+		if w.hub.Client != nil {
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			_ = w.hub.Client.DoJSON(ctx, http.MethodPost, "/api/v1/platform/authorize-workspace", map[string]string{"path": dir}, nil)
+			cancel()
+		}
 		w.runUI(func() {
 			w.sidebar.AddWorkspace(dir)
 			w.hub.OpenDraftSession(dir)
 			w.sidebar.Rebuild(w.hub)
 		})
 	}()
+}
+
+func (w *Workbench) openProjectSettings(cwd string) {
+	if w.hub.Client != nil && strings.TrimSpace(cwd) != "" {
+		go func() {
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			_ = w.hub.Client.DoJSON(ctx, http.MethodPost, "/api/v1/platform/authorize-workspace", map[string]string{"path": cwd}, nil)
+			w.runUI(func() {
+				w.settings.OpenProjectPage(w.hub, cwd)
+			})
+		}()
+		return
+	}
+	w.settings.OpenProjectPage(w.hub, cwd)
+}
+
+func (w *Workbench) sidebarActions() sidebar.Actions {
+	return sidebar.Actions{
+		HasPickDirectory:    w.pickDirectory != nil,
+		PickAndCreate:       w.pickAndAddWorkspace,
+		OpenSettings:        func() { w.settings.OpenPage(w.hub) },
+		OpenProjectSettings: w.openProjectSettings,
+		Reconnect:           w.Start,
+		SetTheme: func(val string, override int) {
+			w.hub.ThemeOverride = override
+			w.hub.Prefs.Theme = val
+			w.syncThemePrefs()
+			w.settings.PatchPreferences(w.hub, map[string]any{"theme": val})
+		},
+		DeleteSession: w.deleteSession,
+		ExportSession: w.exportSession,
+		Update:        w.sidebarUpdate,
+		ApplyUpdate:   w.applyUpdate,
+	}
+}
+
+func (w *Workbench) settingsActions() settings.Actions {
+	return settings.Actions{
+		Updater:       w.updater,
+		Update:        w.updateInfo,
+		ShowMetrics:   w.showMetrics,
+		OpenExternal:  w.openExternal,
+		OnThemePref:   w.syncThemePrefs,
+		OnSidebarPref: func() { w.sidebar.BumpIcons(); w.sidebar.Rebuild(w.hub) },
+		PickDirectory: func() {
+			if w.pickDirectory != nil {
+				w.pickAndAddWorkspace()
+			}
+		},
+		PickImageFile: w.pickImageFile,
+		ListProjects:  func() []session.ProjectItem { return session.KnownProjects(w.hub, w.sidebar.Workspaces) },
+		CopyText:      func(text string) { mygo.Clipboard.WriteText(text) },
+	}
 }
 
 func (w *Workbench) exportSession(id, format string) {

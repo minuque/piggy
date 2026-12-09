@@ -50,6 +50,8 @@ type State struct {
 	CollapsedRev      *ui.Signal[uint64]
 	FoldedRev         *ui.Signal[uint64]
 	ScopeMenuOpen     *ui.Signal[bool]
+	ScopeSearchQuery  *ui.Signal[string]
+	IconsRev          *ui.Signal[uint64]
 	SearchModalOpen   *ui.Signal[bool]
 	SearchModalQuery  *ui.Signal[string]
 	SearchSelectedIdx *ui.Signal[int]
@@ -99,6 +101,8 @@ func NewState() *State {
 		CollapsedRev:      ui.NewSignal(uint64(0)),
 		FoldedRev:         ui.NewSignal(uint64(0)),
 		ScopeMenuOpen:     ui.NewSignal(false),
+		ScopeSearchQuery:  ui.NewSignal(""),
+		IconsRev:          ui.NewSignal(uint64(0)),
 		SearchModalOpen:   ui.NewSignal(false),
 		SearchModalQuery:  ui.NewSignal(""),
 		SearchSelectedIdx: ui.NewSignal(0),
@@ -359,6 +363,10 @@ func (s *State) SyncStatus(hub *session.Hub) {
 	s.WorkingEnabledSig.Set(hub.Prefs.SidebarWorkingShelf)
 	s.ActiveID.Set(hub.ActiveSessionID)
 	s.SelectedKey.Set(hub.ActiveSessionID)
+}
+
+func (s *State) BumpIcons() {
+	s.IconsRev.Update(func(v uint64) uint64 { return v + 1 })
 }
 
 func (s *State) syncClock(hub *session.Hub, needClock bool) {

@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
 
 	"github.com/egoist/mygo/ui"
@@ -32,38 +33,50 @@ type UpdaterPort interface {
 }
 
 type State struct {
-	Open              *ui.Signal[bool]
-	Tab               *ui.Signal[int]
-	ScopeIdx          *ui.Signal[int]
-	Loading           *ui.Signal[bool]
-	loadSeq           int
-	StatusMsg         *ui.Signal[string]
-	StatusError       *ui.Signal[bool]
-	Prefs             gateway.UserPreferences
-	PrefsSig          *ui.Signal[gateway.UserPreferences]
-	PrefsRev          *ui.Signal[uint64]
-	UIFontInput       *ui.Signal[string]
-	MarkdownFontInput *ui.Signal[string]
-	CodeFontInput     *ui.Signal[string]
-	PiProxySig        *ui.Signal[string]
-	FontsRev          *ui.Signal[uint64]
-	DataRev           *ui.Signal[uint64]
-	Providers         []gateway.ProviderItem
-	DefaultModel      *gateway.DefaultModelView
-	ProviderTest      map[string]string
-	Pi                gateway.PiSettingsPayload
-	Mcp               gateway.McpScopePayload
-	McpProbes         map[string]gateway.McpProbeItem
-	Extensions        gateway.ExtensionScopePayload
-	Skills            gateway.SkillScopePayload
-	Prompts           gateway.PromptScopePayload
+	Open                *ui.Signal[bool]
+	Tab                 *ui.Signal[int]
+	ScopeCwd            *ui.Signal[string]
+	ScopeMenuOpen       *ui.Signal[bool]
+	ScopeSearch         *ui.Signal[string]
+	IconPopOpen         *ui.Signal[bool]
+	IconPopTab          *ui.Signal[int]
+	Loading             *ui.Signal[bool]
+	loadSeq             int
+	StatusMsg           *ui.Signal[string]
+	StatusError         *ui.Signal[bool]
+	Prefs               gateway.UserPreferences
+	PrefsSig            *ui.Signal[gateway.UserPreferences]
+	PrefsRev            *ui.Signal[uint64]
+	UIFontInput         *ui.Signal[string]
+	MarkdownFontInput   *ui.Signal[string]
+	CodeFontInput       *ui.Signal[string]
+	PiProxySig          *ui.Signal[string]
+	PiShellPathSig      *ui.Signal[string]
+	PiShellPrefixSig    *ui.Signal[string]
+	FontsRev            *ui.Signal[uint64]
+	DataRev             *ui.Signal[uint64]
+	Providers           []gateway.ProviderItem
+	DefaultModel        *gateway.DefaultModelView
+	ProviderTest        map[string]string
+	Pi                  gateway.PiSettingsPayload
+	Mcp                 gateway.McpScopePayload
+	McpProbes           map[string]gateway.McpProbeItem
+	Extensions          gateway.ExtensionScopePayload
+	Skills              gateway.SkillScopePayload
+	Prompts             gateway.PromptScopePayload
+	ProjectInstructions []gateway.ProjectInstructionFile
+	InstructionDrafts   map[string]*ui.Signal[string]
 }
 
 func NewState(prefs gateway.UserPreferences) *State {
 	return &State{
 		Open:              ui.NewSignal(false),
 		Tab:               ui.NewSignal(0),
-		ScopeIdx:          ui.NewSignal(0),
+		ScopeCwd:          ui.NewSignal(""),
+		ScopeMenuOpen:     ui.NewSignal(false),
+		ScopeSearch:       ui.NewSignal(""),
+		IconPopOpen:       ui.NewSignal(false),
+		IconPopTab:        ui.NewSignal(0),
 		Loading:           ui.NewSignal(false),
 		StatusMsg:         ui.NewSignal(""),
 		StatusError:       ui.NewSignal(false),
@@ -74,10 +87,16 @@ func NewState(prefs gateway.UserPreferences) *State {
 		MarkdownFontInput: ui.NewSignal(prefs.MarkdownFont),
 		CodeFontInput:     ui.NewSignal(prefs.CodeFont),
 		PiProxySig:        ui.NewSignal(""),
+		PiShellPathSig:    ui.NewSignal(""),
+		PiShellPrefixSig:  ui.NewSignal(""),
 		FontsRev:          ui.NewSignal(uint64(0)),
 		DataRev:           ui.NewSignal(uint64(0)),
 		ProviderTest:      make(map[string]string),
 		McpProbes:         make(map[string]gateway.McpProbeItem),
+		InstructionDrafts: map[string]*ui.Signal[string]{
+			"agents":        ui.NewSignal(""),
+			"append-system": ui.NewSignal(""),
+		},
 	}
 }
 
@@ -94,16 +113,18 @@ func (s *State) SyncPrefs(p gateway.UserPreferences) {
 	s.CodeFontInput.Set(p.CodeFont)
 }
 
-func (s *State) Scope(hub *session.Hub) string {
-	if s.ScopeIdx.Peek() == 1 {
-		if cwd := hub.ActiveCwd(); cwd != "" {
-			return cwd
-		}
+func (s *State) Scope(_ *session.Hub) string {
+	if cwd := strings.TrimSpace(s.ScopeCwd.Peek()); cwd != "" {
+		return cwd
 	}
 	return "global"
 }
 
 func (s *State) OpenPage(hub *session.Hub) {
+	s.ScopeCwd.Set("")
+	s.ScopeMenuOpen.Set(false)
+	s.ScopeSearch.Set("")
+	s.IconPopOpen.Set(false)
 	s.Open.Set(true)
 	if s.ProviderTest == nil {
 		s.ProviderTest = make(map[string]string)
@@ -111,11 +132,63 @@ func (s *State) OpenPage(hub *session.Hub) {
 	if s.McpProbes == nil {
 		s.McpProbes = make(map[string]gateway.McpProbeItem)
 	}
+	tab := s.Tab.Peek()
+	if tab == 7 {
+		tab = 0
+	}
+	s.LoadTab(hub, tab)
+}
+
+func (s *State) OpenProjectPage(hub *session.Hub, cwd string) {
+	s.ScopeCwd.Set(strings.TrimSpace(cwd))
+	s.ScopeMenuOpen.Set(false)
+	s.ScopeSearch.Set("")
+	s.IconPopOpen.Set(false)
+	s.Open.Set(true)
+	if s.ProviderTest == nil {
+		s.ProviderTest = make(map[string]string)
+	}
+	if s.McpProbes == nil {
+		s.McpProbes = make(map[string]gateway.McpProbeItem)
+	}
+	s.LoadTab(hub, 7)
+}
+
+func (s *State) SelectScope(hub *session.Hub, cwd string) {
+	s.ScopeCwd.Set(strings.TrimSpace(cwd))
+	s.ScopeMenuOpen.Set(false)
+	s.ScopeSearch.Set("")
+	s.IconPopOpen.Set(false)
 	s.LoadTab(hub, s.Tab.Peek())
+}
+
+func (s *State) syncPiSignals(resp gateway.PiSettingsPayload) {
+	s.Pi = resp
+	s.PiProxySig.Set(resp.HTTPProxy)
+	s.PiShellPathSig.Set(resp.ShellPath)
+	s.PiShellPrefixSig.Set(resp.ShellCommandPrefix)
+}
+
+func (s *State) syncInstructionDrafts(files []gateway.ProjectInstructionFile) {
+	s.ProjectInstructions = files
+	if s.InstructionDrafts == nil {
+		s.InstructionDrafts = make(map[string]*ui.Signal[string])
+	}
+	for _, f := range files {
+		sig, ok := s.InstructionDrafts[f.ID]
+		if !ok {
+			sig = ui.NewSignal(f.Content)
+			s.InstructionDrafts[f.ID] = sig
+		} else {
+			sig.Set(f.Content)
+		}
+	}
 }
 
 func (s *State) LoadTab(hub *session.Hub, tab int) {
 	s.Tab.Set(tab)
+	s.ScopeMenuOpen.Set(false)
+	s.IconPopOpen.Set(false)
 	s.StatusMsg.Set("")
 	s.StatusError.Set(false)
 	if tab == 1 {
@@ -125,17 +198,22 @@ func (s *State) LoadTab(hub *session.Hub, tab int) {
 			})
 		})
 	}
-	if tab == 7 {
+	if tab == 8 {
 		s.Loading.Set(false)
 		return
 	}
 	if hub.Client == nil {
 		return
 	}
+	scope := s.Scope(hub)
+	if tab == 7 && scope == "global" {
+		s.Loading.Set(false)
+		s.bumpData()
+		return
+	}
 	s.Loading.Set(true)
 	s.loadSeq++
 	seq := s.loadSeq
-	scope := s.Scope(hub)
 
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
@@ -178,7 +256,7 @@ func (s *State) LoadTab(hub *session.Hub, tab int) {
 			})
 		case 3:
 			var resp gateway.PiSettingsPayload
-			err = hub.Client.DoJSON(ctx, http.MethodGet, "/api/v1/platform/pi-settings", nil, &resp)
+			err = hub.Client.DoJSON(ctx, http.MethodGet, "/api/v1/platform/pi-settings?scope="+url.QueryEscape(scope), nil, &resp)
 			hub.RunUI(func() {
 				if s.loadSeq != seq {
 					return
@@ -189,8 +267,7 @@ func (s *State) LoadTab(hub *session.Hub, tab int) {
 					s.StatusError.Set(true)
 					return
 				}
-				s.Pi = resp
-				s.PiProxySig.Set(resp.HTTPProxy)
+				s.syncPiSignals(resp)
 				s.bumpData()
 			})
 		case 4:
@@ -254,6 +331,30 @@ func (s *State) LoadTab(hub *session.Hub, tab int) {
 				s.Prompts = pr
 				s.bumpData()
 			})
+		case 7:
+			var piResp gateway.PiSettingsPayload
+			var instrResp gateway.ProjectInstructionsPayload
+			err1 := hub.Client.DoJSON(ctx, http.MethodGet, "/api/v1/platform/pi-settings?scope="+url.QueryEscape(scope), nil, &piResp)
+			err2 := hub.Client.DoJSON(ctx, http.MethodGet, "/api/v1/platform/project-instructions?scope="+url.QueryEscape(scope), nil, &instrResp)
+			hub.RunUI(func() {
+				if s.loadSeq != seq {
+					return
+				}
+				s.Loading.Set(false)
+				if err1 != nil {
+					s.StatusMsg.Set(err1.Error())
+					s.StatusError.Set(true)
+					return
+				}
+				if err2 != nil {
+					s.StatusMsg.Set(err2.Error())
+					s.StatusError.Set(true)
+					return
+				}
+				s.syncPiSignals(piResp)
+				s.syncInstructionDrafts(instrResp.Files)
+				s.bumpData()
+			})
 		}
 	}()
 }
@@ -274,11 +375,19 @@ func (s *State) PatchPiSettings(hub *session.Hub, patch map[string]any) {
 	if hub.Client == nil {
 		return
 	}
+	scope := s.Scope(hub)
+	body := make(map[string]any, len(patch)+1)
+	for k, v := range patch {
+		body[k] = v
+	}
+	if scope != "global" {
+		body["scope"] = scope
+	}
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 		var resp gateway.PiSettingsPayload
-		if err := hub.Client.DoJSON(ctx, http.MethodPatch, "/api/v1/platform/pi-settings", patch, &resp); err != nil {
+		if err := hub.Client.DoJSON(ctx, http.MethodPatch, "/api/v1/platform/pi-settings", body, &resp); err != nil {
 			hub.RunUI(func() {
 				s.StatusMsg.Set(locales.SettingsSavePiFailed(err.Error()))
 				s.StatusError.Set(true)
@@ -286,9 +395,40 @@ func (s *State) PatchPiSettings(hub *session.Hub, patch map[string]any) {
 			return
 		}
 		hub.RunUI(func() {
-			s.Pi = resp
-			s.PiProxySig.Set(resp.HTTPProxy)
+			s.syncPiSignals(resp)
 			s.StatusMsg.Set(locales.SettingsWrote(resp.File))
+			s.StatusError.Set(false)
+			s.bumpData()
+		})
+	}()
+}
+
+func (s *State) SaveProjectInstruction(hub *session.Hub, cwd, id, content string) {
+	if hub.Client == nil || strings.TrimSpace(cwd) == "" {
+		return
+	}
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		var resp gateway.ProjectInstructionFile
+		err := hub.Client.DoJSON(ctx, http.MethodPut, "/api/v1/platform/project-instructions", map[string]any{
+			"scope":   cwd,
+			"id":      id,
+			"content": content,
+		}, &resp)
+		hub.RunUI(func() {
+			if err != nil {
+				s.StatusMsg.Set(err.Error())
+				s.StatusError.Set(true)
+				return
+			}
+			for i := range s.ProjectInstructions {
+				if s.ProjectInstructions[i].ID == resp.ID {
+					s.ProjectInstructions[i] = resp
+					break
+				}
+			}
+			s.StatusMsg.Set(locales.SettingsWrote(resp.Path))
 			s.StatusError.Set(false)
 			s.bumpData()
 		})

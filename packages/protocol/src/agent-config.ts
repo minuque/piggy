@@ -135,3 +135,17 @@ export interface PromptScopeView {
 export interface PromptFileView {
   raw: string
 }
+
+export type ProjectInstructionId = "agents" | "append-system"
+
+export interface ProjectInstructionFile {
+  id: ProjectInstructionId
+  name: string
+  path: string
+  exists: boolean
+  content: string
+}
+
+export interface ProjectInstructionsView {
+  files: ProjectInstructionFile[]
+}

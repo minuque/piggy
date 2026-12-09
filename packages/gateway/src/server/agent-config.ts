@@ -2,7 +2,12 @@ import type { IncomingMessage, ServerResponse } from "node:http"
 import type { AgentConfigScope, LoginEvent, McpExposure } from "@piggy/protocol"
 import { mcpConfigFile, readMcpScope, validateServer } from "../pi/mcp-config.js"
 import { patchMcpServer, putMcpServer, removeMcpServer } from "../pi/mcp-config-write.js"
-import { patchPiSettings, PiSettingsError, readPiSettings } from "../pi/pi-settings.js"
+import { patchScopedPiSettings, PiSettingsError, readScopedPiSettings } from "../pi/pi-settings.js"
+import {
+  isProjectInstructionId,
+  readProjectInstructions,
+  writeProjectInstruction,
+} from "../pi/project-instructions.js"
 import type { PiHostService } from "../pi/service.js"
 import { readExtensionDetail, readExtensionFile } from "../pi/extension-detail.js"
 import { extensionSources, listExtensions } from "../pi/user-extensions.js"
@@ -384,20 +389,58 @@ const agentConfigRoutes = {
 
   ...createPromptRoutes({ scopeOf, changed }),
 
-  "GET /api/v1/platform/pi-settings": async ({ deps }) => readPiSettings(deps.hostService.agentDir),
+  "GET /api/v1/platform/pi-settings": async ({ url, deps }) => {
+    const rawScope = url.searchParams.get("scope")
+    const scope = rawScope ? await scopeOf(rawScope, deps) : "global"
+    return readScopedPiSettings(deps.hostService.agentDir, scope)
+  },
 
   "PATCH /api/v1/platform/pi-settings": async (ctx) => {
     const payload = await ctx.json()
-    const view = await patchPiSettings(ctx.deps.hostService.agentDir, payload)
+    const { scope: rawScope, ...rest } = payload
+    const scope = rawScope !== undefined ? await scopeOf(rawScope, ctx.deps) : "global"
+    const view = await patchScopedPiSettings(ctx.deps.hostService.agentDir, scope, rest)
 
-    await ctx.deps.hostService.providers.reloadSettings()
-    ctx.deps.hostService.invalidateResources()
+    if (scope === "global") {
+      await ctx.deps.hostService.providers.reloadSettings()
+      ctx.deps.hostService.invalidateResources()
 
-    if ("httpProxy" in payload || "httpIdleTimeoutMs" in payload) {
-      reloadProviderHttp({ agentDir: ctx.deps.hostService.agentDir })
+      if ("httpProxy" in rest || "httpIdleTimeoutMs" in rest) {
+        reloadProviderHttp({ agentDir: ctx.deps.hostService.agentDir })
+      }
+    } else {
+      ctx.deps.hostService.invalidateResources(scope)
     }
 
     return view
+  },
+
+  "GET /api/v1/platform/project-instructions": async ({ url, deps }) => {
+    const scope = await scopeOf(url.searchParams.get("scope"), deps)
+
+    if (scope === "global") throw new HttpError(400, "INVALID_REQUEST")
+    return readProjectInstructions(scope)
+  },
+
+  "PUT /api/v1/platform/project-instructions": async (ctx) => {
+    const payload = await ctx.json()
+    const scope = await scopeOf(payload.scope, ctx.deps)
+
+    if (
+      scope === "global" ||
+      !isProjectInstructionId(payload.id) ||
+      typeof payload.content !== "string"
+    )
+      throw new HttpError(400, "INVALID_REQUEST")
+
+    try {
+      const file = await writeProjectInstruction(scope, payload.id, payload.content)
+
+      changed(ctx.deps, scope)
+      return file
+    } catch {
+      throw new HttpError(400, "INVALID_REQUEST")
+    }
   },
 } satisfies HttpRouteTable<AgentConfigDeps>
 const agentConfigError: MapError = (error, route) => {

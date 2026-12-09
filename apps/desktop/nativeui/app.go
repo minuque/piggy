@@ -22,6 +22,7 @@ type WorkbenchOptions struct {
 	Client         GatewayClient
 	PickDirectory  func() (string, error)
 	PickFiles      func() ([]string, error)
+	PickImageFile  func() (string, error)
 	SaveFile       func(defaultName, filterName, ext string, data []byte) error
 	OpenExternal   func(string)
 	DefaultCwd     string
@@ -39,6 +40,7 @@ type Workbench struct {
 	forceClose    func()
 	pickDirectory func() (string, error)
 	pickFiles     func() ([]string, error)
+	pickImageFile func() (string, error)
 	saveFile      func(defaultName, filterName, ext string, data []byte) error
 	openExternal  func(string)
 	runtimeSetup  RuntimeSetupPort
@@ -75,6 +77,7 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 	w := &Workbench{
 		pickDirectory:    opts.PickDirectory,
 		pickFiles:        opts.PickFiles,
+		pickImageFile:    opts.PickImageFile,
 		saveFile:         opts.SaveFile,
 		openExternal:     opts.OpenExternal,
 		runtimeSetup:     opts.RuntimeSetup,
@@ -178,6 +181,7 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 			w.settings.SyncPrefs(p)
 			w.syncThemePrefs()
 			w.sidebar.SyncStatus(w.hub)
+			w.sidebar.BumpIcons()
 			w.sidebar.Rebuild(w.hub)
 			w.composer.SyncHub(w.themeState, w.hub)
 		},
@@ -379,14 +383,7 @@ func (w *Workbench) View() {
 		w.handleGlobalShortcuts()
 		w.viewFrame()
 		sidebar.ViewSearchModal(w.sidebar, w.hub)
-		settings.View(w.themeState, w.settings, w.hub, settings.Actions{
-			Updater:       w.updater,
-			Update:        w.updateInfo,
-			ShowMetrics:   w.showMetrics,
-			OpenExternal:  w.openExternal,
-			OnThemePref:   w.syncThemePrefs,
-			OnSidebarPref: func() { w.sidebar.Rebuild(w.hub) },
-		})
+		settings.View(w.themeState, w.settings, w.hub, w.settingsActions())
 	})
 
 	w.viewCloseConfirm()
@@ -445,24 +442,7 @@ func (w *Workbench) viewFrame() {
 						style.Width(func() style.Length { return style.Px(sb.Width.Get()) }),
 						style.Height(style.Fill),
 					).Children(func() {
-						sidebar.View(sb, w.hub, sidebar.Actions{
-							HasPickDirectory: w.pickDirectory != nil,
-							PickAndCreate:    w.pickAndAddWorkspace,
-							OpenSettings: func() {
-								w.settings.OpenPage(w.hub)
-							},
-							Reconnect: w.Start,
-							SetTheme: func(val string, override int) {
-								w.hub.ThemeOverride = override
-								w.hub.Prefs.Theme = val
-								w.syncThemePrefs()
-								w.settings.PatchPreferences(w.hub, map[string]any{"theme": val})
-							},
-							DeleteSession: w.deleteSession,
-							ExportSession: w.exportSession,
-							Update:        w.sidebarUpdate,
-							ApplyUpdate:   w.applyUpdate,
-						})
+						sidebar.View(sb, w.hub, w.sidebarActions())
 					})
 				})
 			})

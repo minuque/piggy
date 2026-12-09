@@ -45,6 +45,9 @@ export async function runSettingsScenario(binPath) {
         await app.waitForText("启用技能斜杠命令")
 
         await app.pressKey("stab:7")
+        await app.waitForText("设置应用于")
+
+        await app.pressKey("stab:8")
         await app.waitForText("关于 piggy")
 
         await app.pressKey("settings-close")
