@@ -221,6 +221,17 @@ func viewMultilineCard(ts *theme.ThemeState, st *State, hub *session.Hub, act Ac
 	})
 }
 
+func fitOneLine(text string, attrs s.Attr, width float32) string {
+	if width <= 0 {
+		return text
+	}
+	l := ui.ShapeText(text, attrs, width)
+	if !l.Truncated || len(l.Lines) == 0 {
+		return text
+	}
+	return strings.TrimRight(string(l.Runes[:l.Lines[0].End]), " ") + "…"
+}
+
 func composerPlaceholder(st *State) string {
 	if a := st.AnswerSig.Get(); a.Key != "" {
 		return a.Placeholder
@@ -347,7 +358,14 @@ func buildComposerInput(ts *theme.ThemeState, st *State, hub *session.Hub, multi
 	} else {
 		host.Style(s.Grow(1), s.MinWidth(0), s.Height(lineH), s.Padding(0, 4))
 	}
-	placeholder := ui.NewMemo(func() string { return composerPlaceholder(st) })
+	hostSize := host.Size()
+	placeholder := ui.NewMemo(func() string {
+		text := composerPlaceholder(st)
+		if multiline || st.DraftSig.Peek() != "" {
+			return text
+		}
+		return fitOneLine(text, s.Of(s.Font(ts.UIFont.Get()), s.FontSize(ts.UISize.Get()), s.SingleLine(true)), hostSize.Get().Width-12)
+	})
 	ui.Watch(placeholder.Get, func(_, _ string) {
 		if st.inputFocused() {
 			st.RefocusInput = true

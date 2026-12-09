@@ -60,7 +60,6 @@ func viewModelPicker(ts *theme.ThemeState, st *State, hub *session.Hub) {
 						Style(s.FontSize(func() float32 { return ts.FontPx(12.5) }), s.TextColor(s.Palette.TextMuted), s.MaxLines(1)).
 						ContentTransition(ui.ContentTransition{Numeric: true})
 				})
-				theme.GlyphFor(btn, "chevron-down", 13, s.Palette.TextMuted)
 			})
 		})
 		btn.OnClick(func() {
