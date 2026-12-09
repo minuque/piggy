@@ -22,7 +22,7 @@ func followRows(n, start int) []*RowSlot {
 	return slots
 }
 
-func TestTranscriptFitsAnchoredToEnd(t *testing.T) {
+func TestTranscriptFitsAnchoredToTop(t *testing.T) {
 	slots := followRows(3, 0)
 	ts := theme.NewThemeState()
 	st := NewState(nil, nil)
@@ -38,16 +38,9 @@ func TestTranscriptFitsAnchoredToEnd(t *testing.T) {
 	if !st.listEl.AtEnd() {
 		t.Fatalf("expected list at end with fitting rows")
 	}
-	rect, ok := tt.Find("贴底消息 #2")
-	if !ok {
-		t.Fatalf("last row text not found")
-	}
-	if bottom := rect.Y + rect.H; bottom < 620 || bottom > 700 {
-		t.Fatalf("fitting rows anchored at bottom=%v, want near padded bottom 684", bottom)
-	}
 	first, ok := tt.Find("贴底消息 #0")
-	if !ok || first.Y < 300 {
-		t.Fatalf("first fitting row at y=%v, want pushed toward the bottom", first.Y)
+	if !ok || first.Y > 60 {
+		t.Fatalf("first fitting row at y=%v, want near padded top 16", first.Y)
 	}
 }
 
