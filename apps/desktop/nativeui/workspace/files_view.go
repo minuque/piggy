@@ -47,7 +47,7 @@ func viewFilesLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
 		style.Height(style.Fill),
 		style.Background(theme.SidebarBg),
 	).Children(func() {
-		viewRailHead(ts, st, hub, false, func() {
+		viewRailHead(func() {
 			ui.SearchField(st.FileFilter).
 				Placeholder(locales.WorkspaceFileFilterPlaceholder()).
 				Label(locales.WorkspaceSearch()).
@@ -110,7 +110,7 @@ func viewFilesLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
 	})
 }
 
-func viewRailHead(ts *theme.ThemeState, st *State, hub *session.Hub, withMore bool, field func()) {
+func viewRailHead(field func()) {
 	ui.Row().Style(
 		style.Width(style.Fill),
 		style.Height(paneHeadH),
@@ -122,9 +122,6 @@ func viewRailHead(ts *theme.ThemeState, st *State, hub *session.Hub, withMore bo
 		style.NoShrink(true),
 	).Children(func() {
 		field()
-		if withMore {
-			viewMoreButton(ts, st, hub)
-		}
 	})
 }
 

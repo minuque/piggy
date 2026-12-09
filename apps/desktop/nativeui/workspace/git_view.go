@@ -42,7 +42,7 @@ func viewGitLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
 	railSize := rail.Size()
 	railH := func() float32 { return railSize.Get().Height }
 	rail.Children(func() {
-		viewRailHead(ts, st, hub, true, func() {
+		viewRailHead(func() {
 			ui.SearchField(st.GitSearchQuery).
 				Placeholder(locales.WorkspaceDiffSearchPlaceholder()).
 				Label(locales.WorkspaceSearch()).
@@ -273,11 +273,35 @@ func viewCommitsResizeHandle(st *State, railH func() float32) {
 }
 
 func viewGitRightFeed(ts *theme.ThemeState, st *State, hub *session.Hub, actions Actions) {
-	c := ui.Current()
-	ui.ScrollView().Key("ws-git-feed").Style(
+	ui.Column().Style(
 		style.Width(style.Fill),
 		style.Height(style.Fill),
 		style.Background(style.Palette.Background),
+	).Children(func() {
+		ui.Row().Style(
+			style.Width(style.Fill),
+			style.Height(paneHeadH),
+			style.Padding(0, 6, 0, 12),
+			style.Align(style.Center),
+			style.BorderColor(theme.BorderSubtle),
+			style.BorderWidth(0, 0, 1, 0),
+			style.NoShrink(true),
+		).Children(func() {
+			ui.Box().Style(style.Grow(1))
+			ui.Toolbar(func() {
+				viewMoreButton(ts, st, hub)
+			}).Label(locales.WorkspaceGit()).Style(style.Padding(0), style.NoShrink(true))
+		})
+		viewGitFeed(ts, st, hub, actions)
+	})
+}
+
+func viewGitFeed(ts *theme.ThemeState, st *State, hub *session.Hub, actions Actions) {
+	c := ui.Current()
+	ui.ScrollView().Key("ws-git-feed").Style(
+		style.Width(style.Fill),
+		style.Grow(1),
+		style.MinHeight(0),
 	).Children(func() {
 		ui.Column().Style(style.Width(style.Fill), style.Padding(8, 10, 16, 10), style.Gap(6)).Children(func() {
 			ui.Dynamic(func() {
@@ -375,14 +399,16 @@ func viewGitDiffCard(ts *theme.ThemeState, st *State, hub *session.Hub, actions 
 			}
 			viewDiffCounts(ts, f)
 			ui.Show(isOpen, func() {
-				viewSmallActionPill("open:"+f.Path, locales.WorkspaceFileOpenInTree(), false, func() {
-					st.OpenFile(hub, f.Path, 0)
-				})
-				if actions.CiteFile != nil {
-					viewSmallActionPill("cite:"+f.Path, locales.WorkspaceFileCite(), true, func() {
-						actions.CiteFile(f.Path)
+				ui.Toolbar(func() {
+					theme.SmallIconButton("file-code", locales.WorkspaceFileOpenInTree()).Key("open:" + f.Path).OnClick(func() {
+						st.OpenFile(hub, f.Path, 0)
 					})
-				}
+					if actions.CiteFile != nil {
+						theme.SmallIconButton("at-sign", locales.WorkspaceFileCite()).Key("cite:" + f.Path).OnClick(func() {
+							actions.CiteFile(f.Path)
+						})
+					}
+				}).Label(base).Style(style.Gap(2), style.Padding(0), style.NoShrink(true))
 			})
 		})
 
@@ -464,34 +490,6 @@ func viewDiffCounts(ts *theme.ThemeState, f gateway.GitDiffFile) {
 				style.TextColor(theme.DangerSolid),
 			)
 		}
-	})
-}
-
-func viewSmallActionPill(key, label string, accent bool, onClick func()) {
-	ui.ButtonBase().Key(key).Label(label).Style(
-		style.Padding(2, 7),
-		style.Radius(6),
-		style.Cursor(style.CursorPointer),
-		style.NoShrink(true),
-		style.BorderWidth(1),
-		style.BorderColor(func() style.Color {
-			if accent {
-				return style.Palette.Accent
-			}
-			return style.Palette.Border
-		}),
-		style.Background(func() style.Color {
-			if accent {
-				return theme.SelectedBg
-			}
-			return style.Palette.Background
-		}),
-		style.Hover(style.Background(theme.HoverBg)),
-	).OnClick(onClick).Children(func() {
-		ui.Text(label).Style(
-			style.FontSize(11.5),
-			style.TextColor(style.Palette.Text),
-		)
 	})
 }
 
