@@ -165,13 +165,13 @@ func viewWorkingShelfRow(ts *theme.ThemeState, st *State, hub *session.Hub, act 
 				style.Grow(1),
 			)
 			ui.Row().Style(style.Gap(4), style.Align(style.Center), style.NoShrink(true)).Children(func() {
-				theme.StaticIcon("circle-dashed", 12, theme.Cyan)
+				statusIconView(ts, "circle-dashed", theme.Cyan)
 				ui.Text(func() string {
 					if el := formatElapsedShort(item.StartedAt, st.ClockSig.Get()); el != "" {
 						return locales.SidebarWorking() + " " + el
 					}
 					return locales.SidebarWorking()
-				}).Style(style.FontSize(11), style.TextColor(theme.Cyan), style.FontWeight(500), style.FontFeatures("tnum"))
+				}).Style(style.FontSize(func() float32 { return statusFontSize(ts) }), style.TextColor(theme.Cyan), style.FontWeight(500), style.FontFeatures("tnum"))
 			})
 		})
 		ui.Text(item.Title).Style(

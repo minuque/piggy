@@ -347,12 +347,12 @@ func viewFolderSessionRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 			inset = 1
 		}
 		fadeTrailing(bg, 6, inset, func() {
-			viewFolderSessionTrailing(st, hub, item, hovered)
+			viewFolderSessionTrailing(ts, st, hub, item, hovered)
 		})
 	})
 }
 
-func viewFolderSessionTrailing(st *State, hub *session.Hub, item RowItem, hovered *ui.Signal[bool]) {
+func viewFolderSessionTrailing(ts *theme.ThemeState, st *State, hub *session.Hub, item RowItem, hovered *ui.Signal[bool]) {
 	s := item.Session
 	if item.Draft {
 		ui.Show(hovered.Get, func() {
@@ -361,21 +361,21 @@ func viewFolderSessionTrailing(st *State, hub *session.Hub, item RowItem, hovere
 			})
 		}, func() {
 			ui.Row().Style(style.Gap(4), style.Align(style.Center), style.NoShrink(true)).Children(func() {
-				theme.StaticIcon("pen", 12, theme.WarningSolid)
-				ui.Text(locales.SidebarStateDraft()).Style(style.FontSize(11), style.TextColor(theme.WarningSolid), style.FontWeight(500))
+				statusIconView(ts, "pen", theme.WarningSolid)
+				ui.Text(locales.SidebarStateDraft()).Style(style.FontSize(func() float32 { return statusFontSize(ts) }), style.TextColor(theme.WarningSolid), style.FontWeight(500))
 			})
 		})
 		return
 	}
 	if item.Running {
 		ui.Row().Style(style.Gap(4), style.Align(style.Center), style.NoShrink(true)).Children(func() {
-			theme.StaticIcon("circle-dashed", 12, theme.Cyan)
+			statusIconView(ts, "circle-dashed", theme.Cyan)
 			ui.Text(func() string {
 				if el := formatElapsedShort(item.StartedAt, st.ClockSig.Get()); el != "" {
 					return el
 				}
 				return locales.SidebarWorking()
-			}).Style(style.FontSize(11), style.TextColor(theme.Cyan), style.FontWeight(500), style.FontFeatures("tnum"), style.NoWrap(true), theme.WidthTransition())
+			}).Style(style.FontSize(func() float32 { return statusFontSize(ts) }), style.TextColor(theme.Cyan), style.FontWeight(500), style.FontFeatures("tnum"), style.NoWrap(true), theme.WidthTransition())
 		})
 		return
 	}
@@ -387,16 +387,16 @@ func viewFolderSessionTrailing(st *State, hub *session.Hub, item RowItem, hovere
 	}, func() {
 		ui.Row().Style(style.Gap(4), style.Align(style.Center), style.NoShrink(true)).Children(func() {
 			if ic, col := stateIconAndColor(item.State); ic != "" {
-				theme.StaticIcon(ic, 12.5, col)
+				statusIconView(ts, ic, col)
 			} else if item.IsFork && item.Indent == 0 {
 				theme.StaticIcon("git-fork", 12, style.Palette.TextMuted)
 			}
-			ts := s.UpdatedAt
-			if ts == 0 {
-				ts = s.CreatedAt
+			updatedAt := s.UpdatedAt
+			if updatedAt == 0 {
+				updatedAt = s.CreatedAt
 			}
-			if age := shortAge(ts, time.Now()); age != "" {
-				ui.Text(age).Style(style.FontSize(11), style.TextColor(style.Palette.TextMuted))
+			if age := shortAge(updatedAt, time.Now()); age != "" {
+				ui.Text(age).Style(style.FontSize(func() float32 { return statusFontSize(ts) }), style.TextColor(style.Palette.TextMuted))
 			}
 		})
 	})
@@ -462,7 +462,7 @@ func viewInboxSessionCard(ts *theme.ThemeState, st *State, hub *session.Hub, act
 				}),
 			)
 			fadeTrailing(bg, rightInset, 0, func() {
-				viewInboxStateSlot(st, hub, item, hovered, isActive)
+				viewInboxStateSlot(ts, st, hub, item, hovered, isActive)
 			})
 		})
 
@@ -486,7 +486,7 @@ func viewInboxSessionCard(ts *theme.ThemeState, st *State, hub *session.Hub, act
 	})
 }
 
-func viewInboxStateSlot(st *State, hub *session.Hub, item RowItem, hovered *ui.Signal[bool], isActive func() bool) {
+func viewInboxStateSlot(ts *theme.ThemeState, st *State, hub *session.Hub, item RowItem, hovered *ui.Signal[bool], isActive func() bool) {
 	s := item.Session
 	if item.Draft {
 		ui.Show(hovered.Get, func() {
@@ -495,21 +495,21 @@ func viewInboxStateSlot(st *State, hub *session.Hub, item RowItem, hovered *ui.S
 			})
 		}, func() {
 			ui.Row().Style(style.Gap(4), style.Align(style.Center), style.NoShrink(true)).Children(func() {
-				theme.StaticIcon("pen", 12, theme.WarningSolid)
-				ui.Text(locales.SidebarStateDraft()).Style(style.FontSize(11), style.TextColor(theme.WarningSolid), style.FontWeight(500))
+				statusIconView(ts, "pen", theme.WarningSolid)
+				ui.Text(locales.SidebarStateDraft()).Style(style.FontSize(func() float32 { return statusFontSize(ts) }), style.TextColor(theme.WarningSolid), style.FontWeight(500))
 			})
 		})
 		return
 	}
 	if item.Running {
 		ui.Row().Style(style.Gap(4), style.Align(style.Center), style.NoShrink(true)).Children(func() {
-			theme.StaticIcon("circle-dashed", 12, theme.Cyan)
+			statusIconView(ts, "circle-dashed", theme.Cyan)
 			ui.Text(func() string {
 				if el := formatElapsedShort(item.StartedAt, st.ClockSig.Get()); el != "" {
 					return locales.SidebarWorking() + " " + el
 				}
 				return locales.SidebarWorking()
-			}).Style(style.FontSize(11), style.TextColor(theme.Cyan), style.FontWeight(500), style.FontFeatures("tnum"), style.NoWrap(true), theme.WidthTransition())
+			}).Style(style.FontSize(func() float32 { return statusFontSize(ts) }), style.TextColor(theme.Cyan), style.FontWeight(500), style.FontFeatures("tnum"), style.NoWrap(true), theme.WidthTransition())
 		})
 		return
 	}
@@ -521,19 +521,19 @@ func viewInboxStateSlot(st *State, hub *session.Hub, item RowItem, hovered *ui.S
 	}, func() {
 		if ic, col := stateIconAndColor(item.State); ic != "" {
 			ui.Row().Style(style.Gap(4), style.Align(style.Center), style.NoShrink(true)).Children(func() {
-				theme.StaticIcon(ic, 12, col)
+				statusIconView(ts, ic, col)
 				if lbl := stateLabel(item.State); lbl != "" {
-					ui.Text(lbl).Style(style.FontSize(11), style.TextColor(col), style.FontWeight(500))
+					ui.Text(lbl).Style(style.FontSize(func() float32 { return statusFontSize(ts) }), style.TextColor(col), style.FontWeight(500))
 				}
 			})
 			return
 		}
-		ts := s.UpdatedAt
-		if ts == 0 {
-			ts = s.CreatedAt
+		updatedAt := s.UpdatedAt
+		if updatedAt == 0 {
+			updatedAt = s.CreatedAt
 		}
-		if age := shortAge(ts, time.Now()); age != "" {
-			ui.Text(age).Style(style.FontSize(11), style.TextColor(style.Palette.TextMuted), style.NoShrink(true))
+		if age := shortAge(updatedAt, time.Now()); age != "" {
+			ui.Text(age).Style(style.FontSize(func() float32 { return statusFontSize(ts) }), style.TextColor(style.Palette.TextMuted), style.NoShrink(true))
 		}
 	})
 }
