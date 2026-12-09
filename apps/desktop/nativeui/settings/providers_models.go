@@ -80,38 +80,19 @@ func viewProviderModelsSection(ts *theme.ThemeState, st *State, hub *session.Hub
 					).Key("pmodel-filter:" + prov.ID)
 				})
 				if len(prov.Models) > modelSearchThreshold {
-					ui.Row().Style(
-						s.Grow(1),
-						s.MinWidth(140),
-						s.Padding(5, 10),
-						s.Gap(6),
-						s.Align(s.Center),
-						s.Radius(8),
-						s.Background(theme.SurfaceCard),
-						s.BorderWidth(1),
-						s.BorderColor(s.Palette.Border),
-					).Children(func() {
-						theme.StaticIcon("search", 13, s.Palette.TextMuted)
-						ui.TextInput(pui.ModelSearch).
-							Placeholder(locales.ProviderSearchModels()).
-							Key("pmodel-search:" + prov.ID).
-							Label(locales.ProviderSearchModels()).
-							Style(
-								s.Grow(1),
-								s.MinWidth(0),
-								s.BorderWidth(0),
-								s.BorderColor(s.Transparent),
-								s.Background(s.Transparent),
-								s.Padding(1, 0),
-								s.FontSize(12.5),
-							)
-						ui.Show(func() bool { return strings.TrimSpace(pui.ModelSearch.Get()) != "" }, func() {
-							clr := ui.ButtonBase().Key("pmodel-search-clear").Label(locales.CommonClearSearch()).Style(
-								s.Width(20), s.Height(20), s.Radius(10), s.Justify(s.Center), s.Align(s.Center), s.Hover(s.Background(theme.HoverBg)),
-							).OnClick(func() { pui.ModelSearch.Set("") })
-							clr.Children(func() { theme.StaticIcon("x", 12, s.Palette.TextMuted) })
-						})
-					})
+					ui.SearchField(pui.ModelSearch).
+						Placeholder(locales.ProviderSearchModels()).
+						Key("pmodel-search:" + prov.ID).
+						Label(locales.ProviderSearchModels()).
+						Style(
+							s.Grow(1),
+							s.MinWidth(140),
+							s.MinHeight(30),
+							s.Padding(4, 26, 4, 28),
+							s.Radius(6),
+							s.Background(theme.SurfaceCard),
+							s.FontSize(12.5),
+						)
 				}
 			})
 		}
@@ -318,7 +299,7 @@ func viewProviderModelRow(ts *theme.ThemeState, st *State, hub *session.Hub, pro
 				if testing {
 					col = theme.Cyan
 				}
-				theme.StaticIcon("zap", 13.5, col)
+				theme.StaticIcon("link-2", 14, col)
 			})
 			en := ui.NewSignal(model.Enabled)
 			ui.Switch(en, "").Key("men:" + prov.ID + ":" + model.ID).Label(locales.ProviderModelEnabled(title)).OnChange(func() {

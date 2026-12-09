@@ -279,37 +279,20 @@ func viewProviderRail(st *State, hub *session.Hub) {
 		s.Overflow(s.Clip),
 		s.NoShrink(true),
 	).Children(func() {
-		ui.Row().Style(s.Width(s.Fill), s.Padding(8, 10), s.Gap(6), s.Align(s.Center)).Children(func() {
-			theme.StaticIcon("search", 13.5, s.Palette.TextMuted)
-			ui.TextInput(pui.Search).
-				Placeholder(locales.ProviderSearch()).
-				Key("provider-search").
-				Label(locales.ProviderSearch()).
-				Style(
-					s.Grow(1),
-					s.MinWidth(0),
-					s.BorderWidth(0),
-					s.BorderColor(s.Transparent),
-					s.Background(s.Transparent),
-					s.Padding(2, 0),
-					s.FontSize(12.5),
-				)
-			ui.Show(func() bool { return strings.TrimSpace(pui.Search.Get()) != "" }, func() {
-				clearBtn := ui.ButtonBase().Key("provider-search-clear").Label(locales.CommonClearSearch()).Style(
-					s.Width(20),
-					s.Height(20),
-					s.Radius(10),
-					s.Justify(s.Center),
-					s.Align(s.Center),
-					s.Hover(s.Background(theme.HoverBg)),
-				).OnClick(func() {
-					pui.Search.Set("")
-				})
-				clearBtn.Children(func() {
-					theme.StaticIcon("x", 12, s.Palette.TextMuted)
-				})
-			})
-		})
+		ui.SearchField(pui.Search).
+			Placeholder(locales.ProviderSearch()).
+			Key("provider-search").
+			Label(locales.ProviderSearch()).
+			Style(
+				s.Width(s.Fill),
+				s.MinHeight(32),
+				s.Padding(6, 26, 6, 28),
+				s.Radius(0),
+				s.BorderWidth(0),
+				s.BorderColor(s.Transparent),
+				s.Background(s.Transparent),
+				s.FontSize(12.5),
+			)
 		ui.Divider()
 		ui.ScrollView().Key("provider-rail-scroll").Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(func() {
 			ui.Column().Style(s.Width(s.Fill), s.Padding(6), s.Gap(2)).Children(func() {
