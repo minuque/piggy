@@ -56,7 +56,7 @@ func (s *State) OpenFile(hub *session.Hub, relPath string, line int) {
 	}
 	s.ActiveTab.Set(TabFiles)
 	s.Open.Set(true)
-	s.FileSelectedPath.Set(relPath)
+	s.selectFile(relPath)
 	s.FileHighlightLine.Set(line)
 	s.FileMdSource.Set(line > 0)
 	s.FileError.Set("")
@@ -100,7 +100,7 @@ func (s *State) OpenFile(hub *session.Hub, relPath string, line int) {
 }
 
 func (s *State) CloseOpenFile() {
-	s.FileSelectedPath.Set("")
+	s.selectFile("")
 	s.FileContent.Set(nil)
 	s.FileError.Set("")
 	s.FileHighlightLine.Set(0)

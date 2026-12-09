@@ -196,11 +196,7 @@ func (w *Workbench) viewHeader(slotW func() float32) {
 			b := bar.Get()
 			toggleRight := w.toggleLeft(b) + w.sidebar.ToggleWidth.Get()
 			leftPad := max(float32(12), toggleRight+8-(framePad+slotW()+panelBorder))
-			rightPad := float32(8)
-			if !w.workspace.Open.Get() {
-				rightPad = b.Right + 8
-			}
-			return style.Pad(0, rightPad, 0, leftPad)
+			return style.Pad(0, b.Right+8, 0, leftPad)
 		}),
 		style.Gap(8),
 		style.Align(style.Center),
@@ -255,15 +251,11 @@ func (w *Workbench) viewHeader(slotW func() float32) {
 			})
 		})
 
-		ui.Show(func() bool { return w.showMetrics.Get() && w.metricsText.Get() != "" && !w.workspace.Open.Get() }, func() {
+		ui.Show(func() bool { return w.showMetrics.Get() && w.metricsText.Get() != "" }, func() {
 			ui.Text(w.metricsText).Style(style.FontSize(11), style.TextColor(style.Palette.TextMuted), style.MaxLines(1), style.NoShrink(true))
 		})
 
-		ui.Show(func() bool { return !w.workspace.Open.Get() }, func() {
-			theme.WindowControlsWith(w.window, w.viewHeaderWorkspaceTriggers)
-		}, func() {
-			w.viewHeaderWorkspaceTriggers()
-		})
+		theme.WindowControlsWith(w.window, w.viewSwitch)
 	})
 }
 

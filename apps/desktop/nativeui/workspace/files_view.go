@@ -25,19 +25,15 @@ func viewFilesPane(ts *theme.ThemeState, st *State, hub *session.Hub, actions Ac
 		}
 	})
 
-	ui.Show(st.TreeOpen, func() {
-		ui.Split(
-			st.TreeWidth,
-			func() { viewFilesLeftRail(ts, st, hub) },
-			func() { viewFileReader(ts, st, actions) },
-		).Limits(ui.SplitLimits{
-			FirstMin:  170,
-			FirstMax:  380,
-			SecondMin: 220,
-		}).Reset(DefaultTreeWidth).Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0))
-	}, func() {
-		viewFileReader(ts, st, actions)
-	})
+	ui.Split(
+		st.TreeWidth,
+		func() { viewFilesLeftRail(ts, st, hub) },
+		func() { viewFileReader(ts, st, actions) },
+	).Limits(ui.SplitLimits{
+		FirstMin:  180,
+		FirstMax:  480,
+		SecondMin: 320,
+	}).Reset(DefaultTreeWidth).Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0))
 }
 
 func viewFilesLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
@@ -51,25 +47,16 @@ func viewFilesLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
 		style.Height(style.Fill),
 		style.Background(theme.SidebarBg),
 	).Children(func() {
-		ui.Box().Style(
-			style.Width(style.Fill),
-			style.Padding(6),
-			style.BorderColor(theme.BorderSubtle),
-			style.BorderWidth(0, 0, 1, 0),
-		).Children(func() {
-			field := ui.SearchField(st.FileFilter).
+		viewRailHead(ts, st, hub, func() {
+			ui.SearchField(st.FileFilter).
 				Placeholder(locales.WorkspaceFileFilterPlaceholder()).
 				Label(locales.WorkspaceSearch()).
 				Key("ws-file-filter").
 				Style(
-					style.Width(style.Fill),
+					style.Grow(1),
+					style.MinWidth(0),
 					style.FontSize(ts.FontPx(12.5)),
 				)
-			ui.Watch(st.SearchFocusRev.Get, func(v, _ uint64) {
-				if v > 0 && st.ActiveTab.Peek() == TabFiles {
-					field.Focus()
-				}
-			})
 		})
 
 		ui.Box().Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0)).Children(func() {
@@ -92,31 +79,17 @@ func viewFilesLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
 						},
 						func(n *FileTreeNode, r ui.TreeRow) {
 							node := n
-							ui.Row().Style(
-								style.Width(style.Fill),
-								style.Gap(5),
-								style.Align(style.Center),
-								style.Cursor(style.CursorPointer),
-							).OnClick(func() {
+							viewTreeRow(ts, node.Path, node.IsDir, r, func() {
 								if node.IsDir {
 									st.EnsureDirLoaded(hub, node.Path)
 									r.Toggle()
 									return
 								}
 								st.OpenFile(hub, node.Path, 0)
-							}).Children(func() {
-								theme.FileIcon(node.Path, node.IsDir, 13.5)
+							}, func() {
 								ui.Text(node.Name).Style(
 									style.FontSize(ts.FontPx(12.5)),
-									style.TextColor(func() style.Color {
-										if !node.IsDir && st.FileSelectedPath.Get() == node.Path {
-											return style.Palette.Text
-										}
-										if node.IsDir {
-											return style.Palette.Text
-										}
-										return style.Palette.TextMuted
-									}),
+									style.TextColor(style.Palette.Text),
 									style.MaxLines(1),
 									style.Grow(1),
 									style.MinWidth(0),
@@ -125,12 +98,66 @@ func viewFilesLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
 						},
 					)
 					tree.Expanded(st.FileTreeExpanded.Peek())
-					tree.Indent(12)
-					tree.Style(style.Width(style.Fill), style.Height(style.Fill), style.Padding(4))
+					styleTree(ts, tree, st.FileTreeChosen)
+					tree.OnActivate(func(n *FileTreeNode) {
+						if !n.IsDir {
+							st.OpenFile(hub, n.Path, 0)
+						}
+					})
 				}
 			})
 		})
 	})
+}
+
+func viewRailHead(ts *theme.ThemeState, st *State, hub *session.Hub, field func()) {
+	ui.Row().Style(
+		style.Width(style.Fill),
+		style.Padding(6),
+		style.Gap(4),
+		style.Align(style.Center),
+		style.BorderColor(theme.BorderSubtle),
+		style.BorderWidth(0, 0, 1, 0),
+		style.NoShrink(true),
+	).Children(func() {
+		field()
+		viewMoreButton(ts, st, hub)
+	})
+}
+
+func viewTreeRow(ts *theme.ThemeState, path string, isDir bool, r ui.TreeRow, onClick func(), content func()) {
+	ui.Row().Style(
+		style.Width(style.Fill),
+		style.Gap(6),
+		style.Align(style.Center),
+		style.Cursor(style.CursorPointer),
+	).OnClick(onClick).Children(func() {
+		ui.Dynamic(func() {
+			size := ts.FontPx(14)
+			if !isDir {
+				theme.FileIcon(path, false, size)
+				return
+			}
+			name := "folder"
+			if r.Expanded() {
+				name = "folder-open"
+			}
+			theme.Glyph(name, size, style.Palette.TextMuted)
+		})
+		content()
+	})
+}
+
+func styleTree[T any](ts *theme.ThemeState, tree *ui.TreeElement[T, string], chosen *ui.Signal[string]) {
+	tree.Prefix(func(r ui.TreeRow) {
+		ui.Box().Style(
+			style.Width(func() style.Length { return style.Px(ts.FontPx(8) + float32(r.Depth())*ts.FontPx(14)) }),
+			style.NoShrink(true),
+		)
+	})
+	tree.Select(chosen)
+	tree.SelectionColor(theme.SelectedBg)
+	tree.Style(style.Width(style.Fill), style.Height(style.Fill), style.Padding(4))
 }
 
 func viewFilteredFileResults(ts *theme.ThemeState, st *State, hub *session.Hub) {

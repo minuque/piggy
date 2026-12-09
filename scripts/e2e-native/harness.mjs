@@ -276,6 +276,11 @@ export function createDriver(call, windowId) {
     await call("act", { window: windowId, id: node.id, action: "press" })
   }
 
+  const focusKey = async (key) => {
+    await waitForKey(key)
+    await call("act", { window: windowId, key, action: "focus" })
+  }
+
   const focusText = async (match) => {
     const node = await findNodeByText(match)
     await call("act", { window: windowId, id: node.id, action: "focus" })
@@ -316,6 +321,7 @@ export function createDriver(call, windowId) {
     clickLastText,
     hoverText,
     focusText,
+    focusKey,
     type,
     key,
     idle,

@@ -6262,6 +6262,18 @@ func (msgs Messages) CommonDisabled() string {
 	return Catalog.Format(msgs.locale, "commonDisabled", nil)
 }
 
+// WorkspaceChat says "Chat"
+// in the language the app shows.
+func WorkspaceChat() string {
+	return i18n.Say(func(l string) string { return In(l).WorkspaceChat() })
+}
+
+// WorkspaceChat says "Chat"
+// in the language of msgs.
+func (msgs Messages) WorkspaceChat() string {
+	return Catalog.Format(msgs.locale, "workspaceChat", nil)
+}
+
 // WorkspaceGit says "Git"
 // in the language the app shows.
 func WorkspaceGit() string {
@@ -6286,18 +6298,6 @@ func (msgs Messages) WorkspaceFiles() string {
 	return Catalog.Format(msgs.locale, "workspaceFiles", nil)
 }
 
-// WorkspaceToggleTree says "Toggle file tree"
-// in the language the app shows.
-func WorkspaceToggleTree() string {
-	return i18n.Say(func(l string) string { return In(l).WorkspaceToggleTree() })
-}
-
-// WorkspaceToggleTree says "Toggle file tree"
-// in the language of msgs.
-func (msgs Messages) WorkspaceToggleTree() string {
-	return Catalog.Format(msgs.locale, "workspaceToggleTree", nil)
-}
-
 // WorkspaceSearch says "Search"
 // in the language the app shows.
 func WorkspaceSearch() string {
@@ -6320,66 +6320,6 @@ func WorkspaceMore() string {
 // in the language of msgs.
 func (msgs Messages) WorkspaceMore() string {
 	return Catalog.Format(msgs.locale, "workspaceMore", nil)
-}
-
-// WorkspaceFullscreen says "Fullscreen"
-// in the language the app shows.
-func WorkspaceFullscreen() string {
-	return i18n.Say(func(l string) string { return In(l).WorkspaceFullscreen() })
-}
-
-// WorkspaceFullscreen says "Fullscreen"
-// in the language of msgs.
-func (msgs Messages) WorkspaceFullscreen() string {
-	return Catalog.Format(msgs.locale, "workspaceFullscreen", nil)
-}
-
-// WorkspaceExitFullscreen says "Exit fullscreen"
-// in the language the app shows.
-func WorkspaceExitFullscreen() string {
-	return i18n.Say(func(l string) string { return In(l).WorkspaceExitFullscreen() })
-}
-
-// WorkspaceExitFullscreen says "Exit fullscreen"
-// in the language of msgs.
-func (msgs Messages) WorkspaceExitFullscreen() string {
-	return Catalog.Format(msgs.locale, "workspaceExitFullscreen", nil)
-}
-
-// WorkspaceResize says "Resize workspace panel"
-// in the language the app shows.
-func WorkspaceResize() string {
-	return i18n.Say(func(l string) string { return In(l).WorkspaceResize() })
-}
-
-// WorkspaceResize says "Resize workspace panel"
-// in the language of msgs.
-func (msgs Messages) WorkspaceResize() string {
-	return Catalog.Format(msgs.locale, "workspaceResize", nil)
-}
-
-// WorkspaceSwitchToFiles says "Files"
-// in the language the app shows.
-func WorkspaceSwitchToFiles() string {
-	return i18n.Say(func(l string) string { return In(l).WorkspaceSwitchToFiles() })
-}
-
-// WorkspaceSwitchToFiles says "Files"
-// in the language of msgs.
-func (msgs Messages) WorkspaceSwitchToFiles() string {
-	return Catalog.Format(msgs.locale, "workspaceSwitchToFiles", nil)
-}
-
-// WorkspaceSwitchToGit says "Git"
-// in the language the app shows.
-func WorkspaceSwitchToGit() string {
-	return i18n.Say(func(l string) string { return In(l).WorkspaceSwitchToGit() })
-}
-
-// WorkspaceSwitchToGit says "Git"
-// in the language of msgs.
-func (msgs Messages) WorkspaceSwitchToGit() string {
-	return Catalog.Format(msgs.locale, "workspaceSwitchToGit", nil)
 }
 
 // WorkspaceAllChanges says "All changes"

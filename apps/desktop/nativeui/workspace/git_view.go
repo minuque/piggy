@@ -14,49 +14,15 @@ import (
 )
 
 func viewGitPane(ts *theme.ThemeState, st *State, hub *session.Hub, actions Actions) {
-	ui.Column().Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0)).Children(func() {
-		ui.Show(st.GitSearchOpen, func() {
-			ui.Row().Style(
-				style.Width(style.Fill),
-				style.Padding(6, 10),
-				style.Gap(8),
-				style.Align(style.Center),
-				style.Background(theme.StatusBarBg),
-				style.BorderColor(style.Palette.Border),
-				style.BorderWidth(0, 0, 1, 0),
-			).Children(func() {
-				field := ui.SearchField(st.GitSearchQuery).
-					Placeholder(locales.WorkspaceDiffSearchPlaceholder()).
-					Label(locales.WorkspaceSearch()).
-					Key("ws-git-search").
-					Style(
-						style.Grow(1),
-						style.MinWidth(0),
-						style.FontSize(ts.FontPx(12.5)),
-					)
-				field.Focus()
-				ui.Watch(st.SearchFocusRev.Get, func(v, _ uint64) {
-					if v > 0 && st.ActiveTab.Peek() == TabGit {
-						field.Focus()
-					}
-				})
-			})
-		})
-
-		ui.Show(st.TreeOpen, func() {
-			ui.Split(
-				st.TreeWidth,
-				func() { viewGitLeftRail(ts, st, hub) },
-				func() { viewGitRightFeed(ts, st, hub, actions) },
-			).Limits(ui.SplitLimits{
-				FirstMin:  170,
-				FirstMax:  380,
-				SecondMin: 220,
-			}).Reset(DefaultTreeWidth).Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0))
-		}, func() {
-			viewGitRightFeed(ts, st, hub, actions)
-		})
-	})
+	ui.Split(
+		st.TreeWidth,
+		func() { viewGitLeftRail(ts, st, hub) },
+		func() { viewGitRightFeed(ts, st, hub, actions) },
+	).Limits(ui.SplitLimits{
+		FirstMin:  180,
+		FirstMax:  480,
+		SecondMin: 320,
+	}).Reset(DefaultTreeWidth).Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0))
 }
 
 func viewGitLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
@@ -73,6 +39,17 @@ func viewGitLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
 		style.Height(style.Fill),
 		style.Background(theme.SidebarBg),
 	).Children(func() {
+		viewRailHead(ts, st, hub, func() {
+			ui.SearchField(st.GitSearchQuery).
+				Placeholder(locales.WorkspaceDiffSearchPlaceholder()).
+				Label(locales.WorkspaceSearch()).
+				Key("ws-git-search").
+				Style(
+					style.Grow(1),
+					style.MinWidth(0),
+					style.FontSize(ts.FontPx(12.5)),
+				)
+		})
 		ui.Box().Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0)).Children(func() {
 			tree := ui.Tree(
 				roots,
@@ -85,32 +62,16 @@ func viewGitLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
 				},
 				func(n *GitTreeNode, r ui.TreeRow) {
 					node := n
-					ui.Row().Style(
-						style.Width(style.Fill),
-						style.Gap(5),
-						style.Align(style.Center),
-						style.Cursor(style.CursorPointer),
-					).OnClick(func() {
+					viewTreeRow(ts, node.Path, node.IsDir, r, func() {
 						if node.IsDir {
 							r.Toggle()
 							return
 						}
 						st.FocusAndExpandGitFile(hub, node.Path)
-					}).Children(func() {
-						if !node.IsDir {
-							theme.FileIcon(node.Path, false, 13)
-						}
+					}, func() {
 						ui.Text(node.Name).Style(
 							style.FontSize(ts.FontPx(12.5)),
-							style.TextColor(func() style.Color {
-								if !node.IsDir && st.GitSelectedPath.Get() == node.Path {
-									return style.Palette.Text
-								}
-								if node.IsDir {
-									return style.Palette.TextMuted
-								}
-								return style.Palette.Text
-							}),
+							style.TextColor(style.Palette.Text),
 							style.MaxLines(1),
 							style.Grow(1),
 							style.MinWidth(0),
@@ -122,8 +83,12 @@ func viewGitLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
 				},
 			)
 			tree.Expanded(st.GitTreeExpanded.Peek())
-			tree.Indent(12)
-			tree.Style(style.Width(style.Fill), style.Height(style.Fill), style.Padding(4))
+			styleTree(ts, tree, st.GitTreeChosen)
+			tree.OnActivate(func(n *GitTreeNode) {
+				if !n.IsDir {
+					st.FocusAndExpandGitFile(hub, n.Path)
+				}
+			})
 		})
 
 		viewCommitsDrawer(ts, st, hub)

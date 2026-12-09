@@ -21,16 +21,14 @@ const (
 )
 
 const (
-	DefaultDrawerWidth float32 = 540
-	MinDrawerWidth     float32 = 340
-	MaxDrawerWidth     float32 = 960
-	DefaultTreeWidth   float32 = 228
+	DefaultTreeWidth   float32 = 260
 	largeDiffThreshold         = 8
 )
 
 type Actions struct {
 	Window        *theme.WindowActions
 	HeaderLeftPad func(ui.TitleBar) float32
+	ViewSwitch    func()
 	CiteFile      func(relPath string)
 	CopyText      func(text string)
 	OpenExternal  func(url string)
@@ -45,17 +43,13 @@ type gitFileEntry struct {
 }
 
 type State struct {
-	Open       *ui.Signal[bool]
-	Fullscreen *ui.Signal[bool]
-	ActiveTab  *ui.Signal[Tab]
-	Width      *ui.Signal[float32]
-	TreeOpen   *ui.Signal[bool]
-	TreeWidth  *ui.Signal[float32]
-	Cwd        *ui.Signal[string]
+	Open      *ui.Signal[bool]
+	ActiveTab *ui.Signal[Tab]
+	TreeWidth *ui.Signal[float32]
+	Cwd       *ui.Signal[string]
 
-	ScopeMenuOpen  *ui.Signal[bool]
-	MoreMenuOpen   *ui.Signal[bool]
-	SearchFocusRev *ui.Signal[uint64]
+	ScopeMenuOpen *ui.Signal[bool]
+	MoreMenuOpen  *ui.Signal[bool]
 
 	GitDiff         *ui.Signal[*gateway.GitDiff]
 	GitLoading      *ui.Signal[bool]
@@ -66,17 +60,18 @@ type State struct {
 	GitRefs         *ui.Signal[[]string]
 	CommitsOpen     *ui.Signal[bool]
 	GitDiffSplit    *ui.Signal[bool]
-	GitSearchOpen   *ui.Signal[bool]
 	GitSearchQuery  *ui.Signal[string]
 	GitSelectedPath *ui.Signal[string]
 	GitExpanded     *ui.Signal[*ui.Set[string]]
 	GitTreeExpanded *ui.Signal[*ui.Set[string]]
+	GitTreeChosen   *ui.Signal[string]
 	GitFileCacheRev *ui.Signal[uint64]
 
 	FileFilter        *ui.Signal[string]
 	FileTreeRev       *ui.Signal[uint64]
 	FileTreeExpanded  *ui.Signal[*ui.Set[string]]
 	FileSelectedPath  *ui.Signal[string]
+	FileTreeChosen    *ui.Signal[string]
 	FileContent       *ui.Signal[*gateway.FileTextResponse]
 	FileLoading       *ui.Signal[bool]
 	FileError         *ui.Signal[string]
@@ -103,15 +98,11 @@ type State struct {
 func NewState() *State {
 	return &State{
 		Open:              ui.NewSignal(false),
-		Fullscreen:        ui.NewSignal(false),
 		ActiveTab:         ui.NewSignal(TabGit),
-		Width:             ui.NewSignal(DefaultDrawerWidth),
-		TreeOpen:          ui.NewSignal(true),
 		TreeWidth:         ui.NewSignal(DefaultTreeWidth),
 		Cwd:               ui.NewSignal(""),
 		ScopeMenuOpen:     ui.NewSignal(false),
 		MoreMenuOpen:      ui.NewSignal(false),
-		SearchFocusRev:    ui.NewSignal(uint64(0)),
 		GitDiff:           ui.NewSignalFunc((*gateway.GitDiff)(nil), nil),
 		GitLoading:        ui.NewSignal(false),
 		GitBase:           ui.NewSignal(""),
@@ -121,16 +112,17 @@ func NewState() *State {
 		GitRefs:           ui.NewSignalFunc([]string(nil), nil),
 		CommitsOpen:       ui.NewSignal(true),
 		GitDiffSplit:      ui.NewSignal(false),
-		GitSearchOpen:     ui.NewSignal(false),
 		GitSearchQuery:    ui.NewSignal(""),
 		GitSelectedPath:   ui.NewSignal(""),
 		GitExpanded:       ui.NewSignalFunc(ui.NewSet[string](), nil),
 		GitTreeExpanded:   ui.NewSignalFunc(ui.NewSet[string](), nil),
+		GitTreeChosen:     ui.NewSignal(""),
 		GitFileCacheRev:   ui.NewSignal(uint64(0)),
 		FileFilter:        ui.NewSignal(""),
 		FileTreeRev:       ui.NewSignal(uint64(0)),
 		FileTreeExpanded:  ui.NewSignalFunc(ui.NewSet[string](), nil),
 		FileSelectedPath:  ui.NewSignal(""),
+		FileTreeChosen:    ui.NewSignal(""),
 		FileContent:       ui.NewSignalFunc((*gateway.FileTextResponse)(nil), nil),
 		FileLoading:       ui.NewSignal(false),
 		FileError:         ui.NewSignal(""),
@@ -154,14 +146,14 @@ func (s *State) SyncWorkspace(hub *session.Hub, cwd string) {
 	s.Cwd.Set(cwd)
 	s.GitBase.Set("")
 	s.GitCommit.Set("")
-	s.GitSelectedPath.Set("")
+	s.selectGitFile("")
 	s.GitDiff.Set(nil)
 	s.GitCommits.Set(nil)
 	s.GitCommitsTotal.Set(0)
 	s.GitRefs.Set(nil)
 	s.GitExpanded.Set(ui.NewSet[string]())
 	s.GitTreeExpanded.Set(ui.NewSet[string]())
-	s.FileSelectedPath.Set("")
+	s.selectFile("")
 	s.FileContent.Set(nil)
 	s.FileError.Set("")
 	s.FileHighlightLine.Set(0)
@@ -191,28 +183,12 @@ func (s *State) SyncWorkspace(hub *session.Hub, cwd string) {
 	}
 }
 
-func (s *State) OpenGit(hub *session.Hub) {
-	if s.Open.Peek() && s.ActiveTab.Peek() == TabGit {
-		s.Close()
+func (s *State) ShowTab(hub *session.Hub, tab Tab) {
+	if s.Open.Peek() && s.ActiveTab.Peek() == tab {
 		return
 	}
-	s.ActiveTab.Set(TabGit)
-	s.Open.Set(true)
-	s.RefreshGit(hub)
-}
-
-func (s *State) OpenFiles(hub *session.Hub) {
-	if s.Open.Peek() && s.ActiveTab.Peek() == TabFiles {
-		s.Close()
-		return
-	}
-	s.ActiveTab.Set(TabFiles)
-	s.Open.Set(true)
-	s.EnsureDirLoaded(hub, ".")
-}
-
-func (s *State) SwitchTab(hub *session.Hub, tab Tab) {
 	s.ActiveTab.Set(tab)
+	s.Open.Set(true)
 	s.ScopeMenuOpen.Set(false)
 	s.MoreMenuOpen.Set(false)
 	if tab == TabGit {
@@ -224,9 +200,22 @@ func (s *State) SwitchTab(hub *session.Hub, tab Tab) {
 
 func (s *State) Close() {
 	s.Open.Set(false)
-	s.Fullscreen.Set(false)
 	s.ScopeMenuOpen.Set(false)
 	s.MoreMenuOpen.Set(false)
+}
+
+func (s *State) selectFile(path string) {
+	s.FileSelectedPath.Set(path)
+	s.FileTreeChosen.Set(path)
+}
+
+func (s *State) selectGitFile(path string) {
+	s.GitSelectedPath.Set(path)
+	if path == "" {
+		s.GitTreeChosen.Set("")
+		return
+	}
+	s.GitTreeChosen.Set("f:" + path)
 }
 
 func (s *State) RefreshGit(hub *session.Hub) {
@@ -278,7 +267,7 @@ func (s *State) RefreshGitSummary(hub *session.Hub) {
 			if len(diff.Files) > 0 && len(diff.Files) <= largeDiffThreshold {
 				first := diff.Files[0].Path
 				if s.GitSelectedPath.Peek() == "" {
-					s.GitSelectedPath.Set(first)
+					s.selectGitFile(first)
 				}
 				exp := s.GitExpanded.Peek()
 				if exp.Len() == 0 {
@@ -346,7 +335,7 @@ func (s *State) SelectGitBase(hub *session.Hub, ref string) {
 	s.GitCommit.Set("")
 	s.GitBase.Set(ref)
 	s.GitExpanded.Set(ui.NewSet[string]())
-	s.GitSelectedPath.Set("")
+	s.selectGitFile("")
 	s.ScopeMenuOpen.Set(false)
 	s.RefreshGitSummary(hub)
 }
@@ -354,7 +343,7 @@ func (s *State) SelectGitBase(hub *session.Hub, ref string) {
 func (s *State) SelectGitCommit(hub *session.Hub, hash string) {
 	s.GitCommit.Set(hash)
 	s.GitExpanded.Set(ui.NewSet[string]())
-	s.GitSelectedPath.Set("")
+	s.selectGitFile("")
 	s.ScopeMenuOpen.Set(false)
 	s.RefreshGitSummary(hub)
 }
@@ -364,7 +353,7 @@ func (s *State) gitFileCacheKey(cwd, base, commit, relPath string) string {
 }
 
 func (s *State) ToggleGitFile(hub *session.Hub, relPath string) {
-	s.GitSelectedPath.Set(relPath)
+	s.selectGitFile(relPath)
 	exp := s.GitExpanded.Peek()
 	if exp.PeekHas(relPath) {
 		exp.Delete(relPath)
@@ -377,7 +366,7 @@ func (s *State) ToggleGitFile(hub *session.Hub, relPath string) {
 func (s *State) FocusAndExpandGitFile(hub *session.Hub, relPath string) {
 	s.ActiveTab.Set(TabGit)
 	s.Open.Set(true)
-	s.GitSelectedPath.Set(relPath)
+	s.selectGitFile(relPath)
 	s.GitExpanded.Peek().Add(relPath)
 	s.LoadGitFileDiff(hub, relPath)
 }

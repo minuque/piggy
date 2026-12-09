@@ -66,17 +66,13 @@ export async function runWorkspaceScenario(binPath) {
       async (app) => {
         await app.waitForText("已完成改动，请在右侧面板审阅。", 20_000)
 
-        await app.pressKey("header-workspace-git")
+        await app.pressKey("view-git")
         await app.waitForKey("workspace-panel")
         await app.waitForText("提交记录")
         await app.waitForText("chore: initial commit")
         await app.waitForText("app.go")
 
-        await app.pressKey("ws-fullscreen-toggle")
-        await app.waitForKey("ws-fullscreen-toggle")
-        await app.key("Escape")
-
-        await app.pressKey("ws-switch-tab")
+        await app.pressKey("view-files")
         await app.waitForText("打开的文件会显示在这里")
         await app.waitForText("README.md")
         await app.clickText("README.md")
@@ -86,13 +82,15 @@ export async function runWorkspaceScenario(binPath) {
         await app.pressKey("ws-cite-file")
         await app.waitForText("@README.md")
 
-        await app.pressKey("ws-search-toggle")
+        await app.pressKey("view-files")
+        await app.focusKey("ws-file-filter")
         await app.type("? workspace_sentinel_token")
         await app.waitForText("L4", 10_000)
         await app.clickLastText("L4")
         await app.waitForText("src/app.go")
 
-        await app.pressKey("ws-close")
+        await app.pressKey("view-chat")
+        await app.waitForNoKey("workspace-panel")
       },
     )
     console.log("e2e: 05-workspace passed")
