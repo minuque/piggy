@@ -400,7 +400,7 @@ func viewFolderSessionRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 						return el
 					}
 					return locales.SidebarWorking()
-				}).Style(style.FontSize(11), style.TextColor(theme.Cyan), style.FontWeight(500))
+				}).Style(style.FontSize(11), style.TextColor(theme.Cyan), style.FontWeight(500), style.FontFeatures("tnum"), style.MinWidth(44), style.TextAlign(style.End))
 			})
 			return
 		}
@@ -415,10 +415,6 @@ func viewFolderSessionRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 					theme.StaticIcon(ic, 12.5, col)
 				} else if item.IsFork && item.Indent == 0 {
 					theme.StaticIcon("git-fork", 12, style.Palette.TextMuted)
-				}
-				if item.Pinned {
-					ui.Text(item.ProjectName).Style(style.FontSize(11), style.TextColor(style.Palette.TextMuted), style.MaxLines(1))
-					return
 				}
 				ts := s.UpdatedAt
 				if ts == 0 {
@@ -541,7 +537,7 @@ func viewInboxStateSlot(st *State, hub *session.Hub, item RowItem, hovered *ui.S
 					return locales.SidebarWorking() + " " + el
 				}
 				return locales.SidebarWorking()
-			}).Style(style.FontSize(11), style.TextColor(theme.Cyan), style.FontWeight(500))
+			}).Style(style.FontSize(11), style.TextColor(theme.Cyan), style.FontWeight(500), style.FontFeatures("tnum"))
 		})
 		return
 	}

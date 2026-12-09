@@ -171,7 +171,7 @@ func viewWorkingShelfRow(ts *theme.ThemeState, st *State, hub *session.Hub, act 
 						return locales.SidebarWorking() + " " + el
 					}
 					return locales.SidebarWorking()
-				}).Style(style.FontSize(11), style.TextColor(theme.Cyan), style.FontWeight(500))
+				}).Style(style.FontSize(11), style.TextColor(theme.Cyan), style.FontWeight(500), style.FontFeatures("tnum"))
 			})
 		})
 		ui.Text(item.Title).Style(
