@@ -111,7 +111,7 @@ func viewScopeBar(st *State, hub *session.Hub, act Actions, tab int) {
 					s.FontSize(13),
 				).AutoFocus()
 			ui.ScrollView().Style(s.MaxHeight(320), s.Width(s.Fill)).Children(func() {
-				ui.Column().Style(s.Width(s.Fill), s.Padding(6, theme.ScrollTrack+2, 6, 6), s.Gap(2)).Children(func() {
+				ui.Column().Style(s.Width(s.Fill), s.Padding(4), s.Gap(2)).Children(func() {
 					ui.Dynamic(func() {
 						st.PrefsRev.Get()
 						cur := st.ScopeCwd.Get()

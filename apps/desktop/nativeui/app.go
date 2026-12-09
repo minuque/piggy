@@ -384,6 +384,7 @@ func (w *Workbench) View() {
 			},
 		})
 	}, func() {
+		ui.Current().SetMenuPresentation(ui.PopoverMenus)
 		w.handleGlobalShortcuts()
 		w.viewFrame()
 		sidebar.ViewCommandPalette(w.themeState, w.sidebar, w.hub, w.sidebarActions())

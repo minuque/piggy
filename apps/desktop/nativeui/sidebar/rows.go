@@ -112,45 +112,6 @@ func borderlessAction(icon, label, key string, onClick func()) {
 	})
 }
 
-func attachSessionContextMenu(el ui.Element, st *State, hub *session.Hub, act Actions, item RowItem) {
-	s := item.Session
-	el.ContextMenu(func(m *ui.Menu) {
-		if item.Draft {
-			m.Item(locales.SidebarDiscardDraft()).Danger().OnClick(func() {
-				hub.DiscardDraft(s.ID)
-			})
-			return
-		}
-		pinText := locales.SidebarPin()
-		if item.Pinned {
-			pinText = locales.SidebarUnpin()
-		}
-		m.Item(pinText).OnClick(func() {
-			st.TogglePinned(s.ID, hub)
-		})
-		m.Item(locales.CommonRename()).OnClick(func() {
-			st.RenamingSessionID.Set(s.ID)
-			st.RenameDraft.Set(item.Title)
-		})
-		m.Item(locales.SidebarSettle()).OnClick(func() {
-			hub.ToggleArchiveSession(s.ID)
-		})
-		if act.ExportSession != nil {
-			m.Separator()
-			m.Item(locales.SidebarExportHTML()).OnClick(func() {
-				act.ExportSession(s.ID, "html")
-			})
-			m.Item(locales.SidebarExportJSONL()).OnClick(func() {
-				act.ExportSession(s.ID, "jsonl")
-			})
-		}
-		m.Separator()
-		m.Item(locales.SidebarDeleteSession()).Danger().OnClick(func() {
-			st.PendingDeleteID.Set(s.ID)
-		})
-	})
-}
-
 func viewGroupHeader(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, row RowItem) {
 	hovered := ui.NewSignal(false)
 	ui.Box().Style(style.Width(style.Fill), style.Background(theme.SidebarBg)).Children(func() {
@@ -172,27 +133,28 @@ func viewGroupHeader(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 				st.ToggleCollapsed(row.Label, hub)
 			})
 			hdr.ContextMenu(func(m *ui.Menu) {
+				theme.StyleMenu(m)
 				if row.Cwd != "" {
-					m.Item(locales.SidebarNewSessionIn(row.Label)).OnClick(func() {
+					m.Item(locales.SidebarNewSessionIn(row.Label)).Icon(theme.MenuIcon("square-pen")).OnClick(func() {
 						hub.OpenDraftSession(row.Cwd)
 					})
 					if act.TogglePinnedProject != nil {
-						pinLbl := locales.ProjectPin()
+						pinLbl, pinIcon := locales.ProjectPin(), "pin"
 						if row.Pinned {
-							pinLbl = locales.ProjectUnpin()
+							pinLbl, pinIcon = locales.ProjectUnpin(), "pin-off"
 						}
-						m.Item(pinLbl).OnClick(func() {
+						m.Item(pinLbl).Icon(theme.MenuIcon(pinIcon)).OnClick(func() {
 							act.TogglePinnedProject(row.Cwd)
 						})
 					}
 					if act.OpenProjectSettings != nil {
-						m.Item(locales.SidebarProjectSettings(row.Label)).OnClick(func() {
+						m.Item(locales.SidebarProjectSettings(row.Label)).Icon(theme.MenuIcon("settings")).OnClick(func() {
 							act.OpenProjectSettings(row.Cwd)
 						})
 					}
 					if row.EmptyWorkspace {
 						m.Separator()
-						m.Item(locales.SidebarRemoveFolder()).Danger().OnClick(func() {
+						m.Item(locales.SidebarRemoveFolder()).Icon(theme.MenuIcon("folder-minus")).Danger().OnClick(func() {
 							st.RemoveWorkspace(row.Cwd, hub)
 						})
 					}
@@ -372,67 +334,99 @@ func viewFolderSessionRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 				projectIconView(st, hub, s.Cwd, nil, func() float32 { return 13 })
 			})
 		}
-		ui.Text(item.Title).Style(
-			style.FontSize(func() float32 { return bodyFontSize(ts) }),
-			style.FontWeight(style.Regular),
-			style.MaxLines(1),
-			style.Grow(1),
-			style.TextColor(func() style.Color {
-				if isActive() || hovered.Get() {
-					return style.Palette.Text
-				}
-				return style.Palette.TextMuted
-			}),
-		)
-
-		if item.Draft {
-			ui.Show(hovered.Get, func() {
-				borderlessAction("x", locales.SidebarDiscardDraftShort(), "discard:"+s.ID, func() {
-					hub.DiscardDraft(s.ID)
-				})
-			}, func() {
-				ui.Row().Style(style.Gap(4), style.Align(style.Center), style.NoShrink(true)).Children(func() {
-					theme.StaticIcon("pen", 12, theme.WarningSolid)
-					ui.Text(locales.SidebarStateDraft()).Style(style.FontSize(11), style.TextColor(theme.WarningSolid), style.FontWeight(500))
-				})
-			})
-			return
-		}
-		if item.Running {
-			ui.Row().Style(style.Gap(4), style.Align(style.Center), style.NoShrink(true)).Children(func() {
-				theme.StaticIcon("circle-dashed", 12, theme.Cyan)
-				ui.Text(func() string {
-					if el := formatElapsedShort(item.StartedAt, st.ClockSig.Get()); el != "" {
-						return el
+		ui.Box().Style(style.Grow(1), style.MinWidth(0), style.Overflow(style.Clip)).Children(func() {
+			ui.Text(item.Title).Style(
+				style.FontSize(func() float32 { return bodyFontSize(ts) }),
+				style.FontWeight(style.Regular),
+				style.NoWrap(true),
+				style.NoShrink(true),
+				style.TextColor(func() style.Color {
+					if isActive() || hovered.Get() {
+						return style.Palette.Text
 					}
-					return locales.SidebarWorking()
-				}).Style(style.FontSize(11), style.TextColor(theme.Cyan), style.FontWeight(500), style.FontFeatures("tnum"), style.MinWidth(44), style.TextAlign(style.End))
-			})
-			return
+					return style.Palette.TextMuted
+				}),
+			)
+		})
+
+		trailingBg := func() style.Color {
+			switch {
+			case hovered.Get():
+				return theme.HoverBg
+			case isActive():
+				return theme.SelectedBg
+			case item.Draft:
+				return theme.WarningSubtle
+			}
+			return theme.SidebarBg
 		}
-		showArchive := hovered.Get
-		ui.Show(showArchive, func() {
-			borderlessAction("check", locales.SidebarSettleShort(), "settle:"+s.ID, func() {
-				hub.ToggleArchiveSession(s.ID)
+		ui.Row().Style(
+			style.Position(style.Absolute),
+			style.Right(6),
+			style.Top(0),
+			style.Bottom(0),
+			style.Padding(0, 0, 0, trailingFade),
+			style.Align(style.Center),
+		).Draw(func(p *ui.Painter, r ui.Rect) {
+			bg := trailingBg()
+			p.FillGradient(r, ui.LinearGradient{Angle: 90, From: bg.Alpha(0), To: bg, Start: 0, End: min(1, trailingFade/max(r.W, 1))}, 0)
+		}).Children(func() {
+			viewFolderSessionTrailing(st, hub, item, hovered)
+		})
+	})
+}
+
+const trailingFade = 32
+
+func viewFolderSessionTrailing(st *State, hub *session.Hub, item RowItem, hovered *ui.Signal[bool]) {
+	s := item.Session
+	if item.Draft {
+		ui.Show(hovered.Get, func() {
+			borderlessAction("x", locales.SidebarDiscardDraftShort(), "discard:"+s.ID, func() {
+				hub.DiscardDraft(s.ID)
 			})
 		}, func() {
 			ui.Row().Style(style.Gap(4), style.Align(style.Center), style.NoShrink(true)).Children(func() {
-				if ic, col := stateIconAndColor(item.State); ic != "" {
-					theme.StaticIcon(ic, 12.5, col)
-				} else if item.IsFork && item.Indent == 0 {
-					theme.StaticIcon("git-fork", 12, style.Palette.TextMuted)
-				}
-				if item.Pinned {
-					ui.Text(item.ProjectName).Style(style.FontSize(11), style.TextColor(style.Palette.TextMuted), style.MaxLines(1), style.MaxWidth(72))
-				}
-				ts := s.UpdatedAt
-				if ts == 0 {
-					ts = s.CreatedAt
-				}
-				if age := shortAge(ts, time.Now()); age != "" {
-					ui.Text(age).Style(style.FontSize(11), style.TextColor(style.Palette.TextMuted))
-				}
+				theme.StaticIcon("pen", 12, theme.WarningSolid)
+				ui.Text(locales.SidebarStateDraft()).Style(style.FontSize(11), style.TextColor(theme.WarningSolid), style.FontWeight(500))
 			})
+		})
+		return
+	}
+	if item.Running {
+		ui.Row().Style(style.Gap(4), style.Align(style.Center), style.NoShrink(true)).Children(func() {
+			theme.StaticIcon("circle-dashed", 12, theme.Cyan)
+			ui.Text(func() string {
+				if el := formatElapsedShort(item.StartedAt, st.ClockSig.Get()); el != "" {
+					return el
+				}
+				return locales.SidebarWorking()
+			}).Style(style.FontSize(11), style.TextColor(theme.Cyan), style.FontWeight(500), style.FontFeatures("tnum"), style.MinWidth(44), style.TextAlign(style.End))
+		})
+		return
+	}
+	showArchive := hovered.Get
+	ui.Show(showArchive, func() {
+		borderlessAction("check", locales.SidebarSettleShort(), "settle:"+s.ID, func() {
+			hub.ToggleArchiveSession(s.ID)
+		})
+	}, func() {
+		ui.Row().Style(style.Gap(4), style.Align(style.Center), style.NoShrink(true)).Children(func() {
+			if ic, col := stateIconAndColor(item.State); ic != "" {
+				theme.StaticIcon(ic, 12.5, col)
+			} else if item.IsFork && item.Indent == 0 {
+				theme.StaticIcon("git-fork", 12, style.Palette.TextMuted)
+			}
+			if item.Pinned {
+				ui.Text(item.ProjectName).Style(style.FontSize(11), style.TextColor(style.Palette.TextMuted), style.MaxLines(1), style.MaxWidth(72))
+			}
+			ts := s.UpdatedAt
+			if ts == 0 {
+				ts = s.CreatedAt
+			}
+			if age := shortAge(ts, time.Now()); age != "" {
+				ui.Text(age).Style(style.FontSize(11), style.TextColor(style.Palette.TextMuted))
+			}
 		})
 	})
 }

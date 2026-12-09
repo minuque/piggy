@@ -262,7 +262,7 @@ func viewScopeMenu(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 				style.FontSize(func() float32 { return dirFontSize(ts) }),
 			).AutoFocus()
 		ui.ScrollView().Style(style.MaxHeight(342), style.Width(style.Fill)).Children(func() {
-			ui.Column().Style(style.Width(style.Fill), style.Padding(6, theme.ScrollTrack+2, 6, 6), style.Gap(2)).Children(func() {
+			ui.Column().Style(style.Width(style.Fill), style.Padding(4), style.Gap(2)).Children(func() {
 				ui.Dynamic(func() {
 					st.SessionsRev.Get()
 					st.IconsRev.Get()

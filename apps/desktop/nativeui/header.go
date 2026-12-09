@@ -293,13 +293,14 @@ func (w *Workbench) viewHeaderLineage() {
 			theme.StaticIcon("chevron-down", 12, style.Palette.Accent)
 		})
 		ui.Popover(btn, w.lineageMenuOpen, func(panel ui.Element) {
+			panel.Style(style.Radius(12))
 			w.viewLineagePopover()
 		})
 	})
 }
 
 func (w *Workbench) viewLineagePopover() {
-	ui.Column().Style(style.Width(300), style.MaxHeight(340), style.Padding(8), style.Gap(4)).Children(func() {
+	ui.Column().Style(style.Width(300), style.MaxHeight(340), style.Gap(4)).Children(func() {
 		ui.Text(locales.HeaderLineageTitle()).Style(
 			style.FontSize(11.5),
 			style.FontWeight(600),
@@ -317,7 +318,7 @@ func (w *Workbench) viewLineagePopover() {
 						row := ui.Row().Key("fam:"+member.Session.ID).Style(
 							style.Width(style.Fill),
 							style.Padding(6, 8, 6, 8+indent),
-							style.Radius(7),
+							style.Radius(8),
 							style.Gap(6),
 							style.Align(style.Center),
 							style.Cursor(style.CursorPointer),

@@ -211,24 +211,25 @@ func viewArchivedShelfRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 	).OnHover(hovered.Set)
 
 	row.ContextMenu(func(m *ui.Menu) {
-		m.Item(locales.SidebarRestore()).OnClick(func() {
+		theme.StyleMenu(m)
+		m.Item(locales.SidebarRestore()).Icon(theme.MenuIcon("rotate-ccw")).OnClick(func() {
 			hub.ToggleArchiveSession(s.ID)
 		})
-		m.Item(locales.CommonRename()).OnClick(func() {
+		m.Item(locales.CommonRename()).Icon(theme.MenuIcon("pen")).OnClick(func() {
 			st.RenamingSessionID.Set(s.ID)
 			st.RenameDraft.Set(title)
 		})
 		if act.ExportSession != nil {
 			m.Separator()
-			m.Item(locales.SidebarExportHTML()).OnClick(func() {
+			m.Item(locales.SidebarExportHTML()).Icon(theme.MenuIcon("download")).OnClick(func() {
 				act.ExportSession(s.ID, "html")
 			})
-			m.Item(locales.SidebarExportJSONL()).OnClick(func() {
+			m.Item(locales.SidebarExportJSONL()).Icon(theme.MenuIcon("download")).OnClick(func() {
 				act.ExportSession(s.ID, "jsonl")
 			})
 		}
 		m.Separator()
-		m.Item(locales.SidebarDeleteSession()).Danger().OnClick(func() {
+		m.Item(locales.SidebarDeleteSession()).Icon(theme.MenuIcon("trash-2")).Danger().OnClick(func() {
 			st.PendingDeleteID.Set(s.ID)
 		})
 	})
@@ -340,7 +341,8 @@ func viewFooter(st *State, hub *session.Hub, act Actions) {
 		ui.Spacer()
 
 		ui.Popover(profileBtn, st.ProfileMenuOpen, func(panel ui.Element) {
-			ui.Column().Style(style.Width(200), style.Padding(8), style.Gap(4)).Children(func() {
+			panel.Style(style.Radius(12))
+			ui.Column().Style(style.Width(200), style.Gap(4)).Children(func() {
 				ui.Text(locales.SidebarThemeHeading()).Style(style.FontSize(11), style.TextColor(style.Palette.TextMuted), style.Padding(2, 6))
 				for _, item := range []struct {
 					label string
@@ -352,7 +354,7 @@ func viewFooter(st *State, hub *session.Hub, act Actions) {
 					{locales.ThemeDark(), "dark", 2},
 				} {
 					it := item
-					ui.Button(it.label).Key("prof-theme:"+it.val).Style(style.Width(style.Fill), style.Padding(4, 8)).OnClick(func() {
+					ui.Button(it.label).Key("prof-theme:"+it.val).Style(style.Width(style.Fill), style.Padding(4, 8), style.Radius(8)).OnClick(func() {
 						if act.SetTheme != nil {
 							act.SetTheme(it.val, it.ov)
 						}
@@ -362,7 +364,7 @@ func viewFooter(st *State, hub *session.Hub, act Actions) {
 				ui.Show(func() bool {
 					return !st.ConnectedSig.Get() && !st.ConnectingSig.Get() && act.Reconnect != nil
 				}, func() {
-					ui.Button(locales.SidebarReconnect()).Key("prof-reconnect").Style(style.Width(style.Fill), style.Padding(4, 8)).OnClick(func() {
+					ui.Button(locales.SidebarReconnect()).Key("prof-reconnect").Style(style.Width(style.Fill), style.Padding(4, 8), style.Radius(8)).OnClick(func() {
 						st.ProfileMenuOpen.Set(false)
 						act.Reconnect()
 					})

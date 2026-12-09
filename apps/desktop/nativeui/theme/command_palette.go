@@ -153,7 +153,7 @@ func viewPalette(s *PaletteState, opts PaletteOptions, items func() []PaletteIte
 	ui.Show(func() bool { return len(shown.Get()) == 0 }, func() {
 		ui.Box().Style(
 			style.Width(style.Fill),
-			style.Height(paletteRowHeight*paletteRows+16),
+			style.Height(paletteRowHeight*paletteRows+8),
 			style.Align(style.Center),
 			style.Justify(style.Center),
 		).Children(func() {
@@ -196,9 +196,9 @@ func viewPalette(s *PaletteState, opts PaletteOptions, items func() []PaletteIte
 				style.Hover(style.Background(HoverBg)),
 			))
 		list.Key("command-palette-list").Label(opts.Label()).Style(
-			style.Height(paletteRowHeight*paletteRows+16),
+			style.Height(paletteRowHeight*paletteRows+8),
 			style.MinHeight(0),
-			style.Padding(8, 8, 8, 8),
+			style.Padding(4),
 		)
 	})
 

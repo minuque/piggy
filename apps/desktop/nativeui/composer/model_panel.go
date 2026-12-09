@@ -69,7 +69,7 @@ func viewModelPicker(ts *theme.ThemeState, st *State, hub *session.Hub) {
 		ui.PopoverBase(btn, st.ModelMenuOpen, func(panel ui.Element) {
 			panel.Style(
 				s.Width(344),
-				s.Radius(16),
+				s.Radius(12),
 				s.Background(theme.SurfaceCard),
 				s.BorderWidth(1),
 				s.BorderColor(s.Palette.Border),
@@ -127,7 +127,7 @@ func viewModelSearchSlot(ts *theme.ThemeState, st *State) {
 
 func viewModelGroupsList(ts *theme.ThemeState, st *State, hub *session.Hub) {
 	ui.ScrollView().Key("model-picker-scroll").Style(s.MaxHeight(300), s.Width(s.Fill)).Children(func() {
-		ui.Column().Style(s.Width(s.Fill), s.Padding(6), s.Gap(2)).Children(func() {
+		ui.Column().Style(s.Width(s.Fill), s.Padding(4), s.Gap(2)).Children(func() {
 			ui.Dynamic(func() {
 				st.ModelRev.Get()
 				models := hub.AvailableModels()
