@@ -7,8 +7,8 @@ import (
 )
 
 const (
-	trailingFade  = 40
-	trailingSolid = 8
+	trailingFade  = 24
+	trailingSolid = 4
 )
 
 func rowBg(hovered *ui.Signal[bool], isActive func() bool) func() style.Color {
