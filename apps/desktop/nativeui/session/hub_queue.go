@@ -109,7 +109,7 @@ func (h *Hub) DrainNextQueuedPrompt(sessionID string) {
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
 		snap, err := h.runAttachedSessionCommand(ctx, sessionID, func() (*gateway.SessionSnapshot, error) {
-			return h.Client.Prompt(ctx, sessionID, next.Text, next.AttachmentBatch)
+			return h.Client.Prompt(context.Background(), sessionID, next.Text, next.AttachmentBatch)
 		})
 		if err != nil {
 			h.RunUI(func() {
@@ -317,7 +317,7 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 				}, locales.ErrSwitchThinking)
 			}
 			snap, err := h.runAttachedSessionCommand(ctx, realID, func() (*gateway.SessionSnapshot, error) {
-				return h.Client.Prompt(ctx, realID, msg, batch)
+				return h.Client.Prompt(context.Background(), realID, msg, batch)
 			})
 			if err != nil {
 				h.RunUI(func() {
@@ -358,7 +358,7 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 			})
 		} else {
 			snap, err = h.runAttachedSessionCommand(ctx, sessionID, func() (*gateway.SessionSnapshot, error) {
-				return h.Client.Prompt(ctx, sessionID, msg, batch)
+				return h.Client.Prompt(context.Background(), sessionID, msg, batch)
 			})
 		}
 		if err != nil {

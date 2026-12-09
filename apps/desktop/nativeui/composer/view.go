@@ -131,9 +131,7 @@ func viewSingleLinePill(ts *theme.ThemeState, st *State, hub *session.Hub, act A
 				st.SingleLineWidth = w
 			}
 		})
-		ui.Show(func() bool { return !st.StreamingSig.Get() }, func() {
-			viewModelPicker(ts, st, hub)
-		})
+		viewModelPicker(ts, st, hub)
 		viewActionButtons(st, hub)
 	})
 }
@@ -246,9 +244,7 @@ func viewMultilineCard(ts *theme.ThemeState, st *State, hub *session.Hub, act Ac
 		ui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Align(s.Center)).Children(func() {
 			viewAttachButton(st, act)
 			ui.Spacer()
-			ui.Show(func() bool { return !st.StreamingSig.Get() }, func() {
-				viewModelPicker(ts, st, hub)
-			})
+			viewModelPicker(ts, st, hub)
 			viewActionButtons(st, hub)
 		})
 	})

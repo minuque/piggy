@@ -327,7 +327,7 @@ func BuildTimelineRows(items []gateway.TranscriptItem, timings []gateway.TurnTim
 					renderedCalls[part.ToolCallID] = true
 					res, hasRes := toolResults[part.ToolCallID]
 					variant := toolVariant(part.ToolName)
-					target, path := toolTarget(part.ToolName, variant, part.Input)
+					target, path := toolTarget(variant, part.Input)
 					added, removed := toolLineChange(part.ToolName, part.Input)
 					running := !hasRes || res.Status == "running"
 					if it.Status == "aborted" || it.Status == "error" {
@@ -428,7 +428,7 @@ func BuildTimelineRows(items []gateway.TranscriptItem, timings []gateway.TurnTim
 				res = full
 			}
 			variant := toolVariant(res.ToolName)
-			target, path := toolTarget(res.ToolName, variant, res.Input)
+			target, path := toolTarget(variant, res.Input)
 			added, removed := toolLineChange(res.ToolName, res.Input)
 			started := res.Timestamp
 			if ts, ok := toolStartedAt[res.ToolCallID]; ok && ts > 0 {

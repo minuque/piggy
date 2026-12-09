@@ -483,7 +483,7 @@ func (h *Hub) SubmitAskAnswers(toolCallID, formatted string, structured []gatewa
 			return h.Client.RecordAskAnswers(ctx, sessionID, toolCallID, structured)
 		})
 		snap, err := h.runAttachedSessionCommand(ctx, sessionID, func() (*gateway.SessionSnapshot, error) {
-			return h.Client.Prompt(ctx, sessionID, formatted, "")
+			return h.Client.Prompt(context.Background(), sessionID, formatted, "")
 		})
 		if err != nil {
 			h.RunUI(func() {

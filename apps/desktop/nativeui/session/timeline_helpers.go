@@ -217,10 +217,10 @@ func readRangeSuffix(m map[string]any) string {
 	return ""
 }
 
-func toolTarget(toolName, variant string, input json.RawMessage) (string, string) {
+func toolTarget(variant string, input json.RawMessage) (string, string) {
 	m := parseJSONObject(input)
 	if m == nil {
-		return toolName, ""
+		return "", ""
 	}
 	if variant == "command" {
 		cmd := FirstLine(stringField(m, "command", "cmd", "script"))
@@ -245,7 +245,7 @@ func toolTarget(toolName, variant string, input json.RawMessage) (string, string
 		}
 		return q, ""
 	}
-	return toolName, ""
+	return "", ""
 }
 
 func extractAskRecords(items []gateway.TranscriptItem) (map[string][]AskRecordLine, map[string]bool) {
