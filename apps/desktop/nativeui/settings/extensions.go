@@ -10,37 +10,57 @@ import (
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
+	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
 func viewExtensions(st *State, hub *session.Hub) {
 	ui.Dynamic(func() {
 		st.DataRev.Get()
 		scope := st.Scope(hub)
-		extGroup := func(title string, list []gateway.ExtensionItem, readonly bool) {
+		extGroup := func(title string, list []gateway.ExtensionItem, mode string) {
 			if len(list) == 0 {
 				return
+			}
+			var trailing func()
+			if mode == "inherited" {
+				trailing = func() {
+					ui.Button(locales.ExtManageGlobal()).Key("ext-go-global").OnClick(func() {
+						st.SelectScope(hub, "")
+					})
+				}
 			}
 			rows := make([]func(), 0, len(list))
 			for _, ext := range list {
 				e := ext
 				rows = append(rows, func() {
 					row("ext:"+e.Path, e.Name, e.Path, func() {
-						if readonly {
+						if mode == "builtin" {
 							ui.Text(locales.ExtBuiltinBadge()).Style(style.FontSize(12), style.TextColor(style.Palette.TextMuted))
 							return
 						}
+						if mode == "inherited" {
+							ui.Text(locales.ExtInheritedBadge()).Style(style.FontSize(12), style.TextColor(style.Palette.TextMuted))
+							return
+						}
+						if !e.PiEnabled {
+							ui.Text(locales.ExtPiDisabledBadge()).Style(style.FontSize(12), style.TextColor(theme.WarningSolid))
+						}
 						en := ui.NewSignal(e.Enabled)
-						ui.Switch(en, "").Key("ext-en:" + e.Path).Label(e.Name).OnChange(func() {
-							patchScoped(st, hub, 5, "/api/v1/platform/extensions/enabled", map[string]any{"scope": scope, "path": e.Path, "enabled": en.Peek()})
-						})
+						ui.Switch(en, "").
+							Key("ext-en:" + e.Path).
+							Label(e.Name).
+							Disabled(!e.PiEnabled).
+							OnChange(func() {
+								patchScoped(st, hub, 5, "/api/v1/platform/extensions/enabled", map[string]any{"scope": scope, "path": e.Path, "enabled": en.Peek()})
+							})
 					})
 				})
 			}
-			group(title, nil, rows, "")
+			group(title, trailing, rows, "")
 		}
-		extGroup(locales.ExtBuiltin(), st.Extensions.Builtin, true)
-		extGroup(locales.ExtLocal(), st.Extensions.Extensions, false)
-		extGroup(locales.ExtInherited(), st.Extensions.Inherited, false)
+		extGroup(locales.ExtBuiltin(), st.Extensions.Builtin, "builtin")
+		extGroup(locales.ExtLocal(), st.Extensions.Extensions, "local")
+		extGroup(locales.ExtInherited(), st.Extensions.Inherited, "inherited")
 	})
 }
 
@@ -59,6 +79,8 @@ func viewSkillsAndPrompts(st *State, hub *session.Hub) {
 			},
 		}, "")
 
+		viewDiagnosticsGroup(st.Skills.Diagnostics, st.Prompts.Diagnostics)
+
 		skills := make([]func(), 0, len(st.Skills.Skills))
 		for _, sk := range st.Skills.Skills {
 			s := sk
@@ -73,6 +95,29 @@ func viewSkillsAndPrompts(st *State, hub *session.Hub) {
 		}
 		group(locales.SkillsCount(len(st.Skills.Skills)), nil, skills, locales.SkillsEmpty())
 
+		if len(st.Skills.Inherited) > 0 {
+			inh := make([]func(), 0, len(st.Skills.Inherited))
+			for _, sk := range st.Skills.Inherited {
+				s := sk
+				inh = append(inh, func() {
+					row("sk-inh:"+s.FilePath, s.Name, s.Description, func() {
+						badge := locales.CommonDisabled()
+						col := style.Palette.TextMuted
+						if s.Enabled {
+							badge = locales.CommonEnabled()
+							col = style.Palette.Success
+						}
+						ui.Text(badge).Style(style.FontSize(12), style.TextColor(col))
+					})
+				})
+			}
+			group(locales.SkillsInheritedCount(len(st.Skills.Inherited)), func() {
+				ui.Button(locales.ExtManageGlobal()).Key("sk-go-global").OnClick(func() {
+					st.SelectScope(hub, "")
+				})
+			}, inh, "")
+		}
+
 		prompts := make([]func(), 0, len(st.Prompts.Prompts))
 		for _, pr := range st.Prompts.Prompts {
 			p := pr
@@ -86,15 +131,69 @@ func viewSkillsAndPrompts(st *State, hub *session.Hub) {
 			})
 		}
 		group(locales.PromptsCount(len(st.Prompts.Prompts)), nil, prompts, locales.PromptsEmpty())
+
+		if len(st.Prompts.Inherited) > 0 {
+			inh := make([]func(), 0, len(st.Prompts.Inherited))
+			for _, pr := range st.Prompts.Inherited {
+				p := pr
+				inh = append(inh, func() {
+					row("pr-inh:"+p.FilePath, "/"+p.Name, p.Description, func() {
+						badge := locales.CommonDisabled()
+						col := style.Palette.TextMuted
+						if p.Enabled {
+							badge = locales.CommonEnabled()
+							col = style.Palette.Success
+						}
+						ui.Text(badge).Style(style.FontSize(12), style.TextColor(col))
+					})
+				})
+			}
+			group(locales.PromptsInheritedCount(len(st.Prompts.Inherited)), func() {
+				ui.Button(locales.ExtManageGlobal()).Key("pr-go-global").OnClick(func() {
+					st.SelectScope(hub, "")
+				})
+			}, inh, "")
+		}
 	})
+}
+
+func viewDiagnosticsGroup(lists ...[]gateway.DiagnosticItem) {
+	var rows []func()
+	for _, list := range lists {
+		for _, d := range list {
+			item := d
+			title := item.Name
+			if title == "" {
+				title = item.Path
+			}
+			rows = append(rows, func() {
+				row("diag:"+item.Kind+":"+item.Path, title, item.Message, func() {
+					col := theme.DangerSolid
+					if item.Kind == "collision" {
+						col = theme.WarningSolid
+					}
+					ui.Text(item.Kind).Style(style.FontSize(12), style.TextColor(col), style.FontWeight(500))
+				})
+			})
+		}
+	}
+	if len(rows) > 0 {
+		group(locales.DiagnosticsTitle(), nil, rows, "")
+	}
 }
 
 func patchScoped(st *State, hub *session.Hub, tab int, path string, body map[string]any) {
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
-		_ = hub.Client.DoJSON(ctx, http.MethodPatch, path, body, nil)
+		err := hub.Client.DoJSON(ctx, http.MethodPatch, path, body, nil)
 		hub.RunUI(func() {
+			if err != nil {
+				st.Toast("settings-scoped", "error", err.Error(), "")
+				st.LoadTab(hub, tab)
+				return
+			}
+			st.Toast("settings-scoped", "success", locales.SettingsSaved(), "")
 			st.LoadTab(hub, tab)
 		})
 	}()

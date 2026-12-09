@@ -26,6 +26,7 @@ type WorkbenchOptions struct {
 	PickImageFile  func() (string, error)
 	SaveFile       func(defaultName, filterName, ext string, data []byte) error
 	OpenExternal   func(string)
+	OpenPath       func(string)
 	DefaultCwd     string
 	OnCloseGuard   func(bool)
 	ForceClose     func()
@@ -35,18 +36,22 @@ type WorkbenchOptions struct {
 }
 
 type Workbench struct {
-	win           *mygo.Window
-	ownControls   bool
-	window        *theme.WindowActions
-	forceClose    func()
-	pickDirectory func() (string, error)
-	pickFiles     func() ([]string, error)
-	pickImageFile func() (string, error)
-	saveFile      func(defaultName, filterName, ext string, data []byte) error
-	openExternal  func(string)
-	runtimeSetup  RuntimeSetupPort
-	updater       UpdaterPort
-	updateInfo    *ui.Signal[AppUpdateInfo]
+	win                *mygo.Window
+	uiCtx              *ui.Context
+	ownControls        bool
+	window             *theme.WindowActions
+	forceClose         func()
+	pickDirectory      func() (string, error)
+	pickFiles          func() ([]string, error)
+	pickImageFile      func() (string, error)
+	saveFile           func(defaultName, filterName, ext string, data []byte) error
+	openExternal       func(string)
+	openPath           func(string)
+	runtimeSetup       RuntimeSetupPort
+	updater            UpdaterPort
+	updateInfo         *ui.Signal[AppUpdateInfo]
+	updateToastSynced  bool
+	lastUpdateToastPct int
 
 	themeState *theme.ThemeState
 	hub        *session.Hub
@@ -58,8 +63,6 @@ type Workbench struct {
 	onboarding *onboarding.State
 	workspace  *workspace.State
 
-	noticeText       *ui.Signal[string]
-	noticeKind       *ui.Signal[string]
 	connError        *ui.Signal[string]
 	headerTitle      *ui.Signal[string]
 	headerCwd        *ui.Signal[string]
@@ -81,34 +84,34 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 		pickDirectory:    opts.PickDirectory,
 		pickFiles:        opts.PickFiles,
 		pickImageFile:    opts.PickImageFile,
-		saveFile:         opts.SaveFile,
-		openExternal:     opts.OpenExternal,
-		runtimeSetup:     opts.RuntimeSetup,
-		updater:          opts.Updater,
-		updateInfo:       ui.NewSignal(initialUpdateInfo(opts.Updater)),
-		ownControls:      opts.WindowControls,
-		forceClose:       opts.ForceClose,
-		themeState:       theme.NewThemeState(),
-		sidebar:          sidebar.NewState(),
-		composer:         composer.NewState(),
-		board:            board.NewState(),
-		onboarding:       onboarding.NewState(),
-		workspace:        workspace.NewState(),
-		noticeText:       ui.NewSignal(""),
-		noticeKind:       ui.NewSignal(""),
-		connError:        ui.NewSignal(""),
-		headerTitle:      ui.NewSignal(locales.NoSessionSelected()),
-		headerCwd:        ui.NewSignal(""),
-		headerCwdPath:    ui.NewSignal(""),
-		headerFamily:     ui.NewSignalFunc(session.SessionFamilyInfo{}, nil),
-		lineageMenuOpen:  ui.NewSignal(false),
-		activeSessionID:  ui.NewSignal(""),
-		phase:            ui.NewSignal("idle"),
-		showMetrics:      ui.NewSignal(true),
-		metricsText:      ui.NewSignal(""),
-		alwaysOnTop:      ui.NewSignal(false),
-		closeConfirmOpen: ui.NewSignal(false),
-		closeGuarded:     ui.NewSignal(false),
+		saveFile:           opts.SaveFile,
+		openExternal:       opts.OpenExternal,
+		openPath:           opts.OpenPath,
+		runtimeSetup:       opts.RuntimeSetup,
+		updater:            opts.Updater,
+		updateInfo:         ui.NewSignal(initialUpdateInfo(opts.Updater)),
+		lastUpdateToastPct: -1,
+		ownControls:        opts.WindowControls,
+		forceClose:         opts.ForceClose,
+		themeState:         theme.NewThemeState(),
+		sidebar:            sidebar.NewState(),
+		composer:           composer.NewState(),
+		board:              board.NewState(),
+		onboarding:         onboarding.NewState(),
+		workspace:          workspace.NewState(),
+		connError:          ui.NewSignal(""),
+		headerTitle:        ui.NewSignal(locales.NoSessionSelected()),
+		headerCwd:          ui.NewSignal(""),
+		headerCwdPath:      ui.NewSignal(""),
+		headerFamily:       ui.NewSignalFunc(session.SessionFamilyInfo{}, nil),
+		lineageMenuOpen:    ui.NewSignal(false),
+		activeSessionID:    ui.NewSignal(""),
+		phase:              ui.NewSignal("idle"),
+		showMetrics:        ui.NewSignal(false),
+		metricsText:        ui.NewSignal(""),
+		alwaysOnTop:        ui.NewSignal(false),
+		closeConfirmOpen:   ui.NewSignal(false),
+		closeGuarded:       ui.NewSignal(false),
 	}
 	w.window = &theme.WindowActions{
 		AlwaysOnTop: w.alwaysOnTop,
@@ -190,10 +193,8 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 			w.sidebar.Rebuild(w.hub)
 			w.composer.SyncHub(w.themeState, w.hub)
 		},
-		OnNotice: func(kind, text string) {
-			w.noticeKind.Set(kind)
-			w.noticeText.Set(text)
-		},
+		OnNotice:       w.handleHubNotice,
+		OnSessionEvent: w.handleSessionEvent,
 	})
 	w.transcript = transcript.NewState(w.hub, opts.OpenExternal)
 	w.transcript.OnOpenFile = func(p string) { w.workspace.OpenFile(w.hub, p, 0) }
@@ -370,9 +371,15 @@ func (w *Workbench) deleteSession(id string) {
 
 func (w *Workbench) View() {
 	c := ui.Current()
+	w.uiCtx = c
 	ui.Effect(func() {
 		w.themeState.Apply(c)
 	})
+	theme.ToastViewport(w.themeState, locales.CommonClose)
+	if !w.updateToastSynced {
+		w.updateToastSynced = true
+		w.syncUpdateToast(AppUpdateInfo{}, w.updateInfo.Peek())
+	}
 	w.startTelemetry(c)
 
 	ui.Show(w.onboarding.Active, func() {

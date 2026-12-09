@@ -130,12 +130,15 @@ func (w *Workbench) deleteProject(cwd string) {
 
 func (w *Workbench) settingsActions() settings.Actions {
 	return settings.Actions{
-		Updater:       w.updater,
-		Update:        w.updateInfo,
-		ShowMetrics:   w.showMetrics,
-		OpenExternal:  w.openExternal,
-		OnThemePref:   w.syncThemePrefs,
-		OnSidebarPref: func() { w.sidebar.BumpIcons(); w.sidebar.Rebuild(w.hub) },
+		Updater:              w.updater,
+		Update:               w.updateInfo,
+		ShowMetrics:          w.showMetrics,
+		OpenExternal:         w.openExternal,
+		OpenPath:             w.openPath,
+		Toast:                w.showToast,
+		SendTestNotification: w.sendTestNotification,
+		OnThemePref:          w.syncThemePrefs,
+		OnSidebarPref:        func() { w.sidebar.BumpIcons(); w.sidebar.Rebuild(w.hub) },
 		PickDirectory: func() {
 			if w.pickDirectory != nil {
 				w.pickAndAddWorkspace()
@@ -371,37 +374,6 @@ func (w *Workbench) viewBanners() {
 			ui.Text(w.connError).Style(style.FontSize(12.5), style.TextColor(theme.DangerSolid), style.Grow(1))
 			theme.IconButton("rotate-cw", locales.CommonRetry()).Key("banner-retry").OnClick(func() {
 				w.Start()
-			})
-		})
-	})
-
-	ui.Show(func() bool { return w.noticeText.Get() != "" }, func() {
-		isErr := func() bool { return w.noticeKind.Get() == "error" }
-		ui.Row().Style(
-			style.Padding(6, 16),
-			style.Gap(8),
-			style.Align(style.Center),
-			style.BorderColor(style.Palette.Border),
-			style.BorderWidth(0, 0, 1, 0),
-			style.Background(func() style.Color {
-				if isErr() {
-					return theme.DangerSubtle
-				}
-				return theme.StatusBarBg
-			}),
-		).Children(func() {
-			ui.Text(w.noticeText).Style(
-				style.FontSize(12.5),
-				style.Grow(1),
-				style.TextColor(func() style.Color {
-					if isErr() {
-						return theme.DangerSolid
-					}
-					return style.Palette.Text
-				}),
-			)
-			theme.IconButton("x", locales.CommonClose()).Key("banner-close").OnClick(func() {
-				w.noticeText.Set("")
 			})
 		})
 	})

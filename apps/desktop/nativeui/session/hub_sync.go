@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 )
 
@@ -140,6 +141,11 @@ func (h *Hub) HandleExtensionUIRequest(sessionID string, req gateway.ExtensionUI
 			SessionID: sessionID,
 			Request:   req,
 		})
+		body := strings.TrimSpace(req.Title)
+		if body == "" {
+			body = strings.TrimSpace(req.Message)
+		}
+		h.emitSessionEvent("input", sessionID, h.sessionNotificationTitle(sessionID), body)
 		h.emitStateChanged()
 	case "notify":
 		h.Notify(req.NotifyType, req.Message)
@@ -221,10 +227,17 @@ func (h *Hub) ApplySessionSnapshot(snap gateway.SessionSnapshot) {
 	if wasRunning && !b.LiveRunning {
 		b.RunningStartedAt = 0
 		b.ReturnedAt = time.Now().UnixMilli()
+		title := h.sessionNotificationTitle(snap.ID)
 		if snapshotEndedWithError(snap) {
 			h.MarkFinished(snap.ID, "error")
-		} else if snap.ID != h.ActiveSessionID {
-			h.MarkFinished(snap.ID, "complete")
+			h.emitSessionEvent("error", snap.ID, title, snapshotErrorBody(snap))
+		} else if ask := AskBoard(b.Items()); ask != nil && len(ask.Questions) > 0 {
+			h.emitSessionEvent("input", snap.ID, title, ask.Questions[0].Question)
+		} else {
+			if snap.ID != h.ActiveSessionID {
+				h.MarkFinished(snap.ID, "complete")
+			}
+			h.emitSessionEvent("complete", snap.ID, title, locales.NotifyTurnDoneBody())
 		}
 	}
 	if snap.Attached {

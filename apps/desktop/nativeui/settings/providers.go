@@ -141,13 +141,12 @@ func setDefaultModel(st *State, hub *session.Hub, patch map[string]string) {
 		err := hub.Client.DoJSON(ctx, http.MethodPut, "/api/v1/platform/providers/default-model", patch, &resp)
 		hub.RunUI(func() {
 			if err != nil {
-				st.StatusMsg.Set(err.Error())
-				st.StatusError.Set(true)
+				st.Toast("settings-default-model", "error", err.Error(), "")
 				st.bumpData()
 				return
 			}
 			st.DefaultModel = resp.DefaultModel
-			st.StatusError.Set(false)
+			st.Toast("settings-default-model", "success", locales.SettingsSaved(), "")
 			st.bumpData()
 		})
 	}()
@@ -158,8 +157,13 @@ func setModelEnabled(st *State, hub *session.Hub, pid, mid string, enabled bool)
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 		path := fmt.Sprintf("/api/v1/platform/providers/%s/models/%s/enabled", url.PathEscape(pid), url.PathEscape(mid))
-		_ = hub.Client.DoJSON(ctx, http.MethodPut, path, map[string]bool{"enabled": enabled}, nil)
+		err := hub.Client.DoJSON(ctx, http.MethodPut, path, map[string]bool{"enabled": enabled}, nil)
 		hub.RunUI(func() {
+			if err != nil {
+				st.Toast("settings-model-en", "error", err.Error(), "")
+			} else {
+				st.Toast("settings-model-en", "success", locales.SettingsSaved(), "")
+			}
 			st.LoadTab(hub, 2)
 		})
 	}()

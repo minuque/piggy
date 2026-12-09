@@ -22,6 +22,8 @@ func DefaultPreferences() gateway.UserPreferences {
 		Locale:              "zh-CN",
 		ChatMaxWidth:        768,
 		Notify:              true,
+		NotifyInput:         true,
+		NotifyError:         true,
 		ComposerRichText:    true,
 		SidebarMode:         "folders",
 		SidebarWorkingShelf: true,

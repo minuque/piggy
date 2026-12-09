@@ -314,6 +314,11 @@ func (a *AppController) createNativeWindow(origin, token string) *nativeui.Workb
 				_ = mygo.Shell.OpenExternal(raw)
 			}
 		},
+		OpenPath: func(path string) {
+			if strings.TrimSpace(path) != "" {
+				_ = mygo.Shell.OpenPath(path)
+			}
+		},
 		DefaultCwd:     cwd,
 		OnCloseGuard:   a.setCloseGuard,
 		ForceClose:     a.forceClose,

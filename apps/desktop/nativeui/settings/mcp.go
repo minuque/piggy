@@ -22,12 +22,17 @@ func viewMcp(st *State, hub *session.Hub) {
 					ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 					defer cancel()
 					var resp gateway.McpProbePayload
-					if err := hub.Client.DoJSON(ctx, http.MethodPost, "/api/v1/platform/mcp/probe", map[string]string{"scope": scope}, &resp); err == nil && resp.Probes != nil {
-						hub.RunUI(func() {
+					err := hub.Client.DoJSON(ctx, http.MethodPost, "/api/v1/platform/mcp/probe", map[string]string{"scope": scope}, &resp)
+					hub.RunUI(func() {
+						if err != nil {
+							st.Toast("settings-mcp-probe", "error", err.Error(), "")
+							return
+						}
+						if resp.Probes != nil {
 							st.McpProbes = resp.Probes
 							st.bumpData()
-						})
-					}
+						}
+					})
 				}()
 			})
 		}
@@ -64,8 +69,13 @@ func patchMcp(st *State, hub *session.Hub, scope string, body map[string]any) {
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
-		_ = hub.Client.DoJSON(ctx, http.MethodPatch, "/api/v1/platform/mcp/server", body, nil)
+		err := hub.Client.DoJSON(ctx, http.MethodPatch, "/api/v1/platform/mcp/server", body, nil)
 		hub.RunUI(func() {
+			if err != nil {
+				st.Toast("settings-mcp", "error", err.Error(), "")
+			} else {
+				st.Toast("settings-mcp", "success", locales.SettingsSaved(), "")
+			}
 			st.LoadTab(hub, 4)
 		})
 	}()

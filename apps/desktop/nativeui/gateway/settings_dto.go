@@ -105,10 +105,18 @@ type SkillItem struct {
 	Enabled     bool   `json:"enabled"`
 }
 
+type DiagnosticItem struct {
+	Kind    string `json:"kind"`
+	Path    string `json:"path"`
+	Name    string `json:"name,omitempty"`
+	Message string `json:"message"`
+}
+
 type SkillScopePayload struct {
-	Skills              []SkillItem `json:"skills"`
-	Inherited           []SkillItem `json:"inherited"`
-	EnableSkillCommands bool        `json:"enableSkillCommands"`
+	Skills              []SkillItem      `json:"skills"`
+	Inherited           []SkillItem      `json:"inherited"`
+	Diagnostics         []DiagnosticItem `json:"diagnostics"`
+	EnableSkillCommands bool             `json:"enableSkillCommands"`
 }
 
 type PromptTemplateItem struct {
@@ -119,8 +127,9 @@ type PromptTemplateItem struct {
 }
 
 type PromptScopePayload struct {
-	Prompts   []PromptTemplateItem `json:"prompts"`
-	Inherited []PromptTemplateItem `json:"inherited"`
+	Prompts     []PromptTemplateItem `json:"prompts"`
+	Inherited   []PromptTemplateItem `json:"inherited"`
+	Diagnostics []DiagnosticItem     `json:"diagnostics"`
 }
 
 type ProjectInstructionFile struct {

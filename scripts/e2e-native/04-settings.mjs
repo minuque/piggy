@@ -22,9 +22,6 @@ export async function runSettingsScenario(binPath) {
         await app.pressKey("open-settings")
         await app.waitForText("通用偏好")
 
-        await app.pressKey("pref-notify")
-        await app.waitForText("已保存")
-
         await app.pressKey("stab:1")
         await app.waitForText("字体与字号")
         await app.waitForText("对话排版与界面文字预览")
@@ -48,6 +45,13 @@ export async function runSettingsScenario(binPath) {
         await app.waitForText("设置应用于")
 
         await app.pressKey("stab:8")
+        await app.waitForText("系统通知")
+        await app.waitForKey("pref-notify-input")
+        await app.waitForKey("pref-notify-error")
+        await app.pressKey("pref-notify")
+        await app.waitForText("已保存")
+
+        await app.pressKey("stab:9")
         await app.waitForText("关于 piggy")
 
         await app.pressKey("settings-close")
@@ -106,6 +110,8 @@ export async function runSettingsScenario(binPath) {
         await app.waitForText("0 个会话", 20_000)
         await app.pressKey("open-settings")
         await app.waitForText("通用偏好")
+        await app.pressKey("stab:8")
+        await app.waitForText("系统通知")
         await sleep(150)
         const nodes = await app.getNodes()
         const notifySwitch = nodes.find((n) => n.key === "pref-notify")

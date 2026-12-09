@@ -43,10 +43,9 @@ type State struct {
 	PendingDeleteProject *ui.Signal[string]
 	DeleteConfirmOpen    *ui.Signal[bool]
 	Loading              *ui.Signal[bool]
-	loadSeq             int
-	StatusMsg           *ui.Signal[string]
-	StatusError         *ui.Signal[bool]
-	Prefs               gateway.UserPreferences
+	loadSeq              int
+	toastFn              func(ui.Toast)
+	Prefs                gateway.UserPreferences
 	PrefsSig            *ui.Signal[gateway.UserPreferences]
 	PrefsRev            *ui.Signal[uint64]
 	UIFontInput         *ui.Signal[string]
@@ -82,9 +81,7 @@ func NewState(prefs gateway.UserPreferences) *State {
 		PendingDeleteProject: ui.NewSignal(""),
 		DeleteConfirmOpen:    ui.NewSignal(false),
 		Loading:              ui.NewSignal(false),
-		StatusMsg:         ui.NewSignal(""),
-		StatusError:       ui.NewSignal(false),
-		Prefs:             prefs,
+		Prefs:                prefs,
 		PrefsSig:          ui.NewSignalFunc(prefs, nil),
 		PrefsRev:          ui.NewSignal(uint64(0)),
 		UIFontInput:       ui.NewSignal(prefs.UIFont),
@@ -116,10 +113,30 @@ func (s *State) RequestDeleteProject(cwd string) {
 	s.DeleteConfirmOpen.Set(true)
 }
 
+func (s *State) Toast(id, kind, title, desc string) {
+	if s.toastFn == nil || strings.TrimSpace(title) == "" {
+		return
+	}
+	timeout := time.Duration(0)
+	if kind == "error" {
+		timeout = 6 * time.Second
+	}
+	s.toastFn(ui.Toast{
+		ID:          id,
+		Type:        kind,
+		Title:       title,
+		Description: desc,
+		Timeout:     timeout,
+	})
+}
+
 func (s *State) NotifyProjectChanged(msg string, isErr bool) {
 	s.bumpData()
-	s.StatusMsg.Set(msg)
-	s.StatusError.Set(isErr)
+	kind := "success"
+	if isErr {
+		kind = "error"
+	}
+	s.Toast("settings-project", kind, msg, "")
 }
 
 func (s *State) SyncPrefs(p gateway.UserPreferences) {
@@ -207,8 +224,6 @@ func (s *State) LoadTab(hub *session.Hub, tab int) {
 	s.Tab.Set(tab)
 	s.ScopeMenuOpen.Set(false)
 	s.IconPopOpen.Set(false)
-	s.StatusMsg.Set("")
-	s.StatusError.Set(false)
 	if tab == 1 {
 		theme.EnsureSystemFontsLoaded(func() {
 			hub.RunUI(func() {
@@ -216,7 +231,7 @@ func (s *State) LoadTab(hub *session.Hub, tab int) {
 			})
 		})
 	}
-	if tab == 8 {
+	if tab == 9 {
 		s.Loading.Set(false)
 		return
 	}
@@ -238,7 +253,7 @@ func (s *State) LoadTab(hub *session.Hub, tab int) {
 		defer cancel()
 		var err error
 		switch tab {
-		case 0, 1:
+		case 0, 1, 8:
 			var resp struct {
 				Preferences gateway.UserPreferences `json:"preferences"`
 			}
@@ -249,8 +264,7 @@ func (s *State) LoadTab(hub *session.Hub, tab int) {
 				}
 				s.Loading.Set(false)
 				if err != nil {
-					s.StatusMsg.Set(err.Error())
-					s.StatusError.Set(true)
+					s.Toast("settings-load", "error", err.Error(), "")
 					return
 				}
 				hub.ApplyPreferences(resp.Preferences)
@@ -264,8 +278,7 @@ func (s *State) LoadTab(hub *session.Hub, tab int) {
 				}
 				s.Loading.Set(false)
 				if err != nil {
-					s.StatusMsg.Set(err.Error())
-					s.StatusError.Set(true)
+					s.Toast("settings-load", "error", err.Error(), "")
 					return
 				}
 				s.Providers = resp.Providers
@@ -281,11 +294,13 @@ func (s *State) LoadTab(hub *session.Hub, tab int) {
 				}
 				s.Loading.Set(false)
 				if err != nil {
-					s.StatusMsg.Set(err.Error())
-					s.StatusError.Set(true)
+					s.Toast("settings-load", "error", err.Error(), "")
 					return
 				}
 				s.syncPiSignals(resp)
+				if scope == "global" {
+					hub.SetHideThinkingBlock(resp.HideThinkingBlock)
+				}
 				s.bumpData()
 			})
 		case 4:
@@ -299,8 +314,7 @@ func (s *State) LoadTab(hub *session.Hub, tab int) {
 				}
 				s.Loading.Set(false)
 				if err != nil {
-					s.StatusMsg.Set(err.Error())
-					s.StatusError.Set(true)
+					s.Toast("settings-load", "error", err.Error(), "")
 					return
 				}
 				s.Mcp = resp
@@ -318,8 +332,7 @@ func (s *State) LoadTab(hub *session.Hub, tab int) {
 				}
 				s.Loading.Set(false)
 				if err != nil {
-					s.StatusMsg.Set(err.Error())
-					s.StatusError.Set(true)
+					s.Toast("settings-load", "error", err.Error(), "")
 					return
 				}
 				s.Extensions = resp
@@ -336,13 +349,11 @@ func (s *State) LoadTab(hub *session.Hub, tab int) {
 				}
 				s.Loading.Set(false)
 				if err1 != nil {
-					s.StatusMsg.Set(err1.Error())
-					s.StatusError.Set(true)
+					s.Toast("settings-load", "error", err1.Error(), "")
 					return
 				}
 				if err2 != nil {
-					s.StatusMsg.Set(err2.Error())
-					s.StatusError.Set(true)
+					s.Toast("settings-load", "error", err2.Error(), "")
 					return
 				}
 				s.Skills = sk
@@ -360,13 +371,11 @@ func (s *State) LoadTab(hub *session.Hub, tab int) {
 				}
 				s.Loading.Set(false)
 				if err1 != nil {
-					s.StatusMsg.Set(err1.Error())
-					s.StatusError.Set(true)
+					s.Toast("settings-load", "error", err1.Error(), "")
 					return
 				}
 				if err2 != nil {
-					s.StatusMsg.Set(err2.Error())
-					s.StatusError.Set(true)
+					s.Toast("settings-load", "error", err2.Error(), "")
 					return
 				}
 				s.syncPiSignals(piResp)
@@ -380,12 +389,10 @@ func (s *State) LoadTab(hub *session.Hub, tab int) {
 func (s *State) PatchPreferences(hub *session.Hub, patch map[string]any) {
 	hub.PatchPreferences(patch, func(err error) {
 		if err != nil {
-			s.StatusMsg.Set(locales.SettingsSavePrefsFailed(err.Error()))
-			s.StatusError.Set(true)
+			s.Toast("settings-save", "error", locales.SettingsSavePrefsFailed(err.Error()), "")
 			return
 		}
-		s.StatusMsg.Set(locales.SettingsSaved())
-		s.StatusError.Set(false)
+		s.Toast("settings-save", "success", locales.SettingsSaved(), "")
 	})
 }
 
@@ -407,15 +414,16 @@ func (s *State) PatchPiSettings(hub *session.Hub, patch map[string]any) {
 		var resp gateway.PiSettingsPayload
 		if err := hub.Client.DoJSON(ctx, http.MethodPatch, "/api/v1/platform/pi-settings", body, &resp); err != nil {
 			hub.RunUI(func() {
-				s.StatusMsg.Set(locales.SettingsSavePiFailed(err.Error()))
-				s.StatusError.Set(true)
+				s.Toast("settings-pi", "error", locales.SettingsSavePiFailed(err.Error()), "")
 			})
 			return
 		}
 		hub.RunUI(func() {
 			s.syncPiSignals(resp)
-			s.StatusMsg.Set(locales.SettingsWrote(resp.File))
-			s.StatusError.Set(false)
+			if scope == "global" {
+				hub.SetHideThinkingBlock(resp.HideThinkingBlock)
+			}
+			s.Toast("settings-pi", "success", locales.SettingsSaved(), locales.SettingsWrote(resp.File))
 			s.bumpData()
 		})
 	}()
@@ -436,8 +444,7 @@ func (s *State) SaveProjectInstruction(hub *session.Hub, cwd, id, content string
 		}, &resp)
 		hub.RunUI(func() {
 			if err != nil {
-				s.StatusMsg.Set(err.Error())
-				s.StatusError.Set(true)
+				s.Toast("settings-instr", "error", err.Error(), "")
 				return
 			}
 			for i := range s.ProjectInstructions {
@@ -446,8 +453,7 @@ func (s *State) SaveProjectInstruction(hub *session.Hub, cwd, id, content string
 					break
 				}
 			}
-			s.StatusMsg.Set(locales.SettingsWrote(resp.Path))
-			s.StatusError.Set(false)
+			s.Toast("settings-instr", "success", locales.SettingsSaved(), locales.SettingsWrote(resp.Path))
 			s.bumpData()
 		})
 	}()

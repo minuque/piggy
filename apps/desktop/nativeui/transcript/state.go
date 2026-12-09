@@ -396,6 +396,9 @@ func (s *State) SyncRows(hub *session.Hub) {
 	}
 	phase := hub.CurrentPhase()
 	rows := session.BuildTimelineRows(hub.TranscriptItems, timings, toolStarts, fullOutputs, phase == "turn")
+	if hub.HideThinkingBlock {
+		rows = session.FilterHiddenThinking(rows)
+	}
 
 	lastBusy := len(rows) > 0 && (rows[len(rows)-1].Streaming || (rows[len(rows)-1].Role == "tools" && rows[len(rows)-1].Live))
 	hasActivity := hub.Transcript != nil && hub.Transcript.Snapshot.Activity != nil

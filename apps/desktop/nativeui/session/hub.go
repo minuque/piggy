@@ -2,6 +2,7 @@ package session
 
 import (
 	"context"
+	"net/http"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -24,6 +25,7 @@ type HubHooks struct {
 	ReadDraft        func() string
 	OnPrefsChange    func(gateway.UserPreferences)
 	OnNotice         func(kind, text string)
+	OnSessionEvent   func(kind, sessionID, title, body string)
 }
 
 type Hub struct {
@@ -35,8 +37,9 @@ type Hub struct {
 	Connecting bool
 	ConnError  string
 
-	Prefs         gateway.UserPreferences
-	ThemeOverride int
+	Prefs             gateway.UserPreferences
+	ThemeOverride     int
+	HideThinkingBlock bool
 
 	Sessions        []gateway.SessionMetadata
 	Drafts          map[string]gateway.SessionMetadata
@@ -113,6 +116,20 @@ func (h *Hub) Notify(kind, text string) {
 	}
 }
 
+func (h *Hub) emitSessionEvent(kind, sessionID, title, body string) {
+	if h.Hooks.OnSessionEvent != nil {
+		h.Hooks.OnSessionEvent(kind, sessionID, title, body)
+	}
+}
+
+func (h *Hub) SetHideThinkingBlock(hide bool) {
+	if h.HideThinkingBlock == hide {
+		return
+	}
+	h.HideThinkingBlock = hide
+	h.emitTimelineChanged()
+}
+
 func (h *Hub) emitSessionsChanged() {
 	if h.Hooks.OnSessionsChange != nil {
 		h.Hooks.OnSessionsChange()
@@ -175,6 +192,7 @@ func (h *Hub) BindClientEvents() {
 			}
 			if err != nil {
 				h.ConnError = locales.GatewayDisconnected(err.Error())
+				h.emitSessionEvent("error", "", "piggy", h.ConnError)
 			}
 			h.emitStateChanged()
 		})
@@ -217,10 +235,15 @@ func (h *Hub) Start(onReady func()) {
 		cards, _ := h.Client.SessionCards(ctx)
 		archives, _ := h.Client.SessionArchives(ctx)
 		prefs, _, _ := h.Client.Preferences(ctx)
+		var piSettings gateway.PiSettingsPayload
+		hasPi := h.Client.DoJSON(ctx, http.MethodGet, "/api/v1/platform/pi-settings?scope=global", nil, &piSettings) == nil
 		h.RunUI(func() {
 			h.Connecting = false
 			h.Connected = true
 			h.ConnError = ""
+			if hasPi {
+				h.HideThinkingBlock = piSettings.HideThinkingBlock
+			}
 			for _, card := range cards {
 				h.Cards[card.ID] = card
 			}

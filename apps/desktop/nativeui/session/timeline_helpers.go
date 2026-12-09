@@ -524,3 +524,26 @@ func upperFirst(s string) string {
 	r, n := utf8.DecodeRuneInString(s)
 	return string(unicode.ToUpper(r)) + s[n:]
 }
+
+func FilterHiddenThinking(rows []TimelineRow) []TimelineRow {
+	out := make([]TimelineRow, 0, len(rows))
+	for _, r := range rows {
+		if r.Role != "tools" {
+			out = append(out, r)
+			continue
+		}
+		kept := make([]ToolStep, 0, len(r.Steps))
+		for _, step := range r.Steps {
+			if step.Kind == "thought" {
+				continue
+			}
+			kept = append(kept, step)
+		}
+		if len(kept) == 0 {
+			continue
+		}
+		r.Steps = kept
+		out = append(out, r)
+	}
+	return out
+}

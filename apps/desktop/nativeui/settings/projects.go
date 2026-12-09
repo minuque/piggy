@@ -222,8 +222,7 @@ func viewProjectDetail(st *State, hub *session.Hub, act Actions, cwd string) {
 								data, readErr := os.ReadFile(path)
 								hub.RunUI(func() {
 									if mime == "" || readErr != nil || len(data) == 0 || len(data) > maxProjectIconRawBytes {
-										st.StatusMsg.Set(locales.ProjectIconInvalidImage())
-										st.StatusError.Set(true)
+										st.Toast("settings-proj-icon", "error", locales.ProjectIconInvalidImage(), "")
 										return
 									}
 									dataURL := "data:" + mime + ";base64," + base64.StdEncoding.EncodeToString(data)
@@ -251,8 +250,7 @@ func viewProjectDetail(st *State, hub *session.Hub, act Actions, cwd string) {
 				if act.CopyText != nil {
 					ui.Button(locales.CommonCopy()).Key("proj-copy-cwd").OnClick(func() {
 						act.CopyText(cwd)
-						st.StatusMsg.Set(locales.SettingsSaved())
-						st.StatusError.Set(false)
+						st.Toast("settings-copy", "success", locales.PathCopied(), "")
 					})
 				}
 			})
@@ -271,7 +269,7 @@ func viewProjectDetail(st *State, hub *session.Hub, act Actions, cwd string) {
 		viewIconPickerPopover(st, hub, act, cwd)
 	}, ui.Placement{Side: ui.SideBottom, Align: s.End, Offset: 6})
 
-	viewProjectPiOverrides(st, hub, true)
+	viewProjectPiOverrides(st, hub, act, true)
 	viewProjectInstructions(st, hub, cwd)
 	if act.DeleteProject != nil {
 		group(locales.ProjectDangerZone(), nil, []func(){

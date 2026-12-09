@@ -25,18 +25,25 @@ func isOverridden(st *State, keys ...string) bool {
 	return false
 }
 
-func viewPi(st *State, hub *session.Hub) {
+func viewPi(st *State, hub *session.Hub, act Actions) {
 	ui.Dynamic(func() {
 		st.DataRev.Get()
 		if st.Scope(hub) != "global" {
-			viewProjectPiOverrides(st, hub, true)
+			viewProjectPiOverrides(st, hub, act, true)
 			return
 		}
 		var trailing func()
 		if st.Pi.File != "" {
 			file := st.Pi.File
 			trailing = func() {
-				ui.Text(file).Style(s.FontSize(11.5), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
+				ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+					ui.Text(file).Style(s.FontSize(11.5), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
+					if act.OpenPath != nil {
+						ui.Button(locales.CommonOpenFile()).Key("pi-open-file").OnClick(func() {
+							act.OpenPath(file)
+						})
+					}
+				})
 			}
 		}
 		group(locales.PiCoreSettings(), trailing, []func(){
@@ -86,6 +93,7 @@ func viewPi(st *State, hub *session.Hub) {
 					ui.Switch(hide, "").Key("pi-hide-think").Label(locales.PiHideThinking()).OnChange(func() {
 						v := hide.Peek()
 						st.Pi.HideThinkingBlock = v
+						hub.SetHideThinkingBlock(v)
 						st.PatchPiSettings(hub, map[string]any{"hideThinkingBlock": v})
 					})
 				})
@@ -107,11 +115,99 @@ func viewPi(st *State, hub *session.Hub) {
 					})
 				})
 			},
+			func() {
+				row("row-pi-shell", locales.PiShellPath(), locales.PiShellPathDesc(), func() {
+					ui.TextInput(st.PiShellPathSig).Placeholder(locales.FontSystemDefault()).Key("pi-shell-path").Style(s.Width(200))
+					ui.Button(locales.CommonSave()).Key("pi-shell-save").OnClick(func() {
+						v := strings.TrimSpace(st.PiShellPathSig.Peek())
+						if v == "" {
+							st.PatchPiSettings(hub, map[string]any{"shellPath": nil})
+							return
+						}
+						st.PatchPiSettings(hub, map[string]any{"shellPath": v})
+					})
+				})
+			},
+			func() {
+				row("row-pi-shell-prefix", locales.PiShellPrefix(), locales.PiShellPrefixDesc(), func() {
+					ui.TextInput(st.PiShellPrefixSig).Placeholder("").Key("pi-shell-prefix").Style(s.Width(200))
+					ui.Button(locales.CommonSave()).Key("pi-shell-prefix-save").OnClick(func() {
+						v := strings.TrimSpace(st.PiShellPrefixSig.Peek())
+						if v == "" {
+							st.PatchPiSettings(hub, map[string]any{"shellCommandPrefix": nil})
+							return
+						}
+						st.PatchPiSettings(hub, map[string]any{"shellCommandPrefix": v})
+					})
+				})
+			},
+			func() {
+				viewGlobalDefaultToolsRow(st, hub)
+			},
 		}, "")
 	})
 }
 
-func viewProjectPiOverrides(st *State, hub *session.Hub, includeShell bool) {
+func viewGlobalDefaultToolsRow(st *State, hub *session.Hub) {
+	ui.Column().Style(s.Width(s.Fill), s.Padding(14, 18), s.Gap(10)).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
+			ui.Column().Style(s.Grow(1), s.Gap(2)).Children(func() {
+				ui.Text(locales.PiDefaultTools()).Style(s.FontSize(13.5), s.FontWeight(500))
+				ui.Text(locales.PiDefaultToolsDesc()).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+			})
+			if len(st.Pi.DefaultTools) > 0 {
+				ui.Button(locales.CommonResetDefault()).Key("pi-tools-reset").OnClick(func() {
+					st.PatchPiSettings(hub, map[string]any{"defaultTools": nil})
+				})
+			}
+		})
+		ui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Wrap(true)).Children(func() {
+			for _, name := range projectToolCandidates {
+				toolName := name
+				active := slices.Contains(st.Pi.DefaultTools, toolName)
+				bg := s.Palette.Background
+				border := s.Palette.Border
+				fg := s.Palette.TextMuted
+				if active {
+					bg = theme.SelectedBg
+					border = s.Palette.Accent
+					fg = s.Palette.Text
+				}
+				btn := ui.ButtonBase().Key("pi-tool:"+toolName).Label(toolName).Style(
+					s.Padding(4, 10),
+					s.Radius(7),
+					s.Background(bg),
+					s.BorderWidth(1),
+					s.BorderColor(border),
+					s.Cursor(s.CursorPointer),
+				).OnClick(func() {
+					next := make([]string, 0, len(st.Pi.DefaultTools)+1)
+					removed := false
+					for _, e := range st.Pi.DefaultTools {
+						if e == toolName {
+							removed = true
+							continue
+						}
+						next = append(next, e)
+					}
+					if !removed {
+						next = append(next, toolName)
+					}
+					if len(next) == 0 {
+						st.PatchPiSettings(hub, map[string]any{"defaultTools": nil})
+						return
+					}
+					st.PatchPiSettings(hub, map[string]any{"defaultTools": next})
+				})
+				btn.Children(func() {
+					ui.Text(toolName).Style(s.FontSize(12), s.TextColor(fg), s.FontWeight(500))
+				})
+			}
+		})
+	})
+}
+
+func viewProjectPiOverrides(st *State, hub *session.Hub, act Actions, includeShell bool) {
 	followLabel := locales.ProjectFollowGlobal()
 
 	models := hub.AvailableModels()
@@ -153,7 +249,14 @@ func viewProjectPiOverrides(st *State, hub *session.Hub, includeShell bool) {
 	if st.Pi.File != "" {
 		file := st.Pi.File
 		trailing = func() {
-			ui.Text(file).Style(s.FontSize(11.5), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
+			ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+				ui.Text(file).Style(s.FontSize(11.5), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
+				if act.OpenPath != nil {
+					ui.Button(locales.CommonOpenFile()).Key("proj-pi-open-file").OnClick(func() {
+						act.OpenPath(file)
+					})
+				}
+			})
 		}
 	}
 

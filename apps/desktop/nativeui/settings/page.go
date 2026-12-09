@@ -11,17 +11,20 @@ import (
 )
 
 type Actions struct {
-	Updater       UpdaterPort
-	Update        *ui.Signal[AppUpdateInfo]
-	ShowMetrics   *ui.Signal[bool]
-	OpenExternal  func(string)
-	OnThemePref   func()
-	OnSidebarPref func()
-	PickDirectory func()
-	PickImageFile func() (string, error)
-	ListProjects  func() []session.ProjectItem
-	CopyText      func(string)
-	DeleteProject func(cwd string)
+	Updater              UpdaterPort
+	Update               *ui.Signal[AppUpdateInfo]
+	ShowMetrics          *ui.Signal[bool]
+	OpenExternal         func(string)
+	OpenPath             func(string)
+	Toast                func(ui.Toast)
+	SendTestNotification func()
+	OnThemePref          func()
+	OnSidebarPref        func()
+	PickDirectory        func()
+	PickImageFile        func() (string, error)
+	ListProjects         func() []session.ProjectItem
+	CopyText             func(string)
+	DeleteProject        func(cwd string)
 }
 
 func tabs() []string {
@@ -34,6 +37,7 @@ func tabs() []string {
 		locales.SettingsTabExtensions(),
 		locales.SettingsTabSkills(),
 		locales.SettingsTabProjects(),
+		locales.SettingsTabNotifications(),
 		locales.SettingsTabAbout(),
 	}
 }
@@ -43,6 +47,7 @@ func isScopedTab(tab int) bool {
 }
 
 func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
+	st.toastFn = act.Toast
 	ui.DialogBase(st.Open, func(backdrop, panel ui.Element) {
 		backdrop.Style(s.Background(s.RGBA(0, 0, 0, 0.5)))
 		panel.Style(
@@ -119,7 +124,7 @@ func viewNav(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 							return s.Regular
 						}),
 					)
-					if i == 8 {
+					if i == 9 {
 						ui.Show(updatePending, func() {
 							ui.Spacer()
 							ui.Box().Style(s.Width(7), s.Height(7), s.Radius(4), s.Background(s.Palette.Accent))
@@ -176,7 +181,7 @@ func viewPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 				})
 				ui.Spacer()
 				ui.Toolbar(func() {
-					ui.Show(func() bool { return st.Tab.Get() != 8 }, func() {
+					ui.Show(func() bool { return st.Tab.Get() != 9 }, func() {
 						theme.IconButton("rotate-cw", locales.CommonRefresh()).Key("settings-refresh").OnClick(func() {
 							st.LoadTab(hub, st.Tab.Peek())
 						})
@@ -194,17 +199,6 @@ func viewPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 						if isScopedTab(tab) {
 							viewScopeBar(st, hub, act, tab)
 						}
-						ui.Show(func() bool { return st.StatusMsg.Get() != "" }, func() {
-							ui.Text(st.StatusMsg).Style(
-								s.FontSize(func() float32 { return ts.FontPx(12.5) }),
-								s.TextColor(func() s.Color {
-									if st.StatusError.Get() {
-										return theme.DangerSolid
-									}
-									return s.Palette.Success
-								}),
-							)
-						})
 						ui.Show(st.Loading, func() {
 							ui.Text(locales.SettingsLoading()).Style(s.FontSize(func() float32 { return ts.FontPx(13.5) }), s.TextColor(s.Palette.TextMuted))
 						}, func() {
@@ -216,7 +210,7 @@ func viewPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 							case 2:
 								viewProviders(st, hub)
 							case 3:
-								viewPi(st, hub)
+								viewPi(st, hub, act)
 							case 4:
 								viewMcp(st, hub)
 							case 5:
@@ -226,6 +220,8 @@ func viewPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 							case 7:
 								viewProjects(st, hub, act)
 							case 8:
+								viewNotifications(st, hub, act)
+							case 9:
 								viewAbout(act)
 							}
 						})

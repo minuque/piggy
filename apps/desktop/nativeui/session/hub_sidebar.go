@@ -337,6 +337,29 @@ func snapshotEndedWithError(snap gateway.SessionSnapshot) bool {
 	return false
 }
 
+func snapshotErrorBody(snap gateway.SessionSnapshot) string {
+	if snap.Activity != nil && strings.TrimSpace(snap.Activity.ErrorMessage) != "" {
+		return strings.TrimSpace(snap.Activity.ErrorMessage)
+	}
+	for i := len(snap.Transcript) - 1; i >= 0; i-- {
+		it := snap.Transcript[i]
+		if it.Role == "user" {
+			break
+		}
+		if it.Role == "assistant" && strings.TrimSpace(it.ErrorMessage) != "" {
+			return strings.TrimSpace(it.ErrorMessage)
+		}
+	}
+	return locales.NotifyTurnFailedBody()
+}
+
+func (h *Hub) sessionNotificationTitle(id string) string {
+	if s, ok := h.SessionByID(id); ok {
+		return h.SessionTitle(s)
+	}
+	return locales.SessionFallbackTitle(id)
+}
+
 func (h *Hub) cleanupEmptyDraft(id string) {
 	if !IsDraftSessionID(id) {
 		return
