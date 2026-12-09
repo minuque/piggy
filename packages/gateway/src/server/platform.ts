@@ -5,7 +5,7 @@ import { isContextPreviewKey } from "../pi/context-usage.js"
 import { GatewayError, SessionNotFoundError } from "../pi/runtime-types.js"
 import type { PiHostService } from "../pi/service.js"
 import type { DirectoryPort } from "../system/directory.js"
-import { readGitDiff } from "../system/git-diff.js"
+import { readGitCommits, readGitDiff, readGitFileDiff } from "../system/git-diff.js"
 import {
   PreferencesCorruptedError,
   PreferencesError,
@@ -221,7 +221,33 @@ const platformRoutes = {
 
     if (!cwd || !(await deps.hostService.isKnownWorkspace(cwd)))
       throw new HttpError(403, "FORBIDDEN")
-    return { diff: await readGitDiff(cwd) }
+    const base = url.searchParams.get("base")?.trim() || undefined
+    const commit = url.searchParams.get("commit")?.trim() || undefined
+    return { diff: await readGitDiff(cwd, { base, commit }) }
+  },
+
+  "GET /api/v1/platform/git/commits": async ({ url, deps }) => {
+    const cwd = url.searchParams.get("cwd")?.trim() ?? ""
+
+    if (!cwd || !(await deps.hostService.isKnownWorkspace(cwd)))
+      throw new HttpError(403, "FORBIDDEN")
+    const rawLimit = Number(url.searchParams.get("limit") ?? "")
+    const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? rawLimit : 60
+    return readGitCommits(cwd, limit)
+  },
+
+  "GET /api/v1/platform/git/file": async ({ url, deps }) => {
+    const cwd = url.searchParams.get("cwd")?.trim() ?? ""
+    const filePath = url.searchParams.get("path")?.trim() ?? ""
+
+    if (!cwd || !(await deps.hostService.isKnownWorkspace(cwd)))
+      throw new HttpError(403, "FORBIDDEN")
+    if (!filePath) throw new HttpError(400, "INVALID_REQUEST")
+    const base = url.searchParams.get("base")?.trim() || undefined
+    const commit = url.searchParams.get("commit")?.trim() || undefined
+    const result = await readGitFileDiff(cwd, filePath, { base, commit })
+    if (!result) throw new HttpError(400, "INVALID_REQUEST")
+    return result
   },
 
   "POST /api/v1/platform/attachments/stage": async (ctx) => {

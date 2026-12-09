@@ -1,0 +1,103 @@
+import { execFile } from "node:child_process"
+import { mkdir, writeFile } from "node:fs/promises"
+import { join } from "node:path"
+import { promisify } from "node:util"
+
+import { createSandbox, launchNativeWindow, startFauxGateway } from "./harness.mjs"
+import { assistantMsg, seedSession } from "./seed.mjs"
+
+const execFileAsync = promisify(execFile)
+
+async function initGitFixture(cwd) {
+  const git = (...args) => execFileAsync("git", args, { cwd, windowsHide: true })
+  await git("init", "-q", "-b", "main")
+  await git("config", "user.email", "e2e@piggy.local")
+  await git("config", "user.name", "PiggyE2E")
+  await git("config", "core.autocrlf", "false")
+  await mkdir(join(cwd, "src"), { recursive: true })
+  await writeFile(
+    join(cwd, "src/app.go"),
+    'package main\n\nfunc main() {\n\tprintln("hello")\n}\n',
+    "utf8",
+  )
+  await writeFile(join(cwd, "README.md"), "# Workspace Fixture\n\n- Native tree\n", "utf8")
+  await git("add", ".")
+  await git("commit", "-q", "-m", "chore: initial commit")
+  await writeFile(
+    join(cwd, "src/app.go"),
+    'package main\n\nfunc main() {\n\tprintln("workspace_sentinel_token")\n}\n',
+    "utf8",
+  )
+  await writeFile(join(cwd, "src/helper.go"), "package main\n\nfunc helper() {}\n", "utf8")
+}
+
+export async function runWorkspaceScenario(binPath) {
+  const sandbox = await createSandbox("workspace")
+  await initGitFixture(sandbox.cwd)
+  await seedSession(sandbox.sessionDir, sandbox.cwd, {
+    name: "工作区面板验证",
+    build(mgr) {
+      mgr.appendMessage({
+        role: "user",
+        content: [{ type: "text", text: "请检查工作区变更" }],
+        timestamp: Date.now() - 60_000,
+      })
+      mgr.appendMessage(
+        assistantMsg(
+          [{ type: "text", text: "已完成改动，请在右侧面板审阅。" }],
+          Date.now() - 50_000,
+        ),
+      )
+    },
+  })
+
+  const gw = await startFauxGateway(sandbox, { responses: [] })
+
+  try {
+    await launchNativeWindow(
+      binPath,
+      {
+        PIGGY_GATEWAY_URL: gw.origin,
+        PIGGY_GATEWAY_TOKEN: gw.token,
+        PIGGY_SESSION_DIR: sandbox.sessionDir,
+        PIGGY_HOME: sandbox.piggyHome,
+        PIGGY_CWD: sandbox.cwd,
+      },
+      async (app) => {
+        await app.waitForText("已完成改动，请在右侧面板审阅。", 20_000)
+
+        await app.pressKey("header-workspace-git")
+        await app.waitForKey("workspace-panel")
+        await app.waitForText("提交记录")
+        await app.waitForText("chore: initial commit")
+        await app.waitForText("app.go")
+
+        await app.pressKey("ws-fullscreen-toggle")
+        await app.waitForKey("ws-fullscreen-toggle")
+        await app.key("Escape")
+
+        await app.pressKey("ws-switch-tab")
+        await app.waitForText("打开的文件会显示在这里")
+        await app.waitForText("README.md")
+        await app.clickText("README.md")
+        await app.waitForText("只读")
+        await app.waitForText("Workspace Fixture")
+
+        await app.pressKey("ws-cite-file")
+        await app.waitForText("@README.md")
+
+        await app.pressKey("ws-search-toggle")
+        await app.type("? workspace_sentinel_token")
+        await app.waitForText("L4", 10_000)
+        await app.clickLastText("L4")
+        await app.waitForText("src/app.go")
+
+        await app.pressKey("ws-close")
+      },
+    )
+    console.log("e2e: 05-workspace passed")
+  } finally {
+    await gw.stop()
+    await sandbox.cleanup()
+  }
+}

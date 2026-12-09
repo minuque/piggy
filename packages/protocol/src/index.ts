@@ -167,8 +167,11 @@ export type {
   DirectoryListResponse,
   FileSearchEntry,
   FileStatResponse,
+  GitCommit,
+  GitCommitsResponse,
   GitDiff,
   GitDiffFile,
+  GitFileDiffResponse,
   SearchTruncation,
   FileTextResponse,
 } from "./workspace.js"

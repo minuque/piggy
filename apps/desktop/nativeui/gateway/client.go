@@ -35,6 +35,12 @@ type GatewayClient interface {
 	StageAttachment(ctx context.Context, batch, name, mimeType string, data []byte) (string, error)
 	DiscardAttachments(ctx context.Context, batch string) error
 	GitDiff(ctx context.Context, cwd string) (*GitDiff, error)
+	GitDiffWithOptions(ctx context.Context, cwd, base, commit string) (*GitDiff, error)
+	GitCommits(ctx context.Context, cwd string, limit int) (*GitCommitsResponse, error)
+	GitFileDiff(ctx context.Context, cwd, filePath, base, commit string) (*GitFileDiffResponse, error)
+	ListDirectory(ctx context.Context, cwd, relPath string) ([]DirectoryEntry, error)
+	ReadFileText(ctx context.Context, cwd, relPath string) (*FileTextResponse, error)
+	SearchContent(ctx context.Context, cwd, query string) (*ContentSearchResponse, error)
 	CreateSession(ctx context.Context, cwd string) (*SessionSnapshot, error)
 	AttachSession(ctx context.Context, sessionID string, takeover bool) (*SessionSnapshot, error)
 	DetachSession(ctx context.Context, sessionID string) error

@@ -416,3 +416,52 @@ type GitDiff struct {
 type GitDiffResponse struct {
 	Diff *GitDiff `json:"diff"`
 }
+
+type GitCommit struct {
+	Hash        string `json:"hash"`
+	ShortHash   string `json:"shortHash"`
+	Subject     string `json:"subject"`
+	Author      string `json:"author"`
+	TimestampMs int64  `json:"timestampMs"`
+}
+
+type GitCommitsResponse struct {
+	Commits []GitCommit `json:"commits"`
+	Total   int         `json:"total"`
+	Refs    []string    `json:"refs"`
+}
+
+type GitFileDiffResponse struct {
+	OldContent string `json:"oldContent"`
+	NewContent string `json:"newContent"`
+	Binary     bool   `json:"binary"`
+	TooLarge   bool   `json:"tooLarge"`
+}
+
+type DirectoryEntry struct {
+	Name string `json:"name"`
+	Kind string `json:"kind"`
+}
+
+type DirectoryListResponse struct {
+	Entries []DirectoryEntry `json:"entries"`
+}
+
+type FileTextResponse struct {
+	Content  string `json:"content"`
+	Size     int64  `json:"size"`
+	Binary   bool   `json:"binary"`
+	TooLarge bool   `json:"tooLarge"`
+}
+
+type ContentSearchMatch struct {
+	Path string `json:"path"`
+	Line int    `json:"line"`
+	Text string `json:"text"`
+}
+
+type ContentSearchResponse struct {
+	Matches           []ContentSearchMatch `json:"matches"`
+	Truncated         bool                 `json:"truncated"`
+	TruncationReasons []string             `json:"truncationReasons"`
+}

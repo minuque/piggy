@@ -196,14 +196,18 @@ func (w *Workbench) viewHeader(slotW func() float32) {
 			b := bar.Get()
 			toggleRight := w.toggleLeft(b) + w.sidebar.ToggleWidth.Get()
 			leftPad := max(float32(12), toggleRight+8-(framePad+slotW()+panelBorder))
-			return style.Pad(0, b.Right+8, 0, leftPad)
+			rightPad := float32(8)
+			if !w.workspace.Open.Get() {
+				rightPad = b.Right + 8
+			}
+			return style.Pad(0, rightPad, 0, leftPad)
 		}),
 		style.Gap(8),
 		style.Align(style.Center),
 		style.BorderColor(style.Palette.Border),
 		style.BorderWidth(0, 0, 1, 0),
 	).DragWindow().Children(func() {
-		ui.Row().Style(style.Gap(7), style.Grow(1), style.MinWidth(0), style.Align(style.Center)).Children(func() {
+		ui.Row().Style(style.Gap(7), style.Grow(1), style.MinWidth(0), style.Align(style.Center), style.Overflow(style.Clip)).Children(func() {
 			ui.Show(func() bool { return w.activeSessionID.Get() != "" && w.headerCwd.Get() != "" }, func() {
 				ui.Row().Style(style.Gap(6), style.Align(style.Center), style.NoShrink(true)).Children(func() {
 					ui.Dynamic(func() {
@@ -251,11 +255,18 @@ func (w *Workbench) viewHeader(slotW func() float32) {
 			})
 		})
 
-		ui.Show(func() bool { return w.showMetrics.Get() && w.metricsText.Get() != "" }, func() {
+		ui.Show(func() bool { return w.showMetrics.Get() && w.metricsText.Get() != "" && !w.workspace.Open.Get() }, func() {
 			ui.Text(w.metricsText).Style(style.FontSize(11), style.TextColor(style.Palette.TextMuted), style.MaxLines(1), style.NoShrink(true))
 		})
 
-		theme.WindowControls(w.window)
+		w.viewHeaderWorkspaceTriggers()
+
+		ui.Show(func() bool { return !w.workspace.Open.Get() }, func() {
+			ui.Show(func() bool { return w.headerCwdPath.Get() != "" && w.ownControls }, func() {
+				ui.Box().Style(style.Width(1), style.Height(16), style.Background(style.Palette.Border), style.NoShrink(true))
+			})
+			theme.WindowControls(w.window)
+		})
 	})
 }
 

@@ -137,6 +137,18 @@ func (s *State) userMarkdownOptions() markdown.Options {
 				if s.hub != nil && p.payload != "" {
 					s.hub.SelectSession(p.payload)
 				}
+			case "file":
+				if p.payload == "" {
+					return
+				}
+				if s.OnOpenFile != nil {
+					s.OnOpenFile(p.payload)
+					return
+				}
+				mygo.Clipboard.WriteText(p.payload)
+				if s.uiCtx != nil {
+					s.uiCtx.Toast(locales.PathCopied())
+				}
 			default:
 				if p.payload == "" {
 					return

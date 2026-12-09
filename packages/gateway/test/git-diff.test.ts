@@ -5,7 +5,7 @@ import path from "node:path"
 import { promisify } from "node:util"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 
-import { readGitDiff } from "../src/system/git-diff.js"
+import { readGitCommits, readGitDiff, readGitFileDiff } from "../src/system/git-diff.js"
 
 const execFileAsync = promisify(execFile)
 let dir: string
@@ -76,5 +76,73 @@ describe("readGitDiff", () => {
         { path: "draft.md", added: null, deleted: null, untracked: true },
       ],
     })
+  })
+
+  it("支持按指定 base=HEAD 或单次 commit 查询改动清单", async () => {
+    await git("update-ref", "refs/remotes/origin/main", "HEAD")
+    await commit("b.txt", "hello\n", "add b")
+    const latest = (await execFileAsync("git", ["rev-parse", "HEAD"], { cwd: dir })).stdout.trim()
+    await writeFile(path.join(dir, "a.txt"), "one\n")
+
+    expect(await readGitDiff(dir, { base: "HEAD" })).toEqual({
+      branch: "main",
+      base: "HEAD",
+      ahead: 0,
+      behind: 0,
+      files: [{ path: "a.txt", added: 0, deleted: 1, untracked: false }],
+    })
+
+    expect(await readGitDiff(dir, { commit: latest })).toEqual({
+      branch: "main",
+      base: latest,
+      ahead: 0,
+      behind: 0,
+      files: [{ path: "b.txt", added: 1, deleted: 0, untracked: false }],
+    })
+  })
+})
+
+describe("readGitCommits & readGitFileDiff", () => {
+  it("返回提交历史、总数与候选比较引用", async () => {
+    await commit("b.txt", "hello\n", "second commit")
+    const result = await readGitCommits(dir, 10)
+
+    expect(result.total).toBe(2)
+    expect(result.commits).toHaveLength(2)
+    expect(result.commits[0]?.subject).toBe("second commit")
+    expect(result.refs).toContain("HEAD")
+    expect(result.refs).toContain("main")
+  })
+
+  it("读取工作区与指定提交的文件双文本并拒绝越界路径", async () => {
+    await commit("b.txt", "v1\n", "add b")
+    const commitHash = (
+      await execFileAsync("git", ["rev-parse", "HEAD"], { cwd: dir })
+    ).stdout.trim()
+    await writeFile(path.join(dir, "b.txt"), "v2\n")
+    await writeFile(path.join(dir, "new.txt"), "fresh\n")
+
+    expect(await readGitFileDiff(dir, "b.txt", { base: "HEAD" })).toEqual({
+      oldContent: "v1\n",
+      newContent: "v2\n",
+      binary: false,
+      tooLarge: false,
+    })
+
+    expect(await readGitFileDiff(dir, "new.txt", { base: "HEAD" })).toEqual({
+      oldContent: "",
+      newContent: "fresh\n",
+      binary: false,
+      tooLarge: false,
+    })
+
+    expect(await readGitFileDiff(dir, "b.txt", { commit: commitHash })).toEqual({
+      oldContent: "",
+      newContent: "v1\n",
+      binary: false,
+      tooLarge: false,
+    })
+
+    expect(await readGitFileDiff(dir, "../escape.txt")).toBeNull()
   })
 })

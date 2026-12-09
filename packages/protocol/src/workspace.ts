@@ -89,3 +89,24 @@ export interface GitDiff {
   behind: number
   files: GitDiffFile[]
 }
+
+export interface GitCommit {
+  hash: string
+  shortHash: string
+  subject: string
+  author: string
+  timestampMs: number
+}
+
+export interface GitCommitsResponse {
+  commits: GitCommit[]
+  total: number
+  refs: string[]
+}
+
+export interface GitFileDiffResponse {
+  oldContent: string
+  newContent: string
+  binary: boolean
+  tooLarge: boolean
+}

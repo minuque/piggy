@@ -285,14 +285,72 @@ func (c *labClient) StageAttachment(_ context.Context, _, name, _ string, _ []by
 
 func (c *labClient) DiscardAttachments(context.Context, string) error { return nil }
 
-func (c *labClient) GitDiff(context.Context, string) (*gateway.GitDiff, error) {
-	base := "origin/main"
+func (c *labClient) GitDiff(ctx context.Context, cwd string) (*gateway.GitDiff, error) {
+	return c.GitDiffWithOptions(ctx, cwd, "", "")
+}
+
+func (c *labClient) GitDiffWithOptions(_ context.Context, _, base, commit string) (*gateway.GitDiff, error) {
+	ref := "origin/main"
+	if commit != "" {
+		ref = commit
+	} else if base != "" {
+		ref = base
+	}
 	a, d := 42, 7
 	return &gateway.GitDiff{
-		Branch: "main", Base: &base, Ahead: 2, Behind: 1,
+		Branch: "main", Base: &ref, Ahead: 2, Behind: 1,
 		Files: []gateway.GitDiffFile{
 			{Path: "apps/desktop/nativeui/app.go", Added: &a, Deleted: &d},
 			{Path: "docs/DESIGN.md", Untracked: true},
+		},
+	}, nil
+}
+
+func (c *labClient) GitCommits(context.Context, string, int) (*gateway.GitCommitsResponse, error) {
+	now := time.Now().UnixMilli()
+	return &gateway.GitCommitsResponse{
+		Total: 2,
+		Refs:  []string{"origin/main", "HEAD", "main"},
+		Commits: []gateway.GitCommit{
+			{Hash: "7c8eea95", ShortHash: "7c8eea9", Subject: "feat(desktop): workspace drawer", Author: "piggy", TimestampMs: now - 4*60*1000},
+			{Hash: "362c1344", ShortHash: "362c134", Subject: "docs: DESIGN polish", Author: "piggy", TimestampMs: now - 25*60*1000},
+		},
+	}, nil
+}
+
+func (c *labClient) GitFileDiff(context.Context, string, string, string, string) (*gateway.GitFileDiffResponse, error) {
+	return &gateway.GitFileDiffResponse{
+		OldContent: "package nativeui\n\nfunc viewMain() {}\n",
+		NewContent: "package nativeui\n\nfunc viewMain() {\n\tviewWorkspace()\n}\n",
+	}, nil
+}
+
+func (c *labClient) ListDirectory(_ context.Context, _, relPath string) ([]gateway.DirectoryEntry, error) {
+	if relPath == "" || relPath == "." {
+		return []gateway.DirectoryEntry{
+			{Name: "apps", Kind: "directory"},
+			{Name: "docs", Kind: "directory"},
+			{Name: "README.md", Kind: "file"},
+		}, nil
+	}
+	return []gateway.DirectoryEntry{
+		{Name: "DESIGN.md", Kind: "file"},
+		{Name: "PRODUCT.md", Kind: "file"},
+	}, nil
+}
+
+func (c *labClient) ReadFileText(_ context.Context, _, relPath string) (*gateway.FileTextResponse, error) {
+	content := "# " + relPath + "\n\nPreview content from designlab.\n"
+	return &gateway.FileTextResponse{Content: content, Size: int64(len(content))}, nil
+}
+
+func (c *labClient) SearchContent(_ context.Context, _, query string) (*gateway.ContentSearchResponse, error) {
+	if strings.TrimSpace(query) == "" {
+		return &gateway.ContentSearchResponse{}, nil
+	}
+	return &gateway.ContentSearchResponse{
+		Matches: []gateway.ContentSearchMatch{
+			{Path: "apps/desktop/nativeui/app.go", Line: 12, Text: "func viewMain() { // " + query + " }"},
 		},
 	}, nil
 }

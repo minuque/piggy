@@ -179,6 +179,7 @@ type State struct {
 	mdCodeFont       string
 	mdCodeSize       float32
 	mdThemeReady     bool
+	OnOpenFile       func(string)
 }
 
 func NewState(hub *session.Hub, openExternal func(string)) *State {

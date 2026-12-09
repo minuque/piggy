@@ -1,0 +1,492 @@
+package workspace
+
+import (
+	"context"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/egoist/mygo/ui"
+	"github.com/egoist/mygo/ui/editor"
+	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/session"
+	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
+)
+
+type Tab string
+
+const (
+	TabGit   Tab = "git"
+	TabFiles Tab = "files"
+)
+
+const (
+	DefaultDrawerWidth float32 = 540
+	MinDrawerWidth     float32 = 340
+	MaxDrawerWidth     float32 = 960
+	DefaultTreeWidth   float32 = 228
+	largeDiffThreshold         = 8
+)
+
+type Actions struct {
+	Window       *theme.WindowActions
+	CiteFile     func(relPath string)
+	CopyText     func(text string)
+	OpenExternal func(url string)
+}
+
+type gitFileEntry struct {
+	loading bool
+	errText string
+	resp    *gateway.GitFileDiffResponse
+	diff    *editor.DiffState
+	diffSig string
+}
+
+type State struct {
+	Open       *ui.Signal[bool]
+	Fullscreen *ui.Signal[bool]
+	ActiveTab  *ui.Signal[Tab]
+	Width      *ui.Signal[float32]
+	TreeOpen   *ui.Signal[bool]
+	TreeWidth  *ui.Signal[float32]
+	Cwd        *ui.Signal[string]
+
+	ScopeMenuOpen  *ui.Signal[bool]
+	MoreMenuOpen   *ui.Signal[bool]
+	SearchFocusRev *ui.Signal[uint64]
+
+	GitDiff         *ui.Signal[*gateway.GitDiff]
+	GitLoading      *ui.Signal[bool]
+	GitBase         *ui.Signal[string]
+	GitCommit       *ui.Signal[string]
+	GitCommits      *ui.Signal[[]gateway.GitCommit]
+	GitCommitsTotal *ui.Signal[int]
+	GitRefs         *ui.Signal[[]string]
+	CommitsOpen     *ui.Signal[bool]
+	GitDiffSplit    *ui.Signal[bool]
+	GitSearchOpen   *ui.Signal[bool]
+	GitSearchQuery  *ui.Signal[string]
+	GitSelectedPath *ui.Signal[string]
+	GitExpanded     *ui.Signal[*ui.Set[string]]
+	GitTreeExpanded *ui.Signal[*ui.Set[string]]
+	GitFileCacheRev *ui.Signal[uint64]
+
+	FileFilter        *ui.Signal[string]
+	FileTreeRev       *ui.Signal[uint64]
+	FileTreeExpanded  *ui.Signal[*ui.Set[string]]
+	FileSelectedPath  *ui.Signal[string]
+	FileContent       *ui.Signal[*gateway.FileTextResponse]
+	FileLoading       *ui.Signal[bool]
+	FileError         *ui.Signal[string]
+	FileMdSource      *ui.Signal[bool]
+	FileHighlightLine *ui.Signal[int]
+	FileFilterEntries *ui.Signal[[]gateway.FileSearchEntry]
+	SearchMatches     *ui.Signal[[]gateway.ContentSearchMatch]
+	SearchTruncated   *ui.Signal[bool]
+	SearchLoading     *ui.Signal[bool]
+
+	mu          sync.Mutex
+	gitFiles    map[string]*gitFileEntry
+	dirCache    map[string][]gateway.DirectoryEntry
+	dirLoading  map[string]bool
+	fileEd      *editor.State
+	fileEdSig   string
+	gitSeq      uint64
+	commitSeq   uint64
+	fileSeq     uint64
+	searchSeq   uint64
+	searchTimer *time.Timer
+}
+
+func NewState() *State {
+	return &State{
+		Open:              ui.NewSignal(false),
+		Fullscreen:        ui.NewSignal(false),
+		ActiveTab:         ui.NewSignal(TabGit),
+		Width:             ui.NewSignal(DefaultDrawerWidth),
+		TreeOpen:          ui.NewSignal(true),
+		TreeWidth:         ui.NewSignal(DefaultTreeWidth),
+		Cwd:               ui.NewSignal(""),
+		ScopeMenuOpen:     ui.NewSignal(false),
+		MoreMenuOpen:      ui.NewSignal(false),
+		SearchFocusRev:    ui.NewSignal(uint64(0)),
+		GitDiff:           ui.NewSignalFunc((*gateway.GitDiff)(nil), nil),
+		GitLoading:        ui.NewSignal(false),
+		GitBase:           ui.NewSignal(""),
+		GitCommit:         ui.NewSignal(""),
+		GitCommits:        ui.NewSignalFunc([]gateway.GitCommit(nil), nil),
+		GitCommitsTotal:   ui.NewSignal(0),
+		GitRefs:           ui.NewSignalFunc([]string(nil), nil),
+		CommitsOpen:       ui.NewSignal(true),
+		GitDiffSplit:      ui.NewSignal(false),
+		GitSearchOpen:     ui.NewSignal(false),
+		GitSearchQuery:    ui.NewSignal(""),
+		GitSelectedPath:   ui.NewSignal(""),
+		GitExpanded:       ui.NewSignalFunc(ui.NewSet[string](), nil),
+		GitTreeExpanded:   ui.NewSignalFunc(ui.NewSet[string](), nil),
+		GitFileCacheRev:   ui.NewSignal(uint64(0)),
+		FileFilter:        ui.NewSignal(""),
+		FileTreeRev:       ui.NewSignal(uint64(0)),
+		FileTreeExpanded:  ui.NewSignalFunc(ui.NewSet[string](), nil),
+		FileSelectedPath:  ui.NewSignal(""),
+		FileContent:       ui.NewSignalFunc((*gateway.FileTextResponse)(nil), nil),
+		FileLoading:       ui.NewSignal(false),
+		FileError:         ui.NewSignal(""),
+		FileMdSource:      ui.NewSignal(false),
+		FileHighlightLine: ui.NewSignal(0),
+		FileFilterEntries: ui.NewSignalFunc([]gateway.FileSearchEntry(nil), nil),
+		SearchMatches:     ui.NewSignalFunc([]gateway.ContentSearchMatch(nil), nil),
+		SearchTruncated:   ui.NewSignal(false),
+		SearchLoading:     ui.NewSignal(false),
+		gitFiles:          make(map[string]*gitFileEntry),
+		dirCache:          make(map[string][]gateway.DirectoryEntry),
+		dirLoading:        make(map[string]bool),
+	}
+}
+
+func (s *State) SyncWorkspace(hub *session.Hub, cwd string) {
+	cwd = strings.TrimSpace(cwd)
+	if cwd == s.Cwd.Peek() {
+		return
+	}
+	s.Cwd.Set(cwd)
+	s.GitBase.Set("")
+	s.GitCommit.Set("")
+	s.GitSelectedPath.Set("")
+	s.GitDiff.Set(nil)
+	s.GitCommits.Set(nil)
+	s.GitCommitsTotal.Set(0)
+	s.GitRefs.Set(nil)
+	s.GitExpanded.Set(ui.NewSet[string]())
+	s.GitTreeExpanded.Set(ui.NewSet[string]())
+	s.FileSelectedPath.Set("")
+	s.FileContent.Set(nil)
+	s.FileError.Set("")
+	s.FileHighlightLine.Set(0)
+	s.FileFilterEntries.Set(nil)
+	s.SearchMatches.Set(nil)
+	s.SearchTruncated.Set(false)
+	s.FileTreeExpanded.Set(ui.NewSet[string]())
+	s.mu.Lock()
+	clear(s.gitFiles)
+	clear(s.dirCache)
+	clear(s.dirLoading)
+	s.fileEd = nil
+	s.fileEdSig = ""
+	s.mu.Unlock()
+	s.GitFileCacheRev.Set(s.GitFileCacheRev.Peek() + 1)
+	s.FileTreeRev.Set(s.FileTreeRev.Peek() + 1)
+	if cwd == "" {
+		return
+	}
+	s.RefreshGitSummary(hub)
+	if s.Open.Peek() {
+		if s.ActiveTab.Peek() == TabGit {
+			s.LoadGitCommits(hub)
+		} else {
+			s.EnsureDirLoaded(hub, ".")
+		}
+	}
+}
+
+func (s *State) OpenGit(hub *session.Hub) {
+	if s.Open.Peek() && s.ActiveTab.Peek() == TabGit {
+		s.Close()
+		return
+	}
+	s.ActiveTab.Set(TabGit)
+	s.Open.Set(true)
+	s.RefreshGit(hub)
+}
+
+func (s *State) OpenFiles(hub *session.Hub) {
+	if s.Open.Peek() && s.ActiveTab.Peek() == TabFiles {
+		s.Close()
+		return
+	}
+	s.ActiveTab.Set(TabFiles)
+	s.Open.Set(true)
+	s.EnsureDirLoaded(hub, ".")
+}
+
+func (s *State) SwitchTab(hub *session.Hub, tab Tab) {
+	s.ActiveTab.Set(tab)
+	s.ScopeMenuOpen.Set(false)
+	s.MoreMenuOpen.Set(false)
+	if tab == TabGit {
+		s.RefreshGit(hub)
+	} else {
+		s.EnsureDirLoaded(hub, ".")
+	}
+}
+
+func (s *State) Close() {
+	s.Open.Set(false)
+	s.Fullscreen.Set(false)
+	s.ScopeMenuOpen.Set(false)
+	s.MoreMenuOpen.Set(false)
+}
+
+func (s *State) RefreshGit(hub *session.Hub) {
+	s.RefreshGitSummary(hub)
+	s.LoadGitCommits(hub)
+}
+
+func (s *State) RefreshGitSummary(hub *session.Hub) {
+	if hub == nil || hub.Client == nil {
+		return
+	}
+	cwd := s.Cwd.Peek()
+	if cwd == "" {
+		return
+	}
+	base := s.GitBase.Peek()
+	commit := s.GitCommit.Peek()
+	s.mu.Lock()
+	s.gitSeq++
+	seq := s.gitSeq
+	s.mu.Unlock()
+	s.GitLoading.Set(true)
+
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		defer cancel()
+		diff, err := hub.Client.GitDiffWithOptions(ctx, cwd, base, commit)
+		hub.RunUI(func() {
+			s.mu.Lock()
+			stale := seq != s.gitSeq || cwd != s.Cwd.Peek()
+			if !stale {
+				clear(s.gitFiles)
+			}
+			s.mu.Unlock()
+			if stale {
+				return
+			}
+			s.GitLoading.Set(false)
+			if err != nil {
+				s.GitDiff.Set(nil)
+				return
+			}
+			s.GitDiff.Set(diff)
+			s.GitFileCacheRev.Set(s.GitFileCacheRev.Peek() + 1)
+			if diff == nil {
+				return
+			}
+			s.seedGitTreeExpansion(diff.Files)
+			if len(diff.Files) > 0 && len(diff.Files) <= largeDiffThreshold {
+				first := diff.Files[0].Path
+				if s.GitSelectedPath.Peek() == "" {
+					s.GitSelectedPath.Set(first)
+				}
+				exp := s.GitExpanded.Peek()
+				if exp.Len() == 0 {
+					exp.Add(first)
+					s.LoadGitFileDiff(hub, first)
+				} else {
+					for _, f := range diff.Files {
+						if exp.PeekHas(f.Path) {
+							s.LoadGitFileDiff(hub, f.Path)
+						}
+					}
+				}
+			}
+		})
+	}()
+}
+
+func (s *State) seedGitTreeExpansion(files []gateway.GitDiffFile) {
+	roots := buildGitTree(files, "")
+	set := s.GitTreeExpanded.Peek()
+	var walk func([]*GitTreeNode)
+	walk = func(nodes []*GitTreeNode) {
+		for _, n := range nodes {
+			if n.IsDir {
+				set.Add(n.Key)
+				walk(n.Children)
+			}
+		}
+	}
+	walk(roots)
+}
+
+func (s *State) LoadGitCommits(hub *session.Hub) {
+	if hub == nil || hub.Client == nil {
+		return
+	}
+	cwd := s.Cwd.Peek()
+	if cwd == "" {
+		return
+	}
+	s.mu.Lock()
+	s.commitSeq++
+	seq := s.commitSeq
+	s.mu.Unlock()
+
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
+		defer cancel()
+		resp, err := hub.Client.GitCommits(ctx, cwd, 60)
+		hub.RunUI(func() {
+			s.mu.Lock()
+			stale := seq != s.commitSeq || cwd != s.Cwd.Peek()
+			s.mu.Unlock()
+			if stale || err != nil || resp == nil {
+				return
+			}
+			s.GitCommits.Set(resp.Commits)
+			s.GitCommitsTotal.Set(resp.Total)
+			s.GitRefs.Set(resp.Refs)
+		})
+	}()
+}
+
+func (s *State) SelectGitBase(hub *session.Hub, ref string) {
+	s.GitCommit.Set("")
+	s.GitBase.Set(ref)
+	s.GitExpanded.Set(ui.NewSet[string]())
+	s.GitSelectedPath.Set("")
+	s.ScopeMenuOpen.Set(false)
+	s.RefreshGitSummary(hub)
+}
+
+func (s *State) SelectGitCommit(hub *session.Hub, hash string) {
+	s.GitCommit.Set(hash)
+	s.GitExpanded.Set(ui.NewSet[string]())
+	s.GitSelectedPath.Set("")
+	s.ScopeMenuOpen.Set(false)
+	s.RefreshGitSummary(hub)
+}
+
+func (s *State) gitFileCacheKey(cwd, base, commit, relPath string) string {
+	return cwd + "\x00" + base + "\x00" + commit + "\x00" + relPath
+}
+
+func (s *State) ToggleGitFile(hub *session.Hub, relPath string) {
+	s.GitSelectedPath.Set(relPath)
+	exp := s.GitExpanded.Peek()
+	if exp.PeekHas(relPath) {
+		exp.Delete(relPath)
+		return
+	}
+	exp.Add(relPath)
+	s.LoadGitFileDiff(hub, relPath)
+}
+
+func (s *State) FocusAndExpandGitFile(hub *session.Hub, relPath string) {
+	s.ActiveTab.Set(TabGit)
+	s.Open.Set(true)
+	s.GitSelectedPath.Set(relPath)
+	s.GitExpanded.Peek().Add(relPath)
+	s.LoadGitFileDiff(hub, relPath)
+}
+
+func (s *State) ExpandAllGitFiles(hub *session.Hub) {
+	diff := s.GitDiff.Peek()
+	if diff == nil {
+		return
+	}
+	exp := s.GitExpanded.Peek()
+	limit := min(len(diff.Files), 30)
+	for i := 0; i < limit; i++ {
+		p := diff.Files[i].Path
+		exp.Add(p)
+		s.LoadGitFileDiff(hub, p)
+	}
+}
+
+func (s *State) CollapseAllGitFiles() {
+	s.GitExpanded.Set(ui.NewSet[string]())
+}
+
+func (s *State) LoadGitFileDiff(hub *session.Hub, relPath string) {
+	if hub == nil || hub.Client == nil || relPath == "" {
+		return
+	}
+	cwd := s.Cwd.Peek()
+	if cwd == "" {
+		return
+	}
+	base := s.GitBase.Peek()
+	commit := s.GitCommit.Peek()
+	key := s.gitFileCacheKey(cwd, base, commit, relPath)
+
+	s.mu.Lock()
+	if cur, ok := s.gitFiles[key]; ok && (cur.loading || cur.resp != nil) {
+		s.mu.Unlock()
+		return
+	}
+	s.gitFiles[key] = &gitFileEntry{loading: true}
+	s.mu.Unlock()
+	s.GitFileCacheRev.Set(s.GitFileCacheRev.Peek() + 1)
+
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		defer cancel()
+		resp, err := hub.Client.GitFileDiff(ctx, cwd, relPath, base, commit)
+		hub.RunUI(func() {
+			s.mu.Lock()
+			entry, ok := s.gitFiles[key]
+			if ok {
+				entry.loading = false
+				if err != nil {
+					entry.errText = err.Error()
+				} else {
+					entry.resp = resp
+				}
+			}
+			s.mu.Unlock()
+			s.GitFileCacheRev.Set(s.GitFileCacheRev.Peek() + 1)
+		})
+	}()
+}
+
+func (s *State) cachedGitDiffEntry(relPath string) *gitFileEntry {
+	key := s.gitFileCacheKey(s.Cwd.Peek(), s.GitBase.Peek(), s.GitCommit.Peek(), relPath)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.gitFiles[key]
+}
+
+func (s *State) diffStateFor(entry *gitFileEntry, relPath string, split bool, font editor.Font, edTheme *editor.Theme, dark bool) *editor.DiffState {
+	if entry == nil || entry.resp == nil || entry.resp.Binary || entry.resp.TooLarge {
+		return nil
+	}
+	layout := editor.DiffUnified
+	layoutKey := "U"
+	if split {
+		layout = editor.DiffSplit
+		layoutKey = "S"
+	}
+	darkKey := "0"
+	if dark {
+		darkKey = "1"
+	}
+	sig := relPath + "\x00" + layoutKey + "\x00" + darkKey + "\x00" + font.Family
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if entry.diff != nil && entry.diffSig == sig {
+		entry.diff.Font = font
+		entry.diff.Theme = edTheme
+		return entry.diff
+	}
+	oldBuf := editor.NewBuffer(entry.resp.OldContent)
+	newBuf := editor.NewBuffer(entry.resp.NewContent)
+	if lang := editor.LanguageFor(relPath); lang != nil {
+		oldBuf.SetLanguage(lang)
+		newBuf.SetLanguage(lang)
+	}
+	d := &editor.DiffState{
+		Old:        oldBuf,
+		New:        newBuf,
+		Layout:     layout,
+		Indicators: editor.DiffClassic,
+		FitContent: true,
+		Font:       font,
+		LineHeight: 1.45,
+		Theme:      edTheme,
+	}
+	entry.diff = d
+	entry.diffSig = sig
+	return d
+}

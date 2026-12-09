@@ -40,7 +40,9 @@ import type {
   FileSearchEntry,
   FileStatResponse,
   FileTextResponse,
+  GitCommitsResponse,
   GitDiff,
+  GitFileDiffResponse,
 } from "./workspace.js"
 
 /** 一个端点的声明：params 是路径参数，query 一律字符串，body 是 JSON 形状。 */
@@ -106,8 +108,16 @@ export interface PlatformHttpRoutes {
     response: { ready: boolean; skills: ComposerCommand[]; prompts: ComposerCommand[] }
   }
   "GET /api/v1/platform/git/diff": {
-    query: { cwd: string }
+    query: { cwd: string; base?: string; commit?: string }
     response: { diff: GitDiff | null }
+  }
+  "GET /api/v1/platform/git/commits": {
+    query: { cwd: string; limit?: string }
+    response: GitCommitsResponse
+  }
+  "GET /api/v1/platform/git/file": {
+    query: { cwd: string; path: string; base?: string; commit?: string }
+    response: GitFileDiffResponse
   }
   "POST /api/v1/platform/attachments/stage": {
     query: { batch: string; name: string; mimeType: string }

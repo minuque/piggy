@@ -232,10 +232,93 @@ func (c *WSGatewayClient) DiscardAttachments(ctx context.Context, batch string) 
 }
 
 func (c *WSGatewayClient) GitDiff(ctx context.Context, cwd string) (*GitDiff, error) {
+	return c.GitDiffWithOptions(ctx, cwd, "", "")
+}
+
+func (c *WSGatewayClient) GitDiffWithOptions(ctx context.Context, cwd, base, commit string) (*GitDiff, error) {
 	var resp GitDiffResponse
-	path := "/api/v1/platform/git/diff?cwd=" + url.QueryEscape(cwd)
+	q := url.Values{}
+	q.Set("cwd", cwd)
+	if base != "" {
+		q.Set("base", base)
+	}
+	if commit != "" {
+		q.Set("commit", commit)
+	}
+	path := "/api/v1/platform/git/diff?" + q.Encode()
 	if err := c.DoJSON(ctx, http.MethodGet, path, nil, &resp); err != nil {
 		return nil, err
 	}
 	return resp.Diff, nil
+}
+
+func (c *WSGatewayClient) GitCommits(ctx context.Context, cwd string, limit int) (*GitCommitsResponse, error) {
+	var resp GitCommitsResponse
+	q := url.Values{}
+	q.Set("cwd", cwd)
+	if limit > 0 {
+		q.Set("limit", fmt.Sprintf("%d", limit))
+	}
+	path := "/api/v1/platform/git/commits?" + q.Encode()
+	if err := c.DoJSON(ctx, http.MethodGet, path, nil, &resp); err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}
+
+func (c *WSGatewayClient) GitFileDiff(ctx context.Context, cwd, filePath, base, commit string) (*GitFileDiffResponse, error) {
+	var resp GitFileDiffResponse
+	q := url.Values{}
+	q.Set("cwd", cwd)
+	q.Set("path", filePath)
+	if base != "" {
+		q.Set("base", base)
+	}
+	if commit != "" {
+		q.Set("commit", commit)
+	}
+	path := "/api/v1/platform/git/file?" + q.Encode()
+	if err := c.DoJSON(ctx, http.MethodGet, path, nil, &resp); err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}
+
+func (c *WSGatewayClient) ListDirectory(ctx context.Context, cwd, relPath string) ([]DirectoryEntry, error) {
+	var resp DirectoryListResponse
+	q := url.Values{}
+	q.Set("cwd", cwd)
+	if relPath == "" {
+		relPath = "."
+	}
+	q.Set("path", relPath)
+	path := "/api/v1/platform/fs/list?" + q.Encode()
+	if err := c.DoJSON(ctx, http.MethodGet, path, nil, &resp); err != nil {
+		return nil, err
+	}
+	return resp.Entries, nil
+}
+
+func (c *WSGatewayClient) ReadFileText(ctx context.Context, cwd, relPath string) (*FileTextResponse, error) {
+	var resp FileTextResponse
+	q := url.Values{}
+	q.Set("cwd", cwd)
+	q.Set("path", relPath)
+	path := "/api/v1/platform/fs/text?" + q.Encode()
+	if err := c.DoJSON(ctx, http.MethodGet, path, nil, &resp); err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}
+
+func (c *WSGatewayClient) SearchContent(ctx context.Context, cwd, query string) (*ContentSearchResponse, error) {
+	var resp ContentSearchResponse
+	q := url.Values{}
+	q.Set("cwd", cwd)
+	q.Set("q", query)
+	path := "/api/v1/platform/fs/search?" + q.Encode()
+	if err := c.DoJSON(ctx, http.MethodGet, path, nil, &resp); err != nil {
+		return nil, err
+	}
+	return &resp, nil
 }

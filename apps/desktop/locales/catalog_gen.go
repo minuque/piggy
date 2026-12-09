@@ -6261,3 +6261,471 @@ func CommonDisabled() string {
 func (msgs Messages) CommonDisabled() string {
 	return Catalog.Format(msgs.locale, "commonDisabled", nil)
 }
+
+// WorkspaceGit says "Git"
+// in the language the app shows.
+func WorkspaceGit() string {
+	return i18n.Say(func(l string) string { return In(l).WorkspaceGit() })
+}
+
+// WorkspaceGit says "Git"
+// in the language of msgs.
+func (msgs Messages) WorkspaceGit() string {
+	return Catalog.Format(msgs.locale, "workspaceGit", nil)
+}
+
+// WorkspaceFiles says "Files"
+// in the language the app shows.
+func WorkspaceFiles() string {
+	return i18n.Say(func(l string) string { return In(l).WorkspaceFiles() })
+}
+
+// WorkspaceFiles says "Files"
+// in the language of msgs.
+func (msgs Messages) WorkspaceFiles() string {
+	return Catalog.Format(msgs.locale, "workspaceFiles", nil)
+}
+
+// WorkspaceToggleTree says "Toggle file tree"
+// in the language the app shows.
+func WorkspaceToggleTree() string {
+	return i18n.Say(func(l string) string { return In(l).WorkspaceToggleTree() })
+}
+
+// WorkspaceToggleTree says "Toggle file tree"
+// in the language of msgs.
+func (msgs Messages) WorkspaceToggleTree() string {
+	return Catalog.Format(msgs.locale, "workspaceToggleTree", nil)
+}
+
+// WorkspaceSearch says "Search"
+// in the language the app shows.
+func WorkspaceSearch() string {
+	return i18n.Say(func(l string) string { return In(l).WorkspaceSearch() })
+}
+
+// WorkspaceSearch says "Search"
+// in the language of msgs.
+func (msgs Messages) WorkspaceSearch() string {
+	return Catalog.Format(msgs.locale, "workspaceSearch", nil)
+}
+
+// WorkspaceMore says "More options"
+// in the language the app shows.
+func WorkspaceMore() string {
+	return i18n.Say(func(l string) string { return In(l).WorkspaceMore() })
+}
+
+// WorkspaceMore says "More options"
+// in the language of msgs.
+func (msgs Messages) WorkspaceMore() string {
+	return Catalog.Format(msgs.locale, "workspaceMore", nil)
+}
+
+// WorkspaceFullscreen says "Fullscreen"
+// in the language the app shows.
+func WorkspaceFullscreen() string {
+	return i18n.Say(func(l string) string { return In(l).WorkspaceFullscreen() })
+}
+
+// WorkspaceFullscreen says "Fullscreen"
+// in the language of msgs.
+func (msgs Messages) WorkspaceFullscreen() string {
+	return Catalog.Format(msgs.locale, "workspaceFullscreen", nil)
+}
+
+// WorkspaceExitFullscreen says "Exit fullscreen"
+// in the language the app shows.
+func WorkspaceExitFullscreen() string {
+	return i18n.Say(func(l string) string { return In(l).WorkspaceExitFullscreen() })
+}
+
+// WorkspaceExitFullscreen says "Exit fullscreen"
+// in the language of msgs.
+func (msgs Messages) WorkspaceExitFullscreen() string {
+	return Catalog.Format(msgs.locale, "workspaceExitFullscreen", nil)
+}
+
+// WorkspaceResize says "Resize workspace panel"
+// in the language the app shows.
+func WorkspaceResize() string {
+	return i18n.Say(func(l string) string { return In(l).WorkspaceResize() })
+}
+
+// WorkspaceResize says "Resize workspace panel"
+// in the language of msgs.
+func (msgs Messages) WorkspaceResize() string {
+	return Catalog.Format(msgs.locale, "workspaceResize", nil)
+}
+
+// WorkspaceSwitchToFiles says "Files"
+// in the language the app shows.
+func WorkspaceSwitchToFiles() string {
+	return i18n.Say(func(l string) string { return In(l).WorkspaceSwitchToFiles() })
+}
+
+// WorkspaceSwitchToFiles says "Files"
+// in the language of msgs.
+func (msgs Messages) WorkspaceSwitchToFiles() string {
+	return Catalog.Format(msgs.locale, "workspaceSwitchToFiles", nil)
+}
+
+// WorkspaceSwitchToGit says "Git"
+// in the language the app shows.
+func WorkspaceSwitchToGit() string {
+	return i18n.Say(func(l string) string { return In(l).WorkspaceSwitchToGit() })
+}
+
+// WorkspaceSwitchToGit says "Git"
+// in the language of msgs.
+func (msgs Messages) WorkspaceSwitchToGit() string {
+	return Catalog.Format(msgs.locale, "workspaceSwitchToGit", nil)
+}
+
+// WorkspaceAllChanges says "All changes"
+// in the language the app shows.
+func WorkspaceAllChanges() string {
+	return i18n.Say(func(l string) string { return In(l).WorkspaceAllChanges() })
+}
+
+// WorkspaceAllChanges says "All changes"
+// in the language of msgs.
+func (msgs Messages) WorkspaceAllChanges() string {
+	return Catalog.Format(msgs.locale, "workspaceAllChanges", nil)
+}
+
+// WorkspaceWorkingTree says "{ref} → working tree"
+// in the language the app shows.
+func WorkspaceWorkingTree(ref string) string {
+	return i18n.Say(func(l string) string { return In(l).WorkspaceWorkingTree(ref) })
+}
+
+// WorkspaceWorkingTree says "{ref} → working tree"
+// in the language of msgs.
+func (msgs Messages) WorkspaceWorkingTree(ref string) string {
+	return Catalog.Format(msgs.locale, "workspaceWorkingTree", map[string]any{"ref": ref})
+}
+
+// WorkspaceVsRef says "vs {ref}"
+// in the language the app shows.
+func WorkspaceVsRef(ref string) string {
+	return i18n.Say(func(l string) string { return In(l).WorkspaceVsRef(ref) })
+}
+
+// WorkspaceVsRef says "vs {ref}"
+// in the language of msgs.
+func (msgs Messages) WorkspaceVsRef(ref string) string {
+	return Catalog.Format(msgs.locale, "workspaceVsRef", map[string]any{"ref": ref})
+}
+
+// WorkspaceCompareAgainst says "Compare against"
+// in the language the app shows.
+func WorkspaceCompareAgainst() string {
+	return i18n.Say(func(l string) string { return In(l).WorkspaceCompareAgainst() })
+}
+
+// WorkspaceCompareAgainst says "Compare against"
+// in the language of msgs.
+func (msgs Messages) WorkspaceCompareAgainst() string {
+	return Catalog.Format(msgs.locale, "workspaceCompareAgainst", nil)
+}
+
+// WorkspaceCommits says "Commits"
+// in the language the app shows.
+func WorkspaceCommits() string {
+	return i18n.Say(func(l string) string { return In(l).WorkspaceCommits() })
+}
+
+// WorkspaceCommits says "Commits"
+// in the language of msgs.
+func (msgs Messages) WorkspaceCommits() string {
+	return Catalog.Format(msgs.locale, "workspaceCommits", nil)
+}
+
+// WorkspaceSplitDiff says "Side-by-side diff"
+// in the language the app shows.
+func WorkspaceSplitDiff() string {
+	return i18n.Say(func(l string) string { return In(l).WorkspaceSplitDiff() })
+}
+
+// WorkspaceSplitDiff says "Side-by-side diff"
+// in the language of msgs.
+func (msgs Messages) WorkspaceSplitDiff() string {
+	return Catalog.Format(msgs.locale, "workspaceSplitDiff", nil)
+}
+
+// WorkspaceUnifiedDiff says "Unified diff"
+// in the language the app shows.
+func WorkspaceUnifiedDiff() string {
+	return i18n.Say(func(l string) string { return In(l).WorkspaceUnifiedDiff() })
+}
+
+// WorkspaceUnifiedDiff says "Unified diff"
+// in the language of msgs.
+func (msgs Messages) WorkspaceUnifiedDiff() string {
+	return Catalog.Format(msgs.locale, "workspaceUnifiedDiff", nil)
+}
+
+// WorkspaceExpandAll says "Expand all files"
+// in the language the app shows.
+func WorkspaceExpandAll() string {
+	return i18n.Say(func(l string) string { return In(l).WorkspaceExpandAll() })
+}
+
+// WorkspaceExpandAll says "Expand all files"
+// in the language of msgs.
+func (msgs Messages) WorkspaceExpandAll() string {
+	return Catalog.Format(msgs.locale, "workspaceExpandAll", nil)
+}
+
+// WorkspaceCollapseAll says "Collapse all files"
+// in the language the app shows.
+func WorkspaceCollapseAll() string {
+	return i18n.Say(func(l string) string { return In(l).WorkspaceCollapseAll() })
+}
+
+// WorkspaceCollapseAll says "Collapse all files"
+// in the language of msgs.
+func (msgs Messages) WorkspaceCollapseAll() string {
+	return Catalog.Format(msgs.locale, "workspaceCollapseAll", nil)
+}
+
+// WorkspaceDiffSearchPlaceholder says "Search changed files or paths…"
+// in the language the app shows.
+func WorkspaceDiffSearchPlaceholder() string {
+	return i18n.Say(func(l string) string { return In(l).WorkspaceDiffSearchPlaceholder() })
+}
+
+// WorkspaceDiffSearchPlaceholder says "Search changed files or paths…"
+// in the language of msgs.
+func (msgs Messages) WorkspaceDiffSearchPlaceholder() string {
+	return Catalog.Format(msgs.locale, "workspaceDiffSearchPlaceholder", nil)
+}
+
+// WorkspaceDiffEmpty says "No changes in this scope"
+// in the language the app shows.
+func WorkspaceDiffEmpty() string {
+	return i18n.Say(func(l string) string { return In(l).WorkspaceDiffEmpty() })
+}
+
+// WorkspaceDiffEmpty says "No changes in this scope"
+// in the language of msgs.
+func (msgs Messages) WorkspaceDiffEmpty() string {
+	return Catalog.Format(msgs.locale, "workspaceDiffEmpty", nil)
+}
+
+// WorkspaceDiffNotGit says "This folder is not a Git repository"
+// in the language the app shows.
+func WorkspaceDiffNotGit() string {
+	return i18n.Say(func(l string) string { return In(l).WorkspaceDiffNotGit() })
+}
+
+// WorkspaceDiffNotGit says "This folder is not a Git repository"
+// in the language of msgs.
+func (msgs Messages) WorkspaceDiffNotGit() string {
+	return Catalog.Format(msgs.locale, "workspaceDiffNotGit", nil)
+}
+
+// WorkspaceDiffCollapsedHint says "Large diff collapsed. Select a file to expand it."
+// in the language the app shows.
+func WorkspaceDiffCollapsedHint() string {
+	return i18n.Say(func(l string) string { return In(l).WorkspaceDiffCollapsedHint() })
+}
+
+// WorkspaceDiffCollapsedHint says "Large diff collapsed. Select a file to expand it."
+// in the language of msgs.
+func (msgs Messages) WorkspaceDiffCollapsedHint() string {
+	return Catalog.Format(msgs.locale, "workspaceDiffCollapsedHint", nil)
+}
+
+// WorkspaceDiffLoading says "Loading diff…"
+// in the language the app shows.
+func WorkspaceDiffLoading() string {
+	return i18n.Say(func(l string) string { return In(l).WorkspaceDiffLoading() })
+}
+
+// WorkspaceDiffLoading says "Loading diff…"
+// in the language of msgs.
+func (msgs Messages) WorkspaceDiffLoading() string {
+	return Catalog.Format(msgs.locale, "workspaceDiffLoading", nil)
+}
+
+// WorkspaceDiffBinary says "Binary file cannot be displayed as text"
+// in the language the app shows.
+func WorkspaceDiffBinary() string {
+	return i18n.Say(func(l string) string { return In(l).WorkspaceDiffBinary() })
+}
+
+// WorkspaceDiffBinary says "Binary file cannot be displayed as text"
+// in the language of msgs.
+func (msgs Messages) WorkspaceDiffBinary() string {
+	return Catalog.Format(msgs.locale, "workspaceDiffBinary", nil)
+}
+
+// WorkspaceDiffTooLarge says "File is too large to display inline"
+// in the language the app shows.
+func WorkspaceDiffTooLarge() string {
+	return i18n.Say(func(l string) string { return In(l).WorkspaceDiffTooLarge() })
+}
+
+// WorkspaceDiffTooLarge says "File is too large to display inline"
+// in the language of msgs.
+func (msgs Messages) WorkspaceDiffTooLarge() string {
+	return Catalog.Format(msgs.locale, "workspaceDiffTooLarge", nil)
+}
+
+// WorkspaceFileFilterPlaceholder says "Filter, or ? to search in files"
+// in the language the app shows.
+func WorkspaceFileFilterPlaceholder() string {
+	return i18n.Say(func(l string) string { return In(l).WorkspaceFileFilterPlaceholder() })
+}
+
+// WorkspaceFileFilterPlaceholder says "Filter, or ? to search in files"
+// in the language of msgs.
+func (msgs Messages) WorkspaceFileFilterPlaceholder() string {
+	return Catalog.Format(msgs.locale, "workspaceFileFilterPlaceholder", nil)
+}
+
+// WorkspaceFilesEmptyTitle says "Open files appear here"
+// in the language the app shows.
+func WorkspaceFilesEmptyTitle() string {
+	return i18n.Say(func(l string) string { return In(l).WorkspaceFilesEmptyTitle() })
+}
+
+// WorkspaceFilesEmptyTitle says "Open files appear here"
+// in the language of msgs.
+func (msgs Messages) WorkspaceFilesEmptyTitle() string {
+	return Catalog.Format(msgs.locale, "workspaceFilesEmptyTitle", nil)
+}
+
+// WorkspaceFilesEmptyDesc says "Pick a file in the tree, type ? to search text, or click a file path in the conversation."
+// in the language the app shows.
+func WorkspaceFilesEmptyDesc() string {
+	return i18n.Say(func(l string) string { return In(l).WorkspaceFilesEmptyDesc() })
+}
+
+// WorkspaceFilesEmptyDesc says "Pick a file in the tree, type ? to search text, or click a file path in the conversation."
+// in the language of msgs.
+func (msgs Messages) WorkspaceFilesEmptyDesc() string {
+	return Catalog.Format(msgs.locale, "workspaceFilesEmptyDesc", nil)
+}
+
+// WorkspaceFileReadOnly says "Read-only"
+// in the language the app shows.
+func WorkspaceFileReadOnly() string {
+	return i18n.Say(func(l string) string { return In(l).WorkspaceFileReadOnly() })
+}
+
+// WorkspaceFileReadOnly says "Read-only"
+// in the language of msgs.
+func (msgs Messages) WorkspaceFileReadOnly() string {
+	return Catalog.Format(msgs.locale, "workspaceFileReadOnly", nil)
+}
+
+// WorkspaceFileSource says "Source"
+// in the language the app shows.
+func WorkspaceFileSource() string {
+	return i18n.Say(func(l string) string { return In(l).WorkspaceFileSource() })
+}
+
+// WorkspaceFileSource says "Source"
+// in the language of msgs.
+func (msgs Messages) WorkspaceFileSource() string {
+	return Catalog.Format(msgs.locale, "workspaceFileSource", nil)
+}
+
+// WorkspaceFilePreview says "Preview"
+// in the language the app shows.
+func WorkspaceFilePreview() string {
+	return i18n.Say(func(l string) string { return In(l).WorkspaceFilePreview() })
+}
+
+// WorkspaceFilePreview says "Preview"
+// in the language of msgs.
+func (msgs Messages) WorkspaceFilePreview() string {
+	return Catalog.Format(msgs.locale, "workspaceFilePreview", nil)
+}
+
+// WorkspaceFileCite says "Cite"
+// in the language the app shows.
+func WorkspaceFileCite() string {
+	return i18n.Say(func(l string) string { return In(l).WorkspaceFileCite() })
+}
+
+// WorkspaceFileCite says "Cite"
+// in the language of msgs.
+func (msgs Messages) WorkspaceFileCite() string {
+	return Catalog.Format(msgs.locale, "workspaceFileCite", nil)
+}
+
+// WorkspaceFileOpenInTree says "Open file"
+// in the language the app shows.
+func WorkspaceFileOpenInTree() string {
+	return i18n.Say(func(l string) string { return In(l).WorkspaceFileOpenInTree() })
+}
+
+// WorkspaceFileOpenInTree says "Open file"
+// in the language of msgs.
+func (msgs Messages) WorkspaceFileOpenInTree() string {
+	return Catalog.Format(msgs.locale, "workspaceFileOpenInTree", nil)
+}
+
+// WorkspaceSearchPrompt says "Type a query after ? to search file contents"
+// in the language the app shows.
+func WorkspaceSearchPrompt() string {
+	return i18n.Say(func(l string) string { return In(l).WorkspaceSearchPrompt() })
+}
+
+// WorkspaceSearchPrompt says "Type a query after ? to search file contents"
+// in the language of msgs.
+func (msgs Messages) WorkspaceSearchPrompt() string {
+	return Catalog.Format(msgs.locale, "workspaceSearchPrompt", nil)
+}
+
+// WorkspaceSearching says "Searching…"
+// in the language the app shows.
+func WorkspaceSearching() string {
+	return i18n.Say(func(l string) string { return In(l).WorkspaceSearching() })
+}
+
+// WorkspaceSearching says "Searching…"
+// in the language of msgs.
+func (msgs Messages) WorkspaceSearching() string {
+	return Catalog.Format(msgs.locale, "workspaceSearching", nil)
+}
+
+// WorkspaceSearchEmpty says "No matches found"
+// in the language the app shows.
+func WorkspaceSearchEmpty() string {
+	return i18n.Say(func(l string) string { return In(l).WorkspaceSearchEmpty() })
+}
+
+// WorkspaceSearchEmpty says "No matches found"
+// in the language of msgs.
+func (msgs Messages) WorkspaceSearchEmpty() string {
+	return Catalog.Format(msgs.locale, "workspaceSearchEmpty", nil)
+}
+
+// WorkspaceSearchTruncated says "Showing partial matches (truncated)"
+// in the language the app shows.
+func WorkspaceSearchTruncated() string {
+	return i18n.Say(func(l string) string { return In(l).WorkspaceSearchTruncated() })
+}
+
+// WorkspaceSearchTruncated says "Showing partial matches (truncated)"
+// in the language of msgs.
+func (msgs Messages) WorkspaceSearchTruncated() string {
+	return Catalog.Format(msgs.locale, "workspaceSearchTruncated", nil)
+}
+
+// WorkspaceNoWorkspace says "Select a session with a working directory"
+// in the language the app shows.
+func WorkspaceNoWorkspace() string {
+	return i18n.Say(func(l string) string { return In(l).WorkspaceNoWorkspace() })
+}
+
+// WorkspaceNoWorkspace says "Select a session with a working directory"
+// in the language of msgs.
+func (msgs Messages) WorkspaceNoWorkspace() string {
+	return Catalog.Format(msgs.locale, "workspaceNoWorkspace", nil)
+}

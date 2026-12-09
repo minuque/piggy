@@ -31,4 +31,9 @@ func (w *Workbench) handleGlobalShortcuts() {
 	ui.Shortcut(ui.Super, ui.KeyN, newSession)
 	ui.Shortcut(ui.Ctrl, ui.KeyB, toggleSidebar)
 	ui.Shortcut(ui.Super, ui.KeyB, toggleSidebar)
+	ui.Shortcut(0, ui.KeyEscape, func() {
+		if w.workspace != nil && w.workspace.Open.Peek() && w.workspace.Fullscreen.Peek() {
+			w.workspace.Fullscreen.Set(false)
+		}
+	})
 }
