@@ -46,22 +46,17 @@ func (w *Workbench) viewHeaderWorkspaceTriggers() {
 			return w.workspace.Open.Get() && w.workspace.ActiveTab.Get() == workspace.TabFiles
 		}
 
-		ui.Row().Style(style.Gap(4), style.Align(style.Center), style.NoShrink(true)).Children(func() {
+		ui.Row().Style(style.Gap(2), style.Align(style.Center), style.NoShrink(true)).Children(func() {
 			gitBtn := ui.ButtonBase().Key("header-workspace-git").Label(locales.WorkspaceGit()).Tooltip(locales.WorkspaceGit()).Style(
+				style.MinWidth(28),
 				style.Height(28),
-				style.Padding(0, 7),
+				style.Padding(5, 6),
 				style.Radius(7),
 				style.Gap(5),
 				style.Align(style.Center),
+				style.Justify(style.Center),
 				style.Cursor(style.CursorPointer),
 				style.NoShrink(true),
-				style.BorderWidth(1),
-				style.BorderColor(func() style.Color {
-					if gitActive() {
-						return style.Palette.Border
-					}
-					return style.Transparent
-				}),
 				style.Background(func() style.Color {
 					if gitActive() {
 						return theme.SelectedBg
@@ -78,7 +73,7 @@ func (w *Workbench) viewHeaderWorkspaceTriggers() {
 					if gitActive() {
 						col = style.Palette.Accent
 					}
-					theme.StaticIcon("git-compare", 14, col)
+					theme.StaticIcon("git-compare", 18, col)
 					diff := w.workspace.GitDiff.Get()
 					if diff == nil || len(diff.Files) == 0 {
 						return
@@ -96,21 +91,21 @@ func (w *Workbench) viewHeaderWorkspaceTriggers() {
 						if addTotal > 0 {
 							ui.Text("+"+strconv.Itoa(addTotal)).Style(
 								style.Font(w.themeState.MonoFont),
-								style.FontSize(11),
+								style.FontSize(11.5),
 								style.TextColor(style.Palette.Success),
 							)
 						}
 						if delTotal > 0 {
 							ui.Text("-"+strconv.Itoa(delTotal)).Style(
 								style.Font(w.themeState.MonoFont),
-								style.FontSize(11),
+								style.FontSize(11.5),
 								style.TextColor(theme.DangerSolid),
 							)
 						}
 					} else {
 						ui.Text(strconv.Itoa(len(diff.Files))).Style(
 							style.Font(w.themeState.MonoFont),
-							style.FontSize(11),
+							style.FontSize(11.5),
 							style.TextColor(style.Palette.TextMuted),
 						)
 					}
@@ -120,18 +115,12 @@ func (w *Workbench) viewHeaderWorkspaceTriggers() {
 			filesBtn := ui.ButtonBase().Key("header-workspace-files").Label(locales.WorkspaceFiles()).Tooltip(locales.WorkspaceFiles()).Style(
 				style.Width(28),
 				style.Height(28),
+				style.Padding(5),
 				style.Radius(7),
 				style.Align(style.Center),
 				style.Justify(style.Center),
 				style.Cursor(style.CursorPointer),
 				style.NoShrink(true),
-				style.BorderWidth(1),
-				style.BorderColor(func() style.Color {
-					if filesActive() {
-						return style.Palette.Border
-					}
-					return style.Transparent
-				}),
 				style.Background(func() style.Color {
 					if filesActive() {
 						return theme.SelectedBg
@@ -148,7 +137,7 @@ func (w *Workbench) viewHeaderWorkspaceTriggers() {
 					if filesActive() {
 						col = style.Palette.Accent
 					}
-					theme.StaticIcon("folder", 14, col)
+					theme.StaticIcon("folder", 18, col)
 				})
 			})
 		})

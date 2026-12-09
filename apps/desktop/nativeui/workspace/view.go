@@ -72,51 +72,49 @@ func viewHeader(ts *theme.ThemeState, st *State, hub *session.Hub, actions Actio
 
 		ui.Box().Style(style.Grow(1), style.MinWidth(0))
 
-		viewTabSwitchButton(ts, st, hub)
+		panelTools := func() {
+			viewTabSwitchButton(ts, st, hub)
 
-		viewHeaderIconBtn("ws-search-toggle", "search", locales.WorkspaceSearch, func() bool {
-			if st.ActiveTab.Get() == TabGit {
-				return st.GitSearchOpen.Get()
-			}
-			return st.FileFilter.Get() != ""
-		}, func() {
-			if st.ActiveTab.Peek() == TabGit {
-				next := !st.GitSearchOpen.Peek()
-				st.GitSearchOpen.Set(next)
-				if !next {
-					st.GitSearchQuery.Set("")
-				} else {
-					st.SearchFocusRev.Set(st.SearchFocusRev.Peek() + 1)
+			viewHeaderIconBtn("ws-search-toggle", "search", locales.WorkspaceSearch, func() bool {
+				if st.ActiveTab.Get() == TabGit {
+					return st.GitSearchOpen.Get()
 				}
-				return
-			}
-			st.TreeOpen.Set(true)
-			st.SearchFocusRev.Set(st.SearchFocusRev.Peek() + 1)
-		})
+				return st.FileFilter.Get() != ""
+			}, func() {
+				if st.ActiveTab.Peek() == TabGit {
+					next := !st.GitSearchOpen.Peek()
+					st.GitSearchOpen.Set(next)
+					if !next {
+						st.GitSearchQuery.Set("")
+					} else {
+						st.SearchFocusRev.Set(st.SearchFocusRev.Peek() + 1)
+					}
+					return
+				}
+				st.TreeOpen.Set(true)
+				st.SearchFocusRev.Set(st.SearchFocusRev.Peek() + 1)
+			})
 
-		viewMoreButton(ts, st, hub)
+			viewMoreButton(ts, st, hub)
 
-		viewHeaderIconBtn("ws-fullscreen-toggle", "maximize-2", func() string {
-			if st.Fullscreen.Get() {
-				return locales.WorkspaceExitFullscreen()
-			}
-			return locales.WorkspaceFullscreen()
-		}, st.Fullscreen.Get, func() {
-			st.Fullscreen.Set(!st.Fullscreen.Peek())
-		})
+			viewHeaderIconBtn("ws-fullscreen-toggle", "maximize-2", func() string {
+				if st.Fullscreen.Get() {
+					return locales.WorkspaceExitFullscreen()
+				}
+				return locales.WorkspaceFullscreen()
+			}, st.Fullscreen.Get, func() {
+				st.Fullscreen.Set(!st.Fullscreen.Peek())
+			})
 
-		viewHeaderIconBtn("ws-close", "x", locales.CommonClose, func() bool { return false }, func() {
-			st.Close()
-		})
+			viewHeaderIconBtn("ws-close", "x", locales.CommonClose, func() bool { return false }, func() {
+				st.Close()
+			})
+		}
 
 		if actions.Window != nil {
-			ui.Box().Style(
-				style.Width(1),
-				style.Height(16),
-				style.Background(style.Palette.Border),
-				style.NoShrink(true),
-			)
-			theme.WindowControls(actions.Window)
+			theme.WindowControlsWith(actions.Window, panelTools)
+		} else {
+			panelTools()
 		}
 	})
 }
@@ -125,18 +123,12 @@ func viewHeaderIconBtn(key, icon string, labelFn func() string, activeFn func() 
 	btn := ui.ButtonBase().Key(key).Label(labelFn).Tooltip(labelFn).Style(
 		style.Width(28),
 		style.Height(28),
+		style.Padding(5),
 		style.Radius(7),
 		style.Align(style.Center),
 		style.Justify(style.Center),
 		style.Cursor(style.CursorPointer),
 		style.NoShrink(true),
-		style.BorderWidth(1),
-		style.BorderColor(func() style.Color {
-			if activeFn() {
-				return style.Palette.Border
-			}
-			return style.Transparent
-		}),
 		style.Background(func() style.Color {
 			if activeFn() {
 				return theme.SelectedBg
@@ -155,7 +147,7 @@ func viewHeaderIconBtn(key, icon string, labelFn func() string, activeFn func() 
 			if key == "ws-fullscreen-toggle" && activeFn() {
 				ic = "minimize-2"
 			}
-			theme.StaticIcon(ic, 14, col)
+			theme.StaticIcon(ic, 18, col)
 		})
 	})
 	return btn
@@ -169,7 +161,7 @@ func viewTabSwitchButton(ts *theme.ThemeState, st *State, hub *session.Hub) {
 		return locales.WorkspaceSwitchToGit()
 	}
 	ui.ButtonBase().Key("ws-switch-tab").Label(labelFn).Style(
-		style.Height(26),
+		style.Height(28),
 		style.Padding(0, 8),
 		style.Radius(7),
 		style.Gap(5),
@@ -189,9 +181,9 @@ func viewTabSwitchButton(ts *theme.ThemeState, st *State, hub *session.Hub) {
 	}).Children(func() {
 		ui.Dynamic(func() {
 			if st.ActiveTab.Get() == TabGit {
-				theme.StaticIcon("folder", 12.5, style.Palette.TextMuted)
+				theme.StaticIcon("folder", 15, style.Palette.TextMuted)
 			} else {
-				theme.StaticIcon("git-compare", 12.5, style.Palette.TextMuted)
+				theme.StaticIcon("git-compare", 15, style.Palette.TextMuted)
 			}
 		})
 		ui.Text(labelFn).Style(

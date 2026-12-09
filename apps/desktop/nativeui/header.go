@@ -259,13 +259,10 @@ func (w *Workbench) viewHeader(slotW func() float32) {
 			ui.Text(w.metricsText).Style(style.FontSize(11), style.TextColor(style.Palette.TextMuted), style.MaxLines(1), style.NoShrink(true))
 		})
 
-		w.viewHeaderWorkspaceTriggers()
-
 		ui.Show(func() bool { return !w.workspace.Open.Get() }, func() {
-			ui.Show(func() bool { return w.headerCwdPath.Get() != "" && w.ownControls }, func() {
-				ui.Box().Style(style.Width(1), style.Height(16), style.Background(style.Palette.Border), style.NoShrink(true))
-			})
-			theme.WindowControls(w.window)
+			theme.WindowControlsWith(w.window, w.viewHeaderWorkspaceTriggers)
+		}, func() {
+			w.viewHeaderWorkspaceTriggers()
 		})
 	})
 }
