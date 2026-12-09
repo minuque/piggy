@@ -399,7 +399,7 @@
   "sidebarNewSessionIn": "New session in {project}",
   "sidebarProjectActions": "Project actions",
   "ageNow": "now",
-  "ageMinutes": "{count} min",
+  "ageMinutes": "{count}m",
   "@ageMinutes": {
     "placeholders": {
       "count": {
@@ -407,7 +407,7 @@
       }
     }
   },
-  "ageHours": "{count} h",
+  "ageHours": "{count}h",
   "@ageHours": {
     "placeholders": {
       "count": {
@@ -415,8 +415,24 @@
       }
     }
   },
-  "ageDays": "{count, plural, one {# day} other {# days}}",
+  "ageDays": "{count}d",
   "@ageDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ageWeeks": "{count}w",
+  "@ageWeeks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ageYears": "{count}y",
+  "@ageYears": {
     "placeholders": {
       "count": {
         "type": "int"

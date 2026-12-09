@@ -112,10 +112,10 @@ func sessionPaletteItems(st *State, hub *session.Hub, query string, detailSize f
 						theme.StaticIcon(ic, 13, col)
 					}
 				}
-				ui.Text(session.FormatRelativeTime(max(sess.UpdatedAt, sess.CreatedAt), now)).Style(
+				ui.Text(shortAge(max(sess.UpdatedAt, sess.CreatedAt), now)).Style(
 					style.FontSize(detailSize),
 					style.TextColor(style.Palette.TextMuted),
-					style.MinWidth(48),
+					style.MinWidth(28),
 					style.TextAlign(style.End),
 				)
 			},

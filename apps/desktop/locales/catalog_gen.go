@@ -3166,40 +3166,64 @@ func (msgs Messages) AgeNow() string {
 	return Catalog.Format(msgs.locale, "ageNow", nil)
 }
 
-// AgeMinutes says "{count} min"
+// AgeMinutes says "{count}m"
 // in the language the app shows.
 func AgeMinutes(count int) string {
 	return i18n.Say(func(l string) string { return In(l).AgeMinutes(count) })
 }
 
-// AgeMinutes says "{count} min"
+// AgeMinutes says "{count}m"
 // in the language of msgs.
 func (msgs Messages) AgeMinutes(count int) string {
 	return Catalog.Format(msgs.locale, "ageMinutes", map[string]any{"count": count})
 }
 
-// AgeHours says "{count} h"
+// AgeHours says "{count}h"
 // in the language the app shows.
 func AgeHours(count int) string {
 	return i18n.Say(func(l string) string { return In(l).AgeHours(count) })
 }
 
-// AgeHours says "{count} h"
+// AgeHours says "{count}h"
 // in the language of msgs.
 func (msgs Messages) AgeHours(count int) string {
 	return Catalog.Format(msgs.locale, "ageHours", map[string]any{"count": count})
 }
 
-// AgeDays says "{count, plural, one {# day} other {# days}}"
+// AgeDays says "{count}d"
 // in the language the app shows.
 func AgeDays(count int) string {
 	return i18n.Say(func(l string) string { return In(l).AgeDays(count) })
 }
 
-// AgeDays says "{count, plural, one {# day} other {# days}}"
+// AgeDays says "{count}d"
 // in the language of msgs.
 func (msgs Messages) AgeDays(count int) string {
 	return Catalog.Format(msgs.locale, "ageDays", map[string]any{"count": count})
+}
+
+// AgeWeeks says "{count}w"
+// in the language the app shows.
+func AgeWeeks(count int) string {
+	return i18n.Say(func(l string) string { return In(l).AgeWeeks(count) })
+}
+
+// AgeWeeks says "{count}w"
+// in the language of msgs.
+func (msgs Messages) AgeWeeks(count int) string {
+	return Catalog.Format(msgs.locale, "ageWeeks", map[string]any{"count": count})
+}
+
+// AgeYears says "{count}y"
+// in the language the app shows.
+func AgeYears(count int) string {
+	return i18n.Say(func(l string) string { return In(l).AgeYears(count) })
+}
+
+// AgeYears says "{count}y"
+// in the language of msgs.
+func (msgs Messages) AgeYears(count int) string {
+	return Catalog.Format(msgs.locale, "ageYears", map[string]any{"count": count})
 }
 
 // SidebarPin says "Pin"

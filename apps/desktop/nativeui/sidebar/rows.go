@@ -77,10 +77,10 @@ func shortAge(tsMs int64, now time.Time) string {
 		return locales.AgeHours(int(d.Hours()))
 	case d < 7*24*time.Hour:
 		return locales.AgeDays(int(d.Hours() / 24))
-	case at.Year() == now.Year():
-		return at.Format("01-02")
+	case d < 365*24*time.Hour:
+		return locales.AgeWeeks(int(d.Hours() / (24 * 7)))
 	default:
-		return at.Format("2006-01-02")
+		return locales.AgeYears(int(d.Hours() / (24 * 365)))
 	}
 }
 
