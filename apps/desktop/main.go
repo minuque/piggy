@@ -337,6 +337,7 @@ func (a *AppController) createNativeWindow(origin, token string) *nativeui.Workb
 		TitleBarStyle:        titleBarStyle,
 		HideWindowButtons:    runtime.GOOS != "darwin",
 		TrafficLightPosition: trafficLight,
+		Hidden:               startHidden,
 		Content:              ui.View(wb.View),
 	})
 	if !mygo.App.IsPackaged() && len(appIconPNG) > 0 {
