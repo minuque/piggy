@@ -161,7 +161,7 @@ func viewModelGroupsList(ts *theme.ThemeState, st *State, hub *session.Hub) {
 				}
 				if len(favs) > 0 {
 					ui.Row().Style(s.Width(s.Fill), s.Padding(4, 10, 2, 10), s.Gap(6), s.Align(s.Center)).Children(func() {
-						theme.Glyph("star", 12, s.Palette.Accent)
+						theme.Glyph("star", 12, theme.WarningSolid)
 						ui.Text(locales.ModelFavorites()).Style(s.FontSize(11.5), s.FontWeight(600), s.TextColor(s.Palette.TextMuted))
 					})
 					for _, m := range favs {
@@ -220,10 +220,14 @@ func viewModelRow(ts *theme.ThemeState, st *State, hub *session.Hub, prefix stri
 			hub.SetModel(gateway.ModelRef{Provider: m.Provider, ID: m.ID})
 		})
 
+		if active {
+			theme.Glyph("check", 15, s.Palette.Text)
+		}
+
 		favCol := s.Palette.TextMuted.Alpha(0.55)
 		favLabel := locales.ModelFavorite()
 		if fav {
-			favCol = s.Palette.Accent
+			favCol = theme.WarningSolid
 			favLabel = locales.ModelUnfavorite()
 		}
 		favBtn := ui.ButtonBase().Key("fav:"+prefix+keyID).Label(favLabel).Tooltip(favLabel).
@@ -242,10 +246,6 @@ func viewModelRow(ts *theme.ThemeState, st *State, hub *session.Hub, prefix stri
 		favBtn.OnClick(func() {
 			hub.ToggleFavoriteModel(m.Provider, m.ID)
 		})
-
-		if active {
-			theme.Glyph("check", 15, s.Palette.Text)
-		}
 	})
 }
 
