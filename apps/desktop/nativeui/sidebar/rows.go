@@ -437,7 +437,7 @@ func viewInboxSessionCard(st *State, hub *session.Hub, act Actions, item RowItem
 	attrs := []style.Attr{
 		style.Width(style.Fill),
 		style.Height(52),
-		style.Padding(5, 9),
+		style.Padding(5, 6, 5, 8),
 		style.Gap(2),
 		style.Justify(style.Center),
 		style.Radius(8),

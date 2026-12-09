@@ -29,7 +29,7 @@ func shelfPanelMotion() style.Attr {
 func viewShelves(st *State, hub *session.Hub, act Actions) {
 	ui.Column().Style(
 		style.Width(style.Fill),
-		style.Padding(6, 10),
+		style.Padding(6, 8),
 		style.Gap(4),
 		style.BorderColor(theme.BorderSubtle),
 		style.BorderWidth(1, 0, 0, 0),
@@ -55,7 +55,7 @@ func viewShelves(st *State, hub *session.Hub, act Actions) {
 			ui.Dynamic(func() {
 				settled := st.SettledSig.Get()
 				if len(settled) == 0 {
-					ui.Text(locales.SidebarNoSettled()).Style(style.FontSize(11.5), style.TextColor(style.Palette.TextMuted), style.Padding(4, 2))
+					ui.Text(locales.SidebarNoSettled()).Style(style.FontSize(11.5), style.TextColor(style.Palette.TextMuted), style.Padding(4, 8))
 					return
 				}
 				limit := min(len(settled), st.ArchivedLimit.Get())
@@ -69,7 +69,7 @@ func viewShelves(st *State, hub *session.Hub, act Actions) {
 							more := ui.ButtonBase().Key("archived-load-more").Label(locales.SidebarShowMore(rem)).Style(
 								style.Width(style.Fill),
 								style.Height(28),
-								style.Padding(0, 6, 0, 27),
+								style.Padding(0, 6, 0, 29),
 								style.Justify(style.Start),
 								style.Align(style.Center),
 								style.Cursor(style.CursorPointer),
@@ -97,7 +97,7 @@ func shelfSummaryTrigger(tr ui.Element, key, label string, countFn func() int, e
 		return fmt.Sprintf("%s (%d)", label, countFn())
 	}).Style(
 		style.Width(style.Fill),
-		style.Padding(3, 4, 3, 2),
+		style.Padding(3, 6, 3, 8),
 		style.Gap(6),
 		style.Align(style.Center),
 		style.Cursor(style.CursorPointer),
@@ -131,7 +131,7 @@ func viewWorkingShelfRow(st *State, hub *session.Hub, act Actions, item RowItem)
 	card := ui.Column().Key("work-item:"+s.ID).Style(
 		style.Width(style.Fill),
 		style.Height(50),
-		style.Padding(5, 8),
+		style.Padding(5, 6, 5, 8),
 		style.Gap(2),
 		style.Justify(style.Center),
 		style.Radius(7),
@@ -189,7 +189,7 @@ func viewArchivedShelfRow(st *State, hub *session.Hub, act Actions, s gateway.Se
 	row := ui.Row().Key("shelf-item:"+s.ID).Style(
 		style.Width(style.Fill),
 		style.Height(30),
-		style.Padding(0, 6, 0, 6),
+		style.Padding(0, 6, 0, 8),
 		style.Radius(7),
 		style.Gap(7),
 		style.Align(style.Center),
