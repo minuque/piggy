@@ -103,6 +103,7 @@ export async function runSidebarScenario(binPath) {
         await app.waitForText("主工作会话")
         await app.pressKey("scope-filter")
 
+        await app.hoverText("设计评审")
         await app.pressKey(`settle:${s2.id}`)
         await app.waitForText("已归档 (1)")
         await app.pressKey("shelf-archived")

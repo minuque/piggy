@@ -230,6 +230,13 @@ export function createDriver(call, windowId) {
     await call("input", { window: windowId, events: [{ type: "click", x, y, button }] })
   }
 
+  const hoverText = async (match) => {
+    const node = await findNodeByText(match)
+    const x = node.bounds.x + node.bounds.width / 2
+    const y = node.bounds.y + node.bounds.height / 2
+    await call("input", { window: windowId, events: [{ type: "pointerMove", x, y }] })
+  }
+
   const clickLastText = async (match, button = "left") => {
     await findNodeByText(match)
     const nodes = await getNodes()
@@ -307,6 +314,7 @@ export function createDriver(call, windowId) {
     pressText,
     clickText,
     clickLastText,
+    hoverText,
     focusText,
     type,
     key,

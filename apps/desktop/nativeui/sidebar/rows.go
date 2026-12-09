@@ -410,7 +410,7 @@ func viewFolderSessionRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 			})
 			return
 		}
-		showArchive := func() bool { return isActive() || hovered.Get() }
+		showArchive := hovered.Get
 		ui.Show(showArchive, func() {
 			borderlessAction("check", locales.SidebarSettleShort(), "settle:"+s.ID, func() {
 				hub.ToggleArchiveSession(s.ID)
@@ -550,7 +550,7 @@ func viewInboxStateSlot(st *State, hub *session.Hub, item RowItem, hovered *ui.S
 		})
 		return
 	}
-	showArchive := func() bool { return isActive() || hovered.Get() }
+	showArchive := hovered.Get
 	ui.Show(showArchive, func() {
 		borderlessAction("check", locales.SidebarSettleShort(), "settle:"+s.ID, func() {
 			hub.ToggleArchiveSession(s.ID)
