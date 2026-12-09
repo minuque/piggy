@@ -35,7 +35,7 @@ const DEFAULT_BODY = {
   codeSize: 13,
   contrast: 100,
   locale: "zh-CN",
-  chatWidth: 60,
+  chatMaxWidth: 768,
   notify: true,
   notifyInput: true,
   notifyError: true,
@@ -257,7 +257,7 @@ describe("preferences 接口", () => {
         .status,
     ).toBe(400)
     expect(
-      (await request(base, "/api/v1/platform/preferences", "PATCH", { chatWidth: 35 })).status,
+      (await request(base, "/api/v1/platform/preferences", "PATCH", { chatMaxWidth: 700 })).status,
     ).toBe(400)
     expect(
       (await request(base, "/api/v1/platform/preferences", "PATCH", { contrast: 42 })).status,
@@ -321,10 +321,10 @@ describe("preferences 同步", () => {
     const first = await connect(port)
     const second = await connect(port)
 
-    await patchPreferences(base, { chatWidth: 70 })
+    await patchPreferences(base, { chatMaxWidth: 1024 })
 
-    expect(preferencesOf(await first.next(isPreferenceEvent)).chatWidth).toBe(70)
-    expect(preferencesOf(await second.next(isPreferenceEvent)).chatWidth).toBe(70)
+    expect(preferencesOf(await first.next(isPreferenceEvent)).chatMaxWidth).toBe(1024)
+    expect(preferencesOf(await second.next(isPreferenceEvent)).chatMaxWidth).toBe(1024)
     first.close()
     second.close()
   })

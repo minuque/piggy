@@ -5050,16 +5050,28 @@ func (msgs Messages) AppearanceChatWidth() string {
 	return Catalog.Format(msgs.locale, "appearanceChatWidth", nil)
 }
 
-// AppearanceChatWidthDesc says "How much of the main pane the conversation and input area use"
+// AppearanceChatWidthDesc says "Maximum width of the conversation and input area; they shrink when the main pane is narrower"
 // in the language the app shows.
 func AppearanceChatWidthDesc() string {
 	return i18n.Say(func(l string) string { return In(l).AppearanceChatWidthDesc() })
 }
 
-// AppearanceChatWidthDesc says "How much of the main pane the conversation and input area use"
+// AppearanceChatWidthDesc says "Maximum width of the conversation and input area; they shrink when the main pane is narrower"
 // in the language of msgs.
 func (msgs Messages) AppearanceChatWidthDesc() string {
 	return Catalog.Format(msgs.locale, "appearanceChatWidthDesc", nil)
+}
+
+// AppearanceChatWidthUnlimited says "No limit"
+// in the language the app shows.
+func AppearanceChatWidthUnlimited() string {
+	return i18n.Say(func(l string) string { return In(l).AppearanceChatWidthUnlimited() })
+}
+
+// AppearanceChatWidthUnlimited says "No limit"
+// in the language of msgs.
+func (msgs Messages) AppearanceChatWidthUnlimited() string {
+	return Catalog.Format(msgs.locale, "appearanceChatWidthUnlimited", nil)
 }
 
 // AppearanceSidebarMode says "Sidebar layout"

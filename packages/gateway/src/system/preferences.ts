@@ -39,12 +39,7 @@ const CODE_THEMES = [
 ] as const
 const LOCALES = ["en", "zh-CN"] as const
 const SIDEBAR_MODES = ["folders", "inbox"] as const
-const LEGACY_CHAT_WIDTHS: Record<string, number> = {
-  comfortable: 50,
-  wide: 70,
-  full: 100,
-}
-export const CHAT_WIDTHS = Array.from({ length: 13 }, (_, index) => 40 + index * 5)
+export const CHAT_MAX_WIDTHS = [0, ...Array.from({ length: 11 }, (_, index) => 640 + index * 64)]
 export const UI_SIZES = [12, 13, 14, 15, 16] as const
 export const MARKDOWN_SIZES = [12, 13, 14, 15, 16, 17, 18, 19, 20] as const
 export const MARKDOWN_LINE_HEIGHTS = [1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2] as const
@@ -64,7 +59,7 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   codeSize: 13,
   contrast: 100,
   locale: "zh-CN",
-  chatWidth: 60,
+  chatMaxWidth: 768,
   notify: true,
   notifyInput: true,
   notifyError: true,
@@ -151,13 +146,6 @@ function normalizeLineHeight(value: unknown): number | undefined {
   return MARKDOWN_LINE_HEIGHTS.find((item) => item === rounded)
 }
 
-function normalizeChatWidth(value: unknown): number {
-  if (typeof value === "number" && CHAT_WIDTHS.includes(value)) return value
-  if (typeof value === "string" && Object.hasOwn(LEGACY_CHAT_WIDTHS, value))
-    return LEGACY_CHAT_WIDTHS[value] as number
-  return DEFAULT_PREFERENCES.chatWidth
-}
-
 function normalizePreferences(raw: Record<string, unknown>): UserPreferences {
   const uiSize = UI_SIZES.find((size) => size === raw.uiSize)
   const markdownSize = MARKDOWN_SIZES.find((size) => size === raw.markdownSize)
@@ -177,7 +165,9 @@ function normalizePreferences(raw: Record<string, unknown>): UserPreferences {
     codeSize: codeSize ?? DEFAULT_PREFERENCES.codeSize,
     contrast: contrast ?? DEFAULT_PREFERENCES.contrast,
     locale: oneOf(raw.locale, LOCALES, DEFAULT_PREFERENCES.locale),
-    chatWidth: normalizeChatWidth(raw.chatWidth),
+    chatMaxWidth:
+      CHAT_MAX_WIDTHS.find((width) => width === raw.chatMaxWidth) ??
+      DEFAULT_PREFERENCES.chatMaxWidth,
     notify: flag(raw.notify, DEFAULT_PREFERENCES.notify),
     notifyInput: flag(raw.notifyInput, DEFAULT_PREFERENCES.notifyInput),
     notifyError: flag(raw.notifyError, DEFAULT_PREFERENCES.notifyError),
@@ -254,11 +244,11 @@ function pickPatch(input: Record<string, unknown>): UserPreferencesPatch {
 
   if (patchEntry(input, "locale")) patch.locale = requiredOneOf("locale", input.locale, LOCALES)
 
-  if (patchEntry(input, "chatWidth")) {
-    const width = CHAT_WIDTHS.find((item) => item === input.chatWidth)
+  if (patchEntry(input, "chatMaxWidth")) {
+    const width = CHAT_MAX_WIDTHS.find((item) => item === input.chatMaxWidth)
 
-    if (width === undefined) throw new PreferencesError("chatWidth 取值不合法")
-    patch.chatWidth = width
+    if (width === undefined) throw new PreferencesError("chatMaxWidth 取值不合法")
+    patch.chatMaxWidth = width
   }
 
   if (patchEntry(input, "notify")) patch.notify = requiredFlag("notify", input.notify)

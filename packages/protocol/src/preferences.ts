@@ -29,7 +29,7 @@ export type UserCodeTheme =
 
 export type UserLocale = "en" | "zh-CN"
 
-export type UserChatWidth = number
+export type UserChatMaxWidth = number
 
 export type UserSidebarMode = "folders" | "inbox"
 
@@ -53,7 +53,7 @@ export interface UserPreferences {
   codeSize: number
   contrast: number
   locale: UserLocale
-  chatWidth: UserChatWidth
+  chatMaxWidth: UserChatMaxWidth
   notify: boolean
   notifyInput: boolean
   notifyError: boolean

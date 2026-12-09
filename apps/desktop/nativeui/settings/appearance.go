@@ -34,7 +34,7 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 	modeIdx := ui.NewSignal(max(0, slices.Index(themeModeValues, st.Prefs.Theme)))
 	sidebarModeIdx := ui.NewSignal(max(0, slices.Index(sidebarModeValues, st.Prefs.SidebarMode)))
 	sidebarWorkingSig := ui.NewSignal(st.Prefs.SidebarWorkingShelf)
-	chatWidthSig := ui.NewSignal(float64(session.NormalizeChatWidth(st.Prefs.ChatWidth)))
+	chatWidthSig := ui.NewSignal(chatMaxWidthSlider(st.Prefs.ChatMaxWidth))
 	uiSizeSel := ui.NewSignal(fmt.Sprintf("%dpx", normalizeSize(st.Prefs.UISize, 12, 16, def.UISize)))
 	mdSizeSel := ui.NewSignal(fmt.Sprintf("%dpx", normalizeSize(st.Prefs.MarkdownSize, 12, 20, def.MarkdownSize)))
 	mdLHSel := ui.NewSignal(formatLineHeight(st.Prefs.MarkdownLineHeight))
@@ -48,7 +48,7 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 			sidebarModeIdx.Set(idx)
 		}
 		sidebarWorkingSig.Set(p.SidebarWorkingShelf)
-		chatWidthSig.Set(float64(session.NormalizeChatWidth(p.ChatWidth)))
+		chatWidthSig.Set(chatMaxWidthSlider(p.ChatMaxWidth))
 		uiSizeSel.Set(fmt.Sprintf("%dpx", normalizeSize(p.UISize, 12, 16, def.UISize)))
 		mdSizeSel.Set(fmt.Sprintf("%dpx", normalizeSize(p.MarkdownSize, 12, 20, def.MarkdownSize)))
 		mdLHSel.Set(formatLineHeight(p.MarkdownLineHeight))
@@ -74,31 +74,34 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 			})
 		},
 		func() {
-			commitChatWidth := func(pct int) {
-				pct = session.NormalizeChatWidth(pct)
-				chatWidthSig.Set(float64(pct))
-				if pct == st.Prefs.ChatWidth {
+			commitChatWidth := func(width int) {
+				width = session.NormalizeChatMaxWidth(width)
+				chatWidthSig.Set(chatMaxWidthSlider(width))
+				if width == st.Prefs.ChatMaxWidth {
 					return
 				}
-				st.Prefs.ChatWidth = pct
+				st.Prefs.ChatMaxWidth = width
 				st.PrefsSig.Set(st.Prefs)
-				hub.Prefs.ChatWidth = pct
+				hub.Prefs.ChatMaxWidth = width
 				if act.OnThemePref != nil {
 					act.OnThemePref()
 				}
-				st.PatchPreferences(hub, map[string]any{"chatWidth": pct})
+				st.PatchPreferences(hub, map[string]any{"chatMaxWidth": width})
 			}
 			rowWithReset("row-chat-width", locales.AppearanceChatWidth(), locales.AppearanceChatWidthDesc(),
-				func() bool { return session.NormalizeChatWidth(st.PrefsSig.Get().ChatWidth) != def.ChatWidth },
-				func() { commitChatWidth(def.ChatWidth) },
+				func() bool { return session.NormalizeChatMaxWidth(st.PrefsSig.Get().ChatMaxWidth) != def.ChatMaxWidth },
+				func() { commitChatWidth(def.ChatMaxWidth) },
 				func() {
 					ui.Row().Style(style.Gap(10), style.Align(style.Center)).Children(func() {
-						ui.StepSlider(chatWidthSig, 40, 100, 5).Key("pref-chat-width").Label(locales.AppearanceChatWidth()).Style(style.Width(172)).OnChange(func() {
-							commitChatWidth(int(math.Round(chatWidthSig.Peek())))
+						ui.StepSlider(chatWidthSig, session.ChatMaxWidthMin, session.ChatMaxWidthMax+session.ChatMaxWidthStep, session.ChatMaxWidthStep).Key("pref-chat-width").Label(locales.AppearanceChatWidth()).Style(style.Width(172)).OnChange(func() {
+							commitChatWidth(chatMaxWidthOfSlider(chatWidthSig.Peek()))
 						})
 						ui.Text(func() string {
-							return fmt.Sprintf("%d%%", int(math.Round(chatWidthSig.Get())))
-						}).Style(style.FontSize(12.5), style.TextColor(style.Palette.TextMuted), style.Width(38))
+							if w := chatMaxWidthOfSlider(chatWidthSig.Get()); w > 0 {
+								return fmt.Sprintf("%dpx", w)
+							}
+							return locales.AppearanceChatWidthUnlimited()
+						}).Style(style.FontSize(12.5), style.TextColor(style.Palette.TextMuted), style.Width(52))
 					})
 				},
 			)
@@ -502,4 +505,19 @@ func parseFloat(s string, fallback float64) float64 {
 		return fallback
 	}
 	return session.NormalizeMarkdownLineHeight(v)
+}
+
+func chatMaxWidthSlider(width int) float64 {
+	if width = session.NormalizeChatMaxWidth(width); width == 0 {
+		return session.ChatMaxWidthMax + session.ChatMaxWidthStep
+	}
+	return float64(width)
+}
+
+func chatMaxWidthOfSlider(v float64) int {
+	w := int(math.Round(v))
+	if w > session.ChatMaxWidthMax {
+		return 0
+	}
+	return w
 }

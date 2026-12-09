@@ -202,7 +202,7 @@ func (w *Workbench) syncThemePrefs() {
 		MarkdownLineHeight: p.MarkdownLineHeight,
 		CodeFont:           p.CodeFont,
 		CodeSize:           p.CodeSize,
-	}, session.ChatWidthPercent(p.ChatWidth))
+	}, float32(session.NormalizeChatMaxWidth(p.ChatMaxWidth)))
 }
 
 func (w *Workbench) syncHeader() {

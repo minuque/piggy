@@ -59,7 +59,7 @@ type ThemeState struct {
 	MarkdownLineHeight *ui.Signal[float32]
 	CodeFont           *ui.Signal[string]
 	CodeSize           *ui.Signal[float32]
-	ChatWidth          *ui.Signal[float32]
+	ChatMaxWidth       *ui.Signal[float32]
 }
 
 func NewThemeState() *ThemeState {
@@ -72,11 +72,11 @@ func NewThemeState() *ThemeState {
 		MarkdownLineHeight: ui.NewSignal(float32(1.5)),
 		CodeFont:           ui.NewSignal(""),
 		CodeSize:           ui.NewSignal(float32(13)),
-		ChatWidth:          ui.NewSignal(float32(60)),
+		ChatMaxWidth:       ui.NewSignal(float32(768)),
 	}
 }
 
-func (ts *ThemeState) Sync(override int, fp FontPrefs, chatWidthPct float32) {
+func (ts *ThemeState) Sync(override int, fp FontPrefs, chatMaxWidth float32) {
 	uiSize := float32(fp.UISize)
 	if uiSize < 12 || uiSize > 16 {
 		uiSize = 14
@@ -101,17 +101,14 @@ func (ts *ThemeState) Sync(override int, fp FontPrefs, chatWidthPct float32) {
 	ts.MarkdownLineHeight.Set(mdLH)
 	ts.CodeFont.Set(fp.CodeFont)
 	ts.CodeSize.Set(codeSize)
-	if chatWidthPct >= 40 && chatWidthPct <= 100 {
-		ts.ChatWidth.Set(chatWidthPct)
-	}
+	ts.ChatMaxWidth.Set(chatMaxWidth)
 }
 
 func (ts *ThemeState) ChatWidthLength() s.Length {
-	pct := ts.ChatWidth.Get()
-	if pct < 40 || pct > 100 {
-		pct = 60
+	if w := ts.ChatMaxWidth.Get(); w > 0 {
+		return s.Px(w)
 	}
-	return s.Percent(pct)
+	return s.Percent(100)
 }
 
 func (ts *ThemeState) BodyFont() string {

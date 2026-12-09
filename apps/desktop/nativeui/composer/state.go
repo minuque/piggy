@@ -256,7 +256,11 @@ func shouldUseMultiline(ts *theme.ThemeState, st *State, hub *session.Hub) bool 
 	uiFont := ""
 	uiSize := float32(14)
 	if ts != nil {
-		maxW = max(360, 1200*(ts.ChatWidth.Peek()/100))
+		if w := ts.ChatMaxWidth.Peek(); w > 0 {
+			maxW = w
+		} else {
+			maxW = 1200
+		}
 		uiFont = ts.UIFont.Peek()
 		uiSize = ts.UISize.Peek()
 	}

@@ -70,7 +70,7 @@ export type {
 export type { ModelChannels, ModelMetadata, ModelRef, ThinkingLevel } from "./model.js"
 
 export type {
-  UserChatWidth,
+  UserChatMaxWidth,
   UserCodeTheme,
   UserLocale,
   UserPalette,

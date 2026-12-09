@@ -18,7 +18,7 @@ func DefaultPreferences() gateway.UserPreferences {
 		MarkdownLineHeight:  1.5,
 		CodeSize:            13,
 		Locale:              "zh-CN",
-		ChatWidth:           60,
+		ChatMaxWidth:        768,
 		Notify:              true,
 		SidebarMode:         "folders",
 		SidebarWorkingShelf: true,
@@ -40,7 +40,7 @@ func NormalizePreferences(p gateway.UserPreferences) gateway.UserPreferences {
 	if p.CodeSize < 10 || p.CodeSize > 16 {
 		p.CodeSize = d.CodeSize
 	}
-	p.ChatWidth = NormalizeChatWidth(p.ChatWidth)
+	p.ChatMaxWidth = NormalizeChatMaxWidth(p.ChatMaxWidth)
 	if p.Locale == "" {
 		p.Locale = "zh-CN"
 	}
@@ -57,18 +57,20 @@ func NormalizeMarkdownLineHeight(v float64) float64 {
 	return math.Round(v*10) / 10
 }
 
-func NormalizeChatWidth(v int) int {
-	if v < 40 || v > 100 {
-		return DefaultPreferences().ChatWidth
+const (
+	ChatMaxWidthMin  = 640
+	ChatMaxWidthMax  = 1280
+	ChatMaxWidthStep = 64
+)
+
+func NormalizeChatMaxWidth(v int) int {
+	if v == 0 {
+		return 0
 	}
-	snapped := ((v + 2) / 5) * 5
-	if snapped < 40 {
-		return 40
+	if v < ChatMaxWidthMin || v > ChatMaxWidthMax || (v-ChatMaxWidthMin)%ChatMaxWidthStep != 0 {
+		return DefaultPreferences().ChatMaxWidth
 	}
-	if snapped > 100 {
-		return 100
-	}
-	return snapped
+	return v
 }
 
 func ThemeOverrideFor(theme string) int {
@@ -80,10 +82,6 @@ func ThemeOverrideFor(theme string) int {
 	default:
 		return 0
 	}
-}
-
-func ChatWidthPercent(chatWidth int) float32 {
-	return float32(NormalizeChatWidth(chatWidth))
 }
 
 func ModelFavoriteKey(provider, id string) string {
