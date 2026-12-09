@@ -6,7 +6,10 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
-const trailingFade = 32
+const (
+	trailingFade  = 40
+	trailingSolid = 8
+)
 
 func rowBg(hovered *ui.Signal[bool], isActive func() bool, draft bool) func() style.Color {
 	return func() style.Color {
@@ -34,7 +37,7 @@ func fadeTrailing(bg func() style.Color, right float32, children func()) {
 		style.Right(right),
 		style.Top(0),
 		style.Bottom(0),
-		style.Padding(0, 0, 0, trailingFade),
+		style.Padding(0, 0, 0, trailingFade+trailingSolid),
 		style.Gap(4),
 		style.Align(style.Center),
 	).Draw(func(p *ui.Painter, r ui.Rect) {

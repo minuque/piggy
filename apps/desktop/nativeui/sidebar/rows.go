@@ -389,9 +389,6 @@ func viewFolderSessionTrailing(st *State, hub *session.Hub, item RowItem, hovere
 			} else if item.IsFork && item.Indent == 0 {
 				theme.StaticIcon("git-fork", 12, style.Palette.TextMuted)
 			}
-			if item.Pinned {
-				ui.Text(item.ProjectName).Style(style.FontSize(11), style.TextColor(style.Palette.TextMuted), style.MaxLines(1), style.MaxWidth(72))
-			}
 			ts := s.UpdatedAt
 			if ts == 0 {
 				ts = s.CreatedAt
