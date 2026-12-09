@@ -23,7 +23,6 @@
     "check": "node scripts/check/check.mjs",
     "check:touched": "node scripts/check/check.mjs --touched",
     "setup:worktree": "node scripts/setup-worktree.mjs",
-    "arch": "node scripts/arch/build.mjs",
     "prepare": "husky"
   },
   "devDependencies": {

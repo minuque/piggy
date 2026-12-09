@@ -19,7 +19,6 @@ var nativeUILayers = map[string]int{
 	"transcript": 3,
 	"composer":   3,
 	"board":      3,
-	"rail":       3,
 	"settings":   3,
 	"onboarding": 3,
 	"":           4,

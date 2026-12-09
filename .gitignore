@@ -164,12 +164,6 @@ apps/desktop/build/
 apps/desktop/runtime/
 apps/desktop/piggy.exe
 
-# Gateway npm pack 把 web dist 拷到这里
-packages/gateway/web/
 nul
 
 .vitest/
-
-
-# 架构看板生成物（pnpm arch）
-docs/architecture/dist/

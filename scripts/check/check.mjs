@@ -56,10 +56,6 @@ const CHECK_STEPS = [
     name: "format",
     args: ["exec", "oxfmt", "--check", "."],
   },
-  {
-    name: "typecheck:scripts",
-    args: ["exec", "tsc", "--noEmit", "-p", "scripts/tsconfig.json"],
-  },
   { name: "oxlint", args: ["exec", "oxlint", "."] },
   { name: "no-comments", args: ["exec", "node", "scripts/check/no-comments.mjs"] },
   { name: "repo-rules", args: ["exec", "node", "scripts/check/repo-rules.mjs"] },
@@ -152,18 +148,8 @@ async function checkTouched(scope, files, label = "check:touched") {
   )
 
   if (scope.scripts) {
-    steps.push({
-      name: "typecheck:scripts",
-      args: ["exec", "tsc", "--noEmit", "-p", "scripts/tsconfig.json"],
-    })
     steps.push({ name: "test:scripts", args: ["exec", "node", "--test", "scripts/**/*.test.mjs"] })
   }
-
-  if (!scope.scripts && files.some((f) => /^(apps|packages|docs\/architecture)\//.test(f)))
-    steps.push(
-      { name: "arch-flows", args: ["exec", "node", "--test", "scripts/arch/flows.test.mjs"] },
-      { name: "arch-layers", args: ["exec", "node", "--test", "scripts/arch/layers.test.mjs"] },
-    )
 
   for (const id of scope.packages) {
     steps.push({ name: `typecheck:${id}`, args: ["--filter", id, "typecheck"] })

@@ -21,8 +21,6 @@
 - 用户在 pi 里装的扩展默认不加载，设置页打开且 pi 里也启用才加载；`packages` 里的包 piggy 不加载也不替用户安装。
 - SDK 跟版：本机 pi 可以比仓库锁定的版本新，兼容底线是两边 `CURRENT_SESSION_VERSION` 一致。
 
-## worktree 与架构看板
+## worktree
 
 需要隔离时 `git worktree add ../<name> -b <branch>`，再在源仓库跑 `pnpm setup:worktree ../<name>`。
-
-改数据流时同步 `docs/architecture/flows.ts`（手写，`ref` 失效会被检查拦下）；新模块在 `docs/architecture/layers.ts` 归层。

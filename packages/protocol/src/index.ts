@@ -1,4 +1,3 @@
-/** web 与 gateway 之间的共享协议契约、常量与纯函数。 */
 export {
   INLINE_IMAGE_MIME_PATTERN,
   MAX_BATCH_ITEMS,
