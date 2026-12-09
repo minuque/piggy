@@ -6298,18 +6298,6 @@ func (msgs Messages) WorkspaceSearch() string {
 	return Catalog.Format(msgs.locale, "workspaceSearch", nil)
 }
 
-// WorkspaceMore says "More options"
-// in the language the app shows.
-func WorkspaceMore() string {
-	return i18n.Say(func(l string) string { return In(l).WorkspaceMore() })
-}
-
-// WorkspaceMore says "More options"
-// in the language of msgs.
-func (msgs Messages) WorkspaceMore() string {
-	return Catalog.Format(msgs.locale, "workspaceMore", nil)
-}
-
 // WorkspaceAllChanges says "All changes"
 // in the language the app shows.
 func WorkspaceAllChanges() string {

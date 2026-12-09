@@ -289,8 +289,8 @@ func viewGitRightFeed(ts *theme.ThemeState, st *State, hub *session.Hub, actions
 		).Children(func() {
 			ui.Box().Style(style.Grow(1))
 			ui.Toolbar(func() {
-				viewMoreButton(ts, st, hub)
-			}).Label(locales.WorkspaceGit()).Style(style.Padding(0), style.NoShrink(true))
+				viewGitActions(st, hub)
+			}).Label(locales.WorkspaceGit()).Style(style.Gap(2), style.Padding(0), style.NoShrink(true))
 		})
 		viewGitFeed(ts, st, hub, actions)
 	})

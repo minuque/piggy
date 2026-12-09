@@ -156,7 +156,6 @@ func viewScopeButton(ts *theme.ThemeState, st *State, hub *session.Hub) {
 		style.Hover(style.Background(theme.HoverBg)),
 		style.MaxWidth(260),
 	).OnClick(func() {
-		st.MoreMenuOpen.Set(false)
 		st.ScopeMenuOpen.Set(!st.ScopeMenuOpen.Peek())
 	})
 	btn.Children(func() {
@@ -230,52 +229,30 @@ func viewScopePopover(ts *theme.ThemeState, st *State, hub *session.Hub) {
 	})
 }
 
-func viewMoreButton(ts *theme.ThemeState, st *State, hub *session.Hub) {
-	btn := viewHeaderIconBtn("ws-more-btn", "ellipsis-vertical", locales.WorkspaceMore, st.MoreMenuOpen.Get, func() {
-		st.ScopeMenuOpen.Set(false)
-		st.MoreMenuOpen.Set(!st.MoreMenuOpen.Peek())
+func viewGitActions(st *State, hub *session.Hub) {
+	theme.IconButtonFunc(func() string { return "columns-2" }, locales.WorkspaceSplitDiff, st.GitDiffSplit.Get).Key("ws-split-diff").OnClick(func() {
+		st.GitDiffSplit.Set(!st.GitDiffSplit.Peek())
 	})
-	ui.Popover(btn, st.MoreMenuOpen, func(panel ui.Element) {
-		panel.Style(style.Radius(12), style.Padding(4))
-		ui.Column().Style(style.Width(204), style.Gap(2)).Children(func() {
-			ui.Show(func() bool { return st.ActiveTab.Get() == TabGit }, func() {
-				viewPopoverRow("more-split", locales.WorkspaceSplitDiff(), func() string {
-					if st.GitDiffSplit.Get() {
-						return locales.CommonEnabled()
-					}
-					return locales.CommonDisabled()
-				}, st.GitDiffSplit.Get, func() {
-					st.GitDiffSplit.Set(!st.GitDiffSplit.Peek())
-					st.MoreMenuOpen.Set(false)
-				})
-				viewPopoverRow("more-expand", locales.WorkspaceExpandAll(), func() string { return "" }, func() bool { return false }, func() {
-					st.MoreMenuOpen.Set(false)
-					st.ExpandAllGitFiles(hub)
-				})
-				viewPopoverRow("more-collapse", locales.WorkspaceCollapseAll(), func() string { return "" }, func() bool { return false }, func() {
-					st.MoreMenuOpen.Set(false)
-					st.CollapseAllGitFiles()
-				})
-				ui.Box().Style(style.Width(style.Fill), style.Height(1), style.Background(theme.BorderSubtle), style.Margin(3, 6))
-				viewPopoverRow("more-refresh", locales.CommonRefresh(), func() string { return "" }, func() bool { return false }, func() {
-					st.MoreMenuOpen.Set(false)
-					st.RefreshGit(hub)
-				})
-			}, func() {
-				viewPopoverRow("more-refresh-files", locales.CommonRefresh(), func() string { return "" }, func() bool { return false }, func() {
-					st.MoreMenuOpen.Set(false)
-					st.mu.Lock()
-					clear(st.dirCache)
-					clear(st.dirLoading)
-					st.mu.Unlock()
-					st.FileTreeRev.Set(st.FileTreeRev.Peek() + 1)
-					st.EnsureDirLoaded(hub, ".")
-					if cur := st.FileSelectedPath.Peek(); cur != "" {
-						st.OpenFile(hub, cur, st.FileHighlightLine.Peek())
-					}
-				})
-			})
-		})
+	theme.IconButton("chevrons-up-down", locales.WorkspaceExpandAll()).Key("ws-expand-all").OnClick(func() {
+		st.ExpandAllGitFiles(hub)
+	})
+	theme.IconButton("chevrons-down-up", locales.WorkspaceCollapseAll()).Key("ws-collapse-all").OnClick(st.CollapseAllGitFiles)
+	theme.IconButton("rotate-cw", locales.CommonRefresh()).Key("ws-refresh-git").OnClick(func() {
+		st.RefreshGit(hub)
+	})
+}
+
+func viewFilesRefresh(st *State, hub *session.Hub) {
+	theme.IconButton("rotate-cw", locales.CommonRefresh()).Key("ws-refresh-files").OnClick(func() {
+		st.mu.Lock()
+		clear(st.dirCache)
+		clear(st.dirLoading)
+		st.mu.Unlock()
+		st.FileTreeRev.Set(st.FileTreeRev.Peek() + 1)
+		st.EnsureDirLoaded(hub, ".")
+		if cur := st.FileSelectedPath.Peek(); cur != "" {
+			st.OpenFile(hub, cur, st.FileHighlightLine.Peek())
+		}
 	})
 }
 

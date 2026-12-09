@@ -522,7 +522,6 @@
   "workspaceGit": "Git 变更",
   "workspaceFiles": "文件",
   "workspaceSearch": "搜索",
-  "workspaceMore": "更多选项",
   "workspaceAllChanges": "全部变更",
   "workspaceWorkingTree": "{ref} → 工作区",
   "workspaceVsRef": "对比 {ref}",

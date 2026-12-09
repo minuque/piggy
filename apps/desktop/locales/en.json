@@ -789,7 +789,6 @@
   "workspaceGit": "Git",
   "workspaceFiles": "Files",
   "workspaceSearch": "Search",
-  "workspaceMore": "More options",
   "workspaceAllChanges": "All changes",
   "workspaceWorkingTree": "{ref} → working tree",
   "workspaceVsRef": "vs {ref}",

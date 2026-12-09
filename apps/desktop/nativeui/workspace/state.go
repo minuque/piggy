@@ -58,7 +58,6 @@ type State struct {
 	Cwd       *ui.Signal[string]
 
 	ScopeMenuOpen *ui.Signal[bool]
-	MoreMenuOpen  *ui.Signal[bool]
 
 	GitDiff         *ui.Signal[*gateway.GitDiff]
 	GitLoading      *ui.Signal[bool]
@@ -165,7 +164,6 @@ func NewState() *State {
 		TreeWidth:         ui.NewSignal(DefaultTreeWidth),
 		Cwd:               ui.NewSignal(""),
 		ScopeMenuOpen:     ui.NewSignal(false),
-		MoreMenuOpen:      ui.NewSignal(false),
 		GitDiff:           ui.NewSignalFunc((*gateway.GitDiff)(nil), nil),
 		GitLoading:        ui.NewSignal(false),
 		GitBase:           ui.NewSignal(""),
@@ -261,7 +259,6 @@ func (s *State) ShowTab(hub *session.Hub, tab Tab) {
 	s.ActiveTab.Set(tab)
 	s.Open.Set(true)
 	s.ScopeMenuOpen.Set(false)
-	s.MoreMenuOpen.Set(false)
 	if tab == TabGit {
 		s.RefreshGit(hub)
 	} else {
@@ -272,7 +269,6 @@ func (s *State) ShowTab(hub *session.Hub, tab Tab) {
 func (s *State) Close() {
 	s.Open.Set(false)
 	s.ScopeMenuOpen.Set(false)
-	s.MoreMenuOpen.Set(false)
 }
 
 func (s *State) selectFile(path string) {

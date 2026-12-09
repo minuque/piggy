@@ -465,7 +465,7 @@ func viewFileReaderHead(ts *theme.ThemeState, st *State, hub *session.Hub, actio
 					})
 				}
 			})
-			viewMoreButton(ts, st, hub)
+			viewFilesRefresh(st, hub)
 			ui.Show(func() bool { return st.FileSelectedPath.Get() != "" }, func() {
 				theme.IconButton("x", locales.CommonClose()).Key("ws-close-file").OnClick(func() {
 					st.CloseOpenFile()
