@@ -123,28 +123,50 @@ type PiSettingsPayload struct {
 }
 
 type McpServerItem struct {
-	Name      string `json:"name"`
-	Transport string `json:"transport"`
-	Enabled   bool   `json:"enabled"`
-	Exposure  string `json:"exposure"`
+	Name      string         `json:"name"`
+	Transport string         `json:"transport"`
+	Enabled   bool           `json:"enabled"`
+	Exposure  string         `json:"exposure"`
+	Override  bool           `json:"override"`
+	Config    map[string]any `json:"config,omitempty"`
+}
+
+type McpInvalidEntry struct {
+	Name    string `json:"name"`
+	Message string `json:"message"`
 }
 
 type McpScopePayload struct {
-	File      string          `json:"file"`
-	Servers   []McpServerItem `json:"servers"`
-	Inherited []McpServerItem `json:"inherited"`
+	File      string            `json:"file"`
+	Servers   []McpServerItem   `json:"servers"`
+	Inherited []McpServerItem   `json:"inherited"`
+	Invalid   []McpInvalidEntry `json:"invalid"`
+}
+
+type McpToolAnnotations struct {
+	Title           string `json:"title,omitempty"`
+	ReadOnlyHint    *bool  `json:"readOnlyHint,omitempty"`
+	DestructiveHint *bool  `json:"destructiveHint,omitempty"`
+	IdempotentHint  *bool  `json:"idempotentHint,omitempty"`
+	OpenWorldHint   *bool  `json:"openWorldHint,omitempty"`
+}
+
+type McpToolItem struct {
+	Name        string              `json:"name"`
+	Title       string              `json:"title,omitempty"`
+	Description string              `json:"description,omitempty"`
+	Annotations *McpToolAnnotations `json:"annotations,omitempty"`
 }
 
 type McpProbeItem struct {
-	Status string `json:"status"`
-	Error  string `json:"error,omitempty"`
-	Tools  []struct {
-		Name string `json:"name"`
-	} `json:"tools"`
+	Status string        `json:"status"`
+	Error  string        `json:"error,omitempty"`
+	Tools  []McpToolItem `json:"tools"`
 }
 
 type McpProbePayload struct {
 	Probes map[string]McpProbeItem `json:"probes"`
+	Note   string                  `json:"note,omitempty"`
 }
 
 type ExtensionItem struct {

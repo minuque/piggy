@@ -980,5 +980,82 @@
   "providerDeleteBody": "This removes the provider from models.json and makes its models unavailable.",
   "providerSaved": "Provider saved",
   "providerDeleted": "Provider deleted",
-  "providerRequiredFields": "Provider ID and Base URL are required"
+  "providerRequiredFields": "Provider ID and Base URL are required",
+  "providerSetDefault": "Set as default",
+  "mcpSearch": "Search MCP servers…",
+  "mcpNoMatch": "No servers match “{query}”",
+  "mcpAdd": "Add",
+  "mcpAddTitle": "Add MCP server",
+  "mcpProbe": "Probe",
+  "mcpReprobe": "Re-probe",
+  "mcpProbing": "Probing…",
+  "mcpProbeDone": "Probe completed",
+  "mcpGroupOwn": "Configured",
+  "mcpGroupInherited": "Inherited from global",
+  "mcpGroupInvalid": "Invalid entries",
+  "mcpOverrideBadge": "Override",
+  "mcpInvalidBadge": "Invalid",
+  "mcpStatusConnected": "Connected · {count} tools",
+  "@mcpStatusConnected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mcpStatusNeedsAuth": "Needs OAuth",
+  "mcpStatusFailed": "Connection failed",
+  "mcpStatusDisabled": "Disabled",
+  "mcpStatusNotProbed": "Not probed",
+  "mcpTabTools": "Tools & exposure",
+  "mcpTabConfig": "Connection",
+  "mcpAuthPrompt": "This HTTP MCP server requires OAuth authorization before listing tools.",
+  "mcpAuthorize": "Authorize",
+  "mcpLogout": "Sign out",
+  "mcpLoggedOut": "Signed out of {name}",
+  "mcpExposureTitle": "Default exposure",
+  "mcpExposureCodemode": "Code mode",
+  "mcpExposureCodemodeDesc": "Call via code tools to save context",
+  "mcpExposureDeferred": "Deferred",
+  "mcpExposureDeferredDesc": "Expose names first, load schema on demand",
+  "mcpExposureDirect": "Direct",
+  "mcpExposureDirectDesc": "Inject full schemas into context",
+  "mcpExposureHidden": "Hidden",
+  "mcpExposureHiddenDesc": "Stay connected without exposing to models",
+  "mcpToolsTitle": "Discovered tools",
+  "mcpToolsSearch": "Filter tools…",
+  "mcpToolsEmpty": "No tools discovered yet. Probe this server to fetch tools.",
+  "mcpToolsNeedAuth": "Complete OAuth authorization to discover tools.",
+  "mcpToolFollowServer": "Follow server",
+  "mcpToolReadOnly": "Read-only",
+  "mcpToolDestructive": "Destructive",
+  "mcpModeJson": "Paste JSON",
+  "mcpModeForm": "Form",
+  "mcpJsonHint": "Paste a mcpServers snippet or single server config JSON:",
+  "mcpJsonInvalid": "Invalid JSON: {error}",
+  "mcpImportedCount": "Saved {count} MCP server(s)",
+  "@mcpImportedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mcpServerName": "Server name",
+  "mcpTransport": "Transport",
+  "mcpUrl": "Server URL",
+  "mcpCommand": "Command",
+  "mcpArgs": "Arguments (one per line or space-separated)",
+  "mcpEnv": "Environment (KEY=VALUE per line)",
+  "mcpHeaders": "Headers (Key: Value per line)",
+  "mcpDelete": "Delete server",
+  "mcpRemoveOverride": "Remove override",
+  "mcpDeleteTitle": "Delete {name}?",
+  "mcpDeleteBody": "This removes {name} from {file}.",
+  "mcpDeleted": "Removed MCP server {name}",
+  "mcpInheritedInfo": "Defined in global mcp.json and inherited by this project. Create a project override to customize its switch or exposure here.",
+  "mcpCreateOverride": "Override in project",
+  "mcpEditGlobal": "Edit in global",
+  "mcpOverrideCreated": "Created project override for {name}",
+  "mcpInvalidHint": "piggy preserves malformed entries so your edits are never lost. Open mcp.json to fix the syntax or schema."
 }

@@ -63,6 +63,7 @@ type State struct {
 	Pi                  gateway.PiSettingsPayload
 	Mcp                 gateway.McpScopePayload
 	McpProbes           map[string]gateway.McpProbeItem
+	McpUI               *McpUIState
 	Extensions          gateway.ExtensionScopePayload
 	Skills              gateway.SkillScopePayload
 	Prompts             gateway.PromptScopePayload
@@ -95,6 +96,7 @@ func NewState(prefs gateway.UserPreferences) *State {
 		DataRev:           ui.NewSignal(uint64(0)),
 		ProvidersUI:       newProvidersUIState(),
 		McpProbes:         make(map[string]gateway.McpProbeItem),
+		McpUI:             newMcpUIState(),
 		InstructionDrafts: map[string]*ui.Signal[string]{
 			"agents":        ui.NewSignal(""),
 			"append-system": ui.NewSignal(""),
@@ -168,6 +170,10 @@ func (s *State) OpenPage(hub *session.Hub) {
 	if s.McpProbes == nil {
 		s.McpProbes = make(map[string]gateway.McpProbeItem)
 	}
+	if s.McpUI == nil {
+		s.McpUI = newMcpUIState()
+	}
+	resetMcpLogin(s, hub)
 	tab := s.Tab.Peek()
 	if tab == 7 {
 		tab = 0
@@ -187,6 +193,10 @@ func (s *State) OpenProjectPage(hub *session.Hub, cwd string) {
 	if s.McpProbes == nil {
 		s.McpProbes = make(map[string]gateway.McpProbeItem)
 	}
+	if s.McpUI == nil {
+		s.McpUI = newMcpUIState()
+	}
+	resetMcpLogin(s, hub)
 	s.LoadTab(hub, 7)
 }
 
@@ -195,6 +205,7 @@ func (s *State) SelectScope(hub *session.Hub, cwd string) {
 	s.ScopeMenuOpen.Set(false)
 	s.ScopeSearch.Set("")
 	s.IconPopOpen.Set(false)
+	resetMcpLogin(s, hub)
 	s.LoadTab(hub, s.Tab.Peek())
 }
 
@@ -323,7 +334,10 @@ func (s *State) LoadTab(hub *session.Hub, tab int) {
 				s.Mcp = resp
 				if probes.Probes != nil {
 					s.McpProbes = probes.Probes
+				} else {
+					s.McpProbes = make(map[string]gateway.McpProbeItem)
 				}
+				syncMcpSelection(s)
 				s.bumpData()
 			})
 		case 5:

@@ -69,6 +69,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	})
 	viewProjectDeleteConfirm(st, hub, act)
 	viewProviderConfirms(st, hub)
+	viewMcpDeleteConfirm(st, hub)
 }
 
 func viewNav(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
@@ -189,6 +190,7 @@ func viewPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 					})
 					theme.IconButton("x", locales.CommonClose()).Key("settings-close").OnClick(func() {
 						resetProviderLogin(st, hub)
+						resetMcpLogin(st, hub)
 						st.Open.Set(false)
 					})
 				}).Label(locales.SettingsActions()).Style(s.Padding(0), s.Gap(2), s.NoShrink(true))
@@ -202,6 +204,19 @@ func viewPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 							ui.Text(locales.SettingsLoading()).Style(s.FontSize(func() float32 { return ts.FontPx(13.5) }), s.TextColor(s.Palette.TextMuted))
 						}, func() {
 							viewProviders(ts, st, hub, act)
+						})
+					})
+					return
+				}
+				if tab == 4 {
+					ui.Column().Key("settings-mcp-pane").Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Padding(16, 20, 16, 20), s.Gap(12)).Children(func() {
+						ui.Box().Style(s.Width(s.Fill), s.NoShrink(true)).Children(func() {
+							viewScopeBar(st, hub, act, 4)
+						})
+						ui.Show(st.Loading, func() {
+							ui.Text(locales.SettingsLoading()).Style(s.FontSize(func() float32 { return ts.FontPx(13.5) }), s.TextColor(s.Palette.TextMuted))
+						}, func() {
+							viewMcp(ts, st, hub, act)
 						})
 					})
 					return
@@ -221,8 +236,6 @@ func viewPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 								viewAppearance(ts, st, hub, act)
 							case 3:
 								viewPi(st, hub, act)
-							case 4:
-								viewMcp(st, hub)
 							case 5:
 								viewExtensions(st, hub)
 							case 6:

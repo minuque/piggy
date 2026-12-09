@@ -8145,3 +8145,759 @@ func ProviderRequiredFields() string {
 func (msgs Messages) ProviderRequiredFields() string {
 	return Catalog.Format(msgs.locale, "providerRequiredFields", nil)
 }
+
+// ProviderSetDefault says "Set as default"
+// in the language the app shows.
+func ProviderSetDefault() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderSetDefault() })
+}
+
+// ProviderSetDefault says "Set as default"
+// in the language of msgs.
+func (msgs Messages) ProviderSetDefault() string {
+	return Catalog.Format(msgs.locale, "providerSetDefault", nil)
+}
+
+// McpSearch says "Search MCP servers…"
+// in the language the app shows.
+func McpSearch() string {
+	return i18n.Say(func(l string) string { return In(l).McpSearch() })
+}
+
+// McpSearch says "Search MCP servers…"
+// in the language of msgs.
+func (msgs Messages) McpSearch() string {
+	return Catalog.Format(msgs.locale, "mcpSearch", nil)
+}
+
+// McpNoMatch says "No servers match “{query}”"
+// in the language the app shows.
+func McpNoMatch(query string) string {
+	return i18n.Say(func(l string) string { return In(l).McpNoMatch(query) })
+}
+
+// McpNoMatch says "No servers match “{query}”"
+// in the language of msgs.
+func (msgs Messages) McpNoMatch(query string) string {
+	return Catalog.Format(msgs.locale, "mcpNoMatch", map[string]any{"query": query})
+}
+
+// McpAdd says "Add"
+// in the language the app shows.
+func McpAdd() string {
+	return i18n.Say(func(l string) string { return In(l).McpAdd() })
+}
+
+// McpAdd says "Add"
+// in the language of msgs.
+func (msgs Messages) McpAdd() string {
+	return Catalog.Format(msgs.locale, "mcpAdd", nil)
+}
+
+// McpAddTitle says "Add MCP server"
+// in the language the app shows.
+func McpAddTitle() string {
+	return i18n.Say(func(l string) string { return In(l).McpAddTitle() })
+}
+
+// McpAddTitle says "Add MCP server"
+// in the language of msgs.
+func (msgs Messages) McpAddTitle() string {
+	return Catalog.Format(msgs.locale, "mcpAddTitle", nil)
+}
+
+// McpProbe says "Probe"
+// in the language the app shows.
+func McpProbe() string {
+	return i18n.Say(func(l string) string { return In(l).McpProbe() })
+}
+
+// McpProbe says "Probe"
+// in the language of msgs.
+func (msgs Messages) McpProbe() string {
+	return Catalog.Format(msgs.locale, "mcpProbe", nil)
+}
+
+// McpReprobe says "Re-probe"
+// in the language the app shows.
+func McpReprobe() string {
+	return i18n.Say(func(l string) string { return In(l).McpReprobe() })
+}
+
+// McpReprobe says "Re-probe"
+// in the language of msgs.
+func (msgs Messages) McpReprobe() string {
+	return Catalog.Format(msgs.locale, "mcpReprobe", nil)
+}
+
+// McpProbing says "Probing…"
+// in the language the app shows.
+func McpProbing() string {
+	return i18n.Say(func(l string) string { return In(l).McpProbing() })
+}
+
+// McpProbing says "Probing…"
+// in the language of msgs.
+func (msgs Messages) McpProbing() string {
+	return Catalog.Format(msgs.locale, "mcpProbing", nil)
+}
+
+// McpProbeDone says "Probe completed"
+// in the language the app shows.
+func McpProbeDone() string {
+	return i18n.Say(func(l string) string { return In(l).McpProbeDone() })
+}
+
+// McpProbeDone says "Probe completed"
+// in the language of msgs.
+func (msgs Messages) McpProbeDone() string {
+	return Catalog.Format(msgs.locale, "mcpProbeDone", nil)
+}
+
+// McpGroupOwn says "Configured"
+// in the language the app shows.
+func McpGroupOwn() string {
+	return i18n.Say(func(l string) string { return In(l).McpGroupOwn() })
+}
+
+// McpGroupOwn says "Configured"
+// in the language of msgs.
+func (msgs Messages) McpGroupOwn() string {
+	return Catalog.Format(msgs.locale, "mcpGroupOwn", nil)
+}
+
+// McpGroupInherited says "Inherited from global"
+// in the language the app shows.
+func McpGroupInherited() string {
+	return i18n.Say(func(l string) string { return In(l).McpGroupInherited() })
+}
+
+// McpGroupInherited says "Inherited from global"
+// in the language of msgs.
+func (msgs Messages) McpGroupInherited() string {
+	return Catalog.Format(msgs.locale, "mcpGroupInherited", nil)
+}
+
+// McpGroupInvalid says "Invalid entries"
+// in the language the app shows.
+func McpGroupInvalid() string {
+	return i18n.Say(func(l string) string { return In(l).McpGroupInvalid() })
+}
+
+// McpGroupInvalid says "Invalid entries"
+// in the language of msgs.
+func (msgs Messages) McpGroupInvalid() string {
+	return Catalog.Format(msgs.locale, "mcpGroupInvalid", nil)
+}
+
+// McpOverrideBadge says "Override"
+// in the language the app shows.
+func McpOverrideBadge() string {
+	return i18n.Say(func(l string) string { return In(l).McpOverrideBadge() })
+}
+
+// McpOverrideBadge says "Override"
+// in the language of msgs.
+func (msgs Messages) McpOverrideBadge() string {
+	return Catalog.Format(msgs.locale, "mcpOverrideBadge", nil)
+}
+
+// McpInvalidBadge says "Invalid"
+// in the language the app shows.
+func McpInvalidBadge() string {
+	return i18n.Say(func(l string) string { return In(l).McpInvalidBadge() })
+}
+
+// McpInvalidBadge says "Invalid"
+// in the language of msgs.
+func (msgs Messages) McpInvalidBadge() string {
+	return Catalog.Format(msgs.locale, "mcpInvalidBadge", nil)
+}
+
+// McpStatusConnected says "Connected · {count} tools"
+// in the language the app shows.
+func McpStatusConnected(count int) string {
+	return i18n.Say(func(l string) string { return In(l).McpStatusConnected(count) })
+}
+
+// McpStatusConnected says "Connected · {count} tools"
+// in the language of msgs.
+func (msgs Messages) McpStatusConnected(count int) string {
+	return Catalog.Format(msgs.locale, "mcpStatusConnected", map[string]any{"count": count})
+}
+
+// McpStatusNeedsAuth says "Needs OAuth"
+// in the language the app shows.
+func McpStatusNeedsAuth() string {
+	return i18n.Say(func(l string) string { return In(l).McpStatusNeedsAuth() })
+}
+
+// McpStatusNeedsAuth says "Needs OAuth"
+// in the language of msgs.
+func (msgs Messages) McpStatusNeedsAuth() string {
+	return Catalog.Format(msgs.locale, "mcpStatusNeedsAuth", nil)
+}
+
+// McpStatusFailed says "Connection failed"
+// in the language the app shows.
+func McpStatusFailed() string {
+	return i18n.Say(func(l string) string { return In(l).McpStatusFailed() })
+}
+
+// McpStatusFailed says "Connection failed"
+// in the language of msgs.
+func (msgs Messages) McpStatusFailed() string {
+	return Catalog.Format(msgs.locale, "mcpStatusFailed", nil)
+}
+
+// McpStatusDisabled says "Disabled"
+// in the language the app shows.
+func McpStatusDisabled() string {
+	return i18n.Say(func(l string) string { return In(l).McpStatusDisabled() })
+}
+
+// McpStatusDisabled says "Disabled"
+// in the language of msgs.
+func (msgs Messages) McpStatusDisabled() string {
+	return Catalog.Format(msgs.locale, "mcpStatusDisabled", nil)
+}
+
+// McpStatusNotProbed says "Not probed"
+// in the language the app shows.
+func McpStatusNotProbed() string {
+	return i18n.Say(func(l string) string { return In(l).McpStatusNotProbed() })
+}
+
+// McpStatusNotProbed says "Not probed"
+// in the language of msgs.
+func (msgs Messages) McpStatusNotProbed() string {
+	return Catalog.Format(msgs.locale, "mcpStatusNotProbed", nil)
+}
+
+// McpTabTools says "Tools & exposure"
+// in the language the app shows.
+func McpTabTools() string {
+	return i18n.Say(func(l string) string { return In(l).McpTabTools() })
+}
+
+// McpTabTools says "Tools & exposure"
+// in the language of msgs.
+func (msgs Messages) McpTabTools() string {
+	return Catalog.Format(msgs.locale, "mcpTabTools", nil)
+}
+
+// McpTabConfig says "Connection"
+// in the language the app shows.
+func McpTabConfig() string {
+	return i18n.Say(func(l string) string { return In(l).McpTabConfig() })
+}
+
+// McpTabConfig says "Connection"
+// in the language of msgs.
+func (msgs Messages) McpTabConfig() string {
+	return Catalog.Format(msgs.locale, "mcpTabConfig", nil)
+}
+
+// McpAuthPrompt says "This HTTP MCP server requires OAuth authorization before listing tools."
+// in the language the app shows.
+func McpAuthPrompt() string {
+	return i18n.Say(func(l string) string { return In(l).McpAuthPrompt() })
+}
+
+// McpAuthPrompt says "This HTTP MCP server requires OAuth authorization before listing tools."
+// in the language of msgs.
+func (msgs Messages) McpAuthPrompt() string {
+	return Catalog.Format(msgs.locale, "mcpAuthPrompt", nil)
+}
+
+// McpAuthorize says "Authorize"
+// in the language the app shows.
+func McpAuthorize() string {
+	return i18n.Say(func(l string) string { return In(l).McpAuthorize() })
+}
+
+// McpAuthorize says "Authorize"
+// in the language of msgs.
+func (msgs Messages) McpAuthorize() string {
+	return Catalog.Format(msgs.locale, "mcpAuthorize", nil)
+}
+
+// McpLogout says "Sign out"
+// in the language the app shows.
+func McpLogout() string {
+	return i18n.Say(func(l string) string { return In(l).McpLogout() })
+}
+
+// McpLogout says "Sign out"
+// in the language of msgs.
+func (msgs Messages) McpLogout() string {
+	return Catalog.Format(msgs.locale, "mcpLogout", nil)
+}
+
+// McpLoggedOut says "Signed out of {name}"
+// in the language the app shows.
+func McpLoggedOut(name string) string {
+	return i18n.Say(func(l string) string { return In(l).McpLoggedOut(name) })
+}
+
+// McpLoggedOut says "Signed out of {name}"
+// in the language of msgs.
+func (msgs Messages) McpLoggedOut(name string) string {
+	return Catalog.Format(msgs.locale, "mcpLoggedOut", map[string]any{"name": name})
+}
+
+// McpExposureTitle says "Default exposure"
+// in the language the app shows.
+func McpExposureTitle() string {
+	return i18n.Say(func(l string) string { return In(l).McpExposureTitle() })
+}
+
+// McpExposureTitle says "Default exposure"
+// in the language of msgs.
+func (msgs Messages) McpExposureTitle() string {
+	return Catalog.Format(msgs.locale, "mcpExposureTitle", nil)
+}
+
+// McpExposureCodemode says "Code mode"
+// in the language the app shows.
+func McpExposureCodemode() string {
+	return i18n.Say(func(l string) string { return In(l).McpExposureCodemode() })
+}
+
+// McpExposureCodemode says "Code mode"
+// in the language of msgs.
+func (msgs Messages) McpExposureCodemode() string {
+	return Catalog.Format(msgs.locale, "mcpExposureCodemode", nil)
+}
+
+// McpExposureCodemodeDesc says "Call via code tools to save context"
+// in the language the app shows.
+func McpExposureCodemodeDesc() string {
+	return i18n.Say(func(l string) string { return In(l).McpExposureCodemodeDesc() })
+}
+
+// McpExposureCodemodeDesc says "Call via code tools to save context"
+// in the language of msgs.
+func (msgs Messages) McpExposureCodemodeDesc() string {
+	return Catalog.Format(msgs.locale, "mcpExposureCodemodeDesc", nil)
+}
+
+// McpExposureDeferred says "Deferred"
+// in the language the app shows.
+func McpExposureDeferred() string {
+	return i18n.Say(func(l string) string { return In(l).McpExposureDeferred() })
+}
+
+// McpExposureDeferred says "Deferred"
+// in the language of msgs.
+func (msgs Messages) McpExposureDeferred() string {
+	return Catalog.Format(msgs.locale, "mcpExposureDeferred", nil)
+}
+
+// McpExposureDeferredDesc says "Expose names first, load schema on demand"
+// in the language the app shows.
+func McpExposureDeferredDesc() string {
+	return i18n.Say(func(l string) string { return In(l).McpExposureDeferredDesc() })
+}
+
+// McpExposureDeferredDesc says "Expose names first, load schema on demand"
+// in the language of msgs.
+func (msgs Messages) McpExposureDeferredDesc() string {
+	return Catalog.Format(msgs.locale, "mcpExposureDeferredDesc", nil)
+}
+
+// McpExposureDirect says "Direct"
+// in the language the app shows.
+func McpExposureDirect() string {
+	return i18n.Say(func(l string) string { return In(l).McpExposureDirect() })
+}
+
+// McpExposureDirect says "Direct"
+// in the language of msgs.
+func (msgs Messages) McpExposureDirect() string {
+	return Catalog.Format(msgs.locale, "mcpExposureDirect", nil)
+}
+
+// McpExposureDirectDesc says "Inject full schemas into context"
+// in the language the app shows.
+func McpExposureDirectDesc() string {
+	return i18n.Say(func(l string) string { return In(l).McpExposureDirectDesc() })
+}
+
+// McpExposureDirectDesc says "Inject full schemas into context"
+// in the language of msgs.
+func (msgs Messages) McpExposureDirectDesc() string {
+	return Catalog.Format(msgs.locale, "mcpExposureDirectDesc", nil)
+}
+
+// McpExposureHidden says "Hidden"
+// in the language the app shows.
+func McpExposureHidden() string {
+	return i18n.Say(func(l string) string { return In(l).McpExposureHidden() })
+}
+
+// McpExposureHidden says "Hidden"
+// in the language of msgs.
+func (msgs Messages) McpExposureHidden() string {
+	return Catalog.Format(msgs.locale, "mcpExposureHidden", nil)
+}
+
+// McpExposureHiddenDesc says "Stay connected without exposing to models"
+// in the language the app shows.
+func McpExposureHiddenDesc() string {
+	return i18n.Say(func(l string) string { return In(l).McpExposureHiddenDesc() })
+}
+
+// McpExposureHiddenDesc says "Stay connected without exposing to models"
+// in the language of msgs.
+func (msgs Messages) McpExposureHiddenDesc() string {
+	return Catalog.Format(msgs.locale, "mcpExposureHiddenDesc", nil)
+}
+
+// McpToolsTitle says "Discovered tools"
+// in the language the app shows.
+func McpToolsTitle() string {
+	return i18n.Say(func(l string) string { return In(l).McpToolsTitle() })
+}
+
+// McpToolsTitle says "Discovered tools"
+// in the language of msgs.
+func (msgs Messages) McpToolsTitle() string {
+	return Catalog.Format(msgs.locale, "mcpToolsTitle", nil)
+}
+
+// McpToolsSearch says "Filter tools…"
+// in the language the app shows.
+func McpToolsSearch() string {
+	return i18n.Say(func(l string) string { return In(l).McpToolsSearch() })
+}
+
+// McpToolsSearch says "Filter tools…"
+// in the language of msgs.
+func (msgs Messages) McpToolsSearch() string {
+	return Catalog.Format(msgs.locale, "mcpToolsSearch", nil)
+}
+
+// McpToolsEmpty says "No tools discovered yet. Probe this server to fetch tools."
+// in the language the app shows.
+func McpToolsEmpty() string {
+	return i18n.Say(func(l string) string { return In(l).McpToolsEmpty() })
+}
+
+// McpToolsEmpty says "No tools discovered yet. Probe this server to fetch tools."
+// in the language of msgs.
+func (msgs Messages) McpToolsEmpty() string {
+	return Catalog.Format(msgs.locale, "mcpToolsEmpty", nil)
+}
+
+// McpToolsNeedAuth says "Complete OAuth authorization to discover tools."
+// in the language the app shows.
+func McpToolsNeedAuth() string {
+	return i18n.Say(func(l string) string { return In(l).McpToolsNeedAuth() })
+}
+
+// McpToolsNeedAuth says "Complete OAuth authorization to discover tools."
+// in the language of msgs.
+func (msgs Messages) McpToolsNeedAuth() string {
+	return Catalog.Format(msgs.locale, "mcpToolsNeedAuth", nil)
+}
+
+// McpToolFollowServer says "Follow server"
+// in the language the app shows.
+func McpToolFollowServer() string {
+	return i18n.Say(func(l string) string { return In(l).McpToolFollowServer() })
+}
+
+// McpToolFollowServer says "Follow server"
+// in the language of msgs.
+func (msgs Messages) McpToolFollowServer() string {
+	return Catalog.Format(msgs.locale, "mcpToolFollowServer", nil)
+}
+
+// McpToolReadOnly says "Read-only"
+// in the language the app shows.
+func McpToolReadOnly() string {
+	return i18n.Say(func(l string) string { return In(l).McpToolReadOnly() })
+}
+
+// McpToolReadOnly says "Read-only"
+// in the language of msgs.
+func (msgs Messages) McpToolReadOnly() string {
+	return Catalog.Format(msgs.locale, "mcpToolReadOnly", nil)
+}
+
+// McpToolDestructive says "Destructive"
+// in the language the app shows.
+func McpToolDestructive() string {
+	return i18n.Say(func(l string) string { return In(l).McpToolDestructive() })
+}
+
+// McpToolDestructive says "Destructive"
+// in the language of msgs.
+func (msgs Messages) McpToolDestructive() string {
+	return Catalog.Format(msgs.locale, "mcpToolDestructive", nil)
+}
+
+// McpModeJson says "Paste JSON"
+// in the language the app shows.
+func McpModeJson() string {
+	return i18n.Say(func(l string) string { return In(l).McpModeJson() })
+}
+
+// McpModeJson says "Paste JSON"
+// in the language of msgs.
+func (msgs Messages) McpModeJson() string {
+	return Catalog.Format(msgs.locale, "mcpModeJson", nil)
+}
+
+// McpModeForm says "Form"
+// in the language the app shows.
+func McpModeForm() string {
+	return i18n.Say(func(l string) string { return In(l).McpModeForm() })
+}
+
+// McpModeForm says "Form"
+// in the language of msgs.
+func (msgs Messages) McpModeForm() string {
+	return Catalog.Format(msgs.locale, "mcpModeForm", nil)
+}
+
+// McpJsonHint says "Paste a mcpServers snippet or single server config JSON:"
+// in the language the app shows.
+func McpJsonHint() string {
+	return i18n.Say(func(l string) string { return In(l).McpJsonHint() })
+}
+
+// McpJsonHint says "Paste a mcpServers snippet or single server config JSON:"
+// in the language of msgs.
+func (msgs Messages) McpJsonHint() string {
+	return Catalog.Format(msgs.locale, "mcpJsonHint", nil)
+}
+
+// McpJsonInvalid says "Invalid JSON: {error}"
+// in the language the app shows.
+func McpJsonInvalid(error string) string {
+	return i18n.Say(func(l string) string { return In(l).McpJsonInvalid(error) })
+}
+
+// McpJsonInvalid says "Invalid JSON: {error}"
+// in the language of msgs.
+func (msgs Messages) McpJsonInvalid(error string) string {
+	return Catalog.Format(msgs.locale, "mcpJsonInvalid", map[string]any{"error": error})
+}
+
+// McpImportedCount says "Saved {count} MCP server(s)"
+// in the language the app shows.
+func McpImportedCount(count int) string {
+	return i18n.Say(func(l string) string { return In(l).McpImportedCount(count) })
+}
+
+// McpImportedCount says "Saved {count} MCP server(s)"
+// in the language of msgs.
+func (msgs Messages) McpImportedCount(count int) string {
+	return Catalog.Format(msgs.locale, "mcpImportedCount", map[string]any{"count": count})
+}
+
+// McpServerName says "Server name"
+// in the language the app shows.
+func McpServerName() string {
+	return i18n.Say(func(l string) string { return In(l).McpServerName() })
+}
+
+// McpServerName says "Server name"
+// in the language of msgs.
+func (msgs Messages) McpServerName() string {
+	return Catalog.Format(msgs.locale, "mcpServerName", nil)
+}
+
+// McpTransport says "Transport"
+// in the language the app shows.
+func McpTransport() string {
+	return i18n.Say(func(l string) string { return In(l).McpTransport() })
+}
+
+// McpTransport says "Transport"
+// in the language of msgs.
+func (msgs Messages) McpTransport() string {
+	return Catalog.Format(msgs.locale, "mcpTransport", nil)
+}
+
+// McpUrl says "Server URL"
+// in the language the app shows.
+func McpUrl() string {
+	return i18n.Say(func(l string) string { return In(l).McpUrl() })
+}
+
+// McpUrl says "Server URL"
+// in the language of msgs.
+func (msgs Messages) McpUrl() string {
+	return Catalog.Format(msgs.locale, "mcpUrl", nil)
+}
+
+// McpCommand says "Command"
+// in the language the app shows.
+func McpCommand() string {
+	return i18n.Say(func(l string) string { return In(l).McpCommand() })
+}
+
+// McpCommand says "Command"
+// in the language of msgs.
+func (msgs Messages) McpCommand() string {
+	return Catalog.Format(msgs.locale, "mcpCommand", nil)
+}
+
+// McpArgs says "Arguments (one per line or space-separated)"
+// in the language the app shows.
+func McpArgs() string {
+	return i18n.Say(func(l string) string { return In(l).McpArgs() })
+}
+
+// McpArgs says "Arguments (one per line or space-separated)"
+// in the language of msgs.
+func (msgs Messages) McpArgs() string {
+	return Catalog.Format(msgs.locale, "mcpArgs", nil)
+}
+
+// McpEnv says "Environment (KEY=VALUE per line)"
+// in the language the app shows.
+func McpEnv() string {
+	return i18n.Say(func(l string) string { return In(l).McpEnv() })
+}
+
+// McpEnv says "Environment (KEY=VALUE per line)"
+// in the language of msgs.
+func (msgs Messages) McpEnv() string {
+	return Catalog.Format(msgs.locale, "mcpEnv", nil)
+}
+
+// McpHeaders says "Headers (Key: Value per line)"
+// in the language the app shows.
+func McpHeaders() string {
+	return i18n.Say(func(l string) string { return In(l).McpHeaders() })
+}
+
+// McpHeaders says "Headers (Key: Value per line)"
+// in the language of msgs.
+func (msgs Messages) McpHeaders() string {
+	return Catalog.Format(msgs.locale, "mcpHeaders", nil)
+}
+
+// McpDelete says "Delete server"
+// in the language the app shows.
+func McpDelete() string {
+	return i18n.Say(func(l string) string { return In(l).McpDelete() })
+}
+
+// McpDelete says "Delete server"
+// in the language of msgs.
+func (msgs Messages) McpDelete() string {
+	return Catalog.Format(msgs.locale, "mcpDelete", nil)
+}
+
+// McpRemoveOverride says "Remove override"
+// in the language the app shows.
+func McpRemoveOverride() string {
+	return i18n.Say(func(l string) string { return In(l).McpRemoveOverride() })
+}
+
+// McpRemoveOverride says "Remove override"
+// in the language of msgs.
+func (msgs Messages) McpRemoveOverride() string {
+	return Catalog.Format(msgs.locale, "mcpRemoveOverride", nil)
+}
+
+// McpDeleteTitle says "Delete {name}?"
+// in the language the app shows.
+func McpDeleteTitle(name string) string {
+	return i18n.Say(func(l string) string { return In(l).McpDeleteTitle(name) })
+}
+
+// McpDeleteTitle says "Delete {name}?"
+// in the language of msgs.
+func (msgs Messages) McpDeleteTitle(name string) string {
+	return Catalog.Format(msgs.locale, "mcpDeleteTitle", map[string]any{"name": name})
+}
+
+// McpDeleteBody says "This removes {name} from {file}."
+// in the language the app shows.
+func McpDeleteBody(name string, file string) string {
+	return i18n.Say(func(l string) string { return In(l).McpDeleteBody(name, file) })
+}
+
+// McpDeleteBody says "This removes {name} from {file}."
+// in the language of msgs.
+func (msgs Messages) McpDeleteBody(name string, file string) string {
+	return Catalog.Format(msgs.locale, "mcpDeleteBody", map[string]any{"name": name, "file": file})
+}
+
+// McpDeleted says "Removed MCP server {name}"
+// in the language the app shows.
+func McpDeleted(name string) string {
+	return i18n.Say(func(l string) string { return In(l).McpDeleted(name) })
+}
+
+// McpDeleted says "Removed MCP server {name}"
+// in the language of msgs.
+func (msgs Messages) McpDeleted(name string) string {
+	return Catalog.Format(msgs.locale, "mcpDeleted", map[string]any{"name": name})
+}
+
+// McpInheritedInfo says "Defined in global mcp.json and inherited by this project. Create a project override to customize its switch or exposu…"
+// in the language the app shows.
+func McpInheritedInfo() string {
+	return i18n.Say(func(l string) string { return In(l).McpInheritedInfo() })
+}
+
+// McpInheritedInfo says "Defined in global mcp.json and inherited by this project. Create a project override to customize its switch or exposu…"
+// in the language of msgs.
+func (msgs Messages) McpInheritedInfo() string {
+	return Catalog.Format(msgs.locale, "mcpInheritedInfo", nil)
+}
+
+// McpCreateOverride says "Override in project"
+// in the language the app shows.
+func McpCreateOverride() string {
+	return i18n.Say(func(l string) string { return In(l).McpCreateOverride() })
+}
+
+// McpCreateOverride says "Override in project"
+// in the language of msgs.
+func (msgs Messages) McpCreateOverride() string {
+	return Catalog.Format(msgs.locale, "mcpCreateOverride", nil)
+}
+
+// McpEditGlobal says "Edit in global"
+// in the language the app shows.
+func McpEditGlobal() string {
+	return i18n.Say(func(l string) string { return In(l).McpEditGlobal() })
+}
+
+// McpEditGlobal says "Edit in global"
+// in the language of msgs.
+func (msgs Messages) McpEditGlobal() string {
+	return Catalog.Format(msgs.locale, "mcpEditGlobal", nil)
+}
+
+// McpOverrideCreated says "Created project override for {name}"
+// in the language the app shows.
+func McpOverrideCreated(name string) string {
+	return i18n.Say(func(l string) string { return In(l).McpOverrideCreated(name) })
+}
+
+// McpOverrideCreated says "Created project override for {name}"
+// in the language of msgs.
+func (msgs Messages) McpOverrideCreated(name string) string {
+	return Catalog.Format(msgs.locale, "mcpOverrideCreated", map[string]any{"name": name})
+}
+
+// McpInvalidHint says "piggy preserves malformed entries so your edits are never lost. Open mcp.json to fix the syntax or schema."
+// in the language the app shows.
+func McpInvalidHint() string {
+	return i18n.Say(func(l string) string { return In(l).McpInvalidHint() })
+}
+
+// McpInvalidHint says "piggy preserves malformed entries so your edits are never lost. Open mcp.json to fix the syntax or schema."
+// in the language of msgs.
+func (msgs Messages) McpInvalidHint() string {
+	return Catalog.Format(msgs.locale, "mcpInvalidHint", nil)
+}

@@ -1,0 +1,251 @@
+package settings
+
+import (
+	"strings"
+
+	s "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/session"
+	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
+)
+
+func viewMcpConfigTab(ts *theme.ThemeState, st *State, hub *session.Hub, srv gateway.McpServerItem) {
+	mui := st.McpUI
+	ui.Column().Style(s.Width(s.Fill), s.Gap(12)).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
+			ui.Segmented(mui.ConfigMode, locales.McpModeForm(), locales.McpModeJson()).Key("mcp-cfg-mode:" + srv.Name)
+		})
+		ui.DynamicOn(mui.ConfigMode.Get, func(mode int) {
+			if mode == 1 {
+				ui.Column().Style(
+					s.Width(s.Fill),
+					s.Padding(14, 16),
+					s.Gap(10),
+					s.Radius(10),
+					s.Background(theme.SurfaceCard),
+					s.BorderWidth(1),
+					s.BorderColor(s.Palette.Border),
+				).Children(func() {
+					ui.TextArea(mui.DraftJSON).Key("mcp-cfg-json:" + srv.Name).Style(s.Width(s.Fill), s.MinHeight(180), s.Font(ts.MonoFont), s.FontSize(12.5))
+					ui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8)).Children(func() {
+						ui.PrimaryButton(locales.CommonSave()).Key("mcp-cfg-json-save:" + srv.Name).Disabled(mui.Saving.Get).OnClick(func() {
+							entries, err := parseMcpJsonEntries(mui.DraftJSON.Peek(), srv.Name)
+							if err != nil {
+								st.Toast("settings-mcp", "error", locales.McpJsonInvalid(err.Error()), "")
+								return
+							}
+							prev := ""
+							if len(entries) == 1 {
+								prev = srv.Name
+							}
+							saveMcpEntries(st, hub, entries, prev, true)
+						})
+					})
+				})
+				return
+			}
+			viewMcpFormCard(ts, mui, "edit:"+srv.Name, func() {
+				name := strings.TrimSpace(mui.DraftName.Peek())
+				if name == "" {
+					st.Toast("settings-mcp", "error", locales.ProviderRequiredFields(), "")
+					return
+				}
+				cfg := buildMcpFormConfig(mui, srv.Config)
+				saveMcpEntries(st, hub, []parsedMcpEntry{{Name: name, Config: cfg}}, srv.Name, true)
+			}, nil)
+		})
+	})
+}
+
+func viewMcpCreate(ts *theme.ThemeState, st *State, hub *session.Hub) {
+	mui := st.McpUI
+	cancelFn := func() {
+		mui.Creating.Set(false)
+		syncMcpSelection(st)
+	}
+	ui.Column().Key("mcp-create-view").Style(s.Width(s.Fill), s.Gap(14)).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Gap(10), s.Align(s.Center)).Children(func() {
+			ui.Text(locales.McpAddTitle()).Style(s.FontSize(16), s.FontWeight(600), s.Grow(1))
+			ui.Segmented(mui.CreateMode, locales.McpModeJson(), locales.McpModeForm()).Key("mcp-create-mode")
+		})
+		ui.DynamicOn(mui.CreateMode.Get, func(mode int) {
+			if mode == 1 {
+				viewMcpFormCard(ts, mui, "create", func() {
+					name := strings.TrimSpace(mui.DraftName.Peek())
+					if name == "" {
+						st.Toast("settings-mcp", "error", locales.ProviderRequiredFields(), "")
+						return
+					}
+					cfg := buildMcpFormConfig(mui, nil)
+					saveMcpEntries(st, hub, []parsedMcpEntry{{Name: name, Config: cfg}}, "", false)
+				}, cancelFn)
+				return
+			}
+			ui.Column().Style(
+				s.Width(s.Fill),
+				s.Padding(14, 16),
+				s.Gap(10),
+				s.Radius(10),
+				s.Background(theme.SurfaceCard),
+				s.BorderWidth(1),
+				s.BorderColor(s.Palette.Border),
+			).Children(func() {
+				ui.Text(locales.McpJsonHint()).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+				ui.TextArea(mui.CreateJSON).Key("mcp-create-json").Style(s.Width(s.Fill), s.MinHeight(190), s.Font(ts.MonoFont), s.FontSize(12.5))
+				ui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8)).Children(func() {
+					ui.Button(locales.CommonCancel()).Key("mcp-create-cancel").OnClick(cancelFn)
+					ui.PrimaryButton(locales.CommonSave()).Key("mcp-create-save").Disabled(mui.Saving.Get).OnClick(func() {
+						entries, err := parseMcpJsonEntries(mui.CreateJSON.Peek(), "")
+						if err != nil {
+							st.Toast("settings-mcp", "error", locales.McpJsonInvalid(err.Error()), "")
+							return
+						}
+						saveMcpEntries(st, hub, entries, "", false)
+					})
+				})
+			})
+		})
+	})
+}
+
+func viewMcpFormCard(ts *theme.ThemeState, mui *McpUIState, keyPrefix string, onSave, onCancel func()) {
+	ui.Column().Style(
+		s.Width(s.Fill),
+		s.Padding(14, 16),
+		s.Gap(12),
+		s.Radius(10),
+		s.Background(theme.SurfaceCard),
+		s.BorderWidth(1),
+		s.BorderColor(s.Palette.Border),
+	).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Gap(10)).Children(func() {
+			labeledInput(locales.McpServerName(), mui.DraftName, "linear", keyPrefix+":name", false, false)
+			ui.Column().Style(s.Width(140), s.Gap(4), s.NoShrink(true)).Children(func() {
+				ui.Text(locales.McpTransport()).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+				ui.Select(mui.DraftTransport, []string{"http", "stdio"}).Key(keyPrefix + ":transport").Label(locales.McpTransport()).Style(s.Width(s.Fill))
+			})
+		})
+		ui.DynamicOn(mui.DraftTransport.Get, func(tr string) {
+			if tr == "stdio" {
+				labeledInput(locales.McpCommand(), mui.DraftCommand, "npx", keyPrefix+":cmd", false, false)
+				ui.Column().Style(s.Width(s.Fill), s.Gap(4)).Children(func() {
+					ui.Text(locales.McpArgs()).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+					ui.TextArea(mui.DraftArgs).Placeholder("-y\n@modelcontextprotocol/server-github").Key(keyPrefix+":args").Style(s.Width(s.Fill), s.MinHeight(64), s.Font(ts.MonoFont), s.FontSize(12))
+				})
+				ui.Column().Style(s.Width(s.Fill), s.Gap(4)).Children(func() {
+					ui.Text(locales.McpEnv()).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+					ui.TextArea(mui.DraftEnv).Placeholder("API_TOKEN=xxx").Key(keyPrefix+":env").Style(s.Width(s.Fill), s.MinHeight(64), s.Font(ts.MonoFont), s.FontSize(12))
+				})
+				return
+			}
+			labeledInput(locales.McpUrl(), mui.DraftURL, "https://mcp.example.com/mcp", keyPrefix+":url", false, false)
+			ui.Column().Style(s.Width(s.Fill), s.Gap(4)).Children(func() {
+				ui.Text(locales.McpHeaders()).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+				ui.TextArea(mui.DraftHeaders).Placeholder("Authorization: Bearer xxx").Key(keyPrefix+":headers").Style(s.Width(s.Fill), s.MinHeight(64), s.Font(ts.MonoFont), s.FontSize(12))
+			})
+		})
+		ui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8)).Children(func() {
+			if onCancel != nil {
+				ui.Button(locales.CommonCancel()).Key(keyPrefix + ":cancel").OnClick(onCancel)
+			}
+			ui.PrimaryButton(locales.CommonSave()).Key(keyPrefix + ":save").Disabled(mui.Saving.Get).OnClick(onSave)
+		})
+	})
+}
+
+func viewMcpInherited(st *State, hub *session.Hub, srv gateway.McpServerItem) {
+	status := resolveMcpStatus(srv, st.McpProbes[srv.Name])
+	scope := st.Scope(hub)
+	ui.Column().Key("mcp-inherited:" + srv.Name).Style(s.Width(s.Fill), s.Gap(14)).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Gap(12), s.Align(s.Center)).Children(func() {
+			ui.Box().Style(
+				s.Width(36), s.Height(36), s.Radius(8), s.Background(theme.SurfaceCard),
+				s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Justify(s.Center), s.Align(s.Center), s.NoShrink(true),
+			).Children(func() {
+				theme.StaticIcon("plug", 18, s.Palette.TextMuted)
+			})
+			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(4)).Children(func() {
+				ui.Text(srv.Name).Style(s.FontSize(16), s.FontWeight(600), s.MaxLines(1))
+				ui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
+					ui.Text(locales.McpGroupInherited()).Style(
+						s.FontSize(11.5), s.TextColor(s.Palette.TextMuted), s.Background(s.Palette.SurfaceHover), s.Padding(2, 7), s.Radius(999),
+					)
+					ui.Text(status.Label).Style(
+						s.FontSize(11.5), s.FontWeight(500), s.TextColor(status.BadgeFg), s.Background(status.BadgeBg), s.Padding(2, 8), s.Radius(999),
+					)
+				})
+			})
+		})
+		ui.Column().Style(
+			s.Width(s.Fill), s.Padding(16), s.Gap(12), s.Radius(10),
+			s.Background(theme.SurfaceCard), s.BorderWidth(1), s.BorderColor(s.Palette.Border),
+		).Children(func() {
+			ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+				theme.StaticIcon("info", 15, s.Palette.TextMuted)
+				ui.Text(locales.McpInheritedInfo()).Style(s.FontSize(13), s.TextColor(s.Palette.Text), s.Grow(1))
+			})
+			ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Justify(s.End)).Children(func() {
+				ui.Button(locales.McpEditGlobal()).Key("mcp-edit-global:" + srv.Name).OnClick(func() {
+					st.McpUI.SelectedName.Set(srv.Name)
+					st.McpUI.SelectedKind.Set("own")
+					st.SelectScope(hub, "")
+				})
+				ui.PrimaryButton(locales.McpCreateOverride()).Key("mcp-create-override:" + srv.Name).OnClick(func() {
+					st.McpUI.SelectedName.Set(srv.Name)
+					st.McpUI.SelectedKind.Set("own")
+					patchMcp(st, hub, scope, map[string]any{
+						"name":           srv.Name,
+						"enabled":        srv.Enabled,
+						"exposure":       srv.Exposure,
+						"createOverride": true,
+					}, locales.McpOverrideCreated(srv.Name))
+				})
+			})
+		})
+	})
+}
+
+func viewMcpInvalid(ts *theme.ThemeState, st *State, act Actions, inv gateway.McpInvalidEntry) {
+	ui.Column().Key("mcp-invalid:" + inv.Name).Style(s.Width(s.Fill), s.Gap(14)).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Gap(10), s.Align(s.Center)).Children(func() {
+			ui.Text(inv.Name).Style(s.FontSize(16), s.FontWeight(600))
+			ui.Text(locales.McpInvalidBadge()).Style(
+				s.FontSize(11.5), s.FontWeight(500), s.TextColor(theme.DangerSolid), s.Background(theme.DangerSubtle), s.Padding(2, 8), s.Radius(999),
+			)
+		})
+		ui.Column().Style(
+			s.Width(s.Fill), s.Padding(16), s.Gap(10), s.Radius(10),
+			s.Background(theme.DangerSubtle), s.BorderWidth(1), s.BorderColor(theme.DangerSolid.Alpha(0.35)),
+		).Children(func() {
+			ui.Text(inv.Message).Style(s.Font(ts.MonoFont), s.FontSize(12.5), s.TextColor(theme.DangerSolid))
+			ui.Text(locales.McpInvalidHint()).Style(s.FontSize(12.5), s.TextColor(s.Palette.TextMuted))
+			if st.Mcp.File != "" && act.OpenPath != nil {
+				filePath := st.Mcp.File
+				ui.Row().Style(s.Width(s.Fill), s.Justify(s.End)).Children(func() {
+					ui.Button(locales.CommonOpenFile()).Key("mcp-invalid-open-file").OnClick(func() {
+						act.OpenPath(filePath)
+					})
+				})
+			}
+		})
+	})
+}
+
+func viewMcpDeleteConfirm(st *State, hub *session.Hub) {
+	mui := st.McpUI
+	ui.AlertDialog(
+		mui.DeleteConfirm,
+		func() string { return locales.McpDeleteTitle(mui.DeleteTarget.Get()) },
+		func() string { return locales.McpDeleteBody(mui.DeleteTarget.Get(), st.Mcp.File) },
+		ui.AlertButton{Label: locales.CommonCancel()},
+		ui.AlertButton{
+			Label:       locales.CommonDelete(),
+			Destructive: true,
+			OnClick: func() {
+				deleteMcpServer(st, hub, mui.DeleteTarget.Peek())
+			},
+		},
+	)
+}

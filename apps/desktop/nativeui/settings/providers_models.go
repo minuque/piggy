@@ -161,6 +161,20 @@ func viewProviderModelRow(ts *theme.ThemeState, st *State, hub *session.Hub, pro
 					}
 				})
 			})
+			if !isDefault && prov.Status.Configured && model.Enabled {
+				defBtn := ui.ButtonBase().Key("psetdef:" + prov.ID + ":" + model.ID).Label(locales.ProviderSetDefault()).Style(
+					s.Padding(3, 8),
+					s.Radius(6),
+					s.Cursor(s.CursorPointer),
+					s.NoShrink(true),
+					s.Hover(s.Background(theme.HoverBg)),
+				).OnClick(func() {
+					setDefaultModel(st, hub, map[string]string{"provider": prov.ID, "modelId": model.ID})
+				})
+				defBtn.Children(func() {
+					ui.Text(locales.ProviderSetDefault()).Style(s.FontSize(11.5), s.FontWeight(500), s.TextColor(s.Palette.TextMuted))
+				})
+			}
 			testBtn := ui.ButtonBase().Key("ptestm:" + prov.ID + ":" + model.ID).Label(locales.ProviderTestModel()).Tooltip(locales.ProviderTestModel()).Disabled(!model.Enabled || testing).Style(
 				s.Width(26), s.Height(26), s.Radius(6), s.Justify(s.Center), s.Align(s.Center), s.Cursor(s.CursorPointer), s.NoShrink(true), s.Hover(s.Background(theme.HoverBg)),
 			).OnClick(func() {
