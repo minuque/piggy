@@ -29,6 +29,25 @@ func TestRowBgDraftIgnoresHover(t *testing.T) {
 	}
 }
 
+func TestRowBgDraftStaysFlatUnderFade(t *testing.T) {
+	hovered := ui.NewSignal(false)
+	active := false
+	bg := rowBg(hovered, func() bool { return active }, true)
+
+	for _, isActive := range []bool{false, true} {
+		active = isActive
+		c := bg()
+		if c.A != 255 {
+			t.Fatalf("active=%v draft bg alpha = %d, want opaque so the row and its fade paint one color", isActive, c.A)
+		}
+		for _, t0 := range []float32{0, 0.25, 0.5, 1} {
+			if got := c.Alpha(1 - t0).Over(c); got != c {
+				t.Fatalf("active=%v fade at %v = %v, want %v", isActive, t0, got, c)
+			}
+		}
+	}
+}
+
 func TestRowBgNonDraft(t *testing.T) {
 	hovered := ui.NewSignal(false)
 	active := false

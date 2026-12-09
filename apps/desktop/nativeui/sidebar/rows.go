@@ -257,6 +257,7 @@ func viewFolderSessionRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 		leftPad = 8
 	}
 
+	bg := rowBg(hovered, isActive, item.Draft)
 	attrs := []style.Attr{
 		style.Width(style.Fill),
 		style.Height(rowHeight),
@@ -266,7 +267,7 @@ func viewFolderSessionRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 		style.Align(style.Center),
 	}
 	if item.Draft {
-		attrs = append(attrs, style.Background(theme.WarningSubtle))
+		attrs = append(attrs, style.Background(bg))
 	} else {
 		attrs = append(attrs, style.Hover(style.Background(theme.HoverBg)))
 	}
@@ -345,7 +346,7 @@ func viewFolderSessionRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 				return style.Palette.TextMuted
 			}),
 		)
-		fadeTrailing(rowBg(hovered, isActive, item.Draft), 6, func() {
+		fadeTrailing(bg, 6, func() {
 			viewFolderSessionTrailing(st, hub, item, hovered)
 		})
 	})
@@ -406,6 +407,7 @@ func viewInboxSessionCard(ts *theme.ThemeState, st *State, hub *session.Hub, act
 	hovered := ui.NewSignal(false)
 	isActive := func() bool { return st.ActiveSel.Is(s.ID) }
 
+	bg := rowBg(hovered, isActive, item.Draft)
 	attrs := []style.Attr{
 		style.Width(style.Fill),
 		style.Height(54),
@@ -415,12 +417,11 @@ func viewInboxSessionCard(ts *theme.ThemeState, st *State, hub *session.Hub, act
 		style.Radius(8),
 	}
 	if item.Draft {
-		attrs = append(attrs, style.Background(theme.WarningSubtle))
+		attrs = append(attrs, style.Background(bg))
 	} else {
 		attrs = append(attrs, style.Hover(style.Background(theme.HoverBg)))
 	}
 	card := ui.Column().Style(attrs...).OnHover(hovered.Set)
-	bg := rowBg(hovered, isActive, item.Draft)
 	if item.Draft {
 		card.Draw(func(p *ui.Painter, r ui.Rect) {
 			p.StrokeDashed(r, theme.WarningSolid.Alpha(0.42), 8, 1)
