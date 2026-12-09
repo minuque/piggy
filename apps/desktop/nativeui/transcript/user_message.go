@@ -8,6 +8,7 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/egoist/mygo/ui/markdown"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
@@ -24,6 +25,7 @@ func userCollapsedMaxHeight(ts *theme.ThemeState) float32 {
 
 func viewUserRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlot) {
 	c := ui.Current()
+	st.uiCtx = c
 	expandKey := "user:" + slot.ID
 	expanded := ui.NewSignal(isExpanded(hub, expandKey))
 
@@ -93,7 +95,7 @@ func viewUserRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlo
 								style.NoShrink(true),
 							)
 							bodyInner.Children(func() {
-								viewUserParts(c, ts, st, hub, slot.ID, parts)
+								viewUserParts(ts, st, hub, slot.ID, parts)
 								if len(extraFiles) > 0 {
 									ui.Row().Style(style.Gap(6), style.Wrap(true), style.MaxWidth(style.Fill)).Children(func() {
 										for idx, f := range extraFiles {
@@ -188,67 +190,17 @@ func viewUserRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlo
 	})
 }
 
-func viewUserParts(c *ui.Context, ts *theme.ThemeState, st *State, hub *session.Hub, rowID string, parts []session.UserPart) {
+func viewUserParts(ts *theme.ThemeState, st *State, hub *session.Hub, rowID string, parts []session.UserPart) {
 	runStart := 0
 	flushRun := func(end int) {
 		if end <= runStart {
 			return
 		}
-		run := parts[runStart:end]
-		ui.RichText(func() {
-			for i, part := range run {
-				partKey := fmt.Sprintf("%s:p:%d", rowID, runStart+i)
-				switch part.Kind {
-				case session.UserPartText:
-					ui.Text(part.Text)
-				case session.UserPartMention:
-					icon := "file-code"
-					if part.IsDir {
-						icon = "folder"
-					}
-					p := part.Path
-					viewUserInlineChip(c, ts, partKey, icon, part.Label, p, style.Palette.Text, func() {
-						mygo.Clipboard.WriteText(p)
-						c.Toast(locales.PathCopied())
-					})
-				case session.UserPartCommand:
-					fg := style.Palette.Text
-					if part.Skill {
-						fg = theme.Cyan
-					}
-					viewUserCommandChip(ts, partKey, part.Label, fg)
-				case session.UserPartAttachment:
-					tip := part.Path
-					if tip == "" {
-						tip = part.Label
-					}
-					var onClick func()
-					if part.Path != "" {
-						p := part.Path
-						onClick = func() {
-							mygo.Clipboard.WriteText(p)
-							c.Toast(locales.PathCopied())
-						}
-					}
-					viewUserInlineChip(c, ts, partKey, "paperclip", part.Label, tip, style.Palette.Text, onClick)
-				case session.UserPartSessionRef:
-					sid := part.SessionID
-					var onClick func()
-					if sid != "" && hub != nil {
-						onClick = func() {
-							hub.SelectSession(sid)
-						}
-					}
-					viewUserInlineChip(c, ts, partKey, "sidebar", part.Label, part.Label, style.Palette.Accent, onClick)
-				case session.UserPartLink:
-					viewUserLinkChip(ts, st, partKey, part)
-				}
-			}
-		}).Selectable().Style(
-			style.FontSize(ts.UISize),
-			style.LineHeight(userBodyLineHeight),
-			style.TextColor(style.Palette.Text),
-		)
+		src := userPartsMarkdown(parts[runStart:end])
+		key := fmt.Sprintf("%s:md:%d", rowID, runStart)
+		ui.DynamicOn(st.mdFontRev.Get, func(_ uint64) {
+			markdown.View(src, &st.UserMDOpts).Key(key)
+		})
 	}
 
 	for i, part := range parts {
@@ -297,82 +249,6 @@ func viewUserInlineChip(c *ui.Context, ts *theme.ThemeState, key, icon, label, t
 		box.Tooltip(tip)
 	}
 	box.Children(func() { content(box) })
-}
-
-func viewUserCommandChip(ts *theme.ThemeState, key, label string, fg style.Color) {
-	ui.Row().Key(key).Tooltip("/"+label).Style(
-		style.Align(style.Center),
-		style.Gap(2),
-		style.Padding(1, 6),
-		style.Margin(0, 2),
-		style.Radius(5),
-		style.Background(theme.SurfaceCard),
-		style.BorderWidth(1),
-		style.BorderColor(theme.BorderSubtle),
-	).Children(func() {
-		ui.Text("/"+label).Style(
-			style.Font(ts.MonoFont),
-			style.FontSize(func() float32 { return max(11, ts.CodeSize.Get()-0.5) }),
-			style.FontWeight(500),
-			style.TextColor(fg),
-			style.SingleLine(true),
-		)
-	})
-}
-
-func viewUserLinkChip(ts *theme.ThemeState, st *State, key string, part session.UserPart) {
-	rawURL := part.URL
-	open := func() {
-		if st != nil && st.openExternal != nil {
-			st.openExternal(rawURL)
-		}
-	}
-	menu := func(m *ui.Menu) {
-		m.Item(locales.LinkCopy()).OnClick(func() {
-			mygo.Clipboard.WriteText(rawURL)
-		})
-		if st != nil && st.openExternal != nil {
-			m.Item(locales.LinkOpen()).OnClick(open)
-		}
-	}
-	if part.Site != "" {
-		btn := ui.ButtonBase().
-			Key(key).
-			Label(part.Label).
-			Tooltip(rawURL).
-			ContextMenu(menu).
-			Style(
-				style.Align(style.Center),
-				style.Gap(4),
-				style.Padding(1, 5),
-				style.Margin(0, 2),
-				style.Radius(5),
-				style.Cursor(style.CursorPointer),
-				style.Hover(style.Background(theme.HoverBg)),
-			).
-			OnClick(open)
-		btn.Children(func() {
-			theme.VendorLogo(part.Site, 13)
-			ui.Text(part.Label).Style(
-				style.FontSize(func() float32 { return max(12, ts.UISize.Get()-1) }),
-				style.FontWeight(500),
-				style.TextColor(theme.Cyan),
-				style.SingleLine(true),
-			)
-		})
-		return
-	}
-	ui.Text(part.Label).
-		Key(key).
-		Tooltip(rawURL).
-		ContextMenu(menu).
-		Style(
-			style.TextColor(theme.Cyan),
-			style.FontWeight(500),
-			style.DottedUnderline(true),
-			style.Cursor(style.CursorPointer),
-		).
-		OnClick(open)
 }
 
 func viewUserReplyCard(ts *theme.ThemeState, st *State, hub *session.Hub, key string, part session.UserPart) {

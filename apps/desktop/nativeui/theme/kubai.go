@@ -434,3 +434,7 @@ func StillGlyphFor(trigger ui.Element, name string, size float32, col, hover sty
 		p.Icon(ic.still, r, c)
 	})
 }
+
+func GlyphSVG(name string) *ui.SVG {
+	return lookupIcon(name).still
+}

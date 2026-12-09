@@ -57,7 +57,7 @@ func TestUserMessageRichChipsCollapseAndMetaRow(t *testing.T) {
 				Timestamp: nowMs,
 				Content: []gateway.ContentPart{{
 					Type: "text",
-					Text: "/review 请检查 @apps/desktop/main.go 参考 https://github.com/egoist/mygo/pull/7",
+					Text: "/review 请检查 @apps/desktop/main.go 的 **粗体** 和 a_b_c\n\nhttps://github.com/egoist/mygo/pull/7",
 				}},
 			},
 			{
@@ -76,14 +76,12 @@ func TestUserMessageRichChipsCollapseAndMetaRow(t *testing.T) {
 	tt.Frame()
 	tt.Frame()
 
-	if _, ok := tt.Find("main.go"); !ok {
-		t.Fatalf("expected mention chip main.go")
+	if !tt.HasText("/review 请检查 \uFFFC\u2060main.go 的 粗体 和 a_b_c") {
+		t.Fatalf("expected rendered markdown with mention and command, got %q", tt.Texts())
 	}
-	if _, ok := tt.Find("/review"); !ok {
-		t.Fatalf("expected command chip /review")
-	}
-	if _, ok := tt.Find("egoist/mygo#7"); !ok {
-		t.Fatalf("expected shortened github link chip egoist/mygo#7")
+	linkRect, ok := tt.Find("egoist/mygo#7")
+	if !ok {
+		t.Fatalf("expected shortened github link egoist/mygo#7")
 	}
 	if _, ok := tt.Find("2 分钟前"); !ok {
 		t.Fatalf("expected user message relative timestamp")
@@ -91,9 +89,7 @@ func TestUserMessageRichChipsCollapseAndMetaRow(t *testing.T) {
 	if shortRect, ok := tt.Find("u-short"); ok && shortRect.W > 500 {
 		t.Fatalf("short user bubble unexpectedly wide: %.1f", shortRect.W)
 	}
-	if err := tt.Click("egoist/mygo#7"); err != nil {
-		t.Fatalf("click link chip: %v", err)
-	}
+	tt.ClickAt(ui.Point{X: linkRect.X + 8, Y: linkRect.Y + linkRect.H/2})
 	if openedURL != "https://github.com/egoist/mygo/pull/7" {
 		t.Fatalf("expected external url callback, got %q", openedURL)
 	}

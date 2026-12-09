@@ -170,6 +170,8 @@ type State struct {
 	codeCache        map[string]*codeCacheEntry
 	mdFontRev        *ui.Signal[uint64]
 	MDOpts           markdown.Options
+	UserMDOpts       markdown.Options
+	uiCtx            *ui.Context
 	mdDark           bool
 	mdUIFont         string
 	mdUISize         float32
@@ -235,6 +237,7 @@ func NewState(hub *session.Hub, openExternal func(string)) *State {
 			return loadMarkdownImage(hub, rawURL)
 		},
 	}
+	st.UserMDOpts = st.userMarkdownOptions()
 	return st
 }
 
@@ -505,6 +508,7 @@ func syncMarkdownTheme(c *ui.Context, ts *theme.ThemeState, st *State) {
 		st.mdCodeFont != codeFont ||
 		st.mdCodeSize != codeSize)
 	st.MDOpts.Theme = mt
+	st.UserMDOpts.Theme = mt
 	st.mdDark = t.Dark
 	st.mdUIFont = bodyFont
 	st.mdUISize = bodySize
