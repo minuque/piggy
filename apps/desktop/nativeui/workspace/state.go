@@ -82,6 +82,10 @@ type State struct {
 	FileTreeExpanded  *ui.Signal[*ui.Set[string]]
 	FileSelectedPath  *ui.Signal[string]
 	FileTreeChosen    *ui.Signal[string]
+	FileCreateKind    *ui.Signal[string]
+	FileCreateDir     *ui.Signal[string]
+	FileCreateDraft   *ui.Signal[string]
+	FileCreateError   *ui.Signal[string]
 	FileContent       *ui.Signal[*gateway.FileTextResponse]
 	FileLoading       *ui.Signal[bool]
 	FileError         *ui.Signal[string]
@@ -183,6 +187,10 @@ func NewState() *State {
 		FileTreeExpanded:  ui.NewSignalFunc(ui.NewSet[string](), nil),
 		FileSelectedPath:  ui.NewSignal(""),
 		FileTreeChosen:    ui.NewSignal(""),
+		FileCreateKind:    ui.NewSignal(""),
+		FileCreateDir:     ui.NewSignal(""),
+		FileCreateDraft:   ui.NewSignal(""),
+		FileCreateError:   ui.NewSignal(""),
 		FileContent:       ui.NewSignalFunc((*gateway.FileTextResponse)(nil), nil),
 		FileLoading:       ui.NewSignal(false),
 		FileError:         ui.NewSignal(""),
@@ -223,6 +231,7 @@ func (s *State) SyncWorkspace(hub *session.Hub, cwd string) {
 	s.SearchMatches.Set(nil)
 	s.SearchTruncated.Set(false)
 	s.FileTreeExpanded.Set(ui.NewSet[string]())
+	s.FileCreateKind.Set("")
 	s.mu.Lock()
 	clear(s.gitFiles)
 	clear(s.dirCache)

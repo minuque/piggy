@@ -59,6 +59,18 @@ func viewFilesLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
 					style.MinWidth(0),
 					style.FontSize(ts.FontPx(12.5)),
 				)
+			ui.Toolbar(func() {
+				theme.SmallIconButton("file-plus", locales.WorkspaceNewFile()).Key("ws-new-file").OnClick(func() {
+					st.StartCreateEntry("file")
+				})
+				theme.SmallIconButton("folder-plus", locales.WorkspaceNewFolder()).Key("ws-new-folder").OnClick(func() {
+					st.StartCreateEntry("directory")
+				})
+				theme.SmallIconButton("fold-vertical", locales.WorkspaceCollapseFolders()).Key("ws-collapse-tree").OnClick(st.CollapseFileTree)
+			}).Label(locales.WorkspaceFiles()).Style(style.Gap(0), style.Padding(0), style.NoShrink(true))
+		})
+		ui.Show(func() bool { return st.FileCreateKind.Get() != "" }, func() {
+			viewCreateEntryRow(ts, st, hub)
 		})
 
 		ui.Box().Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0)).Children(func() {
@@ -81,8 +93,9 @@ func viewFilesLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
 						},
 						func(n *FileTreeNode, r ui.TreeRow) {
 							node := n
-							viewTreeRow(ts, hub, &st.fileTreeAnim, node.Path, node.IsDir, r, func() {
+							viewTreeRow(ts, hub, &st.fileTreeAnim, node.Path, node.IsDir, node.Ignored, r, func() {
 								if node.IsDir {
+									st.FileTreeChosen.Set(node.Path)
 									st.EnsureDirLoaded(hub, node.Path)
 									r.Toggle()
 									return
@@ -144,8 +157,11 @@ var treeRowTx = &ui.Transition{Animation: ui.Animation{Duration: 180 * time.Mill
 
 var treeChevronTx = &ui.Transition{Animation: ui.Animation{Duration: 150 * time.Millisecond, Ease: ui.EaseOut}, Pose: true}
 
-func viewTreeRow(ts *theme.ThemeState, hub *session.Hub, anim *treeAnim, p string, isDir bool, r ui.TreeRow, onClick func(), content func()) {
+func viewTreeRow(ts *theme.ThemeState, hub *session.Hub, anim *treeAnim, p string, isDir, dim bool, r ui.TreeRow, onClick func(), content func()) {
 	inner := func(attrs ...style.Attr) {
+		if dim {
+			attrs = append(attrs, style.Opacity(0.5))
+		}
 		ui.Row().Style(append([]style.Attr{
 			style.Width(style.Fill),
 			style.Height(style.Fill),
@@ -192,6 +208,63 @@ func viewTreeRow(ts *theme.ThemeState, hub *session.Hub, anim *treeAnim, p strin
 		hub.RunUI(func() { shown.Set(true) })
 		ui.Show(shown, func() {
 			inner(ui.Animate(treeRowTx), style.Enter(style.Opacity(0), style.Y(-6)))
+		})
+	})
+}
+
+func viewCreateEntryRow(ts *theme.ThemeState, st *State, hub *session.Hub) {
+	ui.Column().Style(
+		style.Width(style.Fill),
+		style.Padding(6, 8),
+		style.Gap(4),
+		style.BorderColor(theme.BorderSubtle),
+		style.BorderWidth(0, 0, 1, 0),
+		style.NoShrink(true),
+	).Children(func() {
+		ui.Row().Style(style.Width(style.Fill), style.Gap(6), style.Align(style.Center)).Children(func() {
+			if st.FileCreateKind.Peek() == "directory" {
+				theme.FolderIcon(func() bool { return false }, ts.FontPx(16))
+			} else {
+				theme.FileIcon("", false, ts.FontPx(16))
+			}
+			if dir := st.FileCreateDir.Peek(); dir != "." {
+				ui.Text(dir+"/").Style(
+					style.FontSize(ts.UISize),
+					style.TextColor(style.Palette.TextMuted),
+					style.MaxLines(1),
+					style.MinWidth(0),
+				)
+			}
+			input := ui.TextInput(st.FileCreateDraft).
+				Placeholder(func() string {
+					if st.FileCreateKind.Get() == "directory" {
+						return locales.WorkspaceNewFolder()
+					}
+					return locales.WorkspaceNewFile()
+				}).
+				OnSubmit(func() { st.CommitCreateEntry(hub) }).
+				OnTextKey(func(k ui.TextKey) bool {
+					if k.Key != ui.KeyEscape {
+						return false
+					}
+					st.CancelCreateEntry()
+					return true
+				}).
+				OnChange(func() { st.FileCreateError.Set("") }).
+				Key("ws-create-input").
+				Style(style.Grow(1), style.MinWidth(0), style.FontSize(ts.UISize)).
+				AutoFocus()
+			input.OnFocusLeave(func() {
+				if st.FileCreateError.Peek() == "" {
+					st.CancelCreateEntry()
+				}
+			})
+		})
+		ui.Show(func() bool { return st.FileCreateError.Get() != "" }, func() {
+			ui.Text(st.FileCreateError.Get).Style(
+				style.FontSize(ts.FontPx(12)),
+				style.TextColor(theme.DangerSolid),
+			)
 		})
 	})
 }

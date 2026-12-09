@@ -439,8 +439,9 @@ type GitFileDiffResponse struct {
 }
 
 type DirectoryEntry struct {
-	Name string `json:"name"`
-	Kind string `json:"kind"`
+	Name    string `json:"name"`
+	Kind    string `json:"kind"`
+	Ignored bool   `json:"ignored,omitempty"`
 }
 
 type DirectoryListResponse struct {

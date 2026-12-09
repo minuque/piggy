@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process"
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -221,6 +222,43 @@ describe("目录与内容搜索", () => {
     ).json()) as { truncated: boolean; truncationReasons: string[] }
 
     expect(body).toMatchObject({ truncated: false, truncationReasons: [] })
+  })
+
+  it("list 不列 .git，标出被 git 忽略的条目", async () => {
+    execFileSync("git", ["init", "-q"], { cwd: workspace })
+    await writeFile(join(workspace, ".gitignore"), "dist/\n*.log\n")
+    await mkdir(join(workspace, "dist"))
+    await writeFile(join(workspace, "app.log"), "")
+
+    const { entries } = (await (await get(fsUrl("list", "."))).json()) as {
+      entries: { name: string; ignored?: boolean }[]
+    }
+
+    expect(entries.some((entry) => entry.name === ".git")).toBe(false)
+    expect(entries.filter((entry) => entry.ignored).map((entry) => entry.name)).toEqual([
+      "dist",
+      "app.log",
+    ])
+  })
+
+  it("create 新建空文件与文件夹，已存在 409、越界 403", async () => {
+    const create = (path: string, kind: string, cwd = workspace) =>
+      get("/api/v1/platform/fs/create", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ cwd, path, kind }),
+      })
+
+    expect((await create("src/new.ts", "file")).status).toBe(200)
+    expect((await create("src/lib", "directory")).status).toBe(200)
+    expect((await get(fsUrl("text", "src/new.ts"))).status).toBe(200)
+    await expect((await get(fsUrl("stat", "src/lib"))).json()).resolves.toMatchObject({
+      kind: "directory",
+    })
+    expect((await create("src/main.ts", "file")).status).toBe(409)
+    expect((await create("missing/a.ts", "file")).status).toBe(404)
+    expect((await create("../escape.ts", "file")).status).toBe(403)
+    expect((await create("x.ts", "file", outside)).status).toBe(403)
   })
 
   it("未授权的工作区 list、search 都 403", async () => {

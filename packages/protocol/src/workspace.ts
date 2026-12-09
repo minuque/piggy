@@ -29,6 +29,15 @@ export interface FileTextResponse {
 export interface DirectoryEntry {
   name: string
   kind: "file" | "directory"
+  /** 被 git 忽略时为 true，其余省略。 */
+  ignored?: true
+}
+
+/** 在工作区里新建空文件或文件夹，path 为工作区相对路径。 */
+export interface FileCreateRequest {
+  cwd: string
+  path: string
+  kind: "file" | "directory"
 }
 
 export interface DirectoryListResponse {

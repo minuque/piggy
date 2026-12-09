@@ -39,6 +39,7 @@ type GatewayClient interface {
 	GitCommits(ctx context.Context, cwd string, limit int) (*GitCommitsResponse, error)
 	GitFileDiff(ctx context.Context, cwd, filePath, base, commit string) (*GitFileDiffResponse, error)
 	ListDirectory(ctx context.Context, cwd, relPath string) ([]DirectoryEntry, error)
+	CreateEntry(ctx context.Context, cwd, relPath, kind string) error
 	ReadFileText(ctx context.Context, cwd, relPath string) (*FileTextResponse, error)
 	SearchContent(ctx context.Context, cwd, query string) (*ContentSearchResponse, error)
 	CreateSession(ctx context.Context, cwd string) (*SessionSnapshot, error)

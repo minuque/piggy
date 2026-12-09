@@ -21,6 +21,7 @@ type FileTreeNode struct {
 	Path     string
 	Name     string
 	IsDir    bool
+	Ignored  bool
 	Children []*FileTreeNode
 }
 
@@ -126,9 +127,10 @@ func (s *State) buildFileTreeLevel(dirPath string) []*FileTreeNode {
 		}
 		isDir := e.Kind == "directory"
 		n := &FileTreeNode{
-			Path:  childPath,
-			Name:  e.Name,
-			IsDir: isDir,
+			Path:    childPath,
+			Name:    e.Name,
+			IsDir:   isDir,
+			Ignored: e.Ignored,
 		}
 		if isDir {
 			if sub := s.buildFileTreeLevel(childPath); sub != nil {

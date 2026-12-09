@@ -330,6 +330,7 @@ func (c *labClient) ListDirectory(_ context.Context, _, relPath string) ([]gatew
 		return []gateway.DirectoryEntry{
 			{Name: "apps", Kind: "directory"},
 			{Name: "docs", Kind: "directory"},
+			{Name: "node_modules", Kind: "directory", Ignored: true},
 			{Name: "README.md", Kind: "file"},
 		}, nil
 	}
@@ -337,6 +338,10 @@ func (c *labClient) ListDirectory(_ context.Context, _, relPath string) ([]gatew
 		{Name: "DESIGN.md", Kind: "file"},
 		{Name: "PRODUCT.md", Kind: "file"},
 	}, nil
+}
+
+func (c *labClient) CreateEntry(context.Context, string, string, string) error {
+	return nil
 }
 
 func (c *labClient) ReadFileText(_ context.Context, _, relPath string) (*gateway.FileTextResponse, error) {

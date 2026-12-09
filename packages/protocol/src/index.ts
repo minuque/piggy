@@ -165,6 +165,7 @@ export type {
   ContentSearchResponse,
   DirectoryEntry,
   DirectoryListResponse,
+  FileCreateRequest,
   FileSearchEntry,
   FileStatResponse,
   GitCommit,

@@ -37,6 +37,7 @@ import type {
   ComposerCommand,
   ContentSearchResponse,
   DirectoryListResponse,
+  FileCreateRequest,
   FileSearchEntry,
   FileStatResponse,
   FileTextResponse,
@@ -156,6 +157,10 @@ export interface PlatformHttpRoutes {
   "GET /api/v1/platform/fs/list": {
     query: { cwd: string; path: string }
     response: DirectoryListResponse
+  }
+  "POST /api/v1/platform/fs/create": {
+    body: FileCreateRequest
+    response: { ok: true }
   }
   "GET /api/v1/platform/fs/search": {
     query: { cwd: string; q: string }

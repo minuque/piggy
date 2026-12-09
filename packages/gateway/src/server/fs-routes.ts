@@ -2,11 +2,12 @@ import type { IncomingMessage, ServerResponse } from "node:http"
 import { posix, win32 } from "node:path"
 import { pipeline } from "node:stream/promises"
 import { localEnvironment, type Environment } from "@piggy/environment"
-import type { FileStatResponse, FileTextResponse } from "@piggy/protocol"
+import type { DirectoryListResponse, FileStatResponse, FileTextResponse } from "@piggy/protocol"
 import type { PiHostService } from "../pi/service.js"
 import { issuePreviewToken } from "./file-preview.js"
 import { HttpError, type HttpDeps, type HttpRouteTable } from "./router.js"
 import { searchContents } from "./content-search.js"
+import { readIgnoredNames } from "../system/git-ignore.js"
 
 const TEXT_LIMIT = 1024 * 1024
 const BINARY_PROBE = 8000
@@ -124,6 +125,41 @@ export const fsRoutes = {
     return listDirectory(target)
   },
 
+  "POST /api/v1/platform/fs/create": async ({ json, deps }) => {
+    const body = await json()
+    const kind = body.kind
+    const requested = typeof body.path === "string" ? body.path.trim() : ""
+
+    if ((kind !== "file" && kind !== "directory") || !requested)
+      throw new HttpError(400, "INVALID_REQUEST")
+    const workspace = await authorizedWorkspace(
+      typeof body.cwd === "string" ? body.cwd.trim() : "",
+      deps,
+    )
+
+    if (!workspace) throw new HttpError(403, "FORBIDDEN")
+    const { env, root, path } = workspace
+    const file = path.resolve(root, requested)
+    const parent = path.dirname(file)
+
+    if (file === path.resolve(root) || !inside(path, root, file))
+      throw new HttpError(403, "FORBIDDEN")
+    const [realRoot, realParent] = await Promise.all([
+      env.realpath(root),
+      env.realpath(parent).catch(() => undefined),
+    ])
+
+    if (!realParent) throw new HttpError(404, "NOT_FOUND")
+    if (!inside(path, realRoot, realParent)) throw new HttpError(403, "FORBIDDEN")
+    if (await env.stat(file)) throw new HttpError(409, "EXISTS")
+    try {
+      await (kind === "file" ? env.writeFile(file, "") : env.mkdir(file))
+    } catch {
+      throw new HttpError(400, "INVALID_NAME")
+    }
+    return { ok: true as const }
+  },
+
   "GET /api/v1/platform/fs/raw": async ({ req, res, url, deps }) => {
     const { target, size } = await requireFile(url, deps)
     await sendRaw(req, res, target, size)
@@ -150,13 +186,21 @@ export const fsRoutes = {
 } satisfies HttpRouteTable<FileDeps>
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" })
 
-async function listDirectory({ env, file }: Target) {
-  const entries = (await env.readdir(file)).sort(
-    (a, b) =>
-      Number(b.kind === "directory") - Number(a.kind === "directory") ||
-      collator.compare(a.name, b.name),
+async function listDirectory({ env, file }: Target): Promise<DirectoryListResponse> {
+  const listed = (await env.readdir(file))
+    .filter((entry) => entry.name !== ".git")
+    .sort(
+      (a, b) =>
+        Number(b.kind === "directory") - Number(a.kind === "directory") ||
+        collator.compare(a.name, b.name),
+    )
+  const ignored = await readIgnoredNames(
+    file,
+    listed.map((entry) => entry.name),
   )
-  return { entries }
+  return {
+    entries: listed.map((entry) => (ignored.has(entry.name) ? { ...entry, ignored: true } : entry)),
+  }
 }
 
 function inside(path: typeof posix, root: string, file: string) {

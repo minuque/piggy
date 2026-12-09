@@ -360,6 +360,14 @@ func (c *WSGatewayClient) ListDirectory(ctx context.Context, cwd, relPath string
 	return resp.Entries, nil
 }
 
+func (c *WSGatewayClient) CreateEntry(ctx context.Context, cwd, relPath, kind string) error {
+	return c.DoJSON(ctx, http.MethodPost, "/api/v1/platform/fs/create", map[string]string{
+		"cwd":  cwd,
+		"path": relPath,
+		"kind": kind,
+	}, nil)
+}
+
 func (c *WSGatewayClient) ReadFileText(ctx context.Context, cwd, relPath string) (*FileTextResponse, error) {
 	var resp FileTextResponse
 	q := url.Values{}

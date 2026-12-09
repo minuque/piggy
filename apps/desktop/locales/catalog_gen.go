@@ -6418,6 +6418,54 @@ func (msgs Messages) WorkspaceCollapseAll() string {
 	return Catalog.Format(msgs.locale, "workspaceCollapseAll", nil)
 }
 
+// WorkspaceNewFile says "New file"
+// in the language the app shows.
+func WorkspaceNewFile() string {
+	return i18n.Say(func(l string) string { return In(l).WorkspaceNewFile() })
+}
+
+// WorkspaceNewFile says "New file"
+// in the language of msgs.
+func (msgs Messages) WorkspaceNewFile() string {
+	return Catalog.Format(msgs.locale, "workspaceNewFile", nil)
+}
+
+// WorkspaceNewFolder says "New folder"
+// in the language the app shows.
+func WorkspaceNewFolder() string {
+	return i18n.Say(func(l string) string { return In(l).WorkspaceNewFolder() })
+}
+
+// WorkspaceNewFolder says "New folder"
+// in the language of msgs.
+func (msgs Messages) WorkspaceNewFolder() string {
+	return Catalog.Format(msgs.locale, "workspaceNewFolder", nil)
+}
+
+// WorkspaceCollapseFolders says "Collapse folders"
+// in the language the app shows.
+func WorkspaceCollapseFolders() string {
+	return i18n.Say(func(l string) string { return In(l).WorkspaceCollapseFolders() })
+}
+
+// WorkspaceCollapseFolders says "Collapse folders"
+// in the language of msgs.
+func (msgs Messages) WorkspaceCollapseFolders() string {
+	return Catalog.Format(msgs.locale, "workspaceCollapseFolders", nil)
+}
+
+// WorkspaceEntryExists says "A file or folder with this name already exists"
+// in the language the app shows.
+func WorkspaceEntryExists() string {
+	return i18n.Say(func(l string) string { return In(l).WorkspaceEntryExists() })
+}
+
+// WorkspaceEntryExists says "A file or folder with this name already exists"
+// in the language of msgs.
+func (msgs Messages) WorkspaceEntryExists() string {
+	return Catalog.Format(msgs.locale, "workspaceEntryExists", nil)
+}
+
 // WorkspaceDiffSearchPlaceholder says "Search changed files or paths…"
 // in the language the app shows.
 func WorkspaceDiffSearchPlaceholder() string {
