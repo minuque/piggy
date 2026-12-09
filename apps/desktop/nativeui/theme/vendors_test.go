@@ -11,6 +11,18 @@ func TestVendorSVGsParse(t *testing.T) {
 	}
 }
 
+func TestOpenCodeVendorFamily(t *testing.T) {
+	if got := vendorFamily("opencode"); got != "opencode" {
+		t.Errorf("vendorFamily(%q) = %q, want %q", "opencode", got, "opencode")
+	}
+	if got := vendorFamily("opencode-go"); got != "opencode" {
+		t.Errorf("vendorFamily(%q) = %q, want %q", "opencode-go", got, "opencode")
+	}
+	if got := VendorDisplayName("opencode"); got != "OpenCode" {
+		t.Errorf("VendorDisplayName(%q) = %q, want %q", "opencode", got, "OpenCode")
+	}
+}
+
 func TestModelVendorFamily(t *testing.T) {
 	cases := []struct {
 		modelID string
@@ -18,6 +30,8 @@ func TestModelVendorFamily(t *testing.T) {
 	}{
 		{"~anthropic/claude-fable-latest", "anthropic"},
 		{"claude-opus-5-5", "anthropic"},
+		{"opencode-go/muse-ember-1.1-free", "opencode"},
+		{"opencode-go/deepseek-v4.1-flash-free", "opencode"},
 		{"openai/gpt-oss-120b", "openai"},
 		{"o3-mini", "openai"},
 		{"gemini-2.5-pro", "gemini"},

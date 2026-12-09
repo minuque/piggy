@@ -71,7 +71,6 @@ var vendorAliases = map[string]string{
 	"claude":                 "anthropic",
 	"claude-code":            "anthropic",
 	"claudecode":             "anthropic",
-	"opencode":               "anthropic",
 	"opencode-go":            "opencode",
 	"x-ai":                   "xai",
 	"deepseek-ai":            "deepseek",
