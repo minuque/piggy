@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.6
+
+### Added
+
+- Short sessions start from the top of the chat column and follow the end once they overflow
+
+### Improved
+
+- Draft session rows paint a solid backdrop with only a dashed border, and hover keeps the same color
+- The fade at the end of a row skips the draft's dashed border and the session row backdrop, with no vertical band
+- Tool summary rows shrink and truncate their text, so running rows no longer overflow the chat column; the fold arrow on error notices sits left with the text
+- The gateway reconciles file signatures when a listener is set up, so appends made right after it are no longer missed
+
 ## 0.2.5
 
 ### Added
