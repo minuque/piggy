@@ -134,7 +134,12 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 						style.Gap(6),
 						style.Padding(2, 0),
 						style.Cursor(style.CursorPointer),
-						style.TextColor(style.Palette.TextMuted),
+						style.TextColor(func() style.Color {
+							if open.Get() {
+								return style.Palette.Text
+							}
+							return style.Palette.TextMuted
+						}),
 						style.Hover(style.TextColor(style.Palette.Text)),
 					).
 					OnChange(func() {
@@ -162,6 +167,7 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 							style.FontSize(func() float32 { return max(10, ts.CodeSize.Get()-0.5) }),
 							style.Margin(0, 0, 0, 2),
 							style.NoShrink(true),
+							style.TextColor(style.Palette.TextMuted),
 						)
 					})
 					viewDisclosureChevron(tr, open, 14)
