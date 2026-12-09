@@ -51,6 +51,39 @@ func TestTranscriptStateStreamingAndReplaces(t *testing.T) {
 	}
 }
 
+func userTextCount(items []gateway.TranscriptItem, text string) int {
+	n := 0
+	for _, it := range items {
+		if it.Role == "user" && len(it.Content) > 0 && it.Content[0].Text == text {
+			n++
+		}
+	}
+	return n
+}
+
+func TestTranscriptStateUserMessageShowsOnce(t *testing.T) {
+	user := func(id string) *gateway.TranscriptItem {
+		return &gateway.TranscriptItem{ID: id, Role: "user", Content: []gateway.ContentPart{{Type: "text", Text: "清理"}}}
+	}
+
+	steered := NewTranscriptState(gateway.SessionSnapshot{ID: "s1", Phase: "turn", Revision: 1})
+	steered.ApplySnapshot(gateway.SessionSnapshot{ID: "s1", Phase: "turn", Revision: 2, QueuedSteer: []gateway.TranscriptItem{*user("steer-0")}})
+	steered.ApplySnapshot(gateway.SessionSnapshot{ID: "s1", Phase: "turn", Revision: 3})
+	steered.ApplyProgress(gateway.TranscriptProgress{Type: "item_started", Item: user("m5")})
+	if n := userTextCount(steered.Items(), "清理"); n != 1 {
+		t.Fatalf("steered message shows %d times", n)
+	}
+
+	reloaded := NewTranscriptState(gateway.SessionSnapshot{ID: "s1", Phase: "turn", Revision: 1})
+	reloaded.ApplyProgress(gateway.TranscriptProgress{Type: "item_started", Item: user("m1")})
+	reloaded.ApplyProgress(gateway.TranscriptProgress{Type: "item_finished", Replaces: "m1", Item: user("entry-1")})
+	reloaded.SetHistory([]gateway.TranscriptItem{*user("entry-1")})
+	reloaded.ApplySnapshot(gateway.SessionSnapshot{ID: "s1", Phase: "idle", Revision: 2})
+	if n := userTextCount(reloaded.Items(), "清理"); n != 1 {
+		t.Fatalf("reloaded message shows %d times", n)
+	}
+}
+
 func TestBuildTimelineRowsGroupingAndAskRecord(t *testing.T) {
 	items := []gateway.TranscriptItem{
 		{

@@ -36,6 +36,7 @@ type SessionMessage = Extract<
 export class TranscriptProjection {
   private readonly toolCalls = new Map<string, JsonValue>()
   private streamingMessageId: string | undefined
+  private userMessageId: string | undefined
   private streamingParts: string[] = []
   private nextMessageId = 0
   private cachedEntries: readonly SessionEntry[] = []
@@ -220,12 +221,17 @@ export class TranscriptProjection {
     stage: "started" | "updated" | "finished",
   ): TranscriptProgress | undefined {
     switch (message.role) {
-      case "user":
-        if (stage !== "started") return undefined
-        return {
-          type: "item_started",
-          item: toUserItem(message, this.allocateId()),
+      case "user": {
+        if (stage === "updated") return undefined
+
+        if (stage === "started") {
+          this.userMessageId = this.allocateId()
+          return { type: "item_started", item: toUserItem(message, this.userMessageId) }
         }
+        const id = this.userMessageId ?? this.allocateId()
+        this.userMessageId = undefined
+        return { type: "item_finished", item: toUserItem(message, id) }
+      }
       case "assistant": {
         this.indexToolCalls(message.content, this.toolCalls)
 

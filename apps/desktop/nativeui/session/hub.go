@@ -311,6 +311,7 @@ func (h *Hub) SaveActiveToBucket() {
 		h.Draft = h.Hooks.ReadDraft()
 	}
 	b.Draft = h.Draft
+	b.EditingQueueID = h.EditingQueueID
 	b.AttachmentBatch = h.AttachmentBatch
 	b.Attachments = slices.Clone(h.Attachments)
 	b.Pasted = slices.Clone(h.Pasted)
@@ -328,6 +329,7 @@ func (h *Hub) SyncActiveFromBucket() {
 	b := h.ActiveBucket()
 	if b == nil {
 		h.Draft = ""
+		h.EditingQueueID = ""
 		h.AttachmentBatch = ""
 		h.Attachments = nil
 		h.Pasted = nil
@@ -341,6 +343,7 @@ func (h *Hub) SyncActiveFromBucket() {
 		return
 	}
 	h.Draft = b.Draft
+	h.EditingQueueID = b.EditingQueueID
 	h.AttachmentBatch = b.AttachmentBatch
 	h.Attachments = slices.Clone(b.Attachments)
 	h.Pasted = slices.Clone(b.Pasted)

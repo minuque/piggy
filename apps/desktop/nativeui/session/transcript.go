@@ -35,7 +35,7 @@ func (s *TranscriptState) ApplySnapshot(snapshot gateway.SessionSnapshot) {
 	}
 	sameSession := s.Snapshot.ID == snapshot.ID
 	if sameSession {
-		s.history = s.Items()
+		s.history = s.persistedItems()
 	} else {
 		s.history = nil
 		s.replacedIDs = make(map[string]string)
@@ -160,8 +160,13 @@ func (s *TranscriptState) ApplyProgress(progress gateway.TranscriptProgress) {
 	}
 }
 
-func (s *TranscriptState) Items() []gateway.TranscriptItem {
-	total := len(s.history) + len(s.Snapshot.Transcript) + len(s.progressOrder) + len(s.Snapshot.QueuedSteer) + len(s.Snapshot.Notices)
+func (s *TranscriptState) persistedItems() []gateway.TranscriptItem {
+	result, _ := s.mergeItems(0)
+	return result
+}
+
+func (s *TranscriptState) mergeItems(extra int) ([]gateway.TranscriptItem, map[string]int) {
+	total := len(s.history) + len(s.Snapshot.Transcript) + len(s.progressOrder) + extra
 	result := make([]gateway.TranscriptItem, 0, total)
 	indexByID := make(map[string]int, total)
 	upsert := func(item gateway.TranscriptItem) {
@@ -190,6 +195,11 @@ func (s *TranscriptState) Items() []gateway.TranscriptItem {
 			upsert(item)
 		}
 	}
+	return result, indexByID
+}
+
+func (s *TranscriptState) Items() []gateway.TranscriptItem {
+	result, indexByID := s.mergeItems(len(s.Snapshot.QueuedSteer) + len(s.Snapshot.Notices))
 	for _, item := range s.Snapshot.QueuedSteer {
 		if _, exists := indexByID[item.ID]; exists {
 			continue

@@ -415,7 +415,7 @@ describe("会话里的非对话事件进时间线", () => {
 })
 
 describe("PiHostSession: 实时条目替换为落盘 id", () => {
-  it("message_end 后落盘助手消息，item_finished 带真实 entryId 与 replaces", async () => {
+  function hostWithManager() {
     const manager = SessionManager.inMemory("/tmp")
     const listeners = new Set<(event: AgentSessionEvent) => void>()
     const session = {
@@ -439,37 +439,58 @@ describe("PiHostSession: 实时条目替换为落盘 id", () => {
     const host = new PiHostSession(session)
     const events: SessionRuntimeEvent[] = []
     const stop = host.subscribe((event) => events.push(event))
+    const send = (event: AgentSessionEvent) => {
+      for (const listener of listeners) listener(event)
+    }
+    const progress = (type: TranscriptProgress["type"]) =>
+      events.find(
+        (event): event is Extract<SessionRuntimeEvent, { type: "progress" }> =>
+          event.type === "progress" && event.progress.type === type,
+      )?.progress
+    return { manager, host, send, progress, stop }
+  }
+
+  it("message_end 后落盘助手消息，item_finished 带真实 entryId 与 replaces", async () => {
+    const { manager, host, send, progress, stop } = hostWithManager()
     const streaming = assistantMessage({ content: [{ type: "text", text: "" }] })
     const final = assistantMessage({
       stopReason: "stop",
       content: [{ type: "text", text: "完整回复" }],
     })
 
-    for (const listener of listeners)
-      listener({ type: "message_start", message: streaming } as AgentSessionEvent)
-
-    for (const listener of listeners)
-      listener({ type: "message_end", message: final } as AgentSessionEvent)
+    send({ type: "message_start", message: streaming } as AgentSessionEvent)
+    send({ type: "message_end", message: final } as AgentSessionEvent)
     const entryId = manager.appendMessage(final)
 
     await Promise.resolve()
 
-    const started = events.find(
-      (event): event is Extract<SessionRuntimeEvent, { type: "progress" }> =>
-        event.type === "progress" && event.progress.type === "item_started",
-    )
-    const finished = events.find(
-      (event): event is Extract<SessionRuntimeEvent, { type: "progress" }> =>
-        event.type === "progress" && event.progress.type === "item_finished",
-    )
-
-    expect(started?.progress.type).toBe("item_started")
-    expect(finished?.progress).toMatchObject({
+    expect(progress("item_started")?.type).toBe("item_started")
+    expect(progress("item_finished")).toMatchObject({
       type: "item_finished",
       replaces: "m1",
       item: { id: entryId, role: "assistant", status: "complete" },
     })
     expect(manager.getEntry(entryId)).toMatchObject({ type: "message", message: final })
+
+    stop()
+    await host.dispose()
+  })
+
+  it("用户消息落盘后同样换成 entryId，重拉历史不会多出一条", async () => {
+    const { manager, host, send, progress, stop } = hostWithManager()
+    const message = { role: "user", content: "清理过时的", timestamp: Date.now() }
+
+    send({ type: "message_start", message } as AgentSessionEvent)
+    send({ type: "message_end", message } as AgentSessionEvent)
+    const entryId = manager.appendMessage(message as Parameters<typeof manager.appendMessage>[0])
+
+    await Promise.resolve()
+
+    expect(progress("item_started")).toMatchObject({ item: { id: "m1", role: "user" } })
+    expect(progress("item_finished")).toMatchObject({
+      replaces: "m1",
+      item: { id: entryId, role: "user" },
+    })
 
     stop()
     await host.dispose()

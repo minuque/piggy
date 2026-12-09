@@ -32,6 +32,7 @@ type Bucket struct {
 	Attachments       []StagedAttachment
 	Pasted            []string
 	QueuedPrompts     []PendingPrompt
+	EditingQueueID    string
 	DraftModel        gateway.ModelRef
 	DraftThinking     string
 

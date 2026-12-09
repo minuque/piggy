@@ -418,7 +418,11 @@ export class PiHostSession implements SessionRuntime {
   }
 
   private withEntryId(progress: TranscriptProgress, message: unknown): TranscriptProgress {
-    if (progress.type !== "item_finished" || progress.item.role !== "assistant") return progress
+    if (
+      progress.type !== "item_finished" ||
+      (progress.item.role !== "assistant" && progress.item.role !== "user")
+    )
+      return progress
     const leaf = this.session.sessionManager.getLeafEntry?.()
 
     if (leaf?.type !== "message" || leaf.message !== message || leaf.id === progress.item.id)
