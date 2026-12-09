@@ -26,7 +26,7 @@ func shelfPanelMotion() style.Attr {
 	)
 }
 
-func viewShelves(st *State, hub *session.Hub, act Actions) {
+func viewShelves(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	ui.Column().Style(
 		style.Width(style.Fill),
 		style.Padding(6, 8),
@@ -42,7 +42,7 @@ func viewShelves(st *State, hub *session.Hub, act Actions) {
 				panel.Style(style.Width(style.Fill), shelfPanelMotion())
 				ui.Column().Style(style.Width(style.Fill), style.Gap(2)).Children(func() {
 					ui.For(st.WorkingSig, func(r RowItem) string { return r.Session.ID }, func(r RowItem) {
-						viewWorkingShelfRow(st, hub, act, r)
+						viewWorkingShelfRow(ts, st, hub, act, r)
 					})
 				})
 			})
@@ -62,7 +62,7 @@ func viewShelves(st *State, hub *session.Hub, act Actions) {
 				ui.ScrollView().Style(style.MaxHeight(220), style.Width(style.Fill)).Children(func() {
 					ui.Column().Style(style.Width(style.Fill), style.Gap(2)).Children(func() {
 						for _, s := range settled[:limit] {
-							viewArchivedShelfRow(st, hub, act, s)
+							viewArchivedShelfRow(ts, st, hub, act, s)
 						}
 						if len(settled) > limit {
 							rem := len(settled) - limit
@@ -124,13 +124,13 @@ func shelfSummaryTrigger(tr ui.Element, key, label string, countFn func() int, e
 	})
 }
 
-func viewWorkingShelfRow(st *State, hub *session.Hub, act Actions, item RowItem) {
+func viewWorkingShelfRow(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, item RowItem) {
 	s := item.Session
 	isActive := func() bool { return st.ActiveSel.Is(s.ID) }
 
 	card := ui.Column().Key("work-item:"+s.ID).Style(
 		style.Width(style.Fill),
-		style.Height(50),
+		style.Height(54),
 		style.Padding(5, 6, 5, 8),
 		style.Gap(2),
 		style.Justify(style.Center),
@@ -149,9 +149,9 @@ func viewWorkingShelfRow(st *State, hub *session.Hub, act Actions, item RowItem)
 	attachSessionContextMenu(card, st, hub, act, item)
 
 	card.Children(func() {
-		ui.Row().Style(style.Width(style.Fill), style.Height(18), style.Gap(6), style.Align(style.Center)).Children(func() {
-			projectIconView(st, hub, s.Cwd, nil, 13.5)
-			ui.Text(item.ProjectName).Style(style.FontSize(11.5), style.TextColor(style.Palette.TextMuted), style.MaxLines(1), style.Grow(1))
+		ui.Row().Style(style.Width(style.Fill), style.Height(20), style.Gap(6), style.Align(style.Center)).Children(func() {
+			projectIconView(st, hub, s.Cwd, nil, func() float32 { return dirFontSize(ts) })
+			ui.Text(item.ProjectName).Style(style.FontSize(func() float32 { return dirFontSize(ts) }), style.TextColor(style.Palette.TextMuted), style.MaxLines(1), style.Grow(1))
 			ui.Row().Style(style.Gap(4), style.Align(style.Center), style.NoShrink(true)).Children(func() {
 				theme.StaticIcon("circle-dashed", 12, theme.Cyan)
 				ui.Text(func() string {
@@ -163,7 +163,7 @@ func viewWorkingShelfRow(st *State, hub *session.Hub, act Actions, item RowItem)
 			})
 		})
 		ui.Text(item.Title).Style(
-			style.FontSize(12.5),
+			style.FontSize(func() float32 { return bodyFontSize(ts) }),
 			style.MaxLines(1),
 			style.TextColor(func() style.Color {
 				if isActive() {
@@ -181,14 +181,14 @@ func viewWorkingShelfRow(st *State, hub *session.Hub, act Actions, item RowItem)
 	})
 }
 
-func viewArchivedShelfRow(st *State, hub *session.Hub, act Actions, s gateway.SessionMetadata) {
+func viewArchivedShelfRow(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, s gateway.SessionMetadata) {
 	title := hub.SessionTitle(s)
 	hovered := ui.NewSignal(false)
 	isActive := func() bool { return st.ActiveSel.Is(s.ID) }
 
 	row := ui.Row().Key("shelf-item:"+s.ID).Style(
 		style.Width(style.Fill),
-		style.Height(30),
+		style.Height(32),
 		style.Padding(0, 6, 0, 8),
 		style.Radius(7),
 		style.Gap(7),
@@ -227,9 +227,9 @@ func viewArchivedShelfRow(st *State, hub *session.Hub, act Actions, s gateway.Se
 	})
 
 	row.Children(func() {
-		projectIconView(st, hub, s.Cwd, nil, 13.5)
+		projectIconView(st, hub, s.Cwd, nil, func() float32 { return dirFontSize(ts) })
 		ui.Text(title).Style(
-			style.FontSize(12.5),
+			style.FontSize(func() float32 { return bodyFontSize(ts) }),
 			style.MaxLines(1),
 			style.Grow(1),
 			style.TextColor(func() style.Color {
@@ -395,7 +395,7 @@ func viewFooter(st *State, hub *session.Hub, act Actions) {
 	})
 }
 
-func ViewSearchModal(st *State, hub *session.Hub) {
+func ViewSearchModal(ts *theme.ThemeState, st *State, hub *session.Hub) {
 	ui.Show(st.SearchModalOpen, func() {
 		resultsMemo := ui.NewMemoFunc(func() []gateway.SessionMetadata {
 			st.SessionsRev.Get()
@@ -497,15 +497,15 @@ func ViewSearchModal(st *State, hub *session.Hub) {
 										}),
 									)
 									item.Children(func() {
-										projectIconView(st, hub, sess.Cwd, nil, 14)
+										projectIconView(st, hub, sess.Cwd, nil, func() float32 { return dirFontSize(ts) })
 										ui.Column().Style(style.Gap(1), style.Grow(1)).Children(func() {
 											ui.Row().Style(style.Gap(5), style.Align(style.Center)).Children(func() {
-												ui.Text(hub.SessionTitle(sess)).Style(style.FontSize(13), style.FontWeight(500), style.MaxLines(1))
+												ui.Text(hub.SessionTitle(sess)).Style(style.FontSize(func() float32 { return bodyFontSize(ts) }), style.FontWeight(500), style.MaxLines(1))
 												if sess.ParentSessionID != "" {
 													theme.StaticIcon("git-fork", 11.5, style.Palette.TextMuted)
 												}
 											})
-											ui.Text(session.ProjectName(sess.Cwd)).Style(style.FontSize(11), style.TextColor(style.Palette.TextMuted), style.MaxLines(1))
+											ui.Text(session.ProjectName(sess.Cwd)).Style(style.FontSize(func() float32 { return dirFontSize(ts) }), style.TextColor(style.Palette.TextMuted), style.MaxLines(1))
 										})
 										if isArchived {
 											ui.Text(locales.SidebarSettled()).Style(style.FontSize(11), style.TextColor(style.Palette.TextMuted))

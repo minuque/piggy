@@ -114,6 +114,23 @@ func lineageStateGlyph(state string) (string, style.Color) {
 	}
 }
 
+func headerProjectIconSpec(hub *session.Hub, cwd string) theme.ProjectIconSpec {
+	if hub == nil {
+		return theme.ProjectIconSpec{}
+	}
+	ic, ok := session.ProjectIconFor(hub.Prefs, cwd)
+	if !ok {
+		return theme.ProjectIconSpec{}
+	}
+	return theme.ProjectIconSpec{
+		Kind:    ic.Kind,
+		Glyph:   ic.Glyph,
+		Color:   ic.Color,
+		Emoji:   ic.Emoji,
+		DataURL: ic.DataURL,
+	}
+}
+
 func (w *Workbench) viewHeader(slotW func() float32) {
 	c := ui.Current()
 	bar := c.TitleBar()
@@ -131,11 +148,37 @@ func (w *Workbench) viewHeader(slotW func() float32) {
 		style.BorderColor(style.Palette.Border),
 		style.BorderWidth(0, 0, 1, 0),
 	).DragWindow().Children(func() {
-		ui.Row().Style(style.Gap(6), style.Grow(1), style.Align(style.Center)).Children(func() {
-			ui.Text(w.headerTitle).Style(style.FontWeight(600), style.FontSize(13.5), style.MaxLines(1))
-			ui.Show(func() bool { return w.activeSessionID.Get() != "" }, func() {
-				ui.Text(func() string { return "· " + w.headerCwd.Get() }).Style(style.FontSize(12), style.TextColor(style.Palette.TextMuted), style.MaxLines(1))
+		ui.Row().Style(style.Gap(7), style.Grow(1), style.MinWidth(0), style.Align(style.Center)).Children(func() {
+			ui.Show(func() bool { return w.activeSessionID.Get() != "" && w.headerCwd.Get() != "" }, func() {
+				ui.Row().Style(style.Gap(6), style.Align(style.Center), style.NoShrink(true)).Children(func() {
+					ui.Dynamic(func() {
+						w.sidebar.IconsRev.Get()
+						cwd := w.headerCwdPath.Get()
+						sz := max(13, w.themeState.UISize.Get()+1)
+						theme.ProjectIcon(headerProjectIconSpec(w.hub, cwd), false, sz)
+					})
+					ui.Text(w.headerCwd).Style(
+						style.FontSize(w.themeState.UISize),
+						style.FontWeight(500),
+						style.TextColor(style.Palette.Text),
+						style.MaxLines(1),
+						style.MaxWidth(180),
+						style.NoShrink(true),
+					)
+				})
+				ui.Text("/").Style(
+					style.FontSize(w.themeState.UISize),
+					style.TextColor(style.Palette.TextMuted.Alpha(0.65)),
+					style.NoShrink(true),
+				)
 			})
+			ui.Text(w.headerTitle).Style(
+				style.FontSize(w.themeState.UISize),
+				style.FontWeight(600),
+				style.MaxLines(1),
+				style.MinWidth(0),
+				style.Grow(1),
+			)
 		})
 
 		w.viewHeaderLineage()

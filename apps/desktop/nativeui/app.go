@@ -61,6 +61,7 @@ type Workbench struct {
 	connError        *ui.Signal[string]
 	headerTitle      *ui.Signal[string]
 	headerCwd        *ui.Signal[string]
+	headerCwdPath    *ui.Signal[string]
 	headerFamily     *ui.Signal[session.SessionFamilyInfo]
 	lineageMenuOpen  *ui.Signal[bool]
 	activeSessionID  *ui.Signal[string]
@@ -95,6 +96,7 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 		connError:        ui.NewSignal(""),
 		headerTitle:      ui.NewSignal(locales.NoSessionSelected()),
 		headerCwd:        ui.NewSignal(""),
+		headerCwdPath:    ui.NewSignal(""),
 		headerFamily:     ui.NewSignalFunc(session.SessionFamilyInfo{}, nil),
 		lineageMenuOpen:  ui.NewSignal(false),
 		activeSessionID:  ui.NewSignal(""),
@@ -222,7 +224,9 @@ func (w *Workbench) syncHeader() {
 	}
 	w.headerTitle.Set(title)
 	w.activeSessionID.Set(w.hub.ActiveSessionID)
-	w.headerCwd.Set(session.ProjectName(w.hub.ActiveCwd()))
+	cwd := w.hub.ActiveCwd()
+	w.headerCwdPath.Set(cwd)
+	w.headerCwd.Set(session.ProjectName(cwd))
 	w.phase.Set(w.hub.CurrentPhase())
 	fam := w.hub.SessionFamily(w.hub.ActiveSessionID)
 	w.headerFamily.Set(fam)
@@ -382,7 +386,7 @@ func (w *Workbench) View() {
 	}, func() {
 		w.handleGlobalShortcuts()
 		w.viewFrame()
-		sidebar.ViewSearchModal(w.sidebar, w.hub)
+		sidebar.ViewSearchModal(w.themeState, w.sidebar, w.hub)
 		settings.View(w.themeState, w.settings, w.hub, w.settingsActions())
 	})
 
@@ -442,7 +446,7 @@ func (w *Workbench) viewFrame() {
 						style.Width(func() style.Length { return style.Px(sb.Width.Get()) }),
 						style.Height(style.Fill),
 					).Children(func() {
-						sidebar.View(sb, w.hub, w.sidebarActions())
+						sidebar.View(w.themeState, sb, w.hub, w.sidebarActions())
 					})
 				})
 			})

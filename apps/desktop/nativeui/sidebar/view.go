@@ -29,7 +29,18 @@ type UpdateInfo struct {
 	Progress float64
 }
 
-func View(st *State, hub *session.Hub, act Actions) {
+func bodyFontSize(ts *theme.ThemeState) float32 {
+	if ts == nil {
+		return 14
+	}
+	return ts.UISize.Get()
+}
+
+func dirFontSize(ts *theme.ThemeState) float32 {
+	return max(11, bodyFontSize(ts)-1)
+}
+
+func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	c := ui.Current()
 	bar := c.TitleBar()
 
@@ -72,7 +83,7 @@ func View(st *State, hub *session.Hub, act Actions) {
 			}).Label(locales.SidebarSessions()).Style(style.Width(style.Fill))
 		})
 		ui.Popover(filterBtn, st.ScopeMenuOpen, func(panel ui.Element) {
-			viewScopeMenu(st, hub, act)
+			viewScopeMenu(ts, st, hub, act)
 		})
 
 		ui.Show(func() bool { return st.RenamingSessionID.Get() != "" }, func() {
@@ -145,14 +156,14 @@ func View(st *State, hub *session.Hub, act Actions) {
 				list := ui.List(st.RowsSig, func(row RowItem) string { return row.Key() }, func(row RowItem, _ ui.ListRow) {
 					switch row.Kind {
 					case "header":
-						viewGroupHeader(st, hub, row)
+						viewGroupHeader(ts, st, hub, row)
 					case "more":
 						viewMoreRow(st, hub, row)
 					default:
 						if mode == "inbox" {
-							viewInboxSessionCard(st, hub, act, row)
+							viewInboxSessionCard(ts, st, hub, act, row)
 						} else {
-							viewFolderSessionRow(st, hub, act, row)
+							viewFolderSessionRow(ts, st, hub, act, row)
 						}
 					}
 				}).
@@ -172,7 +183,7 @@ func View(st *State, hub *session.Hub, act Actions) {
 					SelectionTextColor(style.Palette.Text).
 					Style(style.Grow(1), style.Padding(0, 8, 4, 8), style.Gap(3))
 				if mode == "inbox" {
-					list.RowHeight(52)
+					list.RowHeight(54)
 				}
 				list.MoveAnimation(shelfPanelTx.Animation).
 					RowStyle(style.Of(ui.Animate(shelfPanelTx), style.Enter(style.Opacity(0)))).
@@ -189,14 +200,14 @@ func View(st *State, hub *session.Hub, act Actions) {
 		ui.Show(func() bool {
 			return len(st.WorkingSig.Get()) > 0 || len(st.SettledSig.Get()) > 0 || st.RootCountSig.Get() > 0
 		}, func() {
-			viewShelves(st, hub, act)
+			viewShelves(ts, st, hub, act)
 		})
 
 		viewFooter(st, hub, act)
 	})
 }
 
-func viewScopeMenu(st *State, hub *session.Hub, act Actions) {
+func viewScopeMenu(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	ui.Column().Style(style.Width(264), style.MaxHeight(380), style.Padding(6), style.Gap(4)).Children(func() {
 		ui.Row().Style(
 			style.Width(style.Fill),
@@ -218,6 +229,7 @@ func viewScopeMenu(st *State, hub *session.Hub, act Actions) {
 				ui.Dynamic(func() {
 					st.SessionsRev.Get()
 					st.IconsRev.Get()
+					dirSz := dirFontSize(ts)
 					q := strings.ToLower(strings.TrimSpace(st.ScopeSearchQuery.Get()))
 
 					if q == "" {
@@ -236,8 +248,8 @@ func viewScopeMenu(st *State, hub *session.Hub, act Actions) {
 								act.PickAndCreate()
 							})
 							addRow.Children(func() {
-								theme.StaticIcon("folder-plus", 15, style.Palette.TextMuted)
-								ui.Text(locales.SidebarAddProject()).Style(style.FontSize(13), style.MaxLines(1), style.Grow(1))
+								theme.StaticIcon("folder-plus", dirSz, style.Palette.TextMuted)
+								ui.Text(locales.SidebarAddProject()).Style(style.FontSize(dirSz), style.MaxLines(1), style.Grow(1))
 							})
 						}
 						allActive := func() bool { return st.ScopeFilterCount.Get() == 0 }
@@ -260,8 +272,8 @@ func viewScopeMenu(st *State, hub *session.Hub, act Actions) {
 							st.ClearScope(hub)
 						})
 						allRow.Children(func() {
-							theme.StaticIcon("folder", 15, style.Palette.TextMuted)
-							ui.Text(locales.SidebarAllProjects()).Style(style.FontSize(13), style.MaxLines(1), style.Grow(1))
+							theme.StaticIcon("folder", dirSz, style.Palette.TextMuted)
+							ui.Text(locales.SidebarAllProjects()).Style(style.FontSize(dirSz), style.MaxLines(1), style.Grow(1))
 							ui.Show(allActive, func() {
 								theme.StaticIcon("check", 13, style.Palette.Accent)
 							})
@@ -300,8 +312,8 @@ func viewScopeMenu(st *State, hub *session.Hub, act Actions) {
 							st.ToggleScope(p.Name, hub)
 						})
 						row.Children(func() {
-							theme.ProjectIcon(projectIconSpec(hub, p.Cwd), false, 15)
-							ui.Text(p.Name).Style(style.FontSize(13), style.MaxLines(1), style.Grow(1), style.MinWidth(0))
+							theme.ProjectIcon(projectIconSpec(hub, p.Cwd), false, dirSz)
+							ui.Text(p.Name).Style(style.FontSize(dirSz), style.MaxLines(1), style.Grow(1), style.MinWidth(0))
 							ui.Show(isChecked, func() {
 								theme.StaticIcon("check", 13, style.Palette.Accent)
 							})

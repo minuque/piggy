@@ -30,14 +30,14 @@ func projectIconSpec(hub *session.Hub, cwd string) theme.ProjectIconSpec {
 	}
 }
 
-func projectIconView(st *State, hub *session.Hub, cwd string, expanded func() bool, size float32) {
+func projectIconView(st *State, hub *session.Hub, cwd string, expanded func() bool, size func() float32) {
 	ui.Dynamic(func() {
 		st.IconsRev.Get()
 		isExp := false
 		if expanded != nil {
 			isExp = expanded()
 		}
-		theme.ProjectIcon(projectIconSpec(hub, cwd), isExp, size)
+		theme.ProjectIcon(projectIconSpec(hub, cwd), isExp, size())
 	})
 }
 
@@ -179,7 +179,7 @@ func attachSessionContextMenu(el ui.Element, st *State, hub *session.Hub, act Ac
 	})
 }
 
-func viewGroupHeader(st *State, hub *session.Hub, row RowItem) {
+func viewGroupHeader(ts *theme.ThemeState, st *State, hub *session.Hub, row RowItem) {
 	hovered := ui.NewSignal(false)
 	ui.Box().Style(style.Width(style.Fill), style.Background(theme.SidebarBg)).Children(func() {
 		attrs := []style.Attr{
@@ -229,10 +229,10 @@ func viewGroupHeader(st *State, hub *session.Hub, row RowItem) {
 				st.CollapsedRev.Get()
 				return st.IsCollapsed(row.Label)
 			}
-			projectIconView(st, hub, row.Cwd, func() bool { return !isCollapsed() }, 14)
+			projectIconView(st, hub, row.Cwd, func() bool { return !isCollapsed() }, func() float32 { return dirFontSize(ts) })
 			ui.Row().Style(style.Grow(1), style.MinWidth(0), style.Align(style.Center), style.Gap(4)).Children(func() {
 				ui.Text(row.Label).Style(
-					style.FontSize(12.5),
+					style.FontSize(func() float32 { return dirFontSize(ts) }),
 					style.FontWeight(func() style.Weight {
 						if !isCollapsed() {
 							return style.Semibold
@@ -249,7 +249,7 @@ func viewGroupHeader(st *State, hub *session.Hub, row RowItem) {
 				)
 				ui.Show(func() bool { return isCollapsed() && row.Count > 0 }, func() {
 					ui.Textf("(%d)", row.Count).Style(
-						style.FontSize(11.5),
+						style.FontSize(func() float32 { return max(10.5, dirFontSize(ts)-1) }),
 						style.TextColor(style.Palette.TextMuted),
 						style.NoShrink(true),
 					)
@@ -286,7 +286,7 @@ func viewMoreRow(st *State, hub *session.Hub, row RowItem) {
 	btn := ui.ButtonBase().Key("more:"+row.Label).Label(locales.SidebarShowMore(row.Count)).Style(
 		style.Width(style.Fill),
 		style.Height(28),
-		style.Padding(0, 8, 0, 29),
+		style.Padding(0, 8, 0, 28),
 		style.Justify(style.Start),
 		style.Align(style.Center),
 		style.Radius(6),
@@ -301,11 +301,11 @@ func viewMoreRow(st *State, hub *session.Hub, row RowItem) {
 	})
 }
 
-func viewFolderSessionRow(st *State, hub *session.Hub, act Actions, item RowItem) {
+func viewFolderSessionRow(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, item RowItem) {
 	s := item.Session
 	hovered := ui.NewSignal(false)
 	isActive := func() bool { return st.ActiveSel.Is(s.ID) }
-	leftPad := float32(29)
+	leftPad := float32(28)
 	if item.HasChildren {
 		leftPad = 8
 	}
@@ -330,7 +330,7 @@ func viewFolderSessionRow(st *State, hub *session.Hub, act Actions, item RowItem
 			}
 			if item.Indent > 0 {
 				col := style.Palette.TextMuted.Alpha(0.4)
-				x := r.X + 15.5
+				x := r.X + 14.5
 				midY := r.Y + r.H/2
 				rad := float32(5)
 				var curve ui.Path
@@ -383,7 +383,7 @@ func viewFolderSessionRow(st *State, hub *session.Hub, act Actions, item RowItem
 			})
 		}
 		ui.Text(item.Title).Style(
-			style.FontSize(13),
+			style.FontSize(func() float32 { return bodyFontSize(ts) }),
 			style.MaxLines(1),
 			style.Grow(1),
 			style.TextColor(func() style.Color {
@@ -453,14 +453,14 @@ func viewFolderSessionRow(st *State, hub *session.Hub, act Actions, item RowItem
 	})
 }
 
-func viewInboxSessionCard(st *State, hub *session.Hub, act Actions, item RowItem) {
+func viewInboxSessionCard(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, item RowItem) {
 	s := item.Session
 	hovered := ui.NewSignal(false)
 	isActive := func() bool { return st.ActiveSel.Is(s.ID) }
 
 	attrs := []style.Attr{
 		style.Width(style.Fill),
-		style.Height(52),
+		style.Height(54),
 		style.Padding(5, 6, 5, 8),
 		style.Gap(2),
 		style.Justify(style.Center),
@@ -479,12 +479,12 @@ func viewInboxSessionCard(st *State, hub *session.Hub, act Actions, item RowItem
 	attachSessionContextMenu(card, st, hub, act, item)
 
 	card.Children(func() {
-		ui.Row().Style(style.Width(style.Fill), style.Height(18), style.Gap(6), style.Align(style.Center)).Children(func() {
-			projectIconView(st, hub, s.Cwd, nil, 13.5)
+		ui.Row().Style(style.Width(style.Fill), style.Height(20), style.Gap(6), style.Align(style.Center)).Children(func() {
+			projectIconView(st, hub, s.Cwd, nil, func() float32 { return dirFontSize(ts) })
 			if item.Pinned {
 				pinHover := ui.NewSignal(false)
 				pinBtn := ui.ButtonBase().Key("unpin:"+s.ID).Label(locales.SidebarUnpin()).Tooltip(locales.SidebarUnpin()).Style(
-					style.Height(18),
+					style.Height(20),
 					style.Padding(0),
 					style.Align(style.Center),
 					style.Cursor(style.CursorPointer),
@@ -501,20 +501,20 @@ func viewInboxSessionCard(st *State, hub *session.Hub, act Actions, item RowItem
 				})
 			}
 			ui.Text(item.ProjectName).Style(
-				style.FontSize(11.5),
+				style.FontSize(func() float32 { return dirFontSize(ts) }),
 				style.TextColor(style.Palette.TextMuted),
 				style.SingleLine(true),
 				style.MinWidth(0),
 				style.Grow(1),
 			)
-			ui.Row().Style(style.Height(18), style.Align(style.Center), style.NoShrink(true)).Children(func() {
+			ui.Row().Style(style.Height(20), style.Align(style.Center), style.NoShrink(true)).Children(func() {
 				viewInboxStateSlot(st, hub, item, hovered, isActive)
 			})
 		})
 
-		ui.Row().Style(style.Width(style.Fill), style.Height(20), style.Gap(6), style.Align(style.Center)).Children(func() {
+		ui.Row().Style(style.Width(style.Fill), style.Height(22), style.Gap(6), style.Align(style.Center)).Children(func() {
 			ui.Text(item.Title).Style(
-				style.FontSize(13),
+				style.FontSize(func() float32 { return bodyFontSize(ts) }),
 				style.SingleLine(true),
 				style.MinWidth(0),
 				style.Grow(1),
