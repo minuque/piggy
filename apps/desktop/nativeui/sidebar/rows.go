@@ -334,49 +334,21 @@ func viewFolderSessionRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 				projectIconView(st, hub, s.Cwd, nil, func() float32 { return 13 })
 			})
 		}
-		ui.Box().Style(style.Grow(1), style.MinWidth(0), style.Overflow(style.Clip)).Children(func() {
-			ui.Text(item.Title).Style(
-				style.FontSize(func() float32 { return bodyFontSize(ts) }),
-				style.FontWeight(style.Regular),
-				style.NoWrap(true),
-				style.NoShrink(true),
-				style.TextColor(func() style.Color {
-					if isActive() || hovered.Get() {
-						return style.Palette.Text
-					}
-					return style.Palette.TextMuted
-				}),
-			)
-		})
-
-		trailingBg := func() style.Color {
-			switch {
-			case hovered.Get():
-				return theme.HoverBg
-			case isActive():
-				return theme.SelectedBg
-			case item.Draft:
-				return theme.WarningSubtle
-			}
-			return theme.SidebarBg
-		}
-		ui.Row().Style(
-			style.Position(style.Absolute),
-			style.Right(6),
-			style.Top(0),
-			style.Bottom(0),
-			style.Padding(0, 0, 0, trailingFade),
-			style.Align(style.Center),
-		).Draw(func(p *ui.Painter, r ui.Rect) {
-			bg := trailingBg()
-			p.FillGradient(r, ui.LinearGradient{Angle: 90, From: bg.Alpha(0), To: bg, Start: 0, End: min(1, trailingFade/max(r.W, 1))}, 0)
-		}).Children(func() {
+		clippedText(item.Title,
+			style.FontSize(func() float32 { return bodyFontSize(ts) }),
+			style.FontWeight(style.Regular),
+			style.TextColor(func() style.Color {
+				if isActive() || hovered.Get() {
+					return style.Palette.Text
+				}
+				return style.Palette.TextMuted
+			}),
+		)
+		fadeTrailing(rowBg(hovered, isActive, item.Draft), 6, func() {
 			viewFolderSessionTrailing(st, hub, item, hovered)
 		})
 	})
 }
-
-const trailingFade = 32
 
 func viewFolderSessionTrailing(st *State, hub *session.Hub, item RowItem, hovered *ui.Signal[bool]) {
 	s := item.Session
@@ -449,6 +421,7 @@ func viewInboxSessionCard(ts *theme.ThemeState, st *State, hub *session.Hub, act
 		attrs = append(attrs, style.Background(theme.WarningSubtle))
 	}
 	card := ui.Column().Style(attrs...).OnHover(hovered.Set)
+	bg := rowBg(hovered, isActive, item.Draft)
 	if item.Draft {
 		card.Draw(func(p *ui.Painter, r ui.Rect) {
 			p.StrokeDashed(r, theme.WarningSolid.Alpha(0.42), 8, 1)
@@ -478,7 +451,7 @@ func viewInboxSessionCard(ts *theme.ThemeState, st *State, hub *session.Hub, act
 					})
 				})
 			}
-			ui.Text(item.ProjectName).Style(
+			clippedText(item.ProjectName,
 				style.FontSize(func() float32 { return dirFontSize(ts) }),
 				style.FontWeight(style.Regular),
 				style.TextColor(func() style.Color {
@@ -487,22 +460,16 @@ func viewInboxSessionCard(ts *theme.ThemeState, st *State, hub *session.Hub, act
 					}
 					return style.Palette.TextMuted
 				}),
-				style.SingleLine(true),
-				style.MinWidth(0),
-				style.Grow(1),
 			)
-			ui.Row().Style(style.Height(20), style.Align(style.Center), style.NoShrink(true)).Children(func() {
+			fadeTrailing(bg, 0, func() {
 				viewInboxStateSlot(st, hub, item, hovered, isActive)
 			})
 		})
 
 		ui.Row().Style(style.Width(style.Fill), style.Height(22), style.Gap(6), style.Align(style.Center)).Children(func() {
-			ui.Text(item.Title).Style(
+			clippedText(item.Title,
 				style.FontSize(func() float32 { return bodyFontSize(ts) }),
 				style.FontWeight(style.Regular),
-				style.SingleLine(true),
-				style.MinWidth(0),
-				style.Grow(1),
 				style.TextColor(func() style.Color {
 					if isActive() || hovered.Get() {
 						return style.Palette.Text
@@ -510,9 +477,11 @@ func viewInboxSessionCard(ts *theme.ThemeState, st *State, hub *session.Hub, act
 					return style.Palette.TextMuted
 				}),
 			)
-			if item.IsFork {
-				theme.StaticIcon("git-fork", 12, style.Palette.TextMuted)
-			}
+			fadeTrailing(bg, 0, func() {
+				if item.IsFork {
+					theme.StaticIcon("git-fork", 12, style.Palette.TextMuted)
+				}
+			})
 		})
 	})
 }
