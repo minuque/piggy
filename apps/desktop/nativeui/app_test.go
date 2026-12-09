@@ -331,6 +331,24 @@ func TestWorkbenchLongPasteCollapsesAndSendsInFull(t *testing.T) {
 	if _, ok := tt.Find("已粘贴 30 行"); !ok {
 		t.Fatal("expected a pasted-lines chip")
 	}
+	if err := tt.Click("展开到输入框"); err != nil {
+		t.Fatalf("expand pasted chip: %v", err)
+	}
+	if got := wb.composer.Draft(); got != pasted {
+		t.Fatalf("expanded paste should land in the editor as pasted:\n got %q\nwant %q", got, pasted)
+	}
+	if _, ok := tt.Find("已粘贴 30 行"); ok {
+		t.Fatal("pasted chip should go once expanded")
+	}
+	wb.hub.Draft = ""
+	wb.composer.Reset("")
+	tt.Frame()
+	if err := tt.Click("消息输入框"); err != nil {
+		t.Fatalf("refocus composer: %v", err)
+	}
+	tt.SetClipboard(pasted)
+	tt.Key(ui.Cmd, ui.KeyV)
+	tt.Frame()
 
 	tt.Type("看下这段日志")
 	tt.Key(0, ui.KeyEnter)

@@ -94,13 +94,13 @@ func TestUserMessageRichChipsCollapseAndMetaRow(t *testing.T) {
 		t.Fatalf("expected external url callback, got %q", openedURL)
 	}
 
-	collapsedToggle, ok := tt.Find("Show more")
+	collapsedToggle, ok := tt.Find("显示全部")
 	if !ok {
 		t.Fatalf("expected expand toggle on 20-line user message")
 	}
 	collapsedTop := collapsedToggle.Y
 
-	if err := tt.Click("Show more"); err != nil {
+	if err := tt.Click("显示全部"); err != nil {
 		t.Fatalf("click expand toggle: %v", err)
 	}
 	if !tt.Animating() {
@@ -108,7 +108,7 @@ func TestUserMessageRichChipsCollapseAndMetaRow(t *testing.T) {
 	}
 	tt.Advance(250 * time.Millisecond)
 
-	expandedToggle, ok := tt.Find("Show less")
+	expandedToggle, ok := tt.Find("收起")
 	if !ok {
 		t.Fatalf("expected collapse toggle after expanding")
 	}
@@ -120,11 +120,11 @@ func TestUserMessageRichChipsCollapseAndMetaRow(t *testing.T) {
 	}
 	st.ScrollToEnd()
 	tt.Frame()
-	if err := tt.Click("Show less"); err != nil {
+	if err := tt.Click("收起"); err != nil {
 		t.Fatalf("click collapse toggle (rect=%+v): %v", expandedToggle, err)
 	}
 	tt.Advance(250 * time.Millisecond)
-	if _, ok := tt.Find("Show more"); !ok {
+	if _, ok := tt.Find("显示全部"); !ok {
 		t.Fatalf("expected expand toggle after collapsing back")
 	}
 }

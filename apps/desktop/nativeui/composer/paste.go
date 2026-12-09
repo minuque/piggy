@@ -37,6 +37,18 @@ func pasteMarkdown(clip ui.Clipboard, ts *theme.ThemeState, st *State, hub *sess
 	return true
 }
 
+func expandPasted(ts *theme.ThemeState, st *State, hub *session.Hub, idx int) {
+	if idx < 0 || idx >= len(hub.Pasted) {
+		return
+	}
+	st.Doc.Insert(richtext.ParseMarkdown(hub.Pasted[idx]))
+	syncDraft(ts, st, hub)
+	hub.RemovePastedAt(idx)
+	if st.Input.Valid() {
+		st.Input.Focus()
+	}
+}
+
 const (
 	pasteCollapseLines = 20
 	pasteCollapseRunes = 4000

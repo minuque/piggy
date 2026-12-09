@@ -185,8 +185,19 @@ func viewMultilineCard(ts *theme.ThemeState, st *State, hub *session.Hub, act Ac
 								s.BorderColor(theme.BorderSubtle),
 								s.Align(s.Center),
 							).Children(func() {
-								ui.Text(locales.ComposerPastedLines(pastedLineCount(text))).Style(s.FontSize(12), s.MaxLines(1))
-								ui.Text(FormatAttachmentSize(len(text))).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted))
+								ui.ButtonBase().Key(fmt.Sprintf("pasted-expand:%d", idx)).Label(locales.ComposerExpandPasted()).Style(
+									s.Gap(6),
+									s.Padding(0, 2),
+									s.Radius(4),
+									s.Align(s.Center),
+									s.Cursor(s.CursorPointer),
+									s.Hover(s.Background(theme.HoverBg)),
+								).OnClick(func() {
+									expandPasted(ts, st, hub, idx)
+								}).Children(func() {
+									ui.Text(locales.ComposerPastedLines(pastedLineCount(text))).Style(s.FontSize(12), s.MaxLines(1))
+									ui.Text(FormatAttachmentSize(len(text))).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted))
+								})
 								ui.Toolbar(func() {
 									theme.IconButton("x", locales.ComposerRemovePasted()).Key(fmt.Sprintf("pasted-rm:%d", idx)).OnClick(func() {
 										hub.RemovePastedAt(idx)

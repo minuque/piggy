@@ -862,6 +862,18 @@ func (msgs Messages) ComposerRemovePasted() string {
 	return Catalog.Format(msgs.locale, "composerRemovePasted", nil)
 }
 
+// ComposerExpandPasted says "Expand into the input"
+// in the language the app shows.
+func ComposerExpandPasted() string {
+	return i18n.Say(func(l string) string { return In(l).ComposerExpandPasted() })
+}
+
+// ComposerExpandPasted says "Expand into the input"
+// in the language of msgs.
+func (msgs Messages) ComposerExpandPasted() string {
+	return Catalog.Format(msgs.locale, "composerExpandPasted", nil)
+}
+
 // UserMessageShowMore says "Show more"
 // in the language the app shows.
 func UserMessageShowMore() string {

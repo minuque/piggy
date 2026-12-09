@@ -97,6 +97,7 @@
     }
   },
   "composerRemovePasted": "Remove pasted text",
+  "composerExpandPasted": "Expand into the input",
   "userMessageShowMore": "Show more",
   "userMessageShowLess": "Show less",
   "commonClear": "Clear",
