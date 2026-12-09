@@ -8,7 +8,6 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/egoist/mygo/plugins/loading"
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
@@ -142,12 +141,9 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 						setExpanded(hub, slot.ID, open.Peek())
 					})
 				tr.Children(func() {
-					ui.Show(func() bool { return slot.Row.Get().Live }, func() {
-						loading.Ring(loading.Options{Size: 13, Color: theme.Cyan})
-					})
-					ui.Text(func() string {
+					theme.RollText(func() string {
 						return headerText(slot.Row.Get(), true)
-					}).Style(
+					}, func() bool { return slot.Row.Get().Live },
 						style.Font(ts.MonoFont),
 						style.FontSize(ts.CodeSize),
 						style.SingleLine(true),
@@ -180,15 +176,16 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 
 			cp.Panel(func(panel ui.Element) {
 				panel.Style(style.Width(style.Fill), collapsePanelMotion())
-				ui.Dynamic(func() {
-					row := slot.Row.Get()
-					if isThinkingOnlySteps(row.Steps) {
+				ui.DynamicOn(func() bool { return isThinkingOnlySteps(slot.Row.Get().Steps) }, func(thinkingOnly bool) {
+					if thinkingOnly {
 						ui.Column().Style(style.Width(style.Fill), style.Padding(2, 0, 4, 6), style.Gap(8)).Children(func() {
-							for _, step := range row.Steps {
-								if txt := thinkingDisplayText(step); txt != "" {
-									viewThoughtQuote(ts, txt)
+							ui.Dynamic(func() {
+								for _, step := range slot.Row.Get().Steps {
+									if txt := thinkingDisplayText(step); txt != "" {
+										viewThoughtQuote(ts, txt)
+									}
 								}
-							}
+							})
 						})
 						return
 					}
@@ -200,27 +197,38 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 						style.BorderColor(style.Palette.Border),
 						style.Overflow(style.Clip),
 					).Children(func() {
-						rendered := 0
-						for idx, step := range row.Steps {
-							if step.Kind == "thinking" {
-								if rendered > 0 {
-									viewAccordionRule()
-								}
-								viewThoughtStep(acc, ts, st, hub, fmt.Sprintf("%s:th:%d", row.ID, idx), step)
-								rendered++
-							} else if step.Tool != nil {
-								if rendered > 0 {
-									viewAccordionRule()
-								}
-								viewToolStep(acc, ts, st, hub, fmt.Sprintf("%s:tl:%d", row.ID, idx), step.Tool)
-								rendered++
+						ui.ForStore(func() []stepItem { return stepItems(slot.Row.Get()) }, func(it stepItem) string { return it.Key }, func(item *ui.Store[stepItem]) {
+							ui.Show(item.Select(func(it *stepItem) bool { return !it.First }), viewAccordionRule)
+							if item.Peek().Step.Tool != nil {
+								viewToolStep(acc, ts, st, hub, item.Peek().Key, item)
+							} else {
+								viewThoughtStep(acc, ts, st, hub, item.Peek().Key, item)
 							}
-						}
+						})
 					})
 				})
 			})
 		})
 	})
+}
+
+type stepItem struct {
+	Key   string
+	First bool
+	Step  session.ToolStep
+}
+
+func stepItems(row session.TimelineRow) []stepItem {
+	items := make([]stepItem, 0, len(row.Steps))
+	for idx, step := range row.Steps {
+		switch {
+		case step.Kind == "thinking":
+			items = append(items, stepItem{Key: fmt.Sprintf("%s:th:%d", row.ID, idx), First: len(items) == 0, Step: step})
+		case step.Tool != nil:
+			items = append(items, stepItem{Key: fmt.Sprintf("%s:tl:%d", row.ID, idx), First: len(items) == 0, Step: step})
+		}
+	}
+	return items
 }
 
 func isThinkingOnlySteps(steps []session.ToolStep) bool {
@@ -257,90 +265,98 @@ func thinkingDisplayText(step session.ToolStep) string {
 	return ""
 }
 
-func viewThoughtStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hub *session.Hub, key string, step session.ToolStep) {
-	var stepDur string
-	if !step.Streaming && step.StartedAt > 0 && step.EndedAt > step.StartedAt {
-		stepDur = formatStepDuration(step.EndedAt - step.StartedAt)
-	}
-	if step.Redacted && strings.TrimSpace(step.Thinking) == "" {
-		ui.Row().Style(style.Width(style.Fill), style.Align(style.Center), style.Gap(10), style.Padding(8, 12)).Children(func() {
-			ui.Text(locales.ThinkingEncrypted()).Style(
-				style.Font(ts.MonoFont),
-				style.FontSize(ts.CodeSize),
-				style.TextColor(style.Palette.TextMuted),
-				style.Grow(1),
-				style.MinWidth(0),
-			)
-			if stepDur != "" {
-				ui.Text(stepDur).Style(
-					style.Font(ts.MonoFont),
-					style.FontSize(func() float32 { return max(10, ts.CodeSize.Get()-1) }),
-					style.TextColor(style.Palette.TextMuted),
-					style.NoShrink(true),
-				)
-			}
-		})
-		return
-	}
-	initOpen := false
-	if hub != nil {
-		initOpen = hub.ExpandedThinking[key]
-	}
-	open := ui.NewSignal(initOpen)
-	lbl := locales.ThinkingProcess()
-	if step.Streaming {
-		lbl = locales.ThinkingInProgress()
-	}
-	cp := acc.Item(open)
-	tr := cp.Trigger.
-		Key("th:"+key).
-		Label(lbl).
-		Style(
-			style.Width(style.Fill),
-			style.Align(style.Center),
-			style.Gap(10),
-			style.Padding(8, 12),
-			style.Cursor(style.CursorPointer),
-			style.TextColor(func() style.Color {
-				if open.Get() {
-					return style.Palette.Text
-				}
-				return style.Palette.TextMuted
-			}),
-			style.Hover(style.Of(
-				style.Background(theme.HoverBg),
-				style.TextColor(style.Palette.Text),
-			)),
-		).
-		OnChange(func() {
-			st.HoldPlace()
-			if hub != nil {
-				hub.ExpandedThinking[key] = open.Peek()
-			}
-		})
-	tr.Children(func() {
-		ui.Text(lbl).Style(
-			style.Font(ts.MonoFont),
-			style.FontSize(ts.CodeSize),
-			style.SingleLine(true),
-			style.Grow(1),
-			style.MinWidth(0),
-		)
-		if step.Streaming {
-			loading.Ring(loading.Options{Size: 12, Color: theme.Cyan})
-		} else if stepDur != "" {
+func viewThoughtStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hub *session.Hub, key string, item *ui.Store[stepItem]) {
+	streaming := item.Select(func(it *stepItem) bool { return it.Step.Streaming })
+	thinking := item.Select(func(it *stepItem) string { return it.Step.Thinking })
+	stepDur := item.Select(func(it *stepItem) string {
+		if !it.Step.Streaming && it.Step.StartedAt > 0 && it.Step.EndedAt > it.Step.StartedAt {
+			return formatStepDuration(it.Step.EndedAt - it.Step.StartedAt)
+		}
+		return ""
+	})
+	durText := func() {
+		ui.Show(func() bool { return stepDur.Get() != "" }, func() {
 			ui.Text(stepDur).Style(
 				style.Font(ts.MonoFont),
 				style.FontSize(func() float32 { return max(10, ts.CodeSize.Get()-1) }),
 				style.TextColor(style.Palette.TextMuted),
 				style.NoShrink(true),
 			)
-		}
-		viewDisclosureChevron(tr, open, 14)
+		})
+	}
+	encrypted := item.Select(func(it *stepItem) bool {
+		return it.Step.Redacted && strings.TrimSpace(it.Step.Thinking) == ""
 	})
-	cp.Panel(func(panel ui.Element) {
-		panel.Style(style.Width(style.Fill), style.Padding(0, 12, 10, 12), collapsePanelMotion())
-		viewThoughtQuote(ts, step.Thinking)
+	ui.DynamicOn(encrypted.Get, func(onlyEncrypted bool) {
+		if onlyEncrypted {
+			ui.Row().Style(style.Width(style.Fill), style.Align(style.Center), style.Gap(10), style.Padding(8, 12)).Children(func() {
+				ui.Text(locales.ThinkingEncrypted()).Style(
+					style.Font(ts.MonoFont),
+					style.FontSize(ts.CodeSize),
+					style.TextColor(style.Palette.TextMuted),
+					style.Grow(1),
+					style.MinWidth(0),
+				)
+				durText()
+			})
+			return
+		}
+		initOpen := false
+		if hub != nil {
+			initOpen = hub.ExpandedThinking[key]
+		}
+		open := ui.NewSignal(initOpen)
+		lbl := func() string {
+			if streaming.Get() {
+				return locales.ThinkingInProgress()
+			}
+			return locales.ThinkingProcess()
+		}
+		cp := acc.Item(open)
+		tr := cp.Trigger.
+			Key("th:"+key).
+			Label(lbl).
+			Style(
+				style.Width(style.Fill),
+				style.Align(style.Center),
+				style.Gap(10),
+				style.Padding(8, 12),
+				style.Cursor(style.CursorPointer),
+				style.TextColor(func() style.Color {
+					if open.Get() {
+						return style.Palette.Text
+					}
+					return style.Palette.TextMuted
+				}),
+				style.Hover(style.Of(
+					style.Background(theme.HoverBg),
+					style.TextColor(style.Palette.Text),
+				)),
+			).
+			OnChange(func() {
+				st.HoldPlace()
+				if hub != nil {
+					hub.ExpandedThinking[key] = open.Peek()
+				}
+			})
+		tr.Children(func() {
+			ui.Row().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
+				theme.RollText(lbl, streaming,
+					style.Font(ts.MonoFont),
+					style.FontSize(ts.CodeSize),
+					style.SingleLine(true),
+					style.MinWidth(0),
+				)
+			})
+			durText()
+			viewDisclosureChevron(tr, open, 14)
+		})
+		cp.Panel(func(panel ui.Element) {
+			panel.Style(style.Width(style.Fill), style.Padding(0, 12, 10, 12), collapsePanelMotion())
+			ui.DynamicOn(thinking.Get, func(text string) {
+				viewThoughtQuote(ts, text)
+			})
+		})
 	})
 }
 
@@ -379,28 +395,46 @@ func clip(s string, n int) string {
 	return s[:cut] + "\n" + locales.OutputTruncated()
 }
 
-func viewToolStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hub *session.Hub, key string, entry *session.ToolCallEntry) {
-	detailKey := "step:" + key
-	open := ui.NewSignal(isExpanded(hub, detailKey))
-	verb := entry.Verb
+func toolStepVerb(entry *session.ToolCallEntry) string {
 	if entry.Running {
-		verb = entry.LiveVerb
+		return entry.LiveVerb
 	}
+	return entry.Verb
+}
+
+func toolStepSummary(entry *session.ToolCallEntry) string {
 	summary := entry.Target
-	if summary == "" || summary == verb {
+	if summary == "" || summary == toolStepVerb(entry) {
 		summary = ""
 		if hasInput(entry.Input) {
 			summary = compactJSON(entry.Input)
 		}
 	}
-	var stepDur string
-	if !entry.Running && entry.StartedAt > 0 && entry.EndedAt > entry.StartedAt {
-		stepDur = formatStepDuration(entry.EndedAt - entry.StartedAt)
-	}
+	return summary
+}
+
+func viewToolStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hub *session.Hub, key string, item *ui.Store[stepItem]) {
+	detailKey := "step:" + key
+	open := ui.NewSignal(isExpanded(hub, detailKey))
+	entry := item.SelectFunc(func(it *stepItem) *session.ToolCallEntry { return it.Step.Tool }, func(a, b *session.ToolCallEntry) bool { return a == b })
+	running := item.Select(func(it *stepItem) bool { return it.Step.Tool.Running })
+	verb := item.Select(func(it *stepItem) string { return toolStepVerb(it.Step.Tool) })
+	summary := item.Select(func(it *stepItem) string { return toolStepSummary(it.Step.Tool) })
+	isError := item.Select(func(it *stepItem) bool { return it.Step.Tool.IsError })
+	added := item.Select(func(it *stepItem) int { return it.Step.Tool.Added })
+	removed := item.Select(func(it *stepItem) int { return it.Step.Tool.Removed })
+	imageCount := item.Select(func(it *stepItem) int { return len(it.Step.Tool.Images) })
+	stepDur := item.Select(func(it *stepItem) string {
+		e := it.Step.Tool
+		if !e.Running && e.StartedAt > 0 && e.EndedAt > e.StartedAt {
+			return formatStepDuration(e.EndedAt - e.StartedAt)
+		}
+		return ""
+	})
 	cp := acc.Item(open)
 	tr := cp.Trigger.
 		Key(detailKey).
-		Label(strings.TrimSpace(verb+" "+summary)).
+		Label(func() string { return strings.TrimSpace(verb.Get() + " " + summary.Get()) }).
 		Style(
 			style.Width(style.Fill),
 			style.Align(style.Center),
@@ -429,49 +463,48 @@ func viewToolStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hub *
 			style.Align(style.Center),
 			style.Gap(6),
 		).Children(func() {
-			verbEl := ui.Text(verb).Style(
+			theme.RollText(verb, running,
 				style.Font(ts.MonoFont),
 				style.FontSize(ts.CodeSize),
 				style.FontWeight(500),
-				style.NoShrink(true),
-			)
-			if entry.IsError {
-				verbEl.Style(style.TextColor(theme.DangerSolid))
-			}
-			if summary != "" {
+				style.SingleLine(true),
+				style.When(isError, style.TextColor(theme.DangerSolid)),
+			).Style(style.NoShrink(true))
+			ui.Show(func() bool { return summary.Get() != "" }, func() {
 				ui.Text(summary).Style(
 					style.Font(ts.MonoFont),
 					style.FontSize(ts.CodeSize),
 					style.SingleLine(true),
 					style.MinWidth(0),
 				)
-			}
-			if entry.Added > 0 {
-				viewDiffChip(ts, fmt.Sprintf("+%d", entry.Added), style.Palette.Success, theme.SuccessSubtle)
-			}
-			if entry.Removed > 0 {
-				viewDiffChip(ts, fmt.Sprintf("-%d", entry.Removed), theme.DangerSolid, theme.DangerSubtle)
+			})
+			ui.Show(func() bool { return added.Get() > 0 }, func() {
+				viewDiffChip(ts, func() string { return fmt.Sprintf("+%d", added.Get()) }, style.Palette.Success, theme.SuccessSubtle)
+			})
+			ui.Show(func() bool { return removed.Get() > 0 }, func() {
+				viewDiffChip(ts, func() string { return fmt.Sprintf("-%d", removed.Get()) }, theme.DangerSolid, theme.DangerSubtle)
+			})
+		})
+		ui.DynamicOn(imageCount.Get, func(n int) {
+			if n > 0 {
+				viewToolMiniThumbs(ts, st, "step:"+key, collectToolStepThumbs(key, entry.Peek()), false)
 			}
 		})
-		if len(entry.Images) > 0 {
-			viewToolMiniThumbs(ts, st, "step:"+key, collectToolStepThumbs(key, entry), false)
-		}
-		if entry.Running {
-			loading.Ring(loading.Options{Size: 12, Color: theme.Cyan})
-		}
-		if stepDur != "" {
+		ui.Show(func() bool { return stepDur.Get() != "" }, func() {
 			ui.Text(stepDur).Style(
 				style.Font(ts.MonoFont),
 				style.FontSize(func() float32 { return max(10, ts.CodeSize.Get()-1) }),
 				style.TextColor(style.Palette.TextMuted),
 				style.NoShrink(true),
 			)
-		}
+		})
 		viewDisclosureChevron(tr, open, 14)
 	})
 	cp.Panel(func(panel ui.Element) {
 		panel.Style(style.Width(style.Fill), style.Padding(0, 12, 12, 12), style.Gap(8), collapsePanelMotion())
-		viewToolCard(ts, st, hub, key, entry)
+		ui.DynamicOn(entry.Get, func(e *session.ToolCallEntry) {
+			viewToolCard(ts, st, hub, key, e)
+		})
 	})
 }
 
