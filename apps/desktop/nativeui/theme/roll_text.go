@@ -30,7 +30,11 @@ func RollText[V ui.StringValue, L ui.BoolValue](text V, live L, attrs ...style.A
 }
 
 func RollingText[V ui.StringValue](text V, attrs ...style.Attr) ui.Element {
-	return ui.Text(text).Style(attrs...).Style(rollWidth).ContentTransition(ui.ContentTransition{Numeric: true})
+	return ui.Text(text).Style(attrs...).ContentTransition(ui.ContentTransition{Numeric: true})
+}
+
+func WidthTransition() style.Attr {
+	return rollWidth
 }
 
 func ShimmerRow[L ui.BoolValue](live L, content func(), attrs ...style.Attr) ui.Element {

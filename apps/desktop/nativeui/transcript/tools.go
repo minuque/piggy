@@ -129,6 +129,7 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 					Style(
 						style.MaxWidth(style.Fill),
 						style.MinWidth(0),
+						style.NoShrink(false),
 						style.Align(style.Center),
 						style.Gap(6),
 						style.Padding(2, 0),

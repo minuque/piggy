@@ -158,7 +158,7 @@ func viewToolTaskCard(ts *theme.ThemeState, hub *session.Hub, key string, entry 
 						style.FontWeight(500),
 						style.When(!running, style.TextColor(style.Palette.Text)),
 						style.NoShrink(true),
-					).Style(style.NoShrink(true), style.When(running, style.TextColor(style.Palette.TextMuted)))
+					).Style(style.NoShrink(true), theme.WidthTransition(), style.When(running, style.TextColor(style.Palette.TextMuted)))
 					if detail != "" {
 						col := style.Palette.TextMuted
 						if t.Status == "failed" {
@@ -238,7 +238,7 @@ func viewTaskRow(ts *theme.ThemeState, hub *session.Hub, slot *RowSlot) {
 					taskIndicator(task.Status)
 					running := task.Status == "running"
 					theme.RollText(lbl, running, style.FontSize(12), style.FontWeight(500), style.When(!running, style.TextColor(labelCol)), style.NoShrink(true)).
-						Style(style.NoShrink(true), style.When(running, style.TextColor(style.Palette.TextMuted)))
+						Style(style.NoShrink(true), theme.WidthTransition(), style.When(running, style.TextColor(style.Palette.TextMuted)))
 					if desc != "" {
 						ui.Text("· "+desc).Style(
 							style.FontSize(12),
