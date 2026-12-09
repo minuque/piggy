@@ -327,7 +327,7 @@ describe("回合进行中挂上会话", () => {
 })
 
 describe("会话里的非对话事件进时间线", () => {
-  it("思考级别按条目位置投影，压缩和可见的扩展消息照常进时间线", () => {
+  it("压缩和可见的扩展消息按条目位置进时间线，没有回复用过的设置切换不标", () => {
     const manager = SessionManager.inMemory("/tmp")
     manager.appendModelChange("anthropic", "claude-sonnet-4-5")
     manager.appendThinkingLevelChange("high")
@@ -343,12 +343,6 @@ describe("会话里的非对话事件进时间线", () => {
 
     expect(items.map((item) => (item.role === "system" ? item.event : item.role))).toEqual([
       "user",
-      {
-        kind: "thinking_level_change",
-        thinkingLevel: "low",
-        previous: "high",
-        model: { provider: "openai", id: "gpt-5" },
-      },
       "user",
       { kind: "compaction", tokensBefore: 128_000, summary: "目标与进度" },
       {
@@ -359,17 +353,20 @@ describe("会话里的非对话事件进时间线", () => {
     ])
   })
 
-  it("模型切换标在第一条由新模型生成的回复前，回合中途切换也一样", () => {
+  it("模型和思考级别的切换标在第一条实际用上新设置的回复前，回合中途切换也一样", () => {
+    const sonnet = { provider: "anthropic", model: "claude-sonnet-4-5" }
+    const gpt = { provider: "openai", model: "gpt-5" }
     const manager = SessionManager.inMemory("/tmp")
     manager.appendModelChange("anthropic", "claude-sonnet-4-5")
     manager.appendMessage({ role: "user", content: "开始", timestamp: 1000 })
-    manager.appendMessage(assistantMessage({ provider: "anthropic", model: "claude-sonnet-4-5" }))
+    manager.appendMessage(assistantMessage({ ...sonnet, thinkingLevel: "high" }))
     manager.appendModelChange("openai", "gpt-5")
     manager.appendModelChange("anthropic", "claude-sonnet-4-5")
-    manager.appendMessage(assistantMessage({ provider: "anthropic", model: "claude-sonnet-4-5" }))
+    manager.appendMessage(assistantMessage({ ...sonnet, thinkingLevel: "high" }))
     manager.appendModelChange("openai", "gpt-5")
-    manager.appendMessage(assistantMessage({ provider: "anthropic", model: "claude-sonnet-4-5" }))
-    manager.appendMessage(assistantMessage({ provider: "openai", model: "gpt-5" }))
+    manager.appendThinkingLevelChange("low")
+    manager.appendMessage(assistantMessage({ ...sonnet, thinkingLevel: "high" }))
+    manager.appendMessage(assistantMessage({ ...gpt, thinkingLevel: "low" }))
 
     const items = new TranscriptProjection().transcript(manager.getBranch())
 
@@ -382,6 +379,35 @@ describe("会话里的非对话事件进时间线", () => {
         kind: "model_change",
         model: { provider: "openai", id: "gpt-5" },
         previous: { provider: "anthropic", id: "claude-sonnet-4-5" },
+      },
+      {
+        kind: "thinking_level_change",
+        thinkingLevel: "low",
+        previous: "high",
+        model: { provider: "openai", id: "gpt-5" },
+      },
+      "assistant",
+    ])
+  })
+
+  it("旧回复没记思考级别时，按当时选中的级别推断", () => {
+    const manager = SessionManager.inMemory("/tmp")
+    manager.appendThinkingLevelChange("high")
+    manager.appendMessage(assistantMessage())
+    manager.appendThinkingLevelChange("low")
+    manager.appendMessage({ role: "user", content: "继续", timestamp: 2000 })
+    manager.appendMessage(assistantMessage())
+
+    const items = new TranscriptProjection().transcript(manager.getBranch())
+
+    expect(items.map((item) => (item.role === "system" ? item.event : item.role))).toEqual([
+      "assistant",
+      "user",
+      {
+        kind: "thinking_level_change",
+        thinkingLevel: "low",
+        previous: "high",
+        model: { provider: "test-provider", id: "test-model" },
       },
       "assistant",
     ])

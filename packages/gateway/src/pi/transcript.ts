@@ -12,7 +12,6 @@ import {
   sanitizeDetails,
   toAssistantItem,
   toExtensionMessage,
-  systemItem,
   toJsonValue,
   toSystemItem,
   toTaskItem,
@@ -113,8 +112,8 @@ export class TranscriptProjection {
 
     const toolCalls = new Map<string, JsonValue>()
     const items: TranscriptItem[] = []
-    const settings: { model?: ModelRef; thinking?: ThinkingLevel } = {}
-    let replied: ModelRef | undefined
+    let selectedThinking: ThinkingLevel | undefined
+    let replied: { model: ModelRef; thinking: ThinkingLevel | undefined } | undefined
 
     for (const entry of entries) {
       if (entry.type === "custom_message") {
@@ -125,27 +124,10 @@ export class TranscriptProjection {
         continue
       }
 
-      if (entry.type === "model_change") {
-        settings.model = { provider: entry.provider, id: entry.modelId }
-        continue
-      }
+      if (entry.type === "model_change") continue
 
       if (entry.type === "thinking_level_change") {
-        const previous = settings.thinking
-        const thinkingLevel = entry.thinkingLevel
-
-        if (!isThinkingLevel(thinkingLevel)) continue
-        settings.thinking = thinkingLevel
-
-        if (previous && previous !== thinkingLevel)
-          items.push(
-            systemItem(entry, {
-              kind: "thinking_level_change",
-              thinkingLevel,
-              previous,
-              ...(settings.model ? { model: settings.model } : {}),
-            }),
-          )
+        if (isThinkingLevel(entry.thinkingLevel)) selectedThinking = entry.thinkingLevel
         continue
       }
 
@@ -162,16 +144,30 @@ export class TranscriptProjection {
         items.push(toUserItem(message, entry.id))
       } else if (message.role === "assistant") {
         const model = { provider: message.provider, id: message.model }
+        const thinking = isThinkingLevel(message.thinkingLevel)
+          ? message.thinkingLevel
+          : selectedThinking
 
-        if (replied && (replied.provider !== model.provider || replied.id !== model.id))
+        if (replied && (replied.model.provider !== model.provider || replied.model.id !== model.id))
           items.push({
             id: `${entry.id}:model`,
             role: "system",
-            event: { kind: "model_change", model, previous: replied },
+            event: { kind: "model_change", model, previous: replied.model },
             timestamp: message.timestamp,
           })
-        replied = model
-        settings.model = model
+        if (replied?.thinking && thinking && replied.thinking !== thinking)
+          items.push({
+            id: `${entry.id}:thinking`,
+            role: "system",
+            event: {
+              kind: "thinking_level_change",
+              thinkingLevel: thinking,
+              previous: replied.thinking,
+              model,
+            },
+            timestamp: message.timestamp,
+          })
+        replied = { model, thinking }
         this.indexToolCalls(message.content, toolCalls)
         const completedAt = Date.parse(entry.timestamp)
         items.push(
