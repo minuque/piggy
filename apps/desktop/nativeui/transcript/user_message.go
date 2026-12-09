@@ -132,39 +132,40 @@ func viewUserRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlo
 						})
 
 						ui.Show(func() bool { return overflows.Get() || expanded.Get() }, func() {
-							ui.ButtonBase().
-								Key("user-toggle:"+slot.ID).
-								Label(func() string {
-									if expanded.Get() {
-										return locales.UserMessageShowLess()
-									}
-									return locales.UserMessageShowMore()
-								}).
-								Style(
-									style.AlignSelf(style.End),
-									style.Padding(2, 6),
-									style.Radius(6),
-									style.Cursor(style.CursorPointer),
-									style.TextColor(style.Palette.TextMuted),
-									style.Hover(style.Background(theme.HoverBg), style.TextColor(style.Palette.Text)),
-								).
-								OnClick(func() {
-									st.HoldPlace()
-									next := !expanded.Peek()
-									expanded.Set(next)
-									setExpanded(hub, expandKey, next)
-								}).
-								Children(func() {
-									ui.Text(func() string {
+							ui.Box().Style(style.AlignSelf(style.End)).Selectable().Children(func() {
+								ui.ButtonBase().
+									Key("user-toggle:"+slot.ID).
+									Label(func() string {
 										if expanded.Get() {
 											return locales.UserMessageShowLess()
 										}
 										return locales.UserMessageShowMore()
-									}).Style(
-										style.FontSize(12),
-										style.FontWeight(500),
-									)
-								})
+									}).
+									Style(
+										style.Padding(2, 6),
+										style.Radius(6),
+										style.Cursor(style.CursorPointer),
+										style.TextColor(style.Palette.TextMuted),
+										style.Hover(style.Background(theme.HoverBg), style.TextColor(style.Palette.Text)),
+									).
+									OnClick(func() {
+										st.HoldPlace()
+										next := !expanded.Peek()
+										expanded.Set(next)
+										setExpanded(hub, expandKey, next)
+									}).
+									Children(func() {
+										ui.Text(func() string {
+											if expanded.Get() {
+												return locales.UserMessageShowLess()
+											}
+											return locales.UserMessageShowMore()
+										}).Style(
+											style.FontSize(12),
+											style.FontWeight(500),
+										)
+									})
+							})
 						})
 					})
 				}

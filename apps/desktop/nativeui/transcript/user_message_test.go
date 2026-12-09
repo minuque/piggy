@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
@@ -99,6 +100,12 @@ func TestUserMessageRichChipsCollapseAndMetaRow(t *testing.T) {
 		t.Fatalf("expected expand toggle on 20-line user message")
 	}
 	collapsedTop := collapsedToggle.Y
+	if err := tt.Hover("显示全部"); err != nil {
+		t.Fatalf("hover expand toggle: %v", err)
+	}
+	if got := tt.Cursor(); got != style.CursorPointer {
+		t.Fatalf("expand toggle should show a pointer cursor, got %v", got)
+	}
 
 	if err := tt.Click("显示全部"); err != nil {
 		t.Fatalf("click expand toggle: %v", err)
