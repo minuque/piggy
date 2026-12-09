@@ -6538,18 +6538,6 @@ func (msgs Messages) WorkspaceFilesEmptyDesc() string {
 	return Catalog.Format(msgs.locale, "workspaceFilesEmptyDesc", nil)
 }
 
-// WorkspaceFileReadOnly says "Read-only"
-// in the language the app shows.
-func WorkspaceFileReadOnly() string {
-	return i18n.Say(func(l string) string { return In(l).WorkspaceFileReadOnly() })
-}
-
-// WorkspaceFileReadOnly says "Read-only"
-// in the language of msgs.
-func (msgs Messages) WorkspaceFileReadOnly() string {
-	return Catalog.Format(msgs.locale, "workspaceFileReadOnly", nil)
-}
-
 // WorkspaceFileSource says "Source"
 // in the language the app shows.
 func WorkspaceFileSource() string {
@@ -6656,4 +6644,340 @@ func WorkspaceNoWorkspace() string {
 // in the language of msgs.
 func (msgs Messages) WorkspaceNoWorkspace() string {
 	return Catalog.Format(msgs.locale, "workspaceNoWorkspace", nil)
+}
+
+// SettingsTabNotifications says "Notifications"
+// in the language the app shows.
+func SettingsTabNotifications() string {
+	return i18n.Say(func(l string) string { return In(l).SettingsTabNotifications() })
+}
+
+// SettingsTabNotifications says "Notifications"
+// in the language of msgs.
+func (msgs Messages) SettingsTabNotifications() string {
+	return Catalog.Format(msgs.locale, "settingsTabNotifications", nil)
+}
+
+// NotifySystem says "System notifications"
+// in the language the app shows.
+func NotifySystem() string {
+	return i18n.Say(func(l string) string { return In(l).NotifySystem() })
+}
+
+// NotifySystem says "System notifications"
+// in the language of msgs.
+func (msgs Messages) NotifySystem() string {
+	return Catalog.Format(msgs.locale, "notifySystem", nil)
+}
+
+// NotifySystemDesc says "Send a desktop notification when a background turn finishes"
+// in the language the app shows.
+func NotifySystemDesc() string {
+	return i18n.Say(func(l string) string { return In(l).NotifySystemDesc() })
+}
+
+// NotifySystemDesc says "Send a desktop notification when a background turn finishes"
+// in the language of msgs.
+func (msgs Messages) NotifySystemDesc() string {
+	return Catalog.Format(msgs.locale, "notifySystemDesc", nil)
+}
+
+// NotifyInput says "Waiting for input"
+// in the language the app shows.
+func NotifyInput() string {
+	return i18n.Say(func(l string) string { return In(l).NotifyInput() })
+}
+
+// NotifyInput says "Waiting for input"
+// in the language of msgs.
+func (msgs Messages) NotifyInput() string {
+	return Catalog.Format(msgs.locale, "notifyInput", nil)
+}
+
+// NotifyInputDesc says "Notify when a session asks a question or waits for confirmation"
+// in the language the app shows.
+func NotifyInputDesc() string {
+	return i18n.Say(func(l string) string { return In(l).NotifyInputDesc() })
+}
+
+// NotifyInputDesc says "Notify when a session asks a question or waits for confirmation"
+// in the language of msgs.
+func (msgs Messages) NotifyInputDesc() string {
+	return Catalog.Format(msgs.locale, "notifyInputDesc", nil)
+}
+
+// NotifyError says "Errors and disconnects"
+// in the language the app shows.
+func NotifyError() string {
+	return i18n.Say(func(l string) string { return In(l).NotifyError() })
+}
+
+// NotifyError says "Errors and disconnects"
+// in the language of msgs.
+func (msgs Messages) NotifyError() string {
+	return Catalog.Format(msgs.locale, "notifyError", nil)
+}
+
+// NotifyErrorDesc says "Notify when a turn fails or the gateway disconnects"
+// in the language the app shows.
+func NotifyErrorDesc() string {
+	return i18n.Say(func(l string) string { return In(l).NotifyErrorDesc() })
+}
+
+// NotifyErrorDesc says "Notify when a turn fails or the gateway disconnects"
+// in the language of msgs.
+func (msgs Messages) NotifyErrorDesc() string {
+	return Catalog.Format(msgs.locale, "notifyErrorDesc", nil)
+}
+
+// NotifyTestAction says "Send test"
+// in the language the app shows.
+func NotifyTestAction() string {
+	return i18n.Say(func(l string) string { return In(l).NotifyTestAction() })
+}
+
+// NotifyTestAction says "Send test"
+// in the language of msgs.
+func (msgs Messages) NotifyTestAction() string {
+	return Catalog.Format(msgs.locale, "notifyTestAction", nil)
+}
+
+// NotifyTestTitle says "Test notification"
+// in the language the app shows.
+func NotifyTestTitle() string {
+	return i18n.Say(func(l string) string { return In(l).NotifyTestTitle() })
+}
+
+// NotifyTestTitle says "Test notification"
+// in the language of msgs.
+func (msgs Messages) NotifyTestTitle() string {
+	return Catalog.Format(msgs.locale, "notifyTestTitle", nil)
+}
+
+// NotifyTestBody says "Notifications are working properly"
+// in the language the app shows.
+func NotifyTestBody() string {
+	return i18n.Say(func(l string) string { return In(l).NotifyTestBody() })
+}
+
+// NotifyTestBody says "Notifications are working properly"
+// in the language of msgs.
+func (msgs Messages) NotifyTestBody() string {
+	return Catalog.Format(msgs.locale, "notifyTestBody", nil)
+}
+
+// NotifyTurnDoneBody says "Turn completed"
+// in the language the app shows.
+func NotifyTurnDoneBody() string {
+	return i18n.Say(func(l string) string { return In(l).NotifyTurnDoneBody() })
+}
+
+// NotifyTurnDoneBody says "Turn completed"
+// in the language of msgs.
+func (msgs Messages) NotifyTurnDoneBody() string {
+	return Catalog.Format(msgs.locale, "notifyTurnDoneBody", nil)
+}
+
+// NotifyAwaitingTitle says "Waiting for you"
+// in the language the app shows.
+func NotifyAwaitingTitle() string {
+	return i18n.Say(func(l string) string { return In(l).NotifyAwaitingTitle() })
+}
+
+// NotifyAwaitingTitle says "Waiting for you"
+// in the language of msgs.
+func (msgs Messages) NotifyAwaitingTitle() string {
+	return Catalog.Format(msgs.locale, "notifyAwaitingTitle", nil)
+}
+
+// NotifyTurnFailedBody says "Turn failed"
+// in the language the app shows.
+func NotifyTurnFailedBody() string {
+	return i18n.Say(func(l string) string { return In(l).NotifyTurnFailedBody() })
+}
+
+// NotifyTurnFailedBody says "Turn failed"
+// in the language of msgs.
+func (msgs Messages) NotifyTurnFailedBody() string {
+	return Catalog.Format(msgs.locale, "notifyTurnFailedBody", nil)
+}
+
+// NotifyOpen says "Open"
+// in the language the app shows.
+func NotifyOpen() string {
+	return i18n.Say(func(l string) string { return In(l).NotifyOpen() })
+}
+
+// NotifyOpen says "Open"
+// in the language of msgs.
+func (msgs Messages) NotifyOpen() string {
+	return Catalog.Format(msgs.locale, "notifyOpen", nil)
+}
+
+// NotifyView says "View"
+// in the language the app shows.
+func NotifyView() string {
+	return i18n.Say(func(l string) string { return In(l).NotifyView() })
+}
+
+// NotifyView says "View"
+// in the language of msgs.
+func (msgs Messages) NotifyView() string {
+	return Catalog.Format(msgs.locale, "notifyView", nil)
+}
+
+// ExtInheritedBadge says "Inherited"
+// in the language the app shows.
+func ExtInheritedBadge() string {
+	return i18n.Say(func(l string) string { return In(l).ExtInheritedBadge() })
+}
+
+// ExtInheritedBadge says "Inherited"
+// in the language of msgs.
+func (msgs Messages) ExtInheritedBadge() string {
+	return Catalog.Format(msgs.locale, "extInheritedBadge", nil)
+}
+
+// ExtManageGlobal says "Manage in Global"
+// in the language the app shows.
+func ExtManageGlobal() string {
+	return i18n.Say(func(l string) string { return In(l).ExtManageGlobal() })
+}
+
+// ExtManageGlobal says "Manage in Global"
+// in the language of msgs.
+func (msgs Messages) ExtManageGlobal() string {
+	return Catalog.Format(msgs.locale, "extManageGlobal", nil)
+}
+
+// ExtPiDisabledBadge says "Disabled in Pi"
+// in the language the app shows.
+func ExtPiDisabledBadge() string {
+	return i18n.Say(func(l string) string { return In(l).ExtPiDisabledBadge() })
+}
+
+// ExtPiDisabledBadge says "Disabled in Pi"
+// in the language of msgs.
+func (msgs Messages) ExtPiDisabledBadge() string {
+	return Catalog.Format(msgs.locale, "extPiDisabledBadge", nil)
+}
+
+// SkillsInheritedCount says "Inherited skills ({count})"
+// in the language the app shows.
+func SkillsInheritedCount(count int) string {
+	return i18n.Say(func(l string) string { return In(l).SkillsInheritedCount(count) })
+}
+
+// SkillsInheritedCount says "Inherited skills ({count})"
+// in the language of msgs.
+func (msgs Messages) SkillsInheritedCount(count int) string {
+	return Catalog.Format(msgs.locale, "skillsInheritedCount", map[string]any{"count": count})
+}
+
+// PromptsInheritedCount says "Inherited prompts ({count})"
+// in the language the app shows.
+func PromptsInheritedCount(count int) string {
+	return i18n.Say(func(l string) string { return In(l).PromptsInheritedCount(count) })
+}
+
+// PromptsInheritedCount says "Inherited prompts ({count})"
+// in the language of msgs.
+func (msgs Messages) PromptsInheritedCount(count int) string {
+	return Catalog.Format(msgs.locale, "promptsInheritedCount", map[string]any{"count": count})
+}
+
+// DiagnosticsTitle says "Diagnostics"
+// in the language the app shows.
+func DiagnosticsTitle() string {
+	return i18n.Say(func(l string) string { return In(l).DiagnosticsTitle() })
+}
+
+// DiagnosticsTitle says "Diagnostics"
+// in the language of msgs.
+func (msgs Messages) DiagnosticsTitle() string {
+	return Catalog.Format(msgs.locale, "diagnosticsTitle", nil)
+}
+
+// PiDefaultTools says "Default tools"
+// in the language the app shows.
+func PiDefaultTools() string {
+	return i18n.Say(func(l string) string { return In(l).PiDefaultTools() })
+}
+
+// PiDefaultTools says "Default tools"
+// in the language of msgs.
+func (msgs Messages) PiDefaultTools() string {
+	return Catalog.Format(msgs.locale, "piDefaultTools", nil)
+}
+
+// PiDefaultToolsDesc says "Select tools enabled for new sessions; empty uses Pi defaults"
+// in the language the app shows.
+func PiDefaultToolsDesc() string {
+	return i18n.Say(func(l string) string { return In(l).PiDefaultToolsDesc() })
+}
+
+// PiDefaultToolsDesc says "Select tools enabled for new sessions; empty uses Pi defaults"
+// in the language of msgs.
+func (msgs Messages) PiDefaultToolsDesc() string {
+	return Catalog.Format(msgs.locale, "piDefaultToolsDesc", nil)
+}
+
+// PiShellPath says "Shell path"
+// in the language the app shows.
+func PiShellPath() string {
+	return i18n.Say(func(l string) string { return In(l).PiShellPath() })
+}
+
+// PiShellPath says "Shell path"
+// in the language of msgs.
+func (msgs Messages) PiShellPath() string {
+	return Catalog.Format(msgs.locale, "piShellPath", nil)
+}
+
+// PiShellPathDesc says "Executable used for shell tool calls; leave empty for system default"
+// in the language the app shows.
+func PiShellPathDesc() string {
+	return i18n.Say(func(l string) string { return In(l).PiShellPathDesc() })
+}
+
+// PiShellPathDesc says "Executable used for shell tool calls; leave empty for system default"
+// in the language of msgs.
+func (msgs Messages) PiShellPathDesc() string {
+	return Catalog.Format(msgs.locale, "piShellPathDesc", nil)
+}
+
+// PiShellPrefix says "Command prefix"
+// in the language the app shows.
+func PiShellPrefix() string {
+	return i18n.Say(func(l string) string { return In(l).PiShellPrefix() })
+}
+
+// PiShellPrefix says "Command prefix"
+// in the language of msgs.
+func (msgs Messages) PiShellPrefix() string {
+	return Catalog.Format(msgs.locale, "piShellPrefix", nil)
+}
+
+// PiShellPrefixDesc says "Prepended before every shell command"
+// in the language the app shows.
+func PiShellPrefixDesc() string {
+	return i18n.Say(func(l string) string { return In(l).PiShellPrefixDesc() })
+}
+
+// PiShellPrefixDesc says "Prepended before every shell command"
+// in the language of msgs.
+func (msgs Messages) PiShellPrefixDesc() string {
+	return Catalog.Format(msgs.locale, "piShellPrefixDesc", nil)
+}
+
+// CommonOpenFile says "Open file"
+// in the language the app shows.
+func CommonOpenFile() string {
+	return i18n.Say(func(l string) string { return In(l).CommonOpenFile() })
+}
+
+// CommonOpenFile says "Open file"
+// in the language of msgs.
+func (msgs Messages) CommonOpenFile() string {
+	return Catalog.Format(msgs.locale, "commonOpenFile", nil)
 }

@@ -28,10 +28,10 @@ func viewFilesPane(ts *theme.ThemeState, st *State, hub *session.Hub, actions Ac
 	ui.Split(
 		st.TreeWidth,
 		func() { viewFilesLeftRail(ts, st, hub) },
-		func() { viewFileReader(ts, st, actions) },
+		func() { viewFileReader(ts, st, hub, actions) },
 	).Limits(ui.SplitLimits{
-		FirstMin:  180,
-		FirstMax:  480,
+		FirstMin:  minTreeWidth,
+		FirstMax:  maxTreeWidth,
 		SecondMin: 320,
 	}).Reset(DefaultTreeWidth).Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0))
 }
@@ -47,7 +47,7 @@ func viewFilesLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
 		style.Height(style.Fill),
 		style.Background(theme.SidebarBg),
 	).Children(func() {
-		viewRailHead(ts, st, hub, func() {
+		viewRailHead(ts, st, hub, false, func() {
 			ui.SearchField(st.FileFilter).
 				Placeholder(locales.WorkspaceFileFilterPlaceholder()).
 				Label(locales.WorkspaceSearch()).
@@ -110,10 +110,11 @@ func viewFilesLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
 	})
 }
 
-func viewRailHead(ts *theme.ThemeState, st *State, hub *session.Hub, field func()) {
+func viewRailHead(ts *theme.ThemeState, st *State, hub *session.Hub, withMore bool, field func()) {
 	ui.Row().Style(
 		style.Width(style.Fill),
-		style.Padding(6),
+		style.Height(paneHeadH),
+		style.Padding(0, 6),
 		style.Gap(4),
 		style.Align(style.Center),
 		style.BorderColor(theme.BorderSubtle),
@@ -121,7 +122,9 @@ func viewRailHead(ts *theme.ThemeState, st *State, hub *session.Hub, field func(
 		style.NoShrink(true),
 	).Children(func() {
 		field()
-		viewMoreButton(ts, st, hub)
+		if withMore {
+			viewMoreButton(ts, st, hub)
+		}
 	})
 }
 
@@ -289,13 +292,84 @@ func viewContentSearchResults(ts *theme.ThemeState, st *State, hub *session.Hub,
 	})
 }
 
-func viewFileReader(ts *theme.ThemeState, st *State, actions Actions) {
+func viewFileReaderHead(ts *theme.ThemeState, st *State, hub *session.Hub, actions Actions) {
+	ui.Row().Style(
+		style.Width(style.Fill),
+		style.Height(paneHeadH),
+		style.Padding(0, 6, 0, 12),
+		style.Gap(2),
+		style.Align(style.Center),
+		style.BorderColor(theme.BorderSubtle),
+		style.BorderWidth(0, 0, 1, 0),
+		style.NoShrink(true),
+	).Children(func() {
+		ui.Dynamic(func() {
+			relPath := st.FileSelectedPath.Get()
+			if relPath == "" {
+				ui.Box().Style(style.Grow(1))
+				return
+			}
+			ui.Row().Style(style.Grow(1), style.MinWidth(0), style.Gap(6), style.Align(style.Center)).Children(func() {
+				theme.FileIcon(relPath, false, ts.FontPx(14))
+				ui.Text(relPath).Style(
+					style.Font(ts.MonoFont),
+					style.FontSize(ts.FontPx(12)),
+					style.TextColor(style.Palette.Text),
+					style.MaxLines(1),
+					style.MinWidth(0),
+				)
+			})
+		})
+		ui.Toolbar(func() {
+			ui.Dynamic(func() {
+				relPath := st.FileSelectedPath.Get()
+				if relPath == "" {
+					return
+				}
+				if isMarkdownPath(relPath) {
+					theme.IconButtonFunc(func() string {
+						if st.FileMdSource.Get() {
+							return "eye"
+						}
+						return "code"
+					}, func() string {
+						if st.FileMdSource.Get() {
+							return locales.WorkspaceFilePreview()
+						}
+						return locales.WorkspaceFileSource()
+					}, nil).Key("ws-md-toggle").OnClick(func() {
+						st.FileMdSource.Set(!st.FileMdSource.Peek())
+					})
+				}
+				if actions.CopyText != nil {
+					theme.CopyIconButton(func() {
+						actions.CopyText(relPath)
+					}).Key("ws-copy-path")
+				}
+				if actions.CiteFile != nil {
+					theme.IconButton("at-sign", locales.WorkspaceFileCite()).Key("ws-cite-file").OnClick(func() {
+						actions.CiteFile(relPath)
+					})
+				}
+			})
+			viewMoreButton(ts, st, hub)
+			ui.Show(func() bool { return st.FileSelectedPath.Get() != "" }, func() {
+				theme.IconButton("x", locales.CommonClose()).Key("ws-close-file").OnClick(func() {
+					st.CloseOpenFile()
+				})
+			})
+		}).Label(locales.WorkspaceFiles()).Style(style.Gap(2), style.Padding(0), style.NoShrink(true))
+	})
+}
+
+func viewFileReader(ts *theme.ThemeState, st *State, hub *session.Hub, actions Actions) {
 	c := ui.Current()
 	ui.Column().Style(
 		style.Width(style.Fill),
 		style.Height(style.Fill),
 		style.Background(style.Palette.Background),
 	).Children(func() {
+		viewFileReaderHead(ts, st, hub, actions)
 		ui.Dynamic(func() {
 			relPath := st.FileSelectedPath.Get()
 			if relPath == "" {
@@ -303,63 +377,6 @@ func viewFileReader(ts *theme.ThemeState, st *State, actions Actions) {
 				return
 			}
 			isMd := isMarkdownPath(relPath)
-
-			ui.Row().Style(
-				style.Width(style.Fill),
-				style.Height(36),
-				style.Padding(0, 10),
-				style.Gap(6),
-				style.Align(style.Center),
-				style.Background(theme.StatusBarBg),
-				style.BorderColor(theme.BorderSubtle),
-				style.BorderWidth(0, 0, 1, 0),
-				style.NoShrink(true),
-			).Children(func() {
-				theme.FileIcon(relPath, false, 14)
-				ui.Text(relPath).Style(
-					style.Font(ts.MonoFont),
-					style.FontSize(ts.FontPx(12)),
-					style.TextColor(style.Palette.Text),
-					style.MaxLines(1),
-					style.Grow(1),
-					style.MinWidth(0),
-				)
-				ui.Box().Style(
-					style.Padding(1, 6),
-					style.Radius(99),
-					style.BorderWidth(1),
-					style.BorderColor(style.Palette.Border),
-					style.Background(theme.SurfaceCard),
-					style.NoShrink(true),
-				).Children(func() {
-					ui.Text(locales.WorkspaceFileReadOnly()).Style(
-						style.FontSize(11),
-						style.TextColor(style.Palette.TextMuted),
-					)
-				})
-				if isMd {
-					mdLabel := locales.WorkspaceFileSource()
-					if st.FileMdSource.Get() {
-						mdLabel = locales.WorkspaceFilePreview()
-					}
-					viewSmallActionPill("ws-md-toggle", mdLabel, false, func() {
-						st.FileMdSource.Set(!st.FileMdSource.Peek())
-					})
-				}
-				if actions.CopyText != nil {
-					theme.SmallCopyIconButton(func() {
-						actions.CopyText(relPath)
-					}).Key("ws-copy-path")
-				}
-				if actions.CiteFile != nil {
-					viewSmallActionPill("ws-cite-file", locales.WorkspaceFileCite(), true, func() {
-						actions.CiteFile(relPath)
-					})
-				}
-				viewHeaderIconBtn("ws-close-file", "x", locales.CommonClose, func() bool { return false }, func() {
-					st.CloseOpenFile()
-				})
-			})
 
 			if st.FileLoading.Get() {
 				viewCenteredEmpty("file-code", locales.WorkspaceDiffLoading(), "")

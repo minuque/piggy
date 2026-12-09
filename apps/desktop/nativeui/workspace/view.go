@@ -18,6 +18,9 @@ func codeEditorTheme(t *ui.Theme) *editor.Theme {
 }
 
 func View(ts *theme.ThemeState, st *State, hub *session.Hub, actions Actions) {
+	ui.Watch(st.TreeWidth.Get, func(_, _ float32) {
+		st.SavePersisted()
+	})
 	c := ui.Current()
 	bar := c.TitleBar()
 

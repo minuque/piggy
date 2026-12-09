@@ -76,7 +76,7 @@ export async function runWorkspaceScenario(binPath) {
         await app.waitForText("打开的文件会显示在这里")
         await app.waitForText("README.md")
         await app.clickText("README.md")
-        await app.waitForText("只读")
+        await app.waitForKey("ws-md-toggle")
         await app.waitForText("Workspace Fixture")
 
         await app.pressKey("ws-cite-file")

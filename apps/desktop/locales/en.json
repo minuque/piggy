@@ -809,7 +809,6 @@
   "workspaceFileFilterPlaceholder": "Filter, or ? to search in files",
   "workspaceFilesEmptyTitle": "Open files appear here",
   "workspaceFilesEmptyDesc": "Pick a file in the tree, type ? to search text, or click a file path in the conversation.",
-  "workspaceFileReadOnly": "Read-only",
   "workspaceFileSource": "Source",
   "workspaceFilePreview": "Preview",
   "workspaceFileCite": "Cite",
@@ -818,5 +817,47 @@
   "workspaceSearching": "Searching…",
   "workspaceSearchEmpty": "No matches found",
   "workspaceSearchTruncated": "Showing partial matches (truncated)",
-  "workspaceNoWorkspace": "Select a session with a working directory"
+  "workspaceNoWorkspace": "Select a session with a working directory",
+  "settingsTabNotifications": "Notifications",
+  "notifySystem": "System notifications",
+  "notifySystemDesc": "Send a desktop notification when a background turn finishes",
+  "notifyInput": "Waiting for input",
+  "notifyInputDesc": "Notify when a session asks a question or waits for confirmation",
+  "notifyError": "Errors and disconnects",
+  "notifyErrorDesc": "Notify when a turn fails or the gateway disconnects",
+  "notifyTestAction": "Send test",
+  "notifyTestTitle": "Test notification",
+  "notifyTestBody": "Notifications are working properly",
+  "notifyTurnDoneBody": "Turn completed",
+  "notifyAwaitingTitle": "Waiting for you",
+  "notifyTurnFailedBody": "Turn failed",
+  "notifyOpen": "Open",
+  "notifyView": "View",
+  "extInheritedBadge": "Inherited",
+  "extManageGlobal": "Manage in Global",
+  "extPiDisabledBadge": "Disabled in Pi",
+  "skillsInheritedCount": "Inherited skills ({count})",
+  "@skillsInheritedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "promptsInheritedCount": "Inherited prompts ({count})",
+  "@promptsInheritedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "diagnosticsTitle": "Diagnostics",
+  "piDefaultTools": "Default tools",
+  "piDefaultToolsDesc": "Select tools enabled for new sessions; empty uses Pi defaults",
+  "piShellPath": "Shell path",
+  "piShellPathDesc": "Executable used for shell tool calls; leave empty for system default",
+  "piShellPrefix": "Command prefix",
+  "piShellPrefixDesc": "Prepended before every shell command",
+  "commonOpenFile": "Open file"
 }

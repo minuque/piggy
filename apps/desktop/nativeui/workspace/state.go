@@ -25,6 +25,9 @@ const (
 
 const (
 	DefaultTreeWidth   float32 = 260
+	minTreeWidth       float32 = 180
+	maxTreeWidth       float32 = 480
+	paneHeadH          float32 = 40
 	DefaultCommitsH    float32 = 210
 	minCommitsH        float32 = 96
 	minRailTreeH       float32 = 120
@@ -100,10 +103,12 @@ type State struct {
 	fileSeq     uint64
 	searchSeq   uint64
 	searchTimer *time.Timer
+	saveTimer   *time.Timer
 }
 
 type persistedState struct {
 	CommitsHeight float32 `json:"commitsHeight,omitempty"`
+	TreeWidth     float32 `json:"treeWidth,omitempty"`
 }
 
 func (s *State) LoadPersisted() {
@@ -122,6 +127,9 @@ func (s *State) LoadPersisted() {
 	if st.CommitsHeight >= minCommitsH {
 		s.CommitsHeight.Set(st.CommitsHeight)
 	}
+	if st.TreeWidth >= minTreeWidth && st.TreeWidth <= maxTreeWidth {
+		s.TreeWidth.Set(st.TreeWidth)
+	}
 }
 
 func (s *State) SavePersisted() {
@@ -129,12 +137,19 @@ func (s *State) SavePersisted() {
 	if p == "" {
 		return
 	}
-	_ = os.MkdirAll(filepath.Dir(p), 0o755)
-	raw, err := json.Marshal(persistedState{CommitsHeight: s.CommitsHeight.Peek()})
+	raw, err := json.Marshal(persistedState{CommitsHeight: s.CommitsHeight.Peek(), TreeWidth: s.TreeWidth.Peek()})
 	if err != nil {
 		return
 	}
-	_ = os.WriteFile(p, raw, 0o644)
+	s.mu.Lock()
+	if s.saveTimer != nil {
+		s.saveTimer.Stop()
+	}
+	s.saveTimer = time.AfterFunc(300*time.Millisecond, func() {
+		_ = os.MkdirAll(filepath.Dir(p), 0o755)
+		_ = os.WriteFile(p, raw, 0o644)
+	})
+	s.mu.Unlock()
 }
 
 func NewState() *State {
