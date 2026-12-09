@@ -1,3 +1,4 @@
+import { appendFileSync, writeFileSync } from "node:fs"
 import { mkdtemp, rm } from "node:fs/promises"
 import type { FSWatcher, WatchListener } from "node:fs"
 import { tmpdir } from "node:os"
@@ -154,6 +155,30 @@ describe("会话文件监听：按需开关", () => {
     await vi.advanceTimersByTimeAsync(400)
     expect(changes).toHaveLength(1)
     watcher.close()
+  })
+
+  it("监听还没生效时文件就被追加，没有事件也能对账通知", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "piggy-watch-reconcile-"))
+    const path = join(dir, "s-1.jsonl")
+    const { watchDir } = fakeWatchDir()
+    const changes: number[] = []
+    const watcher = new SessionFileWatcher({
+      resolvePath: async () => path,
+      debounceMs: 20,
+      watchDir,
+    })
+
+    try {
+      writeFileSync(path, "第一句\n")
+      watcher.subscribe("s-1", () => changes.push(1))
+      await vi.advanceTimersByTimeAsync(0)
+      appendFileSync(path, "外部追加\n")
+      await vi.advanceTimersByTimeAsync(20)
+      expect(changes).toHaveLength(1)
+    } finally {
+      watcher.close()
+      await rm(dir, { recursive: true, force: true })
+    }
   })
 
   it("close 之后不再通知", async () => {

@@ -1,4 +1,4 @@
-import { watch, type FSWatcher } from "node:fs"
+import { statSync, watch, type FSWatcher } from "node:fs"
 import { basename, dirname } from "node:path"
 
 const DEFAULT_DEBOUNCE_MS = 80
@@ -6,6 +6,8 @@ const DEFAULT_DEBOUNCE_MS = 80
 interface WatchedFile {
   watcher: FSWatcher
   timer: NodeJS.Timeout | undefined
+  path: string
+  signature: string | undefined
 }
 
 export interface SessionFileWatcherOptions {
@@ -65,9 +67,11 @@ export class SessionFileWatcher {
       const path = await this.options.resolvePath(sessionId).catch(() => undefined)
 
       if (!path || this.closed || !this.listeners.has(sessionId)) return
-      const watched = this.watchFile(sessionId, path)
+      const watched = this.watchFile(sessionId, path, this.signature(path))
 
-      if (watched) this.files.set(sessionId, watched)
+      if (!watched) return
+      this.files.set(sessionId, watched)
+      this.schedule(sessionId)
     })()
 
     this.resolving.set(sessionId, run)
@@ -77,7 +81,11 @@ export class SessionFileWatcher {
     return run
   }
 
-  private watchFile(sessionId: string, path: string): WatchedFile | undefined {
+  private watchFile(
+    sessionId: string,
+    path: string,
+    signature: string | undefined,
+  ): WatchedFile | undefined {
     const name = basename(path).toLowerCase()
     const dir = dirname(path)
     let watcher: FSWatcher
@@ -94,7 +102,7 @@ export class SessionFileWatcher {
 
     watcher.on("error", () => this.closeFile(sessionId))
     watcher.unref()
-    return { watcher, timer: undefined }
+    return { watcher, timer: undefined, path, signature }
   }
 
   private schedule(sessionId: string) {
@@ -105,10 +113,29 @@ export class SessionFileWatcher {
       file.timer = undefined
 
       if (this.files.get(sessionId) !== file) return
-
-      for (const listener of this.listeners.get(sessionId) ?? []) this.notify(listener)
+      this.reconcile(sessionId, file)
     }, this.debounceMs)
     file.timer.unref()
+  }
+
+  private reconcile(sessionId: string, file: WatchedFile) {
+    const signature = this.signature(file.path)
+    const changed = signature === undefined || file.signature !== signature
+
+    file.signature = signature
+
+    if (!changed) return
+
+    for (const listener of this.listeners.get(sessionId) ?? []) this.notify(listener)
+  }
+
+  private signature(path: string): string | undefined {
+    try {
+      const { ino, size, mtimeMs, ctimeMs } = statSync(path)
+      return `${ino}:${size}:${mtimeMs}:${ctimeMs}`
+    } catch {
+      return undefined
+    }
   }
 
   private notify(listener: () => void) {
