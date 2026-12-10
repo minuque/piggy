@@ -99,6 +99,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	viewProjectDeleteConfirm(st, hub, act)
 	viewProviderConfirms(st, hub)
 	viewMcpDeleteConfirm(st, hub)
+	viewExtensionCreateDialog(ts, st, hub)
 }
 
 func viewNav(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
@@ -223,10 +224,38 @@ func viewPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 			s.Overflow(s.Clip),
 		).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Padding(12, 14, 12, 28), s.Gap(10), s.Align(s.Center)).Children(func() {
-				ui.DynamicOn(st.Tab.Get, func(tab int) {
+				ui.Dynamic(func() {
+					tab := st.Tab.Get()
 					title := ""
 					if tab >= 0 && tab < len(tabSpecs) {
 						title = tabSpecs[tab].label()
+					}
+					if tab == tabExtensions && st.ExtensionsUI != nil {
+						if selPath := st.ExtensionsUI.SelectedPath.Get(); selPath != "" {
+							st.DataRev.Get()
+							if item, _, ok := findExtensionItem(st.Extensions, selPath); ok {
+								ui.Row().Style(s.Gap(6), s.Align(s.Center), s.MinWidth(0)).Children(func() {
+									back := ui.ButtonBase().Key("ext-back").Label(locales.ExtBackToList()).Style(
+										s.Padding(4, 8),
+										s.Radius(7),
+										s.Cursor(s.CursorPointer),
+										s.Hover(s.Background(theme.HoverBg)),
+										s.NoShrink(true),
+									).OnClick(func() {
+										st.ExtensionsUI.resetDetail()
+									})
+									back.Children(func() {
+										ui.Row().Style(s.Gap(5), s.Align(s.Center)).Children(func() {
+											theme.StaticIconFor(back, "arrow-left", 14, s.Palette.TextMuted, s.Palette.Text)
+											ui.Text(locales.ExtBackToList()).Style(s.FontSize(func() float32 { return ts.FontPx(14) }), s.FontWeight(500), s.TextColor(s.Palette.TextMuted))
+										})
+									})
+									ui.Text("/").Style(s.FontSize(func() float32 { return ts.FontPx(15) }), s.TextColor(s.Palette.TextMuted))
+									ui.Text(extDisplayTitle(item)).Style(s.FontSize(func() float32 { return ts.FontPx(15.5) }), s.FontWeight(600), s.MaxLines(1), s.MinWidth(0))
+								})
+								return
+							}
+						}
 					}
 					ui.Row().Style(s.Gap(4), s.Align(s.Center), s.MinWidth(0)).Children(func() {
 						ui.Text(title).Style(s.FontSize(func() float32 { return ts.FontPx(16) }), s.FontWeight(600), s.NoShrink(true))
@@ -243,6 +272,9 @@ func viewPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 				ui.Spacer()
 				ui.Show(func() bool { return st.Tab.Get() == tabProjects }, func() {
 					viewProjectsScopeActions(st, hub, act)
+				})
+				ui.Show(func() bool { return st.Tab.Get() == tabExtensions }, func() {
+					viewExtensionsTopActions(st, hub, act)
 				})
 				ui.Toolbar(func() {
 					ui.Show(func() bool { return st.Tab.Get() != tabAbout }, func() {
@@ -280,6 +312,16 @@ func viewPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 					})
 					return
 				}
+				if tab == tabExtensions {
+					ui.Column().Key("settings-extensions-pane").Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(func() {
+						ui.Show(st.Loading, func() {
+							ui.Text(locales.SettingsLoading()).Style(s.FontSize(func() float32 { return ts.FontPx(13.5) }), s.TextColor(s.Palette.TextMuted), s.Padding(20, 28))
+						}, func() {
+							viewExtensions(ts, st, hub, act)
+						})
+					})
+					return
+				}
 				ui.ScrollView().Key(fmt.Sprintf("settings-scroll:%d", tab)).Style(s.Grow(1), s.Width(s.Fill)).Children(func() {
 					ui.Column().Style(s.Width(s.Fill), s.Padding(20, 28, 32, 28), s.Gap(20)).Children(func() {
 						ui.Show(st.Loading, func() {
@@ -294,8 +336,6 @@ func viewPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 								viewKeybindings(st, hub, act)
 							case tabCore:
 								viewPi(st, hub, act)
-							case tabExtensions:
-								viewExtensions(st, hub)
 							case tabSkills:
 								viewSkills(st, hub)
 							case tabPrompts:

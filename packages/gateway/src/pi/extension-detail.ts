@@ -1,7 +1,13 @@
 import { readdir, readFile, realpath, stat } from "node:fs/promises"
 import { basename, extname, isAbsolute, join, relative, resolve, sep } from "node:path"
-import type { ExtensionCapability, ExtensionDetailView, FileTextResponse } from "@piggy/protocol"
+import type {
+  AgentConfigScope,
+  ExtensionCapability,
+  ExtensionDetailView,
+  FileTextResponse,
+} from "@piggy/protocol"
 import { extensionKey } from "../system/extension-allowlist.js"
+import { readExtensionConfig, readExtensionManifest } from "./extension-config.js"
 import type { ExtensionSource } from "./user-extensions.js"
 
 const MAX_FILES = 200
@@ -9,7 +15,18 @@ const TEXT_LIMIT = 1024 * 1024
 const IMAGE_LIMIT = 512 * 1024
 const BINARY_PROBE = 8000
 const SKIP_DIRS = new Set(["node_modules", ".git", "dist", "coverage"])
-const CODE_FILES = new Set([".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs", ".json"])
+const CODE_FILES = new Set([
+  ".ts",
+  ".tsx",
+  ".mts",
+  ".cts",
+  ".js",
+  ".jsx",
+  ".mjs",
+  ".cjs",
+  ".json",
+  ".md",
+])
 const IMAGE_TYPES: Record<string, string> = {
   ".svg": "image/svg+xml",
   ".png": "image/png",
@@ -20,8 +37,10 @@ const IMAGE_TYPES: Record<string, string> = {
 }
 
 export interface LoadedCapabilities {
+  loaded: boolean
   tools: ExtensionCapability[]
   commands: ExtensionCapability[]
+  error?: string
 }
 
 function inside(root: string, target: string): boolean {
@@ -103,22 +122,89 @@ async function readme(source: ExtensionSource, locale: string): Promise<string> 
   }
 }
 
+export async function readExtensionSummary(
+  source: ExtensionSource,
+  locale: string,
+): Promise<{ displayName?: string; description?: string; configurable: boolean }> {
+  const manifest = source.single
+    ? { settings: [] }
+    : await readExtensionManifest(source.root, locale)
+  let displayName = manifest.displayName
+  let description = manifest.description
+
+  if (!source.single && (!displayName || !description)) {
+    const names = locale.startsWith("en")
+      ? ["README.en.md", "README.md"]
+      : ["README.md", "README.en.md"]
+
+    for (const name of names) {
+      const text = await readText(join(source.root, name))
+
+      if (text === undefined) continue
+
+      for (const rawLine of text.split(/\r?\n/)) {
+        const line = rawLine.trim()
+
+        if (!line || line.startsWith("![") || line.startsWith("- ") || line.startsWith("* "))
+          continue
+
+        if (line.startsWith("#")) {
+          if (!displayName) displayName = line.replace(/^#+\s*/, "").trim() || undefined
+          continue
+        }
+
+        if (!description) {
+          description = line
+          break
+        }
+      }
+
+      break
+    }
+  }
+
+  return {
+    ...(displayName ? { displayName } : {}),
+    ...(description ? { description } : {}),
+    configurable: manifest.settings.length > 0,
+  }
+}
+
 export async function readExtensionDetail(
   source: ExtensionSource,
   locale: string,
   loaded: LoadedCapabilities | undefined,
+  options?: { agentDir: string; scope: AgentConfigScope },
 ): Promise<ExtensionDetailView> {
   const entry = source.single
     ? basename(source.view.path)
     : relative(source.root, source.view.path).split(sep).join("/")
+  const manifest = source.single
+    ? { settings: [] }
+    : await readExtensionManifest(source.root, locale)
+  const settings = manifest.settings
+  const configSnapshot =
+    options && settings.length > 0
+      ? await readExtensionConfig(options.agentDir, options.scope, source.view.name, settings)
+      : undefined
 
   return {
     readme: await readme(source, locale),
     files: source.single ? [entry] : await listFiles(source.root),
     entry,
-    loaded: Boolean(loaded),
+    loaded: Boolean(loaded?.loaded),
     tools: loaded?.tools ?? [],
     commands: loaded?.commands ?? [],
+    ...(loaded?.error ? { error: loaded.error } : {}),
+    ...(settings.length > 0 ? { settings } : {}),
+    ...(configSnapshot
+      ? {
+          config: configSnapshot.config,
+          inheritedConfig: configSnapshot.inheritedConfig,
+          overridden: configSnapshot.overridden,
+          configFile: configSnapshot.configFile,
+        }
+      : {}),
   }
 }
 

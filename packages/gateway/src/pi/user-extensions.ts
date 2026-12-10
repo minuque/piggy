@@ -9,6 +9,8 @@ import {
 } from "@earendil-works/pi-coding-agent"
 import type { AgentConfigScope, ExtensionScopeView, ExtensionView } from "@piggy/protocol"
 import { extensionKey, type ExtensionToggles } from "../system/extension-allowlist.js"
+import { extensionScopeDir } from "./extension-config.js"
+import { readExtensionSummary, type LoadedCapabilities } from "./extension-detail.js"
 
 const BUILTIN_PACKAGE = dirname(
   createRequire(import.meta.url).resolve("@piggy/extensions/package.json"),
@@ -20,6 +22,7 @@ function resolveBuiltinEntry(name: string): string {
 }
 
 export const BUILTIN_EXTENSIONS = [
+  "auto-rename",
   "turn-timing",
   "file-mentions",
   "context-references",
@@ -140,11 +143,34 @@ export async function listExtensions(
   agentDir: string,
   scope: AgentConfigScope,
   toggles: ExtensionToggles,
+  options?: { locale?: string; capabilities?: Map<string, LoadedCapabilities> },
 ): Promise<ExtensionScopeView> {
-  const views = (await extensionSources(agentDir, scope, toggles)).map((item) => item.view)
+  const locale = options?.locale ?? ""
+  const capabilities = options?.capabilities
+  const sources = await extensionSources(agentDir, scope, toggles)
+  const views = await Promise.all(
+    sources.map(async (source): Promise<ExtensionView> => {
+      const summary = await readExtensionSummary(source, locale)
+      const cap = capabilities?.get(extensionKey(source.view.path))
+      const tools = cap?.tools.map((item) => item.name)
+      const commands = cap?.commands.map((item) => item.name)
+
+      return {
+        ...source.view,
+        ...(summary.displayName ? { displayName: summary.displayName } : {}),
+        ...(summary.description ? { description: summary.description } : {}),
+        configurable: summary.configurable,
+        ...(cap ? { loaded: cap.loaded } : {}),
+        ...(tools && tools.length > 0 ? { tools } : {}),
+        ...(commands && commands.length > 0 ? { commands } : {}),
+        ...(cap?.error ? { error: cap.error } : {}),
+      }
+    }),
+  )
   const own = scope === "global" ? "user" : "project"
 
   return {
+    dir: extensionScopeDir(agentDir, scope),
     builtin: views.filter((view) => view.scope === "builtin"),
     extensions: views.filter((view) => view.scope === own),
     inherited: scope === "global" ? [] : views.filter((view) => view.scope === "user"),

@@ -80,16 +80,41 @@ export interface McpProbeReport {
   note?: string
 }
 
+export type ExtensionSettingType = "boolean" | "select" | "string" | "number" | "model"
+
+export interface ExtensionSettingOption {
+  value: string
+  label: string
+}
+
+export interface ExtensionSettingField {
+  key: string
+  type: ExtensionSettingType
+  title: string
+  description?: string
+  default?: boolean | string | number
+  options?: ExtensionSettingOption[]
+  placeholder?: string
+}
+
 export interface ExtensionView {
   path: string
   name: string
+  displayName?: string
+  description?: string
   source: string
   scope: "builtin" | "user" | "project"
   piEnabled: boolean
   enabled: boolean
+  loaded?: boolean
+  configurable?: boolean
+  tools?: string[]
+  commands?: string[]
+  error?: string
 }
 
 export interface ExtensionScopeView {
+  dir: string
   builtin: ExtensionView[]
   extensions: ExtensionView[]
   inherited: ExtensionView[]
@@ -107,6 +132,12 @@ export interface ExtensionDetailView {
   loaded: boolean
   tools: ExtensionCapability[]
   commands: ExtensionCapability[]
+  error?: string
+  settings?: ExtensionSettingField[]
+  config?: Record<string, unknown>
+  inheritedConfig?: Record<string, unknown>
+  overridden?: string[]
+  configFile?: string
 }
 
 export interface PromptTemplateView {

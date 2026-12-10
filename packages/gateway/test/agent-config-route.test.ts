@@ -593,3 +593,100 @@ describe("Prompts 路由", () => {
     )
   })
 })
+
+describe("扩展配置与创建路由", () => {
+  it("内置 auto-rename 支持详情配置读写、项目覆盖与重置，并可新建本地扩展", async () => {
+    const listRes = await (
+      await call("GET", scoped("/api/v1/platform/extensions", "global", { locale: "zh-Hans" }))
+    ).json()
+
+    expect(listRes.dir).toBe(join(agentDir, "extensions"))
+    const autoRename = listRes.builtin.find((item: { name: string }) => item.name === "auto-rename")
+    expect(autoRename).toMatchObject({
+      name: "auto-rename",
+      displayName: "自动重命名会话",
+      configurable: true,
+      enabled: true,
+    })
+
+    const detail0 = await (
+      await call(
+        "GET",
+        scoped("/api/v1/platform/extensions/detail", "global", {
+          path: autoRename.path,
+          locale: "zh-Hans",
+        }),
+      )
+    ).json()
+
+    expect(detail0.settings.map((s: { key: string }) => s.key)).toEqual([
+      "timing",
+      "model",
+      "language",
+    ])
+    expect(detail0.config).toEqual({
+      timing: "after_first_turn",
+      model: "",
+      language: "auto",
+    })
+
+    const patchedGlobal = await (
+      await call("PATCH", "/api/v1/platform/extensions/config", {
+        scope: "global",
+        path: autoRename.path,
+        locale: "zh-Hans",
+        values: { timing: "on_first_message", language: "zh" },
+      })
+    ).json()
+
+    expect(patchedGlobal.ok).toBe(true)
+    expect(patchedGlobal.config).toEqual({
+      timing: "on_first_message",
+      model: "",
+      language: "zh",
+    })
+
+    const patchedProject = await (
+      await call("PATCH", "/api/v1/platform/extensions/config", {
+        scope: workspace,
+        path: autoRename.path,
+        locale: "zh-Hans",
+        values: { timing: "after_first_turn" },
+      })
+    ).json()
+
+    expect(patchedProject.config.timing).toBe("after_first_turn")
+    expect(patchedProject.inheritedConfig.timing).toBe("on_first_message")
+    expect(patchedProject.overridden).toEqual(["timing"])
+
+    const resetProject = await (
+      await call("PATCH", "/api/v1/platform/extensions/config", {
+        scope: workspace,
+        path: autoRename.path,
+        locale: "zh-Hans",
+        values: { timing: null },
+      })
+    ).json()
+
+    expect(resetProject.config.timing).toBe("on_first_message")
+    expect(resetProject.overridden).toEqual([])
+
+    const created = await (
+      await call("POST", "/api/v1/platform/extensions", {
+        scope: "global",
+        name: "my-tool",
+      })
+    ).json()
+
+    expect(created.ok).toBe(true)
+    expect(created.path).toBe(join(agentDir, "extensions", "my-tool", "index.ts"))
+
+    const afterCreate = await (
+      await call("GET", scoped("/api/v1/platform/extensions", "global", { locale: "zh-Hans" }))
+    ).json()
+
+    expect(afterCreate.extensions).toEqual(
+      expect.arrayContaining([expect.objectContaining({ name: "my-tool", enabled: true })]),
+    )
+  })
+})

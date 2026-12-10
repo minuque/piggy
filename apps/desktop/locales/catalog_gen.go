@@ -9849,3 +9849,339 @@ func BrowserEmpty() string {
 func (msgs Messages) BrowserEmpty() string {
 	return Catalog.Format(msgs.locale, "browserEmpty", nil)
 }
+
+// ExtSearch says "Search extensions, tools or commands…"
+// in the language the app shows.
+func ExtSearch() string {
+	return i18n.Say(func(l string) string { return In(l).ExtSearch() })
+}
+
+// ExtSearch says "Search extensions, tools or commands…"
+// in the language of msgs.
+func (msgs Messages) ExtSearch() string {
+	return Catalog.Format(msgs.locale, "extSearch", nil)
+}
+
+// ExtOpenDir says "Open folder"
+// in the language the app shows.
+func ExtOpenDir() string {
+	return i18n.Say(func(l string) string { return In(l).ExtOpenDir() })
+}
+
+// ExtOpenDir says "Open folder"
+// in the language of msgs.
+func (msgs Messages) ExtOpenDir() string {
+	return Catalog.Format(msgs.locale, "extOpenDir", nil)
+}
+
+// ExtOpenLocation says "Open location"
+// in the language the app shows.
+func ExtOpenLocation() string {
+	return i18n.Say(func(l string) string { return In(l).ExtOpenLocation() })
+}
+
+// ExtOpenLocation says "Open location"
+// in the language of msgs.
+func (msgs Messages) ExtOpenLocation() string {
+	return Catalog.Format(msgs.locale, "extOpenLocation", nil)
+}
+
+// ExtNew says "New extension"
+// in the language the app shows.
+func ExtNew() string {
+	return i18n.Say(func(l string) string { return In(l).ExtNew() })
+}
+
+// ExtNew says "New extension"
+// in the language of msgs.
+func (msgs Messages) ExtNew() string {
+	return Catalog.Format(msgs.locale, "extNew", nil)
+}
+
+// ExtNewTitle says "New local extension"
+// in the language the app shows.
+func ExtNewTitle() string {
+	return i18n.Say(func(l string) string { return In(l).ExtNewTitle() })
+}
+
+// ExtNewTitle says "New local extension"
+// in the language of msgs.
+func (msgs Messages) ExtNewTitle() string {
+	return Catalog.Format(msgs.locale, "extNewTitle", nil)
+}
+
+// ExtNewNamePlaceholder says "my-extension"
+// in the language the app shows.
+func ExtNewNamePlaceholder() string {
+	return i18n.Say(func(l string) string { return In(l).ExtNewNamePlaceholder() })
+}
+
+// ExtNewNamePlaceholder says "my-extension"
+// in the language of msgs.
+func (msgs Messages) ExtNewNamePlaceholder() string {
+	return Catalog.Format(msgs.locale, "extNewNamePlaceholder", nil)
+}
+
+// ExtNewHint says "Lowercase letters, numbers, and hyphens only"
+// in the language the app shows.
+func ExtNewHint() string {
+	return i18n.Say(func(l string) string { return In(l).ExtNewHint() })
+}
+
+// ExtNewHint says "Lowercase letters, numbers, and hyphens only"
+// in the language of msgs.
+func (msgs Messages) ExtNewHint() string {
+	return Catalog.Format(msgs.locale, "extNewHint", nil)
+}
+
+// ExtCreate says "Create"
+// in the language the app shows.
+func ExtCreate() string {
+	return i18n.Say(func(l string) string { return In(l).ExtCreate() })
+}
+
+// ExtCreate says "Create"
+// in the language of msgs.
+func (msgs Messages) ExtCreate() string {
+	return Catalog.Format(msgs.locale, "extCreate", nil)
+}
+
+// ExtConfigurable says "Configurable"
+// in the language the app shows.
+func ExtConfigurable() string {
+	return i18n.Say(func(l string) string { return In(l).ExtConfigurable() })
+}
+
+// ExtConfigurable says "Configurable"
+// in the language of msgs.
+func (msgs Messages) ExtConfigurable() string {
+	return Catalog.Format(msgs.locale, "extConfigurable", nil)
+}
+
+// ExtStatusLoaded says "Loaded"
+// in the language the app shows.
+func ExtStatusLoaded() string {
+	return i18n.Say(func(l string) string { return In(l).ExtStatusLoaded() })
+}
+
+// ExtStatusLoaded says "Loaded"
+// in the language of msgs.
+func (msgs Messages) ExtStatusLoaded() string {
+	return Catalog.Format(msgs.locale, "extStatusLoaded", nil)
+}
+
+// ExtStatusDisabled says "Disabled"
+// in the language the app shows.
+func ExtStatusDisabled() string {
+	return i18n.Say(func(l string) string { return In(l).ExtStatusDisabled() })
+}
+
+// ExtStatusDisabled says "Disabled"
+// in the language of msgs.
+func (msgs Messages) ExtStatusDisabled() string {
+	return Catalog.Format(msgs.locale, "extStatusDisabled", nil)
+}
+
+// ExtStatusError says "Load failed"
+// in the language the app shows.
+func ExtStatusError() string {
+	return i18n.Say(func(l string) string { return In(l).ExtStatusError() })
+}
+
+// ExtStatusError says "Load failed"
+// in the language of msgs.
+func (msgs Messages) ExtStatusError() string {
+	return Catalog.Format(msgs.locale, "extStatusError", nil)
+}
+
+// ExtStatusUnloaded says "Not loaded"
+// in the language the app shows.
+func ExtStatusUnloaded() string {
+	return i18n.Say(func(l string) string { return In(l).ExtStatusUnloaded() })
+}
+
+// ExtStatusUnloaded says "Not loaded"
+// in the language of msgs.
+func (msgs Messages) ExtStatusUnloaded() string {
+	return Catalog.Format(msgs.locale, "extStatusUnloaded", nil)
+}
+
+// ExtScopeGlobal says "Global"
+// in the language the app shows.
+func ExtScopeGlobal() string {
+	return i18n.Say(func(l string) string { return In(l).ExtScopeGlobal() })
+}
+
+// ExtScopeGlobal says "Global"
+// in the language of msgs.
+func (msgs Messages) ExtScopeGlobal() string {
+	return Catalog.Format(msgs.locale, "extScopeGlobal", nil)
+}
+
+// ExtScopeProject says "Project"
+// in the language the app shows.
+func ExtScopeProject() string {
+	return i18n.Say(func(l string) string { return In(l).ExtScopeProject() })
+}
+
+// ExtScopeProject says "Project"
+// in the language of msgs.
+func (msgs Messages) ExtScopeProject() string {
+	return Catalog.Format(msgs.locale, "extScopeProject", nil)
+}
+
+// ExtTabConfig says "Configuration"
+// in the language the app shows.
+func ExtTabConfig() string {
+	return i18n.Say(func(l string) string { return In(l).ExtTabConfig() })
+}
+
+// ExtTabConfig says "Configuration"
+// in the language of msgs.
+func (msgs Messages) ExtTabConfig() string {
+	return Catalog.Format(msgs.locale, "extTabConfig", nil)
+}
+
+// ExtTabReadme says "Overview"
+// in the language the app shows.
+func ExtTabReadme() string {
+	return i18n.Say(func(l string) string { return In(l).ExtTabReadme() })
+}
+
+// ExtTabReadme says "Overview"
+// in the language of msgs.
+func (msgs Messages) ExtTabReadme() string {
+	return Catalog.Format(msgs.locale, "extTabReadme", nil)
+}
+
+// ExtTabSource says "Source"
+// in the language the app shows.
+func ExtTabSource() string {
+	return i18n.Say(func(l string) string { return In(l).ExtTabSource() })
+}
+
+// ExtTabSource says "Source"
+// in the language of msgs.
+func (msgs Messages) ExtTabSource() string {
+	return Catalog.Format(msgs.locale, "extTabSource", nil)
+}
+
+// ExtEmptyMatch says "No matching extensions"
+// in the language the app shows.
+func ExtEmptyMatch() string {
+	return i18n.Say(func(l string) string { return In(l).ExtEmptyMatch() })
+}
+
+// ExtEmptyMatch says "No matching extensions"
+// in the language of msgs.
+func (msgs Messages) ExtEmptyMatch() string {
+	return Catalog.Format(msgs.locale, "extEmptyMatch", nil)
+}
+
+// ExtNoReadme says "No README found for this extension"
+// in the language the app shows.
+func ExtNoReadme() string {
+	return i18n.Say(func(l string) string { return In(l).ExtNoReadme() })
+}
+
+// ExtNoReadme says "No README found for this extension"
+// in the language of msgs.
+func (msgs Messages) ExtNoReadme() string {
+	return Catalog.Format(msgs.locale, "extNoReadme", nil)
+}
+
+// ExtNoFiles says "No source files available"
+// in the language the app shows.
+func ExtNoFiles() string {
+	return i18n.Say(func(l string) string { return In(l).ExtNoFiles() })
+}
+
+// ExtNoFiles says "No source files available"
+// in the language of msgs.
+func (msgs Messages) ExtNoFiles() string {
+	return Catalog.Format(msgs.locale, "extNoFiles", nil)
+}
+
+// ExtConfigFollowSession says "Follow active session"
+// in the language the app shows.
+func ExtConfigFollowSession() string {
+	return i18n.Say(func(l string) string { return In(l).ExtConfigFollowSession() })
+}
+
+// ExtConfigFollowSession says "Follow active session"
+// in the language of msgs.
+func (msgs Messages) ExtConfigFollowSession() string {
+	return Catalog.Format(msgs.locale, "extConfigFollowSession", nil)
+}
+
+// ExtConfigFileHint says "Saved to {file}"
+// in the language the app shows.
+func ExtConfigFileHint(file string) string {
+	return i18n.Say(func(l string) string { return In(l).ExtConfigFileHint(file) })
+}
+
+// ExtConfigFileHint says "Saved to {file}"
+// in the language of msgs.
+func (msgs Messages) ExtConfigFileHint(file string) string {
+	return Catalog.Format(msgs.locale, "extConfigFileHint", map[string]any{"file": file})
+}
+
+// ExtConfigOverridden says "Overrides global"
+// in the language the app shows.
+func ExtConfigOverridden() string {
+	return i18n.Say(func(l string) string { return In(l).ExtConfigOverridden() })
+}
+
+// ExtConfigOverridden says "Overrides global"
+// in the language of msgs.
+func (msgs Messages) ExtConfigOverridden() string {
+	return Catalog.Format(msgs.locale, "extConfigOverridden", nil)
+}
+
+// ExtPiDisabledHint says "Disabled in Pi settings. Enable it in Pi to load in piggy."
+// in the language the app shows.
+func ExtPiDisabledHint() string {
+	return i18n.Say(func(l string) string { return In(l).ExtPiDisabledHint() })
+}
+
+// ExtPiDisabledHint says "Disabled in Pi settings. Enable it in Pi to load in piggy."
+// in the language of msgs.
+func (msgs Messages) ExtPiDisabledHint() string {
+	return Catalog.Format(msgs.locale, "extPiDisabledHint", nil)
+}
+
+// ExtBackToList says "Extensions"
+// in the language the app shows.
+func ExtBackToList() string {
+	return i18n.Say(func(l string) string { return In(l).ExtBackToList() })
+}
+
+// ExtBackToList says "Extensions"
+// in the language of msgs.
+func (msgs Messages) ExtBackToList() string {
+	return Catalog.Format(msgs.locale, "extBackToList", nil)
+}
+
+// ExtOpenInEditor says "Open in editor"
+// in the language the app shows.
+func ExtOpenInEditor() string {
+	return i18n.Say(func(l string) string { return In(l).ExtOpenInEditor() })
+}
+
+// ExtOpenInEditor says "Open in editor"
+// in the language of msgs.
+func (msgs Messages) ExtOpenInEditor() string {
+	return Catalog.Format(msgs.locale, "extOpenInEditor", nil)
+}
+
+// ExtEmptyLocal says "No local extensions in this scope yet"
+// in the language the app shows.
+func ExtEmptyLocal() string {
+	return i18n.Say(func(l string) string { return In(l).ExtEmptyLocal() })
+}
+
+// ExtEmptyLocal says "No local extensions in this scope yet"
+// in the language of msgs.
+func (msgs Messages) ExtEmptyLocal() string {
+	return Catalog.Format(msgs.locale, "extEmptyLocal", nil)
+}

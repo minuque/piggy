@@ -1153,5 +1153,40 @@
   "browserOpenExternal": "Open in external browser",
   "browserTakeControl": "Take control",
   "browserReleaseControl": "Release to AI",
-  "browserEmpty": "Enter a URL to browse"
+  "browserEmpty": "Enter a URL to browse",
+  "extSearch": "Search extensions, tools or commands…",
+  "extOpenDir": "Open folder",
+  "extOpenLocation": "Open location",
+  "extNew": "New extension",
+  "extNewTitle": "New local extension",
+  "extNewNamePlaceholder": "my-extension",
+  "extNewHint": "Lowercase letters, numbers, and hyphens only",
+  "extCreate": "Create",
+  "extConfigurable": "Configurable",
+  "extStatusLoaded": "Loaded",
+  "extStatusDisabled": "Disabled",
+  "extStatusError": "Load failed",
+  "extStatusUnloaded": "Not loaded",
+  "extScopeGlobal": "Global",
+  "extScopeProject": "Project",
+  "extTabConfig": "Configuration",
+  "extTabReadme": "Overview",
+  "extTabSource": "Source",
+  "extEmptyMatch": "No matching extensions",
+  "extNoReadme": "No README found for this extension",
+  "extNoFiles": "No source files available",
+  "extConfigFollowSession": "Follow active session",
+  "extConfigFileHint": "Saved to {file}",
+  "@extConfigFileHint": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "extConfigOverridden": "Overrides global",
+  "extPiDisabledHint": "Disabled in Pi settings. Enable it in Pi to load in piggy.",
+  "extBackToList": "Extensions",
+  "extOpenInEditor": "Open in editor",
+  "extEmptyLocal": "No local extensions in this scope yet"
 }

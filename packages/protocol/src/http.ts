@@ -280,10 +280,27 @@ export interface PlatformHttpRoutes {
     body: { scope: string; name: string }
     response: { ok: true }
   }
-  "GET /api/v1/platform/extensions": { query: { scope: string }; response: ExtensionScopeView }
+  "GET /api/v1/platform/extensions": {
+    query: { scope: string; locale?: string }
+    response: ExtensionScopeView
+  }
+  "POST /api/v1/platform/extensions": {
+    body: { scope: string; name: string }
+    response: { ok: true; path: string; dir: string; name: string } | { ok: false; error: string }
+  }
   "GET /api/v1/platform/extensions/detail": {
     query: { scope: string; path: string; locale: string }
     response: ExtensionDetailView
+  }
+  "PATCH /api/v1/platform/extensions/config": {
+    body: { scope: string; path: string; locale?: string; values: Record<string, unknown> }
+    response: {
+      ok: true
+      config: Record<string, unknown>
+      inheritedConfig: Record<string, unknown>
+      overridden: string[]
+      configFile: string
+    }
   }
   "GET /api/v1/platform/extensions/file": {
     query: { scope: string; path: string; file: string }

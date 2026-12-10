@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/egoist/mygo/i18n"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
@@ -69,6 +70,7 @@ type State struct {
 	McpProbes            map[string]gateway.McpProbeItem
 	McpUI                *McpUIState
 	Extensions           gateway.ExtensionScopePayload
+	ExtensionsUI         *ExtensionsUIState
 	Skills               gateway.SkillScopePayload
 	Prompts              gateway.PromptScopePayload
 	ProjectInstructions  []gateway.ProjectInstructionFile
@@ -102,6 +104,7 @@ func NewState(prefs gateway.UserPreferences) *State {
 		ProvidersUI:          newProvidersUIState(),
 		McpProbes:            make(map[string]gateway.McpProbeItem),
 		McpUI:                newMcpUIState(),
+		ExtensionsUI:         newExtensionsUIState(),
 		InstructionDrafts: map[string]*ui.Signal[string]{
 			"agents":        ui.NewSignal(""),
 			"append-system": ui.NewSignal(""),
@@ -178,6 +181,10 @@ func (s *State) OpenPage(hub *session.Hub) {
 	if s.McpUI == nil {
 		s.McpUI = newMcpUIState()
 	}
+	if s.ExtensionsUI == nil {
+		s.ExtensionsUI = newExtensionsUIState()
+	}
+	s.ExtensionsUI.resetDetail()
 	resetMcpLogin(s, hub)
 	tab := s.Tab.Peek()
 	if tab == tabProjects {
@@ -201,6 +208,10 @@ func (s *State) OpenProjectPage(hub *session.Hub, cwd string) {
 	if s.McpUI == nil {
 		s.McpUI = newMcpUIState()
 	}
+	if s.ExtensionsUI == nil {
+		s.ExtensionsUI = newExtensionsUIState()
+	}
+	s.ExtensionsUI.resetDetail()
 	resetMcpLogin(s, hub)
 	s.LoadTab(hub, tabProjects)
 }
@@ -210,6 +221,9 @@ func (s *State) SelectScope(hub *session.Hub, cwd string) {
 	s.ScopeMenuOpen.Set(false)
 	s.ScopeSearch.Set("")
 	s.IconPopOpen.Set(false)
+	if s.ExtensionsUI != nil {
+		s.ExtensionsUI.resetDetail()
+	}
 	resetMcpLogin(s, hub)
 	s.LoadTab(hub, s.Tab.Peek())
 }
@@ -247,6 +261,9 @@ func (s *State) loadTab(hub *session.Hub, tab int, quiet bool) {
 	s.IconPopOpen.Set(false)
 	if s.ProvidersUI != nil {
 		s.ProvidersUI.DefaultMenuOpen.Set(false)
+	}
+	if s.ExtensionsUI != nil && (!quiet || tab != tabExtensions) {
+		s.ExtensionsUI.resetDetail()
 	}
 	if tab == tabAppearance {
 		theme.EnsureSystemFontsLoaded(func() {
@@ -373,7 +390,11 @@ func (s *State) loadTab(hub *session.Hub, tab int, quiet bool) {
 			})
 		case tabExtensions:
 			var resp gateway.ExtensionScopePayload
-			err = hub.Client.DoJSON(ctx, http.MethodGet, "/api/v1/platform/extensions?scope="+url.QueryEscape(scope), nil, &resp)
+			q := url.Values{"scope": {scope}}
+			if loc := i18n.Locale(); loc != "" {
+				q.Set("locale", loc)
+			}
+			err = hub.Client.DoJSON(ctx, http.MethodGet, "/api/v1/platform/extensions?"+q.Encode(), nil, &resp)
 			hub.RunUI(func() {
 				if s.loadSeq != seq {
 					return

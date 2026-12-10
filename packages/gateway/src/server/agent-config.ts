@@ -9,6 +9,11 @@ import {
   writeProjectInstruction,
 } from "../pi/project-instructions.js"
 import type { PiHostService } from "../pi/service.js"
+import {
+  createLocalExtension,
+  patchExtensionConfig,
+  readExtensionManifest,
+} from "../pi/extension-config.js"
 import { readExtensionDetail, readExtensionFile } from "../pi/extension-detail.js"
 import { extensionSources, listExtensions } from "../pi/user-extensions.js"
 import { extensionKey } from "../system/extension-allowlist.js"
@@ -241,12 +246,37 @@ const agentConfigRoutes = {
     return { ok: true }
   },
 
-  "GET /api/v1/platform/extensions": async ({ url, deps }) =>
-    listExtensions(
+  "GET /api/v1/platform/extensions": async ({ url, deps }) => {
+    const scope = await scopeOf(url.searchParams.get("scope"), deps)
+    const capabilities = await deps.hostService.extensionCapabilities(
+      scope === "global" ? deps.hostService.agentDir : scope,
+    )
+    return listExtensions(
       deps.hostService.agentDir,
-      await scopeOf(url.searchParams.get("scope"), deps),
+      scope,
       deps.hostService.extensionAllowlist.read(),
-    ),
+      { locale: text(url.searchParams.get("locale")), capabilities },
+    )
+  },
+
+  "POST /api/v1/platform/extensions": async (ctx) => {
+    const payload = await ctx.json()
+    const scope = await scopeOf(payload.scope, ctx.deps)
+
+    try {
+      const created = await createLocalExtension(
+        ctx.deps.hostService.agentDir,
+        scope,
+        text(payload.name),
+      )
+
+      await ctx.deps.hostService.extensionAllowlist.set(created.path, true)
+      changed(ctx.deps, scope)
+      return { ok: true as const, ...created }
+    } catch (error) {
+      return { ok: false as const, error: error instanceof Error ? error.message : String(error) }
+    }
+  },
 
   "GET /api/v1/platform/extensions/detail": async ({ url, deps }) => {
     const scope = await scopeOf(url.searchParams.get("scope"), deps)
@@ -258,7 +288,31 @@ const agentConfigRoutes = {
       source,
       text(url.searchParams.get("locale")),
       loaded.get(extensionKey(source.view.path)),
+      { agentDir: deps.hostService.agentDir, scope },
     )
+  },
+
+  "PATCH /api/v1/platform/extensions/config": async (ctx) => {
+    const payload = await ctx.json()
+    const scope = await scopeOf(payload.scope, ctx.deps)
+    const source = await knownExtension(ctx.deps, scope, text(payload.path))
+
+    if (!payload.values || typeof payload.values !== "object" || Array.isArray(payload.values))
+      throw new HttpError(400, "INVALID_REQUEST")
+    const manifest = source.single
+      ? { settings: [] }
+      : await readExtensionManifest(source.root, text(payload.locale))
+
+    if (manifest.settings.length === 0) throw new HttpError(400, "INVALID_REQUEST")
+    const snapshot = await patchExtensionConfig(
+      ctx.deps.hostService.agentDir,
+      scope,
+      source.view.name,
+      payload.values as Record<string, unknown>,
+      manifest.settings,
+    )
+
+    return { ok: true as const, ...snapshot }
   },
 
   "GET /api/v1/platform/extensions/file": async ({ url, deps }) => {

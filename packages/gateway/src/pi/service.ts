@@ -259,8 +259,11 @@ export class PiHostService implements SessionService {
           ))
     const map = new Map<string, LoadedCapabilities>()
 
-    for (const extension of loader?.getExtensions().extensions ?? []) {
+    const loaded = loader?.getExtensions()
+
+    for (const extension of loaded?.extensions ?? []) {
       map.set(extensionKey(extension.resolvedPath || extension.path), {
+        loaded: true,
         tools: [...extension.tools.values()].map((tool) => ({
           name: tool.definition.name,
           description: tool.definition.description ?? "",
@@ -269,6 +272,17 @@ export class PiHostService implements SessionService {
           name: command.name,
           description: command.description ?? "",
         })),
+      })
+    }
+
+    for (const issue of loaded?.errors ?? []) {
+      const itemKey = extensionKey(issue.path)
+      const prev = map.get(itemKey)
+      map.set(itemKey, {
+        loaded: prev?.loaded ?? false,
+        tools: prev?.tools ?? [],
+        commands: prev?.commands ?? [],
+        error: prev?.error ? `${prev.error}\n${issue.error}` : issue.error,
       })
     }
 
@@ -534,6 +548,10 @@ export class PiHostService implements SessionService {
       },
       this.attachments,
       this.events,
+      () => {
+        this.sessionsCache = undefined
+        this.catalogChanged()
+      },
     )
     this.activeSessions.set(session.sessionId, host)
 

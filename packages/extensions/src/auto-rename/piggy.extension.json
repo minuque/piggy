@@ -1,0 +1,90 @@
+{
+  "displayName": {
+    "zh": "自动重命名会话",
+    "en": "Auto-rename Sessions"
+  },
+  "description": {
+    "zh": "在首轮对话自动为无标题会话生成简洁标题，不覆盖手动命名",
+    "en": "Generate concise titles for untitled sessions on the first turn without overwriting manual names."
+  },
+  "settings": [
+    {
+      "key": "timing",
+      "type": "select",
+      "title": {
+        "zh": "触发时机",
+        "en": "Trigger timing"
+      },
+      "description": {
+        "zh": "决定何时调用模型为新会话起名",
+        "en": "Choose when the model generates a title for an untitled session."
+      },
+      "default": "after_first_turn",
+      "options": [
+        {
+          "value": "after_first_turn",
+          "label": {
+            "zh": "首轮回复结束后（默认）",
+            "en": "After first turn settles (default)"
+          }
+        },
+        {
+          "value": "on_first_message",
+          "label": {
+            "zh": "首轮发出后立即异步",
+            "en": "Immediately on first message"
+          }
+        }
+      ]
+    },
+    {
+      "key": "model",
+      "type": "model",
+      "title": {
+        "zh": "命名模型",
+        "en": "Naming model"
+      },
+      "description": {
+        "zh": "留空跟随当前会话模型，也可指定轻量小模型",
+        "en": "Leave empty to follow the active session model, or pick a fast model."
+      },
+      "default": ""
+    },
+    {
+      "key": "language",
+      "type": "select",
+      "title": {
+        "zh": "标题语言",
+        "en": "Title language"
+      },
+      "description": {
+        "zh": "自动匹配对话语言，或固定标题输出语言",
+        "en": "Match the conversation language or force a specific language."
+      },
+      "default": "auto",
+      "options": [
+        {
+          "value": "auto",
+          "label": {
+            "zh": "跟随对话语言",
+            "en": "Match conversation"
+          }
+        },
+        {
+          "value": "zh",
+          "label": {
+            "zh": "始终中文",
+            "en": "Always Chinese"
+          }
+        },
+        {
+          "value": "en",
+          "label": {
+            "zh": "始终英文",
+            "en": "Always English"
+          }
+        }
+      ]
+    }
+  ]
+}

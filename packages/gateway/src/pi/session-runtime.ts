@@ -105,6 +105,7 @@ export class PiHostSession implements SessionRuntime {
     private readonly onDispose?: () => void,
     private readonly attachments?: AttachmentSink,
     private readonly events?: EventBus,
+    private readonly onSessionInfoChanged?: () => void,
   ) {
     this.appendCheck = new ExternalAppendCheck(session.sessionManager)
     this.queue = new MessageQueue(
@@ -464,6 +465,10 @@ export class PiHostSession implements SessionRuntime {
         this.broadcastSnapshot()
       })
       return
+    }
+
+    if (event.type === "session_info_changed") {
+      this.onSessionInfoChanged?.()
     }
 
     if (progress) this.forwardProgress(progress)
