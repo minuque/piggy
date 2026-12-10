@@ -270,13 +270,15 @@ func (u *nativeUpdaterAdapter) State() nativeui.AppUpdateInfo {
 
 func toAppUpdateInfo(st UpdateState) nativeui.AppUpdateInfo {
 	return nativeui.AppUpdateInfo{
-		Supported: st.Supported,
-		Auto:      st.Auto,
-		Phase:     st.Phase,
-		Failure:   st.Failure,
-		Version:   st.Version,
-		Latest:    st.Latest,
-		Progress:  st.Progress,
+		Supported:   st.Supported,
+		Auto:        st.Auto,
+		Phase:       st.Phase,
+		Failure:     st.Failure,
+		Version:     st.Version,
+		Latest:      st.Latest,
+		Progress:    st.Progress,
+		UpdatedFrom: st.UpdatedFrom,
+		Notes:       st.Notes,
 	}
 }
 

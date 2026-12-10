@@ -3442,6 +3442,42 @@ func (msgs Messages) AboutInstallNow() string {
 	return Catalog.Format(msgs.locale, "aboutInstallNow", nil)
 }
 
+// AboutUpdateInstalled says "Updated to v{version}"
+// in the language the app shows.
+func AboutUpdateInstalled(version string) string {
+	return i18n.Say(func(l string) string { return In(l).AboutUpdateInstalled(version) })
+}
+
+// AboutUpdateInstalled says "Updated to v{version}"
+// in the language of msgs.
+func (msgs Messages) AboutUpdateInstalled(version string) string {
+	return Catalog.Format(msgs.locale, "aboutUpdateInstalled", map[string]any{"version": version})
+}
+
+// AboutViewChanges says "What's new"
+// in the language the app shows.
+func AboutViewChanges() string {
+	return i18n.Say(func(l string) string { return In(l).AboutViewChanges() })
+}
+
+// AboutViewChanges says "What's new"
+// in the language of msgs.
+func (msgs Messages) AboutViewChanges() string {
+	return Catalog.Format(msgs.locale, "aboutViewChanges", nil)
+}
+
+// AboutChangelogTitle says "What's new in v{version}"
+// in the language the app shows.
+func AboutChangelogTitle(version string) string {
+	return i18n.Say(func(l string) string { return In(l).AboutChangelogTitle(version) })
+}
+
+// AboutChangelogTitle says "What's new in v{version}"
+// in the language of msgs.
+func (msgs Messages) AboutChangelogTitle(version string) string {
+	return Catalog.Format(msgs.locale, "aboutChangelogTitle", map[string]any{"version": version})
+}
+
 // AboutDownload says "Download update"
 // in the language the app shows.
 func AboutDownload() string {

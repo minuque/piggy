@@ -15,13 +15,15 @@ import (
 )
 
 type AppUpdateInfo struct {
-	Supported bool
-	Auto      bool
-	Phase     string
-	Failure   string
-	Version   string
-	Latest    string
-	Progress  float64
+	Supported   bool
+	Auto        bool
+	Phase       string
+	Failure     string
+	Version     string
+	Latest      string
+	Progress    float64
+	UpdatedFrom string
+	Notes       string
 }
 
 type UpdaterPort interface {
@@ -33,11 +35,11 @@ type UpdaterPort interface {
 }
 
 type State struct {
-	Open                *ui.Signal[bool]
-	Tab                 *ui.Signal[int]
-	ScopeCwd            *ui.Signal[string]
-	ScopeMenuOpen       *ui.Signal[bool]
-	ScopeSearch         *ui.Signal[string]
+	Open                 *ui.Signal[bool]
+	Tab                  *ui.Signal[int]
+	ScopeCwd             *ui.Signal[string]
+	ScopeMenuOpen        *ui.Signal[bool]
+	ScopeSearch          *ui.Signal[string]
 	IconPopOpen          *ui.Signal[bool]
 	IconPopTab           *ui.Signal[int]
 	PendingDeleteProject *ui.Signal[string]
@@ -46,57 +48,57 @@ type State struct {
 	loadSeq              int
 	toastFn              func(ui.Toast)
 	Prefs                gateway.UserPreferences
-	PrefsSig            *ui.Signal[gateway.UserPreferences]
-	PrefsRev            *ui.Signal[uint64]
-	UIFontInput         *ui.Signal[string]
-	MarkdownFontInput   *ui.Signal[string]
-	CodeFontInput       *ui.Signal[string]
-	PiProxySig          *ui.Signal[string]
-	PiShellPathSig      *ui.Signal[string]
-	PiShellPrefixSig    *ui.Signal[string]
-	FontsRev            *ui.Signal[uint64]
-	DataRev             *ui.Signal[uint64]
-	Providers           []gateway.ProviderItem
-	DefaultModel        *gateway.DefaultModelView
-	CompactionDefaults  *gateway.CompactionDefaultsView
-	ProvidersUI         *ProvidersUIState
-	Pi                  gateway.PiSettingsPayload
-	Mcp                 gateway.McpScopePayload
-	McpProbes           map[string]gateway.McpProbeItem
-	McpUI               *McpUIState
-	Extensions          gateway.ExtensionScopePayload
-	Skills              gateway.SkillScopePayload
-	Prompts             gateway.PromptScopePayload
-	ProjectInstructions []gateway.ProjectInstructionFile
-	InstructionDrafts   map[string]*ui.Signal[string]
+	PrefsSig             *ui.Signal[gateway.UserPreferences]
+	PrefsRev             *ui.Signal[uint64]
+	UIFontInput          *ui.Signal[string]
+	MarkdownFontInput    *ui.Signal[string]
+	CodeFontInput        *ui.Signal[string]
+	PiProxySig           *ui.Signal[string]
+	PiShellPathSig       *ui.Signal[string]
+	PiShellPrefixSig     *ui.Signal[string]
+	FontsRev             *ui.Signal[uint64]
+	DataRev              *ui.Signal[uint64]
+	Providers            []gateway.ProviderItem
+	DefaultModel         *gateway.DefaultModelView
+	CompactionDefaults   *gateway.CompactionDefaultsView
+	ProvidersUI          *ProvidersUIState
+	Pi                   gateway.PiSettingsPayload
+	Mcp                  gateway.McpScopePayload
+	McpProbes            map[string]gateway.McpProbeItem
+	McpUI                *McpUIState
+	Extensions           gateway.ExtensionScopePayload
+	Skills               gateway.SkillScopePayload
+	Prompts              gateway.PromptScopePayload
+	ProjectInstructions  []gateway.ProjectInstructionFile
+	InstructionDrafts    map[string]*ui.Signal[string]
 }
 
 func NewState(prefs gateway.UserPreferences) *State {
 	return &State{
-		Open:              ui.NewSignal(false),
-		Tab:               ui.NewSignal(0),
-		ScopeCwd:          ui.NewSignal(""),
-		ScopeMenuOpen:     ui.NewSignal(false),
-		ScopeSearch:       ui.NewSignal(""),
+		Open:                 ui.NewSignal(false),
+		Tab:                  ui.NewSignal(0),
+		ScopeCwd:             ui.NewSignal(""),
+		ScopeMenuOpen:        ui.NewSignal(false),
+		ScopeSearch:          ui.NewSignal(""),
 		IconPopOpen:          ui.NewSignal(false),
 		IconPopTab:           ui.NewSignal(0),
 		PendingDeleteProject: ui.NewSignal(""),
 		DeleteConfirmOpen:    ui.NewSignal(false),
 		Loading:              ui.NewSignal(false),
 		Prefs:                prefs,
-		PrefsSig:          ui.NewSignalFunc(prefs, nil),
-		PrefsRev:          ui.NewSignal(uint64(0)),
-		UIFontInput:       ui.NewSignal(prefs.UIFont),
-		MarkdownFontInput: ui.NewSignal(prefs.MarkdownFont),
-		CodeFontInput:     ui.NewSignal(prefs.CodeFont),
-		PiProxySig:        ui.NewSignal(""),
-		PiShellPathSig:    ui.NewSignal(""),
-		PiShellPrefixSig:  ui.NewSignal(""),
-		FontsRev:          ui.NewSignal(uint64(0)),
-		DataRev:           ui.NewSignal(uint64(0)),
-		ProvidersUI:       newProvidersUIState(),
-		McpProbes:         make(map[string]gateway.McpProbeItem),
-		McpUI:             newMcpUIState(),
+		PrefsSig:             ui.NewSignalFunc(prefs, nil),
+		PrefsRev:             ui.NewSignal(uint64(0)),
+		UIFontInput:          ui.NewSignal(prefs.UIFont),
+		MarkdownFontInput:    ui.NewSignal(prefs.MarkdownFont),
+		CodeFontInput:        ui.NewSignal(prefs.CodeFont),
+		PiProxySig:           ui.NewSignal(""),
+		PiShellPathSig:       ui.NewSignal(""),
+		PiShellPrefixSig:     ui.NewSignal(""),
+		FontsRev:             ui.NewSignal(uint64(0)),
+		DataRev:              ui.NewSignal(uint64(0)),
+		ProvidersUI:          newProvidersUIState(),
+		McpProbes:            make(map[string]gateway.McpProbeItem),
+		McpUI:                newMcpUIState(),
 		InstructionDrafts: map[string]*ui.Signal[string]{
 			"agents":        ui.NewSignal(""),
 			"append-system": ui.NewSignal(""),

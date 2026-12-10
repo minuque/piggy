@@ -55,6 +55,16 @@ var scenarios = []scenario{
 		start: func(wb *nativeui.Workbench) { wb.Start() },
 	},
 	{
+		key:   "update-installed",
+		title: "完整工作台 · 更新完成后首启",
+		desc:  "从 0.2.6 升到 0.2.7 后首次启动，右上角提示查看更新，点开弹框预览更新日志，左侧大纲可跳转。",
+		setup: func(wb *nativeui.Workbench, opts *nativeui.WorkbenchOptions) {
+			withClient(fullWorld)(wb, opts)
+			opts.Updater = &labUpdater{info: nativeui.AppUpdateInfo{Supported: true, Auto: true, Phase: "idle", Version: "0.2.7", UpdatedFrom: "0.2.6", Notes: labReleaseNotes}}
+		},
+		start: func(wb *nativeui.Workbench) { wb.Start() },
+	},
+	{
 		key:   "empty",
 		title: "空工作区",
 		desc:  "已连接但没有任何会话。",

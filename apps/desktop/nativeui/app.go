@@ -51,6 +51,7 @@ type Workbench struct {
 	updater            UpdaterPort
 	updateInfo         *ui.Signal[AppUpdateInfo]
 	updateToastSynced  bool
+	changelogOpen      *ui.Signal[bool]
 	lastUpdateToastPct int
 
 	themeState *theme.ThemeState
@@ -91,6 +92,7 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 		updater:            opts.Updater,
 		updateInfo:         ui.NewSignal(initialUpdateInfo(opts.Updater)),
 		lastUpdateToastPct: -1,
+		changelogOpen:      ui.NewSignal(false),
 		ownControls:        opts.WindowControls,
 		forceClose:         opts.ForceClose,
 		themeState:         theme.NewThemeState(),
@@ -376,10 +378,7 @@ func (w *Workbench) View() {
 		w.themeState.Apply(c)
 	})
 	theme.ToastViewport(w.themeState, locales.CommonClose)
-	if !w.updateToastSynced {
-		w.updateToastSynced = true
-		w.syncUpdateToast(AppUpdateInfo{}, w.updateInfo.Peek())
-	}
+	w.syncInitialUpdateToasts()
 	w.startTelemetry(c)
 
 	ui.Show(w.onboarding.Active, func() {
@@ -403,6 +402,7 @@ func (w *Workbench) View() {
 		w.viewFrame()
 		sidebar.ViewCommandPalette(w.themeState, w.sidebar, w.hub, w.sidebarActions())
 		settings.View(w.themeState, w.settings, w.hub, w.settingsActions())
+		w.viewChangelog()
 	})
 
 	w.viewCloseConfirm()

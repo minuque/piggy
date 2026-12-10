@@ -21,17 +21,21 @@ type UpdateState struct {
 	Progress    float64 `json:"progress"`
 	CheckedAt   int64   `json:"checkedAt,omitempty"`
 	UpdatedFrom string  `json:"updatedFrom,omitempty"`
+	Notes       string  `json:"notes,omitempty"`
 }
 
 type persistedUpdatePrefs struct {
-	Auto        bool   `json:"auto"`
-	LastVersion string `json:"lastVersion,omitempty"`
+	Auto         bool   `json:"auto"`
+	LastVersion  string `json:"lastVersion,omitempty"`
+	Notes        string `json:"notes,omitempty"`
+	NotesVersion string `json:"notesVersion,omitempty"`
 }
 
 type UpdaterController struct {
 	mu       sync.Mutex
 	state    UpdateState
 	pending  *mygo.Update
+	notes    persistedUpdatePrefs
 	prefs    string
 	onChange func(UpdateState)
 	stopApp  func()
@@ -64,8 +68,13 @@ func (u *UpdaterController) loadPrefs(version string) {
 		return
 	}
 	u.state.Auto = saved.Auto
+	u.notes = persistedUpdatePrefs{Notes: saved.Notes, NotesVersion: saved.NotesVersion}
 	if saved.LastVersion != "" && saved.LastVersion != version {
 		u.state.UpdatedFrom = saved.LastVersion
+		if saved.NotesVersion == version {
+			u.state.Notes = saved.Notes
+		}
+		u.savePrefsLocked()
 	}
 }
 
@@ -74,8 +83,10 @@ func (u *UpdaterController) savePrefsLocked() {
 		return
 	}
 	payload, err := json.Marshal(persistedUpdatePrefs{
-		Auto:        u.state.Auto,
-		LastVersion: u.state.Version,
+		Auto:         u.state.Auto,
+		LastVersion:  u.state.Version,
+		Notes:        u.notes.Notes,
+		NotesVersion: u.notes.NotesVersion,
 	})
 	if err != nil {
 		return
@@ -192,6 +203,7 @@ func (u *UpdaterController) Download(ctx context.Context) {
 	}
 	u.state.Phase = "ready"
 	u.state.Progress = 1
+	u.notes = persistedUpdatePrefs{Notes: pending.Notes, NotesVersion: pending.Version}
 	u.savePrefsLocked()
 	u.emitLocked()
 }

@@ -27,6 +27,16 @@ func (w *Workbench) SetUpdateInfo(info AppUpdateInfo) {
 	})
 }
 
+func (w *Workbench) syncInitialUpdateToasts() {
+	if w.updateToastSynced {
+		return
+	}
+	w.updateToastSynced = true
+	info := w.updateInfo.Peek()
+	w.syncUpdateToast(AppUpdateInfo{}, info)
+	w.runUI(func() { w.showUpdateInstalledToast(info) })
+}
+
 func (w *Workbench) syncUpdateToast(prev, next AppUpdateInfo) {
 	if w.uiCtx == nil || !next.Supported {
 		return
