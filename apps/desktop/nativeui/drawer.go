@@ -66,37 +66,31 @@ func (w *Workbench) viewSwitch() {
 				}, func() {
 					closeBrowser()
 					w.workspace.Close()
-				}, nil)
+				}, nil, nil)
 				viewSwitchButton("view-files", "folder", locales.WorkspaceFiles, func() bool {
 					return !browserOpen() && w.workspace.Open.Get() && w.workspace.ActiveTab.Get() == workspace.TabFiles
 				}, func() {
 					closeBrowser()
 					w.workspace.ShowTab(w.hub, workspace.TabFiles)
-				}, nil)
+				}, nil, nil)
 				viewSwitchButton("view-git", "git-compare", locales.WorkspaceGit, func() bool {
 					return !browserOpen() && w.workspace.Open.Get() && w.workspace.ActiveTab.Get() == workspace.TabGit
 				}, func() {
 					closeBrowser()
 					w.workspace.ShowTab(w.hub, workspace.TabGit)
-				}, w.viewGitTotals)
+				}, nil, w.viewGitTotals)
 			})
 		}
 		if w.terminal != nil {
-			ui.Box().Style(style.Width(30), style.Height(26), style.NoShrink(true)).Children(func() {
-				viewSwitchButton("view-terminal", "terminal", locales.TerminalToggle, func() bool { return w.terminal.Open.Get() }, w.toggleTerminal, nil)
-				w.viewTerminalDot()
-			})
+			viewSwitchButton("view-terminal", "terminal", locales.TerminalToggle, func() bool { return w.terminal.Open.Get() }, w.toggleTerminal, w.viewTerminalDot, nil)
 		}
 		if w.browser != nil {
-			ui.Box().Style(style.Width(30), style.Height(26), style.NoShrink(true)).Children(func() {
-				viewSwitchButton("view-browser", "globe", locales.BrowserToggle, browserOpen, w.toggleBrowser, nil)
-				w.viewBrowserDot()
-			})
+			viewSwitchButton("view-browser", "globe", locales.BrowserToggle, browserOpen, w.toggleBrowser, w.viewBrowserDot, nil)
 		}
 	})
 }
 
-func viewSwitchButton(key, icon string, labelFn func() string, activeFn func() bool, onClick func(), extra func()) {
+func viewSwitchButton(key, icon string, labelFn func() string, activeFn func() bool, onClick func(), iconBadge func(), extra func()) {
 	btn := ui.ButtonBase().Key(key).Label(labelFn).Tooltip(labelFn).Style(
 		style.MinWidth(30),
 		style.Height(26),
@@ -116,11 +110,16 @@ func viewSwitchButton(key, icon string, labelFn func() string, activeFn func() b
 		style.Hover(style.Background(theme.HoverBg)),
 	).OnClick(onClick)
 	btn.Children(func() {
-		theme.GlyphForFunc(btn, func() string { return icon }, 16, func() style.Color {
-			if activeFn() {
-				return style.Palette.Accent
+		ui.Box().Style(style.Width(16), style.Height(16), style.NoShrink(true)).Children(func() {
+			theme.GlyphForFunc(btn, func() string { return icon }, 16, func() style.Color {
+				if activeFn() {
+					return style.Palette.Accent
+				}
+				return style.Palette.TextMuted
+			})
+			if iconBadge != nil {
+				iconBadge()
 			}
-			return style.Palette.TextMuted
 		})
 		if extra != nil {
 			extra()
