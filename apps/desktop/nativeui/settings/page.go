@@ -222,33 +222,23 @@ func viewPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 			s.Overflow(s.Clip),
 		).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Padding(12, 14, 12, 28), s.Gap(10), s.Align(s.Center)).Children(func() {
-				ui.Dynamic(func() {
-					tab := st.Tab.Get()
-					cwd := st.ScopeCwd.Get()
-					st.PrefsRev.Get()
+				ui.DynamicOn(st.Tab.Get, func(tab int) {
 					title := ""
 					if tab >= 0 && tab < len(tabSpecs) {
 						title = tabSpecs[tab].label()
 					}
-					ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
-						ui.Text(title).Style(
-							s.FontSize(func() float32 { return ts.FontPx(16) }),
-							s.FontWeight(600),
-							s.TextColor(func() s.Color {
-								if isScopedTab(tab) && cwd != "" {
-									return s.Palette.TextMuted
-								}
-								return s.Palette.Text
-							}),
-						)
-						if isScopedTab(tab) && cwd != "" {
-							ui.Text("/").Style(s.FontSize(func() float32 { return ts.FontPx(14) }), s.TextColor(s.Palette.TextMuted))
-							theme.ProjectIcon(projectIconSpec(st, cwd), false, 16)
-							ui.Text(session.ProjectName(cwd)).Style(s.FontSize(func() float32 { return ts.FontPx(15) }), s.FontWeight(600))
+					ui.Row().Style(s.Gap(4), s.Align(s.Center), s.MinWidth(0)).Children(func() {
+						ui.Text(title).Style(s.FontSize(func() float32 { return ts.FontPx(16) }), s.FontWeight(600), s.NoShrink(true))
+						if isScopedTab(tab) {
+							ui.Text("/").Style(s.FontSize(func() float32 { return ts.FontPx(15) }), s.TextColor(s.Palette.TextMuted), s.Padding(0, 2))
+							viewScopePicker(ts, st, hub, act, tab)
 						}
 					})
 				})
 				ui.Spacer()
+				ui.Show(func() bool { return st.Tab.Get() == tabProjects }, func() {
+					viewProjectsScopeActions(st, hub, act)
+				})
 				ui.Toolbar(func() {
 					ui.Show(func() bool { return st.Tab.Get() != tabAbout }, func() {
 						theme.IconButton("rotate-cw", locales.CommonRefresh()).Key("settings-refresh").OnClick(func() {
@@ -277,9 +267,6 @@ func viewPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 				}
 				if tab == tabMcp {
 					ui.Column().Key("settings-mcp-pane").Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Padding(16, 20, 16, 20), s.Gap(12)).Children(func() {
-						ui.Box().Style(s.Width(s.Fill), s.NoShrink(true), s.Padding(0, 0, 12, 0), s.BorderWidth(0, 0, 1, 0), s.BorderColor(theme.BorderSubtle)).Children(func() {
-							viewScopeBar(st, hub, act, tabMcp)
-						})
 						ui.Show(st.Loading, func() {
 							ui.Text(locales.SettingsLoading()).Style(s.FontSize(func() float32 { return ts.FontPx(13.5) }), s.TextColor(s.Palette.TextMuted))
 						}, func() {
@@ -290,9 +277,6 @@ func viewPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 				}
 				ui.ScrollView().Key(fmt.Sprintf("settings-scroll:%d", tab)).Style(s.Grow(1), s.Width(s.Fill)).Children(func() {
 					ui.Column().Style(s.Width(s.Fill), s.Padding(20, 28, 32, 28), s.Gap(20)).Children(func() {
-						if isScopedTab(tab) {
-							viewScopeBar(st, hub, act, tab)
-						}
 						ui.Show(st.Loading, func() {
 							ui.Text(locales.SettingsLoading()).Style(s.FontSize(func() float32 { return ts.FontPx(13.5) }), s.TextColor(s.Palette.TextMuted))
 						}, func() {

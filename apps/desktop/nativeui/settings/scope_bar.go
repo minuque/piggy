@@ -31,55 +31,39 @@ func projectsList(hub *session.Hub, act Actions) []session.ProjectItem {
 	return session.KnownProjects(hub, nil)
 }
 
-func viewScopeBar(st *State, hub *session.Hub, act Actions, tab int) {
+func viewScopePicker(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, tab int) {
 	allLabel := locales.SettingsScopeAllGlobal()
 	if tab == tabProjects {
 		allLabel = locales.SettingsScopeAllProjects()
 	}
-	var trigger ui.Element
-	ui.Row().Style(s.Width(s.Fill), s.Gap(10), s.Align(s.Center)).Children(func() {
-		ui.Text(locales.SettingsScopeAppliesTo()).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
-		trigger = ui.ButtonBase().Key("settings-scope").Label(locales.SettingsScopeAppliesTo()).Style(
-			s.Padding(6, 10),
-			s.Radius(8),
-			s.Gap(7),
-			s.Align(s.Center),
-			s.Background(theme.SurfaceCard),
-			s.BorderWidth(1),
-			s.BorderColor(s.Palette.Border),
-			s.Cursor(s.CursorPointer),
-			s.Hover(s.Background(theme.HoverBg)),
-		).OnClick(func() {
-			st.ScopeMenuOpen.Set(!st.ScopeMenuOpen.Peek())
+	trigger := ui.ButtonBase().Key("settings-scope").Label(locales.SettingsScopeAppliesTo()).Style(
+		s.Padding(3, 8),
+		s.Radius(7),
+		s.Gap(6),
+		s.Align(s.Center),
+		s.Cursor(s.CursorPointer),
+		s.Hover(s.Background(theme.HoverBg)),
+		s.Background(func() s.Color {
+			if st.ScopeMenuOpen.Get() {
+				return theme.HoverBg
+			}
+			return s.Transparent
+		}),
+	).OnClick(func() {
+		st.ScopeMenuOpen.Set(!st.ScopeMenuOpen.Peek())
+	})
+	trigger.Children(func() {
+		ui.Dynamic(func() {
+			cwd := st.ScopeCwd.Get()
+			st.PrefsRev.Get()
+			label := allLabel
+			if cwd != "" {
+				theme.ProjectIcon(projectIconSpec(st, cwd), false, 15)
+				label = session.ProjectName(cwd)
+			}
+			ui.Text(label).Style(s.FontSize(func() float32 { return ts.FontPx(15) }), s.FontWeight(600))
+			theme.StaticIcon("chevron-down", 13, s.Palette.TextMuted)
 		})
-		trigger.Children(func() {
-			ui.Dynamic(func() {
-				cwd := st.ScopeCwd.Get()
-				st.PrefsRev.Get()
-				if cwd == "" {
-					ui.Text(allLabel).Style(s.FontSize(13), s.FontWeight(500))
-				} else {
-					theme.ProjectIcon(projectIconSpec(st, cwd), false, 14)
-					ui.Text(session.ProjectName(cwd)).Style(s.FontSize(13), s.FontWeight(500))
-				}
-				theme.StaticIcon("chevron-down", 13, s.Palette.TextMuted)
-			})
-		})
-		ui.Spacer()
-		if tab == tabProjects {
-			ui.Dynamic(func() {
-				cwd := st.ScopeCwd.Get()
-				if cwd == "" {
-					if act.PickDirectory != nil {
-						ui.Button(locales.SidebarAddProject()).Key("projects-add-dir").OnClick(act.PickDirectory)
-					}
-					return
-				}
-				ui.Button(locales.SettingsBackAllProjects()).Key("projects-back-all").OnClick(func() {
-					st.SelectScope(hub, "")
-				})
-			})
-		}
 	})
 
 	ui.PopoverBase(trigger, st.ScopeMenuOpen, func(panel ui.Element) {
@@ -196,4 +180,18 @@ func viewScopeBar(st *State, hub *session.Hub, act Actions, tab int) {
 			})
 		})
 	}, ui.Placement{Side: ui.SideBottom, Align: s.Start, Offset: 6})
+}
+
+func viewProjectsScopeActions(st *State, hub *session.Hub, act Actions) {
+	ui.Dynamic(func() {
+		if st.ScopeCwd.Get() == "" {
+			if act.PickDirectory != nil {
+				ui.Button(locales.SidebarAddProject()).Key("projects-add-dir").OnClick(act.PickDirectory)
+			}
+			return
+		}
+		ui.Button(locales.SettingsBackAllProjects()).Key("projects-back-all").OnClick(func() {
+			st.SelectScope(hub, "")
+		})
+	})
 }

@@ -4930,13 +4930,13 @@ func (msgs Messages) SettingsTabCore() string {
 	return Catalog.Format(msgs.locale, "settingsTabCore", nil)
 }
 
-// SettingsTabMcp says "MCP services"
+// SettingsTabMcp says "MCP"
 // in the language the app shows.
 func SettingsTabMcp() string {
 	return i18n.Say(func(l string) string { return In(l).SettingsTabMcp() })
 }
 
-// SettingsTabMcp says "MCP services"
+// SettingsTabMcp says "MCP"
 // in the language of msgs.
 func (msgs Messages) SettingsTabMcp() string {
 	return Catalog.Format(msgs.locale, "settingsTabMcp", nil)
@@ -4966,13 +4966,13 @@ func (msgs Messages) SettingsTabSkills() string {
 	return Catalog.Format(msgs.locale, "settingsTabSkills", nil)
 }
 
-// SettingsTabPrompts says "Prompt templates"
+// SettingsTabPrompts says "Prompts"
 // in the language the app shows.
 func SettingsTabPrompts() string {
 	return i18n.Say(func(l string) string { return In(l).SettingsTabPrompts() })
 }
 
-// SettingsTabPrompts says "Prompt templates"
+// SettingsTabPrompts says "Prompts"
 // in the language of msgs.
 func (msgs Messages) SettingsTabPrompts() string {
 	return Catalog.Format(msgs.locale, "settingsTabPrompts", nil)
