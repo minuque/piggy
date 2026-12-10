@@ -38,6 +38,7 @@ type AppController struct {
 	updater      *UpdaterController
 	installer    *RuntimeInstaller
 	workbench    *nativeui.Workbench
+	tray         *mygo.Tray
 	closeGuarded bool
 	closeAllowed bool
 }
@@ -70,7 +71,21 @@ func (a *AppController) forceClose() {
 	}
 }
 
+func (a *AppController) showWindow() {
+	if w := a.window(); w != nil && !w.IsDestroyed() {
+		if w.IsMinimized() {
+			w.Restore()
+		}
+		w.Show()
+		w.Focus()
+	}
+}
+
 func (a *AppController) stopAll() {
+	if a.tray != nil {
+		a.tray.Destroy()
+		a.tray = nil
+	}
 	if a.workbench != nil {
 		a.workbench.Close()
 	}
@@ -394,13 +409,7 @@ func main() {
 	controller.installer = newRuntimeInstaller(paths, controller.window)
 
 	mygo.App.OnSecondInstance(func(_ []string, _ string) {
-		if w := controller.window(); w != nil && !w.IsDestroyed() {
-			if w.IsMinimized() {
-				w.Restore()
-			}
-			w.Show()
-			w.Focus()
-		}
+		controller.showWindow()
 	})
 
 	mygo.App.OnWindowAllClosed(func() {
@@ -413,6 +422,15 @@ func main() {
 	})
 
 	mygo.App.WhenReady(func() {
+		if runtime.GOOS == "windows" && len(appIconPNG) > 0 {
+			if tray, err := mygo.NewTray(mygo.TrayOptions{
+				Icon:    scaleIconPNG(appIconPNG, 32),
+				ToolTip: name,
+			}); err == nil {
+				tray.OnClick(func() { controller.showWindow() })
+				controller.tray = tray
+			}
+		}
 		if !mygo.App.IsPackaged() && len(appIconPNG) > 0 {
 			_ = mygo.App.Dock.SetIcon(appIconPNG)
 		}
