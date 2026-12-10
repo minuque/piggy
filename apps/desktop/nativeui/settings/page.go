@@ -32,6 +32,7 @@ type Actions struct {
 	CopyText             func(string)
 	DeleteProject        func(cwd string)
 	Keybindings          *ui.Signal[string]
+	ModelPicker          func(ModelPickerBinding)
 }
 
 const (
@@ -229,6 +230,10 @@ func viewPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 					}
 					ui.Row().Style(s.Gap(4), s.Align(s.Center), s.MinWidth(0)).Children(func() {
 						ui.Text(title).Style(s.FontSize(func() float32 { return ts.FontPx(16) }), s.FontWeight(600), s.NoShrink(true))
+						if tab == tabModels {
+							ui.Text("/").Style(s.FontSize(func() float32 { return ts.FontPx(15) }), s.TextColor(s.Palette.TextMuted), s.Padding(0, 2))
+							viewDefaultModelPicker(st, hub, act)
+						}
 						if isScopedTab(tab) {
 							ui.Text("/").Style(s.FontSize(func() float32 { return ts.FontPx(15) }), s.TextColor(s.Palette.TextMuted), s.Padding(0, 2))
 							viewScopePicker(ts, st, hub, act, tab)

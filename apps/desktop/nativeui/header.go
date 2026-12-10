@@ -11,6 +11,7 @@ import (
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/composer"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/settings"
 	"github.com/minuque/piggy/apps/desktop/nativeui/sidebar"
@@ -149,6 +150,9 @@ func (w *Workbench) settingsActions() settings.Actions {
 		ListProjects:  func() []session.ProjectItem { return session.KnownProjects(w.hub, w.sidebar.Workspaces) },
 		CopyText:      func(text string) { mygo.Clipboard.WriteText(text) },
 		DeleteProject: w.deleteProject,
+		ModelPicker: func(b settings.ModelPickerBinding) {
+			composer.ModelPicker(w.themeState, w.hub, composer.ModelPickerSpec(b))
+		},
 	}
 }
 

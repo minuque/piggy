@@ -326,22 +326,25 @@ func viewModelParamsForm(ts *theme.ThemeState, st *State, hub *session.Hub, prov
 	}
 	ui.Column().Key("mparams:"+prov.ID+":"+model.ID).Style(
 		s.Width(s.Fill),
-		s.Padding(12, 16, 14, 16),
-		s.Gap(12),
+		s.Padding(14, 16, 14, 16),
+		s.Gap(14),
 		s.Background(s.Palette.Background),
 	).Children(func() {
-		ui.Column().Style(s.Width(s.Fill), s.Gap(6)).Children(func() {
-			ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
-				ui.Text(locales.ThinkingLevel()).Style(s.FontSize(12), s.FontWeight(500), s.TextColor(s.Palette.TextMuted))
+		ui.Column().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
+			ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
+				ui.Text(locales.ThinkingLevel()).Style(s.FontSize(12.5), s.FontWeight(500))
 				if !model.Reasoning {
 					ui.Text(locales.ProviderReasoningUnsupported()).Style(s.FontSize(11.5), s.TextColor(s.Palette.TextMuted))
 				}
+				ui.Spacer()
+				ui.Text(locales.ProviderThinkingCurrent()).Style(s.FontSize(11.5), s.TextColor(s.Palette.TextMuted))
+				ui.Text(d.ThinkingLevel.Get).Style(s.Font(ts.MonoFont), s.FontSize(11.5), s.TextColor(s.Palette.Accent))
 			})
 			initIdx := max(0, slices.Index(thinkingLevels, d.ThinkingLevel.Peek()))
 			selIdx := ui.NewSignal(initIdx)
 			seg := ui.SegmentedBase(selIdx)
 			seg.Group.Key("mparams-thinking:"+model.ID).Label(locales.ThinkingLevel()).Style(
-				s.Width(s.Fill), s.Padding(3), s.Gap(2), s.Radius(8), s.Background(theme.SurfaceCard), s.BorderWidth(1), s.BorderColor(s.Palette.Border),
+				s.Width(s.Fill), s.Padding(3), s.Gap(2), s.Radius(9), s.Background(theme.SurfaceCard), s.BorderWidth(1), s.BorderColor(s.Palette.Border),
 			).OnChange(func() {
 				idx := selIdx.Peek()
 				if idx >= 0 && idx < len(thinkingLevels) {
@@ -354,16 +357,29 @@ func viewModelParamsForm(ts *theme.ThemeState, st *State, hub *session.Hub, prov
 					disabled := lv != "off" && !model.Reasoning
 					isActive := func() bool { return selIdx.Get() == idx }
 					item := seg.Segment().Key("mth:"+lv).Label(lv).Disabled(disabled).Style(
-						s.Grow(1), s.Padding(5, 4), s.Radius(6), s.Justify(s.Center), s.Align(s.Center), s.Cursor(s.CursorPointer),
+						s.Grow(1), s.Height(30), s.Radius(7), s.Justify(s.Center), s.Align(s.Center), s.Cursor(s.CursorPointer),
+						s.Hover(s.Background(theme.HoverBg)),
 						s.Background(func() s.Color {
 							if isActive() {
 								return theme.SelectedBg
 							}
 							return s.Transparent
 						}),
+						s.BorderWidth(func() float32 {
+							if isActive() {
+								return 1
+							}
+							return 0
+						}),
+						s.BorderColor(s.Palette.Accent.Alpha(0.4)),
 					)
 					item.Children(func() {
-						ui.Text(lv).Style(s.FontSize(11.5), s.TextColor(func() s.Color {
+						ui.Text(lv).Style(s.Font(ts.MonoFont), s.FontSize(12), s.FontWeight(func() s.Weight {
+							if isActive() {
+								return s.Medium
+							}
+							return s.Regular
+						}), s.TextColor(func() s.Color {
 							if isActive() {
 								return s.Palette.Accent
 							}
@@ -373,15 +389,20 @@ func viewModelParamsForm(ts *theme.ThemeState, st *State, hub *session.Hub, prov
 				}
 			})
 		})
-		ui.Row().Style(s.Width(s.Fill), s.Gap(10)).Children(func() {
-			labeledInput(locales.ProviderMaxTokens(), d.MaxTokens, locales.ProviderMaxTokensPlaceholder(), "mp-mt:"+model.ID, false, false)
-			labeledInput(locales.ProviderContextWindow(), d.ContextWindow, locales.ProviderContextWindowPlaceholder(), "mp-cw:"+model.ID, false, false)
+		ui.Row().Style(s.Width(s.Fill), s.Gap(12)).Children(func() {
+			tokenInput(ts, locales.ProviderMaxTokens(), d.MaxTokens, locales.ProviderMaxTokensPlaceholder(), "mp-mt:"+model.ID)
+			tokenInput(ts, locales.ProviderContextWindow(), d.ContextWindow, locales.ProviderContextWindowPlaceholder(), "mp-cw:"+model.ID)
 		})
 		cp := ui.CollapsibleBase(d.AdvancedOpen)
 		cp.Trigger.Key("mp-adv:"+model.ID).Label(locales.ProviderAdvancedParams()).Style(
 			s.Gap(6), s.Align(s.Center), s.Padding(2, 0), s.Cursor(s.CursorPointer),
 		).Children(func() {
-			ui.Text(locales.ProviderAdvancedParams()).Style(s.FontSize(12), s.FontWeight(500), s.TextColor(s.Palette.TextMuted))
+			ui.Text(locales.ProviderAdvancedParams()).Style(s.FontSize(12.5), s.FontWeight(500), s.TextColor(s.Palette.TextMuted))
+			ui.Show(d.AdvancedOpen.Get, func() {
+				theme.StaticIcon("chevron-down", 13, s.Palette.TextMuted)
+			}, func() {
+				theme.StaticIcon("chevron-right", 13, s.Palette.TextMuted)
+			})
 			ui.Dynamic(func() {
 				pui.ParamsRev.Get()
 				n := len(d.Sampling)
@@ -395,47 +416,70 @@ func viewModelParamsForm(ts *theme.ThemeState, st *State, hub *session.Hub, prov
 					ui.Text(strconv.Itoa(n)).Style(s.FontSize(10.5), s.FontWeight(500), s.TextColor(s.Palette.Accent), s.Background(theme.SelectedBg), s.Padding(0, 6), s.Radius(999))
 				}
 			})
-			ui.Show(d.AdvancedOpen.Get, func() {
-				theme.StaticIcon("chevron-down", 13, s.Palette.TextMuted)
-			}, func() {
-				theme.StaticIcon("chevron-right", 13, s.Palette.TextMuted)
-			})
 		})
 		cp.Panel(func(panel ui.Element) {
-			panel.Style(s.Width(s.Fill), s.Padding(8, 0, 0, 0), s.Gap(10))
-			ui.Row().Style(s.Width(s.Fill), s.Gap(10)).Children(func() {
-				labeledInput(locales.ProviderCompactionReserve(), d.ReserveTokens, locales.ProviderCompactionDefault(reserveDef), "mp-res:"+model.ID, false, false)
-				labeledInput(locales.ProviderCompactionKeepRecent(), d.KeepRecent, locales.ProviderCompactionDefault(keepDef), "mp-keep:"+model.ID, false, false)
-			})
-			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
-				ui.Text(locales.ProviderSamplingParams()).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
-				ui.Spacer()
-				ui.Button("+ "+locales.ProviderAddParam()).Key("mp-addp:"+model.ID).Style(s.Padding(3, 8), s.FontSize(11.5)).OnClick(func() {
-					d.Sampling = append(d.Sampling, &KVRow{Key: ui.NewSignal(""), Value: ui.NewSignal("")})
-					pui.bumpParams()
+			panel.Style(s.Width(s.Fill), s.Padding(10, 0, 0, 0))
+			ui.Column().Style(
+				s.Width(s.Fill),
+				s.Padding(14),
+				s.Gap(14),
+				s.Radius(10),
+				s.Background(theme.SurfaceCard),
+				s.BorderWidth(1),
+				s.BorderColor(theme.BorderSubtle),
+			).Children(func() {
+				ui.Row().Style(s.Width(s.Fill), s.Gap(12)).Children(func() {
+					tokenInput(ts, locales.ProviderCompactionReserve(), d.ReserveTokens, locales.ProviderCompactionDefault(reserveDef), "mp-res:"+model.ID)
+					tokenInput(ts, locales.ProviderCompactionKeepRecent(), d.KeepRecent, locales.ProviderCompactionDefault(keepDef), "mp-keep:"+model.ID)
 				})
-			})
-			ui.Dynamic(func() {
-				pui.ParamsRev.Get()
-				for i, kv := range d.Sampling {
-					idx, rowKV := i, kv
-					ui.Row().Key(fmt.Sprintf("mp-kv:%s:%d", model.ID, idx)).Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
-						ui.TextInput(rowKV.Key).Placeholder(locales.ProviderParamKey()).Style(s.Grow(1), s.MinWidth(0))
-						ui.TextInput(rowKV.Value).Placeholder(locales.ProviderParamValue()).Style(s.Grow(1), s.MinWidth(0))
-						rm := ui.ButtonBase().Label(locales.ProviderRemoveParam()).Style(
-							s.Width(26), s.Height(26), s.Radius(6), s.Justify(s.Center), s.Align(s.Center), s.Cursor(s.CursorPointer), s.Hover(s.Background(theme.DangerSubtle)),
-						).OnClick(func() {
-							d.Sampling = slices.Delete(d.Sampling, idx, idx+1)
-							pui.bumpParams()
-						})
-						rm.Children(func() { theme.StaticIconFor(rm, "trash-2", 13.5, s.Palette.TextMuted, theme.DangerSolid) })
+				ui.Divider()
+				ui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
+					ui.Text(locales.ProviderSamplingParams()).Style(s.FontSize(12.5), s.FontWeight(500), s.TextColor(s.Palette.TextMuted))
+					ui.Spacer()
+					addBtn := ui.ButtonBase().Key("mp-addp:"+model.ID).Label(locales.ProviderAddParam()).Style(
+						s.Height(26), s.Padding(0, 9), s.Radius(6), s.Gap(4), s.Align(s.Center), s.Cursor(s.CursorPointer),
+						s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Hover(s.Background(theme.HoverBg)),
+					).OnClick(func() {
+						d.Sampling = append(d.Sampling, &KVRow{Key: ui.NewSignal(""), Value: ui.NewSignal("")})
+						d.AdvancedOpen.Set(true)
+						pui.bumpParams()
 					})
-				}
+					addBtn.Children(func() {
+						theme.StaticIcon("plus", 12, s.Palette.Accent)
+						ui.Text(locales.ProviderAddParam()).Style(s.FontSize(12))
+					})
+				})
+				ui.Dynamic(func() {
+					pui.ParamsRev.Get()
+					if len(d.Sampling) == 0 {
+						ui.Box().Style(
+							s.Width(s.Fill), s.Padding(10, 12), s.Radius(8), s.Justify(s.Center), s.Align(s.Center),
+							s.BorderWidth(1), s.BorderStyle(s.Dashed), s.BorderColor(s.Palette.Border),
+						).Children(func() {
+							ui.Text(locales.ProviderSamplingEmpty()).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+						})
+						return
+					}
+					for i, kv := range d.Sampling {
+						idx, rowKV := i, kv
+						ui.Row().Key(fmt.Sprintf("mp-kv:%s:%d", model.ID, idx)).Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
+							ui.TextInput(rowKV.Key).Placeholder(locales.ProviderParamKey()).Style(s.Grow(1), s.MinWidth(0), s.Font(ts.MonoFont), s.FontSize(12.5))
+							ui.TextInput(rowKV.Value).Placeholder(locales.ProviderParamValue()).Style(s.Width(140), s.Font(ts.MonoFont), s.FontSize(12.5))
+							rm := ui.ButtonBase().Label(locales.ProviderRemoveParam()).Tooltip(locales.ProviderRemoveParam()).Style(
+								s.Width(28), s.Height(28), s.Radius(6), s.Justify(s.Center), s.Align(s.Center), s.Cursor(s.CursorPointer), s.Hover(s.Background(theme.DangerSubtle)),
+							).OnClick(func() {
+								d.Sampling = slices.Delete(d.Sampling, idx, idx+1)
+								pui.bumpParams()
+							})
+							rm.Children(func() { theme.StaticIconFor(rm, "trash-2", 13.5, s.Palette.TextMuted, theme.DangerSolid) })
+						})
+					}
+				})
 			})
 		})
 		ui.Dynamic(func() {
 			pui.ParamsRev.Get()
-			ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center), s.Padding(10, 0, 0, 0), s.BorderWidth(1, 0, 0, 0), s.BorderColor(theme.BorderSubtle)).Children(func() {
+			ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center), s.Padding(12, 0, 0, 0), s.BorderWidth(1, 0, 0, 0), s.BorderColor(theme.BorderSubtle)).Children(func() {
 				ui.Text(model.ID).Style(s.Font(ts.MonoFont), s.FontSize(11.5), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.Grow(1), s.MinWidth(0))
 				ui.Button(locales.ProviderParamsReset()).Key("mp-reset:" + model.ID).Disabled(d.Saving).OnClick(func() {
 					resetModelParams(st, hub, prov.ID, model.ID)
@@ -444,6 +488,16 @@ func viewModelParamsForm(ts *theme.ThemeState, st *State, hub *session.Hub, prov
 					saveModelParams(st, hub, model.Reasoning)
 				})
 			})
+		})
+	})
+}
+
+func tokenInput(ts *theme.ThemeState, label string, sig *ui.Signal[string], placeholder, key string) {
+	ui.Column().Style(s.Grow(1), s.Width(0), s.MinWidth(0), s.Gap(6)).Children(func() {
+		ui.Text(label).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+		ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
+			ui.TextInput(sig).Placeholder(placeholder).Key(key).Label(label).Style(s.Grow(1), s.MinWidth(0), s.Font(ts.MonoFont), s.FontSize(12.5))
+			ui.Text(locales.ProviderTokensUnit()).Style(s.Font(ts.MonoFont), s.FontSize(11.5), s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
 		})
 	})
 }

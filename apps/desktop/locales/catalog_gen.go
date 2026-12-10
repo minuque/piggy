@@ -9118,6 +9118,42 @@ func (msgs Messages) McpRemoveOverrideDesc() string {
 	return Catalog.Format(msgs.locale, "mcpRemoveOverrideDesc", nil)
 }
 
+// ProviderThinkingCurrent says "Current"
+// in the language the app shows.
+func ProviderThinkingCurrent() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderThinkingCurrent() })
+}
+
+// ProviderThinkingCurrent says "Current"
+// in the language of msgs.
+func (msgs Messages) ProviderThinkingCurrent() string {
+	return Catalog.Format(msgs.locale, "providerThinkingCurrent", nil)
+}
+
+// ProviderSamplingEmpty says "No custom sampling parameters; the model defaults apply"
+// in the language the app shows.
+func ProviderSamplingEmpty() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderSamplingEmpty() })
+}
+
+// ProviderSamplingEmpty says "No custom sampling parameters; the model defaults apply"
+// in the language of msgs.
+func (msgs Messages) ProviderSamplingEmpty() string {
+	return Catalog.Format(msgs.locale, "providerSamplingEmpty", nil)
+}
+
+// ProviderTokensUnit says "tokens"
+// in the language the app shows.
+func ProviderTokensUnit() string {
+	return i18n.Say(func(l string) string { return In(l).ProviderTokensUnit() })
+}
+
+// ProviderTokensUnit says "tokens"
+// in the language of msgs.
+func (msgs Messages) ProviderTokensUnit() string {
+	return Catalog.Format(msgs.locale, "providerTokensUnit", nil)
+}
+
 // McpDeleteTitle says "Delete {name}?"
 // in the language the app shows.
 func McpDeleteTitle(name string) string {

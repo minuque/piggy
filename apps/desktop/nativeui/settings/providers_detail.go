@@ -94,8 +94,25 @@ func viewProviderActions(st *State, hub *session.Hub, prov gateway.ProviderItem)
 			if testing {
 				testLabel = locales.ProviderTesting()
 			}
-			ui.Button(testLabel).Key("test:"+prov.ID).Style(s.Padding(3, 10), s.FontSize(12)).Disabled(len(prov.Models) == 0 || testing).OnClick(func() {
+			testBtn := ui.ButtonBase().Key("test:"+prov.ID).Label(testLabel).Disabled(len(prov.Models) == 0 || testing).Style(
+				s.Height(28),
+				s.Padding(0, 10),
+				s.Radius(7),
+				s.Gap(6),
+				s.Align(s.Center),
+				s.Cursor(s.CursorPointer),
+				s.Background(s.Palette.SurfaceHover),
+				s.Hover(s.Background(theme.HoverBg)),
+			).OnClick(func() {
 				testProviderConnection(st, hub, prov.ID, "", "")
+			})
+			testBtn.Children(func() {
+				col := s.Palette.Accent
+				if testing {
+					col = theme.Cyan
+				}
+				theme.StaticIcon("activity", 13, col)
+				ui.Text(testLabel).Style(s.FontSize(12), s.FontWeight(500))
 			})
 		}
 		canLogout := canLogoutProvider(prov)
@@ -132,11 +149,7 @@ func viewProviderActions(st *State, hub *session.Hub, prov gateway.ProviderItem)
 func viewProviderConnection(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, prov gateway.ProviderItem) {
 	pui := st.ProvidersUI
 	ui.Column().Style(s.Width(s.Fill), s.Gap(10)).Children(func() {
-		ui.Row().Style(s.Width(s.Fill), s.MinHeight(28), s.Gap(8), s.Align(s.Center)).Children(func() {
-			ui.Text(locales.ProviderConnection()).Style(s.FontSize(12.5), s.FontWeight(500), s.TextColor(s.Palette.TextMuted))
-			ui.Spacer()
-			viewProviderActions(st, hub, prov)
-		})
+		ui.Text(locales.ProviderConnection()).Style(s.FontSize(12.5), s.FontWeight(500), s.TextColor(s.Palette.TextMuted))
 		ui.Dynamic(func() {
 			pui.LoginRev.Get()
 			editing := pui.EditingKey.Get()
@@ -191,19 +204,18 @@ func viewProviderConnection(ts *theme.ThemeState, st *State, hub *session.Hub, a
 				s.Overflow(s.Clip),
 			).Children(func() {
 				if prov.Kind == "custom" {
-					kvRow(locales.ProviderBaseUrl(), prov.BaseURL, ts.MonoFont())
+					kvRow(locales.ProviderBaseUrl(), prov.BaseURL, ts.MonoFont(), func() { viewProviderActions(st, hub, prov) })
 					if prov.API != "" {
 						ui.Box().Style(s.Width(s.Fill), s.Padding(0, 16)).Children(func() { ui.Divider() })
-						kvRow(locales.ProviderApiType(), prov.API, ts.MonoFont())
+						kvRow(locales.ProviderApiType(), prov.API, ts.MonoFont(), nil)
 					}
 					return
 				}
-				ui.Row().Style(s.Width(s.Fill), s.MinHeight(46), s.Padding(10, 16), s.Gap(10), s.Align(s.Center)).Children(func() {
+				ui.Row().Style(s.Width(s.Fill), s.MinHeight(50), s.Padding(10, 12, 10, 16), s.Gap(8), s.Align(s.Center)).Children(func() {
 					switch {
 					case showStoredKey:
 						ui.Text(locales.ProviderApiKey()).Style(s.FontSize(12.5), s.TextColor(s.Palette.TextMuted), s.MinWidth(76), s.NoShrink(true))
-						ui.Text("••••••••••••"+*prov.Status.Hint).Style(s.Font(ts.MonoFont), s.FontSize(12.5), s.TextColor(s.Palette.TextMuted), s.Grow(1), s.SingleLine(true))
-						switchBtn()
+						ui.Text("••••••••••••"+*prov.Status.Hint).Style(s.Font(ts.MonoFont), s.FontSize(12.5), s.TextColor(s.Palette.Text), s.MinWidth(0), s.SingleLine(true))
 						editBtn := ui.ButtonBase().Key("peditkey:"+prov.ID).Label(locales.ProviderEditKey()).Tooltip(locales.ProviderEditKey()).Style(
 							s.Width(26), s.Height(26), s.Radius(6), s.Justify(s.Center), s.Align(s.Center), s.Cursor(s.CursorPointer), s.Hover(s.Background(theme.HoverBg)),
 						).OnClick(func() {
@@ -219,6 +231,8 @@ func viewProviderConnection(ts *theme.ThemeState, st *State, hub *session.Hub, a
 							})
 							copyBtn.Children(func() { theme.StaticIcon("copy", 13.5, s.Palette.TextMuted) })
 						}
+						ui.Spacer()
+						switchBtn()
 					case showKeyInput:
 						ui.Text(locales.ProviderApiKey()).Style(s.FontSize(12.5), s.TextColor(s.Palette.TextMuted), s.MinWidth(76), s.NoShrink(true))
 						ui.TextInput(pui.APIKeyDraft).
@@ -247,6 +261,7 @@ func viewProviderConnection(ts *theme.ThemeState, st *State, hub *session.Hub, a
 						ui.Text(lbl).Style(s.FontSize(12.5), s.TextColor(s.Palette.Text), s.Grow(1))
 						switchBtn()
 					}
+					viewProviderActions(st, hub, prov)
 				})
 			})
 
@@ -283,14 +298,17 @@ func viewProviderConnection(ts *theme.ThemeState, st *State, hub *session.Hub, a
 	})
 }
 
-func kvRow(label, value, monoFont string) {
-	ui.Row().Style(s.Width(s.Fill), s.MinHeight(42), s.Padding(10, 16), s.Gap(10), s.Align(s.Center)).Children(func() {
+func kvRow(label, value, monoFont string, trailing func()) {
+	ui.Row().Style(s.Width(s.Fill), s.MinHeight(46), s.Padding(8, 12, 8, 16), s.Gap(10), s.Align(s.Center)).Children(func() {
 		ui.Text(label).Style(s.FontSize(12.5), s.TextColor(s.Palette.TextMuted), s.MinWidth(76), s.NoShrink(true))
 		val := value
 		if val == "" {
 			val = "—"
 		}
 		ui.Text(val).Style(s.Font(monoFont), s.FontSize(12.5), s.TextColor(s.Palette.Text), s.Grow(1), s.SingleLine(true))
+		if trailing != nil {
+			trailing()
+		}
 	})
 }
 

@@ -17,27 +17,37 @@ type providerGroup struct {
 	models   []gateway.ModelMetadata
 }
 
+type ModelPickerSpec struct {
+	KeyPrefix   string
+	Current     func() gateway.ModelRef
+	Thinking    func() string
+	Levels      func() []string
+	Rev         func()
+	Open        *ui.Signal[bool]
+	Filter      *ui.Signal[string]
+	OnPick      func(gateway.ModelRef)
+	OnThinking  func(string)
+	Placement   ui.Placement
+	Trigger     []s.Attr
+	TitleSize   float32
+	TitleWeight s.Weight
+}
+
 func viewModelPicker(ts *theme.ThemeState, st *State, hub *session.Hub) {
 	ui.Show(st.HasModelPicker, func() {
-		ariaLabel := func() string {
-			cur := st.CurrentModelSig.Get()
-			title, matched := modelTriggerTitle(hub, cur)
-			lbl := title
-			if matched {
-				lbl = cur.Provider + "/" + cur.ID
-			}
-			levels := st.ThinkingLevelsSig.Get()
-			if lv := st.CurrentThinkingSig.Get(); matched && len(levels) > 0 && lv != "" {
-				lbl += " · " + thinkingLevelLabel(lv)
-			}
-			return lbl
-		}
-
-		btn := ui.ButtonBase().Key("model-picker").Label(ariaLabel).Tooltip(locales.ModelPickerTooltip()).
-			Style(
+		ModelPicker(ts, hub, ModelPickerSpec{
+			Current:    st.CurrentModelSig.Get,
+			Thinking:   st.CurrentThinkingSig.Get,
+			Levels:     st.ThinkingLevelsSig.Get,
+			Rev:        func() { st.ModelRev.Get() },
+			Open:       st.ModelMenuOpen,
+			Filter:     st.ModelFilter,
+			OnPick:     hub.SetModel,
+			OnThinking: hub.SetThinkingLevel,
+			Placement:  ui.Placement{Side: ui.SideTop, Align: s.End, Offset: 8},
+			Trigger: []s.Attr{
 				s.Padding(6, 10),
 				s.Radius(999),
-				s.NoShrink(true),
 				s.Hover(s.Background(theme.HoverBg)),
 				s.Background(func() s.Color {
 					if st.ModelMenuOpen.Get() {
@@ -45,73 +55,95 @@ func viewModelPicker(ts *theme.ThemeState, st *State, hub *session.Hub) {
 					}
 					return s.Transparent
 				}),
-			)
-		btn.Children(func() {
-			ui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
-				ui.DynamicOn(func() gateway.ModelRef { return st.CurrentModelSig.Get() }, func(cur gateway.ModelRef) {
-					theme.ModelLogo(cur.Provider, cur.ID, 16)
-				})
-				ui.Text(func() string {
-					st.ModelRev.Get()
-					title, _ := modelTriggerTitle(hub, st.CurrentModelSig.Get())
-					return title
-				}).Key("model-name-text").
-					Style(
-						s.FontSize(func() float32 { return ts.FontPx(13) }),
-						s.FontWeight(500),
-						s.TextColor(func() s.Color {
-							st.ModelRev.Get()
-							_, matched := modelTriggerTitle(hub, st.CurrentModelSig.Get())
-							if matched {
-								return s.Palette.Text
-							}
-							return s.Palette.TextMuted
-						}),
-						s.MaxLines(1),
-					).
-					ContentTransition(ui.ContentTransition{Numeric: true})
-				ui.Show(func() bool {
-					return len(st.ThinkingLevelsSig.Get()) > 0 && st.CurrentThinkingSig.Get() != ""
-				}, func() {
-					ui.Text(func() string { return thinkingShortLabel(st.CurrentThinkingSig.Get()) }).Key("model-effort-text").
-						Style(s.FontSize(func() float32 { return ts.FontPx(12.5) }), s.TextColor(s.Palette.TextMuted), s.MaxLines(1)).
-						ContentTransition(ui.ContentTransition{Numeric: true})
-				})
-			})
+			},
+			TitleSize:   13,
+			TitleWeight: s.Medium,
 		})
-		btn.OnClick(func() {
-			st.ModelMenuOpen.Set(!st.ModelMenuOpen.Peek())
-		})
-
-		ui.PopoverBase(btn, st.ModelMenuOpen, func(panel ui.Element) {
-			panel.Style(
-				s.Width(344),
-				s.Radius(12),
-				s.Background(theme.SurfaceCard),
-				s.BorderWidth(1),
-				s.BorderColor(s.Palette.Border),
-				s.Shadow(s.BoxShadow{X: 0, Y: 14, Blur: 36, Spread: 0, Color: s.RGBA(0, 0, 0, 0.34)}),
-				s.Overflow(s.Clip),
-			)
-			ui.Column().Style(s.Width(s.Fill)).Children(func() {
-				viewModelSearchSlot(ts, st)
-				ui.Divider()
-				viewModelGroupsList(ts, st, hub)
-				ui.Show(func() bool { return len(st.ThinkingLevelsSig.Get()) > 0 }, func() {
-					ui.Divider()
-					viewEffortSection(ts, st, hub)
-				})
-			})
-		}, ui.Placement{Side: ui.SideTop, Align: s.End, Offset: 8})
 	})
 }
 
-func viewModelSearchSlot(ts *theme.ThemeState, st *State) {
+func ModelPicker(ts *theme.ThemeState, hub *session.Hub, sp ModelPickerSpec) {
+	k := sp.KeyPrefix
+	hasEffort := func() bool { return len(sp.Levels()) > 0 && sp.Thinking() != "" }
+	ariaLabel := func() string {
+		cur := sp.Current()
+		title, matched := modelTriggerTitle(hub, cur)
+		lbl := title
+		if matched {
+			lbl = cur.Provider + "/" + cur.ID
+		}
+		if lv := sp.Thinking(); matched && len(sp.Levels()) > 0 && lv != "" {
+			lbl += " · " + thinkingLevelLabel(lv)
+		}
+		return lbl
+	}
+
+	btn := ui.ButtonBase().Key(k + "model-picker").Label(ariaLabel).Tooltip(locales.ModelPickerTooltip()).
+		Style(append([]s.Attr{s.NoShrink(true), s.Cursor(s.CursorPointer)}, sp.Trigger...)...)
+	btn.Children(func() {
+		ui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
+			ui.DynamicOn(sp.Current, func(cur gateway.ModelRef) {
+				theme.ModelLogo(cur.Provider, cur.ID, 16)
+			})
+			ui.Text(func() string {
+				sp.Rev()
+				title, _ := modelTriggerTitle(hub, sp.Current())
+				return title
+			}).Key(k+"model-name-text").
+				Style(
+					s.FontSize(func() float32 { return ts.FontPx(sp.TitleSize) }),
+					s.FontWeight(sp.TitleWeight),
+					s.TextColor(func() s.Color {
+						sp.Rev()
+						_, matched := modelTriggerTitle(hub, sp.Current())
+						if matched {
+							return s.Palette.Text
+						}
+						return s.Palette.TextMuted
+					}),
+					s.MaxLines(1),
+				).
+				ContentTransition(ui.ContentTransition{Numeric: true})
+			ui.Show(hasEffort, func() {
+				ui.Text(func() string { return thinkingShortLabel(sp.Thinking()) }).Key(k+"model-effort-text").
+					Style(s.FontSize(func() float32 { return ts.FontPx(sp.TitleSize - 0.5) }), s.TextColor(s.Palette.TextMuted), s.MaxLines(1)).
+					ContentTransition(ui.ContentTransition{Numeric: true})
+			})
+		})
+	})
+	btn.OnClick(func() {
+		sp.Open.Set(!sp.Open.Peek())
+	})
+
+	ui.PopoverBase(btn, sp.Open, func(panel ui.Element) {
+		panel.Style(
+			s.Width(344),
+			s.Radius(12),
+			s.Background(theme.SurfaceCard),
+			s.BorderWidth(1),
+			s.BorderColor(s.Palette.Border),
+			s.Shadow(s.BoxShadow{X: 0, Y: 14, Blur: 36, Spread: 0, Color: s.RGBA(0, 0, 0, 0.34)}),
+			s.Overflow(s.Clip),
+		)
+		ui.Column().Style(s.Width(s.Fill)).Children(func() {
+			viewModelSearchSlot(ts, sp)
+			ui.Divider()
+			viewModelGroupsList(ts, hub, sp)
+			ui.Show(func() bool { return len(sp.Levels()) > 0 }, func() {
+				ui.Divider()
+				viewEffortSection(ts, sp)
+			})
+		})
+	}, sp.Placement)
+}
+
+func viewModelSearchSlot(ts *theme.ThemeState, sp ModelPickerSpec) {
+	k := sp.KeyPrefix
 	ui.Row().Style(s.Width(s.Fill), s.Padding(8, 12), s.Gap(8), s.Align(s.Center)).Children(func() {
 		theme.Glyph("search", 15, s.Palette.TextMuted)
-		ui.TextInput(st.ModelFilter).
+		ui.TextInput(sp.Filter).
 			Placeholder(locales.ModelSearchPlaceholder()).
-			Key("model-filter").
+			Key(k+"model-filter").
 			Label(locales.ModelSearchLabel()).
 			Style(
 				s.Grow(1),
@@ -122,8 +154,8 @@ func viewModelSearchSlot(ts *theme.ThemeState, st *State) {
 				s.Padding(3, 0),
 				s.FontSize(func() float32 { return ts.FontPx(13) }),
 			)
-		ui.Show(func() bool { return strings.TrimSpace(st.ModelFilter.Get()) != "" }, func() {
-			clearBtn := ui.ButtonBase().Key("model-filter-clear").Label(locales.CommonClearSearch()).
+		ui.Show(func() bool { return strings.TrimSpace(sp.Filter.Get()) != "" }, func() {
+			clearBtn := ui.ButtonBase().Key(k+"model-filter-clear").Label(locales.CommonClearSearch()).
 				Style(
 					s.Width(22),
 					s.Height(22),
@@ -136,20 +168,20 @@ func viewModelSearchSlot(ts *theme.ThemeState, st *State) {
 				theme.MutedGlyphFor(clearBtn, "x", 13)
 			})
 			clearBtn.OnClick(func() {
-				st.ModelFilter.Set("")
+				sp.Filter.Set("")
 			})
 		})
 	})
 }
 
-func viewModelGroupsList(ts *theme.ThemeState, st *State, hub *session.Hub) {
-	ui.ScrollView().Key("model-picker-scroll").Style(s.MaxHeight(300), s.Width(s.Fill)).Children(func() {
+func viewModelGroupsList(ts *theme.ThemeState, hub *session.Hub, sp ModelPickerSpec) {
+	ui.ScrollView().Key(sp.KeyPrefix+"model-picker-scroll").Style(s.MaxHeight(300), s.Width(s.Fill)).Children(func() {
 		ui.Column().Style(s.Width(s.Fill), s.Padding(4), s.Gap(2)).Children(func() {
 			ui.Dynamic(func() {
-				st.ModelRev.Get()
+				sp.Rev()
 				models := hub.AvailableModels()
-				cur := st.CurrentModelSig.Get()
-				q := strings.ToLower(strings.TrimSpace(st.ModelFilter.Get()))
+				cur := sp.Current()
+				q := strings.ToLower(strings.TrimSpace(sp.Filter.Get()))
 
 				var favs []gateway.ModelMetadata
 				groupIndex := make(map[string]int)
@@ -182,7 +214,7 @@ func viewModelGroupsList(ts *theme.ThemeState, st *State, hub *session.Hub) {
 						ui.Text(locales.ModelFavorites()).Style(s.FontSize(11.5), s.FontWeight(600), s.TextColor(s.Palette.TextMuted))
 					})
 					for _, m := range favs {
-						viewModelRow(ts, st, hub, "f:", m, cur)
+						viewModelRow(ts, hub, sp, "f:", m, cur)
 					}
 				}
 				for gi, g := range groups {
@@ -190,12 +222,12 @@ func viewModelGroupsList(ts *theme.ThemeState, st *State, hub *session.Hub) {
 					if gi > 0 || len(favs) > 0 {
 						topPad = 8
 					}
-					ui.Row().Key("pgrp:"+g.provider).Style(s.Width(s.Fill), s.Padding(topPad, 10, 3, 10), s.Gap(6), s.Align(s.Center)).Children(func() {
+					ui.Row().Key(sp.KeyPrefix+"pgrp:"+g.provider).Style(s.Width(s.Fill), s.Padding(topPad, 10, 3, 10), s.Gap(6), s.Align(s.Center)).Children(func() {
 						theme.VendorLogo(g.provider, 13)
 						ui.Text(theme.VendorDisplayName(g.provider)).Style(s.FontSize(11.5), s.FontWeight(600), s.TextColor(s.Palette.TextMuted))
 					})
 					for _, m := range g.models {
-						viewModelRow(ts, st, hub, "m:", m, cur)
+						viewModelRow(ts, hub, sp, "m:", m, cur)
 					}
 				}
 			})
@@ -203,8 +235,9 @@ func viewModelGroupsList(ts *theme.ThemeState, st *State, hub *session.Hub) {
 	})
 }
 
-func viewModelRow(ts *theme.ThemeState, st *State, hub *session.Hub, prefix string, m gateway.ModelMetadata, cur gateway.ModelRef) {
+func viewModelRow(ts *theme.ThemeState, hub *session.Hub, sp ModelPickerSpec, prefix string, m gateway.ModelMetadata, cur gateway.ModelRef) {
 	keyID := m.Provider + "/" + m.ID
+	prefix = sp.KeyPrefix + prefix
 	active := m.Provider == cur.Provider && m.ID == cur.ID
 	fav := session.IsFavoriteModel(hub.Prefs, m.Provider, m.ID)
 
@@ -233,8 +266,8 @@ func viewModelRow(ts *theme.ThemeState, st *State, hub *session.Hub, prefix stri
 			ui.Text(modelDisplayTitle(&m, m.ID)).Style(s.FontSize(func() float32 { return ts.FontPx(13) }), s.FontWeight(weight), s.TextColor(s.Palette.Text), s.MaxLines(1), s.Grow(1))
 		})
 		pick.OnClick(func() {
-			st.ModelMenuOpen.Set(false)
-			hub.SetModel(gateway.ModelRef{Provider: m.Provider, ID: m.ID})
+			sp.Open.Set(false)
+			sp.OnPick(gateway.ModelRef{Provider: m.Provider, ID: m.ID})
 		})
 
 		if active {
@@ -266,34 +299,35 @@ func viewModelRow(ts *theme.ThemeState, st *State, hub *session.Hub, prefix stri
 	})
 }
 
-func viewEffortSection(ts *theme.ThemeState, st *State, hub *session.Hub) {
+func viewEffortSection(ts *theme.ThemeState, sp ModelPickerSpec) {
+	k := sp.KeyPrefix
 	ui.Dynamic(func() {
-		levels := st.ThinkingLevelsSig.Get()
+		levels := sp.Levels()
 		if len(levels) == 0 {
 			return
 		}
-		initIdx := max(0, slices.Index(levels, st.CurrentThinkingSig.Peek()))
+		initIdx := max(0, slices.Index(levels, sp.Thinking()))
 		selIdx := ui.NewSignal(initIdx)
-		ui.Watch(st.CurrentThinkingSig.Get, func(cur, _ string) {
+		ui.Watch(sp.Thinking, func(cur, _ string) {
 			if idx := slices.Index(levels, cur); idx >= 0 {
 				selIdx.Set(idx)
 			}
 		})
 
-		ui.Column().Key("model-effort-section").Style(s.Width(s.Fill), s.Padding(10, 12, 12, 12), s.Gap(8)).Children(func() {
+		ui.Column().Key(k+"model-effort-section").Style(s.Width(s.Fill), s.Padding(10, 12, 12, 12), s.Gap(8)).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
 				ui.Text(locales.ThinkingLevel()).Style(s.FontSize(func() float32 { return ts.FontPx(12.5) }), s.FontWeight(500), s.TextColor(s.Palette.Text))
 				ui.Spacer()
 				ui.Text(func() string {
 					idx := min(max(selIdx.Get(), 0), len(levels)-1)
 					return thinkingDescLabel(levels[idx])
-				}).Key("effort-desc-text").
+				}).Key(k+"effort-desc-text").
 					Style(s.FontSize(func() float32 { return ts.FontPx(12) }), s.TextColor(s.Palette.TextMuted)).
 					ContentTransition(ui.ContentTransition{Numeric: true})
 			})
 
 			seg := ui.SegmentedBase(selIdx)
-			seg.Group.Key("thinking-segmented").Label(locales.ThinkingLevel()).
+			seg.Group.Key(k+"thinking-segmented").Label(locales.ThinkingLevel()).
 				Style(
 					s.Width(s.Fill),
 					s.Padding(3),
@@ -306,7 +340,7 @@ func viewEffortSection(ts *theme.ThemeState, st *State, hub *session.Hub) {
 				OnChange(func() {
 					idx := selIdx.Peek()
 					if idx >= 0 && idx < len(levels) {
-						hub.SetThinkingLevel(levels[idx])
+						sp.OnThinking(levels[idx])
 					}
 				})
 			seg.Group.Children(func() {
@@ -314,7 +348,7 @@ func viewEffortSection(ts *theme.ThemeState, st *State, hub *session.Hub) {
 					idx := i
 					level := lvl
 					isActive := func() bool { return selIdx.Get() == idx }
-					item := seg.Segment().Key("effort:"+level).Label(thinkingLevelLabel(level)).
+					item := seg.Segment().Key(k+"effort:"+level).Label(thinkingLevelLabel(level)).
 						Style(
 							s.Grow(1),
 							s.Padding(6, 4),
