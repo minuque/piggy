@@ -26,13 +26,6 @@ func viewProviderModelsSection(ts *theme.ThemeState, st *State, hub *session.Hub
 	ui.Column().Style(s.Width(s.Fill), s.Gap(10)).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
 			ui.Text(locales.ProviderModelList()).Style(s.FontSize(13), s.FontWeight(500), s.TextColor(s.Palette.TextMuted))
-			ui.Text(locales.ProviderModelEnabledCount(enabledCount, len(prov.Models))).Style(
-				s.FontSize(11.5),
-				s.TextColor(s.Palette.TextMuted),
-				s.Background(s.Palette.SurfaceHover),
-				s.Padding(2, 8),
-				s.Radius(999),
-			)
 			ui.Spacer()
 			if len(prov.Models) > 1 && len(prov.Models) <= modelBulkMaxCount {
 				targetEnable := enabledCount < len(prov.Models)
@@ -52,20 +45,6 @@ func viewProviderModelsSection(ts *theme.ThemeState, st *State, hub *session.Hub
 					ui.Text(bulkLbl).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 				})
 			}
-			refBtn := ui.ButtonBase().Key("prefresh:" + prov.ID).Label(locales.ProviderRefreshModels()).Disabled(pui.RefreshingModels).Style(
-				s.Padding(4, 8),
-				s.Radius(6),
-				s.Gap(5),
-				s.Align(s.Center),
-				s.Cursor(s.CursorPointer),
-				s.Hover(s.Background(theme.HoverBg)),
-			).OnClick(func() {
-				refreshProviderCatalog(st, hub)
-			})
-			refBtn.Children(func() {
-				theme.StaticIcon("rotate-cw", 13, s.Palette.Accent)
-				ui.Text(locales.ProviderRefreshModels()).Style(s.FontSize(12), s.FontWeight(500), s.TextColor(s.Palette.Accent))
-			})
 		})
 		if len(prov.Models) > 0 {
 			ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
@@ -188,11 +167,11 @@ func viewModelMetaChips(ts *theme.ThemeState, model gateway.ProviderModelItem, t
 		return
 	}
 	ui.Row().Style(s.Gap(5), s.Align(s.Center)).Children(func() {
-		if cw != "" {
-			ui.Text(cw).Style(s.Font(ts.MonoFont), s.FontSize(11.5), s.TextColor(s.Palette.TextMuted))
-		}
-		if model.Reasoning {
-			ui.Text(locales.ProviderCapReasoning()).Style(
+		for _, chip := range []string{cw, reasoningChip(model.Reasoning), imageChip(hasImg), cost} {
+			if chip == "" {
+				continue
+			}
+			ui.Text(chip).Style(
 				s.FontSize(10.5),
 				s.TextColor(s.Palette.TextMuted),
 				s.Background(s.Palette.SurfaceHover),
@@ -200,21 +179,22 @@ func viewModelMetaChips(ts *theme.ThemeState, model gateway.ProviderModelItem, t
 				s.Radius(4),
 				s.NoShrink(true),
 			)
-		}
-		if hasImg {
-			ui.Text(locales.ProviderCapImage()).Style(
-				s.FontSize(10.5),
-				s.TextColor(s.Palette.TextMuted),
-				s.Background(s.Palette.SurfaceHover),
-				s.Padding(1, 5),
-				s.Radius(4),
-				s.NoShrink(true),
-			)
-		}
-		if cost != "" {
-			ui.Text(cost).Style(s.Font(ts.MonoFont), s.FontSize(11.5), s.TextColor(s.Palette.TextMuted))
 		}
 	})
+}
+
+func reasoningChip(on bool) string {
+	if on {
+		return locales.ProviderCapReasoning()
+	}
+	return ""
+}
+
+func imageChip(on bool) string {
+	if on {
+		return locales.ProviderCapImage()
+	}
+	return ""
 }
 
 func viewProviderModelRow(ts *theme.ThemeState, st *State, hub *session.Hub, prov gateway.ProviderItem, model gateway.ProviderModelItem) {
@@ -242,7 +222,16 @@ func viewProviderModelRow(ts *theme.ThemeState, st *State, hub *session.Hub, pro
 		pui.ExpandedModelID.Set(modelKey)
 	}
 	ui.Column().Key("pm:" + prov.ID + ":" + model.ID).Style(s.Width(s.Fill)).Children(func() {
-		ui.Row().Style(s.Width(s.Fill), s.MinHeight(50), s.Padding(8, 12, 8, 14), s.Gap(8), s.Align(s.Center)).Children(func() {
+		hovered := ui.NewSignal(false)
+		revealOn := func(keep bool) func() float32 {
+			return func() float32 {
+				if keep || hovered.Get() {
+					return 1
+				}
+				return 0
+			}
+		}
+		ui.Row().Style(s.Width(s.Fill), s.MinHeight(50), s.Padding(8, 12, 8, 14), s.Gap(8), s.Align(s.Center)).OnHover(hovered.Set).Children(func() {
 			toggle := ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Gap(10), s.Align(s.Center), s.Cursor(s.CursorPointer)).OnClick(toggleExpand)
 			toggle.Children(func() {
 				theme.ModelLogo(prov.ID, model.ID, 16)
@@ -282,7 +271,7 @@ func viewProviderModelRow(ts *theme.ThemeState, st *State, hub *session.Hub, pro
 				favLabel = locales.ModelUnfavorite()
 			}
 			favBtn := ui.ButtonBase().Key("pfav:" + prov.ID + ":" + model.ID).Label(favLabel).Tooltip(favLabel).Style(
-				s.Width(26), s.Height(26), s.Radius(6), s.Justify(s.Center), s.Align(s.Center), s.Cursor(s.CursorPointer), s.NoShrink(true), s.Hover(s.Background(theme.HoverBg)),
+				s.Width(26), s.Height(26), s.Radius(6), s.Justify(s.Center), s.Align(s.Center), s.Cursor(s.CursorPointer), s.NoShrink(true), s.Hover(s.Background(theme.HoverBg)), s.Opacity(revealOn(isFav)),
 			).OnClick(func() {
 				hub.ToggleFavoriteModel(prov.ID, model.ID)
 			})
@@ -290,7 +279,7 @@ func viewProviderModelRow(ts *theme.ThemeState, st *State, hub *session.Hub, pro
 				theme.GlyphFor(favBtn, "star", 13.5, favCol)
 			})
 			testBtn := ui.ButtonBase().Key("ptestm:" + prov.ID + ":" + model.ID).Label(locales.ProviderTestModel()).Tooltip(locales.ProviderTestModel()).Disabled(!model.Enabled || testing).Style(
-				s.Width(26), s.Height(26), s.Radius(6), s.Justify(s.Center), s.Align(s.Center), s.Cursor(s.CursorPointer), s.NoShrink(true), s.Hover(s.Background(theme.HoverBg)),
+				s.Width(26), s.Height(26), s.Radius(6), s.Justify(s.Center), s.Align(s.Center), s.Cursor(s.CursorPointer), s.NoShrink(true), s.Hover(s.Background(theme.HoverBg)), s.Opacity(revealOn(testing)),
 			).OnClick(func() {
 				testProviderConnection(st, hub, prov.ID, model.ID, title)
 			})
@@ -299,7 +288,7 @@ func viewProviderModelRow(ts *theme.ThemeState, st *State, hub *session.Hub, pro
 				if testing {
 					col = theme.Cyan
 				}
-				theme.StaticIcon("link-2", 14, col)
+				theme.StaticIcon("zap", 14, col)
 			})
 			en := ui.NewSignal(model.Enabled)
 			ui.Switch(en, "").Key("men:" + prov.ID + ":" + model.ID).Label(locales.ProviderModelEnabled(title)).OnChange(func() {

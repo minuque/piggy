@@ -56,6 +56,24 @@ func viewMcpConfigTab(ts *theme.ThemeState, st *State, hub *session.Hub, srv gat
 				saveMcpEntries(st, hub, []parsedMcpEntry{{Name: name, Config: cfg}}, srv.Name, true)
 			}, nil)
 		})
+		ui.Row().Style(
+			s.Width(s.Fill),
+			s.Padding(14, 0, 0, 0),
+			s.BorderWidth(1, 0, 0, 0),
+			s.BorderColor(theme.BorderSubtle),
+		).Children(func() {
+			delLabel := locales.McpDelete()
+			if srv.Override {
+				delLabel = locales.McpRemoveOverride()
+			}
+			ui.Button(delLabel).Key("mcp-del:" + srv.Name).Style(
+				s.TextColor(theme.DangerSolid),
+				s.BorderColor(theme.DangerSolid.Alpha(0.45)),
+			).OnClick(func() {
+				mui.DeleteTarget.Set(srv.Name)
+				mui.DeleteConfirm.Set(true)
+			})
+		})
 	})
 }
 

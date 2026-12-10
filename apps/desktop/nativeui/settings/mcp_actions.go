@@ -12,7 +12,7 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 )
 
-func probeMcpScope(st *State, hub *session.Hub) {
+func probeMcpScope(st *State, hub *session.Hub, notify bool) {
 	if hub.Client == nil || st.McpUI.Probing.Peek() {
 		return
 	}
@@ -32,7 +32,9 @@ func probeMcpScope(st *State, hub *session.Hub) {
 			if resp.Probes != nil {
 				st.McpProbes = resp.Probes
 			}
-			st.Toast("settings-mcp-probe", "success", locales.McpProbeDone(), resp.Note)
+			if notify {
+				st.Toast("settings-mcp-probe", "success", locales.McpProbeDone(), resp.Note)
+			}
 			st.bumpData()
 		})
 	}()
@@ -245,7 +247,7 @@ func startMcpLogin(st *State, hub *session.Hub, act Actions, name string) {
 					finished = true
 					mui.Login = McpLoginState{Phase: "idle"}
 					st.Toast("settings-mcp-auth", "success", locales.ProviderAuthorized(), name)
-					probeMcpScope(st, hub)
+					probeMcpScope(st, hub, false)
 				case "error":
 					finished = true
 					mui.Login.Phase = "error"
@@ -292,7 +294,7 @@ func logoutMcpServer(st *State, hub *session.Hub, name string) {
 				return
 			}
 			st.Toast("settings-mcp-auth", "success", locales.McpLoggedOut(name), "")
-			probeMcpScope(st, hub)
+			probeMcpScope(st, hub, false)
 		})
 	}()
 }

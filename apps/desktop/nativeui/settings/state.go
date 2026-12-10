@@ -342,6 +342,9 @@ func (s *State) LoadTab(hub *session.Hub, tab int) {
 				}
 				syncMcpSelection(s)
 				s.bumpData()
+				if mcpNeedsProbe(s) {
+					probeMcpScope(s, hub, false)
+				}
 			})
 		case 5:
 			var resp gateway.ExtensionScopePayload

@@ -14,7 +14,7 @@ import (
 
 func viewProviderDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, prov gateway.ProviderItem) {
 	pui := st.ProvidersUI
-	viewProviderHeader(st, prov)
+	viewProviderHeader(st, hub, prov)
 	viewProviderConnection(ts, st, hub, act, prov)
 	ui.Dynamic(func() {
 		pui.LoginRev.Get()
@@ -29,7 +29,7 @@ func viewProviderDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act A
 	}
 }
 
-func viewProviderHeader(st *State, prov gateway.ProviderItem) {
+func viewProviderHeader(st *State, hub *session.Hub, prov gateway.ProviderItem) {
 	pui := st.ProvidersUI
 	ui.Row().Key("phead:" + prov.ID).Style(s.Width(s.Fill), s.Gap(12), s.Align(s.Center)).Children(func() {
 		ui.Box().Style(
@@ -88,21 +88,52 @@ func viewProviderHeader(st *State, prov gateway.ProviderItem) {
 				})
 			})
 		})
-		if prov.Kind == "custom" {
-			ui.Row().Style(s.Gap(6), s.Align(s.Center), s.NoShrink(true)).Children(func() {
+		ui.Row().Style(s.Gap(6), s.Align(s.Center), s.NoShrink(true)).Children(func() {
+			if prov.Kind == "custom" {
 				ui.Button(locales.ProviderEdit()).Key("pedithead:" + prov.ID).OnClick(func() {
 					pui.CustomDraft = newCustomDraft(&prov)
 					pui.EditingID.Set(prov.ID)
 				})
-				ui.Button(locales.ProviderDelete()).Key("pdelhead:" + prov.ID).Style(
-					s.TextColor(theme.DangerSolid),
-					s.BorderColor(theme.DangerSolid.Alpha(0.45)),
-				).OnClick(func() {
-					pui.CustomDraft = newCustomDraft(&prov)
-					pui.DeleteConfirm.Set(true)
+			}
+			if prov.Status.Configured {
+				testing := pui.TestingProvider[prov.ID]
+				testLabel := locales.ProviderTest()
+				if testing {
+					testLabel = locales.ProviderTesting()
+				}
+				ui.Button(testLabel).Key("test:" + prov.ID).Disabled(len(prov.Models) == 0 || testing).OnClick(func() {
+					testProviderConnection(st, hub, prov.ID, "", "")
 				})
+			}
+			canLogout := canLogoutProvider(prov)
+			if !prov.Status.Configured && !canLogout && prov.Kind != "custom" {
+				return
+			}
+			loginRunning := pui.Login.Phase == "running" && pui.Login.ProviderID == prov.ID
+			moreMenuButton("pmore:"+prov.ID, func(m *ui.Menu) {
+				if prov.Status.Configured {
+					m.Item(locales.ProviderRefreshModels()).Icon(theme.MenuIcon("rotate-cw")).Disabled(pui.RefreshingModels).OnClick(func() {
+						refreshProviderCatalog(st, hub)
+					})
+				}
+				if canLogout || prov.Kind == "custom" {
+					if prov.Status.Configured {
+						m.Separator()
+					}
+					if canLogout {
+						m.Item(locales.ProviderLogout()).Icon(theme.MenuIcon("log-out")).Danger().Disabled(loginRunning).OnClick(func() {
+							pui.LogoutConfirm.Set(true)
+						})
+					}
+					if prov.Kind == "custom" {
+						m.Item(locales.ProviderDelete()).Icon(theme.MenuIcon("trash-2")).Danger().OnClick(func() {
+							pui.CustomDraft = newCustomDraft(&prov)
+							pui.DeleteConfirm.Set(true)
+						})
+					}
+				}
 			})
-		}
+		})
 	})
 }
 
@@ -223,31 +254,17 @@ func viewProviderConnection(ts *theme.ThemeState, st *State, hub *session.Hub, a
 				})
 			})
 
-			ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center), s.Padding(8, 0, 0, 0)).Children(func() {
+			if !editing && !showKeyInput && (method != "oauth" || prov.Status.Configured) {
+				return
+			}
+			ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
 				ui.Spacer()
-				if canLogoutProvider(prov) {
-					ui.Button(locales.ProviderLogout()).Key("plogout:" + prov.ID).Disabled(loginRunning).Style(
-						s.TextColor(theme.DangerSolid),
-						s.BorderColor(theme.DangerSolid.Alpha(0.45)),
-					).OnClick(func() {
-						pui.LogoutConfirm.Set(true)
-					})
-				}
 				if editing {
 					ui.Button(locales.CommonCancel()).Key("pcancelkey:" + prov.ID).OnClick(func() {
 						pui.EditingKey.Set(false)
 						pui.APIKeyDraft.Set("")
 					})
 				}
-				canTest := prov.Status.Configured && len(prov.Models) > 0
-				testing := pui.TestingProvider[prov.ID]
-				testLabel := locales.ProviderTest()
-				if testing {
-					testLabel = locales.ProviderTesting()
-				}
-				ui.Button(testLabel).Key("test:" + prov.ID).Disabled(!canTest || testing).OnClick(func() {
-					testProviderConnection(st, hub, prov.ID, "", "")
-				})
 				if showKeyInput {
 					saveLbl := locales.ProviderSaveAndConnect()
 					if editing {

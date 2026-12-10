@@ -54,24 +54,25 @@ func viewMcpDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 						s.Radius(999),
 					)
 				}
-				ui.Text(status.Label).Style(
-					s.FontSize(11.5),
-					s.FontWeight(500),
-					s.TextColor(status.BadgeFg),
-					s.Background(status.BadgeBg),
-					s.Padding(2, 8),
-					s.Radius(999),
-				)
+				ui.Dynamic(func() {
+					label, fg, bg := status.Label, status.BadgeFg, status.BadgeBg
+					if status.Kind == "not-probed" && mui.Probing.Get() {
+						label, fg, bg = locales.McpProbing(), theme.Cyan, theme.CyanSubtle
+					}
+					ui.Text(label).Style(
+						s.FontSize(11.5),
+						s.FontWeight(500),
+						s.TextColor(fg),
+						s.Background(bg),
+						s.Padding(2, 8),
+						s.Radius(999),
+					)
+				})
 			})
 		})
 		ui.Row().Style(s.Gap(8), s.Align(s.Center), s.NoShrink(true)).Children(func() {
-			ui.Button(func() string {
-				if mui.Probing.Get() {
-					return locales.McpProbing()
-				}
-				return locales.McpReprobe()
-			}).Key("mcp-reprobe:" + srv.Name).Disabled(mui.Probing.Get).OnClick(func() {
-				probeMcpScope(st, hub)
+			theme.SmallIconButton("rotate-cw", locales.McpReprobe()).Key("mcp-reprobe:" + srv.Name).Disabled(mui.Probing.Get).OnClick(func() {
+				probeMcpScope(st, hub, true)
 			})
 			if srv.Transport == "http" && status.Kind == "connected" {
 				ui.Button(locales.McpLogout()).Key("mcp-logout:" + srv.Name).OnClick(func() {
@@ -79,7 +80,7 @@ func viewMcpDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 				})
 			}
 			en := ui.NewSignal(srv.Enabled)
-			ui.Switch(en, "").Key("mcp-en:" + srv.Name).Label(srv.Name).OnChange(func() {
+			ui.Switch(en, locales.CommonEnabled()).Key("mcp-en:" + srv.Name).OnChange(func() {
 				patchMcp(st, hub, scope, map[string]any{"name": srv.Name, "enabled": en.Peek()}, "")
 			})
 		})
@@ -128,25 +129,13 @@ func viewMcpDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 			theme.StaticIcon("circle-alert", 16, theme.DangerSolid)
 			ui.Text(errMsg).Style(s.Font(ts.MonoFont), s.FontSize(12), s.TextColor(theme.DangerSolid), s.Grow(1))
 			ui.Button(locales.CommonRetry()).Key("mcp-retry:" + srv.Name).Disabled(mui.Probing.Get).OnClick(func() {
-				probeMcpScope(st, hub)
+				probeMcpScope(st, hub, true)
 			})
 		})
 	}
 
-	ui.Row().Style(s.Width(s.Fill), s.Gap(10), s.Align(s.Center)).Children(func() {
+	ui.Row().Children(func() {
 		ui.Segmented(mui.SubTab, locales.McpTabTools(), locales.McpTabConfig()).Key("mcp-subtab:" + srv.Name)
-		ui.Spacer()
-		delLabel := locales.McpDelete()
-		if srv.Override {
-			delLabel = locales.McpRemoveOverride()
-		}
-		ui.Button(delLabel).Key("mcp-del:" + srv.Name).Style(
-			s.TextColor(theme.DangerSolid),
-			s.BorderColor(theme.DangerSolid.Alpha(0.45)),
-		).OnClick(func() {
-			mui.DeleteTarget.Set(srv.Name)
-			mui.DeleteConfirm.Set(true)
-		})
 	})
 
 	ui.DynamicOn(mui.SubTab.Get, func(tab int) {
@@ -249,52 +238,19 @@ func viewMcpToolsTab(ts *theme.ThemeState, st *State, hub *session.Hub, srv gate
 		{"hidden", locales.McpExposureHidden(), locales.McpExposureHiddenDesc()},
 	}
 
-	ui.Column().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
+	ui.Column().Style(s.Width(s.Fill), s.Gap(6)).Children(func() {
 		ui.Text(locales.McpExposureTitle()).Style(s.FontSize(13), s.FontWeight(500), s.TextColor(s.Palette.TextMuted))
-		for rowIdx := 0; rowIdx < len(opts); rowIdx += 2 {
-			ui.Row().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
-				for col := 0; col < 2 && rowIdx+col < len(opts); col++ {
-					o := opts[rowIdx+col]
-					selected := srv.Exposure == o.Value
-					card := ui.ButtonBase().Key("mcp-exp-opt:" + srv.Name + ":" + o.Value).Label(o.Title).Style(
-						s.Grow(1),
-						s.MinWidth(0),
-						s.Padding(10, 12),
-						s.Radius(8),
-						s.BorderWidth(1),
-						s.Cursor(s.CursorPointer),
-						s.Background(func() s.Color {
-							if selected {
-								return theme.SelectedBg
-							}
-							return theme.SurfaceCard
-						}),
-						s.BorderColor(func() s.Color {
-							if selected {
-								return s.Palette.Accent
-							}
-							return s.Palette.Border
-						}),
-						s.Hover(s.Background(theme.HoverBg)),
-					).OnClick(func() {
-						if !selected {
-							patchMcp(st, hub, scope, map[string]any{"name": srv.Name, "exposure": o.Value}, "")
-						}
+		exposure := ui.NewSignal(srv.Exposure)
+		ui.RadioGroup(func() {
+			for _, o := range opts {
+				ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+					ui.Radio(exposure, o.Value, o.Title).Key("mcp-exp-opt:" + srv.Name + ":" + o.Value).OnChange(func() {
+						patchMcp(st, hub, scope, map[string]any{"name": srv.Name, "exposure": exposure.Peek()}, "")
 					})
-					card.Children(func() {
-						ui.Column().Style(s.Width(s.Fill), s.Gap(3)).Children(func() {
-							ui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Align(s.Center)).Children(func() {
-								ui.Text(o.Title).Style(s.FontSize(13), s.FontWeight(600), s.TextColor(s.Palette.Text), s.Grow(1))
-								if selected {
-									theme.StaticIcon("check", 13.5, s.Palette.Accent)
-								}
-							})
-							ui.Text(o.Desc).Style(s.FontSize(11.5), s.TextColor(s.Palette.TextMuted), s.MaxLines(2))
-						})
-					})
-				}
-			})
-		}
+					ui.Text(o.Desc).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.MinWidth(0), s.SingleLine(true))
+				})
+			}
+		}).Label(locales.McpExposureTitle()).Style(s.Gap(8))
 	})
 
 	ui.Column().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
@@ -328,11 +284,15 @@ func viewMcpToolsTab(ts *theme.ThemeState, st *State, hub *session.Hub, srv gate
 			s.Overflow(s.Clip),
 		).Children(func() {
 			if len(probe.Tools) == 0 {
-				emptyText := locales.McpToolsEmpty()
-				if status.Kind == "needs-auth" {
-					emptyText = locales.McpToolsNeedAuth()
-				}
-				ui.Text(emptyText).Style(s.FontSize(12.5), s.TextColor(s.Palette.TextMuted), s.Padding(16))
+				ui.Text(func() string {
+					switch {
+					case status.Kind == "needs-auth":
+						return locales.McpToolsNeedAuth()
+					case status.Kind == "not-probed" && mui.Probing.Get():
+						return locales.McpProbing()
+					}
+					return locales.McpToolsEmpty()
+				}).Style(s.FontSize(12.5), s.TextColor(s.Palette.TextMuted), s.Padding(16))
 				return
 			}
 			ui.Dynamic(func() {

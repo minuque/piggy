@@ -42,6 +42,8 @@ func tabs() []string {
 	}
 }
 
+var tabIcons = []string{"settings", "palette", "cpu", "terminal", "plug", "puzzle", "sparkles", "folder", "bell", "info"}
+
 func isScopedTab(tab int) bool {
 	return tab >= 3 && tab <= 7
 }
@@ -100,17 +102,13 @@ func viewNav(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 			)
 			btn.Children(func() {
 				ui.Row().Style(s.Width(s.Fill), s.Gap(10), s.Align(s.Center)).Children(func() {
-					ui.Box().Style(
-						s.Width(6),
-						s.Height(6),
-						s.Radius(3),
-						s.Background(func() s.Color {
-							if isActive() {
-								return s.Palette.Accent
-							}
-							return s.Palette.TextMuted.Alpha(0.5)
-						}),
-					)
+					ui.Dynamic(func() {
+						col := s.Palette.TextMuted
+						if isActive() {
+							col = s.Palette.Text
+						}
+						theme.StaticIcon(tabIcons[i], 15, col)
+					})
 					ui.Text(lblText).Style(
 						s.FontSize(func() float32 { return ts.FontPx(14) }),
 						s.TextColor(func() s.Color {
@@ -210,7 +208,7 @@ func viewPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 				}
 				if tab == 4 {
 					ui.Column().Key("settings-mcp-pane").Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Padding(16, 20, 16, 20), s.Gap(12)).Children(func() {
-						ui.Box().Style(s.Width(s.Fill), s.NoShrink(true)).Children(func() {
+						ui.Box().Style(s.Width(s.Fill), s.NoShrink(true), s.Padding(0, 0, 12, 0), s.BorderWidth(0, 0, 1, 0), s.BorderColor(theme.BorderSubtle)).Children(func() {
 							viewScopeBar(st, hub, act, 4)
 						})
 						ui.Show(st.Loading, func() {
@@ -321,5 +319,64 @@ func rowWithReset(key, title, desc string, showReset func() bool, onReset func()
 		if control != nil {
 			ui.Row().Style(s.Gap(8), s.Align(s.Center), s.NoShrink(true)).Children(control)
 		}
+	})
+}
+
+func railColumn(key, label string) ui.Element {
+	return ui.Column().Key(key).Label(label).Style(
+		s.Width(220),
+		s.Height(s.Fill),
+		s.Padding(0, 12, 0, 0),
+		s.Gap(6),
+		s.BorderWidth(0, 1, 0, 0),
+		s.BorderColor(theme.BorderSubtle),
+		s.NoShrink(true),
+	)
+}
+
+func railSearchField(sig *ui.Signal[string], placeholder, key string) {
+	ui.SearchField(sig).
+		Placeholder(placeholder).
+		Key(key).
+		Label(placeholder).
+		Style(
+			s.Width(s.Fill),
+			s.MinHeight(30),
+			s.Padding(4, 26, 4, 28),
+			s.Radius(8),
+			s.Background(theme.SurfaceCard),
+			s.FontSize(12.5),
+		)
+}
+
+func railFooter(children func()) {
+	ui.Row().Style(
+		s.Width(s.Fill),
+		s.Padding(6, 0),
+		s.Gap(6),
+		s.Align(s.Center),
+		s.BorderWidth(1, 0, 0, 0),
+		s.BorderColor(theme.BorderSubtle),
+		s.NoShrink(true),
+	).Children(children)
+}
+
+func moreMenuButton(key string, build func(m *ui.Menu)) {
+	btn := ui.ButtonBase().Key(key).Label(locales.WorkspaceMore()).Tooltip(locales.WorkspaceMore()).Style(
+		s.Width(28),
+		s.Height(28),
+		s.Radius(7),
+		s.Justify(s.Center),
+		s.Align(s.Center),
+		s.Cursor(s.CursorPointer),
+		s.NoShrink(true),
+		s.Hover(s.Background(theme.HoverBg)),
+	)
+	btn.Children(func() {
+		theme.StaticIconFor(btn, "ellipsis", 16, s.Palette.TextMuted, s.Palette.Text)
+	})
+	btn.Menu(func(m *ui.Menu) {
+		theme.StyleMenu(m)
+		build(m)
 	})
 }

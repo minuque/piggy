@@ -58,17 +58,15 @@ func viewDefaultModelBar(st *State, hub *session.Hub) {
 	var trigger ui.Element
 	ui.Row().Key("default-model-bar").Style(
 		s.Width(s.Fill),
-		s.Padding(10, 14),
+		s.Padding(0, 0, 12, 0),
 		s.Gap(14),
 		s.Align(s.Center),
-		s.Radius(10),
-		s.Background(theme.SurfaceCard),
-		s.BorderWidth(1),
-		s.BorderColor(s.Palette.Border),
+		s.BorderWidth(0, 0, 1, 0),
+		s.BorderColor(theme.BorderSubtle),
 		s.NoShrink(true),
 	).Children(func() {
 		ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Gap(8), s.Align(s.Center)).Children(func() {
-			ui.Text(locales.DefaultModelTitle()).Style(s.FontSize(12.5), s.FontWeight(500), s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
+			ui.Text(locales.DefaultModelTitle()).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
 			trigger = ui.ButtonBase().Key("default-model").Label(locales.DefaultModelTitle()).Style(
 				s.Grow(1),
 				s.MinWidth(160),
@@ -77,7 +75,7 @@ func viewDefaultModelBar(st *State, hub *session.Hub) {
 				s.Radius(8),
 				s.Gap(7),
 				s.Align(s.Center),
-				s.Background(s.Palette.Surface),
+				s.Background(theme.SurfaceCard),
 				s.BorderWidth(1),
 				s.BorderColor(s.Palette.Border),
 				s.Cursor(s.CursorPointer),
@@ -119,7 +117,7 @@ func viewDefaultModelBar(st *State, hub *session.Hub) {
 				}
 			}
 			ui.Row().Style(s.Gap(8), s.Align(s.Center), s.NoShrink(true)).Children(func() {
-				ui.Text(locales.DefaultThinking()).Style(s.FontSize(12.5), s.FontWeight(500), s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
+				ui.Text(locales.DefaultThinking()).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
 				sel := ui.NewSignal(current.ThinkingLevel)
 				ui.Select(sel, levels).Key("default-thinking").Label(locales.DefaultThinking()).Style(s.Width(120)).OnChange(func() {
 					setDefaultModel(st, hub, map[string]string{"thinkingLevel": sel.Peek()})
@@ -269,33 +267,10 @@ func resolveDefaultModelLabels(providers []gateway.ProviderItem, cur gateway.Def
 
 func viewProviderRail(st *State, hub *session.Hub) {
 	pui := st.ProvidersUI
-	ui.Column().Key("provider-rail").Style(
-		s.Width(220),
-		s.Height(s.Fill),
-		s.Radius(10),
-		s.Background(theme.SurfaceCard),
-		s.BorderWidth(1),
-		s.BorderColor(s.Palette.Border),
-		s.Overflow(s.Clip),
-		s.NoShrink(true),
-	).Children(func() {
-		ui.SearchField(pui.Search).
-			Placeholder(locales.ProviderSearch()).
-			Key("provider-search").
-			Label(locales.ProviderSearch()).
-			Style(
-				s.Width(s.Fill),
-				s.MinHeight(32),
-				s.Padding(6, 26, 6, 28),
-				s.Radius(0),
-				s.BorderWidth(0),
-				s.BorderColor(s.Transparent),
-				s.Background(s.Transparent),
-				s.FontSize(12.5),
-			)
-		ui.Divider()
+	railColumn("provider-rail", locales.SettingsTabProviders()).Children(func() {
+		railSearchField(pui.Search, locales.ProviderSearch(), "provider-search")
 		ui.ScrollView().Key("provider-rail-scroll").Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(func() {
-			ui.Column().Style(s.Width(s.Fill), s.Padding(6), s.Gap(2)).Children(func() {
+			ui.Column().Style(s.Width(s.Fill), s.Padding(2, 0, 6, 0), s.Gap(2)).Children(func() {
 				ui.Dynamic(func() {
 					st.DataRev.Get()
 					query := pui.Search.Get()
@@ -327,8 +302,7 @@ func viewProviderRail(st *State, hub *session.Hub) {
 				})
 			})
 		})
-		ui.Divider()
-		ui.Box().Style(s.Width(s.Fill), s.Padding(6)).Children(func() {
+		railFooter(func() {
 			addBtn := ui.ButtonBase().Key("provider-add").Label(locales.ProviderAdd()).Style(
 				s.Width(s.Fill),
 				s.Padding(7, 10),
@@ -416,16 +390,13 @@ func viewProviderRailRow(st *State, hub *session.Hub, prov gateway.ProviderItem)
 				if enabled != len(prov.Models) {
 					countText = fmt.Sprintf("%d/%d", enabled, len(prov.Models))
 				}
+				countCol := s.Palette.TextMuted
+				if enabled == 0 && len(prov.Models) > 0 {
+					countCol = theme.WarningSolid
+				}
 				ui.Text(countText).Style(
 					s.FontSize(11.5),
-					s.TextColor(s.Palette.TextMuted),
-					s.NoShrink(true),
-				)
-				ui.Box().Style(
-					s.Width(6),
-					s.Height(6),
-					s.Radius(3),
-					s.Background(s.Palette.Success),
+					s.TextColor(countCol),
 					s.NoShrink(true),
 				)
 			}

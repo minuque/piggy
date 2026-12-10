@@ -124,57 +124,10 @@ func viewMcp(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 
 func viewMcpRail(st *State, hub *session.Hub, act Actions) {
 	mui := st.McpUI
-	ui.Column().Key("mcp-rail").Style(
-		s.Width(220),
-		s.Height(s.Fill),
-		s.Radius(10),
-		s.Background(theme.SurfaceCard),
-		s.BorderWidth(1),
-		s.BorderColor(s.Palette.Border),
-		s.Overflow(s.Clip),
-		s.NoShrink(true),
-	).Children(func() {
-		ui.Row().Style(s.Width(s.Fill), s.Padding(8, 10), s.Gap(6), s.Align(s.Center)).Children(func() {
-			ui.Text(locales.McpServers()).Style(s.FontSize(12.5), s.FontWeight(600), s.TextColor(s.Palette.Text), s.Grow(1), s.SingleLine(true))
-			ui.Dynamic(func() {
-				st.DataRev.Get()
-				if st.Mcp.File != "" && act.OpenPath != nil {
-					filePath := st.Mcp.File
-					openBtn := ui.ButtonBase().Key("mcp-open-file").Label(locales.CommonOpenFile()).Tooltip(filePath).Style(
-						s.Width(24),
-						s.Height(24),
-						s.Radius(6),
-						s.Justify(s.Center),
-						s.Align(s.Center),
-						s.Cursor(s.CursorPointer),
-						s.Hover(s.Background(theme.HoverBg)),
-					).OnClick(func() {
-						act.OpenPath(filePath)
-					})
-					openBtn.Children(func() {
-						theme.StaticIcon("file-code", 13.5, s.Palette.TextMuted)
-					})
-				}
-			})
-		})
-		ui.Divider()
-		ui.SearchField(mui.Search).
-			Placeholder(locales.McpSearch()).
-			Key("mcp-search").
-			Label(locales.McpSearch()).
-			Style(
-				s.Width(s.Fill),
-				s.MinHeight(32),
-				s.Padding(6, 26, 6, 28),
-				s.Radius(0),
-				s.BorderWidth(0),
-				s.BorderColor(s.Transparent),
-				s.Background(s.Transparent),
-				s.FontSize(12.5),
-			)
-		ui.Divider()
+	railColumn("mcp-rail", locales.McpServers()).Children(func() {
+		railSearchField(mui.Search, locales.McpSearch(), "mcp-search")
 		ui.ScrollView().Key("mcp-rail-scroll").Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(func() {
-			ui.Column().Style(s.Width(s.Fill), s.Padding(6), s.Gap(2)).Children(func() {
+			ui.Column().Style(s.Width(s.Fill), s.Padding(2, 0, 6, 0), s.Gap(2)).Children(func() {
 				ui.Dynamic(func() {
 					st.DataRev.Get()
 					q := strings.ToLower(strings.TrimSpace(mui.Search.Get()))
@@ -215,8 +168,7 @@ func viewMcpRail(st *State, hub *session.Hub, act Actions) {
 				})
 			})
 		})
-		ui.Divider()
-		ui.Row().Style(s.Width(s.Fill), s.Padding(6), s.Gap(6), s.Align(s.Center)).Children(func() {
+		railFooter(func() {
 			addBtn := ui.ButtonBase().Key("mcp-add").Label(locales.McpAdd()).Style(
 				s.Grow(1),
 				s.Padding(6, 8),
@@ -242,7 +194,7 @@ func viewMcpRail(st *State, hub *session.Hub, act Actions) {
 				theme.StaticIcon("plus", 13, s.Palette.Text)
 				ui.Text(locales.McpAdd()).Style(s.FontSize(12.5), s.FontWeight(500), s.TextColor(s.Palette.Text))
 			})
-			probeBtn := ui.ButtonBase().Key("mcp-probe-all").Label(locales.McpProbeAll()).Disabled(mui.Probing.Get).Style(
+			probeBtn := ui.ButtonBase().Key("mcp-probe-all").Label(locales.McpProbeAll()).Tooltip(locales.McpProbeAll()).Disabled(mui.Probing.Get).Style(
 				s.Padding(6, 8),
 				s.Radius(6),
 				s.Gap(5),
@@ -252,7 +204,7 @@ func viewMcpRail(st *State, hub *session.Hub, act Actions) {
 				s.Hover(s.Background(theme.HoverBg)),
 				s.NoShrink(true),
 			).OnClick(func() {
-				probeMcpScope(st, hub)
+				probeMcpScope(st, hub, true)
 			})
 			probeBtn.Children(func() {
 				theme.StaticIcon("rotate-cw", 12.5, s.Palette.TextMuted)
@@ -263,8 +215,41 @@ func viewMcpRail(st *State, hub *session.Hub, act Actions) {
 					return locales.McpProbe()
 				}).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 			})
+			ui.Dynamic(func() {
+				st.DataRev.Get()
+				if st.Mcp.File == "" || act.OpenPath == nil {
+					return
+				}
+				filePath := st.Mcp.File
+				openBtn := ui.ButtonBase().Key("mcp-open-file").Label(locales.CommonOpenFile()).Tooltip(filePath).Style(
+					s.Width(26),
+					s.Height(26),
+					s.Radius(6),
+					s.Justify(s.Center),
+					s.Align(s.Center),
+					s.Cursor(s.CursorPointer),
+					s.NoShrink(true),
+					s.Hover(s.Background(theme.HoverBg)),
+				).OnClick(func() {
+					act.OpenPath(filePath)
+				})
+				openBtn.Children(func() {
+					theme.StaticIconFor(openBtn, "file-code", 13.5, s.Palette.TextMuted, s.Palette.Text)
+				})
+			})
 		})
 	})
+}
+
+func mcpNeedsProbe(st *State) bool {
+	for _, list := range [][]gateway.McpServerItem{st.Mcp.Servers, st.Mcp.Inherited} {
+		for _, srv := range list {
+			if srv.Enabled && resolveMcpStatus(srv, st.McpProbes[srv.Name]).Kind == "not-probed" {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func mcpRailHeader(title string, spaced bool) {
@@ -314,7 +299,12 @@ func viewMcpRailRow(st *State, hub *session.Hub, srv gateway.McpServerItem, kind
 				s.Width(7),
 				s.Height(7),
 				s.Radius(4),
-				s.Background(status.DotCol),
+				s.Background(func() s.Color {
+					if status.Kind == "not-probed" && mui.Probing.Get() {
+						return theme.Cyan
+					}
+					return status.DotCol
+				}),
 				s.NoShrink(true),
 			)
 			ui.Text(srv.Name).Style(
