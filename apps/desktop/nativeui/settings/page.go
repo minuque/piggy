@@ -53,8 +53,8 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	ui.DialogBase(st.Open, func(backdrop, panel ui.Element) {
 		backdrop.Style(s.Background(s.RGBA(0, 0, 0, 0.5)))
 		panel.Style(
-			s.Width(1120),
-			s.Height(760),
+			s.Width(1200),
+			s.Height(800),
 			s.MaxWidth(s.Percent(94)),
 			s.MaxHeight(s.Percent(90)),
 			s.Radius(14),
