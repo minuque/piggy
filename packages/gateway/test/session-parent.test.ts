@@ -36,11 +36,51 @@ describe("会话列表里的分叉关系", () => {
     await writeFile(parentPath, `${header("parent", cwd, "2026-11-28T02:25:41.610Z")}\n`)
     await writeFile(childPath, `${header("child", cwd, "2026-11-28T04:06:47.938Z", parentPath)}\n`)
 
-    const host = new PiHostService({ sessionDir: dir, agentDir: join(root, "agent") })
+    const host = new PiHostService({
+      sessionDir: dir,
+      agentDir: join(root, "agent"),
+    })
     const sessions = await host.listSessions()
 
     expect(sessions.find((item) => item.id === "child")?.parentSessionId).toBe("parent")
     expect(sessions.find((item) => item.id === "parent")).not.toHaveProperty("parentSessionId")
+    await host.dispose()
+  })
+
+  it("subagent 子会话带上标记和父会话 id", async () => {
+    root = await mkdtemp(join(tmpdir(), "piggy-subagent-"))
+    const dir = join(root, "sessions")
+    const cwd = join(root, "w")
+    await mkdir(dir, { recursive: true })
+    await mkdir(cwd, { recursive: true })
+
+    const parentPath = join(dir, "2026-11-28T02-25-41-610Z_parent.jsonl")
+    const childPath = join(dir, "2026-11-28T04-06-47-938Z_scout.jsonl")
+    const marker = JSON.stringify({
+      type: "custom",
+      id: "m1",
+      parentId: null,
+      timestamp: "2026-11-28T04:06:48.000Z",
+      customType: "piggy.subagent",
+      data: { agent: "scout" },
+    })
+    await writeFile(parentPath, `${header("parent", cwd, "2026-11-28T02:25:41.610Z")}\n`)
+    await writeFile(
+      childPath,
+      `${header("scout", cwd, "2026-11-28T04:06:47.938Z", parentPath)}\n${marker}\n`,
+    )
+
+    const host = new PiHostService({
+      sessionDir: dir,
+      agentDir: join(root, "agent"),
+    })
+    const sessions = await host.listSessions()
+
+    expect(sessions.find((item) => item.id === "scout")).toMatchObject({
+      subagent: true,
+      parentSessionId: "parent",
+    })
+    expect(sessions.find((item) => item.id === "parent")).not.toHaveProperty("subagent")
     await host.dispose()
   })
 })

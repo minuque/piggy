@@ -34,7 +34,7 @@ func sortSessionMetadata(list []gateway.SessionMetadata) {
 }
 
 func (h *Hub) upsertSessionFromSnapshot(snap gateway.SessionSnapshot) {
-	if snap.ID == "" {
+	if snap.ID == "" || h.IsSubagent(snap.ID) {
 		return
 	}
 	for i := range h.Sessions {
@@ -66,7 +66,14 @@ func (h *Hub) upsertSessionFromSnapshot(snap gateway.SessionSnapshot) {
 }
 
 func (h *Hub) ApplyServerSnapshot(snap gateway.ServerSnapshot) {
-	h.Sessions = slices.Clone(snap.Sessions)
+	h.Sessions, h.Subagents = nil, nil
+	for _, s := range snap.Sessions {
+		if s.Subagent {
+			h.Subagents = append(h.Subagents, s)
+		} else {
+			h.Sessions = append(h.Sessions, s)
+		}
+	}
 	if h.ActiveSessionID != "" && h.Transcript != nil && h.Transcript.Snapshot.ID == h.ActiveSessionID {
 		if b := h.PeekBucket(h.ActiveSessionID); b != nil && b.Attached {
 			h.upsertSessionFromSnapshot(h.Transcript.Snapshot)

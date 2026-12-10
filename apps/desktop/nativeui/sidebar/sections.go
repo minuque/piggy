@@ -26,6 +26,9 @@ type RowItem struct {
 	Draft          bool
 	IsFork         bool
 	HasChildren    bool
+	ChildKind      string
+	ChildID        string
+	ParentID       string
 	Indent         int
 	HasNextSibling bool
 	StartedAt      int64
@@ -37,6 +40,11 @@ func (r RowItem) Key() string {
 		return "hdr:" + r.Cwd + ":" + r.Label
 	case "more":
 		return "more:" + r.Cwd + ":" + r.Label
+	case "child":
+		if r.ChildKind == ChildSubagent {
+			return r.Session.ID
+		}
+		return r.ChildKind + ":" + r.ChildID
 	default:
 		return r.Session.ID
 	}
@@ -116,7 +124,7 @@ func makeSessionRow(hub *session.Hub, sess gateway.SessionMetadata, isPinned boo
 	}
 }
 
-func orderFolderWithForks(hub *session.Hub, group []gateway.SessionMetadata, folded []string) []RowItem {
+func (s *State) orderFolderWithForks(hub *session.Hub, group []gateway.SessionMetadata) []RowItem {
 	inFolder := make(map[string]gateway.SessionMetadata, len(group))
 	for _, sess := range group {
 		inFolder[sess.ID] = sess
@@ -149,17 +157,23 @@ func orderFolderWithForks(hub *session.Hub, group []gateway.SessionMetadata, fol
 	out := make([]RowItem, 0, len(group))
 	for _, root := range roots {
 		kids := childrenByRoot[root.ID]
+		extra := s.childRows(hub, root.ID)
 		r := makeSessionRow(hub, root, false)
-		r.HasChildren = len(kids) > 0
+		r.HasChildren = len(kids)+len(extra) > 0
 		out = append(out, r)
-		if r.HasChildren && slices.Contains(folded, root.ID) {
+		if !r.HasChildren || s.folded(root.ID, hub) {
 			continue
+		}
+		last := len(extra) + len(kids) - 1
+		for i, c := range extra {
+			c.HasNextSibling = i < last
+			out = append(out, c)
 		}
 		for i, ch := range kids {
 			r := makeSessionRow(hub, ch, false)
 			r.Indent = 1
 			r.IsFork = true
-			r.HasNextSibling = i < len(kids)-1
+			r.HasNextSibling = len(extra)+i < last
 			out = append(out, r)
 		}
 	}
@@ -315,7 +329,7 @@ func (s *State) buildFolderRows(hub *session.Hub, pinned, active []gateway.Sessi
 	})
 
 	for _, name := range projects {
-		ordered := orderFolderWithForks(hub, byProject[name], s.Folded)
+		ordered := s.orderFolderWithForks(hub, byProject[name])
 		collapsed := s.IsCollapsed(name)
 		cwd := projectCwd[name]
 		nextRows = append(nextRows, RowItem{
@@ -331,16 +345,26 @@ func (s *State) buildFolderRows(hub *session.Hub, pinned, active []gateway.Sessi
 		if collapsed {
 			continue
 		}
-		if s.ExpandedFolders[name] || len(ordered) <= folderPreviewLimit {
+		cut := previewCut(ordered)
+		if s.ExpandedFolders[name] || cut == len(ordered) {
 			nextRows = append(nextRows, ordered...)
 			continue
 		}
-		visible := ordered[:folderPreviewLimit]
-		tail := ordered[folderPreviewLimit:]
-		hiddenCount := len(tail)
+		visible := ordered[:cut]
+		tail := ordered[cut:]
+		hiddenCount := 0
 		for _, r := range tail {
-			if r.Session.ID == hub.ActiveSessionID {
-				visible = append(slices.Clone(visible), r)
+			if r.Kind != "child" {
+				hiddenCount++
+			}
+		}
+		for i, r := range tail {
+			if r.Kind == "session" && r.Session.ID == hub.ActiveSessionID {
+				end := i + 1
+				for end < len(tail) && tail[end].Kind == "child" {
+					end++
+				}
+				visible = append(slices.Clone(visible), tail[i:end]...)
 				hiddenCount--
 				break
 			}
@@ -356,6 +380,20 @@ func (s *State) buildFolderRows(hub *session.Hub, pinned, active []gateway.Sessi
 		}
 	}
 	return nextRows
+}
+
+func previewCut(rows []RowItem) int {
+	n := 0
+	for i, r := range rows {
+		if r.Kind == "child" {
+			continue
+		}
+		if n == folderPreviewLimit {
+			return i
+		}
+		n++
+	}
+	return len(rows)
 }
 
 func ProjectFilterOptions(hub *session.Hub, workspaces []string) []string {

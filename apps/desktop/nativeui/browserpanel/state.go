@@ -255,6 +255,28 @@ func (s *State) ActiveTab() *Tab {
 	return nil
 }
 
+type TabRef struct {
+	ID    string
+	Title string
+}
+
+func (s *State) TabsOf(sessionID string) []TabRef {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := make([]TabRef, 0, len(s.tabs[sessionID]))
+	for _, t := range s.tabs[sessionID] {
+		if t.Staged {
+			continue
+		}
+		title := t.Title
+		if title == "" {
+			title = displayAddress(t.URL)
+		}
+		out = append(out, TabRef{ID: t.ID, Title: title})
+	}
+	return out
+}
+
 func (s *State) TabCount(sessionID string) int {
 	_ = s.Rev.Get()
 	s.mu.Lock()

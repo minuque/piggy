@@ -45,6 +45,7 @@ type SessionMetadata struct {
 	SessionName     string `json:"sessionName,omitempty"`
 	Cwd             string `json:"cwd,omitempty"`
 	AwaitingAnswer  bool   `json:"awaitingAnswer,omitempty"`
+	Subagent        bool   `json:"subagent,omitempty"`
 }
 
 type SessionCard struct {

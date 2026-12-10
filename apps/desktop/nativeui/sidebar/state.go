@@ -29,6 +29,7 @@ type persistedState struct {
 	Width      float32  `json:"width,omitempty"`
 	Collapsed  []string `json:"collapsed,omitempty"`
 	Folded     []string `json:"foldedSessions,omitempty"`
+	Unfolded   []string `json:"unfoldedSessions,omitempty"`
 	Workspaces []string `json:"workspaces,omitempty"`
 }
 
@@ -43,6 +44,8 @@ type State struct {
 	PinnedIDs         []string
 	Collapsed         []string
 	Folded            []string
+	Unfolded          []string
+	ChildrenOf        func(sessionID string) []Child
 	Workspaces        []string
 	ExpandedFolders   map[string]bool
 	ScopeFilter       map[string]bool
@@ -152,6 +155,7 @@ func (s *State) LoadPersisted() {
 	s.PinnedIDs = slices.Clone(st.PinnedIDs)
 	s.Collapsed = slices.Clone(st.Collapsed)
 	s.Folded = slices.Clone(st.Folded)
+	s.Unfolded = slices.Clone(st.Unfolded)
 	s.Workspaces = session.UniqueCleanPaths(st.Workspaces)
 	if st.Width >= MinWidth && st.Width <= MaxWidth {
 		s.Width.Set(st.Width)
@@ -169,6 +173,7 @@ func (s *State) SavePersisted() {
 		Width:      s.Width.Peek(),
 		Collapsed:  s.Collapsed,
 		Folded:     s.Folded,
+		Unfolded:   s.Unfolded,
 		Workspaces: s.Workspaces,
 	})
 	if err != nil {
@@ -278,8 +283,11 @@ func (s *State) ToggleCollapsed(project string, hub *session.Hub) {
 }
 
 func (s *State) ToggleFolded(id string, hub *session.Hub) {
-	if idx := slices.Index(s.Folded, id); idx >= 0 {
-		s.Folded = slices.Delete(s.Folded, idx, idx+1)
+	folded := s.folded(id, hub)
+	s.Folded = slices.DeleteFunc(s.Folded, func(v string) bool { return v == id })
+	s.Unfolded = slices.DeleteFunc(s.Unfolded, func(v string) bool { return v == id })
+	if folded {
+		s.Unfolded = append(s.Unfolded, id)
 	} else {
 		s.Folded = append(s.Folded, id)
 	}
@@ -288,9 +296,34 @@ func (s *State) ToggleFolded(id string, hub *session.Hub) {
 	s.Rebuild(hub)
 }
 
-func (s *State) IsFolded(id string) bool {
+func (s *State) IsFolded(id string, hub *session.Hub) bool {
 	s.FoldedRev.Get()
-	return slices.Contains(s.Folded, id)
+	s.SessionsRev.Get()
+	return s.folded(id, hub)
+}
+
+func (s *State) folded(id string, hub *session.Hub) bool {
+	if slices.Contains(s.Folded, id) {
+		return true
+	}
+	if slices.Contains(s.Unfolded, id) {
+		return false
+	}
+	cur := hub.ActiveSessionID
+	for range 16 {
+		if cur == "" {
+			return true
+		}
+		if cur == id {
+			return false
+		}
+		sess, ok := hub.SessionByID(cur)
+		if !ok {
+			return true
+		}
+		cur = sess.ParentSessionID
+	}
+	return true
 }
 
 func (s *State) ExpandFolder(project string, hub *session.Hub) {

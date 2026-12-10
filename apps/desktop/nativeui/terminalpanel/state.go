@@ -520,6 +520,21 @@ func (s *State) ActivePane() *Pane {
 	return nil
 }
 
+type PaneRef struct {
+	ID    string
+	Title string
+}
+
+func (s *State) PanesOf(sessionID string) []PaneRef {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := make([]PaneRef, 0, len(s.panes[sessionID]))
+	for _, p := range s.panes[sessionID] {
+		out = append(out, PaneRef{ID: p.ID, Title: p.Title})
+	}
+	return out
+}
+
 func (s *State) RunningCount(sessionID string) int {
 	_ = s.Rev.Get()
 	s.mu.Lock()

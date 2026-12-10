@@ -196,6 +196,9 @@ func composerPlaceholder(st *State) string {
 	if st.StreamingSig.Get() {
 		return locales.ComposerPlaceholderRunning()
 	}
+	if st.ReadOnlySig.Get() {
+		return locales.ComposerPlaceholderSubagent()
+	}
 	if st.DisabledSig.Get() {
 		return locales.ComposerPlaceholderNoSession()
 	}

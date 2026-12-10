@@ -44,6 +44,7 @@ type Hub struct {
 	Keybindings       gateway.KeybindingsView
 
 	Sessions        []gateway.SessionMetadata
+	Subagents       []gateway.SessionMetadata
 	Drafts          map[string]gateway.SessionMetadata
 	Finished        map[string]string
 	Cards           map[string]gateway.SessionCard

@@ -83,6 +83,7 @@ func (w *Workbench) sidebarActions() sidebar.Actions {
 		ExportSession: w.exportSession,
 		Update:        w.sidebarUpdate,
 		ApplyUpdate:   w.applyUpdate,
+		OpenChild:     w.openSessionChild,
 	}
 }
 

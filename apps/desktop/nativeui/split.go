@@ -9,6 +9,7 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/browserpanel"
 	"github.com/minuque/piggy/apps/desktop/nativeui/composer"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/sidebar"
 	"github.com/minuque/piggy/apps/desktop/nativeui/terminalpanel"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 	"github.com/minuque/piggy/apps/desktop/nativeui/transcript"
@@ -62,6 +63,61 @@ func (w *Workbench) initHostPanels() {
 				w.composer.AppendTerminalReference(w.hub, sessionID, termID, title, text)
 			}
 		},
+	}
+	w.sidebar.ChildrenOf = w.sessionChildren
+}
+
+func (w *Workbench) sessionChildren(sessionID string) []sidebar.Child {
+	var out []sidebar.Child
+	if w.terminal != nil {
+		for _, p := range w.terminal.PanesOf(sessionID) {
+			out = append(out, sidebar.Child{Kind: sidebar.ChildTerminal, ID: p.ID, Label: p.Title})
+		}
+	}
+	if w.browser != nil {
+		for _, t := range w.browser.TabsOf(sessionID) {
+			out = append(out, sidebar.Child{Kind: sidebar.ChildBrowser, ID: t.ID, Label: t.Title})
+		}
+	}
+	return out
+}
+
+func (w *Workbench) sessionChildrenKey() string {
+	if w.terminal != nil {
+		w.terminal.Rev.Get()
+	}
+	if w.browser != nil {
+		w.browser.Rev.Get()
+	}
+	var b strings.Builder
+	for _, s := range w.hub.AllSessions() {
+		for _, c := range w.sessionChildren(s.ID) {
+			b.WriteString(s.ID + "\x00" + c.Kind + "\x00" + c.ID + "\x00" + c.Label + "\n")
+		}
+	}
+	return b.String()
+}
+
+func (w *Workbench) openSessionChild(sessionID, kind, id string) {
+	w.hub.SelectSession(sessionID)
+	switch kind {
+	case sidebar.ChildTerminal:
+		if w.terminal == nil {
+			return
+		}
+		w.closeBrowserPanel()
+		w.terminal.SelectTab(sessionID, id)
+		cwd := w.hub.DefaultCwd
+		if sess, ok := w.hub.SessionByID(sessionID); ok && sess.Cwd != "" {
+			cwd = sess.Cwd
+		}
+		w.terminal.EnsureOpen(sessionID, cwd)
+	case sidebar.ChildBrowser:
+		if w.browser == nil {
+			return
+		}
+		w.browser.SelectTab(sessionID, id)
+		w.browser.EnsureOpen(sessionID)
 	}
 }
 

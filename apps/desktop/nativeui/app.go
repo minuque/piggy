@@ -446,6 +446,9 @@ func (w *Workbench) viewFrame() {
 	c := ui.Current()
 	sb := w.sidebar
 	bar := c.TitleBar()
+	ui.Watch(w.sessionChildrenKey, func(_, _ string) {
+		sb.Rebuild(w.hub)
+	})
 
 	slotAnim := ui.AnimateTo(func() float32 {
 		if sb.Open.Get() {

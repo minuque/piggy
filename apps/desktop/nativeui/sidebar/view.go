@@ -22,6 +22,7 @@ type Actions struct {
 	ExportSession       func(id, format string)
 	Update              func() UpdateInfo
 	ApplyUpdate         func()
+	OpenChild           func(sessionID, kind, id string)
 }
 
 func projectIconSpec(hub *session.Hub, cwd string) theme.ProjectIconSpec {
@@ -205,6 +206,8 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 						viewGroupHeader(ts, st, hub, act, row)
 					case "more":
 						viewMoreRow(st, hub, row)
+					case "child":
+						viewChildRow(ts, st, row)
 					default:
 						if mode == "inbox" {
 							viewInboxSessionCard(ts, st, hub, act, row)
@@ -236,6 +239,18 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 					Key("session-list").
 					OnChange(func() {
 						id := st.SelectedKey.Peek()
+						if kind, childID, ok := strings.Cut(id, ":"); ok && (kind == ChildTerminal || kind == ChildBrowser) {
+							for _, r := range st.Rows {
+								if r.Kind == "child" && r.ChildKind == kind && r.ChildID == childID {
+									if act.OpenChild != nil {
+										act.OpenChild(r.ParentID, kind, childID)
+									}
+									break
+								}
+							}
+							st.SelectedKey.Set(hub.ActiveSessionID)
+							return
+						}
 						if id != "" && !strings.HasPrefix(id, "hdr:") && !strings.HasPrefix(id, "more:") {
 							hub.SelectSession(id)
 						}

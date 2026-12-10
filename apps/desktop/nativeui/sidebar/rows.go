@@ -274,24 +274,7 @@ func viewFolderSessionRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 				p.StrokeDashed(r, theme.WarningSolid.Alpha(0.42), 8, 1)
 			}
 			if item.Indent > 0 {
-				col := style.Palette.TextMuted.Alpha(0.4)
-				x := r.X + 14.5
-				midY := r.Y + r.H/2
-				rad := float32(5)
-				var curve ui.Path
-				curve.Cap(ui.RoundCap).Join(ui.RoundJoin)
-				curve.MoveTo(x, r.Y-3)
-				curve.LineTo(x, midY-rad)
-				curve.QuadTo(x, midY, x+rad, midY)
-				curve.LineTo(x+8.5, midY)
-				p.StrokePath(&curve, 1, col)
-				if item.HasNextSibling {
-					var cont ui.Path
-					cont.Cap(ui.RoundCap)
-					cont.MoveTo(x, midY-rad)
-					cont.LineTo(x, r.Y+r.H)
-					p.StrokePath(&cont, 1, col)
-				}
+				drawTreeBranch(p, r, item.HasNextSibling)
 			}
 		})
 	}
@@ -300,7 +283,7 @@ func viewFolderSessionRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 	row.Children(func() {
 		if item.HasChildren {
 			fold := ui.ButtonBase().Key("fold:"+s.ID).Label(func() string {
-				if st.IsFolded(s.ID) {
+				if st.IsFolded(s.ID, hub) {
 					return locales.CommonExpand()
 				}
 				return locales.CommonCollapse()
@@ -319,7 +302,7 @@ func viewFolderSessionRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 				theme.StaticIconFor(fold, "chevron-right", 13, style.Palette.TextMuted, style.Palette.Text).Style(
 					ui.Animate(shelfChevronTx),
 					style.Dynamic(func() style.Attr {
-						if st.IsFolded(s.ID) {
+						if st.IsFolded(s.ID, hub) {
 							return style.Rotate(0)
 						}
 						return style.Rotate(90)
@@ -478,9 +461,12 @@ func viewInboxSessionCard(ts *theme.ThemeState, st *State, hub *session.Hub, act
 				}),
 			)
 			fadeTrailing(bg, rightInset, 0, func() {
-				if item.IsFork {
-					theme.StaticIcon("git-fork", 12, style.Palette.TextMuted)
-				}
+				ui.Row().Style(style.Gap(2), style.Align(style.Center), style.NoShrink(true)).Children(func() {
+					if item.IsFork {
+						theme.StaticIcon("git-fork", 12, style.Palette.TextMuted)
+					}
+					viewInboxBadges(st, hub, act, s.ID)
+				})
 			})
 		})
 	})

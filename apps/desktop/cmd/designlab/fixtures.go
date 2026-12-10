@@ -316,6 +316,19 @@ func childSession() *labSession {
 		},
 	}
 	s.meta.ParentSessionID = "s-tasks"
+	s.meta.Subagent = true
+	return s
+}
+
+func forkSession() *labSession {
+	s := &labSession{
+		meta: meta("s-fork", "分叉：换个思路并行检查", labCwdMain, 5),
+		history: []gateway.TranscriptItem{
+			userAt("fk-u1", ts(64), "换成串行检查再试一次"),
+			assistantAt("fk-a1", ts(65), text("串行检查完成，三个包都通过。")),
+		},
+	}
+	s.meta.ParentSessionID = "s-tasks"
 	return s
 }
 
@@ -461,6 +474,7 @@ func fullWorld() labWorld {
 			compactingSession(),
 			tasksSession(),
 			childSession(),
+			forkSession(),
 			extensionSession(),
 			errorSession(),
 			historyFailedSession(),

@@ -562,6 +562,30 @@ func (msgs Messages) SidebarExpand() string {
 	return Catalog.Format(msgs.locale, "sidebarExpand", nil)
 }
 
+// SidebarSubagents says "Subagents"
+// in the language the app shows.
+func SidebarSubagents() string {
+	return i18n.Say(func(l string) string { return In(l).SidebarSubagents() })
+}
+
+// SidebarSubagents says "Subagents"
+// in the language of msgs.
+func (msgs Messages) SidebarSubagents() string {
+	return Catalog.Format(msgs.locale, "sidebarSubagents", nil)
+}
+
+// SidebarForks says "Forks"
+// in the language the app shows.
+func SidebarForks() string {
+	return i18n.Say(func(l string) string { return In(l).SidebarForks() })
+}
+
+// SidebarForks says "Forks"
+// in the language of msgs.
+func (msgs Messages) SidebarForks() string {
+	return Catalog.Format(msgs.locale, "sidebarForks", nil)
+}
+
 // SidebarLabel says "Sidebar"
 // in the language the app shows.
 func SidebarLabel() string {
@@ -956,6 +980,18 @@ func ComposerPlaceholderNoSession() string {
 // in the language of msgs.
 func (msgs Messages) ComposerPlaceholderNoSession() string {
 	return Catalog.Format(msgs.locale, "composerPlaceholderNoSession", nil)
+}
+
+// ComposerPlaceholderSubagent says "Subagent transcripts are read-only"
+// in the language the app shows.
+func ComposerPlaceholderSubagent() string {
+	return i18n.Say(func(l string) string { return In(l).ComposerPlaceholderSubagent() })
+}
+
+// ComposerPlaceholderSubagent says "Subagent transcripts are read-only"
+// in the language of msgs.
+func (msgs Messages) ComposerPlaceholderSubagent() string {
+	return Catalog.Format(msgs.locale, "composerPlaceholderSubagent", nil)
 }
 
 // ComposerPlaceholder says "Type a message. / for commands, @ to mention files…"

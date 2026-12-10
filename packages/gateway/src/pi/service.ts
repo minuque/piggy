@@ -146,23 +146,22 @@ export class PiHostService implements SessionService {
   async listSessions(): Promise<SessionMetadata[]> {
     const infos = await this.refreshSessionPaths()
     const idByPath = new Map(infos.map((info) => [canonicalizePath(info.path), info.id]))
-    return infos
-      .flatMap((info) => (info.subagent ? [] : [info]))
-      .map((info) => {
-        const sessionName = sessionListName(info)
-        const parentId = info.parentSessionPath
-          ? idByPath.get(canonicalizePath(info.parentSessionPath))
-          : undefined
-        return {
-          id: info.id,
-          createdAt: info.created.getTime(),
-          ...(info.modified ? { updatedAt: info.modified.getTime() } : {}),
-          ...(sessionName ? { sessionName } : {}),
-          ...(info.cwd ? { cwd: canonicalizePath(info.cwd) } : {}),
-          ...(parentId ? { parentSessionId: parentId } : {}),
-          ...(info.awaitingAnswer ? { awaitingAnswer: true } : {}),
-        }
-      })
+    return infos.map((info) => {
+      const sessionName = sessionListName(info)
+      const parentId = info.parentSessionPath
+        ? idByPath.get(canonicalizePath(info.parentSessionPath))
+        : undefined
+      return {
+        id: info.id,
+        createdAt: info.created.getTime(),
+        ...(info.modified ? { updatedAt: info.modified.getTime() } : {}),
+        ...(sessionName ? { sessionName } : {}),
+        ...(info.cwd ? { cwd: canonicalizePath(info.cwd) } : {}),
+        ...(parentId ? { parentSessionId: parentId } : {}),
+        ...(info.awaitingAnswer ? { awaitingAnswer: true } : {}),
+        ...(info.subagent ? { subagent: true } : {}),
+      }
+    })
   }
 
   async listSessionCards(): Promise<SessionCard[]> {
@@ -279,7 +278,11 @@ export class PiHostService implements SessionService {
   async workspaceCommands(
     cwd: string,
     sessionId?: string,
-  ): Promise<{ ready: boolean; skills: ComposerCommand[]; prompts: ComposerCommand[] }> {
+  ): Promise<{
+    ready: boolean
+    skills: ComposerCommand[]
+    prompts: ComposerCommand[]
+  }> {
     if (this.options.createSession) return { ready: true, skills: [], prompts: [] }
     const key = canonicalizePath(cwd)
     const live = sessionId ? this.activeSessions.get(sessionId) : undefined
@@ -294,9 +297,10 @@ export class PiHostService implements SessionService {
 
     return {
       ready: true,
-      skills: slot.loader
-        .getSkills()
-        .skills.map((skill) => ({ name: skill.name, description: skill.description })),
+      skills: slot.loader.getSkills().skills.map((skill) => ({
+        name: skill.name,
+        description: skill.description,
+      })),
       prompts: selectComposerPrompts(
         slot.loader.getPrompts().prompts.map((prompt) => ({
           name: prompt.name,
@@ -311,7 +315,9 @@ export class PiHostService implements SessionService {
   async createSession(options: CreateSessionOptions): Promise<SessionRuntime> {
     const runtime = await this.runtime()
     const cwd = canonicalizePath(options.cwd ?? this.options.cwd ?? process.cwd())
-    const manager = SessionManager.create(cwd, this.options.sessionDir, { id: options.id })
+    const manager = SessionManager.create(cwd, this.options.sessionDir, {
+      id: options.id,
+    })
 
     if (options.name) manager.appendSessionInfo(options.name)
     const path = manager.getSessionFile()
@@ -321,7 +327,9 @@ export class PiHostService implements SessionService {
 
     // 外部：Pi 仅在出现助手消息后写文件，也没有 ensurePersisted API；这里立即落盘 header 保证 id 持久化，再回读校验
     await mkdir(dirname(path), { recursive: true })
-    await writeFile(path, serializeEntries(header, manager.getEntries()), { flag: "wx" })
+    await writeFile(path, serializeEntries(header, manager.getEntries()), {
+      flag: "wx",
+    })
 
     if (SessionManager.open(path).getHeader()?.id !== options.id) {
       await rm(path, { force: true })
@@ -392,7 +400,10 @@ export class PiHostService implements SessionService {
 
     if (!path) throw new SessionNotFoundError(`Session ${sessionId} not found`)
     await rm(path, { force: true })
-    await rm(join(defaultTaskLogRoot(), sessionId), { recursive: true, force: true })
+    await rm(join(defaultTaskLogRoot(), sessionId), {
+      recursive: true,
+      force: true,
+    })
     this.sessionPaths.delete(sessionId)
     this.sessionsCache = undefined
     this.catalogChanged()
