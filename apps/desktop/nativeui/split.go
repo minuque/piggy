@@ -6,7 +6,6 @@ import (
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/board"
 	"github.com/minuque/piggy/apps/desktop/nativeui/browserpanel"
 	"github.com/minuque/piggy/apps/desktop/nativeui/composer"
@@ -14,7 +13,6 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/terminalpanel"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 	"github.com/minuque/piggy/apps/desktop/nativeui/transcript"
-	"github.com/minuque/piggy/apps/desktop/nativeui/workspace"
 )
 
 func (w *Workbench) initHostPanels() {
@@ -29,6 +27,7 @@ func (w *Workbench) initHostPanels() {
 		OnHostEvent:    sendEvent,
 		OnOpenExternal: w.openExternal,
 		OnCiteElement: func(sessionID, tabID, pageURL, selector, summary string) {
+			w.browser.Open.Set(false)
 			if w.workspace != nil {
 				w.workspace.Close()
 			}
@@ -104,31 +103,6 @@ func (w *Workbench) toggleBrowser() {
 	w.browser.Toggle(w.activeSessionID.Peek())
 }
 
-func (w *Workbench) hostSwitchTabs() []workspace.SwitchTab {
-	var tabs []workspace.SwitchTab
-	if w.terminal != nil {
-		tabs = append(tabs, workspace.SwitchTab{
-			Key:     "view-terminal",
-			Icon:    "terminal",
-			Label:   locales.TerminalToggle,
-			Active:  func() bool { return w.terminal.Open.Get() },
-			OnClick: w.toggleTerminal,
-			Extra:   w.viewTerminalBadge,
-		})
-	}
-	if w.browser != nil {
-		tabs = append(tabs, workspace.SwitchTab{
-			Key:     "view-browser",
-			Icon:    "globe",
-			Label:   locales.BrowserToggle,
-			Active:  func() bool { return w.browser.Open.Get() },
-			OnClick: w.toggleBrowser,
-			Extra:   w.viewBrowserBadge,
-		})
-	}
-	return tabs
-}
-
 func (w *Workbench) viewTerminalBadge() {
 	ui.Dynamic(func() {
 		n := w.terminal.RunningCount(w.activeSessionID.Get())
@@ -160,15 +134,6 @@ func (w *Workbench) viewBrowserBadge() {
 				style.TextColor(style.Palette.Accent),
 			)
 		}
-	})
-}
-
-func (w *Workbench) viewRightBrowser() {
-	if w.browser == nil {
-		return
-	}
-	ui.Show(w.browser.Open, func() {
-		browserpanel.View(w.themeState, w.browser, func() string { return w.activeSessionID.Peek() })
 	})
 }
 

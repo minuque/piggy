@@ -69,7 +69,7 @@ export async function runBrowserScenario(binPath) {
     tokensPerSecond: 1000,
     responses: [
       () =>
-        fauxAssistantMessage(fauxToolCall("browser_open", { port: fixture.port, reveal: true }), {
+        fauxAssistantMessage(fauxToolCall("browser_open", { port: fixture.port }), {
           stopReason: "toolUse",
         }),
       (context) => {
@@ -157,20 +157,23 @@ export async function runBrowserScenario(binPath) {
         await app.type("打开本地页面并点击测试")
         await app.key("Enter")
 
-        await app.waitForKey("browser-panel", 15_000)
-        await app.waitForText("Piggy Browser Fixture", 15_000)
         await app.waitForText("浏览器回环校验通过：count=1 · PIGGY_PAGE_BOOM", 25_000)
+        await app.waitForNoKey("browser-panel")
+
+        await app.pressKey("view-browser")
+        await app.waitForKey("browser-panel", 10_000)
+        await app.waitForText("Piggy Browser Fixture", 15_000)
 
         await app.pressKey("browser-control")
         await app.waitForText("交还 AI", 10_000)
+
+        await app.pressKey("view-browser")
+        await app.waitForNoKey("browser-panel")
 
         await app.focusText("消息输入框")
         await app.type("再点一次按钮")
         await app.key("Enter")
         await app.waitForText("接管校验通过：human_control", 20_000)
-
-        await app.pressKey("browser-close-panel")
-        await app.waitForNoKey("browser-panel")
       },
     )
     console.log("e2e: 07-browser passed")

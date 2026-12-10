@@ -120,7 +120,7 @@ func resolveTargetURL(urlStr string, port int) string {
 func (s *State) handleOpen(req gateway.HostRequest) gateway.HostResponse {
 	call := req.Call
 	target := resolveTargetURL(call.URL, call.Port)
-	reveal := true
+	reveal := false
 	if call.Reveal != nil {
 		reveal = *call.Reveal
 	}

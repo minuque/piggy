@@ -1,10 +1,14 @@
 package nativeui
 
 import (
+	"strconv"
+
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/browserpanel"
+	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 	"github.com/minuque/piggy/apps/desktop/nativeui/workspace"
 )
 
@@ -38,7 +42,117 @@ func (w *Workbench) syncWorkspaceState(cwd, prevPhase, nextPhase string) {
 }
 
 func (w *Workbench) viewSwitch() {
-	workspace.ViewSwitch(w.themeState, w.workspace, w.hub, w.hostSwitchTabs())
+	ui.Row().Key("view-switch").Style(
+		style.Padding(2),
+		style.Gap(2),
+		style.Radius(9),
+		style.BorderWidth(1),
+		style.BorderColor(style.Palette.Border),
+		style.Align(style.Center),
+		style.NoShrink(true),
+	).Children(func() {
+		browserOpen := func() bool { return w.browser != nil && w.browser.Open.Get() }
+		closeBrowser := func() {
+			if w.browser != nil {
+				w.browser.Open.Set(false)
+			}
+		}
+		if w.workspace != nil {
+			ui.Show(func() bool { return w.headerCwdPath.Get() != "" }, func() {
+				viewSwitchButton("view-chat", "message-square", locales.WorkspaceChat, func() bool {
+					return !browserOpen() && !w.workspace.Open.Get()
+				}, func() {
+					closeBrowser()
+					w.workspace.Close()
+				}, nil)
+				viewSwitchButton("view-files", "folder", locales.WorkspaceFiles, func() bool {
+					return !browserOpen() && w.workspace.Open.Get() && w.workspace.ActiveTab.Get() == workspace.TabFiles
+				}, func() {
+					closeBrowser()
+					w.workspace.ShowTab(w.hub, workspace.TabFiles)
+				}, nil)
+				viewSwitchButton("view-git", "git-compare", locales.WorkspaceGit, func() bool {
+					return !browserOpen() && w.workspace.Open.Get() && w.workspace.ActiveTab.Get() == workspace.TabGit
+				}, func() {
+					closeBrowser()
+					w.workspace.ShowTab(w.hub, workspace.TabGit)
+				}, w.viewGitTotals)
+			})
+		}
+		if w.terminal != nil {
+			viewSwitchButton("view-terminal", "terminal", locales.TerminalToggle, func() bool { return w.terminal.Open.Get() }, w.toggleTerminal, w.viewTerminalBadge)
+		}
+		if w.browser != nil {
+			viewSwitchButton("view-browser", "globe", locales.BrowserToggle, browserOpen, w.toggleBrowser, w.viewBrowserBadge)
+		}
+	})
+}
+
+func viewSwitchButton(key, icon string, labelFn func() string, activeFn func() bool, onClick func(), extra func()) {
+	btn := ui.ButtonBase().Key(key).Label(labelFn).Tooltip(labelFn).Style(
+		style.MinWidth(30),
+		style.Height(26),
+		style.Padding(0, 7),
+		style.Radius(7),
+		style.Gap(5),
+		style.Align(style.Center),
+		style.Justify(style.Center),
+		style.Cursor(style.CursorPointer),
+		style.NoShrink(true),
+		style.Background(func() style.Color {
+			if activeFn() {
+				return theme.SelectedBg
+			}
+			return style.Transparent
+		}),
+		style.Hover(style.Background(theme.HoverBg)),
+	).OnClick(onClick)
+	btn.Children(func() {
+		theme.GlyphForFunc(btn, func() string { return icon }, 16, func() style.Color {
+			if activeFn() {
+				return style.Palette.Accent
+			}
+			return style.Palette.TextMuted
+		})
+		if extra != nil {
+			extra()
+		}
+	})
+}
+
+func (w *Workbench) viewGitTotals() {
+	ui.Dynamic(func() {
+		diff := w.workspace.GitDiff.Get()
+		if diff == nil || len(diff.Files) == 0 {
+			return
+		}
+		added, deleted := 0, 0
+		for _, f := range diff.Files {
+			if f.Added != nil {
+				added += *f.Added
+			}
+			if f.Deleted != nil {
+				deleted += *f.Deleted
+			}
+		}
+		count := func(text string, col style.Color) {
+			ui.Text(text).Style(
+				style.Font(w.themeState.MonoFont),
+				style.FontSize(11.5),
+				style.TextColor(col),
+			)
+		}
+		if added == 0 && deleted == 0 {
+			count(strconv.Itoa(len(diff.Files)), style.Palette.TextMuted)
+			return
+		}
+		if added > 0 {
+			count("+"+strconv.Itoa(added), style.Palette.Success)
+		}
+		if deleted > 0 {
+			count("-"+strconv.Itoa(deleted), theme.DangerSolid)
+		}
+	})
 }
 
 func (w *Workbench) viewMainWithWorkspace(slotW func() float32) {
@@ -57,14 +171,30 @@ func (w *Workbench) viewMainWithWorkspace(slotW func() float32) {
 			style.MinHeight(0),
 			style.Gap(framePad),
 		).Children(func() {
-			ui.Show(w.workspace.Open, func() {
-				ui.Box().Style(style.Grow(1), style.Height(style.Fill), style.MinWidth(0), style.MinHeight(0)).Children(func() {
-					workspace.View(w.themeState, w.workspace, w.hub, actions)
+			ui.Show(func() bool { return w.browser != nil && w.browser.Open.Get() }, func() {
+				ui.Column().Style(
+					style.Grow(1),
+					style.Height(style.Fill),
+					style.MinWidth(0),
+					style.MinHeight(0),
+					style.Background(style.Palette.Background),
+					style.Radius(12),
+					style.BorderWidth(1),
+					style.BorderColor(style.Palette.Border),
+					style.Overflow(style.Clip),
+				).Children(func() {
+					w.viewHeader(slotW)
+					browserpanel.View(w.themeState, w.browser, func() string { return w.activeSessionID.Peek() })
 				})
 			}, func() {
-				w.viewMain(slotW)
+				ui.Show(w.workspace.Open, func() {
+					ui.Box().Style(style.Grow(1), style.Height(style.Fill), style.MinWidth(0), style.MinHeight(0)).Children(func() {
+						workspace.View(w.themeState, w.workspace, w.hub, actions)
+					})
+				}, func() {
+					w.viewMain(slotW)
+				})
 			})
-			w.viewRightBrowser()
 		})
 		w.viewBottomTerminal()
 		if w.browser != nil {

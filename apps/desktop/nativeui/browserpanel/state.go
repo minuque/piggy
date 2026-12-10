@@ -1,29 +1,19 @@
 package browserpanel
 
 import (
-	"encoding/json"
-	"os"
-	"path/filepath"
 	"runtime"
 	"slices"
 	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
-	"time"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
-	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
-const (
-	DefaultWidth float32 = 480
-	MinWidth     float32 = 320
-	MaxWidth     float32 = 960
-	BlankURL             = "about:blank"
-)
+const BlankURL = "about:blank"
 
 type Tab struct {
 	ID           string
@@ -81,7 +71,6 @@ type Actions struct {
 
 type State struct {
 	Open          *ui.Signal[bool]
-	Width         *ui.Signal[float32]
 	ActiveSession *ui.Signal[string]
 	ActiveTabID   *ui.Signal[string]
 	AddressDraft  *ui.Signal[string]
@@ -94,17 +83,11 @@ type State struct {
 	tabs        map[string][]*Tab
 	activeBySes map[string]string
 	seq         atomic.Int64
-	saveTimer   *time.Timer
-}
-
-type persistedBrowser struct {
-	Width float32 `json:"width,omitempty"`
 }
 
 func NewState() *State {
-	st := &State{
+	return &State{
 		Open:          ui.NewSignal(false),
-		Width:         ui.NewSignal(DefaultWidth),
 		ActiveSession: ui.NewSignal(""),
 		ActiveTabID:   ui.NewSignal(""),
 		AddressDraft:  ui.NewSignal(""),
@@ -113,63 +96,12 @@ func NewState() *State {
 		tabs:          make(map[string][]*Tab),
 		activeBySes:   make(map[string]string),
 	}
-	st.LoadPersisted()
-	return st
 }
 
 func (s *State) SetWindow(win *mygo.Window) {
 	s.mu.Lock()
 	s.win = win
 	s.mu.Unlock()
-}
-
-func (s *State) LoadPersisted() {
-	p := theme.StateFilePath("native-browser.json")
-	if p == "" {
-		return
-	}
-	raw, err := os.ReadFile(p)
-	if err != nil {
-		return
-	}
-	var st persistedBrowser
-	if json.Unmarshal(raw, &st) != nil {
-		return
-	}
-	if st.Width >= MinWidth && st.Width <= MaxWidth {
-		s.Width.Set(st.Width)
-	}
-}
-
-func (s *State) SavePersisted() {
-	p := theme.StateFilePath("native-browser.json")
-	if p == "" {
-		return
-	}
-	raw, err := json.Marshal(persistedBrowser{Width: s.Width.Peek()})
-	if err != nil {
-		return
-	}
-	s.mu.Lock()
-	if s.saveTimer != nil {
-		s.saveTimer.Stop()
-	}
-	s.saveTimer = time.AfterFunc(250*time.Millisecond, func() {
-		_ = os.MkdirAll(filepath.Dir(p), 0o755)
-		_ = os.WriteFile(p, raw, 0o644)
-	})
-	s.mu.Unlock()
-}
-
-func (s *State) ResizeBy(dx float32) {
-	next := s.Width.Peek() - dx
-	if next < MinWidth {
-		next = MinWidth
-	}
-	if next > MaxWidth {
-		next = MaxWidth
-	}
-	s.Width.Set(next)
 }
 
 func (s *State) runUI(fn func()) {

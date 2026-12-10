@@ -144,7 +144,7 @@ export function createBrowserExtension() {
       name: "browser_open",
       label: "Open browser tab",
       description:
-        "Open a web page in the built-in right-side browser panel and wait for initial load. Pass `url` for a website or `port` for a local dev server (for example port=5173). Reuses an existing agent tab unless `reuseExisting=false` (parallel subagents should pass `reuseExisting=false`).",
+        "Open a web page in the built-in browser and wait for initial load. Pass `url` for a website or `port` for a local dev server (for example port=5173). The page stays in the background unless `reveal=true`; the user can open it from the Browser tab in the top bar. Reuses an existing agent tab unless `reuseExisting=false` (parallel subagents should pass `reuseExisting=false`).",
       properties: {
         url: { type: "string", description: "URL to open" },
         port: { type: "number", description: "Localhost port to open (e.g. 5173)" },
@@ -154,7 +154,7 @@ export function createBrowserExtension() {
         },
         reveal: {
           type: "boolean",
-          description: "Show the right-side browser panel (default true)",
+          description: "Show the browser in the main area (default false)",
         },
       },
       required: [],
@@ -165,7 +165,7 @@ export function createBrowserExtension() {
           typeof params.port === "number" && params.port > 0 ? Math.floor(params.port) : undefined
         const reuseExisting =
           typeof params.reuseExisting === "boolean" ? params.reuseExisting : true
-        const reveal = typeof params.reveal === "boolean" ? params.reveal : true
+        const reveal = typeof params.reveal === "boolean" ? params.reveal : false
         const outcome = await callHost(pi, {
           op: "browser.open",
           sessionId: sessionOf(ctx),

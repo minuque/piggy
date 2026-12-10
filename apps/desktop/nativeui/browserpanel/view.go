@@ -10,22 +10,16 @@ import (
 )
 
 func View(ts *theme.ThemeState, st *State, sessionID func() string) {
-	ui.Row().Key("browser-panel").Label(locales.BrowserToggle).Style(
-		s.Width(func() s.Length { return s.Px(st.Width.Get()) }),
-		s.Height(s.Fill),
-		s.NoShrink(true),
+	ui.Column().Key("browser-panel").Label(locales.BrowserToggle).Style(
+		s.Grow(1),
+		s.Width(s.Fill),
+		s.MinWidth(0),
+		s.MinHeight(0),
 		s.Background(s.Palette.Background),
-		s.Radius(12),
-		s.BorderWidth(1),
-		s.BorderColor(s.Palette.Border),
-		s.Overflow(s.Clip),
 	).Children(func() {
-		viewResizeBar(st)
-		ui.Column().Style(s.Grow(1), s.Height(s.Fill), s.MinWidth(0)).Children(func() {
-			viewTabBar(ts, st, sessionID)
-			viewNavBar(ts, st)
-			viewWebBody(st)
-		})
+		viewTabBar(ts, st, sessionID)
+		viewNavBar(ts, st)
+		viewWebBody(st)
 	})
 }
 
@@ -43,40 +37,6 @@ func ViewStaged(st *State) {
 			).Children(func() {
 				ui.WebView(tab.View).Style(s.Width(s.Fill), s.Height(s.Fill))
 			})
-		}
-	})
-}
-
-func viewResizeBar(st *State) {
-	var dragging bool
-	var lastX float32
-	ui.Box().Key("browser-resize").Style(
-		s.Width(5),
-		s.Height(s.Fill),
-		s.NoShrink(true),
-		s.Cursor(s.CursorResizeEW),
-		s.Hover(s.Background(s.Palette.Accent.Alpha(0.25))),
-	).OnPointer(func(ev ui.PointerEvent) {
-		switch ev.Kind {
-		case ui.PointerPress:
-			if ev.Clicks == 2 {
-				st.Width.Set(DefaultWidth)
-				st.SavePersisted()
-				return
-			}
-			dragging = true
-			lastX = ev.Window.X
-		case ui.PointerMove:
-			if dragging {
-				dx := ev.Window.X - lastX
-				lastX = ev.Window.X
-				st.ResizeBy(dx)
-			}
-		case ui.PointerRelease, ui.PointerCancel:
-			if dragging {
-				dragging = false
-				st.SavePersisted()
-			}
 		}
 	})
 }
