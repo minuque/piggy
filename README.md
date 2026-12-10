@@ -12,8 +12,6 @@
 
 **[English](README.en.md)** · 简体中文
 
-本机 Pi agent 原生桌面工作台。前端基于 `mygo/ui` 原生 GPU 渲染（Direct3D 11 / Metal / OpenGL），后端经 `@piggy/gateway` 直连本机 Pi CLI 与会话资产。
-
 > 早期版本：目录、接口与界面都在快速迭代，随时可能变动，暂时不要拿它当稳定依赖。
 
 ## 常用命令
