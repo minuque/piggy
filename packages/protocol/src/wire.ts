@@ -4,12 +4,7 @@ import type { DefaultModelView } from "./provider.js"
 import type { UserPreferences } from "./preferences.js"
 import type { SessionArchives, WorkspaceGit } from "./session.js"
 import type { Task } from "./task.js"
-import type {
-  SystemTranscriptItem,
-  TranscriptItem,
-  TranscriptProgress,
-  UserTranscriptItem,
-} from "./transcript.js"
+import type { SystemTranscriptItem, TranscriptItem, TranscriptProgress } from "./transcript.js"
 
 /** 协议版本；两端写字面量 1，类型保证一致。 */
 export type ProtocolVersion = 1
@@ -33,6 +28,27 @@ export interface SessionMetadata {
   awaitingAnswer?: boolean
 }
 
+export interface QueuedAttachment {
+  id: string
+  name: string
+  mimeType: string
+  size: number
+}
+
+export interface QueuedMessage {
+  id: string
+  kind: "steer" | "follow_up"
+  text: string
+  attachments: QueuedAttachment[]
+  held?: boolean
+}
+
+export interface RestoredDraft {
+  text: string
+  attachmentBatch?: string
+  attachments: QueuedAttachment[]
+}
+
 export interface SessionSnapshot {
   id: string
   name?: string
@@ -47,8 +63,7 @@ export interface SessionSnapshot {
   locked: boolean
   revision: number
   transcript: TranscriptItem[]
-  queuedSteer: UserTranscriptItem[]
-  queuedSteerCount: number
+  queue: QueuedMessage[]
   tasks: Task[]
   notices: SystemTranscriptItem[]
 }
@@ -77,8 +92,13 @@ export type Command =
   | { command: "detach_session"; sessionId: string }
   /** prompt 可带一个附件 batch：Gateway 按 batch 原子消费已 stage 的附件。 */
   | { command: "prompt"; sessionId: string; message: string; attachmentBatch?: string }
-  | { command: "steer"; sessionId: string; message: string }
-  | { command: "abort"; sessionId: string }
+  | { command: "steer"; sessionId: string; message: string; attachmentBatch?: string }
+  | { command: "follow_up"; sessionId: string; message: string; attachmentBatch?: string }
+  | { command: "move_queued"; sessionId: string; queueId: string; index: number }
+  | { command: "remove_queued"; sessionId: string; queueId: string }
+  | { command: "steer_queued"; sessionId: string; queueId: string }
+  | { command: "pull_queued"; sessionId: string; queueId: string; attachmentBatch?: string }
+  | { command: "abort"; sessionId: string; attachmentBatch?: string }
   | { command: "set_model"; sessionId: string; model: ModelRef }
   | { command: "set_thinking_level"; sessionId: string; level: ThinkingLevel }
   /** 手动压缩上下文；instructions 是压缩时要保留的重点。 */
@@ -100,6 +120,7 @@ export type CommandResult =
   | { command: "watch_session"; sessionId: string }
   | { command: "unwatch_session"; sessionId: string }
   | { command: "refresh_workspace_git" }
+  | { command: "pull_queued" | "abort"; session: SessionSnapshot; restored?: RestoredDraft }
   | {
       command: Exclude<
         Command["command"],
@@ -109,6 +130,8 @@ export type CommandResult =
         | "watch_session"
         | "unwatch_session"
         | "refresh_workspace_git"
+        | "pull_queued"
+        | "abort"
       >
       session: SessionSnapshot
     }

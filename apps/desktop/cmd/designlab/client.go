@@ -27,6 +27,7 @@ type labSession struct {
 	onAttach   func(c *labClient, id string)
 	revision   int
 	abort      chan struct{}
+	queue      []gateway.QueuedMessage
 }
 
 type labWorld struct {
@@ -90,6 +91,7 @@ func (c *labClient) snapshotLocked(s *labSession) gateway.SessionSnapshot {
 		Attached:      true,
 		Revision:      s.revision,
 		Transcript:    slices.Clone(s.live),
+		Queue:         slices.Clone(s.queue),
 		Tasks:         slices.Clone(s.tasks),
 	}
 }
@@ -410,30 +412,119 @@ func (c *labClient) Prompt(_ context.Context, sessionID, message, _ string) (*ga
 	return c.startTurn(sessionID, message)
 }
 
-func (c *labClient) Steer(_ context.Context, sessionID, message string) (*gateway.SessionSnapshot, error) {
+func (c *labClient) Steer(ctx context.Context, sessionID, message, batch string) (*gateway.SessionSnapshot, error) {
+	return c.enqueue(ctx, sessionID, "steer", message, batch)
+}
+
+func (c *labClient) FollowUp(ctx context.Context, sessionID, message, batch string) (*gateway.SessionSnapshot, error) {
+	return c.enqueue(ctx, sessionID, "follow_up", message, batch)
+}
+
+func (c *labClient) enqueue(ctx context.Context, sessionID, kind, message, batch string) (*gateway.SessionSnapshot, error) {
+	c.mu.Lock()
+	s, err := c.session(sessionID)
+	if err != nil {
+		c.mu.Unlock()
+		return nil, err
+	}
+	if s.phase == "idle" {
+		c.mu.Unlock()
+		return c.Prompt(ctx, sessionID, message, batch)
+	}
+	s.queue = append(s.queue, gateway.QueuedMessage{ID: c.nextID("q"), Kind: kind, Text: message, Attachments: []gateway.QueuedAttachment{}})
+	s.queue = orderQueue(s.queue)
+	snap := c.snapshotLocked(s)
+	c.mu.Unlock()
+	return &snap, nil
+}
+
+func orderQueue(queue []gateway.QueuedMessage) []gateway.QueuedMessage {
+	slices.SortStableFunc(queue, func(a, b gateway.QueuedMessage) int {
+		if a.Kind == b.Kind {
+			return 0
+		}
+		if a.Kind == "steer" {
+			return -1
+		}
+		return 1
+	})
+	return queue
+}
+
+func (c *labClient) editQueue(sessionID, queueID string, change func(s *labSession, i int)) (*gateway.SessionSnapshot, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	s, err := c.session(sessionID)
 	if err != nil {
 		return nil, err
 	}
-	s.live = append(s.live, userItem(c.nextID("steer"), message))
+	i := slices.IndexFunc(s.queue, func(q gateway.QueuedMessage) bool { return q.ID == queueID })
+	if i < 0 {
+		return nil, fmt.Errorf("queued message %s was already delivered", queueID)
+	}
+	change(s, i)
+	s.queue = orderQueue(s.queue)
 	snap := c.snapshotLocked(s)
 	return &snap, nil
 }
 
-func (c *labClient) Abort(_ context.Context, sessionID string) (*gateway.SessionSnapshot, error) {
+func (c *labClient) MoveQueued(_ context.Context, sessionID, queueID string, index int) (*gateway.SessionSnapshot, error) {
+	return c.editQueue(sessionID, queueID, func(s *labSession, i int) {
+		q := s.queue[i]
+		s.queue = slices.Delete(s.queue, i, i+1)
+		steers := 0
+		for _, item := range s.queue {
+			if item.Kind == "steer" {
+				steers++
+			}
+		}
+		at := min(max(steers+index, steers), len(s.queue))
+		s.queue = slices.Insert(s.queue, at, q)
+	})
+}
+
+func (c *labClient) RemoveQueued(_ context.Context, sessionID, queueID string) (*gateway.SessionSnapshot, error) {
+	return c.editQueue(sessionID, queueID, func(s *labSession, i int) {
+		s.queue = slices.Delete(s.queue, i, i+1)
+	})
+}
+
+func (c *labClient) SteerQueued(_ context.Context, sessionID, queueID string) (*gateway.SessionSnapshot, error) {
+	return c.editQueue(sessionID, queueID, func(s *labSession, i int) {
+		s.queue[i].Kind = "steer"
+	})
+}
+
+func (c *labClient) PullQueued(_ context.Context, sessionID, queueID, _ string) (*gateway.SessionSnapshot, *gateway.RestoredDraft, error) {
+	var restored *gateway.RestoredDraft
+	snap, err := c.editQueue(sessionID, queueID, func(s *labSession, i int) {
+		restored = &gateway.RestoredDraft{Text: s.queue[i].Text}
+		s.queue = slices.Delete(s.queue, i, i+1)
+	})
+	return snap, restored, err
+}
+
+func (c *labClient) Abort(_ context.Context, sessionID, _ string) (*gateway.SessionSnapshot, *gateway.RestoredDraft, error) {
 	c.mu.Lock()
 	s, err := c.session(sessionID)
 	if err != nil {
 		c.mu.Unlock()
-		return nil, err
+		return nil, nil, err
+	}
+	var restored *gateway.RestoredDraft
+	if len(s.queue) > 0 {
+		texts := make([]string, 0, len(s.queue))
+		for _, q := range s.queue {
+			texts = append(texts, q.Text)
+		}
+		restored = &gateway.RestoredDraft{Text: strings.Join(texts, "\n\n")}
+		s.queue = nil
 	}
 	if s.abort != nil {
 		close(s.abort)
 		s.abort = nil
 		c.mu.Unlock()
-		return nil, nil
+		return nil, restored, nil
 	}
 	s.history = append(s.history, s.live...)
 	s.live = nil
@@ -441,7 +532,7 @@ func (c *labClient) Abort(_ context.Context, sessionID string) (*gateway.Session
 	s.activity = nil
 	snap := c.snapshotLocked(s)
 	c.mu.Unlock()
-	return &snap, nil
+	return &snap, restored, nil
 }
 
 func (c *labClient) SetModel(_ context.Context, sessionID string, model gateway.ModelRef) (*gateway.SessionSnapshot, error) {

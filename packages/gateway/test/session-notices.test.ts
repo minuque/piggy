@@ -18,6 +18,7 @@ function hostWithSession() {
     thinkingLevel: "off",
     state: {},
     getSteeringMessages: () => [],
+    getFollowUpMessages: () => [],
     subscribe: (listener: (event: AgentSessionEvent) => void) => {
       emit = listener
       return () => undefined

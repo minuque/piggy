@@ -79,7 +79,17 @@ func (c *labClient) runReply(sessionID string, abort chan struct{}, script reply
 	s.live = nil
 	s.phase = "idle"
 	s.activity = nil
+	var next *gateway.QueuedMessage
+	if ok && len(s.queue) > 0 {
+		next = &s.queue[0]
+		s.queue = s.queue[1:]
+	}
 	c.mu.Unlock()
+	if next != nil {
+		_, _ = c.startTurn(sessionID, next.Text)
+		c.emitSnapshot(sessionID)
+		return
+	}
 	c.emitSnapshot(sessionID)
 }
 

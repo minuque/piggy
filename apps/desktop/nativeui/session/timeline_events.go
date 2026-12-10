@@ -157,6 +157,16 @@ func buildSystemTimelineRow(it gateway.TranscriptItem) (TimelineRow, bool) {
 		}
 		return row, true
 
+	case "queued_send_failed":
+		row.Role = "event"
+		row.EventLevel = "error"
+		row.EventTitle = locales.EventQueuedSendFailed()
+		row.EventBody = strings.TrimSpace(ev.ErrorMessage)
+		if row.EventBody != "" {
+			row.EventDetail = FirstLine(row.EventBody)
+		}
+		return row, true
+
 	case "extension_notice":
 		msg := strings.TrimSpace(ev.Message)
 		if msg == "" {

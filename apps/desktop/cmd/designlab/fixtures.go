@@ -170,6 +170,36 @@ func streamingSession() *labSession {
 	return s
 }
 
+func queueSession() *labSession {
+	s := &labSession{
+		meta: meta("s-queue", "待发队列与引导", labCwdMain, 2),
+		history: []gateway.TranscriptItem{
+			userAt("qu-u0", ts(20), "把 gateway 的 follow-up 队列接上 pi"),
+			assistantAt("qu-a0", ts(21), text("好的，先看 runtime 里 prompt 与 steer 的现状。")),
+		},
+		queue: []gateway.QueuedMessage{
+			{ID: "lab-q-steer", Kind: "steer", Text: "镜像里别存 composePrompt 的结果，存 staged 原件", Attachments: []gateway.QueuedAttachment{}},
+			{ID: "lab-q-1", Kind: "follow_up", Text: "顺便把设置页的 followUpMode 也加上，和 steeringMode 并列", Attachments: []gateway.QueuedAttachment{}},
+			{ID: "lab-q-2", Kind: "follow_up", Text: "这个报错是哪里来的？", Attachments: []gateway.QueuedAttachment{{ID: "lab-att-1", Name: "截图 2026-12-10.png", MimeType: "image/png", Size: 48213}}},
+			{ID: "lab-q-3", Kind: "follow_up", Text: "做完跑一遍 pnpm test:e2e 再提交", Attachments: []gateway.QueuedAttachment{}, Held: true},
+		},
+	}
+	s.onAttach = func(c *labClient, id string) {
+		c.mu.Lock()
+		busy := s.phase != "idle"
+		c.mu.Unlock()
+		if busy {
+			return
+		}
+		_, _ = c.startScriptedTurn(id, "继续接入队列", replyScript{
+			text: strings.Repeat("正在改 `message-queue.ts`：入队、对账、空闲时补发。\n\n", 12),
+			pace: 160 * time.Millisecond,
+		})
+		c.emitSnapshot(id)
+	}
+	return s
+}
+
 func askSession() *labSession {
 	allowCustom := false
 	input := map[string]any{"questions": []map[string]any{
@@ -364,7 +394,7 @@ func labSettings() map[string]any {
 			CompactionDefaults: &gateway.CompactionDefaultsView{ReserveTokens: 16384, KeepRecentTokens: 20000},
 		},
 		"/api/v1/platform/preferences": gateway.PreferencesResponse{Exists: true, File: `C:\Users\lab\.piggy\preferences.json`},
-		"/api/v1/platform/pi-settings": gateway.PiSettingsPayload{File: `C:\Users\lab\.pi\settings.json`, SteeringMode: "one-at-a-time", Transport: "sse"},
+		"/api/v1/platform/pi-settings": gateway.PiSettingsPayload{File: `C:\Users\lab\.pi\settings.json`, SteeringMode: "one-at-a-time", FollowUpMode: "one-at-a-time", Transport: "sse"},
 		"/api/v1/platform/mcp": gateway.McpScopePayload{
 			File:      `C:\Users\lab\.pi\mcp.json`,
 			Servers:   []gateway.McpServerItem{{Name: "github", Transport: "stdio", Enabled: true, Exposure: "direct"}, {Name: "linear", Transport: "http", Enabled: false, Exposure: "proxy"}},
@@ -412,6 +442,7 @@ func fullWorld() labWorld {
 		sessions: []*labSession{
 			richSession(),
 			streamingSession(),
+			queueSession(),
 			askSession(),
 			retrySession(),
 			compactingSession(),

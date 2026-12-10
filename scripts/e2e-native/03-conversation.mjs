@@ -143,18 +143,20 @@ export async function runConversationScenario(binPath) {
         await app.focusText("消息输入框")
         await app.type("流式期间的排队任务")
         await app.key("Enter")
-        await app.waitForText("待发队列 (1)")
+        await app.waitForText("待发 · 第 1 条")
         await app.waitForText("流式期间的排队任务")
 
-        await app.pressText(/^编辑$/)
-        await app.waitForText("正在编辑待发消息")
+        await app.pressText(/^取回编辑$/)
+        await app.waitForNoText("待发 · 第 1 条")
         await app.focusText("消息输入框")
         await app.key("Ctrl+A")
         await app.type("修改后的排队引导任务")
         await app.key("Enter")
+        await app.waitForText("待发 · 第 1 条")
         await app.waitForText("修改后的排队引导任务")
 
         await app.pressText(/^引导$/)
+        await app.waitForText("引导 · 下一步前送达")
         releaseTurn.resolve()
 
         await app.waitForText("第一轮真实流式完成", 15_000)

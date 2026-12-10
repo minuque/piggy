@@ -4,7 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -67,7 +69,7 @@ func TestTranscriptStateUserMessageShowsOnce(t *testing.T) {
 	}
 
 	steered := NewTranscriptState(gateway.SessionSnapshot{ID: "s1", Phase: "turn", Revision: 1})
-	steered.ApplySnapshot(gateway.SessionSnapshot{ID: "s1", Phase: "turn", Revision: 2, QueuedSteer: []gateway.TranscriptItem{*user("steer-0")}})
+	steered.ApplySnapshot(gateway.SessionSnapshot{ID: "s1", Phase: "turn", Revision: 2, Queue: []gateway.QueuedMessage{{ID: "q1", Kind: "steer", Text: "清理"}}})
 	steered.ApplySnapshot(gateway.SessionSnapshot{ID: "s1", Phase: "turn", Revision: 3})
 	steered.ApplyProgress(gateway.TranscriptProgress{Type: "item_started", Item: user("m5")})
 	if n := userTextCount(steered.Items(), "清理"); n != 1 {
@@ -81,6 +83,27 @@ func TestTranscriptStateUserMessageShowsOnce(t *testing.T) {
 	reloaded.ApplySnapshot(gateway.SessionSnapshot{ID: "s1", Phase: "idle", Revision: 2})
 	if n := userTextCount(reloaded.Items(), "清理"); n != 1 {
 		t.Fatalf("reloaded message shows %d times", n)
+	}
+}
+
+func TestQueueTimelineRowsNumberFollowUpsAfterSteers(t *testing.T) {
+	rows := QueueTimelineRows([]gateway.QueuedMessage{
+		{ID: "s", Kind: "steer", Text: "先别改协议"},
+		{ID: "a", Kind: "follow_up", Text: "一"},
+		{ID: "b", Kind: "follow_up", Text: "二", Held: true},
+	})
+	got := make([]string, 0, len(rows))
+	for _, r := range rows {
+		got = append(got, fmt.Sprintf("%s:%s:%d/%d", r.ID, r.Role, r.QueueIndex, r.QueueCount))
+	}
+	want := []string{"queued:s:queued:0/2", "queued:a:queued:1/2", "queued:b:queued:2/2"}
+	if strings.Join(got, ",") != strings.Join(want, ",") {
+		t.Fatalf("rows = %v, want %v", got, want)
+	}
+	moved := rows[2]
+	moved.QueueIndex = 1
+	if SameQueuedRow(rows[2], moved) {
+		t.Fatal("a moved row must re-render")
 	}
 }
 

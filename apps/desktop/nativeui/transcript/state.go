@@ -62,6 +62,10 @@ func (sl *RowSlot) update(r session.TimelineRow) {
 	switch r.Role {
 	case "tools", "turn-tail":
 		sl.Row.Set(r)
+	case "queued":
+		if !session.SameQueuedRow(sl.Row.Peek(), r) {
+			sl.Row.Set(r)
+		}
 	case "user":
 		cur := sl.Row.Peek()
 		if cur.Text != r.Text || len(cur.Images) != len(r.Images) || cur.Timestamp != r.Timestamp {
@@ -403,7 +407,8 @@ func (s *State) SyncRows(hub *session.Hub) {
 	lastBusy := len(rows) > 0 && (rows[len(rows)-1].Streaming || (rows[len(rows)-1].Role == "tools" && rows[len(rows)-1].Live))
 	hasActivity := hub.Transcript != nil && hub.Transcript.Snapshot.Activity != nil
 	showTurnTail := (phase == "turn" || hasActivity) && !lastBusy
-	total := len(rows)
+	queued := session.QueueTimelineRows(hub.ActiveQueue())
+	total := len(rows) + len(queued)
 	if showTurnTail {
 		total++
 	}
@@ -412,42 +417,20 @@ func (s *State) SyncRows(hub *session.Hub) {
 	seen := make(map[string]struct{}, total)
 	listChanged := len(s.slots) != total
 
-	for i, r := range rows {
-		seen[r.ID] = struct{}{}
-		slot, ok := s.slotsByID[r.ID]
-		if !ok || slot.Role != r.Role {
-			slot = newRowSlot(r)
-			s.slotsByID[r.ID] = slot
-			listChanged = true
-		} else {
-			slot.update(r)
-		}
-		if !listChanged && (i >= len(s.slots) || s.slots[i] != slot) {
-			listChanged = true
-		}
-		next = append(next, slot)
+	for _, r := range rows {
+		next = s.appendSlot(next, r, seen, &listChanged)
 	}
 
 	if showTurnTail {
-		const tailID = "turn-status-tail"
-		seen[tailID] = struct{}{}
-		tailRow := session.TimelineRow{
-			ID:          tailID,
+		next = s.appendSlot(next, session.TimelineRow{
+			ID:          "turn-status-tail",
 			Role:        "turn-tail",
 			TurnStartAt: activeTurnStartAt(rows),
-		}
-		slot, ok := s.slotsByID[tailID]
-		if !ok {
-			slot = newRowSlot(tailRow)
-			s.slotsByID[tailID] = slot
-			listChanged = true
-		} else {
-			slot.update(tailRow)
-		}
-		if !listChanged && (len(rows) >= len(s.slots) || s.slots[len(rows)] != slot) {
-			listChanged = true
-		}
-		next = append(next, slot)
+		}, seen, &listChanged)
+	}
+
+	for _, r := range queued {
+		next = s.appendSlot(next, r, seen, &listChanged)
 	}
 
 	for id := range s.slotsByID {
@@ -457,8 +440,8 @@ func (s *State) SyncRows(hub *session.Hub) {
 	}
 
 	s.slots = next
-	if len(next) > 0 {
-		s.lastSlot = next[len(next)-1]
+	if len(rows) > 0 {
+		s.lastSlot = next[len(rows)-1]
 	} else {
 		s.lastSlot = nil
 	}
@@ -476,6 +459,22 @@ func (s *State) SyncRows(hub *session.Hub) {
 		s.RowsSig.Set(next)
 	}
 	s.SyncStatus(hub)
+}
+
+func (s *State) appendSlot(next []*RowSlot, r session.TimelineRow, seen map[string]struct{}, changed *bool) []*RowSlot {
+	seen[r.ID] = struct{}{}
+	slot, ok := s.slotsByID[r.ID]
+	if !ok || slot.Role != r.Role {
+		slot = newRowSlot(r)
+		s.slotsByID[r.ID] = slot
+		*changed = true
+	} else {
+		slot.update(r)
+	}
+	if !*changed && (len(next) >= len(s.slots) || s.slots[len(next)] != slot) {
+		*changed = true
+	}
+	return append(next, slot)
 }
 
 func syncMarkdownTheme(c *ui.Context, ts *theme.ThemeState, st *State) {

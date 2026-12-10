@@ -11,6 +11,7 @@ import type {
   ThinkingLevel,
   TranscriptProgress,
   ProtocolErrorCode,
+  RestoredDraft,
 } from "@piggy/protocol"
 
 export class GatewayError extends Error {
@@ -37,8 +38,6 @@ export class SessionNotFoundError extends GatewayError {
 
 export type PromptInput = { text: string; attachmentBatch?: string }
 
-export type SteerInput = { text: string }
-
 export interface CreateSessionOptions {
   id: string
   cwd?: string
@@ -57,8 +56,13 @@ export interface SessionRuntime {
   snapshot(): SessionSnapshot | Promise<SessionSnapshot>
   getPhase(): SessionPhase
   prompt(input: PromptInput): Promise<void>
-  steer(input: SteerInput): Promise<void>
-  abort(): Promise<void>
+  steer(input: PromptInput): Promise<void>
+  followUp(input: PromptInput): Promise<void>
+  moveQueued(queueId: string, index: number): Promise<void>
+  removeQueued(queueId: string): Promise<void>
+  steerQueued(queueId: string): Promise<void>
+  pullQueued(queueId: string, attachmentBatch?: string): Promise<RestoredDraft>
+  abort(attachmentBatch?: string): Promise<RestoredDraft | undefined>
   setModel(model: ModelRef): Promise<void>
   setThinking(thinkingLevel: ThinkingLevel): Promise<void>
   compact(instructions?: string): Promise<void>

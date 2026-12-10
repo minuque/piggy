@@ -68,6 +68,7 @@ export interface PiSettingsView {
   defaultThinkingLevel: string
   compaction: PiCompactionSettingsView
   steeringMode: PiSteeringMode
+  followUpMode: PiSteeringMode
   cacheWarming: PiCacheWarmingMode
   transport: PiTransport
   httpProxy: string
@@ -95,6 +96,7 @@ export interface PiSettingsPatch {
     keepRecentTokens?: number | null
   }
   steeringMode?: PiSteeringMode | null
+  followUpMode?: PiSteeringMode | null
   cacheWarming?: PiCacheWarmingMode | null
   transport?: PiTransport | null
   httpProxy?: string | null

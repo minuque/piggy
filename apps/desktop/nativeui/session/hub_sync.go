@@ -255,10 +255,6 @@ func (h *Hub) ApplySessionSnapshot(snap gateway.SessionSnapshot) {
 	}
 	h.SyncCloseGuard()
 
-	if snap.Phase == "idle" && len(b.QueuedPrompts) > 0 {
-		h.DrainNextQueuedPrompt(snap.ID)
-		return
-	}
 	if wasRunning && !b.LiveRunning {
 		if snap.ID != h.ActiveSessionID && b.Attached {
 			h.RetireBackgroundSession(snap.ID)

@@ -706,42 +706,6 @@ func (msgs Messages) BoardSubmitAnswers() string {
 	return Catalog.Format(msgs.locale, "boardSubmitAnswers", nil)
 }
 
-// ComposerQueueTitle says "Queued ({count})"
-// in the language the app shows.
-func ComposerQueueTitle(count int) string {
-	return i18n.Say(func(l string) string { return In(l).ComposerQueueTitle(count) })
-}
-
-// ComposerQueueTitle says "Queued ({count})"
-// in the language of msgs.
-func (msgs Messages) ComposerQueueTitle(count int) string {
-	return Catalog.Format(msgs.locale, "composerQueueTitle", map[string]any{"count": count})
-}
-
-// ComposerQueueAttachmentsOnly says "{count, plural, one {[# attachment]} other {[# attachments]}}"
-// in the language the app shows.
-func ComposerQueueAttachmentsOnly(count int) string {
-	return i18n.Say(func(l string) string { return In(l).ComposerQueueAttachmentsOnly(count) })
-}
-
-// ComposerQueueAttachmentsOnly says "{count, plural, one {[# attachment]} other {[# attachments]}}"
-// in the language of msgs.
-func (msgs Messages) ComposerQueueAttachmentsOnly(count int) string {
-	return Catalog.Format(msgs.locale, "composerQueueAttachmentsOnly", map[string]any{"count": count})
-}
-
-// ComposerQueueAttachmentsMore says "{count, plural, one {+# attachment} other {+# attachments}}"
-// in the language the app shows.
-func ComposerQueueAttachmentsMore(count int) string {
-	return i18n.Say(func(l string) string { return In(l).ComposerQueueAttachmentsMore(count) })
-}
-
-// ComposerQueueAttachmentsMore says "{count, plural, one {+# attachment} other {+# attachments}}"
-// in the language of msgs.
-func (msgs Messages) ComposerQueueAttachmentsMore(count int) string {
-	return Catalog.Format(msgs.locale, "composerQueueAttachmentsMore", map[string]any{"count": count})
-}
-
 // ComposerSteer says "Steer"
 // in the language the app shows.
 func ComposerSteer() string {
@@ -752,6 +716,78 @@ func ComposerSteer() string {
 // in the language of msgs.
 func (msgs Messages) ComposerSteer() string {
 	return Catalog.Format(msgs.locale, "composerSteer", nil)
+}
+
+// QueueFollowUpLabel says "Queued · {index}"
+// in the language the app shows.
+func QueueFollowUpLabel(index int) string {
+	return i18n.Say(func(l string) string { return In(l).QueueFollowUpLabel(index) })
+}
+
+// QueueFollowUpLabel says "Queued · {index}"
+// in the language of msgs.
+func (msgs Messages) QueueFollowUpLabel(index int) string {
+	return Catalog.Format(msgs.locale, "queueFollowUpLabel", map[string]any{"index": index})
+}
+
+// QueueSteerLabel says "Steer · before the next step"
+// in the language the app shows.
+func QueueSteerLabel() string {
+	return i18n.Say(func(l string) string { return In(l).QueueSteerLabel() })
+}
+
+// QueueSteerLabel says "Steer · before the next step"
+// in the language of msgs.
+func (msgs Messages) QueueSteerLabel() string {
+	return Catalog.Format(msgs.locale, "queueSteerLabel", nil)
+}
+
+// QueueHeldLabel says "Waiting to send"
+// in the language the app shows.
+func QueueHeldLabel() string {
+	return i18n.Say(func(l string) string { return In(l).QueueHeldLabel() })
+}
+
+// QueueHeldLabel says "Waiting to send"
+// in the language of msgs.
+func (msgs Messages) QueueHeldLabel() string {
+	return Catalog.Format(msgs.locale, "queueHeldLabel", nil)
+}
+
+// QueueMoveUp says "Move up"
+// in the language the app shows.
+func QueueMoveUp() string {
+	return i18n.Say(func(l string) string { return In(l).QueueMoveUp() })
+}
+
+// QueueMoveUp says "Move up"
+// in the language of msgs.
+func (msgs Messages) QueueMoveUp() string {
+	return Catalog.Format(msgs.locale, "queueMoveUp", nil)
+}
+
+// QueueMoveDown says "Move down"
+// in the language the app shows.
+func QueueMoveDown() string {
+	return i18n.Say(func(l string) string { return In(l).QueueMoveDown() })
+}
+
+// QueueMoveDown says "Move down"
+// in the language of msgs.
+func (msgs Messages) QueueMoveDown() string {
+	return Catalog.Format(msgs.locale, "queueMoveDown", nil)
+}
+
+// QueuePullBack says "Edit in composer"
+// in the language the app shows.
+func QueuePullBack() string {
+	return i18n.Say(func(l string) string { return In(l).QueuePullBack() })
+}
+
+// QueuePullBack says "Edit in composer"
+// in the language of msgs.
+func (msgs Messages) QueuePullBack() string {
+	return Catalog.Format(msgs.locale, "queuePullBack", nil)
 }
 
 // CommonEdit says "Edit"
@@ -788,30 +824,6 @@ func ComposerQueueActions() string {
 // in the language of msgs.
 func (msgs Messages) ComposerQueueActions() string {
 	return Catalog.Format(msgs.locale, "composerQueueActions", nil)
-}
-
-// ComposerEditingQueued says "Editing a queued message"
-// in the language the app shows.
-func ComposerEditingQueued() string {
-	return i18n.Say(func(l string) string { return In(l).ComposerEditingQueued() })
-}
-
-// ComposerEditingQueued says "Editing a queued message"
-// in the language of msgs.
-func (msgs Messages) ComposerEditingQueued() string {
-	return Catalog.Format(msgs.locale, "composerEditingQueued", nil)
-}
-
-// ComposerEditHint says "Enter to save, Esc to cancel"
-// in the language the app shows.
-func ComposerEditHint() string {
-	return i18n.Say(func(l string) string { return In(l).ComposerEditHint() })
-}
-
-// ComposerEditHint says "Enter to save, Esc to cancel"
-// in the language of msgs.
-func (msgs Messages) ComposerEditHint() string {
-	return Catalog.Format(msgs.locale, "composerEditHint", nil)
 }
 
 // ComposerRemoveAttachment says "Remove attachment"
@@ -922,18 +934,6 @@ func (msgs Messages) ComposerPlaceholderBoard() string {
 	return Catalog.Format(msgs.locale, "composerPlaceholderBoard", nil)
 }
 
-// ComposerPlaceholderEditing says "Edit the queued message. Enter to save, Esc to cancel…"
-// in the language the app shows.
-func ComposerPlaceholderEditing() string {
-	return i18n.Say(func(l string) string { return In(l).ComposerPlaceholderEditing() })
-}
-
-// ComposerPlaceholderEditing says "Edit the queued message. Enter to save, Esc to cancel…"
-// in the language of msgs.
-func (msgs Messages) ComposerPlaceholderEditing() string {
-	return Catalog.Format(msgs.locale, "composerPlaceholderEditing", nil)
-}
-
 // ComposerPlaceholderRunning says "Enter to queue, Ctrl + Enter to steer the current turn"
 // in the language the app shows.
 func ComposerPlaceholderRunning() string {
@@ -992,30 +992,6 @@ func ComposerAddAttachment() string {
 // in the language of msgs.
 func (msgs Messages) ComposerAddAttachment() string {
 	return Catalog.Format(msgs.locale, "composerAddAttachment", nil)
-}
-
-// ComposerCancelEdit says "Cancel edit"
-// in the language the app shows.
-func ComposerCancelEdit() string {
-	return i18n.Say(func(l string) string { return In(l).ComposerCancelEdit() })
-}
-
-// ComposerCancelEdit says "Cancel edit"
-// in the language of msgs.
-func (msgs Messages) ComposerCancelEdit() string {
-	return Catalog.Format(msgs.locale, "composerCancelEdit", nil)
-}
-
-// ComposerSaveEdit says "Save changes"
-// in the language the app shows.
-func ComposerSaveEdit() string {
-	return i18n.Say(func(l string) string { return In(l).ComposerSaveEdit() })
-}
-
-// ComposerSaveEdit says "Save changes"
-// in the language of msgs.
-func (msgs Messages) ComposerSaveEdit() string {
-	return Catalog.Format(msgs.locale, "composerSaveEdit", nil)
 }
 
 // ComposerQueue says "Add to queue"
@@ -3814,30 +3790,6 @@ func (msgs Messages) ErrReload(error string) string {
 	return Catalog.Format(msgs.locale, "errReload", map[string]any{"error": error})
 }
 
-// ErrQueuedSend says "Cannot send the queued message: {error}"
-// in the language the app shows.
-func ErrQueuedSend(error string) string {
-	return i18n.Say(func(l string) string { return In(l).ErrQueuedSend(error) })
-}
-
-// ErrQueuedSend says "Cannot send the queued message: {error}"
-// in the language of msgs.
-func (msgs Messages) ErrQueuedSend(error string) string {
-	return Catalog.Format(msgs.locale, "errQueuedSend", map[string]any{"error": error})
-}
-
-// ErrSteer says "Cannot send the steering message: {error}"
-// in the language the app shows.
-func ErrSteer(error string) string {
-	return i18n.Say(func(l string) string { return In(l).ErrSteer(error) })
-}
-
-// ErrSteer says "Cannot send the steering message: {error}"
-// in the language of msgs.
-func (msgs Messages) ErrSteer(error string) string {
-	return Catalog.Format(msgs.locale, "errSteer", map[string]any{"error": error})
-}
-
 // ErrSend says "Cannot send: {error}"
 // in the language the app shows.
 func ErrSend(error string) string {
@@ -3848,6 +3800,18 @@ func ErrSend(error string) string {
 // in the language of msgs.
 func (msgs Messages) ErrSend(error string) string {
 	return Catalog.Format(msgs.locale, "errSend", map[string]any{"error": error})
+}
+
+// ErrQueue says "Cannot update the queue: {error}"
+// in the language the app shows.
+func ErrQueue(error string) string {
+	return i18n.Say(func(l string) string { return In(l).ErrQueue(error) })
+}
+
+// ErrQueue says "Cannot update the queue: {error}"
+// in the language of msgs.
+func (msgs Messages) ErrQueue(error string) string {
+	return Catalog.Format(msgs.locale, "errQueue", map[string]any{"error": error})
 }
 
 // ErrStop says "Cannot stop: {error}"
@@ -3932,6 +3896,18 @@ func EventCompactFailed() string {
 // in the language of msgs.
 func (msgs Messages) EventCompactFailed() string {
 	return Catalog.Format(msgs.locale, "eventCompactFailed", nil)
+}
+
+// EventQueuedSendFailed says "Queued message was not sent"
+// in the language the app shows.
+func EventQueuedSendFailed() string {
+	return i18n.Say(func(l string) string { return In(l).EventQueuedSendFailed() })
+}
+
+// EventQueuedSendFailed says "Queued message was not sent"
+// in the language of msgs.
+func (msgs Messages) EventQueuedSendFailed() string {
+	return Catalog.Format(msgs.locale, "eventQueuedSendFailed", nil)
 }
 
 // EventExtNotice says "Extension notice"
@@ -4544,6 +4520,30 @@ func PiSteerModeDesc() string {
 // in the language of msgs.
 func (msgs Messages) PiSteerModeDesc() string {
 	return Catalog.Format(msgs.locale, "piSteerModeDesc", nil)
+}
+
+// PiFollowUpMode says "Follow-up mode"
+// in the language the app shows.
+func PiFollowUpMode() string {
+	return i18n.Say(func(l string) string { return In(l).PiFollowUpMode() })
+}
+
+// PiFollowUpMode says "Follow-up mode"
+// in the language of msgs.
+func (msgs Messages) PiFollowUpMode() string {
+	return Catalog.Format(msgs.locale, "piFollowUpMode", nil)
+}
+
+// PiFollowUpModeDesc says "How queued messages are delivered when a reply finishes"
+// in the language the app shows.
+func PiFollowUpModeDesc() string {
+	return i18n.Say(func(l string) string { return In(l).PiFollowUpModeDesc() })
+}
+
+// PiFollowUpModeDesc says "How queued messages are delivered when a reply finishes"
+// in the language of msgs.
+func (msgs Messages) PiFollowUpModeDesc() string {
+	return Catalog.Format(msgs.locale, "piFollowUpModeDesc", nil)
 }
 
 // PiHideThinking says "Hide thinking blocks"

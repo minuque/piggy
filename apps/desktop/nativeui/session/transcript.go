@@ -199,14 +199,7 @@ func (s *TranscriptState) mergeItems(extra int) ([]gateway.TranscriptItem, map[s
 }
 
 func (s *TranscriptState) Items() []gateway.TranscriptItem {
-	result, indexByID := s.mergeItems(len(s.Snapshot.QueuedSteer) + len(s.Snapshot.Notices))
-	for _, item := range s.Snapshot.QueuedSteer {
-		if _, exists := indexByID[item.ID]; exists {
-			continue
-		}
-		indexByID[item.ID] = len(result)
-		result = append(result, item)
-	}
+	result, indexByID := s.mergeItems(len(s.Snapshot.Notices))
 	for _, notice := range s.Snapshot.Notices {
 		if _, exists := indexByID[notice.ID]; exists {
 			continue

@@ -87,6 +87,50 @@ type TimelineRow struct {
 	EventDetail  string
 	EventBody    string
 	ModelSwitch  *ModelSwitchEvent
+	Queued       *gateway.QueuedMessage
+	QueueIndex   int
+	QueueCount   int
+}
+
+func QueueTimelineRows(queue []gateway.QueuedMessage) []TimelineRow {
+	if len(queue) == 0 {
+		return nil
+	}
+	count := 0
+	for _, q := range queue {
+		if q.Kind == "follow_up" {
+			count++
+		}
+	}
+	rows := make([]TimelineRow, 0, len(queue))
+	index := 0
+	for i := range queue {
+		q := queue[i]
+		row := TimelineRow{ID: "queued:" + q.ID, Role: "queued", Queued: &q, Text: q.Text, QueueCount: count}
+		if q.Kind == "follow_up" {
+			index++
+			row.QueueIndex = index
+		}
+		rows = append(rows, row)
+	}
+	return rows
+}
+
+func SameQueuedRow(a, b TimelineRow) bool {
+	if a.Queued == nil || b.Queued == nil {
+		return a.Queued == b.Queued
+	}
+	if a.QueueIndex != b.QueueIndex || a.QueueCount != b.QueueCount ||
+		a.Queued.Kind != b.Queued.Kind || a.Queued.Text != b.Queued.Text || a.Queued.Held != b.Queued.Held ||
+		len(a.Queued.Attachments) != len(b.Queued.Attachments) {
+		return false
+	}
+	for i := range a.Queued.Attachments {
+		if a.Queued.Attachments[i] != b.Queued.Attachments[i] {
+			return false
+		}
+	}
+	return true
 }
 
 func JoinTextParts(parts []gateway.ContentPart) string {

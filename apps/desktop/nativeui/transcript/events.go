@@ -33,7 +33,7 @@ func eventIconName(kind string) string {
 		return "minimize-2"
 	case "branch_summary":
 		return "git-branch"
-	case "compaction_failed":
+	case "compaction_failed", "queued_send_failed":
 		return "circle-alert"
 	case "retry_recovered":
 		return "rotate-ccw"

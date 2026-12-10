@@ -192,6 +192,9 @@ func viewTimelineSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 	case "user":
 		viewUserRow(ts, st, hub, slot)
 
+	case "queued":
+		viewQueuedRow(ts, hub, slot)
+
 	case "tools":
 		viewToolGroupSlot(ts, st, hub, slot)
 

@@ -17,72 +17,6 @@ type Actions struct {
 	PickFiles    func()
 }
 
-func ViewQueuedPrompts(ts *theme.ThemeState, st *State, hub *session.Hub) {
-	ui.Show(func() bool { return len(st.QueueSig.Get()) > 0 }, func() {
-		ui.Row().Style(s.Width(s.Fill), s.Justify(s.Center), s.Padding(0, 24-theme.ScrollTrack, 6, 24-theme.ScrollTrack)).Children(func() {
-			ui.Column().Style(
-				s.MaxWidth(ts.ChatWidthLength),
-				s.Width(s.Fill),
-				s.Padding(8, 12),
-				s.Gap(4),
-				s.Radius(10),
-				s.Background(theme.SurfaceCard),
-				s.BorderWidth(1),
-				s.BorderColor(theme.BorderSubtle),
-			).Children(func() {
-				ui.Text(func() string { return locales.ComposerQueueTitle(len(st.QueueSig.Get())) }).
-					Style(s.FontSize(11.5), s.FontWeight(600), s.TextColor(s.Palette.TextMuted))
-				ui.Dynamic(func() {
-					items := st.QueueSig.Get()
-					for idx, item := range items {
-						qItem := item
-						preview := session.FirstLine(qItem.Text)
-						if preview == "" && len(qItem.Attachments) > 0 {
-							preview = locales.ComposerQueueAttachmentsOnly(len(qItem.Attachments))
-						}
-						ui.Row().Key("qrow:"+qItem.ID).Style(
-							s.Width(s.Fill),
-							s.Padding(4, 6),
-							s.Radius(6),
-							s.Gap(8),
-							s.Align(s.Center),
-							s.Background(func() s.Color {
-								if st.EditingQueueSig.Get() == qItem.ID {
-									return theme.SelectedBg
-								}
-								return s.Transparent
-							}),
-						).Children(func() {
-							ui.Textf("%d.", idx+1).Style(s.FontSize(11.5), s.TextColor(s.Palette.TextMuted))
-							ui.Text(preview).Style(s.FontSize(func() float32 { return ts.FontPx(12.5) }), s.MaxLines(1), s.Grow(1))
-							if len(qItem.Attachments) > 0 && qItem.Text != "" {
-								ui.Text(locales.ComposerQueueAttachmentsMore(len(qItem.Attachments))).
-									Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted))
-							}
-							ui.Show(func() bool { return st.StreamingSig.Get() && strings.TrimSpace(qItem.Text) != "" }, func() {
-								ui.Button(locales.ComposerSteer()).Key("qsteer:"+qItem.ID).Style(s.Padding(1, 6), s.FontSize(11.5)).OnClick(func() {
-									hub.SteerQueuedPrompt(hub.ActiveSessionID, qItem.ID)
-								})
-							})
-							ui.Toolbar(func() {
-								theme.IconButton("square-pen", locales.CommonEdit()).Key("qedit:" + qItem.ID).OnClick(func() {
-									hub.StartEditQueuedPrompt(hub.ActiveSessionID, qItem.ID)
-								})
-								theme.IconButton("x", locales.CommonRemove()).Key("qdel:" + qItem.ID).OnClick(func() {
-									if hub.EditingQueueID == qItem.ID {
-										hub.CancelEditQueuedPrompt()
-									}
-									hub.RemoveQueuedPrompt(hub.ActiveSessionID, qItem.ID, true)
-								})
-							}).Label(locales.ComposerQueueActions()).Style(s.Padding(0), s.NoShrink(true))
-						})
-					}
-				})
-			})
-		})
-	})
-}
-
 func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	if st.Answers.Current != nil {
 		ui.Watch(st.Answers.Current, func(next, prev Answer) {
@@ -161,12 +95,6 @@ func viewMultilineCard(ts *theme.ThemeState, st *State, hub *session.Hub, act Ac
 	viewPopup(ts, st, hub, card)
 	card.Children(func() {
 		ui.Column().Style(s.Width(s.Fill), s.Padding(0, 6), s.Gap(8)).Children(func() {
-			ui.Show(func() bool { return st.EditingQueueSig.Get() != "" }, func() {
-				ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
-					ui.Text(locales.ComposerEditingQueued()).Style(s.FontSize(11.5), s.FontWeight(600), s.TextColor(s.Palette.Accent))
-					ui.Text(locales.ComposerEditHint()).Style(s.FontSize(11.5), s.TextColor(s.Palette.TextMuted))
-				})
-			})
 			ui.Show(func() bool {
 				return st.AnswerSig.Get().Key == "" && (len(st.AttachmentsSig.Get()) > 0 || len(st.PastedSig.Get()) > 0)
 			}, func() {
@@ -265,9 +193,6 @@ func composerPlaceholder(st *State) string {
 	if a := st.AnswerSig.Get(); a.Key != "" {
 		return a.Placeholder
 	}
-	if st.EditingQueueSig.Get() != "" {
-		return locales.ComposerPlaceholderEditing()
-	}
 	if st.StreamingSig.Get() {
 		return locales.ComposerPlaceholderRunning()
 	}
@@ -331,17 +256,19 @@ func composerKey(ts *theme.ThemeState, st *State, hub *session.Hub, key ui.Key, 
 	plain := st.PlainDraft()
 	switch {
 	case key == ui.KeyEnter && (mods == ui.Ctrl || mods == ui.Super):
-		if strings.TrimSpace(plain) != "" || len(hub.Pasted) > 0 || (!streaming && len(hub.Attachments) > 0) {
+		if strings.TrimSpace(plain) != "" || len(hub.Pasted) > 0 || len(hub.Attachments) > 0 {
 			hub.SubmitTextWithMode(st.Draft(), true)
 			setDraft(ts, st, hub, "")
 		}
 		return true
 	case key == ui.KeyEnter && mods == 0:
-		if hub.EditingQueueID != "" || strings.TrimSpace(plain) != "" || len(hub.Pasted) > 0 || len(hub.Attachments) > 0 {
+		if strings.TrimSpace(plain) != "" || len(hub.Pasted) > 0 || len(hub.Attachments) > 0 {
 			hub.SubmitTextWithMode(st.Draft(), false)
 			setDraft(ts, st, hub, "")
 		}
 		return true
+	case key == ui.KeyUp && mods == ui.Alt && plain == "" && st.Trigger.Peek() == nil:
+		return hub.PullLastQueued()
 	case key == ui.KeyUp && mods == 0 && st.Trigger.Peek() == nil && !strings.Contains(plain, "\n"):
 		if next, ok := hub.NavigatePromptHistory(-1); ok {
 			setDraft(ts, st, hub, next)
@@ -357,11 +284,6 @@ func composerKey(ts *theme.ThemeState, st *State, hub *session.Hub, key ui.Key, 
 	case key == ui.KeyEscape && mods == 0:
 		if st.Trigger.Peek() != nil {
 			st.CloseMenu()
-			return true
-		}
-		if hub.EditingQueueID != "" {
-			hub.CancelEditQueuedPrompt()
-			setDraft(ts, st, hub, "")
 			return true
 		}
 		if streaming {
@@ -484,72 +406,40 @@ func viewActionButtons(st *State, hub *session.Hub) {
 }
 
 func viewDraftActions(st *State, hub *session.Hub, hasPayload func() bool) {
-	ui.Show(func() bool { return st.EditingQueueSig.Get() != "" }, func() {
-		cancel := ui.ButtonBase().Key("cancel-queue-edit").Label(locales.ComposerCancelEdit()).Tooltip(locales.ComposerCancelEdit()).
-			Style(
-				s.Width(34),
-				s.Height(34),
-				s.Radius(17),
-				s.Justify(s.Center),
-				s.Align(s.Center),
-				s.NoShrink(true),
-				s.Hover(s.Background(theme.HoverBg)),
-			)
-		cancel.Children(func() { theme.MutedGlyphFor(cancel, "x", 16) })
-		cancel.OnClick(func() {
-			hub.CancelEditQueuedPrompt()
-		})
-
-		save := ui.ButtonBase().Key("send-btn").Label(locales.ComposerSaveEdit()).Tooltip(locales.ComposerSaveEdit()).
-			Style(
-				s.Width(34),
-				s.Height(34),
-				s.Radius(17),
-				s.Background(s.Palette.Accent),
-				s.Justify(s.Center),
-				s.Align(s.Center),
-				s.NoShrink(true),
-			).Disabled(st.DisabledSig)
-		save.Children(func() { theme.GlyphFor(save, "check", 16, s.Palette.AccentText) })
-		save.OnClick(func() {
-			hub.SubmitTextWithMode(st.Draft(), false)
-		})
-	}, func() {
-		ui.Show(st.StreamingSig, func() {
-			ui.Show(hasPayload, func() {
-				queue := ui.ButtonBase().Key("send-btn").Label(locales.ComposerQueue()).Tooltip(locales.ComposerQueue()).
-					Style(
-						s.Width(34),
-						s.Height(34),
-						s.Radius(17),
-						s.Background(s.Palette.Accent),
-						s.Justify(s.Center),
-						s.Align(s.Center),
-						s.NoShrink(true),
-					).Disabled(st.DisabledSig)
-				queue.Children(func() { theme.GlyphFor(queue, "list-plus", 16, s.Palette.AccentText) })
-				queue.OnClick(func() {
-					hub.SubmitTextWithMode(st.Draft(), false)
-				})
-			})
-			stop := ui.ButtonBase().Key("stop-turn").Label(locales.ComposerStop()).Tooltip(locales.ComposerStopGenerating()).
+	ui.Show(st.StreamingSig, func() {
+		ui.Show(hasPayload, func() {
+			queue := ui.ButtonBase().Key("send-btn").Label(locales.ComposerQueue()).Tooltip(locales.ComposerQueue()).
 				Style(
 					s.Width(34),
 					s.Height(34),
 					s.Radius(17),
-					s.Background(theme.DangerSolid),
+					s.Background(s.Palette.Accent),
 					s.Justify(s.Center),
 					s.Align(s.Center),
 					s.NoShrink(true),
-				)
-			stop.Children(func() { theme.GlyphFor(stop, "square", 14, s.Palette.AccentText) })
-			stop.OnClick(func() {
-				hub.AbortTurn()
-			})
-		}, func() {
-			viewSendButton("send-btn", locales.ComposerSend, func() bool { return !st.DisabledSig.Get() && hasPayload() }, func() {
+				).Disabled(st.DisabledSig)
+			queue.Children(func() { theme.GlyphFor(queue, "list-plus", 16, s.Palette.AccentText) })
+			queue.OnClick(func() {
 				hub.SubmitTextWithMode(st.Draft(), false)
 			})
+		})
+		stop := ui.ButtonBase().Key("stop-turn").Label(locales.ComposerStop()).Tooltip(locales.ComposerStopGenerating()).
+			Style(
+				s.Width(34),
+				s.Height(34),
+				s.Radius(17),
+				s.Background(theme.DangerSolid),
+				s.Justify(s.Center),
+				s.Align(s.Center),
+				s.NoShrink(true),
+			)
+		stop.Children(func() { theme.GlyphFor(stop, "square", 14, s.Palette.AccentText) })
+		stop.OnClick(func() {
+			hub.AbortTurn()
+		})
+	}, func() {
+		viewSendButton("send-btn", locales.ComposerSend, func() bool { return !st.DisabledSig.Get() && hasPayload() }, func() {
+			hub.SubmitTextWithMode(st.Draft(), false)
 		})
 	})
 }

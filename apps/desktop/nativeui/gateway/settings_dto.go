@@ -103,6 +103,7 @@ type PiSettingsPayload struct {
 	DefaultModel         string   `json:"defaultModel"`
 	DefaultThinkingLevel string   `json:"defaultThinkingLevel"`
 	SteeringMode         string   `json:"steeringMode"`
+	FollowUpMode         string   `json:"followUpMode"`
 	Transport            string   `json:"transport"`
 	HTTPProxy            string   `json:"httpProxy"`
 	ShellPath            string   `json:"shellPath"`

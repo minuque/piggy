@@ -29,6 +29,7 @@ const TOP_KEYS = new Set([
   "defaultThinkingLevel",
   "compaction",
   "steeringMode",
+  "followUpMode",
   "cacheWarming",
   "transport",
   "httpProxy",
@@ -207,6 +208,7 @@ export function validatePiSettingsPatch(
         })
       : undefined,
     steeringMode: assertEnumOrNull(raw.steeringMode, STEERING_MODES),
+    followUpMode: assertEnumOrNull(raw.followUpMode, STEERING_MODES),
     cacheWarming: assertEnumOrNull(raw.cacheWarming, CACHE_WARMING_MODES),
     transport: assertEnumOrNull(raw.transport, TRANSPORTS),
     httpProxy: assertHttpProxyOrNull(raw.httpProxy),
@@ -288,6 +290,7 @@ export function applyPiSettingsPatch(
   applyEntry(next, "defaultThinkingLevel", patch.defaultThinkingLevel)
   applyNested(next, "compaction", patch.compaction)
   applyEntry(next, "steeringMode", patch.steeringMode)
+  applyEntry(next, "followUpMode", patch.followUpMode)
   applyEntry(next, "cacheWarming", patch.cacheWarming)
   applyEntry(next, "transport", patch.transport)
   applyEntry(next, "httpProxy", patch.httpProxy)

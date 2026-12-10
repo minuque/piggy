@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto"
 import type {
   Command,
   CommandResult,
+  RestoredDraft,
   ServerMessage,
   SessionMetadata,
   SessionSnapshot,
@@ -41,6 +42,11 @@ export interface LiveSessionOptions {
 type RunCommand =
   | "prompt"
   | "steer"
+  | "follow_up"
+  | "move_queued"
+  | "remove_queued"
+  | "steer_queued"
+  | "pull_queued"
   | "abort"
   | "set_model"
   | "set_thinking_level"
@@ -101,9 +107,31 @@ export class LiveSessions {
           }),
         )
       case "steer":
-        return this.run(connection, command, (runtime) => runtime.steer({ text: command.message }))
+      case "follow_up": {
+        const input = {
+          text: command.message,
+          ...(command.attachmentBatch === undefined
+            ? {}
+            : { attachmentBatch: command.attachmentBatch }),
+        }
+        return this.run(connection, command, (runtime) =>
+          command.command === "steer" ? runtime.steer(input) : runtime.followUp(input),
+        )
+      }
+      case "move_queued":
+        return this.run(connection, command, (runtime) =>
+          runtime.moveQueued(command.queueId, command.index),
+        )
+      case "remove_queued":
+        return this.run(connection, command, (runtime) => runtime.removeQueued(command.queueId))
+      case "steer_queued":
+        return this.run(connection, command, (runtime) => runtime.steerQueued(command.queueId))
+      case "pull_queued":
+        return this.run(connection, command, (runtime) =>
+          runtime.pullQueued(command.queueId, command.attachmentBatch),
+        )
       case "abort":
-        return this.run(connection, command, (runtime) => runtime.abort())
+        return this.run(connection, command, (runtime) => runtime.abort(command.attachmentBatch))
       case "set_model":
         return this.run(connection, command, (runtime) => runtime.setModel(command.model))
       case "set_thinking_level":
@@ -278,15 +306,19 @@ export class LiveSessions {
   private async run(
     connection: ClientConnection,
     command: Extract<Command, { command: RunCommand }>,
-    operation: (runtime: SessionRuntime) => Promise<void>,
+    operation: (runtime: SessionRuntime) => Promise<RestoredDraft | void>,
   ): Promise<CommandResult> {
     const live = this.attached(connection, command.sessionId)
     live.operationCount += 1
 
     try {
-      await operation(live.runtime)
+      const restored = await operation(live.runtime)
       const snapshot = await this.broadcastSnapshot(live)
-      return { command: command.command, session: { ...snapshot, attached: true } }
+      const session = { ...snapshot, attached: true }
+
+      if (command.command === "pull_queued" || command.command === "abort")
+        return { command: command.command, session, ...(restored ? { restored } : {}) }
+      return { command: command.command, session }
     } finally {
       live.operationCount -= 1
       this.scheduleDispose(live)

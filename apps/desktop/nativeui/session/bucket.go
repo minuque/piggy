@@ -15,13 +15,6 @@ type StagedAttachment struct {
 	Size     int
 }
 
-type PendingPrompt struct {
-	ID              string
-	Text            string
-	AttachmentBatch string
-	Attachments     []StagedAttachment
-}
-
 type Bucket struct {
 	ID                string
 	Draft             string
@@ -31,8 +24,6 @@ type Bucket struct {
 	AttachmentBatch   string
 	Attachments       []StagedAttachment
 	Pasted            []string
-	QueuedPrompts     []PendingPrompt
-	EditingQueueID    string
 	DraftModel        gateway.ModelRef
 	DraftThinking     string
 
@@ -106,7 +97,7 @@ func (b *Bucket) ShouldStayAttached() bool {
 	if b == nil {
 		return false
 	}
-	return b.LiveRunning || len(b.QueuedPrompts) > 0
+	return b.LiveRunning || (b.Transcript != nil && len(b.Transcript.Snapshot.Queue) > 0)
 }
 
 func (b *Bucket) RecordToolStarts(items []gateway.TranscriptItem) {

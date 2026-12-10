@@ -59,6 +59,7 @@ describe("readPiSettings / patchPiSettings", () => {
     const updated = await patchPiSettings(agentDir, {
       compaction: { enabled: false, reserveTokens: 24_000 },
       steeringMode: "all",
+      followUpMode: "all",
       cacheWarming: "streaming",
       transport: "websocket",
       httpProxy: "http://127.0.0.1:7890",
@@ -77,6 +78,7 @@ describe("readPiSettings / patchPiSettings", () => {
       keepRecentTokens: 20_000,
     })
     expect(updated.steeringMode).toBe("all")
+    expect(updated.followUpMode).toBe("all")
     expect(updated.cacheWarming).toBe("streaming")
     expect(updated.transport).toBe("websocket")
     expect(updated.httpProxy).toBe("http://127.0.0.1:7890")

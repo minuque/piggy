@@ -88,6 +88,21 @@ func viewPi(st *State, hub *session.Hub, act Actions) {
 				})
 			},
 			func() {
+				row("row-pi-follow-up", locales.PiFollowUpMode(), locales.PiFollowUpModeDesc(), func() {
+					initFm := st.Pi.FollowUpMode
+					if initFm == "" {
+						initFm = "one-at-a-time"
+					}
+					fm := ui.NewSignal(initFm)
+					ui.Select(fm, []string{"one-at-a-time", "all"}).
+						Key("pi-follow-up").Style(s.Width(180)).OnChange(func() {
+						v := fm.Peek()
+						st.Pi.FollowUpMode = v
+						st.PatchPiSettings(hub, map[string]any{"followUpMode": v})
+					})
+				})
+			},
+			func() {
 				row("row-pi-hide-think", locales.PiHideThinking(), locales.PiHideThinkingDesc(), func() {
 					hide := ui.NewSignal(st.Pi.HideThinkingBlock)
 					ui.Switch(hide, "").Key("pi-hide-think").Label(locales.PiHideThinking()).OnChange(func() {

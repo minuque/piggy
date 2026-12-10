@@ -3,6 +3,7 @@ import type {
   ContextPreviewKey,
   ExtensionUiResponse,
   ModelRef,
+  RestoredDraft,
   SessionActivity,
   SessionPhase,
   SessionSnapshot,
@@ -22,12 +23,12 @@ import {
   type PromptInput,
   type SessionRuntime,
   type SessionRuntimeEvent,
-  type SteerInput,
 } from "./runtime-types.js"
 import { ExtensionUiBridge } from "./extension-ui.js"
 import { canonicalizePath } from "../system/directory.js"
 import { ExternalAppendCheck } from "./external-append.js"
-import { composePrompt, type AttachmentSink } from "./attachments.js"
+import { composePrompt, type AttachmentSink, type PromptImage } from "./attachments.js"
+import { MessageQueue } from "./message-queue.js"
 import { estimateContextUsage } from "./context-usage.js"
 import { firstUserMessageText, sessionListName } from "./session-label.js"
 import { activityTime } from "./session-scan.js"
@@ -43,6 +44,14 @@ const SNAPSHOT_SKIP_EVENTS = new Set([
   "tool_execution_end",
   "tool_execution_update",
   "bash_execution_update",
+])
+const QUEUE_EVENTS = new Set([
+  "agent_start",
+  "agent_end",
+  "agent_settled",
+  "queue_update",
+  "compaction_end",
+  "auto_retry_end",
 ])
 const TASKS_CHANNEL = "piggy:tasks" satisfies keyof TaskChannels
 const TASK_STOP_CHANNEL = "piggy:tasks:stop" satisfies keyof TaskChannels
@@ -89,6 +98,7 @@ export class PiHostSession implements SessionRuntime {
   private tasks: Task[] = []
   private readonly unsubscribeTasks: (() => void) | undefined
   private readonly appendCheck: ExternalAppendCheck
+  private readonly queue: MessageQueue
 
   constructor(
     private readonly session: AgentSession,
@@ -97,6 +107,22 @@ export class PiHostSession implements SessionRuntime {
     private readonly events?: EventBus,
   ) {
     this.appendCheck = new ExternalAppendCheck(session.sessionManager)
+    this.queue = new MessageQueue(
+      session,
+      {
+        canFlush: () => !this.busy && !this.disposed,
+        flush: (text, images) => this.runPrompt(text, images),
+        changed: () => {
+          if (!this.disposed) this.broadcastSnapshot()
+        },
+        failed: (error) =>
+          this.addNotice({
+            kind: "queued_send_failed",
+            errorMessage: error instanceof Error ? error.message : String(error),
+          }),
+      },
+      attachments,
+    )
     this.unsubscribeSession = session.subscribe((event) => this.handleEvent(event))
     this.unsubscribeTasks = events?.on(TASKS_CHANNEL, (data) => {
       const event = data as TasksEvent
@@ -167,7 +193,6 @@ export class PiHostSession implements SessionRuntime {
     const inFlight = this.projection.inFlight(session.state.streamingMessage)
     const entries = manager.getBranch()
     const createdAt = this.sessionCreatedAt()
-    const steering = session.getSteeringMessages()
     const listName = sessionListName({
       name: session.sessionName,
       firstMessage: firstUserMessageText(entries),
@@ -186,13 +211,7 @@ export class PiHostSession implements SessionRuntime {
       locked: false,
       revision: this.revision,
       transcript: inFlight ? [inFlight] : [],
-      queuedSteer: steering.map((text, index) => ({
-        id: `steer-${index}`,
-        role: "user",
-        content: [{ type: "text", text }],
-        timestamp: Date.now(),
-      })),
-      queuedSteerCount: steering.length,
+      queue: this.queue.list(),
       tasks: this.tasks,
       notices: [...this.notices],
     }
@@ -241,16 +260,50 @@ export class PiHostSession implements SessionRuntime {
     })
   }
 
-  async steer(input: SteerInput): Promise<void> {
-    // 外部：steer 是 turn 阶段的合法操作，不与 prompt 互斥；AgentSession.steer 仅入队，并发安全
-    if (this.session.isIdle) throw new SessionBusyError("There is no active prompt to steer")
-    await this.rejectIfAppended()
-    await this.session.steer(input.text)
+  private async runPrompt(text: string, images: PromptImage[]): Promise<void> {
+    await this.exclusive(async () => {
+      await this.rejectIfAppended()
+
+      try {
+        await this.session.prompt(text, images.length ? { images } : undefined)
+        await this.session.waitForIdle()
+      } finally {
+        this.broadcastSnapshot()
+      }
+    })
   }
 
-  async abort(): Promise<void> {
+  async steer(input: PromptInput): Promise<void> {
+    await this.rejectIfAppended()
+    await this.queue.add("steer", input.text, input.attachmentBatch)
+  }
+
+  async followUp(input: PromptInput): Promise<void> {
+    await this.rejectIfAppended()
+    await this.queue.add("follow_up", input.text, input.attachmentBatch)
+  }
+
+  moveQueued(queueId: string, index: number): Promise<void> {
+    return this.queue.move(queueId, index)
+  }
+
+  removeQueued(queueId: string): Promise<void> {
+    return this.queue.remove(queueId)
+  }
+
+  steerQueued(queueId: string): Promise<void> {
+    return this.queue.toSteer(queueId)
+  }
+
+  pullQueued(queueId: string, attachmentBatch?: string): Promise<RestoredDraft> {
+    return this.queue.pull(queueId, attachmentBatch)
+  }
+
+  async abort(attachmentBatch?: string): Promise<RestoredDraft | undefined> {
     // 外部：AgentSession.abort 在 idle 时安全返回，无需 busy 检查
+    const restored = await this.queue.drain(attachmentBatch)
     await this.session.abort()
+    return restored
   }
 
   async compact(instructions?: string): Promise<void> {
@@ -357,6 +410,7 @@ export class PiHostSession implements SessionRuntime {
       return await run
     } finally {
       this.busy = undefined
+      if (!this.disposed) this.queue.poke()
     }
   }
 
@@ -413,6 +467,8 @@ export class PiHostSession implements SessionRuntime {
     }
 
     if (progress) this.forwardProgress(progress)
+
+    if (QUEUE_EVENTS.has(event.type)) this.queue.poke()
 
     if (!SNAPSHOT_SKIP_EVENTS.has(event.type)) this.broadcastSnapshot()
   }

@@ -56,36 +56,23 @@
   "boardAnswerPlaceholder": "Type your answer…",
   "commonSubmit": "Submit",
   "boardSubmitAnswers": "Submit answers",
-  "composerQueueTitle": "Queued ({count})",
-  "@composerQueueTitle": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "composerQueueAttachmentsOnly": "{count, plural, one {[# attachment]} other {[# attachments]}}",
-  "@composerQueueAttachmentsOnly": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "composerQueueAttachmentsMore": "{count, plural, one {+# attachment} other {+# attachments}}",
-  "@composerQueueAttachmentsMore": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "composerSteer": "Steer",
+  "queueFollowUpLabel": "Queued · {index}",
+  "@queueFollowUpLabel": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "queueSteerLabel": "Steer · before the next step",
+  "queueHeldLabel": "Waiting to send",
+  "queueMoveUp": "Move up",
+  "queueMoveDown": "Move down",
+  "queuePullBack": "Edit in composer",
   "commonEdit": "Edit",
   "commonRemove": "Remove",
   "composerQueueActions": "Queued message actions",
-  "composerEditingQueued": "Editing a queued message",
-  "composerEditHint": "Enter to save, Esc to cancel",
   "composerRemoveAttachment": "Remove attachment",
   "composerAttachmentActions": "Attachment actions",
   "composerPastedLines": "{count, plural, one {Pasted # line} other {Pasted # lines}}",
@@ -102,14 +89,11 @@
   "userMessageShowLess": "Show less",
   "commonClear": "Clear",
   "composerPlaceholderBoard": "Finish the choice above first…",
-  "composerPlaceholderEditing": "Edit the queued message. Enter to save, Esc to cancel…",
   "composerPlaceholderRunning": "Enter to queue, Ctrl + Enter to steer the current turn",
   "composerPlaceholderNoSession": "Select or create a session first…",
   "composerPlaceholder": "Type a message. / for commands, @ to mention files…",
   "composerInputLabel": "Message input",
   "composerAddAttachment": "Add attachment",
-  "composerCancelEdit": "Cancel edit",
-  "composerSaveEdit": "Save changes",
   "composerQueue": "Add to queue",
   "composerStop": "Stop",
   "composerStopGenerating": "Stop generating",
@@ -488,9 +472,8 @@
   "errSwitchThinking": "Cannot change the thinking level: {error}",
   "errCompact": "Cannot compact the context: {error}",
   "errReload": "Cannot reload: {error}",
-  "errQueuedSend": "Cannot send the queued message: {error}",
-  "errSteer": "Cannot send the steering message: {error}",
   "errSend": "Cannot send: {error}",
+  "errQueue": "Cannot update the queue: {error}",
   "errStop": "Cannot stop: {error}",
   "reloaded": "Extensions and skills reloaded",
   "eventModelChange": "Model changed",
@@ -498,6 +481,7 @@
   "eventCompacted": "Context compacted",
   "eventBranchSummary": "Branch summary",
   "eventCompactFailed": "Context compaction failed",
+  "eventQueuedSendFailed": "Queued message was not sent",
   "eventExtNotice": "Extension notice",
   "eventExtError": "Extension error",
   "eventExtMessage": "Extension message",
@@ -622,6 +606,8 @@
   "piTransportDesc": "The channel used to talk to the model API",
   "piSteerMode": "Steering mode",
   "piSteerModeDesc": "How steering messages sent during a reply are delivered",
+  "piFollowUpMode": "Follow-up mode",
+  "piFollowUpModeDesc": "How queued messages are delivered when a reply finishes",
   "piHideThinking": "Hide thinking blocks",
   "piHideThinkingDesc": "Do not expand model thinking in sessions by default",
   "piProxy": "HTTP proxy",

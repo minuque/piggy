@@ -56,138 +56,133 @@ func (h *Hub) NavigatePromptHistory(dir int) (string, bool) {
 	return b.HistorySavedDraft, true
 }
 
-func (h *Hub) EnqueuePrompt(sessionID, text, batch string, atts []StagedAttachment) {
-	b := h.Bucket(sessionID)
-	if b == nil {
-		return
-	}
-	h.QueueSeq++
-	b.QueuedPrompts = append(b.QueuedPrompts, PendingPrompt{
-		ID:              fmt.Sprintf("q-%d", h.QueueSeq),
-		Text:            text,
-		AttachmentBatch: batch,
-		Attachments:     slices.Clone(atts),
-	})
-	h.emitStateChanged()
-}
-
-func (h *Hub) RemoveQueuedPrompt(sessionID, queueID string, discard bool) *PendingPrompt {
-	b := h.PeekBucket(sessionID)
-	if b == nil {
+func (h *Hub) ActiveQueue() []gateway.QueuedMessage {
+	if h.Transcript == nil {
 		return nil
 	}
-	for i, item := range b.QueuedPrompts {
-		if item.ID == queueID {
-			removed := item
-			b.QueuedPrompts = append(b.QueuedPrompts[:i], b.QueuedPrompts[i+1:]...)
-			if discard && removed.AttachmentBatch != "" && h.Client != nil {
-				go func(batch string) {
-					ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-					defer cancel()
-					_ = h.Client.DiscardAttachments(ctx, batch)
-				}(removed.AttachmentBatch)
-			}
-			h.emitStateChanged()
-			return &removed
-		}
-	}
-	return nil
+	return h.Transcript.Snapshot.Queue
 }
 
-func (h *Hub) DrainNextQueuedPrompt(sessionID string) {
-	if h.Client == nil || sessionID == "" {
+func (h *Hub) MoveQueued(queueID string, index int) {
+	h.runQueueCommand(func(ctx context.Context, sessionID string) (*gateway.SessionSnapshot, error) {
+		return h.Client.MoveQueued(ctx, sessionID, queueID, index)
+	})
+}
+
+func (h *Hub) RemoveQueued(queueID string) {
+	h.runQueueCommand(func(ctx context.Context, sessionID string) (*gateway.SessionSnapshot, error) {
+		return h.Client.RemoveQueued(ctx, sessionID, queueID)
+	})
+}
+
+func (h *Hub) SteerQueued(queueID string) {
+	h.runQueueCommand(func(ctx context.Context, sessionID string) (*gateway.SessionSnapshot, error) {
+		return h.Client.SteerQueued(ctx, sessionID, queueID)
+	})
+}
+
+func (h *Hub) PullQueued(queueID string) {
+	if h.ActiveSessionID == "" || h.Client == nil {
 		return
 	}
-	b := h.PeekBucket(sessionID)
-	if b == nil || len(b.QueuedPrompts) == 0 || b.Phase() != "idle" {
-		return
-	}
-	next := b.QueuedPrompts[0]
-	b.QueuedPrompts = b.QueuedPrompts[1:]
-	h.emitStateChanged()
+	sessionID := h.ActiveSessionID
+	batch := h.ensureAttachmentBatch()
 	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
+		var restored *gateway.RestoredDraft
 		snap, err := h.runAttachedSessionCommand(ctx, sessionID, func() (*gateway.SessionSnapshot, error) {
-			return h.Client.Prompt(context.Background(), sessionID, next.Text, next.AttachmentBatch)
+			snap, r, err := h.Client.PullQueued(ctx, sessionID, queueID, batch)
+			restored = r
+			return snap, err
 		})
-		if err != nil {
-			h.RunUI(func() {
-				h.Notify("error", locales.ErrQueuedSend(err.Error()))
-			})
-			return
-		}
-		if snap != nil {
-			h.RunUI(func() {
+		h.RunUI(func() {
+			if err != nil {
+				h.Notify("error", locales.ErrQueue(err.Error()))
+				return
+			}
+			if snap != nil {
 				h.ApplySessionSnapshot(*snap)
-				if h.ActiveSessionID == sessionID {
-					h.RefreshContextUsage(sessionID)
-				}
-			})
-		}
+			}
+			h.restoreDraft(sessionID, restored)
+		})
 	}()
 }
 
-func (h *Hub) StartEditQueuedPrompt(sessionID, queueID string) {
-	b := h.PeekBucket(sessionID)
-	if b == nil {
-		return
+func (h *Hub) PullLastQueued() bool {
+	queue := h.ActiveQueue()
+	if len(queue) == 0 {
+		return false
 	}
-	for _, item := range b.QueuedPrompts {
-		if item.ID == queueID {
-			h.EditingQueueID = queueID
-			h.Draft = item.Text
-			h.emitComposerReset()
-			h.SaveActiveToBucket()
-			h.emitStateChanged()
-			return
-		}
-	}
+	h.PullQueued(queue[len(queue)-1].ID)
+	return true
 }
 
-func (h *Hub) CancelEditQueuedPrompt() {
-	if h.EditingQueueID == "" {
+func (h *Hub) runQueueCommand(run func(ctx context.Context, sessionID string) (*gateway.SessionSnapshot, error)) {
+	if h.ActiveSessionID == "" || h.Client == nil {
 		return
 	}
-	h.EditingQueueID = ""
-	h.Draft = ""
+	sessionID := h.ActiveSessionID
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		snap, err := h.runAttachedSessionCommand(ctx, sessionID, func() (*gateway.SessionSnapshot, error) {
+			return run(ctx, sessionID)
+		})
+		h.RunUI(func() {
+			if err != nil {
+				h.Notify("error", locales.ErrQueue(err.Error()))
+				return
+			}
+			if snap != nil {
+				h.ApplySessionSnapshot(*snap)
+			}
+		})
+	}()
+}
+
+func (h *Hub) ensureAttachmentBatch() string {
+	if h.AttachmentBatch == "" {
+		h.AttachmentBatch = fmt.Sprintf("batch-%d", time.Now().UnixNano())
+		h.SaveActiveToBucket()
+	}
+	return h.AttachmentBatch
+}
+
+func (h *Hub) restoreDraft(sessionID string, restored *gateway.RestoredDraft) {
+	if restored == nil {
+		return
+	}
+	atts := make([]StagedAttachment, 0, len(restored.Attachments))
+	for _, a := range restored.Attachments {
+		atts = append(atts, StagedAttachment{ID: a.ID, Name: a.Name, MimeType: a.MimeType, Size: a.Size})
+	}
+	join := func(draft string) string {
+		return strings.TrimSpace(strings.Join(slices.DeleteFunc([]string{strings.TrimSpace(draft), restored.Text}, func(s string) bool { return s == "" }), "\n\n"))
+	}
+	if sessionID != h.ActiveSessionID {
+		b := h.PeekBucket(sessionID)
+		if b == nil {
+			return
+		}
+		b.Draft = join(b.Draft)
+		if restored.AttachmentBatch != "" {
+			b.AttachmentBatch = restored.AttachmentBatch
+			b.Attachments = append(b.Attachments, atts...)
+		}
+		return
+	}
+	if h.Hooks.ReadDraft != nil {
+		h.Draft = h.Hooks.ReadDraft()
+	}
+	h.Draft = join(h.Draft)
+	if restored.AttachmentBatch != "" {
+		h.AttachmentBatch = restored.AttachmentBatch
+		h.Attachments = append(h.Attachments, atts...)
+	}
 	h.emitComposerReset()
 	h.SaveActiveToBucket()
 	h.emitStateChanged()
-}
-
-func (h *Hub) SteerQueuedPrompt(sessionID, queueID string) {
-	removed := h.RemoveQueuedPrompt(sessionID, queueID, false)
-	if removed == nil || h.Client == nil {
-		return
-	}
-	if h.EditingQueueID == queueID {
-		h.EditingQueueID = ""
-		h.Draft = ""
-		h.emitComposerReset()
-	}
-	msg := strings.TrimSpace(removed.Text)
-	if msg == "" {
-		return
-	}
-	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-		defer cancel()
-		snap, err := h.runAttachedSessionCommand(ctx, sessionID, func() (*gateway.SessionSnapshot, error) {
-			return h.Client.Steer(ctx, sessionID, msg)
-		})
-		if err != nil {
-			h.RunUI(func() {
-				h.Notify("error", locales.ErrSteer(err.Error()))
-			})
-			return
-		}
-		if snap != nil {
-			h.RunUI(func() {
-				h.ApplySessionSnapshot(*snap)
-			})
-		}
-	}()
 }
 
 func (h *Hub) SubmitText(raw string) {
@@ -204,29 +199,6 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 		msg = strings.TrimSpace(strings.Join(append([]string{msg}, h.Pasted...), "\n\n"))
 		h.Pasted = nil
 		defer h.emitStateChanged()
-	}
-	if h.EditingQueueID != "" {
-		if b := h.PeekBucket(sessionID); b != nil {
-			for i := range b.QueuedPrompts {
-				if b.QueuedPrompts[i].ID == h.EditingQueueID {
-					if msg == "" && b.QueuedPrompts[i].AttachmentBatch == "" {
-						h.RemoveQueuedPrompt(sessionID, h.EditingQueueID, true)
-					} else {
-						b.QueuedPrompts[i].Text = msg
-					}
-					break
-				}
-			}
-		}
-		h.EditingQueueID = ""
-		h.Draft = ""
-		h.emitComposerReset()
-		h.SaveActiveToBucket()
-		h.emitStateChanged()
-		if h.CurrentPhase() == "idle" {
-			h.DrainNextQueuedPrompt(sessionID)
-		}
-		return
 	}
 	if msg == "/compact" {
 		h.Draft = ""
@@ -251,8 +223,7 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 	}
 	phase := h.CurrentPhase()
 	batch := ""
-	stagedAtts := slices.Clone(h.Attachments)
-	if (!forceSteer || phase != "turn") && len(h.Attachments) > 0 {
+	if len(h.Attachments) > 0 {
 		batch = h.AttachmentBatch
 	}
 	if msg == "" && batch == "" {
@@ -339,10 +310,6 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 		return
 	}
 
-	if phase == "turn" && !forceSteer {
-		h.EnqueuePrompt(sessionID, msg, batch, stagedAtts)
-		return
-	}
 	h.emitScrollToEnd()
 
 	go func() {
@@ -352,17 +319,26 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 			snap *gateway.SessionSnapshot
 			err  error
 		)
-		if phase == "turn" {
+		switch {
+		case phase != "idle" && forceSteer:
 			snap, err = h.runAttachedSessionCommand(ctx, sessionID, func() (*gateway.SessionSnapshot, error) {
-				return h.Client.Steer(ctx, sessionID, msg)
+				return h.Client.Steer(ctx, sessionID, msg, batch)
 			})
-		} else {
+		case phase != "idle":
+			snap, err = h.runAttachedSessionCommand(ctx, sessionID, func() (*gateway.SessionSnapshot, error) {
+				return h.Client.FollowUp(ctx, sessionID, msg, batch)
+			})
+		default:
 			snap, err = h.runAttachedSessionCommand(ctx, sessionID, func() (*gateway.SessionSnapshot, error) {
 				return h.Client.Prompt(context.Background(), sessionID, msg, batch)
 			})
 		}
 		if err != nil {
 			h.RunUI(func() {
+				if phase != "idle" {
+					h.Notify("error", locales.ErrQueue(err.Error()))
+					return
+				}
 				h.MarkFinished(sessionID, "error")
 				h.Notify("error", locales.ErrSend(err.Error()))
 				h.emitSessionsChanged()
@@ -385,23 +361,26 @@ func (h *Hub) AbortTurn() {
 		return
 	}
 	sessionID := h.ActiveSessionID
+	batch := h.ensureAttachmentBatch()
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
+		var restored *gateway.RestoredDraft
 		snap, err := h.runAttachedSessionCommand(ctx, sessionID, func() (*gateway.SessionSnapshot, error) {
-			return h.Client.Abort(ctx, sessionID)
+			snap, r, err := h.Client.Abort(ctx, sessionID, batch)
+			restored = r
+			return snap, err
 		})
-		if err != nil {
-			h.RunUI(func() {
+		h.RunUI(func() {
+			if err != nil {
 				h.Notify("error", locales.ErrStop(err.Error()))
-			})
-			return
-		}
-		if snap != nil {
-			h.RunUI(func() {
+				return
+			}
+			if snap != nil {
 				h.ApplySessionSnapshot(*snap)
-			})
-		}
+			}
+			h.restoreDraft(sessionID, restored)
+		})
 	}()
 }
 
