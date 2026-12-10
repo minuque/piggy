@@ -52,6 +52,27 @@
       "y": [-1.6, 0.3]
     }
   },
+  "arrow-up-to-line": {
+    "parts": [
+      {
+        "d": "M5 4L19 4",
+        "k": "line",
+        "key": "line",
+        "part": "#0"
+      },
+      {
+        "d": "M12 20L12 8M17.5 13.5L12 8L6.5 13.5",
+        "k": "line",
+        "key": "arrow",
+        "part": "#1"
+      }
+    ],
+    "fx": {
+      "t": "keys",
+      "on": ["arrow"],
+      "y": [-1.6, 0.3]
+    }
+  },
   "at-sign": {
     "parts": [
       {

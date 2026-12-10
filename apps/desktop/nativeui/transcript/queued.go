@@ -91,7 +91,7 @@ func viewQueuedRow(ts *theme.ThemeState, hub *session.Hub, slot *RowSlot) {
 									hub.SteerQueued(id)
 								})
 							steerBtn.Children(func() {
-								theme.MutedGlyphFor(steerBtn, "arrow-up", 14)
+								theme.MutedGlyphFor(steerBtn, "arrow-up-to-line", 14)
 								ui.Text(locales.ComposerSteer()).Style(
 									style.FontSize(12),
 									style.FontWeight(500),
