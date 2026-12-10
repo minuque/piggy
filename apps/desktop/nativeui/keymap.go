@@ -1,65 +1,164 @@
 package nativeui
 
 import (
+	"slices"
+	"strings"
+
 	"github.com/egoist/mygo/ui"
+	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 	"github.com/minuque/piggy/apps/desktop/nativeui/workspace"
 )
 
-func (w *Workbench) handleGlobalShortcuts() {
+var viewCycle = []workspace.Tab{"", workspace.TabFiles, workspace.TabGit}
+
+type keyScope int
+
+const (
+	scopeAnywhere keyScope = iota
+	scopeEmptyInput
+	scopeInput
+)
+
+type keyAction struct {
+	scope keyScope
+	run   func() bool
+}
+
+func (w *Workbench) keyActions() map[string]keyAction {
 	canAct := func() bool {
 		return !w.onboarding.Active.Peek() && !w.settings.Open.Peek()
 	}
-	toggleSearch := func() {
-		if !canAct() {
-			return
+	act := func(fn func()) func() bool {
+		return func() bool {
+			if !canAct() {
+				return false
+			}
+			fn()
+			return true
 		}
-		w.sidebar.OpenSearch()
 	}
-	newSession := func() {
-		if !canAct() {
-			return
-		}
-		w.hub.OpenDraftSession("")
+	hasView := func() bool {
+		return canAct() && w.workspace != nil && w.headerCwdPath.Peek() != ""
 	}
-	toggleSidebar := func() {
-		if !canAct() {
-			return
-		}
-		w.sidebar.Open.Set(!w.sidebar.Open.Peek())
-	}
-	toggleSettings := func() {
-		if w.onboarding.Active.Peek() {
-			return
-		}
-		if w.settings.Open.Peek() {
-			w.settings.Open.Set(false)
-			return
-		}
-		w.settings.OpenPage(w.hub)
-	}
-
-	ui.Shortcut(ui.Ctrl, ui.KeyK, toggleSearch)
-	ui.Shortcut(ui.Super, ui.KeyK, toggleSearch)
-	ui.Shortcut(ui.Ctrl, ui.KeyN, newSession)
-	ui.Shortcut(ui.Super, ui.KeyN, newSession)
-	ui.Shortcut(ui.Ctrl, ui.KeyB, toggleSidebar)
-	ui.Shortcut(ui.Super, ui.KeyB, toggleSidebar)
-	ui.Shortcut(ui.Ctrl, ui.KeyComma, toggleSettings)
-	ui.Shortcut(ui.Super, ui.KeyComma, toggleSettings)
-	showView := func(tab workspace.Tab) func() {
-		return func() {
-			if !canAct() || w.workspace == nil || w.headerCwdPath.Peek() == "" {
-				return
+	showView := func(tab workspace.Tab) func() bool {
+		return func() bool {
+			if !hasView() {
+				return false
 			}
 			if tab == "" {
 				w.workspace.Close()
-				return
+			} else {
+				w.workspace.ShowTab(w.hub, tab)
 			}
-			w.workspace.ShowTab(w.hub, tab)
+			return true
 		}
 	}
-	for key, tab := range map[ui.Key]workspace.Tab{ui.Key1: "", ui.Key2: workspace.TabFiles, ui.Key3: workspace.TabGit} {
-		ui.Shortcut(ui.Ctrl, key, showView(tab))
-		ui.Shortcut(ui.Super, key, showView(tab))
+	stepView := func(step int) func() bool {
+		return func() bool {
+			if !hasView() {
+				return false
+			}
+			cur := workspace.Tab("")
+			if w.workspace.Open.Peek() {
+				cur = w.workspace.ActiveTab.Peek()
+			}
+			n := len(viewCycle)
+			return showView(viewCycle[((slices.Index(viewCycle, cur)+step)%n+n)%n])()
+		}
 	}
+	return map[string]keyAction{
+		"piggy.search":         {run: act(w.sidebar.OpenSearch)},
+		"piggy.session.new":    {run: act(func() { w.hub.OpenDraftSession("") })},
+		"piggy.sidebar.toggle": {run: act(func() { w.sidebar.Open.Set(!w.sidebar.Open.Peek()) })},
+		"piggy.settings.toggle": {run: func() bool {
+			if w.onboarding.Active.Peek() {
+				return false
+			}
+			if w.settings.Open.Peek() {
+				w.settings.Open.Set(false)
+			} else {
+				w.settings.OpenPage(w.hub)
+			}
+			return true
+		}},
+		"piggy.view.chat":              {run: showView("")},
+		"piggy.view.files":             {run: showView(workspace.TabFiles)},
+		"piggy.view.git":               {run: showView(workspace.TabGit)},
+		"piggy.view.previous":          {scope: scopeEmptyInput, run: stepView(-1)},
+		"piggy.view.next":              {scope: scopeEmptyInput, run: stepView(1)},
+		"piggy.session.previousActive": {run: act(func() { w.hub.StepActiveSession(-1) })},
+		"piggy.session.nextActive":     {run: act(func() { w.hub.StepActiveSession(1) })},
+		"app.interrupt": {run: func() bool {
+			if !canAct() || w.hub.CurrentPhase() != "turn" {
+				return false
+			}
+			w.hub.AbortTurn()
+			return true
+		}},
+		"app.model.cycleForward":  {run: act(func() { w.hub.StepModel(1) })},
+		"app.model.cycleBackward": {run: act(func() { w.hub.StepModel(-1) })},
+		"app.thinking.cycle":      {scope: scopeInput, run: act(w.hub.StepThinkingLevel)},
+	}
+}
+
+func globalKey(k ui.KeyShortcut) bool {
+	return k.Mods&^ui.Shift != 0 || k.Key >= ui.KeyF1 && k.Key <= ui.KeyF12
+}
+
+func keybindingsSignature(v gateway.KeybindingsView) string {
+	var b strings.Builder
+	for _, kb := range v.Bindings {
+		b.WriteString(kb.ID)
+		b.WriteByte('=')
+		b.WriteString(strings.Join(kb.Keys, " "))
+		b.WriteByte(';')
+	}
+	return b.String()
+}
+
+func (w *Workbench) bindKeybindings() {
+	w.keybindingsSig = ui.NewSignal(keybindingsSignature(w.hub.Keybindings))
+	w.hub.Hooks.OnKeybindingsChange = func(v gateway.KeybindingsView) {
+		w.keybindingsSig.Set(keybindingsSignature(v))
+	}
+}
+
+func (w *Workbench) handleGlobalShortcuts() {
+	actions := w.keyActions()
+	matching := func(match func(keyAction, ui.KeyShortcut) bool) map[ui.KeyShortcut][]func() bool {
+		out := map[ui.KeyShortcut][]func() bool{}
+		for _, kb := range w.hub.Keybindings.Bindings {
+			a, ok := actions[kb.ID]
+			if !ok {
+				continue
+			}
+			for _, s := range kb.Keys {
+				if k, ok := theme.ParsePiKey(s); ok && match(a, k) {
+					out[k] = append(out[k], a.run)
+				}
+			}
+		}
+		return out
+	}
+	runAll := func(runs []func() bool) bool {
+		took := false
+		for _, run := range runs {
+			took = run() || took
+		}
+		return took
+	}
+	w.composer.OnShortcut = func(key ui.Key, mods ui.Modifiers, empty bool) bool {
+		runs := matching(func(a keyAction, k ui.KeyShortcut) bool {
+			return k.Key == key && k.Mods == mods && (empty || a.scope != scopeEmptyInput)
+		})
+		return runAll(runs[ui.KeyShortcut{Mods: mods, Key: key}])
+	}
+	ui.DynamicOn(w.keybindingsSig.Get, func(string) {
+		for k, runs := range matching(func(a keyAction, k ui.KeyShortcut) bool {
+			return a.scope != scopeInput && globalKey(k)
+		}) {
+			ui.Shortcut(k.Mods, k.Key, func() { runAll(runs) })
+		}
+	})
 }

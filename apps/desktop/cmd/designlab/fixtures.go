@@ -394,6 +394,7 @@ func labSettings() map[string]any {
 			CompactionDefaults: &gateway.CompactionDefaultsView{ReserveTokens: 16384, KeepRecentTokens: 20000},
 		},
 		"/api/v1/platform/preferences": gateway.PreferencesResponse{Exists: true, File: `C:\Users\lab\.piggy\preferences.json`},
+		"/api/v1/platform/keybindings": labKeybindings(),
 		"/api/v1/platform/pi-settings": gateway.PiSettingsPayload{File: `C:\Users\lab\.pi\settings.json`, SteeringMode: "one-at-a-time", FollowUpMode: "one-at-a-time", Transport: "sse"},
 		"/api/v1/platform/mcp": gateway.McpScopePayload{
 			File:      `C:\Users\lab\.pi\mcp.json`,
@@ -486,3 +487,27 @@ const labReleaseNotes = `
 - 模型测试改用 link-2 图标，设置页搜索框收紧
 
 `
+
+func labKeybindings() gateway.KeybindingsView {
+	defaults := []gateway.Keybinding{
+		{ID: "piggy.search", Defaults: []string{"ctrl+k", "super+k"}},
+		{ID: "piggy.session.new", Defaults: []string{"ctrl+n", "super+n"}},
+		{ID: "piggy.sidebar.toggle", Defaults: []string{"ctrl+b", "super+b"}},
+		{ID: "piggy.settings.toggle", Defaults: []string{"ctrl+,", "super+,"}},
+		{ID: "piggy.view.chat", Defaults: []string{"ctrl+1", "super+1"}},
+		{ID: "piggy.view.files", Defaults: []string{"ctrl+2", "super+2"}},
+		{ID: "piggy.view.git", Defaults: []string{"ctrl+3", "super+3"}},
+		{ID: "piggy.view.previous", Defaults: []string{"ctrl+left"}},
+		{ID: "piggy.view.next", Defaults: []string{"ctrl+right"}},
+		{ID: "piggy.session.previousActive", Defaults: []string{"ctrl+up"}},
+		{ID: "piggy.session.nextActive", Defaults: []string{"ctrl+down"}},
+		{ID: "app.interrupt", Defaults: []string{"escape"}},
+		{ID: "app.model.cycleForward", Defaults: []string{"ctrl+p"}},
+		{ID: "app.model.cycleBackward", Defaults: []string{"alt+p"}},
+		{ID: "app.thinking.cycle", Defaults: []string{"shift+tab"}},
+	}
+	for i := range defaults {
+		defaults[i].Keys = defaults[i].Defaults
+	}
+	return gateway.KeybindingsView{File: `C:\Users\lab\.pi\agent\keybindings.json`, Bindings: defaults}
+}

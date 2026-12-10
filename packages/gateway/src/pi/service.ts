@@ -167,7 +167,11 @@ export class PiHostService implements SessionService {
     return this.cards.list(infos)
   }
 
-  listModels(): Promise<{ models: ModelMetadata[]; defaultModel: DefaultModelView | null }> {
+  listModels(): Promise<{
+    models: ModelMetadata[]
+    defaultModel: DefaultModelView | null
+    scopedModels: boolean
+  }> {
     return this.providers.listModels()
   }
 

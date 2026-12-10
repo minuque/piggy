@@ -68,6 +68,7 @@ type Workbench struct {
 	headerTitle      *ui.Signal[string]
 	headerCwd        *ui.Signal[string]
 	headerCwdPath    *ui.Signal[string]
+	keybindingsSig   *ui.Signal[string]
 	headerFamily     *ui.Signal[session.SessionFamilyInfo]
 	lineageMenuOpen  *ui.Signal[bool]
 	activeSessionID  *ui.Signal[string]
@@ -82,9 +83,9 @@ type Workbench struct {
 
 func NewWorkbench(opts WorkbenchOptions) *Workbench {
 	w := &Workbench{
-		pickDirectory:    opts.PickDirectory,
-		pickFiles:        opts.PickFiles,
-		pickImageFile:    opts.PickImageFile,
+		pickDirectory:      opts.PickDirectory,
+		pickFiles:          opts.PickFiles,
+		pickImageFile:      opts.PickImageFile,
 		saveFile:           opts.SaveFile,
 		openExternal:       opts.OpenExternal,
 		openPath:           opts.OpenPath,
@@ -201,6 +202,7 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 	w.transcript = transcript.NewState(w.hub, opts.OpenExternal)
 	w.transcript.OnOpenFile = func(p string) { w.workspace.OpenFile(w.hub, p, 0) }
 	w.composer.Answers = w.boardAnswers()
+	w.bindKeybindings()
 	w.syncThemePrefs()
 	return w
 }

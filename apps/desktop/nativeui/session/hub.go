@@ -13,19 +13,20 @@ import (
 )
 
 type HubHooks struct {
-	RunUI            func(func())
-	OnCloseGuard     func(bool)
-	OnSessionsChange func()
-	OnActiveChange   func(sessionID string)
-	OnTimelineChange func()
-	OnStreamDelta    func()
-	OnStateChange    func()
-	OnComposerReset  func()
-	OnScrollToEnd    func()
-	ReadDraft        func() string
-	OnPrefsChange    func(gateway.UserPreferences)
-	OnNotice         func(kind, text string)
-	OnSessionEvent   func(kind, sessionID, title, body string)
+	RunUI               func(func())
+	OnCloseGuard        func(bool)
+	OnSessionsChange    func()
+	OnActiveChange      func(sessionID string)
+	OnTimelineChange    func()
+	OnStreamDelta       func()
+	OnStateChange       func()
+	OnComposerReset     func()
+	OnScrollToEnd       func()
+	ReadDraft           func() string
+	OnPrefsChange       func(gateway.UserPreferences)
+	OnKeybindingsChange func(gateway.KeybindingsView)
+	OnNotice            func(kind, text string)
+	OnSessionEvent      func(kind, sessionID, title, body string)
 }
 
 type Hub struct {
@@ -40,6 +41,7 @@ type Hub struct {
 	Prefs             gateway.UserPreferences
 	ThemeOverride     int
 	HideThinkingBlock bool
+	Keybindings       gateway.KeybindingsView
 
 	Sessions        []gateway.SessionMetadata
 	Drafts          map[string]gateway.SessionMetadata
@@ -50,6 +52,7 @@ type Hub struct {
 	Models          []gateway.ModelMetadata
 	DefaultModel    gateway.ModelRef
 	DefaultThinking string
+	ScopedModels    bool
 
 	Buckets          map[string]*Bucket
 	WatchedSessionID string
@@ -235,12 +238,16 @@ func (h *Hub) Start(onReady func()) {
 		prefs, _, _ := h.Client.Preferences(ctx)
 		var piSettings gateway.PiSettingsPayload
 		hasPi := h.Client.DoJSON(ctx, http.MethodGet, "/api/v1/platform/pi-settings?scope=global", nil, &piSettings) == nil
+		keybindings, hasKeybindings := h.loadKeybindings(ctx)
 		h.RunUI(func() {
 			h.Connecting = false
 			h.Connected = true
 			h.ConnError = ""
 			if hasPi {
 				h.HideThinkingBlock = piSettings.HideThinkingBlock
+			}
+			if hasKeybindings {
+				h.ApplyKeybindings(keybindings)
 			}
 			for _, card := range cards {
 				h.Cards[card.ID] = card

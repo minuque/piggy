@@ -132,6 +132,7 @@ func (w *Workbench) settingsActions() settings.Actions {
 	return settings.Actions{
 		Updater:              w.updater,
 		Update:               w.updateInfo,
+		Keybindings:          w.keybindingsSig,
 		ShowMetrics:          w.showMetrics,
 		OpenExternal:         w.openExternal,
 		OpenPath:             w.openPath,

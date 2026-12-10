@@ -31,11 +31,13 @@ type Actions struct {
 	ListProjects         func() []session.ProjectItem
 	CopyText             func(string)
 	DeleteProject        func(cwd string)
+	Keybindings          *ui.Signal[string]
 }
 
 const (
 	tabGeneral = iota
 	tabAppearance
+	tabKeybindings
 	tabModels
 	tabCore
 	tabMcp
@@ -56,6 +58,7 @@ type tabSpec struct {
 var tabSpecs = []tabSpec{
 	tabGeneral:       {"general", "settings", locales.SettingsTabGeneral},
 	tabAppearance:    {"appearance", "appearance", locales.SettingsTabAppearance},
+	tabKeybindings:   {"keybindings", "keyboard", locales.SettingsTabKeybindings},
 	tabModels:        {"models", "cube", locales.SettingsTabModels},
 	tabCore:          {"core", "cpu", locales.SettingsTabCore},
 	tabMcp:           {"mcp", "wrench", locales.SettingsTabMcp},
@@ -298,6 +301,8 @@ func viewPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 								viewGeneral(st, hub, act)
 							case tabAppearance:
 								viewAppearance(ts, st, hub, act)
+							case tabKeybindings:
+								viewKeybindings(st, hub, act)
 							case tabCore:
 								viewPi(st, hub, act)
 							case tabExtensions:

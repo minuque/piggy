@@ -655,6 +655,23 @@ func (c *labClient) DoJSON(_ context.Context, method, path string, body any, out
 		}
 		return roundTrip(gateway.PreferencesResponse{Preferences: c.world.prefs, Exists: true}, out)
 	}
+	if route == "/api/v1/platform/keybindings" && method == http.MethodPatch {
+		view, _ := c.world.settings[route].(gateway.KeybindingsView)
+		patch, _ := body.(map[string]any)
+		keys, _ := patch["keys"].([]string)
+		bindings := slices.Clone(view.Bindings)
+		for i, b := range bindings {
+			if b.ID == patch["id"] {
+				bindings[i].Keys = b.Defaults
+				if keys != nil {
+					bindings[i].Keys = keys
+				}
+			}
+		}
+		view.Bindings = bindings
+		c.world.settings[route] = view
+		return roundTrip(view, out)
+	}
 	if method != http.MethodGet || out == nil {
 		return nil
 	}

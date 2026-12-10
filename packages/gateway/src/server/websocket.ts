@@ -4,6 +4,7 @@ import type { Duplex } from "node:stream"
 import {
   WEBSOCKET_PATH,
   type ClientMessage,
+  type KeybindingsView,
   type ServerMessage,
   type ServerSnapshot,
   type SessionArchives,
@@ -113,6 +114,14 @@ export class ProtocolServer {
       connection.send({ type: "event", event: { type: "preferences_changed", preferences } })
   }
 
+  broadcastKeybindings(keybindings: KeybindingsView) {
+    if (this.closing) return
+    const ready = [...this.connections].filter((connection) => connection.ready)
+
+    for (const connection of ready)
+      connection.send({ type: "event", event: { type: "keybindings_changed", keybindings } })
+  }
+
   broadcastSessionArchives(archives: SessionArchives) {
     if (this.closing) return
     const ready = [...this.connections].filter((connection) => connection.ready)
@@ -161,6 +170,7 @@ export class ProtocolServer {
       sessions,
       models: catalog.models,
       defaultModel: catalog.defaultModel,
+      scopedModels: catalog.scopedModels,
     }
   }
 

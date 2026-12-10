@@ -3766,6 +3766,18 @@ func (msgs Messages) ErrSwitchThinking(error string) string {
 	return Catalog.Format(msgs.locale, "errSwitchThinking", map[string]any{"error": error})
 }
 
+// ErrSaveKeybinding says "Cannot save the shortcut: {error}"
+// in the language the app shows.
+func ErrSaveKeybinding(error string) string {
+	return i18n.Say(func(l string) string { return In(l).ErrSaveKeybinding(error) })
+}
+
+// ErrSaveKeybinding says "Cannot save the shortcut: {error}"
+// in the language of msgs.
+func (msgs Messages) ErrSaveKeybinding(error string) string {
+	return Catalog.Format(msgs.locale, "errSaveKeybinding", map[string]any{"error": error})
+}
+
 // ErrCompact says "Cannot compact the context: {error}"
 // in the language the app shows.
 func ErrCompact(error string) string {
@@ -4868,6 +4880,18 @@ func SettingsTabAppearance() string {
 // in the language of msgs.
 func (msgs Messages) SettingsTabAppearance() string {
 	return Catalog.Format(msgs.locale, "settingsTabAppearance", nil)
+}
+
+// SettingsTabKeybindings says "Shortcuts"
+// in the language the app shows.
+func SettingsTabKeybindings() string {
+	return i18n.Say(func(l string) string { return In(l).SettingsTabKeybindings() })
+}
+
+// SettingsTabKeybindings says "Shortcuts"
+// in the language of msgs.
+func (msgs Messages) SettingsTabKeybindings() string {
+	return Catalog.Format(msgs.locale, "settingsTabKeybindings", nil)
 }
 
 // SettingsTabModels says "Models"
@@ -9104,4 +9128,352 @@ func McpInvalidHint() string {
 // in the language of msgs.
 func (msgs Messages) McpInvalidHint() string {
 	return Catalog.Format(msgs.locale, "mcpInvalidHint", nil)
+}
+
+// KeybindingGroupNavigation says "Navigation"
+// in the language the app shows.
+func KeybindingGroupNavigation() string {
+	return i18n.Say(func(l string) string { return In(l).KeybindingGroupNavigation() })
+}
+
+// KeybindingGroupNavigation says "Navigation"
+// in the language of msgs.
+func (msgs Messages) KeybindingGroupNavigation() string {
+	return Catalog.Format(msgs.locale, "keybindingGroupNavigation", nil)
+}
+
+// KeybindingGroupSessions says "Sessions"
+// in the language the app shows.
+func KeybindingGroupSessions() string {
+	return i18n.Say(func(l string) string { return In(l).KeybindingGroupSessions() })
+}
+
+// KeybindingGroupSessions says "Sessions"
+// in the language of msgs.
+func (msgs Messages) KeybindingGroupSessions() string {
+	return Catalog.Format(msgs.locale, "keybindingGroupSessions", nil)
+}
+
+// KeybindingGroupModel says "Model and thinking"
+// in the language the app shows.
+func KeybindingGroupModel() string {
+	return i18n.Say(func(l string) string { return In(l).KeybindingGroupModel() })
+}
+
+// KeybindingGroupModel says "Model and thinking"
+// in the language of msgs.
+func (msgs Messages) KeybindingGroupModel() string {
+	return Catalog.Format(msgs.locale, "keybindingGroupModel", nil)
+}
+
+// KeybindingSearch says "Search"
+// in the language the app shows.
+func KeybindingSearch() string {
+	return i18n.Say(func(l string) string { return In(l).KeybindingSearch() })
+}
+
+// KeybindingSearch says "Search"
+// in the language of msgs.
+func (msgs Messages) KeybindingSearch() string {
+	return Catalog.Format(msgs.locale, "keybindingSearch", nil)
+}
+
+// KeybindingNewSession says "New session"
+// in the language the app shows.
+func KeybindingNewSession() string {
+	return i18n.Say(func(l string) string { return In(l).KeybindingNewSession() })
+}
+
+// KeybindingNewSession says "New session"
+// in the language of msgs.
+func (msgs Messages) KeybindingNewSession() string {
+	return Catalog.Format(msgs.locale, "keybindingNewSession", nil)
+}
+
+// KeybindingToggleSidebar says "Show or hide the sidebar"
+// in the language the app shows.
+func KeybindingToggleSidebar() string {
+	return i18n.Say(func(l string) string { return In(l).KeybindingToggleSidebar() })
+}
+
+// KeybindingToggleSidebar says "Show or hide the sidebar"
+// in the language of msgs.
+func (msgs Messages) KeybindingToggleSidebar() string {
+	return Catalog.Format(msgs.locale, "keybindingToggleSidebar", nil)
+}
+
+// KeybindingToggleSettings says "Open or close settings"
+// in the language the app shows.
+func KeybindingToggleSettings() string {
+	return i18n.Say(func(l string) string { return In(l).KeybindingToggleSettings() })
+}
+
+// KeybindingToggleSettings says "Open or close settings"
+// in the language of msgs.
+func (msgs Messages) KeybindingToggleSettings() string {
+	return Catalog.Format(msgs.locale, "keybindingToggleSettings", nil)
+}
+
+// KeybindingViewChat says "Show the session"
+// in the language the app shows.
+func KeybindingViewChat() string {
+	return i18n.Say(func(l string) string { return In(l).KeybindingViewChat() })
+}
+
+// KeybindingViewChat says "Show the session"
+// in the language of msgs.
+func (msgs Messages) KeybindingViewChat() string {
+	return Catalog.Format(msgs.locale, "keybindingViewChat", nil)
+}
+
+// KeybindingViewFiles says "Show files"
+// in the language the app shows.
+func KeybindingViewFiles() string {
+	return i18n.Say(func(l string) string { return In(l).KeybindingViewFiles() })
+}
+
+// KeybindingViewFiles says "Show files"
+// in the language of msgs.
+func (msgs Messages) KeybindingViewFiles() string {
+	return Catalog.Format(msgs.locale, "keybindingViewFiles", nil)
+}
+
+// KeybindingViewGit says "Show Git"
+// in the language the app shows.
+func KeybindingViewGit() string {
+	return i18n.Say(func(l string) string { return In(l).KeybindingViewGit() })
+}
+
+// KeybindingViewGit says "Show Git"
+// in the language of msgs.
+func (msgs Messages) KeybindingViewGit() string {
+	return Catalog.Format(msgs.locale, "keybindingViewGit", nil)
+}
+
+// KeybindingViewPrevious says "Previous view"
+// in the language the app shows.
+func KeybindingViewPrevious() string {
+	return i18n.Say(func(l string) string { return In(l).KeybindingViewPrevious() })
+}
+
+// KeybindingViewPrevious says "Previous view"
+// in the language of msgs.
+func (msgs Messages) KeybindingViewPrevious() string {
+	return Catalog.Format(msgs.locale, "keybindingViewPrevious", nil)
+}
+
+// KeybindingViewNext says "Next view"
+// in the language the app shows.
+func KeybindingViewNext() string {
+	return i18n.Say(func(l string) string { return In(l).KeybindingViewNext() })
+}
+
+// KeybindingViewNext says "Next view"
+// in the language of msgs.
+func (msgs Messages) KeybindingViewNext() string {
+	return Catalog.Format(msgs.locale, "keybindingViewNext", nil)
+}
+
+// KeybindingViewCycleDesc says "Works when the input is empty or not focused"
+// in the language the app shows.
+func KeybindingViewCycleDesc() string {
+	return i18n.Say(func(l string) string { return In(l).KeybindingViewCycleDesc() })
+}
+
+// KeybindingViewCycleDesc says "Works when the input is empty or not focused"
+// in the language of msgs.
+func (msgs Messages) KeybindingViewCycleDesc() string {
+	return Catalog.Format(msgs.locale, "keybindingViewCycleDesc", nil)
+}
+
+// KeybindingSessionPrevious says "Previous active session"
+// in the language the app shows.
+func KeybindingSessionPrevious() string {
+	return i18n.Say(func(l string) string { return In(l).KeybindingSessionPrevious() })
+}
+
+// KeybindingSessionPrevious says "Previous active session"
+// in the language of msgs.
+func (msgs Messages) KeybindingSessionPrevious() string {
+	return Catalog.Format(msgs.locale, "keybindingSessionPrevious", nil)
+}
+
+// KeybindingSessionNext says "Next active session"
+// in the language the app shows.
+func KeybindingSessionNext() string {
+	return i18n.Say(func(l string) string { return In(l).KeybindingSessionNext() })
+}
+
+// KeybindingSessionNext says "Next active session"
+// in the language of msgs.
+func (msgs Messages) KeybindingSessionNext() string {
+	return Catalog.Format(msgs.locale, "keybindingSessionNext", nil)
+}
+
+// KeybindingSessionCycleDesc says "Running sessions first, then sessions waiting for your answer"
+// in the language the app shows.
+func KeybindingSessionCycleDesc() string {
+	return i18n.Say(func(l string) string { return In(l).KeybindingSessionCycleDesc() })
+}
+
+// KeybindingSessionCycleDesc says "Running sessions first, then sessions waiting for your answer"
+// in the language of msgs.
+func (msgs Messages) KeybindingSessionCycleDesc() string {
+	return Catalog.Format(msgs.locale, "keybindingSessionCycleDesc", nil)
+}
+
+// KeybindingInterrupt says "Stop the response"
+// in the language the app shows.
+func KeybindingInterrupt() string {
+	return i18n.Say(func(l string) string { return In(l).KeybindingInterrupt() })
+}
+
+// KeybindingInterrupt says "Stop the response"
+// in the language of msgs.
+func (msgs Messages) KeybindingInterrupt() string {
+	return Catalog.Format(msgs.locale, "keybindingInterrupt", nil)
+}
+
+// KeybindingModelNext says "Next model"
+// in the language the app shows.
+func KeybindingModelNext() string {
+	return i18n.Say(func(l string) string { return In(l).KeybindingModelNext() })
+}
+
+// KeybindingModelNext says "Next model"
+// in the language of msgs.
+func (msgs Messages) KeybindingModelNext() string {
+	return Catalog.Format(msgs.locale, "keybindingModelNext", nil)
+}
+
+// KeybindingModelPrevious says "Previous model"
+// in the language the app shows.
+func KeybindingModelPrevious() string {
+	return i18n.Say(func(l string) string { return In(l).KeybindingModelPrevious() })
+}
+
+// KeybindingModelPrevious says "Previous model"
+// in the language of msgs.
+func (msgs Messages) KeybindingModelPrevious() string {
+	return Catalog.Format(msgs.locale, "keybindingModelPrevious", nil)
+}
+
+// KeybindingModelCycleDesc says "Models in pi enabledModels, or your favorite models"
+// in the language the app shows.
+func KeybindingModelCycleDesc() string {
+	return i18n.Say(func(l string) string { return In(l).KeybindingModelCycleDesc() })
+}
+
+// KeybindingModelCycleDesc says "Models in pi enabledModels, or your favorite models"
+// in the language of msgs.
+func (msgs Messages) KeybindingModelCycleDesc() string {
+	return Catalog.Format(msgs.locale, "keybindingModelCycleDesc", nil)
+}
+
+// KeybindingThinkingCycle says "Next thinking level"
+// in the language the app shows.
+func KeybindingThinkingCycle() string {
+	return i18n.Say(func(l string) string { return In(l).KeybindingThinkingCycle() })
+}
+
+// KeybindingThinkingCycle says "Next thinking level"
+// in the language of msgs.
+func (msgs Messages) KeybindingThinkingCycle() string {
+	return Catalog.Format(msgs.locale, "keybindingThinkingCycle", nil)
+}
+
+// KeybindingThinkingCycleDesc says "Works in the input"
+// in the language the app shows.
+func KeybindingThinkingCycleDesc() string {
+	return i18n.Say(func(l string) string { return In(l).KeybindingThinkingCycleDesc() })
+}
+
+// KeybindingThinkingCycleDesc says "Works in the input"
+// in the language of msgs.
+func (msgs Messages) KeybindingThinkingCycleDesc() string {
+	return Catalog.Format(msgs.locale, "keybindingThinkingCycleDesc", nil)
+}
+
+// KeybindingSharedWithPi says "Shared with pi TUI"
+// in the language the app shows.
+func KeybindingSharedWithPi() string {
+	return i18n.Say(func(l string) string { return In(l).KeybindingSharedWithPi() })
+}
+
+// KeybindingSharedWithPi says "Shared with pi TUI"
+// in the language of msgs.
+func (msgs Messages) KeybindingSharedWithPi() string {
+	return Catalog.Format(msgs.locale, "keybindingSharedWithPi", nil)
+}
+
+// KeybindingAdd says "Add shortcut"
+// in the language the app shows.
+func KeybindingAdd() string {
+	return i18n.Say(func(l string) string { return In(l).KeybindingAdd() })
+}
+
+// KeybindingAdd says "Add shortcut"
+// in the language of msgs.
+func (msgs Messages) KeybindingAdd() string {
+	return Catalog.Format(msgs.locale, "keybindingAdd", nil)
+}
+
+// KeybindingConflict says "Also used by “{action}”"
+// in the language the app shows.
+func KeybindingConflict(action string) string {
+	return i18n.Say(func(l string) string { return In(l).KeybindingConflict(action) })
+}
+
+// KeybindingConflict says "Also used by “{action}”"
+// in the language of msgs.
+func (msgs Messages) KeybindingConflict(action string) string {
+	return Catalog.Format(msgs.locale, "keybindingConflict", map[string]any{"action": action})
+}
+
+// KeybindingTuiUse says "In pi TUI: {action}"
+// in the language the app shows.
+func KeybindingTuiUse(action string) string {
+	return i18n.Say(func(l string) string { return In(l).KeybindingTuiUse(action) })
+}
+
+// KeybindingTuiUse says "In pi TUI: {action}"
+// in the language of msgs.
+func (msgs Messages) KeybindingTuiUse(action string) string {
+	return Catalog.Format(msgs.locale, "keybindingTuiUse", map[string]any{"action": action})
+}
+
+// KeybindingConflictTitle says "{key} is already in use"
+// in the language the app shows.
+func KeybindingConflictTitle(key string) string {
+	return i18n.Say(func(l string) string { return In(l).KeybindingConflictTitle(key) })
+}
+
+// KeybindingConflictTitle says "{key} is already in use"
+// in the language of msgs.
+func (msgs Messages) KeybindingConflictTitle(key string) string {
+	return Catalog.Format(msgs.locale, "keybindingConflictTitle", map[string]any{"key": key})
+}
+
+// KeybindingConflictBody says "“{action}” also uses {key}. Both actions will respond to it."
+// in the language the app shows.
+func KeybindingConflictBody(action string, key string) string {
+	return i18n.Say(func(l string) string { return In(l).KeybindingConflictBody(action, key) })
+}
+
+// KeybindingConflictBody says "“{action}” also uses {key}. Both actions will respond to it."
+// in the language of msgs.
+func (msgs Messages) KeybindingConflictBody(action string, key string) string {
+	return Catalog.Format(msgs.locale, "keybindingConflictBody", map[string]any{"action": action, "key": key})
+}
+
+// KeybindingConflictKeep says "Use anyway"
+// in the language the app shows.
+func KeybindingConflictKeep() string {
+	return i18n.Say(func(l string) string { return In(l).KeybindingConflictKeep() })
+}
+
+// KeybindingConflictKeep says "Use anyway"
+// in the language of msgs.
+func (msgs Messages) KeybindingConflictKeep() string {
+	return Catalog.Format(msgs.locale, "keybindingConflictKeep", nil)
 }

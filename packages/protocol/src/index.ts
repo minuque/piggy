@@ -70,6 +70,15 @@ export type {
   PlatformRouteResponse,
 } from "./http.js"
 
+export { KEYBINDING_IDS } from "./keybindings.js"
+
+export type {
+  KeybindingId,
+  KeybindingsPatch,
+  KeybindingsView,
+  KeybindingView,
+} from "./keybindings.js"
+
 export type { ModelChannels, ModelMetadata, ModelRef, ThinkingLevel } from "./model.js"
 
 export type {

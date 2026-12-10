@@ -6,6 +6,7 @@ import {
   WindowsDirectoryPort,
   type DirectoryPort,
 } from "../system/directory.js"
+import { KeybindingsStore } from "../system/keybindings.js"
 import { PreferencesStore, preferencesFile } from "../system/preferences.js"
 import { SessionArchivesStore, sessionArchivesFile } from "../system/session-archives.js"
 import { handlePreviewRequest } from "./file-preview.js"
@@ -39,6 +40,7 @@ export class Gateway {
   private readonly browser: BrowserSession
   private readonly preferences: PreferencesStore
   private readonly sessionArchives: SessionArchivesStore
+  private readonly keybindings: KeybindingsStore
 
   constructor(options: GatewayOptions = {}) {
     this.listenPort = options.port ?? 0
@@ -63,6 +65,7 @@ export class Gateway {
       ...(options.createRuntime ? { createRuntime: options.createRuntime } : {}),
       ...(options.createSession ? { createSession: options.createSession } : {}),
     })
+    this.keybindings = new KeybindingsStore(this.hostService.agentDir)
     this.protocol = new ProtocolServer({
       server: this.server,
       service: this.hostService,
@@ -153,6 +156,7 @@ export class Gateway {
         platformPort: this.platformPort,
         preferences: this.preferences,
         sessionArchives: this.sessionArchives,
+        keybindings: this.keybindings,
       })
 
       if (handled) return
@@ -166,6 +170,7 @@ export class Gateway {
     installProviderHttp({ agentDir: this.hostService.agentDir })
     this.preferences.watch((preferences) => this.protocol.broadcastPreferences(preferences))
     this.sessionArchives.watch((archives) => this.protocol.broadcastSessionArchives(archives))
+    this.keybindings.watch((keybindings) => this.protocol.broadcastKeybindings(keybindings))
     this.hostService.workspaceGit.onChange((changes) =>
       this.protocol.broadcastWorkspaceGit(changes),
     )
@@ -204,6 +209,7 @@ export class Gateway {
   async stop() {
     this.preferences.close()
     this.sessionArchives.close()
+    this.keybindings.close()
     await this.protocol.close()
     await this.hostService.dispose()
 

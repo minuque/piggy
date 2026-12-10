@@ -1,4 +1,5 @@
 import type { AskAnswer, ExtensionUiRequest, ExtensionUiResponse } from "./extension-ui.js"
+import type { KeybindingsView } from "./keybindings.js"
 import type { ModelMetadata, ModelRef, ThinkingLevel } from "./model.js"
 import type { DefaultModelView } from "./provider.js"
 import type { UserPreferences } from "./preferences.js"
@@ -75,6 +76,7 @@ export interface ServerSnapshot {
   sessions: SessionMetadata[]
   models: ModelMetadata[]
   defaultModel: DefaultModelView | null
+  scopedModels: boolean
   workspaceGit: Record<string, WorkspaceGit>
 }
 
@@ -164,6 +166,7 @@ export type ServerEvent =
   /** 会话文件变了（外部追加、改名或删除）：客户端自己决定要不要重拉历史。 */
   | { type: "session_file_changed"; sessionId: string }
   | { type: "preferences_changed"; preferences: UserPreferences }
+  | { type: "keybindings_changed"; keybindings: KeybindingsView }
   | { type: "session_archives_changed"; archives: SessionArchives }
   | { type: "workspace_git_changed"; changes: Record<string, WorkspaceGit | null> }
 

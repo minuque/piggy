@@ -108,7 +108,11 @@ export class ProviderService {
     return catalog
   }
 
-  async listModels(): Promise<{ models: ModelMetadata[]; defaultModel: DefaultModelView | null }> {
+  async listModels(): Promise<{
+    models: ModelMetadata[]
+    defaultModel: DefaultModelView | null
+    scopedModels: boolean
+  }> {
     const runtime = await this.runtime()
     const settings = await this.settings()
     const enabledModels = settings.getEnabledModels()
@@ -124,6 +128,7 @@ export class ProviderService {
         visible.some((m) => m.provider === configured.provider && m.id === configured.id)
           ? configured
           : null,
+      scopedModels: enabledModels !== undefined,
     }
   }
 

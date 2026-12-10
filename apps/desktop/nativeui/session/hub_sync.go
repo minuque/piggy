@@ -75,6 +75,7 @@ func (h *Hub) ApplyServerSnapshot(snap gateway.ServerSnapshot) {
 	sortSessionMetadata(h.Sessions)
 	h.pruneFinished()
 	h.Models = slices.Clone(snap.Models)
+	h.ScopedModels = snap.ScopedModels
 	h.DefaultModel, h.DefaultThinking = gateway.ModelRef{}, ""
 	if snap.DefaultModel != nil {
 		h.DefaultModel = gateway.ModelRef{Provider: snap.DefaultModel.Provider, ID: snap.DefaultModel.ID}
@@ -111,6 +112,10 @@ func (h *Hub) HandleServerEvent(ev gateway.ServerEvent) {
 	case "preferences_changed":
 		if ev.Preferences != nil {
 			h.ApplyPreferences(*ev.Preferences)
+		}
+	case "keybindings_changed":
+		if ev.Keybindings != nil {
+			h.ApplyKeybindings(*ev.Keybindings)
 		}
 	case "extension_ui_request":
 		if ev.Request == nil {

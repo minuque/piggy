@@ -65,6 +65,7 @@ type State struct {
 	DisabledSig        *ui.Signal[bool]
 	AnswerSig          *ui.Signal[Answer]
 	Answers            AnswerPort
+	OnShortcut         func(key ui.Key, mods ui.Modifiers, empty bool) bool
 	AttachmentsSig     *ui.Signal[[]session.StagedAttachment]
 	PastedSig          *ui.Signal[[]string]
 	HasModelPicker     *ui.Signal[bool]

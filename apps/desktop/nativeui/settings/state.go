@@ -288,6 +288,20 @@ func (s *State) LoadTab(hub *session.Hub, tab int) {
 				}
 				hub.ApplyPreferences(resp.Preferences)
 			})
+		case tabKeybindings:
+			var resp gateway.KeybindingsView
+			err = hub.Client.DoJSON(ctx, http.MethodGet, "/api/v1/platform/keybindings", nil, &resp)
+			hub.RunUI(func() {
+				if s.loadSeq != seq {
+					return
+				}
+				s.Loading.Set(false)
+				if err != nil {
+					s.Toast("settings-load", "error", err.Error(), "")
+					return
+				}
+				hub.ApplyKeybindings(resp)
+			})
 		case tabModels:
 			var resp gateway.ProviderListPayload
 			err = hub.Client.DoJSON(ctx, http.MethodGet, "/api/v1/platform/providers", nil, &resp)

@@ -228,7 +228,6 @@ func setDraft(ts *theme.ThemeState, st *State, hub *session.Hub, draft string) {
 }
 
 func composerKey(ts *theme.ThemeState, st *State, hub *session.Hub, key ui.Key, mods ui.Modifiers) bool {
-	streaming := st.StreamingSig.Peek()
 	if st.MenuOpen() && mods == 0 {
 		switch key {
 		case ui.KeyUp:
@@ -251,7 +250,7 @@ func composerKey(ts *theme.ThemeState, st *State, hub *session.Hub, key ui.Key, 
 			}
 			return true
 		}
-		return false
+		return mods&^ui.Shift != 0 && st.OnShortcut != nil && st.OnShortcut(key, mods, st.PlainDraft() == "")
 	}
 	plain := st.PlainDraft()
 	switch {
@@ -286,12 +285,8 @@ func composerKey(ts *theme.ThemeState, st *State, hub *session.Hub, key ui.Key, 
 			st.CloseMenu()
 			return true
 		}
-		if streaming {
-			hub.AbortTurn()
-			return true
-		}
 	}
-	return false
+	return st.OnShortcut != nil && st.OnShortcut(key, mods, plain == "")
 }
 
 func buildComposerInput(ts *theme.ThemeState, st *State, hub *session.Hub, multiline bool) ui.Element {

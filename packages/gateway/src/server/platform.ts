@@ -6,6 +6,7 @@ import { GatewayError, SessionNotFoundError } from "../pi/runtime-types.js"
 import type { PiHostService } from "../pi/service.js"
 import type { DirectoryPort } from "../system/directory.js"
 import { readGitCommits, readGitDiff, readGitFileDiff } from "../system/git-diff.js"
+import { KeybindingsError, type KeybindingsStore } from "../system/keybindings.js"
 import {
   PreferencesCorruptedError,
   PreferencesError,
@@ -31,6 +32,7 @@ export type PlatformRequestDeps = HttpDeps & {
   platformPort: DirectoryPort
   preferences: PreferencesStore
   sessionArchives: SessionArchivesStore
+  keybindings: KeybindingsStore
 }
 
 function attachmentStatus(code: AttachmentErrorCode): number {
@@ -88,6 +90,10 @@ const platformRoutes = {
   "PATCH /api/v1/platform/preferences": async (ctx) => ({
     preferences: await ctx.deps.preferences.patch(await ctx.json()),
   }),
+
+  "GET /api/v1/platform/keybindings": async ({ deps }) => deps.keybindings.read(),
+
+  "PATCH /api/v1/platform/keybindings": async (ctx) => ctx.deps.keybindings.patch(await ctx.json()),
 
   "GET /api/v1/platform/session-archives": async ({ deps }) => deps.sessionArchives.read(),
 
@@ -287,6 +293,11 @@ const platformError: MapError = (error, route) => {
   if (error instanceof PreferencesError) return new HttpError(400, "INVALID_REQUEST")
 
   if (error instanceof PreferencesCorruptedError) return new HttpError(409, "PREFERENCES_CORRUPTED")
+
+  if (error instanceof KeybindingsError)
+    return error.code === "INVALID_REQUEST"
+      ? new HttpError(400, "INVALID_REQUEST")
+      : new HttpError(409, "INVALID_KEYBINDINGS_JSON")
 
   if (error instanceof SessionArchivesError) return new HttpError(400, "INVALID_REQUEST")
 

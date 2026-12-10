@@ -195,7 +195,19 @@ type ServerSnapshot struct {
 	Sessions        []SessionMetadata       `json:"sessions"`
 	Models          []ModelMetadata         `json:"models"`
 	DefaultModel    *DefaultModelView       `json:"defaultModel"`
+	ScopedModels    bool                    `json:"scopedModels"`
 	WorkspaceGit    map[string]WorkspaceGit `json:"workspaceGit"`
+}
+
+type Keybinding struct {
+	ID       string   `json:"id"`
+	Keys     []string `json:"keys"`
+	Defaults []string `json:"defaults"`
+}
+
+type KeybindingsView struct {
+	File     string       `json:"file"`
+	Bindings []Keybinding `json:"bindings"`
 }
 
 type TranscriptProgress struct {
@@ -338,6 +350,7 @@ type ServerEvent struct {
 	Changes     map[string]*WorkspaceGit `json:"changes,omitempty"`
 	Archives    map[string]int64         `json:"archives,omitempty"`
 	Preferences *UserPreferences         `json:"preferences,omitempty"`
+	Keybindings *KeybindingsView         `json:"keybindings,omitempty"`
 }
 
 type CommandResult struct {

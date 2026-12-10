@@ -1,0 +1,35 @@
+export const KEYBINDING_IDS = [
+  "piggy.search",
+  "piggy.session.new",
+  "piggy.sidebar.toggle",
+  "piggy.settings.toggle",
+  "piggy.view.chat",
+  "piggy.view.files",
+  "piggy.view.git",
+  "piggy.view.previous",
+  "piggy.view.next",
+  "piggy.session.previousActive",
+  "piggy.session.nextActive",
+  "app.interrupt",
+  "app.model.cycleForward",
+  "app.model.cycleBackward",
+  "app.thinking.cycle",
+] as const
+
+export type KeybindingId = (typeof KEYBINDING_IDS)[number]
+
+export interface KeybindingView {
+  id: KeybindingId
+  keys: string[]
+  defaults: string[]
+}
+
+export interface KeybindingsView {
+  file: string
+  bindings: KeybindingView[]
+}
+
+export interface KeybindingsPatch {
+  id: KeybindingId
+  keys: string[] | null
+}

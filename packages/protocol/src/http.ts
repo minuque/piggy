@@ -13,6 +13,7 @@ import type {
   ExtensionDetailView,
   ExtensionScopeView,
 } from "./agent-config.js"
+import type { KeybindingsPatch, KeybindingsView } from "./keybindings.js"
 import type { PiSettingsPatch, PiSettingsView } from "./pi-settings.js"
 import type { ModelMetadata } from "./model.js"
 import type {
@@ -353,6 +354,13 @@ export interface PlatformHttpRoutes {
   "PATCH /api/v1/platform/pi-settings": {
     body: PiSettingsPatch & { scope?: string }
     response: PiSettingsView
+  }
+  "GET /api/v1/platform/keybindings": {
+    response: KeybindingsView
+  }
+  "PATCH /api/v1/platform/keybindings": {
+    body: KeybindingsPatch
+    response: KeybindingsView
   }
   "GET /api/v1/platform/project-instructions": {
     query: { scope: string }

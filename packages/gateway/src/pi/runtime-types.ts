@@ -78,7 +78,11 @@ export interface SessionRuntime {
 
 export interface SessionService {
   listSessions(): Promise<SessionMetadata[]>
-  listModels(): Promise<{ models: ModelMetadata[]; defaultModel: DefaultModelView | null }>
+  listModels(): Promise<{
+    models: ModelMetadata[]
+    defaultModel: DefaultModelView | null
+    scopedModels: boolean
+  }>
   createSession(options: CreateSessionOptions): Promise<SessionRuntime>
   openSession(sessionId: string, options?: { takeover?: boolean }): Promise<SessionRuntime>
   watchSession(sessionId: string, listener: () => void): SessionWatch
