@@ -38,12 +38,7 @@ func viewQueuedRow(ts *theme.ThemeState, hub *session.Hub, slot *RowSlot) {
 				style.Align(style.End),
 				style.Gap(6),
 			).Children(func() {
-				ui.Row().Style(style.Gap(4), style.Align(style.Center), style.Padding(0, 2)).Children(func() {
-					if steer {
-						theme.StaticIcon("zap", 12, theme.Cyan)
-					}
-					ui.Text(label).Style(style.FontSize(11.5), style.TextColor(labelColor))
-				})
+				ui.Text(label).Style(style.FontSize(11.5), style.TextColor(labelColor), style.Padding(0, 2))
 				ui.Column().Key("queued-bubble:"+id).Style(
 					style.MaxWidth(style.Percent(85)),
 					style.Padding(10, 14),
@@ -84,7 +79,11 @@ func viewQueuedRow(ts *theme.ThemeState, hub *session.Hub, slot *RowSlot) {
 							})
 						}
 						if q.Text != "" {
-							theme.SmallIconButton("arrow-up-to-line", locales.ComposerSteer()).Key("qsteer:" + id).OnClick(func() {
+							steerLabel := locales.ComposerSteer()
+							if hub.FirstSteerableQueued() == id {
+								steerLabel += " · " + theme.KeybindingText("ctrl+enter")
+							}
+							theme.SmallIconButton("arrow-up-to-line", steerLabel).Key("qsteer:" + id).OnClick(func() {
 								hub.SteerQueued(id)
 							})
 						}

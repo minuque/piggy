@@ -71,7 +71,7 @@ func (s *State) HandleHostRequest(req gateway.HostRequest) gateway.HostResponse 
 		})
 
 	case "terminal.open":
-		reveal := true
+		reveal := false
 		if call.Reveal != nil {
 			reveal = *call.Reveal
 		}

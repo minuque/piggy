@@ -109,6 +109,24 @@ func (h *Hub) PullQueued(queueID string) {
 	}()
 }
 
+func (h *Hub) FirstSteerableQueued() string {
+	for _, q := range h.ActiveQueue() {
+		if q.Kind != "steer" && q.Text != "" {
+			return q.ID
+		}
+	}
+	return ""
+}
+
+func (h *Hub) SteerFirstQueued() bool {
+	id := h.FirstSteerableQueued()
+	if id == "" {
+		return false
+	}
+	h.SteerQueued(id)
+	return true
+}
+
 func (h *Hub) PullLastQueued() bool {
 	queue := h.ActiveQueue()
 	if len(queue) == 0 {

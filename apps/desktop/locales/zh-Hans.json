@@ -60,7 +60,7 @@
   "boardSubmitAnswers": "提交回答",
   "composerSteer": "引导",
   "queueFollowUpLabel": "待发 · 第 {index} 条",
-  "queueSteerLabel": "引导 · 下一步前送达",
+  "queueSteerLabel": "引导",
   "queueHeldLabel": "等待发出",
   "queueMoveUp": "上移",
   "queueMoveDown": "下移",

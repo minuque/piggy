@@ -169,7 +169,7 @@ export function createTerminalExtension() {
       name: "terminal_open",
       label: "Open terminal",
       description:
-        "Open a visible interactive PTY terminal tab in the bottom panel of the desktop workbench. Use for dev servers, watchers, interactive CLIs, or commands the user should see and interact with. Reuse an existing terminal tab instead of spawning duplicates.",
+        "Open an interactive PTY terminal tab in the desktop workbench. Use for dev servers, watchers, interactive CLIs, or commands the user should see and interact with. The terminal stays in the background unless `reveal=true`; the user can open it from the Terminal tab in the top bar. Reuse an existing terminal tab instead of spawning duplicates.",
       properties: {
         command: {
           type: "string",
@@ -185,7 +185,7 @@ export function createTerminalExtension() {
         },
         reveal: {
           type: "boolean",
-          description: "Show and focus the bottom terminal panel (default true)",
+          description: "Switch the main area to the terminal and focus it (default false)",
         },
       },
       required: [],
@@ -198,7 +198,7 @@ export function createTerminalExtension() {
           typeof params.command === "string" && params.command.trim()
             ? params.command.trim()
             : undefined
-        const reveal = typeof params.reveal === "boolean" ? params.reveal : true
+        const reveal = typeof params.reveal === "boolean" ? params.reveal : false
         const outcome = await callHost(pi, {
           op: "terminal.open",
           sessionId: sessionOf(ctx),

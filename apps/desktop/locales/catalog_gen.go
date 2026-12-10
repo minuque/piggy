@@ -754,13 +754,13 @@ func (msgs Messages) QueueFollowUpLabel(index int) string {
 	return Catalog.Format(msgs.locale, "queueFollowUpLabel", map[string]any{"index": index})
 }
 
-// QueueSteerLabel says "Steer · before the next step"
+// QueueSteerLabel says "Steer"
 // in the language the app shows.
 func QueueSteerLabel() string {
 	return i18n.Say(func(l string) string { return In(l).QueueSteerLabel() })
 }
 
-// QueueSteerLabel says "Steer · before the next step"
+// QueueSteerLabel says "Steer"
 // in the language of msgs.
 func (msgs Messages) QueueSteerLabel() string {
 	return Catalog.Format(msgs.locale, "queueSteerLabel", nil)

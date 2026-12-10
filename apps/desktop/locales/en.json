@@ -67,7 +67,7 @@
       }
     }
   },
-  "queueSteerLabel": "Steer · before the next step",
+  "queueSteerLabel": "Steer",
   "queueHeldLabel": "Waiting to send",
   "queueMoveUp": "Move up",
   "queueMoveDown": "Move down",
