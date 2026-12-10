@@ -17,8 +17,6 @@ func View(ts *theme.ThemeState, st *State, sessionID, cwd func() string) {
 		s.Height(func() s.Length { return s.Px(st.Height.Get()) }),
 		s.NoShrink(true),
 		s.Background(theme.CodeSurfaceBg),
-		s.BorderColor(s.Palette.Border),
-		s.BorderWidth(1, 0, 0, 0),
 		s.Overflow(s.Clip),
 	).Children(func() {
 		viewResizeBar(st)
