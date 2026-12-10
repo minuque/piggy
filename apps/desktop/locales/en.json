@@ -674,7 +674,7 @@
     }
   },
   "skillsEmpty": "No skills available",
-  "promptsCount": "Prompt templates ({count})",
+  "promptsCount": "Prompts ({count})",
   "@promptsCount": {
     "placeholders": {
       "count": {
@@ -682,7 +682,7 @@
       }
     }
   },
-  "promptsEmpty": "No prompt templates available",
+  "promptsEmpty": "No prompts available",
   "fontSystemDefault": "System default",
   "fontFollowUI": "Same as interface font",
   "appearanceThemeLayout": "Theme and layout",

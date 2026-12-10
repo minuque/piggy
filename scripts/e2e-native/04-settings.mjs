@@ -76,7 +76,7 @@ export async function runSettingsScenario(binPath) {
         )
 
         await app.pressKey("stab:prompts")
-        await app.waitForText(/^提示词模板 \(\d+\)$/)
+        await app.waitForText(/^提示词 \(\d+\)$/)
 
         await app.pressKey("stab:projects")
         await app.waitForText("设置应用于")

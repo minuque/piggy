@@ -5170,25 +5170,25 @@ func (msgs Messages) SkillsEmpty() string {
 	return Catalog.Format(msgs.locale, "skillsEmpty", nil)
 }
 
-// PromptsCount says "Prompt templates ({count})"
+// PromptsCount says "Prompts ({count})"
 // in the language the app shows.
 func PromptsCount(count int) string {
 	return i18n.Say(func(l string) string { return In(l).PromptsCount(count) })
 }
 
-// PromptsCount says "Prompt templates ({count})"
+// PromptsCount says "Prompts ({count})"
 // in the language of msgs.
 func (msgs Messages) PromptsCount(count int) string {
 	return Catalog.Format(msgs.locale, "promptsCount", map[string]any{"count": count})
 }
 
-// PromptsEmpty says "No prompt templates available"
+// PromptsEmpty says "No prompts available"
 // in the language the app shows.
 func PromptsEmpty() string {
 	return i18n.Say(func(l string) string { return In(l).PromptsEmpty() })
 }
 
-// PromptsEmpty says "No prompt templates available"
+// PromptsEmpty says "No prompts available"
 // in the language of msgs.
 func (msgs Messages) PromptsEmpty() string {
 	return Catalog.Format(msgs.locale, "promptsEmpty", nil)
