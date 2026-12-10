@@ -99,6 +99,19 @@ func (w *Workbench) sessionChildrenKey() string {
 	return b.String()
 }
 
+func (w *Workbench) closeSessionChild(sessionID, kind, id string) {
+	switch kind {
+	case sidebar.ChildTerminal:
+		if w.terminal != nil {
+			w.terminal.CloseTab(sessionID, id)
+		}
+	case sidebar.ChildBrowser:
+		if w.browser != nil {
+			w.browser.CloseTab(sessionID, id)
+		}
+	}
+}
+
 func (w *Workbench) openSessionChild(sessionID, kind, id string) {
 	w.hub.SelectSession(sessionID)
 	switch kind {

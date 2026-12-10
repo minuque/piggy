@@ -23,6 +23,7 @@ type Actions struct {
 	Update              func() UpdateInfo
 	ApplyUpdate         func()
 	OpenChild           func(sessionID, kind, id string)
+	CloseChild          func(sessionID, kind, id string)
 }
 
 func projectIconSpec(hub *session.Hub, cwd string) theme.ProjectIconSpec {
@@ -207,7 +208,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 					case "more":
 						viewMoreRow(st, hub, row)
 					case "child":
-						viewChildRow(ts, st, row)
+						viewChildRow(ts, st, hub, act, row)
 					default:
 						if mode == "inbox" {
 							viewInboxSessionCard(ts, st, hub, act, row)

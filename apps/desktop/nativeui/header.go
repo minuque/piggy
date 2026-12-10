@@ -84,6 +84,7 @@ func (w *Workbench) sidebarActions() sidebar.Actions {
 		Update:        w.sidebarUpdate,
 		ApplyUpdate:   w.applyUpdate,
 		OpenChild:     w.openSessionChild,
+		CloseChild:    w.closeSessionChild,
 	}
 }
 

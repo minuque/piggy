@@ -30,7 +30,7 @@ func (s *State) childRows(hub *session.Hub, parentID string) []RowItem {
 		}
 	}
 	for _, sub := range hub.SubagentsOf(parentID) {
-		out = append(out, RowItem{Kind: "child", ChildKind: ChildSubagent, ChildID: sub.ID, ParentID: parentID, Session: sub, Title: hub.SessionTitle(sub), Indent: 1})
+		out = append(out, RowItem{Kind: "child", ChildKind: ChildSubagent, ChildID: sub.ID, ParentID: parentID, Session: sub, Title: hub.SessionTitle(sub), Indent: 1, TaskID: hub.SubagentTask(parentID, sub.ID)})
 	}
 	return out
 }
@@ -75,7 +75,7 @@ func childIcon(kind string) string {
 	}
 }
 
-func viewChildRow(ts *theme.ThemeState, st *State, item RowItem) {
+func viewChildRow(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, item RowItem) {
 	hovered := ui.NewSignal(false)
 	isActive := func() bool { return item.ChildKind == ChildSubagent && st.ActiveSel.Is(item.Session.ID) }
 	row := ui.Row().Style(
@@ -102,6 +102,28 @@ func viewChildRow(ts *theme.ThemeState, st *State, item RowItem) {
 				return style.Palette.TextMuted
 			}),
 		)
+		fadeTrailing(rowBg(hovered, isActive), 6, 0, func() {
+			viewChildTrailing(hub, act, item, hovered)
+		})
+	})
+}
+
+func viewChildTrailing(hub *session.Hub, act Actions, item RowItem, hovered *ui.Signal[bool]) {
+	if item.ChildKind == ChildSubagent {
+		if item.TaskID == "" {
+			return
+		}
+		rowAction("square", locales.ComposerStop()).Key("stop-sub:" + item.ChildID).OnClick(func() {
+			hub.StopTask(item.ParentID, item.TaskID)
+		})
+		return
+	}
+	ui.Show(hovered.Get, func() {
+		rowAction("x", locales.CommonClose()).Key("close-child:" + item.ChildKind + ":" + item.ChildID).OnClick(func() {
+			if act.CloseChild != nil {
+				act.CloseChild(item.ParentID, item.ChildKind, item.ChildID)
+			}
+		})
 	})
 }
 

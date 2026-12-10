@@ -130,6 +130,32 @@ func (h *Hub) IsSubagent(id string) bool {
 	return false
 }
 
+func (h *Hub) SubagentTask(parentID, subID string) string {
+	b := h.PeekBucket(parentID)
+	if b == nil || b.Transcript == nil {
+		return ""
+	}
+	for _, t := range b.Transcript.Snapshot.Tasks {
+		if t.Kind == "agent" && t.SessionID == subID && (t.Status == "running" || t.Status == "queued") {
+			return t.ID
+		}
+	}
+	return ""
+}
+
+func (h *Hub) StopTask(sessionID, taskID string) {
+	if h.Client == nil || sessionID == "" || taskID == "" {
+		return
+	}
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		if _, err := h.Client.StopTask(ctx, sessionID, taskID); err != nil {
+			h.RunUI(func() { h.Notify("error", locales.ErrStop(err.Error())) })
+		}
+	}()
+}
+
 func (h *Hub) SubagentsOf(parentID string) []gateway.SessionMetadata {
 	var out []gateway.SessionMetadata
 	for _, s := range h.Subagents {

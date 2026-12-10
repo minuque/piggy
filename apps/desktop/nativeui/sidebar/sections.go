@@ -29,6 +29,7 @@ type RowItem struct {
 	ChildKind      string
 	ChildID        string
 	ParentID       string
+	TaskID         string
 	Indent         int
 	HasNextSibling bool
 	StartedAt      int64
