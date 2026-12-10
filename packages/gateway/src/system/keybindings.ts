@@ -35,6 +35,7 @@ export function keybindingDefaults(
     "piggy.view.files": ["ctrl+2", "super+2"],
     "piggy.view.git": ["ctrl+3", "super+3"],
     "piggy.terminal.toggle": ["ctrl+`", "super+`"],
+    "piggy.browser.toggle": ["shift+ctrl+b", "shift+super+b"],
     "piggy.view.previous": ["ctrl+left"],
     "piggy.view.next": ["ctrl+right"],
     "piggy.session.previousActive": ["ctrl+up"],

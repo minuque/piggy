@@ -8,6 +8,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/board"
+	"github.com/minuque/piggy/apps/desktop/nativeui/browserpanel"
 	"github.com/minuque/piggy/apps/desktop/nativeui/composer"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/onboarding"
@@ -65,6 +66,7 @@ type Workbench struct {
 	onboarding *onboarding.State
 	workspace  *workspace.State
 	terminal   *terminalpanel.State
+	browser    *browserpanel.State
 
 	connError        *ui.Signal[string]
 	headerTitle      *ui.Signal[string]
@@ -247,6 +249,9 @@ func (w *Workbench) syncHeader() {
 	if w.terminal != nil {
 		w.terminal.SyncSession(w.hub.ActiveSessionID, cwd)
 	}
+	if w.browser != nil {
+		w.browser.SyncSession(w.hub.ActiveSessionID)
+	}
 	fam := w.hub.SessionFamily(w.hub.ActiveSessionID)
 	w.headerFamily.Set(fam)
 	if len(fam.Members) <= 1 {
@@ -271,6 +276,9 @@ func (w *Workbench) syncHubState() {
 
 func (w *Workbench) AttachWindow(win *mygo.Window) {
 	w.win = win
+	if w.browser != nil {
+		w.browser.SetWindow(win)
+	}
 	w.alwaysOnTop.Set(win.IsAlwaysOnTop())
 	if w.syncTelemetry != nil {
 		w.syncTelemetry()
@@ -357,6 +365,9 @@ func (w *Workbench) Start() {
 func (w *Workbench) Close() {
 	if w.terminal != nil {
 		w.terminal.CloseAll()
+	}
+	if w.browser != nil {
+		w.browser.CloseAll()
 	}
 	w.hub.Close()
 }

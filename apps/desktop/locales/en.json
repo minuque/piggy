@@ -1105,6 +1105,7 @@
   "keybindingViewFiles": "Show files",
   "keybindingViewGit": "Show Git",
   "keybindingToggleTerminal": "Show or hide the terminal",
+  "keybindingToggleBrowser": "Show or hide the browser",
   "keybindingViewPrevious": "Previous view",
   "keybindingViewNext": "Next view",
   "keybindingViewCycleDesc": "Works when the input is empty or not focused",
@@ -1126,5 +1127,18 @@
   "terminalNew": "New terminal",
   "terminalCite": "Cite to chat",
   "terminalEmpty": "No active terminal",
-  "terminalOpenPort": "Open {port}"
+  "terminalOpenPort": "Open {port}",
+  "browserToggle": "Browser",
+  "browserNew": "New tab",
+  "browserBack": "Back",
+  "browserForward": "Forward",
+  "browserReload": "Reload",
+  "browserAddress": "Address",
+  "browserAddressPlaceholder": "Enter URL or localhost:port…",
+  "browserPick": "Pick element to cite",
+  "browserDevTools": "Toggle DevTools",
+  "browserOpenExternal": "Open in external browser",
+  "browserTakeControl": "Take control",
+  "browserReleaseControl": "Release to AI",
+  "browserEmpty": "Enter a URL to browse"
 }

@@ -13,6 +13,7 @@ const [
   { runSettingsScenario },
   { runWorkspaceScenario },
   { runTerminalScenario },
+  { runBrowserScenario },
   { ensureArtifacts },
   { runLiveApiSmokeScenario },
 ] = await Promise.all([
@@ -22,6 +23,7 @@ const [
   import("./e2e-native/04-settings.mjs"),
   import("./e2e-native/05-workspace.mjs"),
   import("./e2e-native/06-terminal.mjs"),
+  import("./e2e-native/07-browser.mjs"),
   import("./e2e-native/harness.mjs"),
   import("./e2e-native/smoke-live-api.mjs"),
 ])
@@ -36,6 +38,7 @@ const scenarios = [
   ["04-settings", runSettingsScenario],
   ["05-workspace", runWorkspaceScenario],
   ["06-terminal", runTerminalScenario],
+  ["07-browser", runBrowserScenario],
   ["smoke-live-api", runLiveApiSmokeScenario],
 ]
 

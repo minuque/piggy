@@ -137,19 +137,18 @@ func (s *State) Reset(draft string) {
 	s.Multiline.Set(strings.Contains(draft, "\n"))
 }
 
-func (s *State) AppendReference(hub *session.Hub, relPath string) {
-	ref := "@" + strings.TrimPrefix(strings.ReplaceAll(strings.TrimSpace(relPath), "\\", "/"), "./")
-	if ref == "@" || s.Answering() {
+func (s *State) appendDraftToken(hub *session.Hub, token string) {
+	if token == "" || s.Answering() {
 		return
 	}
 	cur := s.Draft()
-	next := ref + " "
+	next := token + " "
 	if strings.TrimSpace(cur) != "" {
 		sep := " "
 		if strings.HasSuffix(cur, " ") || strings.HasSuffix(cur, "\n") {
 			sep = ""
 		}
-		next = cur + sep + ref + " "
+		next = cur + sep + token + " "
 	}
 	if hub != nil {
 		hub.Draft = next
@@ -158,25 +157,20 @@ func (s *State) AppendReference(hub *session.Hub, relPath string) {
 	s.RefocusInput = true
 }
 
-func (s *State) AppendTerminalReference(hub *session.Hub, sessionID, terminalID, title, text string) {
-	ref := session.FormatTerminalContextRef(sessionID, terminalID, title, text)
-	if ref == "" || s.Answering() {
+func (s *State) AppendReference(hub *session.Hub, relPath string) {
+	ref := "@" + strings.TrimPrefix(strings.ReplaceAll(strings.TrimSpace(relPath), "\\", "/"), "./")
+	if ref == "@" {
 		return
 	}
-	cur := s.Draft()
-	next := ref + " "
-	if strings.TrimSpace(cur) != "" {
-		sep := " "
-		if strings.HasSuffix(cur, " ") || strings.HasSuffix(cur, "\n") {
-			sep = ""
-		}
-		next = cur + sep + ref + " "
-	}
-	if hub != nil {
-		hub.Draft = next
-	}
-	s.Reset(next)
-	s.RefocusInput = true
+	s.appendDraftToken(hub, ref)
+}
+
+func (s *State) AppendTerminalReference(hub *session.Hub, sessionID, terminalID, title, text string) {
+	s.appendDraftToken(hub, session.FormatTerminalContextRef(sessionID, terminalID, title, text))
+}
+
+func (s *State) AppendBrowserReference(hub *session.Hub, sessionID, tabID, pageURL, selector, summary string) {
+	s.appendDraftToken(hub, session.FormatBrowserContextRef(sessionID, tabID, pageURL, selector, summary))
 }
 
 func (s *State) CloseMenu() {

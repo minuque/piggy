@@ -28,6 +28,29 @@ export interface TerminalSummary {
   ports?: number[]
 }
 
+export interface BrowserTabSummary {
+  id: string
+  sessionId: string
+  url: string
+  title: string
+  loading: boolean
+  canGoBack: boolean
+  canGoForward: boolean
+  byAgent?: boolean
+  humanControl: boolean
+  epoch: number
+  errorCount: number
+}
+
+export interface BrowserConsoleEntry {
+  level: "error" | "warn" | "network"
+  message: string
+  timestamp: number
+  source?: string
+}
+
+export type BrowserActAction = "click" | "type" | "fill" | "press" | "hover" | "scroll"
+
 export type HostCall =
   | { op: "terminal.list"; sessionId: string }
   | {
@@ -64,6 +87,70 @@ export type HostCall =
       sessionId: string
       terminalId: string
     }
+  | { op: "browser.list"; sessionId: string }
+  | {
+      op: "browser.open"
+      sessionId: string
+      url?: string
+      port?: number
+      reuseExisting?: boolean
+      reveal?: boolean
+    }
+  | {
+      op: "browser.navigate"
+      sessionId: string
+      tabId: string
+      url?: string
+      port?: number
+      action?: "back" | "forward" | "reload"
+    }
+  | {
+      op: "browser.snapshot"
+      sessionId: string
+      tabId: string
+      selector?: string
+      screenshot?: boolean
+    }
+  | {
+      op: "browser.act"
+      sessionId: string
+      tabId: string
+      action: BrowserActAction
+      ref?: string
+      selector?: string
+      text?: string
+      key?: string
+      enter?: boolean
+      deltaY?: number
+      timeoutMs?: number
+    }
+  | {
+      op: "browser.wait"
+      sessionId: string
+      tabId: string
+      text?: string
+      selector?: string
+      ref?: string
+      timeoutMs?: number
+    }
+  | {
+      op: "browser.eval"
+      sessionId: string
+      tabId: string
+      expression: string
+      timeoutMs?: number
+    }
+  | {
+      op: "browser.console"
+      sessionId: string
+      tabId: string
+      clear?: boolean
+    }
+  | {
+      op: "browser.close"
+      sessionId: string
+      tabId: string
+    }
 
 export type HostCallResult =
   | { op: "terminal.list"; terminals: TerminalSummary[] }
@@ -78,6 +165,21 @@ export type HostCallResult =
       output: string
     }
   | { op: "terminal.close"; closed: boolean }
+  | { op: "browser.list"; tabs: BrowserTabSummary[] }
+  | { op: "browser.open"; tab: BrowserTabSummary }
+  | { op: "browser.navigate"; tab: BrowserTabSummary }
+  | {
+      op: "browser.snapshot"
+      tab: BrowserTabSummary
+      snapshot: string
+      errors?: BrowserConsoleEntry[]
+      screenshotBase64?: string
+    }
+  | { op: "browser.act"; tab: BrowserTabSummary; output?: string }
+  | { op: "browser.wait"; tab: BrowserTabSummary; matched: boolean }
+  | { op: "browser.eval"; tab: BrowserTabSummary; value: string }
+  | { op: "browser.console"; tab: BrowserTabSummary; entries: BrowserConsoleEntry[] }
+  | { op: "browser.close"; closed: boolean }
 
 export type HostCallResultFor<Op extends HostCall["op"]> = Extract<HostCallResult, { op: Op }>
 
@@ -96,6 +198,13 @@ export type HostEvent =
       sessionId: string
       terminalId: string
       ports: number[]
+    }
+  | {
+      type: "browser_control_changed"
+      sessionId: string
+      tabId: string
+      humanControl: boolean
+      epoch: number
     }
 
 export type HostCallOutcome<Op extends HostCall["op"] = HostCall["op"]> =

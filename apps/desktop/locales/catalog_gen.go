@@ -9262,6 +9262,18 @@ func (msgs Messages) KeybindingToggleTerminal() string {
 	return Catalog.Format(msgs.locale, "keybindingToggleTerminal", nil)
 }
 
+// KeybindingToggleBrowser says "Show or hide the browser"
+// in the language the app shows.
+func KeybindingToggleBrowser() string {
+	return i18n.Say(func(l string) string { return In(l).KeybindingToggleBrowser() })
+}
+
+// KeybindingToggleBrowser says "Show or hide the browser"
+// in the language of msgs.
+func (msgs Messages) KeybindingToggleBrowser() string {
+	return Catalog.Format(msgs.locale, "keybindingToggleBrowser", nil)
+}
+
 // KeybindingViewPrevious says "Previous view"
 // in the language the app shows.
 func KeybindingViewPrevious() string {
@@ -9524,4 +9536,160 @@ func TerminalOpenPort(port string) string {
 // in the language of msgs.
 func (msgs Messages) TerminalOpenPort(port string) string {
 	return Catalog.Format(msgs.locale, "terminalOpenPort", map[string]any{"port": port})
+}
+
+// BrowserToggle says "Browser"
+// in the language the app shows.
+func BrowserToggle() string {
+	return i18n.Say(func(l string) string { return In(l).BrowserToggle() })
+}
+
+// BrowserToggle says "Browser"
+// in the language of msgs.
+func (msgs Messages) BrowserToggle() string {
+	return Catalog.Format(msgs.locale, "browserToggle", nil)
+}
+
+// BrowserNew says "New tab"
+// in the language the app shows.
+func BrowserNew() string {
+	return i18n.Say(func(l string) string { return In(l).BrowserNew() })
+}
+
+// BrowserNew says "New tab"
+// in the language of msgs.
+func (msgs Messages) BrowserNew() string {
+	return Catalog.Format(msgs.locale, "browserNew", nil)
+}
+
+// BrowserBack says "Back"
+// in the language the app shows.
+func BrowserBack() string {
+	return i18n.Say(func(l string) string { return In(l).BrowserBack() })
+}
+
+// BrowserBack says "Back"
+// in the language of msgs.
+func (msgs Messages) BrowserBack() string {
+	return Catalog.Format(msgs.locale, "browserBack", nil)
+}
+
+// BrowserForward says "Forward"
+// in the language the app shows.
+func BrowserForward() string {
+	return i18n.Say(func(l string) string { return In(l).BrowserForward() })
+}
+
+// BrowserForward says "Forward"
+// in the language of msgs.
+func (msgs Messages) BrowserForward() string {
+	return Catalog.Format(msgs.locale, "browserForward", nil)
+}
+
+// BrowserReload says "Reload"
+// in the language the app shows.
+func BrowserReload() string {
+	return i18n.Say(func(l string) string { return In(l).BrowserReload() })
+}
+
+// BrowserReload says "Reload"
+// in the language of msgs.
+func (msgs Messages) BrowserReload() string {
+	return Catalog.Format(msgs.locale, "browserReload", nil)
+}
+
+// BrowserAddress says "Address"
+// in the language the app shows.
+func BrowserAddress() string {
+	return i18n.Say(func(l string) string { return In(l).BrowserAddress() })
+}
+
+// BrowserAddress says "Address"
+// in the language of msgs.
+func (msgs Messages) BrowserAddress() string {
+	return Catalog.Format(msgs.locale, "browserAddress", nil)
+}
+
+// BrowserAddressPlaceholder says "Enter URL or localhost:port…"
+// in the language the app shows.
+func BrowserAddressPlaceholder() string {
+	return i18n.Say(func(l string) string { return In(l).BrowserAddressPlaceholder() })
+}
+
+// BrowserAddressPlaceholder says "Enter URL or localhost:port…"
+// in the language of msgs.
+func (msgs Messages) BrowserAddressPlaceholder() string {
+	return Catalog.Format(msgs.locale, "browserAddressPlaceholder", nil)
+}
+
+// BrowserPick says "Pick element to cite"
+// in the language the app shows.
+func BrowserPick() string {
+	return i18n.Say(func(l string) string { return In(l).BrowserPick() })
+}
+
+// BrowserPick says "Pick element to cite"
+// in the language of msgs.
+func (msgs Messages) BrowserPick() string {
+	return Catalog.Format(msgs.locale, "browserPick", nil)
+}
+
+// BrowserDevTools says "Toggle DevTools"
+// in the language the app shows.
+func BrowserDevTools() string {
+	return i18n.Say(func(l string) string { return In(l).BrowserDevTools() })
+}
+
+// BrowserDevTools says "Toggle DevTools"
+// in the language of msgs.
+func (msgs Messages) BrowserDevTools() string {
+	return Catalog.Format(msgs.locale, "browserDevTools", nil)
+}
+
+// BrowserOpenExternal says "Open in external browser"
+// in the language the app shows.
+func BrowserOpenExternal() string {
+	return i18n.Say(func(l string) string { return In(l).BrowserOpenExternal() })
+}
+
+// BrowserOpenExternal says "Open in external browser"
+// in the language of msgs.
+func (msgs Messages) BrowserOpenExternal() string {
+	return Catalog.Format(msgs.locale, "browserOpenExternal", nil)
+}
+
+// BrowserTakeControl says "Take control"
+// in the language the app shows.
+func BrowserTakeControl() string {
+	return i18n.Say(func(l string) string { return In(l).BrowserTakeControl() })
+}
+
+// BrowserTakeControl says "Take control"
+// in the language of msgs.
+func (msgs Messages) BrowserTakeControl() string {
+	return Catalog.Format(msgs.locale, "browserTakeControl", nil)
+}
+
+// BrowserReleaseControl says "Release to AI"
+// in the language the app shows.
+func BrowserReleaseControl() string {
+	return i18n.Say(func(l string) string { return In(l).BrowserReleaseControl() })
+}
+
+// BrowserReleaseControl says "Release to AI"
+// in the language of msgs.
+func (msgs Messages) BrowserReleaseControl() string {
+	return Catalog.Format(msgs.locale, "browserReleaseControl", nil)
+}
+
+// BrowserEmpty says "Enter a URL to browse"
+// in the language the app shows.
+func BrowserEmpty() string {
+	return i18n.Say(func(l string) string { return In(l).BrowserEmpty() })
+}
+
+// BrowserEmpty says "Enter a URL to browse"
+// in the language of msgs.
+func (msgs Messages) BrowserEmpty() string {
+	return Catalog.Format(msgs.locale, "browserEmpty", nil)
 }

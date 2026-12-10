@@ -7,6 +7,7 @@ export const KEYBINDING_IDS = [
   "piggy.view.files",
   "piggy.view.git",
   "piggy.terminal.toggle",
+  "piggy.browser.toggle",
   "piggy.view.previous",
   "piggy.view.next",
   "piggy.session.previousActive",

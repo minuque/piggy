@@ -124,7 +124,9 @@ export class HostBroker {
     }
 
     const waitBudget =
-      call.op === "terminal.wait" && typeof call.timeoutMs === "number" && call.timeoutMs > 0
+      (call.op === "terminal.wait" || call.op === "browser.wait" || call.op === "browser.act") &&
+      typeof call.timeoutMs === "number" &&
+      call.timeoutMs > 0
         ? call.timeoutMs + WAIT_TIMEOUT_GRACE_MS
         : DEFAULT_TIMEOUT_MS
     const effectiveTimeout = Math.min(Math.max(timeoutMs ?? waitBudget, 1_000), MAX_TIMEOUT_MS)

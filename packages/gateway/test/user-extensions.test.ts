@@ -147,7 +147,7 @@ else console.log(${JSON.stringify(join(root, "npm-global"))})
     })
     const demo = sources.find((item) => item.view.name === "demo")!
 
-    expect(sources.filter((item) => item.view.scope === "builtin")).toHaveLength(7)
+    expect(sources.filter((item) => item.view.scope === "builtin")).toHaveLength(8)
     const zh = await readExtensionDetail(demo, "zh-CN", undefined)
     expect(zh.readme).toContain("data:image/svg+xml;base64,")
     expect(zh.files).toEqual(["index.ts"])

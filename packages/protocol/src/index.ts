@@ -6,6 +6,8 @@ export {
 } from "./attachments.js"
 
 export {
+  BROWSER_QUOTE_MAX,
+  browserReference,
   collectContextReferences,
   CONTEXT_LABEL_MAX,
   CONTEXT_REFERENCE_MIME,
@@ -26,6 +28,7 @@ export {
   TERMINAL_QUOTE_MAX,
   terminalReference,
   withReplyComment,
+  type BrowserReference,
   type ContextReference,
   type ContextReferenceMatch,
   type ContextTextSegment,
@@ -38,6 +41,9 @@ export {
   HOST_CALL_CHANNEL,
   HOST_EVENT_CHANNEL,
   hostCallCapability,
+  type BrowserActAction,
+  type BrowserConsoleEntry,
+  type BrowserTabSummary,
   type HostCall,
   type HostCallEnvelope,
   type HostCallOutcome,

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import {
+  browserReference,
   collectContextReferences,
   contextTextForDisplay,
   formatContextReference,
@@ -206,6 +207,30 @@ describe("terminal context reference", () => {
       { kind: "text", text: "排查 " },
       { kind: "reference", reference: term },
       { kind: "text", text: " 报错" },
+    ])
+  })
+})
+
+describe("browser context reference", () => {
+  it("浏览器拾取元素引用能编解码、展开给模型并往返还原", () => {
+    const el = browserReference(
+      "0199-a",
+      "tab-1",
+      "http://localhost:5173/login",
+      "button.submit",
+      'role=button name="Sign in"\ncolor: rgb(255, 255, 255)',
+    )
+    const raw = `调整 ${formatContextReference(el)} 间距`
+    const projected = projectContextForAgent(raw)
+
+    expect(collectContextReferences(raw).map((match) => match.reference)).toEqual([el])
+    expect(projected).toContain("[Browser: button.submit; ref=ctx-1]")
+    expect(projected).toContain('tabId="tab-1"')
+    expect(contextTextForDisplay(projected)).toBe("调整 [Browser: button.submit] 间距")
+    expect(parseContextText(projected)).toEqual([
+      { kind: "text", text: "调整 " },
+      { kind: "reference", reference: el },
+      { kind: "text", text: " 间距" },
     ])
   })
 })

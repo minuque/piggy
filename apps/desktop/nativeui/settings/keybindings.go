@@ -31,6 +31,7 @@ var keybindingGroups = []keybindingGroup{
 		{"piggy.view.files", locales.KeybindingViewFiles, nil},
 		{"piggy.view.git", locales.KeybindingViewGit, nil},
 		{"piggy.terminal.toggle", locales.KeybindingToggleTerminal, nil},
+		{"piggy.browser.toggle", locales.KeybindingToggleBrowser, nil},
 		{"piggy.view.previous", locales.KeybindingViewPrevious, locales.KeybindingViewCycleDesc},
 		{"piggy.view.next", locales.KeybindingViewNext, locales.KeybindingViewCycleDesc},
 	}},

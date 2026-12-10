@@ -769,6 +769,7 @@
   "keybindingViewFiles": "切到文件",
   "keybindingViewGit": "切到 Git",
   "keybindingToggleTerminal": "显示或隐藏终端",
+  "keybindingToggleBrowser": "显示或隐藏浏览器",
   "keybindingViewPrevious": "上一个视图",
   "keybindingViewNext": "下一个视图",
   "keybindingViewCycleDesc": "输入框为空或没有焦点时生效",
@@ -790,5 +791,18 @@
   "terminalNew": "新建终端",
   "terminalCite": "引用到对话",
   "terminalEmpty": "暂无运行中的终端",
-  "terminalOpenPort": "打开 {port}"
+  "terminalOpenPort": "打开 {port}",
+  "browserToggle": "浏览器",
+  "browserNew": "新建标签页",
+  "browserBack": "后退",
+  "browserForward": "前进",
+  "browserReload": "刷新",
+  "browserAddress": "地址栏",
+  "browserAddressPlaceholder": "输入网址或 localhost:端口…",
+  "browserPick": "拾取元素引用到对话",
+  "browserDevTools": "开发者工具",
+  "browserOpenExternal": "在外部浏览器打开",
+  "browserTakeControl": "接管",
+  "browserReleaseControl": "交还 AI",
+  "browserEmpty": "输入地址打开网页"
 }

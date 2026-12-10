@@ -23,6 +23,7 @@ var nativeUILayers = map[string]int{
 	"onboarding":    3,
 	"workspace":     3,
 	"terminalpanel": 3,
+	"browserpanel":  3,
 	"":              4,
 }
 

@@ -4,6 +4,7 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/minuque/piggy/apps/desktop/nativeui/browserpanel"
 	"github.com/minuque/piggy/apps/desktop/nativeui/workspace"
 )
 
@@ -44,6 +45,7 @@ func (w *Workbench) viewSwitch() {
 			})
 		}
 		w.viewTerminalToggle()
+		w.viewBrowserToggle()
 	})
 }
 
@@ -70,7 +72,11 @@ func (w *Workbench) viewMainWithWorkspace(slotW func() float32) {
 			}, func() {
 				w.viewMain(slotW)
 			})
+			w.viewRightBrowser()
 		})
 		w.viewBottomTerminal()
+		if w.browser != nil {
+			browserpanel.ViewStaged(w.browser)
+		}
 	})
 }
