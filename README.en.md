@@ -14,13 +14,6 @@
 
 > Early stage: directories, interfaces and UI are still changing fast and may break at any time. Do not depend on it yet.
 
-## Commands
-
-- `pnpm dev` — launch the native desktop workbench
-- `pnpm build:desktop` — build the desktop binary and local gateway runtime
-- `pnpm check` — run tests, typechecks, formatting, lint, and repo rules
-- `pnpm test:e2e` — run native E2E tests via `mygo/plugins/automation`
-
 ## Docs
 
 - [`docs/DESIGN.md`](docs/DESIGN.md) — native UI design preferences and constraints

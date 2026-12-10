@@ -14,13 +14,6 @@
 
 > 早期版本：目录、接口与界面都在快速迭代，随时可能变动，暂时不要拿它当稳定依赖。
 
-## 常用命令
-
-- `pnpm dev` — 启动原生桌面工作台
-- `pnpm build:desktop` — 构建发布版桌面程序与本机网关运行时
-- `pnpm check` — 运行全仓测试、类型检查、格式化与规则审计
-- `pnpm test:e2e` — 运行基于 `mygo/plugins/automation` 的原生端到端测试
-
 ## 文档
 
 - [`docs/DESIGN.md`](docs/DESIGN.md) — 原生界面设计偏好与约束
