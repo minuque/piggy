@@ -24,18 +24,45 @@ func viewProviderModelsSection(ts *theme.ThemeState, st *State, hub *session.Hub
 	pui := st.ProvidersUI
 	enabledCount := countEnabledModels(prov.Models)
 	ui.Column().Style(s.Width(s.Fill), s.Gap(10)).Children(func() {
-		ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
-			ui.Text(locales.ProviderModelList()).Style(s.FontSize(13), s.FontWeight(500), s.TextColor(s.Palette.TextMuted))
+		ui.Row().Style(s.Width(s.Fill), s.MinHeight(30), s.Gap(10), s.Align(s.Center)).Children(func() {
+			ui.Text(locales.ProviderModelList()).Style(s.FontSize(12.5), s.FontWeight(500), s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
+			if len(prov.Models) > 0 {
+				ui.Dynamic(func() {
+					st.PrefsRev.Get()
+					favCount := countFavoriteModels(prov.ID, prov.Models, st.PrefsSig.Peek())
+					ui.Segmented(
+						pui.ModelFilter,
+						locales.ProviderFilterAll(len(prov.Models)),
+						locales.ProviderFilterEnabled(enabledCount),
+						locales.ProviderFilterFavorites(favCount),
+					).Key("pmodel-filter:" + prov.ID).Label(locales.ProviderModelList()).Style(s.FontSize(12))
+				})
+			}
 			ui.Spacer()
+			if len(prov.Models) > modelSearchThreshold {
+				ui.SearchField(pui.ModelSearch).
+					Placeholder(locales.ProviderSearchModels()).
+					Key("pmodel-search:"+prov.ID).
+					Label(locales.ProviderSearchModels()).
+					Style(
+						s.Width(180),
+						s.MinHeight(28),
+						s.Padding(3, 24, 3, 26),
+						s.Radius(7),
+						s.Background(theme.SurfaceCard),
+						s.FontSize(12),
+					)
+			}
 			if len(prov.Models) > 1 && len(prov.Models) <= modelBulkMaxCount {
 				targetEnable := enabledCount < len(prov.Models)
 				bulkLbl := locales.ProviderEnableAll()
 				if !targetEnable {
 					bulkLbl = locales.ProviderDisableAll()
 				}
-				bulkBtn := ui.ButtonBase().Key("pbulk:" + prov.ID).Label(bulkLbl).Disabled(pui.BulkUpdating.Get).Style(
+				bulkBtn := ui.ButtonBase().Key("pbulk:"+prov.ID).Label(bulkLbl).Disabled(pui.BulkUpdating.Get).Style(
 					s.Padding(4, 8),
 					s.Radius(6),
+					s.NoShrink(true),
 					s.Cursor(s.CursorPointer),
 					s.Hover(s.Background(theme.HoverBg)),
 				).OnClick(func() {
@@ -46,35 +73,6 @@ func viewProviderModelsSection(ts *theme.ThemeState, st *State, hub *session.Hub
 				})
 			}
 		})
-		if len(prov.Models) > 0 {
-			ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
-				ui.Dynamic(func() {
-					st.PrefsRev.Get()
-					favCount := countFavoriteModels(prov.ID, prov.Models, st.PrefsSig.Peek())
-					ui.Segmented(
-						pui.ModelFilter,
-						locales.ProviderFilterAll(len(prov.Models)),
-						locales.ProviderFilterEnabled(enabledCount),
-						locales.ProviderFilterFavorites(favCount),
-					).Key("pmodel-filter:" + prov.ID)
-				})
-				if len(prov.Models) > modelSearchThreshold {
-					ui.SearchField(pui.ModelSearch).
-						Placeholder(locales.ProviderSearchModels()).
-						Key("pmodel-search:" + prov.ID).
-						Label(locales.ProviderSearchModels()).
-						Style(
-							s.Grow(1),
-							s.MinWidth(140),
-							s.MinHeight(30),
-							s.Padding(4, 26, 4, 28),
-							s.Radius(6),
-							s.Background(theme.SurfaceCard),
-							s.FontSize(12.5),
-						)
-				}
-			})
-		}
 		ui.Dynamic(func() {
 			st.PrefsRev.Get()
 			q := pui.ModelSearch.Get()
@@ -158,20 +156,30 @@ func viewProviderModelsPreview(ts *theme.ThemeState, prov gateway.ProviderItem) 
 
 func viewModelMetaChips(ts *theme.ThemeState, model gateway.ProviderModelItem, title string) {
 	cw := formatModelContext(model.ContextWindow)
-	cost := formatModelCost(model.Cost)
 	hasImg := slices.Contains(model.Input, "image")
-	if cw == "" && !model.Reasoning && !hasImg && cost == "" {
+	if cw == "" && !model.Reasoning && !hasImg {
 		if title != model.ID {
 			ui.Text(model.ID).Style(s.Font(ts.MonoFont), s.FontSize(11.5), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
 		}
 		return
 	}
-	ui.Row().Style(s.Gap(5), s.Align(s.Center)).Children(func() {
-		for _, chip := range []string{cw, reasoningChip(model.Reasoning), imageChip(hasImg), cost} {
-			if chip == "" {
-				continue
-			}
-			ui.Text(chip).Style(
+	ui.Row().Style(s.Gap(4), s.Align(s.Center)).Children(func() {
+		capIcon := func(icon, label string) {
+			ui.Box().Label(label).Tooltip(label).Style(
+				s.Width(20), s.Height(18), s.Radius(4), s.Justify(s.Center), s.Align(s.Center), s.NoShrink(true), s.Background(s.Palette.SurfaceHover),
+			).Children(func() {
+				theme.StaticIcon(icon, 11.5, s.Palette.TextMuted)
+			})
+		}
+		if model.Reasoning {
+			capIcon("brain", locales.ProviderCapReasoning())
+		}
+		if hasImg {
+			capIcon("eye", locales.ProviderCapImage())
+		}
+		if cw != "" {
+			ui.Text(cw).Style(
+				s.Font(ts.MonoFont),
 				s.FontSize(10.5),
 				s.TextColor(s.Palette.TextMuted),
 				s.Background(s.Palette.SurfaceHover),
@@ -181,20 +189,6 @@ func viewModelMetaChips(ts *theme.ThemeState, model gateway.ProviderModelItem, t
 			)
 		}
 	})
-}
-
-func reasoningChip(on bool) string {
-	if on {
-		return locales.ProviderCapReasoning()
-	}
-	return ""
-}
-
-func imageChip(on bool) string {
-	if on {
-		return locales.ProviderCapImage()
-	}
-	return ""
 }
 
 func viewProviderModelRow(ts *theme.ThemeState, st *State, hub *session.Hub, prov gateway.ProviderItem, model gateway.ProviderModelItem) {
@@ -264,13 +258,16 @@ func viewProviderModelRow(ts *theme.ThemeState, st *State, hub *session.Hub, pro
 					viewModelMetaChips(ts, model, title)
 				})
 			})
+			if cost := formatModelCost(model.Cost); cost != "" {
+				ui.Text(cost).Style(s.Font(ts.MonoFont), s.FontSize(11.5), s.TextColor(s.Palette.TextMuted), s.NoShrink(true), s.Padding(0, 4, 0, 0))
+			}
 			favCol := s.Palette.TextMuted.Alpha(0.55)
 			favLabel := locales.ModelFavorite()
 			if isFav {
 				favCol = theme.WarningSolid
 				favLabel = locales.ModelUnfavorite()
 			}
-			favBtn := ui.ButtonBase().Key("pfav:" + prov.ID + ":" + model.ID).Label(favLabel).Tooltip(favLabel).Style(
+			favBtn := ui.ButtonBase().Key("pfav:"+prov.ID+":"+model.ID).Label(favLabel).Tooltip(favLabel).Style(
 				s.Width(26), s.Height(26), s.Radius(6), s.Justify(s.Center), s.Align(s.Center), s.Cursor(s.CursorPointer), s.NoShrink(true), s.Hover(s.Background(theme.HoverBg)), s.Opacity(revealOn(isFav)),
 			).OnClick(func() {
 				hub.ToggleFavoriteModel(prov.ID, model.ID)
@@ -278,7 +275,7 @@ func viewProviderModelRow(ts *theme.ThemeState, st *State, hub *session.Hub, pro
 			favBtn.Children(func() {
 				theme.GlyphFor(favBtn, "star", 13.5, favCol)
 			})
-			testBtn := ui.ButtonBase().Key("ptestm:" + prov.ID + ":" + model.ID).Label(locales.ProviderTestModel()).Tooltip(locales.ProviderTestModel()).Disabled(!model.Enabled || testing).Style(
+			testBtn := ui.ButtonBase().Key("ptestm:"+prov.ID+":"+model.ID).Label(locales.ProviderTestModel()).Tooltip(locales.ProviderTestModel()).Disabled(!model.Enabled || testing).Style(
 				s.Width(26), s.Height(26), s.Radius(6), s.Justify(s.Center), s.Align(s.Center), s.Cursor(s.CursorPointer), s.NoShrink(true), s.Hover(s.Background(theme.HoverBg)), s.Opacity(revealOn(testing)),
 			).OnClick(func() {
 				testProviderConnection(st, hub, prov.ID, model.ID, title)
@@ -294,7 +291,7 @@ func viewProviderModelRow(ts *theme.ThemeState, st *State, hub *session.Hub, pro
 			ui.Switch(en, "").Key("men:" + prov.ID + ":" + model.ID).Label(locales.ProviderModelEnabled(title)).OnChange(func() {
 				setModelEnabled(st, hub, prov.ID, model.ID, en.Peek())
 			})
-			chevBtn := ui.ButtonBase().Key("pexp:" + prov.ID + ":" + model.ID).Label(locales.ProviderExpandModel()).Tooltip(locales.ProviderExpandModel()).Style(
+			chevBtn := ui.ButtonBase().Key("pexp:"+prov.ID+":"+model.ID).Label(locales.ProviderExpandModel()).Tooltip(locales.ProviderExpandModel()).Style(
 				s.Width(24), s.Height(24), s.Radius(6), s.Justify(s.Center), s.Align(s.Center), s.Cursor(s.CursorPointer), s.NoShrink(true), s.Hover(s.Background(theme.HoverBg)),
 			).OnClick(toggleExpand)
 			chevBtn.Children(func() {
@@ -307,12 +304,12 @@ func viewProviderModelRow(ts *theme.ThemeState, st *State, hub *session.Hub, pro
 		})
 		ui.Show(func() bool { return pui.ExpandedModelID.Get() == modelKey }, func() {
 			ui.Divider()
-			viewModelParamsForm(st, hub, prov, model)
+			viewModelParamsForm(ts, st, hub, prov, model)
 		})
 	})
 }
 
-func viewModelParamsForm(st *State, hub *session.Hub, prov gateway.ProviderItem, model gateway.ProviderModelItem) {
+func viewModelParamsForm(ts *theme.ThemeState, st *State, hub *session.Hub, prov gateway.ProviderItem, model gateway.ProviderModelItem) {
 	pui := st.ProvidersUI
 	if pui.ParamsDraft == nil || pui.ParamsDraft.ProviderID != prov.ID || pui.ParamsDraft.ModelID != model.ID {
 		pui.ParamsDraft = newModelParamsDraft(prov.ID, model)
@@ -327,7 +324,7 @@ func viewModelParamsForm(st *State, hub *session.Hub, prov gateway.ProviderItem,
 			keepDef = st.CompactionDefaults.KeepRecentTokens
 		}
 	}
-	ui.Column().Key("mparams:" + prov.ID + ":" + model.ID).Style(
+	ui.Column().Key("mparams:"+prov.ID+":"+model.ID).Style(
 		s.Width(s.Fill),
 		s.Padding(12, 16, 14, 16),
 		s.Gap(12),
@@ -343,7 +340,7 @@ func viewModelParamsForm(st *State, hub *session.Hub, prov gateway.ProviderItem,
 			initIdx := max(0, slices.Index(thinkingLevels, d.ThinkingLevel.Peek()))
 			selIdx := ui.NewSignal(initIdx)
 			seg := ui.SegmentedBase(selIdx)
-			seg.Group.Key("mparams-thinking:" + model.ID).Label(locales.ThinkingLevel()).Style(
+			seg.Group.Key("mparams-thinking:"+model.ID).Label(locales.ThinkingLevel()).Style(
 				s.Width(s.Fill), s.Padding(3), s.Gap(2), s.Radius(8), s.Background(theme.SurfaceCard), s.BorderWidth(1), s.BorderColor(s.Palette.Border),
 			).OnChange(func() {
 				idx := selIdx.Peek()
@@ -356,7 +353,7 @@ func viewModelParamsForm(st *State, hub *session.Hub, prov gateway.ProviderItem,
 					idx, lv := i, lvl
 					disabled := lv != "off" && !model.Reasoning
 					isActive := func() bool { return selIdx.Get() == idx }
-					item := seg.Segment().Key("mth:" + lv).Label(lv).Disabled(disabled).Style(
+					item := seg.Segment().Key("mth:"+lv).Label(lv).Disabled(disabled).Style(
 						s.Grow(1), s.Padding(5, 4), s.Radius(6), s.Justify(s.Center), s.Align(s.Center), s.Cursor(s.CursorPointer),
 						s.Background(func() s.Color {
 							if isActive() {
@@ -381,10 +378,23 @@ func viewModelParamsForm(st *State, hub *session.Hub, prov gateway.ProviderItem,
 			labeledInput(locales.ProviderContextWindow(), d.ContextWindow, locales.ProviderContextWindowPlaceholder(), "mp-cw:"+model.ID, false, false)
 		})
 		cp := ui.CollapsibleBase(d.AdvancedOpen)
-		cp.Trigger.Key("mp-adv:" + model.ID).Label(locales.ProviderAdvancedParams()).Style(
+		cp.Trigger.Key("mp-adv:"+model.ID).Label(locales.ProviderAdvancedParams()).Style(
 			s.Gap(6), s.Align(s.Center), s.Padding(2, 0), s.Cursor(s.CursorPointer),
 		).Children(func() {
 			ui.Text(locales.ProviderAdvancedParams()).Style(s.FontSize(12), s.FontWeight(500), s.TextColor(s.Palette.TextMuted))
+			ui.Dynamic(func() {
+				pui.ParamsRev.Get()
+				n := len(d.Sampling)
+				if strings.TrimSpace(d.ReserveTokens.Get()) != "" {
+					n++
+				}
+				if strings.TrimSpace(d.KeepRecent.Get()) != "" {
+					n++
+				}
+				if n > 0 {
+					ui.Text(strconv.Itoa(n)).Style(s.FontSize(10.5), s.FontWeight(500), s.TextColor(s.Palette.Accent), s.Background(theme.SelectedBg), s.Padding(0, 6), s.Radius(999))
+				}
+			})
 			ui.Show(d.AdvancedOpen.Get, func() {
 				theme.StaticIcon("chevron-down", 13, s.Palette.TextMuted)
 			}, func() {
@@ -425,7 +435,8 @@ func viewModelParamsForm(st *State, hub *session.Hub, prov gateway.ProviderItem,
 		})
 		ui.Dynamic(func() {
 			pui.ParamsRev.Get()
-			ui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8)).Children(func() {
+			ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center), s.Padding(10, 0, 0, 0), s.BorderWidth(1, 0, 0, 0), s.BorderColor(theme.BorderSubtle)).Children(func() {
+				ui.Text(model.ID).Style(s.Font(ts.MonoFont), s.FontSize(11.5), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.Grow(1), s.MinWidth(0))
 				ui.Button(locales.ProviderParamsReset()).Key("mp-reset:" + model.ID).Disabled(d.Saving).OnClick(func() {
 					resetModelParams(st, hub, prov.ID, model.ID)
 				})

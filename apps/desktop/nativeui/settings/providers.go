@@ -200,7 +200,7 @@ func viewDefaultModelBar(st *State, hub *session.Hub) {
 								if name == "" {
 									name = m.ID
 								}
-								opt := ui.ButtonBase().Key("defopt:" + provID + ":" + m.ID).Label(name).Style(
+								opt := ui.ButtonBase().Key("defopt:"+provID+":"+m.ID).Label(name).Style(
 									s.Width(s.Fill),
 									s.Padding(7, 8),
 									s.Radius(8),
@@ -305,18 +305,20 @@ func viewProviderRail(st *State, hub *session.Hub) {
 		railFooter(func() {
 			addBtn := ui.ButtonBase().Key("provider-add").Label(locales.ProviderAdd()).Style(
 				s.Width(s.Fill),
-				s.Padding(7, 10),
-				s.Radius(6),
-				s.Gap(6),
+				s.Height(30),
+				s.Radius(7),
+				s.Gap(5),
 				s.Align(s.Center),
 				s.Justify(s.Center),
 				s.Cursor(s.CursorPointer),
+				s.BorderWidth(1),
+				s.BorderColor(s.Palette.Border),
 				s.Hover(s.Background(theme.HoverBg)),
 				s.Background(func() s.Color {
 					if pui.Creating.Get() {
 						return theme.SelectedBg
 					}
-					return s.Transparent
+					return theme.SurfaceCard
 				}),
 			).OnClick(func() {
 				resetProviderLogin(st, hub)
@@ -325,7 +327,7 @@ func viewProviderRail(st *State, hub *session.Hub) {
 				pui.Creating.Set(true)
 			})
 			addBtn.Children(func() {
-				theme.StaticIcon("plus", 13.5, s.Palette.Text)
+				theme.StaticIcon("plus", 13, s.Palette.Accent)
 				ui.Text(locales.ProviderAdd()).Style(s.FontSize(12.5), s.FontWeight(500), s.TextColor(s.Palette.Text))
 			})
 		})
@@ -337,7 +339,7 @@ func viewProviderRailRow(st *State, hub *session.Hub, prov gateway.ProviderItem)
 	isActive := func() bool {
 		return !pui.Creating.Get() && pui.SelectedID.Get() == prov.ID
 	}
-	btn := ui.ButtonBase().Key("prail:" + prov.ID).Label(prov.Name).Style(
+	btn := ui.ButtonBase().Key("prail:"+prov.ID).Label(prov.Name).Style(
 		s.Width(s.Fill),
 		s.Padding(7, 8),
 		s.Radius(6),
@@ -361,6 +363,11 @@ func viewProviderRailRow(st *State, hub *session.Hub, prov gateway.ProviderItem)
 			pui.ExpandedModelID.Set("")
 			pui.ParamsDraft = nil
 			pui.SelectedID.Set(prov.ID)
+		}
+	})
+	btn.Draw(func(p *ui.Painter, r ui.Rect) {
+		if !pui.Creating.Peek() && pui.SelectedID.Peek() == prov.ID {
+			p.Fill(ui.Rect{X: r.X, Y: r.Y + 8, W: 2.5, H: r.H - 16}, s.Palette.Accent, 1.25)
 		}
 	})
 	btn.Children(func() {
