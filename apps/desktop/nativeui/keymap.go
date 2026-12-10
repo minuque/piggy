@@ -1,7 +1,6 @@
 package nativeui
 
 import (
-	"slices"
 	"strings"
 
 	"github.com/egoist/mygo/ui"
@@ -10,7 +9,28 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/workspace"
 )
 
-var viewCycle = []workspace.Tab{"", workspace.TabFiles, workspace.TabGit}
+type panelView int
+
+const (
+	panelChat panelView = iota
+	panelFiles
+	panelGit
+	panelTerminal
+	panelBrowser
+)
+
+var panelCycle = []panelView{panelChat, panelFiles, panelGit, panelTerminal, panelBrowser}
+
+func nextPanelView(cur panelView, step int, available func(panelView) bool) (panelView, bool) {
+	n := len(panelCycle)
+	for i := 1; i <= n; i++ {
+		idx := ((int(cur)+step*i)%n + n) % n
+		if available(panelCycle[idx]) {
+			return panelCycle[idx], true
+		}
+	}
+	return cur, false
+}
 
 type keyScope int
 
@@ -23,6 +43,71 @@ const (
 type keyAction struct {
 	scope keyScope
 	run   func() bool
+}
+
+func (w *Workbench) currentPanelView() panelView {
+	if w.browser != nil && w.browser.Open.Peek() {
+		return panelBrowser
+	}
+	if w.terminal != nil && w.terminal.Open.Peek() {
+		return panelTerminal
+	}
+	if w.workspace != nil && w.workspace.Open.Peek() {
+		if w.workspace.ActiveTab.Peek() == workspace.TabGit {
+			return panelGit
+		}
+		return panelFiles
+	}
+	return panelChat
+}
+
+func (w *Workbench) panelAvailable(v panelView) bool {
+	switch v {
+	case panelTerminal:
+		return w.terminal != nil
+	case panelBrowser:
+		return w.browser != nil
+	default:
+		return w.workspace != nil && w.headerCwdPath.Peek() != ""
+	}
+}
+
+func (w *Workbench) closeBrowserPanel() {
+	if w.browser != nil {
+		w.browser.Open.Set(false)
+	}
+}
+
+func (w *Workbench) closeTerminalPanel() {
+	if w.terminal != nil {
+		w.terminal.Open.Set(false)
+	}
+}
+
+func (w *Workbench) activatePanelView(v panelView) {
+	switch v {
+	case panelChat:
+		w.closeBrowserPanel()
+		w.closeTerminalPanel()
+		w.workspace.Close()
+	case panelFiles:
+		w.closeBrowserPanel()
+		w.closeTerminalPanel()
+		w.workspace.ShowTab(w.hub, workspace.TabFiles)
+	case panelGit:
+		w.closeBrowserPanel()
+		w.closeTerminalPanel()
+		w.workspace.ShowTab(w.hub, workspace.TabGit)
+	case panelTerminal:
+		w.closeBrowserPanel()
+		if !w.terminal.Open.Peek() {
+			w.toggleTerminal()
+		}
+	case panelBrowser:
+		if !w.browser.Open.Peek() {
+			w.toggleBrowser()
+		}
+	}
 }
 
 func (w *Workbench) keyActions() map[string]keyAction {
@@ -46,6 +131,7 @@ func (w *Workbench) keyActions() map[string]keyAction {
 			if !hasView() {
 				return false
 			}
+			w.closeBrowserPanel()
 			if tab == "" {
 				w.workspace.Close()
 			} else {
@@ -56,15 +142,15 @@ func (w *Workbench) keyActions() map[string]keyAction {
 	}
 	stepView := func(step int) func() bool {
 		return func() bool {
-			if !hasView() {
+			if !canAct() {
 				return false
 			}
-			cur := workspace.Tab("")
-			if w.workspace.Open.Peek() {
-				cur = w.workspace.ActiveTab.Peek()
+			next, ok := nextPanelView(w.currentPanelView(), step, w.panelAvailable)
+			if !ok {
+				return false
 			}
-			n := len(viewCycle)
-			return showView(viewCycle[((slices.Index(viewCycle, cur)+step)%n+n)%n])()
+			w.activatePanelView(next)
+			return true
 		}
 	}
 	return map[string]keyAction{
