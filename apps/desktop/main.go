@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	_ "embed"
 	"errors"
 	"fmt"
 	"log"
@@ -16,12 +15,12 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui"
+	"github.com/minuque/piggy/apps/desktop/resources"
 )
 
 const appName = "piggy"
 
-//go:embed resources/icon.png
-var appIconPNG []byte
+var appIconPNG = resources.IconPNG
 
 func validateExternalURL(raw string) bool {
 	parsed, err := url.Parse(strings.TrimSpace(raw))
