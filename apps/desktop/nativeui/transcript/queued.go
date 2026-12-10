@@ -84,19 +84,8 @@ func viewQueuedRow(ts *theme.ThemeState, hub *session.Hub, slot *RowSlot) {
 							})
 						}
 						if q.Text != "" {
-							steerBtn := ui.Button("").Label(locales.ComposerSteer()).Tooltip(locales.ComposerSteer()).
-								Key("qsteer:" + id).
-								Style(style.Padding(4, 8)).
-								OnClick(func() {
-									hub.SteerQueued(id)
-								})
-							steerBtn.Children(func() {
-								theme.MutedGlyphFor(steerBtn, "arrow-up-to-line", 14)
-								ui.Text(locales.ComposerSteer()).Style(
-									style.FontSize(12),
-									style.FontWeight(500),
-									style.TextColor(style.Palette.TextMuted),
-								)
+							theme.SmallIconButton("arrow-up-to-line", locales.ComposerSteer()).Key("qsteer:" + id).OnClick(func() {
+								hub.SteerQueued(id)
 							})
 						}
 					}
