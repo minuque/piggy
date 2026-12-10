@@ -4834,16 +4834,16 @@ func (msgs Messages) SettingsTabProviders() string {
 	return Catalog.Format(msgs.locale, "settingsTabProviders", nil)
 }
 
-// SettingsTabPi says "Pi engine"
+// SettingsTabCore says "Core"
 // in the language the app shows.
-func SettingsTabPi() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsTabPi() })
+func SettingsTabCore() string {
+	return i18n.Say(func(l string) string { return In(l).SettingsTabCore() })
 }
 
-// SettingsTabPi says "Pi engine"
+// SettingsTabCore says "Core"
 // in the language of msgs.
-func (msgs Messages) SettingsTabPi() string {
-	return Catalog.Format(msgs.locale, "settingsTabPi", nil)
+func (msgs Messages) SettingsTabCore() string {
+	return Catalog.Format(msgs.locale, "settingsTabCore", nil)
 }
 
 // SettingsTabMcp says "MCP services"
@@ -4870,16 +4870,28 @@ func (msgs Messages) SettingsTabExtensions() string {
 	return Catalog.Format(msgs.locale, "settingsTabExtensions", nil)
 }
 
-// SettingsTabSkills says "Skills and prompts"
+// SettingsTabSkills says "Skills"
 // in the language the app shows.
 func SettingsTabSkills() string {
 	return i18n.Say(func(l string) string { return In(l).SettingsTabSkills() })
 }
 
-// SettingsTabSkills says "Skills and prompts"
+// SettingsTabSkills says "Skills"
 // in the language of msgs.
 func (msgs Messages) SettingsTabSkills() string {
 	return Catalog.Format(msgs.locale, "settingsTabSkills", nil)
+}
+
+// SettingsTabPrompts says "Prompt templates"
+// in the language the app shows.
+func SettingsTabPrompts() string {
+	return i18n.Say(func(l string) string { return In(l).SettingsTabPrompts() })
+}
+
+// SettingsTabPrompts says "Prompt templates"
+// in the language of msgs.
+func (msgs Messages) SettingsTabPrompts() string {
+	return Catalog.Format(msgs.locale, "settingsTabPrompts", nil)
 }
 
 // SettingsTabAbout says "About"

@@ -96,7 +96,7 @@ func saveMcpEntries(st *State, hub *session.Hub, entries []parsedMcpEntry, previ
 			} else {
 				st.Toast("settings-mcp", "success", locales.SettingsSaved(), "")
 			}
-			st.LoadTab(hub, 4)
+			st.LoadTab(hub, tabMcp)
 		})
 	}()
 }
@@ -120,7 +120,7 @@ func patchMcp(st *State, hub *session.Hub, scope string, body map[string]any, to
 				}
 				st.Toast("settings-mcp", "success", msg, "")
 			}
-			st.LoadTab(hub, 4)
+			st.LoadTab(hub, tabMcp)
 		})
 	}()
 }
@@ -147,7 +147,7 @@ func deleteMcpServer(st *State, hub *session.Hub, name string) {
 				st.McpUI.SelectedKind.Set("")
 			}
 			st.Toast("settings-mcp", "success", locales.McpDeleted(name), "")
-			st.LoadTab(hub, 4)
+			st.LoadTab(hub, tabMcp)
 		})
 	}()
 }

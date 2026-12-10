@@ -51,7 +51,7 @@ func viewExtensions(st *State, hub *session.Hub) {
 							Label(e.Name).
 							Disabled(!e.PiEnabled).
 							OnChange(func() {
-								patchScoped(st, hub, 5, "/api/v1/platform/extensions/enabled", map[string]any{"scope": scope, "path": e.Path, "enabled": en.Peek()})
+								patchScoped(st, hub, tabExtensions, "/api/v1/platform/extensions/enabled", map[string]any{"scope": scope, "path": e.Path, "enabled": en.Peek()})
 							})
 					})
 				})
@@ -64,7 +64,7 @@ func viewExtensions(st *State, hub *session.Hub) {
 	})
 }
 
-func viewSkillsAndPrompts(st *State, hub *session.Hub) {
+func viewSkills(st *State, hub *session.Hub) {
 	ui.Dynamic(func() {
 		st.DataRev.Get()
 		scope := st.Scope(hub)
@@ -73,13 +73,13 @@ func viewSkillsAndPrompts(st *State, hub *session.Hub) {
 				row("row-skill-cmds", locales.SkillSlashCommands(), locales.SkillSlashCommandsDesc(), func() {
 					en := ui.NewSignal(st.Skills.EnableSkillCommands)
 					ui.Switch(en, "").Key("skill-cmds").Label(locales.SkillSlashCommands()).OnChange(func() {
-						patchScoped(st, hub, 6, "/api/v1/platform/skill-settings/config", map[string]any{"scope": scope, "enableSkillCommands": en.Peek()})
+						patchScoped(st, hub, tabSkills, "/api/v1/platform/skill-settings/config", map[string]any{"scope": scope, "enableSkillCommands": en.Peek()})
 					})
 				})
 			},
 		}, "")
 
-		viewDiagnosticsGroup(st.Skills.Diagnostics, st.Prompts.Diagnostics)
+		viewDiagnosticsGroup(st.Skills.Diagnostics)
 
 		skills := make([]func(), 0, len(st.Skills.Skills))
 		for _, sk := range st.Skills.Skills {
@@ -88,7 +88,7 @@ func viewSkillsAndPrompts(st *State, hub *session.Hub) {
 				row("sk:"+s.FilePath, s.Name, s.Description, func() {
 					en := ui.NewSignal(s.Enabled)
 					ui.Switch(en, "").Key("sk-en:" + s.FilePath).Label(s.Name).OnChange(func() {
-						patchScoped(st, hub, 6, "/api/v1/platform/skill-settings/enabled", map[string]any{"scope": scope, "filePath": s.FilePath, "enabled": en.Peek()})
+						patchScoped(st, hub, tabSkills, "/api/v1/platform/skill-settings/enabled", map[string]any{"scope": scope, "filePath": s.FilePath, "enabled": en.Peek()})
 					})
 				})
 			})
@@ -117,6 +117,14 @@ func viewSkillsAndPrompts(st *State, hub *session.Hub) {
 				})
 			}, inh, "")
 		}
+	})
+}
+
+func viewPrompts(st *State, hub *session.Hub) {
+	ui.Dynamic(func() {
+		st.DataRev.Get()
+		scope := st.Scope(hub)
+		viewDiagnosticsGroup(st.Prompts.Diagnostics)
 
 		prompts := make([]func(), 0, len(st.Prompts.Prompts))
 		for _, pr := range st.Prompts.Prompts {
@@ -125,7 +133,7 @@ func viewSkillsAndPrompts(st *State, hub *session.Hub) {
 				row("pr:"+p.FilePath, "/"+p.Name, p.Description, func() {
 					en := ui.NewSignal(p.Enabled)
 					ui.Switch(en, "").Key("pr-en:" + p.FilePath).Label(p.Name).OnChange(func() {
-						patchScoped(st, hub, 6, "/api/v1/platform/prompt-settings/enabled", map[string]any{"scope": scope, "filePath": p.FilePath, "enabled": en.Peek()})
+						patchScoped(st, hub, tabPrompts, "/api/v1/platform/prompt-settings/enabled", map[string]any{"scope": scope, "filePath": p.FilePath, "enabled": en.Peek()})
 					})
 				})
 			})
@@ -157,25 +165,23 @@ func viewSkillsAndPrompts(st *State, hub *session.Hub) {
 	})
 }
 
-func viewDiagnosticsGroup(lists ...[]gateway.DiagnosticItem) {
-	var rows []func()
-	for _, list := range lists {
-		for _, d := range list {
-			item := d
-			title := item.Name
-			if title == "" {
-				title = item.Path
-			}
-			rows = append(rows, func() {
-				row("diag:"+item.Kind+":"+item.Path, title, item.Message, func() {
-					col := theme.DangerSolid
-					if item.Kind == "collision" {
-						col = theme.WarningSolid
-					}
-					ui.Text(item.Kind).Style(style.FontSize(12), style.TextColor(col), style.FontWeight(500))
-				})
-			})
+func viewDiagnosticsGroup(list []gateway.DiagnosticItem) {
+	rows := make([]func(), 0, len(list))
+	for _, d := range list {
+		item := d
+		title := item.Name
+		if title == "" {
+			title = item.Path
 		}
+		rows = append(rows, func() {
+			row("diag:"+item.Kind+":"+item.Path, title, item.Message, func() {
+				col := theme.DangerSolid
+				if item.Kind == "collision" {
+					col = theme.WarningSolid
+				}
+				ui.Text(item.Kind).Style(style.FontSize(12), style.TextColor(col), style.FontWeight(500))
+			})
+		})
 	}
 	if len(rows) > 0 {
 		group(locales.DiagnosticsTitle(), nil, rows, "")

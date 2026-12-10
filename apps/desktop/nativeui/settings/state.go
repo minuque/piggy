@@ -175,8 +175,8 @@ func (s *State) OpenPage(hub *session.Hub) {
 	}
 	resetMcpLogin(s, hub)
 	tab := s.Tab.Peek()
-	if tab == 7 {
-		tab = 0
+	if tab == tabProjects {
+		tab = tabGeneral
 	}
 	s.LoadTab(hub, tab)
 }
@@ -197,7 +197,7 @@ func (s *State) OpenProjectPage(hub *session.Hub, cwd string) {
 		s.McpUI = newMcpUIState()
 	}
 	resetMcpLogin(s, hub)
-	s.LoadTab(hub, 7)
+	s.LoadTab(hub, tabProjects)
 }
 
 func (s *State) SelectScope(hub *session.Hub, cwd string) {
@@ -239,14 +239,14 @@ func (s *State) LoadTab(hub *session.Hub, tab int) {
 	if s.ProvidersUI != nil {
 		s.ProvidersUI.DefaultMenuOpen.Set(false)
 	}
-	if tab == 1 {
+	if tab == tabAppearance {
 		theme.EnsureSystemFontsLoaded(func() {
 			hub.RunUI(func() {
 				s.FontsRev.Update(func(v uint64) uint64 { return v + 1 })
 			})
 		})
 	}
-	if tab == 9 {
+	if tab == tabAbout {
 		s.Loading.Set(false)
 		return
 	}
@@ -254,7 +254,7 @@ func (s *State) LoadTab(hub *session.Hub, tab int) {
 		return
 	}
 	scope := s.Scope(hub)
-	if tab == 7 && scope == "global" {
+	if tab == tabProjects && scope == "global" {
 		s.Loading.Set(false)
 		s.bumpData()
 		return
@@ -268,7 +268,7 @@ func (s *State) LoadTab(hub *session.Hub, tab int) {
 		defer cancel()
 		var err error
 		switch tab {
-		case 0, 1, 8:
+		case tabGeneral, tabAppearance, tabNotifications:
 			var resp struct {
 				Preferences gateway.UserPreferences `json:"preferences"`
 			}
@@ -284,7 +284,7 @@ func (s *State) LoadTab(hub *session.Hub, tab int) {
 				}
 				hub.ApplyPreferences(resp.Preferences)
 			})
-		case 2:
+		case tabProviders:
 			var resp gateway.ProviderListPayload
 			err = hub.Client.DoJSON(ctx, http.MethodGet, "/api/v1/platform/providers", nil, &resp)
 			hub.RunUI(func() {
@@ -302,7 +302,7 @@ func (s *State) LoadTab(hub *session.Hub, tab int) {
 				s.ProvidersUI.SyncSelection(resp.Providers)
 				s.bumpData()
 			})
-		case 3:
+		case tabCore:
 			var resp gateway.PiSettingsPayload
 			err = hub.Client.DoJSON(ctx, http.MethodGet, "/api/v1/platform/pi-settings?scope="+url.QueryEscape(scope), nil, &resp)
 			hub.RunUI(func() {
@@ -320,7 +320,7 @@ func (s *State) LoadTab(hub *session.Hub, tab int) {
 				}
 				s.bumpData()
 			})
-		case 4:
+		case tabMcp:
 			var resp gateway.McpScopePayload
 			err = hub.Client.DoJSON(ctx, http.MethodGet, "/api/v1/platform/mcp?scope="+url.QueryEscape(scope), nil, &resp)
 			var probes gateway.McpProbePayload
@@ -346,7 +346,7 @@ func (s *State) LoadTab(hub *session.Hub, tab int) {
 					probeMcpScope(s, hub, false)
 				}
 			})
-		case 5:
+		case tabExtensions:
 			var resp gateway.ExtensionScopePayload
 			err = hub.Client.DoJSON(ctx, http.MethodGet, "/api/v1/platform/extensions?scope="+url.QueryEscape(scope), nil, &resp)
 			hub.RunUI(func() {
@@ -361,29 +361,37 @@ func (s *State) LoadTab(hub *session.Hub, tab int) {
 				s.Extensions = resp
 				s.bumpData()
 			})
-		case 6:
-			var sk gateway.SkillScopePayload
-			var pr gateway.PromptScopePayload
-			err1 := hub.Client.DoJSON(ctx, http.MethodGet, "/api/v1/platform/skill-settings?scope="+url.QueryEscape(scope), nil, &sk)
-			err2 := hub.Client.DoJSON(ctx, http.MethodGet, "/api/v1/platform/prompt-settings?scope="+url.QueryEscape(scope), nil, &pr)
+		case tabSkills:
+			var resp gateway.SkillScopePayload
+			err = hub.Client.DoJSON(ctx, http.MethodGet, "/api/v1/platform/skill-settings?scope="+url.QueryEscape(scope), nil, &resp)
 			hub.RunUI(func() {
 				if s.loadSeq != seq {
 					return
 				}
 				s.Loading.Set(false)
-				if err1 != nil {
-					s.Toast("settings-load", "error", err1.Error(), "")
+				if err != nil {
+					s.Toast("settings-load", "error", err.Error(), "")
 					return
 				}
-				if err2 != nil {
-					s.Toast("settings-load", "error", err2.Error(), "")
-					return
-				}
-				s.Skills = sk
-				s.Prompts = pr
+				s.Skills = resp
 				s.bumpData()
 			})
-		case 7:
+		case tabPrompts:
+			var resp gateway.PromptScopePayload
+			err = hub.Client.DoJSON(ctx, http.MethodGet, "/api/v1/platform/prompt-settings?scope="+url.QueryEscape(scope), nil, &resp)
+			hub.RunUI(func() {
+				if s.loadSeq != seq {
+					return
+				}
+				s.Loading.Set(false)
+				if err != nil {
+					s.Toast("settings-load", "error", err.Error(), "")
+					return
+				}
+				s.Prompts = resp
+				s.bumpData()
+			})
+		case tabProjects:
 			var piResp gateway.PiSettingsPayload
 			var instrResp gateway.ProjectInstructionsPayload
 			err1 := hub.Client.DoJSON(ctx, http.MethodGet, "/api/v1/platform/pi-settings?scope="+url.QueryEscape(scope), nil, &piResp)

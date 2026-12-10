@@ -27,25 +27,42 @@ type Actions struct {
 	DeleteProject        func(cwd string)
 }
 
-func tabs() []string {
-	return []string{
-		locales.SettingsTabGeneral(),
-		locales.SettingsTabAppearance(),
-		locales.SettingsTabProviders(),
-		locales.SettingsTabPi(),
-		locales.SettingsTabMcp(),
-		locales.SettingsTabExtensions(),
-		locales.SettingsTabSkills(),
-		locales.SettingsTabProjects(),
-		locales.SettingsTabNotifications(),
-		locales.SettingsTabAbout(),
-	}
+const (
+	tabGeneral = iota
+	tabAppearance
+	tabProviders
+	tabCore
+	tabMcp
+	tabExtensions
+	tabSkills
+	tabPrompts
+	tabProjects
+	tabNotifications
+	tabAbout
+)
+
+type tabSpec struct {
+	key   string
+	icon  string
+	label func() string
 }
 
-var tabIcons = []string{"settings", "palette", "cpu", "terminal", "plug", "puzzle", "sparkles", "folder", "bell", "info"}
+var tabSpecs = []tabSpec{
+	tabGeneral:       {"general", "settings", locales.SettingsTabGeneral},
+	tabAppearance:    {"appearance", "appearance", locales.SettingsTabAppearance},
+	tabProviders:     {"providers", "cloud", locales.SettingsTabProviders},
+	tabCore:          {"core", "cpu", locales.SettingsTabCore},
+	tabMcp:           {"mcp", "wrench", locales.SettingsTabMcp},
+	tabExtensions:    {"extensions", "memory-card", locales.SettingsTabExtensions},
+	tabSkills:        {"skills", "zap", locales.SettingsTabSkills},
+	tabPrompts:       {"prompts", "file-text", locales.SettingsTabPrompts},
+	tabProjects:      {"projects", "folders", locales.SettingsTabProjects},
+	tabNotifications: {"notifications", "bell", locales.SettingsTabNotifications},
+	tabAbout:         {"about", "info", locales.SettingsTabAbout},
+}
 
 func isScopedTab(tab int) bool {
-	return tab >= 3 && tab <= 7
+	return tab >= tabCore && tab <= tabProjects
 }
 
 func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
@@ -84,11 +101,11 @@ func viewNav(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	}
 	ui.Column().Style(s.Width(232), s.Height(s.Fill), s.Padding(18, 12, 14, 12), s.Gap(4)).Children(func() {
 		ui.Text(locales.SettingsTitle()).Style(s.FontSize(func() float32 { return ts.FontPx(16) }), s.FontWeight(600), s.Padding(0, 12, 12, 12))
-		for idx, label := range tabs() {
+		for idx, spec := range tabSpecs {
 			i := idx
-			lblText := label
+			lblText := spec.label()
 			isActive := func() bool { return st.Tab.Get() == i }
-			btn := ui.ButtonBase().Key(fmt.Sprintf("stab:%d", i)).Label(lblText).Style(
+			btn := ui.ButtonBase().Key("stab:"+spec.key).Label(lblText).Style(
 				s.Width(s.Fill),
 				s.Padding(9, 12),
 				s.Radius(8),
@@ -102,12 +119,11 @@ func viewNav(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 			)
 			btn.Children(func() {
 				ui.Row().Style(s.Width(s.Fill), s.Gap(10), s.Align(s.Center)).Children(func() {
-					ui.Dynamic(func() {
-						col := s.Palette.TextMuted
+					theme.GlyphForFunc(btn, func() string { return spec.icon }, 15, func() s.Color {
 						if isActive() {
-							col = s.Palette.Text
+							return s.Palette.Text
 						}
-						theme.StaticIcon(tabIcons[i], 15, col)
+						return s.Palette.TextMuted
 					})
 					ui.Text(lblText).Style(
 						s.FontSize(func() float32 { return ts.FontPx(14) }),
@@ -124,7 +140,7 @@ func viewNav(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 							return s.Regular
 						}),
 					)
-					if i == 9 {
+					if i == tabAbout {
 						ui.Show(updatePending, func() {
 							ui.Spacer()
 							ui.Box().Style(s.Width(7), s.Height(7), s.Radius(4), s.Background(s.Palette.Accent))
@@ -158,8 +174,8 @@ func viewPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 					cwd := st.ScopeCwd.Get()
 					st.PrefsRev.Get()
 					title := ""
-					if tab >= 0 && tab < len(tabs()) {
-						title = tabs()[tab]
+					if tab >= 0 && tab < len(tabSpecs) {
+						title = tabSpecs[tab].label()
 					}
 					ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
 						ui.Text(title).Style(
@@ -181,7 +197,7 @@ func viewPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 				})
 				ui.Spacer()
 				ui.Toolbar(func() {
-					ui.Show(func() bool { return st.Tab.Get() != 9 }, func() {
+					ui.Show(func() bool { return st.Tab.Get() != tabAbout }, func() {
 						theme.IconButton("rotate-cw", locales.CommonRefresh()).Key("settings-refresh").OnClick(func() {
 							st.LoadTab(hub, st.Tab.Peek())
 						})
@@ -196,7 +212,7 @@ func viewPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 			ui.Divider()
 
 			ui.DynamicOn(st.Tab.Get, func(tab int) {
-				if tab == 2 {
+				if tab == tabProviders {
 					ui.Column().Key("settings-providers-pane").Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Padding(16, 20, 16, 20), s.Gap(12)).Children(func() {
 						ui.Show(st.Loading, func() {
 							ui.Text(locales.SettingsLoading()).Style(s.FontSize(func() float32 { return ts.FontPx(13.5) }), s.TextColor(s.Palette.TextMuted))
@@ -206,10 +222,10 @@ func viewPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 					})
 					return
 				}
-				if tab == 4 {
+				if tab == tabMcp {
 					ui.Column().Key("settings-mcp-pane").Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Padding(16, 20, 16, 20), s.Gap(12)).Children(func() {
 						ui.Box().Style(s.Width(s.Fill), s.NoShrink(true), s.Padding(0, 0, 12, 0), s.BorderWidth(0, 0, 1, 0), s.BorderColor(theme.BorderSubtle)).Children(func() {
-							viewScopeBar(st, hub, act, 4)
+							viewScopeBar(st, hub, act, tabMcp)
 						})
 						ui.Show(st.Loading, func() {
 							ui.Text(locales.SettingsLoading()).Style(s.FontSize(func() float32 { return ts.FontPx(13.5) }), s.TextColor(s.Palette.TextMuted))
@@ -228,21 +244,23 @@ func viewPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 							ui.Text(locales.SettingsLoading()).Style(s.FontSize(func() float32 { return ts.FontPx(13.5) }), s.TextColor(s.Palette.TextMuted))
 						}, func() {
 							switch tab {
-							case 0:
+							case tabGeneral:
 								viewGeneral(st, hub, act)
-							case 1:
+							case tabAppearance:
 								viewAppearance(ts, st, hub, act)
-							case 3:
+							case tabCore:
 								viewPi(st, hub, act)
-							case 5:
+							case tabExtensions:
 								viewExtensions(st, hub)
-							case 6:
-								viewSkillsAndPrompts(st, hub)
-							case 7:
+							case tabSkills:
+								viewSkills(st, hub)
+							case tabPrompts:
+								viewPrompts(st, hub)
+							case tabProjects:
 								viewProjects(st, hub, act)
-							case 8:
+							case tabNotifications:
 								viewNotifications(st, hub, act)
-							case 9:
+							case tabAbout:
 								viewAbout(act)
 							}
 						})

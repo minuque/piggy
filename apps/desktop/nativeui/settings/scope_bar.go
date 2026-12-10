@@ -33,7 +33,7 @@ func projectsList(hub *session.Hub, act Actions) []session.ProjectItem {
 
 func viewScopeBar(st *State, hub *session.Hub, act Actions, tab int) {
 	allLabel := locales.SettingsScopeAllGlobal()
-	if tab == 7 {
+	if tab == tabProjects {
 		allLabel = locales.SettingsScopeAllProjects()
 	}
 	var trigger ui.Element
@@ -66,7 +66,7 @@ func viewScopeBar(st *State, hub *session.Hub, act Actions, tab int) {
 			})
 		})
 		ui.Spacer()
-		if tab == 7 {
+		if tab == tabProjects {
 			ui.Dynamic(func() {
 				cwd := st.ScopeCwd.Get()
 				if cwd == "" {

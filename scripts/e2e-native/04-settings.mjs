@@ -22,11 +22,11 @@ export async function runSettingsScenario(binPath) {
         await app.pressKey("open-settings")
         await app.waitForText("通用偏好")
 
-        await app.pressKey("stab:1")
+        await app.pressKey("stab:appearance")
         await app.waitForText("字体与字号")
         await app.waitForText("对话排版与界面文字预览")
 
-        await app.pressKey("stab:2")
+        await app.pressKey("stab:providers")
         await app.waitForText("E2e Faux")
         await app.waitForKey("provider-rail")
         await app.waitForKey("provider-add")
@@ -40,10 +40,10 @@ export async function runSettingsScenario(binPath) {
         await app.waitForText("最大输出")
         await app.pressKey("pexp:faux:faux-1")
 
-        await app.pressKey("stab:3")
+        await app.pressKey("stab:core")
         await app.waitForText("Pi 核心运行设置")
 
-        await app.pressKey("stab:4")
+        await app.pressKey("stab:mcp")
         await app.waitForText("MCP 服务器")
         await app.waitForKey("mcp-rail")
         await app.waitForKey("mcp-add")
@@ -53,23 +53,26 @@ export async function runSettingsScenario(binPath) {
         await app.pressKey("mcp-create-cancel")
         await app.waitForKey("mcp-rail")
 
-        await app.pressKey("stab:5")
+        await app.pressKey("stab:extensions")
         await app.waitForText("内置扩展")
 
-        await app.pressKey("stab:6")
+        await app.pressKey("stab:skills")
         await app.waitForText("启用技能斜杠命令")
 
-        await app.pressKey("stab:7")
+        await app.pressKey("stab:prompts")
+        await app.waitForText(/^提示词模板 \(\d+\)$/)
+
+        await app.pressKey("stab:projects")
         await app.waitForText("设置应用于")
 
-        await app.pressKey("stab:8")
+        await app.pressKey("stab:notifications")
         await app.waitForText("系统通知")
         await app.waitForKey("pref-notify-input")
         await app.waitForKey("pref-notify-error")
         await app.pressKey("pref-notify")
         await app.waitForText("已保存")
 
-        await app.pressKey("stab:9")
+        await app.pressKey("stab:about")
         await app.waitForText("关于 piggy")
 
         await app.pressKey("settings-close")
@@ -128,7 +131,7 @@ export async function runSettingsScenario(binPath) {
         await app.waitForText("0 个会话", 20_000)
         await app.pressKey("open-settings")
         await app.waitForText("通用偏好")
-        await app.pressKey("stab:8")
+        await app.pressKey("stab:notifications")
         await app.waitForText("系统通知")
         await sleep(150)
         const nodes = await app.getNodes()

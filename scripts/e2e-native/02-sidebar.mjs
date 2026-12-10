@@ -135,7 +135,7 @@ export async function runSidebarScenario(binPath) {
 
         await app.pressKey("open-settings")
         await app.waitForText("通用偏好")
-        await app.pressKey("stab:1")
+        await app.pressKey("stab:appearance")
         await app.waitForText("侧栏布局")
         await app.pressText(/^收件箱$/)
         await app.waitForText("已保存")
@@ -144,7 +144,7 @@ export async function runSidebarScenario(binPath) {
         await app.waitForText("设计评审")
 
         await app.pressKey("open-settings")
-        await app.pressKey("stab:7")
+        await app.pressKey("stab:projects")
         await app.waitForText("gamma-tmp")
         await app.clickLastText("gamma-tmp")
         await app.waitForKey("proj-detail-delete")
