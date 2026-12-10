@@ -146,6 +146,7 @@ export async function runBrowserScenario(binPath) {
         PIGGY_CWD: sandbox.cwd,
       },
       async (app) => {
+        await app.clickText("内置浏览器联动验证")
         await app.waitForText("已就绪，可以打开预览页面。", 20_000)
 
         await app.pressKey("view-browser")

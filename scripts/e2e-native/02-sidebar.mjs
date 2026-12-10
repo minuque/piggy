@@ -107,6 +107,7 @@ export async function runSidebarScenario(binPath) {
         await app.pressKey(`settle:${s2.id}`)
         await app.waitForText("已归档 (1)")
         await app.pressKey("shelf-archived")
+        await app.pressKey(`shelf-item:${s2.id}`)
         await app.waitForKey(`restore:${s2.id}`)
         await app.pressKey(`restore:${s2.id}`)
         await app.waitForNoKey(`restore:${s2.id}`)
@@ -138,7 +139,20 @@ export async function runSidebarScenario(binPath) {
         await app.pressKey("stab:appearance")
         await app.waitForText("侧栏布局")
         await app.pressText(/^收件箱$/)
-        await app.waitForText("已保存")
+        {
+          const deadline = Date.now() + 10_000
+          let mode = ""
+          while (Date.now() < deadline) {
+            try {
+              mode = JSON.parse(
+                await readFile(join(sandbox.piggyHome, "preferences.json"), "utf8"),
+              ).sidebarMode
+            } catch {}
+            if (mode === "inbox") break
+            await new Promise((r) => setTimeout(r, 200))
+          }
+          assert.equal(mode, "inbox")
+        }
         await app.pressKey("settings-close")
         await app.waitForNoText("置顶 (1)")
         await app.waitForText("设计评审")

@@ -25,34 +25,39 @@ type scenario struct {
 	start func(wb *nativeui.Workbench)
 }
 
+func startFull(wb *nativeui.Workbench) {
+	wb.Start()
+	wb.SelectSession("s-rich")
+}
+
 var scenarios = []scenario{
 	{
 		key:   "full",
 		title: "完整工作台",
 		desc:  "12 个会话覆盖全部状态：Markdown 与工具全集、流式、提问浮板、重试、压缩、后台任务、子代理、扩展弹板、出错与中止、历史读取失败、长会话、空会话。可发送、中止、切模型、开设置。",
 		setup: withClient(fullWorld),
-		start: func(wb *nativeui.Workbench) { wb.Start() },
+		start: startFull,
 	},
 	{
 		key:   "update-available",
 		title: "完整工作台 · 有新版本",
 		desc:  "检查到 0.3.0，侧栏显示下载按钮。点下载会模拟进度，完成后变成重启安装。",
 		setup: withUpdate("available", 0),
-		start: func(wb *nativeui.Workbench) { wb.Start() },
+		start: startFull,
 	},
 	{
 		key:   "update-downloading",
 		title: "完整工作台 · 下载中",
 		desc:  "更新下载到 60%，侧栏按钮显示进度圆环，并继续走到下载完成。",
 		setup: withUpdate("downloading", 0.6),
-		start: func(wb *nativeui.Workbench) { wb.Start() },
+		start: startFull,
 	},
 	{
 		key:   "update",
 		title: "完整工作台 · 待重启安装",
 		desc:  "更新已下载完成，侧栏与关于页显示重启安装。",
 		setup: withUpdate("ready", 1),
-		start: func(wb *nativeui.Workbench) { wb.Start() },
+		start: startFull,
 	},
 	{
 		key:   "update-installed",
@@ -62,7 +67,7 @@ var scenarios = []scenario{
 			withClient(fullWorld)(wb, opts)
 			opts.Updater = &labUpdater{info: nativeui.AppUpdateInfo{Supported: true, Auto: true, Phase: "idle", Version: "0.2.7", UpdatedFrom: "0.2.6", Notes: labReleaseNotes}}
 		},
-		start: func(wb *nativeui.Workbench) { wb.Start() },
+		start: startFull,
 	},
 	{
 		key:   "empty",

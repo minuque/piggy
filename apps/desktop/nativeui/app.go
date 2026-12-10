@@ -355,10 +355,12 @@ func (w *Workbench) runUI(fn func()) {
 }
 
 func (w *Workbench) Start() {
-	w.hub.Start(func() {
-		if len(w.sidebar.Filtered) > 0 {
-			w.hub.SelectSession(w.sidebar.Filtered[0].ID)
-		}
+	w.hub.Start()
+}
+
+func (w *Workbench) SelectSession(id string) {
+	w.runUI(func() {
+		w.hub.SelectSession(id)
 	})
 }
 

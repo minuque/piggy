@@ -73,6 +73,7 @@ export async function runTerminalScenario(binPath) {
         PIGGY_CWD: sandbox.cwd,
       },
       async (app) => {
+        await app.clickText("终端联动验证")
         await app.waitForText("已就绪，可以启动终端。", 20_000)
 
         await app.pressKey("view-terminal")

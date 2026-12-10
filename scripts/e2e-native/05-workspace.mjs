@@ -64,6 +64,7 @@ export async function runWorkspaceScenario(binPath) {
         PIGGY_CWD: sandbox.cwd,
       },
       async (app) => {
+        await app.clickText("工作区面板验证")
         await app.waitForText("已完成改动，请在右侧面板审阅。", 20_000)
 
         await app.pressKey("view-git")

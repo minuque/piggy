@@ -178,7 +178,7 @@ func (w *Workbench) keyActions() map[string]keyAction {
 		"piggy.session.previousActive": {run: act(func() { w.hub.StepActiveSession(-1) })},
 		"piggy.session.nextActive":     {run: act(func() { w.hub.StepActiveSession(1) })},
 		"piggy.interrupt": {run: func() bool {
-			if !canAct() || w.hub.CurrentPhase() != "turn" {
+			if !canAct() || w.hub.CurrentPhase() == "idle" {
 				return false
 			}
 			w.hub.AbortTurn()

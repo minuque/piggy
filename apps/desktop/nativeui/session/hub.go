@@ -213,7 +213,7 @@ func (h *Hub) Close() {
 	}
 }
 
-func (h *Hub) Start(onReady func()) {
+func (h *Hub) Start() {
 	if h.Client == nil || h.Connecting {
 		return
 	}
@@ -261,8 +261,6 @@ func (h *Hub) Start(onReady func()) {
 			h.ApplyServerSnapshot(*snap)
 			if h.ActiveSessionID != "" {
 				h.ReattachAfterConnect(h.ActiveSessionID)
-			} else if onReady != nil {
-				onReady()
 			}
 			h.emitStateChanged()
 		})

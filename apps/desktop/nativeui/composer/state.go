@@ -222,7 +222,7 @@ func (s *State) setMenuItems(items []MenuItem) {
 }
 
 func (s *State) SyncHub(ts *theme.ThemeState, hub *session.Hub) {
-	streaming := hub.CurrentPhase() == "turn"
+	streaming := hub.CurrentPhase() != "idle"
 	disabled := hub.ActiveSessionID == "" || !hub.Connected
 	s.StreamingSig.Set(streaming)
 	if rich := hub.Prefs.ComposerRichText; rich != s.RichText.Peek() {

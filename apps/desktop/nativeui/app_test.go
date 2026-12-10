@@ -2,6 +2,7 @@ package nativeui
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"sync"
@@ -14,8 +15,10 @@ import (
 
 type promptCaptureClient struct {
 	gateway.GatewayClient
-	mu      sync.Mutex
-	prompts []string
+	mu       sync.Mutex
+	prompts  []string
+	aborts   int
+	snapshot *gateway.ServerSnapshot
 }
 
 func (c *promptCaptureClient) Prompt(_ context.Context, _, message, _ string) (*gateway.SessionSnapshot, error) {
@@ -23,6 +26,139 @@ func (c *promptCaptureClient) Prompt(_ context.Context, _, message, _ string) (*
 	c.prompts = append(c.prompts, message)
 	c.mu.Unlock()
 	return nil, nil
+}
+
+func (c *promptCaptureClient) Abort(_ context.Context, _, _ string) (*gateway.SessionSnapshot, *gateway.RestoredDraft, error) {
+	c.mu.Lock()
+	c.aborts++
+	c.mu.Unlock()
+	return nil, nil, nil
+}
+
+func (c *promptCaptureClient) Connect(_ context.Context) (*gateway.ServerSnapshot, error) {
+	if c.snapshot != nil {
+		return c.snapshot, nil
+	}
+	return &gateway.ServerSnapshot{}, nil
+}
+
+func (c *promptCaptureClient) SessionCards(_ context.Context) ([]gateway.SessionCard, error) {
+	if c.snapshot == nil {
+		return nil, nil
+	}
+	cards := make([]gateway.SessionCard, 0, len(c.snapshot.Sessions))
+	for _, s := range c.snapshot.Sessions {
+		cards = append(cards, gateway.SessionCard{ID: s.ID})
+	}
+	return cards, nil
+}
+
+func (c *promptCaptureClient) SessionArchives(_ context.Context) (map[string]int64, error) {
+	return map[string]int64{}, nil
+}
+
+func (c *promptCaptureClient) Preferences(_ context.Context) (*gateway.UserPreferences, bool, error) {
+	return nil, false, nil
+}
+
+func (c *promptCaptureClient) DoJSON(_ context.Context, _, _ string, _ any, _ any) error {
+	return errors.New("stub: no JSON endpoints")
+}
+
+func (c *promptCaptureClient) SetHostCapabilities(_ []string) {}
+
+func (c *promptCaptureClient) OnHostRequest(_ func(gateway.HostRequest) gateway.HostResponse) {}
+
+func (c *promptCaptureClient) OnEvent(_ func(gateway.ServerEvent)) {}
+
+func (c *promptCaptureClient) OnDisconnect(_ func(error)) {}
+
+func TestWorkbenchStartLeavesNoSessionSelected(t *testing.T) {
+	stub := &promptCaptureClient{snapshot: &gateway.ServerSnapshot{
+		ServerID:        "srv-1",
+		ProtocolVersion: gateway.ProtocolVersion,
+		Sessions: []gateway.SessionMetadata{
+			{ID: "s-pinned", SessionName: "置顶会话", Cwd: `G:\AICode\piggy`, UpdatedAt: 200},
+			{ID: "s1", SessionName: "主会话", Cwd: `G:\AICode\piggy`, UpdatedAt: 100},
+		},
+	}}
+	wb := NewWorkbench(WorkbenchOptions{Client: stub})
+	wb.Start()
+	deadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) {
+		if wb.hub.Connected && len(wb.hub.Sessions) == 2 {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	time.Sleep(50 * time.Millisecond)
+	if !wb.hub.Connected || len(wb.hub.Sessions) != 2 {
+		t.Fatalf("expected connected workbench with 2 sessions, connected=%v sessions=%d", wb.hub.Connected, len(wb.hub.Sessions))
+	}
+	if wb.hub.ActiveSessionID != "" {
+		t.Fatalf("start must leave the empty session page, active=%q", wb.hub.ActiveSessionID)
+	}
+}
+
+func TestWorkbenchBusyPhasesShowStopButton(t *testing.T) {
+	for _, phase := range []string{"turn", "retry", "compaction", "idle"} {
+		t.Run(phase, func(t *testing.T) {
+			stub := &promptCaptureClient{}
+			wb := NewWorkbench(WorkbenchOptions{})
+			wb.hub.Connected = true
+			wb.hub.ApplyServerSnapshot(gateway.ServerSnapshot{
+				ServerID:        "srv-1",
+				ProtocolVersion: gateway.ProtocolVersion,
+				Sessions:        []gateway.SessionMetadata{{ID: "s1", SessionName: "主会话", Cwd: `G:\AICode\piggy`, UpdatedAt: 200}},
+			})
+			wb.hub.ActiveSessionID = "s1"
+			var activity *gateway.SessionActivity
+			switch phase {
+			case "retry":
+				activity = &gateway.SessionActivity{Kind: "retry", Attempt: 1, MaxAttempts: 10, ErrorMessage: "429 rate limited"}
+			case "compaction":
+				activity = &gateway.SessionActivity{Kind: "compaction", Reason: "manual"}
+			}
+			wb.hub.ApplySessionSnapshot(gateway.SessionSnapshot{
+				ID: "s1", Name: "主会话", Cwd: `G:\AICode\piggy`, Phase: phase, Activity: activity,
+				Attached: true, Revision: 1,
+			})
+			wb.hub.Client = stub
+
+			busy := phase != "idle"
+			if got := wb.composer.StreamingSig.Peek(); got != busy {
+				t.Fatalf("phase %s: composer running=%v, want %v", phase, got, busy)
+			}
+			tt := ui.NewTester(wb.View, 1100, 720)
+			if busy {
+				if _, ok := tt.Find("停止"); !ok {
+					t.Fatalf("phase %s: expected stop button", phase)
+				}
+				if err := tt.Click("停止"); err != nil {
+					t.Fatalf("phase %s: click stop: %v", phase, err)
+				}
+				deadline := time.Now().Add(2 * time.Second)
+				for time.Now().Before(deadline) {
+					stub.mu.Lock()
+					done := stub.aborts == 1
+					stub.mu.Unlock()
+					if done {
+						return
+					}
+					time.Sleep(10 * time.Millisecond)
+				}
+				stub.mu.Lock()
+				defer stub.mu.Unlock()
+				t.Fatalf("phase %s: expected one abort call, got %d", phase, stub.aborts)
+			}
+			if _, ok := tt.Find("发送"); !ok {
+				t.Fatalf("phase %s: expected send button", phase)
+			}
+			if _, ok := tt.Find("停止"); ok {
+				t.Fatalf("phase %s: unexpected stop button", phase)
+			}
+		})
+	}
 }
 
 func TestWorkbenchChineseIMECompositionDoesNotSubmit(t *testing.T) {
