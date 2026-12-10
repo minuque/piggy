@@ -87,13 +87,16 @@ export async function runTerminalScenario(binPath) {
 
         await app.waitForKey("terminal-panel", 15_000)
         await app.waitForText("e2e-runner", 15_000)
+
+        await app.pressKey("view-chat")
+        await app.waitForNoKey("terminal-panel")
         await app.waitForText("终端回环校验通过：PIGGY_TERM_E2E_OK", 20_000)
 
+        await app.pressKey("view-terminal")
+        await app.waitForKey("terminal-panel", 10_000)
         await app.pressKey("term-cite")
-        await app.waitForText("e2e-runner", 10_000)
-
-        await app.pressKey("term-close-panel")
         await app.waitForNoKey("terminal-panel")
+        await app.waitForText("e2e-runner", 10_000)
       },
     )
     console.log("e2e: 06-terminal passed")

@@ -54,27 +54,27 @@ func (w *Workbench) viewSwitch() {
 		style.NoShrink(true),
 	).Children(func() {
 		browserOpen := func() bool { return w.browser != nil && w.browser.Open.Get() }
+		overlayOpen := func() bool { return browserOpen() || w.terminalOpen() }
 		closeBrowser := func() {
-			if w.browser != nil {
-				w.browser.Open.Set(false)
-			}
+			w.closeBrowserPanel()
+			w.closeTerminalPanel()
 		}
 		if w.workspace != nil {
 			ui.Show(func() bool { return w.headerCwdPath.Get() != "" }, func() {
 				viewSwitchButton("view-chat", "message-square", locales.WorkspaceChat, func() bool {
-					return !browserOpen() && !w.workspace.Open.Get()
+					return !overlayOpen() && !w.workspace.Open.Get()
 				}, func() {
 					closeBrowser()
 					w.workspace.Close()
 				}, nil, nil)
 				viewSwitchButton("view-files", "folder", locales.WorkspaceFiles, func() bool {
-					return !browserOpen() && w.workspace.Open.Get() && w.workspace.ActiveTab.Get() == workspace.TabFiles
+					return !overlayOpen() && w.workspace.Open.Get() && w.workspace.ActiveTab.Get() == workspace.TabFiles
 				}, func() {
 					closeBrowser()
 					w.workspace.ShowTab(w.hub, workspace.TabFiles)
 				}, nil, nil)
 				viewSwitchButton("view-git", "git-compare", locales.WorkspaceGit, func() bool {
-					return !browserOpen() && w.workspace.Open.Get() && w.workspace.ActiveTab.Get() == workspace.TabGit
+					return !overlayOpen() && w.workspace.Open.Get() && w.workspace.ActiveTab.Get() == workspace.TabGit
 				}, func() {
 					closeBrowser()
 					w.workspace.ShowTab(w.hub, workspace.TabGit)
@@ -183,7 +183,7 @@ func (w *Workbench) viewMainWithWorkspace(slotW func() float32) {
 			style.BorderColor(style.Palette.Border),
 			style.Overflow(style.Clip),
 		).Children(func() {
-			ui.Show(func() bool { return !browserOpen() && w.workspace.Open.Get() }, func() {
+			ui.Show(func() bool { return !browserOpen() && !w.terminalOpen() && w.workspace.Open.Get() }, func() {
 				workspace.Header(w.themeState, w.workspace, w.hub, actions)
 			}, func() {
 				w.viewHeader(slotW)
@@ -199,15 +199,18 @@ func (w *Workbench) viewMainWithWorkspace(slotW func() float32) {
 						browserpanel.View(w.themeState, w.browser, func() string { return w.activeSessionID.Peek() })
 					})
 				}, func() {
-					ui.Show(w.workspace.Open, func() {
-						workspace.Body(w.themeState, w.workspace, w.hub, actions)
+					ui.Show(w.terminalOpen, func() {
+						w.viewTerminal()
 					}, func() {
-						w.viewMain()
+						ui.Show(w.workspace.Open, func() {
+							workspace.Body(w.themeState, w.workspace, w.hub, actions)
+						}, func() {
+							w.viewMain()
+						})
 					})
 				})
 			})
 		})
-		w.viewBottomTerminal()
 		if w.browser != nil {
 			browserpanel.ViewStaged(w.browser)
 		}
@@ -217,7 +220,7 @@ func (w *Workbench) viewMainWithWorkspace(slotW func() float32) {
 var viewEnterTx = &ui.Transition{Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut}}
 
 func (w *Workbench) viewEnter() style.Attr {
-	cur := w.mainPanelView()
+	cur := w.currentPanelView()
 	dx := float32(24)
 	if cur < w.shownPanel {
 		dx = -dx

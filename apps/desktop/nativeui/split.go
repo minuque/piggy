@@ -56,6 +56,7 @@ func (w *Workbench) initHostPanels() {
 			}
 		},
 		OnCiteTerminal: func(sessionID, termID, title, text string) {
+			w.terminal.Open.Set(false)
 			if w.workspace != nil {
 				w.workspace.Close()
 			}
@@ -191,37 +192,26 @@ func viewSwitchDot() {
 	)
 }
 
-func (w *Workbench) viewBottomTerminal() {
-	if w.terminal == nil {
-		return
-	}
-	ui.Show(w.terminal.Open, func() {
-		ui.Box().Style(
-			style.Width(style.Fill),
-			style.NoShrink(true),
-			style.Radius(12),
-			style.BorderWidth(1),
-			style.BorderColor(style.Palette.Border),
-			style.Overflow(style.Clip),
-			ui.Animate(viewEnterTx),
-			style.Enter(style.Collapse(true)),
-			style.Exit(style.Collapse(true)),
-		).Children(func() {
-			terminalpanel.View(
-				w.themeState,
-				w.terminal,
-				func() string { return w.activeSessionID.Peek() },
-				func() string {
-					if cwd := w.headerCwdPath.Peek(); cwd != "" {
-						return cwd
-					}
-					if w.hub != nil {
-						return w.hub.DefaultCwd
-					}
-					return ""
-				},
-			)
-		})
+func (w *Workbench) terminalOpen() bool {
+	return w.terminal != nil && w.terminal.Open.Get()
+}
+
+func (w *Workbench) viewTerminal() {
+	ui.Column().Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0), w.viewEnter()).Children(func() {
+		terminalpanel.View(
+			w.themeState,
+			w.terminal,
+			func() string { return w.activeSessionID.Peek() },
+			func() string {
+				if cwd := w.headerCwdPath.Peek(); cwd != "" {
+					return cwd
+				}
+				if w.hub != nil {
+					return w.hub.DefaultCwd
+				}
+				return ""
+			},
+		)
 	})
 }
 

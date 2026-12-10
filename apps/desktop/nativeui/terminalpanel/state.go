@@ -1,7 +1,6 @@
 package terminalpanel
 
 import (
-	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -15,14 +14,10 @@ import (
 	"github.com/egoist/mygo/plugins/terminal"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
-	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
 const (
-	DefaultHeight float32 = 260
-	MinHeight     float32 = 140
-	MaxHeight     float32 = 560
-	portScanTick          = 2 * time.Second
+	portScanTick = 2 * time.Second
 )
 
 type Pane struct {
@@ -70,7 +65,6 @@ type Actions struct {
 
 type State struct {
 	Open          *ui.Signal[bool]
-	Height        *ui.Signal[float32]
 	ActiveSession *ui.Signal[string]
 	ActivePaneID  *ui.Signal[string]
 	Rev           *ui.Signal[uint64]
@@ -81,74 +75,18 @@ type State struct {
 	activeBySes map[string]string
 	defaultCwd  string
 	seq         atomic.Int64
-	saveTimer   *time.Timer
-}
-
-type persistedTerminal struct {
-	Height float32 `json:"height,omitempty"`
 }
 
 func NewState() *State {
 	st := &State{
 		Open:          ui.NewSignal(false),
-		Height:        ui.NewSignal(DefaultHeight),
 		ActiveSession: ui.NewSignal(""),
 		ActivePaneID:  ui.NewSignal(""),
 		Rev:           ui.NewSignal(uint64(0)),
 		panes:         make(map[string][]*Pane),
 		activeBySes:   make(map[string]string),
 	}
-	st.LoadPersisted()
 	return st
-}
-
-func (s *State) LoadPersisted() {
-	p := theme.StateFilePath("native-terminal.json")
-	if p == "" {
-		return
-	}
-	raw, err := os.ReadFile(p)
-	if err != nil {
-		return
-	}
-	var st persistedTerminal
-	if json.Unmarshal(raw, &st) != nil {
-		return
-	}
-	if st.Height >= MinHeight && st.Height <= MaxHeight {
-		s.Height.Set(st.Height)
-	}
-}
-
-func (s *State) SavePersisted() {
-	p := theme.StateFilePath("native-terminal.json")
-	if p == "" {
-		return
-	}
-	raw, err := json.Marshal(persistedTerminal{Height: s.Height.Peek()})
-	if err != nil {
-		return
-	}
-	s.mu.Lock()
-	if s.saveTimer != nil {
-		s.saveTimer.Stop()
-	}
-	s.saveTimer = time.AfterFunc(250*time.Millisecond, func() {
-		_ = os.MkdirAll(filepath.Dir(p), 0o755)
-		_ = os.WriteFile(p, raw, 0o644)
-	})
-	s.mu.Unlock()
-}
-
-func (s *State) ResizeBy(dy float32) {
-	next := s.Height.Peek() - dy
-	if next < MinHeight {
-		next = MinHeight
-	}
-	if next > MaxHeight {
-		next = MaxHeight
-	}
-	s.Height.Set(next)
 }
 
 func (s *State) runUI(fn func()) {

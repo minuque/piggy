@@ -449,6 +449,18 @@ func (w *Workbench) viewFrame() {
 	ui.Watch(w.sessionChildrenKey, func(_, _ string) {
 		sb.Rebuild(w.hub)
 	})
+	if w.terminal != nil && w.browser != nil {
+		ui.Watch(w.terminal.Open.Get, func(open, _ bool) {
+			if open {
+				w.browser.Open.Set(false)
+			}
+		})
+		ui.Watch(w.browser.Open.Get, func(open, _ bool) {
+			if open {
+				w.terminal.Open.Set(false)
+			}
+		})
+	}
 
 	slotAnim := ui.AnimateTo(func() float32 {
 		if sb.Open.Get() {

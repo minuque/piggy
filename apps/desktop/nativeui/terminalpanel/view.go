@@ -14,50 +14,13 @@ import (
 func View(ts *theme.ThemeState, st *State, sessionID, cwd func() string) {
 	ui.Column().Key("terminal-panel").Label(locales.TerminalToggle).Style(
 		s.Width(s.Fill),
-		s.Height(func() s.Length { return s.Px(st.Height.Get()) }),
-		s.NoShrink(true),
+		s.Grow(1),
+		s.MinHeight(0),
 		s.Background(theme.CodeSurfaceBg),
 		s.Overflow(s.Clip),
 	).Children(func() {
-		viewResizeBar(st)
 		viewTabBar(ts, st, sessionID, cwd)
 		viewBody(ts, st)
-	})
-}
-
-func viewResizeBar(st *State) {
-	var dragging bool
-	var lastY float32
-	ui.Box().Key("terminal-resize").Style(
-		s.Position(s.Absolute),
-		s.Left(0),
-		s.Right(0),
-		s.Top(-3),
-		s.Height(6),
-		s.ZIndex(5),
-		s.Cursor(s.CursorResizeNS),
-	).OnPointer(func(ev ui.PointerEvent) {
-		switch ev.Kind {
-		case ui.PointerPress:
-			if ev.Clicks == 2 {
-				st.Height.Set(DefaultHeight)
-				st.SavePersisted()
-				return
-			}
-			dragging = true
-			lastY = ev.Window.Y
-		case ui.PointerMove:
-			if dragging {
-				dy := ev.Window.Y - lastY
-				lastY = ev.Window.Y
-				st.ResizeBy(dy)
-			}
-		case ui.PointerRelease, ui.PointerCancel:
-			if dragging {
-				dragging = false
-				st.SavePersisted()
-			}
-		}
 	})
 }
 
