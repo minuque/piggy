@@ -10,7 +10,16 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
-func ViewSwitch(ts *theme.ThemeState, st *State, hub *session.Hub) {
+type SwitchTab struct {
+	Key     string
+	Icon    string
+	Label   func() string
+	Active  func() bool
+	OnClick func()
+	Extra   func()
+}
+
+func ViewSwitch(ts *theme.ThemeState, st *State, hub *session.Hub, extraTabs []SwitchTab) {
 	ui.Row().Key("view-switch").Style(
 		style.Padding(2),
 		style.Gap(2),
@@ -20,13 +29,20 @@ func ViewSwitch(ts *theme.ThemeState, st *State, hub *session.Hub) {
 		style.Align(style.Center),
 		style.NoShrink(true),
 	).Children(func() {
-		viewSwitchButton("view-chat", "message-square", locales.WorkspaceChat, func() bool { return !st.Open.Get() }, st.Close, nil)
-		viewSwitchButton("view-files", "folder", locales.WorkspaceFiles, func() bool {
-			return st.Open.Get() && st.ActiveTab.Get() == TabFiles
-		}, func() { st.ShowTab(hub, TabFiles) }, nil)
-		viewSwitchButton("view-git", "git-compare", locales.WorkspaceGit, func() bool {
-			return st.Open.Get() && st.ActiveTab.Get() == TabGit
-		}, func() { st.ShowTab(hub, TabGit) }, func() { viewGitTotals(ts, st) })
+		if st != nil {
+			ui.Show(func() bool { return st.Cwd.Get() != "" }, func() {
+				viewSwitchButton("view-chat", "message-square", locales.WorkspaceChat, func() bool { return !st.Open.Get() }, st.Close, nil)
+				viewSwitchButton("view-files", "folder", locales.WorkspaceFiles, func() bool {
+					return st.Open.Get() && st.ActiveTab.Get() == TabFiles
+				}, func() { st.ShowTab(hub, TabFiles) }, nil)
+				viewSwitchButton("view-git", "git-compare", locales.WorkspaceGit, func() bool {
+					return st.Open.Get() && st.ActiveTab.Get() == TabGit
+				}, func() { st.ShowTab(hub, TabGit) }, func() { viewGitTotals(ts, st) })
+			})
+		}
+		for _, tab := range extraTabs {
+			viewSwitchButton(tab.Key, tab.Icon, tab.Label, tab.Active, tab.OnClick, tab.Extra)
+		}
 	})
 }
 

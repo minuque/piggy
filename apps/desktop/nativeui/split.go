@@ -14,6 +14,7 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/terminalpanel"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 	"github.com/minuque/piggy/apps/desktop/nativeui/transcript"
+	"github.com/minuque/piggy/apps/desktop/nativeui/workspace"
 )
 
 func (w *Workbench) initHostPanels() {
@@ -103,95 +104,62 @@ func (w *Workbench) toggleBrowser() {
 	w.browser.Toggle(w.activeSessionID.Peek())
 }
 
-func (w *Workbench) viewTerminalToggle() {
-	if w.terminal == nil {
-		return
-	}
-	activeFn := func() bool { return w.terminal.Open.Get() }
-	btn := ui.ButtonBase().Key("view-terminal").Label(locales.TerminalToggle).Tooltip(locales.TerminalToggle).Style(
-		style.MinWidth(30),
-		style.Height(30),
-		style.Padding(0, 8),
-		style.Radius(9),
-		style.Gap(5),
-		style.Align(style.Center),
-		style.Justify(style.Center),
-		style.BorderWidth(1),
-		style.BorderColor(style.Palette.Border),
-		style.Cursor(style.CursorPointer),
-		style.NoShrink(true),
-		style.Background(func() style.Color {
-			if activeFn() {
-				return theme.SelectedBg
-			}
-			return style.Transparent
-		}),
-		style.Hover(style.Background(theme.HoverBg)),
-	).OnClick(w.toggleTerminal)
-	btn.Children(func() {
-		ui.Dynamic(func() {
-			col := style.Palette.TextMuted
-			if activeFn() {
-				col = style.Palette.Accent
-			}
-			theme.StaticIcon("terminal", 14, col)
-			if n := w.terminal.RunningCount(w.activeSessionID.Get()); n > 0 {
-				ui.Box().Style(style.Width(5), style.Height(5), style.Radius(999), style.Background(theme.Cyan), style.NoShrink(true))
-				if n > 1 {
-					ui.Text(strconv.Itoa(n)).Style(
-						style.Font(w.themeState.MonoFont),
-						style.FontSize(11),
-						style.TextColor(theme.Cyan),
-					)
-				}
-			}
+func (w *Workbench) hostSwitchTabs() []workspace.SwitchTab {
+	var tabs []workspace.SwitchTab
+	if w.terminal != nil {
+		tabs = append(tabs, workspace.SwitchTab{
+			Key:     "view-terminal",
+			Icon:    "terminal",
+			Label:   locales.TerminalToggle,
+			Active:  func() bool { return w.terminal.Open.Get() },
+			OnClick: w.toggleTerminal,
+			Extra:   w.viewTerminalBadge,
 		})
+	}
+	if w.browser != nil {
+		tabs = append(tabs, workspace.SwitchTab{
+			Key:     "view-browser",
+			Icon:    "globe",
+			Label:   locales.BrowserToggle,
+			Active:  func() bool { return w.browser.Open.Get() },
+			OnClick: w.toggleBrowser,
+			Extra:   w.viewBrowserBadge,
+		})
+	}
+	return tabs
+}
+
+func (w *Workbench) viewTerminalBadge() {
+	ui.Dynamic(func() {
+		n := w.terminal.RunningCount(w.activeSessionID.Get())
+		if n == 0 {
+			return
+		}
+		ui.Box().Style(style.Width(5), style.Height(5), style.Radius(999), style.Background(theme.Cyan), style.NoShrink(true))
+		if n > 1 {
+			ui.Text(strconv.Itoa(n)).Style(
+				style.Font(w.themeState.MonoFont),
+				style.FontSize(11),
+				style.TextColor(theme.Cyan),
+			)
+		}
 	})
 }
 
-func (w *Workbench) viewBrowserToggle() {
-	if w.browser == nil {
-		return
-	}
-	activeFn := func() bool { return w.browser.Open.Get() }
-	btn := ui.ButtonBase().Key("view-browser").Label(locales.BrowserToggle).Tooltip(locales.BrowserToggle).Style(
-		style.MinWidth(30),
-		style.Height(30),
-		style.Padding(0, 8),
-		style.Radius(9),
-		style.Gap(5),
-		style.Align(style.Center),
-		style.Justify(style.Center),
-		style.BorderWidth(1),
-		style.BorderColor(style.Palette.Border),
-		style.Cursor(style.CursorPointer),
-		style.NoShrink(true),
-		style.Background(func() style.Color {
-			if activeFn() {
-				return theme.SelectedBg
-			}
-			return style.Transparent
-		}),
-		style.Hover(style.Background(theme.HoverBg)),
-	).OnClick(w.toggleBrowser)
-	btn.Children(func() {
-		ui.Dynamic(func() {
-			col := style.Palette.TextMuted
-			if activeFn() {
-				col = style.Palette.Accent
-			}
-			theme.StaticIcon("globe", 14, col)
-			if n := w.browser.TabCount(w.activeSessionID.Get()); n > 0 {
-				ui.Box().Style(style.Width(5), style.Height(5), style.Radius(999), style.Background(style.Palette.Accent), style.NoShrink(true))
-				if n > 1 {
-					ui.Text(strconv.Itoa(n)).Style(
-						style.Font(w.themeState.MonoFont),
-						style.FontSize(11),
-						style.TextColor(style.Palette.Accent),
-					)
-				}
-			}
-		})
+func (w *Workbench) viewBrowserBadge() {
+	ui.Dynamic(func() {
+		n := w.browser.TabCount(w.activeSessionID.Get())
+		if n == 0 {
+			return
+		}
+		ui.Box().Style(style.Width(5), style.Height(5), style.Radius(999), style.Background(style.Palette.Accent), style.NoShrink(true))
+		if n > 1 {
+			ui.Text(strconv.Itoa(n)).Style(
+				style.Font(w.themeState.MonoFont),
+				style.FontSize(11),
+				style.TextColor(style.Palette.Accent),
+			)
+		}
 	})
 }
 

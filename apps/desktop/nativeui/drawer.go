@@ -38,15 +38,7 @@ func (w *Workbench) syncWorkspaceState(cwd, prevPhase, nextPhase string) {
 }
 
 func (w *Workbench) viewSwitch() {
-	ui.Row().Style(style.Gap(6), style.Align(style.Center), style.NoShrink(true)).Children(func() {
-		if w.workspace != nil {
-			ui.Show(func() bool { return w.headerCwdPath.Get() != "" }, func() {
-				workspace.ViewSwitch(w.themeState, w.workspace, w.hub)
-			})
-		}
-		w.viewTerminalToggle()
-		w.viewBrowserToggle()
-	})
+	workspace.ViewSwitch(w.themeState, w.workspace, w.hub, w.hostSwitchTabs())
 }
 
 func (w *Workbench) viewMainWithWorkspace(slotW func() float32) {
