@@ -216,16 +216,7 @@ func viewProviderModelRow(ts *theme.ThemeState, st *State, hub *session.Hub, pro
 		pui.ExpandedModelID.Set(modelKey)
 	}
 	ui.Column().Key("pm:" + prov.ID + ":" + model.ID).Style(s.Width(s.Fill)).Children(func() {
-		hovered := ui.NewSignal(false)
-		revealOn := func(keep bool) func() float32 {
-			return func() float32 {
-				if keep || hovered.Get() {
-					return 1
-				}
-				return 0
-			}
-		}
-		ui.Row().Style(s.Width(s.Fill), s.MinHeight(50), s.Padding(8, 12, 8, 14), s.Gap(8), s.Align(s.Center)).OnHover(hovered.Set).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.MinHeight(50), s.Padding(8, 12, 8, 14), s.Gap(8), s.Align(s.Center)).Children(func() {
 			toggle := ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Gap(10), s.Align(s.Center), s.Cursor(s.CursorPointer)).OnClick(toggleExpand)
 			toggle.Children(func() {
 				theme.ModelLogo(prov.ID, model.ID, 16)
@@ -268,7 +259,7 @@ func viewProviderModelRow(ts *theme.ThemeState, st *State, hub *session.Hub, pro
 				favLabel = locales.ModelUnfavorite()
 			}
 			favBtn := ui.ButtonBase().Key("pfav:"+prov.ID+":"+model.ID).Label(favLabel).Tooltip(favLabel).Style(
-				s.Width(26), s.Height(26), s.Radius(6), s.Justify(s.Center), s.Align(s.Center), s.Cursor(s.CursorPointer), s.NoShrink(true), s.Hover(s.Background(theme.HoverBg)), s.Opacity(revealOn(isFav)),
+				s.Width(26), s.Height(26), s.Radius(6), s.Justify(s.Center), s.Align(s.Center), s.Cursor(s.CursorPointer), s.NoShrink(true), s.Hover(s.Background(theme.HoverBg)),
 			).OnClick(func() {
 				hub.ToggleFavoriteModel(prov.ID, model.ID)
 			})
@@ -276,7 +267,7 @@ func viewProviderModelRow(ts *theme.ThemeState, st *State, hub *session.Hub, pro
 				theme.GlyphFor(favBtn, "star", 13.5, favCol)
 			})
 			testBtn := ui.ButtonBase().Key("ptestm:"+prov.ID+":"+model.ID).Label(locales.ProviderTestModel()).Tooltip(locales.ProviderTestModel()).Disabled(!model.Enabled || testing).Style(
-				s.Width(26), s.Height(26), s.Radius(6), s.Justify(s.Center), s.Align(s.Center), s.Cursor(s.CursorPointer), s.NoShrink(true), s.Hover(s.Background(theme.HoverBg)), s.Opacity(revealOn(testing)),
+				s.Width(26), s.Height(26), s.Radius(6), s.Justify(s.Center), s.Align(s.Center), s.Cursor(s.CursorPointer), s.NoShrink(true), s.Hover(s.Background(theme.HoverBg)),
 			).OnClick(func() {
 				testProviderConnection(st, hub, prov.ID, model.ID, title)
 			})

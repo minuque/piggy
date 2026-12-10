@@ -417,8 +417,6 @@ func railFooter(children func()) {
 		s.Padding(6, 0),
 		s.Gap(6),
 		s.Align(s.Center),
-		s.BorderWidth(1, 0, 0, 0),
-		s.BorderColor(theme.BorderSubtle),
 		s.NoShrink(true),
 	).Children(children)
 }

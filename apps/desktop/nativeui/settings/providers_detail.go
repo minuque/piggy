@@ -59,7 +59,7 @@ func viewProviderHeader(ts *theme.ThemeState, st *State, prov gateway.ProviderIt
 						badgeText, badgeBg, badgeFg, dot = locales.ProviderStatusAuthorizing(), theme.CyanSubtle, theme.Cyan, theme.Cyan
 					} else if prov.Status.Configured {
 						badgeText, badgeBg, badgeFg, dot = locales.ProviderStatusConnected(), theme.SuccessSubtle, s.Palette.Success, s.Palette.Success
-						if src := providerSourceLabel(prov.Status.Source); src != "" {
+						if src := providerSourceLabel(prov.Status.Source); src != "" && src != locales.ProviderSourceApp() {
 							badgeText += " · " + src
 						}
 					}
@@ -111,7 +111,7 @@ func viewProviderActions(st *State, hub *session.Hub, prov gateway.ProviderItem)
 				if testing {
 					col = theme.Cyan
 				}
-				theme.StaticIcon("activity", 13, col)
+				theme.GlyphFor(testBtn, "link", 14, col)
 				ui.Text(testLabel).Style(s.FontSize(12), s.FontWeight(500))
 			})
 		}
