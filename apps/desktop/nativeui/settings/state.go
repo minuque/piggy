@@ -237,6 +237,10 @@ func (s *State) syncInstructionDrafts(files []gateway.ProjectInstructionFile) {
 }
 
 func (s *State) LoadTab(hub *session.Hub, tab int) {
+	s.loadTab(hub, tab, false)
+}
+
+func (s *State) loadTab(hub *session.Hub, tab int, quiet bool) {
 	s.Tab.Set(tab)
 	s.ScopeMenuOpen.Set(false)
 	s.IconPopOpen.Set(false)
@@ -263,7 +267,9 @@ func (s *State) LoadTab(hub *session.Hub, tab int) {
 		s.bumpData()
 		return
 	}
-	s.Loading.Set(true)
+	if !quiet {
+		s.Loading.Set(true)
+	}
 	s.loadSeq++
 	seq := s.loadSeq
 

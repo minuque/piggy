@@ -196,11 +196,11 @@ func patchScoped(st *State, hub *session.Hub, tab int, path string, body map[str
 		hub.RunUI(func() {
 			if err != nil {
 				st.Toast("settings-scoped", "error", err.Error(), "")
-				st.LoadTab(hub, tab)
+				st.loadTab(hub, tab, true)
 				return
 			}
 			st.Toast("settings-scoped", "success", locales.SettingsSaved(), "")
-			st.LoadTab(hub, tab)
+			st.loadTab(hub, tab, true)
 		})
 	}()
 }

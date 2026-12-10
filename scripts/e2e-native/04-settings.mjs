@@ -58,6 +58,22 @@ export async function runSettingsScenario(binPath) {
 
         await app.pressKey("stab:skills")
         await app.waitForText("启用技能斜杠命令")
+        const skillCmdsBefore = await app.waitForKey("skill-cmds")
+        const skillCmdsChecked = (skillCmdsBefore.states ?? []).includes("checked")
+        await app.pressKey("skill-cmds")
+        await app.waitForText("已保存")
+        let skillCmdsAfter = skillCmdsBefore
+        for (let i = 0; i < 50; i++) {
+          const nodes = await app.getNodes()
+          skillCmdsAfter = nodes.find((n) => n.key === "skill-cmds") ?? skillCmdsAfter
+          if ((skillCmdsAfter.states ?? []).includes("checked") !== skillCmdsChecked) break
+          await sleep(100)
+        }
+        assert.equal(
+          (skillCmdsAfter.states ?? []).includes("checked"),
+          !skillCmdsChecked,
+          "skill-cmds switch should reflect saved value after reload",
+        )
 
         await app.pressKey("stab:prompts")
         await app.waitForText(/^提示词模板 \(\d+\)$/)
