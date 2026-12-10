@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.9
+
+### Added
+
+- After an update installs, the first launch offers to show what changed; open the dialog to preview the changelog with a chapter outline on the left
+- The settings navigation gets a search box at the top and an Open config file entry at the bottom
+
+### Improved
+
+- System notifications carry a high-resolution app icon, so Windows toast icons are no longer blurry
+
 ## 0.2.8
 
 ### Added
