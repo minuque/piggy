@@ -1,11 +1,17 @@
 package settings
 
 import (
+	"context"
 	"fmt"
+	"net/http"
+	"path/filepath"
+	"strings"
+	"time"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
@@ -100,61 +106,105 @@ func viewNav(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 		return phase == "available" || phase == "ready"
 	}
 	ui.Column().Style(s.Width(232), s.Height(s.Fill), s.Padding(18, 12, 14, 12), s.Gap(4)).Children(func() {
-		ui.Text(locales.SettingsTitle()).Style(s.FontSize(func() float32 { return ts.FontPx(16) }), s.FontWeight(600), s.Padding(0, 12, 12, 12))
+		ui.Box().Style(s.Width(s.Fill), s.Padding(0, 0, 10, 0)).Children(func() {
+			railSearchField(st.NavQuery, locales.CommonSearch(), "settings-search")
+		})
 		for idx, spec := range tabSpecs {
 			i := idx
 			lblText := spec.label()
+			matches := func() bool {
+				q := strings.TrimSpace(st.NavQuery.Get())
+				return q == "" || strings.Contains(strings.ToLower(lblText), strings.ToLower(q)) || strings.Contains(spec.key, strings.ToLower(q))
+			}
 			isActive := func() bool { return st.Tab.Get() == i }
-			btn := ui.ButtonBase().Key("stab:"+spec.key).Label(lblText).Style(
-				s.Width(s.Fill),
-				s.Padding(9, 12),
-				s.Radius(8),
-				s.Hover(s.Background(theme.HoverBg)),
-				s.Background(func() s.Color {
-					if isActive() {
-						return theme.SelectedBg
-					}
-					return s.Transparent
-				}),
-			)
-			btn.Children(func() {
-				ui.Row().Style(s.Width(s.Fill), s.Gap(10), s.Align(s.Center)).Children(func() {
-					theme.GlyphForFunc(btn, func() string { return spec.icon }, 18, func() s.Color {
+			ui.Show(matches, func() {
+				btn := ui.ButtonBase().Key("stab:"+spec.key).Label(lblText).Style(
+					s.Width(s.Fill),
+					s.Padding(9, 12),
+					s.Radius(8),
+					s.Hover(s.Background(theme.HoverBg)),
+					s.Background(func() s.Color {
 						if isActive() {
-							return s.Palette.Text
+							return theme.SelectedBg
 						}
-						return s.Palette.TextMuted
-					})
-					ui.Text(lblText).Style(
-						s.FontSize(func() float32 { return ts.FontPx(14) }),
-						s.TextColor(func() s.Color {
+						return s.Transparent
+					}),
+				)
+				btn.Children(func() {
+					ui.Row().Style(s.Width(s.Fill), s.Gap(10), s.Align(s.Center)).Children(func() {
+						theme.GlyphForFunc(btn, func() string { return spec.icon }, 18, func() s.Color {
 							if isActive() {
 								return s.Palette.Text
 							}
 							return s.Palette.TextMuted
-						}),
-						s.FontWeight(func() s.Weight {
-							if isActive() {
-								return s.Semibold
-							}
-							return s.Regular
-						}),
-					)
-					if i == tabAbout {
-						ui.Show(updatePending, func() {
-							ui.Spacer()
-							ui.Box().Style(s.Width(7), s.Height(7), s.Radius(4), s.Background(s.Palette.Accent))
 						})
+						ui.Text(lblText).Style(
+							s.FontSize(func() float32 { return ts.FontPx(14) }),
+							s.TextColor(func() s.Color {
+								if isActive() {
+									return s.Palette.Text
+								}
+								return s.Palette.TextMuted
+							}),
+							s.FontWeight(func() s.Weight {
+								if isActive() {
+									return s.Semibold
+								}
+								return s.Regular
+							}),
+						)
+						if i == tabAbout {
+							ui.Show(updatePending, func() {
+								ui.Spacer()
+								ui.Box().Style(s.Width(7), s.Height(7), s.Radius(4), s.Background(s.Palette.Accent))
+							})
+						}
+					})
+				})
+				btn.OnClick(func() {
+					if st.Tab.Peek() != i {
+						st.LoadTab(hub, i)
 					}
 				})
 			})
-			btn.OnClick(func() {
-				if st.Tab.Peek() != i {
-					st.LoadTab(hub, i)
-				}
+		}
+		ui.Spacer()
+		if act.OpenPath != nil {
+			label := locales.SettingsOpenConfigFile()
+			openBtn := ui.ButtonBase().Key("settings-open-config").Label(label).Style(
+				s.AlignSelf(s.Center),
+				s.Padding(6, 12),
+				s.Radius(8),
+				s.Cursor(s.CursorPointer),
+				s.Hover(s.Background(theme.HoverBg)),
+			).OnClick(func() { openPreferencesFile(hub, act.OpenPath) })
+			openBtn.Children(func() {
+				ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+					theme.GlyphFor(openBtn, "code", 15, s.Palette.TextMuted)
+					ui.Text(label).Style(s.FontSize(func() float32 { return ts.FontPx(13) }), s.TextColor(s.Palette.TextMuted))
+				})
 			})
 		}
 	})
+}
+
+func openPreferencesFile(hub *session.Hub, open func(string)) {
+	if hub.Client == nil {
+		return
+	}
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		var resp gateway.PreferencesResponse
+		if hub.Client.DoJSON(ctx, http.MethodGet, "/api/v1/platform/preferences", nil, &resp) != nil || resp.File == "" {
+			return
+		}
+		if resp.Exists {
+			open(resp.File)
+			return
+		}
+		open(filepath.Dir(resp.File))
+	}()
 }
 
 func viewPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {

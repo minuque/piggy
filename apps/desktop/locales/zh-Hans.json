@@ -284,6 +284,7 @@
   "aboutVersion": "当前版本",
   "aboutUpdates": "版本与更新",
   "aboutInstallNow": "立即安装",
+  "settingsOpenConfigFile": "打开配置文件",
   "aboutUpdateInstalled": "已更新到 v{version}",
   "aboutViewChanges": "查看更新",
   "aboutChangelogTitle": "v{version} 更新内容",

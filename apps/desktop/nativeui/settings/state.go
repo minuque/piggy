@@ -37,6 +37,7 @@ type UpdaterPort interface {
 type State struct {
 	Open                 *ui.Signal[bool]
 	Tab                  *ui.Signal[int]
+	NavQuery             *ui.Signal[string]
 	ScopeCwd             *ui.Signal[string]
 	ScopeMenuOpen        *ui.Signal[bool]
 	ScopeSearch          *ui.Signal[string]
@@ -77,6 +78,7 @@ func NewState(prefs gateway.UserPreferences) *State {
 	return &State{
 		Open:                 ui.NewSignal(false),
 		Tab:                  ui.NewSignal(0),
+		NavQuery:             ui.NewSignal(""),
 		ScopeCwd:             ui.NewSignal(""),
 		ScopeMenuOpen:        ui.NewSignal(false),
 		ScopeSearch:          ui.NewSignal(""),

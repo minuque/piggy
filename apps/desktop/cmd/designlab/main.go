@@ -177,6 +177,7 @@ func openScenario(sc scenario) {
 		DefaultCwd:     labCwdMain,
 		WindowControls: runtime.GOOS != "darwin",
 		OpenExternal:   func(raw string) { _ = mygo.Shell.OpenExternal(raw) },
+		OpenPath:       func(path string) { _ = mygo.Shell.OpenPath(path) },
 		PickDirectory:  func() (string, error) { return labCwdOther, nil },
 	}
 	var rt *labRuntime

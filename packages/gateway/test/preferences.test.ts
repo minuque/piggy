@@ -186,11 +186,15 @@ describe("defaultPiggyHome", () => {
 
 describe("preferences 接口", () => {
   it("文件不存在时返回默认值与 exists: false", async () => {
-    const { base } = await startGateway()
+    const { base, piggyHome } = await startGateway()
     const response = await request(base, "/api/v1/platform/preferences")
 
     expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({ preferences: DEFAULT_BODY, exists: false })
+    expect(await response.json()).toEqual({
+      preferences: DEFAULT_BODY,
+      exists: false,
+      file: join(piggyHome, "preferences.json"),
+    })
   })
 
   it("首次写入的新文件待引导，已有文件缺 onboarded 视为老用户", async () => {

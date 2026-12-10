@@ -3442,6 +3442,18 @@ func (msgs Messages) AboutInstallNow() string {
 	return Catalog.Format(msgs.locale, "aboutInstallNow", nil)
 }
 
+// SettingsOpenConfigFile says "Open settings file"
+// in the language the app shows.
+func SettingsOpenConfigFile() string {
+	return i18n.Say(func(l string) string { return In(l).SettingsOpenConfigFile() })
+}
+
+// SettingsOpenConfigFile says "Open settings file"
+// in the language of msgs.
+func (msgs Messages) SettingsOpenConfigFile() string {
+	return Catalog.Format(msgs.locale, "settingsOpenConfigFile", nil)
+}
+
 // AboutUpdateInstalled says "Updated to v{version}"
 // in the language the app shows.
 func AboutUpdateInstalled(version string) string {

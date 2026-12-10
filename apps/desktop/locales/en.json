@@ -457,6 +457,7 @@
   "aboutVersion": "Current version",
   "aboutUpdates": "Version and updates",
   "aboutInstallNow": "Install now",
+  "settingsOpenConfigFile": "Open settings file",
   "aboutUpdateInstalled": "Updated to v{version}",
   "aboutViewChanges": "What's new",
   "aboutChangelogTitle": "What's new in v{version}",

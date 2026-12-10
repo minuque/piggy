@@ -306,6 +306,7 @@ type UserPreferences struct {
 type PreferencesResponse struct {
 	Preferences UserPreferences `json:"preferences"`
 	Exists      bool            `json:"exists"`
+	File        string          `json:"file,omitempty"`
 }
 
 type ServerEvent struct {

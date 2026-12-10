@@ -363,6 +363,7 @@ func labSettings() map[string]any {
 			DefaultModel:       &gateway.DefaultModelView{Provider: "anthropic", ID: "claude-opus-5-5", ThinkingLevel: "medium"},
 			CompactionDefaults: &gateway.CompactionDefaultsView{ReserveTokens: 16384, KeepRecentTokens: 20000},
 		},
+		"/api/v1/platform/preferences": gateway.PreferencesResponse{Exists: true, File: `C:\Users\lab\.piggy\preferences.json`},
 		"/api/v1/platform/pi-settings": gateway.PiSettingsPayload{File: `C:\Users\lab\.pi\settings.json`, SteeringMode: "one-at-a-time", Transport: "sse"},
 		"/api/v1/platform/mcp": gateway.McpScopePayload{
 			File:      `C:\Users\lab\.pi\mcp.json`,

@@ -80,7 +80,10 @@ const platformRoutes = {
     return { path: valid }
   },
 
-  "GET /api/v1/platform/preferences": async ({ deps }) => deps.preferences.read(),
+  "GET /api/v1/platform/preferences": async ({ deps }) => ({
+    ...(await deps.preferences.read()),
+    file: deps.preferences.path,
+  }),
 
   "PATCH /api/v1/platform/preferences": async (ctx) => ({
     preferences: await ctx.deps.preferences.patch(await ctx.json()),
