@@ -111,7 +111,7 @@ func viewProviderActions(st *State, hub *session.Hub, prov gateway.ProviderItem)
 				if testing {
 					col = theme.Cyan
 				}
-				theme.GlyphFor(testBtn, "link", 14, col)
+				theme.GlyphFor(testBtn, "link", 16, col)
 				ui.Text(testLabel).Style(s.FontSize(12), s.FontWeight(500))
 			})
 		}
