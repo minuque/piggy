@@ -31,11 +31,13 @@ func viewResizeBar(st *State) {
 	var dragging bool
 	var lastY float32
 	ui.Box().Key("terminal-resize").Style(
-		s.Width(s.Fill),
-		s.Height(5),
-		s.NoShrink(true),
+		s.Position(s.Absolute),
+		s.Left(0),
+		s.Right(0),
+		s.Top(-3),
+		s.Height(6),
+		s.ZIndex(5),
 		s.Cursor(s.CursorResizeNS),
-		s.Hover(s.Background(s.Palette.Accent.Alpha(0.25))),
 	).OnPointer(func(ev ui.PointerEvent) {
 		switch ev.Kind {
 		case ui.PointerPress:

@@ -80,10 +80,16 @@ func (w *Workbench) viewSwitch() {
 			})
 		}
 		if w.terminal != nil {
-			viewSwitchButton("view-terminal", "terminal", locales.TerminalToggle, func() bool { return w.terminal.Open.Get() }, w.toggleTerminal, w.viewTerminalBadge)
+			ui.Box().Style(style.Width(30), style.Height(26), style.NoShrink(true)).Children(func() {
+				viewSwitchButton("view-terminal", "terminal", locales.TerminalToggle, func() bool { return w.terminal.Open.Get() }, w.toggleTerminal, nil)
+				w.viewTerminalDot()
+			})
 		}
 		if w.browser != nil {
-			viewSwitchButton("view-browser", "globe", locales.BrowserToggle, browserOpen, w.toggleBrowser, w.viewBrowserBadge)
+			ui.Box().Style(style.Width(30), style.Height(26), style.NoShrink(true)).Children(func() {
+				viewSwitchButton("view-browser", "globe", locales.BrowserToggle, browserOpen, w.toggleBrowser, nil)
+				w.viewBrowserDot()
+			})
 		}
 	})
 }

@@ -1,7 +1,6 @@
 package nativeui
 
 import (
-	"strconv"
 	"strings"
 
 	"github.com/egoist/mygo/style"
@@ -103,38 +102,37 @@ func (w *Workbench) toggleBrowser() {
 	w.browser.Toggle(w.activeSessionID.Peek())
 }
 
-func (w *Workbench) viewTerminalBadge() {
+func (w *Workbench) viewTerminalDot() {
 	ui.Dynamic(func() {
-		n := w.terminal.RunningCount(w.activeSessionID.Get())
-		if n == 0 {
+		if w.terminal.RunningCount(w.activeSessionID.Get()) == 0 {
 			return
 		}
-		ui.Box().Style(style.Width(5), style.Height(5), style.Radius(999), style.Background(theme.Cyan), style.NoShrink(true))
-		if n > 1 {
-			ui.Text(strconv.Itoa(n)).Style(
-				style.Font(w.themeState.MonoFont),
-				style.FontSize(11),
-				style.TextColor(theme.Cyan),
-			)
-		}
+		viewSwitchDot()
 	})
 }
 
-func (w *Workbench) viewBrowserBadge() {
+func (w *Workbench) viewBrowserDot() {
 	ui.Dynamic(func() {
-		n := w.browser.TabCount(w.activeSessionID.Get())
-		if n == 0 {
+		if w.browser.TabCount(w.activeSessionID.Get()) == 0 {
 			return
 		}
-		ui.Box().Style(style.Width(5), style.Height(5), style.Radius(999), style.Background(style.Palette.Accent), style.NoShrink(true))
-		if n > 1 {
-			ui.Text(strconv.Itoa(n)).Style(
-				style.Font(w.themeState.MonoFont),
-				style.FontSize(11),
-				style.TextColor(style.Palette.Accent),
-			)
-		}
+		viewSwitchDot()
 	})
+}
+
+func viewSwitchDot() {
+	ui.Box().Style(
+		style.Position(style.Absolute),
+		style.Top(-3),
+		style.Right(-3),
+		style.Width(8),
+		style.Height(8),
+		style.Radius(999),
+		style.Background(theme.Cyan),
+		style.BorderWidth(2),
+		style.BorderColor(style.Palette.Background),
+		style.NoShrink(true),
+	)
 }
 
 func (w *Workbench) viewBottomTerminal() {

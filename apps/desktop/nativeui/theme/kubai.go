@@ -54,6 +54,7 @@ type motionIcon struct {
 	parts   []motionPart
 	effects []effect
 	length  float64
+	loop    bool
 	still   *ui.SVG
 }
 
@@ -115,6 +116,9 @@ func newMotionIcon(name string, ic kubaiIcon) *motionIcon {
 	for _, s := range specs {
 		e := effect{spec: s, groups: s.groups(), origin: s.O}
 		e.length = s.length(len(e.groups))
+		if s.looping() {
+			m.loop = true
+		}
 		if s.OBadge {
 			if p := m.part(e.groups[0][0]); p != nil {
 				x0, y0, x1, y1 := segBounds(p.segs)
@@ -302,8 +306,11 @@ func glyph(name string, size float32, col, hover style.Color, trigger *ui.Elemen
 		if hovered && hover.IsSet() {
 			c = hover
 		}
+		if ic.loop && !hovered {
+			start = time.Time{}
+		}
 		e := float64(now.Sub(start).Microseconds()) / 1000
-		moving := !start.IsZero() && e < ic.length
+		moving := !start.IsZero() && (ic.loop || e < ic.length)
 		if !moving {
 			start = time.Time{}
 			p.Icon(ic.still, r, c)
@@ -378,8 +385,11 @@ func glyphDynamic(nameFn func() string, size float32, colFn, hoverFn func() styl
 		if hovered && curHover.IsSet() {
 			c = curHover
 		}
+		if ic.loop && !hovered {
+			start = time.Time{}
+		}
 		e := float64(now.Sub(start).Microseconds()) / 1000
-		moving := !start.IsZero() && e < ic.length
+		moving := !start.IsZero() && (ic.loop || e < ic.length)
 		if !moving {
 			start = time.Time{}
 			p.Icon(ic.still, r, c)

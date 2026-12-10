@@ -81,6 +81,9 @@ type fxSpec struct {
 	Turns   *float64        `json:"turns"`
 	Radius  *float64        `json:"R"`
 	O       *[2]float64     `json:"o"`
+	At      numList         `json:"at"`
+	Step    float64         `json:"step"`
+	Edge    numList         `json:"edge"`
 	OBadge  bool            `json:"oBadge"`
 	Ghost   bool            `json:"ghost"`
 	X       numList         `json:"x"`
@@ -211,6 +214,11 @@ func (f *fxSpec) length(groups int) float64 {
 			l += float64(groups-1) * or(f.Stagger, 80)
 		}
 		return l
+	case "turn":
+		if f.Ms > 0 {
+			return f.Ms
+		}
+		return 1100
 	case "keys":
 		if f.Ms > 0 {
 			return f.Ms + keysSettle*1000
@@ -223,6 +231,8 @@ func (f *fxSpec) length(groups int) float64 {
 	}
 	return 0
 }
+
+func (f *fxSpec) looping() bool { return f.T == "turn" }
 
 func setProp(p *pose, k string, v float64) {
 	switch k {
@@ -347,6 +357,28 @@ func (f *fxSpec) pose(e float64, i, groups int) pose {
 		if len(f.A) > 0 {
 			setProp(&p, "a", f.A[0]+(1-f.A[0])*easeOut(s/0.18))
 		}
+	case "turn":
+		ms := f.Ms
+		if ms == 0 {
+			ms = 1100
+		}
+		from := float64(0)
+		if i < len(f.At) {
+			from = f.At[i]
+		}
+		ang := from + f.Step*(math.Mod(e, ms)/ms)
+		edgeLow, edgeHigh := 70.0, 90.0
+		if len(f.Edge) >= 2 {
+			edgeLow, edgeHigh = f.Edge[0], f.Edge[1]
+		}
+		near := math.Abs(math.Mod(ang+540, 360) - 180)
+		rad := math.Pi / 180
+		gx := 1.0
+		if d := math.Sin(from * rad); d != 0 {
+			gx = math.Sin(ang*rad) / d
+		}
+		p.gx, p.hasG = gx, true
+		p.a, p.hasA = 1-clamp01((near-edgeLow)/(edgeHigh-edgeLow)), true
 	case "keys":
 		f.keysPose(&p, e, i)
 	}
