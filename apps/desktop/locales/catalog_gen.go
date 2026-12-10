@@ -574,16 +574,16 @@ func (msgs Messages) SidebarSubagents() string {
 	return Catalog.Format(msgs.locale, "sidebarSubagents", nil)
 }
 
-// SidebarForks says "Forks"
+// SidebarOpenParent says "Back to parent session"
 // in the language the app shows.
-func SidebarForks() string {
-	return i18n.Say(func(l string) string { return In(l).SidebarForks() })
+func SidebarOpenParent() string {
+	return i18n.Say(func(l string) string { return In(l).SidebarOpenParent() })
 }
 
-// SidebarForks says "Forks"
+// SidebarOpenParent says "Back to parent session"
 // in the language of msgs.
-func (msgs Messages) SidebarForks() string {
-	return Catalog.Format(msgs.locale, "sidebarForks", nil)
+func (msgs Messages) SidebarOpenParent() string {
+	return Catalog.Format(msgs.locale, "sidebarOpenParent", nil)
 }
 
 // SidebarLabel says "Sidebar"

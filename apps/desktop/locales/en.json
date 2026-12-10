@@ -45,7 +45,7 @@
   "sidebarCollapse": "Collapse sidebar",
   "sidebarExpand": "Expand sidebar",
   "sidebarSubagents": "Subagents",
-  "sidebarForks": "Forks",
+  "sidebarOpenParent": "Back to parent session",
   "sidebarLabel": "Sidebar",
   "boardNeedsConfirm": "Needs confirmation",
   "boardPrev": "Previous question",

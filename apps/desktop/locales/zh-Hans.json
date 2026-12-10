@@ -45,7 +45,7 @@
   "sidebarCollapse": "收起侧栏",
   "sidebarExpand": "展开侧栏",
   "sidebarSubagents": "subagent",
-  "sidebarForks": "分叉会话",
+  "sidebarOpenParent": "回到父会话",
   "sidebarLabel": "侧栏",
   "boardNeedsConfirm": "需要确认",
   "boardPrev": "上一题",

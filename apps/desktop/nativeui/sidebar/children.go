@@ -38,22 +38,30 @@ func (s *State) childRows(hub *session.Hub, parentID string) []RowItem {
 func drawTreeBranch(p *ui.Painter, r ui.Rect, hasNext bool) {
 	col := style.Palette.TextMuted.Alpha(0.4)
 	x := r.X + 14.5
+	top := r.Y - listRowGap
 	midY := r.Y + r.H/2
-	rad := float32(5)
-	var curve ui.Path
-	curve.Cap(ui.RoundCap).Join(ui.RoundJoin)
-	curve.MoveTo(x, r.Y-3)
-	curve.LineTo(x, midY-rad)
-	curve.QuadTo(x, midY, x+rad, midY)
-	curve.LineTo(x+8.5, midY)
-	p.StrokePath(&curve, 1, col)
+	end := x + 8.5
 	if hasNext {
-		var cont ui.Path
-		cont.Cap(ui.RoundCap)
-		cont.MoveTo(x, midY-rad)
-		cont.LineTo(x, r.Y+r.H)
-		p.StrokePath(&cont, 1, col)
+		var trunk ui.Path
+		trunk.Cap(ui.ButtCap)
+		trunk.MoveTo(x, top)
+		trunk.LineTo(x, r.Y+r.H)
+		p.StrokePath(&trunk, 1, col)
+		var tee ui.Path
+		tee.Cap(ui.ButtCap)
+		tee.MoveTo(x+0.5, midY)
+		tee.LineTo(end, midY)
+		p.StrokePath(&tee, 1, col)
+		return
 	}
+	rad := float32(5)
+	var elbow ui.Path
+	elbow.Cap(ui.ButtCap).Join(ui.RoundJoin)
+	elbow.MoveTo(x, top)
+	elbow.LineTo(x, midY-rad)
+	elbow.QuadTo(x, midY, x+rad, midY)
+	elbow.LineTo(end, midY)
+	p.StrokePath(&elbow, 1, col)
 }
 
 func childIcon(kind string) string {
@@ -134,15 +142,14 @@ func inboxBadgeGroups(st *State, hub *session.Hub, act Actions, id string) []bad
 		sid := m.ID
 		sub.entries = append(sub.entries, badgeEntry{label: hub.SessionTitle(m), open: func() { hub.SelectSession(sid) }})
 	}
-	fork := badgeGroup{kind: "fork", icon: "git-fork", label: locales.SidebarForks()}
-	for _, m := range hub.AllSessions() {
-		if m.ParentSessionID == id {
-			fid := m.ID
-			fork.entries = append(fork.entries, badgeEntry{label: hub.SessionTitle(m), open: func() { hub.SelectSession(fid) }})
+	parent := badgeGroup{kind: "parent", icon: "git-fork", label: locales.SidebarOpenParent()}
+	if self, ok := hub.SessionByID(id); ok && self.ParentSessionID != "" {
+		if p, ok := hub.SessionByID(self.ParentSessionID); ok {
+			parent.entries = []badgeEntry{{label: hub.SessionTitle(p), open: func() { hub.SelectSession(p.ID) }}}
 		}
 	}
 	var out []badgeGroup
-	for _, g := range []badgeGroup{term, tab, sub, fork} {
+	for _, g := range []badgeGroup{term, tab, sub, parent} {
 		if len(g.entries) > 0 {
 			out = append(out, g)
 		}

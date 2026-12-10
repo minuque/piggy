@@ -11,7 +11,10 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
-const rowHeight = 32
+const (
+	rowHeight  = 32
+	listRowGap = 3
+)
 
 func stateIconAndColor(state string) (string, style.Color) {
 	switch state {
@@ -315,6 +318,9 @@ func viewFolderSessionRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 				projectIconView(st, hub, s.Cwd, nil, func() float32 { return 13 })
 			})
 		}
+		if item.Indent > 0 {
+			theme.StaticIconFor(row, "git-fork", 13, style.Palette.TextMuted, style.Palette.Text)
+		}
 		clippedText(item.Title,
 			style.FontSize(func() float32 { return bodyFontSize(ts) }),
 			style.FontWeight(style.Regular),
@@ -462,9 +468,6 @@ func viewInboxSessionCard(ts *theme.ThemeState, st *State, hub *session.Hub, act
 			)
 			fadeTrailing(bg, rightInset, 0, func() {
 				ui.Row().Style(style.Gap(2), style.Align(style.Center), style.NoShrink(true)).Children(func() {
-					if item.IsFork {
-						theme.StaticIcon("git-fork", 12, style.Palette.TextMuted)
-					}
 					viewInboxBadges(st, hub, act, s.ID)
 				})
 			})
