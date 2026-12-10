@@ -10,16 +10,20 @@ import autoRename, { cleanTitle } from "../src/auto-rename/index.ts"
 let root: string
 let agentDir: string
 let cwd: string
+const previousAgentDir = process.env.PI_CODING_AGENT_DIR
 
 beforeEach(async () => {
   root = await mkdtemp(join(tmpdir(), "piggy-auto-rename-"))
   agentDir = join(root, "agent")
   cwd = join(root, "work")
+  process.env.PI_CODING_AGENT_DIR = agentDir
   await mkdir(agentDir, { recursive: true })
   await mkdir(join(cwd, ".pi"), { recursive: true })
 })
 
 afterEach(async () => {
+  if (previousAgentDir === undefined) delete process.env.PI_CODING_AGENT_DIR
+  else process.env.PI_CODING_AGENT_DIR = previousAgentDir
   await rm(root, { recursive: true, force: true, maxRetries: 5 })
 })
 
