@@ -90,7 +90,11 @@ export function startBashTask(
     })
     .then(
       ({ exitCode }) =>
-        registry.finish(id, { status: exitCode === 0 ? "completed" : "failed", exitCode }, true),
+        registry.finish(
+          id,
+          { status: exitCode === 0 ? "completed" : "failed", exitCode },
+          exitCode !== 0,
+        ),
       (error: unknown) => {
         const message = error instanceof Error ? error.message : String(error)
         const timedOut = /^timeout:/.test(message)

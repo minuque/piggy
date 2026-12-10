@@ -119,7 +119,7 @@ function setup(overrides: { maxRunning?: number; logMaxBytes?: number } = {}) {
 }
 
 describe("后台任务：启动、结束、停止", () => {
-  it("启动立刻返回 task id，任务在跑；正常退出后叫醒模型，通知里有退出码与输出", async () => {
+  it("启动立刻返回 task id，任务在跑；正常退出只记录通知不叫醒模型，通知里有退出码与输出", async () => {
     const { call, runs, sent, latest, settle } = setup()
     const text = await call("bg_task_start", { command: "pnpm test", description: "跑测试" })
     const id = /bash:\w+/.exec(text)?.[0]
@@ -139,7 +139,7 @@ describe("后台任务：启动、结束、停止", () => {
     await settle()
     expect(latest()[0]).toMatchObject({ status: "completed", exitCode: 0 })
     expect(sent).toHaveLength(1)
-    expect(sent[0]!.options).toMatchObject({ triggerTurn: true, deliverAs: "followUp" })
+    expect(sent[0]!.options).toEqual({ triggerTurn: false })
     expect(sent[0]!.message.details).toMatchObject({ id, status: "completed" })
     expect(sent[0]!.message.content).toContain("ok 12 tests")
   })
@@ -151,7 +151,7 @@ describe("后台任务：启动、结束、停止", () => {
     await call("bg_task_start", { command: "pnpm test", description: "跑测试" })
     await settle()
     pi.events.on("piggy:tasks", () => order.push(`publish:${sent.length}`))
-    runs[0]!.exit(0)
+    runs[0]!.exit(2)
     await settle()
     expect(order[0]).toBe("publish:1")
   })

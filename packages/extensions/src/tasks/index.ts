@@ -115,7 +115,7 @@ export function createTasksExtension(
       description: [
         "Start a shell command in the background and return its task id immediately.",
         "Use for dev servers, test runs, builds and other long commands that should not block the conversation.",
-        "You are notified when the command exits. Read output with bg_task_output, stop it with bg_task_stop.",
+        "When the command exits, its result is recorded in the conversation; a failure also wakes you with the output. Read output early with bg_task_output, stop it with bg_task_stop.",
         "Give a timeout to commands that should end on their own (tests, builds); omit it for commands that stay up (servers, watchers).",
       ].join(" "),
       properties: {
@@ -143,7 +143,7 @@ export function createTasksExtension(
           description: String(params.description),
           ...(timeout ? { timeout } : {}),
         })
-        return `Started background task ${task.id}. You will be notified when it exits.`
+        return `Started background task ${task.id}. Its result will be recorded here when it exits; a failure will wake you.`
       },
     })
 
