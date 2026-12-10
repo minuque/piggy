@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui/editor"
-	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 )
 
@@ -236,84 +235,4 @@ func (s *State) fileEditorState(relPath, content string, line int, font editor.F
 func isMarkdownPath(p string) bool {
 	ext := strings.ToLower(path.Ext(p))
 	return ext == ".md" || ext == ".markdown" || ext == ".mdx"
-}
-
-func (s *State) entryIsDir(p string) bool {
-	parent, name := path.Dir(p), path.Base(p)
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	for _, e := range s.dirCache[parent] {
-		if e.Name == name {
-			return e.Kind == "directory"
-		}
-	}
-	return false
-}
-
-func (s *State) StartCreateEntry(kind string) {
-	dir := "."
-	if chosen := s.FileTreeChosen.Peek(); chosen != "" {
-		if s.entryIsDir(chosen) {
-			dir = chosen
-		} else {
-			dir = path.Dir(chosen)
-		}
-	}
-	if dir != "." {
-		s.FileTreeExpanded.Peek().Add(dir)
-	}
-	s.FileFilter.Set("")
-	s.FileCreateDir.Set(dir)
-	s.FileCreateDraft.Set("")
-	s.FileCreateError.Set("")
-	s.FileCreateKind.Set(kind)
-}
-
-func (s *State) CancelCreateEntry() {
-	s.FileCreateKind.Set("")
-	s.FileCreateError.Set("")
-}
-
-func (s *State) CommitCreateEntry(hub *session.Hub) {
-	kind, dir := s.FileCreateKind.Peek(), s.FileCreateDir.Peek()
-	name := strings.Trim(strings.ReplaceAll(strings.TrimSpace(s.FileCreateDraft.Peek()), "\\", "/"), "/")
-	if kind == "" || name == "" || hub == nil || hub.Client == nil {
-		s.CancelCreateEntry()
-		return
-	}
-	rel := path.Join(dir, name)
-	s.mu.Lock()
-	for _, e := range s.dirCache[path.Dir(rel)] {
-		if e.Name == path.Base(rel) {
-			s.mu.Unlock()
-			s.FileCreateError.Set(locales.WorkspaceEntryExists())
-			return
-		}
-	}
-	s.mu.Unlock()
-	cwd := s.Cwd.Peek()
-	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
-		err := hub.Client.CreateEntry(ctx, cwd, rel, kind)
-		hub.RunUI(func() {
-			if cwd != s.Cwd.Peek() {
-				return
-			}
-			if err != nil {
-				s.FileCreateError.Set(err.Error())
-				return
-			}
-			s.CancelCreateEntry()
-			s.loadDir(hub, path.Dir(rel), true)
-			s.FileTreeChosen.Set(rel)
-			if kind == "file" {
-				s.OpenFile(hub, rel, 0)
-			}
-		})
-	}()
-}
-
-func (s *State) CollapseFileTree() {
-	s.FileTreeExpanded.Peek().Clear()
 }

@@ -83,15 +83,6 @@ export async function runWorkspaceScenario(binPath) {
         await app.waitForText("@README.md")
 
         await app.pressKey("view-files")
-        await app.pressKey("ws-tree-more")
-        await app.pressKey("ws-new-file")
-        await app.focusKey("ws-create-input")
-        await app.type("notes.md")
-        await app.key("Enter")
-        await app.waitForText("notes.md", 10_000)
-        await app.waitForKey("ws-md-toggle")
-
-        await app.pressKey("view-files")
         await app.focusKey("ws-file-filter")
         await app.type("? workspace_sentinel_token")
         await app.waitForText("L4", 10_000)

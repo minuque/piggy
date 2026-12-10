@@ -59,10 +59,6 @@ func viewFilesLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
 					style.MinWidth(0),
 					style.FontSize(ts.FontPx(12.5)),
 				)
-			viewFileTreeMenu(st)
-		})
-		ui.Show(func() bool { return st.FileCreateKind.Get() != "" }, func() {
-			viewCreateEntryRow(ts, st, hub)
 		})
 
 		ui.Box().Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0)).Children(func() {
@@ -95,7 +91,7 @@ func viewFilesLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
 								st.OpenFile(hub, node.Path, 0)
 							}, func() {
 								ui.Text(node.Name).Style(
-									style.FontSize(ts.UISize),
+									style.FontSize(ts.FontPx(12)),
 									style.TextColor(style.Palette.Text),
 									style.MaxLines(1),
 									style.Grow(1),
@@ -200,88 +196,6 @@ func viewTreeRow(ts *theme.ThemeState, hub *session.Hub, anim *treeAnim, p strin
 		hub.RunUI(func() { shown.Set(true) })
 		ui.Show(shown, func() {
 			inner(ui.Animate(treeRowTx), style.Enter(style.Opacity(0), style.Y(-6)))
-		})
-	})
-}
-
-func viewFileTreeMenu(st *State) {
-	btn := viewHeaderIconBtn("ws-tree-more", "ellipsis-vertical", locales.WorkspaceMore, st.TreeMenuOpen.Get, func() {
-		st.TreeMenuOpen.Set(!st.TreeMenuOpen.Peek())
-	})
-	ui.Popover(btn, st.TreeMenuOpen, func(panel ui.Element) {
-		panel.Style(style.Radius(12), style.Padding(4))
-		ui.Column().Style(style.Width(180), style.Gap(2)).Children(func() {
-			none := func() string { return "" }
-			off := func() bool { return false }
-			viewPopoverRow("ws-new-file", locales.WorkspaceNewFile(), none, off, func() {
-				st.TreeMenuOpen.Set(false)
-				st.StartCreateEntry("file")
-			})
-			viewPopoverRow("ws-new-folder", locales.WorkspaceNewFolder(), none, off, func() {
-				st.TreeMenuOpen.Set(false)
-				st.StartCreateEntry("directory")
-			})
-			viewPopoverRow("ws-collapse-tree", locales.WorkspaceCollapseFolders(), none, off, func() {
-				st.TreeMenuOpen.Set(false)
-				st.CollapseFileTree()
-			})
-		})
-	})
-}
-
-func viewCreateEntryRow(ts *theme.ThemeState, st *State, hub *session.Hub) {
-	ui.Column().Style(
-		style.Width(style.Fill),
-		style.Padding(6, 8),
-		style.Gap(4),
-		style.BorderColor(theme.BorderSubtle),
-		style.BorderWidth(0, 0, 1, 0),
-		style.NoShrink(true),
-	).Children(func() {
-		ui.Row().Style(style.Width(style.Fill), style.Gap(6), style.Align(style.Center)).Children(func() {
-			if st.FileCreateKind.Peek() == "directory" {
-				theme.FolderIcon(func() bool { return false }, ts.FontPx(16))
-			} else {
-				theme.FileIcon("", false, ts.FontPx(16))
-			}
-			if dir := st.FileCreateDir.Peek(); dir != "." {
-				ui.Text(dir+"/").Style(
-					style.FontSize(ts.UISize),
-					style.TextColor(style.Palette.TextMuted),
-					style.MaxLines(1),
-					style.MinWidth(0),
-				)
-			}
-			input := ui.TextInput(st.FileCreateDraft).
-				Placeholder(func() string {
-					if st.FileCreateKind.Get() == "directory" {
-						return locales.WorkspaceNewFolder()
-					}
-					return locales.WorkspaceNewFile()
-				}).
-				OnSubmit(func() { st.CommitCreateEntry(hub) }).
-				OnTextKey(func(k ui.TextKey) bool {
-					if k.Key != ui.KeyEscape {
-						return false
-					}
-					st.CancelCreateEntry()
-					return true
-				}).
-				OnChange(func() { st.FileCreateError.Set("") }).
-				Key("ws-create-input").
-				Style(style.Grow(1), style.MinWidth(0), style.FontSize(ts.UISize)).
-				AutoFocus()
-			input.OnFocusLeave(func() {
-				if st.FileCreateError.Peek() == "" {
-					st.CancelCreateEntry()
-				}
-			})
-		})
-		ui.Show(func() bool { return st.FileCreateError.Get() != "" }, func() {
-			ui.Text(st.FileCreateError.Get).Style(
-				style.FontSize(ts.FontPx(12)),
-				style.TextColor(theme.DangerSolid),
-			)
 		})
 	})
 }

@@ -88,36 +88,6 @@ func viewHeader(ts *theme.ThemeState, st *State, hub *session.Hub, actions Actio
 	})
 }
 
-func viewHeaderIconBtn(key, icon string, labelFn func() string, activeFn func() bool, onClick func()) ui.Element {
-	btn := ui.ButtonBase().Key(key).Label(labelFn).Tooltip(labelFn).Style(
-		style.Width(28),
-		style.Height(28),
-		style.Padding(5),
-		style.Radius(7),
-		style.Align(style.Center),
-		style.Justify(style.Center),
-		style.Cursor(style.CursorPointer),
-		style.NoShrink(true),
-		style.Background(func() style.Color {
-			if activeFn() {
-				return theme.SelectedBg
-			}
-			return style.Transparent
-		}),
-		style.Hover(style.Background(theme.HoverBg)),
-	).OnClick(onClick)
-	btn.Children(func() {
-		ui.Dynamic(func() {
-			col := style.Palette.TextMuted
-			if activeFn() {
-				col = style.Palette.Accent
-			}
-			theme.StaticIcon(icon, 18, col)
-		})
-	})
-	return btn
-}
-
 func scopeLabel(st *State) string {
 	if commit := st.GitCommit.Get(); commit != "" {
 		short := commit

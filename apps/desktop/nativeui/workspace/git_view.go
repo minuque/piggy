@@ -73,7 +73,7 @@ func viewGitLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
 						st.FocusAndExpandGitFile(hub, node.Path)
 					}, func() {
 						ui.Text(node.Name).Style(
-							style.FontSize(ts.UISize),
+							style.FontSize(ts.FontPx(12)),
 							style.TextColor(style.Palette.Text),
 							style.MaxLines(1),
 							style.Grow(1),
