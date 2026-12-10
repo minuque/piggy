@@ -509,8 +509,20 @@ func viewExtFileReader(ts *theme.ThemeState, st *State, act Actions, item gatewa
 						}).Key("ext-copy-file")
 					}
 					if act.OpenPath != nil {
-						theme.IconButton("external-link", locales.ExtOpenInEditor()).Key("ext-open-file").OnClick(func() {
+						openBtn := ui.ButtonBase().Key("ext-open-file").Label(locales.ExtOpenInEditor()).Tooltip(locales.ExtOpenInEditor()).Style(
+							s.Width(28),
+							s.Height(28),
+							s.Radius(7),
+							s.Justify(s.Center),
+							s.Align(s.Center),
+							s.Cursor(s.CursorPointer),
+							s.NoShrink(true),
+							s.Hover(s.Background(theme.HoverBg)),
+						).OnClick(func() {
 							act.OpenPath(extResolveDiskFile(item, detail, relPath))
+						})
+						openBtn.Children(func() {
+							theme.StaticIconFor(openBtn, "external-link", 15, s.Palette.TextMuted, s.Palette.Text)
 						})
 					}
 				})

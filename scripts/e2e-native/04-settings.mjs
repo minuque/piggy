@@ -55,6 +55,24 @@ export async function runSettingsScenario(binPath) {
 
         await app.pressKey("stab:extensions")
         await app.waitForText("内置扩展")
+        await app.waitForText("自动重命名会话")
+        const extNodes = await app.getNodes()
+        const autoRenameBtn = extNodes.find(
+          (n) =>
+            typeof n.key === "string" &&
+            n.key.startsWith("ext-open:") &&
+            n.key.includes("auto-rename"),
+        )
+        assert.ok(autoRenameBtn, "auto-rename extension row button should exist")
+        await app.pressKey(autoRenameBtn.key)
+        await app.waitForText("触发时机")
+        await app.waitForKey("ext-back")
+        await app.clickText("说明")
+        await app.waitForText("首轮对话")
+        await app.clickText("源码")
+        await app.waitForKey("ext-open-file")
+        await app.pressKey("ext-back")
+        await app.waitForText("内置扩展")
 
         await app.pressKey("stab:skills")
         await app.waitForText("启用技能斜杠命令")
