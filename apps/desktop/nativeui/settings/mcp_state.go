@@ -36,6 +36,7 @@ type McpUIState struct {
 	SubTab          *ui.Signal[int]
 	ConfigMode      *ui.Signal[int]
 	ToolSearch      *ui.Signal[string]
+	ToolFilter      *ui.Signal[int]
 	Probing         *ui.Signal[bool]
 	Saving          *ui.Signal[bool]
 	DeleteConfirm   *ui.Signal[bool]
@@ -64,6 +65,7 @@ func newMcpUIState() *McpUIState {
 		SubTab:         ui.NewSignal(0),
 		ConfigMode:     ui.NewSignal(0),
 		ToolSearch:     ui.NewSignal(""),
+		ToolFilter:     ui.NewSignal(0),
 		Probing:        ui.NewSignal(false),
 		Saving:         ui.NewSignal(false),
 		DeleteConfirm:  ui.NewSignal(false),

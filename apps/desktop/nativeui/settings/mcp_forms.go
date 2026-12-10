@@ -11,7 +11,7 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
-func viewMcpConfigTab(ts *theme.ThemeState, st *State, hub *session.Hub, srv gateway.McpServerItem) {
+func viewMcpConfigTab(ts *theme.ThemeState, st *State, hub *session.Hub, srv gateway.McpServerItem, status mcpStatusInfo) {
 	mui := st.McpUI
 	ui.Column().Style(s.Width(s.Fill), s.Gap(12)).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
@@ -28,7 +28,7 @@ func viewMcpConfigTab(ts *theme.ThemeState, st *State, hub *session.Hub, srv gat
 					s.BorderWidth(1),
 					s.BorderColor(s.Palette.Border),
 				).Children(func() {
-					ui.TextArea(mui.DraftJSON).Key("mcp-cfg-json:" + srv.Name).Style(s.Width(s.Fill), s.MinHeight(180), s.Font(ts.MonoFont), s.FontSize(12.5))
+					ui.TextArea(mui.DraftJSON).Key("mcp-cfg-json:"+srv.Name).Style(s.Width(s.Fill), s.MinHeight(180), s.Font(ts.MonoFont), s.FontSize(12.5))
 					ui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8)).Children(func() {
 						ui.PrimaryButton(locales.CommonSave()).Key("mcp-cfg-json-save:" + srv.Name).Disabled(mui.Saving.Get).OnClick(func() {
 							entries, err := parseMcpJsonEntries(mui.DraftJSON.Peek(), srv.Name)
@@ -56,22 +56,38 @@ func viewMcpConfigTab(ts *theme.ThemeState, st *State, hub *session.Hub, srv gat
 				saveMcpEntries(st, hub, []parsedMcpEntry{{Name: name, Config: cfg}}, srv.Name, true)
 			}, nil)
 		})
-		ui.Row().Style(
+		delLabel, delDesc := locales.McpDelete(), locales.McpDeleteDesc()
+		if srv.Override {
+			delLabel, delDesc = locales.McpRemoveOverride(), locales.McpRemoveOverrideDesc()
+		}
+		ui.Column().Style(
 			s.Width(s.Fill),
-			s.Padding(14, 0, 0, 0),
-			s.BorderWidth(1, 0, 0, 0),
-			s.BorderColor(theme.BorderSubtle),
+			s.Margin(8, 0, 0, 0),
+			s.Radius(10),
+			s.BorderWidth(1),
+			s.BorderColor(theme.DangerSolid.Alpha(0.3)),
+			s.Overflow(s.Clip),
 		).Children(func() {
-			delLabel := locales.McpDelete()
-			if srv.Override {
-				delLabel = locales.McpRemoveOverride()
+			ui.Row().Style(s.Width(s.Fill), s.Padding(12, 18, 4, 18), s.Gap(6), s.Align(s.Center)).Children(func() {
+				theme.StaticIcon("triangle-alert", 13, theme.DangerSolid)
+				ui.Text(locales.McpDangerTitle()).Style(s.FontSize(12.5), s.FontWeight(500))
+			})
+			if srv.Transport == "http" && status.Kind == "connected" {
+				row("mcp-logout-row:"+srv.Name, locales.McpLogout(), locales.McpLogoutDesc(), func() {
+					ui.Button(locales.McpLogout()).Key("mcp-logout:" + srv.Name).OnClick(func() {
+						logoutMcpServer(st, hub, srv.Name)
+					})
+				})
+				ui.Box().Style(s.Width(s.Fill), s.Padding(0, 18)).Children(func() { ui.Divider() })
 			}
-			ui.Button(delLabel).Key("mcp-del:" + srv.Name).Style(
-				s.TextColor(theme.DangerSolid),
-				s.BorderColor(theme.DangerSolid.Alpha(0.45)),
-			).OnClick(func() {
-				mui.DeleteTarget.Set(srv.Name)
-				mui.DeleteConfirm.Set(true)
+			row("mcp-del-row:"+srv.Name, delLabel, delDesc, func() {
+				ui.Button(delLabel).Key("mcp-del:"+srv.Name).Style(
+					s.TextColor(theme.DangerSolid),
+					s.BorderColor(theme.DangerSolid.Alpha(0.45)),
+				).OnClick(func() {
+					mui.DeleteTarget.Set(srv.Name)
+					mui.DeleteConfirm.Set(true)
+				})
 			})
 		})
 	})
@@ -176,7 +192,7 @@ func viewMcpFormCard(ts *theme.ThemeState, mui *McpUIState, keyPrefix string, on
 func viewMcpInherited(st *State, hub *session.Hub, srv gateway.McpServerItem) {
 	status := resolveMcpStatus(srv, st.McpProbes[srv.Name])
 	scope := st.Scope(hub)
-	ui.Column().Key("mcp-inherited:" + srv.Name).Style(s.Width(s.Fill), s.Gap(14)).Children(func() {
+	ui.Column().Key("mcp-inherited:"+srv.Name).Style(s.Width(s.Fill), s.Gap(14)).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Gap(12), s.Align(s.Center)).Children(func() {
 			ui.Box().Style(
 				s.Width(36), s.Height(36), s.Radius(8), s.Background(theme.SurfaceCard),
@@ -226,7 +242,7 @@ func viewMcpInherited(st *State, hub *session.Hub, srv gateway.McpServerItem) {
 }
 
 func viewMcpInvalid(ts *theme.ThemeState, st *State, act Actions, inv gateway.McpInvalidEntry) {
-	ui.Column().Key("mcp-invalid:" + inv.Name).Style(s.Width(s.Fill), s.Gap(14)).Children(func() {
+	ui.Column().Key("mcp-invalid:"+inv.Name).Style(s.Width(s.Fill), s.Gap(14)).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Gap(10), s.Align(s.Center)).Children(func() {
 			ui.Text(inv.Name).Style(s.FontSize(16), s.FontWeight(600))
 			ui.Text(locales.McpInvalidBadge()).Style(

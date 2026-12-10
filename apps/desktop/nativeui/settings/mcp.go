@@ -1,6 +1,7 @@
 package settings
 
 import (
+	"fmt"
 	"strings"
 
 	s "github.com/egoist/mygo/style"
@@ -126,88 +127,27 @@ func viewMcpRail(st *State, hub *session.Hub, act Actions) {
 	mui := st.McpUI
 	railColumn("mcp-rail", locales.McpServers()).Children(func() {
 		railSearchField(mui.Search, locales.McpSearch(), "mcp-search")
-		ui.ScrollView().Key("mcp-rail-scroll").Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(func() {
-			ui.Column().Style(s.Width(s.Fill), s.Padding(2, 0, 6, 0), s.Gap(2)).Children(func() {
-				ui.Dynamic(func() {
-					st.DataRev.Get()
-					q := strings.ToLower(strings.TrimSpace(mui.Search.Get()))
-					own := filterMcpServers(st.Mcp.Servers, q)
-					inherited := filterMcpServers(st.Mcp.Inherited, q)
-					invalid := filterMcpInvalid(st.Mcp.Invalid, q)
-					totalRaw := len(st.Mcp.Servers) + len(st.Mcp.Inherited) + len(st.Mcp.Invalid)
-					totalFiltered := len(own) + len(inherited) + len(invalid)
-					if totalRaw > 0 && totalFiltered == 0 {
-						ui.Text(locales.McpNoMatch(strings.TrimSpace(mui.Search.Get()))).Style(
-							s.FontSize(12),
-							s.TextColor(s.Palette.TextMuted),
-							s.Padding(10, 8),
-						)
-						return
-					}
-					groupIdx := 0
-					if len(own) > 0 {
-						mcpRailHeader(locales.McpGroupOwn(), groupIdx > 0)
-						groupIdx++
-						for _, item := range own {
-							viewMcpRailRow(st, hub, item, "own")
-						}
-					}
-					if len(inherited) > 0 {
-						mcpRailHeader(locales.McpGroupInherited(), groupIdx > 0)
-						groupIdx++
-						for _, item := range inherited {
-							viewMcpRailRow(st, hub, item, "inherited")
-						}
-					}
-					if len(invalid) > 0 {
-						mcpRailHeader(locales.McpGroupInvalid(), groupIdx > 0)
-						for _, item := range invalid {
-							viewMcpInvalidRailRow(st, hub, item)
-						}
-					}
-				})
+		ui.Row().Style(s.Width(s.Fill), s.Padding(4, 0, 0, 8), s.Gap(4), s.Align(s.Center)).Children(func() {
+			ui.Dynamic(func() {
+				st.DataRev.Get()
+				ui.Text(locales.McpGroupOwn()).Style(s.FontSize(11.5), s.FontWeight(600), s.TextColor(s.Palette.TextMuted))
+				ui.Text(fmt.Sprintf("%d", len(st.Mcp.Servers))).Style(s.FontSize(11.5), s.TextColor(s.Palette.TextMuted.Alpha(0.7)))
 			})
-		})
-		railFooter(func() {
-			addBtn := ui.ButtonBase().Key("mcp-add").Label(locales.McpAdd()).Style(
-				s.Grow(1),
-				s.Padding(6, 8),
-				s.Radius(6),
-				s.Gap(5),
-				s.Align(s.Center),
-				s.Justify(s.Center),
-				s.Cursor(s.CursorPointer),
-				s.Hover(s.Background(theme.HoverBg)),
-				s.Background(func() s.Color {
-					if mui.Creating.Get() {
-						return theme.SelectedBg
-					}
-					return s.Transparent
-				}),
-			).OnClick(func() {
-				resetMcpLogin(st, hub)
-				clearMcpCreateDraft(mui)
-				mui.CreateMode.Set(0)
-				mui.Creating.Set(true)
-			})
-			addBtn.Children(func() {
-				theme.StaticIcon("plus", 13, s.Palette.Text)
-				ui.Text(locales.McpAdd()).Style(s.FontSize(12.5), s.FontWeight(500), s.TextColor(s.Palette.Text))
-			})
+			ui.Spacer()
 			probeBtn := ui.ButtonBase().Key("mcp-probe-all").Label(locales.McpProbeAll()).Tooltip(locales.McpProbeAll()).Disabled(mui.Probing.Get).Style(
-				s.Padding(6, 8),
+				s.Height(24),
+				s.Padding(0, 7),
 				s.Radius(6),
-				s.Gap(5),
+				s.Gap(4),
 				s.Align(s.Center),
-				s.Justify(s.Center),
 				s.Cursor(s.CursorPointer),
-				s.Hover(s.Background(theme.HoverBg)),
 				s.NoShrink(true),
+				s.Hover(s.Background(theme.HoverBg)),
 			).OnClick(func() {
 				probeMcpScope(st, hub, true)
 			})
 			probeBtn.Children(func() {
-				theme.StaticIcon("rotate-cw", 12.5, s.Palette.TextMuted)
+				theme.StaticIconFor(probeBtn, "rotate-cw", 12, s.Palette.TextMuted, s.Palette.Text)
 				ui.Text(func() string {
 					if mui.Probing.Get() {
 						return locales.McpProbing()
@@ -222,8 +162,8 @@ func viewMcpRail(st *State, hub *session.Hub, act Actions) {
 				}
 				filePath := st.Mcp.File
 				openBtn := ui.ButtonBase().Key("mcp-open-file").Label(locales.CommonOpenFile()).Tooltip(filePath).Style(
-					s.Width(26),
-					s.Height(26),
+					s.Width(24),
+					s.Height(24),
 					s.Radius(6),
 					s.Justify(s.Center),
 					s.Align(s.Center),
@@ -234,8 +174,72 @@ func viewMcpRail(st *State, hub *session.Hub, act Actions) {
 					act.OpenPath(filePath)
 				})
 				openBtn.Children(func() {
-					theme.StaticIconFor(openBtn, "file-code", 13.5, s.Palette.TextMuted, s.Palette.Text)
+					theme.StaticIconFor(openBtn, "file-code", 13, s.Palette.TextMuted, s.Palette.Text)
 				})
+			})
+		})
+		ui.ScrollView().Key("mcp-rail-scroll").Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(func() {
+			ui.Column().Style(s.Width(s.Fill), s.Padding(0, 0, 6, 0), s.Gap(2)).Children(func() {
+				ui.Dynamic(func() {
+					st.DataRev.Get()
+					q := strings.ToLower(strings.TrimSpace(mui.Search.Get()))
+					own := filterMcpServers(st.Mcp.Servers, q)
+					inherited := filterMcpServers(st.Mcp.Inherited, q)
+					invalid := filterMcpInvalid(st.Mcp.Invalid, q)
+					totalRaw := len(st.Mcp.Servers) + len(st.Mcp.Inherited) + len(st.Mcp.Invalid)
+					if totalRaw > 0 && len(own)+len(inherited)+len(invalid) == 0 {
+						ui.Text(locales.McpNoMatch(strings.TrimSpace(mui.Search.Get()))).Style(
+							s.FontSize(12),
+							s.TextColor(s.Palette.TextMuted),
+							s.Padding(10, 8),
+						)
+						return
+					}
+					for _, item := range own {
+						viewMcpRailRow(st, hub, item, "own")
+					}
+					if len(inherited) > 0 {
+						mcpRailHeader(locales.McpGroupInherited(), len(inherited))
+						for _, item := range inherited {
+							viewMcpRailRow(st, hub, item, "inherited")
+						}
+					}
+					if len(invalid) > 0 {
+						mcpRailHeader(locales.McpGroupInvalid(), len(invalid))
+						for _, item := range invalid {
+							viewMcpInvalidRailRow(st, hub, item)
+						}
+					}
+				})
+			})
+		})
+		railFooter(func() {
+			addBtn := ui.ButtonBase().Key("mcp-add").Label(locales.McpAdd()).Style(
+				s.Grow(1),
+				s.Height(30),
+				s.Radius(7),
+				s.Gap(5),
+				s.Align(s.Center),
+				s.Justify(s.Center),
+				s.Cursor(s.CursorPointer),
+				s.BorderWidth(1),
+				s.BorderColor(s.Palette.Border),
+				s.Hover(s.Background(theme.HoverBg)),
+				s.Background(func() s.Color {
+					if mui.Creating.Get() {
+						return theme.SelectedBg
+					}
+					return theme.SurfaceCard
+				}),
+			).OnClick(func() {
+				resetMcpLogin(st, hub)
+				clearMcpCreateDraft(mui)
+				mui.CreateMode.Set(0)
+				mui.Creating.Set(true)
+			})
+			addBtn.Children(func() {
+				theme.StaticIcon("plus", 13, s.Palette.Accent)
+				ui.Text(locales.McpAdd()).Style(s.FontSize(12.5), s.FontWeight(500), s.TextColor(s.Palette.Text))
 			})
 		})
 	})
@@ -252,49 +256,57 @@ func mcpNeedsProbe(st *State) bool {
 	return false
 }
 
-func mcpRailHeader(title string, spaced bool) {
-	topPad := float32(4)
-	if spaced {
-		topPad = 10
-	}
-	ui.Text(title).Style(
-		s.FontSize(11.5),
-		s.FontWeight(600),
-		s.TextColor(s.Palette.TextMuted),
-		s.Padding(topPad, 8, 4, 8),
-	)
+func mcpRailHeader(title string, count int) {
+	ui.Row().Style(s.Width(s.Fill), s.Padding(10, 8, 4, 8), s.Gap(4), s.Align(s.Center)).Children(func() {
+		ui.Text(title).Style(s.FontSize(11.5), s.FontWeight(600), s.TextColor(s.Palette.TextMuted))
+		ui.Text(fmt.Sprintf("%d", count)).Style(s.FontSize(11.5), s.TextColor(s.Palette.TextMuted.Alpha(0.7)))
+	})
 }
 
 func viewMcpRailRow(st *State, hub *session.Hub, srv gateway.McpServerItem, kind string) {
 	mui := st.McpUI
+	scope := st.Scope(hub)
 	status := resolveMcpStatus(srv, st.McpProbes[srv.Name])
+	hovered := ui.NewSignal(false)
 	isActive := func() bool {
 		return !mui.Creating.Get() && mui.SelectedKind.Get() == kind && mui.SelectedName.Get() == srv.Name
 	}
-	btn := ui.ButtonBase().Key("mrail:" + kind + ":" + srv.Name).Label(srv.Name).Style(
+	ui.Row().Key("mrail:"+kind+":"+srv.Name).OnHover(hovered.Set).Style(
 		s.Width(s.Fill),
-		s.Padding(7, 8),
+		s.Padding(0, 6, 0, 0),
 		s.Radius(6),
-		s.Cursor(s.CursorPointer),
-		s.Hover(s.Background(theme.HoverBg)),
+		s.Gap(6),
+		s.Align(s.Center),
 		s.Background(func() s.Color {
-			if isActive() {
+			switch {
+			case isActive():
 				return theme.SelectedBg
+			case hovered.Get():
+				return theme.HoverBg
 			}
 			return s.Transparent
 		}),
-	).OnClick(func() {
-		resetMcpLogin(st, hub)
-		mui.Creating.Set(false)
-		mui.ToolSearch.Set("")
-		mui.SelectedName.Set(srv.Name)
-		mui.SelectedKind.Set(kind)
-		if kind == "own" {
-			loadMcpDraft(mui, srv)
-		}
-	})
-	btn.Children(func() {
-		ui.Row().Style(s.Width(s.Fill), s.Gap(7), s.Align(s.Center)).Children(func() {
+	).Children(func() {
+		btn := ui.ButtonBase().Key("mrail-sel:"+kind+":"+srv.Name).Label(srv.Name).Style(
+			s.Grow(1),
+			s.MinWidth(0),
+			s.Padding(8, 0, 8, 8),
+			s.Gap(7),
+			s.Align(s.Center),
+			s.Justify(s.Start),
+			s.Cursor(s.CursorPointer),
+		).OnClick(func() {
+			resetMcpLogin(st, hub)
+			mui.Creating.Set(false)
+			mui.ToolSearch.Set("")
+			mui.ToolFilter.Set(0)
+			mui.SelectedName.Set(srv.Name)
+			mui.SelectedKind.Set(kind)
+			if kind == "own" {
+				loadMcpDraft(mui, srv)
+			}
+		})
+		btn.Children(func() {
 			ui.Box().Style(
 				s.Width(7),
 				s.Height(7),
@@ -308,7 +320,6 @@ func viewMcpRailRow(st *State, hub *session.Hub, srv gateway.McpServerItem, kind
 				s.NoShrink(true),
 			)
 			ui.Text(srv.Name).Style(
-				s.Grow(1),
 				s.MinWidth(0),
 				s.FontSize(13),
 				s.SingleLine(true),
@@ -326,26 +337,29 @@ func viewMcpRailRow(st *State, hub *session.Hub, srv gateway.McpServerItem, kind
 				}),
 			)
 			if srv.Override {
-				ui.Text(locales.McpOverrideBadge()).Style(
-					s.FontSize(10.5),
-					s.TextColor(s.Palette.Accent),
-					s.Background(s.Palette.Accent.Alpha(0.12)),
-					s.Padding(1, 5),
-					s.Radius(4),
-					s.NoShrink(true),
-				)
+				mcpTag(locales.McpOverrideBadge(), s.Palette.Accent, s.Palette.Accent.Alpha(0.12))
 			} else if srv.Transport != "" {
-				ui.Text(srv.Transport).Style(
-					s.FontSize(10.5),
-					s.TextColor(s.Palette.TextMuted),
-					s.Background(s.Palette.SurfaceHover),
-					s.Padding(1, 5),
-					s.Radius(4),
-					s.NoShrink(true),
-				)
+				mcpTag(srv.Transport, s.Palette.TextMuted, s.Palette.SurfaceHover)
 			}
 		})
+		if kind == "own" {
+			en := ui.NewSignal(srv.Enabled)
+			ui.Switch(en, "").Key("mcp-en:" + srv.Name).Label(srv.Name).OnChange(func() {
+				patchMcp(st, hub, scope, map[string]any{"name": srv.Name, "enabled": en.Peek()}, "")
+			})
+		}
 	})
+}
+
+func mcpTag(text string, fg, bg s.Color) {
+	ui.Text(text).Style(
+		s.FontSize(10.5),
+		s.TextColor(fg),
+		s.Background(bg),
+		s.Padding(1, 5),
+		s.Radius(4),
+		s.NoShrink(true),
+	)
 }
 
 func viewMcpInvalidRailRow(st *State, hub *session.Hub, inv gateway.McpInvalidEntry) {
@@ -353,7 +367,7 @@ func viewMcpInvalidRailRow(st *State, hub *session.Hub, inv gateway.McpInvalidEn
 	isActive := func() bool {
 		return !mui.Creating.Get() && mui.SelectedKind.Get() == "invalid" && mui.SelectedName.Get() == inv.Name
 	}
-	btn := ui.ButtonBase().Key("mrail:invalid:" + inv.Name).Label(inv.Name).Style(
+	btn := ui.ButtonBase().Key("mrail:invalid:"+inv.Name).Label(inv.Name).Style(
 		s.Width(s.Fill),
 		s.Padding(7, 8),
 		s.Radius(6),
@@ -407,7 +421,7 @@ func viewMcpEmptyState(st *State, hub *session.Hub) {
 	).Children(func() {
 		theme.StaticIcon("plug", 24, s.Palette.TextMuted)
 		ui.Text(locales.McpEmpty()).Style(s.FontSize(13.5), s.TextColor(s.Palette.TextMuted))
-		ui.PrimaryButton("+ "+locales.McpAdd()).Key("mcp-empty-add").OnClick(func() {
+		ui.PrimaryButton("+ " + locales.McpAdd()).Key("mcp-empty-add").OnClick(func() {
 			resetMcpLogin(st, hub)
 			clearMcpCreateDraft(mui)
 			mui.CreateMode.Set(0)

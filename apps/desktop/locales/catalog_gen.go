@@ -8410,13 +8410,13 @@ func (msgs Messages) McpNoMatch(query string) string {
 	return Catalog.Format(msgs.locale, "mcpNoMatch", map[string]any{"query": query})
 }
 
-// McpAdd says "Add"
+// McpAdd says "Add server"
 // in the language the app shows.
 func McpAdd() string {
 	return i18n.Say(func(l string) string { return In(l).McpAdd() })
 }
 
-// McpAdd says "Add"
+// McpAdd says "Add server"
 // in the language of msgs.
 func (msgs Messages) McpAdd() string {
 	return Catalog.Format(msgs.locale, "mcpAdd", nil)
@@ -9032,6 +9032,78 @@ func McpRemoveOverride() string {
 // in the language of msgs.
 func (msgs Messages) McpRemoveOverride() string {
 	return Catalog.Format(msgs.locale, "mcpRemoveOverride", nil)
+}
+
+// McpToolsFilterAll says "All"
+// in the language the app shows.
+func McpToolsFilterAll() string {
+	return i18n.Say(func(l string) string { return In(l).McpToolsFilterAll() })
+}
+
+// McpToolsFilterAll says "All"
+// in the language of msgs.
+func (msgs Messages) McpToolsFilterAll() string {
+	return Catalog.Format(msgs.locale, "mcpToolsFilterAll", nil)
+}
+
+// McpToolsFilterOverridden says "Overridden {count}"
+// in the language the app shows.
+func McpToolsFilterOverridden(count string) string {
+	return i18n.Say(func(l string) string { return In(l).McpToolsFilterOverridden(count) })
+}
+
+// McpToolsFilterOverridden says "Overridden {count}"
+// in the language of msgs.
+func (msgs Messages) McpToolsFilterOverridden(count string) string {
+	return Catalog.Format(msgs.locale, "mcpToolsFilterOverridden", map[string]any{"count": count})
+}
+
+// McpDangerTitle says "Account and danger zone"
+// in the language the app shows.
+func McpDangerTitle() string {
+	return i18n.Say(func(l string) string { return In(l).McpDangerTitle() })
+}
+
+// McpDangerTitle says "Account and danger zone"
+// in the language of msgs.
+func (msgs Messages) McpDangerTitle() string {
+	return Catalog.Format(msgs.locale, "mcpDangerTitle", nil)
+}
+
+// McpLogoutDesc says "Clears the saved OAuth credentials; the next connection asks to authorize again"
+// in the language the app shows.
+func McpLogoutDesc() string {
+	return i18n.Say(func(l string) string { return In(l).McpLogoutDesc() })
+}
+
+// McpLogoutDesc says "Clears the saved OAuth credentials; the next connection asks to authorize again"
+// in the language of msgs.
+func (msgs Messages) McpLogoutDesc() string {
+	return Catalog.Format(msgs.locale, "mcpLogoutDesc", nil)
+}
+
+// McpDeleteDesc says "Removes this server and its tool overrides from the current scope"
+// in the language the app shows.
+func McpDeleteDesc() string {
+	return i18n.Say(func(l string) string { return In(l).McpDeleteDesc() })
+}
+
+// McpDeleteDesc says "Removes this server and its tool overrides from the current scope"
+// in the language of msgs.
+func (msgs Messages) McpDeleteDesc() string {
+	return Catalog.Format(msgs.locale, "mcpDeleteDesc", nil)
+}
+
+// McpRemoveOverrideDesc says "Removes this project override and inherits the global config again"
+// in the language the app shows.
+func McpRemoveOverrideDesc() string {
+	return i18n.Say(func(l string) string { return In(l).McpRemoveOverrideDesc() })
+}
+
+// McpRemoveOverrideDesc says "Removes this project override and inherits the global config again"
+// in the language of msgs.
+func (msgs Messages) McpRemoveOverrideDesc() string {
+	return Catalog.Format(msgs.locale, "mcpRemoveOverrideDesc", nil)
 }
 
 // McpDeleteTitle says "Delete {name}?"

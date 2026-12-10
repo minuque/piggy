@@ -397,12 +397,24 @@ func labSettings() map[string]any {
 		"/api/v1/platform/keybindings": labKeybindings(),
 		"/api/v1/platform/pi-settings": gateway.PiSettingsPayload{File: `C:\Users\lab\.pi\settings.json`, SteeringMode: "one-at-a-time", FollowUpMode: "one-at-a-time", Transport: "sse"},
 		"/api/v1/platform/mcp": gateway.McpScopePayload{
-			File:      `C:\Users\lab\.pi\mcp.json`,
-			Servers:   []gateway.McpServerItem{{Name: "github", Transport: "stdio", Enabled: true, Exposure: "direct"}, {Name: "linear", Transport: "http", Enabled: false, Exposure: "proxy"}},
+			File: `C:\Users\lab\.pi\mcp.json`,
+			Servers: []gateway.McpServerItem{
+				{Name: "github", Transport: "stdio", Enabled: true, Exposure: "codemode", Config: map[string]any{
+					"command":      "npx",
+					"args":         []any{"-y", "@modelcontextprotocol/server-github"},
+					"toolExposure": map[string]any{"github__search_code": "deferred"},
+				}},
+				{Name: "linear", Transport: "http", Enabled: false, Exposure: "deferred", Config: map[string]any{"url": "https://mcp.linear.app/mcp"}},
+			},
 			Inherited: []gateway.McpServerItem{{Name: "filesystem", Transport: "stdio", Enabled: true, Exposure: "direct"}},
 		},
 		"/api/v1/platform/mcp/probes": map[string]any{"probes": map[string]any{
-			"github":     map[string]any{"status": "ok", "tools": []map[string]string{{"name": "list_issues"}, {"name": "create_pr"}}},
+			"github": map[string]any{"status": "ok", "tools": []map[string]string{
+				{"name": "github__list_issues", "description": "List issues in a repository with optional state and label filters."},
+				{"name": "github__create_pull_request", "description": "Create a new pull request in a GitHub repository."},
+				{"name": "github__get_file_contents", "description": "Get the contents of a file or directory from a GitHub repository."},
+				{"name": "github__search_code", "description": "Search for code across GitHub repositories."},
+			}},
 			"linear":     map[string]any{"status": "disabled"},
 			"filesystem": map[string]any{"status": "error", "error": "spawn npx ENOENT"},
 		}},
