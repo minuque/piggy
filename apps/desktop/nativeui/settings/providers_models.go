@@ -457,12 +457,12 @@ func viewModelParamsForm(ts *theme.ThemeState, st *State, hub *session.Hub, prov
 							ui.TextInput(rowKV.Key).Placeholder(locales.ProviderParamKey()).Style(s.Grow(1), s.MinWidth(0), s.Font(ts.MonoFont), s.FontSize(12.5))
 							ui.TextInput(rowKV.Value).Placeholder(locales.ProviderParamValue()).Style(s.Width(140), s.Font(ts.MonoFont), s.FontSize(12.5))
 							rm := ui.ButtonBase().Label(locales.ProviderRemoveParam()).Tooltip(locales.ProviderRemoveParam()).Style(
-								s.Width(28), s.Height(28), s.Radius(6), s.Justify(s.Center), s.Align(s.Center), s.Cursor(s.CursorPointer), s.Hover(s.Background(theme.DangerSubtle)),
+								s.Width(28), s.Height(28), s.Radius(6), s.Justify(s.Center), s.Align(s.Center), s.Cursor(s.CursorPointer), s.Hover(s.Background(theme.DangerSolid)),
 							).OnClick(func() {
 								d.Sampling = slices.Delete(d.Sampling, idx, idx+1)
 								pui.bumpParams()
 							})
-							rm.Children(func() { theme.StaticIconFor(rm, "trash-2", 13.5, s.Palette.TextMuted, theme.DangerSolid) })
+							rm.Children(func() { theme.DangerGlyphFor(rm, "trash", 14) })
 						})
 					}
 				})

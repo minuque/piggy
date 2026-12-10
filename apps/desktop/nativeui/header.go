@@ -387,7 +387,7 @@ func (w *Workbench) viewBanners() {
 }
 
 func (w *Workbench) viewCloseConfirm() {
-	ui.AlertDialog(
+	theme.DangerConfirm(
 		w.closeConfirmOpen,
 		locales.QuitTitle(),
 		func() string {
@@ -396,19 +396,16 @@ func (w *Workbench) viewCloseConfirm() {
 			}
 			return locales.QuitMessage()
 		},
-		ui.AlertButton{Label: locales.CommonCancel()},
-		ui.AlertButton{
-			Label:       locales.CommonClose(),
-			Destructive: true,
-			OnClick: func() {
-				if w.forceClose != nil {
-					w.forceClose()
-					return
-				}
-				if w.win != nil {
-					w.win.Close()
-				}
-			},
+		locales.CommonCancel(), nil,
+		locales.CommonClose(),
+		func() {
+			if w.forceClose != nil {
+				w.forceClose()
+				return
+			}
+			if w.win != nil {
+				w.win.Close()
+			}
 		},
 	)
 }

@@ -157,7 +157,7 @@ func viewGroupHeader(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 					}
 					if row.EmptyWorkspace {
 						m.Separator()
-						m.Item(locales.SidebarRemoveFolder()).Icon(theme.MenuIcon("folder-minus")).Danger().OnClick(func() {
+						theme.DangerItem(m, locales.SidebarRemoveFolder(), "folder-minus", func() {
 							st.RemoveWorkspace(row.Cwd, hub)
 						})
 					}

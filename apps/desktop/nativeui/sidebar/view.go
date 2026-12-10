@@ -165,8 +165,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 			).Children(func() {
 				ui.Text(locales.SidebarConfirmDelete()).Style(style.FontSize(12), style.TextColor(theme.DangerSolid), style.Grow(1))
 				ui.Button(locales.CommonDelete()).Key("confirm-delete").Style(
-					style.Background(theme.DangerSolid),
-					style.TextColor(style.Palette.AccentText),
+					theme.DangerButtonStyle(),
 					style.Padding(2, 8),
 					style.FontSize(11.5),
 				).OnClick(func() {

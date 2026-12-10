@@ -26,6 +26,14 @@ var (
 	TooltipShadow = s.LightDark(s.RGBA(0, 0, 0, 0.08), s.RGBA(0, 0, 0, 0.30))
 )
 
+func DangerButtonStyle() s.Attr {
+	return s.Of(
+		s.Background(DangerSolid),
+		s.BorderColor(DangerSolid),
+		s.TextColor(s.Palette.AccentText),
+	)
+}
+
 func tooltipStyle(fontSize float32) s.Attr {
 	return s.Of(
 		s.Padding(5, 10),

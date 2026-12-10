@@ -274,7 +274,7 @@ func viewProviderRailRow(st *State, hub *session.Hub, prov gateway.ProviderItem)
 
 func viewProviderConfirms(st *State, hub *session.Hub) {
 	pui := st.ProvidersUI
-	ui.AlertDialog(
+	theme.DangerConfirm(
 		pui.LogoutConfirm,
 		func() string {
 			p := findProviderByID(st.Providers, pui.SelectedID.Get())
@@ -285,21 +285,18 @@ func viewProviderConfirms(st *State, hub *session.Hub) {
 			return locales.ProviderLogoutTitle(name)
 		},
 		locales.ProviderLogoutBody(),
-		ui.AlertButton{Label: locales.CommonCancel()},
-		ui.AlertButton{
-			Label:       locales.ProviderLogout(),
-			Destructive: true,
-			OnClick: func() {
-				pid := pui.SelectedID.Peek()
-				name := pid
-				if p := findProviderByID(st.Providers, pid); p != nil {
-					name = p.Name
-				}
-				logoutProvider(st, hub, pid, name)
-			},
+		locales.CommonCancel(), nil,
+		locales.ProviderLogout(),
+		func() {
+			pid := pui.SelectedID.Peek()
+			name := pid
+			if p := findProviderByID(st.Providers, pid); p != nil {
+				name = p.Name
+			}
+			logoutProvider(st, hub, pid, name)
 		},
 	)
-	ui.AlertDialog(
+	theme.DangerConfirm(
 		pui.DeleteConfirm,
 		func() string {
 			name := pui.EditingID.Get()
@@ -313,15 +310,12 @@ func viewProviderConfirms(st *State, hub *session.Hub) {
 			return locales.ProviderDeleteTitle(name)
 		},
 		locales.ProviderDeleteBody(),
-		ui.AlertButton{Label: locales.CommonCancel()},
-		ui.AlertButton{
-			Label:       locales.ProviderDelete(),
-			Destructive: true,
-			OnClick: func() {
-				if pui.CustomDraft != nil && pui.CustomDraft.EditID != "" {
-					deleteCustomProvider(st, hub, pui.CustomDraft.EditID)
-				}
-			},
+		locales.CommonCancel(), nil,
+		locales.ProviderDelete(),
+		func() {
+			if pui.CustomDraft != nil && pui.CustomDraft.EditID != "" {
+				deleteCustomProvider(st, hub, pui.CustomDraft.EditID)
+			}
 		},
 	)
 }

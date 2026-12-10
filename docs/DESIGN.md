@@ -12,7 +12,7 @@
 
 ## 规则
 
-1. **一页一个强调色。** 强调色只给主操作、焦点与选中态；进行中走青色；危险操作走实心红；静态容器不铺强调色。
+1. **一页一个强调色。** 强调色只给主操作、焦点与选中态；进行中走青色；危险操作走实心红；静态容器不铺强调色。危险三态统一：页面按钮红底白字（`theme.DangerButtonStyle()`），菜单危险项静止红字、高亮红底白字（`theme.DangerItem`），小垃圾桶图标按钮悬停红底白图标；确认框走 `theme.DangerConfirm`（焦点落取消，危险按钮红底白字），不用 mygo `AlertDialog` 的 destructive 红字。
 2. **默认扁平，边框优先。** 侧栏、输入卡、问答板、工具行和设置卡只用 1px 细边框与轻微底色差分层，不给静止卡片堆阴影或装饰光晕。
 3. **不卡片套卡片。** 分组用标题和细分隔线；长列表一律走虚拟化 `ui.List`。
 4. **复用 `mygo/ui` 原生原语。** 优先使用 `ui.List`、`ui/markdown`、`ui/editor`（含 `DiffView`）、`ui.TextArea`、`ui.Select`、`ui.Switch`、`ui.Popover` 和 `ContextMenu`，不自绘重复控件。

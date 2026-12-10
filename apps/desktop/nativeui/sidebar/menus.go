@@ -12,7 +12,7 @@ func attachSessionContextMenu(el ui.Element, st *State, hub *session.Hub, act Ac
 	el.ContextMenu(func(m *ui.Menu) {
 		theme.StyleMenu(m)
 		if item.Draft {
-			m.Item(locales.SidebarDiscardDraft()).Icon(theme.MenuIcon("trash-2")).Danger().OnClick(func() {
+			theme.DangerItem(m, locales.SidebarDiscardDraft(), "trash", func() {
 				hub.DiscardDraft(s.ID)
 			})
 			return
@@ -41,7 +41,7 @@ func attachSessionContextMenu(el ui.Element, st *State, hub *session.Hub, act Ac
 			})
 		}
 		m.Separator()
-		m.Item(locales.SidebarDeleteSession()).Icon(theme.MenuIcon("trash-2")).Danger().OnClick(func() {
+		theme.DangerItem(m, locales.SidebarDeleteSession(), "trash", func() {
 			st.PendingDeleteID.Set(s.ID)
 		})
 	})

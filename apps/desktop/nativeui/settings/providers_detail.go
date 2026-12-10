@@ -131,12 +131,12 @@ func viewProviderActions(st *State, hub *session.Hub, prov gateway.ProviderItem)
 					m.Separator()
 				}
 				if canLogout {
-					m.Item(locales.ProviderLogout()).Icon(theme.MenuIcon("log-out")).Danger().Disabled(loginRunning).OnClick(func() {
+					theme.DangerItem(m, locales.ProviderLogout(), "log-out", func() {
 						pui.LogoutConfirm.Set(true)
-					})
+					}).Disabled(loginRunning)
 				}
 				if prov.Kind == "custom" {
-					m.Item(locales.ProviderDelete()).Icon(theme.MenuIcon("trash-2")).Danger().OnClick(func() {
+					theme.DangerItem(m, locales.ProviderDelete(), "trash", func() {
 						pui.CustomDraft = newCustomDraft(&prov)
 						pui.DeleteConfirm.Set(true)
 					})

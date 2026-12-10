@@ -229,7 +229,7 @@ func viewArchivedShelfRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 			})
 		}
 		m.Separator()
-		m.Item(locales.SidebarDeleteSession()).Icon(theme.MenuIcon("trash-2")).Danger().OnClick(func() {
+		theme.DangerItem(m, locales.SidebarDeleteSession(), "trash", func() {
 			st.PendingDeleteID.Set(s.ID)
 		})
 	})

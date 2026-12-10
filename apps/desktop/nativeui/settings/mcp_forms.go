@@ -81,9 +81,8 @@ func viewMcpConfigTab(ts *theme.ThemeState, st *State, hub *session.Hub, srv gat
 				ui.Box().Style(s.Width(s.Fill), s.Padding(0, 18)).Children(func() { ui.Divider() })
 			}
 			row("mcp-del-row:"+srv.Name, delLabel, delDesc, func() {
-				ui.Button(delLabel).Key("mcp-del:"+srv.Name).Style(
-					s.TextColor(theme.DangerSolid),
-					s.BorderColor(theme.DangerSolid.Alpha(0.45)),
+				ui.Button(delLabel).Key("mcp-del:" + srv.Name).Style(
+					theme.DangerButtonStyle(),
 				).OnClick(func() {
 					mui.DeleteTarget.Set(srv.Name)
 					mui.DeleteConfirm.Set(true)
@@ -269,17 +268,14 @@ func viewMcpInvalid(ts *theme.ThemeState, st *State, act Actions, inv gateway.Mc
 
 func viewMcpDeleteConfirm(st *State, hub *session.Hub) {
 	mui := st.McpUI
-	ui.AlertDialog(
+	theme.DangerConfirm(
 		mui.DeleteConfirm,
 		func() string { return locales.McpDeleteTitle(mui.DeleteTarget.Get()) },
 		func() string { return locales.McpDeleteBody(mui.DeleteTarget.Get(), st.Mcp.File) },
-		ui.AlertButton{Label: locales.CommonCancel()},
-		ui.AlertButton{
-			Label:       locales.CommonDelete(),
-			Destructive: true,
-			OnClick: func() {
-				deleteMcpServer(st, hub, mui.DeleteTarget.Peek())
-			},
+		locales.CommonCancel(), nil,
+		locales.CommonDelete(),
+		func() {
+			deleteMcpServer(st, hub, mui.DeleteTarget.Peek())
 		},
 	)
 }

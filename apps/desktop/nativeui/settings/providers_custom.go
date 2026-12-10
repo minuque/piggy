@@ -132,8 +132,7 @@ func viewCustomProviderForm(st *State, hub *session.Hub) {
 			ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
 				if isEdit {
 					ui.Button(locales.ProviderDelete()).Key("cp-delete").Style(
-						s.TextColor(theme.DangerSolid),
-						s.BorderColor(theme.DangerSolid.Alpha(0.45)),
+						theme.DangerButtonStyle(),
 					).OnClick(func() {
 						pui.DeleteConfirm.Set(true)
 					})
@@ -201,12 +200,12 @@ func viewCustomProviderAdvanced(st *State, d *CustomProviderDraft) {
 					ui.TextInput(rowHdr.Key).Placeholder(locales.ProviderHeaderKey()).Style(s.Grow(1), s.MinWidth(0))
 					ui.TextInput(rowHdr.Value).Placeholder(locales.ProviderHeaderValue()).Style(s.Grow(1), s.MinWidth(0))
 					rm := ui.ButtonBase().Label(locales.ProviderRemoveParam()).Style(
-						s.Width(26), s.Height(26), s.Radius(6), s.Justify(s.Center), s.Align(s.Center), s.Cursor(s.CursorPointer), s.Hover(s.Background(theme.DangerSubtle)),
+						s.Width(26), s.Height(26), s.Radius(6), s.Justify(s.Center), s.Align(s.Center), s.Cursor(s.CursorPointer), s.Hover(s.Background(theme.DangerSolid)),
 					).OnClick(func() {
 						d.Headers = slices.Delete(d.Headers, idx, idx+1)
 						pui.bumpCustom()
 					})
-					rm.Children(func() { theme.StaticIconFor(rm, "trash-2", 13.5, s.Palette.TextMuted, theme.DangerSolid) })
+					rm.Children(func() { theme.DangerGlyphFor(rm, "trash", 14) })
 				})
 			}
 		})
@@ -246,12 +245,12 @@ func viewCustomModelCard(st *State, d *CustomProviderDraft, idx int) {
 				}).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
 			})
 			rm := ui.ButtonBase().Key(fmt.Sprintf("cp-rm-model:%d", idx)).Label(locales.ProviderRemoveModel()).Tooltip(locales.ProviderRemoveModel()).Style(
-				s.Width(26), s.Height(26), s.Radius(6), s.Justify(s.Center), s.Align(s.Center), s.Cursor(s.CursorPointer), s.Hover(s.Background(theme.DangerSubtle)),
+				s.Width(26), s.Height(26), s.Radius(6), s.Justify(s.Center), s.Align(s.Center), s.Cursor(s.CursorPointer), s.Hover(s.Background(theme.DangerSolid)),
 			).OnClick(func() {
 				d.Models = slices.Delete(d.Models, idx, idx+1)
 				pui.bumpCustom()
 			})
-			rm.Children(func() { theme.StaticIconFor(rm, "trash-2", 13.5, s.Palette.TextMuted, theme.DangerSolid) })
+			rm.Children(func() { theme.DangerGlyphFor(rm, "trash", 14) })
 			chev := ui.ButtonBase().Label(locales.ProviderExpandModel()).Style(
 				s.Width(24), s.Height(24), s.Radius(6), s.Justify(s.Center), s.Align(s.Center), s.Cursor(s.CursorPointer), s.Hover(s.Background(theme.HoverBg)),
 			).OnClick(func() {

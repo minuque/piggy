@@ -161,12 +161,12 @@ func viewProjectDirectoryList(st *State, hub *session.Hub, act Actions) {
 							s.Align(s.Center),
 							s.Cursor(s.CursorPointer),
 							s.NoShrink(true),
-							s.Hover(s.Background(theme.DangerSubtle)),
+							s.Hover(s.Background(theme.DangerSolid)),
 						).OnClick(func() {
 							st.RequestDeleteProject(p.Cwd)
 						})
 						delBtn.Children(func() {
-							theme.StaticIconFor(delBtn, "trash-2", 13.5, s.Palette.TextMuted, theme.DangerSolid)
+							theme.DangerGlyphFor(delBtn, "trash", 14)
 						})
 					})
 				}
@@ -276,9 +276,7 @@ func viewProjectDetail(st *State, hub *session.Hub, act Actions, cwd string) {
 			func() {
 				row("row-proj-delete", locales.ProjectDelete(), locales.ProjectDeleteDesc(), func() {
 					ui.Button(locales.ProjectDeleteAction()).Key("proj-detail-delete").Style(
-						s.Background(theme.DangerSolid),
-						s.TextColor(s.Palette.AccentText),
-						s.BorderColor(theme.DangerSolid),
+						theme.DangerButtonStyle(),
 					).OnClick(func() {
 						st.RequestDeleteProject(cwd)
 					})
@@ -289,7 +287,7 @@ func viewProjectDetail(st *State, hub *session.Hub, act Actions, cwd string) {
 }
 
 func viewProjectDeleteConfirm(st *State, hub *session.Hub, act Actions) {
-	ui.AlertDialog(
+	theme.DangerConfirm(
 		st.DeleteConfirmOpen,
 		func() string {
 			return locales.ProjectDeleteConfirmTitle(session.ProjectName(st.PendingDeleteProject.Get()))
@@ -304,22 +302,16 @@ func viewProjectDeleteConfirm(st *State, hub *session.Hub, act Actions) {
 			}
 			return locales.ProjectDeleteConfirmEmpty(name)
 		},
-		ui.AlertButton{
-			Label: locales.CommonCancel(),
-			OnClick: func() {
-				st.PendingDeleteProject.Set("")
-			},
+		locales.CommonCancel(), func() {
+			st.PendingDeleteProject.Set("")
 		},
-		ui.AlertButton{
-			Label:       locales.ProjectDeleteAction(),
-			Destructive: true,
-			OnClick: func() {
-				cwd := st.PendingDeleteProject.Peek()
-				st.PendingDeleteProject.Set("")
-				if cwd != "" && act.DeleteProject != nil {
-					act.DeleteProject(cwd)
-				}
-			},
+		locales.ProjectDeleteAction(),
+		func() {
+			cwd := st.PendingDeleteProject.Peek()
+			st.PendingDeleteProject.Set("")
+			if cwd != "" && act.DeleteProject != nil {
+				act.DeleteProject(cwd)
+			}
 		},
 	)
 }
