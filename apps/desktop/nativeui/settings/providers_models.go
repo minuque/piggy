@@ -276,7 +276,7 @@ func viewProviderModelRow(ts *theme.ThemeState, st *State, hub *session.Hub, pro
 				if testing {
 					col = theme.Cyan
 				}
-				theme.StaticIcon("zap", 14, col)
+				theme.GlyphFor(testBtn, "link", 14, col)
 			})
 			en := ui.NewSignal(model.Enabled)
 			ui.Switch(en, "").Key("men:" + prov.ID + ":" + model.ID).Label(locales.ProviderModelEnabled(title)).OnChange(func() {
