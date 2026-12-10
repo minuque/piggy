@@ -258,6 +258,7 @@ func viewThoughtQuote(ts *theme.ThemeState, text string) {
 			style.FontSize(ts.CodeSize),
 			style.TextColor(style.Palette.TextMuted),
 			style.Grow(1),
+			style.MinWidth(0),
 		)
 	})
 }

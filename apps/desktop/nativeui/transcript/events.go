@@ -252,6 +252,7 @@ func viewEventRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSl
 							style.FontSize(12.5),
 							style.TextColor(bodyCol),
 							style.Grow(1),
+							style.MinWidth(0),
 						)
 						if isDanger {
 							theme.SmallCopyIconButton(func() {
@@ -336,6 +337,7 @@ func viewNoticeText(ts *theme.ThemeState, key, body string) {
 			style.FontSize(ts.CodeSize),
 			style.TextColor(style.Palette.TextMuted),
 			style.Grow(1),
+			style.MinWidth(0),
 		)
 		theme.SmallCopyIconButton(func() {
 			mygo.Clipboard.WriteText(body)
@@ -429,7 +431,7 @@ func viewAskRecordRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 					line := item
 					if len(line.Others) == 0 {
 						ui.Row().Style(style.Width(style.Fill), style.Gap(8), style.Align(style.Center)).Children(func() {
-							ui.Text(line.Question).Style(style.FontSize(12.5), style.TextColor(style.Palette.TextMuted), style.Grow(1))
+							ui.Text(line.Question).Style(style.FontSize(12.5), style.TextColor(style.Palette.TextMuted), style.Grow(1), style.MinWidth(0))
 							ui.Text(line.Chosen).Style(style.FontSize(12.5), style.FontWeight(600), style.TextColor(style.Palette.Text))
 						})
 						continue
@@ -451,7 +453,7 @@ func viewAskRecordRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 							setExpanded(hub, key, open.Peek())
 						})
 					tr.Children(func() {
-						ui.Text(line.Question).Style(style.FontSize(12.5), style.TextColor(style.Palette.TextMuted), style.Grow(1))
+						ui.Text(line.Question).Style(style.FontSize(12.5), style.TextColor(style.Palette.TextMuted), style.Grow(1), style.MinWidth(0))
 						ui.Text(line.Chosen).Style(style.FontSize(12.5), style.FontWeight(600), style.TextColor(style.Palette.Text), style.NoShrink(true))
 						viewDisclosureChevron(tr, open, 14)
 					})
