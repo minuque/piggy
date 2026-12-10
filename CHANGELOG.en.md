@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.2.7
+
+### Added
+
+- Files and Git are now peer views taking over the main area, switchable from the top bar or with Ctrl/Cmd+1/2/3
+- The file tree marks Git-ignored entries and can create files and folders, opening a new file right away
+- The Git commit history area can be dragged taller, folds with animation, and its height along with the file tree width is remembered
+- One notification stack in the top-right corner, now also reaching system desktop notifications; settings fill the gaps in notifications and extension scopes
+- File and Git trees use disclosure arrows with solid folder icons, follow the interface font size, and gain tree lines and expand animation
+- Providers and models settings are rebuilt with vendor and model icons filled in; MCP settings become a full workbench, and a model can be made the default in one step
+
+### Improved
+
+- Fixed duplicate user messages and queued edits leaking across sessions when sessions run in parallel
+- Assistant footers appear only on the last message of a turn, a finished thinking block reads as thought, and an expanded tool summary highlights like a tool row
+- The generating mark is gone from the top bar; session card status text and icons follow the interface font size, and the sidebar run timer no longer wraps during its width transition
+- Git change cards expand with animation instead of rebuilding as a whole, and card actions are icon buttons; the More menus in the Git and Files views become flat icon buttons, with new-file and collapse folded into the file tree's More menu
+- File reader headers use icon buttons throughout
+- The selected-model check moves left of the favorite star, which turns yellow; OpenCode Go models are no longer mislabeled with the Anthropic icon
+- Model tests use the link-2 icon, and settings search inputs are tightened
+
 ## 0.2.6
 
 ### Added
