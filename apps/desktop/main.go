@@ -272,6 +272,7 @@ func toAppUpdateInfo(st UpdateState) nativeui.AppUpdateInfo {
 	return nativeui.AppUpdateInfo{
 		Supported:   st.Supported,
 		Auto:        st.Auto,
+		ManualCheck: st.ManualCheck,
 		Phase:       st.Phase,
 		Failure:     st.Failure,
 		Version:     st.Version,

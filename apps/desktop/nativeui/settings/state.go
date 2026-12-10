@@ -17,6 +17,7 @@ import (
 type AppUpdateInfo struct {
 	Supported   bool
 	Auto        bool
+	ManualCheck bool
 	Phase       string
 	Failure     string
 	Version     string

@@ -119,7 +119,7 @@ func (w *Workbench) syncUpdateToast(prev, next AppUpdateInfo) {
 		})
 	case "latest":
 		w.closeToast(appUpdateToastID)
-		if prev.Phase == "checking" {
+		if prev.Phase == "checking" && next.ManualCheck {
 			w.showToast(ui.Toast{
 				ID:    "app-update-latest",
 				Type:  "success",

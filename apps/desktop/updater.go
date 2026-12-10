@@ -20,6 +20,7 @@ type UpdateState struct {
 	Latest      string  `json:"latest,omitempty"`
 	Progress    float64 `json:"progress"`
 	CheckedAt   int64   `json:"checkedAt,omitempty"`
+	ManualCheck bool    `json:"-"`
 	UpdatedFrom string  `json:"updatedFrom,omitempty"`
 	Notes       string  `json:"notes,omitempty"`
 }
@@ -111,7 +112,7 @@ func (u *UpdaterController) AutoUpdate(ctx context.Context) {
 	if !u.State().Auto {
 		return
 	}
-	u.Check(ctx)
+	u.check(ctx, false)
 	if u.State().Phase == "available" {
 		u.Download(ctx)
 	}
@@ -132,12 +133,17 @@ func (u *UpdaterController) SetAuto(auto bool) {
 }
 
 func (u *UpdaterController) Check(ctx context.Context) {
+	u.check(ctx, true)
+}
+
+func (u *UpdaterController) check(ctx context.Context, manual bool) {
 	u.mu.Lock()
 	if !u.state.Supported || u.state.Phase == "checking" || u.state.Phase == "downloading" {
 		u.mu.Unlock()
 		return
 	}
 	u.state.Phase = "checking"
+	u.state.ManualCheck = manual
 	u.state.Failure = ""
 	u.emitLocked()
 	u.mu.Unlock()
@@ -175,6 +181,7 @@ func (u *UpdaterController) Download(ctx context.Context) {
 		return
 	}
 	u.state.Phase = "downloading"
+	u.state.ManualCheck = false
 	u.state.Failure = ""
 	u.state.Progress = 0
 	u.emitLocked()
