@@ -7,6 +7,7 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/resources"
 )
 
 func (w *Workbench) showToast(t ui.Toast) {
@@ -113,6 +114,7 @@ func (w *Workbench) sendDesktopNotification(sessionID, title, body string) {
 	opts := mygo.NotificationOptions{
 		Title: title,
 		Body:  body,
+		Image: resources.IconPNG,
 	}
 	if sessionID != "" {
 		opts.ID = "sess:" + sessionID
