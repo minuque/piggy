@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.3.0
+
+### Added
+
+- The built-in terminal moves into the main area and switches as a peer of chat, files, Git and the browser; session rows hang terminals, browsers, sub agents and forks, each closable on hover
+- The built-in browser opens in the main area, stays in the background by default and hands control back and forth on demand
+- The top bar becomes a view segmented control, with Ctrl/Cmd + number to jump between views and tabs that wrap around
+- Queued messages: what you send while a turn is still running waits in a bubble at the end of the chat, and Ctrl+Enter steers the first one right away
+- Settings gains a Shortcuts page that syncs both ways with pi's keybindings.json
+- A new built-in extension renames sessions automatically, and the extension settings page is rebuilt around it, with a way back from details
+- The Models and MCP settings pages are rearranged, and the default model reuses the picker from the chat
+- Destructive actions share a red-on-white style, and menus plus small icon buttons get animated icons
+- New chat lines fade in from below, views slide in by direction, and backfilled history plays no animation
+
+### Improved
+
+- Opening the app lands on an empty session; retry and compaction phases show a stop button
+- A background command that succeeds only records a notification; only a failure wakes the model
+- The queued message row is trimmed to icon buttons, and the steer button becomes an up arrow
+- Sidebar child tree lines and hover ghosts are fixed, selection follows the main area, and clicking a session returns to the chat
+- Settings refresh silently after saving instead of jumping back to the top
+- Extension details now have back and open icons, with end-to-end coverage
+- The automatic startup check no longer reports that you are already up to date
+
 ## 0.2.9
 
 ### Added
