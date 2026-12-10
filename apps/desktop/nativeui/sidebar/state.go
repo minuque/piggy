@@ -46,6 +46,7 @@ type State struct {
 	Folded            []string
 	Unfolded          []string
 	ChildrenOf        func(sessionID string) []Child
+	CurrentChild      func() string
 	Workspaces        []string
 	ExpandedFolders   map[string]bool
 	ScopeFilter       map[string]bool
@@ -71,6 +72,7 @@ type State struct {
 	SelectedKey       *ui.Signal[string]
 	ActiveID          *ui.Signal[string]
 	ActiveSel         *ui.Selector[string]
+	SelectedSel       *ui.Selector[string]
 	RowsSig           *ui.Signal[[]RowItem]
 	WorkingSig        *ui.Signal[[]RowItem]
 	SettledSig        *ui.Signal[[]gateway.SessionMetadata]
@@ -92,6 +94,7 @@ type State struct {
 
 func NewState() *State {
 	activeID := ui.NewSignal("")
+	selectedKey := ui.NewSignal("")
 	st := &State{
 		Open:              ui.NewSignal(true),
 		Width:             ui.NewSignal(DefaultWidth),
@@ -118,7 +121,8 @@ func NewState() *State {
 		ProfileMenuOpen:   ui.NewSignal(false),
 		RenamingSessionID: ui.NewSignal(""),
 		RenameDraft:       ui.NewSignal(""),
-		SelectedKey:       ui.NewSignal(""),
+		SelectedKey:       selectedKey,
+		SelectedSel:       ui.NewSelector(selectedKey),
 		ActiveID:          activeID,
 		ActiveSel:         ui.NewSelector(activeID),
 		RowsSig:           ui.NewSignalFunc([]RowItem(nil), nil),
@@ -412,7 +416,24 @@ func (s *State) SyncStatus(hub *session.Hub) {
 	s.ModeSig.Set(hub.Prefs.SidebarMode)
 	s.WorkingEnabledSig.Set(hub.Prefs.SidebarWorkingShelf)
 	s.ActiveID.Set(hub.ActiveSessionID)
-	s.SelectedKey.Set(hub.ActiveSessionID)
+	s.SyncSelection(hub)
+}
+
+func (s *State) SyncSelection(hub *session.Hub) {
+	s.SelectedKey.Set(s.selectionKey(hub))
+}
+
+func (s *State) selectionKey(hub *session.Hub) string {
+	if s.CurrentChild != nil {
+		if k := s.CurrentChild(); k != "" {
+			for _, r := range s.Rows {
+				if r.Kind == "child" && r.Key() == k {
+					return k
+				}
+			}
+		}
+	}
+	return hub.ActiveSessionID
 }
 
 func (s *State) BumpIcons() {

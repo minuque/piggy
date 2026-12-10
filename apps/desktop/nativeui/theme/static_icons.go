@@ -106,6 +106,18 @@ func StaticIcon(name string, size float32, col style.Color) ui.Element {
 	})
 }
 
+func StaticIconFunc(name string, size float32, col func() style.Color) ui.Element {
+	svg := lookupStaticIcon(name)
+	box := ui.Box().Style(style.Width(size), style.Height(size), style.NoShrink(true))
+	ui.Effect(func() {
+		col()
+		box.Repaint()
+	})
+	return box.Draw(func(p *ui.Painter, r ui.Rect) {
+		p.Icon(svg, r, col())
+	})
+}
+
 func StaticIconFor(trigger ui.Element, name string, size float32, col, hover style.Color) ui.Element {
 	svg := lookupStaticIcon(name)
 	box := ui.Box().Style(style.Width(size), style.Height(size), style.NoShrink(true))

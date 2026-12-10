@@ -449,6 +449,9 @@ func (w *Workbench) viewFrame() {
 	ui.Watch(w.sessionChildrenKey, func(_, _ string) {
 		sb.Rebuild(w.hub)
 	})
+	ui.Watch(w.currentSessionChild, func(_, _ string) {
+		sb.SyncSelection(w.hub)
+	})
 	if w.terminal != nil && w.browser != nil {
 		ui.Watch(w.terminal.Open.Get, func(open, _ bool) {
 			if open {

@@ -261,7 +261,7 @@ func (s *State) Rebuild(hub *session.Hub) {
 	s.SettledSig.Set(settled)
 	s.RootCountSig.Set(s.RootSessionCount)
 	s.ActiveID.Set(hub.ActiveSessionID)
-	s.SelectedKey.Set(hub.ActiveSessionID)
+	s.SyncSelection(hub)
 	s.SessionsRev.Update(func(v uint64) uint64 { return v + 1 })
 }
 

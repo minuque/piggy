@@ -77,7 +77,7 @@ func childIcon(kind string) string {
 
 func viewChildRow(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, item RowItem) {
 	hovered := ui.NewSignal(false)
-	isActive := func() bool { return item.ChildKind == ChildSubagent && st.ActiveSel.Is(item.Session.ID) }
+	isActive := func() bool { return st.SelectedSel.Is(item.Key()) }
 	row := ui.Row().Style(
 		style.Width(style.Fill),
 		style.Height(rowHeight),
@@ -91,7 +91,12 @@ func viewChildRow(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions
 		drawTreeBranch(p, r, item.HasNextSibling)
 	})
 	row.Children(func() {
-		theme.StaticIconFor(row, childIcon(item.ChildKind), 13, style.Palette.TextMuted, style.Palette.Text)
+		theme.StaticIconFunc(childIcon(item.ChildKind), 13, func() style.Color {
+			if isActive() || hovered.Get() {
+				return style.Palette.Text
+			}
+			return style.Palette.TextMuted
+		})
 		clippedText(item.Title,
 			style.FontSize(func() float32 { return bodyFontSize(ts) }),
 			style.FontWeight(style.Regular),

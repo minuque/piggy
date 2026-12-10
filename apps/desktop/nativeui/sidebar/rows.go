@@ -253,7 +253,7 @@ func viewMoreRow(st *State, hub *session.Hub, row RowItem) {
 func viewFolderSessionRow(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, item RowItem) {
 	s := item.Session
 	hovered := ui.NewSignal(false)
-	isActive := func() bool { return st.ActiveSel.Is(s.ID) }
+	isActive := func() bool { return st.SelectedSel.Is(s.ID) }
 	leftPad := float32(28)
 	showProjectIcon := item.Pinned && !item.HasChildren
 	if item.HasChildren || showProjectIcon {
@@ -319,7 +319,12 @@ func viewFolderSessionRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 			})
 		}
 		if item.Indent > 0 {
-			theme.StaticIconFor(row, "git-fork", 13, style.Palette.TextMuted, style.Palette.Text)
+			theme.StaticIconFunc("git-fork", 13, func() style.Color {
+				if isActive() || hovered.Get() {
+					return style.Palette.Text
+				}
+				return style.Palette.TextMuted
+			})
 		}
 		clippedText(item.Title,
 			style.FontSize(func() float32 { return bodyFontSize(ts) }),
@@ -394,7 +399,7 @@ func viewFolderSessionTrailing(ts *theme.ThemeState, st *State, hub *session.Hub
 func viewInboxSessionCard(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, item RowItem) {
 	s := item.Session
 	hovered := ui.NewSignal(false)
-	isActive := func() bool { return st.ActiveSel.Is(s.ID) }
+	isActive := func() bool { return st.SelectedSel.Is(s.ID) }
 
 	bg := rowBg(hovered, isActive)
 	rightInset := float32(0)

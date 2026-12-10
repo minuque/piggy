@@ -24,6 +24,7 @@ type Actions struct {
 	ApplyUpdate         func()
 	OpenChild           func(sessionID, kind, id string)
 	CloseChild          func(sessionID, kind, id string)
+	ShowChat            func()
 }
 
 func projectIconSpec(hub *session.Hub, cwd string) theme.ProjectIconSpec {
@@ -248,11 +249,13 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 									break
 								}
 							}
-							st.SelectedKey.Set(hub.ActiveSessionID)
 							return
 						}
 						if id != "" && !strings.HasPrefix(id, "hdr:") && !strings.HasPrefix(id, "more:") {
 							hub.SelectSession(id)
+							if act.ShowChat != nil {
+								act.ShowChat()
+							}
 						}
 					})
 			})

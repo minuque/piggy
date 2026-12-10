@@ -66,6 +66,7 @@ func (w *Workbench) initHostPanels() {
 		},
 	}
 	w.sidebar.ChildrenOf = w.sessionChildren
+	w.sidebar.CurrentChild = w.currentSessionChild
 }
 
 func (w *Workbench) sessionChildren(sessionID string) []sidebar.Child {
@@ -97,6 +98,17 @@ func (w *Workbench) sessionChildrenKey() string {
 		}
 	}
 	return b.String()
+}
+
+func (w *Workbench) currentSessionChild() string {
+	active := w.activeSessionID.Get()
+	if w.terminal != nil && w.terminal.Open.Get() && w.terminal.ActiveSession.Get() == active {
+		return sidebar.ChildTerminal + ":" + w.terminal.ActivePaneID.Get()
+	}
+	if w.browser != nil && w.browser.Open.Get() && w.browser.ActiveSession.Get() == active {
+		return sidebar.ChildBrowser + ":" + w.browser.ActiveTabID.Get()
+	}
+	return ""
 }
 
 func (w *Workbench) closeSessionChild(sessionID, kind, id string) {
