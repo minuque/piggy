@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.8
+
+### Added
+
+- The settings dialog grows to 1200 × 800 and its navigation switches to larger kubai icons; the Providers page becomes Models, and Skills and Prompt templates split into separate pages
+- Windows gains a tray icon; clicking it brings the main window forward
+
+### Improved
+
+- The Models and MCP pages in settings are tightened up
+- System notifications show the piggy logo without a large image in the body
+- Long tokens in notices and error text no longer overflow their container
+
 ## 0.2.7
 
 ### Added
