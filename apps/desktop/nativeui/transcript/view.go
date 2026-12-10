@@ -80,7 +80,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, bottomInset func() 
 			list := ui.List(st.RowsSig, func(sl *RowSlot) string { return sl.ID }, func(sl *RowSlot, _ ui.ListRow) {
 				viewTimelineSlot(ts, st, hub, sl)
 			}).
-				RowStyle(style.Width(style.Fill)).
+				RowStyle(style.Of(style.Width(style.Fill), ui.Animate(rowEnterTx), style.Enter(style.Opacity(0), style.Y(8)))).
 				Overscan(6).
 				FollowEnd().
 				FollowAnimation(ui.Smooth).

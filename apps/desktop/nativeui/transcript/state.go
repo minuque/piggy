@@ -456,7 +456,11 @@ func (s *State) SyncRows(hub *session.Hub) {
 	}
 
 	if listChanged {
+		backfill := len(s.RowsSig.Peek()) == 0 && len(hub.TranscriptItems) > 1
 		s.RowsSig.Set(next)
+		if backfill {
+			s.SessionEpoch.Update(func(v uint64) uint64 { return v + 1 })
+		}
 	}
 	s.SyncStatus(hub)
 }
