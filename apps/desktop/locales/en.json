@@ -1104,6 +1104,7 @@
   "keybindingViewChat": "Show the session",
   "keybindingViewFiles": "Show files",
   "keybindingViewGit": "Show Git",
+  "keybindingToggleTerminal": "Show or hide the terminal",
   "keybindingViewPrevious": "Previous view",
   "keybindingViewNext": "Next view",
   "keybindingViewCycleDesc": "Works when the input is empty or not focused",
@@ -1120,5 +1121,10 @@
   "keybindingConflict": "Also used by “{action}”",
   "keybindingConflictTitle": "{key} is already in use",
   "keybindingConflictBody": "“{action}” also uses {key}. Both actions will respond to it.",
-  "keybindingConflictKeep": "Use anyway"
+  "keybindingConflictKeep": "Use anyway",
+  "terminalToggle": "Terminal",
+  "terminalNew": "New terminal",
+  "terminalCite": "Cite to chat",
+  "terminalEmpty": "No active terminal",
+  "terminalOpenPort": "Open {port}"
 }

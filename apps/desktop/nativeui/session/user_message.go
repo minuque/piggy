@@ -21,6 +21,7 @@ const (
 	UserPartLink
 	UserPartSessionRef
 	UserPartReplyRef
+	UserPartTerminalRef
 )
 
 type UserPart struct {

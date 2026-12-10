@@ -768,6 +768,7 @@
   "keybindingViewChat": "切到会话",
   "keybindingViewFiles": "切到文件",
   "keybindingViewGit": "切到 Git",
+  "keybindingToggleTerminal": "显示或隐藏终端",
   "keybindingViewPrevious": "上一个视图",
   "keybindingViewNext": "下一个视图",
   "keybindingViewCycleDesc": "输入框为空或没有焦点时生效",
@@ -784,5 +785,10 @@
   "keybindingConflict": "与“{action}”冲突",
   "keybindingConflictTitle": "{key} 已被占用",
   "keybindingConflictBody": "“{action}”也在用 {key}，按下时两个动作都会响应。",
-  "keybindingConflictKeep": "仍然使用"
+  "keybindingConflictKeep": "仍然使用",
+  "terminalToggle": "终端",
+  "terminalNew": "新建终端",
+  "terminalCite": "引用到对话",
+  "terminalEmpty": "暂无运行中的终端",
+  "terminalOpenPort": "打开 {port}"
 }

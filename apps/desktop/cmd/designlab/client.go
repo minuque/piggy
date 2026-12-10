@@ -695,6 +695,12 @@ func (c *labClient) ExportSession(_ context.Context, _, _ string) ([]byte, error
 
 func (c *labClient) OnDisconnect(func(error)) {}
 
+func (c *labClient) SetHostCapabilities([]string) {}
+
+func (c *labClient) OnHostRequest(func(gateway.HostRequest) gateway.HostResponse) {}
+
+func (c *labClient) SendHostEvent(gateway.HostEvent) error { return nil }
+
 func roundTrip(v any, out any) error {
 	raw, err := json.Marshal(v)
 	if err != nil {

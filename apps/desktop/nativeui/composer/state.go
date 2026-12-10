@@ -158,6 +158,27 @@ func (s *State) AppendReference(hub *session.Hub, relPath string) {
 	s.RefocusInput = true
 }
 
+func (s *State) AppendTerminalReference(hub *session.Hub, sessionID, terminalID, title, text string) {
+	ref := session.FormatTerminalContextRef(sessionID, terminalID, title, text)
+	if ref == "" || s.Answering() {
+		return
+	}
+	cur := s.Draft()
+	next := ref + " "
+	if strings.TrimSpace(cur) != "" {
+		sep := " "
+		if strings.HasSuffix(cur, " ") || strings.HasSuffix(cur, "\n") {
+			sep = ""
+		}
+		next = cur + sep + ref + " "
+	}
+	if hub != nil {
+		hub.Draft = next
+	}
+	s.Reset(next)
+	s.RefocusInput = true
+}
+
 func (s *State) CloseMenu() {
 	s.Trigger.Set(nil)
 	s.MentionResults.Set(nil)

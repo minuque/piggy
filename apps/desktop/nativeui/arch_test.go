@@ -20,9 +20,10 @@ var nativeUILayers = map[string]int{
 	"composer":   3,
 	"board":      3,
 	"settings":   3,
-	"onboarding": 3,
-	"workspace":  3,
-	"":           4,
+	"onboarding":    3,
+	"workspace":     3,
+	"terminalpanel": 3,
+	"":              4,
 }
 
 func TestNativeUILayerBoundaries(t *testing.T) {

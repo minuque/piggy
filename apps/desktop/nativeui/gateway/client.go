@@ -67,6 +67,9 @@ type GatewayClient interface {
 	StreamSSE(ctx context.Context, path string, onEvent func(eventType, data string)) error
 	OnEvent(fn func(ServerEvent))
 	OnDisconnect(fn func(error))
+	SetHostCapabilities(caps []string)
+	OnHostRequest(fn func(HostRequest) HostResponse)
+	SendHostEvent(ev HostEvent) error
 }
 
 type pendingCall struct {
@@ -81,11 +84,13 @@ type WSGatewayClient struct {
 	mu           sync.Mutex
 	conn         *websocket.Conn
 	writeMu      sync.Mutex
-	pending      map[string]*pendingCall
-	onEvent      func(ServerEvent)
-	onDisconnect func(error)
-	closed       bool
-	seq          atomic.Int64
+	pending          map[string]*pendingCall
+	onEvent          func(ServerEvent)
+	onDisconnect     func(error)
+	hostCapabilities []string
+	onHostRequest    func(HostRequest) HostResponse
+	closed           bool
+	seq              atomic.Int64
 }
 
 func NewWSGatewayClient(origin, token string) *WSGatewayClient {
@@ -109,6 +114,25 @@ func (c *WSGatewayClient) OnDisconnect(fn func(error)) {
 	c.mu.Lock()
 	c.onDisconnect = fn
 	c.mu.Unlock()
+}
+
+func (c *WSGatewayClient) SetHostCapabilities(caps []string) {
+	c.mu.Lock()
+	c.hostCapabilities = append([]string(nil), caps...)
+	c.mu.Unlock()
+}
+
+func (c *WSGatewayClient) OnHostRequest(fn func(HostRequest) HostResponse) {
+	c.mu.Lock()
+	c.onHostRequest = fn
+	c.mu.Unlock()
+}
+
+func (c *WSGatewayClient) SendHostEvent(ev HostEvent) error {
+	return c.sendJSON(map[string]any{
+		"type":  "host_event",
+		"event": ev,
+	})
 }
 
 func (c *WSGatewayClient) wsURL() (string, error) {
@@ -147,12 +171,17 @@ func (c *WSGatewayClient) Connect(ctx context.Context) (*ServerSnapshot, error) 
 	c.mu.Lock()
 	c.conn = conn
 	c.closed = false
+	caps := append([]string(nil), c.hostCapabilities...)
 	c.mu.Unlock()
 
-	if err := c.sendJSON(map[string]any{
+	hello := map[string]any{
 		"type":    "hello",
 		"version": ProtocolVersion,
-	}); err != nil {
+	}
+	if len(caps) > 0 {
+		hello["capabilities"] = caps
+	}
+	if err := c.sendJSON(hello); err != nil {
 		_ = conn.Close()
 		return nil, err
 	}
@@ -214,6 +243,15 @@ func (c *WSGatewayClient) readLoop(conn *websocket.Conn) {
 			if fn != nil {
 				fn(*msg.Event)
 			}
+		case "host_request":
+			if msg.Call == nil || msg.ID == "" {
+				continue
+			}
+			req := HostRequest{ID: msg.ID, Call: *msg.Call}
+			c.mu.Lock()
+			fn := c.onHostRequest
+			c.mu.Unlock()
+			go c.handleHostRequest(req, fn)
 		}
 	}
 
@@ -229,6 +267,33 @@ func (c *WSGatewayClient) readLoop(conn *websocket.Conn) {
 	if !closed && onDisc != nil {
 		onDisc(readErr)
 	}
+}
+
+func (c *WSGatewayClient) handleHostRequest(req HostRequest, fn func(HostRequest) HostResponse) {
+	var resp HostResponse
+	if fn == nil {
+		resp = HostResultErr(req.ID, "unsupported", "No host handler registered")
+	} else {
+		resp = fn(req)
+		if resp.ID == "" {
+			resp.ID = req.ID
+		}
+	}
+	payload := map[string]any{
+		"type": "host_response",
+		"id":   resp.ID,
+		"ok":   resp.OK,
+	}
+	if resp.OK {
+		payload["result"] = resp.Result
+	} else {
+		errObj := resp.Error
+		if errObj == nil {
+			errObj = &HostError{Code: "internal_error", Message: "Host request failed"}
+		}
+		payload["error"] = errObj
+	}
+	_ = c.sendJSON(payload)
 }
 
 func (c *WSGatewayClient) Close() error {

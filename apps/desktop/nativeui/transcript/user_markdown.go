@@ -81,6 +81,8 @@ func userPartsMarkdown(parts []session.UserPart) string {
 			link(part.Label, userPartDest("attachment", part.Path))
 		case session.UserPartSessionRef:
 			link(part.Label, userPartDest("session", part.SessionID))
+		case session.UserPartTerminalRef:
+			link(part.Label, userPartDest("terminal", part.Quote))
 		case session.UserPartCommand:
 			b.WriteString(inlineCode("/" + part.Label))
 		case session.UserPartLink:
@@ -192,7 +194,7 @@ func (s *State) userMarkdownOptions() markdown.Options {
 			if !ok {
 				return markdown.InlineObject{}, false
 			}
-			name := map[string]string{"file": "file-code", "dir": "folder", "attachment": "paperclip", "session": "sidebar"}[p.kind]
+			name := map[string]string{"file": "file-code", "dir": "folder", "attachment": "paperclip", "session": "sidebar", "terminal": "code"}[p.kind]
 			if name == "" {
 				return markdown.InlineObject{}, false
 			}

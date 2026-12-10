@@ -131,6 +131,10 @@ export class PiHostService implements SessionService {
     })
   }
 
+  get eventBus(): EventBus {
+    return this.events
+  }
+
   modelRuntime(): Promise<Runtime> {
     return this.runtime()
   }

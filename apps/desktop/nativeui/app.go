@@ -14,6 +14,7 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/settings"
 	"github.com/minuque/piggy/apps/desktop/nativeui/sidebar"
+	"github.com/minuque/piggy/apps/desktop/nativeui/terminalpanel"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 	"github.com/minuque/piggy/apps/desktop/nativeui/transcript"
 	"github.com/minuque/piggy/apps/desktop/nativeui/workspace"
@@ -63,6 +64,7 @@ type Workbench struct {
 	settings   *settings.State
 	onboarding *onboarding.State
 	workspace  *workspace.State
+	terminal   *terminalpanel.State
 
 	connError        *ui.Signal[string]
 	headerTitle      *ui.Signal[string]
@@ -202,6 +204,8 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 	w.transcript = transcript.NewState(w.hub, opts.OpenExternal)
 	w.transcript.OnOpenFile = func(p string) { w.workspace.OpenFile(w.hub, p, 0) }
 	w.composer.Answers = w.boardAnswers()
+	w.initHostPanels()
+	w.bindHostRPC(opts.Client)
 	w.bindKeybindings()
 	w.syncThemePrefs()
 	return w
@@ -240,6 +244,9 @@ func (w *Workbench) syncHeader() {
 	nextPhase := w.hub.CurrentPhase()
 	w.phase.Set(nextPhase)
 	w.syncWorkspaceState(cwd, prevPhase, nextPhase)
+	if w.terminal != nil {
+		w.terminal.SyncSession(w.hub.ActiveSessionID, cwd)
+	}
 	fam := w.hub.SessionFamily(w.hub.ActiveSessionID)
 	w.headerFamily.Set(fam)
 	if len(fam.Members) <= 1 {
@@ -284,6 +291,7 @@ func (w *Workbench) RequestCloseConfirm() {
 }
 
 func (w *Workbench) AttachClient(client GatewayClient) {
+	w.bindHostRPC(client)
 	w.hub.AttachClient(client)
 }
 
@@ -347,6 +355,9 @@ func (w *Workbench) Start() {
 }
 
 func (w *Workbench) Close() {
+	if w.terminal != nil {
+		w.terminal.CloseAll()
+	}
 	w.hub.Close()
 }
 
@@ -536,63 +547,4 @@ func (w *Workbench) viewFrame() {
 
 func (w *Workbench) toggleLeft(bar ui.TitleBar) float32 {
 	return framePad + panelBorder + bar.Left + toggleInset
-}
-
-func (w *Workbench) viewMain(slotW func() float32) {
-	ui.Column().Style(
-		style.Grow(1),
-		style.Height(style.Fill),
-		style.Background(style.Palette.Background),
-		style.Radius(12),
-		style.BorderWidth(1),
-		style.BorderColor(style.Palette.Border),
-		style.Overflow(style.Clip),
-	).Children(func() {
-		w.viewHeader(slotW)
-		w.viewBanners()
-
-		ui.Box().Style(style.Grow(1), style.Width(style.Fill)).Children(func() {
-			dockHeightSig := ui.NewSignal(float32(0))
-			transcript.View(w.themeState, w.transcript, w.hub, dockHeightSig.Get)
-
-			dock := ui.Column().Key("dock").Style(
-				style.Position(style.Absolute),
-				style.Left(theme.ScrollTrack),
-				style.Right(theme.ScrollTrack),
-				style.Bottom(0),
-			)
-			dock.Children(func() {
-				ui.Box().Style(
-					style.Width(style.Fill),
-					style.Height(dockFade),
-					style.Justify(style.Center),
-					style.Align(style.Center),
-					ui.GradientFill(ui.LinearGradient{
-						Angle: 180,
-						From:  style.Palette.Background.Alpha(0),
-						To:    style.Palette.Background,
-					}),
-				).PassThrough(true).Children(func() {
-					transcript.ScrollToEndButton(w.transcript)
-				})
-				ui.Column().Style(style.Width(style.Fill), style.Background(style.Palette.Background)).Children(func() {
-					ui.Show(w.board.HasActive, func() {
-						board.View(w.themeState, w.board, w.hub)
-					})
-
-					board.ViewExtensionStatus(w.themeState, w.board, w.hub)
-					composer.View(w.themeState, w.composer, w.hub, composer.Actions{
-						HasPickFiles: w.pickFiles != nil,
-						PickFiles:    w.pickAndStageFiles,
-					})
-				})
-			})
-			dockSize := dock.Size()
-			ui.Watch(func() float32 { return dockSize.Get().Height }, func(h, _ float32) {
-				if h > 0 {
-					dockHeightSig.Set(h)
-				}
-			})
-		})
-	})
 }

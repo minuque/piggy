@@ -25,6 +25,7 @@ export const BUILTIN_EXTENSIONS = [
   "context-references",
   "subagent",
   "tasks",
+  "terminal",
   "ask",
 ].map(resolveBuiltinEntry)
 

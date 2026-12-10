@@ -1,4 +1,5 @@
 import type { AskAnswer, ExtensionUiRequest, ExtensionUiResponse } from "./extension-ui.js"
+import type { HostCall, HostCallResult, HostCapability, HostError, HostEvent } from "./host.js"
 import type { KeybindingsView } from "./keybindings.js"
 import type { ModelMetadata, ModelRef, ThinkingLevel } from "./model.js"
 import type { DefaultModelView } from "./provider.js"
@@ -155,8 +156,11 @@ export interface ProtocolError {
 }
 
 export type ClientMessage =
-  | { type: "hello"; version: ProtocolVersion }
+  | { type: "hello"; version: ProtocolVersion; capabilities?: HostCapability[] }
   | { type: "request"; id: string; command: Command }
+  | { type: "host_response"; id: string; ok: true; result: HostCallResult }
+  | { type: "host_response"; id: string; ok: false; error: HostError }
+  | { type: "host_event"; event: HostEvent }
 
 export type ServerEvent =
   | { type: "server_snapshot"; snapshot: ServerSnapshot }
@@ -176,3 +180,4 @@ export type ServerMessage =
   | { type: "response"; id: string; ok: true; result: CommandResult }
   | { type: "response"; id: string; ok: false; error: ProtocolError }
   | { type: "event"; event: ServerEvent }
+  | { type: "host_request"; id: string; call: HostCall }

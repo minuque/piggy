@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto"
 import type { IncomingMessage, Server } from "node:http"
 import type { Duplex } from "node:stream"
+import type { EventBus } from "@earendil-works/pi-coding-agent"
 import {
   WEBSOCKET_PATH,
   type ClientMessage,
@@ -13,6 +14,7 @@ import {
 import { WebSocket, WebSocketServer, type RawData } from "ws"
 import { GatewayError, type SessionService } from "../pi/runtime-types.js"
 import type { WorkspaceGitChanges, WorkspaceGitStore } from "../pi/workspace-git-store.js"
+import { HostBroker } from "./host-broker.js"
 import { LiveSessions, type ClientConnection } from "./live-sessions.js"
 
 const MAX_MESSAGE_BYTES = 16 * 1024 * 1024
@@ -23,6 +25,7 @@ export interface ProtocolServerOptions {
   server: Server
   service: SessionService
   workspaceGit: Pick<WorkspaceGitStore, "snapshot" | "refresh">
+  events?: EventBus
   allow(req: IncomingMessage): 401 | 403 | undefined
   onError(error: unknown): void
 }
@@ -80,6 +83,7 @@ export class ProtocolServer {
   private readonly connections = new Set<SocketConnection>()
   private readonly serverId = randomUUID()
   private readonly sessions: LiveSessions
+  readonly hostBroker: HostBroker
   private revision = 0
   private closing = false
   private broadcastQueue = Promise.resolve()
@@ -87,6 +91,7 @@ export class ProtocolServer {
     this.upgrade(req, socket, head)
 
   constructor(private readonly options: ProtocolServerOptions) {
+    this.hostBroker = new HostBroker(options.events)
     this.sessions = new LiveSessions({
       service: options.service,
       workspaceGit: options.workspaceGit,
@@ -100,6 +105,7 @@ export class ProtocolServer {
   async close() {
     this.closing = true
     this.options.server.off("upgrade", this.onUpgrade)
+    this.hostBroker.close()
 
     for (const client of this.wss.clients) client.close(1001)
     this.wss.close()
@@ -223,6 +229,7 @@ export class ProtocolServer {
     ws.on("close", () => {
       clearTimeout(handshake)
       this.connections.delete(connection)
+      this.hostBroker.unregister(connection)
       void this.sessions.disconnect(connection)
     })
     ws.on("error", (error) => this.options.onError(error))
@@ -241,6 +248,17 @@ export class ProtocolServer {
       const base = await this.serverSnapshot()
       connection.send({ type: "hello", snapshot: this.withWorkspaceGit(base) })
       connection.ready = true
+      this.hostBroker.register(connection, message.capabilities)
+      return
+    }
+
+    if (message.type === "host_response") {
+      if (connection.ready) this.hostBroker.resolveResponse(connection, message)
+      return
+    }
+
+    if (message.type === "host_event") {
+      if (connection.ready) this.hostBroker.handleEvent(message.event)
       return
     }
 

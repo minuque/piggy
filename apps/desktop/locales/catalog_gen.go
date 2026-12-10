@@ -9250,6 +9250,18 @@ func (msgs Messages) KeybindingViewGit() string {
 	return Catalog.Format(msgs.locale, "keybindingViewGit", nil)
 }
 
+// KeybindingToggleTerminal says "Show or hide the terminal"
+// in the language the app shows.
+func KeybindingToggleTerminal() string {
+	return i18n.Say(func(l string) string { return In(l).KeybindingToggleTerminal() })
+}
+
+// KeybindingToggleTerminal says "Show or hide the terminal"
+// in the language of msgs.
+func (msgs Messages) KeybindingToggleTerminal() string {
+	return Catalog.Format(msgs.locale, "keybindingToggleTerminal", nil)
+}
+
 // KeybindingViewPrevious says "Previous view"
 // in the language the app shows.
 func KeybindingViewPrevious() string {
@@ -9452,4 +9464,64 @@ func KeybindingConflictKeep() string {
 // in the language of msgs.
 func (msgs Messages) KeybindingConflictKeep() string {
 	return Catalog.Format(msgs.locale, "keybindingConflictKeep", nil)
+}
+
+// TerminalToggle says "Terminal"
+// in the language the app shows.
+func TerminalToggle() string {
+	return i18n.Say(func(l string) string { return In(l).TerminalToggle() })
+}
+
+// TerminalToggle says "Terminal"
+// in the language of msgs.
+func (msgs Messages) TerminalToggle() string {
+	return Catalog.Format(msgs.locale, "terminalToggle", nil)
+}
+
+// TerminalNew says "New terminal"
+// in the language the app shows.
+func TerminalNew() string {
+	return i18n.Say(func(l string) string { return In(l).TerminalNew() })
+}
+
+// TerminalNew says "New terminal"
+// in the language of msgs.
+func (msgs Messages) TerminalNew() string {
+	return Catalog.Format(msgs.locale, "terminalNew", nil)
+}
+
+// TerminalCite says "Cite to chat"
+// in the language the app shows.
+func TerminalCite() string {
+	return i18n.Say(func(l string) string { return In(l).TerminalCite() })
+}
+
+// TerminalCite says "Cite to chat"
+// in the language of msgs.
+func (msgs Messages) TerminalCite() string {
+	return Catalog.Format(msgs.locale, "terminalCite", nil)
+}
+
+// TerminalEmpty says "No active terminal"
+// in the language the app shows.
+func TerminalEmpty() string {
+	return i18n.Say(func(l string) string { return In(l).TerminalEmpty() })
+}
+
+// TerminalEmpty says "No active terminal"
+// in the language of msgs.
+func (msgs Messages) TerminalEmpty() string {
+	return Catalog.Format(msgs.locale, "terminalEmpty", nil)
+}
+
+// TerminalOpenPort says "Open {port}"
+// in the language the app shows.
+func TerminalOpenPort(port string) string {
+	return i18n.Say(func(l string) string { return In(l).TerminalOpenPort(port) })
+}
+
+// TerminalOpenPort says "Open {port}"
+// in the language of msgs.
+func (msgs Messages) TerminalOpenPort(port string) string {
+	return Catalog.Format(msgs.locale, "terminalOpenPort", map[string]any{"port": port})
 }

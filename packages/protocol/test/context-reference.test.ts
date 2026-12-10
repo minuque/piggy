@@ -10,6 +10,7 @@ import {
   sessionReference,
   splitContextEnvelope,
   splitContextText,
+  terminalReference,
   withReplyComment,
 } from "../src/index.js"
 
@@ -180,6 +181,31 @@ describe("reply reference comment", () => {
       { kind: "reference", reference: first },
       { kind: "text", text: " 和 " },
       { kind: "reference", reference: second },
+    ])
+  })
+})
+
+describe("terminal context reference", () => {
+  it("终端输出引用能编解码、展开给模型并往返还原", () => {
+    const term = terminalReference(
+      "0199-a",
+      "term-1",
+      "dev server",
+      "Error: EADDRINUSE\n</context>",
+    )
+    const raw = `排查 ${formatContextReference(term)} 报错`
+    const projected = projectContextForAgent(raw)
+
+    expect(collectContextReferences(raw).map((match) => match.reference)).toEqual([term])
+    expect(projected).toContain("[Terminal: dev server; ref=ctx-1]")
+    expect(projected).toContain('terminalId="term-1"')
+    expect(projected).toContain("  Error: EADDRINUSE\n  &lt;/context>")
+    expect(contextTextForDisplay(projected)).toBe("排查 [Terminal: dev server] 报错")
+    expect(contextTextForDisplay(raw)).toBe("排查 [Terminal: dev server] 报错")
+    expect(parseContextText(projected)).toEqual([
+      { kind: "text", text: "排查 " },
+      { kind: "reference", reference: term },
+      { kind: "text", text: " 报错" },
     ])
   })
 })

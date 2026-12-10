@@ -369,6 +369,7 @@ type ServerMessage struct {
 	Result   *CommandResult  `json:"result,omitempty"`
 	Error    *ProtocolError  `json:"error,omitempty"`
 	Event    *ServerEvent    `json:"event,omitempty"`
+	Call     *HostCall       `json:"call,omitempty"`
 }
 
 type SessionCardsResponse struct {

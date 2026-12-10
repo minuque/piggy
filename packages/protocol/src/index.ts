@@ -23,13 +23,34 @@ export {
   sessionReference,
   splitContextEnvelope,
   splitContextText,
+  TERMINAL_QUOTE_MAX,
+  terminalReference,
   withReplyComment,
   type ContextReference,
   type ContextReferenceMatch,
   type ContextTextSegment,
   type ReplyReference,
   type SessionReference,
+  type TerminalReference,
 } from "./context-reference.js"
+
+export {
+  HOST_CALL_CHANNEL,
+  HOST_EVENT_CHANNEL,
+  hostCallCapability,
+  type HostCall,
+  type HostCallEnvelope,
+  type HostCallOutcome,
+  type HostCallResult,
+  type HostCallResultFor,
+  type HostCapability,
+  type HostChannels,
+  type HostError,
+  type HostErrorCode,
+  type HostEvent,
+  type TerminalStatus,
+  type TerminalSummary,
+} from "./host.js"
 
 export type {
   AgentConfigScope,

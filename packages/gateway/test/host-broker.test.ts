@@ -1,0 +1,148 @@
+import { mkdir, mkdtemp, realpath, rm } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { ModelRuntime } from "@earendil-works/pi-coding-agent"
+import {
+  fauxAssistantMessage,
+  fauxProvider,
+  fauxText,
+  fauxToolCall,
+} from "@earendil-works/pi-ai/providers/faux"
+import type { Command, ServerMessage } from "@piggy/protocol"
+import { afterAll, beforeAll, describe, expect, it } from "vitest"
+import { WebSocket } from "ws"
+
+import Gateway from "../src/index.js"
+
+type Response = Extract<ServerMessage, { type: "response" }>
+
+const faux = fauxProvider({ api: "faux", provider: "faux", models: [{ id: "faux-1" }] })
+let root: string
+let workspace: string
+let sessionDir: string
+let gateway: Gateway
+let port: number
+
+beforeAll(async () => {
+  root = await realpath(await mkdtemp(join(tmpdir(), "piggy-host-rpc-")))
+  workspace = join(root, "workspace")
+  sessionDir = join(root, "sessions")
+  await mkdir(workspace)
+  await mkdir(sessionDir)
+  const runtime = await ModelRuntime.create({ allowModelNetwork: false })
+  runtime.registerNativeProvider(faux.provider)
+  gateway = new Gateway({ sessionDir, cwd: workspace, port: 0, createRuntime: async () => runtime })
+  port = await gateway.start()
+})
+
+afterAll(async () => {
+  await gateway.stop()
+  await rm(root, { recursive: true, force: true, maxRetries: 5 })
+})
+
+describe("bidirectional host RPC", () => {
+  it("Agent 调用 terminal_open/terminal_read 时通过回环 WS 反向调用宿主并收回结果", async () => {
+    const socket = new WebSocket(`ws://127.0.0.1:${port}/api/v1/pi`, {
+      headers: { authorization: gateway.authorizationHeader() },
+    })
+    const pending = new Map<string, (message: Response) => void>()
+    const receivedHostOps: string[] = []
+    let seq = 0
+
+    socket.on("message", (data) => {
+      const message = JSON.parse(String(data)) as ServerMessage
+
+      if (message.type === "response") {
+        pending.get(message.id)?.(message)
+        return
+      }
+
+      if (message.type === "host_request") {
+        receivedHostOps.push(message.call.op)
+        const summary = {
+          id: "term-host-1",
+          sessionId: message.call.sessionId,
+          title: "dev",
+          cwd: workspace,
+          status: "running" as const,
+          command: "echo hello",
+          byAgent: true,
+          ports: [5173],
+        }
+
+        if (message.call.op === "terminal.open") {
+          socket.send(
+            JSON.stringify({
+              type: "host_response",
+              id: message.id,
+              ok: true,
+              result: { op: "terminal.open", terminal: summary },
+            }),
+          )
+        } else if (message.call.op === "terminal.read") {
+          socket.send(
+            JSON.stringify({
+              type: "host_response",
+              id: message.id,
+              ok: true,
+              result: { op: "terminal.read", terminal: summary, output: "hello from host pty" },
+            }),
+          )
+        }
+      }
+    })
+
+    await new Promise((resolve) => socket.once("open", resolve))
+    await new Promise<void>((resolve) => {
+      socket.once("message", () => resolve())
+      socket.send(JSON.stringify({ type: "hello", version: 1, capabilities: ["terminal"] }))
+    })
+
+    const request = (command: Command) =>
+      new Promise<Response>((resolve) => {
+        const id = `r-${(seq += 1)}`
+        pending.set(id, resolve)
+        socket.send(JSON.stringify({ type: "request", id, command }))
+      })
+
+    const created = await request({
+      command: "create_session",
+      cwd: workspace,
+      model: { provider: "faux", id: "faux-1" },
+    })
+
+    if (!created.ok || !("session" in created.result)) throw new Error("create_session failed")
+    const sessionId = created.result.session.id
+
+    const seenToolResults: string[] = []
+    faux.setResponses([
+      () =>
+        fauxAssistantMessage(
+          fauxToolCall("terminal_open", { command: "echo hello", title: "dev" }),
+          { stopReason: "toolUse" },
+        ),
+      (context) => {
+        const last = context.messages.at(-1)
+        seenToolResults.push(JSON.stringify(last))
+        return fauxAssistantMessage(
+          fauxToolCall("terminal_read", { terminalId: "term-host-1", lines: 20 }),
+          { stopReason: "toolUse" },
+        )
+      },
+      (context) => {
+        const last = context.messages.at(-1)
+        seenToolResults.push(JSON.stringify(last))
+        return fauxAssistantMessage(fauxText("终端已验证"))
+      },
+    ])
+
+    const reply = await request({ command: "prompt", sessionId, message: "打开终端并读输出" })
+    expect(reply.ok).toBe(true)
+    expect(receivedHostOps).toEqual(["terminal.open", "terminal.read"])
+    expect(seenToolResults[0]).toContain("term-host-1")
+    expect(seenToolResults[0]).toContain(":5173")
+    expect(seenToolResults[1]).toContain("hello from host pty")
+
+    socket.close()
+  })
+})

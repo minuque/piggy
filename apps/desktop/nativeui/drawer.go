@@ -37,21 +37,40 @@ func (w *Workbench) syncWorkspaceState(cwd, prevPhase, nextPhase string) {
 }
 
 func (w *Workbench) viewSwitch() {
-	if w.workspace == nil {
-		return
-	}
-	ui.Show(func() bool { return w.headerCwdPath.Get() != "" }, func() {
-		workspace.ViewSwitch(w.themeState, w.workspace, w.hub)
+	ui.Row().Style(style.Gap(6), style.Align(style.Center), style.NoShrink(true)).Children(func() {
+		if w.workspace != nil {
+			ui.Show(func() bool { return w.headerCwdPath.Get() != "" }, func() {
+				workspace.ViewSwitch(w.themeState, w.workspace, w.hub)
+			})
+		}
+		w.viewTerminalToggle()
 	})
 }
 
 func (w *Workbench) viewMainWithWorkspace(slotW func() float32) {
 	actions := w.workspaceActions(slotW)
-	ui.Show(w.workspace.Open, func() {
-		ui.Box().Style(style.Grow(1), style.Height(style.Fill), style.MinWidth(0)).Children(func() {
-			workspace.View(w.themeState, w.workspace, w.hub, actions)
+	ui.Column().Style(
+		style.Grow(1),
+		style.Height(style.Fill),
+		style.MinWidth(0),
+		style.MinHeight(0),
+		style.Gap(framePad),
+	).Children(func() {
+		ui.Row().Style(
+			style.Grow(1),
+			style.Width(style.Fill),
+			style.MinWidth(0),
+			style.MinHeight(0),
+			style.Gap(framePad),
+		).Children(func() {
+			ui.Show(w.workspace.Open, func() {
+				ui.Box().Style(style.Grow(1), style.Height(style.Fill), style.MinWidth(0), style.MinHeight(0)).Children(func() {
+					workspace.View(w.themeState, w.workspace, w.hub, actions)
+				})
+			}, func() {
+				w.viewMain(slotW)
+			})
 		})
-	}, func() {
-		w.viewMain(slotW)
+		w.viewBottomTerminal()
 	})
 }

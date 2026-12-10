@@ -70,6 +70,7 @@ export class Gateway {
       server: this.server,
       service: this.hostService,
       workspaceGit: this.hostService.workspaceGit,
+      events: this.hostService.eventBus,
       allow: (req) => this.browser.rejection(req.headers),
       onError: (error) => console.error("Gateway protocol error:", error),
     })
