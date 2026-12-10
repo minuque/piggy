@@ -9394,18 +9394,6 @@ func (msgs Messages) KeybindingThinkingCycleDesc() string {
 	return Catalog.Format(msgs.locale, "keybindingThinkingCycleDesc", nil)
 }
 
-// KeybindingSharedWithPi says "Shared with pi TUI"
-// in the language the app shows.
-func KeybindingSharedWithPi() string {
-	return i18n.Say(func(l string) string { return In(l).KeybindingSharedWithPi() })
-}
-
-// KeybindingSharedWithPi says "Shared with pi TUI"
-// in the language of msgs.
-func (msgs Messages) KeybindingSharedWithPi() string {
-	return Catalog.Format(msgs.locale, "keybindingSharedWithPi", nil)
-}
-
 // KeybindingAdd says "Add shortcut"
 // in the language the app shows.
 func KeybindingAdd() string {
@@ -9428,18 +9416,6 @@ func KeybindingConflict(action string) string {
 // in the language of msgs.
 func (msgs Messages) KeybindingConflict(action string) string {
 	return Catalog.Format(msgs.locale, "keybindingConflict", map[string]any{"action": action})
-}
-
-// KeybindingTuiUse says "In pi TUI: {action}"
-// in the language the app shows.
-func KeybindingTuiUse(action string) string {
-	return i18n.Say(func(l string) string { return In(l).KeybindingTuiUse(action) })
-}
-
-// KeybindingTuiUse says "In pi TUI: {action}"
-// in the language of msgs.
-func (msgs Messages) KeybindingTuiUse(action string) string {
-	return Catalog.Format(msgs.locale, "keybindingTuiUse", map[string]any{"action": action})
 }
 
 // KeybindingConflictTitle says "{key} is already in use"

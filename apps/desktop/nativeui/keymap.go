@@ -89,16 +89,16 @@ func (w *Workbench) keyActions() map[string]keyAction {
 		"piggy.view.next":              {scope: scopeEmptyInput, run: stepView(1)},
 		"piggy.session.previousActive": {run: act(func() { w.hub.StepActiveSession(-1) })},
 		"piggy.session.nextActive":     {run: act(func() { w.hub.StepActiveSession(1) })},
-		"app.interrupt": {run: func() bool {
+		"piggy.interrupt": {run: func() bool {
 			if !canAct() || w.hub.CurrentPhase() != "turn" {
 				return false
 			}
 			w.hub.AbortTurn()
 			return true
 		}},
-		"app.model.cycleForward":  {run: act(func() { w.hub.StepModel(1) })},
-		"app.model.cycleBackward": {run: act(func() { w.hub.StepModel(-1) })},
-		"app.thinking.cycle":      {scope: scopeInput, run: act(w.hub.StepThinkingLevel)},
+		"piggy.model.next":     {run: act(func() { w.hub.StepModel(1) })},
+		"piggy.model.previous": {run: act(func() { w.hub.StepModel(-1) })},
+		"piggy.thinking.cycle": {scope: scopeInput, run: act(w.hub.StepThinkingLevel)},
 	}
 }
 
@@ -134,7 +134,7 @@ func (w *Workbench) handleGlobalShortcuts() {
 				continue
 			}
 			for _, s := range kb.Keys {
-				if k, ok := theme.ParsePiKey(s); ok && match(a, k) {
+				if k, ok := theme.ParseKeybinding(s); ok && match(a, k) {
 					out[k] = append(out[k], a.run)
 				}
 			}

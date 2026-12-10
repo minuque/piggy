@@ -1,19 +1,19 @@
 import { watch, type FSWatcher } from "node:fs"
 import { mkdir, readFile } from "node:fs/promises"
-import { basename, dirname, join } from "node:path"
+import { basename, dirname } from "node:path"
 import {
   KEYBINDING_IDS,
   type KeybindingId,
   type KeybindingsPatch,
   type KeybindingsView,
 } from "@piggy/protocol"
-import { writeTextAtomic } from "./piggy-file.js"
+import { piggyHomeFile, writeJsonAtomic } from "./piggy-file.js"
 
 const DEBOUNCE_MS = 80
 const KEY_PATTERN =
   /^(?!.*(?:ctrl\+.*ctrl\+|shift\+.*shift\+|alt\+.*alt\+|super\+.*super\+))(?:(?:ctrl|shift|alt|super)\+){0,4}(?:[a-z0-9]|escape|esc|enter|return|tab|space|backspace|delete|insert|clear|home|end|pageUp|pageDown|up|down|left|right|f[1-9]|f1[0-2]|`|-|=|\[|\]|\\|;|'|,|\.|\/|!|@|#|\$|%|\^|&|\*|\(|\)|_|\+|\||~|\{|\}|:|<|>|\?)$/
 
-export function useWindowsKeybindings(
+function useWindowsKeybindings(
   platform: NodeJS.Platform = process.platform,
   env: NodeJS.ProcessEnv = process.env,
 ): boolean {
@@ -38,10 +38,10 @@ export function keybindingDefaults(
     "piggy.view.next": ["ctrl+right"],
     "piggy.session.previousActive": ["ctrl+up"],
     "piggy.session.nextActive": ["ctrl+down"],
-    "app.interrupt": ["escape"],
-    "app.model.cycleForward": ["ctrl+p"],
-    "app.model.cycleBackward": [windows ? "alt+p" : "shift+ctrl+p"],
-    "app.thinking.cycle": ["shift+tab"],
+    "piggy.interrupt": ["escape"],
+    "piggy.model.next": ["ctrl+p"],
+    "piggy.model.previous": [windows ? "alt+p" : "shift+ctrl+p"],
+    "piggy.thinking.cycle": ["shift+tab"],
   }
 }
 
@@ -95,8 +95,11 @@ export function validateKeybindingsPatch(input: unknown): KeybindingsPatch {
   return { id: raw.id, keys: [...new Set(keys)] }
 }
 
+export function keybindingsFile(sessionDir?: string, piggyHome?: string): string {
+  return piggyHomeFile("keybindings.json", sessionDir, piggyHome)
+}
+
 export class KeybindingsStore {
-  readonly path: string
   private queue: Promise<unknown> = Promise.resolve()
   private snapshot: string | undefined
   private watcher: FSWatcher | undefined
@@ -104,9 +107,7 @@ export class KeybindingsStore {
   private onChange: ((view: KeybindingsView) => void) | undefined
   private closed = true
 
-  constructor(agentDir: string) {
-    this.path = join(agentDir, "keybindings.json")
-  }
+  constructor(readonly path: string) {}
 
   async read(): Promise<KeybindingsView> {
     const loaded = await this.load()
@@ -125,7 +126,7 @@ export class KeybindingsStore {
       if (change.keys === null || sameKeys(change.keys, defaults)) delete raw[change.id]
       else raw[change.id] = change.keys.length === 1 ? change.keys[0] : change.keys
 
-      await writeTextAtomic(this.path, `${JSON.stringify(raw, null, 2)}\n`)
+      await writeJsonAtomic(this.path, raw)
       return this.commit(projectKeybindings(this.path, raw))
     })
 

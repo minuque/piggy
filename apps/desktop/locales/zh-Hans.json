@@ -780,10 +780,8 @@
   "keybindingModelCycleDesc": "在 pi 的 enabledModels 里切换，没有配置时用收藏的模型",
   "keybindingThinkingCycle": "切换思考档位",
   "keybindingThinkingCycleDesc": "在输入框里生效",
-  "keybindingSharedWithPi": "与 pi TUI 共用",
   "keybindingAdd": "添加快捷键",
   "keybindingConflict": "与“{action}”冲突",
-  "keybindingTuiUse": "pi TUI 中用于 {action}",
   "keybindingConflictTitle": "{key} 已被占用",
   "keybindingConflictBody": "“{action}”也在用 {key}，按下时两个动作都会响应。",
   "keybindingConflictKeep": "仍然使用"

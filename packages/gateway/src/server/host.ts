@@ -6,7 +6,7 @@ import {
   WindowsDirectoryPort,
   type DirectoryPort,
 } from "../system/directory.js"
-import { KeybindingsStore } from "../system/keybindings.js"
+import { KeybindingsStore, keybindingsFile } from "../system/keybindings.js"
 import { PreferencesStore, preferencesFile } from "../system/preferences.js"
 import { SessionArchivesStore, sessionArchivesFile } from "../system/session-archives.js"
 import { handlePreviewRequest } from "./file-preview.js"
@@ -65,7 +65,7 @@ export class Gateway {
       ...(options.createRuntime ? { createRuntime: options.createRuntime } : {}),
       ...(options.createSession ? { createSession: options.createSession } : {}),
     })
-    this.keybindings = new KeybindingsStore(this.hostService.agentDir)
+    this.keybindings = new KeybindingsStore(keybindingsFile(options.sessionDir, options.piggyHome))
     this.protocol = new ProtocolServer({
       server: this.server,
       service: this.hostService,

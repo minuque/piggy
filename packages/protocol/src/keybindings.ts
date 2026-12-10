@@ -10,10 +10,10 @@ export const KEYBINDING_IDS = [
   "piggy.view.next",
   "piggy.session.previousActive",
   "piggy.session.nextActive",
-  "app.interrupt",
-  "app.model.cycleForward",
-  "app.model.cycleBackward",
-  "app.thinking.cycle",
+  "piggy.interrupt",
+  "piggy.model.next",
+  "piggy.model.previous",
+  "piggy.thinking.cycle",
 ] as const
 
 export type KeybindingId = (typeof KEYBINDING_IDS)[number]

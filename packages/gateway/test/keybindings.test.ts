@@ -15,11 +15,12 @@ const stores: KeybindingsStore[] = []
 
 async function store() {
   const dir = await mkdtemp(join(tmpdir(), "piggy-keybindings-"))
-  const kb = new KeybindingsStore(dir)
+  const file = join(dir, "keybindings.json")
+  const kb = new KeybindingsStore(file)
 
   dirs.push(dir)
   stores.push(kb)
-  return { dir, kb, file: join(dir, "keybindings.json") }
+  return { dir, kb, file }
 }
 
 function keysOf(view: KeybindingsView, id: string) {
@@ -37,31 +38,24 @@ describe("KeybindingsStore", () => {
     const view = await kb.read()
 
     expect(keysOf(view, "piggy.view.next")).toEqual(["ctrl+right"])
-    expect(keysOf(view, "app.thinking.cycle")).toEqual(["shift+tab"])
+    expect(keysOf(view, "piggy.thinking.cycle")).toEqual(["shift+tab"])
   })
 
   it("Windows 与 WSL 的上一个模型默认 alt+p，其他平台 shift+ctrl+p", () => {
-    expect(keybindingDefaults(true)["app.model.cycleBackward"]).toEqual(["alt+p"])
-    expect(keybindingDefaults(false)["app.model.cycleBackward"]).toEqual(["shift+ctrl+p"])
+    expect(keybindingDefaults(true)["piggy.model.previous"]).toEqual(["alt+p"])
+    expect(keybindingDefaults(false)["piggy.model.previous"]).toEqual(["shift+ctrl+p"])
   })
 
-  it("只写与默认不同的键，并保留 pi 自己的键和 $schema", async () => {
+  it("只写与默认不同的键，并保留文件里的其他条目", async () => {
     const { kb, file } = await store()
 
-    await writeFile(
-      file,
-      JSON.stringify({
-        $schema: "https://pi.dev/schemas/keybindings.schema.json",
-        "tui.editor.cursorWordLeft": ["alt+left"],
-      }),
-    )
+    await writeFile(file, JSON.stringify({ "piggy.unknown": ["alt+left"] }))
 
     const view = await kb.patch({ id: "piggy.view.next", keys: ["ctrl+alt+right"] })
 
     expect(keysOf(view, "piggy.view.next")).toEqual(["ctrl+alt+right"])
     expect(JSON.parse(await readFile(file, "utf-8"))).toEqual({
-      $schema: "https://pi.dev/schemas/keybindings.schema.json",
-      "tui.editor.cursorWordLeft": ["alt+left"],
+      "piggy.unknown": ["alt+left"],
       "piggy.view.next": "ctrl+alt+right",
     })
 
@@ -71,8 +65,8 @@ describe("KeybindingsStore", () => {
     await kb.patch({ id: "piggy.search", keys: ["ctrl+k", "super+k"] })
     expect(JSON.parse(await readFile(file, "utf-8"))).not.toHaveProperty("piggy.search")
 
-    await kb.patch({ id: "app.interrupt", keys: [] })
-    expect(JSON.parse(await readFile(file, "utf-8"))["app.interrupt"]).toEqual([])
+    await kb.patch({ id: "piggy.interrupt", keys: [] })
+    expect(JSON.parse(await readFile(file, "utf-8"))["piggy.interrupt"]).toEqual([])
   })
 
   it("拒绝未知动作和非法键", async () => {
@@ -101,8 +95,8 @@ describe("KeybindingsStore", () => {
     const changed = new Promise<KeybindingsView>((resolve) => kb.watch(resolve))
 
     await new Promise((resolve) => setTimeout(resolve, 50))
-    await writeFile(file, JSON.stringify({ "app.model.cycleForward": "alt+m" }))
+    await writeFile(file, JSON.stringify({ "piggy.model.next": "alt+m" }))
 
-    expect(keysOf(await changed, "app.model.cycleForward")).toEqual(["alt+m"])
+    expect(keysOf(await changed, "piggy.model.next")).toEqual(["alt+m"])
   })
 })

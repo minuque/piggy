@@ -1116,10 +1116,8 @@
   "keybindingModelCycleDesc": "Models in pi enabledModels, or your favorite models",
   "keybindingThinkingCycle": "Next thinking level",
   "keybindingThinkingCycleDesc": "Works in the input",
-  "keybindingSharedWithPi": "Shared with pi TUI",
   "keybindingAdd": "Add shortcut",
   "keybindingConflict": "Also used by “{action}”",
-  "keybindingTuiUse": "In pi TUI: {action}",
   "keybindingConflictTitle": "{key} is already in use",
   "keybindingConflictBody": "“{action}” also uses {key}. Both actions will respond to it.",
   "keybindingConflictKeep": "Use anyway"

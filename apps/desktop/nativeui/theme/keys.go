@@ -6,22 +6,22 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-var piKeyAliases = map[string]string{"esc": "escape", "return": "enter"}
+var keyAliases = map[string]string{"esc": "escape", "return": "enter"}
 
-var piModifiers = map[string]string{"ctrl": "Ctrl", "shift": "Shift", "alt": "Alt", "super": "Super"}
+var keyModifiers = map[string]string{"ctrl": "Ctrl", "shift": "Shift", "alt": "Alt", "super": "Super"}
 
-func ParsePiKey(s string) (ui.KeyShortcut, bool) {
+func ParseKeybinding(s string) (ui.KeyShortcut, bool) {
 	if s == "" || strings.HasSuffix(s, "++") {
 		return ui.KeyShortcut{}, false
 	}
 	parts := strings.Split(s, "+")
 	name := parts[len(parts)-1]
-	if alias, ok := piKeyAliases[name]; ok {
+	if alias, ok := keyAliases[name]; ok {
 		name = alias
 	}
 	acc := make([]string, 0, len(parts))
 	for _, m := range parts[:len(parts)-1] {
-		mod, ok := piModifiers[m]
+		mod, ok := keyModifiers[m]
 		if !ok {
 			return ui.KeyShortcut{}, false
 		}
@@ -34,14 +34,14 @@ func ParsePiKey(s string) (ui.KeyShortcut, bool) {
 	return k, true
 }
 
-func FormatPiKey(k ui.KeyShortcut) string {
+func FormatKeybinding(k ui.KeyShortcut) string {
 	s := strings.ToLower(k.Accelerator())
 	s = strings.Replace(s, "pageup", "pageUp", 1)
 	return strings.Replace(s, "pagedown", "pageDown", 1)
 }
 
-func PiKeyText(s string) string {
-	if k, ok := ParsePiKey(s); ok {
+func KeybindingText(s string) string {
+	if k, ok := ParseKeybinding(s); ok {
 		return k.String()
 	}
 	return s

@@ -2,7 +2,6 @@ package settings
 
 import (
 	"slices"
-	"strings"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -38,45 +37,13 @@ var keybindingGroups = []keybindingGroup{
 		{"piggy.session.new", locales.KeybindingNewSession, nil},
 		{"piggy.session.previousActive", locales.KeybindingSessionPrevious, locales.KeybindingSessionCycleDesc},
 		{"piggy.session.nextActive", locales.KeybindingSessionNext, locales.KeybindingSessionCycleDesc},
-		{"app.interrupt", locales.KeybindingInterrupt, nil},
+		{"piggy.interrupt", locales.KeybindingInterrupt, nil},
 	}},
 	{locales.KeybindingGroupModel, []keybindingSpec{
-		{"app.model.cycleForward", locales.KeybindingModelNext, locales.KeybindingModelCycleDesc},
-		{"app.model.cycleBackward", locales.KeybindingModelPrevious, locales.KeybindingModelCycleDesc},
-		{"app.thinking.cycle", locales.KeybindingThinkingCycle, locales.KeybindingThinkingCycleDesc},
+		{"piggy.model.next", locales.KeybindingModelNext, locales.KeybindingModelCycleDesc},
+		{"piggy.model.previous", locales.KeybindingModelPrevious, locales.KeybindingModelCycleDesc},
+		{"piggy.thinking.cycle", locales.KeybindingThinkingCycle, locales.KeybindingThinkingCycleDesc},
 	}},
-}
-
-var piTuiKeys = map[string]string{
-	"ctrl+left":  "tui.editor.cursorWordLeft",
-	"ctrl+right": "tui.editor.cursorWordRight",
-	"alt+left":   "tui.editor.cursorWordLeft",
-	"alt+right":  "tui.editor.cursorWordRight",
-	"ctrl+up":    "tui.altScreen.previousPrompt",
-	"ctrl+down":  "tui.altScreen.nextPrompt",
-	"ctrl+a":     "tui.editor.cursorLineStart",
-	"ctrl+e":     "tui.editor.cursorLineEnd",
-	"ctrl+b":     "tui.editor.cursorLeft",
-	"ctrl+f":     "tui.editor.cursorRight",
-	"ctrl+k":     "tui.editor.deleteToLineEnd",
-	"ctrl+u":     "tui.editor.deleteToLineStart",
-	"ctrl+w":     "tui.editor.deleteWordBackward",
-	"ctrl+y":     "tui.editor.yank",
-	"ctrl+j":     "tui.input.newLine",
-	"ctrl+c":     "app.clear",
-	"ctrl+d":     "app.exit",
-	"ctrl+g":     "app.editor.external",
-	"ctrl+l":     "app.model.select",
-	"ctrl+n":     "app.session.toggleNamedFilter",
-	"ctrl+o":     "app.tools.expand",
-	"ctrl+t":     "app.thinking.toggle",
-	"ctrl+x":     "app.message.copy",
-	"ctrl+q":     "app.message.followUp",
-	"alt+enter":  "app.message.followUp",
-	"alt+up":     "app.message.dequeue",
-	"ctrl+v":     "app.clipboard.pasteImage",
-	"ctrl+home":  "tui.altScreen.top",
-	"ctrl+end":   "tui.altScreen.bottom",
 }
 
 func keybindingLabel(id string) string {
@@ -90,22 +57,22 @@ func keybindingLabel(id string) string {
 	return id
 }
 
-func normalizedPiKey(key string) string {
-	if k, ok := theme.ParsePiKey(key); ok {
-		return theme.FormatPiKey(k)
+func normalizedKey(key string) string {
+	if k, ok := theme.ParseKeybinding(key); ok {
+		return theme.FormatKeybinding(k)
 	}
 	return key
 }
 
 func keyUsers(bindings []gateway.Keybinding, key, except string) []string {
-	want := normalizedPiKey(key)
+	want := normalizedKey(key)
 	var out []string
 	for _, b := range bindings {
 		if b.ID == except {
 			continue
 		}
 		for _, k := range b.Keys {
-			if normalizedPiKey(k) == want {
+			if normalizedKey(k) == want {
 				out = append(out, b.ID)
 				break
 			}
@@ -142,10 +109,10 @@ func viewKeybindings(st *State, hub *session.Hub, act Actions) {
 	})
 	ui.AlertDialog(
 		confirmOpen,
-		func() string { return locales.KeybindingConflictTitle(theme.PiKeyText(pending.Get().key)) },
+		func() string { return locales.KeybindingConflictTitle(theme.KeybindingText(pending.Get().key)) },
 		func() string {
 			p := pending.Get()
-			return locales.KeybindingConflictBody(keybindingLabel(p.other), theme.PiKeyText(p.key))
+			return locales.KeybindingConflictBody(keybindingLabel(p.other), theme.KeybindingText(p.key))
 		},
 		ui.AlertButton{Label: locales.CommonCancel()},
 		ui.AlertButton{Label: locales.KeybindingConflictKeep(), OnClick: func() {
@@ -175,30 +142,16 @@ func viewKeybindings(st *State, hub *session.Hub, act Actions) {
 
 func keybindingRow(spec keybindingSpec, b gateway.Keybinding, all []gateway.Keybinding, apply func(id string, keys []string, added string)) {
 	custom := !slices.Equal(b.Keys, b.Defaults)
-	var notes []string
 	var conflicts []string
 	for _, k := range b.Keys {
 		for _, other := range keyUsers(all, k, b.ID) {
 			conflicts = append(conflicts, locales.KeybindingConflict(keybindingLabel(other)))
-		}
-		if tui, ok := piTuiKeys[normalizedPiKey(k)]; ok && !strings.HasPrefix(b.ID, "app.") {
-			notes = append(notes, locales.KeybindingTuiUse(tui))
 		}
 	}
 	ui.Row().Key("kb:"+b.ID).Style(s.Width(s.Fill), s.Padding(14, 18), s.Gap(16), s.Align(s.Center)).Children(func() {
 		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(3)).Children(func() {
 			ui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
 				ui.Text(spec.label()).Style(s.FontSize(13.5), s.FontWeight(500), s.MaxLines(1))
-				if strings.HasPrefix(b.ID, "app.") {
-					ui.Text(locales.KeybindingSharedWithPi()).Style(
-						s.FontSize(11.5),
-						s.TextColor(s.Palette.TextMuted),
-						s.Padding(1, 6),
-						s.Radius(5),
-						s.BorderWidth(1),
-						s.BorderColor(theme.BorderSubtle),
-					)
-				}
 				if custom {
 					reset := ui.ButtonBase().Key("kb-reset:"+b.ID).Label(locales.CommonResetDefault()).Tooltip(locales.CommonResetDefault()).
 						Style(s.Width(22), s.Height(22), s.Radius(6), s.Justify(s.Center), s.Align(s.Center), s.NoShrink(true), s.Hover(s.Background(theme.HoverBg)))
@@ -212,14 +165,11 @@ func keybindingRow(spec keybindingSpec, b gateway.Keybinding, all []gateway.Keyb
 			for _, c := range slices.Compact(conflicts) {
 				ui.Text(c).Style(s.FontSize(12), s.TextColor(s.Palette.Danger), s.MaxLines(1))
 			}
-			for _, n := range slices.Compact(notes) {
-				ui.Text(n).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
-			}
 		})
 		ui.Row().Style(s.Gap(6), s.Align(s.Center), s.NoShrink(true)).Children(func() {
 			for i, key := range b.Keys {
 				slot := i
-				parsed, ok := theme.ParsePiKey(key)
+				parsed, ok := theme.ParseKeybinding(key)
 				if !ok {
 					ui.Text(key).Style(s.FontSize(12.5), s.TextColor(s.Palette.TextMuted))
 					continue
@@ -235,7 +185,7 @@ func keybindingRow(spec keybindingSpec, b gateway.Keybinding, all []gateway.Keyb
 						apply(b.ID, slices.Delete(keys, slot, slot+1), "")
 						return
 					}
-					keys[slot] = theme.FormatPiKey(next)
+					keys[slot] = theme.FormatKeybinding(next)
 					apply(b.ID, keys, keys[slot])
 				})
 			}
@@ -252,7 +202,7 @@ func keybindingRow(spec keybindingSpec, b gateway.Keybinding, all []gateway.Keyb
 					if next.IsZero() {
 						return
 					}
-					key := theme.FormatPiKey(next)
+					key := theme.FormatKeybinding(next)
 					apply(b.ID, append(slices.Clone(b.Keys), key), key)
 				})
 			}, func() {

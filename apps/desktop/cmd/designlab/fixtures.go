@@ -501,13 +501,13 @@ func labKeybindings() gateway.KeybindingsView {
 		{ID: "piggy.view.next", Defaults: []string{"ctrl+right"}},
 		{ID: "piggy.session.previousActive", Defaults: []string{"ctrl+up"}},
 		{ID: "piggy.session.nextActive", Defaults: []string{"ctrl+down"}},
-		{ID: "app.interrupt", Defaults: []string{"escape"}},
-		{ID: "app.model.cycleForward", Defaults: []string{"ctrl+p"}},
-		{ID: "app.model.cycleBackward", Defaults: []string{"alt+p"}},
-		{ID: "app.thinking.cycle", Defaults: []string{"shift+tab"}},
+		{ID: "piggy.interrupt", Defaults: []string{"escape"}},
+		{ID: "piggy.model.next", Defaults: []string{"ctrl+p"}},
+		{ID: "piggy.model.previous", Defaults: []string{"alt+p"}},
+		{ID: "piggy.thinking.cycle", Defaults: []string{"shift+tab"}},
 	}
 	for i := range defaults {
 		defaults[i].Keys = defaults[i].Defaults
 	}
-	return gateway.KeybindingsView{File: `C:\Users\lab\.pi\agent\keybindings.json`, Bindings: defaults}
+	return gateway.KeybindingsView{File: `C:\Users\lab\.piggy\keybindings.json`, Bindings: defaults}
 }
