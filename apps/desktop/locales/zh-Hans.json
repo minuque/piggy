@@ -89,6 +89,7 @@
   "slashReload": "重新加载扩展、技能和提示词",
   "slashNew": "在当前目录新建会话",
   "modelPickerTooltip": "选择模型与思考强度",
+  "modelSelectPlaceholder": "选择模型",
   "modelSearchPlaceholder": "搜索模型或供应商…",
   "modelSearchLabel": "搜索模型",
   "commonClearSearch": "清空搜索",

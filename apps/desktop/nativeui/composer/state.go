@@ -236,10 +236,9 @@ func (s *State) SyncHub(ts *theme.ThemeState, hub *session.Hub) {
 	s.PastedSig.Set(slices.Clone(hub.Pasted))
 
 	model, curLevel, hasModel := hub.ActiveModel()
-	hasPicker := len(hub.AvailableModels()) > 0 && hasModel
-	s.HasModelPicker.Set(hasPicker)
-	if hasPicker {
-		s.CurrentModelSig.Set(model)
+	s.HasModelPicker.Set(hub.ActiveSessionID != "")
+	s.CurrentModelSig.Set(model)
+	if hasModel && findModelMeta(hub.AvailableModels(), model.Provider, model.ID) != nil {
 		levels := hub.ThinkingOptionsForActive()
 		s.ThinkingLevelsSig.Set(levels)
 		if len(levels) > 0 && curLevel == "" && hub.Transcript != nil {
@@ -247,7 +246,6 @@ func (s *State) SyncHub(ts *theme.ThemeState, hub *session.Hub) {
 		}
 		s.CurrentThinkingSig.Set(curLevel)
 	} else {
-		s.CurrentModelSig.Set(gateway.ModelRef{})
 		s.ThinkingLevelsSig.Set(nil)
 		s.CurrentThinkingSig.Set("")
 	}

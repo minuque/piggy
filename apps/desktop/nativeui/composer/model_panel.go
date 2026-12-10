@@ -21,9 +21,13 @@ func viewModelPicker(ts *theme.ThemeState, st *State, hub *session.Hub) {
 	ui.Show(st.HasModelPicker, func() {
 		ariaLabel := func() string {
 			cur := st.CurrentModelSig.Get()
-			lbl := cur.Provider + "/" + cur.ID
+			title, matched := modelTriggerTitle(hub, cur)
+			lbl := title
+			if matched {
+				lbl = cur.Provider + "/" + cur.ID
+			}
 			levels := st.ThinkingLevelsSig.Get()
-			if lv := st.CurrentThinkingSig.Get(); len(levels) > 0 && lv != "" {
+			if lv := st.CurrentThinkingSig.Get(); matched && len(levels) > 0 && lv != "" {
 				lbl += " · " + thinkingLevelLabel(lv)
 			}
 			return lbl
@@ -49,10 +53,23 @@ func viewModelPicker(ts *theme.ThemeState, st *State, hub *session.Hub) {
 				})
 				ui.Text(func() string {
 					st.ModelRev.Get()
-					cur := st.CurrentModelSig.Get()
-					curMeta := findModelMeta(hub.AvailableModels(), cur.Provider, cur.ID)
-					return modelDisplayTitle(curMeta, cur.ID)
-				}).Style(s.FontSize(func() float32 { return ts.FontPx(13) }), s.FontWeight(500), s.TextColor(s.Palette.Text), s.MaxLines(1))
+					title, _ := modelTriggerTitle(hub, st.CurrentModelSig.Get())
+					return title
+				}).Key("model-name-text").
+					Style(
+						s.FontSize(func() float32 { return ts.FontPx(13) }),
+						s.FontWeight(500),
+						s.TextColor(func() s.Color {
+							st.ModelRev.Get()
+							_, matched := modelTriggerTitle(hub, st.CurrentModelSig.Get())
+							if matched {
+								return s.Palette.Text
+							}
+							return s.Palette.TextMuted
+						}),
+						s.MaxLines(1),
+					).
+					ContentTransition(ui.ContentTransition{Numeric: true})
 				ui.Show(func() bool {
 					return len(st.ThinkingLevelsSig.Get()) > 0 && st.CurrentThinkingSig.Get() != ""
 				}, func() {
@@ -342,6 +359,14 @@ func viewEffortSection(ts *theme.ThemeState, st *State, hub *session.Hub) {
 			})
 		})
 	})
+}
+
+func modelTriggerTitle(hub *session.Hub, cur gateway.ModelRef) (string, bool) {
+	meta := findModelMeta(hub.AvailableModels(), cur.Provider, cur.ID)
+	if meta == nil {
+		return locales.ModelSelectPlaceholder(), false
+	}
+	return modelDisplayTitle(meta, cur.ID), true
 }
 
 func findModelMeta(models []gateway.ModelMetadata, provider, id string) *gateway.ModelMetadata {

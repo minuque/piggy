@@ -1102,6 +1102,18 @@ func (msgs Messages) ModelPickerTooltip() string {
 	return Catalog.Format(msgs.locale, "modelPickerTooltip", nil)
 }
 
+// ModelSelectPlaceholder says "Select model"
+// in the language the app shows.
+func ModelSelectPlaceholder() string {
+	return i18n.Say(func(l string) string { return In(l).ModelSelectPlaceholder() })
+}
+
+// ModelSelectPlaceholder says "Select model"
+// in the language of msgs.
+func (msgs Messages) ModelSelectPlaceholder() string {
+	return Catalog.Format(msgs.locale, "modelSelectPlaceholder", nil)
+}
+
 // ModelSearchPlaceholder says "Search models or providers…"
 // in the language the app shows.
 func ModelSearchPlaceholder() string {

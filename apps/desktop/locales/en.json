@@ -103,6 +103,7 @@
   "slashReload": "Reload extensions, skills and prompts",
   "slashNew": "Start a new session in this folder",
   "modelPickerTooltip": "Choose the model and thinking level",
+  "modelSelectPlaceholder": "Select model",
   "modelSearchPlaceholder": "Search models or providers…",
   "modelSearchLabel": "Search models",
   "commonClearSearch": "Clear search",
