@@ -4822,16 +4822,16 @@ func (msgs Messages) SettingsTabAppearance() string {
 	return Catalog.Format(msgs.locale, "settingsTabAppearance", nil)
 }
 
-// SettingsTabProviders says "Providers and models"
+// SettingsTabModels says "Models"
 // in the language the app shows.
-func SettingsTabProviders() string {
-	return i18n.Say(func(l string) string { return In(l).SettingsTabProviders() })
+func SettingsTabModels() string {
+	return i18n.Say(func(l string) string { return In(l).SettingsTabModels() })
 }
 
-// SettingsTabProviders says "Providers and models"
+// SettingsTabModels says "Models"
 // in the language of msgs.
-func (msgs Messages) SettingsTabProviders() string {
-	return Catalog.Format(msgs.locale, "settingsTabProviders", nil)
+func (msgs Messages) SettingsTabModels() string {
+	return Catalog.Format(msgs.locale, "settingsTabModels", nil)
 }
 
 // SettingsTabCore says "Core"

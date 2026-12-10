@@ -284,7 +284,7 @@ func (s *State) LoadTab(hub *session.Hub, tab int) {
 				}
 				hub.ApplyPreferences(resp.Preferences)
 			})
-		case tabProviders:
+		case tabModels:
 			var resp gateway.ProviderListPayload
 			err = hub.Client.DoJSON(ctx, http.MethodGet, "/api/v1/platform/providers", nil, &resp)
 			hub.RunUI(func() {

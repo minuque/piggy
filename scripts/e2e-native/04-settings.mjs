@@ -26,7 +26,7 @@ export async function runSettingsScenario(binPath) {
         await app.waitForText("字体与字号")
         await app.waitForText("对话排版与界面文字预览")
 
-        await app.pressKey("stab:providers")
+        await app.pressKey("stab:models")
         await app.waitForText("E2e Faux")
         await app.waitForKey("provider-rail")
         await app.waitForKey("provider-add")

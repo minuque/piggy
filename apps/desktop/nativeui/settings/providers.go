@@ -267,7 +267,7 @@ func resolveDefaultModelLabels(providers []gateway.ProviderItem, cur gateway.Def
 
 func viewProviderRail(st *State, hub *session.Hub) {
 	pui := st.ProvidersUI
-	railColumn("provider-rail", locales.SettingsTabProviders()).Children(func() {
+	railColumn("provider-rail", locales.SettingsTabModels()).Children(func() {
 		railSearchField(pui.Search, locales.ProviderSearch(), "provider-search")
 		ui.ScrollView().Key("provider-rail-scroll").Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(func() {
 			ui.Column().Style(s.Width(s.Fill), s.Padding(2, 0, 6, 0), s.Gap(2)).Children(func() {

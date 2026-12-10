@@ -652,7 +652,7 @@
   },
   "settingsTabGeneral": "General",
   "settingsTabAppearance": "Appearance",
-  "settingsTabProviders": "Providers and models",
+  "settingsTabModels": "Models",
   "settingsTabCore": "Core",
   "settingsTabMcp": "MCP services",
   "settingsTabExtensions": "Extensions",
