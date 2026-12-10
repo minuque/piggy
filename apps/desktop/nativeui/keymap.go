@@ -52,6 +52,13 @@ func (w *Workbench) currentPanelView() panelView {
 	if w.terminal != nil && w.terminal.Open.Peek() {
 		return panelTerminal
 	}
+	return w.mainPanelView()
+}
+
+func (w *Workbench) mainPanelView() panelView {
+	if w.browser != nil && w.browser.Open.Peek() {
+		return panelBrowser
+	}
 	if w.workspace != nil && w.workspace.Open.Peek() {
 		if w.workspace.ActiveTab.Peek() == workspace.TabGit {
 			return panelGit

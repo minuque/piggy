@@ -72,6 +72,7 @@ type Workbench struct {
 	headerTitle      *ui.Signal[string]
 	headerCwd        *ui.Signal[string]
 	headerCwdPath    *ui.Signal[string]
+	shownPanel       panelView
 	keybindingsSig   *ui.Signal[string]
 	headerFamily     *ui.Signal[session.SessionFamilyInfo]
 	lineageMenuOpen  *ui.Signal[bool]

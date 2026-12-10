@@ -17,33 +17,39 @@ func codeEditorTheme(t *ui.Theme) *editor.Theme {
 	return ct
 }
 
-func View(ts *theme.ThemeState, st *State, hub *session.Hub, actions Actions) {
+func Header(ts *theme.ThemeState, st *State, hub *session.Hub, actions Actions) {
+	viewHeader(ts, st, hub, actions, ui.Current().TitleBar())
+}
+
+func Body(ts *theme.ThemeState, st *State, hub *session.Hub, actions Actions) {
 	ui.Watch(st.TreeWidth.Get, func(_, _ float32) {
 		st.SavePersisted()
 	})
-	c := ui.Current()
-	bar := c.TitleBar()
-
 	ui.Column().Key("workspace-panel").Style(
 		style.Width(style.Fill),
 		style.Height(style.Fill),
-		style.Background(style.Palette.Background),
-		style.Radius(12),
-		style.BorderWidth(1),
-		style.BorderColor(style.Palette.Border),
-		style.Overflow(style.Clip),
+		style.MinHeight(0),
+		actions.enter(),
 	).Children(func() {
-		viewHeader(ts, st, hub, actions, bar)
 		ui.Show(func() bool { return st.Cwd.Get() == "" }, func() {
 			viewCenteredEmpty("folder", locales.WorkspaceNoWorkspace(), "")
 		}, func() {
 			ui.Show(func() bool { return st.ActiveTab.Get() == TabGit }, func() {
-				viewGitPane(ts, st, hub, actions)
+				paneColumn(actions, func() { viewGitPane(ts, st, hub, actions) })
 			}, func() {
-				viewFilesPane(ts, st, hub, actions)
+				paneColumn(actions, func() { viewFilesPane(ts, st, hub, actions) })
 			})
 		})
 	})
+}
+
+func paneColumn(actions Actions, children func()) {
+	ui.Column().Style(
+		style.Width(style.Fill),
+		style.Grow(1),
+		style.MinHeight(0),
+		actions.enter(),
+	).Children(children)
 }
 
 func viewHeader(ts *theme.ThemeState, st *State, hub *session.Hub, actions Actions, bar ui.Reader[ui.TitleBar]) {

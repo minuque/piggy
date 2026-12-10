@@ -147,6 +147,9 @@ func (w *Workbench) viewBottomTerminal() {
 			style.BorderWidth(1),
 			style.BorderColor(style.Palette.Border),
 			style.Overflow(style.Clip),
+			ui.Animate(viewEnterTx),
+			style.Enter(style.Collapse(true)),
+			style.Exit(style.Collapse(true)),
 		).Children(func() {
 			terminalpanel.View(
 				w.themeState,
@@ -166,18 +169,13 @@ func (w *Workbench) viewBottomTerminal() {
 	})
 }
 
-func (w *Workbench) viewMain(slotW func() float32) {
+func (w *Workbench) viewMain() {
 	ui.Column().Style(
+		style.Width(style.Fill),
 		style.Grow(1),
-		style.Height(style.Fill),
 		style.MinHeight(0),
-		style.Background(style.Palette.Background),
-		style.Radius(12),
-		style.BorderWidth(1),
-		style.BorderColor(style.Palette.Border),
-		style.Overflow(style.Clip),
+		w.viewEnter(),
 	).Children(func() {
-		w.viewHeader(slotW)
 		w.viewBanners()
 
 		ui.Box().Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0)).Children(func() {

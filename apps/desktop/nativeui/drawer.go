@@ -2,6 +2,7 @@ package nativeui
 
 import (
 	"strconv"
+	"time"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/style"
@@ -28,6 +29,7 @@ func (w *Workbench) workspaceActions(slotW func() float32) workspace.Actions {
 		},
 		OpenExternal: w.openExternal,
 		ViewSwitch:   w.viewSwitch,
+		Enter:        w.viewEnter,
 	}
 }
 
@@ -163,6 +165,7 @@ func (w *Workbench) viewGitTotals() {
 
 func (w *Workbench) viewMainWithWorkspace(slotW func() float32) {
 	actions := w.workspaceActions(slotW)
+	browserOpen := func() bool { return w.browser != nil && w.browser.Open.Get() }
 	ui.Column().Style(
 		style.Grow(1),
 		style.Height(style.Fill),
@@ -170,35 +173,38 @@ func (w *Workbench) viewMainWithWorkspace(slotW func() float32) {
 		style.MinHeight(0),
 		style.Gap(framePad),
 	).Children(func() {
-		ui.Row().Style(
+		ui.Column().Key("main-card").Style(
 			style.Grow(1),
 			style.Width(style.Fill),
 			style.MinWidth(0),
 			style.MinHeight(0),
-			style.Gap(framePad),
+			style.Background(style.Palette.Background),
+			style.Radius(12),
+			style.BorderWidth(1),
+			style.BorderColor(style.Palette.Border),
+			style.Overflow(style.Clip),
 		).Children(func() {
-			ui.Show(func() bool { return w.browser != nil && w.browser.Open.Get() }, func() {
-				ui.Column().Style(
-					style.Grow(1),
-					style.Height(style.Fill),
-					style.MinWidth(0),
-					style.MinHeight(0),
-					style.Background(style.Palette.Background),
-					style.Radius(12),
-					style.BorderWidth(1),
-					style.BorderColor(style.Palette.Border),
-					style.Overflow(style.Clip),
-				).Children(func() {
-					w.viewHeader(slotW)
-					browserpanel.View(w.themeState, w.browser, func() string { return w.activeSessionID.Peek() })
-				})
+			ui.Show(func() bool { return !browserOpen() && w.workspace.Open.Get() }, func() {
+				workspace.Header(w.themeState, w.workspace, w.hub, actions)
 			}, func() {
-				ui.Show(w.workspace.Open, func() {
-					ui.Box().Style(style.Grow(1), style.Height(style.Fill), style.MinWidth(0), style.MinHeight(0)).Children(func() {
-						workspace.View(w.themeState, w.workspace, w.hub, actions)
+				w.viewHeader(slotW)
+			})
+			ui.Column().Style(
+				style.Grow(1),
+				style.Width(style.Fill),
+				style.MinHeight(0),
+				style.Overflow(style.Clip),
+			).Children(func() {
+				ui.Show(browserOpen, func() {
+					ui.Column().Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0), w.viewEnter()).Children(func() {
+						browserpanel.View(w.themeState, w.browser, func() string { return w.activeSessionID.Peek() })
 					})
 				}, func() {
-					w.viewMain(slotW)
+					ui.Show(w.workspace.Open, func() {
+						workspace.Body(w.themeState, w.workspace, w.hub, actions)
+					}, func() {
+						w.viewMain()
+					})
 				})
 			})
 		})
@@ -207,4 +213,16 @@ func (w *Workbench) viewMainWithWorkspace(slotW func() float32) {
 			browserpanel.ViewStaged(w.browser)
 		}
 	})
+}
+
+var viewEnterTx = &ui.Transition{Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut}}
+
+func (w *Workbench) viewEnter() style.Attr {
+	cur := w.mainPanelView()
+	dx := float32(24)
+	if cur < w.shownPanel {
+		dx = -dx
+	}
+	w.shownPanel = cur
+	return style.Of(ui.Animate(viewEnterTx), style.Enter(style.Opacity(0), style.X(dx)))
 }

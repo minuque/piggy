@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
@@ -41,6 +42,14 @@ type Actions struct {
 	CiteFile      func(relPath string)
 	CopyText      func(text string)
 	OpenExternal  func(url string)
+	Enter         func() style.Attr
+}
+
+func (a Actions) enter() style.Attr {
+	if a.Enter == nil {
+		return style.Of()
+	}
+	return a.Enter()
 }
 
 type gitFileEntry struct {
