@@ -301,13 +301,17 @@ export function createDriver(call, windowId) {
       .sort((a, b) => a.bounds.x - b.bounds.x || a.bounds.y - b.bounds.y)
   }
 
-  const dragKey = async (fromKey, toKey) => {
-    const from = await waitForKey(fromKey)
-    const to = await waitForKey(toKey)
+  const dragKey = async (fromKey, toKey) =>
+    dragNodes(await waitForKey(fromKey), await waitForKey(toKey))
+
+  const dragText = async (fromMatch, toMatch) =>
+    dragNodes(await findNodeByText(fromMatch), await findNodeByText(toMatch))
+
+  const dragNodes = async (from, to) => {
     const x0 = from.bounds.x + from.bounds.width / 2
     const y0 = from.bounds.y + from.bounds.height / 2
     const x1 = to.bounds.x + 3
-    const y1 = to.bounds.y + to.bounds.height / 2
+    const y1 = to.bounds.y + Math.min(3, to.bounds.height / 2)
     const steps = Array.from({ length: 8 }, (_, i) => ({
       type: "pointerMove",
       x: x0 + ((x1 - x0) * (i + 1)) / 8,
@@ -353,6 +357,7 @@ export function createDriver(call, windowId) {
     focusKey,
     keysWithPrefix,
     dragKey,
+    dragText,
     type,
     key,
     idle,

@@ -103,6 +103,12 @@ export async function runSidebarScenario(binPath) {
         await app.waitForText("主工作会话")
         await app.pressKey("scope-filter")
 
+        await app.dragText("主工作会话", "设计评审")
+        await app.waitForText("置顶 (2)")
+        await waitForPinned(sandbox, [s1.id, s2.id])
+        await app.dragText("主工作会话", "待清理任务")
+        await app.waitForText("置顶 (1)")
+        await waitForPinned(sandbox, [s2.id])
         await app.hoverText("设计评审")
         await app.pressKey(`settle:${s2.id}`)
         await app.waitForText("已归档 (1)")
@@ -201,4 +207,19 @@ export async function runSidebarScenario(binPath) {
     await gw.stop()
     await sandbox.cleanup()
   }
+}
+
+async function waitForPinned(sandbox, ids) {
+  const deadline = Date.now() + 10_000
+  let last = []
+  while (Date.now() < deadline) {
+    try {
+      last =
+        JSON.parse(await readFile(join(sandbox.piggyHome, "native-sidebar.json"), "utf8"))
+          .pinnedIds ?? []
+    } catch {}
+    if (last.join() === ids.join()) return
+    await new Promise((r) => setTimeout(r, 100))
+  }
+  assert.deepEqual(last, ids)
 }

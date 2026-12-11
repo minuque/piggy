@@ -16,6 +16,7 @@ type Actions struct {
 	OpenSettings        func()
 	OpenProjectSettings func(cwd string)
 	TogglePinnedProject func(cwd string)
+	SetPinnedProjects   func(next []string)
 	Reconnect           func()
 	SetTheme            func(val string, override int)
 	DeleteSession       func(id string)
@@ -235,7 +236,8 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 				if mode == "inbox" {
 					list.RowHeight(54)
 				}
-				list.MoveAnimation(shelfPanelTx.Animation).
+				list.Reorder(func(rows []int, to int) { st.dropRows(hub, act, rows, to) }).
+					MoveAnimation(shelfPanelTx.Animation).
 					RowStyle(style.Of(ui.Animate(shelfPanelTx), style.Enter(style.Opacity(0)))).
 					Key("session-list").
 					OnChange(func() {

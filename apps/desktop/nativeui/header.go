@@ -57,7 +57,10 @@ func (w *Workbench) openProjectSettings(cwd string) {
 }
 
 func (w *Workbench) togglePinnedProject(cwd string) {
-	next := session.WithToggledPinnedProject(w.hub.Prefs, cwd)
+	w.setPinnedProjects(session.WithToggledPinnedProject(w.hub.Prefs, cwd))
+}
+
+func (w *Workbench) setPinnedProjects(next []string) {
 	w.hub.Prefs.PinnedProjects = next
 	w.settings.SyncPrefs(w.hub.Prefs)
 	w.sidebar.BumpIcons()
@@ -72,6 +75,7 @@ func (w *Workbench) sidebarActions() sidebar.Actions {
 		OpenSettings:        func() { w.settings.OpenPage(w.hub) },
 		OpenProjectSettings: w.openProjectSettings,
 		TogglePinnedProject: w.togglePinnedProject,
+		SetPinnedProjects:   w.setPinnedProjects,
 		Reconnect:           w.Start,
 		SetTheme: func(val string, override int) {
 			w.hub.ThemeOverride = override
