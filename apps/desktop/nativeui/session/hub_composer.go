@@ -237,7 +237,7 @@ func (h *Hub) SetModel(model gateway.ModelRef) {
 }
 
 func (h *Hub) IsDefaultModel(model gateway.ModelRef, thinking string) bool {
-	return h.DefaultModel.ID == "" || model == h.DefaultModel &&(h.DefaultThinking == "" || thinking == h.DefaultThinking)
+	return h.DefaultModel.ID == "" || model == h.DefaultModel && (h.DefaultThinking == "" || thinking == h.DefaultThinking)
 }
 
 func (h *Hub) ResetModelToDefault() {
