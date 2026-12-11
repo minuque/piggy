@@ -37,7 +37,7 @@ func piBadgeSpec(info PiUpdateInfo) (string, s.Color, s.Color) {
 	case PiStatusPendingRestart:
 		return "rotate-ccw", theme.WarningSolid.Alpha(0.14), theme.WarningSolid
 	case PiStatusLatest:
-		return "check", theme.SuccessSubtle, s.Palette.Success
+		return "", s.Transparent, s.Transparent
 	case PiStatusError:
 		return "circle-alert", theme.DangerSubtle, theme.DangerSolid
 	case PiStatusCustom:
@@ -184,14 +184,7 @@ func viewPiCoreGroup(ts *theme.ThemeState, st *State, act Actions) {
 
 func viewPiCoreRow(ts *theme.ThemeState, st *State, act Actions) {
 	ui.Row().Key("row-pi-core").Style(s.Width(s.Fill), s.Padding(14, 18), s.Gap(14), s.Align(s.Center)).Children(func() {
-		ui.Box().Style(
-			s.Width(32), s.Height(32), s.Radius(8), s.NoShrink(true),
-			s.Background(s.Palette.Surface),
-			s.BorderWidth(1), s.BorderColor(theme.BorderSubtle),
-			s.Justify(s.Center), s.Align(s.Center),
-		).Children(func() {
-			theme.VendorLogo("pi", 18)
-		})
+		theme.VendorLogo("pi", 36)
 		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(3)).Children(func() {
 			ui.Text(locales.PiCoreTitle()).Style(s.FontSize(13.5), s.FontWeight(500), s.MaxLines(1))
 			ui.Dynamic(func() {
@@ -225,12 +218,14 @@ func viewPiCoreTrigger(ts *theme.ThemeState, st *State, act Actions) {
 			info := act.piUpdate()
 			icon, bg, fg := piBadgeSpec(info)
 			ui.Text(piVersionText(info.CurrentVersion)).Style(s.Font(ts.MonoFont), s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
-			ui.Box().Style(
-				s.Width(22), s.Height(22), s.Radius(6), s.NoShrink(true),
-				s.Background(bg), s.Justify(s.Center), s.Align(s.Center),
-			).Children(func() {
-				theme.StaticIcon(icon, 13, fg)
-			})
+			if icon != "" {
+				ui.Box().Style(
+					s.Width(22), s.Height(22), s.Radius(6), s.NoShrink(true),
+					s.Background(bg), s.Justify(s.Center), s.Align(s.Center),
+				).Children(func() {
+					theme.StaticIcon(icon, 13, fg)
+				})
+			}
 			theme.StaticIcon("chevron-down", 12, s.Palette.TextMuted)
 		})
 	})
