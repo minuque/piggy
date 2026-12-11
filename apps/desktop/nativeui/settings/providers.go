@@ -17,7 +17,7 @@ func viewProviders(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 	ui.Row().Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Gap(14), s.Align(s.Stretch)).Children(func() {
 		viewProviderRail(st, hub)
 		ui.ScrollView().Key("provider-inspector-scroll").Style(s.Grow(1), s.MinWidth(0), s.Height(s.Fill)).Children(func() {
-			ui.Column().Style(s.Width(s.Fill), s.Padding(2, 4, 24, 2), s.Gap(16)).Children(func() {
+			ui.Column().Style(s.Width(s.Fill), s.Padding(18, 4, 40, 2), s.Gap(16)).Children(func() {
 				ui.Dynamic(func() {
 					st.DataRev.Get()
 					creating := pui.Creating.Get()

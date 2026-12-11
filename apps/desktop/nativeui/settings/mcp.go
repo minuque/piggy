@@ -71,7 +71,7 @@ func viewMcp(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	ui.Row().Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Gap(14), s.Align(s.Stretch)).Children(func() {
 		viewMcpRail(st, hub, act)
 		ui.ScrollView().Key("mcp-inspector-scroll").Style(s.Grow(1), s.MinWidth(0), s.Height(s.Fill)).Children(func() {
-			ui.Column().Style(s.Width(s.Fill), s.Padding(2, 4, 24, 2), s.Gap(16)).Children(func() {
+			ui.Column().Style(s.Width(s.Fill), s.Padding(18, 4, 40, 2), s.Gap(16)).Children(func() {
 				ui.Dynamic(func() {
 					st.DataRev.Get()
 					if mui.Creating.Get() {
