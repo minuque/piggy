@@ -169,15 +169,20 @@ func viewTurnStatusSlot(ts *theme.ThemeState, st *State, slot *RowSlot) {
 			style.Align(style.Center),
 			style.TextColor(style.Palette.TextMuted),
 		).Children(func() {
+			viewRetrySpinner(st)
 			theme.RollText(func() string {
 				now := st.ClockSig.Get()
 				label := st.FormatActivityLabel(now)
+				if st.IsRetrying() {
+					return label
+				}
 				if startMs := slot.TurnStartAt.Get(); startMs > 0 {
 					elapsed := max(int64(0), now-startMs)
 					return fmt.Sprintf("%s %s", label, formatElapsedSec(elapsed))
 				}
 				return label
 			}, true, style.FontSize(12.5), style.SingleLine(true), style.MinWidth(0))
+			viewRetryDots(st)
 		})
 	})
 	viewImageLightbox(ts, st)
@@ -220,15 +225,20 @@ func viewTimelineSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 				viewTurnEndNotice(ts, st, hub, slot)
 				ui.Show(slot.Streaming, func() {
 					ui.Row().Style(style.Gap(6), style.Align(style.Center), style.Padding(2, 0), style.TextColor(style.Palette.TextMuted)).Children(func() {
+						viewRetrySpinner(st)
 						theme.RollText(func() string {
 							now := st.ClockSig.Get()
 							label := st.FormatActivityLabel(now)
+							if st.IsRetrying() {
+								return label
+							}
 							if startMs := slot.TurnStartAt.Get(); startMs > 0 {
 								elapsed := max(int64(0), now-startMs)
 								return fmt.Sprintf("%s %s", label, formatElapsedSec(elapsed))
 							}
 							return label
 						}, true, style.FontSize(12), style.SingleLine(true), style.MinWidth(0))
+						viewRetryDots(st)
 					})
 				}, func() {
 					ui.Show(func() bool { return slot.Text.Get() != "" && slot.LastInTurn.Get() }, func() {

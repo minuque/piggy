@@ -164,13 +164,13 @@ func TestSystemNoticeMerging(t *testing.T) {
 }
 
 func TestSummarizeModelError(t *testing.T) {
-	if got := summarizeModelError(retry429); !strings.Contains(got, "429") || strings.Contains(got, "{") {
+	if got := SummarizeModelError(retry429); !strings.Contains(got, "429") || strings.Contains(got, "{") {
 		t.Fatalf("unexpected 429 summary: %q", got)
 	}
-	if got := summarizeModelError("400: {\"message\":\"max_tokens too large\",\"code\":400}"); !strings.Contains(got, "max_tokens too large") {
+	if got := SummarizeModelError("400: {\"message\":\"max_tokens too large\",\"code\":400}"); !strings.Contains(got, "max_tokens too large") {
 		t.Fatalf("unexpected 400 summary: %q", got)
 	}
-	if got := summarizeModelError("plain failure"); got != "plain failure" {
+	if got := SummarizeModelError("plain failure"); got != "plain failure" {
 		t.Fatalf("unexpected plain summary: %q", got)
 	}
 }

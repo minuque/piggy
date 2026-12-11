@@ -2158,37 +2158,37 @@ func (msgs Messages) ActivityRetrying() string {
 	return Catalog.Format(msgs.locale, "activityRetrying", nil)
 }
 
-// ActivityAttemptOf says " (attempt {attempt} of {max})"
+// ActivityAttemptOf says "attempt {attempt} of {max}"
 // in the language the app shows.
 func ActivityAttemptOf(attempt int, max int) string {
 	return i18n.Say(func(l string) string { return In(l).ActivityAttemptOf(attempt, max) })
 }
 
-// ActivityAttemptOf says " (attempt {attempt} of {max})"
+// ActivityAttemptOf says "attempt {attempt} of {max}"
 // in the language of msgs.
 func (msgs Messages) ActivityAttemptOf(attempt int, max int) string {
 	return Catalog.Format(msgs.locale, "activityAttemptOf", map[string]any{"attempt": attempt, "max": max})
 }
 
-// ActivityAttempt says " (attempt {attempt})"
+// ActivityAttempt says "attempt {attempt}"
 // in the language the app shows.
 func ActivityAttempt(attempt int) string {
 	return i18n.Say(func(l string) string { return In(l).ActivityAttempt(attempt) })
 }
 
-// ActivityAttempt says " (attempt {attempt})"
+// ActivityAttempt says "attempt {attempt}"
 // in the language of msgs.
 func (msgs Messages) ActivityAttempt(attempt int) string {
 	return Catalog.Format(msgs.locale, "activityAttempt", map[string]any{"attempt": attempt})
 }
 
-// ActivityRetryIn says " · retry in {seconds} s"
+// ActivityRetryIn says "retry in {seconds} s"
 // in the language the app shows.
 func ActivityRetryIn(seconds int) string {
 	return i18n.Say(func(l string) string { return In(l).ActivityRetryIn(seconds) })
 }
 
-// ActivityRetryIn says " · retry in {seconds} s"
+// ActivityRetryIn says "retry in {seconds} s"
 // in the language of msgs.
 func (msgs Messages) ActivityRetryIn(seconds int) string {
 	return Catalog.Format(msgs.locale, "activityRetryIn", map[string]any{"seconds": seconds})

@@ -98,7 +98,7 @@ func TestBatch1EventsTasksAlertsAndActivityFormatting(t *testing.T) {
 		ErrorMessage: "429 Too Many Requests\nsecond line",
 	})
 	lbl := st.FormatActivityLabel(11_000)
-	if !strings.Contains(lbl, "第 2/5 次") || !strings.Contains(lbl, "5s 后重试") || !strings.Contains(lbl, "429 Too Many Requests") {
+	if !strings.Contains(lbl, "第 2/5 次") || !strings.Contains(lbl, "5s 后再试") || !strings.Contains(lbl, "429") || strings.Contains(lbl, "Too Many") {
 		t.Fatalf("unexpected retry activity label: %q", lbl)
 	}
 	st.Activity.Set(&gateway.SessionActivity{Kind: "compaction", Reason: "overflow"})

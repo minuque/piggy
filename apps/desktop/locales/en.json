@@ -235,7 +235,7 @@
   "activityCompactingReason": "Compacting the context ({reason})",
   "activityCompacting": "Compacting the context",
   "activityRetrying": "Retrying",
-  "activityAttemptOf": " (attempt {attempt} of {max})",
+  "activityAttemptOf": "attempt {attempt} of {max}",
   "@activityAttemptOf": {
     "placeholders": {
       "attempt": {
@@ -246,7 +246,7 @@
       }
     }
   },
-  "activityAttempt": " (attempt {attempt})",
+  "activityAttempt": "attempt {attempt}",
   "@activityAttempt": {
     "placeholders": {
       "attempt": {
@@ -254,7 +254,7 @@
       }
     }
   },
-  "activityRetryIn": " · retry in {seconds} s",
+  "activityRetryIn": "retry in {seconds} s",
   "@activityRetryIn": {
     "placeholders": {
       "seconds": {

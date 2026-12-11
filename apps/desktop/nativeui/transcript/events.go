@@ -380,6 +380,37 @@ func viewAlertRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSl
 	})
 }
 
+func viewRetrySpinner(st *State) {
+	ui.DynamicOn(st.Activity.Get, func(act *gateway.SessionActivity) {
+		if act == nil || act.Kind != "retry" {
+			return
+		}
+		spin := ui.Keyframes([]ui.Keyframe{{Value: 0}, {At: 1100 * time.Millisecond, Value: 1}}, ui.KeyframeOptions{Repeat: ui.RepeatForever})
+		theme.StaticIcon("rotate-ccw", 14, theme.Cyan).Style(style.Dynamic(func() style.Attr {
+			return style.Rotate(spin.Get() * 360)
+		}))
+	})
+}
+
+func viewRetryDots(st *State) {
+	ui.DynamicOn(st.Activity.Get, func(act *gateway.SessionActivity) {
+		if act == nil || act.Kind != "retry" || act.MaxAttempts < 2 {
+			return
+		}
+		ui.Row().Style(style.Gap(4), style.Align(style.Center), style.NoShrink(true)).Children(func() {
+			for i := 1; i <= act.MaxAttempts; i++ {
+				col := style.Palette.TextMuted.Alpha(0.35)
+				if i < act.Attempt {
+					col = theme.Cyan
+				} else if i == act.Attempt {
+					col = style.Palette.Text
+				}
+				ui.Box().Style(style.Width(7), style.Height(7), style.Radius(4), style.Background(col), style.NoShrink(true))
+			}
+		})
+	})
+}
+
 func viewRetryRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlot) {
 	ui.Dynamic(func() {
 		row := slot.Row.Get()

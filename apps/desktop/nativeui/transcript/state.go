@@ -234,30 +234,33 @@ func formatActivityText(act *gateway.SessionActivity, nowMs int64, withCountdown
 		}
 		return locales.ActivityCompacting()
 	case "retry":
-		var b strings.Builder
-		b.WriteString(locales.ActivityRetrying())
+		parts := []string{locales.ActivityRetrying()}
 		if act.Attempt > 0 && act.MaxAttempts > 0 {
-			b.WriteString(locales.ActivityAttemptOf(act.Attempt, act.MaxAttempts))
+			parts = append(parts, locales.ActivityAttemptOf(act.Attempt, act.MaxAttempts))
 		} else if act.Attempt > 0 {
-			b.WriteString(locales.ActivityAttempt(act.Attempt))
+			parts = append(parts, locales.ActivityAttempt(act.Attempt))
+		}
+		if summary := session.SummarizeModelError(act.ErrorMessage); summary != "" {
+			parts = append(parts, summary)
 		}
 		if withCountdown && act.RetryAt > 0 && nowMs > 0 {
 			if remMs := act.RetryAt - nowMs; remMs > 0 {
 				sec := (remMs + 999) / 1000
-				b.WriteString(locales.ActivityRetryIn(int(sec)))
+				parts = append(parts, locales.ActivityRetryIn(int(sec)))
 			}
 		}
-		if errText := strings.TrimSpace(act.ErrorMessage); errText != "" {
-			b.WriteString(" · ")
-			b.WriteString(session.FirstLine(errText))
-		}
-		return b.String()
+		return strings.Join(parts, " · ")
 	}
 	return ""
 }
 
 func (s *State) FormatActivityOverride(nowMs int64) string {
 	return formatActivityText(s.Activity.Get(), nowMs, true)
+}
+
+func (s *State) IsRetrying() bool {
+	act := s.Activity.Get()
+	return act != nil && act.Kind == "retry"
 }
 
 func (s *State) FormatActivityLabel(nowMs int64) string {

@@ -39,7 +39,7 @@ func foldRetryArcs(rows []TimelineRow, retrying bool) []TimelineRow {
 			}
 		}
 		count := len(attempts)
-		summary := summarizeModelError(attempts[count-1].ErrorMessage)
+		summary := SummarizeModelError(attempts[count-1].ErrorMessage)
 		merged := TimelineRow{
 			ID:          r.ID,
 			Role:        "retry",
@@ -73,7 +73,7 @@ func foldRetryArcs(rows []TimelineRow, retrying bool) []TimelineRow {
 	return out
 }
 
-func summarizeModelError(msg string) string {
+func SummarizeModelError(msg string) string {
 	line := FirstLine(strings.TrimSpace(msg))
 	if line == "" {
 		return ""
