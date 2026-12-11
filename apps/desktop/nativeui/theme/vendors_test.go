@@ -10,7 +10,7 @@ func TestVendorSVGsParse(t *testing.T) {
 		}
 	}
 	if lookupAppLogo() == nil {
-		t.Fatal("app logo png failed to decode")
+		t.Fatal("app logo svg failed to parse")
 	}
 }
 

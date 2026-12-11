@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#6c85d6"/>
+      <stop offset="100%" stop-color="#5b74ce"/>
+    </linearGradient>
+
+    <linearGradient id="rim-highlight" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.7"/>
+      <stop offset="16%" stop-color="#ffffff" stop-opacity="0.22"/>
+      <stop offset="84%" stop-color="#000000" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.2"/>
+    </linearGradient>
+
+    <filter id="icon-shadow" x="-15%" y="-10%" width="130%" height="135%">
+      <feDropShadow dx="0" dy="10" stdDeviation="11" flood-color="#111827" flood-opacity="0.22"/>
+    </filter>
+
+    <filter id="piggy-shadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="4" dy="4" stdDeviation="5" flood-color="#1e2a5e" flood-opacity="0.18"/>
+    </filter>
+
+    <clipPath id="squircle-clip">
+      <rect x="36" y="36" width="440" height="440" rx="94" ry="94"/>
+    </clipPath>
+  </defs>
+
+  <!-- Outer Squircle with Drop Shadow -->
+  <g filter="url(#icon-shadow)">
+    <rect x="36" y="36" width="440" height="440" rx="94" ry="94" fill="url(#bg-grad)"/>
+  </g>
+
+  <!-- Clipped Interior Artwork -->
+  <g clip-path="url(#squircle-clip)">
+    <!-- Piggy Head Silhouette -->
+    <path d="M 26.84 279.27 L 39.02 266.02 C 43.82 260.45 48.64 254.88 53.75 249.60 C 58.86 244.32 64.37 239.36 70.10 234.78 C 75.83 230.19 83.75 226.75 86.48 221.52 C 89.21 216.29 84.46 208.68 83.89 201.14 C 83.32 193.61 84.16 185.62 85.38 178.86 C 86.61 172.10 88.33 166.01 90.52 158.86 C 92.72 151.71 95.55 144.04 100.62 139.97 C 105.69 135.89 113.25 135.73 120.26 137.42 C 127.28 139.11 133.36 142.53 139.18 146.60 C 145.00 150.66 150.89 155.18 156.33 160.15 C 161.77 165.13 166.58 170.74 170.02 177.09 C 173.46 183.43 175.73 190.19 182.71 191.09 C 189.69 191.98 197.89 190.68 205.44 190.75 C 212.99 190.83 220.15 191.79 227.21 192.93 C 234.26 194.08 241.19 195.50 247.97 197.24 C 254.76 198.98 261.41 201.04 267.93 203.45 C 274.44 205.87 280.82 208.64 287.06 211.81 C 293.31 214.98 299.41 218.54 305.38 222.54 C 311.35 226.54 317.22 232.73 322.83 233.03 C 328.45 233.33 333.86 226.23 340.10 222.50 C 346.34 218.78 353.05 216.35 359.51 214.49 C 365.97 212.62 372.38 211.34 380.06 210.33 C 387.73 209.32 396.41 208.76 402.22 211.87 C 408.03 214.99 411.21 221.46 412.29 228.60 C 413.38 235.74 412.30 243.44 410.93 250.74 C 409.56 258.04 408.01 264.90 405.76 271.38 C 403.51 277.85 400.54 283.94 396.30 289.72 C 392.05 295.50 384.51 300.73 382.96 306.57 C 381.42 312.41 386.61 318.94 389.15 325.38 C 391.70 331.82 393.72 338.39 395.49 345.21 C 397.25 352.04 398.71 359.08 399.79 366.24 C 400.88 373.41 401.59 380.71 401.88 388.04 C 402.17 395.37 402.04 402.73 401.53 410.04 C 401.02 417.35 400.11 424.60 398.84 431.70 C 397.57 438.79 395.94 445.74 393.96 452.44 C 391.98 459.14 389.66 465.60 387.02 471.71 L 380.08 488.62 L 380.08 500 L 16 500 L 16 279.27 Z" fill="#fce3b4" filter="url(#piggy-shadow)"/>
+
+    <!-- Left Eye -->
+    <ellipse cx="144.70" cy="310.73" rx="15.31" ry="20.21"
+             transform="rotate(14.87 144.70 310.73)" fill="#002e47"/>
+    <circle cx="147.0" cy="301.1" r="4.6" fill="#ffffff"/>
+
+    <!-- Right Eye -->
+    <ellipse cx="294.77" cy="345.41" rx="15.39" ry="20.30"
+             transform="rotate(10.68 294.77 345.41)" fill="#002e47"/>
+    <circle cx="295.8" cy="335.8" r="4.6" fill="#ffffff"/>
+
+    <!-- Coral Snout -->
+    <ellipse cx="210.25" cy="369.45" rx="36.72" ry="59.01"
+             transform="rotate(103.11 210.25 369.45)" fill="#fda88e"/>
+
+    <!-- Smile -->
+    <path d="M 177.00 422.18 Q 198.00 447.67 219.00 430.48"
+          fill="none" stroke="#002e47" stroke-width="10" stroke-linecap="round"/>
+
+    <!-- Subtle Inner Rim Bevel -->
+    <rect x="37" y="37" width="438" height="438" rx="93" ry="93"
+          fill="none" stroke="url(#rim-highlight)" stroke-width="2"/>
+  </g>
+</svg>

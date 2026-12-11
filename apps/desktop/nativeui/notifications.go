@@ -120,7 +120,7 @@ func (w *Workbench) sendDesktopNotification(sessionID, title, body string) {
 	opts := mygo.NotificationOptions{
 		Title: title,
 		Body:  body,
-		Image: resources.IconPNG,
+		Image: resources.AppIconPNG(),
 	}
 	if sessionID != "" {
 		opts.ID = "sess:" + sessionID

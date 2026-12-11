@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="apps/desktop/resources/icon.png" width="160" alt="piggy" />
+  <img src="apps/desktop/resources/icon.svg" width="160" alt="piggy" />
 </p>
 
 # piggy

@@ -19,7 +19,7 @@ import (
 
 const appName = "piggy"
 
-var appIconPNG = resources.IconPNG
+var appIconPNG = resources.AppIconPNG()
 
 func validateExternalURL(raw string) bool {
 	parsed, err := url.Parse(strings.TrimSpace(raw))

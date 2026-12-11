@@ -104,10 +104,10 @@ func TestGitForWindowsDownloadURL(t *testing.T) {
 	}
 }
 
-func TestEmbeddedAppIconPNG(t *testing.T) {
+func TestDerivedAppIconPNG(t *testing.T) {
 	pngSig := []byte{0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n'}
 	if !bytes.HasPrefix(appIconPNG, pngSig) {
-		t.Fatalf("expected embedded appIconPNG to be a valid PNG (%d bytes)", len(appIconPNG))
+		t.Fatalf("expected derived appIconPNG to be a valid PNG (%d bytes)", len(appIconPNG))
 	}
 	scaled := scaleIconPNG(appIconPNG, 48)
 	cfg, err := png.DecodeConfig(bytes.NewReader(scaled))

@@ -133,15 +133,15 @@ var (
 	vendorCacheMu sync.Mutex
 	vendorCache   map[string]parsedVendor
 	appLogoOnce   sync.Once
-	appLogoSrc    ui.ImageSource
+	appLogoSrc    *ui.SVG
 )
 
-func lookupAppLogo() ui.ImageSource {
+func lookupAppLogo() *ui.SVG {
 	appLogoOnce.Do(func() {
-		if len(resources.IconPNG) == 0 {
+		if len(resources.IconSVG) == 0 {
 			return
 		}
-		if src, err := ui.DecodeBitmap(resources.IconPNG); err == nil {
+		if src, err := ui.ParseSVG(resources.IconSVG); err == nil {
 			appLogoSrc = src
 		}
 	})
@@ -153,7 +153,7 @@ func AppLogo(size float32) ui.Element {
 	if src == nil {
 		return ui.Box().Style(s.Width(size), s.Height(size), s.NoShrink(true))
 	}
-	return ui.Image(func() ui.ImageSource { return src }).Fit(ui.Contain).Style(s.Width(size), s.Height(size), s.NoShrink(true))
+	return ui.Image(src).Fit(ui.Contain).Style(s.Width(size), s.Height(size), s.NoShrink(true))
 }
 
 func vendorFamily(id string) string {
