@@ -224,7 +224,7 @@ func viewEventRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSl
 							}
 							ui.Text(detail).Style(style.FontSize(12), style.SingleLine(true), style.MinWidth(0))
 						}
-						viewCountBadge(row.Count)
+						viewCountBadge(ts, row.Count)
 						viewDisclosureChevron(tr, open, 14)
 					})
 					ui.Box().Style(style.Grow(1), style.Height(1), style.Background(theme.BorderSubtle))
@@ -278,21 +278,14 @@ type notice struct {
 	panel  func()
 }
 
-func viewCountBadge(count int) {
+func viewCountBadge(ts *theme.ThemeState, count int) {
 	if count < 2 {
 		return
 	}
-	ui.Box().Style(
-		style.Padding(1, 6),
-		style.Radius(8),
-		style.Background(theme.HoverBg),
-		style.NoShrink(true),
-	).Children(func() {
-		ui.Text(fmt.Sprintf("×%d", count)).Style(style.FontSize(11), style.FontWeight(500), style.TextColor(style.Palette.TextMuted))
-	})
+	viewDiffChip(ts, fmt.Sprintf("×%d", count), style.Palette.TextMuted, theme.HoverBg)
 }
 
-func viewNotice(st *State, hub *session.Hub, n notice) {
+func viewNotice(ts *theme.ThemeState, st *State, hub *session.Hub, n notice) {
 	iconCol, iconHover, titleCol := style.Palette.TextMuted, style.Palette.Text, style.Palette.Text
 	if n.tone.IsSet() {
 		iconCol, iconHover, titleCol = n.tone, style.Color{}, n.tone
@@ -305,7 +298,7 @@ func viewNotice(st *State, hub *session.Hub, n notice) {
 				ui.Text("· "+n.detail).Style(style.FontSize(12.5), style.SingleLine(true), style.MinWidth(0))
 			})
 		}
-		viewCountBadge(n.count)
+		viewCountBadge(ts, n.count)
 		if open != nil {
 			viewDisclosureChevron(tr, open, 14)
 		}
@@ -383,7 +376,7 @@ func viewAlertRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSl
 		if row.EventBody != "" {
 			n.panel = func() { viewNoticeText(ts, "copyalert:"+slot.ID, row.EventBody) }
 		}
-		viewNoticeSlot(ts, func() { viewNotice(st, hub, n) })
+		viewNoticeSlot(ts, func() { viewNotice(ts, st, hub, n) })
 	})
 }
 
@@ -413,7 +406,7 @@ func viewRetryRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSl
 				})
 			}
 		}
-		viewNoticeSlot(ts, func() { viewNotice(st, hub, n) })
+		viewNoticeSlot(ts, func() { viewNotice(ts, st, hub, n) })
 	})
 }
 
@@ -435,7 +428,7 @@ func viewExtensionRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 				})
 			}
 		}
-		viewNoticeSlot(ts, func() { viewNotice(st, hub, n) })
+		viewNoticeSlot(ts, func() { viewNotice(ts, st, hub, n) })
 	})
 }
 
@@ -456,7 +449,7 @@ func viewTurnEndNotice(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 			n.detail = session.FirstLine(msg)
 			n.panel = func() { viewNoticeText(ts, "copyerr:"+slot.ID, msg) }
 		}
-		viewNotice(st, hub, n)
+		viewNotice(ts, st, hub, n)
 	})
 }
 
