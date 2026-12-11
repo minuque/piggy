@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.4
+
+### Added
+
+- The sidebar's per-project filter selection now persists in preferences and survives restarts; filtering is keyed by project path so same-named projects stay independent, and a deleted project is removed from the filter at the same time
+
+### Improved
+
+- The divider under the search field in the project filter popover no longer lights up on focus
+- The environment check page's title bar drops its title text, the Light button and the pin button, keeping only the window controls
+
 ## 0.3.3
 
 ### Added
