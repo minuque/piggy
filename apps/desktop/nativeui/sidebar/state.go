@@ -74,6 +74,8 @@ type State struct {
 	ActiveSel         *ui.Selector[string]
 	SelectedSel       *ui.Selector[string]
 	RowsSig           *ui.Signal[[]RowItem]
+	DragKey           *ui.Signal[string]
+	dragKey           string
 	WorkingSig        *ui.Signal[[]RowItem]
 	SettledSig        *ui.Signal[[]gateway.SessionMetadata]
 	RootCountSig      *ui.Signal[int]
@@ -126,6 +128,7 @@ func NewState() *State {
 		ActiveID:          activeID,
 		ActiveSel:         ui.NewSelector(activeID),
 		RowsSig:           ui.NewSignalFunc([]RowItem(nil), nil),
+		DragKey:           ui.NewSignal(""),
 		WorkingSig:        ui.NewSignalFunc([]RowItem(nil), nil),
 		SettledSig:        ui.NewSignalFunc([]gateway.SessionMetadata(nil), nil),
 		RootCountSig:      ui.NewSignal(0),

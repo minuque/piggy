@@ -106,7 +106,7 @@ export async function runSidebarScenario(binPath) {
         await app.dragText("主工作会话", "设计评审")
         await app.waitForText("置顶 (2)")
         await waitForPinned(sandbox, [s1.id, s2.id])
-        await app.dragText("主工作会话", "待清理任务")
+        await app.dragText("主工作会话", "子任务检查")
         await app.waitForText("置顶 (1)")
         await waitForPinned(sandbox, [s2.id])
         await app.hoverText("设计评审")

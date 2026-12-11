@@ -202,64 +202,77 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 			})
 		}, func() {
 			ui.DynamicOn(st.ModeSig.Get, func(mode string) {
-				list := ui.List(st.RowsSig, func(row RowItem) string { return row.Key() }, func(row RowItem, _ ui.ListRow) {
-					switch row.Kind {
-					case "header":
-						viewGroupHeader(ts, st, hub, act, row)
-					case "more":
-						viewMoreRow(st, hub, row)
-					case "child":
-						viewChildRow(ts, st, hub, act, row)
-					default:
-						if mode == "inbox" {
-							viewInboxSessionCard(ts, st, hub, act, row)
-						} else {
-							viewFolderSessionRow(ts, st, hub, act, row)
-						}
-					}
-				}).
-					Header(func(row RowItem) bool { return row.Kind == "header" }).
-					RowLabel(func(row RowItem) string {
+				ui.Box().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill)).Children(func() {
+					zones := ui.NewMemoFunc(func() map[string]uint8 { return dragZones(st.RowsSig.Get(), st.DragKey.Get()) }, nil)
+					list := ui.List(st.RowsSig, func(row RowItem) string { return row.Key() }, func(row RowItem, lr ui.ListRow) {
+						key := row.Key()
+						var zone uint8
+						el := lr.Element()
+						el.OnDragging(func(on bool) { st.noteRowDrag(key, on) }).
+							DrawOver(func(p *ui.Painter, r ui.Rect) { drawDropZone(p, r, zone) })
+						ui.Watch(func() uint8 { return zones.Get()[key] }, func(z, _ uint8) {
+							zone = z
+							el.Repaint()
+						})
 						switch row.Kind {
 						case "header":
-							return headerLabel(row)
+							viewGroupHeader(ts, st, hub, act, row)
 						case "more":
-							return locales.SidebarShowMore(row.Count)
+							viewMoreRow(st, hub, row)
+						case "child":
+							viewChildRow(ts, st, hub, act, row)
 						default:
-							return row.Title
+							if mode == "inbox" {
+								viewInboxSessionCard(ts, st, hub, act, row)
+							} else {
+								viewFolderSessionRow(ts, st, hub, act, row)
+							}
 						}
 					}).
-					Select(st.SelectedKey).
-					SelectionColor(theme.SelectedBg).
-					SelectionTextColor(style.Palette.Text).
-					Style(style.Grow(1), style.Padding(0, 8, 4, 8), style.Gap(listRowGap))
-				if mode == "inbox" {
-					list.RowHeight(54)
-				}
-				list.Reorder(func(rows []int, to int) { st.dropRows(hub, act, rows, to) }).
-					MoveAnimation(shelfPanelTx.Animation).
-					RowStyle(style.Of(ui.Animate(shelfPanelTx), style.Enter(style.Opacity(0)))).
-					Key("session-list").
-					OnChange(func() {
-						id := st.SelectedKey.Peek()
-						if kind, childID, ok := strings.Cut(id, ":"); ok && (kind == ChildTerminal || kind == ChildBrowser) {
-							for _, r := range st.Rows {
-								if r.Kind == "child" && r.ChildKind == kind && r.ChildID == childID {
-									if act.OpenChild != nil {
-										act.OpenChild(r.ParentID, kind, childID)
+						Header(func(row RowItem) bool { return row.Kind == "header" }).
+						RowLabel(func(row RowItem) string {
+							switch row.Kind {
+							case "header":
+								return headerLabel(row)
+							case "more":
+								return locales.SidebarShowMore(row.Count)
+							default:
+								return row.Title
+							}
+						}).
+						Select(st.SelectedKey).
+						SelectionColor(theme.SelectedBg).
+						SelectionTextColor(style.Palette.Text).
+						Style(style.Grow(1), style.Padding(0, 8, 4, 8), style.Gap(listRowGap))
+					if mode == "inbox" {
+						list.RowHeight(54)
+					}
+					list.Reorder(func(rows []int, to int) { st.dropRows(hub, act, rows, to) }).
+						MoveAnimation(shelfPanelTx.Animation).
+						RowStyle(style.Of(ui.Animate(shelfPanelTx), style.Enter(style.Opacity(0)))).
+						Key("session-list").
+						OnChange(func() {
+							id := st.SelectedKey.Peek()
+							if kind, childID, ok := strings.Cut(id, ":"); ok && (kind == ChildTerminal || kind == ChildBrowser) {
+								for _, r := range st.Rows {
+									if r.Kind == "child" && r.ChildKind == kind && r.ChildID == childID {
+										if act.OpenChild != nil {
+											act.OpenChild(r.ParentID, kind, childID)
+										}
+										break
 									}
-									break
+								}
+								return
+							}
+							if id != "" && !strings.HasPrefix(id, "hdr:") && !strings.HasPrefix(id, "more:") {
+								hub.SelectSession(id)
+								if act.ShowChat != nil {
+									act.ShowChat()
 								}
 							}
-							return
-						}
-						if id != "" && !strings.HasPrefix(id, "hdr:") && !strings.HasPrefix(id, "more:") {
-							hub.SelectSession(id)
-							if act.ShowChat != nil {
-								act.ShowChat()
-							}
-						}
-					})
+						})
+					ui.Show(st.needsPinSlot, func() { viewPinSlot(st, hub) })
+				})
 			})
 		})
 
@@ -447,4 +460,36 @@ func headerLabel(row RowItem) string {
 		return row.Label
 	}
 	return locales.SidebarPinned()
+}
+
+func viewPinSlot(st *State, hub *session.Hub) {
+	over := ui.NewSignal(false)
+	ui.Row().Key("pin-drop-slot").Label(locales.SidebarPinned()).Style(
+		style.Position(style.Absolute),
+		style.Top(4),
+		style.Left(8),
+		style.Right(8),
+		style.Height(40),
+		style.Radius(9),
+		style.Gap(6),
+		style.Justify(style.Center),
+		style.Align(style.Center),
+		style.BorderWidth(1.5),
+		style.BorderStyle(style.Dashed),
+		style.BorderColor(style.Palette.Accent.Alpha(0.7)),
+		style.Background(func() style.Color {
+			if over.Get() {
+				return theme.SelectedBg
+			}
+			return theme.SidebarBg
+		}),
+		ui.Animate(shelfPanelTx),
+		style.Enter(style.Opacity(0)),
+		style.Exit(style.Opacity(0)),
+	).OnDragOver(func(_ any, in bool) { over.Set(in) }).
+		OnDrop(func(_ any, _ ui.Point) { st.dropOnPinSlot(hub) }).
+		Children(func() {
+			theme.StaticIcon("pin", 13, style.Palette.Accent)
+			ui.Text(locales.SidebarPinned()).Style(style.FontSize(12.5), style.FontWeight(style.Medium), style.TextColor(style.Palette.Accent))
+		})
 }
