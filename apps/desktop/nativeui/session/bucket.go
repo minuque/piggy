@@ -49,6 +49,7 @@ type Bucket struct {
 	ExpandedThink    map[string]bool
 	ToolStartedAt    map[string]int64
 	FullToolOutputs  map[string]gateway.TranscriptItem
+	lastViewed       int64
 }
 
 func NewBucket(id string) *Bucket {

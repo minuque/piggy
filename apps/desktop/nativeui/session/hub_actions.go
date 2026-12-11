@@ -56,6 +56,8 @@ func (h *Hub) SelectSession(sessionID string) {
 	h.emitActiveChanged()
 
 	b := h.Bucket(sessionID)
+	b.lastViewed = time.Now().UnixNano()
+	defer h.TrimBuckets()
 	h.SyncActiveFromBucket()
 	h.emitComposerReset()
 	if IsDraftSessionID(sessionID) {
