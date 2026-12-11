@@ -291,51 +291,49 @@ func viewGitRightFeed(ts *theme.ThemeState, st *State, hub *session.Hub, actions
 
 func viewGitFeed(ts *theme.ThemeState, st *State, hub *session.Hub, actions Actions) {
 	c := ui.Current()
-	ui.ScrollView().Key("ws-git-feed").Style(
-		style.Width(style.Fill),
-		style.Grow(1),
-		style.MinHeight(0),
-	).Children(func() {
-		ui.Column().Style(style.Width(style.Fill), style.Padding(8, 10, 16, 10), style.Gap(6)).Children(func() {
-			ui.Dynamic(func() {
-				diff := st.GitDiff.Get()
-				if st.GitLoading.Get() && diff == nil {
-					viewCenteredEmpty("git-compare", locales.WorkspaceDiffLoading(), "")
-					return
-				}
-				if diff == nil {
-					viewCenteredEmpty("git-compare", locales.WorkspaceDiffNotGit(), "")
-					return
-				}
-				files := filterGitFiles(diff.Files, st.GitSearchQuery.Get())
-				if len(files) == 0 {
-					viewCenteredEmpty("git-compare", locales.WorkspaceDiffEmpty(), "")
-					return
-				}
-				if len(files) > largeDiffThreshold {
-					ui.Text(locales.WorkspaceDiffCollapsedHint()).Style(
-						style.FontSize(12),
-						style.TextColor(style.Palette.TextMuted),
-						style.Padding(0, 4, 4, 4),
-					)
-				}
-				exp := st.GitExpanded.Get()
-				split := st.GitDiffSplit.Get()
-				font := editor.Font{Family: ts.MonoFont(), Size: ts.CodeSize.Get()}
-				edTheme := codeEditorTheme(c.Theme())
-				dark := c.Theme().Dark
-				for _, file := range files {
-					viewGitDiffCard(ts, st, hub, actions, exp, file, func(entry *gitFileEntry, path string) *editor.DiffState {
-						return st.diffStateFor(entry, path, split, font, edTheme, dark)
-					})
-				}
-			})
+	files := func() []gateway.GitDiffFile {
+		diff := st.GitDiff.Get()
+		if diff == nil {
+			return nil
+		}
+		return filterGitFiles(diff.Files, st.GitSearchQuery.Get())
+	}
+	diffState := func(entry *gitFileEntry, path string) *editor.DiffState {
+		font := editor.Font{Family: ts.MonoFont(), Size: ts.CodeSize.Get()}
+		return st.diffStateFor(entry, path, st.GitDiffSplit.Get(), font, codeEditorTheme(c.Theme()), c.Theme().Dark)
+	}
+	ui.Column().Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0)).Children(func() {
+		ui.Dynamic(func() {
+			diff := st.GitDiff.Get()
+			switch {
+			case st.GitLoading.Get() && diff == nil:
+				viewCenteredEmpty("git-compare", locales.WorkspaceDiffLoading(), "")
+			case diff == nil:
+				viewCenteredEmpty("git-compare", locales.WorkspaceDiffNotGit(), "")
+			case len(files()) == 0:
+				viewCenteredEmpty("git-compare", locales.WorkspaceDiffEmpty(), "")
+			case len(files()) > largeDiffThreshold:
+				ui.Text(locales.WorkspaceDiffCollapsedHint()).Style(
+					style.FontSize(12),
+					style.TextColor(style.Palette.TextMuted),
+					style.Padding(8, 14, 0, 14),
+				)
+			}
 		})
+		ui.List(files, func(f gateway.GitDiffFile) string { return f.Path }, func(f gateway.GitDiffFile, _ ui.ListRow) {
+			viewGitDiffCard(ts, st, hub, actions, f, diffState)
+		}).Overscan(2).Key("ws-git-feed").Style(
+			style.Width(style.Fill),
+			style.Grow(1),
+			style.MinHeight(0),
+			style.Padding(8, 10, 16, 10),
+			style.Gap(6),
+		)
 	})
 }
 
-func viewGitDiffCard(ts *theme.ThemeState, st *State, hub *session.Hub, actions Actions, exp *ui.Set[string], f gateway.GitDiffFile, diffState func(*gitFileEntry, string) *editor.DiffState) {
-	isOpen := func() bool { return exp.Has(f.Path) }
+func viewGitDiffCard(ts *theme.ThemeState, st *State, hub *session.Hub, actions Actions, f gateway.GitDiffFile, diffState func(*gitFileEntry, string) *editor.DiffState) {
+	isOpen := func() bool { return st.GitExpanded.Get().Has(f.Path) }
 	dir, base := splitDirBase(f.Path)
 	ui.Column().Key("diffcard:"+f.Path).Style(
 		style.Width(style.Fill),
