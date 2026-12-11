@@ -228,6 +228,7 @@ func (h *Hub) SetModel(model gateway.ModelRef) {
 		if snap != nil {
 			h.RunUI(func() {
 				h.ApplySessionSnapshot(*snap)
+				h.LoadSessionHistory(sessionID, true)
 				if h.ActiveSessionID == sessionID {
 					h.RefreshContextUsage(sessionID)
 				}
@@ -274,6 +275,7 @@ func (h *Hub) ResetModelToDefault() {
 		if snap != nil {
 			h.RunUI(func() {
 				h.ApplySessionSnapshot(*snap)
+				h.LoadSessionHistory(sessionID, true)
 				if h.ActiveSessionID == sessionID {
 					h.RefreshContextUsage(sessionID)
 				}
@@ -308,6 +310,7 @@ func (h *Hub) SetThinkingLevel(level string) {
 			h.RunUI(func() {
 				if h.ActiveSessionID == sessionID {
 					h.ApplySessionSnapshot(*snap)
+					h.LoadSessionHistory(sessionID, true)
 				}
 			})
 		}

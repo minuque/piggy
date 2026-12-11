@@ -590,6 +590,7 @@ type stubCreateClient struct {
 	unfinishedOnAttach bool
 	promptAttempts     int
 	modelAttempts      int
+	pageAttempts       int
 	failNotAttach      bool
 	calls              []string
 }
@@ -672,6 +673,13 @@ func (c *stubCreateClient) SetModel(_ context.Context, sessionID string, model g
 		Model:    model,
 		Revision: 4,
 	}, nil
+}
+
+func (c *stubCreateClient) TranscriptPage(_ context.Context, _, _, _ string) (*gateway.TranscriptPageResponse, error) {
+	c.mu.Lock()
+	c.pageAttempts++
+	c.mu.Unlock()
+	return &gateway.TranscriptPageResponse{Unchanged: true}, nil
 }
 
 func (c *stubCreateClient) WorkspaceCommands(_ context.Context, _, _ string) (*gateway.WorkspaceCommandsResponse, error) {
@@ -774,6 +782,21 @@ func TestCreateSessionDoesNotDetachOnEarlySnapshotAndRetriesOnNotAttached(t *tes
 	stub.mu.Unlock()
 	if gotModelAttempts != 2 {
 		t.Fatalf("expected SetModel to auto-reattach and retry once, got %d attempts", gotModelAttempts)
+	}
+	for time.Now().Before(deadline) {
+		stub.mu.Lock()
+		ok := stub.pageAttempts >= 1
+		stub.mu.Unlock()
+		if ok {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	stub.mu.Lock()
+	gotPageAttempts := stub.pageAttempts
+	stub.mu.Unlock()
+	if gotPageAttempts < 1 {
+		t.Fatalf("expected SetModel to refresh transcript history for the switch divider")
 	}
 
 	mu.Lock()

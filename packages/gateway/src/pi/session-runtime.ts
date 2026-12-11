@@ -182,7 +182,10 @@ export class PiHostSession implements SessionRuntime {
 
   historyTranscript() {
     const entries = this.session.sessionManager.getBranch()
-    return { items: this.projection.transcript(entries), timings: readTurnTimings(entries) }
+    return {
+      items: this.projection.transcript(entries, { trailing: this.getPhase() === "idle" }),
+      timings: readTurnTimings(entries),
+    }
   }
 
   snapshot(): SessionSnapshot {
@@ -356,6 +359,7 @@ export class PiHostSession implements SessionRuntime {
     }
 
     await this.session.setModel(resolved)
+    this.broadcastSnapshot()
   }
 
   async setThinking(thinkingLevel: ThinkingLevel): Promise<void> {

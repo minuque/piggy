@@ -41,6 +41,7 @@ export class TranscriptProjection {
   private nextMessageId = 0
   private cachedEntries: readonly SessionEntry[] = []
   private cachedTranscript: TranscriptItem[] = []
+  private cachedTrailing = true
 
   progress(event: AgentSessionEvent): TranscriptProgress | undefined {
     switch (event.type) {
@@ -104,8 +105,13 @@ export class TranscriptProjection {
     }
   }
 
-  transcript(entries: readonly SessionEntry[]): TranscriptItem[] {
+  transcript(
+    entries: readonly SessionEntry[],
+    options: { trailing?: boolean } = {},
+  ): TranscriptItem[] {
+    const trailing = options.trailing !== false
     if (
+      trailing === this.cachedTrailing &&
       entries.length === this.cachedEntries.length &&
       entries.every((entry, index) => entry.id === this.cachedEntries[index]?.id)
     )
@@ -114,34 +120,119 @@ export class TranscriptProjection {
     const toolCalls = new Map<string, JsonValue>()
     const items: TranscriptItem[] = []
     let selectedThinking: ThinkingLevel | undefined
-    let replied: { model: ModelRef; thinking: ThinkingLevel | undefined } | undefined
+    let current: { model: ModelRef; thinking: ThinkingLevel | undefined } | undefined
+    let pendingModel: { model: ModelRef; entryId: string; timestamp: number } | undefined
+    let pendingThinking: { level: ThinkingLevel; entryId: string; timestamp: number } | undefined
+
+    const sameModel = (a: ModelRef, b: ModelRef) => a.provider === b.provider && a.id === b.id
+    const entryTime = (entry: SessionEntry) => {
+      const time = Date.parse(entry.timestamp)
+      return Number.isFinite(time) ? time : 0
+    }
+
+    const announcePending = () => {
+      if (!current || (!pendingModel && !pendingThinking)) return
+      const model = pendingModel?.model ?? current.model
+      const thinking = pendingThinking?.level ?? current.thinking
+      if (pendingModel && !sameModel(model, current.model))
+        items.push({
+          id: `${pendingModel.entryId}:model`,
+          role: "system",
+          event: { kind: "model_change", model, previous: current.model },
+          timestamp: pendingModel.timestamp,
+        })
+      if (pendingThinking && current.thinking && pendingThinking.level !== current.thinking)
+        items.push({
+          id: `${pendingThinking.entryId}:thinking`,
+          role: "system",
+          event: {
+            kind: "thinking_level_change",
+            thinkingLevel: pendingThinking.level,
+            previous: current.thinking,
+            model,
+          },
+          timestamp: pendingThinking.timestamp,
+        })
+      current = { model, thinking }
+      pendingModel = undefined
+      pendingThinking = undefined
+    }
+
+    const announceActual = (
+      entryId: string,
+      timestamp: number,
+      model: ModelRef,
+      thinking: ThinkingLevel | undefined,
+    ) => {
+      if (!current) return
+      if (!sameModel(model, current.model))
+        items.push({
+          id: `${entryId}:model`,
+          role: "system",
+          event: { kind: "model_change", model, previous: current.model },
+          timestamp,
+        })
+      if (current.thinking && thinking && thinking !== current.thinking)
+        items.push({
+          id: `${entryId}:thinking`,
+          role: "system",
+          event: {
+            kind: "thinking_level_change",
+            thinkingLevel: thinking,
+            previous: current.thinking,
+            model,
+          },
+          timestamp,
+        })
+    }
 
     for (const entry of entries) {
       if (entry.type === "custom_message") {
         const item =
           toTaskItem(entry.details, entry.id, Date.parse(entry.timestamp)) ?? toSystemItem(entry)
 
-        if (item) items.push(item)
+        if (item) {
+          announcePending()
+          items.push(item)
+        }
         continue
       }
 
-      if (entry.type === "model_change") continue
+      if (entry.type === "model_change") {
+        pendingModel = {
+          model: { provider: entry.provider, id: entry.modelId },
+          entryId: entry.id,
+          timestamp: entryTime(entry),
+        }
+        continue
+      }
 
       if (entry.type === "thinking_level_change") {
-        if (isThinkingLevel(entry.thinkingLevel)) selectedThinking = entry.thinkingLevel
+        if (isThinkingLevel(entry.thinkingLevel)) {
+          selectedThinking = entry.thinkingLevel
+          pendingThinking = {
+            level: entry.thinkingLevel,
+            entryId: entry.id,
+            timestamp: entryTime(entry),
+          }
+        }
         continue
       }
 
       if (entry.type !== "message") {
         const item = toSystemItem(entry)
 
-        if (item) items.push(item)
+        if (item) {
+          announcePending()
+          items.push(item)
+        }
         continue
       }
 
       const message = entry.message
 
       if (message.role === "user") {
+        announcePending()
         items.push(toUserItem(message, entry.id))
       } else if (message.role === "assistant") {
         const model = { provider: message.provider, id: message.model }
@@ -149,26 +240,37 @@ export class TranscriptProjection {
           ? message.thinkingLevel
           : selectedThinking
 
-        if (replied && (replied.model.provider !== model.provider || replied.model.id !== model.id))
-          items.push({
-            id: `${entry.id}:model`,
-            role: "system",
-            event: { kind: "model_change", model, previous: replied.model },
-            timestamp: message.timestamp,
-          })
-        if (replied?.thinking && thinking && replied.thinking !== thinking)
-          items.push({
-            id: `${entry.id}:thinking`,
-            role: "system",
-            event: {
-              kind: "thinking_level_change",
-              thinkingLevel: thinking,
-              previous: replied.thinking,
-              model,
-            },
-            timestamp: message.timestamp,
-          })
-        replied = { model, thinking }
+        const effective = { model, thinking }
+        if (!current) {
+          current = effective
+          pendingModel = undefined
+          pendingThinking = undefined
+        } else if (pendingModel || pendingThinking) {
+          const targetModel = pendingModel?.model ?? current.model
+          const targetThinking = pendingThinking?.level ?? current.thinking
+          const carryOver =
+            (sameModel(model, current.model) && !sameModel(model, targetModel)) ||
+            (sameModel(model, targetModel) &&
+              pendingThinking !== undefined &&
+              thinking !== undefined &&
+              thinking === current.thinking &&
+              targetThinking !== current.thinking)
+          if (!carryOver) {
+            if (sameModel(model, targetModel)) {
+              announcePending()
+              if (current && thinking && current.thinking && thinking !== current.thinking)
+                announceActual(entry.id, message.timestamp, model, thinking)
+            } else {
+              announceActual(entry.id, message.timestamp, model, thinking)
+              pendingModel = undefined
+              pendingThinking = undefined
+            }
+            current = effective
+          }
+        } else {
+          announceActual(entry.id, message.timestamp, model, thinking)
+          current = effective
+        }
         this.indexToolCalls(message.content, toolCalls)
         const completedAt = Date.parse(entry.timestamp)
         items.push(
@@ -186,7 +288,10 @@ export class TranscriptProjection {
       }
     }
 
+    if (trailing) announcePending()
+
     this.cachedEntries = entries
+    this.cachedTrailing = trailing
     this.cachedTranscript = withAskAnswers(items, entries)
     return this.cachedTranscript
   }

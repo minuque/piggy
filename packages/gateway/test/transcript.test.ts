@@ -402,13 +402,93 @@ describe("会话里的非对话事件进时间线", () => {
 
     expect(items.map((item) => (item.role === "system" ? item.event : item.role))).toEqual([
       "assistant",
-      "user",
       {
         kind: "thinking_level_change",
         thinkingLevel: "low",
         previous: "high",
         model: { provider: "test-provider", id: "test-model" },
       },
+      "user",
+      "assistant",
+    ])
+  })
+
+  it("空闲切换立刻在末尾标记，发送后标记仍在用户消息前且不重复", () => {
+    const sonnet = { provider: "anthropic", model: "claude-sonnet-4-5", thinkingLevel: "high" }
+    const gpt = { provider: "openai", model: "gpt-5", thinkingLevel: "high" }
+    const manager = SessionManager.inMemory("/tmp")
+    manager.appendMessage(assistantMessage(sonnet))
+    manager.appendModelChange("openai", "gpt-5")
+    const projection = new TranscriptProjection()
+
+    const atSwitch = projection.transcript(manager.getBranch())
+    const divider = {
+      kind: "model_change",
+      model: { provider: "openai", id: "gpt-5" },
+      previous: { provider: "anthropic", id: "claude-sonnet-4-5" },
+    }
+    expect(atSwitch.map((item) => (item.role === "system" ? item.event : item.role))).toEqual([
+      "assistant",
+      divider,
+    ])
+
+    manager.appendMessage({ role: "user", content: "继续", timestamp: 2000 })
+    manager.appendMessage(assistantMessage(gpt))
+    const after = projection.transcript(manager.getBranch())
+    expect(after.map((item) => (item.role === "system" ? item.event : item.role))).toEqual([
+      "assistant",
+      divider,
+      "user",
+      "assistant",
+    ])
+    expect(after[1]?.id).toBe(atSwitch[1]?.id)
+  })
+
+  it("生成中不提前在末尾落位，回头切回原模型不留标记", () => {
+    const sonnet = { provider: "anthropic", model: "claude-sonnet-4-5", thinkingLevel: "high" }
+    const manager = SessionManager.inMemory("/tmp")
+    manager.appendMessage(assistantMessage(sonnet))
+    manager.appendModelChange("openai", "gpt-5")
+    const projection = new TranscriptProjection()
+
+    expect(
+      projection.transcript(manager.getBranch(), { trailing: false }).map((item) => item.role),
+    ).toEqual(["assistant"])
+    expect(projection.transcript(manager.getBranch()).map((item) => item.role)).toEqual([
+      "assistant",
+      "system",
+    ])
+
+    manager.appendModelChange("anthropic", "claude-sonnet-4-5")
+    manager.appendMessage({ role: "user", content: "继续", timestamp: 2000 })
+    manager.appendMessage(assistantMessage(sonnet))
+    expect(projection.transcript(manager.getBranch()).map((item) => item.role)).toEqual([
+      "assistant",
+      "user",
+      "assistant",
+    ])
+  })
+
+  it("回合中途切换跨过旧模型回复后，下一条用户消息前落位", () => {
+    const sonnet = { provider: "anthropic", model: "claude-sonnet-4-5", thinkingLevel: "high" }
+    const gpt = { provider: "openai", model: "gpt-5", thinkingLevel: "high" }
+    const manager = SessionManager.inMemory("/tmp")
+    manager.appendMessage(assistantMessage(sonnet))
+    manager.appendModelChange("openai", "gpt-5")
+    manager.appendMessage(assistantMessage(sonnet))
+    manager.appendMessage({ role: "user", content: "继续", timestamp: 2000 })
+    manager.appendMessage(assistantMessage(gpt))
+
+    const items = new TranscriptProjection().transcript(manager.getBranch())
+    expect(items.map((item) => (item.role === "system" ? item.event : item.role))).toEqual([
+      "assistant",
+      "assistant",
+      {
+        kind: "model_change",
+        model: { provider: "openai", id: "gpt-5" },
+        previous: { provider: "anthropic", id: "claude-sonnet-4-5" },
+      },
+      "user",
       "assistant",
     ])
   })
