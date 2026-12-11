@@ -118,98 +118,104 @@ func hardLineBreaks(src string) string {
 	return strings.Join(lines, "\n")
 }
 
-func (s *State) userMarkdownOptions() markdown.Options {
-	open := func(dest string) {
-		if s.openExternal != nil {
-			s.openExternal(dest)
+func (s *State) openPartLink(dest string) bool {
+	p, ok := parseUserPartDest(dest)
+	if !ok {
+		return false
+	}
+	if p.payload == "" {
+		return true
+	}
+	switch p.kind {
+	case "session":
+		if s.hub != nil {
+			s.hub.SelectSession(p.payload)
+		}
+		return true
+	case "file":
+		if s.OnOpenFile != nil {
+			fp := parseFilePosition(p.payload)
+			s.OnOpenFile(fp.path, fp.line)
+			return true
 		}
 	}
+	mygo.Clipboard.WriteText(p.payload)
+	if s.uiCtx != nil {
+		s.uiCtx.Toast(locales.PathCopied())
+	}
+	return true
+}
+
+func partLinkPreview(dest string) func(tip ui.Element) {
+	p, ok := parseUserPartDest(dest)
+	if !ok || p.kind == "session" || p.payload == "" {
+		return nil
+	}
+	return func(tip ui.Element) {
+		ui.Text(p.payload).Style(style.FontSize(12))
+	}
+}
+
+func partLinkColor(dest string) (style.Color, bool) {
+	p, ok := parseUserPartDest(dest)
+	if !ok {
+		return style.Color{}, false
+	}
+	if p.kind == "session" {
+		return style.Palette.Accent, true
+	}
+	return theme.Cyan, true
+}
+
+func partLinkIcon(dest string, size float32) (markdown.InlineObject, bool) {
+	p, ok := parseUserPartDest(dest)
+	if !ok {
+		return markdown.InlineObject{}, false
+	}
+	name := map[string]string{"file": "file-code", "dir": "folder", "attachment": "paperclip", "session": "sidebar", "terminal": "code", "browser": "eye"}[p.kind]
+	if name == "" {
+		return markdown.InlineObject{}, false
+	}
+	color, _ := partLinkColor(dest)
+	svg := theme.GlyphSVG(name)
+	icon := size * 0.9
+	return markdown.InlineObject{
+		Width:  icon + 3,
+		Height: icon * 0.85,
+		Depth:  icon * 0.15,
+		Draw: func(pt *ui.Painter, r ui.Rect) {
+			pt.Icon(svg, ui.Rect{X: r.X, Y: r.Y + (r.H-icon)/2, W: icon, H: icon}, color)
+		},
+	}, true
+}
+
+func (s *State) linkMenu(m *ui.Menu, dest string) {
+	if _, ok := parseUserPartDest(dest); ok {
+		return
+	}
+	m.Item(locales.LinkCopy()).OnClick(func() { mygo.Clipboard.WriteText(dest) })
+	if s.openExternal != nil {
+		m.Item(locales.LinkOpen()).OnClick(func() { s.openExternal(dest) })
+	}
+}
+
+func (s *State) onLink(dest string) {
+	if !s.openPartLink(dest) && s.openExternal != nil {
+		s.openExternal(dest)
+	}
+}
+
+func (s *State) userMarkdownOptions() markdown.Options {
 	return markdown.Options{
 		ShareSelection: true,
 		CodeBlock:      s.viewCodeBlock,
 		LoadImage: func(rawURL string) (ui.ImageSource, error) {
 			return loadMarkdownImage(s.hub, rawURL)
 		},
-		OnLink: func(dest string) {
-			p, ok := parseUserPartDest(dest)
-			if !ok {
-				open(dest)
-				return
-			}
-			switch p.kind {
-			case "session":
-				if s.hub != nil && p.payload != "" {
-					s.hub.SelectSession(p.payload)
-				}
-			case "file":
-				if p.payload == "" {
-					return
-				}
-				if s.OnOpenFile != nil {
-					s.OnOpenFile(p.payload)
-					return
-				}
-				mygo.Clipboard.WriteText(p.payload)
-				if s.uiCtx != nil {
-					s.uiCtx.Toast(locales.PathCopied())
-				}
-			default:
-				if p.payload == "" {
-					return
-				}
-				mygo.Clipboard.WriteText(p.payload)
-				if s.uiCtx != nil {
-					s.uiCtx.Toast(locales.PathCopied())
-				}
-			}
-		},
-		LinkMenu: func(m *ui.Menu, dest string) {
-			if _, ok := parseUserPartDest(dest); ok {
-				return
-			}
-			m.Item(locales.LinkCopy()).OnClick(func() { mygo.Clipboard.WriteText(dest) })
-			if s.openExternal != nil {
-				m.Item(locales.LinkOpen()).OnClick(func() { open(dest) })
-			}
-		},
-		Preview: func(dest string) func(tip ui.Element) {
-			p, ok := parseUserPartDest(dest)
-			if !ok || p.kind == "session" || p.payload == "" {
-				return nil
-			}
-			return func(tip ui.Element) {
-				ui.Text(p.payload).Style(style.FontSize(12))
-			}
-		},
-		LinkColor: func(dest string) (style.Color, bool) {
-			p, ok := parseUserPartDest(dest)
-			if !ok {
-				return style.Color{}, false
-			}
-			if p.kind == "session" {
-				return style.Palette.Accent, true
-			}
-			return theme.Cyan, true
-		},
-		LinkIcon: func(dest string, size float32) (markdown.InlineObject, bool) {
-			p, ok := parseUserPartDest(dest)
-			if !ok {
-				return markdown.InlineObject{}, false
-			}
-			name := map[string]string{"file": "file-code", "dir": "folder", "attachment": "paperclip", "session": "sidebar", "terminal": "code", "browser": "eye"}[p.kind]
-			if name == "" {
-				return markdown.InlineObject{}, false
-			}
-			svg := theme.GlyphSVG(name)
-			icon := size * 0.9
-			return markdown.InlineObject{
-				Width:  icon + 3,
-				Height: icon * 0.85,
-				Depth:  icon * 0.15,
-				Draw: func(pt *ui.Painter, r ui.Rect) {
-					pt.Icon(svg, ui.Rect{X: r.X, Y: r.Y + (r.H-icon)/2, W: icon, H: icon}, style.Palette.TextMuted)
-				},
-			}, true
-		},
+		OnLink:    s.onLink,
+		LinkMenu:  s.linkMenu,
+		Preview:   partLinkPreview,
+		LinkColor: partLinkColor,
+		LinkIcon:  partLinkIcon,
 	}
 }

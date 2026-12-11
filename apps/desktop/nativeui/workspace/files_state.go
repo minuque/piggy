@@ -57,6 +57,10 @@ func (s *State) loadDir(hub *session.Hub, dirPath string, force bool) {
 
 func (s *State) OpenFile(hub *session.Hub, relPath string, line int) {
 	relPath = strings.TrimPrefix(strings.ReplaceAll(strings.TrimSpace(relPath), "\\", "/"), "./")
+	if root := strings.TrimSuffix(strings.ReplaceAll(s.Cwd.Peek(), "\\", "/"), "/") + "/"; len(root) > 1 &&
+		len(relPath) > len(root) && strings.EqualFold(relPath[:len(root)], root) {
+		relPath = relPath[len(root):]
+	}
 	if relPath == "" {
 		return
 	}

@@ -8,7 +8,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown"
@@ -186,7 +185,7 @@ type State struct {
 	mdCodeFont       string
 	mdCodeSize       float32
 	mdThemeReady     bool
-	OnOpenFile       func(string)
+	OnOpenFile       func(path string, line int)
 }
 
 func NewState(hub *session.Hub, openExternal func(string)) *State {
@@ -226,21 +225,11 @@ func NewState(hub *session.Hub, openExternal func(string)) *State {
 			CatchUp: 220 * time.Millisecond,
 			Fade:    180 * time.Millisecond,
 		},
-		OnLink: func(raw string) {
-			if openExternal != nil {
-				openExternal(raw)
-			}
-		},
-		LinkMenu: func(m *ui.Menu, dest string) {
-			m.Item(locales.LinkCopy()).OnClick(func() {
-				mygo.Clipboard.WriteText(dest)
-			})
-			if openExternal != nil {
-				m.Item(locales.LinkOpen()).OnClick(func() {
-					openExternal(dest)
-				})
-			}
-		},
+		OnLink:    st.onLink,
+		LinkMenu:  st.linkMenu,
+		Preview:   partLinkPreview,
+		LinkColor: partLinkColor,
+		LinkIcon:  partLinkIcon,
 		LoadImage: func(rawURL string) (ui.ImageSource, error) {
 			return loadMarkdownImage(hub, rawURL)
 		},

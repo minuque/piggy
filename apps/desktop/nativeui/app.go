@@ -208,7 +208,7 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 		OnSessionEvent: w.handleSessionEvent,
 	})
 	w.transcript = transcript.NewState(w.hub, opts.OpenExternal)
-	w.transcript.OnOpenFile = func(p string) { w.workspace.OpenFile(w.hub, p, 0) }
+	w.transcript.OnOpenFile = func(p string, line int) { w.workspace.OpenFile(w.hub, p, line) }
 	w.composer.Answers = w.boardAnswers()
 	w.initHostPanels()
 	w.bindHostRPC(opts.Client)

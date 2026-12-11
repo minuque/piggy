@@ -1,0 +1,84 @@
+package transcript
+
+import (
+	"testing"
+
+	"github.com/egoist/mygo/ui/markdown/parser"
+)
+
+func TestInlineCodeFilePath(t *testing.T) {
+	cases := map[string]string{
+		"src/app.go":               "src/app.go",
+		"src/app.go:12":            "src/app.go:12",
+		"main.go:3":                "main.go:3",
+		"./Makefile":               "./Makefile",
+		`apps\desktop\main.go`:     "apps/desktop/main.go",
+		`C:\repo\main.go:4`:        `C:\repo\main.go:4`,
+		"/Users/me/repo/README":    "/Users/me/repo/README",
+		"package.json":             "",
+		"v1.0.25":                  "",
+		"example.com/path":         "",
+		"github.com/egoist/mygo":   "",
+		"src/":                     "",
+		"src/.../app.go":           "",
+		"~/notes.md":               "",
+		"pnpm check":               "",
+		"lib/v1.2":                 "",
+		"localhost:3000":           "",
+		"apps/desktop/nativeui":    "",
+		"docs/DESIGN.md#L10-L20":   "",
+		"packages/a/b.test.ts:3:9": "packages/a/b.test.ts:3:9",
+	}
+	for in, want := range cases {
+		got, ok := inlineCodeFilePath(in)
+		if want == "" && ok || got != want {
+			t.Errorf("inlineCodeFilePath(%q) = %q, %v; want %q", in, got, ok, want)
+		}
+	}
+}
+
+func TestFileLinkLabel(t *testing.T) {
+	cases := map[string]string{
+		"src/app.go":        "app.go",
+		"src/app.go:12":     "app.go · L12",
+		"src/app.go:12:4":   "app.go · L12:C4",
+		"src/app.go:12-20":  "app.go · L12–20",
+		"docs/a.md#L3-L5":   "a.md · L3–5",
+		`C:\repo\main.go:4`: "main.go · L4",
+		"src/app.go:0":      "app.go",
+		"src/app.go:12-3":   "app.go · L12",
+		"src/app.go#L7":     "app.go · L7",
+	}
+	for in, want := range cases {
+		if got := fileLinkLabel(in); got != want {
+			t.Errorf("fileLinkLabel(%q) = %q; want %q", in, got, want)
+		}
+	}
+	if fp := parseFilePosition("src/app.go:12"); fp.path != "src/app.go" || fp.line != 12 {
+		t.Errorf("parseFilePosition = %+v", fp)
+	}
+}
+
+func TestLinkFileCodeSpans(t *testing.T) {
+	src := "改了 `src/app.go:12` 和 `package.json`。\n\n" +
+		"[`src/b.go`](https://x.dev) 不动\n\n" +
+		"```go\n`src/c.go`\n```\n\n" +
+		"| a |\n|---|\n| `d/e.ts` |\n"
+	want := "改了 [app\\.go · L12](" + userPartDest("file", "src/app.go:12") + ") 和 `package.json`。\n\n" +
+		"[`src/b.go`](https://x.dev) 不动\n\n" +
+		"```go\n`src/c.go`\n```\n\n" +
+		"| a |\n|---|\n| [e\\.ts](" + userPartDest("file", "d/e.ts") + ") |\n"
+	if got := linkFileCodeSpans(parser.Parse(src)); got != want {
+		t.Errorf("linkFileCodeSpans:\n got %q\nwant %q", got, want)
+	}
+
+	text := "see `src/a"
+	read := fileLinkedSource(func() string { return text })
+	if got := read(); got != text {
+		t.Errorf("unclosed code rewritten: %q", got)
+	}
+	text += ".go` now"
+	if got, want := read(), "see [a\\.go]("+userPartDest("file", "src/a.go")+") now"; got != want {
+		t.Errorf("streamed: got %q want %q", got, want)
+	}
+}
