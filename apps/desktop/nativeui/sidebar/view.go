@@ -351,7 +351,7 @@ func viewScopeMenu(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 						isPinned := session.IsPinnedProject(hub.Prefs, p.Cwd)
 						isChecked := func() bool {
 							st.ScopeRev.Get()
-							return st.ScopeFilter[p.Name]
+							return st.IsScoped(p.Cwd)
 						}
 						row := ui.Row().Key("scope:"+p.Cwd).Style(
 							style.Width(style.Fill),
@@ -377,7 +377,7 @@ func viewScopeMenu(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 								style.Align(style.Center),
 								style.Cursor(style.CursorPointer),
 							).OnClick(func() {
-								st.ToggleScope(p.Name, hub)
+								st.ToggleScope(p.Cwd, hub)
 							})
 							pick.Children(func() {
 								theme.ProjectIcon(projectIconSpec(hub, p.Cwd), false, dirSz)

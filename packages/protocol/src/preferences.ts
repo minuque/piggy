@@ -73,6 +73,7 @@ export interface UserPreferences {
   sidebarWorkingShelf: boolean
   projectIcons: Record<string, ProjectIcon>
   pinnedProjects: string[]
+  sidebarProjectFilter: string[]
 }
 
 export type UserPreferencesPatch = Partial<UserPreferences>

@@ -50,6 +50,7 @@ const DEFAULT_BODY = {
   sidebarWorkingShelf: true,
   projectIcons: {},
   pinnedProjects: [],
+  sidebarProjectFilter: [],
 }
 let gateway: Gateway | undefined
 let root: string | undefined
@@ -302,6 +303,16 @@ describe("preferences 接口", () => {
         (await request(base, "/api/v1/platform/preferences", "PATCH", { pinnedProjects })).status,
       ).toBe(400)
     }
+
+    for (const sidebarProjectFilter of ["invalid", [123], null]) {
+      expect(
+        (
+          await request(base, "/api/v1/platform/preferences", "PATCH", {
+            sidebarProjectFilter,
+          })
+        ).status,
+      ).toBe(400)
+    }
     await expect(readFile(file, "utf8")).rejects.toMatchObject({ code: "ENOENT" })
   })
 
@@ -314,6 +325,20 @@ describe("preferences 接口", () => {
     expect(pinned.pinnedProjects).toHaveLength(2)
     expect(pinned.pinnedProjects[0]).toMatch(/proj-b$/i)
     expect(pinned.pinnedProjects[1]).toMatch(/proj-a$/i)
+  })
+
+  it("sidebarProjectFilter 规范化去重，空数组表示不过滤", async () => {
+    const { base } = await startGateway()
+    const filtered = await patchPreferences(base, {
+      sidebarProjectFilter: ["/tmp/proj-b", "/tmp/proj-a", "/tmp/proj-b", "   "],
+    })
+
+    expect(filtered.sidebarProjectFilter).toHaveLength(2)
+    expect(filtered.sidebarProjectFilter[0]).toMatch(/proj-b$/i)
+    expect(filtered.sidebarProjectFilter[1]).toMatch(/proj-a$/i)
+
+    const cleared = await patchPreferences(base, { sidebarProjectFilter: [] })
+    expect(cleared.sidebarProjectFilter).toEqual([])
   })
 
   it("损坏的 JSON 拒绝覆写并保留原文件", async () => {

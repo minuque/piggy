@@ -198,6 +198,34 @@ func WithoutPinnedProject(prefs gateway.UserPreferences, cwd string) []string {
 	return next
 }
 
+func InProjectFilter(prefs gateway.UserPreferences, cwd string) bool {
+	key := CanonicalProjectKey(cwd)
+	if key == "" {
+		return false
+	}
+	for _, raw := range prefs.SidebarProjectFilter {
+		if CanonicalProjectKey(raw) == key {
+			return true
+		}
+	}
+	return false
+}
+
+func WithoutProjectFilter(prefs gateway.UserPreferences, cwd string) []string {
+	key := CanonicalProjectKey(cwd)
+	if key == "" {
+		return slices.Clone(prefs.SidebarProjectFilter)
+	}
+	next := make([]string, 0, len(prefs.SidebarProjectFilter))
+	for _, raw := range prefs.SidebarProjectFilter {
+		if CanonicalProjectKey(raw) == key {
+			continue
+		}
+		next = append(next, raw)
+	}
+	return next
+}
+
 func KnownProjects(hub *Hub, workspaces []string) []ProjectItem {
 	seen := make(map[string]struct{})
 	var out []ProjectItem

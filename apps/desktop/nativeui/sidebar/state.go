@@ -2,6 +2,7 @@ package sidebar
 
 import (
 	"encoding/json"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -211,6 +212,9 @@ func (s *State) RemoveWorkspace(dir string, hub *session.Hub) {
 		}
 	}
 	s.Workspaces = next
+	if s.removeFromScope(dir) {
+		s.persistScopeFilter(hub)
+	}
 	s.SavePersisted()
 	s.Rebuild(hub)
 }
@@ -228,11 +232,7 @@ func (s *State) ClearProjectState(dir string) {
 	}
 	s.Workspaces = next
 	name := session.ProjectName(dir)
-	if s.ScopeFilter[name] {
-		delete(s.ScopeFilter, name)
-		s.ScopeFilterCount.Set(len(s.ScopeFilter))
-		s.ScopeRev.Update(func(v uint64) uint64 { return v + 1 })
-	}
+	s.removeFromScope(dir)
 	if idx := slices.Index(s.Collapsed, name); idx >= 0 {
 		s.Collapsed = slices.Delete(s.Collapsed, idx, idx+1)
 		s.CollapsedRev.Update(func(v uint64) uint64 { return v + 1 })
@@ -375,14 +375,57 @@ func (s *State) RemovePinned(id string) {
 	}
 }
 
-func (s *State) ToggleScope(name string, hub *session.Hub) {
-	if s.ScopeFilter[name] {
-		delete(s.ScopeFilter, name)
+func (s *State) scopeKey(cwd string) string {
+	return session.CanonicalProjectKey(cwd)
+}
+
+func (s *State) IsScoped(cwd string) bool {
+	key := s.scopeKey(cwd)
+	return key != "" && s.ScopeFilter[key]
+}
+
+func (s *State) removeFromScope(cwd string) bool {
+	key := s.scopeKey(cwd)
+	if key == "" || !s.ScopeFilter[key] {
+		return false
+	}
+	delete(s.ScopeFilter, key)
+	s.ScopeFilterCount.Set(len(s.ScopeFilter))
+	s.ScopeRev.Update(func(v uint64) uint64 { return v + 1 })
+	return true
+}
+
+func (s *State) scopeFilterList() []string {
+	next := make([]string, 0, len(s.ScopeFilter))
+	for key := range s.ScopeFilter {
+		next = append(next, key)
+	}
+	slices.Sort(next)
+	return next
+}
+
+func (s *State) persistScopeFilter(hub *session.Hub) {
+	if hub == nil {
+		return
+	}
+	next := s.scopeFilterList()
+	hub.Prefs.SidebarProjectFilter = next
+	hub.PatchPreferences(map[string]any{"sidebarProjectFilter": next}, nil)
+}
+
+func (s *State) ToggleScope(cwd string, hub *session.Hub) {
+	key := s.scopeKey(cwd)
+	if key == "" {
+		return
+	}
+	if s.ScopeFilter[key] {
+		delete(s.ScopeFilter, key)
 	} else {
-		s.ScopeFilter[name] = true
+		s.ScopeFilter[key] = true
 	}
 	s.ScopeFilterCount.Set(len(s.ScopeFilter))
 	s.ScopeRev.Update(func(v uint64) uint64 { return v + 1 })
+	s.persistScopeFilter(hub)
 	s.Rebuild(hub)
 }
 
@@ -390,6 +433,7 @@ func (s *State) ClearScope(hub *session.Hub) {
 	clear(s.ScopeFilter)
 	s.ScopeFilterCount.Set(0)
 	s.ScopeRev.Update(func(v uint64) uint64 { return v + 1 })
+	s.persistScopeFilter(hub)
 	s.Rebuild(hub)
 }
 
@@ -400,7 +444,7 @@ func (s *State) MatchesScopeFilter(cwd string) bool {
 		}
 		return session.ProjectName(cwd) == s.ProjectFilter
 	}
-	return s.ScopeFilter[session.ProjectName(cwd)]
+	return s.IsScoped(cwd)
 }
 
 func (s *State) IsInboxMode(hub *session.Hub) bool {
@@ -411,7 +455,23 @@ func (s *State) workingShelfActive(hub *session.Hub) bool {
 	return s.IsInboxMode(hub) && hub.Prefs.SidebarWorkingShelf
 }
 
+func (s *State) syncScopeFilter(prefs gateway.UserPreferences) {
+	next := make(map[string]bool, len(prefs.SidebarProjectFilter))
+	for _, cwd := range prefs.SidebarProjectFilter {
+		if key := s.scopeKey(cwd); key != "" {
+			next[key] = true
+		}
+	}
+	if maps.Equal(next, s.ScopeFilter) {
+		return
+	}
+	s.ScopeFilter = next
+	s.ScopeFilterCount.Set(len(next))
+	s.ScopeRev.Update(func(v uint64) uint64 { return v + 1 })
+}
+
 func (s *State) SyncStatus(hub *session.Hub) {
+	s.syncScopeFilter(hub.Prefs)
 	s.ConnectedSig.Set(hub.Connected)
 	s.ConnectingSig.Set(hub.Connecting)
 	s.ConnErrorSig.Set(hub.ConnError)

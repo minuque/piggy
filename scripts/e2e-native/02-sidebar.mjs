@@ -86,6 +86,7 @@ export async function runSidebarScenario(binPath) {
         await app.pressKey("scope-filter")
         await app.waitForText("按项目筛选")
         await app.clickLastText("beta-kit")
+        await waitForFilterContains(sandbox, betaCwd)
         await app.waitForNoText("主工作会话")
         await app.waitForText("设计评审")
         await app.pressText("beta-kit 项目设置")
@@ -163,6 +164,12 @@ export async function runSidebarScenario(binPath) {
         await app.waitForNoText("置顶 (1)")
         await app.waitForText("设计评审")
 
+        await app.pressKey("scope-filter")
+        await app.waitForText("按项目筛选")
+        await app.clickLastText("gamma-tmp")
+        await waitForFilterContains(sandbox, gammaCwd)
+        await app.pressKey("scope-filter")
+
         await app.pressKey("open-settings")
         await app.pressKey("stab:projects")
         await app.waitForText("gamma-tmp")
@@ -177,6 +184,7 @@ export async function runSidebarScenario(binPath) {
         await app.waitForText("删除项目「gamma-tmp」？")
         await app.clickLastText("删除目录")
         await app.waitForText("已移除项目「gamma-tmp」")
+        await waitForFilterExcludes(sandbox, "gamma-tmp")
         await app.waitForNoText(/^gamma-tmp$/)
         await app.pressKey("settings-close")
         await app.waitForNoText("待清理任务")
@@ -196,6 +204,10 @@ export async function runSidebarScenario(binPath) {
       (prefs.pinnedProjects ?? []).some((p) => p.toLowerCase().endsWith("beta-kit")),
       "pinnedProjects should persist to preferences.json",
     )
+    assert.ok(
+      !(prefs.sidebarProjectFilter ?? []).some((p) => p.toLowerCase().endsWith("gamma-tmp")),
+      "deleted project should be removed from sidebarProjectFilter",
+    )
     const projPi = JSON.parse(await readFile(join(betaCwd, ".pi", "settings.json"), "utf8"))
     assert.deepEqual(
       projPi.defaultTools,
@@ -207,6 +219,43 @@ export async function runSidebarScenario(binPath) {
     await gw.stop()
     await sandbox.cleanup()
   }
+}
+
+async function waitForFilterContains(sandbox, cwd) {
+  const norm = (p) => p.replaceAll("\\", "/").toLowerCase()
+  const deadline = Date.now() + 10_000
+  let last = []
+  while (Date.now() < deadline) {
+    try {
+      last =
+        JSON.parse(await readFile(join(sandbox.piggyHome, "preferences.json"), "utf8"))
+          .sidebarProjectFilter ?? []
+    } catch {}
+    if (last.some((p) => norm(p) === norm(cwd))) return
+    await new Promise((r) => setTimeout(r, 100))
+  }
+  assert.ok(
+    last.some((p) => norm(p) === norm(cwd)),
+    `sidebarProjectFilter should contain ${cwd}, got ${JSON.stringify(last)}`,
+  )
+}
+
+async function waitForFilterExcludes(sandbox, suffix) {
+  const deadline = Date.now() + 10_000
+  let last = []
+  while (Date.now() < deadline) {
+    try {
+      last =
+        JSON.parse(await readFile(join(sandbox.piggyHome, "preferences.json"), "utf8"))
+          .sidebarProjectFilter ?? []
+    } catch {}
+    if (!last.some((p) => p.toLowerCase().endsWith(suffix))) return
+    await new Promise((r) => setTimeout(r, 100))
+  }
+  assert.ok(
+    !last.some((p) => p.toLowerCase().endsWith(suffix)),
+    `sidebarProjectFilter should not contain ${suffix}`,
+  )
 }
 
 async function waitForPinned(sandbox, ids) {

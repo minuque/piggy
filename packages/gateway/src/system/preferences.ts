@@ -76,6 +76,7 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   sidebarWorkingShelf: true,
   projectIcons: {},
   pinnedProjects: [],
+  sidebarProjectFilter: [],
 }
 
 export class PreferencesError extends Error {}
@@ -197,7 +198,7 @@ function requiredProjectIcons(value: unknown): Record<string, ProjectIcon> {
   return out
 }
 
-function normalizePinnedProjects(value: unknown): string[] {
+function normalizeProjectPaths(value: unknown): string[] {
   if (!Array.isArray(value)) return []
   const seen = new Set<string>()
   const out: string[] = []
@@ -217,10 +218,10 @@ function normalizePinnedProjects(value: unknown): string[] {
   return out
 }
 
-function requiredPinnedProjects(value: unknown): string[] {
+function requiredProjectPaths(field: string, value: unknown): string[] {
   if (!Array.isArray(value) || value.some((item) => typeof item !== "string"))
-    throw new PreferencesError("pinnedProjects 必须是字符串数组")
-  return normalizePinnedProjects(value)
+    throw new PreferencesError(`${field} 必须是字符串数组`)
+  return normalizeProjectPaths(value)
 }
 
 function modelKeys(value: unknown): string[] {
@@ -291,7 +292,8 @@ function normalizePreferences(raw: Record<string, unknown>): UserPreferences {
     sidebarMode: oneOf(raw.sidebarMode, SIDEBAR_MODES, DEFAULT_PREFERENCES.sidebarMode),
     sidebarWorkingShelf: flag(raw.sidebarWorkingShelf, DEFAULT_PREFERENCES.sidebarWorkingShelf),
     projectIcons: normalizeProjectIcons(raw.projectIcons),
-    pinnedProjects: normalizePinnedProjects(raw.pinnedProjects),
+    pinnedProjects: normalizeProjectPaths(raw.pinnedProjects),
+    sidebarProjectFilter: normalizeProjectPaths(raw.sidebarProjectFilter),
   }
 }
 
@@ -412,7 +414,13 @@ function pickPatch(input: Record<string, unknown>): UserPreferencesPatch {
     patch.projectIcons = requiredProjectIcons(input.projectIcons)
 
   if (patchEntry(input, "pinnedProjects"))
-    patch.pinnedProjects = requiredPinnedProjects(input.pinnedProjects)
+    patch.pinnedProjects = requiredProjectPaths("pinnedProjects", input.pinnedProjects)
+
+  if (patchEntry(input, "sidebarProjectFilter"))
+    patch.sidebarProjectFilter = requiredProjectPaths(
+      "sidebarProjectFilter",
+      input.sidebarProjectFilter,
+    )
   return patch
 }
 

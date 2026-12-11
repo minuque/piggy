@@ -120,6 +120,11 @@ func (w *Workbench) deleteProject(cwd string) {
 			w.hub.Prefs.PinnedProjects = nextPinned
 			patch["pinnedProjects"] = nextPinned
 		}
+		if session.InProjectFilter(w.hub.Prefs, cwd) {
+			nextFilter := session.WithoutProjectFilter(w.hub.Prefs, cwd)
+			w.hub.Prefs.SidebarProjectFilter = nextFilter
+			patch["sidebarProjectFilter"] = nextFilter
+		}
 		if len(patch) > 0 {
 			w.settings.SyncPrefs(w.hub.Prefs)
 			w.settings.PatchPreferences(w.hub, patch)
