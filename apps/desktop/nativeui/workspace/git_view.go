@@ -14,15 +14,7 @@ import (
 )
 
 func viewGitPane(ts *theme.ThemeState, st *State, hub *session.Hub, actions Actions) {
-	ui.Split(
-		st.TreeWidth,
-		func() { viewGitLeftRail(ts, st, hub) },
-		func() { viewGitRightFeed(ts, st, hub, actions) },
-	).Limits(ui.SplitLimits{
-		FirstMin:  minTreeWidth,
-		FirstMax:  maxTreeWidth,
-		SecondMin: 320,
-	}).Reset(DefaultTreeWidth).Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0))
+	viewPaneSplit(st, func() { viewGitLeftRail(ts, st, hub) }, func() { viewGitRightFeed(ts, st, hub, actions) })
 }
 
 func viewGitLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
@@ -42,7 +34,7 @@ func viewGitLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
 	railSize := rail.Size()
 	railH := func() float32 { return railSize.Get().Height }
 	rail.Children(func() {
-		viewRailHead(func() {
+		viewRailHead(st, func() {
 			ui.SearchField(st.GitSearchQuery).
 				Placeholder(locales.WorkspaceDiffSearchPlaceholder()).
 				Label(locales.WorkspaceSearch()).
@@ -287,6 +279,7 @@ func viewGitRightFeed(ts *theme.ThemeState, st *State, hub *session.Hub, actions
 			style.BorderWidth(0, 0, 1, 0),
 			style.NoShrink(true),
 		).Children(func() {
+			ui.Show(func() bool { return !st.TreeOpen.Get() }, func() { viewTreeToggle(st) })
 			ui.Box().Style(style.Grow(1))
 			ui.Toolbar(func() {
 				viewGitActions(st, hub)

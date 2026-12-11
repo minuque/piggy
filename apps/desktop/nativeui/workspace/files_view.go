@@ -27,15 +27,7 @@ func viewFilesPane(ts *theme.ThemeState, st *State, hub *session.Hub, actions Ac
 		}
 	})
 
-	ui.Split(
-		st.TreeWidth,
-		func() { viewFilesLeftRail(ts, st, hub) },
-		func() { viewFileReader(ts, st, hub, actions) },
-	).Limits(ui.SplitLimits{
-		FirstMin:  minTreeWidth,
-		FirstMax:  maxTreeWidth,
-		SecondMin: 320,
-	}).Reset(DefaultTreeWidth).Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0))
+	viewPaneSplit(st, func() { viewFilesLeftRail(ts, st, hub) }, func() { viewFileReader(ts, st, hub, actions) })
 }
 
 func viewFilesLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
@@ -49,7 +41,7 @@ func viewFilesLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
 		style.Height(style.Fill),
 		style.Background(theme.SidebarBg),
 	).Children(func() {
-		viewRailHead(func() {
+		viewRailHead(st, func() {
 			ui.SearchField(st.FileFilter).
 				Placeholder(locales.WorkspaceFileFilterPlaceholder()).
 				Label(locales.WorkspaceSearch()).
@@ -113,7 +105,7 @@ func viewFilesLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
 	})
 }
 
-func viewRailHead(field func()) {
+func viewRailHead(st *State, field func()) {
 	ui.Row().Style(
 		style.Width(style.Fill),
 		style.Height(paneHeadH),
@@ -124,6 +116,7 @@ func viewRailHead(field func()) {
 		style.BorderWidth(0, 0, 1, 0),
 		style.NoShrink(true),
 	).Children(func() {
+		viewTreeToggle(st)
 		field()
 	})
 }
@@ -347,6 +340,7 @@ func viewFileReaderHead(ts *theme.ThemeState, st *State, hub *session.Hub, actio
 		style.BorderWidth(0, 0, 1, 0),
 		style.NoShrink(true),
 	).Children(func() {
+		ui.Show(func() bool { return !st.TreeOpen.Get() }, func() { viewTreeToggle(st) })
 		ui.Row().Style(style.Grow(1), style.MinWidth(0), style.Overflow(style.ScrollX)).Children(func() {
 			theme.PanelTabs(theme.PanelTabsSpec[string]{
 				Key:      "ws-file-tab",

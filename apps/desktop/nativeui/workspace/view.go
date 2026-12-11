@@ -2,6 +2,7 @@ package workspace
 
 import (
 	"strconv"
+	"time"
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -50,6 +51,100 @@ func paneColumn(actions Actions, children func()) {
 		style.MinHeight(0),
 		actions.enter(),
 	).Children(children)
+}
+
+func viewTreeToggle(st *State) {
+	theme.IconButtonFunc(
+		func() string { return "sidebar" },
+		func() string {
+			if st.TreeOpen.Get() {
+				return locales.SidebarCollapse()
+			}
+			return locales.SidebarExpand()
+		},
+		nil,
+	).Key("ws-tree-toggle").OnClick(func() {
+		st.TreeOpen.Set(!st.TreeOpen.Peek())
+	})
+}
+
+func viewPaneSplit(st *State, rail, main func()) {
+	slotAnim := ui.AnimateTo(func() float32 {
+		if st.TreeOpen.Get() {
+			return st.TreeWidth.Get()
+		}
+		return 0
+	}, ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut})
+	slotW := func() float32 {
+		if st.TreeResizing.Get() {
+			if st.TreeOpen.Get() {
+				return st.TreeWidth.Get()
+			}
+			return 0
+		}
+		return slotAnim.Get()
+	}
+	ui.Row().Style(
+		style.Width(style.Fill),
+		style.Grow(1),
+		style.MinHeight(0),
+		style.Align(style.Stretch),
+	).Children(func() {
+		ui.Show(func() bool { return slotW() > 0.5 }, func() {
+			ui.Box().Key("ws-tree-slot").Style(
+				style.Width(func() style.Length { return style.Px(slotW()) }),
+				style.NoShrink(true),
+				style.Height(style.Fill),
+				style.Overflow(style.Clip),
+				style.BorderColor(style.Palette.Border),
+				style.BorderWidth(0, 1, 0, 0),
+			).Children(func() {
+				ui.Box().Style(
+					style.Width(func() style.Length { return style.Px(st.TreeWidth.Get()) }),
+					style.Height(style.Fill),
+				).Children(rail)
+			})
+		})
+		ui.Show(st.TreeOpen, func() {
+			var dragging bool
+			var lastX float32
+			ui.Box().Key("ws-tree-resize").Label(locales.SidebarResize()).Style(
+				style.Width(6),
+				style.Height(style.Fill),
+				style.NoShrink(true),
+				style.Cursor(style.CursorResizeEW),
+			).OnPointer(func(ev ui.PointerEvent) {
+				switch ev.Kind {
+				case ui.PointerPress:
+					if ev.Clicks == 2 {
+						st.ResetTreeWidth()
+						return
+					}
+					dragging = true
+					lastX = ev.Window.X
+				case ui.PointerMove:
+					if dragging {
+						dx := ev.Window.X - lastX
+						lastX = ev.Window.X
+						st.ResizeTreeBy(dx)
+					}
+				case ui.PointerRelease, ui.PointerCancel:
+					if dragging {
+						dragging = false
+						if st.TreeResizing.Peek() {
+							st.EndResizeTree()
+						}
+					}
+				}
+			})
+		})
+		ui.Box().Style(
+			style.Grow(1),
+			style.MinWidth(0),
+			style.MinHeight(0),
+			style.Height(style.Fill),
+		).Children(main)
+	})
 }
 
 func viewHeader(ts *theme.ThemeState, st *State, hub *session.Hub, actions Actions, bar ui.Reader[ui.TitleBar]) {

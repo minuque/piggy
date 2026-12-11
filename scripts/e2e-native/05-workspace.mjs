@@ -73,12 +73,24 @@ export async function runWorkspaceScenario(binPath) {
         await app.waitForText("chore: initial commit")
         await app.waitForText("app.go")
 
+        await app.pressKey("ws-tree-toggle")
+        await app.waitForNoKey("ws-git-search")
+        await app.waitForText("app.go")
+        await app.pressKey("ws-tree-toggle")
+        await app.waitForKey("ws-git-search")
+
         await app.pressKey("view-files")
         await app.waitForText("打开的文件会显示在这里")
         await app.waitForText("README.md")
         await app.clickText("README.md")
         await app.waitForKey("ws-md-toggle")
         await app.waitForText("Workspace Fixture")
+
+        await app.pressKey("ws-tree-toggle")
+        await app.waitForNoKey("ws-file-filter")
+        await app.waitForText("Workspace Fixture")
+        await app.pressKey("ws-tree-toggle")
+        await app.waitForKey("ws-file-filter")
 
         await app.pressKey("ws-cite-file")
         await app.waitForText("@README.md")

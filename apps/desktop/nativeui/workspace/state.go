@@ -61,10 +61,12 @@ type gitFileEntry struct {
 }
 
 type State struct {
-	Open      *ui.Signal[bool]
-	ActiveTab *ui.Signal[Tab]
-	TreeWidth *ui.Signal[float32]
-	Cwd       *ui.Signal[string]
+	Open         *ui.Signal[bool]
+	ActiveTab    *ui.Signal[Tab]
+	TreeWidth    *ui.Signal[float32]
+	TreeOpen     *ui.Signal[bool]
+	TreeResizing *ui.Signal[bool]
+	Cwd          *ui.Signal[string]
 
 	ScopeMenuOpen *ui.Signal[bool]
 
@@ -101,20 +103,21 @@ type State struct {
 	SearchTruncated   *ui.Signal[bool]
 	SearchLoading     *ui.Signal[bool]
 
-	mu           sync.Mutex
-	gitFiles     map[string]*gitFileEntry
-	dirCache     map[string][]gateway.DirectoryEntry
-	dirLoading   map[string]bool
-	fileEd       *editor.State
-	fileEdSig    string
-	gitSeq       uint64
-	commitSeq    uint64
-	fileSeq      uint64
-	searchSeq    uint64
-	searchTimer  *time.Timer
-	saveTimer    *time.Timer
-	fileTreeAnim treeAnim
-	gitTreeAnim  treeAnim
+	mu            sync.Mutex
+	gitFiles      map[string]*gitFileEntry
+	dirCache      map[string][]gateway.DirectoryEntry
+	dirLoading    map[string]bool
+	fileEd        *editor.State
+	fileEdSig     string
+	gitSeq        uint64
+	commitSeq     uint64
+	fileSeq       uint64
+	searchSeq     uint64
+	searchTimer   *time.Timer
+	saveTimer     *time.Timer
+	fileTreeAnim  treeAnim
+	gitTreeAnim   treeAnim
+	treeResizeRaw float32
 }
 
 type persistedState struct {
@@ -163,11 +166,38 @@ func (s *State) SavePersisted() {
 	s.mu.Unlock()
 }
 
+func (s *State) ResizeTreeBy(dx float32) {
+	if !s.TreeResizing.Peek() {
+		s.TreeResizing.Set(true)
+		s.treeResizeRaw = s.TreeWidth.Peek()
+	}
+	s.treeResizeRaw += dx
+	if s.treeResizeRaw < minTreeWidth/2 {
+		s.TreeOpen.Set(false)
+		s.EndResizeTree()
+		return
+	}
+	s.TreeWidth.Set(min(max(s.treeResizeRaw, minTreeWidth), maxTreeWidth))
+}
+
+func (s *State) EndResizeTree() {
+	s.TreeResizing.Set(false)
+	s.SavePersisted()
+}
+
+func (s *State) ResetTreeWidth() {
+	s.TreeResizing.Set(false)
+	s.TreeWidth.Set(DefaultTreeWidth)
+	s.SavePersisted()
+}
+
 func NewState() *State {
 	st := &State{
 		Open:              ui.NewSignal(false),
 		ActiveTab:         ui.NewSignal(TabGit),
 		TreeWidth:         ui.NewSignal(DefaultTreeWidth),
+		TreeOpen:          ui.NewSignal(true),
+		TreeResizing:      ui.NewSignal(false),
 		Cwd:               ui.NewSignal(""),
 		ScopeMenuOpen:     ui.NewSignal(false),
 		GitDiff:           ui.NewSignalFunc((*gateway.GitDiff)(nil), nil),
