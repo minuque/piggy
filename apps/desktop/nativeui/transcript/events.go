@@ -387,7 +387,7 @@ func viewRetrySpinner(st *State) {
 		}
 		spin := ui.Keyframes([]ui.Keyframe{{Value: 0}, {At: 1100 * time.Millisecond, Value: 1}}, ui.KeyframeOptions{Repeat: ui.RepeatForever})
 		theme.StaticIcon("rotate-ccw", 14, theme.Cyan).Style(style.Dynamic(func() style.Attr {
-			return style.Rotate(spin.Get() * 360)
+			return style.Rotate(-spin.Get() * 360)
 		}))
 	})
 }
