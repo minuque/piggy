@@ -1210,6 +1210,42 @@ func (msgs Messages) ModelFavorites() string {
 	return Catalog.Format(msgs.locale, "modelFavorites", nil)
 }
 
+// ModelScope says "Model scope"
+// in the language the app shows.
+func ModelScope() string {
+	return i18n.Say(func(l string) string { return In(l).ModelScope() })
+}
+
+// ModelScope says "Model scope"
+// in the language of msgs.
+func (msgs Messages) ModelScope() string {
+	return Catalog.Format(msgs.locale, "modelScope", nil)
+}
+
+// ModelResetDefault says "Reset to default model"
+// in the language the app shows.
+func ModelResetDefault() string {
+	return i18n.Say(func(l string) string { return In(l).ModelResetDefault() })
+}
+
+// ModelResetDefault says "Reset to default model"
+// in the language of msgs.
+func (msgs Messages) ModelResetDefault() string {
+	return Catalog.Format(msgs.locale, "modelResetDefault", nil)
+}
+
+// ModelNoFavorites says "No favorite models yet"
+// in the language the app shows.
+func ModelNoFavorites() string {
+	return i18n.Say(func(l string) string { return In(l).ModelNoFavorites() })
+}
+
+// ModelNoFavorites says "No favorite models yet"
+// in the language of msgs.
+func (msgs Messages) ModelNoFavorites() string {
+	return Catalog.Format(msgs.locale, "modelNoFavorites", nil)
+}
+
 // ModelFavorite says "Add to favorites"
 // in the language the app shows.
 func ModelFavorite() string {

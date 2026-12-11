@@ -27,6 +27,8 @@ type ModelPickerSpec struct {
 	Filter      *ui.Signal[string]
 	OnPick      func(gateway.ModelRef)
 	OnThinking  func(string)
+	OnReset     func()
+	IsDefault   func() bool
 	Placement   ui.Placement
 	Trigger     []s.Attr
 	TitleSize   float32
@@ -44,7 +46,12 @@ func viewModelPicker(ts *theme.ThemeState, st *State, hub *session.Hub) {
 			Filter:     st.ModelFilter,
 			OnPick:     hub.SetModel,
 			OnThinking: hub.SetThinkingLevel,
-			Placement:  ui.Placement{Side: ui.SideTop, Align: s.End, Offset: 8},
+			OnReset:    hub.ResetModelToDefault,
+			IsDefault: func() bool {
+				st.ModelRev.Get()
+				return hub.IsDefaultModel(st.CurrentModelSig.Get(), st.CurrentThinkingSig.Get())
+			},
+			Placement: ui.Placement{Side: ui.SideTop, Align: s.End, Offset: 8},
 			Trigger: []s.Attr{
 				s.Padding(6, 10),
 				s.Radius(999),
@@ -115,6 +122,13 @@ func ModelPicker(ts *theme.ThemeState, hub *session.Hub, sp ModelPickerSpec) {
 		sp.Open.Set(!sp.Open.Peek())
 	})
 
+	scope := ui.NewSignal(favoritesScope)
+	ui.Watch(sp.Open.Get, func(open, _ bool) {
+		if open {
+			scope.Set(initialModelScope(hub, sp.Current()))
+		}
+	})
+
 	ui.PopoverBase(btn, sp.Open, func(panel ui.Element) {
 		panel.Style(
 			s.Width(344),
@@ -126,15 +140,124 @@ func ModelPicker(ts *theme.ThemeState, hub *session.Hub, sp ModelPickerSpec) {
 			s.Overflow(s.Clip),
 		)
 		ui.Column().Style(s.Width(s.Fill)).Children(func() {
+			viewModelScopeBar(hub, sp, scope)
+			ui.Divider()
 			viewModelSearchSlot(ts, sp)
 			ui.Divider()
-			viewModelGroupsList(ts, hub, sp)
+			viewModelGroupsList(ts, hub, sp, scope)
 			ui.Show(func() bool { return len(sp.Levels()) > 0 }, func() {
 				ui.Divider()
 				viewEffortSection(ts, sp)
 			})
 		})
 	}, sp.Placement)
+}
+
+const favoritesScope = ""
+
+func modelProviders(models []gateway.ModelMetadata) []string {
+	var ids []string
+	for _, m := range models {
+		if !slices.Contains(ids, m.Provider) {
+			ids = append(ids, m.Provider)
+		}
+	}
+	return ids
+}
+
+func initialModelScope(hub *session.Hub, cur gateway.ModelRef) string {
+	models := hub.AvailableModels()
+	if slices.ContainsFunc(models, func(m gateway.ModelMetadata) bool {
+		return session.IsFavoriteModel(hub.Prefs, m.Provider, m.ID)
+	}) {
+		return favoritesScope
+	}
+	providers := modelProviders(models)
+	if slices.Contains(providers, cur.Provider) {
+		return cur.Provider
+	}
+	if len(providers) > 0 {
+		return providers[0]
+	}
+	return favoritesScope
+}
+
+func viewModelScopeBar(hub *session.Hub, sp ModelPickerSpec, scope *ui.Signal[string]) {
+	k := sp.KeyPrefix
+	ui.Row().Style(s.Width(s.Fill), s.Padding(6), s.Gap(4), s.Align(s.Center)).Children(func() {
+		ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Overflow(s.ScrollX)).Children(func() {
+			ui.DynamicOn(func() string {
+				sp.Rev()
+				return strings.Join(modelProviders(hub.AvailableModels()), "\x00")
+			}, func(joined string) {
+				ids := []string{favoritesScope}
+				if joined != "" {
+					ids = append(ids, strings.Split(joined, "\x00")...)
+				}
+				sel := ui.NewSignal(max(0, slices.Index(ids, scope.Peek())))
+				ui.Watch(scope.Get, func(v, _ string) {
+					if i := slices.Index(ids, v); i >= 0 {
+						sel.Set(i)
+					}
+				})
+				tabs := ui.TabsBase(sel)
+				tabs.List.Key(k+"model-scope-tabs").Label(locales.ModelScope()).
+					Style(s.Direction(s.Horizontal), s.Gap(2), s.Align(s.Center)).
+					OnChange(func() {
+						if i := sel.Peek(); i >= 0 && i < len(ids) {
+							scope.Set(ids[i])
+							sp.Filter.Set("")
+						}
+					})
+				tabs.List.Children(func() {
+					for i, id := range ids {
+						idx := i
+						label := locales.ModelFavorites()
+						if id != favoritesScope {
+							label = theme.VendorDisplayName(id)
+						}
+						active := func() bool { return sel.Get() == idx }
+						tab := tabs.Tab().Key(k+"model-scope:"+id).Label(label).Tooltip(label).
+							Style(
+								s.Width(30),
+								s.Height(30),
+								s.Radius(7),
+								s.NoShrink(true),
+								s.Justify(s.Center),
+								s.Align(s.Center),
+								s.Cursor(s.CursorPointer),
+								s.Hover(s.Background(theme.HoverBg)),
+								s.Background(func() s.Color {
+									if active() {
+										return theme.SelectedBg
+									}
+									return s.Transparent
+								}),
+							)
+						tab.Children(func() {
+							if id == favoritesScope {
+								ui.DynamicOn(active, func(on bool) {
+									col := s.Palette.TextMuted
+									if on {
+										col = theme.WarningSolid
+									}
+									theme.Glyph("star", 15, col)
+								})
+								return
+							}
+							theme.VendorLogo(id, 16)
+						})
+					}
+				})
+			})
+		})
+		if sp.OnReset != nil {
+			theme.SmallIconButton("undo-2", locales.ModelResetDefault()).Key(k + "model-reset").
+				Style(s.NoShrink(true)).
+				Disabled(sp.IsDefault).
+				OnClick(sp.OnReset)
+		}
+	})
 }
 
 func viewModelSearchSlot(ts *theme.ThemeState, sp ModelPickerSpec) {
@@ -174,7 +297,7 @@ func viewModelSearchSlot(ts *theme.ThemeState, sp ModelPickerSpec) {
 	})
 }
 
-func viewModelGroupsList(ts *theme.ThemeState, hub *session.Hub, sp ModelPickerSpec) {
+func viewModelGroupsList(ts *theme.ThemeState, hub *session.Hub, sp ModelPickerSpec, scope *ui.Signal[string]) {
 	ui.ScrollView().Key(sp.KeyPrefix+"model-picker-scroll").Style(s.MaxHeight(300), s.Width(s.Fill)).Children(func() {
 		ui.Column().Style(s.Width(s.Fill), s.Padding(4), s.Gap(2)).Children(func() {
 			ui.Dynamic(func() {
@@ -182,8 +305,10 @@ func viewModelGroupsList(ts *theme.ThemeState, hub *session.Hub, sp ModelPickerS
 				models := hub.AvailableModels()
 				cur := sp.Current()
 				q := strings.ToLower(strings.TrimSpace(sp.Filter.Get()))
+				sc := scope.Get()
+				scoped := q == ""
 
-				var favs []gateway.ModelMetadata
+				var favs, scopedRows []gateway.ModelMetadata
 				groupIndex := make(map[string]int)
 				var groups []providerGroup
 
@@ -191,7 +316,14 @@ func viewModelGroupsList(ts *theme.ThemeState, hub *session.Hub, sp ModelPickerS
 					if !matchesModelQuery(m, q) {
 						continue
 					}
-					if session.IsFavoriteModel(hub.Prefs, m.Provider, m.ID) {
+					fav := session.IsFavoriteModel(hub.Prefs, m.Provider, m.ID)
+					if scoped {
+						if (sc == favoritesScope && fav) || (sc != favoritesScope && m.Provider == sc) {
+							scopedRows = append(scopedRows, m)
+						}
+						continue
+					}
+					if fav {
 						favs = append(favs, m)
 						continue
 					}
@@ -204,8 +336,18 @@ func viewModelGroupsList(ts *theme.ThemeState, hub *session.Hub, sp ModelPickerS
 					groups[idx].models = append(groups[idx].models, m)
 				}
 
+				if len(scopedRows) > 0 {
+					for _, m := range scopedRows {
+						viewModelRow(ts, hub, sp, "s:", m, cur)
+					}
+					return
+				}
 				if len(favs) == 0 && len(groups) == 0 {
-					ui.Text(locales.ModelNoMatch()).Style(s.FontSize(func() float32 { return ts.FontPx(12.5) }), s.TextColor(s.Palette.TextMuted), s.Padding(16, 10))
+					empty := locales.ModelNoMatch()
+					if scoped && sc == favoritesScope {
+						empty = locales.ModelNoFavorites()
+					}
+					ui.Text(empty).Style(s.FontSize(func() float32 { return ts.FontPx(12.5) }), s.TextColor(s.Palette.TextMuted), s.Padding(16, 10))
 					return
 				}
 				if len(favs) > 0 {
@@ -299,102 +441,6 @@ func viewModelRow(ts *theme.ThemeState, hub *session.Hub, sp ModelPickerSpec, pr
 	})
 }
 
-func viewEffortSection(ts *theme.ThemeState, sp ModelPickerSpec) {
-	k := sp.KeyPrefix
-	ui.Dynamic(func() {
-		levels := sp.Levels()
-		if len(levels) == 0 {
-			return
-		}
-		initIdx := max(0, slices.Index(levels, sp.Thinking()))
-		selIdx := ui.NewSignal(initIdx)
-		ui.Watch(sp.Thinking, func(cur, _ string) {
-			if idx := slices.Index(levels, cur); idx >= 0 {
-				selIdx.Set(idx)
-			}
-		})
-
-		ui.Column().Key(k+"model-effort-section").Style(s.Width(s.Fill), s.Padding(10, 12, 12, 12), s.Gap(8)).Children(func() {
-			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
-				ui.Text(locales.ThinkingLevel()).Style(s.FontSize(func() float32 { return ts.FontPx(12.5) }), s.FontWeight(500), s.TextColor(s.Palette.Text))
-				ui.Spacer()
-				ui.Text(func() string {
-					idx := min(max(selIdx.Get(), 0), len(levels)-1)
-					return thinkingDescLabel(levels[idx])
-				}).Key(k+"effort-desc-text").
-					Style(s.FontSize(func() float32 { return ts.FontPx(12) }), s.TextColor(s.Palette.TextMuted)).
-					ContentTransition(ui.ContentTransition{Numeric: true})
-			})
-
-			seg := ui.SegmentedBase(selIdx)
-			seg.Group.Key(k+"thinking-segmented").Label(locales.ThinkingLevel()).
-				Style(
-					s.Width(s.Fill),
-					s.Padding(3),
-					s.Gap(2),
-					s.Radius(10),
-					s.Background(s.Palette.Surface),
-					s.BorderWidth(1),
-					s.BorderColor(theme.BorderSubtle),
-				).
-				OnChange(func() {
-					idx := selIdx.Peek()
-					if idx >= 0 && idx < len(levels) {
-						sp.OnThinking(levels[idx])
-					}
-				})
-			seg.Group.Children(func() {
-				for i, lvl := range levels {
-					idx := i
-					level := lvl
-					isActive := func() bool { return selIdx.Get() == idx }
-					item := seg.Segment().Key(k+"effort:"+level).Label(thinkingLevelLabel(level)).
-						Style(
-							s.Grow(1),
-							s.Padding(6, 4),
-							s.Radius(7),
-							s.Justify(s.Center),
-							s.Align(s.Center),
-							s.Cursor(s.CursorPointer),
-							s.Hover(s.Background(theme.HoverBg)),
-							s.Background(func() s.Color {
-								if isActive() {
-									return theme.SurfaceCard
-								}
-								return s.Transparent
-							}),
-							s.BorderWidth(func() float32 {
-								if isActive() {
-									return 1
-								}
-								return 0
-							}),
-							s.BorderColor(s.Palette.Border),
-						)
-					item.Children(func() {
-						ui.Text(thinkingShortLabel(level)).Style(
-							s.FontSize(func() float32 { return ts.FontPx(12) }),
-							s.FontWeight(func() s.Weight {
-								if isActive() {
-									return s.Semibold
-								}
-								return s.Regular
-							}),
-							s.TextColor(func() s.Color {
-								if isActive() {
-									return s.Palette.Text
-								}
-								return s.Palette.TextMuted
-							}),
-							s.MaxLines(1),
-						)
-					})
-				}
-			})
-		})
-	})
-}
-
 func modelTriggerTitle(hub *session.Hub, cur gateway.ModelRef) (string, bool) {
 	meta := findModelMeta(hub.AvailableModels(), cur.Provider, cur.ID)
 	if meta == nil {
@@ -428,50 +474,4 @@ func modelDisplayTitle(meta *gateway.ModelMetadata, fallbackID string) string {
 		return meta.Name
 	}
 	return fallbackID
-}
-
-func thinkingShortLabel(level string) string {
-	switch strings.ToLower(strings.TrimSpace(level)) {
-	case "off":
-		return "Off"
-	case "minimal":
-		return "Min"
-	case "low":
-		return "Low"
-	case "medium":
-		return "Medium"
-	case "high":
-		return "High"
-	case "xhigh":
-		return "Xhigh"
-	case "max":
-		return "Max"
-	default:
-		return level
-	}
-}
-
-func thinkingLevelLabel(level string) string {
-	return locales.ThinkingLevelValue(thinkingShortLabel(level))
-}
-
-func thinkingDescLabel(level string) string {
-	switch strings.ToLower(strings.TrimSpace(level)) {
-	case "off":
-		return locales.ThinkingOff()
-	case "minimal":
-		return locales.ThinkingMinimal()
-	case "low":
-		return locales.ThinkingLow()
-	case "medium":
-		return locales.ThinkingMedium()
-	case "high":
-		return locales.ThinkingHigh()
-	case "xhigh":
-		return locales.ThinkingXHigh()
-	case "max":
-		return locales.ThinkingMax()
-	default:
-		return level
-	}
 }

@@ -62,6 +62,8 @@ type ModelPickerBinding struct {
 	Filter      *ui.Signal[string]
 	OnPick      func(gateway.ModelRef)
 	OnThinking  func(string)
+	OnReset     func()
+	IsDefault   func() bool
 	Placement   ui.Placement
 	Trigger     []s.Attr
 	TitleSize   float32
