@@ -858,8 +858,6 @@
   "piRestartWarn": "重启会中断当前进行中的回复。",
   "piOrManualCommand": "或使用以下命令手动更新",
   "piCommandCopied": "命令已复制",
-  "piSourceLabel": "来源：{source}",
-  "@piSourceLabel": { "placeholders": { "source": { "type": "String" } } },
   "piTitleAvailable": "有可用更新",
   "piTitlePending": "更新已安装",
   "piTitleLatest": "已是最新版本",

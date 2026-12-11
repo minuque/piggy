@@ -298,13 +298,13 @@ func viewPiUpdatePopover(ts *theme.ThemeState, st *State, act Actions, info PiUp
 		if source == "" {
 			source = "—"
 		}
-		ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
-			ui.Text(locales.PiSourceLabel(source)).Style(s.FontSize(11.5), s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
+		root := info.Root
+		if root == "" {
+			root = "—"
+		}
+		ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Tooltip(root).Children(func() {
+			ui.Text(source).Style(s.FontSize(11.5), s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
 			ui.Spacer()
-			root := info.Root
-			if root == "" {
-				root = "—"
-			}
 			ui.Text(root).Style(s.Font(ts.MonoFont), s.FontSize(11), s.TextColor(s.Palette.TextMuted), s.MaxLines(1), s.MinWidth(0))
 		})
 	})

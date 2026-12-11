@@ -1201,8 +1201,6 @@
   "piRestartWarn": "Restarting will interrupt any reply in progress.",
   "piOrManualCommand": "Or update manually with this command",
   "piCommandCopied": "Command copied",
-  "piSourceLabel": "Source: {source}",
-  "@piSourceLabel": { "placeholders": { "source": { "type": "String" } } },
   "piTitleAvailable": "Update available",
   "piTitlePending": "Update installed",
   "piTitleLatest": "You're up to date",

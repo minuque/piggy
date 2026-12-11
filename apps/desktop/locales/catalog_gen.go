@@ -10318,18 +10318,6 @@ func (msgs Messages) PiCommandCopied() string {
 	return Catalog.Format(msgs.locale, "piCommandCopied", nil)
 }
 
-// PiSourceLabel says "Source: {source}"
-// in the language the app shows.
-func PiSourceLabel(source string) string {
-	return i18n.Say(func(l string) string { return In(l).PiSourceLabel(source) })
-}
-
-// PiSourceLabel says "Source: {source}"
-// in the language of msgs.
-func (msgs Messages) PiSourceLabel(source string) string {
-	return Catalog.Format(msgs.locale, "piSourceLabel", map[string]any{"source": source})
-}
-
 // PiTitleAvailable says "Update available"
 // in the language the app shows.
 func PiTitleAvailable() string {
