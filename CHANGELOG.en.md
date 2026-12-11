@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.3.1
+
+### Added
+
+- App updates now use the native update window from the mygo updater plugin
+- The file panel supports multiple file tabs that can be reordered by dragging and closed with Delete; the browser and terminal tab bars gain the same drag-to-reorder and Delete-to-close support
+- The Git and file panels can collapse their left tree, leaving more room for the main area
+- Sidebar sessions and projects can be dragged to pin, reorder and unpin; dropping on the first row of a folder works too, and a dashed outline marks where the item will land
+- The model picker gains Favorites and per-provider tabs at the top, searches across all providers, and can reset the current session's model and effort level to the defaults in one click
+- Switching models mid-turn places the switch marker before the next user message or the first reply from the new model, and refreshes right away on success
+- Menu icons switch to kubai motion, in a muted color when idle and lifting on highlight
+- Toasts slide in from the right and fade out, while the rest shift up to fill the gap
+
+### Improved
+
+- Model toggles resolve per provider, so same-named models from different providers no longer interfere
+- The model picker search box moves back to the top, with the provider tabs below it
+- An unfinished turn no longer blocks opening a session; instead it explains itself and offers a takeover, with sending disabled until then, and the gateway aborts active turns on shutdown so no unfinished tail is left behind
+- Settings General gains a Conversation group collecting rich text input, sidebar layout and in-progress grouping
+- The Git and file panel collapse icon moves to the top left of the panel without its frame
+- All reactive diagnostics reported by mygo beta.11 are cleared, so interface font size and mode switches take effect immediately
+
 ## 0.3.0
 
 ### Added
