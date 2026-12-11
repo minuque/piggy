@@ -10,10 +10,19 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 )
 
+var sidebarModeValues = []string{"folders", "inbox"}
+
 func viewGeneral(st *State, hub *session.Hub, act Actions) {
 	richText := ui.NewSignal(st.Prefs.ComposerRichText)
+	sidebarModeIdx := ui.NewSignal(max(0, slices.Index(sidebarModeValues, st.Prefs.SidebarMode)))
+	sidebarWorkingSig := ui.NewSignal(st.Prefs.SidebarWorkingShelf)
 	ui.Watch(st.PrefsRev.Get, func(_, _ uint64) {
-		richText.Set(st.PrefsSig.Peek().ComposerRichText)
+		p := st.PrefsSig.Peek()
+		richText.Set(p.ComposerRichText)
+		if idx := slices.Index(sidebarModeValues, p.SidebarMode); idx >= 0 {
+			sidebarModeIdx.Set(idx)
+		}
+		sidebarWorkingSig.Set(p.SidebarWorkingShelf)
 	})
 
 	prefs := []func(){
@@ -36,6 +45,44 @@ func viewGeneral(st *State, hub *session.Hub, act Actions) {
 		})
 	}
 	group(locales.GeneralPrefs(), nil, prefs, "")
+
+	group(locales.WorkspaceChat(), nil, []func(){
+		func() {
+			row("row-sidebar-mode", locales.AppearanceSidebarMode(), locales.AppearanceSidebarModeDesc(), func() {
+				ui.Segmented(sidebarModeIdx, locales.SidebarModeFolders(), locales.SidebarModeInbox()).Key("pref-sidebar-mode").OnChange(func() {
+					idx := sidebarModeIdx.Peek()
+					if idx >= 0 && idx < len(sidebarModeValues) {
+						next := sidebarModeValues[idx]
+						st.Prefs.SidebarMode = next
+						st.PrefsSig.Set(st.Prefs)
+						hub.Prefs.SidebarMode = next
+						if act.OnSidebarPref != nil {
+							act.OnSidebarPref()
+						}
+						st.PatchPreferences(hub, map[string]any{"sidebarMode": next})
+					}
+				})
+			})
+		},
+		func() {
+			row("row-sidebar-working", locales.AppearanceSidebarWorking(), locales.AppearanceSidebarWorkingDesc(), func() {
+				ui.Switch(sidebarWorkingSig, "").
+					Key("pref-sidebar-working").
+					Label(locales.AppearanceSidebarWorking()).
+					Disabled(func() bool { return st.PrefsSig.Get().SidebarMode != "inbox" }).
+					OnChange(func() {
+						v := sidebarWorkingSig.Peek()
+						st.Prefs.SidebarWorkingShelf = v
+						st.PrefsSig.Set(st.Prefs)
+						hub.Prefs.SidebarWorkingShelf = v
+						if act.OnSidebarPref != nil {
+							act.OnSidebarPref()
+						}
+						st.PatchPreferences(hub, map[string]any{"sidebarWorkingShelf": v})
+					})
+			})
+		},
+	}, "")
 }
 
 func viewLanguage() {

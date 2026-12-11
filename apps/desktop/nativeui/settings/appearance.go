@@ -16,7 +16,6 @@ import (
 
 var (
 	themeModeValues     = []string{"auto", "light", "dark"}
-	sidebarModeValues   = []string{"folders", "inbox"}
 	uiSizeOptions       = []string{"12px", "13px", "14px", "15px", "16px"}
 	markdownSizeOptions = []string{"12px", "13px", "14px", "15px", "16px", "17px", "18px", "19px", "20px"}
 	markdownLHOptions   = []string{"1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "2.0"}
@@ -32,8 +31,6 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 
 	def := session.DefaultPreferences()
 	modeIdx := ui.NewSignal(max(0, slices.Index(themeModeValues, st.Prefs.Theme)))
-	sidebarModeIdx := ui.NewSignal(max(0, slices.Index(sidebarModeValues, st.Prefs.SidebarMode)))
-	sidebarWorkingSig := ui.NewSignal(st.Prefs.SidebarWorkingShelf)
 	chatWidthSig := ui.NewSignal(chatMaxWidthSlider(st.Prefs.ChatMaxWidth))
 	uiSizeSel := ui.NewSignal(fmt.Sprintf("%dpx", normalizeSize(st.Prefs.UISize, 12, 16, def.UISize)))
 	mdSizeSel := ui.NewSignal(fmt.Sprintf("%dpx", normalizeSize(st.Prefs.MarkdownSize, 12, 20, def.MarkdownSize)))
@@ -44,10 +41,6 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 		if idx := slices.Index(themeModeValues, p.Theme); idx >= 0 {
 			modeIdx.Set(idx)
 		}
-		if idx := slices.Index(sidebarModeValues, p.SidebarMode); idx >= 0 {
-			sidebarModeIdx.Set(idx)
-		}
-		sidebarWorkingSig.Set(p.SidebarWorkingShelf)
 		chatWidthSig.Set(chatMaxWidthSlider(p.ChatMaxWidth))
 		uiSizeSel.Set(fmt.Sprintf("%dpx", normalizeSize(p.UISize, 12, 16, def.UISize)))
 		mdSizeSel.Set(fmt.Sprintf("%dpx", normalizeSize(p.MarkdownSize, 12, 20, def.MarkdownSize)))
@@ -105,41 +98,6 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 					})
 				},
 			)
-		},
-		func() {
-			row("row-sidebar-mode", locales.AppearanceSidebarMode(), locales.AppearanceSidebarModeDesc(), func() {
-				ui.Segmented(sidebarModeIdx, locales.SidebarModeFolders(), locales.SidebarModeInbox()).Key("pref-sidebar-mode").OnChange(func() {
-					idx := sidebarModeIdx.Peek()
-					if idx >= 0 && idx < len(sidebarModeValues) {
-						next := sidebarModeValues[idx]
-						st.Prefs.SidebarMode = next
-						st.PrefsSig.Set(st.Prefs)
-						hub.Prefs.SidebarMode = next
-						if act.OnSidebarPref != nil {
-							act.OnSidebarPref()
-						}
-						st.PatchPreferences(hub, map[string]any{"sidebarMode": next})
-					}
-				})
-			})
-		},
-		func() {
-			row("row-sidebar-working", locales.AppearanceSidebarWorking(), locales.AppearanceSidebarWorkingDesc(), func() {
-				ui.Switch(sidebarWorkingSig, "").
-					Key("pref-sidebar-working").
-					Label(locales.AppearanceSidebarWorking()).
-					Disabled(func() bool { return st.PrefsSig.Get().SidebarMode != "inbox" }).
-					OnChange(func() {
-						v := sidebarWorkingSig.Peek()
-						st.Prefs.SidebarWorkingShelf = v
-						st.PrefsSig.Set(st.Prefs)
-						hub.Prefs.SidebarWorkingShelf = v
-						if act.OnSidebarPref != nil {
-							act.OnSidebarPref()
-						}
-						st.PatchPreferences(hub, map[string]any{"sidebarWorkingShelf": v})
-					})
-			})
 		},
 	}, "")
 

@@ -236,6 +236,52 @@ func (h *Hub) SetModel(model gateway.ModelRef) {
 	}()
 }
 
+func (h *Hub) IsDefaultModel(model gateway.ModelRef, thinking string) bool {
+	return h.DefaultModel.ID == "" || model == h.DefaultModel &&(h.DefaultThinking == "" || thinking == h.DefaultThinking)
+}
+
+func (h *Hub) ResetModelToDefault() {
+	model, thinking := h.DefaultModel, h.DefaultThinking
+	if model.ID == "" {
+		return
+	}
+	if IsDraftSessionID(h.ActiveSessionID) {
+		b := h.Bucket(h.ActiveSessionID)
+		b.DraftModel, b.DraftThinking = gateway.ModelRef{}, ""
+		h.emitStateChanged()
+		return
+	}
+	if h.ActiveSessionID == "" || h.Client == nil {
+		return
+	}
+	sessionID := h.ActiveSessionID
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		defer cancel()
+		snap, err := h.runAttachedSessionCommand(ctx, sessionID, func() (*gateway.SessionSnapshot, error) {
+			snap, err := h.Client.SetModel(ctx, sessionID, model)
+			if err != nil || thinking == "" {
+				return snap, err
+			}
+			return h.Client.SetThinkingLevel(ctx, sessionID, thinking)
+		})
+		if err != nil {
+			h.RunUI(func() {
+				h.Notify("error", locales.ErrSwitchModel(err.Error()))
+			})
+			return
+		}
+		if snap != nil {
+			h.RunUI(func() {
+				h.ApplySessionSnapshot(*snap)
+				if h.ActiveSessionID == sessionID {
+					h.RefreshContextUsage(sessionID)
+				}
+			})
+		}
+	}()
+}
+
 func (h *Hub) SetThinkingLevel(level string) {
 	if IsDraftSessionID(h.ActiveSessionID) {
 		h.Bucket(h.ActiveSessionID).DraftThinking = level
