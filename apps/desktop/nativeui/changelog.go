@@ -1,82 +1,58 @@
 package nativeui
 
 import (
-	"strconv"
 	"strings"
 
+	"github.com/egoist/mygo/i18n"
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown"
-	"github.com/egoist/mygo/ui/markdown/parser"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
+	"github.com/minuque/piggy/apps/desktop/resources"
 )
 
 const updateInstalledToastID = "app-updated"
 
-type changelogEntry struct {
-	anchor  string
-	text    string
-	heading bool
+type changelogRelease struct {
+	version string
+	notes   string
 }
 
-func changelogOutline(src string) []changelogEntry {
-	d := parser.Parse(src)
-	var out []changelogEntry
-	for i := range d.Len() {
-		b := d.Block(i)
-		if b.Kind != parser.Heading && b.Kind != parser.Item {
+func parseChangelog(src string) []changelogRelease {
+	var out []changelogRelease
+	for _, chunk := range strings.Split("\n"+strings.ReplaceAll(src, "\r\n", "\n"), "\n## ")[1:] {
+		head, body, _ := strings.Cut(chunk, "\n")
+		version, _, _ := strings.Cut(strings.Trim(strings.TrimSpace(head), "[]"), "]")
+		version = strings.TrimPrefix(strings.TrimSpace(version), "v")
+		if version == "" {
 			continue
 		}
-		if b.Kind == parser.Item && nestedItem(d, b) {
-			continue
-		}
-		text := changelogLine(d.Source()[b.Start:b.End])
-		if text == "" {
-			continue
-		}
-		out = append(out, changelogEntry{anchor: "b" + strconv.Itoa(i), text: text, heading: b.Kind == parser.Heading})
+		out = append(out, changelogRelease{version: version, notes: strings.TrimSpace(body)})
 	}
 	return out
 }
 
-func nestedItem(d *parser.Document, b *parser.Block) bool {
-	for p := b.Parent; p >= 0; p = d.Block(p).Parent {
-		if d.Block(p).Kind == parser.Item {
+func localChangelog() []changelogRelease {
+	return parseChangelog(resources.Changelog(i18n.Locale()))
+}
+
+func hasRelease(releases []changelogRelease, version string) bool {
+	for _, r := range releases {
+		if r.version == version && r.notes != "" {
 			return true
 		}
 	}
 	return false
 }
 
-func changelogLine(raw string) string {
-	line, _, _ := strings.Cut(strings.TrimSpace(raw), "\n")
-	line = strings.TrimLeft(line, "#")
-	line = strings.TrimSpace(line)
-	for _, marker := range []string{"- ", "* ", "+ "} {
-		line = strings.TrimPrefix(line, marker)
-	}
-	if n := strings.IndexAny(line, ".)"); n > 0 && n <= 3 {
-		if _, err := strconv.Atoi(line[:n]); err == nil {
-			line = line[n+1:]
-		}
-	}
-	return strings.TrimSpace(strings.ReplaceAll(line, "`", ""))
-}
-
-func changelogAnchorBlock(_ *parser.Document, name string) int {
-	if !strings.HasPrefix(name, "b") {
-		return -1
-	}
-	i, err := strconv.Atoi(name[1:])
-	if err != nil {
-		return -1
-	}
-	return i
+func (w *Workbench) openChangelog(version string) {
+	w.changelogVersion.Set(version)
+	w.changelogOpen.Set(true)
 }
 
 func (w *Workbench) showUpdateInstalledToast(info AppUpdateInfo) {
-	if info.UpdatedFrom == "" || strings.TrimSpace(info.Notes) == "" {
+	if info.UpdatedFrom == "" || !hasRelease(localChangelog(), info.Version) {
 		return
 	}
 	w.showToast(ui.Toast{
@@ -86,20 +62,27 @@ func (w *Workbench) showUpdateInstalledToast(info AppUpdateInfo) {
 		Title:   locales.AboutUpdateInstalled(info.Version),
 		Action:  locales.AboutViewChanges(),
 		OnAction: func() {
-			w.changelogOpen.Set(true)
+			w.openChangelog(info.Version)
 		},
 	})
 }
 
 func (w *Workbench) viewChangelog() {
 	ui.DialogBase(w.changelogOpen, func(backdrop, panel ui.Element) {
-		info := w.updateInfo.Peek()
-		title := locales.AboutChangelogTitle(info.Version)
-		entries := changelogOutline(info.Notes)
-		active := ui.NewSignal("")
-		var doc *markdown.ViewElement
+		releases := localChangelog()
+		if len(releases) > 0 && !hasRelease(releases, w.changelogVersion.Peek()) {
+			w.changelogVersion.Set(releases[0].version)
+		}
+		selected := func() changelogRelease {
+			v := w.changelogVersion.Get()
+			for _, r := range releases {
+				if r.version == v {
+					return r
+				}
+			}
+			return changelogRelease{}
+		}
 		opts := markdown.Options{
-			AnchorBlock: changelogAnchorBlock,
 			OnLink: func(dest string) {
 				if w.openExternal != nil {
 					w.openExternal(dest)
@@ -119,11 +102,14 @@ func (w *Workbench) viewChangelog() {
 			s.BorderColor(s.Palette.Border),
 			s.Shadow(s.BoxShadow{X: 0, Y: 20, Blur: 48, Color: s.RGBA(0, 0, 0, 0.32)}),
 			s.Overflow(s.Clip),
-		).Label(title)
+		).Label(locales.AboutChangelog())
 
 		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Padding(14, 14, 10, 24), s.Align(s.Center)).Children(func() {
-				ui.Text(title).Style(s.FontSize(func() float32 { return w.themeState.FontPx(16) }), s.FontWeight(600))
+				ui.Text(func() string { return locales.AboutChangelogTitle(w.changelogVersion.Get()) }).Style(
+					s.FontSize(func() float32 { return w.themeState.FontPx(16) }),
+					s.FontWeight(600),
+				)
 				ui.Spacer()
 				theme.IconButton("x", locales.CommonClose()).Key("changelog-close").OnClick(func() {
 					w.changelogOpen.Set(false)
@@ -131,37 +117,55 @@ func (w *Workbench) viewChangelog() {
 			})
 			ui.Divider()
 			ui.Row().Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0), s.Align(s.Stretch)).Children(func() {
-				ui.ScrollView().Scrollbars(false).Style(s.Width(40), s.Padding(16, 0, 16, 12)).Children(func() {
-					ui.Column().Style(s.Width(s.Fill)).Children(func() {
-						for _, e := range entries {
-							entry := e
-							width := float32(10)
-							if entry.heading {
-								width = 16
-							}
-							ui.ButtonBase().Key("cl:"+entry.anchor).Label(entry.text).Tooltip(entry.text).Style(
+				ui.ScrollView().Style(s.Width(148), s.Height(s.Fill), s.Padding(10, 8), s.BorderWidth(0, 1, 0, 0), s.BorderColor(s.Palette.Border)).Children(func() {
+					ui.Column().Style(s.Width(s.Fill), s.Gap(2)).Children(func() {
+						for _, r := range releases {
+							version := r.version
+							active := func() bool { return w.changelogVersion.Get() == version }
+							ui.ButtonBase().Key("cl:"+version).Label("v"+version).Style(
 								s.Width(s.Fill),
-								s.Padding(3, 0),
-								s.Align(s.Start),
-							).OnClick(func() {
-								active.Set(entry.anchor)
-								if doc != nil {
-									doc.ScrollToAnchor(entry.anchor)
-								}
-							}).Children(func() {
-								ui.Box().Style(s.Width(width), s.Height(2), s.Radius(1), s.Background(func() s.Color {
-									if active.Get() == entry.anchor {
-										return s.Palette.Accent
+								s.Padding(7, 12),
+								s.Radius(8),
+								s.Hover(s.Background(theme.HoverBg)),
+								s.Background(func() s.Color {
+									if active() {
+										return theme.SelectedBg
 									}
-									return s.Palette.BorderStrong
-								}))
+									return s.Transparent
+								}),
+							).OnClick(func() {
+								w.changelogVersion.Set(version)
+							}).Children(func() {
+								ui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Align(s.Center)).Children(func() {
+									ui.Text("v"+version).Style(
+										s.FontSize(func() float32 { return w.themeState.FontPx(13) }),
+										s.TextColor(func() s.Color {
+											if active() {
+												return s.Palette.Text
+											}
+											return s.Palette.TextMuted
+										}),
+										s.FontWeight(func() s.Weight {
+											if active() {
+												return s.Semibold
+											}
+											return s.Regular
+										}),
+									)
+									if version == w.updateInfo.Peek().Version {
+										ui.Spacer()
+										ui.Box().Style(s.Width(6), s.Height(6), s.Radius(3), s.Background(s.Palette.Accent))
+									}
+								})
 							})
 						}
 					})
 				})
 				ui.ScrollView().Style(s.Grow(1), s.MinWidth(0), s.Height(s.Fill)).Children(func() {
-					ui.Box().Style(s.Width(s.Fill), s.Padding(8, 32, 32, 12)).Children(func() {
-						doc = markdown.View(info.Notes, &opts)
+					ui.Box().Style(s.Width(s.Fill), s.Padding(8, 32, 32, 24)).Children(func() {
+						ui.DynamicOn(func() string { return selected().notes }, func(notes string) {
+							markdown.View(notes, &opts)
+						})
 					})
 				})
 			})

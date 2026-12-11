@@ -56,6 +56,7 @@ type Workbench struct {
 	updateInfo        *ui.Signal[AppUpdateInfo]
 	updateToastSynced bool
 	changelogOpen     *ui.Signal[bool]
+	changelogVersion  *ui.Signal[string]
 
 	themeState *theme.ThemeState
 	hub        *session.Hub
@@ -99,6 +100,7 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 		updater:          opts.Updater,
 		updateInfo:       ui.NewSignal(initialUpdateInfo(opts.Updater)),
 		changelogOpen:    ui.NewSignal(false),
+		changelogVersion: ui.NewSignal(""),
 		ownControls:      opts.WindowControls,
 		notifications:    opts.Notifications,
 		forceClose:       opts.ForceClose,
@@ -340,6 +342,16 @@ func (w *Workbench) UpdateRuntimeStatus(status RuntimeStatus) {
 	w.runUI(func() {
 		w.onboarding.UpdateStatus(status)
 	})
+}
+
+func (w *Workbench) openSetup() {
+	if w.runtimeSetup == nil {
+		return
+	}
+	w.onboarding.Show(w.runtimeSetup.Snapshot())
+	go func() {
+		w.UpdateRuntimeStatus(w.runtimeSetup.Check())
+	}()
 }
 
 func (w *Workbench) ExitOnboarding() {

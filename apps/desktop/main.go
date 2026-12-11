@@ -261,6 +261,16 @@ func (n *nativeRuntimeAdapter) Launch() error {
 }
 
 func (a *AppController) launchNativeAfterSetup() error {
+	a.mu.Lock()
+	running := a.gateway != nil
+	wb := a.workbench
+	a.mu.Unlock()
+	if running {
+		if wb != nil {
+			wb.ExitOnboarding()
+		}
+		return nil
+	}
 	report, err := a.tryStartGateway()
 	if err != nil {
 		return err
@@ -271,7 +281,7 @@ func (a *AppController) launchNativeAfterSetup() error {
 	a.installer.MarkJustInstalled(true)
 	a.mu.Lock()
 	gw := a.gateway
-	wb := a.workbench
+	wb = a.workbench
 	a.mu.Unlock()
 	if wb != nil && gw != nil {
 		wb.ExitOnboarding()

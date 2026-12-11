@@ -109,6 +109,22 @@ export async function runSettingsScenario(binPath) {
         await app.pressKey("stab:about")
         await app.waitForText("关于 piggy")
 
+        await app.pressKey("about-changelog")
+        await app.waitForKey("changelog-close")
+        const versions = (await app.keysWithPrefix("cl:")).map((n) => n.key)
+        assert.ok(versions.length > 1, "changelog should list every released version")
+        await app.pressKey(versions[1])
+        await app.waitForText(`${versions[1].slice(3)} 更新内容`)
+        await app.pressKey("changelog-close")
+        await app.waitForNoKey("changelog-close")
+
+        await app.pressKey("about-setup")
+        await app.waitForKey("setup-recheck")
+        await app.waitForKey("setup-launch", 30_000)
+        await app.pressKey("setup-launch")
+        await app.waitForNoKey("setup-recheck")
+        await app.waitForText("关于 piggy")
+
         await app.pressKey("settings-close")
         await app.waitForKey("new-session")
 

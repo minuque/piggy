@@ -22,7 +22,6 @@ type AppUpdateInfo struct {
 	Version     string
 	Latest      string
 	UpdatedFrom string
-	Notes       string
 }
 
 type UpdaterPort interface {

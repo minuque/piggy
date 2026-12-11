@@ -146,6 +146,8 @@ func (w *Workbench) settingsActions() settings.Actions {
 		OpenPath:             w.openPath,
 		Toast:                w.showToast,
 		SendTestNotification: w.sendTestNotification,
+		OpenChangelog:        func() { w.openChangelog(w.updateInfo.Peek().Version) },
+		OpenSetup:            w.openSetup,
 		OnThemePref:          w.syncThemePrefs,
 		OnSidebarPref:        func() { w.sidebar.BumpIcons(); w.sidebar.Rebuild(w.hub) },
 		PickDirectory: func() {

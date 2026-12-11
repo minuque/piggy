@@ -10,7 +10,7 @@ const IMPROVEMENT_TYPES = ["fix", "perf", "refactor", "style"]
 const CONVENTIONAL = /^([a-z]+)(?:\(([^)]+)\))?(!)?: (.+)$/
 const VERSION_LINE = /("version":\s*")[^"]+(")/
 const root = resolve(import.meta.dirname, "..")
-const CHANGELOGS = ["CHANGELOG.md", "CHANGELOG.en.md"]
+const CHANGELOGS = ["apps/desktop/resources/CHANGELOG.md", "apps/desktop/resources/CHANGELOG.en.md"]
 const VERSION_FILES = ["package.json", "apps/desktop/package.json"]
 
 export function nextVersion(version, kind = "patch") {

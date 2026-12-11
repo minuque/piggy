@@ -1,12 +1,10 @@
 package main
 
 import (
-	"context"
 	"encoding/json"
 	"os"
 	"path/filepath"
 	"sync"
-	"time"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/plugins/updater"
@@ -18,9 +16,7 @@ func updaterPlugin() mygo.Plugin {
 }
 
 type persistedUpdatePrefs struct {
-	LastVersion  string `json:"lastVersion,omitempty"`
-	Notes        string `json:"notes,omitempty"`
-	NotesVersion string `json:"notesVersion,omitempty"`
+	LastVersion string `json:"lastVersion,omitempty"`
 }
 
 type updateTracker struct {
@@ -29,8 +25,6 @@ type updateTracker struct {
 	version     string
 	saved       persistedUpdatePrefs
 	updatedFrom string
-	notes       string
-	fetching    string
 }
 
 func newUpdateTracker(version string) *updateTracker {
@@ -45,9 +39,6 @@ func newUpdateTracker(version string) *updateTracker {
 	}
 	if t.saved.LastVersion != "" && t.saved.LastVersion != version {
 		t.updatedFrom = t.saved.LastVersion
-		if t.saved.NotesVersion == version {
-			t.notes = t.saved.Notes
-		}
 	}
 	if t.saved.LastVersion != version {
 		t.saved.LastVersion = version
@@ -70,31 +61,8 @@ func (t *updateTracker) saveLocked() {
 
 func (t *updateTracker) Watch(onChange func(nativeui.AppUpdateInfo)) (off func()) {
 	return updater.OnChange(func() {
-		t.fetchNotes(updater.AvailableVersion())
 		onChange(t.State())
 	})
-}
-
-func (t *updateTracker) fetchNotes(version string) {
-	t.mu.Lock()
-	defer t.mu.Unlock()
-	if version == "" || version == t.saved.NotesVersion || version == t.fetching {
-		return
-	}
-	t.fetching = version
-	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-		defer cancel()
-		update, err := mygo.Updater.Check(ctx)
-		t.mu.Lock()
-		defer t.mu.Unlock()
-		t.fetching = ""
-		if err != nil || update == nil || update.Version != version {
-			return
-		}
-		t.saved.Notes, t.saved.NotesVersion = update.Notes, update.Version
-		t.saveLocked()
-	}()
 }
 
 func (t *updateTracker) State() nativeui.AppUpdateInfo {
@@ -107,7 +75,6 @@ func (t *updateTracker) State() nativeui.AppUpdateInfo {
 		Version:     t.version,
 		Latest:      updater.AvailableVersion(),
 		UpdatedFrom: t.updatedFrom,
-		Notes:       t.notes,
 	}
 }
 

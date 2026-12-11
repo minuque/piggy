@@ -3538,6 +3538,66 @@ func (msgs Messages) AboutRepo() string {
 	return Catalog.Format(msgs.locale, "aboutRepo", nil)
 }
 
+// AboutChangelog says "Changelog"
+// in the language the app shows.
+func AboutChangelog() string {
+	return i18n.Say(func(l string) string { return In(l).AboutChangelog() })
+}
+
+// AboutChangelog says "Changelog"
+// in the language of msgs.
+func (msgs Messages) AboutChangelog() string {
+	return Catalog.Format(msgs.locale, "aboutChangelog", nil)
+}
+
+// AboutChangelogDesc says "Release notes of every version"
+// in the language the app shows.
+func AboutChangelogDesc() string {
+	return i18n.Say(func(l string) string { return In(l).AboutChangelogDesc() })
+}
+
+// AboutChangelogDesc says "Release notes of every version"
+// in the language of msgs.
+func (msgs Messages) AboutChangelogDesc() string {
+	return Catalog.Format(msgs.locale, "aboutChangelogDesc", nil)
+}
+
+// AboutSetup says "Environment setup"
+// in the language the app shows.
+func AboutSetup() string {
+	return i18n.Say(func(l string) string { return In(l).AboutSetup() })
+}
+
+// AboutSetup says "Environment setup"
+// in the language of msgs.
+func (msgs Messages) AboutSetup() string {
+	return Catalog.Format(msgs.locale, "aboutSetup", nil)
+}
+
+// AboutSetupDesc says "Recheck Node, Pi and Shell, or install what is missing"
+// in the language the app shows.
+func AboutSetupDesc() string {
+	return i18n.Say(func(l string) string { return In(l).AboutSetupDesc() })
+}
+
+// AboutSetupDesc says "Recheck Node, Pi and Shell, or install what is missing"
+// in the language of msgs.
+func (msgs Messages) AboutSetupDesc() string {
+	return Catalog.Format(msgs.locale, "aboutSetupDesc", nil)
+}
+
+// AboutOpen says "Open"
+// in the language the app shows.
+func AboutOpen() string {
+	return i18n.Say(func(l string) string { return In(l).AboutOpen() })
+}
+
+// AboutOpen says "Open"
+// in the language of msgs.
+func (msgs Messages) AboutOpen() string {
+	return Catalog.Format(msgs.locale, "aboutOpen", nil)
+}
+
 // GatewayDisconnected says "Disconnected from the local gateway: {error}"
 // in the language the app shows.
 func GatewayDisconnected(error string) string {

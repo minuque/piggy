@@ -94,8 +94,8 @@ async function changelogSection(file) {
 }
 
 const notes = [
-  await changelogSection("CHANGELOG.md"),
-  await changelogSection("CHANGELOG.en.md"),
+  await changelogSection("apps/desktop/resources/CHANGELOG.md"),
+  await changelogSection("apps/desktop/resources/CHANGELOG.en.md"),
 ].join("\n\n---\n\n")
 const target = run("git", ["rev-parse", "HEAD"], { cwd: root, capture: true }).trim()
 

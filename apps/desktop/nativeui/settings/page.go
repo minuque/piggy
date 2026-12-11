@@ -24,6 +24,8 @@ type Actions struct {
 	OpenPath             func(string)
 	Toast                func(ui.Toast)
 	SendTestNotification func()
+	OpenChangelog        func()
+	OpenSetup            func()
 	OnThemePref          func()
 	OnSidebarPref        func()
 	PickDirectory        func()
