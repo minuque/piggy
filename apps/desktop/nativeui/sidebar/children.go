@@ -227,7 +227,7 @@ func viewInboxBadge(g badgeGroup, id string) {
 	btn.Menu(func(m *ui.Menu) {
 		theme.StyleMenu(m)
 		for _, e := range g.entries {
-			m.Item(e.label).Icon(theme.MenuIcon(g.icon)).OnClick(e.open)
+			theme.MenuItem(m, e.label, g.icon, e.open)
 		}
 	})
 }

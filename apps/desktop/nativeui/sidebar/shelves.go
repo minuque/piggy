@@ -212,19 +212,19 @@ func viewArchivedShelfRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 
 	row.ContextMenu(func(m *ui.Menu) {
 		theme.StyleMenu(m)
-		m.Item(locales.SidebarRestore()).Icon(theme.MenuIcon("rotate-ccw")).OnClick(func() {
+		theme.MenuItem(m, locales.SidebarRestore(), "rotate-ccw", func() {
 			hub.ToggleArchiveSession(s.ID)
 		})
-		m.Item(locales.CommonRename()).Icon(theme.MenuIcon("pen")).OnClick(func() {
+		theme.MenuItem(m, locales.CommonRename(), "pencil", func() {
 			st.RenamingSessionID.Set(s.ID)
 			st.RenameDraft.Set(title)
 		})
 		if act.ExportSession != nil {
 			m.Separator()
-			m.Item(locales.SidebarExportHTML()).Icon(theme.MenuIcon("download")).OnClick(func() {
+			theme.MenuItem(m, locales.SidebarExportHTML(), "download", func() {
 				act.ExportSession(s.ID, "html")
 			})
-			m.Item(locales.SidebarExportJSONL()).Icon(theme.MenuIcon("download")).OnClick(func() {
+			theme.MenuItem(m, locales.SidebarExportJSONL(), "download", func() {
 				act.ExportSession(s.ID, "jsonl")
 			})
 		}

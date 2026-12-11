@@ -122,9 +122,9 @@ func viewProviderActions(st *State, hub *session.Hub, prov gateway.ProviderItem)
 		loginRunning := pui.Login.Phase == "running" && pui.Login.ProviderID == prov.ID
 		moreMenuButton("pmore:"+prov.ID, func(m *ui.Menu) {
 			if prov.Status.Configured {
-				m.Item(locales.ProviderRefreshModels()).Icon(theme.MenuIcon("rotate-cw")).Disabled(pui.RefreshingModels).OnClick(func() {
+				theme.MenuItem(m, locales.ProviderRefreshModels(), "rotate-cw", func() {
 					refreshProviderCatalog(st, hub)
-				})
+				}).Disabled(pui.RefreshingModels)
 			}
 			if canLogout || prov.Kind == "custom" {
 				if prov.Status.Configured {

@@ -8,20 +8,6 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-var menuIcons sync.Map
-
-func MenuIcon(name string) ui.MenuIcon {
-	if v, ok := menuIcons.Load(name); ok {
-		return v.(ui.MenuIcon)
-	}
-	ic, err := mygo.NewMenuIconSVG(lookupStaticIcon(name), true)
-	if err != nil {
-		return nil
-	}
-	menuIcons.Store(name, ic)
-	return ic
-}
-
 func StyleMenu(m *ui.Menu) {
 	m.Style(style.Radius(9), style.Background(SurfaceCard), style.MinWidth(180))
 }
@@ -46,23 +32,47 @@ var menuSpacerIcon = sync.OnceValue(func() ui.MenuIcon {
 	return ic
 })
 
+func MenuItem(m *ui.Menu, label, icon string, onClick func()) *ui.MenuItem {
+	return menuItem(m, label, icon, false, onClick)
+}
+
 func DangerItem(m *ui.Menu, label, icon string, onClick func()) *ui.MenuItem {
-	it := m.Item(label).Icon(menuSpacerIcon()).Danger().OnClick(onClick)
+	return menuItem(m, label, icon, true, onClick)
+}
+
+func menuItem(m *ui.Menu, label, icon string, danger bool, onClick func()) *ui.MenuItem {
+	it := m.Item(label).Icon(menuSpacerIcon()).OnClick(onClick)
+	if danger {
+		it.Danger()
+	}
 	it.Content(func(x ui.MenuItemContent) {
-		hi := x.Highlighted
-		col := func() style.Color {
+		iconCol := func() style.Color {
 			switch {
 			case x.Disabled:
 				return style.Palette.TextMuted
-			case hi.Get():
+			case x.Highlighted.Get():
 				return style.Palette.AccentText
-			default:
+			case danger:
 				return DangerSolid
+			default:
+				return style.Palette.TextMuted
+			}
+		}
+		textCol := func() style.Color {
+			switch {
+			case x.Disabled:
+				return style.Palette.TextMuted
+			case x.Highlighted.Get():
+				return style.Palette.AccentText
+			case danger:
+				return DangerSolid
+			default:
+				return style.Palette.Text
 			}
 		}
 		row := ui.Row().Style(style.Dynamic(func() style.Attr {
 			bg := style.Transparent
-			if hi.Get() && !x.Disabled {
+			if danger && x.Highlighted.Get() && !x.Disabled {
 				bg = DangerSolid
 			}
 			return style.Of(
@@ -75,9 +85,9 @@ func DangerItem(m *ui.Menu, label, icon string, onClick func()) *ui.MenuItem {
 			)
 		}))
 		row.Children(func() {
-			GlyphForFunc(row, func() string { return icon }, 16, col)
+			GlyphForFunc(row, func() string { return icon }, 16, iconCol)
 			ui.Text(label).Style(style.Dynamic(func() style.Attr {
-				return style.TextColor(col())
+				return style.TextColor(textCol())
 			}))
 		})
 	})

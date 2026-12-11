@@ -49,6 +49,52 @@ func TestDangerMenuItemHighlightRed(t *testing.T) {
 	}
 }
 
+func TestMenuItemIconMutedUntilHighlighted(t *testing.T) {
+	wb := NewWorkbench(WorkbenchOptions{})
+	wb.hub.Connected = true
+	wb.hub.ApplyServerSnapshot(gateway.ServerSnapshot{
+		ServerID:        "srv-1",
+		ProtocolVersion: gateway.ProtocolVersion,
+		Sessions:        []gateway.SessionMetadata{{ID: "s1", SessionName: "主会话", Cwd: `G:\AICode\piggy`}},
+	})
+	wb.hub.ThemeOverride = 2
+	wb.syncThemePrefs()
+	tt := ui.NewTester(wb.View, 1100, 720)
+
+	if err := tt.RightClick("主会话"); err != nil {
+		t.Fatalf("right click session: %v", err)
+	}
+	tt.Frame()
+	r, ok := tt.Find("重命名")
+	if !ok {
+		t.Fatalf("rename menu item not found")
+	}
+	countBright := func() int {
+		img := tt.Image()
+		n := 0
+		for y := r.Y + r.H/2 - 8; y < r.Y+r.H/2+8; y++ {
+			for x := r.X + 6; x < r.X+26; x++ {
+				c := img.RGBAAt(int(x), int(y))
+				if c.R > 200 && c.G > 200 && c.B > 200 {
+					n++
+				}
+			}
+		}
+		return n
+	}
+	if n := countBright(); n != 0 {
+		t.Fatalf("rename icon must be muted before highlight, got %d bright pixels", n)
+	}
+	if err := tt.Hover("重命名"); err != nil {
+		t.Fatalf("hover rename: %v", err)
+	}
+	tt.Frame()
+	tt.Frame()
+	if n := countBright(); n == 0 {
+		t.Fatalf("rename icon must lift to the highlight text color on highlight")
+	}
+}
+
 func TestDangerConfirmButtonRedAndCancelFocused(t *testing.T) {
 	forced := 0
 	wb := NewWorkbench(WorkbenchOptions{

@@ -138,7 +138,7 @@ func viewGroupHeader(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 			hdr.ContextMenu(func(m *ui.Menu) {
 				theme.StyleMenu(m)
 				if row.Cwd != "" {
-					m.Item(locales.SidebarNewSessionIn(row.Label)).Icon(theme.MenuIcon("square-pen")).OnClick(func() {
+					theme.MenuItem(m, locales.SidebarNewSessionIn(row.Label), "square-pen", func() {
 						hub.OpenDraftSession(row.Cwd)
 					})
 					if act.TogglePinnedProject != nil {
@@ -146,12 +146,12 @@ func viewGroupHeader(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 						if row.Pinned {
 							pinLbl, pinIcon = locales.ProjectUnpin(), "pin-off"
 						}
-						m.Item(pinLbl).Icon(theme.MenuIcon(pinIcon)).OnClick(func() {
+						theme.MenuItem(m, pinLbl, pinIcon, func() {
 							act.TogglePinnedProject(row.Cwd)
 						})
 					}
 					if act.OpenProjectSettings != nil {
-						m.Item(locales.SidebarProjectSettings(row.Label)).Icon(theme.MenuIcon("settings")).OnClick(func() {
+						theme.MenuItem(m, locales.SidebarProjectSettings(row.Label), "settings", func() {
 							act.OpenProjectSettings(row.Cwd)
 						})
 					}

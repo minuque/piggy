@@ -21,22 +21,22 @@ func attachSessionContextMenu(el ui.Element, st *State, hub *session.Hub, act Ac
 		if item.Pinned {
 			pinText, pinIcon = locales.SidebarUnpin(), "pin-off"
 		}
-		m.Item(pinText).Icon(theme.MenuIcon(pinIcon)).OnClick(func() {
+		theme.MenuItem(m, pinText, pinIcon, func() {
 			st.TogglePinned(s.ID, hub)
 		})
-		m.Item(locales.CommonRename()).Icon(theme.MenuIcon("pen")).OnClick(func() {
+		theme.MenuItem(m, locales.CommonRename(), "pencil", func() {
 			st.RenamingSessionID.Set(s.ID)
 			st.RenameDraft.Set(item.Title)
 		})
-		m.Item(locales.SidebarSettle()).Icon(theme.MenuIcon("archive")).OnClick(func() {
+		theme.MenuItem(m, locales.SidebarSettle(), "archive", func() {
 			hub.ToggleArchiveSession(s.ID)
 		})
 		if act.ExportSession != nil {
 			m.Separator()
-			m.Item(locales.SidebarExportHTML()).Icon(theme.MenuIcon("download")).OnClick(func() {
+			theme.MenuItem(m, locales.SidebarExportHTML(), "download", func() {
 				act.ExportSession(s.ID, "html")
 			})
-			m.Item(locales.SidebarExportJSONL()).Icon(theme.MenuIcon("download")).OnClick(func() {
+			theme.MenuItem(m, locales.SidebarExportJSONL(), "download", func() {
 				act.ExportSession(s.ID, "jsonl")
 			})
 		}

@@ -71,7 +71,7 @@ func viewUserRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlo
 					if copyText != "" {
 						bubble.ContextMenu(func(m *ui.Menu) {
 							theme.StyleMenu(m)
-							m.Item(locales.CopyMessage()).Icon(theme.MenuIcon("copy")).OnClick(func() {
+							theme.MenuItem(m, locales.CopyMessage(), "copy", func() {
 								mygo.Clipboard.WriteText(copyText)
 								c.Toast(locales.Copied())
 							})
