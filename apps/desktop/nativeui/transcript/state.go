@@ -227,7 +227,6 @@ func NewState(hub *session.Hub, openExternal func(string)) *State {
 		},
 		OnLink:    st.onLink,
 		LinkMenu:  st.linkMenu,
-		Preview:   partLinkPreview,
 		LinkColor: partLinkColor,
 		LinkIcon:  partLinkIcon,
 		LoadImage: func(rawURL string) (ui.ImageSource, error) {

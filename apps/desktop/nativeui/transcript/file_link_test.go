@@ -64,10 +64,10 @@ func TestLinkFileCodeSpans(t *testing.T) {
 		"[`src/b.go`](https://x.dev) 不动\n\n" +
 		"```go\n`src/c.go`\n```\n\n" +
 		"| a |\n|---|\n| `d/e.ts` |\n"
-	want := "改了 [app\\.go · L12](" + userPartDest("file", "src/app.go:12") + ") 和 `package.json`。\n\n" +
+	want := "改了 " + partLink("app.go · L12", "file", "src/app.go:12", "src/app.go:12") + " 和 `package.json`。\n\n" +
 		"[`src/b.go`](https://x.dev) 不动\n\n" +
 		"```go\n`src/c.go`\n```\n\n" +
-		"| a |\n|---|\n| [e\\.ts](" + userPartDest("file", "d/e.ts") + ") |\n"
+		"| a |\n|---|\n| " + partLink("e.ts", "file", "d/e.ts", "d/e.ts") + " |\n"
 	if got := linkFileCodeSpans(parser.Parse(src)); got != want {
 		t.Errorf("linkFileCodeSpans:\n got %q\nwant %q", got, want)
 	}
@@ -78,7 +78,28 @@ func TestLinkFileCodeSpans(t *testing.T) {
 		t.Errorf("unclosed code rewritten: %q", got)
 	}
 	text += ".go` now"
-	if got, want := read(), "see [a\\.go]("+userPartDest("file", "src/a.go")+") now"; got != want {
+	if got, want := read(), "see "+partLink("a.go", "file", "src/a.go", "src/a.go")+" now"; got != want {
 		t.Errorf("streamed: got %q want %q", got, want)
+	}
+}
+
+func TestPartLinkEscapes(t *testing.T) {
+	cases := map[string]string{
+		"general.go":    "general.go",
+		"file_link.go":  "file_link.go",
+		"_private.go":   "\\_private.go",
+		"a*b[c]`d`|e":   "a\\*b\\[c\\]\\`d\\`\\|e",
+		"some-file.txt": "some-file.txt",
+	}
+	for in, want := range cases {
+		if got := escapeMarkdownText(in); got != want {
+			t.Errorf("escapeMarkdownText(%q) = %q; want %q", in, got, want)
+		}
+	}
+	src := partLink("a.go", "file", "src/a.go", `C:\x "y"`)
+	d := parser.Parse(src)
+	inl := d.Inlines(1)
+	if len(inl) == 0 || inl[0].Kind != parser.Link || inl[0].Title != `C:\x "y"` || inl[0].Dest != userPartDest("file", "src/a.go") {
+		t.Fatalf("partLink parsed as %+v", inl)
 	}
 }

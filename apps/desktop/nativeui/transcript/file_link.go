@@ -172,7 +172,7 @@ func linkFileCodeSpans(d *parser.Document) string {
 					continue
 				}
 				b.WriteString(src[last:n.Start])
-				b.WriteString("[" + escapeMarkdownText(fileLinkLabel(target)) + "](" + userPartDest("file", target) + ")")
+				b.WriteString(partLink(fileLinkLabel(target), "file", target, target))
 				last = n.End
 			}
 		}

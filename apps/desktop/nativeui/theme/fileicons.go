@@ -72,6 +72,11 @@ func lookupFileIcon(name string) (fileIcon, bool) {
 	return icon, icon.svg != nil
 }
 
+func FileIconSVG(filePath string) *ui.SVG {
+	icon, _ := lookupFileIcon(path.Base(strings.TrimSuffix(strings.ReplaceAll(filePath, "\\", "/"), "/")))
+	return icon.svg
+}
+
 func FileIcon(filePath string, dir bool, size float32) ui.Element {
 	if dir {
 		return FolderIcon(func() bool { return false }, size)

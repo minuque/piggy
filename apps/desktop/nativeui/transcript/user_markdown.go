@@ -3,6 +3,7 @@ package transcript
 import (
 	"net/url"
 	"strings"
+	"unicode"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/style"
@@ -41,14 +42,23 @@ func parseUserPartDest(dest string) (userPartLink, bool) {
 }
 
 func escapeMarkdownText(s string) string {
+	runes := []rune(s)
+	wordy := func(i int) bool {
+		return i >= 0 && i < len(runes) && (unicode.IsLetter(runes[i]) || unicode.IsDigit(runes[i]))
+	}
 	var b strings.Builder
-	for _, r := range s {
-		if r < 0x80 && strings.ContainsRune("\\`*_{}[]()<>#+-.!|~&", r) {
+	for i, r := range runes {
+		if strings.ContainsRune("\\`*[]<>&~$|", r) || r == '_' && !(wordy(i-1) && wordy(i+1)) {
 			b.WriteByte('\\')
 		}
 		b.WriteRune(r)
 	}
 	return b.String()
+}
+
+func partLink(label, kind, payload, title string) string {
+	quoted := strings.NewReplacer(`\`, `\\`, `"`, `\"`).Replace(title)
+	return "[" + escapeMarkdownText(label) + "](" + userPartDest(kind, payload) + ` "` + quoted + `")`
 }
 
 func inlineCode(s string) string {
@@ -64,9 +74,6 @@ func inlineCode(s string) string {
 
 func userPartsMarkdown(parts []session.UserPart) string {
 	var b strings.Builder
-	link := func(label, dest string) {
-		b.WriteString("[" + escapeMarkdownText(label) + "](" + dest + ")")
-	}
 	for _, part := range parts {
 		switch part.Kind {
 		case session.UserPartText:
@@ -76,19 +83,19 @@ func userPartsMarkdown(parts []session.UserPart) string {
 			if part.IsDir {
 				kind = "dir"
 			}
-			link(part.Label, userPartDest(kind, part.Path))
+			b.WriteString(partLink(part.Label, kind, part.Path, part.Path))
 		case session.UserPartAttachment:
-			link(part.Label, userPartDest("attachment", part.Path))
+			b.WriteString(partLink(part.Label, "attachment", part.Path, part.Path))
 		case session.UserPartSessionRef:
-			link(part.Label, userPartDest("session", part.SessionID))
+			b.WriteString(partLink(part.Label, "session", part.SessionID, part.Label))
 		case session.UserPartTerminalRef:
-			link(part.Label, userPartDest("terminal", part.Quote))
+			b.WriteString(partLink(part.Label, "terminal", part.Quote, part.Quote))
 		case session.UserPartBrowserRef:
-			link(part.Label, userPartDest("browser", part.Quote))
+			b.WriteString(partLink(part.Label, "browser", part.Quote, part.Quote))
 		case session.UserPartCommand:
 			b.WriteString(inlineCode("/" + part.Label))
 		case session.UserPartLink:
-			link(part.Label, "<"+strings.ReplaceAll(part.URL, ">", "%3E")+">")
+			b.WriteString("[" + escapeMarkdownText(part.Label) + "](<" + strings.ReplaceAll(part.URL, ">", "%3E") + ">)")
 		}
 	}
 	return hardLineBreaks(b.String())
@@ -146,16 +153,6 @@ func (s *State) openPartLink(dest string) bool {
 	return true
 }
 
-func partLinkPreview(dest string) func(tip ui.Element) {
-	p, ok := parseUserPartDest(dest)
-	if !ok || p.kind == "session" || p.payload == "" {
-		return nil
-	}
-	return func(tip ui.Element) {
-		ui.Text(p.payload).Style(style.FontSize(12))
-	}
-}
-
 func partLinkColor(dest string) (style.Color, bool) {
 	p, ok := parseUserPartDest(dest)
 	if !ok {
@@ -178,6 +175,11 @@ func partLinkIcon(dest string, size float32) (markdown.InlineObject, bool) {
 	}
 	color, _ := partLinkColor(dest)
 	svg := theme.GlyphSVG(name)
+	if p.kind == "file" {
+		if fileSVG := theme.FileIconSVG(parseFilePosition(p.payload).path); fileSVG != nil {
+			svg = fileSVG
+		}
+	}
 	icon := size * 0.9
 	return markdown.InlineObject{
 		Width:  icon + 3,
@@ -214,7 +216,6 @@ func (s *State) userMarkdownOptions() markdown.Options {
 		},
 		OnLink:    s.onLink,
 		LinkMenu:  s.linkMenu,
-		Preview:   partLinkPreview,
 		LinkColor: partLinkColor,
 		LinkIcon:  partLinkIcon,
 	}
