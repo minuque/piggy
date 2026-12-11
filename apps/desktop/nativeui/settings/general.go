@@ -27,15 +27,6 @@ func viewGeneral(st *State, hub *session.Hub, act Actions) {
 
 	prefs := []func(){
 		viewLanguage,
-		func() {
-			row("row-composer-rich-text", locales.GeneralComposerRichText(), locales.GeneralComposerRichTextDesc(), func() {
-				ui.Switch(richText, "").Key("pref-composer-rich-text").Label(locales.GeneralComposerRichText()).OnChange(func() {
-					v := richText.Peek()
-					st.Prefs.ComposerRichText = v
-					st.PatchPreferences(hub, map[string]any{"composerRichText": v})
-				})
-			})
-		},
 	}
 	if act.ShowMetrics != nil {
 		prefs = append(prefs, func() {
@@ -80,6 +71,15 @@ func viewGeneral(st *State, hub *session.Hub, act Actions) {
 						}
 						st.PatchPreferences(hub, map[string]any{"sidebarWorkingShelf": v})
 					})
+			})
+		},
+		func() {
+			row("row-composer-rich-text", locales.GeneralComposerRichText(), locales.GeneralComposerRichTextDesc(), func() {
+				ui.Switch(richText, "").Key("pref-composer-rich-text").Label(locales.GeneralComposerRichText()).OnChange(func() {
+					v := richText.Peek()
+					st.Prefs.ComposerRichText = v
+					st.PatchPreferences(hub, map[string]any{"composerRichText": v})
+				})
 			})
 		},
 	}, "")
