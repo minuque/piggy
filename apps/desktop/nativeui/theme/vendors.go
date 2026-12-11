@@ -53,6 +53,7 @@ var vendorNames = map[string]string{
 	"baseten":     "Baseten",
 	"meta":        "Meta",
 	"cohere":      "Cohere",
+	"pi":          "Pi",
 }
 
 var vendorAliases = map[string]string{
@@ -119,6 +120,7 @@ var vendorSpecs = map[string]vendorSpec{
 	"baseten":     {file: "baseten.svg", tinted: true},
 	"meta":        {file: "meta-color.svg", tinted: false},
 	"cohere":      {file: "cohere-color.svg", tinted: false},
+	"pi":          {file: "pi-color.svg", tinted: false},
 }
 
 type parsedVendor struct {

@@ -185,11 +185,12 @@ func viewPiCoreGroup(ts *theme.ThemeState, st *State, act Actions) {
 func viewPiCoreRow(ts *theme.ThemeState, st *State, act Actions) {
 	ui.Row().Key("row-pi-core").Style(s.Width(s.Fill), s.Padding(14, 18), s.Gap(14), s.Align(s.Center)).Children(func() {
 		ui.Box().Style(
-			s.Width(30), s.Height(30), s.Radius(8), s.NoShrink(true),
-			s.Background(s.Palette.Accent.Alpha(0.14)),
+			s.Width(32), s.Height(32), s.Radius(8), s.NoShrink(true),
+			s.Background(s.Palette.Surface),
+			s.BorderWidth(1), s.BorderColor(theme.BorderSubtle),
 			s.Justify(s.Center), s.Align(s.Center),
 		).Children(func() {
-			theme.StaticIcon("pi", 18, s.Palette.Accent)
+			theme.VendorLogo("pi", 18)
 		})
 		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(3)).Children(func() {
 			ui.Text(locales.PiCoreTitle()).Style(s.FontSize(13.5), s.FontWeight(500), s.MaxLines(1))
