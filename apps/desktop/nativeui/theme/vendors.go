@@ -130,59 +130,26 @@ type parsedVendor struct {
 }
 
 var (
-	vendorCacheMu  sync.Mutex
-	vendorCache    map[string]parsedVendor
-	appLogoPNGOnce sync.Once
-	appLogoPNGSrc  ui.ImageSource
-	appLogoSVGOnce sync.Once
-	appLogoSVG     *ui.SVG
-	appLogoMu      sync.Mutex
-	appLogoCache   map[int]ui.ImageSource
+	vendorCacheMu sync.Mutex
+	vendorCache   map[string]parsedVendor
+	appLogoOnce   sync.Once
+	appLogoSrc    ui.ImageSource
 )
 
-func lookupAppLogoPNG() ui.ImageSource {
-	appLogoPNGOnce.Do(func() {
+func lookupAppLogo() ui.ImageSource {
+	appLogoOnce.Do(func() {
 		if len(resources.IconPNG) == 0 {
 			return
 		}
 		if src, err := ui.DecodeBitmap(resources.IconPNG); err == nil {
-			appLogoPNGSrc = src
+			appLogoSrc = src
 		}
 	})
-	return appLogoPNGSrc
-}
-
-func lookupAppLogo(size float32) ui.ImageSource {
-	appLogoSVGOnce.Do(func() {
-		if len(resources.IconSVG) == 0 {
-			return
-		}
-		if svg, err := ui.ParseSVG(resources.IconSVG); err == nil {
-			appLogoSVG = svg
-		}
-	})
-	if appLogoSVG == nil {
-		return lookupAppLogoPNG()
-	}
-	px := int(size*2 + 0.5)
-	if px <= 0 {
-		px = 1
-	}
-	appLogoMu.Lock()
-	defer appLogoMu.Unlock()
-	if appLogoCache == nil {
-		appLogoCache = map[int]ui.ImageSource{}
-	}
-	if src, ok := appLogoCache[px]; ok {
-		return src
-	}
-	src := ui.NewBitmap(appLogoSVG.Image(px, px, nil))
-	appLogoCache[px] = src
-	return src
+	return appLogoSrc
 }
 
 func AppLogo(size float32) ui.Element {
-	src := lookupAppLogo(size)
+	src := lookupAppLogo()
 	if src == nil {
 		return ui.Box().Style(s.Width(size), s.Height(size), s.NoShrink(true))
 	}

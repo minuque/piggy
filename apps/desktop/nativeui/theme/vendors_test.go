@@ -9,8 +9,8 @@ func TestVendorSVGsParse(t *testing.T) {
 			t.Fatalf("vendor %q svg failed to parse", id)
 		}
 	}
-	if lookupAppLogo(36) == nil {
-		t.Fatal("app logo failed to load")
+	if lookupAppLogo() == nil {
+		t.Fatal("app logo png failed to decode")
 	}
 }
 
