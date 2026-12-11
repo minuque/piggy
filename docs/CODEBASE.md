@@ -13,6 +13,7 @@
 
 - 后端单测（`packages/gateway`、`packages/protocol`、`packages/extensions`、`packages/environment`）验证本机会话持久化、协议与扩展编排，始终保留。
 - 原生端到端测试（`pnpm test:e2e`，`scripts/e2e-native/`）作为主防线：单次编译带 `e2e` 标签的原生桌面程序，在隔离 `mkdtemp` 沙箱中拉起真实 `@piggy/gateway`、`SessionManager` 会话文件与 Pi 内置 `fauxProvider`，经 `mygo` 自动化协议驱动真实窗口走完引导、侧栏、流式对话与问答板、设置持久化闭环（设置 `PIGGY_E2E_LIVE=1` 可追加真实外部 API 冒烟）。
+- 体感基准（`pnpm bench`，`scripts/bench-native/`）按需在本机跑，不进 CI：以 `bench` 标签编译可见窗口，复用 e2e 沙箱与假模型网关，量启动、切会话、流式、滚动、面板切换与空闲资源，帧数据取自 `MYGO_FRAME_STATS`，帧预算按本机刷新率算。结果与报告写入 `.bench/`，`--save-baseline` 存为下次对比的基线。
 - Go 层只保留零 mock 守卫：`nativeui/arch_test.go`（四层依赖边界）、`nativeui/session/transcript_test.go`（纯时间线与流式状态机）、`nativeui/app_test.go`（中文 IME 组合态防误发与长会话/流式帧耗时基准）。
 
 ## gateway 与扩展

@@ -42,12 +42,12 @@ export function getFreePort() {
   })
 }
 
-export function ensureArtifacts(workDir) {
+export function ensureArtifacts(workDir, tags = "e2e") {
   if (!existsSync(gatewayEntry)) {
     run("pnpm", ["--filter", "@piggy/gateway", "build"], { cwd: root })
   }
   const binPath = join(workDir, process.platform === "win32" ? "piggy-e2e.exe" : "piggy-e2e")
-  run("go", ["build", "-tags", "e2e", "-o", binPath, "."], {
+  run("go", ["build", "-tags", tags, "-o", binPath, "."], {
     cwd: desktopDir,
     env: { ...process.env, CGO_ENABLED: "0" },
   })
@@ -428,6 +428,7 @@ export async function startFauxGateway(sandbox, { responses = [], tokensPerSecon
 export async function launchNativeWindow(binPath, envOverrides, verify) {
   const autoPort = await getFreePort()
   const stderrChunks = []
+  const startedAt = performance.now()
   const child = spawn(binPath, [], {
     cwd: root,
     env: {
@@ -460,6 +461,9 @@ export async function launchNativeWindow(binPath, envOverrides, verify) {
     assert.ok(windows.length > 0, "native window should open")
     assert.equal(windows[0].kind, "content", "window must be pure native content")
     const driver = createDriver(call, windows[0].id)
+    driver.pid = child.pid
+    driver.startedAt = startedAt
+    driver.stderr = () => stderrChunks.join("")
     await verify(driver)
   } catch (error) {
     if (stderrChunks.length > 0) {

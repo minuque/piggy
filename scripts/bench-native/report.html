@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Piggy 体感基准报告</title>
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/lxgwwenkaimono-regular.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.6.0/dist/echarts.min.js"></script>
+    <style>
+      :root {
+        --bg: #fcfcfd;
+        --card: #ffffff;
+        --line: #e4e6eb;
+        --text: #1f2328;
+        --muted: #656d76;
+        --good: #1a7f37;
+        --ok: #9a6700;
+        --poor: #cf222e;
+        --accent: #5e6ad2;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font:
+          15px/1.7 "LXGW WenKai Mono",
+          ui-monospace,
+          monospace;
+      }
+      main {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 36px 24px 80px;
+      }
+      h1 {
+        font-size: 26px;
+        margin: 0 0 4px;
+      }
+      h2 {
+        font-size: 19px;
+        margin: 40px 0 12px;
+      }
+      code {
+        font-family: "JetBrains Mono", ui-monospace, monospace;
+        font-size: 13px;
+        background: #eff1f3;
+        padding: 1px 6px;
+        border-radius: 6px;
+      }
+      .muted {
+        color: var(--muted);
+      }
+      .meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 20px;
+        font-size: 14px;
+        color: var(--muted);
+        margin-top: 8px;
+      }
+      .meta b {
+        color: var(--text);
+        font-weight: 600;
+      }
+      .overview {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+        margin-top: 20px;
+      }
+      .pill {
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: var(--card);
+        padding: 14px 16px;
+      }
+      .pill .n {
+        font-size: 28px;
+        font-weight: 600;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+        gap: 12px;
+      }
+      .metric {
+        border: 1px solid var(--line);
+        border-left: 4px solid var(--line);
+        border-radius: 10px;
+        background: var(--card);
+        padding: 12px 14px;
+      }
+      .metric.good {
+        border-left-color: var(--good);
+      }
+      .metric.ok {
+        border-left-color: var(--ok);
+      }
+      .metric.poor {
+        border-left-color: var(--poor);
+      }
+      .metric .label {
+        font-size: 14px;
+        color: var(--muted);
+      }
+      .metric .value {
+        font-size: 26px;
+        font-weight: 600;
+        margin: 2px 0;
+      }
+      .metric .value small {
+        font-size: 14px;
+        color: var(--muted);
+        font-weight: 400;
+        margin-left: 2px;
+      }
+      .metric .sub {
+        font-size: 13px;
+        color: var(--muted);
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .delta {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 13px;
+        padding: 0 6px;
+        border-radius: 6px;
+      }
+      .delta.worse {
+        background: #ffebe9;
+        color: var(--poor);
+      }
+      .delta.better {
+        background: #dafbe1;
+        color: var(--good);
+      }
+      .delta.same {
+        background: #eff1f3;
+        color: var(--muted);
+      }
+      .chart {
+        width: 100%;
+        height: 300px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--card);
+        margin-top: 12px;
+      }
+      .two {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      .notes {
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--card);
+        padding: 14px 18px;
+        font-size: 14px;
+      }
+      .notes p {
+        margin: 6px 0;
+      }
+      @media (max-width: 820px) {
+        .two,
+        .overview {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Piggy 体感基准报告</h1>
+      <div class="meta" id="meta"></div>
+      <div class="overview" id="overview"></div>
+      <div id="groups"></div>
+      <h2>帧耗时明细</h2>
+      <p class="muted">
+        每帧的工作耗时 = 动画 + 布局 + 绘制 +
+        其他，不含等待屏幕刷新的时间。红线是按本机显示器刷新率算出的帧预算（
+        <span id="budget"></span>
+        ），越过红线的帧就会掉帧。折线是第 1 轮，直方图合并所有轮次。
+      </p>
+      <div class="two">
+        <div class="chart" id="stream-line"></div>
+        <div class="chart" id="scroll-line"></div>
+        <div class="chart" id="stream-hist"></div>
+        <div class="chart" id="scroll-hist"></div>
+      </div>
+      <h2>测量方法</h2>
+      <div class="notes">
+        <p>
+          程序以
+          <code>bench</code>
+          构建标签编译：窗口可见、开启自动化协议；帧数据来自
+          <code>MYGO_FRAME_STATS=all</code>
+          的逐帧日志。启动场景走真实路径：预检、拉起网关子进程、连接、首屏；其余场景连接进程内的假模型网关，模型按每秒
+          120 token 输出。
+        </p>
+        <p>
+          交互延迟从发出操作开始计时，每 5ms
+          读一次无障碍树，直到目标内容出现，所以含读树本身的开销，精度约
+          ±10ms。自动化输入直接注入界面、不经系统输入队列，绝对值会比真人操作略低，适合版本间对比。
+        </p>
+        <p>
+          每个指标取多轮中位数；卡片下方是最小到最大值。和基线相比变化超过 10% 才标红或标绿。CPU
+          以单核满载为 100%，内存是应用进程树的工作集。
+        </p>
+      </div>
+    </main>
+    <script id="bench-data" type="application/json">
+      __BENCH_DATA__
+    </script>
+    <script>
+      const data = JSON.parse(document.getElementById("bench-data").textContent)
+      const colors = { good: "#1A7F37", ok: "#9A6700", poor: "#CF222E" }
+      const font = '"LXGW WenKai Mono", ui-monospace, monospace'
+      const esc = (s) =>
+        String(s).replace(
+          /[&<>"]/g,
+          (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c],
+        )
+      const num = (v, unit) => (["ms", "MB", "帧"].includes(unit) ? v.toFixed(0) : v.toFixed(1))
+
+      const m = data.meta
+      const metaItems = [
+        ["提交", `${m.commit}${m.dirty ? "（含未提交改动）" : ""}`],
+        ["时间", new Date(m.date).toLocaleString()],
+        ["轮次", m.runs],
+        ["系统", m.os],
+        ["CPU", `${m.cpu} · ${m.cores} 线程`],
+        ["内存", `${m.memoryGB} GB`],
+        ["刷新率", `${m.refreshHz} Hz`],
+        [
+          "基线",
+          data.baseline
+            ? `${data.baseline.commit} · ${new Date(data.baseline.date).toLocaleString()}`
+            : "无",
+        ],
+      ]
+      document.getElementById("meta").innerHTML = metaItems
+        .map(([k, v]) => `<span>${k} <b>${esc(v)}</b></span>`)
+        .join("")
+
+      const count = (r) => data.metrics.filter((x) => x.rating === r).length
+      const worse = data.metrics.filter((x) => x.delta !== null && x.delta > 0.1).length
+      document.getElementById("overview").innerHTML = [
+        ["达标", count("good"), "var(--good)"],
+        ["需关注", count("ok") + count("poor"), count("poor") ? "var(--poor)" : "var(--ok)"],
+        ["比基线变差", data.baseline ? worse : "—", worse ? "var(--poor)" : "var(--muted)"],
+      ]
+        .map(
+          ([k, v, c]) =>
+            `<div class="pill"><div class="muted">${k}</div><div class="n" style="color:${c}">${v}</div></div>`,
+        )
+        .join("")
+
+      const deltaChip = (x) => {
+        if (x.delta === null) return ""
+        const pct = `${x.delta >= 0 ? "+" : ""}${(x.delta * 100).toFixed(0)}%`
+        const cls = x.delta > 0.1 ? "worse" : x.delta < -0.1 ? "better" : "same"
+        return `<span class="delta ${cls}">${pct}</span>`
+      }
+
+      const groups = [...new Set(data.metrics.map((x) => x.group))]
+      const host = document.getElementById("groups")
+      for (const [gi, group] of groups.entries()) {
+        const items = data.metrics.filter((x) => x.group === group)
+        const section = document.createElement("section")
+        section.innerHTML = `<h2>${esc(group)}</h2><div class="grid">${items
+          .map(
+            (x) => `
+    <div class="metric ${x.rating}">
+      <div class="label">${esc(x.label)}</div>
+      <div class="value">${num(x.median, x.unit)}<small>${esc(x.unit)}</small></div>
+      <div class="sub"><span>${num(x.min, x.unit)} – ${num(x.max, x.unit)} · 达标 ≤ ${num(x.good, x.unit)}</span>${deltaChip(x)}</div>
+    </div>`,
+          )
+          .join("")}</div>`
+        host.appendChild(section)
+        const unit = "ms"
+        const same = items.filter((x) => x.unit === unit && !/\.(p95|max)$/.test(x.id))
+        if (same.length === 0) continue
+        const box = document.createElement("div")
+        box.className = "chart"
+        box.id = `g-${gi}`
+        box.style.height = `${Math.max(160, 60 + same.length * 52)}px`
+        section.appendChild(box)
+        const chart = echarts.init(document.getElementById(`g-${gi}`))
+        chart.setOption({
+          textStyle: { fontFamily: font },
+          grid: { left: 190, right: 40, top: 36, bottom: 30 },
+          legend: { top: 4 },
+          tooltip: { trigger: "item" },
+          xAxis: { type: "value", name: unit },
+          yAxis: { type: "category", data: same.map((x) => x.label), inverse: true },
+          series: [
+            {
+              name: "中位数",
+              type: "bar",
+              barWidth: 14,
+              data: same.map((x) => ({
+                value: +x.median.toFixed(2),
+                itemStyle: { color: colors[x.rating] },
+              })),
+              markLine:
+                same.length === 1
+                  ? { symbol: "none", data: [{ xAxis: same[0].ok, name: "上限" }] }
+                  : undefined,
+            },
+            {
+              name: "各轮",
+              type: "scatter",
+              symbolSize: 7,
+              itemStyle: { color: "#656D76" },
+              data: same.flatMap((x) => x.values.map((v) => [+v.toFixed(2), x.label])),
+            },
+            ...(data.baseline
+              ? [
+                  {
+                    name: "基线",
+                    type: "scatter",
+                    symbol: "diamond",
+                    symbolSize: 12,
+                    itemStyle: { color: "#5E6AD2" },
+                    data: same
+                      .filter((x) => Number.isFinite(x.baseline))
+                      .map((x) => [+x.baseline.toFixed(2), x.label]),
+                  },
+                ]
+              : []),
+          ],
+        })
+      }
+
+      const budget = m.frameBudgetMs
+      document.getElementById("budget").textContent =
+        `${m.refreshHz}Hz，每帧 ${budget.toFixed(1)}ms`
+      const lineChart = (id, title, frames) => {
+        echarts.init(document.getElementById(id)).setOption({
+          textStyle: { fontFamily: font },
+          title: { text: title, left: 12, top: 8, textStyle: { fontSize: 14, fontFamily: font } },
+          grid: { left: 48, right: 20, top: 44, bottom: 30 },
+          tooltip: { trigger: "axis" },
+          xAxis: { type: "category", data: frames.map((_, i) => i + 1), name: "帧" },
+          yAxis: { type: "value", name: "ms" },
+          series: [
+            {
+              type: "line",
+              showSymbol: false,
+              data: frames.map((v) => +v.toFixed(2)),
+              lineStyle: { width: 1.2, color: "#5E6AD2" },
+              areaStyle: { color: "rgba(94,106,210,.12)" },
+              markLine: {
+                symbol: "none",
+                lineStyle: { color: "#CF222E" },
+                data: [{ yAxis: +budget.toFixed(1), name: "帧预算" }],
+              },
+            },
+          ],
+        })
+      }
+      const histChart = (id, title, frames) => {
+        const edges = [0.5, 1, 2, 4, 6, 8, 12, 16.7, 33, Infinity]
+        const labels = [
+          "≤0.5",
+          "0.5–1",
+          "1–2",
+          "2–4",
+          "4–6",
+          "6–8",
+          "8–12",
+          "12–16.7",
+          "16.7–33",
+          ">33",
+        ]
+        const counts = new Array(edges.length).fill(0)
+        for (const v of frames) counts[edges.findIndex((e) => v <= e)]++
+        echarts.init(document.getElementById(id)).setOption({
+          textStyle: { fontFamily: font },
+          title: { text: title, left: 12, top: 8, textStyle: { fontSize: 14, fontFamily: font } },
+          grid: { left: 48, right: 20, top: 44, bottom: 40 },
+          tooltip: { trigger: "axis" },
+          xAxis: { type: "category", data: labels, name: "ms", axisLabel: { rotate: 30 } },
+          yAxis: { type: "value", name: "帧数" },
+          series: [
+            {
+              type: "bar",
+              data: counts.map((c, i) => ({
+                value: c,
+                itemStyle: { color: edges[i] <= budget ? "#1A7F37" : "#CF222E" },
+              })),
+            },
+          ],
+        })
+      }
+      lineChart("stream-line", "流式输出 · 逐帧工作耗时", data.frames.stream[0] ?? [])
+      lineChart("scroll-line", "长会话滚动 · 逐帧工作耗时", data.frames.scroll[0] ?? [])
+      histChart("stream-hist", "流式输出 · 帧耗时分布", data.frames.stream.flat())
+      histChart("scroll-hist", "长会话滚动 · 帧耗时分布", data.frames.scroll.flat())
+    </script>
+  </body>
+</html>

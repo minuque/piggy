@@ -167,3 +167,6 @@ apps/desktop/piggy.exe
 nul
 
 .vitest/
+
+# 体感基准结果
+.bench/
