@@ -13,7 +13,7 @@ func DangerConfirm[T, M ui.StringValue](open *ui.Signal[bool], title T, message 
 			room := max(size.Get().Width-48, 0)
 			return style.Of(style.MinWidth(min(280, room)), style.MaxWidth(min(420, room)))
 		}))
-		ui.Text(title).Style(style.FontWeight(style.Bold), style.FontSize(c.Theme().FontSize+2))
+		ui.Text(title).Style(style.FontWeight(style.Bold), style.FontSize(func() float32 { return c.Theme().FontSize + 2 }))
 		if m, ok := any(message).(string); !ok || m != "" {
 			msg := ui.Text(message).Style(style.TextColor(style.Palette.TextMuted))
 			if !ok {

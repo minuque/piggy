@@ -49,7 +49,7 @@ func viewFilesLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
 				Style(
 					style.Grow(1),
 					style.MinWidth(0),
-					style.FontSize(ts.FontPx(12.5)),
+					style.FontSize(func() float32 { return ts.FontPx(12.5) }),
 				)
 		})
 
@@ -83,7 +83,7 @@ func viewFilesLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
 								st.OpenFile(hub, node.Path, 0)
 							}, func() {
 								ui.Text(node.Name).Style(
-									style.FontSize(ts.FontPx(12)),
+									style.FontSize(func() float32 { return ts.FontPx(12) }),
 									style.TextColor(style.Palette.Text),
 									style.MaxLines(1),
 									style.Grow(1),
@@ -148,9 +148,9 @@ func viewTreeRow(ts *theme.ThemeState, hub *session.Hub, anim *treeAnim, p strin
 			style.Gap(func() float32 { return ts.FontPx(5) }),
 			style.Align(style.Center),
 		}, attrs...)...).Children(func() {
-			ui.DynamicOn(ts.UISize.Get, func(float32) {
-				arrow := ts.FontPx(12)
-				ui.Box().Style(style.Width(ts.FontPx(1)+float32(r.Depth())*ts.FontPx(16)), style.NoShrink(true))
+			ui.DynamicOn(ts.UISize.Get, func(size float32) {
+				arrow := theme.ScalePx(size, 12)
+				ui.Box().Style(style.Width(theme.ScalePx(size, 1)+float32(r.Depth())*theme.ScalePx(size, 16)), style.NoShrink(true))
 				if isDir {
 					theme.StaticIcon("chevron-right", arrow, style.Palette.TextMuted).Style(
 						ui.Animate(treeChevronTx),
@@ -161,11 +161,11 @@ func viewTreeRow(ts *theme.ThemeState, hub *session.Hub, anim *treeAnim, p strin
 							return style.Rotate(0)
 						}),
 					)
-					theme.FolderIcon(r.Expanded, ts.FontPx(16))
+					theme.FolderIcon(r.Expanded, theme.ScalePx(size, 16))
 					return
 				}
 				ui.Box().Style(style.Width(arrow), style.NoShrink(true))
-				theme.FileIcon(p, false, ts.FontPx(16))
+				theme.FileIcon(p, false, theme.ScalePx(size, 16))
 			})
 			content()
 		})
@@ -240,7 +240,7 @@ func viewFilteredFileResults(ts *theme.ThemeState, st *State, hub *session.Hub) 
 				ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(1)).Children(func() {
 					ui.Text(base).Style(
 						style.Font(ts.MonoFont),
-						style.FontSize(ts.FontPx(12)),
+						style.FontSize(func() float32 { return ts.FontPx(12) }),
 						style.TextColor(style.Palette.Text),
 						style.MaxLines(1),
 					)

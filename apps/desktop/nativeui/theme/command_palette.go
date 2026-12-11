@@ -48,7 +48,7 @@ func CommandPalette(s *PaletteState, opts PaletteOptions, items func() []Palette
 		}
 	})
 	ui.Dialog(s.Open, func(panel ui.Element) {
-		panel.Key("command-palette").Label(opts.Label()).Style(
+		panel.Key("command-palette").Label(opts.Label).Style(
 			style.Width(paletteWidth),
 			style.MaxWidth(style.Percent(100)),
 			style.Padding(0),
@@ -90,26 +90,26 @@ func viewPalette(s *PaletteState, opts PaletteOptions, items func() []PaletteIte
 	}
 
 	lastQuery := s.Query.Peek()
-	ui.Effect(func() {
-		rows, q := shown.Get(), s.Query.Get()
-		ui.Untrack(func() struct{} {
-			keep := q == lastQuery && indexOf(s.Chosen.Peek()) >= 0
-			lastQuery = q
-			if !keep {
-				id := ""
-				if len(rows) > 0 {
-					id = rows[0].ID
-				}
-				s.Chosen.Set(id)
+	type shownQuery struct {
+		rows []PaletteItem
+		q    string
+	}
+	ui.WatchFunc(func() shownQuery { return shownQuery{shown.Get(), s.Query.Get()} }, func(v, _ shownQuery) {
+		keep := v.q == lastQuery && indexOf(s.Chosen.Peek()) >= 0
+		lastQuery = v.q
+		if !keep {
+			id := ""
+			if len(v.rows) > 0 {
+				id = v.rows[0].ID
 			}
-			return struct{}{}
-		})
-	})
+			s.Chosen.Set(id)
+		}
+	}, nil)
 
 	field := ui.SearchField(s.Query).
-		Placeholder(opts.Placeholder()).
+		Placeholder(opts.Placeholder).
 		OnSubmit(func() { pick(s.Chosen.Peek()) }).
-		Label(opts.Label()).
+		Label(opts.Label).
 		Key("command-palette-input").
 		Style(
 			style.Width(style.Fill),
@@ -195,7 +195,7 @@ func viewPalette(s *PaletteState, opts PaletteOptions, items func() []PaletteIte
 				style.Cursor(style.CursorPointer),
 				style.Hover(style.Background(HoverBg)),
 			))
-		list.Key("command-palette-list").Label(opts.Label()).Style(
+		list.Key("command-palette-list").Label(opts.Label).Style(
 			style.Height(paletteRowHeight*paletteRows+8),
 			style.MinHeight(0),
 			style.Padding(4),

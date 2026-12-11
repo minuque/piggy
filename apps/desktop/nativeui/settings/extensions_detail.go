@@ -408,24 +408,26 @@ func viewExtFileTree(ts *theme.ThemeState, st *State, hub *session.Hub, extPath 
 					}
 					loadExtensionFile(st, hub, extPath, node.Path)
 				}).Children(func() {
-					arrow := ts.FontPx(12)
-					ui.Box().Style(s.Width(ts.FontPx(2)+float32(r.Depth())*ts.FontPx(15)), s.NoShrink(true))
-					if node.IsDir {
-						theme.StaticIcon("chevron-right", arrow, s.Palette.TextMuted).Style(
-							s.Dynamic(func() s.Attr {
-								if r.Expanded() {
-									return s.Rotate(90)
-								}
-								return s.Rotate(0)
-							}),
-						)
-						theme.FolderIcon(r.Expanded, ts.FontPx(15))
-					} else {
+					ui.DynamicOn(ts.UISize.Get, func(size float32) {
+						arrow := theme.ScalePx(size, 12)
+						ui.Box().Style(s.Width(theme.ScalePx(size, 2)+float32(r.Depth())*theme.ScalePx(size, 15)), s.NoShrink(true))
+						if node.IsDir {
+							theme.StaticIcon("chevron-right", arrow, s.Palette.TextMuted).Style(
+								s.Dynamic(func() s.Attr {
+									if r.Expanded() {
+										return s.Rotate(90)
+									}
+									return s.Rotate(0)
+								}),
+							)
+							theme.FolderIcon(r.Expanded, theme.ScalePx(size, 15))
+							return
+						}
 						ui.Box().Style(s.Width(arrow), s.NoShrink(true))
-						theme.FileIcon(node.Path, false, ts.FontPx(15))
-					}
+						theme.FileIcon(node.Path, false, theme.ScalePx(size, 15))
+					})
 					ui.Text(node.Name).Style(
-						s.FontSize(ts.FontPx(12)),
+						s.FontSize(func() float32 { return ts.FontPx(12) }),
 						s.TextColor(s.Palette.Text),
 						s.MaxLines(1),
 						s.Grow(1),
@@ -475,7 +477,7 @@ func viewExtFileReader(ts *theme.ThemeState, st *State, act Actions, item gatewa
 					theme.FileIcon(relPath, false, ts.FontPx(14))
 					ui.Text(relPath).Style(
 						s.Font(ts.MonoFont),
-						s.FontSize(ts.FontPx(12)),
+						s.FontSize(func() float32 { return ts.FontPx(12) }),
 						s.TextColor(s.Palette.Text),
 						s.MaxLines(1),
 						s.MinWidth(0),

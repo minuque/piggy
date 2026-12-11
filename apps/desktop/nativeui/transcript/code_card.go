@@ -299,9 +299,8 @@ func tryViewCodeOrDiffCard(ts *theme.ThemeState, st *State, hub *session.Hub, ke
 			ui.Box().Style(style.Width(style.Fill), style.Height(1), style.Background(theme.BorderSubtle))
 			ui.ScrollView().Key("diff:"+key).Style(style.Width(style.Fill), style.MaxHeight(360)).Children(func() {
 				ui.DynamicOn(st.mdFontRev.Get, func(_ uint64) {
-					f := editor.Font{Family: ts.MonoFont(), Size: ts.CodeSize.Get()}
-					et := codeEditorTheme(c.Theme())
-					if d, _, ok2 := st.cachedEditDiff(key, entry, f, et, c.Theme().Dark); ok2 {
+					look := codeEditorLook(c, ts)
+					if d, _, ok2 := st.cachedEditDiff(key, entry, look.font, look.theme, look.dark); ok2 {
 						editor.DiffView(d).Style(style.Width(style.Fill))
 					} else {
 						editor.DiffView(diffState).Style(style.Width(style.Fill))
@@ -332,9 +331,8 @@ func tryViewCodeOrDiffCard(ts *theme.ThemeState, st *State, hub *session.Hub, ke
 			ui.Box().Style(style.Width(style.Fill), style.Height(1), style.Background(theme.BorderSubtle))
 			ui.ScrollView().Key("write:"+key).Style(style.Width(style.Fill), style.MaxHeight(360)).Children(func() {
 				ui.DynamicOn(st.mdFontRev.Get, func(_ uint64) {
-					f := editor.Font{Family: ts.MonoFont(), Size: ts.CodeSize.Get()}
-					et := codeEditorTheme(c.Theme())
-					ed := st.cachedCodeEditor(key, entry, content, f, et, c.Theme().Dark)
+					look := codeEditorLook(c, ts)
+					ed := st.cachedCodeEditor(key, entry, content, look.font, look.theme, look.dark)
 					editor.View(ed).Style(style.Width(style.Fill))
 				})
 			})
@@ -359,9 +357,8 @@ func tryViewCodeOrDiffCard(ts *theme.ThemeState, st *State, hub *session.Hub, ke
 			ui.Box().Style(style.Width(style.Fill), style.Height(1), style.Background(theme.BorderSubtle))
 			ui.ScrollView().Key("out:"+key).Style(style.Width(style.Fill), style.MaxHeight(360)).Children(func() {
 				ui.DynamicOn(st.mdFontRev.Get, func(_ uint64) {
-					f := editor.Font{Family: ts.MonoFont(), Size: ts.CodeSize.Get()}
-					et := codeEditorTheme(c.Theme())
-					ed := st.cachedCodeEditor(key, entry, content, f, et, c.Theme().Dark)
+					look := codeEditorLook(c, ts)
+					ed := st.cachedCodeEditor(key, entry, content, look.font, look.theme, look.dark)
 					editor.View(ed).Style(style.Width(style.Fill))
 				})
 			})
@@ -378,4 +375,21 @@ func tryViewCodeOrDiffCard(ts *theme.ThemeState, st *State, hub *session.Hub, ke
 	}
 
 	return false
+}
+
+type codeLook struct {
+	font  editor.Font
+	theme *editor.Theme
+	dark  bool
+}
+
+func codeEditorLook(c *ui.Context, ts *theme.ThemeState) codeLook {
+	return ui.Untrack(func() codeLook {
+		t := c.Theme()
+		return codeLook{
+			font:  editor.Font{Family: ts.MonoFont(), Size: ts.CodeSize.Get()},
+			theme: codeEditorTheme(t),
+			dark:  t.Dark,
+		}
+	})
 }

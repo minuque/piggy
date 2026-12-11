@@ -551,15 +551,14 @@ func (w *Workbench) viewFrame() {
 		})
 
 		toggle := ui.Toolbar(func() {
-			theme.IconButtonFunc(
-				func() string { return "sidebar" },
+			theme.IconButtonLabel(
+				"sidebar",
 				func() string {
 					if sb.Open.Get() {
 						return locales.SidebarCollapse()
 					}
 					return locales.SidebarExpand()
 				},
-				nil,
 			).Key("toggle-sidebar").OnClick(func() {
 				sb.Open.Set(!sb.Open.Peek())
 			})

@@ -133,11 +133,14 @@ func (ts *ThemeState) MonoFont() string {
 }
 
 func (ts *ThemeState) FontPx(base float32) float32 {
-	sz := ts.UISize.Get()
-	if sz <= 0 {
+	return ScalePx(ts.UISize.Get(), base)
+}
+
+func ScalePx(uiSize, base float32) float32 {
+	if uiSize <= 0 {
 		return base
 	}
-	return base * (sz / 14.0)
+	return base * (uiSize / 14.0)
 }
 
 func (ts *ThemeState) Apply(c *ui.Context) {

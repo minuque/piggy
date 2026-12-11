@@ -42,7 +42,7 @@ func viewGitLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
 				Style(
 					style.Grow(1),
 					style.MinWidth(0),
-					style.FontSize(ts.FontPx(12.5)),
+					style.FontSize(func() float32 { return ts.FontPx(12.5) }),
 				)
 		})
 		ui.Box().Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0)).Children(func() {
@@ -65,7 +65,7 @@ func viewGitLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
 						st.FocusAndExpandGitFile(hub, node.Path)
 					}, func() {
 						ui.Text(node.Name).Style(
-							style.FontSize(ts.FontPx(12)),
+							style.FontSize(func() float32 { return ts.FontPx(12) }),
 							style.TextColor(style.Palette.Text),
 							style.MaxLines(1),
 							style.Grow(1),
@@ -127,7 +127,7 @@ func viewCommitsDrawer(ts *theme.ThemeState, st *State, hub *session.Hub, railH 
 				}),
 			)
 			ui.Text(locales.WorkspaceCommits()).Style(
-				style.FontSize(ts.FontPx(12.5)),
+				style.FontSize(func() float32 { return ts.FontPx(12.5) }),
 				style.FontWeight(style.Medium),
 				style.TextColor(style.Palette.TextMuted),
 				style.Grow(1),
@@ -172,7 +172,7 @@ func viewCommitsDrawer(ts *theme.ThemeState, st *State, hub *session.Hub, railH 
 					st.SelectGitCommit(hub, "")
 				}).Children(func() {
 					ui.Text(locales.WorkspaceAllChanges()).Style(
-						style.FontSize(ts.FontPx(12.5)),
+						style.FontSize(func() float32 { return ts.FontPx(12.5) }),
 						style.FontWeight(style.Medium),
 						style.TextColor(style.Palette.Text),
 					)
@@ -200,7 +200,7 @@ func viewCommitsDrawer(ts *theme.ThemeState, st *State, hub *session.Hub, railH 
 							st.SelectGitCommit(hub, commit.Hash)
 						}).Children(func() {
 							ui.Text(commit.Subject).Style(
-								style.FontSize(ts.FontPx(12.5)),
+								style.FontSize(func() float32 { return ts.FontPx(12.5) }),
 								style.TextColor(style.Palette.Text),
 								style.MaxLines(1),
 							)
@@ -372,7 +372,7 @@ func viewGitDiffCard(ts *theme.ThemeState, st *State, hub *session.Hub, actions 
 			theme.FileIcon(f.Path, false, 14)
 			ui.Text(base).Style(
 				style.Font(ts.MonoFont),
-				style.FontSize(ts.FontPx(12.5)),
+				style.FontSize(func() float32 { return ts.FontPx(12.5) }),
 				style.FontWeight(style.Semibold),
 				style.TextColor(style.Palette.Text),
 				style.NoShrink(true),

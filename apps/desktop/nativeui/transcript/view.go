@@ -41,7 +41,6 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, bottomInset func() 
 	ui.Watch(st.TurnActive.Get, func(active, _ bool) {
 		syncTick(active)
 	})
-	syncTick(st.TurnActive.Peek())
 	ui.OnCleanup(func() {
 		if stopTick != nil {
 			stopTick()

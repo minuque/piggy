@@ -242,7 +242,7 @@ func viewScopeButton(ts *theme.ThemeState, st *State, hub *session.Hub) {
 	btn.Children(func() {
 		ui.Text(func() string { return scopeLabel(st) }).Style(
 			style.Font(ts.MonoFont),
-			style.FontSize(ts.FontPx(12)),
+			style.FontSize(func() float32 { return ts.FontPx(12) }),
 			style.TextColor(style.Palette.Text),
 			style.MaxLines(1),
 			style.MinWidth(0),
