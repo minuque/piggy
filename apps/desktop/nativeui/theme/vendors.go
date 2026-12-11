@@ -8,6 +8,7 @@ import (
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/minuque/piggy/apps/desktop/resources"
 )
 
 //go:embed vendors/*.svg
@@ -131,7 +132,29 @@ type parsedVendor struct {
 var (
 	vendorCacheMu sync.Mutex
 	vendorCache   map[string]parsedVendor
+	appLogoOnce   sync.Once
+	appLogoSrc    ui.ImageSource
 )
+
+func lookupAppLogo() ui.ImageSource {
+	appLogoOnce.Do(func() {
+		if len(resources.IconPNG) == 0 {
+			return
+		}
+		if src, err := ui.DecodeBitmap(resources.IconPNG); err == nil {
+			appLogoSrc = src
+		}
+	})
+	return appLogoSrc
+}
+
+func AppLogo(size float32) ui.Element {
+	src := lookupAppLogo()
+	if src == nil {
+		return ui.Box().Style(s.Width(size), s.Height(size), s.NoShrink(true))
+	}
+	return ui.Image(func() ui.ImageSource { return src }).Fit(ui.Contain).Style(s.Width(size), s.Height(size), s.NoShrink(true))
+}
 
 func vendorFamily(id string) string {
 	key := strings.ToLower(strings.TrimSpace(id))

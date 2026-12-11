@@ -9,6 +9,9 @@ func TestVendorSVGsParse(t *testing.T) {
 			t.Fatalf("vendor %q svg failed to parse", id)
 		}
 	}
+	if lookupAppLogo() == nil {
+		t.Fatal("app logo png failed to decode")
+	}
 }
 
 func TestOpenCodeVendorFamily(t *testing.T) {

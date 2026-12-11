@@ -1,8 +1,10 @@
 package settings
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
 const repoURL = "https://github.com/minuque/piggy"
@@ -16,15 +18,21 @@ func viewAbout(act Actions) {
 			}
 			group(locales.AboutUpdates(), nil, []func(){
 				func() {
-					row("row-version", versionTitle, updateStatus(up), func() {
-						if !up.Supported {
-							return
+					ui.Row().Key("row-version").Style(s.Width(s.Fill), s.Padding(14, 18), s.Gap(14), s.Align(s.Center)).Children(func() {
+						theme.AppLogo(36)
+						ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(3)).Children(func() {
+							ui.Text(versionTitle).Style(s.FontSize(13.5), s.FontWeight(500), s.MaxLines(1))
+							ui.Text(updateStatus(up)).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.MaxLines(2))
+						})
+						if up.Supported {
+							ui.Row().Style(s.Gap(8), s.Align(s.Center), s.NoShrink(true)).Children(func() {
+								if up.Latest != "" {
+									ui.PrimaryButton(locales.AboutViewUpdate()).Key("update-check").OnClick(act.Updater.Check)
+									return
+								}
+								ui.Button(locales.AboutCheck()).Key("update-check").OnClick(act.Updater.Check)
+							})
 						}
-						if up.Latest != "" {
-							ui.PrimaryButton(locales.AboutViewUpdate()).Key("update-check").OnClick(act.Updater.Check)
-							return
-						}
-						ui.Button(locales.AboutCheck()).Key("update-check").OnClick(act.Updater.Check)
 					})
 				},
 				func() {
