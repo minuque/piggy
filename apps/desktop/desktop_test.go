@@ -3,6 +3,8 @@ package main
 import (
 	"bytes"
 	"image/png"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -114,5 +116,41 @@ func TestEmbeddedAppIconPNG(t *testing.T) {
 	}
 	if cfg.Width != 48 || cfg.Height != 48 {
 		t.Fatalf("expected 48x48 scaled icon, got %dx%d", cfg.Width, cfg.Height)
+	}
+}
+
+func TestStageRuntimeInto(t *testing.T) {
+	src := t.TempDir()
+	base := filepath.Join(t.TempDir(), "runtime")
+	entry := filepath.Join(src, gatewayEntryPath)
+	if err := os.MkdirAll(filepath.Dir(entry), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(entry, []byte("v1"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(base, "0.3.0"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	dst, err := stageRuntimeInto(src, base, "0.3.1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := os.ReadFile(filepath.Join(dst, gatewayEntryPath)); string(got) != "v1" {
+		t.Fatalf("staged entry = %q", got)
+	}
+	if err := os.WriteFile(entry, []byte("v2"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := stageRuntimeInto(src, base, "0.3.1"); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := os.ReadFile(filepath.Join(dst, gatewayEntryPath)); string(got) != "v1" {
+		t.Fatalf("restaged entry = %q, want the first copy kept", got)
+	}
+	entries, _ := os.ReadDir(base)
+	if len(entries) != 1 || entries[0].Name() != "0.3.1" {
+		t.Fatalf("base entries = %v, want only 0.3.1", entries)
 	}
 }

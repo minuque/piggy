@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -14,6 +15,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/egoist/mygo"
 	"github.com/minuque/piggy/apps/desktop/locales"
 )
 
@@ -130,6 +132,49 @@ func probeNodeVersion(nodePath string) (string, error) {
 	return strings.TrimSpace(string(out)), nil
 }
 
+var gatewayEntryPath = filepath.Join("gateway", "dist", "desktop-entry.js")
+
+func stageRuntime(src string) (string, error) {
+	version := mygo.App.Version()
+	userData, err := mygo.App.Path(mygo.PathUserData)
+	if err != nil {
+		return "", err
+	}
+	if version == "" || userData == "" {
+		return "", errors.New("app version or user data dir unknown")
+	}
+	return stageRuntimeInto(src, filepath.Join(userData, "runtime"), version)
+}
+
+func stageRuntimeInto(src, base, version string) (string, error) {
+	dst := filepath.Join(base, version)
+	if _, err := os.Stat(dst); err != nil {
+		if err := os.MkdirAll(base, 0o755); err != nil {
+			return "", err
+		}
+		tmp, err := os.MkdirTemp(base, ".staging-")
+		if err != nil {
+			return "", err
+		}
+		defer os.RemoveAll(tmp)
+		if err := os.CopyFS(tmp, os.DirFS(src)); err != nil {
+			return "", err
+		}
+		if err := os.Rename(tmp, dst); err != nil {
+			if _, statErr := os.Stat(dst); statErr != nil {
+				return "", err
+			}
+		}
+	}
+	entries, _ := os.ReadDir(base)
+	for _, e := range entries {
+		if e.Name() != version {
+			_ = os.RemoveAll(filepath.Join(base, e.Name()))
+		}
+	}
+	return dst, nil
+}
+
 func resolveRuntimePaths() (RuntimePaths, error) {
 	if envEntry := strings.TrimSpace(os.Getenv("PIGGY_GATEWAY_ENTRY")); envEntry != "" {
 		return RuntimePaths{GatewayEntry: envEntry, Packaged: false}, nil
@@ -137,10 +182,15 @@ func resolveRuntimePaths() (RuntimePaths, error) {
 	exePath, err := os.Executable()
 	if err == nil {
 		exeDir := filepath.Dir(exePath)
-		packagedEntry := filepath.Join(exeDir, "runtime", "gateway", "dist", "desktop-entry.js")
-		if _, statErr := os.Stat(packagedEntry); statErr == nil {
+		packagedRuntime := filepath.Join(exeDir, "runtime")
+		if _, statErr := os.Stat(filepath.Join(packagedRuntime, gatewayEntryPath)); statErr == nil {
+			if staged, stageErr := stageRuntime(packagedRuntime); stageErr == nil {
+				packagedRuntime = staged
+			} else {
+				log.Printf("staging runtime failed, running from install dir: %v", stageErr)
+			}
 			return RuntimePaths{
-				GatewayEntry: packagedEntry,
+				GatewayEntry: filepath.Join(packagedRuntime, gatewayEntryPath),
 				Packaged:     true,
 			}, nil
 		}
