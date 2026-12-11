@@ -47,12 +47,19 @@ func (s *processSampler) sample(pids []int) (nativeui.ProcessUsage, bool) {
 	return usage, true
 }
 
+func compactPIDs(self, gateway int) []int {
+	if gateway > 0 {
+		return []int{self, gateway}
+	}
+	return []int{self}
+}
+
 func (a *AppController) processUsage() (nativeui.ProcessUsage, bool) {
-	pids := []int{os.Getpid()}
+	gateway := 0
 	a.mu.Lock()
 	if gw := a.gateway; gw != nil && gw.cmd != nil && gw.cmd.Process != nil {
-		pids = append(pids, gw.cmd.Process.Pid)
+		gateway = gw.cmd.Process.Pid
 	}
 	a.mu.Unlock()
-	return a.sampler.sample(pids)
+	return a.sampler.sample(appProcessIDs(os.Getpid(), gateway))
 }

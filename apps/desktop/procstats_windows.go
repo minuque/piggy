@@ -4,6 +4,7 @@ package main
 
 import (
 	"runtime"
+	"slices"
 	"time"
 	"unsafe"
 
@@ -59,6 +60,31 @@ func readProcessSamples(pids []int) map[int]procSample {
 		}
 		_ = windows.CloseHandle(h)
 		out[pid] = sm
+	}
+	return out
+}
+
+func appProcessIDs(self, gateway int) []int {
+	snap, err := windows.CreateToolhelp32Snapshot(windows.TH32CS_SNAPPROCESS, 0)
+	if err != nil {
+		return compactPIDs(self, gateway)
+	}
+	defer windows.CloseHandle(snap)
+	children := map[int][]int{}
+	var e windows.ProcessEntry32
+	e.Size = uint32(unsafe.Sizeof(e))
+	for err = windows.Process32First(snap, &e); err == nil; err = windows.Process32Next(snap, &e) {
+		children[int(e.ParentProcessID)] = append(children[int(e.ParentProcessID)], int(e.ProcessID))
+	}
+	out := []int{self}
+	for i := 0; i < len(out); i++ {
+		if out[i] == gateway {
+			continue
+		}
+		out = append(out, children[out[i]]...)
+	}
+	if gateway > 0 && !slices.Contains(out, gateway) {
+		out = append(out, gateway)
 	}
 	return out
 }

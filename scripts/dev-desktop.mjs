@@ -8,7 +8,7 @@ const desktop = join(root, "apps/desktop")
 
 ensureGatewayDist(root)
 
-run("go", ["run", "."], {
+run("go", ["run", ...(process.env.PIGGY_PPROF ? ["-tags", "pprof"] : []), "."], {
   cwd: desktop,
   env: {
     ...process.env,

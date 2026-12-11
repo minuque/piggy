@@ -11,6 +11,8 @@ import (
 
 func cpuPercentScale() float64 { return 1 }
 
+func appProcessIDs(self, gateway int) []int { return compactPIDs(self, gateway) }
+
 func parsePsTime(raw string) (time.Duration, bool) {
 	var secs float64
 	if d, rest, ok := strings.Cut(raw, "-"); ok {
