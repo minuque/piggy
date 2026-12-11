@@ -41,7 +41,13 @@ export async function runSettingsScenario(binPath) {
         await app.pressKey("pexp:faux:faux-1")
 
         await app.pressKey("stab:core")
+        await app.waitForText("Pi Core 运行时")
         await app.waitForText("Pi 核心运行设置")
+        await app.waitForKey("pi-core-trigger")
+        await app.pressKey("pi-core-trigger")
+        await app.waitForText("或使用以下命令手动更新")
+        await app.pressKey("pi-core-trigger")
+        await app.waitForNoText("或使用以下命令手动更新")
 
         await app.pressKey("stab:mcp")
         await app.waitForText("MCP 服务器")

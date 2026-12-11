@@ -25,9 +25,10 @@ func isOverridden(st *State, keys ...string) bool {
 	return false
 }
 
-func viewPi(st *State, hub *session.Hub, act Actions) {
+func viewPi(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	ui.Dynamic(func() {
 		st.DataRev.Get()
+		viewPiCoreGroup(ts, st, act)
 		if st.Scope(hub) != "global" {
 			viewProjectPiOverrides(st, hub, act, true)
 			return

@@ -19,6 +19,8 @@ import (
 type Actions struct {
 	Updater              UpdaterPort
 	Update               *ui.Signal[AppUpdateInfo]
+	PiUpdater            PiUpdaterPort
+	PiUpdate             *ui.Signal[PiUpdateInfo]
 	ShowMetrics          *ui.Signal[bool]
 	OpenExternal         func(string)
 	OpenPath             func(string)
@@ -159,6 +161,21 @@ func viewNav(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 								return s.Regular
 							}),
 						)
+						if i == tabCore {
+							ui.Show(func() bool {
+								if act.PiUpdate == nil {
+									return false
+								}
+								_, ok := PiNavDot(act.PiUpdate.Get())
+								return ok
+							}, func() {
+								ui.Spacer()
+								ui.Box().Style(s.Width(7), s.Height(7), s.Radius(4), s.Background(func() s.Color {
+									c, _ := PiNavDot(act.piUpdate())
+									return c
+								}))
+							})
+						}
 						if i == tabAbout {
 							ui.Show(updatePending, func() {
 								ui.Spacer()
@@ -280,7 +297,11 @@ func viewPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 				ui.Toolbar(func() {
 					ui.Show(func() bool { return st.Tab.Get() != tabAbout }, func() {
 						theme.IconButton("rotate-cw", locales.CommonRefresh()).Key("settings-refresh").OnClick(func() {
-							st.LoadTab(hub, st.Tab.Peek())
+							tab := st.Tab.Peek()
+							st.LoadTab(hub, tab)
+							if tab == tabCore && act.PiUpdater != nil {
+								act.PiUpdater.Check()
+							}
 						})
 					})
 					theme.IconButton("x", locales.CommonClose()).Key("settings-close").OnClick(func() {
@@ -336,7 +357,7 @@ func viewPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 							case tabKeybindings:
 								viewKeybindings(st, hub, act)
 							case tabCore:
-								viewPi(st, hub, act)
+								viewPi(ts, st, hub, act)
 							case tabSkills:
 								viewSkills(st, hub)
 							case tabPrompts:

@@ -1,6 +1,10 @@
 package nativeui
 
-import "github.com/minuque/piggy/apps/desktop/nativeui/sidebar"
+import (
+	"github.com/egoist/mygo/ui"
+	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/sidebar"
+)
 
 func initialUpdateInfo(port UpdaterPort) AppUpdateInfo {
 	if port == nil {
@@ -30,4 +34,34 @@ func (w *Workbench) applyUpdate() {
 	if w.updater != nil {
 		w.updater.Check()
 	}
+}
+
+func initialPiUpdateInfo(port PiUpdaterPort) PiUpdateInfo {
+	if port == nil {
+		return PiUpdateInfo{}
+	}
+	return port.State()
+}
+
+func (w *Workbench) DetachClient() {
+	if w.win == nil || w.win.IsDestroyed() {
+		w.AttachClient(nil)
+		return
+	}
+	done := make(chan struct{})
+	w.win.Update(func() {
+		w.AttachClient(nil)
+		close(done)
+	})
+	<-done
+}
+
+func (w *Workbench) SetPiUpdateInfo(info PiUpdateInfo) {
+	w.runUI(func() { w.piUpdateInfo.Set(info) })
+}
+
+func (w *Workbench) ShowPiCoreUpdated(version string) {
+	w.runUI(func() {
+		w.showToast(ui.Toast{ID: "pi-core-updated", Type: "success", Title: locales.PiCoreUpdated(version)})
+	})
 }

@@ -14,6 +14,8 @@ type RuntimeStatus = onboarding.RuntimeStatus
 type RuntimeSetupPort = onboarding.RuntimeSetupPort
 type AppUpdateInfo = settings.AppUpdateInfo
 type UpdaterPort = settings.UpdaterPort
+type PiUpdateInfo = settings.PiUpdateInfo
+type PiUpdaterPort = settings.PiUpdaterPort
 
 func NewWSGatewayClient(origin, token string) *WSGatewayClient {
 	return gateway.NewWSGatewayClient(origin, token)

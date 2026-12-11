@@ -36,6 +36,9 @@ type AppController struct {
 	runtimePaths RuntimePaths
 	updater      *updateTracker
 	updateOff    func()
+	piUpdater    *piUpdater
+	piUpdateOff  func()
+	restarting   bool
 	installer    *RuntimeInstaller
 	workbench    *nativeui.Workbench
 	tray         *mygo.Tray
@@ -85,6 +88,10 @@ func (a *AppController) stopAll() {
 	if a.tray != nil {
 		a.tray.Destroy()
 		a.tray = nil
+	}
+	if a.piUpdateOff != nil {
+		a.piUpdateOff()
+		a.piUpdateOff = nil
 	}
 	if a.workbench != nil {
 		a.workbench.Close()
@@ -158,6 +165,18 @@ func (a *AppController) saveFile(defaultName, filterName, ext string, data []byt
 	return os.WriteFile(target, data, 0o644)
 }
 
+func (a *AppController) hasRunningSession() bool {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.closeGuarded
+}
+
+func (a *AppController) isRestarting() bool {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.restarting
+}
+
 func (a *AppController) tryStartGateway() (PreflightReport, error) {
 	refreshSystemPath()
 	nodePath, report := runPreflight(a.runtimePaths)
@@ -176,6 +195,10 @@ func (a *AppController) tryStartGateway() (PreflightReport, error) {
 		a.runtimePaths,
 		a.pickDirectory,
 		func(exitErr error) {
+			if a.isRestarting() {
+				log.Printf("gateway stopped for Pi core restart: %v", exitErr)
+				return
+			}
 			log.Printf("gateway exited unexpectedly: %v", exitErr)
 			a.stopGateway()
 			mygo.Dialog.Error(locales.GatewayStoppedTitle(), locales.GatewayStoppedDetail(fmt.Sprint(exitErr)))
@@ -196,7 +219,47 @@ func (a *AppController) tryStartGateway() (PreflightReport, error) {
 	a.mu.Lock()
 	a.gateway = gw
 	a.mu.Unlock()
+	if a.piUpdater != nil {
+		a.piUpdater.SyncReady(gw.Info())
+	}
 	return report, nil
+}
+
+func (a *AppController) restartGatewayForPiUpdate() (GatewayReadyInfo, error) {
+	a.mu.Lock()
+	a.restarting = true
+	a.mu.Unlock()
+	defer func() {
+		a.mu.Lock()
+		a.restarting = false
+		a.mu.Unlock()
+	}()
+	a.mu.Lock()
+	wb := a.workbench
+	a.mu.Unlock()
+	if wb != nil {
+		wb.DetachClient()
+	}
+	a.stopGateway()
+	report, err := a.tryStartGateway()
+	if err != nil {
+		return GatewayReadyInfo{}, err
+	}
+	if !report.OK {
+		return GatewayReadyInfo{}, errors.New(locales.RuntimeNotReady())
+	}
+	a.mu.Lock()
+	gw := a.gateway
+	wb = a.workbench
+	a.mu.Unlock()
+	if gw == nil {
+		return GatewayReadyInfo{}, errors.New(locales.GatewayStartFailed())
+	}
+	info := gw.Info()
+	if wb != nil {
+		wb.ConnectClient(nativeui.NewWSGatewayClient(gw.Origin(), info.LaunchToken))
+	}
+	return info, nil
 }
 
 type nativeRuntimeAdapter struct {
@@ -286,6 +349,9 @@ func (a *AppController) launchNativeAfterSetup() error {
 	if wb != nil && gw != nil {
 		wb.ExitOnboarding()
 		wb.ConnectClient(nativeui.NewWSGatewayClient(gw.Origin(), gw.Info().LaunchToken))
+		if a.piUpdater != nil {
+			a.piUpdater.CheckSilent()
+		}
 	}
 	return nil
 }
@@ -308,6 +374,7 @@ func (a *AppController) createNativeWindow(origin, token string) *nativeui.Workb
 		SaveFile:      a.saveFile,
 		RuntimeSetup:  adapter,
 		Updater:       a.updater,
+		PiUpdater:     a.piUpdater,
 		Notifications: desktopNotifications,
 		OpenExternal: func(raw string) {
 			if validateExternalURL(raw) {
@@ -366,6 +433,12 @@ func (a *AppController) createNativeWindow(origin, token string) *nativeui.Workb
 		a.updateOff()
 	}
 	a.updateOff = a.updater.Watch(wb.SetUpdateInfo)
+	if a.piUpdater != nil {
+		if a.piUpdateOff != nil {
+			a.piUpdateOff()
+		}
+		a.piUpdateOff = a.piUpdater.Watch(wb.SetPiUpdateInfo)
+	}
 	a.installer.SetOnChange(func(snap RuntimeStateSnapshot) {
 		wb.UpdateRuntimeStatus(toNativeRuntimeStatus(snap))
 	})
@@ -391,6 +464,17 @@ func main() {
 	paths, pathErr := resolveRuntimePaths()
 	controller := &AppController{
 		runtimePaths: paths,
+	}
+	controller.piUpdater = newPiUpdater(paths)
+	controller.piUpdater.anyRunning = controller.hasRunningSession
+	controller.piUpdater.restartGateway = controller.restartGatewayForPiUpdate
+	controller.piUpdater.onInstalled = func(version string) {
+		controller.mu.Lock()
+		wb := controller.workbench
+		controller.mu.Unlock()
+		if wb != nil {
+			wb.ShowPiCoreUpdated(version)
+		}
 	}
 	mygo.Use(updaterPlugin())
 	controller.updater = newUpdateTracker(mygo.App.Version())
@@ -457,6 +541,7 @@ func main() {
 			gw := controller.gateway
 			controller.mu.Unlock()
 			wb.ConnectClient(nativeui.NewWSGatewayClient(gw.Origin(), gw.Info().LaunchToken))
+			controller.piUpdater.CheckSilent()
 		}()
 	})
 

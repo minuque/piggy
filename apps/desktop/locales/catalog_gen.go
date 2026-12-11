@@ -10161,3 +10161,555 @@ func ExtEmptyLocal() string {
 func (msgs Messages) ExtEmptyLocal() string {
 	return Catalog.Format(msgs.locale, "extEmptyLocal", nil)
 }
+
+// PiRuntimeGroup says "Pi Core runtime"
+// in the language the app shows.
+func PiRuntimeGroup() string {
+	return i18n.Say(func(l string) string { return In(l).PiRuntimeGroup() })
+}
+
+// PiRuntimeGroup says "Pi Core runtime"
+// in the language of msgs.
+func (msgs Messages) PiRuntimeGroup() string {
+	return Catalog.Format(msgs.locale, "piRuntimeGroup", nil)
+}
+
+// PiCoreTitle says "Pi Core"
+// in the language the app shows.
+func PiCoreTitle() string {
+	return i18n.Say(func(l string) string { return In(l).PiCoreTitle() })
+}
+
+// PiCoreTitle says "Pi Core"
+// in the language of msgs.
+func (msgs Messages) PiCoreTitle() string {
+	return Catalog.Format(msgs.locale, "piCoreTitle", nil)
+}
+
+// PiUpdateNow says "Update to v{version}"
+// in the language the app shows.
+func PiUpdateNow(version string) string {
+	return i18n.Say(func(l string) string { return In(l).PiUpdateNow(version) })
+}
+
+// PiUpdateNow says "Update to v{version}"
+// in the language of msgs.
+func (msgs Messages) PiUpdateNow(version string) string {
+	return Catalog.Format(msgs.locale, "piUpdateNow", map[string]any{"version": version})
+}
+
+// PiUpdateRetry says "Retry update"
+// in the language the app shows.
+func PiUpdateRetry() string {
+	return i18n.Say(func(l string) string { return In(l).PiUpdateRetry() })
+}
+
+// PiUpdateRetry says "Retry update"
+// in the language of msgs.
+func (msgs Messages) PiUpdateRetry() string {
+	return Catalog.Format(msgs.locale, "piUpdateRetry", nil)
+}
+
+// PiRestartToApply says "Restart core to apply"
+// in the language the app shows.
+func PiRestartToApply() string {
+	return i18n.Say(func(l string) string { return In(l).PiRestartToApply() })
+}
+
+// PiRestartToApply says "Restart core to apply"
+// in the language of msgs.
+func (msgs Messages) PiRestartToApply() string {
+	return Catalog.Format(msgs.locale, "piRestartToApply", nil)
+}
+
+// PiChecking says "Checking…"
+// in the language the app shows.
+func PiChecking() string {
+	return i18n.Say(func(l string) string { return In(l).PiChecking() })
+}
+
+// PiChecking says "Checking…"
+// in the language of msgs.
+func (msgs Messages) PiChecking() string {
+	return Catalog.Format(msgs.locale, "piChecking", nil)
+}
+
+// PiUpdating says "Updating…"
+// in the language the app shows.
+func PiUpdating() string {
+	return i18n.Say(func(l string) string { return In(l).PiUpdating() })
+}
+
+// PiUpdating says "Updating…"
+// in the language of msgs.
+func (msgs Messages) PiUpdating() string {
+	return Catalog.Format(msgs.locale, "piUpdating", nil)
+}
+
+// PiStageRunningUpdate says "Running the update command…"
+// in the language the app shows.
+func PiStageRunningUpdate() string {
+	return i18n.Say(func(l string) string { return In(l).PiStageRunningUpdate() })
+}
+
+// PiStageRunningUpdate says "Running the update command…"
+// in the language of msgs.
+func (msgs Messages) PiStageRunningUpdate() string {
+	return Catalog.Format(msgs.locale, "piStageRunningUpdate", nil)
+}
+
+// PiStageVerifying says "Verifying the installed version…"
+// in the language the app shows.
+func PiStageVerifying() string {
+	return i18n.Say(func(l string) string { return In(l).PiStageVerifying() })
+}
+
+// PiStageVerifying says "Verifying the installed version…"
+// in the language of msgs.
+func (msgs Messages) PiStageVerifying() string {
+	return Catalog.Format(msgs.locale, "piStageVerifying", nil)
+}
+
+// PiStageRestartingCore says "Restarting the core…"
+// in the language the app shows.
+func PiStageRestartingCore() string {
+	return i18n.Say(func(l string) string { return In(l).PiStageRestartingCore() })
+}
+
+// PiStageRestartingCore says "Restarting the core…"
+// in the language of msgs.
+func (msgs Messages) PiStageRestartingCore() string {
+	return Catalog.Format(msgs.locale, "piStageRestartingCore", nil)
+}
+
+// PiRestartWarn says "Restarting will interrupt any reply in progress."
+// in the language the app shows.
+func PiRestartWarn() string {
+	return i18n.Say(func(l string) string { return In(l).PiRestartWarn() })
+}
+
+// PiRestartWarn says "Restarting will interrupt any reply in progress."
+// in the language of msgs.
+func (msgs Messages) PiRestartWarn() string {
+	return Catalog.Format(msgs.locale, "piRestartWarn", nil)
+}
+
+// PiOrManualCommand says "Or update manually with this command"
+// in the language the app shows.
+func PiOrManualCommand() string {
+	return i18n.Say(func(l string) string { return In(l).PiOrManualCommand() })
+}
+
+// PiOrManualCommand says "Or update manually with this command"
+// in the language of msgs.
+func (msgs Messages) PiOrManualCommand() string {
+	return Catalog.Format(msgs.locale, "piOrManualCommand", nil)
+}
+
+// PiCommandCopied says "Command copied"
+// in the language the app shows.
+func PiCommandCopied() string {
+	return i18n.Say(func(l string) string { return In(l).PiCommandCopied() })
+}
+
+// PiCommandCopied says "Command copied"
+// in the language of msgs.
+func (msgs Messages) PiCommandCopied() string {
+	return Catalog.Format(msgs.locale, "piCommandCopied", nil)
+}
+
+// PiSourceLabel says "Source: {source}"
+// in the language the app shows.
+func PiSourceLabel(source string) string {
+	return i18n.Say(func(l string) string { return In(l).PiSourceLabel(source) })
+}
+
+// PiSourceLabel says "Source: {source}"
+// in the language of msgs.
+func (msgs Messages) PiSourceLabel(source string) string {
+	return Catalog.Format(msgs.locale, "piSourceLabel", map[string]any{"source": source})
+}
+
+// PiTitleAvailable says "Update available"
+// in the language the app shows.
+func PiTitleAvailable() string {
+	return i18n.Say(func(l string) string { return In(l).PiTitleAvailable() })
+}
+
+// PiTitleAvailable says "Update available"
+// in the language of msgs.
+func (msgs Messages) PiTitleAvailable() string {
+	return Catalog.Format(msgs.locale, "piTitleAvailable", nil)
+}
+
+// PiTitlePending says "Update installed"
+// in the language the app shows.
+func PiTitlePending() string {
+	return i18n.Say(func(l string) string { return In(l).PiTitlePending() })
+}
+
+// PiTitlePending says "Update installed"
+// in the language of msgs.
+func (msgs Messages) PiTitlePending() string {
+	return Catalog.Format(msgs.locale, "piTitlePending", nil)
+}
+
+// PiTitleLatest says "You're up to date"
+// in the language the app shows.
+func PiTitleLatest() string {
+	return i18n.Say(func(l string) string { return In(l).PiTitleLatest() })
+}
+
+// PiTitleLatest says "You're up to date"
+// in the language of msgs.
+func (msgs Messages) PiTitleLatest() string {
+	return Catalog.Format(msgs.locale, "piTitleLatest", nil)
+}
+
+// PiTitleFailed says "Update failed"
+// in the language the app shows.
+func PiTitleFailed() string {
+	return i18n.Say(func(l string) string { return In(l).PiTitleFailed() })
+}
+
+// PiTitleFailed says "Update failed"
+// in the language of msgs.
+func (msgs Messages) PiTitleFailed() string {
+	return Catalog.Format(msgs.locale, "piTitleFailed", nil)
+}
+
+// PiTitleCustom says "Custom Pi Core"
+// in the language the app shows.
+func PiTitleCustom() string {
+	return i18n.Say(func(l string) string { return In(l).PiTitleCustom() })
+}
+
+// PiTitleCustom says "Custom Pi Core"
+// in the language of msgs.
+func (msgs Messages) PiTitleCustom() string {
+	return Catalog.Format(msgs.locale, "piTitleCustom", nil)
+}
+
+// PiTitleChecking says "Checking for updates"
+// in the language the app shows.
+func PiTitleChecking() string {
+	return i18n.Say(func(l string) string { return In(l).PiTitleChecking() })
+}
+
+// PiTitleChecking says "Checking for updates"
+// in the language of msgs.
+func (msgs Messages) PiTitleChecking() string {
+	return Catalog.Format(msgs.locale, "piTitleChecking", nil)
+}
+
+// PiTitleIdle says "Not checked yet"
+// in the language the app shows.
+func PiTitleIdle() string {
+	return i18n.Say(func(l string) string { return In(l).PiTitleIdle() })
+}
+
+// PiTitleIdle says "Not checked yet"
+// in the language of msgs.
+func (msgs Messages) PiTitleIdle() string {
+	return Catalog.Format(msgs.locale, "piTitleIdle", nil)
+}
+
+// PiSubAvailable says "Install the update now, or run the command below in a terminal."
+// in the language the app shows.
+func PiSubAvailable() string {
+	return i18n.Say(func(l string) string { return In(l).PiSubAvailable() })
+}
+
+// PiSubAvailable says "Install the update now, or run the command below in a terminal."
+// in the language of msgs.
+func (msgs Messages) PiSubAvailable() string {
+	return Catalog.Format(msgs.locale, "piSubAvailable", nil)
+}
+
+// PiSubPending says "The update is installed and verified. Restart the core to switch to it."
+// in the language the app shows.
+func PiSubPending() string {
+	return i18n.Say(func(l string) string { return In(l).PiSubPending() })
+}
+
+// PiSubPending says "The update is installed and verified. Restart the core to switch to it."
+// in the language of msgs.
+func (msgs Messages) PiSubPending() string {
+	return Catalog.Format(msgs.locale, "piSubPending", nil)
+}
+
+// PiSubLatest says "The running Pi Core matches the latest upstream release."
+// in the language the app shows.
+func PiSubLatest() string {
+	return i18n.Say(func(l string) string { return In(l).PiSubLatest() })
+}
+
+// PiSubLatest says "The running Pi Core matches the latest upstream release."
+// in the language of msgs.
+func (msgs Messages) PiSubLatest() string {
+	return Catalog.Format(msgs.locale, "piSubLatest", nil)
+}
+
+// PiSubFailed says "Automatic update didn't finish. Retry, or run the command below yourself."
+// in the language the app shows.
+func PiSubFailed() string {
+	return i18n.Say(func(l string) string { return In(l).PiSubFailed() })
+}
+
+// PiSubFailed says "Automatic update didn't finish. Retry, or run the command below yourself."
+// in the language of msgs.
+func (msgs Messages) PiSubFailed() string {
+	return Catalog.Format(msgs.locale, "piSubFailed", nil)
+}
+
+// PiSubCustomEnv says "Loaded via the PIGGY_PI_ROOT environment variable. Automatic updates are skipped."
+// in the language the app shows.
+func PiSubCustomEnv() string {
+	return i18n.Say(func(l string) string { return In(l).PiSubCustomEnv() })
+}
+
+// PiSubCustomEnv says "Loaded via the PIGGY_PI_ROOT environment variable. Automatic updates are skipped."
+// in the language of msgs.
+func (msgs Messages) PiSubCustomEnv() string {
+	return Catalog.Format(msgs.locale, "piSubCustomEnv", nil)
+}
+
+// PiSubCustomWorkspace says "Loaded from this workspace. Automatic updates are skipped."
+// in the language the app shows.
+func PiSubCustomWorkspace() string {
+	return i18n.Say(func(l string) string { return In(l).PiSubCustomWorkspace() })
+}
+
+// PiSubCustomWorkspace says "Loaded from this workspace. Automatic updates are skipped."
+// in the language of msgs.
+func (msgs Messages) PiSubCustomWorkspace() string {
+	return Catalog.Format(msgs.locale, "piSubCustomWorkspace", nil)
+}
+
+// PiSubIdle says "Run a check to compare against the latest upstream release."
+// in the language the app shows.
+func PiSubIdle() string {
+	return i18n.Say(func(l string) string { return In(l).PiSubIdle() })
+}
+
+// PiSubIdle says "Run a check to compare against the latest upstream release."
+// in the language of msgs.
+func (msgs Messages) PiSubIdle() string {
+	return Catalog.Format(msgs.locale, "piSubIdle", nil)
+}
+
+// PiSubChecking says "Comparing against the latest upstream release…"
+// in the language the app shows.
+func PiSubChecking() string {
+	return i18n.Say(func(l string) string { return In(l).PiSubChecking() })
+}
+
+// PiSubChecking says "Comparing against the latest upstream release…"
+// in the language of msgs.
+func (msgs Messages) PiSubChecking() string {
+	return Catalog.Format(msgs.locale, "piSubChecking", nil)
+}
+
+// PiSubUpdating says "Installing the update…"
+// in the language the app shows.
+func PiSubUpdating() string {
+	return i18n.Say(func(l string) string { return In(l).PiSubUpdating() })
+}
+
+// PiSubUpdating says "Installing the update…"
+// in the language of msgs.
+func (msgs Messages) PiSubUpdating() string {
+	return Catalog.Format(msgs.locale, "piSubUpdating", nil)
+}
+
+// PiRowCustom says "Managed outside piggy · v{version}"
+// in the language the app shows.
+func PiRowCustom(version string) string {
+	return i18n.Say(func(l string) string { return In(l).PiRowCustom(version) })
+}
+
+// PiRowCustom says "Managed outside piggy · v{version}"
+// in the language of msgs.
+func (msgs Messages) PiRowCustom(version string) string {
+	return Catalog.Format(msgs.locale, "piRowCustom", map[string]any{"version": version})
+}
+
+// PiRowAvailable says "Running v{current} · v{latest} available"
+// in the language the app shows.
+func PiRowAvailable(current string, latest string) string {
+	return i18n.Say(func(l string) string { return In(l).PiRowAvailable(current, latest) })
+}
+
+// PiRowAvailable says "Running v{current} · v{latest} available"
+// in the language of msgs.
+func (msgs Messages) PiRowAvailable(current string, latest string) string {
+	return Catalog.Format(msgs.locale, "piRowAvailable", map[string]any{"current": current, "latest": latest})
+}
+
+// PiRowLatest says "Running v{current} · up to date"
+// in the language the app shows.
+func PiRowLatest(current string) string {
+	return i18n.Say(func(l string) string { return In(l).PiRowLatest(current) })
+}
+
+// PiRowLatest says "Running v{current} · up to date"
+// in the language of msgs.
+func (msgs Messages) PiRowLatest(current string) string {
+	return Catalog.Format(msgs.locale, "piRowLatest", map[string]any{"current": current})
+}
+
+// PiRowUpdating says "Updating to v{latest}…"
+// in the language the app shows.
+func PiRowUpdating(latest string) string {
+	return i18n.Say(func(l string) string { return In(l).PiRowUpdating(latest) })
+}
+
+// PiRowUpdating says "Updating to v{latest}…"
+// in the language of msgs.
+func (msgs Messages) PiRowUpdating(latest string) string {
+	return Catalog.Format(msgs.locale, "piRowUpdating", map[string]any{"latest": latest})
+}
+
+// PiRowPending says "v{latest} installed · restart pending"
+// in the language the app shows.
+func PiRowPending(latest string) string {
+	return i18n.Say(func(l string) string { return In(l).PiRowPending(latest) })
+}
+
+// PiRowPending says "v{latest} installed · restart pending"
+// in the language of msgs.
+func (msgs Messages) PiRowPending(latest string) string {
+	return Catalog.Format(msgs.locale, "piRowPending", map[string]any{"latest": latest})
+}
+
+// PiRowFailed says "Running v{current} · last update failed"
+// in the language the app shows.
+func PiRowFailed(current string) string {
+	return i18n.Say(func(l string) string { return In(l).PiRowFailed(current) })
+}
+
+// PiRowFailed says "Running v{current} · last update failed"
+// in the language of msgs.
+func (msgs Messages) PiRowFailed(current string) string {
+	return Catalog.Format(msgs.locale, "piRowFailed", map[string]any{"current": current})
+}
+
+// PiRowChecking says "Running v{current} · checking…"
+// in the language the app shows.
+func PiRowChecking(current string) string {
+	return i18n.Say(func(l string) string { return In(l).PiRowChecking(current) })
+}
+
+// PiRowChecking says "Running v{current} · checking…"
+// in the language of msgs.
+func (msgs Messages) PiRowChecking(current string) string {
+	return Catalog.Format(msgs.locale, "piRowChecking", map[string]any{"current": current})
+}
+
+// PiReadyDelta says "v{version} ready"
+// in the language the app shows.
+func PiReadyDelta(version string) string {
+	return i18n.Say(func(l string) string { return In(l).PiReadyDelta(version) })
+}
+
+// PiReadyDelta says "v{version} ready"
+// in the language of msgs.
+func (msgs Messages) PiReadyDelta(version string) string {
+	return Catalog.Format(msgs.locale, "piReadyDelta", map[string]any{"version": version})
+}
+
+// PiCustomManaged says "Managed externally — update manually"
+// in the language the app shows.
+func PiCustomManaged() string {
+	return i18n.Say(func(l string) string { return In(l).PiCustomManaged() })
+}
+
+// PiCustomManaged says "Managed externally — update manually"
+// in the language of msgs.
+func (msgs Messages) PiCustomManaged() string {
+	return Catalog.Format(msgs.locale, "piCustomManaged", nil)
+}
+
+// PiCoreUpdated says "Pi Core updated to v{version}"
+// in the language the app shows.
+func PiCoreUpdated(version string) string {
+	return i18n.Say(func(l string) string { return In(l).PiCoreUpdated(version) })
+}
+
+// PiCoreUpdated says "Pi Core updated to v{version}"
+// in the language of msgs.
+func (msgs Messages) PiCoreUpdated(version string) string {
+	return Catalog.Format(msgs.locale, "piCoreUpdated", map[string]any{"version": version})
+}
+
+// PiUpdateUnsupportedSource says "Automatic updates are unavailable for Pi source {source}"
+// in the language the app shows.
+func PiUpdateUnsupportedSource(source string) string {
+	return i18n.Say(func(l string) string { return In(l).PiUpdateUnsupportedSource(source) })
+}
+
+// PiUpdateUnsupportedSource says "Automatic updates are unavailable for Pi source {source}"
+// in the language of msgs.
+func (msgs Messages) PiUpdateUnsupportedSource(source string) string {
+	return Catalog.Format(msgs.locale, "piUpdateUnsupportedSource", map[string]any{"source": source})
+}
+
+// PiUpdateCommandMissing says "Could not locate the Pi update command for this installation"
+// in the language the app shows.
+func PiUpdateCommandMissing() string {
+	return i18n.Say(func(l string) string { return In(l).PiUpdateCommandMissing() })
+}
+
+// PiUpdateCommandMissing says "Could not locate the Pi update command for this installation"
+// in the language of msgs.
+func (msgs Messages) PiUpdateCommandMissing() string {
+	return Catalog.Format(msgs.locale, "piUpdateCommandMissing", nil)
+}
+
+// PiUpdateCommandFailed says "Update command failed: {error}"
+// in the language the app shows.
+func PiUpdateCommandFailed(error string) string {
+	return i18n.Say(func(l string) string { return In(l).PiUpdateCommandFailed(error) })
+}
+
+// PiUpdateCommandFailed says "Update command failed: {error}"
+// in the language of msgs.
+func (msgs Messages) PiUpdateCommandFailed(error string) string {
+	return Catalog.Format(msgs.locale, "piUpdateCommandFailed", map[string]any{"error": error})
+}
+
+// PiVerifyFailed says "Post-update verification failed: {error}"
+// in the language the app shows.
+func PiVerifyFailed(error string) string {
+	return i18n.Say(func(l string) string { return In(l).PiVerifyFailed(error) })
+}
+
+// PiVerifyFailed says "Post-update verification failed: {error}"
+// in the language of msgs.
+func (msgs Messages) PiVerifyFailed(error string) string {
+	return Catalog.Format(msgs.locale, "piVerifyFailed", map[string]any{"error": error})
+}
+
+// PiRestartFailed says "Core restart failed: {error}"
+// in the language the app shows.
+func PiRestartFailed(error string) string {
+	return i18n.Say(func(l string) string { return In(l).PiRestartFailed(error) })
+}
+
+// PiRestartFailed says "Core restart failed: {error}"
+// in the language of msgs.
+func (msgs Messages) PiRestartFailed(error string) string {
+	return Catalog.Format(msgs.locale, "piRestartFailed", map[string]any{"error": error})
+}
+
+// PiCheckFailed says "Version check failed: {error}"
+// in the language the app shows.
+func PiCheckFailed(error string) string {
+	return i18n.Say(func(l string) string { return In(l).PiCheckFailed(error) })
+}
+
+// PiCheckFailed says "Version check failed: {error}"
+// in the language of msgs.
+func (msgs Messages) PiCheckFailed(error string) string {
+	return Catalog.Format(msgs.locale, "piCheckFailed", map[string]any{"error": error})
+}

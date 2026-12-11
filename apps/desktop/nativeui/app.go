@@ -35,6 +35,7 @@ type WorkbenchOptions struct {
 	WindowControls bool
 	RuntimeSetup   RuntimeSetupPort
 	Updater        UpdaterPort
+	PiUpdater      PiUpdaterPort
 	Notifications  bool
 }
 
@@ -54,6 +55,8 @@ type Workbench struct {
 	runtimeSetup      RuntimeSetupPort
 	updater           UpdaterPort
 	updateInfo        *ui.Signal[AppUpdateInfo]
+	piUpdater         PiUpdaterPort
+	piUpdateInfo      *ui.Signal[PiUpdateInfo]
 	updateToastSynced bool
 	changelogOpen     *ui.Signal[bool]
 	changelogVersion  *ui.Signal[string]
@@ -99,6 +102,8 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 		runtimeSetup:     opts.RuntimeSetup,
 		updater:          opts.Updater,
 		updateInfo:       ui.NewSignal(initialUpdateInfo(opts.Updater)),
+		piUpdater:        opts.PiUpdater,
+		piUpdateInfo:     ui.NewSignal(initialPiUpdateInfo(opts.PiUpdater)),
 		changelogOpen:    ui.NewSignal(false),
 		changelogVersion: ui.NewSignal(""),
 		ownControls:      opts.WindowControls,

@@ -180,13 +180,20 @@ func (h *Hub) BindClientEvents() {
 	if h.Client == nil {
 		return
 	}
-	h.Client.OnEvent(func(ev gateway.ServerEvent) {
+	client := h.Client
+	client.OnEvent(func(ev gateway.ServerEvent) {
 		h.RunUI(func() {
+			if h.Client != client {
+				return
+			}
 			h.HandleServerEvent(ev)
 		})
 	})
-	h.Client.OnDisconnect(func(err error) {
+	client.OnDisconnect(func(err error) {
 		h.RunUI(func() {
+			if h.Client != client {
+				return
+			}
 			h.Connected = false
 			h.WatchedSessionID = ""
 			for _, b := range h.Buckets {
@@ -202,7 +209,13 @@ func (h *Hub) BindClientEvents() {
 }
 
 func (h *Hub) AttachClient(client gateway.GatewayClient) {
+	old := h.Client
 	h.Client = client
+	if old != nil && old != client {
+		old.OnEvent(nil)
+		old.OnDisconnect(nil)
+		_ = old.Close()
+	}
 	if h.Client != nil {
 		h.BindClientEvents()
 	}

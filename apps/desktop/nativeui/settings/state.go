@@ -39,6 +39,7 @@ type State struct {
 	ScopeSearch          *ui.Signal[string]
 	IconPopOpen          *ui.Signal[bool]
 	IconPopTab           *ui.Signal[int]
+	PiPopOpen            *ui.Signal[bool]
 	PendingDeleteProject *ui.Signal[string]
 	DeleteConfirmOpen    *ui.Signal[bool]
 	Loading              *ui.Signal[bool]
@@ -81,6 +82,7 @@ func NewState(prefs gateway.UserPreferences) *State {
 		ScopeSearch:          ui.NewSignal(""),
 		IconPopOpen:          ui.NewSignal(false),
 		IconPopTab:           ui.NewSignal(0),
+		PiPopOpen:            ui.NewSignal(false),
 		PendingDeleteProject: ui.NewSignal(""),
 		DeleteConfirmOpen:    ui.NewSignal(false),
 		Loading:              ui.NewSignal(false),
@@ -253,6 +255,7 @@ func (s *State) loadTab(hub *session.Hub, tab int, quiet bool) {
 	s.Tab.Set(tab)
 	s.ScopeMenuOpen.Set(false)
 	s.IconPopOpen.Set(false)
+	s.PiPopOpen.Set(false)
 	if s.ProvidersUI != nil {
 		s.ProvidersUI.DefaultMenuOpen.Set(false)
 	}

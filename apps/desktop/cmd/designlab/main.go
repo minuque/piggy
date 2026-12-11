@@ -55,6 +55,16 @@ var scenarios = []scenario{
 		start: startFull,
 	},
 	{
+		key:   "pi-core-update",
+		title: "完整工作台 · Pi Core 更新",
+		desc:  "设置页核心标签顶行显示 Pi Core 版本与状态徽章，点开浮层可模拟更新中、待重启生效与完成。",
+		setup: func(wb *nativeui.Workbench, opts *nativeui.WorkbenchOptions) {
+			withClient(fullWorld)(wb, opts)
+			opts.PiUpdater = newLabPiUpdater()
+		},
+		start: startFull,
+	},
+	{
 		key:   "empty",
 		title: "空工作区",
 		desc:  "已连接但没有任何会话。",
@@ -194,6 +204,9 @@ func openScenario(sc scenario) {
 		Content:              ui.View(wb.View),
 	})
 	wb.AttachWindow(win)
+	if fu, ok := opts.PiUpdater.(*labPiUpdater); ok {
+		fu.bind(wb)
+	}
 	if rt != nil {
 		rt.bind(wb)
 		wb.ShowOnboarding(rt.Snapshot())
@@ -219,6 +232,118 @@ func (u *labUpdater) SetAuto(auto bool) {
 }
 
 func (u *labUpdater) Check() {}
+
+type labPiUpdater struct {
+	mu      sync.Mutex
+	info    nativeui.PiUpdateInfo
+	watcher func(nativeui.PiUpdateInfo)
+}
+
+func newLabPiUpdater() *labPiUpdater {
+	return &labPiUpdater{info: nativeui.PiUpdateInfo{
+		CurrentVersion: "1.7.0",
+		LatestVersion:  "1.8.0",
+		Source:         "managed",
+		Root:           "~/.pi/agent/install/releases/1.7.0/node_modules/@earendil-works/pi-coding-agent",
+		NodeVersion:    "v24.22.1",
+		Status:         "available",
+		Checked:        true,
+	}}
+}
+
+func (u *labPiUpdater) bind(wb *nativeui.Workbench) {
+	u.mu.Lock()
+	u.watcher = wb.SetPiUpdateInfo
+	info := u.info
+	watcher := u.watcher
+	u.mu.Unlock()
+	watcher(info)
+}
+
+func (u *labPiUpdater) emit() {
+	u.mu.Lock()
+	info := u.info
+	watcher := u.watcher
+	u.mu.Unlock()
+	if watcher != nil {
+		watcher(info)
+	}
+}
+
+func (u *labPiUpdater) State() nativeui.PiUpdateInfo {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	return u.info
+}
+
+func (u *labPiUpdater) Watch(onChange func(nativeui.PiUpdateInfo)) func() {
+	u.mu.Lock()
+	u.watcher = onChange
+	info := u.info
+	u.mu.Unlock()
+	onChange(info)
+	return func() {}
+}
+
+func (u *labPiUpdater) Check() {
+	go func() {
+		u.mu.Lock()
+		u.info.Status = "checking"
+		u.info.Stage = ""
+		u.mu.Unlock()
+		u.emit()
+		time.Sleep(600 * time.Millisecond)
+		u.mu.Lock()
+		u.info.Checked = true
+		if u.info.LatestVersion > u.info.CurrentVersion {
+			u.info.Status = "available"
+		} else {
+			u.info.Status = "latest"
+		}
+		u.mu.Unlock()
+		u.emit()
+	}()
+}
+
+func (u *labPiUpdater) CheckSilent() { u.Check() }
+
+func (u *labPiUpdater) Update() {
+	go func() {
+		u.mu.Lock()
+		u.info.Status = "updating"
+		u.info.Stage = "updating"
+		u.mu.Unlock()
+		u.emit()
+		time.Sleep(900 * time.Millisecond)
+		u.mu.Lock()
+		u.info.Stage = "verifying"
+		u.mu.Unlock()
+		u.emit()
+		time.Sleep(700 * time.Millisecond)
+		u.mu.Lock()
+		u.info.Status = "pending-restart"
+		u.info.Stage = ""
+		u.mu.Unlock()
+		u.emit()
+	}()
+}
+
+func (u *labPiUpdater) Restart() {
+	go func() {
+		u.mu.Lock()
+		u.info.Status = "updating"
+		u.info.Stage = "restarting"
+		u.mu.Unlock()
+		u.emit()
+		time.Sleep(800 * time.Millisecond)
+		u.mu.Lock()
+		u.info.CurrentVersion = u.info.LatestVersion
+		u.info.Status = "latest"
+		u.info.Stage = ""
+		u.mu.Unlock()
+		u.emit()
+	}()
+}
 
 type labRuntime struct {
 	mu     sync.Mutex

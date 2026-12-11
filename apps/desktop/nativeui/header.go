@@ -145,6 +145,8 @@ func (w *Workbench) settingsActions() settings.Actions {
 	return settings.Actions{
 		Updater:              w.updater,
 		Update:               w.updateInfo,
+		PiUpdater:            w.piUpdater,
+		PiUpdate:             w.piUpdateInfo,
 		Keybindings:          w.keybindingsSig,
 		ShowMetrics:          w.showMetrics,
 		OpenExternal:         w.openExternal,
