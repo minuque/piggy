@@ -3,9 +3,11 @@ package workspace
 import (
 	"context"
 	"path"
+	"slices"
 	"strings"
 	"time"
 
+	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 )
@@ -60,6 +62,9 @@ func (s *State) OpenFile(hub *session.Hub, relPath string, line int) {
 	}
 	s.ActiveTab.Set(TabFiles)
 	s.Open.Set(true)
+	if open := s.OpenFiles.Peek(); !slices.Contains(open, relPath) {
+		s.OpenFiles.Set(append(slices.Clone(open), relPath))
+	}
 	s.selectFile(relPath)
 	s.FileHighlightLine.Set(line)
 	s.FileMdSource.Set(line > 0)
@@ -101,6 +106,34 @@ func (s *State) OpenFile(hub *session.Hub, relPath string, line int) {
 			s.FileContent.Set(resp)
 		})
 	}()
+}
+
+func (s *State) SelectFileTab(hub *session.Hub, relPath string) {
+	if relPath != s.FileSelectedPath.Peek() {
+		s.OpenFile(hub, relPath, 0)
+	}
+}
+
+func (s *State) MoveFileTab(from, to int) {
+	s.OpenFiles.Set(ui.MoveItems(s.OpenFiles.Peek(), []int{from}, to))
+}
+
+func (s *State) CloseFileTab(hub *session.Hub, relPath string) {
+	open := s.OpenFiles.Peek()
+	i := slices.Index(open, relPath)
+	if i < 0 {
+		return
+	}
+	rest := slices.Delete(slices.Clone(open), i, i+1)
+	s.OpenFiles.Set(rest)
+	if relPath != s.FileSelectedPath.Peek() {
+		return
+	}
+	if len(rest) == 0 {
+		s.CloseOpenFile()
+		return
+	}
+	s.OpenFile(hub, rest[min(i, len(rest)-1)], 0)
 }
 
 func (s *State) CloseOpenFile() {

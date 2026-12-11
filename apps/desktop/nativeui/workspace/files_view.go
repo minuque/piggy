@@ -347,21 +347,21 @@ func viewFileReaderHead(ts *theme.ThemeState, st *State, hub *session.Hub, actio
 		style.BorderWidth(0, 0, 1, 0),
 		style.NoShrink(true),
 	).Children(func() {
-		ui.Dynamic(func() {
-			relPath := st.FileSelectedPath.Get()
-			if relPath == "" {
-				ui.Box().Style(style.Grow(1))
-				return
-			}
-			ui.Row().Style(style.Grow(1), style.MinWidth(0), style.Gap(6), style.Align(style.Center)).Children(func() {
-				theme.FileIcon(relPath, false, ts.FontPx(14))
-				ui.Text(relPath).Style(
-					style.Font(ts.MonoFont),
-					style.FontSize(ts.FontPx(12)),
-					style.TextColor(style.Palette.Text),
-					style.MaxLines(1),
-					style.MinWidth(0),
-				)
+		ui.Row().Style(style.Grow(1), style.MinWidth(0), style.Overflow(style.ScrollX)).Children(func() {
+			theme.PanelTabs(theme.PanelTabsSpec[string]{
+				Key:      "ws-file-tab",
+				Label:    locales.WorkspaceFiles(),
+				Items:    st.OpenFiles.Get,
+				ID:       func(p string) string { return p },
+				Title:    func(p string) string { return p },
+				Active:   st.FileSelectedPath.Get,
+				OnSelect: func(p string) { st.SelectFileTab(hub, p) },
+				OnClose:  func(p string) { st.CloseFileTab(hub, p) },
+				OnMove:   st.MoveFileTab,
+				Content: func(p string, active bool) {
+					theme.FileIcon(p, false, ts.FontPx(13))
+					theme.PanelTabTitle(path.Base(p), active, 160, style.Font(ts.MonoFont))
+				},
 			})
 		})
 		ui.Toolbar(func() {
@@ -397,11 +397,6 @@ func viewFileReaderHead(ts *theme.ThemeState, st *State, hub *session.Hub, actio
 				}
 			})
 			viewFilesRefresh(st, hub)
-			ui.Show(func() bool { return st.FileSelectedPath.Get() != "" }, func() {
-				theme.IconButton("x", locales.CommonClose()).Key("ws-close-file").OnClick(func() {
-					st.CloseOpenFile()
-				})
-			})
 		}).Label(locales.WorkspaceFiles()).Style(style.Gap(2), style.Padding(0), style.NoShrink(true))
 	})
 }

@@ -89,6 +89,7 @@ type State struct {
 	FileTreeRev       *ui.Signal[uint64]
 	FileTreeExpanded  *ui.Signal[*ui.Set[string]]
 	FileSelectedPath  *ui.Signal[string]
+	OpenFiles         *ui.Signal[[]string]
 	FileTreeChosen    *ui.Signal[string]
 	FileContent       *ui.Signal[*gateway.FileTextResponse]
 	FileLoading       *ui.Signal[bool]
@@ -189,6 +190,7 @@ func NewState() *State {
 		FileTreeRev:       ui.NewSignal(uint64(0)),
 		FileTreeExpanded:  ui.NewSignalFunc(ui.NewSet[string](), nil),
 		FileSelectedPath:  ui.NewSignal(""),
+		OpenFiles:         ui.NewSignalFunc[[]string](nil, nil),
 		FileTreeChosen:    ui.NewSignal(""),
 		FileContent:       ui.NewSignalFunc((*gateway.FileTextResponse)(nil), nil),
 		FileLoading:       ui.NewSignal(false),
@@ -223,6 +225,7 @@ func (s *State) SyncWorkspace(hub *session.Hub, cwd string) {
 	s.GitExpanded.Set(ui.NewSet[string]())
 	s.GitTreeExpanded.Set(ui.NewSet[string]())
 	s.selectFile("")
+	s.OpenFiles.Set(nil)
 	s.FileContent.Set(nil)
 	s.FileError.Set("")
 	s.FileHighlightLine.Set(0)

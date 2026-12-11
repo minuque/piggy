@@ -90,6 +90,15 @@ export async function runWorkspaceScenario(binPath) {
         await app.clickLastText("L4")
         await app.waitForText("src/app.go")
 
+        const readmeTab = "ws-file-tab:README.md"
+        const appTab = "ws-file-tab:src/app.go"
+        await waitForFileTabs(app, [readmeTab, appTab])
+        await app.dragKey(appTab, readmeTab)
+        await waitForFileTabs(app, [appTab, readmeTab])
+        await app.focusKey(readmeTab)
+        await app.key("Delete")
+        await waitForFileTabs(app, [appTab])
+
         await app.pressKey("view-chat")
         await app.waitForNoKey("workspace-panel")
       },
@@ -99,4 +108,15 @@ export async function runWorkspaceScenario(binPath) {
     await gw.stop()
     await sandbox.cleanup()
   }
+}
+
+async function waitForFileTabs(app, keys) {
+  const deadline = performance.now() + 10_000
+  let last = []
+  while (performance.now() < deadline) {
+    last = (await app.keysWithPrefix("ws-file-tab:")).map((n) => n.key)
+    if (last.join() === keys.join()) return
+    await new Promise((r) => setTimeout(r, 80))
+  }
+  throw new Error(`file tabs ${JSON.stringify(last)}, want ${JSON.stringify(keys)}`)
 }

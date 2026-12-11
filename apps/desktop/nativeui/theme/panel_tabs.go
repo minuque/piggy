@@ -50,7 +50,7 @@ func PanelTabs[T any](sp PanelTabsSpec[T]) {
 				if active {
 					bg = SelectedBg
 				}
-				tab := tabs.Tab().Key(sp.Key+":"+id).Label(sp.Title(item)).Style(
+				tab := tabs.Tab().Key(sp.Key+":"+id).Label(sp.Title(item)).Tooltip(sp.Title(item)).Style(
 					s.Height(24),
 					s.Padding(0, 6, 0, 8),
 					s.Radius(6),
