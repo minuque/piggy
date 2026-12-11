@@ -94,6 +94,18 @@ export async function runTerminalScenario(binPath) {
 
         await app.pressKey("view-terminal")
         await app.waitForKey("terminal-panel", 10_000)
+
+        const before = (await app.keysWithPrefix("term-tab:")).map((n) => n.key)
+        await app.pressKey("term-new")
+        const extra = (await waitForTabs(app, before.length + 1))
+          .map((n) => n.key)
+          .find((k) => !before.includes(k))
+        await app.dragKey(extra, before[0])
+        await waitForTabOrder(app, [extra, ...before])
+        await app.focusKey(extra)
+        await app.key("Delete")
+        await waitForTabOrder(app, before)
+
         await app.pressKey("term-cite")
         await app.waitForNoKey("terminal-panel")
         await app.waitForText("e2e-runner", 10_000)
@@ -104,4 +116,26 @@ export async function runTerminalScenario(binPath) {
     await gw.stop()
     await sandbox.cleanup()
   }
+}
+
+async function waitForTabs(app, count) {
+  const deadline = performance.now() + 10_000
+  while (performance.now() < deadline) {
+    const tabs = await app.keysWithPrefix("term-tab:")
+    if (tabs.length === count) return tabs
+    await new Promise((r) => setTimeout(r, 80))
+  }
+  const keys = (await app.getNodes()).map((n) => n.key).filter((k) => k?.includes("term"))
+  throw new Error(`timeout waiting for ${count} terminal tabs; keys: ${JSON.stringify(keys)}`)
+}
+
+async function waitForTabOrder(app, keys) {
+  const deadline = performance.now() + 10_000
+  let last = []
+  while (performance.now() < deadline) {
+    last = (await app.keysWithPrefix("term-tab:")).map((n) => n.key)
+    if (last.join() === keys.join()) return
+    await new Promise((r) => setTimeout(r, 80))
+  }
+  throw new Error(`terminal tab order ${JSON.stringify(last)}, want ${JSON.stringify(keys)}`)
 }

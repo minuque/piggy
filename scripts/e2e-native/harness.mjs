@@ -294,6 +294,35 @@ export function createDriver(call, windowId) {
     await call("input", { window: windowId, events: [{ type: "key", key: keySpec }] })
   }
 
+  const keysWithPrefix = async (prefix) => {
+    const nodes = await getNodes()
+    return nodes
+      .filter((n) => n.key?.startsWith(prefix))
+      .sort((a, b) => a.bounds.x - b.bounds.x || a.bounds.y - b.bounds.y)
+  }
+
+  const dragKey = async (fromKey, toKey) => {
+    const from = await waitForKey(fromKey)
+    const to = await waitForKey(toKey)
+    const x0 = from.bounds.x + from.bounds.width / 2
+    const y0 = from.bounds.y + from.bounds.height / 2
+    const x1 = to.bounds.x + 3
+    const y1 = to.bounds.y + to.bounds.height / 2
+    const steps = Array.from({ length: 8 }, (_, i) => ({
+      type: "pointerMove",
+      x: x0 + ((x1 - x0) * (i + 1)) / 8,
+      y: y0 + ((y1 - y0) * (i + 1)) / 8,
+    }))
+    await call("input", {
+      window: windowId,
+      events: [
+        { type: "pointerDown", x: x0, y: y0 },
+        ...steps,
+        { type: "pointerUp", x: x1, y: y1 },
+      ],
+    })
+  }
+
   const idle = async (timeout = 1000) => {
     await call("idle", { window: windowId, timeout })
   }
@@ -322,6 +351,8 @@ export function createDriver(call, windowId) {
     hoverText,
     focusText,
     focusKey,
+    keysWithPrefix,
+    dragKey,
     type,
     key,
     idle,

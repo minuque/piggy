@@ -363,6 +363,13 @@ func (s *State) SelectTab(sessionID, id string) {
 	s.Rev.Update(func(v uint64) uint64 { return v + 1 })
 }
 
+func (s *State) MoveTab(sessionID string, from, to int) {
+	s.mu.Lock()
+	s.panes[sessionID] = ui.MoveItems(s.panes[sessionID], []int{from}, to)
+	s.mu.Unlock()
+	s.Rev.Update(func(v uint64) uint64 { return v + 1 })
+}
+
 func (s *State) CloseTab(sessionID, id string) bool {
 	s.mu.Lock()
 	list := s.panes[sessionID]

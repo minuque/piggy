@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 )
 
@@ -222,6 +223,13 @@ func (s *State) SelectTab(sessionID, id string) {
 	s.ActiveTabID.Set(id)
 	s.AddressDraft.Set(displayAddress(chosen.URL))
 	s.Picking.Set(false)
+	s.Rev.Update(func(v uint64) uint64 { return v + 1 })
+}
+
+func (s *State) MoveTab(sessionID string, from, to int) {
+	s.mu.Lock()
+	s.tabs[sessionID] = ui.MoveItems(s.tabs[sessionID], []int{from}, to)
+	s.mu.Unlock()
 	s.Rev.Update(func(v uint64) uint64 { return v + 1 })
 }
 

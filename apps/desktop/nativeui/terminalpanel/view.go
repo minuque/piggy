@@ -36,14 +36,17 @@ func viewTabBar(ts *theme.ThemeState, st *State, sessionID, cwd func() string) {
 		s.BorderColor(s.Palette.Border),
 		s.BorderWidth(0, 0, 1, 0),
 	).Children(func() {
-		ui.Dynamic(func() {
-			panes := st.ActivePanes()
-			activeID := st.ActivePaneID.Get()
-			for _, p := range panes {
-				pane := p
-				isActive := pane.ID == activeID
-				viewTabItem(ts, st, pane, isActive)
-			}
+		theme.PanelTabs(theme.PanelTabsSpec[*Pane]{
+			Key:      "term-tab",
+			Label:    locales.TerminalToggle(),
+			Items:    st.ActivePanes,
+			ID:       func(p *Pane) string { return p.ID },
+			Title:    func(p *Pane) string { return p.Title },
+			Active:   st.ActivePaneID.Get,
+			OnSelect: func(p *Pane) { st.SelectTab(p.SessionID, p.ID) },
+			OnClose:  func(p *Pane) { st.CloseTab(p.SessionID, p.ID) },
+			OnMove:   func(from, to int) { st.MoveTab(st.ActiveSession.Peek(), from, to) },
+			Content:  func(p *Pane, active bool) { viewTabContent(ts, p, active) },
 		})
 
 		addBtn := theme.SmallIconButton("plus", locales.TerminalNew()).Key("term-new").OnClick(func() {
@@ -111,70 +114,20 @@ func viewTabBar(ts *theme.ThemeState, st *State, sessionID, cwd func() string) {
 	})
 }
 
-func viewTabItem(ts *theme.ThemeState, st *State, pane *Pane, active bool) {
-	row := ui.Row().Key("term-tab:"+pane.ID).Style(
-		s.Height(24),
-		s.Padding(0, 6, 0, 8),
-		s.Radius(6),
-		s.Gap(5),
-		s.Align(s.Center),
-		s.Cursor(s.CursorPointer),
-		s.Background(func() s.Color {
-			if active {
-				return theme.SelectedBg
-			}
-			return s.Transparent
-		}),
-		s.Hover(s.Background(theme.HoverBg)),
-	).OnClick(func() {
-		st.SelectTab(pane.SessionID, pane.ID)
-	})
-	row.Children(func() {
-		dotCol := theme.Cyan
-		if pane.Status == "exited" {
-			if pane.ExitCode != nil && *pane.ExitCode != 0 {
-				dotCol = theme.DangerSolid
-			} else {
-				dotCol = s.Palette.TextMuted
-			}
+func viewTabContent(ts *theme.ThemeState, pane *Pane, active bool) {
+	dotCol := theme.Cyan
+	if pane.Status == "exited" {
+		if pane.ExitCode != nil && *pane.ExitCode != 0 {
+			dotCol = theme.DangerSolid
+		} else {
+			dotCol = s.Palette.TextMuted
 		}
-		ui.Box().Style(s.Width(6), s.Height(6), s.Radius(999), s.Background(dotCol), s.NoShrink(true))
-		if pane.ByAgent {
-			theme.StaticIcon("sparkles", 11, s.Palette.Accent)
-		}
-		ui.Text(pane.Title).Style(
-			s.Font(ts.MonoFont),
-			s.FontSize(12),
-			s.FontWeight(func() s.Weight {
-				if active {
-					return s.Medium
-				}
-				return s.Regular
-			}),
-			s.TextColor(func() s.Color {
-				if active {
-					return s.Palette.Text
-				}
-				return s.Palette.TextMuted
-			}),
-			s.MaxLines(1),
-			s.MaxWidth(150),
-		)
-		closeBtn := ui.ButtonBase().Key("term-tab-close:"+pane.ID).Label(locales.CommonClose()).Style(
-			s.Width(16),
-			s.Height(16),
-			s.Radius(4),
-			s.Align(s.Center),
-			s.Justify(s.Center),
-			s.Cursor(s.CursorPointer),
-			s.Hover(s.Background(theme.HoverBg)),
-		).OnClick(func() {
-			st.CloseTab(pane.SessionID, pane.ID)
-		})
-		closeBtn.Children(func() {
-			theme.StaticIcon("x", 10, s.Palette.TextMuted)
-		})
-	})
+	}
+	ui.Box().Style(s.Width(6), s.Height(6), s.Radius(999), s.Background(dotCol), s.NoShrink(true))
+	if pane.ByAgent {
+		theme.StaticIcon("sparkles", 11, s.Palette.Accent)
+	}
+	theme.PanelTabTitle(pane.Title, active, 150, s.Font(ts.MonoFont))
 }
 
 func viewBody(ts *theme.ThemeState, st *State) {

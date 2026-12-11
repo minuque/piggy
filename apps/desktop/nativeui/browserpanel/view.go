@@ -53,13 +53,17 @@ func viewTabBar(ts *theme.ThemeState, st *State, sessionID func() string) {
 		s.BorderColor(s.Palette.Border),
 		s.BorderWidth(0, 0, 1, 0),
 	).Children(func() {
-		ui.Dynamic(func() {
-			tabs := st.ActiveTabs()
-			activeID := st.ActiveTabID.Get()
-			for _, t := range tabs {
-				tab := t
-				viewTabItem(ts, st, tab, tab.ID == activeID)
-			}
+		theme.PanelTabs(theme.PanelTabsSpec[*Tab]{
+			Key:      "browser-tab",
+			Label:    locales.BrowserToggle(),
+			Items:    st.ActiveTabs,
+			ID:       func(t *Tab) string { return t.ID },
+			Title:    func(t *Tab) string { return t.Title },
+			Active:   st.ActiveTabID.Get,
+			OnSelect: func(t *Tab) { st.SelectTab(t.SessionID, t.ID) },
+			OnClose:  func(t *Tab) { st.CloseTab(t.SessionID, t.ID) },
+			OnMove:   func(from, to int) { st.MoveTab(st.ActiveSession.Peek(), from, to) },
+			Content:  func(t *Tab, active bool) { viewTabContent(ts, t, active) },
 		})
 
 		theme.SmallIconButton("plus", locales.BrowserNew()).Key("browser-new").OnClick(func() {
@@ -107,72 +111,23 @@ func viewTabBar(ts *theme.ThemeState, st *State, sessionID func() string) {
 	})
 }
 
-func viewTabItem(ts *theme.ThemeState, st *State, tab *Tab, active bool) {
-	row := ui.Row().Key("browser-tab:"+tab.ID).Style(
-		s.Height(24),
-		s.Padding(0, 6, 0, 8),
-		s.Radius(6),
-		s.Gap(5),
-		s.Align(s.Center),
-		s.Cursor(s.CursorPointer),
-		s.Background(func() s.Color {
-			if active {
-				return theme.SelectedBg
-			}
-			return s.Transparent
-		}),
-		s.Hover(s.Background(theme.HoverBg)),
-	).OnClick(func() {
-		st.SelectTab(tab.SessionID, tab.ID)
-	})
-	row.Children(func() {
-		if tab.ByAgent {
-			col := s.Palette.Accent
-			if tab.HumanControl {
-				col = theme.WarningSolid
-			}
-			theme.StaticIcon("sparkles", 11, col)
+func viewTabContent(ts *theme.ThemeState, tab *Tab, active bool) {
+	if tab.ByAgent {
+		col := s.Palette.Accent
+		if tab.HumanControl {
+			col = theme.WarningSolid
 		}
-		ui.Text(tab.Title).Style(
-			s.FontSize(12),
-			s.FontWeight(func() s.Weight {
-				if active {
-					return s.Medium
-				}
-				return s.Regular
-			}),
-			s.TextColor(func() s.Color {
-				if active {
-					return s.Palette.Text
-				}
-				return s.Palette.TextMuted
-			}),
-			s.MaxLines(1),
-			s.MaxWidth(130),
+		theme.StaticIcon("sparkles", 11, col)
+	}
+	theme.PanelTabTitle(tab.Title, active, 130)
+	if tab.ErrorCount > 0 {
+		ui.Text(strconv.Itoa(tab.ErrorCount)).Style(
+			s.Font(ts.MonoFont),
+			s.FontSize(10.5),
+			s.FontWeight(600),
+			s.TextColor(theme.DangerSolid),
 		)
-		if tab.ErrorCount > 0 {
-			ui.Text(strconv.Itoa(tab.ErrorCount)).Style(
-				s.Font(ts.MonoFont),
-				s.FontSize(10.5),
-				s.FontWeight(600),
-				s.TextColor(theme.DangerSolid),
-			)
-		}
-		closeBtn := ui.ButtonBase().Key("browser-tab-close:"+tab.ID).Label(locales.CommonClose()).Style(
-			s.Width(16),
-			s.Height(16),
-			s.Radius(4),
-			s.Align(s.Center),
-			s.Justify(s.Center),
-			s.Cursor(s.CursorPointer),
-			s.Hover(s.Background(theme.HoverBg)),
-		).OnClick(func() {
-			st.CloseTab(tab.SessionID, tab.ID)
-		})
-		closeBtn.Children(func() {
-			theme.StaticIcon("x", 10, s.Palette.TextMuted)
-		})
-	})
+	}
 }
 
 func viewNavBar(ts *theme.ThemeState, st *State) {
