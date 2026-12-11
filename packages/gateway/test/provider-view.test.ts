@@ -208,6 +208,90 @@ describe("enabledModels", () => {
     expect(toggleEnabledModel(undefined, models, "anthropic", "opus", true)).toBeUndefined()
   })
 
+  it("含 / 的引用按供应商解析，不把其他供应商的引用当裸 id", () => {
+    const enabled = ["deepseek/deepseek-flash", "openrouter/meta/muse-ember-1.1:free"]
+    expect(isModelEnabled(enabled, "deepseek", "deepseek-flash")).toBe(true)
+    expect(isModelEnabled(enabled, "magpie", "deepseek/deepseek-flash")).toBe(false)
+    expect(isModelEnabled(enabled, "openrouter", "meta/muse-ember-1.1:free")).toBe(true)
+    expect(isModelEnabled(enabled, "magpie", "openrouter/meta/muse-ember-1.1:free")).toBe(false)
+    expect(
+      isModelEnabled(["magpie/deepseek/deepseek-flash"], "magpie", "deepseek/deepseek-flash"),
+    ).toBe(true)
+    expect(isModelEnabled(["magpie/deepseek/deepseek-flash"], "deepseek", "deepseek-flash")).toBe(
+      false,
+    )
+  })
+
+  it("供应商下模型 id 含 / 时开关不被其他供应商引用打开", () => {
+    const view = projectProvider(
+      provider({}, "magpie"),
+      { configured: true, source: "stored" },
+      [model("deepseek/deepseek-flash") as never],
+      {},
+      "custom",
+      null,
+      ["deepseek/deepseek-flash"],
+    )
+    expect(view.models.map((item) => item.enabled)).toEqual([false])
+  })
+
+  it("关闭一个供应商的同名模型不关其他供应商，裸 id 也一样", () => {
+    const twins = [
+      { provider: "anthropic", id: "opus" },
+      { provider: "other", id: "opus" },
+      { provider: "anthropic", id: "sonnet" },
+    ]
+    expect(
+      toggleEnabledModel(
+        ["anthropic/opus", "other/opus", "anthropic/sonnet"],
+        twins,
+        "anthropic",
+        "opus",
+        false,
+      ),
+    ).toEqual(["other/opus", "anthropic/sonnet"])
+    expect(toggleEnabledModel(["opus"], twins, "anthropic", "opus", false)).toEqual(["other/opus"])
+    expect(toggleEnabledModel(["opus"], twins, "anthropic", "opus", true)).toEqual([
+      "other/opus",
+      "anthropic/opus",
+    ])
+  })
+
+  it("开关含 / 的模型 id 只动自己供应商的引用", () => {
+    const routed = [
+      { provider: "deepseek", id: "deepseek-flash" },
+      { provider: "magpie", id: "deepseek/deepseek-flash" },
+      { provider: "anthropic", id: "sonnet" },
+    ]
+    expect(
+      toggleEnabledModel(
+        ["deepseek/deepseek-flash"],
+        routed,
+        "magpie",
+        "deepseek/deepseek-flash",
+        false,
+      ),
+    ).toEqual(["deepseek/deepseek-flash"])
+    expect(
+      toggleEnabledModel(
+        ["deepseek/deepseek-flash"],
+        routed,
+        "magpie",
+        "deepseek/deepseek-flash",
+        true,
+      ),
+    ).toEqual(["deepseek/deepseek-flash", "magpie/deepseek/deepseek-flash"])
+    expect(
+      toggleEnabledModel(
+        ["deepseek/deepseek-flash", "magpie/deepseek/deepseek-flash"],
+        routed,
+        "deepseek",
+        "deepseek-flash",
+        false,
+      ),
+    ).toEqual(["magpie/deepseek/deepseek-flash"])
+  })
+
   it("空列表表示全部关闭，未配置才表示全部开放", () => {
     expect(isModelEnabled([], "anthropic", "opus")).toBe(false)
   })

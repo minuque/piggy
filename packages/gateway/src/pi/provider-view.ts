@@ -183,7 +183,38 @@ function matchesModelRef(pattern: string, providerId: string, modelId: string) {
   const ref = pattern.toLowerCase()
   const colon = ref.lastIndexOf(":")
   const bareRef = colon > 0 && isThinkingLevel(ref.slice(colon + 1)) ? ref.slice(0, colon) : ref
-  return bareRef === `${providerId}/${modelId}`.toLowerCase() || bareRef === modelId.toLowerCase()
+  return (
+    bareRef === `${providerId}/${modelId}`.toLowerCase() ||
+    (bareRef === modelId.toLowerCase() && !bareRef.includes("/"))
+  )
+}
+
+function expandSharedRefForTarget(
+  patterns: readonly string[],
+  allModels: readonly { provider: string; id: string }[],
+  providerId: string,
+  modelId: string,
+): string[] {
+  const next: string[] = []
+  const push = (pattern: string) => {
+    if (!next.includes(pattern)) next.push(pattern)
+  }
+  for (const pattern of patterns) {
+    if (!matchesModelRef(pattern, providerId, modelId)) {
+      push(pattern)
+      continue
+    }
+    const ref = pattern.toLowerCase()
+    const colon = ref.lastIndexOf(":")
+    const suffix = colon > 0 && isThinkingLevel(ref.slice(colon + 1)) ? ref.slice(colon) : ""
+    for (const model of allModels) {
+      if (model.provider === providerId && model.id === modelId) continue
+      if (matchesModelRef(pattern, model.provider, model.id)) {
+        push(`${model.provider}/${model.id}${suffix}`)
+      }
+    }
+  }
+  return next
 }
 
 export function isModelEnabled(
@@ -205,7 +236,7 @@ export function toggleEnabledModel(
   const current =
     enabledModels === undefined
       ? allModels.map((model) => `${model.provider}/${model.id}`)
-      : [...enabledModels]
+      : expandSharedRefForTarget(enabledModels, allModels, providerId, modelId)
   const next = enabled
     ? [
         ...current.filter((pattern) => !matchesModelRef(pattern, providerId, modelId)),
