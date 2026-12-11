@@ -390,6 +390,7 @@ func (a *AppController) createNativeWindow(origin, token string) *nativeui.Workb
 		OnCloseGuard:   a.setCloseGuard,
 		ForceClose:     a.forceClose,
 		WindowControls: runtime.GOOS != "darwin",
+		Splash:         true,
 	})
 
 	titleBarStyle := mygo.TitleBarHidden

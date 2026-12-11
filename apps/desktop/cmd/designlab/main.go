@@ -17,11 +17,12 @@ import (
 )
 
 type scenario struct {
-	key   string
-	title string
-	desc  string
-	setup func(wb *nativeui.Workbench, opts *nativeui.WorkbenchOptions)
-	start func(wb *nativeui.Workbench)
+	key    string
+	title  string
+	desc   string
+	splash bool
+	setup  func(wb *nativeui.Workbench, opts *nativeui.WorkbenchOptions)
+	start  func(wb *nativeui.Workbench)
 }
 
 func startFull(wb *nativeui.Workbench) {
@@ -70,6 +71,19 @@ var scenarios = []scenario{
 		desc:  "已连接但没有任何会话。",
 		setup: withClient(emptyWorld),
 		start: func(wb *nativeui.Workbench) { wb.Start() },
+	},
+	{
+		key:    "splash",
+		title:  "启动页",
+		splash: true,
+		desc:   "模拟网关 1.5 秒后才就绪：先显示 logo 启动页与入场动画，连上并读完当前会话后淡出到完整工作台。",
+		start: func(wb *nativeui.Workbench) {
+			wb.SetBooting(true)
+			time.AfterFunc(1500*time.Millisecond, func() {
+				wb.ConnectClient(newLabClient(fullWorld()))
+				wb.SelectSession("s-rich")
+			})
+		},
 	},
 	{
 		key:   "booting",
@@ -178,6 +192,7 @@ func openScenario(sc scenario) {
 		OpenPath:       func(path string) { _ = mygo.Shell.OpenPath(path) },
 		PickDirectory:  func() (string, error) { return labCwdOther, nil },
 	}
+	opts.Splash = sc.splash
 	var rt *labRuntime
 	if sc.setup != nil {
 		sc.setup(nil, &opts)

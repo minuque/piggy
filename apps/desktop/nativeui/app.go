@@ -37,6 +37,7 @@ type WorkbenchOptions struct {
 	Updater        UpdaterPort
 	PiUpdater      PiUpdaterPort
 	Notifications  bool
+	Splash         bool
 }
 
 type Workbench struct {
@@ -69,6 +70,7 @@ type Workbench struct {
 	board      *board.State
 	settings   *settings.State
 	onboarding *onboarding.State
+	splash     *splashState
 	workspace  *workspace.State
 	terminal   *terminalpanel.State
 	browser    *browserpanel.State
@@ -114,6 +116,7 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 		composer:         composer.NewState(),
 		board:            board.NewState(),
 		onboarding:       onboarding.NewState(),
+		splash:           newSplashState(opts.Splash),
 		workspace:        workspace.NewState(),
 		connError:        ui.NewSignal(""),
 		headerTitle:      ui.NewSignal(locales.NoSessionSelected()),
@@ -281,6 +284,7 @@ func (w *Workbench) syncHubState() {
 	}
 	w.syncBoardAndComposer()
 	w.syncHeader()
+	w.syncSplash()
 }
 
 func (w *Workbench) AttachWindow(win *mygo.Window) {
@@ -339,6 +343,7 @@ func (w *Workbench) SetBooting(booting bool) {
 
 func (w *Workbench) ShowOnboarding(status RuntimeStatus) {
 	w.runUI(func() {
+		w.splash.finish(true)
 		w.onboarding.Show(status)
 	})
 }
@@ -442,6 +447,7 @@ func (w *Workbench) View() {
 		w.viewChangelog()
 	})
 
+	w.viewSplash()
 	w.viewCloseConfirm()
 }
 
