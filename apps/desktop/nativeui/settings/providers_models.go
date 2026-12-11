@@ -17,7 +17,6 @@ import (
 const (
 	modelSearchThreshold  = 4
 	modelVirtualThreshold = 60
-	modelBulkMaxCount     = 30
 )
 
 func viewProviderModelsSection(ts *theme.ThemeState, st *State, hub *session.Hub, prov gateway.ProviderItem) {
@@ -53,25 +52,10 @@ func viewProviderModelsSection(ts *theme.ThemeState, st *State, hub *session.Hub
 						s.FontSize(12),
 					)
 			}
-			if len(prov.Models) > 1 && len(prov.Models) <= modelBulkMaxCount {
-				targetEnable := enabledCount < len(prov.Models)
-				bulkLbl := locales.ProviderEnableAll()
-				if !targetEnable {
-					bulkLbl = locales.ProviderDisableAll()
-				}
-				bulkBtn := ui.ButtonBase().Key("pbulk:"+prov.ID).Label(bulkLbl).Disabled(pui.BulkUpdating.Get).Style(
-					s.Padding(4, 8),
-					s.Radius(6),
-					s.NoShrink(true),
-					s.Cursor(s.CursorPointer),
-					s.Hover(s.Background(theme.HoverBg)),
-				).OnClick(func() {
-					setAllModelsEnabled(st, hub, prov, targetEnable)
-				})
-				bulkBtn.Children(func() {
-					ui.Text(bulkLbl).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
-				})
-			}
+			theme.IconButton("rotate-cw", locales.ProviderRefreshModels()).
+				Key("prefresh:" + prov.ID).
+				Disabled(func() bool { return pui.RefreshingModels }).
+				OnClick(func() { refreshProviderCatalog(st, hub) })
 		})
 		ui.Dynamic(func() {
 			st.PrefsRev.Get()

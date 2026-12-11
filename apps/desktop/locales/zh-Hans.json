@@ -696,8 +696,6 @@
   "providerPreviewModels": "包含模型预览",
   "providerPreviewModelsHint": "配置上方凭证后即可启停、收藏或微调模型参数",
   "providerSearchDefaultModel": "搜索已启用模型或供应商…",
-  "providerEnableAll": "全部启用",
-  "providerDisableAll": "全部停用",
   "mcpSearch": "搜索 MCP 服务…",
   "mcpNoMatch": "没有匹配「{query}」的 MCP 服务",
   "mcpAdd": "新增服务",

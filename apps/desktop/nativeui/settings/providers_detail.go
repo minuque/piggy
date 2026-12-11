@@ -116,31 +116,21 @@ func viewProviderActions(st *State, hub *session.Hub, prov gateway.ProviderItem)
 			})
 		}
 		canLogout := canLogoutProvider(prov)
-		if !prov.Status.Configured && !canLogout && prov.Kind != "custom" {
+		if !canLogout && prov.Kind != "custom" {
 			return
 		}
 		loginRunning := pui.Login.Phase == "running" && pui.Login.ProviderID == prov.ID
 		moreMenuButton("pmore:"+prov.ID, func(m *ui.Menu) {
-			if prov.Status.Configured {
-				theme.MenuItem(m, locales.ProviderRefreshModels(), "rotate-cw", func() {
-					refreshProviderCatalog(st, hub)
-				}).Disabled(pui.RefreshingModels)
+			if canLogout {
+				theme.DangerItem(m, locales.ProviderLogout(), "log-out", func() {
+					pui.LogoutConfirm.Set(true)
+				}).Disabled(loginRunning)
 			}
-			if canLogout || prov.Kind == "custom" {
-				if prov.Status.Configured {
-					m.Separator()
-				}
-				if canLogout {
-					theme.DangerItem(m, locales.ProviderLogout(), "log-out", func() {
-						pui.LogoutConfirm.Set(true)
-					}).Disabled(loginRunning)
-				}
-				if prov.Kind == "custom" {
-					theme.DangerItem(m, locales.ProviderDelete(), "trash", func() {
-						pui.CustomDraft = newCustomDraft(&prov)
-						pui.DeleteConfirm.Set(true)
-					})
-				}
+			if prov.Kind == "custom" {
+				theme.DangerItem(m, locales.ProviderDelete(), "trash", func() {
+					pui.CustomDraft = newCustomDraft(&prov)
+					pui.DeleteConfirm.Set(true)
+				})
 			}
 		})
 	})

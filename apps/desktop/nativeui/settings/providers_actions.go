@@ -516,43 +516,6 @@ func resetModelParams(st *State, hub *session.Hub, pid, mid string) {
 	}()
 }
 
-func setAllModelsEnabled(st *State, hub *session.Hub, prov gateway.ProviderItem, enabled bool) {
-	if hub.Client == nil || st.ProvidersUI.BulkUpdating.Peek() {
-		return
-	}
-	var targets []string
-	for _, m := range prov.Models {
-		if m.Enabled != enabled {
-			targets = append(targets, m.ID)
-		}
-	}
-	if len(targets) == 0 {
-		return
-	}
-	st.ProvidersUI.BulkUpdating.Set(true)
-	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
-		defer cancel()
-		var lastErr error
-		for _, mid := range targets {
-			path := fmt.Sprintf("/api/v1/platform/providers/%s/models/%s/enabled", url.PathEscape(prov.ID), url.PathEscape(mid))
-			if err := hub.Client.DoJSON(ctx, http.MethodPut, path, map[string]bool{"enabled": enabled}, nil); err != nil {
-				lastErr = err
-				break
-			}
-		}
-		hub.RunUI(func() {
-			st.ProvidersUI.BulkUpdating.Set(false)
-			if lastErr != nil {
-				st.Toast("settings-model-en", "error", lastErr.Error(), "")
-			} else {
-				st.Toast("settings-model-en", "success", locales.SettingsSaved(), "")
-			}
-			reloadProvidersQuiet(st, hub, prov.ID)
-		})
-	}()
-}
-
 func setDefaultModel(st *State, hub *session.Hub, patch map[string]string) {
 	if hub.Client == nil {
 		return

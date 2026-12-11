@@ -1018,8 +1018,6 @@
   "providerPreviewModels": "Included models preview",
   "providerPreviewModelsHint": "Connect credentials above to enable, favorite, or tune these models",
   "providerSearchDefaultModel": "Search enabled models or providers…",
-  "providerEnableAll": "Enable all",
-  "providerDisableAll": "Disable all",
   "mcpSearch": "Search MCP servers…",
   "mcpNoMatch": "No servers match “{query}”",
   "mcpAdd": "Add server",

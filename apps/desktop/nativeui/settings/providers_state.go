@@ -121,7 +121,6 @@ type ProvidersUIState struct {
 	ModelFilter      *ui.Signal[int]
 	DefaultMenuOpen  *ui.Signal[bool]
 	DefaultSearch    *ui.Signal[string]
-	BulkUpdating     *ui.Signal[bool]
 	SelectedID       *ui.Signal[string]
 	Creating         *ui.Signal[bool]
 	EditingID        *ui.Signal[string]
@@ -149,7 +148,6 @@ func newProvidersUIState() *ProvidersUIState {
 		ModelFilter:     ui.NewSignal(0),
 		DefaultMenuOpen: ui.NewSignal(false),
 		DefaultSearch:   ui.NewSignal(""),
-		BulkUpdating:    ui.NewSignal(false),
 		SelectedID:      ui.NewSignal(""),
 		Creating:        ui.NewSignal(false),
 		EditingID:       ui.NewSignal(""),

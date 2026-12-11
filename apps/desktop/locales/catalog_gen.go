@@ -8386,30 +8386,6 @@ func (msgs Messages) ProviderSearchDefaultModel() string {
 	return Catalog.Format(msgs.locale, "providerSearchDefaultModel", nil)
 }
 
-// ProviderEnableAll says "Enable all"
-// in the language the app shows.
-func ProviderEnableAll() string {
-	return i18n.Say(func(l string) string { return In(l).ProviderEnableAll() })
-}
-
-// ProviderEnableAll says "Enable all"
-// in the language of msgs.
-func (msgs Messages) ProviderEnableAll() string {
-	return Catalog.Format(msgs.locale, "providerEnableAll", nil)
-}
-
-// ProviderDisableAll says "Disable all"
-// in the language the app shows.
-func ProviderDisableAll() string {
-	return i18n.Say(func(l string) string { return In(l).ProviderDisableAll() })
-}
-
-// ProviderDisableAll says "Disable all"
-// in the language of msgs.
-func (msgs Messages) ProviderDisableAll() string {
-	return Catalog.Format(msgs.locale, "providerDisableAll", nil)
-}
-
 // McpSearch says "Search MCP servers…"
 // in the language the app shows.
 func McpSearch() string {
