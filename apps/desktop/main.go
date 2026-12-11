@@ -180,18 +180,62 @@ func (a *AppController) isRestarting() bool {
 
 func (a *AppController) tryStartGateway() (PreflightReport, error) {
 	refreshSystemPath()
+	a.mu.Lock()
+	existing := a.gateway
+	a.mu.Unlock()
+	if existing != nil {
+		return readyReport(existing), nil
+	}
+	if nodePath, err := resolveNodeExecutable(); err == nil {
+		gw, startErr := a.launchGateway(nodePath)
+		if startErr == nil {
+			report := readyReport(gw)
+			a.installer.SetReport(report)
+			a.adoptGateway(gw)
+			return report, nil
+		}
+		log.Printf("gateway start failed, running preflight: %v", startErr)
+	}
 	nodePath, report := runPreflight(a.runtimePaths)
 	a.installer.SetReport(report)
 	if !report.OK {
 		return report, nil
 	}
-	a.mu.Lock()
-	existing := a.gateway
-	a.mu.Unlock()
-	if existing != nil {
-		return report, nil
+	gw, err := a.launchGateway(nodePath)
+	if err != nil {
+		report.OK = false
+		report.Checks = append(report.Checks, RuntimeCheckItem{
+			ID:      "pi",
+			OK:      false,
+			Summary: locales.GatewayStartFailed(),
+			Detail:  err.Error(),
+		})
+		a.installer.SetReport(report)
+		return report, err
 	}
-	gw, err := startGatewayProcess(
+	a.adoptGateway(gw)
+	return report, nil
+}
+
+func readyReport(gw *GatewayProcess) PreflightReport {
+	info := gw.Info()
+	nodePath := ""
+	if gw.cmd != nil {
+		nodePath = gw.cmd.Path
+	}
+	return PreflightReport{
+		OK:          true,
+		NodeVersion: info.NodeVersion,
+		NodePath:    nodePath,
+		Checks: []RuntimeCheckItem{
+			{ID: "node", OK: true, Summary: "Node " + info.NodeVersion, Detail: nodePath},
+			{ID: "pi", OK: true, Summary: "Pi " + info.PiVersion, Detail: info.PiRoot},
+		},
+	}
+}
+
+func (a *AppController) launchGateway(nodePath string) (*GatewayProcess, error) {
+	return startGatewayProcess(
 		nodePath,
 		a.runtimePaths,
 		a.pickDirectory,
@@ -206,24 +250,15 @@ func (a *AppController) tryStartGateway() (PreflightReport, error) {
 			mygo.App.Quit()
 		},
 	)
-	if err != nil {
-		report.OK = false
-		report.Checks = append(report.Checks, RuntimeCheckItem{
-			ID:      "pi",
-			OK:      false,
-			Summary: locales.GatewayStartFailed(),
-			Detail:  err.Error(),
-		})
-		a.installer.SetReport(report)
-		return report, err
-	}
+}
+
+func (a *AppController) adoptGateway(gw *GatewayProcess) {
 	a.mu.Lock()
 	a.gateway = gw
 	a.mu.Unlock()
 	if a.piUpdater != nil {
 		a.piUpdater.SyncReady(gw.Info())
 	}
-	return report, nil
 }
 
 func (a *AppController) restartGatewayForPiUpdate() (GatewayReadyInfo, error) {
