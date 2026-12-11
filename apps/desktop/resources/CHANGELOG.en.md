@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.3.5
+
+### Added
+
+- Settings' Core page gains a Pi Core update entry: compare the running version against upstream, update in one click or copy the manual command, and restart the core to apply an install instead of reopening the app; up-to-date, checking, failed and externally managed states all show on the entry row itself
+- Inline-code file paths in replies now render as file links that open the file panel at the matching line; the link icon follows the file suffix and hovering shows the full path
+- The session-complete reminder becomes its own switch under the system notifications master switch
+- The model list's enable-all button becomes a refresh icon button that pulls the provider's latest model catalog
+
+### Improved
+
+- The About page's version row gains the piggy logo on the left; the Pi Core entry in Settings uses the official Pi logo without its frame at the same size, and no longer shows a check badge when up to date
+- Fixed file-link hover underlines breaking at in-word underscores; hover tooltips now use the theme's default style
+- The Models and MCP pages' left divider now runs edge to edge with no gap; focused search fields keep their plain border instead of lighting up nearby dividers
+
 ## 0.3.4
 
 ### Added
