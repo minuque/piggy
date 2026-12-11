@@ -91,7 +91,7 @@ func viewScopePicker(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 					s.BorderWidth(0, 0, 1, 0),
 					s.BorderColor(s.Palette.Border),
 					s.Hover(s.BorderColor(s.Palette.Border)),
-					s.Focused(s.BorderColor(s.Palette.Accent)),
+					s.Focused(s.BorderColor(s.Palette.Border)),
 					s.FontSize(13),
 				).AutoFocus()
 			ui.ScrollView().Style(s.MaxHeight(320), s.Width(s.Fill)).Children(func() {

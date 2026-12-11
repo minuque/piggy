@@ -299,6 +299,7 @@ func viewScopeMenu(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 				style.BorderWidth(0, 0, 1, 0),
 				style.BorderColor(style.Palette.Border),
 				style.Hover(style.BorderColor(style.Palette.Border)),
+				style.Focused(style.BorderColor(style.Palette.Border)),
 				style.FontSize(func() float32 { return dirFontSize(ts) }),
 			).AutoFocus()
 		ui.ScrollView().Style(style.MaxHeight(342), style.Width(style.Fill)).Children(func() {
