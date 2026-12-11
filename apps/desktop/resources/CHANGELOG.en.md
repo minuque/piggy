@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.3.6
+
+### Added
+
+- Consecutive model retry failures fold into a single row showing the attempt count and the last error summary once recovered, instead of streaming line by line into the transcript; repeated same-kind notifications merge into one row with a count badge centered on the notification row, reusing the diff chip style
+- The piggy-logo splash screen is back, covering gateway startup and the first paint; the theme mode is cached locally so the splash and first frame render directly in the user's theme instead of flashing the default palette
+- The piggy logo now uses a new SVG as its single source: the app icon, title bar, Settings and notifications all switch over, staying crisp at every size
+
+### Improved
+
+- Startup launches the gateway directly and only runs preflight checks after a failure, so cold starts are faster
+- When a streamed message finishes and switches to its persisted ID it reuses its original transcript row instead of reflowing the whole segment, so completion no longer jumps
+- The Git diff list is now virtualized, keeping editor state only for visible rows and releasing it when a card collapses; the Git page no longer auto-expands the first file, expands with a smooth height transition, and hides the Git view entirely outside Git repositories
+- Resource use is reclaimed over long sessions: the session cache keeps only the five most recently viewed sessions and releases the rest, and browser tabs recycle WebViews beyond four active ones by recency
+- Performance metrics now report process CPU and memory plus UI response latency, including WebView2 subprocesses, and metric updates no longer drive repaints
+- The Settings Pi source row drops its prefix and gains a full-path hover tooltip; the install path now shows on hovering the Pi logo
+- The bundled Pi is synced to 1.9.1
+
 ## 0.3.5
 
 ### Added
