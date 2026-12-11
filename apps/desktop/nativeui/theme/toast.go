@@ -1,6 +1,8 @@
 package theme
 
 import (
+	"time"
+
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
@@ -22,6 +24,14 @@ func toastToneIcon(kind string) (string, s.Color) {
 	default:
 		return "bell", s.Palette.TextMuted
 	}
+}
+
+var toastTx = &ui.Transition{
+	Animation:    ui.Animation{Duration: 220 * time.Millisecond, Ease: ui.EaseOut},
+	Opacity:      true,
+	Pose:         true,
+	Position:     true,
+	ExitDuration: 160 * time.Millisecond,
 }
 
 func ToastViewport(ts *ThemeState, closeLabel func() string) {
@@ -47,6 +57,9 @@ func ToastViewport(ts *ThemeState, closeLabel func() string) {
 			s.BorderWidth(1),
 			s.BorderColor(s.Palette.Border),
 			s.Shadow(s.BoxShadow{Y: 8, Blur: 24, Color: TooltipShadow}),
+			ui.Animate(toastTx),
+			s.Enter(s.Opacity(0), s.X(24)),
+			s.Exit(s.Opacity(0), s.X(24)),
 		).OnHover(hovered.Set)
 
 		ui.Row().Style(s.Width(s.Fill), s.Gap(9), s.Align(s.Center)).Children(func() {
