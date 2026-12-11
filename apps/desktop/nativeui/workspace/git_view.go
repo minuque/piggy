@@ -92,6 +92,7 @@ func viewGitLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
 
 var (
 	commitsPanelTx   = &ui.Transition{Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut}}
+	diffBodyTx       = &ui.Transition{Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut}, Height: true}
 	commitsChevronTx = &ui.Transition{Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut}, Pose: true}
 )
 
@@ -408,7 +409,7 @@ func viewGitDiffCard(ts *theme.ThemeState, st *State, hub *session.Hub, actions 
 			ui.Column().Style(
 				style.Width(style.Fill),
 				style.Overflow(style.Clip),
-				ui.Animate(commitsPanelTx),
+				ui.Animate(diffBodyTx),
 				style.Enter(style.Collapse(true), style.Opacity(0)),
 				style.Exit(style.Collapse(true), style.Opacity(0)),
 			).Children(func() {

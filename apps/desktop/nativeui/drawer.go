@@ -73,12 +73,14 @@ func (w *Workbench) viewSwitch() {
 					closeBrowser()
 					w.workspace.ShowTab(w.hub, workspace.TabFiles)
 				}, nil, nil)
-				viewSwitchButton("view-git", "git-compare", locales.WorkspaceGit, func() bool {
-					return !overlayOpen() && w.workspace.Open.Get() && w.workspace.ActiveTab.Get() == workspace.TabGit
-				}, func() {
-					closeBrowser()
-					w.workspace.ShowTab(w.hub, workspace.TabGit)
-				}, nil, w.viewGitTotals)
+				ui.Show(w.workspace.GitRepo.Get, func() {
+					viewSwitchButton("view-git", "git-compare", locales.WorkspaceGit, func() bool {
+						return !overlayOpen() && w.workspace.Open.Get() && w.workspace.ActiveTab.Get() == workspace.TabGit
+					}, func() {
+						closeBrowser()
+						w.workspace.ShowTab(w.hub, workspace.TabGit)
+					}, nil, w.viewGitTotals)
+				})
 			})
 		}
 		if w.terminal != nil {

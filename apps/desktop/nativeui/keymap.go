@@ -67,6 +67,8 @@ func (w *Workbench) panelAvailable(v panelView) bool {
 		return w.terminal != nil
 	case panelBrowser:
 		return w.browser != nil
+	case panelGit:
+		return w.workspace != nil && w.headerCwdPath.Peek() != "" && w.workspace.GitRepo.Peek()
 	default:
 		return w.workspace != nil && w.headerCwdPath.Peek() != ""
 	}

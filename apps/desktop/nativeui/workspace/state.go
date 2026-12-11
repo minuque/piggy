@@ -72,6 +72,7 @@ type State struct {
 
 	GitDiff         *ui.Signal[*gateway.GitDiff]
 	GitLoading      *ui.Signal[bool]
+	GitRepo         *ui.Signal[bool]
 	GitBase         *ui.Signal[string]
 	GitCommit       *ui.Signal[string]
 	GitCommits      *ui.Signal[[]gateway.GitCommit]
@@ -202,6 +203,7 @@ func NewState() *State {
 		ScopeMenuOpen:     ui.NewSignal(false),
 		GitDiff:           ui.NewSignalFunc((*gateway.GitDiff)(nil), nil),
 		GitLoading:        ui.NewSignal(false),
+		GitRepo:           ui.NewSignal(false),
 		GitBase:           ui.NewSignal(""),
 		GitCommit:         ui.NewSignal(""),
 		GitCommits:        ui.NewSignalFunc([]gateway.GitCommit(nil), nil),
@@ -249,6 +251,7 @@ func (s *State) SyncWorkspace(hub *session.Hub, cwd string) {
 	s.GitCommit.Set("")
 	s.selectGitFile("")
 	s.GitDiff.Set(nil)
+	s.GitRepo.Set(false)
 	s.GitCommits.Set(nil)
 	s.GitCommitsTotal.Set(0)
 	s.GitRefs.Set(nil)
@@ -288,6 +291,9 @@ func (s *State) SyncWorkspace(hub *session.Hub, cwd string) {
 func (s *State) ShowTab(hub *session.Hub, tab Tab) {
 	if s.Open.Peek() && s.ActiveTab.Peek() == tab {
 		return
+	}
+	if tab == TabGit && !s.GitRepo.Peek() {
+		tab = TabFiles
 	}
 	s.ActiveTab.Set(tab)
 	s.Open.Set(true)
@@ -358,6 +364,9 @@ func (s *State) RefreshGitSummary(hub *session.Hub) {
 				s.GitDiff.Set(nil)
 				return
 			}
+			if base == "" && commit == "" {
+				s.syncGitRepo(hub, diff != nil)
+			}
 			s.GitDiff.Set(diff)
 			s.GitFileCacheRev.Set(s.GitFileCacheRev.Peek() + 1)
 			if diff == nil {
@@ -365,13 +374,6 @@ func (s *State) RefreshGitSummary(hub *session.Hub) {
 			}
 			s.seedGitTreeExpansion(diff.Files)
 			exp := s.GitExpanded.Peek()
-			if exp.Len() == 0 && len(diff.Files) > 0 && len(diff.Files) <= largeDiffThreshold {
-				first := diff.Files[0].Path
-				if s.GitSelectedPath.Peek() == "" {
-					s.selectGitFile(first)
-				}
-				exp.Add(first)
-			}
 			for _, f := range diff.Files {
 				if exp.PeekHas(f.Path) {
 					s.LoadGitFileDiff(hub, f.Path)
@@ -379,6 +381,17 @@ func (s *State) RefreshGitSummary(hub *session.Hub) {
 			}
 		})
 	}()
+}
+
+func (s *State) syncGitRepo(hub *session.Hub, repo bool) {
+	s.GitRepo.Set(repo)
+	if repo || s.ActiveTab.Peek() != TabGit {
+		return
+	}
+	s.ActiveTab.Set(TabFiles)
+	if s.Open.Peek() {
+		s.EnsureDirLoaded(hub, ".")
+	}
 }
 
 func (s *State) seedGitTreeExpansion(files []gateway.GitDiffFile) {
