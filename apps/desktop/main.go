@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"errors"
 	"fmt"
 	"log"
@@ -35,7 +34,8 @@ type AppController struct {
 	win          *mygo.Window
 	gateway      *GatewayProcess
 	runtimePaths RuntimePaths
-	updater      *UpdaterController
+	updater      *updateTracker
+	updateOff    func()
 	installer    *RuntimeInstaller
 	workbench    *nativeui.Workbench
 	tray         *mygo.Tray
@@ -260,34 +260,6 @@ func (n *nativeRuntimeAdapter) Launch() error {
 	return n.launch()
 }
 
-type nativeUpdaterAdapter struct {
-	updater *UpdaterController
-}
-
-func (u *nativeUpdaterAdapter) State() nativeui.AppUpdateInfo {
-	return toAppUpdateInfo(u.updater.State())
-}
-
-func toAppUpdateInfo(st UpdateState) nativeui.AppUpdateInfo {
-	return nativeui.AppUpdateInfo{
-		Supported:   st.Supported,
-		Auto:        st.Auto,
-		ManualCheck: st.ManualCheck,
-		Phase:       st.Phase,
-		Failure:     st.Failure,
-		Version:     st.Version,
-		Latest:      st.Latest,
-		Progress:    st.Progress,
-		UpdatedFrom: st.UpdatedFrom,
-		Notes:       st.Notes,
-	}
-}
-
-func (u *nativeUpdaterAdapter) SetAuto(auto bool)            { u.updater.SetAuto(auto) }
-func (u *nativeUpdaterAdapter) Check(ctx context.Context)    { u.updater.Check(ctx) }
-func (u *nativeUpdaterAdapter) Download(ctx context.Context) { u.updater.Download(ctx) }
-func (u *nativeUpdaterAdapter) Install()                     { u.updater.Install() }
-
 func (a *AppController) launchNativeAfterSetup() error {
 	report, err := a.tryStartGateway()
 	if err != nil {
@@ -325,7 +297,7 @@ func (a *AppController) createNativeWindow(origin, token string) *nativeui.Workb
 		PickImageFile: a.pickImageFile,
 		SaveFile:      a.saveFile,
 		RuntimeSetup:  adapter,
-		Updater:       &nativeUpdaterAdapter{updater: a.updater},
+		Updater:       a.updater,
 		OpenExternal: func(raw string) {
 			if validateExternalURL(raw) {
 				_ = mygo.Shell.OpenExternal(raw)
@@ -379,9 +351,10 @@ func (a *AppController) createNativeWindow(origin, token string) *nativeui.Workb
 	a.workbench = wb
 	a.mu.Unlock()
 
-	a.updater.SetOnChange(func(st UpdateState) {
-		wb.SetUpdateInfo(toAppUpdateInfo(st))
-	})
+	if a.updateOff != nil {
+		a.updateOff()
+	}
+	a.updateOff = a.updater.Watch(wb.SetUpdateInfo)
 	a.installer.SetOnChange(func(snap RuntimeStateSnapshot) {
 		wb.UpdateRuntimeStatus(toNativeRuntimeStatus(snap))
 	})
@@ -408,7 +381,8 @@ func main() {
 	controller := &AppController{
 		runtimePaths: paths,
 	}
-	controller.updater = newUpdaterController(mygo.App.Version(), controller.stopAll)
+	mygo.Use(updaterPlugin())
+	controller.updater = newUpdateTracker(mygo.App.Version())
 	controller.installer = newRuntimeInstaller(paths, controller.window)
 
 	mygo.App.OnSecondInstance(func(_ []string, _ string) {
@@ -442,7 +416,6 @@ func main() {
 			return
 		}
 		wb := controller.createNativeWindow("", "")
-		go controller.updater.AutoUpdate(context.Background())
 		if pathErr != nil {
 			controller.installer.SetReport(PreflightReport{
 				OK: false,

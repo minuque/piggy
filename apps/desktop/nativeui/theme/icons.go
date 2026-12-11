@@ -21,8 +21,11 @@ func iconButton(icon, label string, size, pad float32, tint ...s.Color) ui.Eleme
 	return b.Children(func() { MutedGlyphFor(b, icon, size) })
 }
 
-func IconButtonLabel(icon string, label func() string) ui.Element {
+func IconButtonLabel(icon string, label func() string, tint ...s.Color) ui.Element {
 	b := ui.Button("").Label(label).Tooltip(label).Style(s.Padding(iconButtonPad))
+	if len(tint) > 0 {
+		return b.Children(func() { GlyphFor(b, icon, 18, tint[0]) })
+	}
 	return b.Children(func() { MutedGlyphFor(b, icon, 18) })
 }
 

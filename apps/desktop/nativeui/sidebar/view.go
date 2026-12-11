@@ -57,9 +57,7 @@ func projectIconView(st *State, hub *session.Hub, cwd string, expanded func() bo
 }
 
 type UpdateInfo struct {
-	Phase    string
-	Latest   string
-	Progress float64
+	Latest string
 }
 
 func bodyFontSize(ts *theme.ThemeState) float32 {

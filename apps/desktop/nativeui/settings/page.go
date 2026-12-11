@@ -107,8 +107,7 @@ func viewNav(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 		if act.Updater == nil {
 			return false
 		}
-		phase := act.Update.Get().Phase
-		return phase == "available" || phase == "ready"
+		return act.Update.Get().Latest != ""
 	}
 	ui.Column().Style(s.Width(232), s.Height(s.Fill), s.Padding(18, 12, 14, 12), s.Gap(4)).Children(func() {
 		ui.Box().Style(s.Width(s.Fill), s.Padding(0, 0, 10, 0)).Children(func() {

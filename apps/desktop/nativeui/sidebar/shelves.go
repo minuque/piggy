@@ -376,8 +376,7 @@ func viewFooter(st *State, hub *session.Hub, act Actions) {
 			if act.Update == nil || act.ApplyUpdate == nil {
 				return false
 			}
-			p := act.Update().Phase
-			return p == "available" || p == "downloading" || p == "ready"
+			return act.Update().Latest != ""
 		}
 		ui.DynamicOn(showUpdate, func(withUpdate bool) {
 			ui.Toolbar(func() {
@@ -407,24 +406,7 @@ func userInitial(name string) string {
 }
 
 func viewUpdateButton(act Actions) {
-	theme.ProgressIconButton(func() string {
-		if act.Update().Phase == "ready" {
-			return "rotate-cw"
-		}
-		return "arrow-down"
-	}, func() string {
-		up := act.Update()
-		switch up.Phase {
-		case "ready":
-			return locales.SidebarUpdateInstall(up.Latest)
-		case "downloading":
-			return locales.SidebarUpdateDownloading(fmt.Sprintf("%d", int(up.Progress*100)))
-		}
-		return locales.SidebarUpdateDownload(up.Latest)
-	}, func() float64 {
-		if up := act.Update(); up.Phase == "downloading" {
-			return up.Progress
-		}
-		return -1
-	}).Key("update-apply").OnClick(act.ApplyUpdate)
+	theme.IconButtonLabel("arrow-down", func() string {
+		return locales.AboutUpdateAvailable(act.Update().Latest)
+	}, style.Palette.Accent).Key("update-apply").OnClick(act.ApplyUpdate)
 }

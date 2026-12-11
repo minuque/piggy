@@ -2566,42 +2566,6 @@ func (msgs Messages) SidebarSettledMore(count int) string {
 	return Catalog.Format(msgs.locale, "sidebarSettledMore", map[string]any{"count": count})
 }
 
-// SidebarUpdateDownload says "Download update v{version}"
-// in the language the app shows.
-func SidebarUpdateDownload(version string) string {
-	return i18n.Say(func(l string) string { return In(l).SidebarUpdateDownload(version) })
-}
-
-// SidebarUpdateDownload says "Download update v{version}"
-// in the language of msgs.
-func (msgs Messages) SidebarUpdateDownload(version string) string {
-	return Catalog.Format(msgs.locale, "sidebarUpdateDownload", map[string]any{"version": version})
-}
-
-// SidebarUpdateDownloading says "Downloading update {percent}%"
-// in the language the app shows.
-func SidebarUpdateDownloading(percent string) string {
-	return i18n.Say(func(l string) string { return In(l).SidebarUpdateDownloading(percent) })
-}
-
-// SidebarUpdateDownloading says "Downloading update {percent}%"
-// in the language of msgs.
-func (msgs Messages) SidebarUpdateDownloading(percent string) string {
-	return Catalog.Format(msgs.locale, "sidebarUpdateDownloading", map[string]any{"percent": percent})
-}
-
-// SidebarUpdateInstall says "Restart to update to v{version}"
-// in the language the app shows.
-func SidebarUpdateInstall(version string) string {
-	return i18n.Say(func(l string) string { return In(l).SidebarUpdateInstall(version) })
-}
-
-// SidebarUpdateInstall says "Restart to update to v{version}"
-// in the language of msgs.
-func (msgs Messages) SidebarUpdateInstall(version string) string {
-	return Catalog.Format(msgs.locale, "sidebarUpdateInstall", map[string]any{"version": version})
-}
-
 // SidebarRestore says "Restore session"
 // in the language the app shows.
 func SidebarRestore() string {
@@ -3370,18 +3334,6 @@ func (msgs Messages) AboutUpdateIdle() string {
 	return Catalog.Format(msgs.locale, "aboutUpdateIdle", nil)
 }
 
-// AboutUpdateChecking says "Checking for updates…"
-// in the language the app shows.
-func AboutUpdateChecking() string {
-	return i18n.Say(func(l string) string { return In(l).AboutUpdateChecking() })
-}
-
-// AboutUpdateChecking says "Checking for updates…"
-// in the language of msgs.
-func (msgs Messages) AboutUpdateChecking() string {
-	return Catalog.Format(msgs.locale, "aboutUpdateChecking", nil)
-}
-
 // AboutUpdateLatest says "You're up to date"
 // in the language the app shows.
 func AboutUpdateLatest() string {
@@ -3404,54 +3356,6 @@ func AboutUpdateAvailable(version string) string {
 // in the language of msgs.
 func (msgs Messages) AboutUpdateAvailable(version string) string {
 	return Catalog.Format(msgs.locale, "aboutUpdateAvailable", map[string]any{"version": version})
-}
-
-// AboutUpdateDownloading says "Downloading v{version}"
-// in the language the app shows.
-func AboutUpdateDownloading(version string) string {
-	return i18n.Say(func(l string) string { return In(l).AboutUpdateDownloading(version) })
-}
-
-// AboutUpdateDownloading says "Downloading v{version}"
-// in the language of msgs.
-func (msgs Messages) AboutUpdateDownloading(version string) string {
-	return Catalog.Format(msgs.locale, "aboutUpdateDownloading", map[string]any{"version": version})
-}
-
-// AboutUpdateReady says "v{version} is downloaded. Restart to install it"
-// in the language the app shows.
-func AboutUpdateReady(version string) string {
-	return i18n.Say(func(l string) string { return In(l).AboutUpdateReady(version) })
-}
-
-// AboutUpdateReady says "v{version} is downloaded. Restart to install it"
-// in the language of msgs.
-func (msgs Messages) AboutUpdateReady(version string) string {
-	return Catalog.Format(msgs.locale, "aboutUpdateReady", map[string]any{"version": version})
-}
-
-// AboutUpdateCheckFailed says "Couldn't check for updates"
-// in the language the app shows.
-func AboutUpdateCheckFailed() string {
-	return i18n.Say(func(l string) string { return In(l).AboutUpdateCheckFailed() })
-}
-
-// AboutUpdateCheckFailed says "Couldn't check for updates"
-// in the language of msgs.
-func (msgs Messages) AboutUpdateCheckFailed() string {
-	return Catalog.Format(msgs.locale, "aboutUpdateCheckFailed", nil)
-}
-
-// AboutUpdateDownloadFailed says "Couldn't download the update"
-// in the language the app shows.
-func AboutUpdateDownloadFailed() string {
-	return i18n.Say(func(l string) string { return In(l).AboutUpdateDownloadFailed() })
-}
-
-// AboutUpdateDownloadFailed says "Couldn't download the update"
-// in the language of msgs.
-func (msgs Messages) AboutUpdateDownloadFailed() string {
-	return Catalog.Format(msgs.locale, "aboutUpdateDownloadFailed", nil)
 }
 
 // AboutVersionValue says "Current version v{version}"
@@ -3488,18 +3392,6 @@ func AboutUpdates() string {
 // in the language of msgs.
 func (msgs Messages) AboutUpdates() string {
 	return Catalog.Format(msgs.locale, "aboutUpdates", nil)
-}
-
-// AboutInstallNow says "Install now"
-// in the language the app shows.
-func AboutInstallNow() string {
-	return i18n.Say(func(l string) string { return In(l).AboutInstallNow() })
-}
-
-// AboutInstallNow says "Install now"
-// in the language of msgs.
-func (msgs Messages) AboutInstallNow() string {
-	return Catalog.Format(msgs.locale, "aboutInstallNow", nil)
 }
 
 // SettingsOpenConfigFile says "Open settings file"
@@ -3550,18 +3442,6 @@ func (msgs Messages) AboutChangelogTitle(version string) string {
 	return Catalog.Format(msgs.locale, "aboutChangelogTitle", map[string]any{"version": version})
 }
 
-// AboutDownload says "Download update"
-// in the language the app shows.
-func AboutDownload() string {
-	return i18n.Say(func(l string) string { return In(l).AboutDownload() })
-}
-
-// AboutDownload says "Download update"
-// in the language of msgs.
-func (msgs Messages) AboutDownload() string {
-	return Catalog.Format(msgs.locale, "aboutDownload", nil)
-}
-
 // AboutCheck says "Check for updates"
 // in the language the app shows.
 func AboutCheck() string {
@@ -3586,16 +3466,28 @@ func (msgs Messages) AboutAutoUpdate() string {
 	return Catalog.Format(msgs.locale, "aboutAutoUpdate", nil)
 }
 
-// AboutAutoUpdateDesc says "Check for and download new versions in the background"
+// AboutAutoUpdateDesc says "Download and install new versions automatically"
 // in the language the app shows.
 func AboutAutoUpdateDesc() string {
 	return i18n.Say(func(l string) string { return In(l).AboutAutoUpdateDesc() })
 }
 
-// AboutAutoUpdateDesc says "Check for and download new versions in the background"
+// AboutAutoUpdateDesc says "Download and install new versions automatically"
 // in the language of msgs.
 func (msgs Messages) AboutAutoUpdateDesc() string {
 	return Catalog.Format(msgs.locale, "aboutAutoUpdateDesc", nil)
+}
+
+// AboutViewUpdate says "View update"
+// in the language the app shows.
+func AboutViewUpdate() string {
+	return i18n.Say(func(l string) string { return In(l).AboutViewUpdate() })
+}
+
+// AboutViewUpdate says "View update"
+// in the language of msgs.
+func (msgs Messages) AboutViewUpdate() string {
+	return Catalog.Format(msgs.locale, "aboutViewUpdate", nil)
 }
 
 // AboutTitle says "About piggy"

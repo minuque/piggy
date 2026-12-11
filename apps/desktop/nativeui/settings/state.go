@@ -18,12 +18,9 @@ import (
 type AppUpdateInfo struct {
 	Supported   bool
 	Auto        bool
-	ManualCheck bool
-	Phase       string
-	Failure     string
+	Checked     bool
 	Version     string
 	Latest      string
-	Progress    float64
 	UpdatedFrom string
 	Notes       string
 }
@@ -31,9 +28,7 @@ type AppUpdateInfo struct {
 type UpdaterPort interface {
 	State() AppUpdateInfo
 	SetAuto(auto bool)
-	Check(ctx context.Context)
-	Download(ctx context.Context)
-	Install()
+	Check()
 }
 
 type State struct {

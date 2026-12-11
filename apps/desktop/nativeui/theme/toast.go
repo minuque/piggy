@@ -17,10 +17,6 @@ func toastToneIcon(kind string) (string, s.Color) {
 		return "circle-alert", DangerSolid
 	case "info":
 		return "info", Cyan
-	case "update":
-		return "arrow-down-circle", s.Palette.Accent
-	case "update-ready":
-		return "rotate-cw", s.Palette.Accent
 	default:
 		return "bell", s.Palette.TextMuted
 	}
@@ -47,7 +43,6 @@ func ToastViewport(ts *ThemeState, closeLabel func() string) {
 	}, func(t ui.ToastParts) {
 		hovered := ui.NewSignal(false)
 		iconName, iconColor := toastToneIcon(t.Type)
-		isPrimary := t.Type == "update" || t.Type == "update-ready"
 
 		t.Root.Style(
 			s.Width(s.Fill),
@@ -89,26 +84,16 @@ func ToastViewport(ts *ThemeState, closeLabel func() string) {
 					s.NoShrink(true),
 					s.BorderWidth(1),
 				}
-				textCol := s.Palette.Text
-				if isPrimary {
-					actAttrs = append(actAttrs,
-						s.Background(s.Palette.Accent),
-						s.BorderColor(s.Palette.Accent),
-						s.Hover(s.Background(s.Palette.AccentHover)),
-					)
-					textCol = s.Palette.AccentText
-				} else {
-					actAttrs = append(actAttrs,
-						s.Background(s.Palette.Surface),
-						s.BorderColor(s.Palette.Border),
-						s.Hover(s.Background(HoverBg)),
-					)
-				}
+				actAttrs = append(actAttrs,
+					s.Background(s.Palette.Surface),
+					s.BorderColor(s.Palette.Border),
+					s.Hover(s.Background(HoverBg)),
+				)
 				t.ActionButton().Key("toast-action:"+t.ID).Style(actAttrs...).Children(func() {
 					ui.Text(t.Action).Style(
 						s.FontSize(func() float32 { return ts.FontPx(12) }),
 						s.FontWeight(500),
-						s.TextColor(textCol),
+						s.TextColor(s.Palette.Text),
 						s.MaxLines(1),
 					)
 				})

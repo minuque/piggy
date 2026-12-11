@@ -38,23 +38,22 @@ type WorkbenchOptions struct {
 }
 
 type Workbench struct {
-	win                *mygo.Window
-	uiCtx              *ui.Context
-	ownControls        bool
-	window             *theme.WindowActions
-	forceClose         func()
-	pickDirectory      func() (string, error)
-	pickFiles          func() ([]string, error)
-	pickImageFile      func() (string, error)
-	saveFile           func(defaultName, filterName, ext string, data []byte) error
-	openExternal       func(string)
-	openPath           func(string)
-	runtimeSetup       RuntimeSetupPort
-	updater            UpdaterPort
-	updateInfo         *ui.Signal[AppUpdateInfo]
-	updateToastSynced  bool
-	changelogOpen      *ui.Signal[bool]
-	lastUpdateToastPct int
+	win               *mygo.Window
+	uiCtx             *ui.Context
+	ownControls       bool
+	window            *theme.WindowActions
+	forceClose        func()
+	pickDirectory     func() (string, error)
+	pickFiles         func() ([]string, error)
+	pickImageFile     func() (string, error)
+	saveFile          func(defaultName, filterName, ext string, data []byte) error
+	openExternal      func(string)
+	openPath          func(string)
+	runtimeSetup      RuntimeSetupPort
+	updater           UpdaterPort
+	updateInfo        *ui.Signal[AppUpdateInfo]
+	updateToastSynced bool
+	changelogOpen     *ui.Signal[bool]
 
 	themeState *theme.ThemeState
 	hub        *session.Hub
@@ -88,38 +87,37 @@ type Workbench struct {
 
 func NewWorkbench(opts WorkbenchOptions) *Workbench {
 	w := &Workbench{
-		pickDirectory:      opts.PickDirectory,
-		pickFiles:          opts.PickFiles,
-		pickImageFile:      opts.PickImageFile,
-		saveFile:           opts.SaveFile,
-		openExternal:       opts.OpenExternal,
-		openPath:           opts.OpenPath,
-		runtimeSetup:       opts.RuntimeSetup,
-		updater:            opts.Updater,
-		updateInfo:         ui.NewSignal(initialUpdateInfo(opts.Updater)),
-		lastUpdateToastPct: -1,
-		changelogOpen:      ui.NewSignal(false),
-		ownControls:        opts.WindowControls,
-		forceClose:         opts.ForceClose,
-		themeState:         theme.NewThemeState(),
-		sidebar:            sidebar.NewState(),
-		composer:           composer.NewState(),
-		board:              board.NewState(),
-		onboarding:         onboarding.NewState(),
-		workspace:          workspace.NewState(),
-		connError:          ui.NewSignal(""),
-		headerTitle:        ui.NewSignal(locales.NoSessionSelected()),
-		headerCwd:          ui.NewSignal(""),
-		headerCwdPath:      ui.NewSignal(""),
-		headerFamily:       ui.NewSignalFunc(session.SessionFamilyInfo{}, nil),
-		lineageMenuOpen:    ui.NewSignal(false),
-		activeSessionID:    ui.NewSignal(""),
-		phase:              ui.NewSignal("idle"),
-		showMetrics:        ui.NewSignal(false),
-		metricsText:        ui.NewSignal(""),
-		alwaysOnTop:        ui.NewSignal(false),
-		closeConfirmOpen:   ui.NewSignal(false),
-		closeGuarded:       ui.NewSignal(false),
+		pickDirectory:    opts.PickDirectory,
+		pickFiles:        opts.PickFiles,
+		pickImageFile:    opts.PickImageFile,
+		saveFile:         opts.SaveFile,
+		openExternal:     opts.OpenExternal,
+		openPath:         opts.OpenPath,
+		runtimeSetup:     opts.RuntimeSetup,
+		updater:          opts.Updater,
+		updateInfo:       ui.NewSignal(initialUpdateInfo(opts.Updater)),
+		changelogOpen:    ui.NewSignal(false),
+		ownControls:      opts.WindowControls,
+		forceClose:       opts.ForceClose,
+		themeState:       theme.NewThemeState(),
+		sidebar:          sidebar.NewState(),
+		composer:         composer.NewState(),
+		board:            board.NewState(),
+		onboarding:       onboarding.NewState(),
+		workspace:        workspace.NewState(),
+		connError:        ui.NewSignal(""),
+		headerTitle:      ui.NewSignal(locales.NoSessionSelected()),
+		headerCwd:        ui.NewSignal(""),
+		headerCwdPath:    ui.NewSignal(""),
+		headerFamily:     ui.NewSignalFunc(session.SessionFamilyInfo{}, nil),
+		lineageMenuOpen:  ui.NewSignal(false),
+		activeSessionID:  ui.NewSignal(""),
+		phase:            ui.NewSignal("idle"),
+		showMetrics:      ui.NewSignal(false),
+		metricsText:      ui.NewSignal(""),
+		alwaysOnTop:      ui.NewSignal(false),
+		closeConfirmOpen: ui.NewSignal(false),
+		closeGuarded:     ui.NewSignal(false),
 	}
 	w.window = &theme.WindowActions{
 		AlwaysOnTop: w.alwaysOnTop,
