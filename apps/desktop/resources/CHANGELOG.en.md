@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.3
+
+### Added
+
+- The update notes dialog becomes a version list on the left with the selected version's notes on the right, so past changelogs can be browsed by version
+- The changelog now ships embedded in the app instead of being fetched online
+- The About page gains "Changelog" and "Environment setup" entries; the latter reopens the first-launch checks and returns immediately while the gateway is already running
+
 ## 0.3.2
 
 ### Improved
