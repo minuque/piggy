@@ -40,6 +40,7 @@ type AppController struct {
 	piUpdateOff  func()
 	restarting   bool
 	installer    *RuntimeInstaller
+	sampler      processSampler
 	workbench    *nativeui.Workbench
 	tray         *mygo.Tray
 	closeGuarded bool
@@ -391,6 +392,7 @@ func (a *AppController) createNativeWindow(origin, token string) *nativeui.Workb
 		ForceClose:     a.forceClose,
 		WindowControls: runtime.GOOS != "darwin",
 		Splash:         true,
+		ProcessUsage:   a.processUsage,
 	})
 
 	titleBarStyle := mygo.TitleBarHidden

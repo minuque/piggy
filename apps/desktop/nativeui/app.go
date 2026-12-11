@@ -38,6 +38,7 @@ type WorkbenchOptions struct {
 	PiUpdater      PiUpdaterPort
 	Notifications  bool
 	Splash         bool
+	ProcessUsage   ProcessUsageFunc
 }
 
 type Workbench struct {
@@ -90,7 +91,7 @@ type Workbench struct {
 	alwaysOnTop      *ui.Signal[bool]
 	closeConfirmOpen *ui.Signal[bool]
 	closeGuarded     *ui.Signal[bool]
-	syncTelemetry    func()
+	processUsage     ProcessUsageFunc
 }
 
 func NewWorkbench(opts WorkbenchOptions) *Workbench {
@@ -105,6 +106,7 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 		updater:          opts.Updater,
 		updateInfo:       ui.NewSignal(initialUpdateInfo(opts.Updater)),
 		piUpdater:        opts.PiUpdater,
+		processUsage:     opts.ProcessUsage,
 		piUpdateInfo:     ui.NewSignal(initialPiUpdateInfo(opts.PiUpdater)),
 		changelogOpen:    ui.NewSignal(false),
 		changelogVersion: ui.NewSignal(""),
@@ -294,9 +296,6 @@ func (w *Workbench) AttachWindow(win *mygo.Window) {
 		w.browser.SetWindow(win)
 	}
 	w.alwaysOnTop.Set(win.IsAlwaysOnTop())
-	if w.syncTelemetry != nil {
-		w.syncTelemetry()
-	}
 	mygo.App.OnLocaleChanged(func(string) {
 		w.sidebar.Rebuild(w.hub)
 		if w.transcript != nil {
