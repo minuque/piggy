@@ -1498,42 +1498,6 @@ func (msgs Messages) QuitMessage() string {
 	return Catalog.Format(msgs.locale, "quitMessage", nil)
 }
 
-// OnboardingTitleBar says "piggy · Runtime check"
-// in the language the app shows.
-func OnboardingTitleBar() string {
-	return i18n.Say(func(l string) string { return In(l).OnboardingTitleBar() })
-}
-
-// OnboardingTitleBar says "piggy · Runtime check"
-// in the language of msgs.
-func (msgs Messages) OnboardingTitleBar() string {
-	return Catalog.Format(msgs.locale, "onboardingTitleBar", nil)
-}
-
-// OnboardingThemeLight says "Light"
-// in the language the app shows.
-func OnboardingThemeLight() string {
-	return i18n.Say(func(l string) string { return In(l).OnboardingThemeLight() })
-}
-
-// OnboardingThemeLight says "Light"
-// in the language of msgs.
-func (msgs Messages) OnboardingThemeLight() string {
-	return Catalog.Format(msgs.locale, "onboardingThemeLight", nil)
-}
-
-// OnboardingThemeDark says "Dark"
-// in the language the app shows.
-func OnboardingThemeDark() string {
-	return i18n.Say(func(l string) string { return In(l).OnboardingThemeDark() })
-}
-
-// OnboardingThemeDark says "Dark"
-// in the language of msgs.
-func (msgs Messages) OnboardingThemeDark() string {
-	return Catalog.Format(msgs.locale, "onboardingThemeDark", nil)
-}
-
 // OnboardingHeading says "Prepare for the first launch"
 // in the language the app shows.
 func OnboardingHeading() string {

@@ -427,14 +427,6 @@ func (w *Workbench) View() {
 			Port:         w.runtimeSetup,
 			RunUI:        w.runUI,
 			UpdateStatus: w.UpdateRuntimeStatus,
-			ToggleTheme: func(isDark bool) {
-				if isDark {
-					w.hub.ThemeOverride = 1
-				} else {
-					w.hub.ThemeOverride = 2
-				}
-				w.syncThemePrefs()
-			},
 		})
 	}, func() {
 		ui.Current().SetMenuPresentation(ui.PopoverMenus)

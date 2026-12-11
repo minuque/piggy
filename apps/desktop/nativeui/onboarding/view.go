@@ -14,13 +14,19 @@ type Actions struct {
 	Port         RuntimeSetupPort
 	RunUI        func(func())
 	UpdateStatus func(RuntimeStatus)
-	ToggleTheme  func(dark bool)
 	Window       *theme.WindowActions
 }
 
 func View(st *State, act Actions) {
 	c := ui.Current()
 	bar := c.TitleBar()
+	win := act.Window
+	if win != nil && win.AlwaysOnTop != nil {
+		cp := *win
+		cp.AlwaysOnTop = nil
+		cp.SetAlwaysOnTop = nil
+		win = &cp
+	}
 
 	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(s.Palette.Background)).Children(func() {
 		ui.Row().Style(
@@ -30,19 +36,8 @@ func View(st *State, act Actions) {
 			s.BorderColor(s.Palette.Border),
 			s.BorderWidth(0, 0, 1, 0),
 		).DragWindow().Children(func() {
-			ui.Text(locales.OnboardingTitleBar()).Style(s.FontSize(14), s.FontWeight(600))
 			ui.Spacer()
-			ui.Button(func() string {
-				if c.Theme().Dark {
-					return locales.OnboardingThemeLight()
-				}
-				return locales.OnboardingThemeDark()
-			}).Key("setup-theme").Style(s.Padding(4, 8)).OnClick(func() {
-				if act.ToggleTheme != nil {
-					act.ToggleTheme(c.Theme().Dark)
-				}
-			})
-			theme.WindowControls(act.Window)
+			theme.WindowControls(win)
 		})
 
 		ui.ScrollView().Style(s.Grow(1), s.Width(s.Fill)).Children(func() {
