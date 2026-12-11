@@ -27,32 +27,11 @@ func (s *State) OpenTab(sessionID, rawURL string, byAgent, reveal bool) (*Tab, <
 		Epoch:        1,
 	}
 
-	s.mu.Lock()
-	win := s.win
-	s.mu.Unlock()
-
-	var loadCh <-chan error
-	if win != nil {
-		v, err := win.NewWebView(mygo.WebViewOptions{
-			Page: mygo.PageOptions{
-				PreloadScript: preloadErrorScript,
-				DevTools:      mygo.DevToolsEnabled,
-				UserAgent:     browserUA(),
-			},
-		})
-		if err != nil {
-			return nil, nil, err
-		}
-		tab.View = v
-		s.attachPageEvents(tab)
-		if target != BlankURL {
-			s.mu.Lock()
-			tab.Loading = true
-			loadCh = tab.nextLoadLocked()
-			s.mu.Unlock()
-			_ = v.Page().LoadURL(target)
-		}
+	loadCh, err := s.createView(tab)
+	if err != nil && !errors.Is(err, errNoWindow) {
+		return nil, nil, err
 	}
+	s.touch(tab)
 
 	s.mu.Lock()
 	s.tabs[sessionID] = append(s.tabs[sessionID], tab)
@@ -69,6 +48,7 @@ func (s *State) OpenTab(sessionID, rawURL string, byAgent, reveal bool) (*Tab, <
 			s.AddressDraft.Set(displayAddress(target))
 		}
 		s.Rev.Update(func(v uint64) uint64 { return v + 1 })
+		s.trim()
 	})
 	return tab, loadCh, nil
 }
@@ -148,14 +128,18 @@ func (s *State) NavigateTab(tab *Tab, rawURL string) <-chan error {
 	tab.ErrorCount = 0
 	tab.Epoch++
 	var ch <-chan error
-	if tab.View != nil {
+	view := tab.View
+	if view != nil {
 		tab.Loading = true
 		ch = tab.nextLoadLocked()
 	}
 	active := s.activeBySes[tab.SessionID] == tab.ID && s.ActiveSession.Peek() == tab.SessionID
 	s.mu.Unlock()
-	if tab.View != nil {
-		_ = tab.View.Page().LoadURL(target)
+	if view != nil {
+		s.touch(tab)
+		_ = view.Page().LoadURL(target)
+	} else {
+		ch, _ = s.ensureView(tab)
 	}
 	s.runUI(func() {
 		if active {
@@ -224,6 +208,7 @@ func (s *State) SelectTab(sessionID, id string) {
 	s.AddressDraft.Set(displayAddress(chosen.URL))
 	s.Picking.Set(false)
 	s.Rev.Update(func(v uint64) uint64 { return v + 1 })
+	_, _ = s.ensureView(chosen)
 }
 
 func (s *State) MoveTab(sessionID string, from, to int) {
@@ -261,9 +246,11 @@ func (s *State) CloseTab(sessionID, id string) bool {
 	}
 	nextActive := s.activeBySes[sessionID]
 	var nextAddr string
+	var nextTab *Tab
 	for _, t := range s.tabs[sessionID] {
 		if t.ID == nextActive {
 			nextAddr = displayAddress(t.URL)
+			nextTab = t
 			break
 		}
 	}
@@ -280,6 +267,9 @@ func (s *State) CloseTab(sessionID, id string) bool {
 			s.Picking.Set(false)
 			if nextActive == "" {
 				s.Open.Set(false)
+			}
+			if nextTab != nil {
+				_, _ = s.ensureView(nextTab)
 			}
 		}
 		s.Rev.Update(func(v uint64) uint64 { return v + 1 })

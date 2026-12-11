@@ -31,6 +31,7 @@ type Tab struct {
 	ErrorCount   int
 	Staged       bool
 	loads        []chan error
+	lastUsed     atomic.Int64
 }
 
 func (t *Tab) summaryLocked() gateway.BrowserTabSummary {
@@ -67,6 +68,7 @@ type Actions struct {
 	OnHostEvent    func(gateway.HostEvent)
 	OnOpenExternal func(url string)
 	OnCiteElement  func(sessionID, tabID, url, selector, summary string)
+	IsBusy         func(sessionID string) bool
 }
 
 type State struct {
@@ -83,6 +85,7 @@ type State struct {
 	tabs        map[string][]*Tab
 	activeBySes map[string]string
 	seq         atomic.Int64
+	useSeq      atomic.Int64
 }
 
 func NewState() *State {
@@ -177,9 +180,11 @@ func (s *State) SyncSession(sessionID string) {
 		active = s.tabs[sessionID][0].ID
 		s.activeBySes[sessionID] = active
 	}
+	var chosen *Tab
 	for _, t := range s.tabs[sessionID] {
 		if t.ID == active {
 			addr = displayAddress(t.URL)
+			chosen = t
 			break
 		}
 	}
@@ -189,6 +194,10 @@ func (s *State) SyncSession(sessionID string) {
 	s.AddressDraft.Set(addr)
 	s.Picking.Set(false)
 	s.Rev.Update(func(v uint64) uint64 { return v + 1 })
+	if chosen != nil {
+		_, _ = s.ensureView(chosen)
+	}
+	s.trim()
 }
 
 func (s *State) Toggle(sessionID string) {

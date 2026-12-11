@@ -176,8 +176,8 @@ func (s *State) handleNavigate(req gateway.HostRequest) gateway.HostResponse {
 	if denied := checkAgentWrite(tab, req.ID); denied != nil {
 		return *denied
 	}
-	if tab.View == nil {
-		return gateway.HostResultErr(req.ID, "unavailable", "Browser window is not attached")
+	if err := s.resume(tab, defaultBrowseTimeout); err != nil {
+		return gateway.HostResultErr(req.ID, "unavailable", err.Error())
 	}
 	page := tab.View.Page()
 	var loadCh <-chan error
@@ -228,8 +228,8 @@ func (s *State) handleSnapshot(req gateway.HostRequest) gateway.HostResponse {
 	if tab == nil {
 		return gateway.HostResultErr(req.ID, "not_found", "Browser tab not found: "+call.TabID)
 	}
-	if tab.View == nil {
-		return gateway.HostResultErr(req.ID, "unavailable", "Browser window is not attached")
+	if err := s.resume(tab, defaultBrowseTimeout); err != nil {
+		return gateway.HostResultErr(req.ID, "unavailable", err.Error())
 	}
 	val, err := evalPage(tab.View.Page(), buildActionScript(pageActionParams{
 		Op:       "snapshot",
@@ -276,8 +276,8 @@ func (s *State) handleAct(req gateway.HostRequest) gateway.HostResponse {
 	if denied := checkAgentWrite(tab, req.ID); denied != nil {
 		return *denied
 	}
-	if tab.View == nil {
-		return gateway.HostResultErr(req.ID, "unavailable", "Browser window is not attached")
+	if err := s.resume(tab, defaultBrowseTimeout); err != nil {
+		return gateway.HostResultErr(req.ID, "unavailable", err.Error())
 	}
 	timeout := time.Duration(call.TimeoutMs) * time.Millisecond
 	if timeout <= 0 {
@@ -319,8 +319,8 @@ func (s *State) handleWait(req gateway.HostRequest) gateway.HostResponse {
 	if tab == nil {
 		return gateway.HostResultErr(req.ID, "not_found", "Browser tab not found: "+call.TabID)
 	}
-	if tab.View == nil {
-		return gateway.HostResultErr(req.ID, "unavailable", "Browser window is not attached")
+	if err := s.resume(tab, defaultBrowseTimeout); err != nil {
+		return gateway.HostResultErr(req.ID, "unavailable", err.Error())
 	}
 	timeout := time.Duration(call.TimeoutMs) * time.Millisecond
 	if timeout <= 0 {
@@ -369,8 +369,8 @@ func (s *State) handleConsole(req gateway.HostRequest) gateway.HostResponse {
 	if tab == nil {
 		return gateway.HostResultErr(req.ID, "not_found", "Browser tab not found: "+call.TabID)
 	}
-	if tab.View == nil {
-		return gateway.HostResultErr(req.ID, "unavailable", "Browser window is not attached")
+	if err := s.resume(tab, defaultBrowseTimeout); err != nil {
+		return gateway.HostResultErr(req.ID, "unavailable", err.Error())
 	}
 	val, err := evalPage(tab.View.Page(), buildActionScript(pageActionParams{
 		Op:    "console",
@@ -410,8 +410,8 @@ func (s *State) handleEval(req gateway.HostRequest) gateway.HostResponse {
 	if denied := checkAgentWrite(tab, req.ID); denied != nil {
 		return *denied
 	}
-	if tab.View == nil {
-		return gateway.HostResultErr(req.ID, "unavailable", "Browser window is not attached")
+	if err := s.resume(tab, defaultBrowseTimeout); err != nil {
+		return gateway.HostResultErr(req.ID, "unavailable", err.Error())
 	}
 	if strings.TrimSpace(call.Expression) == "" {
 		return gateway.HostResultErr(req.ID, "invalid_request", "Empty expression")
