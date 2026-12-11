@@ -59,6 +59,7 @@ type FontPrefs struct {
 
 type ThemeState struct {
 	ThemeOverride      *ui.Signal[int]
+	savedOverride      int
 	UIFont             *ui.Signal[string]
 	UISize             *ui.Signal[float32]
 	MarkdownFont       *ui.Signal[string]
@@ -99,6 +100,10 @@ func (ts *ThemeState) Sync(override int, fp FontPrefs, chatMaxWidth float32) {
 	codeSize := float32(fp.CodeSize)
 	if codeSize < 10 || codeSize > 16 {
 		codeSize = 13
+	}
+	if override != ts.savedOverride {
+		ts.savedOverride = override
+		saveOverride(override)
 	}
 	ts.ThemeOverride.Set(override)
 	ts.UIFont.Set(fp.UIFont)

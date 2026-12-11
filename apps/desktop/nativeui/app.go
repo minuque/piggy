@@ -221,6 +221,7 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 	w.initHostPanels()
 	w.bindHostRPC(opts.Client)
 	w.bindKeybindings()
+	w.hub.ThemeOverride = w.themeState.RestoreOverride()
 	w.syncThemePrefs()
 	return w
 }
