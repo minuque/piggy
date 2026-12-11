@@ -54,17 +54,26 @@ func paneColumn(actions Actions, children func()) {
 }
 
 func viewTreeToggle(st *State) {
-	theme.IconButtonFunc(
-		func() string { return "sidebar" },
-		func() string {
-			if st.TreeOpen.Get() {
-				return locales.SidebarCollapse()
-			}
-			return locales.SidebarExpand()
-		},
-		nil,
-	).Key("ws-tree-toggle").OnClick(func() {
+	label := func() string {
+		if st.TreeOpen.Get() {
+			return locales.SidebarCollapse()
+		}
+		return locales.SidebarExpand()
+	}
+	btn := ui.ButtonBase().Key("ws-tree-toggle").Label(label).Tooltip(label).Style(
+		style.Width(28),
+		style.Height(28),
+		style.Radius(7),
+		style.Justify(style.Center),
+		style.Align(style.Center),
+		style.Cursor(style.CursorPointer),
+		style.NoShrink(true),
+		style.Hover(style.Background(theme.HoverBg)),
+	).OnClick(func() {
 		st.TreeOpen.Set(!st.TreeOpen.Peek())
+	})
+	btn.Children(func() {
+		theme.MutedGlyphFor(btn, "sidebar", 18)
 	})
 }
 
@@ -163,6 +172,7 @@ func viewHeader(ts *theme.ThemeState, st *State, hub *session.Hub, actions Actio
 		style.BorderColor(style.Palette.Border),
 		style.BorderWidth(0, 0, 1, 0),
 	).DragWindow().Children(func() {
+		viewTreeToggle(st)
 		ui.Show(func() bool { return st.ActiveTab.Get() == TabGit }, func() {
 			viewScopeButton(ts, st, hub)
 		}, func() {
