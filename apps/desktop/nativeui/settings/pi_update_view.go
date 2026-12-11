@@ -184,7 +184,13 @@ func viewPiCoreGroup(ts *theme.ThemeState, st *State, act Actions) {
 
 func viewPiCoreRow(ts *theme.ThemeState, st *State, act Actions) {
 	ui.Row().Key("row-pi-core").Style(s.Width(s.Fill), s.Padding(14, 18), s.Gap(14), s.Align(s.Center)).Children(func() {
-		theme.VendorLogo("pi", 36)
+		theme.VendorLogo("pi", 36).Tooltip(func() string {
+			root := act.piUpdate().Root
+			if root == "" {
+				return "—"
+			}
+			return root
+		})
 		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(3)).Children(func() {
 			ui.Text(locales.PiCoreTitle()).Style(s.FontSize(13.5), s.FontWeight(500), s.MaxLines(1))
 			ui.Dynamic(func() {
@@ -293,19 +299,6 @@ func viewPiUpdatePopover(ts *theme.ThemeState, st *State, act Actions, info PiUp
 				}
 				st.Toast("pi-update-copy", "success", locales.PiCommandCopied(), cmd)
 			})
-		})
-		source := info.Source
-		if source == "" {
-			source = "—"
-		}
-		root := info.Root
-		if root == "" {
-			root = "—"
-		}
-		ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Tooltip(root).Children(func() {
-			ui.Text(source).Style(s.FontSize(11.5), s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
-			ui.Spacer()
-			ui.Text(root).Style(s.Font(ts.MonoFont), s.FontSize(11), s.TextColor(s.Palette.TextMuted), s.MaxLines(1), s.MinWidth(0))
 		})
 	})
 }
