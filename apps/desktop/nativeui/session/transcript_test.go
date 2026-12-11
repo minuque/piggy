@@ -177,7 +177,7 @@ func TestBuildTimelineRowsGroupingAndAskRecord(t *testing.T) {
 		},
 	}
 
-	rows := BuildTimelineRows(items, nil, nil, nil, false)
+	rows := BuildTimelineRows(items, nil, nil, nil, false, false)
 	if len(rows) != 4 {
 		t.Fatalf("expected 4 rows (user, tools, assistant, ask), got %d: %+v", len(rows), rows)
 	}
@@ -197,7 +197,7 @@ func TestBuildTimelineRowsStreamingThinkingNoDuplicateStatus(t *testing.T) {
 		{ID: "u1", Role: "user", Timestamp: 1000, Content: []gateway.ContentPart{{Type: "text", Text: "分析问题"}}},
 		{ID: "a1", Role: "assistant", Status: "streaming", Timestamp: 2000, Content: []gateway.ContentPart{{Type: "thinking", Thinking: "正在思考"}}},
 	}
-	rows := BuildTimelineRows(thinkingOnly, nil, nil, nil, true)
+	rows := BuildTimelineRows(thinkingOnly, nil, nil, nil, true, false)
 	if len(rows) != 2 || rows[1].Role != "tools" || !rows[1].Live || rows[1].RunningLabel != "正在思考…" {
 		t.Fatalf("expected [user, live tools] without empty streaming assistant, got %+v", rows)
 	}
@@ -215,7 +215,7 @@ func TestBuildTimelineRowsStreamingThinkingNoDuplicateStatus(t *testing.T) {
 			},
 		},
 	}
-	rows = BuildTimelineRows(thinkingThenText, nil, nil, nil, true)
+	rows = BuildTimelineRows(thinkingThenText, nil, nil, nil, true, false)
 	if len(rows) != 3 || rows[1].Role != "tools" || rows[1].Live || rows[2].Role != "assistant" || !rows[2].Streaming {
 		t.Fatalf("expected [user, settled tools, streaming assistant], got %+v", rows)
 	}
@@ -238,7 +238,7 @@ func TestBuildTimelineRowsMarksLastAssistantInTurn(t *testing.T) {
 		{ID: "u2", Role: "user", Timestamp: 5000, Content: []gateway.ContentPart{{Type: "text", Text: "问题二"}}},
 		{ID: "a3", Role: "assistant", Timestamp: 6000, Content: []gateway.ContentPart{{Type: "text", Text: "第二轮答复"}}},
 	}
-	rows := BuildTimelineRows(items, nil, nil, nil, false)
+	rows := BuildTimelineRows(items, nil, nil, nil, false, false)
 	byText := map[string]bool{}
 	for _, r := range rows {
 		if r.Role == "assistant" {
@@ -366,7 +366,7 @@ func TestBuildTimelineRowsSystemEventsAndMerge(t *testing.T) {
 		},
 	}
 
-	rows := BuildTimelineRows(items, nil, nil, nil, false)
+	rows := BuildTimelineRows(items, nil, nil, nil, false, false)
 	if len(rows) != 6 {
 		t.Fatalf("expected 6 rows after merging model+thinking, got %d: %+v", len(rows), rows)
 	}
@@ -421,7 +421,7 @@ func TestBuildTimelineRowsRedactedThinkingAndToolImages(t *testing.T) {
 		},
 	}
 
-	rows := BuildTimelineRows(items, nil, nil, nil, false)
+	rows := BuildTimelineRows(items, nil, nil, nil, false, false)
 	if len(rows) != 1 || rows[0].Role != "tools" || len(rows[0].Steps) != 2 {
 		t.Fatalf("expected 1 tools row with 2 steps, got %+v", rows)
 	}
@@ -454,7 +454,7 @@ func TestThinkingDurationFromCompletedAtAndSubSecondFormat(t *testing.T) {
 			},
 		},
 	}
-	rows := BuildTimelineRows(items, nil, nil, nil, false)
+	rows := BuildTimelineRows(items, nil, nil, nil, false, false)
 	if len(rows) != 2 || rows[0].Role != "tools" {
 		t.Fatalf("expected thinking row + assistant row, got %+v", rows)
 	}

@@ -2194,6 +2194,114 @@ func (msgs Messages) ActivityRetryIn(seconds int) string {
 	return Catalog.Format(msgs.locale, "activityRetryIn", map[string]any{"seconds": seconds})
 }
 
+// RetryRecovered says "Recovered after {count} retries"
+// in the language the app shows.
+func RetryRecovered(count int) string {
+	return i18n.Say(func(l string) string { return In(l).RetryRecovered(count) })
+}
+
+// RetryRecovered says "Recovered after {count} retries"
+// in the language of msgs.
+func (msgs Messages) RetryRecovered(count int) string {
+	return Catalog.Format(msgs.locale, "retryRecovered", map[string]any{"count": count})
+}
+
+// RetryFailed says "Still failing after {count} retries"
+// in the language the app shows.
+func RetryFailed(count int) string {
+	return i18n.Say(func(l string) string { return In(l).RetryFailed(count) })
+}
+
+// RetryFailed says "Still failing after {count} retries"
+// in the language of msgs.
+func (msgs Messages) RetryFailed(count int) string {
+	return Catalog.Format(msgs.locale, "retryFailed", map[string]any{"count": count})
+}
+
+// ModelErrRateLimited says "rate limited upstream"
+// in the language the app shows.
+func ModelErrRateLimited() string {
+	return i18n.Say(func(l string) string { return In(l).ModelErrRateLimited() })
+}
+
+// ModelErrRateLimited says "rate limited upstream"
+// in the language of msgs.
+func (msgs Messages) ModelErrRateLimited() string {
+	return Catalog.Format(msgs.locale, "modelErrRateLimited", nil)
+}
+
+// ModelErrOverloaded says "service overloaded"
+// in the language the app shows.
+func ModelErrOverloaded() string {
+	return i18n.Say(func(l string) string { return In(l).ModelErrOverloaded() })
+}
+
+// ModelErrOverloaded says "service overloaded"
+// in the language of msgs.
+func (msgs Messages) ModelErrOverloaded() string {
+	return Catalog.Format(msgs.locale, "modelErrOverloaded", nil)
+}
+
+// ModelErrAuth says "authentication failed"
+// in the language the app shows.
+func ModelErrAuth() string {
+	return i18n.Say(func(l string) string { return In(l).ModelErrAuth() })
+}
+
+// ModelErrAuth says "authentication failed"
+// in the language of msgs.
+func (msgs Messages) ModelErrAuth() string {
+	return Catalog.Format(msgs.locale, "modelErrAuth", nil)
+}
+
+// ModelErrForbidden says "forbidden"
+// in the language the app shows.
+func ModelErrForbidden() string {
+	return i18n.Say(func(l string) string { return In(l).ModelErrForbidden() })
+}
+
+// ModelErrForbidden says "forbidden"
+// in the language of msgs.
+func (msgs Messages) ModelErrForbidden() string {
+	return Catalog.Format(msgs.locale, "modelErrForbidden", nil)
+}
+
+// ModelErrNotFound says "not found"
+// in the language the app shows.
+func ModelErrNotFound() string {
+	return i18n.Say(func(l string) string { return In(l).ModelErrNotFound() })
+}
+
+// ModelErrNotFound says "not found"
+// in the language of msgs.
+func (msgs Messages) ModelErrNotFound() string {
+	return Catalog.Format(msgs.locale, "modelErrNotFound", nil)
+}
+
+// ModelErrTimeout says "request timed out"
+// in the language the app shows.
+func ModelErrTimeout() string {
+	return i18n.Say(func(l string) string { return In(l).ModelErrTimeout() })
+}
+
+// ModelErrTimeout says "request timed out"
+// in the language of msgs.
+func (msgs Messages) ModelErrTimeout() string {
+	return Catalog.Format(msgs.locale, "modelErrTimeout", nil)
+}
+
+// ModelErrUnavailable says "service temporarily unavailable"
+// in the language the app shows.
+func ModelErrUnavailable() string {
+	return i18n.Say(func(l string) string { return In(l).ModelErrUnavailable() })
+}
+
+// ModelErrUnavailable says "service temporarily unavailable"
+// in the language of msgs.
+func (msgs Messages) ModelErrUnavailable() string {
+	return Catalog.Format(msgs.locale, "modelErrUnavailable", nil)
+}
+
 // AttachmentMessage says "[Attachment message]"
 // in the language the app shows.
 func AttachmentMessage() string {

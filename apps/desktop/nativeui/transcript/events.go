@@ -3,6 +3,7 @@ package transcript
 import (
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/style"
@@ -223,6 +224,7 @@ func viewEventRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSl
 							}
 							ui.Text(detail).Style(style.FontSize(12), style.SingleLine(true), style.MinWidth(0))
 						}
+						viewCountBadge(row.Count)
 						viewDisclosureChevron(tr, open, 14)
 					})
 					ui.Box().Style(style.Grow(1), style.Height(1), style.Background(theme.BorderSubtle))
@@ -272,7 +274,22 @@ type notice struct {
 	tone   style.Color
 	title  string
 	detail string
+	count  int
 	panel  func()
+}
+
+func viewCountBadge(count int) {
+	if count < 2 {
+		return
+	}
+	ui.Box().Style(
+		style.Padding(1, 6),
+		style.Radius(8),
+		style.Background(theme.HoverBg),
+		style.NoShrink(true),
+	).Children(func() {
+		ui.Text(fmt.Sprintf("×%d", count)).Style(style.FontSize(11), style.FontWeight(500), style.TextColor(style.Palette.TextMuted))
+	})
 }
 
 func viewNotice(st *State, hub *session.Hub, n notice) {
@@ -288,6 +305,7 @@ func viewNotice(st *State, hub *session.Hub, n notice) {
 				ui.Text("· "+n.detail).Style(style.FontSize(12.5), style.SingleLine(true), style.MinWidth(0))
 			})
 		}
+		viewCountBadge(n.count)
 		if open != nil {
 			viewDisclosureChevron(tr, open, 14)
 		}
@@ -358,12 +376,42 @@ func viewNoticeSlot(ts *theme.ThemeState, body func()) {
 func viewAlertRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlot) {
 	ui.Dynamic(func() {
 		row := slot.Row.Get()
-		n := notice{key: "alert:" + slot.ID, icon: "triangle-alert", tone: theme.WarningSolid, title: row.EventTitle, detail: row.EventDetail}
+		n := notice{key: "alert:" + slot.ID, icon: "triangle-alert", tone: theme.WarningSolid, title: row.EventTitle, detail: row.EventDetail, count: row.Count}
 		if row.EventLevel == "error" {
 			n.icon, n.tone = "circle-alert", theme.DangerSolid
 		}
 		if row.EventBody != "" {
 			n.panel = func() { viewNoticeText(ts, "copyalert:"+slot.ID, row.EventBody) }
+		}
+		viewNoticeSlot(ts, func() { viewNotice(st, hub, n) })
+	})
+}
+
+func viewRetryRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlot) {
+	ui.Dynamic(func() {
+		row := slot.Row.Get()
+		recovered := row.EventKind == "retry_recovered"
+		n := notice{key: "retry:" + slot.ID, icon: "circle-alert", tone: theme.DangerSolid, title: row.EventTitle, detail: row.EventDetail, count: row.Count}
+		if recovered {
+			n.icon = "rotate-ccw"
+			n.tone = style.Color{}
+		}
+		if len(row.Attempts) > 0 {
+			attempts := row.Attempts
+			n.panel = func() {
+				ui.Column().Style(style.Width(style.Fill), style.Gap(10)).Children(func() {
+					for idx, att := range attempts {
+						meta := fmt.Sprintf("#%d", idx+1)
+						if att.Timestamp > 0 {
+							meta += " · " + time.UnixMilli(att.Timestamp).Format("15:04:05")
+						}
+						ui.Column().Style(style.Width(style.Fill), style.Gap(4)).Children(func() {
+							ui.Text(meta).Style(style.FontSize(11.5), style.TextColor(style.Palette.TextMuted))
+							viewNoticeText(ts, fmt.Sprintf("copyretry:%s:%d", slot.ID, idx), att.ErrorMessage)
+						})
+					}
+				})
+			}
 		}
 		viewNoticeSlot(ts, func() { viewNotice(st, hub, n) })
 	})

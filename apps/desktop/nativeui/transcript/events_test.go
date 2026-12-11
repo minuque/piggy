@@ -2,9 +2,11 @@ package transcript
 
 import (
 	"testing"
+	"time"
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
@@ -40,5 +42,45 @@ func TestNoticeTextLongTokenStaysInPanel(t *testing.T) {
 	}
 	if textRect.X+textRect.W > pb.X+pb.W-12 {
 		t.Errorf("notice text overflows panel: text right=%v panel right=%v", textRect.X+textRect.W, pb.X+pb.W)
+	}
+}
+
+func TestRetryRowShowsBadgeAndAttempts(t *testing.T) {
+	ts := theme.NewThemeState()
+	st := NewState(nil, nil)
+	slot := newRowSlot(session.TimelineRow{
+		ID:          "r1",
+		Role:        "retry",
+		EventKind:   "retry_recovered",
+		EventTitle:  "已重试 2 次后恢复",
+		EventDetail: "429 · 上游限流",
+		Count:       2,
+		Attempts: []session.RetryAttempt{
+			{Timestamp: 1000, ErrorMessage: "429 first"},
+			{Timestamp: 2000, ErrorMessage: "429 second"},
+		},
+	})
+	tt := ui.NewTester(func() {
+		ui.Column().Style(style.Width(640)).Children(func() {
+			viewRetryRow(ts, st, nil, slot)
+		})
+	}, 700, 400)
+	defer tt.Close()
+	tt.Frame()
+	if _, ok := tt.Find("×2"); !ok {
+		t.Fatalf("count badge missing")
+	}
+	if _, ok := tt.Find("429 first"); ok {
+		t.Fatalf("attempts must stay collapsed")
+	}
+	if err := tt.Click("已重试 2 次后恢复 429 · 上游限流"); err != nil {
+		t.Fatalf("expand retry row: %v", err)
+	}
+	tt.Advance(250 * time.Millisecond)
+	if _, ok := tt.Find("429 first"); !ok {
+		t.Fatalf("first attempt missing after expand")
+	}
+	if _, ok := tt.Find("429 second"); !ok {
+		t.Fatalf("second attempt missing after expand")
 	}
 }

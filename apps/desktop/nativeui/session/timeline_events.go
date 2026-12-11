@@ -247,5 +247,37 @@ func appendSystemRow(rows []TimelineRow, next TimelineRow) []TimelineRow {
 		last.Timestamp = next.Timestamp
 		return rows
 	}
+	if len(rows) > 0 {
+		last := &rows[len(rows)-1]
+		if mergeableNoticeRow(*last) && sameNoticeRow(*last, next) {
+			last.Count = noticeCount(*last) + 1
+			if next.EventBody != "" {
+				if last.EventBody != "" {
+					last.EventBody += "\n\n"
+				}
+				last.EventBody += next.EventBody
+			}
+			last.Timestamp = next.Timestamp
+			return rows
+		}
+	}
 	return append(rows, next)
+}
+
+func noticeCount(row TimelineRow) int {
+	if row.Count > 0 {
+		return row.Count
+	}
+	return 1
+}
+
+func mergeableNoticeRow(row TimelineRow) bool {
+	if row.Role == "alert" {
+		return true
+	}
+	return row.Role == "event" && row.EventLevel == "error"
+}
+
+func sameNoticeRow(a, b TimelineRow) bool {
+	return a.Role == b.Role && a.EventKind == b.EventKind && a.EventLevel == b.EventLevel && a.EventTitle == b.EventTitle
 }

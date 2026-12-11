@@ -246,6 +246,9 @@ func viewTimelineSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 			})
 		})
 
+	case "retry":
+		viewRetryRow(ts, st, hub, slot)
+
 	case "event":
 		viewEventRow(ts, st, hub, slot)
 

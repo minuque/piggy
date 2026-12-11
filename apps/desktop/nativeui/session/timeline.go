@@ -67,6 +67,8 @@ type TimelineRow struct {
 	IsError      bool
 	Aborted      bool
 	ErrorMessage string
+	Attempts     []RetryAttempt
+	Count        int
 	Timestamp    int64
 	TurnStartAt  int64
 	Steps        []ToolStep
@@ -160,7 +162,7 @@ func FormatSystemEvent(ev *gateway.SystemEvent) string {
 	return row.EventDetail
 }
 
-func BuildTimelineRows(items []gateway.TranscriptItem, timings []gateway.TurnTiming, toolStartedAt map[string]int64, fullOutputs map[string]gateway.TranscriptItem, livePhase bool) []TimelineRow {
+func BuildTimelineRows(items []gateway.TranscriptItem, timings []gateway.TurnTiming, toolStartedAt map[string]int64, fullOutputs map[string]gateway.TranscriptItem, livePhase bool, retrying bool) []TimelineRow {
 	if len(items) == 0 {
 		return nil
 	}
@@ -543,7 +545,7 @@ func BuildTimelineRows(items []gateway.TranscriptItem, timings []gateway.TurnTim
 			}
 		}
 	}
-	return rows
+	return foldRetryArcs(rows, retrying)
 }
 
 func hasLaterContentPart(parts []gateway.ContentPart, idx int) bool {

@@ -262,6 +262,29 @@
       }
     }
   },
+  "retryRecovered": "Recovered after {count} retries",
+  "@retryRecovered": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "retryFailed": "Still failing after {count} retries",
+  "@retryFailed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "modelErrRateLimited": "rate limited upstream",
+  "modelErrOverloaded": "service overloaded",
+  "modelErrAuth": "authentication failed",
+  "modelErrForbidden": "forbidden",
+  "modelErrNotFound": "not found",
+  "modelErrTimeout": "request timed out",
+  "modelErrUnavailable": "service temporarily unavailable",
   "attachmentMessage": "[Attachment message]",
   "copyMessage": "Copy message",
   "copied": "Copied",

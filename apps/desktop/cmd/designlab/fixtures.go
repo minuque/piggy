@@ -280,6 +280,34 @@ func errorSession() *labSession {
 	}
 }
 
+func retryRecoveredSession() *labSession {
+	m := labModels[0].ref()
+	raw := "429: {\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"meta/muse-ember-1.1:free is temporarily rate-limited upstream\"}}"
+	return &labSession{
+		meta: meta("s-retry-ok", "重试两次后恢复", labCwdMain, 6),
+		history: []gateway.TranscriptItem{
+			userAt("rk-u1", ts(61), "确认 v0.3.3 并发布"),
+			{ID: "rk-a1", Role: "assistant", Status: "error", Model: &m, StopReason: "error", ErrorMessage: raw, Timestamp: ts(62)},
+			{ID: "rk-a2", Role: "assistant", Status: "error", Model: &m, StopReason: "error", ErrorMessage: raw, Timestamp: ts(63)},
+			assistantAt("rk-a3", ts(64), text("检查通过，已推送。")),
+		},
+	}
+}
+
+func retryFailedSession() *labSession {
+	m := labModels[0].ref()
+	raw := "429: {\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"meta/muse-ember-1.1:free is temporarily rate-limited upstream\"}}"
+	return &labSession{
+		meta: meta("s-retry-fail", "重试耗尽仍失败", labCwdMain, 7),
+		history: []gateway.TranscriptItem{
+			userAt("rf-u1", ts(71), "生成发布说明"),
+			{ID: "rf-a1", Role: "assistant", Status: "error", Model: &m, StopReason: "error", ErrorMessage: raw, Timestamp: ts(72)},
+			{ID: "rf-a2", Role: "assistant", Status: "error", Model: &m, StopReason: "error", ErrorMessage: raw, Timestamp: ts(73)},
+			{ID: "rf-a3", Role: "assistant", Status: "error", Model: &m, StopReason: "error", ErrorMessage: raw, Timestamp: ts(74)},
+		},
+	}
+}
+
 func historyFailedSession() *labSession {
 	return &labSession{
 		meta:       meta("s-histfail", "历史记录读取失败", labCwdOther, 60),
@@ -472,6 +500,8 @@ func fullWorld() labWorld {
 			queueSession(),
 			askSession(),
 			retrySession(),
+			retryRecoveredSession(),
+			retryFailedSession(),
 			compactingSession(),
 			tasksSession(),
 			childSession(),

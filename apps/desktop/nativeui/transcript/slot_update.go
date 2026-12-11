@@ -1,0 +1,113 @@
+package transcript
+
+import (
+	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/session"
+)
+
+func (sl *RowSlot) update(r session.TimelineRow) {
+	sl.Text.Set(r.Text)
+	sl.Done.Set(!r.Streaming)
+	sl.Streaming.Set(r.Streaming)
+	sl.LastInTurn.Set(r.LastInTurn)
+	sl.TurnStartAt.Set(r.TurnStartAt)
+	sl.IsError.Set(r.IsError)
+	sl.Aborted.Set(r.Aborted)
+	sl.ErrorMessage.Set(r.ErrorMessage)
+	switch r.Role {
+	case "tools", "turn-tail":
+		sl.Row.Set(r)
+	case "queued":
+		if !session.SameQueuedRow(sl.Row.Peek(), r) {
+			sl.Row.Set(r)
+		}
+	case "user":
+		cur := sl.Row.Peek()
+		if cur.Text != r.Text || len(cur.Images) != len(r.Images) || cur.Timestamp != r.Timestamp {
+			sl.Row.Set(r)
+		}
+	case "event", "alert", "extension", "retry":
+		cur := sl.Row.Peek()
+		if cur.EventKind != r.EventKind ||
+			cur.EventLevel != r.EventLevel ||
+			cur.EventTitle != r.EventTitle ||
+			cur.EventDetail != r.EventDetail ||
+			cur.EventBody != r.EventBody ||
+			cur.Count != r.Count ||
+			!retryAttemptsEqual(cur.Attempts, r.Attempts) ||
+			len(cur.Images) != len(r.Images) ||
+			!modelSwitchEqual(cur.ModelSwitch, r.ModelSwitch) {
+			sl.Row.Set(r)
+		}
+	case "task":
+		cur := sl.Row.Peek()
+		if taskRowChanged(cur.Item, r.Item) {
+			sl.Row.Set(r)
+		}
+	case "ask":
+		cur := sl.Row.Peek()
+		if askRowChanged(cur.AskLines, r.AskLines) {
+			sl.Row.Set(r)
+		}
+	}
+}
+
+func retryAttemptsEqual(a, b []session.RetryAttempt) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if a[i] != b[i] {
+			return false
+		}
+	}
+	return true
+}
+
+func modelRefEqual(a, b *gateway.ModelRef) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+	return a.Provider == b.Provider && a.ID == b.ID
+}
+
+func modelSwitchEqual(a, b *session.ModelSwitchEvent) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+	return modelRefEqual(a.From.Model, b.From.Model) &&
+		modelRefEqual(a.To.Model, b.To.Model) &&
+		a.From.ThinkingLevel == b.From.ThinkingLevel &&
+		a.To.ThinkingLevel == b.To.ThinkingLevel
+}
+
+func taskRowChanged(a, b *gateway.TranscriptItem) bool {
+	if a == nil || b == nil || a.Task == nil || b.Task == nil {
+		return (a != nil && a.Task != nil) != (b != nil && b.Task != nil)
+	}
+	ta, tb := a.Task, b.Task
+	return ta.ID != tb.ID ||
+		ta.Kind != tb.Kind ||
+		ta.Status != tb.Status ||
+		ta.Description != tb.Description ||
+		ta.Command != tb.Command ||
+		ta.Error != tb.Error ||
+		ta.Summary != tb.Summary ||
+		ta.Output != tb.Output ||
+		ta.SessionID != tb.SessionID ||
+		ta.StartedAt != tb.StartedAt ||
+		ta.CompletedAt != tb.CompletedAt ||
+		len(ta.Steps) != len(tb.Steps)
+}
+
+func askRowChanged(a, b []session.AskRecordLine) bool {
+	if len(a) != len(b) {
+		return true
+	}
+	for i := range a {
+		if a[i].Question != b[i].Question || a[i].Chosen != b[i].Chosen || len(a[i].Others) != len(b[i].Others) {
+			return true
+		}
+	}
+	return false
+}
