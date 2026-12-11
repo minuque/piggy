@@ -140,9 +140,9 @@ func ModelPicker(ts *theme.ThemeState, hub *session.Hub, sp ModelPickerSpec) {
 			s.Overflow(s.Clip),
 		)
 		ui.Column().Style(s.Width(s.Fill)).Children(func() {
-			viewModelScopeBar(hub, sp, scope)
-			ui.Divider()
 			viewModelSearchSlot(ts, sp)
+			ui.Divider()
+			viewModelScopeBar(hub, sp, scope)
 			ui.Divider()
 			viewModelGroupsList(ts, hub, sp, scope)
 			ui.Show(func() bool { return len(sp.Levels()) > 0 }, func() {
