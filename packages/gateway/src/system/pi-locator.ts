@@ -21,6 +21,7 @@ export const REQUIRED_PI_CODING_AGENT_EXPORTS = [
   "formatSkillsForPrompt",
   "getAgentDir",
   "getShellConfig",
+  "SHELL_COMMAND_ENV_VAR",
   "parseFrontmatter",
   "CONFIG_DIR_NAME",
   "VERSION",

@@ -374,7 +374,7 @@ export class PiHostService implements SessionService {
         cwd,
         ...(this.options.agentDir ? { agentDir: this.options.agentDir } : {}),
         modelRuntime: runtime,
-        sessionManager: SessionManager.open(path),
+        sessionManager: SessionManager.open(path, this.options.sessionDir),
         ...(loader ? { resourceLoader: loader } : {}),
         ...(model ? { model } : {}),
         ...(options.thinkingLevel ? { thinkingLevel: options.thinkingLevel } : {}),
@@ -449,7 +449,7 @@ export class PiHostService implements SessionService {
 
     if (!path) throw new SessionNotFoundError(`Session ${sessionId} not found`)
 
-    const manager = SessionManager.open(path)
+    const manager = SessionManager.open(path, this.options.sessionDir)
     const openedUnfinished = isTurnUnfinished(manager.getBranch())
 
     // 外部：与 createSession 同一套规范化拼写，SDK 的扩展缓存才不会被会话文件的原生拼写顶掉

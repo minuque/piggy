@@ -4,7 +4,12 @@ import { homedir } from "node:os"
 import { basename, dirname, join, resolve } from "node:path"
 import { setTimeout as sleep } from "node:timers/promises"
 import { pathToFileURL } from "node:url"
-import { getShellConfig, ProjectTrustStore, VERSION } from "@earendil-works/pi-coding-agent"
+import {
+  getShellConfig,
+  ProjectTrustStore,
+  SHELL_COMMAND_ENV_VAR,
+  VERSION,
+} from "@earendil-works/pi-coding-agent"
 import {
   McpAuthRequiredError,
   McpClient,
@@ -72,9 +77,11 @@ function runShell(command: string): string | undefined {
     try {
       const { shell, args, commandTransport } = getShellConfig()
       const stdinMode = commandTransport === "stdin"
-      const result = spawnSync(shell, stdinMode ? args : [...args, command], {
+      const envMode = commandTransport === "env"
+      const result = spawnSync(shell, stdinMode || envMode ? args : [...args, command], {
         encoding: "utf-8",
         input: stdinMode ? command : undefined,
+        ...(envMode ? { env: { ...process.env, [SHELL_COMMAND_ENV_VAR]: command } } : {}),
         timeout: 10_000,
         stdio: [stdinMode ? "pipe" : "ignore", "pipe", "ignore"],
         shell: false,
