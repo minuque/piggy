@@ -160,6 +160,15 @@ func (s *TranscriptState) ApplyProgress(progress gateway.TranscriptProgress) {
 	}
 }
 
+func (s *TranscriptState) ReplacedFrom(id string) string {
+	for old, next := range s.replacedIDs {
+		if next == id {
+			return old
+		}
+	}
+	return ""
+}
+
 func (s *TranscriptState) persistedItems() []gateway.TranscriptItem {
 	result, _ := s.mergeItems(0)
 	return result

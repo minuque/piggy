@@ -18,6 +18,7 @@ import (
 )
 
 type RowSlot struct {
+	Key           string
 	ID            string
 	Role          string
 	InitStreaming bool
@@ -34,6 +35,7 @@ type RowSlot struct {
 
 func newRowSlot(r session.TimelineRow) *RowSlot {
 	return &RowSlot{
+		Key:           r.ID,
 		ID:            r.ID,
 		Role:          r.Role,
 		InitStreaming: r.Streaming,
@@ -406,6 +408,7 @@ func (s *State) SyncRows(hub *session.Hub) {
 	listChanged := len(s.slots) != total
 
 	for _, r := range rows {
+		s.adoptReplacedSlot(hub, r)
 		next = s.appendSlot(next, r, seen, &listChanged)
 	}
 
@@ -451,6 +454,27 @@ func (s *State) SyncRows(hub *session.Hub) {
 		}
 	}
 	s.SyncStatus(hub)
+}
+
+func (s *State) adoptReplacedSlot(hub *session.Hub, r session.TimelineRow) {
+	if hub.Transcript == nil || s.slotsByID[r.ID] != nil {
+		return
+	}
+	base, suffix, _ := strings.Cut(r.ID, ":")
+	old := hub.Transcript.ReplacedFrom(base)
+	if old == "" {
+		return
+	}
+	if suffix != "" {
+		old += ":" + suffix
+	}
+	slot := s.slotsByID[old]
+	if slot == nil || slot.Role != r.Role {
+		return
+	}
+	delete(s.slotsByID, old)
+	slot.ID = r.ID
+	s.slotsByID[r.ID] = slot
 }
 
 func (s *State) appendSlot(next []*RowSlot, r session.TimelineRow, seen map[string]struct{}, changed *bool) []*RowSlot {
