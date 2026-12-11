@@ -111,6 +111,9 @@ func (w *Workbench) handleSessionEvent(kind, sessionID, title, body string) {
 }
 
 func (w *Workbench) sendDesktopNotification(sessionID, title, body string) {
+	if !w.notifications {
+		return
+	}
 	opts := mygo.NotificationOptions{
 		Title: title,
 		Body:  body,

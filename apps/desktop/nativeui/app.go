@@ -35,12 +35,14 @@ type WorkbenchOptions struct {
 	WindowControls bool
 	RuntimeSetup   RuntimeSetupPort
 	Updater        UpdaterPort
+	Notifications  bool
 }
 
 type Workbench struct {
 	win               *mygo.Window
 	uiCtx             *ui.Context
 	ownControls       bool
+	notifications     bool
 	window            *theme.WindowActions
 	forceClose        func()
 	pickDirectory     func() (string, error)
@@ -98,6 +100,7 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 		updateInfo:       ui.NewSignal(initialUpdateInfo(opts.Updater)),
 		changelogOpen:    ui.NewSignal(false),
 		ownControls:      opts.WindowControls,
+		notifications:    opts.Notifications,
 		forceClose:       opts.ForceClose,
 		themeState:       theme.NewThemeState(),
 		sidebar:          sidebar.NewState(),

@@ -298,6 +298,7 @@ func (a *AppController) createNativeWindow(origin, token string) *nativeui.Workb
 		SaveFile:      a.saveFile,
 		RuntimeSetup:  adapter,
 		Updater:       a.updater,
+		Notifications: desktopNotifications,
 		OpenExternal: func(raw string) {
 			if validateExternalURL(raw) {
 				_ = mygo.Shell.OpenExternal(raw)

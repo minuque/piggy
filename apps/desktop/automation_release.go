@@ -2,4 +2,7 @@
 
 package main
 
-const startHidden = false
+const (
+	startHidden          = false
+	desktopNotifications = true
+)
