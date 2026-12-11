@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.2
+
+### Improved
+
+- Fixed an occasional "gateway failed to start: Cannot find module" error while an update installed: the gateway now runs from a per-version copy of its runtime, so in-place updates no longer affect it
+
 ## 0.3.1
 
 ### Added
