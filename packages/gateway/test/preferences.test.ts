@@ -37,6 +37,7 @@ const DEFAULT_BODY = {
   locale: "zh-CN",
   chatMaxWidth: 768,
   notify: true,
+  notifyComplete: true,
   notifyInput: true,
   notifyError: true,
   composerRichText: true,

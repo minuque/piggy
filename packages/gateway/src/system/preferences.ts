@@ -63,6 +63,7 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   locale: "zh-CN",
   chatMaxWidth: 768,
   notify: true,
+  notifyComplete: true,
   notifyInput: true,
   notifyError: true,
   composerRichText: true,
@@ -280,6 +281,7 @@ function normalizePreferences(raw: Record<string, unknown>): UserPreferences {
       CHAT_MAX_WIDTHS.find((width) => width === raw.chatMaxWidth) ??
       DEFAULT_PREFERENCES.chatMaxWidth,
     notify: flag(raw.notify, DEFAULT_PREFERENCES.notify),
+    notifyComplete: flag(raw.notifyComplete, DEFAULT_PREFERENCES.notifyComplete),
     notifyInput: flag(raw.notifyInput, DEFAULT_PREFERENCES.notifyInput),
     notifyError: flag(raw.notifyError, DEFAULT_PREFERENCES.notifyError),
     composerRichText: flag(raw.composerRichText, DEFAULT_PREFERENCES.composerRichText),
@@ -367,6 +369,9 @@ function pickPatch(input: Record<string, unknown>): UserPreferencesPatch {
   }
 
   if (patchEntry(input, "notify")) patch.notify = requiredFlag("notify", input.notify)
+
+  if (patchEntry(input, "notifyComplete"))
+    patch.notifyComplete = requiredFlag("notifyComplete", input.notifyComplete)
 
   if (patchEntry(input, "notifyInput"))
     patch.notifyInput = requiredFlag("notifyInput", input.notifyInput)

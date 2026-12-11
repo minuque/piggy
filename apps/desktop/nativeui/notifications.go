@@ -51,9 +51,12 @@ func (w *Workbench) handleHubNotice(kind, text string) {
 }
 
 func (w *Workbench) handleSessionEvent(kind, sessionID, title, body string) {
+	if !w.hub.Prefs.Notify {
+		return
+	}
 	switch kind {
 	case "complete":
-		if !w.hub.Prefs.Notify {
+		if !w.hub.Prefs.NotifyComplete {
 			return
 		}
 	case "input":

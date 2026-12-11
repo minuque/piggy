@@ -6826,16 +6826,40 @@ func (msgs Messages) NotifySystem() string {
 	return Catalog.Format(msgs.locale, "notifySystem", nil)
 }
 
-// NotifySystemDesc says "Send a desktop notification when a background turn finishes"
+// NotifySystemDesc says "Master switch: when off, all desktop notifications stay silent"
 // in the language the app shows.
 func NotifySystemDesc() string {
 	return i18n.Say(func(l string) string { return In(l).NotifySystemDesc() })
 }
 
-// NotifySystemDesc says "Send a desktop notification when a background turn finishes"
+// NotifySystemDesc says "Master switch: when off, all desktop notifications stay silent"
 // in the language of msgs.
 func (msgs Messages) NotifySystemDesc() string {
 	return Catalog.Format(msgs.locale, "notifySystemDesc", nil)
+}
+
+// NotifyComplete says "Turn finished"
+// in the language the app shows.
+func NotifyComplete() string {
+	return i18n.Say(func(l string) string { return In(l).NotifyComplete() })
+}
+
+// NotifyComplete says "Turn finished"
+// in the language of msgs.
+func (msgs Messages) NotifyComplete() string {
+	return Catalog.Format(msgs.locale, "notifyComplete", nil)
+}
+
+// NotifyCompleteDesc says "Send a desktop notification when a background turn finishes"
+// in the language the app shows.
+func NotifyCompleteDesc() string {
+	return i18n.Say(func(l string) string { return In(l).NotifyCompleteDesc() })
+}
+
+// NotifyCompleteDesc says "Send a desktop notification when a background turn finishes"
+// in the language of msgs.
+func (msgs Messages) NotifyCompleteDesc() string {
+	return Catalog.Format(msgs.locale, "notifyCompleteDesc", nil)
 }
 
 // NotifyInput says "Waiting for input"

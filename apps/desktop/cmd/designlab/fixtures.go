@@ -352,6 +352,7 @@ func labPrefs() gateway.UserPreferences {
 	return gateway.UserPreferences{
 		Theme:          "system",
 		Notify:         true,
+		NotifyComplete: true,
 		NotifyInput:    true,
 		NotifyError:    true,
 		UserName:       "Lab",

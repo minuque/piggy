@@ -101,8 +101,11 @@ export async function runSettingsScenario(binPath) {
 
         await app.pressKey("stab:notifications")
         await app.waitForText("系统通知")
+        await app.waitForKey("pref-notify-complete")
         await app.waitForKey("pref-notify-input")
         await app.waitForKey("pref-notify-error")
+        await app.pressKey("pref-notify-complete")
+        await app.waitForText("已保存")
         await app.pressKey("pref-notify")
         await app.waitForText("已保存")
 
@@ -167,6 +170,7 @@ export async function runSettingsScenario(binPath) {
     const prefsRaw = await readFile(join(sandbox.piggyHome, "preferences.json"), "utf8")
     const prefs = JSON.parse(prefsRaw)
     assert.equal(prefs.notify, false, "notify preference must persist to disk")
+    assert.equal(prefs.notifyComplete, false, "notifyComplete preference must persist to disk")
 
     await launchNativeWindow(
       binPath,
@@ -190,6 +194,12 @@ export async function runSettingsScenario(binPath) {
         assert.ok(
           !(notifySwitch.states ?? []).includes("checked"),
           "persisted notify=false should remain unchecked after restart",
+        )
+        const completeSwitch = nodes.find((n) => n.key === "pref-notify-complete")
+        assert.ok(completeSwitch, "pref-notify-complete switch should exist after restart")
+        assert.ok(
+          !(completeSwitch.states ?? []).includes("checked"),
+          "persisted notifyComplete=false should remain unchecked after restart",
         )
       },
     )

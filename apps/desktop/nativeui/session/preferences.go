@@ -22,6 +22,7 @@ func DefaultPreferences() gateway.UserPreferences {
 		Locale:              "zh-CN",
 		ChatMaxWidth:        768,
 		Notify:              true,
+		NotifyComplete:      true,
 		NotifyInput:         true,
 		NotifyError:         true,
 		ComposerRichText:    true,

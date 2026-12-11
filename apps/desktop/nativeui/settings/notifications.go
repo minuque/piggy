@@ -8,11 +8,13 @@ import (
 
 func viewNotifications(st *State, hub *session.Hub, act Actions) {
 	notify := ui.NewSignal(st.Prefs.Notify)
+	notifyComplete := ui.NewSignal(st.Prefs.NotifyComplete)
 	notifyInput := ui.NewSignal(st.Prefs.NotifyInput)
 	notifyError := ui.NewSignal(st.Prefs.NotifyError)
 	ui.Watch(st.PrefsRev.Get, func(_, _ uint64) {
 		p := st.PrefsSig.Peek()
 		notify.Set(p.Notify)
+		notifyComplete.Set(p.NotifyComplete)
 		notifyInput.Set(p.NotifyInput)
 		notifyError.Set(p.NotifyError)
 	})
@@ -31,6 +33,15 @@ func viewNotifications(st *State, hub *session.Hub, act Actions) {
 					v := notify.Peek()
 					st.Prefs.Notify = v
 					st.PatchPreferences(hub, map[string]any{"notify": v})
+				})
+			})
+		},
+		func() {
+			row("row-notify-complete", locales.NotifyComplete(), locales.NotifyCompleteDesc(), func() {
+				ui.Switch(notifyComplete, "").Key("pref-notify-complete").Label(locales.NotifyComplete()).OnChange(func() {
+					v := notifyComplete.Peek()
+					st.Prefs.NotifyComplete = v
+					st.PatchPreferences(hub, map[string]any{"notifyComplete": v})
 				})
 			})
 		},

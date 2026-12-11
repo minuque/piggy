@@ -60,6 +60,7 @@ export interface UserPreferences {
   locale: UserLocale
   chatMaxWidth: UserChatMaxWidth
   notify: boolean
+  notifyComplete: boolean
   notifyInput: boolean
   notifyError: boolean
   composerRichText: boolean
