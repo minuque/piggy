@@ -58,6 +58,7 @@ export interface SessionRuntime {
   prompt(input: PromptInput): Promise<void>
   steer(input: PromptInput): Promise<void>
   followUp(input: PromptInput): Promise<void>
+  takeover(): void
   moveQueued(queueId: string, index: number): Promise<void>
   removeQueued(queueId: string): Promise<void>
   steerQueued(queueId: string): Promise<void>

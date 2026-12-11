@@ -147,6 +147,34 @@ func (h *Hub) SelectSession(sessionID string) {
 	}()
 }
 
+func (h *Hub) TakeoverSession(sessionID string) {
+	if h.Client == nil || sessionID == "" || IsDraftSessionID(sessionID) {
+		return
+	}
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		defer cancel()
+		snap, err := h.Client.AttachSession(ctx, sessionID, true)
+		if err != nil {
+			h.RunUI(func() {
+				h.Notify("error", locales.ErrOpenSession(err.Error()))
+			})
+			return
+		}
+		h.RunUI(func() {
+			b := h.Bucket(sessionID)
+			b.Attached = true
+			h.ApplySessionSnapshot(*snap)
+			if h.ActiveSessionID == sessionID {
+				h.RefreshContextUsage(sessionID)
+				h.RefreshWorkspaceCommands(snap.Cwd, sessionID)
+			}
+			h.SyncWatchedSession()
+			h.emitStateChanged()
+		})
+	}()
+}
+
 func (h *Hub) CreateSession(cwd string) {
 	if h.Client == nil {
 		return

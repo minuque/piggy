@@ -171,22 +171,23 @@ type RestoredDraft struct {
 }
 
 type SessionSnapshot struct {
-	ID            string           `json:"id"`
-	Name          string           `json:"name,omitempty"`
-	Cwd           string           `json:"cwd"`
-	CreatedAt     int64            `json:"createdAt"`
-	UpdatedAt     int64            `json:"updatedAt"`
-	Phase         string           `json:"phase"`
-	Activity      *SessionActivity `json:"activity,omitempty"`
-	Model         ModelRef         `json:"model"`
-	ThinkingLevel string           `json:"thinkingLevel"`
-	Attached      bool             `json:"attached"`
-	Locked        bool             `json:"locked"`
-	Revision      int              `json:"revision"`
-	Transcript    []TranscriptItem `json:"transcript"`
-	Queue         []QueuedMessage  `json:"queue"`
-	Tasks         []TaskInfo       `json:"tasks"`
-	Notices       []TranscriptItem `json:"notices"`
+	ID             string           `json:"id"`
+	Name           string           `json:"name,omitempty"`
+	Cwd            string           `json:"cwd"`
+	CreatedAt      int64            `json:"createdAt"`
+	UpdatedAt      int64            `json:"updatedAt"`
+	Phase          string           `json:"phase"`
+	Activity       *SessionActivity `json:"activity,omitempty"`
+	Model          ModelRef         `json:"model"`
+	ThinkingLevel  string           `json:"thinkingLevel"`
+	Attached       bool             `json:"attached"`
+	Locked         bool             `json:"locked"`
+	UnfinishedTurn bool             `json:"unfinishedTurn,omitempty"`
+	Revision       int              `json:"revision"`
+	Transcript     []TranscriptItem `json:"transcript"`
+	Queue          []QueuedMessage  `json:"queue"`
+	Tasks          []TaskInfo       `json:"tasks"`
+	Notices        []TranscriptItem `json:"notices"`
 }
 
 type ServerSnapshot struct {

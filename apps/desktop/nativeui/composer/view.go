@@ -199,6 +199,9 @@ func composerPlaceholder(st *State) string {
 	if st.ReadOnlySig.Get() {
 		return locales.ComposerPlaceholderSubagent()
 	}
+	if st.UnfinishedSig.Get() {
+		return locales.UnfinishedTurnNotice()
+	}
 	if st.DisabledSig.Get() {
 		return locales.ComposerPlaceholderNoSession()
 	}
@@ -258,6 +261,9 @@ func composerKey(ts *theme.ThemeState, st *State, hub *session.Hub, key ui.Key, 
 	plain := st.PlainDraft()
 	switch {
 	case key == ui.KeyEnter && (mods == ui.Ctrl || mods == ui.Super):
+		if st.DisabledSig.Peek() {
+			return true
+		}
 		if strings.TrimSpace(plain) != "" || len(hub.Pasted) > 0 || len(hub.Attachments) > 0 {
 			hub.SubmitTextWithMode(st.Draft(), true)
 			setDraft(ts, st, hub, "")
@@ -266,6 +272,9 @@ func composerKey(ts *theme.ThemeState, st *State, hub *session.Hub, key ui.Key, 
 		hub.SteerFirstQueued()
 		return true
 	case key == ui.KeyEnter && mods == 0:
+		if st.DisabledSig.Peek() {
+			return true
+		}
 		if strings.TrimSpace(plain) != "" || len(hub.Pasted) > 0 || len(hub.Attachments) > 0 {
 			hub.SubmitTextWithMode(st.Draft(), false)
 			setDraft(ts, st, hub, "")

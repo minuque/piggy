@@ -86,10 +86,14 @@ export class LiveSessions {
       }
 
       case "attach_session": {
-        const session = await this.attachTo(connection, command.sessionId, () =>
-          this.options.service.openSession(command.sessionId, {
-            ...(command.takeover ? { takeover: true } : {}),
-          }),
+        const session = await this.attachTo(
+          connection,
+          command.sessionId,
+          () =>
+            this.options.service.openSession(command.sessionId, {
+              ...(command.takeover ? { takeover: true } : {}),
+            }),
+          command.takeover ? (live) => live.runtime.takeover() : undefined,
         )
         return { command: "attach_session", session }
       }
@@ -252,6 +256,7 @@ export class LiveSessions {
     connection: ClientConnection,
     id: string,
     acquire: () => Promise<SessionRuntime>,
+    onAcquired?: (live: LiveSession) => void,
   ): Promise<SessionSnapshot> {
     const live = await this.acquire(id, acquire)
 
@@ -259,6 +264,8 @@ export class LiveSessions {
       await this.maybeDispose(live)
       throw new GatewayError("invalid_request", "Connection closed while attaching to a session")
     }
+
+    onAcquired?.(live)
 
     connection.sessionIds.add(live.id)
     live.connections.add(connection)

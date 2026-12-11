@@ -64,6 +64,7 @@ type State struct {
 	StreamingSig       *ui.Signal[bool]
 	DisabledSig        *ui.Signal[bool]
 	ReadOnlySig        *ui.Signal[bool]
+	UnfinishedSig      *ui.Signal[bool]
 	AnswerSig          *ui.Signal[Answer]
 	Answers            AnswerPort
 	OnShortcut         func(key ui.Key, mods ui.Modifiers, empty bool) bool
@@ -95,6 +96,7 @@ func NewState() *State {
 		StreamingSig:       ui.NewSignal(false),
 		DisabledSig:        ui.NewSignal(true),
 		ReadOnlySig:        ui.NewSignal(false),
+		UnfinishedSig:      ui.NewSignal(false),
 		AnswerSig:          ui.NewSignal(Answer{}),
 		AttachmentsSig:     ui.NewSignalFunc([]session.StagedAttachment(nil), nil),
 		PastedSig:          ui.NewSignalFunc([]string(nil), slices.Equal),
@@ -225,8 +227,10 @@ func (s *State) setMenuItems(items []MenuItem) {
 
 func (s *State) SyncHub(ts *theme.ThemeState, hub *session.Hub) {
 	streaming := hub.CurrentPhase() != "idle"
-	disabled := hub.ActiveSessionID == "" || !hub.Connected || hub.IsSubagent(hub.ActiveSessionID)
+	unfinished := hub.ActiveExternalTurn()
+	disabled := hub.ActiveSessionID == "" || !hub.Connected || hub.IsSubagent(hub.ActiveSessionID) || unfinished
 	s.ReadOnlySig.Set(hub.IsSubagent(hub.ActiveSessionID))
+	s.UnfinishedSig.Set(unfinished)
 	s.StreamingSig.Set(streaming)
 	if rich := hub.Prefs.ComposerRichText; rich != s.RichText.Peek() {
 		s.RichText.Set(rich)

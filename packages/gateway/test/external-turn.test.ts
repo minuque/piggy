@@ -94,7 +94,7 @@ describe("别处正在跑回合：历史接口", () => {
   })
 })
 
-async function attach(port: number, takeover?: boolean) {
+async function openSocket(port: number) {
   const socket = new WebSocket(`ws://127.0.0.1:${port}/api/v1/pi`, {
     headers: { authorization: gateway?.authorizationHeader() ?? "" },
   })
@@ -119,6 +119,11 @@ async function attach(port: number, takeover?: boolean) {
 
   send({ type: "hello", version: 1 })
   await next((message) => message.type === "hello")
+  return { socket, next, send }
+}
+
+async function attach(port: number, takeover?: boolean) {
+  const { socket, next, send } = await openSocket(port)
   send({
     type: "request",
     id: "a1",
@@ -129,14 +134,45 @@ async function attach(port: number, takeover?: boolean) {
   return reply
 }
 
-describe("别处正在跑回合：挂载守门", () => {
-  it("不带 takeover 被 session_locked 拒绝", async () => {
+async function attachAndPrompt(port: number, takeover?: boolean) {
+  const { socket, next, send } = await openSocket(port)
+  send({
+    type: "request",
+    id: "a1",
+    command: { command: "attach_session", sessionId: "s-1", ...(takeover ? { takeover } : {}) },
+  })
+  const attached = await next((message) => message.type === "response" && message.id === "a1")
+  send({
+    type: "request",
+    id: "p1",
+    command: { command: "prompt", sessionId: "s-1", message: "继续" },
+  })
+  const prompted = await next((message) => message.type === "response" && message.id === "p1")
+  socket.close()
+  return { attached, prompted }
+}
+
+describe("未结束回合：打开放行，写入守门", () => {
+  it("不带 takeover 挂载成功，快照带 unfinishedTurn", async () => {
     const { port } = await start()
-    expect(await attach(port)).toMatchObject({ ok: false, error: { code: "session_locked" } })
+    const reply = await attach(port)
+    if (reply.type !== "response" || !reply.ok || !("session" in reply.result))
+      throw new Error("expected attached session")
+    expect(reply.result.session.unfinishedTurn).toBe(true)
   })
 
-  it("带 takeover 挂载成功", async () => {
+  it("不带 takeover 发送被 session_locked 拒绝", async () => {
     const { port } = await start()
-    expect(await attach(port, true)).toMatchObject({ ok: true })
+    const { prompted } = await attachAndPrompt(port)
+    expect(prompted).toMatchObject({ ok: false, error: { code: "session_locked" } })
+  })
+
+  it("带 takeover 挂载后快照无 unfinishedTurn，发送不再被守门拒绝", async () => {
+    const { port } = await start()
+    const { attached, prompted } = await attachAndPrompt(port, true)
+    if (attached.type !== "response" || !attached.ok || !("session" in attached.result))
+      throw new Error("expected attached session")
+    expect(attached.result.session.unfinishedTurn).toBeUndefined()
+    expect(prompted).not.toMatchObject({ ok: false, error: { code: "session_locked" } })
   })
 })

@@ -465,6 +465,8 @@
   "sessionFallbackTitle": "Session {id}",
   "noFolder": "No folder",
   "errOpenSession": "Cannot open the session: {error}",
+  "unfinishedTurnNotice": "The last turn did not finish. Take over to continue here.",
+  "unfinishedTurnTakeover": "Take over",
   "errCreateSession": "Cannot create the session: {error}",
   "errRename": "Cannot rename: {error}",
   "errArchive": "Cannot update the archive state: {error}",

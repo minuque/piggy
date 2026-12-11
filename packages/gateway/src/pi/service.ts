@@ -450,10 +450,7 @@ export class PiHostService implements SessionService {
     if (!path) throw new SessionNotFoundError(`Session ${sessionId} not found`)
 
     const manager = SessionManager.open(path)
-
-    if (!options.takeover && isTurnUnfinished(manager.getBranch())) {
-      throw new GatewayError("session_locked", `Session ${sessionId} has a turn running elsewhere`)
-    }
+    const openedUnfinished = isTurnUnfinished(manager.getBranch())
 
     // 外部：与 createSession 同一套规范化拼写，SDK 的扩展缓存才不会被会话文件的原生拼写顶掉
     const cwd = canonicalizePath(manager.getCwd())
@@ -465,7 +462,7 @@ export class PiHostService implements SessionService {
       sessionManager: manager,
       ...(loader ? { resourceLoader: loader } : {}),
     })
-    return await this.trackSession(session)
+    return await this.trackSession(session, openedUnfinished, options.takeover)
   }
 
   contextUsage(
@@ -537,6 +534,8 @@ export class PiHostService implements SessionService {
 
   private async trackSession(
     session: Awaited<ReturnType<SessionFactory>>["session"],
+    openedUnfinished = false,
+    takeover = false,
   ): Promise<PiHostSession> {
     let host!: PiHostSession
     host = new PiHostSession(
@@ -552,7 +551,9 @@ export class PiHostService implements SessionService {
         this.sessionsCache = undefined
         this.catalogChanged()
       },
+      openedUnfinished,
     )
+    if (takeover) host.takeover()
     this.activeSessions.set(session.sessionId, host)
 
     try {

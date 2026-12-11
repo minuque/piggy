@@ -16,29 +16,31 @@ type ActiveSnapshot struct {
 }
 
 type State struct {
-	Answers    map[string][]session.BoardAnswer
-	Step       map[string]int
-	Done       map[string]bool
-	Custom     *ui.Signal[string]
-	InputKey   string
-	FocusIdx   *ui.Signal[int]
-	Active     *ui.Signal[ActiveSnapshot]
-	Rev        *ui.Signal[uint64]
-	ExtRev     *ui.Signal[uint64]
-	hasExtInfo *ui.Signal[bool]
+	Answers       map[string][]session.BoardAnswer
+	Step          map[string]int
+	Done          map[string]bool
+	Custom        *ui.Signal[string]
+	InputKey      string
+	FocusIdx      *ui.Signal[int]
+	Active        *ui.Signal[ActiveSnapshot]
+	Rev           *ui.Signal[uint64]
+	ExtRev        *ui.Signal[uint64]
+	hasExtInfo    *ui.Signal[bool]
+	hasUnfinished *ui.Signal[bool]
 }
 
 func NewState() *State {
 	return &State{
-		Answers:    make(map[string][]session.BoardAnswer),
-		Step:       make(map[string]int),
-		Done:       make(map[string]bool),
-		Custom:     ui.NewSignal(""),
-		FocusIdx:   ui.NewSignal(0),
-		Active:     ui.NewSignalFunc(ActiveSnapshot{}, nil),
-		Rev:        ui.NewSignal(uint64(0)),
-		ExtRev:     ui.NewSignal(uint64(0)),
-		hasExtInfo: ui.NewSignal(false),
+		Answers:       make(map[string][]session.BoardAnswer),
+		Step:          make(map[string]int),
+		Done:          make(map[string]bool),
+		Custom:        ui.NewSignal(""),
+		FocusIdx:      ui.NewSignal(0),
+		Active:        ui.NewSignalFunc(ActiveSnapshot{}, nil),
+		Rev:           ui.NewSignal(uint64(0)),
+		ExtRev:        ui.NewSignal(uint64(0)),
+		hasExtInfo:    ui.NewSignal(false),
+		hasUnfinished: ui.NewSignal(false),
 	}
 }
 
@@ -65,6 +67,7 @@ func (s *State) SyncHub(hub *session.Hub) {
 	}
 	hasExt := len(hub.ExtStatus) > 0 || len(hub.ExtWidgets) > 0
 	s.hasExtInfo.Set(hasExt)
+	s.hasUnfinished.Set(hub.ActiveExternalTurn() && hub.ActiveSessionID != "")
 	if hasExt {
 		s.ExtRev.Update(func(v uint64) uint64 { return v + 1 })
 	}

@@ -582,14 +582,16 @@ func indexString(s, sub string) int {
 
 type stubCreateClient struct {
 	gateway.GatewayClient
-	mu             sync.Mutex
-	onEarlyEvent   func(gateway.SessionSnapshot)
-	detached       []string
-	attached       []string
-	promptAttempts int
-	modelAttempts  int
-	failNotAttach  bool
-	calls          []string
+	mu                 sync.Mutex
+	onEarlyEvent       func(gateway.SessionSnapshot)
+	detached           []string
+	attached           []string
+	attachTakeover     []bool
+	unfinishedOnAttach bool
+	promptAttempts     int
+	modelAttempts      int
+	failNotAttach      bool
+	calls              []string
 }
 
 func (c *stubCreateClient) OnEvent(func(gateway.ServerEvent)) {}
@@ -620,17 +622,20 @@ func (c *stubCreateClient) CreateSession(_ context.Context, cwd string) (*gatewa
 	return &snap, nil
 }
 
-func (c *stubCreateClient) AttachSession(_ context.Context, sessionID string, _ bool) (*gateway.SessionSnapshot, error) {
+func (c *stubCreateClient) AttachSession(_ context.Context, sessionID string, takeover bool) (*gateway.SessionSnapshot, error) {
 	c.mu.Lock()
 	c.attached = append(c.attached, sessionID)
+	c.attachTakeover = append(c.attachTakeover, takeover)
+	unfinished := c.unfinishedOnAttach && !takeover
 	c.failNotAttach = false
 	c.mu.Unlock()
 	return &gateway.SessionSnapshot{
-		ID:       sessionID,
-		Phase:    "idle",
-		Attached: true,
-		Model:    gateway.ModelRef{Provider: "openai", ID: "gpt-5"},
-		Revision: 2,
+		ID:             sessionID,
+		Phase:          "idle",
+		Attached:       true,
+		UnfinishedTurn: unfinished,
+		Model:          gateway.ModelRef{Provider: "openai", ID: "gpt-5"},
+		Revision:       2,
 	}, nil
 }
 
@@ -844,5 +849,57 @@ func TestDraftModelPickedBeforeCreateAppliesBeforeFirstPrompt(t *testing.T) {
 	stub.mu.Unlock()
 	if !slices.Equal(calls, []string{"model:claude-sonnet-4", "prompt"}) {
 		t.Fatalf("expected picked model applied before first prompt, got %v", calls)
+	}
+}
+
+func TestUnfinishedTurnSnapshotAndTakeover(t *testing.T) {
+	var mu sync.Mutex
+	stub := &stubCreateClient{unfinishedOnAttach: true}
+	hub := NewHub(stub, "/repo/piggy", HubHooks{
+		RunUI: func(fn func()) {
+			mu.Lock()
+			defer mu.Unlock()
+			fn()
+		},
+	})
+	hub.Connected = true
+	hub.ActiveSessionID = "sess-unfinished"
+
+	mu.Lock()
+	hub.ApplySessionSnapshot(gateway.SessionSnapshot{
+		ID:             "sess-unfinished",
+		Phase:          "idle",
+		Attached:       true,
+		UnfinishedTurn: true,
+		Model:          gateway.ModelRef{Provider: "openai", ID: "gpt-5"},
+	})
+	if !hub.ActiveExternalTurn() {
+		mu.Unlock()
+		t.Fatalf("expected unfinished turn from snapshot to mark session external")
+	}
+	mu.Unlock()
+
+	hub.TakeoverSession("sess-unfinished")
+	deadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) {
+		mu.Lock()
+		done := !hub.ActiveExternalTurn()
+		mu.Unlock()
+		if done {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	mu.Lock()
+	stillExternal := hub.ActiveExternalTurn()
+	mu.Unlock()
+	if stillExternal {
+		t.Fatalf("expected takeover to clear unfinished turn")
+	}
+	stub.mu.Lock()
+	gotTakeover := slices.Clone(stub.attachTakeover)
+	stub.mu.Unlock()
+	if !slices.Equal(gotTakeover, []bool{true}) {
+		t.Fatalf("expected one attach with takeover=true, got %v", gotTakeover)
 	}
 }

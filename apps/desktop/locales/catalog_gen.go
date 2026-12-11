@@ -3706,6 +3706,30 @@ func (msgs Messages) ErrOpenSession(error string) string {
 	return Catalog.Format(msgs.locale, "errOpenSession", map[string]any{"error": error})
 }
 
+// UnfinishedTurnNotice says "The last turn did not finish. Take over to continue here."
+// in the language the app shows.
+func UnfinishedTurnNotice() string {
+	return i18n.Say(func(l string) string { return In(l).UnfinishedTurnNotice() })
+}
+
+// UnfinishedTurnNotice says "The last turn did not finish. Take over to continue here."
+// in the language of msgs.
+func (msgs Messages) UnfinishedTurnNotice() string {
+	return Catalog.Format(msgs.locale, "unfinishedTurnNotice", nil)
+}
+
+// UnfinishedTurnTakeover says "Take over"
+// in the language the app shows.
+func UnfinishedTurnTakeover() string {
+	return i18n.Say(func(l string) string { return In(l).UnfinishedTurnTakeover() })
+}
+
+// UnfinishedTurnTakeover says "Take over"
+// in the language of msgs.
+func (msgs Messages) UnfinishedTurnTakeover() string {
+	return Catalog.Format(msgs.locale, "unfinishedTurnTakeover", nil)
+}
+
 // ErrCreateSession says "Cannot create the session: {error}"
 // in the language the app shows.
 func ErrCreateSession(error string) string {

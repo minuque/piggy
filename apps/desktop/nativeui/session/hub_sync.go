@@ -255,6 +255,7 @@ func (h *Hub) ApplySessionSnapshot(snap gateway.SessionSnapshot) {
 	if snap.Attached {
 		b.Attached = true
 	}
+	b.ExternalTurn = snap.UnfinishedTurn
 	if snap.ID == h.ActiveSessionID {
 		h.Transcript = b.Transcript
 		h.TranscriptItems = b.Items()
@@ -401,7 +402,9 @@ func (h *Hub) LoadSessionHistory(sessionID string, force bool) {
 				if page.Version != "" {
 					cur.FileVersion = page.Version
 				}
-				cur.ExternalTurn = page.ExternalTurn
+				if !cur.Attached {
+					cur.ExternalTurn = page.ExternalTurn
+				}
 				cur.HistoryReady = true
 				cur.HistoryFailed = false
 				cur.HistoryError = ""

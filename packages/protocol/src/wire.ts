@@ -70,6 +70,8 @@ export interface SessionSnapshot {
   thinkingLevel: ThinkingLevel
   attached: boolean
   locked: boolean
+  /** 打开时上一个回合没有结束且尚未接管：首次写入会被拒，接管后清除。 */
+  unfinishedTurn?: boolean
   revision: number
   transcript: TranscriptItem[]
   queue: QueuedMessage[]

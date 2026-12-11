@@ -99,6 +99,7 @@ export class PiHostSession implements SessionRuntime {
   private readonly unsubscribeTasks: (() => void) | undefined
   private readonly appendCheck: ExternalAppendCheck
   private readonly queue: MessageQueue
+  private takenOver = false
 
   constructor(
     private readonly session: AgentSession,
@@ -106,6 +107,7 @@ export class PiHostSession implements SessionRuntime {
     private readonly attachments?: AttachmentSink,
     private readonly events?: EventBus,
     private readonly onSessionInfoChanged?: () => void,
+    private readonly openedUnfinished = false,
   ) {
     this.appendCheck = new ExternalAppendCheck(session.sessionManager)
     this.queue = new MessageQueue(
@@ -210,6 +212,7 @@ export class PiHostSession implements SessionRuntime {
       thinkingLevel: session.thinkingLevel,
       attached: false,
       locked: false,
+      ...(this.openedUnfinished && !this.takenOver ? { unfinishedTurn: true } : {}),
       revision: this.revision,
       transcript: inFlight ? [inFlight] : [],
       queue: this.queue.list(),
@@ -230,10 +233,23 @@ export class PiHostSession implements SessionRuntime {
     return "idle"
   }
 
+  takeover(): void {
+    this.takenOver = true
+  }
+
+  private rejectUnfinishedTurn(): void {
+    if (this.openedUnfinished && !this.takenOver)
+      throw new GatewayError(
+        "session_locked",
+        `Session ${this.session.sessionId} has an unfinished turn elsewhere`,
+      )
+  }
+
   async prompt(input: PromptInput): Promise<void> {
     await this.exclusive(async () => {
       if (!this.session.isIdle) throw new SessionBusyError("A prompt is already running")
       await this.rejectIfAppended()
+      this.rejectUnfinishedTurn()
       const batch = input.attachmentBatch
       const staged = (batch ? this.attachments?.take(batch) : []) ?? []
 
@@ -264,6 +280,7 @@ export class PiHostSession implements SessionRuntime {
   private async runPrompt(text: string, images: PromptImage[]): Promise<void> {
     await this.exclusive(async () => {
       await this.rejectIfAppended()
+      this.rejectUnfinishedTurn()
 
       try {
         await this.session.prompt(text, images.length ? { images } : undefined)
@@ -276,11 +293,13 @@ export class PiHostSession implements SessionRuntime {
 
   async steer(input: PromptInput): Promise<void> {
     await this.rejectIfAppended()
+    this.rejectUnfinishedTurn()
     await this.queue.add("steer", input.text, input.attachmentBatch)
   }
 
   async followUp(input: PromptInput): Promise<void> {
     await this.rejectIfAppended()
+    this.rejectUnfinishedTurn()
     await this.queue.add("follow_up", input.text, input.attachmentBatch)
   }
 
@@ -383,6 +402,11 @@ export class PiHostSession implements SessionRuntime {
     if (this.disposed) return
     this.disposed = true
     this.ui.cancelAll()
+    try {
+      if (!this.session.isIdle) await this.session.abort()
+    } catch (error) {
+      console.error("abort on dispose failed:", error)
+    }
     // 外部：照 pi 自己的收尾，先让扩展收到 session_shutdown 释放监听与子进程，再 dispose
     const runner = this.session.extensionRunner
 

@@ -306,6 +306,8 @@
   "sessionFallbackTitle": "会话 {id}",
   "noFolder": "未指定目录",
   "errOpenSession": "打开会话失败：{error}",
+  "unfinishedTurnNotice": "上一个回合没有结束，接管后可继续输入。",
+  "unfinishedTurnTakeover": "接管",
   "errCreateSession": "创建会话失败：{error}",
   "errRename": "重命名失败：{error}",
   "errArchive": "归档更新失败：{error}",
