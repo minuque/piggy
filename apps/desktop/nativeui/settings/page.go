@@ -45,8 +45,8 @@ const (
 	tabKeybindings
 	tabModels
 	tabCore
-	tabMcp
 	tabExtensions
+	tabMcp
 	tabSkills
 	tabPrompts
 	tabProjects
@@ -66,8 +66,8 @@ var tabSpecs = []tabSpec{
 	tabKeybindings:   {"keybindings", "keyboard", locales.SettingsTabKeybindings},
 	tabModels:        {"models", "cube", locales.SettingsTabModels},
 	tabCore:          {"core", "cpu", locales.SettingsTabCore},
-	tabMcp:           {"mcp", "wrench", locales.SettingsTabMcp},
 	tabExtensions:    {"extensions", "memory-card", locales.SettingsTabExtensions},
+	tabMcp:           {"mcp", "wrench", locales.SettingsTabMcp},
 	tabSkills:        {"skills", "zap", locales.SettingsTabSkills},
 	tabPrompts:       {"prompts", "file-text", locales.SettingsTabPrompts},
 	tabProjects:      {"projects", "folders", locales.SettingsTabProjects},
