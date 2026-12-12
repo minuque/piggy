@@ -27,7 +27,8 @@ const (
 type ButtonSize int
 
 const (
-	ButtonSizeMD ButtonSize = iota
+	ButtonSizeSM ButtonSize = iota
+	ButtonSizeMD
 	ButtonSizeLG
 )
 
@@ -41,13 +42,16 @@ type buttonMetrics struct {
 }
 
 func buttonMetricsFor(size ButtonSize, uiScale float32) buttonMetrics {
-	m := buttonMetrics{u: uiScale, label: 14, height: 36, padX: 16, radius: 8, gap: 6}
-	if size == ButtonSizeLG {
+	m := buttonMetrics{u: uiScale, label: 12.5, height: 28, padX: 12, radius: 7, gap: 5}
+	switch size {
+	case ButtonSizeMD:
+		m = buttonMetrics{u: uiScale, label: 14, height: 36, padX: 16, radius: 8, gap: 6}
+	case ButtonSizeLG:
 		m = buttonMetrics{u: uiScale, label: 16, height: 41, padX: 18, radius: 9.5, gap: 7}
 	}
 	w := uiScale
 	return buttonMetrics{
-		u:      m.u,
+		u:      m.label * w / 14,
 		label:  m.label * w,
 		height: m.height * w,
 		padX:   m.padX * w,

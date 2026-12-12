@@ -29,6 +29,7 @@ func buttonsView(override int) func() {
 				ui.Text("按钮变体").Style(s.FontSize(20), s.FontWeight(600))
 				ui.Text("悬停看提亮（text 看箭头右移），按住看凹陷与下移，Tab 走焦点看焦点环。尺寸 md 与 lg，禁用行在最后。").Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
 				ui.Text(func() string { return "最近点击：" + clicked.Get() }).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+				demoSection("SM", theme.ButtonSizeSM, clicked)
 				demoSection("MD", theme.ButtonSizeMD, clicked)
 				demoSection("LG", theme.ButtonSizeLG, clicked)
 				ui.Text("禁用").Style(s.FontSize(13), s.FontWeight(600), s.TextColor(s.Palette.TextMuted))
