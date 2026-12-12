@@ -26,6 +26,7 @@ type HubHooks struct {
 	OnPrefsChange       func(gateway.UserPreferences)
 	OnKeybindingsChange func(gateway.KeybindingsView)
 	OnNotice            func(kind, text string)
+	OnActionNotice      func(kind, text, actionLabel string, action func())
 	OnSessionEvent      func(kind, sessionID, title, body string)
 }
 

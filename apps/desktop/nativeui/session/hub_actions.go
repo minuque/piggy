@@ -275,7 +275,18 @@ func (h *Hub) RenameSession(id, name string) {
 	}()
 }
 
+type archiveNoticeMode int
+
+const (
+	archiveNoticeAction archiveNoticeMode = iota
+	archiveNoticePlain
+)
+
 func (h *Hub) ToggleArchiveSession(id string) {
+	h.toggleArchiveSession(id, archiveNoticeAction)
+}
+
+func (h *Hub) toggleArchiveSession(id string, mode archiveNoticeMode) {
 	if h.Client == nil || id == "" || IsDraftSessionID(id) {
 		return
 	}
@@ -303,6 +314,21 @@ func (h *Hub) ToggleArchiveSession(id string) {
 				h.Archives = next
 			}
 			h.emitSessionsChanged()
+			text := locales.SessionArchived()
+			if isArchived {
+				text = locales.SessionRestored()
+			}
+			switch mode {
+			case archiveNoticePlain:
+				h.Notify("success", text)
+			case archiveNoticeAction:
+				if h.Hooks.OnActionNotice != nil {
+					sid := id
+					h.Hooks.OnActionNotice("success", text, locales.CommonUndo(), func() {
+						h.toggleArchiveSession(sid, archiveNoticePlain)
+					})
+				}
+			}
 		})
 	}()
 }

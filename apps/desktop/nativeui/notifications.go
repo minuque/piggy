@@ -7,6 +7,7 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 	"github.com/minuque/piggy/apps/desktop/resources"
 )
 
@@ -30,14 +31,14 @@ func (w *Workbench) handleHubNotice(kind, text string) {
 		return
 	}
 	toastType := ""
-	timeout := time.Duration(0)
+	base := 3 * time.Second
 	switch strings.ToLower(strings.TrimSpace(kind)) {
 	case "error":
 		toastType = "error"
-		timeout = 6 * time.Second
+		base = 6 * time.Second
 	case "warning":
 		toastType = "warning"
-		timeout = 5 * time.Second
+		base = 5 * time.Second
 	case "success":
 		toastType = "success"
 	case "info":
@@ -46,7 +47,7 @@ func (w *Workbench) handleHubNotice(kind, text string) {
 	w.showToast(ui.Toast{
 		Type:    toastType,
 		Title:   text,
-		Timeout: timeout,
+		Timeout: theme.ToastTimeout(base, text, ""),
 	})
 }
 
@@ -97,7 +98,7 @@ func (w *Workbench) handleSessionEvent(kind, sessionID, title, body string) {
 	case "error":
 		toastType = "error"
 		action = locales.NotifyView()
-		timeout = 8 * time.Second
+		timeout = -1
 	}
 	sid := sessionID
 	w.showToast(ui.Toast{
@@ -110,6 +111,17 @@ func (w *Workbench) handleSessionEvent(kind, sessionID, title, body string) {
 		OnAction: func() {
 			w.hub.SelectSession(sid)
 		},
+	})
+}
+
+func (w *Workbench) handleActionNotice(kind, text, actionLabel string, action func()) {
+	w.showToast(ui.Toast{
+		ID:       "action-notice",
+		Type:     kind,
+		Title:    text,
+		Timeout:  8 * time.Second,
+		Action:   actionLabel,
+		OnAction: action,
 	})
 }
 

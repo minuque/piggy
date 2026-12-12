@@ -148,6 +148,7 @@
   "headerLineageTitle": "Session branches",
   "commonRetry": "Retry",
   "commonClose": "Close",
+  "commonUndo": "Undo",
   "paletteNavigate": "Navigate",
   "paletteSelect": "Select",
   "quitTitle": "Close piggy?",
@@ -335,6 +336,8 @@
     }
   },
   "sidebarRestore": "Restore session",
+  "sessionArchived": "Session archived",
+  "sessionRestored": "Session restored",
   "sidebarRestoreShort": "Restore",
   "sidebarSettle": "Archive",
   "sidebarSettleShort": "Archive",

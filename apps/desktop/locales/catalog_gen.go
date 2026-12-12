@@ -1438,6 +1438,18 @@ func (msgs Messages) CommonClose() string {
 	return Catalog.Format(msgs.locale, "commonClose", nil)
 }
 
+// CommonUndo says "Undo"
+// in the language the app shows.
+func CommonUndo() string {
+	return i18n.Say(func(l string) string { return In(l).CommonUndo() })
+}
+
+// CommonUndo says "Undo"
+// in the language of msgs.
+func (msgs Messages) CommonUndo() string {
+	return Catalog.Format(msgs.locale, "commonUndo", nil)
+}
+
 // PaletteNavigate says "Navigate"
 // in the language the app shows.
 func PaletteNavigate() string {
@@ -2648,6 +2660,30 @@ func SidebarRestore() string {
 // in the language of msgs.
 func (msgs Messages) SidebarRestore() string {
 	return Catalog.Format(msgs.locale, "sidebarRestore", nil)
+}
+
+// SessionArchived says "Session archived"
+// in the language the app shows.
+func SessionArchived() string {
+	return i18n.Say(func(l string) string { return In(l).SessionArchived() })
+}
+
+// SessionArchived says "Session archived"
+// in the language of msgs.
+func (msgs Messages) SessionArchived() string {
+	return Catalog.Format(msgs.locale, "sessionArchived", nil)
+}
+
+// SessionRestored says "Session restored"
+// in the language the app shows.
+func SessionRestored() string {
+	return i18n.Say(func(l string) string { return In(l).SessionRestored() })
+}
+
+// SessionRestored says "Session restored"
+// in the language of msgs.
+func (msgs Messages) SessionRestored() string {
+	return Catalog.Format(msgs.locale, "sessionRestored", nil)
 }
 
 // SidebarRestoreShort says "Restore"

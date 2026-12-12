@@ -215,6 +215,7 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 			w.composer.SyncHub(w.themeState, w.hub)
 		},
 		OnNotice:       w.handleHubNotice,
+		OnActionNotice: w.handleActionNotice,
 		OnSessionEvent: w.handleSessionEvent,
 	})
 	w.transcript = transcript.NewState(w.hub, opts.OpenExternal)

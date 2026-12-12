@@ -73,7 +73,7 @@ func viewUserRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlo
 							theme.StyleMenu(m)
 							theme.MenuItem(m, locales.CopyMessage(), "copy", func() {
 								mygo.Clipboard.WriteText(copyText)
-								c.Toast(locales.Copied())
+								c.AddToast(ui.Toast{Title: locales.Copied(), Type: "success"})
 							})
 						})
 					}

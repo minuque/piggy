@@ -124,16 +124,19 @@ func (s *State) Toast(id, kind, title, desc string) {
 	if s.toastFn == nil || strings.TrimSpace(title) == "" {
 		return
 	}
-	timeout := time.Duration(0)
-	if kind == "error" {
-		timeout = 6 * time.Second
+	base := 3 * time.Second
+	switch kind {
+	case "error":
+		base = 6 * time.Second
+	case "warning":
+		base = 5 * time.Second
 	}
 	s.toastFn(ui.Toast{
 		ID:          id,
 		Type:        kind,
 		Title:       title,
 		Description: desc,
-		Timeout:     timeout,
+		Timeout:     theme.ToastTimeout(base, title, desc),
 	})
 }
 

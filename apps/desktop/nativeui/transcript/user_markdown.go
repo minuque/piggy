@@ -148,7 +148,7 @@ func (s *State) openPartLink(dest string) bool {
 	}
 	mygo.Clipboard.WriteText(p.payload)
 	if s.uiCtx != nil {
-		s.uiCtx.Toast(locales.PathCopied())
+		s.uiCtx.AddToast(ui.Toast{Title: locales.PathCopied(), Type: "success"})
 	}
 	return true
 }
