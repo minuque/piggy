@@ -119,7 +119,12 @@ func viewCloseConfirm(st *State) {
 		locales.BrowserCloseMessage(),
 		locales.CommonCancel(), nil,
 		locales.CommonClose(),
-		func() { st.Open.Set(false) },
+		func() {
+			for _, t := range st.ActiveTabs() {
+				st.CloseTab(t.SessionID, t.ID)
+			}
+			st.Open.Set(false)
+		},
 	)
 }
 

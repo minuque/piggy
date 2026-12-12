@@ -9814,13 +9814,13 @@ func (msgs Messages) TerminalCloseTitle() string {
 	return Catalog.Format(msgs.locale, "terminalCloseTitle", nil)
 }
 
-// TerminalCloseMessage says "The panel will close. Terminal sessions keep running in the background."
+// TerminalCloseMessage says "The panel will close and its terminal sessions will end."
 // in the language the app shows.
 func TerminalCloseMessage() string {
 	return i18n.Say(func(l string) string { return In(l).TerminalCloseMessage() })
 }
 
-// TerminalCloseMessage says "The panel will close. Terminal sessions keep running in the background."
+// TerminalCloseMessage says "The panel will close and its terminal sessions will end."
 // in the language of msgs.
 func (msgs Messages) TerminalCloseMessage() string {
 	return Catalog.Format(msgs.locale, "terminalCloseMessage", nil)
@@ -10006,13 +10006,13 @@ func (msgs Messages) BrowserCloseTitle() string {
 	return Catalog.Format(msgs.locale, "browserCloseTitle", nil)
 }
 
-// BrowserCloseMessage says "The panel will close. Open tabs stay open in the background."
+// BrowserCloseMessage says "The panel will close and all of its tabs will be closed."
 // in the language the app shows.
 func BrowserCloseMessage() string {
 	return i18n.Say(func(l string) string { return In(l).BrowserCloseMessage() })
 }
 
-// BrowserCloseMessage says "The panel will close. Open tabs stay open in the background."
+// BrowserCloseMessage says "The panel will close and all of its tabs will be closed."
 // in the language of msgs.
 func (msgs Messages) BrowserCloseMessage() string {
 	return Catalog.Format(msgs.locale, "browserCloseMessage", nil)

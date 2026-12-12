@@ -122,7 +122,12 @@ func viewCloseConfirm(st *State) {
 		locales.TerminalCloseMessage(),
 		locales.CommonCancel(), nil,
 		locales.CommonClose(),
-		func() { st.Open.Set(false) },
+		func() {
+			for _, p := range st.ActivePanes() {
+				st.CloseTab(p.SessionID, p.ID)
+			}
+			st.Open.Set(false)
+		},
 	)
 }
 
