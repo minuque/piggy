@@ -555,7 +555,7 @@
       }
     }
   },
-  "summarySearches": "{count, plural, one {searched #} other {searched #}}",
+  "summarySearches": "{count, plural, one {searched once} other {searched # times}}",
   "@summarySearches": {
     "placeholders": {
       "count": {

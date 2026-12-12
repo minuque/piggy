@@ -4282,13 +4282,13 @@ func (msgs Messages) SummaryReads(count int) string {
 	return Catalog.Format(msgs.locale, "summaryReads", map[string]any{"count": count})
 }
 
-// SummarySearches says "{count, plural, one {searched #} other {searched #}}"
+// SummarySearches says "{count, plural, one {searched once} other {searched # times}}"
 // in the language the app shows.
 func SummarySearches(count int) string {
 	return i18n.Say(func(l string) string { return In(l).SummarySearches(count) })
 }
 
-// SummarySearches says "{count, plural, one {searched #} other {searched #}}"
+// SummarySearches says "{count, plural, one {searched once} other {searched # times}}"
 // in the language of msgs.
 func (msgs Messages) SummarySearches(count int) string {
 	return Catalog.Format(msgs.locale, "summarySearches", map[string]any{"count": count})
