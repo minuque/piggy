@@ -171,6 +171,14 @@ func BuildTimelineRows(items []gateway.TranscriptItem, timings []gateway.TurnTim
 		timingByUser[tm.UserID] = tm
 	}
 	askRecs, foldedUsers := extractAskRecords(items)
+	lastAssistant := -1
+	for i := len(items) - 1; i >= 0; i-- {
+		if items[i].Role == "assistant" {
+			lastAssistant = i
+			break
+		}
+	}
+	canRun := func(idx int) bool { return livePhase && idx >= lastAssistant }
 
 	toolResults := make(map[string]gateway.TranscriptItem)
 	describedCalls := make(map[string]bool)
@@ -376,10 +384,7 @@ func BuildTimelineRows(items []gateway.TranscriptItem, timings []gateway.TurnTim
 					variant := toolVariant(part.ToolName)
 					target, path := toolTarget(variant, part.Input)
 					added, removed := toolLineChange(part.ToolName, part.Input)
-					running := !hasRes || res.Status == "running"
-					if it.Status == "aborted" || it.Status == "error" {
-						running = false
-					}
+					running := (!hasRes || res.Status == "running") && canRun(i) && it.Status != "aborted" && it.Status != "error"
 					ended := int64(0)
 					if hasRes && res.Status != "running" {
 						ended = res.Timestamp
@@ -495,7 +500,7 @@ func BuildTimelineRows(items []gateway.TranscriptItem, timings []gateway.TurnTim
 				Details:    res.Details,
 				Output:     JoinTextParts(res.Content),
 				IsError:    res.IsError || res.Status == "error",
-				Running:    res.Status == "running",
+				Running:    res.Status == "running" && canRun(i),
 				Truncated:  res.Truncated,
 				ItemID:     res.ID,
 				Added:      added,

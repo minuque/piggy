@@ -148,16 +148,10 @@ func activeTurnStartAt(rows []session.TimelineRow) int64 {
 }
 
 func formatElapsedSec(ms int64) string {
-	sec := ms / 1000
-	if sec < 60 {
-		return fmt.Sprintf("%ds", sec)
+	if ms < 1000 {
+		return "0s"
 	}
-	minPart := sec / 60
-	rem := sec % 60
-	if rem == 0 {
-		return fmt.Sprintf("%dm", minPart)
-	}
-	return fmt.Sprintf("%dm%ds", minPart, rem)
+	return session.FormatDurationShort(ms)
 }
 
 func viewTurnStatusSlot(ts *theme.ThemeState, st *State, slot *RowSlot) {

@@ -221,6 +221,40 @@ func TestBuildTimelineRowsStreamingThinkingNoDuplicateStatus(t *testing.T) {
 	}
 }
 
+func TestBuildTimelineRowsSettlesOrphanToolCalls(t *testing.T) {
+	bash := json.RawMessage(`{"command":"pnpm check:touched"}`)
+	items := []gateway.TranscriptItem{
+		{ID: "u1", Role: "user", Timestamp: 1000, Content: []gateway.ContentPart{{Type: "text", Text: "跑检查"}}},
+		{ID: "a1", Role: "assistant", Timestamp: 2000, Content: []gateway.ContentPart{{Type: "toolCall", ToolCallID: "c1", ToolName: "bash", Input: bash}}},
+		{ID: "u2", Role: "user", Timestamp: 9000, Content: []gateway.ContentPart{{Type: "text", Text: "继续"}}},
+		{ID: "a2", Role: "assistant", Status: "streaming", Timestamp: 9500, Content: []gateway.ContentPart{{Type: "toolCall", ToolCallID: "c2", ToolName: "bash", Input: bash}}},
+	}
+	rows := BuildTimelineRows(items, nil, nil, nil, true, false)
+	if len(rows) != 4 || rows[1].Live || rows[1].Steps[0].Tool.Running || !rows[3].Live || !rows[3].Steps[0].Tool.Running {
+		t.Fatalf("expected settled orphan group and live current group, got %+v", rows)
+	}
+	rows = BuildTimelineRows(items, nil, nil, nil, false, false)
+	if rows[3].Live || rows[3].Steps[0].Tool.Running {
+		t.Fatalf("expected no running tools while idle, got %+v", rows[3])
+	}
+}
+
+func TestFormatDurationShortHours(t *testing.T) {
+	cases := map[int64]string{
+		59_000:                        "59s",
+		60_000:                        "1m",
+		(19*60 + 59) * 1000:           "19m59s",
+		3_600_000:                     "1h",
+		(3600 + 60) * 1000:            "1h1m",
+		(19*3600 + 59*60 + 59) * 1000: "19h59m59s",
+	}
+	for ms, want := range cases {
+		if got := FormatDurationShort(ms); got != want {
+			t.Errorf("FormatDurationShort(%d) = %q, want %q", ms, got, want)
+		}
+	}
+}
+
 func TestBuildTimelineRowsMarksLastAssistantInTurn(t *testing.T) {
 	items := []gateway.TranscriptItem{
 		{ID: "u1", Role: "user", Timestamp: 1000, Content: []gateway.ContentPart{{Type: "text", Text: "问题一"}}},

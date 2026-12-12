@@ -512,12 +512,18 @@ func FormatDurationShort(ms int64) string {
 	if sec < 60 {
 		return fmt.Sprintf("%ds", sec)
 	}
-	minPart := sec / 60
-	rem := sec % 60
-	if rem == 0 {
-		return fmt.Sprintf("%dm", minPart)
+	h, m, s := sec/3600, sec/60%60, sec%60
+	switch {
+	case h == 0 && s == 0:
+		return fmt.Sprintf("%dm", m)
+	case h == 0:
+		return fmt.Sprintf("%dm%ds", m, s)
+	case m == 0 && s == 0:
+		return fmt.Sprintf("%dh", h)
+	case s == 0:
+		return fmt.Sprintf("%dh%dm", h, m)
 	}
-	return fmt.Sprintf("%dm%ds", minPart, rem)
+	return fmt.Sprintf("%dh%dm%ds", h, m, s)
 }
 
 func upperFirst(s string) string {
