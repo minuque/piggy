@@ -365,7 +365,7 @@ func tryViewCodeOrDiffCard(ts *theme.ThemeState, st *State, hub *session.Hub, ke
 			if entry.Truncated && entry.ItemID != "" && hub != nil {
 				ui.Box().Style(style.Width(style.Fill), style.Height(1), style.Background(theme.BorderSubtle))
 				ui.Box().Style(style.Width(style.Fill), style.Padding(8, 12)).Children(func() {
-					ui.Button(locales.LoadFullOutput()).Key("full:"+entry.ItemID).Style(style.AlignSelf(style.Start), style.Padding(2, 8), style.FontSize(11.5)).OnClick(func() {
+					theme.SecondaryButton(locales.LoadFullOutput()).Key("full:"+entry.ItemID).Style(style.AlignSelf(style.Start), style.Padding(2, 8), style.FontSize(11.5)).OnClick(func() {
 						hub.LoadFullToolOutput(entry.ItemID)
 					})
 				})

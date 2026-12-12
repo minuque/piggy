@@ -421,7 +421,7 @@ func viewMcpEmptyState(st *State, hub *session.Hub) {
 	).Children(func() {
 		theme.StaticIcon("plug", 24, s.Palette.TextMuted)
 		ui.Text(locales.McpEmpty()).Style(s.FontSize(13.5), s.TextColor(s.Palette.TextMuted))
-		ui.PrimaryButton("+ " + locales.McpAdd()).Key("mcp-empty-add").OnClick(func() {
+		theme.PrimaryButton("+ " + locales.McpAdd()).Key("mcp-empty-add").OnClick(func() {
 			resetMcpLogin(st, hub)
 			clearMcpCreateDraft(mui)
 			mui.CreateMode.Set(0)

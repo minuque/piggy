@@ -301,9 +301,11 @@ func Button(variant ButtonVariant, size ButtonSize, label string) ui.Element {
 	return el
 }
 
-func PrimaryButton(label string) ui.Element   { return Button(ButtonPrimary, ButtonSizeMD, label) }
-func SecondaryButton(label string) ui.Element { return Button(ButtonSecondary, ButtonSizeMD, label) }
-func TertiaryButton(label string) ui.Element  { return Button(ButtonTertiary, ButtonSizeMD, label) }
-func GhostButton(label string) ui.Element     { return Button(ButtonGhost, ButtonSizeMD, label) }
-func TextButton(label string) ui.Element      { return Button(ButtonText, ButtonSizeMD, label) }
-func DangerButton(label string) ui.Element    { return Button(ButtonDanger, ButtonSizeMD, label) }
+// The shortcuts are the SM size, the size everywhere except an alert
+// dialog, which calls Button with ButtonSizeMD itself.
+func PrimaryButton(label string) ui.Element   { return Button(ButtonPrimary, ButtonSizeSM, label) }
+func SecondaryButton(label string) ui.Element { return Button(ButtonSecondary, ButtonSizeSM, label) }
+func TertiaryButton(label string) ui.Element  { return Button(ButtonTertiary, ButtonSizeSM, label) }
+func GhostButton(label string) ui.Element     { return Button(ButtonGhost, ButtonSizeSM, label) }
+func TextButton(label string) ui.Element      { return Button(ButtonText, ButtonSizeSM, label) }
+func DangerButton(label string) ui.Element    { return Button(ButtonDanger, ButtonSizeSM, label) }

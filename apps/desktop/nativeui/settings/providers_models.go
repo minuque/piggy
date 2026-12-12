@@ -456,10 +456,10 @@ func viewModelParamsForm(ts *theme.ThemeState, st *State, hub *session.Hub, prov
 			pui.ParamsRev.Get()
 			ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center), s.Padding(12, 0, 0, 0), s.BorderWidth(1, 0, 0, 0), s.BorderColor(theme.BorderSubtle)).Children(func() {
 				ui.Text(model.ID).Style(s.Font(ts.MonoFont), s.FontSize(11.5), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.Grow(1), s.MinWidth(0))
-				ui.Button(locales.ProviderParamsReset()).Key("mp-reset:" + model.ID).Disabled(d.Saving).OnClick(func() {
+				theme.SecondaryButton(locales.ProviderParamsReset()).Key("mp-reset:" + model.ID).Disabled(d.Saving).OnClick(func() {
 					resetModelParams(st, hub, prov.ID, model.ID)
 				})
-				ui.PrimaryButton(locales.CommonSave()).Key("mp-save:" + model.ID).Disabled(d.Saving).OnClick(func() {
+				theme.PrimaryButton(locales.CommonSave()).Key("mp-save:" + model.ID).Disabled(d.Saving).OnClick(func() {
 					saveModelParams(st, hub, model.Reasoning)
 				})
 			})

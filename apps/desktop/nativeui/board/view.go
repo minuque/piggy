@@ -287,7 +287,7 @@ func ViewUnfinishedTurn(ts *theme.ThemeState, st *State, hub *session.Hub) {
 				s.BorderColor(theme.BorderSubtle),
 			).Children(func() {
 				ui.Text(locales.UnfinishedTurnNotice()).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.Grow(1))
-				ui.Button(locales.UnfinishedTurnTakeover()).Key("unfinished-takeover").OnClick(func() {
+				theme.SecondaryButton(locales.UnfinishedTurnTakeover()).Key("unfinished-takeover").OnClick(func() {
 					hub.TakeoverSession(hub.ActiveSessionID)
 				})
 			})

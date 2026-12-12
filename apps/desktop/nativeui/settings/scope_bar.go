@@ -186,11 +186,11 @@ func viewProjectsScopeActions(st *State, hub *session.Hub, act Actions) {
 	ui.Dynamic(func() {
 		if st.ScopeCwd.Get() == "" {
 			if act.PickDirectory != nil {
-				ui.Button(locales.SidebarAddProject()).Key("projects-add-dir").OnClick(act.PickDirectory)
+				theme.SecondaryButton(locales.SidebarAddProject()).Key("projects-add-dir").OnClick(act.PickDirectory)
 			}
 			return
 		}
-		ui.Button(locales.SettingsBackAllProjects()).Key("projects-back-all").OnClick(func() {
+		theme.SecondaryButton(locales.SettingsBackAllProjects()).Key("projects-back-all").OnClick(func() {
 			st.SelectScope(hub, "")
 		})
 	})

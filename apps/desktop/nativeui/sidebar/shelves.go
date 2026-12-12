@@ -354,7 +354,7 @@ func viewFooter(st *State, hub *session.Hub, act Actions) {
 					{locales.ThemeDark(), "dark", 2},
 				} {
 					it := item
-					ui.Button(it.label).Key("prof-theme:"+it.val).Style(style.Width(style.Fill), style.Padding(4, 8), style.Radius(8)).OnClick(func() {
+					theme.SecondaryButton(it.label).Key("prof-theme:"+it.val).Style(style.Width(style.Fill), style.Padding(4, 8), style.Radius(8)).OnClick(func() {
 						if act.SetTheme != nil {
 							act.SetTheme(it.val, it.ov)
 						}
@@ -364,7 +364,7 @@ func viewFooter(st *State, hub *session.Hub, act Actions) {
 				ui.Show(func() bool {
 					return !st.ConnectedSig.Get() && !st.ConnectingSig.Get() && act.Reconnect != nil
 				}, func() {
-					ui.Button(locales.SidebarReconnect()).Key("prof-reconnect").Style(style.Width(style.Fill), style.Padding(4, 8), style.Radius(8)).OnClick(func() {
+					theme.SecondaryButton(locales.SidebarReconnect()).Key("prof-reconnect").Style(style.Width(style.Fill), style.Padding(4, 8), style.Radius(8)).OnClick(func() {
 						st.ProfileMenuOpen.Set(false)
 						act.Reconnect()
 					})

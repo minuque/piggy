@@ -21,13 +21,13 @@ func DangerConfirm[T, M ui.StringValue](open *ui.Signal[bool], title T, message 
 			}
 		}
 		ui.Row().Style(style.Gap(8), style.Wrap(true), style.Justify(style.End), style.Padding(8, 0, 0, 0)).Children(func() {
-			ui.Button(cancelLabel).AutoFocus().Style(style.MaxWidth(style.Fill)).OnClick(func() {
+			Button(ButtonSecondary, ButtonSizeMD, cancelLabel).AutoFocus().Style(style.MaxWidth(style.Fill)).OnClick(func() {
 				open.Set(false)
 				if onCancel != nil {
 					onCancel()
 				}
 			})
-			ui.Button(dangerLabel).Style(style.Of(style.MaxWidth(style.Fill), DangerButtonStyle())).OnClick(func() {
+			Button(ButtonDanger, ButtonSizeMD, dangerLabel).Style(style.MaxWidth(style.Fill)).OnClick(func() {
 				open.Set(false)
 				if onDanger != nil {
 					onDanger()

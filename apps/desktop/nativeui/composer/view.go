@@ -158,7 +158,7 @@ func viewMultilineCard(ts *theme.ThemeState, st *State, hub *session.Hub, act Ac
 							})
 						}
 						if len(atts) > 1 {
-							ui.Button(locales.CommonClear()).Key("clear-attachments").Style(s.Padding(1, 6), s.FontSize(11.5)).OnClick(func() {
+							theme.SecondaryButton(locales.CommonClear()).Key("clear-attachments").Style(s.Padding(1, 6), s.FontSize(11.5)).OnClick(func() {
 								hub.ClearAttachments(true)
 							})
 						}

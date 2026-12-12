@@ -68,7 +68,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, bottomInset func() 
 						}
 						return locales.HistoryLoadFailed()
 					}).Style(style.FontSize(12.5), style.TextColor(theme.DangerSolid), style.Grow(1), style.MinWidth(0))
-					ui.Button(locales.CommonRetry()).Key("retry-history").Style(style.Padding(3, 10)).OnClick(func() {
+					theme.SecondaryButton(locales.CommonRetry()).Key("retry-history").Style(style.Padding(3, 10)).OnClick(func() {
 						hub.LoadSessionHistory(hub.ActiveSessionID, true)
 					})
 				})

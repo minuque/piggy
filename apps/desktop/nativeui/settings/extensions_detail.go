@@ -310,7 +310,7 @@ func viewExtConfigControl(ts *theme.ThemeState, st *State, hub *session.Hub, act
 		sig := eui.draftFor(f.Key, extConfigString(detail.Config, f.Key, f.Default))
 		ui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
 			ui.TextInput(sig).Placeholder(f.Placeholder).Key("ext-num:"+f.Key).Style(s.Width(130), s.Font(ts.MonoFont), s.FontSize(12.5))
-			ui.Button(locales.CommonSave()).Key("ext-num-save:" + f.Key).OnClick(func() {
+			theme.SecondaryButton(locales.CommonSave()).Key("ext-num-save:" + f.Key).OnClick(func() {
 				v, err := strconv.ParseFloat(strings.TrimSpace(sig.Peek()), 64)
 				if err != nil {
 					st.Toast("settings-ext-cfg", "error", err.Error(), "")
@@ -323,7 +323,7 @@ func viewExtConfigControl(ts *theme.ThemeState, st *State, hub *session.Hub, act
 		sig := eui.draftFor(f.Key, extConfigString(detail.Config, f.Key, f.Default))
 		ui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
 			ui.TextInput(sig).Placeholder(f.Placeholder).Key("ext-str:"+f.Key).Style(s.Width(210), s.FontSize(12.5))
-			ui.Button(locales.CommonSave()).Key("ext-str-save:" + f.Key).OnClick(func() {
+			theme.SecondaryButton(locales.CommonSave()).Key("ext-str-save:" + f.Key).OnClick(func() {
 				patchExtensionConfigValues(st, hub, item.Path, map[string]any{f.Key: sig.Peek()})
 			})
 		})

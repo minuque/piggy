@@ -40,7 +40,7 @@ func viewPi(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 				ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
 					ui.Text(file).Style(s.FontSize(11.5), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
 					if act.OpenPath != nil {
-						ui.Button(locales.CommonOpenFile()).Key("pi-open-file").OnClick(func() {
+						theme.SecondaryButton(locales.CommonOpenFile()).Key("pi-open-file").OnClick(func() {
 							act.OpenPath(file)
 						})
 					}
@@ -120,7 +120,7 @@ func viewPi(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 						Placeholder("http://127.0.0.1:7890").
 						Key("pi-proxy").
 						Style(s.Width(240))
-					ui.Button(locales.CommonSave()).Key("pi-proxy-save").OnClick(func() {
+					theme.SecondaryButton(locales.CommonSave()).Key("pi-proxy-save").OnClick(func() {
 						val := strings.TrimSpace(st.PiProxySig.Peek())
 						st.Pi.HTTPProxy = val
 						var patchVal any = val
@@ -134,7 +134,7 @@ func viewPi(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 			func() {
 				row("row-pi-shell", locales.PiShellPath(), locales.PiShellPathDesc(), func() {
 					ui.TextInput(st.PiShellPathSig).Placeholder(locales.FontSystemDefault()).Key("pi-shell-path").Style(s.Width(200))
-					ui.Button(locales.CommonSave()).Key("pi-shell-save").OnClick(func() {
+					theme.SecondaryButton(locales.CommonSave()).Key("pi-shell-save").OnClick(func() {
 						v := strings.TrimSpace(st.PiShellPathSig.Peek())
 						if v == "" {
 							st.PatchPiSettings(hub, map[string]any{"shellPath": nil})
@@ -147,7 +147,7 @@ func viewPi(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 			func() {
 				row("row-pi-shell-prefix", locales.PiShellPrefix(), locales.PiShellPrefixDesc(), func() {
 					ui.TextInput(st.PiShellPrefixSig).Placeholder("").Key("pi-shell-prefix").Style(s.Width(200))
-					ui.Button(locales.CommonSave()).Key("pi-shell-prefix-save").OnClick(func() {
+					theme.SecondaryButton(locales.CommonSave()).Key("pi-shell-prefix-save").OnClick(func() {
 						v := strings.TrimSpace(st.PiShellPrefixSig.Peek())
 						if v == "" {
 							st.PatchPiSettings(hub, map[string]any{"shellCommandPrefix": nil})
@@ -172,7 +172,7 @@ func viewGlobalDefaultToolsRow(st *State, hub *session.Hub) {
 				ui.Text(locales.PiDefaultToolsDesc()).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 			})
 			if len(st.Pi.DefaultTools) > 0 {
-				ui.Button(locales.CommonResetDefault()).Key("pi-tools-reset").OnClick(func() {
+				theme.SecondaryButton(locales.CommonResetDefault()).Key("pi-tools-reset").OnClick(func() {
 					st.PatchPiSettings(hub, map[string]any{"defaultTools": nil})
 				})
 			}
@@ -268,7 +268,7 @@ func viewProjectPiOverrides(st *State, hub *session.Hub, act Actions, includeShe
 			ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
 				ui.Text(file).Style(s.FontSize(11.5), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
 				if act.OpenPath != nil {
-					ui.Button(locales.CommonOpenFile()).Key("proj-pi-open-file").OnClick(func() {
+					theme.SecondaryButton(locales.CommonOpenFile()).Key("proj-pi-open-file").OnClick(func() {
 						act.OpenPath(file)
 					})
 				}
@@ -354,7 +354,7 @@ func viewProjectPiOverrides(st *State, hub *session.Hub, act Actions, includeShe
 					},
 					func() {
 						ui.TextInput(st.PiShellPathSig).Placeholder(followLabel).Key("proj-shell-path").Style(s.Width(200))
-						ui.Button(locales.CommonSave()).Key("proj-shell-save").OnClick(func() {
+						theme.SecondaryButton(locales.CommonSave()).Key("proj-shell-save").OnClick(func() {
 							v := strings.TrimSpace(st.PiShellPathSig.Peek())
 							if v == "" {
 								st.PatchPiSettings(hub, map[string]any{"shellPath": nil})
@@ -373,7 +373,7 @@ func viewProjectPiOverrides(st *State, hub *session.Hub, act Actions, includeShe
 					},
 					func() {
 						ui.TextInput(st.PiShellPrefixSig).Placeholder(followLabel).Key("proj-shell-prefix").Style(s.Width(200))
-						ui.Button(locales.CommonSave()).Key("proj-shell-prefix-save").OnClick(func() {
+						theme.SecondaryButton(locales.CommonSave()).Key("proj-shell-prefix-save").OnClick(func() {
 							v := strings.TrimSpace(st.PiShellPrefixSig.Peek())
 							if v == "" {
 								st.PatchPiSettings(hub, map[string]any{"shellCommandPrefix": nil})
@@ -428,7 +428,7 @@ func viewProjectToolsRow(st *State, hub *session.Hub) {
 				ui.Text(locales.ProjectToolsOverrideDesc()).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 			})
 			if len(st.Pi.ProjectTools) > 0 {
-				ui.Button(locales.CommonResetDefault()).Key("proj-tools-reset").OnClick(func() {
+				theme.SecondaryButton(locales.CommonResetDefault()).Key("proj-tools-reset").OnClick(func() {
 					st.PatchPiSettings(hub, map[string]any{"defaultTools": nil})
 				})
 			}

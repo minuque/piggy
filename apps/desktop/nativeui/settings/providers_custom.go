@@ -81,7 +81,7 @@ func viewCustomProviderForm(st *State, hub *session.Hub) {
 				ui.Row().Style(s.Width(s.Fill), s.Gap(10)).Children(func() {
 					labeledInput(locales.ProviderBaseUrl()+" *", d.BaseURL, "https://api.example.com/v1", "cp-baseurl", false, false)
 					ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(4)).Children(func() {
-						ui.Text(locales.ProviderApiType() + " *").Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+						ui.Text(locales.ProviderApiType()+" *").Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 						ui.Select(d.API, knownModelAPIs).Key("cp-api").Label(locales.ProviderApiType()).Style(s.Width(s.Fill))
 					})
 				})
@@ -99,7 +99,7 @@ func viewCustomProviderForm(st *State, hub *session.Hub) {
 					ui.Text(locales.ProviderModelCount(len(d.Models))).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 				})
 				ui.Spacer()
-				ui.Button("+ "+locales.ProviderAddModel()).Key("cp-add-model").Style(s.Padding(4, 10), s.FontSize(12)).OnClick(func() {
+				theme.SecondaryButton("+ "+locales.ProviderAddModel()).Key("cp-add-model").Style(s.Padding(4, 10), s.FontSize(12)).OnClick(func() {
 					d.Models = append(d.Models, &CustomModelDraft{
 						ID:            ui.NewSignal(""),
 						Name:          ui.NewSignal(""),
@@ -131,19 +131,17 @@ func viewCustomProviderForm(st *State, hub *session.Hub) {
 			}
 			ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
 				if isEdit {
-					ui.Button(locales.ProviderDelete()).Key("cp-delete").Style(
-						theme.DangerButtonStyle(),
-					).OnClick(func() {
+					theme.DangerButton(locales.ProviderDelete()).Key("cp-delete").OnClick(func() {
 						pui.DeleteConfirm.Set(true)
 					})
 				}
 				ui.Spacer()
-				ui.Button(locales.CommonCancel()).Key("cp-cancel").OnClick(func() {
+				theme.SecondaryButton(locales.CommonCancel()).Key("cp-cancel").OnClick(func() {
 					pui.Creating.Set(false)
 					pui.EditingID.Set("")
 					pui.CustomDraft = nil
 				})
-				ui.PrimaryButton(locales.CommonSave()).Key("cp-save").Disabled(d.Saving).OnClick(func() {
+				theme.PrimaryButton(locales.CommonSave()).Key("cp-save").Disabled(d.Saving).OnClick(func() {
 					saveCustomProvider(st, hub)
 				})
 			})
@@ -187,7 +185,7 @@ func viewCustomProviderAdvanced(st *State, d *CustomProviderDraft) {
 		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
 			ui.Text(locales.ProviderHeaders()).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 			ui.Spacer()
-			ui.Button("+ "+locales.ProviderAddHeader()).Key("cp-add-hdr").Style(s.Padding(3, 8), s.FontSize(11.5)).OnClick(func() {
+			theme.SecondaryButton("+ "+locales.ProviderAddHeader()).Key("cp-add-hdr").Style(s.Padding(3, 8), s.FontSize(11.5)).OnClick(func() {
 				d.Headers = append(d.Headers, &KVRow{Key: ui.NewSignal(""), Value: ui.NewSignal("")})
 				pui.bumpCustom()
 			})

@@ -39,7 +39,7 @@ func viewExtensionsTopActions(st *State, hub *session.Hub, act Actions) {
 			if item, mode, ok := findExtensionItem(st.Extensions, selPath); ok {
 				ui.Row().Style(style.Gap(8), style.Align(style.Center), style.NoShrink(true)).Children(func() {
 					if act.OpenPath != nil {
-						ui.Button(locales.ExtOpenLocation()).Key("ext-open-loc:" + item.Path).OnClick(func() {
+						theme.SecondaryButton(locales.ExtOpenLocation()).Key("ext-open-loc:" + item.Path).OnClick(func() {
 							act.OpenPath(filepath.Dir(item.Path))
 						})
 					}
@@ -59,11 +59,11 @@ func viewExtensionsTopActions(st *State, hub *session.Hub, act Actions) {
 		}
 		ui.Row().Style(style.Gap(6), style.Align(style.Center), style.NoShrink(true)).Children(func() {
 			if act.OpenPath != nil && st.Extensions.Dir != "" {
-				ui.Button(locales.ExtOpenDir()).Key("ext-open-dir").OnClick(func() {
+				theme.SecondaryButton(locales.ExtOpenDir()).Key("ext-open-dir").OnClick(func() {
 					act.OpenPath(st.Extensions.Dir)
 				})
 			}
-			ui.PrimaryButton(locales.ExtNew()).Key("ext-new-btn").OnClick(func() {
+			theme.PrimaryButton(locales.ExtNew()).Key("ext-new-btn").OnClick(func() {
 				eui.CreateName.Set("")
 				eui.CreateError.Set("")
 				eui.CreateOpen.Set(true)
@@ -139,7 +139,7 @@ func extListGroup(ts *theme.ThemeState, st *State, hub *session.Hub, title strin
 	var trailing func()
 	if mode == "inherited" {
 		trailing = func() {
-			ui.Button(locales.ExtManageGlobal()).Key("ext-go-global").OnClick(func() {
+			theme.SecondaryButton(locales.ExtManageGlobal()).Key("ext-go-global").OnClick(func() {
 				st.SelectScope(hub, "")
 			})
 		}
@@ -180,7 +180,7 @@ func viewExtListRow(ts *theme.ThemeState, st *State, hub *session.Hub, e gateway
 		style.Align(style.Center),
 		style.Hover(style.Background(theme.HoverBg)),
 	).Children(func() {
-		btn := ui.ButtonBase().Key("ext-open:" + e.Path).Label(extDisplayTitle(e)).Style(
+		btn := ui.ButtonBase().Key("ext-open:"+e.Path).Label(extDisplayTitle(e)).Style(
 			style.Grow(1),
 			style.MinWidth(0),
 			style.Cursor(style.CursorPointer),
@@ -269,10 +269,10 @@ func viewExtensionCreateDialog(ts *theme.ThemeState, st *State, hub *session.Hub
 				ui.Text(eui.CreateError).Style(style.FontSize(12), style.TextColor(theme.DangerSolid))
 			})
 			ui.Row().Style(style.Width(style.Fill), style.Justify(style.End), style.Gap(8)).Children(func() {
-				ui.Button(locales.CommonCancel()).Key("ext-create-cancel").OnClick(func() {
+				theme.SecondaryButton(locales.CommonCancel()).Key("ext-create-cancel").OnClick(func() {
 					eui.CreateOpen.Set(false)
 				})
-				ui.PrimaryButton(locales.ExtCreate()).Key("ext-create-submit").Disabled(eui.Creating.Get).OnClick(func() {
+				theme.PrimaryButton(locales.ExtCreate()).Key("ext-create-submit").Disabled(eui.Creating.Get).OnClick(func() {
 					submitCreateExtension(st, hub)
 				})
 			})
@@ -328,7 +328,7 @@ func viewSkills(st *State, hub *session.Hub) {
 				})
 			}
 			group(locales.SkillsInheritedCount(len(st.Skills.Inherited)), func() {
-				ui.Button(locales.ExtManageGlobal()).Key("sk-go-global").OnClick(func() {
+				theme.SecondaryButton(locales.ExtManageGlobal()).Key("sk-go-global").OnClick(func() {
 					st.SelectScope(hub, "")
 				})
 			}, inh, "")
@@ -373,7 +373,7 @@ func viewPrompts(st *State, hub *session.Hub) {
 				})
 			}
 			group(locales.PromptsInheritedCount(len(st.Prompts.Inherited)), func() {
-				ui.Button(locales.ExtManageGlobal()).Key("pr-go-global").OnClick(func() {
+				theme.SecondaryButton(locales.ExtManageGlobal()).Key("pr-go-global").OnClick(func() {
 					st.SelectScope(hub, "")
 				})
 			}, inh, "")

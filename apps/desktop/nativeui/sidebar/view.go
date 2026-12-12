@@ -147,8 +147,8 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 					Key("rename-input").
 					Style(style.Grow(1)).
 					AutoFocus()
-				ui.PrimaryButton(locales.CommonSave()).Style(style.Padding(3, 8)).OnClick(commit)
-				ui.Button(locales.CommonCancel()).Style(style.Padding(3, 6)).OnClick(func() {
+				theme.PrimaryButton(locales.CommonSave()).Style(style.Padding(3, 8)).OnClick(commit)
+				theme.SecondaryButton(locales.CommonCancel()).Style(style.Padding(3, 6)).OnClick(func() {
 					st.RenamingSessionID.Set("")
 				})
 			})
@@ -164,8 +164,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 				style.BorderWidth(1, 0, 1, 0),
 			).Children(func() {
 				ui.Text(locales.SidebarConfirmDelete()).Style(style.FontSize(12), style.TextColor(theme.DangerSolid), style.Grow(1))
-				ui.Button(locales.CommonDelete()).Key("confirm-delete").Style(
-					theme.DangerButtonStyle(),
+				theme.DangerButton(locales.CommonDelete()).Key("confirm-delete").Style(
 					style.Padding(2, 8),
 					style.FontSize(11.5),
 				).OnClick(func() {
@@ -175,7 +174,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 						act.DeleteSession(id)
 					}
 				})
-				ui.Button(locales.CommonCancel()).Key("cancel-delete").Style(style.Padding(2, 6), style.FontSize(11.5)).OnClick(func() {
+				theme.SecondaryButton(locales.CommonCancel()).Key("cancel-delete").Style(style.Padding(2, 6), style.FontSize(11.5)).OnClick(func() {
 					st.PendingDeleteID.Set("")
 				})
 			})
@@ -193,7 +192,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 					return locales.SidebarEmpty()
 				}).Style(style.FontSize(13), style.TextColor(style.Palette.TextMuted))
 				ui.Show(func() bool { return !st.ConnectingSig.Get() }, func() {
-					ui.Button(locales.CreateSession()).Key("empty-new-session").Style(style.Padding(4, 12)).OnClick(func() {
+					theme.SecondaryButton(locales.CreateSession()).Key("empty-new-session").Style(style.Padding(4, 12)).OnClick(func() {
 						hub.OpenDraftSession("")
 					})
 				})

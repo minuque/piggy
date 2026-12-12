@@ -27,10 +27,10 @@ func viewAbout(act Actions) {
 						if up.Supported {
 							ui.Row().Style(s.Gap(8), s.Align(s.Center), s.NoShrink(true)).Children(func() {
 								if up.Latest != "" {
-									ui.PrimaryButton(locales.AboutViewUpdate()).Key("update-check").OnClick(act.Updater.Check)
+									theme.PrimaryButton(locales.AboutViewUpdate()).Key("update-check").OnClick(act.Updater.Check)
 									return
 								}
-								ui.Button(locales.AboutCheck()).Key("update-check").OnClick(act.Updater.Check)
+								theme.SecondaryButton(locales.AboutCheck()).Key("update-check").OnClick(act.Updater.Check)
 							})
 						}
 					})
@@ -51,24 +51,24 @@ func viewAbout(act Actions) {
 		func() {
 			row("row-about-changelog", locales.AboutChangelog(), locales.AboutChangelogDesc(), func() {
 				if act.OpenChangelog != nil {
-					ui.Button(locales.AboutOpen()).Key("about-changelog").OnClick(act.OpenChangelog)
+					theme.SecondaryButton(locales.AboutOpen()).Key("about-changelog").OnClick(act.OpenChangelog)
 				}
 			})
 		},
 		func() {
 			row("row-about-setup", locales.AboutSetup(), locales.AboutSetupDesc(), func() {
 				if act.OpenSetup != nil {
-					ui.Button(locales.AboutOpen()).Key("about-setup").OnClick(act.OpenSetup)
+					theme.SecondaryButton(locales.AboutOpen()).Key("about-setup").OnClick(act.OpenSetup)
 				}
 			})
 		},
 		func() {
 			row("row-about-repo", "GitHub", locales.AboutRepoDesc(), func() {
 				if act.OpenExternal != nil {
-					ui.Button(locales.AboutIssues()).Key("about-issues").OnClick(func() {
+					theme.SecondaryButton(locales.AboutIssues()).Key("about-issues").OnClick(func() {
 						act.OpenExternal(repoURL + "/issues/new")
 					})
-					ui.Button(locales.AboutRepo()).Key("about-repo").OnClick(func() {
+					theme.SecondaryButton(locales.AboutRepo()).Key("about-repo").OnClick(func() {
 						act.OpenExternal(repoURL)
 					})
 				}

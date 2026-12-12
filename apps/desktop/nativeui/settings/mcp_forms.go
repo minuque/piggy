@@ -30,7 +30,7 @@ func viewMcpConfigTab(ts *theme.ThemeState, st *State, hub *session.Hub, srv gat
 				).Children(func() {
 					ui.TextArea(mui.DraftJSON).Key("mcp-cfg-json:"+srv.Name).Style(s.Width(s.Fill), s.MinHeight(180), s.Font(ts.MonoFont), s.FontSize(12.5))
 					ui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8)).Children(func() {
-						ui.PrimaryButton(locales.CommonSave()).Key("mcp-cfg-json-save:" + srv.Name).Disabled(mui.Saving.Get).OnClick(func() {
+						theme.PrimaryButton(locales.CommonSave()).Key("mcp-cfg-json-save:" + srv.Name).Disabled(mui.Saving.Get).OnClick(func() {
 							entries, err := parseMcpJsonEntries(mui.DraftJSON.Peek(), srv.Name)
 							if err != nil {
 								st.Toast("settings-mcp", "error", locales.McpJsonInvalid(err.Error()), "")
@@ -74,16 +74,14 @@ func viewMcpConfigTab(ts *theme.ThemeState, st *State, hub *session.Hub, srv gat
 			})
 			if srv.Transport == "http" && status.Kind == "connected" {
 				row("mcp-logout-row:"+srv.Name, locales.McpLogout(), locales.McpLogoutDesc(), func() {
-					ui.Button(locales.McpLogout()).Key("mcp-logout:" + srv.Name).OnClick(func() {
+					theme.SecondaryButton(locales.McpLogout()).Key("mcp-logout:" + srv.Name).OnClick(func() {
 						logoutMcpServer(st, hub, srv.Name)
 					})
 				})
 				ui.Box().Style(s.Width(s.Fill), s.Padding(0, 18)).Children(func() { ui.Divider() })
 			}
 			row("mcp-del-row:"+srv.Name, delLabel, delDesc, func() {
-				ui.Button(delLabel).Key("mcp-del:" + srv.Name).Style(
-					theme.DangerButtonStyle(),
-				).OnClick(func() {
+				theme.DangerButton(delLabel).Key("mcp-del:" + srv.Name).OnClick(func() {
 					mui.DeleteTarget.Set(srv.Name)
 					mui.DeleteConfirm.Set(true)
 				})
@@ -128,8 +126,8 @@ func viewMcpCreate(ts *theme.ThemeState, st *State, hub *session.Hub) {
 				ui.Text(locales.McpJsonHint()).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 				ui.TextArea(mui.CreateJSON).Key("mcp-create-json").Style(s.Width(s.Fill), s.MinHeight(190), s.Font(ts.MonoFont), s.FontSize(12.5))
 				ui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8)).Children(func() {
-					ui.Button(locales.CommonCancel()).Key("mcp-create-cancel").OnClick(cancelFn)
-					ui.PrimaryButton(locales.CommonSave()).Key("mcp-create-save").Disabled(mui.Saving.Get).OnClick(func() {
+					theme.SecondaryButton(locales.CommonCancel()).Key("mcp-create-cancel").OnClick(cancelFn)
+					theme.PrimaryButton(locales.CommonSave()).Key("mcp-create-save").Disabled(mui.Saving.Get).OnClick(func() {
 						entries, err := parseMcpJsonEntries(mui.CreateJSON.Peek(), "")
 						if err != nil {
 							st.Toast("settings-mcp", "error", locales.McpJsonInvalid(err.Error()), "")
@@ -181,9 +179,9 @@ func viewMcpFormCard(ts *theme.ThemeState, mui *McpUIState, keyPrefix string, on
 		})
 		ui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8)).Children(func() {
 			if onCancel != nil {
-				ui.Button(locales.CommonCancel()).Key(keyPrefix + ":cancel").OnClick(onCancel)
+				theme.SecondaryButton(locales.CommonCancel()).Key(keyPrefix + ":cancel").OnClick(onCancel)
 			}
-			ui.PrimaryButton(locales.CommonSave()).Key(keyPrefix + ":save").Disabled(mui.Saving.Get).OnClick(onSave)
+			theme.PrimaryButton(locales.CommonSave()).Key(keyPrefix + ":save").Disabled(mui.Saving.Get).OnClick(onSave)
 		})
 	})
 }
@@ -220,12 +218,12 @@ func viewMcpInherited(st *State, hub *session.Hub, srv gateway.McpServerItem) {
 				ui.Text(locales.McpInheritedInfo()).Style(s.FontSize(13), s.TextColor(s.Palette.Text), s.Grow(1))
 			})
 			ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Justify(s.End)).Children(func() {
-				ui.Button(locales.McpEditGlobal()).Key("mcp-edit-global:" + srv.Name).OnClick(func() {
+				theme.SecondaryButton(locales.McpEditGlobal()).Key("mcp-edit-global:" + srv.Name).OnClick(func() {
 					st.McpUI.SelectedName.Set(srv.Name)
 					st.McpUI.SelectedKind.Set("own")
 					st.SelectScope(hub, "")
 				})
-				ui.PrimaryButton(locales.McpCreateOverride()).Key("mcp-create-override:" + srv.Name).OnClick(func() {
+				theme.PrimaryButton(locales.McpCreateOverride()).Key("mcp-create-override:" + srv.Name).OnClick(func() {
 					st.McpUI.SelectedName.Set(srv.Name)
 					st.McpUI.SelectedKind.Set("own")
 					patchMcp(st, hub, scope, map[string]any{
@@ -257,7 +255,7 @@ func viewMcpInvalid(ts *theme.ThemeState, st *State, act Actions, inv gateway.Mc
 			if st.Mcp.File != "" && act.OpenPath != nil {
 				filePath := st.Mcp.File
 				ui.Row().Style(s.Width(s.Fill), s.Justify(s.End)).Children(func() {
-					ui.Button(locales.CommonOpenFile()).Key("mcp-invalid-open-file").OnClick(func() {
+					theme.SecondaryButton(locales.CommonOpenFile()).Key("mcp-invalid-open-file").OnClick(func() {
 						act.OpenPath(filePath)
 					})
 				})

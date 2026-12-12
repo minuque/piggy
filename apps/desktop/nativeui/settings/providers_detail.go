@@ -83,7 +83,7 @@ func viewProviderActions(st *State, hub *session.Hub, prov gateway.ProviderItem)
 	pui := st.ProvidersUI
 	ui.Row().Style(s.Gap(4), s.Align(s.Center), s.NoShrink(true)).Children(func() {
 		if prov.Kind == "custom" {
-			ui.Button(locales.ProviderEdit()).Key("pedithead:"+prov.ID).Style(s.Padding(3, 10), s.FontSize(12)).OnClick(func() {
+			theme.SecondaryButton(locales.ProviderEdit()).Key("pedithead:"+prov.ID).Style(s.Padding(3, 10), s.FontSize(12)).OnClick(func() {
 				pui.CustomDraft = newCustomDraft(&prov)
 				pui.EditingID.Set(prov.ID)
 			})
@@ -261,7 +261,7 @@ func viewProviderConnection(ts *theme.ThemeState, st *State, hub *session.Hub, a
 			ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
 				ui.Spacer()
 				if editing {
-					ui.Button(locales.CommonCancel()).Key("pcancelkey:" + prov.ID).OnClick(func() {
+					theme.SecondaryButton(locales.CommonCancel()).Key("pcancelkey:" + prov.ID).OnClick(func() {
 						pui.EditingKey.Set(false)
 						pui.APIKeyDraft.Set("")
 					})
@@ -271,7 +271,7 @@ func viewProviderConnection(ts *theme.ThemeState, st *State, hub *session.Hub, a
 					if editing {
 						saveLbl = locales.ProviderSaveKey()
 					}
-					ui.PrimaryButton(saveLbl).Key("psavekey:" + prov.ID).Disabled(func() bool {
+					theme.PrimaryButton(saveLbl).Key("psavekey:" + prov.ID).Disabled(func() bool {
 						return loginRunning || strings.TrimSpace(pui.APIKeyDraft.Get()) == ""
 					}).OnClick(func() {
 						if k := strings.TrimSpace(pui.APIKeyDraft.Peek()); k != "" {
@@ -279,7 +279,7 @@ func viewProviderConnection(ts *theme.ThemeState, st *State, hub *session.Hub, a
 						}
 					})
 				} else if method == "oauth" && !prov.Status.Configured {
-					ui.PrimaryButton(locales.ProviderSignIn()).Key("psignin:" + prov.ID).Disabled(loginRunning).OnClick(func() {
+					theme.PrimaryButton(locales.ProviderSignIn()).Key("psignin:" + prov.ID).Disabled(loginRunning).OnClick(func() {
 						startProviderLogin(st, hub, act, prov.ID, "oauth", "")
 					})
 				}
@@ -419,10 +419,10 @@ func viewProviderLoginPanel(ts *theme.ThemeState, st *State, hub *session.Hub, a
 				}
 			})
 			ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Justify(s.End)).Children(func() {
-				ui.Button(locales.CommonCancel()).Key("plogin-cancel").OnClick(func() {
+				theme.SecondaryButton(locales.CommonCancel()).Key("plogin-cancel").OnClick(func() {
 					resetProviderLogin(st, hub)
 				})
-				ui.PrimaryButton(locales.ProviderProceed()).Key("plogin-submit").Disabled(func() bool {
+				theme.PrimaryButton(locales.ProviderProceed()).Key("plogin-submit").Disabled(func() bool {
 					return strings.TrimSpace(login.PromptInput.Get()) == ""
 				}).OnClick(func() {
 					if v := strings.TrimSpace(login.PromptInput.Peek()); v != "" {
@@ -433,7 +433,7 @@ func viewProviderLoginPanel(ts *theme.ThemeState, st *State, hub *session.Hub, a
 			return
 		}
 		ui.Row().Style(s.Width(s.Fill), s.Justify(s.End)).Children(func() {
-			ui.Button(locales.CommonCancel()).Key("plogin-cancel").OnClick(func() {
+			theme.SecondaryButton(locales.CommonCancel()).Key("plogin-cancel").OnClick(func() {
 				resetProviderLogin(st, hub)
 			})
 		})

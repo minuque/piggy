@@ -90,7 +90,7 @@ func viewMcpDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 			).Children(func() {
 				theme.StaticIcon("key-round", 16, theme.WarningSolid)
 				ui.Text(locales.McpAuthPrompt()).Style(s.FontSize(12.5), s.TextColor(s.Palette.Text), s.Grow(1))
-				ui.PrimaryButton(locales.McpAuthorize()).Key("mcp-auth-btn:" + srv.Name).OnClick(func() {
+				theme.PrimaryButton(locales.McpAuthorize()).Key("mcp-auth-btn:" + srv.Name).OnClick(func() {
 					startMcpLogin(st, hub, act, srv.Name)
 				})
 			})
@@ -114,7 +114,7 @@ func viewMcpDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 		).Children(func() {
 			theme.StaticIcon("circle-alert", 16, theme.DangerSolid)
 			ui.Text(errMsg).Style(s.Font(ts.MonoFont), s.FontSize(12), s.TextColor(theme.DangerSolid), s.Grow(1))
-			ui.Button(locales.CommonRetry()).Key("mcp-retry:" + srv.Name).Disabled(mui.Probing.Get).OnClick(func() {
+			theme.SecondaryButton(locales.CommonRetry()).Key("mcp-retry:" + srv.Name).Disabled(mui.Probing.Get).OnClick(func() {
 				probeMcpScope(st, hub, true)
 			})
 		})
@@ -160,7 +160,7 @@ func viewMcpLoginPanel(ts *theme.ThemeState, st *State, hub *session.Hub, act Ac
 		ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
 			theme.StaticIcon(statusIcon, 15, statusCol)
 			ui.Text(statusText).Style(s.FontSize(13), s.FontWeight(500), s.TextColor(statusCol), s.Grow(1))
-			ui.Button(locales.CommonCancel()).Key("mcp-login-cancel").OnClick(func() {
+			theme.SecondaryButton(locales.CommonCancel()).Key("mcp-login-cancel").OnClick(func() {
 				resetMcpLogin(st, hub)
 			})
 		})

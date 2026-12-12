@@ -61,7 +61,7 @@ func View(st *State, act Actions) {
 						ui.Text(locales.OnboardingChecks()).Style(s.FontSize(14), s.FontWeight(600))
 						ui.Spacer()
 						ui.Segmented(st.MirrorIdx, locales.OnboardingMirrorOfficial(), locales.OnboardingMirrorChina()).Key("setup-mirror")
-						ui.Button(locales.OnboardingRecheck()).Key("setup-recheck").Disabled(func() bool {
+						theme.SecondaryButton(locales.OnboardingRecheck()).Key("setup-recheck").Disabled(func() bool {
 							return st.Status.Get().Installing
 						}).Style(s.Padding(4, 10)).OnClick(func() {
 							if act.Port != nil {
@@ -105,7 +105,7 @@ func View(st *State, act Actions) {
 								ui.Text(badge).Style(s.FontSize(12), s.TextColor(dot), s.FontWeight(600))
 								if !item.OK {
 									if cmdText := rt.Commands[item.ID]; cmdText != "" {
-										ui.Button(locales.OnboardingCopyCommand()).Key("copy-cmd:" + item.ID).Style(s.Padding(3, 8)).OnClick(func() {
+										theme.SecondaryButton(locales.OnboardingCopyCommand()).Key("copy-cmd:" + item.ID).Style(s.Padding(3, 8)).OnClick(func() {
 											mygo.Clipboard.WriteText(cmdText)
 											st.CopyHint.Set(locales.OnboardingCopiedCommand(item.ID))
 										})
@@ -132,7 +132,7 @@ func View(st *State, act Actions) {
 								return locales.OnboardingInstalling(rt.ActiveTarget, rt.Progress)
 							}).Style(s.FontSize(12.5), s.TextColor(theme.Cyan))
 							ui.Spacer()
-							ui.Button(locales.OnboardingCancelInstall()).Key("setup-cancel").Style(s.Padding(5, 12)).OnClick(func() {
+							theme.SecondaryButton(locales.OnboardingCancelInstall()).Key("setup-cancel").Style(s.Padding(5, 12)).OnClick(func() {
 								if act.Port != nil {
 									act.Port.Cancel()
 								}
@@ -140,7 +140,7 @@ func View(st *State, act Actions) {
 						}, func() {
 							ui.Spacer()
 							ui.Show(func() bool { return !st.Status.Get().OK }, func() {
-								ui.PrimaryButton(locales.OnboardingInstallMissing()).Key("setup-install").Style(s.Padding(6, 16)).OnClick(func() {
+								theme.PrimaryButton(locales.OnboardingInstallMissing()).Key("setup-install").Style(s.Padding(6, 16)).OnClick(func() {
 									if act.Port != nil {
 										mirror := "official"
 										if st.MirrorIdx.Peek() == 1 {
@@ -156,7 +156,7 @@ func View(st *State, act Actions) {
 								})
 							})
 							ui.Show(func() bool { return st.Status.Get().OK }, func() {
-								ui.PrimaryButton(locales.OnboardingLaunch()).Key("setup-launch").Style(s.Padding(6, 16)).OnClick(func() {
+								theme.PrimaryButton(locales.OnboardingLaunch()).Key("setup-launch").Style(s.Padding(6, 16)).OnClick(func() {
 									if act.Port != nil {
 										go func() {
 											if err := act.Port.Launch(); err != nil {
