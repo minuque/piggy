@@ -55,6 +55,10 @@ export class MessageQueue {
     private readonly attachments?: AttachmentSink,
   ) {}
 
+  hasPending(): boolean {
+    return this.entries.length > 0
+  }
+
   list(): QueuedMessage[] {
     if (!this.syncing) this.reconcile()
     return this.ordered().map((entry) => ({

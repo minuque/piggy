@@ -232,6 +232,7 @@ func (h *Hub) ApplySessionSnapshot(snap gateway.SessionSnapshot) {
 	}
 	b.RecordToolStarts(snap.Transcript)
 	b.LiveRunning = SnapshotIsRunning(snap)
+	b.dropEchoesInQueue(snap.Queue)
 	if !wasRunning && b.LiveRunning {
 		b.RunningStartedAt = time.Now().UnixMilli()
 		h.ClearFinished(snap.ID)
@@ -293,6 +294,9 @@ func (h *Hub) ApplySessionProgress(sessionID string, progress gateway.Transcript
 		return
 	}
 	b.Transcript.ApplyProgress(progress)
+	if progress.Type == "item_started" && progress.Item != nil && progress.Item.Role == "user" {
+		b.dropOldestEcho()
+	}
 	b.RecordToolStartFromProgress(progress)
 	if sessionID == h.ActiveSessionID {
 		h.Transcript = b.Transcript
@@ -397,6 +401,13 @@ func (h *Hub) LoadSessionHistory(sessionID string, force bool) {
 				}
 				cur.DiskItems = merged
 				cur.History = merged
+				var newestUser int64
+				for _, it := range merged {
+					if it.Role == "user" && it.Timestamp > newestUser {
+						newestUser = it.Timestamp
+					}
+				}
+				cur.dropEchoesThrough(newestUser)
 				cur.Timings = slices.Clone(page.Timings)
 				cur.HasMore = page.HasMore
 				if page.Version != "" {

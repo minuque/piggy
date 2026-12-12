@@ -249,6 +249,10 @@ export class PiHostSession implements SessionRuntime {
   }
 
   async prompt(input: PromptInput): Promise<void> {
+    if (this.busy || !this.session.isIdle || this.queue.hasPending()) {
+      await this.followUp(input)
+      return
+    }
     await this.exclusive(async () => {
       if (!this.session.isIdle) throw new SessionBusyError("A prompt is already running")
       await this.rejectIfAppended()

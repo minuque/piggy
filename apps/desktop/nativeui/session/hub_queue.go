@@ -203,6 +203,53 @@ func (h *Hub) restoreDraft(sessionID string, restored *gateway.RestoredDraft) {
 	h.emitStateChanged()
 }
 
+func (h *Hub) pushEcho(sessionID, msg string, atts []StagedAttachment) string {
+	b := h.PeekBucket(sessionID)
+	if b == nil {
+		return ""
+	}
+	ids := make([]string, len(atts))
+	for i, a := range atts {
+		ids[i] = a.ID
+	}
+	id := fmt.Sprintf("echo-%d", time.Now().UnixNano())
+	b.PendingEchoes = append(b.PendingEchoes, pendingEcho{
+		item: gateway.TranscriptItem{
+			ID:        id,
+			Role:      "user",
+			Content:   []gateway.ContentPart{{Type: "text", Text: msg}},
+			Timestamp: time.Now().UnixMilli(),
+		},
+		text:          msg,
+		attachmentIDs: ids,
+	})
+	return id
+}
+
+func (h *Hub) refreshShowingItems(sessionID string) {
+	if sessionID != h.ActiveSessionID {
+		return
+	}
+	b := h.PeekBucket(sessionID)
+	if b == nil {
+		return
+	}
+	h.TranscriptItems = b.Items()
+	h.emitTimelineChanged()
+}
+
+func (h *Hub) failSubmit(sessionID, echoID, msg, batch string, atts []StagedAttachment) {
+	if b := h.PeekBucket(sessionID); b != nil {
+		b.dropEchoByID(echoID)
+	}
+	h.refreshShowingItems(sessionID)
+	restored := make([]gateway.QueuedAttachment, 0, len(atts))
+	for _, a := range atts {
+		restored = append(restored, gateway.QueuedAttachment{ID: a.ID, Name: a.Name, MimeType: a.MimeType, Size: a.Size})
+	}
+	h.restoreDraft(sessionID, &gateway.RestoredDraft{Text: msg, AttachmentBatch: batch, Attachments: restored})
+}
+
 func (h *Hub) SubmitText(raw string) {
 	h.SubmitTextWithMode(raw, false)
 }
@@ -254,6 +301,7 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 	if b := h.PeekBucket(sessionID); isDraft && b != nil {
 		draftModel, draftThinking = b.DraftModel, b.DraftThinking
 	}
+	echoAttachments := slices.Clone(h.Attachments)
 	h.PushPromptHistory(sessionID, msg)
 	h.Draft = ""
 	h.emitComposerReset()
@@ -261,6 +309,13 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 		h.ClearAttachments(false)
 	}
 	h.SaveActiveToBucket()
+	echoID := ""
+	if isDraft || phase == "idle" {
+		echoID = h.pushEcho(sessionID, msg, echoAttachments)
+	}
+	if echoID != "" {
+		h.refreshShowingItems(sessionID)
+	}
 
 	if isDraft {
 		h.emitScrollToEnd()
@@ -270,6 +325,7 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 			created, err := h.Client.CreateSession(ctx, draftCwd)
 			if err != nil {
 				h.RunUI(func() {
+					h.failSubmit(sessionID, echoID, msg, batch, echoAttachments)
 					h.Notify("error", locales.ErrCreateSession(err.Error()))
 				})
 				return
@@ -285,6 +341,7 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 				nb.HistoryReady = true
 				if oldBucket != nil {
 					nb.PromptHistory = oldBucket.PromptHistory
+					nb.PendingEchoes = oldBucket.PendingEchoes
 				}
 				if h.ActiveSessionID == sessionID {
 					h.ActiveSessionID = realID
@@ -310,6 +367,7 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 			})
 			if err != nil {
 				h.RunUI(func() {
+				h.failSubmit(realID, echoID, msg, batch, echoAttachments)
 					h.MarkFinished(realID, "error")
 					h.Notify("error", locales.ErrSend(err.Error()))
 					h.emitSessionsChanged()
@@ -353,6 +411,7 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 		}
 		if err != nil {
 			h.RunUI(func() {
+				h.failSubmit(sessionID, echoID, msg, batch, echoAttachments)
 				if phase != "idle" {
 					h.Notify("error", locales.ErrQueue(err.Error()))
 					return

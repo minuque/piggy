@@ -592,6 +592,7 @@ type stubCreateClient struct {
 	modelAttempts      int
 	pageAttempts       int
 	failNotAttach      bool
+	promptErr          error
 	calls              []string
 }
 
@@ -645,7 +646,11 @@ func (c *stubCreateClient) Prompt(_ context.Context, sessionID, message, _ strin
 	c.promptAttempts++
 	c.calls = append(c.calls, "prompt")
 	fail := c.failNotAttach
+	promptErr := c.promptErr
 	c.mu.Unlock()
+	if promptErr != nil {
+		return nil, promptErr
+	}
 	if fail {
 		return nil, errors.New("invalid_request: Connection is not attached to session " + sessionID)
 	}
@@ -872,6 +877,116 @@ func TestDraftModelPickedBeforeCreateAppliesBeforeFirstPrompt(t *testing.T) {
 	stub.mu.Unlock()
 	if !slices.Equal(calls, []string{"model:claude-sonnet-4", "prompt"}) {
 		t.Fatalf("expected picked model applied before first prompt, got %v", calls)
+	}
+}
+
+func TestSubmitEchoLifecycle(t *testing.T) {
+	var mu sync.Mutex
+	stub := &stubCreateClient{}
+	hub := NewHub(stub, "/repo/piggy", HubHooks{
+		RunUI: func(fn func()) {
+			mu.Lock()
+			defer mu.Unlock()
+			fn()
+		},
+	})
+	hub.Connected = true
+	hub.ActiveSessionID = "sess-echo"
+
+	mu.Lock()
+	hub.ApplySessionSnapshot(gateway.SessionSnapshot{
+		ID:       "sess-echo",
+		Phase:    "idle",
+		Attached: true,
+		Model:    gateway.ModelRef{Provider: "openai", ID: "gpt-5"},
+		Revision: 1,
+	})
+	hub.SubmitText("hello")
+	echoNow := len(hub.TranscriptItems) == 1 && hub.TranscriptItems[0].Role == "user"
+	mu.Unlock()
+	if !echoNow {
+		t.Fatalf("expected optimistic echo right after submit, got %+v", hub.TranscriptItems)
+	}
+
+	deadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) {
+		stub.mu.Lock()
+		n := stub.promptAttempts
+		stub.mu.Unlock()
+		if n > 0 {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+
+	mu.Lock()
+	hub.ApplySessionSnapshot(gateway.SessionSnapshot{
+		ID:       "sess-echo",
+		Phase:    "idle",
+		Attached: true,
+		Model:    gateway.ModelRef{Provider: "openai", ID: "gpt-5"},
+		Revision: 4,
+		Queue:    []gateway.QueuedMessage{{ID: "q1", Kind: "follow_up", Text: "hello"}},
+	})
+	mu.Unlock()
+	mu.Lock()
+	queuedEchoes := len(hub.PeekBucket("sess-echo").PendingEchoes)
+	mu.Unlock()
+	if queuedEchoes != 0 {
+		t.Fatalf("expected echo to yield to queued ghost, got %d echoes", queuedEchoes)
+	}
+
+	mu.Lock()
+	hub.ApplySessionProgress("sess-echo", gateway.TranscriptProgress{
+		Type: "item_started",
+		Item: &gateway.TranscriptItem{
+			ID:      "real-1",
+			Role:    "user",
+			Content: []gateway.ContentPart{{Type: "text", Text: "hello"}},
+		},
+	})
+	mu.Unlock()
+	mu.Lock()
+	gotReal := false
+	for _, it := range hub.TranscriptItems {
+		if it.ID == "real-1" {
+			gotReal = true
+		}
+	}
+	mu.Unlock()
+	if !gotReal {
+		t.Fatalf("expected real user item after progress, got %+v", hub.TranscriptItems)
+	}
+
+	stub.mu.Lock()
+	stub.promptErr = errors.New("busy: Session is busy")
+	stub.mu.Unlock()
+	mu.Lock()
+	hub.ApplySessionSnapshot(gateway.SessionSnapshot{
+		ID:       "sess-echo",
+		Phase:    "idle",
+		Attached: true,
+		Model:    gateway.ModelRef{Provider: "openai", ID: "gpt-5"},
+		Revision: 5,
+	})
+	hub.SubmitText("world")
+	mu.Unlock()
+	deadline = time.Now().Add(2 * time.Second)
+	restored := false
+	for time.Now().Before(deadline) {
+		mu.Lock()
+		restored = hub.Draft == "world"
+		mu.Unlock()
+		if restored {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if !restored {
+		mu.Lock()
+		draft := hub.Draft
+		mu.Unlock()
+		t.Fatalf("expected draft restored after send failure, got %q", draft)
 	}
 }
 

@@ -8,6 +8,12 @@ import (
 
 const MaxPromptHistory = 50
 
+type pendingEcho struct {
+	item          gateway.TranscriptItem
+	text          string
+	attachmentIDs []string
+}
+
 type StagedAttachment struct {
 	ID       string
 	Name     string
@@ -49,6 +55,7 @@ type Bucket struct {
 	ExpandedThink    map[string]bool
 	ToolStartedAt    map[string]int64
 	FullToolOutputs  map[string]gateway.TranscriptItem
+	PendingEchoes    []pendingEcho
 	lastViewed       int64
 }
 
@@ -69,10 +76,84 @@ func (b *Bucket) Items() []gateway.TranscriptItem {
 	if b == nil {
 		return nil
 	}
+	var items []gateway.TranscriptItem
 	if b.Transcript != nil {
-		return b.Transcript.Items()
+		items = b.Transcript.Items()
+	} else {
+		items = b.History
 	}
-	return b.History
+	if len(b.PendingEchoes) == 0 {
+		return items
+	}
+	out := make([]gateway.TranscriptItem, 0, len(items)+len(b.PendingEchoes))
+	out = append(out, items...)
+	for _, e := range b.PendingEchoes {
+		out = append(out, e.item)
+	}
+	return out
+}
+
+func (b *Bucket) dropOldestEcho() {
+	if len(b.PendingEchoes) > 0 {
+		b.PendingEchoes = b.PendingEchoes[1:]
+	}
+}
+
+func (b *Bucket) dropEchoByID(id string) {
+	if id == "" {
+		return
+	}
+	for i, e := range b.PendingEchoes {
+		if e.item.ID == id {
+			b.PendingEchoes = append(b.PendingEchoes[:i], b.PendingEchoes[i+1:]...)
+			return
+		}
+	}
+}
+
+func (b *Bucket) dropEchoesInQueue(queue []gateway.QueuedMessage) {
+	if len(b.PendingEchoes) == 0 || len(queue) == 0 {
+		return
+	}
+	used := make([]bool, len(queue))
+	kept := make([]pendingEcho, 0, len(b.PendingEchoes))
+	for _, e := range b.PendingEchoes {
+		matched := false
+		for i, q := range queue {
+			if used[i] || q.Text != e.text || len(q.Attachments) != len(e.attachmentIDs) {
+				continue
+			}
+			same := true
+			for j, a := range q.Attachments {
+				if a.ID != e.attachmentIDs[j] {
+					same = false
+					break
+				}
+			}
+			if same {
+				used[i] = true
+				matched = true
+				break
+			}
+		}
+		if !matched {
+			kept = append(kept, e)
+		}
+	}
+	b.PendingEchoes = kept
+}
+
+func (b *Bucket) dropEchoesThrough(ts int64) {
+	if ts <= 0 {
+		return
+	}
+	kept := b.PendingEchoes[:0]
+	for _, e := range b.PendingEchoes {
+		if e.item.Timestamp > ts {
+			kept = append(kept, e)
+		}
+	}
+	b.PendingEchoes = kept
 }
 
 func (b *Bucket) Phase() string {
