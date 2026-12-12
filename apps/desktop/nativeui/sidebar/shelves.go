@@ -173,17 +173,21 @@ func viewWorkingShelfRow(ts *theme.ThemeState, st *State, hub *session.Hub, act 
 				}).Style(style.FontSize(func() float32 { return statusFontSize(ts) }), style.TextColor(theme.Cyan), style.FontWeight(500), style.FontFeatures("tnum"))
 			})
 		})
-		ui.Text(item.Title).Style(
-			style.FontSize(func() float32 { return bodyFontSize(ts) }),
-			style.FontWeight(style.Regular),
-			style.MaxLines(1),
-			style.TextColor(func() style.Color {
-				if isActive() || hovered.Get() {
-					return style.Palette.Text
-				}
-				return style.Palette.TextMuted
-			}),
-		)
+		ui.Row().Style(style.Width(style.Fill), style.Height(22), style.Align(style.Center)).Children(func() {
+			renameableTitle(ts, st, hub, s.ID, 22, func() {
+				ui.Text(item.Title).Style(
+					style.FontSize(func() float32 { return bodyFontSize(ts) }),
+					style.FontWeight(style.Regular),
+					style.MaxLines(1),
+					style.TextColor(func() style.Color {
+						if isActive() || hovered.Get() {
+							return style.Palette.Text
+						}
+						return style.Palette.TextMuted
+					}),
+				)
+			})
+		})
 	})
 }
 
@@ -215,8 +219,7 @@ func viewArchivedShelfRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 			hub.ToggleArchiveSession(s.ID)
 		})
 		theme.MenuItem(m, locales.CommonRename(), "pencil", func() {
-			st.RenamingSessionID.Set(s.ID)
-			st.RenameDraft.Set(title)
+			st.StartRename(s.ID, title)
 		})
 		if act.ExportSession != nil {
 			m.Separator()
@@ -229,24 +232,26 @@ func viewArchivedShelfRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 		}
 		m.Separator()
 		theme.DangerItem(m, locales.SidebarDeleteSession(), "trash", func() {
-			st.PendingDeleteID.Set(s.ID)
+			st.RequestDeleteSession(s.ID)
 		})
 	})
 
 	row.Children(func() {
 		projectIconView(st, hub, s.Cwd, nil, func() float32 { return dirFontSize(ts) })
-		ui.Text(title).Style(
-			style.FontSize(func() float32 { return bodyFontSize(ts) }),
-			style.FontWeight(style.Regular),
-			style.MaxLines(1),
-			style.Grow(1),
-			style.TextColor(func() style.Color {
-				if isActive() || hovered.Get() {
-					return style.Palette.Text
-				}
-				return style.Palette.TextMuted
-			}),
-		)
+		renameableTitle(ts, st, hub, s.ID, 26, func() {
+			ui.Text(title).Style(
+				style.FontSize(func() float32 { return bodyFontSize(ts) }),
+				style.FontWeight(style.Regular),
+				style.MaxLines(1),
+				style.Grow(1),
+				style.TextColor(func() style.Color {
+					if isActive() || hovered.Get() {
+						return style.Palette.Text
+					}
+					return style.Palette.TextMuted
+				}),
+			)
+		})
 		ui.Show(func() bool { return isActive() || hovered.Get() }, func() {
 			borderlessAction("rotate-ccw", locales.SidebarRestoreShort(), "restore:"+s.ID, func() {
 				hub.ToggleArchiveSession(s.ID)

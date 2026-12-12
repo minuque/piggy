@@ -132,52 +132,6 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 			viewScopeMenu(ts, st, hub, act)
 		}, ui.Placement{Side: ui.SideBottom, Align: style.Start, Offset: 6})
 
-		ui.Show(func() bool { return st.RenamingSessionID.Get() != "" }, func() {
-			ui.Row().Style(style.Padding(4, 12, 8, 12), style.Gap(6), style.Align(style.Center)).Children(func() {
-				commit := func() {
-					id, name := st.RenamingSessionID.Peek(), st.RenameDraft.Peek()
-					st.RenamingSessionID.Set("")
-					hub.RenameSession(id, name)
-				}
-				ui.TextInput(st.RenameDraft).
-					Placeholder(locales.RenamePlaceholder()).
-					OnSubmit(commit).
-					Key("rename-input").
-					Style(style.Grow(1)).
-					AutoFocus()
-				theme.PrimaryButton(locales.CommonSave()).Style(style.Padding(3, 8)).OnClick(commit)
-				theme.SecondaryButton(locales.CommonCancel()).Style(style.Padding(3, 6)).OnClick(func() {
-					st.RenamingSessionID.Set("")
-				})
-			})
-		})
-
-		ui.Show(func() bool { return st.PendingDeleteID.Get() != "" }, func() {
-			ui.Row().Style(
-				style.Padding(6, 12),
-				style.Gap(6),
-				style.Align(style.Center),
-				style.Background(theme.DangerSubtle),
-				style.BorderColor(theme.BorderSubtle),
-				style.BorderWidth(1, 0, 1, 0),
-			).Children(func() {
-				ui.Text(locales.SidebarConfirmDelete()).Style(style.FontSize(12), style.TextColor(theme.DangerSolid), style.Grow(1))
-				theme.DangerButton(locales.CommonDelete()).Key("confirm-delete").Style(
-					style.Padding(2, 8),
-					style.FontSize(11.5),
-				).OnClick(func() {
-					id := st.PendingDeleteID.Peek()
-					st.PendingDeleteID.Set("")
-					if act.DeleteSession != nil {
-						act.DeleteSession(id)
-					}
-				})
-				theme.SecondaryButton(locales.CommonCancel()).Key("cancel-delete").Style(style.Padding(2, 6), style.FontSize(11.5)).OnClick(func() {
-					st.PendingDeleteID.Set("")
-				})
-			})
-		})
-
 		ui.Show(func() bool { return len(st.RowsSig.Get()) == 0 }, func() {
 			ui.Column().Style(style.Grow(1), style.Width(style.Fill), style.Padding(24, 14), style.Gap(8), style.Align(style.Center)).Children(func() {
 				ui.Text(func() string {
@@ -277,6 +231,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 			viewShelves(ts, st, hub, act)
 		})
 
+		viewSessionDeleteConfirm(st, hub, act)
 		viewFooter(st, hub, act)
 	})
 }
@@ -448,6 +403,36 @@ func viewScopeMenu(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 			})
 		})
 	})
+}
+
+func viewSessionDeleteConfirm(st *State, hub *session.Hub, act Actions) {
+	theme.DangerConfirm(
+		st.DeleteConfirmOpen,
+		locales.SidebarConfirmDelete(),
+		func() string {
+			if hub == nil {
+				return ""
+			}
+			id := st.PendingDeleteID.Get()
+			for _, s := range hub.AllSessions() {
+				if s.ID == id {
+					return hub.SessionTitle(s)
+				}
+			}
+			return ""
+		},
+		locales.CommonCancel(), func() {
+			st.PendingDeleteID.Set("")
+		},
+		locales.CommonDelete(),
+		func() {
+			id := st.PendingDeleteID.Peek()
+			st.PendingDeleteID.Set("")
+			if id != "" && act.DeleteSession != nil {
+				act.DeleteSession(id)
+			}
+		},
+	)
 }
 
 func headerLabel(row RowItem) string {

@@ -67,6 +67,7 @@ type State struct {
 	ArchivedLimit     *ui.Signal[int]
 	ClockSig          *ui.Signal[int64]
 	PendingDeleteID   *ui.Signal[string]
+	DeleteConfirmOpen *ui.Signal[bool]
 	RenamingSessionID *ui.Signal[string]
 	RenameDraft       *ui.Signal[string]
 	SelectedKey       *ui.Signal[string]
@@ -117,6 +118,7 @@ func NewState() *State {
 		ArchivedLimit:     ui.NewSignal(archivedInitLimit),
 		ClockSig:          ui.NewSignal(time.Now().UnixMilli()),
 		PendingDeleteID:   ui.NewSignal(""),
+		DeleteConfirmOpen: ui.NewSignal(false),
 		RenamingSessionID: ui.NewSignal(""),
 		RenameDraft:       ui.NewSignal(""),
 		SelectedKey:       selectedKey,
@@ -365,6 +367,16 @@ func (s *State) RemovePinned(id string) {
 		s.PinnedIDs = append(s.PinnedIDs[:idx], s.PinnedIDs[idx+1:]...)
 		s.SavePersisted()
 	}
+}
+
+func (s *State) StartRename(id, title string) {
+	s.RenamingSessionID.Set(id)
+	s.RenameDraft.Set(title)
+}
+
+func (s *State) RequestDeleteSession(id string) {
+	s.PendingDeleteID.Set(id)
+	s.DeleteConfirmOpen.Set(true)
 }
 
 func (s *State) scopeKey(cwd string) string {

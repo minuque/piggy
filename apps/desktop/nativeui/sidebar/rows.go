@@ -339,22 +339,26 @@ func viewFolderSessionRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 				return style.Palette.TextMuted
 			})
 		}
-		clippedText(item.Title,
-			style.FontSize(func() float32 { return bodyFontSize(ts) }),
-			style.FontWeight(style.Regular),
-			style.TextColor(func() style.Color {
-				if isActive() || hovered.Get() {
-					return style.Palette.Text
-				}
-				return style.Palette.TextMuted
-			}),
-		)
+		renameableTitle(ts, st, hub, s.ID, 26, func() {
+			clippedText(item.Title,
+				style.FontSize(func() float32 { return bodyFontSize(ts) }),
+				style.FontWeight(style.Regular),
+				style.TextColor(func() style.Color {
+					if isActive() || hovered.Get() {
+						return style.Palette.Text
+					}
+					return style.Palette.TextMuted
+				}),
+			)
+		})
 		inset := float32(0)
 		if item.Draft {
 			inset = 1
 		}
-		fadeTrailing(bg, 6, inset, func() {
-			viewFolderSessionTrailing(ts, st, hub, item, hovered)
+		ui.Show(func() bool { return st.RenamingSessionID.Get() != s.ID }, func() {
+			fadeTrailing(bg, 6, inset, func() {
+				viewFolderSessionTrailing(ts, st, hub, item, hovered)
+			})
 		})
 	})
 }
@@ -483,19 +487,23 @@ func viewInboxSessionCard(ts *theme.ThemeState, st *State, hub *session.Hub, act
 		})
 
 		ui.Row().Style(style.Width(style.Fill), style.Height(22), style.Gap(6), style.Align(style.Center)).Children(func() {
-			clippedText(item.Title,
-				style.FontSize(func() float32 { return bodyFontSize(ts) }),
-				style.FontWeight(style.Regular),
-				style.TextColor(func() style.Color {
-					if isActive() || hovered.Get() {
-						return style.Palette.Text
-					}
-					return style.Palette.TextMuted
-				}),
-			)
-			fadeTrailing(bg, rightInset, 0, func() {
-				ui.Row().Style(style.Gap(2), style.Align(style.Center), style.NoShrink(true)).Children(func() {
-					viewInboxBadges(st, hub, act, s.ID)
+			renameableTitle(ts, st, hub, s.ID, 22, func() {
+				clippedText(item.Title,
+					style.FontSize(func() float32 { return bodyFontSize(ts) }),
+					style.FontWeight(style.Regular),
+					style.TextColor(func() style.Color {
+						if isActive() || hovered.Get() {
+							return style.Palette.Text
+						}
+						return style.Palette.TextMuted
+					}),
+				)
+			})
+			ui.Show(func() bool { return st.RenamingSessionID.Get() != s.ID }, func() {
+				fadeTrailing(bg, rightInset, 0, func() {
+					ui.Row().Style(style.Gap(2), style.Align(style.Center), style.NoShrink(true)).Children(func() {
+						viewInboxBadges(st, hub, act, s.ID)
+					})
 				})
 			})
 		})
