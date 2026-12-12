@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/egoist/mygo/ui"
+	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 )
 
@@ -113,6 +114,23 @@ func TestDangerConfirmButtonRedAndCancelFocused(t *testing.T) {
 	}
 	if !tt.Focused("取消") {
 		t.Fatalf("cancel must hold focus when the confirmation opens")
+	}
+	img0 := tt.Image()
+	tr, ok := tt.Find(locales.QuitTitle())
+	if !ok {
+		t.Fatalf("danger confirm title not found")
+	}
+	reddest := -1
+	for y := tr.Y + 2; y < tr.Y+40; y++ {
+		for x := tr.X + 2; x < tr.X+48; x++ {
+			c := img0.RGBAAt(int(x), int(y))
+			if d := int(c.R) - int(c.G); d > reddest {
+				reddest = d
+			}
+		}
+	}
+	if reddest < 40 {
+		t.Fatalf("danger confirm title must carry a red alert icon on its left, reddest diff=%d title=%+v", reddest, tr)
 	}
 	img := tt.Image()
 	r, ok := tt.Find("关闭")
