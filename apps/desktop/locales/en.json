@@ -547,7 +547,7 @@
       }
     }
   },
-  "summaryReads": "{count, plural, one {read files once} other {read files # times}}",
+  "summaryReads": "{count, plural, one {read # file} other {read # files}}",
   "@summaryReads": {
     "placeholders": {
       "count": {
@@ -555,7 +555,7 @@
       }
     }
   },
-  "summarySearches": "{count, plural, one {searched once} other {searched # times}}",
+  "summarySearches": "{count, plural, one {searched #} other {searched #}}",
   "@summarySearches": {
     "placeholders": {
       "count": {
@@ -563,7 +563,7 @@
       }
     }
   },
-  "summaryTools": "{count, plural, one {used a tool once} other {used tools # times}}",
+  "summaryTools": "{count, plural, one {used # tool} other {used # tools}}",
   "@summaryTools": {
     "placeholders": {
       "count": {

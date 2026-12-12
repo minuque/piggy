@@ -4270,37 +4270,37 @@ func (msgs Messages) SummaryEdits(count int) string {
 	return Catalog.Format(msgs.locale, "summaryEdits", map[string]any{"count": count})
 }
 
-// SummaryReads says "{count, plural, one {read files once} other {read files # times}}"
+// SummaryReads says "{count, plural, one {read # file} other {read # files}}"
 // in the language the app shows.
 func SummaryReads(count int) string {
 	return i18n.Say(func(l string) string { return In(l).SummaryReads(count) })
 }
 
-// SummaryReads says "{count, plural, one {read files once} other {read files # times}}"
+// SummaryReads says "{count, plural, one {read # file} other {read # files}}"
 // in the language of msgs.
 func (msgs Messages) SummaryReads(count int) string {
 	return Catalog.Format(msgs.locale, "summaryReads", map[string]any{"count": count})
 }
 
-// SummarySearches says "{count, plural, one {searched once} other {searched # times}}"
+// SummarySearches says "{count, plural, one {searched #} other {searched #}}"
 // in the language the app shows.
 func SummarySearches(count int) string {
 	return i18n.Say(func(l string) string { return In(l).SummarySearches(count) })
 }
 
-// SummarySearches says "{count, plural, one {searched once} other {searched # times}}"
+// SummarySearches says "{count, plural, one {searched #} other {searched #}}"
 // in the language of msgs.
 func (msgs Messages) SummarySearches(count int) string {
 	return Catalog.Format(msgs.locale, "summarySearches", map[string]any{"count": count})
 }
 
-// SummaryTools says "{count, plural, one {used a tool once} other {used tools # times}}"
+// SummaryTools says "{count, plural, one {used # tool} other {used # tools}}"
 // in the language the app shows.
 func SummaryTools(count int) string {
 	return i18n.Say(func(l string) string { return In(l).SummaryTools(count) })
 }
 
-// SummaryTools says "{count, plural, one {used a tool once} other {used tools # times}}"
+// SummaryTools says "{count, plural, one {used # tool} other {used # tools}}"
 // in the language of msgs.
 func (msgs Messages) SummaryTools(count int) string {
 	return Catalog.Format(msgs.locale, "summaryTools", map[string]any{"count": count})

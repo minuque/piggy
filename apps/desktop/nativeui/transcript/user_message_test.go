@@ -338,7 +338,7 @@ func TestTranscriptURLImagesFetchRenderThumbnailAndOpenLightbox(t *testing.T) {
 	tt.Key(0, ui.KeyEscape)
 	tt.Frame()
 
-	if err := tt.Click("读1次文件 <1s"); err != nil {
+	if err := tt.Click("读 1 次文件 <1s"); err != nil {
 		t.Fatalf("expand tool summary: %v", err)
 	}
 	tt.Advance(800 * time.Millisecond)

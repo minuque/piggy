@@ -102,11 +102,11 @@ export async function runConversationScenario(binPath) {
         await app.waitForText("选择一个会话，或点击")
         await app.clickText("复杂历史会话")
         await app.waitForText("历史改动已完成，等待下一步指令。")
-        await app.waitForText("编辑1个文件，读1次文件")
+        await app.waitForText("编辑 1 个文件，读 1 次文件")
         await app.waitForText("+2")
         await app.waitForText("-1")
 
-        await app.pressText("编辑1个文件，读1次文件")
+        await app.pressText("编辑 1 个文件，读 1 次文件")
         await app.waitForText(/^读 main\.go$/)
         await app.pressText(/^读 main\.go$/)
         await app.waitForText("加载完整输出")
