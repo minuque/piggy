@@ -5,6 +5,7 @@
 ## 工作方式
 
 - 直接在 main 开发、提交、push，不开分支或 PR，用户点名时除外。
+- main 最近一次 CI 失败时 pre-push 会拦截推送：先修复；推送的正是修复时用 `PIGGY_CI_RED_OK=1 git push` 放行，不推无关提交。
 - 一个逻辑任务通过检查后做一次原子 commit；工作区可能有别的会话在改，只 add 本会话路径，只修本次引入的失败。
 - 代码改动跑 `pnpm check:touched`；桌面窗口、渲染或协议链路改动加跑 `pnpm test:e2e`，流式与长列表改动加跑 `go test ./nativeui -bench BenchmarkWorkbench -benchmem`（在 `apps/desktop` 下）。
 - 不连接、不操作用户正在运行的桌面实例；自动化探测或测试实例通过 `PIGGY_APP_NAME`、临时 `PIGGY_SESSION_DIR` / `PIGGY_HOME` 与 `PIGGY_GATEWAY_PORT=0` 隔离，退出时按 PID 精确清理。
