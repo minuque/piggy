@@ -66,8 +66,8 @@ func ToastViewport(ts *ThemeState, closeLabel func() string) {
 			s.BorderColor(s.Palette.Border),
 			s.Shadow(s.BoxShadow{Y: 12, Blur: 32, Color: toastShadow}),
 			ui.Animate(toastTx),
-			s.Enter(s.Opacity(0), s.Y(-10), s.Scale(0.96), s.Blur(8)),
-			s.Exit(s.Opacity(0), s.Y(-6), s.Blur(6)),
+			s.Enter(s.Opacity(0), s.Y(-10), s.Scale(0.96)),
+			s.Exit(s.Opacity(0), s.Y(-6)),
 		)
 
 		ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
@@ -80,18 +80,18 @@ func ToastViewport(ts *ThemeState, closeLabel func() string) {
 				s.Align(s.Center),
 				s.NoShrink(true),
 			).Children(func() {
-				StaticIcon(iconName, 14, iconColor)
+				StaticIcon(iconName, 12, iconColor)
 			})
 			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(1)).Children(func() {
 				ui.Text(t.Title).Style(
-					s.FontSize(func() float32 { return ts.FontPx(14) }),
+					s.FontSize(func() float32 { return ts.FontPx(13) }),
 					s.FontWeight(500),
 					s.TextColor(s.Palette.Text),
 					s.MaxLines(1),
 				)
 				if t.Description != "" {
 					ui.Text(t.Description).Style(
-						s.FontSize(func() float32 { return ts.FontPx(13) }),
+						s.FontSize(func() float32 { return ts.FontPx(12.5) }),
 						s.TextColor(s.Palette.TextMuted),
 						s.MaxLines(3),
 					)
@@ -108,7 +108,7 @@ func ToastViewport(ts *ThemeState, closeLabel func() string) {
 					s.Hover(s.Background(SelectedBg)),
 				).Children(func() {
 					ui.Text(t.Action).Style(
-						s.FontSize(func() float32 { return ts.FontPx(13) }),
+						s.FontSize(func() float32 { return ts.FontPx(12.5) }),
 						s.FontWeight(600),
 						s.TextColor(s.Palette.AccentText),
 						s.MaxLines(1),
@@ -132,7 +132,7 @@ func ToastViewport(ts *ThemeState, closeLabel func() string) {
 				s.NoShrink(true),
 			)
 			closeBtn.Children(func() {
-				StaticIconFor(closeBtn, "x", 12, s.Palette.TextMuted, s.Palette.Text)
+				StaticIconFor(closeBtn, "x", 11, s.Palette.TextMuted, s.Palette.Text)
 			})
 		})
 	})
