@@ -85,6 +85,7 @@ function existingTouched(files) {
 
   scope.formatFiles = keep(scope.formatFiles)
   scope.lintFiles = keep(scope.lintFiles)
+  scope.commentFiles = keep(scope.commentFiles)
   return { files, scope }
 }
 
@@ -144,7 +145,11 @@ async function checkTouched(scope, files, label = "check:touched") {
   )
   steps.push(...fileSteps("oxlint", ["exec", "oxlint"], scope.lintFiles))
   steps.push(
-    ...fileSteps("no-comments", ["exec", "node", "scripts/check/no-comments.mjs"], scope.lintFiles),
+    ...fileSteps(
+      "no-comments",
+      ["exec", "node", "scripts/check/no-comments.mjs"],
+      scope.commentFiles,
+    ),
   )
 
   if (scope.scripts) {

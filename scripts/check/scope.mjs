@@ -13,6 +13,7 @@ const PACKAGE_DEPENDENTS = {
 const ROOT_TOOLING =
   /^(\.oxlintrc\.json$|vitest\.config\.|vitest\.workers\.mjs$|scripts\/check\/lint-ignores\.mjs$|package\.json$|pnpm-workspace\.yaml$|pnpm-lock\.yaml$|tsconfig\.base\.json$|\.oxfmtrc\.json$)/
 const LINTABLE = /\.(?:[cm]?[jt]sx?)$/
+const COMMENT_CHECKED = /\.(?:[cm]?[jt]sx?|go)$/
 const FORMATTABLE = /\.(?:[cm]?[jt]sx?|jsonc?|css|html|md|ya?ml)$/
 
 export function normalizeRepoPath(path) {
@@ -38,12 +39,14 @@ export function classifyTouched(files) {
   const rootTooling = normalized.some((file) => ROOT_TOOLING.test(file))
   const formatFiles = normalized.filter((file) => FORMATTABLE.test(file))
   const lintFiles = normalized.filter((file) => LINTABLE.test(file))
+  const commentFiles = normalized.filter((file) => COMMENT_CHECKED.test(file))
   return {
     packages,
     scripts,
     rootTooling,
     formatFiles,
     lintFiles,
+    commentFiles,
     escalate: rootTooling,
   }
 }

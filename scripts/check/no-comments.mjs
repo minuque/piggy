@@ -19,6 +19,9 @@ const MESSAGE =
 const TYPE_TAG =
   /^@(type|typedef|param|returns?|template|satisfies|import|property|overload|callback)\b/
 const SCRIPT_EXT = /\.(?:[cm]?[jt]sx?)$/
+const GO_EXT = /\.go$/
+const GO_DIRECTIVE = /^(go:\w|line |export |extern |nolint\b)/
+const GO_GENERATED = /^\/\/ Code generated .* DO NOT EDIT\.$/m
 const root = resolve(import.meta.dirname, "../..")
 
 function isTypeAnnotation(text) {
@@ -81,6 +84,47 @@ function collectScriptViolations(text, { filePath, contractDocs = false, lineOff
   return violations
 }
 
+function lineColumn(text, pos) {
+  const before = text.slice(0, pos)
+  const line = before.split("\n").length
+
+  return { line, column: pos - before.lastIndexOf("\n") }
+}
+
+function collectGoViolations(text) {
+  if (GO_GENERATED.test(text)) return []
+
+  const violations = []
+  let i = 0
+
+  while (i < text.length) {
+    const ch = text[i]
+
+    if (ch === '"' || ch === "'") {
+      i += 1
+      while (i < text.length && text[i] !== ch && text[i] !== "\n") i += text[i] === "\\" ? 2 : 1
+      i += 1
+    } else if (ch === "`") {
+      const end = text.indexOf("`", i + 1)
+
+      i = end < 0 ? text.length : end + 1
+    } else if (ch === "/" && (text[i + 1] === "/" || text[i + 1] === "*")) {
+      const block = text[i + 1] === "*"
+      const close = block ? text.indexOf("*/", i + 2) : text.indexOf("\n", i)
+      const end = close < 0 ? text.length : block ? close + 2 : close
+      const body = block ? text.slice(i + 2, end - 2) : text.slice(i + 2, end)
+
+      if (!(!block && GO_DIRECTIVE.test(body)) && !isAllowedComment(body))
+        violations.push(lineColumn(text, i))
+      i = end
+    } else {
+      i += 1
+    }
+  }
+
+  return violations
+}
+
 export async function checkCommentsInSource(filePath, source, { contractDocs } = {}) {
   const normalized = filePath.replaceAll("\\", "/")
   const docs = contractDocs ?? normalized.startsWith("packages/protocol/src/")
@@ -88,6 +132,8 @@ export async function checkCommentsInSource(filePath, source, { contractDocs } =
   if (SCRIPT_EXT.test(normalized)) {
     return collectScriptViolations(source, { filePath: normalized, contractDocs: docs })
   }
+
+  if (GO_EXT.test(normalized)) return collectGoViolations(source)
 
   return []
 }
@@ -149,7 +195,7 @@ function collectFiles(targets) {
 
     if (isIgnored(rel, name, false)) return
 
-    if (SCRIPT_EXT.test(rel)) out.push(rel)
+    if (SCRIPT_EXT.test(rel) || GO_EXT.test(rel)) out.push(rel)
   }
 
   for (const target of targets) walk(resolve(root, target))

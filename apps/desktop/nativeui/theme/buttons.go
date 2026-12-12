@@ -7,10 +7,6 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// ButtonVariant is a button's level: the theme accent's primary, the
-// plain control face, or the danger face. Parameters follow kero's
-// button: a solid face, tight edge shadows, hover shifts the fill,
-// pressed deepens it, and the label is 13px at weight 500.
 type ButtonVariant int
 
 const (
@@ -30,10 +26,6 @@ var litEdgeGradient = ui.LinearGradient{
 	To:    s.Palette.Text.Alpha(0.06),
 }
 
-// faceShadows is the face's drop shadow for the appearance the button
-// is built in: in the light a tight contact shadow and a hairline ring;
-// in the dark three tight layers under a lit edge. The same in every
-// state, as kero's face.
 func faceShadows(w float32, dark bool) []s.BoxShadow {
 	if dark {
 		return []s.BoxShadow{
@@ -96,10 +88,6 @@ func buttonMaterial(c *ui.Context, variant ButtonVariant) []s.Attr {
 	return attrs
 }
 
-// Button returns a kero-parameter button of the given variant with a
-// text label: mygo's Button behavior (focus ring, disabled dimming,
-// keyboard activation) under kero's face. The caller may still override
-// with Style.
 func Button(variant ButtonVariant, label string) ui.Element {
 	c := ui.Current()
 	return ui.Button(label).Style(buttonMaterial(c, variant)...)
