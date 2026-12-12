@@ -106,23 +106,23 @@ func transparentShadows() []s.BoxShadow {
 // becomes an inner shadow, the shade a white line (or padding on strong
 // faces), and the lift collapses to the contact shadow.
 func tactileShadows(u float32, strong bool) buttonShadowSet {
-	hi := s.RGBA(255, 255, 255, 0.18)
-	shade := s.RGBA(0, 0, 0, 0.16)
-	contactA := float32(0.07)
-	liftA := float32(0.09)
+	hi := s.RGBA(255, 255, 255, 0.15)
+	shade := s.RGBA(0, 0, 0, 0.10)
+	contactA := float32(0.08)
+	liftA := float32(0.06)
 	pressInset := s.RGBA(0, 0, 0, 0.40)
 	pressLine := s.Transparent
 	if !strong {
 		hi = BtnKeyHighlight
-		shade = s.RGBA(0, 0, 0, 0.04)
-		contactA = 0.035
-		liftA = 0.045
+		shade = s.RGBA(0, 0, 0, 0.03)
+		contactA = 0.04
+		liftA = 0.04
 		pressInset = BtnKeyPressInset
 		pressLine = BtnKeyPressLine
 	}
 	contact := s.BoxShadow{Y: 1 * u, Blur: 2 * u, Color: s.RGBA(0, 0, 0, contactA)}
-	lift := s.BoxShadow{Y: 3 * u, Blur: 8 * u, Spread: -2 * u, Color: s.RGBA(0, 0, 0, liftA)}
-	liftHover := s.BoxShadow{Y: 6 * u, Blur: 12 * u, Spread: -4 * u, Color: s.RGBA(0, 0, 0, liftA)}
+	lift := s.BoxShadow{Y: 6 * u, Blur: 18 * u, Color: s.RGBA(0, 0, 0, liftA)}
+	liftHover := s.BoxShadow{Y: 8 * u, Blur: 22 * u, Color: s.RGBA(0, 0, 0, liftA)}
 	topHi := s.BoxShadow{Y: 1 * u, Color: hi, Inset: true}
 	botShade := s.BoxShadow{Y: -1 * u, Color: shade, Inset: true}
 	return buttonShadowSet{
