@@ -101,21 +101,9 @@ func windowFrameButtons(w *WindowActions) {
 			w.ToggleMaximize()
 		}
 	})
-	closeBtn := ui.Button("").
-		Key("window-close").
-		Label(locales.WindowClose()).
-		Tooltip(locales.WindowClose()).
-		Style(
-			s.Padding(iconButtonPad),
-			s.Hover(s.Background(DangerSolid)),
-			s.Pressed(s.Background(DangerSolid)),
-		).
-		OnClick(func() {
-			if w.RequestClose != nil {
-				w.RequestClose()
-			}
-		})
-	closeBtn.Children(func() {
-		StillGlyphFor(closeBtn, "x", 18, s.Palette.TextMuted, s.Palette.AccentText)
+	CloseIconButton(locales.WindowClose()).Key("window-close").OnClick(func() {
+		if w.RequestClose != nil {
+			w.RequestClose()
+		}
 	})
 }

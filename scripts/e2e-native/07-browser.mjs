@@ -152,6 +152,8 @@ export async function runBrowserScenario(binPath) {
         await app.pressKey("view-browser")
         await app.waitForKey("browser-panel", 10_000)
         await app.pressKey("browser-close-panel")
+        await app.waitForText("关闭浏览器面板？")
+        await app.pressText(/^关闭$/)
         await app.waitForNoKey("browser-panel")
 
         await app.focusText("消息输入框")

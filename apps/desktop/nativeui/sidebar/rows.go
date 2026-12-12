@@ -98,6 +98,19 @@ func rowAction(icon, label string) ui.Element {
 	return b.Children(func() { theme.MutedGlyphFor(b, icon, 14) })
 }
 
+func closeRowAction(label string) ui.Element {
+	b := ui.Button("").Label(label).Tooltip(label).Style(
+		style.Width(24),
+		style.Height(24),
+		style.Padding(0),
+		style.Justify(style.Center),
+		style.Align(style.Center),
+		style.Hover(style.Background(theme.DangerSolid)),
+		style.Pressed(style.Background(theme.DangerSolid)),
+	)
+	return b.Children(func() { theme.StillGlyphFor(b, "x", 14, style.Palette.TextMuted, style.Palette.AccentText) })
+}
+
 func borderlessAction(icon, label, key string, onClick func()) {
 	btn := ui.ButtonBase().Key(key).Label(label).Tooltip(label).Style(
 		style.Height(18),

@@ -79,6 +79,8 @@ export async function runTerminalScenario(binPath) {
         await app.pressKey("view-terminal")
         await app.waitForKey("terminal-panel", 10_000)
         await app.pressKey("term-close-panel")
+        await app.waitForText("关闭终端面板？")
+        await app.pressText(/^关闭$/)
         await app.waitForNoKey("terminal-panel")
 
         await app.focusText("消息输入框")

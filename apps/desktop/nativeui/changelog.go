@@ -111,7 +111,7 @@ func (w *Workbench) viewChangelog() {
 					s.FontWeight(600),
 				)
 				ui.Spacer()
-				theme.IconButton("x", locales.CommonClose()).Key("changelog-close").OnClick(func() {
+				theme.CloseIconButton(locales.CommonClose()).Key("changelog-close").OnClick(func() {
 					w.changelogOpen.Set(false)
 				})
 			})

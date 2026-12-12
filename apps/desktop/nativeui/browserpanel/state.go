@@ -73,6 +73,7 @@ type Actions struct {
 
 type State struct {
 	Open          *ui.Signal[bool]
+	CloseConfirm  *ui.Signal[bool]
 	ActiveSession *ui.Signal[string]
 	ActiveTabID   *ui.Signal[string]
 	AddressDraft  *ui.Signal[string]
@@ -91,6 +92,7 @@ type State struct {
 func NewState() *State {
 	return &State{
 		Open:          ui.NewSignal(false),
+		CloseConfirm:  ui.NewSignal(false),
 		ActiveSession: ui.NewSignal(""),
 		ActiveTabID:   ui.NewSignal(""),
 		AddressDraft:  ui.NewSignal(""),

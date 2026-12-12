@@ -37,6 +37,23 @@ func SmallIconButton(icon, label string, tint ...s.Color) ui.Element {
 	return iconButton(icon, label, 14, smallIconButtonPad, tint...)
 }
 
+func closeIconButton(label string, size, pad float32) ui.Element {
+	b := ui.Button("").Label(label).Tooltip(label).Style(
+		s.Padding(pad),
+		s.Hover(s.Background(DangerSolid)),
+		s.Pressed(s.Background(DangerSolid)),
+	)
+	return b.Children(func() { StillGlyphFor(b, "x", size, s.Palette.TextMuted, s.Palette.AccentText) })
+}
+
+func CloseIconButton(label string) ui.Element {
+	return closeIconButton(label, 18, iconButtonPad)
+}
+
+func SmallCloseIconButton(label string) ui.Element {
+	return closeIconButton(label, 14, smallIconButtonPad)
+}
+
 func IconButtonFunc(iconFn, labelFn func() string, accentFn func() bool) ui.Element {
 	if accentFn == nil {
 		accentFn = func() bool { return false }

@@ -304,7 +304,7 @@ func viewPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 							}
 						})
 					})
-					theme.IconButton("x", locales.CommonClose()).Key("settings-close").OnClick(func() {
+					theme.CloseIconButton(locales.CommonClose()).Key("settings-close").OnClick(func() {
 						resetProviderLogin(st, hub)
 						resetMcpLogin(st, hub)
 						st.Open.Set(false)

@@ -128,11 +128,12 @@ func ToastViewport(ts *ThemeState, closeLabel func() string) {
 				s.Cursor(s.CursorPointer),
 				s.Background(s.Transparent),
 				s.BorderWidth(0),
-				s.Hover(s.Background(HoverBg)),
+				s.Hover(s.Background(DangerSolid)),
+				s.Pressed(s.Background(DangerSolid)),
 				s.NoShrink(true),
 			)
 			closeBtn.Children(func() {
-				StaticIconFor(closeBtn, "x", 11, s.Palette.TextMuted, s.Palette.Text)
+				StillGlyphFor(closeBtn, "x", 11, s.Palette.TextMuted, s.Palette.AccentText)
 			})
 		})
 	})

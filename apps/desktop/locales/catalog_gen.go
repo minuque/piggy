@@ -9802,6 +9802,30 @@ func (msgs Messages) TerminalEmpty() string {
 	return Catalog.Format(msgs.locale, "terminalEmpty", nil)
 }
 
+// TerminalCloseTitle says "Close terminal panel?"
+// in the language the app shows.
+func TerminalCloseTitle() string {
+	return i18n.Say(func(l string) string { return In(l).TerminalCloseTitle() })
+}
+
+// TerminalCloseTitle says "Close terminal panel?"
+// in the language of msgs.
+func (msgs Messages) TerminalCloseTitle() string {
+	return Catalog.Format(msgs.locale, "terminalCloseTitle", nil)
+}
+
+// TerminalCloseMessage says "The panel will close. Terminal sessions keep running in the background."
+// in the language the app shows.
+func TerminalCloseMessage() string {
+	return i18n.Say(func(l string) string { return In(l).TerminalCloseMessage() })
+}
+
+// TerminalCloseMessage says "The panel will close. Terminal sessions keep running in the background."
+// in the language of msgs.
+func (msgs Messages) TerminalCloseMessage() string {
+	return Catalog.Format(msgs.locale, "terminalCloseMessage", nil)
+}
+
 // TerminalOpenPort says "Open {port}"
 // in the language the app shows.
 func TerminalOpenPort(port string) string {
@@ -9968,6 +9992,30 @@ func BrowserEmpty() string {
 // in the language of msgs.
 func (msgs Messages) BrowserEmpty() string {
 	return Catalog.Format(msgs.locale, "browserEmpty", nil)
+}
+
+// BrowserCloseTitle says "Close browser panel?"
+// in the language the app shows.
+func BrowserCloseTitle() string {
+	return i18n.Say(func(l string) string { return In(l).BrowserCloseTitle() })
+}
+
+// BrowserCloseTitle says "Close browser panel?"
+// in the language of msgs.
+func (msgs Messages) BrowserCloseTitle() string {
+	return Catalog.Format(msgs.locale, "browserCloseTitle", nil)
+}
+
+// BrowserCloseMessage says "The panel will close. Open tabs stay open in the background."
+// in the language the app shows.
+func BrowserCloseMessage() string {
+	return i18n.Say(func(l string) string { return In(l).BrowserCloseMessage() })
+}
+
+// BrowserCloseMessage says "The panel will close. Open tabs stay open in the background."
+// in the language of msgs.
+func (msgs Messages) BrowserCloseMessage() string {
+	return Catalog.Format(msgs.locale, "browserCloseMessage", nil)
 }
 
 // ExtSearch says "Search extensions, tools or commands…"

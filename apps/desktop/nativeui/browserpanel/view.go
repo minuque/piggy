@@ -20,6 +20,7 @@ func View(ts *theme.ThemeState, st *State, sessionID func() string) {
 		viewTabBar(ts, st, sessionID)
 		viewNavBar(ts, st)
 		viewWebBody(st)
+		viewCloseConfirm(st)
 	})
 }
 
@@ -105,10 +106,21 @@ func viewTabBar(ts *theme.ThemeState, st *State, sessionID func() string) {
 			})
 		})
 
-		theme.SmallIconButton("x", locales.CommonClose()).Key("browser-close-panel").OnClick(func() {
-			st.Open.Set(false)
+		theme.SmallCloseIconButton(locales.CommonClose()).Key("browser-close-panel").OnClick(func() {
+			st.CloseConfirm.Set(true)
 		})
 	})
+}
+
+func viewCloseConfirm(st *State) {
+	theme.DangerConfirm(
+		st.CloseConfirm,
+		locales.BrowserCloseTitle(),
+		locales.BrowserCloseMessage(),
+		locales.CommonCancel(), nil,
+		locales.CommonClose(),
+		func() { st.Open.Set(false) },
+	)
 }
 
 func viewTabContent(ts *theme.ThemeState, tab *Tab, active bool) {

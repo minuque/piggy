@@ -68,10 +68,11 @@ func PanelTabs[T any](sp PanelTabsSpec[T]) {
 						s.Height(16),
 						s.Radius(4),
 						s.Cursor(s.CursorPointer),
-						s.Hover(s.Background(HoverBg)),
+						s.Hover(s.Background(DangerSolid)),
+						s.Pressed(s.Background(DangerSolid)),
 					)
 					closeBtn.Children(func() {
-						StaticIcon("x", 10, s.Palette.TextMuted)
+						StillGlyphFor(closeBtn, "x", 10, s.Palette.TextMuted, s.Palette.AccentText)
 					})
 				})
 			}
