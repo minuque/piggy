@@ -110,22 +110,22 @@ func transparentShadows() []s.BoxShadow {
 // faces), and the lift collapses to the contact shadow.
 func tactileShadows(u float32, strong bool) buttonShadowSet {
 	hi := s.RGBA(255, 255, 255, 0.18)
-	shade := s.RGBA(0, 0, 0, 0.22)
-	contactA := float32(0.18)
-	liftA := float32(0.28)
+	shade := s.RGBA(0, 0, 0, 0.16)
+	contactA := float32(0.07)
+	liftA := float32(0.09)
 	pressInset := s.RGBA(0, 0, 0, 0.40)
 	pressLine := s.Transparent
 	if !strong {
 		hi = BtnKeyHighlight
-		shade = s.RGBA(0, 0, 0, 0.06)
-		contactA = 0.06
-		liftA = 0.09
+		shade = s.RGBA(0, 0, 0, 0.04)
+		contactA = 0.035
+		liftA = 0.045
 		pressInset = BtnKeyPressInset
 		pressLine = BtnKeyPressLine
 	}
 	contact := s.BoxShadow{Y: 1 * u, Blur: 2 * u, Color: s.RGBA(0, 0, 0, contactA)}
-	lift := s.BoxShadow{Y: 4 * u, Blur: 10 * u, Spread: -3 * u, Color: s.RGBA(0, 0, 0, liftA)}
-	liftHover := s.BoxShadow{Y: 8 * u, Blur: 16 * u, Spread: -5 * u, Color: s.RGBA(0, 0, 0, liftA)}
+	lift := s.BoxShadow{Y: 3 * u, Blur: 8 * u, Spread: -2 * u, Color: s.RGBA(0, 0, 0, liftA)}
+	liftHover := s.BoxShadow{Y: 6 * u, Blur: 12 * u, Spread: -4 * u, Color: s.RGBA(0, 0, 0, liftA)}
 	topHi := s.BoxShadow{Y: 1 * u, Color: hi, Inset: true}
 	botShade := s.BoxShadow{Y: -1 * u, Color: shade, Inset: true}
 	return buttonShadowSet{
@@ -165,7 +165,7 @@ func buttonFaceFor(variant ButtonVariant, m buttonMetrics) (buttonFace, bool) {
 	case ButtonPrimary:
 		return buttonFace{
 			gradients:  [3]ui.Gradient{gradPrimaryRest, gradPrimaryHover, gradPrimaryPressed},
-			border:     s.Palette.AccentPressed,
+			border:     BtnPrimaryBorder,
 			label:      s.Palette.AccentText,
 			shadowText: true,
 			shadows:    tactileShadows(m.u, true),
@@ -246,7 +246,7 @@ func buttonMaterial(variant ButtonVariant, m buttonMetrics) []s.Attr {
 			s.Background(s.Transparent),
 			s.BorderWidth(m.u),
 			s.BorderColor(s.Transparent),
-			s.TextColor(s.Palette.TextMuted),
+			s.TextColor(BtnTextLabel),
 			s.Shadow(sh.rest),
 			s.Hover(
 				s.Background(BtnGhostHover),
@@ -263,8 +263,12 @@ func buttonMaterial(variant ButtonVariant, m buttonMetrics) []s.Attr {
 			s.Background(s.Transparent),
 			s.BorderWidth(m.u),
 			s.BorderColor(s.Transparent),
-			s.TextColor(s.Palette.TextMuted),
+			s.TextColor(BtnTextLabel),
 			s.Underline(true),
+			s.DecorationColor(BtnTextLabel),
+			s.DecorationThickness(1*m.u),
+			s.UnderlineOffset(3*m.u),
+			s.Gap(8*m.u),
 			s.Shadow(transparentShadows()),
 			s.Hover(
 				s.Background(s.Transparent),
@@ -296,7 +300,7 @@ func Button(variant ButtonVariant, size ButtonSize, label string) ui.Element {
 				s.GroupHover(s.X(2*m.u)),
 				ui.Animate(arrowTransition),
 			).Children(func() {
-				StaticIcon("arrow-right", m.label, s.Palette.TextMuted)
+				StaticIcon("arrow-right", m.label*1.3, BtnTextLabel)
 			})
 		})
 	}

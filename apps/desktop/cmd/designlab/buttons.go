@@ -33,7 +33,7 @@ func buttonsView(override int) func() {
 				demoSection("MD", theme.ButtonSizeMD, clicked)
 				demoSection("LG", theme.ButtonSizeLG, clicked)
 				ui.Text("禁用").Style(s.FontSize(13), s.FontWeight(600), s.TextColor(s.Palette.TextMuted))
-				ui.Row().Style(s.Gap(10), s.Align(s.Center)).Children(func() {
+				ui.Row().Style(s.Width(s.Fill), s.Gap(10), s.Align(s.Center), s.Wrap(true)).Children(func() {
 					for _, d := range demoButtons {
 						theme.Button(d.variant, theme.ButtonSizeMD, d.label+"·禁用").
 							Key("demo-disabled-" + d.label).
@@ -47,7 +47,7 @@ func buttonsView(override int) func() {
 
 func demoSection(title string, size theme.ButtonSize, clicked *ui.Signal[string]) {
 	ui.Text(title).Style(s.FontSize(13), s.FontWeight(600), s.TextColor(s.Palette.TextMuted))
-	ui.Row().Style(s.Gap(10), s.Align(s.Center)).Children(func() {
+	ui.Row().Style(s.Width(s.Fill), s.Gap(10), s.Align(s.Center), s.Wrap(true)).Children(func() {
 		for _, d := range demoButtons {
 			label := d.label
 			theme.Button(d.variant, size, label).
