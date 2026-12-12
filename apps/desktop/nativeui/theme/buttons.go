@@ -97,43 +97,42 @@ func transparentShadows() []s.BoxShadow {
 		{Inset: true, Color: s.Transparent},
 		{Color: s.Transparent},
 		{Color: s.Transparent},
+		{Color: s.Transparent},
 	}
 }
 
-// tactileShadows lays out the five material layers: a top highlight and
-// a bottom shade inside the face, then a tight contact shadow and a
-// soft lift under it. Pressed keeps the same four slots: the highlight
-// becomes an inner shadow, the shade a white line (or padding on strong
-// faces), and the lift collapses to the contact shadow.
+// tactileShadows lays out the material layers: a top highlight and a
+// bottom shade inside the face, then the drop shadows, tight to the
+// edge as kero's control face draws them: a contact shadow under the
+// button and short layers below it, no wide lift. Hover keeps the rest
+// shadows; pressed keeps the same five slots with the highlight become
+// an inner shadow, the shade a white line (or padding on strong faces)
+// and the lower layers gone.
 func tactileShadows(u float32, strong bool) buttonShadowSet {
-	hi := s.RGBA(255, 255, 255, 0.15)
-	shade := s.RGBA(0, 0, 0, 0.10)
-	contactA := float32(0.08)
-	liftA := float32(0.06)
+	hi := s.RGBA(255, 255, 255, 0.12)
+	shade := s.RGBA(0, 0, 0, 0.06)
 	pressInset := s.RGBA(0, 0, 0, 0.40)
 	pressLine := s.Transparent
 	if !strong {
 		hi = BtnKeyHighlight
-		shade = s.RGBA(0, 0, 0, 0.03)
-		contactA = 0.04
-		liftA = 0.04
+		shade = s.RGBA(0, 0, 0, 0.02)
 		pressInset = BtnKeyPressInset
 		pressLine = BtnKeyPressLine
 	}
-	contact := s.BoxShadow{Y: 1 * u, Blur: 2 * u, Color: s.RGBA(0, 0, 0, contactA)}
-	lift := s.BoxShadow{Y: 6 * u, Blur: 18 * u, Color: s.RGBA(0, 0, 0, liftA)}
-	liftHover := s.BoxShadow{Y: 8 * u, Blur: 22 * u, Color: s.RGBA(0, 0, 0, liftA)}
 	topHi := s.BoxShadow{Y: 1 * u, Color: hi, Inset: true}
 	botShade := s.BoxShadow{Y: -1 * u, Color: shade, Inset: true}
+	contact := s.BoxShadow{Y: 0.75 * u, Blur: 1.5 * u, Color: BtnShadowContact}
+	mid := s.BoxShadow{Y: 1 * u, Blur: 2 * u, Spread: -0.5 * u, Color: BtnShadowMid}
+	lift := s.BoxShadow{Y: 4 * u, Blur: 6 * u, Spread: -3 * u, Color: BtnShadowLift}
+	rest := []s.BoxShadow{topHi, botShade, contact, mid, lift}
 	return buttonShadowSet{
-		rest: []s.BoxShadow{topHi, botShade, contact, lift},
-		hover: []s.BoxShadow{
-			topHi, botShade, contact, liftHover,
-		},
+		rest:  rest,
+		hover: rest,
 		pressed: []s.BoxShadow{
 			{Y: 1 * u, Blur: 2 * u, Color: pressInset, Inset: true},
 			{Y: -1 * u, Color: pressLine, Inset: true},
-			{Y: 1 * u, Blur: 1 * u, Color: s.RGBA(0, 0, 0, contactA)},
+			{Y: 1 * u, Blur: 1 * u, Color: BtnShadowContact},
+			{Color: s.Transparent},
 			{Color: s.Transparent},
 		},
 	}
