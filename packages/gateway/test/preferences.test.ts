@@ -49,6 +49,7 @@ const DEFAULT_BODY = {
   railLayout: { closed: [], hidden: [] },
   sidebarMode: "folders",
   sidebarWorkingShelf: true,
+  showMetrics: false,
   projectIcons: {},
   pinnedProjects: [],
   sidebarProjectFilter: [],
@@ -277,6 +278,9 @@ describe("preferences 接口", () => {
     expect(
       (await request(base, "/api/v1/platform/preferences", "PATCH", { contrast: 42 })).status,
     ).toBe(400)
+    expect(
+      (await request(base, "/api/v1/platform/preferences", "PATCH", { showMetrics: "yes" })).status,
+    ).toBe(400)
 
     for (const userAvatar of [
       "https://example.com/a.png",
@@ -315,6 +319,13 @@ describe("preferences 接口", () => {
       ).toBe(400)
     }
     await expect(readFile(file, "utf8")).rejects.toMatchObject({ code: "ENOENT" })
+  })
+
+  it("showMetrics 可开关，默认关闭", async () => {
+    const { base } = await startGateway()
+
+    expect((await patchPreferences(base, { showMetrics: true })).showMetrics).toBe(true)
+    expect((await patchPreferences(base, { showMetrics: false })).showMetrics).toBe(false)
   })
 
   it("pinnedProjects 规范化去重并保持置顶顺序", async () => {

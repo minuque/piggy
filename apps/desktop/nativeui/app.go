@@ -208,6 +208,7 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 		ReadDraft: w.readDraft,
 		OnPrefsChange: func(p gateway.UserPreferences) {
 			w.settings.SyncPrefs(p)
+			w.showMetrics.Set(p.ShowMetrics)
 			w.syncThemePrefs()
 			w.sidebar.SyncStatus(w.hub)
 			w.sidebar.BumpIcons()

@@ -72,6 +72,7 @@ export interface UserPreferences {
   railLayout: UserRailLayout
   sidebarMode: UserSidebarMode
   sidebarWorkingShelf: boolean
+  showMetrics: boolean
   projectIcons: Record<string, ProjectIcon>
   pinnedProjects: string[]
   sidebarProjectFilter: string[]

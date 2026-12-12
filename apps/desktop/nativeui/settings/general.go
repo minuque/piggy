@@ -31,7 +31,9 @@ func viewGeneral(st *State, hub *session.Hub, act Actions) {
 	if act.ShowMetrics != nil {
 		prefs = append(prefs, func() {
 			row("row-metrics", locales.GeneralMetrics(), locales.GeneralMetricsDesc(), func() {
-				ui.Switch(act.ShowMetrics, "").Key("pref-metrics").Label(locales.GeneralMetrics())
+				ui.Switch(act.ShowMetrics, "").Key("pref-metrics").Label(locales.GeneralMetrics()).OnChange(func() {
+					st.PatchPreferences(hub, map[string]any{"showMetrics": act.ShowMetrics.Peek()})
+				})
 			})
 		})
 	}

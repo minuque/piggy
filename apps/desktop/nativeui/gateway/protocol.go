@@ -334,6 +334,7 @@ type UserPreferences struct {
 	RailLayout           UserRailLayout         `json:"railLayout,omitempty"`
 	SidebarMode          string                 `json:"sidebarMode,omitempty"`
 	SidebarWorkingShelf  bool                   `json:"sidebarWorkingShelf"`
+	ShowMetrics          bool                   `json:"showMetrics"`
 	ProjectIcons         map[string]ProjectIcon `json:"projectIcons,omitempty"`
 	PinnedProjects       []string               `json:"pinnedProjects,omitempty"`
 	SidebarProjectFilter []string               `json:"sidebarProjectFilter,omitempty"`

@@ -75,6 +75,7 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   railLayout: { closed: [], hidden: [] },
   sidebarMode: "folders",
   sidebarWorkingShelf: true,
+  showMetrics: false,
   projectIcons: {},
   pinnedProjects: [],
   sidebarProjectFilter: [],
@@ -293,6 +294,7 @@ function normalizePreferences(raw: Record<string, unknown>): UserPreferences {
     railLayout: railLayout(raw.railLayout),
     sidebarMode: oneOf(raw.sidebarMode, SIDEBAR_MODES, DEFAULT_PREFERENCES.sidebarMode),
     sidebarWorkingShelf: flag(raw.sidebarWorkingShelf, DEFAULT_PREFERENCES.sidebarWorkingShelf),
+    showMetrics: flag(raw.showMetrics, DEFAULT_PREFERENCES.showMetrics),
     projectIcons: normalizeProjectIcons(raw.projectIcons),
     pinnedProjects: normalizeProjectPaths(raw.pinnedProjects),
     sidebarProjectFilter: normalizeProjectPaths(raw.sidebarProjectFilter),
@@ -414,6 +416,9 @@ function pickPatch(input: Record<string, unknown>): UserPreferencesPatch {
 
   if (patchEntry(input, "sidebarWorkingShelf"))
     patch.sidebarWorkingShelf = requiredFlag("sidebarWorkingShelf", input.sidebarWorkingShelf)
+
+  if (patchEntry(input, "showMetrics"))
+    patch.showMetrics = requiredFlag("showMetrics", input.showMetrics)
 
   if (patchEntry(input, "projectIcons"))
     patch.projectIcons = requiredProjectIcons(input.projectIcons)
