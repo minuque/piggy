@@ -29,7 +29,6 @@ type ButtonSize int
 const (
 	ButtonSizeSM ButtonSize = iota
 	ButtonSizeMD
-	ButtonSizeLG
 )
 
 type buttonMetrics struct {
@@ -46,8 +45,6 @@ func buttonMetricsFor(size ButtonSize, uiScale float32) buttonMetrics {
 	switch size {
 	case ButtonSizeMD:
 		m = buttonMetrics{u: uiScale, label: 14, height: 36, padX: 16, radius: 8, gap: 6}
-	case ButtonSizeLG:
-		m = buttonMetrics{u: uiScale, label: 16, height: 41, padX: 18, radius: 9.5, gap: 7}
 	}
 	w := uiScale
 	return buttonMetrics{
@@ -197,10 +194,7 @@ func buttonFaceFor(variant ButtonVariant, m buttonMetrics) (buttonFace, bool) {
 }
 
 func buttonMaterial(variant ButtonVariant, m buttonMetrics) []s.Attr {
-	weight := 600
-	if variant == ButtonGhost || variant == ButtonText {
-		weight = 500
-	}
+	weight := 500
 	common := []s.Attr{
 		s.Height(m.height),
 		s.Radius(m.radius),

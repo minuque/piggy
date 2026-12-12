@@ -110,7 +110,7 @@ var scenarios = []scenario{
 	{
 		key:   "buttons",
 		title: "按钮变体 · 跟随系统",
-		desc:  "六个变体（primary 跟主题强调色）× md/lg × 静止、悬停、按下、禁用、键盘焦点。纯静态展示窗，不连网关。",
+		desc:  "六个变体（primary 跟主题强调色）× sm/md × 静止、悬停、按下、禁用、键盘焦点。纯静态展示窗，不连网关。",
 		view:  buttonsView(0),
 	},
 	{
