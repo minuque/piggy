@@ -103,7 +103,6 @@ function embeddedTokens(prompt: string, chunk: string): number {
   return estimateText(chunk)
 }
 
-// 外部：pi 给 MCP 服务器工具起名 `mcp__<server>__<tool>`
 const MCP_TOOL_PREFIX = "mcp__"
 
 function collectTools(
@@ -302,7 +301,6 @@ function walkEntries(
   return { toolResults, conversation, mcpCalls, toolChunks, contextChunks, mcpChunks }
 }
 
-// 外部：codemode 在结果的 details.calls 里记下脚本调过的每个工具
 function mcpScriptCallIds(entries: unknown[]): Set<string> {
   const ids = new Set<string>()
 

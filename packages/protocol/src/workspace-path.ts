@@ -3,7 +3,6 @@ export function canonicalizeWorkspacePath(
   options?: { caseInsensitive?: boolean },
 ): string {
   const trimmed = path.replaceAll("\\", "/").replace(/\/+$/, "")
-  // 外部：`c:` 是该盘当前目录，不是盘符根，根路径要保留尾斜杠
   const normalized =
     (trimmed === "" && path !== "") || /^[a-zA-Z]:$/.test(trimmed) ? `${trimmed}/` : trimmed
 

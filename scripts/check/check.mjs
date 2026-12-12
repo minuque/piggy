@@ -17,7 +17,6 @@ if (since === "") {
 }
 
 const CHECK_CONCURRENCY = 4
-// 外部：Windows 命令行上限 8191 字符，留出环境变量与引号余量
 const MAX_ARG_CHARS = process.platform === "win32" ? 6000 : 100_000
 
 function fileSteps(name, prefix, files) {

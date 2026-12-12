@@ -339,7 +339,6 @@ export class PiHostService implements SessionService {
 
     if (!path || !header) throw new Error("Pi did not create a persistent session")
 
-    // 外部：Pi 仅在出现助手消息后写文件，也没有 ensurePersisted API；这里立即落盘 header 保证 id 持久化，再回读校验
     await mkdir(dirname(path), { recursive: true })
     await writeFile(path, serializeEntries(header, manager.getEntries()), {
       flag: "wx",
@@ -452,7 +451,6 @@ export class PiHostService implements SessionService {
     const manager = SessionManager.open(path, this.options.sessionDir)
     const openedUnfinished = isTurnUnfinished(manager.getBranch())
 
-    // 外部：与 createSession 同一套规范化拼写，SDK 的扩展缓存才不会被会话文件的原生拼写顶掉
     const cwd = canonicalizePath(manager.getCwd())
     const loader = await this.resources.take(cwd)
     const { session } = await this.sessionFactory()({

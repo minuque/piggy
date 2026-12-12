@@ -22,7 +22,6 @@ export interface ResourceLoaderOptions {
   allowlist?: ExtensionAllowlist
 }
 
-// 外部：同拼写下 SDK 复用扩展模块缓存，不重复转译
 export async function createResourceLoader(
   cwd: string,
   options: ResourceLoaderOptions = {},
@@ -40,7 +39,6 @@ export async function createResourceLoader(
     ...(eventBus ? { eventBus } : {}),
     noExtensions: true,
     additionalExtensionPaths: [...builtin, ...userExtensions],
-    // 外部：CLI 内置的这三个扩展 SDK 不会自带；照 CLI 加上，启用与否仍由用户的 pi 设置决定
     extensionFactories: [
       createCodemodeExtension(),
       createToolSearchExtension(),

@@ -6,7 +6,6 @@ import { canonicalizeWorkspacePath } from "@piggy/protocol"
 
 const execFileAsync = promisify(execFile)
 const PICKER_TIMEOUT_MS = 60_000
-// 外部：IFileOpenDialog + Per-Monitor V2 才是现代资源管理器对话框，WinForms FolderBrowser 会被系统拉伸发糊
 const folderPickerScript = `
 Add-Type -TypeDefinition @'
 using System;

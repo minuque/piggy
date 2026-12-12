@@ -483,7 +483,6 @@ export class PreferencesStore {
       return { preferences: normalizePreferences(FIRST_RUN), exists: false }
 
     if (loaded.state === "corrupt") {
-      // 外部：用户手改出语法错误时保留原文件，界面回退默认值
       console.error("preferences.json 无法解析，回退默认值")
       return { preferences: normalizePreferences({}), exists: true }
     }

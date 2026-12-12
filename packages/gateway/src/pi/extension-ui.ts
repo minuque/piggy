@@ -2,14 +2,12 @@ import { randomUUID } from "node:crypto"
 import type { ExtensionUIContext, Theme } from "@earendil-works/pi-coding-agent"
 import type { ExtensionUiDialog, ExtensionUiRequest, ExtensionUiResponse } from "@piggy/protocol"
 
-// 外部：pi 把当前主题挂在这个全局键上；RPC 模式的 ctx.ui.theme 也读它
 const THEME_KEY = Symbol.for("@earendil-works/pi-coding-agent:theme")
 
 type Pending = { request: ExtensionUiDialog; resolve: (response: ExtensionUiResponse) => void }
 
 type DialogOptions = { signal?: AbortSignal; timeout?: number }
 
-// 外部：能力边界照 pi RPC 模式，终端专属能力（custom、footer、编辑器组件等）降级为空操作
 export class ExtensionUiBridge {
   private readonly pending = new Map<string, Pending>()
 
@@ -54,7 +52,6 @@ export class ExtensionUiBridge {
       this.emit({ method: "notify", message, ...(type ? { notifyType: type } : {}) }),
     setStatus: (key, text) => this.emit({ method: "setStatus", statusKey: key, statusText: text }),
     setWidget: (key: string, content: unknown, options?: { placement?: string }) => {
-      // 外部：组件工厂需要终端，只支持文本行，按 RPC 模式忽略
       if (content !== undefined && !Array.isArray(content)) return
       const placement = options?.placement
       this.emit({

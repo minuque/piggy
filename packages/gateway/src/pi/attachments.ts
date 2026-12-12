@@ -279,7 +279,6 @@ async function stageFile(
   let size = 0
 
   try {
-    // 外部：Node 写流在 open 之前文件还不存在，此时 rm 是空操作，会留下半成品
     await once(sink, "open")
 
     for await (const chunk of readBounded(stream, MAX_FILE_BYTES)) {
@@ -304,7 +303,6 @@ async function stageFile(
   return { ...base, kind: "file", size, path }
 }
 
-// 外部：提前 return() 会销毁请求流并掐断连接，413 回不到客户端，所以手写迭代而不是 for await
 async function* readBounded(
   stream: AsyncIterable<Uint8Array>,
   limit: number,

@@ -16,7 +16,6 @@ export interface SessionFileWatcherOptions {
   watchDir?: typeof watch
 }
 
-// 外部：盯目录按文件名过滤，文件被原子替换（重命名覆盖）后 watcher 不会失效
 export class SessionFileWatcher {
   private readonly listeners = new Map<string, Set<() => void>>()
   private readonly files = new Map<string, WatchedFile>()

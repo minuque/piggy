@@ -1,8 +1,6 @@
 import { readFile, realpath, stat } from "node:fs/promises"
 import { isAbsolute, relative, resolve, sep } from "node:path"
 
-// 外部：<file> 块与内联内容的形状同 Pi CLI processFileArguments
-
 const MENTION_PATTERN = /(^|\s)@(?:"((?:\\.|[^"\\])*)"|([^\s@]+))/g
 const MAX_MENTION_FILES = 16
 const MAX_INLINE_BYTES = 512 * 1024

@@ -232,9 +232,7 @@ describe("thin host WebSocket", () => {
         socket.terminate()
         resolve(res.statusCode ?? 0)
       })
-      socket.once("error", () => {
-        // 外部：unexpected-response 后底层 socket 被销毁也会触发 error
-      })
+      socket.once("error", () => {})
     })
 
     expect(status).toBe(404)

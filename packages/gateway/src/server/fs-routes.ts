@@ -241,7 +241,6 @@ export async function sendRaw(
     "Content-Type": type,
     "Accept-Ranges": "bytes",
     "Cache-Control": "no-cache",
-    // 外部：Chromium 的 PDF 查看器在 sandbox 里不工作
     ...(type === "application/pdf" ? {} : { "Content-Security-Policy": "sandbox" }),
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "no-referrer",

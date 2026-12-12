@@ -4,7 +4,6 @@ import { join } from "node:path"
 import { afterAll, describe, expect, it } from "vitest"
 import { expandFileMentions, mentionPaths } from "../src/file-mentions/expand.ts"
 
-// 外部：macOS 的 /var 与 Windows 的 8.3 短名会被 realpath 展开，基准路径先对齐
 const root = await realpath(await mkdtemp(join(tmpdir(), "piggy-mentions-")))
 
 await mkdir(join(root, "src"), { recursive: true })

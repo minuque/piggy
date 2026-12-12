@@ -178,7 +178,6 @@ function costOf(value: unknown): ModelCostView | undefined {
   }
 }
 
-// 外部：Pi 的模型引用支持 provider/model、裸 id，以及 `:thinkingLevel` 后缀
 function matchesModelRef(pattern: string, providerId: string, modelId: string) {
   const ref = pattern.toLowerCase()
   const colon = ref.lastIndexOf(":")

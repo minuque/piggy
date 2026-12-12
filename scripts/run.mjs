@@ -1,8 +1,5 @@
-// 外部：Windows 上 pnpm/npm 是 .cmd，Node 22 起不带 shell 直接 spawn 会 EINVAL；shell + args 在 Node 24 已废弃（DEP0190）
-
 import { spawn, spawnSync } from "node:child_process"
 
-// 外部：cmd 的元字符与空白，出现其一就得整段加引号
 const NEEDS_QUOTE = /[\s"&|<>^%]/
 const JS_ENTRY = /\.[cm]?js$/
 const SHELL_COMMAND = /\.(cmd|bat)$/i
@@ -31,7 +28,6 @@ function pnpmCommand(args, io = {}) {
   const platform = io.platform ?? process.platform
   const exec = env.npm_execpath
 
-  // 外部：pnpm 12 起 npm_execpath 是可执行文件，11 及以前是 JS 入口
   if (exec && JS_ENTRY.test(exec))
     return { command: process.execPath, args: [exec, ...args], options: {} }
 

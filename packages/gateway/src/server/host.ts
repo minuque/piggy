@@ -218,7 +218,6 @@ export class Gateway {
       this.server.close((error) => (error ? reject(error) : resolveStop())),
     )
 
-    // 外部：停止期间新连上、还没发完请求的客户端不会自己断，server.close 会一直等它
     this.server.closeAllConnections()
     await closed
   }

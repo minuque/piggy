@@ -26,7 +26,6 @@ type AgentFrontmatter = {
   model?: unknown
 }
 
-// 外部：agent frontmatter 的 tools 既写成 "read, bash" 也写成 [read, bash]
 function parseToolList(value: unknown): string[] | undefined {
   const raw = Array.isArray(value) ? value : typeof value === "string" ? value.split(",") : []
   const tools = raw

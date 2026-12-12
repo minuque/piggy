@@ -227,7 +227,6 @@ export class PiHostSession implements SessionRuntime {
   getPhase(): SessionPhase {
     const { session } = this
 
-    // 外部：Pi 未暴露区分 branch_summary 与 compaction 的 API，两者共享 isCompacting
     if (session.isCompacting) return "compaction"
 
     if (session.retryAttempt > 0) return "retry"
@@ -327,7 +326,6 @@ export class PiHostSession implements SessionRuntime {
   }
 
   async abort(attachmentBatch?: string): Promise<RestoredDraft | undefined> {
-    // 外部：AgentSession.abort 在 idle 时安全返回，无需 busy 检查
     const restored = await this.queue.drain(attachmentBatch)
     await this.session.abort()
     return restored
@@ -335,7 +333,6 @@ export class PiHostSession implements SessionRuntime {
 
   async compact(instructions?: string): Promise<void> {
     await this.whenIdle(async () => {
-      // 外部：pi 的 compact 失败或被中止都会先发 compaction_end，失败已记进 notices
       await this.session.compact(instructions).catch(() => undefined)
     })
   }
@@ -415,7 +412,6 @@ export class PiHostSession implements SessionRuntime {
     } catch (error) {
       console.error("abort on dispose failed:", error)
     }
-    // 外部：照 pi 自己的收尾，先让扩展收到 session_shutdown 释放监听与子进程，再 dispose
     const runner = this.session.extensionRunner
 
     if (runner.hasHandlers("session_shutdown"))

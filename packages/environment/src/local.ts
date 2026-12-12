@@ -10,7 +10,6 @@ import type { DirEntry, Environment, ExecOptions, FileStat, SearchEntry } from "
 
 const missing = (error: unknown) => (error as NodeJS.ErrnoException).code === "ENOENT"
 
-// 外部：pi 的本地 shell 在 Windows 上是 Git Bash
 export class LocalEnvironment implements Environment {
   readonly id = "local"
   private readonly shell = createLocalBashOperations()

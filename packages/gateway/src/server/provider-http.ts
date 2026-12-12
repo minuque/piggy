@@ -45,7 +45,6 @@ export function resolveProviderHttpConfig(options: ProviderHttpOptions = {}): {
   return { timeoutMs, ...(proxy ? { proxy } : {}) }
 }
 
-// 外部：与 Pi CLI 一样走 HTTPS_PROXY；直连 api.x.ai 在污染 DNS 上会 10s 连超时
 export function installProviderHttp(options: ProviderHttpOptions = {}): void {
   if (installed) return
   reloadProviderHttp(options)

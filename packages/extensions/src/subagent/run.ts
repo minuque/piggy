@@ -41,7 +41,6 @@ export type StartChild = (run: ChildRun) => Promise<ChildResult>
 
 let runtime: Promise<ModelRuntime> | undefined
 
-// 外部：pi 公开 API 拿不到宿主的 ModelRuntime，只能自建一份共用
 function sharedRuntime() {
   runtime ??= ModelRuntime.create({ allowModelNetwork: false })
   return runtime

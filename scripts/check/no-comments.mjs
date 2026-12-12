@@ -11,11 +11,10 @@ const ALLOWED = [
   /^\s*@ts-(expect-error|ignore|nocheck|check)\b/,
   /^\/\s*<reference\b/,
   /SPDX-License-Identifier|@license\b|Copyright\s+(\(c\)|©)/i,
-  /^\s*\*?\s*外部：/,
   /https?:\/\/\S*(\/issues\/|\/pull\/|\/discussions\/|rfc-editor\.org|datatracker\.ietf\.org|\/rfcs?\/|crbug\.com|bugzilla\.)/i,
 ]
 const MESSAGE =
-  "删掉注释：只放行许可证、外部约束（以「外部：」开头）、prettier-ignore、有理由的 lint 抑制、公开契约文档和 issue/RFC 链接。见 /delete-comment。"
+  "删掉注释：只放行许可证、prettier-ignore、有理由的 lint 抑制、公开契约文档和 issue/RFC 链接。见 /delete-comment。"
 const TYPE_TAG =
   /^@(type|typedef|param|returns?|template|satisfies|import|property|overload|callback)\b/
 const SCRIPT_EXT = /\.(?:[cm]?[jt]sx?)$/

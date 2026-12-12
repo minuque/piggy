@@ -21,7 +21,6 @@ function createLog(path: string, maxBytes: number) {
   let stream: WriteStream | undefined = createWriteStream(path)
   let written = 0
 
-  // 外部：写入流的 error 事件不监听会打到进程，目录不可写时任务照常跑
   stream.on("error", () => {
     stream = undefined
   })

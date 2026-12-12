@@ -18,7 +18,6 @@ export interface SearchEntry {
   kind: EntryKind
 }
 
-// 外部：与 pi BashOperations.exec 同义，timeout 单位秒，中止抛 "aborted"
 export interface ExecOptions {
   cwd: string
   onData: (data: Buffer) => void

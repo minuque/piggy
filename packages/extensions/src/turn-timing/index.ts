@@ -44,7 +44,6 @@ export default function turnTiming(pi: ExtensionAPI) {
     if (message.role === "user" && inputAt !== undefined && !turn) {
       turn = { startedAt: inputAt, userTimestamp: message.timestamp }
       inputAt = undefined
-      // 外部：pi 先通知扩展再落盘消息，所以条目 id 要等一拍
       setImmediate(() => persistStart(ctx))
     }
 
