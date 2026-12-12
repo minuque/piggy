@@ -49,18 +49,16 @@ var toastShadow = s.LightDark(s.RGBA(17, 24, 39, 0.10), s.RGBA(0, 0, 0, 0.32))
 func ToastViewport(ts *ThemeState, closeLabel func() string) {
 	ui.ToastViewportBase(func(v ui.Element) {
 		v.Style(
-			s.Position(s.Absolute),
-			s.Top(54),
-			s.Right(12),
-			s.Width(344),
-			s.Padding(0, 0, 0, 12),
+			s.AlignSelf(s.Center),
+			s.Margin(54, 0, 0, 0),
+			s.Align(s.Center),
 			s.Gap(8),
 		)
 	}, func(t ui.ToastParts) {
 		iconName, iconColor, iconBg := toastToneIcon(t.Type)
 
 		t.Root.Style(
-			s.Width(s.Fill),
+			s.MaxWidth(520),
 			s.Padding(8, 10),
 			s.Radius(12),
 			s.Background(SurfaceCard),
@@ -72,7 +70,7 @@ func ToastViewport(ts *ThemeState, closeLabel func() string) {
 			s.Exit(s.Opacity(0), s.Y(-6), s.Blur(6)),
 		)
 
-		ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
+		ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
 			ui.Box().Style(
 				s.Width(24),
 				s.Height(24),
