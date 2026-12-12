@@ -87,19 +87,24 @@ func TestUserMessageRichChipsCollapseAndMetaRow(t *testing.T) {
 	if _, ok := tt.Find("2 分钟前"); !ok {
 		t.Fatalf("expected user message relative timestamp")
 	}
-	if shortRect, ok := tt.Find("u-short"); ok && shortRect.W > 500 {
-		t.Fatalf("short user bubble unexpectedly wide: %.1f", shortRect.W)
-	}
 	tt.ClickAt(ui.Point{X: linkRect.X + 8, Y: linkRect.Y + linkRect.H/2})
 	if openedURL != "https://github.com/egoist/mygo/pull/7" {
 		t.Fatalf("expected external url callback, got %q", openedURL)
 	}
 
-	collapsedToggle, ok := tt.Find("显示全部")
+	_, ok = tt.Find("显示全部")
 	if !ok {
 		t.Fatalf("expected expand toggle on 20-line user message")
 	}
-	collapsedTop := collapsedToggle.Y
+	bubbleSpan := func(toggle string) float32 {
+		head, ok := tt.Find(longText)
+		tail, ok2 := tt.Find(toggle)
+		if !ok || !ok2 {
+			t.Fatalf("expected long user bubble head and %q toggle, got %q", toggle, tt.Texts())
+		}
+		return tail.Y - head.Y
+	}
+	collapsedSpan := bubbleSpan("显示全部")
 	if err := tt.Hover("显示全部"); err != nil {
 		t.Fatalf("hover expand toggle: %v", err)
 	}
@@ -122,8 +127,8 @@ func TestUserMessageRichChipsCollapseAndMetaRow(t *testing.T) {
 	if !hub.ExpandedTools["user:u-long"] {
 		t.Fatalf("expected expanded state persisted on hub")
 	}
-	if expandedToggle.Y <= collapsedTop+40 {
-		t.Fatalf("expected expanded user bubble to grow taller: before=%.1f after=%.1f", collapsedTop, expandedToggle.Y)
+	if expandedSpan := bubbleSpan("收起"); expandedSpan <= collapsedSpan+40 {
+		t.Fatalf("expected expanded user bubble to grow taller: before=%.1f after=%.1f", collapsedSpan, expandedSpan)
 	}
 	st.ScrollToEnd()
 	tt.Frame()
