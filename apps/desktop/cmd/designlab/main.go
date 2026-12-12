@@ -14,6 +14,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/nativeui"
+	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
 type scenario struct {
@@ -23,6 +24,7 @@ type scenario struct {
 	splash bool
 	setup  func(wb *nativeui.Workbench, opts *nativeui.WorkbenchOptions)
 	start  func(wb *nativeui.Workbench)
+	view   func()
 }
 
 func startFull(wb *nativeui.Workbench) {
@@ -106,6 +108,24 @@ var scenarios = []scenario{
 		start: func(wb *nativeui.Workbench) {},
 	},
 	{
+		key:   "buttons",
+		title: "按钮变体 · 跟随系统",
+		desc:  "六个变体（primary 跟主题强调色）× md/lg × 静止、悬停、按下、禁用、键盘焦点。纯静态展示窗，不连网关。",
+		view:  buttonsView(0),
+	},
+	{
+		key:   "buttons-light",
+		title: "按钮变体 · 浅色",
+		desc:  "同上，强制浅色主题。",
+		view:  buttonsView(1),
+	},
+	{
+		key:   "buttons-dark",
+		title: "按钮变体 · 深色",
+		desc:  "同上，强制深色主题。",
+		view:  buttonsView(2),
+	},
+	{
 		key:   "onboarding-installing",
 		title: "运行环境引导 · 安装中",
 		desc:  "安装进行到 45%，带日志。",
@@ -174,7 +194,7 @@ func launcherView() {
 			for _, sc := range scenarios {
 				ui.Column().Key(sc.key).Style(s.Gap(6), s.Width(s.Fill)).Children(func() {
 					ui.Row().Style(s.Gap(10), s.Align(s.Center)).Children(func() {
-						ui.PrimaryButton(sc.title).OnClick(func() { openScenario(sc) })
+						theme.PrimaryButton(sc.title).OnClick(func() { openScenario(sc) })
 						ui.Text("-scenario "+sc.key).Style(s.Opacity(0.5), s.FontSize(12))
 					})
 					ui.Text(sc.desc).Style(s.Opacity(0.7), s.FontSize(13))
@@ -185,6 +205,18 @@ func launcherView() {
 }
 
 func openScenario(sc scenario) {
+	if sc.view != nil {
+		mygo.NewWindow(mygo.WindowOptions{
+			Title:     "Design Lab · " + sc.title,
+			Width:     980,
+			Height:    640,
+			MinWidth:  640,
+			MinHeight: 420,
+			StateKey:  "designlab-" + sc.key,
+			Content:   ui.View(sc.view),
+		})
+		return
+	}
 	opts := nativeui.WorkbenchOptions{
 		DefaultCwd:     labCwdMain,
 		WindowControls: runtime.GOOS != "darwin",
