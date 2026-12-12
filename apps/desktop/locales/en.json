@@ -574,6 +574,8 @@
   "listSeparator": ", ",
   "stoppedWith": "Stopped · {details}",
   "stopped": "Stopped",
+  "interruptedWith": "Interrupted · {details}",
+  "interrupted": "Interrupted",
   "thinkingNow": "Thinking",
   "processing": "Processing",
   "stepsDone": "Steps completed",

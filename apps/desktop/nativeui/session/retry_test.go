@@ -24,7 +24,7 @@ func retryOK(id string, ts int64, text string) gateway.TranscriptItem {
 
 func retryRows(t *testing.T, items []gateway.TranscriptItem, retrying bool) []TimelineRow {
 	t.Helper()
-	rows := BuildTimelineRows(items, nil, nil, nil, false, retrying)
+	rows := BuildTimelineRows(items, nil, nil, nil, false, false, retrying)
 	for _, r := range rows {
 		if r.Role == "assistant" && r.IsError {
 			t.Fatalf("error assistant row leaked into timeline: %+v", rows)
@@ -145,7 +145,7 @@ func TestSystemNoticeMerging(t *testing.T) {
 		notice("e2", 3000, "钩子崩溃二"),
 		retryOK("a1", 4000, "完成"),
 		notice("e3", 5000, "钩子崩溃三"),
-	}, nil, nil, nil, false, false)
+	}, nil, nil, nil, false, false, false)
 	var alerts []TimelineRow
 	for _, r := range rows {
 		if r.Role == "alert" {

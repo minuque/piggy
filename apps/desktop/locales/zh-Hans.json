@@ -359,6 +359,8 @@
   "listSeparator": "，",
   "stoppedWith": "已停止 · {details}",
   "stopped": "已停止",
+  "interruptedWith": "已中断 · {details}",
+  "interrupted": "已中断",
   "thinkingNow": "正在思考",
   "processing": "正在处理",
   "stepsDone": "已完成步骤",

@@ -406,7 +406,7 @@ func parseAskReplyAnswers(reply string, questions []BoardQuestion) []gateway.Ask
 	return out
 }
 
-func formatToolSummaryLabel(steps []ToolStep, aborted, live bool) (string, string) {
+func formatToolSummaryLabel(steps []ToolStep, aborted, interrupted, live bool) (string, string) {
 	counts := map[string]int{}
 	var runningTools []*ToolCallEntry
 	hasThinking := false
@@ -454,6 +454,12 @@ func formatToolSummaryLabel(steps []ToolStep, aborted, live bool) (string, strin
 			summary = locales.StoppedWith(strings.Join(parts, locales.ListSeparator()))
 		} else {
 			summary = locales.Stopped()
+		}
+	} else if interrupted {
+		if len(parts) > 0 {
+			summary = locales.InterruptedWith(strings.Join(parts, locales.ListSeparator()))
+		} else {
+			summary = locales.Interrupted()
 		}
 	} else if len(parts) > 0 {
 		summary = upperFirst(strings.Join(parts, locales.ListSeparator()))

@@ -303,7 +303,7 @@ func (s *State) SyncRows(hub *session.Hub) {
 	if hub.Transcript != nil && hub.Transcript.Snapshot.Activity != nil && hub.Transcript.Snapshot.Activity.Kind == "retry" {
 		retrying = true
 	}
-	rows := session.BuildTimelineRows(hub.TranscriptItems, timings, toolStarts, fullOutputs, phase == "turn", retrying)
+	rows := session.BuildTimelineRows(hub.TranscriptItems, timings, toolStarts, fullOutputs, phase == "turn", hub.ActiveExternalTurn(), retrying)
 	if hub.HideThinkingBlock {
 		rows = session.FilterHiddenThinking(rows)
 	}

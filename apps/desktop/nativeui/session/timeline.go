@@ -162,7 +162,7 @@ func FormatSystemEvent(ev *gateway.SystemEvent) string {
 	return row.EventDetail
 }
 
-func BuildTimelineRows(items []gateway.TranscriptItem, timings []gateway.TurnTiming, toolStartedAt map[string]int64, fullOutputs map[string]gateway.TranscriptItem, livePhase bool, retrying bool) []TimelineRow {
+func BuildTimelineRows(items []gateway.TranscriptItem, timings []gateway.TurnTiming, toolStartedAt map[string]int64, fullOutputs map[string]gateway.TranscriptItem, livePhase, externalTurn, retrying bool) []TimelineRow {
 	if len(items) == 0 {
 		return nil
 	}
@@ -171,14 +171,17 @@ func BuildTimelineRows(items []gateway.TranscriptItem, timings []gateway.TurnTim
 		timingByUser[tm.UserID] = tm
 	}
 	askRecs, foldedUsers := extractAskRecords(items)
-	lastAssistant := -1
-	for i := len(items) - 1; i >= 0; i-- {
-		if items[i].Role == "assistant" {
+	lastAssistant, lastUser := -1, -1
+	for i := len(items) - 1; i >= 0 && (lastAssistant < 0 || lastUser < 0); i-- {
+		switch {
+		case items[i].Role == "assistant" && lastAssistant < 0:
 			lastAssistant = i
-			break
+		case items[i].Role == "user" && lastUser < 0:
+			lastUser = i
 		}
 	}
 	canRun := func(idx int) bool { return livePhase && idx >= lastAssistant }
+	orphaned := func(idx int) bool { return !canRun(idx) && !(externalTurn && idx > lastUser) }
 
 	toolResults := make(map[string]gateway.TranscriptItem)
 	describedCalls := make(map[string]bool)
@@ -203,6 +206,7 @@ func BuildTimelineRows(items []gateway.TranscriptItem, timings []gateway.TurnTim
 	var pendingStart int64
 	var pendingEnd int64
 	var pendingAborted bool
+	var pendingInterrupted bool
 	var pendingError bool
 	groupSeq := 0
 	var currentTurnStart int64
@@ -241,7 +245,7 @@ func BuildTimelineRows(items []gateway.TranscriptItem, timings []gateway.TurnTim
 			}
 		}
 		isLive := live || anyRunning
-		summary, runningLabel := formatToolSummaryLabel(pendingSteps, pendingAborted, isLive)
+		summary, runningLabel := formatToolSummaryLabel(pendingSteps, pendingAborted, pendingInterrupted && !isLive, isLive)
 		var elapsed int64
 		if pendingStart > 0 && pendingEnd >= pendingStart {
 			elapsed = pendingEnd - pendingStart
@@ -266,6 +270,7 @@ func BuildTimelineRows(items []gateway.TranscriptItem, timings []gateway.TurnTim
 		pendingStart = 0
 		pendingEnd = 0
 		pendingAborted = false
+		pendingInterrupted = false
 		pendingError = false
 	}
 
@@ -384,7 +389,11 @@ func BuildTimelineRows(items []gateway.TranscriptItem, timings []gateway.TurnTim
 					variant := toolVariant(part.ToolName)
 					target, path := toolTarget(variant, part.Input)
 					added, removed := toolLineChange(part.ToolName, part.Input)
-					running := (!hasRes || res.Status == "running") && canRun(i) && it.Status != "aborted" && it.Status != "error"
+					unresolved := (!hasRes || res.Status == "running") && it.Status != "aborted" && it.Status != "error"
+					running := unresolved && canRun(i)
+					if unresolved && orphaned(i) {
+						pendingInterrupted = true
+					}
 					ended := int64(0)
 					if hasRes && res.Status != "running" {
 						ended = res.Timestamp
@@ -487,6 +496,9 @@ func BuildTimelineRows(items []gateway.TranscriptItem, timings []gateway.TurnTim
 				started = ts
 			}
 			noteTime(started, res.Timestamp)
+			if res.Status == "running" && orphaned(i) {
+				pendingInterrupted = true
+			}
 			imgs := collectImages(res.Content)
 			entry := &ToolCallEntry{
 				CallID:     res.ToolCallID,

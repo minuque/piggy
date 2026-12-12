@@ -4342,6 +4342,30 @@ func (msgs Messages) Stopped() string {
 	return Catalog.Format(msgs.locale, "stopped", nil)
 }
 
+// InterruptedWith says "Interrupted · {details}"
+// in the language the app shows.
+func InterruptedWith(details string) string {
+	return i18n.Say(func(l string) string { return In(l).InterruptedWith(details) })
+}
+
+// InterruptedWith says "Interrupted · {details}"
+// in the language of msgs.
+func (msgs Messages) InterruptedWith(details string) string {
+	return Catalog.Format(msgs.locale, "interruptedWith", map[string]any{"details": details})
+}
+
+// Interrupted says "Interrupted"
+// in the language the app shows.
+func Interrupted() string {
+	return i18n.Say(func(l string) string { return In(l).Interrupted() })
+}
+
+// Interrupted says "Interrupted"
+// in the language of msgs.
+func (msgs Messages) Interrupted() string {
+	return Catalog.Format(msgs.locale, "interrupted", nil)
+}
+
 // ThinkingNow says "Thinking"
 // in the language the app shows.
 func ThinkingNow() string {
