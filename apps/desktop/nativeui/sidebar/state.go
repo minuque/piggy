@@ -476,6 +476,10 @@ func (s *State) SyncStatus(hub *session.Hub) {
 	s.ConnectingSig.Set(hub.Connecting)
 	s.ConnErrorSig.Set(hub.ConnError)
 	s.UserNameSig.Set(hub.Prefs.UserName)
+	if s.ModeSig.Peek() != "inbox" && hub.Prefs.SidebarMode == "inbox" {
+		s.WorkingExpanded.Set(true)
+		s.SettledExpanded.Set(true)
+	}
 	s.ModeSig.Set(hub.Prefs.SidebarMode)
 	s.WorkingEnabledSig.Set(hub.Prefs.SidebarWorkingShelf)
 	s.ActiveID.Set(hub.ActiveSessionID)
