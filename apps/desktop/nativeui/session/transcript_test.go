@@ -748,7 +748,7 @@ func TestCreateSessionDoesNotDetachOnEarlySnapshotAndRetriesOnNotAttached(t *tes
 			defer mu.Unlock()
 			fn()
 		},
-		OnActiveChange: func(id string) {
+		OnActiveChange: func(id string, _ bool) {
 			if id == "sess-new" {
 				select {
 				case doneCreate <- struct{}{}:

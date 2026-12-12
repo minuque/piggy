@@ -16,7 +16,7 @@ type HubHooks struct {
 	RunUI               func(func())
 	OnCloseGuard        func(bool)
 	OnSessionsChange    func()
-	OnActiveChange      func(sessionID string)
+	OnActiveChange      func(sessionID string, promoted bool)
 	OnTimelineChange    func()
 	OnStreamDelta       func()
 	OnStateChange       func()
@@ -140,8 +140,12 @@ func (h *Hub) emitSessionsChanged() {
 }
 
 func (h *Hub) emitActiveChanged() {
+	h.emitActive(false)
+}
+
+func (h *Hub) emitActive(promoted bool) {
 	if h.Hooks.OnActiveChange != nil {
-		h.Hooks.OnActiveChange(h.ActiveSessionID)
+		h.Hooks.OnActiveChange(h.ActiveSessionID, promoted)
 	}
 }
 

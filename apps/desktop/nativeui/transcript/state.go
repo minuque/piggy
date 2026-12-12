@@ -171,6 +171,7 @@ func (s *State) HoldPlace() {
 
 func (s *State) ScrollToEnd() {
 	if s.listEl != nil {
+		ui.Flush()
 		s.listEl.ScrollToEnd()
 	}
 }

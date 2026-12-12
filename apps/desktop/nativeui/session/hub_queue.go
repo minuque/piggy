@@ -345,7 +345,7 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 				}
 				if h.ActiveSessionID == sessionID {
 					h.ActiveSessionID = realID
-					h.emitActiveChanged()
+					h.emitActive(true)
 					h.SyncActiveFromBucket()
 				}
 				h.ApplySessionSnapshot(*created)

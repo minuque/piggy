@@ -171,8 +171,8 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 			w.sidebar.Rebuild(w.hub)
 			w.syncHeader()
 		},
-		OnActiveChange: func(id string) {
-			if w.transcript != nil {
+		OnActiveChange: func(id string, promoted bool) {
+			if w.transcript != nil && !promoted {
 				w.transcript.ResetScroll()
 			}
 			if cwd := w.hub.ActiveCwd(); cwd != "" && id != "" {
