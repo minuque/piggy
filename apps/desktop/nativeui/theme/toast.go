@@ -110,7 +110,7 @@ func ToastViewport(ts *ThemeState, closeLabel func() string) {
 					ui.Text(t.Action).Style(
 						s.FontSize(func() float32 { return ts.FontPx(12.5) }),
 						s.FontWeight(600),
-						s.TextColor(s.Palette.AccentText),
+						s.TextColor(s.Palette.Accent),
 						s.MaxLines(1),
 					)
 				})
