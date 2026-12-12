@@ -43,8 +43,8 @@ const (
 	tabGeneral = iota
 	tabAppearance
 	tabKeybindings
-	tabModels
 	tabCore
+	tabModels
 	tabExtensions
 	tabMcp
 	tabSkills
@@ -64,8 +64,8 @@ var tabSpecs = []tabSpec{
 	tabGeneral:       {"general", "settings", locales.SettingsTabGeneral},
 	tabAppearance:    {"appearance", "appearance", locales.SettingsTabAppearance},
 	tabKeybindings:   {"keybindings", "keyboard", locales.SettingsTabKeybindings},
-	tabModels:        {"models", "cube", locales.SettingsTabModels},
 	tabCore:          {"core", "cpu", locales.SettingsTabCore},
+	tabModels:        {"models", "cube", locales.SettingsTabModels},
 	tabExtensions:    {"extensions", "memory-card", locales.SettingsTabExtensions},
 	tabMcp:           {"mcp", "wrench", locales.SettingsTabMcp},
 	tabSkills:        {"skills", "zap", locales.SettingsTabSkills},
@@ -76,7 +76,11 @@ var tabSpecs = []tabSpec{
 }
 
 func isScopedTab(tab int) bool {
-	return tab >= tabCore && tab <= tabProjects
+	switch tab {
+	case tabCore, tabExtensions, tabMcp, tabSkills, tabPrompts, tabProjects:
+		return true
+	}
+	return false
 }
 
 func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
