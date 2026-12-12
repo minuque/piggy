@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.3.8
+
+### Added
+
+- The sidebar footer is reworked: the avatar menu is gone, Settings and New folder sit side by side on the left, and the update entry moves to the right as an accent-colored text pill; theme switching and reconnect from the old avatar menu are already covered by the Settings page and the top disconnect banner, so they are removed along with it
+- A tool group left unfinished by an abnormal interruption is now labeled "Interrupted" in its title, kept distinct from the "Stopped" label used for manual stops; an unfinished turn still running elsewhere and not yet taken over is not mislabeled
+- Search-tool detail rows show the real tool name: the summary row still counts them under search, but each expanded step now uses the actual name (grep, find, ls, and so on), matching other generic tools
+- Settings menu order adjusted: Core moves before Models, and Extensions moves before MCP
+
+### Improved
+
+- Tool calls in history that have lost their turn context no longer stay stuck in a running state and settle as soon as the turn is interrupted; tool-group durations now uniformly show hours, minutes and seconds, switching to hours past the one-hour mark
+- Opening a session with the first message no longer rebuilds the whole transcript list, and sending scrolls straight to the end that includes the new message
+- Entering inbox mode now expands only the Working group; the Archived group no longer expands by default
+- Toast action text now uses the primary color
+
 ## 0.3.7
 
 ### Added
