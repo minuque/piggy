@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.3.7
+
+### Added
+
+- Closing a terminal or browser panel now asks first, and confirming really closes the terminal session or browser tab instead of just hiding the view; destructive confirm dialogs gain a red triangle warning icon in the title, and the panel close buttons share the window-control hover style
+- Notices are graded by type (success, warning, error), and Toasts move to top-center with a width that hugs their own content, no blur effect, and one step smaller icons and text; archiving a session now carries an Undo action on its notice, so a mistaken archive can be restored right away
+- The performance metrics bar toggle persists in user preferences and defaults to off, so it keeps your last choice across restarts instead of needing to be turned off every time
+- The in-progress retry row is reworked: the summary copy and attempt-count dots read more clearly, and the spinning arrow now turns in the same direction the retry points
+
+### Improved
+
+- Sending a message now appears on screen immediately instead of waiting for the server round-trip; sending while a turn is still running queues the message instead of rejecting it
+- Tool-call and search summary rows get corrected wording: tool summaries keep their verb and drop the English count suffix, search summaries keep their original count wording, and Chinese numerals get a space from neighbouring text
+- The "in progress" sidebar group is renamed "Working" and expands by default in inbox mode
+- Text buttons across the app fully migrate to the tactile variant — small for regular buttons, medium in confirm dialogs — with unified weight, shadows tightened to the final font size, and the redundant button variants removed
+
 ## 0.3.6
 
 ### Added
