@@ -5,6 +5,7 @@ export const PACKAGES = [
   { id: "@piggy/desktop", prefix: "apps/desktop/" },
   { id: "@piggy/gateway", prefix: "packages/gateway/" },
 ]
+export const TEST_COVERS_TYPECHECK = new Set(["@piggy/desktop"])
 const PACKAGE_DEPENDENTS = {
   "@piggy/gateway": ["@piggy/desktop"],
   "@piggy/protocol": ["@piggy/gateway", "@piggy/desktop"],

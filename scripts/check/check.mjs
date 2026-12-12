@@ -2,7 +2,7 @@ import { existsSync } from "node:fs"
 import { spawnSync } from "node:child_process"
 import { resolve } from "node:path"
 
-import { classifyTouched } from "./scope.mjs"
+import { TEST_COVERS_TYPECHECK, classifyTouched } from "./scope.mjs"
 import { runPnpm } from "../run.mjs"
 import { reportResults, splitCommandArgs } from "./runner.mjs"
 
@@ -152,7 +152,8 @@ async function checkTouched(scope, files, label = "check:touched") {
   }
 
   for (const id of scope.packages) {
-    steps.push({ name: `typecheck:${id}`, args: ["--filter", id, "typecheck"] })
+    if (!TEST_COVERS_TYPECHECK.has(id))
+      steps.push({ name: `typecheck:${id}`, args: ["--filter", id, "typecheck"] })
     steps.push({ name: `test:${id}`, args: ["--filter", id, "test"] })
   }
 
