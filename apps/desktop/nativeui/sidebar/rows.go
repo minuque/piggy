@@ -429,11 +429,20 @@ func viewInboxSessionCard(ts *theme.ThemeState, st *State, hub *session.Hub, act
 		style.Hover(style.Background(theme.HoverBg)),
 	}
 	card := ui.Column().Style(attrs...).OnHover(hovered.Set)
-	if item.Draft {
-		card.Draw(func(p *ui.Painter, r ui.Rect) {
+	card.Draw(func(p *ui.Painter, r ui.Rect) {
+		if item.Draft {
 			p.StrokeDashed(r, theme.WarningSolid.Alpha(0.42), 8, 1)
-		})
-	}
+			return
+		}
+		if hovered.Get() || isActive() {
+			p.Border(r, theme.InboxCardLine, 1, 8)
+		}
+	})
+	ui.Effect(func() {
+		hovered.Get()
+		isActive()
+		card.Repaint()
+	})
 	attachSessionContextMenu(card, st, hub, act, item)
 
 	card.Children(func() {

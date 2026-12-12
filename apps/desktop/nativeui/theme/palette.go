@@ -10,6 +10,7 @@ var (
 	SurfaceCard   = s.LightDark(s.Hex("#FFFFFF"), s.Hex("#191A20"))
 	SelectedBg    = s.LightDark(s.Hex("#EDEFF9"), s.Hex("#1A2143"))
 	HoverBg       = s.LightDark(s.Hex("#F0F2F7"), s.Hex("#1D202B"))
+	InboxCardLine = s.LightDark(s.Palette.Accent, s.Transparent)
 	Cyan          = s.LightDark(s.Hex("#0891B2"), s.Hex("#22D3EE"))
 	CyanSubtle    = s.LightDark(s.RGBA(8, 145, 178, 0.11), s.RGBA(34, 211, 238, 0.14))
 	SuccessSubtle = s.LightDark(s.RGBA(22, 163, 74, 0.11), s.RGBA(34, 197, 94, 0.15))
