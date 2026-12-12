@@ -72,7 +72,7 @@ export async function runSidebarScenario(binPath) {
         PIGGY_CWD: alphaCwd,
       },
       async (app) => {
-        await app.waitForText("4 个会话", 20_000)
+        await app.waitForText("置顶 (1)", 20_000)
         await app.waitForText("置顶 (1)")
         await app.waitForText("alpha-app")
         await app.waitForText("设计评审")

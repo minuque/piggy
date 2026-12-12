@@ -67,7 +67,6 @@ type State struct {
 	ArchivedLimit     *ui.Signal[int]
 	ClockSig          *ui.Signal[int64]
 	PendingDeleteID   *ui.Signal[string]
-	ProfileMenuOpen   *ui.Signal[bool]
 	RenamingSessionID *ui.Signal[string]
 	RenameDraft       *ui.Signal[string]
 	SelectedKey       *ui.Signal[string]
@@ -80,10 +79,7 @@ type State struct {
 	WorkingSig        *ui.Signal[[]RowItem]
 	SettledSig        *ui.Signal[[]gateway.SessionMetadata]
 	RootCountSig      *ui.Signal[int]
-	ConnectedSig      *ui.Signal[bool]
 	ConnectingSig     *ui.Signal[bool]
-	ConnErrorSig      *ui.Signal[string]
-	UserNameSig       *ui.Signal[string]
 	SessionsRev       *ui.Signal[uint64]
 	Rows              []RowItem
 	Filtered          []gateway.SessionMetadata
@@ -121,7 +117,6 @@ func NewState() *State {
 		ArchivedLimit:     ui.NewSignal(archivedInitLimit),
 		ClockSig:          ui.NewSignal(time.Now().UnixMilli()),
 		PendingDeleteID:   ui.NewSignal(""),
-		ProfileMenuOpen:   ui.NewSignal(false),
 		RenamingSessionID: ui.NewSignal(""),
 		RenameDraft:       ui.NewSignal(""),
 		SelectedKey:       selectedKey,
@@ -133,10 +128,7 @@ func NewState() *State {
 		WorkingSig:        ui.NewSignalFunc([]RowItem(nil), nil),
 		SettledSig:        ui.NewSignalFunc([]gateway.SessionMetadata(nil), nil),
 		RootCountSig:      ui.NewSignal(0),
-		ConnectedSig:      ui.NewSignal(false),
 		ConnectingSig:     ui.NewSignal(false),
-		ConnErrorSig:      ui.NewSignal(""),
-		UserNameSig:       ui.NewSignal(""),
 		SessionsRev:       ui.NewSignal(uint64(0)),
 	}
 	st.LoadPersisted()
@@ -472,10 +464,7 @@ func (s *State) syncScopeFilter(prefs gateway.UserPreferences) {
 
 func (s *State) SyncStatus(hub *session.Hub) {
 	s.syncScopeFilter(hub.Prefs)
-	s.ConnectedSig.Set(hub.Connected)
 	s.ConnectingSig.Set(hub.Connecting)
-	s.ConnErrorSig.Set(hub.ConnError)
-	s.UserNameSig.Set(hub.Prefs.UserName)
 	if s.ModeSig.Peek() != "inbox" && hub.Prefs.SidebarMode == "inbox" && hub.Prefs.SidebarWorkingShelf {
 		s.WorkingExpanded.Set(true)
 	}

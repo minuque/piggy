@@ -2866,66 +2866,6 @@ func (msgs Messages) SidebarSessionActions() string {
 	return Catalog.Format(msgs.locale, "sidebarSessionActions", nil)
 }
 
-// SidebarSessionCount says "{count, plural, one {# session} other {# sessions}}"
-// in the language the app shows.
-func SidebarSessionCount(count int) string {
-	return i18n.Say(func(l string) string { return In(l).SidebarSessionCount(count) })
-}
-
-// SidebarSessionCount says "{count, plural, one {# session} other {# sessions}}"
-// in the language of msgs.
-func (msgs Messages) SidebarSessionCount(count int) string {
-	return Catalog.Format(msgs.locale, "sidebarSessionCount", map[string]any{"count": count})
-}
-
-// SidebarConnecting says "Connecting…"
-// in the language the app shows.
-func SidebarConnecting() string {
-	return i18n.Say(func(l string) string { return In(l).SidebarConnecting() })
-}
-
-// SidebarConnecting says "Connecting…"
-// in the language of msgs.
-func (msgs Messages) SidebarConnecting() string {
-	return Catalog.Format(msgs.locale, "sidebarConnecting", nil)
-}
-
-// SidebarDisconnected says "Disconnected"
-// in the language the app shows.
-func SidebarDisconnected() string {
-	return i18n.Say(func(l string) string { return In(l).SidebarDisconnected() })
-}
-
-// SidebarDisconnected says "Disconnected"
-// in the language of msgs.
-func (msgs Messages) SidebarDisconnected() string {
-	return Catalog.Format(msgs.locale, "sidebarDisconnected", nil)
-}
-
-// SidebarAccount says "Account"
-// in the language the app shows.
-func SidebarAccount() string {
-	return i18n.Say(func(l string) string { return In(l).SidebarAccount() })
-}
-
-// SidebarAccount says "Account"
-// in the language of msgs.
-func (msgs Messages) SidebarAccount() string {
-	return Catalog.Format(msgs.locale, "sidebarAccount", nil)
-}
-
-// SidebarThemeHeading says "Theme"
-// in the language the app shows.
-func SidebarThemeHeading() string {
-	return i18n.Say(func(l string) string { return In(l).SidebarThemeHeading() })
-}
-
-// SidebarThemeHeading says "Theme"
-// in the language of msgs.
-func (msgs Messages) SidebarThemeHeading() string {
-	return Catalog.Format(msgs.locale, "sidebarThemeHeading", nil)
-}
-
 // ThemeSystem says "System"
 // in the language the app shows.
 func ThemeSystem() string {
@@ -2962,18 +2902,6 @@ func (msgs Messages) ThemeDark() string {
 	return Catalog.Format(msgs.locale, "themeDark", nil)
 }
 
-// SidebarReconnect says "Reconnect to gateway"
-// in the language the app shows.
-func SidebarReconnect() string {
-	return i18n.Say(func(l string) string { return In(l).SidebarReconnect() })
-}
-
-// SidebarReconnect says "Reconnect to gateway"
-// in the language of msgs.
-func (msgs Messages) SidebarReconnect() string {
-	return Catalog.Format(msgs.locale, "sidebarReconnect", nil)
-}
-
 // SidebarPickFolder says "New session in a folder"
 // in the language the app shows.
 func SidebarPickFolder() string {
@@ -3008,6 +2936,18 @@ func SidebarActions() string {
 // in the language of msgs.
 func (msgs Messages) SidebarActions() string {
 	return Catalog.Format(msgs.locale, "sidebarActions", nil)
+}
+
+// SidebarUpdateTo says "Update to v{version}"
+// in the language the app shows.
+func SidebarUpdateTo(version string) string {
+	return i18n.Say(func(l string) string { return In(l).SidebarUpdateTo(version) })
+}
+
+// SidebarUpdateTo says "Update to v{version}"
+// in the language of msgs.
+func (msgs Messages) SidebarUpdateTo(version string) string {
+	return Catalog.Format(msgs.locale, "sidebarUpdateTo", map[string]any{"version": version})
 }
 
 // SearchPlaceholder says "Search sessions and projects…"

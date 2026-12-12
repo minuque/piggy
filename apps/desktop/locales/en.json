@@ -360,25 +360,13 @@
   "commonRename": "Rename",
   "sidebarDeleteSession": "Delete session",
   "sidebarSessionActions": "Session actions",
-  "sidebarSessionCount": "{count, plural, one {# session} other {# sessions}}",
-  "@sidebarSessionCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "sidebarConnecting": "Connecting…",
-  "sidebarDisconnected": "Disconnected",
-  "sidebarAccount": "Account",
-  "sidebarThemeHeading": "Theme",
   "themeSystem": "System",
   "themeLight": "Light",
   "themeDark": "Dark",
-  "sidebarReconnect": "Reconnect to gateway",
   "sidebarPickFolder": "New session in a folder",
   "settingsTitle": "Settings",
   "sidebarActions": "Sidebar actions",
+  "sidebarUpdateTo": "Update to v{version}",
   "searchPlaceholder": "Search sessions and projects…",
   "searchDialogLabel": "Search sessions",
   "commonSearch": "Search",

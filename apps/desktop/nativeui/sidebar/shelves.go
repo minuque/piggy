@@ -2,7 +2,6 @@ package sidebar
 
 import (
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/egoist/mygo/style"
@@ -275,138 +274,42 @@ func viewFooter(st *State, hub *session.Hub, act Actions) {
 		style.BorderColor(theme.BorderSubtle),
 		style.BorderWidth(1, 0, 0, 0),
 	).Children(func() {
-		displayName := func() string {
-			name := strings.TrimSpace(st.UserNameSig.Get())
-			if name == "" {
-				return "Piggy"
-			}
-			return name
-		}
-		statusText := func() string {
-			if st.ConnectedSig.Get() {
-				return locales.SidebarSessionCount(st.RootCountSig.Get())
-			}
-			if st.ConnectingSig.Get() {
-				return locales.SidebarConnecting()
-			}
-			return locales.SidebarDisconnected()
-		}
-		dotColor := func() style.Color {
-			if st.ConnectedSig.Get() {
-				return style.Palette.Success
-			}
-			if st.ConnectingSig.Get() {
-				return theme.Cyan
-			}
-			if st.ConnErrorSig.Get() != "" {
-				return theme.DangerSolid
-			}
-			return style.Palette.TextMuted
-		}
-
-		var profileBtn ui.Element
-		profileLabel := func() string { return displayName() + " · " + statusText() }
 		ui.Toolbar(func() {
-			profileBtn = ui.Button("").Key("profile-menu").Label(profileLabel).Tooltip(profileLabel).OnClick(func() {
-				st.ProfileMenuOpen.Set(!st.ProfileMenuOpen.Peek())
-			})
-			profileBtn.Children(func() {
-				ui.Box().Style(style.Width(24), style.Height(24)).Children(func() {
-					ui.Row().Style(
-						style.Width(24),
-						style.Height(24),
-						style.Radius(12),
-						style.Background(theme.SelectedBg),
-						style.Justify(style.Center),
-						style.Align(style.Center),
-					).Children(func() {
-						ui.Text(func() string {
-							return userInitial(displayName())
-						}).Style(style.FontSize(11), style.FontWeight(700), style.TextColor(style.Palette.Accent))
-					})
-					ui.Box().Style(
-						style.Position(style.Absolute),
-						style.Right(-1),
-						style.Bottom(-1),
-						style.Width(9),
-						style.Height(9),
-						style.Radius(5),
-						style.Background(dotColor),
-						style.BorderWidth(2),
-						style.BorderColor(theme.SidebarBg),
-					)
-				})
-			})
-		}).Label(locales.SidebarAccount()).Style(style.Padding(0), style.NoShrink(true))
-		ui.Spacer()
-
-		ui.Popover(profileBtn, st.ProfileMenuOpen, func(panel ui.Element) {
-			panel.Style(style.Radius(12))
-			ui.Column().Style(style.Width(200), style.Gap(4)).Children(func() {
-				ui.Text(locales.SidebarThemeHeading()).Style(style.FontSize(11), style.TextColor(style.Palette.TextMuted), style.Padding(2, 6))
-				for _, item := range []struct {
-					label string
-					val   string
-					ov    int
-				}{
-					{locales.ThemeSystem(), "auto", 0},
-					{locales.ThemeLight(), "light", 1},
-					{locales.ThemeDark(), "dark", 2},
-				} {
-					it := item
-					theme.SecondaryButton(it.label).Key("prof-theme:"+it.val).Style(style.Width(style.Fill), style.Padding(4, 8), style.Radius(8)).OnClick(func() {
-						if act.SetTheme != nil {
-							act.SetTheme(it.val, it.ov)
-						}
-						st.ProfileMenuOpen.Set(false)
-					})
+			theme.IconButton("settings", locales.SettingsTitle()).Key("open-settings").OnClick(func() {
+				if act.OpenSettings != nil {
+					act.OpenSettings()
 				}
-				ui.Show(func() bool {
-					return !st.ConnectedSig.Get() && !st.ConnectingSig.Get() && act.Reconnect != nil
-				}, func() {
-					theme.SecondaryButton(locales.SidebarReconnect()).Key("prof-reconnect").Style(style.Width(style.Fill), style.Padding(4, 8), style.Radius(8)).OnClick(func() {
-						st.ProfileMenuOpen.Set(false)
-						act.Reconnect()
-					})
-				})
 			})
-		})
-
-		showUpdate := func() bool {
-			if act.Update == nil || act.ApplyUpdate == nil {
-				return false
+			if act.HasPickDirectory && act.PickAndCreate != nil {
+				theme.IconButton("folder-plus", locales.SidebarPickFolder()).Key("pick-dir").OnClick(func() {
+					act.PickAndCreate()
+				})
 			}
-			return act.Update().Latest != ""
-		}
-		ui.DynamicOn(showUpdate, func(withUpdate bool) {
-			ui.Toolbar(func() {
-				if withUpdate {
-					viewUpdateButton(act)
-				}
-				if act.HasPickDirectory && act.PickAndCreate != nil {
-					theme.IconButton("folder-plus", locales.SidebarPickFolder()).Key("pick-dir").OnClick(func() {
-						act.PickAndCreate()
-					})
-				}
-				theme.IconButton("settings", locales.SettingsTitle()).Key("open-settings").OnClick(func() {
-					if act.OpenSettings != nil {
-						act.OpenSettings()
-					}
-				})
-			}).Label(locales.SidebarActions()).Style(style.Padding(0), style.NoShrink(true))
-		})
+		}).Label(locales.SidebarActions()).Style(style.Padding(0), style.NoShrink(true))
+		ui.Spacer()
+		ui.Show(func() bool {
+			return act.Update != nil && act.ApplyUpdate != nil && act.Update().Latest != ""
+		}, func() { viewUpdateButton(act) })
 	})
 }
 
-func userInitial(name string) string {
-	for _, r := range strings.TrimSpace(name) {
-		return strings.ToUpper(string(r))
-	}
-	return "P"
-}
-
 func viewUpdateButton(act Actions) {
-	theme.IconButtonLabel("arrow-down", func() string {
-		return locales.AboutUpdateAvailable(act.Update().Latest)
-	}, style.Palette.Accent).Key("update-apply").OnClick(act.ApplyUpdate)
+	label := func() string { return locales.AboutUpdateAvailable(act.Update().Latest) }
+	ui.ButtonBase().Key("update-apply").Label(label).Tooltip(label).Style(
+		style.Padding(4, 12),
+		style.Radius(999),
+		style.Align(style.Center),
+		style.Cursor(style.CursorPointer),
+		style.NoShrink(true),
+		style.Background(style.Palette.Accent.Alpha(0.12)),
+		style.Hover(style.Background(style.Palette.Accent.Alpha(0.2))),
+		style.Pressed(style.Background(style.Palette.Accent.Alpha(0.28))),
+	).OnClick(act.ApplyUpdate).Children(func() {
+		ui.Text(func() string { return locales.SidebarUpdateTo(act.Update().Latest) }).Style(
+			style.FontSize(12),
+			style.FontWeight(500),
+			style.TextColor(style.Palette.Accent),
+			style.SingleLine(true),
+		)
+	})
 }

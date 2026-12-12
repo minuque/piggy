@@ -97,7 +97,7 @@ export async function runConversationScenario(binPath) {
         PIGGY_CWD: sandbox.cwd,
       },
       async (app) => {
-        await app.waitForText("2 个会话", 20_000)
+        await app.waitForText("复杂历史会话", 20_000)
         await app.waitForText("未选择会话")
         await app.waitForText("选择一个会话，或点击")
         await app.clickText("复杂历史会话")

@@ -76,20 +76,13 @@ func (w *Workbench) sidebarActions() sidebar.Actions {
 		OpenProjectSettings: w.openProjectSettings,
 		TogglePinnedProject: w.togglePinnedProject,
 		SetPinnedProjects:   w.setPinnedProjects,
-		Reconnect:           w.Start,
-		SetTheme: func(val string, override int) {
-			w.hub.ThemeOverride = override
-			w.hub.Prefs.Theme = val
-			w.syncThemePrefs()
-			w.settings.PatchPreferences(w.hub, map[string]any{"theme": val})
-		},
-		DeleteSession: w.deleteSession,
-		ExportSession: w.exportSession,
-		Update:        w.sidebarUpdate,
-		ApplyUpdate:   w.applyUpdate,
-		OpenChild:     w.openSessionChild,
-		CloseChild:    w.closeSessionChild,
-		ShowChat:      func() { w.activatePanelView(panelChat) },
+		DeleteSession:       w.deleteSession,
+		ExportSession:       w.exportSession,
+		Update:              w.sidebarUpdate,
+		ApplyUpdate:         w.applyUpdate,
+		OpenChild:           w.openSessionChild,
+		CloseChild:          w.closeSessionChild,
+		ShowChat:            func() { w.activatePanelView(panelChat) },
 	}
 }
 

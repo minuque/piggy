@@ -17,8 +17,6 @@ type Actions struct {
 	OpenProjectSettings func(cwd string)
 	TogglePinnedProject func(cwd string)
 	SetPinnedProjects   func(next []string)
-	Reconnect           func()
-	SetTheme            func(val string, override int)
 	DeleteSession       func(id string)
 	ExportSession       func(id, format string)
 	Update              func() UpdateInfo
