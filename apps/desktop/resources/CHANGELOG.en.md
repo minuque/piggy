@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.9
+
+### Added
+
+- Renaming a session now edits in place inside its card: the title turns into a text input where the rename is triggered, Enter or clicking away commits and Escape cancels, instead of taking over a separate row at the bottom of the sidebar; deleting a session now uses a destructive confirm dialog that names the session, instead of a delete-confirmation strip pinned to the sidebar bottom
+- In the light theme, inbox session cards gain an accent outline on hover and when selected, so their state no longer relies on background change alone; the dark theme is unchanged
+
+### Improved
+
+- The composer completion panel is now the same width as the input card, with no extra inset on its content
+
 ## 0.3.8
 
 ### Added
