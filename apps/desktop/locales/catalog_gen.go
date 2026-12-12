@@ -4114,18 +4114,6 @@ func (msgs Messages) ToolEditing() string {
 	return Catalog.Format(msgs.locale, "toolEditing", nil)
 }
 
-// ToolSearching says "Searching"
-// in the language the app shows.
-func ToolSearching() string {
-	return i18n.Say(func(l string) string { return In(l).ToolSearching() })
-}
-
-// ToolSearching says "Searching"
-// in the language of msgs.
-func (msgs Messages) ToolSearching() string {
-	return Catalog.Format(msgs.locale, "toolSearching", nil)
-}
-
 // ToolRunningNamed says "Running {tool}"
 // in the language the app shows.
 func ToolRunningNamed(tool string) string {
@@ -4172,18 +4160,6 @@ func ToolEdited() string {
 // in the language of msgs.
 func (msgs Messages) ToolEdited() string {
 	return Catalog.Format(msgs.locale, "toolEdited", nil)
-}
-
-// ToolSearched says "Searched"
-// in the language the app shows.
-func ToolSearched() string {
-	return i18n.Say(func(l string) string { return In(l).ToolSearched() })
-}
-
-// ToolSearched says "Searched"
-// in the language of msgs.
-func (msgs Messages) ToolSearched() string {
-	return Catalog.Format(msgs.locale, "toolSearched", nil)
 }
 
 // SummaryCommands says "{count, plural, one {ran # command} other {ran # commands}}"

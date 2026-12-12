@@ -49,8 +49,6 @@ func toolVerb(variant, toolName string, live bool) string {
 			return locales.ToolReading()
 		case "edit":
 			return locales.ToolEditing()
-		case "search":
-			return locales.ToolSearching()
 		default:
 			return locales.ToolRunningNamed(toolName)
 		}
@@ -62,8 +60,6 @@ func toolVerb(variant, toolName string, live bool) string {
 		return locales.ToolRead()
 	case "edit":
 		return locales.ToolEdited()
-	case "search":
-		return locales.ToolSearched()
 	default:
 		return toolName
 	}

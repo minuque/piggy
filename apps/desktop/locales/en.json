@@ -513,12 +513,10 @@
   "toolRunning": "Running",
   "toolReading": "Reading",
   "toolEditing": "Editing",
-  "toolSearching": "Searching",
   "toolRunningNamed": "Running {tool}",
   "toolRan": "Ran",
   "toolRead": "Read",
   "toolEdited": "Edited",
-  "toolSearched": "Searched",
   "summaryCommands": "{count, plural, one {ran # command} other {ran # commands}}",
   "@summaryCommands": {
     "placeholders": {
