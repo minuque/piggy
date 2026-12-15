@@ -255,6 +255,7 @@ func (s *State) fileEditorState(relPath, content string, line int, font editor.F
 		Buffer:          buf,
 		Font:            font,
 		LineHeight:      1.48,
+		TabSize:         2,
 		LineNumbers:     editor.LineNumbersOn,
 		GutterDigits:    3,
 		ReadOnly:        true,

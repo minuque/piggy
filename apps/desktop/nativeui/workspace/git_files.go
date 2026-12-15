@@ -152,6 +152,7 @@ func (s *State) diffStateFor(entry *gitFileEntry, relPath string, split bool, fo
 		FitContent: true,
 		Font:       font,
 		LineHeight: 1.45,
+		TabSize:    2,
 		Theme:      edTheme,
 	}
 	entry.diff = d
