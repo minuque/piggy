@@ -19,6 +19,7 @@ import (
 type Actions struct {
 	Updater              UpdaterPort
 	Update               *ui.Signal[AppUpdateInfo]
+	Runtime              *ui.Signal[AboutRuntimeInfo]
 	PiUpdater            PiUpdaterPort
 	PiUpdate             *ui.Signal[PiUpdateInfo]
 	ShowMetrics          *ui.Signal[bool]
@@ -27,7 +28,7 @@ type Actions struct {
 	Toast                func(ui.Toast)
 	SendTestNotification func()
 	OpenChangelog        func()
-	OpenSetup            func()
+	OpenGuide            func()
 	OnThemePref          func()
 	OnSidebarPref        func()
 	PickDirectory        func()
@@ -414,7 +415,7 @@ func viewPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 							case tabNotifications:
 								viewNotifications(st, hub, act)
 							case tabAbout:
-								viewAbout(act)
+								viewAbout(ts, act)
 							}
 						})
 					})

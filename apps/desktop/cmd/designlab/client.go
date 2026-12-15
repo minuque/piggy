@@ -51,6 +51,8 @@ type labClient struct {
 	loginKind     string
 }
 
+func (c *labClient) Address() string { return "127.0.0.1:41739" }
+
 func newLabClient(w labWorld) *labClient {
 	c := &labClient{world: w, byID: map[string]*labSession{}}
 	for _, s := range w.sessions {

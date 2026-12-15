@@ -4210,40 +4210,16 @@ func (msgs Messages) BoardAllow() string {
 	return Catalog.Format(msgs.locale, "boardAllow", nil)
 }
 
-// AboutUpdateUnsupported says "This build doesn't update itself"
+// AboutVersionDev says "Dev"
 // in the language the app shows.
-func AboutUpdateUnsupported() string {
-	return i18n.Say(func(l string) string { return In(l).AboutUpdateUnsupported() })
+func AboutVersionDev() string {
+	return i18n.Say(func(l string) string { return In(l).AboutVersionDev() })
 }
 
-// AboutUpdateUnsupported says "This build doesn't update itself"
+// AboutVersionDev says "Dev"
 // in the language of msgs.
-func (msgs Messages) AboutUpdateUnsupported() string {
-	return Catalog.Format(msgs.locale, "aboutUpdateUnsupported", nil)
-}
-
-// AboutUpdateIdle says "Not checked yet"
-// in the language the app shows.
-func AboutUpdateIdle() string {
-	return i18n.Say(func(l string) string { return In(l).AboutUpdateIdle() })
-}
-
-// AboutUpdateIdle says "Not checked yet"
-// in the language of msgs.
-func (msgs Messages) AboutUpdateIdle() string {
-	return Catalog.Format(msgs.locale, "aboutUpdateIdle", nil)
-}
-
-// AboutUpdateLatest says "You're up to date"
-// in the language the app shows.
-func AboutUpdateLatest() string {
-	return i18n.Say(func(l string) string { return In(l).AboutUpdateLatest() })
-}
-
-// AboutUpdateLatest says "You're up to date"
-// in the language of msgs.
-func (msgs Messages) AboutUpdateLatest() string {
-	return Catalog.Format(msgs.locale, "aboutUpdateLatest", nil)
+func (msgs Messages) AboutVersionDev() string {
+	return Catalog.Format(msgs.locale, "aboutVersionDev", nil)
 }
 
 // AboutUpdateAvailable says "Version {version} is available"
@@ -4280,18 +4256,6 @@ func AboutVersion() string {
 // in the language of msgs.
 func (msgs Messages) AboutVersion() string {
 	return Catalog.Format(msgs.locale, "aboutVersion", nil)
-}
-
-// AboutUpdates says "Version and updates"
-// in the language the app shows.
-func AboutUpdates() string {
-	return i18n.Say(func(l string) string { return In(l).AboutUpdates() })
-}
-
-// AboutUpdates says "Version and updates"
-// in the language of msgs.
-func (msgs Messages) AboutUpdates() string {
-	return Catalog.Format(msgs.locale, "aboutUpdates", nil)
 }
 
 // SettingsOpenConfigFile says "Open settings file"
@@ -4426,13 +4390,13 @@ func (msgs Messages) AboutIssues() string {
 	return Catalog.Format(msgs.locale, "aboutIssues", nil)
 }
 
-// AboutRepo says "Repository"
+// AboutRepo says "GitHub repository"
 // in the language the app shows.
 func AboutRepo() string {
 	return i18n.Say(func(l string) string { return In(l).AboutRepo() })
 }
 
-// AboutRepo says "Repository"
+// AboutRepo says "GitHub repository"
 // in the language of msgs.
 func (msgs Messages) AboutRepo() string {
 	return Catalog.Format(msgs.locale, "aboutRepo", nil)
@@ -4462,28 +4426,16 @@ func (msgs Messages) AboutChangelogDesc() string {
 	return Catalog.Format(msgs.locale, "aboutChangelogDesc", nil)
 }
 
-// AboutSetup says "Environment setup"
+// AboutGuide says "Onboarding guide"
 // in the language the app shows.
-func AboutSetup() string {
-	return i18n.Say(func(l string) string { return In(l).AboutSetup() })
+func AboutGuide() string {
+	return i18n.Say(func(l string) string { return In(l).AboutGuide() })
 }
 
-// AboutSetup says "Environment setup"
+// AboutGuide says "Onboarding guide"
 // in the language of msgs.
-func (msgs Messages) AboutSetup() string {
-	return Catalog.Format(msgs.locale, "aboutSetup", nil)
-}
-
-// AboutSetupDesc says "Recheck Node, Pi and Shell, or install what is missing"
-// in the language the app shows.
-func AboutSetupDesc() string {
-	return i18n.Say(func(l string) string { return In(l).AboutSetupDesc() })
-}
-
-// AboutSetupDesc says "Recheck Node, Pi and Shell, or install what is missing"
-// in the language of msgs.
-func (msgs Messages) AboutSetupDesc() string {
-	return Catalog.Format(msgs.locale, "aboutSetupDesc", nil)
+func (msgs Messages) AboutGuide() string {
+	return Catalog.Format(msgs.locale, "aboutGuide", nil)
 }
 
 // AboutOpen says "Open"
@@ -4496,6 +4448,114 @@ func AboutOpen() string {
 // in the language of msgs.
 func (msgs Messages) AboutOpen() string {
 	return Catalog.Format(msgs.locale, "aboutOpen", nil)
+}
+
+// AboutRuntime says "Runtime"
+// in the language the app shows.
+func AboutRuntime() string {
+	return i18n.Say(func(l string) string { return In(l).AboutRuntime() })
+}
+
+// AboutRuntime says "Runtime"
+// in the language of msgs.
+func (msgs Messages) AboutRuntime() string {
+	return Catalog.Format(msgs.locale, "aboutRuntime", nil)
+}
+
+// AboutGatewayService says "Local gateway"
+// in the language the app shows.
+func AboutGatewayService() string {
+	return i18n.Say(func(l string) string { return In(l).AboutGatewayService() })
+}
+
+// AboutGatewayService says "Local gateway"
+// in the language of msgs.
+func (msgs Messages) AboutGatewayService() string {
+	return Catalog.Format(msgs.locale, "aboutGatewayService", nil)
+}
+
+// AboutGatewayRunning says "Gateway healthy"
+// in the language the app shows.
+func AboutGatewayRunning() string {
+	return i18n.Say(func(l string) string { return In(l).AboutGatewayRunning() })
+}
+
+// AboutGatewayRunning says "Gateway healthy"
+// in the language of msgs.
+func (msgs Messages) AboutGatewayRunning() string {
+	return Catalog.Format(msgs.locale, "aboutGatewayRunning", nil)
+}
+
+// AboutGatewayDisconnected says "Gateway disconnected"
+// in the language the app shows.
+func AboutGatewayDisconnected() string {
+	return i18n.Say(func(l string) string { return In(l).AboutGatewayDisconnected() })
+}
+
+// AboutGatewayDisconnected says "Gateway disconnected"
+// in the language of msgs.
+func (msgs Messages) AboutGatewayDisconnected() string {
+	return Catalog.Format(msgs.locale, "aboutGatewayDisconnected", nil)
+}
+
+// AboutProjectSupport says "Project and support"
+// in the language the app shows.
+func AboutProjectSupport() string {
+	return i18n.Say(func(l string) string { return In(l).AboutProjectSupport() })
+}
+
+// AboutProjectSupport says "Project and support"
+// in the language of msgs.
+func (msgs Messages) AboutProjectSupport() string {
+	return Catalog.Format(msgs.locale, "aboutProjectSupport", nil)
+}
+
+// AboutCopyDiagnostics says "Copy version and diagnostics"
+// in the language the app shows.
+func AboutCopyDiagnostics() string {
+	return i18n.Say(func(l string) string { return In(l).AboutCopyDiagnostics() })
+}
+
+// AboutCopyDiagnostics says "Copy version and diagnostics"
+// in the language of msgs.
+func (msgs Messages) AboutCopyDiagnostics() string {
+	return Catalog.Format(msgs.locale, "aboutCopyDiagnostics", nil)
+}
+
+// AboutCopyDiagnosticsHint says "For bug reports"
+// in the language the app shows.
+func AboutCopyDiagnosticsHint() string {
+	return i18n.Say(func(l string) string { return In(l).AboutCopyDiagnosticsHint() })
+}
+
+// AboutCopyDiagnosticsHint says "For bug reports"
+// in the language of msgs.
+func (msgs Messages) AboutCopyDiagnosticsHint() string {
+	return Catalog.Format(msgs.locale, "aboutCopyDiagnosticsHint", nil)
+}
+
+// AboutDiagnosticsCopied says "Diagnostics copied"
+// in the language the app shows.
+func AboutDiagnosticsCopied() string {
+	return i18n.Say(func(l string) string { return In(l).AboutDiagnosticsCopied() })
+}
+
+// AboutDiagnosticsCopied says "Diagnostics copied"
+// in the language of msgs.
+func (msgs Messages) AboutDiagnosticsCopied() string {
+	return Catalog.Format(msgs.locale, "aboutDiagnosticsCopied", nil)
+}
+
+// AboutLicense says "Licenses and credits"
+// in the language the app shows.
+func AboutLicense() string {
+	return i18n.Say(func(l string) string { return In(l).AboutLicense() })
+}
+
+// AboutLicense says "Licenses and credits"
+// in the language of msgs.
+func (msgs Messages) AboutLicense() string {
+	return Catalog.Format(msgs.locale, "aboutLicense", nil)
 }
 
 // GatewayDisconnected says "Disconnected from the local gateway: {error}"

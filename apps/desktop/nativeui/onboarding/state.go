@@ -113,7 +113,6 @@ type State struct {
 	LaunchErr *ui.Signal[string]
 
 	mode      *ui.Signal[Mode]
-	reopened  bool
 	dismissed bool
 	launching *ui.Signal[bool]
 	stepIdx   *ui.Signal[int]
@@ -180,20 +179,17 @@ func NewState() *State {
 
 func (s *State) Show(status RuntimeStatus) {
 	s.open(ModeFresh, status, 0)
-	s.reopened = false
 }
 
-func (s *State) ShowSetup(status RuntimeStatus) {
-	s.open(ModeFresh, status, 1)
-	s.reopened = true
+func (s *State) ShowGuide() {
+	s.open(ModeExisting, s.Status.Peek(), 0)
 }
 
 func (s *State) ShowFirstRun() bool {
 	if s.dismissed || s.Active.Peek() {
 		return false
 	}
-	s.open(ModeExisting, s.Status.Peek(), 0)
-	s.reopened = false
+	s.ShowGuide()
 	return true
 }
 

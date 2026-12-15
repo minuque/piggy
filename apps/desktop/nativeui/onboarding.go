@@ -22,18 +22,13 @@ func (w *Workbench) ShowOnboarding(status RuntimeStatus) {
 func (w *Workbench) UpdateRuntimeStatus(status RuntimeStatus) {
 	w.runUI(func() {
 		w.onboarding.UpdateStatus(status)
+		w.refreshAboutRuntime()
 	})
 }
 
-func (w *Workbench) openSetup() {
-	if w.runtimeSetup == nil {
-		return
-	}
-	w.onboarding.ShowSetup(w.runtimeSetup.Snapshot())
+func (w *Workbench) openGuide() {
+	w.onboarding.ShowGuide()
 	w.syncOnboarding()
-	go func() {
-		w.UpdateRuntimeStatus(w.runtimeSetup.Check())
-	}()
 }
 
 func (w *Workbench) maybeShowFirstRun(p gateway.UserPreferences) {

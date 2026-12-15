@@ -104,6 +104,14 @@ func NewWSGatewayClient(origin, token string) *WSGatewayClient {
 	}
 }
 
+func (c *WSGatewayClient) Address() string {
+	u, err := url.Parse(c.origin)
+	if err != nil || u.Host == "" {
+		return strings.TrimPrefix(strings.TrimPrefix(c.origin, "http://"), "https://")
+	}
+	return u.Host
+}
+
 func (c *WSGatewayClient) OnEvent(fn func(ServerEvent)) {
 	c.mu.Lock()
 	c.onEvent = fn

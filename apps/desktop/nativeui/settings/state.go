@@ -24,6 +24,13 @@ type AppUpdateInfo struct {
 	UpdatedFrom string
 }
 
+type AboutRuntimeInfo struct {
+	Connected      bool
+	NodeVersion    string
+	PiVersion      string
+	GatewayAddress string
+}
+
 type UpdaterPort interface {
 	State() AppUpdateInfo
 	SetAuto(auto bool)

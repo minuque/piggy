@@ -230,10 +230,6 @@ func installRuntime(st *State, act Actions) {
 
 func continueFromRuntime(st *State, act Actions) {
 	ensureLaunched(st, act, func() {
-		if st.reopened {
-			st.Exit()
-			return
-		}
 		st.goStep(st.stepIdx.Peek() + 1)
 	})
 }
@@ -243,7 +239,7 @@ func ensureLaunched(st *State, act Actions, then func()) {
 		return
 	}
 	hub := act.Hub
-	if act.Port == nil || (!st.reopened && hub != nil && hub.Client != nil) {
+	if act.Port == nil || (hub != nil && hub.Client != nil) {
 		then()
 		return
 	}

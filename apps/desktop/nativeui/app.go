@@ -57,6 +57,7 @@ type Workbench struct {
 	runtimeSetup      RuntimeSetupPort
 	updater           UpdaterPort
 	updateInfo        *ui.Signal[AppUpdateInfo]
+	aboutRuntime      *ui.Signal[settings.AboutRuntimeInfo]
 	piUpdater         PiUpdaterPort
 	piUpdateInfo      *ui.Signal[PiUpdateInfo]
 	updateToastSynced bool
@@ -105,6 +106,7 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 		runtimeSetup:     opts.RuntimeSetup,
 		updater:          opts.Updater,
 		updateInfo:       ui.NewSignal(initialUpdateInfo(opts.Updater)),
+		aboutRuntime:     ui.NewSignal(settings.AboutRuntimeInfo{}),
 		piUpdater:        opts.PiUpdater,
 		processUsage:     opts.ProcessUsage,
 		piUpdateInfo:     ui.NewSignal(initialPiUpdateInfo(opts.PiUpdater)),
@@ -233,7 +235,24 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 	w.bindKeybindings()
 	w.hub.ThemeOverride = w.themeState.RestoreOverride()
 	w.syncThemePrefs()
+	w.refreshAboutRuntime()
 	return w
+}
+
+func (w *Workbench) refreshAboutRuntime() {
+	info := settings.AboutRuntimeInfo{Connected: w.hub.Connected}
+	if a, ok := w.hub.Client.(interface{ Address() string }); ok {
+		info.GatewayAddress = a.Address()
+	}
+	if w.runtimeSetup != nil {
+		info.NodeVersion = w.runtimeSetup.Snapshot().NodeVersion
+	}
+	pi := w.piUpdateInfo.Peek()
+	if info.NodeVersion == "" {
+		info.NodeVersion = pi.NodeVersion
+	}
+	info.PiVersion = pi.CurrentVersion
+	w.aboutRuntime.Set(info)
 }
 
 func (w *Workbench) syncThemePrefs() {
@@ -284,6 +303,7 @@ func (w *Workbench) syncBoardAndComposer() {
 
 func (w *Workbench) syncHubState() {
 	w.connError.Set(w.hub.ConnError)
+	w.refreshAboutRuntime()
 	w.sidebar.SyncStatus(w.hub)
 	if w.transcript != nil {
 		w.transcript.SyncStatus(w.hub)

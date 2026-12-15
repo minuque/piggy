@@ -130,6 +130,7 @@ func (w *Workbench) settingsActions() settings.Actions {
 	return settings.Actions{
 		Updater:              w.updater,
 		Update:               w.updateInfo,
+		Runtime:              w.aboutRuntime,
 		PiUpdater:            w.piUpdater,
 		PiUpdate:             w.piUpdateInfo,
 		Keybindings:          w.keybindingsSig,
@@ -139,7 +140,7 @@ func (w *Workbench) settingsActions() settings.Actions {
 		Toast:                w.showToast,
 		SendTestNotification: w.sendTestNotification,
 		OpenChangelog:        func() { w.openChangelog(w.updateInfo.Peek().Version) },
-		OpenSetup:            w.openSetup,
+		OpenGuide:            w.openGuide,
 		OnThemePref:          w.syncThemePrefs,
 		OnSidebarPref:        func() { w.sidebar.BumpIcons(); w.sidebar.Rebuild(w.hub) },
 		PickDirectory: func() {
