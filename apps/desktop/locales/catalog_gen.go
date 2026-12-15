@@ -4630,13 +4630,13 @@ func (msgs Messages) UnfinishedTurnNotice() string {
 	return Catalog.Format(msgs.locale, "unfinishedTurnNotice", nil)
 }
 
-// UnfinishedTurnTakeover says "Take over"
+// UnfinishedTurnTakeover says "Take over session"
 // in the language the app shows.
 func UnfinishedTurnTakeover() string {
 	return i18n.Say(func(l string) string { return In(l).UnfinishedTurnTakeover() })
 }
 
-// UnfinishedTurnTakeover says "Take over"
+// UnfinishedTurnTakeover says "Take over session"
 // in the language of msgs.
 func (msgs Messages) UnfinishedTurnTakeover() string {
 	return Catalog.Format(msgs.locale, "unfinishedTurnTakeover", nil)

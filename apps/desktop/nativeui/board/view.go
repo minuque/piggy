@@ -237,19 +237,18 @@ func viewActiveBoard(ts *theme.ThemeState, st *State, hub *session.Hub, b *sessi
 
 func ViewUnfinishedTurn(ts *theme.ThemeState, st *State, hub *session.Hub) {
 	ui.Show(st.hasUnfinished, func() {
-		ui.Row().Style(s.Width(s.Fill), s.Justify(s.Center), s.Padding(0, 24-theme.ScrollTrack, 6, 24-theme.ScrollTrack)).Children(func() {
+		dockSlot(ts, func() {
 			ui.Row().Style(
-				s.MaxWidth(ts.ChatWidthLength),
 				s.Width(s.Fill),
-				s.Padding(6, 12),
+				s.Padding(6, 6, 6, 12),
 				s.Gap(8),
 				s.Align(s.Center),
 				s.Radius(8),
-				s.Background(theme.StatusBarBg),
 				s.BorderWidth(1),
-				s.BorderColor(theme.BorderSubtle),
+				s.BorderColor(theme.WarningSolid.Alpha(0.35)),
 			).Children(func() {
-				ui.Text(locales.UnfinishedTurnNotice()).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.Grow(1))
+				theme.StaticIcon("triangle-alert", 14, theme.WarningSolid)
+				ui.Text(locales.UnfinishedTurnNotice()).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.Grow(1), s.MinWidth(0))
 				theme.SecondaryButton(locales.UnfinishedTurnTakeover()).Key("unfinished-takeover").OnClick(func() {
 					hub.TakeoverSession(hub.ActiveSessionID)
 				})
