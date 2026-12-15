@@ -37,6 +37,7 @@
   ],
   "ignorePatterns": [
     "node_modules",
+    ".astro",
     "dist",
     "out",
     ".claude",

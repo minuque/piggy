@@ -6,6 +6,7 @@
   "sortPackageJson": false,
   "ignorePatterns": [
     "node_modules",
+    ".astro",
     "dist",
     "out",
     ".claude",
