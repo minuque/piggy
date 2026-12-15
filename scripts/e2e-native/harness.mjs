@@ -202,10 +202,27 @@ export function createDriver(call, windowId) {
     throw new Error(`timeout waiting for key ${key}`)
   }
 
-  const pressKey = async (key) => {
-    await waitForKey(key)
-    await call("act", { window: windowId, key, action: "press" })
+  const actWithRetry = async (attempt) => {
+    const deadline = performance.now() + 10_000
+    let lastError = null
+    while (performance.now() < deadline) {
+      try {
+        if (await attempt()) return
+      } catch (err) {
+        if (!String(err?.message ?? err).startsWith("no_element")) throw err
+        lastError = err
+      }
+      await sleep(80)
+    }
+    throw lastError ?? new Error("timeout waiting for element to stay present")
   }
+
+  const pressKey = async (key) =>
+    actWithRetry(async () => {
+      await waitForKey(key)
+      await call("act", { window: windowId, key, action: "press" })
+      return true
+    })
 
   const findNodeByText = async (match, timeoutMs = 10_000) => {
     const deadline = performance.now() + timeoutMs
@@ -270,26 +287,13 @@ export function createDriver(call, windowId) {
     "comboBox",
   ])
 
-  const actOnFreshNode = async (resolveNode, action) => {
-    const deadline = performance.now() + 10_000
-    let lastError = null
-    while (performance.now() < deadline) {
+  const actOnFreshNode = async (resolveNode, action) =>
+    actWithRetry(async () => {
       const node = await resolveNode()
-      if (!node) {
-        await sleep(80)
-        continue
-      }
-      try {
-        await call("act", { window: windowId, id: node.id, action })
-        return
-      } catch (err) {
-        if (!String(err?.message ?? err).startsWith("no_element")) throw err
-        lastError = err
-        await sleep(80)
-      }
-    }
-    throw lastError ?? new Error(`timeout waiting for node to stay present for ${action}`)
-  }
+      if (!node) return false
+      await call("act", { window: windowId, id: node.id, action })
+      return true
+    })
 
   const pressText = async (match) =>
     actOnFreshNode(async () => {
@@ -306,10 +310,12 @@ export function createDriver(call, windowId) {
       )
     }, "press")
 
-  const focusKey = async (key) => {
-    await waitForKey(key)
-    await call("act", { window: windowId, key, action: "focus" })
-  }
+  const focusKey = async (key) =>
+    actWithRetry(async () => {
+      await waitForKey(key)
+      await call("act", { window: windowId, key, action: "focus" })
+      return true
+    })
 
   const focusText = async (match) => actOnFreshNode(() => findNodeByText(match), "focus")
 
