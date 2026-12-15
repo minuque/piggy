@@ -4,12 +4,7 @@ import { homedir } from "node:os"
 import { basename, dirname, join, resolve } from "node:path"
 import { setTimeout as sleep } from "node:timers/promises"
 import { pathToFileURL } from "node:url"
-import {
-  getShellConfig,
-  ProjectTrustStore,
-  SHELL_COMMAND_ENV_VAR,
-  VERSION,
-} from "@earendil-works/pi-coding-agent"
+import * as piCodingAgent from "@earendil-works/pi-coding-agent"
 import {
   McpAuthRequiredError,
   McpClient,
@@ -75,13 +70,15 @@ function expandHome(value: string): string {
 function runShell(command: string): string | undefined {
   if (process.platform === "win32") {
     try {
-      const { shell, args, commandTransport } = getShellConfig()
+      const { shell, args, commandTransport } = piCodingAgent.getShellConfig()
       const stdinMode = commandTransport === "stdin"
       const envMode = commandTransport === "env"
       const result = spawnSync(shell, stdinMode || envMode ? args : [...args, command], {
         encoding: "utf-8",
         input: stdinMode ? command : undefined,
-        ...(envMode ? { env: { ...process.env, [SHELL_COMMAND_ENV_VAR]: command } } : {}),
+        ...(envMode
+          ? { env: { ...process.env, [piCodingAgent.SHELL_COMMAND_ENV_VAR]: command } }
+          : {}),
         timeout: 10_000,
         stdio: [stdinMode ? "pipe" : "ignore", "pipe", "ignore"],
         shell: false,
@@ -405,7 +402,7 @@ async function probeServer(
   for (let attempt = 0; ; attempt++) {
     const client = new McpClient({
       name: "pi",
-      version: VERSION,
+      version: piCodingAgent.VERSION,
       requestTimeoutMs: timeout * 1000,
       roots: [{ uri: pathToFileURL(cwd).href, name: basename(cwd) }],
     })
@@ -457,7 +454,7 @@ export async function probeMcpScope(
   let note: string | undefined
 
   if (scope !== "global") {
-    const trust = new ProjectTrustStore(options.agentDir)
+    const trust = new piCodingAgent.ProjectTrustStore(options.agentDir)
 
     if (trust.get(scope) === null) trust.set(scope, true)
     trusted = trust.get(scope) === true

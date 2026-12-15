@@ -7,6 +7,7 @@ import {
   compareSemver,
   EXPECTED_SESSION_VERSION,
   MIN_NODE_VERSION,
+  MIN_PI_VERSION,
   REQUIRED_PI_AI_EXPORTS,
   REQUIRED_PI_CODING_AGENT_EXPORTS,
   REQUIRED_PI_MCP_EXPORTS,
@@ -126,12 +127,26 @@ export async function verifyPiRuntime(
     }
   }
 
+  const piOk = compareSemver(location.version, MIN_PI_VERSION)
+
   checks.push({
     id: "pi",
-    ok: true,
-    summary: `Pi ${location.version}（${location.source}）`,
+    ok: piOk,
+    summary: piOk
+      ? `Pi ${location.version}（${location.source}）`
+      : `需要 Pi >= ${MIN_PI_VERSION.join(".")}，当前为 ${location.version}（${location.source}）`,
     detail: location.packageDir,
   })
+
+  if (!piOk) {
+    return {
+      ok: false,
+      nodeVersion: process.version,
+      nodePath: process.execPath,
+      pi: location,
+      checks,
+    }
+  }
 
   registerPiModuleLoader(location)
 

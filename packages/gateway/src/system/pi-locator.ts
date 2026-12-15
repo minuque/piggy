@@ -4,6 +4,7 @@ import { homedir } from "node:os"
 import { delimiter, dirname, join, resolve } from "node:path"
 
 export const MIN_NODE_VERSION = [22, 22, 2] as const
+export const MIN_PI_VERSION = [1, 7, 0] as const
 export const EXPECTED_SESSION_VERSION = 3
 
 export const PI_CODING_AGENT_PKG = "@earendil-works/pi-coding-agent"
@@ -22,7 +23,6 @@ export const REQUIRED_PI_CODING_AGENT_EXPORTS = [
   "getAgentDir",
   "getShellConfig",
   "getPowerShellConfig",
-  "SHELL_COMMAND_ENV_VAR",
   "parseFrontmatter",
   "CONFIG_DIR_NAME",
   "VERSION",

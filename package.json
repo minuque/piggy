@@ -20,6 +20,7 @@
     "test:platform": "vitest run --project @piggy/gateway --project @piggy/environment --project @piggy/extensions --project @piggy/protocol && pnpm --filter @piggy/desktop test && node --test \"scripts/**/*.test.mjs\"",
     "bench": "node scripts/bench-native.mjs",
     "test:e2e": "node scripts/e2e-native.mjs",
+    "test:pi-compat": "node scripts/pi-compat.mjs",
     "fix": "oxfmt . && oxlint --fix .",
     "check": "node scripts/check/check.mjs",
     "check:touched": "node scripts/check/check.mjs --touched",
