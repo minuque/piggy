@@ -79,10 +79,12 @@ func viewAboutHero(ts *theme.ThemeState, act Actions) {
 			s.BorderColor(s.Palette.Border),
 		).Children(func() {
 			theme.AppLogo(52)
-			ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Gap(8), s.Align(s.Center)).Children(func() {
+			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(4)).Children(func() {
 				ui.Text("Piggy").Style(s.FontSize(22), s.FontWeight(600), s.MaxLines(1), s.NoShrink(true))
-				aboutBadge(ts, badge, s.Palette.Accent, s.Palette.Accent.Alpha(0.14))
-				aboutBadge(ts, platformLabel(), s.Palette.TextMuted, s.Palette.SurfaceHover)
+				ui.Row().Style(s.Gap(8), s.Align(s.Center), s.NoShrink(true)).Children(func() {
+					aboutBadge(ts, badge, s.Palette.Accent, s.Palette.Accent.Alpha(0.14))
+					aboutBadge(ts, platformLabel(), s.Palette.TextMuted, s.Palette.SurfaceHover)
+				})
 			})
 			if act.Updater != nil && up.Supported {
 				viewAboutUpdateButton(act, up)

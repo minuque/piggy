@@ -1246,7 +1246,6 @@
   "browserCloseTitle": "Close browser panel?",
   "browserCloseMessage": "The panel will close and all of its tabs will be closed.",
   "extSearch": "Search extensions, tools or commands…",
-  "extOpenDir": "Open folder",
   "extOpenLocation": "Open location",
   "extConfigurable": "Configurable",
   "extStatusLoaded": "Loaded",

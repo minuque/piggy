@@ -906,7 +906,6 @@
   "browserCloseTitle": "关闭浏览器面板？",
   "browserCloseMessage": "面板将关闭，已打开的标签页将全部关闭。",
   "extSearch": "搜索扩展名、工具或命令…",
-  "extOpenDir": "打开目录",
   "extOpenLocation": "打开位置",
   "extConfigurable": "可配置",
   "extStatusLoaded": "已加载",

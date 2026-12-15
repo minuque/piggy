@@ -78,12 +78,6 @@ func viewExtensionsTopActions(st *State, hub *session.Hub, act Actions) {
 				return
 			}
 		}
-		if act.OpenPath != nil && st.Extensions.PiggyDir != "" {
-			dir := st.Extensions.PiggyDir
-			theme.SecondaryButton(locales.ExtOpenDir()).Key("ext-open-dir").OnClick(func() {
-				act.OpenPath(dir)
-			})
-		}
 	})
 }
 

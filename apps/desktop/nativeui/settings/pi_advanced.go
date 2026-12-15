@@ -37,14 +37,7 @@ func viewPi(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 		if st.Pi.File != "" {
 			file := st.Pi.File
 			trailing = func() {
-				ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
-					ui.Text(file).Style(s.FontSize(11.5), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
-					if act.OpenPath != nil {
-						theme.SecondaryButton(locales.CommonOpenFile()).Key("pi-open-file").OnClick(func() {
-							act.OpenPath(file)
-						})
-					}
-				})
+				ui.Text(file).Style(s.FontSize(11.5), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
 			}
 		}
 		group(locales.PiCoreSettings(), trailing, []func(){

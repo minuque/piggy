@@ -10906,18 +10906,6 @@ func (msgs Messages) ExtSearch() string {
 	return Catalog.Format(msgs.locale, "extSearch", nil)
 }
 
-// ExtOpenDir says "Open folder"
-// in the language the app shows.
-func ExtOpenDir() string {
-	return i18n.Say(func(l string) string { return In(l).ExtOpenDir() })
-}
-
-// ExtOpenDir says "Open folder"
-// in the language of msgs.
-func (msgs Messages) ExtOpenDir() string {
-	return Catalog.Format(msgs.locale, "extOpenDir", nil)
-}
-
 // ExtOpenLocation says "Open location"
 // in the language the app shows.
 func ExtOpenLocation() string {
