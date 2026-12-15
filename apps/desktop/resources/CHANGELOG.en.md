@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.4.1
+
+### Added
+
+- Session references are back in the native UI: typing `@` in the composer lists up to five matching sessions before the file candidates, excluding the current session, drafts, and subagents; picking one inserts a session reference link, adds a trailing space, and puts the cursor at the end with the composer focused so typing can continue. A sidebar session row can also be dragged onto the chat area to become a reference; the composer border highlights while dragging, and starting a drag no longer switches sessions first
+- Keybindings are now recorded as a single key, with defaults derived per platform; the keybindings settings page gains a search field at the top that filters by name or current key and says so directly when nothing matches
+- The extensions page fills three gaps: core built-in extensions are listed read-only in the Piggy group with a core mark and disabled switches, and the gateway rejects enable or disable requests for them; subagents, background tasks, terminal, and browser become experimental extensions, off by default in release builds and switchable on their own, and turning off the terminal or browser extension only removes its tools while the native panels stay; clicking an extension card goes straight to its settings page, command and tool counts expand in place, and the detail page title shows where its config file lives
+- The Skills and Prompts settings pages support drill-in read-only viewing; drill-in pages slide and fade in from the sides, with no animation on first entry, matching ordinary settings pages
+- Persistent session notices move to a notification stack at the top right, while transient toasts stay pinned to the top center; the system notification switch now controls only OS desktop notifications, and in-window notices are shown independently, so turning system notifications off still leaves them in the window
+- The ask experience matches the new styling: the ask board gains multi-select badges and number keycaps, and multi-line options align to the top; answer cards show the question number and answered count, chosen options as chips, and a custom answer as a full-width text block; attachments show an icon matched by file suffix, single-select excludes a custom answer while multi-select can combine, and deleting one attachment also drops its staged gateway copy
+- The About page is reorganized into a version banner plus two groups: the banner shows the app name with version and platform badges and an update button when a new version exists; the Runtime group shows the local gateway service status and address, replaces the environment setup entry with opening the onboarding guide, and holds the auto-update switch; Project and support links to the GitHub repository, the changelog, Copy version and diagnostics, and Licenses and credits, and the copied text includes version, platform, build date, gateway status and address, and Node and Pi versions
+- Local Pi compatibility drops to 1.7.0 as the minimum, and the Pi SDK moves to 1.10.0: below 1.7.0 the preflight reports the upgrade separately and first-run setup offers an in-place upgrade, via `pi update` for managed installs and npm for global ones; with no local Pi, first-run setup now installs managed via the official pi.dev install script, passing the registry through to the script's npm step on mirror setups
+- A minimal marketing landing page (Astro) is added and deployed with GitHub Pages
+
+### Improved
+
+- The chat content width defaults to 832, and the session branch dropdown is removed from the title bar
+- The workspace file panel and Git diff use a two-space tab size; close-style buttons uniformly use CloseButton across the ask board, banners, attachments, the queue, the sidebar, tabs, and notifications
+- The stop button is now a solid square with no frame or motion, turning danger-colored on hover in the sidebar; the subagent stop icon grows to 16 and aligns to the right edge of the time column; session reference rows use the conversation icon and the default text color again
+- The app icon is redrawn with weaker highlights and an inner stroke
+
 ## 0.4.0
 
 ### Added
