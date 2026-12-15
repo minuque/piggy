@@ -19,13 +19,27 @@ import (
 
 type scenario struct {
 	key    string
+	group  string
 	title  string
 	desc   string
 	splash bool
-	setup  func(wb *nativeui.Workbench, opts *nativeui.WorkbenchOptions)
+	setup  func(opts *nativeui.WorkbenchOptions)
 	start  func(wb *nativeui.Workbench)
-	view   func()
 }
+
+type updateState struct {
+	key   string
+	label string
+	info  *nativeui.AppUpdateInfo
+}
+
+var updateStates = []updateState{
+	{key: "none", label: "无更新"},
+	{key: "available", label: "有新版本", info: &nativeui.AppUpdateInfo{Supported: true, Auto: true, Checked: true, Version: "0.2.2", Latest: "0.3.0"}},
+	{key: "installed", label: "更新后首启", info: &nativeui.AppUpdateInfo{Supported: true, Auto: true, Checked: true, Version: "0.2.7", UpdatedFrom: "0.2.6"}},
+}
+
+var updateIdx = ui.NewSignal(0)
 
 func startFull(wb *nativeui.Workbench) {
 	wb.Start()
@@ -35,50 +49,40 @@ func startFull(wb *nativeui.Workbench) {
 var scenarios = []scenario{
 	{
 		key:   "full",
+		group: "工作台",
 		title: "完整工作台",
-		desc:  "12 个会话覆盖全部状态：Markdown 与工具全集、流式、提问浮板、重试、压缩、后台任务、子代理、扩展弹板、出错与中止、历史读取失败、长会话、空会话。可发送、中止、切模型、开设置。",
-		setup: withClient(fullWorld),
-		start: startFull,
-	},
-	{
-		key:   "update-available",
-		title: "完整工作台 · 有新版本",
-		desc:  "检查到 0.3.0，侧栏与关于页显示查看更新入口，点击打开 mygo 更新窗口（设计实验室里不连更新源）。",
-		setup: withUpdate,
-		start: startFull,
-	},
-	{
-		key:   "update-installed",
-		title: "完整工作台 · 更新完成后首启",
-		desc:  "从 0.2.6 升到 0.2.7 后首次启动，右上角提示查看更新，点开弹框预览更新日志，左侧大纲可跳转。",
-		setup: func(wb *nativeui.Workbench, opts *nativeui.WorkbenchOptions) {
-			withClient(fullWorld)(wb, opts)
-			opts.Updater = &labUpdater{info: nativeui.AppUpdateInfo{Supported: true, Auto: true, Checked: true, Version: "0.2.7", UpdatedFrom: "0.2.6"}}
-		},
-		start: startFull,
-	},
-	{
-		key:   "pi-core-update",
-		title: "完整工作台 · Pi Core 更新",
-		desc:  "设置页核心标签顶行显示 Pi Core 版本与状态徽章，点开浮层可模拟更新中、待重启生效与完成。",
-		setup: func(wb *nativeui.Workbench, opts *nativeui.WorkbenchOptions) {
-			withClient(fullWorld)(wb, opts)
+		desc:  "18 个会话覆盖消息、工具、流式、队列、提问、重试、压缩、上下文、后台任务、子代理、扩展与出错；设置页含 Pi Core 更新。",
+		setup: func(opts *nativeui.WorkbenchOptions) {
+			opts.Client = newLabClient(fullWorld())
 			opts.PiUpdater = newLabPiUpdater()
+			if info := updateStates[updateIdx.Peek()].info; info != nil {
+				opts.Updater = &labUpdater{info: *info}
+			}
 		},
 		start: startFull,
 	},
 	{
 		key:   "empty",
+		group: "工作台",
 		title: "空工作区",
-		desc:  "已连接但没有任何会话。",
+		desc:  "已连接，没有会话。",
 		setup: withClient(emptyWorld),
 		start: func(wb *nativeui.Workbench) { wb.Start() },
 	},
 	{
+		key:   "connect-failed",
+		group: "工作台",
+		title: "连接失败",
+		desc:  "网关拒绝连接。",
+		setup: withClient(failedWorld),
+		start: func(wb *nativeui.Workbench) { wb.Start() },
+	},
+	{
 		key:    "splash",
+		group:  "启动与引导",
 		title:  "启动页",
 		splash: true,
-		desc:   "模拟网关 1.5 秒后才就绪：先显示 logo 启动页与入场动画，连上并读完当前会话后淡出到完整工作台。",
+		desc:   "网关 1.5 秒后就绪，启动页淡出到完整工作台。",
 		start: func(wb *nativeui.Workbench) {
 			wb.SetBooting(true)
 			time.AfterFunc(1500*time.Millisecond, func() {
@@ -88,57 +92,29 @@ var scenarios = []scenario{
 		},
 	},
 	{
-		key:   "booting",
-		title: "启动中",
-		desc:  "网关还在启动，没有客户端。",
-		start: func(wb *nativeui.Workbench) { wb.SetBooting(true) },
-	},
-	{
-		key:   "connect-failed",
-		title: "连接失败",
-		desc:  "Connect 返回错误。",
-		setup: withClient(failedWorld),
-		start: func(wb *nativeui.Workbench) { wb.Start() },
-	},
-	{
 		key:   "onboarding-fresh",
+		group: "启动与引导",
 		title: "首启引导 · 全新环境",
-		desc:  "5 步引导：欢迎 → 运行环境（模拟安装 Pi）→ 接入模型 → 外观与侧栏 → 第一个项目。安装完成后继续会连上内存网关，后续步骤读写真实接口。",
+		desc:  "5 步，含模拟安装 Pi；装完连上内存网关。",
 		setup: withRuntime(nativeui.RuntimeStatus{}),
 		start: func(wb *nativeui.Workbench) {},
 	},
 	{
 		key:   "onboarding-existing",
+		group: "启动与引导",
 		title: "首启引导 · 已有 Pi 环境",
-		desc:  "偏好未标记 onboarded：连上网关后跳过运行环境，4 步引导接管已有供应商、会话与项目。",
-		setup: func(wb *nativeui.Workbench, opts *nativeui.WorkbenchOptions) {
-			withClient(firstRunWorld)(wb, opts)
+		desc:  "跳过运行环境，4 步接管已有供应商、会话与项目。",
+		setup: func(opts *nativeui.WorkbenchOptions) {
+			opts.Client = newLabClient(firstRunWorld())
 			opts.PiUpdater = newLabPiUpdater()
 		},
 		start: func(wb *nativeui.Workbench) { wb.Start() },
 	},
 	{
-		key:   "buttons",
-		title: "按钮变体 · 跟随系统",
-		desc:  "三个变体（primary 跟主题强调色）× 静止、悬停、按下、禁用、键盘焦点，参数对齐 kero。纯静态展示窗，不连网关。",
-		view:  buttonsView(0),
-	},
-	{
-		key:   "buttons-light",
-		title: "按钮变体 · 浅色",
-		desc:  "同上，强制浅色主题。",
-		view:  buttonsView(1),
-	},
-	{
-		key:   "buttons-dark",
-		title: "按钮变体 · 深色",
-		desc:  "同上，强制深色主题。",
-		view:  buttonsView(2),
-	},
-	{
 		key:   "onboarding-installing",
-		title: "运行环境引导 · 安装中",
-		desc:  "安装进行到 45%，右侧预览终端显示实时日志。",
+		group: "启动与引导",
+		title: "首启引导 · 安装中",
+		desc:  "停在 45%，预览终端显示安装日志。",
 		setup: withRuntime(nativeui.RuntimeStatus{Installing: true, ActiveTarget: "pi", Progress: 45, Logs: []nativeui.RuntimeLog{
 			{Level: "cmd", Text: `$ powershell -c "irm https://pi.dev/install.ps1 | iex"`, Target: "pi"},
 			{Level: "info", Text: "resolving packages…", Target: "pi"},
@@ -148,26 +124,25 @@ var scenarios = []scenario{
 	},
 }
 
-func withClient(world func() labWorld) func(*nativeui.Workbench, *nativeui.WorkbenchOptions) {
-	return func(_ *nativeui.Workbench, opts *nativeui.WorkbenchOptions) {
+func withClient(world func() labWorld) func(*nativeui.WorkbenchOptions) {
+	return func(opts *nativeui.WorkbenchOptions) {
 		opts.Client = newLabClient(world())
 	}
 }
 
-func withUpdate(wb *nativeui.Workbench, opts *nativeui.WorkbenchOptions) {
-	withClient(fullWorld)(wb, opts)
-	opts.Updater = &labUpdater{info: nativeui.AppUpdateInfo{Supported: true, Auto: true, Checked: true, Version: "0.2.2", Latest: "0.3.0"}}
-}
-
-func withRuntime(base nativeui.RuntimeStatus) func(*nativeui.Workbench, *nativeui.WorkbenchOptions) {
-	return func(_ *nativeui.Workbench, opts *nativeui.WorkbenchOptions) {
+func withRuntime(base nativeui.RuntimeStatus) func(*nativeui.WorkbenchOptions) {
+	return func(opts *nativeui.WorkbenchOptions) {
 		opts.RuntimeSetup = newLabRuntime(base)
 	}
 }
 
 func main() {
 	only := flag.String("scenario", "", "直接打开的场景")
+	update := flag.String("update", "none", "完整工作台的更新状态：none、available、installed")
 	flag.Parse()
+	if i := slices.IndexFunc(updateStates, func(u updateState) bool { return u.key == *update }); i >= 0 {
+		updateIdx.Set(i)
+	}
 
 	mygo.App.SetName("piggy-designlab")
 	mygo.App.OnWindowAllClosed(func() { mygo.App.Quit() })
@@ -198,35 +173,38 @@ func main() {
 
 func launcherView() {
 	ui.ScrollView().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
-		ui.Column().Style(s.Padding(24), s.Gap(16), s.Width(s.Fill)).Children(func() {
+		ui.Column().Style(s.Padding(24), s.Gap(20), s.Width(s.Fill)).Children(func() {
 			ui.Text("Piggy Design Lab").Style(s.FontSize(20), s.FontWeight(600))
-			ui.Text("每个场景打开一个独立窗口，界面是真实的 Workbench，数据来自内存假网关。可以同时开多个窗口对照。").Style(s.Opacity(0.7))
-			for _, sc := range scenarios {
+			for i, sc := range scenarios {
+				if i == 0 || scenarios[i-1].group != sc.group {
+					ui.Text(sc.group).Key("group-"+sc.group).Style(s.Opacity(0.5), s.FontSize(12), s.FontWeight(600))
+				}
 				ui.Column().Key(sc.key).Style(s.Gap(6), s.Width(s.Fill)).Children(func() {
 					ui.Row().Style(s.Gap(10), s.Align(s.Center)).Children(func() {
 						theme.PrimaryButton(sc.title).OnClick(func() { openScenario(sc) })
-						ui.Text("-scenario "+sc.key).Style(s.Opacity(0.5), s.FontSize(12))
+						if sc.key == "full" {
+							ui.Segmented(updateIdx, updateLabels()...).Key("update-state")
+						}
 					})
-					ui.Text(sc.desc).Style(s.Opacity(0.7), s.FontSize(13))
+					ui.Row().Style(s.Gap(8)).Children(func() {
+						ui.Text(sc.desc).Style(s.Opacity(0.7), s.FontSize(13))
+						ui.Text(sc.key).Style(s.Opacity(0.4), s.FontSize(12))
+					})
 				})
 			}
 		})
 	})
 }
 
-func openScenario(sc scenario) {
-	if sc.view != nil {
-		mygo.NewWindow(mygo.WindowOptions{
-			Title:     "Design Lab · " + sc.title,
-			Width:     980,
-			Height:    640,
-			MinWidth:  640,
-			MinHeight: 420,
-			StateKey:  "designlab-" + sc.key,
-			Content:   ui.View(sc.view),
-		})
-		return
+func updateLabels() []string {
+	labels := make([]string, len(updateStates))
+	for i, u := range updateStates {
+		labels[i] = u.label
 	}
+	return labels
+}
+
+func openScenario(sc scenario) {
 	opts := nativeui.WorkbenchOptions{
 		DefaultCwd:     labCwdMain,
 		WindowControls: runtime.GOOS != "darwin",
@@ -237,7 +215,7 @@ func openScenario(sc scenario) {
 	opts.Splash = sc.splash
 	var rt *labRuntime
 	if sc.setup != nil {
-		sc.setup(nil, &opts)
+		sc.setup(&opts)
 		rt, _ = opts.RuntimeSetup.(*labRuntime)
 	}
 	wb := nativeui.NewWorkbench(opts)

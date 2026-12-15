@@ -210,19 +210,19 @@ func askSession() *labSession {
 	raw, _ := json.Marshal(input)
 	m := labModels[0].ref()
 	return &labSession{
-		meta: withAwaiting(meta("s-ask", "等待回答：提问浮板", labCwdMain, 2)),
-		history: []gateway.TranscriptItem{
-			userAt("ask-u1", ts(20), "帮我规划 design-lab"),
-			{ID: "ask-a1", Role: "assistant", Status: "complete", Model: &m, Timestamp: ts(21), Content: []gateway.ContentPart{
+		meta: withAwaiting(meta("s-ask", "提问：已回答记录与等待回答浮板", labCwdMain, 2)),
+		history: append(askAnsweredHistory(),
+			userAt("ask-u1", ts(26), "再细化一下第二版"),
+			gateway.TranscriptItem{ID: "ask-a1", Role: "assistant", Status: "complete", Model: &m, Timestamp: ts(27), Content: []gateway.ContentPart{
 				text("开始前需要确认几件事。"),
 				{Type: "toolCall", ToolCallID: "ask-call", ToolName: gateway.AskToolName, Input: raw},
 			}},
-			{ID: "ask-r1", Role: "tool", ToolCallID: "ask-call", ToolName: gateway.AskToolName, Input: raw, Status: "complete", Timestamp: ts(21)},
-		},
+			gateway.TranscriptItem{ID: "ask-r1", Role: "tool", ToolCallID: "ask-call", ToolName: gateway.AskToolName, Input: raw, Status: "complete", Timestamp: ts(27)},
+		),
 	}
 }
 
-func askAnsweredSession() *labSession {
+func askAnsweredHistory() []gateway.TranscriptItem {
 	input := map[string]any{"questions": []map[string]any{
 		{"header": "方案", "question": "design-lab 放在哪里？", "options": []map[string]string{{"label": "cmd/designlab"}, {"label": "构建标签"}}},
 		{"header": "范围", "question": "第一版要覆盖哪些场景？", "multiSelect": true, "options": []map[string]string{{"label": "完整工作台"}, {"label": "引导页"}, {"label": "错误态"}, {"label": "设置页"}}},
@@ -241,18 +241,15 @@ func askAnsweredSession() *labSession {
 		"- qa-card-spec.png — image/png — 188416 — " + labCwdMain + `\.piggy\attachments\qa-card-spec.png` + "\n" +
 		"</attached_files>"
 	m := labModels[0].ref()
-	return &labSession{
-		meta: meta("s-ask-done", "已回答：问答记录与附件", labCwdMain, 3),
-		history: []gateway.TranscriptItem{
-			userAt("askd-u1", ts(22), "帮我规划 design-lab"),
-			{ID: "askd-a1", Role: "assistant", Status: "complete", Model: &m, Timestamp: ts(23), Content: []gateway.ContentPart{
-				text("开始前需要确认几件事。"),
-				{Type: "toolCall", ToolCallID: "askd-call", ToolName: gateway.AskToolName, Input: raw},
-			}},
-			{ID: "askd-r1", Role: "tool", ToolCallID: "askd-call", ToolName: gateway.AskToolName, Input: raw, Details: details, Status: "complete", Timestamp: ts(24)},
-			userAt("askd-u2", ts(24), reply),
-			assistantAt("askd-a2", ts(25), text("收到，按 `cmd/designlab` 起一个独立入口，先覆盖完整工作台与引导页。")),
-		},
+	return []gateway.TranscriptItem{
+		userAt("askd-u1", ts(22), "帮我规划 design-lab"),
+		{ID: "askd-a1", Role: "assistant", Status: "complete", Model: &m, Timestamp: ts(23), Content: []gateway.ContentPart{
+			text("开始前需要确认几件事。"),
+			{Type: "toolCall", ToolCallID: "askd-call", ToolName: gateway.AskToolName, Input: raw},
+		}},
+		{ID: "askd-r1", Role: "tool", ToolCallID: "askd-call", ToolName: gateway.AskToolName, Input: raw, Details: details, Status: "complete", Timestamp: ts(24)},
+		userAt("askd-u2", ts(24), reply),
+		assistantAt("askd-a2", ts(25), text("收到，按 `cmd/designlab` 起一个独立入口，先覆盖完整工作台与引导页。")),
 	}
 }
 
@@ -324,11 +321,23 @@ func extensionSession() *labSession {
 }
 
 func retrySession() *labSession {
+	m := labModels[0].ref()
+	raw := "429: {\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"meta/muse-ember-1.1:free is temporarily rate-limited upstream\"}}"
 	return &labSession{
-		meta:     meta("s-retry", "重试中：接口过载", labCwdMain, 4),
+		meta:     meta("s-retry", "重试：恢复、耗尽与进行中", labCwdMain, 4),
 		phase:    "turn",
 		activity: &gateway.SessionActivity{Kind: "retry", Attempt: 2, MaxAttempts: 5, RetryAt: time.Now().Add(10 * time.Minute).UnixMilli(), ErrorMessage: "529 overloaded_error: Overloaded"},
-		history:  []gateway.TranscriptItem{userAt("re-u1", ts(40), "继续上次的重构")},
+		history: []gateway.TranscriptItem{
+			userAt("rk-u1", ts(36), "确认 v0.3.3 并发布"),
+			{ID: "rk-a1", Role: "assistant", Status: "error", Model: &m, StopReason: "error", ErrorMessage: raw, Timestamp: ts(37)},
+			{ID: "rk-a2", Role: "assistant", Status: "error", Model: &m, StopReason: "error", ErrorMessage: raw, Timestamp: ts(37) + 5_000},
+			assistantAt("rk-a3", ts(38), text("检查通过，已推送。")),
+			userAt("rf-u1", ts(38)+10_000, "生成发布说明"),
+			{ID: "rf-a1", Role: "assistant", Status: "error", Model: &m, StopReason: "error", ErrorMessage: raw, Timestamp: ts(39)},
+			{ID: "rf-a2", Role: "assistant", Status: "error", Model: &m, StopReason: "error", ErrorMessage: raw, Timestamp: ts(39) + 5_000},
+			{ID: "rf-a3", Role: "assistant", Status: "error", Model: &m, StopReason: "error", ErrorMessage: raw, Timestamp: ts(39) + 10_000},
+			userAt("re-u1", ts(40), "继续上次的重构"),
+		},
 	}
 }
 
@@ -355,34 +364,6 @@ func errorSession() *labSession {
 			userAt("er-u2", ts(53), "再试一次，写长一点"),
 			{ID: "er-a2", Role: "assistant", Status: "aborted", Model: &m, StopReason: "aborted", Timestamp: ts(54), Content: []gateway.ContentPart{text("## v0.2.2\n\n- 侧栏新增更新按钮\n- 关于页")}},
 			systemAt("er-e2", ts(55), gateway.SystemEvent{Kind: "extension_notice", Level: "error", Message: "release-notes 扩展崩溃：TypeError: cannot read properties of undefined"}),
-		},
-	}
-}
-
-func retryRecoveredSession() *labSession {
-	m := labModels[0].ref()
-	raw := "429: {\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"meta/muse-ember-1.1:free is temporarily rate-limited upstream\"}}"
-	return &labSession{
-		meta: meta("s-retry-ok", "重试两次后恢复", labCwdMain, 6),
-		history: []gateway.TranscriptItem{
-			userAt("rk-u1", ts(61), "确认 v0.3.3 并发布"),
-			{ID: "rk-a1", Role: "assistant", Status: "error", Model: &m, StopReason: "error", ErrorMessage: raw, Timestamp: ts(62)},
-			{ID: "rk-a2", Role: "assistant", Status: "error", Model: &m, StopReason: "error", ErrorMessage: raw, Timestamp: ts(63)},
-			assistantAt("rk-a3", ts(64), text("检查通过，已推送。")),
-		},
-	}
-}
-
-func retryFailedSession() *labSession {
-	m := labModels[0].ref()
-	raw := "429: {\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"meta/muse-ember-1.1:free is temporarily rate-limited upstream\"}}"
-	return &labSession{
-		meta: meta("s-retry-fail", "重试耗尽仍失败", labCwdMain, 7),
-		history: []gateway.TranscriptItem{
-			userAt("rf-u1", ts(71), "生成发布说明"),
-			{ID: "rf-a1", Role: "assistant", Status: "error", Model: &m, StopReason: "error", ErrorMessage: raw, Timestamp: ts(72)},
-			{ID: "rf-a2", Role: "assistant", Status: "error", Model: &m, StopReason: "error", ErrorMessage: raw, Timestamp: ts(73)},
-			{ID: "rf-a3", Role: "assistant", Status: "error", Model: &m, StopReason: "error", ErrorMessage: raw, Timestamp: ts(74)},
 		},
 	}
 }
@@ -638,10 +619,7 @@ func fullWorld() labWorld {
 			streamingSession(),
 			queueSession(),
 			askSession(),
-			askAnsweredSession(),
 			retrySession(),
-			retryRecoveredSession(),
-			retryFailedSession(),
 			compactingSession(),
 			contextNearSession(),
 			contextOverSession(),
