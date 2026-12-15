@@ -98,6 +98,21 @@ func rowAction(icon, label string) ui.Element {
 	return b.Children(func() { theme.MutedGlyphFor(b, icon, 14) })
 }
 
+func stopRowAction(label string) ui.Element {
+	b := ui.Button("").Label(label).Tooltip(label).Style(
+		style.Width(24),
+		style.Height(24),
+		style.Padding(0),
+		style.Justify(style.Center),
+		style.Align(style.Center),
+		style.Background(style.Transparent),
+		style.BorderWidth(0),
+		style.Hover(style.Background(style.Transparent)),
+		style.Pressed(style.Background(style.Transparent)),
+	)
+	return b.Children(func() { theme.StaticIconFor(b, "square", 12, style.Palette.TextMuted, theme.DangerSolid) })
+}
+
 func closeRowAction(label string) ui.Element {
 	b := ui.Button("").Label(label).Tooltip(label).Style(
 		style.Width(24),

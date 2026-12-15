@@ -118,7 +118,7 @@ func viewChildTrailing(hub *session.Hub, act Actions, item RowItem, hovered *ui.
 		if item.TaskID == "" {
 			return
 		}
-		rowAction("square", locales.ComposerStop()).Key("stop-sub:" + item.ChildID).OnClick(func() {
+		stopRowAction(locales.ComposerStop()).Key("stop-sub:" + item.ChildID).OnClick(func() {
 			hub.StopTask(item.ParentID, item.TaskID)
 		})
 		return

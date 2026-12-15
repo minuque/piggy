@@ -453,7 +453,7 @@ func viewDraftActions(st *State, hub *session.Hub, hasPayload func() bool) {
 				s.Align(s.Center),
 				s.NoShrink(true),
 			)
-		stop.Children(func() { theme.GlyphFor(stop, "square", 14, s.Palette.AccentText) })
+		stop.Children(func() { theme.StaticIcon("square", 14, s.Palette.AccentText) })
 		stop.OnClick(func() {
 			hub.AbortTurn()
 		})
