@@ -29,14 +29,10 @@ type childIPCMessage struct {
 	PiRoot      string `json:"piRoot,omitempty"`
 	PiSource    string `json:"piSource,omitempty"`
 	Message     string `json:"message,omitempty"`
-	ID          int    `json:"id,omitempty"`
 }
 
 type parentIPCMessage struct {
-	Type  string `json:"type"`
-	ID    int    `json:"id,omitempty"`
-	Path  string `json:"path,omitempty"`
-	Error string `json:"error,omitempty"`
+	Type string `json:"type"`
 }
 
 type GatewayReadyInfo struct {
@@ -72,7 +68,6 @@ func parseChildIPCLine(line string) (childIPCMessage, bool) {
 func startGatewayProcess(
 	nodePath string,
 	paths RuntimePaths,
-	pickDirectory func() (string, error),
 	onUnexpectedExit func(err error),
 ) (*GatewayProcess, error) {
 	args := []string{paths.GatewayEntry}
@@ -144,18 +139,6 @@ func startGatewayProcess(
 				case failCh <- errors.New(msg.Message):
 				default:
 				}
-			case "select-directory":
-				id := msg.ID
-				go func() {
-					selected, pickErr := pickDirectory()
-					reply := parentIPCMessage{Type: "directory-selected", ID: id}
-					if pickErr != nil {
-						reply.Error = pickErr.Error()
-					} else if selected != "" {
-						reply.Path = selected
-					}
-					_ = gp.send(reply)
-				}()
 			}
 		}
 	}()

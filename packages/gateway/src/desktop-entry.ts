@@ -1,9 +1,7 @@
-import { realpath } from "node:fs/promises"
 import { resolve } from "node:path"
 import { createInterface } from "node:readline"
 import { parseArgs } from "node:util"
 
-import type { DirectoryPort } from "./system/directory.js"
 import { locateLocalPi, type PiLocation } from "./system/pi-locator.js"
 import { registerPiModuleLoader, verifyPiRuntime } from "./system/pi-loader.js"
 
@@ -20,11 +18,8 @@ type ChildIpcMessage =
       piSource: string
     }
   | { type: "failed"; message: string }
-  | { type: "select-directory"; id: number }
 
-type ParentIpcMessage =
-  | { type: "directory-selected"; id: number; path?: string; error?: string }
-  | { type: "stop" }
+type ParentIpcMessage = { type: "stop" }
 
 function emit(message: ChildIpcMessage): void {
   process.stdout.write(`${IPC_PREFIX}${JSON.stringify(message)}\n`)
@@ -33,39 +28,6 @@ function emit(message: ChildIpcMessage): void {
 function envDir(name: "PIGGY_SESSION_DIR" | "PIGGY_CWD" | "PIGGY_HOME"): string | undefined {
   const value = process.env[name]
   return value ? resolve(value) : undefined
-}
-
-function createStdioDirectoryPort(canonicalizePath: (path: string) => string) {
-  let nextId = 1
-  const pending = new Map<
-    number,
-    { resolve: (path: string | undefined) => void; reject: (error: Error) => void }
-  >()
-  const port: DirectoryPort = {
-    selectDirectory() {
-      const id = nextId++
-      return new Promise<string | undefined>((resolvePromise, rejectPromise) => {
-        pending.set(id, { resolve: resolvePromise, reject: rejectPromise })
-        emit({ type: "select-directory", id })
-      })
-    },
-    async validateDirectory(path: string) {
-      return canonicalizePath(await realpath(path))
-    },
-  }
-
-  return {
-    port,
-    settle(message: Extract<ParentIpcMessage, { type: "directory-selected" }>) {
-      const entry = pending.get(message.id)
-
-      if (!entry) return
-      pending.delete(message.id)
-
-      if (message.error) entry.reject(new Error(message.error))
-      else entry.resolve(message.path ? canonicalizePath(message.path) : undefined)
-    },
-  }
 }
 
 const { values } = parseArgs({
@@ -126,7 +88,6 @@ try {
 
   registerPiModuleLoader(location)
   const gatewayMod = await import("./index.js")
-  const directory = createStdioDirectoryPort(gatewayMod.canonicalizePath)
   const rl = createInterface({ input: process.stdin, crlfDelay: Number.POSITIVE_INFINITY })
 
   rl.on("line", (line) => {
@@ -137,8 +98,7 @@ try {
     try {
       const message = JSON.parse(trimmed) as ParentIpcMessage
 
-      if (message.type === "directory-selected") directory.settle(message)
-      else if (message.type === "stop") void stop()
+      if (message.type === "stop") void stop()
     } catch {}
   })
   rl.once("close", () => void stop())
@@ -152,7 +112,6 @@ try {
   const cwd = envDir("PIGGY_CWD")
 
   gateway = new gatewayMod.default({
-    platformPort: directory.port,
     port: listenPort,
     fallbackPort: listenPort > 0,
     ...(sessionDir ? { sessionDir } : {}),

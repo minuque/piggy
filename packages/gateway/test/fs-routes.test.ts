@@ -2,8 +2,7 @@ import { execFileSync } from "node:child_process"
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { LocalEnvironment } from "@piggy/environment"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it } from "vitest"
 
 import Gateway from "../src/index.js"
 
@@ -24,7 +23,6 @@ beforeEach(async () => {
   await writeFile(join(outside, "secret.txt"), "secret")
   gateway = new Gateway({
     platformPort: {
-      selectDirectory: async () => workspace,
       validateDirectory: async (path) => path,
     },
     createRuntime: async () =>
@@ -36,7 +34,11 @@ beforeEach(async () => {
     sessionDir,
   })
   base = `http://127.0.0.1:${await gateway.start()}`
-  await get("/api/v1/platform/select-directory", { method: "POST" })
+  await get("/api/v1/platform/authorize-workspace", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ path: workspace }),
+  })
 })
 
 afterEach(async () => {
@@ -59,24 +61,14 @@ const fsUrl = (kind: string, path: string, cwd = workspace) =>
 
 describe("fs routes", () => {
   it("未授权的工作区一律 403", async () => {
-    for (const kind of ["stat", "text", "raw"])
-      expect((await get(fsUrl(kind, "secret.txt", outside))).status).toBe(403)
+    expect((await get(fsUrl("text", "secret.txt", outside))).status).toBe(403)
   })
 
   it("越出工作区根的路径 403", async () => {
     const escape = `../${outside.split(/[\\/]/).pop()}/secret.txt`
 
-    for (const kind of ["stat", "text", "raw"])
-      expect((await get(fsUrl(kind, escape))).status).toBe(403)
+    expect((await get(fsUrl("text", escape))).status).toBe(403)
     expect((await get(fsUrl("text", join(outside, "secret.txt")))).status).toBe(403)
-  })
-
-  it("stat 返回类型与大小，不存在 404", async () => {
-    const response = await get(fsUrl("stat", "src/main.ts"))
-
-    expect(response.status).toBe(200)
-    await expect(response.json()).resolves.toMatchObject({ kind: "file", size: 25 })
-    expect((await get(fsUrl("stat", "src/none.ts"))).status).toBe(404)
   })
 
   it("text 读出文本；二进制与超限只给分类", async () => {
@@ -96,57 +88,6 @@ describe("fs routes", () => {
       binary: false,
       tooLarge: true,
     })
-  })
-
-  it("text 带 force 时二进制也按文本读出", async () => {
-    const body = (await (await get(`${fsUrl("text", "logo.bin")}&force=1`)).json()) as {
-      content?: string
-    }
-
-    expect(typeof body.content).toBe("string")
-  })
-
-  it("raw 输出原始字节并支持 Range", async () => {
-    const whole = await get(fsUrl("raw", "logo.bin"))
-
-    expect(whole.status).toBe(200)
-    expect(whole.headers.get("accept-ranges")).toBe("bytes")
-    expect(Buffer.from(await whole.arrayBuffer())).toEqual(
-      Buffer.from([0x89, 0x50, 0x00, 0x01, 0x02, 0x03]),
-    )
-
-    const part = await get(fsUrl("raw", "logo.bin"), { headers: { range: "bytes=2-3" } })
-
-    expect(part.status).toBe(206)
-    expect(part.headers.get("content-range")).toBe("bytes 2-3/6")
-    expect(Buffer.from(await part.arrayBuffer())).toEqual(Buffer.from([0x00, 0x01]))
-
-    const open = await get(fsUrl("raw", "logo.bin"), { headers: { range: "bytes=4-" } })
-
-    expect(open.status).toBe(206)
-    expect(Buffer.from(await open.arrayBuffer())).toEqual(Buffer.from([0x02, 0x03]))
-    expect((await get(fsUrl("raw", "logo.bin"), { headers: { range: "bytes=9-" } })).status).toBe(
-      416,
-    )
-  })
-
-  it("raw 默认禁止脚本，PDF 例外让浏览器自带的查看器能打开", async () => {
-    await writeFile(join(workspace, "page.html"), "<script>1</script>")
-    await writeFile(join(workspace, "doc.pdf"), "%PDF-1.4")
-
-    expect((await get(fsUrl("raw", "page.html"))).headers.get("content-security-policy")).toBe(
-      "sandbox",
-    )
-    const pdf = await get(fsUrl("raw", "doc.pdf"))
-
-    expect(pdf.headers.get("content-type")).toBe("application/pdf")
-    expect(pdf.headers.get("content-security-policy")).toBeNull()
-  })
-
-  it("raw 按扩展名给 Content-Type", async () => {
-    await writeFile(join(workspace, "a.png"), Buffer.from([1]))
-
-    expect((await get(fsUrl("raw", "a.png"))).headers.get("content-type")).toBe("image/png")
   })
 })
 
@@ -241,123 +182,10 @@ describe("目录与内容搜索", () => {
     ])
   })
 
-  it("create 新建空文件与文件夹，已存在 409、越界 403", async () => {
-    const create = (path: string, kind: string, cwd = workspace) =>
-      get("/api/v1/platform/fs/create", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ cwd, path, kind }),
-      })
-
-    expect((await create("src/new.ts", "file")).status).toBe(200)
-    expect((await create("src/lib", "directory")).status).toBe(200)
-    expect((await get(fsUrl("text", "src/new.ts"))).status).toBe(200)
-    await expect((await get(fsUrl("stat", "src/lib"))).json()).resolves.toMatchObject({
-      kind: "directory",
-    })
-    expect((await create("src/main.ts", "file")).status).toBe(409)
-    expect((await create("missing/a.ts", "file")).status).toBe(404)
-    expect((await create("../escape.ts", "file")).status).toBe(403)
-    expect((await create("x.ts", "file", outside)).status).toBe(403)
-  })
-
   it("未授权的工作区 list、search 都 403", async () => {
     const cwd = encodeURIComponent(outside)
 
     expect((await get(fsUrl("list", ".", outside))).status).toBe(403)
     expect((await get(`/api/v1/platform/fs/search?cwd=${cwd}&q=x`)).status).toBe(403)
-  })
-})
-
-describe("HTML 预览的令牌地址", () => {
-  async function token(cwd = workspace) {
-    const response = await get(
-      `/api/v1/platform/fs/preview-token?${new URLSearchParams({ cwd }).toString()}`,
-    )
-    return { status: response.status, token: ((await response.json()) as { token?: string }).token }
-  }
-
-  it("只给授权过的工作区发令牌", async () => {
-    expect((await token(outside)).status).toBe(403)
-    expect((await token()).token).toMatch(/^[\w-]{20,}$/)
-  })
-
-  it("不带 cookie 也能凭令牌取页面与同目录的资源，响应禁同源并且不外泄地址", async () => {
-    await mkdir(join(workspace, "site"))
-    await writeFile(
-      join(workspace, "site", "index.html"),
-      "<html><head></head><body>hi</body></html>",
-    )
-    await writeFile(join(workspace, "site", "app.js"), "console.log(1)")
-    const { token: value } = await token()
-    const page = await fetch(`${base}/api/v1/preview/${value}/site/index.html`)
-
-    expect(page.status).toBe(200)
-    expect(page.headers.get("content-type")).toBe("text/html; charset=utf-8")
-    expect(page.headers.get("content-security-policy")).toBe("sandbox allow-scripts")
-    expect(page.headers.get("referrer-policy")).toBe("no-referrer")
-    expect(await page.text()).toContain("piggy-preview-link")
-
-    const asset = await fetch(`${base}/api/v1/preview/${value}/site/app.js`)
-
-    expect(asset.status).toBe(200)
-    expect(await asset.text()).toBe("console.log(1)")
-  })
-
-  it("令牌不对或路径越界都拒绝", async () => {
-    const { token: value } = await token()
-
-    expect((await fetch(`${base}/api/v1/preview/nope/src/main.ts`)).status).toBe(403)
-    expect((await fetch(`${base}/api/v1/preview/${value}/..%2F..%2Fsecret.txt`)).status).toBe(403)
-  })
-})
-
-describe("preview 的边界情况", () => {
-  async function previewToken() {
-    const response = await get(
-      `/api/v1/platform/fs/preview-token?${new URLSearchParams({ cwd: workspace }).toString()}`,
-    )
-    return ((await response.json()) as { token: string }).token
-  }
-
-  afterEach(() => {
-    vi.restoreAllMocks()
-    vi.useRealTimers()
-  })
-
-  it("读文件出错时回 500，gateway 照常服务", async () => {
-    const value = await previewToken()
-    vi.spyOn(LocalEnvironment.prototype, "readStream").mockRejectedValueOnce(
-      Object.assign(new Error("busy"), { code: "EBUSY" }),
-    )
-    vi.spyOn(console, "error").mockImplementation(() => {})
-
-    expect((await fetch(`${base}/api/v1/preview/${value}/src/main.ts`)).status).toBe(500)
-    expect((await get("/health")).status).toBe(200)
-  })
-
-  it("页面引用的音视频等资源按 Range 分段给出", async () => {
-    await writeFile(join(workspace, "clip.mp4"), Buffer.from("0123456789"))
-    const value = await previewToken()
-    const part = await fetch(`${base}/api/v1/preview/${value}/clip.mp4`, {
-      headers: { range: "bytes=2-5" },
-    })
-
-    expect(part.status).toBe(206)
-    expect(part.headers.get("content-range")).toBe("bytes 2-5/10")
-    expect(await part.text()).toBe("2345")
-  })
-
-  it("预览一直在用，令牌就不过期；闲置超过一小时才失效", async () => {
-    vi.useFakeTimers({ toFake: ["Date"] })
-    const value = await previewToken()
-    const asset = () => fetch(`${base}/api/v1/preview/${value}/src/main.ts`)
-
-    vi.advanceTimersByTime(50 * 60 * 1000)
-    expect((await asset()).status).toBe(200)
-    vi.advanceTimersByTime(50 * 60 * 1000)
-    expect((await asset()).status).toBe(200)
-    vi.advanceTimersByTime(61 * 60 * 1000)
-    expect((await asset()).status).toBe(403)
   })
 })

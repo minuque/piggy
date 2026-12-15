@@ -1,19 +1,9 @@
-import { existsSync } from "node:fs"
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 
-import {
-  createPrompt,
-  deletePrompt,
-  isKnownPromptPath,
-  listPrompts,
-  readPromptFile,
-  setPromptEnabled,
-  updatePromptSettings,
-  writePromptFile,
-} from "../src/pi/prompts-config.js"
+import { isKnownPromptPath, listPrompts, setPromptEnabled } from "../src/pi/prompts-config.js"
 
 let temp: string
 let home: string
@@ -76,7 +66,8 @@ describe("listPrompts", () => {
     await writePrompt(agentDir, "dup")
     await writeFile(join(customDir, "dup.md"), "---\ndescription: extra\n---\n\nhi\n")
     await writePrompt(agentDir, "broken", "---\ndescription: a: b\n---\n\nbody\n")
-    await updatePromptSettings(agentDir, "global", { customDirs: [customDir] })
+    await mkdir(agentDir, { recursive: true })
+    await writeFile(join(agentDir, "settings.json"), JSON.stringify({ prompts: [customDir] }))
 
     const view = await listPrompts(agentDir, "global")
 
@@ -89,9 +80,16 @@ describe("listPrompts", () => {
       ]),
     )
   })
+
+  it("只认扫描结果里的路径", async () => {
+    const file = await writePrompt(agentDir, "review")
+
+    expect(await isKnownPromptPath(agentDir, "global", file)).toBe(true)
+    expect(await isKnownPromptPath(agentDir, "global", join(agentDir, "auth.json"))).toBe(false)
+  })
 })
 
-describe("setPromptEnabled & updatePromptSettings", () => {
+describe("setPromptEnabled", () => {
   it("停用后仍列出并保留其余 settings，重新启用后清理空的 prompts 数组", async () => {
     const file = await writePrompt(agentDir, "review", "First non-empty line\nSecond line\n")
 
@@ -118,44 +116,5 @@ describe("setPromptEnabled & updatePromptSettings", () => {
     ) as Record<string, unknown>
 
     expect(rawSettings).toEqual({ steeringMode: "all" })
-  })
-
-  it("自定义目录去重并保留停用覆盖项，拒绝 -/+ /! 条目", async () => {
-    const extraDir = join(temp, "extra")
-    const file = await writePrompt(agentDir, "review")
-
-    await mkdir(extraDir, { recursive: true })
-    await setPromptEnabled(agentDir, "global", file, false)
-    await updatePromptSettings(agentDir, "global", { customDirs: [extraDir, extraDir] })
-
-    const savedSettings = JSON.parse(await readFile(join(agentDir, "settings.json"), "utf8")) as {
-      prompts?: string[]
-    }
-
-    expect(savedSettings.prompts).toEqual([extraDir, `-${file}`])
-
-    await expect(
-      updatePromptSettings(agentDir, "global", { customDirs: ["-bad"] }),
-    ).rejects.toThrow("invalid prompt directory")
-  })
-})
-
-describe("create / write / delete prompt", () => {
-  it("创建、读写校验并仅删除单个 .md 文件，不删除 prompts 目录", async () => {
-    const keep = await writePrompt(agentDir, "keep")
-    const created = await createPrompt(agentDir, "global", "fix-bug", "修复 Bug", "<issue>")
-
-    expect(await isKnownPromptPath(agentDir, "global", created)).toBe(true)
-    expect((await readPromptFile(created)).raw).toContain('argument-hint: "<issue>"')
-
-    await expect(writePromptFile(created, "---\ndescription: a: b\n---\n")).rejects.toThrow()
-
-    await writePromptFile(created, "---\ndescription: 更新\n---\n\n请排查 $ARGUMENTS\n")
-    expect((await readPromptFile(created)).raw).toContain("请排查 $ARGUMENTS")
-
-    await deletePrompt(created)
-    expect(existsSync(created)).toBe(false)
-    expect(existsSync(keep)).toBe(true)
-    expect(existsSync(dirname(created))).toBe(true)
   })
 })

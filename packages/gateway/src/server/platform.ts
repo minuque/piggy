@@ -40,35 +40,6 @@ function attachmentStatus(code: AttachmentErrorCode): number {
 }
 
 const platformRoutes = {
-  "POST /api/v1/platform/select-directory": async (ctx) => {
-    const { hostService, platformPort } = ctx.deps
-    const payload = await ctx.json().catch((): Record<string, unknown> => ({}))
-    const input =
-      platformPort.requiresManualInput && typeof payload.path === "string"
-        ? payload.path
-        : undefined
-
-    if (platformPort.requiresManualInput && !input) return { path: null, requiresManualInput: true }
-
-    const path = input
-      ? await platformPort.validateDirectory(input)
-      : await platformPort.selectDirectory()
-
-    if (path) await hostService.authorizeWorkspace(path)
-    return { path: path ?? null, requiresManualInput: false }
-  },
-
-  "POST /api/v1/platform/warm-workspace": async (ctx) => {
-    const { hostService } = ctx.deps
-    const payload = await ctx.json()
-    const path = typeof payload.path === "string" ? payload.path.trim() : ""
-
-    if (!path || !(await hostService.isKnownWorkspace(path))) throw new HttpError(403, "FORBIDDEN")
-
-    hostService.prepareWorkspace(path)
-    return { ok: true }
-  },
-
   "POST /api/v1/platform/authorize-workspace": async (ctx) => {
     const { hostService, platformPort } = ctx.deps
     const payload = await ctx.json()

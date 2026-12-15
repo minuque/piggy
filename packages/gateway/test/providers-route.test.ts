@@ -145,71 +145,7 @@ describe("provider routes", () => {
     ])
   })
 
-  it("GET /models 返回协议模型目录", async () => {
-    const { base, auth } = await start()
-    const response = await fetch(`${base}/api/v1/platform/models`, {
-      headers: { authorization: auth },
-    })
-
-    expect(response.status).toBe(200)
-
-    const body = (await response.json()) as {
-      models: Array<{ provider: string; id: string; authenticated: boolean }>
-    }
-
-    expect(body.models).toHaveLength(1)
-    expect(body.models[0]).toMatchObject({
-      provider: "anthropic",
-      id: "claude-sonnet",
-      authenticated: true,
-    })
-  })
-
-  it("GET /models 的 defaultModel 只认可用目录里的模型，被禁用时回 null", async () => {
-    const { base, auth } = await start(fakeRuntime(), {
-      defaultProvider: "anthropic",
-      defaultModel: "claude-sonnet",
-      enabledModels: ["anthropic/claude-opus"],
-    })
-    const models = await fetch(`${base}/api/v1/platform/models`, {
-      headers: { authorization: auth },
-    })
-    const catalog = (await models.json()) as { models: unknown[]; defaultModel: unknown }
-
-    expect(catalog.models).toEqual([])
-    expect(catalog.defaultModel).toBeNull()
-
-    const list = await fetch(`${base}/api/v1/platform/providers`, {
-      headers: { authorization: auth },
-    })
-    const providers = (await list.json()) as { defaultModel: unknown }
-
-    expect(providers.defaultModel).toEqual({ provider: "anthropic", id: "claude-sonnet" })
-  })
-
-  it("GET /models 返回设置里就在可用目录中的默认模型与档位", async () => {
-    const { base, auth } = await start(fakeRuntime(), {
-      defaultProvider: "anthropic",
-      defaultModel: "claude-sonnet",
-      defaultThinkingLevel: "high",
-    })
-    const response = await fetch(`${base}/api/v1/platform/models`, {
-      headers: { authorization: auth },
-    })
-    const body = (await response.json()) as {
-      models: Array<{ id: string }>
-      defaultModel: unknown
-    }
-
-    expect(body.models.map((item) => item.id)).toEqual(["claude-sonnet"])
-    expect(body.defaultModel).toEqual({
-      provider: "anthropic",
-      id: "claude-sonnet",
-      thinkingLevel: "high",
-    })
-  })
-
-  it("PUT /models/:id/enabled 写入开放列表，GET /models 过滤关闭的模型", async () => {
+  it("PUT /models/:id/enabled 写入开放列表", async () => {
     const extra = { ...model, id: "claude-opus", name: "Claude Opus" }
     const base = fakeRuntime()
     const { base: url, auth } = await start({
@@ -240,13 +176,6 @@ describe("provider routes", () => {
       expect.objectContaining({ id: "claude-sonnet", enabled: false }),
       expect.objectContaining({ id: "claude-opus", enabled: true }),
     ])
-
-    const models = await fetch(`${url}/api/v1/platform/models`, {
-      headers: { authorization: auth },
-    })
-    const catalog = (await models.json()) as { models: Array<{ id: string }> }
-
-    expect(catalog.models.map((item) => item.id)).toEqual(["claude-opus"])
   })
 
   it("列表只给 Key 末四位，复制端点单独回明文", async () => {

@@ -1,50 +1,17 @@
-import type { IncomingMessage, ServerResponse } from "node:http"
 import { posix, win32 } from "node:path"
-import { pipeline } from "node:stream/promises"
-import { localEnvironment, type Environment } from "@piggy/environment"
-import type { DirectoryListResponse, FileStatResponse, FileTextResponse } from "@piggy/protocol"
+import { localEnvironment, type Environment, type FileStat } from "@piggy/environment"
+import type { DirectoryListResponse, FileTextResponse } from "@piggy/protocol"
 import type { PiHostService } from "../pi/service.js"
-import { issuePreviewToken } from "./file-preview.js"
 import { HttpError, type HttpDeps, type HttpRouteTable } from "./router.js"
 import { searchContents } from "./content-search.js"
 import { readIgnoredNames } from "../system/git-ignore.js"
 
 const TEXT_LIMIT = 1024 * 1024
 const BINARY_PROBE = 8000
-export const MIME: Record<string, string> = {
-  html: "text/html; charset=utf-8",
-  htm: "text/html; charset=utf-8",
-  css: "text/css; charset=utf-8",
-  js: "text/javascript; charset=utf-8",
-  mjs: "text/javascript; charset=utf-8",
-  json: "application/json; charset=utf-8",
-  png: "image/png",
-  jpg: "image/jpeg",
-  jpeg: "image/jpeg",
-  gif: "image/gif",
-  bmp: "image/bmp",
-  webp: "image/webp",
-  avif: "image/avif",
-  svg: "image/svg+xml",
-  pdf: "application/pdf",
-  mp4: "video/mp4",
-  webm: "video/webm",
-  mov: "video/quicktime",
-  m4v: "video/mp4",
-  ogv: "video/ogg",
-  mp3: "audio/mpeg",
-  m4a: "audio/mp4",
-  aac: "audio/aac",
-  wav: "audio/wav",
-  flac: "audio/flac",
-  opus: "audio/opus",
-  ogg: "audio/ogg",
-  oga: "audio/ogg",
-}
 
 type PathApi = typeof posix
 
-export type Target = { env: Environment; file: string; root: string; path: PathApi }
+type Target = { env: Environment; file: string; root: string; path: PathApi }
 
 type Workspace = { env: Environment; root: string; path: PathApi }
 
@@ -60,7 +27,7 @@ async function authorizedWorkspace(
   return { env: localEnvironment, root: cwd, path: process.platform === "win32" ? win32 : posix }
 }
 
-export async function resolveFile(
+async function resolveFile(
   cwd: string,
   requested: string,
   deps: Pick<FileDeps, "hostService">,
@@ -89,10 +56,7 @@ async function openFile(url: URL, deps: FileDeps): Promise<Target> {
   throw new HttpError(target, target === 403 ? "FORBIDDEN" : "NOT_FOUND")
 }
 
-async function statFile(
-  url: URL,
-  deps: FileDeps,
-): Promise<{ target: Target; info: FileStatResponse }> {
+async function statFile(url: URL, deps: FileDeps): Promise<{ target: Target; info: FileStat }> {
   const target = await openFile(url, deps)
   const info = await target.env.stat(target.file)
 
@@ -108,14 +72,9 @@ async function requireFile(url: URL, deps: FileDeps): Promise<{ target: Target; 
 }
 
 export const fsRoutes = {
-  "GET /api/v1/platform/fs/stat": async ({ url, deps }): Promise<FileStatResponse> => {
-    const { info } = await statFile(url, deps)
-    return info
-  },
-
   "GET /api/v1/platform/fs/text": async ({ url, deps }): Promise<FileTextResponse> => {
     const { target, size } = await requireFile(url, deps)
-    return readText(target, size, url.searchParams.has("force"))
+    return readText(target, size)
   },
 
   "GET /api/v1/platform/fs/list": async ({ url, deps }) => {
@@ -123,46 +82,6 @@ export const fsRoutes = {
 
     if (info.kind !== "directory") throw new HttpError(400, "NOT_A_DIRECTORY")
     return listDirectory(target)
-  },
-
-  "POST /api/v1/platform/fs/create": async ({ json, deps }) => {
-    const body = await json()
-    const kind = body.kind
-    const requested = typeof body.path === "string" ? body.path.trim() : ""
-
-    if ((kind !== "file" && kind !== "directory") || !requested)
-      throw new HttpError(400, "INVALID_REQUEST")
-    const workspace = await authorizedWorkspace(
-      typeof body.cwd === "string" ? body.cwd.trim() : "",
-      deps,
-    )
-
-    if (!workspace) throw new HttpError(403, "FORBIDDEN")
-    const { env, root, path } = workspace
-    const file = path.resolve(root, requested)
-    const parent = path.dirname(file)
-
-    if (file === path.resolve(root) || !inside(path, root, file))
-      throw new HttpError(403, "FORBIDDEN")
-    const [realRoot, realParent] = await Promise.all([
-      env.realpath(root),
-      env.realpath(parent).catch(() => undefined),
-    ])
-
-    if (!realParent) throw new HttpError(404, "NOT_FOUND")
-    if (!inside(path, realRoot, realParent)) throw new HttpError(403, "FORBIDDEN")
-    if (await env.stat(file)) throw new HttpError(409, "EXISTS")
-    try {
-      await (kind === "file" ? env.writeFile(file, "") : env.mkdir(file))
-    } catch {
-      throw new HttpError(400, "INVALID_NAME")
-    }
-    return { ok: true as const }
-  },
-
-  "GET /api/v1/platform/fs/raw": async ({ req, res, url, deps }) => {
-    const { target, size } = await requireFile(url, deps)
-    await sendRaw(req, res, target, size)
   },
 
   "GET /api/v1/platform/fs/search": async ({ req, url, deps }) => {
@@ -175,13 +94,6 @@ export const fsRoutes = {
 
     const { env, root, path } = workspace
     return searchContents(env, root, path.join, url.searchParams.get("q") ?? "", controller.signal)
-  },
-
-  "GET /api/v1/platform/fs/preview-token": async ({ url, deps }) => {
-    const workspace = await authorizedWorkspace(cwd(url), deps)
-
-    if (!workspace) throw new HttpError(403, "FORBIDDEN")
-    return { token: issuePreviewToken(cwd(url)) }
   },
 } satisfies HttpRouteTable<FileDeps>
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" })
@@ -208,59 +120,12 @@ function inside(path: typeof posix, root: string, file: string) {
   return rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel))
 }
 
-async function readText(target: Target, size: number, force: boolean): Promise<FileTextResponse> {
+async function readText(target: Target, size: number): Promise<FileTextResponse> {
   if (size > TEXT_LIMIT) return { size, binary: false, tooLarge: true }
 
   const bytes = await target.env.readFile(target.file)
   const binary = bytes.subarray(0, BINARY_PROBE).includes(0)
 
-  if (binary && !force) return { size, binary, tooLarge: false }
-  return { content: bytes.toString("utf8"), size, binary, tooLarge: false }
-}
-
-function parseRange(header: string | undefined, size: number) {
-  const match = /^bytes=(\d*)-(\d*)$/.exec(header?.trim() ?? "")
-
-  if (!match || (!match[1] && !match[2])) return undefined
-
-  const start = match[1] ? Number(match[1]) : Math.max(0, size - Number(match[2]))
-  const end = match[1] && match[2] ? Math.min(Number(match[2]), size - 1) : size - 1
-  return start <= end && start < size ? { start, end } : null
-}
-
-export async function sendRaw(
-  req: IncomingMessage,
-  res: ServerResponse,
-  target: Target,
-  size: number,
-) {
-  const ext = target.file.split(".").pop()?.toLowerCase() ?? ""
-  const range = parseRange(req.headers.range, size)
-  const type = MIME[ext] ?? "application/octet-stream"
-  const headers = {
-    "Content-Type": type,
-    "Accept-Ranges": "bytes",
-    "Cache-Control": "no-cache",
-    ...(type === "application/pdf" ? {} : { "Content-Security-Policy": "sandbox" }),
-    "X-Content-Type-Options": "nosniff",
-    "Referrer-Policy": "no-referrer",
-  }
-
-  if (range === null) {
-    res.writeHead(416, { ...headers, "Content-Range": `bytes */${size}` })
-    res.end()
-    return
-  }
-
-  const { start, end } = range ?? { start: 0, end: size - 1 }
-  const stream = size > 0 ? await target.env.readStream(target.file, { start, end }) : undefined
-
-  res.writeHead(range ? 206 : 200, {
-    ...headers,
-    "Content-Length": String(Math.max(0, end - start + 1)),
-    ...(range ? { "Content-Range": `bytes ${start}-${end}/${size}` } : {}),
-  })
-
-  if (stream) await pipeline(stream, res)
-  else res.end()
+  if (binary) return { size, binary, tooLarge: false }
+  return { content: bytes.toString("utf8"), size, binary: false, tooLarge: false }
 }

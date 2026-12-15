@@ -28,8 +28,6 @@ const providerRoutes = {
 
   "POST /api/v1/platform/providers/refresh": async ({ deps }) => deps.providers.refreshAll(),
 
-  "GET /api/v1/platform/models": async ({ deps }) => deps.providers.listModels(),
-
   "PUT /api/v1/platform/providers/default-model": async (ctx) => {
     const payload = await ctx.json()
     const optionalString = (value: unknown) => value === undefined || typeof value === "string"

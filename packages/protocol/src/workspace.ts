@@ -11,12 +11,6 @@ export interface ComposerCommand {
   argumentHint?: string
 }
 
-export interface FileStatResponse {
-  kind: "file" | "directory" | "other"
-  size: number
-  mtimeMs: number
-}
-
 /** 读文本：二进制或超限时只给分类，不给 content。 */
 export interface FileTextResponse {
   content?: string
@@ -31,13 +25,6 @@ export interface DirectoryEntry {
   kind: "file" | "directory"
   /** 被 git 忽略时为 true，其余省略。 */
   ignored?: true
-}
-
-/** 在工作区里新建空文件或文件夹，path 为工作区相对路径。 */
-export interface FileCreateRequest {
-  cwd: string
-  path: string
-  kind: "file" | "directory"
 }
 
 export interface DirectoryListResponse {
@@ -63,23 +50,6 @@ export interface ContentSearchResponse {
   matches: ContentSearchMatch[]
   truncated: boolean
   truncationReasons: SearchTruncation[]
-}
-
-export const PREVIEW_LINK_MESSAGE_TYPE = "piggy-preview-link"
-
-export interface PreviewLinkMessage {
-  type: typeof PREVIEW_LINK_MESSAGE_TYPE
-  href: string
-}
-
-export function isPreviewLinkMessage(value: unknown): value is PreviewLinkMessage {
-  if (typeof value !== "object" || value === null) return false
-  const candidate = value as { type?: unknown; href?: unknown }
-  return (
-    candidate.type === PREVIEW_LINK_MESSAGE_TYPE &&
-    typeof candidate.href === "string" &&
-    /^https?:\/\//i.test(candidate.href)
-  )
 }
 
 /** 相对 origin/main 的一个变更文件；二进制与未跟踪文件没有行数。 */

@@ -22,7 +22,6 @@ beforeEach(async () => {
   await mkdir(join(workspace, ".git"), { recursive: true })
   gateway = new Gateway({
     platformPort: {
-      selectDirectory: async () => workspace,
       validateDirectory: async (path) => path,
     },
     createRuntime: async () =>
@@ -36,7 +35,7 @@ beforeEach(async () => {
     agentDir,
   })
   base = `http://127.0.0.1:${await gateway.start()}`
-  await call("POST", "/api/v1/platform/select-directory")
+  await call("POST", "/api/v1/platform/authorize-workspace", { path: workspace })
 })
 
 afterEach(async () => {
@@ -202,44 +201,8 @@ describe("Skills 路由", () => {
     return file
   }
 
-  it("读取已知 Skill，未知路径 403", async () => {
-    const file = await skill("alpha")
-    const ok = await call(
-      "GET",
-      scoped("/api/v1/platform/skill-settings/file", "global", { path: file }),
-    )
-    const bad = await call(
-      "GET",
-      scoped("/api/v1/platform/skill-settings/file", "global", {
-        path: join(agentDir, "auth.json"),
-      }),
-    )
-
-    expect((await ok.json()).raw).toContain("name: alpha")
-    expect(bad.status).toBe(403)
-  })
-
-  it("frontmatter 的 YAML 解析失败时不写入，带回 Pi 的报错", async () => {
-    const file = await skill("alpha")
-    const res = await call("PUT", "/api/v1/platform/skill-settings/file", {
-      scope: "global",
-      path: file,
-      raw: "---\ndescription: a: b\n---\n",
-    })
-    const body = await res.json()
-
-    expect(body.ok).toBe(false)
-    expect(body.error).toContain("line 1")
-    expect(await readFile(file, "utf8")).toContain("name: alpha")
-  })
-
-  it("新建后出现在列表里，停用后仍在且 enabled 为 false", async () => {
-    const created = await call("POST", "/api/v1/platform/skill-settings", {
-      scope: "global",
-      name: "fresh",
-      description: "新建",
-    })
-    const { filePath } = await created.json()
+  it("停用后仍在且 enabled 为 false，未知路径 403", async () => {
+    const filePath = await skill("fresh")
 
     await call("PATCH", "/api/v1/platform/skill-settings/enabled", {
       scope: "global",
@@ -252,56 +215,15 @@ describe("Skills 路由", () => {
     ).json()
 
     expect(view.skills).toEqual([expect.objectContaining({ name: "fresh", enabled: false })])
-  })
-
-  it("读取 Skill 附属文件时校验归属、路径边界与存在性", async () => {
-    const file = await skill("alpha")
-
-    await mkdir(join(dirname(file), "scripts"), { recursive: true })
-    await writeFile(join(dirname(file), "scripts", "check.sh"), "echo ok\n")
-    await writeFile(join(agentDir, "secret.txt"), "secret")
-
-    const ok = await call(
-      "GET",
-      scoped("/api/v1/platform/skill-settings/asset", "global", {
-        path: file,
-        file: "scripts/check.sh",
-      }),
-    )
-
-    expect(ok.status).toBe(200)
-    expect(await ok.json()).toEqual({
-      content: "echo ok\n",
-      size: 8,
-      binary: false,
-      tooLarge: false,
-    })
-
-    const traversal = await call(
-      "GET",
-      scoped("/api/v1/platform/skill-settings/asset", "global", {
-        path: file,
-        file: "../secret.txt",
-      }),
-    )
-    const missing = await call(
-      "GET",
-      scoped("/api/v1/platform/skill-settings/asset", "global", {
-        path: file,
-        file: "scripts/missing.sh",
-      }),
-    )
-    const unknownSkill = await call(
-      "GET",
-      scoped("/api/v1/platform/skill-settings/asset", "global", {
-        path: join(agentDir, "unknown", "SKILL.md"),
-        file: "scripts/check.sh",
-      }),
-    )
-
-    expect(traversal.status).toBe(403)
-    expect(missing.status).toBe(404)
-    expect(unknownSkill.status).toBe(403)
+    expect(
+      (
+        await call("PATCH", "/api/v1/platform/skill-settings/enabled", {
+          scope: "global",
+          filePath: join(agentDir, "auth.json"),
+          enabled: false,
+        })
+      ).status,
+    ).toBe(403)
   })
 })
 
@@ -498,58 +420,23 @@ describe("项目指令文件路由", () => {
 })
 
 describe("Prompts 路由", () => {
-  it("校验未知工作区与未知路径为 403，非法自定义目录返回 400", async () => {
+  it("未知工作区 403", async () => {
     const other = join(temp, "other")
 
     expect((await call("GET", scoped("/api/v1/platform/prompt-settings", other))).status).toBe(403)
-    expect(
-      (
-        await call(
-          "GET",
-          scoped("/api/v1/platform/prompt-settings/file", "global", {
-            path: join(agentDir, "auth.json"),
-          }),
-        )
-      ).status,
-    ).toBe(403)
-    expect(
-      (
-        await call("PATCH", "/api/v1/platform/prompt-settings/config", {
-          scope: workspace,
-          customDirs: ["-x"],
-        })
-      ).status,
-    ).toBe(400)
   })
 
-  it("支持创建、读写校验、启停、删除单个文件，且修改全局模板配置后不覆盖默认模型", async () => {
+  it("启停单个模板后列表更新，且不覆盖默认模型", async () => {
     await call("PUT", "/api/v1/platform/providers/default-model", {
       provider: "openai",
       modelId: "gpt-5",
       thinkingLevel: "medium",
     })
 
-    const created = await call("POST", "/api/v1/platform/prompt-settings", {
-      scope: "global",
-      name: "review",
-      description: "代码审查",
-      argumentHint: "<file>",
-    })
-    const { filePath } = await created.json()
+    const filePath = join(agentDir, "prompts", "review.md")
 
-    expect(created.status).toBe(200)
-    expect(filePath).toBe(join(agentDir, "prompts", "review.md"))
-
-    const invalidWrite = await call("PUT", "/api/v1/platform/prompt-settings/file", {
-      scope: "global",
-      path: filePath,
-      raw: "---\ndescription: a: b\n---\n",
-    })
-
-    expect(await invalidWrite.json()).toEqual({
-      ok: false,
-      error: expect.stringContaining("line 1"),
-    })
+    await mkdir(dirname(filePath), { recursive: true })
+    await writeFile(filePath, `---\ndescription: 代码审查\nargument-hint: "<file>"\n---\n\nbody\n`)
 
     await call("PATCH", "/api/v1/platform/prompt-settings/enabled", {
       scope: "global",
@@ -581,16 +468,6 @@ describe("Prompts 路由", () => {
 
     expect(disk.defaultModel).toBe("gpt-5")
     expect(disk.prompts).toEqual([`-${filePath}`])
-
-    const deleted = await call("DELETE", "/api/v1/platform/prompt-settings", {
-      scope: "global",
-      path: filePath,
-    })
-
-    expect(deleted.status).toBe(200)
-    expect(await readFile(join(agentDir, "settings.json"), "utf8")).toContain(
-      '"defaultModel": "gpt-5"',
-    )
   })
 })
 

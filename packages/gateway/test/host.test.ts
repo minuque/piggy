@@ -7,11 +7,7 @@ import { WebSocket } from "ws"
 import Gateway from "../src/index.js"
 import type { DirectoryPort } from "../src/system/directory.js"
 
-let selectedDirectory: string | undefined
 const directoryPort: DirectoryPort = {
-  async selectDirectory() {
-    return selectedDirectory
-  },
   async validateDirectory(path) {
     return path
   },
@@ -21,7 +17,6 @@ let sessionDir: string | undefined
 let attachmentRootDir: string | undefined
 
 afterEach(async () => {
-  selectedDirectory = undefined
   await gateway?.stop()
   gateway = undefined
 
@@ -131,39 +126,6 @@ describe("thin host HTTP shell", () => {
     expect((await request(base, "/health", undefined, "GET", shellHeaders)).status).toBe(200)
   })
 
-  it("selects a directory", async () => {
-    const base = await startGateway()
-    selectedDirectory = "C:/projects/demo"
-    expect(
-      await (await request(base, "/api/v1/platform/select-directory", undefined, "POST")).json(),
-    ).toEqual({
-      path: "C:/projects/demo",
-      requiresManualInput: false,
-    })
-
-    selectedDirectory = undefined
-    expect(
-      await (await request(base, "/api/v1/platform/select-directory", undefined, "POST")).json(),
-    ).toEqual({
-      path: null,
-      requiresManualInput: false,
-    })
-  })
-
-  it("不需要手输路径的平台忽略客户端传的 path", async () => {
-    const base = await startGateway()
-    selectedDirectory = "C:/projects/demo"
-
-    const result = await (
-      await request(base, "/api/v1/platform/select-directory", { path: "C:/" }, "POST")
-    ).json()
-
-    expect(result).toEqual({ path: "C:/projects/demo", requiresManualInput: false })
-    expect(
-      (await request(base, `/api/v1/platform/files?cwd=${encodeURIComponent("C:/")}`)).status,
-    ).toBe(403)
-  })
-
   it("附件暂存走原始流，暂存链路不再有 bind", async () => {
     const base = await startGateway()
     const stage = (query: string, body: BodyInit) =>
@@ -246,28 +208,17 @@ describe("thin host WebSocket", () => {
     expect(status).toBe(404)
   })
 
-  it("文件搜索只放行选过的目录，warm 不能自行授权", async () => {
+  it("文件搜索只放行授权过的目录", async () => {
     const base = await startGateway()
     const picked = await mkdtemp(join(tmpdir(), "piggy-picked-"))
     const stranger = await mkdtemp(join(tmpdir(), "piggy-stranger-"))
 
     try {
-      selectedDirectory = picked
-      await request(base, "/api/v1/platform/select-directory", undefined, "POST")
+      await request(base, "/api/v1/platform/authorize-workspace", { path: picked })
 
       expect(
         (await request(base, `/api/v1/platform/files?cwd=${encodeURIComponent(picked)}`)).status,
       ).toBe(200)
-      expect(
-        (await request(base, "/api/v1/platform/warm-workspace", { path: picked }, "POST")).status,
-      ).toBe(200)
-
-      expect(
-        (await request(base, `/api/v1/platform/files?cwd=${encodeURIComponent(stranger)}`)).status,
-      ).toBe(403)
-      expect(
-        (await request(base, "/api/v1/platform/warm-workspace", { path: stranger }, "POST")).status,
-      ).toBe(403)
       expect(
         (await request(base, `/api/v1/platform/files?cwd=${encodeURIComponent(stranger)}`)).status,
       ).toBe(403)

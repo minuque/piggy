@@ -354,10 +354,6 @@ func (c *labClient) ListDirectory(_ context.Context, _, relPath string) ([]gatew
 	}, nil
 }
 
-func (c *labClient) CreateEntry(context.Context, string, string, string) error {
-	return nil
-}
-
 func (c *labClient) ReadFileText(_ context.Context, _, relPath string) (*gateway.FileTextResponse, error) {
 	content := "# " + relPath + "\n\nPreview content from designlab.\n"
 	return &gateway.FileTextResponse{Content: content, Size: int64(len(content))}, nil
@@ -665,8 +661,6 @@ func (c *labClient) StopTask(_ context.Context, sessionID, taskID string) (*gate
 	snap := c.snapshotLocked(s)
 	return &snap, nil
 }
-
-func (c *labClient) RefreshWorkspaceGit(context.Context) error { return nil }
 
 func (c *labClient) DoJSON(_ context.Context, method, path string, body any, out any) error {
 	route := path

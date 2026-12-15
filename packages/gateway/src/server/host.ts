@@ -1,15 +1,10 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http"
 import { BrowserSession, browserSecretFile } from "../auth/browser-session.js"
 import { PiHostService, type PiHostServiceOptions } from "../pi/service.js"
-import {
-  ManualDirectoryPort,
-  WindowsDirectoryPort,
-  type DirectoryPort,
-} from "../system/directory.js"
+import { defaultDirectoryPort, type DirectoryPort } from "../system/directory.js"
 import { KeybindingsStore, keybindingsFile } from "../system/keybindings.js"
 import { PreferencesStore, preferencesFile } from "../system/preferences.js"
 import { SessionArchivesStore, sessionArchivesFile } from "../system/session-archives.js"
-import { handlePreviewRequest } from "./file-preview.js"
 import { handleAgentConfigRequest } from "./agent-config.js"
 import { handlePlatformRequest } from "./platform.js"
 import { installProviderHttp } from "./provider-http.js"
@@ -52,9 +47,7 @@ export class Gateway {
     this.sessionArchives = new SessionArchivesStore(
       sessionArchivesFile(options.sessionDir, options.piggyHome),
     )
-    this.platformPort =
-      options.platformPort ??
-      (process.platform === "win32" ? new WindowsDirectoryPort() : new ManualDirectoryPort())
+    this.platformPort = options.platformPort ?? defaultDirectoryPort
 
     this.hostService = new PiHostService({
       ...(options.sessionDir ? { sessionDir: options.sessionDir } : {}),
@@ -115,14 +108,6 @@ export class Gateway {
 
     if (url.pathname === "/health" && req.method === "GET")
       return this.send(res, 200, { status: "ok" })
-
-    if (
-      await handlePreviewRequest(req, res, url, {
-        send: this.send.bind(this),
-        hostService: this.hostService,
-      })
-    )
-      return
 
     if (url.pathname.startsWith("/api/")) {
       const rejection = this.browser.rejection(req.headers)

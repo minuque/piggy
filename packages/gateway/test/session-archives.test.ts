@@ -16,9 +16,6 @@ const runtime = {
   getModel: () => undefined,
 }
 const directoryPort: DirectoryPort = {
-  async selectDirectory() {
-    return undefined
-  },
   async validateDirectory(path) {
     return path
   },

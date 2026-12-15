@@ -99,7 +99,6 @@ export interface ServerSnapshot {
 
 /** 会话命令名照 pi RPC（prompt / steer / abort / set_model / set_thinking_level）；会话路由是 piggy 自己的。 */
 export type Command =
-  | { command: "list_sessions" }
   | {
       command: "create_session"
       cwd?: string
@@ -165,15 +164,12 @@ export type Command =
   /** 按需盯住一个会话文件：外部进程（如 Pi TUI）往里追加时推 session_file_changed。 */
   | { command: "watch_session"; sessionId: string }
   | { command: "unwatch_session"; sessionId: string }
-  | { command: "refresh_workspace_git" }
 
 export type CommandResult =
-  | { command: "list_sessions"; sessions: SessionMetadata[] }
   | { command: "detach_session"; sessionId: string }
   | { command: "extension_ui_response"; sessionId: string }
   | { command: "watch_session"; sessionId: string }
   | { command: "unwatch_session"; sessionId: string }
-  | { command: "refresh_workspace_git" }
   | {
       command: "pull_queued" | "abort"
       session: SessionSnapshot
@@ -182,12 +178,10 @@ export type CommandResult =
   | {
       command: Exclude<
         Command["command"],
-        | "list_sessions"
         | "detach_session"
         | "extension_ui_response"
         | "watch_session"
         | "unwatch_session"
-        | "refresh_workspace_git"
         | "pull_queued"
         | "abort"
       >

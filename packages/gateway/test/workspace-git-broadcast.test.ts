@@ -112,16 +112,6 @@ describe("git 状态随快照下发、变化时推送", () => {
       changes: { [key]: { branch: "feat/push", detached: false, worktree: false } },
     })
 
-    socket.send(
-      JSON.stringify({ type: "request", id: "r1", command: { command: "refresh_workspace_git" } }),
-    )
-    const refreshed = await next((message) => message.type === "response" && message.id === "r1")
-    expect(refreshed).toEqual({
-      type: "response",
-      id: "r1",
-      ok: true,
-      result: { command: "refresh_workspace_git" },
-    })
     socket.close()
   })
 })

@@ -24,7 +24,7 @@ const HANDSHAKE_TIMEOUT_MS = 30_000
 export interface ProtocolServerOptions {
   server: Server
   service: SessionService
-  workspaceGit: Pick<WorkspaceGitStore, "snapshot" | "refresh">
+  workspaceGit: Pick<WorkspaceGitStore, "snapshot">
   events?: EventBus
   allow(req: IncomingMessage): 401 | 403 | undefined
   onError(error: unknown): void
@@ -94,7 +94,6 @@ export class ProtocolServer {
     this.hostBroker = new HostBroker(options.events)
     this.sessions = new LiveSessions({
       service: options.service,
-      workspaceGit: options.workspaceGit,
       broadcastServerSnapshot: () => this.broadcastServerSnapshot(),
       reportError: options.onError,
       isClosing: () => this.closing,

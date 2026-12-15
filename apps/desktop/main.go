@@ -238,7 +238,6 @@ func (a *AppController) launchGateway(nodePath string) (*GatewayProcess, error) 
 	return startGatewayProcess(
 		nodePath,
 		a.runtimePaths,
-		a.pickDirectory,
 		func(exitErr error) {
 			if a.isRestarting() {
 				log.Printf("gateway stopped for Pi core restart: %v", exitErr)

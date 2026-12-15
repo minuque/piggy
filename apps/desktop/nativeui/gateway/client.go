@@ -40,7 +40,6 @@ type GatewayClient interface {
 	GitCommits(ctx context.Context, cwd string, limit int) (*GitCommitsResponse, error)
 	GitFileDiff(ctx context.Context, cwd, filePath, base, commit string) (*GitFileDiffResponse, error)
 	ListDirectory(ctx context.Context, cwd, relPath string) ([]DirectoryEntry, error)
-	CreateEntry(ctx context.Context, cwd, relPath, kind string) error
 	ReadFileText(ctx context.Context, cwd, relPath string) (*FileTextResponse, error)
 	SearchContent(ctx context.Context, cwd, query string) (*ContentSearchResponse, error)
 	CreateSession(ctx context.Context, cwd string) (*SessionSnapshot, error)
@@ -64,7 +63,6 @@ type GatewayClient interface {
 	WatchSession(ctx context.Context, sessionID string) error
 	UnwatchSession(ctx context.Context, sessionID string) error
 	StopTask(ctx context.Context, sessionID, taskID string) (*SessionSnapshot, error)
-	RefreshWorkspaceGit(ctx context.Context) error
 	DoJSON(ctx context.Context, method, path string, body any, out any) error
 	StreamSSE(ctx context.Context, path string, onEvent func(eventType, data string)) error
 	OnEvent(fn func(ServerEvent))

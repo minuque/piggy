@@ -77,14 +77,12 @@ export type {
   ExtensionSettingType,
   ExtensionView,
   PromptDiagnosticView,
-  PromptFileView,
   PromptScopeView,
   PromptTemplateView,
   ProjectInstructionFile,
   ProjectInstructionId,
   ProjectInstructionsView,
   SkillDiagnosticView,
-  SkillFileView,
   SkillScopeView,
   SkillView,
 } from "./agent-config.js"
@@ -210,12 +208,6 @@ export type {
   SessionSnapshot,
 } from "./wire.js"
 
-export {
-  isPreviewLinkMessage,
-  PREVIEW_LINK_MESSAGE_TYPE,
-  type PreviewLinkMessage,
-} from "./workspace.js"
-
 export { canonicalizeWorkspacePath } from "./workspace-path.js"
 
 export type {
@@ -224,9 +216,7 @@ export type {
   ContentSearchResponse,
   DirectoryEntry,
   DirectoryListResponse,
-  FileCreateRequest,
   FileSearchEntry,
-  FileStatResponse,
   GitCommit,
   GitCommitsResponse,
   GitDiff,

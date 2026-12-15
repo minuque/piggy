@@ -49,11 +49,6 @@ export interface SkillScopeView {
   customDirs: string[]
 }
 
-export interface SkillFileView {
-  raw: string
-  files: string[]
-}
-
 export interface McpToolAnnotations {
   title?: string
   readOnlyHint?: boolean
@@ -167,10 +162,6 @@ export interface PromptScopeView {
   inherited: PromptTemplateView[]
   diagnostics: PromptDiagnosticView[]
   customDirs: string[]
-}
-
-export interface PromptFileView {
-  raw: string
 }
 
 export type ProjectInstructionId = "agents" | "append-system"

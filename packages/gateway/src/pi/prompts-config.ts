@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs"
-import { mkdir, readFile, rm } from "node:fs/promises"
+import { mkdir, readFile } from "node:fs/promises"
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path"
 import {
   DefaultPackageManager,
@@ -11,7 +11,6 @@ import {
 import type {
   AgentConfigScope,
   PromptDiagnosticView,
-  PromptFileView,
   PromptScopeView,
   PromptTemplateView,
 } from "@piggy/protocol"
@@ -19,8 +18,6 @@ import type {
 import { writeTextAtomic } from "../system/piggy-file.js"
 import { PiSettingsError } from "./pi-settings.js"
 import { settingsWithoutPackages } from "./resource-loader.js"
-
-const PROMPT_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 
 function key(path: string): string {
   const full = resolve(path)
@@ -222,31 +219,6 @@ export async function isKnownPromptPath(
   return known.some((item) => key(item) === key(path))
 }
 
-export async function updatePromptSettings(
-  agentDir: string,
-  scope: AgentConfigScope,
-  patch: { customDirs?: string[] },
-): Promise<void> {
-  const { file, parsed, indent } = await readSettings(agentDir, scope)
-
-  if (Array.isArray(patch.customDirs)) {
-    const dirs = patch.customDirs.map((item) => item.trim())
-
-    if (dirs.some((item) => !item || isOverrideEntry(item))) {
-      throw new Error("invalid prompt directory")
-    }
-
-    const current = Array.isArray(parsed.prompts) ? (parsed.prompts as unknown[]) : []
-    const overrides = current.filter((item) => typeof item !== "string" || isOverrideEntry(item))
-    const next = [...new Set(dirs), ...overrides]
-
-    if (next.length > 0) parsed.prompts = next
-    else delete parsed.prompts
-  }
-
-  await writeSettings(file, parsed, indent)
-}
-
 function excludeEntry(agentDir: string, scope: AgentConfigScope, filePath: string): string {
   const root = promptRoots(agentDir, scope).find((dir) => key(filePath).startsWith(key(dir) + sep))
 
@@ -277,46 +249,4 @@ export async function setPromptEnabled(
   else delete parsed.prompts
 
   await writeSettings(file, parsed, indent)
-}
-
-export async function readPromptFile(path: string): Promise<PromptFileView> {
-  return { raw: await readFile(path, "utf8") }
-}
-
-export async function writePromptFile(path: string, raw: string): Promise<void> {
-  parseFrontmatter(raw)
-  await writeTextAtomic(path, raw)
-}
-
-export async function createPrompt(
-  agentDir: string,
-  scope: AgentConfigScope,
-  name: string,
-  description: string,
-  argumentHint = "",
-): Promise<string> {
-  if (!PROMPT_NAME.test(name)) throw new Error(`invalid prompt name "${name}"`)
-
-  const file =
-    scope === "global"
-      ? join(agentDir, "prompts", `${name}.md`)
-      : join(scope, ".pi", "prompts", `${name}.md`)
-
-  if (existsSync(file)) throw new Error(`prompt "${name}" already exists`)
-
-  const metaLines: string[] = []
-
-  if (description.trim()) metaLines.push(`description: ${JSON.stringify(description.trim())}`)
-
-  if (argumentHint.trim()) metaLines.push(`argument-hint: ${JSON.stringify(argumentHint.trim())}`)
-
-  const initial = metaLines.length > 0 ? `---\n${metaLines.join("\n")}\n---\n\n` : ""
-
-  await mkdir(dirname(file), { recursive: true })
-  await writeTextAtomic(file, initial)
-  return file
-}
-
-export async function deletePrompt(path: string): Promise<void> {
-  await rm(path, { force: true })
 }

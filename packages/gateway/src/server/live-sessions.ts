@@ -13,8 +13,6 @@ import {
   type SessionRuntimeEvent,
   type SessionService,
 } from "../pi/runtime-types.js"
-import type { WorkspaceGitStore } from "../pi/workspace-git-store.js"
-
 export interface ClientConnection {
   readonly sessionIds: Set<string>
   readonly closed: boolean
@@ -33,7 +31,6 @@ interface LiveSession {
 
 export interface LiveSessionOptions {
   service: SessionService
-  workspaceGit: Pick<WorkspaceGitStore, "refresh">
   broadcastServerSnapshot(): void
   reportError(error: unknown): void
   isClosing(): boolean
@@ -75,8 +72,6 @@ export class LiveSessions {
 
   async execute(connection: ClientConnection, command: Command): Promise<CommandResult> {
     switch (command.command) {
-      case "list_sessions":
-        return { command: "list_sessions", sessions: await this.listMetadata() }
       case "create_session": {
         const id = randomUUID()
         const { command: _command, ...rest } = command
@@ -162,9 +157,6 @@ export class LiveSessions {
       case "unwatch_session":
         this.unwatchFile(connection, command.sessionId)
         return { command: "unwatch_session", sessionId: command.sessionId }
-      case "refresh_workspace_git":
-        await this.options.workspaceGit.refresh()
-        return { command: "refresh_workspace_git" }
     }
   }
 

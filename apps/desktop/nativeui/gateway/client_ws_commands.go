@@ -268,10 +268,3 @@ func (c *WSGatewayClient) StopTask(ctx context.Context, sessionID, taskID string
 	}
 	return res.Session, nil
 }
-
-func (c *WSGatewayClient) RefreshWorkspaceGit(ctx context.Context) error {
-	_, err := c.request(ctx, map[string]any{
-		"command": "refresh_workspace_git",
-	})
-	return err
-}

@@ -3,11 +3,9 @@ import { describe, expect, it } from "vitest"
 import {
   canonicalizeWorkspacePath,
   INLINE_IMAGE_MIME_PATTERN,
-  isPreviewLinkMessage,
   MAX_BATCH_ITEMS,
   MAX_FILE_BYTES,
   MAX_IMAGE_BYTES,
-  PREVIEW_LINK_MESSAGE_TYPE,
 } from "../src/index.js"
 
 describe("canonicalizeWorkspacePath", () => {
@@ -23,30 +21,6 @@ describe("canonicalizeWorkspacePath", () => {
     expect(canonicalizeWorkspacePath("C:\\")).toBe("c:/")
     expect(canonicalizeWorkspacePath("/")).toBe("/")
     expect(canonicalizeWorkspacePath("")).toBe("")
-  })
-})
-
-describe("isPreviewLinkMessage", () => {
-  it("接受合法的 http/https 预览外链消息", () => {
-    expect(
-      isPreviewLinkMessage({ type: PREVIEW_LINK_MESSAGE_TYPE, href: "https://example.com/a" }),
-    ).toBe(true)
-    expect(
-      isPreviewLinkMessage({ type: PREVIEW_LINK_MESSAGE_TYPE, href: "HTTP://localhost:3000" }),
-    ).toBe(true)
-  })
-
-  it("拒绝非法结构、其他类型或非 http(s) 协议", () => {
-    expect(isPreviewLinkMessage(null)).toBe(false)
-    expect(isPreviewLinkMessage("https://example.com")).toBe(false)
-    expect(isPreviewLinkMessage({ type: "other", href: "https://example.com" })).toBe(false)
-    expect(isPreviewLinkMessage({ type: PREVIEW_LINK_MESSAGE_TYPE, href: 123 })).toBe(false)
-    expect(
-      isPreviewLinkMessage({ type: PREVIEW_LINK_MESSAGE_TYPE, href: "javascript:alert(1)" }),
-    ).toBe(false)
-    expect(
-      isPreviewLinkMessage({ type: PREVIEW_LINK_MESSAGE_TYPE, href: "data:text/html,hi" }),
-    ).toBe(false)
   })
 })
 

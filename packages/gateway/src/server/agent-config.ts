@@ -14,15 +14,10 @@ import { readExtensionDetail, readExtensionFile } from "../pi/extension-detail.j
 import { extensionSources, listExtensions } from "../pi/user-extensions.js"
 import { extensionKey } from "../system/extension-allowlist.js"
 import {
-  createSkill,
-  deleteSkill,
   isKnownSkillPath,
   listSkills,
-  readSkillAsset,
-  readSkillFile,
   setSkillEnabled,
   updateSkillSettings,
-  writeSkillFile,
 } from "../pi/skills-config.js"
 import { createPromptRoutes } from "./prompt-routes.js"
 import { reloadProviderHttp } from "./provider-http.js"
@@ -320,57 +315,6 @@ const agentConfigRoutes = {
   "GET /api/v1/platform/skill-settings": async ({ url, deps }) =>
     listSkills(deps.hostService.agentDir, await scopeOf(url.searchParams.get("scope"), deps)),
 
-  "GET /api/v1/platform/skill-settings/file": async ({ url, deps }) => {
-    const scope = await scopeOf(url.searchParams.get("scope"), deps)
-    return readSkillFile(await knownSkill(deps, scope, text(url.searchParams.get("path"))))
-  },
-
-  "GET /api/v1/platform/skill-settings/asset": async ({ url, deps }) => {
-    const scope = await scopeOf(url.searchParams.get("scope"), deps)
-    const path = await knownSkill(deps, scope, text(url.searchParams.get("path")))
-    const result = await readSkillAsset(path, url.searchParams.get("file") ?? "")
-
-    if (result.status !== 200)
-      throw new HttpError(result.status, result.status === 403 ? "FORBIDDEN" : "NOT_FOUND")
-    return result.data
-  },
-
-  "PUT /api/v1/platform/skill-settings/file": async (ctx) => {
-    const payload = await ctx.json()
-    const scope = await scopeOf(payload.scope, ctx.deps)
-    const path = await knownSkill(ctx.deps, scope, text(payload.path))
-
-    if (typeof payload.raw !== "string") throw new HttpError(400, "INVALID_REQUEST")
-
-    try {
-      await writeSkillFile(path, payload.raw)
-    } catch (error) {
-      return { ok: false, error: error instanceof Error ? error.message : String(error) }
-    }
-
-    changed(ctx.deps, scope)
-    return { ok: true }
-  },
-
-  "POST /api/v1/platform/skill-settings": async (ctx) => {
-    const payload = await ctx.json()
-    const scope = await scopeOf(payload.scope, ctx.deps)
-
-    try {
-      const filePath = await createSkill(
-        ctx.deps.hostService.agentDir,
-        scope,
-        text(payload.name),
-        text(payload.description),
-      )
-
-      changed(ctx.deps, scope)
-      return { filePath }
-    } catch (error) {
-      return { error: error instanceof Error ? error.message : String(error) }
-    }
-  },
-
   "PATCH /api/v1/platform/skill-settings/config": async (ctx) => {
     const payload = await ctx.json()
     const scope = await scopeOf(payload.scope, ctx.deps)
@@ -403,15 +347,6 @@ const agentConfigRoutes = {
 
     if (typeof payload.enabled !== "boolean") throw new HttpError(400, "INVALID_REQUEST")
     await setSkillEnabled(ctx.deps.hostService.agentDir, scope, path, payload.enabled)
-    changed(ctx.deps, scope)
-    return { ok: true }
-  },
-
-  "DELETE /api/v1/platform/skill-settings": async (ctx) => {
-    const payload = await ctx.json()
-    const scope = await scopeOf(payload.scope, ctx.deps)
-
-    await deleteSkill(await knownSkill(ctx.deps, scope, text(payload.path)))
     changed(ctx.deps, scope)
     return { ok: true }
   },

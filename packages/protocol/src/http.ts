@@ -3,19 +3,16 @@ import type {
   McpExposure,
   McpProbeReport,
   McpScopeView,
-  PromptFileView,
   PromptScopeView,
   ProjectInstructionFile,
   ProjectInstructionId,
   ProjectInstructionsView,
-  SkillFileView,
   SkillScopeView,
   ExtensionDetailView,
   ExtensionScopeView,
 } from "./agent-config.js"
 import type { KeybindingsPatch, KeybindingsView } from "./keybindings.js"
 import type { PiSettingsPatch, PiSettingsView } from "./pi-settings.js"
-import type { ModelMetadata } from "./model.js"
 import type {
   CustomProviderInput,
   DefaultModelPatch,
@@ -38,9 +35,7 @@ import type {
   ComposerCommand,
   ContentSearchResponse,
   DirectoryListResponse,
-  FileCreateRequest,
   FileSearchEntry,
-  FileStatResponse,
   FileTextResponse,
   GitCommitsResponse,
   GitDiff,
@@ -58,15 +53,6 @@ export interface PlatformHttpRouteSpec {
 }
 
 export interface PlatformHttpRoutes {
-  "POST /api/v1/platform/select-directory": {
-    /** 不带 body 也能问：交互式平台会回要求手输。 */
-    body: { path?: string } | undefined
-    response: { path: string | null; requiresManualInput: boolean }
-  }
-  "POST /api/v1/platform/warm-workspace": {
-    body: { path: string }
-    response: { ok: true }
-  }
   "POST /api/v1/platform/authorize-workspace": {
     body: { path: string }
     response: { path: string }
@@ -148,39 +134,20 @@ export interface PlatformHttpRoutes {
     body: { batch: string; ids?: string[] }
     response: { ok: true }
   }
-  "GET /api/v1/platform/fs/stat": {
-    query: { cwd: string; path: string }
-    response: FileStatResponse
-  }
   "GET /api/v1/platform/fs/text": {
-    query: { cwd: string; path: string; force?: string }
-    response: FileTextResponse
-  }
-  "GET /api/v1/platform/fs/raw": {
     query: { cwd: string; path: string }
-    stream: true
+    response: FileTextResponse
   }
   "GET /api/v1/platform/fs/list": {
     query: { cwd: string; path: string }
     response: DirectoryListResponse
   }
-  "POST /api/v1/platform/fs/create": {
-    body: FileCreateRequest
-    response: { ok: true }
-  }
   "GET /api/v1/platform/fs/search": {
     query: { cwd: string; q: string }
     response: ContentSearchResponse
   }
-  "GET /api/v1/platform/fs/preview-token": {
-    query: { cwd: string }
-    response: { token: string }
-  }
   "GET /api/v1/platform/providers": { response: ProviderListResponse }
   "POST /api/v1/platform/providers/refresh": { response: ProviderListResponse }
-  "GET /api/v1/platform/models": {
-    response: { models: ModelMetadata[]; defaultModel: DefaultModelView | null }
-  }
   "PUT /api/v1/platform/providers/default-model": {
     body: DefaultModelPatch
     response: { defaultModel: DefaultModelView | null }
@@ -312,22 +279,6 @@ export interface PlatformHttpRoutes {
     response: { ok: true }
   }
   "GET /api/v1/platform/skill-settings": { query: { scope: string }; response: SkillScopeView }
-  "GET /api/v1/platform/skill-settings/file": {
-    query: { scope: string; path: string }
-    response: SkillFileView
-  }
-  "GET /api/v1/platform/skill-settings/asset": {
-    query: { scope: string; path: string; file: string }
-    response: FileTextResponse
-  }
-  "PUT /api/v1/platform/skill-settings/file": {
-    body: { scope: string; path: string; raw: string }
-    response: { ok: true } | { ok: false; error: string }
-  }
-  "POST /api/v1/platform/skill-settings": {
-    body: { scope: string; name: string; description: string }
-    response: { filePath: string } | { error: string }
-  }
   "PATCH /api/v1/platform/skill-settings/config": {
     body: { scope: string; enableSkillCommands?: boolean; customDirs?: string[] }
     response: { ok: true }
@@ -336,33 +287,9 @@ export interface PlatformHttpRoutes {
     body: { scope: string; filePath: string; enabled: boolean }
     response: { ok: true }
   }
-  "DELETE /api/v1/platform/skill-settings": {
-    body: { scope: string; path: string }
-    response: { ok: true }
-  }
   "GET /api/v1/platform/prompt-settings": { query: { scope: string }; response: PromptScopeView }
-  "GET /api/v1/platform/prompt-settings/file": {
-    query: { scope: string; path: string }
-    response: PromptFileView
-  }
-  "PUT /api/v1/platform/prompt-settings/file": {
-    body: { scope: string; path: string; raw: string }
-    response: { ok: true } | { ok: false; error: string }
-  }
-  "POST /api/v1/platform/prompt-settings": {
-    body: { scope: string; name: string; description: string; argumentHint?: string }
-    response: { filePath: string } | { error: string }
-  }
-  "PATCH /api/v1/platform/prompt-settings/config": {
-    body: { scope: string; customDirs?: string[] }
-    response: { ok: true }
-  }
   "PATCH /api/v1/platform/prompt-settings/enabled": {
     body: { scope: string; filePath: string; enabled: boolean }
-    response: { ok: true }
-  }
-  "DELETE /api/v1/platform/prompt-settings": {
-    body: { scope: string; path: string }
     response: { ok: true }
   }
   "GET /api/v1/platform/pi-settings": {
