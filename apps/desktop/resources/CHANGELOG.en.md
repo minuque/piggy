@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.2
+
+### Improved
+
+- When a session is held by the TUI, the notice bar now matches the extension update notice, with a warning icon on the left and Take over session on its button
+- The version and platform badges on the About page move below the Piggy name as a subtitle; the extensions page drops its Open folder button, and Pi core settings drops its Open file button while keeping the config path
+
 ## 0.4.1
 
 ### Added
