@@ -74,6 +74,7 @@ func (w *Workbench) sidebarActions() sidebar.Actions {
 		OpenChild:           w.openSessionChild,
 		CloseChild:          w.closeSessionChild,
 		ShowChat:            func() { w.activatePanelView(panelChat) },
+		DropSession:         w.dropSessionReference,
 	}
 }
 

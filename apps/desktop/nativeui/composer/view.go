@@ -13,8 +13,13 @@ import (
 )
 
 type Actions struct {
-	HasPickFiles bool
-	PickFiles    func()
+	HasPickFiles   bool
+	PickFiles      func()
+	SessionDragged func() bool
+}
+
+func (act Actions) sessionDragged() bool {
+	return act.SessionDragged != nil && act.SessionDragged()
 }
 
 func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
@@ -45,7 +50,7 @@ func viewSingleLinePill(ts *theme.ThemeState, st *State, hub *session.Hub, act A
 		s.Align(s.Center),
 		s.BorderWidth(1),
 		s.BorderColor(func() s.Color {
-			if !st.DisabledSig.Get() && dragOver.Get() {
+			if !st.DisabledSig.Get() && (dragOver.Get() || act.sessionDragged()) {
 				return s.Palette.Accent
 			}
 			return s.Palette.Border
@@ -83,7 +88,7 @@ func viewMultilineCard(ts *theme.ThemeState, st *State, hub *session.Hub, act Ac
 		s.Background(theme.SurfaceCard),
 		s.BorderWidth(1),
 		s.BorderColor(func() s.Color {
-			if !st.DisabledSig.Get() && dragOver.Get() {
+			if !st.DisabledSig.Get() && (dragOver.Get() || act.sessionDragged()) {
 				return s.Palette.Accent
 			}
 			return s.Palette.Border

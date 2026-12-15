@@ -420,24 +420,6 @@ func ProjectFilterOptions(hub *session.Hub, workspaces []string) []string {
 	return opts
 }
 
-func SearchableSessions(hub *session.Hub, query string) []gateway.SessionMetadata {
-	q := strings.ToLower(strings.TrimSpace(query))
-	all := hub.AllSessions()
-	out := make([]gateway.SessionMetadata, 0, len(all))
-	for _, sess := range all {
-		if q != "" {
-			title := strings.ToLower(hub.SessionTitle(sess))
-			proj := strings.ToLower(session.ProjectName(sess.Cwd))
-			cwd := strings.ToLower(sess.Cwd)
-			if !strings.Contains(title, q) && !strings.Contains(proj, q) && !strings.Contains(cwd, q) {
-				continue
-			}
-		}
-		out = append(out, sess)
-	}
-	return out
-}
-
 func (s *State) OpenFromSearch(id string, hub *session.Hub) {
 	if _, isArchived := hub.Archives[id]; isArchived {
 		s.SettledExpanded.Set(true)

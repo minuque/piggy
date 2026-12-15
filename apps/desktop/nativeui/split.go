@@ -253,7 +253,8 @@ func (w *Workbench) viewMain() {
 	).Children(func() {
 		w.viewBanners()
 
-		ui.Box().Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0)).Children(func() {
+		w.chatArea = ui.Box().Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0))
+		w.chatArea.Children(func() {
 			dockHeightSig := ui.NewSignal(float32(0))
 			transcript.View(w.themeState, w.transcript, w.hub, dockHeightSig.Get)
 
@@ -286,8 +287,9 @@ func (w *Workbench) viewMain() {
 					board.ViewExtensionsOutdated(w.themeState, w.board, w.hub)
 					board.ViewExtensionStatus(w.themeState, w.board, w.hub)
 					composer.View(w.themeState, w.composer, w.hub, composer.Actions{
-						HasPickFiles: w.pickFiles != nil,
-						PickFiles:    w.pickAndStageFiles,
+						HasPickFiles:   w.pickFiles != nil,
+						PickFiles:      w.pickAndStageFiles,
+						SessionDragged: w.sidebar.SessionDragged,
 					})
 				})
 			})
@@ -299,4 +301,11 @@ func (w *Workbench) viewMain() {
 			})
 		})
 	})
+}
+
+func (w *Workbench) dropSessionReference(meta gateway.SessionMetadata, at ui.Point) {
+	if meta.ID == w.hub.ActiveSessionID || !w.chatArea.Valid() || !w.chatArea.Bounds().Contains(at) {
+		return
+	}
+	w.composer.AppendSessionReference(w.hub, meta.ID, w.hub.SessionTitle(meta))
 }

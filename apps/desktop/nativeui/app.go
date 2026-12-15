@@ -68,6 +68,7 @@ type Workbench struct {
 	sidebar    *sidebar.State
 	transcript *transcript.State
 	composer   *composer.State
+	chatArea   ui.Element
 	board      *board.State
 	settings   *settings.State
 	onboarding *onboarding.State

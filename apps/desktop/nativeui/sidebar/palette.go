@@ -76,7 +76,7 @@ func ViewCommandPalette(ts *theme.ThemeState, st *State, hub *session.Hub, act A
 }
 
 func sessionPaletteItems(st *State, hub *session.Hub, query string, detailSize func() float32) []theme.PaletteItem {
-	sessions := SearchableSessions(hub, query)
+	sessions := hub.SearchSessions(query)
 	now := time.Now()
 	out := make([]theme.PaletteItem, 0, len(sessions))
 	for _, sess := range sessions {

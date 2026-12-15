@@ -62,6 +62,9 @@ func viewMenuRow(ts *theme.ThemeState, it MenuItem) {
 	case "file", "directory":
 		theme.FileIcon(it.Name, it.Kind == "directory", 16)
 		ui.Text(it.Name).Style(s.FontSize(func() float32 { return ts.FontPx(13) }), s.FontWeight(500), s.SingleLine(true), s.NoShrink(true))
+	case "session":
+		theme.Glyph("sidebar", 16, s.Palette.Accent)
+		ui.Text(it.Name).Style(s.FontSize(func() float32 { return ts.FontPx(13) }), s.FontWeight(500), s.SingleLine(true), s.MinWidth(0))
 	default:
 		ui.Text("/"+it.Name).Style(s.FontSize(func() float32 { return ts.FontPx(13) }), s.FontWeight(600), s.SingleLine(true), s.NoShrink(true))
 	}
@@ -97,6 +100,22 @@ func applyMenuItem(ts *theme.ThemeState, st *State, hub *session.Hub, it MenuIte
 			e.ReplaceString(trig.StartRune, trig.EndRune, " ", richtext.Attributes{})
 			e.ReplaceString(trig.StartRune, trig.StartRune, ref, richtext.Attributes{Tag: "file"})
 			n := trig.StartRune + len([]rune(ref)) + 1
+			e.Select(n, n)
+		case "session":
+			label, href, ok := session.SessionContextLink(strings.TrimPrefix(it.Key, "session:"), it.Name)
+			if !ok {
+				return
+			}
+			if st.RichText.Peek() {
+				e.ReplaceString(trig.StartRune, trig.EndRune, " ", richtext.Attributes{})
+				e.ReplaceString(trig.StartRune, trig.StartRune, label, richtext.Attributes{Link: href})
+				n := trig.StartRune + len([]rune(label)) + 1
+				e.Select(n, n)
+				return
+			}
+			token := "[" + label + "](" + href + ") "
+			e.ReplaceString(trig.StartRune, trig.EndRune, token, richtext.Attributes{})
+			n := trig.StartRune + len([]rune(token))
 			e.Select(n, n)
 		default:
 			cmd := "/" + it.Name + " "

@@ -2,6 +2,7 @@ package sidebar
 
 import (
 	"slices"
+	"time"
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -160,6 +161,38 @@ func (s *State) noteRowDrag(key string, on bool) {
 		return
 	}
 	s.DragKey.Set("")
+}
+
+type rowSwitch struct {
+	key  string
+	from string
+	at   time.Time
+}
+
+const switchDragWindow = time.Second
+
+func (s *State) noteSwitch(key, from string) {
+	s.switched = rowSwitch{key: key, from: from, at: time.Now()}
+}
+
+func (s *State) undoSwitchForDrag(hub *session.Hub, key string) {
+	sw := s.switched
+	s.switched = rowSwitch{}
+	if sw.key != key || sw.from == "" || sw.from == key || time.Since(sw.at) > switchDragWindow || hub.ActiveSessionID != key {
+		return
+	}
+	hub.SelectSession(sw.from)
+	s.SyncSelection(hub)
+}
+
+func (s *State) SessionDragged() bool {
+	key := s.DragKey.Get()
+	if key == "" {
+		return false
+	}
+	rows := s.RowsSig.Peek()
+	i := slices.IndexFunc(rows, func(r RowItem) bool { return r.Key() == key })
+	return i >= 0 && isDraggableSession(rows[i])
 }
 
 func (s *State) dropOnPinSlot(hub *session.Hub) {

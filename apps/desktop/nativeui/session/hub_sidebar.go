@@ -104,6 +104,24 @@ func (h *Hub) AllSessions() []gateway.SessionMetadata {
 	return out
 }
 
+func (h *Hub) SearchSessions(query string) []gateway.SessionMetadata {
+	q := strings.ToLower(strings.TrimSpace(query))
+	all := h.AllSessions()
+	out := make([]gateway.SessionMetadata, 0, len(all))
+	for _, sess := range all {
+		if q != "" {
+			title := strings.ToLower(h.SessionTitle(sess))
+			proj := strings.ToLower(ProjectName(sess.Cwd))
+			cwd := strings.ToLower(sess.Cwd)
+			if !strings.Contains(title, q) && !strings.Contains(proj, q) && !strings.Contains(cwd, q) {
+				continue
+			}
+		}
+		out = append(out, sess)
+	}
+	return out
+}
+
 func (h *Hub) SessionByID(id string) (gateway.SessionMetadata, bool) {
 	if d, ok := h.Drafts[id]; ok {
 		return d, true

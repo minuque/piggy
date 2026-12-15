@@ -176,11 +176,24 @@ func (s *State) appendDraftToken(hub *session.Hub, token string) {
 		}
 		next = cur + sep + token + " "
 	}
-	if hub != nil {
-		hub.Draft = next
-	}
 	s.Reset(next)
+	plain := s.PlainDraft()
+	end := len([]rune(plain))
+	s.Doc.Edit(func(e *richtext.Edit) {
+		if !strings.HasSuffix(plain, " ") {
+			e.ReplaceString(end, end, " ", richtext.Attributes{})
+			end++
+		}
+		e.Select(end, end)
+	})
+	s.Doc.SetTypingAttributes(richtext.Attributes{})
+	if hub != nil {
+		hub.Draft = s.Draft()
+	}
 	s.RefocusInput = true
+	if s.Input.Valid() {
+		s.Input.Focus()
+	}
 }
 
 func (s *State) AppendReference(hub *session.Hub, relPath string) {
@@ -189,6 +202,12 @@ func (s *State) AppendReference(hub *session.Hub, relPath string) {
 		return
 	}
 	s.appendDraftToken(hub, ref)
+}
+
+func (s *State) AppendSessionReference(hub *session.Hub, sessionID, title string) {
+	if label, href, ok := session.SessionContextLink(sessionID, title); ok {
+		s.appendDraftToken(hub, "["+label+"]("+href+")")
+	}
 }
 
 func (s *State) AppendTerminalReference(hub *session.Hub, sessionID, terminalID, title, text string) {
@@ -406,14 +425,18 @@ func (s *State) UpdateTrigger(hub *session.Hub, plain string, cursor int) {
 	}
 	cwd := hub.ActiveCwd()
 	key := cwd + "\x00" + trig.Query
-	if key == s.LastMentionQuery || cwd == "" || hub.Client == nil {
+	if key == s.LastMentionQuery {
 		return
-	}
-	if prev == nil || prev.Kind != "file" {
-		s.setMenuItems(nil)
 	}
 	s.LastMentionQuery = key
 	query := trig.Query
+	searchable := cwd != "" && hub.Client != nil
+	if prev == nil || prev.Kind != "file" || !searchable {
+		s.setMenuItems(sessionMenuItems(hub, query))
+	}
+	if !searchable {
+		return
+	}
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 4*time.Second)
 		defer cancel()
@@ -426,9 +449,25 @@ func (s *State) UpdateTrigger(hub *session.Hub, plain string, cursor int) {
 				return
 			}
 			s.MentionResults.Set(entries)
-			s.setMenuItems(fileMenuItems(entries))
+			s.setMenuItems(append(sessionMenuItems(hub, query), fileMenuItems(entries)...))
 		})
 	}()
+}
+
+const mentionSessionLimit = 5
+
+func sessionMenuItems(hub *session.Hub, query string) []MenuItem {
+	var out []MenuItem
+	for _, m := range hub.SearchSessions(query) {
+		if m.ID == hub.ActiveSessionID || session.IsDraftSessionID(m.ID) || hub.IsSubagent(m.ID) {
+			continue
+		}
+		out = append(out, MenuItem{Key: "session:" + m.ID, Kind: "session", Name: hub.SessionTitle(m), Detail: session.ProjectName(m.Cwd)})
+		if len(out) == mentionSessionLimit {
+			break
+		}
+	}
+	return out
 }
 
 func fileMenuItems(entries []gateway.FileSearchEntry) []MenuItem {

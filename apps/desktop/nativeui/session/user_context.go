@@ -401,6 +401,14 @@ func contextRefToPart(ref contextRef) UserPart {
 	}
 }
 
+func SessionContextLink(sessionID, title string) (label, href string, ok bool) {
+	sid := strings.TrimSpace(sessionID)
+	if !reContextID.MatchString(sid) {
+		return "", "", false
+	}
+	return sanitizeContextLabel(title, "session"), contextHrefPrefix + "session/" + sid, true
+}
+
 func FormatTerminalContextRef(sessionID, terminalID, title, text string) string {
 	sid := strings.TrimSpace(sessionID)
 	tid := strings.TrimSpace(terminalID)

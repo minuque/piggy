@@ -6,6 +6,7 @@ import (
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
@@ -24,6 +25,7 @@ type Actions struct {
 	OpenChild           func(sessionID, kind, id string)
 	CloseChild          func(sessionID, kind, id string)
 	ShowChat            func()
+	DropSession         func(meta gateway.SessionMetadata, at ui.Point)
 }
 
 func projectIconSpec(hub *session.Hub, cwd string) theme.ProjectIconSpec {
@@ -157,7 +159,17 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 						key := row.Key()
 						var zone uint8
 						el := lr.Element()
-						el.OnDragging(func(on bool) { st.noteRowDrag(key, on) }).
+						el.OnDragging(func(on bool) {
+							st.noteRowDrag(key, on)
+							if on && isDraggableSession(row) {
+								st.undoSwitchForDrag(hub, row.Session.ID)
+							}
+						}).
+							OnDragMissed(func(at ui.Point) {
+								if isDraggableSession(row) && act.DropSession != nil {
+									act.DropSession(row.Session, at)
+								}
+							}).
 							DrawOver(func(p *ui.Painter, r ui.Rect) { drawDropZone(p, r, zone) })
 						ui.Watch(func() uint8 { return zones.Get()[key] }, func(z, _ uint8) {
 							zone = z
@@ -214,6 +226,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 								return
 							}
 							if id != "" && !strings.HasPrefix(id, "hdr:") && !strings.HasPrefix(id, "more:") {
+								st.noteSwitch(id, hub.ActiveSessionID)
 								hub.SelectSession(id)
 								if act.ShowChat != nil {
 									act.ShowChat()
