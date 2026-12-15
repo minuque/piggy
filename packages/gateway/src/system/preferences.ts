@@ -61,7 +61,7 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   codeSize: 13,
   contrast: 100,
   locale: "zh-CN",
-  chatMaxWidth: 768,
+  chatMaxWidth: 832,
   notify: true,
   notifyComplete: true,
   notifyInput: true,

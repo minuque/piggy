@@ -439,6 +439,7 @@ func emptySession() *labSession {
 func labPrefs() gateway.UserPreferences {
 	return gateway.UserPreferences{
 		Theme:          "system",
+		ChatMaxWidth:   832,
 		Notify:         true,
 		NotifyComplete: true,
 		NotifyInput:    true,

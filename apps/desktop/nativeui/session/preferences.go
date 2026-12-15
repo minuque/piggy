@@ -20,7 +20,7 @@ func DefaultPreferences() gateway.UserPreferences {
 		MarkdownLineHeight:  1.5,
 		CodeSize:            13,
 		Locale:              "zh-CN",
-		ChatMaxWidth:        768,
+		ChatMaxWidth:        832,
 		Notify:              true,
 		NotifyComplete:      true,
 		NotifyInput:         true,

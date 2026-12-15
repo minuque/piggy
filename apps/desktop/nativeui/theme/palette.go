@@ -89,7 +89,7 @@ func NewThemeState() *ThemeState {
 		MarkdownLineHeight: ui.NewSignal(float32(1.5)),
 		CodeFont:           ui.NewSignal(""),
 		CodeSize:           ui.NewSignal(float32(13)),
-		ChatMaxWidth:       ui.NewSignal(float32(768)),
+		ChatMaxWidth:       ui.NewSignal(float32(832)),
 	}
 }
 
