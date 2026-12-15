@@ -757,6 +757,7 @@
     }
   },
   "skillsEmpty": "No skills available",
+  "skillManualOnly": "Manual only",
   "promptsCount": "Prompts ({count})",
   "@promptsCount": {
     "placeholders": {

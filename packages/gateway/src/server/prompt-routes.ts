@@ -1,5 +1,10 @@
 import type { AgentConfigScope } from "@piggy/protocol"
-import { isKnownPromptPath, listPrompts, setPromptEnabled } from "../pi/prompts-config.js"
+import {
+  isKnownPromptPath,
+  listPrompts,
+  readPromptFile,
+  setPromptEnabled,
+} from "../pi/prompts-config.js"
 import type { PiHostService } from "../pi/service.js"
 import { HttpError, type HttpDeps, type HttpRouteTable } from "./router.js"
 
@@ -26,6 +31,11 @@ export function createPromptRoutes({ scopeOf, changed }: PromptRouteHelpers) {
   return {
     "GET /api/v1/platform/prompt-settings": async ({ url, deps }) =>
       listPrompts(deps.hostService.agentDir, await scopeOf(url.searchParams.get("scope"), deps)),
+
+    "GET /api/v1/platform/prompt-settings/file": async ({ url, deps }) => {
+      const scope = await scopeOf(url.searchParams.get("scope"), deps)
+      return readPromptFile(await knownPrompt(deps, scope, text(url.searchParams.get("path"))))
+    },
 
     "PATCH /api/v1/platform/prompt-settings/enabled": async (ctx) => {
       const payload = await ctx.json()

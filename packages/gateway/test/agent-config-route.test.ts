@@ -201,6 +201,73 @@ describe("Skills 路由", () => {
     return file
   }
 
+  it("读取已知 Skill，未知路径 403", async () => {
+    const file = await skill("alpha")
+    const ok = await call(
+      "GET",
+      scoped("/api/v1/platform/skill-settings/file", "global", { path: file }),
+    )
+    const bad = await call(
+      "GET",
+      scoped("/api/v1/platform/skill-settings/file", "global", {
+        path: join(agentDir, "auth.json"),
+      }),
+    )
+
+    expect((await ok.json()).raw).toContain("name: alpha")
+    expect(bad.status).toBe(403)
+  })
+
+  it("读取 Skill 附属文件时校验归属、路径边界与存在性", async () => {
+    const file = await skill("alpha")
+
+    await mkdir(join(dirname(file), "scripts"), { recursive: true })
+    await writeFile(join(dirname(file), "scripts", "check.sh"), "echo ok\n")
+    await writeFile(join(agentDir, "secret.txt"), "secret")
+
+    const ok = await call(
+      "GET",
+      scoped("/api/v1/platform/skill-settings/asset", "global", {
+        path: file,
+        file: "scripts/check.sh",
+      }),
+    )
+
+    expect(ok.status).toBe(200)
+    expect(await ok.json()).toEqual({
+      content: "echo ok\n",
+      size: 8,
+      binary: false,
+      tooLarge: false,
+    })
+
+    const traversal = await call(
+      "GET",
+      scoped("/api/v1/platform/skill-settings/asset", "global", {
+        path: file,
+        file: "../secret.txt",
+      }),
+    )
+    const missing = await call(
+      "GET",
+      scoped("/api/v1/platform/skill-settings/asset", "global", {
+        path: file,
+        file: "scripts/missing.sh",
+      }),
+    )
+    const unknownSkill = await call(
+      "GET",
+      scoped("/api/v1/platform/skill-settings/asset", "global", {
+        path: join(agentDir, "unknown", "SKILL.md"),
+        file: "scripts/check.sh",
+      }),
+    )
+
+    expect(traversal.status).toBe(403)
+    expect(missing.status).toBe(404)
+    expect(unknownSkill.status).toBe(403)
+  })
+
   it("停用后仍在且 enabled 为 false，未知路径 403", async () => {
     const filePath = await skill("fresh")
 
@@ -420,10 +487,20 @@ describe("项目指令文件路由", () => {
 })
 
 describe("Prompts 路由", () => {
-  it("未知工作区 403", async () => {
+  it("校验未知工作区与未知路径为 403", async () => {
     const other = join(temp, "other")
 
     expect((await call("GET", scoped("/api/v1/platform/prompt-settings", other))).status).toBe(403)
+    expect(
+      (
+        await call(
+          "GET",
+          scoped("/api/v1/platform/prompt-settings/file", "global", {
+            path: join(agentDir, "auth.json"),
+          }),
+        )
+      ).status,
+    ).toBe(403)
   })
 
   it("启停单个模板后列表更新，且不覆盖默认模型", async () => {
@@ -437,6 +514,14 @@ describe("Prompts 路由", () => {
 
     await mkdir(dirname(filePath), { recursive: true })
     await writeFile(filePath, `---\ndescription: 代码审查\nargument-hint: "<file>"\n---\n\nbody\n`)
+
+    const read = await call(
+      "GET",
+      scoped("/api/v1/platform/prompt-settings/file", "global", { path: filePath }),
+    )
+
+    expect(read.status).toBe(200)
+    expect((await read.json()).raw).toContain("代码审查")
 
     await call("PATCH", "/api/v1/platform/prompt-settings/enabled", {
       scope: "global",

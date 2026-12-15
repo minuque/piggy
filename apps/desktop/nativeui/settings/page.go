@@ -278,6 +278,28 @@ func viewPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 							}
 						}
 					}
+					if tab == tabSkills && st.SkillsUI != nil {
+						if sel := st.SkillsUI.SelectedPath.Get(); sel != "" {
+							st.DataRev.Get()
+							if item, _, ok := findSkillItem(st.Skills, sel); ok {
+								viewDetailTitle(ts, locales.SettingsTabSkills(), "skill-back", item.Name, func() {
+									st.SkillsUI.resetDetail()
+								})
+								return
+							}
+						}
+					}
+					if tab == tabPrompts && st.PromptsUI != nil {
+						if sel := st.PromptsUI.SelectedPath.Get(); sel != "" {
+							st.DataRev.Get()
+							if item, _, ok := findPromptItem(st.Prompts, sel); ok {
+								viewDetailTitle(ts, locales.SettingsTabPrompts(), "prompt-back", "/"+item.Name, func() {
+									st.PromptsUI.resetDetail()
+								})
+								return
+							}
+						}
+					}
 					ui.Row().Style(s.Gap(4), s.Align(s.Center), s.MinWidth(0)).Children(func() {
 						ui.Text(title).Style(s.FontSize(func() float32 { return ts.FontPx(16) }), s.FontWeight(600), s.NoShrink(true))
 						if tab == tabModels {
@@ -296,6 +318,12 @@ func viewPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 				})
 				ui.Show(func() bool { return st.Tab.Get() == tabExtensions }, func() {
 					viewExtensionsTopActions(st, hub, act)
+				})
+				ui.Show(func() bool { return st.Tab.Get() == tabSkills }, func() {
+					viewSkillsTopActions(ts, st, hub, act)
+				})
+				ui.Show(func() bool { return st.Tab.Get() == tabPrompts }, func() {
+					viewPromptsTopActions(ts, st, hub, act)
 				})
 				ui.Toolbar(func() {
 					ui.Show(func() bool { return st.Tab.Get() != tabAbout }, func() {
@@ -347,6 +375,26 @@ func viewPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 					})
 					return
 				}
+				if tab == tabSkills {
+					ui.Column().Key("settings-skills-pane").Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(func() {
+						ui.Show(st.Loading, func() {
+							ui.Text(locales.SettingsLoading()).Style(s.FontSize(func() float32 { return ts.FontPx(13.5) }), s.TextColor(s.Palette.TextMuted), s.Padding(20, 28))
+						}, func() {
+							viewSkills(ts, st, hub, act)
+						})
+					})
+					return
+				}
+				if tab == tabPrompts {
+					ui.Column().Key("settings-prompts-pane").Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(func() {
+						ui.Show(st.Loading, func() {
+							ui.Text(locales.SettingsLoading()).Style(s.FontSize(func() float32 { return ts.FontPx(13.5) }), s.TextColor(s.Palette.TextMuted), s.Padding(20, 28))
+						}, func() {
+							viewPrompts(ts, st, hub, act)
+						})
+					})
+					return
+				}
 				ui.ScrollView().Key(fmt.Sprintf("settings-scroll:%d", tab)).Style(s.Grow(1), s.Width(s.Fill)).Children(func() {
 					ui.Column().Style(s.Width(s.Fill), s.Padding(20, 28, 32, 28), s.Gap(20)).Children(func() {
 						ui.Show(st.Loading, func() {
@@ -361,10 +409,6 @@ func viewPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 								viewKeybindings(st, hub, act)
 							case tabCore:
 								viewPi(ts, st, hub, act)
-							case tabSkills:
-								viewSkills(st, hub)
-							case tabPrompts:
-								viewPrompts(st, hub)
 							case tabProjects:
 								viewProjects(st, hub, act)
 							case tabNotifications:

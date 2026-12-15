@@ -16,6 +16,8 @@ import { extensionKey } from "../system/extension-allowlist.js"
 import {
   isKnownSkillPath,
   listSkills,
+  readSkillAsset,
+  readSkillFile,
   setSkillEnabled,
   updateSkillSettings,
 } from "../pi/skills-config.js"
@@ -314,6 +316,21 @@ const agentConfigRoutes = {
 
   "GET /api/v1/platform/skill-settings": async ({ url, deps }) =>
     listSkills(deps.hostService.agentDir, await scopeOf(url.searchParams.get("scope"), deps)),
+
+  "GET /api/v1/platform/skill-settings/file": async ({ url, deps }) => {
+    const scope = await scopeOf(url.searchParams.get("scope"), deps)
+    return readSkillFile(await knownSkill(deps, scope, text(url.searchParams.get("path"))))
+  },
+
+  "GET /api/v1/platform/skill-settings/asset": async ({ url, deps }) => {
+    const scope = await scopeOf(url.searchParams.get("scope"), deps)
+    const path = await knownSkill(deps, scope, text(url.searchParams.get("path")))
+    const result = await readSkillAsset(path, url.searchParams.get("file") ?? "")
+
+    if (result.status !== 200)
+      throw new HttpError(result.status, result.status === 403 ? "FORBIDDEN" : "NOT_FOUND")
+    return result.data
+  },
 
   "PATCH /api/v1/platform/skill-settings/config": async (ctx) => {
     const payload = await ctx.json()

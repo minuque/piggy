@@ -3,10 +3,12 @@ import type {
   McpExposure,
   McpProbeReport,
   McpScopeView,
+  PromptFileView,
   PromptScopeView,
   ProjectInstructionFile,
   ProjectInstructionId,
   ProjectInstructionsView,
+  SkillFileView,
   SkillScopeView,
   ExtensionDetailView,
   ExtensionScopeView,
@@ -279,6 +281,14 @@ export interface PlatformHttpRoutes {
     response: { ok: true }
   }
   "GET /api/v1/platform/skill-settings": { query: { scope: string }; response: SkillScopeView }
+  "GET /api/v1/platform/skill-settings/file": {
+    query: { scope: string; path: string }
+    response: SkillFileView
+  }
+  "GET /api/v1/platform/skill-settings/asset": {
+    query: { scope: string; path: string; file: string }
+    response: FileTextResponse
+  }
   "PATCH /api/v1/platform/skill-settings/config": {
     body: { scope: string; enableSkillCommands?: boolean; customDirs?: string[] }
     response: { ok: true }
@@ -288,6 +298,10 @@ export interface PlatformHttpRoutes {
     response: { ok: true }
   }
   "GET /api/v1/platform/prompt-settings": { query: { scope: string }; response: PromptScopeView }
+  "GET /api/v1/platform/prompt-settings/file": {
+    query: { scope: string; path: string }
+    response: PromptFileView
+  }
   "PATCH /api/v1/platform/prompt-settings/enabled": {
     body: { scope: string; filePath: string; enabled: boolean }
     response: { ok: true }

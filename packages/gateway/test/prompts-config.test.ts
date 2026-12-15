@@ -3,7 +3,12 @@ import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 
-import { isKnownPromptPath, listPrompts, setPromptEnabled } from "../src/pi/prompts-config.js"
+import {
+  isKnownPromptPath,
+  listPrompts,
+  readPromptFile,
+  setPromptEnabled,
+} from "../src/pi/prompts-config.js"
 
 let temp: string
 let home: string
@@ -86,6 +91,7 @@ describe("listPrompts", () => {
 
     expect(await isKnownPromptPath(agentDir, "global", file)).toBe(true)
     expect(await isKnownPromptPath(agentDir, "global", join(agentDir, "auth.json"))).toBe(false)
+    expect((await readPromptFile(file)).raw).toContain("about review")
   })
 })
 

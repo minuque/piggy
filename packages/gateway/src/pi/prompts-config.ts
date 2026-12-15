@@ -11,6 +11,7 @@ import {
 import type {
   AgentConfigScope,
   PromptDiagnosticView,
+  PromptFileView,
   PromptScopeView,
   PromptTemplateView,
 } from "@piggy/protocol"
@@ -249,4 +250,8 @@ export async function setPromptEnabled(
   else delete parsed.prompts
 
   await writeSettings(file, parsed, indent)
+}
+
+export async function readPromptFile(path: string): Promise<PromptFileView> {
+  return { raw: await readFile(path, "utf8") }
 }

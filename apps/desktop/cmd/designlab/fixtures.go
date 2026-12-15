@@ -524,11 +524,34 @@ func labSettings() map[string]any {
 		"/api/v1/platform/extensions":        extensionScopeFixture(),
 		"/api/v1/platform/extensions/detail": extensionDetailFixtures(),
 		"/api/v1/platform/skill-settings": gateway.SkillScopePayload{
-			Skills:              []gateway.SkillItem{{Name: "show-me", Description: "用图解释当前话题", FilePath: `C:\Users\lab\.pi\skills\show-me\SKILL.md`, Enabled: true}, {Name: "grill-me", Description: "追问计划", FilePath: `C:\Users\lab\.pi\skills\grill-me\SKILL.md`, Enabled: false}},
+			Skills: []gateway.SkillItem{
+				{Name: "show-me", Description: "用图解释当前话题", FilePath: `C:\Users\lab\.pi\skills\show-me\SKILL.md`, Enabled: true},
+				{Name: "grill-me", Description: "追问计划", FilePath: `C:\Users\lab\.pi\skills\grill-me\SKILL.md`, Enabled: false, DisableModelInvocation: true},
+			},
 			EnableSkillCommands: true,
 		},
+		"/api/v1/platform/skill-settings/file": map[string]gateway.SkillFilePayload{
+			`C:\Users\lab\.pi\skills\show-me\SKILL.md`: {
+				Raw: "---\nname: show-me\ndescription: 用图解释当前话题\n---\n\n# show-me\n\n把当前话题画成结构图、流程图或对比表。\n",
+				Files: []string{"scripts/render.sh"},
+			},
+			`C:\Users\lab\.pi\skills\grill-me\SKILL.md`: {
+				Raw: "---\nname: grill-me\ndescription: 追问计划\ndisable-model-invocation: true\n---\n\n# grill-me\n\n逐轮追问，直到方案的关键假设都被确认。\n",
+			},
+		},
+		"/api/v1/platform/skill-settings/asset": map[string]gateway.FileTextResponse{
+			`C:\Users\lab\.pi\skills\show-me\SKILL.md|scripts/render.sh`: {
+				Content: "#!/bin/sh\necho render\n",
+				Size:    int64(len("#!/bin/sh\necho render\n")),
+			},
+		},
 		"/api/v1/platform/prompt-settings": gateway.PromptScopePayload{
-			Prompts: []gateway.PromptTemplateItem{{Name: "review", Description: "审查当前改动", FilePath: `C:\Users\lab\.pi\prompts\review.md`, Enabled: true}},
+			Prompts: []gateway.PromptTemplateItem{{Name: "review", Description: "审查当前改动", ArgumentHint: "<file>", FilePath: `C:\Users\lab\.pi\prompts\review.md`, Enabled: true}},
+		},
+		"/api/v1/platform/prompt-settings/file": map[string]gateway.PromptFilePayload{
+			`C:\Users\lab\.pi\prompts\review.md`: {
+				Raw: "---\ndescription: 审查当前改动\nargument-hint: \"<file>\"\n---\n\n请审查 $ARGUMENTS 的改动，先列风险再给建议。\n",
+			},
 		},
 	}
 }

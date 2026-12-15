@@ -67,7 +67,9 @@ type State struct {
 	Extensions           gateway.ExtensionScopePayload
 	ExtensionsUI         *ExtensionsUIState
 	Skills               gateway.SkillScopePayload
+	SkillsUI             *SkillsUIState
 	Prompts              gateway.PromptScopePayload
+	PromptsUI            *PromptsUIState
 	ProjectInstructions  []gateway.ProjectInstructionFile
 	InstructionDrafts    map[string]*ui.Signal[string]
 }
@@ -101,6 +103,8 @@ func NewState(prefs gateway.UserPreferences) *State {
 		McpProbes:            make(map[string]gateway.McpProbeItem),
 		McpUI:                newMcpUIState(),
 		ExtensionsUI:         newExtensionsUIState(),
+		SkillsUI:             newSkillsUIState(),
+		PromptsUI:            newPromptsUIState(),
 		InstructionDrafts: map[string]*ui.Signal[string]{
 			"agents":        ui.NewSignal(""),
 			"append-system": ui.NewSignal(""),
@@ -183,7 +187,15 @@ func (s *State) OpenPage(hub *session.Hub) {
 	if s.ExtensionsUI == nil {
 		s.ExtensionsUI = newExtensionsUIState()
 	}
+	if s.SkillsUI == nil {
+		s.SkillsUI = newSkillsUIState()
+	}
+	if s.PromptsUI == nil {
+		s.PromptsUI = newPromptsUIState()
+	}
 	s.ExtensionsUI.resetDetail()
+	s.SkillsUI.resetDetail()
+	s.PromptsUI.resetDetail()
 	resetMcpLogin(s, hub)
 	tab := s.Tab.Peek()
 	if tab == tabProjects {
@@ -210,7 +222,15 @@ func (s *State) OpenProjectPage(hub *session.Hub, cwd string) {
 	if s.ExtensionsUI == nil {
 		s.ExtensionsUI = newExtensionsUIState()
 	}
+	if s.SkillsUI == nil {
+		s.SkillsUI = newSkillsUIState()
+	}
+	if s.PromptsUI == nil {
+		s.PromptsUI = newPromptsUIState()
+	}
 	s.ExtensionsUI.resetDetail()
+	s.SkillsUI.resetDetail()
+	s.PromptsUI.resetDetail()
 	resetMcpLogin(s, hub)
 	s.LoadTab(hub, tabProjects)
 }
@@ -264,6 +284,12 @@ func (s *State) loadTab(hub *session.Hub, tab int, quiet bool) {
 	}
 	if s.ExtensionsUI != nil && (!quiet || tab != tabExtensions) {
 		s.ExtensionsUI.resetDetail()
+	}
+	if s.SkillsUI != nil && (!quiet || tab != tabSkills) {
+		s.SkillsUI.resetDetail()
+	}
+	if s.PromptsUI != nil && (!quiet || tab != tabPrompts) {
+		s.PromptsUI.resetDetail()
 	}
 	if tab == tabAppearance {
 		theme.EnsureSystemFontsLoaded(func() {

@@ -702,12 +702,28 @@ func (c *labClient) DoJSON(_ context.Context, method, path string, body any, out
 	if method != http.MethodGet || out == nil {
 		return nil
 	}
-	if details, ok := c.world.settings[route].(map[string]gateway.ExtensionDetailPayload); ok {
-		u, err := url.Parse(path)
-		if err != nil {
-			return err
+	u, parseErr := url.Parse(path)
+	switch data := c.world.settings[route].(type) {
+	case map[string]gateway.ExtensionDetailPayload:
+		if parseErr != nil {
+			return parseErr
 		}
-		return roundTrip(details[u.Query().Get("path")], out)
+		return roundTrip(data[u.Query().Get("path")], out)
+	case map[string]gateway.SkillFilePayload:
+		if parseErr != nil {
+			return parseErr
+		}
+		return roundTrip(data[u.Query().Get("path")], out)
+	case map[string]gateway.PromptFilePayload:
+		if parseErr != nil {
+			return parseErr
+		}
+		return roundTrip(data[u.Query().Get("path")], out)
+	case map[string]gateway.FileTextResponse:
+		if parseErr != nil {
+			return parseErr
+		}
+		return roundTrip(data[u.Query().Get("path")+"|"+u.Query().Get("file")], out)
 	}
 	if v, ok := c.world.settings[route]; ok {
 		return roundTrip(v, out)

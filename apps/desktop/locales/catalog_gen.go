@@ -6118,6 +6118,18 @@ func (msgs Messages) SkillsEmpty() string {
 	return Catalog.Format(msgs.locale, "skillsEmpty", nil)
 }
 
+// SkillManualOnly says "Manual only"
+// in the language the app shows.
+func SkillManualOnly() string {
+	return i18n.Say(func(l string) string { return In(l).SkillManualOnly() })
+}
+
+// SkillManualOnly says "Manual only"
+// in the language of msgs.
+func (msgs Messages) SkillManualOnly() string {
+	return Catalog.Format(msgs.locale, "skillManualOnly", nil)
+}
+
 // PromptsCount says "Prompts ({count})"
 // in the language the app shows.
 func PromptsCount(count int) string {

@@ -507,6 +507,7 @@
   "skillSlashCommandsDesc": "允许在输入卡用 /skill:<name> 触发技能",
   "skillsCount": "技能 ({count})",
   "skillsEmpty": "没有可用的技能",
+  "skillManualOnly": "仅手动调用",
   "promptsCount": "提示词 ({count})",
   "promptsEmpty": "没有可用的提示词",
   "fontSystemDefault": "系统默认",

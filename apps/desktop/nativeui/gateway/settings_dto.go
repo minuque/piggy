@@ -239,10 +239,16 @@ type ExtensionConfigPatchPayload struct {
 }
 
 type SkillItem struct {
-	Name        string `json:"name"`
-	Description string `json:"description"`
-	FilePath    string `json:"filePath"`
-	Enabled     bool   `json:"enabled"`
+	Name                   string `json:"name"`
+	Description            string `json:"description"`
+	FilePath               string `json:"filePath"`
+	Enabled                bool   `json:"enabled"`
+	DisableModelInvocation bool   `json:"disableModelInvocation"`
+}
+
+type SkillFilePayload struct {
+	Raw   string   `json:"raw"`
+	Files []string `json:"files"`
 }
 
 type DiagnosticItem struct {
@@ -260,10 +266,15 @@ type SkillScopePayload struct {
 }
 
 type PromptTemplateItem struct {
-	Name        string `json:"name"`
-	Description string `json:"description"`
-	FilePath    string `json:"filePath"`
-	Enabled     bool   `json:"enabled"`
+	Name         string `json:"name"`
+	Description  string `json:"description"`
+	ArgumentHint string `json:"argumentHint,omitempty"`
+	FilePath     string `json:"filePath"`
+	Enabled      bool   `json:"enabled"`
+}
+
+type PromptFilePayload struct {
+	Raw string `json:"raw"`
 }
 
 type PromptScopePayload struct {

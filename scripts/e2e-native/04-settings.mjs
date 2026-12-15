@@ -1,11 +1,24 @@
 import assert from "node:assert/strict"
-import { readFile } from "node:fs/promises"
+import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 
 import { createSandbox, launchNativeWindow, sleep, startFauxGateway } from "./harness.mjs"
 
 export async function runSettingsScenario(binPath) {
   const sandbox = await createSandbox("settings")
+  const skillPath = join(sandbox.agentDir, "skills", "show-me", "SKILL.md")
+  const promptPath = join(sandbox.agentDir, "prompts", "review.md")
+  await mkdir(join(sandbox.agentDir, "skills", "show-me", "scripts"), { recursive: true })
+  await writeFile(
+    skillPath,
+    "---\nname: show-me\ndescription: 用图解释当前话题\n---\n\n# show-me\n\n把当前话题画成结构图。\n",
+  )
+  await writeFile(join(sandbox.agentDir, "skills", "show-me", "scripts", "run.sh"), "echo ok\n")
+  await mkdir(join(sandbox.agentDir, "prompts"), { recursive: true })
+  await writeFile(
+    promptPath,
+    '---\ndescription: 审查当前改动\nargument-hint: "<file>"\n---\n\n请审查 $ARGUMENTS。\n',
+  )
   const gw = await startFauxGateway(sandbox)
   try {
     await launchNativeWindow(
@@ -112,7 +125,20 @@ export async function runSettingsScenario(binPath) {
           "skill-cmds switch should reflect saved value after reload",
         )
 
+        await app.waitForKey("sk-head:" + skillPath)
+        await app.pressKey("sk-head:" + skillPath)
+        await app.waitForKey("sk-file:" + skillPath + ":scripts/run.sh")
+        await app.waitForText("用图解释当前话题")
+        await app.pressKey("skill-back")
+        await app.waitForText("启用技能斜杠命令")
+
         await app.pressKey("stab:prompts")
+        await app.waitForText(/^提示词 \(\d+\)$/)
+        await app.waitForKey("pr-head:" + promptPath)
+        await app.pressKey("pr-head:" + promptPath)
+        await app.waitForKey("prompt-file:" + promptPath + ":md-toggle")
+        await app.waitForText("审查当前改动")
+        await app.pressKey("prompt-back")
         await app.waitForText(/^提示词 \(\d+\)$/)
 
         await app.pressKey("stab:projects")

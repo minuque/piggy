@@ -1,0 +1,190 @@
+package settings
+
+import (
+	"path/filepath"
+	"strings"
+
+	s "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/session"
+	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
+)
+
+func viewPrompts(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
+	pui := st.PromptsUI
+	ui.Dynamic(func() {
+		st.DataRev.Get()
+		if sel := pui.SelectedPath.Get(); sel != "" {
+			if item, _, ok := findPromptItem(st.Prompts, sel); ok {
+				viewPromptDetail(ts, st, hub, act, item)
+				return
+			}
+		}
+		viewPromptsList(ts, st, hub)
+	})
+}
+
+func viewPromptsTopActions(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
+	pui := st.PromptsUI
+	ui.Dynamic(func() {
+		st.DataRev.Get()
+		sel := pui.SelectedPath.Get()
+		if sel == "" {
+			return
+		}
+		item, own, ok := findPromptItem(st.Prompts, sel)
+		if !ok {
+			return
+		}
+		ui.Row().Style(s.Gap(8), s.Align(s.Center), s.NoShrink(true)).Children(func() {
+			if act.OpenPath != nil {
+				target := filepath.Dir(item.FilePath)
+				theme.SecondaryButton(locales.ExtOpenLocation()).Key("prompt-open-loc:" + item.FilePath).OnClick(func() {
+					act.OpenPath(target)
+				})
+			}
+			if own {
+				en := ui.NewSignal(item.Enabled)
+				ui.Switch(en, "").
+					Key("prompt-detail-en:" + item.FilePath).
+					Label("/" + item.Name).
+					OnChange(func() {
+						patchScoped(st, hub, tabPrompts, "/api/v1/platform/prompt-settings/enabled", map[string]any{
+							"scope":    st.Scope(hub),
+							"filePath": item.FilePath,
+							"enabled":  en.Peek(),
+						})
+					})
+			}
+		})
+	})
+}
+
+func viewPromptsList(ts *theme.ThemeState, st *State, hub *session.Hub) {
+	ui.ScrollView().Key("prompts-list-scroll").Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(func() {
+		ui.Column().Style(s.Width(s.Fill), s.Padding(18, 28, 28, 28), s.Gap(18)).Children(func() {
+			viewDiagnosticsGroup(st.Prompts.Diagnostics)
+
+			prompts := make([]func(), 0, len(st.Prompts.Prompts))
+			for _, prompt := range st.Prompts.Prompts {
+				item := prompt
+				prompts = append(prompts, func() {
+					viewPromptRow(ts, st, hub, item, true)
+				})
+			}
+			group(locales.PromptsCount(len(st.Prompts.Prompts)), nil, prompts, locales.PromptsEmpty())
+
+			if len(st.Prompts.Inherited) > 0 {
+				inh := make([]func(), 0, len(st.Prompts.Inherited))
+				for _, prompt := range st.Prompts.Inherited {
+					item := prompt
+					inh = append(inh, func() {
+						viewPromptRow(ts, st, hub, item, false)
+					})
+				}
+				group(locales.PromptsInheritedCount(len(st.Prompts.Inherited)), func() {
+					theme.SecondaryButton(locales.ExtManageGlobal()).Key("pr-go-global").OnClick(func() {
+						st.SelectScope(hub, "")
+					})
+				}, inh, "")
+			}
+		})
+	})
+}
+
+func viewPromptRow(ts *theme.ThemeState, st *State, hub *session.Hub, item gateway.PromptTemplateItem, own bool) {
+	ui.Row().Key("pr:"+item.FilePath).Style(
+		s.Width(s.Fill),
+		s.Padding(12, 18),
+		s.Gap(12),
+		s.Align(s.Center),
+		s.Hover(s.Background(theme.HoverBg)),
+	).Children(func() {
+		head := ui.Row().Key("pr-head:"+item.FilePath).Label("/" + item.Name).Role(ui.RoleListItem).Focusable().Style(
+			s.Grow(1),
+			s.MinWidth(0),
+			s.Gap(12),
+			s.Align(s.Center),
+			s.Cursor(s.CursorPointer),
+		).OnClick(func() {
+			openPromptDetail(st, hub, item)
+		})
+		head.Children(func() {
+			extIconBox("file-code", 30, 15, 8)
+			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(3)).Children(func() {
+				ui.Row().Style(s.Gap(6), s.Align(s.Center), s.Wrap(true)).Children(func() {
+					ui.Text("/" + item.Name).Style(s.FontSize(13.5), s.FontWeight(500), s.MaxLines(1))
+					if strings.TrimSpace(item.ArgumentHint) != "" {
+						extChip(item.ArgumentHint, s.Palette.TextMuted, s.Palette.SurfaceHover, true, ts)
+					}
+				})
+				if strings.TrimSpace(item.Description) != "" {
+					ui.Text(item.Description).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.MaxLines(2))
+				}
+			})
+		})
+		if own {
+			en := ui.NewSignal(item.Enabled)
+			ui.Switch(en, "").
+				Key("pr-en:" + item.FilePath).
+				Label("/" + item.Name).
+				OnChange(func() {
+					patchScoped(st, hub, tabPrompts, "/api/v1/platform/prompt-settings/enabled", map[string]any{
+						"scope":    st.Scope(hub),
+						"filePath": item.FilePath,
+						"enabled":  en.Peek(),
+					})
+				})
+			return
+		}
+		label, col := locales.CommonDisabled(), s.Palette.TextMuted
+		if item.Enabled {
+			label, col = locales.CommonEnabled(), s.Palette.Success
+		}
+		ui.Text(label).Style(s.FontSize(12), s.TextColor(col))
+	})
+}
+
+func viewPromptDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, item gateway.PromptTemplateItem) {
+	pui := st.PromptsUI
+	_, own, _ := findPromptItem(st.Prompts, item.FilePath)
+	ui.Column().Key("prompt-detail:"+item.FilePath).Style(
+		s.Width(s.Fill),
+		s.Grow(1),
+		s.MinHeight(0),
+		s.Padding(16, 24, 20, 24),
+		s.Gap(14),
+	).Children(func() {
+		ui.Dynamic(func() {
+			pui.DetailRev.Get()
+			viewDocHeader(ts, "file-code", "/"+item.Name, item.Description, item.FilePath, func() {
+				if !own {
+					docInheritedChip(ts)
+				}
+				if strings.TrimSpace(item.ArgumentHint) != "" {
+					extChip(item.ArgumentHint, s.Palette.TextMuted, s.Palette.SurfaceHover, true, ts)
+				}
+				docStateChip(ts, item.Enabled)
+			})
+		})
+		ui.Dynamic(func() {
+			pui.DetailRev.Get()
+			if pui.DetailLoading.Get() {
+				ui.Text(locales.SettingsLoading()).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+				return
+			}
+			if errText := pui.DetailError.Get(); errText != "" {
+				viewExtBanner("circle-alert", errText, theme.DangerSolid, theme.DangerSubtle, theme.DangerSolid.Alpha(0.35), true, ts)
+				return
+			}
+			detail := pui.Detail
+			if detail == nil {
+				return
+			}
+			pui.MdSource.Get()
+			viewDocReader(ts, act, &pui.ed, "prompt-file:"+item.FilePath, filepath.Base(item.FilePath), detail.Raw, pui.MdSource, false, "", false, false)
+		})
+	})
+}
