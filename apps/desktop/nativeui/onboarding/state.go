@@ -32,6 +32,7 @@ type RuntimeStatus struct {
 	Mirror        string
 	Error         string
 	JustInstalled bool
+	PiOutdated    bool
 	Checks        []RuntimeCheck
 	Commands      map[string]string
 	Logs          []RuntimeLog

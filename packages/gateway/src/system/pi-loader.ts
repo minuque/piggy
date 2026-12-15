@@ -78,7 +78,7 @@ export function registerPiModuleLoader(
 }
 
 export interface RuntimeCheckItem {
-  id: "node" | "pi" | "pi-exports" | "session-version" | "shell"
+  id: "node" | "pi" | "pi-version" | "pi-exports" | "session-version" | "shell"
   ok: boolean
   summary: string
   detail?: string
@@ -127,18 +127,19 @@ export async function verifyPiRuntime(
     }
   }
 
-  const piOk = compareSemver(location.version, MIN_PI_VERSION)
-
   checks.push({
     id: "pi",
-    ok: piOk,
-    summary: piOk
-      ? `Pi ${location.version}（${location.source}）`
-      : `需要 Pi >= ${MIN_PI_VERSION.join(".")}，当前为 ${location.version}（${location.source}）`,
+    ok: true,
+    summary: `Pi ${location.version}（${location.source}）`,
     detail: location.packageDir,
   })
 
-  if (!piOk) {
+  if (!compareSemver(location.version, MIN_PI_VERSION)) {
+    checks.push({
+      id: "pi-version",
+      ok: false,
+      summary: `需要 Pi >= ${MIN_PI_VERSION.join(".")}，当前为 ${location.version}`,
+    })
     return {
       ok: false,
       nodeVersion: process.version,

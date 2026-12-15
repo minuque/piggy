@@ -117,13 +117,17 @@ func runtimeStep(st *State, act Actions) {
 				continueFromRuntime(st, act)
 			})
 		default:
-			missing := 0
-			for _, c := range rt.Checks {
-				if !c.OK {
-					missing++
+			label := locales.OnboardingUpgradePi()
+			if !rt.PiOutdated {
+				missing := 0
+				for _, c := range rt.Checks {
+					if !c.OK {
+						missing++
+					}
 				}
+				label = locales.OnboardingInstallCount(missing)
 			}
-			theme.PrimaryButton(locales.OnboardingInstallCount(missing)).Key("setup-install").OnClick(func() {
+			theme.PrimaryButton(label).Key("setup-install").OnClick(func() {
 				installRuntime(st, act)
 			})
 		}
@@ -134,6 +138,9 @@ func runtimeCheckRow(rt RuntimeStatus, item RuntimeCheck, divider bool) {
 	active := rt.Installing && rt.ActiveTarget == item.ID
 	dot := theme.DangerSolid
 	badge := locales.OnboardingMissing()
+	if item.ID == "pi-version" {
+		badge = locales.OnboardingOutdated()
+	}
 	if item.OK {
 		dot = s.Palette.Success
 		badge = locales.OnboardingReady()

@@ -322,6 +322,18 @@ func (msgs Messages) InstallPiDone() string {
 	return Catalog.Format(msgs.locale, "installPiDone", nil)
 }
 
+// InstallPiUpgraded says "Pi CLI updated"
+// in the language the app shows.
+func InstallPiUpgraded() string {
+	return i18n.Say(func(l string) string { return In(l).InstallPiUpgraded() })
+}
+
+// InstallPiUpgraded says "Pi CLI updated"
+// in the language of msgs.
+func (msgs Messages) InstallPiUpgraded() string {
+	return Catalog.Format(msgs.locale, "installPiUpgraded", nil)
+}
+
 // GatewayExited says "The gateway process exited unexpectedly: {error}"
 // in the language the app shows.
 func GatewayExited(error string) string {
@@ -1486,6 +1498,18 @@ func (msgs Messages) OnboardingReady() string {
 	return Catalog.Format(msgs.locale, "onboardingReady", nil)
 }
 
+// OnboardingOutdated says "Update needed"
+// in the language the app shows.
+func OnboardingOutdated() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingOutdated() })
+}
+
+// OnboardingOutdated says "Update needed"
+// in the language of msgs.
+func (msgs Messages) OnboardingOutdated() string {
+	return Catalog.Format(msgs.locale, "onboardingOutdated", nil)
+}
+
 // OnboardingInstalling says "Installing {target} ({progress}%)…"
 // in the language the app shows.
 func OnboardingInstalling(target string, progress int) string {
@@ -1796,6 +1820,18 @@ func OnboardingInstallingLabel() string {
 // in the language of msgs.
 func (msgs Messages) OnboardingInstallingLabel() string {
 	return Catalog.Format(msgs.locale, "onboardingInstallingLabel", nil)
+}
+
+// OnboardingUpgradePi says "Update Pi"
+// in the language the app shows.
+func OnboardingUpgradePi() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingUpgradePi() })
+}
+
+// OnboardingUpgradePi says "Update Pi"
+// in the language of msgs.
+func (msgs Messages) OnboardingUpgradePi() string {
+	return Catalog.Format(msgs.locale, "onboardingUpgradePi", nil)
 }
 
 // OnboardingModelsTitle says "Connect your main model"

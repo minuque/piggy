@@ -330,6 +330,7 @@ func toNativeRuntimeStatus(s RuntimeStateSnapshot) nativeui.RuntimeStatus {
 		Mirror:        s.Mirror,
 		Error:         s.Error,
 		JustInstalled: s.JustInstalled,
+		PiOutdated:    outdatedPi(s.Report) != nil,
 		Checks:        checks,
 		Commands:      s.Commands,
 		Logs:          logs,

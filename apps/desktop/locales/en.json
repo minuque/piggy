@@ -24,6 +24,7 @@
   "installPiNeedsNode": "Install Node.js before you install Pi",
   "installPiFailed": "Cannot install Pi CLI ({error}). If the network times out, switch to the China mirror and try again.",
   "installPiDone": "Pi CLI installed",
+  "installPiUpgraded": "Pi CLI updated",
   "gatewayExited": "The gateway process exited unexpectedly: {error}",
   "gatewayStartTimeout": "Timed out while waiting for the local gateway to start",
   "dialogPickFolder": "Choose a working folder",
@@ -152,6 +153,7 @@
   "onboardingRecheck": "Check again",
   "onboardingMissing": "Not found",
   "onboardingReady": "Ready",
+  "onboardingOutdated": "Update needed",
   "onboardingInstalling": "Installing {target} ({progress}%)…",
   "@onboardingInstalling": {
     "placeholders": {
@@ -199,6 +201,7 @@
   "onboardingInstallCount": "Install ({count})",
   "@onboardingInstallCount": { "placeholders": { "count": { "type": "int" } } },
   "onboardingInstallingLabel": "Installing",
+  "onboardingUpgradePi": "Update Pi",
   "onboardingModelsTitle": "Connect your main model",
   "onboardingLoadingProviders": "Loading providers…",
   "onboardingLater": "Later",

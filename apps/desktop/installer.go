@@ -17,6 +17,8 @@ import (
 
 	"github.com/egoist/mygo"
 	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui"
+	"github.com/minuque/piggy/apps/desktop/nativeui/settings"
 )
 
 const (
@@ -166,6 +168,10 @@ func (r *RuntimeInstaller) Snapshot() RuntimeStateSnapshot {
 func (r *RuntimeInstaller) snapshotLocked() RuntimeStateSnapshot {
 	logsCopy := make([]RuntimeLogLine, len(r.logs))
 	copy(logsCopy, r.logs)
+	commands := installCommandsForEnv(runtime.GOOS, r.mirror, runtime.GOARCH, hasWingetOnWindows())
+	if pi := outdatedPi(r.report); pi != nil {
+		commands["pi-version"] = settings.PiManualCommandFor(pi.Source)
+	}
 	return RuntimeStateSnapshot{
 		Report:        r.report,
 		Installing:    r.installing,
@@ -174,7 +180,7 @@ func (r *RuntimeInstaller) snapshotLocked() RuntimeStateSnapshot {
 		Mirror:        r.mirror,
 		Error:         r.lastError,
 		JustInstalled: r.justInstalled,
-		Commands:      installCommandsForEnv(runtime.GOOS, r.mirror, runtime.GOARCH, hasWingetOnWindows()),
+		Commands:      commands,
 		Logs:          logsCopy,
 	}
 }
@@ -281,7 +287,7 @@ func normalizeInstallTargets(requested []string, report PreflightReport) []strin
 				switch c.ID {
 				case "node":
 					want["node"] = true
-				case "pi", "pi-exports", "session-version":
+				case "pi", "pi-version", "pi-exports", "session-version":
 					want["pi"] = true
 				}
 			}
@@ -301,6 +307,18 @@ func normalizeInstallTargets(requested []string, report PreflightReport) []strin
 		}
 	}
 	return ordered
+}
+
+func outdatedPi(report PreflightReport) *PiLocation {
+	if report.Pi == nil {
+		return nil
+	}
+	for _, c := range report.Checks {
+		if c.ID == "pi-version" && !c.OK {
+			return report.Pi
+		}
+	}
+	return nil
 }
 
 func hasCheck(report PreflightReport, id string) bool {
@@ -630,6 +648,17 @@ func resolveNpmForNode(nodePath string) string {
 }
 
 func (r *RuntimeInstaller) installPi(ctx context.Context, mirror string) error {
+	r.mu.Lock()
+	outdated := outdatedPi(r.report)
+	r.mu.Unlock()
+	if outdated != nil {
+		r.appendLog("cmd", "$ "+settings.PiManualCommandFor(outdated.Source), "pi")
+		if err := runPiSourceUpdate(ctx, nativeui.PiUpdateInfo{Source: outdated.Source, Root: outdated.PackageDir}); err != nil {
+			return errors.New(locales.InstallPiFailed(piUpdateFailureText(err)))
+		}
+		r.appendLog("ok", locales.InstallPiUpgraded(), "pi")
+		return nil
+	}
 	refreshSystemPath()
 	nodePath, err := resolveNodeExecutable()
 	if err != nil {

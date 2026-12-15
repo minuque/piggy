@@ -74,6 +74,35 @@ func TestNormalizeInstallTargets(t *testing.T) {
 	}
 }
 
+func TestOutdatedPiRoutesToUpgrade(t *testing.T) {
+	pi := &PiLocation{Version: "1.6.1", Source: "managed", PackageDir: "/pi"}
+	report := PreflightReport{
+		Pi: pi,
+		Checks: []RuntimeCheckItem{
+			{ID: "node", OK: true},
+			{ID: "pi", OK: true},
+			{ID: "pi-version", OK: false},
+		},
+	}
+	if outdatedPi(report) != pi {
+		t.Fatal("expected outdated managed Pi to be detected")
+	}
+	if got := normalizeInstallTargets(nil, report); len(got) != 1 || got[0] != "pi" {
+		t.Fatalf("expected pi target, got %v", got)
+	}
+	installer := &RuntimeInstaller{report: report}
+	if cmd := installer.Snapshot().Commands["pi-version"]; cmd != "pi update self" {
+		t.Fatalf("expected managed update command, got %q", cmd)
+	}
+	report.Checks[2].OK = true
+	if outdatedPi(report) != nil {
+		t.Fatal("expected no upgrade when version check passes")
+	}
+	if outdatedPi(PreflightReport{Checks: []RuntimeCheckItem{{ID: "pi", OK: false}}}) != nil {
+		t.Fatal("expected missing Pi to install rather than upgrade")
+	}
+}
+
 func TestInstallCommandsFor(t *testing.T) {
 	cmds := installCommandsFor("windows", "cn")
 	if cmds["node"] == "" || cmds["shell"] != "" {
