@@ -128,7 +128,7 @@ func viewMultilineCard(ts *theme.ThemeState, st *State, hub *session.Hub, act Ac
 									ui.Text(FormatAttachmentSize(len(text))).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted))
 								})
 								ui.Toolbar(func() {
-									theme.SmallIconButton("x", locales.ComposerRemovePasted()).Key(fmt.Sprintf("pasted-rm:%d", idx)).OnClick(func() {
+									theme.SmallCloseButton(locales.ComposerRemovePasted()).Key(fmt.Sprintf("pasted-rm:%d", idx)).OnClick(func() {
 										hub.RemovePastedAt(idx)
 									})
 								}).Label(locales.ComposerAttachmentActions()).Style(s.Padding(0), s.NoShrink(true))
@@ -154,7 +154,7 @@ func viewMultilineCard(ts *theme.ThemeState, st *State, hub *session.Hub, act Ac
 									ui.Text(FormatAttachmentSize(a.Size)).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted))
 								}
 								ui.Toolbar(func() {
-									theme.SmallIconButton("x", locales.ComposerRemoveAttachment()).Key(fmt.Sprintf("att-rm:%d:%s", idx, a.ID)).OnClick(func() {
+									theme.SmallCloseButton(locales.ComposerRemoveAttachment()).Key(fmt.Sprintf("att-rm:%d:%s", idx, a.ID)).OnClick(func() {
 										hub.RemoveAttachments(a.ID)
 									})
 								}).Label(locales.ComposerAttachmentActions()).Style(s.Padding(0), s.NoShrink(true))

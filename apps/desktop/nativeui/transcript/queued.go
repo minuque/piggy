@@ -91,7 +91,7 @@ func viewQueuedRow(ts *theme.ThemeState, hub *session.Hub, slot *RowSlot) {
 					theme.SmallIconButton("square-pen", locales.QueuePullBack()).Key("qpull:" + id).OnClick(func() {
 						hub.PullQueued(id)
 					})
-					theme.SmallIconButton("x", locales.CommonRemove()).Key("qdel:" + id).OnClick(func() {
+					theme.SmallCloseButton(locales.CommonRemove()).Key("qdel:" + id).OnClick(func() {
 						hub.RemoveQueued(id)
 					})
 				}).Label(locales.ComposerQueueActions()).Style(style.Padding(0), style.Gap(2))

@@ -441,7 +441,7 @@ func viewContextPreview(ts *theme.ThemeState, st *State, hub *session.Hub) {
 				ui.Box().Style(s.Width(10), s.Height(10), s.Radius(3), s.NoShrink(true), s.Background(group.color))
 				ui.Text(group.label).Style(s.FontSize(func() float32 { return ts.FontPx(16) }), s.FontWeight(600), s.MaxLines(1))
 				ui.Spacer()
-				theme.CloseIconButton(locales.CommonClose()).Key("context-preview-close").OnClick(func() {
+				theme.CloseButton(locales.CommonClose()).Key("context-preview-close").OnClick(func() {
 					st.ContextPreview.Set("")
 				})
 			})

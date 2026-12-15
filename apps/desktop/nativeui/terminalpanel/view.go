@@ -109,7 +109,7 @@ func viewTabBar(ts *theme.ThemeState, st *State, sessionID, cwd func() string) {
 			)
 		})
 
-		theme.SmallCloseIconButton(locales.CommonClose()).Key("term-close-panel").OnClick(func() {
+		theme.SmallCloseButton(locales.CommonClose()).Key("term-close-panel").OnClick(func() {
 			st.CloseConfirm.Set(true)
 		})
 	})

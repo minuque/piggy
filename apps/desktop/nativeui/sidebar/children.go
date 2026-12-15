@@ -124,7 +124,7 @@ func viewChildTrailing(hub *session.Hub, act Actions, item RowItem, hovered *ui.
 		return
 	}
 	ui.Show(hovered.Get, func() {
-		closeRowAction(locales.CommonClose()).Key("close-child:" + item.ChildKind + ":" + item.ChildID).OnClick(func() {
+		theme.SmallCloseButton(locales.CommonClose()).Key("close-child:" + item.ChildKind + ":" + item.ChildID).OnClick(func() {
 			if act.CloseChild != nil {
 				act.CloseChild(item.ParentID, item.ChildKind, item.ChildID)
 			}

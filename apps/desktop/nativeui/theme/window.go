@@ -101,7 +101,7 @@ func windowFrameButtons(w *WindowActions) {
 			w.ToggleMaximize()
 		}
 	})
-	CloseIconButton(locales.WindowClose()).Key("window-close").OnClick(func() {
+	CloseButton(locales.WindowClose()).Key("window-close").OnClick(func() {
 		if w.RequestClose != nil {
 			w.RequestClose()
 		}

@@ -134,7 +134,7 @@ func viewBanner(st *State, bn Banner) {
 								st.BannerExpanded.Update(func(v bool) bool { return !v })
 							})
 						}
-						theme.SmallIconButton("x", locales.ExtBannerClose()).Key("ext-banner-close").KeepFocus().OnClick(st.DismissBanner)
+						theme.SmallCloseButton(locales.ExtBannerClose()).Key("ext-banner-close").KeepFocus().OnClick(st.DismissBanner)
 					})
 				})
 			}

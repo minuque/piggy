@@ -187,7 +187,7 @@ func viewActiveBoard(ts *theme.ThemeState, st *State, hub *session.Hub, b *sessi
 						if b.Source == "extension" {
 							cancelText = locales.CommonCancel()
 						}
-						theme.IconButton("x", cancelText).Key("board-cancel").OnClick(cancel)
+						theme.CloseButton(cancelText).Key("board-cancel").OnClick(cancel)
 					}).Label(locales.BoardActions()).Style(s.Padding(0), s.NoShrink(true))
 				})
 

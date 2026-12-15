@@ -147,7 +147,7 @@ func viewQuestionTitle(question string, multiple bool) {
 func viewSelect(st *State, b *session.Board, q session.BoardQuestion, submit, cancel func()) {
 	ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Start)).Children(func() {
 		viewQuestionTitle(q.Question, false)
-		theme.IconButton("x", locales.CommonCancel()).Key("board-cancel").OnClick(cancel)
+		theme.CloseButton(locales.CommonCancel()).Key("board-cancel").OnClick(cancel)
 	})
 	ui.Column().Style(s.Width(s.Fill), s.Gap(6)).Children(func() {
 		for idx, opt := range q.Options {

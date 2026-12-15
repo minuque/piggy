@@ -63,17 +63,7 @@ func PanelTabs[T any](sp PanelTabsSpec[T]) {
 				)
 				tab.Children(func() {
 					sp.Content(item, active)
-					closeBtn := tabs.CloseButton().Key(sp.Key+"-close:"+id).Style(
-						s.Width(16),
-						s.Height(16),
-						s.Radius(4),
-						s.Cursor(s.CursorPointer),
-						s.Hover(s.Background(DangerSolid)),
-						s.Pressed(s.Background(DangerSolid)),
-					)
-					closeBtn.Children(func() {
-						StillGlyphFor(closeBtn, "x", 10, s.Palette.TextMuted, s.Hex("#FFFFFF"))
-					})
+					AsCloseButton(tabs.CloseButton().Key(sp.Key+"-close:"+id).Style(s.Width(16), s.Height(16), s.Radius(4)), 10)
 				})
 			}
 		})

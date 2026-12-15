@@ -133,22 +133,14 @@ func ToastViewport(ts *ThemeState, closeLabel func() string) {
 			if closeLabel != nil {
 				lbl = closeLabel()
 			}
-			closeBtn := t.CloseButton().Key("toast-close:"+t.ID).Label(lbl).Style(
+			AsCloseButton(t.CloseButton().Key("toast-close:"+t.ID).Label(lbl).Style(
 				s.Width(24),
 				s.Height(24),
 				s.Radius(8),
 				s.Justify(s.Center),
 				s.Align(s.Center),
-				s.Cursor(s.CursorPointer),
-				s.Background(s.Transparent),
-				s.BorderWidth(0),
-				s.Hover(s.Background(DangerSolid)),
-				s.Pressed(s.Background(DangerSolid)),
 				s.NoShrink(true),
-			)
-			closeBtn.Children(func() {
-				StillGlyphFor(closeBtn, "x", 11, s.Palette.TextMuted, s.Hex("#FFFFFF"))
-			})
+			), 11)
 		})
 	})
 }
