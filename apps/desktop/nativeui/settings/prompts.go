@@ -29,7 +29,7 @@ func promptDrillOpen(st *State) bool {
 func viewPrompts(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	pui := st.PromptsUI
 	ui.Show(func() bool { return promptDrillOpen(st) }, func() {
-		drillPage("prompt-detail-page", 1, func() {
+		drillPage("prompt-detail-page", 1, true, func() {
 			ui.Dynamic(func() {
 				st.DataRev.Get()
 				sel := pui.SelectedPath.Get()
@@ -39,7 +39,7 @@ func viewPrompts(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions)
 			})
 		})
 	}, func() {
-		drillPage("prompt-list-page", -1, func() {
+		drillPage("prompt-list-page", -1, pui.listEnter, func() {
 			viewPromptsList(ts, st, hub)
 		})
 	})
@@ -121,7 +121,7 @@ func viewPromptRow(ts *theme.ThemeState, st *State, hub *session.Hub, item gatew
 		s.Align(s.Center),
 		s.Hover(s.Background(theme.HoverBg)),
 	).Children(func() {
-		head := ui.Row().Key("pr-head:"+item.FilePath).Label("/" + item.Name).Role(ui.RoleListItem).Focusable().Style(
+		head := ui.Row().Key("pr-head:"+item.FilePath).Label("/"+item.Name).Role(ui.RoleListItem).Focusable().Style(
 			s.Grow(1),
 			s.MinWidth(0),
 			s.Gap(12),
@@ -134,7 +134,7 @@ func viewPromptRow(ts *theme.ThemeState, st *State, hub *session.Hub, item gatew
 			extIconBox("file-code", 30, 15, 8)
 			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(3)).Children(func() {
 				ui.Row().Style(s.Gap(6), s.Align(s.Center), s.Wrap(true)).Children(func() {
-					ui.Text("/" + item.Name).Style(s.FontSize(13.5), s.FontWeight(500), s.MaxLines(1))
+					ui.Text("/"+item.Name).Style(s.FontSize(13.5), s.FontWeight(500), s.MaxLines(1))
 					if strings.TrimSpace(item.ArgumentHint) != "" {
 						extChip(item.ArgumentHint, s.Palette.TextMuted, s.Palette.SurfaceHover, true, ts)
 					}

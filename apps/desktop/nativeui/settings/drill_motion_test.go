@@ -42,7 +42,7 @@ func TestExtensionDrillAnimatesInAndOut(t *testing.T) {
 		t.Fatal("data refresh must not replay the drill animation")
 	}
 
-	st.ExtensionsUI.resetDetail()
+	st.ExtensionsUI.backToList()
 	tt.Advance(0)
 	if st.ExtensionsUI.SelectedPath.Peek() != "" {
 		t.Fatal("expected extension detail to close")
@@ -76,7 +76,7 @@ func TestSkillDrillAnimatesInAndOut(t *testing.T) {
 	}
 	tt.Advance(250 * time.Millisecond)
 
-	st.SkillsUI.resetDetail()
+	st.SkillsUI.backToList()
 	tt.Advance(0)
 	if st.SkillsUI.SelectedPath.Peek() != "" {
 		t.Fatal("expected skill detail to close")
@@ -106,12 +106,72 @@ func TestPromptDrillAnimatesInAndOut(t *testing.T) {
 	}
 	tt.Advance(250 * time.Millisecond)
 
-	st.PromptsUI.resetDetail()
+	st.PromptsUI.backToList()
 	tt.Advance(0)
 	if st.PromptsUI.SelectedPath.Peek() != "" {
 		t.Fatal("expected prompt detail to close")
 	}
 	if !tt.Animating() {
 		t.Fatal("expected prompt drill-out to animate")
+	}
+}
+
+func TestListsEnterQuietlyOnFirstShow(t *testing.T) {
+	cases := []struct {
+		name  string
+		state func() *State
+		view  func(*theme.ThemeState, *State, *session.Hub, Actions)
+	}{
+		{
+			name: "extensions",
+			state: func() *State {
+				st := NewState(session.DefaultPreferences())
+				st.Extensions = gateway.ExtensionScopePayload{Piggy: []gateway.ExtensionItem{{Path: "demo", Name: "demo", DisplayName: "Demo 扩展", Loaded: true}}}
+				return st
+			},
+			view: viewExtensions,
+		},
+		{
+			name: "skills",
+			state: func() *State {
+				st := NewState(session.DefaultPreferences())
+				st.Skills = gateway.SkillScopePayload{Skills: []gateway.SkillItem{{Name: "Demo Skill", FilePath: "/skills/demo/SKILL.md", Enabled: true}}}
+				return st
+			},
+			view: viewSkills,
+		},
+		{
+			name: "prompts",
+			state: func() *State {
+				st := NewState(session.DefaultPreferences())
+				st.Prompts = gateway.PromptScopePayload{Prompts: []gateway.PromptTemplateItem{{Name: "demo", FilePath: "/prompts/demo.md", Enabled: true}}}
+				return st
+			},
+			view: viewPrompts,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			st := tc.state()
+			ts := theme.NewThemeState()
+			hub := session.NewHub(nil, "", session.HubHooks{})
+			st.Loading.Set(true)
+			tt := ui.NewTester(func() {
+				ui.Column().Style(s.Width(720), s.Height(560)).Children(func() {
+					ui.Show(st.Loading, func() {
+						ui.Text("loading")
+					}, func() {
+						tc.view(ts, st, hub, Actions{})
+					})
+				})
+			}, 760, 600)
+			tt.Advance(0)
+			st.Loading.Set(false)
+			st.bumpData()
+			tt.Advance(0)
+			if tt.Animating() {
+				t.Fatal("first entry of the list must match other settings tabs and not animate")
+			}
+		})
 	}
 }

@@ -263,7 +263,7 @@ func viewPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 										s.Hover(s.Background(theme.HoverBg)),
 										s.NoShrink(true),
 									).OnClick(func() {
-										st.ExtensionsUI.resetDetail()
+										st.ExtensionsUI.backToList()
 									})
 									back.Children(func() {
 										ui.Row().Style(s.Gap(5), s.Align(s.Center)).Children(func() {
@@ -283,7 +283,7 @@ func viewPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 							st.DataRev.Get()
 							if item, _, ok := findSkillItem(st.Skills, sel); ok {
 								viewDetailTitle(ts, locales.SettingsTabSkills(), "skill-back", item.Name, func() {
-									st.SkillsUI.resetDetail()
+									st.SkillsUI.backToList()
 								})
 								return
 							}
@@ -294,7 +294,7 @@ func viewPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 							st.DataRev.Get()
 							if item, _, ok := findPromptItem(st.Prompts, sel); ok {
 								viewDetailTitle(ts, locales.SettingsTabPrompts(), "prompt-back", "/"+item.Name, func() {
-									st.PromptsUI.resetDetail()
+									st.PromptsUI.backToList()
 								})
 								return
 							}

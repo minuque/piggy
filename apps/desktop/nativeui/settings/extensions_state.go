@@ -39,6 +39,7 @@ type extDrawerState struct {
 type ExtensionsUIState struct {
 	Query         *ui.Signal[string]
 	SelectedPath  *ui.Signal[string]
+	listEnter     bool
 	ActiveTab     *ui.Signal[int]
 	DetailLoading *ui.Signal[bool]
 	DetailError   *ui.Signal[string]
@@ -92,7 +93,12 @@ func newExtensionsUIState() *ExtensionsUIState {
 	}
 }
 
-func (e *ExtensionsUIState) resetDetail() {
+func (e *ExtensionsUIState) resetDetail() { e.clearDetail(false) }
+
+func (e *ExtensionsUIState) backToList() { e.clearDetail(true) }
+
+func (e *ExtensionsUIState) clearDetail(animateList bool) {
+	e.listEnter = animateList
 	e.SelectedPath.Set("")
 	e.ActiveTab.Set(0)
 	e.DetailLoading.Set(false)

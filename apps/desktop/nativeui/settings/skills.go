@@ -29,7 +29,7 @@ func skillDrillOpen(st *State) bool {
 func viewSkills(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	sui := st.SkillsUI
 	ui.Show(func() bool { return skillDrillOpen(st) }, func() {
-		drillPage("skill-detail-page", 1, func() {
+		drillPage("skill-detail-page", 1, true, func() {
 			ui.Dynamic(func() {
 				st.DataRev.Get()
 				sel := sui.SelectedPath.Get()
@@ -39,7 +39,7 @@ func viewSkills(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) 
 			})
 		})
 	}, func() {
-		drillPage("skill-list-page", -1, func() {
+		drillPage("skill-list-page", -1, sui.listEnter, func() {
 			viewSkillsList(ts, st, hub)
 		})
 	})
@@ -91,7 +91,7 @@ func viewSkillsList(ts *theme.ThemeState, st *State, hub *session.Hub) {
 						en := ui.NewSignal(st.Skills.EnableSkillCommands)
 						ui.Switch(en, "").Key("skill-cmds").Label(locales.SkillSlashCommands()).OnChange(func() {
 							patchScoped(st, hub, tabSkills, "/api/v1/platform/skill-settings/config", map[string]any{
-								"scope":              scope,
+								"scope":               scope,
 								"enableSkillCommands": en.Peek(),
 							})
 						})
@@ -254,7 +254,7 @@ func skillFileChip(ts *theme.ThemeState, st *State, hub *session.Hub, item gatew
 		bg = theme.SelectedBg
 		border = s.Palette.Accent.Alpha(0.55)
 	}
-	btn := ui.ButtonBase().Key("sk-file:" + item.FilePath + ":" + file).Label(label).Style(
+	btn := ui.ButtonBase().Key("sk-file:"+item.FilePath+":"+file).Label(label).Style(
 		s.Padding(4, 9),
 		s.Radius(7),
 		s.BorderWidth(1),

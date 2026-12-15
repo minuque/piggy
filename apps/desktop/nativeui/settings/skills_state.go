@@ -15,6 +15,7 @@ import (
 
 type SkillsUIState struct {
 	SelectedPath  *ui.Signal[string]
+	listEnter     bool
 	DetailLoading *ui.Signal[bool]
 	DetailError   *ui.Signal[string]
 	DetailRev     *ui.Signal[uint64]
@@ -47,7 +48,12 @@ func newSkillsUIState() *SkillsUIState {
 	}
 }
 
-func (s *SkillsUIState) resetDetail() {
+func (s *SkillsUIState) resetDetail() { s.clearDetail(false) }
+
+func (s *SkillsUIState) backToList() { s.clearDetail(true) }
+
+func (s *SkillsUIState) clearDetail(animateList bool) {
+	s.listEnter = animateList
 	s.SelectedPath.Set("")
 	s.DetailLoading.Set(false)
 	s.DetailError.Set("")

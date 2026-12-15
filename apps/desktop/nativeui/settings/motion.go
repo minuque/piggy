@@ -16,15 +16,18 @@ var (
 
 const drillPageShift float32 = 24
 
-func drillPage(key string, side float32, children func()) {
-	ui.Box().Key(key).Style(
+func drillPage(key string, side float32, enter bool, children func()) {
+	attrs := []s.Attr{
 		s.Width(s.Fill),
 		s.Grow(1),
 		s.MinHeight(0),
 		ui.Animate(drillPageTx),
-		s.Enter(s.Opacity(0), s.X(side*drillPageShift)),
 		s.Exit(s.Opacity(0), s.X(side*drillPageShift)),
-	).Children(children)
+	}
+	if enter {
+		attrs = append(attrs, s.Enter(s.Opacity(0), s.X(side*drillPageShift)))
+	}
+	ui.Box().Key(key).Style(s.Of(attrs...)).Children(children)
 }
 
 func expandPanelMotion() s.Attr {

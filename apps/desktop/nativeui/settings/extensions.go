@@ -32,7 +32,7 @@ func extensionDrillOpen(st *State) bool {
 func viewExtensions(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	eui := st.ExtensionsUI
 	ui.Show(func() bool { return extensionDrillOpen(st) }, func() {
-		drillPage("ext-detail-page", 1, func() {
+		drillPage("ext-detail-page", 1, true, func() {
 			ui.Dynamic(func() {
 				st.DataRev.Get()
 				sel := eui.SelectedPath.Get()
@@ -42,7 +42,7 @@ func viewExtensions(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 			})
 		})
 	}, func() {
-		drillPage("ext-list-page", -1, func() {
+		drillPage("ext-list-page", -1, eui.listEnter, func() {
 			viewExtensionsList(ts, st, hub)
 		})
 	})

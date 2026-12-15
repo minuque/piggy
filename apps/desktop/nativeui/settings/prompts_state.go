@@ -14,6 +14,7 @@ import (
 
 type PromptsUIState struct {
 	SelectedPath  *ui.Signal[string]
+	listEnter     bool
 	DetailLoading *ui.Signal[bool]
 	DetailError   *ui.Signal[string]
 	DetailRev     *ui.Signal[uint64]
@@ -35,7 +36,12 @@ func newPromptsUIState() *PromptsUIState {
 	}
 }
 
-func (p *PromptsUIState) resetDetail() {
+func (p *PromptsUIState) resetDetail() { p.clearDetail(false) }
+
+func (p *PromptsUIState) backToList() { p.clearDetail(true) }
+
+func (p *PromptsUIState) clearDetail(animateList bool) {
+	p.listEnter = animateList
 	p.SelectedPath.Set("")
 	p.DetailLoading.Set(false)
 	p.DetailError.Set("")
