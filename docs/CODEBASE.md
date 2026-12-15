@@ -20,7 +20,7 @@
 
 - 内置扩展只用 pi 公开的 Extension API；不够用时不在 gateway 给扩展开私有接口。
 - 用户在 pi 里装的扩展默认不加载，设置页打开且 pi 里也启用才加载；`packages` 里的包 piggy 不加载也不替用户安装。
-- SDK 跟版：本机 pi 支持 `MIN_PI_VERSION`（`packages/gateway/src/system/pi-locator.ts`）到最新版，且两边 `CURRENT_SESSION_VERSION` 一致。`REQUIRED_PI_*_EXPORTS` 只列最低版本已有的导出；新版才有的导出用命名空间导入按需读取，不写静态命名导入。`pnpm test:pi-compat [版本...]` 用指定 Pi（默认最低版本）跑预检、真实模块链接与后端单测，CI 固定校验最低版本。
+- SDK 跟版：本机 pi 支持 `MIN_PI_VERSION`（`packages/gateway/src/system/pi-locator.ts`）到最新版，且两边 `CURRENT_SESSION_VERSION` 一致。`REQUIRED_PI_*_EXPORTS` 只列最低版本已有的导出；新版才有的导出用命名空间导入按需读取，不写静态命名导入。`pnpm test:pi-compat` 用根 `package.json` 锁定的 `pi-coding-agent-min`（须等于最低版本）跑预检、真实模块链接与后端单测，CI 每次都跑；带版本参数时临时从 npm 安装该版本，只在本地用。改最低版本时同步改这个别名依赖和 README 的兼容性表。
 
 ## worktree
 

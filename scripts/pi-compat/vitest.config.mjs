@@ -3,7 +3,7 @@ import { join } from "node:path"
 
 import { defineConfig } from "vitest/config"
 
-const piModules = join(process.env.PI_COMPAT_ROOT ?? "", "node_modules/@earendil-works")
+const piModules = join(process.env.PI_COMPAT_NODE_MODULES ?? "", "@earendil-works")
 const packageDir = process.cwd()
 const setupFile = join(packageDir, "test/setup.ts")
 

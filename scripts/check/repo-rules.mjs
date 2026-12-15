@@ -7,7 +7,8 @@ const MAX_LINES = 1000
 const MAX_NATIVEUI_GO_LINES = 600
 const PINNED_FIELDS = ["dependencies", "devDependencies", "optionalDependencies"]
 const GENERATED_GO = /^\/\/ Code generated .* DO NOT EDIT\.$/m
-const EXACT_VERSION = /^(?:\d+\.\d+\.\d+(?:-[\w.]+)?|workspace:.+|catalog:.*)$/
+const EXACT_VERSION =
+  /^(?:(?:npm:(?:@[\w.-]+\/)?[\w.-]+@)?\d+\.\d+\.\d+(?:-[\w.]+)?|workspace:.+|catalog:.*)$/
 
 /**
  * @param {{ files: string[], read: (file: string) => string, isDir: (dir: string) => boolean }} repo
