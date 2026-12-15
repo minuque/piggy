@@ -159,7 +159,7 @@ func partLinkColor(dest string) (style.Color, bool) {
 		return style.Color{}, false
 	}
 	if p.kind == "session" {
-		return style.Palette.Accent, true
+		return style.Palette.Text, true
 	}
 	return theme.Cyan, true
 }
@@ -169,7 +169,7 @@ func partLinkIcon(dest string, size float32) (markdown.InlineObject, bool) {
 	if !ok {
 		return markdown.InlineObject{}, false
 	}
-	name := map[string]string{"file": "file-code", "dir": "folder", "attachment": "paperclip", "session": "sidebar", "terminal": "code", "browser": "eye"}[p.kind]
+	name := map[string]string{"file": "file-code", "dir": "folder", "attachment": "paperclip", "session": "message-square", "terminal": "code", "browser": "eye"}[p.kind]
 	if name == "" {
 		return markdown.InlineObject{}, false
 	}

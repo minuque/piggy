@@ -63,7 +63,7 @@ func viewMenuRow(ts *theme.ThemeState, it MenuItem) {
 		theme.FileIcon(it.Name, it.Kind == "directory", 16)
 		ui.Text(it.Name).Style(s.FontSize(func() float32 { return ts.FontPx(13) }), s.FontWeight(500), s.SingleLine(true), s.NoShrink(true))
 	case "session":
-		theme.Glyph("sidebar", 16, s.Palette.Accent)
+		theme.Glyph("message-square", 16, s.Palette.Text)
 		ui.Text(it.Name).Style(s.FontSize(func() float32 { return ts.FontPx(13) }), s.FontWeight(500), s.SingleLine(true), s.MinWidth(0))
 	default:
 		ui.Text("/"+it.Name).Style(s.FontSize(func() float32 { return ts.FontPx(13) }), s.FontWeight(600), s.SingleLine(true), s.NoShrink(true))
