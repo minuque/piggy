@@ -28,7 +28,7 @@
     "prepare": "husky"
   },
   "devDependencies": {
-    "@earendil-works/pi-coding-agent": "1.9.1",
+    "@earendil-works/pi-coding-agent": "1.10.0",
     "@piggy/protocol": "workspace:*",
     "@types/node": "24.19.4",
     "husky": "9.1.7",
