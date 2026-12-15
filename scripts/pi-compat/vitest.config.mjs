@@ -1,16 +1,17 @@
-import { existsSync } from "node:fs"
 import { join } from "node:path"
+import { pathToFileURL } from "node:url"
 
-import { defineConfig } from "vitest/config"
+import { mergeConfig } from "vitest/config"
 
 const piModules = join(process.env.PI_COMPAT_NODE_MODULES ?? "", "@earendil-works")
 const packageDir = process.cwd()
-const setupFile = join(packageDir, "test/setup.ts")
+const { default: packageConfig } = await import(
+  pathToFileURL(join(packageDir, "vitest.config.ts")).href
+)
 
-export default defineConfig({
+export default mergeConfig(packageConfig, {
   root: packageDir,
   resolve: {
-    tsconfigPaths: true,
     alias: [
       {
         find: /^@earendil-works\/pi-ai\/providers\/(.+)$/,
@@ -26,9 +27,5 @@ export default defineConfig({
       },
     ],
   },
-  test: {
-    isolate: false,
-    setupFiles: existsSync(setupFile) ? [setupFile] : [],
-    server: { deps: { inline: [/@piggy\//] } },
-  },
+  test: { server: { deps: { inline: [/@piggy\//] } } },
 })
