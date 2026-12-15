@@ -11,7 +11,7 @@ import {
 import type { PiHostService } from "../pi/service.js"
 import { patchExtensionConfig, readExtensionManifest } from "../pi/extension-config.js"
 import { readExtensionDetail, readExtensionFile } from "../pi/extension-detail.js"
-import { extensionSources, listExtensions } from "../pi/user-extensions.js"
+import { extensionSources, listExtensions, onByDefault } from "../pi/user-extensions.js"
 import { extensionKey } from "../system/extension-allowlist.js"
 import {
   isKnownSkillPath,
@@ -307,10 +307,11 @@ const agentConfigRoutes = {
     const source = await knownExtension(ctx.deps, text(payload.path))
 
     if (source.view.core) throw new HttpError(403, "FORBIDDEN")
-    await ctx.deps.hostService.extensionAllowlist.set(
+    const allowlist = ctx.deps.hostService.extensionAllowlist
+    await allowlist.set(
       source.view.path,
       payload.enabled,
-      source.view.origin !== "pi",
+      onByDefault(source.view, allowlist.read()),
     )
     ctx.deps.hostService.extensionsChanged()
     return { ok: true as const }

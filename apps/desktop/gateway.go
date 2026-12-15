@@ -83,6 +83,9 @@ func startGatewayProcess(
 	if requireLocalPiFlag() {
 		args = append(args, "--require-local-pi")
 	}
+	if !paths.Packaged {
+		args = append(args, "--experimental-extensions")
+	}
 
 	cmd := exec.Command(nodePath, args...)
 	configureChildProcess(cmd)

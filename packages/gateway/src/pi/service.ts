@@ -67,6 +67,7 @@ export interface PiHostServiceOptions {
   createRuntime?: () => Promise<Runtime>
   createSession?: SessionFactory
   events?: EventBus
+  experimentalExtensions?: boolean
 }
 
 export class PiHostService implements SessionService {
@@ -113,6 +114,7 @@ export class PiHostService implements SessionService {
     })
     this.extensionAllowlist = new ExtensionAllowlist(
       piggyHomeFile("extensions.json", options.sessionDir, options.piggyHome),
+      options.experimentalExtensions,
     )
     this.piggyExtensionsDir = piggyHomeFile("extensions", options.sessionDir, options.piggyHome)
     this.resources = new WorkspaceResources(

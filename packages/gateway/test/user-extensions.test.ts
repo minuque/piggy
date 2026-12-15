@@ -55,10 +55,11 @@ describe("用户扩展默认不加载，只加载 piggy 里打开的", () => {
     await writeFile(join(cwd, ".pi", "extensions", "repo-probe.ts"), probe)
     const loader = await createResourceLoader(cwd, { agentDir })
 
+    const tools = loader.getExtensions().extensions.flatMap((e) => [...e.tools.keys()])
+
     expect(existsSync(marker)).toBe(false)
-    expect(loader.getExtensions().extensions.flatMap((e) => [...e.tools.keys()])).toEqual(
-      expect.arrayContaining(["subagent", "read_session"]),
-    )
+    expect(tools).toEqual(expect.arrayContaining(["ask_user_question", "read_session"]))
+    expect(tools).not.toContain("subagent")
     expect(loader.getSkills().skills.map((skill) => skill.name)).toContain("probe-skill")
   })
 
@@ -161,13 +162,13 @@ else console.log(${JSON.stringify(join(root, "npm-global"))})
         ["turn-timing", "builtin", true, true],
         ["file-mentions", "builtin", true, true],
         ["context-references", "builtin", true, true],
-        ["subagent", "builtin", true, true],
-        ["tasks", "builtin", true, true],
-        ["terminal", "builtin", true, true],
-        ["browser", "builtin", true, true],
         ["ask", "builtin", true, true],
         ["auto-rename", "builtin", true, false],
         ["diff-audit", "builtin", true, false],
+        ["subagent", "builtin", false, false],
+        ["tasks", "builtin", false, false],
+        ["terminal", "builtin", false, false],
+        ["browser", "builtin", false, false],
         ["folder-ext", "piggy", true, false],
         ["single", "piggy", true, false],
       ],
@@ -184,8 +185,44 @@ else console.log(${JSON.stringify(join(root, "npm-global"))})
     expect(commandNames(loader)).not.toContain("piggy-single")
     expect(commandNames(loader)).not.toContain("pi-ext")
     expect(loader.getExtensions().extensions.flatMap((e) => [...e.tools.keys()])).toEqual(
-      expect.arrayContaining(["subagent", "read_session"]),
+      expect.arrayContaining(["ask_user_question", "read_session"]),
     )
+  })
+
+  it("实验性内置扩展默认关闭、打开后加载；开发模式下默认开启、可单独关闭", async () => {
+    const released = new ExtensionAllowlist(join(root, "extensions.json"))
+    const experimental = (list: { name: string; experimental?: boolean; enabled: boolean }[]) =>
+      list.filter((item) => item.experimental).map((item) => [item.name, item.enabled])
+    const tools = (loader: Awaited<ReturnType<typeof createResourceLoader>>) =>
+      loader.getExtensions().extensions.flatMap((e) => [...e.tools.keys()])
+    const subagent = (await listExtensions({ agentDir, piggyDir }, released.read())).piggy.find(
+      (item) => item.name === "subagent",
+    )!
+
+    await released.set(subagent.path, true, false)
+    expect(
+      experimental((await listExtensions({ agentDir, piggyDir }, released.read())).piggy),
+    ).toEqual([
+      ["subagent", true],
+      ["tasks", false],
+      ["terminal", false],
+      ["browser", false],
+    ])
+    expect(
+      tools(await createResourceLoader(cwd, { agentDir, piggyDir, allowlist: released })),
+    ).toContain("subagent")
+
+    const dev = new ExtensionAllowlist(join(root, "dev-extensions.json"), true)
+    await dev.set(subagent.path, false, true)
+    expect(experimental((await listExtensions({ agentDir, piggyDir }, dev.read())).piggy)).toEqual([
+      ["subagent", false],
+      ["tasks", true],
+      ["terminal", true],
+      ["browser", true],
+    ])
+    const devTools = tools(await createResourceLoader(cwd, { agentDir, piggyDir, allowlist: dev }))
+    expect(devTools).toEqual(expect.arrayContaining(["terminal_open", "browser_open"]))
+    expect(devTools).not.toContain("subagent")
   })
 
   it("Pi TUI 里停用的扩展，在 piggy 打开后照样加载；项目级扩展不进列表也不加载", async () => {
@@ -244,7 +281,7 @@ else console.log(${JSON.stringify(join(root, "npm-global"))})
     await writeFile(join(root, "secret.txt"), "secret")
     const sources = await extensionSources(
       { agentDir, piggyDir },
-      { enabled: new Set(), disabled: new Set() },
+      { enabled: new Set(), disabled: new Set(), experimental: false },
     )
     const demo = sources.find((item) => item.view.name === "demo")!
 

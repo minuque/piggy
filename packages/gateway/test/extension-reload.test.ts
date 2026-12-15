@@ -168,7 +168,7 @@ it("开关扩展后会话标记过期，reload 后新扩展生效、命令进补
     loaded: true,
     commands: ["late"],
   })
-  const core = listed.piggy.find((item: { name: string }) => item.name === "tasks")
+  const core = listed.piggy.find((item: { name: string }) => item.name === "ask")
   expect(core).toMatchObject({ origin: "builtin", core: true, enabled: true, loaded: true })
   expect(
     await http("PATCH", "/api/v1/platform/extensions/enabled", { path: core.path, enabled: false }),

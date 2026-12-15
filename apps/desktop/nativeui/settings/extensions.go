@@ -174,8 +174,8 @@ func extIconBox(icon string, size, iconSize, radius float32) {
 }
 
 func extStateChips(ts *theme.ThemeState, e gateway.ExtensionItem, errMsg string) {
-	if e.Origin == "builtin" {
-		extChip(locales.ExtBuiltinBadge(), style.Palette.TextMuted, style.Palette.SurfaceHover, false, ts)
+	if e.Experimental {
+		extChip(locales.ExtExperimentalBadge(), style.Palette.TextMuted, style.Palette.SurfaceHover, false, ts)
 	}
 	if extTuiDisabled(e) {
 		extChip(locales.ExtTuiDisabled(), style.Palette.TextMuted, style.Palette.SurfaceHover, false, ts).Tooltip(locales.ExtPiDisabledHint())

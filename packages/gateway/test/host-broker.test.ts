@@ -31,7 +31,13 @@ beforeAll(async () => {
   await mkdir(sessionDir)
   const runtime = await ModelRuntime.create({ allowModelNetwork: false })
   runtime.registerNativeProvider(faux.provider)
-  gateway = new Gateway({ sessionDir, cwd: workspace, port: 0, createRuntime: async () => runtime })
+  gateway = new Gateway({
+    sessionDir,
+    cwd: workspace,
+    port: 0,
+    experimentalExtensions: true,
+    createRuntime: async () => runtime,
+  })
   port = await gateway.start()
 })
 

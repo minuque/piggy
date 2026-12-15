@@ -23,6 +23,7 @@ export interface GatewayOptions {
   attachmentRootDir?: string
   browserSecretFile?: string
   agentDir?: string
+  experimentalExtensions?: boolean
 }
 
 export class Gateway {
@@ -57,6 +58,7 @@ export class Gateway {
       ...(options.agentDir ? { agentDir: options.agentDir } : {}),
       ...(options.createRuntime ? { createRuntime: options.createRuntime } : {}),
       ...(options.createSession ? { createSession: options.createSession } : {}),
+      ...(options.experimentalExtensions ? { experimentalExtensions: true } : {}),
     })
     this.keybindings = new KeybindingsStore(keybindingsFile(options.sessionDir, options.piggyHome))
     this.protocol = new ProtocolServer({

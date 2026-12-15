@@ -6010,16 +6010,16 @@ func (msgs Messages) CommonResetDefault() string {
 	return Catalog.Format(msgs.locale, "commonResetDefault", nil)
 }
 
-// ExtBuiltinBadge says "Built-in"
+// ExtExperimentalBadge says "Experimental"
 // in the language the app shows.
-func ExtBuiltinBadge() string {
-	return i18n.Say(func(l string) string { return In(l).ExtBuiltinBadge() })
+func ExtExperimentalBadge() string {
+	return i18n.Say(func(l string) string { return In(l).ExtExperimentalBadge() })
 }
 
-// ExtBuiltinBadge says "Built-in"
+// ExtExperimentalBadge says "Experimental"
 // in the language of msgs.
-func (msgs Messages) ExtBuiltinBadge() string {
-	return Catalog.Format(msgs.locale, "extBuiltinBadge", nil)
+func (msgs Messages) ExtExperimentalBadge() string {
+	return Catalog.Format(msgs.locale, "extExperimentalBadge", nil)
 }
 
 // ExtBuiltin says "Built-in extensions"

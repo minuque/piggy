@@ -10,6 +10,7 @@ export function extensionKey(path: string): string {
 export interface ExtensionToggles {
   enabled: ReadonlySet<string>
   disabled: ReadonlySet<string>
+  experimental: boolean
 }
 
 interface Stored {
@@ -38,13 +39,17 @@ function parse(raw: string): Stored | undefined {
 export class ExtensionAllowlist {
   private queue: Promise<unknown> = Promise.resolve()
 
-  constructor(readonly file: string) {}
+  constructor(
+    readonly file: string,
+    readonly experimental = false,
+  ) {}
 
   read(): ExtensionToggles {
     const stored = this.load() ?? { enabled: [], disabled: [] }
     return {
       enabled: new Set(stored.enabled.map(extensionKey)),
       disabled: new Set(stored.disabled.map(extensionKey)),
+      experimental: this.experimental,
     }
   }
 

@@ -741,7 +741,7 @@
   "settingsActions": "Settings actions",
   "settingsLoading": "Loading settings…",
   "commonResetDefault": "Reset to default",
-  "extBuiltinBadge": "Built-in",
+  "extExperimentalBadge": "Experimental",
   "extBuiltin": "Built-in extensions",
   "extLocal": "Local and workspace extensions",
   "extInherited": "Inherited extensions",

@@ -20,18 +20,28 @@ function resolveBuiltinEntry(name: string): string {
   return existsSync(compiled) ? compiled : join(BUILTIN_PACKAGE, "src", name, "index.ts")
 }
 
-export const CORE_EXTENSIONS = [
-  "turn-timing",
-  "file-mentions",
-  "context-references",
-  "subagent",
-  "tasks",
-  "terminal",
-  "browser",
-  "ask",
-].map(resolveBuiltinEntry)
+export const CORE_EXTENSIONS = ["turn-timing", "file-mentions", "context-references", "ask"].map(
+  resolveBuiltinEntry,
+)
 
 export const OPTIONAL_BUILTIN_EXTENSIONS = ["auto-rename", "diff-audit"].map(resolveBuiltinEntry)
+
+export const EXPERIMENTAL_EXTENSIONS = ["subagent", "tasks", "terminal", "browser"].map(
+  resolveBuiltinEntry,
+)
+
+const experimentalKeys = new Set(EXPERIMENTAL_EXTENSIONS.map(extensionKey))
+
+export function onByDefault(view: ExtensionView, toggles: ExtensionToggles): boolean {
+  if (view.origin === "pi") return false
+  return !experimentalKeys.has(extensionKey(view.path)) || toggles.experimental
+}
+
+function toggledOn(path: string, toggles: ExtensionToggles): boolean {
+  const key = extensionKey(path)
+  if (experimentalKeys.has(key) && !toggles.experimental) return toggles.enabled.has(key)
+  return !toggles.disabled.has(key)
+}
 
 export interface ExtensionDirs {
   agentDir: string
@@ -137,7 +147,7 @@ function coreSource(path: string): ExtensionSource {
 function piggySource(
   path: string,
   origin: "piggy" | "builtin",
-  disabled: ReadonlySet<string>,
+  toggles: ExtensionToggles,
 ): ExtensionSource {
   return {
     view: {
@@ -145,7 +155,8 @@ function piggySource(
       name: extensionName(path),
       source: origin === "builtin" ? "piggy" : dirname(path),
       origin,
-      enabled: !disabled.has(extensionKey(path)),
+      ...(experimentalKeys.has(extensionKey(path)) ? { experimental: true } : {}),
+      enabled: toggledOn(path, toggles),
     },
     root: dirname(path),
     single: !isEntryFile(path),
@@ -182,10 +193,10 @@ export async function extensionSources(
 ): Promise<ExtensionSource[]> {
   const piggy = [
     ...CORE_EXTENSIONS.map(coreSource),
-    ...OPTIONAL_BUILTIN_EXTENSIONS.map((path) => piggySource(path, "builtin", toggles.disabled)),
-    ...discoverPiggyExtensions(dirs.piggyDir).map((path) =>
-      piggySource(path, "piggy", toggles.disabled),
+    ...[...OPTIONAL_BUILTIN_EXTENSIONS, ...EXPERIMENTAL_EXTENSIONS].map((path) =>
+      piggySource(path, "builtin", toggles),
     ),
+    ...discoverPiggyExtensions(dirs.piggyDir).map((path) => piggySource(path, "piggy", toggles)),
   ]
   const pi = await nameSolePackageEntries(
     (await resolvePiExtensions(dirs.agentDir)).map((item) => piSource(item, toggles.enabled)),
@@ -234,12 +245,17 @@ export async function enabledExtensionPaths(
   dirs: Partial<ExtensionDirs> & { agentDir: string },
   toggles: ExtensionToggles | undefined,
 ): Promise<string[]> {
-  const disabled = toggles?.disabled ?? new Set<string>()
-  const allowed = toggles?.enabled ?? new Set<string>()
+  const state = toggles ?? {
+    enabled: new Set<string>(),
+    disabled: new Set<string>(),
+    experimental: false,
+  }
+  const allowed = state.enabled
   const optional = [
     ...OPTIONAL_BUILTIN_EXTENSIONS,
+    ...EXPERIMENTAL_EXTENSIONS,
     ...(dirs.piggyDir ? discoverPiggyExtensions(dirs.piggyDir) : []),
-  ].filter((path) => !disabled.has(extensionKey(path)))
+  ].filter((path) => toggledOn(path, state))
   const pi =
     allowed.size === 0
       ? []

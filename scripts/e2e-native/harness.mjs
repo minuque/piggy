@@ -415,6 +415,7 @@ export async function startFauxGateway(sandbox, { responses = [], tokensPerSecon
     agentDir: sandbox.agentDir,
     cwd: sandbox.cwd,
     port: 0,
+    experimentalExtensions: true,
     createRuntime: async () => {
       const runtime = await ModelRuntime.create({
         allowModelNetwork: false,

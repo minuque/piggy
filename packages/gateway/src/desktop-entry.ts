@@ -35,6 +35,7 @@ const { values } = parseArgs({
     port: { type: "string" },
     "pi-node-modules": { type: "string" },
     "require-local-pi": { type: "boolean" },
+    "experimental-extensions": { type: "boolean" },
     preflight: { type: "boolean" },
   },
 })
@@ -117,6 +118,7 @@ try {
     ...(sessionDir ? { sessionDir } : {}),
     ...(piggyHome ? { piggyHome } : {}),
     ...(cwd ? { cwd } : {}),
+    ...(values["experimental-extensions"] ? { experimentalExtensions: true } : {}),
   })
   const port = await gateway.start()
   emit({

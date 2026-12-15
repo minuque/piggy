@@ -193,6 +193,7 @@ type ExtensionItem struct {
 	Source       string                `json:"source"`
 	Origin       string                `json:"origin,omitempty"`
 	Core         bool                  `json:"core,omitempty"`
+	Experimental bool                  `json:"experimental,omitempty"`
 	PiEnabled    *bool                 `json:"piEnabled,omitempty"`
 	Enabled      bool                  `json:"enabled"`
 	Loaded       bool                  `json:"loaded,omitempty"`

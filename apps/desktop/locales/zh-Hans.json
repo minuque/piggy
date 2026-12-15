@@ -498,7 +498,7 @@
   "settingsActions": "设置操作",
   "settingsLoading": "正在加载配置…",
   "commonResetDefault": "恢复默认",
-  "extBuiltinBadge": "内置",
+  "extExperimentalBadge": "实验性",
   "extBuiltin": "内置扩展",
   "extLocal": "本机与工作区扩展",
   "extInherited": "继承的扩展",
