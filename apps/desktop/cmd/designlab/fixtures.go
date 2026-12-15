@@ -647,24 +647,24 @@ func failedWorld() labWorld {
 }
 func labKeybindings() gateway.KeybindingsView {
 	defaults := []gateway.Keybinding{
-		{ID: "piggy.search", Defaults: []string{"ctrl+k", "super+k"}},
-		{ID: "piggy.session.new", Defaults: []string{"ctrl+n", "super+n"}},
-		{ID: "piggy.sidebar.toggle", Defaults: []string{"ctrl+b", "super+b"}},
-		{ID: "piggy.settings.toggle", Defaults: []string{"ctrl+,", "super+,"}},
-		{ID: "piggy.view.chat", Defaults: []string{"ctrl+1", "super+1"}},
-		{ID: "piggy.view.files", Defaults: []string{"ctrl+2", "super+2"}},
-		{ID: "piggy.view.git", Defaults: []string{"ctrl+3", "super+3"}},
-		{ID: "piggy.view.previous", Defaults: []string{"ctrl+left"}},
-		{ID: "piggy.view.next", Defaults: []string{"ctrl+right"}},
-		{ID: "piggy.session.previousActive", Defaults: []string{"ctrl+up"}},
-		{ID: "piggy.session.nextActive", Defaults: []string{"ctrl+down"}},
-		{ID: "piggy.interrupt", Defaults: []string{"escape"}},
-		{ID: "piggy.model.next", Defaults: []string{"ctrl+p"}},
-		{ID: "piggy.model.previous", Defaults: []string{"alt+p"}},
-		{ID: "piggy.thinking.cycle", Defaults: []string{"shift+tab"}},
+		{ID: "piggy.search", Default: "ctrl+k"},
+		{ID: "piggy.session.new", Default: "ctrl+n"},
+		{ID: "piggy.sidebar.toggle", Default: "ctrl+b"},
+		{ID: "piggy.settings.toggle", Default: "ctrl+,"},
+		{ID: "piggy.view.chat", Default: "ctrl+1"},
+		{ID: "piggy.view.files", Default: "ctrl+2"},
+		{ID: "piggy.view.git", Default: "ctrl+3"},
+		{ID: "piggy.view.previous", Default: "ctrl+left"},
+		{ID: "piggy.view.next", Default: "ctrl+right"},
+		{ID: "piggy.session.previousActive", Default: "ctrl+up"},
+		{ID: "piggy.session.nextActive", Default: "ctrl+down"},
+		{ID: "piggy.interrupt", Default: "escape"},
+		{ID: "piggy.model.next", Default: "ctrl+p"},
+		{ID: "piggy.model.previous", Default: "alt+p"},
+		{ID: "piggy.thinking.cycle", Default: "shift+tab"},
 	}
 	for i := range defaults {
-		defaults[i].Keys = defaults[i].Defaults
+		defaults[i].Key = defaults[i].Default
 	}
 	return gateway.KeybindingsView{File: `C:\Users\lab\.piggy\keybindings.json`, Bindings: defaults}
 }

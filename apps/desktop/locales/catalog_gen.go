@@ -10486,16 +10486,28 @@ func (msgs Messages) KeybindingThinkingCycleDesc() string {
 	return Catalog.Format(msgs.locale, "keybindingThinkingCycleDesc", nil)
 }
 
-// KeybindingAdd says "Add shortcut"
+// KeybindingSearchPlaceholder says "Search shortcuts"
 // in the language the app shows.
-func KeybindingAdd() string {
-	return i18n.Say(func(l string) string { return In(l).KeybindingAdd() })
+func KeybindingSearchPlaceholder() string {
+	return i18n.Say(func(l string) string { return In(l).KeybindingSearchPlaceholder() })
 }
 
-// KeybindingAdd says "Add shortcut"
+// KeybindingSearchPlaceholder says "Search shortcuts"
 // in the language of msgs.
-func (msgs Messages) KeybindingAdd() string {
-	return Catalog.Format(msgs.locale, "keybindingAdd", nil)
+func (msgs Messages) KeybindingSearchPlaceholder() string {
+	return Catalog.Format(msgs.locale, "keybindingSearchPlaceholder", nil)
+}
+
+// KeybindingNoMatch says "No shortcuts match “{query}”"
+// in the language the app shows.
+func KeybindingNoMatch(query string) string {
+	return i18n.Say(func(l string) string { return In(l).KeybindingNoMatch(query) })
+}
+
+// KeybindingNoMatch says "No shortcuts match “{query}”"
+// in the language of msgs.
+func (msgs Messages) KeybindingNoMatch(query string) string {
+	return Catalog.Format(msgs.locale, "keybindingNoMatch", map[string]any{"query": query})
 }
 
 // KeybindingConflict says "Also used by “{action}”"

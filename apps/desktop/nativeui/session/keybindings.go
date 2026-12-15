@@ -19,16 +19,16 @@ func (h *Hub) ApplyKeybindings(v gateway.KeybindingsView) {
 	}
 }
 
-func (h *Hub) KeysFor(id string) []string {
+func (h *Hub) KeyFor(id string) string {
 	for _, b := range h.Keybindings.Bindings {
 		if b.ID == id {
-			return b.Keys
+			return b.Key
 		}
 	}
-	return nil
+	return ""
 }
 
-func (h *Hub) PatchKeybinding(id string, keys []string) {
+func (h *Hub) PatchKeybinding(id string, key *string) {
 	if h.Client == nil {
 		return
 	}
@@ -36,7 +36,11 @@ func (h *Hub) PatchKeybinding(id string, keys []string) {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 		var resp gateway.KeybindingsView
-		err := h.Client.DoJSON(ctx, http.MethodPatch, keybindingsPath, map[string]any{"id": id, "keys": keys}, &resp)
+		var value any
+		if key != nil {
+			value = *key
+		}
+		err := h.Client.DoJSON(ctx, http.MethodPatch, keybindingsPath, map[string]any{"id": id, "key": value}, &resp)
 		h.RunUI(func() {
 			if err != nil {
 				h.Notify("error", locales.ErrSaveKeybinding(err.Error()))

@@ -22,8 +22,8 @@ export type KeybindingId = (typeof KEYBINDING_IDS)[number]
 
 export interface KeybindingView {
   id: KeybindingId
-  keys: string[]
-  defaults: string[]
+  key: string
+  default: string
 }
 
 export interface KeybindingsView {
@@ -33,5 +33,5 @@ export interface KeybindingsView {
 
 export interface KeybindingsPatch {
   id: KeybindingId
-  keys: string[] | null
+  key: string | null
 }

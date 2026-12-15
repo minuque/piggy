@@ -2,6 +2,7 @@ package settings
 
 import (
 	"slices"
+	"strings"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -70,45 +71,61 @@ func keyUsers(bindings []gateway.Keybinding, key, except string) []string {
 	want := normalizedKey(key)
 	var out []string
 	for _, b := range bindings {
-		if b.ID == except {
+		if b.ID == except || b.Key == "" {
 			continue
 		}
-		for _, k := range b.Keys {
-			if normalizedKey(k) == want {
-				out = append(out, b.ID)
-				break
-			}
+		if normalizedKey(b.Key) == want {
+			out = append(out, b.ID)
 		}
 	}
 	return out
 }
 
+func parseBinding(key string) ui.KeyShortcut {
+	if k, ok := theme.ParseKeybinding(key); ok {
+		return k
+	}
+	return ui.KeyShortcut{}
+}
+
+func keybindingVisible(spec keybindingSpec, b gateway.Keybinding, query string) bool {
+	if query == "" {
+		return true
+	}
+	if strings.Contains(strings.ToLower(spec.label()), query) {
+		return true
+	}
+	return strings.Contains(strings.ToLower(b.Key), query) ||
+		strings.Contains(strings.ToLower(theme.KeybindingText(b.Key)), query)
+}
+
 type keybindingChange struct {
 	id    string
-	keys  []string
 	key   string
 	other string
 }
 
 func viewKeybindings(st *State, hub *session.Hub, act Actions) {
+	query := ui.NewSignal("")
 	confirmOpen := ui.NewSignal(false)
 	pending := ui.NewSignal(&keybindingChange{})
 	localRev := ui.NewSignal(0)
-	apply := func(id string, keys []string, added string) {
-		if added != "" {
-			if users := keyUsers(hub.Keybindings.Bindings, added, id); len(users) > 0 {
-				pending.Set(&keybindingChange{id: id, keys: keys, key: added, other: users[0]})
+	applyKey := func(id, key string, added bool) {
+		if added {
+			if users := keyUsers(hub.Keybindings.Bindings, key, id); len(users) > 0 {
+				pending.Set(&keybindingChange{id: id, key: key, other: users[0]})
 				confirmOpen.Set(true)
 				return
 			}
 		}
-		hub.PatchKeybinding(id, keys)
+		hub.PatchKeybinding(id, &key)
 	}
 	ui.Watch(confirmOpen.Get, func(open, was bool) {
 		if was && !open {
 			localRev.Update(func(v int) int { return v + 1 })
 		}
 	})
+	resetKey := func(id string) { hub.PatchKeybinding(id, nil) }
 	ui.AlertDialog(
 		confirmOpen,
 		func() string { return locales.KeybindingConflictTitle(theme.KeybindingText(pending.Get().key)) },
@@ -119,13 +136,28 @@ func viewKeybindings(st *State, hub *session.Hub, act Actions) {
 		ui.AlertButton{Label: locales.CommonCancel()},
 		ui.AlertButton{Label: locales.KeybindingConflictKeep(), OnClick: func() {
 			p := pending.Peek()
-			hub.PatchKeybinding(p.id, p.keys)
+			key := p.key
+			hub.PatchKeybinding(p.id, &key)
 		}},
 	)
+	ui.SearchField(query).
+		Placeholder(locales.KeybindingSearchPlaceholder()).
+		Key("keybinding-search").
+		Label(locales.KeybindingSearchPlaceholder()).
+		Style(
+			s.Width(s.Fill),
+			s.MinHeight(34),
+			s.Padding(6, 28, 6, 30),
+			s.Radius(8),
+			s.Background(theme.SurfaceCard),
+			s.FontSize(13),
+		)
 	ui.Dynamic(func() {
 		act.Keybindings.Get()
 		localRev.Get()
+		q := strings.ToLower(strings.TrimSpace(query.Get()))
 		bindings := slices.Clone(hub.Keybindings.Bindings)
+		shown := 0
 		for _, g := range keybindingGroups {
 			var rows []func()
 			for _, it := range g.items {
@@ -134,21 +166,30 @@ func viewKeybindings(st *State, hub *session.Hub, act Actions) {
 					continue
 				}
 				b := bindings[idx]
+				if !keybindingVisible(it, b, q) {
+					continue
+				}
 				spec := it
-				rows = append(rows, func() { keybindingRow(spec, b, bindings, apply) })
+				shown++
+				rows = append(rows, func() { keybindingRow(spec, b, bindings, applyKey, resetKey) })
+			}
+			if len(rows) == 0 {
+				continue
 			}
 			group(g.title(), nil, rows, "")
+		}
+		if shown == 0 {
+			ui.Text(locales.KeybindingNoMatch(strings.TrimSpace(query.Get()))).
+				Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted), s.Padding(16))
 		}
 	})
 }
 
-func keybindingRow(spec keybindingSpec, b gateway.Keybinding, all []gateway.Keybinding, apply func(id string, keys []string, added string)) {
-	custom := !slices.Equal(b.Keys, b.Defaults)
+func keybindingRow(spec keybindingSpec, b gateway.Keybinding, all []gateway.Keybinding, apply func(id, key string, added bool), resetKey func(id string)) {
+	custom := b.Key != b.Default
 	var conflicts []string
-	for _, k := range b.Keys {
-		for _, other := range keyUsers(all, k, b.ID) {
-			conflicts = append(conflicts, locales.KeybindingConflict(keybindingLabel(other)))
-		}
+	for _, other := range keyUsers(all, b.Key, b.ID) {
+		conflicts = append(conflicts, locales.KeybindingConflict(keybindingLabel(other)))
 	}
 	ui.Row().Key("kb:"+b.ID).Style(s.Width(s.Fill), s.Padding(14, 18), s.Gap(16), s.Align(s.Center)).Children(func() {
 		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(3)).Children(func() {
@@ -158,7 +199,7 @@ func keybindingRow(spec keybindingSpec, b gateway.Keybinding, all []gateway.Keyb
 					reset := ui.ButtonBase().Key("kb-reset:"+b.ID).Label(locales.CommonResetDefault()).Tooltip(locales.CommonResetDefault()).
 						Style(s.Width(22), s.Height(22), s.Radius(6), s.Justify(s.Center), s.Align(s.Center), s.NoShrink(true), s.Hover(s.Background(theme.HoverBg)))
 					reset.Children(func() { theme.MutedGlyphFor(reset, "undo-2", 14) })
-					reset.OnClick(func() { apply(b.ID, nil, "") })
+					reset.OnClick(func() { resetKey(b.ID) })
 				}
 			})
 			if spec.desc != nil {
@@ -169,46 +210,18 @@ func keybindingRow(spec keybindingSpec, b gateway.Keybinding, all []gateway.Keyb
 			}
 		})
 		ui.Row().Style(s.Gap(6), s.Align(s.Center), s.NoShrink(true)).Children(func() {
-			for i, key := range b.Keys {
-				slot := i
-				parsed, ok := theme.ParseKeybinding(key)
-				if !ok {
-					ui.Text(key).Style(s.FontSize(12.5), s.TextColor(s.Palette.TextMuted))
-					continue
+			parsed := parseBinding(b.Key)
+			val := ui.NewSignal(parsed)
+			ui.ShortcutRecorder(val).Label(spec.label())
+			ui.Watch(val.Get, func(next, _ ui.KeyShortcut) {
+				if next == parsed {
+					return
 				}
-				val := ui.NewSignal(parsed)
-				ui.ShortcutRecorder(val).Label(spec.label())
-				ui.Watch(val.Get, func(next, _ ui.KeyShortcut) {
-					if next == parsed {
-						return
-					}
-					keys := slices.Clone(b.Keys)
-					if next.IsZero() {
-						apply(b.ID, slices.Delete(keys, slot, slot+1), "")
-						return
-					}
-					keys[slot] = theme.FormatKeybinding(next)
-					apply(b.ID, keys, keys[slot])
-				})
-			}
-			adding := ui.NewSignal(false)
-			ui.Show(adding.Get, func() {
-				val := ui.NewSignal(ui.KeyShortcut{})
-				rec := ui.ShortcutRecorder(val).Label(spec.label()).OnRecording(func(on bool) {
-					if !on {
-						adding.Set(false)
-					}
-				})
-				rec.Record()
-				ui.Watch(val.Get, func(next, _ ui.KeyShortcut) {
-					if next.IsZero() {
-						return
-					}
-					key := theme.FormatKeybinding(next)
-					apply(b.ID, append(slices.Clone(b.Keys), key), key)
-				})
-			}, func() {
-				theme.SmallIconButton("plus", locales.KeybindingAdd()).Key("kb-add:" + b.ID).OnClick(func() { adding.Set(true) })
+				if next.IsZero() {
+					apply(b.ID, "", false)
+					return
+				}
+				apply(b.ID, theme.FormatKeybinding(next), true)
 			})
 		})
 	})

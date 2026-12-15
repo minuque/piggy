@@ -205,9 +205,9 @@ type ServerSnapshot struct {
 }
 
 type Keybinding struct {
-	ID       string   `json:"id"`
-	Keys     []string `json:"keys"`
-	Defaults []string `json:"defaults"`
+	ID      string `json:"id"`
+	Key     string `json:"key"`
+	Default string `json:"default"`
 }
 
 type KeybindingsView struct {

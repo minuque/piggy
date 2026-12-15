@@ -201,7 +201,7 @@ func keybindingsSignature(v gateway.KeybindingsView) string {
 	for _, kb := range v.Bindings {
 		b.WriteString(kb.ID)
 		b.WriteByte('=')
-		b.WriteString(strings.Join(kb.Keys, " "))
+		b.WriteString(kb.Key)
 		b.WriteByte(';')
 	}
 	return b.String()
@@ -223,10 +223,8 @@ func (w *Workbench) handleGlobalShortcuts() {
 			if !ok {
 				continue
 			}
-			for _, s := range kb.Keys {
-				if k, ok := theme.ParseKeybinding(s); ok && match(a, k) {
-					out[k] = append(out[k], a.run)
-				}
+			if k, ok := theme.ParseKeybinding(kb.Key); ok && match(a, k) {
+				out[k] = append(out[k], a.run)
 			}
 		}
 		return out

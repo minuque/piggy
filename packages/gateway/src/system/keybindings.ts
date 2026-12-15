@@ -24,26 +24,29 @@ function useWindowsKeybindings(
 }
 
 export function keybindingDefaults(
-  windows = useWindowsKeybindings(),
-): Record<KeybindingId, string[]> {
+  platform: NodeJS.Platform = process.platform,
+  env: NodeJS.ProcessEnv = process.env,
+): Record<KeybindingId, string> {
+  const windows = useWindowsKeybindings(platform, env)
+  const mod = platform === "darwin" ? "super" : "ctrl"
   return {
-    "piggy.search": ["ctrl+k", "super+k"],
-    "piggy.session.new": ["ctrl+n", "super+n"],
-    "piggy.sidebar.toggle": ["ctrl+b", "super+b"],
-    "piggy.settings.toggle": ["ctrl+,", "super+,"],
-    "piggy.view.chat": ["ctrl+1", "super+1"],
-    "piggy.view.files": ["ctrl+2", "super+2"],
-    "piggy.view.git": ["ctrl+3", "super+3"],
-    "piggy.terminal.toggle": ["ctrl+`", "super+`"],
-    "piggy.browser.toggle": ["shift+ctrl+b", "shift+super+b"],
-    "piggy.view.previous": ["ctrl+left"],
-    "piggy.view.next": ["ctrl+right"],
-    "piggy.session.previousActive": ["ctrl+up"],
-    "piggy.session.nextActive": ["ctrl+down"],
-    "piggy.interrupt": ["escape"],
-    "piggy.model.next": ["ctrl+p"],
-    "piggy.model.previous": [windows ? "alt+p" : "shift+ctrl+p"],
-    "piggy.thinking.cycle": ["shift+tab"],
+    "piggy.search": `${mod}+k`,
+    "piggy.session.new": `${mod}+n`,
+    "piggy.sidebar.toggle": `${mod}+b`,
+    "piggy.settings.toggle": `${mod}+,`,
+    "piggy.view.chat": `${mod}+1`,
+    "piggy.view.files": `${mod}+2`,
+    "piggy.view.git": `${mod}+3`,
+    "piggy.terminal.toggle": `${mod}+\``,
+    "piggy.browser.toggle": `shift+${mod}+b`,
+    "piggy.view.previous": "ctrl+left",
+    "piggy.view.next": "ctrl+right",
+    "piggy.session.previousActive": "ctrl+up",
+    "piggy.session.nextActive": "ctrl+down",
+    "piggy.interrupt": "escape",
+    "piggy.model.next": `${mod}+p`,
+    "piggy.model.previous": windows ? "alt+p" : `shift+${mod}+p`,
+    "piggy.thinking.cycle": "shift+tab",
   }
 }
 
@@ -62,12 +65,10 @@ function isKeybindingId(value: unknown): value is KeybindingId {
   return KEYBINDING_IDS.includes(value as KeybindingId)
 }
 
-function keyList(value: unknown): string[] | undefined {
-  const list = typeof value === "string" ? [value] : value
-
-  if (!Array.isArray(list)) return undefined
-  if (!list.every((key) => typeof key === "string" && KEY_PATTERN.test(key))) return undefined
-  return list as string[]
+function keyValue(value: unknown, allowEmpty: boolean): string | undefined {
+  if (typeof value !== "string") return undefined
+  if (value === "") return allowEmpty ? "" : undefined
+  return KEY_PATTERN.test(value) ? value : undefined
 }
 
 export function projectKeybindings(
@@ -79,8 +80,8 @@ export function projectKeybindings(
     file,
     bindings: KEYBINDING_IDS.map((id) => ({
       id,
-      keys: keyList(raw[id]) ?? defaults[id],
-      defaults: defaults[id],
+      key: keyValue(raw[id], true) ?? defaults[id],
+      default: defaults[id],
     })),
   }
 }
@@ -89,12 +90,12 @@ export function validateKeybindingsPatch(input: unknown): KeybindingsPatch {
   const raw = typeof input === "object" && input !== null ? (input as Record<string, unknown>) : {}
 
   if (!isKeybindingId(raw.id)) throw new KeybindingsError("INVALID_REQUEST")
-  if (raw.keys === null) return { id: raw.id, keys: null }
+  if (raw.key === null) return { id: raw.id, key: null }
 
-  const keys = Array.isArray(raw.keys) ? keyList(raw.keys) : undefined
+  const key = keyValue(raw.key, true)
 
-  if (!keys) throw new KeybindingsError("INVALID_REQUEST")
-  return { id: raw.id, keys: [...new Set(keys)] }
+  if (key === undefined) throw new KeybindingsError("INVALID_REQUEST")
+  return { id: raw.id, key }
 }
 
 export function keybindingsFile(sessionDir?: string, piggyHome?: string): string {
@@ -125,8 +126,8 @@ export class KeybindingsStore {
       const raw = loaded.state === "ok" ? { ...loaded.raw } : {}
       const defaults = keybindingDefaults()[change.id]
 
-      if (change.keys === null || sameKeys(change.keys, defaults)) delete raw[change.id]
-      else raw[change.id] = change.keys.length === 1 ? change.keys[0] : change.keys
+      if (change.key === null || change.key === defaults) delete raw[change.id]
+      else raw[change.id] = change.key
 
       await writeJsonAtomic(this.path, raw)
       return this.commit(projectKeybindings(this.path, raw))
@@ -232,8 +233,4 @@ export class KeybindingsStore {
     }, DEBOUNCE_MS)
     this.timer.unref()
   }
-}
-
-function sameKeys(a: readonly string[], b: readonly string[]): boolean {
-  return a.length === b.length && a.every((key, index) => key === b[index])
 }
