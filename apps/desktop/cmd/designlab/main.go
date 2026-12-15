@@ -140,7 +140,7 @@ var scenarios = []scenario{
 		title: "运行环境引导 · 安装中",
 		desc:  "安装进行到 45%，右侧预览终端显示实时日志。",
 		setup: withRuntime(nativeui.RuntimeStatus{Installing: true, ActiveTarget: "pi", Progress: 45, Logs: []nativeui.RuntimeLog{
-			{Level: "cmd", Text: "$ npm install -g @earendil-works/pi-coding-agent", Target: "pi"},
+			{Level: "cmd", Text: `$ powershell -c "irm https://pi.dev/install.ps1 | iex"`, Target: "pi"},
 			{Level: "info", Text: "resolving packages…", Target: "pi"},
 			{Level: "info", Text: "added 148 packages in 3.8s", Target: "pi"},
 		}}),
@@ -418,7 +418,7 @@ func newLabRuntime(base nativeui.RuntimeStatus) *labRuntime {
 		{ID: "pi", OK: false, Summary: "未安装 Pi", Detail: "npm 全局目录中没有 @earendil-works/pi-coding-agent"},
 	}
 	base.Commands = map[string]string{
-		"pi": "npm install -g @earendil-works/pi-coding-agent",
+		"pi": `powershell -c "irm https://pi.dev/install.ps1 | iex"`,
 	}
 	return &labRuntime{status: base, world: freshWorld}
 }

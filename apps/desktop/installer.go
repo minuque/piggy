@@ -22,9 +22,11 @@ import (
 )
 
 const (
-	portableNodeVersion = "24.22.1"
-	officialNpmRegistry = "https://registry.npmjs.org"
-	cnNpmRegistry       = "https://registry.npmmirror.com"
+	portableNodeVersion    = "24.22.1"
+	officialNpmRegistry    = "https://registry.npmjs.org"
+	cnNpmRegistry          = "https://registry.npmmirror.com"
+	piInstallScriptUnix    = "https://pi.dev/install.sh"
+	piInstallScriptWindows = "https://pi.dev/install.ps1"
 )
 
 type RuntimeLogLine struct {
@@ -101,6 +103,19 @@ func portableNodeDownloadURL(goarch string, mirror string) string {
 	return fmt.Sprintf("%s/v%s/node-v%s-win-%s.zip", base, portableNodeVersion, portableNodeVersion, arch)
 }
 
+func piInstallCommand(goos string, mirror string) string {
+	if goos == "windows" {
+		if mirror == "cn" {
+			return `powershell -c "[Environment]::SetEnvironmentVariable('npm_config_registry','` + cnNpmRegistry + `','Process'); irm ` + piInstallScriptWindows + ` | iex"`
+		}
+		return `powershell -c "irm ` + piInstallScriptWindows + ` | iex"`
+	}
+	if mirror == "cn" {
+		return "curl -fsSL " + piInstallScriptUnix + " | npm_config_registry=" + cnNpmRegistry + " sh"
+	}
+	return "curl -fsSL " + piInstallScriptUnix + " | sh"
+}
+
 func hasWingetOnWindows() bool {
 	if runtime.GOOS != "windows" {
 		return false
@@ -114,11 +129,7 @@ func installCommandsFor(goos string, mirror string) map[string]string {
 }
 
 func installCommandsForEnv(goos string, mirror string, goarch string, hasWinget bool) map[string]string {
-	regFlag := ""
-	if mirror == "cn" {
-		regFlag = " --registry=" + cnNpmRegistry
-	}
-	piCmd := "npm install -g @earendil-works/pi-coding-agent" + regFlag
+	piCmd := piInstallCommand(goos, mirror)
 	switch goos {
 	case "windows":
 		if !hasWinget {
@@ -406,26 +417,15 @@ func (r *RuntimeInstaller) setError(message string) {
 	r.emitState(snap)
 }
 
-func (r *RuntimeInstaller) streamCommand(ctx context.Context, target string, extraPath string, name string, args ...string) error {
+func (r *RuntimeInstaller) streamCommand(ctx context.Context, target string, extraPath string, envExtra []string, name string, args ...string) error {
 	r.appendLog("cmd", "$ "+name+" "+strings.Join(args, " "), target)
 	cmd := exec.CommandContext(ctx, name, args...)
 	configureChildProcess(cmd)
+	env := os.Environ()
 	if extraPath != "" {
-		env := os.Environ()
-		sep := string(os.PathListSeparator)
-		updated := false
-		for i, kv := range env {
-			if strings.HasPrefix(strings.ToUpper(kv), "PATH=") {
-				env[i] = kv[:5] + extraPath + sep + kv[5:]
-				updated = true
-				break
-			}
-		}
-		if !updated {
-			env = append(env, "PATH="+extraPath)
-		}
-		cmd.Env = env
+		env = prependPathEnv(env, extraPath)
 	}
+	cmd.Env = append(env, envExtra...)
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
 		return err
@@ -474,6 +474,7 @@ func (r *RuntimeInstaller) installNode(ctx context.Context, mirror string) error
 				ctx,
 				"node",
 				"",
+				nil,
 				winget,
 				"install", "-e", "--id", "OpenJS.NodeJS.LTS",
 				"--accept-package-agreements", "--accept-source-agreements", "--silent",
@@ -497,7 +498,7 @@ func (r *RuntimeInstaller) installNode(ctx context.Context, mirror string) error
 		if err != nil {
 			return errors.New(locales.InstallNoHomebrew())
 		}
-		return r.streamCommand(ctx, "node", "", brew, "install", "node")
+		return r.streamCommand(ctx, "node", "", nil, brew, "install", "node")
 	default:
 		return errors.New(locales.InstallNodeManual())
 	}
@@ -664,12 +665,15 @@ func (r *RuntimeInstaller) installPi(ctx context.Context, mirror string) error {
 	if err != nil {
 		return errors.New(locales.InstallPiNeedsNode())
 	}
-	npmPath := resolveNpmForNode(nodePath)
-	args := []string{"install", "-g", "@earendil-works/pi-coding-agent"}
+	var envExtra []string
 	if mirror == "cn" {
-		args = append(args, "--registry="+cnNpmRegistry)
+		envExtra = append(envExtra, "npm_config_registry="+cnNpmRegistry)
 	}
-	if err := r.streamCommand(ctx, "pi", filepath.Dir(nodePath), npmPath, args...); err != nil {
+	name, args := "sh", []string{"-c", "curl -fsSL " + piInstallScriptUnix + " | sh"}
+	if runtime.GOOS == "windows" {
+		name, args = "powershell", []string{"-NoProfile", "-Command", "irm " + piInstallScriptWindows + " | iex"}
+	}
+	if err := r.streamCommand(ctx, "pi", filepath.Dir(nodePath), envExtra, name, args...); err != nil {
 		return errors.New(locales.InstallPiFailed(err.Error()))
 	}
 	r.appendLog("ok", locales.InstallPiDone(), "pi")

@@ -108,8 +108,11 @@ func TestInstallCommandsFor(t *testing.T) {
 	if cmds["node"] == "" || cmds["shell"] != "" {
 		t.Fatalf("expected windows node command and no shell command: %+v", cmds)
 	}
-	if cmds["pi"] != "npm install -g @earendil-works/pi-coding-agent --registry="+cnNpmRegistry {
+	if !strings.Contains(cmds["pi"], piInstallScriptWindows) || !strings.Contains(cmds["pi"], "npm_config_registry") {
 		t.Fatalf("unexpected cn pi command: %q", cmds["pi"])
+	}
+	if unix := installCommandsFor("linux", "official")["pi"]; unix != "curl -fsSL "+piInstallScriptUnix+" | sh" {
+		t.Fatalf("unexpected linux pi command: %q", unix)
 	}
 
 	noWinget := installCommandsForEnv("windows", "cn", "amd64", false)
