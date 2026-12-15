@@ -12,17 +12,36 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
+func promptDrillOpen(st *State) bool {
+	pui := st.PromptsUI
+	if pui == nil {
+		return false
+	}
+	st.DataRev.Get()
+	sel := pui.SelectedPath.Get()
+	if sel == "" {
+		return false
+	}
+	_, _, ok := findPromptItem(st.Prompts, sel)
+	return ok
+}
+
 func viewPrompts(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	pui := st.PromptsUI
-	ui.Dynamic(func() {
-		st.DataRev.Get()
-		if sel := pui.SelectedPath.Get(); sel != "" {
-			if item, _, ok := findPromptItem(st.Prompts, sel); ok {
-				viewPromptDetail(ts, st, hub, act, item)
-				return
-			}
-		}
-		viewPromptsList(ts, st, hub)
+	ui.Show(func() bool { return promptDrillOpen(st) }, func() {
+		drillPage("prompt-detail-page", 1, func() {
+			ui.Dynamic(func() {
+				st.DataRev.Get()
+				sel := pui.SelectedPath.Get()
+				if item, _, ok := findPromptItem(st.Prompts, sel); ok {
+					viewPromptDetail(ts, st, hub, act, item)
+				}
+			})
+		})
+	}, func() {
+		drillPage("prompt-list-page", -1, func() {
+			viewPromptsList(ts, st, hub)
+		})
 	})
 }
 

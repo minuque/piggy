@@ -12,17 +12,36 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
+func skillDrillOpen(st *State) bool {
+	sui := st.SkillsUI
+	if sui == nil {
+		return false
+	}
+	st.DataRev.Get()
+	sel := sui.SelectedPath.Get()
+	if sel == "" {
+		return false
+	}
+	_, _, ok := findSkillItem(st.Skills, sel)
+	return ok
+}
+
 func viewSkills(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	sui := st.SkillsUI
-	ui.Dynamic(func() {
-		st.DataRev.Get()
-		if sel := sui.SelectedPath.Get(); sel != "" {
-			if item, _, ok := findSkillItem(st.Skills, sel); ok {
-				viewSkillDetail(ts, st, hub, act, item)
-				return
-			}
-		}
-		viewSkillsList(ts, st, hub)
+	ui.Show(func() bool { return skillDrillOpen(st) }, func() {
+		drillPage("skill-detail-page", 1, func() {
+			ui.Dynamic(func() {
+				st.DataRev.Get()
+				sel := sui.SelectedPath.Get()
+				if item, _, ok := findSkillItem(st.Skills, sel); ok {
+					viewSkillDetail(ts, st, hub, act, item)
+				}
+			})
+		})
+	}, func() {
+		drillPage("skill-list-page", -1, func() {
+			viewSkillsList(ts, st, hub)
+		})
 	})
 }
 

@@ -15,18 +15,36 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
+func extensionDrillOpen(st *State) bool {
+	eui := st.ExtensionsUI
+	if eui == nil {
+		return false
+	}
+	st.DataRev.Get()
+	sel := eui.SelectedPath.Get()
+	if sel == "" {
+		return false
+	}
+	_, ok := findExtensionItem(st.Extensions, sel)
+	return ok
+}
+
 func viewExtensions(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	eui := st.ExtensionsUI
-	ui.Dynamic(func() {
-		st.DataRev.Get()
-		selPath := eui.SelectedPath.Get()
-		if selPath != "" {
-			if item, ok := findExtensionItem(st.Extensions, selPath); ok {
-				viewExtensionDetail(ts, st, hub, act, item)
-				return
-			}
-		}
-		viewExtensionsList(ts, st, hub)
+	ui.Show(func() bool { return extensionDrillOpen(st) }, func() {
+		drillPage("ext-detail-page", 1, func() {
+			ui.Dynamic(func() {
+				st.DataRev.Get()
+				sel := eui.SelectedPath.Get()
+				if item, ok := findExtensionItem(st.Extensions, sel); ok {
+					viewExtensionDetail(ts, st, hub, act, item)
+				}
+			})
+		})
+	}, func() {
+		drillPage("ext-list-page", -1, func() {
+			viewExtensionsList(ts, st, hub)
+		})
 	})
 }
 

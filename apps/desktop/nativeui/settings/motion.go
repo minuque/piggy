@@ -11,7 +11,21 @@ import (
 var (
 	expandPanelTx   = &ui.Transition{Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut}}
 	expandChevronTx = &ui.Transition{Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut}, Pose: true}
+	drillPageTx     = &ui.Transition{Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut}, Opacity: true, Pose: true}
 )
+
+const drillPageShift float32 = 24
+
+func drillPage(key string, side float32, children func()) {
+	ui.Box().Key(key).Style(
+		s.Width(s.Fill),
+		s.Grow(1),
+		s.MinHeight(0),
+		ui.Animate(drillPageTx),
+		s.Enter(s.Opacity(0), s.X(side*drillPageShift)),
+		s.Exit(s.Opacity(0), s.X(side*drillPageShift)),
+	).Children(children)
+}
 
 func expandPanelMotion() s.Attr {
 	return s.Of(
