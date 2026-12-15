@@ -37,10 +37,15 @@ func viewExtensionsTopActions(st *State, hub *session.Hub, act Actions) {
 		selPath := eui.SelectedPath.Get()
 		if selPath != "" {
 			if item, ok := findExtensionItem(st.Extensions, selPath); ok {
+				eui.DetailRev.Get()
+				target := filepath.Dir(item.Path)
+				if eui.Detail != nil && eui.Detail.ConfigFile != "" {
+					target = filepath.Dir(eui.Detail.ConfigFile)
+				}
 				ui.Row().Style(style.Gap(8), style.Align(style.Center), style.NoShrink(true)).Children(func() {
 					if act.OpenPath != nil {
 						theme.SecondaryButton(locales.ExtOpenLocation()).Key("ext-open-loc:" + item.Path).OnClick(func() {
-							act.OpenPath(filepath.Dir(item.Path))
+							act.OpenPath(target)
 						})
 					}
 					en := ui.NewSignal(item.Enabled)
@@ -218,7 +223,7 @@ func viewExtListRow(ts *theme.ThemeState, st *State, hub *session.Hub, e gateway
 				style.MinWidth(0),
 				style.Cursor(style.CursorPointer),
 			).OnClick(func() {
-				toggleExtensionDrawer(st, hub, e.Path)
+				openExtensionDetail(st, hub, e)
 			})
 			head.Children(func() {
 				ui.Row().Style(style.Width(style.Fill), style.Gap(12), style.Align(style.Center)).Children(func() {
@@ -227,9 +232,6 @@ func viewExtListRow(ts *theme.ThemeState, st *State, hub *session.Hub, e gateway
 						ui.Row().Style(style.Gap(6), style.Align(style.Center), style.Wrap(true)).Children(func() {
 							ui.Text(extDisplayTitle(e)).Style(style.FontSize(13.5), style.FontWeight(500), style.MaxLines(1))
 							extStateChips(ts, e, e.Error)
-							if capLabel != "" {
-								extCapabilityTrigger(head, e, capLabel, expanded)
-							}
 						})
 						subAttrs := []style.Attr{style.FontSize(12), style.MaxLines(1), style.Font(ts.MonoFont), style.TextColor(style.Palette.TextMuted)}
 						if subErr {
@@ -239,6 +241,9 @@ func viewExtListRow(ts *theme.ThemeState, st *State, hub *session.Hub, e gateway
 					})
 				})
 			})
+			if capLabel != "" {
+				extCapabilityTrigger(st, hub, e, capLabel, expanded)
+			}
 			en := ui.NewSignal(e.Enabled)
 			ui.Switch(en, "").
 				Key("ext-en:" + e.Path).
@@ -250,25 +255,34 @@ func viewExtListRow(ts *theme.ThemeState, st *State, hub *session.Hub, e gateway
 		ui.Show(expanded, func() {
 			ui.Dynamic(func() {
 				eui.DrawerRev.Get()
-				viewExtDrawer(ts, st, hub, e, eui.drawers[e.Path])
+				viewExtDrawer(ts, e, eui.drawers[e.Path])
 			})
 		})
 	})
 }
 
-func extCapabilityTrigger(trigger ui.Element, e gateway.ExtensionItem, label string, expanded func() bool) {
+func extCapabilityTrigger(st *State, hub *session.Hub, e gateway.ExtensionItem, label string, expanded func() bool) {
 	dot := style.Palette.TextMuted.Alpha(0.6)
 	if e.Enabled {
 		dot = style.Palette.Success
 	}
-	ui.Row().Style(style.Gap(5), style.Align(style.Center), style.Padding(0, 0, 0, 4), style.NoShrink(true)).Children(func() {
-		ui.Box().Style(style.Width(6), style.Height(6), style.Radius(3), style.Background(dot), style.NoShrink(true))
-		ui.Text(label).Style(style.FontSize(12), style.TextColor(style.Palette.TextMuted))
-		expandChevron(trigger, expanded, 12)
+	btn := ui.ButtonBase().Key("ext-cap:"+e.Path).Label(label).Style(
+		style.Padding(0, 0, 0, 4),
+		style.NoShrink(true),
+		style.Cursor(style.CursorPointer),
+	).OnClick(func() {
+		toggleExtensionDrawer(st, hub, e.Path)
+	})
+	btn.Children(func() {
+		ui.Row().Style(style.Gap(5), style.Align(style.Center)).Children(func() {
+			ui.Box().Style(style.Width(6), style.Height(6), style.Radius(3), style.Background(dot), style.NoShrink(true))
+			ui.Text(label).Style(style.FontSize(12), style.TextColor(style.Palette.TextMuted))
+			expandChevron(btn, expanded, 12)
+		})
 	})
 }
 
-func viewExtDrawer(ts *theme.ThemeState, st *State, hub *session.Hub, e gateway.ExtensionItem, d *extDrawerState) {
+func viewExtDrawer(ts *theme.ThemeState, e gateway.ExtensionItem, d *extDrawerState) {
 	ui.Column().Key("ext-drawer:"+e.Path).Style(
 		style.Margin(0, 16, 12, 58),
 		style.Padding(10, 12),
@@ -294,19 +308,6 @@ func viewExtDrawer(ts *theme.ThemeState, st *State, hub *session.Hub, e gateway.
 			if hasTools {
 				extCapabilityList(ts, e.Path, "tool", locales.ExtToolCount(len(detail.Tools)), hasCmds, "", detail.Tools)
 			}
-			if n := len(detail.Settings); n > 0 {
-				cfg := ui.ButtonBase().Key("ext-drawer-cfg:" + e.Path).Label(locales.ExtSettingCount(n)).Style(
-					style.Cursor(style.CursorPointer),
-				).OnClick(func() {
-					openExtensionDetail(st, hub, e, false)
-				})
-				cfg.Children(func() {
-					ui.Row().Style(style.Gap(4), style.Align(style.Center)).Children(func() {
-						ui.Text(locales.ExtSettingCount(n)).Style(style.FontSize(12.5), style.TextColor(theme.Cyan))
-						theme.StaticIcon("chevron-right", 12, theme.Cyan)
-					})
-				})
-			}
 			diags := detail.Diagnostics
 			if len(diags) == 0 {
 				diags = e.Diagnostics
@@ -316,21 +317,9 @@ func viewExtDrawer(ts *theme.ThemeState, st *State, hub *session.Hub, e gateway.
 				ui.Text(locales.ExtDiagIgnored(extDiagSummary(diags))).Style(muted...)
 			}
 		}
-		ui.Row().Style(style.Width(style.Fill), style.Gap(12), style.Align(style.Center)).Children(func() {
-			ui.Text(e.Description).Style(append(muted, style.Grow(1), style.MinWidth(0), style.MaxLines(2))...)
-			src := ui.ButtonBase().Key("ext-drawer-src:"+e.Path).Label(locales.ExtViewSource()).Style(
-				style.Padding(2, 6),
-				style.Radius(6),
-				style.Cursor(style.CursorPointer),
-				style.Hover(style.Background(theme.HoverBg)),
-				style.NoShrink(true),
-			).OnClick(func() {
-				openExtensionDetail(st, hub, e, true)
-			})
-			src.Children(func() {
-				ui.Text(locales.ExtViewSource()).Style(style.FontSize(12), style.TextColor(theme.Cyan))
-			})
-		})
+		if strings.TrimSpace(e.Description) != "" {
+			ui.Text(e.Description).Style(append(muted, style.Width(style.Fill), style.MaxLines(2))...)
+		}
 	})
 }
 

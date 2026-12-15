@@ -75,11 +75,16 @@ export async function runSettingsScenario(binPath) {
             n.key.includes("auto-rename"),
         )
         assert.ok(autoRenameHead, "auto-rename extension row header should exist")
+        const autoRenameCap = autoRenameHead.key.replace("ext-head:", "ext-cap:")
+        assert.ok(
+          extNodes.some((n) => n.key === autoRenameCap),
+          "auto-rename capability trigger should exist",
+        )
+        await app.pressKey(autoRenameCap)
+        await app.waitForText("/auto-rename")
         await app.pressKey(autoRenameHead.key)
-        const drawerCfgKey = autoRenameHead.key.replace("ext-head:", "ext-drawer-cfg:")
-        await app.waitForKey(drawerCfgKey)
-        await app.pressKey(drawerCfgKey)
         await app.waitForText("触发时机")
+        await app.waitForText("extension-settings.json")
         await app.waitForKey("ext-back")
         await app.clickText("说明")
         await app.waitForText("首轮对话")

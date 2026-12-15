@@ -1255,14 +1255,6 @@
   "extNoReadme": "No README found for this extension",
   "extNoFiles": "No source files available",
   "extConfigFollowSession": "Follow active session",
-  "extConfigFileHint": "Saved to {file}",
-  "@extConfigFileHint": {
-    "placeholders": {
-      "file": {
-        "type": "String"
-      }
-    }
-  },
   "extConfigOverridden": "Overrides global",
   "extPiDisabledHint": "Disabled in Pi TUI; can still be enabled independently in Piggy.",
   "extBackToList": "Extensions",
@@ -1279,11 +1271,8 @@
   "@extCmdCount": { "placeholders": { "count": { "type": "int" } } },
   "extToolCount": "{count} tools",
   "@extToolCount": { "placeholders": { "count": { "type": "int" } } },
-  "extSettingCount": "{count} settings",
-  "@extSettingCount": { "placeholders": { "count": { "type": "int" } } },
   "extDiagIgnored": "Ignored TUI calls: {items}",
   "@extDiagIgnored": { "placeholders": { "items": { "type": "String" } } },
-  "extViewSource": "View source",
   "boardConfirm": "Confirm",
   "boardSelectHint": "↑↓ or 1–{count} to select · Enter to confirm",
   "@boardSelectHint": { "placeholders": { "count": { "type": "int" } } },

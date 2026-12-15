@@ -287,7 +287,7 @@ func loadExtensionDrawer(st *State, hub *session.Hub, extPath string) {
 	}()
 }
 
-func openExtensionDetail(st *State, hub *session.Hub, item gateway.ExtensionItem, preferSource bool) {
+func openExtensionDetail(st *State, hub *session.Hub, item gateway.ExtensionItem) {
 	eui := st.ExtensionsUI
 	if eui == nil {
 		return
@@ -334,15 +334,7 @@ func openExtensionDetail(st *State, hub *session.Hub, item gateway.ExtensionItem
 			}
 			eui.Detail = &resp
 			eui.syncConfigDrafts(&resp)
-			if preferSource {
-				if len(resp.Settings) > 0 {
-					eui.ActiveTab.Set(2)
-				} else {
-					eui.ActiveTab.Set(1)
-				}
-			} else {
-				eui.ActiveTab.Set(0)
-			}
+			eui.ActiveTab.Set(0)
 			expanded := ui.NewSet[string]()
 			for _, f := range resp.Files {
 				dir := path.Dir(f)
@@ -466,7 +458,7 @@ func toggleExtensionEnabled(st *State, hub *session.Hub, extPath string, enabled
 			if st.ExtensionsUI != nil && st.ExtensionsUI.SelectedPath.Peek() == extPath {
 				if item, ok := findExtensionItem(st.Extensions, extPath); ok {
 					item.Enabled = enabled
-					openExtensionDetail(st, hub, item, false)
+					openExtensionDetail(st, hub, item)
 				}
 			}
 		})

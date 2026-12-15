@@ -44,7 +44,11 @@ func viewExtensionDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act 
 					diags = detail.Diagnostics
 				}
 			}
-			viewExtDetailHeader(ts, item, loaded, errMsg)
+			subtitle := item.Path
+			if detail != nil && detail.ConfigFile != "" {
+				subtitle = detail.ConfigFile
+			}
+			viewExtDetailHeader(ts, item, loaded, errMsg, subtitle)
 			if errMsg != "" {
 				viewExtBanner("circle-alert", errMsg, theme.DangerSolid, theme.DangerSubtle, theme.DangerSolid.Alpha(0.35), true, ts)
 			}
@@ -98,7 +102,7 @@ func viewExtensionDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act 
 	})
 }
 
-func viewExtDetailHeader(ts *theme.ThemeState, item gateway.ExtensionItem, loaded bool, errMsg string) {
+func viewExtDetailHeader(ts *theme.ThemeState, item gateway.ExtensionItem, loaded bool, errMsg string, subtitle string) {
 	ui.Row().Style(s.Width(s.Fill), s.Gap(12), s.Align(s.Center), s.NoShrink(true)).Children(func() {
 		extIconBox(extIconName(item), 38, 17, 9)
 		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(3)).Children(func() {
@@ -110,7 +114,7 @@ func viewExtDetailHeader(ts *theme.ThemeState, item gateway.ExtensionItem, loade
 					extChip(statusLabel, statusFg, statusBg, false, ts)
 				}
 			})
-			ui.Text(item.Path).Style(s.Font(ts.MonoFont), s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
+			ui.Text(subtitle).Style(s.Font(ts.MonoFont), s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
 		})
 	})
 }
@@ -187,14 +191,6 @@ func viewExtConfigTab(ts *theme.ThemeState, st *State, hub *session.Hub, act Act
 				})
 			}
 			group(locales.ExtTabConfig(), nil, rows, "")
-			if detail.ConfigFile != "" {
-				ui.Text(locales.ExtConfigFileHint(detail.ConfigFile)).Style(
-					s.Font(ts.MonoFont),
-					s.FontSize(11.5),
-					s.TextColor(s.Palette.TextMuted),
-					s.Padding(0, 4),
-				)
-			}
 		})
 	})
 }

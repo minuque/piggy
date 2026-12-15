@@ -106,7 +106,14 @@ func TestExtensionDrawerExpandWithAnimation(t *testing.T) {
 	ts := theme.NewThemeState()
 	st := NewState(session.DefaultPreferences())
 	hub := session.NewHub(nil, "", session.HubHooks{})
-	ext := gateway.ExtensionItem{Path: "demo", Name: "demo", DisplayName: "Demo 扩展", Description: "Drawer body description", Enabled: true}
+	ext := gateway.ExtensionItem{
+		Path:        "demo",
+		Name:        "demo",
+		DisplayName: "Demo 扩展",
+		Description: "Drawer body description",
+		Enabled:     true,
+		Commands:    []string{"demo"},
+	}
 	st.ExtensionsUI.drawers[ext.Path] = &extDrawerState{Detail: &gateway.ExtensionDetailPayload{}}
 
 	tt := ui.NewTester(func() {
@@ -115,8 +122,11 @@ func TestExtensionDrawerExpandWithAnimation(t *testing.T) {
 		})
 	}, 760, 400)
 
-	if err := tt.Click("Demo 扩展"); err != nil {
+	if err := tt.Click("1 个命令"); err != nil {
 		t.Fatalf("expand extension drawer: %v", err)
+	}
+	if st.ExtensionsUI.SelectedPath.Peek() != "" {
+		t.Fatal("capability trigger should not open the detail page")
 	}
 	if !tt.Animating() {
 		t.Fatal("expected extension drawer to animate")
@@ -126,7 +136,7 @@ func TestExtensionDrawerExpandWithAnimation(t *testing.T) {
 		t.Fatal("expected extension drawer content")
 	}
 
-	if err := tt.Click("Demo 扩展"); err != nil {
+	if err := tt.Click("1 个命令"); err != nil {
 		t.Fatalf("collapse extension drawer: %v", err)
 	}
 	if !tt.Animating() {
@@ -135,5 +145,12 @@ func TestExtensionDrawerExpandWithAnimation(t *testing.T) {
 	tt.Advance(250 * time.Millisecond)
 	if _, ok := tt.Find("Drawer body description"); ok {
 		t.Fatal("expected extension drawer to leave after collapse")
+	}
+
+	if err := tt.Click("Demo 扩展"); err != nil {
+		t.Fatalf("open extension detail: %v", err)
+	}
+	if st.ExtensionsUI.SelectedPath.Peek() != "demo" {
+		t.Fatal("card click should open the detail page")
 	}
 }

@@ -11014,18 +11014,6 @@ func (msgs Messages) ExtConfigFollowSession() string {
 	return Catalog.Format(msgs.locale, "extConfigFollowSession", nil)
 }
 
-// ExtConfigFileHint says "Saved to {file}"
-// in the language the app shows.
-func ExtConfigFileHint(file string) string {
-	return i18n.Say(func(l string) string { return In(l).ExtConfigFileHint(file) })
-}
-
-// ExtConfigFileHint says "Saved to {file}"
-// in the language of msgs.
-func (msgs Messages) ExtConfigFileHint(file string) string {
-	return Catalog.Format(msgs.locale, "extConfigFileHint", map[string]any{"file": file})
-}
-
 // ExtConfigOverridden says "Overrides global"
 // in the language the app shows.
 func ExtConfigOverridden() string {
@@ -11182,18 +11170,6 @@ func (msgs Messages) ExtToolCount(count int) string {
 	return Catalog.Format(msgs.locale, "extToolCount", map[string]any{"count": count})
 }
 
-// ExtSettingCount says "{count} settings"
-// in the language the app shows.
-func ExtSettingCount(count int) string {
-	return i18n.Say(func(l string) string { return In(l).ExtSettingCount(count) })
-}
-
-// ExtSettingCount says "{count} settings"
-// in the language of msgs.
-func (msgs Messages) ExtSettingCount(count int) string {
-	return Catalog.Format(msgs.locale, "extSettingCount", map[string]any{"count": count})
-}
-
 // ExtDiagIgnored says "Ignored TUI calls: {items}"
 // in the language the app shows.
 func ExtDiagIgnored(items string) string {
@@ -11204,18 +11180,6 @@ func ExtDiagIgnored(items string) string {
 // in the language of msgs.
 func (msgs Messages) ExtDiagIgnored(items string) string {
 	return Catalog.Format(msgs.locale, "extDiagIgnored", map[string]any{"items": items})
-}
-
-// ExtViewSource says "View source"
-// in the language the app shows.
-func ExtViewSource() string {
-	return i18n.Say(func(l string) string { return In(l).ExtViewSource() })
-}
-
-// ExtViewSource says "View source"
-// in the language of msgs.
-func (msgs Messages) ExtViewSource() string {
-	return Catalog.Format(msgs.locale, "extViewSource", nil)
 }
 
 // BoardConfirm says "Confirm"
