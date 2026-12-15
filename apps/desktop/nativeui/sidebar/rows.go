@@ -103,14 +103,16 @@ func stopRowAction(label string) ui.Element {
 		style.Width(24),
 		style.Height(24),
 		style.Padding(0),
-		style.Justify(style.Center),
+		style.Justify(style.End),
 		style.Align(style.Center),
 		style.Background(style.Transparent),
 		style.BorderWidth(0),
 		style.Hover(style.Background(style.Transparent)),
 		style.Pressed(style.Background(style.Transparent)),
 	)
-	return b.Children(func() { theme.StaticIconFor(b, "square", 12, style.Palette.TextMuted, theme.DangerSolid) })
+	return b.Children(func() {
+		theme.StaticIconFor(b, "square", 12, style.Palette.TextMuted, theme.DangerSolid).Style(style.MarginRight(-2.5))
+	})
 }
 
 func borderlessAction(icon, label, key string, onClick func()) {
