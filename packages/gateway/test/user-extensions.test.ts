@@ -145,7 +145,7 @@ else console.log(${JSON.stringify(join(root, "npm-global"))})
     expect(existsSync(installMarker)).toBe(false)
   })
 
-  it("核心内置扩展常驻且不进列表，auto-rename 与 ~/.piggy/extensions 归 piggy 组、默认启用", async () => {
+  it("核心内置扩展常驻且只读列出，auto-rename 与 ~/.piggy/extensions 归 piggy 组、默认启用", async () => {
     await mkdir(join(piggyDir, "folder-ext"), { recursive: true })
     await writeFile(join(piggyDir, "single.ts"), commandProbe("piggy-single"))
     await writeFile(join(piggyDir, "folder-ext", "index.ts"), commandProbe("piggy-folder"))
@@ -156,19 +156,28 @@ else console.log(${JSON.stringify(join(root, "npm-global"))})
 
     expect(listed.piggyDir).toBe(piggyDir)
     expect(listed.piDir).toBe(join(agentDir, "extensions"))
-    expect(listed.piggy.map((item) => [item.name, item.origin, item.enabled])).toEqual([
-      ["auto-rename", "builtin", true],
-      ["diff-audit", "builtin", true],
-      ["folder-ext", "piggy", true],
-      ["single", "piggy", true],
-    ])
+    expect(listed.piggy.map((item) => [item.name, item.origin, item.enabled, !!item.core])).toEqual(
+      [
+        ["turn-timing", "builtin", true, true],
+        ["file-mentions", "builtin", true, true],
+        ["context-references", "builtin", true, true],
+        ["subagent", "builtin", true, true],
+        ["tasks", "builtin", true, true],
+        ["terminal", "builtin", true, true],
+        ["browser", "builtin", true, true],
+        ["ask", "builtin", true, true],
+        ["auto-rename", "builtin", true, false],
+        ["diff-audit", "builtin", true, false],
+        ["folder-ext", "piggy", true, false],
+        ["single", "piggy", true, false],
+      ],
+    )
     expect(listed.pi.map((item) => [item.name, item.origin, item.enabled])).toEqual([
       ["pi-ext", "pi", false],
     ])
-    expect([...listed.piggy, ...listed.pi].map((item) => item.name)).not.toContain("turn-timing")
 
     await allowlist.set(join(piggyDir, "single.ts"), false, true)
-    await allowlist.set(listed.piggy[0]!.path, false, true)
+    await allowlist.set(listed.piggy.find((item) => item.name === "auto-rename")!.path, false, true)
     const loader = await createResourceLoader(cwd, { agentDir, piggyDir, allowlist })
 
     expect(commandNames(loader)).toContain("piggy-folder")
@@ -239,7 +248,7 @@ else console.log(${JSON.stringify(join(root, "npm-global"))})
     )
     const demo = sources.find((item) => item.view.name === "demo")!
 
-    expect(sources.filter((item) => item.view.origin === "builtin")).toHaveLength(2)
+    expect(sources.filter((item) => item.view.origin === "builtin")).toHaveLength(10)
     const zh = await readExtensionDetail(demo, "zh-CN", undefined)
     expect(zh.readme).toContain("data:image/svg+xml;base64,")
     expect(zh.files).toHaveLength(3)

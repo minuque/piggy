@@ -305,6 +305,8 @@ const agentConfigRoutes = {
 
     if (typeof payload.enabled !== "boolean") throw new HttpError(400, "INVALID_REQUEST")
     const source = await knownExtension(ctx.deps, text(payload.path))
+
+    if (source.view.core) throw new HttpError(403, "FORBIDDEN")
     await ctx.deps.hostService.extensionAllowlist.set(
       source.view.path,
       payload.enabled,

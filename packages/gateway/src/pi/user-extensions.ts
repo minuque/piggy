@@ -119,6 +119,21 @@ function piSource(resource: ResolvedResource, allowed: ReadonlySet<string>): Ext
   }
 }
 
+function coreSource(path: string): ExtensionSource {
+  return {
+    view: {
+      path,
+      name: extensionName(path),
+      source: "piggy",
+      origin: "builtin",
+      core: true,
+      enabled: true,
+    },
+    root: dirname(path),
+    single: false,
+  }
+}
+
 function piggySource(
   path: string,
   origin: "piggy" | "builtin",
@@ -166,6 +181,7 @@ export async function extensionSources(
   toggles: ExtensionToggles,
 ): Promise<ExtensionSource[]> {
   const piggy = [
+    ...CORE_EXTENSIONS.map(coreSource),
     ...OPTIONAL_BUILTIN_EXTENSIONS.map((path) => piggySource(path, "builtin", toggles.disabled)),
     ...discoverPiggyExtensions(dirs.piggyDir).map((path) =>
       piggySource(path, "piggy", toggles.disabled),

@@ -108,6 +108,7 @@ export interface ExtensionView {
   description?: string
   source: string
   origin?: ExtensionOrigin
+  core?: boolean
   piEnabled?: boolean
   enabled: boolean
   loaded?: boolean

@@ -52,6 +52,7 @@ func viewExtensionsTopActions(st *State, hub *session.Hub, act Actions) {
 					ui.Switch(en, "").
 						Key("ext-detail-en:" + item.Path).
 						Label(extDisplayTitle(item)).
+						Disabled(item.Core).
 						OnChange(func() {
 							toggleExtensionEnabled(st, hub, item.Path, en.Peek())
 						})
@@ -248,6 +249,7 @@ func viewExtListRow(ts *theme.ThemeState, st *State, hub *session.Hub, e gateway
 			ui.Switch(en, "").
 				Key("ext-en:" + e.Path).
 				Label(extDisplayTitle(e)).
+				Disabled(e.Core).
 				OnChange(func() {
 					toggleExtensionEnabled(st, hub, e.Path, en.Peek())
 				})
