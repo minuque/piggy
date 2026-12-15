@@ -38,6 +38,7 @@
     "pi-coding-agent-min": "npm:@earendil-works/pi-coding-agent@1.7.0",
     "tsx": "4.23.15",
     "typescript": "6.0.3",
+    "vite": "8.4.0",
     "vitest": "5.1.2"
   },
   "lint-staged": {
