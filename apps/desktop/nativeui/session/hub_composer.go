@@ -176,6 +176,9 @@ func (h *Hub) RemovePastedAt(idx int) {
 }
 
 func (h *Hub) RemoveAttachments(ids ...string) {
+	if len(ids) == 0 {
+		return
+	}
 	h.Attachments = slices.DeleteFunc(h.Attachments, func(a StagedAttachment) bool {
 		return slices.Contains(ids, a.ID)
 	})
@@ -185,6 +188,7 @@ func (h *Hub) RemoveAttachments(ids ...string) {
 	}
 	h.SaveActiveToBucket()
 	h.emitStateChanged()
+	h.discardStaged(h.AttachmentBatch, ids)
 }
 
 func (h *Hub) ClearAttachments(discard bool) {
@@ -193,13 +197,20 @@ func (h *Hub) ClearAttachments(discard bool) {
 	h.Attachments = nil
 	h.SaveActiveToBucket()
 	h.emitStateChanged()
-	if discard && batch != "" && h.Client != nil {
-		go func() {
-			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-			defer cancel()
-			_ = h.Client.DiscardAttachments(ctx, batch)
-		}()
+	if discard {
+		h.discardStaged(batch, nil)
 	}
+}
+
+func (h *Hub) discardStaged(batch string, ids []string) {
+	if batch == "" || h.Client == nil {
+		return
+	}
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		_ = h.Client.DiscardAttachments(ctx, batch, ids...)
+	}()
 }
 
 func (h *Hub) ActiveModel() (gateway.ModelRef, string, bool) {

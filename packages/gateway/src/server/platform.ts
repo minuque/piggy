@@ -281,9 +281,12 @@ const platformRoutes = {
   "POST /api/v1/platform/attachments/discard": async (ctx) => {
     const payload = await ctx.json()
     const batch = typeof payload.batch === "string" ? payload.batch : ""
+    const ids: unknown = payload.ids
 
     if (!batch) throw new HttpError(400, "INVALID_REQUEST")
-    await ctx.deps.hostService.attachments.discard(batch)
+    if (ids !== undefined && !(Array.isArray(ids) && ids.every((id) => typeof id === "string")))
+      throw new HttpError(400, "INVALID_REQUEST")
+    await ctx.deps.hostService.attachments.discard(batch, ids)
     return { ok: true }
   },
 } satisfies HttpRouteTable<PlatformRequestDeps>

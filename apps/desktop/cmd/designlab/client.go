@@ -297,7 +297,7 @@ func (c *labClient) StageAttachment(_ context.Context, _, name, _ string, _ []by
 	return c.nextID("att-" + name), nil
 }
 
-func (c *labClient) DiscardAttachments(context.Context, string) error { return nil }
+func (c *labClient) DiscardAttachments(context.Context, string, ...string) error { return nil }
 
 func (c *labClient) GitDiff(ctx context.Context, cwd string) (*gateway.GitDiff, error) {
 	return c.GitDiffWithOptions(ctx, cwd, "", "")

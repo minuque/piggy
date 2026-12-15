@@ -34,7 +34,7 @@ type GatewayClient interface {
 	SearchFiles(ctx context.Context, cwd, query string) ([]FileSearchEntry, error)
 	WorkspaceCommands(ctx context.Context, cwd, sessionID string) (*WorkspaceCommandsResponse, error)
 	StageAttachment(ctx context.Context, batch, name, mimeType string, data []byte) (string, error)
-	DiscardAttachments(ctx context.Context, batch string) error
+	DiscardAttachments(ctx context.Context, batch string, ids ...string) error
 	GitDiff(ctx context.Context, cwd string) (*GitDiff, error)
 	GitDiffWithOptions(ctx context.Context, cwd, base, commit string) (*GitDiff, error)
 	GitCommits(ctx context.Context, cwd string, limit int) (*GitCommitsResponse, error)

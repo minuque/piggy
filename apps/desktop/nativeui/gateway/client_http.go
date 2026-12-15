@@ -295,10 +295,12 @@ func (c *WSGatewayClient) StageAttachment(ctx context.Context, batch, name, mime
 	return out.ID, nil
 }
 
-func (c *WSGatewayClient) DiscardAttachments(ctx context.Context, batch string) error {
-	return c.DoJSON(ctx, http.MethodPost, "/api/v1/platform/attachments/discard", map[string]string{
-		"batch": batch,
-	}, nil)
+func (c *WSGatewayClient) DiscardAttachments(ctx context.Context, batch string, ids ...string) error {
+	body := map[string]any{"batch": batch}
+	if len(ids) > 0 {
+		body["ids"] = ids
+	}
+	return c.DoJSON(ctx, http.MethodPost, "/api/v1/platform/attachments/discard", body, nil)
 }
 
 func (c *WSGatewayClient) GitDiff(ctx context.Context, cwd string) (*GitDiff, error) {

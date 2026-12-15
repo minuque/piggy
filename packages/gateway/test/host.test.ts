@@ -193,6 +193,14 @@ describe("thin host HTTP shell", () => {
 
     expect((await request(base, "/api/v1/platform/attachments/discard", {})).status).toBe(400)
     expect(
+      (await request(base, "/api/v1/platform/attachments/discard", { batch: "b1", ids: [1] }))
+        .status,
+    ).toBe(400)
+    expect(
+      (await request(base, "/api/v1/platform/attachments/discard", { batch: "b1", ids: ["x"] }))
+        .status,
+    ).toBe(200)
+    expect(
       (await request(base, "/api/v1/platform/attachments/discard", { batch: "b1" })).status,
     ).toBe(200)
     expect(

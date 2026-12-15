@@ -146,10 +146,14 @@ export class AttachmentStore implements AttachmentSink {
     })
   }
 
-  async discard(batch: string): Promise<void> {
-    const dropped = this.batches.get(batch)?.items ?? []
+  async discard(batch: string, ids?: readonly string[]): Promise<void> {
+    const items = this.batches.get(batch)?.items ?? []
+    const dropped = ids ? items.filter((item) => ids.includes(item.id)) : items
+    const kept = items.filter((item) => !dropped.includes(item))
+    const record = this.batches.get(batch)
 
-    this.batches.delete(batch)
+    if (record && kept.length) this.batches.set(batch, { ...record, items: kept })
+    else this.batches.delete(batch)
     await Promise.all(dropped.map((item) => this.dropItem(item)))
   }
 

@@ -209,6 +209,25 @@ describe("AttachmentStore discard", () => {
     expect(await exists(path)).toBe(false)
   })
 
+  it("按 id 只丢掉指定项，其余仍随 batch 发送", async () => {
+    const store = await makeStore()
+    const removed = await stage(store, "b1", PDF, Buffer.from("x"))
+    const kept = await stage(store, "b1", PNG, Buffer.from("y"))
+    const path = join(batchDir("b1"), `${removed.id.slice(0, 8)}-${PDF.name}`)
+
+    await store.discard("b1", [removed.id])
+    expect(await exists(path)).toBe(false)
+    expect(store.take("b1")?.map((item) => item.id)).toEqual([kept.id])
+  })
+
+  it("按 id 丢光最后一项时整批移除", async () => {
+    const store = await makeStore()
+    const { id } = await stage(store, "b1", PDF, Buffer.from("x"))
+
+    await store.discard("b1", [id])
+    expect(store.take("b1")).toBeUndefined()
+  })
+
   it("未知 batch 幂等，不抛错", async () => {
     const store = await makeStore()
     await expect(store.discard("nope")).resolves.toBeUndefined()

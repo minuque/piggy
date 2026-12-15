@@ -145,7 +145,7 @@ export interface PlatformHttpRoutes {
     response: { archives: SessionArchives }
   }
   "POST /api/v1/platform/attachments/discard": {
-    body: { batch: string }
+    body: { batch: string; ids?: string[] }
     response: { ok: true }
   }
   "GET /api/v1/platform/fs/stat": {
