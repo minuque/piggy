@@ -7,6 +7,7 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 	"github.com/minuque/piggy/apps/desktop/resources"
 )
@@ -88,23 +89,25 @@ func (w *Workbench) handleHubNotice(kind, text string) {
 	})
 }
 
-func (w *Workbench) handleSessionEvent(kind, sessionID, title, body string) {
-	if !w.hub.Prefs.Notify {
-		return
+func osNotifyEnabled(prefs gateway.UserPreferences, kind string) bool {
+	if !prefs.Notify {
+		return false
 	}
 	switch kind {
 	case "complete":
-		if !w.hub.Prefs.NotifyComplete {
-			return
-		}
+		return prefs.NotifyComplete
 	case "input":
-		if !w.hub.Prefs.NotifyInput {
-			return
-		}
+		return prefs.NotifyInput
 	case "error":
-		if !w.hub.Prefs.NotifyError {
-			return
-		}
+		return prefs.NotifyError
+	default:
+		return false
+	}
+}
+
+func (w *Workbench) handleSessionEvent(kind, sessionID, title, body string) {
+	switch kind {
+	case "complete", "input", "error":
 	default:
 		return
 	}
@@ -117,7 +120,9 @@ func (w *Workbench) handleSessionEvent(kind, sessionID, title, body string) {
 
 	focused := w.win != nil && w.win.IsFocused()
 	if !focused {
-		w.sendDesktopNotification(sessionID, title, body)
+		if osNotifyEnabled(w.hub.Prefs, kind) {
+			w.sendDesktopNotification(sessionID, title, body)
+		}
 		return
 	}
 	if sessionID == "" || sessionID == w.hub.ActiveSessionID {
@@ -163,7 +168,7 @@ func (w *Workbench) handleActionNotice(kind, text, actionLabel string, action fu
 }
 
 func (w *Workbench) sendDesktopNotification(sessionID, title, body string) {
-	if !w.notifications {
+	if !w.notifications || !w.hub.Prefs.Notify {
 		return
 	}
 	opts := mygo.NotificationOptions{

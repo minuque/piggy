@@ -7762,13 +7762,13 @@ func (msgs Messages) NotifySystem() string {
 	return Catalog.Format(msgs.locale, "notifySystem", nil)
 }
 
-// NotifySystemDesc says "Master switch: when off, all desktop notifications stay silent"
+// NotifySystemDesc says "Controls desktop OS notifications; in-app prompts are unaffected"
 // in the language the app shows.
 func NotifySystemDesc() string {
 	return i18n.Say(func(l string) string { return In(l).NotifySystemDesc() })
 }
 
-// NotifySystemDesc says "Master switch: when off, all desktop notifications stay silent"
+// NotifySystemDesc says "Controls desktop OS notifications; in-app prompts are unaffected"
 // in the language of msgs.
 func (msgs Messages) NotifySystemDesc() string {
 	return Catalog.Format(msgs.locale, "notifySystemDesc", nil)
@@ -7870,13 +7870,13 @@ func (msgs Messages) NotifyTestTitle() string {
 	return Catalog.Format(msgs.locale, "notifyTestTitle", nil)
 }
 
-// NotifyTestBody says "Notifications are working properly"
+// NotifyTestBody says "Desktop notifications and in-app prompts work"
 // in the language the app shows.
 func NotifyTestBody() string {
 	return i18n.Say(func(l string) string { return In(l).NotifyTestBody() })
 }
 
-// NotifyTestBody says "Notifications are working properly"
+// NotifyTestBody says "Desktop notifications and in-app prompts work"
 // in the language of msgs.
 func (msgs Messages) NotifyTestBody() string {
 	return Catalog.Format(msgs.locale, "notifyTestBody", nil)
