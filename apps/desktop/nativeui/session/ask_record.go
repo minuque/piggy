@@ -10,8 +10,13 @@ import (
 
 type AskRecordLine struct {
 	Question string
-	Chosen   string
+	Picked   []string
+	Custom   string
 	Others   []string
+}
+
+func (l AskRecordLine) Answered() bool {
+	return len(l.Picked) > 0 || l.Custom != ""
 }
 
 type AskRecord struct {
@@ -121,12 +126,6 @@ func extractAskRecords(items []gateway.TranscriptItem) (map[string]AskRecord, ma
 			if ans.Kind != "option" && ans.Answer != nil {
 				typed = *ans.Answer
 			}
-			chosenParts := make([]string, 0, len(picked)+1)
-			chosenParts = append(chosenParts, picked...)
-			if typed != "" {
-				chosenParts = append(chosenParts, typed)
-			}
-			chosen := strings.Join(chosenParts, "、")
 			qText := ans.Question
 			var others []string
 			if asked != nil {
@@ -141,11 +140,12 @@ func extractAskRecords(items []gateway.TranscriptItem) (map[string]AskRecord, ma
 			}
 			rec.Lines = append(rec.Lines, AskRecordLine{
 				Question: qText,
-				Chosen:   chosen,
+				Picked:   picked,
+				Custom:   typed,
 				Others:   others,
 			})
 		}
-		if !slices.ContainsFunc(rec.Lines, func(l AskRecordLine) bool { return l.Chosen != "" }) && len(rec.Files) == 0 && len(rec.Images) == 0 {
+		if !slices.ContainsFunc(rec.Lines, AskRecordLine.Answered) && len(rec.Files) == 0 && len(rec.Images) == 0 {
 			continue
 		}
 		records[item.ToolCallID] = rec

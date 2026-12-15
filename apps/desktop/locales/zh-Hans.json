@@ -245,6 +245,7 @@
   "boardAnswered": "已回答",
   "boardDeclined": "已拒绝回答",
   "boardOtherOptions": "其他选项：{options}",
+  "boardMultiple": "多选",
   "activityWorking": "正在工作",
   "linkCopy": "复制链接",
   "linkOpen": "打开链接",

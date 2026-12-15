@@ -167,7 +167,7 @@ func TestBuildTimelineRowsGroupingAndAskRecord(t *testing.T) {
 			ToolName:   "ask_user_question",
 			Status:     "complete",
 			Timestamp:  3900,
-			Details:    json.RawMessage(`{"answers":[{"questionIndex":0,"question":"是否继续？","kind":"choice","answer":"继续","selected":["继续"]}]}`),
+			Details:    json.RawMessage(`{"answers":[{"questionIndex":0,"question":"是否继续？","kind":"option","answer":"继续"}]}`),
 		},
 		{
 			ID:        "u2",
@@ -187,7 +187,7 @@ func TestBuildTimelineRowsGroupingAndAskRecord(t *testing.T) {
 	if rows[1].Added != 2 || rows[1].Removed != 1 || len(rows[1].Steps) != 3 {
 		t.Fatalf("unexpected tool group metrics: added=%d removed=%d steps=%d", rows[1].Added, rows[1].Removed, len(rows[1].Steps))
 	}
-	if len(rows[3].AskLines) != 1 || rows[3].AskLines[0].Chosen != "继续" {
+	if len(rows[3].AskLines) != 1 || !slices.Equal(rows[3].AskLines[0].Picked, []string{"继续"}) {
 		t.Fatalf("unexpected ask record: %+v", rows[3].AskLines)
 	}
 }
@@ -1130,7 +1130,7 @@ func TestAskReplyWithAttachmentFoldsIntoRecord(t *testing.T) {
 	if len(rows) != 1 || rows[0].Role != "ask" {
 		t.Fatalf("expected the reply folded into a single ask row, got %+v", rows)
 	}
-	if len(rows[0].AskLines) != 2 || rows[0].AskLines[0].Chosen != "闲聊" || rows[0].AskLines[1].Chosen != "" {
+	if len(rows[0].AskLines) != 2 || !slices.Equal(rows[0].AskLines[0].Picked, []string{"闲聊"}) || rows[0].AskLines[1].Answered() {
 		t.Fatalf("unexpected ask lines: %+v", rows[0].AskLines)
 	}
 	if len(rows[0].AskFiles) != 1 || rows[0].AskFiles[0].Name != "vps.text" {
@@ -1163,7 +1163,7 @@ func TestDeclinedAskBecomesRecordAndClosesBoard(t *testing.T) {
 		t.Fatalf("declined ask should not reopen the board: %+v", b)
 	}
 	rows := BuildTimelineRows(items, nil, nil, nil, false, false, false)
-	if len(rows) != 1 || !rows[0].AskDeclined || len(rows[0].AskLines) != 1 || rows[0].AskLines[0].Chosen != "" {
+	if len(rows) != 1 || !rows[0].AskDeclined || len(rows[0].AskLines) != 1 || rows[0].AskLines[0].Answered() {
 		t.Fatalf("expected a declined ask record, got %+v", rows)
 	}
 }

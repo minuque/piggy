@@ -222,6 +222,40 @@ func askSession() *labSession {
 	}
 }
 
+func askAnsweredSession() *labSession {
+	input := map[string]any{"questions": []map[string]any{
+		{"header": "方案", "question": "design-lab 放在哪里？", "options": []map[string]string{{"label": "cmd/designlab"}, {"label": "构建标签"}}},
+		{"header": "范围", "question": "第一版要覆盖哪些场景？", "multiSelect": true, "options": []map[string]string{{"label": "完整工作台"}, {"label": "引导页"}, {"label": "错误态"}, {"label": "设置页"}}},
+		{"header": "策略", "question": "回答卡的长文本与附件怎么展示？", "options": []map[string]string{{"label": "全部直接展示"}, {"label": "折叠后展开"}}},
+	}}
+	raw, _ := json.Marshal(input)
+	custom := "全部直接展示，长回答切成全宽文本块，附件按后缀名显示图标，和消息里的文件链接一致。"
+	details, _ := json.Marshal(map[string]any{"answers": []map[string]any{
+		{"questionIndex": 0, "question": "design-lab 放在哪里？", "kind": "option", "answer": "cmd/designlab"},
+		{"questionIndex": 1, "question": "第一版要覆盖哪些场景？", "kind": "multi", "answer": nil, "selected": []string{"完整工作台", "引导页"}},
+		{"questionIndex": 2, "question": "回答卡的长文本与附件怎么展示？", "kind": "custom", "answer": custom},
+	}})
+	reply := "方案：cmd/designlab\n范围：完整工作台、引导页\n策略：" + custom + "\n\n<attached_files>\n" +
+		"- design-notes.md — text/markdown — 12288 — " + labCwdMain + `\docs\design-notes.md` + "\n" +
+		"- palette.go — text/x-go — 4301 — " + labCwdMain + `\apps\desktop\nativeui\theme\palette.go` + "\n" +
+		"- qa-card-spec.png — image/png — 188416 — " + labCwdMain + `\.piggy\attachments\qa-card-spec.png` + "\n" +
+		"</attached_files>"
+	m := labModels[0].ref()
+	return &labSession{
+		meta: meta("s-ask-done", "已回答：问答记录与附件", labCwdMain, 3),
+		history: []gateway.TranscriptItem{
+			userAt("askd-u1", ts(22), "帮我规划 design-lab"),
+			{ID: "askd-a1", Role: "assistant", Status: "complete", Model: &m, Timestamp: ts(23), Content: []gateway.ContentPart{
+				text("开始前需要确认几件事。"),
+				{Type: "toolCall", ToolCallID: "askd-call", ToolName: gateway.AskToolName, Input: raw},
+			}},
+			{ID: "askd-r1", Role: "tool", ToolCallID: "askd-call", ToolName: gateway.AskToolName, Input: raw, Details: details, Status: "complete", Timestamp: ts(24)},
+			userAt("askd-u2", ts(24), reply),
+			assistantAt("askd-a2", ts(25), text("收到，按 `cmd/designlab` 起一个独立入口，先覆盖完整工作台与引导页。")),
+		},
+	}
+}
+
 func withAwaiting(m gateway.SessionMetadata) gateway.SessionMetadata {
 	m.AwaitingAnswer = true
 	return m
@@ -604,6 +638,7 @@ func fullWorld() labWorld {
 			streamingSession(),
 			queueSession(),
 			askSession(),
+			askAnsweredSession(),
 			retrySession(),
 			retryRecoveredSession(),
 			retryFailedSession(),

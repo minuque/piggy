@@ -3,7 +3,6 @@ package board
 import (
 	"fmt"
 	"slices"
-	"strconv"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -169,7 +168,7 @@ func viewActiveBoard(ts *theme.ThemeState, st *State, hub *session.Hub, b *sessi
 					return
 				}
 				ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Start)).Children(func() {
-					viewQuestionTitle(q.Question)
+					viewQuestionTitle(q.Question, q.Multiple)
 					ui.Toolbar(func() {
 						if len(b.Questions) > 1 {
 							theme.IconButton("chevron-left", locales.BoardPrev()).Key("board-prev").Disabled(step == 0).OnClick(func() {
@@ -209,32 +208,7 @@ func viewActiveBoard(ts *theme.ThemeState, st *State, hub *session.Hub, b *sessi
 							isFocused := func() bool {
 								return !c.FocusTakesText() && st.FocusIdx.Get() == idx
 							}
-							row := ui.Row().Key(fmt.Sprintf("opt:%s:%d:%d", b.ID, step, idx)).
-								Style(
-									s.Width(s.Fill),
-									s.Padding(8, 11),
-									s.Gap(10),
-									s.Radius(9),
-									s.Align(s.Center),
-									s.BorderWidth(1),
-									s.Cursor(s.CursorPointer),
-									s.Hover(s.Background(theme.HoverBg)),
-									s.Background(func() s.Color {
-										if isPicked() {
-											return theme.SelectedBg
-										}
-										if isFocused() {
-											return theme.HoverBg
-										}
-										return s.Palette.Background.Alpha(0.55)
-									}),
-									s.BorderColor(func() s.Color {
-										if isPicked() {
-											return s.Palette.Accent
-										}
-										return s.Palette.Border
-									}),
-								)
+							row := ui.Row().Key(fmt.Sprintf("opt:%s:%d:%d", b.ID, step, idx)).Style(optionRowStyle(isPicked, isFocused))
 							row.Children(func() {
 								if q.Multiple {
 									viewCheckIndicator(isPicked)
@@ -242,22 +216,12 @@ func viewActiveBoard(ts *theme.ThemeState, st *State, hub *session.Hub, b *sessi
 									viewRadioIndicator(isPicked)
 								}
 								ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(2)).Children(func() {
-									ui.Text(option.Label).Style(
-										s.FontSize(13.5),
-										s.FontWeight(func() s.Weight {
-											if isPicked() {
-												return 500
-											}
-											return 400
-										}),
-									)
+									ui.Text(option.Label).Style(optionLabelStyle(isPicked))
 									if option.Description != "" {
 										ui.Text(option.Description).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 									}
 								})
-								if idx < 9 {
-									ui.Text(strconv.Itoa(idx+1)).Style(s.FontSize(11.5), s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
-								}
+								viewOptionKey(idx, isPicked)
 							})
 							row.OnClick(func() {
 								st.FocusIdx.Set(idx)

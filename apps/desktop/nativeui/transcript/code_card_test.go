@@ -161,7 +161,7 @@ func TestBatch1EventsTasksAlertsAndActivityFormatting(t *testing.T) {
 		ID:   "ask1",
 		Role: "ask",
 		AskLines: []session.AskRecordLine{
-			{Question: "是否先做第一批？", Chosen: "是", Others: []string{"稍后再做", "跳过"}},
+			{Question: "是否先做第一批？", Picked: []string{"是"}, Others: []string{"稍后再做", "跳过"}},
 		},
 	})
 

@@ -130,7 +130,7 @@ func askRowChanged(a, b []session.AskRecordLine) bool {
 		return true
 	}
 	for i := range a {
-		if a[i].Question != b[i].Question || a[i].Chosen != b[i].Chosen || len(a[i].Others) != len(b[i].Others) {
+		if a[i].Question != b[i].Question || !slices.Equal(a[i].Picked, b[i].Picked) || a[i].Custom != b[i].Custom || len(a[i].Others) != len(b[i].Others) {
 			return true
 		}
 	}

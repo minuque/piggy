@@ -2974,6 +2974,18 @@ func (msgs Messages) BoardOtherOptions(options string) string {
 	return Catalog.Format(msgs.locale, "boardOtherOptions", map[string]any{"options": options})
 }
 
+// BoardMultiple says "Multiple"
+// in the language the app shows.
+func BoardMultiple() string {
+	return i18n.Say(func(l string) string { return In(l).BoardMultiple() })
+}
+
+// BoardMultiple says "Multiple"
+// in the language of msgs.
+func (msgs Messages) BoardMultiple() string {
+	return Catalog.Format(msgs.locale, "boardMultiple", nil)
+}
+
 // ActivityWorking says "Working"
 // in the language the app shows.
 func ActivityWorking() string {

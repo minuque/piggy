@@ -98,11 +98,7 @@ func viewUserRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlo
 							bodyInner.Children(func() {
 								viewUserParts(ts, st, hub, slot.ID, parts)
 								if len(extraFiles) > 0 {
-									ui.Row().Style(style.Gap(6), style.Wrap(true), style.MaxWidth(style.Fill)).Children(func() {
-										for idx, f := range extraFiles {
-											viewUserInlineChip(c, ts, fmt.Sprintf("%s:extra:%d", slot.ID, idx), "paperclip", f.Name, f.Path, style.Palette.Text, nil)
-										}
-									})
+									viewAttachmentLinks(st, slot.ID+":extra", extraFiles)
 								}
 							})
 							innerSize := bodyInner.Size()
@@ -213,44 +209,6 @@ func viewUserParts(ts *theme.ThemeState, st *State, hub *session.Hub, rowID stri
 		}
 	}
 	flushRun(len(parts))
-}
-
-func viewUserInlineChip(c *ui.Context, ts *theme.ThemeState, key, icon, label, tip string, fg style.Color, onClick func()) {
-	chipStyle := []style.Attr{
-		style.Align(style.Center),
-		style.Gap(4),
-		style.Padding(1, 6),
-		style.Margin(0, 2),
-		style.Radius(5),
-		style.Background(theme.SurfaceCard),
-		style.BorderWidth(1),
-		style.BorderColor(theme.BorderSubtle),
-	}
-	content := func(el ui.Element) {
-		theme.GlyphFor(el, icon, 12, style.Palette.TextMuted)
-		ui.Text(label).Style(
-			style.FontSize(func() float32 { return max(11.5, ts.UISize.Get()-1.5) }),
-			style.FontWeight(500),
-			style.TextColor(fg),
-			style.SingleLine(true),
-		)
-	}
-	if onClick != nil {
-		btn := ui.ButtonBase().Key(key).Label(label).Style(chipStyle...).Style(
-			style.Cursor(style.CursorPointer),
-			style.Hover(style.Background(theme.HoverBg)),
-		).OnClick(onClick)
-		if tip != "" {
-			btn.Tooltip(tip)
-		}
-		btn.Children(func() { content(btn) })
-		return
-	}
-	box := ui.Row().Key(key).Style(chipStyle...)
-	if tip != "" {
-		box.Tooltip(tip)
-	}
-	box.Children(func() { content(box) })
 }
 
 func viewUserReplyCard(ts *theme.ThemeState, st *State, hub *session.Hub, key string, part session.UserPart) {

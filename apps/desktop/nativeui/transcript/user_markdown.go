@@ -175,8 +175,15 @@ func partLinkIcon(dest string, size float32) (markdown.InlineObject, bool) {
 	}
 	color, _ := partLinkColor(dest)
 	svg := theme.GlyphSVG(name)
-	if p.kind == "file" {
-		if fileSVG := theme.FileIconSVG(parseFilePosition(p.payload).path); fileSVG != nil {
+	filePath := ""
+	switch p.kind {
+	case "file":
+		filePath = parseFilePosition(p.payload).path
+	case "attachment":
+		filePath = p.payload
+	}
+	if filePath != "" {
+		if fileSVG := theme.FileIconSVG(filePath); fileSVG != nil {
 			svg = fileSVG
 		}
 	}

@@ -317,6 +317,7 @@
   "boardAnswered": "Answered",
   "boardDeclined": "Declined",
   "boardOtherOptions": "Other options: {options}",
+  "boardMultiple": "Multiple",
   "activityWorking": "Working",
   "linkCopy": "Copy link",
   "linkOpen": "Open link",
