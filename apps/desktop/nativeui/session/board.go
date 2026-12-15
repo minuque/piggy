@@ -217,7 +217,7 @@ func ToggleOption(ans BoardAnswer, label string, multiple bool) BoardAnswer {
 	} else {
 		next = append(next, label)
 	}
-	return BoardAnswer{Picked: next, Text: ""}
+	return BoardAnswer{Picked: next, Text: ans.Text}
 }
 
 func AllAnswered(answers []BoardAnswer) bool {
@@ -243,18 +243,27 @@ func NextUnanswered(answers []BoardAnswer, from int) int {
 	return -1
 }
 
-func FormatAskAnswers(questions []BoardQuestion, answers []BoardAnswer) string {
+func FormatAskAnswers(questions []BoardQuestion, answers []BoardAnswer, files [][]string) string {
 	lines := make([]string, 0, len(questions))
 	for i, q := range questions {
 		var ans BoardAnswer
 		if i < len(answers) {
 			ans = answers[i]
 		}
-		val := strings.TrimSpace(ans.Text)
-		if val == "" {
-			val = strings.Join(ans.Picked, "、")
+		vals := slices.Clone(ans.Picked)
+		if typed := strings.TrimSpace(ans.Text); typed != "" {
+			if !q.Multiple {
+				vals = nil
+			}
+			vals = append(vals, typed)
 		}
-		lines = append(lines, q.Header+"："+val)
+		line := q.Header + "：" + strings.Join(vals, "、")
+		if i < len(files) {
+			for _, name := range files[i] {
+				line += " " + name
+			}
+		}
+		lines = append(lines, line)
 	}
 	return strings.Join(lines, "\n")
 }

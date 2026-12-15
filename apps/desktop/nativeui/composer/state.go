@@ -137,6 +137,17 @@ func (s *State) PlainDraft() string {
 	return s.Doc.Text().String()
 }
 
+func (s *State) VisibleAttachments() []session.StagedAttachment {
+	atts := s.AttachmentsSig.Get()
+	key := s.AnswerSig.Get().Key
+	if key == "" {
+		return atts
+	}
+	return slices.DeleteFunc(slices.Clone(atts), func(a session.StagedAttachment) bool {
+		return a.Owner != "" && a.Owner != key
+	})
+}
+
 func (s *State) Answering() bool {
 	return s.AnswerSig.Peek().Key != ""
 }

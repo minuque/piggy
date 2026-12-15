@@ -107,6 +107,10 @@ func (h *Hub) StageBytes(name, mimeType string, data []byte) {
 		h.AttachmentBatch = fmt.Sprintf("batch-%d", time.Now().UnixNano())
 	}
 	batch := h.AttachmentBatch
+	owner := ""
+	if h.Hooks.AttachmentOwner != nil {
+		owner = h.Hooks.AttachmentOwner()
+	}
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 		defer cancel()
@@ -124,6 +128,7 @@ func (h *Hub) StageBytes(name, mimeType string, data []byte) {
 					Name:     name,
 					MimeType: mimeType,
 					Size:     len(data),
+					Owner:    owner,
 				})
 				h.SaveActiveToBucket()
 				h.emitStateChanged()
@@ -170,11 +175,10 @@ func (h *Hub) RemovePastedAt(idx int) {
 	h.emitStateChanged()
 }
 
-func (h *Hub) RemoveAttachmentAt(idx int) {
-	if idx < 0 || idx >= len(h.Attachments) {
-		return
-	}
-	h.Attachments = append(h.Attachments[:idx], h.Attachments[idx+1:]...)
+func (h *Hub) RemoveAttachments(ids ...string) {
+	h.Attachments = slices.DeleteFunc(h.Attachments, func(a StagedAttachment) bool {
+		return slices.Contains(ids, a.ID)
+	})
 	if len(h.Attachments) == 0 {
 		h.ClearAttachments(true)
 		return

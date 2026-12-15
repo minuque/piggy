@@ -65,8 +65,8 @@ func viewActiveBoard(ts *theme.ThemeState, st *State, hub *session.Hub, b *sessi
 		answers := st.AnswersFor(b)
 		answers[step] = session.ToggleOption(answers[step], opt.Label, q.Multiple)
 		st.Answers[b.ID] = answers
-		st.Custom.Set("")
 		if !q.Multiple {
+			st.Custom.Set("")
 			if next := session.NextUnanswered(answers, step); next >= 0 {
 				st.SetStep(b, next)
 				return

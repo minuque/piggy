@@ -232,10 +232,10 @@ func askAnsweredSession() *labSession {
 	custom := "全部直接展示，长回答切成全宽文本块，附件按后缀名显示图标，和消息里的文件链接一致。"
 	details, _ := json.Marshal(map[string]any{"answers": []map[string]any{
 		{"questionIndex": 0, "question": "design-lab 放在哪里？", "kind": "option", "answer": "cmd/designlab"},
-		{"questionIndex": 1, "question": "第一版要覆盖哪些场景？", "kind": "multi", "answer": nil, "selected": []string{"完整工作台", "引导页"}},
+		{"questionIndex": 1, "question": "第一版要覆盖哪些场景？", "kind": "multi", "answer": "断线重连提示", "selected": []string{"完整工作台", "引导页"}},
 		{"questionIndex": 2, "question": "回答卡的长文本与附件怎么展示？", "kind": "custom", "answer": custom},
 	}})
-	reply := "方案：cmd/designlab\n范围：完整工作台、引导页\n策略：" + custom + "\n\n<attached_files>\n" +
+	reply := "方案：cmd/designlab palette.go\n范围：完整工作台、引导页、断线重连提示 qa-card-spec.png\n策略：" + custom + " design-notes.md\n\n<attached_files>\n" +
 		"- design-notes.md — text/markdown — 12288 — " + labCwdMain + `\docs\design-notes.md` + "\n" +
 		"- palette.go — text/x-go — 4301 — " + labCwdMain + `\apps\desktop\nativeui\theme\palette.go` + "\n" +
 		"- qa-card-spec.png — image/png — 188416 — " + labCwdMain + `\.piggy\attachments\qa-card-spec.png` + "\n" +

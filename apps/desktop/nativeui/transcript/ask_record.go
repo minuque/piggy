@@ -81,6 +81,12 @@ func viewAskRecordLine(st *State, hub *session.Hub, key string, idx int, numbere
 			ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(8)).Children(func() {
 				ui.Text(line.Question).Style(style.FontSize(12.5), style.TextColor(style.Palette.TextMuted))
 				viewAskRecordAnswer(line)
+				if len(line.Files) > 0 {
+					viewAttachmentLinks(st, key+":files", line.Files)
+				}
+				if len(line.Images) > 0 {
+					viewImageThumbnails(st, key+":img", line.Images, locales.ImageLabel(), 120, 90, ui.Cover, false)
+				}
 			})
 		})
 	}
@@ -125,6 +131,9 @@ func viewAskRecordLine(st *State, hub *session.Hub, key string, idx int, numbere
 
 func viewAskRecordAnswer(line session.AskRecordLine) {
 	if !line.Answered() {
+		if len(line.Files) > 0 || len(line.Images) > 0 {
+			return
+		}
 		ui.Text(locales.BoardSkip()).Style(style.FontSize(12.5), style.TextColor(style.Palette.TextMuted))
 		return
 	}

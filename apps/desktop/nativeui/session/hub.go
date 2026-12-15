@@ -23,6 +23,7 @@ type HubHooks struct {
 	OnComposerReset     func()
 	OnScrollToEnd       func()
 	ReadDraft           func() string
+	AttachmentOwner     func() string
 	OnPrefsChange       func(gateway.UserPreferences)
 	OnKeybindingsChange func(gateway.KeybindingsView)
 	OnNotice            func(kind, text string)

@@ -80,6 +80,10 @@ func (s *State) SyncHub(hub *session.Hub) {
 	s.syncBanner(hub.ActiveSessionID, BannerItems(hub.ExtWidgets, hub.ExtStatus))
 }
 
+func AttachmentOwner(boardID string, step int) string {
+	return fmt.Sprintf("%s:%d", boardID, step)
+}
+
 func (s *State) HasActive() bool {
 	return s.Active.Get().Board != nil
 }
@@ -88,7 +92,7 @@ func (s *State) SyncStepInput(b *session.Board, step int) {
 	if b == nil || step < 0 || step >= len(b.Questions) {
 		return
 	}
-	inputKey := fmt.Sprintf("%s:%d", b.ID, step)
+	inputKey := AttachmentOwner(b.ID, step)
 	if s.InputKey == inputKey {
 		return
 	}
@@ -144,7 +148,16 @@ func (s *State) SubmitAskBoard(hub *session.Hub, b *session.Board) {
 		return
 	}
 	s.Done[b.ID] = true
-	formatted := session.FormatAskAnswers(b.Questions, answers)
+	files := make([][]string, len(b.Questions))
+	for i := range b.Questions {
+		owner := AttachmentOwner(b.ID, i)
+		for _, att := range hub.Attachments {
+			if att.Owner == owner {
+				files[i] = append(files[i], att.Name)
+			}
+		}
+	}
+	formatted := session.FormatAskAnswers(b.Questions, answers, files)
 	structured := session.BuildAskAnswers(b.Questions, answers)
 	s.Custom.Set("")
 	s.InputKey = ""
@@ -183,7 +196,7 @@ func (s *State) Answer() Answer {
 	}
 	q := b.Questions[step]
 	a := Answer{
-		Key:              fmt.Sprintf("%s:%d", b.ID, step),
+		Key:              AttachmentOwner(b.ID, step),
 		Text:             s.Custom.Peek(),
 		Editable:         q.Reply != "none",
 		AllowAttachments: b.Source == "ask" && q.Reply != "none",
@@ -244,11 +257,11 @@ func (s *State) SetCustom(txt string) {
 	}
 	step := s.Step[b.ID]
 	answers := s.AnswersFor(b)
-	if strings.TrimSpace(txt) != "" {
-		answers[step] = session.BoardAnswer{Text: txt}
-	} else {
-		answers[step] = session.BoardAnswer{Picked: answers[step].Picked}
+	picked := answers[step].Picked
+	if strings.TrimSpace(txt) != "" && !b.Questions[step].Multiple {
+		picked = nil
 	}
+	answers[step] = session.BoardAnswer{Picked: picked, Text: txt}
 	s.bump()
 }
 

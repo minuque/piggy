@@ -206,6 +206,12 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 			}
 		},
 		ReadDraft: w.readDraft,
+		AttachmentOwner: func() string {
+			if a := w.composer.AnswerSig.Peek(); a.AllowAttachments {
+				return a.Key
+			}
+			return ""
+		},
 		OnPrefsChange: func(p gateway.UserPreferences) {
 			w.maybeShowFirstRun(p)
 			w.settings.SyncPrefs(p)

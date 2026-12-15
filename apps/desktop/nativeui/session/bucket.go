@@ -19,6 +19,7 @@ type StagedAttachment struct {
 	Name     string
 	MimeType string
 	Size     int
+	Owner    string
 }
 
 type Bucket struct {

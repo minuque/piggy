@@ -99,7 +99,7 @@ func viewMultilineCard(ts *theme.ThemeState, st *State, hub *session.Hub, act Ac
 		ui.Column().Style(s.Width(s.Fill), s.Padding(0, 6), s.Gap(8)).Children(func() {
 			ui.Show(func() bool {
 				a := st.AnswerSig.Get()
-				return (a.Key == "" || a.AllowAttachments) && (len(st.AttachmentsSig.Get()) > 0 || len(st.PastedSig.Get()) > 0)
+				return (a.Key == "" || a.AllowAttachments) && (len(st.VisibleAttachments()) > 0 || len(st.PastedSig.Get()) > 0)
 			}, func() {
 				ui.Row().Style(s.Gap(6), s.Align(s.Center), s.Wrap(true)).Children(func() {
 					ui.Dynamic(func() {
@@ -136,7 +136,7 @@ func viewMultilineCard(ts *theme.ThemeState, st *State, hub *session.Hub, act Ac
 						}
 					})
 					ui.Dynamic(func() {
-						atts := st.AttachmentsSig.Get()
+						atts := st.VisibleAttachments()
 						for i, att := range atts {
 							idx := i
 							a := att
@@ -155,14 +155,18 @@ func viewMultilineCard(ts *theme.ThemeState, st *State, hub *session.Hub, act Ac
 								}
 								ui.Toolbar(func() {
 									theme.SmallIconButton("x", locales.ComposerRemoveAttachment()).Key(fmt.Sprintf("att-rm:%d:%s", idx, a.ID)).OnClick(func() {
-										hub.RemoveAttachmentAt(idx)
+										hub.RemoveAttachments(a.ID)
 									})
 								}).Label(locales.ComposerAttachmentActions()).Style(s.Padding(0), s.NoShrink(true))
 							})
 						}
 						if len(atts) > 1 {
 							theme.SecondaryButton(locales.CommonClear()).Key("clear-attachments").Style(s.Padding(1, 6), s.FontSize(11.5)).OnClick(func() {
-								hub.ClearAttachments(true)
+								ids := make([]string, len(atts))
+								for i, a := range atts {
+									ids[i] = a.ID
+								}
+								hub.RemoveAttachments(ids...)
 							})
 						}
 					})
