@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"flag"
 	"fmt"
 	"log"
@@ -211,6 +212,26 @@ func openScenario(sc scenario) {
 		OpenExternal:   func(raw string) { _ = mygo.Shell.OpenExternal(raw) },
 		OpenPath:       func(path string) { _ = mygo.Shell.OpenPath(path) },
 		PickDirectory:  func() (string, error) { return labCwdOther, nil },
+		PickFiles: func() ([]string, error) {
+			return mygo.Dialog.Open(mygo.OpenDialogOptions{Multiple: true})
+		},
+		PickImageFile: func() (string, error) {
+			paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{Filters: []mygo.FileFilter{{Name: "Images", Extensions: []string{"png", "jpg", "jpeg", "webp", "svg"}}}})
+			if err != nil || len(paths) == 0 {
+				return "", err
+			}
+			return paths[0], nil
+		},
+		SaveFile: func(defaultName, filterName, ext string, data []byte) error {
+			target, err := mygo.Dialog.Save(mygo.SaveDialogOptions{DefaultPath: defaultName, Filters: []mygo.FileFilter{{Name: filterName, Extensions: []string{ext}}}})
+			if err != nil {
+				return err
+			}
+			if target == "" {
+				return errors.New("cancelled")
+			}
+			return os.WriteFile(target, data, 0o644)
+		},
 	}
 	opts.Splash = sc.splash
 	var rt *labRuntime
