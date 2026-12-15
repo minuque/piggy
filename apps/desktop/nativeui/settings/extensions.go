@@ -218,32 +218,32 @@ func viewExtListRow(ts *theme.ThemeState, st *State, hub *session.Hub, e gateway
 			style.Align(style.Center),
 			style.Hover(style.Background(theme.HoverBg)),
 		).Children(func() {
-			head := ui.ButtonBase().Key("ext-head:"+e.Path).Label(extDisplayTitle(e)).Style(
+			head := ui.Row().Key("ext-head:"+e.Path).Label(extDisplayTitle(e)).Role(ui.RoleListItem).Focusable().Style(
 				style.Grow(1),
 				style.MinWidth(0),
+				style.Gap(12),
+				style.Align(style.Center),
 				style.Cursor(style.CursorPointer),
 			).OnClick(func() {
 				openExtensionDetail(st, hub, e)
 			})
 			head.Children(func() {
-				ui.Row().Style(style.Width(style.Fill), style.Gap(12), style.Align(style.Center)).Children(func() {
-					extIconBox(extIconName(e), 30, 15, 8)
-					ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(3)).Children(func() {
-						ui.Row().Style(style.Gap(6), style.Align(style.Center), style.Wrap(true)).Children(func() {
-							ui.Text(extDisplayTitle(e)).Style(style.FontSize(13.5), style.FontWeight(500), style.MaxLines(1))
-							extStateChips(ts, e, e.Error)
-						})
-						subAttrs := []style.Attr{style.FontSize(12), style.MaxLines(1), style.Font(ts.MonoFont), style.TextColor(style.Palette.TextMuted)}
-						if subErr {
-							subAttrs = append(subAttrs, style.TextColor(theme.DangerSolid))
+				extIconBox(extIconName(e), 30, 15, 8)
+				ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(3)).Children(func() {
+					ui.Row().Style(style.Gap(6), style.Align(style.Center), style.Wrap(true)).Children(func() {
+						ui.Text(extDisplayTitle(e)).Style(style.FontSize(13.5), style.FontWeight(500), style.MaxLines(1))
+						extStateChips(ts, e, e.Error)
+						if capLabel != "" {
+							extCapabilityTrigger(st, hub, e, capLabel, expanded)
 						}
-						ui.Text(subtitle).Style(subAttrs...)
 					})
+					subAttrs := []style.Attr{style.FontSize(12), style.MaxLines(1), style.Font(ts.MonoFont), style.TextColor(style.Palette.TextMuted)}
+					if subErr {
+						subAttrs = append(subAttrs, style.TextColor(theme.DangerSolid))
+					}
+					ui.Text(subtitle).Style(subAttrs...)
 				})
 			})
-			if capLabel != "" {
-				extCapabilityTrigger(st, hub, e, capLabel, expanded)
-			}
 			en := ui.NewSignal(e.Enabled)
 			ui.Switch(en, "").
 				Key("ext-en:" + e.Path).
@@ -267,7 +267,11 @@ func extCapabilityTrigger(st *State, hub *session.Hub, e gateway.ExtensionItem, 
 		dot = style.Palette.Success
 	}
 	btn := ui.ButtonBase().Key("ext-cap:"+e.Path).Label(label).Style(
-		style.Padding(0, 0, 0, 4),
+		style.Padding(2, 6),
+		style.Radius(6),
+		style.Background(style.Transparent),
+		style.Hover(style.Background(theme.HoverBg)),
+		style.Pressed(style.Background(theme.SelectedBg)),
 		style.NoShrink(true),
 		style.Cursor(style.CursorPointer),
 	).OnClick(func() {
