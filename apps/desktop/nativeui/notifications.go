@@ -15,14 +15,51 @@ func (w *Workbench) showToast(t ui.Toast) {
 	if w.uiCtx == nil || strings.TrimSpace(t.Title) == "" {
 		return
 	}
+	if t.Timeout < 0 {
+		w.addNotice(t)
+		return
+	}
 	w.uiCtx.AddToast(t)
 }
 
-func (w *Workbench) closeToast(id string) {
-	if w.uiCtx == nil {
-		return
+func (w *Workbench) addNotice(t ui.Toast) {
+	if t.ID == "" {
+		t.ID = "notice-" + t.Title
 	}
-	w.uiCtx.CloseToast(id)
+	say := t.Title
+	if t.Description != "" {
+		say += ". " + t.Description
+	}
+	w.uiCtx.Announce(say)
+	w.notices.Update(func(list []ui.Toast) []ui.Toast {
+		next := append([]ui.Toast(nil), list...)
+		for i := range next {
+			if next[i].ID == t.ID {
+				next[i] = t
+				return next
+			}
+		}
+		return append(next, t)
+	})
+}
+
+func (w *Workbench) closeToast(id string) {
+	if w.uiCtx != nil {
+		w.uiCtx.CloseToast(id)
+	}
+	w.notices.Update(func(list []ui.Toast) []ui.Toast {
+		next := make([]ui.Toast, 0, len(list))
+		for _, t := range list {
+			if t.ID != id {
+				next = append(next, t)
+			}
+		}
+		return next
+	})
+}
+
+func (w *Workbench) viewNotices() {
+	theme.NoticeStack(w.themeState, w.notices, locales.CommonClose, w.closeToast)
 }
 
 func (w *Workbench) handleHubNotice(kind, text string) {

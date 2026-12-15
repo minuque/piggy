@@ -89,6 +89,7 @@ type Workbench struct {
 	alwaysOnTop      *ui.Signal[bool]
 	closeConfirmOpen *ui.Signal[bool]
 	closeGuarded     *ui.Signal[bool]
+	notices          *ui.Signal[[]ui.Toast]
 	processUsage     ProcessUsageFunc
 }
 
@@ -129,6 +130,7 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 		alwaysOnTop:      ui.NewSignal(false),
 		closeConfirmOpen: ui.NewSignal(false),
 		closeGuarded:     ui.NewSignal(false),
+		notices:          ui.NewSignalFunc[[]ui.Toast](nil, nil),
 	}
 	w.window = &theme.WindowActions{
 		AlwaysOnTop: w.alwaysOnTop,
@@ -413,6 +415,7 @@ func (w *Workbench) View() {
 		settings.View(w.themeState, w.settings, w.hub, w.settingsActions())
 		w.viewChangelog()
 	})
+	w.viewNotices()
 
 	w.viewSplash()
 	w.viewCloseConfirm()

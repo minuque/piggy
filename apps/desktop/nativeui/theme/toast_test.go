@@ -103,3 +103,61 @@ func TestToastViewportTopCenter(t *testing.T) {
 		t.Fatalf("toast action did not run")
 	}
 }
+
+func TestNoticeStackTopRight(t *testing.T) {
+	ts := NewThemeState()
+	items := ui.NewSignalFunc[[]ui.Toast](nil, nil)
+	acted := false
+	closed := ""
+	tt := ui.NewTester(func() {
+		c := ui.Current()
+		ui.Effect(func() { ts.Apply(c) })
+		NoticeStack(ts, items, func() string { return "Close" }, func(id string) {
+			closed = id
+			items.Update(func(list []ui.Toast) []ui.Toast {
+				next := make([]ui.Toast, 0, len(list))
+				for _, it := range list {
+					if it.ID != id {
+						next = append(next, it)
+					}
+				}
+				return next
+			})
+		})
+	}, 1100, 720)
+
+	items.Set([]ui.Toast{{
+		ID:          "sess:a:input",
+		Type:        "warning",
+		Title:       "InputNeeded",
+		Description: "Answer the question",
+		Timeout:     -1,
+		Action:      "ViewSession",
+		OnAction:    func() { acted = true },
+	}})
+	tt.Frame()
+	tt.Advance(600 * time.Millisecond)
+	r, ok := tt.Find("InputNeeded")
+	if !ok {
+		t.Fatalf("corner notice not showing")
+	}
+	if r.X < 550 || r.X+r.W > 1088 {
+		t.Fatalf("notice title x = %v..%v, want in the right column", r.X, r.X+r.W)
+	}
+	if r.Y < 54 {
+		t.Fatalf("notice top = %v, want below the top inset", r.Y)
+	}
+	if err := tt.Click("ViewSession"); err != nil {
+		t.Fatalf("click notice action: %v", err)
+	}
+	if !acted {
+		t.Fatalf("notice action did not run")
+	}
+	if closed != "sess:a:input" {
+		t.Fatalf("notice dismiss id = %q", closed)
+	}
+	tt.Frame()
+	if tt.HasText("InputNeeded") {
+		t.Fatalf("corner notice stays after its action")
+	}
+}
