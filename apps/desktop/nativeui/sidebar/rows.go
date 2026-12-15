@@ -111,7 +111,7 @@ func stopRowAction(label string) ui.Element {
 		style.Pressed(style.Background(style.Transparent)),
 	)
 	return b.Children(func() {
-		theme.StaticIconFor(b, "square", 12, style.Palette.TextMuted, theme.DangerSolid).Style(style.MarginRight(-2.5))
+		theme.StaticIconFor(b, "square", 16, style.Palette.TextMuted, theme.DangerSolid).Style(style.MarginRight(-3.3))
 	})
 }
 
