@@ -129,11 +129,6 @@ export async function runSidebarScenario(binPath) {
         await app.key("Enter")
         await app.waitForNoKey("command-palette-input")
         await app.waitForText("子任务内容")
-        await app.waitForKey("header-lineage")
-        await app.pressKey("header-lineage")
-        await app.waitForText("派生分支")
-        await app.pressKey(`fam:${s1.id}`)
-        await app.waitForText("检查 alpha 架构")
 
         await app.pressKey("new-session")
         await app.waitForKey("command-palette-input")

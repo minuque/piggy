@@ -1306,42 +1306,6 @@ func (msgs Messages) ThinkingMax() string {
 	return Catalog.Format(msgs.locale, "thinkingMax", nil)
 }
 
-// HeaderForkedFrom says "Forked from {parent} · {count, plural, one {# branch} other {# branches}}"
-// in the language the app shows.
-func HeaderForkedFrom(parent string, count int) string {
-	return i18n.Say(func(l string) string { return In(l).HeaderForkedFrom(parent, count) })
-}
-
-// HeaderForkedFrom says "Forked from {parent} · {count, plural, one {# branch} other {# branches}}"
-// in the language of msgs.
-func (msgs Messages) HeaderForkedFrom(parent string, count int) string {
-	return Catalog.Format(msgs.locale, "headerForkedFrom", map[string]any{"parent": parent, "count": count})
-}
-
-// HeaderBranchCount says "{count, plural, one {# branch} other {# branches}}"
-// in the language the app shows.
-func HeaderBranchCount(count int) string {
-	return i18n.Say(func(l string) string { return In(l).HeaderBranchCount(count) })
-}
-
-// HeaderBranchCount says "{count, plural, one {# branch} other {# branches}}"
-// in the language of msgs.
-func (msgs Messages) HeaderBranchCount(count int) string {
-	return Catalog.Format(msgs.locale, "headerBranchCount", map[string]any{"count": count})
-}
-
-// HeaderLineageTitle says "Session branches"
-// in the language the app shows.
-func HeaderLineageTitle() string {
-	return i18n.Say(func(l string) string { return In(l).HeaderLineageTitle() })
-}
-
-// HeaderLineageTitle says "Session branches"
-// in the language of msgs.
-func (msgs Messages) HeaderLineageTitle() string {
-	return Catalog.Format(msgs.locale, "headerLineageTitle", nil)
-}
-
 // CommonRetry says "Retry"
 // in the language the app shows.
 func CommonRetry() string {

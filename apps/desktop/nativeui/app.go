@@ -82,8 +82,6 @@ type Workbench struct {
 	headerCwdPath    *ui.Signal[string]
 	shownPanel       panelView
 	keybindingsSig   *ui.Signal[string]
-	headerFamily     *ui.Signal[session.SessionFamilyInfo]
-	lineageMenuOpen  *ui.Signal[bool]
 	activeSessionID  *ui.Signal[string]
 	phase            *ui.Signal[string]
 	showMetrics      *ui.Signal[bool]
@@ -124,8 +122,6 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 		headerTitle:      ui.NewSignal(locales.NoSessionSelected()),
 		headerCwd:        ui.NewSignal(""),
 		headerCwdPath:    ui.NewSignal(""),
-		headerFamily:     ui.NewSignalFunc(session.SessionFamilyInfo{}, nil),
-		lineageMenuOpen:  ui.NewSignal(false),
 		activeSessionID:  ui.NewSignal(""),
 		phase:            ui.NewSignal("idle"),
 		showMetrics:      ui.NewSignal(false),
@@ -275,11 +271,6 @@ func (w *Workbench) syncHeader() {
 	}
 	if w.browser != nil {
 		w.browser.SyncSession(w.hub.ActiveSessionID)
-	}
-	fam := w.hub.SessionFamily(w.hub.ActiveSessionID)
-	w.headerFamily.Set(fam)
-	if len(fam.Members) <= 1 {
-		w.lineageMenuOpen.Set(false)
 	}
 }
 

@@ -120,26 +120,6 @@
   "thinkingHigh": "High",
   "thinkingXHigh": "Extra high",
   "thinkingMax": "Max",
-  "headerForkedFrom": "Forked from {parent} · {count, plural, one {# branch} other {# branches}}",
-  "@headerForkedFrom": {
-    "placeholders": {
-      "parent": {
-        "type": "String"
-      },
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "headerBranchCount": "{count, plural, one {# branch} other {# branches}}",
-  "@headerBranchCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "headerLineageTitle": "Session branches",
   "commonRetry": "Retry",
   "commonClose": "Close",
   "commonUndo": "Undo",
