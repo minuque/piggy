@@ -270,28 +270,48 @@ export function createDriver(call, windowId) {
     "comboBox",
   ])
 
-  const pressText = async (match) => {
-    await findNodeByText(match)
-    const nodes = await getNodes()
-    const matches = nodes.filter((n) => {
-      const text = n.label || n.value || ""
-      return typeof match === "string" ? text.includes(match) : match.test(text)
-    })
-    const node =
-      [...matches].reverse().find((n) => interactiveRoles.has(n.role)) ??
-      matches[matches.length - 1]
-    await call("act", { window: windowId, id: node.id, action: "press" })
+  const actOnFreshNode = async (resolveNode, action) => {
+    const deadline = performance.now() + 10_000
+    let lastError = null
+    while (performance.now() < deadline) {
+      const node = await resolveNode()
+      if (!node) {
+        await sleep(80)
+        continue
+      }
+      try {
+        await call("act", { window: windowId, id: node.id, action })
+        return
+      } catch (err) {
+        if (!String(err?.message ?? err).startsWith("no_element")) throw err
+        lastError = err
+        await sleep(80)
+      }
+    }
+    throw lastError ?? new Error(`timeout waiting for node to stay present for ${action}`)
   }
+
+  const pressText = async (match) =>
+    actOnFreshNode(async () => {
+      await findNodeByText(match)
+      const nodes = await getNodes()
+      const matches = nodes.filter((n) => {
+        const text = n.label || n.value || ""
+        return typeof match === "string" ? text.includes(match) : match.test(text)
+      })
+      return (
+        [...matches].reverse().find((n) => interactiveRoles.has(n.role)) ??
+        matches[matches.length - 1] ??
+        null
+      )
+    }, "press")
 
   const focusKey = async (key) => {
     await waitForKey(key)
     await call("act", { window: windowId, key, action: "focus" })
   }
 
-  const focusText = async (match) => {
-    const node = await findNodeByText(match)
-    await call("act", { window: windowId, id: node.id, action: "focus" })
-  }
+  const focusText = async (match) => actOnFreshNode(() => findNodeByText(match), "focus")
 
   const type = async (text) => {
     await call("input", { window: windowId, events: [{ type: "text", text }] })
