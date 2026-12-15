@@ -275,16 +275,10 @@ func TestTranscriptURLImagesFetchRenderThumbnailAndOpenLightbox(t *testing.T) {
 	}
 	imgURL := "/api/v1/platform/transcript/image?sessionId=s1&itemId=t1&index=1"
 
-	done := make(chan struct{}, 2)
+	uiQueue := make(chan func(), 8)
 	client := &stubImageClient{files: map[string][]byte{imgURL: pngBytes}}
 	hub := session.NewHub(client, "", session.HubHooks{
-		RunUI: func(fn func()) {
-			fn()
-			select {
-			case done <- struct{}{}:
-			default:
-			}
-		},
+		RunUI: func(fn func()) { uiQueue <- fn },
 	})
 	hub.ActiveSessionID = "s1"
 	ts := theme.NewThemeState()
@@ -323,9 +317,18 @@ func TestTranscriptURLImagesFetchRenderThumbnailAndOpenLightbox(t *testing.T) {
 	tt.Frame()
 
 	select {
-	case <-done:
+	case fn := <-uiQueue:
+		fn()
 	case <-time.After(2 * time.Second):
 		t.Fatalf("timed out waiting for async /api/v1/platform/transcript/image fetch")
+	}
+	for drained := false; !drained; {
+		select {
+		case fn := <-uiQueue:
+			fn()
+		default:
+			drained = true
+		}
 	}
 	tt.Frame()
 	tt.Frame()
