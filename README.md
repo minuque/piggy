@@ -26,7 +26,6 @@ piggy 使用本机安装的 Pi，不自带 Pi。启动前会检查版本；Pi �
 ## 文档
 
 - [`docs/DESIGN.md`](docs/DESIGN.md) — 原生界面设计偏好与约束
-- [`docs/PRODUCT.md`](docs/PRODUCT.md) — 产品定位：用户、能力与边界
 - [`docs/CODEBASE.md`](docs/CODEBASE.md) — 代码库结构与模块规范
 - [`AGENTS.md`](AGENTS.md) — 提交与协作规则
 

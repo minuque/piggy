@@ -26,7 +26,6 @@ piggy runs on the Pi installed on your computer and does not ship its own. It ch
 ## Docs
 
 - [`docs/DESIGN.md`](docs/DESIGN.md) — native UI design preferences and constraints
-- [`docs/PRODUCT.md`](docs/PRODUCT.md) — product positioning, users, and boundaries
 - [`docs/CODEBASE.md`](docs/CODEBASE.md) — codebase structure and conventions
 - [`AGENTS.md`](AGENTS.md) — commit and collaboration rules
 

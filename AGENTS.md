@@ -1,6 +1,6 @@
 # AGENTS.md
 
-- 改 UI 前读 [`docs/DESIGN.md`](docs/DESIGN.md)；架构取舍与测试准入见 [`docs/CODEBASE.md`](docs/CODEBASE.md)；产品定位见 [`docs/PRODUCT.md`](docs/PRODUCT.md)。
+- 改 UI 前读 [`docs/DESIGN.md`](docs/DESIGN.md)；架构取舍与测试准入见 [`docs/CODEBASE.md`](docs/CODEBASE.md)。
 
 ## 工作方式
 
