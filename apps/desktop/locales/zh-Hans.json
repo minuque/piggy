@@ -1042,7 +1042,6 @@
   "contextPreviewInOrder": "按顺序",
   "contextPreviewBySize": "按大小",
   "contextPreviewView": "排序",
-  "contextPreviewItems": "{count} 条",
   "contextPreviewEmpty": "上下文里没有这类内容",
   "contextPreviewMeasured": "{tokens} · 第 {request} 段实测",
   "contextPreviewShare": "≈{tokens} · 第 {request} 段实测 {total} 中的估算份额",

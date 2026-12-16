@@ -1402,7 +1402,6 @@
   "contextPreviewInOrder": "In order",
   "contextPreviewBySize": "By size",
   "contextPreviewView": "Sort",
-  "contextPreviewItems": "{count, plural, one {# item} other {# items}}",
   "contextPreviewEmpty": "Nothing of this kind is in the context",
   "contextPreviewMeasured": "{tokens} · measured from request #{request}",
   "contextPreviewShare": "≈{tokens} · estimated share of {total} measured in request #{request}",

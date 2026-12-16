@@ -12334,18 +12334,6 @@ func (msgs Messages) ContextPreviewView() string {
 	return Catalog.Format(msgs.locale, "contextPreviewView", nil)
 }
 
-// ContextPreviewItems says "{count, plural, one {# item} other {# items}}"
-// in the language the app shows.
-func ContextPreviewItems(count int) string {
-	return i18n.Say(func(l string) string { return In(l).ContextPreviewItems(count) })
-}
-
-// ContextPreviewItems says "{count, plural, one {# item} other {# items}}"
-// in the language of msgs.
-func (msgs Messages) ContextPreviewItems(count int) string {
-	return Catalog.Format(msgs.locale, "contextPreviewItems", map[string]any{"count": count})
-}
-
 // ContextPreviewEmpty says "Nothing of this kind is in the context"
 // in the language the app shows.
 func ContextPreviewEmpty() string {

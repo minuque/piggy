@@ -1,6 +1,7 @@
 package composer
 
 import (
+	"encoding/json"
 	"fmt"
 	"slices"
 	"strings"
@@ -8,6 +9,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
+	"github.com/egoist/mygo/ui/markdown"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
@@ -124,6 +126,18 @@ func previewMeta(it gateway.ContextPreviewItem, requests []gateway.ContextPrevie
 	return locales.ContextPreviewEstimated(formatTokens(it.Tokens))
 }
 
+func previewMarkdown(content string) string {
+	trimmed := strings.TrimSpace(content)
+	if !strings.HasPrefix(trimmed, "{") && !strings.HasPrefix(trimmed, "[") || !json.Valid([]byte(trimmed)) {
+		return content
+	}
+	fence := "```"
+	for strings.Contains(trimmed, fence) {
+		fence += "`"
+	}
+	return fence + "json\n" + trimmed + "\n" + fence + "\n"
+}
+
 func previewRows(p *gateway.ContextUsagePreview, group contextGroup, order int) []previewRow {
 	if p == nil {
 		return nil
@@ -165,6 +179,7 @@ func viewContextPreview(ts *theme.ThemeState, st *State, hub *session.Hub) {
 		failed := ui.NewSignal("")
 		order := ui.NewSignal(0)
 		chosen := ui.NewSignal(-1)
+		listOpen := ui.NewSignal(true)
 		rows := func() []previewRow { return previewRows(preview.Get(), group, order.Get()) }
 		hasChanges := func() bool { return len(previewRows(preview.Get(), group, previewChanges)) > 0 }
 		hub.LoadContextPreview(func(p *gateway.ContextUsagePreview, err error) {
@@ -193,20 +208,20 @@ func viewContextPreview(ts *theme.ThemeState, st *State, hub *session.Hub) {
 			s.Overflow(s.Clip),
 		).Label(group.label)
 		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
-			ui.Row().Style(s.Width(s.Fill), s.Padding(12, 14, 12, 28), s.Gap(10), s.Align(s.Center)).Children(func() {
-				ui.Box().Style(s.Width(10), s.Height(10), s.Radius(3), s.NoShrink(true), s.Background(group.color))
+			ui.Row().Style(s.Width(s.Fill), s.Padding(12, 14), s.Gap(10), s.Align(s.Center)).Children(func() {
+				theme.IconButtonLabel("sidebar", func() string {
+					if listOpen.Get() {
+						return locales.SidebarCollapse()
+					}
+					return locales.SidebarExpand()
+				}).Key("context-preview-list-toggle").OnClick(func() {
+					listOpen.Set(!listOpen.Peek())
+				})
 				ui.Text(group.label).Style(s.FontSize(size(16)), s.FontWeight(600), s.MaxLines(1))
-				ui.Text(func() string {
-					if order.Get() == previewChanges {
-						return previewReasons(st.ContextUsageSig.Get())
-					}
-					r := rows()
-					total := 0
-					for _, row := range r {
-						total += row.item.Tokens
-					}
-					return formatTokens(total) + " · " + locales.ContextPreviewItems(len(r))
-				}).Style(s.FontSize(size(13)), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
+				ui.Show(func() bool { return order.Get() == previewChanges }, func() {
+					ui.Text(func() string { return previewReasons(st.ContextUsageSig.Get()) }).
+						Style(s.FontSize(size(13)), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
+				})
 				ui.Spacer()
 				ui.Show(hasChanges, func() {
 					ui.Segmented(order, locales.ContextPreviewInOrder(), locales.ContextPreviewBySize(), locales.ContextPreviewChanges()).
@@ -222,10 +237,12 @@ func viewContextPreview(ts *theme.ThemeState, st *State, hub *session.Hub) {
 			})
 			ui.Divider()
 			ui.Row().Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0), s.Align(s.Stretch)).Children(func() {
-				ui.Column().Style(s.Width(420), s.NoShrink(true), s.MinHeight(0), s.Padding(6, 0)).Children(func() {
-					viewPreviewList(ts, rows, chosen, preview, failed)
+				ui.Show(listOpen.Get, func() {
+					ui.Column().Style(s.Width(360), s.NoShrink(true), s.MinHeight(0), s.Padding(6, 0)).Children(func() {
+						viewPreviewList(ts, rows, chosen, preview, failed)
+					})
+					ui.Box().Style(s.Width(1), s.NoShrink(true), s.Background(s.Palette.Border))
 				})
-				ui.Box().Style(s.Width(1), s.NoShrink(true), s.Background(s.Palette.Border))
 				ui.DynamicOn(chosen.Get, func(k int) {
 					p := preview.Peek()
 					if it, ok := previewItem(p, k); ok {
@@ -286,7 +303,7 @@ func viewPreviewList(ts *theme.ThemeState, rows func() []previewRow, chosen *ui.
 func viewPreviewDetail(ts *theme.ThemeState, it gateway.ContextPreviewItem, removed bool, requests []gateway.ContextPreviewRequest) {
 	size := func(px float32) func() float32 { return func() float32 { return ts.FontPx(px) } }
 	ui.ScrollView().Style(s.Grow(1), s.MinWidth(0), s.MinHeight(0)).Children(func() {
-		ui.Column().Style(s.Width(s.Fill), s.Padding(16, 28, 24, 24), s.Gap(10)).Children(func() {
+		ui.Column().Style(s.Width(s.Fill), s.Padding(20, 32, 32, 32), s.Gap(12)).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
 				ui.Text(previewKindLabel(it.Kind)).Style(s.FontSize(size(14)), s.FontWeight(600), s.NoShrink(true))
 				ui.Text(it.Label).Selectable().Style(s.FontSize(size(13)), s.TextColor(s.Palette.TextMuted), s.MinWidth(0))
@@ -314,7 +331,7 @@ func viewPreviewDetail(ts *theme.ThemeState, it gateway.ContextPreviewItem, remo
 					New:        editor.NewBuffer(it.Content),
 				}).Style(s.Width(s.Fill))
 			} else {
-				ui.Text(it.Content).Selectable().Style(s.Width(s.Fill), s.Font(ts.MonoFont), s.FontSize(size(12.5)))
+				markdown.View(previewMarkdown(it.Content), &markdown.Options{WrapCode: true}).Style(s.Width(s.Fill))
 			}
 			if it.Omitted > 0 {
 				ui.Text(locales.ContextPreviewOmitted(it.Omitted)).Style(s.FontSize(size(12.5)), s.TextColor(s.Palette.TextMuted))
