@@ -490,3 +490,41 @@ func TestWorkbenchLongPasteCollapsesAndSendsInFull(t *testing.T) {
 	defer stub.mu.Unlock()
 	t.Fatalf("expected draft and pasted text sent together, got %q", stub.prompts)
 }
+
+func TestHeaderRenameFlashFromSnapshot(t *testing.T) {
+	wb := NewWorkbench(WorkbenchOptions{})
+	wb.hub.Connected = true
+	wb.hub.ApplyServerSnapshot(gateway.ServerSnapshot{
+		Sessions: []gateway.SessionMetadata{
+			{ID: "s1", SessionName: "旧名字", Cwd: `/repo/piggy`, UpdatedAt: 100},
+		},
+	})
+	wb.hub.ActiveSessionID = "s1"
+	wb.hub.ApplySessionSnapshot(gateway.SessionSnapshot{
+		ID:       "s1",
+		Name:     "旧名字",
+		Phase:    "idle",
+		Attached: true,
+		Model:    gateway.ModelRef{Provider: "openai", ID: "gpt-5"},
+		Revision: 1,
+	})
+	wb.syncHeader()
+	if wb.headerFlash.Peek() {
+		t.Fatal("initial header sync must not flash")
+	}
+
+	wb.hub.ApplySessionSnapshot(gateway.SessionSnapshot{
+		ID:       "s1",
+		Name:     "插件生成的新名字",
+		Phase:    "idle",
+		Attached: true,
+		Model:    gateway.ModelRef{Provider: "openai", ID: "gpt-5"},
+		Revision: 2,
+	})
+	if wb.headerTimer != nil {
+		defer wb.headerTimer.Stop()
+	}
+	if !wb.headerFlash.Peek() {
+		t.Fatal("snapshot name change from plugin should flash header title")
+	}
+}

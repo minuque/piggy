@@ -109,3 +109,35 @@ func TestRenameFlashOnlyOnSessionNameChange(t *testing.T) {
 		t.Fatal("first-message fallback change must not flash as a rename")
 	}
 }
+
+func TestSnapshotRenameTriggersFlash(t *testing.T) {
+	t.Setenv("PIGGY_HOME", t.TempDir())
+
+	st := NewState()
+	var hub *session.Hub
+	hub = session.NewHub(nil, "", session.HubHooks{
+		OnSessionsChange: func() { st.Rebuild(hub) },
+	})
+	hub.Sessions = []gateway.SessionMetadata{
+		{ID: "s1", SessionName: "旧名字", Cwd: "/repo/piggy", UpdatedAt: 1000},
+	}
+	st.Rebuild(hub)
+	if st.TitleFlashing("s1") {
+		t.Fatal("initial rebuild must not flash")
+	}
+
+	hub.ApplySessionSnapshot(gateway.SessionSnapshot{
+		ID:       "s1",
+		Name:     "插件生成的新名字",
+		Phase:    "idle",
+		Attached: true,
+		Model:    gateway.ModelRef{Provider: "openai", ID: "gpt-5"},
+		Revision: 2,
+	})
+	if !st.TitleFlashing("s1") {
+		t.Fatal("snapshot name change from plugin should trigger flash")
+	}
+	if got := st.TitleText("s1", ""); got != "插件生成的新名字" {
+		t.Fatalf("display title = %q, want 插件生成的新名字", got)
+	}
+}
