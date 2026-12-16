@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.4.3
+
+### Added
+
+- The context preview is rebuilt: it lists each item the model actually reads with its original text and apportioned tokens, and counts buckets by the actual usage of each response; tool definitions render as a parameter table with a preview and raw toggle, size grouping with share bars, collapsible lists, and a draggable split width; after compaction, a context edit, or a system prompt change it compares against the previous request, marks increases and decreases in the legend with up or down arrows, and shows per-item and total deltas in the hover detail
+- Extension command invocations are kept as transcript entries, and extension notices join the in-conversation plugin notice rows; error toasts can copy their title and body in one click
+- Panel tabs get a right-click menu to close others, close to the right, or close all; the file tab scrollbar sits at the bottom
+- The Pi core text settings (HTTP proxy, shell path, shell command prefix) use a single save button in the title bar that appears once something changes
+
+### Improved
+
+- The connection error notice joins the notice bar above the composer, matching the notice style in danger color and keeping its retry button
+- Renaming a session replays the roll-up sweep animation on the title bar
+- The context preview dialog matches the size of settings pages; usage refreshes after each message or tool result during a run, freed tokens after compaction use the measured diff from entries after the previous request, and with auto compaction off the reserve counts as 0 and its space joins free
+- File preview resolves shorthand paths to a workspace file by unique suffix match; host calls for the terminal and browser are isolated per session, so background sessions no longer open the panel
+- The onboarding guide row on the About page uses a trailing jump icon on the row itself
+
 ## 0.4.2
 
 ### Improved
