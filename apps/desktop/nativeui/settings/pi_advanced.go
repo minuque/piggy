@@ -25,6 +25,29 @@ func isOverridden(st *State, keys ...string) bool {
 	return false
 }
 
+func nullableText(v string) any {
+	if v == "" {
+		return nil
+	}
+	return v
+}
+
+func (s *State) piTextPatch(hub *session.Hub) map[string]any {
+	patch := map[string]any{}
+	if s.Scope(hub) == "global" {
+		if v := strings.TrimSpace(s.PiProxySig.Get()); v != strings.TrimSpace(s.Pi.HTTPProxy) {
+			patch["httpProxy"] = nullableText(v)
+		}
+	}
+	if v := strings.TrimSpace(s.PiShellPathSig.Get()); v != strings.TrimSpace(s.Pi.ShellPath) {
+		patch["shellPath"] = nullableText(v)
+	}
+	if v := strings.TrimSpace(s.PiShellPrefixSig.Get()); v != strings.TrimSpace(s.Pi.ShellCommandPrefix) {
+		patch["shellCommandPrefix"] = nullableText(v)
+	}
+	return patch
+}
+
 func viewPi(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	ui.Dynamic(func() {
 		st.DataRev.Get()
@@ -113,41 +136,16 @@ func viewPi(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 						Placeholder("http://127.0.0.1:7890").
 						Key("pi-proxy").
 						Style(s.Width(240))
-					theme.SecondaryButton(locales.CommonSave()).Key("pi-proxy-save").OnClick(func() {
-						val := strings.TrimSpace(st.PiProxySig.Peek())
-						st.Pi.HTTPProxy = val
-						var patchVal any = val
-						if val == "" {
-							patchVal = nil
-						}
-						st.PatchPiSettings(hub, map[string]any{"httpProxy": patchVal})
-					})
 				})
 			},
 			func() {
 				row("row-pi-shell", locales.PiShellPath(), locales.PiShellPathDesc(), func() {
 					ui.TextInput(st.PiShellPathSig).Placeholder(locales.FontSystemDefault()).Key("pi-shell-path").Style(s.Width(200))
-					theme.SecondaryButton(locales.CommonSave()).Key("pi-shell-save").OnClick(func() {
-						v := strings.TrimSpace(st.PiShellPathSig.Peek())
-						if v == "" {
-							st.PatchPiSettings(hub, map[string]any{"shellPath": nil})
-							return
-						}
-						st.PatchPiSettings(hub, map[string]any{"shellPath": v})
-					})
 				})
 			},
 			func() {
 				row("row-pi-shell-prefix", locales.PiShellPrefix(), locales.PiShellPrefixDesc(), func() {
 					ui.TextInput(st.PiShellPrefixSig).Placeholder("").Key("pi-shell-prefix").Style(s.Width(200))
-					theme.SecondaryButton(locales.CommonSave()).Key("pi-shell-prefix-save").OnClick(func() {
-						v := strings.TrimSpace(st.PiShellPrefixSig.Peek())
-						if v == "" {
-							st.PatchPiSettings(hub, map[string]any{"shellCommandPrefix": nil})
-							return
-						}
-						st.PatchPiSettings(hub, map[string]any{"shellCommandPrefix": v})
-					})
 				})
 			},
 			func() {
@@ -347,14 +345,6 @@ func viewProjectPiOverrides(st *State, hub *session.Hub, act Actions, includeShe
 					},
 					func() {
 						ui.TextInput(st.PiShellPathSig).Placeholder(followLabel).Key("proj-shell-path").Style(s.Width(200))
-						theme.SecondaryButton(locales.CommonSave()).Key("proj-shell-save").OnClick(func() {
-							v := strings.TrimSpace(st.PiShellPathSig.Peek())
-							if v == "" {
-								st.PatchPiSettings(hub, map[string]any{"shellPath": nil})
-								return
-							}
-							st.PatchPiSettings(hub, map[string]any{"shellPath": v})
-						})
 					},
 				)
 			},
@@ -366,14 +356,6 @@ func viewProjectPiOverrides(st *State, hub *session.Hub, act Actions, includeShe
 					},
 					func() {
 						ui.TextInput(st.PiShellPrefixSig).Placeholder(followLabel).Key("proj-shell-prefix").Style(s.Width(200))
-						theme.SecondaryButton(locales.CommonSave()).Key("proj-shell-prefix-save").OnClick(func() {
-							v := strings.TrimSpace(st.PiShellPrefixSig.Peek())
-							if v == "" {
-								st.PatchPiSettings(hub, map[string]any{"shellCommandPrefix": nil})
-								return
-							}
-							st.PatchPiSettings(hub, map[string]any{"shellCommandPrefix": v})
-						})
 					},
 				)
 			},

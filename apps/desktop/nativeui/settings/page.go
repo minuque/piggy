@@ -326,6 +326,19 @@ func viewPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 				ui.Show(func() bool { return st.Tab.Get() == tabPrompts }, func() {
 					viewPromptsTopActions(ts, st, hub, act)
 				})
+				ui.Show(func() bool {
+					if st.Tab.Get() != tabCore {
+						return false
+					}
+					st.DataRev.Get()
+					return len(st.piTextPatch(hub)) > 0
+				}, func() {
+					theme.PrimaryButton(locales.CommonSave()).Key("pi-text-save").OnClick(func() {
+						if patch := st.piTextPatch(hub); len(patch) > 0 {
+							st.PatchPiSettings(hub, patch)
+						}
+					})
+				})
 				ui.Toolbar(func() {
 					ui.Show(func() bool { return st.Tab.Get() != tabAbout }, func() {
 						theme.IconButton("rotate-cw", locales.CommonRefresh()).Key("settings-refresh").OnClick(func() {
