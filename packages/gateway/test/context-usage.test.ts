@@ -13,19 +13,10 @@ function source(overrides: Record<string, unknown> = {}) {
     getActiveToolNames: () => ["read"],
     getAllTools: () => [{ name: "read", description: "Read a file", parameters: {} }],
     sessionManager: {
-      buildContextEntries: () => [
-        {
-          type: "message",
-          message: { role: "user" as const, content: "m".repeat(80), timestamp: 1 },
-        },
-      ],
-      getBranch: () => [],
-    },
-    resourceLoader: {
-      getAgentsFiles: () => ({
-        agentsFiles: [{ path: "AGENTS.md", content: "a".repeat(80) }],
+      buildSessionProjection: () => ({
+        messages: [{ role: "user" as const, content: "m".repeat(80), timestamp: 1 }],
       }),
-      getSkills: () => ({ skills: [] }),
+      getBranch: () => [],
     },
     ...overrides,
   }
@@ -75,16 +66,12 @@ describe("estimateContextUsage", () => {
           "<cwd>/repo</cwd>",
         ].join("\n\n"),
         getContextUsage: () => undefined,
-        resourceLoader: {
-          getAgentsFiles: () => ({ agentsFiles: [{ path: "AGENTS.md", content: memory }] }),
-          getSkills: () => ({ skills: [skill] }),
-        },
       }),
       "systemPrompt",
     )
 
     expect(usage.preview?.content).toBe("You are a coding assistant.\n\n<cwd>/repo</cwd>")
-    expect(usage.segments.memory).toBe(20)
+    expect(usage.segments.memory).toBeGreaterThan(20)
     expect(usage.segments.skills).toBeGreaterThan(0)
     expect(usage.segments.systemPrompt).toBeGreaterThan(0)
   })
@@ -106,10 +93,12 @@ describe("estimateContextUsage", () => {
       source({
         getContextUsage: () => undefined,
         sessionManager: {
-          buildContextEntries: () => [
-            { type: "compaction", summary: "x".repeat(400), tokensBefore: 9000 },
-            { type: "message", message: { role: "user", content: "m".repeat(40) } },
-          ],
+          buildSessionProjection: () => ({
+            messages: [
+              { role: "compactionSummary", summary: "x".repeat(400), tokensBefore: 9000 },
+              { role: "user", content: "m".repeat(40) },
+            ],
+          }),
           getBranch: () => [
             {
               type: "compaction",
@@ -140,7 +129,7 @@ describe("estimateContextUsage", () => {
       source({
         getContextUsage: () => undefined,
         sessionManager: {
-          buildContextEntries: () => [],
+          buildSessionProjection: () => ({ messages: [] }),
           getBranch: () => [
             {
               type: "message",
@@ -182,7 +171,7 @@ describe("estimateContextUsage", () => {
       source({
         getContextUsage: () => undefined,
         sessionManager: {
-          buildContextEntries: () => [],
+          buildSessionProjection: () => ({ messages: [] }),
           getBranch: () => [
             { type: "compaction", summary: "x", tokensBefore: 9000 },
             { type: "message", message: { role: "user", content: "hi" } },
@@ -279,21 +268,15 @@ describe("estimateContextUsage", () => {
 
   it("codemode 脚本实际调过 MCP 工具，这次调用与结果算进 MCP；只提到 mcp__ 没调的仍归消息与工具结果", () => {
     const call = (id: string, code: string) => ({
-      type: "message",
-      message: {
-        role: "assistant",
-        content: [{ type: "toolCall", id, name: "codemode", arguments: { code } }],
-      },
+      role: "assistant",
+      content: [{ type: "toolCall", id, name: "codemode", arguments: { code } }],
     })
     const result = (id: string, text: string, called: string[]) => ({
-      type: "message",
-      message: {
-        role: "toolResult",
-        toolCallId: id,
-        toolName: "codemode",
-        content: [{ type: "text", text }],
-        details: { calls: called.map((name, n) => ({ id: `${id}/${n}`, name, status: "ok" })) },
-      },
+      role: "toolResult",
+      toolCallId: id,
+      toolName: "codemode",
+      content: [{ type: "text", text }],
+      details: { calls: called.map((name, n) => ({ id: `${id}/${n}`, name, status: "ok" })) },
     })
     const entries = [
       call("a", "await tools.mcp__docs__search({ q: 'x' })"),
@@ -304,7 +287,10 @@ describe("estimateContextUsage", () => {
     const usage = estimateContextUsage(
       source({
         getContextUsage: () => undefined,
-        sessionManager: { buildContextEntries: () => entries, getBranch: () => [] },
+        sessionManager: {
+          buildSessionProjection: () => ({ messages: entries }),
+          getBranch: () => [],
+        },
       }),
       "mcpTools",
     )
@@ -317,15 +303,80 @@ describe("estimateContextUsage", () => {
     expect(usage.preview?.content).not.toContain("ALL_TOOLS")
   })
 
+  it("系统提示词与工具取会话里的系统消息，按替换后的当前版本计一次，不算进消息", () => {
+    const memory = `<project_context>\n${"a".repeat(400)}\n</project_context>`
+    const tool = (name: string, description: string) => ({ name, description, parameters: {} })
+    const usage = estimateContextUsage(
+      source({
+        systemPrompt: "live ".repeat(800),
+        getContextUsage: () => undefined,
+        getActiveToolNames: () => ["read", "write"],
+        sessionManager: {
+          buildSessionProjection: () => ({
+            messages: [
+              {
+                role: "system",
+                content: "",
+                sections: { preamble: "p".repeat(400), project_context: memory },
+                toolsAdded: [tool("read", "r".repeat(400)), tool("list_mcp_resources", "l")],
+                timestamp: 0,
+              },
+              { role: "user", content: "m".repeat(40), timestamp: 1 },
+              {
+                role: "system",
+                content: "",
+                sections: { preamble: "q".repeat(40) },
+                toolsRemoved: [tool("read", "")],
+                toolsAdded: [tool("read", "r".repeat(40))],
+                timestamp: 2,
+              },
+            ],
+          }),
+          getBranch: () => [],
+        },
+      }),
+      "systemPrompt",
+    )
+
+    expect(usage.preview?.content).toBe("q".repeat(40))
+    expect(usage.segments.systemPrompt).toBe(10)
+    expect(usage.segments.memory).toBeGreaterThan(100)
+    expect(usage.segments.conversation).toBe(10)
+    expect(usage.segments.tools).toBeLessThan(30)
+    expect(usage.segments.mcpTools).toBeGreaterThan(0)
+  })
+
+  it("排除在上下文外的命令输出不计数也不预览", () => {
+    const usage = estimateContextUsage(
+      source({
+        getContextUsage: () => undefined,
+        sessionManager: {
+          buildSessionProjection: () => ({
+            messages: [
+              {
+                role: "bashExecution",
+                command: "ls",
+                output: "o".repeat(400),
+                excludeFromContext: true,
+              },
+            ],
+          }),
+          getBranch: () => [],
+        },
+      }),
+      "toolResults",
+    )
+
+    expect(usage.segments.toolResults).toBe(0)
+    expect(usage.preview?.content).not.toContain("o".repeat(400))
+  })
+
   it("总占用远小于估算时按最大余数分配，分类之和仍等于总占用且不出现负数", () => {
     const toolResult = (id: string, name: string) => ({
-      type: "message",
-      message: {
-        role: "toolResult",
-        toolCallId: id,
-        toolName: name,
-        content: [{ type: "text", text: "hi" }],
-      },
+      role: "toolResult",
+      toolCallId: id,
+      toolName: name,
+      content: [{ type: "text", text: "hi" }],
     })
     const usage = estimateContextUsage(
       source({
@@ -334,12 +385,10 @@ describe("estimateContextUsage", () => {
         getActiveToolNames: () => [],
         getAllTools: () => [],
         sessionManager: {
-          buildContextEntries: () => [toolResult("a", "read"), toolResult("b", "mcp__docs")],
+          buildSessionProjection: () => ({
+            messages: [toolResult("a", "read"), toolResult("b", "mcp__docs")],
+          }),
           getBranch: () => [],
-        },
-        resourceLoader: {
-          getAgentsFiles: () => ({ agentsFiles: [] }),
-          getSkills: () => ({ skills: [] }),
         },
       }),
     )

@@ -423,8 +423,8 @@ func viewContextPreview(ts *theme.ThemeState, st *State, hub *session.Hub) {
 			})
 		}
 		panel.Style(
-			s.Width(880),
-			s.Height(640),
+			s.Width(1200),
+			s.Height(800),
 			s.MaxWidth(s.Percent(94)),
 			s.MaxHeight(s.Percent(90)),
 			s.Padding(0),

@@ -1,4 +1,9 @@
-import { estimateTokens, formatSkillsForPrompt, type Skill } from "@earendil-works/pi-coding-agent"
+import {
+  getCurrentSystemMessage,
+  getCurrentTools,
+  getSystemMessageText,
+} from "@earendil-works/pi-ai"
+import { estimateTokens } from "@earendil-works/pi-coding-agent"
 import type {
   ContextCompactionView,
   ContextResponseView,
@@ -50,12 +55,11 @@ interface ContextUsageSource {
       reserveTokens: number
     }
   }
-  sessionManager: { buildContextEntries(): unknown[]; getBranch(): unknown[] }
-  resourceLoader: {
-    getAgentsFiles(): { agentsFiles: Array<{ path: string; content: string }> }
-    getSkills(): { skills: Skill[] }
-  }
+  sessionManager: { buildSessionProjection(): { messages: unknown[] }; getBranch(): unknown[] }
 }
+
+type Transcript = Parameters<typeof getCurrentTools>[0]
+type ToolDeclaration = { name: string; description: string; parameters: unknown }
 
 export function isContextPreviewKey(value: string | null): value is ContextPreviewKey {
   return CONTEXT_PREVIEW_KEYS.includes(value as ContextPreviewKey)
@@ -108,36 +112,50 @@ function finishPreview(key: ContextPreviewKey, chunks: string[]): ContextUsagePr
   }
 }
 
-function embeddedTokens(prompt: string, chunk: string): number {
-  if (!chunk || !prompt.includes(chunk)) return 0
-  return estimateText(chunk)
-}
+const MEMORY_BLOCK = /<project_context>\n[\s\S]*?\n<\/project_context>/g
+const SKILLS_BLOCK = /<skills>\n[\s\S]*?\n<\/skills>/g
 
-function systemPromptOnly(prompt: string, embedded: string[]): string {
-  let rest = prompt
-    .replace(/<project_context>\n[\s\S]*?\n<\/project_context>\n*/g, "")
-    .replace(/<skills>\n[\s\S]*?\n<\/skills>\n*/g, "")
-
-  for (const chunk of embedded) {
-    if (chunk) rest = rest.split(chunk).join("")
+function splitPrompt(prompt: string): { rest: string; memory: string[]; skills: string[] } {
+  return {
+    rest: prompt
+      .replace(MEMORY_BLOCK, "")
+      .replace(SKILLS_BLOCK, "")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim(),
+    memory: prompt.match(MEMORY_BLOCK) ?? [],
+    skills: prompt.match(SKILLS_BLOCK) ?? [],
   }
-
-  return rest.replace(/\n{3,}/g, "\n\n").trim()
 }
 
 const MCP_TOOL_PREFIX = "mcp__"
+const MCP_RESOURCE_TOOLS = new Set([
+  "list_mcp_resources",
+  "list_mcp_resource_templates",
+  "read_mcp_resource",
+])
+
+function isMcpToolName(name: unknown): boolean {
+  return (
+    typeof name === "string" && (name.startsWith(MCP_TOOL_PREFIX) || MCP_RESOURCE_TOOLS.has(name))
+  )
+}
+
+function declaredTools(source: ContextUsageSource, messages: Transcript): ToolDeclaration[] {
+  if (getCurrentSystemMessage(messages)) return getCurrentTools(messages)
+  const active = new Set(source.getActiveToolNames())
+  return source.getAllTools().filter((tool) => active.has(tool.name))
+}
 
 function collectTools(
-  source: ContextUsageSource,
+  declared: ToolDeclaration[],
   preview: boolean,
   mcp: boolean,
 ): { tokens: number; chunks: string[] } {
-  const active = new Set(source.getActiveToolNames())
   let tokens = 0
   const chunks: string[] = []
 
-  for (const tool of source.getAllTools()) {
-    if (!active.has(tool.name) || tool.name.startsWith(MCP_TOOL_PREFIX) !== mcp) continue
+  for (const tool of declared) {
+    if (isMcpToolName(tool.name) !== mcp) continue
 
     const definition = {
       name: tool.name,
@@ -155,14 +173,15 @@ function collectTools(
 
 function collectOnDemandMcp(
   source: ContextUsageSource,
+  declared: ToolDeclaration[],
   preview: boolean,
 ): { count: number; chunks: string[] } {
-  const active = new Set(source.getActiveToolNames())
+  const active = new Set(declared.map((tool) => tool.name))
   const groups = new Map<string, { description?: string | undefined; lines: string[] }>()
   let count = 0
 
   for (const tool of source.getAllTools()) {
-    if (!tool.name.startsWith(MCP_TOOL_PREFIX) || tool.exposure === "hidden") continue
+    if (!isMcpToolName(tool.name) || tool.exposure === "hidden") continue
     count += 1
 
     if (!preview || active.has(tool.name)) continue
@@ -180,8 +199,21 @@ function collectOnDemandMcp(
   return { count, chunks }
 }
 
-function walkEntries(
-  entries: unknown[],
+type ContextMessage = {
+  role?: string
+  content?: unknown
+  summary?: unknown
+  toolName?: string
+  toolCallId?: string
+  customType?: string
+  command?: unknown
+  output?: unknown
+  excludeFromContext?: boolean
+  details?: unknown
+}
+
+function walkMessages(
+  messages: unknown[],
   preview: ContextPreviewKey | undefined,
 ): {
   toolResults: number
@@ -205,122 +237,96 @@ function walkEntries(
   const wantSummary = preview === "summary"
   const wantContext = preview === "conversation"
   const wantMcp = preview === "mcpTools"
-  const mcpCallIds = mcpScriptCallIds(entries)
+  const mcpCallIds = mcpScriptCallIds(messages)
 
-  for (const raw of entries) {
-    const entry = raw as {
-      type?: string
-      summary?: string
-      content?: unknown
-      customType?: string
-      message?: {
-        role?: string
-        content?: unknown
-        summary?: unknown
-        toolName?: string
-        toolCallId?: string
-        command?: unknown
-        output?: unknown
-      }
-    }
+  for (const raw of messages) {
+    const message = raw as ContextMessage
 
-    if (entry.type === "message") {
-      const message = entry.message
+    if (message.role === "system") continue
 
-      if (!message) continue
+    if (message.role === "assistant" && Array.isArray(message.content)) {
+      for (const block of message.content as Array<{
+        type?: string
+        id?: string
+        name?: unknown
+        arguments?: unknown
+        text?: string
+        thinking?: string
+      }>) {
+        if (
+          block.type === "toolCall" &&
+          (isMcpToolName(block.name) || (block.id !== undefined && mcpCallIds.has(block.id)))
+        ) {
+          mcpCalls += estimateText(block.name) + estimateText(block.arguments)
 
-      if (message.role === "assistant" && Array.isArray(message.content)) {
-        for (const block of message.content as Array<{
-          type?: string
-          id?: string
-          name?: unknown
-          arguments?: unknown
-          text?: string
-          thinking?: string
-        }>) {
-          if (
-            block.type === "toolCall" &&
-            (String(block.name).startsWith(MCP_TOOL_PREFIX) ||
-              (block.id !== undefined && mcpCallIds.has(block.id)))
-          ) {
-            mcpCalls += estimateText(block.name) + estimateText(block.arguments)
+          if (wantMcp) {
+            mcpChunks.push(`## 调用：${String(block.name)}\n\n${previewValue(block.arguments)}`)
+          }
+        } else if (block.type === "toolCall") {
+          conversation += estimateText(block.name) + estimateText(block.arguments)
 
-            if (wantMcp) {
-              mcpChunks.push(`## 调用：${String(block.name)}\n\n${previewValue(block.arguments)}`)
-            }
-          } else if (block.type === "toolCall") {
-            conversation += estimateText(block.name) + estimateText(block.arguments)
+          if (wantContext) {
+            contextChunks.push(
+              `## 助手工具调用：${String(block.name)}\n\n${previewValue(block.arguments)}`,
+            )
+          }
+        } else if (block.type === "text") {
+          conversation += estimateText(block.text)
 
-            if (wantContext) {
-              contextChunks.push(
-                `## 助手工具调用：${String(block.name)}\n\n${previewValue(block.arguments)}`,
-              )
-            }
-          } else if (block.type === "text") {
-            conversation += estimateText(block.text)
+          if (wantContext && block.text) contextChunks.push(`## 助手\n\n${block.text}`)
+        } else if (block.type === "thinking") {
+          conversation += estimateText(block.thinking)
 
-            if (wantContext && block.text) contextChunks.push(`## 助手\n\n${block.text}`)
-          } else if (block.type === "thinking") {
-            conversation += estimateText(block.thinking)
-
-            if (wantContext && block.thinking) {
-              contextChunks.push(`## 助手思考\n\n${block.thinking}`)
-            }
+          if (wantContext && block.thinking) {
+            contextChunks.push(`## 助手思考\n\n${block.thinking}`)
           }
         }
-      } else if (
-        message.role === "toolResult" &&
-        ((message.toolCallId && mcpCallIds.has(message.toolCallId)) ||
-          message.toolName?.startsWith(MCP_TOOL_PREFIX))
-      ) {
-        mcpCalls += countMessage(message)
-
-        if (wantMcp) {
-          mcpChunks.push(`## 结果：${message.toolName}\n\n${previewValue(message.content)}`)
-        }
-      } else if (message.role === "toolResult") {
-        toolResults += countMessage(message)
-
-        if (wantTools) {
-          toolChunks.push(`## 结果：${message.toolName}\n\n${previewValue(message.content)}`)
-        }
-      } else if (message.role === "bashExecution") {
-        toolResults += countMessage(message)
-
-        if (wantTools) {
-          toolChunks.push(
-            `## 命令\n\n${previewValue(message.command)}\n\n输出：\n\n${previewValue(message.output)}`,
-          )
-        }
-      } else if (message.role === "branchSummary" || message.role === "compactionSummary") {
-        summary += countMessage(message)
-
-        if (wantSummary) {
-          const title = message.role === "compactionSummary" ? "压缩" : "分支摘要"
-          summaryChunks.push(`## ${title}\n\n${previewValue(message.summary)}`)
-        }
-      } else {
-        conversation += countMessage(message)
-
-        if (wantContext) {
-          contextChunks.push(
-            `## ${message.role === "user" ? "用户" : message.role}\n\n${previewValue(message.content)}`,
-          )
-        }
       }
-    } else if (entry.type === "compaction" || entry.type === "branch_summary") {
-      summary += estimateText(entry.summary)
+    } else if (
+      message.role === "toolResult" &&
+      ((message.toolCallId && mcpCallIds.has(message.toolCallId)) ||
+        isMcpToolName(message.toolName))
+    ) {
+      mcpCalls += countMessage(message)
 
-      if (wantSummary && entry.summary) {
-        summaryChunks.push(
-          `## ${entry.type === "compaction" ? "压缩" : "分支摘要"}\n\n${entry.summary}`,
+      if (wantMcp) {
+        mcpChunks.push(`## 结果：${message.toolName}\n\n${previewValue(message.content)}`)
+      }
+    } else if (message.role === "toolResult") {
+      toolResults += countMessage(message)
+
+      if (wantTools) {
+        toolChunks.push(`## 结果：${message.toolName}\n\n${previewValue(message.content)}`)
+      }
+    } else if (message.role === "bashExecution") {
+      if (message.excludeFromContext) continue
+      toolResults += countMessage(message)
+
+      if (wantTools) {
+        toolChunks.push(
+          `## 命令\n\n${previewValue(message.command)}\n\n输出：\n\n${previewValue(message.output)}`,
         )
       }
-    } else if (entry.type === "custom_message") {
-      conversation += estimateText(entry.content)
+    } else if (message.role === "branchSummary" || message.role === "compactionSummary") {
+      summary += countMessage(message)
+
+      if (wantSummary) {
+        const title = message.role === "compactionSummary" ? "压缩" : "分支摘要"
+        summaryChunks.push(`## ${title}\n\n${previewValue(message.summary)}`)
+      }
+    } else if (message.role === "custom") {
+      conversation += countMessage(message)
 
       if (wantContext) {
-        contextChunks.push(`## 自定义：${entry.customType}\n\n${previewValue(entry.content)}`)
+        contextChunks.push(`## 自定义：${message.customType}\n\n${previewValue(message.content)}`)
+      }
+    } else {
+      conversation += countMessage(message)
+
+      if (wantContext) {
+        contextChunks.push(
+          `## ${message.role === "user" ? "用户" : message.role}\n\n${previewValue(message.content)}`,
+        )
       }
     }
   }
@@ -337,17 +343,16 @@ function walkEntries(
   }
 }
 
-function mcpScriptCallIds(entries: unknown[]): Set<string> {
+function mcpScriptCallIds(messages: unknown[]): Set<string> {
   const ids = new Set<string>()
 
-  for (const raw of entries) {
-    const message = (raw as { message?: { role?: string; toolCallId?: string; details?: unknown } })
-      .message
+  for (const raw of messages) {
+    const message = raw as ContextMessage
 
-    if (message?.role !== "toolResult" || !message.toolCallId) continue
+    if (message.role !== "toolResult" || !message.toolCallId) continue
     const calls = (message.details as { calls?: Array<{ name?: unknown }> } | undefined)?.calls
 
-    if (calls?.some((call) => String(call.name).startsWith(MCP_TOOL_PREFIX))) {
+    if (calls?.some((call) => isMcpToolName(call.name))) {
       ids.add(message.toolCallId)
     }
   }
@@ -475,30 +480,19 @@ export function estimateContextUsage(
   previewKey?: ContextPreviewKey,
   firstTokenMs?: (timestamp: number) => number | undefined,
 ): ContextUsageEstimate {
-  const prompt = source.systemPrompt
-  let memory = 0
-  const memoryChunks: string[] = []
-
-  const agentsFiles = source.resourceLoader.getAgentsFiles().agentsFiles
-
-  for (const file of agentsFiles) {
-    memory += embeddedTokens(prompt, file.content)
-
-    if (previewKey === "memory")
-      memoryChunks.push(`## ${file.path}\n\n${previewValue(file.content)}`)
-  }
-
-  const skillsText = formatSkillsForPrompt(source.resourceLoader.getSkills().skills ?? []).trim()
-  const skills = embeddedTokens(prompt, skillsText)
-  const systemPrompt = Math.max(0, estimateText(prompt) - memory - skills)
-  const tools = collectTools(source, previewKey === "tools", false)
-  const mcpTools = collectTools(source, previewKey === "mcpTools", true)
-  const onDemandMcp = collectOnDemandMcp(source, previewKey === "mcpTools")
-  const walked = walkEntries(source.sessionManager.buildContextEntries(), previewKey)
+  const messages = source.sessionManager.buildSessionProjection().messages
+  const transcript = messages as Transcript
+  const system = getCurrentSystemMessage(transcript)
+  const prompt = splitPrompt(system ? getSystemMessageText(system) : source.systemPrompt)
+  const declared = declaredTools(source, transcript)
+  const tools = collectTools(declared, previewKey === "tools", false)
+  const mcpTools = collectTools(declared, previewKey === "mcpTools", true)
+  const onDemandMcp = collectOnDemandMcp(source, declared, previewKey === "mcpTools")
+  const walked = walkMessages(messages, previewKey)
   const raw: Segments = {
-    systemPrompt,
-    memory,
-    skills,
+    systemPrompt: estimateText(prompt.rest),
+    memory: prompt.memory.reduce((sum, chunk) => sum + estimateText(chunk), 0),
+    skills: prompt.skills.reduce((sum, chunk) => sum + estimateText(chunk), 0),
     tools: tools.tokens,
     mcpTools: mcpTools.tokens + walked.mcpCalls,
     toolResults: walked.toolResults,
@@ -530,16 +524,11 @@ export function estimateContextUsage(
 
   const preview =
     previewKey === "systemPrompt"
-      ? finishPreview(
-          "systemPrompt",
-          prompt
-            ? [systemPromptOnly(prompt, [...agentsFiles.map((file) => file.content), skillsText])]
-            : [],
-        )
+      ? finishPreview("systemPrompt", prompt.rest ? [prompt.rest] : [])
       : previewKey === "memory"
-        ? finishPreview("memory", memoryChunks)
+        ? finishPreview("memory", prompt.memory)
         : previewKey === "skills"
-          ? finishPreview("skills", skillsText ? [skillsText] : [])
+          ? finishPreview("skills", prompt.skills)
           : previewKey === "tools"
             ? finishPreview("tools", tools.chunks)
             : previewKey === "mcpTools"
