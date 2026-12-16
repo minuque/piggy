@@ -12,6 +12,21 @@ import (
 	"strings"
 )
 
+type HTTPError struct {
+	Status int
+	Path   string
+	Body   string
+}
+
+func (e *HTTPError) Error() string {
+	return fmt.Sprintf("gateway http %d on %s: %s", e.Status, e.Path, e.Body)
+}
+
+func httpError(resp *http.Response, path string, limit int64) error {
+	msgBytes, _ := io.ReadAll(io.LimitReader(resp.Body, limit))
+	return &HTTPError{Status: resp.StatusCode, Path: path, Body: strings.TrimSpace(string(msgBytes))}
+}
+
 func (c *WSGatewayClient) DoJSON(ctx context.Context, method, path string, body any, out any) error {
 	var bodyReader io.Reader
 	if body != nil {
@@ -37,8 +52,7 @@ func (c *WSGatewayClient) DoJSON(ctx context.Context, method, path string, body 
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode >= 400 {
-		msgBytes, _ := io.ReadAll(io.LimitReader(resp.Body, 2048))
-		return fmt.Errorf("gateway http %d on %s: %s", resp.StatusCode, path, strings.TrimSpace(string(msgBytes)))
+		return httpError(resp, path, 2048)
 	}
 	if out == nil {
 		return nil
@@ -62,8 +76,7 @@ func (c *WSGatewayClient) StreamSSE(ctx context.Context, path string, onEvent fu
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode >= 400 {
-		msgBytes, _ := io.ReadAll(io.LimitReader(resp.Body, 2048))
-		return fmt.Errorf("gateway http %d on %s: %s", resp.StatusCode, path, strings.TrimSpace(string(msgBytes)))
+		return httpError(resp, path, 2048)
 	}
 	scanner := bufio.NewScanner(resp.Body)
 	scanner.Buffer(make([]byte, 0, 16*1024), 256*1024)
@@ -203,8 +216,7 @@ func (c *WSGatewayClient) FetchBytes(ctx context.Context, path string) ([]byte, 
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode >= 400 {
-		msgBytes, _ := io.ReadAll(io.LimitReader(resp.Body, 1024))
-		return nil, "", fmt.Errorf("gateway http %d on %s: %s", resp.StatusCode, path, strings.TrimSpace(string(msgBytes)))
+		return nil, "", httpError(resp, path, 1024)
 	}
 	data, err := io.ReadAll(io.LimitReader(resp.Body, 20*1024*1024))
 	if err != nil {

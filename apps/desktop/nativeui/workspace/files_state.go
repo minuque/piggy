@@ -2,6 +2,8 @@ package workspace
 
 import (
 	"context"
+	"errors"
+	"net/http"
 	"path"
 	"slices"
 	"strings"
@@ -9,6 +11,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
+	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 )
 
@@ -94,11 +97,22 @@ func (s *State) OpenFile(hub *session.Hub, relPath string, line int) {
 		ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
 		defer cancel()
 		resp, err := hub.Client.ReadFileText(ctx, cwd, relPath)
+		resolved := ""
+		if httpErr := (*gateway.HTTPError)(nil); errors.As(err, &httpErr) && httpErr.Status == http.StatusNotFound {
+			if entries, searchErr := hub.Client.SearchFiles(ctx, cwd, relPath); searchErr == nil {
+				resolved = uniqueSuffixMatch(entries, relPath)
+			}
+		}
 		hub.RunUI(func() {
 			s.mu.Lock()
 			stale := seq != s.fileSeq || cwd != s.Cwd.Peek()
 			s.mu.Unlock()
 			if stale {
+				return
+			}
+			if resolved != "" {
+				s.retargetFileTab(relPath, resolved)
+				s.OpenFile(hub, resolved, line)
 				return
 			}
 			s.FileLoading.Set(false)
@@ -110,6 +124,34 @@ func (s *State) OpenFile(hub *session.Hub, relPath string, line int) {
 			s.FileContent.Set(resp)
 		})
 	}()
+}
+
+func uniqueSuffixMatch(entries []gateway.FileSearchEntry, relPath string) string {
+	suffix := "/" + strings.ToLower(relPath)
+	match := ""
+	for _, e := range entries {
+		if e.Kind != "file" || !strings.HasSuffix(strings.ToLower(e.Path), suffix) {
+			continue
+		}
+		if match != "" {
+			return ""
+		}
+		match = e.Path
+	}
+	return match
+}
+
+func (s *State) retargetFileTab(from, to string) {
+	open := slices.Clone(s.OpenFiles.Peek())
+	i := slices.Index(open, from)
+	switch {
+	case i < 0:
+	case slices.Contains(open, to):
+		open = slices.Delete(open, i, i+1)
+	default:
+		open[i] = to
+	}
+	s.OpenFiles.Set(open)
 }
 
 func (s *State) SelectFileTab(hub *session.Hub, relPath string) {
