@@ -1062,5 +1062,13 @@
   "contextKindCommand": "命令",
   "contextKindSummary": "摘要",
   "contextKindCustom": "扩展消息",
-  "contextKindUnattributed": "格式开销"
+  "contextKindUnattributed": "格式开销",
+  "contextPreviewChanges": "变化",
+  "contextPreviewRemoved": "已移除 · 上一次请求中占 {tokens}",
+  "contextPreviewAdded": "上一次请求之后新增",
+  "contextPreviewChanged": "上一次请求之后有改动",
+  "contextPreviewSince": "上一次请求之后：{reasons}",
+  "contextReasonCompaction": "压缩",
+  "contextReasonEdit": "消息被编辑",
+  "contextReasonSystem": "系统提示词变化"
 }

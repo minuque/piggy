@@ -157,10 +157,10 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 						style.MinWidth(0),
 					)
 					ui.Show(func() bool { return slot.Row.Get().Added > 0 }, func() {
-						viewDiffChip(ts, func() string { return fmt.Sprintf("+%d", slot.Row.Get().Added) }, style.Palette.Success, theme.SuccessSubtle)
+						theme.DiffChip(ts, func() string { return fmt.Sprintf("+%d", slot.Row.Get().Added) }, style.Palette.Success, theme.SuccessSubtle)
 					})
 					ui.Show(func() bool { return slot.Row.Get().Removed > 0 }, func() {
-						viewDiffChip(ts, func() string { return fmt.Sprintf("-%d", slot.Row.Get().Removed) }, theme.DangerSolid, theme.DangerSubtle)
+						theme.DiffChip(ts, func() string { return fmt.Sprintf("-%d", slot.Row.Get().Removed) }, theme.DangerSolid, theme.DangerSubtle)
 					})
 					ui.Show(hasDuration, func() {
 						ui.Text(durationText).Style(
@@ -484,10 +484,10 @@ func viewToolStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hub *
 				)
 			})
 			ui.Show(func() bool { return added.Get() > 0 }, func() {
-				viewDiffChip(ts, func() string { return fmt.Sprintf("+%d", added.Get()) }, style.Palette.Success, theme.SuccessSubtle)
+				theme.DiffChip(ts, func() string { return fmt.Sprintf("+%d", added.Get()) }, style.Palette.Success, theme.SuccessSubtle)
 			})
 			ui.Show(func() bool { return removed.Get() > 0 }, func() {
-				viewDiffChip(ts, func() string { return fmt.Sprintf("-%d", removed.Get()) }, theme.DangerSolid, theme.DangerSubtle)
+				theme.DiffChip(ts, func() string { return fmt.Sprintf("-%d", removed.Get()) }, theme.DangerSolid, theme.DangerSubtle)
 			})
 		}, style.Grow(1), style.MinWidth(0), style.Gap(6))
 		ui.DynamicOn(imageCount.Get, func(n int) {
@@ -510,21 +510,5 @@ func viewToolStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hub *
 		ui.DynamicOn(entry.Get, func(e *session.ToolCallEntry) {
 			viewToolCard(ts, st, hub, key, e)
 		})
-	})
-}
-
-func viewDiffChip[V ui.StringValue](ts *theme.ThemeState, text V, fg, bg style.Color) {
-	ui.Box().Style(
-		style.Padding(1, 5),
-		style.Radius(4),
-		style.Background(bg),
-		style.NoShrink(true),
-	).Children(func() {
-		ui.Text(text).Style(
-			style.Font(ts.MonoFont),
-			style.FontSize(func() float32 { return max(10, ts.CodeSize.Get()-1.5) }),
-			style.FontWeight(500),
-			style.TextColor(fg),
-		)
 	})
 }

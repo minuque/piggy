@@ -284,7 +284,7 @@ func viewCountBadge(ts *theme.ThemeState, count int) {
 	if count < 2 {
 		return
 	}
-	viewDiffChip(ts, fmt.Sprintf("×%d", count), style.Palette.TextMuted, theme.HoverBg)
+	theme.DiffChip(ts, fmt.Sprintf("×%d", count), style.Palette.TextMuted, theme.HoverBg)
 }
 
 func viewNotice(ts *theme.ThemeState, st *State, hub *session.Hub, n notice) {

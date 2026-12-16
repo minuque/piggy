@@ -71,6 +71,10 @@ export interface ContextPreviewItem {
   request: number
   content: string
   omitted?: number
+  /** 与上一次实际发出的请求相比：新增或内容有变 */
+  change?: "added" | "changed"
+  /** change 为 changed 时，上一次请求里的原文 */
+  before?: string
 }
 
 /** 相邻两次响应之间的一段；measured 表示合计取自实际用量 */
@@ -82,6 +86,17 @@ export interface ContextPreviewRequest {
 export interface ContextUsagePreview {
   items: ContextPreviewItem[]
   requests: ContextPreviewRequest[]
+  /** 上一次实际发出的请求里有、现在已不在上下文的条目 */
+  removed?: ContextPreviewItem[]
+}
+
+export type ContextChangeReason = "compaction" | "edit" | "system"
+
+/** 与上一次实际发出的请求对比；只在此后发生压缩、上下文编辑或系统提示词变化时给出。delta 只计增删改的条目，内容不变的条目不计 */
+export interface ContextPreviousView {
+  used: number
+  delta: Omit<ContextUsageEstimate["segments"], "idle">
+  reasons: ContextChangeReason[]
 }
 
 export interface ContextUsageTokens {
@@ -127,6 +142,7 @@ export interface ContextUsageEstimate {
     conversation: number
     idle: number
   }
+  previous?: ContextPreviousView
   preview?: ContextUsagePreview
 }
 

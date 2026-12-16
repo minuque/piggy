@@ -1,4 +1,4 @@
-import { formatSkillsForPrompt, type Skill } from "@earendil-works/pi-coding-agent"
+import { formatSkillsForPrompt, SessionManager, type Skill } from "@earendil-works/pi-coding-agent"
 import { describe, expect, it } from "vitest"
 import type { ContextBucket, ContextUsageEstimate } from "@piggy/protocol"
 import { estimateContextUsage } from "../src/pi/context-usage.js"
@@ -575,5 +575,70 @@ describe("estimateContextUsage", () => {
 
     expect(item?.content).toHaveLength(20_000)
     expect(item?.omitted).toBe(500)
+  })
+
+  describe("与上一次实际发出的请求对比", () => {
+    const reply = (text: string, input: number) =>
+      ({
+        role: "assistant",
+        provider: "p",
+        model: "m",
+        api: "openai-completions",
+        stopReason: "stop",
+        content: [{ type: "text", text }],
+        usage: { input, output: 10, cacheRead: 0, cacheWrite: 0, totalTokens: input + 10 },
+        timestamp: Date.now(),
+      }) as never
+    const session = () => {
+      const sm = SessionManager.inMemory("/repo")
+      const first = sm.appendMessage({ role: "user", content: "a".repeat(4000), timestamp: 1 })
+      sm.appendMessage(reply("one", 1100))
+      const kept = sm.appendMessage({ role: "user", content: "keep", timestamp: 2 })
+      sm.appendMessage(reply("two", 1200))
+      return { sm, first, kept }
+    }
+    const estimate = (sm: SessionManager) =>
+      estimateContextUsage(
+        source({
+          systemPrompt: "",
+          getActiveToolNames: () => [],
+          getContextUsage: () => undefined,
+          sessionManager: sm,
+        }),
+        true,
+      )
+
+    it("正常追加对话时不给出对比", () => {
+      const usage = estimate(session().sm)
+
+      expect(usage.previous).toBeUndefined()
+      expect(usage.preview?.removed).toBeUndefined()
+      expect(usage.preview?.items.some((item) => item.change)).toBe(false)
+    })
+
+    it("压缩后给出压缩前的实测用量，列出移除的条目与新增的摘要", () => {
+      const { sm, kept } = session()
+      sm.appendCompaction("summary of earlier work", kept, 1210)
+      const usage = estimate(sm)
+
+      expect(usage.previous).toMatchObject({ used: 1210, reasons: ["compaction"] })
+      expect(usage.previous!.delta.conversation).toBeLessThan(-1000)
+      expect(usage.previous!.delta.summary).toBeGreaterThan(0)
+      expect(usage.previous!.delta.tools).toBe(0)
+      expect(usage.preview?.removed?.map((item) => item.content)).toEqual(["a".repeat(4000), "one"])
+      expect(usage.preview?.items.find((item) => item.kind === "summary")?.change).toBe("added")
+      expect(usage.preview?.items.find((item) => item.content === "keep")?.change).toBeUndefined()
+    })
+
+    it("上下文编辑后给出改动前后的原文", () => {
+      const { sm, first } = session()
+      sm.appendContextEdit(first, { content: "short" })
+      const usage = estimate(sm)
+      const edited = usage.preview?.items.find((item) => item.content === "short")
+
+      expect(usage.previous?.reasons).toEqual(["edit"])
+      expect(edited).toMatchObject({ change: "changed", before: "a".repeat(4000) })
+      expect(usage.preview?.removed).toEqual([])
+    })
   })
 })

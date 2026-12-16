@@ -12585,3 +12585,99 @@ func ContextKindUnattributed() string {
 func (msgs Messages) ContextKindUnattributed() string {
 	return Catalog.Format(msgs.locale, "contextKindUnattributed", nil)
 }
+
+// ContextPreviewChanges says "Changes"
+// in the language the app shows.
+func ContextPreviewChanges() string {
+	return i18n.Say(func(l string) string { return In(l).ContextPreviewChanges() })
+}
+
+// ContextPreviewChanges says "Changes"
+// in the language of msgs.
+func (msgs Messages) ContextPreviewChanges() string {
+	return Catalog.Format(msgs.locale, "contextPreviewChanges", nil)
+}
+
+// ContextPreviewRemoved says "Removed · took {tokens} in the last request"
+// in the language the app shows.
+func ContextPreviewRemoved(tokens string) string {
+	return i18n.Say(func(l string) string { return In(l).ContextPreviewRemoved(tokens) })
+}
+
+// ContextPreviewRemoved says "Removed · took {tokens} in the last request"
+// in the language of msgs.
+func (msgs Messages) ContextPreviewRemoved(tokens string) string {
+	return Catalog.Format(msgs.locale, "contextPreviewRemoved", map[string]any{"tokens": tokens})
+}
+
+// ContextPreviewAdded says "Added since the last request"
+// in the language the app shows.
+func ContextPreviewAdded() string {
+	return i18n.Say(func(l string) string { return In(l).ContextPreviewAdded() })
+}
+
+// ContextPreviewAdded says "Added since the last request"
+// in the language of msgs.
+func (msgs Messages) ContextPreviewAdded() string {
+	return Catalog.Format(msgs.locale, "contextPreviewAdded", nil)
+}
+
+// ContextPreviewChanged says "Changed since the last request"
+// in the language the app shows.
+func ContextPreviewChanged() string {
+	return i18n.Say(func(l string) string { return In(l).ContextPreviewChanged() })
+}
+
+// ContextPreviewChanged says "Changed since the last request"
+// in the language of msgs.
+func (msgs Messages) ContextPreviewChanged() string {
+	return Catalog.Format(msgs.locale, "contextPreviewChanged", nil)
+}
+
+// ContextPreviewSince says "Since the last request: {reasons}"
+// in the language the app shows.
+func ContextPreviewSince(reasons string) string {
+	return i18n.Say(func(l string) string { return In(l).ContextPreviewSince(reasons) })
+}
+
+// ContextPreviewSince says "Since the last request: {reasons}"
+// in the language of msgs.
+func (msgs Messages) ContextPreviewSince(reasons string) string {
+	return Catalog.Format(msgs.locale, "contextPreviewSince", map[string]any{"reasons": reasons})
+}
+
+// ContextReasonCompaction says "compacted"
+// in the language the app shows.
+func ContextReasonCompaction() string {
+	return i18n.Say(func(l string) string { return In(l).ContextReasonCompaction() })
+}
+
+// ContextReasonCompaction says "compacted"
+// in the language of msgs.
+func (msgs Messages) ContextReasonCompaction() string {
+	return Catalog.Format(msgs.locale, "contextReasonCompaction", nil)
+}
+
+// ContextReasonEdit says "messages edited"
+// in the language the app shows.
+func ContextReasonEdit() string {
+	return i18n.Say(func(l string) string { return In(l).ContextReasonEdit() })
+}
+
+// ContextReasonEdit says "messages edited"
+// in the language of msgs.
+func (msgs Messages) ContextReasonEdit() string {
+	return Catalog.Format(msgs.locale, "contextReasonEdit", nil)
+}
+
+// ContextReasonSystem says "system prompt changed"
+// in the language the app shows.
+func ContextReasonSystem() string {
+	return i18n.Say(func(l string) string { return In(l).ContextReasonSystem() })
+}
+
+// ContextReasonSystem says "system prompt changed"
+// in the language of msgs.
+func (msgs Messages) ContextReasonSystem() string {
+	return Catalog.Format(msgs.locale, "contextReasonSystem", nil)
+}

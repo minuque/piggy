@@ -3,8 +3,10 @@ import {
   getCurrentTools,
   getSystemMessageText,
 } from "@earendil-works/pi-ai"
+import { buildSessionProjection } from "@earendil-works/pi-coding-agent"
 import type {
   ContextBucket,
+  ContextChangeReason,
   ContextCompactionView,
   ContextItemKind,
   ContextPreviewItem,
@@ -35,7 +37,11 @@ interface ContextUsageSource {
       reserveTokens: number
     }
   }
-  sessionManager: { buildSessionProjection(): Projection; getBranch(): unknown[] }
+  sessionManager: {
+    buildSessionProjection(): Projection
+    getBranch(): unknown[]
+    getEntries?(): unknown[]
+  }
 }
 
 type ModelRef = { contextWindow?: number; provider: string; id: string; input?: string[] }
@@ -50,6 +56,7 @@ type ToolDeclaration = { name: string; description: string; parameters: unknown 
 type Segments = Omit<ContextUsageEstimate["segments"], "idle">
 
 type Item = {
+  key?: string
   bucket: ContextBucket
   kind: ContextItemKind
   label?: string | undefined
@@ -386,6 +393,13 @@ function messageItems(messages: unknown[], model: ModelRef | undefined): Item[][
   })
 }
 
+function usageTotal(usage: NonNullable<ContextMessage["usage"]>): number {
+  return (
+    usage.totalTokens ||
+    (usage.input ?? 0) + (usage.output ?? 0) + (usage.cacheRead ?? 0) + (usage.cacheWrite ?? 0)
+  )
+}
+
 type Anchor = { index: number; prompt: number; output: number }
 
 function usageAnchors(projection: Projection, branch: unknown[]): Anchor[] {
@@ -410,9 +424,7 @@ function usageAnchors(projection: Projection, branch: unknown[]): Anchor[] {
 
     if (role !== "assistant" || !usage || stopReason === "aborted" || stopReason === "error") return
     const output = Math.max(0, usage.output ?? 0)
-    const total =
-      usage.totalTokens ||
-      (usage.input ?? 0) + output + (usage.cacheRead ?? 0) + (usage.cacheWrite ?? 0)
+    const total = usageTotal(usage)
 
     if (!(total > 0) || (reset >= 0 && !fresh.has(sourceIds.get(raw)))) return
     found.push({ index, prompt: Math.max(0, total - output), output, key: `${provider}/${model}` })
@@ -520,26 +532,196 @@ function segmentsOf(items: Allocated[]): Segments {
   return out
 }
 
-function previewOf(
-  items: Allocated[],
-  requests: ContextUsagePreview["requests"],
-  scale: number,
-): ContextUsagePreview {
+function keyItems(fixed: Item[], byMessage: Item[][], projection: Projection): void {
+  const seen = new Map<string, number>()
+
+  for (const item of fixed) {
+    const base = `${item.bucket}:${item.kind}:${item.label ?? ""}`
+    const n = seen.get(base) ?? 0
+    seen.set(base, n + 1)
+    item.key = n ? `${base}#${n}` : base
+  }
+
+  const messageKeys = new Map<unknown, string>()
+
+  for (const entry of projection.entries ?? []) {
+    entry.messages.forEach((message, index) => {
+      messageKeys.set(message, `${entry.sourceEntry.id}:${index}`)
+    })
+  }
+
+  byMessage.forEach((items, index) => {
+    const base = messageKeys.get(projection.messages[index]) ?? `#${index}`
+    items.forEach((item, n) => {
+      item.key = `${base}:${n}`
+    })
+  })
+}
+
+type Snapshot = {
+  items: Allocated[]
+  requests: ContextUsagePreview["requests"]
+  raw: Segments
+  used: number
+  mcpCount: number
+}
+
+function snapshot(
+  source: ContextUsageSource,
+  projection: Projection,
+  branch: unknown[],
+  usedOf: (known: number) => number,
+): Snapshot {
+  const transcript = projection.messages as Transcript
+  const declared = declaredTools(source, transcript)
+  const mcp = onDemandMcp(source, declared)
+  const fixed = [
+    ...promptItems(promptParts(source, transcript)),
+    ...toolItems(declared),
+    ...mcp.items,
+  ]
+  const byMessage = messageItems(projection.messages, source.model)
+  keyItems(fixed, byMessage, projection)
+  const used = usedOf(weightOf([...fixed, ...byMessage.flat()]))
+  const allocated = allocate(
+    requestGroups(fixed, byMessage, usageAnchors(projection, branch), used),
+  )
+  return { ...allocated, raw: segmentsOf(allocated.items), used, mcpCount: mcp.count }
+}
+
+type Baseline = { id: string; index: number; total: number; reasons: ContextChangeReason[] }
+
+function baseline(branch: unknown[]): Baseline | undefined {
+  for (let index = branch.length - 1; index >= 0; index--) {
+    const entry = branch[index] as { id?: string; type?: string; message?: ContextMessage }
+    const message = entry.message
+
+    if (
+      entry.type !== "message" ||
+      !entry.id ||
+      message?.role !== "assistant" ||
+      !message.usage ||
+      message.stopReason === "aborted" ||
+      message.stopReason === "error" ||
+      !(usageTotal(message.usage) > 0)
+    ) {
+      continue
+    }
+
+    const reasons = new Set<ContextChangeReason>()
+
+    for (const raw of branch.slice(index + 1)) {
+      const later = raw as { type?: string; message?: { role?: string } }
+
+      if (later.type === "compaction") reasons.add("compaction")
+      else if (later.type === "context_edit") reasons.add("edit")
+      else if (later.type === "message" && later.message?.role === "system") reasons.add("system")
+    }
+
+    return reasons.size
+      ? { id: entry.id, index, total: usageTotal(message.usage), reasons: [...reasons] }
+      : undefined
+  }
+
+  return undefined
+}
+
+function scaleOf(snap: Snapshot): number {
+  const total = Object.values(snap.raw).reduce((sum, value) => sum + value, 0)
+  return total > 0 ? snap.used / total : 1
+}
+
+function clip(text: string): { content: string; omitted?: number } {
+  return text.length > ITEM_MAX_CHARS
+    ? { content: text.slice(0, ITEM_MAX_CHARS), omitted: text.length - ITEM_MAX_CHARS }
+    : { content: text }
+}
+
+function itemView(item: Allocated, text: string, scale: number): ContextPreviewItem {
   return {
-    requests,
-    items: items.map((item): ContextPreviewItem => {
-      const text = item.content()
-      return {
-        bucket: item.bucket,
-        kind: item.kind,
-        ...(item.label ? { label: item.label } : {}),
-        tokens: Math.round(item.tokens * scale),
-        ...(item.exact ? { exact: true as const } : {}),
-        request: item.request,
-        content: text.length > ITEM_MAX_CHARS ? text.slice(0, ITEM_MAX_CHARS) : text,
-        ...(text.length > ITEM_MAX_CHARS ? { omitted: text.length - ITEM_MAX_CHARS } : {}),
-      }
-    }),
+    bucket: item.bucket,
+    kind: item.kind,
+    ...(item.label ? { label: item.label } : {}),
+    tokens: Math.round(item.tokens * scale),
+    ...(item.exact ? { exact: true as const } : {}),
+    request: item.request,
+    ...clip(text),
+  }
+}
+
+type Diff = {
+  changes: Map<string, { change: "added" | "changed"; before?: string }>
+  removed: Allocated[]
+  delta: Segments
+}
+
+function emptySegments(): Segments {
+  return {
+    systemPrompt: 0,
+    memory: 0,
+    skills: 0,
+    tools: 0,
+    mcpTools: 0,
+    toolResults: 0,
+    summary: 0,
+    conversation: 0,
+  }
+}
+
+function diffSnapshots(now: Snapshot, before: Snapshot): Diff {
+  const nowScale = scaleOf(now)
+  const beforeScale = scaleOf(before)
+  const previous = new Map(before.items.map((item) => [item.key, item]))
+  const current = new Set(now.items.map((item) => item.key))
+  const changes: Diff["changes"] = new Map()
+  const delta = emptySegments()
+
+  for (const item of now.items) {
+    const old = previous.get(item.key)
+
+    if (!old) {
+      changes.set(item.key!, { change: "added" })
+      delta[item.bucket] += item.tokens * nowScale
+      continue
+    }
+
+    const oldText = old.content()
+
+    if (oldText === item.content()) continue
+    changes.set(item.key!, { change: "changed", before: clip(oldText).content })
+    delta[item.bucket] += item.tokens * nowScale
+    delta[old.bucket] -= old.tokens * beforeScale
+  }
+
+  const removed = before.items.filter((item) => !current.has(item.key))
+
+  for (const item of removed) delta[item.bucket] -= item.tokens * beforeScale
+
+  for (const key of Object.keys(delta) as Array<keyof Segments>) {
+    delta[key] = Math.round(delta[key])
+  }
+
+  return { changes, removed, delta }
+}
+
+function previewOf(
+  now: Snapshot,
+  before: Snapshot | undefined,
+  diff: Diff | undefined,
+): ContextUsagePreview {
+  const scale = scaleOf(now)
+  const items = now.items.map((item) => {
+    const view = itemView(item, item.content(), scale)
+    const change = diff?.changes.get(item.key!)
+    return change ? { ...view, ...change } : view
+  })
+
+  if (!before || !diff) return { requests: now.requests, items }
+  const beforeScale = scaleOf(before)
+  return {
+    requests: now.requests,
+    items,
+    removed: diff.removed.map((item) => itemView(item, item.content(), beforeScale)),
   }
 }
 
@@ -679,26 +861,25 @@ export function estimateContextUsage(
   firstTokenMs?: (timestamp: number) => number | undefined,
 ): ContextUsageEstimate {
   const projection = source.sessionManager.buildSessionProjection()
-  const messages = projection.messages
-  const transcript = messages as Transcript
-  const declared = declaredTools(source, transcript)
-  const mcp = onDemandMcp(source, declared)
-  const fixed = [
-    ...promptItems(promptParts(source, transcript)),
-    ...toolItems(declared),
-    ...mcp.items,
-  ]
-  const byMessage = messageItems(messages, source.model)
   const branch = source.sessionManager.getBranch()
-  const known = weightOf([...fixed, ...byMessage.flat()])
   const reported = source.getContextUsage()
   const window = Math.max(0, reported?.contextWindow ?? source.model?.contextWindow ?? 0)
-  const used = resolveUsedTokens(reported, known, window)
-  const allocated = allocate(
-    requestGroups(fixed, byMessage, usageAnchors(projection, branch), used),
+  const now = snapshot(source, projection, branch, (known) =>
+    resolveUsedTokens(reported, known, window),
   )
-  const raw = segmentsOf(allocated.items)
-  const total = Object.values(raw).reduce((sum, value) => sum + value, 0)
+  const base = baseline(branch)
+  const entries = base && source.sessionManager.getEntries?.()
+  const before =
+    base && entries
+      ? snapshot(
+          source,
+          buildSessionProjection(entries as Parameters<typeof buildSessionProjection>[0], base.id),
+          branch.slice(0, base.index + 1),
+          () => base.total,
+        )
+      : undefined
+  const diff = before && diffSnapshots(now, before)
+  const used = now.used
   const compaction = source.settingsManager.getCompactionSettings(source.model)
   const compacted = lastCompaction(branch)
   const response = lastResponse(branch, firstTokenMs)
@@ -710,11 +891,12 @@ export function estimateContextUsage(
     autoCompact: compaction.enabled,
     ...(compacted ? { lastCompaction: compacted } : {}),
     ...(response ? { lastResponse: response } : {}),
-    mcpToolCount: mcp.count,
+    mcpToolCount: now.mcpCount,
     ...(tokens ? { tokens } : {}),
-    segments: { ...calibrate(raw, used), idle: Math.max(0, window - used) },
-    ...(preview
-      ? { preview: previewOf(allocated.items, allocated.requests, total > 0 ? used / total : 1) }
+    segments: { ...calibrate(now.raw, used), idle: Math.max(0, window - used) },
+    ...(base && before && diff
+      ? { previous: { used: before.used, delta: diff.delta, reasons: base.reasons } }
       : {}),
+    ...(preview ? { preview: previewOf(now, before, diff) } : {}),
   }
 }

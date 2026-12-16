@@ -163,6 +163,8 @@ export type {
   ContextCompactionView,
   ContextResponseView,
   ContextBucket,
+  ContextChangeReason,
+  ContextPreviousView,
   ContextItemKind,
   ContextPreviewItem,
   ContextPreviewRequest,

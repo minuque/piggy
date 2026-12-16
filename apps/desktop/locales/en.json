@@ -1422,5 +1422,13 @@
   "contextKindCommand": "Command",
   "contextKindSummary": "Summary",
   "contextKindCustom": "Extension message",
-  "contextKindUnattributed": "Format overhead"
+  "contextKindUnattributed": "Format overhead",
+  "contextPreviewChanges": "Changes",
+  "contextPreviewRemoved": "Removed · took {tokens} in the last request",
+  "contextPreviewAdded": "Added since the last request",
+  "contextPreviewChanged": "Changed since the last request",
+  "contextPreviewSince": "Since the last request: {reasons}",
+  "contextReasonCompaction": "compacted",
+  "contextReasonEdit": "messages edited",
+  "contextReasonSystem": "system prompt changed"
 }

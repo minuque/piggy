@@ -173,21 +173,21 @@ type RestoredDraft struct {
 }
 
 type SessionSnapshot struct {
-	ID             string           `json:"id"`
-	Name           string           `json:"name,omitempty"`
-	Cwd            string           `json:"cwd"`
-	CreatedAt      int64            `json:"createdAt"`
-	UpdatedAt      int64            `json:"updatedAt"`
-	Phase          string           `json:"phase"`
-	Activity       *SessionActivity `json:"activity,omitempty"`
-	Model          ModelRef         `json:"model"`
-	ThinkingLevel  string           `json:"thinkingLevel"`
-	Attached       bool             `json:"attached"`
-	Locked         bool             `json:"locked"`
-	UnfinishedTurn bool             `json:"unfinishedTurn,omitempty"`
-	Revision       int              `json:"revision"`
-	Transcript     []TranscriptItem `json:"transcript"`
-	Queue          []QueuedMessage  `json:"queue"`
+	ID                 string               `json:"id"`
+	Name               string               `json:"name,omitempty"`
+	Cwd                string               `json:"cwd"`
+	CreatedAt          int64                `json:"createdAt"`
+	UpdatedAt          int64                `json:"updatedAt"`
+	Phase              string               `json:"phase"`
+	Activity           *SessionActivity     `json:"activity,omitempty"`
+	Model              ModelRef             `json:"model"`
+	ThinkingLevel      string               `json:"thinkingLevel"`
+	Attached           bool                 `json:"attached"`
+	Locked             bool                 `json:"locked"`
+	UnfinishedTurn     bool                 `json:"unfinishedTurn,omitempty"`
+	Revision           int                  `json:"revision"`
+	Transcript         []TranscriptItem     `json:"transcript"`
+	Queue              []QueuedMessage      `json:"queue"`
 	Tasks              []TaskInfo           `json:"tasks"`
 	Notices            []TranscriptItem     `json:"notices"`
 	ExtensionsOutdated bool                 `json:"extensionsOutdated,omitempty"`
@@ -304,61 +304,6 @@ type ProtocolError struct {
 	Message string `json:"message"`
 }
 
-type ContextUsageTokens struct {
-	Input      int     `json:"input"`
-	Output     int     `json:"output"`
-	CacheRead  int     `json:"cacheRead"`
-	CacheWrite int     `json:"cacheWrite"`
-	Total      int     `json:"total"`
-	Cost       float64 `json:"cost"`
-}
-
-type ContextUsageSegments struct {
-	SystemPrompt int `json:"systemPrompt"`
-	Memory       int `json:"memory"`
-	Skills       int `json:"skills"`
-	Tools        int `json:"tools"`
-	McpTools     int `json:"mcpTools"`
-	ToolResults  int `json:"toolResults"`
-	Summary      int `json:"summary"`
-	Conversation int `json:"conversation"`
-	Idle         int `json:"idle"`
-}
-
-type ContextCompaction struct {
-	TokensBefore int `json:"tokensBefore"`
-}
-
-type ContextResponse struct {
-	Input      int  `json:"input"`
-	Output     int  `json:"output"`
-	CacheRead  int  `json:"cacheRead"`
-	CacheWrite int  `json:"cacheWrite"`
-	DurationMs *int `json:"durationMs,omitempty"`
-	TtftMs     *int `json:"ttftMs,omitempty"`
-}
-
-type ContextPreviewItem struct {
-	Bucket  string `json:"bucket"`
-	Kind    string `json:"kind"`
-	Label   string `json:"label,omitempty"`
-	Tokens  int    `json:"tokens"`
-	Exact   bool   `json:"exact,omitempty"`
-	Request int    `json:"request"`
-	Content string `json:"content"`
-	Omitted int    `json:"omitted,omitempty"`
-}
-
-type ContextPreviewRequest struct {
-	Tokens   int  `json:"tokens"`
-	Measured bool `json:"measured"`
-}
-
-type ContextUsagePreview struct {
-	Items    []ContextPreviewItem    `json:"items"`
-	Requests []ContextPreviewRequest `json:"requests"`
-}
-
 type TurnTiming struct {
 	UserID    string `json:"userId"`
 	StartedAt int64  `json:"startedAt"`
@@ -468,24 +413,6 @@ type TranscriptPageResponse struct {
 
 type TranscriptItemResponse struct {
 	Item *TranscriptItem `json:"item"`
-}
-
-type ContextUsageEstimate struct {
-	Used           int                   `json:"used"`
-	Window         int                   `json:"window"`
-	ReserveTokens  int                   `json:"reserveTokens"`
-	AutoCompact    bool                  `json:"autoCompact"`
-	LastCompaction *ContextCompaction    `json:"lastCompaction,omitempty"`
-	LastResponse   *ContextResponse      `json:"lastResponse,omitempty"`
-	McpToolCount   int                   `json:"mcpToolCount"`
-	Tokens         *ContextUsageTokens   `json:"tokens,omitempty"`
-	Segments       *ContextUsageSegments `json:"segments,omitempty"`
-	Preview        *ContextUsagePreview  `json:"preview,omitempty"`
-}
-
-type ContextUsageResponse struct {
-	Usage   *ContextUsageEstimate `json:"usage"`
-	Preview *ContextUsagePreview  `json:"preview,omitempty"`
 }
 
 type FileSearchEntry struct {

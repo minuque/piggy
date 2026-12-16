@@ -35,6 +35,27 @@ export async function runConversationScenario(binPath) {
     },
   })
 
+  await seedSession(sandbox.sessionDir, sandbox.cwd, {
+    name: "压缩过的会话",
+    build(mgr) {
+      mgr.appendMessage({
+        role: "user",
+        content: [{ type: "text", text: `压缩前的长提问 ${"细节 ".repeat(400)}` }],
+        timestamp: Date.now() - 100_000,
+      })
+      mgr.appendMessage(assistantMsg([{ type: "text", text: "压缩前的回答" }], Date.now() - 90_000))
+      const kept = mgr.appendMessage({
+        role: "user",
+        content: [{ type: "text", text: "保留下来的提问" }],
+        timestamp: Date.now() - 80_000,
+      })
+      mgr.appendMessage(
+        assistantMsg([{ type: "text", text: "保留下来的回答" }], Date.now() - 70_000),
+      )
+      mgr.appendCompaction("之前讨论了压缩前的长提问。", kept, 200)
+    },
+  })
+
   const turnStarted = deferred()
   const releaseTurn = deferred()
   let callIndex = 0
@@ -207,6 +228,20 @@ export async function runConversationScenario(binPath) {
         await app.clickLastText("草稿隔离会话")
         await app.waitForText("这是第二个会话的历史")
         await app.waitForText("外部进程写入的新消息", 15_000)
+
+        await app.clickText("压缩过的会话")
+        await app.waitForText("保留下来的回答")
+        await app.pressKey("context-ring")
+        await app.waitForText(/^消息 \S+ −\d/)
+        await app.waitForText(/^内置工具 \S+$/)
+        await app.pressKey("context-group-messages")
+        await app.waitForKey("context-preview-list")
+        await app.clickText(/^变化$/)
+        await app.waitForText("上一次请求之后：压缩")
+        await app.clickText(/^压缩前的长提问/)
+        await app.waitForText(/^已移除 · 上一次请求中占/)
+        await app.pressKey("context-preview-close")
+        await app.waitForNoKey("context-preview-list")
 
         if (callIndex < 3) {
           throw new Error(`expected at least 3 real faux turns, got ${callIndex}`)
