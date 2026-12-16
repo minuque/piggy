@@ -5,6 +5,7 @@ import (
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/minuque/piggy/apps/desktop/locales"
 )
 
 type PanelTabsSpec[T any] struct {
@@ -18,6 +19,49 @@ type PanelTabsSpec[T any] struct {
 	OnClose  func(T)
 	OnMove   func(from, to int)
 	Content  func(item T, active bool)
+	Menu     func(item T, m *ui.Menu)
+}
+
+func closeTabs[T any](sp PanelTabsSpec[T], keep T, drop func(i, at int) bool) {
+	items := sp.Items()
+	at := slices.IndexFunc(items, func(t T) bool { return sp.ID(t) == sp.ID(keep) })
+	activeID := sp.Active()
+	var active []T
+	for i, t := range items {
+		if !drop(i, at) {
+			continue
+		}
+		if sp.ID(t) == activeID {
+			active = append(active, t)
+			continue
+		}
+		sp.OnClose(t)
+	}
+	for _, t := range active {
+		sp.OnClose(t)
+	}
+	if len(active) > 0 && !drop(at, at) {
+		sp.OnSelect(keep)
+	}
+}
+
+func panelTabMenu[T any](sp PanelTabsSpec[T], item T, m *ui.Menu) {
+	StyleMenu(m)
+	if sp.Menu != nil {
+		sp.Menu(item, m)
+		m.Separator()
+	}
+	count := len(sp.Items())
+	MenuItem(m, locales.CommonClose(), "x", func() { sp.OnClose(item) })
+	MenuItem(m, locales.TabCloseOthers(), "", func() {
+		closeTabs(sp, item, func(i, at int) bool { return i != at })
+	}).Disabled(count < 2)
+	MenuItem(m, locales.TabCloseRight(), "", func() {
+		closeTabs(sp, item, func(i, at int) bool { return i > at })
+	}).Disabled(slices.IndexFunc(sp.Items(), func(t T) bool { return sp.ID(t) == sp.ID(item) }) >= count-1)
+	MenuItem(m, locales.TabCloseAll(), "", func() {
+		closeTabs(sp, item, func(int, int) bool { return true })
+	})
 }
 
 func PanelTabs[T any](sp PanelTabsSpec[T]) {
@@ -61,6 +105,7 @@ func PanelTabs[T any](sp PanelTabsSpec[T]) {
 					s.Background(bg),
 					s.Hover(s.Background(HoverBg)),
 				)
+				tab.ContextMenu(func(m *ui.Menu) { panelTabMenu(sp, item, m) })
 				tab.Children(func() {
 					sp.Content(item, active)
 					AsCloseButton(tabs.CloseButton().Key(sp.Key+"-close:"+id).Style(s.Width(16), s.Height(16), s.Radius(4)), 10)

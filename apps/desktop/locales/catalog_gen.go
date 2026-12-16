@@ -1330,6 +1330,54 @@ func (msgs Messages) CommonClose() string {
 	return Catalog.Format(msgs.locale, "commonClose", nil)
 }
 
+// TabCloseOthers says "Close Others"
+// in the language the app shows.
+func TabCloseOthers() string {
+	return i18n.Say(func(l string) string { return In(l).TabCloseOthers() })
+}
+
+// TabCloseOthers says "Close Others"
+// in the language of msgs.
+func (msgs Messages) TabCloseOthers() string {
+	return Catalog.Format(msgs.locale, "tabCloseOthers", nil)
+}
+
+// TabCloseRight says "Close to the Right"
+// in the language the app shows.
+func TabCloseRight() string {
+	return i18n.Say(func(l string) string { return In(l).TabCloseRight() })
+}
+
+// TabCloseRight says "Close to the Right"
+// in the language of msgs.
+func (msgs Messages) TabCloseRight() string {
+	return Catalog.Format(msgs.locale, "tabCloseRight", nil)
+}
+
+// TabCloseAll says "Close All"
+// in the language the app shows.
+func TabCloseAll() string {
+	return i18n.Say(func(l string) string { return In(l).TabCloseAll() })
+}
+
+// TabCloseAll says "Close All"
+// in the language of msgs.
+func (msgs Messages) TabCloseAll() string {
+	return Catalog.Format(msgs.locale, "tabCloseAll", nil)
+}
+
+// CommonCopyPath says "Copy Path"
+// in the language the app shows.
+func CommonCopyPath() string {
+	return i18n.Say(func(l string) string { return In(l).CommonCopyPath() })
+}
+
+// CommonCopyPath says "Copy Path"
+// in the language of msgs.
+func (msgs Messages) CommonCopyPath() string {
+	return Catalog.Format(msgs.locale, "commonCopyPath", nil)
+}
+
 // CommonUndo says "Undo"
 // in the language the app shows.
 func CommonUndo() string {

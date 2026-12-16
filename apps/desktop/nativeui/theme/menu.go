@@ -85,7 +85,11 @@ func menuItem(m *ui.Menu, label, icon string, danger bool, onClick func()) *ui.M
 			)
 		}))
 		row.Children(func() {
-			GlyphForFunc(row, func() string { return icon }, 16, iconCol)
+			if icon == "" {
+				ui.Box().Style(style.Width(16), style.NoShrink(true))
+			} else {
+				GlyphForFunc(row, func() string { return icon }, 16, iconCol)
+			}
 			ui.Text(label).Style(style.Dynamic(func() style.Attr {
 				return style.TextColor(textCol())
 			}))

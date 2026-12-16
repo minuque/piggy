@@ -351,7 +351,7 @@ func viewFileReaderHead(ts *theme.ThemeState, st *State, hub *session.Hub, actio
 		style.BorderWidth(0, 0, 1, 0),
 		style.NoShrink(true),
 	).Children(func() {
-		ui.Row().Style(style.Grow(1), style.MinWidth(0), style.Overflow(style.ScrollX)).Children(func() {
+		ui.Row().Style(style.Grow(1), style.MinWidth(0), style.Height(style.Fill), style.Align(style.Center), style.Overflow(style.ScrollX)).Children(func() {
 			theme.PanelTabs(theme.PanelTabsSpec[string]{
 				Key:      "ws-file-tab",
 				Label:    locales.WorkspaceFiles(),
@@ -362,6 +362,14 @@ func viewFileReaderHead(ts *theme.ThemeState, st *State, hub *session.Hub, actio
 				OnSelect: func(p string) { st.SelectFileTab(hub, p) },
 				OnClose:  func(p string) { st.CloseFileTab(hub, p) },
 				OnMove:   st.MoveFileTab,
+				Menu: func(p string, m *ui.Menu) {
+					if actions.CopyText != nil {
+						theme.MenuItem(m, locales.CommonCopyPath(), "copy", func() { actions.CopyText(p) })
+					}
+					if actions.CiteFile != nil {
+						theme.MenuItem(m, locales.WorkspaceFileCite(), "at-sign", func() { actions.CiteFile(p) })
+					}
+				},
 				Content: func(p string, active bool) {
 					theme.FileIcon(p, false, ts.FontPx(13))
 					theme.PanelTabTitle(path.Base(p), active, 160, style.Font(ts.MonoFont))
