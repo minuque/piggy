@@ -2,6 +2,7 @@ package composer
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	s "github.com/egoist/mygo/style"
@@ -82,6 +83,17 @@ func contextLine(u *gateway.ContextUsageEstimate) int {
 
 func contextFree(u *gateway.ContextUsageEstimate) int {
 	return max(0, u.Window-u.Used-u.ReserveTokens)
+}
+
+func contextFreed(u *gateway.ContextUsageEstimate) int {
+	if p := u.Previous; p != nil && slices.Contains(p.Reasons, "compaction") {
+		d := p.Delta
+		return max(0, -(d.SystemPrompt + d.Memory + d.Skills + d.Tools + d.McpTools + d.ToolResults + d.Summary + d.Conversation))
+	}
+	if c := u.LastCompaction; c != nil {
+		return max(0, c.TokensBefore-u.Used)
+	}
+	return 0
 }
 
 func contextReserved(u *gateway.ContextUsageEstimate) int {

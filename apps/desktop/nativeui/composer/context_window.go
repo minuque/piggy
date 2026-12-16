@@ -394,13 +394,7 @@ func viewContextFooter(ts *theme.ThemeState, st *State, hub *session.Hub, usage 
 				text(func() string { return locales.ContextCompacting() }, theme.Cyan)
 			case "freed":
 				theme.StaticIcon("check", 14, s.Palette.Success)
-				text(func() string {
-					u := usage()
-					if c := u.LastCompaction; c != nil {
-						return locales.ContextFreed(formatTokens(max(0, c.TokensBefore-u.Used)))
-					}
-					return ""
-				}, s.Palette.Text)
+				text(func() string { return locales.ContextFreed(formatTokens(contextFreed(usage()))) }, s.Palette.Text)
 			case "off":
 				text(func() string { return locales.ContextAutoCompactOff() }, s.Palette.TextMuted)
 			case "over":
