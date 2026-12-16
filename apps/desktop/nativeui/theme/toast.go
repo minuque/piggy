@@ -61,7 +61,7 @@ func toastCardStyle(root ui.Element) {
 	)
 }
 
-func toastCardBody(ts *ThemeState, kind, title, desc, action string, actionButton func() ui.Element, closeButton func() ui.Element) {
+func toastCardBody(ts *ThemeState, id, kind, title, desc, action string, actionButton func() ui.Element, closeButton func() ui.Element) {
 	iconName, iconColor, iconBg := toastToneIcon(kind)
 	ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
 		ui.Box().Style(
@@ -106,6 +106,22 @@ func toastCardBody(ts *ThemeState, kind, title, desc, action string, actionButto
 					s.MaxLines(1),
 				)
 			})
+		}
+		if kind == "error" {
+			copyText := title
+			if desc != "" {
+				copyText += "\n" + desc
+			}
+			clip := ui.Current().Clipboard()
+			copyIconButton(12, 0, func() { clip.SetText(copyText) }).Key("toast-copy:"+id).Style(
+				s.Width(24),
+				s.Height(24),
+				s.Radius(8),
+				s.Justify(s.Center),
+				s.Align(s.Center),
+				s.NoShrink(true),
+				s.Hover(s.Background(SelectedBg)),
+			)
 		}
 		if closeButton != nil {
 			closeButton().Style(
@@ -161,7 +177,7 @@ func ToastViewport(ts *ThemeState, closeLabel func() string) {
 				}
 				return AsCloseButton(t.CloseButton().Key("toast-close:"+t.ID).Label(lbl), 11)
 			}
-			toastCardBody(ts, t.Type, t.Title, t.Description, t.Action, actionButton, closeButton)
+			toastCardBody(ts, t.ID, t.Type, t.Title, t.Description, t.Action, actionButton, closeButton)
 		})
 	})
 }
@@ -221,7 +237,7 @@ func NoticeStack(ts *ThemeState, items *ui.Signal[[]ui.Toast], closeLabel func()
 						}
 						return AsCloseButton(ui.ButtonBase().Key("notice-close:"+id).Label(lbl), 11)
 					}
-					toastCardBody(ts, t.Type, t.Title, t.Description, t.Action, actionButton, closeButton)
+					toastCardBody(ts, t.ID, t.Type, t.Title, t.Description, t.Action, actionButton, closeButton)
 				})
 			})
 		})

@@ -8,6 +8,7 @@ import (
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/minuque/piggy/apps/desktop/locales"
 )
 
 func TestToastTimeout(t *testing.T) {
@@ -159,5 +160,26 @@ func TestNoticeStackTopRight(t *testing.T) {
 	tt.Frame()
 	if tt.HasText("InputNeeded") {
 		t.Fatalf("corner notice stays after its action")
+	}
+}
+
+func TestErrorToastCopy(t *testing.T) {
+	ts := NewThemeState()
+	var ctx *ui.Context
+	tt := ui.NewTester(func() {
+		c := ui.Current()
+		ctx = c
+		ui.Effect(func() { ts.Apply(c) })
+		ToastViewport(ts, func() string { return "Close" })
+	}, 1100, 720)
+
+	ctx.AddToast(ui.Toast{ID: "err", Type: "error", Title: "BoomToast", Description: "detail line", Timeout: -1})
+	tt.Frame()
+	tt.Advance(600 * time.Millisecond)
+	if err := tt.Click(locales.CommonCopy()); err != nil {
+		t.Fatalf("click toast copy: %v", err)
+	}
+	if got, want := tt.Clipboard(), "BoomToast\ndetail line"; got != want {
+		t.Fatalf("clipboard = %q, want %q", got, want)
 	}
 }
