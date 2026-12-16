@@ -403,4 +403,122 @@ describe("estimateContextUsage", () => {
     )
     expect(idle).toBe(999)
   })
+
+  describe("按实际用量逐段分摊", () => {
+    const assistant = (usage: { input: number; output: number }, content: unknown[] = []) => ({
+      role: "assistant",
+      provider: "p",
+      model: "m",
+      stopReason: "stop",
+      content,
+      usage: { ...usage, cacheRead: 0, cacheWrite: 0 },
+    })
+    const messages = [
+      { role: "user", content: "hi" },
+      assistant({ input: 1000, output: 30 }),
+      {
+        role: "toolResult",
+        toolCallId: "t",
+        toolName: "read",
+        content: [{ type: "text", text: "r" }],
+      },
+      assistant({ input: 1600, output: 20 }, [{ type: "text", text: "done" }]),
+    ]
+    const run = (branch: unknown[]) =>
+      estimateContextUsage(
+        source({
+          getContextUsage: () => ({ tokens: 1620, contextWindow: 10000, percent: 16.2 }),
+          sessionManager: {
+            buildSessionProjection: () => ({ messages }),
+            getBranch: () => branch,
+          },
+        }),
+      )
+
+    it("两次响应之间的输入增量整段归给其间新增的内容，与字符估算无关", () => {
+      const usage = run([])
+
+      expect(usage.segments.toolResults).toBe(600)
+      expect(usage.segments.conversation).toBeGreaterThanOrEqual(20)
+      const { idle, ...used } = usage.segments
+      expect(Object.values(used).reduce((sum, value) => sum + value, 0)).toBe(1620)
+      expect(idle).toBe(8380)
+    })
+
+    it("压缩或上下文编辑之后，之前的用量不再作为锚点", () => {
+      expect(run([{ type: "compaction", id: "c" }]).segments.toolResults).not.toBe(600)
+    })
+  })
+
+  it("模型不支持图片时图片按占位文字计，支持时按图片计", () => {
+    const withImage = (input: string[]) =>
+      estimateContextUsage(
+        source({
+          model: { contextWindow: 100000, provider: "p", id: "m", input },
+          getContextUsage: () => undefined,
+          sessionManager: {
+            buildSessionProjection: () => ({
+              messages: [
+                {
+                  role: "toolResult",
+                  toolCallId: "t",
+                  toolName: "read",
+                  content: [{ type: "image", data: "x".repeat(40000), mimeType: "image/png" }],
+                },
+              ],
+            }),
+            getBranch: () => [],
+          },
+        }),
+      ).segments.toolResults
+
+    expect(withImage(["text", "image"])).toBe(1200)
+    expect(withImage(["text"])).toBeLessThan(20)
+  })
+
+  it("其他模型产生的思考不会发给当前模型，不计数也不预览", () => {
+    const usage = estimateContextUsage(
+      source({
+        getContextUsage: () => undefined,
+        sessionManager: {
+          buildSessionProjection: () => ({
+            messages: [
+              {
+                role: "assistant",
+                provider: "other",
+                model: "x",
+                content: [
+                  { type: "thinking", thinking: "t".repeat(400) },
+                  { type: "text", text: "ok" },
+                ],
+              },
+            ],
+          }),
+          getBranch: () => [],
+        },
+      }),
+      "conversation",
+    )
+
+    expect(usage.segments.conversation).toBe(1)
+    expect(usage.preview?.content).not.toContain("t".repeat(400))
+  })
+
+  it("中日韩文字按单字估算，不按四个字符一个 token", () => {
+    const usage = estimateContextUsage(
+      source({
+        systemPrompt: "",
+        getActiveToolNames: () => [],
+        getContextUsage: () => undefined,
+        sessionManager: {
+          buildSessionProjection: () => ({
+            messages: [{ role: "user", content: "中".repeat(100) }],
+          }),
+          getBranch: () => [],
+        },
+      }),
+    )
+
+    expect(usage.segments.conversation).toBe(60)
+  })
 })

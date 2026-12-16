@@ -3,7 +3,6 @@ import {
   getCurrentTools,
   getSystemMessageText,
 } from "@earendil-works/pi-ai"
-import { estimateTokens } from "@earendil-works/pi-coding-agent"
 import type {
   ContextCompactionView,
   ContextResponseView,
@@ -36,7 +35,7 @@ const PREVIEW_META: Record<ContextPreviewKey, { title: string; empty: string }> 
 
 interface ContextUsageSource {
   systemPrompt: string
-  model: { contextWindow?: number; provider: string; id: string } | undefined
+  model: ModelRef | undefined
   getContextUsage():
     | { tokens: number | null; contextWindow: number; percent: number | null }
     | undefined
@@ -55,7 +54,14 @@ interface ContextUsageSource {
       reserveTokens: number
     }
   }
-  sessionManager: { buildSessionProjection(): { messages: unknown[] }; getBranch(): unknown[] }
+  sessionManager: { buildSessionProjection(): Projection; getBranch(): unknown[] }
+}
+
+type ModelRef = { contextWindow?: number; provider: string; id: string; input?: string[] }
+
+type Projection = {
+  messages: unknown[]
+  entries?: Array<{ sourceEntry: { id: string }; messages: unknown[] }>
 }
 
 type Transcript = Parameters<typeof getCurrentTools>[0]
@@ -65,10 +71,28 @@ export function isContextPreviewKey(value: string | null): value is ContextPrevi
   return CONTEXT_PREVIEW_KEYS.includes(value as ContextPreviewKey)
 }
 
+const WIDE_CHARS = /[\u1100-\u11ff\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uffef]/g
+const WIDE_CHAR_TOKENS = 0.6
+const IMAGE_TOKENS = 1200
+const IMAGE_PLACEHOLDER = "(image omitted: model does not support images)"
+
 function estimateText(value: unknown): number {
   if (!value) return 0
   const text = typeof value === "string" ? value : JSON.stringify(value)
-  return Math.max(0, Math.ceil(text.length / 4))
+  const wide = text.match(WIDE_CHARS)?.length ?? 0
+  return Math.ceil((text.length - wide) / 4 + wide * WIDE_CHAR_TOKENS)
+}
+
+function estimateContent(content: unknown, images: boolean): number {
+  if (!Array.isArray(content)) return estimateText(content)
+  let tokens = 0
+
+  for (const block of content as Array<{ type?: string; text?: string }>) {
+    if (block.type !== "image") tokens += estimateText(block.text)
+    else tokens += images ? IMAGE_TOKENS : estimateText(IMAGE_PLACEHOLDER)
+  }
+
+  return tokens
 }
 
 function previewValue(value: unknown): string {
@@ -76,15 +100,6 @@ function previewValue(value: unknown): string {
 
   if (value == null) return ""
   return `\`\`\`json\n${JSON.stringify(value, null, 2)}\n\`\`\``
-}
-
-function countMessage(message: object): number {
-  try {
-    const tokens = estimateTokens(message as Parameters<typeof estimateTokens>[0])
-    return Number.isFinite(tokens) ? Math.max(0, tokens) : 0
-  } catch {
-    return estimateText(message)
-  }
 }
 
 const PREVIEW_MAX_CHARS = 120_000
@@ -210,25 +225,44 @@ type ContextMessage = {
   output?: unknown
   excludeFromContext?: boolean
   details?: unknown
+  provider?: string
+  model?: string
+  stopReason?: string
+  usage?: {
+    input?: number
+    output?: number
+    cacheRead?: number
+    cacheWrite?: number
+    totalTokens?: number
+  }
+}
+
+type Bucket = keyof Segments
+type Weights = Partial<Record<Bucket, number>>
+
+function weightTotal(group: Weights[]): number {
+  return group.reduce(
+    (sum, w) => sum + Object.values(w).reduce((a, tokens) => a + (tokens ?? 0), 0),
+    0,
+  )
+}
+
+function addWeight(weights: Weights, key: Bucket, tokens: number) {
+  if (tokens > 0) weights[key] = (weights[key] ?? 0) + tokens
 }
 
 function walkMessages(
   messages: unknown[],
   preview: ContextPreviewKey | undefined,
+  model: ModelRef | undefined,
 ): {
-  toolResults: number
-  summary: number
-  conversation: number
-  mcpCalls: number
+  weights: Weights[]
   toolChunks: string[]
   summaryChunks: string[]
   contextChunks: string[]
   mcpChunks: string[]
 } {
-  let toolResults = 0
-  let summary = 0
-  let conversation = 0
-  let mcpCalls = 0
+  const weights: Weights[] = []
   const toolChunks: string[] = []
   const summaryChunks: string[] = []
   const contextChunks: string[] = []
@@ -238,13 +272,19 @@ function walkMessages(
   const wantContext = preview === "conversation"
   const wantMcp = preview === "mcpTools"
   const mcpCallIds = mcpScriptCallIds(messages)
+  const images = model?.input?.includes("image") ?? true
 
   for (const raw of messages) {
     const message = raw as ContextMessage
+    const w: Weights = {}
+    weights.push(w)
 
     if (message.role === "system") continue
 
     if (message.role === "assistant" && Array.isArray(message.content)) {
+      const keepsThinking =
+        !model || (message.provider === model.provider && message.model === model.id)
+
       for (const block of message.content as Array<{
         type?: string
         id?: string
@@ -257,13 +297,13 @@ function walkMessages(
           block.type === "toolCall" &&
           (isMcpToolName(block.name) || (block.id !== undefined && mcpCallIds.has(block.id)))
         ) {
-          mcpCalls += estimateText(block.name) + estimateText(block.arguments)
+          addWeight(w, "mcpTools", estimateText(block.name) + estimateText(block.arguments))
 
           if (wantMcp) {
             mcpChunks.push(`## 调用：${String(block.name)}\n\n${previewValue(block.arguments)}`)
           }
         } else if (block.type === "toolCall") {
-          conversation += estimateText(block.name) + estimateText(block.arguments)
+          addWeight(w, "conversation", estimateText(block.name) + estimateText(block.arguments))
 
           if (wantContext) {
             contextChunks.push(
@@ -271,11 +311,11 @@ function walkMessages(
             )
           }
         } else if (block.type === "text") {
-          conversation += estimateText(block.text)
+          addWeight(w, "conversation", estimateText(block.text))
 
           if (wantContext && block.text) contextChunks.push(`## 助手\n\n${block.text}`)
-        } else if (block.type === "thinking") {
-          conversation += estimateText(block.thinking)
+        } else if (block.type === "thinking" && keepsThinking) {
+          addWeight(w, "conversation", estimateText(block.thinking))
 
           if (wantContext && block.thinking) {
             contextChunks.push(`## 助手思考\n\n${block.thinking}`)
@@ -287,20 +327,20 @@ function walkMessages(
       ((message.toolCallId && mcpCallIds.has(message.toolCallId)) ||
         isMcpToolName(message.toolName))
     ) {
-      mcpCalls += countMessage(message)
+      addWeight(w, "mcpTools", estimateContent(message.content, images))
 
       if (wantMcp) {
         mcpChunks.push(`## 结果：${message.toolName}\n\n${previewValue(message.content)}`)
       }
     } else if (message.role === "toolResult") {
-      toolResults += countMessage(message)
+      addWeight(w, "toolResults", estimateContent(message.content, images))
 
       if (wantTools) {
         toolChunks.push(`## 结果：${message.toolName}\n\n${previewValue(message.content)}`)
       }
     } else if (message.role === "bashExecution") {
       if (message.excludeFromContext) continue
-      toolResults += countMessage(message)
+      addWeight(w, "toolResults", estimateText(message.command) + estimateText(message.output))
 
       if (wantTools) {
         toolChunks.push(
@@ -308,20 +348,20 @@ function walkMessages(
         )
       }
     } else if (message.role === "branchSummary" || message.role === "compactionSummary") {
-      summary += countMessage(message)
+      addWeight(w, "summary", estimateText(message.summary))
 
       if (wantSummary) {
         const title = message.role === "compactionSummary" ? "压缩" : "分支摘要"
         summaryChunks.push(`## ${title}\n\n${previewValue(message.summary)}`)
       }
     } else if (message.role === "custom") {
-      conversation += countMessage(message)
+      addWeight(w, "conversation", estimateContent(message.content, images))
 
       if (wantContext) {
         contextChunks.push(`## 自定义：${message.customType}\n\n${previewValue(message.content)}`)
       }
     } else {
-      conversation += countMessage(message)
+      addWeight(w, "conversation", estimateContent(message.content, images))
 
       if (wantContext) {
         contextChunks.push(
@@ -331,16 +371,94 @@ function walkMessages(
     }
   }
 
-  return {
-    toolResults,
-    summary,
-    conversation,
-    mcpCalls,
-    toolChunks,
-    summaryChunks,
-    contextChunks,
-    mcpChunks,
+  return { weights, toolChunks, summaryChunks, contextChunks, mcpChunks }
+}
+
+type Anchor = { index: number; prompt: number; output: number }
+
+function usageAnchors(projection: Projection, branch: unknown[]): Anchor[] {
+  const sourceIds = new Map<unknown, string>()
+
+  for (const entry of projection.entries ?? []) {
+    for (const message of entry.messages) sourceIds.set(message, entry.sourceEntry.id)
   }
+
+  let reset = -1
+
+  branch.forEach((raw, index) => {
+    const type = (raw as { type?: string }).type
+
+    if (type === "context_edit" || type === "compaction") reset = index
+  })
+  const fresh = new Set(branch.slice(reset + 1).map((raw) => (raw as { id?: string }).id))
+  const found: Array<Anchor & { key: string }> = []
+
+  projection.messages.forEach((raw, index) => {
+    const { role, stopReason, usage, provider, model } = raw as ContextMessage
+
+    if (role !== "assistant" || !usage || stopReason === "aborted" || stopReason === "error") return
+    const output = Math.max(0, usage.output ?? 0)
+    const total =
+      usage.totalTokens ||
+      (usage.input ?? 0) + output + (usage.cacheRead ?? 0) + (usage.cacheWrite ?? 0)
+
+    if (!(total > 0) || (reset >= 0 && !fresh.has(sourceIds.get(raw)))) return
+    found.push({ index, prompt: Math.max(0, total - output), output, key: `${provider}/${model}` })
+  })
+
+  const key = found.at(-1)?.key
+  let start = found.length
+
+  while (start > 0 && found[start - 1]!.key === key) start -= 1
+  return found.slice(start)
+}
+
+function allocate(fixed: Weights, weights: Weights[], anchors: Anchor[], used: number): Segments {
+  const out: Segments = {
+    systemPrompt: 0,
+    memory: 0,
+    skills: 0,
+    tools: 0,
+    mcpTools: 0,
+    toolResults: 0,
+    summary: 0,
+    conversation: 0,
+  }
+  const put = (group: Weights[], target?: number) => {
+    const raw = weightTotal(group)
+
+    if (raw === 0) {
+      out.conversation += target ?? 0
+      return
+    }
+    const scale = target === undefined ? 1 : target / raw
+
+    for (const w of group) {
+      for (const [key, tokens] of Object.entries(w) as Array<[Bucket, number]>) {
+        out[key] += tokens * scale
+      }
+    }
+  }
+  const first = anchors[0]
+  const last = anchors.at(-1)
+
+  if (!first || !last) {
+    put([fixed, ...weights])
+    return out
+  }
+
+  put([fixed, ...weights.slice(0, first.index)], first.prompt)
+
+  for (let i = 1; i < anchors.length; i++) {
+    const from = anchors[i - 1]!
+    const to = anchors[i]!
+    const delta = to.prompt - from.prompt
+    put(weights.slice(from.index, to.index), delta > 0 ? delta : undefined)
+  }
+
+  put([weights[last.index] ?? {}], last.output)
+  put(weights.slice(last.index + 1), Math.max(0, used - last.prompt - last.output) || undefined)
+  return out
 }
 
 function mcpScriptCallIds(messages: unknown[]): Set<string> {
@@ -480,7 +598,8 @@ export function estimateContextUsage(
   previewKey?: ContextPreviewKey,
   firstTokenMs?: (timestamp: number) => number | undefined,
 ): ContextUsageEstimate {
-  const messages = source.sessionManager.buildSessionProjection().messages
+  const projection = source.sessionManager.buildSessionProjection()
+  const messages = projection.messages
   const transcript = messages as Transcript
   const system = getCurrentSystemMessage(transcript)
   const prompt = splitPrompt(system ? getSystemMessageText(system) : source.systemPrompt)
@@ -488,23 +607,21 @@ export function estimateContextUsage(
   const tools = collectTools(declared, previewKey === "tools", false)
   const mcpTools = collectTools(declared, previewKey === "mcpTools", true)
   const onDemandMcp = collectOnDemandMcp(source, declared, previewKey === "mcpTools")
-  const walked = walkMessages(messages, previewKey)
-  const raw: Segments = {
+  const walked = walkMessages(messages, previewKey, source.model)
+  const branch = source.sessionManager.getBranch()
+  const fixed: Weights = {
     systemPrompt: estimateText(prompt.rest),
     memory: prompt.memory.reduce((sum, chunk) => sum + estimateText(chunk), 0),
     skills: prompt.skills.reduce((sum, chunk) => sum + estimateText(chunk), 0),
     tools: tools.tokens,
-    mcpTools: mcpTools.tokens + walked.mcpCalls,
-    toolResults: walked.toolResults,
-    summary: walked.summary,
-    conversation: walked.conversation,
+    mcpTools: mcpTools.tokens,
   }
-  const known = Object.values(raw).reduce((sum, value) => sum + value, 0)
+  const known = weightTotal([fixed, ...walked.weights])
   const reported = source.getContextUsage()
   const window = Math.max(0, reported?.contextWindow ?? source.model?.contextWindow ?? 0)
   const used = resolveUsedTokens(reported, known, window)
+  const raw = allocate(fixed, walked.weights, usageAnchors(projection, branch), used)
   const compaction = source.settingsManager.getCompactionSettings(source.model)
-  const branch = source.sessionManager.getBranch()
   const compacted = lastCompaction(branch)
   const response = lastResponse(branch, firstTokenMs)
   const tokens = sessionTokens(source)
