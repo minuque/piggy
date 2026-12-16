@@ -269,7 +269,7 @@ func (w *Workbench) viewBanners() {
 		ui.Row().Style(
 			style.Width(style.Fill),
 			style.Justify(style.Center),
-			style.Padding(8, 24-theme.ScrollTrack, 6, 24-theme.ScrollTrack),
+			style.Padding(0, 24-theme.ScrollTrack, 6, 24-theme.ScrollTrack),
 		).Children(func() {
 			ui.Column().Style(style.MaxWidth(w.themeState.ChatWidthLength), style.Width(style.Fill)).Children(func() {
 				ui.Row().Style(
