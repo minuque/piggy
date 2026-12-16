@@ -173,10 +173,14 @@ func buildSystemTimelineRow(it gateway.TranscriptItem) (TimelineRow, bool) {
 			return TimelineRow{}, false
 		}
 		level := ev.Level
-		if level != "warning" && level != "error" {
-			level = "warning"
+		if level != "info" && level != "warning" && level != "error" {
+			level = "info"
 		}
-		row.Role = "alert"
+		row.Role = "extension"
+		if level != "info" {
+			row.Role = "alert"
+		}
+		row.EventKind = "extension_notice"
 		row.EventLevel = level
 		row.EventTitle = locales.EventExtNotice()
 		if level == "error" {

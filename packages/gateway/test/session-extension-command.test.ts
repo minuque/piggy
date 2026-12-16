@@ -32,8 +32,9 @@ beforeAll(async () => {
     `export default function (pi) {
   pi.registerCommand("set-name", {
     description: "Set the session name",
-    handler: async (args) => {
+    handler: async (args, ctx) => {
       pi.setSessionName(args.trim())
+      if (ctx.hasUI) ctx.ui.notify("已重命名会话 · " + args.trim(), "info")
     },
   })
 }

@@ -81,10 +81,11 @@ export class PiHostSession implements SessionRuntime {
   private disposed = false
   private readonly ui = new ExtensionUiBridge(
     (request) => {
-      if (request.method === "notify" && request.notifyType && request.notifyType !== "info") {
+      if (request.method === "notify") {
+        const level = request.notifyType
         this.addNotice({
           kind: "extension_notice",
-          level: request.notifyType,
+          level: level === "warning" || level === "error" ? level : "info",
           message: request.message,
         })
         return

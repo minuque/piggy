@@ -412,6 +412,12 @@ func TestBuildTimelineRowsSystemEventsAndMerge(t *testing.T) {
 		{
 			ID:        "e7",
 			Role:      "system",
+			Timestamp: 3800,
+			Event:     &gateway.SystemEvent{Kind: "extension_notice", Level: "info", Message: "已重命名会话 · 自动标题"},
+		},
+		{
+			ID:        "e8",
+			Role:      "system",
 			Timestamp: 4000,
 			Event: &gateway.SystemEvent{
 				Kind:       "extension_message",
@@ -425,8 +431,8 @@ func TestBuildTimelineRowsSystemEventsAndMerge(t *testing.T) {
 	}
 
 	rows := BuildTimelineRows(items, nil, nil, nil, false, false, false)
-	if len(rows) != 6 {
-		t.Fatalf("expected 6 rows after merging model+thinking, got %d: %+v", len(rows), rows)
+	if len(rows) != 7 {
+		t.Fatalf("expected 7 rows after merging model+thinking, got %d: %+v", len(rows), rows)
 	}
 	if rows[0].Role != "event" || rows[0].EventKind != "setting_change" || rows[0].EventDetail == "" {
 		t.Fatalf("expected merged setting_change event, got %+v", rows[0])
@@ -449,8 +455,11 @@ func TestBuildTimelineRowsSystemEventsAndMerge(t *testing.T) {
 	if rows[4].Role != "alert" || rows[4].EventLevel != "error" || rows[4].EventTitle != "扩展错误" {
 		t.Fatalf("unexpected extension_notice row: %+v", rows[4])
 	}
-	if rows[5].Role != "extension" || rows[5].EventTitle != "git-status" || len(rows[5].Images) != 1 {
-		t.Fatalf("unexpected extension_message row: %+v", rows[5])
+	if rows[5].Role != "extension" || rows[5].EventLevel != "info" || rows[5].EventTitle != "扩展通知" || rows[5].EventDetail != "已重命名会话 · 自动标题" {
+		t.Fatalf("unexpected info extension_notice row: %+v", rows[5])
+	}
+	if rows[6].Role != "extension" || rows[6].EventTitle != "git-status" || len(rows[6].Images) != 1 {
+		t.Fatalf("unexpected extension_message row: %+v", rows[6])
 	}
 }
 

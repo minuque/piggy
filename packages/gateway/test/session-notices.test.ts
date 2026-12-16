@@ -77,7 +77,7 @@ describe("网关：重试、压缩和扩展告警进快照", () => {
     ])
   })
 
-  it("扩展的 warning、error 通知进快照，info 仍作为界面请求转发", async () => {
+  it("扩展的 info、warning、error 通知都进快照，不再作为界面请求转发", async () => {
     const { host, ui } = hostWithSession()
     const forwarded: unknown[] = []
     host.subscribe((event) => {
@@ -89,8 +89,9 @@ describe("网关：重试、压缩和扩展告警进快照", () => {
     ui().notify("3 个文件未格式化", "warning")
     ui().notify("钩子加载失败", "error")
 
-    expect(forwarded).toMatchObject([{ method: "notify", message: "已保存" }])
+    expect(forwarded).toEqual([])
     expect(host.snapshot().notices.map((item) => item.event)).toEqual([
+      { kind: "extension_notice", level: "info", message: "已保存" },
       { kind: "extension_notice", level: "warning", message: "3 个文件未格式化" },
       { kind: "extension_notice", level: "error", message: "钩子加载失败" },
     ])

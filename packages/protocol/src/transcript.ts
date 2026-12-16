@@ -119,7 +119,7 @@ export type SystemEvent =
     }
   | { kind: "compaction_failed"; errorMessage: string }
   | { kind: "queued_send_failed"; errorMessage: string }
-  | { kind: "extension_notice"; level: "warning" | "error"; message: string }
+  | { kind: "extension_notice"; level: "info" | "warning" | "error"; message: string }
 
 /** 会话里的非对话事件；notice 类只存在 gateway 内存，不落盘。 */
 export interface SystemTranscriptItem {
