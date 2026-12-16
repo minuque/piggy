@@ -46,25 +46,6 @@ var toastTx = &ui.Transition{
 
 var toastShadow = s.LightDark(s.RGBA(17, 24, 39, 0.10), s.RGBA(0, 0, 0, 0.32))
 
-func NoticeCard(root ui.Element) {
-	toastCardStyle(root)
-}
-
-func NoticeIcon(kind string) ui.Element {
-	iconName, iconColor, iconBg := toastToneIcon(kind)
-	return ui.Box().Style(
-		s.Width(24),
-		s.Height(24),
-		s.Radius(8),
-		s.Background(iconBg),
-		s.Justify(s.Center),
-		s.Align(s.Center),
-		s.NoShrink(true),
-	).Children(func() {
-		StaticIcon(iconName, 12, iconColor)
-	})
-}
-
 func toastCardStyle(root ui.Element) {
 	root.Style(
 		s.MaxWidth(520),
@@ -81,8 +62,19 @@ func toastCardStyle(root ui.Element) {
 }
 
 func toastCardBody(ts *ThemeState, id, kind, title, desc, action string, actionButton func() ui.Element, closeButton func() ui.Element) {
+	iconName, iconColor, iconBg := toastToneIcon(kind)
 	ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
-		NoticeIcon(kind)
+		ui.Box().Style(
+			s.Width(24),
+			s.Height(24),
+			s.Radius(8),
+			s.Background(iconBg),
+			s.Justify(s.Center),
+			s.Align(s.Center),
+			s.NoShrink(true),
+		).Children(func() {
+			StaticIcon(iconName, 12, iconColor)
+		})
 		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(1)).Children(func() {
 			ui.Text(title).Style(
 				s.FontSize(func() float32 { return ts.FontPx(13) }),
@@ -190,72 +182,64 @@ func ToastViewport(ts *ThemeState, closeLabel func() string) {
 	})
 }
 
-type NoticeRegister func(id string, root ui.Element)
-
-func NoticeStack(ts *ThemeState, items *ui.Signal[[]ui.Toast], closeLabel func() string, dismiss func(string), extras ...func(NoticeRegister)) {
+func NoticeStack(ts *ThemeState, items *ui.Signal[[]ui.Toast], closeLabel func() string, dismiss func(string)) {
 	roots := map[string]ui.Element{}
-	register := func(id string, root ui.Element) {
-		roots[id] = root
-	}
-	ui.Column().Key("notice-stack").Style(
-		s.Position(s.Absolute),
-		s.Top(54),
-		s.Right(12),
-		s.Width(344),
-		s.Gap(8),
-	).HitTest(func(x, y float32, _ ui.Rect) bool {
-		for id, root := range roots {
-			if !root.Valid() {
-				delete(roots, id)
-				continue
-			}
-			if root.Bounds().Contains(ui.Point{X: x, Y: y}) {
-				return true
-			}
-		}
-		return false
-	}).Children(func() {
-		ui.For(items, func(t ui.Toast) string { return t.ID }, func(t ui.Toast) {
-			id := t.ID
-			root := ui.Column().Key("notice:" + id).Role(ui.RoleStatus).Label(t.Title)
-			register(id, root)
-			toastCardStyle(root)
-			root.Style(s.Width(s.Fill))
-			root.OnKey(func(k ui.KeyEvent) bool {
-				if k.Key == ui.KeyEscape && k.Mods == 0 && dismiss != nil {
-					dismiss(id)
+	ui.Show(func() bool { return len(items.Get()) > 0 }, func() {
+		ui.Column().Key("notice-stack").Style(
+			s.Position(s.Absolute),
+			s.Top(54),
+			s.Right(12),
+			s.Width(344),
+			s.Gap(8),
+		).HitTest(func(x, y float32, _ ui.Rect) bool {
+			for id, root := range roots {
+				if !root.Valid() {
+					delete(roots, id)
+					continue
+				}
+				if root.Bounds().Contains(ui.Point{X: x, Y: y}) {
 					return true
 				}
-				return false
-			})
-			root.Children(func() {
-				var actionButton func() ui.Element
-				if t.Action != "" {
-					actionButton = func() ui.Element {
-						return ui.ButtonBase().Key("notice-action:" + id).Label(t.Action).OnClick(func() {
-							if dismiss != nil {
-								dismiss(id)
-							}
-							if t.OnAction != nil {
-								t.OnAction()
-							}
-						})
+			}
+			return false
+		}).Children(func() {
+			ui.For(items, func(t ui.Toast) string { return t.ID }, func(t ui.Toast) {
+				id := t.ID
+				root := ui.Column().Key("notice:" + id).Role(ui.RoleStatus).Label(t.Title)
+				roots[id] = root
+				toastCardStyle(root)
+				root.Style(s.Width(s.Fill))
+				root.OnKey(func(k ui.KeyEvent) bool {
+					if k.Key == ui.KeyEscape && k.Mods == 0 && dismiss != nil {
+						dismiss(id)
+						return true
 					}
-				}
-				closeButton := func() ui.Element {
-					lbl := ""
-					if closeLabel != nil {
-						lbl = closeLabel()
+					return false
+				})
+				root.Children(func() {
+					var actionButton func() ui.Element
+					if t.Action != "" {
+						actionButton = func() ui.Element {
+							return ui.ButtonBase().Key("notice-action:" + id).Label(t.Action).OnClick(func() {
+								if dismiss != nil {
+									dismiss(id)
+								}
+								if t.OnAction != nil {
+									t.OnAction()
+								}
+							})
+						}
 					}
-					return AsCloseButton(ui.ButtonBase().Key("notice-close:"+id).Label(lbl), 11)
-				}
-				toastCardBody(ts, t.ID, t.Type, t.Title, t.Description, t.Action, actionButton, closeButton)
+					closeButton := func() ui.Element {
+						lbl := ""
+						if closeLabel != nil {
+							lbl = closeLabel()
+						}
+						return AsCloseButton(ui.ButtonBase().Key("notice-close:"+id).Label(lbl), 11)
+					}
+					toastCardBody(ts, t.ID, t.Type, t.Title, t.Description, t.Action, actionButton, closeButton)
+				})
 			})
 		})
-		for _, extra := range extras {
-			if extra != nil {
-				extra(register)
-			}
-		}
 	})
 }

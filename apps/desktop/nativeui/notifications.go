@@ -7,7 +7,6 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
-	"github.com/minuque/piggy/apps/desktop/nativeui/board"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 	"github.com/minuque/piggy/apps/desktop/resources"
@@ -61,9 +60,7 @@ func (w *Workbench) closeToast(id string) {
 }
 
 func (w *Workbench) viewNotices() {
-	theme.NoticeStack(w.themeState, w.notices, locales.CommonClose, w.closeToast, func(register theme.NoticeRegister) {
-		board.ViewNotices(w.board, w.hub, register)
-	})
+	theme.NoticeStack(w.themeState, w.notices, locales.CommonClose, w.closeToast)
 }
 
 func (w *Workbench) handleHubNotice(kind, text string) {
@@ -108,10 +105,35 @@ func osNotifyEnabled(prefs gateway.UserPreferences, kind string) bool {
 	}
 }
 
-func (w *Workbench) handleSessionEvent(kind, sessionID, title, body string) {
+func sessionEventNotice(kind, sessionID, title, body string) (ui.Toast, bool) {
 	switch kind {
 	case "complete", "input", "error":
 	default:
+		return ui.Toast{}, false
+	}
+	toastType := "success"
+	action := locales.NotifyOpen()
+	switch kind {
+	case "input":
+		toastType = "warning"
+		action = locales.NotifyView()
+	case "error":
+		toastType = "error"
+		action = locales.NotifyView()
+	}
+	return ui.Toast{
+		ID:          "sess:" + sessionID + ":" + kind,
+		Type:        toastType,
+		Title:       title,
+		Description: body,
+		Timeout:     -1,
+		Action:      action,
+	}, true
+}
+
+func (w *Workbench) handleSessionEvent(kind, sessionID, title, body string) {
+	toast, ok := sessionEventNotice(kind, sessionID, title, body)
+	if !ok {
 		return
 	}
 
@@ -132,31 +154,13 @@ func (w *Workbench) handleSessionEvent(kind, sessionID, title, body string) {
 		return
 	}
 
-	toastType := "success"
-	action := locales.NotifyOpen()
-	timeout := time.Duration(0)
-	switch kind {
-	case "input":
-		toastType = "warning"
-		action = locales.NotifyView()
-		timeout = -1
-	case "error":
-		toastType = "error"
-		action = locales.NotifyView()
-		timeout = -1
-	}
+	toast.Title = title
+	toast.Description = body
 	sid := sessionID
-	w.showToast(ui.Toast{
-		ID:          "sess:" + sid + ":" + kind,
-		Type:        toastType,
-		Title:       title,
-		Description: body,
-		Timeout:     timeout,
-		Action:      action,
-		OnAction: func() {
-			w.hub.SelectSession(sid)
-		},
-	})
+	toast.OnAction = func() {
+		w.hub.SelectSession(sid)
+	}
+	w.showToast(toast)
 }
 
 func (w *Workbench) handleActionNotice(kind, text, actionLabel string, action func()) {

@@ -8,10 +8,10 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
-func ViewNotices(st *State, hub *session.Hub, register theme.NoticeRegister) {
-	viewUnfinishedTurn(st, hub, register)
-	viewExtensionsOutdated(st, hub, register)
-	viewExtensionStatus(st, register)
+func dockSlot(ts *theme.ThemeState, body func()) {
+	ui.Row().Style(s.Width(s.Fill), s.Justify(s.Center), s.Padding(0, 24-theme.ScrollTrack, 6, 24-theme.ScrollTrack)).Children(func() {
+		ui.Column().Style(s.MaxWidth(ts.ChatWidthLength), s.Width(s.Fill)).Children(body)
+	})
 }
 
 func ghostButton(label string) ui.Element {
@@ -27,31 +27,28 @@ func ghostButton(label string) ui.Element {
 	)
 }
 
-func noticeRoot(key, label string, register theme.NoticeRegister) ui.Element {
-	root := ui.Column().Key(key).Role(ui.RoleStatus).Label(label)
-	theme.NoticeCard(root)
-	root.Style(s.Width(s.Fill))
-	if register != nil {
-		register(key, root)
-	}
-	return root
-}
-
-func viewExtensionsOutdated(st *State, hub *session.Hub, register theme.NoticeRegister) {
+func ViewExtensionsOutdated(ts *theme.ThemeState, st *State, hub *session.Hub) {
 	ui.Dynamic(func() {
 		o := st.Outdated.Get()
 		if !o.Show {
 			return
 		}
-		text := locales.ExtOutdatedNotice()
-		if o.Busy {
-			text = locales.ExtOutdatedStreaming()
-		}
-		root := noticeRoot("notice:ext-outdated", text, register)
-		root.Children(func() {
-			ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
-				theme.NoticeIcon("warning")
-				ui.Text(text).Style(s.FontSize(12), s.TextColor(s.Palette.Text), s.Grow(1), s.MinWidth(0))
+		dockSlot(ts, func() {
+			ui.Row().Style(
+				s.Width(s.Fill),
+				s.Padding(6, 6, 6, 12),
+				s.Gap(8),
+				s.Align(s.Center),
+				s.Radius(8),
+				s.BorderWidth(1),
+				s.BorderColor(theme.WarningSolid.Alpha(0.35)),
+			).Children(func() {
+				theme.StaticIcon("rotate-cw", 14, theme.WarningSolid)
+				text := locales.ExtOutdatedNotice()
+				if o.Busy {
+					text = locales.ExtOutdatedStreaming()
+				}
+				ui.Text(text).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.Grow(1), s.MinWidth(0))
 				theme.SecondaryButton(locales.ExtReloadNow()).Key("ext-reload").Disabled(o.Busy).OnClick(func() {
 					if !st.Outdated.Peek().Busy {
 						hub.ReloadSession(hub.ActiveSessionID)
@@ -62,26 +59,34 @@ func viewExtensionsOutdated(st *State, hub *session.Hub, register theme.NoticeRe
 	})
 }
 
-func viewExtensionStatus(st *State, register theme.NoticeRegister) {
+func ViewExtensionStatus(ts *theme.ThemeState, st *State, hub *session.Hub) {
 	ui.Dynamic(func() {
 		bn := st.Banner.Get()
 		if len(bn.Items) == 0 {
 			return
 		}
-		if bn.Dismissed {
-			ui.Row().Style(s.Width(s.Fill), s.Justify(s.End)).Children(func() {
-				ghostButton(locales.ExtBannerShow(len(bn.Items))).Key("ext-banner-show").OnClick(st.RestoreBanner)
-			})
-			return
-		}
-		viewBanner(st, bn, register)
+		dockSlot(ts, func() {
+			if bn.Dismissed {
+				ui.Row().Style(s.Width(s.Fill), s.Justify(s.End)).Children(func() {
+					ghostButton(locales.ExtBannerShow(len(bn.Items))).Key("ext-banner-show").OnClick(st.RestoreBanner)
+				})
+				return
+			}
+			viewBanner(st, bn)
+		})
 	})
 }
 
-func viewBanner(st *State, bn Banner, register theme.NoticeRegister) {
-	root := noticeRoot("ext-banner", BannerSummary(bn.Items), register)
-	root.Style(s.Gap(6))
-	root.Children(func() {
+func viewBanner(st *State, bn Banner) {
+	ui.Column().Key("ext-banner").Style(
+		s.Width(s.Fill),
+		s.Padding(6, 6, 6, 10),
+		s.Gap(6),
+		s.Radius(9),
+		s.BorderWidth(1),
+		s.BorderColor(theme.BorderSubtle),
+		s.Hover(s.BorderColor(s.Palette.Border)),
+	).Children(func() {
 		ui.DynamicOn(st.BannerExpanded.Get, func(expanded bool) {
 			multi := len(bn.Items) > 1
 			expanded = expanded && multi

@@ -235,19 +235,20 @@ func viewActiveBoard(ts *theme.ThemeState, st *State, hub *session.Hub, b *sessi
 	})
 }
 
-func viewUnfinishedTurn(st *State, hub *session.Hub, register theme.NoticeRegister) {
+func ViewUnfinishedTurn(ts *theme.ThemeState, st *State, hub *session.Hub) {
 	ui.Show(st.hasUnfinished, func() {
-		title := locales.UnfinishedTurnNotice()
-		root := ui.Column().Key("notice:unfinished-turn").Role(ui.RoleStatus).Label(title)
-		theme.NoticeCard(root)
-		root.Style(s.Width(s.Fill))
-		if register != nil {
-			register("unfinished-turn", root)
-		}
-		root.Children(func() {
-			ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
-				theme.NoticeIcon("warning")
-				ui.Text(title).Style(s.FontSize(12), s.TextColor(s.Palette.Text), s.Grow(1), s.MinWidth(0))
+		dockSlot(ts, func() {
+			ui.Row().Style(
+				s.Width(s.Fill),
+				s.Padding(6, 6, 6, 12),
+				s.Gap(8),
+				s.Align(s.Center),
+				s.Radius(8),
+				s.BorderWidth(1),
+				s.BorderColor(theme.WarningSolid.Alpha(0.35)),
+			).Children(func() {
+				theme.StaticIcon("triangle-alert", 14, theme.WarningSolid)
+				ui.Text(locales.UnfinishedTurnNotice()).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.Grow(1), s.MinWidth(0))
 				theme.SecondaryButton(locales.UnfinishedTurnTakeover()).Key("unfinished-takeover").OnClick(func() {
 					hub.TakeoverSession(hub.ActiveSessionID)
 				})

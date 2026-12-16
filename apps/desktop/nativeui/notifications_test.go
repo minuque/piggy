@@ -6,6 +6,27 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 )
 
+func TestSessionEventNoticesStayInTopRightStack(t *testing.T) {
+	for _, kind := range []string{"complete", "input", "error"} {
+		toast, ok := sessionEventNotice(kind, "s1", "Title", "Body")
+		if !ok {
+			t.Fatalf("%s should be a session notice", kind)
+		}
+		if toast.Timeout >= 0 {
+			t.Fatalf("%s timeout = %v, want a resident notice", kind, toast.Timeout)
+		}
+		if toast.ID != "sess:s1:"+kind {
+			t.Fatalf("%s id = %q", kind, toast.ID)
+		}
+		if toast.Action == "" {
+			t.Fatalf("%s has no action", kind)
+		}
+	}
+	if _, ok := sessionEventNotice("info", "s1", "Title", "Body"); ok {
+		t.Fatal("info should not be a session notice")
+	}
+}
+
 func TestOSNotifyEnabled(t *testing.T) {
 	all := gateway.UserPreferences{Notify: true, NotifyComplete: true, NotifyInput: true, NotifyError: true}
 	for _, kind := range []string{"complete", "input", "error"} {
