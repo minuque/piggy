@@ -1021,7 +1021,7 @@
   "contextSegSystemPrompt": "系统提示词",
   "contextSegMemory": "记忆",
   "contextSegSkills": "技能",
-  "contextSegTools": "内置工具",
+  "contextSegTools": "工具",
   "contextSegMcpTools": "MCP 工具",
   "contextSegToolResults": "工具结果",
   "contextSegSummary": "摘要",

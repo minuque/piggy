@@ -12082,13 +12082,13 @@ func (msgs Messages) ContextSegSkills() string {
 	return Catalog.Format(msgs.locale, "contextSegSkills", nil)
 }
 
-// ContextSegTools says "Built-in tools"
+// ContextSegTools says "Tools"
 // in the language the app shows.
 func ContextSegTools() string {
 	return i18n.Say(func(l string) string { return In(l).ContextSegTools() })
 }
 
-// ContextSegTools says "Built-in tools"
+// ContextSegTools says "Tools"
 // in the language of msgs.
 func (msgs Messages) ContextSegTools() string {
 	return Catalog.Format(msgs.locale, "contextSegTools", nil)

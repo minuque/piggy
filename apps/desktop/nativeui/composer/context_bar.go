@@ -68,6 +68,21 @@ func contextGroups(u *gateway.ContextUsageEstimate) []contextGroup {
 	}
 }
 
+func contextDelta(u *gateway.ContextUsageEstimate, key string) contextGroup {
+	if u == nil || u.Previous == nil {
+		return contextGroup{}
+	}
+	g, _ := contextGroupByKey(&gateway.ContextUsageEstimate{Segments: &u.Previous.Delta}, key)
+	return g
+}
+
+func contextSigned(n int) string {
+	if n < 0 {
+		return "↓" + formatTokens(-n)
+	}
+	return "↑" + formatTokens(n)
+}
+
 func contextGroupByKey(u *gateway.ContextUsageEstimate, key string) (contextGroup, bool) {
 	for _, g := range contextGroups(u) {
 		if g.key == key {

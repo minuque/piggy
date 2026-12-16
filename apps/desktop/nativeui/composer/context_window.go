@@ -212,18 +212,12 @@ func viewContextLegend(ts *theme.ThemeState, st *State, usage func() *gateway.Co
 			return 1
 		}
 	}
-	signed := func(n int) string {
-		if n < 0 {
-			return "↓" + formatTokens(-n)
-		}
-		return "↑" + formatTokens(n)
-	}
-	trend := func(icon string, fg, bg s.Color, tip func() string) {
+	trend := func(icon string, fg, bg s.Color) {
 		ui.Row().Style(
 			s.Position(s.Absolute), s.Right(s.Percent(100)), s.Top(0), s.Bottom(0),
 			s.Padding(0, 5, 0, 4), s.Align(s.Center), s.Background(theme.SurfaceCard),
 		).Children(func() {
-			ui.Box().Tooltip(tip).Style(s.Padding(2), s.Radius(4), s.Background(bg)).Children(func() {
+			ui.Box().Style(s.Padding(2), s.Radius(4), s.Background(bg)).Children(func() {
 				theme.StaticIcon(icon, 10, fg)
 			})
 		})
@@ -239,14 +233,10 @@ func viewContextLegend(ts *theme.ThemeState, st *State, usage func() *gateway.Co
 				return
 			}
 			ui.Show(func() bool { return delta() > 0 }, func() {
-				trend("arrow-up", s.Palette.Success, theme.SuccessSubtle, func() string {
-					return locales.ContextDeltaUp(formatTokens(delta()))
-				})
+				trend("arrow-up", s.Palette.Success, theme.SuccessSubtle)
 			})
 			ui.Show(func() bool { return delta() < 0 }, func() {
-				trend("arrow-down", theme.DangerSolid, theme.DangerSubtle, func() string {
-					return locales.ContextDeltaDown(formatTokens(-delta()))
-				})
+				trend("arrow-down", theme.DangerSolid, theme.DangerSubtle)
 			})
 		})
 	}
@@ -255,19 +245,13 @@ func viewContextLegend(ts *theme.ThemeState, st *State, usage func() *gateway.Co
 	for i, g := range contextGroups(nil) {
 		idx, key, color := i, g.key, g.color
 		tokens := func() int { return contextGroups(usage())[idx].tokens() }
-		delta := func() int {
-			u := usage()
-			if u.Previous == nil {
-				return 0
-			}
-			return contextGroups(&gateway.ContextUsageEstimate{Segments: &u.Previous.Delta})[idx].tokens()
-		}
+		delta := func() int { return contextDelta(usage(), key).tokens() }
 		items = append(items, func() {
 			ui.ButtonBase().Key("context-group-" + key).
 				Label(func() string {
 					text := contextGroups(usage())[idx].label + " " + formatTokens(tokens())
 					if d := delta(); d != 0 {
-						text += " " + signed(d)
+						text += " " + contextSigned(d)
 					}
 					return text
 				}).
@@ -362,23 +346,42 @@ func viewContextBreakdown(ts *theme.ThemeState, st *State, usage func() *gateway
 		}
 		current := func() contextGroup { c, _ := contextGroupByKey(usage(), key); return c }
 		ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
-			ui.Box().Style(s.Width(10), s.Height(3), s.Radius(2), s.Background(g.color))
+			ui.Box().Style(s.Width(8), s.Height(8), s.Radius(2), s.NoShrink(true), s.Background(g.color))
 			ui.Text(g.label).Style(s.Grow(1), s.FontSize(size), s.FontWeight(600), s.MaxLines(1))
 			ui.Text(func() string { return formatTokens(current().tokens()) }).Style(s.FontSize(size), s.FontWeight(600))
 			ui.Text(func() string { return formatShare(current().tokens(), usage().Window) }).
 				Style(s.FontSize(size), s.TextColor(s.Palette.TextMuted))
 		})
-		if len(g.parts) < 2 {
-			return
+		deltaColor := func(n int) s.Color {
+			if n > 0 {
+				return s.Palette.Success
+			}
+			return theme.DangerSolid
 		}
-		for i, part := range g.parts {
-			idx := i
-			ui.Row().Style(s.Width(s.Fill), s.Gap(16), s.Align(s.Center)).Children(func() {
-				ui.Text(part.label).Style(s.Grow(1), s.FontSize(size), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
-				ui.Text(func() string { return formatTokens(current().parts[idx].tokens) }).
-					Style(s.FontSize(size), s.FontWeight(500))
-			})
+		if len(g.parts) > 1 {
+			for i, part := range g.parts {
+				idx := i
+				change := func() int { return contextDelta(usage(), key).parts[idx].tokens }
+				ui.Row().Style(s.Width(s.Fill), s.Gap(16), s.Align(s.Center)).Children(func() {
+					ui.Text(part.label).Style(s.Grow(1), s.FontSize(size), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
+					ui.Show(func() bool { return change() != 0 }, func() {
+						ui.Text(func() string { return contextSigned(change()) }).
+							Style(s.FontSize(size), s.FontWeight(500), s.TextColor(func() s.Color { return deltaColor(change()) }))
+					})
+					ui.Text(func() string { return formatTokens(current().parts[idx].tokens) }).
+						Style(s.FontSize(size), s.FontWeight(500))
+				})
+			}
 		}
+		total := func() int { return contextDelta(usage(), key).tokens() }
+		ui.Show(func() bool { return total() != 0 }, func() {
+			ui.Text(func() string {
+				if n := total(); n < 0 {
+					return locales.ContextDeltaDown(formatTokens(-n))
+				}
+				return locales.ContextDeltaUp(formatTokens(total()))
+			}).Style(s.FontSize(size), s.TextColor(func() s.Color { return deltaColor(total()) }))
+		})
 	})
 }
 

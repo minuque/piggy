@@ -1381,7 +1381,7 @@
   "contextSegSystemPrompt": "System prompt",
   "contextSegMemory": "Memory",
   "contextSegSkills": "Skills",
-  "contextSegTools": "Built-in tools",
+  "contextSegTools": "Tools",
   "contextSegMcpTools": "MCP tools",
   "contextSegToolResults": "Tool results",
   "contextSegSummary": "Summary",
