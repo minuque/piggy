@@ -22,7 +22,7 @@ func viewAbout(ts *theme.ThemeState, act Actions) {
 	viewAboutHero(ts, act)
 	rows := []func(){
 		func() { viewAboutGatewayRow(ts, act) },
-		func() { viewAboutGuideRow(act) },
+		func() { viewAboutGuideRow(ts, act) },
 	}
 	if act.Updater != nil {
 		rows = append(rows, func() {
@@ -163,21 +163,8 @@ func viewAboutGatewayRow(ts *theme.ThemeState, act Actions) {
 	})
 }
 
-func viewAboutGuideRow(act Actions) {
-	ui.Row().Key("row-guide").Style(
-		s.Width(s.Fill),
-		s.Padding(14, 18),
-		s.Gap(12),
-		s.Align(s.Center),
-	).Children(func() {
-		theme.StaticIcon("sparkles", 16, s.Palette.TextMuted)
-		ui.Text(locales.AboutGuide()).Style(s.FontSize(13.5), s.FontWeight(500), s.MaxLines(1))
-		ui.Spacer()
-		btn := theme.SecondaryButton(locales.AboutOpen()).Key("about-guide")
-		if act.OpenGuide != nil {
-			btn = btn.OnClick(act.OpenGuide)
-		}
-	})
+func viewAboutGuideRow(ts *theme.ThemeState, act Actions) {
+	aboutLinkRow(ts, "about-guide", "sparkles", locales.AboutGuide(), "", "", false, true, act.OpenGuide)
 }
 
 func viewAboutAutoUpdateRow(act Actions, up AppUpdateInfo) {

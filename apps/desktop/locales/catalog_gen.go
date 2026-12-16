@@ -4438,18 +4438,6 @@ func (msgs Messages) AboutGuide() string {
 	return Catalog.Format(msgs.locale, "aboutGuide", nil)
 }
 
-// AboutOpen says "Open"
-// in the language the app shows.
-func AboutOpen() string {
-	return i18n.Say(func(l string) string { return In(l).AboutOpen() })
-}
-
-// AboutOpen says "Open"
-// in the language of msgs.
-func (msgs Messages) AboutOpen() string {
-	return Catalog.Format(msgs.locale, "aboutOpen", nil)
-}
-
 // AboutRuntime says "Runtime"
 // in the language the app shows.
 func AboutRuntime() string {
