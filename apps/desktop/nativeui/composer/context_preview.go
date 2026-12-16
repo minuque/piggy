@@ -310,7 +310,7 @@ func viewContextPreview(ts *theme.ThemeState, st *State, hub *session.Hub) {
 					return
 				}
 				ui.Split(st.ContextPreviewW, func() {
-					ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
+					ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(0, 8, 0, 0)).Children(func() {
 						viewPreviewList(ts, rows, chosen, preview, failed)
 					})
 				}, func() {
@@ -386,7 +386,7 @@ func viewPreviewList(ts *theme.ThemeState, rows func() []previewRow, chosen *ui.
 			s.Hover(s.Background(theme.HoverBg)),
 		)).
 		Key("context-preview-list").
-		Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0), s.Padding(8), s.Gap(ctxPreviewRowGap))
+		Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0), s.Padding(8, 0, 8, 8), s.Gap(ctxPreviewRowGap))
 }
 
 func viewPreviewDetail(ts *theme.ThemeState, it gateway.ContextPreviewItem, source bool) {
