@@ -38,6 +38,8 @@ func eventIconName(kind string) string {
 		return "circle-alert"
 	case "retry_recovered":
 		return "rotate-ccw"
+	case "command":
+		return "terminal"
 	case "aborted":
 		return "square"
 	default:

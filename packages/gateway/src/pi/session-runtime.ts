@@ -33,6 +33,7 @@ import { estimateContextUsage } from "./context-usage.js"
 import { firstUserMessageText, sessionListName } from "./session-label.js"
 import { activityTime } from "./session-scan.js"
 import { TranscriptProjection } from "./transcript.js"
+import { COMMAND_ENTRY } from "./item-convert.js"
 import { lightLiveProgress } from "./transcript-page.js"
 import { readTurnTimings } from "./turn-timing.js"
 import { ASK_DECLINED_TEXT, parseAskAnswers } from "./ask-answers.js"
@@ -312,6 +313,7 @@ export class PiHostSession implements SessionRuntime {
       try {
         const composed = composePrompt(input.text, staged)
 
+        if (this.extensionCommand(composed.text)) this.recordCommand(input.text)
         await this.session.prompt(
           composed.text,
           composed.images.length ? { images: composed.images } : undefined,
@@ -349,6 +351,12 @@ export class PiHostSession implements SessionRuntime {
     return name !== "" && this.session.extensionRunner.getCommand(name) !== undefined
   }
 
+  private recordCommand(text: string): void {
+    const command = text.trim()
+    if (!command) return
+    this.session.sessionManager.appendCustomEntry(COMMAND_ENTRY, { command })
+  }
+
   private async runExtensionCommand(
     input: PromptInput,
     behavior: "steer" | "followUp",
@@ -356,6 +364,7 @@ export class PiHostSession implements SessionRuntime {
     if (!this.extensionCommand(input.text)) return false
     await this.rejectIfAppended()
     this.rejectUnfinishedTurn()
+    this.recordCommand(input.text)
     await this.session.prompt(input.text, { streamingBehavior: behavior })
     return true
   }

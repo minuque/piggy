@@ -95,6 +95,18 @@ describe("TranscriptProjection", () => {
     expect(end.item).toHaveProperty("input", { cmd: "ls" })
   })
 
+  it("piggy.command 自定义条目转为会话内命令事件", () => {
+    const manager = SessionManager.inMemory("/tmp")
+    manager.appendCustomEntry("piggy.command", { command: " /auto-rename 新标题 " })
+    const items = new TranscriptProjection().transcript(manager.getBranch())
+    expect(items).toEqual([
+      expect.objectContaining({
+        role: "system",
+        event: { kind: "command", command: "/auto-rename 新标题" },
+      }),
+    ])
+  })
+
   it("历史条目保留 markdown / 表 / 公式 / Tool Call", () => {
     const manager = SessionManager.inMemory("/tmp")
     manager.appendMessage({ role: "user", content: "看表", timestamp: 1000 })

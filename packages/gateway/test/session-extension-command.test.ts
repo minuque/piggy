@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises"
+import { mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { ModelRuntime } from "@earendil-works/pi-coding-agent"
@@ -80,6 +80,18 @@ function request(command: Command): Promise<Response> {
   })
 }
 
+async function sessionEntries(sessionId: string) {
+  const sessionDir = join(root, "sessions")
+  const names = (await readdir(sessionDir, { recursive: true })).filter((name) =>
+    String(name).includes(sessionId),
+  )
+  const raw = await readFile(join(sessionDir, String(names[0])), "utf8")
+  return raw
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => JSON.parse(line) as Record<string, unknown>)
+}
+
 it("扩展命令在空闲与运行中都可立即执行并更新会话名", async () => {
   const created = await request({
     command: "create_session",
@@ -93,6 +105,26 @@ it("扩展命令在空闲与运行中都可立即执行并更新会话名", asyn
   const idle = await request({ command: "prompt", sessionId, message: "/set-name 空闲标题" })
   expect(idle.ok && "session" in idle.result ? idle.result.session.name : undefined).toBe(
     "空闲标题",
+  )
+  expect(idle.ok && "session" in idle.result ? idle.result.session.notices : undefined).toEqual([
+    expect.objectContaining({
+      role: "system",
+      event: {
+        kind: "extension_notice",
+        level: "info",
+        message: "已重命名会话 · 空闲标题",
+      },
+    }),
+  ])
+  const entries = await sessionEntries(sessionId)
+  expect(entries).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        type: "custom",
+        customType: "piggy.command",
+        data: { command: "/set-name 空闲标题" },
+      }),
+    ]),
   )
 
   let called = () => {}
@@ -119,6 +151,16 @@ it("扩展命令在空闲与运行中都可立即执行并更新会话名", asyn
   expect(queued.ok && "session" in queued.result ? queued.result.session.queue : undefined).toEqual(
     [],
   )
+  const streamed = await sessionEntries(sessionId)
+  expect(streamed).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        type: "custom",
+        customType: "piggy.command",
+        data: { command: "/set-name 流式标题" },
+      }),
+    ]),
+  )
 
   const steered = await request({
     command: "steer",
@@ -127,6 +169,15 @@ it("扩展命令在空闲与运行中都可立即执行并更新会话名", asyn
   })
   expect(steered.ok && "session" in steered.result ? steered.result.session.name : undefined).toBe(
     "引导标题",
+  )
+  expect(await sessionEntries(sessionId)).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        type: "custom",
+        customType: "piggy.command",
+        data: { command: "/set-name 引导标题" },
+      }),
+    ]),
   )
 
   await request({ command: "abort", sessionId })

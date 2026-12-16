@@ -1225,3 +1225,18 @@ func TestExtensionCommandClearsEchoAndUpdatesSessionName(t *testing.T) {
 	t.Fatalf("command echo/session name not settled: echoes=%d items=%+v sessions=%+v",
 		len(hub.PeekBucket("sess-cmd").PendingEchoes), hub.TranscriptItems, hub.Sessions)
 }
+
+func TestBuildTimelineRowsCommandEvent(t *testing.T) {
+	rows := BuildTimelineRows([]gateway.TranscriptItem{{
+		ID:        "c1",
+		Role:      "system",
+		Timestamp: 1000,
+		Event:     &gateway.SystemEvent{Kind: "command", Command: "/auto-rename 新标题"},
+	}}, nil, nil, nil, false, false, false)
+	if len(rows) != 1 {
+		t.Fatalf("expected 1 command row, got %+v", rows)
+	}
+	if rows[0].Role != "event" || rows[0].EventKind != "command" || rows[0].EventTitle != "/auto-rename 新标题" {
+		t.Fatalf("unexpected command row: %+v", rows[0])
+	}
+}

@@ -190,6 +190,16 @@ func buildSystemTimelineRow(it gateway.TranscriptItem) (TimelineRow, bool) {
 		row.EventBody = msg
 		return row, true
 
+	case "command":
+		cmd := strings.TrimSpace(ev.Command)
+		if cmd == "" {
+			return TimelineRow{}, false
+		}
+		row.Role = "event"
+		row.EventKind = "command"
+		row.EventTitle = cmd
+		return row, true
+
 	case "extension_message":
 		body := strings.TrimSpace(JoinTextParts(ev.Content))
 		imgs := collectImages(ev.Content)

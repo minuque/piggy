@@ -242,7 +242,18 @@ export function toExtensionMessage(
   }
 }
 
+export const COMMAND_ENTRY = "piggy.command"
+
+function commandEvent(entry: SessionEntry): SystemEvent | undefined {
+  if (entry.type !== "custom" || entry.customType !== COMMAND_ENTRY) return undefined
+  const command = (entry.data as { command?: unknown } | undefined)?.command
+
+  if (typeof command !== "string" || !command.trim()) return undefined
+  return { kind: "command", command: command.trim() }
+}
+
 function systemEvent(entry: SessionEntry): SystemEvent | undefined {
+  if (entry.type === "custom") return commandEvent(entry)
   switch (entry.type) {
     case "compaction":
       return { kind: "compaction", tokensBefore: entry.tokensBefore, summary: entry.summary }

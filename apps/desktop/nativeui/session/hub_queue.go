@@ -383,6 +383,9 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 					if h.ActiveSessionID == realID {
 						h.RefreshContextUsage(realID)
 					}
+					if strings.HasPrefix(msg, "/") {
+						h.LoadSessionHistory(realID, true)
+					}
 				})
 			}
 		}()
@@ -433,6 +436,9 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 				h.ApplySessionSnapshot(*snap)
 				if h.ActiveSessionID == sessionID {
 					h.RefreshContextUsage(sessionID)
+				}
+				if strings.HasPrefix(msg, "/") {
+					h.LoadSessionHistory(sessionID, true)
 				}
 			})
 		}

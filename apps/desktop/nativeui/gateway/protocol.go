@@ -107,6 +107,7 @@ type SystemEvent struct {
 	ErrorMessage  string          `json:"errorMessage,omitempty"`
 	Level         string          `json:"level,omitempty"`
 	Message       string          `json:"message,omitempty"`
+	Command       string          `json:"command,omitempty"`
 }
 
 type TaskInfo struct {
