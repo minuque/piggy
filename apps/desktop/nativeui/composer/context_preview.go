@@ -17,8 +17,9 @@ import (
 )
 
 const (
-	ctxPreviewRowH  = float32(34)
-	ctxPreviewListW = 320
+	ctxPreviewRowH   = float32(34)
+	ctxPreviewRowGap = 3
+	ctxPreviewListW  = 320
 )
 
 const (
@@ -309,7 +310,7 @@ func viewContextPreview(ts *theme.ThemeState, st *State, hub *session.Hub) {
 					return
 				}
 				ui.Split(st.ContextPreviewW, func() {
-					ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(6, 0)).Children(func() {
+					ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 						viewPreviewList(ts, rows, chosen, preview, failed)
 					})
 				}, func() {
@@ -381,12 +382,11 @@ func viewPreviewList(ts *theme.ThemeState, rows func() []previewRow, chosen *ui.
 			s.Align(s.Center),
 			s.Gap(10),
 			s.Padding(0, 12),
-			s.Margin(0, 6),
 			s.Radius(8),
 			s.Hover(s.Background(theme.HoverBg)),
 		)).
 		Key("context-preview-list").
-		Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0))
+		Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0), s.Padding(8), s.Gap(ctxPreviewRowGap))
 }
 
 func viewPreviewDetail(ts *theme.ThemeState, it gateway.ContextPreviewItem, source bool) {
@@ -408,7 +408,7 @@ func viewPreviewDetail(ts *theme.ThemeState, it gateway.ContextPreviewItem, sour
 			case source:
 				ui.Text(it.Content).Selectable().Style(s.Width(s.Fill), s.Font(ts.MonoFont), s.FontSize(func() float32 { return ts.CodeSize.Get() }), s.LineHeight(1.5))
 			default:
-				markdown.View(previewMarkdown(it), &markdown.Options{WrapCode: true}).Style(s.Width(s.Fill))
+				markdown.View(previewMarkdown(it), &markdown.Options{WrapCode: true, Theme: ts.MarkdownTheme(ui.Current().Theme())}).Style(s.Width(s.Fill))
 			}
 			if it.Omitted > 0 {
 				ui.Text(locales.ContextPreviewOmitted(it.Omitted)).Style(s.FontSize(size(12.5)), s.TextColor(s.Palette.TextMuted))

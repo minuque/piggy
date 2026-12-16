@@ -444,20 +444,7 @@ func syncMarkdownTheme(c *ui.Context, ts *theme.ThemeState, st *State) {
 		st.mdCodeSize == codeSize {
 		return
 	}
-	mt := markdown.DefaultTheme(t)
-	mt.Font = bodyFont
-	mt.FontSize = bodySize
-	mt.LineHeight = lineHeight
-	if codeFont != "" {
-		mt.CodeFont = codeFont
-	} else {
-		mt.CodeFont = "monospace"
-	}
-	if bodySize > 0 {
-		ratio := codeSize / bodySize
-		mt.CodeSize = ratio
-		mt.InlineCodeSize = ratio
-	}
+	mt := ts.MarkdownTheme(t)
 	typographyChanged := st.mdThemeReady && (st.mdDark != t.Dark ||
 		st.mdUIFont != bodyFont ||
 		st.mdUISize != bodySize ||
