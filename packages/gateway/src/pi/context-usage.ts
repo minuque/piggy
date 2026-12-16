@@ -887,7 +887,7 @@ export function estimateContextUsage(
   return {
     used,
     window,
-    reserveTokens: Math.max(0, Math.round(compaction.reserveTokens)),
+    reserveTokens: compaction.enabled ? Math.max(0, Math.round(compaction.reserveTokens)) : 0,
     autoCompact: compaction.enabled,
     ...(compacted ? { lastCompaction: compacted } : {}),
     ...(response ? { lastResponse: response } : {}),

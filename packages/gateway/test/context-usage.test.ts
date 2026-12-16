@@ -201,7 +201,7 @@ describe("estimateContextUsage", () => {
     expect(usage.lastCompaction).toBeUndefined()
   })
 
-  it("预留与自动压缩开关取当前模型生效的压缩设置", () => {
+  it("自动压缩关闭时不预留，预留与开关取当前模型生效的压缩设置", () => {
     const seen: unknown[] = []
     const usage = estimateContextUsage(
       source({
@@ -215,7 +215,7 @@ describe("estimateContextUsage", () => {
     )
 
     expect(seen[0]).toMatchObject({ provider: "p", id: "m" })
-    expect(usage.reserveTokens).toBe(65536)
+    expect(usage.reserveTokens).toBe(0)
     expect(usage.autoCompact).toBe(false)
   })
 
