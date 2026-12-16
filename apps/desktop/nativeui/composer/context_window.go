@@ -218,14 +218,14 @@ func viewContextLegend(ts *theme.ThemeState, st *State, usage func() *gateway.Co
 		}
 		return "↑" + formatTokens(n)
 	}
-	trend := func(icon string, color s.Color, value func() int) {
+	trend := func(icon string, fg, bg s.Color, tip func() string) {
 		ui.Row().Style(
 			s.Position(s.Absolute), s.Right(s.Percent(100)), s.Top(0), s.Bottom(0),
-			s.Padding(0, 5, 0, 4), s.Gap(1), s.Align(s.Center), s.Background(theme.SurfaceCard),
+			s.Padding(0, 5, 0, 4), s.Align(s.Center), s.Background(theme.SurfaceCard),
 		).Children(func() {
-			theme.StaticIcon(icon, 9, color)
-			ui.Text(func() string { return formatTokens(value()) }).
-				Style(s.FontSize(11), s.FontWeight(600), s.TextColor(color), s.MaxLines(1))
+			ui.Box().Tooltip(tip).Style(s.Padding(2), s.Radius(4), s.Background(bg)).Children(func() {
+				theme.StaticIcon(icon, 10, fg)
+			})
 		})
 	}
 	content := func(color s.Color, label string, tokens func() int, delta func() int) {
@@ -239,10 +239,14 @@ func viewContextLegend(ts *theme.ThemeState, st *State, usage func() *gateway.Co
 				return
 			}
 			ui.Show(func() bool { return delta() > 0 }, func() {
-				trend("arrow-up", s.Palette.Success, delta)
+				trend("arrow-up", s.Palette.Success, theme.SuccessSubtle, func() string {
+					return locales.ContextDeltaUp(formatTokens(delta()))
+				})
 			})
 			ui.Show(func() bool { return delta() < 0 }, func() {
-				trend("arrow-down", theme.DangerSolid, func() int { return -delta() })
+				trend("arrow-down", theme.DangerSolid, theme.DangerSubtle, func() string {
+					return locales.ContextDeltaDown(formatTokens(-delta()))
+				})
 			})
 		})
 	}

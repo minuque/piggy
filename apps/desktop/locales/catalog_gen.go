@@ -12681,3 +12681,27 @@ func ContextReasonSystem() string {
 func (msgs Messages) ContextReasonSystem() string {
 	return Catalog.Format(msgs.locale, "contextReasonSystem", nil)
 }
+
+// ContextDeltaUp says "{tokens} more than the last request"
+// in the language the app shows.
+func ContextDeltaUp(tokens string) string {
+	return i18n.Say(func(l string) string { return In(l).ContextDeltaUp(tokens) })
+}
+
+// ContextDeltaUp says "{tokens} more than the last request"
+// in the language of msgs.
+func (msgs Messages) ContextDeltaUp(tokens string) string {
+	return Catalog.Format(msgs.locale, "contextDeltaUp", map[string]any{"tokens": tokens})
+}
+
+// ContextDeltaDown says "{tokens} fewer than the last request"
+// in the language the app shows.
+func ContextDeltaDown(tokens string) string {
+	return i18n.Say(func(l string) string { return In(l).ContextDeltaDown(tokens) })
+}
+
+// ContextDeltaDown says "{tokens} fewer than the last request"
+// in the language of msgs.
+func (msgs Messages) ContextDeltaDown(tokens string) string {
+	return Catalog.Format(msgs.locale, "contextDeltaDown", map[string]any{"tokens": tokens})
+}

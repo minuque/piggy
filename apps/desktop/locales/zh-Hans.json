@@ -1070,5 +1070,7 @@
   "contextPreviewSince": "上一次请求之后：{reasons}",
   "contextReasonCompaction": "压缩",
   "contextReasonEdit": "消息被编辑",
-  "contextReasonSystem": "系统提示词变化"
+  "contextReasonSystem": "系统提示词变化",
+  "contextDeltaUp": "比上一次请求多 {tokens}",
+  "contextDeltaDown": "比上一次请求少 {tokens}"
 }
