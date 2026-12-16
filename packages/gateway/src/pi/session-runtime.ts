@@ -335,6 +335,7 @@ export class PiHostSession implements SessionRuntime {
       this.rejectUnfinishedTurn()
 
       try {
+        if (this.extensionCommand(text)) this.recordCommand(text)
         await this.session.prompt(text, images.length ? { images } : undefined)
         await this.session.waitForIdle()
       } finally {
