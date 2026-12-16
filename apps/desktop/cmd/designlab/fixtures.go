@@ -768,12 +768,20 @@ func contextFreedSession() *labSession {
 	}
 }
 
-func labContextPreview(key string) string {
-	switch key {
-	case "tools":
-		return "## 定义：read\n\n```json\n{\n  \"name\": \"read\",\n  \"description\": \"Read a file from disk\"\n}\n```"
-	case "summary":
-		return "## 压缩\n\n### Goal\n\n- 让上下文用量各分类之和与模型上报的 used 一致。"
+func labContextPreview() *gateway.ContextUsagePreview {
+	return &gateway.ContextUsagePreview{
+		Requests: []gateway.ContextPreviewRequest{{Tokens: 31000, Measured: true}, {Tokens: 4200, Measured: true}, {Tokens: 900, Measured: false}},
+		Items: []gateway.ContextPreviewItem{
+			{Bucket: "systemPrompt", Kind: "section", Label: "preamble", Tokens: 6200, Content: "You are a coding assistant running inside pi."},
+			{Bucket: "memory", Kind: "file", Label: "AGENTS.md", Tokens: 1800, Content: strings.Repeat("示例内容。", 40)},
+			{Bucket: "skills", Kind: "skill", Label: "grill-me", Tokens: 2400, Content: "<skill>\n  <name>grill-me</name>\n</skill>"},
+			{Bucket: "tools", Kind: "tool", Label: "read", Tokens: 9100, Content: "{\n  \"name\": \"read\",\n  \"description\": \"Read a file from disk\"\n}"},
+			{Bucket: "mcpTools", Kind: "onDemand", Label: "mcp__docs", Content: "- mcp__docs__search"},
+			{Bucket: "conversation", Kind: "user", Tokens: 3200, Request: 0, Content: "修复上下文预览"},
+			{Bucket: "conversation", Kind: "thinking", Tokens: 800, Request: 1, Content: "先看预览接口。"},
+			{Bucket: "conversation", Kind: "toolCall", Label: "read", Tokens: 120, Request: 1, Content: "{\n  \"path\": \"context-usage.ts\"\n}"},
+			{Bucket: "toolResults", Kind: "toolResult", Label: "read", Tokens: 3280, Request: 1, Content: strings.Repeat("const x = 1\n", 200), Omitted: 1200},
+			{Bucket: "summary", Kind: "summary", Label: "compaction", Tokens: 900, Request: 2, Content: "### Goal\n\n- 让上下文用量各分类之和与模型上报的 used 一致。"},
+		},
 	}
-	return "## " + key + "\n\n" + strings.Repeat("示例内容。", 40)
 }

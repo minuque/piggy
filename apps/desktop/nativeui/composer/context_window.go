@@ -2,12 +2,10 @@ package composer
 
 import (
 	"fmt"
-	"strings"
 
 	"github.com/egoist/mygo/plugins/loading"
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-	"github.com/egoist/mygo/ui/markdown"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
@@ -397,60 +395,4 @@ func viewContextFooter(ts *theme.ThemeState, st *State, hub *session.Hub, usage 
 func openContextPreview(st *State, key string) {
 	st.ContextOpen.Set(false)
 	st.ContextPreview.Set(key)
-}
-
-func viewContextPreview(ts *theme.ThemeState, st *State, hub *session.Hub) {
-	ui.DialogFor(st.ContextPreview, func(key string, panel ui.Element) {
-		group, _ := contextGroupByKey(st.ContextUsageSig.Peek(), key)
-		content := ui.NewSignal(locales.ContextPreviewLoading())
-		chunks := make([]string, len(group.parts))
-		pending := len(group.parts)
-		for i, part := range group.parts {
-			idx, label := i, part.label
-			hub.LoadContextPreview(part.key, func(p *gateway.ContextUsagePreview, err error) {
-				switch {
-				case err != nil:
-					chunks[idx] = locales.ContextPreviewFailed(err.Error())
-				case p != nil:
-					chunks[idx] = p.Content
-				}
-				if len(group.parts) > 1 {
-					chunks[idx] = "## " + label + "\n\n" + chunks[idx]
-				}
-				if pending--; pending == 0 {
-					content.Set(strings.Join(chunks, "\n\n"))
-				}
-			})
-		}
-		panel.Style(
-			s.Width(1200),
-			s.Height(800),
-			s.MaxWidth(s.Percent(94)),
-			s.MaxHeight(s.Percent(90)),
-			s.Padding(0),
-			s.Gap(0),
-			s.Radius(14),
-			s.Background(theme.SidebarBg),
-			s.BorderWidth(1),
-			s.BorderColor(s.Palette.Border),
-			s.Shadow(s.BoxShadow{X: 0, Y: 20, Blur: 48, Color: s.RGBA(0, 0, 0, 0.32)}),
-			s.Overflow(s.Clip),
-		).Label(group.label)
-		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
-			ui.Row().Style(s.Width(s.Fill), s.Padding(12, 14, 12, 28), s.Gap(10), s.Align(s.Center)).Children(func() {
-				ui.Box().Style(s.Width(10), s.Height(10), s.Radius(3), s.NoShrink(true), s.Background(group.color))
-				ui.Text(group.label).Style(s.FontSize(func() float32 { return ts.FontPx(16) }), s.FontWeight(600), s.MaxLines(1))
-				ui.Spacer()
-				theme.CloseButton(locales.CommonClose()).Key("context-preview-close").OnClick(func() {
-					st.ContextPreview.Set("")
-				})
-			})
-			ui.Divider()
-			ui.ScrollView().Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0)).Children(func() {
-				ui.Box().Style(s.Width(s.Fill), s.Padding(16, 28, 24, 28)).Children(func() {
-					markdown.View(content.Get, &markdown.Options{})
-				})
-			})
-		})
-	})
 }

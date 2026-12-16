@@ -4,34 +4,15 @@ import {
   getSystemMessageText,
 } from "@earendil-works/pi-ai"
 import type {
+  ContextBucket,
   ContextCompactionView,
+  ContextItemKind,
+  ContextPreviewItem,
   ContextResponseView,
-  ContextPreviewKey,
   ContextUsageEstimate,
   ContextUsagePreview,
   ContextUsageTokens,
 } from "@piggy/protocol"
-
-export const CONTEXT_PREVIEW_KEYS = [
-  "systemPrompt",
-  "memory",
-  "skills",
-  "tools",
-  "mcpTools",
-  "toolResults",
-  "summary",
-  "conversation",
-] as const satisfies readonly ContextPreviewKey[]
-const PREVIEW_META: Record<ContextPreviewKey, { title: string; empty: string }> = {
-  systemPrompt: { title: "系统提示词", empty: "无系统提示词。" },
-  memory: { title: "记忆", empty: "当前上下文没有记忆文件。" },
-  skills: { title: "技能", empty: "当前上下文没有技能。" },
-  tools: { title: "工具定义", empty: "没有启用的工具定义。" },
-  mcpTools: { title: "MCP 工具", empty: "没有注册的 MCP 工具。" },
-  toolResults: { title: "工具结果", empty: "当前上下文没有工具结果。" },
-  summary: { title: "摘要", empty: "当前上下文没有压缩摘要。" },
-  conversation: { title: "消息", empty: "没有消息。" },
-}
 
 interface ContextUsageSource {
   systemPrompt: string
@@ -66,15 +47,21 @@ type Projection = {
 
 type Transcript = Parameters<typeof getCurrentTools>[0]
 type ToolDeclaration = { name: string; description: string; parameters: unknown }
+type Segments = Omit<ContextUsageEstimate["segments"], "idle">
 
-export function isContextPreviewKey(value: string | null): value is ContextPreviewKey {
-  return CONTEXT_PREVIEW_KEYS.includes(value as ContextPreviewKey)
+type Item = {
+  bucket: ContextBucket
+  kind: ContextItemKind
+  label?: string | undefined
+  weight: number
+  content: () => string
 }
 
 const WIDE_CHARS = /[\u1100-\u11ff\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uffef]/g
 const WIDE_CHAR_TOKENS = 0.6
 const IMAGE_TOKENS = 1200
 const IMAGE_PLACEHOLDER = "(image omitted: model does not support images)"
+const ITEM_MAX_CHARS = 20_000
 
 function estimateText(value: unknown): number {
   if (!value) return 0
@@ -83,11 +70,17 @@ function estimateText(value: unknown): number {
   return Math.ceil((text.length - wide) / 4 + wide * WIDE_CHAR_TOKENS)
 }
 
+type Block = { type?: string; text?: string; mimeType?: string }
+
+function contentBlocks(content: unknown): Block[] {
+  if (Array.isArray(content)) return content as Block[]
+  return typeof content === "string" && content ? [{ type: "text", text: content }] : []
+}
+
 function estimateContent(content: unknown, images: boolean): number {
-  if (!Array.isArray(content)) return estimateText(content)
   let tokens = 0
 
-  for (const block of content as Array<{ type?: string; text?: string }>) {
+  for (const block of contentBlocks(content)) {
     if (block.type !== "image") tokens += estimateText(block.text)
     else tokens += images ? IMAGE_TOKENS : estimateText(IMAGE_PLACEHOLDER)
   }
@@ -95,51 +88,101 @@ function estimateContent(content: unknown, images: boolean): number {
   return tokens
 }
 
-function previewValue(value: unknown): string {
-  if (typeof value === "string") return value
-
-  if (value == null) return ""
-  return `\`\`\`json\n${JSON.stringify(value, null, 2)}\n\`\`\``
+function contentText(content: unknown, images: boolean): string {
+  return contentBlocks(content)
+    .map((block) =>
+      block.type !== "image"
+        ? (block.text ?? "")
+        : images
+          ? `[image ${block.mimeType ?? ""}]`.replace(" ]", "]")
+          : IMAGE_PLACEHOLDER,
+    )
+    .join("\n")
 }
 
-const PREVIEW_MAX_CHARS = 120_000
+function json(value: unknown): string {
+  return JSON.stringify(value, null, 2) ?? ""
+}
 
-function finishPreview(key: ContextPreviewKey, chunks: string[]): ContextUsagePreview {
-  let total = 0
-  const kept: string[] = []
-
-  for (const chunk of chunks) {
-    if (total >= PREVIEW_MAX_CHARS) break
-    kept.push(chunk)
-    total += chunk.length + 2
-  }
-
-  let content = kept.join("\n\n") || PREVIEW_META[key].empty
-
-  if (chunks.length > kept.length || content.length > PREVIEW_MAX_CHARS) {
-    content = `${content.slice(0, PREVIEW_MAX_CHARS)}\n\n…（后续已截断）`
-  }
-
-  return {
-    key,
-    title: PREVIEW_META[key].title,
-    content,
-  }
+function textItem(
+  bucket: ContextBucket,
+  kind: ContextItemKind,
+  label: string | undefined,
+  text: string,
+): Item {
+  return { bucket, kind, label, weight: estimateText(text), content: () => text }
 }
 
 const MEMORY_BLOCK = /<project_context>\n[\s\S]*?\n<\/project_context>/g
+const MEMORY_FILE = /<project_instructions path="([^"]*)">\n[\s\S]*?\n<\/project_instructions>/g
 const SKILLS_BLOCK = /<skills>\n[\s\S]*?\n<\/skills>/g
+const SKILL_ENTRY = /<skill>[\s\S]*?<\/skill>/g
 
-function splitPrompt(prompt: string): { rest: string; memory: string[]; skills: string[] } {
-  return {
-    rest: prompt
+function splitBlock(
+  block: string,
+  entry: RegExp,
+  bucket: ContextBucket,
+  kind: ContextItemKind,
+  wrapper: string,
+  labelOf: (match: RegExpMatchArray) => string | undefined,
+): Item[] {
+  const items = [...block.matchAll(entry)].map((match) =>
+    textItem(bucket, kind, labelOf(match), match[0]),
+  )
+  const rest = block
+    .replace(entry, "")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim()
+  return rest ? [textItem(bucket, "section", wrapper, rest), ...items] : items
+}
+
+function promptItems(parts: Array<{ name: string; text: string }>): Item[] {
+  const items: Item[] = []
+
+  for (const { name, text } of parts) {
+    for (const block of text.match(MEMORY_BLOCK) ?? []) {
+      items.push(
+        ...splitBlock(block, MEMORY_FILE, "memory", "file", "project_context", (m) => m[1]),
+      )
+    }
+
+    for (const block of text.match(SKILLS_BLOCK) ?? []) {
+      items.push(
+        ...splitBlock(
+          block,
+          SKILL_ENTRY,
+          "skills",
+          "skill",
+          "skills",
+          (m) => /<name>([^<]*)<\/name>/.exec(m[0])?.[1],
+        ),
+      )
+    }
+
+    const rest = text
       .replace(MEMORY_BLOCK, "")
       .replace(SKILLS_BLOCK, "")
       .replace(/\n{3,}/g, "\n\n")
-      .trim(),
-    memory: prompt.match(MEMORY_BLOCK) ?? [],
-    skills: prompt.match(SKILLS_BLOCK) ?? [],
+      .trim()
+
+    if (rest) items.push(textItem("systemPrompt", "section", name, rest))
   }
+
+  return items
+}
+
+function promptParts(
+  source: ContextUsageSource,
+  transcript: Transcript,
+): Array<{ name: string; text: string }> {
+  const system = getCurrentSystemMessage(transcript)
+
+  if (!system) return [{ name: "prompt", text: source.systemPrompt }]
+  const parts = Object.entries(system.sections ?? {}).flatMap(([name, text]) =>
+    typeof text === "string" ? [{ name, text }] : [],
+  )
+  const base = getSystemMessageText({ ...system, sections: {} })
+  return base ? [{ name: "prompt", text: base }, ...parts] : parts
 }
 
 const MCP_TOOL_PREFIX = "mcp__"
@@ -161,57 +204,53 @@ function declaredTools(source: ContextUsageSource, messages: Transcript): ToolDe
   return source.getAllTools().filter((tool) => active.has(tool.name))
 }
 
-function collectTools(
-  declared: ToolDeclaration[],
-  preview: boolean,
-  mcp: boolean,
-): { tokens: number; chunks: string[] } {
-  let tokens = 0
-  const chunks: string[] = []
-
-  for (const tool of declared) {
-    if (isMcpToolName(tool.name) !== mcp) continue
-
+function toolItems(declared: ToolDeclaration[]): Item[] {
+  return declared.map((tool) => {
     const definition = {
       name: tool.name,
       description: tool.description,
       parameters: tool.parameters,
     }
-
-    tokens += estimateText(definition)
-
-    if (preview) chunks.push(`## 定义：${tool.name}\n\n${previewValue(definition)}`)
-  }
-
-  return { tokens, chunks }
+    return {
+      bucket: isMcpToolName(tool.name) ? "mcpTools" : "tools",
+      kind: "tool",
+      label: tool.name,
+      weight: estimateText(definition),
+      content: () => json(definition),
+    }
+  })
 }
 
-function collectOnDemandMcp(
+function onDemandMcp(
   source: ContextUsageSource,
   declared: ToolDeclaration[],
-  preview: boolean,
-): { count: number; chunks: string[] } {
+): { count: number; items: Item[] } {
   const active = new Set(declared.map((tool) => tool.name))
-  const groups = new Map<string, { description?: string | undefined; lines: string[] }>()
+  const groups = new Map<string, { description?: string | undefined; names: string[] }>()
   let count = 0
 
   for (const tool of source.getAllTools()) {
     if (!isMcpToolName(tool.name) || tool.exposure === "hidden") continue
     count += 1
 
-    if (!preview || active.has(tool.name)) continue
-
+    if (active.has(tool.name)) continue
     const key = tool.namespace?.name ?? tool.name
-    const group = groups.get(key) ?? { description: tool.namespace?.description, lines: [] }
-    group.lines.push(`- \`${tool.name}\``)
+    const group = groups.get(key) ?? { description: tool.namespace?.description, names: [] }
+    group.names.push(tool.name)
     groups.set(key, group)
   }
 
-  const chunks = [...groups].map(
-    ([name, group]) =>
-      `## 按需加载：${name}\n\n${group.description ? `${group.description}\n\n` : ""}${group.lines.join("\n")}`,
-  )
-  return { count, chunks }
+  const items = [...groups].map(([name, group]): Item => ({
+    bucket: "mcpTools",
+    kind: "onDemand",
+    label: name,
+    weight: 0,
+    content: () =>
+      [group.description, group.names.map((tool) => `- ${tool}`).join("\n")]
+        .filter(Boolean)
+        .join("\n\n"),
+  }))
+  return { count, items }
 }
 
 type ContextMessage = {
@@ -237,141 +276,114 @@ type ContextMessage = {
   }
 }
 
-type Bucket = keyof Segments
-type Weights = Partial<Record<Bucket, number>>
-
-function weightTotal(group: Weights[]): number {
-  return group.reduce(
-    (sum, w) => sum + Object.values(w).reduce((a, tokens) => a + (tokens ?? 0), 0),
-    0,
-  )
+type AssistantBlock = {
+  type?: string
+  id?: string
+  name?: unknown
+  arguments?: unknown
+  text?: string
+  thinking?: string
 }
 
-function addWeight(weights: Weights, key: Bucket, tokens: number) {
-  if (tokens > 0) weights[key] = (weights[key] ?? 0) + tokens
-}
-
-function walkMessages(
-  messages: unknown[],
-  preview: ContextPreviewKey | undefined,
-  model: ModelRef | undefined,
-): {
-  weights: Weights[]
-  toolChunks: string[]
-  summaryChunks: string[]
-  contextChunks: string[]
-  mcpChunks: string[]
-} {
-  const weights: Weights[] = []
-  const toolChunks: string[] = []
-  const summaryChunks: string[] = []
-  const contextChunks: string[] = []
-  const mcpChunks: string[] = []
-  const wantTools = preview === "toolResults"
-  const wantSummary = preview === "summary"
-  const wantContext = preview === "conversation"
-  const wantMcp = preview === "mcpTools"
+function messageItems(messages: unknown[], model: ModelRef | undefined): Item[][] {
   const mcpCallIds = mcpScriptCallIds(messages)
   const images = model?.input?.includes("image") ?? true
 
-  for (const raw of messages) {
+  return messages.map((raw): Item[] => {
     const message = raw as ContextMessage
-    const w: Weights = {}
-    weights.push(w)
 
-    if (message.role === "system") continue
-
-    if (message.role === "assistant" && Array.isArray(message.content)) {
-      const keepsThinking =
-        !model || (message.provider === model.provider && message.model === model.id)
-
-      for (const block of message.content as Array<{
-        type?: string
-        id?: string
-        name?: unknown
-        arguments?: unknown
-        text?: string
-        thinking?: string
-      }>) {
-        if (
-          block.type === "toolCall" &&
-          (isMcpToolName(block.name) || (block.id !== undefined && mcpCallIds.has(block.id)))
-        ) {
-          addWeight(w, "mcpTools", estimateText(block.name) + estimateText(block.arguments))
-
-          if (wantMcp) {
-            mcpChunks.push(`## 调用：${String(block.name)}\n\n${previewValue(block.arguments)}`)
+    switch (message.role) {
+      case "system":
+        return []
+      case "assistant": {
+        if (!Array.isArray(message.content)) return []
+        const keepsThinking =
+          !model || (message.provider === model.provider && message.model === model.id)
+        return (message.content as AssistantBlock[]).flatMap((block): Item[] => {
+          if (block.type === "toolCall") {
+            const mcp =
+              isMcpToolName(block.name) || (block.id !== undefined && mcpCallIds.has(block.id))
+            return [
+              {
+                bucket: mcp ? "mcpTools" : "conversation",
+                kind: "toolCall",
+                label: String(block.name),
+                weight: estimateText(block.name) + estimateText(block.arguments),
+                content: () => json(block.arguments),
+              },
+            ]
           }
-        } else if (block.type === "toolCall") {
-          addWeight(w, "conversation", estimateText(block.name) + estimateText(block.arguments))
 
-          if (wantContext) {
-            contextChunks.push(
-              `## 助手工具调用：${String(block.name)}\n\n${previewValue(block.arguments)}`,
-            )
+          if (block.type === "text" && block.text) {
+            return [textItem("conversation", "assistant", undefined, block.text)]
           }
-        } else if (block.type === "text") {
-          addWeight(w, "conversation", estimateText(block.text))
 
-          if (wantContext && block.text) contextChunks.push(`## 助手\n\n${block.text}`)
-        } else if (block.type === "thinking" && keepsThinking) {
-          addWeight(w, "conversation", estimateText(block.thinking))
-
-          if (wantContext && block.thinking) {
-            contextChunks.push(`## 助手思考\n\n${block.thinking}`)
+          if (block.type === "thinking" && block.thinking && keepsThinking) {
+            return [textItem("conversation", "thinking", undefined, block.thinking)]
           }
-        }
-      }
-    } else if (
-      message.role === "toolResult" &&
-      ((message.toolCallId && mcpCallIds.has(message.toolCallId)) ||
-        isMcpToolName(message.toolName))
-    ) {
-      addWeight(w, "mcpTools", estimateContent(message.content, images))
 
-      if (wantMcp) {
-        mcpChunks.push(`## 结果：${message.toolName}\n\n${previewValue(message.content)}`)
+          return []
+        })
       }
-    } else if (message.role === "toolResult") {
-      addWeight(w, "toolResults", estimateContent(message.content, images))
-
-      if (wantTools) {
-        toolChunks.push(`## 结果：${message.toolName}\n\n${previewValue(message.content)}`)
+      case "toolResult": {
+        const mcp =
+          isMcpToolName(message.toolName) ||
+          (message.toolCallId !== undefined && mcpCallIds.has(message.toolCallId))
+        return [
+          {
+            bucket: mcp ? "mcpTools" : "toolResults",
+            kind: "toolResult",
+            label: message.toolName,
+            weight: estimateContent(message.content, images),
+            content: () => contentText(message.content, images),
+          },
+        ]
       }
-    } else if (message.role === "bashExecution") {
-      if (message.excludeFromContext) continue
-      addWeight(w, "toolResults", estimateText(message.command) + estimateText(message.output))
-
-      if (wantTools) {
-        toolChunks.push(
-          `## 命令\n\n${previewValue(message.command)}\n\n输出：\n\n${previewValue(message.output)}`,
-        )
+      case "bashExecution": {
+        if (message.excludeFromContext) return []
+        const command = String(message.command ?? "")
+        const output = String(message.output ?? "")
+        return [
+          {
+            bucket: "toolResults",
+            kind: "command",
+            label: command,
+            weight: estimateText(command) + estimateText(output),
+            content: () => `$ ${command}\n\n${output}`,
+          },
+        ]
       }
-    } else if (message.role === "branchSummary" || message.role === "compactionSummary") {
-      addWeight(w, "summary", estimateText(message.summary))
-
-      if (wantSummary) {
-        const title = message.role === "compactionSummary" ? "压缩" : "分支摘要"
-        summaryChunks.push(`## ${title}\n\n${previewValue(message.summary)}`)
-      }
-    } else if (message.role === "custom") {
-      addWeight(w, "conversation", estimateContent(message.content, images))
-
-      if (wantContext) {
-        contextChunks.push(`## 自定义：${message.customType}\n\n${previewValue(message.content)}`)
-      }
-    } else {
-      addWeight(w, "conversation", estimateContent(message.content, images))
-
-      if (wantContext) {
-        contextChunks.push(
-          `## ${message.role === "user" ? "用户" : message.role}\n\n${previewValue(message.content)}`,
-        )
-      }
+      case "compactionSummary":
+      case "branchSummary":
+        return [
+          textItem(
+            "summary",
+            "summary",
+            message.role === "compactionSummary" ? "compaction" : "branch",
+            String(message.summary ?? ""),
+          ),
+        ]
+      case "user":
+        return [
+          {
+            bucket: "conversation",
+            kind: "user",
+            weight: estimateContent(message.content, images),
+            content: () => contentText(message.content, images),
+          },
+        ]
+      default:
+        return [
+          {
+            bucket: "conversation",
+            kind: "custom",
+            label: message.role === "custom" ? message.customType : message.role,
+            weight: estimateContent(message.content, images),
+            content: () => contentText(message.content, images),
+          },
+        ]
     }
-  }
-
-  return { weights, toolChunks, summaryChunks, contextChunks, mcpChunks }
+  })
 }
 
 type Anchor = { index: number; prompt: number; output: number }
@@ -413,7 +425,86 @@ function usageAnchors(projection: Projection, branch: unknown[]): Anchor[] {
   return found.slice(start)
 }
 
-function allocate(fixed: Weights, weights: Weights[], anchors: Anchor[], used: number): Segments {
+type Group = { items: Item[]; target?: number | undefined }
+
+function weightOf(items: Item[]): number {
+  return items.reduce((sum, item) => sum + item.weight, 0)
+}
+
+function requestGroups(
+  fixed: Item[],
+  byMessage: Item[][],
+  anchors: Anchor[],
+  used: number,
+): Group[] {
+  const first = anchors[0]
+  const last = anchors.at(-1)
+
+  if (!first || !last) return [{ items: [...fixed, ...byMessage.flat()] }]
+  const groups: Group[] = [
+    { items: [...fixed, ...byMessage.slice(0, first.index).flat()], target: first.prompt },
+  ]
+
+  for (let i = 1; i < anchors.length; i++) {
+    const from = anchors[i - 1]!
+    const to = anchors[i]!
+    const delta = to.prompt - from.prompt
+    groups.push({
+      items: byMessage.slice(from.index, to.index).flat(),
+      target: delta > 0 ? delta : undefined,
+    })
+  }
+
+  groups.push({ items: byMessage[last.index] ?? [], target: last.output })
+  groups.push({
+    items: byMessage.slice(last.index + 1).flat(),
+    target: Math.max(0, used - last.prompt - last.output) || undefined,
+  })
+  return groups
+}
+
+type Allocated = Item & { tokens: number; request: number; exact: boolean }
+
+function allocate(groups: Group[]): {
+  items: Allocated[]
+  requests: ContextUsagePreview["requests"]
+} {
+  const items: Allocated[] = []
+  const requests: ContextUsagePreview["requests"] = []
+
+  groups.forEach(({ items: group, target }, request) => {
+    const raw = weightOf(group)
+    const measured = target !== undefined
+    const scale = measured && raw > 0 ? target / raw : 1
+    const weighted = group.filter((item) => item.weight > 0).length
+    requests.push({ tokens: Math.round(measured ? target : raw), measured })
+
+    for (const item of group) {
+      items.push({
+        ...item,
+        tokens: item.weight * scale,
+        request,
+        exact: measured && weighted === 1 && item.weight > 0,
+      })
+    }
+
+    if (measured && raw === 0 && target > 0) {
+      items.push({
+        bucket: "conversation",
+        kind: "unattributed",
+        weight: 0,
+        content: () => "",
+        tokens: target,
+        request,
+        exact: true,
+      })
+    }
+  })
+
+  return { items, requests }
+}
+
+function segmentsOf(items: Allocated[]): Segments {
   const out: Segments = {
     systemPrompt: 0,
     memory: 0,
@@ -424,41 +515,32 @@ function allocate(fixed: Weights, weights: Weights[], anchors: Anchor[], used: n
     summary: 0,
     conversation: 0,
   }
-  const put = (group: Weights[], target?: number) => {
-    const raw = weightTotal(group)
 
-    if (raw === 0) {
-      out.conversation += target ?? 0
-      return
-    }
-    const scale = target === undefined ? 1 : target / raw
-
-    for (const w of group) {
-      for (const [key, tokens] of Object.entries(w) as Array<[Bucket, number]>) {
-        out[key] += tokens * scale
-      }
-    }
-  }
-  const first = anchors[0]
-  const last = anchors.at(-1)
-
-  if (!first || !last) {
-    put([fixed, ...weights])
-    return out
-  }
-
-  put([fixed, ...weights.slice(0, first.index)], first.prompt)
-
-  for (let i = 1; i < anchors.length; i++) {
-    const from = anchors[i - 1]!
-    const to = anchors[i]!
-    const delta = to.prompt - from.prompt
-    put(weights.slice(from.index, to.index), delta > 0 ? delta : undefined)
-  }
-
-  put([weights[last.index] ?? {}], last.output)
-  put(weights.slice(last.index + 1), Math.max(0, used - last.prompt - last.output) || undefined)
+  for (const item of items) out[item.bucket] += item.tokens
   return out
+}
+
+function previewOf(
+  items: Allocated[],
+  requests: ContextUsagePreview["requests"],
+  scale: number,
+): ContextUsagePreview {
+  return {
+    requests,
+    items: items.map((item): ContextPreviewItem => {
+      const text = item.content()
+      return {
+        bucket: item.bucket,
+        kind: item.kind,
+        ...(item.label ? { label: item.label } : {}),
+        tokens: Math.round(item.tokens * scale),
+        ...(item.exact ? { exact: true as const } : {}),
+        request: item.request,
+        content: text.length > ITEM_MAX_CHARS ? text.slice(0, ITEM_MAX_CHARS) : text,
+        ...(text.length > ITEM_MAX_CHARS ? { omitted: text.length - ITEM_MAX_CHARS } : {}),
+      }
+    }),
+  }
 }
 
 function mcpScriptCallIds(messages: unknown[]): Set<string> {
@@ -477,8 +559,6 @@ function mcpScriptCallIds(messages: unknown[]): Set<string> {
 
   return ids
 }
-
-type Segments = Omit<ContextUsageEstimate["segments"], "idle">
 
 function calibrate(raw: Segments, used: number): Segments {
   const keys = Object.keys(raw) as Array<keyof Segments>
@@ -595,69 +675,46 @@ export function resolveUsedTokens(
 
 export function estimateContextUsage(
   source: ContextUsageSource,
-  previewKey?: ContextPreviewKey,
+  preview?: boolean,
   firstTokenMs?: (timestamp: number) => number | undefined,
 ): ContextUsageEstimate {
   const projection = source.sessionManager.buildSessionProjection()
   const messages = projection.messages
   const transcript = messages as Transcript
-  const system = getCurrentSystemMessage(transcript)
-  const prompt = splitPrompt(system ? getSystemMessageText(system) : source.systemPrompt)
   const declared = declaredTools(source, transcript)
-  const tools = collectTools(declared, previewKey === "tools", false)
-  const mcpTools = collectTools(declared, previewKey === "mcpTools", true)
-  const onDemandMcp = collectOnDemandMcp(source, declared, previewKey === "mcpTools")
-  const walked = walkMessages(messages, previewKey, source.model)
+  const mcp = onDemandMcp(source, declared)
+  const fixed = [
+    ...promptItems(promptParts(source, transcript)),
+    ...toolItems(declared),
+    ...mcp.items,
+  ]
+  const byMessage = messageItems(messages, source.model)
   const branch = source.sessionManager.getBranch()
-  const fixed: Weights = {
-    systemPrompt: estimateText(prompt.rest),
-    memory: prompt.memory.reduce((sum, chunk) => sum + estimateText(chunk), 0),
-    skills: prompt.skills.reduce((sum, chunk) => sum + estimateText(chunk), 0),
-    tools: tools.tokens,
-    mcpTools: mcpTools.tokens,
-  }
-  const known = weightTotal([fixed, ...walked.weights])
+  const known = weightOf([...fixed, ...byMessage.flat()])
   const reported = source.getContextUsage()
   const window = Math.max(0, reported?.contextWindow ?? source.model?.contextWindow ?? 0)
   const used = resolveUsedTokens(reported, known, window)
-  const raw = allocate(fixed, walked.weights, usageAnchors(projection, branch), used)
+  const allocated = allocate(
+    requestGroups(fixed, byMessage, usageAnchors(projection, branch), used),
+  )
+  const raw = segmentsOf(allocated.items)
+  const total = Object.values(raw).reduce((sum, value) => sum + value, 0)
   const compaction = source.settingsManager.getCompactionSettings(source.model)
   const compacted = lastCompaction(branch)
   const response = lastResponse(branch, firstTokenMs)
   const tokens = sessionTokens(source)
-  const estimate: ContextUsageEstimate = {
+  return {
     used,
     window,
     reserveTokens: Math.max(0, Math.round(compaction.reserveTokens)),
     autoCompact: compaction.enabled,
     ...(compacted ? { lastCompaction: compacted } : {}),
     ...(response ? { lastResponse: response } : {}),
-    mcpToolCount: onDemandMcp.count,
+    mcpToolCount: mcp.count,
     ...(tokens ? { tokens } : {}),
     segments: { ...calibrate(raw, used), idle: Math.max(0, window - used) },
+    ...(preview
+      ? { preview: previewOf(allocated.items, allocated.requests, total > 0 ? used / total : 1) }
+      : {}),
   }
-
-  if (!previewKey) return estimate
-
-  const preview =
-    previewKey === "systemPrompt"
-      ? finishPreview("systemPrompt", prompt.rest ? [prompt.rest] : [])
-      : previewKey === "memory"
-        ? finishPreview("memory", prompt.memory)
-        : previewKey === "skills"
-          ? finishPreview("skills", prompt.skills)
-          : previewKey === "tools"
-            ? finishPreview("tools", tools.chunks)
-            : previewKey === "mcpTools"
-              ? finishPreview("mcpTools", [
-                  ...mcpTools.chunks,
-                  ...walked.mcpChunks,
-                  ...onDemandMcp.chunks,
-                ])
-              : previewKey === "toolResults"
-                ? finishPreview("toolResults", walked.toolChunks)
-                : previewKey === "summary"
-                  ? finishPreview("summary", walked.summaryChunks)
-                  : finishPreview("conversation", walked.contextChunks)
-  return { ...estimate, preview }
 }

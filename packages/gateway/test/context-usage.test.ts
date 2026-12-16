@@ -1,6 +1,20 @@
 import { formatSkillsForPrompt, type Skill } from "@earendil-works/pi-coding-agent"
 import { describe, expect, it } from "vitest"
+import type { ContextBucket, ContextUsageEstimate } from "@piggy/protocol"
 import { estimateContextUsage } from "../src/pi/context-usage.js"
+
+function previewText(usage: ContextUsageEstimate, bucket: ContextBucket) {
+  return (usage.preview?.items ?? [])
+    .filter((item) => item.bucket === bucket)
+    .map((item) => item.content)
+    .join("\n\n")
+}
+
+function previewLabels(usage: ContextUsageEstimate, bucket: ContextBucket) {
+  return (usage.preview?.items ?? [])
+    .filter((item) => item.bucket === bucket)
+    .map((item) => `${item.kind}:${item.label ?? ""}`)
+}
 
 function source(overrides: Record<string, unknown> = {}) {
   return {
@@ -67,11 +81,15 @@ describe("estimateContextUsage", () => {
         ].join("\n\n"),
         getContextUsage: () => undefined,
       }),
-      "systemPrompt",
+      true,
     )
 
-    expect(usage.preview?.content).toBe("You are a coding assistant.\n\n<cwd>/repo</cwd>")
+    expect(previewText(usage, "systemPrompt")).toBe(
+      "You are a coding assistant.\n\n<cwd>/repo</cwd>",
+    )
     expect(usage.segments.memory).toBeGreaterThan(20)
+    expect(previewLabels(usage, "memory")).toEqual(["section:project_context", "file:AGENTS.md"])
+    expect(previewLabels(usage, "skills")).toEqual(["section:skills", "skill:grill-me"])
     expect(usage.segments.skills).toBeGreaterThan(0)
     expect(usage.segments.systemPrompt).toBeGreaterThan(0)
   })
@@ -115,13 +133,13 @@ describe("estimateContextUsage", () => {
           ],
         },
       }),
-      "summary",
+      true,
     )
 
     expect(usage.segments.summary).toBe(100)
     expect(usage.segments.conversation).toBe(10)
     expect(usage.lastCompaction).toEqual({ tokensBefore: 9000 })
-    expect(usage.preview?.content).toContain("## 压缩")
+    expect(previewLabels(usage, "summary")).toEqual(["summary:compaction"])
   })
 
   it("最近响应取当前分支最后一条有用量的 assistant，首字按 timestamp 查询", () => {
@@ -252,18 +270,20 @@ describe("estimateContextUsage", () => {
         getContextUsage: () => undefined,
         getActiveToolNames: () => ["read", "mcp__docs__search"],
       }),
-      "mcpTools",
+      true,
     )
 
     expect(builtinOnly.segments.mcpTools).toBe(0)
     expect(usage.segments.tools).toBe(builtinOnly.segments.tools)
     expect(usage.segments.mcpTools).toBeGreaterThan(0)
     expect(usage.mcpToolCount).toBe(2)
-    expect(usage.preview?.content).toContain("## 定义：mcp__docs__search")
-    expect(usage.preview?.content).toContain("## 按需加载：mcp__docs")
-    expect(usage.preview?.content).toContain("- `mcp__docs__fetch`")
-    expect(usage.preview?.content).not.toContain("Fetch a doc")
-    expect(usage.preview?.content).not.toContain("mcp__docs__secret")
+    expect(previewLabels(usage, "mcpTools")).toEqual([
+      "tool:mcp__docs__search",
+      "onDemand:mcp__docs",
+    ])
+    expect(previewText(usage, "mcpTools")).toContain("- mcp__docs__fetch")
+    expect(previewText(usage, "mcpTools")).not.toContain("Fetch a doc")
+    expect(previewText(usage, "mcpTools")).not.toContain("mcp__docs__secret")
   })
 
   it("codemode 脚本实际调过 MCP 工具，这次调用与结果算进 MCP；只提到 mcp__ 没调的仍归消息与工具结果", () => {
@@ -292,15 +312,15 @@ describe("estimateContextUsage", () => {
           getBranch: () => [],
         },
       }),
-      "mcpTools",
+      true,
     )
 
     expect(usage.segments.mcpTools).toBeGreaterThan(100)
     expect(usage.segments.toolResults).toBeGreaterThan(0)
     expect(usage.segments.toolResults).toBeLessThan(usage.segments.mcpTools)
-    expect(usage.preview?.content).toContain("## 调用：codemode")
-    expect(usage.preview?.content).toContain("r".repeat(400))
-    expect(usage.preview?.content).not.toContain("ALL_TOOLS")
+    expect(previewLabels(usage, "mcpTools")).toEqual(["toolCall:codemode", "toolResult:codemode"])
+    expect(previewText(usage, "mcpTools")).toContain("r".repeat(400))
+    expect(previewText(usage, "mcpTools")).not.toContain("ALL_TOOLS")
   })
 
   it("系统提示词与工具取会话里的系统消息，按替换后的当前版本计一次，不算进消息", () => {
@@ -335,10 +355,10 @@ describe("estimateContextUsage", () => {
           getBranch: () => [],
         },
       }),
-      "systemPrompt",
+      true,
     )
 
-    expect(usage.preview?.content).toBe("q".repeat(40))
+    expect(previewText(usage, "systemPrompt")).toBe("q".repeat(40))
     expect(usage.segments.systemPrompt).toBe(10)
     expect(usage.segments.memory).toBeGreaterThan(100)
     expect(usage.segments.conversation).toBe(10)
@@ -364,11 +384,11 @@ describe("estimateContextUsage", () => {
           getBranch: () => [],
         },
       }),
-      "toolResults",
+      true,
     )
 
     expect(usage.segments.toolResults).toBe(0)
-    expect(usage.preview?.content).not.toContain("o".repeat(400))
+    expect(previewText(usage, "toolResults")).not.toContain("o".repeat(400))
   })
 
   it("总占用远小于估算时按最大余数分配，分类之和仍等于总占用且不出现负数", () => {
@@ -445,6 +465,22 @@ describe("estimateContextUsage", () => {
       expect(idle).toBe(8380)
     })
 
+    it("预览逐条给出模型读到的原文与分摊后的 token 数，独占一段的条目标为实测", () => {
+      const usage = estimateContextUsage(
+        source({
+          getContextUsage: () => ({ tokens: 1620, contextWindow: 10000, percent: 16.2 }),
+          sessionManager: { buildSessionProjection: () => ({ messages }), getBranch: () => [] },
+        }),
+        true,
+      )
+      const items = usage.preview?.items ?? []
+      const result = items.find((item) => item.kind === "toolResult")
+
+      expect(result).toMatchObject({ content: "r", tokens: 600, exact: true, label: "read" })
+      expect(usage.preview?.requests.map((r) => r.measured)).toEqual([true, true, true, false])
+      expect(items.reduce((sum, item) => sum + item.tokens, 0)).toBeCloseTo(1620, -1)
+    })
+
     it("压缩或上下文编辑之后，之前的用量不再作为锚点", () => {
       expect(run([{ type: "compaction", id: "c" }]).segments.toolResults).not.toBe(600)
     })
@@ -497,11 +533,11 @@ describe("estimateContextUsage", () => {
           getBranch: () => [],
         },
       }),
-      "conversation",
+      true,
     )
 
     expect(usage.segments.conversation).toBe(1)
-    expect(usage.preview?.content).not.toContain("t".repeat(400))
+    expect(previewText(usage, "conversation")).not.toContain("t".repeat(400))
   })
 
   it("中日韩文字按单字估算，不按四个字符一个 token", () => {
@@ -520,5 +556,24 @@ describe("estimateContextUsage", () => {
     )
 
     expect(usage.segments.conversation).toBe(60)
+  })
+
+  it("单条内容过长时截去尾部并给出省略的字符数", () => {
+    const usage = estimateContextUsage(
+      source({
+        getContextUsage: () => undefined,
+        sessionManager: {
+          buildSessionProjection: () => ({
+            messages: [{ role: "user", content: "m".repeat(20_500) }],
+          }),
+          getBranch: () => [],
+        },
+      }),
+      true,
+    )
+    const item = usage.preview?.items.find((entry) => entry.kind === "user")
+
+    expect(item?.content).toHaveLength(20_000)
+    expect(item?.omitted).toBe(500)
   })
 })

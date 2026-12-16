@@ -162,7 +162,10 @@ export { KNOWN_MODEL_APIS } from "./provider.js"
 export type {
   ContextCompactionView,
   ContextResponseView,
-  ContextPreviewKey,
+  ContextBucket,
+  ContextItemKind,
+  ContextPreviewItem,
+  ContextPreviewRequest,
   ContextUsageEstimate,
   ContextUsagePreview,
   ContextUsageTokens,

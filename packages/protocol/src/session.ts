@@ -34,7 +34,7 @@ export type SessionTranscriptPage =
   | ({ items: TranscriptItem[] } & TranscriptPageMeta)
   | ({ append: TranscriptItem[] } & TranscriptPageMeta)
 
-export type ContextPreviewKey =
+export type ContextBucket =
   | "systemPrompt"
   | "memory"
   | "skills"
@@ -44,10 +44,44 @@ export type ContextPreviewKey =
   | "summary"
   | "conversation"
 
-export interface ContextUsagePreview {
-  key: ContextPreviewKey
-  title: string
+export type ContextItemKind =
+  | "section"
+  | "file"
+  | "skill"
+  | "tool"
+  | "onDemand"
+  | "user"
+  | "assistant"
+  | "thinking"
+  | "toolCall"
+  | "toolResult"
+  | "command"
+  | "summary"
+  | "custom"
+  | "unattributed"
+
+/** 预览里的一条上下文内容；content 是模型读到的原文，超长时截去尾部 omitted 个字符 */
+export interface ContextPreviewItem {
+  bucket: ContextBucket
+  kind: ContextItemKind
+  label?: string
+  tokens: number
+  /** 所在请求段只有这一条，token 数即实测增量 */
+  exact?: true
+  request: number
   content: string
+  omitted?: number
+}
+
+/** 相邻两次响应之间的一段；measured 表示合计取自实际用量 */
+export interface ContextPreviewRequest {
+  tokens: number
+  measured: boolean
+}
+
+export interface ContextUsagePreview {
+  items: ContextPreviewItem[]
+  requests: ContextPreviewRequest[]
 }
 
 export interface ContextUsageTokens {

@@ -12297,3 +12297,291 @@ func ContextPreviewFailed(error string) string {
 func (msgs Messages) ContextPreviewFailed(error string) string {
 	return Catalog.Format(msgs.locale, "contextPreviewFailed", map[string]any{"error": error})
 }
+
+// ContextPreviewInOrder says "In order"
+// in the language the app shows.
+func ContextPreviewInOrder() string {
+	return i18n.Say(func(l string) string { return In(l).ContextPreviewInOrder() })
+}
+
+// ContextPreviewInOrder says "In order"
+// in the language of msgs.
+func (msgs Messages) ContextPreviewInOrder() string {
+	return Catalog.Format(msgs.locale, "contextPreviewInOrder", nil)
+}
+
+// ContextPreviewBySize says "By size"
+// in the language the app shows.
+func ContextPreviewBySize() string {
+	return i18n.Say(func(l string) string { return In(l).ContextPreviewBySize() })
+}
+
+// ContextPreviewBySize says "By size"
+// in the language of msgs.
+func (msgs Messages) ContextPreviewBySize() string {
+	return Catalog.Format(msgs.locale, "contextPreviewBySize", nil)
+}
+
+// ContextPreviewView says "Sort"
+// in the language the app shows.
+func ContextPreviewView() string {
+	return i18n.Say(func(l string) string { return In(l).ContextPreviewView() })
+}
+
+// ContextPreviewView says "Sort"
+// in the language of msgs.
+func (msgs Messages) ContextPreviewView() string {
+	return Catalog.Format(msgs.locale, "contextPreviewView", nil)
+}
+
+// ContextPreviewItems says "{count, plural, one {# item} other {# items}}"
+// in the language the app shows.
+func ContextPreviewItems(count int) string {
+	return i18n.Say(func(l string) string { return In(l).ContextPreviewItems(count) })
+}
+
+// ContextPreviewItems says "{count, plural, one {# item} other {# items}}"
+// in the language of msgs.
+func (msgs Messages) ContextPreviewItems(count int) string {
+	return Catalog.Format(msgs.locale, "contextPreviewItems", map[string]any{"count": count})
+}
+
+// ContextPreviewEmpty says "Nothing of this kind is in the context"
+// in the language the app shows.
+func ContextPreviewEmpty() string {
+	return i18n.Say(func(l string) string { return In(l).ContextPreviewEmpty() })
+}
+
+// ContextPreviewEmpty says "Nothing of this kind is in the context"
+// in the language of msgs.
+func (msgs Messages) ContextPreviewEmpty() string {
+	return Catalog.Format(msgs.locale, "contextPreviewEmpty", nil)
+}
+
+// ContextPreviewMeasured says "{tokens} · measured from request #{request}"
+// in the language the app shows.
+func ContextPreviewMeasured(tokens string, request string) string {
+	return i18n.Say(func(l string) string { return In(l).ContextPreviewMeasured(tokens, request) })
+}
+
+// ContextPreviewMeasured says "{tokens} · measured from request #{request}"
+// in the language of msgs.
+func (msgs Messages) ContextPreviewMeasured(tokens string, request string) string {
+	return Catalog.Format(msgs.locale, "contextPreviewMeasured", map[string]any{"tokens": tokens, "request": request})
+}
+
+// ContextPreviewShare says "≈{tokens} · estimated share of {total} measured in request #{request}"
+// in the language the app shows.
+func ContextPreviewShare(tokens string, total string, request string) string {
+	return i18n.Say(func(l string) string { return In(l).ContextPreviewShare(tokens, total, request) })
+}
+
+// ContextPreviewShare says "≈{tokens} · estimated share of {total} measured in request #{request}"
+// in the language of msgs.
+func (msgs Messages) ContextPreviewShare(tokens string, total string, request string) string {
+	return Catalog.Format(msgs.locale, "contextPreviewShare", map[string]any{"tokens": tokens, "total": total, "request": request})
+}
+
+// ContextPreviewEstimated says "≈{tokens} · estimated"
+// in the language the app shows.
+func ContextPreviewEstimated(tokens string) string {
+	return i18n.Say(func(l string) string { return In(l).ContextPreviewEstimated(tokens) })
+}
+
+// ContextPreviewEstimated says "≈{tokens} · estimated"
+// in the language of msgs.
+func (msgs Messages) ContextPreviewEstimated(tokens string) string {
+	return Catalog.Format(msgs.locale, "contextPreviewEstimated", map[string]any{"tokens": tokens})
+}
+
+// ContextPreviewOnDemand says "Not in the context until the model loads it"
+// in the language the app shows.
+func ContextPreviewOnDemand() string {
+	return i18n.Say(func(l string) string { return In(l).ContextPreviewOnDemand() })
+}
+
+// ContextPreviewOnDemand says "Not in the context until the model loads it"
+// in the language of msgs.
+func (msgs Messages) ContextPreviewOnDemand() string {
+	return Catalog.Format(msgs.locale, "contextPreviewOnDemand", nil)
+}
+
+// ContextPreviewOmitted says "{count, plural, one {# more character not shown} other {# more characters not shown}}"
+// in the language the app shows.
+func ContextPreviewOmitted(count int) string {
+	return i18n.Say(func(l string) string { return In(l).ContextPreviewOmitted(count) })
+}
+
+// ContextPreviewOmitted says "{count, plural, one {# more character not shown} other {# more characters not shown}}"
+// in the language of msgs.
+func (msgs Messages) ContextPreviewOmitted(count int) string {
+	return Catalog.Format(msgs.locale, "contextPreviewOmitted", map[string]any{"count": count})
+}
+
+// ContextKindSection says "Section"
+// in the language the app shows.
+func ContextKindSection() string {
+	return i18n.Say(func(l string) string { return In(l).ContextKindSection() })
+}
+
+// ContextKindSection says "Section"
+// in the language of msgs.
+func (msgs Messages) ContextKindSection() string {
+	return Catalog.Format(msgs.locale, "contextKindSection", nil)
+}
+
+// ContextKindFile says "File"
+// in the language the app shows.
+func ContextKindFile() string {
+	return i18n.Say(func(l string) string { return In(l).ContextKindFile() })
+}
+
+// ContextKindFile says "File"
+// in the language of msgs.
+func (msgs Messages) ContextKindFile() string {
+	return Catalog.Format(msgs.locale, "contextKindFile", nil)
+}
+
+// ContextKindSkill says "Skill"
+// in the language the app shows.
+func ContextKindSkill() string {
+	return i18n.Say(func(l string) string { return In(l).ContextKindSkill() })
+}
+
+// ContextKindSkill says "Skill"
+// in the language of msgs.
+func (msgs Messages) ContextKindSkill() string {
+	return Catalog.Format(msgs.locale, "contextKindSkill", nil)
+}
+
+// ContextKindTool says "Tool definition"
+// in the language the app shows.
+func ContextKindTool() string {
+	return i18n.Say(func(l string) string { return In(l).ContextKindTool() })
+}
+
+// ContextKindTool says "Tool definition"
+// in the language of msgs.
+func (msgs Messages) ContextKindTool() string {
+	return Catalog.Format(msgs.locale, "contextKindTool", nil)
+}
+
+// ContextKindOnDemand says "Loads on demand"
+// in the language the app shows.
+func ContextKindOnDemand() string {
+	return i18n.Say(func(l string) string { return In(l).ContextKindOnDemand() })
+}
+
+// ContextKindOnDemand says "Loads on demand"
+// in the language of msgs.
+func (msgs Messages) ContextKindOnDemand() string {
+	return Catalog.Format(msgs.locale, "contextKindOnDemand", nil)
+}
+
+// ContextKindUser says "User"
+// in the language the app shows.
+func ContextKindUser() string {
+	return i18n.Say(func(l string) string { return In(l).ContextKindUser() })
+}
+
+// ContextKindUser says "User"
+// in the language of msgs.
+func (msgs Messages) ContextKindUser() string {
+	return Catalog.Format(msgs.locale, "contextKindUser", nil)
+}
+
+// ContextKindAssistant says "Assistant"
+// in the language the app shows.
+func ContextKindAssistant() string {
+	return i18n.Say(func(l string) string { return In(l).ContextKindAssistant() })
+}
+
+// ContextKindAssistant says "Assistant"
+// in the language of msgs.
+func (msgs Messages) ContextKindAssistant() string {
+	return Catalog.Format(msgs.locale, "contextKindAssistant", nil)
+}
+
+// ContextKindThinking says "Thinking"
+// in the language the app shows.
+func ContextKindThinking() string {
+	return i18n.Say(func(l string) string { return In(l).ContextKindThinking() })
+}
+
+// ContextKindThinking says "Thinking"
+// in the language of msgs.
+func (msgs Messages) ContextKindThinking() string {
+	return Catalog.Format(msgs.locale, "contextKindThinking", nil)
+}
+
+// ContextKindToolCall says "Tool call"
+// in the language the app shows.
+func ContextKindToolCall() string {
+	return i18n.Say(func(l string) string { return In(l).ContextKindToolCall() })
+}
+
+// ContextKindToolCall says "Tool call"
+// in the language of msgs.
+func (msgs Messages) ContextKindToolCall() string {
+	return Catalog.Format(msgs.locale, "contextKindToolCall", nil)
+}
+
+// ContextKindToolResult says "Tool result"
+// in the language the app shows.
+func ContextKindToolResult() string {
+	return i18n.Say(func(l string) string { return In(l).ContextKindToolResult() })
+}
+
+// ContextKindToolResult says "Tool result"
+// in the language of msgs.
+func (msgs Messages) ContextKindToolResult() string {
+	return Catalog.Format(msgs.locale, "contextKindToolResult", nil)
+}
+
+// ContextKindCommand says "Command"
+// in the language the app shows.
+func ContextKindCommand() string {
+	return i18n.Say(func(l string) string { return In(l).ContextKindCommand() })
+}
+
+// ContextKindCommand says "Command"
+// in the language of msgs.
+func (msgs Messages) ContextKindCommand() string {
+	return Catalog.Format(msgs.locale, "contextKindCommand", nil)
+}
+
+// ContextKindSummary says "Summary"
+// in the language the app shows.
+func ContextKindSummary() string {
+	return i18n.Say(func(l string) string { return In(l).ContextKindSummary() })
+}
+
+// ContextKindSummary says "Summary"
+// in the language of msgs.
+func (msgs Messages) ContextKindSummary() string {
+	return Catalog.Format(msgs.locale, "contextKindSummary", nil)
+}
+
+// ContextKindCustom says "Extension message"
+// in the language the app shows.
+func ContextKindCustom() string {
+	return i18n.Say(func(l string) string { return In(l).ContextKindCustom() })
+}
+
+// ContextKindCustom says "Extension message"
+// in the language of msgs.
+func (msgs Messages) ContextKindCustom() string {
+	return Catalog.Format(msgs.locale, "contextKindCustom", nil)
+}
+
+// ContextKindUnattributed says "Format overhead"
+// in the language the app shows.
+func ContextKindUnattributed() string {
+	return i18n.Say(func(l string) string { return In(l).ContextKindUnattributed() })
+}
+
+// ContextKindUnattributed says "Format overhead"
+// in the language of msgs.
+func (msgs Messages) ContextKindUnattributed() string {
+	return Catalog.Format(msgs.locale, "contextKindUnattributed", nil)
+}

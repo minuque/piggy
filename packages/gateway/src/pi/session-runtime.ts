@@ -1,6 +1,5 @@
 import type { AgentSession, AgentSessionEvent, EventBus } from "@earendil-works/pi-coding-agent"
 import type {
-  ContextPreviewKey,
   ExtensionUiResponse,
   ModelRef,
   RestoredDraft,
@@ -204,8 +203,8 @@ export class PiHostSession implements SessionRuntime {
     return this.tasks.some((task) => task.status === "running" || task.status === "queued")
   }
 
-  contextUsage(previewKey?: ContextPreviewKey) {
-    return estimateContextUsage(this.session, previewKey, (timestamp) =>
+  contextUsage(preview?: boolean) {
+    return estimateContextUsage(this.session, preview, (timestamp) =>
       this.firstTokens.get(timestamp),
     )
   }

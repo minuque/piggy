@@ -174,6 +174,18 @@ export async function runConversationScenario(binPath) {
         await app.waitForText("已回答")
         await app.waitForText(/^发送$/, 10_000)
 
+        await app.pressKey("context-ring")
+        await app.pressKey("context-group-messages")
+        await app.waitForKey("context-preview-list")
+        await app.waitForText(/^按顺序$/)
+        await app.waitForText(/第 \d+ 段实测|估算/)
+        await app.waitForText(/^工具调用$/)
+        await app.waitForText("请读取并修改 src/main.go")
+        await app.clickText(/^按大小$/)
+        await app.waitForText("请读取并修改 src/main.go")
+        await app.pressKey("context-preview-close")
+        await app.waitForNoKey("context-preview-list")
+
         await app.focusText("消息输入框")
         await app.type("留在主会话的草稿")
         await app.waitForText("留在主会话的草稿")

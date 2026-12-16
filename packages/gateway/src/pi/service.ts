@@ -12,7 +12,6 @@ import {
 import { defaultTaskLogRoot } from "@piggy/environment"
 import type {
   ComposerCommand,
-  ContextPreviewKey,
   ContextUsageEstimate,
   DefaultModelView,
   ModelChannels,
@@ -509,11 +508,8 @@ export class PiHostService implements SessionService {
     return await this.trackSession(session, openedUnfinished, options.takeover)
   }
 
-  contextUsage(
-    sessionId: string,
-    previewKey?: ContextPreviewKey,
-  ): ContextUsageEstimate | undefined {
-    return this.activeSessions.get(sessionId)?.contextUsage(previewKey)
+  contextUsage(sessionId: string, preview?: boolean): ContextUsageEstimate | undefined {
+    return this.activeSessions.get(sessionId)?.contextUsage(preview)
   }
 
   sessionTranscript(...args: Parameters<TranscriptReader["page"]>) {

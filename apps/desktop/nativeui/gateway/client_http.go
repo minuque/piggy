@@ -238,9 +238,9 @@ func (c *WSGatewayClient) ContextUsage(ctx context.Context, sessionID string) (*
 	return resp.Usage, nil
 }
 
-func (c *WSGatewayClient) ContextPreview(ctx context.Context, sessionID, key string) (*ContextUsagePreview, error) {
+func (c *WSGatewayClient) ContextPreview(ctx context.Context, sessionID string) (*ContextUsagePreview, error) {
 	var resp ContextUsageResponse
-	path := "/api/v1/platform/context-usage?sessionId=" + url.QueryEscape(sessionID) + "&preview=" + url.QueryEscape(key)
+	path := "/api/v1/platform/context-usage?sessionId=" + url.QueryEscape(sessionID) + "&preview=1"
 	if err := c.DoJSON(ctx, http.MethodGet, path, nil, &resp); err != nil {
 		return nil, err
 	}

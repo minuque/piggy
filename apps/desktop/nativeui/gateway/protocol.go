@@ -338,10 +338,25 @@ type ContextResponse struct {
 	TtftMs     *int `json:"ttftMs,omitempty"`
 }
 
-type ContextUsagePreview struct {
-	Key     string `json:"key"`
-	Title   string `json:"title"`
+type ContextPreviewItem struct {
+	Bucket  string `json:"bucket"`
+	Kind    string `json:"kind"`
+	Label   string `json:"label,omitempty"`
+	Tokens  int    `json:"tokens"`
+	Exact   bool   `json:"exact,omitempty"`
+	Request int    `json:"request"`
 	Content string `json:"content"`
+	Omitted int    `json:"omitted,omitempty"`
+}
+
+type ContextPreviewRequest struct {
+	Tokens   int  `json:"tokens"`
+	Measured bool `json:"measured"`
+}
+
+type ContextUsagePreview struct {
+	Items    []ContextPreviewItem    `json:"items"`
+	Requests []ContextPreviewRequest `json:"requests"`
 }
 
 type TurnTiming struct {

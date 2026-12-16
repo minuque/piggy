@@ -275,8 +275,8 @@ func (c *labClient) ContextUsage(_ context.Context, id string) (*gateway.Context
 	}), nil
 }
 
-func (c *labClient) ContextPreview(_ context.Context, _, key string) (*gateway.ContextUsagePreview, error) {
-	return &gateway.ContextUsagePreview{Key: key, Title: key, Content: labContextPreview(key)}, nil
+func (c *labClient) ContextPreview(_ context.Context, _ string) (*gateway.ContextUsagePreview, error) {
+	return labContextPreview(), nil
 }
 
 func (c *labClient) SearchFiles(_ context.Context, _, query string) ([]gateway.FileSearchEntry, error) {

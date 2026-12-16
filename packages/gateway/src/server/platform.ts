@@ -1,7 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http"
 import { localEnvironment } from "@piggy/environment"
 import { AttachmentError, type AttachmentErrorCode, sanitizeMimeType } from "../pi/attachments.js"
-import { isContextPreviewKey } from "../pi/context-usage.js"
 import { GatewayError, SessionNotFoundError } from "../pi/runtime-types.js"
 import type { PiHostService } from "../pi/service.js"
 import type { DirectoryPort } from "../system/directory.js"
@@ -82,13 +81,9 @@ const platformRoutes = {
 
     if (!sessionId) throw new HttpError(400, "INVALID_REQUEST")
 
-    if (previewParam && !isContextPreviewKey(previewParam))
-      throw new HttpError(400, "INVALID_REQUEST")
+    if (previewParam !== null && previewParam !== "1") throw new HttpError(400, "INVALID_REQUEST")
 
-    const usage = deps.hostService.contextUsage(
-      sessionId,
-      isContextPreviewKey(previewParam) ? previewParam : undefined,
-    )
+    const usage = deps.hostService.contextUsage(sessionId, previewParam === "1")
     return { usage: usage ?? null, preview: usage?.preview ?? null }
   },
 

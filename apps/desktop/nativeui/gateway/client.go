@@ -30,7 +30,7 @@ type GatewayClient interface {
 	Preferences(ctx context.Context) (*UserPreferences, bool, error)
 	PatchPreferences(ctx context.Context, patch map[string]any) (*UserPreferences, error)
 	ContextUsage(ctx context.Context, sessionID string) (*ContextUsageEstimate, error)
-	ContextPreview(ctx context.Context, sessionID, key string) (*ContextUsagePreview, error)
+	ContextPreview(ctx context.Context, sessionID string) (*ContextUsagePreview, error)
 	SearchFiles(ctx context.Context, cwd, query string) ([]FileSearchEntry, error)
 	WorkspaceCommands(ctx context.Context, cwd, sessionID string) (*WorkspaceCommandsResponse, error)
 	StageAttachment(ctx context.Context, batch, name, mimeType string, data []byte) (string, error)

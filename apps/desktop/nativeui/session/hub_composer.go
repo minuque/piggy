@@ -58,7 +58,7 @@ func (h *Hub) RefreshContextUsage(sessionID string) {
 	}()
 }
 
-func (h *Hub) LoadContextPreview(key string, done func(*gateway.ContextUsagePreview, error)) {
+func (h *Hub) LoadContextPreview(done func(*gateway.ContextUsagePreview, error)) {
 	if h.Client == nil || h.ActiveSessionID == "" {
 		return
 	}
@@ -66,7 +66,7 @@ func (h *Hub) LoadContextPreview(key string, done func(*gateway.ContextUsagePrev
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
-		preview, err := h.Client.ContextPreview(ctx, sessionID, key)
+		preview, err := h.Client.ContextPreview(ctx, sessionID)
 		h.RunUI(func() { done(preview, err) })
 	}()
 }
