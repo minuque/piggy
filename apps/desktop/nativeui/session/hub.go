@@ -65,6 +65,7 @@ type Hub struct {
 	Transcript      *TranscriptState
 	TranscriptItems []gateway.TranscriptItem
 	ContextUsage    *gateway.ContextUsageEstimate
+	contextFetch    map[string]bool
 	LoadingSession  bool
 	Attaching       bool
 
@@ -104,6 +105,7 @@ func NewHub(client gateway.GatewayClient, defaultCwd string, hooks HubHooks) *Hu
 		ExpandedThinking: make(map[string]bool),
 		ExtStatus:        make(map[string]string),
 		answeredExt:      make(map[string]string),
+		contextFetch:     make(map[string]bool),
 	}
 	if client != nil {
 		h.BindClientEvents()

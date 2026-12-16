@@ -39,20 +39,30 @@ func (h *Hub) RefreshContextUsage(sessionID string) {
 	if h.Client == nil || sessionID == "" {
 		return
 	}
+	if _, busy := h.contextFetch[sessionID]; busy {
+		h.contextFetch[sessionID] = true
+		return
+	}
+	h.contextFetch[sessionID] = false
+	client := h.Client
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 6*time.Second)
 		defer cancel()
-		usage, err := h.Client.ContextUsage(ctx, sessionID)
-		if err != nil {
-			return
-		}
+		usage, err := client.ContextUsage(ctx, sessionID)
 		h.RunUI(func() {
-			if b := h.PeekBucket(sessionID); b != nil {
-				b.ContextUsage = usage
+			again := h.contextFetch[sessionID]
+			delete(h.contextFetch, sessionID)
+			if err == nil {
+				if b := h.PeekBucket(sessionID); b != nil {
+					b.ContextUsage = usage
+				}
+				if h.ActiveSessionID == sessionID {
+					h.ContextUsage = usage
+					h.emitStateChanged()
+				}
 			}
-			if h.ActiveSessionID == sessionID {
-				h.ContextUsage = usage
-				h.emitStateChanged()
+			if again {
+				h.RefreshContextUsage(sessionID)
 			}
 		})
 	}()

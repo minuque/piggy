@@ -172,6 +172,7 @@ func (h *Hub) ApplySessionSnapshot(snap gateway.SessionSnapshot) {
 		return
 	}
 	wasRunning := b.LiveRunning
+	wasCompacting := b.Transcript != nil && b.Transcript.Snapshot.Phase == "compaction"
 	if b.Transcript == nil || b.Transcript.Snapshot.ID != snap.ID {
 		b.Transcript = NewTranscriptState(snap)
 		if len(b.History) > 0 {
@@ -238,6 +239,10 @@ func (h *Hub) ApplySessionSnapshot(snap gateway.SessionSnapshot) {
 	}
 	h.SyncCloseGuard()
 
+	if wasCompacting && snap.Phase != "compaction" && snap.ID == h.ActiveSessionID {
+		h.RefreshContextUsage(snap.ID)
+	}
+
 	if wasRunning && !b.LiveRunning {
 		if snap.ID != h.ActiveSessionID && b.Attached {
 			h.RetireBackgroundSession(snap.ID)
@@ -250,6 +255,9 @@ func (h *Hub) ApplySessionSnapshot(snap gateway.SessionSnapshot) {
 }
 
 func (h *Hub) ApplySessionProgress(sessionID string, progress gateway.TranscriptProgress) {
+	if progress.Type == "item_finished" && sessionID == h.ActiveSessionID {
+		h.RefreshContextUsage(sessionID)
+	}
 	b := h.PeekBucket(sessionID)
 	if b == nil {
 		if sessionID == h.ActiveSessionID && h.Transcript != nil {
