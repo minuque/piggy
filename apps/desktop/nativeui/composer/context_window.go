@@ -214,24 +214,36 @@ func viewContextLegend(ts *theme.ThemeState, st *State, usage func() *gateway.Co
 	}
 	signed := func(n int) string {
 		if n < 0 {
-			return "−" + formatTokens(-n)
+			return "↓" + formatTokens(-n)
 		}
-		return "+" + formatTokens(n)
+		return "↑" + formatTokens(n)
+	}
+	trend := func(icon string, color s.Color, value func() int) {
+		ui.Row().Style(
+			s.Position(s.Absolute), s.Right(s.Percent(100)), s.Top(0), s.Bottom(0),
+			s.Padding(0, 5, 0, 4), s.Gap(1), s.Align(s.Center), s.Background(theme.SurfaceCard),
+		).Children(func() {
+			theme.StaticIcon(icon, 9, color)
+			ui.Text(func() string { return formatTokens(value()) }).
+				Style(s.FontSize(11), s.FontWeight(600), s.TextColor(color), s.MaxLines(1))
+		})
 	}
 	content := func(color s.Color, label string, tokens func() int, delta func() int) {
 		ui.Box().Style(s.Width(8), s.Height(8), s.Radius(2), s.NoShrink(true), s.Background(color))
 		ui.Text(label).Style(s.Grow(1), s.MinWidth(0), s.FontSize(size), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
-		ui.Text(func() string { return formatTokens(tokens()) }).
-			Style(s.FontSize(size), s.FontWeight(500), s.MaxLines(1)).
-			ContentTransition(ui.ContentTransition{Numeric: true})
-		if delta == nil {
-			return
-		}
-		ui.Show(func() bool { return delta() > 0 }, func() {
-			theme.DiffChip(ts, func() string { return signed(delta()) }, s.Palette.Success, theme.SuccessSubtle)
-		})
-		ui.Show(func() bool { return delta() < 0 }, func() {
-			theme.DiffChip(ts, func() string { return signed(delta()) }, theme.DangerSolid, theme.DangerSubtle)
+		ui.Box().Style(s.NoShrink(true)).Children(func() {
+			ui.Text(func() string { return formatTokens(tokens()) }).
+				Style(s.FontSize(size), s.FontWeight(500), s.MaxLines(1)).
+				ContentTransition(ui.ContentTransition{Numeric: true})
+			if delta == nil {
+				return
+			}
+			ui.Show(func() bool { return delta() > 0 }, func() {
+				trend("arrow-up", s.Palette.Success, delta)
+			})
+			ui.Show(func() bool { return delta() < 0 }, func() {
+				trend("arrow-down", theme.DangerSolid, func() int { return -delta() })
+			})
 		})
 	}
 	cell := []s.Attr{s.Grow(1), s.Basis(0), s.MinWidth(0), s.Gap(6), s.Align(s.Center)}

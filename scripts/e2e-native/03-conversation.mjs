@@ -232,7 +232,7 @@ export async function runConversationScenario(binPath) {
         await app.clickText("压缩过的会话")
         await app.waitForText("保留下来的回答")
         await app.pressKey("context-ring")
-        await app.waitForText(/^消息 \S+ −\d/)
+        await app.waitForText(/^消息 \S+ ↓\d/)
         await app.waitForText(/^内置工具 \S+$/)
         await app.waitForText(/^已释放 [1-9]\d* tokens$/)
         await app.pressKey("context-group-messages")

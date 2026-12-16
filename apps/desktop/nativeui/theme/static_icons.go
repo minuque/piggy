@@ -77,6 +77,7 @@ var staticIconBodies = map[string]string{
 	"crosshair":               `<circle cx="12" cy="12" r="10"/><line x1="22" x2="18" y1="12" y2="12"/><line x1="6" x2="2" y1="12" y2="12"/><line x1="12" x2="12" y1="6" y2="2"/><line x1="12" x2="12" y1="22" y2="18"/>`,
 	"lock":                    `<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>`,
 	"arrow-up":                `<path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>`,
+	"arrow-down":              `<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>`,
 }
 
 var (
