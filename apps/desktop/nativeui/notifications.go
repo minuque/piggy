@@ -7,6 +7,7 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/board"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 	"github.com/minuque/piggy/apps/desktop/resources"
@@ -60,7 +61,9 @@ func (w *Workbench) closeToast(id string) {
 }
 
 func (w *Workbench) viewNotices() {
-	theme.NoticeStack(w.themeState, w.notices, locales.CommonClose, w.closeToast)
+	theme.NoticeStack(w.themeState, w.notices, locales.CommonClose, w.closeToast, func(register theme.NoticeRegister) {
+		board.ViewNotices(w.board, w.hub, register)
+	})
 }
 
 func (w *Workbench) handleHubNotice(kind, text string) {
