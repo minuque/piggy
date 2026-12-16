@@ -154,10 +154,8 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 		}, func() {
 			ui.DynamicOn(st.ModeSig.Get, func(mode string) {
 				ui.Box().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill)).Children(func() {
-					zones := ui.NewMemoFunc(func() map[string]uint8 { return dragZones(st.RowsSig.Get(), st.DragKey.Get()) }, nil)
 					list := ui.List(st.RowsSig, func(row RowItem) string { return row.Key() }, func(row RowItem, lr ui.ListRow) {
 						key := row.Key()
-						var zone uint8
 						el := lr.Element()
 						el.OnDragging(func(on bool) {
 							st.noteRowDrag(key, on)
@@ -169,12 +167,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 								if isDraggableSession(row) && act.DropSession != nil {
 									act.DropSession(row.Session, at)
 								}
-							}).
-							DrawOver(func(p *ui.Painter, r ui.Rect) { drawDropZone(p, r, zone) })
-						ui.Watch(func() uint8 { return zones.Get()[key] }, func(z, _ uint8) {
-							zone = z
-							el.Repaint()
-						})
+							})
 						switch row.Kind {
 						case "header":
 							viewGroupHeader(ts, st, hub, act, row)
@@ -469,9 +462,6 @@ func viewPinSlot(st *State, hub *session.Hub) {
 		style.Gap(6),
 		style.Justify(style.Center),
 		style.Align(style.Center),
-		style.BorderWidth(1.5),
-		style.BorderStyle(style.Dashed),
-		style.BorderColor(style.Palette.Accent.Alpha(0.7)),
 		style.Background(func() style.Color {
 			if over.Get() {
 				return theme.SelectedBg

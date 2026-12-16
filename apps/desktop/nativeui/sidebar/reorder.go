@@ -4,8 +4,6 @@ import (
 	"slices"
 	"time"
 
-	"github.com/egoist/mygo/style"
-	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 )
 
@@ -14,12 +12,6 @@ type rowDrop struct {
 	before string
 	after  string
 }
-
-const (
-	zoneTop uint8 = 1 << iota
-	zoneBottom
-	zoneIn
-)
 
 func isDraggableSession(r RowItem) bool {
 	return r.Kind == "session" && r.Indent == 0 && !r.Draft
@@ -204,45 +196,6 @@ func (s *State) dropOnPinSlot(hub *session.Hub) {
 	}
 }
 
-func dragZones(rows []RowItem, dragKey string) map[string]uint8 {
-	from := slices.IndexFunc(rows, func(r RowItem) bool { return r.Key() == dragKey })
-	if from < 0 || !isDraggableSession(rows[from]) {
-		return nil
-	}
-	zones := make(map[string]uint8)
-	mark := func(a, b int) {
-		for i := a; i < b; i++ {
-			z := zoneIn
-			if i == a {
-				z |= zoneTop
-			}
-			if i == b-1 {
-				z |= zoneBottom
-			}
-			zones[rows[i].Key()] = z
-		}
-	}
-	end := pinnedSectionEnd(rows)
-	mark(0, end)
-	if !rows[from].Pinned {
-		return zones
-	}
-	start := end
-	stop := len(rows)
-	if name := session.ProjectName(rows[from].Session.Cwd); slices.ContainsFunc(rows[end:], isProjectHeader) {
-		start = slices.IndexFunc(rows, func(r RowItem) bool { return isProjectHeader(r) && r.Label == name })
-		if start < 0 {
-			return zones
-		}
-		stop = start + 1
-		for stop < len(rows) && rows[stop].Kind != "header" {
-			stop++
-		}
-	}
-	mark(start, stop)
-	return zones
-}
-
 func (s *State) needsPinSlot() bool {
 	key := s.DragKey.Get()
 	if key == "" {
@@ -254,24 +207,4 @@ func (s *State) needsPinSlot() bool {
 	}
 	i := slices.IndexFunc(rows, func(r RowItem) bool { return r.Key() == key })
 	return i >= 0 && isDraggableSession(rows[i])
-}
-
-func drawDropZone(p *ui.Painter, r ui.Rect, z uint8) {
-	if z == 0 {
-		return
-	}
-	const pad, far = 4, 100000
-	top, bot := r.Y-listRowGap/2, r.Y+r.H+listRowGap/2
-	frameTop, frameBot := r.Y-far, r.Y+r.H+far
-	if z&zoneTop != 0 {
-		top, frameTop = r.Y, r.Y+0.5
-	}
-	if z&zoneBottom != 0 {
-		bot, frameBot = r.Y+r.H, r.Y+r.H-0.5
-	}
-	band := ui.Rect{X: r.X - pad - 1, Y: top, W: r.W + 2*pad + 2, H: bot - top}
-	frame := ui.Rect{X: r.X - pad, Y: frameTop, W: r.W + 2*pad, H: frameBot - frameTop}
-	p.Clip(band, 0, func() {
-		p.StrokeDashed(frame, style.Palette.Accent.Alpha(0.7), 9, 1.5)
-	})
 }
