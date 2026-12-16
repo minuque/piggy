@@ -5,8 +5,10 @@ import (
 	"time"
 
 	"github.com/egoist/mygo"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/board"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 	"github.com/minuque/piggy/apps/desktop/resources"
@@ -60,7 +62,36 @@ func (w *Workbench) closeToast(id string) {
 }
 
 func (w *Workbench) viewNotices() {
-	theme.NoticeStack(w.themeState, w.notices, locales.CommonClose, w.closeToast)
+	theme.NoticeStack(w.themeState, w.notices, locales.CommonClose, w.closeToast,
+		w.viewConnNotice,
+		func(register theme.NoticeRegister) {
+			board.ViewNotices(w.board, w.hub, register)
+		},
+	)
+}
+
+func (w *Workbench) viewConnNotice(register theme.NoticeRegister) {
+	ui.Dynamic(func() {
+		msg := w.connError.Get()
+		if msg == "" {
+			return
+		}
+		root := ui.Column().Key("notice:conn-error").Role(ui.RoleStatus).Label(msg)
+		theme.NoticeCard(root)
+		root.Style(s.Width(s.Fill))
+		if register != nil {
+			register("conn-error", root)
+		}
+		root.Children(func() {
+			ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+				theme.NoticeIcon("error")
+				ui.Text(msg).Style(s.FontSize(12.5), s.TextColor(s.Palette.Text), s.Grow(1), s.MinWidth(0))
+				theme.SecondaryButton(locales.CommonRetry()).Key("notice-conn-retry").OnClick(func() {
+					w.Start()
+				})
+			})
+		})
+	})
 }
 
 func (w *Workbench) handleHubNotice(kind, text string) {

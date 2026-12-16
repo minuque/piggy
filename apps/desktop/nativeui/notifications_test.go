@@ -3,6 +3,7 @@ package nativeui
 import (
 	"testing"
 
+	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 )
 
@@ -24,6 +25,21 @@ func TestSessionEventNoticesStayInTopRightStack(t *testing.T) {
 	}
 	if _, ok := sessionEventNotice("info", "s1", "Title", "Body"); ok {
 		t.Fatal("info should not be a session notice")
+	}
+}
+
+func TestConnErrorNoticeTopRight(t *testing.T) {
+	wb := NewWorkbench(WorkbenchOptions{})
+	wb.connError.Set("gateway disconnected")
+	tt := ui.NewTester(wb.View, 1100, 720)
+	tt.Frame()
+	tt.Advance(600_000_000)
+	r, ok := tt.Find("gateway disconnected")
+	if !ok {
+		t.Fatal("connection notice not showing")
+	}
+	if r.X <= 550 || r.X+r.W > 1088 {
+		t.Fatalf("connection notice x = %v..%v, want in the right column", r.X, r.X+r.W)
 	}
 }
 
