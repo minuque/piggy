@@ -80,6 +80,10 @@ type Workbench struct {
 
 	connError        *ui.Signal[string]
 	headerTitle      *ui.Signal[string]
+	headerFlash      *ui.Signal[bool]
+	headerName       string
+	headerSession    string
+	headerTimer      *time.Timer
 	headerCwd        *ui.Signal[string]
 	headerCwdPath    *ui.Signal[string]
 	shownPanel       panelView
@@ -124,6 +128,7 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 		workspace:        workspace.NewState(),
 		connError:        ui.NewSignal(""),
 		headerTitle:      ui.NewSignal(locales.NoSessionSelected()),
+		headerFlash:      ui.NewSignal(false),
 		headerCwd:        ui.NewSignal(""),
 		headerCwdPath:    ui.NewSignal(""),
 		activeSessionID:  ui.NewSignal(""),
@@ -279,7 +284,7 @@ func (w *Workbench) syncHeader() {
 	} else if s, ok := w.hub.SessionByID(w.hub.ActiveSessionID); ok {
 		title = w.hub.SessionTitle(s)
 	}
-	w.headerTitle.Set(title)
+	w.syncHeaderTitle(title)
 	w.activeSessionID.Set(w.hub.ActiveSessionID)
 	cwd := w.hub.ActiveCwd()
 	w.headerCwdPath.Set(cwd)

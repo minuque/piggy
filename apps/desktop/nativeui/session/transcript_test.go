@@ -651,6 +651,7 @@ type stubCreateClient struct {
 	pageAttempts       int
 	failNotAttach      bool
 	promptErr          error
+	promptName         string
 	calls              []string
 }
 
@@ -714,6 +715,7 @@ func (c *stubCreateClient) Prompt(_ context.Context, sessionID, message, _ strin
 	}
 	return &gateway.SessionSnapshot{
 		ID:       sessionID,
+		Name:     c.promptName,
 		Phase:    "turn",
 		Attached: true,
 		Revision: 3,
@@ -1166,4 +1168,51 @@ func TestDeclinedAskBecomesRecordAndClosesBoard(t *testing.T) {
 	if len(rows) != 1 || !rows[0].AskDeclined || len(rows[0].AskLines) != 1 || rows[0].AskLines[0].Answered() {
 		t.Fatalf("expected a declined ask record, got %+v", rows)
 	}
+}
+
+func TestExtensionCommandClearsEchoAndUpdatesSessionName(t *testing.T) {
+	var mu sync.Mutex
+	stub := &stubCreateClient{promptName: "自动起的标题"}
+	hub := NewHub(stub, "/repo/piggy", HubHooks{
+		RunUI: func(fn func()) {
+			mu.Lock()
+			defer mu.Unlock()
+			fn()
+		},
+	})
+	hub.Connected = true
+	hub.ActiveSessionID = "sess-cmd"
+
+	mu.Lock()
+	hub.ApplyServerSnapshot(gateway.ServerSnapshot{
+		Sessions: []gateway.SessionMetadata{{ID: "sess-cmd", Cwd: "/repo/piggy", UpdatedAt: 1000}},
+	})
+	hub.ApplySessionSnapshot(gateway.SessionSnapshot{
+		ID:       "sess-cmd",
+		Phase:    "idle",
+		Attached: true,
+		Model:    gateway.ModelRef{Provider: "openai", ID: "gpt-5"},
+		Revision: 1,
+	})
+	hub.SubmitText("/auto-rename")
+	mu.Unlock()
+
+	deadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) {
+		mu.Lock()
+		done := len(hub.PeekBucket("sess-cmd").PendingEchoes) == 0 &&
+			len(hub.TranscriptItems) == 0 &&
+			len(hub.Sessions) == 1 &&
+			hub.Sessions[0].SessionName == "自动起的标题"
+		mu.Unlock()
+		if done {
+			return
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+
+	mu.Lock()
+	defer mu.Unlock()
+	t.Fatalf("command echo/session name not settled: echoes=%d items=%+v sessions=%+v",
+		len(hub.PeekBucket("sess-cmd").PendingEchoes), hub.TranscriptItems, hub.Sessions)
 }

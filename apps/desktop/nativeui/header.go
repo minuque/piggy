@@ -220,13 +220,14 @@ func (w *Workbench) viewHeader(slotW func() float32) {
 					style.NoShrink(true),
 				)
 			})
-			ui.Text(w.headerTitle).Style(
-				style.FontSize(w.themeState.UISize),
-				style.FontWeight(600),
-				style.MaxLines(1),
-				style.MinWidth(0),
-				style.Grow(1),
-			)
+			ui.Box().Style(style.Grow(1), style.MinWidth(0), style.Overflow(style.ClipX)).Children(func() {
+				theme.RollText(w.headerTitle, w.headerFlash,
+					style.FontSize(w.themeState.UISize),
+					style.FontWeight(600),
+					style.MaxLines(1),
+					style.MinWidth(0),
+				)
+			})
 		})
 
 		ui.Show(func() bool { return w.showMetrics.Get() && w.metricsText.Get() != "" }, func() {
@@ -234,6 +235,32 @@ func (w *Workbench) viewHeader(slotW func() float32) {
 		})
 
 		theme.WindowControlsWith(w.window, w.viewSwitch)
+	})
+}
+
+const headerTitleFlash = 3 * time.Second
+
+func (w *Workbench) syncHeaderTitle(title string) {
+	metaName := ""
+	if s, ok := w.hub.SessionByID(w.hub.ActiveSessionID); ok {
+		metaName = strings.TrimSpace(s.SessionName)
+	}
+	sameSession := w.hub.ActiveSessionID != "" && w.headerSession == w.hub.ActiveSessionID
+	if sameSession && w.headerName != metaName && w.headerTitle.Peek() != title {
+		w.flashHeaderTitle()
+	}
+	w.headerSession = w.hub.ActiveSessionID
+	w.headerName = metaName
+	w.headerTitle.Set(title)
+}
+
+func (w *Workbench) flashHeaderTitle() {
+	if w.headerTimer != nil {
+		w.headerTimer.Stop()
+	}
+	w.headerFlash.Set(true)
+	w.headerTimer = time.AfterFunc(headerTitleFlash, func() {
+		w.runUI(func() { w.headerFlash.Set(false) })
 	})
 }
 

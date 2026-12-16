@@ -110,10 +110,15 @@ func (s *State) Sections(hub *session.Hub) (pinned, active, working, settled []g
 
 func makeSessionRow(hub *session.Hub, sess gateway.SessionMetadata, isPinned bool) RowItem {
 	st := hub.SessionState(sess.ID)
+	title := hub.SessionTitle(sess)
+	if !session.IsDraftSessionID(sess.ID) {
+		title = ""
+		sess.SessionName = ""
+	}
 	return RowItem{
 		Kind:        "session",
 		Session:     sess,
-		Title:       hub.SessionTitle(sess),
+		Title:       title,
 		ProjectName: session.ProjectName(sess.Cwd),
 		Pinned:      isPinned,
 		Running:     hub.IsSessionRunning(sess.ID),
@@ -194,6 +199,7 @@ func highestState(rows []RowItem) string {
 }
 
 func (s *State) Rebuild(hub *session.Hub) {
+	s.syncTitleFlash(hub)
 	s.ModeSig.Set(hub.Prefs.SidebarMode)
 	s.WorkingEnabledSig.Set(hub.Prefs.SidebarWorkingShelf)
 	pinned, active, working, settled := s.Sections(hub)

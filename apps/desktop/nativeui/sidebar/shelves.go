@@ -175,10 +175,9 @@ func viewWorkingShelfRow(ts *theme.ThemeState, st *State, hub *session.Hub, act 
 		})
 		ui.Row().Style(style.Width(style.Fill), style.Height(22), style.Align(style.Center)).Children(func() {
 			renameableTitle(ts, st, hub, s.ID, 22, func() {
-				ui.Text(item.Title).Style(
+				clippedTitle(st, s.ID, item.Title,
 					style.FontSize(func() float32 { return bodyFontSize(ts) }),
 					style.FontWeight(style.Regular),
-					style.MaxLines(1),
 					style.TextColor(func() style.Color {
 						if isActive() || hovered.Get() {
 							return style.Palette.Text
@@ -239,11 +238,9 @@ func viewArchivedShelfRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 	row.Children(func() {
 		projectIconView(st, hub, s.Cwd, nil, func() float32 { return dirFontSize(ts) })
 		renameableTitle(ts, st, hub, s.ID, 26, func() {
-			ui.Text(title).Style(
+			clippedTitle(st, s.ID, title,
 				style.FontSize(func() float32 { return bodyFontSize(ts) }),
 				style.FontWeight(style.Regular),
-				style.MaxLines(1),
-				style.Grow(1),
 				style.TextColor(func() style.Color {
 					if isActive() || hovered.Get() {
 						return style.Palette.Text

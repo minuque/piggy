@@ -197,6 +197,8 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 								return headerLabel(row)
 							case "more":
 								return locales.SidebarShowMore(row.Count)
+							case "session":
+								return st.TitleText(row.Session.ID, row.Title)
 							default:
 								return row.Title
 							}

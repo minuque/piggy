@@ -367,7 +367,7 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 			})
 			if err != nil {
 				h.RunUI(func() {
-				h.failSubmit(realID, echoID, msg, batch, echoAttachments)
+					h.failSubmit(realID, echoID, msg, batch, echoAttachments)
 					h.MarkFinished(realID, "error")
 					h.Notify("error", locales.ErrSend(err.Error()))
 					h.emitSessionsChanged()
@@ -376,6 +376,9 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 			}
 			if snap != nil {
 				h.RunUI(func() {
+					if b := h.PeekBucket(realID); b != nil {
+						b.dropEchoByID(echoID)
+					}
 					h.ApplySessionSnapshot(*snap)
 					if h.ActiveSessionID == realID {
 						h.RefreshContextUsage(realID)
@@ -424,6 +427,9 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 		}
 		if snap != nil {
 			h.RunUI(func() {
+				if b := h.PeekBucket(sessionID); b != nil {
+					b.dropEchoByID(echoID)
+				}
 				h.ApplySessionSnapshot(*snap)
 				if h.ActiveSessionID == sessionID {
 					h.RefreshContextUsage(sessionID)

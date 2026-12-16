@@ -344,7 +344,7 @@ func viewFolderSessionRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 			})
 		}
 		renameableTitle(ts, st, hub, s.ID, 26, func() {
-			clippedText(item.Title,
+			clippedTitle(st, s.ID, item.Title,
 				style.FontSize(func() float32 { return bodyFontSize(ts) }),
 				style.FontWeight(style.Regular),
 				style.TextColor(func() style.Color {
@@ -492,7 +492,7 @@ func viewInboxSessionCard(ts *theme.ThemeState, st *State, hub *session.Hub, act
 
 		ui.Row().Style(style.Width(style.Fill), style.Height(22), style.Gap(6), style.Align(style.Center)).Children(func() {
 			renameableTitle(ts, st, hub, s.ID, 22, func() {
-				clippedText(item.Title,
+				clippedTitle(st, s.ID, item.Title,
 					style.FontSize(func() float32 { return bodyFontSize(ts) }),
 					style.FontWeight(style.Regular),
 					style.TextColor(func() style.Color {

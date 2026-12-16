@@ -340,13 +340,34 @@ export class PiHostSession implements SessionRuntime {
     })
   }
 
+  private extensionCommand(text: string): boolean {
+    if (!text.startsWith("/")) return false
+    const space = text.indexOf(" ")
+    const name = space === -1 ? text.slice(1) : text.slice(1, space)
+
+    return name !== "" && this.session.extensionRunner.getCommand(name) !== undefined
+  }
+
+  private async runExtensionCommand(
+    input: PromptInput,
+    behavior: "steer" | "followUp",
+  ): Promise<boolean> {
+    if (!this.extensionCommand(input.text)) return false
+    await this.rejectIfAppended()
+    this.rejectUnfinishedTurn()
+    await this.session.prompt(input.text, { streamingBehavior: behavior })
+    return true
+  }
+
   async steer(input: PromptInput): Promise<void> {
+    if (await this.runExtensionCommand(input, "steer")) return
     await this.rejectIfAppended()
     this.rejectUnfinishedTurn()
     await this.queue.add("steer", input.text, input.attachmentBatch)
   }
 
   async followUp(input: PromptInput): Promise<void> {
+    if (await this.runExtensionCommand(input, "followUp")) return
     await this.rejectIfAppended()
     this.rejectUnfinishedTurn()
     await this.queue.add("follow_up", input.text, input.attachmentBatch)

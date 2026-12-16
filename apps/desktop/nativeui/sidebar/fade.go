@@ -33,6 +33,12 @@ func clippedText(text string, attrs ...style.Attr) {
 	})
 }
 
+func clippedTitle(st *State, id, fallback string, attrs ...style.Attr) {
+	ui.Box().Style(style.Grow(1), style.MinWidth(0), style.Overflow(style.ClipX)).Children(func() {
+		theme.RollText(func() string { return st.TitleText(id, fallback) }, func() bool { return st.TitleFlashing(id) }, append([]style.Attr{style.NoWrap(true), style.NoShrink(true)}, attrs...)...)
+	})
+}
+
 func renameableTitle(ts *theme.ThemeState, st *State, hub *session.Hub, id string, height float32, title func()) {
 	ui.Show(func() bool { return st.RenamingSessionID.Get() == id }, func() {
 		commit := func() {

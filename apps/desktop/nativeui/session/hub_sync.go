@@ -208,6 +208,19 @@ func (h *Hub) ApplySessionSnapshot(snap gateway.SessionSnapshot) {
 	if snap.Attached {
 		b.Attached = true
 	}
+	nameChanged := false
+	if snap.Name != "" {
+		for i := range h.Sessions {
+			if h.Sessions[i].ID != snap.ID {
+				continue
+			}
+			if h.Sessions[i].SessionName != snap.Name {
+				h.Sessions[i].SessionName = snap.Name
+				nameChanged = true
+			}
+			break
+		}
+	}
 	b.ExternalTurn = snap.UnfinishedTurn
 	dialogsChanged := h.applyExtensionUI(b, snap)
 	if dialogsChanged && snap.ID != h.ActiveSessionID {
@@ -220,7 +233,7 @@ func (h *Hub) ApplySessionSnapshot(snap gateway.SessionSnapshot) {
 		h.emitTimelineChanged()
 		h.emitStateChanged()
 	}
-	if wasRunning != b.LiveRunning {
+	if wasRunning != b.LiveRunning || nameChanged {
 		h.emitSessionsChanged()
 	}
 	h.SyncCloseGuard()

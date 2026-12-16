@@ -25,7 +25,11 @@ func attachSessionContextMenu(el ui.Element, st *State, hub *session.Hub, act Ac
 			st.TogglePinned(s.ID, hub)
 		})
 		theme.MenuItem(m, locales.CommonRename(), "pencil", func() {
-			st.StartRename(s.ID, item.Title)
+			title := item.Title
+			if cur, ok := hub.SessionByID(s.ID); ok {
+				title = hub.SessionTitle(cur)
+			}
+			st.StartRename(s.ID, title)
 		})
 		theme.MenuItem(m, locales.SidebarSettle(), "archive", func() {
 			hub.ToggleArchiveSession(s.ID)

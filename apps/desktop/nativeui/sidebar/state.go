@@ -89,6 +89,13 @@ type State struct {
 	SettledSessions   []gateway.SessionMetadata
 	RootSessionCount  int
 
+	titleRev      *ui.Signal[uint64]
+	titleFlashRev *ui.Signal[uint64]
+	titleFlash    map[string]bool
+	titleTimers   map[string]*time.Timer
+	sessionNames  map[string]string
+	sessionTitles map[string]string
+
 	clockMu   sync.Mutex
 	clockStop chan struct{}
 }
@@ -133,6 +140,12 @@ func NewState() *State {
 		RootCountSig:      ui.NewSignal(0),
 		ConnectingSig:     ui.NewSignal(false),
 		SessionsRev:       ui.NewSignal(uint64(0)),
+		titleRev:          ui.NewSignal(uint64(0)),
+		titleFlashRev:     ui.NewSignal(uint64(0)),
+		titleFlash:        make(map[string]bool),
+		titleTimers:       make(map[string]*time.Timer),
+		sessionNames:      make(map[string]string),
+		sessionTitles:     make(map[string]string),
 	}
 	st.LoadPersisted()
 	return st

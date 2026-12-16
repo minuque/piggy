@@ -307,5 +307,8 @@ func (w *Workbench) dropSessionReference(meta gateway.SessionMetadata, at ui.Poi
 	if meta.ID == w.hub.ActiveSessionID || !w.chatArea.Valid() || !w.chatArea.Bounds().Contains(at) {
 		return
 	}
+	if cur, ok := w.hub.SessionByID(meta.ID); ok {
+		meta = cur
+	}
 	w.composer.AppendSessionReference(w.hub, meta.ID, w.hub.SessionTitle(meta))
 }
