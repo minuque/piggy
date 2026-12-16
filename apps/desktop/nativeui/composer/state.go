@@ -81,6 +81,7 @@ type State struct {
 	ContextOpen        *ui.Signal[bool]
 	ContextFocus       *ui.Signal[string]
 	ContextPreview     *ui.Signal[string]
+	ContextPreviewW    *ui.Signal[float32]
 	SingleLineWidth    float32
 	Input              ui.Element
 	RefocusInput       bool
@@ -116,6 +117,7 @@ func NewState() *State {
 		ContextOpen:        ui.NewSignal(false),
 		ContextFocus:       ui.NewSignal(""),
 		ContextPreview:     ui.NewSignal(""),
+		ContextPreviewW:    ui.NewSignal(float32(ctxPreviewListW)),
 	}
 }
 

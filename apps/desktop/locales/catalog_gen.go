@@ -12346,54 +12346,6 @@ func (msgs Messages) ContextPreviewEmpty() string {
 	return Catalog.Format(msgs.locale, "contextPreviewEmpty", nil)
 }
 
-// ContextPreviewMeasured says "{tokens} · measured from request #{request}"
-// in the language the app shows.
-func ContextPreviewMeasured(tokens string, request string) string {
-	return i18n.Say(func(l string) string { return In(l).ContextPreviewMeasured(tokens, request) })
-}
-
-// ContextPreviewMeasured says "{tokens} · measured from request #{request}"
-// in the language of msgs.
-func (msgs Messages) ContextPreviewMeasured(tokens string, request string) string {
-	return Catalog.Format(msgs.locale, "contextPreviewMeasured", map[string]any{"tokens": tokens, "request": request})
-}
-
-// ContextPreviewShare says "≈{tokens} · estimated share of {total} measured in request #{request}"
-// in the language the app shows.
-func ContextPreviewShare(tokens string, total string, request string) string {
-	return i18n.Say(func(l string) string { return In(l).ContextPreviewShare(tokens, total, request) })
-}
-
-// ContextPreviewShare says "≈{tokens} · estimated share of {total} measured in request #{request}"
-// in the language of msgs.
-func (msgs Messages) ContextPreviewShare(tokens string, total string, request string) string {
-	return Catalog.Format(msgs.locale, "contextPreviewShare", map[string]any{"tokens": tokens, "total": total, "request": request})
-}
-
-// ContextPreviewEstimated says "≈{tokens} · estimated"
-// in the language the app shows.
-func ContextPreviewEstimated(tokens string) string {
-	return i18n.Say(func(l string) string { return In(l).ContextPreviewEstimated(tokens) })
-}
-
-// ContextPreviewEstimated says "≈{tokens} · estimated"
-// in the language of msgs.
-func (msgs Messages) ContextPreviewEstimated(tokens string) string {
-	return Catalog.Format(msgs.locale, "contextPreviewEstimated", map[string]any{"tokens": tokens})
-}
-
-// ContextPreviewOnDemand says "Not in the context until the model loads it"
-// in the language the app shows.
-func ContextPreviewOnDemand() string {
-	return i18n.Say(func(l string) string { return In(l).ContextPreviewOnDemand() })
-}
-
-// ContextPreviewOnDemand says "Not in the context until the model loads it"
-// in the language of msgs.
-func (msgs Messages) ContextPreviewOnDemand() string {
-	return Catalog.Format(msgs.locale, "contextPreviewOnDemand", nil)
-}
-
 // ContextPreviewOmitted says "{count, plural, one {# more character not shown} other {# more characters not shown}}"
 // in the language the app shows.
 func ContextPreviewOmitted(count int) string {
@@ -12404,6 +12356,54 @@ func ContextPreviewOmitted(count int) string {
 // in the language of msgs.
 func (msgs Messages) ContextPreviewOmitted(count int) string {
 	return Catalog.Format(msgs.locale, "contextPreviewOmitted", map[string]any{"count": count})
+}
+
+// ContextToolParameter says "Parameter"
+// in the language the app shows.
+func ContextToolParameter() string {
+	return i18n.Say(func(l string) string { return In(l).ContextToolParameter() })
+}
+
+// ContextToolParameter says "Parameter"
+// in the language of msgs.
+func (msgs Messages) ContextToolParameter() string {
+	return Catalog.Format(msgs.locale, "contextToolParameter", nil)
+}
+
+// ContextToolType says "Type"
+// in the language the app shows.
+func ContextToolType() string {
+	return i18n.Say(func(l string) string { return In(l).ContextToolType() })
+}
+
+// ContextToolType says "Type"
+// in the language of msgs.
+func (msgs Messages) ContextToolType() string {
+	return Catalog.Format(msgs.locale, "contextToolType", nil)
+}
+
+// ContextToolDescription says "Description"
+// in the language the app shows.
+func ContextToolDescription() string {
+	return i18n.Say(func(l string) string { return In(l).ContextToolDescription() })
+}
+
+// ContextToolDescription says "Description"
+// in the language of msgs.
+func (msgs Messages) ContextToolDescription() string {
+	return Catalog.Format(msgs.locale, "contextToolDescription", nil)
+}
+
+// ContextToolRequired says "required"
+// in the language the app shows.
+func ContextToolRequired() string {
+	return i18n.Say(func(l string) string { return In(l).ContextToolRequired() })
+}
+
+// ContextToolRequired says "required"
+// in the language of msgs.
+func (msgs Messages) ContextToolRequired() string {
+	return Catalog.Format(msgs.locale, "contextToolRequired", nil)
 }
 
 // ContextKindSection says "Section"
@@ -12584,42 +12584,6 @@ func ContextPreviewChanges() string {
 // in the language of msgs.
 func (msgs Messages) ContextPreviewChanges() string {
 	return Catalog.Format(msgs.locale, "contextPreviewChanges", nil)
-}
-
-// ContextPreviewRemoved says "Removed · took {tokens} in the last request"
-// in the language the app shows.
-func ContextPreviewRemoved(tokens string) string {
-	return i18n.Say(func(l string) string { return In(l).ContextPreviewRemoved(tokens) })
-}
-
-// ContextPreviewRemoved says "Removed · took {tokens} in the last request"
-// in the language of msgs.
-func (msgs Messages) ContextPreviewRemoved(tokens string) string {
-	return Catalog.Format(msgs.locale, "contextPreviewRemoved", map[string]any{"tokens": tokens})
-}
-
-// ContextPreviewAdded says "Added since the last request"
-// in the language the app shows.
-func ContextPreviewAdded() string {
-	return i18n.Say(func(l string) string { return In(l).ContextPreviewAdded() })
-}
-
-// ContextPreviewAdded says "Added since the last request"
-// in the language of msgs.
-func (msgs Messages) ContextPreviewAdded() string {
-	return Catalog.Format(msgs.locale, "contextPreviewAdded", nil)
-}
-
-// ContextPreviewChanged says "Changed since the last request"
-// in the language the app shows.
-func ContextPreviewChanged() string {
-	return i18n.Say(func(l string) string { return In(l).ContextPreviewChanged() })
-}
-
-// ContextPreviewChanged says "Changed since the last request"
-// in the language of msgs.
-func (msgs Messages) ContextPreviewChanged() string {
-	return Catalog.Format(msgs.locale, "contextPreviewChanged", nil)
 }
 
 // ContextPreviewSince says "Since the last request: {reasons}"

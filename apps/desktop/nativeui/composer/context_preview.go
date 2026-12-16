@@ -16,7 +16,10 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
-const ctxPreviewRowH = float32(34)
+const (
+	ctxPreviewRowH  = float32(34)
+	ctxPreviewListW = 320
+)
 
 const (
 	previewInOrder = iota
@@ -24,10 +27,17 @@ const (
 	previewChanges
 )
 
+const previewHeaderKey = -1 << 30
+
 type previewRow struct {
-	key  int
-	item gateway.ContextPreviewItem
-	mark string
+	key      int
+	item     gateway.ContextPreviewItem
+	mark     string
+	header   bool
+	count    int
+	total    int
+	share    float32
+	showKind bool
 }
 
 func previewItem(p *gateway.ContextUsagePreview, key int) (gateway.ContextPreviewItem, bool) {
@@ -113,23 +123,15 @@ func previewTokens(it gateway.ContextPreviewItem) string {
 	return "≈" + formatTokens(it.Tokens)
 }
 
-func previewMeta(it gateway.ContextPreviewItem, requests []gateway.ContextPreviewRequest) string {
-	request := fmt.Sprint(it.Request + 1)
-	switch {
-	case it.Kind == "onDemand":
-		return locales.ContextPreviewOnDemand()
-	case it.Exact:
-		return locales.ContextPreviewMeasured(formatTokens(it.Tokens), request)
-	case it.Request < len(requests) && requests[it.Request].Measured:
-		return locales.ContextPreviewShare(formatTokens(it.Tokens), formatTokens(requests[it.Request].Tokens), request)
+func previewMarkdown(it gateway.ContextPreviewItem) string {
+	if it.Kind == "tool" {
+		if doc, ok := toolDocMarkdown(it.Content); ok {
+			return doc
+		}
 	}
-	return locales.ContextPreviewEstimated(formatTokens(it.Tokens))
-}
-
-func previewMarkdown(content string) string {
-	trimmed := strings.TrimSpace(content)
+	trimmed := strings.TrimSpace(it.Content)
 	if !strings.HasPrefix(trimmed, "{") && !strings.HasPrefix(trimmed, "[") || !json.Valid([]byte(trimmed)) {
-		return content
+		return it.Content
 	}
 	fence := "```"
 	for strings.Contains(trimmed, fence) {
@@ -149,7 +151,7 @@ func previewRows(p *gateway.ContextUsagePreview, group contextGroup, order int) 
 	if order == previewChanges {
 		for i, it := range p.Removed {
 			if inGroup(it) {
-				rows = append(rows, previewRow{-i - 1, it, "−"})
+				rows = append(rows, previewRow{key: -i - 1, item: it, mark: "−"})
 			}
 		}
 	}
@@ -161,15 +163,49 @@ func previewRows(p *gateway.ContextUsagePreview, group contextGroup, order int) 
 		case order != previewChanges:
 			rows = append(rows, previewRow{key: i, item: it})
 		case it.Change == "added":
-			rows = append(rows, previewRow{i, it, "+"})
+			rows = append(rows, previewRow{key: i, item: it, mark: "+"})
 		case it.Change == "changed":
-			rows = append(rows, previewRow{i, it, "~"})
+			rows = append(rows, previewRow{key: i, item: it, mark: "~"})
 		}
 	}
-	if order == previewBySize {
-		slices.SortStableFunc(rows, func(a, b previewRow) int { return b.item.Tokens - a.item.Tokens })
+	var kinds []string
+	totals := map[string]int{}
+	top := 0
+	for _, r := range rows {
+		if _, seen := totals[r.item.Kind]; !seen {
+			kinds = append(kinds, r.item.Kind)
+		}
+		totals[r.item.Kind] += r.item.Tokens
+		top = max(top, r.item.Tokens)
 	}
-	return rows
+	if order != previewBySize {
+		for i := range rows {
+			rows[i].showKind = len(kinds) > 1
+		}
+		return rows
+	}
+	slices.SortStableFunc(rows, func(a, b previewRow) int { return b.item.Tokens - a.item.Tokens })
+	for i := range rows {
+		if top > 0 {
+			rows[i].share = float32(rows[i].item.Tokens) / float32(top)
+		}
+	}
+	if len(kinds) < 2 {
+		return rows
+	}
+	slices.SortStableFunc(kinds, func(a, b string) int { return totals[b] - totals[a] })
+	grouped := make([]previewRow, 0, len(rows)+len(kinds))
+	for gi, kind := range kinds {
+		head := len(grouped)
+		grouped = append(grouped, previewRow{key: previewHeaderKey - gi, item: gateway.ContextPreviewItem{Kind: kind}, header: true, total: totals[kind]})
+		for _, r := range rows {
+			if r.item.Kind == kind {
+				grouped = append(grouped, r)
+				grouped[head].count++
+			}
+		}
+	}
+	return grouped
 }
 
 func viewContextPreview(ts *theme.ThemeState, st *State, hub *session.Hub) {
@@ -180,8 +216,14 @@ func viewContextPreview(ts *theme.ThemeState, st *State, hub *session.Hub) {
 		order := ui.NewSignal(0)
 		chosen := ui.NewSignal(-1)
 		listOpen := ui.NewSignal(true)
+		source := ui.NewSignal(false)
 		rows := func() []previewRow { return previewRows(preview.Get(), group, order.Get()) }
 		hasChanges := func() bool { return len(previewRows(preview.Get(), group, previewChanges)) > 0 }
+		current := func() (gateway.ContextPreviewItem, bool) { return previewItem(preview.Get(), chosen.Get()) }
+		ui.Watch(chosen.Get, func(k, _ int) {
+			it, _ := previewItem(preview.Peek(), k)
+			source.Set(it.Kind == "toolResult")
+		})
 		hub.LoadContextPreview(func(p *gateway.ContextUsagePreview, err error) {
 			if err != nil {
 				failed.Set(locales.ContextPreviewFailed(err.Error()))
@@ -223,6 +265,24 @@ func viewContextPreview(ts *theme.ThemeState, st *State, hub *session.Hub) {
 						Style(s.FontSize(size(13)), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
 				})
 				ui.Spacer()
+				ui.Show(func() bool {
+					it, ok := current()
+					return ok && it.Change != "changed"
+				}, func() {
+					theme.IconButtonFunc(func() string {
+						if source.Get() {
+							return "eye"
+						}
+						return "code"
+					}, func() string {
+						if source.Get() {
+							return locales.WorkspaceFilePreview()
+						}
+						return locales.WorkspaceFileSource()
+					}, nil).Key("context-preview-source").OnClick(func() {
+						source.Set(!source.Peek())
+					})
+				})
 				ui.Show(hasChanges, func() {
 					ui.Segmented(order, locales.ContextPreviewInOrder(), locales.ContextPreviewBySize(), locales.ContextPreviewChanges()).
 						Key("context-preview-order-changes").Label(locales.ContextPreviewView())
@@ -236,19 +296,28 @@ func viewContextPreview(ts *theme.ThemeState, st *State, hub *session.Hub) {
 				})
 			})
 			ui.Divider()
-			ui.Row().Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0), s.Align(s.Stretch)).Children(func() {
-				ui.Show(listOpen.Get, func() {
-					ui.Column().Style(s.Width(360), s.NoShrink(true), s.MinHeight(0), s.Padding(6, 0)).Children(func() {
-						viewPreviewList(ts, rows, chosen, preview, failed)
-					})
-					ui.Box().Style(s.Width(1), s.NoShrink(true), s.Background(s.Palette.Border))
-				})
-				ui.DynamicOn(chosen.Get, func(k int) {
-					p := preview.Peek()
-					if it, ok := previewItem(p, k); ok {
-						viewPreviewDetail(ts, it, k < 0, p.Requests)
+			detail := func() {
+				ui.Dynamic(func() {
+					if it, ok := current(); ok {
+						viewPreviewDetail(ts, it, source.Get())
 					}
 				})
+			}
+			ui.DynamicOn(listOpen.Get, func(open bool) {
+				if !open {
+					ui.Column().Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0)).Children(detail)
+					return
+				}
+				ui.Split(st.ContextPreviewW, func() {
+					ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(6, 0)).Children(func() {
+						viewPreviewList(ts, rows, chosen, preview, failed)
+					})
+				}, func() {
+					ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(detail)
+				}).Limits(ui.SplitLimits{FirstMin: 200, FirstMax: 640, SecondMin: 360}).
+					Reset(ctxPreviewListW).
+					Key("context-preview-split").
+					Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0))
 			})
 		})
 	})
@@ -267,7 +336,14 @@ func viewPreviewList(ts *theme.ThemeState, rows func() []previewRow, chosen *ui.
 			return locales.ContextPreviewEmpty()
 		}).Style(s.Padding(10, 20), s.FontSize(size(13)), s.TextColor(s.Palette.TextMuted))
 	})
-	ui.List(rows, func(r previewRow) int { return r.key }, func(r previewRow, _ ui.ListRow) {
+	ui.List(rows, func(r previewRow) int { return r.key }, func(r previewRow, lr ui.ListRow) {
+		if r.header {
+			lr.Element().Style(s.Background(theme.SidebarBg), s.Hover(s.Background(theme.SidebarBg)))
+			ui.Text(previewKindLabel(r.item.Kind)+" · "+fmt.Sprint(r.count)).
+				Style(s.FontSize(size(12.5)), s.FontWeight(500), s.TextColor(s.Palette.TextMuted), s.Grow(1), s.SingleLine(true))
+			ui.Text(formatTokens(r.total)).Style(s.FontSize(size(12.5)), s.TextColor(s.Palette.TextMuted), s.NoShrink(true), s.SingleLine(true))
+			return
+		}
 		switch r.mark {
 		case "+":
 			theme.DiffChip(ts, r.mark, s.Palette.Success, theme.SuccessSubtle)
@@ -276,13 +352,26 @@ func viewPreviewList(ts *theme.ThemeState, rows func() []previewRow, chosen *ui.
 		case "~":
 			theme.DiffChip(ts, r.mark, s.Palette.TextMuted, theme.HoverBg)
 		}
-		ui.Text(previewKindLabel(r.item.Kind)).Style(s.FontSize(size(13)), s.FontWeight(500), s.NoShrink(true), s.SingleLine(true))
-		ui.Text(previewTitle(r.item)).Style(s.FontSize(size(12.5)), s.TextColor(s.Palette.TextMuted), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
-		ui.Text(previewTokens(r.item)).Style(s.FontSize(size(12.5)), s.FontWeight(500), s.NoShrink(true), s.SingleLine(true))
+		if r.showKind {
+			ui.Text(previewKindLabel(r.item.Kind)).Style(s.FontSize(size(13)), s.FontWeight(500), s.NoShrink(true), s.SingleLine(true))
+			ui.Text(previewTitle(r.item)).Style(s.FontSize(size(13)), s.TextColor(s.Palette.TextMuted), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
+		} else {
+			ui.Text(previewTitle(r.item)).Style(s.FontSize(size(13.5)), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
+		}
+		if r.share > 0 {
+			ui.Box().Style(s.Width(40), s.Height(4), s.Radius(2), s.NoShrink(true), s.Background(theme.BorderSubtle)).Children(func() {
+				ui.Box().Style(s.Width(s.Percent(max(r.share*100, 4))), s.Height(s.Fill), s.Radius(2), s.Background(s.Palette.TextMuted))
+			})
+		}
+		ui.Text(previewTokens(r.item)).Style(s.FontSize(size(12.5)), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.NoShrink(true), s.SingleLine(true))
 	}).
+		Header(func(r previewRow) bool { return r.header }).
 		Select(chosen).
 		RowHeight(ctxPreviewRowH).
 		RowLabel(func(r previewRow) string {
+			if r.header {
+				return previewKindLabel(r.item.Kind) + " " + formatTokens(r.total)
+			}
 			return previewKindLabel(r.item.Kind) + " " + previewTitle(r.item) + " " + previewTokens(r.item)
 		}).
 		SelectionColor(theme.SelectedBg).
@@ -300,26 +389,12 @@ func viewPreviewList(ts *theme.ThemeState, rows func() []previewRow, chosen *ui.
 		Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0))
 }
 
-func viewPreviewDetail(ts *theme.ThemeState, it gateway.ContextPreviewItem, removed bool, requests []gateway.ContextPreviewRequest) {
+func viewPreviewDetail(ts *theme.ThemeState, it gateway.ContextPreviewItem, source bool) {
 	size := func(px float32) func() float32 { return func() float32 { return ts.FontPx(px) } }
 	ui.ScrollView().Style(s.Grow(1), s.MinWidth(0), s.MinHeight(0)).Children(func() {
 		ui.Column().Style(s.Width(s.Fill), s.Padding(20, 32, 32, 32), s.Gap(12)).Children(func() {
-			ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
-				ui.Text(previewKindLabel(it.Kind)).Style(s.FontSize(size(14)), s.FontWeight(600), s.NoShrink(true))
-				ui.Text(it.Label).Selectable().Style(s.FontSize(size(13)), s.TextColor(s.Palette.TextMuted), s.MinWidth(0))
-			})
-			ui.Text(func() string {
-				switch {
-				case removed:
-					return locales.ContextPreviewRemoved(formatTokens(it.Tokens))
-				case it.Change == "added":
-					return locales.ContextPreviewAdded() + " · " + previewMeta(it, requests)
-				case it.Change == "changed":
-					return locales.ContextPreviewChanged() + " · " + previewMeta(it, requests)
-				}
-				return previewMeta(it, requests)
-			}()).Style(s.FontSize(size(12.5)), s.TextColor(s.Palette.TextMuted))
-			if it.Change == "changed" {
+			switch {
+			case it.Change == "changed":
 				editor.DiffView(&editor.DiffState{
 					Layout:     editor.DiffUnified,
 					Indicators: editor.DiffClassic,
@@ -330,8 +405,10 @@ func viewPreviewDetail(ts *theme.ThemeState, it gateway.ContextPreviewItem, remo
 					Old:        editor.NewBuffer(it.Before),
 					New:        editor.NewBuffer(it.Content),
 				}).Style(s.Width(s.Fill))
-			} else {
-				markdown.View(previewMarkdown(it.Content), &markdown.Options{WrapCode: true}).Style(s.Width(s.Fill))
+			case source:
+				ui.Text(it.Content).Selectable().Style(s.Width(s.Fill), s.Font(ts.MonoFont), s.FontSize(func() float32 { return ts.CodeSize.Get() }), s.LineHeight(1.5))
+			default:
+				markdown.View(previewMarkdown(it), &markdown.Options{WrapCode: true}).Style(s.Width(s.Fill))
 			}
 			if it.Omitted > 0 {
 				ui.Text(locales.ContextPreviewOmitted(it.Omitted)).Style(s.FontSize(size(12.5)), s.TextColor(s.Palette.TextMuted))
