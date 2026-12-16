@@ -16,12 +16,7 @@
 
 ## Compatibility
 
-| Runtime                                | Supported versions |
-| -------------------------------------- | ------------------ |
-| Node.js                                | >= 22.22.2         |
-| Pi (`@earendil-works/pi-coding-agent`) | >= 1.7.0           |
-
-piggy runs on the Pi installed on your computer and does not ship its own. It checks the versions at startup; if Pi is older than 1.7.0, the setup page offers a one-click update.
+- Node.js `>=22.22.2`，Pi `^1.7.0`
 
 ## Docs
 
