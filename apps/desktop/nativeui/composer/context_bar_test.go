@@ -29,3 +29,14 @@ func TestContextFreedPrefersMeasuredDiff(t *testing.T) {
 		t.Fatalf("freed = %d, want 0", got)
 	}
 }
+
+func TestContextDeltaKeepsPartsWithoutPrevious(t *testing.T) {
+	for _, u := range []*gateway.ContextUsageEstimate{nil, {}} {
+		for _, g := range contextGroups(nil) {
+			d := contextDelta(u, g.key)
+			if len(d.parts) != len(g.parts) || d.tokens() != 0 {
+				t.Fatalf("%s: delta = %+v", g.key, d)
+			}
+		}
+	}
+}

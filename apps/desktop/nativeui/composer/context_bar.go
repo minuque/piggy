@@ -69,10 +69,11 @@ func contextGroups(u *gateway.ContextUsageEstimate) []contextGroup {
 }
 
 func contextDelta(u *gateway.ContextUsageEstimate, key string) contextGroup {
-	if u == nil || u.Previous == nil {
-		return contextGroup{}
+	var delta gateway.ContextUsageSegments
+	if u != nil && u.Previous != nil {
+		delta = u.Previous.Delta
 	}
-	g, _ := contextGroupByKey(&gateway.ContextUsageEstimate{Segments: &u.Previous.Delta}, key)
+	g, _ := contextGroupByKey(&gateway.ContextUsageEstimate{Segments: &delta}, key)
 	return g
 }
 

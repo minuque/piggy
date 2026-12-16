@@ -196,6 +196,8 @@ export async function runConversationScenario(binPath) {
         await app.waitForText(/^发送$/, 10_000)
 
         await app.pressKey("context-ring")
+        await app.hoverText(/^消息 \S+$/)
+        await app.waitForText(/^工具结果$/)
         await app.pressKey("context-group-messages")
         await app.waitForKey("context-preview-list")
         await app.waitForText(/^按顺序$/)
