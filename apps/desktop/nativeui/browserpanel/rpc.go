@@ -23,13 +23,6 @@ func (s *State) findTab(sessionID, tabID string) *Tab {
 			return t
 		}
 	}
-	for _, list := range s.tabs {
-		for _, t := range list {
-			if t.ID == tabID {
-				return t
-			}
-		}
-	}
 	return nil
 }
 
@@ -141,9 +134,9 @@ func (s *State) handleOpen(req gateway.HostRequest) gateway.HostResponse {
 			}
 			if reveal {
 				s.runUI(func() {
-					s.Open.Set(true)
 					if s.ActiveSession.Peek() == call.SessionID {
 						s.SelectTab(call.SessionID, tab.ID)
+						s.Open.Set(true)
 					}
 				})
 			}

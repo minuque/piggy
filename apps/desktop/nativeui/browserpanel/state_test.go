@@ -66,3 +66,41 @@ func TestSessionControlHumanArbitration(t *testing.T) {
 		t.Fatalf("unexpected control events: %+v", events)
 	}
 }
+
+func TestHostCallsStayInCallerSession(t *testing.T) {
+	st := NewState()
+	st.SyncSession("s1")
+	tab, _, err := st.OpenTab("s1", "http://127.0.0.1:5173", true, false)
+	if err != nil {
+		t.Fatalf("open tab: %v", err)
+	}
+
+	nav := st.HandleHostRequest(gateway.HostRequest{
+		ID:   "req-nav",
+		Call: gateway.HostCall{Op: "browser.navigate", SessionID: "s2", TabID: tab.ID, URL: "http://127.0.0.1:3000"},
+	})
+	if nav.OK || nav.Error == nil || nav.Error.Code != "not_found" {
+		t.Fatalf("expected not_found for foreign session, got %+v", nav)
+	}
+
+	closeResp := st.HandleHostRequest(gateway.HostRequest{
+		ID:   "req-close",
+		Call: gateway.HostCall{Op: "browser.close", SessionID: "s2", TabID: tab.ID},
+	})
+	if !closeResp.OK || closeResp.Result == nil || closeResp.Result.Closed == nil || *closeResp.Result.Closed {
+		t.Fatalf("expected foreign close to be a no-op, got %+v", closeResp)
+	}
+	if got := st.TabCount("s1"); got != 1 {
+		t.Fatalf("expected s1 tab to survive, got %d tabs", got)
+	}
+
+	if _, _, err := st.OpenTab("s2", "http://127.0.0.1:3000", true, true); err != nil {
+		t.Fatalf("open s2 tab: %v", err)
+	}
+	if st.Open.Peek() {
+		t.Fatal("background session reveal must not open the panel")
+	}
+	if st.ActiveSession.Peek() != "s1" {
+		t.Fatalf("active session changed to %q", st.ActiveSession.Peek())
+	}
+}

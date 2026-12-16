@@ -39,13 +39,13 @@ func (s *State) OpenTab(sessionID, rawURL string, byAgent, reveal bool) (*Tab, <
 	s.mu.Unlock()
 
 	s.runUI(func() {
-		if reveal {
-			s.Open.Set(true)
-		}
 		if s.ActiveSession.Peek() == sessionID || s.ActiveSession.Peek() == "" {
 			s.ActiveSession.Set(sessionID)
 			s.ActiveTabID.Set(id)
 			s.AddressDraft.Set(displayAddress(target))
+			if reveal {
+				s.Open.Set(true)
+			}
 		}
 		s.Rev.Update(func(v uint64) uint64 { return v + 1 })
 		s.trim()

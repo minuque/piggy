@@ -243,12 +243,12 @@ func (s *State) OpenTab(sessionID, cwd, title, command string, byAgent, reveal b
 	go s.watchPorts(pane)
 
 	s.runUI(func() {
-		if reveal {
-			s.Open.Set(true)
-		}
 		if s.ActiveSession.Peek() == sessionID || s.ActiveSession.Peek() == "" {
 			s.ActiveSession.Set(sessionID)
 			s.ActivePaneID.Set(id)
+			if reveal {
+				s.Open.Set(true)
+			}
 		}
 		s.Rev.Update(func(v uint64) uint64 { return v + 1 })
 	})

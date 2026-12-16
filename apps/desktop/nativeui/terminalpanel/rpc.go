@@ -44,13 +44,6 @@ func (s *State) findPane(sessionID, termID string) *Pane {
 			return p
 		}
 	}
-	for _, list := range s.panes {
-		for _, p := range list {
-			if p.ID == termID {
-				return p
-			}
-		}
-	}
 	return nil
 }
 
