@@ -264,6 +264,34 @@ func (w *Workbench) flashHeaderTitle() {
 	})
 }
 
+func (w *Workbench) viewBanners() {
+	ui.Show(func() bool { return w.connError.Get() != "" }, func() {
+		ui.Row().Style(
+			style.Width(style.Fill),
+			style.Justify(style.Center),
+			style.Padding(8, 24-theme.ScrollTrack, 6, 24-theme.ScrollTrack),
+		).Children(func() {
+			ui.Column().Style(style.MaxWidth(w.themeState.ChatWidthLength), style.Width(style.Fill)).Children(func() {
+				ui.Row().Style(
+					style.Width(style.Fill),
+					style.Padding(6, 6, 6, 12),
+					style.Gap(8),
+					style.Align(style.Center),
+					style.Radius(8),
+					style.BorderWidth(1),
+					style.BorderColor(theme.DangerSolid.Alpha(0.35)),
+				).Children(func() {
+					theme.StaticIcon("circle-alert", 14, theme.DangerSolid)
+					ui.Text(w.connError).Style(style.FontSize(12), style.TextColor(style.Palette.TextMuted), style.Grow(1), style.MinWidth(0))
+					theme.SecondaryButton(locales.CommonRetry()).Key("banner-retry").OnClick(func() {
+						w.Start()
+					})
+				})
+			})
+		})
+	})
+}
+
 func (w *Workbench) viewCloseConfirm() {
 	theme.DangerConfirm(
 		w.closeConfirmOpen,
