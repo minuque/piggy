@@ -5,18 +5,9 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
+	"github.com/minuque/piggy/apps/desktop/nativeui/settings/shared"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
-
-func (act Actions) piUpdate() PiUpdateInfo {
-	if act.PiUpdate != nil {
-		return act.PiUpdate.Get()
-	}
-	if act.PiUpdater != nil {
-		return act.PiUpdater.State()
-	}
-	return PiUpdateInfo{}
-}
 
 func piVersionText(v string) string {
 	v = TrimPiVersion(v)
@@ -176,7 +167,7 @@ func piDeltaText(info PiUpdateInfo) string {
 }
 
 func viewPiCoreGroup(ts *theme.ThemeState, st *State, act Actions) {
-	group(locales.PiRuntimeGroup(), nil, []func(){
+	shared.Group(locales.PiRuntimeGroup(), nil, []func(){
 		func() {
 			viewPiCoreRow(ts, st, act)
 		},
@@ -186,7 +177,7 @@ func viewPiCoreGroup(ts *theme.ThemeState, st *State, act Actions) {
 func viewPiCoreRow(ts *theme.ThemeState, st *State, act Actions) {
 	ui.Row().Key("row-pi-core").Style(s.Width(s.Fill), s.Padding(14, 18), s.Gap(14), s.Align(s.Center)).Children(func() {
 		theme.VendorLogo("pi", 36).Tooltip(func() string {
-			root := act.piUpdate().Root
+			root := act.PiUpdateState().Root
 			if root == "" {
 				return "—"
 			}
@@ -195,7 +186,7 @@ func viewPiCoreRow(ts *theme.ThemeState, st *State, act Actions) {
 		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(3)).Children(func() {
 			ui.Text(locales.PiCoreTitle()).Style(s.FontSize(13.5), s.FontWeight(500), s.MaxLines(1))
 			ui.Dynamic(func() {
-				ui.Text(piRowDesc(act.piUpdate())).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.MaxLines(2))
+				ui.Text(piRowDesc(act.PiUpdateState())).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.MaxLines(2))
 			})
 		})
 		viewPiCoreTrigger(ts, st, act)
@@ -222,7 +213,7 @@ func viewPiCoreTrigger(ts *theme.ThemeState, st *State, act Actions) {
 	})
 	trigger.Children(func() {
 		ui.Dynamic(func() {
-			info := act.piUpdate()
+			info := act.PiUpdateState()
 			icon, bg, fg := piBadgeSpec(info)
 			ui.Text(piVersionText(info.CurrentVersion)).Style(s.Font(ts.MonoFont), s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
 			if icon != "" {
@@ -248,7 +239,7 @@ func viewPiCoreTrigger(ts *theme.ThemeState, st *State, act Actions) {
 			s.Overflow(s.Clip),
 		)
 		ui.Dynamic(func() {
-			viewPiUpdatePopover(ts, st, act, act.piUpdate())
+			viewPiUpdatePopover(ts, st, act, act.PiUpdateState())
 		})
 	}, ui.Placement{Side: ui.SideBottom, Align: s.End, Offset: 8})
 }

@@ -1,6 +1,7 @@
 package settings
 
 import (
+	"github.com/minuque/piggy/apps/desktop/nativeui/settings/shared"
 	"path/filepath"
 	"strings"
 
@@ -30,7 +31,7 @@ func skillDrillOpen(st *State) bool {
 func viewSkills(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	sui := st.SkillsUI
 	ui.Show(func() bool { return skillDrillOpen(st) }, func() {
-		drillPage("skill-detail-page", 1, true, func() {
+		shared.DrillPage("skill-detail-page", 1, true, func() {
 			ui.Dynamic(func() {
 				st.DataRev.Get()
 				sel := sui.SelectedPath.Get()
@@ -40,7 +41,7 @@ func viewSkills(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) 
 			})
 		})
 	}, func() {
-		drillPage("skill-list-page", -1, sui.listEnter, func() {
+		shared.DrillPage("skill-list-page", -1, sui.listEnter, func() {
 			viewSkillsList(ts, st, hub)
 		})
 	})
@@ -86,9 +87,9 @@ func viewSkillsList(ts *theme.ThemeState, st *State, hub *session.Hub) {
 	ui.ScrollView().Key("skills-list-scroll").Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(func() {
 		ui.Column().Style(s.Width(s.Fill), s.Padding(18, 28, 28, 28), s.Gap(18)).Children(func() {
 			scope := st.Scope(hub)
-			group(locales.SkillCommands(), nil, []func(){
+			shared.Group(locales.SkillCommands(), nil, []func(){
 				func() {
-					row("row-skill-cmds", locales.SkillSlashCommands(), locales.SkillSlashCommandsDesc(), func() {
+					shared.Row("row-skill-cmds", locales.SkillSlashCommands(), locales.SkillSlashCommandsDesc(), func() {
 						en := ui.NewSignal(st.Skills.EnableSkillCommands)
 						ui.Switch(en, "").Key("skill-cmds").Label(locales.SkillSlashCommands()).OnChange(func() {
 							patchScoped(st, hub, tabSkills, "/api/v1/platform/skill-settings/config", map[string]any{
@@ -109,7 +110,7 @@ func viewSkillsList(ts *theme.ThemeState, st *State, hub *session.Hub) {
 					viewSkillRow(ts, st, hub, item, true)
 				})
 			}
-			group(locales.SkillsCount(len(st.Skills.Skills)), nil, skills, locales.SkillsEmpty())
+			shared.Group(locales.SkillsCount(len(st.Skills.Skills)), nil, skills, locales.SkillsEmpty())
 
 			if len(st.Skills.Inherited) > 0 {
 				inh := make([]func(), 0, len(st.Skills.Inherited))
@@ -119,7 +120,7 @@ func viewSkillsList(ts *theme.ThemeState, st *State, hub *session.Hub) {
 						viewSkillRow(ts, st, hub, item, false)
 					})
 				}
-				group(locales.SkillsInheritedCount(len(st.Skills.Inherited)), func() {
+				shared.Group(locales.SkillsInheritedCount(len(st.Skills.Inherited)), func() {
 					kit.SecondaryButton(locales.ExtManageGlobal()).Key("sk-go-global").OnClick(func() {
 						st.SelectScope(hub, "")
 					})
@@ -147,12 +148,12 @@ func viewSkillRow(ts *theme.ThemeState, st *State, hub *session.Hub, item gatewa
 			openSkillDetail(st, hub, item)
 		})
 		head.Children(func() {
-			extIconBox("zap", 30, 16, 8)
+			shared.IconBox("zap", 30, 16, 8)
 			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(3)).Children(func() {
 				ui.Row().Style(s.Gap(6), s.Align(s.Center), s.Wrap(true)).Children(func() {
 					ui.Text(item.Name).Style(s.FontSize(13.5), s.FontWeight(500), s.MaxLines(1))
 					if item.DisableModelInvocation {
-						extChip(locales.SkillManualOnly(), s.Palette.TextMuted, s.Palette.SurfaceHover, false, ts)
+						shared.Chip(locales.SkillManualOnly(), s.Palette.TextMuted, s.Palette.SurfaceHover, false, ts)
 					}
 				})
 				if strings.TrimSpace(item.Description) != "" {
@@ -194,14 +195,14 @@ func viewSkillDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 	).Children(func() {
 		ui.Dynamic(func() {
 			sui.DetailRev.Get()
-			viewDocHeader(ts, "zap", item.Name, item.Description, item.FilePath, func() {
+			shared.ViewDocHeader(ts, "zap", item.Name, item.Description, item.FilePath, func() {
 				if !own {
-					docInheritedChip(ts)
+					shared.DocInheritedChip(ts)
 				}
 				if item.DisableModelInvocation {
-					extChip(locales.SkillManualOnly(), s.Palette.TextMuted, s.Palette.SurfaceHover, false, ts)
+					shared.Chip(locales.SkillManualOnly(), s.Palette.TextMuted, s.Palette.SurfaceHover, false, ts)
 				}
-				docStateChip(ts, item.Enabled)
+				shared.DocStateChip(ts, item.Enabled)
 			})
 		})
 		ui.Dynamic(func() {
@@ -230,7 +231,7 @@ func viewSkillDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 				})
 			}
 			if selected == "" {
-				viewDocReader(ts, act, &sui.ed, "skill-main:"+item.FilePath, skillMainFileLabel(item), detail.Raw, sui.MdSource, false, "", false, false)
+				shared.ViewDocReader(ts, act, &sui.ed, "skill-main:"+item.FilePath, skillMainFileLabel(item), detail.Raw, sui.MdSource, false, "", false, false)
 				return
 			}
 			loading := sui.FileLoading.Get()
@@ -243,7 +244,7 @@ func viewSkillDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 				binary = fc.Binary
 				tooLarge = fc.TooLarge
 			}
-			viewDocReader(ts, act, &sui.ed, "skill-asset:"+item.FilePath+":"+selected, selected, content, sui.MdSource, loading, errText, binary, tooLarge)
+			shared.ViewDocReader(ts, act, &sui.ed, "skill-asset:"+item.FilePath+":"+selected, selected, content, sui.MdSource, loading, errText, binary, tooLarge)
 		})
 	})
 }

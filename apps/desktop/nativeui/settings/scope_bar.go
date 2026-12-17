@@ -32,11 +32,7 @@ func projectsList(hub *session.Hub, act Actions) []session.ProjectItem {
 	return session.KnownProjects(hub, nil)
 }
 
-func viewScopePicker(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, tab int) {
-	allLabel := locales.SettingsScopeAllGlobal()
-	if tab == tabProjects {
-		allLabel = locales.SettingsScopeAllProjects()
-	}
+func viewScopePicker(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, allLabel string) {
 	trigger := ui.ButtonBase().Key("settings-scope").Label(locales.SettingsScopeAppliesTo()).Style(
 		s.Padding(3, 8),
 		s.Radius(7),

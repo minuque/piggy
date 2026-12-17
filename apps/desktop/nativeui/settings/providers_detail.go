@@ -2,6 +2,7 @@ package settings
 
 import (
 	"fmt"
+	"github.com/minuque/piggy/apps/desktop/nativeui/settings/shared"
 	"strings"
 
 	s "github.com/egoist/mygo/style"
@@ -122,7 +123,7 @@ func viewProviderActions(st *State, hub *session.Hub, prov gateway.ProviderItem)
 			return
 		}
 		loginRunning := pui.Login.Phase == "running" && pui.Login.ProviderID == prov.ID
-		moreMenuButton("pmore:"+prov.ID, func(m *ui.Menu) {
+		shared.MoreMenuButton("pmore:"+prov.ID, func(m *ui.Menu) {
 			if prov.Kind == "custom" {
 				kit.MenuItem(m, locales.ProviderEdit(), "pencil", func() {
 					pui.CustomDraft = newCustomDraft(&prov)

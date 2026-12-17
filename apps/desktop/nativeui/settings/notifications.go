@@ -5,6 +5,7 @@ import (
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
+	"github.com/minuque/piggy/apps/desktop/nativeui/settings/shared"
 )
 
 func viewNotifications(st *State, hub *session.Hub, act Actions) {
@@ -27,9 +28,9 @@ func viewNotifications(st *State, hub *session.Hub, act Actions) {
 		}
 	}
 
-	group(locales.SettingsTabNotifications(), trailing, []func(){
+	shared.Group(locales.SettingsTabNotifications(), trailing, []func(){
 		func() {
-			row("row-notify", locales.NotifySystem(), locales.NotifySystemDesc(), func() {
+			shared.Row("row-notify", locales.NotifySystem(), locales.NotifySystemDesc(), func() {
 				ui.Switch(notify, "").Key("pref-notify").Label(locales.NotifySystem()).OnChange(func() {
 					v := notify.Peek()
 					st.Prefs.Notify = v
@@ -38,7 +39,7 @@ func viewNotifications(st *State, hub *session.Hub, act Actions) {
 			})
 		},
 		func() {
-			row("row-notify-complete", locales.NotifyComplete(), locales.NotifyCompleteDesc(), func() {
+			shared.Row("row-notify-complete", locales.NotifyComplete(), locales.NotifyCompleteDesc(), func() {
 				ui.Switch(notifyComplete, "").Key("pref-notify-complete").Label(locales.NotifyComplete()).OnChange(func() {
 					v := notifyComplete.Peek()
 					st.Prefs.NotifyComplete = v
@@ -47,7 +48,7 @@ func viewNotifications(st *State, hub *session.Hub, act Actions) {
 			})
 		},
 		func() {
-			row("row-notify-input", locales.NotifyInput(), locales.NotifyInputDesc(), func() {
+			shared.Row("row-notify-input", locales.NotifyInput(), locales.NotifyInputDesc(), func() {
 				ui.Switch(notifyInput, "").Key("pref-notify-input").Label(locales.NotifyInput()).OnChange(func() {
 					v := notifyInput.Peek()
 					st.Prefs.NotifyInput = v
@@ -56,7 +57,7 @@ func viewNotifications(st *State, hub *session.Hub, act Actions) {
 			})
 		},
 		func() {
-			row("row-notify-error", locales.NotifyError(), locales.NotifyErrorDesc(), func() {
+			shared.Row("row-notify-error", locales.NotifyError(), locales.NotifyErrorDesc(), func() {
 				ui.Switch(notifyError, "").Key("pref-notify-error").Label(locales.NotifyError()).OnChange(func() {
 					v := notifyError.Peek()
 					st.Prefs.NotifyError = v

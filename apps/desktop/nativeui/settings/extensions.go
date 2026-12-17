@@ -2,6 +2,7 @@ package settings
 
 import (
 	"context"
+	"github.com/minuque/piggy/apps/desktop/nativeui/settings/shared"
 	"net/http"
 	"path/filepath"
 	"strings"
@@ -33,7 +34,7 @@ func extensionDrillOpen(st *State) bool {
 func viewExtensions(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	eui := st.ExtensionsUI
 	ui.Show(func() bool { return extensionDrillOpen(st) }, func() {
-		drillPage("ext-detail-page", 1, true, func() {
+		shared.DrillPage("ext-detail-page", 1, true, func() {
 			ui.Dynamic(func() {
 				st.DataRev.Get()
 				sel := eui.SelectedPath.Get()
@@ -43,7 +44,7 @@ func viewExtensions(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 			})
 		})
 	}, func() {
-		drillPage("ext-list-page", -1, eui.listEnter, func() {
+		shared.DrillPage("ext-list-page", -1, eui.listEnter, func() {
 			viewExtensionsList(ts, st, hub)
 		})
 	})
@@ -86,7 +87,7 @@ func viewExtensionsList(ts *theme.ThemeState, st *State, hub *session.Hub) {
 	eui := st.ExtensionsUI
 	ui.ScrollView().Key("ext-list-scroll").Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill)).Children(func() {
 		ui.Column().Style(style.Width(style.Fill), style.Padding(18, 28, 28, 28), style.Gap(18)).Children(func() {
-			railSearchField(eui.Query, locales.ExtSearch(), "ext-search")
+			shared.RailSearchField(eui.Query, locales.ExtSearch(), "ext-search")
 			ui.Dynamic(func() {
 				q := strings.ToLower(strings.TrimSpace(eui.Query.Get()))
 				piggy := filterExtensions(st.Extensions.Piggy, q)
@@ -160,7 +161,7 @@ func extListGroup(ts *theme.ThemeState, st *State, hub *session.Hub, title, dir 
 			viewExtListRow(ts, st, hub, e)
 		})
 	}
-	group(title, trailing, rows, empty)
+	shared.Group(title, trailing, rows, empty)
 }
 
 func extIconName(e gateway.ExtensionItem) string {
@@ -170,34 +171,18 @@ func extIconName(e gateway.ExtensionItem) string {
 	return "code"
 }
 
-func extIconBox(icon string, size, iconSize, radius float32) {
-	ui.Box().Style(
-		style.Width(size),
-		style.Height(size),
-		style.Radius(radius),
-		style.Background(style.Palette.Background),
-		style.BorderWidth(1),
-		style.BorderColor(theme.BorderSubtle),
-		style.Justify(style.Center),
-		style.Align(style.Center),
-		style.NoShrink(true),
-	).Children(func() {
-		theme.StaticIcon(icon, iconSize, style.Palette.TextMuted)
-	})
-}
-
 func extStateChips(ts *theme.ThemeState, e gateway.ExtensionItem, errMsg string) {
 	if e.Experimental {
-		extChip(locales.ExtExperimentalBadge(), style.Palette.TextMuted, style.Palette.SurfaceHover, false, ts)
+		shared.Chip(locales.ExtExperimentalBadge(), style.Palette.TextMuted, style.Palette.SurfaceHover, false, ts)
 	}
 	if extTuiDisabled(e) {
-		extChip(locales.ExtTuiDisabled(), style.Palette.TextMuted, style.Palette.SurfaceHover, false, ts).Tooltip(locales.ExtPiDisabledHint())
+		shared.Chip(locales.ExtTuiDisabled(), style.Palette.TextMuted, style.Palette.SurfaceHover, false, ts).Tooltip(locales.ExtPiDisabledHint())
 	}
 	if len(e.Diagnostics) > 0 {
-		extChip(locales.ExtDiagCount(len(e.Diagnostics)), theme.WarningSolid, theme.WarningSolid.Alpha(0.12), false, ts).Tooltip(locales.ExtDiagIgnored(extDiagSummary(e.Diagnostics)))
+		shared.Chip(locales.ExtDiagCount(len(e.Diagnostics)), theme.WarningSolid, theme.WarningSolid.Alpha(0.12), false, ts).Tooltip(locales.ExtDiagIgnored(extDiagSummary(e.Diagnostics)))
 	}
 	if errMsg != "" {
-		extChip(locales.ExtStatusError(), theme.DangerSolid, theme.DangerSubtle, false, ts)
+		shared.Chip(locales.ExtStatusError(), theme.DangerSolid, theme.DangerSubtle, false, ts)
 	}
 }
 
@@ -242,7 +227,7 @@ func viewExtListRow(ts *theme.ThemeState, st *State, hub *session.Hub, e gateway
 				openExtensionDetail(st, hub, e)
 			})
 			head.Children(func() {
-				extIconBox(extIconName(e), 30, 16, 8)
+				shared.IconBox(extIconName(e), 30, 16, 8)
 				ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(3)).Children(func() {
 					ui.Row().Style(style.Gap(6), style.Align(style.Center), style.Wrap(true)).Children(func() {
 						ui.Text(extDisplayTitle(e)).Style(style.FontSize(13.5), style.FontWeight(500), style.MaxLines(1))
@@ -296,7 +281,7 @@ func extCapabilityTrigger(st *State, hub *session.Hub, e gateway.ExtensionItem, 
 		ui.Row().Style(style.Gap(5), style.Align(style.Center)).Children(func() {
 			ui.Box().Style(style.Width(6), style.Height(6), style.Radius(3), style.Background(dot), style.NoShrink(true))
 			ui.Text(label).Style(style.FontSize(12), style.TextColor(style.Palette.TextMuted))
-			expandChevron(btn, expanded, 12)
+			shared.ExpandChevron(btn, expanded, 12)
 		})
 	})
 }
@@ -310,7 +295,7 @@ func viewExtDrawer(ts *theme.ThemeState, e gateway.ExtensionItem, d *extDrawerSt
 		style.Background(style.Palette.Background),
 		style.BorderWidth(1),
 		style.BorderColor(theme.BorderSubtle),
-		expandPanelMotion(),
+		shared.ExpandPanelMotion(),
 	).Children(func() {
 		muted := []style.Attr{style.FontSize(12), style.TextColor(style.Palette.TextMuted)}
 		switch {
@@ -371,7 +356,7 @@ func viewDiagnosticsGroup(list []gateway.DiagnosticItem) {
 			title = item.Path
 		}
 		rows = append(rows, func() {
-			row("diag:"+item.Kind+":"+item.Path, title, item.Message, func() {
+			shared.Row("diag:"+item.Kind+":"+item.Path, title, item.Message, func() {
 				col := theme.DangerSolid
 				if item.Kind == "collision" {
 					col = theme.WarningSolid
@@ -381,7 +366,7 @@ func viewDiagnosticsGroup(list []gateway.DiagnosticItem) {
 		})
 	}
 	if len(rows) > 0 {
-		group(locales.DiagnosticsTitle(), nil, rows, "")
+		shared.Group(locales.DiagnosticsTitle(), nil, rows, "")
 	}
 }
 

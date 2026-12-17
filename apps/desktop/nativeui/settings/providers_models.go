@@ -2,6 +2,7 @@ package settings
 
 import (
 	"fmt"
+	"github.com/minuque/piggy/apps/desktop/nativeui/settings/shared"
 	"slices"
 	"strconv"
 	"strings"
@@ -275,11 +276,11 @@ func viewProviderModelRow(ts *theme.ThemeState, st *State, hub *session.Hub, pro
 				s.Width(24), s.Height(24), s.Radius(6), s.Justify(s.Center), s.Align(s.Center), s.Cursor(s.CursorPointer), s.NoShrink(true), s.Hover(s.Background(theme.HoverBg)),
 			).OnClick(toggleExpand)
 			chevBtn.Children(func() {
-				expandChevron(chevBtn, func() bool { return pui.ExpandedModelID.Get() == modelKey }, 13.5)
+				shared.ExpandChevron(chevBtn, func() bool { return pui.ExpandedModelID.Get() == modelKey }, 13.5)
 			})
 		})
 		ui.Show(func() bool { return pui.ExpandedModelID.Get() == modelKey }, func() {
-			ui.Column().Style(s.Width(s.Fill), expandPanelMotion()).Children(func() {
+			ui.Column().Style(s.Width(s.Fill), shared.ExpandPanelMotion()).Children(func() {
 				ui.Divider()
 				viewModelParamsForm(ts, st, hub, prov, model)
 			})
@@ -376,7 +377,7 @@ func viewModelParamsForm(ts *theme.ThemeState, st *State, hub *session.Hub, prov
 			s.Gap(6), s.Align(s.Center), s.Padding(2, 0), s.Cursor(s.CursorPointer),
 		).Children(func() {
 			ui.Text(locales.ProviderAdvancedParams()).Style(s.FontSize(12.5), s.FontWeight(500), s.TextColor(s.Palette.TextMuted))
-			expandChevron(cp.Trigger, d.AdvancedOpen.Get, 13)
+			shared.ExpandChevron(cp.Trigger, d.AdvancedOpen.Get, 13)
 			ui.Dynamic(func() {
 				pui.ParamsRev.Get()
 				n := len(d.Sampling)
@@ -392,7 +393,7 @@ func viewModelParamsForm(ts *theme.ThemeState, st *State, hub *session.Hub, prov
 			})
 		})
 		cp.Panel(func(panel ui.Element) {
-			panel.Style(s.Width(s.Fill), s.Padding(10, 0, 0, 0), expandPanelMotion())
+			panel.Style(s.Width(s.Fill), s.Padding(10, 0, 0, 0), shared.ExpandPanelMotion())
 			ui.Column().Style(
 				s.Width(s.Fill),
 				s.Padding(14),

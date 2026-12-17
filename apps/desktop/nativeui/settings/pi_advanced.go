@@ -1,6 +1,7 @@
 package settings
 
 import (
+	"github.com/minuque/piggy/apps/desktop/nativeui/settings/shared"
 	"slices"
 	"strings"
 
@@ -64,9 +65,9 @@ func viewPi(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 				ui.Text(file).Style(s.FontSize(11.5), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
 			}
 		}
-		group(locales.PiCoreSettings(), trailing, []func(){
+		shared.Group(locales.PiCoreSettings(), trailing, []func(){
 			func() {
-				row("row-pi-compact", locales.PiAutoCompact(), locales.PiAutoCompactDesc(), func() {
+				shared.Row("row-pi-compact", locales.PiAutoCompact(), locales.PiAutoCompactDesc(), func() {
 					en := ui.NewSignal(st.Pi.Compaction.Enabled)
 					ui.Switch(en, "").Key("pi-compact").Label(locales.PiAutoCompact()).OnChange(func() {
 						v := en.Peek()
@@ -76,7 +77,7 @@ func viewPi(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 				})
 			},
 			func() {
-				row("row-pi-transport", locales.PiTransport(), locales.PiTransportDesc(), func() {
+				shared.Row("row-pi-transport", locales.PiTransport(), locales.PiTransportDesc(), func() {
 					initTr := st.Pi.Transport
 					if initTr == "" {
 						initTr = "auto"
@@ -91,7 +92,7 @@ func viewPi(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 				})
 			},
 			func() {
-				row("row-pi-steer", locales.PiSteerMode(), locales.PiSteerModeDesc(), func() {
+				shared.Row("row-pi-steer", locales.PiSteerMode(), locales.PiSteerModeDesc(), func() {
 					initSm := st.Pi.SteeringMode
 					if initSm == "" {
 						initSm = "one-at-a-time"
@@ -106,7 +107,7 @@ func viewPi(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 				})
 			},
 			func() {
-				row("row-pi-follow-up", locales.PiFollowUpMode(), locales.PiFollowUpModeDesc(), func() {
+				shared.Row("row-pi-follow-up", locales.PiFollowUpMode(), locales.PiFollowUpModeDesc(), func() {
 					initFm := st.Pi.FollowUpMode
 					if initFm == "" {
 						initFm = "one-at-a-time"
@@ -121,7 +122,7 @@ func viewPi(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 				})
 			},
 			func() {
-				row("row-pi-hide-think", locales.PiHideThinking(), locales.PiHideThinkingDesc(), func() {
+				shared.Row("row-pi-hide-think", locales.PiHideThinking(), locales.PiHideThinkingDesc(), func() {
 					hide := ui.NewSignal(st.Pi.HideThinkingBlock)
 					ui.Switch(hide, "").Key("pi-hide-think").Label(locales.PiHideThinking()).OnChange(func() {
 						v := hide.Peek()
@@ -132,7 +133,7 @@ func viewPi(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 				})
 			},
 			func() {
-				row("row-pi-proxy", locales.PiProxy(), locales.PiProxyDesc(), func() {
+				shared.Row("row-pi-proxy", locales.PiProxy(), locales.PiProxyDesc(), func() {
 					ui.TextInput(st.PiProxySig).
 						Placeholder("http://127.0.0.1:7890").
 						Key("pi-proxy").
@@ -140,12 +141,12 @@ func viewPi(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 				})
 			},
 			func() {
-				row("row-pi-shell", locales.PiShellPath(), locales.PiShellPathDesc(), func() {
+				shared.Row("row-pi-shell", locales.PiShellPath(), locales.PiShellPathDesc(), func() {
 					ui.TextInput(st.PiShellPathSig).Placeholder(locales.FontSystemDefault()).Key("pi-shell-path").Style(s.Width(200))
 				})
 			},
 			func() {
-				row("row-pi-shell-prefix", locales.PiShellPrefix(), locales.PiShellPrefixDesc(), func() {
+				shared.Row("row-pi-shell-prefix", locales.PiShellPrefix(), locales.PiShellPrefixDesc(), func() {
 					ui.TextInput(st.PiShellPrefixSig).Placeholder("").Key("pi-shell-prefix").Style(s.Width(200))
 				})
 			}}, "")
@@ -207,7 +208,7 @@ func viewProjectPiOverrides(st *State, hub *session.Hub, act Actions, includeShe
 
 	rows := []func(){
 		func() {
-			rowWithReset("row-proj-model", locales.DefaultModelTitle(), locales.DefaultModelDesc(),
+			shared.RowWithReset("row-proj-model", locales.DefaultModelTitle(), locales.DefaultModelDesc(),
 				func() bool { return isOverridden(st, "defaultProvider", "defaultModel") },
 				func() {
 					st.PatchPiSettings(hub, map[string]any{"defaultProvider": nil, "defaultModel": nil})
@@ -228,7 +229,7 @@ func viewProjectPiOverrides(st *State, hub *session.Hub, act Actions, includeShe
 			)
 		},
 		func() {
-			rowWithReset("row-proj-thinking", locales.DefaultThinking(), locales.DefaultThinkingDesc(),
+			shared.RowWithReset("row-proj-thinking", locales.DefaultThinking(), locales.DefaultThinkingDesc(),
 				func() bool { return isOverridden(st, "defaultThinkingLevel") },
 				func() {
 					st.PatchPiSettings(hub, map[string]any{"defaultThinkingLevel": nil})
@@ -247,7 +248,7 @@ func viewProjectPiOverrides(st *State, hub *session.Hub, act Actions, includeShe
 			)
 		},
 		func() {
-			rowWithReset("row-proj-compact", locales.PiAutoCompact(), locales.PiAutoCompactDesc(),
+			shared.RowWithReset("row-proj-compact", locales.PiAutoCompact(), locales.PiAutoCompactDesc(),
 				func() bool { return isOverridden(st, "compaction.enabled") },
 				func() {
 					st.PatchPiSettings(hub, map[string]any{"compaction": map[string]any{"enabled": nil}})
@@ -276,7 +277,7 @@ func viewProjectPiOverrides(st *State, hub *session.Hub, act Actions, includeShe
 	if includeShell {
 		rows = append(rows,
 			func() {
-				rowWithReset("row-proj-shell", locales.ProjectShellPath(), locales.ProjectShellPathDesc(),
+				shared.RowWithReset("row-proj-shell", locales.ProjectShellPath(), locales.ProjectShellPathDesc(),
 					func() bool { return isOverridden(st, "shellPath") },
 					func() {
 						st.PatchPiSettings(hub, map[string]any{"shellPath": nil})
@@ -287,7 +288,7 @@ func viewProjectPiOverrides(st *State, hub *session.Hub, act Actions, includeShe
 				)
 			},
 			func() {
-				rowWithReset("row-proj-shell-prefix", locales.ProjectShellPrefix(), locales.ProjectShellPrefixDesc(),
+				shared.RowWithReset("row-proj-shell-prefix", locales.ProjectShellPrefix(), locales.ProjectShellPrefixDesc(),
 					func() bool { return isOverridden(st, "shellCommandPrefix") },
 					func() {
 						st.PatchPiSettings(hub, map[string]any{"shellCommandPrefix": nil})
@@ -300,7 +301,7 @@ func viewProjectPiOverrides(st *State, hub *session.Hub, act Actions, includeShe
 		)
 	}
 
-	group(locales.ProjectPiOverrides(), trailing, rows, "")
+	shared.Group(locales.ProjectPiOverrides(), trailing, rows, "")
 }
 
 func toolDeltaState(entries []string, name string) string {

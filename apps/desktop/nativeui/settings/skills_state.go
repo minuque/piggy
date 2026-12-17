@@ -11,6 +11,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
+	"github.com/minuque/piggy/apps/desktop/nativeui/settings/shared"
 )
 
 type SkillsUIState struct {
@@ -31,7 +32,7 @@ type SkillsUIState struct {
 	mu        sync.Mutex
 	detailSeq int
 	fileSeq   int
-	ed        docEditorCache
+	ed        shared.DocEditorCache
 }
 
 func newSkillsUIState() *SkillsUIState {
@@ -67,7 +68,7 @@ func (s *SkillsUIState) clearDetail(animateList bool) {
 	s.detailSeq++
 	s.fileSeq++
 	s.mu.Unlock()
-	s.ed.reset()
+	s.ed.Reset()
 	s.DetailRev.Update(func(v uint64) uint64 { return v + 1 })
 	s.FileRev.Update(func(v uint64) uint64 { return v + 1 })
 }
@@ -105,7 +106,7 @@ func openSkillDetail(st *State, hub *session.Hub, item gateway.SkillItem) {
 	seq := sui.detailSeq
 	sui.fileSeq++
 	sui.mu.Unlock()
-	sui.ed.reset()
+	sui.ed.Reset()
 	sui.DetailRev.Update(func(v uint64) uint64 { return v + 1 })
 	sui.FileRev.Update(func(v uint64) uint64 { return v + 1 })
 	if hub.Client == nil {
@@ -157,7 +158,7 @@ func selectSkillFile(st *State, hub *session.Hub, item gateway.SkillItem, file s
 	}
 	sui.FileLoading.Set(true)
 	sui.FileContent = nil
-	sui.ed.reset()
+	sui.ed.Reset()
 	sui.FileRev.Update(func(v uint64) uint64 { return v + 1 })
 	if hub.Client == nil {
 		sui.FileLoading.Set(false)

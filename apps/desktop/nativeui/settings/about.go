@@ -2,6 +2,7 @@ package settings
 
 import (
 	"fmt"
+	"github.com/minuque/piggy/apps/desktop/nativeui/settings/shared"
 	"runtime"
 	"runtime/debug"
 	"strings"
@@ -32,8 +33,8 @@ func viewAbout(ts *theme.ThemeState, act Actions) {
 			})
 		})
 	}
-	group(locales.AboutRuntime(), nil, rows, "")
-	group(locales.AboutProjectSupport(), nil, []func(){
+	shared.Group(locales.AboutRuntime(), nil, rows, "")
+	shared.Group(locales.AboutProjectSupport(), nil, []func(){
 		func() { viewAboutRepoRow(ts, act) },
 		func() { viewAboutChangelogRow(ts, act) },
 		func() { viewAboutCopyRow(ts, act) },

@@ -1,6 +1,7 @@
 package settings
 
 import (
+	"github.com/minuque/piggy/apps/desktop/nativeui/settings/shared"
 	"slices"
 
 	"github.com/egoist/mygo"
@@ -30,18 +31,18 @@ func viewGeneral(st *State, hub *session.Hub, act Actions) {
 	}
 	if act.ShowMetrics != nil {
 		prefs = append(prefs, func() {
-			row("row-metrics", locales.GeneralMetrics(), locales.GeneralMetricsDesc(), func() {
+			shared.Row("row-metrics", locales.GeneralMetrics(), locales.GeneralMetricsDesc(), func() {
 				ui.Switch(act.ShowMetrics, "").Key("pref-metrics").Label(locales.GeneralMetrics()).OnChange(func() {
 					st.PatchPreferences(hub, map[string]any{"showMetrics": act.ShowMetrics.Peek()})
 				})
 			})
 		})
 	}
-	group(locales.GeneralPrefs(), nil, prefs, "")
+	shared.Group(locales.GeneralPrefs(), nil, prefs, "")
 
-	group(locales.WorkspaceChat(), nil, []func(){
+	shared.Group(locales.WorkspaceChat(), nil, []func(){
 		func() {
-			row("row-sidebar-mode", locales.AppearanceSidebarMode(), locales.AppearanceSidebarModeDesc(), func() {
+			shared.Row("row-sidebar-mode", locales.AppearanceSidebarMode(), locales.AppearanceSidebarModeDesc(), func() {
 				ui.Segmented(sidebarModeIdx, locales.SidebarModeFolders(), locales.SidebarModeInbox()).Key("pref-sidebar-mode").OnChange(func() {
 					idx := sidebarModeIdx.Peek()
 					if idx >= 0 && idx < len(sidebarModeValues) {
@@ -58,7 +59,7 @@ func viewGeneral(st *State, hub *session.Hub, act Actions) {
 			})
 		},
 		func() {
-			row("row-sidebar-working", locales.AppearanceSidebarWorking(), locales.AppearanceSidebarWorkingDesc(), func() {
+			shared.Row("row-sidebar-working", locales.AppearanceSidebarWorking(), locales.AppearanceSidebarWorkingDesc(), func() {
 				ui.Switch(sidebarWorkingSig, "").
 					Key("pref-sidebar-working").
 					Label(locales.AppearanceSidebarWorking()).
@@ -76,7 +77,7 @@ func viewGeneral(st *State, hub *session.Hub, act Actions) {
 			})
 		},
 		func() {
-			row("row-composer-rich-text", locales.GeneralComposerRichText(), locales.GeneralComposerRichTextDesc(), func() {
+			shared.Row("row-composer-rich-text", locales.GeneralComposerRichText(), locales.GeneralComposerRichTextDesc(), func() {
 				ui.Switch(richText, "").Key("pref-composer-rich-text").Label(locales.GeneralComposerRichText()).OnChange(func() {
 					v := richText.Peek()
 					st.Prefs.ComposerRichText = v
@@ -95,7 +96,7 @@ func viewLanguage() {
 		labels[i+1] = i18n.Autonym(tag)
 	}
 	idx := ui.NewSignal(max(0, slices.Index(tags, mygo.App.ChosenLocale())))
-	row("row-language", locales.GeneralLanguage(), locales.GeneralLanguageDesc(), func() {
+	shared.Row("row-language", locales.GeneralLanguage(), locales.GeneralLanguageDesc(), func() {
 		ui.Segmented(idx, labels...).Key("pref-language").OnChange(func() {
 			mygo.App.SetLocale(tags[idx.Peek()])
 		})

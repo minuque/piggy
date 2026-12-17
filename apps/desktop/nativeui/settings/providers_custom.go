@@ -2,6 +2,7 @@ package settings
 
 import (
 	"fmt"
+	"github.com/minuque/piggy/apps/desktop/nativeui/settings/shared"
 	"slices"
 	"strconv"
 	"strings"
@@ -157,7 +158,7 @@ func viewCustomProviderAdvanced(st *State, d *CustomProviderDraft) {
 		s.Gap(6), s.Align(s.Center), s.Padding(2, 0), s.Cursor(s.CursorPointer),
 	).Children(func() {
 		ui.Text(locales.ProviderAdvanced()).Style(s.FontSize(13), s.FontWeight(500), s.TextColor(s.Palette.TextMuted))
-		expandChevron(cp.Trigger, d.AdvancedOpen.Get, 13.5)
+		shared.ExpandChevron(cp.Trigger, d.AdvancedOpen.Get, 13.5)
 	})
 	cp.Panel(func(panel ui.Element) {
 		panel.Style(
@@ -168,7 +169,7 @@ func viewCustomProviderAdvanced(st *State, d *CustomProviderDraft) {
 			s.Background(theme.SurfaceCard),
 			s.BorderWidth(1),
 			s.BorderColor(s.Palette.Border),
-			expandPanelMotion(),
+			shared.ExpandPanelMotion(),
 		)
 		ui.Row().Style(s.Width(s.Fill), s.Gap(12), s.Align(s.Center)).Children(func() {
 			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(4)).Children(func() {
@@ -253,11 +254,11 @@ func viewCustomModelCard(st *State, d *CustomProviderDraft, idx int) {
 				m.Open.Set(!m.Open.Peek())
 			})
 			chev.Children(func() {
-				expandChevron(chev, m.Open.Get, 13.5)
+				shared.ExpandChevron(chev, m.Open.Get, 13.5)
 			})
 		})
 		ui.Show(m.Open.Get, func() {
-			ui.Column().Style(s.Width(s.Fill), expandPanelMotion()).Children(func() {
+			ui.Column().Style(s.Width(s.Fill), shared.ExpandPanelMotion()).Children(func() {
 				ui.Divider()
 				ui.Column().Style(s.Width(s.Fill), s.Padding(12, 14, 14, 14), s.Gap(10), s.Background(s.Palette.Background)).Children(func() {
 					ui.Row().Style(s.Width(s.Fill), s.Gap(10)).Children(func() {

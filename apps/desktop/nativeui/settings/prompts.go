@@ -1,6 +1,7 @@
 package settings
 
 import (
+	"github.com/minuque/piggy/apps/desktop/nativeui/settings/shared"
 	"path/filepath"
 	"strings"
 
@@ -30,7 +31,7 @@ func promptDrillOpen(st *State) bool {
 func viewPrompts(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	pui := st.PromptsUI
 	ui.Show(func() bool { return promptDrillOpen(st) }, func() {
-		drillPage("prompt-detail-page", 1, true, func() {
+		shared.DrillPage("prompt-detail-page", 1, true, func() {
 			ui.Dynamic(func() {
 				st.DataRev.Get()
 				sel := pui.SelectedPath.Get()
@@ -40,7 +41,7 @@ func viewPrompts(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions)
 			})
 		})
 	}, func() {
-		drillPage("prompt-list-page", -1, pui.listEnter, func() {
+		shared.DrillPage("prompt-list-page", -1, pui.listEnter, func() {
 			viewPromptsList(ts, st, hub)
 		})
 	})
@@ -94,7 +95,7 @@ func viewPromptsList(ts *theme.ThemeState, st *State, hub *session.Hub) {
 					viewPromptRow(ts, st, hub, item, true)
 				})
 			}
-			group(locales.PromptsCount(len(st.Prompts.Prompts)), nil, prompts, locales.PromptsEmpty())
+			shared.Group(locales.PromptsCount(len(st.Prompts.Prompts)), nil, prompts, locales.PromptsEmpty())
 
 			if len(st.Prompts.Inherited) > 0 {
 				inh := make([]func(), 0, len(st.Prompts.Inherited))
@@ -104,7 +105,7 @@ func viewPromptsList(ts *theme.ThemeState, st *State, hub *session.Hub) {
 						viewPromptRow(ts, st, hub, item, false)
 					})
 				}
-				group(locales.PromptsInheritedCount(len(st.Prompts.Inherited)), func() {
+				shared.Group(locales.PromptsInheritedCount(len(st.Prompts.Inherited)), func() {
 					kit.SecondaryButton(locales.ExtManageGlobal()).Key("pr-go-global").OnClick(func() {
 						st.SelectScope(hub, "")
 					})
@@ -132,12 +133,12 @@ func viewPromptRow(ts *theme.ThemeState, st *State, hub *session.Hub, item gatew
 			openPromptDetail(st, hub, item)
 		})
 		head.Children(func() {
-			extIconBox("file-code", 30, 16, 8)
+			shared.IconBox("file-code", 30, 16, 8)
 			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(3)).Children(func() {
 				ui.Row().Style(s.Gap(6), s.Align(s.Center), s.Wrap(true)).Children(func() {
 					ui.Text("/"+item.Name).Style(s.FontSize(13.5), s.FontWeight(500), s.MaxLines(1))
 					if strings.TrimSpace(item.ArgumentHint) != "" {
-						extChip(item.ArgumentHint, s.Palette.TextMuted, s.Palette.SurfaceHover, true, ts)
+						shared.Chip(item.ArgumentHint, s.Palette.TextMuted, s.Palette.SurfaceHover, true, ts)
 					}
 				})
 				if strings.TrimSpace(item.Description) != "" {
@@ -179,14 +180,14 @@ func viewPromptDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act Act
 	).Children(func() {
 		ui.Dynamic(func() {
 			pui.DetailRev.Get()
-			viewDocHeader(ts, "file-code", "/"+item.Name, item.Description, item.FilePath, func() {
+			shared.ViewDocHeader(ts, "file-code", "/"+item.Name, item.Description, item.FilePath, func() {
 				if !own {
-					docInheritedChip(ts)
+					shared.DocInheritedChip(ts)
 				}
 				if strings.TrimSpace(item.ArgumentHint) != "" {
-					extChip(item.ArgumentHint, s.Palette.TextMuted, s.Palette.SurfaceHover, true, ts)
+					shared.Chip(item.ArgumentHint, s.Palette.TextMuted, s.Palette.SurfaceHover, true, ts)
 				}
-				docStateChip(ts, item.Enabled)
+				shared.DocStateChip(ts, item.Enabled)
 			})
 		})
 		ui.Dynamic(func() {
@@ -204,7 +205,7 @@ func viewPromptDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act Act
 				return
 			}
 			pui.MdSource.Get()
-			viewDocReader(ts, act, &pui.ed, "prompt-file:"+item.FilePath, filepath.Base(item.FilePath), detail.Raw, pui.MdSource, false, "", false, false)
+			shared.ViewDocReader(ts, act, &pui.ed, "prompt-file:"+item.FilePath, filepath.Base(item.FilePath), detail.Raw, pui.MdSource, false, "", false, false)
 		})
 	})
 }

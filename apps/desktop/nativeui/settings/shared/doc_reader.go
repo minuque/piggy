@@ -1,4 +1,4 @@
-package settings
+package shared
 
 import (
 	"path/filepath"
@@ -13,20 +13,20 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
-type docEditorCache struct {
+type DocEditorCache struct {
 	mu  sync.Mutex
 	sig string
 	ed  *editor.State
 }
 
-func (c *docEditorCache) reset() {
+func (c *DocEditorCache) Reset() {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.ed = nil
 	c.sig = ""
 }
 
-func (c *docEditorCache) state(key, content string, font editor.Font, edTheme *editor.Theme, dark bool) *editor.State {
+func (c *DocEditorCache) state(key, content string, font editor.Font, edTheme *editor.Theme, dark bool) *editor.State {
 	darkKey := "0"
 	if dark {
 		darkKey = "1"
@@ -76,7 +76,7 @@ func docBody(raw string) string {
 	return strings.TrimPrefix(rest[end+4:], "\n")
 }
 
-func viewDetailTitle(ts *theme.ThemeState, backLabel, backKey, title string, onBack func()) {
+func ViewDetailTitle(ts *theme.ThemeState, backLabel, backKey, title string, onBack func()) {
 	ui.Row().Style(s.Gap(6), s.Align(s.Center), s.MinWidth(0)).Children(func() {
 		back := ui.ButtonBase().Key(backKey).Label(backLabel).Style(
 			s.Padding(4, 8),
@@ -96,21 +96,21 @@ func viewDetailTitle(ts *theme.ThemeState, backLabel, backKey, title string, onB
 	})
 }
 
-func docStateChip(ts *theme.ThemeState, enabled bool) {
+func DocStateChip(ts *theme.ThemeState, enabled bool) {
 	label, fg, bg := locales.CommonDisabled(), s.Palette.TextMuted, s.Palette.SurfaceHover
 	if enabled {
 		label, fg, bg = locales.CommonEnabled(), s.Palette.Success, theme.SuccessSubtle
 	}
-	extChip(label, fg, bg, false, ts)
+	Chip(label, fg, bg, false, ts)
 }
 
-func docInheritedChip(ts *theme.ThemeState) {
-	extChip(locales.ExtInheritedBadge(), s.Palette.TextMuted, s.Palette.SurfaceHover, false, ts)
+func DocInheritedChip(ts *theme.ThemeState) {
+	Chip(locales.ExtInheritedBadge(), s.Palette.TextMuted, s.Palette.SurfaceHover, false, ts)
 }
 
-func viewDocHeader(ts *theme.ThemeState, icon, title, description, path string, chips func()) {
+func ViewDocHeader(ts *theme.ThemeState, icon, title, description, path string, chips func()) {
 	ui.Row().Style(s.Width(s.Fill), s.Padding(0, 24, 0, 0), s.Gap(12), s.Align(s.Center), s.NoShrink(true)).Children(func() {
-		extIconBox(icon, 38, 18, 9)
+		IconBox(icon, 38, 18, 9)
 		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(3)).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Align(s.Center), s.Wrap(true)).Children(func() {
 				ui.Text(title).Style(s.FontSize(15), s.FontWeight(600), s.SingleLine(true))
@@ -126,10 +126,10 @@ func viewDocHeader(ts *theme.ThemeState, icon, title, description, path string, 
 	})
 }
 
-func viewDocReader(ts *theme.ThemeState, act Actions, cache *docEditorCache, key, fileLabel, content string, mdSource *ui.Signal[bool], loading bool, errText string, binary, tooLarge bool) {
+func ViewDocReader(ts *theme.ThemeState, act Actions, cache *DocEditorCache, key, fileLabel, content string, mdSource *ui.Signal[bool], loading bool, errText string, binary, tooLarge bool) {
 	c := ui.Current()
 	mdPreview := docIsMarkdown(fileLabel)
-	ui.Box().Key(key + ":box").Style(
+	ui.Box().Key(key+":box").Style(
 		s.Width(s.Fill),
 		s.Grow(1),
 		s.MinHeight(0),
@@ -213,7 +213,7 @@ func viewDocReader(ts *theme.ThemeState, act Actions, cache *docEditorCache, key
 					}
 				},
 			}
-			ui.ScrollView().Key(key + ":md-scroll").Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0)).Children(func() {
+			ui.ScrollView().Key(key+":md-scroll").Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0)).Children(func() {
 				ui.Box().Style(s.Width(s.Fill), s.Padding(14, 18)).Children(func() {
 					markdown.View(docBody(content), &opts)
 				})
@@ -221,8 +221,8 @@ func viewDocReader(ts *theme.ThemeState, act Actions, cache *docEditorCache, key
 			return
 		}
 		font := editor.Font{Family: ts.MonoFont(), Size: ts.CodeSize.Get()}
-		edTheme := extCodeEditorTheme(c.Theme())
+		edTheme := CodeEditorTheme(c.Theme())
 		ed := cache.state(key, content, font, edTheme, c.Theme().Dark)
-		editor.View(ed).Key(key + ":ed").Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0))
+		editor.View(ed).Key(key+":ed").Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0))
 	})
 }

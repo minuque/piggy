@@ -16,28 +16,6 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
-type AppUpdateInfo struct {
-	Supported   bool
-	Auto        bool
-	Checked     bool
-	Version     string
-	Latest      string
-	UpdatedFrom string
-}
-
-type AboutRuntimeInfo struct {
-	Connected      bool
-	NodeVersion    string
-	PiVersion      string
-	GatewayAddress string
-}
-
-type UpdaterPort interface {
-	State() AppUpdateInfo
-	SetAuto(auto bool)
-	Check()
-}
-
 type State struct {
 	Open                 *ui.Signal[bool]
 	Tab                  *ui.Signal[int]

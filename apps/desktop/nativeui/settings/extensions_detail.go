@@ -1,6 +1,7 @@
 package settings
 
 import (
+	"github.com/minuque/piggy/apps/desktop/nativeui/settings/shared"
 	"strconv"
 	"strings"
 
@@ -14,12 +15,6 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
-
-func extCodeEditorTheme(t *ui.Theme) *editor.Theme {
-	ct := editor.DefaultTheme(t)
-	ct.Background = t.Resolve(theme.CodeSurfaceBg)
-	return ct
-}
 
 func viewExtensionDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, item gateway.ExtensionItem) {
 	eui := st.ExtensionsUI
@@ -105,14 +100,14 @@ func viewExtensionDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act 
 
 func viewExtDetailHeader(ts *theme.ThemeState, item gateway.ExtensionItem, loaded bool, errMsg string, subtitle string) {
 	ui.Row().Style(s.Width(s.Fill), s.Gap(12), s.Align(s.Center), s.NoShrink(true)).Children(func() {
-		extIconBox(extIconName(item), 38, 18, 9)
+		shared.IconBox(extIconName(item), 38, 18, 9)
 		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(3)).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Align(s.Center), s.Wrap(true)).Children(func() {
 				ui.Text(extDisplayTitle(item)).Style(s.FontSize(15), s.FontWeight(600), s.SingleLine(true))
 				extStateChips(ts, item, errMsg)
 				if errMsg == "" {
 					statusLabel, statusFg, statusBg := extStatusStyle(item.Enabled, loaded)
-					extChip(statusLabel, statusFg, statusBg, false, ts)
+					shared.Chip(statusLabel, statusFg, statusBg, false, ts)
 				}
 			})
 			ui.Text(subtitle).Style(s.Font(ts.MonoFont), s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
@@ -128,25 +123,6 @@ func extStatusStyle(enabled, loaded bool) (string, s.Color, s.Color) {
 		return locales.ExtStatusLoaded(), s.Palette.Success, theme.SuccessSubtle
 	}
 	return locales.ExtStatusUnloaded(), s.Palette.TextMuted, s.Palette.SurfaceHover
-}
-
-func extChip(text string, fg, bg s.Color, mono bool, ts *theme.ThemeState) ui.Element {
-	attrs := []s.Attr{
-		s.FontSize(11.5),
-		s.FontWeight(500),
-		s.TextColor(fg),
-	}
-	if mono && ts != nil {
-		attrs = append(attrs, s.Font(ts.MonoFont))
-	}
-	return ui.Box().Style(
-		s.Padding(2, 7),
-		s.Radius(6),
-		s.Background(bg),
-		s.NoShrink(true),
-	).Children(func() {
-		ui.Text(text).Style(attrs...)
-	})
 }
 
 func viewExtBanner(icon, text string, fg, bg, border s.Color, mono bool, ts *theme.ThemeState) {
@@ -186,12 +162,12 @@ func viewExtConfigTab(ts *theme.ThemeState, st *State, hub *session.Hub, act Act
 					onReset := func() {
 						patchExtensionConfigValues(st, hub, item.Path, map[string]any{f.Key: nil})
 					}
-					rowWithReset("ext-cfg:"+item.Path+":"+f.Key, f.Title, f.Description, showReset, onReset, func() {
+					shared.RowWithReset("ext-cfg:"+item.Path+":"+f.Key, f.Title, f.Description, showReset, onReset, func() {
 						viewExtConfigControl(ts, st, hub, act, item, detail, f)
 					})
 				})
 			}
-			group(locales.ExtTabConfig(), nil, rows, "")
+			shared.Group(locales.ExtTabConfig(), nil, rows, "")
 		})
 	})
 }
@@ -543,7 +519,7 @@ func viewExtFileReader(ts *theme.ThemeState, st *State, act Actions, item gatewa
 				return
 			}
 			font := editor.Font{Family: ts.MonoFont(), Size: ts.CodeSize.Get()}
-			edTheme := extCodeEditorTheme(c.Theme())
+			edTheme := shared.CodeEditorTheme(c.Theme())
 			ed := eui.editorState(relPath, resp.Content, font, edTheme, c.Theme().Dark)
 			editor.View(ed).Key("ext-ed:"+relPath).Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0))
 		})

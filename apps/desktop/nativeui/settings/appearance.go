@@ -2,6 +2,7 @@ package settings
 
 import (
 	"fmt"
+	"github.com/minuque/piggy/apps/desktop/nativeui/settings/shared"
 	"math"
 	"slices"
 	"strconv"
@@ -50,9 +51,9 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 		glass.Set(p.Glass)
 	})
 
-	group(locales.AppearanceThemeLayout(), nil, []func(){
+	shared.Group(locales.AppearanceThemeLayout(), nil, []func(){
 		func() {
-			row("row-theme", locales.AppearanceMode(), locales.AppearanceModeDesc(), func() {
+			shared.Row("row-theme", locales.AppearanceMode(), locales.AppearanceModeDesc(), func() {
 				ui.Segmented(modeIdx, locales.ThemeSystem(), locales.ThemeLight(), locales.ThemeDark()).Key("pref-theme").OnChange(func() {
 					idx := modeIdx.Peek()
 					if idx >= 0 && idx < len(themeModeValues) {
@@ -69,7 +70,7 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 			})
 		},
 		func() {
-			row("row-glass", locales.AppearanceGlass(), locales.AppearanceGlassDesc(), func() {
+			shared.Row("row-glass", locales.AppearanceGlass(), locales.AppearanceGlassDesc(), func() {
 				ui.Switch(glass, "").Key("pref-glass").Label(locales.AppearanceGlass()).OnChange(func() {
 					v := glass.Peek()
 					st.Prefs.Glass = v
@@ -97,7 +98,7 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 				}
 				st.PatchPreferences(hub, map[string]any{"chatMaxWidth": width})
 			}
-			rowWithReset("row-chat-width", locales.AppearanceChatWidth(), locales.AppearanceChatWidthDesc(),
+			shared.RowWithReset("row-chat-width", locales.AppearanceChatWidth(), locales.AppearanceChatWidthDesc(),
 				func() bool { return session.NormalizeChatMaxWidth(st.PrefsSig.Get().ChatMaxWidth) != def.ChatMaxWidth },
 				func() { commitChatWidth(def.ChatMaxWidth) },
 				func() {
@@ -117,7 +118,7 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 		},
 	}, "")
 
-	group(locales.AppearanceFonts(), nil, []func(){
+	shared.Group(locales.AppearanceFonts(), nil, []func(){
 		func() {
 			commitUIFont := func(val string) {
 				st.Prefs.UIFont = val
@@ -129,7 +130,7 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 				}
 				st.PatchPreferences(hub, map[string]any{"uiFont": val})
 			}
-			rowWithReset("row-ui-font", locales.AppearanceUIFont(), locales.AppearanceUIFontDesc(),
+			shared.RowWithReset("row-ui-font", locales.AppearanceUIFont(), locales.AppearanceUIFontDesc(),
 				func() bool { return st.PrefsSig.Get().UIFont != def.UIFont },
 				func() { commitUIFont(def.UIFont) },
 				func() {
@@ -152,7 +153,7 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 				}
 				st.PatchPreferences(hub, map[string]any{"uiSize": px})
 			}
-			rowWithReset("row-ui-size", locales.AppearanceUISize(), locales.AppearanceUISizeDesc(),
+			shared.RowWithReset("row-ui-size", locales.AppearanceUISize(), locales.AppearanceUISizeDesc(),
 				func() bool { return normalizeSize(st.PrefsSig.Get().UISize, 12, 16, def.UISize) != def.UISize },
 				func() { commitUISize(def.UISize) },
 				func() {
@@ -173,7 +174,7 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 				}
 				st.PatchPreferences(hub, map[string]any{"markdownFont": val})
 			}
-			rowWithReset("row-md-font", locales.AppearanceMdFont(), locales.AppearanceMdFontDesc(),
+			shared.RowWithReset("row-md-font", locales.AppearanceMdFont(), locales.AppearanceMdFontDesc(),
 				func() bool { return st.PrefsSig.Get().MarkdownFont != def.MarkdownFont },
 				func() { commitMarkdownFont(def.MarkdownFont) },
 				func() {
@@ -196,7 +197,7 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 				}
 				st.PatchPreferences(hub, map[string]any{"markdownSize": px})
 			}
-			rowWithReset("row-md-size", locales.AppearanceMdSize(), locales.AppearanceMdSizeDesc(),
+			shared.RowWithReset("row-md-size", locales.AppearanceMdSize(), locales.AppearanceMdSizeDesc(),
 				func() bool {
 					return normalizeSize(st.PrefsSig.Get().MarkdownSize, 12, 20, def.MarkdownSize) != def.MarkdownSize
 				},
@@ -222,7 +223,7 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 				}
 				st.PatchPreferences(hub, map[string]any{"markdownLineHeight": lh})
 			}
-			rowWithReset("row-md-line-height", locales.AppearanceMdLineHeight(), locales.AppearanceMdLineHeightDesc(),
+			shared.RowWithReset("row-md-line-height", locales.AppearanceMdLineHeight(), locales.AppearanceMdLineHeightDesc(),
 				func() bool {
 					return session.NormalizeMarkdownLineHeight(st.PrefsSig.Get().MarkdownLineHeight) != def.MarkdownLineHeight
 				},
@@ -245,7 +246,7 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 				}
 				st.PatchPreferences(hub, map[string]any{"codeFont": val})
 			}
-			rowWithReset("row-code-font", locales.AppearanceCodeFont(), locales.AppearanceCodeFontDesc(),
+			shared.RowWithReset("row-code-font", locales.AppearanceCodeFont(), locales.AppearanceCodeFontDesc(),
 				func() bool { return st.PrefsSig.Get().CodeFont != def.CodeFont },
 				func() { commitCodeFont(def.CodeFont) },
 				func() {
@@ -268,7 +269,7 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 				}
 				st.PatchPreferences(hub, map[string]any{"codeSize": px})
 			}
-			rowWithReset("row-code-size", locales.AppearanceCodeSize(), locales.AppearanceCodeSizeDesc(),
+			shared.RowWithReset("row-code-size", locales.AppearanceCodeSize(), locales.AppearanceCodeSizeDesc(),
 				func() bool { return normalizeSize(st.PrefsSig.Get().CodeSize, 10, 16, def.CodeSize) != def.CodeSize },
 				func() { commitCodeSize(def.CodeSize) },
 				func() {

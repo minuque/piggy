@@ -10,6 +10,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
+	"github.com/minuque/piggy/apps/desktop/nativeui/settings/shared"
 )
 
 type PromptsUIState struct {
@@ -23,7 +24,7 @@ type PromptsUIState struct {
 
 	mu        sync.Mutex
 	detailSeq int
-	ed        docEditorCache
+	ed        shared.DocEditorCache
 }
 
 func newPromptsUIState() *PromptsUIState {
@@ -50,7 +51,7 @@ func (p *PromptsUIState) clearDetail(animateList bool) {
 	p.mu.Lock()
 	p.detailSeq++
 	p.mu.Unlock()
-	p.ed.reset()
+	p.ed.Reset()
 	p.DetailRev.Update(func(v uint64) uint64 { return v + 1 })
 }
 
@@ -82,7 +83,7 @@ func openPromptDetail(st *State, hub *session.Hub, item gateway.PromptTemplateIt
 	pui.detailSeq++
 	seq := pui.detailSeq
 	pui.mu.Unlock()
-	pui.ed.reset()
+	pui.ed.Reset()
 	pui.DetailRev.Update(func(v uint64) uint64 { return v + 1 })
 	if hub.Client == nil {
 		pui.DetailLoading.Set(false)

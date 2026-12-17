@@ -1,6 +1,7 @@
 package settings
 
 import (
+	"github.com/minuque/piggy/apps/desktop/nativeui/settings/shared"
 	"strings"
 
 	s "github.com/egoist/mygo/style"
@@ -74,14 +75,14 @@ func viewMcpConfigTab(ts *theme.ThemeState, st *State, hub *session.Hub, srv gat
 				ui.Text(locales.McpDangerTitle()).Style(s.FontSize(12.5), s.FontWeight(500))
 			})
 			if srv.Transport == "http" && status.Kind == "connected" {
-				row("mcp-logout-row:"+srv.Name, locales.McpLogout(), locales.McpLogoutDesc(), func() {
+				shared.Row("mcp-logout-row:"+srv.Name, locales.McpLogout(), locales.McpLogoutDesc(), func() {
 					kit.SecondaryButton(locales.McpLogout()).Key("mcp-logout:" + srv.Name).OnClick(func() {
 						logoutMcpServer(st, hub, srv.Name)
 					})
 				})
 				ui.Box().Style(s.Width(s.Fill), s.Padding(0, 18)).Children(func() { ui.Divider() })
 			}
-			row("mcp-del-row:"+srv.Name, delLabel, delDesc, func() {
+			shared.Row("mcp-del-row:"+srv.Name, delLabel, delDesc, func() {
 				kit.DangerButton(delLabel).Key("mcp-del:" + srv.Name).OnClick(func() {
 					mui.DeleteTarget.Set(srv.Name)
 					mui.DeleteConfirm.Set(true)

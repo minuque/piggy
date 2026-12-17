@@ -1,6 +1,7 @@
 package settings
 
 import (
+	"github.com/minuque/piggy/apps/desktop/nativeui/settings/shared"
 	"slices"
 	"strings"
 
@@ -177,7 +178,7 @@ func viewKeybindings(st *State, hub *session.Hub, act Actions) {
 			if len(rows) == 0 {
 				continue
 			}
-			group(g.title(), nil, rows, "")
+			shared.Group(g.title(), nil, rows, "")
 		}
 		if shown == 0 {
 			ui.Text(locales.KeybindingNoMatch(strings.TrimSpace(query.Get()))).

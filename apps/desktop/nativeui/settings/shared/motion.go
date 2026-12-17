@@ -1,4 +1,4 @@
-package settings
+package shared
 
 import (
 	"time"
@@ -16,7 +16,7 @@ var (
 
 const drillPageShift float32 = 24
 
-func drillPage(key string, side float32, enter bool, children func()) {
+func DrillPage(key string, side float32, enter bool, children func()) {
 	attrs := []s.Attr{
 		s.Width(s.Fill),
 		s.Grow(1),
@@ -30,7 +30,7 @@ func drillPage(key string, side float32, enter bool, children func()) {
 	ui.Box().Key(key).Style(s.Of(attrs...)).Children(children)
 }
 
-func expandPanelMotion() s.Attr {
+func ExpandPanelMotion() s.Attr {
 	return s.Of(
 		ui.Animate(expandPanelTx),
 		s.Enter(s.Collapse(true), s.Opacity(0)),
@@ -38,7 +38,7 @@ func expandPanelMotion() s.Attr {
 	)
 }
 
-func expandChevron(trigger ui.Element, open func() bool, size float32) ui.Element {
+func ExpandChevron(trigger ui.Element, open func() bool, size float32) ui.Element {
 	return theme.StaticIconFor(trigger, "chevron-right", size, s.Palette.TextMuted, s.Palette.Text).Style(
 		ui.Animate(expandChevronTx),
 		s.Dynamic(func() s.Attr {

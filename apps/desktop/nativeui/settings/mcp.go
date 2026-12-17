@@ -2,6 +2,7 @@ package settings
 
 import (
 	"fmt"
+	"github.com/minuque/piggy/apps/desktop/nativeui/settings/shared"
 	"strings"
 
 	s "github.com/egoist/mygo/style"
@@ -126,8 +127,8 @@ func viewMcp(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 
 func viewMcpRail(st *State, hub *session.Hub, act Actions) {
 	mui := st.McpUI
-	railColumn("mcp-rail", locales.McpServers()).Children(func() {
-		railSearchField(mui.Search, locales.McpSearch(), "mcp-search")
+	shared.RailColumn("mcp-rail", locales.McpServers()).Children(func() {
+		shared.RailSearchField(mui.Search, locales.McpSearch(), "mcp-search")
 		ui.Row().Style(s.Width(s.Fill), s.Padding(4, 0, 0, 8), s.Gap(4), s.Align(s.Center)).Children(func() {
 			ui.Dynamic(func() {
 				st.DataRev.Get()
@@ -214,7 +215,7 @@ func viewMcpRail(st *State, hub *session.Hub, act Actions) {
 				})
 			})
 		})
-		railFooter(func() {
+		shared.RailFooter(func() {
 			addBtn := ui.ButtonBase().Key("mcp-add").Label(locales.McpAdd()).Style(
 				s.Grow(1),
 				s.Height(30),

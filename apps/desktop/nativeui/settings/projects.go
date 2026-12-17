@@ -2,6 +2,7 @@ package settings
 
 import (
 	"encoding/base64"
+	"github.com/minuque/piggy/apps/desktop/nativeui/settings/shared"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -175,16 +176,16 @@ func viewProjectDirectoryList(st *State, hub *session.Hub, act Actions) {
 			})
 		})
 	}
-	group(locales.ProjectsPickPrompt(), nil, rows, locales.ProjectsEmpty())
+	shared.Group(locales.ProjectsPickPrompt(), nil, rows, locales.ProjectsEmpty())
 }
 
 func viewProjectDetail(st *State, hub *session.Hub, act Actions, cwd string) {
 	curIcon, hasIcon := session.ProjectIconFor(st.PrefsSig.Peek(), cwd)
 	var chooseBtn ui.Element
 
-	group(locales.ProjectAppearance(), nil, []func(){
+	shared.Group(locales.ProjectAppearance(), nil, []func(){
 		func() {
-			rowWithReset("row-proj-icon", locales.ProjectIcon(), projectIconDesc(curIcon, hasIcon),
+			shared.RowWithReset("row-proj-icon", locales.ProjectIcon(), projectIconDesc(curIcon, hasIcon),
 				func() bool { return hasIcon },
 				func() {
 					st.IconPopOpen.Set(false)
@@ -240,14 +241,14 @@ func viewProjectDetail(st *State, hub *session.Hub, act Actions, cwd string) {
 		},
 		func() {
 			pinSig := ui.NewSignal(session.IsPinnedProject(st.PrefsSig.Peek(), cwd))
-			row("row-proj-pin", locales.ProjectPin(), locales.ProjectPinDesc(), func() {
+			shared.Row("row-proj-pin", locales.ProjectPin(), locales.ProjectPinDesc(), func() {
 				ui.Switch(pinSig, "").Key("proj-pin-switch").Label(locales.ProjectPin()).OnChange(func() {
 					togglePinnedProject(st, hub, act, cwd)
 				})
 			})
 		},
 		func() {
-			row("row-proj-dir", locales.ProjectDirectory(), cwd, func() {
+			shared.Row("row-proj-dir", locales.ProjectDirectory(), cwd, func() {
 				if act.CopyText != nil {
 					kit.SecondaryButton(locales.CommonCopy()).Key("proj-copy-cwd").OnClick(func() {
 						act.CopyText(cwd)
@@ -273,9 +274,9 @@ func viewProjectDetail(st *State, hub *session.Hub, act Actions, cwd string) {
 	viewProjectPiOverrides(st, hub, act, true)
 	viewProjectInstructions(st, hub, cwd)
 	if act.DeleteProject != nil {
-		group(locales.ProjectDangerZone(), nil, []func(){
+		shared.Group(locales.ProjectDangerZone(), nil, []func(){
 			func() {
-				row("row-proj-delete", locales.ProjectDelete(), locales.ProjectDeleteDesc(), func() {
+				shared.Row("row-proj-delete", locales.ProjectDelete(), locales.ProjectDeleteDesc(), func() {
 					kit.DangerButton(locales.ProjectDeleteAction()).Key("proj-detail-delete").OnClick(func() {
 						st.RequestDeleteProject(cwd)
 					})
@@ -476,5 +477,5 @@ func viewProjectInstructions(st *State, hub *session.Hub, cwd string) {
 			})
 		})
 	}
-	group(locales.ProjectInstructions(), nil, rows, "")
+	shared.Group(locales.ProjectInstructions(), nil, rows, "")
 }

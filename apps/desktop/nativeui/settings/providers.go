@@ -2,6 +2,7 @@ package settings
 
 import (
 	"fmt"
+	"github.com/minuque/piggy/apps/desktop/nativeui/settings/shared"
 	"strings"
 
 	s "github.com/egoist/mygo/style"
@@ -57,24 +58,6 @@ func viewProviderScroll(children func()) {
 	ui.ScrollView().Key("provider-inspector-scroll").Style(s.Grow(1), s.MinWidth(0), s.Height(s.Fill)).Children(func() {
 		ui.Column().Style(s.Width(s.Fill), s.Padding(18, 24, 40, 2), s.Gap(16)).Children(children)
 	})
-}
-
-type ModelPickerBinding struct {
-	KeyPrefix   string
-	Current     func() gateway.ModelRef
-	Thinking    func() string
-	Levels      func() []string
-	Rev         func()
-	Open        *ui.Signal[bool]
-	Filter      *ui.Signal[string]
-	OnPick      func(gateway.ModelRef)
-	OnThinking  func(string)
-	OnReset     func()
-	IsDefault   func() bool
-	Placement   ui.Placement
-	Trigger     []s.Attr
-	TitleSize   float32
-	TitleWeight s.Weight
 }
 
 func viewDefaultModelPicker(st *State, hub *session.Hub, act Actions) {
@@ -142,8 +125,8 @@ func viewDefaultModelPicker(st *State, hub *session.Hub, act Actions) {
 
 func viewProviderRail(st *State, hub *session.Hub) {
 	pui := st.ProvidersUI
-	railColumn("provider-rail", locales.SettingsTabModels()).Children(func() {
-		railSearchField(pui.Search, locales.ProviderSearch(), "provider-search")
+	shared.RailColumn("provider-rail", locales.SettingsTabModels()).Children(func() {
+		shared.RailSearchField(pui.Search, locales.ProviderSearch(), "provider-search")
 		ui.ScrollView().Key("provider-rail-scroll").Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(func() {
 			ui.Column().Style(s.Width(s.Fill), s.Padding(2, 0, 6, 0), s.Gap(2)).Children(func() {
 				ui.Dynamic(func() {
@@ -177,7 +160,7 @@ func viewProviderRail(st *State, hub *session.Hub) {
 				})
 			})
 		})
-		railFooter(func() {
+		shared.RailFooter(func() {
 			addBtn := ui.ButtonBase().Key("provider-add").Label(locales.ProviderAdd()).Style(
 				s.Width(s.Fill),
 				s.Height(30),
