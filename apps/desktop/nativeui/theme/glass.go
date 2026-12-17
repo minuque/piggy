@@ -16,11 +16,19 @@ var (
 	glassPaneEdge   = []s.BoxShadow{
 		{Y: 1, Color: s.LightDark(white.Alpha(0.45), white.Alpha(0.1)), Inset: true},
 		{Y: -1, Color: s.LightDark(white.Alpha(0.45), white.Alpha(0.14)), Inset: true},
-		{Spread: 1, Color: s.LightDark(s.Transparent, white.Alpha(0.04)), Inset: true},
-		{Y: 8, Blur: 8, Spread: -8, Color: s.LightDark(s.Transparent, white.Alpha(0.09)), Inset: true},
-		{Y: -8, Blur: 8, Spread: -8, Color: s.LightDark(s.Transparent, white.Alpha(0.12)), Inset: true},
 	}
 )
+
+func ClearRootForMaterial() {
+	c := ui.Current()
+	vibrant := c.Vibrancy()
+	c.Root().Style(s.Dynamic(func() s.Attr {
+		if vibrant.Get() {
+			return s.Background(s.Transparent)
+		}
+		return s.Attr{}
+	}))
+}
 
 func GlassMaterial(ts *ThemeState) func() bool {
 	vibrant := ui.Current().Vibrancy()

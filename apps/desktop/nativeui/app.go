@@ -461,6 +461,7 @@ func (w *Workbench) viewFrame() {
 	c := ui.Current()
 	sb := w.sidebar
 	bar := c.TitleBar()
+	theme.ClearRootForMaterial()
 	ui.Watch(w.sessionChildrenKey, func(_, _ string) {
 		sb.Rebuild(w.hub)
 	})
