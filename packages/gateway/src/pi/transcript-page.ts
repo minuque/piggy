@@ -216,30 +216,79 @@ export function lightLiveProgress(
   return progress
 }
 
-type TranscriptPageMeta = Omit<Extract<SessionTranscriptPage, { items: unknown }>, "items">
+type TranscriptPageMeta = Omit<
+  Extract<SessionTranscriptPage, { items: unknown }>,
+  "items" | "hasMore" | "start"
+>
+
+export type TranscriptCursor = {
+  known?: string | undefined
+  after?: string | undefined
+  before?: string | undefined
+}
+
+export const OPENING_WINDOW = { turns: 10, items: 200 }
+export const OLDER_WINDOW = { turns: 20, items: 400 }
 
 export function transcriptPage(
   items: readonly TranscriptItem[],
-  after: string | undefined,
+  cursor: TranscriptCursor,
   sessionId: string,
   meta: TranscriptPageMeta,
+  lightened = false,
 ): SessionTranscriptPage {
-  const count = after ? prefixLength(items, after) : undefined
-  return count === undefined
-    ? { items: lightTranscript(items, { sessionId }), ...meta }
-    : {
-        append: lightTranscript(items.slice(count), {
-          sessionId,
-          describedToolCalls: collectDescribedToolCalls(items),
-        }),
-        ...meta,
-      }
+  let described: ReadonlySet<string> | undefined
+  const light = (from: number, to = items.length) => {
+    const slice = items.slice(from, to)
+
+    if (lightened) return slice
+    described ??= collectDescribedToolCalls(items)
+    return lightTranscript(slice, { sessionId, describedToolCalls: described })
+  }
+  const before = cursor.before ? anchorIndex(items, cursor.before, 0) : undefined
+
+  if (before !== undefined) {
+    const start = windowStart(items, before, OLDER_WINDOW)
+    return { prepend: light(start, before), start, hasMore: start > 0, ...meta }
+  }
+
+  const after = cursor.after ? anchorIndex(items, cursor.after, 1) : undefined
+
+  if (after !== undefined) return { append: light(after), hasMore: false, ...meta }
+  const start = windowStart(items, items.length, OPENING_WINDOW)
+  return { items: light(start), start, hasMore: start > 0, ...meta }
 }
 
-function prefixLength(items: readonly TranscriptItem[], after: string): number | undefined {
-  const split = after.indexOf(":")
-  const count = Number(after.slice(0, split))
+function windowStart(
+  items: readonly TranscriptItem[],
+  end: number,
+  limit: { turns: number; items: number },
+): number {
+  let turns = 0
+  let start = end
 
-  if (split < 1 || !Number.isInteger(count) || count < 1 || count > items.length) return undefined
-  return items[count - 1]?.id === after.slice(split + 1) ? count : undefined
+  for (let i = end - 1; i > 0; i--) {
+    if (items[i]?.role !== "user") continue
+
+    if (turns > 0 && end - i > limit.items) return start
+    turns += 1
+    start = i
+
+    if (turns >= limit.turns) return start
+  }
+
+  return turns > 0 && end > limit.items ? start : 0
+}
+
+function anchorIndex(
+  items: readonly TranscriptItem[],
+  anchor: string,
+  shift: 0 | 1,
+): number | undefined {
+  const split = anchor.indexOf(":")
+  const index = Number(anchor.slice(0, split))
+
+  if (split < 1 || !Number.isInteger(index) || index < shift || index > items.length - 1 + shift)
+    return undefined
+  return items[index - shift]?.id === anchor.slice(split + 1) ? index : undefined
 }

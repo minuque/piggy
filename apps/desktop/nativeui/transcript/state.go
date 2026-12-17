@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -58,6 +59,8 @@ type State struct {
 	ActiveID         *ui.Signal[string]
 	HistoryFailed    *ui.Signal[bool]
 	HistoryError     *ui.Signal[string]
+	OlderLoading     *ui.Signal[bool]
+	keepRowID        string
 	Activity         *ui.Signal[*gateway.SessionActivity]
 	ActivityLabel    *ui.Signal[string]
 	ActivityOverride *ui.Signal[string]
@@ -106,6 +109,7 @@ func NewState(hub *session.Hub, openExternal func(string)) *State {
 		ActiveID:         ui.NewSignal(""),
 		HistoryFailed:    ui.NewSignal(false),
 		HistoryError:     ui.NewSignal(""),
+		OlderLoading:     ui.NewSignal(false),
 		Activity:         ui.NewSignalFunc[*gateway.SessionActivity](nil, activityEqual),
 		ActivityLabel:    ui.NewSignal(locales.ActivityWorking()),
 		ActivityOverride: ui.NewSignal(""),
@@ -165,6 +169,13 @@ func (s *State) ResetScroll() {
 	s.SessionEpoch.Update(func(v uint64) uint64 { return v + 1 })
 }
 
+func (s *State) LoadOlder(hub *session.Hub) {
+	if len(s.slots) > 1 {
+		s.keepRowID = s.slots[1].ID
+	}
+	hub.LoadOlderHistory(hub.ActiveSessionID)
+}
+
 func (s *State) HoldPlace() {
 	if s.listEl != nil {
 		s.listEl.HoldPlace()
@@ -197,9 +208,14 @@ func (s *State) SyncStatus(hub *session.Hub) {
 	s.ActiveID.Set(hub.ActiveSessionID)
 	failed := false
 	errMsg := ""
-	if b := hub.PeekBucket(hub.ActiveSessionID); b != nil && b.HistoryFailed && len(s.slots) == 0 {
+	b := hub.PeekBucket(hub.ActiveSessionID)
+	if b != nil && b.HistoryFailed && len(s.slots) == 0 {
 		failed = true
 		errMsg = b.HistoryError
+	}
+	s.OlderLoading.Set(b != nil && b.LoadingOlder)
+	if b == nil || !b.LoadingOlder {
+		s.keepRowID = ""
 	}
 	s.HistoryFailed.Set(failed)
 	s.HistoryError.Set(errMsg)
@@ -313,10 +329,12 @@ func (s *State) SyncRows(hub *session.Hub) {
 	var toolStarts map[string]int64
 	var fullOutputs map[string]gateway.TranscriptItem
 	var timings []gateway.TurnTiming
+	hasOlder := false
 	if b := hub.PeekBucket(hub.ActiveSessionID); b != nil {
 		toolStarts = b.ToolStartedAt
 		fullOutputs = b.FullToolOutputs
 		timings = b.Timings
+		hasOlder = b.HasMore
 	}
 	phase := hub.CurrentPhase()
 	retrying := phase == "retry"
@@ -333,7 +351,12 @@ func (s *State) SyncRows(hub *session.Hub) {
 	hasExtWorking := strings.TrimSpace(hub.ExtWorkingMessage) != ""
 	showTurnTail := (phase == "turn" || hasActivity || hasExtWorking) && !lastBusy
 	queued := session.QueueTimelineRows(hub.ActiveQueue())
-	total := len(rows) + len(queued)
+	hasOlder = hasOlder && len(rows) > 0
+	lead := 0
+	if hasOlder {
+		lead = 1
+	}
+	total := lead + len(rows) + len(queued)
 	if showTurnTail {
 		total++
 	}
@@ -341,6 +364,10 @@ func (s *State) SyncRows(hub *session.Hub) {
 	next := make([]*RowSlot, 0, total)
 	seen := make(map[string]struct{}, total)
 	listChanged := len(s.slots) != total
+
+	if hasOlder {
+		next = s.appendSlot(next, session.TimelineRow{ID: "history-older", Role: "history-older"}, seen, &listChanged)
+	}
 
 	for _, r := range rows {
 		s.adoptReplacedSlot(hub, r)
@@ -367,7 +394,7 @@ func (s *State) SyncRows(hub *session.Hub) {
 
 	s.slots = next
 	if len(rows) > 0 {
-		s.lastSlot = next[len(rows)-1]
+		s.lastSlot = next[lead+len(rows)-1]
 	} else {
 		s.lastSlot = nil
 	}
@@ -386,6 +413,10 @@ func (s *State) SyncRows(hub *session.Hub) {
 		s.RowsSig.Set(next)
 		if backfill {
 			s.SessionEpoch.Update(func(v uint64) uint64 { return v + 1 })
+		}
+		if i := slices.IndexFunc(next, func(sl *RowSlot) bool { return sl.ID == s.keepRowID }); s.keepRowID != "" && i > 1 && s.listEl != nil {
+			s.keepRowID = ""
+			s.listEl.ScrollTo(i, style.Start)
 		}
 	}
 	s.SyncStatus(hub)

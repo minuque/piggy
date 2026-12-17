@@ -407,6 +407,8 @@ type TranscriptPageResponse struct {
 	Unchanged    bool             `json:"unchanged,omitempty"`
 	Items        []TranscriptItem `json:"items,omitempty"`
 	Append       []TranscriptItem `json:"append,omitempty"`
+	Prepend      []TranscriptItem `json:"prepend,omitempty"`
+	Start        int              `json:"start,omitempty"`
 	Timings      []TurnTiming     `json:"timings,omitempty"`
 	HasMore      bool             `json:"hasMore,omitempty"`
 	Version      string           `json:"version,omitempty"`

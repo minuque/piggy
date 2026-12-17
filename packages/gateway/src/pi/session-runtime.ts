@@ -229,9 +229,8 @@ export class PiHostSession implements SessionRuntime {
 
   history(after?: string): SessionTranscriptPage {
     const full = this.historyTranscript()
-    return transcriptPage(full.items, after, this.session.sessionId, {
+    return transcriptPage(full.items, { after }, this.session.sessionId, {
       timings: full.timings,
-      hasMore: false,
       externalTurn: false,
     })
   }

@@ -2,6 +2,7 @@ package session
 
 import (
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
@@ -41,6 +42,8 @@ type Bucket struct {
 	Timings          []gateway.TurnTiming
 	FileVersion      string
 	HasMore          bool
+	HistoryStart     int
+	LoadingOlder     bool
 	ExternalTurn     bool
 	HistoryReady     bool
 	HistoryFailed    bool
@@ -172,7 +175,27 @@ func (b *Bucket) historyAnchor() string {
 		return ""
 	}
 	last := b.DiskItems[len(b.DiskItems)-1]
-	return fmt.Sprintf("%d:%s", len(b.DiskItems), last.ID)
+	return fmt.Sprintf("%d:%s", b.HistoryStart+len(b.DiskItems), last.ID)
+}
+
+func (b *Bucket) olderAnchor() string {
+	if !b.HasMore || len(b.DiskItems) == 0 {
+		return ""
+	}
+	return fmt.Sprintf("%d:%s", b.HistoryStart, b.DiskItems[0].ID)
+}
+
+func (b *Bucket) prependHistory(page gateway.TranscriptPageResponse) {
+	b.DiskItems = append(slices.Clone(page.Prepend), b.DiskItems...)
+	b.History = append(slices.Clone(page.Prepend), b.History...)
+	b.HistoryStart = page.Start
+	b.HasMore = page.HasMore
+	if len(page.Timings) > 0 {
+		b.Timings = slices.Clone(page.Timings)
+	}
+	if b.Transcript != nil {
+		b.Transcript.PrependHistory(page.Prepend)
+	}
 }
 
 func (b *Bucket) Phase() string {

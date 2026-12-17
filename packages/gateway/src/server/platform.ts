@@ -144,7 +144,8 @@ const platformRoutes = {
     if (!sessionId) throw new HttpError(400, "INVALID_REQUEST")
     const known = url.searchParams.get("known") ?? undefined
     const after = url.searchParams.get("after") ?? undefined
-    return deps.hostService.sessionTranscript(sessionId, { known, after })
+    const before = url.searchParams.get("before") ?? undefined
+    return deps.hostService.sessionTranscript(sessionId, { known, after, before })
   },
 
   "POST /api/v1/platform/rename-session": async (ctx) => {

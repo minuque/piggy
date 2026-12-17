@@ -190,6 +190,17 @@ func (c *WSGatewayClient) TranscriptPage(ctx context.Context, sessionID, known, 
 	return &resp, nil
 }
 
+func (c *WSGatewayClient) TranscriptBefore(ctx context.Context, sessionID, before string) (*TranscriptPageResponse, error) {
+	var resp TranscriptPageResponse
+	q := url.Values{}
+	q.Set("sessionId", sessionID)
+	q.Set("before", before)
+	if err := c.DoJSON(ctx, http.MethodGet, "/api/v1/platform/transcript?"+q.Encode(), nil, &resp); err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}
+
 func (c *WSGatewayClient) TranscriptItem(ctx context.Context, sessionID, itemID string) (*TranscriptItem, error) {
 	var resp TranscriptItemResponse
 	q := url.Values{}

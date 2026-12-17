@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -226,7 +227,41 @@ func (c *labClient) TranscriptPage(_ context.Context, sessionID, _, _ string) (*
 }
 
 func historyPage(s *labSession) *gateway.TranscriptPageResponse {
-	return &gateway.TranscriptPageResponse{Items: slices.Clone(s.history), Version: fmt.Sprintf("v%d", len(s.history))}
+	start := turnWindowStart(s.history, len(s.history), 10)
+	return &gateway.TranscriptPageResponse{
+		Items:   slices.Clone(s.history[start:]),
+		Start:   start,
+		HasMore: start > 0,
+		Version: fmt.Sprintf("v%d", len(s.history)),
+	}
+}
+
+func turnWindowStart(items []gateway.TranscriptItem, end, turns int) int {
+	for i := end - 1; i > 0; i-- {
+		if items[i].Role != "user" {
+			continue
+		}
+		if turns--; turns == 0 {
+			return i
+		}
+	}
+	return 0
+}
+
+func (c *labClient) TranscriptBefore(_ context.Context, sessionID, before string) (*gateway.TranscriptPageResponse, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	s, err := c.session(sessionID)
+	if err != nil {
+		return nil, err
+	}
+	end, _, _ := strings.Cut(before, ":")
+	n, err := strconv.Atoi(end)
+	if err != nil || n < 0 || n > len(s.history) {
+		return historyPage(s), nil
+	}
+	start := turnWindowStart(s.history, n, 20)
+	return &gateway.TranscriptPageResponse{Prepend: slices.Clone(s.history[start:n]), Start: start, HasMore: start > 0}, nil
 }
 
 func (c *labClient) SyncHistory(_ context.Context, sessionID, _ string) error {

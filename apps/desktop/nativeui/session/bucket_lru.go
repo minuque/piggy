@@ -19,6 +19,8 @@ func (b *Bucket) releaseHistory() {
 	b.Timings = nil
 	b.FileVersion = ""
 	b.HasMore = false
+	b.HistoryStart = 0
+	b.LoadingOlder = false
 	b.ExternalTurn = false
 	b.HistoryReady = false
 	b.HistoryFailed = false

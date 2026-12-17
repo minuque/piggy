@@ -397,6 +397,45 @@ func (h *Hub) fetchHistoryPage(sessionID string, reqSeq int, known, after string
 	}()
 }
 
+func (h *Hub) LoadOlderHistory(sessionID string) {
+	b := h.PeekBucket(sessionID)
+	if h.Client == nil || b == nil || b.LoadingOlder {
+		return
+	}
+	before := b.olderAnchor()
+	if before == "" {
+		return
+	}
+	b.LoadingOlder = true
+	h.emitStateChanged()
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		defer cancel()
+		page, err := h.Client.TranscriptBefore(ctx, sessionID, before)
+		h.RunUI(func() {
+			cur := h.PeekBucket(sessionID)
+			if cur == nil {
+				return
+			}
+			cur.LoadingOlder = false
+			switch {
+			case err != nil:
+				h.Notify("error", locales.ErrLoadEarlierHistory(err.Error()))
+			case cur.olderAnchor() != before:
+			case page.Prepend == nil:
+				h.LoadSessionHistory(sessionID, true)
+			default:
+				cur.prependHistory(*page)
+				if h.ActiveSessionID == sessionID {
+					h.TranscriptItems = cur.Items()
+					h.emitTimelineChanged()
+				}
+			}
+			h.emitStateChanged()
+		})
+	}()
+}
+
 func (h *Hub) ApplySessionHistory(sessionID string, page gateway.TranscriptPageResponse) {
 	b := h.Bucket(sessionID)
 	if b == nil {
@@ -413,6 +452,8 @@ func (h *Hub) applyHistoryPage(cur *Bucket, sessionID string, page gateway.Trans
 			merged = append(slices.Clone(cur.DiskItems), page.Append...)
 		} else {
 			merged = slices.Clone(page.Items)
+			cur.HistoryStart = page.Start
+			cur.HasMore = page.HasMore
 		}
 		cur.DiskItems = merged
 		cur.History = merged
@@ -424,7 +465,6 @@ func (h *Hub) applyHistoryPage(cur *Bucket, sessionID string, page gateway.Trans
 		}
 		cur.dropEchoesThrough(newestUser)
 		cur.Timings = slices.Clone(page.Timings)
-		cur.HasMore = page.HasMore
 		if page.Version != "" {
 			cur.FileVersion = page.Version
 		}

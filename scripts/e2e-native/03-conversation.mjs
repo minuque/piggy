@@ -56,6 +56,24 @@ export async function runConversationScenario(binPath) {
     },
   })
 
+  await seedSession(sandbox.sessionDir, sandbox.cwd, {
+    name: "分页历史会话",
+    build(mgr) {
+      const base = Date.now() - 3_600_000
+
+      for (let i = 1; i <= 14; i++) {
+        mgr.appendMessage({
+          role: "user",
+          content: [{ type: "text", text: `分页第 ${i} 轮提问` }],
+          timestamp: base + i * 60_000,
+        })
+        mgr.appendMessage(
+          assistantMsg([{ type: "text", text: `分页第 ${i} 轮回答` }], base + i * 60_000 + 1_000),
+        )
+      }
+    },
+  })
+
   const turnStarted = deferred()
   const releaseTurn = deferred()
   let callIndex = 0
@@ -227,7 +245,7 @@ export async function runConversationScenario(binPath) {
         extMgr.appendMessage(
           assistantMsg([{ type: "text", text: "外部进程写入的新消息" }], Date.now()),
         )
-        await app.clickLastText("草稿隔离会话")
+        await app.pressKey(secondary.id)
         await app.waitForText("这是第二个会话的历史")
         await app.waitForText("外部进程写入的新消息", 15_000)
 
@@ -248,6 +266,17 @@ export async function runConversationScenario(binPath) {
         await app.waitForText(/^\+$/)
         await app.pressKey("context-preview-close")
         await app.waitForNoKey("context-preview-list")
+
+        await app.clickText("分页历史会话")
+        await app.waitForText("分页第 14 轮回答")
+        await app.focusKey("transcript-list")
+        await app.key("Home")
+        await app.pressKey("load-older-history")
+        await app.waitForNoKey("load-older-history")
+        await app.waitForText("分页第 5 轮提问")
+        await app.focusKey("transcript-list")
+        await app.key("Home")
+        await app.waitForText("分页第 1 轮提问")
 
         if (callIndex < 3) {
           throw new Error(`expected at least 3 real faux turns, got ${callIndex}`)

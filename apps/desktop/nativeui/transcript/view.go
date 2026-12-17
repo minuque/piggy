@@ -279,5 +279,39 @@ func viewTimelineSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 
 	case "task":
 		viewTaskRow(ts, hub, slot)
+
+	case "history-older":
+		viewOlderHistoryRow(ts, st, hub)
 	}
+}
+
+func viewOlderHistoryRow(ts *theme.ThemeState, st *State, hub *session.Hub) {
+	ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center)).Children(func() {
+		ui.Row().Style(
+			style.MaxWidth(ts.ChatWidthLength),
+			style.Width(style.Fill),
+			style.Align(style.Center),
+			style.Gap(12),
+		).Children(func() {
+			ui.Box().Style(style.Grow(1), style.Height(1), style.Background(theme.BorderSubtle))
+			ui.ButtonBase().Key("load-older-history").Label(locales.HistoryLoadEarlier()).
+				Style(
+					style.Padding(2, 4),
+					style.Radius(4),
+					style.TextColor(style.Palette.TextMuted),
+					style.Hover(style.TextColor(style.Palette.Text)),
+					style.Cursor(style.CursorPointer),
+				).
+				OnClick(func() { st.LoadOlder(hub) }).
+				Children(func() {
+					ui.Text(func() string {
+						if st.OlderLoading.Get() {
+							return locales.HistoryLoadingEarlier()
+						}
+						return locales.HistoryLoadEarlier()
+					}).Style(style.FontSize(12.5))
+				})
+			ui.Box().Style(style.Grow(1), style.Height(1), style.Background(theme.BorderSubtle))
+		})
+	})
 }

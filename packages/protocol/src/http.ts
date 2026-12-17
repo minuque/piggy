@@ -73,7 +73,7 @@ export interface PlatformHttpRoutes {
     stream: true
   }
   "GET /api/v1/platform/transcript": {
-    query: { sessionId: string; known?: string; after?: string }
+    query: { sessionId: string; known?: string; after?: string; before?: string }
     response: SessionTranscriptPage
   }
   "GET /api/v1/platform/sessions/:sessionId/export": {

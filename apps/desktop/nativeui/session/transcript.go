@@ -2,6 +2,7 @@ package session
 
 import (
 	"encoding/json"
+	"slices"
 	"strings"
 
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
@@ -35,6 +36,10 @@ func (s *TranscriptState) Stale(snapshot gateway.SessionSnapshot) bool {
 
 func (s *TranscriptState) ForgetRevision() {
 	s.Snapshot.Revision = 0
+}
+
+func (s *TranscriptState) PrependHistory(items []gateway.TranscriptItem) {
+	s.history = append(slices.Clone(items), s.history...)
 }
 
 func (s *TranscriptState) ApplySnapshot(snapshot gateway.SessionSnapshot) {

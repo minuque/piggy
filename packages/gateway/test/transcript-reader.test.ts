@@ -153,3 +153,61 @@ describe("历史接口：after 对得上只回尾巴", () => {
     expect(decodedJpeg?.buffer).toEqual(jpegBytes)
   })
 })
+
+describe("历史接口：按轮分页", () => {
+  const turns = Array.from({ length: 25 }, (_, i) => user(`u${i}`, `第 ${i} 轮`))
+  const reader = new TranscriptReader({
+    live: () => ({
+      historyTranscript: () => ({ items: turns, timings: [] }),
+      getPhase: () => "idle",
+      releaseIfAppended: async () => false,
+    }),
+    findPath: async () => undefined,
+  })
+
+  it("首屏只回最近 10 轮，带起点并标出还有更早的", async () => {
+    const page = await reader.page("s")
+
+    expect(page).toMatchObject({ start: 15, hasMore: true, items: turns.slice(15) })
+  })
+
+  it("before 对得上回它之前的一页，翻到头 hasMore 为 false", async () => {
+    expect(await reader.page("s", { before: "15:u15" })).toMatchObject({
+      prepend: turns.slice(0, 15),
+      start: 0,
+      hasMore: false,
+    })
+  })
+
+  it("before 对不上回首屏", async () => {
+    expect(await reader.page("s", { before: "15:u3" })).toMatchObject({
+      items: turns.slice(15),
+      start: 15,
+    })
+  })
+
+  it("一轮条目过多时首屏只回这一轮，更早的轮次留给翻页", async () => {
+    const replies = Array.from(
+      { length: 250 },
+      (_, n) =>
+        ({
+          id: `r${n}`,
+          role: "assistant",
+          content: [{ type: "text", text: "x" }],
+          timestamp: 1,
+        }) as unknown as TranscriptItem,
+    )
+    const items = [user("a", "前一轮"), user("b", "上一轮"), ...replies, user("c", "最新一轮")]
+    const big = new TranscriptReader({
+      live: () => ({
+        historyTranscript: () => ({ items, timings: [] }),
+        getPhase: () => "idle",
+        releaseIfAppended: async () => false,
+      }),
+      findPath: async () => undefined,
+    })
+
+    expect(await big.page("s")).toMatchObject({ start: 252, hasMore: true })
+    expect(await big.page("s", { before: "252:c" })).toMatchObject({ start: 0, hasMore: false })
+  })
+})
