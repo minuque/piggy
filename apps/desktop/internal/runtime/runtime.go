@@ -1,4 +1,4 @@
-package main
+package runtime
 
 import (
 	"bytes"
@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo"
+	"github.com/minuque/piggy/apps/desktop/internal/platform"
 	"github.com/minuque/piggy/apps/desktop/locales"
 )
 
@@ -73,7 +74,7 @@ func compareNodeSemver(raw string, minimum [3]int) bool {
 	return true
 }
 
-func resolveNodeExecutable() (string, error) {
+func ResolveNodeExecutable() (string, error) {
 	if custom := strings.TrimSpace(os.Getenv("PIGGY_NODE_PATH")); custom != "" {
 		if info, err := os.Stat(custom); err == nil && !info.IsDir() {
 			return custom, nil
@@ -124,7 +125,7 @@ func probeNodeVersion(nodePath string) (string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, nodePath, "-v")
-	configureChildProcess(cmd)
+	platform.ConfigureChildProcess(cmd)
 	out, err := cmd.Output()
 	if err != nil {
 		return "", err
@@ -175,7 +176,7 @@ func stageRuntimeInto(src, base, version string) (string, error) {
 	return dst, nil
 }
 
-func resolveRuntimePaths() (RuntimePaths, error) {
+func ResolveRuntimePaths() (RuntimePaths, error) {
 	if envEntry := strings.TrimSpace(os.Getenv("PIGGY_GATEWAY_ENTRY")); envEntry != "" {
 		return RuntimePaths{GatewayEntry: envEntry, Packaged: false}, nil
 	}
@@ -220,8 +221,8 @@ func requireLocalPiFlag() bool {
 	return os.Getenv("PIGGY_ALLOW_WORKSPACE_PI") != "1"
 }
 
-func runPreflight(paths RuntimePaths) (string, PreflightReport) {
-	nodePath, err := resolveNodeExecutable()
+func RunPreflight(paths RuntimePaths) (string, PreflightReport) {
+	nodePath, err := ResolveNodeExecutable()
 	if err != nil {
 		return "", PreflightReport{
 			OK: false,
@@ -262,7 +263,7 @@ func runPreflight(paths RuntimePaths) (string, PreflightReport) {
 		args = append(args, "--require-local-pi")
 	}
 	cmd := exec.CommandContext(ctx, nodePath, args...)
-	configureChildProcess(cmd)
+	platform.ConfigureChildProcess(cmd)
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr

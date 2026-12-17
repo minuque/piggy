@@ -1,4 +1,4 @@
-package main
+package runtime
 
 import (
 	"bufio"
@@ -14,6 +14,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/minuque/piggy/apps/desktop/internal/platform"
 	"github.com/minuque/piggy/apps/desktop/locales"
 )
 
@@ -65,7 +66,7 @@ func parseChildIPCLine(line string) (childIPCMessage, bool) {
 	return msg, msg.Type != ""
 }
 
-func startGatewayProcess(
+func StartGatewayProcess(
 	nodePath string,
 	paths RuntimePaths,
 	onUnexpectedExit func(err error),
@@ -88,7 +89,7 @@ func startGatewayProcess(
 	}
 
 	cmd := exec.Command(nodePath, args...)
-	configureChildProcess(cmd)
+	platform.ConfigureChildProcess(cmd)
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
 		return nil, err
@@ -178,6 +179,20 @@ func startGatewayProcess(
 
 func (gp *GatewayProcess) Info() GatewayReadyInfo {
 	return gp.info
+}
+
+func (gp *GatewayProcess) NodePath() string {
+	if gp.cmd == nil {
+		return ""
+	}
+	return gp.cmd.Path
+}
+
+func (gp *GatewayProcess) PID() int {
+	if gp.cmd == nil || gp.cmd.Process == nil {
+		return 0
+	}
+	return gp.cmd.Process.Pid
 }
 
 func (gp *GatewayProcess) Origin() string {

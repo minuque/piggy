@@ -1,13 +1,15 @@
-package main
+package platform
 
 import (
 	"bytes"
 	"image"
 	"image/color"
 	"image/png"
+
+	"github.com/egoist/mygo"
 )
 
-func scaleIconPNG(src []byte, size int) []byte {
+func ScaleIconPNG(src []byte, size int) []byte {
 	if size <= 0 || len(src) == 0 {
 		return src
 	}
@@ -55,4 +57,11 @@ func scaleIconPNG(src []byte, size int) []byte {
 		return src
 	}
 	return out.Bytes()
+}
+
+func ApplyWindowIcon(win *mygo.Window, src []byte) error {
+	if win == nil || len(src) == 0 {
+		return nil
+	}
+	return win.SetIcon(ScaleIconPNG(src, windowIconSize(win.NativeHandle())))
 }

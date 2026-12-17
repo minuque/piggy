@@ -1,6 +1,6 @@
 //go:build !windows
 
-package main
+package platform
 
 func windowIconSize(uintptr) int {
 	return 0

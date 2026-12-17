@@ -1,4 +1,4 @@
-package main
+package runtime
 
 import (
 	"archive/zip"
@@ -16,6 +16,7 @@ import (
 	"sync"
 
 	"github.com/egoist/mygo"
+	"github.com/minuque/piggy/apps/desktop/internal/platform"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui"
 	"github.com/minuque/piggy/apps/desktop/nativeui/settings"
@@ -75,7 +76,7 @@ func (r *RuntimeInstaller) SetOnChange(fn func(RuntimeStateSnapshot)) {
 	r.mu.Unlock()
 }
 
-func newRuntimeInstaller(paths RuntimePaths, win func() *mygo.Window) *RuntimeInstaller {
+func NewRuntimeInstaller(paths RuntimePaths, win func() *mygo.Window) *RuntimeInstaller {
 	return &RuntimeInstaller{
 		paths:  paths,
 		win:    win,
@@ -180,7 +181,7 @@ func (r *RuntimeInstaller) snapshotLocked() RuntimeStateSnapshot {
 	logsCopy := make([]RuntimeLogLine, len(r.logs))
 	copy(logsCopy, r.logs)
 	commands := installCommandsForEnv(runtime.GOOS, r.mirror, runtime.GOARCH, hasWingetOnWindows())
-	if pi := outdatedPi(r.report); pi != nil {
+	if pi := r.report.OutdatedPi(); pi != nil {
 		commands["pi-version"] = settings.PiManualCommandFor(pi.Source)
 	}
 	return RuntimeStateSnapshot{
@@ -231,8 +232,8 @@ func (r *RuntimeInstaller) appendLog(level, text, target string) {
 }
 
 func (r *RuntimeInstaller) Check() RuntimeStateSnapshot {
-	refreshSystemPath()
-	_, report := runPreflight(r.paths)
+	platform.RefreshSystemPath()
+	_, report := RunPreflight(r.paths)
 	r.mu.Lock()
 	r.report = report
 	if report.OK {
@@ -253,7 +254,7 @@ func (r *RuntimeInstaller) Cancel() {
 		cancel()
 	}
 	if pid > 0 {
-		killProcessTree(pid)
+		platform.KillProcessTree(pid)
 	}
 }
 
@@ -320,13 +321,13 @@ func normalizeInstallTargets(requested []string, report PreflightReport) []strin
 	return ordered
 }
 
-func outdatedPi(report PreflightReport) *PiLocation {
-	if report.Pi == nil {
+func (r PreflightReport) OutdatedPi() *PiLocation {
+	if r.Pi == nil {
 		return nil
 	}
-	for _, c := range report.Checks {
+	for _, c := range r.Checks {
 		if c.ID == "pi-version" && !c.OK {
-			return report.Pi
+			return r.Pi
 		}
 	}
 	return nil
@@ -420,7 +421,7 @@ func (r *RuntimeInstaller) setError(message string) {
 func (r *RuntimeInstaller) streamCommand(ctx context.Context, target string, extraPath string, envExtra []string, name string, args ...string) error {
 	r.appendLog("cmd", "$ "+name+" "+strings.Join(args, " "), target)
 	cmd := exec.CommandContext(ctx, name, args...)
-	configureChildProcess(cmd)
+	platform.ConfigureChildProcess(cmd)
 	env := os.Environ()
 	if extraPath != "" {
 		env = prependPathEnv(env, extraPath)
@@ -480,8 +481,8 @@ func (r *RuntimeInstaller) installNode(ctx context.Context, mirror string) error
 				"--accept-package-agreements", "--accept-source-agreements", "--silent",
 			)
 			if err == nil {
-				refreshSystemPath()
-				if nodePath, findErr := resolveNodeExecutable(); findErr == nil {
+				platform.RefreshSystemPath()
+				if nodePath, findErr := ResolveNodeExecutable(); findErr == nil {
 					if ver, vErr := probeNodeVersion(nodePath); vErr == nil && compareNodeSemver(ver, minNodeVersion) {
 						r.appendLog("ok", locales.InstallNodeDone(ver), "node")
 						return nil
@@ -650,7 +651,7 @@ func resolveNpmForNode(nodePath string) string {
 
 func (r *RuntimeInstaller) installPi(ctx context.Context, mirror string) error {
 	r.mu.Lock()
-	outdated := outdatedPi(r.report)
+	outdated := r.report.OutdatedPi()
 	r.mu.Unlock()
 	if outdated != nil {
 		r.appendLog("cmd", "$ "+settings.PiManualCommandFor(outdated.Source), "pi")
@@ -660,8 +661,8 @@ func (r *RuntimeInstaller) installPi(ctx context.Context, mirror string) error {
 		r.appendLog("ok", locales.InstallPiUpgraded(), "pi")
 		return nil
 	}
-	refreshSystemPath()
-	nodePath, err := resolveNodeExecutable()
+	platform.RefreshSystemPath()
+	nodePath, err := ResolveNodeExecutable()
 	if err != nil {
 		return errors.New(locales.InstallPiNeedsNode())
 	}

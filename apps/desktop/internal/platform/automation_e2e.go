@@ -1,10 +1,10 @@
 //go:build e2e && !bench
 
-package main
+package platform
 
 import _ "github.com/egoist/mygo/plugins/automation"
 
 const (
-	startHidden          = true
-	desktopNotifications = false
+	StartHidden          = true
+	DesktopNotifications = false
 )

@@ -1,31 +1,37 @@
-package main
+package platform
 
 import (
-	"os"
 	"sync"
 	"time"
-
-	"github.com/minuque/piggy/apps/desktop/nativeui"
 )
+
+type ProcessUsage struct {
+	CPU    float64
+	Memory uint64
+}
 
 type procSample struct {
 	cpu    time.Duration
 	memory uint64
 }
 
-type processSampler struct {
+type ProcessSampler struct {
 	mu     sync.Mutex
 	prev   map[int]time.Duration
 	prevAt time.Time
 }
 
-func (s *processSampler) sample(pids []int) (nativeui.ProcessUsage, bool) {
+func NewProcessSampler() *ProcessSampler {
+	return &ProcessSampler{}
+}
+
+func (s *ProcessSampler) Sample(pids []int) (ProcessUsage, bool) {
 	samples := readProcessSamples(pids)
 	if len(samples) == 0 {
-		return nativeui.ProcessUsage{}, false
+		return ProcessUsage{}, false
 	}
 	now := time.Now()
-	usage := nativeui.ProcessUsage{CPU: -1}
+	usage := ProcessUsage{CPU: -1}
 	cpu := make(map[int]time.Duration, len(samples))
 	for pid, sm := range samples {
 		usage.Memory += sm.memory
@@ -52,14 +58,4 @@ func compactPIDs(self, gateway int) []int {
 		return []int{self, gateway}
 	}
 	return []int{self}
-}
-
-func (a *AppController) processUsage() (nativeui.ProcessUsage, bool) {
-	gateway := 0
-	a.mu.Lock()
-	if gw := a.gateway; gw != nil && gw.cmd != nil && gw.cmd.Process != nil {
-		gateway = gw.cmd.Process.Pid
-	}
-	a.mu.Unlock()
-	return a.sampler.sample(appProcessIDs(os.Getpid(), gateway))
 }

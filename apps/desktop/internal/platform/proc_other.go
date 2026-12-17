@@ -1,23 +1,23 @@
 //go:build !windows
 
-package main
+package platform
 
 import (
 	"os/exec"
 	"syscall"
 )
 
-func configureChildProcess(cmd *exec.Cmd) {
+func ConfigureChildProcess(cmd *exec.Cmd) {
 	cmd.SysProcAttr = &syscall.SysProcAttr{
 		Setpgid: true,
 	}
 }
 
-func killProcessTree(pid int) {
+func KillProcessTree(pid int) {
 	if pid <= 0 {
 		return
 	}
 	_ = syscall.Kill(-pid, syscall.SIGTERM)
 }
 
-func refreshSystemPath() {}
+func RefreshSystemPath() {}

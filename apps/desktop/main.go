@@ -12,6 +12,8 @@ import (
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
+	"github.com/minuque/piggy/apps/desktop/internal/platform"
+	appruntime "github.com/minuque/piggy/apps/desktop/internal/runtime"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui"
 	"github.com/minuque/piggy/apps/desktop/resources"
@@ -32,15 +34,15 @@ func validateExternalURL(raw string) bool {
 type AppController struct {
 	mu           sync.Mutex
 	win          *mygo.Window
-	gateway      *GatewayProcess
-	runtimePaths RuntimePaths
-	updater      *updateTracker
+	gateway      *appruntime.GatewayProcess
+	runtimePaths appruntime.RuntimePaths
+	updater      *appruntime.UpdateTracker
 	updateOff    func()
-	piUpdater    *piUpdater
+	piUpdater    *appruntime.PiUpdater
 	piUpdateOff  func()
 	restarting   bool
-	installer    *RuntimeInstaller
-	sampler      processSampler
+	installer    *appruntime.RuntimeInstaller
+	sampler      *platform.ProcessSampler
 	workbench    *nativeui.Workbench
 	tray         *mygo.Tray
 	closeGuarded bool
@@ -178,15 +180,26 @@ func (a *AppController) isRestarting() bool {
 	return a.restarting
 }
 
-func (a *AppController) tryStartGateway() (PreflightReport, error) {
-	refreshSystemPath()
+func (a *AppController) processUsage() (nativeui.ProcessUsage, bool) {
+	gateway := 0
+	a.mu.Lock()
+	if gw := a.gateway; gw != nil {
+		gateway = gw.PID()
+	}
+	a.mu.Unlock()
+	usage, ok := a.sampler.Sample(platform.AppProcessIDs(os.Getpid(), gateway))
+	return nativeui.ProcessUsage{CPU: usage.CPU, Memory: usage.Memory}, ok
+}
+
+func (a *AppController) tryStartGateway() (appruntime.PreflightReport, error) {
+	platform.RefreshSystemPath()
 	a.mu.Lock()
 	existing := a.gateway
 	a.mu.Unlock()
 	if existing != nil {
 		return readyReport(existing), nil
 	}
-	if nodePath, err := resolveNodeExecutable(); err == nil {
+	if nodePath, err := appruntime.ResolveNodeExecutable(); err == nil {
 		gw, startErr := a.launchGateway(nodePath)
 		if startErr == nil {
 			report := readyReport(gw)
@@ -196,7 +209,7 @@ func (a *AppController) tryStartGateway() (PreflightReport, error) {
 		}
 		log.Printf("gateway start failed, running preflight: %v", startErr)
 	}
-	nodePath, report := runPreflight(a.runtimePaths)
+	nodePath, report := appruntime.RunPreflight(a.runtimePaths)
 	a.installer.SetReport(report)
 	if !report.OK {
 		return report, nil
@@ -204,7 +217,7 @@ func (a *AppController) tryStartGateway() (PreflightReport, error) {
 	gw, err := a.launchGateway(nodePath)
 	if err != nil {
 		report.OK = false
-		report.Checks = append(report.Checks, RuntimeCheckItem{
+		report.Checks = append(report.Checks, appruntime.RuntimeCheckItem{
 			ID:      "pi",
 			OK:      false,
 			Summary: locales.GatewayStartFailed(),
@@ -217,25 +230,22 @@ func (a *AppController) tryStartGateway() (PreflightReport, error) {
 	return report, nil
 }
 
-func readyReport(gw *GatewayProcess) PreflightReport {
+func readyReport(gw *appruntime.GatewayProcess) appruntime.PreflightReport {
 	info := gw.Info()
-	nodePath := ""
-	if gw.cmd != nil {
-		nodePath = gw.cmd.Path
-	}
-	return PreflightReport{
+	nodePath := gw.NodePath()
+	return appruntime.PreflightReport{
 		OK:          true,
 		NodeVersion: info.NodeVersion,
 		NodePath:    nodePath,
-		Checks: []RuntimeCheckItem{
+		Checks: []appruntime.RuntimeCheckItem{
 			{ID: "node", OK: true, Summary: "Node " + info.NodeVersion, Detail: nodePath},
 			{ID: "pi", OK: true, Summary: "Pi " + info.PiVersion, Detail: info.PiRoot},
 		},
 	}
 }
 
-func (a *AppController) launchGateway(nodePath string) (*GatewayProcess, error) {
-	return startGatewayProcess(
+func (a *AppController) launchGateway(nodePath string) (*appruntime.GatewayProcess, error) {
+	return appruntime.StartGatewayProcess(
 		nodePath,
 		a.runtimePaths,
 		func(exitErr error) {
@@ -251,7 +261,7 @@ func (a *AppController) launchGateway(nodePath string) (*GatewayProcess, error) 
 	)
 }
 
-func (a *AppController) adoptGateway(gw *GatewayProcess) {
+func (a *AppController) adoptGateway(gw *appruntime.GatewayProcess) {
 	a.mu.Lock()
 	a.gateway = gw
 	a.mu.Unlock()
@@ -260,7 +270,7 @@ func (a *AppController) adoptGateway(gw *GatewayProcess) {
 	}
 }
 
-func (a *AppController) restartGatewayForPiUpdate() (GatewayReadyInfo, error) {
+func (a *AppController) restartGatewayForPiUpdate() (appruntime.GatewayReadyInfo, error) {
 	a.mu.Lock()
 	a.restarting = true
 	a.mu.Unlock()
@@ -278,17 +288,17 @@ func (a *AppController) restartGatewayForPiUpdate() (GatewayReadyInfo, error) {
 	a.stopGateway()
 	report, err := a.tryStartGateway()
 	if err != nil {
-		return GatewayReadyInfo{}, err
+		return appruntime.GatewayReadyInfo{}, err
 	}
 	if !report.OK {
-		return GatewayReadyInfo{}, errors.New(locales.RuntimeNotReady())
+		return appruntime.GatewayReadyInfo{}, errors.New(locales.RuntimeNotReady())
 	}
 	a.mu.Lock()
 	gw := a.gateway
 	wb = a.workbench
 	a.mu.Unlock()
 	if gw == nil {
-		return GatewayReadyInfo{}, errors.New(locales.GatewayStartFailed())
+		return appruntime.GatewayReadyInfo{}, errors.New(locales.GatewayStartFailed())
 	}
 	info := gw.Info()
 	if wb != nil {
@@ -298,11 +308,11 @@ func (a *AppController) restartGatewayForPiUpdate() (GatewayReadyInfo, error) {
 }
 
 type nativeRuntimeAdapter struct {
-	installer *RuntimeInstaller
+	installer *appruntime.RuntimeInstaller
 	launch    func() error
 }
 
-func toNativeRuntimeStatus(s RuntimeStateSnapshot) nativeui.RuntimeStatus {
+func toNativeRuntimeStatus(s appruntime.RuntimeStateSnapshot) nativeui.RuntimeStatus {
 	checks := make([]nativeui.RuntimeCheck, 0, len(s.Report.Checks))
 	for _, c := range s.Report.Checks {
 		checks = append(checks, nativeui.RuntimeCheck{
@@ -329,7 +339,7 @@ func toNativeRuntimeStatus(s RuntimeStateSnapshot) nativeui.RuntimeStatus {
 		Mirror:        s.Mirror,
 		Error:         s.Error,
 		JustInstalled: s.JustInstalled,
-		PiOutdated:    outdatedPi(s.Report) != nil,
+		PiOutdated:    s.Report.OutdatedPi() != nil,
 		Checks:        checks,
 		Commands:      s.Commands,
 		Logs:          logs,
@@ -406,7 +416,7 @@ func (a *AppController) createNativeWindow(origin, token string) *nativeui.Workb
 		RuntimeSetup:  adapter,
 		Updater:       a.updater,
 		PiUpdater:     a.piUpdater,
-		Notifications: desktopNotifications,
+		Notifications: platform.DesktopNotifications,
 		OpenExternal: func(raw string) {
 			if validateExternalURL(raw) {
 				_ = mygo.Shell.OpenExternal(raw)
@@ -443,11 +453,11 @@ func (a *AppController) createNativeWindow(origin, token string) *nativeui.Workb
 		Vibrancy:             nativeui.WindowVibrancy,
 		HideWindowButtons:    runtime.GOOS != "darwin",
 		TrafficLightPosition: trafficLight,
-		Hidden:               startHidden,
+		Hidden:               platform.StartHidden,
 		Content:              ui.View(wb.View),
 	})
 	if !mygo.App.IsPackaged() && len(appIconPNG) > 0 {
-		_ = win.SetIcon(scaleIconPNG(appIconPNG, windowIconSize(win.NativeHandle())))
+		_ = platform.ApplyWindowIcon(win, appIconPNG)
 	}
 
 	win.OnClose(func(e *mygo.CloseEvent) {
@@ -473,7 +483,7 @@ func (a *AppController) createNativeWindow(origin, token string) *nativeui.Workb
 		}
 		a.piUpdateOff = a.piUpdater.Watch(wb.SetPiUpdateInfo)
 	}
-	a.installer.SetOnChange(func(snap RuntimeStateSnapshot) {
+	a.installer.SetOnChange(func(snap appruntime.RuntimeStateSnapshot) {
 		wb.UpdateRuntimeStatus(toNativeRuntimeStatus(snap))
 	})
 
@@ -495,24 +505,26 @@ func main() {
 		return
 	}
 
-	paths, pathErr := resolveRuntimePaths()
+	paths, pathErr := appruntime.ResolveRuntimePaths()
 	controller := &AppController{
 		runtimePaths: paths,
+		sampler:      platform.NewProcessSampler(),
 	}
-	controller.piUpdater = newPiUpdater(paths)
-	controller.piUpdater.anyRunning = controller.hasRunningSession
-	controller.piUpdater.restartGateway = controller.restartGatewayForPiUpdate
-	controller.piUpdater.onInstalled = func(version string) {
-		controller.mu.Lock()
-		wb := controller.workbench
-		controller.mu.Unlock()
-		if wb != nil {
-			wb.ShowPiCoreUpdated(version)
-		}
-	}
-	mygo.Use(updaterPlugin())
-	controller.updater = newUpdateTracker(mygo.App.Version())
-	controller.installer = newRuntimeInstaller(paths, controller.window)
+	controller.piUpdater = appruntime.NewPiUpdater(paths, appruntime.PiUpdaterOptions{
+		AnyRunning:     controller.hasRunningSession,
+		RestartGateway: controller.restartGatewayForPiUpdate,
+		OnInstalled: func(version string) {
+			controller.mu.Lock()
+			wb := controller.workbench
+			controller.mu.Unlock()
+			if wb != nil {
+				wb.ShowPiCoreUpdated(version)
+			}
+		},
+	})
+	mygo.Use(appruntime.UpdaterPlugin(appIconPNG))
+	controller.updater = appruntime.NewUpdateTracker(mygo.App.Version())
+	controller.installer = appruntime.NewRuntimeInstaller(paths, controller.window)
 
 	mygo.App.OnSecondInstance(func(_ []string, _ string) {
 		controller.showWindow()
@@ -530,7 +542,7 @@ func main() {
 	mygo.App.WhenReady(func() {
 		if runtime.GOOS == "windows" && len(appIconPNG) > 0 {
 			if tray, err := mygo.NewTray(mygo.TrayOptions{
-				Icon:    scaleIconPNG(appIconPNG, 32),
+				Icon:    platform.ScaleIconPNG(appIconPNG, 32),
 				ToolTip: name,
 			}); err == nil {
 				tray.OnClick(func() { controller.showWindow() })
@@ -546,9 +558,9 @@ func main() {
 		}
 		wb := controller.createNativeWindow("", "")
 		if pathErr != nil {
-			controller.installer.SetReport(PreflightReport{
+			controller.installer.SetReport(appruntime.PreflightReport{
 				OK: false,
-				Checks: []RuntimeCheckItem{{
+				Checks: []appruntime.RuntimeCheckItem{{
 					ID:      "pi",
 					OK:      false,
 					Summary: locales.RuntimeFilesMissing(),

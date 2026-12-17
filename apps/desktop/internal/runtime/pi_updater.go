@@ -1,4 +1,4 @@
-package main
+package runtime
 
 import (
 	"context"
@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/minuque/piggy/apps/desktop/internal/platform"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui"
 	"github.com/minuque/piggy/apps/desktop/nativeui/settings"
@@ -28,7 +29,7 @@ type piWatcher struct {
 	fn func(nativeui.PiUpdateInfo)
 }
 
-type piUpdater struct {
+type PiUpdater struct {
 	mu             sync.Mutex
 	wg             sync.WaitGroup
 	checking       bool
@@ -46,15 +47,24 @@ type piUpdater struct {
 	envGated    func() bool
 }
 
-func newPiUpdater(paths RuntimePaths) *piUpdater {
-	u := &piUpdater{
-		paths:       paths,
-		fetchLatest: fetchLatestPiVersion,
-		runUpdate:   runPiSourceUpdate,
-		envGated:    piVersionCheckGated,
+type PiUpdaterOptions struct {
+	AnyRunning     func() bool
+	RestartGateway func() (GatewayReadyInfo, error)
+	OnInstalled    func(version string)
+}
+
+func NewPiUpdater(paths RuntimePaths, opts PiUpdaterOptions) *PiUpdater {
+	u := &PiUpdater{
+		paths:          paths,
+		anyRunning:     opts.AnyRunning,
+		restartGateway: opts.RestartGateway,
+		onInstalled:    opts.OnInstalled,
+		fetchLatest:    fetchLatestPiVersion,
+		runUpdate:      runPiSourceUpdate,
+		envGated:       piVersionCheckGated,
 	}
 	u.preflight = func() (string, PreflightReport) {
-		return runPreflight(u.paths)
+		return RunPreflight(u.paths)
 	}
 	return u
 }
@@ -104,13 +114,13 @@ func fetchLatestPiVersion(ctx context.Context) (string, error) {
 	return version, nil
 }
 
-func (u *piUpdater) State() nativeui.PiUpdateInfo {
+func (u *PiUpdater) State() nativeui.PiUpdateInfo {
 	u.mu.Lock()
 	defer u.mu.Unlock()
 	return u.info
 }
 
-func (u *piUpdater) Watch(onChange func(nativeui.PiUpdateInfo)) func() {
+func (u *PiUpdater) Watch(onChange func(nativeui.PiUpdateInfo)) func() {
 	u.mu.Lock()
 	u.nextWatcherID++
 	id := u.nextWatcherID
@@ -130,7 +140,7 @@ func (u *piUpdater) Watch(onChange func(nativeui.PiUpdateInfo)) func() {
 	}
 }
 
-func (u *piUpdater) emitLocked() {
+func (u *PiUpdater) emitLocked() {
 	info := u.info
 	watchers := make([]func(nativeui.PiUpdateInfo), len(u.watchers))
 	for i, w := range u.watchers {
@@ -143,7 +153,7 @@ func (u *piUpdater) emitLocked() {
 	u.mu.Lock()
 }
 
-func (u *piUpdater) SyncReady(info GatewayReadyInfo) {
+func (u *PiUpdater) SyncReady(info GatewayReadyInfo) {
 	u.mu.Lock()
 	u.info.CurrentVersion = settings.TrimPiVersion(info.PiVersion)
 	if info.PiSource != "" {
@@ -164,19 +174,19 @@ func (u *piUpdater) SyncReady(info GatewayReadyInfo) {
 	u.mu.Unlock()
 }
 
-func (u *piUpdater) wait() {
+func (u *PiUpdater) wait() {
 	u.wg.Wait()
 }
 
-func (u *piUpdater) Check() {
+func (u *PiUpdater) Check() {
 	u.startCheck(false)
 }
 
-func (u *piUpdater) CheckSilent() {
+func (u *PiUpdater) CheckSilent() {
 	u.startCheck(true)
 }
 
-func (u *piUpdater) startCheck(silent bool) {
+func (u *PiUpdater) startCheck(silent bool) {
 	if u.envGated != nil && u.envGated() {
 		return
 	}
@@ -202,7 +212,7 @@ func (u *piUpdater) startCheck(silent bool) {
 	}()
 }
 
-func (u *piUpdater) runCheck(silent bool, prev settings.PiUpdateStatus) {
+func (u *PiUpdater) runCheck(silent bool, prev settings.PiUpdateStatus) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	latest, err := u.fetchLatest(ctx)
 	cancel()
@@ -237,7 +247,7 @@ func (u *piUpdater) runCheck(silent bool, prev settings.PiUpdateStatus) {
 	u.mu.Unlock()
 }
 
-func (u *piUpdater) Update() {
+func (u *PiUpdater) Update() {
 	u.mu.Lock()
 	if u.checking || u.info.Status == settings.PiStatusUpdating || u.info.Status == settings.PiStatusChecking {
 		u.mu.Unlock()
@@ -270,7 +280,7 @@ func (u *piUpdater) Update() {
 	}()
 }
 
-func (u *piUpdater) runUpdateFlow(snapshot nativeui.PiUpdateInfo) {
+func (u *PiUpdater) runUpdateFlow(snapshot nativeui.PiUpdateInfo) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	err := u.runUpdate(ctx, snapshot)
 	cancel()
@@ -284,7 +294,7 @@ func (u *piUpdater) runUpdateFlow(snapshot nativeui.PiUpdateInfo) {
 	u.emitLocked()
 	u.mu.Unlock()
 
-	refreshSystemPath()
+	platform.RefreshSystemPath()
 	_, report := u.preflight()
 	if !report.OK {
 		u.fail("update", locales.PiVerifyFailed(preflightFailureDetail(report)))
@@ -331,7 +341,7 @@ func (u *piUpdater) runUpdateFlow(snapshot nativeui.PiUpdateInfo) {
 	u.doRestart()
 }
 
-func (u *piUpdater) Restart() {
+func (u *PiUpdater) Restart() {
 	u.mu.Lock()
 	canRestart := u.info.Status == settings.PiStatusPendingRestart ||
 		(u.info.Status == settings.PiStatusError && u.info.FailedAction == "restart")
@@ -352,7 +362,7 @@ func (u *piUpdater) Restart() {
 	}()
 }
 
-func (u *piUpdater) doRestart() {
+func (u *PiUpdater) doRestart() {
 	if u.restartGateway == nil {
 		u.fail("restart", locales.PiUpdateCommandMissing())
 		return
@@ -395,7 +405,7 @@ func (u *piUpdater) doRestart() {
 	}
 }
 
-func (u *piUpdater) fail(action, message string) {
+func (u *PiUpdater) fail(action, message string) {
 	u.mu.Lock()
 	u.info.Status = settings.PiStatusError
 	u.info.Stage = settings.PiStageNone
@@ -440,7 +450,7 @@ func runPiSourceUpdate(ctx context.Context, info nativeui.PiUpdateInfo) error {
 	if !info.CanAutoUpdate() {
 		return errors.New(locales.PiUpdateUnsupportedSource(info.Source))
 	}
-	nodePath, err := resolveNodeExecutable()
+	nodePath, err := ResolveNodeExecutable()
 	if err != nil {
 		return err
 	}
@@ -467,7 +477,7 @@ func runPiSourceUpdate(ctx context.Context, info nativeui.PiUpdateInfo) error {
 
 func runPiUpdateCommand(ctx context.Context, name string, args []string, envExtra []string, pathPrepend string) error {
 	cmd := exec.CommandContext(ctx, name, args...)
-	configureChildProcess(cmd)
+	platform.ConfigureChildProcess(cmd)
 	env := os.Environ()
 	if pathPrepend != "" {
 		env = prependPathEnv(env, pathPrepend)

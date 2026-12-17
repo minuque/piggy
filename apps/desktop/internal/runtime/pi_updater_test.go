@@ -1,4 +1,4 @@
-package main
+package runtime
 
 import (
 	"context"
@@ -13,8 +13,8 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/settings"
 )
 
-func newTestPiUpdater(info nativeui.PiUpdateInfo) *piUpdater {
-	u := &piUpdater{
+func newTestPiUpdater(info nativeui.PiUpdateInfo) *PiUpdater {
+	u := &PiUpdater{
 		anyRunning:  func() bool { return false },
 		fetchLatest: func(ctx context.Context) (string, error) { return "1.8.0", nil },
 		runUpdate:   func(ctx context.Context, info nativeui.PiUpdateInfo) error { return nil },

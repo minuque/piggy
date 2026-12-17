@@ -1,6 +1,6 @@
 //go:build windows
 
-package main
+package platform
 
 import (
 	"runtime"
@@ -64,7 +64,7 @@ func readProcessSamples(pids []int) map[int]procSample {
 	return out
 }
 
-func appProcessIDs(self, gateway int) []int {
+func AppProcessIDs(self, gateway int) []int {
 	snap, err := windows.CreateToolhelp32Snapshot(windows.TH32CS_SNAPPROCESS, 0)
 	if err != nil {
 		return compactPIDs(self, gateway)

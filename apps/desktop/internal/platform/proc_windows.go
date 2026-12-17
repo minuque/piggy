@@ -1,6 +1,6 @@
 //go:build windows
 
-package main
+package platform
 
 import (
 	"os"
@@ -13,22 +13,22 @@ import (
 	"golang.org/x/sys/windows/registry"
 )
 
-func configureChildProcess(cmd *exec.Cmd) {
+func ConfigureChildProcess(cmd *exec.Cmd) {
 	cmd.SysProcAttr = &syscall.SysProcAttr{
 		HideWindow: true,
 	}
 }
 
-func killProcessTree(pid int) {
+func KillProcessTree(pid int) {
 	if pid <= 0 {
 		return
 	}
 	kill := exec.Command("taskkill", "/pid", strconv.Itoa(pid), "/T", "/F")
-	configureChildProcess(kill)
+	ConfigureChildProcess(kill)
 	_ = kill.Run()
 }
 
-func refreshSystemPath() {
+func RefreshSystemPath() {
 	var parts []string
 	seen := map[string]bool{}
 	addList := func(raw string) {

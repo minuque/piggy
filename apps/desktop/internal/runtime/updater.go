@@ -1,4 +1,4 @@
-package main
+package runtime
 
 import (
 	"encoding/json"
@@ -11,15 +11,15 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui"
 )
 
-func updaterPlugin() mygo.Plugin {
-	return updater.New(updater.Options{OfferRelaunch: true, Icon: appIconPNG})
+func UpdaterPlugin(icon []byte) mygo.Plugin {
+	return updater.New(updater.Options{OfferRelaunch: true, Icon: icon})
 }
 
 type persistedUpdatePrefs struct {
 	LastVersion string `json:"lastVersion,omitempty"`
 }
 
-type updateTracker struct {
+type UpdateTracker struct {
 	mu          sync.Mutex
 	path        string
 	version     string
@@ -27,8 +27,8 @@ type updateTracker struct {
 	updatedFrom string
 }
 
-func newUpdateTracker(version string) *updateTracker {
-	t := &updateTracker{version: version}
+func NewUpdateTracker(version string) *UpdateTracker {
+	t := &UpdateTracker{version: version}
 	dir, err := mygo.App.Path(mygo.PathUserData)
 	if err != nil || dir == "" {
 		return t
@@ -47,7 +47,7 @@ func newUpdateTracker(version string) *updateTracker {
 	return t
 }
 
-func (t *updateTracker) saveLocked() {
+func (t *UpdateTracker) saveLocked() {
 	if t.path == "" {
 		return
 	}
@@ -59,13 +59,13 @@ func (t *updateTracker) saveLocked() {
 	_ = os.WriteFile(t.path, payload, 0o600)
 }
 
-func (t *updateTracker) Watch(onChange func(nativeui.AppUpdateInfo)) (off func()) {
+func (t *UpdateTracker) Watch(onChange func(nativeui.AppUpdateInfo)) (off func()) {
 	return updater.OnChange(func() {
 		onChange(t.State())
 	})
 }
 
-func (t *updateTracker) State() nativeui.AppUpdateInfo {
+func (t *UpdateTracker) State() nativeui.AppUpdateInfo {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	return nativeui.AppUpdateInfo{
@@ -78,6 +78,6 @@ func (t *updateTracker) State() nativeui.AppUpdateInfo {
 	}
 }
 
-func (t *updateTracker) SetAuto(auto bool) { updater.SetAutomaticDownloads(auto) }
+func (t *UpdateTracker) SetAuto(auto bool) { updater.SetAutomaticDownloads(auto) }
 
-func (t *updateTracker) Check() { updater.CheckForUpdates() }
+func (t *UpdateTracker) Check() { updater.CheckForUpdates() }
