@@ -1,11 +1,7 @@
 import type { SessionTranscriptPage, TranscriptItem } from "@piggy/protocol"
 import { SessionNotFoundError } from "./runtime-types.js"
 import { DiskTranscripts } from "./disk-transcripts.js"
-import {
-  collectDescribedToolCalls,
-  lightTranscript,
-  lightTranscriptImages,
-} from "./transcript-page.js"
+import { lightTranscriptImages, transcriptPage } from "./transcript-page.js"
 import type { PiHostSession } from "./session-runtime.js"
 
 interface TranscriptSource {
@@ -30,7 +26,7 @@ export class TranscriptReader {
 
     if (live && !(live.getPhase() === "idle" && (await live.releaseIfAppended()))) {
       const full = live.historyTranscript()
-      return withItems(full.items, cursor.after, sessionId, {
+      return transcriptPage(full.items, cursor.after, sessionId, {
         timings: full.timings,
         hasMore: false,
         externalTurn: false,
@@ -57,7 +53,7 @@ export class TranscriptReader {
       }
     }
 
-    const page = withItems(read.items, cursor.after, sessionId, {
+    const page = transcriptPage(read.items, cursor.after, sessionId, {
       timings: read.timings,
       hasMore: false,
       version: read.version,
@@ -121,32 +117,4 @@ export class TranscriptReader {
     if (!path) throw new SessionNotFoundError(`Session ${sessionId} not found`)
     return path
   }
-}
-
-type PageMeta = Omit<Extract<SessionTranscriptPage, { items: unknown }>, "items">
-
-function withItems(
-  items: readonly TranscriptItem[],
-  after: string | undefined,
-  sessionId: string,
-  meta: PageMeta,
-): SessionTranscriptPage {
-  const count = after ? prefixLength(items, after) : undefined
-  return count === undefined
-    ? { items: lightTranscript(items, { sessionId }), ...meta }
-    : {
-        append: lightTranscript(items.slice(count), {
-          sessionId,
-          describedToolCalls: collectDescribedToolCalls(items),
-        }),
-        ...meta,
-      }
-}
-
-function prefixLength(items: readonly TranscriptItem[], after: string): number | undefined {
-  const split = after.indexOf(":")
-  const count = Number(after.slice(0, split))
-
-  if (split < 1 || !Number.isInteger(count) || count < 1 || count > items.length) return undefined
-  return items[count - 1]?.id === after.slice(split + 1) ? count : undefined
 }

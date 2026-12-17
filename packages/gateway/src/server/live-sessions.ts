@@ -91,8 +91,21 @@ export class LiveSessions {
               ...(command.takeover ? { takeover: true } : {}),
             }),
           command.takeover ? (live) => live.runtime.takeover() : undefined,
+          command.after,
         )
         return { command: "attach_session", session }
+      }
+
+      case "sync_history": {
+        const live = this.attached(connection, command.sessionId)
+
+        if (live.runtime.getPhase() === "idle" && (await live.runtime.releaseIfAppended()))
+          throw new GatewayError(
+            "session_changed_elsewhere",
+            `Session ${command.sessionId} was appended elsewhere`,
+          )
+        this.sendHistory(connection, live, command.after)
+        return { command: "sync_history", sessionId: command.sessionId }
       }
 
       case "detach_session":
@@ -283,6 +296,7 @@ export class LiveSessions {
     id: string,
     acquire: () => Promise<SessionRuntime>,
     onAcquired?: (live: LiveSession) => void,
+    after?: string,
   ): Promise<SessionSnapshot> {
     const live = await this.acquire(id, acquire)
 
@@ -295,6 +309,7 @@ export class LiveSessions {
 
     connection.sessionIds.add(live.id)
     live.connections.add(connection)
+    this.sendHistory(connection, live, after)
     const snapshot = await this.broadcastSnapshot(live)
     this.options.broadcastServerSnapshot()
 
@@ -304,6 +319,13 @@ export class LiveSessions {
         event: { type: "extension_ui_request", sessionId: live.id, request },
       })
     return { ...snapshot, attached: true }
+  }
+
+  private sendHistory(connection: ClientConnection, live: LiveSession, after?: string) {
+    connection.send({
+      type: "event",
+      event: { type: "session_history", sessionId: live.id, page: live.runtime.history(after) },
+    })
   }
 
   private async detach(connection: ClientConnection, sessionId: string) {

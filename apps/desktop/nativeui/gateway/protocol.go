@@ -377,6 +377,7 @@ type ServerEvent struct {
 	Archives    map[string]int64         `json:"archives,omitempty"`
 	Preferences *UserPreferences         `json:"preferences,omitempty"`
 	Keybindings *KeybindingsView         `json:"keybindings,omitempty"`
+	Page        *TranscriptPageResponse  `json:"page,omitempty"`
 }
 
 type CommandResult struct {

@@ -43,7 +43,8 @@ type GatewayClient interface {
 	ReadFileText(ctx context.Context, cwd, relPath string) (*FileTextResponse, error)
 	SearchContent(ctx context.Context, cwd, query string) (*ContentSearchResponse, error)
 	CreateSession(ctx context.Context, cwd string) (*SessionSnapshot, error)
-	AttachSession(ctx context.Context, sessionID string, takeover bool) (*SessionSnapshot, error)
+	AttachSession(ctx context.Context, sessionID string, takeover bool, after string) (*SessionSnapshot, error)
+	SyncHistory(ctx context.Context, sessionID, after string) error
 	DetachSession(ctx context.Context, sessionID string) error
 	Prompt(ctx context.Context, sessionID, message, attachmentBatch string) (*SessionSnapshot, error)
 	Steer(ctx context.Context, sessionID, message, attachmentBatch string) (*SessionSnapshot, error)

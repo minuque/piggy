@@ -1,6 +1,7 @@
 package session
 
 import (
+	"context"
 	"errors"
 	"slices"
 	"sync"
@@ -75,5 +76,44 @@ func TestReconnectReattachesRunningBackgroundSessions(t *testing.T) {
 			t.Fatalf("reattached %v (running=%v), want active and running reattached and settled", attached, running)
 		}
 		time.Sleep(5 * time.Millisecond)
+	}
+}
+
+type slowPageClient struct {
+	*stubCreateClient
+	release chan struct{}
+}
+
+func (c *slowPageClient) TranscriptPage(context.Context, string, string, string) (*gateway.TranscriptPageResponse, error) {
+	<-c.release
+	return &gateway.TranscriptPageResponse{Items: []gateway.TranscriptItem{{ID: "u1", Role: "user"}}}, nil
+}
+
+func itemIDs(items []gateway.TranscriptItem) []string {
+	ids := make([]string, 0, len(items))
+	for _, it := range items {
+		ids = append(ids, it.ID)
+	}
+	return ids
+}
+
+func TestHistoryBaselineKeepsLaterProgressAndDropsLateHTTPPage(t *testing.T) {
+	client := &slowPageClient{stubCreateClient: &stubCreateClient{}, release: make(chan struct{})}
+	ui := make(chan func(), 8)
+	h := NewHub(client, "", HubHooks{RunUI: func(fn func()) { ui <- fn }})
+	h.LoadSessionHistory("s1", true)
+
+	h.HandleServerEvent(gateway.ServerEvent{Type: "session_history", SessionID: "s1", Page: &gateway.TranscriptPageResponse{
+		Items: []gateway.TranscriptItem{{ID: "u1", Role: "user"}, {ID: "a1", Role: "assistant"}},
+	}})
+	h.ApplySessionSnapshot(gateway.SessionSnapshot{ID: "s1", Phase: "turn", Revision: 1})
+	h.ApplySessionProgress("s1", gateway.TranscriptProgress{Type: "item_finished", Item: &gateway.TranscriptItem{ID: "t1", Role: "tool", ToolCallID: "t1"}})
+	h.ApplySessionSnapshot(gateway.SessionSnapshot{ID: "s1", Phase: "turn", Revision: 2})
+
+	close(client.release)
+	(<-ui)()
+
+	if got := itemIDs(h.PeekBucket("s1").Items()); !slices.Equal(got, []string{"u1", "a1", "t1"}) {
+		t.Fatalf("items = %v, want baseline plus later progress", got)
 	}
 }

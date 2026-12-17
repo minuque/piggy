@@ -8,6 +8,7 @@ import type {
   SessionMetadata,
   SessionPhase,
   SessionSnapshot,
+  SessionTranscriptPage,
   ThinkingLevel,
   TranscriptProgress,
   ProtocolErrorCode,
@@ -55,6 +56,8 @@ export type SessionRuntimeEvent =
 
 export interface SessionRuntime {
   snapshot(): SessionSnapshot | Promise<SessionSnapshot>
+  history(after?: string): SessionTranscriptPage
+  releaseIfAppended(): Promise<boolean>
   getPhase(): SessionPhase
   prompt(input: PromptInput): Promise<void>
   steer(input: PromptInput): Promise<void>

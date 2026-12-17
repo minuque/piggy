@@ -21,10 +21,13 @@ func (c *WSGatewayClient) CreateSession(ctx context.Context, cwd string) (*Sessi
 	return res.Session, nil
 }
 
-func (c *WSGatewayClient) AttachSession(ctx context.Context, sessionID string, takeover bool) (*SessionSnapshot, error) {
+func (c *WSGatewayClient) AttachSession(ctx context.Context, sessionID string, takeover bool, after string) (*SessionSnapshot, error) {
 	cmd := map[string]any{"command": "attach_session", "sessionId": sessionID}
 	if takeover {
 		cmd["takeover"] = true
+	}
+	if after != "" {
+		cmd["after"] = after
 	}
 	res, err := c.request(ctx, cmd)
 	if err != nil {
@@ -34,6 +37,15 @@ func (c *WSGatewayClient) AttachSession(ctx context.Context, sessionID string, t
 		return nil, errors.New("empty session snapshot")
 	}
 	return res.Session, nil
+}
+
+func (c *WSGatewayClient) SyncHistory(ctx context.Context, sessionID, after string) error {
+	cmd := map[string]any{"command": "sync_history", "sessionId": sessionID}
+	if after != "" {
+		cmd["after"] = after
+	}
+	_, err := c.request(ctx, cmd)
+	return err
 }
 
 func (c *WSGatewayClient) DetachSession(ctx context.Context, sessionID string) error {

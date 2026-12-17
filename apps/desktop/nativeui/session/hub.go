@@ -310,11 +310,16 @@ func (h *Hub) ReattachAfterConnect(sessionID string) {
 	if h.Client == nil || sessionID == "" {
 		return
 	}
-	h.LoadSessionHistory(sessionID, true)
+	b := h.Bucket(sessionID)
+	h.loadHistory(b, sessionID, func() { h.reattachAfterHistory(sessionID) })
+}
+
+func (h *Hub) reattachAfterHistory(sessionID string) {
+	after := h.Bucket(sessionID).historyAnchor()
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 		defer cancel()
-		snap, err := h.Client.AttachSession(ctx, sessionID, false)
+		snap, err := h.Client.AttachSession(ctx, sessionID, false, after)
 		if err != nil {
 			h.RunUI(func() {
 				h.SyncWatchedSession()

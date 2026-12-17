@@ -1,6 +1,7 @@
 import type {
   AssistantTranscriptItem,
   JsonValue,
+  SessionTranscriptPage,
   ToolTranscriptItem,
   TranscriptItem,
   TranscriptProgress,
@@ -213,4 +214,32 @@ export function lightLiveProgress(
   }
 
   return progress
+}
+
+type TranscriptPageMeta = Omit<Extract<SessionTranscriptPage, { items: unknown }>, "items">
+
+export function transcriptPage(
+  items: readonly TranscriptItem[],
+  after: string | undefined,
+  sessionId: string,
+  meta: TranscriptPageMeta,
+): SessionTranscriptPage {
+  const count = after ? prefixLength(items, after) : undefined
+  return count === undefined
+    ? { items: lightTranscript(items, { sessionId }), ...meta }
+    : {
+        append: lightTranscript(items.slice(count), {
+          sessionId,
+          describedToolCalls: collectDescribedToolCalls(items),
+        }),
+        ...meta,
+      }
+}
+
+function prefixLength(items: readonly TranscriptItem[], after: string): number | undefined {
+  const split = after.indexOf(":")
+  const count = Number(after.slice(0, split))
+
+  if (split < 1 || !Number.isInteger(count) || count < 1 || count > items.length) return undefined
+  return items[count - 1]?.id === after.slice(split + 1) ? count : undefined
 }

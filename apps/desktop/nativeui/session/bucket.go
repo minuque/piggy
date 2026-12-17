@@ -1,6 +1,7 @@
 package session
 
 import (
+	"fmt"
 	"time"
 
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
@@ -157,6 +158,21 @@ func (b *Bucket) dropEchoesThrough(ts int64) {
 		}
 	}
 	b.PendingEchoes = kept
+}
+
+func (b *Bucket) historyKnown() string {
+	if !b.HistoryReady {
+		return ""
+	}
+	return b.FileVersion
+}
+
+func (b *Bucket) historyAnchor() string {
+	if !b.HistoryReady || len(b.DiskItems) == 0 {
+		return ""
+	}
+	last := b.DiskItems[len(b.DiskItems)-1]
+	return fmt.Sprintf("%d:%s", len(b.DiskItems), last.ID)
 }
 
 func (b *Bucket) Phase() string {

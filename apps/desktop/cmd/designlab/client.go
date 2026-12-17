@@ -222,7 +222,24 @@ func (c *labClient) TranscriptPage(_ context.Context, sessionID, _, _ string) (*
 	if s.historyErr != "" {
 		return nil, errors.New(s.historyErr)
 	}
-	return &gateway.TranscriptPageResponse{Items: slices.Clone(s.history), Version: fmt.Sprintf("v%d", len(s.history))}, nil
+	return historyPage(s), nil
+}
+
+func historyPage(s *labSession) *gateway.TranscriptPageResponse {
+	return &gateway.TranscriptPageResponse{Items: slices.Clone(s.history), Version: fmt.Sprintf("v%d", len(s.history))}
+}
+
+func (c *labClient) SyncHistory(_ context.Context, sessionID, _ string) error {
+	c.mu.Lock()
+	s, err := c.session(sessionID)
+	if err != nil {
+		c.mu.Unlock()
+		return err
+	}
+	page := historyPage(s)
+	c.mu.Unlock()
+	c.emit(gateway.ServerEvent{Type: "session_history", SessionID: sessionID, Page: page})
+	return nil
 }
 
 func (c *labClient) TranscriptItem(_ context.Context, sessionID, itemID string) (*gateway.TranscriptItem, error) {
@@ -397,16 +414,21 @@ func (c *labClient) CreateSession(_ context.Context, cwd string) (*gateway.Sessi
 	return &snap, nil
 }
 
-func (c *labClient) AttachSession(_ context.Context, sessionID string, _ bool) (*gateway.SessionSnapshot, error) {
+func (c *labClient) AttachSession(_ context.Context, sessionID string, _ bool, _ string) (*gateway.SessionSnapshot, error) {
 	c.mu.Lock()
 	s, err := c.session(sessionID)
+	if err == nil && s.historyErr != "" {
+		err = errors.New(s.historyErr)
+	}
 	if err != nil {
 		c.mu.Unlock()
 		return nil, err
 	}
+	page := historyPage(s)
 	snap := c.snapshotLocked(s)
 	hook := s.onAttach
 	c.mu.Unlock()
+	c.emit(gateway.ServerEvent{Type: "session_history", SessionID: sessionID, Page: page})
 	if hook != nil {
 		go func() {
 			time.Sleep(300 * time.Millisecond)

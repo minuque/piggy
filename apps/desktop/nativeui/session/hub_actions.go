@@ -34,7 +34,7 @@ func (h *Hub) runAttachedSessionCommand(ctx context.Context, sessionID string, f
 	if !isNotAttachedError(err) || h.Client == nil || sessionID == "" {
 		return snap, err
 	}
-	attSnap, attErr := h.Client.AttachSession(ctx, sessionID, false)
+	attSnap, attErr := h.Client.AttachSession(ctx, sessionID, false, "")
 	if attErr != nil {
 		return nil, err
 	}
@@ -108,16 +108,15 @@ func (h *Hub) SelectSession(sessionID string) {
 		return
 	}
 
-	h.LoadSessionHistory(sessionID, true)
-
+	if detachPrev {
+		go func(id string) {
+			ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+			defer cancel()
+			_ = h.Client.DetachSession(ctx, id)
+		}(prev)
+	}
 	if alreadyAttached {
-		if detachPrev {
-			go func(id string) {
-				ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
-				defer cancel()
-				_ = h.Client.DetachSession(ctx, id)
-			}(prev)
-		}
+		h.LoadSessionHistory(sessionID, true)
 		h.Attaching = false
 		h.SyncWatchedSession()
 		h.RefreshContextUsage(sessionID)
@@ -127,13 +126,15 @@ func (h *Hub) SelectSession(sessionID string) {
 		return
 	}
 
+	h.loadHistory(b, sessionID, func() { h.attachAfterHistory(sessionID) })
+}
+
+func (h *Hub) attachAfterHistory(sessionID string) {
+	after := h.Bucket(sessionID).historyAnchor()
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 		defer cancel()
-		if detachPrev {
-			_ = h.Client.DetachSession(ctx, prev)
-		}
-		snap, err := h.Client.AttachSession(ctx, sessionID, false)
+		snap, err := h.Client.AttachSession(ctx, sessionID, false, after)
 		if err != nil {
 			h.RunUI(func() {
 				if h.ActiveSessionID == sessionID {
@@ -169,10 +170,11 @@ func (h *Hub) TakeoverSession(sessionID string) {
 	if h.Client == nil || sessionID == "" || IsDraftSessionID(sessionID) {
 		return
 	}
+	after := h.Bucket(sessionID).historyAnchor()
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 		defer cancel()
-		snap, err := h.Client.AttachSession(ctx, sessionID, true)
+		snap, err := h.Client.AttachSession(ctx, sessionID, true, after)
 		if err != nil {
 			h.RunUI(func() {
 				h.Notify("error", locales.ErrOpenSession(err.Error()))

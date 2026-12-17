@@ -658,6 +658,7 @@ type stubCreateClient struct {
 	promptAttempts     int
 	modelAttempts      int
 	pageAttempts       int
+	syncAttempts       int
 	failNotAttach      bool
 	promptErr          error
 	promptName         string
@@ -692,7 +693,7 @@ func (c *stubCreateClient) CreateSession(_ context.Context, cwd string) (*gatewa
 	return &snap, nil
 }
 
-func (c *stubCreateClient) AttachSession(_ context.Context, sessionID string, takeover bool) (*gateway.SessionSnapshot, error) {
+func (c *stubCreateClient) AttachSession(_ context.Context, sessionID string, takeover bool, _ string) (*gateway.SessionSnapshot, error) {
 	c.mu.Lock()
 	c.attached = append(c.attached, sessionID)
 	c.attachTakeover = append(c.attachTakeover, takeover)
@@ -747,6 +748,13 @@ func (c *stubCreateClient) SetModel(_ context.Context, sessionID string, model g
 		Model:    model,
 		Revision: 4,
 	}, nil
+}
+
+func (c *stubCreateClient) SyncHistory(context.Context, string, string) error {
+	c.mu.Lock()
+	c.syncAttempts++
+	c.mu.Unlock()
+	return nil
 }
 
 func (c *stubCreateClient) TranscriptPage(_ context.Context, _, _, _ string) (*gateway.TranscriptPageResponse, error) {
@@ -863,7 +871,7 @@ func TestCreateSessionDoesNotDetachOnEarlySnapshotAndRetriesOnNotAttached(t *tes
 	}
 	for time.Now().Before(deadline) {
 		stub.mu.Lock()
-		ok := stub.pageAttempts >= 1
+		ok := stub.syncAttempts >= 1
 		stub.mu.Unlock()
 		if ok {
 			break
@@ -871,9 +879,9 @@ func TestCreateSessionDoesNotDetachOnEarlySnapshotAndRetriesOnNotAttached(t *tes
 		time.Sleep(10 * time.Millisecond)
 	}
 	stub.mu.Lock()
-	gotPageAttempts := stub.pageAttempts
+	gotSyncAttempts := stub.syncAttempts
 	stub.mu.Unlock()
-	if gotPageAttempts < 1 {
+	if gotSyncAttempts < 1 {
 		t.Fatalf("expected SetModel to refresh transcript history for the switch divider")
 	}
 

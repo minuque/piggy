@@ -3,7 +3,6 @@ package session
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"slices"
 	"strings"
 	"time"
@@ -111,6 +110,10 @@ func (h *Hub) HandleServerEvent(ev gateway.ServerEvent) {
 	case "session_progress":
 		if ev.Progress != nil && ev.SessionID != "" {
 			h.ApplySessionProgress(ev.SessionID, *ev.Progress)
+		}
+	case "session_history":
+		if ev.Page != nil && ev.SessionID != "" {
+			h.ApplySessionHistory(ev.SessionID, *ev.Page)
 		}
 	case "session_file_changed":
 		if ev.SessionID != "" {
@@ -335,22 +338,43 @@ func (h *Hub) LoadSessionHistory(sessionID string, force bool) {
 	if !force && b.HistoryReady && !b.HistoryFailed {
 		return
 	}
+	h.loadHistory(b, sessionID, nil)
+}
+
+func (h *Hub) loadHistory(b *Bucket, sessionID string, then func()) {
 	b.HistoryReqSeq++
 	reqSeq := b.HistoryReqSeq
-	known := ""
-	after := ""
-	if b.HistoryReady {
-		known = b.FileVersion
-		if len(b.DiskItems) > 0 {
-			last := b.DiskItems[len(b.DiskItems)-1]
-			after = fmt.Sprintf("%d:%s", len(b.DiskItems), last.ID)
-		}
+	after := b.historyAnchor()
+	if !b.Attached {
+		h.fetchHistoryPage(sessionID, reqSeq, b.historyKnown(), after, then)
+		return
 	}
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		defer cancel()
+		err := h.Client.SyncHistory(ctx, sessionID, after)
+		h.RunUI(func() {
+			cur := h.PeekBucket(sessionID)
+			if err == nil || cur == nil || cur.HistoryReqSeq != reqSeq {
+				if then != nil {
+					then()
+				}
+				return
+			}
+			h.fetchHistoryPage(sessionID, reqSeq, cur.historyKnown(), after, then)
+		})
+	}()
+}
+
+func (h *Hub) fetchHistoryPage(sessionID string, reqSeq int, known, after string, then func()) {
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 		defer cancel()
 		page, err := h.Client.TranscriptPage(ctx, sessionID, known, after)
 		h.RunUI(func() {
+			if then != nil {
+				defer then()
+			}
 			cur := h.PeekBucket(sessionID)
 			if cur == nil || cur.HistoryReqSeq != reqSeq {
 				return
@@ -366,46 +390,58 @@ func (h *Hub) LoadSessionHistory(sessionID string, force bool) {
 				}
 				return
 			}
-			if page == nil {
-				return
-			}
-			if !page.Unchanged {
-				var merged []gateway.TranscriptItem
-				if page.Append != nil {
-					merged = append(slices.Clone(cur.DiskItems), page.Append...)
-				} else {
-					merged = slices.Clone(page.Items)
-				}
-				cur.DiskItems = merged
-				cur.History = merged
-				var newestUser int64
-				for _, it := range merged {
-					if it.Role == "user" && it.Timestamp > newestUser {
-						newestUser = it.Timestamp
-					}
-				}
-				cur.dropEchoesThrough(newestUser)
-				cur.Timings = slices.Clone(page.Timings)
-				cur.HasMore = page.HasMore
-				if page.Version != "" {
-					cur.FileVersion = page.Version
-				}
-				if !cur.Attached {
-					cur.ExternalTurn = page.ExternalTurn
-				}
-				cur.HistoryReady = true
-				cur.HistoryFailed = false
-				cur.HistoryError = ""
-				if cur.Transcript != nil && cur.Transcript.Snapshot.ID == sessionID {
-					cur.Transcript.SetHistory(merged)
-				}
-			}
-			if h.ActiveSessionID == sessionID {
-				h.LoadingSession = false
-				h.TranscriptItems = cur.Items()
-				h.emitTimelineChanged()
-				h.emitStateChanged()
+			if page != nil {
+				h.applyHistoryPage(cur, sessionID, *page)
 			}
 		})
 	}()
+}
+
+func (h *Hub) ApplySessionHistory(sessionID string, page gateway.TranscriptPageResponse) {
+	b := h.Bucket(sessionID)
+	if b == nil {
+		return
+	}
+	b.HistoryReqSeq++
+	h.applyHistoryPage(b, sessionID, page)
+}
+
+func (h *Hub) applyHistoryPage(cur *Bucket, sessionID string, page gateway.TranscriptPageResponse) {
+	if !page.Unchanged {
+		var merged []gateway.TranscriptItem
+		if page.Append != nil {
+			merged = append(slices.Clone(cur.DiskItems), page.Append...)
+		} else {
+			merged = slices.Clone(page.Items)
+		}
+		cur.DiskItems = merged
+		cur.History = merged
+		var newestUser int64
+		for _, it := range merged {
+			if it.Role == "user" && it.Timestamp > newestUser {
+				newestUser = it.Timestamp
+			}
+		}
+		cur.dropEchoesThrough(newestUser)
+		cur.Timings = slices.Clone(page.Timings)
+		cur.HasMore = page.HasMore
+		if page.Version != "" {
+			cur.FileVersion = page.Version
+		}
+		if !cur.Attached {
+			cur.ExternalTurn = page.ExternalTurn
+		}
+		cur.HistoryReady = true
+		cur.HistoryFailed = false
+		cur.HistoryError = ""
+		if cur.Transcript != nil && cur.Transcript.Snapshot.ID == sessionID {
+			cur.Transcript.SetHistory(merged)
+		}
+	}
+	if h.ActiveSessionID == sessionID {
+		h.LoadingSession = false
+		h.TranscriptItems = cur.Items()
+		h.emitTimelineChanged()
+		h.emitStateChanged()
+	}
 }

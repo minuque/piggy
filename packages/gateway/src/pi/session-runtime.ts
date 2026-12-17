@@ -6,6 +6,7 @@ import type {
   SessionActivity,
   SessionPhase,
   SessionSnapshot,
+  SessionTranscriptPage,
   Task,
   TaskChannels,
   TaskStopEvent,
@@ -33,7 +34,7 @@ import { firstUserMessageText, sessionListName } from "./session-label.js"
 import { activityTime } from "./session-scan.js"
 import { TranscriptProjection } from "./transcript.js"
 import { COMMAND_ENTRY } from "./item-convert.js"
-import { lightLiveProgress } from "./transcript-page.js"
+import { lightLiveProgress, transcriptPage } from "./transcript-page.js"
 import { readTurnTimings } from "./turn-timing.js"
 import { ASK_DECLINED_TEXT, parseAskAnswers } from "./ask-answers.js"
 
@@ -224,6 +225,15 @@ export class PiHostSession implements SessionRuntime {
       items: this.projection.transcript(entries, { trailing: this.getPhase() === "idle" }),
       timings: readTurnTimings(entries),
     }
+  }
+
+  history(after?: string): SessionTranscriptPage {
+    const full = this.historyTranscript()
+    return transcriptPage(full.items, after, this.session.sessionId, {
+      timings: full.timings,
+      hasMore: false,
+      externalTurn: false,
+    })
   }
 
   snapshot(): SessionSnapshot {

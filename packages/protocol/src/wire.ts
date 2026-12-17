@@ -9,7 +9,7 @@ import type { KeybindingsView } from "./keybindings.js"
 import type { ModelMetadata, ModelRef, ThinkingLevel } from "./model.js"
 import type { DefaultModelView } from "./provider.js"
 import type { UserPreferences } from "./preferences.js"
-import type { SessionArchives, WorkspaceGit } from "./session.js"
+import type { SessionArchives, SessionTranscriptPage, WorkspaceGit } from "./session.js"
 import type { Task } from "./task.js"
 import type { SystemTranscriptItem, TranscriptItem, TranscriptProgress } from "./transcript.js"
 
@@ -106,8 +106,9 @@ export type Command =
       model?: ModelRef
       thinkingLevel?: ThinkingLevel
     }
-  | { command: "attach_session"; sessionId: string; takeover?: boolean }
+  | { command: "attach_session"; sessionId: string; takeover?: boolean; after?: string }
   | { command: "detach_session"; sessionId: string }
+  | { command: "sync_history"; sessionId: string; after?: string }
   /** prompt 可带一个附件 batch：Gateway 按 batch 原子消费已 stage 的附件。 */
   | {
       command: "prompt"
@@ -167,6 +168,7 @@ export type Command =
 
 export type CommandResult =
   | { command: "detach_session"; sessionId: string }
+  | { command: "sync_history"; sessionId: string }
   | { command: "extension_ui_response"; sessionId: string }
   | { command: "watch_session"; sessionId: string }
   | { command: "unwatch_session"; sessionId: string }
@@ -179,6 +181,7 @@ export type CommandResult =
       command: Exclude<
         Command["command"],
         | "detach_session"
+        | "sync_history"
         | "extension_ui_response"
         | "watch_session"
         | "unwatch_session"
@@ -231,6 +234,7 @@ export type ServerEvent =
       event: string
       error: string
     }
+  | { type: "session_history"; sessionId: string; page: SessionTranscriptPage }
   /** 会话文件变了（外部追加、改名或删除）：客户端自己决定要不要重拉历史。 */
   | { type: "session_file_changed"; sessionId: string }
   | { type: "preferences_changed"; preferences: UserPreferences }
