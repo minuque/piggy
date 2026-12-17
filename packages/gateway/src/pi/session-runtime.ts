@@ -581,7 +581,7 @@ export class PiHostSession implements SessionRuntime {
         }
         return
       case "compaction_start":
-        this.activity = { kind: "compaction", reason: event.reason }
+        this.activity = { kind: "compaction", reason: event.reason, startedAt: Date.now() }
         return
       case "compaction_end":
         this.activity = undefined

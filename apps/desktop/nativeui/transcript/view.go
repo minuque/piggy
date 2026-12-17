@@ -154,6 +154,13 @@ func formatElapsedSec(ms int64) string {
 	return session.FormatDurationShort(ms)
 }
 
+func activityElapsedStart(st *State, turnStart int64) int64 {
+	if act := st.Activity.Get(); act != nil && act.Kind == "compaction" && act.StartedAt > 0 {
+		return act.StartedAt
+	}
+	return turnStart
+}
+
 func viewTurnStatusSlot(ts *theme.ThemeState, st *State, slot *RowSlot) {
 	ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center)).Children(func() {
 		ui.Row().Style(
@@ -170,7 +177,7 @@ func viewTurnStatusSlot(ts *theme.ThemeState, st *State, slot *RowSlot) {
 				if st.IsRetrying() {
 					return label
 				}
-				if startMs := slot.TurnStartAt.Get(); startMs > 0 {
+				if startMs := activityElapsedStart(st, slot.TurnStartAt.Get()); startMs > 0 {
 					elapsed := max(int64(0), now-startMs)
 					return fmt.Sprintf("%s %s", label, formatElapsedSec(elapsed))
 				}
@@ -226,7 +233,7 @@ func viewTimelineSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 							if st.IsRetrying() {
 								return label
 							}
-							if startMs := slot.TurnStartAt.Get(); startMs > 0 {
+							if startMs := activityElapsedStart(st, slot.TurnStartAt.Get()); startMs > 0 {
 								elapsed := max(int64(0), now-startMs)
 								return fmt.Sprintf("%s %s", label, formatElapsedSec(elapsed))
 							}

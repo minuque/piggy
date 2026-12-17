@@ -63,7 +63,11 @@ describe("网关：重试、压缩和扩展告警进快照", () => {
     })
 
     emit({ type: "compaction_start", reason: "threshold" })
-    expect(host.snapshot().activity).toEqual({ kind: "compaction", reason: "threshold" })
+    expect(host.snapshot().activity).toEqual({
+      kind: "compaction",
+      reason: "threshold",
+      startedAt: expect.any(Number),
+    })
 
     emit({ ...end, aborted: true, errorMessage: "aborted" } as AgentSessionEvent)
     snapshots = 0

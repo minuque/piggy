@@ -29,7 +29,7 @@ export type SessionActivity =
       retryAt: number
       errorMessage: string
     }
-  | { kind: "compaction"; reason: "manual" | "threshold" | "overflow" }
+  | { kind: "compaction"; reason: "manual" | "threshold" | "overflow"; startedAt: number }
 
 export interface SessionMetadata {
   id: string

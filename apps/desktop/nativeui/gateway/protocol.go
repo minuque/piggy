@@ -62,6 +62,7 @@ type SessionActivity struct {
 	RetryAt      int64  `json:"retryAt,omitempty"`
 	ErrorMessage string `json:"errorMessage,omitempty"`
 	Reason       string `json:"reason,omitempty"`
+	StartedAt    int64  `json:"startedAt,omitempty"`
 }
 
 type ContentPart struct {

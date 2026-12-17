@@ -60,6 +60,40 @@ func TestStreamingThinkingWithoutTurnPhaseKeepsClockRunning(t *testing.T) {
 	}
 }
 
+func TestCompactionElapsedStartsFromActivityStart(t *testing.T) {
+	ts := theme.NewThemeState()
+	st := NewState(nil, nil)
+	hub := session.NewHub(nil, "", session.HubHooks{})
+	hub.ActiveSessionID = "s1"
+	nowMs := time.Now().UnixMilli()
+
+	hub.ApplySessionSnapshot(gateway.SessionSnapshot{
+		ID:       "s1",
+		Phase:    "compaction",
+		Activity: &gateway.SessionActivity{Kind: "compaction", Reason: "threshold", StartedAt: nowMs - 2000},
+		Transcript: []gateway.TranscriptItem{
+			{ID: "u1", Role: "user", Timestamp: nowMs - 30000, Content: []gateway.ContentPart{{Type: "text", Text: "你好"}}},
+		},
+	})
+	st.SyncRows(hub)
+	st.ClockSig.Set(nowMs)
+
+	tt := ui.NewTester(func() {
+		View(ts, st, hub, func() float32 { return 0 })
+	}, 900, 700)
+	defer tt.Close()
+	tt.Frame()
+	if !tt.HasText("正在压缩上下文（threshold） 2s") {
+		t.Fatalf("expected compaction elapsed from activity start, got %q", tt.Texts())
+	}
+
+	st.ClockSig.Set(nowMs + 3000)
+	tt.Frame()
+	if !tt.HasText("正在压缩上下文（threshold） 5s") {
+		t.Fatalf("expected compaction timer ticking from zero, got %q", tt.Texts())
+	}
+}
+
 func TestExtWorkingMessageDrivesTurnTailAndYieldsToSystemActivity(t *testing.T) {
 	ts := theme.NewThemeState()
 	st := NewState(nil, nil)
