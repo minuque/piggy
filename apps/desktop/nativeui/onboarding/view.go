@@ -6,6 +6,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
@@ -16,7 +17,7 @@ type Actions struct {
 	ThemeState    *theme.ThemeState
 	RunUI         func(func())
 	UpdateStatus  func(RuntimeStatus)
-	Window        *theme.WindowActions
+	Window        *kit.WindowActions
 	OnThemePref   func()
 	OnSidebarPref func()
 	PickDirectory func() (string, error)
@@ -78,7 +79,7 @@ func View(st *State, act Actions) {
 	})
 }
 
-func topBar(st *State, act Actions, win *theme.WindowActions) {
+func topBar(st *State, act Actions, win *kit.WindowActions) {
 	bar := ui.Current().TitleBar()
 	ui.Row().Style(
 		s.Width(s.Fill),
@@ -103,7 +104,7 @@ func topBar(st *State, act Actions, win *theme.WindowActions) {
 			ui.Show(func() bool { return canSkip(st) }, func() {
 				ghostButton("ob-skip", locales.BoardSkip(), func() { finish(st, act, "", "") })
 			})
-			theme.WindowControls(win)
+			kit.WindowControls(win)
 		})
 	})
 }

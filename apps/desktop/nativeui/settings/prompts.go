@@ -8,6 +8,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
@@ -60,7 +61,7 @@ func viewPromptsTopActions(ts *theme.ThemeState, st *State, hub *session.Hub, ac
 		ui.Row().Style(s.Gap(8), s.Align(s.Center), s.NoShrink(true)).Children(func() {
 			if act.OpenPath != nil {
 				target := filepath.Dir(item.FilePath)
-				theme.SecondaryButton(locales.ExtOpenLocation()).Key("prompt-open-loc:" + item.FilePath).OnClick(func() {
+				kit.SecondaryButton(locales.ExtOpenLocation()).Key("prompt-open-loc:" + item.FilePath).OnClick(func() {
 					act.OpenPath(target)
 				})
 			}
@@ -104,7 +105,7 @@ func viewPromptsList(ts *theme.ThemeState, st *State, hub *session.Hub) {
 					})
 				}
 				group(locales.PromptsInheritedCount(len(st.Prompts.Inherited)), func() {
-					theme.SecondaryButton(locales.ExtManageGlobal()).Key("pr-go-global").OnClick(func() {
+					kit.SecondaryButton(locales.ExtManageGlobal()).Key("pr-go-global").OnClick(func() {
 						st.SelectScope(hub, "")
 					})
 				}, inh, "")

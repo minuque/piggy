@@ -4,6 +4,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
@@ -49,7 +50,7 @@ func ViewExtensionsOutdated(ts *theme.ThemeState, st *State, hub *session.Hub) {
 					text = locales.ExtOutdatedStreaming()
 				}
 				ui.Text(text).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.Grow(1), s.MinWidth(0))
-				theme.SecondaryButton(locales.ExtReloadNow()).Key("ext-reload").Disabled(o.Busy).OnClick(func() {
+				kit.SecondaryButton(locales.ExtReloadNow()).Key("ext-reload").Disabled(o.Busy).OnClick(func() {
 					if !st.Outdated.Peek().Busy {
 						hub.ReloadSession(hub.ActiveSessionID)
 					}

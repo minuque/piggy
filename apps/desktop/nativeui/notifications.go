@@ -1,6 +1,7 @@
 package nativeui
 
 import (
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"strings"
 	"time"
 
@@ -8,7 +9,6 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
-	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 	"github.com/minuque/piggy/apps/desktop/resources"
 )
 
@@ -60,7 +60,7 @@ func (w *Workbench) closeToast(id string) {
 }
 
 func (w *Workbench) viewNotices() {
-	theme.NoticeStack(w.themeState, w.notices, locales.CommonClose, w.closeToast)
+	kit.NoticeStack(w.themeState, w.notices, locales.CommonClose, w.closeToast)
 }
 
 func (w *Workbench) handleHubNotice(kind, text string) {
@@ -85,7 +85,7 @@ func (w *Workbench) handleHubNotice(kind, text string) {
 	w.showToast(ui.Toast{
 		Type:    toastType,
 		Title:   text,
-		Timeout: theme.ToastTimeout(base, text, ""),
+		Timeout: kit.ToastTimeout(base, text, ""),
 	})
 }
 

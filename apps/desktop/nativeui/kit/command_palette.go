@@ -1,6 +1,7 @@
-package theme
+package kit
 
 import (
+	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 	"slices"
 
 	"github.com/egoist/mygo/style"
@@ -54,7 +55,7 @@ func CommandPalette(s *PaletteState, opts PaletteOptions, items func() []Palette
 			style.Padding(0),
 			style.Gap(0),
 			style.Radius(12),
-			style.Background(SurfaceCard),
+			style.Background(theme.SurfaceCard),
 			style.BorderWidth(1),
 			style.BorderColor(style.Palette.Border),
 			style.Overflow(style.Clip),
@@ -181,7 +182,7 @@ func viewPalette(s *PaletteState, opts PaletteOptions, items func() []PaletteIte
 			}
 		}).
 			Select(s.Chosen).
-			SelectionColor(SelectedBg).
+			SelectionColor(theme.SelectedBg).
 			SelectionTextColor(style.Palette.Text).
 			KeepFocus().
 			RowHeight(paletteRowHeight).
@@ -193,7 +194,7 @@ func viewPalette(s *PaletteState, opts PaletteOptions, items func() []PaletteIte
 				style.Padding(0, 10),
 				style.Radius(8),
 				style.Cursor(style.CursorPointer),
-				style.Hover(style.Background(HoverBg)),
+				style.Hover(style.Background(theme.HoverBg)),
 			))
 		list.Key("command-palette-list").Label(opts.Label).Style(
 			style.Height(paletteRowHeight*paletteRows+8),
@@ -207,7 +208,7 @@ func viewPalette(s *PaletteState, opts PaletteOptions, items func() []PaletteIte
 		style.Padding(8, 14),
 		style.Gap(14),
 		style.Align(style.Center),
-		style.Background(HoverBg),
+		style.Background(theme.HoverBg),
 		style.BorderWidth(1, 0, 0, 0),
 		style.BorderColor(style.Palette.Border),
 	).Children(func() {

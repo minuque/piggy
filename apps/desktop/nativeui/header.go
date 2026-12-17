@@ -12,6 +12,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/composer"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/settings"
 	"github.com/minuque/piggy/apps/desktop/nativeui/sidebar"
@@ -221,7 +222,7 @@ func (w *Workbench) viewHeader(slotW func() float32) {
 				)
 			})
 			ui.Box().Style(style.Grow(1), style.MinWidth(0), style.Overflow(style.ClipX)).Children(func() {
-				theme.RollText(w.headerTitle, w.headerFlash,
+				kit.RollText(w.headerTitle, w.headerFlash,
 					style.FontSize(w.themeState.UISize),
 					style.FontWeight(600),
 					style.MaxLines(1),
@@ -234,7 +235,7 @@ func (w *Workbench) viewHeader(slotW func() float32) {
 			ui.Text(w.metricsText).Style(style.FontSize(11), style.TextColor(style.Palette.TextMuted), style.MaxLines(1), style.NoShrink(true))
 		})
 
-		theme.WindowControlsWith(w.window, w.viewSwitch)
+		kit.WindowControlsWith(w.window, w.viewSwitch)
 	})
 }
 
@@ -283,7 +284,7 @@ func (w *Workbench) viewBanners() {
 				).Children(func() {
 					theme.StaticIcon("circle-alert", 14, theme.DangerSolid)
 					ui.Text(w.connError).Style(style.FontSize(12), style.TextColor(style.Palette.TextMuted), style.Grow(1), style.MinWidth(0))
-					theme.SecondaryButton(locales.CommonRetry()).Key("banner-retry").OnClick(func() {
+					kit.SecondaryButton(locales.CommonRetry()).Key("banner-retry").OnClick(func() {
 						w.Start()
 					})
 				})
@@ -293,7 +294,7 @@ func (w *Workbench) viewBanners() {
 }
 
 func (w *Workbench) viewCloseConfirm() {
-	theme.DangerConfirm(
+	kit.DangerConfirm(
 		w.closeConfirmOpen,
 		locales.QuitTitle(),
 		func() string {

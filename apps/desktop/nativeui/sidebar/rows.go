@@ -7,6 +7,7 @@ import (
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
@@ -152,9 +153,9 @@ func viewGroupHeader(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 				st.ToggleCollapsed(row.Label, hub)
 			})
 			hdr.ContextMenu(func(m *ui.Menu) {
-				theme.StyleMenu(m)
+				kit.StyleMenu(m)
 				if row.Cwd != "" {
-					theme.MenuItem(m, locales.SidebarNewSessionIn(row.Label), "square-pen", func() {
+					kit.MenuItem(m, locales.SidebarNewSessionIn(row.Label), "square-pen", func() {
 						hub.OpenDraftSession(row.Cwd)
 					})
 					if act.TogglePinnedProject != nil {
@@ -162,18 +163,18 @@ func viewGroupHeader(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 						if row.Pinned {
 							pinLbl, pinIcon = locales.ProjectUnpin(), "pin-off"
 						}
-						theme.MenuItem(m, pinLbl, pinIcon, func() {
+						kit.MenuItem(m, pinLbl, pinIcon, func() {
 							act.TogglePinnedProject(row.Cwd)
 						})
 					}
 					if act.OpenProjectSettings != nil {
-						theme.MenuItem(m, locales.SidebarProjectSettings(row.Label), "settings", func() {
+						kit.MenuItem(m, locales.SidebarProjectSettings(row.Label), "settings", func() {
 							act.OpenProjectSettings(row.Cwd)
 						})
 					}
 					if row.EmptyWorkspace {
 						m.Separator()
-						theme.DangerItem(m, locales.SidebarRemoveFolder(), "folder-minus", func() {
+						kit.DangerItem(m, locales.SidebarRemoveFolder(), "folder-minus", func() {
 							st.RemoveWorkspace(row.Cwd, hub)
 						})
 					}
@@ -384,7 +385,7 @@ func viewFolderSessionTrailing(ts *theme.ThemeState, st *State, hub *session.Hub
 					return el
 				}
 				return locales.SidebarWorking()
-			}).Style(style.FontSize(func() float32 { return statusFontSize(ts) }), style.TextColor(theme.Cyan), style.FontWeight(500), style.FontFeatures("tnum"), style.NoWrap(true), theme.WidthTransition())
+			}).Style(style.FontSize(func() float32 { return statusFontSize(ts) }), style.TextColor(theme.Cyan), style.FontWeight(500), style.FontFeatures("tnum"), style.NoWrap(true), kit.WidthTransition())
 		})
 		return
 	}
@@ -526,7 +527,7 @@ func viewInboxStateSlot(ts *theme.ThemeState, st *State, hub *session.Hub, item 
 					return locales.SidebarWorking() + " " + el
 				}
 				return locales.SidebarWorking()
-			}).Style(style.FontSize(func() float32 { return statusFontSize(ts) }), style.TextColor(theme.Cyan), style.FontWeight(500), style.FontFeatures("tnum"), style.NoWrap(true), theme.WidthTransition())
+			}).Style(style.FontSize(func() float32 { return statusFontSize(ts) }), style.TextColor(theme.Cyan), style.FontWeight(500), style.FontFeatures("tnum"), style.NoWrap(true), kit.WidthTransition())
 		})
 		return
 	}

@@ -4,6 +4,7 @@ import (
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
@@ -81,7 +82,7 @@ func viewQueuedRow(ts *theme.ThemeState, hub *session.Hub, slot *RowSlot) {
 						if q.Text != "" {
 							steerLabel := locales.ComposerSteer()
 							if hub.FirstSteerableQueued() == id {
-								steerLabel += " · " + theme.KeybindingText("ctrl+enter")
+								steerLabel += " · " + kit.KeybindingText("ctrl+enter")
 							}
 							theme.SmallIconButton("arrow-up-to-line", steerLabel).Key("qsteer:" + id).OnClick(func() {
 								hub.SteerQueued(id)

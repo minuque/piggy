@@ -6,6 +6,7 @@ import (
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
@@ -225,9 +226,9 @@ func viewInboxBadge(g badgeGroup, id string) {
 		return
 	}
 	btn.Menu(func(m *ui.Menu) {
-		theme.StyleMenu(m)
+		kit.StyleMenu(m)
 		for _, e := range g.entries {
-			theme.MenuItem(m, e.label, g.icon, e.open)
+			kit.MenuItem(m, e.label, g.icon, e.open)
 		}
 	})
 }

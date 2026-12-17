@@ -1,6 +1,7 @@
-package theme
+package kit
 
 import (
+	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 	"slices"
 
 	s "github.com/egoist/mygo/style"
@@ -92,7 +93,7 @@ func PanelTabs[T any](sp PanelTabsSpec[T]) {
 				active := id == activeID
 				bg := s.Transparent
 				if active {
-					bg = SelectedBg
+					bg = theme.SelectedBg
 				}
 				tab := tabs.Tab().Key(sp.Key+":"+id).Label(sp.Title(item)).Tooltip(sp.Title(item)).Style(
 					s.Height(24),
@@ -103,12 +104,12 @@ func PanelTabs[T any](sp PanelTabsSpec[T]) {
 					s.NoShrink(true),
 					s.Cursor(s.CursorPointer),
 					s.Background(bg),
-					s.Hover(s.Background(HoverBg)),
+					s.Hover(s.Background(theme.HoverBg)),
 				)
 				tab.ContextMenu(func(m *ui.Menu) { panelTabMenu(sp, item, m) })
 				tab.Children(func() {
 					sp.Content(item, active)
-					AsCloseButton(tabs.CloseButton().Key(sp.Key+"-close:"+id).Style(s.Width(16), s.Height(16), s.Radius(4)), 12)
+					theme.AsCloseButton(tabs.CloseButton().Key(sp.Key+"-close:"+id).Style(s.Width(16), s.Height(16), s.Radius(4)), 12)
 				})
 			}
 		})

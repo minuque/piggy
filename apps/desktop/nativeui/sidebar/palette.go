@@ -7,6 +7,7 @@ import (
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
@@ -30,7 +31,7 @@ func ViewCommandPalette(ts *theme.ThemeState, st *State, hub *session.Hub, act A
 	detailSize := func() float32 { return max(11.5, bodyFontSize(ts)-2) }
 	picking := st.PalettePicking.Get
 
-	theme.CommandPalette(st.Palette, theme.PaletteOptions{
+	kit.CommandPalette(st.Palette, kit.PaletteOptions{
 		Label: func() string {
 			if picking() {
 				return locales.SidebarSearchProjects()
@@ -58,7 +59,7 @@ func ViewCommandPalette(ts *theme.ThemeState, st *State, hub *session.Hub, act A
 				st.PalettePicking.Set(false)
 			}
 		},
-	}, func() []theme.PaletteItem {
+	}, func() []kit.PaletteItem {
 		st.SessionsRev.Get()
 		st.IconsRev.Get()
 		q := st.Palette.Query.Get()
@@ -75,14 +76,14 @@ func ViewCommandPalette(ts *theme.ThemeState, st *State, hub *session.Hub, act A
 	})
 }
 
-func sessionPaletteItems(st *State, hub *session.Hub, query string, detailSize func() float32) []theme.PaletteItem {
+func sessionPaletteItems(st *State, hub *session.Hub, query string, detailSize func() float32) []kit.PaletteItem {
 	sessions := hub.SearchSessions(query)
 	now := time.Now()
-	out := make([]theme.PaletteItem, 0, len(sessions))
+	out := make([]kit.PaletteItem, 0, len(sessions))
 	for _, sess := range sessions {
 		sess := sess
 		_, archived := hub.Archives[sess.ID]
-		item := theme.PaletteItem{
+		item := kit.PaletteItem{
 			ID:    sess.ID,
 			Title: hub.SessionTitle(sess),
 			Icon: func() {
@@ -128,17 +129,17 @@ func sessionPaletteItems(st *State, hub *session.Hub, query string, detailSize f
 	return out
 }
 
-func projectPaletteItems(st *State, hub *session.Hub, act Actions, query string, detailSize func() float32) []theme.PaletteItem {
+func projectPaletteItems(st *State, hub *session.Hub, act Actions, query string, detailSize func() float32) []kit.PaletteItem {
 	q := strings.ToLower(strings.TrimSpace(query))
 	projects := session.KnownProjects(hub, st.Workspaces)
-	out := make([]theme.PaletteItem, 0, len(projects))
+	out := make([]kit.PaletteItem, 0, len(projects))
 	for _, proj := range projects {
 		p := proj
 		if q != "" && !strings.Contains(strings.ToLower(p.Name), q) && !strings.Contains(strings.ToLower(p.Cwd), q) {
 			continue
 		}
 		pinned := session.IsPinnedProject(hub.Prefs, p.Cwd)
-		item := theme.PaletteItem{
+		item := kit.PaletteItem{
 			ID:    projectItemPrefix + p.Cwd,
 			Title: p.Name,
 			Icon: func() {

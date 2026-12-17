@@ -11,6 +11,7 @@ import (
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
@@ -148,7 +149,7 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 						setExpanded(hub, slot.ID, open.Peek())
 					})
 				tr.Children(func() {
-					theme.RollText(func() string {
+					kit.RollText(func() string {
 						return headerText(slot.Row.Get(), true)
 					}, func() bool { return slot.Row.Get().Live },
 						style.Font(ts.MonoFont),
@@ -157,10 +158,10 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 						style.MinWidth(0),
 					)
 					ui.Show(func() bool { return slot.Row.Get().Added > 0 }, func() {
-						theme.DiffChip(ts, func() string { return fmt.Sprintf("+%d", slot.Row.Get().Added) }, style.Palette.Success, theme.SuccessSubtle)
+						kit.DiffChip(ts, func() string { return fmt.Sprintf("+%d", slot.Row.Get().Added) }, style.Palette.Success, theme.SuccessSubtle)
 					})
 					ui.Show(func() bool { return slot.Row.Get().Removed > 0 }, func() {
-						theme.DiffChip(ts, func() string { return fmt.Sprintf("-%d", slot.Row.Get().Removed) }, theme.DangerSolid, theme.DangerSubtle)
+						kit.DiffChip(ts, func() string { return fmt.Sprintf("-%d", slot.Row.Get().Removed) }, theme.DangerSolid, theme.DangerSubtle)
 					})
 					ui.Show(hasDuration, func() {
 						ui.Text(durationText).Style(
@@ -350,7 +351,7 @@ func viewThoughtStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hu
 			})
 		tr.Children(func() {
 			ui.Row().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
-				theme.RollText(lbl, streaming,
+				kit.RollText(lbl, streaming,
 					style.Font(ts.MonoFont),
 					style.FontSize(ts.CodeSize),
 					style.SingleLine(true),
@@ -466,8 +467,8 @@ func viewToolStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hub *
 			setExpanded(hub, detailKey, open.Peek())
 		})
 	tr.Children(func() {
-		theme.ShimmerRow(running, func() {
-			theme.RollingText(verb,
+		kit.ShimmerRow(running, func() {
+			kit.RollingText(verb,
 				style.Font(ts.MonoFont),
 				style.FontSize(ts.CodeSize),
 				style.FontWeight(500),
@@ -484,10 +485,10 @@ func viewToolStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hub *
 				)
 			})
 			ui.Show(func() bool { return added.Get() > 0 }, func() {
-				theme.DiffChip(ts, func() string { return fmt.Sprintf("+%d", added.Get()) }, style.Palette.Success, theme.SuccessSubtle)
+				kit.DiffChip(ts, func() string { return fmt.Sprintf("+%d", added.Get()) }, style.Palette.Success, theme.SuccessSubtle)
 			})
 			ui.Show(func() bool { return removed.Get() > 0 }, func() {
-				theme.DiffChip(ts, func() string { return fmt.Sprintf("-%d", removed.Get()) }, theme.DangerSolid, theme.DangerSubtle)
+				kit.DiffChip(ts, func() string { return fmt.Sprintf("-%d", removed.Get()) }, theme.DangerSolid, theme.DangerSubtle)
 			})
 		}, style.Grow(1), style.MinWidth(0), style.Gap(6))
 		ui.DynamicOn(imageCount.Get, func(n int) {

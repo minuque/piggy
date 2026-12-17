@@ -1,6 +1,7 @@
-package theme
+package kit
 
 import (
+	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 	"math"
 	"strings"
 	"testing"
@@ -30,7 +31,7 @@ func TestToastTimeout(t *testing.T) {
 }
 
 func TestToastViewportTopCenter(t *testing.T) {
-	ts := NewThemeState()
+	ts := theme.NewThemeState()
 	var ctx *ui.Context
 	under := 0
 	acted := false
@@ -106,7 +107,7 @@ func TestToastViewportTopCenter(t *testing.T) {
 }
 
 func TestNoticeStackTopRight(t *testing.T) {
-	ts := NewThemeState()
+	ts := theme.NewThemeState()
 	items := ui.NewSignalFunc[[]ui.Toast](nil, nil)
 	acted := false
 	closed := ""
@@ -164,7 +165,7 @@ func TestNoticeStackTopRight(t *testing.T) {
 }
 
 func TestErrorToastCopy(t *testing.T) {
-	ts := NewThemeState()
+	ts := theme.NewThemeState()
 	var ctx *ui.Context
 	tt := ui.NewTester(func() {
 		c := ui.Current()

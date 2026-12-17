@@ -10,6 +10,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
@@ -99,7 +100,7 @@ func viewCustomProviderForm(st *State, hub *session.Hub) {
 					ui.Text(locales.ProviderModelCount(len(d.Models))).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 				})
 				ui.Spacer()
-				theme.SecondaryButton("+ "+locales.ProviderAddModel()).Key("cp-add-model").Style(s.Padding(4, 10), s.FontSize(12)).OnClick(func() {
+				kit.SecondaryButton("+ "+locales.ProviderAddModel()).Key("cp-add-model").Style(s.Padding(4, 10), s.FontSize(12)).OnClick(func() {
 					d.Models = append(d.Models, &CustomModelDraft{
 						ID:            ui.NewSignal(""),
 						Name:          ui.NewSignal(""),
@@ -131,17 +132,17 @@ func viewCustomProviderForm(st *State, hub *session.Hub) {
 			}
 			ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
 				if isEdit {
-					theme.DangerButton(locales.ProviderDelete()).Key("cp-delete").OnClick(func() {
+					kit.DangerButton(locales.ProviderDelete()).Key("cp-delete").OnClick(func() {
 						pui.DeleteConfirm.Set(true)
 					})
 				}
 				ui.Spacer()
-				theme.SecondaryButton(locales.CommonCancel()).Key("cp-cancel").OnClick(func() {
+				kit.SecondaryButton(locales.CommonCancel()).Key("cp-cancel").OnClick(func() {
 					pui.Creating.Set(false)
 					pui.EditingID.Set("")
 					pui.CustomDraft = nil
 				})
-				theme.PrimaryButton(locales.CommonSave()).Key("cp-save").Disabled(d.Saving).OnClick(func() {
+				kit.PrimaryButton(locales.CommonSave()).Key("cp-save").Disabled(d.Saving).OnClick(func() {
 					saveCustomProvider(st, hub)
 				})
 			})
@@ -182,7 +183,7 @@ func viewCustomProviderAdvanced(st *State, d *CustomProviderDraft) {
 		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
 			ui.Text(locales.ProviderHeaders()).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 			ui.Spacer()
-			theme.SecondaryButton("+ "+locales.ProviderAddHeader()).Key("cp-add-hdr").Style(s.Padding(3, 8), s.FontSize(11.5)).OnClick(func() {
+			kit.SecondaryButton("+ "+locales.ProviderAddHeader()).Key("cp-add-hdr").Style(s.Padding(3, 8), s.FontSize(11.5)).OnClick(func() {
 				d.Headers = append(d.Headers, &KVRow{Key: ui.NewSignal(""), Value: ui.NewSignal("")})
 				pui.bumpCustom()
 			})

@@ -13,6 +13,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
@@ -36,7 +37,7 @@ const (
 )
 
 type Actions struct {
-	Window        *theme.WindowActions
+	Window        *kit.WindowActions
 	HeaderLeftPad func(ui.TitleBar) float32
 	ViewSwitch    func()
 	CiteFile      func(relPath string)

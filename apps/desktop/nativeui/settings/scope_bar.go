@@ -6,6 +6,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
@@ -186,11 +187,11 @@ func viewProjectsScopeActions(st *State, hub *session.Hub, act Actions) {
 	ui.Dynamic(func() {
 		if st.ScopeCwd.Get() == "" {
 			if act.PickDirectory != nil {
-				theme.SecondaryButton(locales.SidebarAddProject()).Key("projects-add-dir").OnClick(act.PickDirectory)
+				kit.SecondaryButton(locales.SidebarAddProject()).Key("projects-add-dir").OnClick(act.PickDirectory)
 			}
 			return
 		}
-		theme.SecondaryButton(locales.SettingsBackAllProjects()).Key("projects-back-all").OnClick(func() {
+		kit.SecondaryButton(locales.SettingsBackAllProjects()).Key("projects-back-all").OnClick(func() {
 			st.SelectScope(hub, "")
 		})
 	})

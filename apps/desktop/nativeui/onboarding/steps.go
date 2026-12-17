@@ -7,6 +7,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
@@ -39,7 +40,7 @@ func welcomeStep(st *State) {
 		cta = locales.OnboardingContinue()
 	}
 	ui.Row().Style(s.Margin(8, 0, 0, 0)).Children(func() {
-		theme.PrimaryButton(cta).Key("ob-start").OnClick(func() { st.goStep(1) })
+		kit.PrimaryButton(cta).Key("ob-start").OnClick(func() { st.goStep(1) })
 	})
 }
 
@@ -107,13 +108,13 @@ func runtimeStep(st *State, act Actions) {
 	stepFooter(st, func() {
 		switch {
 		case rt.Installing:
-			theme.SecondaryButton(locales.OnboardingCancelInstall()).Key("setup-cancel").OnClick(func() {
+			kit.SecondaryButton(locales.OnboardingCancelInstall()).Key("setup-cancel").OnClick(func() {
 				if act.Port != nil {
 					act.Port.Cancel()
 				}
 			})
 		case rt.OK:
-			theme.PrimaryButton(locales.OnboardingContinue()).Key("setup-launch").Disabled(st.launching.Get()).OnClick(func() {
+			kit.PrimaryButton(locales.OnboardingContinue()).Key("setup-launch").Disabled(st.launching.Get()).OnClick(func() {
 				continueFromRuntime(st, act)
 			})
 		default:
@@ -127,7 +128,7 @@ func runtimeStep(st *State, act Actions) {
 				}
 				label = locales.OnboardingInstallCount(missing)
 			}
-			theme.PrimaryButton(label).Key("setup-install").OnClick(func() {
+			kit.PrimaryButton(label).Key("setup-install").OnClick(func() {
 				installRuntime(st, act)
 			})
 		}
@@ -296,7 +297,7 @@ func appearanceStep(st *State, act Actions) {
 		})
 	})
 	stepFooter(st, func() {
-		theme.PrimaryButton(locales.OnboardingContinue()).Key("ob-appear-next").OnClick(func() {
+		kit.PrimaryButton(locales.OnboardingContinue()).Key("ob-appear-next").OnClick(func() {
 			st.goStep(st.stepIdx.Peek() + 1)
 		})
 	})
@@ -367,7 +368,7 @@ func projectStep(st *State, act Actions) {
 		}
 		stepFooter(st, func() {
 			ghostButton("ob-skip-project", locales.OnboardingSkipForNow(), func() { finish(st, act, "", "") })
-			theme.PrimaryButton(locales.OnboardingPickFolder()).Key("ob-pick-folder").
+			kit.PrimaryButton(locales.OnboardingPickFolder()).Key("ob-pick-folder").
 				OnHover(func(in bool) { st.hoverFolder.Set(in) }).
 				OnClick(func() { pickFolder(st, act) })
 		})
@@ -383,8 +384,8 @@ func projectStep(st *State, act Actions) {
 		}
 	})
 	stepFooter(st, func() {
-		theme.SecondaryButton(locales.OnboardingOpenOther()).Key("ob-open-other").OnClick(func() { pickFolder(st, act) })
-		theme.PrimaryButton(locales.OnboardingEnter()).Key("ob-enter").OnClick(func() {
+		kit.SecondaryButton(locales.OnboardingOpenOther()).Key("ob-open-other").OnClick(func() { pickFolder(st, act) })
+		kit.PrimaryButton(locales.OnboardingEnter()).Key("ob-enter").OnClick(func() {
 			cwd := st.selectedProject.Peek()
 			sessionID := ""
 			for _, r := range st.projects.Peek() {

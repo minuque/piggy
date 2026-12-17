@@ -10,6 +10,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown"
 	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
@@ -70,8 +71,8 @@ func viewUserRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlo
 					)
 					if copyText != "" {
 						bubble.ContextMenu(func(m *ui.Menu) {
-							theme.StyleMenu(m)
-							theme.MenuItem(m, locales.CopyMessage(), "copy", func() {
+							kit.StyleMenu(m)
+							kit.MenuItem(m, locales.CopyMessage(), "copy", func() {
 								mygo.Clipboard.WriteText(copyText)
 								c.AddToast(ui.Toast{Title: locales.Copied(), Type: "success"})
 							})

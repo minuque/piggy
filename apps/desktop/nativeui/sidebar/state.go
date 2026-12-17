@@ -13,6 +13,7 @@ import (
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
@@ -61,7 +62,7 @@ type State struct {
 	ScopeMenuOpen     *ui.Signal[bool]
 	ScopeSearchQuery  *ui.Signal[string]
 	IconsRev          *ui.Signal[uint64]
-	Palette           *theme.PaletteState
+	Palette           *kit.PaletteState
 	PalettePicking    *ui.Signal[bool]
 	ModeSig           *ui.Signal[string]
 	WorkingEnabledSig *ui.Signal[bool]
@@ -123,7 +124,7 @@ func NewState() *State {
 		ScopeMenuOpen:     ui.NewSignal(false),
 		ScopeSearchQuery:  ui.NewSignal(""),
 		IconsRev:          ui.NewSignal(uint64(0)),
-		Palette:           theme.NewPaletteState(),
+		Palette:           kit.NewPaletteState(),
 		PalettePicking:    ui.NewSignal(false),
 		ModeSig:           ui.NewSignal("folders"),
 		WorkingEnabledSig: ui.NewSignal(true),

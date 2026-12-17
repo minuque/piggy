@@ -8,6 +8,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
@@ -282,7 +283,7 @@ func viewProviderRailRow(st *State, hub *session.Hub, prov gateway.ProviderItem)
 
 func viewProviderConfirms(st *State, hub *session.Hub) {
 	pui := st.ProvidersUI
-	theme.DangerConfirm(
+	kit.DangerConfirm(
 		pui.LogoutConfirm,
 		func() string {
 			p := findProviderByID(st.Providers, pui.SelectedID.Get())
@@ -304,7 +305,7 @@ func viewProviderConfirms(st *State, hub *session.Hub) {
 			logoutProvider(st, hub, pid, name)
 		},
 	)
-	theme.DangerConfirm(
+	kit.DangerConfirm(
 		pui.DeleteConfirm,
 		func() string {
 			name := pui.EditingID.Get()

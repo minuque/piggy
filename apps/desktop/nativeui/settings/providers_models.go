@@ -10,6 +10,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
@@ -454,10 +455,10 @@ func viewModelParamsForm(ts *theme.ThemeState, st *State, hub *session.Hub, prov
 			pui.ParamsRev.Get()
 			ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center), s.Padding(12, 0, 0, 0), s.BorderWidth(1, 0, 0, 0), s.BorderColor(theme.BorderSubtle)).Children(func() {
 				ui.Text(model.ID).Style(s.Font(ts.MonoFont), s.FontSize(11.5), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.Grow(1), s.MinWidth(0))
-				theme.SecondaryButton(locales.ProviderParamsReset()).Key("mp-reset:" + model.ID).Disabled(d.Saving).OnClick(func() {
+				kit.SecondaryButton(locales.ProviderParamsReset()).Key("mp-reset:" + model.ID).Disabled(d.Saving).OnClick(func() {
 					resetModelParams(st, hub, prov.ID, model.ID)
 				})
-				theme.PrimaryButton(locales.CommonSave()).Key("mp-save:" + model.ID).Disabled(d.Saving).OnClick(func() {
+				kit.PrimaryButton(locales.CommonSave()).Key("mp-save:" + model.ID).Disabled(d.Saving).OnClick(func() {
 					saveModelParams(st, hub, model.Reasoning)
 				})
 			})

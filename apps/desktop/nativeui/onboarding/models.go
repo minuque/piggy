@@ -8,6 +8,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
@@ -37,7 +38,7 @@ func modelsStep(st *State, act Actions) {
 			if st.defaultModel.Get().ID == "" {
 				ghostButton("ob-models-later", locales.OnboardingLater(), func() { st.goStep(st.stepIdx.Peek() + 1) })
 			}
-			theme.PrimaryButton(locales.OnboardingContinue()).Key("ob-models-next").OnClick(func() {
+			kit.PrimaryButton(locales.OnboardingContinue()).Key("ob-models-next").OnClick(func() {
 				st.goStep(st.stepIdx.Peek() + 1)
 			})
 		})
@@ -129,7 +130,7 @@ func providerBanner(st *State, act Actions, p gateway.ProviderItem) {
 		ui.Row().Style(s.Width(s.Fill), s.Gap(10), s.Align(s.Center)).Children(func() {
 			theme.StaticIcon("key-round", 16, s.Palette.Accent)
 			ui.Text(locales.OnboardingOauthHint(p.Name)).Style(s.FontSize(12.5), s.FontWeight(500), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
-			theme.PrimaryButton(locales.OnboardingOauthStart()).Key("ob-oauth-start").OnClick(func() {
+			kit.PrimaryButton(locales.OnboardingOauthStart()).Key("ob-oauth-start").OnClick(func() {
 				startLogin(st, act, p.ID, "oauth", "")
 			})
 		})
@@ -186,11 +187,11 @@ func oauthProgress(st *State, act Actions, login loginState) {
 	ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Justify(s.End)).Children(func() {
 		if len(login.links) > 0 && act.OpenExternal != nil {
 			link := login.links[len(login.links)-1]
-			theme.SecondaryButton(locales.ProviderOpenAuthPage()).Key("ob-oauth-open").OnClick(func() { act.OpenExternal(link) })
+			kit.SecondaryButton(locales.ProviderOpenAuthPage()).Key("ob-oauth-open").OnClick(func() { act.OpenExternal(link) })
 		}
-		theme.SecondaryButton(locales.CommonCancel()).Key("ob-oauth-cancel").OnClick(func() { cancelLogin(st, act) })
+		kit.SecondaryButton(locales.CommonCancel()).Key("ob-oauth-cancel").OnClick(func() { cancelLogin(st, act) })
 		if login.prompt != nil {
-			theme.PrimaryButton(locales.ProviderProceed()).Key("ob-login-submit").Disabled(func() bool {
+			kit.PrimaryButton(locales.ProviderProceed()).Key("ob-login-submit").Disabled(func() bool {
 				return strings.TrimSpace(st.promptInput.Get()) == ""
 			}).OnClick(func() {
 				if v := strings.TrimSpace(st.promptInput.Peek()); v != "" {

@@ -1,6 +1,7 @@
-package theme
+package kit
 
 import (
+	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 	"time"
 
 	s "github.com/egoist/mygo/style"
@@ -42,16 +43,16 @@ func faceShadows(w float32, dark bool) []s.BoxShadow {
 
 func buttonMaterial(c *ui.Context, variant ButtonVariant) []s.Attr {
 	th := c.Theme()
-	w := ScalePx(th.FontSize, 1)
+	w := theme.ScalePx(th.FontSize, 1)
 	dark := th.Dark
 
 	var rest, hover, pressed, label s.Color
 	switch variant {
 	case ButtonDanger:
-		rest, hover, pressed = DangerSolid, BtnDangerHover, BtnDangerPressed
+		rest, hover, pressed = theme.DangerSolid, theme.BtnDangerHover, theme.BtnDangerPressed
 		label = s.Hex("#FFFFFF")
 	default:
-		rest, hover, pressed, label = BtnControl, BtnControlHover, BtnControlPressed, s.Palette.Text
+		rest, hover, pressed, label = theme.BtnControl, theme.BtnControlHover, theme.BtnControlPressed, s.Palette.Text
 		if variant == ButtonPrimary {
 			accent := th.Resolve(s.Palette.Accent)
 			rest = s.Palette.Accent

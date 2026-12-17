@@ -11,6 +11,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
@@ -147,7 +148,7 @@ func (s *State) Toast(id, kind, title, desc string) {
 		Type:        kind,
 		Title:       title,
 		Description: desc,
-		Timeout:     theme.ToastTimeout(base, title, desc),
+		Timeout:     kit.ToastTimeout(base, title, desc),
 	})
 }
 

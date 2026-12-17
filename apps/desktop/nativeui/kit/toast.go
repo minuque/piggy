@@ -1,6 +1,7 @@
-package theme
+package kit
 
 import (
+	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 	"time"
 	"unicode/utf8"
 
@@ -11,15 +12,15 @@ import (
 func toastToneIcon(kind string) (string, s.Color, s.Color) {
 	switch kind {
 	case "success":
-		return "check", s.Palette.Success, SuccessSubtle
+		return "check", s.Palette.Success, theme.SuccessSubtle
 	case "warning":
-		return "triangle-alert", WarningSolid, WarningSolid.Alpha(0.12)
+		return "triangle-alert", theme.WarningSolid, theme.WarningSolid.Alpha(0.12)
 	case "error":
-		return "circle-alert", DangerSolid, DangerSubtle
+		return "circle-alert", theme.DangerSolid, theme.DangerSubtle
 	case "info":
-		return "info", Cyan, CyanSubtle
+		return "info", theme.Cyan, theme.CyanSubtle
 	default:
-		return "bell", s.Palette.TextMuted, HoverBg
+		return "bell", s.Palette.TextMuted, theme.HoverBg
 	}
 }
 
@@ -51,7 +52,7 @@ func toastCardStyle(root ui.Element) {
 		s.MaxWidth(520),
 		s.Padding(8, 10),
 		s.Radius(12),
-		s.Background(SurfaceCard),
+		s.Background(theme.SurfaceCard),
 		s.BorderWidth(1),
 		s.BorderColor(s.Palette.Border),
 		s.Shadow(s.BoxShadow{Y: 12, Blur: 32, Color: toastShadow}),
@@ -61,7 +62,7 @@ func toastCardStyle(root ui.Element) {
 	)
 }
 
-func toastCardBody(ts *ThemeState, id, kind, title, desc, action string, actionButton func() ui.Element, closeButton func() ui.Element) {
+func toastCardBody(ts *theme.ThemeState, id, kind, title, desc, action string, actionButton func() ui.Element, closeButton func() ui.Element) {
 	iconName, iconColor, iconBg := toastToneIcon(kind)
 	ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
 		ui.Box().Style(
@@ -73,7 +74,7 @@ func toastCardBody(ts *ThemeState, id, kind, title, desc, action string, actionB
 			s.Align(s.Center),
 			s.NoShrink(true),
 		).Children(func() {
-			StaticIcon(iconName, 12, iconColor)
+			theme.StaticIcon(iconName, 12, iconColor)
 		})
 		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(1)).Children(func() {
 			ui.Text(title).Style(
@@ -98,7 +99,7 @@ func toastCardBody(ts *ThemeState, id, kind, title, desc, action string, actionB
 				s.NoShrink(true),
 				s.Background(s.Transparent),
 				s.BorderWidth(0),
-				s.Hover(s.Background(SelectedBg)),
+				s.Hover(s.Background(theme.SelectedBg)),
 			).Children(func() {
 				ui.Text(action).Style(
 					s.FontSize(func() float32 { return ts.FontPx(12.5) }),
@@ -113,14 +114,14 @@ func toastCardBody(ts *ThemeState, id, kind, title, desc, action string, actionB
 				copyText += "\n" + desc
 			}
 			clip := ui.Current().Clipboard()
-			copyIconButton(12, 0, func() { clip.SetText(copyText) }).Key("toast-copy:"+id).Style(
+			theme.CopyIconButtonSized(12, 0, func() { clip.SetText(copyText) }).Key("toast-copy:"+id).Style(
 				s.Width(24),
 				s.Height(24),
 				s.Radius(8),
 				s.Justify(s.Center),
 				s.Align(s.Center),
 				s.NoShrink(true),
-				s.Hover(s.Background(SelectedBg)),
+				s.Hover(s.Background(theme.SelectedBg)),
 			)
 		}
 		if closeButton != nil {
@@ -136,7 +137,7 @@ func toastCardBody(ts *ThemeState, id, kind, title, desc, action string, actionB
 	})
 }
 
-func ToastViewport(ts *ThemeState, closeLabel func() string) {
+func ToastViewport(ts *theme.ThemeState, closeLabel func() string) {
 	roots := map[string]ui.Element{}
 	ui.ToastViewportBase(func(v ui.Element) {
 		v.HitTest(func(x, y float32, _ ui.Rect) bool {
@@ -175,14 +176,14 @@ func ToastViewport(ts *ThemeState, closeLabel func() string) {
 				if closeLabel != nil {
 					lbl = closeLabel()
 				}
-				return AsCloseButton(t.CloseButton().Key("toast-close:"+t.ID).Label(lbl), 12)
+				return theme.AsCloseButton(t.CloseButton().Key("toast-close:"+t.ID).Label(lbl), 12)
 			}
 			toastCardBody(ts, t.ID, t.Type, t.Title, t.Description, t.Action, actionButton, closeButton)
 		})
 	})
 }
 
-func NoticeStack(ts *ThemeState, items *ui.Signal[[]ui.Toast], closeLabel func() string, dismiss func(string)) {
+func NoticeStack(ts *theme.ThemeState, items *ui.Signal[[]ui.Toast], closeLabel func() string, dismiss func(string)) {
 	roots := map[string]ui.Element{}
 	ui.Show(func() bool { return len(items.Get()) > 0 }, func() {
 		ui.Column().Key("notice-stack").Style(
@@ -235,7 +236,7 @@ func NoticeStack(ts *ThemeState, items *ui.Signal[[]ui.Toast], closeLabel func()
 						if closeLabel != nil {
 							lbl = closeLabel()
 						}
-						return AsCloseButton(ui.ButtonBase().Key("notice-close:"+id).Label(lbl), 12)
+						return theme.AsCloseButton(ui.ButtonBase().Key("notice-close:"+id).Label(lbl), 12)
 					}
 					toastCardBody(ts, t.ID, t.Type, t.Title, t.Description, t.Action, actionButton, closeButton)
 				})

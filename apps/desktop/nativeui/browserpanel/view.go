@@ -6,6 +6,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
@@ -54,7 +55,7 @@ func viewTabBar(ts *theme.ThemeState, st *State, sessionID func() string) {
 		s.BorderColor(s.Palette.Border),
 		s.BorderWidth(0, 0, 1, 0),
 	).Children(func() {
-		theme.PanelTabs(theme.PanelTabsSpec[*Tab]{
+		kit.PanelTabs(kit.PanelTabsSpec[*Tab]{
 			Key:      "browser-tab",
 			Label:    locales.BrowserToggle(),
 			Items:    st.ActiveTabs,
@@ -113,7 +114,7 @@ func viewTabBar(ts *theme.ThemeState, st *State, sessionID func() string) {
 }
 
 func viewCloseConfirm(st *State) {
-	theme.DangerConfirm(
+	kit.DangerConfirm(
 		st.CloseConfirm,
 		locales.BrowserCloseTitle(),
 		locales.BrowserCloseMessage(),
@@ -136,7 +137,7 @@ func viewTabContent(ts *theme.ThemeState, tab *Tab, active bool) {
 		}
 		theme.StaticIcon("sparkles", 12, col)
 	}
-	theme.PanelTabTitle(tab.Title, active, 130)
+	kit.PanelTabTitle(tab.Title, active, 130)
 	if tab.ErrorCount > 0 {
 		ui.Text(strconv.Itoa(tab.ErrorCount)).Style(
 			s.Font(ts.MonoFont),

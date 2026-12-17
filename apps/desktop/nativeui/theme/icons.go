@@ -9,7 +9,7 @@ import (
 )
 
 const (
-	iconButtonPad      = 5
+	IconButtonPad      = 5
 	smallIconButtonPad = 4
 )
 
@@ -22,7 +22,7 @@ func iconButton(icon, label string, size, pad float32, tint ...s.Color) ui.Eleme
 }
 
 func IconButtonLabel(icon string, label func() string, tint ...s.Color) ui.Element {
-	b := ui.Button("").Label(label).Tooltip(label).Style(s.Padding(iconButtonPad))
+	b := ui.Button("").Label(label).Tooltip(label).Style(s.Padding(IconButtonPad))
 	if len(tint) > 0 {
 		return b.Children(func() { GlyphFor(b, icon, 18, tint[0]) })
 	}
@@ -30,7 +30,7 @@ func IconButtonLabel(icon string, label func() string, tint ...s.Color) ui.Eleme
 }
 
 func IconButton(icon, label string, tint ...s.Color) ui.Element {
-	return iconButton(icon, label, 18, iconButtonPad, tint...)
+	return iconButton(icon, label, 18, IconButtonPad, tint...)
 }
 
 func SmallIconButton(icon, label string, tint ...s.Color) ui.Element {
@@ -49,7 +49,7 @@ func AsCloseButton(b ui.Element, glyph float32) ui.Element {
 }
 
 func CloseButton(label string) ui.Element {
-	return AsCloseButton(ui.Button("").Label(label).Tooltip(label).Style(s.Padding(iconButtonPad)), 18)
+	return AsCloseButton(ui.Button("").Label(label).Tooltip(label).Style(s.Padding(IconButtonPad)), 18)
 }
 
 func SmallCloseButton(label string) ui.Element {
@@ -60,9 +60,9 @@ func IconButtonFunc(iconFn, labelFn func() string, accentFn func() bool) ui.Elem
 	if accentFn == nil {
 		accentFn = func() bool { return false }
 	}
-	b := ui.Button("").Label(labelFn).Tooltip(labelFn).Style(s.Padding(iconButtonPad))
+	b := ui.Button("").Label(labelFn).Tooltip(labelFn).Style(s.Padding(IconButtonPad))
 	return b.Children(func() {
-		glyphDynamic(iconFn, 18, func() s.Color {
+		GlyphDynamic(iconFn, 18, func() s.Color {
 			if accentFn() {
 				return s.Palette.Accent
 			}
@@ -81,7 +81,7 @@ func PrimaryIconButton(icon, label string) ui.Element {
 	return b.Children(func() { GlyphFor(b, icon, 18, s.Palette.AccentText) })
 }
 
-func copyIconButton(size, pad float32, onCopy func()) ui.Element {
+func CopyIconButtonSized(size, pad float32, onCopy func()) ui.Element {
 	c := ui.Current()
 	copied := ui.NewSignal(false)
 	var cancel func()
@@ -117,7 +117,7 @@ func copyIconButton(size, pad float32, onCopy func()) ui.Element {
 			})
 		})
 	return b.Children(func() {
-		glyphDynamic(
+		GlyphDynamic(
 			func() string {
 				if copied.Get() {
 					return "check"
@@ -143,11 +143,11 @@ func copyIconButton(size, pad float32, onCopy func()) ui.Element {
 }
 
 func CopyIconButton(onCopy func()) ui.Element {
-	return copyIconButton(18, iconButtonPad, onCopy)
+	return CopyIconButtonSized(18, IconButtonPad, onCopy)
 }
 
 func SmallCopyIconButton(onCopy func()) ui.Element {
-	return copyIconButton(14, smallIconButtonPad, onCopy)
+	return CopyIconButtonSized(14, smallIconButtonPad, onCopy)
 }
 
 var iconTiers = [...]float32{12, 14, 16, 18, 24}

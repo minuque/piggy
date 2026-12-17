@@ -8,6 +8,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
@@ -60,7 +61,7 @@ func viewSkillsTopActions(ts *theme.ThemeState, st *State, hub *session.Hub, act
 		ui.Row().Style(s.Gap(8), s.Align(s.Center), s.NoShrink(true)).Children(func() {
 			if act.OpenPath != nil {
 				target := filepath.Dir(item.FilePath)
-				theme.SecondaryButton(locales.ExtOpenLocation()).Key("skill-open-loc:" + item.FilePath).OnClick(func() {
+				kit.SecondaryButton(locales.ExtOpenLocation()).Key("skill-open-loc:" + item.FilePath).OnClick(func() {
 					act.OpenPath(target)
 				})
 			}
@@ -119,7 +120,7 @@ func viewSkillsList(ts *theme.ThemeState, st *State, hub *session.Hub) {
 					})
 				}
 				group(locales.SkillsInheritedCount(len(st.Skills.Inherited)), func() {
-					theme.SecondaryButton(locales.ExtManageGlobal()).Key("sk-go-global").OnClick(func() {
+					kit.SecondaryButton(locales.ExtManageGlobal()).Key("sk-go-global").OnClick(func() {
 						st.SelectScope(hub, "")
 					})
 				}, inh, "")

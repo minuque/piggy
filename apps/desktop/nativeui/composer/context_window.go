@@ -9,6 +9,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
@@ -309,7 +310,7 @@ func viewContextLegend(ts *theme.ThemeState, st *State, usage func() *gateway.Co
 			idx, key, color, label := i, g.key, g.color, g.label
 			tokens := func() int { return contextGroups(usage())[idx].tokens() }
 			delta := func() int { return contextDelta(usage(), key).tokens() }
-			btn := ui.ButtonBase().Key("context-group-" + key).
+			btn := ui.ButtonBase().Key("context-group-"+key).
 				Label(func() string {
 					text := label + " " + formatTokens(tokens())
 					if d := delta(); d != 0 {
@@ -526,10 +527,10 @@ func viewContextFooter(ts *theme.ThemeState, st *State, hub *session.Hub, usage 
 				text(func() string { u := usage(); return locales.ContextUntilCompact(formatTokens(contextLine(u) - u.Used)) }, s.Palette.TextMuted)
 			}
 			if state == "freed" {
-				theme.SecondaryButton(locales.ContextCompactedDone()).Key("context-compacted").Disabled(true)
+				kit.SecondaryButton(locales.ContextCompactedDone()).Key("context-compacted").Disabled(true)
 				return
 			}
-			theme.SecondaryButton(locales.ContextCompactNow()).Key("context-compact").
+			kit.SecondaryButton(locales.ContextCompactNow()).Key("context-compact").
 				Disabled(func() bool { return st.StreamingSig.Get() || st.CompactingSig.Get() || usage().Used == 0 }).
 				OnClick(func() { hub.RunCompact("") })
 		})

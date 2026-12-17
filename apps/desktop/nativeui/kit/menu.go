@@ -1,6 +1,7 @@
-package theme
+package kit
 
 import (
+	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 	"sync"
 
 	"github.com/egoist/mygo"
@@ -9,7 +10,7 @@ import (
 )
 
 func StyleMenu(m *ui.Menu) {
-	m.Style(style.Radius(9), style.Background(SurfaceCard), style.MinWidth(180))
+	m.Style(style.Radius(9), style.Background(theme.SurfaceCard), style.MinWidth(180))
 }
 
 var menuSpacerPNG = []byte{
@@ -53,7 +54,7 @@ func menuItem(m *ui.Menu, label, icon string, danger bool, onClick func()) *ui.M
 			case x.Highlighted.Get():
 				return style.Palette.AccentText
 			case danger:
-				return DangerSolid
+				return theme.DangerSolid
 			default:
 				return style.Palette.TextMuted
 			}
@@ -65,7 +66,7 @@ func menuItem(m *ui.Menu, label, icon string, danger bool, onClick func()) *ui.M
 			case x.Highlighted.Get():
 				return style.Palette.AccentText
 			case danger:
-				return DangerSolid
+				return theme.DangerSolid
 			default:
 				return style.Palette.Text
 			}
@@ -73,7 +74,7 @@ func menuItem(m *ui.Menu, label, icon string, danger bool, onClick func()) *ui.M
 		row := ui.Row().Style(style.Dynamic(func() style.Attr {
 			bg := style.Transparent
 			if danger && x.Highlighted.Get() && !x.Disabled {
-				bg = DangerSolid
+				bg = theme.DangerSolid
 			}
 			return style.Of(
 				style.Background(bg),
@@ -88,7 +89,7 @@ func menuItem(m *ui.Menu, label, icon string, danger bool, onClick func()) *ui.M
 			if icon == "" {
 				ui.Box().Style(style.Width(16), style.NoShrink(true))
 			} else {
-				GlyphForFunc(row, func() string { return icon }, 16, iconCol)
+				theme.GlyphForFunc(row, func() string { return icon }, 16, iconCol)
 			}
 			ui.Text(label).Style(style.Dynamic(func() style.Attr {
 				return style.TextColor(textCol())

@@ -1,9 +1,10 @@
-package theme
+package kit
 
 import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
 type WindowActions struct {
@@ -59,10 +60,10 @@ func windowPinButton(w *WindowActions) {
 		Label(pinLabel).
 		Tooltip(pinLabel).
 		Style(
-			s.Padding(iconButtonPad),
+			s.Padding(theme.IconButtonPad),
 			s.Background(s.Transparent),
 			s.BorderWidth(0),
-			s.Checked(s.Background(SelectedBg)),
+			s.Checked(s.Background(theme.SelectedBg)),
 		).
 		OnChange(func() {
 			if w.SetAlwaysOnTop != nil {
@@ -70,7 +71,7 @@ func windowPinButton(w *WindowActions) {
 			}
 		})
 	pinBtn.Children(func() {
-		glyphDynamic(
+		theme.GlyphDynamic(
 			func() string { return "pin" },
 			18,
 			func() s.Color {
@@ -91,17 +92,17 @@ func windowPinButton(w *WindowActions) {
 }
 
 func windowFrameButtons(w *WindowActions) {
-	IconButton("minus", locales.WindowMinimize()).Key("window-minimize").OnClick(func() {
+	theme.IconButton("minus", locales.WindowMinimize()).Key("window-minimize").OnClick(func() {
 		if w.Minimize != nil {
 			w.Minimize()
 		}
 	})
-	IconButton("square", locales.WindowMaximize()).Key("window-maximize").OnClick(func() {
+	theme.IconButton("square", locales.WindowMaximize()).Key("window-maximize").OnClick(func() {
 		if w.ToggleMaximize != nil {
 			w.ToggleMaximize()
 		}
 	})
-	CloseButton(locales.WindowClose()).Key("window-close").OnClick(func() {
+	theme.CloseButton(locales.WindowClose()).Key("window-close").OnClick(func() {
 		if w.RequestClose != nil {
 			w.RequestClose()
 		}

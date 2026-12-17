@@ -8,6 +8,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
@@ -123,18 +124,18 @@ func viewProviderActions(st *State, hub *session.Hub, prov gateway.ProviderItem)
 		loginRunning := pui.Login.Phase == "running" && pui.Login.ProviderID == prov.ID
 		moreMenuButton("pmore:"+prov.ID, func(m *ui.Menu) {
 			if prov.Kind == "custom" {
-				theme.MenuItem(m, locales.ProviderEdit(), "pencil", func() {
+				kit.MenuItem(m, locales.ProviderEdit(), "pencil", func() {
 					pui.CustomDraft = newCustomDraft(&prov)
 					pui.EditingID.Set(prov.ID)
 				})
 			}
 			if canLogout {
-				theme.DangerItem(m, locales.ProviderLogout(), "log-out", func() {
+				kit.DangerItem(m, locales.ProviderLogout(), "log-out", func() {
 					pui.LogoutConfirm.Set(true)
 				}).Disabled(loginRunning)
 			}
 			if prov.Kind == "custom" {
-				theme.DangerItem(m, locales.ProviderDelete(), "trash", func() {
+				kit.DangerItem(m, locales.ProviderDelete(), "trash", func() {
 					pui.CustomDraft = newCustomDraft(&prov)
 					pui.DeleteConfirm.Set(true)
 				})
@@ -268,7 +269,7 @@ func viewProviderConnection(ts *theme.ThemeState, st *State, hub *session.Hub, a
 			ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
 				ui.Spacer()
 				if editing {
-					theme.SecondaryButton(locales.CommonCancel()).Key("pcancelkey:" + prov.ID).OnClick(func() {
+					kit.SecondaryButton(locales.CommonCancel()).Key("pcancelkey:" + prov.ID).OnClick(func() {
 						pui.EditingKey.Set(false)
 						pui.APIKeyDraft.Set("")
 					})
@@ -278,7 +279,7 @@ func viewProviderConnection(ts *theme.ThemeState, st *State, hub *session.Hub, a
 					if editing {
 						saveLbl = locales.ProviderSaveKey()
 					}
-					theme.PrimaryButton(saveLbl).Key("psavekey:" + prov.ID).Disabled(func() bool {
+					kit.PrimaryButton(saveLbl).Key("psavekey:" + prov.ID).Disabled(func() bool {
 						return loginRunning || strings.TrimSpace(pui.APIKeyDraft.Get()) == ""
 					}).OnClick(func() {
 						if k := strings.TrimSpace(pui.APIKeyDraft.Peek()); k != "" {
@@ -286,7 +287,7 @@ func viewProviderConnection(ts *theme.ThemeState, st *State, hub *session.Hub, a
 						}
 					})
 				} else if method == "oauth" && !prov.Status.Configured {
-					theme.PrimaryButton(locales.ProviderSignIn()).Key("psignin:" + prov.ID).Disabled(loginRunning).OnClick(func() {
+					kit.PrimaryButton(locales.ProviderSignIn()).Key("psignin:" + prov.ID).Disabled(loginRunning).OnClick(func() {
 						startProviderLogin(st, hub, act, prov.ID, "oauth", "")
 					})
 				}
@@ -427,10 +428,10 @@ func viewProviderLoginPanel(ts *theme.ThemeState, st *State, hub *session.Hub, a
 				}
 			})
 			ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Justify(s.End)).Children(func() {
-				theme.SecondaryButton(locales.CommonCancel()).Key("plogin-cancel").OnClick(func() {
+				kit.SecondaryButton(locales.CommonCancel()).Key("plogin-cancel").OnClick(func() {
 					resetProviderLogin(st, hub)
 				})
-				theme.PrimaryButton(locales.ProviderProceed()).Key("plogin-submit").Disabled(func() bool {
+				kit.PrimaryButton(locales.ProviderProceed()).Key("plogin-submit").Disabled(func() bool {
 					return strings.TrimSpace(login.PromptInput.Get()) == ""
 				}).OnClick(func() {
 					if v := strings.TrimSpace(login.PromptInput.Peek()); v != "" {
@@ -441,7 +442,7 @@ func viewProviderLoginPanel(ts *theme.ThemeState, st *State, hub *session.Hub, a
 			return
 		}
 		ui.Row().Style(s.Width(s.Fill), s.Justify(s.End)).Children(func() {
-			theme.SecondaryButton(locales.CommonCancel()).Key("plogin-cancel").OnClick(func() {
+			kit.SecondaryButton(locales.CommonCancel()).Key("plogin-cancel").OnClick(func() {
 				resetProviderLogin(st, hub)
 			})
 		})

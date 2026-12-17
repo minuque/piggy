@@ -1,11 +1,11 @@
 package nativeui
 
 import (
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"strings"
 
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
-	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 	"github.com/minuque/piggy/apps/desktop/nativeui/workspace"
 )
 
@@ -223,7 +223,7 @@ func (w *Workbench) handleGlobalShortcuts() {
 			if !ok {
 				continue
 			}
-			if k, ok := theme.ParseKeybinding(kb.Key); ok && match(a, k) {
+			if k, ok := kit.ParseKeybinding(kb.Key); ok && match(a, k) {
 				out[k] = append(out[k], a.run)
 			}
 		}

@@ -3,8 +3,8 @@ package settings
 import (
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
-	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
 func viewNotifications(st *State, hub *session.Hub, act Actions) {
@@ -23,7 +23,7 @@ func viewNotifications(st *State, hub *session.Hub, act Actions) {
 	var trailing func()
 	if act.SendTestNotification != nil {
 		trailing = func() {
-			theme.SecondaryButton(locales.NotifyTestAction()).Key("notify-test-btn").OnClick(act.SendTestNotification)
+			kit.SecondaryButton(locales.NotifyTestAction()).Key("notify-test-btn").OnClick(act.SendTestNotification)
 		}
 	}
 

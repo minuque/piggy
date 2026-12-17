@@ -11,6 +11,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
@@ -100,7 +101,7 @@ func viewAboutUpdateButton(act Actions, up AppUpdateInfo) {
 		label = locales.AboutViewUpdate()
 		icon = "arrow-up"
 	}
-	btn := theme.PrimaryButton("").Key("update-check").Label(label).OnClick(act.Updater.Check)
+	btn := kit.PrimaryButton("").Key("update-check").Label(label).OnClick(act.Updater.Check)
 	btn.Children(func() {
 		ui.Row().Style(s.Gap(7), s.Align(s.Center)).Children(func() {
 			theme.GlyphFor(btn, icon, 16, s.Palette.AccentText)

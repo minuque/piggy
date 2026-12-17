@@ -8,6 +8,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
@@ -211,27 +212,27 @@ func viewArchivedShelfRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 	).OnHover(hovered.Set)
 
 	row.ContextMenu(func(m *ui.Menu) {
-		theme.StyleMenu(m)
-		theme.MenuItem(m, locales.SidebarRestore(), "rotate-ccw", func() {
+		kit.StyleMenu(m)
+		kit.MenuItem(m, locales.SidebarRestore(), "rotate-ccw", func() {
 			hub.ToggleArchiveSession(s.ID)
 		})
-		theme.MenuItem(m, locales.CommonRename(), "pencil", func() {
+		kit.MenuItem(m, locales.CommonRename(), "pencil", func() {
 			st.StartRename(s.ID, title)
 		})
-		theme.MenuItem(m, locales.SidebarCopySessionID(), "copy", func() {
+		kit.MenuItem(m, locales.SidebarCopySessionID(), "copy", func() {
 			copySessionID(hub, s.ID)
 		})
 		if act.ExportSession != nil {
 			m.Separator()
-			theme.MenuItem(m, locales.SidebarExportHTML(), "download", func() {
+			kit.MenuItem(m, locales.SidebarExportHTML(), "download", func() {
 				act.ExportSession(s.ID, "html")
 			})
-			theme.MenuItem(m, locales.SidebarExportJSONL(), "download", func() {
+			kit.MenuItem(m, locales.SidebarExportJSONL(), "download", func() {
 				act.ExportSession(s.ID, "jsonl")
 			})
 		}
 		m.Separator()
-		theme.DangerItem(m, locales.SidebarDeleteSession(), "trash", func() {
+		kit.DangerItem(m, locales.SidebarDeleteSession(), "trash", func() {
 			st.RequestDeleteSession(s.ID)
 		}).Disabled(sessionDeleteDisabled(hub, s.ID))
 	})

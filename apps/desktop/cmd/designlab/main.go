@@ -4,6 +4,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"log"
 	"os"
 	"runtime"
@@ -15,7 +16,6 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/nativeui"
-	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
 type scenario struct {
@@ -182,7 +182,7 @@ func launcherView() {
 				}
 				ui.Column().Key(sc.key).Style(s.Gap(6), s.Width(s.Fill)).Children(func() {
 					ui.Row().Style(s.Gap(10), s.Align(s.Center)).Children(func() {
-						theme.PrimaryButton(sc.title).OnClick(func() { openScenario(sc) })
+						kit.PrimaryButton(sc.title).OnClick(func() { openScenario(sc) })
 						if sc.key == "full" {
 							ui.Segmented(updateIdx, updateLabels()...).Key("update-state")
 						}

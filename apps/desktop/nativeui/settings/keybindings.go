@@ -8,6 +8,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
@@ -61,8 +62,8 @@ func keybindingLabel(id string) string {
 }
 
 func normalizedKey(key string) string {
-	if k, ok := theme.ParseKeybinding(key); ok {
-		return theme.FormatKeybinding(k)
+	if k, ok := kit.ParseKeybinding(key); ok {
+		return kit.FormatKeybinding(k)
 	}
 	return key
 }
@@ -82,7 +83,7 @@ func keyUsers(bindings []gateway.Keybinding, key, except string) []string {
 }
 
 func parseBinding(key string) ui.KeyShortcut {
-	if k, ok := theme.ParseKeybinding(key); ok {
+	if k, ok := kit.ParseKeybinding(key); ok {
 		return k
 	}
 	return ui.KeyShortcut{}
@@ -96,7 +97,7 @@ func keybindingVisible(spec keybindingSpec, b gateway.Keybinding, query string) 
 		return true
 	}
 	return strings.Contains(strings.ToLower(b.Key), query) ||
-		strings.Contains(strings.ToLower(theme.KeybindingText(b.Key)), query)
+		strings.Contains(strings.ToLower(kit.KeybindingText(b.Key)), query)
 }
 
 type keybindingChange struct {
@@ -128,10 +129,10 @@ func viewKeybindings(st *State, hub *session.Hub, act Actions) {
 	resetKey := func(id string) { hub.PatchKeybinding(id, nil) }
 	ui.AlertDialog(
 		confirmOpen,
-		func() string { return locales.KeybindingConflictTitle(theme.KeybindingText(pending.Get().key)) },
+		func() string { return locales.KeybindingConflictTitle(kit.KeybindingText(pending.Get().key)) },
 		func() string {
 			p := pending.Get()
-			return locales.KeybindingConflictBody(keybindingLabel(p.other), theme.KeybindingText(p.key))
+			return locales.KeybindingConflictBody(keybindingLabel(p.other), kit.KeybindingText(p.key))
 		},
 		ui.AlertButton{Label: locales.CommonCancel()},
 		ui.AlertButton{Label: locales.KeybindingConflictKeep(), OnClick: func() {
@@ -221,7 +222,7 @@ func keybindingRow(spec keybindingSpec, b gateway.Keybinding, all []gateway.Keyb
 					apply(b.ID, "", false)
 					return
 				}
-				apply(b.ID, theme.FormatKeybinding(next), true)
+				apply(b.ID, kit.FormatKeybinding(next), true)
 			})
 		})
 	})

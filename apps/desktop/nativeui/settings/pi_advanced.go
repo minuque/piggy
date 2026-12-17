@@ -7,6 +7,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
@@ -196,7 +197,7 @@ func viewProjectPiOverrides(st *State, hub *session.Hub, act Actions, includeShe
 			ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
 				ui.Text(file).Style(s.FontSize(11.5), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
 				if act.OpenPath != nil {
-					theme.SecondaryButton(locales.CommonOpenFile()).Key("proj-pi-open-file").OnClick(func() {
+					kit.SecondaryButton(locales.CommonOpenFile()).Key("proj-pi-open-file").OnClick(func() {
 						act.OpenPath(file)
 					})
 				}
@@ -340,7 +341,7 @@ func viewProjectToolsRow(st *State, hub *session.Hub) {
 				ui.Text(locales.ProjectToolsOverrideDesc()).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 			})
 			if len(st.Pi.ProjectTools) > 0 {
-				theme.SecondaryButton(locales.CommonResetDefault()).Key("proj-tools-reset").OnClick(func() {
+				kit.SecondaryButton(locales.CommonResetDefault()).Key("proj-tools-reset").OnClick(func() {
 					st.PatchPiSettings(hub, map[string]any{"defaultTools": nil})
 				})
 			}

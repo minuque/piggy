@@ -7,6 +7,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
@@ -149,7 +150,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 					return locales.SidebarEmpty()
 				}).Style(style.FontSize(13), style.TextColor(style.Palette.TextMuted))
 				ui.Show(func() bool { return !st.ConnectingSig.Get() }, func() {
-					theme.SecondaryButton(locales.CreateSession()).Key("empty-new-session").Style(style.Padding(4, 12)).OnClick(func() {
+					kit.SecondaryButton(locales.CreateSession()).Key("empty-new-session").Style(style.Padding(4, 12)).OnClick(func() {
 						hub.OpenDraftSession("")
 					})
 				})
@@ -422,7 +423,7 @@ func viewScopeMenu(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 }
 
 func viewSessionDeleteConfirm(st *State, hub *session.Hub, act Actions) {
-	theme.DangerConfirm(
+	kit.DangerConfirm(
 		st.DeleteConfirmOpen,
 		locales.SidebarConfirmDelete(),
 		func() string {

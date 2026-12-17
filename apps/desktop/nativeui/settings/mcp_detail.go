@@ -8,6 +8,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
@@ -90,7 +91,7 @@ func viewMcpDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 			).Children(func() {
 				theme.StaticIcon("key-round", 16, theme.WarningSolid)
 				ui.Text(locales.McpAuthPrompt()).Style(s.FontSize(12.5), s.TextColor(s.Palette.Text), s.Grow(1))
-				theme.PrimaryButton(locales.McpAuthorize()).Key("mcp-auth-btn:" + srv.Name).OnClick(func() {
+				kit.PrimaryButton(locales.McpAuthorize()).Key("mcp-auth-btn:" + srv.Name).OnClick(func() {
 					startMcpLogin(st, hub, act, srv.Name)
 				})
 			})
@@ -114,7 +115,7 @@ func viewMcpDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 		).Children(func() {
 			theme.StaticIcon("circle-alert", 16, theme.DangerSolid)
 			ui.Text(errMsg).Style(s.Font(ts.MonoFont), s.FontSize(12), s.TextColor(theme.DangerSolid), s.Grow(1))
-			theme.SecondaryButton(locales.CommonRetry()).Key("mcp-retry:" + srv.Name).Disabled(mui.Probing.Get).OnClick(func() {
+			kit.SecondaryButton(locales.CommonRetry()).Key("mcp-retry:" + srv.Name).Disabled(mui.Probing.Get).OnClick(func() {
 				probeMcpScope(st, hub, true)
 			})
 		})
@@ -160,7 +161,7 @@ func viewMcpLoginPanel(ts *theme.ThemeState, st *State, hub *session.Hub, act Ac
 		ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
 			theme.StaticIcon(statusIcon, 16, statusCol)
 			ui.Text(statusText).Style(s.FontSize(13), s.FontWeight(500), s.TextColor(statusCol), s.Grow(1))
-			theme.SecondaryButton(locales.CommonCancel()).Key("mcp-login-cancel").OnClick(func() {
+			kit.SecondaryButton(locales.CommonCancel()).Key("mcp-login-cancel").OnClick(func() {
 				resetMcpLogin(st, hub)
 			})
 		})

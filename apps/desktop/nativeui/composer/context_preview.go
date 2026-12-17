@@ -10,6 +10,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
@@ -313,7 +314,7 @@ func viewPreviewNavBar(ts *theme.ThemeState, st *State, preview *ui.Signal[*gate
 						}
 						return ""
 					}
-					tab := tabs.Tab().Key("context-preview-tab-" + tabID).Label(label).
+					tab := tabs.Tab().Key("context-preview-tab-"+tabID).Label(label).
 						Style(
 							s.Direction(s.Horizontal),
 							s.Align(s.Center),
@@ -481,11 +482,11 @@ func viewPreviewList(ts *theme.ThemeState, st *State, rows func() []previewRow, 
 				}
 				switch r.mark {
 				case "+":
-					theme.DiffChip(ts, r.mark, s.Palette.Success, theme.SuccessSubtle)
+					kit.DiffChip(ts, r.mark, s.Palette.Success, theme.SuccessSubtle)
 				case "−":
-					theme.DiffChip(ts, r.mark, theme.DangerSolid, theme.DangerSubtle)
+					kit.DiffChip(ts, r.mark, theme.DangerSolid, theme.DangerSubtle)
 				case "~":
-					theme.DiffChip(ts, r.mark, theme.WarningSolid, theme.WarningSolid.Alpha(0.14))
+					kit.DiffChip(ts, r.mark, theme.WarningSolid, theme.WarningSolid.Alpha(0.14))
 				}
 				ui.Text(previewTitle(r.item)).Style(s.FontSize(size(13)), s.FontWeight(500), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
 				ui.Text(previewTokens(r.item)).Style(s.FontSize(size(12)), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.NoShrink(true), s.SingleLine(true))

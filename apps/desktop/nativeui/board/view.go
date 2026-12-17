@@ -8,6 +8,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
@@ -249,7 +250,7 @@ func ViewUnfinishedTurn(ts *theme.ThemeState, st *State, hub *session.Hub) {
 			).Children(func() {
 				theme.StaticIcon("triangle-alert", 14, theme.WarningSolid)
 				ui.Text(locales.UnfinishedTurnNotice()).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.Grow(1), s.MinWidth(0))
-				theme.SecondaryButton(locales.UnfinishedTurnTakeover()).Key("unfinished-takeover").OnClick(func() {
+				kit.SecondaryButton(locales.UnfinishedTurnTakeover()).Key("unfinished-takeover").OnClick(func() {
 					hub.TakeoverSession(hub.ActiveSessionID)
 				})
 			})

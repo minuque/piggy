@@ -11,6 +11,7 @@ import (
 	"github.com/egoist/mygo/ui/markdown"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
@@ -284,7 +285,7 @@ func viewCountBadge(ts *theme.ThemeState, count int) {
 	if count < 2 {
 		return
 	}
-	theme.DiffChip(ts, fmt.Sprintf("×%d", count), style.Palette.TextMuted, theme.HoverBg)
+	kit.DiffChip(ts, fmt.Sprintf("×%d", count), style.Palette.TextMuted, theme.HoverBg)
 }
 
 func viewNotice(ts *theme.ThemeState, st *State, hub *session.Hub, n notice) {

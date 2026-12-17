@@ -9,6 +9,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown"
 	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
@@ -68,7 +69,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, bottomInset func() 
 						}
 						return locales.HistoryLoadFailed()
 					}).Style(style.FontSize(12.5), style.TextColor(theme.DangerSolid), style.Grow(1), style.MinWidth(0))
-					theme.SecondaryButton(locales.CommonRetry()).Key("retry-history").Style(style.Padding(3, 10)).OnClick(func() {
+					kit.SecondaryButton(locales.CommonRetry()).Key("retry-history").Style(style.Padding(3, 10)).OnClick(func() {
 						hub.LoadSessionHistory(hub.ActiveSessionID, true)
 					})
 				})
@@ -171,7 +172,7 @@ func viewTurnStatusSlot(ts *theme.ThemeState, st *State, slot *RowSlot) {
 			style.TextColor(style.Palette.TextMuted),
 		).Children(func() {
 			viewRetrySpinner(st)
-			theme.RollText(func() string {
+			kit.RollText(func() string {
 				now := st.ClockSig.Get()
 				label := st.FormatActivityLabel(now)
 				if st.IsRetrying() {
@@ -227,7 +228,7 @@ func viewTimelineSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 				ui.Show(slot.Streaming, func() {
 					ui.Row().Style(style.Gap(6), style.Align(style.Center), style.Padding(2, 0), style.TextColor(style.Palette.TextMuted)).Children(func() {
 						viewRetrySpinner(st)
-						theme.RollText(func() string {
+						kit.RollText(func() string {
 							now := st.ClockSig.Get()
 							label := st.FormatActivityLabel(now)
 							if st.IsRetrying() {

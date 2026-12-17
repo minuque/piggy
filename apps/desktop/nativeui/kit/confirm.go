@@ -1,8 +1,9 @@
-package theme
+package kit
 
 import (
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
 func DangerConfirm[T, M ui.StringValue](open *ui.Signal[bool], title T, message M, cancelLabel string, onCancel func(), dangerLabel string, onDanger func()) {
@@ -14,7 +15,7 @@ func DangerConfirm[T, M ui.StringValue](open *ui.Signal[bool], title T, message 
 			return style.Of(style.MinWidth(min(280, room)), style.MaxWidth(min(420, room)))
 		}))
 		ui.Row().Style(style.Gap(8), style.Align(style.Center)).Children(func() {
-			StaticIcon("triangle-alert", 18, DangerSolid)
+			theme.StaticIcon("triangle-alert", 18, theme.DangerSolid)
 			ui.Text(title).Style(style.FontWeight(style.Bold), style.FontSize(func() float32 { return c.Theme().FontSize + 2 }))
 		})
 		if m, ok := any(message).(string); !ok || m != "" {

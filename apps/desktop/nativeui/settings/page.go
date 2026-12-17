@@ -12,6 +12,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
@@ -333,7 +334,7 @@ func viewPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 					st.DataRev.Get()
 					return len(st.piTextPatch(hub)) > 0
 				}, func() {
-					theme.PrimaryButton(locales.CommonSave()).Key("pi-text-save").OnClick(func() {
+					kit.PrimaryButton(locales.CommonSave()).Key("pi-text-save").OnClick(func() {
 						if patch := st.piTextPatch(hub); len(patch) > 0 {
 							st.PatchPiSettings(hub, patch)
 						}
@@ -559,7 +560,7 @@ func moreMenuButton(key string, build func(m *ui.Menu)) {
 		theme.StaticIconFor(btn, "ellipsis", 16, s.Palette.TextMuted, s.Palette.Text)
 	})
 	btn.Menu(func(m *ui.Menu) {
-		theme.StyleMenu(m)
+		kit.StyleMenu(m)
 		build(m)
 	})
 }

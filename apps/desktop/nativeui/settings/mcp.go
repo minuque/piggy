@@ -8,6 +8,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
@@ -421,7 +422,7 @@ func viewMcpEmptyState(st *State, hub *session.Hub) {
 	).Children(func() {
 		theme.StaticIcon("plug", 24, s.Palette.TextMuted)
 		ui.Text(locales.McpEmpty()).Style(s.FontSize(13.5), s.TextColor(s.Palette.TextMuted))
-		theme.PrimaryButton("+ " + locales.McpAdd()).Key("mcp-empty-add").OnClick(func() {
+		kit.PrimaryButton("+ " + locales.McpAdd()).Key("mcp-empty-add").OnClick(func() {
 			resetMcpLogin(st, hub)
 			clearMcpCreateDraft(mui)
 			mui.CreateMode.Set(0)

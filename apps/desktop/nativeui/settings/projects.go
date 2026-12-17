@@ -11,6 +11,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
@@ -202,7 +203,7 @@ func viewProjectDetail(st *State, hub *session.Hub, act Actions, cwd string) {
 					).Children(func() {
 						theme.ProjectIcon(projectIconSpec(st, cwd), false, 16)
 					})
-					chooseBtn = theme.SecondaryButton(locales.ProjectIconChoose()).Key("proj-icon-choose").OnClick(func() {
+					chooseBtn = kit.SecondaryButton(locales.ProjectIconChoose()).Key("proj-icon-choose").OnClick(func() {
 						if curIcon.Kind == "emoji" {
 							st.IconPopTab.Set(1)
 						} else {
@@ -211,7 +212,7 @@ func viewProjectDetail(st *State, hub *session.Hub, act Actions, cwd string) {
 						st.IconPopOpen.Set(!st.IconPopOpen.Peek())
 					})
 					if act.PickImageFile != nil {
-						theme.SecondaryButton(locales.ProjectIconChooseFile()).Key("proj-icon-file").OnClick(func() {
+						kit.SecondaryButton(locales.ProjectIconChooseFile()).Key("proj-icon-file").OnClick(func() {
 							st.IconPopOpen.Set(false)
 							go func() {
 								path, err := act.PickImageFile()
@@ -248,7 +249,7 @@ func viewProjectDetail(st *State, hub *session.Hub, act Actions, cwd string) {
 		func() {
 			row("row-proj-dir", locales.ProjectDirectory(), cwd, func() {
 				if act.CopyText != nil {
-					theme.SecondaryButton(locales.CommonCopy()).Key("proj-copy-cwd").OnClick(func() {
+					kit.SecondaryButton(locales.CommonCopy()).Key("proj-copy-cwd").OnClick(func() {
 						act.CopyText(cwd)
 						st.Toast("settings-copy", "success", locales.PathCopied(), "")
 					})
@@ -275,7 +276,7 @@ func viewProjectDetail(st *State, hub *session.Hub, act Actions, cwd string) {
 		group(locales.ProjectDangerZone(), nil, []func(){
 			func() {
 				row("row-proj-delete", locales.ProjectDelete(), locales.ProjectDeleteDesc(), func() {
-					theme.DangerButton(locales.ProjectDeleteAction()).Key("proj-detail-delete").OnClick(func() {
+					kit.DangerButton(locales.ProjectDeleteAction()).Key("proj-detail-delete").OnClick(func() {
 						st.RequestDeleteProject(cwd)
 					})
 				})
@@ -285,7 +286,7 @@ func viewProjectDetail(st *State, hub *session.Hub, act Actions, cwd string) {
 }
 
 func viewProjectDeleteConfirm(st *State, hub *session.Hub, act Actions) {
-	theme.DangerConfirm(
+	kit.DangerConfirm(
 		st.DeleteConfirmOpen,
 		func() string {
 			return locales.ProjectDeleteConfirmTitle(session.ProjectName(st.PendingDeleteProject.Get()))
@@ -319,7 +320,7 @@ func viewIconPickerPopover(st *State, hub *session.Hub, act Actions, cwd string)
 		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
 			ui.Segmented(st.IconPopTab, locales.ProjectIconTabGlyph(), locales.ProjectIconTabEmoji()).Key("proj-icon-tab")
 			ui.Spacer()
-			theme.SecondaryButton(locales.CommonResetDefault()).Key("proj-icon-reset").Style(s.Padding(3, 8), s.FontSize(11.5)).OnClick(func() {
+			kit.SecondaryButton(locales.CommonResetDefault()).Key("proj-icon-reset").Style(s.Padding(3, 8), s.FontSize(11.5)).OnClick(func() {
 				st.IconPopOpen.Set(false)
 				saveProjectIcon(st, hub, act, cwd, nil)
 			})
@@ -464,7 +465,7 @@ func viewProjectInstructions(st *State, hub *session.Hub, cwd string) {
 					}
 					ui.Text(badge).Style(s.FontSize(11.5), s.TextColor(badgeCol), s.FontWeight(500))
 					ui.Spacer()
-					theme.SecondaryButton(locales.CommonSave()).Key("proj-instr-save:" + f.ID).OnClick(func() {
+					kit.SecondaryButton(locales.CommonSave()).Key("proj-instr-save:" + f.ID).OnClick(func() {
 						st.SaveProjectInstruction(hub, cwd, f.ID, sig.Peek())
 					})
 				})

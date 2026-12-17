@@ -11,6 +11,7 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/browserpanel"
 	"github.com/minuque/piggy/apps/desktop/nativeui/composer"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/onboarding"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/settings"
@@ -46,7 +47,7 @@ type Workbench struct {
 	uiCtx             *ui.Context
 	ownControls       bool
 	notifications     bool
-	window            *theme.WindowActions
+	window            *kit.WindowActions
 	forceClose        func()
 	pickDirectory     func() (string, error)
 	pickFiles         func() ([]string, error)
@@ -140,7 +141,7 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 		closeGuarded:     ui.NewSignal(false),
 		notices:          ui.NewSignalFunc[[]ui.Toast](nil, nil),
 	}
-	w.window = &theme.WindowActions{
+	w.window = &kit.WindowActions{
 		AlwaysOnTop: w.alwaysOnTop,
 		SetAlwaysOnTop: func(v bool) {
 			if w.win == nil {
@@ -428,7 +429,7 @@ func (w *Workbench) View() {
 	ui.Effect(func() {
 		w.themeState.Apply(c)
 	})
-	theme.ToastViewport(w.themeState, locales.CommonClose)
+	kit.ToastViewport(w.themeState, locales.CommonClose)
 	w.syncInitialUpdateToasts()
 	w.startTelemetry(c)
 

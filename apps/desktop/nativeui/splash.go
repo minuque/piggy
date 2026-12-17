@@ -5,6 +5,7 @@ import (
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
@@ -105,7 +106,7 @@ func (w *Workbench) viewSplash() {
 					s.Align(s.Center),
 				).DragWindow().Children(func() {
 					ui.Spacer()
-					theme.WindowControls(&win)
+					kit.WindowControls(&win)
 				})
 			})
 		})

@@ -323,7 +323,7 @@ func glyph(name string, size float32, col, hover style.Color, trigger *ui.Elemen
 	})
 }
 
-func glyphDynamic(nameFn func() string, size float32, colFn, hoverFn func() style.Color, trigger *ui.Element) ui.Element {
+func GlyphDynamic(nameFn func() string, size float32, colFn, hoverFn func() style.Color, trigger *ui.Element) ui.Element {
 	box := ui.Box().Style(style.Width(size), style.Height(size), style.NoShrink(true))
 	var curName string
 	var ic *motionIcon
@@ -407,7 +407,7 @@ func Glyph(name string, size float32, col style.Color) ui.Element {
 }
 
 func GlyphFunc(nameFn func() string, size float32, colFn func() style.Color) ui.Element {
-	return glyphDynamic(nameFn, size, colFn, nil, nil)
+	return GlyphDynamic(nameFn, size, colFn, nil, nil)
 }
 
 func GlyphFor(trigger ui.Element, name string, size float32, col style.Color) ui.Element {
@@ -415,7 +415,7 @@ func GlyphFor(trigger ui.Element, name string, size float32, col style.Color) ui
 }
 
 func GlyphForFunc(trigger ui.Element, nameFn func() string, size float32, colFn func() style.Color) ui.Element {
-	return glyphDynamic(nameFn, size, colFn, nil, &trigger)
+	return GlyphDynamic(nameFn, size, colFn, nil, &trigger)
 }
 
 func MutedGlyphFor(trigger ui.Element, name string, size float32) ui.Element {
@@ -427,7 +427,7 @@ func DangerGlyphFor(trigger ui.Element, name string, size float32) ui.Element {
 }
 
 func MutedGlyphForFunc(trigger ui.Element, nameFn func() string, size float32) ui.Element {
-	return glyphDynamic(nameFn, size, func() style.Color { return style.Palette.TextMuted }, func() style.Color { return style.Palette.Text }, &trigger)
+	return GlyphDynamic(nameFn, size, func() style.Color { return style.Palette.TextMuted }, func() style.Color { return style.Palette.Text }, &trigger)
 }
 
 func StillGlyphFor(trigger ui.Element, name string, size float32, col, hover style.Color) ui.Element {

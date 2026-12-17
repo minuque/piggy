@@ -8,6 +8,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
 	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
@@ -192,7 +193,7 @@ func viewHeader(ts *theme.ThemeState, st *State, hub *session.Hub, actions Actio
 			}
 		}
 		if actions.Window != nil {
-			theme.WindowControlsWith(actions.Window, viewSwitch)
+			kit.WindowControlsWith(actions.Window, viewSwitch)
 		} else {
 			viewSwitch()
 		}

@@ -12,14 +12,15 @@ import (
 const nativeUIPkgPrefix = "github.com/minuque/piggy/apps/desktop/nativeui"
 
 var nativeUILayers = map[string]int{
-	"gateway":    1,
-	"theme":      1,
-	"session":    2,
-	"sidebar":    3,
-	"transcript": 3,
-	"composer":   3,
-	"board":      3,
-	"settings":   3,
+	"gateway":       1,
+	"theme":         1,
+	"kit":           2,
+	"session":       2,
+	"sidebar":       3,
+	"transcript":    3,
+	"composer":      3,
+	"board":         3,
+	"settings":      3,
 	"onboarding":    3,
 	"workspace":     3,
 	"terminalpanel": 3,
@@ -55,8 +56,11 @@ func TestNativeUILayerBoundaries(t *testing.T) {
 		}
 		for _, imp := range file.Imports {
 			importPath := strings.Trim(imp.Path.Value, `"`)
-			if srcLayer <= 2 && dir != "theme" && strings.HasPrefix(importPath, "github.com/egoist/mygo") {
+			if srcLayer <= 2 && dir != "theme" && dir != "kit" && strings.HasPrefix(importPath, "github.com/egoist/mygo") {
 				t.Errorf("%s (layer %d) must not import mygo UI package %s", path, srcLayer, importPath)
+			}
+			if dir == "kit" && importPath == nativeUIPkgPrefix+"/gateway" {
+				t.Errorf("%s (layer %d) must not import gateway", path, srcLayer)
 			}
 			if !strings.HasPrefix(importPath, nativeUIPkgPrefix) {
 				continue

@@ -7,6 +7,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
@@ -173,7 +174,7 @@ func viewSelect(st *State, b *session.Board, q session.BoardQuestion, submit, ca
 		} else {
 			ui.Spacer()
 		}
-		theme.SecondaryButton(locales.CommonCancel()).Key("board-select-cancel").OnClick(cancel)
-		theme.PrimaryButton(locales.BoardConfirm()).Key("board-select-confirm").OnClick(submit)
+		kit.SecondaryButton(locales.CommonCancel()).Key("board-select-cancel").OnClick(cancel)
+		kit.PrimaryButton(locales.BoardConfirm()).Key("board-select-confirm").OnClick(submit)
 	})
 }

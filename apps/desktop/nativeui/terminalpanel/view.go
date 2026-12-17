@@ -8,6 +8,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
@@ -37,7 +38,7 @@ func viewTabBar(ts *theme.ThemeState, st *State, sessionID, cwd func() string) {
 		s.BorderColor(s.Palette.Border),
 		s.BorderWidth(0, 0, 1, 0),
 	).Children(func() {
-		theme.PanelTabs(theme.PanelTabsSpec[*Pane]{
+		kit.PanelTabs(kit.PanelTabsSpec[*Pane]{
 			Key:      "term-tab",
 			Label:    locales.TerminalToggle(),
 			Items:    st.ActivePanes,
@@ -116,7 +117,7 @@ func viewTabBar(ts *theme.ThemeState, st *State, sessionID, cwd func() string) {
 }
 
 func viewCloseConfirm(st *State) {
-	theme.DangerConfirm(
+	kit.DangerConfirm(
 		st.CloseConfirm,
 		locales.TerminalCloseTitle(),
 		locales.TerminalCloseMessage(),
@@ -144,7 +145,7 @@ func viewTabContent(ts *theme.ThemeState, pane *Pane, active bool) {
 	if pane.ByAgent {
 		theme.StaticIcon("sparkles", 12, s.Palette.Accent)
 	}
-	theme.PanelTabTitle(pane.Title, active, 150, s.Font(ts.MonoFont))
+	kit.PanelTabTitle(pane.Title, active, 150, s.Font(ts.MonoFont))
 }
 
 func viewBody(ts *theme.ThemeState, st *State) {

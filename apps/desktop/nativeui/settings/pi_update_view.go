@@ -4,6 +4,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
@@ -322,18 +323,18 @@ func viewPiUpdateCTA(act Actions, info PiUpdateInfo) {
 	fullWidth := s.Width(s.Fill)
 	switch info.Status {
 	case PiStatusAvailable:
-		theme.PrimaryButton(locales.PiUpdateNow(TrimPiVersion(info.LatestVersion))).Key("pi-update-now").Style(fullWidth, s.Height(36)).OnClick(update)
+		kit.PrimaryButton(locales.PiUpdateNow(TrimPiVersion(info.LatestVersion))).Key("pi-update-now").Style(fullWidth, s.Height(36)).OnClick(update)
 	case PiStatusError:
 		switch info.FailedAction {
 		case "check":
-			theme.PrimaryButton(locales.AboutCheck()).Key("pi-check-retry").Style(fullWidth, s.Height(36)).OnClick(check)
+			kit.PrimaryButton(locales.AboutCheck()).Key("pi-check-retry").Style(fullWidth, s.Height(36)).OnClick(check)
 		case "restart":
-			theme.PrimaryButton(locales.PiRestartToApply()).Key("pi-restart-retry").Style(fullWidth, s.Height(36)).OnClick(restart)
+			kit.PrimaryButton(locales.PiRestartToApply()).Key("pi-restart-retry").Style(fullWidth, s.Height(36)).OnClick(restart)
 		default:
-			theme.PrimaryButton(locales.PiUpdateRetry()).Key("pi-update-retry").Style(fullWidth, s.Height(36)).OnClick(update)
+			kit.PrimaryButton(locales.PiUpdateRetry()).Key("pi-update-retry").Style(fullWidth, s.Height(36)).OnClick(update)
 		}
 	case PiStatusPendingRestart:
-		theme.PrimaryButton(locales.PiRestartToApply()).Key("pi-restart").Style(fullWidth, s.Height(36)).OnClick(restart)
+		kit.PrimaryButton(locales.PiRestartToApply()).Key("pi-restart").Style(fullWidth, s.Height(36)).OnClick(restart)
 	case PiStatusUpdating:
 		btn := ui.ButtonBase().Key("pi-updating").Label(locales.PiUpdating()).Disabled(true).Style(
 			fullWidth, s.Padding(8, 12), s.Radius(8), s.Justify(s.Center), s.Align(s.Center),
@@ -346,7 +347,7 @@ func viewPiUpdateCTA(act Actions, info PiUpdateInfo) {
 			})
 		})
 	case PiStatusChecking:
-		theme.SecondaryButton(locales.PiChecking()).Key("pi-checking").Disabled(true).Style(fullWidth, s.Height(36))
+		kit.SecondaryButton(locales.PiChecking()).Key("pi-checking").Disabled(true).Style(fullWidth, s.Height(36))
 	case PiStatusCustom:
 		btn := ui.ButtonBase().Key("pi-custom").Label(locales.PiCustomManaged()).Disabled(true).Style(
 			fullWidth, s.Padding(8, 12), s.Radius(8), s.Justify(s.Center), s.Align(s.Center),
@@ -359,6 +360,6 @@ func viewPiUpdateCTA(act Actions, info PiUpdateInfo) {
 			})
 		})
 	default:
-		theme.PrimaryButton(locales.AboutCheck()).Key("pi-check").Style(fullWidth, s.Height(36)).OnClick(check)
+		kit.PrimaryButton(locales.AboutCheck()).Key("pi-check").Style(fullWidth, s.Height(36)).OnClick(check)
 	}
 }
