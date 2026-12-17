@@ -4,8 +4,8 @@ import {
   listPrompts,
   readPromptFile,
   setPromptEnabled,
-} from "../pi/prompts-config.js"
-import type { PiHostService } from "../pi/service.js"
+} from "../domains/extensions/index.js"
+import type { PiHostService } from "../app/service.js"
 import { HttpError, type HttpDeps, type HttpRouteTable } from "./router.js"
 
 export type PromptRouteDeps = HttpDeps & { hostService: PiHostService }

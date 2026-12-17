@@ -12,7 +12,7 @@ import {
   piSettingsFile,
   readPiSettings,
   resolveDefaultShellPath,
-} from "../src/pi/pi-settings.js"
+} from "../src/domains/extensions/index.js"
 import { resolveProviderHttpConfig } from "../src/server/provider-http.js"
 
 let temp: string

@@ -13,11 +13,23 @@ export const PACKAGE_RULES = [
   { pkg: "extensions", forbid: ["gateway"] },
 ]
 
-export const GATEWAY_DOMAIN_RULES = [
-  { domain: "infra", forbid: ["store", "auth", "pi", "server"] },
-  { domain: "store", forbid: ["auth", "pi", "server"] },
-  { domain: "auth", forbid: ["store", "pi", "server"] },
-  { domain: "pi", forbid: ["server", "auth"] },
+export const GATEWAY_LAYER_RULES = [
+  { layer: "infra", forbid: ["store", "core", "auth", "domains/*", "app", "server"] },
+  { layer: "store", forbid: ["core", "auth", "domains/*", "app", "server"] },
+  { layer: "core", forbid: ["auth", "domains/*", "app", "server"] },
+  { layer: "auth", forbid: ["store", "core", "domains/*", "app", "server"] },
+  { layer: "app", forbid: ["server", "auth"] },
+  { layer: "domains/*", forbid: ["app", "server", "auth"] },
+  { layer: "domains/workspace", forbid: ["app", "server", "auth", "domains/*"] },
+  { layer: "domains/extensions", forbid: ["app", "server", "auth", "domains/*"] },
+  {
+    layer: "domains/providers",
+    forbid: ["app", "server", "auth", "domains/session", "domains/workspace"],
+  },
+  {
+    layer: "domains/session",
+    forbid: ["app", "server", "auth", "domains/extensions", "domains/workspace"],
+  },
 ]
 
 function scriptKindOf(filePath) {
@@ -56,12 +68,40 @@ function packageOf(file) {
   return parts[0] === "packages" && parts[2] === "src" ? parts[1] : undefined
 }
 
-function domainOf(file) {
-  if (!file.startsWith("packages/gateway/src/")) return undefined
-  const rest = file.slice("packages/gateway/src/".length)
-  const slash = rest.indexOf("/")
+function layerOf(file) {
+  const prefix = "packages/gateway/src/"
 
-  return slash < 0 ? undefined : rest.slice(0, slash)
+  if (!file.startsWith(prefix)) return undefined
+  const parts = file.slice(prefix.length).split("/")
+
+  if (parts.length < 2) return undefined
+
+  if (parts[0] === "domains") return parts.length >= 3 ? `domains/${parts[1]}` : undefined
+
+  return parts[0]
+}
+
+function layerRuleFor(layer) {
+  return (
+    GATEWAY_LAYER_RULES.find((rule) => rule.layer === layer) ??
+    (layer.startsWith("domains/")
+      ? GATEWAY_LAYER_RULES.find((rule) => rule.layer === "domains/*")
+      : undefined)
+  )
+}
+
+function layerForbidden(ownLayer, targetLayer, forbid) {
+  return forbid.some((entry) =>
+    entry === "domains/*"
+      ? targetLayer.startsWith("domains/") && targetLayer !== ownLayer
+      : entry === targetLayer,
+  )
+}
+
+function isDomainPenetration(ownLayer, targetLayer, target) {
+  if (!targetLayer?.startsWith("domains/")) return false
+  if (ownLayer === targetLayer) return false
+  return target !== `packages/gateway/src/${targetLayer}/index.ts`
 }
 
 function resolveRelative(from, specifier, known) {
@@ -171,7 +211,7 @@ export function auditTsArch({ files, read }) {
   for (const file of files) {
     const outgoing = new Set()
     const ownPackage = packageOf(file)
-    const ownDomain = domainOf(file)
+    const ownLayer = layerOf(file)
 
     for (const specifier of parseSpecifiers(file, read(file))) {
       if (specifier.startsWith(".")) {
@@ -180,17 +220,19 @@ export function auditTsArch({ files, read }) {
         if (!target) continue
 
         outgoing.add(target)
-        const targetDomain = domainOf(target)
+        const targetLayer = layerOf(target)
+        const rule = ownLayer ? layerRuleFor(ownLayer) : undefined
 
-        if (
-          ownDomain &&
-          targetDomain &&
-          ownDomain !== targetDomain &&
-          GATEWAY_DOMAIN_RULES.some(
-            (rule) => rule.domain === ownDomain && rule.forbid.includes(targetDomain),
-          )
-        )
-          problems.push(`反向层依赖: ${file} -> ${target}`)
+        const reverseLayer =
+          ownLayer &&
+          targetLayer &&
+          rule &&
+          ownLayer !== targetLayer &&
+          layerForbidden(ownLayer, targetLayer, rule.forbid)
+
+        if (reverseLayer) problems.push(`反向层依赖: ${file} -> ${target}`)
+        else if (isDomainPenetration(ownLayer, targetLayer, target))
+          problems.push(`穿透领域内部: ${file} -> ${target}`)
         continue
       }
 

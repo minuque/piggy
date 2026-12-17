@@ -16,7 +16,7 @@ import type {
   PromptTemplateView,
 } from "@piggy/protocol"
 
-import { writeTextAtomic } from "../infra/piggy-file.js"
+import { writeTextAtomic } from "../../infra/piggy-file.js"
 import { PiSettingsError } from "./pi-settings.js"
 import { settingsWithoutPackages } from "./resource-loader.js"
 

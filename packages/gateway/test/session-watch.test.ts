@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { WebSocket } from "ws"
 
 import Gateway from "../src/index.js"
-import { SessionFileWatcher } from "../src/pi/session-watcher.js"
+import { SessionFileWatcher } from "../src/domains/session/index.js"
 
 const model = {
   provider: "test",

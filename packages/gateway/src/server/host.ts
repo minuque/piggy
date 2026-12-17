@@ -1,6 +1,6 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http"
 import { BrowserSession, browserSecretFile } from "../auth/browser-session.js"
-import { PiHostService, type PiHostServiceOptions } from "../pi/service.js"
+import { PiHostService, type PiHostServiceOptions } from "../app/service.js"
 import { defaultDirectoryPort, type DirectoryPort } from "../infra/directory.js"
 import { KeybindingsStore, keybindingsFile } from "../store/keybindings.js"
 import { PreferencesStore, preferencesFile } from "../store/preferences.js"

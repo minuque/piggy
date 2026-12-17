@@ -4,7 +4,7 @@ import { join } from "node:path"
 import { SessionManager } from "@earendil-works/pi-coding-agent"
 import type { TranscriptItem } from "@piggy/protocol"
 import { afterEach, describe, expect, it } from "vitest"
-import { TranscriptReader } from "../src/pi/transcript-reader.js"
+import { TranscriptReader } from "../src/domains/session/index.js"
 
 const user = (id: string, text: string): TranscriptItem => ({
   id,

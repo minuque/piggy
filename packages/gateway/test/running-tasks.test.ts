@@ -2,7 +2,7 @@ import { createEventBus, type AgentSession } from "@earendil-works/pi-coding-age
 import type { Task, TasksEvent } from "@piggy/protocol"
 import { describe, expect, it } from "vitest"
 
-import { PiHostSession } from "../src/pi/session-runtime.js"
+import { PiHostSession } from "../src/domains/session/index.js"
 
 const task = (status: Task["status"]): Task =>
   ({ id: "t", kind: "bash", description: "d", command: "c", status, output: "" }) as Task

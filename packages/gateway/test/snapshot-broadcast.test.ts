@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { WebSocket } from "ws"
 
 import Gateway from "../src/index.js"
-import { PiHostService } from "../src/pi/service.js"
+import { PiHostService } from "../src/app/service.js"
 
 const provider = { id: "acme", name: "Acme", auth: {}, getModels: () => [] }
 let available: unknown[] = []

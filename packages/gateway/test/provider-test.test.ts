@@ -3,7 +3,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import Gateway from "../src/index.js"
-import { ProviderService } from "../src/pi/provider-service.js"
+import { ProviderService } from "../src/domains/providers/index.js"
 
 const model = { id: "claude-sonnet", name: "Claude Sonnet", provider: "anthropic" }
 

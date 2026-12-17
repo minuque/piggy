@@ -8,10 +8,11 @@ import {
   SessionManager,
   SettingsManager,
   type AgentSession,
+  type SessionEntry,
+  type SessionHeader,
 } from "@earendil-works/pi-coding-agent"
-import { canonicalizePath } from "../infra/directory.js"
-import { SessionNotFoundError } from "./runtime-types.js"
-import { serializeEntries } from "./service-support.js"
+import { canonicalizePath } from "../../infra/directory.js"
+import { SessionNotFoundError } from "../../core/runtime-types.js"
 
 export type ExportFormat = "html" | "jsonl"
 
@@ -22,6 +23,10 @@ export interface ExportedSession {
 }
 
 type Runtime = Awaited<ReturnType<typeof ModelRuntime.create>>
+
+export function serializeEntries(header: SessionHeader, entries: SessionEntry[]): string {
+  return [header, ...entries].map((entry) => JSON.stringify(entry)).join("\n") + "\n"
+}
 
 export async function exportSessionFile(
   path: string,

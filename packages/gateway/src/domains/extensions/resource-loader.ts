@@ -10,7 +10,7 @@ import {
 } from "@earendil-works/pi-coding-agent"
 import { existsSync, readFileSync } from "node:fs"
 import { join, resolve } from "node:path"
-import type { ExtensionAllowlist } from "../store/extension-allowlist.js"
+import type { ExtensionAllowlist } from "../../store/extension-allowlist.js"
 import { enabledExtensionPaths } from "./user-extensions.js"
 
 export interface ResourceLoaderOptions {

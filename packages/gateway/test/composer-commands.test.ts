@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { selectComposerPrompts } from "../src/pi/composer-commands.js"
+import { selectComposerPrompts } from "../src/domains/extensions/index.js"
 
 const prompt = (name: string) => ({ name, description: `${name} 说明` })
 

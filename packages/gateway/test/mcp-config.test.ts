@@ -3,7 +3,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { afterEach, describe, expect, it } from "vitest"
 
-import { readMcpScope } from "../src/pi/mcp-config.js"
+import { readMcpScope } from "../src/domains/extensions/index.js"
 
 let temp: string | undefined
 

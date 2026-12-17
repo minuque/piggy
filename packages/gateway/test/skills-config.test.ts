@@ -10,7 +10,7 @@ import {
   readSkillFile,
   setSkillEnabled,
   updateSkillSettings,
-} from "../src/pi/skills-config.js"
+} from "../src/domains/extensions/index.js"
 
 let temp: string
 let home: string

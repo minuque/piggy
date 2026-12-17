@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
-import type { AttachmentSink, PromptImage, StagedAttachment } from "../src/pi/attachments.js"
-import { MessageQueue, type QueueHost } from "../src/pi/message-queue.js"
-import { SessionBusyError } from "../src/pi/runtime-types.js"
+import type { AttachmentSink, PromptImage, StagedAttachment } from "../src/domains/session/index.js"
+import { MessageQueue, type QueueHost } from "../src/domains/session/index.js"
+import { SessionBusyError } from "../src/core/runtime-types.js"
 
 class FakeSession {
   isStreaming = true

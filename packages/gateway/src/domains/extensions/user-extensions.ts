@@ -8,7 +8,7 @@ import {
   type ResolvedResource,
 } from "@earendil-works/pi-coding-agent"
 import type { ExtensionScopeView, ExtensionView } from "@piggy/protocol"
-import { extensionKey, type ExtensionToggles } from "../store/extension-allowlist.js"
+import { extensionKey, type ExtensionToggles } from "../../store/extension-allowlist.js"
 import { readExtensionSummary } from "./extension-detail.js"
 import type { ExtensionDirs, ExtensionSource, LoadedCapabilities } from "./extension-types.js"
 

@@ -1,9 +1,9 @@
 import type { ExtensionUiRequest } from "@piggy/protocol"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-import { attributeStack, ExtensionUiBridge } from "../src/pi/extension-ui.js"
-import { toExtensionMessage } from "../src/pi/item-convert.js"
-import { parsePiggyUiCard } from "../src/pi/piggy-ui-card.js"
+import { attributeStack, ExtensionUiBridge } from "../src/domains/session/index.js"
+import { toExtensionMessage } from "../src/domains/session/index.js"
+import { parsePiggyUiCard } from "../src/domains/session/index.js"
 
 function setup(attribute?: (stack: string) => string | undefined) {
   const sent: ExtensionUiRequest[] = []

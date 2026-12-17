@@ -7,7 +7,7 @@ import type {
   ProjectInstructionsView,
 } from "@piggy/protocol"
 
-import { writeTextAtomic } from "../infra/piggy-file.js"
+import { writeTextAtomic } from "../../infra/piggy-file.js"
 
 const MAX_INSTRUCTION_BYTES = 256 * 1024
 

@@ -2,9 +2,9 @@ import type { AgentSession, AgentSessionEvent } from "@earendil-works/pi-coding-
 import { SessionManager } from "@earendil-works/pi-coding-agent"
 import type { TranscriptProgress } from "@piggy/protocol"
 import { describe, expect, it } from "vitest"
-import type { SessionRuntimeEvent } from "../src/pi/runtime-types.js"
-import { PiHostSession } from "../src/pi/session-runtime.js"
-import { TranscriptProjection } from "../src/pi/transcript.js"
+import type { SessionRuntimeEvent } from "../src/core/runtime-types.js"
+import { PiHostSession } from "../src/domains/session/index.js"
+import { TranscriptProjection } from "../src/domains/session/index.js"
 
 type TestMessage = Parameters<SessionManager["appendMessage"]>[0]
 

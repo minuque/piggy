@@ -4,7 +4,7 @@ import { join } from "node:path"
 import { SettingsManager } from "@earendil-works/pi-coding-agent"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import Gateway from "../src/index.js"
-import { ProviderService } from "../src/pi/provider-service.js"
+import { ProviderService } from "../src/domains/providers/index.js"
 
 function fakeSettings() {
   const levels = new Map<string, string>()

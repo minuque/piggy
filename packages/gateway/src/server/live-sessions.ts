@@ -13,7 +13,7 @@ import {
   type SessionRuntime,
   type SessionRuntimeEvent,
   type SessionService,
-} from "../pi/runtime-types.js"
+} from "../core/runtime-types.js"
 export interface ClientConnection {
   readonly sessionIds: Set<string>
   readonly closed: boolean

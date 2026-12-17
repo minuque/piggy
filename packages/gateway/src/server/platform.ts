@@ -1,8 +1,12 @@
 import type { IncomingMessage, ServerResponse } from "node:http"
 import { localEnvironment } from "@piggy/environment"
-import { AttachmentError, type AttachmentErrorCode, sanitizeMimeType } from "../pi/attachments.js"
-import { GatewayError, SessionNotFoundError } from "../pi/runtime-types.js"
-import type { PiHostService } from "../pi/service.js"
+import {
+  AttachmentError,
+  type AttachmentErrorCode,
+  sanitizeMimeType,
+} from "../domains/session/index.js"
+import { GatewayError, SessionNotFoundError } from "../core/runtime-types.js"
+import type { PiHostService } from "../app/service.js"
 import type { DirectoryPort } from "../infra/directory.js"
 import { readGitCommits, readGitDiff, readGitFileDiff } from "../infra/git-diff.js"
 import { KeybindingsError, type KeybindingsStore } from "../store/keybindings.js"

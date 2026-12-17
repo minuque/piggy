@@ -8,7 +8,7 @@ import {
   listPrompts,
   readPromptFile,
   setPromptEnabled,
-} from "../src/pi/prompts-config.js"
+} from "../src/domains/extensions/index.js"
 
 let temp: string
 let home: string

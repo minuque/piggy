@@ -4,7 +4,7 @@ import { join } from "node:path"
 import { getShellConfig } from "@earendil-works/pi-coding-agent"
 import type { AgentConfigScope, PiSettingsView, PiTimeoutSetting } from "@piggy/protocol"
 
-import { writeTextAtomic } from "../infra/piggy-file.js"
+import { writeTextAtomic } from "../../infra/piggy-file.js"
 import {
   applyModelCompactionOverride,
   applyPiSettingsPatch,

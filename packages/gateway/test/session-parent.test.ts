@@ -3,7 +3,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { afterEach, describe, expect, it } from "vitest"
 
-import { PiHostService } from "../src/pi/service.js"
+import { PiHostService } from "../src/app/service.js"
 
 let root: string | undefined
 

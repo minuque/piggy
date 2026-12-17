@@ -20,36 +20,51 @@ import type {
   SessionMetadata,
   TranscriptItem,
 } from "@piggy/protocol"
-import { GatewayError, SessionBusyError, SessionNotFoundError } from "./runtime-types.js"
-import type {
-  CreateSessionOptions,
-  SessionService,
-  SessionRuntime,
-  SessionWatch,
-} from "./runtime-types.js"
+import {
+  GatewayError,
+  SessionBusyError,
+  SessionNotFoundError,
+  type CreateSessionOptions,
+  type SessionRuntime,
+  type SessionService,
+  type SessionWatch,
+} from "../core/runtime-types.js"
+import {
+  createResourceLoader,
+  McpCli,
+  selectComposerPrompts,
+  shellToolsOption,
+  WorkspaceResources,
+  type ExtensionDirs,
+  type LoadedCapabilities,
+} from "../domains/extensions/index.js"
+import { ProviderService } from "../domains/providers/index.js"
+import {
+  AttachmentStore,
+  exportSessionFile,
+  isTurnUnfinished,
+  PiHostSession,
+  recentSessionCwd,
+  serializeEntries,
+  sessionListName,
+  SessionCardCache,
+  SessionFileWatcher,
+  SessionIndex,
+  TranscriptReader,
+  type ExportedSession,
+  type ExportFormat,
+  type IndexedSession,
+} from "../domains/session/index.js"
+import {
+  loadAuthorizedWorkspaces,
+  saveAuthorizedWorkspaces,
+  WorkspaceGitStore,
+  workspaceGitFile,
+} from "../domains/workspace/index.js"
 import { canonicalizePath } from "../infra/directory.js"
-import { ExtensionAllowlist, extensionKey } from "../store/extension-allowlist.js"
 import { piggyHomeFile } from "../infra/piggy-file.js"
-import { loadAuthorizedWorkspaces, saveAuthorizedWorkspaces } from "./authorized-workspaces.js"
-import { AttachmentStore } from "./attachments.js"
-import { selectComposerPrompts } from "./composer-commands.js"
-import { ProviderService } from "./provider-service.js"
-import { SessionCardCache } from "./session-card.js"
-import { WorkspaceGitStore, workspaceGitFile } from "./workspace-git-store.js"
-import { SessionIndex, type IndexedSession } from "./session-index.js"
-import { recentSessionCwd, sessionListName } from "./session-label.js"
-import { PiHostSession } from "./session-runtime.js"
-import { SessionFileWatcher } from "./session-watcher.js"
-import { TranscriptReader } from "./transcript-reader.js"
-import { createDefaultRuntime, serializeEntries } from "./service-support.js"
-import { exportSessionFile, type ExportedSession, type ExportFormat } from "./session-export.js"
-import { isTurnUnfinished } from "./turn-state.js"
-import { McpCli } from "./mcp-cli.js"
-import { shellToolsOption } from "./shell-tools.js"
-import { WorkspaceResources } from "./workspace-resources.js"
-import type { LoadedCapabilities } from "./extension-detail.js"
-import { createResourceLoader } from "./resource-loader.js"
-import type { ExtensionDirs } from "./user-extensions.js"
+import { ExtensionAllowlist, extensionKey } from "../store/extension-allowlist.js"
+import { createDefaultRuntime } from "./service-support.js"
 
 export type Runtime = Awaited<ReturnType<typeof ModelRuntime.create>>
 

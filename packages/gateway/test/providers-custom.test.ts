@@ -4,7 +4,7 @@ import { join } from "node:path"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { SettingsManager } from "@earendil-works/pi-coding-agent"
 import Gateway from "../src/index.js"
-import { ProviderService } from "../src/pi/provider-service.js"
+import { ProviderService } from "../src/domains/providers/index.js"
 import type { CustomProviderInput } from "@piggy/protocol"
 
 const input = (overrides: Partial<CustomProviderInput> = {}): CustomProviderInput => ({

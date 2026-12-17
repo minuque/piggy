@@ -4,7 +4,7 @@ import path from "node:path"
 import type { WorkspaceGit } from "@piggy/protocol"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-import { WorkspaceGitStore } from "../src/pi/workspace-git-store.js"
+import { WorkspaceGitStore } from "../src/domains/workspace/index.js"
 
 type Changes = Record<string, WorkspaceGit | null>
 

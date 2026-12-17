@@ -2,7 +2,7 @@ import { watch, type FSWatcher } from "node:fs"
 import { readFile } from "node:fs/promises"
 import { basename, dirname } from "node:path"
 import type { WorkspaceGit } from "@piggy/protocol"
-import { piggyHomeFile, writeJsonAtomic } from "../infra/piggy-file.js"
+import { piggyHomeFile, writeJsonAtomic } from "../../infra/piggy-file.js"
 import { readWorkspaceGitHead } from "./workspace-git.js"
 
 export type WorkspaceGitChanges = Record<string, WorkspaceGit | null>

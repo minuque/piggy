@@ -6,7 +6,7 @@ import {
 } from "@earendil-works/pi-coding-agent"
 import { describe, expect, it } from "vitest"
 
-import { PiHostSession } from "../src/pi/session-runtime.js"
+import { PiHostSession } from "../src/domains/session/index.js"
 
 function hostWithSession() {
   let emit: (event: AgentSessionEvent) => void = () => undefined

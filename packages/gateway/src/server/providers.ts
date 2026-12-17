@@ -6,8 +6,8 @@ import type {
   ModelParamsPatch,
   ThinkingLevel,
 } from "@piggy/protocol"
-import { PiSettingsError } from "../pi/pi-settings.js"
-import { ProviderServiceError, type ProviderService } from "../pi/provider-service.js"
+import { PiSettingsError } from "../domains/extensions/index.js"
+import { ProviderServiceError, type ProviderService } from "../domains/providers/index.js"
 import {
   HttpError,
   HttpRouter,

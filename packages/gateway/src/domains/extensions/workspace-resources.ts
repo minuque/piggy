@@ -1,7 +1,7 @@
 import type { DefaultResourceLoader, EventBus } from "@earendil-works/pi-coding-agent"
 
-import { canonicalizePath } from "../infra/directory.js"
-import type { ExtensionAllowlist } from "../store/extension-allowlist.js"
+import { canonicalizePath } from "../../infra/directory.js"
+import type { ExtensionAllowlist } from "../../store/extension-allowlist.js"
 import { createResourceLoader } from "./resource-loader.js"
 
 export type ResourceSlot = { loader: DefaultResourceLoader; taken: boolean }

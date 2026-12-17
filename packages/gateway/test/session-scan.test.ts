@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { indexSessionText } from "../src/pi/session-scan.js"
+import { indexSessionText } from "../src/domains/session/index.js"
 
 const header = { type: "session", id: "s1", cwd: "/w", timestamp: "2026-01-01T00:00:00.000Z" }
 const user = (id: string, parentId: string | null) => ({

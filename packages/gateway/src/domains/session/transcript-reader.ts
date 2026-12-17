@@ -1,5 +1,5 @@
 import type { SessionTranscriptPage, TranscriptItem } from "@piggy/protocol"
-import { SessionNotFoundError } from "./runtime-types.js"
+import { SessionNotFoundError } from "../../core/runtime-types.js"
 import { DiskTranscripts } from "./disk-transcripts.js"
 import {
   lightTranscript,

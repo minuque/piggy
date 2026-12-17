@@ -1,8 +1,8 @@
 import type { AgentSession } from "@earendil-works/pi-coding-agent"
 import { describe, expect, it } from "vitest"
 
-import type { AttachmentSink, StagedAttachment } from "../src/pi/attachments.js"
-import { PiHostSession } from "../src/pi/session-runtime.js"
+import type { AttachmentSink, StagedAttachment } from "../src/domains/session/index.js"
+import { PiHostSession } from "../src/domains/session/index.js"
 
 const stagedFile: StagedAttachment = {
   kind: "file",

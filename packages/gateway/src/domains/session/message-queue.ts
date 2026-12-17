@@ -7,7 +7,7 @@ import {
   type PromptImage,
   type StagedAttachment,
 } from "./attachments.js"
-import { GatewayError, SessionBusyError } from "./runtime-types.js"
+import { GatewayError, SessionBusyError } from "../../core/runtime-types.js"
 
 type Kind = QueuedMessage["kind"]
 

@@ -4,7 +4,7 @@ import path from "node:path"
 import { LocalEnvironment } from "@piggy/environment"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 
-import { readGit } from "../src/pi/workspace-git.js"
+import { readGit } from "../src/domains/workspace/index.js"
 
 const env = new LocalEnvironment()
 let base: string

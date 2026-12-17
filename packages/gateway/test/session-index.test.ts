@@ -7,8 +7,8 @@ import {
   conversationMessageCount,
   modelFromBranch,
   SessionCardCache,
-} from "../src/pi/session-card.js"
-import { SessionIndex } from "../src/pi/session-index.js"
+} from "../src/domains/session/index.js"
+import { SessionIndex } from "../src/domains/session/index.js"
 
 let root: string | undefined
 

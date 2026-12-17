@@ -12,8 +12,8 @@ import {
   type UserPreferences,
 } from "@piggy/protocol"
 import { WebSocket, WebSocketServer, type RawData } from "ws"
-import { GatewayError, type SessionService } from "../pi/runtime-types.js"
-import type { WorkspaceGitChanges, WorkspaceGitStore } from "../pi/workspace-git-store.js"
+import { GatewayError, type SessionService } from "../core/runtime-types.js"
+import type { WorkspaceGitChanges, WorkspaceGitStore } from "../domains/workspace/index.js"
 import { HostBroker } from "./host-broker.js"
 import { LiveSessions, type ClientConnection } from "./live-sessions.js"
 

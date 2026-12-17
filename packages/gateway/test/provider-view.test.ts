@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest"
 
-import { projectProvider, isModelEnabled, toggleEnabledModel } from "../src/pi/provider-view.js"
+import {
+  projectProvider,
+  isModelEnabled,
+  toggleEnabledModel,
+} from "../src/domains/providers/index.js"
 
 type Auth = Record<string, unknown>
 

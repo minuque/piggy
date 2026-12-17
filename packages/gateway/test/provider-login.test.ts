@@ -7,7 +7,7 @@ import {
   ProviderService,
   ProviderServiceError,
   type LoginEventView,
-} from "../src/pi/provider-service.js"
+} from "../src/domains/providers/index.js"
 
 type Prompt = { type: string; message?: string }
 

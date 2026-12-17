@@ -1,7 +1,7 @@
 import { posix, win32 } from "node:path"
 import { localEnvironment, type Environment, type FileStat } from "@piggy/environment"
 import type { DirectoryListResponse, FileTextResponse } from "@piggy/protocol"
-import type { PiHostService } from "../pi/service.js"
+import type { PiHostService } from "../app/service.js"
 import { HttpError, type HttpDeps, type HttpRouteTable } from "./router.js"
 import { searchContents } from "./content-search.js"
 import { readIgnoredNames } from "../infra/git-ignore.js"

@@ -12,7 +12,7 @@ import {
   sanitizeMimeType,
   type StagedAttachment,
   type StagedFile,
-} from "../src/pi/attachments.js"
+} from "../src/domains/session/index.js"
 
 const PNG = { name: "截图.png", mimeType: "image/png" }
 const PDF = { name: "报告 v2.pdf", mimeType: "application/pdf" }

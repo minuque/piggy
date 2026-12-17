@@ -8,8 +8,8 @@ import { McpOAuthAuthorizationRequiredError } from "@earendil-works/pi-mcp/oauth
 import { createInMemoryTransportPair } from "@earendil-works/pi-mcp/testing"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 
-import { killTree, McpCli, type PiRunner } from "../src/pi/mcp-cli.js"
-import { probeMcpScope, type McpTransportFactory } from "../src/pi/mcp-probe.js"
+import { killTree, McpCli, type PiRunner } from "../src/domains/extensions/index.js"
+import { probeMcpScope, type McpTransportFactory } from "../src/domains/extensions/index.js"
 
 let temp: string
 

@@ -18,7 +18,7 @@ import {
   toToolItem,
   toUserItem,
 } from "./item-convert.js"
-import { isThinkingLevel } from "./provider-view.js"
+import { isThinkingLevel } from "../providers/index.js"
 import { withAskAnswers } from "./ask-answers.js"
 
 type AgentMessage = Extract<SessionEntry, { type: "message" }>["message"]

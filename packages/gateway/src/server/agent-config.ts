@@ -1,26 +1,34 @@
 import type { IncomingMessage, ServerResponse } from "node:http"
 import type { AgentConfigScope, LoginEvent, McpExposure } from "@piggy/protocol"
-import { mcpConfigFile, readMcpScope, validateServer } from "../pi/mcp-config.js"
-import { patchMcpServer, putMcpServer, removeMcpServer } from "../pi/mcp-config-write.js"
-import { patchScopedPiSettings, PiSettingsError, readScopedPiSettings } from "../pi/pi-settings.js"
+import type { PiHostService } from "../app/service.js"
 import {
-  isProjectInstructionId,
-  readProjectInstructions,
-  writeProjectInstruction,
-} from "../pi/project-instructions.js"
-import type { PiHostService } from "../pi/service.js"
-import { patchExtensionConfig, readExtensionManifest } from "../pi/extension-config.js"
-import { readExtensionDetail, readExtensionFile } from "../pi/extension-detail.js"
-import { extensionSources, listExtensions, onByDefault } from "../pi/user-extensions.js"
-import { extensionKey } from "../store/extension-allowlist.js"
-import {
+  extensionSources,
   isKnownSkillPath,
+  isProjectInstructionId,
+  listExtensions,
   listSkills,
+  mcpConfigFile,
+  onByDefault,
+  patchExtensionConfig,
+  patchMcpServer,
+  patchScopedPiSettings,
+  PiSettingsError,
+  putMcpServer,
+  readExtensionDetail,
+  readExtensionFile,
+  readExtensionManifest,
+  readMcpScope,
+  readProjectInstructions,
+  readScopedPiSettings,
   readSkillAsset,
   readSkillFile,
+  removeMcpServer,
   setSkillEnabled,
   updateSkillSettings,
-} from "../pi/skills-config.js"
+  validateServer,
+  writeProjectInstruction,
+} from "../domains/extensions/index.js"
+import { extensionKey } from "../store/extension-allowlist.js"
 import { createPromptRoutes } from "./prompt-routes.js"
 import { reloadProviderHttp } from "./provider-http.js"
 import {

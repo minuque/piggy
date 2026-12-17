@@ -4,9 +4,9 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 
-import { createResourceLoader } from "../src/pi/resource-loader.js"
-import { readExtensionDetail, readExtensionFile } from "../src/pi/extension-detail.js"
-import { extensionSources, listExtensions } from "../src/pi/user-extensions.js"
+import { createResourceLoader } from "../src/domains/extensions/index.js"
+import { readExtensionDetail, readExtensionFile } from "../src/domains/extensions/index.js"
+import { extensionSources, listExtensions } from "../src/domains/extensions/index.js"
 import { ExtensionAllowlist } from "../src/store/extension-allowlist.js"
 
 let root: string

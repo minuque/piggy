@@ -4,7 +4,7 @@ import { join } from "node:path"
 
 import { afterEach, describe, expect, it } from "vitest"
 
-import { shellToolsOption } from "../src/pi/shell-tools.js"
+import { shellToolsOption } from "../src/domains/extensions/index.js"
 
 const dirs: string[] = []
 

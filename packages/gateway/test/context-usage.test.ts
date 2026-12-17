@@ -1,7 +1,7 @@
 import { formatSkillsForPrompt, SessionManager, type Skill } from "@earendil-works/pi-coding-agent"
 import { describe, expect, it } from "vitest"
 import type { ContextBucket, ContextUsageEstimate } from "@piggy/protocol"
-import { estimateContextUsage } from "../src/pi/context-usage.js"
+import { estimateContextUsage } from "../src/domains/session/index.js"
 
 function previewText(usage: ContextUsageEstimate, bucket: ContextBucket) {
   return (usage.preview?.items ?? [])
@@ -300,7 +300,7 @@ describe("estimateContextUsage", () => {
     const entries = [
       call("a", "mcp__docs__search", { query: "TooltipBase" }),
       result("a", "mcp__docs__search", "r".repeat(400)),
-      call("b", "read", { path: "packages/gateway/src/pi/context-usage.ts" }),
+      call("b", "read", { path: "packages/gateway/src/domains/session/context-usage.ts" }),
       result("b", "read", "x".repeat(200)),
     ]
     const usage = estimateContextUsage(
@@ -323,7 +323,7 @@ describe("estimateContextUsage", () => {
     ])
     const results = usage.preview?.items.filter((item) => item.kind === "toolResult") ?? []
     expect(results[0]?.subtitle).toBe("TooltipBase")
-    expect(results[1]?.subtitle).toBe("packages/gateway/src/pi/context-usage.ts")
+    expect(results[1]?.subtitle).toBe("packages/gateway/src/domains/session/context-usage.ts")
   })
 
   it("为系统提示词、记忆、技能和工具标出真实来源并统计 counts", () => {

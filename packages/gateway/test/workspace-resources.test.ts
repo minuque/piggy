@@ -4,7 +4,7 @@ import { join } from "node:path"
 import { createEventBus } from "@earendil-works/pi-coding-agent"
 import { afterEach, describe, expect, it } from "vitest"
 
-import { WorkspaceResources } from "../src/pi/workspace-resources.js"
+import { WorkspaceResources } from "../src/domains/extensions/index.js"
 
 let temp: string | undefined
 let resources: WorkspaceResources | undefined

@@ -3,7 +3,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { SessionManager } from "@earendil-works/pi-coding-agent"
 import { afterEach, describe, expect, it } from "vitest"
-import { readTurnTimings } from "../src/pi/turn-timing.js"
+import { readTurnTimings } from "../src/domains/session/index.js"
 
 const directories: string[] = []
 

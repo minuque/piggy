@@ -23,9 +23,9 @@ import {
   type PromptInput,
   type SessionRuntime,
   type SessionRuntimeEvent,
-} from "./runtime-types.js"
+} from "../../core/runtime-types.js"
 import { attributeStack, ExtensionUiBridge, type ExtensionUiDiagnostic } from "./extension-ui.js"
-import { canonicalizePath } from "../infra/directory.js"
+import { canonicalizePath } from "../../infra/directory.js"
 import { ExternalAppendCheck } from "./external-append.js"
 import { composePrompt, type AttachmentSink, type PromptImage } from "./attachments.js"
 import { MessageQueue } from "./message-queue.js"

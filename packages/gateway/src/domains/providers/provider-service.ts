@@ -14,7 +14,7 @@ import type {
 
 import { toModelMetadata } from "./model-metadata.js"
 import { ModelsConfigError, ProviderConfigStore } from "./models-config.js"
-import { patchModelCompactionOverride, PI_SETTINGS_DEFAULTS } from "./pi-settings.js"
+import { patchModelCompactionOverride, PI_SETTINGS_DEFAULTS } from "../extensions/index.js"
 import {
   applyRequestConfig,
   applyToCustomModel,

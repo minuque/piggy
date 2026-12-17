@@ -1,7 +1,7 @@
 import type { SessionEntry } from "@earendil-works/pi-coding-agent"
 import { describe, expect, it } from "vitest"
 
-import { isTurnUnfinished } from "../src/pi/turn-state.js"
+import { isTurnUnfinished } from "../src/domains/session/index.js"
 
 const message = (body: Record<string, unknown>) =>
   ({ type: "message", id: "x", parentId: null, timestamp: "", message: body }) as SessionEntry
