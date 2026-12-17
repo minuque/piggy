@@ -232,7 +232,7 @@ func viewArchivedShelfRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 		m.Separator()
 		theme.DangerItem(m, locales.SidebarDeleteSession(), "trash", func() {
 			st.RequestDeleteSession(s.ID)
-		})
+		}).Disabled(sessionDeleteDisabled(hub, s.ID))
 	})
 
 	row.Children(func() {

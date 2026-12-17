@@ -50,6 +50,37 @@ func TestDangerMenuItemHighlightRed(t *testing.T) {
 	}
 }
 
+func TestDeleteDisabledForActiveOrRunningSession(t *testing.T) {
+	wb := NewWorkbench(WorkbenchOptions{})
+	wb.hub.Connected = true
+	wb.hub.ApplyServerSnapshot(gateway.ServerSnapshot{
+		ServerID:        "srv-1",
+		ProtocolVersion: gateway.ProtocolVersion,
+		Sessions: []gateway.SessionMetadata{
+			{ID: "s1", SessionName: "当前会话", Cwd: `G:\AICode\piggy`},
+			{ID: "s2", SessionName: "运行会话", Cwd: `G:\AICode\piggy`},
+		},
+	})
+	wb.hub.ActiveSessionID = "s1"
+	wb.hub.Bucket("s2").LiveRunning = true
+	tt := ui.NewTester(wb.View, 1100, 720)
+
+	for _, title := range []string{"当前会话", "运行会话"} {
+		if err := tt.RightClick(title); err != nil {
+			t.Fatalf("right click %s: %v", title, err)
+		}
+		tt.Frame()
+		if _, ok := tt.Find("删除会话"); !ok {
+			t.Fatalf("delete session menu item not found for %s", title)
+		}
+		_ = tt.Click("删除会话")
+		tt.Frame()
+		if wb.sidebar.DeleteConfirmOpen.Peek() {
+			t.Fatalf("delete confirm must stay closed for %s", title)
+		}
+	}
+}
+
 func TestMenuItemIconMutedUntilHighlighted(t *testing.T) {
 	wb := NewWorkbench(WorkbenchOptions{})
 	wb.hub.Connected = true

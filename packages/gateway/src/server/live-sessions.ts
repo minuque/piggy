@@ -9,6 +9,7 @@ import type {
 } from "@piggy/protocol"
 import {
   GatewayError,
+  SessionBusyError,
   type SessionRuntime,
   type SessionRuntimeEvent,
   type SessionService,
@@ -195,6 +196,36 @@ export class LiveSessions {
 
     for (const snapshot of liveById.values()) metadata.push(toMetadata(snapshot))
     return metadata
+  }
+
+  async evict(sessionId: string) {
+    const pending = this.opening.get(sessionId)
+    if (pending) await pending.catch(() => undefined)
+
+    const live = this.live.get(sessionId)
+    if (!live) return
+
+    if (live.disposing) {
+      await live.disposing
+      return
+    }
+
+    const snapshot = await live.runtime.snapshot()
+    const busy =
+      live.connections.size > 0 ||
+      live.operationCount > 0 ||
+      (!live.terminal &&
+        (snapshot.phase !== "idle" || live.runtime.hasRunningTasks() || snapshot.queue.length > 0))
+
+    if (busy) throw new SessionBusyError("会话正在使用中，请先停止运行或关闭会话")
+
+    live.unsubscribe()
+    live.disposing = live.runtime.dispose().finally(() => {
+      if (this.live.get(sessionId) === live) this.live.delete(sessionId)
+    })
+    await live.disposing
+
+    if (!this.options.isClosing()) this.options.broadcastServerSnapshot()
   }
 
   async close() {

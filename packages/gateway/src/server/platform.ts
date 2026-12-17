@@ -32,6 +32,9 @@ export type PlatformRequestDeps = HttpDeps & {
   preferences: PreferencesStore
   sessionArchives: SessionArchivesStore
   keybindings: KeybindingsStore
+  sessions: {
+    evictSession(sessionId: string): Promise<void>
+  }
 }
 
 function attachmentStatus(code: AttachmentErrorCode): number {
@@ -161,6 +164,7 @@ const platformRoutes = {
     const id = typeof payload.id === "string" ? payload.id : ""
 
     if (!id) throw new HttpError(400, "INVALID_REQUEST")
+    await ctx.deps.sessions.evictSession(id)
     await ctx.deps.hostService.deleteSession(id)
     await ctx.deps.sessionArchives.remove(id)
     return { ok: true }
@@ -274,7 +278,7 @@ const platformError: MapError = (error, route) => {
     return new HttpError(409, "SESSION_ARCHIVES_CORRUPTED")
 
   if (error instanceof GatewayError) {
-    if (error.code === "busy") return new HttpError(409, "BUSY")
+    if (error.code === "busy") return new HttpError(409, "BUSY", error.message)
 
     if (error.code === "invalid_request") return new HttpError(400, "INVALID_REQUEST")
   }

@@ -2,12 +2,28 @@ package session
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
 	"strings"
 	"time"
 
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 )
+
+func sessionDeleteError(err error) string {
+	var httpErr *gateway.HTTPError
+	if !errors.As(err, &httpErr) {
+		return err.Error()
+	}
+	var body struct {
+		Message string `json:"message"`
+	}
+	if json.Unmarshal([]byte(httpErr.Body), &body) == nil && body.Message != "" {
+		return body.Message
+	}
+	return err.Error()
+}
 
 func isNotAttachedError(err error) bool {
 	return err != nil && strings.Contains(err.Error(), "not attached to session")
@@ -352,7 +368,7 @@ func (h *Hub) DeleteSession(id string, onDeleted func(id string)) {
 		defer cancel()
 		if err := h.Client.DeleteSession(ctx, id); err != nil {
 			h.RunUI(func() {
-				h.Notify("error", locales.ErrDeleteSession(err.Error()))
+				h.Notify("error", locales.ErrDeleteSession(sessionDeleteError(err)))
 			})
 			return
 		}
@@ -416,10 +432,16 @@ func (h *Hub) DeleteProjectSessions(cwd string, onDone func(deletedIDs []string,
 			draftIDs = append(draftIDs, id)
 		}
 	}
+	skipped := 0
 	for _, s := range h.Sessions {
-		if CanonicalProjectKey(s.Cwd) == key {
-			persistedIDs = append(persistedIDs, s.ID)
+		if CanonicalProjectKey(s.Cwd) != key {
+			continue
 		}
+		if !h.CanDeleteSession(s.ID) {
+			skipped++
+			continue
+		}
+		persistedIDs = append(persistedIDs, s.ID)
 	}
 
 	activeCleared := false
@@ -441,7 +463,7 @@ func (h *Hub) DeleteProjectSessions(cwd string, onDone func(deletedIDs []string,
 			h.emitStateChanged()
 		}
 		if onDone != nil {
-			onDone(draftIDs, 0)
+			onDone(draftIDs, skipped)
 		}
 		h.emitSessionsChanged()
 		return
@@ -492,7 +514,7 @@ func (h *Hub) DeleteProjectSessions(cwd string, onDone func(deletedIDs []string,
 			h.SyncCloseGuard()
 			allDeleted := append(draftIDs, deleted...)
 			if onDone != nil {
-				onDone(allDeleted, failed)
+				onDone(allDeleted, failed+skipped)
 			}
 			h.emitSessionsChanged()
 		})

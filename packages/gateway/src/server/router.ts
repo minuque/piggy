@@ -14,9 +14,16 @@ export class HttpError extends Error {
   constructor(
     readonly status: number,
     readonly code: string,
+    readonly detail?: string,
   ) {
     super(code)
   }
+}
+
+function errorBody(error: HttpError) {
+  return error.detail === undefined
+    ? { code: error.code }
+    : { code: error.code, message: error.detail }
 }
 
 export type HttpContext<D extends HttpDeps, K extends PlatformHttpRouteKey> = {
@@ -139,7 +146,7 @@ export class HttpRouter<D extends HttpDeps> {
         params = match(entry.path, url.pathname)
       } catch (error) {
         const mapped = this.mapError(error, entry.route)
-        deps.send(res, mapped.status, { code: mapped.code })
+        deps.send(res, mapped.status, errorBody(mapped))
         return true
       }
 
@@ -177,7 +184,7 @@ export class HttpRouter<D extends HttpDeps> {
       const mapped = this.mapError(error, entry.route)
 
       if (res.headersSent) res.destroy()
-      else deps.send(res, mapped.status, { code: mapped.code })
+      else deps.send(res, mapped.status, errorBody(mapped))
     }
   }
 }

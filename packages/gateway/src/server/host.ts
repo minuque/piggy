@@ -145,6 +145,7 @@ export class Gateway {
         preferences: this.preferences,
         sessionArchives: this.sessionArchives,
         keybindings: this.keybindings,
+        sessions: this.protocol,
       })
 
       if (handled) return

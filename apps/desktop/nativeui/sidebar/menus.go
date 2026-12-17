@@ -7,6 +7,10 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
+func sessionDeleteDisabled(hub *session.Hub, id string) bool {
+	return hub == nil || !hub.CanDeleteSession(id)
+}
+
 func attachSessionContextMenu(el ui.Element, st *State, hub *session.Hub, act Actions, item RowItem) {
 	s := item.Session
 	el.ContextMenu(func(m *ui.Menu) {
@@ -46,6 +50,6 @@ func attachSessionContextMenu(el ui.Element, st *State, hub *session.Hub, act Ac
 		m.Separator()
 		theme.DangerItem(m, locales.SidebarDeleteSession(), "trash", func() {
 			st.RequestDeleteSession(s.ID)
-		})
+		}).Disabled(sessionDeleteDisabled(hub, s.ID))
 	})
 }

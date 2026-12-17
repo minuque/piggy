@@ -422,6 +422,14 @@ func (h *Hub) CurrentPhase() string {
 	return h.SessionPhase(h.ActiveSessionID)
 }
 
+func (h *Hub) CanDeleteSession(id string) bool {
+	if id == h.ActiveSessionID || h.IsSessionRunning(id) {
+		return false
+	}
+	b := h.PeekBucket(id)
+	return b == nil || !b.ShouldStayAttached()
+}
+
 func (h *Hub) IsSessionRunning(id string) bool {
 	b := h.PeekBucket(id)
 	if b != nil && b.LiveRunning {

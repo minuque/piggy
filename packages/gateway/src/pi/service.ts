@@ -452,7 +452,7 @@ export class PiHostService implements SessionService {
   }
 
   async deleteSession(sessionId: string): Promise<void> {
-    if (this.activeSessions.has(sessionId)) throw new SessionBusyError("Session is still open")
+    if (this.activeSessions.has(sessionId)) throw new SessionBusyError("会话仍在打开中，无法删除")
     const path = await this.findSessionPath(sessionId)
 
     if (!path) throw new SessionNotFoundError(`Session ${sessionId} not found`)

@@ -111,6 +111,10 @@ export class ProtocolServer {
     await this.sessions.close()
   }
 
+  evictSession(sessionId: string) {
+    return this.sessions.evict(sessionId)
+  }
+
   broadcastPreferences(preferences: UserPreferences) {
     if (this.closing) return
     const ready = [...this.connections].filter((connection) => connection.ready)

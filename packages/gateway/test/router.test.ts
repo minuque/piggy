@@ -15,6 +15,7 @@ const table = {
     const payload = await ctx.json()
 
     if (payload.name === "boom") throw new HttpError(409, "BUSY")
+    if (payload.name === "busy") throw new HttpError(409, "BUSY", "会话正在使用中")
     return { ok: true }
   },
 } satisfies HttpRouteTable<HttpDeps>
@@ -133,6 +134,14 @@ describe("HttpRouter", () => {
     await router.handle(request("POST"), response(), url("/api/v1/platform/rename-session"), deps)
 
     expect(sent).toEqual([{ status: 409, body: { code: "BUSY" } }])
+  })
+
+  it("HttpError 可附带可读消息", async () => {
+    const { deps, sent } = setup(async () => ({ name: "busy" }))
+
+    await router.handle(request("POST"), response(), url("/api/v1/platform/rename-session"), deps)
+
+    expect(sent).toEqual([{ status: 409, body: { code: "BUSY", message: "会话正在使用中" } }])
   })
 
   it("其他异常交给 mapError，默认记日志并回 500", async () => {
