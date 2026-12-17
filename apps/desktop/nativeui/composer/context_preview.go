@@ -15,8 +15,8 @@ import (
 )
 
 const (
-	ctxPreviewListMin = float32(220)
-	ctxPreviewListMax = float32(640)
+	ctxPreviewListMin = float32(200)
+	ctxPreviewListMax = float32(520)
 )
 
 func viewContextPreview(ts *theme.ThemeState, st *State, hub *session.Hub) {
@@ -77,13 +77,13 @@ func viewContextPreview(ts *theme.ThemeState, st *State, hub *session.Hub) {
 
 		size := func(px float32) func() float32 { return func() float32 { return ts.FontPx(px) } }
 		panel.Style(
-			s.Width(1200),
-			s.Height(800),
+			s.Width(1080),
+			s.Height(780),
 			s.MaxWidth(s.Percent(94)),
 			s.MaxHeight(s.Percent(90)),
 			s.Padding(0),
 			s.Gap(0),
-			s.Radius(14),
+			s.Radius(16),
 			s.Background(theme.SidebarBg),
 			s.BorderWidth(1),
 			s.BorderColor(s.Palette.Border),
@@ -186,14 +186,14 @@ func viewPreviewSplit(st *State, listOpen *ui.Signal[bool], rail, main func()) {
 
 func viewPreviewTopBar(ts *theme.ThemeState, st *State, filter *ui.Signal[string], order *ui.Signal[int], onRefresh func()) {
 	size := func(px float32) func() float32 { return func() float32 { return ts.FontPx(px) } }
-	ui.Row().Style(s.Width(s.Fill), s.Padding(10, 14), s.Gap(10), s.Align(s.Center)).Children(func() {
+	ui.Row().Style(s.Width(s.Fill), s.Padding(theme.ScrollTrack), s.Gap(10), s.Align(s.Center)).Children(func() {
 		ui.Row().Style(
 			s.Grow(1),
 			s.MinWidth(160),
 			s.MaxWidth(420),
 			s.Padding(4, 10),
 			s.Gap(6),
-			s.Radius(8),
+			s.Radius(6),
 			s.Background(theme.SurfaceCard),
 			s.BorderWidth(1),
 			s.BorderColor(s.Palette.Border),
@@ -246,7 +246,7 @@ func viewPreviewNavBar(ts *theme.ThemeState, st *State, preview *ui.Signal[*gate
 		}
 	})
 	size := func() float32 { return ts.FontPx(12.5) }
-	ui.Row().Style(s.Width(s.Fill), s.Padding(6, 12), s.Gap(8), s.Align(s.Center), s.Background(theme.SurfaceCard)).Children(func() {
+	ui.Row().Style(s.Width(s.Fill), s.Padding(6, theme.ScrollTrack), s.Gap(8), s.Align(s.Center), s.Background(theme.SurfaceCard)).Children(func() {
 		toggleLabel := func() string {
 			if listOpen.Get() {
 				return locales.SidebarCollapse()
@@ -513,12 +513,12 @@ func viewPreviewList(ts *theme.ThemeState, st *State, rows func() []previewRow, 
 		RowStyle(s.Of(
 			s.Direction(s.Vertical),
 			s.Justify(s.Center),
-			s.Padding(0, 12),
-			s.Radius(8),
+			s.Padding(0, 10),
+			s.Radius(6),
 			s.Hover(s.Background(theme.HoverBg)),
 		)).
 		Key("context-preview-list").
-		Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0), s.Padding(8, theme.ScrollTrack+6, 8, 8), s.Gap(ctxPreviewRowGap))
+		Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0), s.Padding(theme.ScrollTrack), s.Gap(ctxPreviewRowGap))
 }
 
 func viewPreviewChip(ts *theme.ThemeState, chip previewChip) {

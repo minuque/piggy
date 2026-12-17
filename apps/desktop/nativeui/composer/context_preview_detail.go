@@ -349,7 +349,7 @@ func viewPreviewDetail(ts *theme.ThemeState, u *gateway.ContextUsageEstimate, it
 		})
 		ui.Divider()
 		ui.ScrollView().Style(s.Grow(1), s.MinWidth(0), s.MinHeight(0)).Children(func() {
-			ui.Column().Style(s.Width(s.Fill), s.Padding(20, theme.ScrollTrack+22, 28, 28), s.Gap(12)).Children(func() {
+			ui.Column().Style(s.Width(s.Fill), s.Padding(20, 24, 28, 24), s.Gap(12)).Children(func() {
 				ui.DynamicOn(mode.Get, func(m int) {
 					switch {
 					case m == detailModeDiff && isChanged:

@@ -14,7 +14,7 @@ import (
 const (
 	ctxPreviewRowH   = float32(52)
 	ctxPreviewRowGap = 4
-	ctxPreviewListW  = 340
+	ctxPreviewListW  = 272
 	previewTabAll    = "all"
 )
 

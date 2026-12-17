@@ -7,26 +7,30 @@ import { buildSessionProjection } from "@earendil-works/pi-coding-agent"
 import type {
   ContextBucket,
   ContextChangeReason,
-  ContextCompactionView,
   ContextItemKind,
   ContextItemSourceKind,
   ContextPreviewItem,
-  ContextResponseView,
   ContextUsageCounts,
   ContextUsageEstimate,
   ContextUsagePreview,
   ContextUsageTokens,
 } from "@piggy/protocol"
 import {
+  calibrateSegments,
   classifyMemoryMeta,
   classifySectionSource,
   classifySkillMeta,
   classifySourceInfo,
   contentText,
+  distributeBucketTokens,
   estimateContent,
   estimateText,
   firstLineSummary,
+  lastCompactionOf,
+  lastResponseOf,
+  mcpServerFromToolName,
   summarizeToolArgs,
+  type ContextSegments as Segments,
   type ResolvedSource,
   type SourceMeta,
 } from "./context-meta.js"
@@ -87,7 +91,6 @@ type Projection = {
 
 type Transcript = Parameters<typeof getCurrentTools>[0]
 type ToolDeclaration = { name: string; description: string; parameters: unknown }
-type Segments = Omit<ContextUsageEstimate["segments"], "idle">
 
 type Item = {
   key?: string
@@ -259,13 +262,14 @@ function toolItems(source: ContextUsageSource, declared: ToolDeclaration[]): Ite
     }
     const mcp = isMcpToolName(tool.name)
     const registered = registry.get(tool.name)
+    const mcpServer = registered?.namespace?.name ?? mcpServerFromToolName(tool.name)
     const resolved: ResolvedSource = mcp
       ? {
-          sourceDetail: registered?.namespace?.name
-            ? `MCP: ${registered.namespace.name}`
-            : undefined,
+          sourceDetail: mcpServer ? `MCP: ${mcpServer}` : undefined,
         }
-      : classifySourceInfo(registered?.sourceInfo, cwd)
+      : registered
+        ? classifySourceInfo(registered.sourceInfo, cwd)
+        : { source: "extension" }
     const subtitle = firstLineSummary(tool.description, 72)
     return {
       bucket: mcp ? "mcpTools" : "tools",
@@ -738,7 +742,7 @@ function clip(text: string): { content: string; omitted?: number } {
     : { content: text }
 }
 
-function itemView(item: Allocated, text: string, scale: number): ContextPreviewItem {
+function itemView(item: Allocated, text: string, tokens: number): ContextPreviewItem {
   return {
     bucket: item.bucket,
     kind: item.kind,
@@ -746,7 +750,7 @@ function itemView(item: Allocated, text: string, scale: number): ContextPreviewI
     ...(item.subtitle ? { subtitle: item.subtitle } : {}),
     ...(item.source ? { source: item.source } : {}),
     ...(item.sourceDetail ? { sourceDetail: item.sourceDetail } : {}),
-    tokens: Math.round(item.tokens * scale),
+    tokens,
     ...(item.exact ? { exact: true as const } : {}),
     request: item.request,
     ...clip(text),
@@ -810,98 +814,27 @@ function diffSnapshots(now: Snapshot, before: Snapshot): Diff {
 
 function previewOf(
   now: Snapshot,
+  nowSegments: Segments,
   before: Snapshot | undefined,
+  beforeSegments: Segments | undefined,
   diff: Diff | undefined,
 ): ContextUsagePreview {
-  const scale = scaleOf(now)
+  const nowTokens = distributeBucketTokens(now.items, nowSegments)
   const items = now.items.map((item) => {
-    const view = itemView(item, item.content(), scale)
+    const view = itemView(item, item.content(), nowTokens.get(item) ?? 0)
     const change = diff?.changes.get(item.key!)
     return change ? { ...view, ...change } : view
   })
 
-  if (!before || !diff) return { requests: now.requests, items }
-  const beforeScale = scaleOf(before)
+  if (!before || !beforeSegments || !diff) return { requests: now.requests, items }
+  const beforeTokens = distributeBucketTokens(before.items, beforeSegments)
   return {
     requests: now.requests,
     items,
-    removed: diff.removed.map((item) => itemView(item, item.content(), beforeScale)),
+    removed: diff.removed.map((item) =>
+      itemView(item, item.content(), beforeTokens.get(item) ?? 0),
+    ),
   }
-}
-
-function calibrate(raw: Segments, used: number): Segments {
-  const keys = Object.keys(raw) as Array<keyof Segments>
-  const known = keys.reduce((sum, key) => sum + raw[key], 0)
-
-  if (known === 0) return { ...raw, conversation: used }
-  const scaled = keys.map((key) => ({ key, exact: (raw[key] / known) * used }))
-  const out = Object.fromEntries(
-    scaled.map(({ key, exact }) => [key, Math.floor(exact)]),
-  ) as Segments
-  let rest = used - keys.reduce((sum, key) => sum + out[key], 0)
-
-  for (const { key } of [...scaled].sort(
-    (a, b) => b.exact - Math.floor(b.exact) - (a.exact - Math.floor(a.exact)),
-  )) {
-    if (rest <= 0) break
-    out[key] += 1
-    rest -= 1
-  }
-
-  return out
-}
-
-function lastCompaction(entries: unknown[]): ContextCompactionView | undefined {
-  for (let i = entries.length - 1; i >= 0; i--) {
-    const entry = entries[i] as { type?: string; tokensBefore?: number }
-
-    if (entry.type === "message" || entry.type === "custom_message") return undefined
-    if (entry.type !== "compaction") continue
-    return { tokensBefore: Math.max(0, Math.round(entry.tokensBefore ?? 0)) }
-  }
-
-  return undefined
-}
-
-type ResponseEntry = {
-  type?: string
-  message?: {
-    role?: string
-    timestamp?: number
-    durationMs?: number
-    usage?: { input?: number; output?: number; cacheRead?: number; cacheWrite?: number }
-  }
-}
-
-function lastResponse(
-  entries: unknown[],
-  firstTokenMs?: (timestamp: number) => number | undefined,
-): ContextResponseView | undefined {
-  const count = (value: number | undefined) =>
-    Number.isFinite(value) ? Math.max(0, Math.round(value as number)) : 0
-
-  for (let i = entries.length - 1; i >= 0; i--) {
-    const { type, message } = entries[i] as ResponseEntry
-
-    if (type !== "message" || message?.role !== "assistant" || !message.usage) continue
-    const { usage, timestamp, durationMs } = message
-    const view: ContextResponseView = {
-      input: count(usage.input),
-      output: count(usage.output),
-      cacheRead: count(usage.cacheRead),
-      cacheWrite: count(usage.cacheWrite),
-    }
-
-    if (view.input + view.output + view.cacheRead + view.cacheWrite === 0) continue
-    const ttft = typeof timestamp === "number" ? firstTokenMs?.(timestamp) : undefined
-
-    if (Number.isFinite(durationMs)) view.durationMs = count(durationMs)
-
-    if (ttft !== undefined) view.ttftMs = count(ttft)
-    return view
-  }
-
-  return undefined
 }
 
 function sessionTokens(source: ContextUsageSource): ContextUsageTokens | undefined {
@@ -967,9 +900,11 @@ export function estimateContextUsage(
       : undefined
   const diff = before && diffSnapshots(now, before)
   const used = now.used
+  const nowSegments = calibrateSegments(now.raw, used)
+  const beforeSegments = before ? calibrateSegments(before.raw, before.used) : undefined
   const compaction = source.settingsManager.getCompactionSettings(source.model)
-  const compacted = lastCompaction(branch)
-  const response = lastResponse(branch, firstTokenMs)
+  const compacted = lastCompactionOf(branch)
+  const response = lastResponseOf(branch, firstTokenMs)
   const tokens = sessionTokens(source)
   return {
     used,
@@ -981,10 +916,10 @@ export function estimateContextUsage(
     mcpToolCount: now.mcpCount,
     counts: now.counts,
     ...(tokens ? { tokens } : {}),
-    segments: { ...calibrate(now.raw, used), idle: Math.max(0, window - used) },
+    segments: { ...nowSegments, idle: Math.max(0, window - used) },
     ...(base && before && diff
       ? { previous: { used: before.used, delta: diff.delta, reasons: base.reasons } }
       : {}),
-    ...(preview ? { preview: previewOf(now, before, diff) } : {}),
+    ...(preview ? { preview: previewOf(now, nowSegments, before, beforeSegments, diff) } : {}),
   }
 }

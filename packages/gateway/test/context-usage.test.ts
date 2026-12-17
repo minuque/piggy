@@ -451,6 +451,110 @@ describe("estimateContextUsage", () => {
     }
   })
 
+  it("历史未加载扩展工具与 MCP 名称回退来源准确，分桶预览合计与 segments 严格一致", () => {
+    const usage = estimateContextUsage(
+      source({
+        getContextUsage: () => ({ tokens: 1003, contextWindow: 100_000, percent: 1.003 }),
+        getActiveToolNames: () => [],
+        getAllTools: () => [],
+        sessionManager: {
+          buildSessionProjection: () => ({
+            messages: [
+              {
+                role: "system",
+                content: "",
+                sections: {
+                  preamble: "base system prompt",
+                  tools: "tools section body",
+                  rules: "rules section body",
+                },
+                toolsAdded: [
+                  { name: "terminal_open", description: "Open terminal", parameters: {} },
+                  {
+                    name: "mcp__magpie__publish_artifact",
+                    description: "Publish HTML",
+                    parameters: {},
+                  },
+                ],
+                timestamp: 0,
+              },
+              {
+                role: "assistant",
+                content: [
+                  {
+                    type: "toolCall",
+                    id: "c1",
+                    name: "fetch_content",
+                    arguments: {
+                      urls: ["https://example.com/a", "https://example.com/b"],
+                      mode: "readable",
+                    },
+                  },
+                  {
+                    type: "toolCall",
+                    id: "c2",
+                    name: "ask_user_question",
+                    arguments: { questions: [{ question: "Choose option?" }] },
+                  },
+                  {
+                    type: "toolCall",
+                    id: "c3",
+                    name: "grep",
+                    arguments: { path: "apps/desktop", pattern: "ScrollTrack" },
+                  },
+                ],
+              },
+              {
+                role: "toolResult",
+                toolCallId: "c1",
+                toolName: "fetch_content",
+                content: [{ type: "text", text: "ok" }],
+              },
+              {
+                role: "toolResult",
+                toolCallId: "c2",
+                toolName: "ask_user_question",
+                content: [{ type: "text", text: "A" }],
+              },
+              {
+                role: "toolResult",
+                toolCallId: "c3",
+                toolName: "grep",
+                content: [{ type: "text", text: "hit" }],
+              },
+            ],
+          }),
+          getBranch: () => [],
+        },
+      }),
+      true,
+    )
+
+    const items = usage.preview?.items ?? []
+    expect(items.find((i) => i.label === "terminal_open")?.source).toBe("extension")
+    expect(items.find((i) => i.label === "mcp__magpie__publish_artifact")?.sourceDetail).toBe(
+      "MCP: magpie",
+    )
+    expect(
+      items.find((i) => i.kind === "toolResult" && i.label === "fetch_content")?.subtitle,
+    ).toBe("https://example.com/a (+1)")
+    expect(
+      items.find((i) => i.kind === "toolResult" && i.label === "ask_user_question")?.subtitle,
+    ).toBe("Choose option?")
+    expect(items.find((i) => i.kind === "toolResult" && i.label === "grep")?.subtitle).toBe(
+      "ScrollTrack",
+    )
+
+    const sumBucket = (bucket: string) =>
+      items.filter((i) => i.bucket === bucket).reduce((s, i) => s + i.tokens, 0)
+    expect(sumBucket("systemPrompt")).toBe(usage.segments.systemPrompt)
+    expect(sumBucket("tools")).toBe(usage.segments.tools)
+    expect(sumBucket("mcpTools")).toBe(usage.segments.mcpTools)
+    expect(sumBucket("conversation")).toBe(usage.segments.conversation)
+    expect(sumBucket("toolResults")).toBe(usage.segments.toolResults)
+    expect(items.reduce((s, i) => s + i.tokens, 0)).toBe(usage.used)
+  })
+
   it("系统提示词与工具取会话里的系统消息，按替换后的当前版本计一次，不算进消息", () => {
     const memory = `<project_context>\n${"a".repeat(400)}\n</project_context>`
     const tool = (name: string, description: string) => ({ name, description, parameters: {} })
