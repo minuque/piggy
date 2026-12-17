@@ -201,7 +201,7 @@ func viewAboutChangelogRow(ts *theme.ThemeState, act Actions) {
 }
 
 func viewAboutCopyRow(ts *theme.ThemeState, act Actions) {
-	aboutLinkRow(ts, "about-copy-diagnostics", "copy", locales.AboutCopyDiagnostics(), "", locales.AboutCopyDiagnosticsHint(), false, false, func() {
+	aboutLinkRow(ts, "about-copy-diagnostics", "copy", locales.AboutCopyDiagnostics(), "", "", false, true, func() {
 		if act.CopyText == nil {
 			return
 		}

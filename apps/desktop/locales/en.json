@@ -540,7 +540,6 @@
   "aboutGatewayDisconnected": "Gateway disconnected",
   "aboutProjectSupport": "Project and support",
   "aboutCopyDiagnostics": "Copy version and diagnostics",
-  "aboutCopyDiagnosticsHint": "For bug reports",
   "aboutDiagnosticsCopied": "Diagnostics copied",
   "aboutLicense": "Licenses and credits",
   "gatewayDisconnected": "Disconnected from the local gateway: {error}",

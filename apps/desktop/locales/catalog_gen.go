@@ -4558,18 +4558,6 @@ func (msgs Messages) AboutCopyDiagnostics() string {
 	return Catalog.Format(msgs.locale, "aboutCopyDiagnostics", nil)
 }
 
-// AboutCopyDiagnosticsHint says "For bug reports"
-// in the language the app shows.
-func AboutCopyDiagnosticsHint() string {
-	return i18n.Say(func(l string) string { return In(l).AboutCopyDiagnosticsHint() })
-}
-
-// AboutCopyDiagnosticsHint says "For bug reports"
-// in the language of msgs.
-func (msgs Messages) AboutCopyDiagnosticsHint() string {
-	return Catalog.Format(msgs.locale, "aboutCopyDiagnosticsHint", nil)
-}
-
 // AboutDiagnosticsCopied says "Diagnostics copied"
 // in the language the app shows.
 func AboutDiagnosticsCopied() string {
