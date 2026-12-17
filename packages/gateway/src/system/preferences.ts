@@ -67,6 +67,7 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   notifyInput: true,
   notifyError: true,
   composerRichText: true,
+  glass: true,
   userName: "",
   userAvatar: "",
   onboarded: false,
@@ -286,6 +287,7 @@ function normalizePreferences(raw: Record<string, unknown>): UserPreferences {
     notifyInput: flag(raw.notifyInput, DEFAULT_PREFERENCES.notifyInput),
     notifyError: flag(raw.notifyError, DEFAULT_PREFERENCES.notifyError),
     composerRichText: flag(raw.composerRichText, DEFAULT_PREFERENCES.composerRichText),
+    glass: flag(raw.glass, DEFAULT_PREFERENCES.glass),
     userName: text(raw.userName, DEFAULT_PREFERENCES.userName),
     userAvatar: avatar(raw.userAvatar) ?? DEFAULT_PREFERENCES.userAvatar,
     onboarded: flag(raw.onboarded, true),
@@ -383,6 +385,7 @@ function pickPatch(input: Record<string, unknown>): UserPreferencesPatch {
 
   if (patchEntry(input, "composerRichText"))
     patch.composerRichText = requiredFlag("composerRichText", input.composerRichText)
+  if (patchEntry(input, "glass")) patch.glass = requiredFlag("glass", input.glass)
 
   if (patchEntry(input, "userName"))
     patch.userName = requiredText("userName", input.userName).trim()

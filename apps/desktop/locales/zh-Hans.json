@@ -529,6 +529,8 @@
   "appearanceChatWidth": "正文宽度",
   "appearanceChatWidthDesc": "对话正文与输入区的最大宽度，主内容区更窄时自动缩小",
   "appearanceChatWidthUnlimited": "不限",
+  "appearanceGlass": "玻璃背景",
+  "appearanceGlassDesc": "侧边栏背后透出桌面；窗口不在前台时不透明",
   "appearanceSidebarMode": "侧栏布局",
   "appearanceSidebarModeDesc": "在按目录分组和 T3 Code 收件箱之间切换",
   "sidebarModeFolders": "按目录分组",

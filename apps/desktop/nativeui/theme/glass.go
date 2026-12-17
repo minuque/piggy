@@ -1,0 +1,68 @@
+package theme
+
+import (
+	s "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+)
+
+const glassGroundAlpha = 0.84
+
+var (
+	white = s.Hex("#FFFFFF")
+	black = s.Hex("#000000")
+
+	GlassSelectedBg = s.LightDark(white, s.Hex("#262629"))
+	glassPaneBorder = s.LightDark(black.Alpha(0.12), black.Alpha(0.4))
+	glassPaneEdge   = []s.BoxShadow{
+		{Y: 1, Color: s.LightDark(white.Alpha(0.45), white.Alpha(0.1)), Inset: true},
+		{Y: -1, Color: s.LightDark(white.Alpha(0.45), white.Alpha(0.14)), Inset: true},
+		{Spread: 1, Color: s.LightDark(s.Transparent, white.Alpha(0.04)), Inset: true},
+		{Y: 8, Blur: 8, Spread: -8, Color: s.LightDark(s.Transparent, white.Alpha(0.09)), Inset: true},
+		{Y: -8, Blur: 8, Spread: -8, Color: s.LightDark(s.Transparent, white.Alpha(0.12)), Inset: true},
+	}
+)
+
+func GlassMaterial(ts *ThemeState) func() bool {
+	vibrant := ui.Current().Vibrancy()
+	return func() bool { return ts.Glass.Get() && vibrant.Get() }
+}
+
+func GlassShowing(ts *ThemeState) func() bool {
+	material := GlassMaterial(ts)
+	active := ui.Current().WindowActive()
+	return func() bool { return material() && active.Get() }
+}
+
+func GroundColor(showing func() bool) func() s.Color {
+	return func() s.Color {
+		if showing() {
+			return FrameBg.Alpha(glassGroundAlpha)
+		}
+		return FrameBg
+	}
+}
+
+func GlassPane(material func() bool) s.Attr {
+	return s.Of(
+		s.BorderWidth(1),
+		s.BorderColor(func() s.Color {
+			if material() {
+				return glassPaneBorder
+			}
+			return s.Palette.Border
+		}),
+		s.Shadow(func() []s.BoxShadow {
+			if material() {
+				return glassPaneEdge
+			}
+			return nil
+		}),
+	)
+}
+
+func SidebarSelectedBg(material bool) s.Color {
+	if material {
+		return GlassSelectedBg
+	}
+	return SelectedBg
+}

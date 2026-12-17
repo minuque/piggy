@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
@@ -35,6 +36,8 @@ type persistedState struct {
 }
 
 type State struct {
+	glass             func() bool
+	ground            func() style.Color
 	Open              *ui.Signal[bool]
 	Width             *ui.Signal[float32]
 	ToggleWidth       *ui.Signal[float32]
@@ -105,6 +108,8 @@ func NewState() *State {
 	activeID := ui.NewSignal("")
 	selectedKey := ui.NewSignal("")
 	st := &State{
+		glass:             func() bool { return false },
+		ground:            func() style.Color { return theme.FrameBg },
 		Open:              ui.NewSignal(true),
 		Width:             ui.NewSignal(DefaultWidth),
 		ToggleWidth:       ui.NewSignal(float32(0)),

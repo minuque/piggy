@@ -786,6 +786,8 @@
   "appearanceChatWidth": "Content width",
   "appearanceChatWidthDesc": "Maximum width of the conversation and input area; they shrink when the main pane is narrower",
   "appearanceChatWidthUnlimited": "No limit",
+  "appearanceGlass": "Glass background",
+  "appearanceGlassDesc": "Let the desktop show through behind the sidebar; opaque while the window is inactive",
   "appearanceSidebarMode": "Sidebar layout",
   "appearanceSidebarModeDesc": "Switch between project folders and the T3 Code inbox",
   "sidebarModeFolders": "Folders",

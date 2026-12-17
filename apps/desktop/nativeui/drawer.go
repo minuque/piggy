@@ -181,8 +181,7 @@ func (w *Workbench) viewMainWithWorkspace(slotW func() float32) {
 			style.MinHeight(0),
 			style.Background(style.Palette.Background),
 			style.Radius(12),
-			style.BorderWidth(1),
-			style.BorderColor(style.Palette.Border),
+			theme.GlassPane(theme.GlassMaterial(w.themeState)),
 			style.Overflow(style.Clip),
 		).Children(func() {
 			ui.Show(func() bool { return !browserOpen() && !w.terminalOpen() && w.workspace.Open.Get() }, func() {

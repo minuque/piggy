@@ -446,6 +446,7 @@ func labPrefs() gateway.UserPreferences {
 		NotifyError:    true,
 		UserName:       "Lab",
 		Onboarded:      true,
+		Glass:          true,
 		FavoriteModels: []string{"anthropic/claude-opus-5-5"},
 	}
 }

@@ -440,6 +440,7 @@ func (a *AppController) createNativeWindow(origin, token string) *nativeui.Workb
 		MinHeight:            560,
 		StateKey:             "main",
 		TitleBarStyle:        titleBarStyle,
+		Vibrancy:             nativeui.WindowVibrancy,
 		HideWindowButtons:    runtime.GOOS != "darwin",
 		TrafficLightPosition: trafficLight,
 		Hidden:               startHidden,

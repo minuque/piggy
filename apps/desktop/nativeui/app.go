@@ -271,6 +271,7 @@ func (w *Workbench) syncThemePrefs() {
 		CodeFont:           p.CodeFont,
 		CodeSize:           p.CodeSize,
 	}, float32(session.NormalizeChatMaxWidth(p.ChatMaxWidth)))
+	w.themeState.Glass.Set(p.Glass)
 }
 
 func (w *Workbench) syncHeader() {
@@ -447,6 +448,8 @@ func (w *Workbench) View() {
 	w.viewCloseConfirm()
 }
 
+const WindowVibrancy = mygo.VibrancyGlass
+
 const (
 	dockFade    = 40
 	framePad    = 6
@@ -489,7 +492,7 @@ func (w *Workbench) viewFrame() {
 	frame := ui.Box().Key("app-frame").Style(
 		style.Width(style.Fill),
 		style.Height(style.Fill),
-		style.Background(theme.FrameBg),
+		style.Background(theme.GroundColor(theme.GlassShowing(w.themeState))),
 	)
 
 	frame.Children(func() {

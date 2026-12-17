@@ -30,8 +30,6 @@ func viewShelves(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions)
 		style.Width(style.Fill),
 		style.Padding(6, 8),
 		style.Gap(4),
-		style.BorderColor(theme.BorderSubtle),
-		style.BorderWidth(1, 0, 0, 0),
 	).Children(func() {
 		hasWorking := func() bool { return len(st.WorkingSig.Get()) > 0 }
 		ui.Show(hasWorking, func() {
@@ -276,8 +274,6 @@ func viewFooter(st *State, hub *session.Hub, act Actions) {
 		style.Padding(6),
 		style.Gap(8),
 		style.Align(style.Center),
-		style.BorderColor(theme.BorderSubtle),
-		style.BorderWidth(1, 0, 0, 0),
 	).Children(func() {
 		ui.Toolbar(func() {
 			theme.IconButton("settings", locales.SettingsTitle()).Key("open-settings").OnClick(func() {

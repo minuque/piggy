@@ -255,6 +255,7 @@ func openScenario(sc scenario) {
 		MinHeight:            560,
 		StateKey:             "designlab-" + sc.key,
 		TitleBarStyle:        titleBarStyle,
+		Vibrancy:             nativeui.WindowVibrancy,
 		HideWindowButtons:    runtime.GOOS != "darwin",
 		TrafficLightPosition: trafficLight,
 		Content:              ui.View(wb.View),

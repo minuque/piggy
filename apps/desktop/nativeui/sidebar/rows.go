@@ -134,14 +134,14 @@ func borderlessAction(icon, label, key string, onClick func()) {
 
 func viewGroupHeader(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, row RowItem) {
 	hovered := ui.NewSignal(false)
-	ui.Box().Style(style.Width(style.Fill), style.Background(theme.SidebarBg)).Children(func() {
+	ui.Box().Style(style.Width(style.Fill), style.Background(st.ground)).Children(func() {
 		attrs := []style.Attr{
 			style.Width(style.Fill),
 			style.Height(rowHeight),
 			style.Padding(0, 6, 0, 8),
 			style.Gap(7),
 			style.Align(style.Center),
-			style.Background(theme.SidebarBg),
+			style.Background(st.ground),
 			style.Radius(8),
 		}
 		if row.Project {
@@ -277,7 +277,7 @@ func viewFolderSessionRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 		leftPad = 8
 	}
 
-	bg := rowBg(hovered, isActive)
+	bg := rowBg(hovered, isActive, st.glass)
 	attrs := []style.Attr{
 		style.Width(style.Fill),
 		style.Height(rowHeight),
@@ -422,7 +422,7 @@ func viewInboxSessionCard(ts *theme.ThemeState, st *State, hub *session.Hub, act
 	hovered := ui.NewSignal(false)
 	isActive := func() bool { return st.SelectedSel.Is(s.ID) }
 
-	bg := rowBg(hovered, isActive)
+	bg := rowBg(hovered, isActive, st.glass)
 	rightInset := float32(0)
 	if item.Draft {
 		rightInset = 1

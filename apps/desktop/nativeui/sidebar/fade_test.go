@@ -10,14 +10,19 @@ import (
 func TestRowBg(t *testing.T) {
 	hovered := ui.NewSignal(false)
 	active := false
-	bg := rowBg(hovered, func() bool { return active })
+	glass := false
+	bg := rowBg(hovered, func() bool { return active }, func() bool { return glass })
 
-	if got := bg(); got != theme.SidebarBg {
-		t.Fatalf("idle bg = %v, want SidebarBg", got)
+	if got := bg(); got != theme.FrameBg {
+		t.Fatalf("idle bg = %v, want FrameBg", got)
 	}
 	active = true
 	if got := bg(); got != theme.SelectedBg {
 		t.Fatalf("active bg = %v, want SelectedBg", got)
+	}
+	glass = true
+	if got := bg(); got != theme.GlassSelectedBg {
+		t.Fatalf("active glass bg = %v, want GlassSelectedBg", got)
 	}
 	hovered.Set(true)
 	if got := bg(); got != theme.HoverBg {

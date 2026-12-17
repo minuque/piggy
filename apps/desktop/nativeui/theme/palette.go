@@ -77,6 +77,7 @@ type ThemeState struct {
 	CodeFont           *ui.Signal[string]
 	CodeSize           *ui.Signal[float32]
 	ChatMaxWidth       *ui.Signal[float32]
+	Glass              *ui.Signal[bool]
 }
 
 func NewThemeState() *ThemeState {
@@ -90,6 +91,7 @@ func NewThemeState() *ThemeState {
 		CodeFont:           ui.NewSignal(""),
 		CodeSize:           ui.NewSignal(float32(13)),
 		ChatMaxWidth:       ui.NewSignal(float32(832)),
+		Glass:              ui.NewSignal(true),
 	}
 }
 

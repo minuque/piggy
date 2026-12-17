@@ -6382,6 +6382,30 @@ func (msgs Messages) AppearanceChatWidthUnlimited() string {
 	return Catalog.Format(msgs.locale, "appearanceChatWidthUnlimited", nil)
 }
 
+// AppearanceGlass says "Glass background"
+// in the language the app shows.
+func AppearanceGlass() string {
+	return i18n.Say(func(l string) string { return In(l).AppearanceGlass() })
+}
+
+// AppearanceGlass says "Glass background"
+// in the language of msgs.
+func (msgs Messages) AppearanceGlass() string {
+	return Catalog.Format(msgs.locale, "appearanceGlass", nil)
+}
+
+// AppearanceGlassDesc says "Let the desktop show through behind the sidebar; opaque while the window is inactive"
+// in the language the app shows.
+func AppearanceGlassDesc() string {
+	return i18n.Say(func(l string) string { return In(l).AppearanceGlassDesc() })
+}
+
+// AppearanceGlassDesc says "Let the desktop show through behind the sidebar; opaque while the window is inactive"
+// in the language of msgs.
+func (msgs Messages) AppearanceGlassDesc() string {
+	return Catalog.Format(msgs.locale, "appearanceGlassDesc", nil)
+}
+
 // AppearanceSidebarMode says "Sidebar layout"
 // in the language the app shows.
 func AppearanceSidebarMode() string {

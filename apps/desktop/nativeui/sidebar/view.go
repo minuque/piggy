@@ -81,17 +81,20 @@ func statusIconView(ts *theme.ThemeState, name string, col style.Color) {
 	})
 }
 
+type listLook struct {
+	mode  string
+	glass bool
+}
+
 func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	c := ui.Current()
 	bar := c.TitleBar()
+	st.glass = theme.GlassMaterial(ts)
+	st.ground = theme.GroundColor(theme.GlassShowing(ts))
 
 	ui.Column().Style(
 		style.Width(style.Fill),
 		style.Height(style.Fill),
-		style.Background(theme.SidebarBg),
-		style.Radius(12),
-		style.BorderWidth(1),
-		style.BorderColor(style.Palette.Border),
 		style.Overflow(style.Clip),
 	).Children(func() {
 		var filterBtn ui.Element
@@ -152,7 +155,8 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 				})
 			})
 		}, func() {
-			ui.DynamicOn(st.ModeSig.Get, func(mode string) {
+			ui.DynamicOn(func() listLook { return listLook{st.ModeSig.Get(), st.glass()} }, func(look listLook) {
+				mode := look.mode
 				ui.Box().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill)).Children(func() {
 					list := ui.List(st.RowsSig, func(row RowItem) string { return row.Key() }, func(row RowItem, lr ui.ListRow) {
 						key := row.Key()
@@ -201,7 +205,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 							}
 						}).
 						Select(st.SelectedKey).
-						SelectionColor(theme.SelectedBg).
+						SelectionColor(theme.SidebarSelectedBg(look.glass)).
 						SelectionTextColor(style.Palette.Text).
 						Style(style.Grow(1), style.Padding(0, 8, 4, 8), style.Gap(listRowGap))
 					if mode == "inbox" {
@@ -470,7 +474,7 @@ func viewPinSlot(st *State, hub *session.Hub) {
 			if over.Get() {
 				return theme.SelectedBg
 			}
-			return theme.SidebarBg
+			return st.ground()
 		}),
 		ui.Animate(shelfPanelTx),
 		style.Enter(style.Opacity(0)),

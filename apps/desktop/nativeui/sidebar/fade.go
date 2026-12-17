@@ -15,15 +15,15 @@ const (
 	trailingSolid = 4
 )
 
-func rowBg(hovered *ui.Signal[bool], isActive func() bool) func() style.Color {
+func rowBg(hovered *ui.Signal[bool], isActive, glass func() bool) func() style.Color {
 	return func() style.Color {
 		switch {
 		case hovered.Get():
 			return theme.HoverBg
 		case isActive():
-			return theme.SelectedBg
+			return theme.SidebarSelectedBg(glass())
 		}
-		return theme.SidebarBg
+		return theme.FrameBg
 	}
 }
 

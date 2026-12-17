@@ -344,6 +344,7 @@ type UserPreferences struct {
 	NotifyInput          bool                   `json:"notifyInput"`
 	NotifyError          bool                   `json:"notifyError"`
 	ComposerRichText     bool                   `json:"composerRichText"`
+	Glass                bool                   `json:"glass"`
 	UserName             string                 `json:"userName,omitempty"`
 	UserAvatar           string                 `json:"userAvatar,omitempty"`
 	Onboarded            bool                   `json:"onboarded,omitempty"`

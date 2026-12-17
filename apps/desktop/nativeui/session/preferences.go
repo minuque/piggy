@@ -26,6 +26,7 @@ func DefaultPreferences() gateway.UserPreferences {
 		NotifyInput:         true,
 		NotifyError:         true,
 		ComposerRichText:    true,
+		Glass:               true,
 		SidebarMode:         "folders",
 		SidebarWorkingShelf: true,
 	}

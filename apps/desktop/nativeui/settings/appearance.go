@@ -36,6 +36,7 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 	mdSizeSel := ui.NewSignal(fmt.Sprintf("%dpx", normalizeSize(st.Prefs.MarkdownSize, 12, 20, def.MarkdownSize)))
 	mdLHSel := ui.NewSignal(formatLineHeight(st.Prefs.MarkdownLineHeight))
 	codeSizeSel := ui.NewSignal(fmt.Sprintf("%dpx", normalizeSize(st.Prefs.CodeSize, 10, 16, def.CodeSize)))
+	glass := ui.NewSignal(st.Prefs.Glass)
 	ui.Watch(st.PrefsRev.Get, func(_, _ uint64) {
 		p := st.PrefsSig.Peek()
 		if idx := slices.Index(themeModeValues, p.Theme); idx >= 0 {
@@ -46,6 +47,7 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 		mdSizeSel.Set(fmt.Sprintf("%dpx", normalizeSize(p.MarkdownSize, 12, 20, def.MarkdownSize)))
 		mdLHSel.Set(formatLineHeight(p.MarkdownLineHeight))
 		codeSizeSel.Set(fmt.Sprintf("%dpx", normalizeSize(p.CodeSize, 10, 16, def.CodeSize)))
+		glass.Set(p.Glass)
 	})
 
 	group(locales.AppearanceThemeLayout(), nil, []func(){
@@ -63,6 +65,20 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 						}
 						st.PatchPreferences(hub, map[string]any{"theme": next})
 					}
+				})
+			})
+		},
+		func() {
+			row("row-glass", locales.AppearanceGlass(), locales.AppearanceGlassDesc(), func() {
+				ui.Switch(glass, "").Key("pref-glass").Label(locales.AppearanceGlass()).OnChange(func() {
+					v := glass.Peek()
+					st.Prefs.Glass = v
+					st.PrefsSig.Set(st.Prefs)
+					hub.Prefs.Glass = v
+					if act.OnThemePref != nil {
+						act.OnThemePref()
+					}
+					st.PatchPreferences(hub, map[string]any{"glass": v})
 				})
 			})
 		},
