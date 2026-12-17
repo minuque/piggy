@@ -159,8 +159,12 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 						el := lr.Element()
 						el.OnDragging(func(on bool) {
 							st.noteRowDrag(key, on)
-							if on && isDraggableSession(row) {
-								st.undoSwitchForDrag(hub, row.Session.ID)
+							if on {
+								if isDraggableSession(row) {
+									st.deferSwitchForDrag(row.Session.ID)
+								} else {
+									st.dragSwitch = rowSwitch{}
+								}
 							}
 						}).
 							OnDragMissed(func(at ui.Point) {

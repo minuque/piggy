@@ -78,6 +78,7 @@ type State struct {
 	DragKey           *ui.Signal[string]
 	dragKey           string
 	switched          rowSwitch
+	dragSwitch        rowSwitch
 	WorkingSig        *ui.Signal[[]RowItem]
 	SettledSig        *ui.Signal[[]gateway.SessionMetadata]
 	RootCountSig      *ui.Signal[int]

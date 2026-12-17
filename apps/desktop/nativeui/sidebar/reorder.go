@@ -129,6 +129,7 @@ func (s *State) dropRows(hub *session.Hub, act Actions, from []int, to int) {
 	}
 	rows := s.Rows
 	if d, ok := planSessionDrop(rows, from[0], to); ok {
+		s.RestoreSelectionForDrag(hub, rows[from[0]].Session.ID)
 		s.placePinned(hub, rows[from[0]].Session.ID, d)
 		return
 	}
@@ -136,6 +137,7 @@ func (s *State) dropRows(hub *session.Hub, act Actions, from []int, to int) {
 		return
 	}
 	if d, ok := planProjectDrop(rows, from[0], to); ok {
+		s.RestoreSelectionForDrag(hub, rows[from[0]].Session.ID)
 		act.SetPinnedProjects(placeKey(hub.Prefs.PinnedProjects, rows[from[0]].Cwd, d, sameProject))
 	}
 }
@@ -167,10 +169,22 @@ func (s *State) noteSwitch(key, from string) {
 	s.switched = rowSwitch{key: key, from: from, at: time.Now()}
 }
 
-func (s *State) undoSwitchForDrag(hub *session.Hub, key string) {
+func (s *State) deferSwitchForDrag(key string) {
 	sw := s.switched
-	s.switched = rowSwitch{}
-	if sw.key != key || sw.from == "" || sw.from == key || time.Since(sw.at) > switchDragWindow || hub.ActiveSessionID != key {
+	s.dragSwitch = rowSwitch{}
+	if sw.key != key || sw.from == "" || sw.from == key || time.Since(sw.at) > switchDragWindow {
+		return
+	}
+	s.dragSwitch = sw
+}
+
+func (s *State) RestoreSelectionForDrag(hub *session.Hub, key string) {
+	sw := s.dragSwitch
+	if sw.key != key {
+		return
+	}
+	s.dragSwitch = rowSwitch{}
+	if sw.from == "" || sw.from == key || hub.ActiveSessionID != key {
 		return
 	}
 	hub.SelectSession(sw.from)

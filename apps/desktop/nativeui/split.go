@@ -303,7 +303,11 @@ func (w *Workbench) viewMain() {
 }
 
 func (w *Workbench) dropSessionReference(meta gateway.SessionMetadata, at ui.Point) {
-	if meta.ID == w.hub.ActiveSessionID || !w.chatArea.Valid() || !w.chatArea.Bounds().Contains(at) {
+	if !w.chatArea.Valid() || !w.chatArea.Bounds().Contains(at) {
+		return
+	}
+	w.sidebar.RestoreSelectionForDrag(w.hub, meta.ID)
+	if meta.ID == w.hub.ActiveSessionID {
 		return
 	}
 	if cur, ok := w.hub.SessionByID(meta.ID); ok {
