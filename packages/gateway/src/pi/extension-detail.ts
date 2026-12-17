@@ -1,15 +1,11 @@
 import { readdir, readFile, realpath, stat } from "node:fs/promises"
 import { basename, extname, isAbsolute, join, relative, resolve, sep } from "node:path"
-import type {
-  AgentConfigScope,
-  ExtensionCapability,
-  ExtensionDetailView,
-  ExtensionDiagnostic,
-  FileTextResponse,
-} from "@piggy/protocol"
+import type { AgentConfigScope, ExtensionDetailView, FileTextResponse } from "@piggy/protocol"
 import { extensionKey } from "../system/extension-allowlist.js"
 import { readExtensionConfig, readExtensionManifest } from "./extension-config.js"
-import type { ExtensionSource } from "./user-extensions.js"
+import type { ExtensionSource, LoadedCapabilities } from "./extension-types.js"
+
+export type { ExtensionSource, LoadedCapabilities } from "./extension-types.js"
 
 const MAX_FILES = 200
 const TEXT_LIMIT = 1024 * 1024
@@ -35,14 +31,6 @@ const IMAGE_TYPES: Record<string, string> = {
   ".jpeg": "image/jpeg",
   ".gif": "image/gif",
   ".webp": "image/webp",
-}
-
-export interface LoadedCapabilities {
-  loaded: boolean
-  tools: ExtensionCapability[]
-  commands: ExtensionCapability[]
-  error?: string
-  diagnostics?: ExtensionDiagnostic[]
 }
 
 function inside(root: string, target: string): boolean {

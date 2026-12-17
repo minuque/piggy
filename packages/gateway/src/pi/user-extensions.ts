@@ -9,7 +9,10 @@ import {
 } from "@earendil-works/pi-coding-agent"
 import type { ExtensionScopeView, ExtensionView } from "@piggy/protocol"
 import { extensionKey, type ExtensionToggles } from "../system/extension-allowlist.js"
-import { readExtensionSummary, type LoadedCapabilities } from "./extension-detail.js"
+import { readExtensionSummary } from "./extension-detail.js"
+import type { ExtensionDirs, ExtensionSource, LoadedCapabilities } from "./extension-types.js"
+
+export type { ExtensionDirs, ExtensionSource, LoadedCapabilities } from "./extension-types.js"
 
 const BUILTIN_PACKAGE = dirname(
   createRequire(import.meta.url).resolve("@piggy/extensions/package.json"),
@@ -41,18 +44,6 @@ function toggledOn(path: string, toggles: ExtensionToggles): boolean {
   const key = extensionKey(path)
   if (experimentalKeys.has(key) && !toggles.experimental) return toggles.enabled.has(key)
   return !toggles.disabled.has(key)
-}
-
-export interface ExtensionDirs {
-  agentDir: string
-  piggyDir: string
-}
-
-export interface ExtensionSource {
-  view: ExtensionView
-  root: string
-  single: boolean
-  packaged?: boolean
 }
 
 function piExtensionsDir(agentDir: string): string {
