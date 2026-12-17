@@ -29,6 +29,7 @@ import {
   lastCompactionOf,
   lastResponseOf,
   mcpServerFromToolName,
+  sessionStatsOf,
   summarizeToolArgs,
   type ContextSegments as Segments,
   type ResolvedSource,
@@ -905,6 +906,7 @@ export function estimateContextUsage(
   const compaction = source.settingsManager.getCompactionSettings(source.model)
   const compacted = lastCompactionOf(branch)
   const response = lastResponseOf(branch, firstTokenMs)
+  const stats = sessionStatsOf(branch, firstTokenMs)
   const tokens = sessionTokens(source)
   return {
     used,
@@ -913,6 +915,7 @@ export function estimateContextUsage(
     autoCompact: compaction.enabled,
     ...(compacted ? { lastCompaction: compacted } : {}),
     ...(response ? { lastResponse: response } : {}),
+    ...(stats ? { sessionStats: stats } : {}),
     mcpToolCount: now.mcpCount,
     counts: now.counts,
     ...(tokens ? { tokens } : {}),

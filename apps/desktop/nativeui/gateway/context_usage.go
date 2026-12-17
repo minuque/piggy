@@ -67,6 +67,12 @@ type ContextPrevious struct {
 	Reasons []string             `json:"reasons"`
 }
 
+type ContextSessionStats struct {
+	Turns int  `json:"turns"`
+	Steps int  `json:"steps"`
+	Tps   *int `json:"tps,omitempty"`
+}
+
 type ContextUsageCounts struct {
 	SystemPrompt int `json:"systemPrompt"`
 	Memory       int `json:"memory"`
@@ -84,6 +90,7 @@ type ContextUsageEstimate struct {
 	AutoCompact    bool                  `json:"autoCompact"`
 	LastCompaction *ContextCompaction    `json:"lastCompaction,omitempty"`
 	LastResponse   *ContextResponse      `json:"lastResponse,omitempty"`
+	SessionStats   *ContextSessionStats  `json:"sessionStats,omitempty"`
 	McpToolCount   int                   `json:"mcpToolCount"`
 	Counts         *ContextUsageCounts   `json:"counts,omitempty"`
 	Tokens         *ContextUsageTokens   `json:"tokens,omitempty"`

@@ -555,6 +555,66 @@ describe("estimateContextUsage", () => {
     expect(items.reduce((s, i) => s + i.tokens, 0)).toBe(usage.used)
   })
 
+  it("sessionStats 统计全会话轮次、步数与平均出字速度，历史无 TTFT 时直接用 durationMs", () => {
+    const branch = [
+      { type: "message", id: "u1", message: { role: "user", content: "hi" } },
+      {
+        type: "message",
+        id: "a1",
+        message: {
+          role: "assistant",
+          timestamp: 1000,
+          durationMs: 2000,
+          usage: { input: 500, output: 100, cacheRead: 0, cacheWrite: 0 },
+        },
+      },
+      {
+        type: "message",
+        id: "a2",
+        message: {
+          role: "assistant",
+          timestamp: 2000,
+          durationMs: 3000,
+          usage: { input: 100, output: 200, cacheRead: 900, cacheWrite: 0 },
+        },
+      },
+      {
+        type: "message",
+        id: "a3",
+        message: {
+          role: "assistant",
+          stopReason: "aborted",
+          timestamp: 3000,
+          durationMs: 5000,
+          usage: { input: 100, output: 50, cacheRead: 0, cacheWrite: 0 },
+        },
+      },
+      { type: "message", id: "u2", message: { role: "user", content: "next" } },
+    ]
+    const historyUsage = estimateContextUsage(
+      source({
+        sessionManager: {
+          buildSessionProjection: () => ({ messages: [] }),
+          getBranch: () => branch,
+        },
+      }),
+    )
+    expect(historyUsage.sessionStats).toEqual({ turns: 2, steps: 2, tps: 60 })
+
+    const liveUsage = estimateContextUsage(
+      source({
+        sessionManager: {
+          buildSessionProjection: () => ({ messages: [] }),
+          getBranch: () => branch,
+        },
+      }),
+      false,
+      (ts) => (ts === 2000 ? 1000 : undefined),
+    )
+    expect(liveUsage.sessionStats).toEqual({ turns: 2, steps: 2, tps: 75 })
+    expect(liveUsage.lastResponse?.ttftMs).toBe(1000)
+  })
+
   it("系统提示词与工具取会话里的系统消息，按替换后的当前版本计一次，不算进消息", () => {
     const memory = `<project_context>\n${"a".repeat(400)}\n</project_context>`
     const tool = (name: string, description: string) => ({ name, description, parameters: {} })

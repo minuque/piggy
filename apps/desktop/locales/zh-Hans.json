@@ -233,6 +233,9 @@
   "historyLoadFailedWith": "加载会话历史失败：{error}",
   "historyLoadFailed": "加载会话历史失败",
   "historyLoading": "正在加载会话记录…",
+  "historyLoadEarlier": "加载更早的轮次",
+  "historyLoadingEarlier": "正在加载更早的轮次…",
+  "errLoadEarlierHistory": "加载更早的轮次失败：{error}",
   "sessionReadyHint": "会话已就绪，输入内容并按 Enter 发送",
   "noSessionHint": "选择一个会话，或点击「+ 新会话」开始对话",
   "scrollToBottom": "回到底部",
@@ -1096,5 +1099,10 @@
   "contextSourceLoaded": "已载入",
   "contextSourceOnDemand": "按需",
   "contextSectionSkillsPreamble": "技能引导说明",
-  "contextSectionMemoryPreamble": "记忆引导说明"
+  "contextSectionMemoryPreamble": "记忆引导说明",
+  "contextStatsTitle": "会话统计",
+  "contextTurnsSteps": "{turns} 轮 {steps} 步",
+  "contextLatestTtft": "最新首字 (TTFT)",
+  "contextAvgTps": "出字速度 (TPS)",
+  "contextTotalTokens": "{tokens} tok"
 }

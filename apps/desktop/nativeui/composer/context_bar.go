@@ -165,21 +165,75 @@ func contextReserved(u *gateway.ContextUsageEstimate) int {
 }
 
 func contextCacheHit(r *gateway.ContextResponse) string {
+	if r == nil {
+		return "0%"
+	}
 	return formatShare(r.CacheRead, r.Input+r.CacheRead+r.CacheWrite)
 }
 
+func contextSessionCacheHit(u *gateway.ContextUsageEstimate) string {
+	if u == nil {
+		return "0%"
+	}
+	if t := u.Tokens; t != nil {
+		if denom := t.Input + t.CacheRead + t.CacheWrite; denom > 0 {
+			return formatShare(t.CacheRead, denom)
+		}
+	}
+	if u.LastResponse != nil {
+		return contextCacheHit(u.LastResponse)
+	}
+	return "0%"
+}
+
 func contextTTFT(r *gateway.ContextResponse) string {
-	if r.TtftMs == nil {
+	if r == nil || r.TtftMs == nil {
 		return "—"
 	}
 	return fmt.Sprintf("%.1fs", float64(*r.TtftMs)/1000)
 }
 
 func contextTPS(r *gateway.ContextResponse) string {
-	if r.TtftMs == nil || r.DurationMs == nil || *r.DurationMs <= *r.TtftMs || r.Output <= 0 {
+	if r == nil || r.TtftMs == nil || r.DurationMs == nil || *r.DurationMs <= *r.TtftMs || r.Output <= 0 {
 		return "—"
 	}
 	return fmt.Sprintf("%.0f", float64(r.Output)/(float64(*r.DurationMs-*r.TtftMs)/1000))
+}
+
+func contextSessionTPS(u *gateway.ContextUsageEstimate) string {
+	if u == nil {
+		return "—"
+	}
+	if st := u.SessionStats; st != nil && st.Tps != nil && *st.Tps > 0 {
+		return fmt.Sprint(*st.Tps)
+	}
+	return contextTPS(u.LastResponse)
+}
+
+func contextSessionTPSLabel(u *gateway.ContextUsageEstimate) string {
+	v := contextSessionTPS(u)
+	if v == "—" {
+		return v
+	}
+	return v + " tok/s"
+}
+
+func contextTurnsSteps(u *gateway.ContextUsageEstimate) string {
+	if u == nil || u.SessionStats == nil {
+		return ""
+	}
+	st := u.SessionStats
+	if st.Turns == 0 && st.Steps == 0 {
+		return ""
+	}
+	return locales.ContextTurnsSteps(st.Turns, st.Steps)
+}
+
+func contextSessionTotalTokens(t gateway.ContextUsageTokens) int {
+	if t.Total > 0 {
+		return t.Total
+	}
+	return t.Input + t.Output + t.CacheRead + t.CacheWrite
 }
 
 func contextLevelColor(u *gateway.ContextUsageEstimate) s.Color {

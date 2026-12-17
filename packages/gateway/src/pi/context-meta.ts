@@ -5,6 +5,7 @@ import type {
   ContextCompactionView,
   ContextItemSourceKind,
   ContextResponseView,
+  ContextSessionStats,
   ContextUsageEstimate,
 } from "@piggy/protocol"
 
@@ -364,10 +365,65 @@ type ResponseEntry = {
   type?: string
   message?: {
     role?: string
+    stopReason?: string
     timestamp?: number
     durationMs?: number
     usage?: { input?: number; output?: number; cacheRead?: number; cacheWrite?: number }
   }
+}
+
+export function sessionStatsOf(
+  entries: unknown[],
+  firstTokenMs?: (timestamp: number) => number | undefined,
+): ContextSessionStats | undefined {
+  let turns = 0
+  let steps = 0
+  let totalOutput = 0
+  let totalDecodeMs = 0
+
+  for (const raw of entries) {
+    const { type, message } = raw as ResponseEntry
+    if (type !== "message" || !message) continue
+    if (message.role === "user") {
+      turns += 1
+      continue
+    }
+    if (
+      message.role !== "assistant" ||
+      !message.usage ||
+      message.stopReason === "aborted" ||
+      message.stopReason === "error"
+    ) {
+      continue
+    }
+    const input = Number.isFinite(message.usage.input) ? Math.max(0, message.usage.input ?? 0) : 0
+    const output = Number.isFinite(message.usage.output)
+      ? Math.max(0, message.usage.output ?? 0)
+      : 0
+    const cacheRead = Number.isFinite(message.usage.cacheRead)
+      ? Math.max(0, message.usage.cacheRead ?? 0)
+      : 0
+    const cacheWrite = Number.isFinite(message.usage.cacheWrite)
+      ? Math.max(0, message.usage.cacheWrite ?? 0)
+      : 0
+    if (input + output + cacheRead + cacheWrite === 0) continue
+    steps += 1
+    if (output > 0 && Number.isFinite(message.durationMs) && (message.durationMs as number) > 0) {
+      const durationMs = message.durationMs as number
+      const ttft =
+        typeof message.timestamp === "number" ? firstTokenMs?.(message.timestamp) : undefined
+      const decodeMs = ttft !== undefined && durationMs > ttft ? durationMs - ttft : durationMs
+      totalOutput += output
+      totalDecodeMs += decodeMs
+    }
+  }
+
+  if (turns === 0 && steps === 0) return undefined
+  const tps =
+    totalOutput > 0 && totalDecodeMs > 0
+      ? Math.round(totalOutput / (totalDecodeMs / 1000))
+      : undefined
+  return { turns, steps, ...(tps !== undefined && tps > 0 ? { tps } : {}) }
 }
 
 export function lastResponseOf(
@@ -380,7 +436,15 @@ export function lastResponseOf(
   for (let i = entries.length - 1; i >= 0; i--) {
     const { type, message } = entries[i] as ResponseEntry
 
-    if (type !== "message" || message?.role !== "assistant" || !message.usage) continue
+    if (
+      type !== "message" ||
+      message?.role !== "assistant" ||
+      !message.usage ||
+      message.stopReason === "aborted" ||
+      message.stopReason === "error"
+    ) {
+      continue
+    }
     const { usage, timestamp, durationMs } = message
     const view: ContextResponseView = {
       input: count(usage.input),

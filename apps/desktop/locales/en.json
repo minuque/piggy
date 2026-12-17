@@ -278,6 +278,9 @@
   "historyLoadFailedWith": "Cannot load the session history: {error}",
   "historyLoadFailed": "Cannot load the session history",
   "historyLoading": "Loading the session…",
+  "historyLoadEarlier": "Load earlier turns",
+  "historyLoadingEarlier": "Loading earlier turns…",
+  "errLoadEarlierHistory": "Cannot load earlier turns: {error}",
   "sessionReadyHint": "The session is ready. Type a message and press Enter to send it",
   "noSessionHint": "Select a session, or click “+ New session” to start",
   "scrollToBottom": "Scroll to bottom",
@@ -1467,5 +1470,13 @@
   "contextSourceLoaded": "Loaded",
   "contextSourceOnDemand": "On demand",
   "contextSectionSkillsPreamble": "Skills instructions",
-  "contextSectionMemoryPreamble": "Memory header"
+  "contextSectionMemoryPreamble": "Memory header",
+  "contextStatsTitle": "Session statistics",
+  "contextTurnsSteps": "{turns} turns {steps} steps",
+  "@contextTurnsSteps": {
+    "placeholders": { "turns": { "type": "int" }, "steps": { "type": "int" } }
+  },
+  "contextLatestTtft": "Time to first token (TTFT)",
+  "contextAvgTps": "Tokens per second (TPS)",
+  "contextTotalTokens": "{tokens} tok"
 }

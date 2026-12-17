@@ -78,6 +78,8 @@ var staticIconBodies = map[string]string{
 	"lock":                    `<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>`,
 	"arrow-up":                `<path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>`,
 	"arrow-down":              `<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>`,
+	"gauge":                   `<path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>`,
+	"database":                `<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/>`,
 }
 
 var (

@@ -2830,6 +2830,42 @@ func (msgs Messages) HistoryLoading() string {
 	return Catalog.Format(msgs.locale, "historyLoading", nil)
 }
 
+// HistoryLoadEarlier says "Load earlier turns"
+// in the language the app shows.
+func HistoryLoadEarlier() string {
+	return i18n.Say(func(l string) string { return In(l).HistoryLoadEarlier() })
+}
+
+// HistoryLoadEarlier says "Load earlier turns"
+// in the language of msgs.
+func (msgs Messages) HistoryLoadEarlier() string {
+	return Catalog.Format(msgs.locale, "historyLoadEarlier", nil)
+}
+
+// HistoryLoadingEarlier says "Loading earlier turns…"
+// in the language the app shows.
+func HistoryLoadingEarlier() string {
+	return i18n.Say(func(l string) string { return In(l).HistoryLoadingEarlier() })
+}
+
+// HistoryLoadingEarlier says "Loading earlier turns…"
+// in the language of msgs.
+func (msgs Messages) HistoryLoadingEarlier() string {
+	return Catalog.Format(msgs.locale, "historyLoadingEarlier", nil)
+}
+
+// ErrLoadEarlierHistory says "Cannot load earlier turns: {error}"
+// in the language the app shows.
+func ErrLoadEarlierHistory(error string) string {
+	return i18n.Say(func(l string) string { return In(l).ErrLoadEarlierHistory(error) })
+}
+
+// ErrLoadEarlierHistory says "Cannot load earlier turns: {error}"
+// in the language of msgs.
+func (msgs Messages) ErrLoadEarlierHistory(error string) string {
+	return Catalog.Format(msgs.locale, "errLoadEarlierHistory", map[string]any{"error": error})
+}
+
 // SessionReadyHint says "The session is ready. Type a message and press Enter to send it"
 // in the language the app shows.
 func SessionReadyHint() string {
@@ -12992,4 +13028,64 @@ func ContextSectionMemoryPreamble() string {
 // in the language of msgs.
 func (msgs Messages) ContextSectionMemoryPreamble() string {
 	return Catalog.Format(msgs.locale, "contextSectionMemoryPreamble", nil)
+}
+
+// ContextStatsTitle says "Session statistics"
+// in the language the app shows.
+func ContextStatsTitle() string {
+	return i18n.Say(func(l string) string { return In(l).ContextStatsTitle() })
+}
+
+// ContextStatsTitle says "Session statistics"
+// in the language of msgs.
+func (msgs Messages) ContextStatsTitle() string {
+	return Catalog.Format(msgs.locale, "contextStatsTitle", nil)
+}
+
+// ContextTurnsSteps says "{turns} turns {steps} steps"
+// in the language the app shows.
+func ContextTurnsSteps(turns int, steps int) string {
+	return i18n.Say(func(l string) string { return In(l).ContextTurnsSteps(turns, steps) })
+}
+
+// ContextTurnsSteps says "{turns} turns {steps} steps"
+// in the language of msgs.
+func (msgs Messages) ContextTurnsSteps(turns int, steps int) string {
+	return Catalog.Format(msgs.locale, "contextTurnsSteps", map[string]any{"turns": turns, "steps": steps})
+}
+
+// ContextLatestTtft says "Time to first token (TTFT)"
+// in the language the app shows.
+func ContextLatestTtft() string {
+	return i18n.Say(func(l string) string { return In(l).ContextLatestTtft() })
+}
+
+// ContextLatestTtft says "Time to first token (TTFT)"
+// in the language of msgs.
+func (msgs Messages) ContextLatestTtft() string {
+	return Catalog.Format(msgs.locale, "contextLatestTtft", nil)
+}
+
+// ContextAvgTps says "Tokens per second (TPS)"
+// in the language the app shows.
+func ContextAvgTps() string {
+	return i18n.Say(func(l string) string { return In(l).ContextAvgTps() })
+}
+
+// ContextAvgTps says "Tokens per second (TPS)"
+// in the language of msgs.
+func (msgs Messages) ContextAvgTps() string {
+	return Catalog.Format(msgs.locale, "contextAvgTps", nil)
+}
+
+// ContextTotalTokens says "{tokens} tok"
+// in the language the app shows.
+func ContextTotalTokens(tokens string) string {
+	return i18n.Say(func(l string) string { return In(l).ContextTotalTokens(tokens) })
+}
+
+// ContextTotalTokens says "{tokens} tok"
+// in the language of msgs.
+func (msgs Messages) ContextTotalTokens(tokens string) string {
+	return Catalog.Format(msgs.locale, "contextTotalTokens", map[string]any{"tokens": tokens})
 }

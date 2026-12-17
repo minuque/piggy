@@ -129,3 +129,25 @@ func TestPreviewMarkdownFormatsSectionsAndToolCalls(t *testing.T) {
 		t.Fatalf("skills order should put actual skills before preamble: %+v", ordered)
 	}
 }
+
+func TestContextSessionStatsAndCacheHit(t *testing.T) {
+	tps := 129
+	u := &gateway.ContextUsageEstimate{
+		Used:         364406,
+		Window:       1_000_000,
+		SessionStats: &gateway.ContextSessionStats{Turns: 9, Steps: 163, Tps: &tps},
+		Tokens:       &gateway.ContextUsageTokens{Input: 702_709, Output: 100_537, CacheRead: 29_146_496, CacheWrite: 0, Total: 29_949_742, Cost: 0.25},
+	}
+	if got := contextSessionTPSLabel(u); got != "129 tok/s" {
+		t.Fatalf("session TPS = %q", got)
+	}
+	if got := contextSessionCacheHit(u); got != "98%" {
+		t.Fatalf("session cache hit = %q", got)
+	}
+	if got := contextTTFT(u.LastResponse); got != "—" {
+		t.Fatalf("missing last response TTFT = %q", got)
+	}
+	if got := contextSummary(u); !strings.Contains(got, "129 tok/s") || !strings.Contains(got, "98%") {
+		t.Fatalf("contextSummary = %q", got)
+	}
+}

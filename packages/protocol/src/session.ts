@@ -22,6 +22,7 @@ export type TurnTiming = { userId: string; startedAt: number } & (
 type TranscriptPageMeta = {
   timings: TurnTiming[]
   hasMore: boolean
+  start?: number
   /** 磁盘会话的文件版本；活会话不带。 */
   version?: string
   /** 别处正在跑回合：piggy 这边只读。 */
@@ -33,6 +34,7 @@ export type SessionTranscriptPage =
   | { unchanged: true }
   | ({ items: TranscriptItem[] } & TranscriptPageMeta)
   | ({ append: TranscriptItem[] } & TranscriptPageMeta)
+  | ({ prepend: TranscriptItem[] } & TranscriptPageMeta)
 
 export type ContextBucket =
   | "systemPrompt"
@@ -128,6 +130,12 @@ export interface ContextResponseView {
   ttftMs?: number
 }
 
+export interface ContextSessionStats {
+  turns: number
+  steps: number
+  tps?: number
+}
+
 export interface ContextUsageCounts {
   systemPrompt: number
   memory: number
@@ -145,6 +153,7 @@ export interface ContextUsageEstimate {
   autoCompact: boolean
   lastCompaction?: ContextCompactionView
   lastResponse?: ContextResponseView
+  sessionStats?: ContextSessionStats
   mcpToolCount: number
   counts?: ContextUsageCounts
   tokens?: ContextUsageTokens

@@ -694,18 +694,22 @@ func labKeybindings() gateway.KeybindingsView {
 
 func labUsage(used, window, reserve int, auto bool, last *gateway.ContextCompaction, seg gateway.ContextUsageSegments) *gateway.ContextUsageEstimate {
 	seg.Idle = max(0, window-used)
-	duration, ttft := 9800, 1240
+	duration, ttft, tps := 9800, 1240, 86
+	totalTokens := used/3 + used/20 + used*2 + used/8
 	return &gateway.ContextUsageEstimate{
 		Used: used, Window: window, ReserveTokens: reserve, AutoCompact: auto, LastCompaction: last,
 		McpToolCount: 14,
 		Counts: &gateway.ContextUsageCounts{
 			SystemPrompt: 2, Memory: 2, Skills: 2, Tools: 6, McpActive: 2, McpOnDemand: 12, Messages: 8,
 		},
+		SessionStats: &gateway.ContextSessionStats{
+			Turns: 3, Steps: 44, Tps: &tps,
+		},
 		LastResponse: &gateway.ContextResponse{
 			Input: used / 80, Output: 724, CacheRead: used * 95 / 100, CacheWrite: used / 40,
 			DurationMs: &duration, TtftMs: &ttft,
 		},
-		Tokens:   &gateway.ContextUsageTokens{Input: used / 3, Output: used / 20, CacheRead: used * 2, CacheWrite: used / 8, Total: used, Cost: float64(used) / 1e6 * 3},
+		Tokens:   &gateway.ContextUsageTokens{Input: used / 3, Output: used / 20, CacheRead: used * 2, CacheWrite: used / 8, Total: totalTokens, Cost: float64(used) / 1e6 * 3},
 		Segments: &seg,
 	}
 }
