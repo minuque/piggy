@@ -535,7 +535,7 @@ func viewLightboxToolIcon(key, label, icon string, color, hoverColor style.Color
 		).
 		OnClick(onClick)
 	b.Children(func() {
-		theme.GlyphFor(b, icon, 13, color)
+		theme.GlyphFor(b, icon, 14, color)
 	})
 }
 

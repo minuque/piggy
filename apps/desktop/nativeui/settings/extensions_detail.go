@@ -104,7 +104,7 @@ func viewExtensionDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act 
 
 func viewExtDetailHeader(ts *theme.ThemeState, item gateway.ExtensionItem, loaded bool, errMsg string, subtitle string) {
 	ui.Row().Style(s.Width(s.Fill), s.Gap(12), s.Align(s.Center), s.NoShrink(true)).Children(func() {
-		extIconBox(extIconName(item), 38, 17, 9)
+		extIconBox(extIconName(item), 38, 18, 9)
 		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(3)).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Align(s.Center), s.Wrap(true)).Children(func() {
 				ui.Text(extDisplayTitle(item)).Style(s.FontSize(15), s.FontWeight(600), s.SingleLine(true))
@@ -165,7 +165,7 @@ func viewExtBanner(icon, text string, fg, bg, border s.Color, mono bool, ts *the
 		s.BorderColor(border),
 		s.NoShrink(true),
 	).Children(func() {
-		theme.StaticIcon(icon, 15, fg)
+		theme.StaticIcon(icon, 16, fg)
 		ui.Text(text).Style(attrs...)
 	})
 }
@@ -371,7 +371,7 @@ func viewExtFileTree(ts *theme.ThemeState, st *State, hub *session.Hub, extPath 
 					loadExtensionFile(st, hub, extPath, node.Path)
 				}).Children(func() {
 					ui.DynamicOn(ts.UISize.Get, func(size float32) {
-						arrow := theme.ScalePx(size, 12)
+						arrow := theme.IconTier(theme.ScalePx(size, 12))
 						ui.Box().Style(s.Width(theme.ScalePx(size, 2)+float32(r.Depth())*theme.ScalePx(size, 15)), s.NoShrink(true))
 						if node.IsDir {
 							theme.StaticIcon("chevron-right", arrow, s.Palette.TextMuted).Style(
@@ -486,7 +486,7 @@ func viewExtFileReader(ts *theme.ThemeState, st *State, act Actions, item gatewa
 							act.OpenPath(extResolveDiskFile(item, detail, relPath))
 						})
 						openBtn.Children(func() {
-							theme.StaticIconFor(openBtn, "external-link", 15, s.Palette.TextMuted, s.Palette.Text)
+							theme.StaticIconFor(openBtn, "external-link", 16, s.Palette.TextMuted, s.Palette.Text)
 						})
 					}
 				})

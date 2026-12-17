@@ -74,7 +74,7 @@ func providerPillBar(st *State, act Actions, pills []gateway.ProviderItem, activ
 				s.Hover(s.Background(theme.HoverBg)),
 			).OnClick(func() { selectProvider(st, act, item.ID) }).Children(func() {
 				if item.Kind == kindNewCustom || (item.Kind == "custom" && theme.VendorFamily(item.ID) != "ollama") {
-					theme.StaticIcon("plug", 13, fg)
+					theme.StaticIcon("plug", 14, fg)
 				} else {
 					theme.VendorLogo(item.ID, 14)
 				}
@@ -112,7 +112,7 @@ func providerBanner(st *State, act Actions, p gateway.ProviderItem) {
 		}
 		bannerBox(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Gap(10), s.Align(s.Center)).Children(func() {
-				theme.StaticIcon("key-round", 15, s.Palette.Accent)
+				theme.StaticIcon("key-round", 16, s.Palette.Accent)
 				ui.Text(locales.OnboardingDetected(src)).Style(s.FontSize(12.5), s.FontWeight(500), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
 				ui.Row().Style(s.Gap(5), s.Padding(4, 9), s.Radius(7), s.Background(theme.SuccessSubtle), s.Align(s.Center), s.NoShrink(true)).Children(func() {
 					theme.StaticIcon("check", 12, s.Palette.Success)
@@ -127,7 +127,7 @@ func providerBanner(st *State, act Actions, p gateway.ProviderItem) {
 	}
 	bannerBox(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Gap(10), s.Align(s.Center)).Children(func() {
-			theme.StaticIcon("key-round", 15, s.Palette.Accent)
+			theme.StaticIcon("key-round", 16, s.Palette.Accent)
 			ui.Text(locales.OnboardingOauthHint(p.Name)).Style(s.FontSize(12.5), s.FontWeight(500), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
 			theme.PrimaryButton(locales.OnboardingOauthStart()).Key("ob-oauth-start").OnClick(func() {
 				startLogin(st, act, p.ID, "oauth", "")
@@ -318,7 +318,7 @@ func pingButton(st *State, act Actions, p gateway.ProviderItem) {
 		if ping.phase == "running" {
 			ringSpinner(13, theme.Cyan)
 		} else {
-			theme.StaticIcon("zap", 13, iconCol)
+			theme.StaticIcon("zap", 14, iconCol)
 		}
 		ui.Text(label).Style(s.FontSize(12.5), s.FontWeight(500), s.TextColor(textCol))
 	})

@@ -77,9 +77,9 @@ func viewProjectPinButton(key, name string, pinned bool, onClick func()) {
 	).OnHover(hovered.Set).OnClick(onClick)
 	btn.Children(func() {
 		ui.Show(func() bool { return pinned && hovered.Get() }, func() {
-			theme.StaticIcon("pin-off", 13.5, s.Palette.Text)
+			theme.StaticIcon("pin-off", 14, s.Palette.Text)
 		}, func() {
-			theme.StaticIconFor(btn, "pin", 13.5, col, s.Palette.Text)
+			theme.StaticIconFor(btn, "pin", 14, col, s.Palette.Text)
 		})
 	})
 }

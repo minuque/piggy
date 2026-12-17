@@ -149,7 +149,7 @@ func viewTreeRow(ts *theme.ThemeState, hub *session.Hub, anim *treeAnim, p strin
 			style.Align(style.Center),
 		}, attrs...)...).Children(func() {
 			ui.DynamicOn(ts.UISize.Get, func(size float32) {
-				arrow := theme.ScalePx(size, 12)
+				arrow := theme.IconTier(theme.ScalePx(size, 12))
 				ui.Box().Style(style.Width(float32(r.Depth())*theme.ScalePx(size, treeIndentPx)), style.NoShrink(true))
 				if isDir {
 					theme.StaticIcon("chevron-right", arrow, style.Palette.TextMuted).Style(

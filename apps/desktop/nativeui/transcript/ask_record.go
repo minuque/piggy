@@ -184,7 +184,7 @@ func viewAskPickedChip(label string) {
 			style.Align(style.Center),
 			style.Background(style.Palette.Accent),
 		).Children(func() {
-			theme.StaticIcon("check", 10, style.Palette.AccentText)
+			theme.StaticIcon("check", 12, style.Palette.AccentText)
 		})
 		ui.Text(label).Style(style.FontSize(13), style.FontWeight(500), style.MinWidth(0))
 	})

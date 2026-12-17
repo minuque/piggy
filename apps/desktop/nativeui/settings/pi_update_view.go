@@ -229,7 +229,7 @@ func viewPiCoreTrigger(ts *theme.ThemeState, st *State, act Actions) {
 					s.Width(22), s.Height(22), s.Radius(6), s.NoShrink(true),
 					s.Background(bg), s.Justify(s.Center), s.Align(s.Center),
 				).Children(func() {
-					theme.StaticIcon(icon, 13, fg)
+					theme.StaticIcon(icon, 14, fg)
 				})
 			}
 			theme.StaticIcon("chevron-down", 12, s.Palette.TextMuted)
@@ -354,7 +354,7 @@ func viewPiUpdateCTA(act Actions, info PiUpdateInfo) {
 		)
 		btn.Children(func() {
 			ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
-				theme.StaticIcon("lock", 13, s.Palette.TextMuted)
+				theme.StaticIcon("lock", 14, s.Palette.TextMuted)
 				ui.Text(locales.PiCustomManaged()).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
 			})
 		})

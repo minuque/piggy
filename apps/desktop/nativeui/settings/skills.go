@@ -146,7 +146,7 @@ func viewSkillRow(ts *theme.ThemeState, st *State, hub *session.Hub, item gatewa
 			openSkillDetail(st, hub, item)
 		})
 		head.Children(func() {
-			extIconBox("zap", 30, 15, 8)
+			extIconBox("zap", 30, 16, 8)
 			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(3)).Children(func() {
 				ui.Row().Style(s.Gap(6), s.Align(s.Center), s.Wrap(true)).Children(func() {
 					ui.Text(item.Name).Style(s.FontSize(13.5), s.FontWeight(500), s.MaxLines(1))

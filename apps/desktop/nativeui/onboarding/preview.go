@@ -318,7 +318,7 @@ func incomingSlot(ready bool) {
 	}
 	ui.Column().Style(s.Width(s.Fill), s.Padding(7, 9), s.Gap(2), s.Radius(8), s.Background(bg), s.BorderWidth(1), s.BorderColor(border)).Children(func() {
 		ui.Row().Style(s.Gap(4), s.Align(s.Center)).Children(func() {
-			theme.StaticIcon(icon, 11, s.Palette.Accent)
+			theme.StaticIcon(icon, 12, s.Palette.Accent)
 			ui.Text(sub).Style(s.FontSize(10), s.TextColor(s.Palette.Accent), s.FontWeight(500))
 		})
 		ui.Text(locales.OnboardingPreviewFirstSession()).Style(s.FontSize(11.5), s.FontWeight(600), s.SingleLine(true))
@@ -327,8 +327,8 @@ func incomingSlot(ready bool) {
 
 func groupHeader(name string) {
 	ui.Row().Style(s.Width(s.Fill), s.Padding(4, 4, 2, 4), s.Gap(4), s.Align(s.Center)).Children(func() {
-		theme.StaticIcon("chevron-down", 10, s.Palette.TextMuted)
-		theme.StaticIcon("folder", 11, s.Palette.TextMuted)
+		theme.StaticIcon("chevron-down", 12, s.Palette.TextMuted)
+		theme.StaticIcon("folder", 12, s.Palette.TextMuted)
 		ui.Text(name).Style(s.FontSize(11), s.FontWeight(600), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
 	})
 }

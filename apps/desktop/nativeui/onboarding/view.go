@@ -203,7 +203,7 @@ func ghostIconButton(key, icon, label string, onClick func()) ui.Element {
 		s.Background(s.Transparent),
 		s.Hover(s.Background(theme.HoverBg)),
 	).OnClick(onClick).Children(func() {
-		theme.StaticIcon(icon, 13, s.Palette.TextMuted)
+		theme.StaticIcon(icon, 14, s.Palette.TextMuted)
 		ui.Text(label).Style(s.FontSize(13), s.FontWeight(500), s.TextColor(s.Palette.TextMuted))
 	})
 }

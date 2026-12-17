@@ -252,7 +252,7 @@ func viewUserReplyCard(ts *theme.ThemeState, st *State, hub *session.Hub, key st
 				style.Grow(1),
 				style.MinWidth(0),
 			)
-			theme.StaticIconFor(btn, "chevron-right", 13, style.Palette.TextMuted, style.Palette.Text)
+			theme.StaticIconFor(btn, "chevron-right", 14, style.Palette.TextMuted, style.Palette.Text)
 		})
 		if part.Comment != "" {
 			ui.Text(part.Comment).Selectable().Style(

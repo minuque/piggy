@@ -416,7 +416,7 @@ func projectRowButton(st *State, act Actions, row projectRow, active bool) {
 		s.BorderColor(border),
 		s.Hover(s.Background(theme.HoverBg)),
 	).OnClick(func() { st.selectedProject.Set(row.cwd) }).Children(func() {
-		theme.StaticIcon("folder", 15, s.Palette.TextMuted)
+		theme.StaticIcon("folder", 16, s.Palette.TextMuted)
 		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(1)).Children(func() {
 			ui.Text(row.name).Style(s.FontSize(13), s.FontWeight(600), s.SingleLine(true))
 			ui.Text(row.cwd).Style(s.Font(monoFont(act)), s.FontSize(11.5), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))

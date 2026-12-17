@@ -55,9 +55,9 @@ func taskIndicator(status string) {
 	case "running":
 		ui.Box().Style(style.Width(6), style.Height(6), style.Radius(3), style.Background(theme.Cyan), style.NoShrink(true))
 	case "completed":
-		theme.StaticIcon("check", 13, style.Palette.Success)
+		theme.StaticIcon("check", 14, style.Palette.Success)
 	case "failed":
-		theme.StaticIcon("x", 13, theme.DangerSolid)
+		theme.StaticIcon("x", 14, theme.DangerSolid)
 	default:
 		ui.Box().Style(style.Width(6), style.Height(6), style.Radius(3), style.Background(style.Palette.TextMuted), style.NoShrink(true))
 	}

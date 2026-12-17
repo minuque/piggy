@@ -69,7 +69,7 @@ func viewMcpConfigTab(ts *theme.ThemeState, st *State, hub *session.Hub, srv gat
 			s.Overflow(s.Clip),
 		).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Padding(12, 18, 4, 18), s.Gap(6), s.Align(s.Center)).Children(func() {
-				theme.StaticIcon("triangle-alert", 13, theme.DangerSolid)
+				theme.StaticIcon("triangle-alert", 14, theme.DangerSolid)
 				ui.Text(locales.McpDangerTitle()).Style(s.FontSize(12.5), s.FontWeight(500))
 			})
 			if srv.Transport == "http" && status.Kind == "connected" {
@@ -214,7 +214,7 @@ func viewMcpInherited(st *State, hub *session.Hub, srv gateway.McpServerItem) {
 			s.Background(theme.SurfaceCard), s.BorderWidth(1), s.BorderColor(s.Palette.Border),
 		).Children(func() {
 			ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
-				theme.StaticIcon("info", 15, s.Palette.TextMuted)
+				theme.StaticIcon("info", 16, s.Palette.TextMuted)
 				ui.Text(locales.McpInheritedInfo()).Style(s.FontSize(13), s.TextColor(s.Palette.Text), s.Grow(1))
 			})
 			ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Justify(s.End)).Children(func() {

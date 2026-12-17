@@ -110,7 +110,7 @@ func docInheritedChip(ts *theme.ThemeState) {
 
 func viewDocHeader(ts *theme.ThemeState, icon, title, description, path string, chips func()) {
 	ui.Row().Style(s.Width(s.Fill), s.Padding(0, 24, 0, 0), s.Gap(12), s.Align(s.Center), s.NoShrink(true)).Children(func() {
-		extIconBox(icon, 38, 17, 9)
+		extIconBox(icon, 38, 18, 9)
 		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(3)).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Align(s.Center), s.Wrap(true)).Children(func() {
 				ui.Text(title).Style(s.FontSize(15), s.FontWeight(600), s.SingleLine(true))

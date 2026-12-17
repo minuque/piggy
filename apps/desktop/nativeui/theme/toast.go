@@ -175,7 +175,7 @@ func ToastViewport(ts *ThemeState, closeLabel func() string) {
 				if closeLabel != nil {
 					lbl = closeLabel()
 				}
-				return AsCloseButton(t.CloseButton().Key("toast-close:"+t.ID).Label(lbl), 11)
+				return AsCloseButton(t.CloseButton().Key("toast-close:"+t.ID).Label(lbl), 12)
 			}
 			toastCardBody(ts, t.ID, t.Type, t.Title, t.Description, t.Action, actionButton, closeButton)
 		})
@@ -235,7 +235,7 @@ func NoticeStack(ts *ThemeState, items *ui.Signal[[]ui.Toast], closeLabel func()
 						if closeLabel != nil {
 							lbl = closeLabel()
 						}
-						return AsCloseButton(ui.ButtonBase().Key("notice-close:"+id).Label(lbl), 11)
+						return AsCloseButton(ui.ButtonBase().Key("notice-close:"+id).Label(lbl), 12)
 					}
 					toastCardBody(ts, t.ID, t.Type, t.Title, t.Description, t.Action, actionButton, closeButton)
 				})

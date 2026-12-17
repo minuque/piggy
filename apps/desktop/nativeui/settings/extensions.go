@@ -241,7 +241,7 @@ func viewExtListRow(ts *theme.ThemeState, st *State, hub *session.Hub, e gateway
 				openExtensionDetail(st, hub, e)
 			})
 			head.Children(func() {
-				extIconBox(extIconName(e), 30, 15, 8)
+				extIconBox(extIconName(e), 30, 16, 8)
 				ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(3)).Children(func() {
 					ui.Row().Style(style.Gap(6), style.Align(style.Center), style.Wrap(true)).Children(func() {
 						ui.Text(extDisplayTitle(e)).Style(style.FontSize(13.5), style.FontWeight(500), style.MaxLines(1))

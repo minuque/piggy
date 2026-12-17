@@ -149,3 +149,22 @@ func CopyIconButton(onCopy func()) ui.Element {
 func SmallCopyIconButton(onCopy func()) ui.Element {
 	return copyIconButton(14, smallIconButtonPad, onCopy)
 }
+
+var iconTiers = [...]float32{12, 14, 16, 18, 24}
+
+func IconTier(px float32) float32 {
+	best := iconTiers[0]
+	for _, t := range iconTiers[1:] {
+		if abs32(px-t) < abs32(px-best) {
+			best = t
+		}
+	}
+	return best
+}
+
+func abs32(v float32) float32 {
+	if v < 0 {
+		return -v
+	}
+	return v
+}

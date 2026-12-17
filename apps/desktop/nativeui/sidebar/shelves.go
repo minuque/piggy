@@ -111,7 +111,7 @@ func shelfSummaryTrigger(tr ui.Element, key, label string, countFn func() int, e
 			return fmt.Sprintf("%s (%d)", label, countFn())
 		}).Style(style.FontSize(12), style.FontWeight(500), style.NoShrink(true))
 		ui.Spacer()
-		theme.StaticIconFor(tr, "chevron-right", 13, style.Palette.TextMuted, style.Palette.Text).Style(
+		theme.StaticIconFor(tr, "chevron-right", 14, style.Palette.TextMuted, style.Palette.Text).Style(
 			ui.Animate(shelfChevronTx),
 			style.Dynamic(func() style.Attr {
 				if expanded.Get() {

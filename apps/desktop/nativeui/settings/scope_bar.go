@@ -62,7 +62,7 @@ func viewScopePicker(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 				label = session.ProjectName(cwd)
 			}
 			ui.Text(label).Style(s.FontSize(func() float32 { return ts.FontPx(15) }), s.FontWeight(600))
-			theme.StaticIcon("chevron-down", 13, s.Palette.TextMuted)
+			theme.StaticIcon("chevron-down", 14, s.Palette.TextMuted)
 		})
 	})
 
@@ -121,7 +121,7 @@ func viewScopePicker(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 							allOpt.Children(func() {
 								ui.Text(allLabel).Style(s.FontSize(13), s.FontWeight(500), s.Grow(1))
 								if cur == "" {
-									theme.StaticIcon("check", 13, s.Palette.Accent)
+									theme.StaticIcon("check", 14, s.Palette.Accent)
 								}
 							})
 						}
@@ -166,7 +166,7 @@ func viewScopePicker(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 									})
 								})
 								if selected {
-									theme.StaticIcon("check", 13, s.Palette.Accent)
+									theme.StaticIcon("check", 14, s.Palette.Accent)
 								}
 								ui.Show(func() bool { return isPinned || hovered.Get() }, func() {
 									viewProjectPinButton("scope-pin:"+p.Cwd, p.Name, isPinned, func() {

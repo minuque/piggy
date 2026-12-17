@@ -89,7 +89,7 @@ func viewDividerLine(label func()) {
 func viewDividerLabel(icon, title, detail string, col style.Color) {
 	ui.Row().Style(style.Align(style.Center), style.Gap(6), style.NoShrink(true)).Children(func() {
 		if icon != "" {
-			theme.StaticIcon(icon, 13, col)
+			theme.StaticIcon(icon, 14, col)
 		}
 		if title != "" {
 			ui.Text(title).Style(style.FontSize(12), style.FontWeight(500), style.TextColor(col))
@@ -146,7 +146,7 @@ func viewModelSwitchPill(ms *session.ModelSwitchEvent) {
 			leftEffort = ms.From.ThinkingLevel
 		}
 		viewModelSide(leftModel, leftEffort)
-		theme.StaticIcon("arrow-right", 13, style.Palette.TextMuted)
+		theme.StaticIcon("arrow-right", 14, style.Palette.TextMuted)
 		var rightModel *gateway.ModelRef
 		var rightEffort string
 		if modelChanged && ms.To.Model != nil {
@@ -211,9 +211,9 @@ func viewEventRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSl
 					ui.Row().Style(style.Align(style.Center), style.Gap(6), style.MaxWidth(style.Percent(82)), style.MinWidth(0)).Children(func() {
 						if icon != "" {
 							if isDanger {
-								theme.StaticIconFor(tr, icon, 13, toneCol, style.Color{})
+								theme.StaticIconFor(tr, icon, 14, toneCol, style.Color{})
 							} else {
-								theme.StaticIconFor(tr, icon, 13, style.Palette.TextMuted, style.Palette.Text)
+								theme.StaticIconFor(tr, icon, 14, style.Palette.TextMuted, style.Palette.Text)
 							}
 						}
 						if row.EventTitle != "" {

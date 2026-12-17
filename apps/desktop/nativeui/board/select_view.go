@@ -47,7 +47,7 @@ func viewRadioIndicator(picked func() bool) {
 func viewCheckIndicator(picked func() bool) {
 	ui.Row().Style(indicatorStyle(4, picked)).Children(func() {
 		ui.Show(picked, func() {
-			theme.StaticIcon("check", 11, s.Palette.AccentText)
+			theme.StaticIcon("check", 12, s.Palette.AccentText)
 		})
 	})
 }

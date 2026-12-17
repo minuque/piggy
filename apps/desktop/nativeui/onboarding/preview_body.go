@@ -246,8 +246,8 @@ func transcriptBody(st *State, act Actions, d demoSession) {
 					if expanded {
 						chev = "chevron-down"
 					}
-					theme.StaticIcon(chev, 11, s.Palette.TextMuted)
-					theme.StaticIcon("file-code", 11, theme.Cyan)
+					theme.StaticIcon(chev, 12, s.Palette.TextMuted)
+					theme.StaticIcon("file-code", 12, theme.Cyan)
 					ui.Text(tool).Style(s.FontSize(11), s.FontWeight(500), s.TextColor(theme.Cyan), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
 					ui.Text(d.adds).Style(s.FontSize(10.5), s.TextColor(s.Palette.Success), s.FontWeight(600))
 					ui.Text(d.dels).Style(s.FontSize(10.5), s.TextColor(theme.DangerSolid), s.FontWeight(600))
@@ -332,7 +332,7 @@ func previewComposer(st *State, act Actions) {
 			} else {
 				ui.Text(locales.OnboardingPreviewPickModel()).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted))
 			}
-			theme.StaticIcon("chevron-down", 10, s.Palette.TextMuted)
+			theme.StaticIcon("chevron-down", 12, s.Palette.TextMuted)
 		})
 		ui.ButtonBase().Key("pv-send").Label(locales.ComposerSend()).Style(
 			s.Width(24),

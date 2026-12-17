@@ -127,7 +127,7 @@ func borderlessAction(icon, label, key string, onClick func()) {
 		style.NoShrink(true),
 	).OnClick(onClick)
 	btn.Children(func() {
-		theme.StaticIconFor(btn, icon, 12.5, style.Palette.TextMuted, style.Palette.Text)
+		theme.StaticIconFor(btn, icon, 14, style.Palette.TextMuted, style.Palette.Text)
 		ui.Text(label).Style(style.FontSize(11.5), style.FontWeight(500), style.NoShrink(true))
 	})
 }
@@ -183,7 +183,7 @@ func viewGroupHeader(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 		}
 		hdr.Children(func() {
 			if !row.Project {
-				theme.StaticIcon("pin", 13, style.Palette.TextMuted)
+				theme.StaticIcon("pin", 14, style.Palette.TextMuted)
 				ui.Text(fmt.Sprintf("%s (%d)", locales.SidebarPinned(), row.Count)).Style(
 					style.FontSize(11.5),
 					style.FontWeight(500),
@@ -219,11 +219,11 @@ func viewGroupHeader(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 				})
 			})
 			if row.Pinned {
-				theme.StaticIcon("pin", 11.5, style.Palette.TextMuted)
+				theme.StaticIcon("pin", 12, style.Palette.TextMuted)
 			}
 			ui.Show(func() bool { return isCollapsed() && row.HiddenState != "" }, func() {
 				if ic, col := stateIconAndColor(row.HiddenState); ic != "" {
-					theme.StaticIcon(ic, 13, col)
+					theme.StaticIcon(ic, 14, col)
 				}
 			})
 			if row.Cwd != "" {
@@ -235,7 +235,7 @@ func viewGroupHeader(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 					}).Label(locales.SidebarProjectActions()).Style(style.Padding(0), style.NoShrink(true))
 				})
 			}
-			theme.StaticIcon("chevron-right", 13, style.Palette.TextMuted).Style(
+			theme.StaticIcon("chevron-right", 14, style.Palette.TextMuted).Style(
 				ui.Animate(shelfChevronTx),
 				style.Dynamic(func() style.Attr {
 					if !isCollapsed() {
@@ -319,7 +319,7 @@ func viewFolderSessionRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 				st.ToggleFolded(s.ID, hub)
 			})
 			fold.Children(func() {
-				theme.StaticIconFor(fold, "chevron-right", 13, style.Palette.TextMuted, style.Palette.Text).Style(
+				theme.StaticIconFor(fold, "chevron-right", 14, style.Palette.TextMuted, style.Palette.Text).Style(
 					ui.Animate(shelfChevronTx),
 					style.Dynamic(func() style.Attr {
 						if st.IsFolded(s.ID, hub) {
@@ -336,7 +336,7 @@ func viewFolderSessionRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 			})
 		}
 		if item.Indent > 0 {
-			theme.StaticIconFunc("git-fork", 13, func() style.Color {
+			theme.StaticIconFunc("git-fork", 14, func() style.Color {
 				if isActive() || hovered.Get() {
 					return style.Palette.Text
 				}

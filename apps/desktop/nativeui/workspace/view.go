@@ -376,7 +376,7 @@ func viewCenteredEmpty(icon, title, desc string) {
 		style.Gap(8),
 		style.Padding(24),
 	).Children(func() {
-		theme.StaticIcon(icon, 26, style.Palette.TextMuted)
+		theme.StaticIcon(icon, 24, style.Palette.TextMuted)
 		ui.Text(title).Style(
 			style.FontSize(13.5),
 			style.FontWeight(style.Medium),

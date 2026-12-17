@@ -241,7 +241,7 @@ func viewModelScopeBar(hub *session.Hub, sp ModelPickerSpec, scope *ui.Signal[st
 									if on {
 										col = theme.WarningSolid
 									}
-									theme.Glyph("star", 15, col)
+									theme.Glyph("star", 16, col)
 								})
 								return
 							}
@@ -263,7 +263,7 @@ func viewModelScopeBar(hub *session.Hub, sp ModelPickerSpec, scope *ui.Signal[st
 func viewModelSearchSlot(ts *theme.ThemeState, sp ModelPickerSpec) {
 	k := sp.KeyPrefix
 	ui.Row().Style(s.Width(s.Fill), s.Padding(8, 12), s.Gap(8), s.Align(s.Center)).Children(func() {
-		theme.Glyph("search", 15, s.Palette.TextMuted)
+		theme.Glyph("search", 16, s.Palette.TextMuted)
 		ui.TextInput(sp.Filter).
 			Placeholder(locales.ModelSearchPlaceholder()).
 			Key(k+"model-filter").
@@ -288,7 +288,7 @@ func viewModelSearchSlot(ts *theme.ThemeState, sp ModelPickerSpec) {
 					s.Hover(s.Background(theme.HoverBg)),
 				)
 			clearBtn.Children(func() {
-				theme.MutedGlyphFor(clearBtn, "x", 13)
+				theme.MutedGlyphFor(clearBtn, "x", 14)
 			})
 			clearBtn.OnClick(func() {
 				sp.Filter.Set("")
@@ -413,7 +413,7 @@ func viewModelRow(ts *theme.ThemeState, hub *session.Hub, sp ModelPickerSpec, pr
 		})
 
 		if active {
-			theme.Glyph("check", 15, s.Palette.Text)
+			theme.Glyph("check", 16, s.Palette.Text)
 		}
 
 		favCol := s.Palette.TextMuted.Alpha(0.55)
@@ -433,7 +433,7 @@ func viewModelRow(ts *theme.ThemeState, hub *session.Hub, sp ModelPickerSpec, pr
 				s.Hover(s.Background(theme.HoverBg)),
 			)
 		favBtn.Children(func() {
-			theme.GlyphFor(favBtn, "star", 13, favCol)
+			theme.GlyphFor(favBtn, "star", 14, favCol)
 		})
 		favBtn.OnClick(func() {
 			hub.ToggleFavoriteModel(m.Provider, m.ID)

@@ -91,7 +91,7 @@ func viewChildRow(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions
 		drawTreeBranch(p, r, item.HasNextSibling)
 	})
 	row.Children(func() {
-		theme.StaticIconFunc(childIcon(item.ChildKind), 13, func() style.Color {
+		theme.StaticIconFunc(childIcon(item.ChildKind), 14, func() style.Color {
 			if isActive() || hovered.Get() {
 				return style.Palette.Text
 			}
@@ -210,7 +210,7 @@ func viewInboxBadge(g badgeGroup, id string) {
 		style.Hover(style.Background(style.Palette.Text.Alpha(0.08))),
 	)
 	btn.Children(func() {
-		theme.MutedGlyphFor(btn, g.icon, 13)
+		theme.MutedGlyphFor(btn, g.icon, 14)
 		if n > 1 {
 			ui.Text(fmt.Sprint(n)).Style(
 				style.FontSize(11.5),

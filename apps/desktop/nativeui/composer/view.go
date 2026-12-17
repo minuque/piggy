@@ -486,7 +486,7 @@ func viewSendButton(key string, label func() string, canSend func() bool, onSend
 			}),
 		).Disabled(func() bool { return !canSend() })
 	send.Children(func() {
-		theme.GlyphForFunc(send, func() string { return "send" }, 17, func() s.Color {
+		theme.GlyphForFunc(send, func() string { return "send" }, 18, func() s.Color {
 			if canSend() {
 				return s.Palette.AccentText
 			}

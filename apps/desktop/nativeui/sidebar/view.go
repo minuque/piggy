@@ -77,7 +77,7 @@ func statusFontSize(ts *theme.ThemeState) float32 {
 
 func statusIconView(ts *theme.ThemeState, name string, col style.Color) {
 	ui.Dynamic(func() {
-		theme.StaticIcon(name, statusFontSize(ts)+1, col)
+		theme.StaticIcon(name, theme.IconTier(statusFontSize(ts)+1), col)
 	})
 }
 
@@ -295,10 +295,10 @@ func viewScopeMenu(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 							st.ClearScope(hub)
 						})
 						allRow.Children(func() {
-							theme.StaticIcon("folder", dirSz, style.Palette.TextMuted)
+							theme.StaticIcon("folder", theme.IconTier(dirSz), style.Palette.TextMuted)
 							ui.Text(locales.SidebarAllProjects()).Style(style.FontSize(dirSz), style.MaxLines(1), style.Grow(1))
 							ui.Show(allActive, func() {
-								theme.StaticIcon("check", 13, style.Palette.Accent)
+								theme.StaticIcon("check", 14, style.Palette.Accent)
 							})
 						})
 					}
@@ -348,7 +348,7 @@ func viewScopeMenu(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 								ui.Text(p.Name).Style(style.FontSize(dirSz), style.MaxLines(1), style.Grow(1), style.MinWidth(0))
 							})
 							ui.Show(isChecked, func() {
-								theme.StaticIcon("check", 13, style.Palette.Accent)
+								theme.StaticIcon("check", 14, style.Palette.Accent)
 							})
 							if act.OpenProjectSettings != nil {
 								ui.Show(func() bool { return hovered.Get() || isChecked() }, func() {
@@ -367,7 +367,7 @@ func viewScopeMenu(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 										act.OpenProjectSettings(p.Cwd)
 									})
 									gear.Children(func() {
-										theme.StaticIconFor(gear, "settings", 13.5, style.Palette.TextMuted, style.Palette.Text)
+										theme.StaticIconFor(gear, "settings", 14, style.Palette.TextMuted, style.Palette.Text)
 									})
 								})
 							}
@@ -395,9 +395,9 @@ func viewScopeMenu(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 									})
 									pinBtn.Children(func() {
 										ui.Show(func() bool { return isPinned && pinHovered.Get() }, func() {
-											theme.StaticIcon("pin-off", 13, style.Palette.Text)
+											theme.StaticIcon("pin-off", 14, style.Palette.Text)
 										}, func() {
-											theme.StaticIconFor(pinBtn, pinIcon, 13, pinCol, style.Palette.Text)
+											theme.StaticIconFor(pinBtn, pinIcon, 14, pinCol, style.Palette.Text)
 										})
 									})
 								})
@@ -478,7 +478,7 @@ func viewPinSlot(st *State, hub *session.Hub) {
 	).OnDragOver(func(_ any, in bool) { over.Set(in) }).
 		OnDrop(func(_ any, _ ui.Point) { st.dropOnPinSlot(hub) }).
 		Children(func() {
-			theme.StaticIcon("pin", 13, style.Palette.Accent)
+			theme.StaticIcon("pin", 14, style.Palette.Accent)
 			ui.Text(locales.SidebarPinned()).Style(style.FontSize(12.5), style.FontWeight(style.Medium), style.TextColor(style.Palette.Accent))
 		})
 }

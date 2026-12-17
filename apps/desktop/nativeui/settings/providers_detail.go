@@ -187,7 +187,7 @@ func viewProviderConnection(ts *theme.ThemeState, st *State, hub *session.Hub, a
 					st.bumpData()
 				})
 				btn.Children(func() {
-					theme.StaticIcon(iconName, 13, s.Palette.TextMuted)
+					theme.StaticIcon(iconName, 14, s.Palette.TextMuted)
 					ui.Text(lbl).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 				})
 			}
@@ -219,14 +219,14 @@ func viewProviderConnection(ts *theme.ThemeState, st *State, hub *session.Hub, a
 							pui.APIKeyDraft.Set("")
 							pui.EditingKey.Set(true)
 						})
-						editBtn.Children(func() { theme.StaticIcon("pen", 13.5, s.Palette.TextMuted) })
+						editBtn.Children(func() { theme.StaticIcon("pen", 14, s.Palette.TextMuted) })
 						if act.CopyText != nil {
 							copyBtn := ui.ButtonBase().Key("pcopykey:"+prov.ID).Label(locales.ProviderCopyKey()).Tooltip(locales.ProviderCopyKey()).Style(
 								s.Width(26), s.Height(26), s.Radius(6), s.Justify(s.Center), s.Align(s.Center), s.Cursor(s.CursorPointer), s.Hover(s.Background(theme.HoverBg)),
 							).OnClick(func() {
 								copyProviderKey(st, hub, act, prov.ID)
 							})
-							copyBtn.Children(func() { theme.StaticIcon("copy", 13.5, s.Palette.TextMuted) })
+							copyBtn.Children(func() { theme.StaticIcon("copy", 14, s.Palette.TextMuted) })
 						}
 						ui.Spacer()
 						switchBtn()
@@ -339,7 +339,7 @@ func viewProviderLoginPanel(ts *theme.ThemeState, st *State, hub *session.Hub, a
 		s.NoShrink(true),
 	).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
-			theme.StaticIcon(statusIcon, 15, statusCol)
+			theme.StaticIcon(statusIcon, 16, statusCol)
 			ui.Text(statusText).Style(s.FontSize(13), s.FontWeight(500), s.TextColor(statusCol), s.Grow(1))
 		})
 		if login.Instruction != "" {
@@ -364,7 +364,7 @@ func viewProviderLoginPanel(ts *theme.ThemeState, st *State, hub *session.Hub, a
 			})
 			btn.Children(func() {
 				ui.Text(locales.ProviderOpenAuthPage()).Style(s.FontSize(12.5), s.FontWeight(500), s.TextColor(theme.Cyan))
-				theme.StaticIcon("external-link", 13, theme.Cyan)
+				theme.StaticIcon("external-link", 14, theme.Cyan)
 			})
 		}
 		for i, code := range login.DeviceCodes {

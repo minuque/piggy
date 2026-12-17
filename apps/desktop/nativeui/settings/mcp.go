@@ -174,7 +174,7 @@ func viewMcpRail(st *State, hub *session.Hub, act Actions) {
 					act.OpenPath(filePath)
 				})
 				openBtn.Children(func() {
-					theme.StaticIconFor(openBtn, "file-code", 13, s.Palette.TextMuted, s.Palette.Text)
+					theme.StaticIconFor(openBtn, "file-code", 14, s.Palette.TextMuted, s.Palette.Text)
 				})
 			})
 		})
@@ -238,7 +238,7 @@ func viewMcpRail(st *State, hub *session.Hub, act Actions) {
 				mui.Creating.Set(true)
 			})
 			addBtn.Children(func() {
-				theme.StaticIcon("plus", 13, s.Palette.Accent)
+				theme.StaticIcon("plus", 14, s.Palette.Accent)
 				ui.Text(locales.McpAdd()).Style(s.FontSize(12.5), s.FontWeight(500), s.TextColor(s.Palette.Text))
 			})
 		})

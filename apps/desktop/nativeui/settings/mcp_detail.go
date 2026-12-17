@@ -29,7 +29,7 @@ func viewMcpDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 			s.Align(s.Center),
 			s.NoShrink(true),
 		).Children(func() {
-			theme.StaticIcon("plug", 17, s.Palette.Text)
+			theme.StaticIcon("plug", 18, s.Palette.Text)
 		})
 		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(3)).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
@@ -158,7 +158,7 @@ func viewMcpLoginPanel(ts *theme.ThemeState, st *State, hub *session.Hub, act Ac
 		s.BorderColor(s.Palette.Border),
 	).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
-			theme.StaticIcon(statusIcon, 15, statusCol)
+			theme.StaticIcon(statusIcon, 16, statusCol)
 			ui.Text(statusText).Style(s.FontSize(13), s.FontWeight(500), s.TextColor(statusCol), s.Grow(1))
 			theme.SecondaryButton(locales.CommonCancel()).Key("mcp-login-cancel").OnClick(func() {
 				resetMcpLogin(st, hub)
@@ -181,7 +181,7 @@ func viewMcpLoginPanel(ts *theme.ThemeState, st *State, hub *session.Hub, act Ac
 			})
 			btn.Children(func() {
 				ui.Text(locales.ProviderOpenAuthPage()).Style(s.FontSize(12.5), s.FontWeight(500), s.TextColor(theme.Cyan))
-				theme.StaticIcon("external-link", 13, theme.Cyan)
+				theme.StaticIcon("external-link", 14, theme.Cyan)
 			})
 		}
 		if login.DeviceCode != "" {
@@ -250,7 +250,7 @@ func viewMcpToolsTab(ts *theme.ThemeState, st *State, hub *session.Hub, srv gate
 				card.Children(func() {
 					ui.Column().Style(s.Width(s.Fill), s.MinWidth(0), s.Gap(5)).Children(func() {
 						ui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Align(s.Center)).Children(func() {
-							theme.StaticIcon(o.Icon, 13.5, func() s.Color {
+							theme.StaticIcon(o.Icon, 14, func() s.Color {
 								if on() {
 									return s.Palette.Accent
 								}

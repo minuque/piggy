@@ -109,7 +109,7 @@ func sessionPaletteItems(st *State, hub *session.Hub, query string, detailSize f
 			Trailing: func(ui.ListRow) {
 				if !archived {
 					if ic, col := stateIconAndColor(hub.SessionState(sess.ID)); ic != "" {
-						theme.StaticIcon(ic, 13, col)
+						theme.StaticIcon(ic, 14, col)
 					}
 				}
 				ui.Text(shortAge(max(sess.UpdatedAt, sess.CreatedAt), now)).Style(
@@ -121,7 +121,7 @@ func sessionPaletteItems(st *State, hub *session.Hub, query string, detailSize f
 			},
 		}
 		if sess.ParentSessionID != "" {
-			item.Mark = func() { theme.StaticIcon("git-fork", 11.5, style.Palette.TextMuted) }
+			item.Mark = func() { theme.StaticIcon("git-fork", 12, style.Palette.TextMuted) }
 		}
 		out = append(out, item)
 	}
@@ -177,7 +177,7 @@ func projectPaletteItems(st *State, hub *session.Hub, act Actions, query string,
 						act.TogglePinnedProject(p.Cwd)
 					})
 					btn.Children(func() {
-						theme.StaticIconFor(btn, "pin", 13.5, col, style.Palette.Text)
+						theme.StaticIconFor(btn, "pin", 14, col, style.Palette.Text)
 					})
 				})
 			}

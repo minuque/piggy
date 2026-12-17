@@ -103,7 +103,7 @@ func viewAboutUpdateButton(act Actions, up AppUpdateInfo) {
 	btn := theme.PrimaryButton("").Key("update-check").Label(label).OnClick(act.Updater.Check)
 	btn.Children(func() {
 		ui.Row().Style(s.Gap(7), s.Align(s.Center)).Children(func() {
-			theme.GlyphFor(btn, icon, 15, s.Palette.AccentText)
+			theme.GlyphFor(btn, icon, 16, s.Palette.AccentText)
 			ui.Text(label).Style(s.FontSize(13), s.FontWeight(500), s.TextColor(s.Palette.AccentText))
 		})
 	})

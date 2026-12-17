@@ -108,7 +108,7 @@ func PanelTabs[T any](sp PanelTabsSpec[T]) {
 				tab.ContextMenu(func(m *ui.Menu) { panelTabMenu(sp, item, m) })
 				tab.Children(func() {
 					sp.Content(item, active)
-					AsCloseButton(tabs.CloseButton().Key(sp.Key+"-close:"+id).Style(s.Width(16), s.Height(16), s.Radius(4)), 10)
+					AsCloseButton(tabs.CloseButton().Key(sp.Key+"-close:"+id).Style(s.Width(16), s.Height(16), s.Radius(4)), 12)
 				})
 			}
 		})

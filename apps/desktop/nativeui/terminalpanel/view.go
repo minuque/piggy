@@ -79,7 +79,7 @@ func viewTabBar(ts *theme.ThemeState, st *State, sessionID, cwd func() string) {
 						st.Actions.OnOpenURL(fmt.Sprintf("http://localhost:%d", p))
 					}
 				}).Children(func() {
-					theme.StaticIcon("external-link", 11, theme.Cyan)
+					theme.StaticIcon("external-link", 12, theme.Cyan)
 					ui.Text(label).Style(
 						s.Font(ts.MonoFont),
 						s.FontSize(11.5),
@@ -142,7 +142,7 @@ func viewTabContent(ts *theme.ThemeState, pane *Pane, active bool) {
 	}
 	ui.Box().Style(s.Width(6), s.Height(6), s.Radius(999), s.Background(dotCol), s.NoShrink(true))
 	if pane.ByAgent {
-		theme.StaticIcon("sparkles", 11, s.Palette.Accent)
+		theme.StaticIcon("sparkles", 12, s.Palette.Accent)
 	}
 	theme.PanelTabTitle(pane.Title, active, 150, s.Font(ts.MonoFont))
 }

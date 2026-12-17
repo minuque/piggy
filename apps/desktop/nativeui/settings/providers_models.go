@@ -156,7 +156,7 @@ func viewModelMetaChips(ts *theme.ThemeState, model gateway.ProviderModelItem, t
 			ui.Box().Label(label).Tooltip(label).Style(
 				s.Width(20), s.Height(18), s.Radius(4), s.Justify(s.Center), s.Align(s.Center), s.NoShrink(true), s.Background(s.Palette.SurfaceHover),
 			).Children(func() {
-				theme.StaticIcon(icon, 11.5, s.Palette.TextMuted)
+				theme.StaticIcon(icon, 12, s.Palette.TextMuted)
 			})
 		}
 		if model.Reasoning {
@@ -252,7 +252,7 @@ func viewProviderModelRow(ts *theme.ThemeState, st *State, hub *session.Hub, pro
 				hub.ToggleFavoriteModel(prov.ID, model.ID)
 			})
 			favBtn.Children(func() {
-				theme.GlyphFor(favBtn, "star", 13.5, favCol)
+				theme.GlyphFor(favBtn, "star", 14, favCol)
 			})
 			testBtn := ui.ButtonBase().Key("ptestm:"+prov.ID+":"+model.ID).Label(locales.ProviderTestModel()).Tooltip(locales.ProviderTestModel()).Disabled(!model.Enabled || testing).Style(
 				s.Width(26), s.Height(26), s.Radius(6), s.Justify(s.Center), s.Align(s.Center), s.Cursor(s.CursorPointer), s.NoShrink(true), s.Hover(s.Background(theme.HoverBg)),

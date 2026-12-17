@@ -201,7 +201,7 @@ func viewProviderRail(st *State, hub *session.Hub) {
 				pui.Creating.Set(true)
 			})
 			addBtn.Children(func() {
-				theme.StaticIcon("plus", 13, s.Palette.Accent)
+				theme.StaticIcon("plus", 14, s.Palette.Accent)
 				ui.Text(locales.ProviderAdd()).Style(s.FontSize(12.5), s.FontWeight(500), s.TextColor(s.Palette.Text))
 			})
 		})

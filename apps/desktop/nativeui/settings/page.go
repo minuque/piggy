@@ -207,7 +207,7 @@ func viewNav(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 			).OnClick(func() { openPreferencesFile(hub, act.OpenPath) })
 			openBtn.Children(func() {
 				ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
-					theme.GlyphFor(openBtn, "code", 15, s.Palette.TextMuted)
+					theme.GlyphFor(openBtn, "code", 16, s.Palette.TextMuted)
 					ui.Text(label).Style(s.FontSize(func() float32 { return ts.FontPx(13) }), s.TextColor(s.Palette.TextMuted))
 				})
 			})
