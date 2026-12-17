@@ -13,6 +13,9 @@ import (
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
+	"github.com/minuque/piggy/apps/desktop/nativeui/settings/app"
+	"github.com/minuque/piggy/apps/desktop/nativeui/settings/mcp"
+	"github.com/minuque/piggy/apps/desktop/nativeui/settings/providers"
 	"github.com/minuque/piggy/apps/desktop/nativeui/settings/shared"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
@@ -33,8 +36,8 @@ const (
 )
 
 func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
-	st.toastFn = act.Toast
-	modules := buildTabModules(st)
+	st.Host.ToastFn = act.Toast
+	modules := st.modules
 	ui.DialogBase(st.Open, func(backdrop, panel ui.Element) {
 		backdrop.Style(s.Background(s.RGBA(0, 0, 0, 0.5)))
 		panel.Style(
@@ -54,9 +57,9 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 			viewPane(ts, st, hub, act, modules)
 		})
 	})
-	viewProjectDeleteConfirm(st, hub, act)
-	viewProviderConfirms(st, hub)
-	viewMcpDeleteConfirm(st, hub)
+	app.ViewProjectDeleteConfirm(st.State, hub, act)
+	providers.ViewConfirms(st.providers, hub)
+	mcp.ViewDeleteConfirm(st.mcp, hub)
 }
 
 func tabModuleAt(modules []shared.TabModule, tab int) *shared.TabModule {
@@ -224,8 +227,10 @@ func viewPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, mo
 						})
 					})
 					theme.CloseButton(locales.CommonClose()).Key("settings-close").OnClick(func() {
-						if mod := tabModuleAt(modules, st.Tab.Peek()); mod != nil && mod.OnClose != nil {
-							mod.OnClose(hub)
+						for _, mod := range modules {
+							if mod.OnClose != nil {
+								mod.OnClose(hub)
+							}
 						}
 						st.Open.Set(false)
 					})

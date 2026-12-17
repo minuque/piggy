@@ -47,3 +47,25 @@ func IconBox(icon string, size, iconSize, radius float32) {
 		theme.StaticIcon(icon, iconSize, s.Palette.TextMuted)
 	})
 }
+
+func Tag(text string, fg, bg s.Color) {
+	ui.Text(text).Style(
+		s.FontSize(10.5),
+		s.TextColor(fg),
+		s.Background(bg),
+		s.Padding(1, 5),
+		s.Radius(4),
+		s.NoShrink(true),
+	)
+}
+
+func LabeledInput(label string, sig *ui.Signal[string], placeholder, key string, password, disabled bool) {
+	ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(4)).Children(func() {
+		ui.Text(label).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+		inp := ui.TextInput(sig).Placeholder(placeholder)
+		if password {
+			inp.Password(true)
+		}
+		inp.Key(key).Label(label).Disabled(disabled).Style(s.Width(s.Fill))
+	})
+}
