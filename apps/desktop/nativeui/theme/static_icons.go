@@ -1,6 +1,7 @@
 package theme
 
 import (
+	"strconv"
 	"sync"
 
 	"github.com/egoist/mygo/style"
@@ -100,7 +101,7 @@ func lookupStaticIcon(name string) *ui.SVG {
 	if !ok {
 		panic("static icon not defined: " + name)
 	}
-	raw := `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">` + body + `</svg>`
+	raw := lineSVG(body)
 	svg, err := ui.ParseSVG([]byte(raw))
 	if err != nil {
 		panic(err)
@@ -145,4 +146,10 @@ func StaticIconFor(trigger ui.Element, name string, size float32, col, hover sty
 		}
 		p.Icon(svg, r, c)
 	})
+}
+
+func lineSVG(body string) string {
+	return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="` +
+		strconv.FormatFloat(strokeUnits, 'g', -1, 64) +
+		`" stroke-linecap="round" stroke-linejoin="round">` + body + `</svg>`
 }
