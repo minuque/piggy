@@ -10,9 +10,7 @@ import (
 )
 
 func dockSlot(ts *theme.ThemeState, body func()) {
-	ui.Row().Style(s.Width(s.Fill), s.Justify(s.Center), s.Padding(0, 24-theme.ScrollTrack, 6, 24-theme.ScrollTrack)).Children(func() {
-		ui.Column().Style(s.MaxWidth(ts.ChatWidthLength), s.Width(s.Fill)).Children(body)
-	})
+	kit.DockNoticeSlot(ts, body)
 }
 
 func ghostButton(label string) ui.Element {
@@ -26,38 +24,6 @@ func ghostButton(label string) ui.Element {
 		s.NoShrink(true),
 		s.Hover(s.Background(theme.HoverBg), s.TextColor(s.Palette.Text)),
 	)
-}
-
-func ViewExtensionsOutdated(ts *theme.ThemeState, st *State, hub *session.Hub) {
-	ui.Dynamic(func() {
-		o := st.Outdated.Get()
-		if !o.Show {
-			return
-		}
-		dockSlot(ts, func() {
-			ui.Row().Style(
-				s.Width(s.Fill),
-				s.Padding(6, 6, 6, 12),
-				s.Gap(8),
-				s.Align(s.Center),
-				s.Radius(8),
-				s.BorderWidth(1),
-				s.BorderColor(theme.WarningSolid.Alpha(0.35)),
-			).Children(func() {
-				theme.StaticIcon("rotate-cw", 14, theme.WarningSolid)
-				text := locales.ExtOutdatedNotice()
-				if o.Busy {
-					text = locales.ExtOutdatedStreaming()
-				}
-				ui.Text(text).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.Grow(1), s.MinWidth(0))
-				kit.SecondaryButton(locales.ExtReloadNow()).Key("ext-reload").Disabled(o.Busy).OnClick(func() {
-					if !st.Outdated.Peek().Busy {
-						hub.ReloadSession(hub.ActiveSessionID)
-					}
-				})
-			})
-		})
-	})
 }
 
 func ViewExtensionStatus(ts *theme.ThemeState, st *State, hub *session.Hub) {

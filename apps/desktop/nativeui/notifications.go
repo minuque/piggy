@@ -1,14 +1,15 @@
 package nativeui
 
 import (
-	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"strings"
 	"time"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/board"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/resources"
 )
 
@@ -61,6 +62,32 @@ func (w *Workbench) closeToast(id string) {
 
 func (w *Workbench) viewNotices() {
 	kit.NoticeStack(w.themeState, w.notices, locales.CommonClose, w.closeToast)
+}
+
+func (w *Workbench) viewDockNotices() {
+	kit.DockNoticeList(w.themeState, w.dockNoticeSources()...)
+}
+
+func (w *Workbench) dockNoticeSources() []kit.NoticeSource {
+	sources := []kit.NoticeSource{w.connNoticeSource()}
+	return append(sources, board.NoticeSources(w.board, w.hub)...)
+}
+
+func (w *Workbench) connNoticeSource() kit.NoticeSource {
+	return func() (kit.DockNotice, bool) {
+		msg := w.connError.Get()
+		if msg == "" {
+			return kit.DockNotice{}, false
+		}
+		return kit.DockNotice{
+			Tone:        kit.NoticeDanger,
+			Icon:        "circle-alert",
+			Message:     msg,
+			ActionLabel: locales.CommonRetry(),
+			ActionKey:   "banner-retry",
+			OnAction:    func() { w.Start() },
+		}, true
+	}
 }
 
 func (w *Workbench) handleHubNotice(kind, text string) {

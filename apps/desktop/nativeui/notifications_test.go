@@ -3,7 +3,11 @@ package nativeui
 import (
 	"testing"
 
+	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/board"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
+	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 )
 
 func TestSessionEventNoticesStayInTopRightStack(t *testing.T) {
@@ -54,6 +58,132 @@ func TestOSNotifyEnabled(t *testing.T) {
 	} {
 		if osNotifyEnabled(tc.prefs, tc.kind) {
 			t.Fatalf("%s should stay silent when its own switch is off", tc.kind)
+		}
+	}
+}
+
+func TestDockNoticeSources(t *testing.T) {
+	wb := NewWorkbench(WorkbenchOptions{})
+	order := func() []string {
+		var keys []string
+		for _, src := range wb.dockNoticeSources() {
+			if n, ok := src(); ok {
+				keys = append(keys, n.ActionKey)
+			}
+		}
+		return keys
+	}
+	byKey := func() map[string]kit.DockNotice {
+		out := map[string]kit.DockNotice{}
+		for _, src := range wb.dockNoticeSources() {
+			if n, ok := src(); ok {
+				out[n.ActionKey] = n
+			}
+		}
+		return out
+	}
+
+	if len(wb.dockNoticeSources()) != 3 {
+		t.Fatalf("dock notice sources = %d, want retry, takeover and reload", len(wb.dockNoticeSources()))
+	}
+	if got := order(); len(got) != 0 {
+		t.Fatalf("idle workbench shows dock notices %v", got)
+	}
+
+	wb.connError.Set("连接已断开")
+	conn, ok := byKey()["banner-retry"]
+	if !ok {
+		t.Fatal("connection loss has no dock notice")
+	}
+	if conn.Tone != kit.NoticeDanger || conn.Icon != "circle-alert" {
+		t.Fatalf("connection notice tone/icon = %v/%q", conn.Tone, conn.Icon)
+	}
+	if conn.Message != "连接已断开" || conn.ActionLabel != locales.CommonRetry() {
+		t.Fatalf("connection notice text = %q/%q", conn.Message, conn.ActionLabel)
+	}
+	if conn.ActionBusy || conn.OnAction == nil {
+		t.Fatal("connection notice must be enabled and retry on action")
+	}
+	wb.connError.Set("")
+	if got := order(); len(got) != 0 {
+		t.Fatalf("reconnected workbench still shows %v", got)
+	}
+
+	wb.hub.ActiveSessionID = "s1"
+	bucket := session.NewBucket("s1")
+	bucket.ExternalTurn = true
+	wb.hub.Buckets = map[string]*session.Bucket{"s1": bucket}
+	wb.board.SyncHub(wb.hub)
+	takeover, ok := byKey()["unfinished-takeover"]
+	if !ok {
+		t.Fatal("unfinished turn has no dock notice")
+	}
+	if takeover.Tone != kit.NoticeWarning || takeover.Icon != "triangle-alert" {
+		t.Fatalf("unfinished notice tone/icon = %v/%q", takeover.Tone, takeover.Icon)
+	}
+	if takeover.Message != locales.UnfinishedTurnNotice() || takeover.ActionLabel != locales.UnfinishedTurnTakeover() {
+		t.Fatalf("unfinished notice text = %q/%q", takeover.Message, takeover.ActionLabel)
+	}
+	if takeover.ActionBusy || takeover.OnAction == nil {
+		t.Fatal("unfinished notice must be enabled and take over on action")
+	}
+	takeover.OnAction()
+
+	bucket.ExternalTurn = false
+	wb.board.SyncHub(wb.hub)
+	if _, ok := byKey()["unfinished-takeover"]; ok {
+		t.Fatal("finished turn still shows the takeover notice")
+	}
+
+	wb.board.Outdated.Set(board.Outdated{Show: true})
+	reload, ok := byKey()["ext-reload"]
+	if !ok {
+		t.Fatal("outdated extensions have no dock notice")
+	}
+	if reload.Tone != kit.NoticeWarning || reload.Icon != "rotate-cw" {
+		t.Fatalf("outdated notice tone/icon = %v/%q", reload.Tone, reload.Icon)
+	}
+	if reload.Message != locales.ExtOutdatedNotice() || reload.ActionLabel != locales.ExtReloadNow() {
+		t.Fatalf("outdated notice text = %q/%q", reload.Message, reload.ActionLabel)
+	}
+	if reload.ActionBusy || reload.OnAction == nil {
+		t.Fatal("outdated notice must be enabled and reload on action")
+	}
+	reload.OnAction()
+
+	wb.board.Outdated.Set(board.Outdated{Show: true, Busy: true})
+	busy, ok := byKey()["ext-reload"]
+	if !ok {
+		t.Fatal("busy outdated extensions lost their dock notice")
+	}
+	if !busy.ActionBusy {
+		t.Fatal("outdated notice must disable its action while streaming")
+	}
+	if busy.Message != locales.ExtOutdatedStreaming() {
+		t.Fatalf("busy outdated notice text = %q, want %q", busy.Message, locales.ExtOutdatedStreaming())
+	}
+	if busy.ActionLabel != locales.ExtReloadNow() {
+		t.Fatalf("busy outdated action label = %q", busy.ActionLabel)
+	}
+	busy.OnAction()
+
+	wb.board.Outdated.Set(board.Outdated{})
+	if _, ok := byKey()["ext-reload"]; ok {
+		t.Fatal("current extensions still show the reload notice")
+	}
+
+	wb.connError.Set("连接已断开")
+	bucket.ExternalTurn = true
+	wb.board.SyncHub(wb.hub)
+	wb.board.Outdated.Set(board.Outdated{Show: true})
+	got := order()
+	want := []string{"banner-retry", "unfinished-takeover", "ext-reload"}
+	if len(got) != len(want) {
+		t.Fatalf("dock notice order = %v, want %v", got, want)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("dock notice order = %v, want %v", got, want)
 		}
 	}
 }
