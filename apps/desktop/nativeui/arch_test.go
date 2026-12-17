@@ -19,6 +19,7 @@ var nativeUILayers = map[string]int{
 	"sidebar":       3,
 	"transcript":    3,
 	"composer":      3,
+	"contextview":   3,
 	"board":         3,
 	"settings":      3,
 	"onboarding":    3,

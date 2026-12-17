@@ -1,4 +1,4 @@
-package composer
+package contextview
 
 import (
 	"fmt"
@@ -20,8 +20,8 @@ const (
 	ctxPreviewListMax = float32(520)
 )
 
-func viewContextPreview(ts *theme.ThemeState, st *State, hub *session.Hub) {
-	ui.DialogFor(st.ContextPreview, func(initialKey string, panel ui.Element) {
+func PreviewDialog(ts *theme.ThemeState, st *State, hub *session.Hub) {
+	ui.DialogFor(st.Preview, func(initialKey string, panel ui.Element) {
 		initTab := initialKey
 		if _, ok := contextGroupByKey(nil, initTab); !ok {
 			initTab = previewTabAll
@@ -111,7 +111,7 @@ func viewContextPreview(ts *theme.ThemeState, st *State, hub *session.Hub) {
 				ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 					ui.Dynamic(func() {
 						if it, ok := current(); ok {
-							viewPreviewDetail(ts, st.ContextUsageSig.Get(), it, detailMode)
+							viewPreviewDetail(ts, st.UsageSig.Get(), it, detailMode)
 						} else if preview.Get() != nil {
 							ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Justify(s.Center), s.Align(s.Center)).Children(func() {
 								ui.Text(locales.ContextPreviewEmpty()).Style(s.FontSize(size(13.5)), s.TextColor(s.Palette.TextMuted))
@@ -127,7 +127,7 @@ func viewContextPreview(ts *theme.ThemeState, st *State, hub *session.Hub) {
 func viewPreviewSplit(st *State, listOpen *ui.Signal[bool], rail, main func()) {
 	slotAnim := ui.AnimateTo(func() float32 {
 		if listOpen.Get() {
-			return st.ContextPreviewW.Get()
+			return st.PreviewW.Get()
 		}
 		return 0
 	}, ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut})
@@ -148,7 +148,7 @@ func viewPreviewSplit(st *State, listOpen *ui.Signal[bool], rail, main func()) {
 				s.BorderWidth(0, 1, 0, 0),
 			).Children(func() {
 				ui.Box().Style(
-					s.Width(func() s.Length { return s.Px(st.ContextPreviewW.Get()) }),
+					s.Width(func() s.Length { return s.Px(st.PreviewW.Get()) }),
 					s.Height(s.Fill),
 				).Children(rail)
 			})
@@ -168,7 +168,7 @@ func viewPreviewSplit(st *State, listOpen *ui.Signal[bool], rail, main func()) {
 				switch ev.Kind {
 				case ui.PointerPress:
 					if ev.Clicks == 2 {
-						st.ContextPreviewW.Set(ctxPreviewListW)
+						st.PreviewW.Set(ctxPreviewListW)
 						return
 					}
 					dragging = true
@@ -177,8 +177,8 @@ func viewPreviewSplit(st *State, listOpen *ui.Signal[bool], rail, main func()) {
 					if dragging {
 						dx := ev.Window.X - lastX
 						lastX = ev.Window.X
-						next := min(max(st.ContextPreviewW.Peek()+dx, ctxPreviewListMin), ctxPreviewListMax)
-						st.ContextPreviewW.Set(next)
+						next := min(max(st.PreviewW.Peek()+dx, ctxPreviewListMin), ctxPreviewListMax)
+						st.PreviewW.Set(next)
 						if listOpen.Peek() {
 							slotAnim.Jump(next)
 						}
@@ -229,7 +229,7 @@ func viewPreviewTopBar(ts *theme.ThemeState, st *State, filter *ui.Signal[string
 			})
 		})
 		ui.Show(func() bool { return order.Get() == previewChanges }, func() {
-			ui.Text(func() string { return previewReasons(st.ContextUsageSig.Get()) }).
+			ui.Text(func() string { return previewReasons(st.UsageSig.Get()) }).
 				Style(s.FontSize(size(12.5)), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
 		})
 		ui.Spacer()
@@ -237,7 +237,7 @@ func viewPreviewTopBar(ts *theme.ThemeState, st *State, filter *ui.Signal[string
 			Style(s.Background(s.Transparent), s.BorderWidth(0), s.Hover(s.Background(theme.HoverBg))).
 			OnClick(onRefresh)
 		theme.CloseButton(locales.CommonClose()).Key("context-preview-close").OnClick(func() {
-			st.ContextPreview.Set("")
+			st.Preview.Set("")
 		})
 	})
 }
@@ -304,7 +304,7 @@ func viewPreviewNavBar(ts *theme.ThemeState, st *State, preview *ui.Signal[*gate
 						if p := preview.Get(); p != nil {
 							return formatTokens(previewTabTokens(p, tabID))
 						}
-						if u := st.ContextUsageSig.Get(); u != nil {
+						if u := st.UsageSig.Get(); u != nil {
 							if tabID == previewTabAll {
 								return formatTokens(u.Used)
 							}
@@ -466,7 +466,7 @@ func viewPreviewList(ts *theme.ThemeState, st *State, rows func() []previewRow, 
 			rightMeta = locales.ContextPreviewRequestTurn(r.item.Request)
 		}
 		if order.Peek() == previewBySize && r.item.Tokens > 0 {
-			if u := st.ContextUsageSig.Peek(); u != nil && u.Window > 0 {
+			if u := st.UsageSig.Peek(); u != nil && u.Window > 0 {
 				shareText := formatShare(r.item.Tokens, u.Window)
 				if rightMeta != "" {
 					rightMeta += " · " + shareText

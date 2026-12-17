@@ -1,4 +1,4 @@
-package composer
+package contextview
 
 import (
 	"path/filepath"

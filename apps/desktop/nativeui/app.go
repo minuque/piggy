@@ -10,6 +10,7 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/board"
 	"github.com/minuque/piggy/apps/desktop/nativeui/browserpanel"
 	"github.com/minuque/piggy/apps/desktop/nativeui/composer"
+	"github.com/minuque/piggy/apps/desktop/nativeui/contextview"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/onboarding"
@@ -65,19 +66,20 @@ type Workbench struct {
 	changelogOpen     *ui.Signal[bool]
 	changelogVersion  *ui.Signal[string]
 
-	themeState *theme.ThemeState
-	hub        *session.Hub
-	sidebar    *sidebar.State
-	transcript *transcript.State
-	composer   *composer.State
-	chatArea   ui.Element
-	board      *board.State
-	settings   *settings.State
-	onboarding *onboarding.State
-	splash     *splashState
-	workspace  *workspace.State
-	terminal   *terminalpanel.State
-	browser    *browserpanel.State
+	themeState  *theme.ThemeState
+	hub         *session.Hub
+	sidebar     *sidebar.State
+	transcript  *transcript.State
+	composer    *composer.State
+	contextView *contextview.State
+	chatArea    ui.Element
+	board       *board.State
+	settings    *settings.State
+	onboarding  *onboarding.State
+	splash      *splashState
+	workspace   *workspace.State
+	terminal    *terminalpanel.State
+	browser     *browserpanel.State
 
 	connError        *ui.Signal[string]
 	headerTitle      *ui.Signal[string]
@@ -123,6 +125,7 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 		themeState:       theme.NewThemeState(),
 		sidebar:          sidebar.NewState(),
 		composer:         composer.NewState(),
+		contextView:      contextview.NewState(),
 		board:            board.NewState(),
 		onboarding:       onboarding.NewState(),
 		splash:           newSplashState(opts.Splash),
@@ -306,6 +309,7 @@ func (w *Workbench) syncHeader() {
 func (w *Workbench) syncBoardAndComposer() {
 	w.board.SyncHub(w.hub)
 	w.composer.SyncHub(w.themeState, w.hub)
+	w.contextView.Sync(w.hub)
 }
 
 func (w *Workbench) syncHubState() {

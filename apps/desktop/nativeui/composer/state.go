@@ -76,12 +76,6 @@ type State struct {
 	CurrentThinkingSig *ui.Signal[string]
 	ThinkingLevelsSig  *ui.Signal[[]string]
 	ModelRev           *ui.Signal[uint64]
-	ContextUsageSig    *ui.Signal[*gateway.ContextUsageEstimate]
-	CompactingSig      *ui.Signal[bool]
-	ContextOpen        *ui.Signal[bool]
-	ContextFocus       *ui.Signal[string]
-	ContextPreview     *ui.Signal[string]
-	ContextPreviewW    *ui.Signal[float32]
 	SingleLineWidth    float32
 	Input              ui.Element
 	RefocusInput       bool
@@ -112,12 +106,6 @@ func NewState() *State {
 		CurrentThinkingSig: ui.NewSignal(""),
 		ThinkingLevelsSig:  ui.NewSignalFunc([]string(nil), slices.Equal),
 		ModelRev:           ui.NewSignal(uint64(0)),
-		ContextUsageSig:    ui.NewSignal[*gateway.ContextUsageEstimate](nil),
-		CompactingSig:      ui.NewSignal(false),
-		ContextOpen:        ui.NewSignal(false),
-		ContextFocus:       ui.NewSignal(""),
-		ContextPreview:     ui.NewSignal(""),
-		ContextPreviewW:    ui.NewSignal(float32(ctxPreviewListW)),
 	}
 }
 
@@ -275,8 +263,6 @@ func (s *State) SyncHub(ts *theme.ThemeState, hub *session.Hub) {
 	s.ReadOnlySig.Set(hub.IsSubagent(hub.ActiveSessionID))
 	s.UnfinishedSig.Set(unfinished)
 	s.StreamingSig.Set(streaming)
-	s.CompactingSig.Set(hub.CurrentPhase() == "compaction")
-	s.ContextUsageSig.Set(hub.ContextUsage)
 	if rich := hub.Prefs.ComposerRichText; rich != s.RichText.Peek() {
 		s.RichText.Set(rich)
 		if !s.Answering() {

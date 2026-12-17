@@ -8,6 +8,7 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/board"
 	"github.com/minuque/piggy/apps/desktop/nativeui/browserpanel"
 	"github.com/minuque/piggy/apps/desktop/nativeui/composer"
+	"github.com/minuque/piggy/apps/desktop/nativeui/contextview"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/sidebar"
 	"github.com/minuque/piggy/apps/desktop/nativeui/terminalpanel"
@@ -286,10 +287,12 @@ func (w *Workbench) viewMain() {
 					board.ViewExtensionsOutdated(w.themeState, w.board, w.hub)
 					board.ViewExtensionStatus(w.themeState, w.board, w.hub)
 					composer.View(w.themeState, w.composer, w.hub, composer.Actions{
-						HasPickFiles:   w.pickFiles != nil,
-						PickFiles:      w.pickAndStageFiles,
-						SessionDragged: w.sidebar.SessionDragged,
+						HasPickFiles:      w.pickFiles != nil,
+						PickFiles:         w.pickAndStageFiles,
+						SessionDragged:    w.sidebar.SessionDragged,
+						RenderContextRing: func() { contextview.Ring(w.themeState, w.contextView, w.hub) },
 					})
+					contextview.PreviewDialog(w.themeState, w.contextView, w.hub)
 				})
 			})
 			dockSize := dock.Size()

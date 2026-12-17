@@ -242,6 +242,11 @@ func (w *Workbench) handleGlobalShortcuts() {
 		})
 		return runAll(runs[ui.KeyShortcut{Mods: mods, Key: key}])
 	}
+	ui.Shortcut(0, ui.KeyEscape, func() {
+		if w.contextView.HasOpenPopover() {
+			w.contextView.Close()
+		}
+	})
 	ui.DynamicOn(w.keybindingsSig.Get, func(string) {
 		for k, runs := range matching(func(a keyAction, k ui.KeyShortcut) bool {
 			return a.scope != scopeInput && globalKey(k)

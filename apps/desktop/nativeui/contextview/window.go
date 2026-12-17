@@ -1,4 +1,4 @@
-package composer
+package contextview
 
 import (
 	"fmt"
@@ -46,7 +46,7 @@ func contextTooltipStyle(tip ui.Element) {
 func viewContextTip(ts *theme.ThemeState, st *State, tip ui.Element) {
 	size := func() float32 { return ts.FontPx(12.5) }
 	contextTooltipStyle(tip)
-	u := st.ContextUsageSig.Peek()
+	u := st.UsageSig.Peek()
 	if u == nil {
 		return
 	}
@@ -93,14 +93,14 @@ func viewContextTip(ts *theme.ThemeState, st *State, tip ui.Element) {
 	})
 }
 
-func viewContextRing(ts *theme.ThemeState, st *State, hub *session.Hub) {
+func Ring(ts *theme.ThemeState, st *State, hub *session.Hub) {
 	ui.Show(func() bool {
-		u := st.ContextUsageSig.Get()
+		u := st.UsageSig.Get()
 		return st.HasModelPicker.Get() && u != nil && u.Window > 0
 	}, func() {
 		btn := ui.ButtonBase().Key("context-ring").
 			Label(func() string {
-				if u := st.ContextUsageSig.Get(); u != nil {
+				if u := st.UsageSig.Get(); u != nil {
 					return locales.ContextUsageLabel(formatShare(u.Used, u.Window))
 				}
 				return ""
@@ -114,31 +114,31 @@ func viewContextRing(ts *theme.ThemeState, st *State, hub *session.Hub) {
 				ui.Animate(contextRingTx),
 				s.Hover(s.Scale(1)),
 				s.Scale(func() float32 {
-					if st.ContextOpen.Get() {
+					if st.Open.Get() {
 						return 1
 					}
 					return 0.85
 				}),
 			)
 		ui.TooltipBase(btn, func() string {
-			if u := st.ContextUsageSig.Get(); u != nil && !st.ContextOpen.Get() {
+			if u := st.UsageSig.Get(); u != nil && !st.Open.Get() {
 				return contextSummary(u)
 			}
 			return ""
 		}, func(tip ui.Element) { viewContextTip(ts, st, tip) })
 		btn.Draw(func(p *ui.Painter, r ui.Rect) {
-			drawContextRing(p, r, st.ContextUsageSig.Peek())
+			drawContextRing(p, r, st.UsageSig.Peek())
 		})
-		ui.Watch(st.ContextUsageSig.Get, func(_, _ *gateway.ContextUsageEstimate) { btn.Repaint() })
-		btn.OnClick(func() { st.ContextOpen.Set(!st.ContextOpen.Peek()) })
-		ui.Watch(st.ContextOpen.Get, func(open, _ bool) {
+		ui.Watch(st.UsageSig.Get, func(_, _ *gateway.ContextUsageEstimate) { btn.Repaint() })
+		btn.OnClick(func() { st.Open.Set(!st.Open.Peek()) })
+		ui.Watch(st.Open.Get, func(open, _ bool) {
 			if open {
 				hub.RefreshContextUsage(hub.ActiveSessionID)
 				return
 			}
-			st.ContextFocus.Set("")
+			st.Focus.Set("")
 		})
-		ui.PopoverBase(btn, st.ContextOpen, func(panel ui.Element) {
+		ui.PopoverBase(btn, st.Open, func(panel ui.Element) {
 			panel.Style(
 				s.Width(356),
 				s.Radius(12),
@@ -155,7 +155,7 @@ func viewContextRing(ts *theme.ThemeState, st *State, hub *session.Hub) {
 
 func viewContextPanel(ts *theme.ThemeState, st *State, hub *session.Hub) {
 	usage := func() *gateway.ContextUsageEstimate {
-		if u := st.ContextUsageSig.Get(); u != nil {
+		if u := st.UsageSig.Get(); u != nil {
 			return u
 		}
 		return &gateway.ContextUsageEstimate{}
@@ -196,38 +196,38 @@ func viewContextBar(st *State) {
 	var width float32
 	bar := ui.Box().Key("context-bar").
 		Label(func() string {
-			if u := st.ContextUsageSig.Get(); u != nil {
+			if u := st.UsageSig.Get(); u != nil {
 				return locales.ContextUsageLabel(formatShare(u.Used, u.Window))
 			}
 			return ""
 		}).
 		Style(s.Width(s.Fill), s.Height(ctxBarH+4), s.Margin(0, 0, 2, 0), s.Cursor(func() s.CursorShape {
-			if st.ContextFocus.Get() != "" {
+			if st.Focus.Get() != "" {
 				return s.CursorPointer
 			}
 			return s.CursorDefault
 		}))
 	bar.Draw(func(p *ui.Painter, r ui.Rect) {
 		width = r.W
-		drawContextBar(p, r, st.ContextUsageSig.Peek(), st.ContextFocus.Peek())
+		drawContextBar(p, r, st.UsageSig.Peek(), st.Focus.Peek())
 	})
 	bar.OnPointerMove(func(x, _ float32) {
-		if key := contextBarKey(st.ContextUsageSig.Peek(), width, x); key != st.ContextFocus.Peek() {
-			st.ContextFocus.Set(key)
+		if key := contextBarKey(st.UsageSig.Peek(), width, x); key != st.Focus.Peek() {
+			st.Focus.Set(key)
 		}
 	})
 	bar.OnHover(func(in bool) {
 		if !in {
-			st.ContextFocus.Set("")
+			st.Focus.Set("")
 		}
 	})
 	bar.OnClick(func() {
-		if key := st.ContextFocus.Peek(); key != "" {
+		if key := st.Focus.Peek(); key != "" {
 			openContextPreview(st, key)
 		}
 	})
-	ui.Watch(st.ContextFocus.Get, func(_, _ string) { bar.Repaint() })
-	ui.Watch(st.ContextUsageSig.Get, func(_, _ *gateway.ContextUsageEstimate) { bar.Repaint() })
+	ui.Watch(st.Focus.Get, func(_, _ string) { bar.Repaint() })
+	ui.Watch(st.UsageSig.Get, func(_, _ *gateway.ContextUsageEstimate) { bar.Repaint() })
 }
 
 func contextGroupTipSummary(u *gateway.ContextUsageEstimate, key string) string {
@@ -299,7 +299,7 @@ func viewContextLegend(ts *theme.ThemeState, st *State, usage func() *gateway.Co
 	metaSize := func() float32 { return ts.FontPx(12) }
 	dimmed := func(key string) func() float32 {
 		return func() float32 {
-			if f := st.ContextFocus.Get(); f != "" && f != key {
+			if f := st.Focus.Get(); f != "" && f != key {
 				return 0.42
 			}
 			return 1
@@ -329,7 +329,7 @@ func viewContextLegend(ts *theme.ThemeState, st *State, usage func() *gateway.Co
 					s.Opacity(dimmed(key)),
 					s.Hover(s.Background(theme.HoverBg)),
 					s.Background(func() s.Color {
-						if st.ContextFocus.Get() == key {
+						if st.Focus.Get() == key {
 							return theme.HoverBg
 						}
 						return s.Transparent
@@ -337,9 +337,9 @@ func viewContextLegend(ts *theme.ThemeState, st *State, usage func() *gateway.Co
 				).
 				OnHover(func(in bool) {
 					if in {
-						st.ContextFocus.Set(key)
-					} else if st.ContextFocus.Peek() == key {
-						st.ContextFocus.Set("")
+						st.Focus.Set(key)
+					} else if st.Focus.Peek() == key {
+						st.Focus.Set("")
 					}
 				}).
 				OnClick(func() { openContextPreview(st, key) })
@@ -373,9 +373,9 @@ func viewContextLegend(ts *theme.ThemeState, st *State, usage func() *gateway.Co
 					ContentTransition(ui.ContentTransition{Numeric: true})
 			})
 			ui.TooltipBase(btn, func() string {
-				return contextGroupTipSummary(st.ContextUsageSig.Get(), key)
+				return contextGroupTipSummary(st.UsageSig.Get(), key)
 			}, func(tip ui.Element) {
-				viewContextGroupTip(ts, st.ContextUsageSig.Peek(), key, tip)
+				viewContextGroupTip(ts, st.UsageSig.Peek(), key, tip)
 			})
 		}
 	})
@@ -538,6 +538,6 @@ func viewContextFooter(ts *theme.ThemeState, st *State, hub *session.Hub, usage 
 }
 
 func openContextPreview(st *State, key string) {
-	st.ContextOpen.Set(false)
-	st.ContextPreview.Set(key)
+	st.Open.Set(false)
+	st.Preview.Set(key)
 }
