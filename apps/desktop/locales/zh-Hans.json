@@ -674,8 +674,6 @@
   "skillsInheritedCount": "全局继承的技能 ({count})",
   "promptsInheritedCount": "全局继承的提示词 ({count})",
   "diagnosticsTitle": "配置诊断",
-  "piDefaultTools": "默认工具",
-  "piDefaultToolsDesc": "选择新会话默认启用的工具，全不选则使用 Pi 默认工具集",
   "piShellPath": "Shell 路径",
   "piShellPathDesc": "执行命令时使用的 Shell 可执行文件路径，留空使用系统默认",
   "piShellPrefix": "命令前缀",

@@ -326,7 +326,7 @@ func viewPiUpdateCTA(act Actions, info PiUpdateInfo) {
 	case PiStatusError:
 		switch info.FailedAction {
 		case "check":
-			theme.SecondaryButton(locales.AboutCheck()).Key("pi-check-retry").Style(fullWidth, s.Height(36)).OnClick(check)
+			theme.PrimaryButton(locales.AboutCheck()).Key("pi-check-retry").Style(fullWidth, s.Height(36)).OnClick(check)
 		case "restart":
 			theme.PrimaryButton(locales.PiRestartToApply()).Key("pi-restart-retry").Style(fullWidth, s.Height(36)).OnClick(restart)
 		default:
@@ -359,6 +359,6 @@ func viewPiUpdateCTA(act Actions, info PiUpdateInfo) {
 			})
 		})
 	default:
-		theme.SecondaryButton(locales.AboutCheck()).Key("pi-check").Style(fullWidth, s.Height(36)).OnClick(check)
+		theme.PrimaryButton(locales.AboutCheck()).Key("pi-check").Style(fullWidth, s.Height(36)).OnClick(check)
 	}
 }

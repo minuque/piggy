@@ -945,8 +945,6 @@
     }
   },
   "diagnosticsTitle": "Diagnostics",
-  "piDefaultTools": "Default tools",
-  "piDefaultToolsDesc": "Select tools enabled for new sessions; empty uses Pi defaults",
   "piShellPath": "Shell path",
   "piShellPathDesc": "Executable used for shell tool calls; leave empty for system default",
   "piShellPrefix": "Command prefix",

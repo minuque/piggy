@@ -8122,30 +8122,6 @@ func (msgs Messages) DiagnosticsTitle() string {
 	return Catalog.Format(msgs.locale, "diagnosticsTitle", nil)
 }
 
-// PiDefaultTools says "Default tools"
-// in the language the app shows.
-func PiDefaultTools() string {
-	return i18n.Say(func(l string) string { return In(l).PiDefaultTools() })
-}
-
-// PiDefaultTools says "Default tools"
-// in the language of msgs.
-func (msgs Messages) PiDefaultTools() string {
-	return Catalog.Format(msgs.locale, "piDefaultTools", nil)
-}
-
-// PiDefaultToolsDesc says "Select tools enabled for new sessions; empty uses Pi defaults"
-// in the language the app shows.
-func PiDefaultToolsDesc() string {
-	return i18n.Say(func(l string) string { return In(l).PiDefaultToolsDesc() })
-}
-
-// PiDefaultToolsDesc says "Select tools enabled for new sessions; empty uses Pi defaults"
-// in the language of msgs.
-func (msgs Messages) PiDefaultToolsDesc() string {
-	return Catalog.Format(msgs.locale, "piDefaultToolsDesc", nil)
-}
-
 // PiShellPath says "Shell path"
 // in the language the app shows.
 func PiShellPath() string {

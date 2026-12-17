@@ -135,7 +135,7 @@ func viewPi(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 					ui.TextInput(st.PiProxySig).
 						Placeholder("http://127.0.0.1:7890").
 						Key("pi-proxy").
-						Style(s.Width(240))
+						Style(s.Width(200))
 				})
 			},
 			func() {
@@ -147,70 +147,7 @@ func viewPi(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 				row("row-pi-shell-prefix", locales.PiShellPrefix(), locales.PiShellPrefixDesc(), func() {
 					ui.TextInput(st.PiShellPrefixSig).Placeholder("").Key("pi-shell-prefix").Style(s.Width(200))
 				})
-			},
-			func() {
-				viewGlobalDefaultToolsRow(st, hub)
-			},
-		}, "")
-	})
-}
-
-func viewGlobalDefaultToolsRow(st *State, hub *session.Hub) {
-	ui.Column().Style(s.Width(s.Fill), s.Padding(14, 18), s.Gap(10)).Children(func() {
-		ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
-			ui.Column().Style(s.Grow(1), s.Gap(2)).Children(func() {
-				ui.Text(locales.PiDefaultTools()).Style(s.FontSize(13.5), s.FontWeight(500))
-				ui.Text(locales.PiDefaultToolsDesc()).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
-			})
-			if len(st.Pi.DefaultTools) > 0 {
-				theme.SecondaryButton(locales.CommonResetDefault()).Key("pi-tools-reset").OnClick(func() {
-					st.PatchPiSettings(hub, map[string]any{"defaultTools": nil})
-				})
-			}
-		})
-		ui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Wrap(true)).Children(func() {
-			for _, name := range projectToolCandidates {
-				toolName := name
-				active := slices.Contains(st.Pi.DefaultTools, toolName)
-				bg := s.Palette.Background
-				border := s.Palette.Border
-				fg := s.Palette.TextMuted
-				if active {
-					bg = theme.SelectedBg
-					border = s.Palette.Accent
-					fg = s.Palette.Text
-				}
-				btn := ui.ButtonBase().Key("pi-tool:"+toolName).Label(toolName).Style(
-					s.Padding(4, 10),
-					s.Radius(7),
-					s.Background(bg),
-					s.BorderWidth(1),
-					s.BorderColor(border),
-					s.Cursor(s.CursorPointer),
-				).OnClick(func() {
-					next := make([]string, 0, len(st.Pi.DefaultTools)+1)
-					removed := false
-					for _, e := range st.Pi.DefaultTools {
-						if e == toolName {
-							removed = true
-							continue
-						}
-						next = append(next, e)
-					}
-					if !removed {
-						next = append(next, toolName)
-					}
-					if len(next) == 0 {
-						st.PatchPiSettings(hub, map[string]any{"defaultTools": nil})
-						return
-					}
-					st.PatchPiSettings(hub, map[string]any{"defaultTools": next})
-				})
-				btn.Children(func() {
-					ui.Text(toolName).Style(s.FontSize(12), s.TextColor(fg), s.FontWeight(500))
-				})
-			}
-		})
+			}}, "")
 	})
 }
 
