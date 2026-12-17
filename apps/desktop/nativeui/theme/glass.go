@@ -11,7 +11,8 @@ var (
 	white = s.Hex("#FFFFFF")
 	black = s.Hex("#000000")
 
-	GlassSelectedBg = s.LightDark(white, white.Alpha(0.11))
+	GlassSelectedBg = s.Palette.Accent.Alpha(0.18)
+	GlassHoverBg    = s.LightDark(white.Alpha(0.55), white.Alpha(0.07))
 	glassPaneEdge   = []s.BoxShadow{
 		{Spread: 1, Color: s.LightDark(black.Alpha(0.12), black.Alpha(0.4))},
 		{Spread: 1, Color: s.LightDark(s.Transparent, white.Alpha(0.04)), Inset: true},
@@ -74,4 +75,17 @@ func SidebarSelectedBg(material bool) s.Color {
 		return GlassSelectedBg
 	}
 	return SelectedBg
+}
+
+func SidebarHoverBg(material bool) s.Color {
+	if material {
+		return GlassHoverBg
+	}
+	return HoverBg
+}
+
+func SidebarHover(material func() bool) s.Attr {
+	return s.Dynamic(func() s.Attr {
+		return s.Hover(s.Background(SidebarHoverBg(material())))
+	})
 }

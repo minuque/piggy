@@ -558,6 +558,10 @@ func (s *State) syncClock(hub *session.Hub, needClock bool) {
 	}
 }
 
+func (st *State) selectedBg() style.Color {
+	return theme.SidebarSelectedBg(st.glass())
+}
+
 func (st *State) headerBg() style.Color {
 	if st.showing() {
 		return style.Transparent

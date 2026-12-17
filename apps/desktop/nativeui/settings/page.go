@@ -94,7 +94,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 			s.MaxWidth(s.Percent(94)),
 			s.MaxHeight(s.Percent(90)),
 			s.Radius(14),
-			s.Background(theme.SidebarBg),
+			s.Background(theme.FrameBg),
 			s.BorderWidth(1),
 			s.BorderColor(s.Palette.Border),
 			s.Shadow(s.BoxShadow{X: 0, Y: 20, Blur: 48, Spread: 0, Color: s.RGBA(0, 0, 0, 0.32)}),
@@ -117,6 +117,7 @@ func viewNav(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 		}
 		return act.Update.Get().Latest != ""
 	}
+	material := theme.GlassMaterial(ts)
 	ui.Column().Style(s.Width(232), s.Height(s.Fill), s.Padding(18, 12, 14, 12), s.Gap(4)).Children(func() {
 		ui.Box().Style(s.Width(s.Fill), s.Padding(0, 0, 10, 0)).Children(func() {
 			railSearchField(st.NavQuery, locales.CommonSearch(), "settings-search")
@@ -134,10 +135,10 @@ func viewNav(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 					s.Width(s.Fill),
 					s.Padding(9, 12),
 					s.Radius(8),
-					s.Hover(s.Background(theme.HoverBg)),
+					theme.SidebarHover(material),
 					s.Background(func() s.Color {
 						if isActive() {
-							return theme.SelectedBg
+							return theme.SidebarSelectedBg(material())
 						}
 						return s.Transparent
 					}),
@@ -241,8 +242,7 @@ func viewPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 			s.Height(s.Fill),
 			s.Radius(11),
 			s.Background(s.Palette.Background),
-			s.BorderWidth(1),
-			s.BorderColor(s.Palette.Border),
+			theme.GlassPane(theme.GlassMaterial(ts)),
 			s.Overflow(s.Clip),
 		).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Padding(12, 14, 12, 28), s.Gap(10), s.Align(s.Center)).Children(func() {

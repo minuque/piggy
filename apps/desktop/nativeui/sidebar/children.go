@@ -85,7 +85,7 @@ func viewChildRow(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions
 		style.Gap(7),
 		style.Radius(8),
 		style.Align(style.Center),
-		style.Hover(style.Background(theme.HoverBg)),
+		theme.SidebarHover(st.glass),
 	).OnHover(hovered.Set)
 	row.Draw(func(p *ui.Painter, r ui.Rect) {
 		drawTreeBranch(p, r, item.HasNextSibling)

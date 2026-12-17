@@ -288,10 +288,10 @@ func viewScopeMenu(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 							style.Gap(9),
 							style.Align(style.Center),
 							style.Cursor(style.CursorPointer),
-							style.Hover(style.Background(theme.HoverBg)),
+							theme.SidebarHover(st.glass),
 							style.Background(func() style.Color {
 								if allActive() {
-									return theme.SelectedBg
+									return st.selectedBg()
 								}
 								return style.Transparent
 							}),
@@ -328,10 +328,10 @@ func viewScopeMenu(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 							style.Radius(8),
 							style.Gap(4),
 							style.Align(style.Center),
-							style.Hover(style.Background(theme.HoverBg)),
+							theme.SidebarHover(st.glass),
 							style.Background(func() style.Color {
 								if isChecked() {
-									return theme.SelectedBg
+									return st.selectedBg()
 								}
 								return style.Transparent
 							}),
@@ -472,9 +472,9 @@ func viewPinSlot(st *State, hub *session.Hub) {
 		style.Align(style.Center),
 		style.Background(func() style.Color {
 			if over.Get() {
-				return theme.SelectedBg
+				return st.selectedBg()
 			}
-			return theme.HoverBg
+			return theme.SidebarHoverBg(st.glass())
 		}),
 		ui.Animate(shelfPanelTx),
 		style.Enter(style.Opacity(0)),

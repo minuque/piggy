@@ -144,7 +144,7 @@ func viewGroupHeader(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 			style.Radius(8),
 		}
 		if row.Project {
-			attrs = append(attrs, style.Cursor(style.CursorPointer), style.Hover(style.Background(theme.HoverBg)))
+			attrs = append(attrs, style.Cursor(style.CursorPointer), theme.SidebarHover(st.glass))
 		}
 		hdr := ui.Row().Style(attrs...)
 		if row.Project {
@@ -283,7 +283,7 @@ func viewFolderSessionRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 		style.Gap(7),
 		style.Radius(8),
 		style.Align(style.Center),
-		style.Hover(style.Background(theme.HoverBg)),
+		theme.SidebarHover(st.glass),
 	}
 	row := ui.Row().Style(attrs...).OnHover(hovered.Set)
 	if item.Indent > 0 || item.Draft {
@@ -423,7 +423,7 @@ func viewInboxSessionCard(ts *theme.ThemeState, st *State, hub *session.Hub, act
 		style.Gap(2),
 		style.Justify(style.Center),
 		style.Radius(8),
-		style.Hover(style.Background(theme.HoverBg)),
+		theme.SidebarHover(st.glass),
 	}
 	card := ui.Column().Style(attrs...).OnHover(hovered.Set)
 	card.Draw(func(p *ui.Painter, r ui.Rect) {

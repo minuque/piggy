@@ -134,10 +134,10 @@ func viewWorkingShelfRow(ts *theme.ThemeState, st *State, hub *session.Hub, act 
 		style.Justify(style.Center),
 		style.Radius(7),
 		style.Cursor(style.CursorPointer),
-		style.Hover(style.Background(theme.HoverBg)),
+		theme.SidebarHover(st.glass),
 		style.Background(func() style.Color {
 			if isActive() {
-				return theme.SelectedBg
+				return st.selectedBg()
 			}
 			return style.Transparent
 		}),
@@ -201,10 +201,10 @@ func viewArchivedShelfRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 		style.Gap(7),
 		style.Align(style.Center),
 		style.Cursor(style.CursorPointer),
-		style.Hover(style.Background(theme.HoverBg)),
+		theme.SidebarHover(st.glass),
 		style.Background(func() style.Color {
 			if isActive() {
-				return theme.SelectedBg
+				return st.selectedBg()
 			}
 			return style.Transparent
 		}),
