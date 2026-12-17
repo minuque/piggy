@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"time"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -11,6 +12,11 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
+)
+
+const (
+	ctxPreviewListMin = float32(220)
+	ctxPreviewListMax = float32(640)
 )
 
 func viewContextPreview(ts *theme.ThemeState, st *State, hub *session.Hub) {
@@ -85,56 +91,106 @@ func viewContextPreview(ts *theme.ThemeState, st *State, hub *session.Hub) {
 			s.Overflow(s.Clip),
 		).Label(locales.ContextWindowTitle())
 		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
-			viewPreviewTopBar(ts, st, listOpen, filter, order, hasChanges, load)
+			viewPreviewTopBar(ts, st, filter, order, load)
 			ui.Divider()
-			viewPreviewTabs(ts, st, preview, activeTab)
+			viewPreviewNavBar(ts, st, preview, activeTab, listOpen, order, hasChanges)
 			ui.Divider()
-			detail := func() {
-				ui.Dynamic(func() {
-					if it, ok := current(); ok {
-						viewPreviewDetail(ts, st.ContextUsageSig.Get(), it, detailMode)
-					} else if preview.Get() != nil {
-						ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Justify(s.Center), s.Align(s.Center)).Children(func() {
-							ui.Text(locales.ContextPreviewEmpty()).Style(s.FontSize(size(13.5)), s.TextColor(s.Palette.TextMuted))
-						})
-					}
+			viewPreviewSplit(st, listOpen, func() {
+				ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(0, 8, 0, 0)).Children(func() {
+					viewPreviewList(ts, st, rows, chosen, preview, failed, filter, order)
 				})
-			}
-			ui.DynamicOn(listOpen.Get, func(open bool) {
-				if !open {
-					ui.Column().Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0)).Children(detail)
-					return
-				}
-				ui.Split(st.ContextPreviewW, func() {
-					ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(0, 8, 0, 0)).Children(func() {
-						viewPreviewList(ts, st, rows, chosen, preview, failed, filter, order)
+			}, func() {
+				ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
+					ui.Dynamic(func() {
+						if it, ok := current(); ok {
+							viewPreviewDetail(ts, st.ContextUsageSig.Get(), it, detailMode)
+						} else if preview.Get() != nil {
+							ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Justify(s.Center), s.Align(s.Center)).Children(func() {
+								ui.Text(locales.ContextPreviewEmpty()).Style(s.FontSize(size(13.5)), s.TextColor(s.Palette.TextMuted))
+							})
+						}
 					})
-				}, func() {
-					ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(detail)
-				}).Limits(ui.SplitLimits{FirstMin: 220, FirstMax: 640, SecondMin: 360}).
-					Reset(ctxPreviewListW).
-					Key("context-preview-split").
-					Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0))
+				})
 			})
 		})
 	})
 }
 
-func viewPreviewTopBar(ts *theme.ThemeState, st *State, listOpen *ui.Signal[bool], filter *ui.Signal[string], order *ui.Signal[int], hasChanges func() bool, onRefresh func()) {
+func viewPreviewSplit(st *State, listOpen *ui.Signal[bool], rail, main func()) {
+	slotAnim := ui.AnimateTo(func() float32 {
+		if listOpen.Get() {
+			return st.ContextPreviewW.Get()
+		}
+		return 0
+	}, ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut})
+	slotW := slotAnim.Get
+	ui.Row().Key("context-preview-split").Style(
+		s.Width(s.Fill),
+		s.Grow(1),
+		s.MinHeight(0),
+		s.Align(s.Stretch),
+	).Children(func() {
+		ui.Show(func() bool { return slotW() > 0.5 }, func() {
+			ui.Box().Key("context-preview-list-slot").Style(
+				s.Width(func() s.Length { return s.Px(slotW()) }),
+				s.NoShrink(true),
+				s.Height(s.Fill),
+				s.Overflow(s.Clip),
+				s.BorderColor(s.Palette.Border),
+				s.BorderWidth(0, 1, 0, 0),
+			).Children(func() {
+				ui.Box().Style(
+					s.Width(func() s.Length { return s.Px(st.ContextPreviewW.Get()) }),
+					s.Height(s.Fill),
+				).Children(rail)
+			})
+		})
+		ui.Show(listOpen, func() {
+			var dragging bool
+			var lastX float32
+			ui.Box().Key("context-preview-resize").Label(locales.SidebarResize()).Style(
+				s.Position(s.Absolute),
+				s.Left(func() float32 { return slotW() - 3 }),
+				s.Top(0),
+				s.Bottom(0),
+				s.Width(6),
+				s.ZIndex(5),
+				s.Cursor(s.CursorResizeEW),
+			).OnPointer(func(ev ui.PointerEvent) {
+				switch ev.Kind {
+				case ui.PointerPress:
+					if ev.Clicks == 2 {
+						st.ContextPreviewW.Set(ctxPreviewListW)
+						return
+					}
+					dragging = true
+					lastX = ev.Window.X
+				case ui.PointerMove:
+					if dragging {
+						dx := ev.Window.X - lastX
+						lastX = ev.Window.X
+						next := min(max(st.ContextPreviewW.Peek()+dx, ctxPreviewListMin), ctxPreviewListMax)
+						st.ContextPreviewW.Set(next)
+						if listOpen.Peek() {
+							slotAnim.Jump(next)
+						}
+					}
+				case ui.PointerRelease, ui.PointerCancel:
+					dragging = false
+				}
+			})
+		})
+		ui.Box().Style(s.Grow(1), s.MinWidth(0), s.MinHeight(0), s.Height(s.Fill)).Children(main)
+	})
+}
+
+func viewPreviewTopBar(ts *theme.ThemeState, st *State, filter *ui.Signal[string], order *ui.Signal[int], onRefresh func()) {
 	size := func(px float32) func() float32 { return func() float32 { return ts.FontPx(px) } }
 	ui.Row().Style(s.Width(s.Fill), s.Padding(10, 14), s.Gap(10), s.Align(s.Center)).Children(func() {
-		theme.IconButtonLabel("sidebar", func() string {
-			if listOpen.Get() {
-				return locales.SidebarCollapse()
-			}
-			return locales.SidebarExpand()
-		}).Key("context-preview-list-toggle").OnClick(func() {
-			listOpen.Set(!listOpen.Peek())
-		})
 		ui.Row().Style(
 			s.Grow(1),
-			s.MinWidth(140),
-			s.MaxWidth(360),
+			s.MinWidth(160),
+			s.MaxWidth(420),
 			s.Padding(4, 10),
 			s.Gap(6),
 			s.Radius(8),
@@ -169,14 +225,6 @@ func viewPreviewTopBar(ts *theme.ThemeState, st *State, listOpen *ui.Signal[bool
 				Style(s.FontSize(size(12.5)), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
 		})
 		ui.Spacer()
-		ui.Show(hasChanges, func() {
-			ui.Segmented(order, locales.ContextPreviewInOrder(), locales.ContextPreviewBySize(), locales.ContextPreviewChanges()).
-				Key("context-preview-order-changes").Label(locales.ContextPreviewView())
-		})
-		ui.Show(func() bool { return !hasChanges() }, func() {
-			ui.Segmented(order, locales.ContextPreviewInOrder(), locales.ContextPreviewBySize()).
-				Key("context-preview-order").Label(locales.ContextPreviewView())
-		})
 		theme.IconButton("rotate-cw", locales.CommonRefresh()).Key("context-preview-refresh").OnClick(onRefresh)
 		theme.CloseButton(locales.CommonClose()).Key("context-preview-close").OnClick(func() {
 			st.ContextPreview.Set("")
@@ -184,7 +232,7 @@ func viewPreviewTopBar(ts *theme.ThemeState, st *State, listOpen *ui.Signal[bool
 	})
 }
 
-func viewPreviewTabs(ts *theme.ThemeState, st *State, preview *ui.Signal[*gateway.ContextUsagePreview], activeTab *ui.Signal[string]) {
+func viewPreviewNavBar(ts *theme.ThemeState, st *State, preview *ui.Signal[*gateway.ContextUsagePreview], activeTab *ui.Signal[string], listOpen *ui.Signal[bool], order *ui.Signal[int], hasChanges func() bool) {
 	groups := contextGroups(nil)
 	ids := make([]string, 0, len(groups)+1)
 	ids = append(ids, previewTabAll)
@@ -198,72 +246,153 @@ func viewPreviewTabs(ts *theme.ThemeState, st *State, preview *ui.Signal[*gatewa
 		}
 	})
 	size := func() float32 { return ts.FontPx(12.5) }
-	ui.Row().Style(s.Width(s.Fill), s.Padding(6, 12), s.Background(theme.SurfaceCard), s.Overflow(s.ScrollX)).Children(func() {
-		tabs := ui.TabsBase(sel)
-		tabs.List.Key("context-preview-tabs").Label(locales.ContextPreviewTabScope()).
-			Style(s.Direction(s.Horizontal), s.Gap(4), s.Align(s.Center)).
-			OnChange(func() {
-				if i := sel.Peek(); i >= 0 && i < len(ids) {
-					activeTab.Set(ids[i])
+	ui.Row().Style(s.Width(s.Fill), s.Padding(6, 12), s.Gap(8), s.Align(s.Center), s.Background(theme.SurfaceCard)).Children(func() {
+		toggleLabel := func() string {
+			if listOpen.Get() {
+				return locales.SidebarCollapse()
+			}
+			return locales.SidebarExpand()
+		}
+		toggleBtn := ui.ButtonBase().Key("context-preview-list-toggle").Label(toggleLabel).Tooltip(toggleLabel).Style(
+			s.Width(28),
+			s.Height(28),
+			s.Radius(7),
+			s.Justify(s.Center),
+			s.Align(s.Center),
+			s.Cursor(s.CursorPointer),
+			s.NoShrink(true),
+			s.Hover(s.Background(theme.HoverBg)),
+		).OnClick(func() {
+			listOpen.Set(!listOpen.Peek())
+		})
+		toggleBtn.Children(func() {
+			theme.MutedGlyphFor(toggleBtn, "sidebar", 16)
+		})
+		ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Overflow(s.ScrollX), s.Align(s.Center)).Children(func() {
+			tabs := ui.TabsBase(sel)
+			tabs.List.Key("context-preview-tabs").Label(locales.ContextPreviewTabScope()).
+				Style(s.Direction(s.Horizontal), s.Gap(4), s.Align(s.Center)).
+				OnChange(func() {
+					if i := sel.Peek(); i >= 0 && i < len(ids) {
+						activeTab.Set(ids[i])
+					}
+				})
+			tabs.List.Children(func() {
+				for i, id := range ids {
+					idx, tabID := i, id
+					var label string
+					var dotColor s.Color
+					if tabID == previewTabAll {
+						label = locales.ContextPreviewAll()
+					} else {
+						g, _ := contextGroupByKey(nil, tabID)
+						label = g.label
+						dotColor = g.color
+					}
+					active := func() bool { return sel.Get() == idx }
+					tokText := func() string {
+						if p := preview.Get(); p != nil {
+							return formatTokens(previewTabTokens(p, tabID))
+						}
+						if u := st.ContextUsageSig.Get(); u != nil {
+							if tabID == previewTabAll {
+								return formatTokens(u.Used)
+							}
+							if g, ok := contextGroupByKey(u, tabID); ok {
+								return formatTokens(g.tokens())
+							}
+						}
+						return ""
+					}
+					tab := tabs.Tab().Key("context-preview-tab-" + tabID).Label(label).
+						Style(
+							s.Direction(s.Horizontal),
+							s.Align(s.Center),
+							s.Gap(6),
+							s.Padding(4, 9),
+							s.Radius(7),
+							s.NoShrink(true),
+							s.Cursor(s.CursorPointer),
+							s.BorderWidth(1),
+							s.BorderColor(func() s.Color {
+								if active() {
+									return s.Palette.Border
+								}
+								return s.Transparent
+							}),
+							s.Background(func() s.Color {
+								if active() {
+									return theme.SidebarBg
+								}
+								return s.Transparent
+							}),
+							s.Hover(s.Background(theme.HoverBg)),
+						)
+					tab.Children(func() {
+						if tabID != previewTabAll {
+							ui.Box().Style(s.Width(6), s.Height(6), s.Radius(3), s.NoShrink(true), s.Background(dotColor))
+						}
+						ui.Text(label).Style(
+							s.FontSize(size),
+							s.FontWeight(func() s.Weight {
+								if active() {
+									return s.Weight(600)
+								}
+								return s.Weight(400)
+							}),
+							s.TextColor(func() s.Color {
+								if active() {
+									return s.Palette.Text
+								}
+								return s.Palette.TextMuted
+							}),
+							s.MaxLines(1),
+						)
+						ui.Text(tokText).Style(s.FontSize(func() float32 { return ts.FontPx(11.5) }), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.MaxLines(1))
+						ui.Show(func() bool { return tabID != previewTabAll && previewTabHasChanges(preview.Get(), tabID) }, func() {
+							ui.Box().Style(s.Width(5), s.Height(5), s.Radius(3), s.NoShrink(true), s.Background(theme.WarningSolid))
+						})
+					})
 				}
 			})
-		tabs.List.Children(func() {
-			for i, id := range ids {
-				idx, tabID := i, id
-				var label string
-				var dotColor s.Color
-				if tabID == previewTabAll {
-					label = locales.ContextPreviewAll()
-				} else {
-					g, _ := contextGroupByKey(nil, tabID)
-					label = g.label
-					dotColor = g.color
-				}
-				active := func() bool { return sel.Get() == idx }
-				tokText := func() string {
-					if p := preview.Get(); p != nil {
-						return formatTokens(previewTabTokens(p, tabID))
-					}
-					if u := st.ContextUsageSig.Get(); u != nil {
-						if tabID == previewTabAll {
-							return formatTokens(u.Used)
+		})
+		viewPreviewOrderSegmented(ts, order, hasChanges)
+	})
+}
+
+func viewPreviewOrderSegmented(ts *theme.ThemeState, order *ui.Signal[int], hasChanges func() bool) {
+	render := func(key string, labels []string) {
+		seg := ui.SegmentedBase(order)
+		seg.Group.Key(key).Label(locales.ContextPreviewView()).Style(
+			s.NoShrink(true),
+			s.Padding(2),
+			s.Gap(2),
+			s.Radius(8),
+			s.Background(s.Palette.Surface),
+			s.BorderWidth(1),
+			s.BorderColor(theme.BorderSubtle),
+		)
+		seg.Group.Children(func() {
+			for i, label := range labels {
+				idx, text := i, label
+				active := func() bool { return order.Get() == idx }
+				item := seg.Segment().Label(text).Style(
+					s.Padding(3, 8),
+					s.Radius(6),
+					s.Justify(s.Center),
+					s.Align(s.Center),
+					s.Cursor(s.CursorPointer),
+					s.Hover(s.Background(theme.HoverBg)),
+					s.Background(func() s.Color {
+						if active() {
+							return theme.SidebarBg
 						}
-						if g, ok := contextGroupByKey(u, tabID); ok {
-							return formatTokens(g.tokens())
-						}
-					}
-					return ""
-				}
-				tab := tabs.Tab().Key("context-preview-tab-" + tabID).Label(label).
-					Style(
-						s.Direction(s.Horizontal),
-						s.Align(s.Center),
-						s.Gap(6),
-						s.Padding(5, 10),
-						s.Radius(7),
-						s.NoShrink(true),
-						s.Cursor(s.CursorPointer),
-						s.BorderWidth(1),
-						s.BorderColor(func() s.Color {
-							if active() {
-								return s.Palette.Border
-							}
-							return s.Transparent
-						}),
-						s.Background(func() s.Color {
-							if active() {
-								return theme.SidebarBg
-							}
-							return s.Transparent
-						}),
-						s.Hover(s.Background(theme.HoverBg)),
-					)
-				tab.Children(func() {
-					if tabID != previewTabAll {
-						ui.Box().Style(s.Width(6), s.Height(6), s.Radius(3), s.NoShrink(true), s.Background(dotColor))
-					}
-					ui.Text(label).Style(
-						s.FontSize(size),
+						return s.Transparent
+					}),
+				)
+				item.Children(func() {
+					ui.Text(text).Style(
+						s.FontSize(func() float32 { return ts.FontPx(12) }),
 						s.FontWeight(func() s.Weight {
 							if active() {
 								return s.Weight(600)
@@ -278,12 +407,21 @@ func viewPreviewTabs(ts *theme.ThemeState, st *State, preview *ui.Signal[*gatewa
 						}),
 						s.MaxLines(1),
 					)
-					ui.Text(tokText).Style(s.FontSize(func() float32 { return ts.FontPx(12) }), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.MaxLines(1))
-					ui.Show(func() bool { return tabID != previewTabAll && previewTabHasChanges(preview.Get(), tabID) }, func() {
-						ui.Box().Style(s.Width(5), s.Height(5), s.Radius(3), s.NoShrink(true), s.Background(theme.WarningSolid))
-					})
 				})
 			}
+		})
+	}
+	ui.Show(hasChanges, func() {
+		render("context-preview-order-changes", []string{
+			locales.ContextPreviewInOrder(),
+			locales.ContextPreviewBySize(),
+			locales.ContextPreviewChanges(),
+		})
+	})
+	ui.Show(func() bool { return !hasChanges() }, func() {
+		render("context-preview-order", []string{
+			locales.ContextPreviewInOrder(),
+			locales.ContextPreviewBySize(),
 		})
 	})
 }
@@ -311,6 +449,7 @@ func viewPreviewList(ts *theme.ThemeState, st *State, rows func() []previewRow, 
 			ui.Text(formatTokens(r.total)).Style(s.FontSize(size(12)), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.NoShrink(true), s.SingleLine(true))
 			return
 		}
+		chip, hasChip := previewSourceChip(r.item)
 		sub := previewSubtitle(r.item)
 		rightMeta := ""
 		if r.item.Request > 0 {
@@ -340,13 +479,13 @@ func viewPreviewList(ts *theme.ThemeState, st *State, rows func() []previewRow, 
 					theme.DiffChip(ts, r.mark, theme.WarningSolid, theme.WarningSolid.Alpha(0.14))
 				}
 				ui.Text(previewTitle(r.item)).Style(s.FontSize(size(13)), s.FontWeight(500), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
-				if chip, ok := previewSourceChip(r.item); ok {
-					viewPreviewChip(ts, chip)
-				}
 				ui.Text(previewTokens(r.item)).Style(s.FontSize(size(12)), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.NoShrink(true), s.SingleLine(true))
 			})
-			if sub != "" || rightMeta != "" {
-				ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(8)).Children(func() {
+			if hasChip || sub != "" || rightMeta != "" {
+				ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(6)).Children(func() {
+					if hasChip {
+						viewPreviewChip(ts, chip)
+					}
 					ui.Text(sub).Style(s.FontSize(size(12)), s.TextColor(s.Palette.TextMuted), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
 					if rightMeta != "" {
 						ui.Text(rightMeta).Style(s.FontSize(size(11.5)), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.NoShrink(true), s.SingleLine(true))

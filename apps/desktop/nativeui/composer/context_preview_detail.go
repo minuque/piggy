@@ -116,62 +116,89 @@ func detailMetaLine(u *gateway.ContextUsageEstimate, it gateway.ContextPreviewIt
 	return strings.Join(parts, " · ")
 }
 
+func viewSmallToggleIconButton(key string, iconFn, labelFn func() string, activeFn func() bool, onClick func()) {
+	btn := ui.ButtonBase().Key(key).Label(labelFn).Tooltip(labelFn).Style(
+		s.Width(26),
+		s.Height(26),
+		s.Radius(6),
+		s.Justify(s.Center),
+		s.Align(s.Center),
+		s.Cursor(s.CursorPointer),
+		s.NoShrink(true),
+		s.Hover(s.Background(theme.HoverBg)),
+		s.Background(func() s.Color {
+			if activeFn != nil && activeFn() {
+				return theme.SelectedBg
+			}
+			return s.Transparent
+		}),
+	).OnClick(onClick)
+	btn.Children(func() {
+		ui.Dynamic(func() {
+			fg := s.Palette.TextMuted
+			if activeFn != nil && activeFn() {
+				fg = s.Palette.Accent
+			}
+			theme.StillGlyphFor(btn, iconFn(), 14, fg, s.Palette.Text)
+		})
+	})
+}
+
 func viewPreviewDetail(ts *theme.ThemeState, u *gateway.ContextUsageEstimate, it gateway.ContextPreviewItem, mode *ui.Signal[int]) {
 	size := func(px float32) func() float32 { return func() float32 { return ts.FontPx(px) } }
 	isChanged := it.Change == "changed"
-	segIdx := ui.NewSignal(0)
-	syncSeg := func(m int) {
-		if isChanged {
-			switch m {
-			case detailModeDiff:
-				segIdx.Set(0)
-			case detailModePreview:
-				segIdx.Set(1)
-			case detailModeSource:
-				segIdx.Set(2)
-			}
-			return
-		}
-		if m == detailModeSource {
-			segIdx.Set(1)
-		} else {
-			segIdx.Set(0)
-		}
+	lastNonDiff := detailModePreview
+	if it.Kind == "toolResult" {
+		lastNonDiff = detailModeSource
 	}
-	syncSeg(mode.Peek())
-	ui.Watch(mode.Get, func(m, _ int) { syncSeg(m) })
 
 	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 		ui.Column().Style(s.Width(s.Fill), s.Padding(10, 16), s.Gap(4), s.Background(theme.SurfaceCard)).Children(func() {
-			ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
+			ui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Align(s.Center)).Children(func() {
 				if chip, ok := previewSourceChip(it); ok {
 					viewPreviewChip(ts, chip)
 				}
 				ui.Text(previewTitle(it)).Style(s.Grow(1), s.MinWidth(0), s.FontSize(size(13.5)), s.FontWeight(600), s.SingleLine(true))
 				if isChanged {
-					ui.Segmented(segIdx, locales.ContextPreviewDiff(), locales.WorkspaceFilePreview(), locales.WorkspaceFileSource()).
-						Key("context-preview-mode-changed").
-						OnChange(func() {
-							switch segIdx.Peek() {
-							case 0:
-								mode.Set(detailModeDiff)
-							case 1:
-								mode.Set(detailModePreview)
-							default:
-								mode.Set(detailModeSource)
+					viewSmallToggleIconButton(
+						"context-preview-diff",
+						func() string { return "git-compare" },
+						func() string { return locales.ContextPreviewDiff() },
+						func() bool { return mode.Get() == detailModeDiff },
+						func() {
+							if mode.Peek() == detailModeDiff {
+								mode.Set(lastNonDiff)
+								return
 							}
-						})
-				} else {
-					ui.Segmented(segIdx, locales.WorkspaceFilePreview(), locales.WorkspaceFileSource()).
-						Key("context-preview-mode").
-						OnChange(func() {
-							if segIdx.Peek() == 1 {
-								mode.Set(detailModeSource)
-							} else {
-								mode.Set(detailModePreview)
-							}
-						})
+							mode.Set(detailModeDiff)
+						},
+					)
 				}
+				viewSmallToggleIconButton(
+					"context-preview-source",
+					func() string {
+						if mode.Get() == detailModeSource {
+							return "eye"
+						}
+						return "code"
+					},
+					func() string {
+						if mode.Get() == detailModeSource {
+							return locales.WorkspaceFilePreview()
+						}
+						return locales.WorkspaceFileSource()
+					},
+					func() bool { return mode.Get() == detailModeSource },
+					func() {
+						if mode.Peek() == detailModeSource {
+							lastNonDiff = detailModePreview
+							mode.Set(detailModePreview)
+							return
+						}
+						lastNonDiff = detailModeSource
+						mode.Set(detailModeSource)
+					},
+				)
 				theme.SmallCopyIconButton(func() {
 					ui.Current().Clipboard().SetText(it.Content)
 				}).Key("context-preview-copy")
