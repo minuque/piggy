@@ -134,14 +134,13 @@ func borderlessAction(icon, label, key string, onClick func()) {
 
 func viewGroupHeader(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, row RowItem) {
 	hovered := ui.NewSignal(false)
-	ui.Box().Style(style.Width(style.Fill), style.Background(st.ground)).Children(func() {
+	ui.Box().Style(style.Width(style.Fill), style.Background(st.headerBg)).Children(func() {
 		attrs := []style.Attr{
 			style.Width(style.Fill),
 			style.Height(rowHeight),
 			style.Padding(0, 6, 0, 8),
 			style.Gap(7),
 			style.Align(style.Center),
-			style.Background(st.ground),
 			style.Radius(8),
 		}
 		if row.Project {
@@ -277,7 +276,6 @@ func viewFolderSessionRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 		leftPad = 8
 	}
 
-	bg := rowBg(hovered, isActive, st.glass)
 	attrs := []style.Attr{
 		style.Width(style.Fill),
 		style.Height(rowHeight),
@@ -355,12 +353,8 @@ func viewFolderSessionRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 				}),
 			)
 		})
-		inset := float32(0)
-		if item.Draft {
-			inset = 1
-		}
 		ui.Show(func() bool { return st.RenamingSessionID.Get() != s.ID }, func() {
-			fadeTrailing(bg, 6, inset, func() {
+			trailing(func() {
 				viewFolderSessionTrailing(ts, st, hub, item, hovered)
 			})
 		})
@@ -422,11 +416,6 @@ func viewInboxSessionCard(ts *theme.ThemeState, st *State, hub *session.Hub, act
 	hovered := ui.NewSignal(false)
 	isActive := func() bool { return st.SelectedSel.Is(s.ID) }
 
-	bg := rowBg(hovered, isActive, st.glass)
-	rightInset := float32(0)
-	if item.Draft {
-		rightInset = 1
-	}
 	attrs := []style.Attr{
 		style.Width(style.Fill),
 		style.Height(54),
@@ -485,7 +474,7 @@ func viewInboxSessionCard(ts *theme.ThemeState, st *State, hub *session.Hub, act
 					return style.Palette.TextMuted
 				}),
 			)
-			fadeTrailing(bg, rightInset, 0, func() {
+			trailing(func() {
 				viewInboxStateSlot(ts, st, hub, item, hovered, isActive)
 			})
 		})
@@ -504,7 +493,7 @@ func viewInboxSessionCard(ts *theme.ThemeState, st *State, hub *session.Hub, act
 				)
 			})
 			ui.Show(func() bool { return st.RenamingSessionID.Get() != s.ID }, func() {
-				fadeTrailing(bg, rightInset, 0, func() {
+				trailing(func() {
 					ui.Row().Style(style.Gap(2), style.Align(style.Center), style.NoShrink(true)).Children(func() {
 						viewInboxBadges(st, hub, act, s.ID)
 					})

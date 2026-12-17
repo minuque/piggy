@@ -10,31 +10,27 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
-const (
-	trailingFade  = 24
-	trailingSolid = 4
-)
+const trailingFade = 24
 
-func rowBg(hovered *ui.Signal[bool], isActive, glass func() bool) func() style.Color {
-	return func() style.Color {
-		switch {
-		case hovered.Get():
-			return theme.HoverBg
-		case isActive():
-			return theme.SidebarSelectedBg(glass())
-		}
-		return theme.FrameBg
-	}
+var fadeInk = style.Hex("#000000")
+
+func fadeEnd(el ui.Element) ui.Element {
+	size := el.Size()
+	ui.Effect(func() {
+		w := max(size.Get().Width, 1)
+		el.Mask(ui.Mask{Image: ui.LinearGradient{Angle: 90, From: fadeInk, To: style.Transparent, Start: max(0, 1-trailingFade/w), End: 1}})
+	})
+	return el
 }
 
 func clippedText(text string, attrs ...style.Attr) {
-	ui.Box().Style(style.Grow(1), style.MinWidth(0), style.Overflow(style.ClipX)).Children(func() {
+	fadeEnd(ui.Box().Style(style.Grow(1), style.MinWidth(0), style.Overflow(style.ClipX))).Children(func() {
 		ui.Text(text).Style(append([]style.Attr{style.NoWrap(true), style.NoShrink(true)}, attrs...)...)
 	})
 }
 
 func clippedTitle(st *State, id, fallback string, attrs ...style.Attr) {
-	ui.Box().Style(style.Grow(1), style.MinWidth(0), style.Overflow(style.ClipX)).Children(func() {
+	fadeEnd(ui.Box().Style(style.Grow(1), style.MinWidth(0), style.Overflow(style.ClipX))).Children(func() {
 		theme.RollText(func() string { return st.TitleText(id, fallback) }, func() bool { return st.TitleFlashing(id) }, append([]style.Attr{style.NoWrap(true), style.NoShrink(true)}, attrs...)...)
 	})
 }
@@ -83,22 +79,6 @@ func renameableTitle(ts *theme.ThemeState, st *State, hub *session.Hub, id strin
 	}, title)
 }
 
-func fadeTrailing(bg func() style.Color, right float32, inset float32, children func()) {
-	el := ui.Row().Style(
-		style.Position(style.Absolute),
-		style.Right(right),
-		style.Top(inset),
-		style.Bottom(inset),
-		style.Padding(0, 0, 0, trailingFade+trailingSolid),
-		style.Gap(4),
-		style.Align(style.Center),
-	).Draw(func(p *ui.Painter, r ui.Rect) {
-		c := bg()
-		p.FillGradient(r, ui.LinearGradient{Angle: 90, From: c.Alpha(0), To: c, End: min(1, trailingFade/max(r.W, 1))}, 0)
-	})
-	ui.Effect(func() {
-		bg()
-		el.Repaint()
-	})
-	el.Children(children)
+func trailing(children func()) {
+	ui.Row().Style(style.NoShrink(true), style.Gap(4), style.Align(style.Center)).Children(children)
 }

@@ -90,7 +90,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	c := ui.Current()
 	bar := c.TitleBar()
 	st.glass = theme.GlassMaterial(ts)
-	st.ground = theme.GroundColor(theme.GlassShowing(ts))
+	st.showing = theme.GlassShowing(ts)
 
 	ui.Column().Style(
 		style.Width(style.Fill),
@@ -474,7 +474,7 @@ func viewPinSlot(st *State, hub *session.Hub) {
 			if over.Get() {
 				return theme.SelectedBg
 			}
-			return st.ground()
+			return theme.HoverBg
 		}),
 		ui.Animate(shelfPanelTx),
 		style.Enter(style.Opacity(0)),

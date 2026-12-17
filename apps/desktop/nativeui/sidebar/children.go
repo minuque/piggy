@@ -107,7 +107,7 @@ func viewChildRow(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions
 				return style.Palette.TextMuted
 			}),
 		)
-		fadeTrailing(rowBg(hovered, isActive, st.glass), 6, 0, func() {
+		trailing(func() {
 			viewChildTrailing(hub, act, item, hovered)
 		})
 	})
