@@ -1094,5 +1094,7 @@
   "contextSourcePackage": "扩展包",
   "contextSourceExtension": "扩展",
   "contextSourceLoaded": "已载入",
-  "contextSourceOnDemand": "按需"
+  "contextSourceOnDemand": "按需",
+  "contextSectionSkillsPreamble": "技能引导说明",
+  "contextSectionMemoryPreamble": "记忆引导说明"
 }

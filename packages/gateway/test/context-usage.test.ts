@@ -400,6 +400,57 @@ describe("estimateContextUsage", () => {
     })
   })
 
+  it("Pi 内置系统段落和 inline 内置扩展工具统一标为 builtin", () => {
+    const usage = estimateContextUsage(
+      source({
+        getContextUsage: () => undefined,
+        getActiveToolNames: () => ["codemode"],
+        getAllTools: () => [
+          {
+            name: "codemode",
+            description: "Run JS sandbox",
+            parameters: {},
+            sourceInfo: {
+              path: "<inline:codemode>",
+              source: "inline",
+              scope: "temporary",
+              origin: "top-level",
+            },
+          },
+        ],
+        sessionManager: {
+          buildSessionProjection: () => ({
+            messages: [
+              {
+                role: "system",
+                content: "",
+                sections: {
+                  preamble: "base",
+                  tools: "<tools>\n- read\n</tools>",
+                  rules: "<rules>\n- concise\n</rules>",
+                  docs: "<docs>\n- readme\n</docs>",
+                  model: "<model>\nClaude\n</model>",
+                  cwd: "<cwd>\n/repo\n</cwd>",
+                  codemode: "<codemode>\nscript\n</codemode>",
+                },
+                timestamp: 0,
+              },
+            ],
+          }),
+          getBranch: () => [],
+        },
+      }),
+      true,
+    )
+
+    const items = usage.preview?.items ?? []
+    for (const name of ["preamble", "tools", "rules", "docs", "model", "cwd", "codemode"]) {
+      const found = items.filter((item) => item.label === name)
+      expect(found.length).toBeGreaterThan(0)
+      expect(found.every((item) => item.source === "builtin")).toBe(true)
+    }
+  })
+
   it("系统提示词与工具取会话里的系统消息，按替换后的当前版本计一次，不算进消息", () => {
     const memory = `<project_context>\n${"a".repeat(400)}\n</project_context>`
     const tool = (name: string, description: string) => ({ name, description, parameters: {} })

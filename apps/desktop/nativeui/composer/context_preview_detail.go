@@ -1,8 +1,11 @@
 package composer
 
 import (
+	"bytes"
 	"encoding/json"
+	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 	"unicode/utf8"
 
@@ -24,9 +27,12 @@ const (
 var (
 	reProjectInstOpen  = regexp.MustCompile(`^<project_instructions[^>]*>\r?\n?`)
 	reProjectInstClose = regexp.MustCompile(`\r?\n?</project_instructions>$`)
+	reEmptyAvailSkills = regexp.MustCompile(`(?s)\s*<available_skills>\s*</available_skills>\s*`)
+	reOuterSectionTag  = regexp.MustCompile(`(?s)^<([a-z][a-z0-9_-]*)>\r?\n?(.*?)\r?\n?</([a-z][a-z0-9_-]*)>$`)
 	reSkillName        = regexp.MustCompile(`<name>([^<]*)</name>`)
 	reSkillDesc        = regexp.MustCompile(`<description>([\s\S]*?)</description>`)
 	reSkillLocation    = regexp.MustCompile(`<location>([^<]*)</location>`)
+	reAttachedFiles    = regexp.MustCompile(`(?s)<attached_files>\s*(.*?)\s*</attached_files>`)
 )
 
 func defaultDetailMode(it gateway.ContextPreviewItem) int {
@@ -39,8 +45,139 @@ func defaultDetailMode(it gateway.ContextPreviewItem) int {
 	return detailModePreview
 }
 
+func fencedBlock(lang, body string) string {
+	fence := "```"
+	for strings.Contains(body, fence) {
+		fence += "`"
+	}
+	return fence + lang + "\n" + body + "\n" + fence
+}
+
+func stripOuterTag(text string) string {
+	trimmed := strings.TrimSpace(text)
+	if m := reOuterSectionTag.FindStringSubmatch(trimmed); len(m) == 4 && m[1] == m[3] {
+		return strings.TrimSpace(m[2])
+	}
+	return trimmed
+}
+
+func sectionMarkdown(it gateway.ContextPreviewItem) string {
+	body := stripOuterTag(it.Content)
+	body = strings.TrimSpace(reEmptyAvailSkills.ReplaceAllString(body, "\n"))
+	if it.Label == "cwd" && body != "" && !strings.Contains(body, "\n") {
+		return mdCode(body)
+	}
+	return body
+}
+
+func onDemandMarkdown(content string) string {
+	lines := strings.Split(strings.TrimSpace(content), "\n")
+	for i, line := range lines {
+		trimmed := strings.TrimSpace(line)
+		if rest, ok := strings.CutPrefix(trimmed, "- "); ok && !strings.HasPrefix(rest, "`") {
+			lines[i] = "- " + mdCode(rest)
+		}
+	}
+	return strings.Join(lines, "\n")
+}
+
+func commandMarkdown(content string) string {
+	trimmed := strings.TrimSpace(content)
+	if rest, ok := strings.CutPrefix(trimmed, "$ "); ok {
+		cmd, out, hasOut := strings.Cut(rest, "\n\n")
+		var b strings.Builder
+		b.WriteString(fencedBlock("sh", strings.TrimSpace(cmd)))
+		if hasOut && strings.TrimSpace(out) != "" {
+			b.WriteString("\n\n" + fencedBlock("", strings.TrimRight(out, "\n")))
+		}
+		return b.String()
+	}
+	return fencedBlock("", trimmed)
+}
+
+func toolCallMarkdown(it gateway.ContextPreviewItem) (string, bool) {
+	var args map[string]any
+	if err := json.Unmarshal([]byte(it.Content), &args); err != nil || len(args) == 0 {
+		return "", false
+	}
+	type codeField struct {
+		key  string
+		lang string
+	}
+	codeFields := []codeField{
+		{"code", "js"},
+		{"command", "sh"},
+		{"cmd", "sh"},
+		{"oldText", ""},
+		{"newText", ""},
+		{"content", ""},
+	}
+	var blocks []string
+	used := map[string]bool{}
+	for _, cf := range codeFields {
+		v, ok := args[cf.key].(string)
+		if !ok || strings.TrimSpace(v) == "" {
+			continue
+		}
+		used[cf.key] = true
+		lang := cf.lang
+		if cf.key == "code" && strings.Contains(strings.ToLower(it.Label), "powershell") {
+			lang = "powershell"
+		}
+		blocks = append(blocks, "**"+cf.key+"**\n\n"+fencedBlock(lang, v))
+	}
+	if len(blocks) == 0 {
+		return "", false
+	}
+	var meta []string
+	var keys []string
+	for k := range args {
+		if !used[k] {
+			keys = append(keys, k)
+		}
+	}
+	slices.Sort(keys)
+	for _, k := range keys {
+		raw, err := json.Marshal(args[k])
+		if err != nil {
+			continue
+		}
+		meta = append(meta, fmt.Sprintf("- **%s**: %s", k, mdCode(string(raw))))
+	}
+	var parts []string
+	if len(meta) > 0 {
+		parts = append(parts, strings.Join(meta, "\n"))
+	}
+	parts = append(parts, blocks...)
+	return strings.Join(parts, "\n\n"), true
+}
+
+func userMessageMarkdown(content string) string {
+	return reAttachedFiles.ReplaceAllStringFunc(content, func(match string) string {
+		m := reAttachedFiles.FindStringSubmatch(match)
+		if len(m) < 2 {
+			return match
+		}
+		return "\n---\n\n" + strings.TrimSpace(m[1]) + "\n"
+	})
+}
+
+func prettyJSONMarkdown(text string) (string, bool) {
+	trimmed := strings.TrimSpace(text)
+	if (!strings.HasPrefix(trimmed, "{") && !strings.HasPrefix(trimmed, "[")) || !json.Valid([]byte(trimmed)) {
+		return "", false
+	}
+	var buf bytes.Buffer
+	if err := json.Indent(&buf, []byte(trimmed), "", "  "); err == nil {
+		trimmed = buf.String()
+	}
+	return fencedBlock("json", trimmed), true
+}
+
 func previewMarkdown(it gateway.ContextPreviewItem) string {
 	switch it.Kind {
+	case "section":
+		return sectionMarkdown(it)
 	case "tool":
 		if doc, ok := toolDocMarkdown(it.Content); ok {
 			return doc
@@ -56,16 +193,21 @@ func previewMarkdown(it gateway.ContextPreviewItem) string {
 		if md, ok := skillDocMarkdown(it.Content); ok {
 			return md
 		}
+	case "onDemand":
+		return onDemandMarkdown(it.Content)
+	case "toolCall":
+		if md, ok := toolCallMarkdown(it); ok {
+			return md
+		}
+	case "command":
+		return commandMarkdown(it.Content)
+	case "user":
+		return userMessageMarkdown(it.Content)
 	}
-	trimmed := strings.TrimSpace(it.Content)
-	if !strings.HasPrefix(trimmed, "{") && !strings.HasPrefix(trimmed, "[") || !json.Valid([]byte(trimmed)) {
-		return it.Content
+	if md, ok := prettyJSONMarkdown(it.Content); ok {
+		return md
 	}
-	fence := "```"
-	for strings.Contains(trimmed, fence) {
-		fence += "`"
-	}
-	return fence + "json\n" + trimmed + "\n" + fence + "\n"
+	return it.Content
 }
 
 func skillDocMarkdown(content string) (string, bool) {
@@ -92,7 +234,7 @@ func skillDocMarkdown(content string) (string, bool) {
 		b.WriteString(desc + "\n")
 	}
 	if loc != "" {
-		b.WriteString("\n`" + loc + "`\n")
+		b.WriteString("\n" + mdCode(loc) + "\n")
 	}
 	return strings.TrimSpace(b.String()), true
 }
@@ -207,7 +349,7 @@ func viewPreviewDetail(ts *theme.ThemeState, u *gateway.ContextUsageEstimate, it
 		})
 		ui.Divider()
 		ui.ScrollView().Style(s.Grow(1), s.MinWidth(0), s.MinHeight(0)).Children(func() {
-			ui.Column().Style(s.Width(s.Fill), s.Padding(18, 28, 28, 28), s.Gap(12)).Children(func() {
+			ui.Column().Style(s.Width(s.Fill), s.Padding(20, theme.ScrollTrack+22, 28, 28), s.Gap(12)).Children(func() {
 				ui.DynamicOn(mode.Get, func(m int) {
 					switch {
 					case m == detailModeDiff && isChanged:

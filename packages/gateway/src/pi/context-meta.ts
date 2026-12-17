@@ -9,13 +9,15 @@ const PIGGY_EXTENSIONS_ROOT = normalizePath(
 const BUILTIN_SECTIONS = new Set([
   "prompt",
   "preamble",
-  "codemode",
-  "tool_guidelines",
-  "guidelines",
-  "environment",
-  "context",
+  "tools",
+  "rules",
+  "docs",
+  "addendum",
   "project_context",
   "skills",
+  "model",
+  "cwd",
+  "codemode",
 ])
 
 export type SourceMeta = {
@@ -65,7 +67,12 @@ export function firstLineSummary(value: string | undefined, maxLen = 88): string
 export function classifySourceInfo(info: SourceMeta | undefined, cwd?: string): ResolvedSource {
   if (!info) return {}
   const rawPath = info.path?.trim() ?? ""
-  if (rawPath.startsWith("builtin:") || info.source === "builtin") {
+  if (
+    rawPath.startsWith("builtin:") ||
+    rawPath.startsWith("<inline:") ||
+    info.source === "builtin" ||
+    info.source === "inline"
+  ) {
     return { source: "builtin", sourceDetail: rawPath || "builtin" }
   }
   if (rawPath && isAbsolute(rawPath) && isWithin(rawPath, PIGGY_EXTENSIONS_ROOT)) {

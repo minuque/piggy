@@ -85,3 +85,47 @@ func TestPreviewRowsAllTabAndSearch(t *testing.T) {
 		t.Fatalf("filtered by source = %+v", filtered)
 	}
 }
+
+func TestPreviewMarkdownFormatsSectionsAndToolCalls(t *testing.T) {
+	sec := gateway.ContextPreviewItem{
+		Bucket:  "skills",
+		Kind:    "section",
+		Label:   "skills",
+		Content: "<skills>\nUse the read tool.\n\n<available_skills>\n\n</available_skills>\n</skills>",
+	}
+	if got := previewMarkdown(sec); got != "Use the read tool." {
+		t.Fatalf("skills section markdown = %q", got)
+	}
+
+	cwd := gateway.ContextPreviewItem{
+		Bucket:  "systemPrompt",
+		Kind:    "section",
+		Label:   "cwd",
+		Content: "<cwd>\nG:/AICode/piggy\n</cwd>",
+	}
+	if got := previewMarkdown(cwd); got != "`G:/AICode/piggy`" {
+		t.Fatalf("cwd markdown = %q", got)
+	}
+
+	call := gateway.ContextPreviewItem{
+		Bucket:  "conversation",
+		Kind:    "toolCall",
+		Label:   "codemode",
+		Content: `{"code":"const x = 1\nreturn x"}`,
+	}
+	md := previewMarkdown(call)
+	if !strings.Contains(md, "```js\nconst x = 1\nreturn x\n```") {
+		t.Fatalf("codemode call markdown = %q", md)
+	}
+
+	p := &gateway.ContextUsagePreview{
+		Items: []gateway.ContextPreviewItem{
+			sec,
+			{Bucket: "skills", Kind: "skill", Label: "show-me", Tokens: 50, Content: "<skill><name>show-me</name></skill>"},
+		},
+	}
+	ordered := previewRows(p, "skills", previewInOrder, "")
+	if len(ordered) != 2 || ordered[0].item.Kind != "skill" || ordered[1].item.Kind != "section" {
+		t.Fatalf("skills order should put actual skills before preamble: %+v", ordered)
+	}
+}

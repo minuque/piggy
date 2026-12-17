@@ -12969,3 +12969,27 @@ func ContextSourceOnDemand() string {
 func (msgs Messages) ContextSourceOnDemand() string {
 	return Catalog.Format(msgs.locale, "contextSourceOnDemand", nil)
 }
+
+// ContextSectionSkillsPreamble says "Skills instructions"
+// in the language the app shows.
+func ContextSectionSkillsPreamble() string {
+	return i18n.Say(func(l string) string { return In(l).ContextSectionSkillsPreamble() })
+}
+
+// ContextSectionSkillsPreamble says "Skills instructions"
+// in the language of msgs.
+func (msgs Messages) ContextSectionSkillsPreamble() string {
+	return Catalog.Format(msgs.locale, "contextSectionSkillsPreamble", nil)
+}
+
+// ContextSectionMemoryPreamble says "Memory header"
+// in the language the app shows.
+func ContextSectionMemoryPreamble() string {
+	return i18n.Say(func(l string) string { return In(l).ContextSectionMemoryPreamble() })
+}
+
+// ContextSectionMemoryPreamble says "Memory header"
+// in the language of msgs.
+func (msgs Messages) ContextSectionMemoryPreamble() string {
+	return Catalog.Format(msgs.locale, "contextSectionMemoryPreamble", nil)
+}

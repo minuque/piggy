@@ -12,8 +12,8 @@ import (
 )
 
 const (
-	ctxPreviewRowH   = float32(48)
-	ctxPreviewRowGap = 3
+	ctxPreviewRowH   = float32(52)
+	ctxPreviewRowGap = 4
 	ctxPreviewListW  = 340
 	previewTabAll    = "all"
 )
@@ -158,6 +158,14 @@ func previewFirstLine(text string) string {
 }
 
 func previewTitle(it gateway.ContextPreviewItem) string {
+	if it.Kind == "section" {
+		if it.Bucket == "skills" {
+			return locales.ContextSectionSkillsPreamble()
+		}
+		if it.Bucket == "memory" {
+			return locales.ContextSectionMemoryPreamble()
+		}
+	}
 	if it.Kind == "file" && it.Label != "" {
 		return filepath.Base(strings.ReplaceAll(it.Label, `\`, "/"))
 	}
@@ -297,6 +305,19 @@ func previewRows(p *gateway.ContextUsagePreview, tab string, order int, query st
 		top = max(top, r.item.Tokens)
 	}
 	if order != previewBySize {
+		if order == previewInOrder && (tab == "skills" || tab == "memory") {
+			slices.SortStableFunc(rows, func(a, b previewRow) int {
+				aSec := a.item.Kind == "section"
+				bSec := b.item.Kind == "section"
+				if aSec == bSec {
+					return 0
+				}
+				if aSec {
+					return 1
+				}
+				return -1
+			})
+		}
 		return rows
 	}
 	slices.SortStableFunc(rows, func(a, b previewRow) int { return b.item.Tokens - a.item.Tokens })

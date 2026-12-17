@@ -1465,5 +1465,7 @@
   "contextSourcePackage": "Package",
   "contextSourceExtension": "Extension",
   "contextSourceLoaded": "Loaded",
-  "contextSourceOnDemand": "On demand"
+  "contextSourceOnDemand": "On demand",
+  "contextSectionSkillsPreamble": "Skills instructions",
+  "contextSectionMemoryPreamble": "Memory header"
 }

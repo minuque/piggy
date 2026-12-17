@@ -96,7 +96,7 @@ func viewContextPreview(ts *theme.ThemeState, st *State, hub *session.Hub) {
 			viewPreviewNavBar(ts, st, preview, activeTab, listOpen, order, hasChanges)
 			ui.Divider()
 			viewPreviewSplit(st, listOpen, func() {
-				ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(0, 8, 0, 0)).Children(func() {
+				ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 					viewPreviewList(ts, st, rows, chosen, preview, failed, filter, order)
 				})
 			}, func() {
@@ -513,12 +513,12 @@ func viewPreviewList(ts *theme.ThemeState, st *State, rows func() []previewRow, 
 		RowStyle(s.Of(
 			s.Direction(s.Vertical),
 			s.Justify(s.Center),
-			s.Padding(0, 10),
+			s.Padding(0, 12),
 			s.Radius(8),
 			s.Hover(s.Background(theme.HoverBg)),
 		)).
 		Key("context-preview-list").
-		Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0), s.Padding(8, 0, 8, 8), s.Gap(ctxPreviewRowGap))
+		Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0), s.Padding(8, theme.ScrollTrack+6, 8, 8), s.Gap(ctxPreviewRowGap))
 }
 
 func viewPreviewChip(ts *theme.ThemeState, chip previewChip) {
