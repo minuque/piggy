@@ -1,0 +1,51 @@
+package session
+
+import (
+	"context"
+	"time"
+)
+
+func (h *Hub) ReattachSessionsAfterConnect() {
+	for id, b := range h.Buckets {
+		if id != h.ActiveSessionID && !IsDraftSessionID(id) && b.ShouldStayAttached() {
+			h.ReattachAfterConnect(id)
+		}
+	}
+	if h.ActiveSessionID != "" {
+		h.ReattachAfterConnect(h.ActiveSessionID)
+	}
+}
+
+func (h *Hub) ReattachAfterConnect(sessionID string) {
+	if h.Client == nil || sessionID == "" {
+		return
+	}
+	b := h.Bucket(sessionID)
+	h.loadHistory(b, sessionID, func() { h.reattachAfterHistory(sessionID) })
+}
+
+func (h *Hub) reattachAfterHistory(sessionID string) {
+	after := h.Bucket(sessionID).historyAnchor()
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		defer cancel()
+		snap, err := h.Client.AttachSession(ctx, sessionID, false, after)
+		if err != nil {
+			h.RunUI(func() {
+				h.SyncWatchedSession()
+			})
+			return
+		}
+		h.RunUI(func() {
+			b := h.Bucket(sessionID)
+			b.Attached = true
+			h.ApplySessionSnapshot(*snap)
+			if h.ActiveSessionID == sessionID {
+				h.RefreshContextUsage(sessionID)
+				h.RefreshWorkspaceCommands(snap.Cwd, sessionID)
+			} else if !b.ShouldStayAttached() {
+				h.RetireBackgroundSession(sessionID)
+			}
+		})
+	}()
+}
