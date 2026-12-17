@@ -16,8 +16,8 @@ import { join } from "node:path"
 import { pathToFileURL } from "node:url"
 const [dist, piRoot] = process.argv.slice(1)
 const load = (file) => import(pathToFileURL(join(dist, file)).href)
-const { locateLocalPi } = await load("system/pi-locator.js")
-const { registerPiModuleLoader } = await load("system/pi-loader.js")
+const { locateLocalPi } = await load("infra/pi-locator.js")
+const { registerPiModuleLoader } = await load("infra/pi-loader.js")
 registerPiModuleLoader(locateLocalPi({ env: { PIGGY_PI_ROOT: piRoot }, allowWorkspaceFallback: false }))
 await load("index.js")
 `
@@ -87,7 +87,7 @@ const versions = process.argv.slice(2)
 if (versions.length > 0) {
   for (const version of versions) await checkRegistryVersion(version)
 } else {
-  const { MIN_PI_VERSION } = await import(pathToFileURL(join(dist, "system/pi-locator.js")).href)
+  const { MIN_PI_VERSION } = await import(pathToFileURL(join(dist, "infra/pi-locator.js")).href)
   const piRoot = realpathSync(join(root, "node_modules/pi-coding-agent-min"))
   const { version } = JSON.parse(readFileSync(join(piRoot, "package.json"), "utf8"))
 

@@ -1,7 +1,7 @@
 import { readdir, readFile, realpath, stat } from "node:fs/promises"
 import { basename, extname, isAbsolute, join, relative, resolve, sep } from "node:path"
 import type { AgentConfigScope, ExtensionDetailView, FileTextResponse } from "@piggy/protocol"
-import { extensionKey } from "../system/extension-allowlist.js"
+import { extensionKey } from "../store/extension-allowlist.js"
 import { readExtensionConfig, readExtensionManifest } from "./extension-config.js"
 import type { ExtensionSource, LoadedCapabilities } from "./extension-types.js"
 

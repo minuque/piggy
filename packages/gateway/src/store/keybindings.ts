@@ -7,7 +7,7 @@ import {
   type KeybindingsPatch,
   type KeybindingsView,
 } from "@piggy/protocol"
-import { piggyHomeFile, writeJsonAtomic } from "./piggy-file.js"
+import { piggyHomeFile, writeJsonAtomic } from "../infra/piggy-file.js"
 
 const DEBOUNCE_MS = 80
 const KEY_PATTERN =

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { canonicalizePath } from "../src/system/directory.js"
+import { canonicalizePath } from "../src/infra/directory.js"
 
 describe("canonicalizePath", () => {
   it("把盘符改成小写、反斜杠改成斜杠，并去掉末尾斜杠", () => {

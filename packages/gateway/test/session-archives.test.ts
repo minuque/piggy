@@ -7,8 +7,8 @@ import { WebSocket } from "ws"
 
 import Gateway from "../src/index.js"
 import { browserSecretFile } from "../src/auth/browser-session.js"
-import type { DirectoryPort } from "../src/system/directory.js"
-import { SessionArchivesStore } from "../src/system/session-archives.js"
+import type { DirectoryPort } from "../src/infra/directory.js"
+import { SessionArchivesStore } from "../src/store/session-archives.js"
 
 const runtime = {
   getAvailable: async () => [],

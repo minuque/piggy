@@ -1,6 +1,6 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { dirname } from "node:path"
-import { piggyHomeFile } from "../system/piggy-file.js"
+import { piggyHomeFile } from "../infra/piggy-file.js"
 
 function authorizedWorkspacesFile(sessionDir?: string, piggyHome?: string): string {
   return piggyHomeFile("authorized-workspaces.json", sessionDir, piggyHome)

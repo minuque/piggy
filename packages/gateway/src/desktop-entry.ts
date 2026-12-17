@@ -2,8 +2,8 @@ import { resolve } from "node:path"
 import { createInterface } from "node:readline"
 import { parseArgs } from "node:util"
 
-import { locateLocalPi, type PiLocation } from "./system/pi-locator.js"
-import { registerPiModuleLoader, verifyPiRuntime } from "./system/pi-loader.js"
+import { locateLocalPi, type PiLocation } from "./infra/pi-locator.js"
+import { registerPiModuleLoader, verifyPiRuntime } from "./infra/pi-loader.js"
 
 const IPC_PREFIX = "__PIGGY_IPC__:"
 

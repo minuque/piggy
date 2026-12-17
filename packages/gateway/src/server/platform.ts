@@ -3,19 +3,19 @@ import { localEnvironment } from "@piggy/environment"
 import { AttachmentError, type AttachmentErrorCode, sanitizeMimeType } from "../pi/attachments.js"
 import { GatewayError, SessionNotFoundError } from "../pi/runtime-types.js"
 import type { PiHostService } from "../pi/service.js"
-import type { DirectoryPort } from "../system/directory.js"
-import { readGitCommits, readGitDiff, readGitFileDiff } from "../system/git-diff.js"
-import { KeybindingsError, type KeybindingsStore } from "../system/keybindings.js"
+import type { DirectoryPort } from "../infra/directory.js"
+import { readGitCommits, readGitDiff, readGitFileDiff } from "../infra/git-diff.js"
+import { KeybindingsError, type KeybindingsStore } from "../store/keybindings.js"
 import {
   PreferencesCorruptedError,
   PreferencesError,
   type PreferencesStore,
-} from "../system/preferences.js"
+} from "../store/preferences.js"
 import {
   SessionArchivesCorruptedError,
   SessionArchivesError,
   type SessionArchivesStore,
-} from "../system/session-archives.js"
+} from "../store/session-archives.js"
 import { fsRoutes } from "./fs-routes.js"
 import {
   HttpError,

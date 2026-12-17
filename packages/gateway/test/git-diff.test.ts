@@ -5,7 +5,7 @@ import path from "node:path"
 import { promisify } from "node:util"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 
-import { readGitCommits, readGitDiff, readGitFileDiff } from "../src/system/git-diff.js"
+import { readGitCommits, readGitDiff, readGitFileDiff } from "../src/infra/git-diff.js"
 
 const execFileAsync = promisify(execFile)
 let dir: string

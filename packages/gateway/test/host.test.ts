@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from "vitest"
 import { WebSocket } from "ws"
 
 import Gateway from "../src/index.js"
-import type { DirectoryPort } from "../src/system/directory.js"
+import type { DirectoryPort } from "../src/infra/directory.js"
 
 const directoryPort: DirectoryPort = {
   async validateDirectory(path) {

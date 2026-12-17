@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it } from "vitest"
 import { WebSocket } from "ws"
 
 import Gateway from "../src/index.js"
-import { canonicalizePath } from "../src/system/directory.js"
+import { canonicalizePath } from "../src/infra/directory.js"
 
 const runtime = {
   getProviders: () => [],

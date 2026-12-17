@@ -4,11 +4,7 @@ import { join } from "node:path"
 import type { KeybindingsView } from "@piggy/protocol"
 import { afterEach, describe, expect, it } from "vitest"
 
-import {
-  KeybindingsError,
-  KeybindingsStore,
-  keybindingDefaults,
-} from "../src/system/keybindings.js"
+import { KeybindingsError, KeybindingsStore, keybindingDefaults } from "../src/store/keybindings.js"
 
 const dirs: string[] = []
 const stores: KeybindingsStore[] = []

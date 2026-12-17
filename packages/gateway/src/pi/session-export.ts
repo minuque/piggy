@@ -9,7 +9,7 @@ import {
   SettingsManager,
   type AgentSession,
 } from "@earendil-works/pi-coding-agent"
-import { canonicalizePath } from "../system/directory.js"
+import { canonicalizePath } from "../infra/directory.js"
 import { SessionNotFoundError } from "./runtime-types.js"
 import { serializeEntries } from "./service-support.js"
 

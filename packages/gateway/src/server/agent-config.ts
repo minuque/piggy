@@ -12,7 +12,7 @@ import type { PiHostService } from "../pi/service.js"
 import { patchExtensionConfig, readExtensionManifest } from "../pi/extension-config.js"
 import { readExtensionDetail, readExtensionFile } from "../pi/extension-detail.js"
 import { extensionSources, listExtensions, onByDefault } from "../pi/user-extensions.js"
-import { extensionKey } from "../system/extension-allowlist.js"
+import { extensionKey } from "../store/extension-allowlist.js"
 import {
   isKnownSkillPath,
   listSkills,

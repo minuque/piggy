@@ -7,7 +7,7 @@ import type {
   ExtensionSettingOption,
   ExtensionSettingType,
 } from "@piggy/protocol"
-import { writeJsonAtomic } from "../system/piggy-file.js"
+import { writeJsonAtomic } from "../infra/piggy-file.js"
 
 const MANIFEST_FILE = "piggy.extension.json"
 const SETTINGS_FILE = "extension-settings.json"

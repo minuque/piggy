@@ -8,8 +8,8 @@ import type {
   UserRailLayout,
   UserRailSection,
 } from "@piggy/protocol"
-import { canonicalizePath } from "./directory.js"
-import { piggyHomeFile, writeJsonAtomic } from "./piggy-file.js"
+import { canonicalizePath } from "../infra/directory.js"
+import { piggyHomeFile, writeJsonAtomic } from "../infra/piggy-file.js"
 
 const DEBOUNCE_MS = 80
 const THEME_MODES = ["auto", "light", "dark"] as const

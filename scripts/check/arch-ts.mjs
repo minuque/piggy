@@ -14,8 +14,9 @@ export const PACKAGE_RULES = [
 ]
 
 export const GATEWAY_DOMAIN_RULES = [
-  { domain: "system", forbid: ["auth", "pi", "server"] },
-  { domain: "auth", forbid: ["pi", "server"] },
+  { domain: "infra", forbid: ["store", "auth", "pi", "server"] },
+  { domain: "store", forbid: ["auth", "pi", "server"] },
+  { domain: "auth", forbid: ["store", "pi", "server"] },
   { domain: "pi", forbid: ["server", "auth"] },
 ]
 

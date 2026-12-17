@@ -4,7 +4,7 @@ import type { DirectoryListResponse, FileTextResponse } from "@piggy/protocol"
 import type { PiHostService } from "../pi/service.js"
 import { HttpError, type HttpDeps, type HttpRouteTable } from "./router.js"
 import { searchContents } from "./content-search.js"
-import { readIgnoredNames } from "../system/git-ignore.js"
+import { readIgnoredNames } from "../infra/git-ignore.js"
 
 const TEXT_LIMIT = 1024 * 1024
 const BINARY_PROBE = 8000

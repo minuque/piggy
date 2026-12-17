@@ -3,7 +3,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { afterEach, describe, expect, it } from "vitest"
 
-import { compareSemver, locateLocalPi, resolvePiCliPath } from "../src/system/pi-locator.js"
+import { compareSemver, locateLocalPi, resolvePiCliPath } from "../src/infra/pi-locator.js"
 
 const tempDirs: string[] = []
 

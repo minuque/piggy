@@ -27,9 +27,9 @@ import type {
   SessionRuntime,
   SessionWatch,
 } from "./runtime-types.js"
-import { canonicalizePath } from "../system/directory.js"
-import { ExtensionAllowlist, extensionKey } from "../system/extension-allowlist.js"
-import { piggyHomeFile } from "../system/piggy-file.js"
+import { canonicalizePath } from "../infra/directory.js"
+import { ExtensionAllowlist, extensionKey } from "../store/extension-allowlist.js"
+import { piggyHomeFile } from "../infra/piggy-file.js"
 import { loadAuthorizedWorkspaces, saveAuthorizedWorkspaces } from "./authorized-workspaces.js"
 import { AttachmentStore } from "./attachments.js"
 import { selectComposerPrompts } from "./composer-commands.js"

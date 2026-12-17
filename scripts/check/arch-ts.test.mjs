@@ -43,23 +43,30 @@ describe("arch-ts", () => {
 
   it("检测 gateway 内部反向层依赖", () => {
     const problems = audit({
-      "packages/gateway/src/system/a.ts": 'import { pi } from "../pi/pi.js"\nexport const a = pi\n',
-      "packages/gateway/src/auth/b.ts":
-        'import { server } from "../server/server.js"\nexport const b = server\n',
-      "packages/gateway/src/pi/c.ts":
+      "packages/gateway/src/infra/a.ts": 'import { pi } from "../pi/pi.js"\nexport const a = pi\n',
+      "packages/gateway/src/infra/b.ts":
+        'import { store } from "../store/store.js"\nexport const b = store\n',
+      "packages/gateway/src/store/c.ts":
         'import { auth } from "../auth/auth.js"\nexport const c = auth\n',
-      "packages/gateway/src/pi/d.ts":
+      "packages/gateway/src/auth/d.ts":
         'import { server } from "../server/server.js"\nexport const d = server\n',
+      "packages/gateway/src/pi/e.ts":
+        'import { auth } from "../auth/auth.js"\nexport const e = auth\n',
+      "packages/gateway/src/pi/f.ts":
+        'import { server } from "../server/server.js"\nexport const f = server\n',
       "packages/gateway/src/pi/pi.ts": "export const pi = 1\n",
       "packages/gateway/src/server/server.ts": "export const server = 1\n",
       "packages/gateway/src/auth/auth.ts": "export const auth = 1\n",
+      "packages/gateway/src/store/store.ts": "export const store = 1\n",
     })
 
     assert.deepEqual(problems, [
-      "反向层依赖: packages/gateway/src/system/a.ts -> packages/gateway/src/pi/pi.ts",
-      "反向层依赖: packages/gateway/src/auth/b.ts -> packages/gateway/src/server/server.ts",
-      "反向层依赖: packages/gateway/src/pi/c.ts -> packages/gateway/src/auth/auth.ts",
-      "反向层依赖: packages/gateway/src/pi/d.ts -> packages/gateway/src/server/server.ts",
+      "反向层依赖: packages/gateway/src/infra/a.ts -> packages/gateway/src/pi/pi.ts",
+      "反向层依赖: packages/gateway/src/infra/b.ts -> packages/gateway/src/store/store.ts",
+      "反向层依赖: packages/gateway/src/store/c.ts -> packages/gateway/src/auth/auth.ts",
+      "反向层依赖: packages/gateway/src/auth/d.ts -> packages/gateway/src/server/server.ts",
+      "反向层依赖: packages/gateway/src/pi/e.ts -> packages/gateway/src/auth/auth.ts",
+      "反向层依赖: packages/gateway/src/pi/f.ts -> packages/gateway/src/server/server.ts",
     ])
   })
 
@@ -69,12 +76,14 @@ describe("arch-ts", () => {
       "packages/environment/src/env.ts": 'export const env = "x"\n',
       "packages/extensions/src/tasks/index.ts":
         'import type { Protocol } from "@piggy/protocol"\nimport { env } from "@piggy/environment"\nexport type T = [Protocol, typeof env]\n',
-      "packages/gateway/src/system/sys.ts":
+      "packages/gateway/src/infra/sys.ts":
         'import type { Protocol } from "@piggy/protocol"\nexport const sys: Protocol = "x"\n',
+      "packages/gateway/src/store/store.ts":
+        'import { sys } from "../infra/sys.js"\nexport const store = sys\n',
       "packages/gateway/src/auth/auth.ts":
-        'import { sys } from "../system/sys.js"\nimport type { Protocol } from "@piggy/protocol"\nexport type A = [Protocol, typeof sys]\n',
+        'import { sys } from "../infra/sys.js"\nimport type { Protocol } from "@piggy/protocol"\nexport type A = [Protocol, typeof sys]\n',
       "packages/gateway/src/pi/pi.ts":
-        'import { sys } from "../system/sys.js"\nimport type { ExtensionDirs } from "./extension-types.js"\nexport type P = [typeof sys, ExtensionDirs]\n',
+        'import { store } from "../store/store.js"\nimport type { ExtensionDirs } from "./extension-types.js"\nexport type P = [typeof store, ExtensionDirs]\n',
       "packages/gateway/src/pi/extension-types.ts":
         "export interface ExtensionDirs { agentDir: string }\n",
       "packages/gateway/src/server/server.ts":

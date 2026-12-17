@@ -2,7 +2,7 @@ import { createHmac, randomBytes, timingSafeEqual } from "node:crypto"
 import { chmod, mkdir, readFile, writeFile } from "node:fs/promises"
 import type { IncomingMessage, ServerResponse } from "node:http"
 import { dirname } from "node:path"
-import { piggyHomeFile } from "../system/piggy-file.js"
+import { piggyHomeFile } from "../infra/piggy-file.js"
 
 const SECRET_BYTES = 32
 const COOKIE_DAYS = 30

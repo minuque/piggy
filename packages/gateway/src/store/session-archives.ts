@@ -2,7 +2,7 @@ import { watch, type FSWatcher } from "node:fs"
 import { mkdir, readFile } from "node:fs/promises"
 import { basename, dirname } from "node:path"
 import type { SessionArchives } from "@piggy/protocol"
-import { piggyHomeFile, writeJsonAtomic } from "./piggy-file.js"
+import { piggyHomeFile, writeJsonAtomic } from "../infra/piggy-file.js"
 
 const DEBOUNCE_MS = 80
 
