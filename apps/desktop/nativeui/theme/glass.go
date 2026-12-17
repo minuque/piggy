@@ -12,8 +12,9 @@ var (
 	black = s.Hex("#000000")
 
 	GlassSelectedBg = s.LightDark(white, white.Alpha(0.11))
-	glassPaneBorder = s.LightDark(black.Alpha(0.08), white.Alpha(0.1))
 	glassPaneEdge   = []s.BoxShadow{
+		{Spread: 1, Color: s.LightDark(black.Alpha(0.12), black.Alpha(0.4))},
+		{Spread: 1, Color: s.LightDark(s.Transparent, white.Alpha(0.04)), Inset: true},
 		{Y: 1, Color: s.LightDark(white.Alpha(0.45), white.Alpha(0.1)), Inset: true},
 		{Y: -1, Color: s.LightDark(white.Alpha(0.45), white.Alpha(0.14)), Inset: true},
 	}
@@ -55,7 +56,7 @@ func GlassPane(material func() bool) s.Attr {
 		s.BorderWidth(1),
 		s.BorderColor(func() s.Color {
 			if material() {
-				return glassPaneBorder
+				return s.Transparent
 			}
 			return s.Palette.Border
 		}),
