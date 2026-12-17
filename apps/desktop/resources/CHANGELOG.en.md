@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.4.4
+
+### Added
+
+- Session history pages by turn: scrolling to the top loads earlier turns page by page with 「加载更早的轮次」, and the history page merges with live progress on an ordered baseline
+- The context stats panel adds steps per turn, average TPS, and cumulative cache hits; the preview detail corrects source buckets, historical tool argument summaries, and bucket totals, and aligns popover spacing, default width, collapse animation, icons, and the refresh button
+- Session context menus can copy the session ID
+
+### Improved
+
+- Session snapshot revisions are monotonic across runtimes and stale snapshots are dropped whole; deleting an open or running session is disabled and idle sessions are evicted; slight drags on a sidebar session row still select it
+- Context compaction timing starts from the start of compaction; the About page feedback toast uses a jump icon
+- The Pi core page removes the default tools item, unifies text input width, and makes check-for-updates the primary button
+
 ## 0.4.3
 
 ### Added
