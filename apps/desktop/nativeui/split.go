@@ -151,7 +151,7 @@ func (w *Workbench) openSessionChild(sessionID, kind, id string) {
 	}
 }
 
-func (w *Workbench) bindHostRPC(client GatewayClient) {
+func (w *Workbench) bindHostRPC(client gateway.HostRPCPort) {
 	if client == nil {
 		return
 	}

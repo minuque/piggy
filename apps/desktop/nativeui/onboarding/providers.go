@@ -32,7 +32,7 @@ func watchProviders(st *State, act Actions) {
 	})
 }
 
-func hubClient(act Actions) gateway.GatewayClient {
+func hubClient(act Actions) gateway.JSONPort {
 	if act.Hub == nil {
 		return nil
 	}
@@ -199,7 +199,7 @@ func connectProvider(st *State, act Actions, p gateway.ProviderItem) {
 	testProvider(st, act, p.ID)
 }
 
-func saveCustomAndTest(st *State, act Actions, client gateway.GatewayClient, p gateway.ProviderItem) {
+func saveCustomAndTest(st *State, act Actions, client gateway.JSONPort, p gateway.ProviderItem) {
 	baseURL := strings.TrimSpace(st.baseURLDraft.Peek())
 	if baseURL == "" && p.Kind == kindNewLocal {
 		baseURL = localDefault
