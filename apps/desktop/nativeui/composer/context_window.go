@@ -2,6 +2,7 @@ package composer
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/egoist/mygo/plugins/loading"
 	s "github.com/egoist/mygo/style"
@@ -24,17 +25,21 @@ func contextSummary(u *gateway.ContextUsageEstimate) string {
 	return text
 }
 
-func viewContextTip(ts *theme.ThemeState, st *State, tip ui.Element) {
-	size := func() float32 { return ts.FontPx(12.5) }
+func contextTooltipStyle(tip ui.Element) {
 	tip.Style(
 		s.Padding(6, 10),
-		s.Gap(3),
+		s.Gap(4),
 		s.Radius(8),
 		s.Background(theme.TooltipBg),
 		s.BorderWidth(1),
 		s.BorderColor(theme.TooltipBorder),
 		s.Shadow(s.BoxShadow{Y: 4, Blur: 12, Color: theme.TooltipShadow}),
 	)
+}
+
+func viewContextTip(ts *theme.ThemeState, st *State, tip ui.Element) {
+	size := func() float32 { return ts.FontPx(12.5) }
+	contextTooltipStyle(tip)
 	u := st.ContextUsageSig.Peek()
 	if u == nil {
 		return
@@ -114,7 +119,7 @@ func viewContextRing(ts *theme.ThemeState, st *State, hub *session.Hub) {
 		})
 		ui.PopoverBase(btn, st.ContextOpen, func(panel ui.Element) {
 			panel.Style(
-				s.Width(336),
+				s.Width(356),
 				s.Radius(12),
 				s.Background(theme.SurfaceCard),
 				s.BorderWidth(1),
@@ -122,12 +127,12 @@ func viewContextRing(ts *theme.ThemeState, st *State, hub *session.Hub) {
 				s.Shadow(s.BoxShadow{X: 0, Y: 14, Blur: 36, Color: s.RGBA(0, 0, 0, 0.34)}),
 				s.Overflow(s.Clip),
 			).Label(locales.ContextWindowTitle())
-			viewContextPanel(ts, st, hub, panel)
+			viewContextPanel(ts, st, hub)
 		}, ui.Placement{Side: ui.SideTop, Align: s.End, Offset: 8})
 	})
 }
 
-func viewContextPanel(ts *theme.ThemeState, st *State, hub *session.Hub, panel ui.Element) {
+func viewContextPanel(ts *theme.ThemeState, st *State, hub *session.Hub) {
 	usage := func() *gateway.ContextUsageEstimate {
 		if u := st.ContextUsageSig.Get(); u != nil {
 			return u
@@ -136,31 +141,27 @@ func viewContextPanel(ts *theme.ThemeState, st *State, hub *session.Hub, panel u
 	}
 	size := func() float32 { return ts.FontPx(13) }
 	ui.Column().Style(s.Width(s.Fill)).Children(func() {
-		ui.Column().Style(s.Width(s.Fill), s.Padding(14, 16), s.Gap(10)).Children(func() {
+		ui.Column().Style(s.Width(s.Fill), s.Padding(12, 14), s.Gap(8)).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Align(s.Center)).Children(func() {
 				ui.Text(locales.ContextTitle()).Style(s.FontSize(size), s.TextColor(s.Palette.TextMuted))
 				ui.Text(func() string { u := usage(); return formatShare(u.Used, u.Window) }).
-					Style(s.FontSize(size), s.FontWeight(600)).
+					Style(s.FontSize(size), s.FontWeight(600), s.FontFeatures("tnum")).
 					ContentTransition(ui.ContentTransition{Numeric: true})
 				ui.Spacer()
 				ui.Text(func() string { u := usage(); return locales.ContextOf(formatTokens(u.Used), formatTokens(u.Window)) }).
-					Style(s.FontSize(size), s.TextColor(s.Palette.TextMuted), s.MaxLines(1)).
+					Style(s.FontSize(size), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.MaxLines(1)).
 					ContentTransition(ui.ContentTransition{Numeric: true})
 			})
 			viewContextBar(st)
 			viewContextLegend(ts, st, usage)
+			viewContextStaticLine(ts, usage)
 		})
-		ui.Show(func() bool { return usage().Tokens != nil }, func() {
+		ui.Show(func() bool { u := usage(); return u.Tokens != nil || u.LastResponse != nil }, func() {
 			ui.Divider()
 			viewContextSession(ts, usage)
 		})
 		ui.Divider()
 		viewContextFooter(ts, st, hub, usage)
-	})
-	ui.Show(func() bool { return st.ContextFocus.Get() != "" }, func() {
-		ui.AttachTo(panel, ui.Placement{Side: ui.SideRight, Align: s.Start, Offset: 8}, func(fly ui.Element) {
-			viewContextBreakdown(ts, st, usage, fly)
-		})
 	})
 }
 
@@ -173,7 +174,7 @@ func viewContextBar(st *State) {
 			}
 			return ""
 		}).
-		Style(s.Width(s.Fill), s.Height(ctxBarH), s.Margin(2, 0, 6, 0), s.Cursor(func() s.CursorShape {
+		Style(s.Width(s.Fill), s.Height(ctxBarH+4), s.Margin(0, 0, 2, 0), s.Cursor(func() s.CursorShape {
 			if st.ContextFocus.Get() != "" {
 				return s.CursorPointer
 			}
@@ -202,60 +203,111 @@ func viewContextBar(st *State) {
 	ui.Watch(st.ContextUsageSig.Get, func(_, _ *gateway.ContextUsageEstimate) { bar.Repaint() })
 }
 
+func contextGroupTipSummary(u *gateway.ContextUsageEstimate, key string) string {
+	if u == nil {
+		return ""
+	}
+	g, ok := contextGroupByKey(u, key)
+	if !ok {
+		return ""
+	}
+	d := contextDelta(u, key)
+	if len(g.parts) <= 1 && d.tokens() == 0 {
+		return ""
+	}
+	var lines []string
+	if len(g.parts) > 1 {
+		var parts []string
+		for _, p := range g.parts {
+			parts = append(parts, p.label+" "+formatTokens(p.tokens))
+		}
+		lines = append(lines, strings.Join(parts, " · "))
+	}
+	if total := d.tokens(); total < 0 {
+		lines = append(lines, locales.ContextDeltaDown(formatTokens(-total)))
+	} else if total > 0 {
+		lines = append(lines, locales.ContextDeltaUp(formatTokens(total)))
+	}
+	return strings.Join(lines, "\n")
+}
+
+func viewContextGroupTip(ts *theme.ThemeState, u *gateway.ContextUsageEstimate, key string, tip ui.Element) {
+	contextTooltipStyle(tip)
+	if u == nil {
+		return
+	}
+	g, ok := contextGroupByKey(u, key)
+	if !ok {
+		return
+	}
+	d := contextDelta(u, key)
+	size := func() float32 { return ts.FontPx(12.5) }
+	if len(g.parts) > 1 {
+		ui.Column().Style(s.MinWidth(180), s.Gap(4)).Children(func() {
+			for i, p := range g.parts {
+				change := d.parts[i].tokens
+				ui.Row().Style(s.Width(s.Fill), s.Gap(12), s.Align(s.Center)).Children(func() {
+					ui.Text(p.label).Style(s.Grow(1), s.FontSize(size), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
+					if change != 0 {
+						fg, _ := contextDeltaColors(change)
+						ui.Text(contextSigned(change)).Style(s.FontSize(size), s.FontWeight(500), s.TextColor(fg), s.FontFeatures("tnum"), s.MaxLines(1))
+					}
+					ui.Text(formatTokens(p.tokens)).Style(s.FontSize(size), s.FontWeight(500), s.FontFeatures("tnum"), s.MaxLines(1))
+				})
+			}
+		})
+	}
+	if total := d.tokens(); total != 0 {
+		fg, _ := contextDeltaColors(total)
+		msg := locales.ContextDeltaUp(formatTokens(total))
+		if total < 0 {
+			msg = locales.ContextDeltaDown(formatTokens(-total))
+		}
+		ui.Text(msg).Style(s.FontSize(size), s.TextColor(fg), s.MaxLines(1))
+	}
+}
+
 func viewContextLegend(ts *theme.ThemeState, st *State, usage func() *gateway.ContextUsageEstimate) {
 	size := func() float32 { return ts.FontPx(13) }
+	metaSize := func() float32 { return ts.FontPx(12) }
 	dimmed := func(key string) func() float32 {
 		return func() float32 {
 			if f := st.ContextFocus.Get(); f != "" && f != key {
-				return 0.4
+				return 0.42
 			}
 			return 1
 		}
 	}
-	trend := func(icon string, fg, bg s.Color) {
-		ui.Row().Style(
-			s.Position(s.Absolute), s.Right(s.Percent(100)), s.Top(0), s.Bottom(0),
-			s.Padding(0, 5, 0, 4), s.Align(s.Center), s.Background(theme.SurfaceCard),
-		).Children(func() {
-			ui.Box().Style(s.Padding(2), s.Radius(4), s.Background(bg)).Children(func() {
-				theme.StaticIcon(icon, 10, fg)
-			})
-		})
-	}
-	content := func(color s.Color, label string, tokens func() int, delta func() int) {
-		ui.Box().Style(s.Width(8), s.Height(8), s.Radius(2), s.NoShrink(true), s.Background(color))
-		ui.Text(label).Style(s.Grow(1), s.MinWidth(0), s.FontSize(size), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
-		ui.Box().Style(s.NoShrink(true)).Children(func() {
-			ui.Text(func() string { return formatTokens(tokens()) }).
-				Style(s.FontSize(size), s.FontWeight(500), s.MaxLines(1)).
-				ContentTransition(ui.ContentTransition{Numeric: true})
-			if delta == nil {
-				return
-			}
-			ui.Show(func() bool { return delta() > 0 }, func() {
-				trend("arrow-up", s.Palette.Success, theme.SuccessSubtle)
-			})
-			ui.Show(func() bool { return delta() < 0 }, func() {
-				trend("arrow-down", theme.DangerSolid, theme.DangerSubtle)
-			})
-		})
-	}
-	cell := []s.Attr{s.Grow(1), s.Basis(0), s.MinWidth(0), s.Gap(6), s.Align(s.Center)}
-	var items []func()
-	for i, g := range contextGroups(nil) {
-		idx, key, color := i, g.key, g.color
-		tokens := func() int { return contextGroups(usage())[idx].tokens() }
-		delta := func() int { return contextDelta(usage(), key).tokens() }
-		items = append(items, func() {
-			ui.ButtonBase().Key("context-group-" + key).
+	ui.Column().Style(s.Width(s.Fill), s.Gap(2)).Children(func() {
+		for i, g := range contextGroups(nil) {
+			idx, key, color, label := i, g.key, g.color, g.label
+			tokens := func() int { return contextGroups(usage())[idx].tokens() }
+			delta := func() int { return contextDelta(usage(), key).tokens() }
+			btn := ui.ButtonBase().Key("context-group-" + key).
 				Label(func() string {
-					text := contextGroups(usage())[idx].label + " " + formatTokens(tokens())
+					text := label + " " + formatTokens(tokens())
 					if d := delta(); d != 0 {
 						text += " " + contextSigned(d)
 					}
 					return text
 				}).
-				Style(append(cell, s.Cursor(s.CursorPointer), s.Opacity(dimmed(key)))...).
+				Style(
+					s.Width(s.Fill),
+					s.Direction(s.Horizontal),
+					s.Align(s.Center),
+					s.Gap(7),
+					s.Padding(5, 7),
+					s.Radius(7),
+					s.Cursor(s.CursorPointer),
+					s.Opacity(dimmed(key)),
+					s.Hover(s.Background(theme.HoverBg)),
+					s.Background(func() s.Color {
+						if st.ContextFocus.Get() == key {
+							return theme.HoverBg
+						}
+						return s.Transparent
+					}),
+				).
 				OnHover(func(in bool) {
 					if in {
 						st.ContextFocus.Set(key)
@@ -263,27 +315,71 @@ func viewContextLegend(ts *theme.ThemeState, st *State, usage func() *gateway.Co
 						st.ContextFocus.Set("")
 					}
 				}).
-				OnClick(func() { openContextPreview(st, key) }).
-				Children(func() { content(color, contextGroups(nil)[idx].label, tokens, delta) })
+				OnClick(func() { openContextPreview(st, key) })
+			btn.Children(func() {
+				ui.Box().Style(s.Width(8), s.Height(8), s.Radius(2), s.NoShrink(true), s.Background(color))
+				ui.Text(label).Style(s.FontSize(size), s.NoShrink(true), s.MaxLines(1))
+				ui.Text(func() string { return contextGroupMeta(usage(), key) }).
+					Style(s.Grow(1), s.MinWidth(0), s.FontSize(metaSize), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
+				ui.Show(func() bool { return delta() != 0 }, func() {
+					ui.Box().Style(
+						s.NoShrink(true),
+						s.Padding(1, 5),
+						s.Radius(4),
+						s.Background(func() s.Color { _, bg := contextDeltaColors(delta()); return bg }),
+					).Children(func() {
+						ui.Text(func() string { return contextSigned(delta()) }).
+							Style(
+								s.FontSize(metaSize),
+								s.FontWeight(500),
+								s.FontFeatures("tnum"),
+								s.MaxLines(1),
+								s.TextColor(func() s.Color { fg, _ := contextDeltaColors(delta()); return fg }),
+							)
+					})
+				})
+				ui.Text(func() string { return formatTokens(tokens()) }).
+					Style(s.MinWidth(44), s.TextAlign(s.End), s.FontSize(metaSize), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.NoShrink(true), s.MaxLines(1)).
+					ContentTransition(ui.ContentTransition{Numeric: true})
+				ui.Text(func() string { return formatShare(tokens(), usage().Window) }).
+					Style(s.MinWidth(34), s.TextAlign(s.End), s.FontSize(metaSize), s.FontWeight(600), s.TextColor(s.Palette.Text), s.FontFeatures("tnum"), s.NoShrink(true), s.MaxLines(1)).
+					ContentTransition(ui.ContentTransition{Numeric: true})
+			})
+			ui.TooltipBase(btn, func() string {
+				return contextGroupTipSummary(st.ContextUsageSig.Get(), key)
+			}, func(tip ui.Element) {
+				viewContextGroupTip(ts, st.ContextUsageSig.Peek(), key, tip)
+			})
+		}
+	})
+}
+
+func viewContextStaticLine(ts *theme.ThemeState, usage func() *gateway.ContextUsageEstimate) {
+	size := func() float32 { return ts.FontPx(12) }
+	pair := func(color s.Color, label string, tokens func() int) {
+		ui.Row().Style(s.Gap(5), s.Align(s.Center)).Children(func() {
+			ui.Box().Style(s.Width(7), s.Height(7), s.Radius(2), s.NoShrink(true), s.Background(color))
+			ui.Text(label).Style(s.FontSize(size), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
+			ui.Text(func() string { return formatTokens(tokens()) }).
+				Style(s.FontSize(size), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.MaxLines(1)).
+				ContentTransition(ui.ContentTransition{Numeric: true})
+			ui.Text(func() string { return formatShare(tokens(), usage().Window) }).
+				Style(s.FontSize(size), s.FontWeight(600), s.TextColor(s.Palette.Text), s.FontFeatures("tnum"), s.MaxLines(1)).
+				ContentTransition(ui.ContentTransition{Numeric: true})
 		})
 	}
-	static := func(color s.Color, label string, tokens func() int) func() {
-		return func() {
-			ui.Row().Style(append(cell, s.Opacity(dimmed("")))...).Children(func() { content(color, label, tokens, nil) })
-		}
-	}
-	items = append(items,
-		static(theme.ContextFree, locales.ContextSegFree(), func() int { return contextFree(usage()) }),
-		static(theme.ContextReserved, locales.ContextSegReserved(), func() int { return usage().ReserveTokens }),
-	)
-	viewContextPairs(items)
+	ui.Row().Style(s.Width(s.Fill), s.Padding(4, 7, 0, 7), s.Align(s.Center)).Children(func() {
+		pair(theme.ContextFree, locales.ContextSegFree(), func() int { return contextFree(usage()) })
+		ui.Spacer()
+		pair(theme.ContextReserved, locales.ContextSegReserved(), func() int { return contextReserved(usage()) })
+	})
 }
 
 func viewContextPairs(items []func()) {
-	ui.Column().Style(s.Width(s.Fill), s.Gap(7)).Children(func() {
+	ui.Column().Style(s.Width(s.Fill), s.Gap(5)).Children(func() {
 		for i := 0; i < len(items); i += 2 {
 			pair := items[i:min(i+2, len(items))]
-			ui.Row().Style(s.Width(s.Fill), s.Gap(18), s.Align(s.Center)).Children(func() {
+			ui.Row().Style(s.Width(s.Fill), s.Gap(16), s.Align(s.Center)).Children(func() {
 				for _, render := range pair {
 					render()
 				}
@@ -293,7 +389,7 @@ func viewContextPairs(items []func()) {
 }
 
 func viewContextSession(ts *theme.ThemeState, usage func() *gateway.ContextUsageEstimate) {
-	size := func() float32 { return ts.FontPx(13) }
+	size := func() float32 { return ts.FontPx(12.5) }
 	tokens := func() gateway.ContextUsageTokens {
 		if t := usage().Tokens; t != nil {
 			return *t
@@ -305,82 +401,33 @@ func viewContextSession(ts *theme.ThemeState, usage func() *gateway.ContextUsage
 			ui.Row().Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.Gap(6), s.Align(s.Center)).Children(func() {
 				ui.Text(label).Style(s.Grow(1), s.MinWidth(0), s.FontSize(size), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
 				ui.Text(func() string { return formatTokens(value(tokens())) }).
-					Style(s.FontSize(size), s.FontWeight(500), s.MaxLines(1)).
+					Style(s.FontSize(size), s.FontWeight(500), s.FontFeatures("tnum"), s.MaxLines(1)).
 					ContentTransition(ui.ContentTransition{Numeric: true})
 			})
 		}
 	}
-	ui.Column().Style(s.Width(s.Fill), s.Padding(14, 16), s.Gap(10)).Children(func() {
+	ui.Column().Style(s.Width(s.Fill), s.Padding(10, 14), s.Gap(8)).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Align(s.Center)).Children(func() {
-			ui.Text(locales.ContextSession()).Style(s.FontSize(size), s.TextColor(s.Palette.TextMuted))
-			ui.Spacer()
-			ui.Text(func() string { return fmt.Sprintf("$%.2f", tokens().Cost) }).
-				Style(s.FontSize(size), s.FontWeight(600)).
-				ContentTransition(ui.ContentTransition{Numeric: true})
-		})
-		viewContextPairs([]func(){
-			item(locales.ContextInput(), func(t gateway.ContextUsageTokens) int { return t.Input }),
-			item(locales.ContextOutput(), func(t gateway.ContextUsageTokens) int { return t.Output }),
-			item(locales.ContextCacheRead(), func(t gateway.ContextUsageTokens) int { return t.CacheRead }),
-			item(locales.ContextCacheWrite(), func(t gateway.ContextUsageTokens) int { return t.CacheWrite }),
-		})
-	})
-}
-
-func viewContextBreakdown(ts *theme.ThemeState, st *State, usage func() *gateway.ContextUsageEstimate, fly ui.Element) {
-	size := func() float32 { return ts.FontPx(13) }
-	fly.Style(
-		s.MinWidth(180),
-		s.Padding(8, 12),
-		s.Gap(4),
-		s.Radius(12),
-		s.Background(theme.SurfaceCard),
-		s.BorderWidth(1),
-		s.BorderColor(s.Palette.Border),
-		s.Shadow(s.BoxShadow{X: 0, Y: 10, Blur: 28, Color: s.RGBA(0, 0, 0, 0.3)}),
-	)
-	ui.DynamicOn(st.ContextFocus.Get, func(key string) {
-		g, ok := contextGroupByKey(nil, key)
-		if !ok {
-			return
-		}
-		current := func() contextGroup { c, _ := contextGroupByKey(usage(), key); return c }
-		ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
-			ui.Box().Style(s.Width(8), s.Height(8), s.Radius(2), s.NoShrink(true), s.Background(g.color))
-			ui.Text(g.label).Style(s.Grow(1), s.FontSize(size), s.FontWeight(600), s.MaxLines(1))
-			ui.Text(func() string { return formatTokens(current().tokens()) }).Style(s.FontSize(size), s.FontWeight(600))
-			ui.Text(func() string { return formatShare(current().tokens(), usage().Window) }).
-				Style(s.FontSize(size), s.TextColor(s.Palette.TextMuted))
-		})
-		deltaColor := func(n int) s.Color {
-			if n > 0 {
-				return s.Palette.Success
-			}
-			return theme.DangerSolid
-		}
-		if len(g.parts) > 1 {
-			for i, part := range g.parts {
-				idx := i
-				change := func() int { return contextDelta(usage(), key).parts[idx].tokens }
-				ui.Row().Style(s.Width(s.Fill), s.Gap(16), s.Align(s.Center)).Children(func() {
-					ui.Text(part.label).Style(s.Grow(1), s.FontSize(size), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
-					ui.Show(func() bool { return change() != 0 }, func() {
-						ui.Text(func() string { return contextSigned(change()) }).
-							Style(s.FontSize(size), s.FontWeight(500), s.TextColor(func() s.Color { return deltaColor(change()) }))
-					})
-					ui.Text(func() string { return formatTokens(current().parts[idx].tokens) }).
-						Style(s.FontSize(size), s.FontWeight(500))
-				})
-			}
-		}
-		total := func() int { return contextDelta(usage(), key).tokens() }
-		ui.Show(func() bool { return total() != 0 }, func() {
 			ui.Text(func() string {
-				if n := total(); n < 0 {
-					return locales.ContextDeltaDown(formatTokens(-n))
+				if r := usage().LastResponse; r != nil {
+					return locales.ContextFirstToken() + " " + contextTTFT(r) + " · " + contextTPS(r) + " tok/s · " +
+						locales.ContextCacheHit() + " " + contextCacheHit(r)
 				}
-				return locales.ContextDeltaUp(formatTokens(total()))
-			}).Style(s.FontSize(size), s.TextColor(func() s.Color { return deltaColor(total()) }))
+				return locales.ContextSession()
+			}).Style(s.Grow(1), s.MinWidth(0), s.FontSize(size), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
+			ui.Show(func() bool { return usage().Tokens != nil }, func() {
+				ui.Text(func() string { return fmt.Sprintf("$%.2f", tokens().Cost) }).
+					Style(s.FontSize(size), s.FontWeight(600), s.FontFeatures("tnum"), s.NoShrink(true)).
+					ContentTransition(ui.ContentTransition{Numeric: true})
+			})
+		})
+		ui.Show(func() bool { return usage().Tokens != nil }, func() {
+			viewContextPairs([]func(){
+				item(locales.ContextInput(), func(t gateway.ContextUsageTokens) int { return t.Input }),
+				item(locales.ContextOutput(), func(t gateway.ContextUsageTokens) int { return t.Output }),
+				item(locales.ContextCacheRead(), func(t gateway.ContextUsageTokens) int { return t.CacheRead }),
+				item(locales.ContextCacheWrite(), func(t gateway.ContextUsageTokens) int { return t.CacheWrite }),
+			})
 		})
 	})
 }
@@ -405,7 +452,7 @@ func viewContextFooter(ts *theme.ThemeState, st *State, hub *session.Hub, usage 
 		ui.Text(value).Style(s.Grow(1), s.MinWidth(0), s.FontSize(size), s.TextColor(color), s.MaxLines(1)).
 			ContentTransition(ui.ContentTransition{Numeric: true})
 	}
-	ui.Row().Style(s.Width(s.Fill), s.Padding(10, 12, 10, 16), s.Gap(8), s.Align(s.Center)).Children(func() {
+	ui.Row().Style(s.Width(s.Fill), s.Padding(10, 14), s.Gap(8), s.Align(s.Center)).Children(func() {
 		ui.DynamicOn(func() string { return contextFooterState(usage(), st.CompactingSig.Get()) }, func(state string) {
 			switch state {
 			case "busy":

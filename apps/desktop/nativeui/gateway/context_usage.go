@@ -35,16 +35,19 @@ type ContextResponse struct {
 }
 
 type ContextPreviewItem struct {
-	Bucket  string `json:"bucket"`
-	Kind    string `json:"kind"`
-	Label   string `json:"label,omitempty"`
-	Tokens  int    `json:"tokens"`
-	Exact   bool   `json:"exact,omitempty"`
-	Request int    `json:"request"`
-	Content string `json:"content"`
-	Omitted int    `json:"omitted,omitempty"`
-	Change  string `json:"change,omitempty"`
-	Before  string `json:"before,omitempty"`
+	Bucket       string `json:"bucket"`
+	Kind         string `json:"kind"`
+	Label        string `json:"label,omitempty"`
+	Subtitle     string `json:"subtitle,omitempty"`
+	Source       string `json:"source,omitempty"`
+	SourceDetail string `json:"sourceDetail,omitempty"`
+	Tokens       int    `json:"tokens"`
+	Exact        bool   `json:"exact,omitempty"`
+	Request      int    `json:"request"`
+	Content      string `json:"content"`
+	Omitted      int    `json:"omitted,omitempty"`
+	Change       string `json:"change,omitempty"`
+	Before       string `json:"before,omitempty"`
 }
 
 type ContextPreviewRequest struct {
@@ -64,6 +67,16 @@ type ContextPrevious struct {
 	Reasons []string             `json:"reasons"`
 }
 
+type ContextUsageCounts struct {
+	SystemPrompt int `json:"systemPrompt"`
+	Memory       int `json:"memory"`
+	Skills       int `json:"skills"`
+	Tools        int `json:"tools"`
+	McpActive    int `json:"mcpActive"`
+	McpOnDemand  int `json:"mcpOnDemand"`
+	Messages     int `json:"messages"`
+}
+
 type ContextUsageEstimate struct {
 	Used           int                   `json:"used"`
 	Window         int                   `json:"window"`
@@ -72,6 +85,7 @@ type ContextUsageEstimate struct {
 	LastCompaction *ContextCompaction    `json:"lastCompaction,omitempty"`
 	LastResponse   *ContextResponse      `json:"lastResponse,omitempty"`
 	McpToolCount   int                   `json:"mcpToolCount"`
+	Counts         *ContextUsageCounts   `json:"counts,omitempty"`
 	Tokens         *ContextUsageTokens   `json:"tokens,omitempty"`
 	Segments       *ContextUsageSegments `json:"segments,omitempty"`
 	Previous       *ContextPrevious      `json:"previous,omitempty"`

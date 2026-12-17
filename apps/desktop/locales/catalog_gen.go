@@ -12681,3 +12681,291 @@ func ContextDeltaDown(tokens string) string {
 func (msgs Messages) ContextDeltaDown(tokens string) string {
 	return Catalog.Format(msgs.locale, "contextDeltaDown", map[string]any{"tokens": tokens})
 }
+
+// ContextPreviewAll says "All"
+// in the language the app shows.
+func ContextPreviewAll() string {
+	return i18n.Say(func(l string) string { return In(l).ContextPreviewAll() })
+}
+
+// ContextPreviewAll says "All"
+// in the language of msgs.
+func (msgs Messages) ContextPreviewAll() string {
+	return Catalog.Format(msgs.locale, "contextPreviewAll", nil)
+}
+
+// ContextPreviewSearchPlaceholder says "Filter by name, source, path…"
+// in the language the app shows.
+func ContextPreviewSearchPlaceholder() string {
+	return i18n.Say(func(l string) string { return In(l).ContextPreviewSearchPlaceholder() })
+}
+
+// ContextPreviewSearchPlaceholder says "Filter by name, source, path…"
+// in the language of msgs.
+func (msgs Messages) ContextPreviewSearchPlaceholder() string {
+	return Catalog.Format(msgs.locale, "contextPreviewSearchPlaceholder", nil)
+}
+
+// ContextPreviewSearchLabel says "Search context preview"
+// in the language the app shows.
+func ContextPreviewSearchLabel() string {
+	return i18n.Say(func(l string) string { return In(l).ContextPreviewSearchLabel() })
+}
+
+// ContextPreviewSearchLabel says "Search context preview"
+// in the language of msgs.
+func (msgs Messages) ContextPreviewSearchLabel() string {
+	return Catalog.Format(msgs.locale, "contextPreviewSearchLabel", nil)
+}
+
+// ContextPreviewNoMatch says "No matching items"
+// in the language the app shows.
+func ContextPreviewNoMatch() string {
+	return i18n.Say(func(l string) string { return In(l).ContextPreviewNoMatch() })
+}
+
+// ContextPreviewNoMatch says "No matching items"
+// in the language of msgs.
+func (msgs Messages) ContextPreviewNoMatch() string {
+	return Catalog.Format(msgs.locale, "contextPreviewNoMatch", nil)
+}
+
+// ContextPreviewRefresh says "Refresh"
+// in the language the app shows.
+func ContextPreviewRefresh() string {
+	return i18n.Say(func(l string) string { return In(l).ContextPreviewRefresh() })
+}
+
+// ContextPreviewRefresh says "Refresh"
+// in the language of msgs.
+func (msgs Messages) ContextPreviewRefresh() string {
+	return Catalog.Format(msgs.locale, "contextPreviewRefresh", nil)
+}
+
+// ContextPreviewDiff says "Diff"
+// in the language the app shows.
+func ContextPreviewDiff() string {
+	return i18n.Say(func(l string) string { return In(l).ContextPreviewDiff() })
+}
+
+// ContextPreviewDiff says "Diff"
+// in the language of msgs.
+func (msgs Messages) ContextPreviewDiff() string {
+	return Catalog.Format(msgs.locale, "contextPreviewDiff", nil)
+}
+
+// ContextPreviewTabScope says "Context category"
+// in the language the app shows.
+func ContextPreviewTabScope() string {
+	return i18n.Say(func(l string) string { return In(l).ContextPreviewTabScope() })
+}
+
+// ContextPreviewTabScope says "Context category"
+// in the language of msgs.
+func (msgs Messages) ContextPreviewTabScope() string {
+	return Catalog.Format(msgs.locale, "contextPreviewTabScope", nil)
+}
+
+// ContextPreviewRequestTurn says "#{turn}"
+// in the language the app shows.
+func ContextPreviewRequestTurn(turn int) string {
+	return i18n.Say(func(l string) string { return In(l).ContextPreviewRequestTurn(turn) })
+}
+
+// ContextPreviewRequestTurn says "#{turn}"
+// in the language of msgs.
+func (msgs Messages) ContextPreviewRequestTurn(turn int) string {
+	return Catalog.Format(msgs.locale, "contextPreviewRequestTurn", map[string]any{"turn": turn})
+}
+
+// ContextPreviewChars says "{count} chars"
+// in the language the app shows.
+func ContextPreviewChars(count int) string {
+	return i18n.Say(func(l string) string { return In(l).ContextPreviewChars(count) })
+}
+
+// ContextPreviewChars says "{count} chars"
+// in the language of msgs.
+func (msgs Messages) ContextPreviewChars(count int) string {
+	return Catalog.Format(msgs.locale, "contextPreviewChars", map[string]any{"count": count})
+}
+
+// ContextCountFiles says "{count} files"
+// in the language the app shows.
+func ContextCountFiles(count int) string {
+	return i18n.Say(func(l string) string { return In(l).ContextCountFiles(count) })
+}
+
+// ContextCountFiles says "{count} files"
+// in the language of msgs.
+func (msgs Messages) ContextCountFiles(count int) string {
+	return Catalog.Format(msgs.locale, "contextCountFiles", map[string]any{"count": count})
+}
+
+// ContextCountItems says "{count} items"
+// in the language the app shows.
+func ContextCountItems(count int) string {
+	return i18n.Say(func(l string) string { return In(l).ContextCountItems(count) })
+}
+
+// ContextCountItems says "{count} items"
+// in the language of msgs.
+func (msgs Messages) ContextCountItems(count int) string {
+	return Catalog.Format(msgs.locale, "contextCountItems", map[string]any{"count": count})
+}
+
+// ContextCountTools says "{count} tools"
+// in the language the app shows.
+func ContextCountTools(count int) string {
+	return i18n.Say(func(l string) string { return In(l).ContextCountTools(count) })
+}
+
+// ContextCountTools says "{count} tools"
+// in the language of msgs.
+func (msgs Messages) ContextCountTools(count int) string {
+	return Catalog.Format(msgs.locale, "contextCountTools", map[string]any{"count": count})
+}
+
+// ContextCountMessages says "{count} msgs"
+// in the language the app shows.
+func ContextCountMessages(count int) string {
+	return i18n.Say(func(l string) string { return In(l).ContextCountMessages(count) })
+}
+
+// ContextCountMessages says "{count} msgs"
+// in the language of msgs.
+func (msgs Messages) ContextCountMessages(count int) string {
+	return Catalog.Format(msgs.locale, "contextCountMessages", map[string]any{"count": count})
+}
+
+// ContextMcpLoaded says "{count} loaded"
+// in the language the app shows.
+func ContextMcpLoaded(count int) string {
+	return i18n.Say(func(l string) string { return In(l).ContextMcpLoaded(count) })
+}
+
+// ContextMcpLoaded says "{count} loaded"
+// in the language of msgs.
+func (msgs Messages) ContextMcpLoaded(count int) string {
+	return Catalog.Format(msgs.locale, "contextMcpLoaded", map[string]any{"count": count})
+}
+
+// ContextMcpOnDemand says "{count} on demand"
+// in the language the app shows.
+func ContextMcpOnDemand(count int) string {
+	return i18n.Say(func(l string) string { return In(l).ContextMcpOnDemand(count) })
+}
+
+// ContextMcpOnDemand says "{count} on demand"
+// in the language of msgs.
+func (msgs Messages) ContextMcpOnDemand(count int) string {
+	return Catalog.Format(msgs.locale, "contextMcpOnDemand", map[string]any{"count": count})
+}
+
+// ContextMcpLoadedAndOnDemand says "{loaded} loaded · {onDemand} on demand"
+// in the language the app shows.
+func ContextMcpLoadedAndOnDemand(loaded int, onDemand int) string {
+	return i18n.Say(func(l string) string { return In(l).ContextMcpLoadedAndOnDemand(loaded, onDemand) })
+}
+
+// ContextMcpLoadedAndOnDemand says "{loaded} loaded · {onDemand} on demand"
+// in the language of msgs.
+func (msgs Messages) ContextMcpLoadedAndOnDemand(loaded int, onDemand int) string {
+	return Catalog.Format(msgs.locale, "contextMcpLoadedAndOnDemand", map[string]any{"loaded": loaded, "onDemand": onDemand})
+}
+
+// ContextSourceBuiltin says "Built-in"
+// in the language the app shows.
+func ContextSourceBuiltin() string {
+	return i18n.Say(func(l string) string { return In(l).ContextSourceBuiltin() })
+}
+
+// ContextSourceBuiltin says "Built-in"
+// in the language of msgs.
+func (msgs Messages) ContextSourceBuiltin() string {
+	return Catalog.Format(msgs.locale, "contextSourceBuiltin", nil)
+}
+
+// ContextSourcePiggy says "piggy"
+// in the language the app shows.
+func ContextSourcePiggy() string {
+	return i18n.Say(func(l string) string { return In(l).ContextSourcePiggy() })
+}
+
+// ContextSourcePiggy says "piggy"
+// in the language of msgs.
+func (msgs Messages) ContextSourcePiggy() string {
+	return Catalog.Format(msgs.locale, "contextSourcePiggy", nil)
+}
+
+// ContextSourceUser says "User"
+// in the language the app shows.
+func ContextSourceUser() string {
+	return i18n.Say(func(l string) string { return In(l).ContextSourceUser() })
+}
+
+// ContextSourceUser says "User"
+// in the language of msgs.
+func (msgs Messages) ContextSourceUser() string {
+	return Catalog.Format(msgs.locale, "contextSourceUser", nil)
+}
+
+// ContextSourceProject says "Project"
+// in the language the app shows.
+func ContextSourceProject() string {
+	return i18n.Say(func(l string) string { return In(l).ContextSourceProject() })
+}
+
+// ContextSourceProject says "Project"
+// in the language of msgs.
+func (msgs Messages) ContextSourceProject() string {
+	return Catalog.Format(msgs.locale, "contextSourceProject", nil)
+}
+
+// ContextSourcePackage says "Package"
+// in the language the app shows.
+func ContextSourcePackage() string {
+	return i18n.Say(func(l string) string { return In(l).ContextSourcePackage() })
+}
+
+// ContextSourcePackage says "Package"
+// in the language of msgs.
+func (msgs Messages) ContextSourcePackage() string {
+	return Catalog.Format(msgs.locale, "contextSourcePackage", nil)
+}
+
+// ContextSourceExtension says "Extension"
+// in the language the app shows.
+func ContextSourceExtension() string {
+	return i18n.Say(func(l string) string { return In(l).ContextSourceExtension() })
+}
+
+// ContextSourceExtension says "Extension"
+// in the language of msgs.
+func (msgs Messages) ContextSourceExtension() string {
+	return Catalog.Format(msgs.locale, "contextSourceExtension", nil)
+}
+
+// ContextSourceLoaded says "Loaded"
+// in the language the app shows.
+func ContextSourceLoaded() string {
+	return i18n.Say(func(l string) string { return In(l).ContextSourceLoaded() })
+}
+
+// ContextSourceLoaded says "Loaded"
+// in the language of msgs.
+func (msgs Messages) ContextSourceLoaded() string {
+	return Catalog.Format(msgs.locale, "contextSourceLoaded", nil)
+}
+
+// ContextSourceOnDemand says "On demand"
+// in the language the app shows.
+func ContextSourceOnDemand() string {
+	return i18n.Say(func(l string) string { return In(l).ContextSourceOnDemand() })
+}
+
+// ContextSourceOnDemand says "On demand"
+// in the language of msgs.
+func (msgs Messages) ContextSourceOnDemand() string {
+	return Catalog.Format(msgs.locale, "contextSourceOnDemand", nil)
+}

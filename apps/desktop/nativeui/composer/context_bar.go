@@ -48,17 +48,17 @@ func contextGroups(u *gateway.ContextUsageEstimate) []contextGroup {
 		{"systemPrompt", locales.ContextSegSystemPrompt(), theme.ContextPrompt, []contextPart{
 			{"systemPrompt", locales.ContextSegSystemPrompt(), g.SystemPrompt},
 		}},
-		{"tools", locales.ContextSegTools(), theme.ContextTools, []contextPart{
-			{"tools", locales.ContextSegTools(), g.Tools},
-		}},
 		{"memory", locales.ContextSegMemory(), theme.ContextMemory, []contextPart{
 			{"memory", locales.ContextSegMemory(), g.Memory},
 		}},
-		{"mcp", locales.ContextGroupMcp(), theme.ContextMcp, []contextPart{
-			{"mcpTools", locales.ContextSegMcpTools(), g.McpTools},
-		}},
 		{"skills", locales.ContextSegSkills(), theme.ContextSkills, []contextPart{
 			{"skills", locales.ContextSegSkills(), g.Skills},
+		}},
+		{"tools", locales.ContextSegTools(), theme.ContextTools, []contextPart{
+			{"tools", locales.ContextSegTools(), g.Tools},
+		}},
+		{"mcp", locales.ContextGroupMcp(), theme.ContextMcp, []contextPart{
+			{"mcpTools", locales.ContextSegMcpTools(), g.McpTools},
 		}},
 		{"messages", locales.ContextGroupMessages(), theme.ContextMessages, []contextPart{
 			{"conversation", locales.ContextSegConversation(), g.Conversation},
@@ -68,6 +68,47 @@ func contextGroups(u *gateway.ContextUsageEstimate) []contextGroup {
 	}
 }
 
+func contextGroupMeta(u *gateway.ContextUsageEstimate, key string) string {
+	if u == nil {
+		return ""
+	}
+	c := u.Counts
+	switch key {
+	case "memory":
+		if c != nil && c.Memory > 0 {
+			return locales.ContextCountFiles(c.Memory)
+		}
+	case "skills":
+		if c != nil && c.Skills > 0 {
+			return locales.ContextCountItems(c.Skills)
+		}
+	case "tools":
+		if c != nil && c.Tools > 0 {
+			return locales.ContextCountTools(c.Tools)
+		}
+	case "mcp":
+		if c != nil {
+			switch {
+			case c.McpActive > 0 && c.McpOnDemand > 0:
+				return locales.ContextMcpLoadedAndOnDemand(c.McpActive, c.McpOnDemand)
+			case c.McpOnDemand > 0:
+				return locales.ContextMcpOnDemand(c.McpOnDemand)
+			case c.McpActive > 0:
+				return locales.ContextMcpLoaded(c.McpActive)
+			}
+			return ""
+		}
+		if u.McpToolCount > 0 {
+			return locales.ContextCountTools(u.McpToolCount)
+		}
+	case "messages":
+		if c != nil && c.Messages > 0 {
+			return locales.ContextCountMessages(c.Messages)
+		}
+	}
+	return ""
+}
+
 func contextDelta(u *gateway.ContextUsageEstimate, key string) contextGroup {
 	var delta gateway.ContextUsageSegments
 	if u != nil && u.Previous != nil {
@@ -75,6 +116,13 @@ func contextDelta(u *gateway.ContextUsageEstimate, key string) contextGroup {
 	}
 	g, _ := contextGroupByKey(&gateway.ContextUsageEstimate{Segments: &delta}, key)
 	return g
+}
+
+func contextDeltaColors(n int) (s.Color, s.Color) {
+	if n < 0 {
+		return s.Palette.Success, theme.SuccessSubtle
+	}
+	return theme.WarningSolid, theme.WarningSolid.Alpha(0.14)
 }
 
 func contextSigned(n int) string {
@@ -221,13 +269,21 @@ func contextBarRects(r ui.Rect, pieces []barPiece) []ui.Rect {
 }
 
 func drawContextBar(p *ui.Painter, r ui.Rect, u *gateway.ContextUsageEstimate, focus string) {
+	barR := ui.Rect{X: r.X, Y: r.Y + 2, W: r.W, H: max(2, r.H-4)}
 	pieces := contextBarPieces(u)
-	for i, rect := range contextBarRects(r, pieces) {
+	for i, rect := range contextBarRects(barR, pieces) {
 		col := pieces[i].color
 		if focus != "" && pieces[i].key != focus {
 			col = col.Alpha(0.3)
 		}
 		p.Fill(rect, col, 2)
+	}
+	if u != nil && u.AutoCompact && u.ReserveTokens > 0 && u.Window > 0 {
+		line := contextLine(u)
+		if line > 0 && line < u.Window {
+			tx := r.X + r.W*float32(line)/float32(u.Window) - 1
+			p.Fill(ui.Rect{X: tx, Y: r.Y, W: 2, H: r.H}, theme.WarningSolid, 1)
+		}
 	}
 }
 

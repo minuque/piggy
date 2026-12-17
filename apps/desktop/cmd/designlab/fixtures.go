@@ -697,6 +697,10 @@ func labUsage(used, window, reserve int, auto bool, last *gateway.ContextCompact
 	duration, ttft := 9800, 1240
 	return &gateway.ContextUsageEstimate{
 		Used: used, Window: window, ReserveTokens: reserve, AutoCompact: auto, LastCompaction: last,
+		McpToolCount: 14,
+		Counts: &gateway.ContextUsageCounts{
+			SystemPrompt: 2, Memory: 2, Skills: 2, Tools: 6, McpActive: 2, McpOnDemand: 12, Messages: 8,
+		},
 		LastResponse: &gateway.ContextResponse{
 			Input: used / 80, Output: 724, CacheRead: used * 95 / 100, CacheWrite: used / 40,
 			DurationMs: &duration, TtftMs: &ttft,
@@ -772,15 +776,17 @@ func labContextPreview() *gateway.ContextUsagePreview {
 	return &gateway.ContextUsagePreview{
 		Requests: []gateway.ContextPreviewRequest{{Tokens: 31000, Measured: true}, {Tokens: 4200, Measured: true}, {Tokens: 900, Measured: false}},
 		Items: []gateway.ContextPreviewItem{
-			{Bucket: "systemPrompt", Kind: "section", Label: "preamble", Tokens: 6200, Content: "You are a coding assistant running inside pi."},
-			{Bucket: "memory", Kind: "file", Label: "AGENTS.md", Tokens: 1800, Content: strings.Repeat("示例内容。", 40)},
-			{Bucket: "skills", Kind: "skill", Label: "grill-me", Tokens: 2400, Content: "<skill>\n  <name>grill-me</name>\n</skill>"},
-			{Bucket: "tools", Kind: "tool", Label: "read", Tokens: 9100, Content: "{\n  \"name\": \"read\",\n  \"description\": \"Read a file from disk\"\n}"},
-			{Bucket: "mcpTools", Kind: "onDemand", Label: "mcp__docs", Content: "- mcp__docs__search"},
-			{Bucket: "conversation", Kind: "user", Tokens: 3200, Request: 0, Content: "修复上下文预览"},
+			{Bucket: "systemPrompt", Kind: "section", Label: "preamble", Source: "builtin", Tokens: 6200, Content: "You are a coding assistant running inside pi."},
+			{Bucket: "memory", Kind: "file", Label: "G:/AICode/piggy/AGENTS.md", Subtitle: "AGENTS.md", Source: "project", SourceDetail: "G:/AICode/piggy/AGENTS.md", Tokens: 1800, Change: "changed", Before: "<project_instructions path=\"G:/AICode/piggy/AGENTS.md\">\n# AGENTS.md\n\n- 旧规则。\n</project_instructions>", Content: "<project_instructions path=\"G:/AICode/piggy/AGENTS.md\">\n# AGENTS.md\n\n- 改 UI 前读 `docs/DESIGN.md`。\n- 复用 `mygo/ui` 原生原语。\n</project_instructions>"},
+			{Bucket: "skills", Kind: "skill", Label: "grill-me", Subtitle: "追问计划直到消除歧义", Source: "user", SourceDetail: "~/.agents/skills/grill-me/SKILL.md", Tokens: 2400, Content: "<skill>\n  <name>grill-me</name>\n  <description>追问计划直到消除歧义</description>\n  <location>~/.agents/skills/grill-me/SKILL.md</location>\n</skill>"},
+			{Bucket: "tools", Kind: "tool", Label: "read", Subtitle: "Read a file from disk", Source: "builtin", SourceDetail: "builtin:read", Tokens: 9100, Content: "{\n  \"name\": \"read\",\n  \"description\": \"Read a file from disk\",\n  \"parameters\": {\"type\": \"object\", \"properties\": {\"path\": {\"type\": \"string\", \"description\": \"File path\"}}, \"required\": [\"path\"]}\n}"},
+			{Bucket: "tools", Kind: "tool", Label: "ask_user", Subtitle: "向用户弹出问答板", Source: "piggy", SourceDetail: "@piggy/extensions/ask", Tokens: 1400, Content: "{\n  \"name\": \"ask_user\",\n  \"description\": \"向用户弹出问答板\"\n}"},
+			{Bucket: "mcpTools", Kind: "tool", Label: "mcp__docs__search", Subtitle: "Search docs", SourceDetail: "MCP: mcp__docs", Tokens: 1200, Content: "{\n  \"name\": \"mcp__docs__search\",\n  \"description\": \"Search docs\"\n}"},
+			{Bucket: "mcpTools", Kind: "onDemand", Label: "mcp__docs", SourceDetail: "MCP: mcp__docs", Content: "- mcp__docs__fetch\n- mcp__docs__list"},
+			{Bucket: "conversation", Kind: "user", Tokens: 3200, Request: 1, Content: "修复上下文预览"},
 			{Bucket: "conversation", Kind: "thinking", Tokens: 800, Request: 1, Content: "先看预览接口。"},
-			{Bucket: "conversation", Kind: "toolCall", Label: "read", Tokens: 120, Request: 1, Content: "{\n  \"path\": \"context-usage.ts\"\n}"},
-			{Bucket: "toolResults", Kind: "toolResult", Label: "read", Tokens: 3280, Request: 1, Content: strings.Repeat("const x = 1\n", 200), Omitted: 1200},
+			{Bucket: "conversation", Kind: "toolCall", Label: "read", Subtitle: "packages/gateway/src/pi/context-usage.ts", Tokens: 120, Request: 1, Content: "{\n  \"path\": \"packages/gateway/src/pi/context-usage.ts\"\n}"},
+			{Bucket: "toolResults", Kind: "toolResult", Label: "read", Subtitle: "packages/gateway/src/pi/context-usage.ts", Tokens: 3280, Request: 1, Content: strings.Repeat("const x = 1\n", 200), Omitted: 1200},
 			{Bucket: "summary", Kind: "summary", Label: "compaction", Tokens: 900, Request: 2, Content: "### Goal\n\n- 让上下文用量各分类之和与模型上报的 used 一致。"},
 		},
 	}

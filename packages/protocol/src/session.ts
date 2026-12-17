@@ -60,20 +60,27 @@ export type ContextItemKind =
   | "custom"
   | "unattributed"
 
-/** 预览里的一条上下文内容；content 是模型读到的原文，超长时截去尾部 omitted 个字符 */
+export type ContextItemSourceKind =
+  | "builtin"
+  | "piggy"
+  | "user"
+  | "project"
+  | "package"
+  | "extension"
+
 export interface ContextPreviewItem {
   bucket: ContextBucket
   kind: ContextItemKind
   label?: string
+  subtitle?: string
+  source?: ContextItemSourceKind
+  sourceDetail?: string
   tokens: number
-  /** 所在请求段只有这一条，token 数即实测增量 */
   exact?: true
   request: number
   content: string
   omitted?: number
-  /** 与上一次实际发出的请求相比：新增或内容有变 */
   change?: "added" | "changed"
-  /** change 为 changed 时，上一次请求里的原文 */
   before?: string
 }
 
@@ -121,6 +128,16 @@ export interface ContextResponseView {
   ttftMs?: number
 }
 
+export interface ContextUsageCounts {
+  systemPrompt: number
+  memory: number
+  skills: number
+  tools: number
+  mcpActive: number
+  mcpOnDemand: number
+  messages: number
+}
+
 export interface ContextUsageEstimate {
   used: number
   window: number
@@ -128,8 +145,8 @@ export interface ContextUsageEstimate {
   autoCompact: boolean
   lastCompaction?: ContextCompactionView
   lastResponse?: ContextResponseView
-  /** 模型可用的 MCP 工具数，含按需加载、不占上下文的 */
   mcpToolCount: number
+  counts?: ContextUsageCounts
   tokens?: ContextUsageTokens
   segments: {
     systemPrompt: number

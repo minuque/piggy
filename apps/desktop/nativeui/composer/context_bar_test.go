@@ -1,6 +1,7 @@
 package composer
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
@@ -38,5 +39,49 @@ func TestContextDeltaKeepsPartsWithoutPrevious(t *testing.T) {
 				t.Fatalf("%s: delta = %+v", g.key, d)
 			}
 		}
+	}
+}
+
+func TestPreviewMarkdownStripsMemoryAndSkillXML(t *testing.T) {
+	mem := gateway.ContextPreviewItem{
+		Bucket:  "memory",
+		Kind:    "file",
+		Label:   "G:/repo/AGENTS.md",
+		Content: "<project_instructions path=\"G:/repo/AGENTS.md\">\n# Rules\n- Keep clean\n</project_instructions>",
+	}
+	if got := previewMarkdown(mem); got != "# Rules\n- Keep clean" {
+		t.Fatalf("memory markdown = %q", got)
+	}
+	if got := previewTitle(mem); got != "AGENTS.md" {
+		t.Fatalf("memory title = %q", got)
+	}
+
+	sk := gateway.ContextPreviewItem{
+		Bucket:  "skills",
+		Kind:    "skill",
+		Label:   "show-me",
+		Content: "<skill>\n<name>show-me</name>\n<description>Explain visually</description>\n<location>/skills/show-me/SKILL.md</location>\n</skill>",
+	}
+	md := previewMarkdown(sk)
+	if !strings.Contains(md, "### show-me") || !strings.Contains(md, "Explain visually") || !strings.Contains(md, "/skills/show-me/SKILL.md") {
+		t.Fatalf("skill markdown = %q", md)
+	}
+}
+
+func TestPreviewRowsAllTabAndSearch(t *testing.T) {
+	p := &gateway.ContextUsagePreview{
+		Items: []gateway.ContextPreviewItem{
+			{Bucket: "tools", Kind: "tool", Label: "read", Source: "builtin", Tokens: 200, Content: "{}"},
+			{Bucket: "tools", Kind: "tool", Label: "ask_user", Source: "piggy", Tokens: 500, Content: "{}"},
+			{Bucket: "mcpTools", Kind: "onDemand", Label: "mcp__docs", Tokens: 0, Content: "- mcp__docs__a\n- mcp__docs__b"},
+		},
+	}
+	all := previewRows(p, previewTabAll, previewBySize, "")
+	if len(all) != 3 || all[0].item.Label != "ask_user" || !all[0].showDot {
+		t.Fatalf("all by size = %+v", all)
+	}
+	filtered := previewRows(p, previewTabAll, previewInOrder, "piggy")
+	if len(filtered) != 1 || filtered[0].item.Label != "ask_user" {
+		t.Fatalf("filtered by source = %+v", filtered)
 	}
 }

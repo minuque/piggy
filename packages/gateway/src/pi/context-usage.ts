@@ -9,12 +9,27 @@ import type {
   ContextChangeReason,
   ContextCompactionView,
   ContextItemKind,
+  ContextItemSourceKind,
   ContextPreviewItem,
   ContextResponseView,
+  ContextUsageCounts,
   ContextUsageEstimate,
   ContextUsagePreview,
   ContextUsageTokens,
 } from "@piggy/protocol"
+import {
+  classifyMemoryMeta,
+  classifySectionSource,
+  classifySkillMeta,
+  classifySourceInfo,
+  contentText,
+  estimateContent,
+  estimateText,
+  firstLineSummary,
+  summarizeToolArgs,
+  type ResolvedSource,
+  type SourceMeta,
+} from "./context-meta.js"
 
 interface ContextUsageSource {
   systemPrompt: string
@@ -30,7 +45,25 @@ interface ContextUsageSource {
     parameters: unknown
     exposure?: string
     namespace?: { name: string; description?: string }
+    sourceInfo?: SourceMeta
   }>
+  resourceLoader?: {
+    getSkills?(): {
+      skills: Array<{
+        name: string
+        description?: string
+        filePath?: string
+        sourceInfo?: SourceMeta
+      }>
+    }
+    getExtensions?(): {
+      extensions: Array<{
+        path?: string
+        resolvedPath?: string
+        sourceInfo?: SourceMeta
+      }>
+    }
+  }
   settingsManager: {
     getCompactionSettings(model?: { provider: string; id: string }): {
       enabled: boolean
@@ -41,6 +74,7 @@ interface ContextUsageSource {
     buildSessionProjection(): Projection
     getBranch(): unknown[]
     getEntries?(): unknown[]
+    getCwd?(): string
   }
 }
 
@@ -60,64 +94,38 @@ type Item = {
   bucket: ContextBucket
   kind: ContextItemKind
   label?: string | undefined
+  subtitle?: string | undefined
+  source?: ContextItemSourceKind | undefined
+  sourceDetail?: string | undefined
   weight: number
   content: () => string
 }
 
-const WIDE_CHARS = /[\u1100-\u11ff\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uffef]/g
-const WIDE_CHAR_TOKENS = 0.6
-const IMAGE_TOKENS = 1200
-const IMAGE_PLACEHOLDER = "(image omitted: model does not support images)"
 const ITEM_MAX_CHARS = 20_000
-
-function estimateText(value: unknown): number {
-  if (!value) return 0
-  const text = typeof value === "string" ? value : JSON.stringify(value)
-  const wide = text.match(WIDE_CHARS)?.length ?? 0
-  return Math.ceil((text.length - wide) / 4 + wide * WIDE_CHAR_TOKENS)
-}
-
-type Block = { type?: string; text?: string; mimeType?: string }
-
-function contentBlocks(content: unknown): Block[] {
-  if (Array.isArray(content)) return content as Block[]
-  return typeof content === "string" && content ? [{ type: "text", text: content }] : []
-}
-
-function estimateContent(content: unknown, images: boolean): number {
-  let tokens = 0
-
-  for (const block of contentBlocks(content)) {
-    if (block.type !== "image") tokens += estimateText(block.text)
-    else tokens += images ? IMAGE_TOKENS : estimateText(IMAGE_PLACEHOLDER)
-  }
-
-  return tokens
-}
-
-function contentText(content: unknown, images: boolean): string {
-  return contentBlocks(content)
-    .map((block) =>
-      block.type !== "image"
-        ? (block.text ?? "")
-        : images
-          ? `[image ${block.mimeType ?? ""}]`.replace(" ]", "]")
-          : IMAGE_PLACEHOLDER,
-    )
-    .join("\n")
-}
 
 function json(value: unknown): string {
   return JSON.stringify(value, null, 2) ?? ""
 }
+
+type ItemMeta = ResolvedSource & { subtitle?: string | undefined }
 
 function textItem(
   bucket: ContextBucket,
   kind: ContextItemKind,
   label: string | undefined,
   text: string,
+  meta?: ItemMeta,
 ): Item {
-  return { bucket, kind, label, weight: estimateText(text), content: () => text }
+  return {
+    bucket,
+    kind,
+    label,
+    ...(meta?.subtitle ? { subtitle: meta.subtitle } : {}),
+    ...(meta?.source ? { source: meta.source } : {}),
+    ...(meta?.sourceDetail ? { sourceDetail: meta.sourceDetail } : {}),
+    weight: estimateText(text),
+    content: () => text,
+  }
 }
 
 const MEMORY_BLOCK = /<project_context>\n[\s\S]*?\n<\/project_context>/g
@@ -132,24 +140,42 @@ function splitBlock(
   kind: ContextItemKind,
   wrapper: string,
   labelOf: (match: RegExpMatchArray) => string | undefined,
+  metaOf?: (match: RegExpMatchArray, label: string | undefined) => ItemMeta,
 ): Item[] {
-  const items = [...block.matchAll(entry)].map((match) =>
-    textItem(bucket, kind, labelOf(match), match[0]),
-  )
+  const items = [...block.matchAll(entry)].map((match) => {
+    const label = labelOf(match)
+    return textItem(bucket, kind, label, match[0], metaOf?.(match, label))
+  })
   const rest = block
     .replace(entry, "")
     .replace(/\n{3,}/g, "\n\n")
     .trim()
-  return rest ? [textItem(bucket, "section", wrapper, rest), ...items] : items
+  return rest
+    ? [textItem(bucket, "section", wrapper, rest, { source: "builtin" }), ...items]
+    : items
 }
 
-function promptItems(parts: Array<{ name: string; text: string }>): Item[] {
+function promptItems(
+  source: ContextUsageSource,
+  parts: Array<{ name: string; text: string }>,
+): Item[] {
   const items: Item[] = []
+  const cwd = source.sessionManager.getCwd?.()
+  const loadedSkills = source.resourceLoader?.getSkills?.().skills ?? []
+  const loadedExtensions = source.resourceLoader?.getExtensions?.().extensions ?? []
 
   for (const { name, text } of parts) {
     for (const block of text.match(MEMORY_BLOCK) ?? []) {
       items.push(
-        ...splitBlock(block, MEMORY_FILE, "memory", "file", "project_context", (m) => m[1]),
+        ...splitBlock(
+          block,
+          MEMORY_FILE,
+          "memory",
+          "file",
+          "project_context",
+          (m) => m[1],
+          (_, label) => classifyMemoryMeta(label, cwd),
+        ),
       )
     }
 
@@ -162,6 +188,7 @@ function promptItems(parts: Array<{ name: string; text: string }>): Item[] {
           "skill",
           "skills",
           (m) => /<name>([^<]*)<\/name>/.exec(m[0])?.[1],
+          (m, label) => classifySkillMeta(label, m[0], loadedSkills, cwd),
         ),
       )
     }
@@ -172,7 +199,17 @@ function promptItems(parts: Array<{ name: string; text: string }>): Item[] {
       .replace(/\n{3,}/g, "\n\n")
       .trim()
 
-    if (rest) items.push(textItem("systemPrompt", "section", name, rest))
+    if (rest) {
+      items.push(
+        textItem(
+          "systemPrompt",
+          "section",
+          name,
+          rest,
+          classifySectionSource(name, loadedExtensions, cwd),
+        ),
+      )
+    }
   }
 
   return items
@@ -211,17 +248,32 @@ function declaredTools(source: ContextUsageSource, messages: Transcript): ToolDe
   return source.getAllTools().filter((tool) => active.has(tool.name))
 }
 
-function toolItems(declared: ToolDeclaration[]): Item[] {
+function toolItems(source: ContextUsageSource, declared: ToolDeclaration[]): Item[] {
+  const cwd = source.sessionManager.getCwd?.()
+  const registry = new Map(source.getAllTools().map((tool) => [tool.name, tool]))
   return declared.map((tool) => {
     const definition = {
       name: tool.name,
       description: tool.description,
       parameters: tool.parameters,
     }
+    const mcp = isMcpToolName(tool.name)
+    const registered = registry.get(tool.name)
+    const resolved: ResolvedSource = mcp
+      ? {
+          sourceDetail: registered?.namespace?.name
+            ? `MCP: ${registered.namespace.name}`
+            : undefined,
+        }
+      : classifySourceInfo(registered?.sourceInfo, cwd)
+    const subtitle = firstLineSummary(tool.description, 72)
     return {
-      bucket: isMcpToolName(tool.name) ? "mcpTools" : "tools",
+      bucket: mcp ? "mcpTools" : "tools",
       kind: "tool",
       label: tool.name,
+      ...(subtitle ? { subtitle } : {}),
+      ...(resolved.source ? { source: resolved.source } : {}),
+      ...(resolved.sourceDetail ? { sourceDetail: resolved.sourceDetail } : {}),
       weight: estimateText(definition),
       content: () => json(definition),
     }
@@ -231,16 +283,22 @@ function toolItems(declared: ToolDeclaration[]): Item[] {
 function onDemandMcp(
   source: ContextUsageSource,
   declared: ToolDeclaration[],
-): { count: number; items: Item[] } {
+): { count: number; activeCount: number; onDemandCount: number; items: Item[] } {
   const active = new Set(declared.map((tool) => tool.name))
   const groups = new Map<string, { description?: string | undefined; names: string[] }>()
   let count = 0
+  let activeCount = 0
+  let onDemandCount = 0
 
   for (const tool of source.getAllTools()) {
     if (!isMcpToolName(tool.name) || tool.exposure === "hidden") continue
     count += 1
 
-    if (active.has(tool.name)) continue
+    if (active.has(tool.name)) {
+      activeCount += 1
+      continue
+    }
+    onDemandCount += 1
     const key = tool.namespace?.name ?? tool.name
     const group = groups.get(key) ?? { description: tool.namespace?.description, names: [] }
     group.names.push(tool.name)
@@ -251,13 +309,14 @@ function onDemandMcp(
     bucket: "mcpTools",
     kind: "onDemand",
     label: name,
+    sourceDetail: `MCP: ${name}`,
     weight: 0,
     content: () =>
       [group.description, group.names.map((tool) => `- ${tool}`).join("\n")]
         .filter(Boolean)
         .join("\n\n"),
   }))
-  return { count, items }
+  return { count, activeCount, onDemandCount, items }
 }
 
 type ContextMessage = {
@@ -293,8 +352,8 @@ type AssistantBlock = {
 }
 
 function messageItems(messages: unknown[], model: ModelRef | undefined): Item[][] {
-  const mcpCallIds = mcpScriptCallIds(messages)
   const images = model?.input?.includes("image") ?? true
+  const callSummaries = new Map<string, string>()
 
   return messages.map((raw): Item[] => {
     const message = raw as ContextMessage
@@ -308,13 +367,14 @@ function messageItems(messages: unknown[], model: ModelRef | undefined): Item[][
           !model || (message.provider === model.provider && message.model === model.id)
         return (message.content as AssistantBlock[]).flatMap((block): Item[] => {
           if (block.type === "toolCall") {
-            const mcp =
-              isMcpToolName(block.name) || (block.id !== undefined && mcpCallIds.has(block.id))
+            const subtitle = summarizeToolArgs(block.arguments)
+            if (block.id && subtitle) callSummaries.set(block.id, subtitle)
             return [
               {
-                bucket: mcp ? "mcpTools" : "conversation",
+                bucket: "conversation",
                 kind: "toolCall",
                 label: String(block.name),
+                ...(subtitle ? { subtitle } : {}),
                 weight: estimateText(block.name) + estimateText(block.arguments),
                 content: () => json(block.arguments),
               },
@@ -333,14 +393,13 @@ function messageItems(messages: unknown[], model: ModelRef | undefined): Item[][
         })
       }
       case "toolResult": {
-        const mcp =
-          isMcpToolName(message.toolName) ||
-          (message.toolCallId !== undefined && mcpCallIds.has(message.toolCallId))
+        const subtitle = message.toolCallId ? callSummaries.get(message.toolCallId) : undefined
         return [
           {
-            bucket: mcp ? "mcpTools" : "toolResults",
+            bucket: "toolResults",
             kind: "toolResult",
             label: message.toolName,
+            ...(subtitle ? { subtitle } : {}),
             weight: estimateContent(message.content, images),
             content: () => contentText(message.content, images),
           },
@@ -564,6 +623,37 @@ type Snapshot = {
   raw: Segments
   used: number
   mcpCount: number
+  counts: ContextUsageCounts
+}
+
+function countItems(
+  items: Allocated[],
+  mcpActive: number,
+  mcpOnDemand: number,
+): ContextUsageCounts {
+  const counts: ContextUsageCounts = {
+    systemPrompt: 0,
+    memory: 0,
+    skills: 0,
+    tools: 0,
+    mcpActive,
+    mcpOnDemand,
+    messages: 0,
+  }
+  for (const item of items) {
+    if (item.bucket === "systemPrompt") counts.systemPrompt += 1
+    else if (item.bucket === "memory" && item.kind === "file") counts.memory += 1
+    else if (item.bucket === "skills" && item.kind === "skill") counts.skills += 1
+    else if (item.bucket === "tools") counts.tools += 1
+    else if (
+      item.bucket === "conversation" ||
+      item.bucket === "toolResults" ||
+      item.bucket === "summary"
+    ) {
+      if (item.kind !== "unattributed") counts.messages += 1
+    }
+  }
+  return counts
 }
 
 function snapshot(
@@ -576,8 +666,8 @@ function snapshot(
   const declared = declaredTools(source, transcript)
   const mcp = onDemandMcp(source, declared)
   const fixed = [
-    ...promptItems(promptParts(source, transcript)),
-    ...toolItems(declared),
+    ...promptItems(source, promptParts(source, transcript)),
+    ...toolItems(source, declared),
     ...mcp.items,
   ]
   const byMessage = messageItems(projection.messages, source.model)
@@ -586,7 +676,18 @@ function snapshot(
   const allocated = allocate(
     requestGroups(fixed, byMessage, usageAnchors(projection, branch), used),
   )
-  return { ...allocated, raw: segmentsOf(allocated.items), used, mcpCount: mcp.count }
+  const activeMcpDeclared = declared.filter((tool) => isMcpToolName(tool.name)).length
+  return {
+    ...allocated,
+    raw: segmentsOf(allocated.items),
+    used,
+    mcpCount: Math.max(mcp.count, activeMcpDeclared),
+    counts: countItems(
+      allocated.items,
+      Math.max(mcp.activeCount, activeMcpDeclared),
+      mcp.onDemandCount,
+    ),
+  }
 }
 
 type Baseline = { id: string; index: number; total: number; reasons: ContextChangeReason[] }
@@ -642,6 +743,9 @@ function itemView(item: Allocated, text: string, scale: number): ContextPreviewI
     bucket: item.bucket,
     kind: item.kind,
     ...(item.label ? { label: item.label } : {}),
+    ...(item.subtitle ? { subtitle: item.subtitle } : {}),
+    ...(item.source ? { source: item.source } : {}),
+    ...(item.sourceDetail ? { sourceDetail: item.sourceDetail } : {}),
     tokens: Math.round(item.tokens * scale),
     ...(item.exact ? { exact: true as const } : {}),
     request: item.request,
@@ -723,23 +827,6 @@ function previewOf(
     items,
     removed: diff.removed.map((item) => itemView(item, item.content(), beforeScale)),
   }
-}
-
-function mcpScriptCallIds(messages: unknown[]): Set<string> {
-  const ids = new Set<string>()
-
-  for (const raw of messages) {
-    const message = raw as ContextMessage
-
-    if (message.role !== "toolResult" || !message.toolCallId) continue
-    const calls = (message.details as { calls?: Array<{ name?: unknown }> } | undefined)?.calls
-
-    if (calls?.some((call) => isMcpToolName(call.name))) {
-      ids.add(message.toolCallId)
-    }
-  }
-
-  return ids
 }
 
 function calibrate(raw: Segments, used: number): Segments {
@@ -892,6 +979,7 @@ export function estimateContextUsage(
     ...(compacted ? { lastCompaction: compacted } : {}),
     ...(response ? { lastResponse: response } : {}),
     mcpToolCount: now.mcpCount,
+    counts: now.counts,
     ...(tokens ? { tokens } : {}),
     segments: { ...calibrate(now.raw, used), idle: Math.max(0, window - used) },
     ...(base && before && diff

@@ -286,23 +286,22 @@ describe("estimateContextUsage", () => {
     expect(previewText(usage, "mcpTools")).not.toContain("mcp__docs__secret")
   })
 
-  it("codemode 脚本实际调过 MCP 工具，这次调用与结果算进 MCP；只提到 mcp__ 没调的仍归消息与工具结果", () => {
-    const call = (id: string, code: string) => ({
+  it("MCP 调用与结果统一归入对话与工具结果，MCP 分类只统计工具定义与按需清单，并提取调用参数摘要", () => {
+    const call = (id: string, name: string, args: Record<string, unknown>) => ({
       role: "assistant",
-      content: [{ type: "toolCall", id, name: "codemode", arguments: { code } }],
+      content: [{ type: "toolCall", id, name, arguments: args }],
     })
-    const result = (id: string, text: string, called: string[]) => ({
+    const result = (id: string, name: string, text: string) => ({
       role: "toolResult",
       toolCallId: id,
-      toolName: "codemode",
+      toolName: name,
       content: [{ type: "text", text }],
-      details: { calls: called.map((name, n) => ({ id: `${id}/${n}`, name, status: "ok" })) },
     })
     const entries = [
-      call("a", "await tools.mcp__docs__search({ q: 'x' })"),
-      result("a", "r".repeat(400), ["mcp__docs__search"]),
-      call("b", "console.log(ALL_TOOLS.filter((n) => n.startsWith('mcp__')))"),
-      result("b", "1", []),
+      call("a", "mcp__docs__search", { query: "TooltipBase" }),
+      result("a", "mcp__docs__search", "r".repeat(400)),
+      call("b", "read", { path: "packages/gateway/src/pi/context-usage.ts" }),
+      result("b", "read", "x".repeat(200)),
     ]
     const usage = estimateContextUsage(
       source({
@@ -315,12 +314,90 @@ describe("estimateContextUsage", () => {
       true,
     )
 
-    expect(usage.segments.mcpTools).toBeGreaterThan(100)
-    expect(usage.segments.toolResults).toBeGreaterThan(0)
-    expect(usage.segments.toolResults).toBeLessThan(usage.segments.mcpTools)
-    expect(previewLabels(usage, "mcpTools")).toEqual(["toolCall:codemode", "toolResult:codemode"])
-    expect(previewText(usage, "mcpTools")).toContain("r".repeat(400))
-    expect(previewText(usage, "mcpTools")).not.toContain("ALL_TOOLS")
+    expect(usage.segments.mcpTools).toBe(0)
+    expect(usage.segments.toolResults).toBeGreaterThan(100)
+    expect(previewLabels(usage, "mcpTools")).toEqual([])
+    expect(previewLabels(usage, "toolResults")).toEqual([
+      "toolResult:mcp__docs__search",
+      "toolResult:read",
+    ])
+    const results = usage.preview?.items.filter((item) => item.kind === "toolResult") ?? []
+    expect(results[0]?.subtitle).toBe("TooltipBase")
+    expect(results[1]?.subtitle).toBe("packages/gateway/src/pi/context-usage.ts")
+  })
+
+  it("为系统提示词、记忆、技能和工具标出真实来源并统计 counts", () => {
+    const usage = estimateContextUsage(
+      source({
+        systemPrompt: [
+          "Core system prompt",
+          `<project_context>\n<project_instructions path="/repo/AGENTS.md">\nrules\n</project_instructions>\n</project_context>`,
+          `<skills>\n<skill>\n<name>review</name>\n<description>Review diff</description>\n<location>/repo/.agents/skills/review/SKILL.md</location>\n</skill>\n</skills>`,
+        ].join("\n\n"),
+        getContextUsage: () => undefined,
+        getActiveToolNames: () => ["read", "custom_tool", "mcp__docs__search"],
+        getAllTools: () => [
+          {
+            name: "read",
+            description: "Read file contents",
+            parameters: {},
+            sourceInfo: {
+              path: "builtin:read",
+              source: "builtin",
+              scope: "user",
+              origin: "top-level",
+            },
+          },
+          {
+            name: "custom_tool",
+            description: "Run custom check",
+            parameters: {},
+            sourceInfo: {
+              path: "/home/user/.pi/agent/extensions/custom.ts",
+              source: "local",
+              scope: "user",
+              origin: "top-level",
+            },
+          },
+          {
+            name: "mcp__docs__search",
+            description: "Search docs",
+            parameters: {},
+            namespace: { name: "mcp__docs" },
+          },
+          {
+            name: "mcp__docs__fetch",
+            description: "Fetch docs",
+            parameters: {},
+            exposure: "deferred",
+            namespace: { name: "mcp__docs" },
+          },
+        ],
+        sessionManager: {
+          buildSessionProjection: () => ({ messages: [{ role: "user", content: "hello" }] }),
+          getBranch: () => [],
+          getCwd: () => "/repo",
+        },
+      }),
+      true,
+    )
+
+    const byLabel = (label: string) => usage.preview?.items.find((item) => item.label === label)
+    expect(byLabel("read")?.source).toBe("builtin")
+    expect(byLabel("read")?.subtitle).toBe("Read file contents")
+    expect(byLabel("custom_tool")?.source).toBe("user")
+    expect(byLabel("/repo/AGENTS.md")?.source).toBe("project")
+    expect(byLabel("review")?.source).toBe("project")
+    expect(byLabel("review")?.subtitle).toBe("Review diff")
+    expect(usage.counts).toEqual({
+      systemPrompt: 1,
+      memory: 1,
+      skills: 1,
+      tools: 2,
+      mcpActive: 1,
+      mcpOnDemand: 1,
+      messages: 1,
+    })
   })
 
   it("系统提示词与工具取会话里的系统消息，按替换后的当前版本计一次，不算进消息", () => {
@@ -415,7 +492,8 @@ describe("estimateContextUsage", () => {
     const { idle, ...usedSegments } = usage.segments
 
     expect(usage.used).toBe(1)
-    expect(usage.segments.toolResults + usage.segments.mcpTools).toBe(1)
+    expect(usage.segments.toolResults).toBe(1)
+    expect(usage.segments.mcpTools).toBe(0)
     expect(Object.values(usedSegments).every((value) => Number(value) >= 0)).toBe(true)
     expect(usage.segments.conversation).toBe(0)
     expect(Object.values(usedSegments).reduce((sum: number, value) => sum + Number(value), 0)).toBe(
