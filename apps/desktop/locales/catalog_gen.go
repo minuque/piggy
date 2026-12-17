@@ -13089,3 +13089,15 @@ func ContextTotalTokens(tokens string) string {
 func (msgs Messages) ContextTotalTokens(tokens string) string {
 	return Catalog.Format(msgs.locale, "contextTotalTokens", map[string]any{"tokens": tokens})
 }
+
+// ContextPreviewRefreshed says "Context refreshed"
+// in the language the app shows.
+func ContextPreviewRefreshed() string {
+	return i18n.Say(func(l string) string { return In(l).ContextPreviewRefreshed() })
+}
+
+// ContextPreviewRefreshed says "Context refreshed"
+// in the language of msgs.
+func (msgs Messages) ContextPreviewRefreshed() string {
+	return Catalog.Format(msgs.locale, "contextPreviewRefreshed", nil)
+}

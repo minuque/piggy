@@ -43,15 +43,22 @@ func viewContextPreview(ts *theme.ThemeState, st *State, hub *session.Hub) {
 		current := func() (gateway.ContextPreviewItem, bool) {
 			return previewItem(preview.Get(), chosen.Get())
 		}
-		load := func() {
+		load := func(manual bool) {
 			failed.Set("")
 			hub.RefreshContextUsage(hub.ActiveSessionID)
 			hub.LoadContextPreview(func(p *gateway.ContextUsagePreview, err error) {
 				if err != nil {
-					failed.Set(locales.ContextPreviewFailed(err.Error()))
+					msg := locales.ContextPreviewFailed(err.Error())
+					failed.Set(msg)
+					if manual {
+						hub.Notify("error", msg)
+					}
 					return
 				}
 				preview.Set(p)
+				if manual {
+					hub.Notify("success", locales.ContextPreviewRefreshed())
+				}
 			})
 		}
 
@@ -73,7 +80,7 @@ func viewContextPreview(ts *theme.ThemeState, st *State, hub *session.Hub) {
 				detailMode.Set(defaultDetailMode(it))
 			}
 		})
-		load()
+		load(false)
 
 		size := func(px float32) func() float32 { return func() float32 { return ts.FontPx(px) } }
 		panel.Style(
@@ -91,7 +98,7 @@ func viewContextPreview(ts *theme.ThemeState, st *State, hub *session.Hub) {
 			s.Overflow(s.Clip),
 		).Label(locales.ContextWindowTitle())
 		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
-			viewPreviewTopBar(ts, st, filter, order, load)
+			viewPreviewTopBar(ts, st, filter, order, func() { load(true) })
 			ui.Divider()
 			viewPreviewNavBar(ts, st, preview, activeTab, listOpen, order, hasChanges)
 			ui.Divider()
@@ -225,7 +232,9 @@ func viewPreviewTopBar(ts *theme.ThemeState, st *State, filter *ui.Signal[string
 				Style(s.FontSize(size(12.5)), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
 		})
 		ui.Spacer()
-		theme.IconButton("rotate-cw", locales.CommonRefresh()).Key("context-preview-refresh").OnClick(onRefresh)
+		theme.IconButton("rotate-cw", locales.CommonRefresh()).Key("context-preview-refresh").
+			Style(s.Background(s.Transparent), s.BorderWidth(0), s.Hover(s.Background(theme.HoverBg))).
+			OnClick(onRefresh)
 		theme.CloseButton(locales.CommonClose()).Key("context-preview-close").OnClick(func() {
 			st.ContextPreview.Set("")
 		})

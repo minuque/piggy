@@ -1478,5 +1478,6 @@
   },
   "contextLatestTtft": "Time to first token (TTFT)",
   "contextAvgTps": "Tokens per second (TPS)",
-  "contextTotalTokens": "{tokens} tok"
+  "contextTotalTokens": "{tokens} tok",
+  "contextPreviewRefreshed": "Context refreshed"
 }

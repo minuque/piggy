@@ -161,18 +161,20 @@ func viewContextPanel(ts *theme.ThemeState, st *State, hub *session.Hub) {
 	}
 	size := func() float32 { return ts.FontPx(13) }
 	ui.Column().Style(s.Width(s.Fill)).Children(func() {
-		ui.Column().Style(s.Width(s.Fill), s.Padding(12, 14), s.Gap(8)).Children(func() {
-			ui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Align(s.Center)).Children(func() {
-				ui.Text(locales.ContextTitle()).Style(s.FontSize(size), s.TextColor(s.Palette.TextMuted))
-				ui.Text(func() string { u := usage(); return formatShare(u.Used, u.Window) }).
-					Style(s.FontSize(size), s.FontWeight(600), s.FontFeatures("tnum")).
-					ContentTransition(ui.ContentTransition{Numeric: true})
-				ui.Spacer()
-				ui.Text(func() string { u := usage(); return locales.ContextOf(formatTokens(u.Used), formatTokens(u.Window)) }).
-					Style(s.FontSize(size), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.MaxLines(1)).
-					ContentTransition(ui.ContentTransition{Numeric: true})
+		ui.Column().Style(s.Width(s.Fill), s.Padding(12, 0, 10, 0), s.Gap(6)).Children(func() {
+			ui.Column().Style(s.Width(s.Fill), s.Padding(0, 14), s.Gap(8)).Children(func() {
+				ui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Align(s.Center)).Children(func() {
+					ui.Text(locales.ContextTitle()).Style(s.FontSize(size), s.TextColor(s.Palette.TextMuted))
+					ui.Text(func() string { u := usage(); return formatShare(u.Used, u.Window) }).
+						Style(s.FontSize(size), s.FontWeight(600), s.FontFeatures("tnum")).
+						ContentTransition(ui.ContentTransition{Numeric: true})
+					ui.Spacer()
+					ui.Text(func() string { u := usage(); return locales.ContextOf(formatTokens(u.Used), formatTokens(u.Window)) }).
+						Style(s.FontSize(size), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.MaxLines(1)).
+						ContentTransition(ui.ContentTransition{Numeric: true})
+				})
+				viewContextBar(st)
 			})
-			viewContextBar(st)
 			viewContextLegend(ts, st, usage)
 			viewContextStaticLine(ts, usage)
 		})
@@ -302,7 +304,7 @@ func viewContextLegend(ts *theme.ThemeState, st *State, usage func() *gateway.Co
 			return 1
 		}
 	}
-	ui.Column().Style(s.Width(s.Fill), s.Gap(2)).Children(func() {
+	ui.Column().Style(s.Width(s.Fill), s.Padding(0, 7), s.Gap(2)).Children(func() {
 		for i, g := range contextGroups(nil) {
 			idx, key, color, label := i, g.key, g.color, g.label
 			tokens := func() int { return contextGroups(usage())[idx].tokens() }
@@ -392,7 +394,7 @@ func viewContextStaticLine(ts *theme.ThemeState, usage func() *gateway.ContextUs
 				ContentTransition(ui.ContentTransition{Numeric: true})
 		})
 	}
-	ui.Row().Style(s.Width(s.Fill), s.Padding(4, 7, 0, 7), s.Align(s.Center)).Children(func() {
+	ui.Row().Style(s.Width(s.Fill), s.Padding(4, 14, 0, 14), s.Align(s.Center)).Children(func() {
 		pair(theme.ContextFree, locales.ContextSegFree(), func() int { return contextFree(usage()) })
 		ui.Spacer()
 		pair(theme.ContextReserved, locales.ContextSegReserved(), func() int { return contextReserved(usage()) })

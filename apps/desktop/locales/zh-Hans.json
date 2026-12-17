@@ -1104,5 +1104,6 @@
   "contextTurnsSteps": "{turns} 轮 {steps} 步",
   "contextLatestTtft": "最新首字 (TTFT)",
   "contextAvgTps": "出字速度 (TPS)",
-  "contextTotalTokens": "{tokens} tok"
+  "contextTotalTokens": "{tokens} tok",
+  "contextPreviewRefreshed": "已刷新上下文"
 }
