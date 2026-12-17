@@ -211,6 +211,9 @@ func (h *Hub) BindClientEvents() {
 			h.WatchedSessionID = ""
 			for _, b := range h.Buckets {
 				b.Attached = false
+				if b.Transcript != nil {
+					b.Transcript.ForgetRevision()
+				}
 			}
 			if err != nil {
 				h.ConnError = locales.GatewayDisconnected(err.Error())
@@ -286,12 +289,21 @@ func (h *Hub) Start() {
 				h.ApplyPreferences(*prefs)
 			}
 			h.ApplyServerSnapshot(*snap)
-			if h.ActiveSessionID != "" {
-				h.ReattachAfterConnect(h.ActiveSessionID)
-			}
+			h.ReattachSessionsAfterConnect()
 			h.emitStateChanged()
 		})
 	}()
+}
+
+func (h *Hub) ReattachSessionsAfterConnect() {
+	for id, b := range h.Buckets {
+		if id != h.ActiveSessionID && !IsDraftSessionID(id) && b.ShouldStayAttached() {
+			h.ReattachAfterConnect(id)
+		}
+	}
+	if h.ActiveSessionID != "" {
+		h.ReattachAfterConnect(h.ActiveSessionID)
+	}
 }
 
 func (h *Hub) ReattachAfterConnect(sessionID string) {

@@ -101,3 +101,17 @@ describe("网关：重试、压缩和扩展告警进快照", () => {
     ])
   })
 })
+
+describe("网关：快照 revision 跨 runtime 单调", () => {
+  it("同一会话重建 runtime 后，新快照的 revision 不低于旧 runtime 的", () => {
+    const first = hostWithSession()
+
+    for (let i = 0; i < 5; i += 1) first.emit({ type: "auto_retry_end", success: true, attempt: 1 })
+    const last = first.host.snapshot().revision
+
+    const second = hostWithSession()
+    expect(second.host.snapshot().revision).toBeGreaterThanOrEqual(last)
+    second.emit({ type: "auto_retry_end", success: true, attempt: 1 })
+    expect(second.host.snapshot().revision).toBeGreaterThan(last)
+  })
+})

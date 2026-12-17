@@ -29,8 +29,16 @@ func (s *TranscriptState) SetHistory(items []gateway.TranscriptItem) {
 	s.history = append([]gateway.TranscriptItem(nil), items...)
 }
 
+func (s *TranscriptState) Stale(snapshot gateway.SessionSnapshot) bool {
+	return s.Snapshot.ID == snapshot.ID && snapshot.Revision < s.Snapshot.Revision
+}
+
+func (s *TranscriptState) ForgetRevision() {
+	s.Snapshot.Revision = 0
+}
+
 func (s *TranscriptState) ApplySnapshot(snapshot gateway.SessionSnapshot) {
-	if s.Snapshot.ID == snapshot.ID && snapshot.Revision < s.Snapshot.Revision {
+	if s.Stale(snapshot) {
 		return
 	}
 	sameSession := s.Snapshot.ID == snapshot.ID

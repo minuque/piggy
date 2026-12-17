@@ -168,7 +168,7 @@ func (h *Hub) RefreshCards() {
 
 func (h *Hub) ApplySessionSnapshot(snap gateway.SessionSnapshot) {
 	b := h.Bucket(snap.ID)
-	if b == nil {
+	if b == nil || b.Transcript != nil && b.Transcript.Stale(snap) {
 		return
 	}
 	wasRunning := b.LiveRunning

@@ -56,6 +56,7 @@ const QUEUE_EVENTS = new Set([
 const TASKS_CHANNEL = "piggy:tasks" satisfies keyof TaskChannels
 const TASK_STOP_CHANNEL = "piggy:tasks:stop" satisfies keyof TaskChannels
 const PROGRESS_COALESCE_MS = 16
+let revisionClock = 0
 
 type StreamingProgress = Extract<TranscriptProgress, { type: "item_updated" | "assistant_delta" }>
 
@@ -76,7 +77,7 @@ export class PiHostSession implements SessionRuntime {
   private readonly projection = new TranscriptProjection()
   private readonly listeners = new Set<(event: SessionRuntimeEvent) => void>()
   private readonly unsubscribeSession: () => void
-  private revision = 0
+  private revision = revisionClock
   private busy: Promise<void> | undefined
   private disposed = false
   private readonly ui = new ExtensionUiBridge(
@@ -669,7 +670,7 @@ export class PiHostSession implements SessionRuntime {
     }
 
     this.emitPendingUpdate()
-    this.revision += 1
+    this.revision = ++revisionClock
     this.emit({ type: "progress", progress: next })
   }
 
@@ -683,7 +684,7 @@ export class PiHostSession implements SessionRuntime {
     this.pendingProgress = []
 
     for (const progress of pending) {
-      this.revision += 1
+      this.revision = ++revisionClock
       this.emit({ type: "progress", progress })
     }
   }
@@ -695,7 +696,7 @@ export class PiHostSession implements SessionRuntime {
   }
 
   private broadcastSnapshot(): void {
-    this.revision += 1
+    this.revision = ++revisionClock
     this.emit({ type: "snapshot" })
   }
 
