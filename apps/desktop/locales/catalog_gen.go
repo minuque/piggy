@@ -3706,6 +3706,18 @@ func (msgs Messages) SidebarExportJSONL() string {
 	return Catalog.Format(msgs.locale, "sidebarExportJSONL", nil)
 }
 
+// SidebarCopySessionID says "Copy session ID"
+// in the language the app shows.
+func SidebarCopySessionID() string {
+	return i18n.Say(func(l string) string { return In(l).SidebarCopySessionID() })
+}
+
+// SidebarCopySessionID says "Copy session ID"
+// in the language of msgs.
+func (msgs Messages) SidebarCopySessionID() string {
+	return Catalog.Format(msgs.locale, "sidebarCopySessionID", nil)
+}
+
 // SidebarRemoveFolder says "Remove folder"
 // in the language the app shows.
 func SidebarRemoveFolder() string {

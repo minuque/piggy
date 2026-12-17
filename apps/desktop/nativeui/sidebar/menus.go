@@ -11,6 +11,11 @@ func sessionDeleteDisabled(hub *session.Hub, id string) bool {
 	return hub == nil || !hub.CanDeleteSession(id)
 }
 
+func copySessionID(hub *session.Hub, id string) {
+	ui.Current().Clipboard().SetText(id)
+	hub.Notify("success", locales.Copied())
+}
+
 func attachSessionContextMenu(el ui.Element, st *State, hub *session.Hub, act Actions, item RowItem) {
 	s := item.Session
 	el.ContextMenu(func(m *ui.Menu) {
@@ -34,6 +39,9 @@ func attachSessionContextMenu(el ui.Element, st *State, hub *session.Hub, act Ac
 				title = hub.SessionTitle(cur)
 			}
 			st.StartRename(s.ID, title)
+		})
+		theme.MenuItem(m, locales.SidebarCopySessionID(), "copy", func() {
+			copySessionID(hub, s.ID)
 		})
 		theme.MenuItem(m, locales.SidebarSettle(), "archive", func() {
 			hub.ToggleArchiveSession(s.ID)

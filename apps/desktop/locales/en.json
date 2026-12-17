@@ -420,6 +420,7 @@
   "sidebarDiscardDraftShort": "Discard",
   "sidebarExportHTML": "Export HTML",
   "sidebarExportJSONL": "Export JSONL",
+  "sidebarCopySessionID": "Copy session ID",
   "sidebarRemoveFolder": "Remove folder",
   "sidebarShowMore": "Show {count} more",
   "@sidebarShowMore": {

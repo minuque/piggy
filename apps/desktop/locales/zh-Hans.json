@@ -306,6 +306,7 @@
   "sidebarDiscardDraftShort": "放弃",
   "sidebarExportHTML": "导出 HTML",
   "sidebarExportJSONL": "导出 JSONL",
+  "sidebarCopySessionID": "复制会话 ID",
   "sidebarRemoveFolder": "移除目录",
   "sidebarShowMore": "展开其余 {count} 条",
   "commonRename": "重命名",

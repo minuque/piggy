@@ -220,6 +220,9 @@ func viewArchivedShelfRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 		theme.MenuItem(m, locales.CommonRename(), "pencil", func() {
 			st.StartRename(s.ID, title)
 		})
+		theme.MenuItem(m, locales.SidebarCopySessionID(), "copy", func() {
+			copySessionID(hub, s.ID)
+		})
 		if act.ExportSession != nil {
 			m.Separator()
 			theme.MenuItem(m, locales.SidebarExportHTML(), "download", func() {
