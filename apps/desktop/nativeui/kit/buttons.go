@@ -16,6 +16,24 @@ const (
 	ButtonDanger
 )
 
+type ButtonSize int
+
+const (
+	ButtonMedium ButtonSize = iota
+	ButtonSmall
+)
+
+type buttonMetrics struct {
+	height, padX, radius, gap, font float32
+}
+
+func (size ButtonSize) metrics() buttonMetrics {
+	if size == ButtonSmall {
+		return buttonMetrics{height: 24, padX: 10, radius: 6, gap: 6, font: 12}
+	}
+	return buttonMetrics{height: 30, padX: 14, radius: 8, gap: 8, font: 13}
+}
+
 var buttonTransition = &ui.Transition{
 	Animation: ui.Animation{Duration: 90 * time.Millisecond, Ease: ui.EaseOut},
 	Colors:    true,
@@ -41,10 +59,11 @@ func faceShadows(w float32, dark bool) []s.BoxShadow {
 	}
 }
 
-func buttonMaterial(c *ui.Context, variant ButtonVariant) []s.Attr {
+func buttonMaterial(c *ui.Context, variant ButtonVariant, size ButtonSize) []s.Attr {
 	th := c.Theme()
 	w := theme.ScalePx(th.FontSize, 1)
 	dark := th.Dark
+	m := size.metrics()
 
 	var rest, hover, pressed, label s.Color
 	switch variant {
@@ -63,11 +82,11 @@ func buttonMaterial(c *ui.Context, variant ButtonVariant) []s.Attr {
 	}
 
 	attrs := []s.Attr{
-		s.Height(30 * w),
-		s.Padding(0, 14*w),
-		s.Radius(8 * w),
-		s.Gap(8 * w),
-		s.FontSize(13 * w),
+		s.Height(m.height * w),
+		s.Padding(0, m.padX*w),
+		s.Radius(m.radius * w),
+		s.Gap(m.gap * w),
+		s.FontSize(m.font * w),
 		s.FontWeight(500),
 		s.Cursor(s.CursorPointer),
 		s.Background(rest),
@@ -91,7 +110,12 @@ func buttonMaterial(c *ui.Context, variant ButtonVariant) []s.Attr {
 
 func Button(variant ButtonVariant, label string) ui.Element {
 	c := ui.Current()
-	return ui.Button(label).Style(buttonMaterial(c, variant)...)
+	return ui.Button(label).Style(buttonMaterial(c, variant, ButtonMedium)...)
+}
+
+func SmallButton(variant ButtonVariant, label string) ui.Element {
+	c := ui.Current()
+	return ui.Button(label).Style(buttonMaterial(c, variant, ButtonSmall)...)
 }
 
 func PrimaryButton(label string) ui.Element   { return Button(ButtonPrimary, label) }

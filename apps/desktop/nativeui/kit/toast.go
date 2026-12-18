@@ -64,7 +64,11 @@ func toastCardStyle(root ui.Element) {
 
 func toastCardBody(ts *theme.ThemeState, id, kind, title, desc, action string, actionButton func() ui.Element, closeButton func() ui.Element) {
 	iconName, iconColor, iconBg := toastToneIcon(kind)
-	ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+	rowStyle := []s.Attr{s.Gap(8), s.Align(s.Center)}
+	if closeButton != nil {
+		rowStyle = append(rowStyle, s.PaddingRight(22))
+	}
+	ui.Row().Style(rowStyle...).Children(func() {
 		ui.Box().Style(
 			s.Width(24),
 			s.Height(24),
@@ -92,7 +96,7 @@ func toastCardBody(ts *theme.ThemeState, id, kind, title, desc, action string, a
 			}
 		})
 		if action != "" && actionButton != nil {
-			actionButton().Style(buttonMaterial(ui.Current(), ButtonSecondary)...).Style(s.NoShrink(true)).Children(func() {
+			actionButton().Style(buttonMaterial(ui.Current(), ButtonSecondary, ButtonSmall)...).Style(s.NoShrink(true)).Children(func() {
 				ui.Text(action).Style(s.MaxLines(1))
 			})
 		}
@@ -112,17 +116,19 @@ func toastCardBody(ts *theme.ThemeState, id, kind, title, desc, action string, a
 				s.Hover(s.Background(theme.SelectedBg)),
 			)
 		}
-		if closeButton != nil {
-			closeButton().Style(
-				s.Width(24),
-				s.Height(24),
-				s.Radius(8),
-				s.Justify(s.Center),
-				s.Align(s.Center),
-				s.NoShrink(true),
-			)
-		}
 	})
+	if closeButton != nil {
+		closeButton().Style(
+			s.Position(s.Absolute),
+			s.Top(6),
+			s.Right(6),
+			s.Width(20),
+			s.Height(20),
+			s.Radius(6),
+			s.Justify(s.Center),
+			s.Align(s.Center),
+		)
+	}
 }
 
 func ToastViewport(ts *theme.ThemeState, closeLabel func() string) {
@@ -164,7 +170,7 @@ func ToastViewport(ts *theme.ThemeState, closeLabel func() string) {
 				if closeLabel != nil {
 					lbl = closeLabel()
 				}
-				return theme.AsCloseButton(t.CloseButton().Key("toast-close:"+t.ID).Label(lbl), 12)
+				return theme.AsCloseButton(t.CloseButton().Key("toast-close:"+t.ID).Label(lbl), 10)
 			}
 			toastCardBody(ts, t.ID, t.Type, t.Title, t.Description, t.Action, actionButton, closeButton)
 		})
@@ -228,7 +234,7 @@ func NoticeStack(ts *theme.ThemeState, items *ui.Signal[[]ui.Toast], closeLabel 
 							if dismiss != nil {
 								dismiss(id)
 							}
-						}), 12)
+						}), 10)
 					}
 					toastCardBody(ts, t.ID, t.Type, t.Title, t.Description, t.Action, actionButton, closeButton)
 				})
