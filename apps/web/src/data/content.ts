@@ -12,7 +12,6 @@ export const SETUP_URL = `${REPO_URL}/releases/download/v${VERSION}/${SETUP_FILE
 export const ISSUES_URL = `${REPO_URL}/issues`
 export const LICENSE_URL = `${REPO_URL}/blob/main/LICENSE`
 export const PI_URL = "https://pi.dev"
-export const INSTALL_CMD = `irm ${REPO_URL}/releases/latest/download/install.ps1 | iex`
 
 export const SHOT_IDS = ["rich", "ask", "queue", "ext", "settings"] as const
 export type ShotId = (typeof SHOT_IDS)[number]
@@ -25,11 +24,8 @@ export interface Copy {
   langLabel: string
   heroTitle: string
   heroLede: string
-  installLabel: string
-  installTabs: { setup: string; powershell: string }
   download: string
-  copy: string
-  copied: string
+  source: string
   requirements: string
   stories: Record<ShotId, { title: string; body: string }>
   footProject: string
@@ -41,18 +37,15 @@ export interface Copy {
 export const COPY: Record<Locale, Copy> = {
   zh: {
     htmlLang: "zh-CN",
-    pageTitle: "piggy — Pi agent 的原生桌面工作台",
+    pageTitle: "piggy — Pi agent 的原生桌面 GUI",
     description:
       "本地优先、Go 原生渲染的 Pi coding agent 桌面客户端，沿用你已装好的 Pi、模型与扩展。",
     ariaTheme: "切换浅色/深色外观",
     langLabel: "English",
-    heroTitle: "Pi agent 的\n原生桌面工作台",
+    heroTitle: "Pi agent 的\n原生桌面 GUI",
     heroLede: "本地优先，Go 原生渲染。沿用你已装好的 Pi、模型与扩展。",
-    installLabel: "安装方式",
-    installTabs: { setup: "安装包", powershell: "PowerShell" },
-    download: "下载",
-    copy: "复制",
-    copied: "已复制",
+    download: "下载 Windows 版",
+    source: "GitHub",
     requirements: `Windows 10 / 11 x64 · Node ${NODE_RANGE} · Pi ${PI_RANGE}，首次启动可代装`,
     stories: {
       rich: { title: "一个主区", body: "对话、文件、Git、终端与浏览器在同一个窗口里切换。" },
@@ -77,19 +70,16 @@ export const COPY: Record<Locale, Copy> = {
   },
   en: {
     htmlLang: "en",
-    pageTitle: "piggy — a native desktop workbench for Pi agent",
+    pageTitle: "piggy — a native desktop GUI for Pi agent",
     description:
       "A local-first, natively rendered desktop client for the Pi coding agent. Uses the Pi, models and extensions you already have.",
     ariaTheme: "Toggle light/dark appearance",
     langLabel: "简体中文",
-    heroTitle: "A native desktop\nworkbench for Pi agent",
+    heroTitle: "A native desktop\nGUI for Pi agent",
     heroLede:
       "Local-first and natively rendered in Go. Uses the Pi, models and extensions you already have.",
-    installLabel: "Install method",
-    installTabs: { setup: "Installer", powershell: "PowerShell" },
-    download: "Download",
-    copy: "Copy",
-    copied: "Copied",
+    download: "Download for Windows",
+    source: "GitHub",
     requirements: `Windows 10 / 11 x64 · Node ${NODE_RANGE} · Pi ${PI_RANGE}, installed for you on first run`,
     stories: {
       rich: {

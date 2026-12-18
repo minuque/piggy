@@ -49,6 +49,7 @@ const ogImage = new URL(`${baseUrl}shots/rich-dark.png`, Astro.site).href
           if (saved === "dark" || saved === "light") theme = saved
         } catch {}
         document.documentElement.setAttribute("data-theme", theme)
+        document.documentElement.classList.add("js")
       })()
     </script>
   </head>
@@ -59,7 +60,7 @@ const ogImage = new URL(`${baseUrl}shots/rich-dark.png`, Astro.site).href
       <Story locale={locale} baseUrl={baseUrl} />
     </main>
     <footer>
-      <div class="rail foot-grid">
+      <div class="shell foot-grid">
         <div class="foot-brand">
           <PiggyMark id="foot-mark" size={28} />
           <span>piggy</span>
@@ -78,7 +79,7 @@ const ogImage = new URL(`${baseUrl}shots/rich-dark.png`, Astro.site).href
           <a href={`${baseUrl}en/`} hreflang="en" lang="en" aria-current={locale === "en" ? "page" : undefined}>English</a>
         </nav>
       </div>
-      <div class="rail foot-bar mono">
+      <div class="shell foot-bar mono">
         <span>piggy · v{VERSION} · MIT</span>
       </div>
     </footer>

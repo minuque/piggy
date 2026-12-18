@@ -13,10 +13,10 @@ const label = (idx: number) => `${String(idx + 1).padStart(2, "0")} / ${total}`
 const shot = (id: ShotId, theme: "light" | "dark") => `${baseUrl}shots/${id}-${theme}.png`
 ---
 
-<section class="story">
-  <div class="rail story-grid">
+<section class="story" data-reveal>
+  <div class="shell story-grid">
     <div class="story-stage" aria-hidden="true">
-      <figure class="frame">
+      <figure class="frame stage-frame">
         <span class="frame-corner frame-corner--tl"></span>
         <span class="frame-corner frame-corner--tr"></span>
         <span class="frame-corner frame-corner--bl"></span>
