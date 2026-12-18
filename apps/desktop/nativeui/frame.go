@@ -29,7 +29,7 @@ func (w *Workbench) View() {
 	ui.Effect(func() {
 		w.themeState.Apply(c)
 	})
-	kit.ToastViewport(w.themeState, locales.CommonClose)
+	kit.ToastViewport(w.themeState)
 	w.syncInitialUpdateToasts()
 	w.startTelemetry(c)
 

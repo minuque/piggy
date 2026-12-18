@@ -39,7 +39,7 @@ func TestToastViewportTopCenter(t *testing.T) {
 		c := ui.Current()
 		ctx = c
 		ui.Effect(func() { ts.Apply(c) })
-		ToastViewport(ts, func() string { return "Close" })
+		ToastViewport(ts)
 		ui.Button("UnderBtn").Style(s.Position(s.Absolute), s.Left(10), s.Top(60), s.Width(120), s.Height(30)).OnClick(func() { under++ })
 	}, 1100, 720)
 
@@ -171,7 +171,7 @@ func TestErrorToastCopy(t *testing.T) {
 		c := ui.Current()
 		ctx = c
 		ui.Effect(func() { ts.Apply(c) })
-		ToastViewport(ts, func() string { return "Close" })
+		ToastViewport(ts)
 	}, 1100, 720)
 
 	ctx.AddToast(ui.Toast{ID: "err", Type: "error", Title: "BoomToast", Description: "detail line", Timeout: -1})

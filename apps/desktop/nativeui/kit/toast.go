@@ -131,7 +131,7 @@ func toastCardBody(ts *theme.ThemeState, id, kind, title, desc, action string, a
 	}
 }
 
-func ToastViewport(ts *theme.ThemeState, closeLabel func() string) {
+func ToastViewport(ts *theme.ThemeState) {
 	roots := map[string]ui.Element{}
 	ui.ToastViewportBase(func(v ui.Element) {
 		v.HitTest(func(x, y float32, _ ui.Rect) bool {
@@ -165,14 +165,7 @@ func ToastViewport(ts *theme.ThemeState, closeLabel func() string) {
 					return t.ActionButton().Key("toast-action:" + t.ID)
 				}
 			}
-			closeButton := func() ui.Element {
-				lbl := ""
-				if closeLabel != nil {
-					lbl = closeLabel()
-				}
-				return theme.AsCloseButton(t.CloseButton().Key("toast-close:"+t.ID).Label(lbl), 10)
-			}
-			toastCardBody(ts, t.ID, t.Type, t.Title, t.Description, t.Action, actionButton, closeButton)
+			toastCardBody(ts, t.ID, t.Type, t.Title, t.Description, t.Action, actionButton, nil)
 		})
 	})
 }
