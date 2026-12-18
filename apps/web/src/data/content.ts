@@ -34,12 +34,12 @@ export interface Copy {
 export const COPY: Record<Locale, Copy> = {
   zh: {
     htmlLang: "zh-CN",
-    pageTitle: "piggy — Pi 的原生 GUI",
+    pageTitle: "piggy — Pi 的原生桌面端",
     description:
       "本地优先、Go 原生渲染的 Pi coding agent 桌面客户端，沿用你已装好的 Pi、模型与扩展。",
     ariaTheme: "切换浅色/深色外观",
     langLabel: "English",
-    heroTitle: "Pi 的\n原生 GUI",
+    heroTitle: "Pi 的\n原生桌面端",
     heroLede: "本地优先，Go 原生渲染。沿用你已装好的 Pi、模型与扩展。",
     download: "下载 Windows 版",
     source: "GitHub",
@@ -67,12 +67,12 @@ export const COPY: Record<Locale, Copy> = {
   },
   en: {
     htmlLang: "en",
-    pageTitle: "piggy — a native GUI for Pi",
+    pageTitle: "piggy — a native desktop app for Pi",
     description:
       "A local-first, natively rendered desktop client for the Pi coding agent. Uses the Pi, models and extensions you already have.",
     ariaTheme: "Toggle light/dark appearance",
     langLabel: "简体中文",
-    heroTitle: "A native GUI\nfor Pi",
+    heroTitle: "A native desktop app\nfor Pi",
     heroLede:
       "Local-first and natively rendered in Go. Uses the Pi, models and extensions you already have.",
     download: "Download for Windows",
