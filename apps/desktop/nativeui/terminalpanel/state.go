@@ -13,6 +13,7 @@ import (
 
 	"github.com/egoist/mygo/plugins/terminal"
 	"github.com/egoist/mygo/ui"
+	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 )
 
@@ -224,6 +225,13 @@ func (s *State) OpenTab(sessionID, cwd, title, command string, byAgent, reveal b
 		},
 		OpenLink: func(link string) bool {
 			return s.handleLink(pane, link)
+		},
+		ContextMenu: func(m *ui.Menu) {
+			if s.Actions.OnCiteTerminal == nil {
+				return
+			}
+			m.Separator()
+			m.Item(locales.TerminalCite()).OnClick(func() { s.citePane(pane) })
 		},
 		OnExit: func(code int) {
 			s.handlePaneExit(pane, code)
@@ -496,9 +504,6 @@ func (s *State) RunningCount(sessionID string) int {
 }
 
 func (s *State) CiteActive() {
-	if s.Actions.OnCiteTerminal == nil {
-		return
-	}
 	sid := s.ActiveSession.Peek()
 	id := s.ActivePaneID.Peek()
 	s.mu.Lock()
@@ -512,17 +517,23 @@ func (s *State) CiteActive() {
 	if target == nil && len(s.panes[sid]) > 0 {
 		target = s.panes[sid][0]
 	}
-	var title, text string
-	if target != nil {
-		title = target.Title
-		text = strings.TrimSpace(target.LastCopied)
-		target.LastCopied = ""
-		if text == "" && target.Term != nil {
-			text = tailLines(target.Term.Text(), 30)
-		}
+	s.mu.Unlock()
+	s.citePane(target)
+}
+
+func (s *State) citePane(target *Pane) {
+	if s.Actions.OnCiteTerminal == nil || target == nil {
+		return
+	}
+	s.mu.Lock()
+	title := target.Title
+	text := strings.TrimSpace(target.LastCopied)
+	target.LastCopied = ""
+	if text == "" && target.Term != nil {
+		text = tailLines(target.Term.Text(), 30)
 	}
 	s.mu.Unlock()
-	if target == nil || strings.TrimSpace(text) == "" {
+	if strings.TrimSpace(text) == "" {
 		return
 	}
 	s.Actions.OnCiteTerminal(target.SessionID, target.ID, title, text)

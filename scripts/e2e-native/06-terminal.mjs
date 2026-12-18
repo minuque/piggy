@@ -111,6 +111,18 @@ export async function runTerminalScenario(binPath) {
         await app.pressKey("term-cite")
         await app.waitForNoKey("terminal-panel")
         await app.waitForText("e2e-runner", 10_000)
+
+        await app.pressKey("view-terminal")
+        await app.waitForKey("terminal-panel", 10_000)
+        const [termView] = await app.keysWithPrefix("term-view:")
+        const { x, y, width, height } = termView.bounds
+        await app.call("input", {
+          window: app.windowId,
+          events: [{ type: "click", x: x + width / 2, y: y + height / 2, button: "right" }],
+        })
+        const citeItem = await waitForMenuItem(app, "引用到对话")
+        await app.call("act", { window: app.windowId, id: citeItem.id, action: "press" })
+        await app.waitForNoKey("terminal-panel")
       },
     )
     console.log("e2e: 06-terminal passed")
@@ -140,4 +152,14 @@ async function waitForTabOrder(app, keys) {
     await new Promise((r) => setTimeout(r, 80))
   }
   throw new Error(`terminal tab order ${JSON.stringify(last)}, want ${JSON.stringify(keys)}`)
+}
+
+async function waitForMenuItem(app, label) {
+  const deadline = performance.now() + 10_000
+  while (performance.now() < deadline) {
+    const item = (await app.getNodes()).find((n) => n.role === "menuItem" && n.label === label)
+    if (item) return item
+    await new Promise((r) => setTimeout(r, 80))
+  }
+  throw new Error(`timeout waiting for menu item ${label}`)
 }
