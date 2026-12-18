@@ -23,11 +23,11 @@ type toolStep struct {
 	isErr  bool
 }
 
-func (c *labClient) startTurn(sessionID, message string) (*gateway.SessionSnapshot, error) {
-	return c.startScriptedTurn(sessionID, message, defaultReply(message))
+func (c *labClient) startTurn(sessionID, message string, atts []gateway.QueuedAttachment) (*gateway.SessionSnapshot, error) {
+	return c.startScriptedTurn(sessionID, message, defaultReply(message), atts...)
 }
 
-func (c *labClient) startScriptedTurn(sessionID, message string, script replyScript) (*gateway.SessionSnapshot, error) {
+func (c *labClient) startScriptedTurn(sessionID, message string, script replyScript, atts ...gateway.QueuedAttachment) (*gateway.SessionSnapshot, error) {
 	c.mu.Lock()
 	s, err := c.session(sessionID)
 	if err != nil {
@@ -39,7 +39,7 @@ func (c *labClient) startScriptedTurn(sessionID, message string, script replyScr
 	}
 	abort := make(chan struct{})
 	s.abort = abort
-	s.live = append(s.live, userItem(c.nextID("u"), message))
+	s.live = append(s.live, labUserItem(sessionID, c.nextID("u"), message, atts))
 	s.phase = "turn"
 	s.activity = nil
 	s.meta.UpdatedAt = time.Now().UnixMilli()
@@ -86,7 +86,7 @@ func (c *labClient) runReply(sessionID string, abort chan struct{}, script reply
 	}
 	c.mu.Unlock()
 	if next != nil {
-		_, _ = c.startTurn(sessionID, next.Text)
+		_, _ = c.startTurn(sessionID, next.Text, next.Attachments)
 		c.emitSnapshot(sessionID)
 		return
 	}

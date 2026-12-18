@@ -2,11 +2,7 @@ package session
 
 import (
 	"context"
-	"fmt"
-	"mime"
 	"net/http"
-	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 	"time"
@@ -109,67 +105,6 @@ func (h *Hub) LoadFullToolOutput(itemID string) {
 	}()
 }
 
-func (h *Hub) StageBytes(name, mimeType string, data []byte) {
-	if h.Client == nil || len(data) == 0 {
-		return
-	}
-	if h.AttachmentBatch == "" {
-		h.AttachmentBatch = fmt.Sprintf("batch-%d", time.Now().UnixNano())
-	}
-	batch := h.AttachmentBatch
-	owner := ""
-	if h.Hooks.AttachmentOwner != nil {
-		owner = h.Hooks.AttachmentOwner()
-	}
-	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-		defer cancel()
-		id, err := h.Client.StageAttachment(ctx, batch, name, mimeType, data)
-		if err != nil {
-			h.RunUI(func() {
-				h.Notify("error", locales.ErrAttachment(err.Error()))
-			})
-			return
-		}
-		h.RunUI(func() {
-			if h.AttachmentBatch == batch {
-				h.Attachments = append(h.Attachments, StagedAttachment{
-					ID:       id,
-					Name:     name,
-					MimeType: mimeType,
-					Size:     len(data),
-					Owner:    owner,
-				})
-				h.SaveActiveToBucket()
-				h.emitStateChanged()
-			}
-		})
-	}()
-}
-
-func (h *Hub) StageFilePaths(paths []string) {
-	if len(paths) == 0 {
-		return
-	}
-	go func() {
-		for _, p := range paths {
-			data, readErr := os.ReadFile(p)
-			if readErr != nil || len(data) == 0 {
-				continue
-			}
-			ext := filepath.Ext(p)
-			mimeType := mime.TypeByExtension(ext)
-			if mimeType == "" {
-				mimeType = "application/octet-stream"
-			}
-			name := filepath.Base(p)
-			h.RunUI(func() {
-				h.StageBytes(name, mimeType, data)
-			})
-		}
-	}()
-}
-
 func (h *Hub) AddPasted(text string) {
 	h.Pasted = append(h.Pasted, text)
 	h.SaveActiveToBucket()
@@ -183,44 +118,6 @@ func (h *Hub) RemovePastedAt(idx int) {
 	h.Pasted = slices.Delete(h.Pasted, idx, idx+1)
 	h.SaveActiveToBucket()
 	h.emitStateChanged()
-}
-
-func (h *Hub) RemoveAttachments(ids ...string) {
-	if len(ids) == 0 {
-		return
-	}
-	h.Attachments = slices.DeleteFunc(h.Attachments, func(a StagedAttachment) bool {
-		return slices.Contains(ids, a.ID)
-	})
-	if len(h.Attachments) == 0 {
-		h.ClearAttachments(true)
-		return
-	}
-	h.SaveActiveToBucket()
-	h.emitStateChanged()
-	h.discardStaged(h.AttachmentBatch, ids)
-}
-
-func (h *Hub) ClearAttachments(discard bool) {
-	batch := h.AttachmentBatch
-	h.AttachmentBatch = ""
-	h.Attachments = nil
-	h.SaveActiveToBucket()
-	h.emitStateChanged()
-	if discard {
-		h.discardStaged(batch, nil)
-	}
-}
-
-func (h *Hub) discardStaged(batch string, ids []string) {
-	if batch == "" || h.Client == nil {
-		return
-	}
-	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		defer cancel()
-		_ = h.Client.DiscardAttachments(ctx, batch, ids...)
-	}()
 }
 
 func (h *Hub) ActiveModel() (gateway.ModelRef, string, bool) {

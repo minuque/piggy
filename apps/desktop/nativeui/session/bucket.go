@@ -11,12 +11,13 @@ import (
 const MaxPromptHistory = 50
 
 type pendingEcho struct {
-	item          gateway.TranscriptItem
-	text          string
-	attachmentIDs []string
+	item           gateway.TranscriptItem
+	text           string
+	attachmentKeys []string
 }
 
 type StagedAttachment struct {
+	Key      string
 	ID       string
 	Name     string
 	MimeType string
@@ -64,6 +65,8 @@ type Bucket struct {
 	ToolStartedAt    map[string]int64
 	FullToolOutputs  map[string]gateway.TranscriptItem
 	PendingEchoes    []pendingEcho
+	sentImages       []sentImages
+	echoReplaced     map[string]string
 	lastViewed       int64
 }
 
@@ -100,10 +103,20 @@ func (b *Bucket) Items() []gateway.TranscriptItem {
 	return out
 }
 
-func (b *Bucket) dropOldestEcho() {
-	if len(b.PendingEchoes) > 0 {
-		b.PendingEchoes = b.PendingEchoes[1:]
+func (b *Bucket) dropOldestEcho() (pendingEcho, bool) {
+	if len(b.PendingEchoes) == 0 {
+		return pendingEcho{}, false
 	}
+	e := b.PendingEchoes[0]
+	b.PendingEchoes = b.PendingEchoes[1:]
+	return e, true
+}
+
+func (b *Bucket) noteEchoReplaced(realID, echoID string) {
+	if b.echoReplaced == nil || len(b.echoReplaced) >= 16 {
+		b.echoReplaced = make(map[string]string)
+	}
+	b.echoReplaced[realID] = echoID
 }
 
 func (b *Bucket) dropEchoByID(id string) {
@@ -118,7 +131,7 @@ func (b *Bucket) dropEchoByID(id string) {
 	}
 }
 
-func (b *Bucket) dropEchoesInQueue(queue []gateway.QueuedMessage) {
+func (b *Bucket) dropEchoesInQueue(queue []gateway.QueuedMessage, keyOf func(id string) string) {
 	if len(b.PendingEchoes) == 0 || len(queue) == 0 {
 		return
 	}
@@ -127,12 +140,12 @@ func (b *Bucket) dropEchoesInQueue(queue []gateway.QueuedMessage) {
 	for _, e := range b.PendingEchoes {
 		matched := false
 		for i, q := range queue {
-			if used[i] || q.Text != e.text || len(q.Attachments) != len(e.attachmentIDs) {
+			if used[i] || q.Text != e.text || len(q.Attachments) != len(e.attachmentKeys) {
 				continue
 			}
 			same := true
 			for j, a := range q.Attachments {
-				if a.ID != e.attachmentIDs[j] {
+				if keyOf(a.ID) != e.attachmentKeys[j] {
 					same = false
 					break
 				}

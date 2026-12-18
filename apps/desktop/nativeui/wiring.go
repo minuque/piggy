@@ -1,11 +1,13 @@
 package nativeui
 
 import (
+	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/settings"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
+	"github.com/minuque/piggy/apps/desktop/nativeui/transcript"
 )
 
 func (w *Workbench) buildHubHooks(opts WorkbenchOptions) session.HubHooks {
@@ -188,4 +190,12 @@ func (w *Workbench) deleteSession(id string) {
 			w.hub.SelectSession(w.sidebar.Filtered[0].ID)
 		}
 	})
+}
+
+func (w *Workbench) previewImages(srcs []ui.ImageSource, names []string, index int) {
+	images := make([]transcript.LightboxImage, len(srcs))
+	for i, src := range srcs {
+		images[i] = transcript.LightboxImage{Source: src, Title: names[i]}
+	}
+	w.transcript.OpenLightbox(images, index)
 }

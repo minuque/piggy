@@ -64,9 +64,38 @@ func (h *Hub) ActiveQueue() []gateway.QueuedMessage {
 }
 
 func (h *Hub) MoveQueued(queueID string, index int) {
+	h.reorderQueueLocally(queueID, index)
 	h.runQueueCommand(func(ctx context.Context, sessionID string) (*gateway.SessionSnapshot, error) {
 		return h.Client.MoveQueued(ctx, sessionID, queueID, index)
 	})
+}
+
+func (h *Hub) reorderQueueLocally(queueID string, index int) {
+	if h.Transcript == nil {
+		return
+	}
+	queue := h.Transcript.Snapshot.Queue
+	var slots []int
+	var follows []gateway.QueuedMessage
+	for i, q := range queue {
+		if q.Kind != "steer" {
+			slots = append(slots, i)
+			follows = append(follows, q)
+		}
+	}
+	from := slices.IndexFunc(follows, func(q gateway.QueuedMessage) bool { return q.ID == queueID })
+	if from < 0 {
+		return
+	}
+	moved := follows[from]
+	follows = slices.Delete(follows, from, from+1)
+	follows = slices.Insert(follows, min(max(index, 0), len(follows)), moved)
+	next := slices.Clone(queue)
+	for k, at := range slots {
+		next[at] = follows[k]
+	}
+	h.Transcript.Snapshot.Queue = next
+	h.emitTimelineChanged()
 }
 
 func (h *Hub) RemoveQueued(queueID string) {
@@ -173,7 +202,7 @@ func (h *Hub) restoreDraft(sessionID string, restored *gateway.RestoredDraft) {
 	}
 	atts := make([]StagedAttachment, 0, len(restored.Attachments))
 	for _, a := range restored.Attachments {
-		atts = append(atts, StagedAttachment{ID: a.ID, Name: a.Name, MimeType: a.MimeType, Size: a.Size})
+		atts = append(atts, StagedAttachment{Key: h.AttachmentKey(a.ID), ID: a.ID, Name: a.Name, MimeType: a.MimeType, Size: a.Size})
 	}
 	join := func(draft string) string {
 		return strings.TrimSpace(strings.Join(slices.DeleteFunc([]string{strings.TrimSpace(draft), restored.Text}, func(s string) bool { return s == "" }), "\n\n"))
@@ -208,20 +237,20 @@ func (h *Hub) pushEcho(sessionID, msg string, atts []StagedAttachment) string {
 	if b == nil {
 		return ""
 	}
-	ids := make([]string, len(atts))
+	keys := make([]string, len(atts))
 	for i, a := range atts {
-		ids[i] = a.ID
+		keys[i] = a.Key
 	}
 	id := fmt.Sprintf("echo-%d", time.Now().UnixNano())
 	b.PendingEchoes = append(b.PendingEchoes, pendingEcho{
 		item: gateway.TranscriptItem{
 			ID:        id,
 			Role:      "user",
-			Content:   []gateway.ContentPart{{Type: "text", Text: msg}},
+			Content:   echoContent(msg, atts, h.imageKeys(atts)),
 			Timestamp: time.Now().UnixMilli(),
 		},
-		text:          msg,
-		attachmentIDs: ids,
+		text:           msg,
+		attachmentKeys: keys,
 	})
 	return id
 }
@@ -302,6 +331,8 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 		draftModel, draftThinking = b.DraftModel, b.DraftThinking
 	}
 	echoAttachments := slices.Clone(h.Attachments)
+	uploads := h.pendingUploads(echoAttachments)
+	h.noteSentImages(sessionID, msg, echoAttachments)
 	h.PushPromptHistory(sessionID, msg)
 	h.Draft = ""
 	h.emitComposerReset()
@@ -322,10 +353,18 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 		go func() {
 			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 			defer cancel()
+			sent, upErr := awaitUploads(ctx, echoAttachments, uploads)
+			if upErr != nil {
+				h.RunUI(func() {
+					h.failSubmit(sessionID, echoID, msg, batch, sent)
+					h.Notify("error", locales.ErrAttachment(upErr.Error()))
+				})
+				return
+			}
 			created, err := h.Client.CreateSession(ctx, draftCwd)
 			if err != nil {
 				h.RunUI(func() {
-					h.failSubmit(sessionID, echoID, msg, batch, echoAttachments)
+					h.failSubmit(sessionID, echoID, msg, batch, sent)
 					h.Notify("error", locales.ErrCreateSession(err.Error()))
 				})
 				return
@@ -367,7 +406,7 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 			})
 			if err != nil {
 				h.RunUI(func() {
-					h.failSubmit(realID, echoID, msg, batch, echoAttachments)
+					h.failSubmit(realID, echoID, msg, batch, sent)
 					h.MarkFinished(realID, "error")
 					h.Notify("error", locales.ErrSend(err.Error()))
 					h.emitSessionsChanged()
@@ -397,6 +436,14 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
+		sent, upErr := awaitUploads(ctx, echoAttachments, uploads)
+		if upErr != nil {
+			h.RunUI(func() {
+				h.failSubmit(sessionID, echoID, msg, batch, sent)
+				h.Notify("error", locales.ErrAttachment(upErr.Error()))
+			})
+			return
+		}
 		var (
 			snap *gateway.SessionSnapshot
 			err  error
@@ -417,7 +464,7 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 		}
 		if err != nil {
 			h.RunUI(func() {
-				h.failSubmit(sessionID, echoID, msg, batch, echoAttachments)
+				h.failSubmit(sessionID, echoID, msg, batch, sent)
 				if phase != "idle" {
 					h.Notify("error", locales.ErrQueue(err.Error()))
 					return

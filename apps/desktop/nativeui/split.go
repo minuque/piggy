@@ -289,6 +289,7 @@ func (w *Workbench) viewMain() {
 						PickFiles:         w.pickAndStageFiles,
 						SessionDragged:    w.sidebar.SessionDragged,
 						RenderContextRing: func() { contextview.Ring(w.themeState, w.contextView, w.hub) },
+						PreviewImages:     w.previewImages,
 					})
 					contextview.PreviewDialog(w.themeState, w.contextView, w.hub)
 				})

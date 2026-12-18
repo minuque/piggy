@@ -9,6 +9,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/browserpanel"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 	"github.com/minuque/piggy/apps/desktop/nativeui/workspace"
 )
@@ -61,20 +62,20 @@ func (w *Workbench) viewSwitch() {
 		}
 		if w.workspace != nil {
 			ui.Show(func() bool { return w.headerCwdPath.Get() != "" }, func() {
-				viewSwitchButton("view-chat", "message-square", locales.WorkspaceChat, func() bool {
+				w.viewSwitchButton("view-chat", "piggy.view.chat", "message-square", locales.WorkspaceChat, func() bool {
 					return !overlayOpen() && !w.workspace.Open.Get()
 				}, func() {
 					closeBrowser()
 					w.workspace.Close()
 				}, nil, nil)
-				viewSwitchButton("view-files", "folder", locales.WorkspaceFiles, func() bool {
+				w.viewSwitchButton("view-files", "piggy.view.files", "folder", locales.WorkspaceFiles, func() bool {
 					return !overlayOpen() && w.workspace.Open.Get() && w.workspace.ActiveTab.Get() == workspace.TabFiles
 				}, func() {
 					closeBrowser()
 					w.workspace.ShowTab(w.hub, workspace.TabFiles)
 				}, nil, nil)
 				ui.Show(w.workspace.GitRepo.Get, func() {
-					viewSwitchButton("view-git", "git-compare", locales.WorkspaceGit, func() bool {
+					w.viewSwitchButton("view-git", "piggy.view.git", "git-compare", locales.WorkspaceGit, func() bool {
 						return !overlayOpen() && w.workspace.Open.Get() && w.workspace.ActiveTab.Get() == workspace.TabGit
 					}, func() {
 						closeBrowser()
@@ -84,16 +85,16 @@ func (w *Workbench) viewSwitch() {
 			})
 		}
 		if w.terminal != nil {
-			viewSwitchButton("view-terminal", "terminal", locales.TerminalToggle, func() bool { return w.terminal.Open.Get() }, w.toggleTerminal, w.viewTerminalDot, nil)
+			w.viewSwitchButton("view-terminal", "piggy.terminal.toggle", "terminal", locales.TerminalToggle, func() bool { return w.terminal.Open.Get() }, w.toggleTerminal, w.viewTerminalDot, nil)
 		}
 		if w.browser != nil {
-			viewSwitchButton("view-browser", "globe", locales.BrowserToggle, browserOpen, w.toggleBrowser, w.viewBrowserDot, nil)
+			w.viewSwitchButton("view-browser", "piggy.browser.toggle", "globe", locales.BrowserToggle, browserOpen, w.toggleBrowser, w.viewBrowserDot, nil)
 		}
 	})
 }
 
-func viewSwitchButton(key, icon string, labelFn func() string, activeFn func() bool, onClick func(), iconBadge func(), extra func()) {
-	btn := ui.ButtonBase().Key(key).Label(labelFn).Tooltip(labelFn).Style(
+func (w *Workbench) viewSwitchButton(key, binding, icon string, labelFn func() string, activeFn func() bool, onClick func(), iconBadge func(), extra func()) {
+	btn := ui.ButtonBase().Key(key).Label(labelFn).Style(
 		style.MinWidth(30),
 		style.Height(26),
 		style.Padding(0, 7),
@@ -111,6 +112,7 @@ func viewSwitchButton(key, icon string, labelFn func() string, activeFn func() b
 		}),
 		style.Hover(style.Background(theme.HoverBg)),
 	).OnClick(onClick)
+	theme.ShortcutTooltip(w.themeState, btn, labelFn, kit.KeybindingHint(w.hub.KeyFor, binding))
 	btn.Children(func() {
 		ui.Box().Style(style.Width(16), style.Height(16), style.NoShrink(true)).Children(func() {
 			theme.GlyphForFunc(btn, func() string { return icon }, 16, func() style.Color {

@@ -14,6 +14,7 @@ import (
 	"github.com/egoist/mygo/ui/richtext"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
@@ -79,6 +80,7 @@ type State struct {
 	SingleLineWidth    float32
 	Input              ui.Element
 	RefocusInput       bool
+	Images             *kit.ImageStore
 }
 
 func NewState() *State {

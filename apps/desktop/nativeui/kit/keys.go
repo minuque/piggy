@@ -46,3 +46,11 @@ func KeybindingText(s string) string {
 	}
 	return s
 }
+
+func KeybindingHint(keyFor func(id string) string, id string) func() string {
+	return func() string { return KeybindingText(keyFor(id)) }
+}
+
+func FixedKeyHint(key string) func() string {
+	return func() string { return KeybindingText(key) }
+}

@@ -18,6 +18,7 @@ type Actions struct {
 	PickFiles         func()
 	SessionDragged    func() bool
 	RenderContextRing func()
+	PreviewImages     func(srcs []ui.ImageSource, names []string, index int)
 }
 
 func (act Actions) sessionDragged() bool {
@@ -76,7 +77,7 @@ func viewSingleLinePill(ts *theme.ThemeState, st *State, hub *session.Hub, act A
 			act.RenderContextRing()
 		}
 		viewModelPicker(ts, st, hub)
-		viewActionButtons(st, hub)
+		viewActionButtons(ts, st, hub)
 	})
 }
 
@@ -143,41 +144,7 @@ func viewMultilineCard(ts *theme.ThemeState, st *State, hub *session.Hub, act Ac
 							})
 						}
 					})
-					ui.Dynamic(func() {
-						atts := st.VisibleAttachments()
-						for i, att := range atts {
-							idx := i
-							a := att
-							ui.Row().Key(fmt.Sprintf("att:%d:%s", idx, a.ID)).Style(
-								s.Padding(3, 8),
-								s.Gap(6),
-								s.Radius(8),
-								s.Background(s.Palette.Surface),
-								s.BorderWidth(1),
-								s.BorderColor(theme.BorderSubtle),
-								s.Align(s.Center),
-							).Children(func() {
-								ui.Text(a.Name).Style(s.FontSize(12), s.MaxLines(1))
-								if a.Size > 0 {
-									ui.Text(FormatAttachmentSize(a.Size)).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted))
-								}
-								ui.Toolbar(func() {
-									theme.SmallCloseButton(locales.ComposerRemoveAttachment()).Key(fmt.Sprintf("att-rm:%d:%s", idx, a.ID)).OnClick(func() {
-										hub.RemoveAttachments(a.ID)
-									})
-								}).Label(locales.ComposerAttachmentActions()).Style(s.Padding(0), s.NoShrink(true))
-							})
-						}
-						if len(atts) > 1 {
-							kit.SecondaryButton(locales.CommonClear()).Key("clear-attachments").Style(s.Padding(1, 6), s.FontSize(11.5)).OnClick(func() {
-								ids := make([]string, len(atts))
-								for i, a := range atts {
-									ids[i] = a.ID
-								}
-								hub.RemoveAttachments(ids...)
-							})
-						}
-					})
+					viewStagedAttachments(st, hub, act)
 				})
 			})
 
@@ -191,7 +158,7 @@ func viewMultilineCard(ts *theme.ThemeState, st *State, hub *session.Hub, act Ac
 				act.RenderContextRing()
 			}
 			viewModelPicker(ts, st, hub)
-			viewActionButtons(st, hub)
+			viewActionButtons(ts, st, hub)
 		})
 	})
 }
@@ -423,22 +390,22 @@ func viewAttachButton(st *State, act Actions) {
 	})
 }
 
-func viewActionButtons(st *State, hub *session.Hub) {
+func viewActionButtons(ts *theme.ThemeState, st *State, hub *session.Hub) {
 	hasPayload := func() bool {
 		return strings.TrimSpace(st.DraftSig.Get()) != "" || len(st.AttachmentsSig.Get()) > 0 || len(st.PastedSig.Get()) > 0
 	}
 
 	ui.Show(func() bool { return st.AnswerSig.Get().Key != "" }, func() {
-		viewSendButton("submit-answer", st.Answers.SubmitLabel, st.Answers.CanSubmit, st.Answers.Submit)
+		viewSendButton(ts, "submit-answer", st.Answers.SubmitLabel, st.Answers.CanSubmit, st.Answers.Submit)
 	}, func() {
-		viewDraftActions(st, hub, hasPayload)
+		viewDraftActions(ts, st, hub, hasPayload)
 	})
 }
 
-func viewDraftActions(st *State, hub *session.Hub, hasPayload func() bool) {
+func viewDraftActions(ts *theme.ThemeState, st *State, hub *session.Hub, hasPayload func() bool) {
 	ui.Show(st.StreamingSig, func() {
 		ui.Show(hasPayload, func() {
-			queue := ui.ButtonBase().Key("send-btn").Label(locales.ComposerQueue()).Tooltip(locales.ComposerQueue()).
+			queue := ui.ButtonBase().Key("send-btn").Label(locales.ComposerQueue()).
 				Style(
 					s.Width(34),
 					s.Height(34),
@@ -448,12 +415,13 @@ func viewDraftActions(st *State, hub *session.Hub, hasPayload func() bool) {
 					s.Align(s.Center),
 					s.NoShrink(true),
 				).Disabled(st.DisabledSig)
+			theme.ShortcutTooltip(ts, queue, locales.ComposerQueue, kit.FixedKeyHint("enter"))
 			queue.Children(func() { theme.GlyphFor(queue, "list-plus", 16, s.Palette.AccentText) })
 			queue.OnClick(func() {
 				hub.SubmitTextWithMode(st.Draft(), false)
 			})
 		})
-		stop := ui.ButtonBase().Key("stop-turn").Label(locales.ComposerStop()).Tooltip(locales.ComposerStopGenerating()).
+		stop := ui.ButtonBase().Key("stop-turn").Label(locales.ComposerStop()).
 			Style(
 				s.Width(34),
 				s.Height(34),
@@ -463,19 +431,20 @@ func viewDraftActions(st *State, hub *session.Hub, hasPayload func() bool) {
 				s.Align(s.Center),
 				s.NoShrink(true),
 			)
+		theme.ShortcutTooltip(ts, stop, locales.ComposerStopGenerating, kit.KeybindingHint(hub.KeyFor, "piggy.interrupt"))
 		stop.Children(func() { theme.StaticIcon("square", 14, s.Palette.AccentText) })
 		stop.OnClick(func() {
 			hub.AbortTurn()
 		})
 	}, func() {
-		viewSendButton("send-btn", locales.ComposerSend, func() bool { return !st.DisabledSig.Get() && hasPayload() }, func() {
+		viewSendButton(ts, "send-btn", locales.ComposerSend, func() bool { return !st.DisabledSig.Get() && hasPayload() }, func() {
 			hub.SubmitTextWithMode(st.Draft(), false)
 		})
 	})
 }
 
-func viewSendButton(key string, label func() string, canSend func() bool, onSend func()) {
-	send := ui.ButtonBase().Key(key).Label(label).Tooltip(label).
+func viewSendButton(ts *theme.ThemeState, key string, label func() string, canSend func() bool, onSend func()) {
+	send := ui.ButtonBase().Key(key).Label(label).
 		Style(
 			s.Width(34),
 			s.Height(34),
@@ -498,5 +467,6 @@ func viewSendButton(key string, label func() string, canSend func() bool, onSend
 			return s.Palette.TextMuted
 		})
 	})
+	theme.ShortcutTooltip(ts, send, label, kit.FixedKeyHint("enter"))
 	send.OnClick(onSend)
 }

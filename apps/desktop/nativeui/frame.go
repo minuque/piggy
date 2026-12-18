@@ -156,17 +156,16 @@ func (w *Workbench) viewFrame() {
 		})
 
 		toggle := ui.Toolbar(func() {
-			theme.IconButtonLabel(
-				"sidebar",
-				func() string {
-					if sb.Open.Get() {
-						return locales.SidebarCollapse()
-					}
-					return locales.SidebarExpand()
-				},
-			).Key("toggle-sidebar").OnClick(func() {
+			label := func() string {
+				if sb.Open.Get() {
+					return locales.SidebarCollapse()
+				}
+				return locales.SidebarExpand()
+			}
+			btn := theme.IconButtonLabel("sidebar", label).Key("toggle-sidebar").OnClick(func() {
 				sb.Open.Set(!sb.Open.Peek())
 			})
+			theme.ShortcutTooltip(w.themeState, btn, label, kit.KeybindingHint(w.hub.KeyFor, "piggy.sidebar.toggle"))
 		}).Key("sidebar-toggle").Label(locales.SidebarLabel()).Style(
 			style.Position(style.Absolute),
 			style.Left(func() style.Length { return style.Px(w.toggleLeft(bar.Get())) }),

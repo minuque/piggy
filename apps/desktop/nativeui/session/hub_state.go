@@ -30,6 +30,11 @@ type DraftState struct {
 	WorkspaceSkills     []gateway.ComposerCommand
 	WorkspacePrompts    []gateway.ComposerCommand
 	WorkspaceExtensions []gateway.ComposerCommand
+	uploads             map[string]*stagedUpload
+	localImages         map[string]localImage
+	localImageOrder     []string
+	localRefs           map[string]string
+	attachmentSeq       int
 }
 
 type ExtensionRuntimeState struct {

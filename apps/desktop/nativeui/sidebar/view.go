@@ -118,10 +118,12 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 				).Key("scope-filter").OnClick(func() {
 					st.ScopeMenuOpen.Set(!st.ScopeMenuOpen.Peek())
 				})
-				theme.IconButton("search", locales.SidebarSearch()).Key("open-search").OnClick(st.OpenSearch)
-				theme.IconButton("square-pen", locales.NewSession()).Key("new-session").OnClick(func() {
+				search := theme.IconButton("search", locales.SidebarSearch()).Key("open-search").OnClick(st.OpenSearch)
+				theme.ShortcutTooltip(ts, search, locales.SidebarSearch, kit.KeybindingHint(hub.KeyFor, "piggy.search"))
+				newSession := theme.IconButton("square-pen", locales.NewSession()).Key("new-session").OnClick(func() {
 					st.OpenProjectPicker(hub)
 				})
+				theme.ShortcutTooltip(ts, newSession, locales.NewSession, kit.KeybindingHint(hub.KeyFor, "piggy.session.new"))
 			}).Label(locales.SidebarSessions()).Style(style.Width(style.Fill))
 		})
 		ui.PopoverBase(filterBtn, st.ScopeMenuOpen, func(panel ui.Element) {
@@ -249,7 +251,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 		})
 
 		viewSessionDeleteConfirm(st, hub, act)
-		viewFooter(st, hub, act)
+		viewFooter(ts, st, hub, act)
 	})
 }
 

@@ -14,6 +14,8 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
+var followGlide = ui.Animation{Spring: ui.SpringOptions{Duration: 240 * time.Millisecond}}
+
 func View(ts *theme.ThemeState, st *State, hub *session.Hub, bottomInset func() float32) {
 	c := ui.Current()
 	ui.Effect(func() {
@@ -83,7 +85,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, bottomInset func() 
 				RowStyle(style.Of(style.Width(style.Fill), ui.Animate(rowEnterTx), style.Enter(style.Opacity(0), style.Y(8)))).
 				Overscan(6).
 				FollowEnd().
-				FollowAnimation(ui.Smooth).
+				FollowAnimation(followGlide).
 				Style(
 					style.Width(style.Fill),
 					style.Height(style.Fill),
@@ -199,7 +201,7 @@ func viewTimelineSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 		viewUserRow(ts, st, hub, slot)
 
 	case "queued":
-		viewQueuedRow(ts, hub, slot)
+		viewQueuedRow(ts, st, hub, slot)
 
 	case "tools":
 		viewToolGroupSlot(ts, st, hub, slot)

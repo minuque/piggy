@@ -54,9 +54,13 @@ func (h *Hub) SubmitAskAnswers(toolCallID, formatted string, structured []gatewa
 		h.SaveActiveToBucket()
 		h.emitStateChanged()
 	}
+	uploads := h.pendingUploads(prevAtts)
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
+		if _, err := awaitUploads(ctx, prevAtts, uploads); err != nil {
+			h.RunUI(func() { h.Notify("error", locales.ErrAttachment(err.Error())) })
+		}
 		_, _ = h.runAttachedSessionCommand(ctx, sessionID, func() (*gateway.SessionSnapshot, error) {
 			return h.Client.RecordAskAnswers(ctx, sessionID, toolCallID, structured)
 		})

@@ -270,18 +270,19 @@ func viewArchivedShelfRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 	})
 }
 
-func viewFooter(st *State, hub *session.Hub, act Actions) {
+func viewFooter(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	ui.Row().Style(
 		style.Padding(6),
 		style.Gap(8),
 		style.Align(style.Center),
 	).Children(func() {
 		ui.Toolbar(func() {
-			theme.IconButton("settings", locales.SettingsTitle()).Key("open-settings").OnClick(func() {
+			settings := theme.IconButton("settings", locales.SettingsTitle()).Key("open-settings").OnClick(func() {
 				if act.OpenSettings != nil {
 					act.OpenSettings()
 				}
 			})
+			theme.ShortcutTooltip(ts, settings, locales.SettingsTitle, kit.KeybindingHint(hub.KeyFor, "piggy.settings.toggle"))
 			if act.HasPickDirectory && act.PickAndCreate != nil {
 				theme.IconButton("folder-plus", locales.SidebarPickFolder()).Key("pick-dir").OnClick(func() {
 					act.PickAndCreate()

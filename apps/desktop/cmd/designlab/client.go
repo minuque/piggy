@@ -47,6 +47,7 @@ type labClient struct {
 	byID     map[string]*labSession
 	handlers []func(gateway.ServerEvent)
 	seq      int
+	staged   map[string][]gateway.QueuedAttachment
 
 	loginProvider string
 	loginKind     string
@@ -345,10 +346,16 @@ func (c *labClient) WorkspaceCommands(context.Context, string, string) (*gateway
 	return &labCommands, nil
 }
 
-func (c *labClient) StageAttachment(_ context.Context, _, name, _ string, _ []byte) (string, error) {
+func (c *labClient) StageAttachment(_ context.Context, batch, name, mimeType string, data []byte) (string, error) {
+	time.Sleep(labStageDelay)
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	return c.nextID("att-" + name), nil
+	id := c.nextID("att-" + name)
+	if c.staged == nil {
+		c.staged = make(map[string][]gateway.QueuedAttachment)
+	}
+	c.staged[batch] = append(c.staged[batch], gateway.QueuedAttachment{ID: id, Name: name, MimeType: mimeType, Size: len(data)})
+	return id, nil
 }
 
 func (c *labClient) DiscardAttachments(context.Context, string, ...string) error { return nil }
@@ -475,8 +482,11 @@ func (c *labClient) AttachSession(_ context.Context, sessionID string, _ bool, _
 
 func (c *labClient) DetachSession(context.Context, string) error { return nil }
 
-func (c *labClient) Prompt(_ context.Context, sessionID, message, _ string) (*gateway.SessionSnapshot, error) {
-	return c.startTurn(sessionID, message)
+func (c *labClient) Prompt(_ context.Context, sessionID, message, batch string) (*gateway.SessionSnapshot, error) {
+	c.mu.Lock()
+	atts := c.takeStagedLocked(batch)
+	c.mu.Unlock()
+	return c.startTurn(sessionID, message, atts)
 }
 
 func (c *labClient) Steer(ctx context.Context, sessionID, message, batch string) (*gateway.SessionSnapshot, error) {
@@ -498,7 +508,7 @@ func (c *labClient) enqueue(ctx context.Context, sessionID, kind, message, batch
 		c.mu.Unlock()
 		return c.Prompt(ctx, sessionID, message, batch)
 	}
-	s.queue = append(s.queue, gateway.QueuedMessage{ID: c.nextID("q"), Kind: kind, Text: message, Attachments: []gateway.QueuedAttachment{}})
+	s.queue = append(s.queue, gateway.QueuedMessage{ID: c.nextID("q"), Kind: kind, Text: message, Attachments: c.takeStagedLocked(batch)})
 	s.queue = orderQueue(s.queue)
 	snap := c.snapshotLocked(s)
 	c.mu.Unlock()

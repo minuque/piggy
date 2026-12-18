@@ -43,7 +43,7 @@ func TestRemoveAttachmentsDiscardsOnGateway(t *testing.T) {
 	client := &stubDiscardClient{calls: make(chan discardCall, 4)}
 	hub := NewHub(client, "", HubHooks{RunUI: func(fn func()) { fn() }})
 	hub.AttachmentBatch = "b1"
-	hub.Attachments = []StagedAttachment{{ID: "a"}, {ID: "b"}, {ID: "c"}}
+	hub.Attachments = []StagedAttachment{{Key: "a", ID: "a"}, {Key: "b", ID: "b"}, {Key: "c", ID: "c"}}
 
 	hub.RemoveAttachments("b")
 	if call := nextDiscard(t, client); call.batch != "b1" || !slices.Equal(call.ids, []string{"b"}) {

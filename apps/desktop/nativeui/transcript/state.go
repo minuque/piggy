@@ -14,6 +14,7 @@ import (
 	"github.com/egoist/mygo/ui/markdown"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
@@ -72,6 +73,7 @@ type State struct {
 	LightboxIndex    *ui.Signal[int]
 	ImageRev         *ui.Signal[uint64]
 	hub              *session.Hub
+	Images           *kit.ImageStore
 	openExternal     func(string)
 	listEl           *ui.ListElement[*RowSlot, string]
 	atEnd            *ui.Signal[bool]
@@ -102,6 +104,13 @@ type State struct {
 }
 
 func NewState(hub *session.Hub, openExternal func(string)) *State {
+	images := kit.NewImageStore(func(fn func()) {
+		if hub == nil {
+			fn()
+			return
+		}
+		hub.RunUI(fn)
+	})
 	st := &State{
 		SessionEpoch:     ui.NewSignal(uint64(0)),
 		RowsSig:          ui.NewSignalFunc([]*RowSlot(nil), nil),
@@ -119,8 +128,9 @@ func NewState(hub *session.Hub, openExternal func(string)) *State {
 		LightboxOpen:     ui.NewSignal(false),
 		LightboxImages:   ui.NewSignalFunc([]LightboxImage(nil), nil),
 		LightboxIndex:    ui.NewSignal(0),
-		ImageRev:         ui.NewSignal(uint64(0)),
+		ImageRev:         images.Rev,
 		hub:              hub,
+		Images:           images,
 		openExternal:     openExternal,
 		slotsByID:        make(map[string]*RowSlot),
 		ImageCache:       make(map[string]ui.ImageSource),
@@ -423,11 +433,11 @@ func (s *State) SyncRows(hub *session.Hub) {
 }
 
 func (s *State) adoptReplacedSlot(hub *session.Hub, r session.TimelineRow) {
-	if hub.Transcript == nil || s.slotsByID[r.ID] != nil {
+	if s.slotsByID[r.ID] != nil {
 		return
 	}
 	base, suffix, _ := strings.Cut(r.ID, ":")
-	old := hub.Transcript.ReplacedFrom(base)
+	old := hub.ReplacedFrom(base)
 	if old == "" {
 		return
 	}

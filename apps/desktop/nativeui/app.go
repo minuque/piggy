@@ -169,6 +169,7 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 	w.settings = settings.NewState(session.DefaultPreferences())
 	w.hub = session.NewHub(opts.Client, opts.DefaultCwd, w.buildHubHooks(opts))
 	w.transcript = transcript.NewState(w.hub, opts.OpenExternal)
+	w.composer.Images = w.transcript.Images
 	w.transcript.OnOpenFile = func(p string, line int) { w.workspace.OpenFile(w.hub, p, line) }
 	w.composer.Answers = w.boardAnswers()
 	w.initHostPanels()

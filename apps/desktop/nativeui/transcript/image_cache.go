@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 )
 
 type LightboxImage struct {
@@ -22,14 +23,12 @@ func imageCacheKey(key, raw string) string {
 	return key
 }
 
-func decodeImageBytes(data []byte, mimeType string) (ui.ImageSource, error) {
-	if strings.Contains(strings.ToLower(mimeType), "svg") {
-		return ui.ParseSVG(data)
-	}
-	return ui.DecodeBitmap(data)
-}
-
 func (s *State) IsImageLoading(key, raw string) bool {
+	if s.hub != nil {
+		if local, _, _, ok := s.hub.LocalImage(strings.TrimSpace(raw)); ok && s.Images.Loading(local) {
+			return true
+		}
+	}
 	return s.imageLoading[imageCacheKey(key, raw)]
 }
 
@@ -37,6 +36,15 @@ func (s *State) DecodeInlineImage(key, raw, mimeType string) ui.ImageSource {
 	trimmed := strings.TrimSpace(raw)
 	if trimmed == "" {
 		return nil
+	}
+	if s.hub != nil {
+		local, data, mt, ok := s.hub.LocalImage(trimmed)
+		if src := s.Images.Get(local); src != nil {
+			return src
+		}
+		if ok {
+			return s.Images.Load(local, data, mt)
+		}
 	}
 	cacheKey := imageCacheKey(key, trimmed)
 	if src, ok := s.ImageCache[cacheKey]; ok {
@@ -58,7 +66,7 @@ func (s *State) DecodeInlineImage(key, raw, mimeType string) ui.ImageSource {
 				if contentType != "" {
 					mt = contentType
 				}
-				src, err = decodeImageBytes(data, mt)
+				src, err = kit.DecodeImage(data, mt)
 			}
 			s.hub.RunUI(func() {
 				delete(s.imageLoading, cacheKey)
@@ -107,7 +115,7 @@ func (s *State) DecodeInlineImage(key, raw, mimeType string) ui.ImageSource {
 	if err != nil || len(data) == 0 {
 		return nil
 	}
-	src, err := decodeImageBytes(data, mt)
+	src, err := kit.DecodeImage(data, mt)
 	if err != nil || src == nil {
 		return nil
 	}

@@ -188,7 +188,8 @@ func (h *Hub) ApplySessionSnapshot(snap gateway.SessionSnapshot) {
 	}
 	b.RecordToolStarts(snap.Transcript)
 	b.LiveRunning = SnapshotIsRunning(snap)
-	b.dropEchoesInQueue(snap.Queue)
+	b.dropEchoesInQueue(snap.Queue, h.AttachmentKey)
+	h.claimSentImages(b, snap.Transcript)
 	if !wasRunning && b.LiveRunning {
 		b.RunningStartedAt = time.Now().UnixMilli()
 		h.ClearFinished(snap.ID)
@@ -274,8 +275,13 @@ func (h *Hub) ApplySessionProgress(sessionID string, progress gateway.Transcript
 		return
 	}
 	b.Transcript.ApplyProgress(progress)
-	if progress.Type == "item_started" && progress.Item != nil && progress.Item.Role == "user" {
-		b.dropOldestEcho()
+	if progress.Item != nil && progress.Item.Role == "user" {
+		if progress.Type == "item_started" {
+			if e, ok := b.dropOldestEcho(); ok {
+				b.noteEchoReplaced(progress.Item.ID, e.item.ID)
+			}
+		}
+		h.claimSentImages(b, []gateway.TranscriptItem{*progress.Item})
 	}
 	b.RecordToolStartFromProgress(progress)
 	if sessionID == h.ActiveSessionID {
@@ -457,6 +463,7 @@ func (h *Hub) applyHistoryPage(cur *Bucket, sessionID string, page gateway.Trans
 		}
 		cur.DiskItems = merged
 		cur.History = merged
+		h.claimSentImages(cur, merged)
 		var newestUser int64
 		for _, it := range merged {
 			if it.Role == "user" && it.Timestamp > newestUser {
