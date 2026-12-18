@@ -51,18 +51,12 @@ export const COPY: Record<Locale, Copy> = {
     slogan: ["There are many agent harnesses,", "but this one is ", "yours"],
     faqTitle: "常见问题",
     faq: [
-      {
-        q: "piggy 和 Pi CLI 是什么关系？",
-        a: "piggy 是 Pi coding agent 的桌面 GUI。它调用你本机安装的 Pi，会话与终端里的 Pi 互通。",
-      },
-      { q: "需要另外购买 API 吗？", a: "不需要。piggy 使用你在 Pi 里已配置的模型与订阅。" },
-      { q: "数据存在哪里？", a: "全部在本机。piggy 没有服务端，也不收集使用数据。" },
-      {
-        q: "我现有的 Pi 扩展能用吗？",
-        a: "能。Pi 扩展在 piggy 里单独分组，启停与 Pi TUI 互不影响。",
-      },
-      { q: "支持 macOS 或 Linux 吗？", a: "目前只发布 Windows x64 版本。" },
-      { q: "怎么更新？", a: "应用内检测到新版时在关于页提示，一键更新。" },
+      { q: "和 Pi CLI 什么关系？", a: "调用本机安装的 Pi，会话与终端里的 Pi 互通。" },
+      { q: "要另买 API 吗？", a: "不用，沿用 Pi 里已配置的模型与订阅。" },
+      { q: "数据存在哪？", a: "全在本机。没有服务端，不收集使用数据。" },
+      { q: "Pi 扩展能用吗？", a: "能。单独分组启停，不影响 Pi TUI。" },
+      { q: "支持 macOS / Linux 吗？", a: "目前只发布 Windows x64 版本。" },
+      { q: "怎么更新？", a: "关于页提示新版，一键更新。" },
     ],
     footProject: "项目",
     footLanguage: "语言",
@@ -93,26 +87,14 @@ export const COPY: Record<Locale, Copy> = {
     faqTitle: "FAQ",
     faq: [
       {
-        q: "How does piggy relate to the Pi CLI?",
-        a: "piggy is a desktop GUI for the Pi coding agent. It runs the Pi installed on your machine, and sessions are shared with Pi in the terminal.",
+        q: "Relation to the Pi CLI?",
+        a: "Runs your local Pi. Sessions are shared with the terminal.",
       },
-      {
-        q: "Do I need another API plan?",
-        a: "No. piggy uses the models and subscriptions you configured in Pi.",
-      },
-      {
-        q: "Where is my data?",
-        a: "On your machine. piggy has no server and collects no usage data.",
-      },
-      {
-        q: "Do my Pi extensions work?",
-        a: "Yes. Pi extensions get their own group, enabled independently of the Pi TUI.",
-      },
-      { q: "macOS or Linux?", a: "Only Windows x64 builds are published for now." },
-      {
-        q: "How do updates work?",
-        a: "When a new version is out, the About page offers a one-click update.",
-      },
+      { q: "Another API plan?", a: "No. It uses the models and subscriptions set up in Pi." },
+      { q: "Where is my data?", a: "On your machine. No server, no usage tracking." },
+      { q: "Pi extensions?", a: "Supported, in their own group, independent of the Pi TUI." },
+      { q: "macOS / Linux?", a: "Only Windows x64 builds for now." },
+      { q: "Updates?", a: "The About page offers a one-click update." },
     ],
     footProject: "Project",
     footLanguage: "Language",

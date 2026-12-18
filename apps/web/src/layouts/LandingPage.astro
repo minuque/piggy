@@ -61,28 +61,38 @@ const ogImage = new URL(`${baseUrl}img/og.jpg`, Astro.site).href
       <Showcase locale={locale} baseUrl={baseUrl} />
       <Closing locale={locale} />
     </main>
-    <footer>
-      <div class="shell foot-grid">
+    <footer class="shell foot">
+      <section class="foot-faq" aria-labelledby="faq-title">
+        <h2 class="foot-label" id="faq-title">{t.faqTitle}</h2>
+        <dl class="faq-grid">
+          {
+            t.faq.map((item) => (
+              <div class="faq-item">
+                <dt>{item.q}</dt>
+                <dd>{item.a}</dd>
+              </div>
+            ))
+          }
+        </dl>
+      </section>
+      <div class="foot-bar">
         <div class="foot-brand">
-          <PiggyMark id="foot-mark" size={28} />
-          <span>piggy</span>
+          <PiggyMark id="foot-mark" size={20} />
+          <span class="mono">piggy · v{VERSION} · MIT</span>
         </div>
-        <nav class="foot-col" aria-label={t.footProject}>
-          <h2>{t.footProject}</h2>
-          <a href={REPO_URL} target="_blank" rel="noreferrer">{t.footLinks.source}</a>
-          <a href={t.changelogUrl} target="_blank" rel="noreferrer">{t.footLinks.changelog}</a>
-          <a href={ISSUES_URL} target="_blank" rel="noreferrer">{t.footLinks.issues}</a>
-          <a href={LICENSE_URL} target="_blank" rel="noreferrer">{t.footLinks.license}</a>
-          <a href={PI_URL} target="_blank" rel="noreferrer">{t.footLinks.pi}</a>
-        </nav>
-        <nav class="foot-col" aria-label={t.footLanguage}>
-          <h2>{t.footLanguage}</h2>
-          <a href={baseUrl} hreflang="zh-CN" lang="zh-CN" aria-current={locale === "zh" ? "page" : undefined}>简体中文</a>
-          <a href={`${baseUrl}en/`} hreflang="en" lang="en" aria-current={locale === "en" ? "page" : undefined}>English</a>
-        </nav>
-      </div>
-      <div class="shell foot-bar mono">
-        <span>piggy · v{VERSION} · MIT</span>
+        <div class="foot-nav">
+          <nav class="foot-links" aria-label={t.footProject}>
+            <a href={REPO_URL} target="_blank" rel="noreferrer">{t.footLinks.source}</a>
+            <a href={t.changelogUrl} target="_blank" rel="noreferrer">{t.footLinks.changelog}</a>
+            <a href={ISSUES_URL} target="_blank" rel="noreferrer">{t.footLinks.issues}</a>
+            <a href={LICENSE_URL} target="_blank" rel="noreferrer">{t.footLinks.license}</a>
+            <a href={PI_URL} target="_blank" rel="noreferrer">{t.footLinks.pi}</a>
+          </nav>
+          <nav class="foot-links" aria-label={t.footLanguage}>
+            <a href={baseUrl} hreflang="zh-CN" lang="zh-CN" aria-current={locale === "zh" ? "page" : undefined}>简体中文</a>
+            <a href={`${baseUrl}en/`} hreflang="en" lang="en" aria-current={locale === "en" ? "page" : undefined}>English</a>
+          </nav>
+        </div>
       </div>
     </footer>
     <script>

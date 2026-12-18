@@ -17,16 +17,3 @@ const [first, second, accent] = t.slogan
   </p>
 </section>
 
-<section class="faq shell" aria-labelledby="faq-title" data-reveal>
-  <h2 class="faq-title" id="faq-title">{t.faqTitle}</h2>
-  <div class="faq-list">
-    {
-      t.faq.map((item) => (
-        <details>
-          <summary>{item.q}</summary>
-          <p>{item.a}</p>
-        </details>
-      ))
-    }
-  </div>
-</section>
