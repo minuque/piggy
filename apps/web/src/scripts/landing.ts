@@ -18,46 +18,71 @@ function initTheme() {
   })
 }
 
-function initShots() {
-  const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-shot]"))
-  const panels = Array.from(document.querySelectorAll<HTMLElement>("[data-shot-panel]"))
-
-  function select(index: number, focus: boolean) {
-    const target = tabs[index]?.dataset.shot
-    if (!target) return
-    tabs.forEach((tab, i) => {
-      const active = i === index
-      tab.classList.toggle("active", active)
-      tab.setAttribute("aria-selected", String(active))
-      tab.tabIndex = active ? 0 : -1
-    })
-    panels.forEach((panel) => panel.classList.toggle("active", panel.dataset.shotPanel === target))
-    if (focus) tabs[index].focus()
+function nextTabIndex(key: string, index: number, last: number) {
+  switch (key) {
+    case "ArrowRight":
+    case "ArrowDown":
+      return index === last ? 0 : index + 1
+    case "ArrowLeft":
+    case "ArrowUp":
+      return index === 0 ? last : index - 1
+    case "Home":
+      return 0
+    case "End":
+      return last
+    default:
+      return -1
   }
+}
 
-  tabs.forEach((tab, index) => {
-    tab.addEventListener("click", () => select(index, false))
-    tab.addEventListener("keydown", (event) => {
-      const last = tabs.length - 1
-      const next =
-        event.key === "ArrowRight" || event.key === "ArrowDown"
-          ? index === last
-            ? 0
-            : index + 1
-          : event.key === "ArrowLeft" || event.key === "ArrowUp"
-            ? index === 0
-              ? last
-              : index - 1
-            : event.key === "Home"
-              ? 0
-              : event.key === "End"
-                ? last
-                : -1
-      if (next < 0) return
-      event.preventDefault()
-      select(next, true)
+function initTabs() {
+  document.querySelectorAll<HTMLElement>("[data-tabs]").forEach((root) => {
+    const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>("[role=tab]"))
+
+    function select(index: number, focus: boolean) {
+      tabs.forEach((tab, i) => {
+        const active = i === index
+        tab.setAttribute("aria-selected", String(active))
+        tab.tabIndex = active ? 0 : -1
+        const panel = document.getElementById(tab.getAttribute("aria-controls") ?? "")
+        if (panel) panel.hidden = !active
+      })
+      if (focus) tabs[index].focus()
+    }
+
+    tabs.forEach((tab, index) => {
+      tab.addEventListener("click", () => select(index, false))
+      tab.addEventListener("keydown", (event) => {
+        const next = nextTabIndex(event.key, index, tabs.length - 1)
+        if (next < 0) return
+        event.preventDefault()
+        select(next, true)
+      })
     })
   })
+}
+
+function initStory() {
+  const sections = Array.from(document.querySelectorAll<HTMLElement>("[data-story]"))
+  const shots = Array.from(document.querySelectorAll<HTMLElement>("[data-stage-shot]"))
+  const title = document.querySelector<HTMLElement>("[data-stage-title]")
+  if (sections.length === 0) return
+
+  function activate(section: HTMLElement) {
+    const id = section.dataset.story
+    sections.forEach((s) => s.classList.toggle("active", s === section))
+    shots.forEach((shot) => shot.classList.toggle("active", shot.dataset.stageShot === id))
+    if (title) title.textContent = section.dataset.storyTitle ?? ""
+  }
+
+  const observer = new IntersectionObserver(
+    (entries) => {
+      const hit = entries.find((entry) => entry.isIntersecting)
+      if (hit) activate(hit.target as HTMLElement)
+    },
+    { rootMargin: "-45% 0px -45% 0px" },
+  )
+  sections.forEach((section) => observer.observe(section))
 }
 
 function initCopy() {
@@ -81,6 +106,7 @@ function initCopy() {
 
 export function initLanding() {
   initTheme()
-  initShots()
+  initTabs()
+  initStory()
   initCopy()
 }

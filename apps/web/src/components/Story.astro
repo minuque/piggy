@@ -1,0 +1,57 @@
+---
+import { COPY, SHOT_IDS, type Locale, type ShotId } from "../data/content"
+
+interface Props {
+  locale: Locale
+  baseUrl: string
+}
+
+const { locale, baseUrl } = Astro.props
+const t = COPY[locale]
+const total = String(SHOT_IDS.length).padStart(2, "0")
+const label = (idx: number) => `${String(idx + 1).padStart(2, "0")} / ${total}`
+const shot = (id: ShotId, theme: "light" | "dark") => `${baseUrl}shots/${id}-${theme}.png`
+---
+
+<section class="story">
+  <div class="rail story-grid">
+    <div class="story-stage" aria-hidden="true">
+      <figure class="frame">
+        <span class="frame-corner frame-corner--tl"></span>
+        <span class="frame-corner frame-corner--tr"></span>
+        <span class="frame-corner frame-corner--bl"></span>
+        <span class="frame-corner frame-corner--br"></span>
+        <div class="frame-shots">
+          {
+            SHOT_IDS.map((id, idx) => (
+              <div class={idx === 0 ? "frame-shot active" : "frame-shot"} data-stage-shot={id}>
+                <img class="shot-img shot-img-light" src={shot(id, "light")} alt="" width="2510" height="1641" loading={idx === 0 ? "eager" : "lazy"} decoding="async" />
+                <img class="shot-img shot-img-dark" src={shot(id, "dark")} alt="" width="2510" height="1641" loading={idx === 0 ? "eager" : "lazy"} decoding="async" />
+              </div>
+            ))
+          }
+        </div>
+        <figcaption class="frame-caption">
+          <span class="frame-title" data-stage-title>piggy — {t.stories[SHOT_IDS[0]].title}</span>
+          <span class="frame-dot"></span>
+        </figcaption>
+      </figure>
+    </div>
+
+    <div class="story-copy">
+      {
+        SHOT_IDS.map((id, idx) => (
+          <article class={idx === 0 ? "story-section active" : "story-section"} data-story={id} data-story-title={`piggy — ${t.stories[id].title}`}>
+            <span class="story-label mono">{label(idx)}</span>
+            <h2 class="story-title">{t.stories[id].title}</h2>
+            <figure class="frame story-inline">
+              <img class="shot-img shot-img-light" src={shot(id, "light")} alt={t.stories[id].title} width="2510" height="1641" loading="lazy" decoding="async" />
+              <img class="shot-img shot-img-dark" src={shot(id, "dark")} alt={t.stories[id].title} width="2510" height="1641" loading="lazy" decoding="async" />
+            </figure>
+            <p>{t.stories[id].body}</p>
+          </article>
+        ))
+      }
+    </div>
+  </div>
+</section>

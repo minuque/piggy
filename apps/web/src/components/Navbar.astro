@@ -1,5 +1,5 @@
 ---
-import { COPY, RELEASES_URL, REPO_URL, VERSION, type Locale } from "../data/content"
+import { COPY, REPO_URL, VERSION, type Locale } from "../data/content"
 import KubaiIcon from "./KubaiIcon.astro"
 import PiggyMark from "./PiggyMark.astro"
 
@@ -31,9 +31,6 @@ const otherLang = locale === "zh" ? "en" : "zh-CN"
       </a>
       <a class="nav-cell nav-icon-cell kubai-trigger" href={REPO_URL} target="_blank" rel="noreferrer" aria-label="GitHub" title="GitHub">
         <KubaiIcon name="github" size={16} />
-      </a>
-      <a class="nav-cell nav-icon-cell nav-cell-primary kubai-trigger" href={RELEASES_URL} target="_blank" rel="noreferrer" aria-label={t.navDownload} title={t.navDownload}>
-        <KubaiIcon name="download" size={16} />
       </a>
     </div>
   </nav>

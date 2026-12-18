@@ -4,17 +4,8 @@ import "../styles/global.css"
 import HeroWorkbench from "../components/HeroWorkbench.astro"
 import Navbar from "../components/Navbar.astro"
 import PiggyMark from "../components/PiggyMark.astro"
-import Sections from "../components/Sections.astro"
-import {
-  COPY,
-  ISSUES_URL,
-  LICENSE_URL,
-  PI_URL,
-  RELEASES_URL,
-  REPO_URL,
-  VERSION,
-  type Locale,
-} from "../data/content"
+import Story from "../components/Story.astro"
+import { COPY, ISSUES_URL, LICENSE_URL, PI_URL, REPO_URL, VERSION, type Locale } from "../data/content"
 
 interface Props {
   locale: Locale
@@ -64,8 +55,8 @@ const ogImage = new URL(`${baseUrl}shots/rich-dark.png`, Astro.site).href
   <body>
     <Navbar locale={locale} baseUrl={baseUrl} />
     <main>
-      <HeroWorkbench locale={locale} baseUrl={baseUrl} />
-      <Sections locale={locale} />
+      <HeroWorkbench locale={locale} />
+      <Story locale={locale} baseUrl={baseUrl} />
     </main>
     <footer>
       <div class="rail foot-grid">
@@ -73,17 +64,13 @@ const ogImage = new URL(`${baseUrl}shots/rich-dark.png`, Astro.site).href
           <PiggyMark id="foot-mark" size={28} />
           <span>piggy</span>
         </div>
-        <nav class="foot-col" aria-label={t.footProduct}>
-          <h2>{t.footProduct}</h2>
-          <a href={RELEASES_URL} target="_blank" rel="noreferrer">{t.footLinks.download}</a>
-          <a href={t.changelogUrl} target="_blank" rel="noreferrer">{t.footLinks.changelog}</a>
-          <a href={PI_URL} target="_blank" rel="noreferrer">{t.footLinks.pi}</a>
-        </nav>
         <nav class="foot-col" aria-label={t.footProject}>
           <h2>{t.footProject}</h2>
           <a href={REPO_URL} target="_blank" rel="noreferrer">{t.footLinks.source}</a>
+          <a href={t.changelogUrl} target="_blank" rel="noreferrer">{t.footLinks.changelog}</a>
           <a href={ISSUES_URL} target="_blank" rel="noreferrer">{t.footLinks.issues}</a>
           <a href={LICENSE_URL} target="_blank" rel="noreferrer">{t.footLinks.license}</a>
+          <a href={PI_URL} target="_blank" rel="noreferrer">{t.footLinks.pi}</a>
         </nav>
         <nav class="foot-col" aria-label={t.footLanguage}>
           <h2>{t.footLanguage}</h2>

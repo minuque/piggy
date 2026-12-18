@@ -134,4 +134,8 @@ try {
   await rm(dir, { recursive: true, force: true })
 }
 
+run("gh", ["workflow", "run", "pages.yml", "--repo", "minuque/piggy", "--ref", "main"], {
+  cwd: root,
+})
+
 console.info(`${tag} 已发布：https://github.com/minuque/piggy/releases/tag/${tag}`)
