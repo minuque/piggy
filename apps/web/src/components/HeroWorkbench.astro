@@ -12,21 +12,26 @@ const t = COPY[locale]
 const lines = t.heroTitle.split("\n")
 ---
 
-<section class="hero" id="top">
-  <PiggyMark id="hero-mark" size={104} class="hero-mark" />
-  <h1 class="hero-title">
-    {lines.map((line) => <span class="hero-title-line">{line}</span>)}
-  </h1>
-  <p class="hero-lede reveal">{t.heroLede}</p>
-  <div class="hero-cta reveal">
-    <a class="btn btn-primary kubai-trigger" href={SETUP_URL}>
-      <KubaiIcon name="download" size={15} />
-      <span>{t.download}</span>
-    </a>
-    <a class="btn btn-secondary kubai-trigger" href={REPO_URL} target="_blank" rel="noreferrer">
-      <KubaiIcon name="github" size={15} />
-      <span>{t.source}</span>
-    </a>
+<section class="hero shell" id="top">
+  <div class="hero-col">
+    <div class="hero-brand">
+      <PiggyMark id="hero-mark" size={44} class="hero-mark" />
+      <span class="hero-eyebrow reveal">{t.eyebrow}</span>
+    </div>
+    <h1 class="hero-title">
+      {lines.map((line) => <span class="hero-title-line">{line}</span>)}
+    </h1>
+    <p class="hero-lede reveal">{t.heroLede}</p>
+    <div class="hero-cta reveal">
+      <a class="btn btn-primary kubai-trigger" href={SETUP_URL}>
+        <KubaiIcon name="download" size={15} />
+        <span>{t.download}</span>
+      </a>
+      <a class="btn btn-secondary kubai-trigger" href={REPO_URL} target="_blank" rel="noreferrer">
+        <KubaiIcon name="github" size={15} />
+        <span>{t.source}</span>
+      </a>
+    </div>
+    <p class="hero-req reveal">{t.requirements}</p>
   </div>
-  <p class="hero-req reveal">{t.requirements}</p>
 </section>

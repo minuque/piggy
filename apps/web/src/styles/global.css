@@ -337,24 +337,39 @@ h3 {
 }
 
 .hero {
-  padding: 96px 24px 72px;
+  max-width: 1200px;
+  padding-top: 112px;
+  padding-bottom: 72px;
+}
+
+.hero-col,
+.text-col {
+  max-width: 880px;
+  margin: 0 auto;
+}
+
+.hero-brand {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  text-align: center;
+  gap: 14px;
+  margin-bottom: 28px;
 }
 
 .hero-mark {
-  margin-bottom: 28px;
-  filter: drop-shadow(0 14px 28px rgba(30, 42, 94, 0.22));
+  filter: drop-shadow(0 8px 18px rgba(30, 42, 94, 0.2));
   animation: rise-fade 770ms var(--ease-hero) both;
+}
+
+.hero-eyebrow {
+  font-size: 15px;
+  color: var(--text-subtle);
 }
 
 .hero-title {
   font-family: var(--font-display);
   font-weight: 500;
-  font-size: clamp(36px, 5.8vw, 64px);
-  line-height: 1.1;
+  font-size: clamp(36px, 5.2vw, 64px);
+  line-height: 1.12;
   letter-spacing: -0.025em;
 }
 
@@ -368,8 +383,8 @@ h3 {
 }
 
 .hero-lede {
-  margin-top: 18px;
-  max-width: 560px;
+  margin-top: 20px;
+  max-width: 620px;
   font-size: 17px;
   color: var(--text-muted);
 }
@@ -378,9 +393,14 @@ h3 {
   margin-top: 32px;
   display: flex;
   align-items: center;
-  justify-content: center;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 12px;
+}
+
+.hero-cta .btn {
+  height: 42px;
+  padding: 0 18px;
+  font-size: 14.5px;
 }
 
 .hero-req {
@@ -448,12 +468,32 @@ h3 {
 }
 
 .showcase {
-  padding-bottom: 24px;
+  position: relative;
+  padding-bottom: 40px;
+}
+
+.pixel-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 160px;
+  width: 100%;
+  height: 560px;
+  color: var(--accent);
+  pointer-events: none;
+}
+
+.pixel-band rect {
+  fill: currentColor;
+}
+
+.showcase .shell {
+  position: relative;
+  max-width: 1264px;
 }
 
 .showcase-frame {
-  margin: 0 auto;
-  max-width: 1280px;
+  margin: 0;
   border-radius: 14px;
   overflow: hidden;
   box-shadow:
@@ -468,16 +508,16 @@ h3 {
 }
 
 .slogan {
+  max-width: 1200px;
   padding-top: 140px;
-  padding-bottom: 120px;
-  text-align: center;
+  padding-bottom: 140px;
 }
 
 .slogan-text {
   font-family: var(--font-display);
   font-weight: 500;
-  font-size: clamp(30px, 4.8vw, 56px);
-  line-height: 1.15;
+  font-size: clamp(30px, 4.4vw, 54px);
+  line-height: 1.16;
   letter-spacing: -0.025em;
 }
 
@@ -491,37 +531,45 @@ h3 {
 }
 
 .foot {
-  max-width: 1344px;
+  max-width: 1200px;
 }
 
 .foot-faq {
-  padding: 40px 0 36px;
-  border-top: 1px solid var(--border);
+  padding-bottom: 56px;
 }
 
 .foot-label {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
   color: var(--text-subtle);
-  margin-bottom: 20px;
+  margin-bottom: 16px;
 }
 
 .faq-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 22px 40px;
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.faq-item {
+  background: var(--surface);
+  padding: 24px 24px 28px;
 }
 
 .faq-item dt {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 500;
-  margin-bottom: 4px;
+  margin-bottom: 8px;
 }
 
 .faq-item dd {
-  font-size: 13.5px;
-  line-height: 1.6;
+  font-size: 14px;
+  line-height: 1.65;
   color: var(--text-muted);
 }
 
@@ -574,7 +622,12 @@ h3 {
     padding-right: 18px;
   }
   .hero {
-    padding: 56px 18px 40px;
+    padding-top: 56px;
+    padding-bottom: 40px;
+  }
+  .pixel-band {
+    top: 48px;
+    height: 260px;
   }
   .slogan {
     padding-top: 88px;
