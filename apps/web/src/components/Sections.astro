@@ -1,0 +1,109 @@
+---
+import { COPY, INSTALL_CMD, RELEASES_URL, REPO_URL, type Locale } from "../data/content"
+import KubaiIcon from "./KubaiIcon.astro"
+
+interface Props {
+  locale: Locale
+}
+
+const { locale } = Astro.props
+const t = COPY[locale]
+const [closingTop, closingBottom] = t.closingTitle.split("\n")
+---
+
+<section class="band" aria-labelledby="why-title">
+  <div class="rail band-inner">
+    <h2 class="band-title" id="why-title">{t.whyTitle}</h2>
+    <div class="why-grid">
+      {
+        t.why.map((item) => (
+          <div class="why-item">
+            <h3>{item.title}</h3>
+            <p>{item.body}</p>
+          </div>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<section class="band" id="install" aria-labelledby="install-title">
+  <div class="rail band-inner install-grid">
+    <div class="install-main">
+      <h2 class="band-title" id="install-title">{t.installTitle}</h2>
+      <p class="band-lede">{t.installLede}</p>
+      <a class="btn btn-primary kubai-trigger" href={RELEASES_URL} target="_blank" rel="noreferrer">
+        <KubaiIcon name="download" size={15} />
+        <span>{t.ctaDownload}</span>
+      </a>
+      <div class="cmd">
+        <div class="cmd-head">
+          <span>{t.installCmdLabel}</span>
+          <button class="cmd-copy" type="button" data-copy={INSTALL_CMD} data-copied-label={t.copied}>{t.copy}</button>
+        </div>
+        <pre><code>{INSTALL_CMD}</code></pre>
+      </div>
+    </div>
+    <dl class="facts">
+      {
+        t.requirements.map((row) => (
+          <div class="fact">
+            <dt>{row.term}</dt>
+            <dd>{row.value}</dd>
+          </div>
+        ))
+      }
+    </dl>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="open-title">
+  <div class="rail band-inner">
+    <h2 class="band-title" id="open-title">{t.openTitle}</h2>
+    <p class="band-lede">{t.openLede}</p>
+    <ul class="open-grid">
+      {
+        t.openFacts.map((fact) => (
+          <li>
+            <a class="open-cell" href={fact.href} target="_blank" rel="noreferrer">
+              <span class="open-term">{fact.term}</span>
+              <span class="open-value mono">{fact.value}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="faq-title">
+  <div class="rail band-inner">
+    <h2 class="band-title" id="faq-title">{t.faqTitle}</h2>
+    <div class="faq">
+      {
+        t.faq.map((item) => (
+          <details>
+            <summary>{item.q}</summary>
+            <p>{item.a}</p>
+          </details>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<section class="band closing" aria-labelledby="closing-title">
+  <div class="rail band-inner closing-inner">
+    <h2 class="closing-title" id="closing-title">{closingTop}<br />{closingBottom}</h2>
+    <div class="hero-cta">
+      <a class="btn btn-primary kubai-trigger" href={RELEASES_URL} target="_blank" rel="noreferrer">
+        <KubaiIcon name="download" size={15} />
+        <span>{t.ctaDownload}</span>
+      </a>
+      <a class="btn btn-secondary kubai-trigger" href={REPO_URL} target="_blank" rel="noreferrer">
+        <KubaiIcon name="github" size={15} />
+        <span>{t.ctaSource}</span>
+      </a>
+    </div>
+  </div>
+</section>

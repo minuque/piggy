@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@callmebill/lxgw-wenkai-web": "1.530.0",
     "astro": "6.4.8"
   }
 }

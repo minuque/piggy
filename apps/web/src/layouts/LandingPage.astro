@@ -1,58 +1,103 @@
 ---
+import "@callmebill/lxgw-wenkai-web/lxgwwenkai-medium/result.css"
 import "../styles/global.css"
 import HeroWorkbench from "../components/HeroWorkbench.astro"
 import Navbar from "../components/Navbar.astro"
-import { LICENSE_URL, RELEASES_URL, REPO_URL, TEXT, type Locale } from "../data/content"
+import PiggyMark from "../components/PiggyMark.astro"
+import Sections from "../components/Sections.astro"
+import {
+  COPY,
+  ISSUES_URL,
+  LICENSE_URL,
+  PI_URL,
+  RELEASES_URL,
+  REPO_URL,
+  VERSION,
+  type Locale,
+} from "../data/content"
 
 interface Props {
   locale: Locale
 }
 
 const { locale } = Astro.props
-const t = TEXT[locale]
+const t = COPY[locale]
 const baseUrl = import.meta.env.BASE_URL.endsWith("/")
   ? import.meta.env.BASE_URL
   : `${import.meta.env.BASE_URL}/`
+const zhUrl = new URL(baseUrl, Astro.site).href
+const enUrl = new URL(`${baseUrl}en/`, Astro.site).href
+const canonical = locale === "zh" ? zhUrl : enUrl
+const ogImage = new URL(`${baseUrl}shots/rich-dark.png`, Astro.site).href
 ---
 
 <!doctype html>
-<html lang={locale === "zh" ? "zh-CN" : "en"} data-theme="light" data-locale={locale}>
+<html lang={t.htmlLang} data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>{t.page_title}</title>
-    <meta name="description" content="pi agent gui — there are many agent harnesses, but this one is yours." />
+    <meta name="color-scheme" content="light dark" />
+    <title>{t.pageTitle}</title>
+    <meta name="description" content={t.description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="alternate" hreflang="zh-CN" href={zhUrl} />
+    <link rel="alternate" hreflang="en" href={enUrl} />
+    <link rel="alternate" hreflang="x-default" href={zhUrl} />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={t.pageTitle} />
+    <meta property="og:description" content={t.description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/svg+xml" href={`${baseUrl}favicon.svg`} />
     <script is:inline>
       (() => {
+        let theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"
         try {
           const saved = localStorage.getItem("piggy-theme")
-          if (saved === "dark" || saved === "light") {
-            document.documentElement.setAttribute("data-theme", saved)
-          }
+          if (saved === "dark" || saved === "light") theme = saved
         } catch {}
+        document.documentElement.setAttribute("data-theme", theme)
       })()
     </script>
   </head>
   <body>
-    <Navbar locale={locale} />
+    <Navbar locale={locale} baseUrl={baseUrl} />
     <main>
-      <HeroWorkbench locale={locale} />
+      <HeroWorkbench locale={locale} baseUrl={baseUrl} />
+      <Sections locale={locale} />
     </main>
     <footer>
-      <div class="rail foot-bar">
-        <span>piggy · v0.4.0 · MIT</span>
-        <div class="foot-links">
-          <a href={RELEASES_URL} target="_blank" rel="noreferrer">Download</a>
-          <a href={REPO_URL} target="_blank" rel="noreferrer">GitHub</a>
-          <a href={LICENSE_URL} target="_blank" rel="noreferrer">License</a>
+      <div class="rail foot-grid">
+        <div class="foot-brand">
+          <PiggyMark id="foot-mark" size={28} />
+          <span>piggy</span>
         </div>
+        <nav class="foot-col" aria-label={t.footProduct}>
+          <h2>{t.footProduct}</h2>
+          <a href={RELEASES_URL} target="_blank" rel="noreferrer">{t.footLinks.download}</a>
+          <a href={t.changelogUrl} target="_blank" rel="noreferrer">{t.footLinks.changelog}</a>
+          <a href={PI_URL} target="_blank" rel="noreferrer">{t.footLinks.pi}</a>
+        </nav>
+        <nav class="foot-col" aria-label={t.footProject}>
+          <h2>{t.footProject}</h2>
+          <a href={REPO_URL} target="_blank" rel="noreferrer">{t.footLinks.source}</a>
+          <a href={ISSUES_URL} target="_blank" rel="noreferrer">{t.footLinks.issues}</a>
+          <a href={LICENSE_URL} target="_blank" rel="noreferrer">{t.footLinks.license}</a>
+        </nav>
+        <nav class="foot-col" aria-label={t.footLanguage}>
+          <h2>{t.footLanguage}</h2>
+          <a href={baseUrl} hreflang="zh-CN" lang="zh-CN" aria-current={locale === "zh" ? "page" : undefined}>简体中文</a>
+          <a href={`${baseUrl}en/`} hreflang="en" lang="en" aria-current={locale === "en" ? "page" : undefined}>English</a>
+        </nav>
+      </div>
+      <div class="rail foot-bar mono">
+        <span>piggy · v{VERSION} · MIT</span>
       </div>
     </footer>
     <script>
       import { initLanding } from "../scripts/landing"
-      const initial = document.documentElement.dataset.locale === "en" ? "en" : "zh"
-      initLanding(initial)
+      initLanding()
     </script>
   </body>
 </html>

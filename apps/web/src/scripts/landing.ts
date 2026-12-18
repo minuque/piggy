@@ -1,72 +1,86 @@
-import { TEXT, type Locale } from "../data/content"
+type Theme = "light" | "dark"
 
-export function initLanding(initialLocale: Locale) {
-  let lang: Locale = initialLocale
+function applyTheme(theme: Theme) {
+  document.documentElement.setAttribute("data-theme", theme)
+  try {
+    localStorage.setItem("piggy-theme", theme)
+  } catch {}
+}
 
-  const langToggle = document.getElementById("langToggle")
-  const themeToggle = document.getElementById("themeToggle")
+function initTheme() {
+  const toggle = document.getElementById("themeToggle")
+  toggle?.addEventListener("click", () => {
+    const current = document.documentElement.getAttribute("data-theme")
+    applyTheme(current === "dark" ? "light" : "dark")
+    toggle.classList.remove("kubai-kick")
+    void toggle.offsetWidth
+    toggle.classList.add("kubai-kick")
+  })
+}
 
-  function applyLocale(next: Locale) {
-    lang = next
-    document.documentElement.lang = next === "zh" ? "zh-CN" : "en"
-    document.title = TEXT[next].page_title ?? "piggy — pi agent gui"
-    document.querySelectorAll<HTMLElement>("[data-i18n]").forEach((el) => {
-      const key = el.dataset.i18n
-      if (key && TEXT[next][key] !== undefined) {
-        el.textContent = TEXT[next][key]
+function initShots() {
+  const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-shot]"))
+  const panels = Array.from(document.querySelectorAll<HTMLElement>("[data-shot-panel]"))
+
+  function select(index: number, focus: boolean) {
+    const target = tabs[index]?.dataset.shot
+    if (!target) return
+    tabs.forEach((tab, i) => {
+      const active = i === index
+      tab.classList.toggle("active", active)
+      tab.setAttribute("aria-selected", String(active))
+      tab.tabIndex = active ? 0 : -1
+    })
+    panels.forEach((panel) => panel.classList.toggle("active", panel.dataset.shotPanel === target))
+    if (focus) tabs[index].focus()
+  }
+
+  tabs.forEach((tab, index) => {
+    tab.addEventListener("click", () => select(index, false))
+    tab.addEventListener("keydown", (event) => {
+      const last = tabs.length - 1
+      const next =
+        event.key === "ArrowRight" || event.key === "ArrowDown"
+          ? index === last
+            ? 0
+            : index + 1
+          : event.key === "ArrowLeft" || event.key === "ArrowUp"
+            ? index === 0
+              ? last
+              : index - 1
+            : event.key === "Home"
+              ? 0
+              : event.key === "End"
+                ? last
+                : -1
+      if (next < 0) return
+      event.preventDefault()
+      select(next, true)
+    })
+  })
+}
+
+function initCopy() {
+  document.querySelectorAll<HTMLButtonElement>("[data-copy]").forEach((button) => {
+    const label = button.textContent
+    let timer = 0
+    button.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(button.dataset.copy ?? "")
+      } catch {
+        return
       }
-    })
-    if (themeToggle) {
-      themeToggle.title = TEXT[next].aria_theme ?? ""
-      themeToggle.setAttribute("aria-label", TEXT[next].aria_theme ?? "")
-    }
-    if (langToggle) {
-      langToggle.title = TEXT[next].aria_lang ?? ""
-      langToggle.setAttribute("aria-label", TEXT[next].aria_lang ?? "")
-    }
-  }
-
-  function applyTheme(theme: "light" | "dark") {
-    document.documentElement.setAttribute("data-theme", theme)
-    try {
-      localStorage.setItem("piggy-theme", theme)
-    } catch {}
-  }
-
-  themeToggle?.addEventListener("click", () => {
-    const cur = document.documentElement.getAttribute("data-theme")
-    applyTheme(cur === "dark" ? "light" : "dark")
-    themeToggle.classList.remove("kubai-kick")
-    void themeToggle.offsetWidth
-    themeToggle.classList.add("kubai-kick")
-  })
-
-  langToggle?.addEventListener("click", () => {
-    applyLocale(lang === "zh" ? "en" : "zh")
-  })
-
-  document.querySelectorAll<HTMLElement>("[data-shot]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const target = btn.dataset.shot ?? "rich"
-      document.querySelectorAll<HTMLElement>("[data-shot]").forEach((b) => {
-        const active = b.dataset.shot === target
-        b.classList.toggle("active", active)
-        b.setAttribute("aria-selected", String(active))
-      })
-      document.querySelectorAll<HTMLElement>("[data-shot-panel]").forEach((panel) => {
-        panel.classList.toggle("active", panel.dataset.shotPanel === target)
-      })
+      button.textContent = button.dataset.copiedLabel ?? label
+      window.clearTimeout(timer)
+      timer = window.setTimeout(() => {
+        button.textContent = label
+      }, 1600)
     })
   })
+}
 
-  const savedTheme = (() => {
-    try {
-      return localStorage.getItem("piggy-theme")
-    } catch {
-      return null
-    }
-  })()
-  if (savedTheme === "dark" || savedTheme === "light") {
-    applyTheme(savedTheme)
-  }
+export function initLanding() {
+  initTheme()
+  initShots()
+  initCopy()
 }

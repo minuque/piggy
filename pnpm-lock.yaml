@@ -207,6 +207,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@callmebill/lxgw-wenkai-web':
+        specifier: 1.530.0
+        version: 1.530.0
       astro:
         specifier: 6.4.8
         version: 6.4.8(@types/node@24.19.4)(jiti@2.7.0)(lightningcss@1.33.0)(rollup@4.71.0)(supports-color@7.2.0)(terser@5.50.0)(tsx@4.23.15)(yaml@2.9.0)
@@ -410,6 +413,9 @@ packages:
   '@bcoe/v8-coverage@1.0.2':
     resolution: {integrity: sha512-6zABk/ECA/QYSCQ1NGiVwwbQerUCZ+TQbp64Q3AgmfNvurHH0j8TtXa1qbShXA6qqkpAj4V5W8pP6mLe1mcMqA==}
     engines: {node: '>=18'}
+
+  '@callmebill/lxgw-wenkai-web@1.530.0':
+    resolution: {integrity: sha512-MSZiOoD7yP2TCGSh3ARpeDjkg8pGnZ5IYH+MNBwhzNmXjLT7wfv6SJpZkn+JO/TWca4TJqViv4jOpb83R0ojaw==}
 
   '@capsizecss/unpack@4.0.1':
     resolution: {integrity: sha512-CuNiSqg7+e1cO/GjffyMOm5Tt2jUF9CWHHnvQ/UkqvtkGfHdgwEC0wpmq7fkN3gxwpRnrAN0WzO3vREKmNolMQ==}
@@ -3517,6 +3523,8 @@ snapshots:
 
   '@bcoe/v8-coverage@1.0.2':
     optional: true
+
+  '@callmebill/lxgw-wenkai-web@1.530.0': {}
 
   '@capsizecss/unpack@4.0.1':
     dependencies:

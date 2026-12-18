@@ -1,81 +1,89 @@
 ---
-import { RELEASES_URL, REPO_URL, SHOTS, TEXT, type Locale } from "../data/content"
+import { COPY, RELEASES_URL, REPO_URL, SHOT_IDS, type Locale } from "../data/content"
 import KubaiIcon from "./KubaiIcon.astro"
+import PiggyMark from "./PiggyMark.astro"
 
 interface Props {
   locale: Locale
+  baseUrl: string
 }
 
-const { locale } = Astro.props
-const t = TEXT[locale]
-const baseUrl = import.meta.env.BASE_URL.endsWith("/")
-  ? import.meta.env.BASE_URL
-  : `${import.meta.env.BASE_URL}/`
+const { locale, baseUrl } = Astro.props
+const t = COPY[locale]
+const [titleTop, titleBottom] = t.heroTitle.split("\n")
 ---
 
 <section class="hero-block" id="top">
   <div class="rail hero-inner">
-    <h1 class="hero-slogan">
-      there are many agent harnesses,<br />but this one is <span class="slogan-accent">yours</span>.
-    </h1>
-
+    <PiggyMark id="hero-mark" size={112} class="hero-mark" />
+    <h1 class="hero-title">{titleTop}<br />{titleBottom}</h1>
+    <p class="hero-lede">{t.heroLede}</p>
     <div class="hero-cta">
       <a class="btn btn-primary kubai-trigger" href={RELEASES_URL} target="_blank" rel="noreferrer">
         <KubaiIcon name="download" size={15} />
-        <span data-i18n="cta_download">{t.cta_download}</span>
+        <span>{t.ctaDownload}</span>
       </a>
       <a class="btn btn-secondary kubai-trigger" href={REPO_URL} target="_blank" rel="noreferrer">
         <KubaiIcon name="github" size={15} />
-        <span>GitHub</span>
+        <span>{t.ctaSource}</span>
       </a>
     </div>
+    <p class="hero-meta mono">{t.heroMeta.join(" · ")}</p>
   </div>
 </section>
 
-<section class="gallery-section">
-  <div class="rail gallery-canvas">
-    <div class="dock-strip">
-      <div class="tour-pills" role="tablist" aria-label="Design Lab previews">
-        {
-          SHOTS.map((shot, idx) => (
-            <button
-              class={idx === 0 ? "tour-btn active" : "tour-btn"}
-              data-shot={shot.id}
-              type="button"
-              role="tab"
-              aria-selected={idx === 0 ? "true" : "false"}
-            >
-              <span class="tour-idx">{String(idx + 1).padStart(2, "0")}</span>
-              <span data-i18n={shot.labelKey}>{t[shot.labelKey]}</span>
-            </button>
-          ))
-        }
-      </div>
-    </div>
-
-    <div class="shot-stage" id="shotStage" data-base={baseUrl}>
+<section class="gallery-section" aria-label={t.galleryLabel}>
+  <div class="rail gallery-inner">
+    <div class="shot-stage">
       {
-        SHOTS.map((shot, idx) => (
-          <figure class={idx === 0 ? "shot-frame active" : "shot-frame"} data-shot-panel={shot.id}>
+        SHOT_IDS.map((id, idx) => (
+          <figure
+            class={idx === 0 ? "shot-frame active" : "shot-frame"}
+            id={`shot-panel-${id}`}
+            role="tabpanel"
+            aria-labelledby={`shot-tab-${id}`}
+            data-shot-panel={id}
+          >
             <img
               class="shot-img shot-img-light"
-              src={`${baseUrl}shots/${shot.id}-light.png`}
-              alt={t[shot.labelKey]}
-              width="1200"
-              height="800"
+              src={`${baseUrl}shots/${id}-light.png`}
+              alt={t.shots[id].title}
+              width="2510"
+              height="1641"
               loading={idx === 0 ? "eager" : "lazy"}
               decoding="async"
             />
             <img
               class="shot-img shot-img-dark"
-              src={`${baseUrl}shots/${shot.id}-dark.png`}
-              alt={t[shot.labelKey]}
-              width="1200"
-              height="800"
+              src={`${baseUrl}shots/${id}-dark.png`}
+              alt={t.shots[id].title}
+              width="2510"
+              height="1641"
               loading={idx === 0 ? "eager" : "lazy"}
               decoding="async"
             />
           </figure>
+        ))
+      }
+    </div>
+
+    <div class="shot-tabs" role="tablist" aria-label={t.galleryLabel}>
+      {
+        SHOT_IDS.map((id, idx) => (
+          <button
+            class={idx === 0 ? "shot-tab active" : "shot-tab"}
+            id={`shot-tab-${id}`}
+            data-shot={id}
+            type="button"
+            role="tab"
+            aria-controls={`shot-panel-${id}`}
+            aria-selected={idx === 0 ? "true" : "false"}
+            tabindex={idx === 0 ? 0 : -1}
+          >
+            <span class="shot-fig mono">FIG {String(idx + 1).padStart(2, "0")}</span>
+            <span class="shot-title">{t.shots[id].title}</span>
+            <span class="shot-body">{t.shots[id].body}</span>
+          </button>
         ))
       }
     </div>
