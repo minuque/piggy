@@ -3,8 +3,6 @@ import pkg from "../../../../package.json"
 export type Locale = "zh" | "en"
 
 export const VERSION = pkg.version
-export const NODE_RANGE = pkg.engines.node
-export const PI_RANGE = "^1.7.0"
 
 export const REPO_URL = "https://github.com/minuque/piggy"
 export const SETUP_FILE = `piggy-setup-${VERSION}-amd64.exe`
@@ -24,7 +22,6 @@ export interface Copy {
   heroLede: string
   download: string
   source: string
-  requirements: string
   shotAlt: string
   slogan: [string, string, string]
   faqTitle: string
@@ -48,7 +45,6 @@ export const COPY: Record<Locale, Copy> = {
     heroLede: "本地优先，Go 原生渲染。沿用你已装好的 Pi、模型与扩展。",
     download: "下载 Windows 版",
     source: "GitHub",
-    requirements: `Windows 10 / 11 x64 · Node ${NODE_RANGE} · Pi ${PI_RANGE}，首次启动可代装`,
     shotAlt: "piggy 主窗口：会话列表、对话与模型选择",
     slogan: ["There are many agent harnesses,", "but this one is ", "yours"],
     faqTitle: "常见问题",
@@ -84,7 +80,6 @@ export const COPY: Record<Locale, Copy> = {
       "Local-first and natively rendered in Go. Uses the Pi, models and extensions you already have.",
     download: "Download for Windows",
     source: "GitHub",
-    requirements: `Windows 10 / 11 x64 · Node ${NODE_RANGE} · Pi ${PI_RANGE}, installed for you on first run`,
     shotAlt: "piggy main window: session list, chat and model picker",
     slogan: ["There are many agent harnesses,", "but this one is ", "yours"],
     faqTitle: "FAQ",

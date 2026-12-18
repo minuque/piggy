@@ -403,12 +403,6 @@ h3 {
   font-size: 14.5px;
 }
 
-.hero-req {
-  margin-top: 16px;
-  font-size: 13px;
-  color: var(--text-subtle);
-}
-
 .reveal {
   animation: rise-fade 1540ms var(--ease-reveal) both;
   animation-delay: 520ms;
@@ -416,10 +410,6 @@ h3 {
 
 .hero-cta.reveal {
   animation-delay: 600ms;
-}
-
-.hero-req.reveal {
-  animation-delay: 680ms;
 }
 
 @keyframes focus-in {
