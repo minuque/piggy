@@ -4,7 +4,8 @@ import "../styles/global.css"
 import HeroWorkbench from "../components/HeroWorkbench.astro"
 import Navbar from "../components/Navbar.astro"
 import PiggyMark from "../components/PiggyMark.astro"
-import Story from "../components/Story.astro"
+import Showcase from "../components/Showcase.astro"
+import Closing from "../components/Closing.astro"
 import { COPY, ISSUES_URL, LICENSE_URL, PI_URL, REPO_URL, VERSION, type Locale } from "../data/content"
 
 interface Props {
@@ -19,7 +20,7 @@ const baseUrl = import.meta.env.BASE_URL.endsWith("/")
 const zhUrl = new URL(baseUrl, Astro.site).href
 const enUrl = new URL(`${baseUrl}en/`, Astro.site).href
 const canonical = locale === "zh" ? zhUrl : enUrl
-const ogImage = new URL(`${baseUrl}shots/rich-dark.png`, Astro.site).href
+const ogImage = new URL(`${baseUrl}img/og.jpg`, Astro.site).href
 ---
 
 <!doctype html>
@@ -57,7 +58,8 @@ const ogImage = new URL(`${baseUrl}shots/rich-dark.png`, Astro.site).href
     <Navbar locale={locale} baseUrl={baseUrl} />
     <main>
       <HeroWorkbench locale={locale} />
-      <Story locale={locale} baseUrl={baseUrl} />
+      <Showcase locale={locale} baseUrl={baseUrl} />
+      <Closing locale={locale} />
     </main>
     <footer>
       <div class="shell foot-grid">

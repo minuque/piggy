@@ -1,0 +1,26 @@
+---
+import { COPY, type Locale } from "../data/content"
+
+interface Props {
+  locale: Locale
+  baseUrl: string
+}
+
+const { locale, baseUrl } = Astro.props
+const t = COPY[locale]
+---
+
+<section class="showcase shell" data-reveal>
+  <figure class="showcase-frame">
+    <img
+      src={`${baseUrl}img/piggy-1280.webp`}
+      srcset={`${baseUrl}img/piggy-1280.webp 1280w, ${baseUrl}img/piggy-2551.webp 2551w`}
+      sizes="(max-width: 1440px) 100vw, 1376px"
+      alt={t.shotAlt}
+      width="2551"
+      height="1774"
+      decoding="async"
+      fetchpriority="high"
+    />
+  </figure>
+</section>

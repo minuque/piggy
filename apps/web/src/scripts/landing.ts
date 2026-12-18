@@ -18,48 +18,18 @@ function initTheme() {
   })
 }
 
-function revealOnce(targets: Element[], className: string, rootMargin: string) {
+function initReveal() {
   const observer = new IntersectionObserver(
     (entries) => {
       entries.forEach((entry) => {
         if (!entry.isIntersecting) return
-        entry.target.classList.add(className)
+        entry.target.classList.add("is-visible")
         observer.unobserve(entry.target)
       })
     },
-    { rootMargin },
+    { rootMargin: "0px 0px -12% 0px" },
   )
-  targets.forEach((target) => observer.observe(target))
-}
-
-function initStory() {
-  const sections = Array.from(document.querySelectorAll<HTMLElement>("[data-story]"))
-  const shots = Array.from(document.querySelectorAll<HTMLElement>("[data-stage-shot]"))
-  const title = document.querySelector<HTMLElement>("[data-stage-title]")
-  if (sections.length === 0) return
-
-  revealOnce(
-    Array.from(document.querySelectorAll("[data-reveal]")),
-    "is-visible",
-    "0px 0px -15% 0px",
-  )
-  revealOnce(sections, "is-seen", "0px 0px -10% 0px")
-
-  function activate(section: HTMLElement) {
-    const id = section.dataset.story
-    sections.forEach((s) => s.classList.toggle("active", s === section))
-    shots.forEach((shot) => shot.classList.toggle("active", shot.dataset.stageShot === id))
-    if (title) title.textContent = section.dataset.storyTitle ?? ""
-  }
-
-  const observer = new IntersectionObserver(
-    (entries) => {
-      const hit = entries.find((entry) => entry.isIntersecting)
-      if (hit) activate(hit.target as HTMLElement)
-    },
-    { rootMargin: "-45% 0px -45% 0px" },
-  )
-  sections.forEach((section) => observer.observe(section))
+  document.querySelectorAll("[data-reveal]").forEach((target) => observer.observe(target))
 }
 
 function initNav() {
@@ -73,5 +43,5 @@ function initNav() {
 export function initLanding() {
   initTheme()
   initNav()
-  initStory()
+  initReveal()
 }

@@ -13,9 +13,6 @@ export const ISSUES_URL = `${REPO_URL}/issues`
 export const LICENSE_URL = `${REPO_URL}/blob/main/LICENSE`
 export const PI_URL = "https://pi.dev"
 
-export const SHOT_IDS = ["rich", "ask", "queue", "ext", "settings"] as const
-export type ShotId = (typeof SHOT_IDS)[number]
-
 export interface Copy {
   htmlLang: string
   pageTitle: string
@@ -27,7 +24,10 @@ export interface Copy {
   download: string
   source: string
   requirements: string
-  stories: Record<ShotId, { title: string; body: string }>
+  shotAlt: string
+  slogan: [string, string, string]
+  faqTitle: string
+  faq: { q: string; a: string }[]
   footProject: string
   footLanguage: string
   changelogUrl: string
@@ -47,16 +47,23 @@ export const COPY: Record<Locale, Copy> = {
     download: "下载 Windows 版",
     source: "GitHub",
     requirements: `Windows 10 / 11 x64 · Node ${NODE_RANGE} · Pi ${PI_RANGE}，首次启动可代装`,
-    stories: {
-      rich: { title: "一个主区", body: "对话、文件、Git、终端与浏览器在同一个窗口里切换。" },
-      ask: { title: "点选作答", body: "agent 提问时弹出问答板，支持多选与附件。" },
-      queue: { title: "随时引导", body: "上一轮还在跑也能发消息：排队等候，或立即引导。" },
-      ext: { title: "扩展即界面", body: "扩展的状态、卡片与对话框都按原生控件渲染。" },
-      settings: {
-        title: "两套扩展，各自启停",
-        body: "Piggy 扩展与 Pi 扩展分组管理，和 Pi TUI 互不影响。",
+    shotAlt: "piggy 主窗口：会话列表、对话与模型选择",
+    slogan: ["There are many agent harnesses,", "but this one is ", "yours"],
+    faqTitle: "常见问题",
+    faq: [
+      {
+        q: "piggy 和 Pi CLI 是什么关系？",
+        a: "piggy 是 Pi coding agent 的桌面 GUI。它调用你本机安装的 Pi，会话与终端里的 Pi 互通。",
       },
-    },
+      { q: "需要另外购买 API 吗？", a: "不需要。piggy 使用你在 Pi 里已配置的模型与订阅。" },
+      { q: "数据存在哪里？", a: "全部在本机。piggy 没有服务端，也不收集使用数据。" },
+      {
+        q: "我现有的 Pi 扩展能用吗？",
+        a: "能。Pi 扩展在 piggy 里单独分组，启停与 Pi TUI 互不影响。",
+      },
+      { q: "支持 macOS 或 Linux 吗？", a: "目前只发布 Windows x64 版本。" },
+      { q: "怎么更新？", a: "应用内检测到新版时在关于页提示，一键更新。" },
+    ],
     footProject: "项目",
     footLanguage: "语言",
     changelogUrl: `${REPO_URL}/blob/main/apps/desktop/resources/CHANGELOG.md`,
@@ -81,28 +88,32 @@ export const COPY: Record<Locale, Copy> = {
     download: "Download for Windows",
     source: "GitHub",
     requirements: `Windows 10 / 11 x64 · Node ${NODE_RANGE} · Pi ${PI_RANGE}, installed for you on first run`,
-    stories: {
-      rich: {
-        title: "One main area",
-        body: "Chat, files, Git, terminal and browser in a single window.",
+    shotAlt: "piggy main window: session list, chat and model picker",
+    slogan: ["There are many agent harnesses,", "but this one is ", "yours"],
+    faqTitle: "FAQ",
+    faq: [
+      {
+        q: "How does piggy relate to the Pi CLI?",
+        a: "piggy is a desktop GUI for the Pi coding agent. It runs the Pi installed on your machine, and sessions are shared with Pi in the terminal.",
       },
-      ask: {
-        title: "Answer with a click",
-        body: "Agent questions open an ask board with multi-select and attachments.",
+      {
+        q: "Do I need another API plan?",
+        a: "No. piggy uses the models and subscriptions you configured in Pi.",
       },
-      queue: {
-        title: "Steer anytime",
-        body: "Send while a turn is running: queue it, or steer right away.",
+      {
+        q: "Where is my data?",
+        a: "On your machine. piggy has no server and collects no usage data.",
       },
-      ext: {
-        title: "Extensions as UI",
-        body: "Extension status, cards and dialogs render as native controls.",
+      {
+        q: "Do my Pi extensions work?",
+        a: "Yes. Pi extensions get their own group, enabled independently of the Pi TUI.",
       },
-      settings: {
-        title: "Two extension sets",
-        body: "Piggy and Pi extensions are managed apart, independent of the Pi TUI.",
+      { q: "macOS or Linux?", a: "Only Windows x64 builds are published for now." },
+      {
+        q: "How do updates work?",
+        a: "When a new version is out, the About page offers a one-click update.",
       },
-    },
+    ],
     footProject: "Project",
     footLanguage: "Language",
     changelogUrl: `${REPO_URL}/blob/main/apps/desktop/resources/CHANGELOG.en.md`,
