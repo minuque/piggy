@@ -121,7 +121,7 @@ type State struct {
 	saveTimer        *time.Timer
 	fileTreeAnim     treeAnim
 	gitTreeAnim      treeAnim
-	largeDiffToasted *gateway.GitDiff
+	largeDiffToasted string
 	gitFeedEl        *ui.ListElement[gateway.GitDiffFile, string]
 	treeResizeRaw    float32
 }

@@ -392,10 +392,14 @@ func viewGitFeed(ts *theme.ThemeState, st *State, hub *session.Hub, actions Acti
 			}
 			return nil
 		}, func(diff, _ *gateway.GitDiff) {
-			if diff == nil || diff == st.largeDiffToasted {
+			if diff == nil {
 				return
 			}
-			st.largeDiffToasted = diff
+			scope := st.gitFileCacheKey(st.Cwd.Peek(), st.GitBase.Peek(), st.GitCommit.Peek(), "")
+			if scope == st.largeDiffToasted {
+				return
+			}
+			st.largeDiffToasted = scope
 			text := locales.WorkspaceDiffCollapsedHint()
 			c.AddToast(ui.Toast{ID: "ws-large-diff", Type: "info", Title: text, Timeout: kit.ToastTimeout(3*time.Second, text, "")})
 		})

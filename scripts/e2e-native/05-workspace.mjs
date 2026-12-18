@@ -93,10 +93,17 @@ export async function runWorkspaceScenario(binPath) {
         await app.pressKey("ws-ignore-ws")
         await app.waitForText("spacing.txt")
 
+        await app.waitForNoText("改动文件较多时默认折叠")
+        await app.pressKey("ws-ignore-ws")
+        await app.waitForNoText("spacing.txt")
+        await app.pressKey("ws-ignore-ws")
+        await app.waitForText("spacing.txt")
+        if ((await app.getTexts()).some((t) => t.includes("改动文件较多时默认折叠")))
+          throw new Error("large diff hint toasted again after a refresh")
+
         await app.waitForNoKey("diffcard:src/helper.go")
         await app.clickText("helper.go")
         await waitForCardInFeed(app, "diffcard:src/helper.go")
-        await app.waitForNoText("改动文件较多时默认折叠")
 
         await app.pressKey("view-files")
         await app.waitForText("打开的文件会显示在这里")
