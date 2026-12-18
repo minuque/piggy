@@ -46,6 +46,20 @@ describe("readGitDiff", () => {
     })
   })
 
+  it("忽略空白时只改空白的文件不计入，其余按去空白后的行数统计", async () => {
+    await commit("b.txt", "x\ny\n", "b")
+    await writeFile(path.join(dir, "a.txt"), "one  \n  two\n")
+    await writeFile(path.join(dir, "b.txt"), "x \nz\n")
+
+    expect((await readGitDiff(dir))?.files).toEqual([
+      { path: "a.txt", added: 2, deleted: 2, untracked: false },
+      { path: "b.txt", added: 2, deleted: 2, untracked: false },
+    ])
+    expect((await readGitDiff(dir, { ignoreWhitespace: true }))?.files).toEqual([
+      { path: "b.txt", added: 1, deleted: 1, untracked: false },
+    ])
+  })
+
   it("默认分支不叫 main 时按远端 HEAD 指向的分支比较", async () => {
     await git("update-ref", "refs/remotes/origin/trunk", "HEAD")
     await git("symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/trunk")

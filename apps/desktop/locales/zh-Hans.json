@@ -634,6 +634,7 @@
   "workspaceCommits": "提交记录",
   "workspaceMore": "更多选项",
   "workspaceSplitDiff": "双栏对比",
+  "workspaceIgnoreWhitespace": "忽略空白变化",
   "workspaceUnifiedDiff": "统一视图",
   "workspaceExpandAll": "展开全部文件",
   "workspaceCollapseAll": "折叠全部文件",

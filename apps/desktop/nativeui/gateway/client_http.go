@@ -327,10 +327,10 @@ func (c *WSGatewayClient) DiscardAttachments(ctx context.Context, batch string, 
 }
 
 func (c *WSGatewayClient) GitDiff(ctx context.Context, cwd string) (*GitDiff, error) {
-	return c.GitDiffWithOptions(ctx, cwd, "", "")
+	return c.GitDiffWithOptions(ctx, cwd, "", "", false)
 }
 
-func (c *WSGatewayClient) GitDiffWithOptions(ctx context.Context, cwd, base, commit string) (*GitDiff, error) {
+func (c *WSGatewayClient) GitDiffWithOptions(ctx context.Context, cwd, base, commit string, ignoreWS bool) (*GitDiff, error) {
 	var resp GitDiffResponse
 	q := url.Values{}
 	q.Set("cwd", cwd)
@@ -339,6 +339,9 @@ func (c *WSGatewayClient) GitDiffWithOptions(ctx context.Context, cwd, base, com
 	}
 	if commit != "" {
 		q.Set("commit", commit)
+	}
+	if ignoreWS {
+		q.Set("ignoreWhitespace", "1")
 	}
 	path := "/api/v1/platform/git/diff?" + q.Encode()
 	if err := c.DoJSON(ctx, http.MethodGet, path, nil, &resp); err != nil {

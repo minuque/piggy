@@ -207,7 +207,8 @@ const platformRoutes = {
       throw new HttpError(403, "FORBIDDEN")
     const base = url.searchParams.get("base")?.trim() || undefined
     const commit = url.searchParams.get("commit")?.trim() || undefined
-    return { diff: await readGitDiff(cwd, { base, commit }) }
+    const ignoreWhitespace = url.searchParams.get("ignoreWhitespace") === "1"
+    return { diff: await readGitDiff(cwd, { base, commit, ignoreWhitespace }) }
   },
 
   "GET /api/v1/platform/git/commits": async ({ url, deps }) => {

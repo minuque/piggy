@@ -83,6 +83,7 @@ type State struct {
 	CommitsOpen     *ui.Signal[bool]
 	CommitsHeight   *ui.Signal[float32]
 	GitDiffSplit    *ui.Signal[bool]
+	GitDiffIgnoreWS *ui.Signal[bool]
 	GitSearchQuery  *ui.Signal[string]
 	GitSelectedPath *ui.Signal[string]
 	GitExpanded     *ui.Signal[*ui.Set[string]]
@@ -215,6 +216,7 @@ func NewState() *State {
 		CommitsOpen:       ui.NewSignal(true),
 		CommitsHeight:     ui.NewSignal(DefaultCommitsH),
 		GitDiffSplit:      ui.NewSignal(false),
+		GitDiffIgnoreWS:   ui.NewSignal(false),
 		GitSearchQuery:    ui.NewSignal(""),
 		GitSelectedPath:   ui.NewSignal(""),
 		GitExpanded:       ui.NewSignalFunc(ui.NewSet[string](), nil),
@@ -342,6 +344,7 @@ func (s *State) RefreshGitSummary(hub *session.Hub) {
 	}
 	base := s.GitBase.Peek()
 	commit := s.GitCommit.Peek()
+	ignoreWS := s.GitDiffIgnoreWS.Peek()
 	s.mu.Lock()
 	s.gitSeq++
 	seq := s.gitSeq
@@ -351,7 +354,7 @@ func (s *State) RefreshGitSummary(hub *session.Hub) {
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 		defer cancel()
-		diff, err := hub.Client.GitDiffWithOptions(ctx, cwd, base, commit)
+		diff, err := hub.Client.GitDiffWithOptions(ctx, cwd, base, commit, ignoreWS)
 		hub.RunUI(func() {
 			s.mu.Lock()
 			stale := seq != s.gitSeq || cwd != s.Cwd.Peek()

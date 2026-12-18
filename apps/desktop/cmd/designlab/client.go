@@ -354,10 +354,10 @@ func (c *labClient) StageAttachment(_ context.Context, _, name, _ string, _ []by
 func (c *labClient) DiscardAttachments(context.Context, string, ...string) error { return nil }
 
 func (c *labClient) GitDiff(ctx context.Context, cwd string) (*gateway.GitDiff, error) {
-	return c.GitDiffWithOptions(ctx, cwd, "", "")
+	return c.GitDiffWithOptions(ctx, cwd, "", "", false)
 }
 
-func (c *labClient) GitDiffWithOptions(_ context.Context, _, base, commit string) (*gateway.GitDiff, error) {
+func (c *labClient) GitDiffWithOptions(_ context.Context, _, base, commit string, _ bool) (*gateway.GitDiff, error) {
 	ref := "origin/main"
 	if commit != "" {
 		ref = commit

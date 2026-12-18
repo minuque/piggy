@@ -103,7 +103,7 @@ export interface PlatformHttpRoutes {
     }
   }
   "GET /api/v1/platform/git/diff": {
-    query: { cwd: string; base?: string; commit?: string }
+    query: { cwd: string; base?: string; commit?: string; ignoreWhitespace?: "1" }
     response: { diff: GitDiff | null }
   }
   "GET /api/v1/platform/git/commits": {

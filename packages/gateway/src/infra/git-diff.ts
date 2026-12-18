@@ -22,6 +22,7 @@ export type GitRun = (args: string[], cwd: string) => Promise<string>
 export interface ReadGitDiffOptions {
   base?: string | undefined
   commit?: string | undefined
+  ignoreWhitespace?: boolean | undefined
 }
 
 const runGit: GitRun = async (args, cwd) =>
@@ -147,6 +148,7 @@ export async function readGitDiff(
 ): Promise<GitDiff | null> {
   const options = typeof optionsOrGit === "function" ? {} : (optionsOrGit ?? {})
   const git = typeof optionsOrGit === "function" ? optionsOrGit : gitArg
+  const ws = options.ignoreWhitespace ? ["-w"] : []
 
   const commitRef = options.commit?.trim()
   if (commitRef) {
@@ -166,6 +168,7 @@ export async function readGitDiff(
           "-r",
           "--root",
           "-z",
+          ...ws,
           verified,
         ],
         cwd,
@@ -190,7 +193,7 @@ export async function readGitDiff(
   const [branch, counts, numstat, untracked] = await Promise.all([
     git(["rev-parse", "--abbrev-ref", "HEAD"], cwd),
     compareCounts,
-    git(["diff", "--numstat", "--no-renames", "-z", base.commit], cwd),
+    git(["diff", "--numstat", "--no-renames", "-z", ...ws, base.commit], cwd),
     git(["ls-files", "--others", "--exclude-standard", "-z"], cwd),
   ])
   const [behind = 0, ahead = 0] = counts.trim().split(/\s+/).map(Number)

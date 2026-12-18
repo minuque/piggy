@@ -43,7 +43,7 @@ type WorkspacePort interface {
 	StageAttachment(ctx context.Context, batch, name, mimeType string, data []byte) (string, error)
 	DiscardAttachments(ctx context.Context, batch string, ids ...string) error
 	GitDiff(ctx context.Context, cwd string) (*GitDiff, error)
-	GitDiffWithOptions(ctx context.Context, cwd, base, commit string) (*GitDiff, error)
+	GitDiffWithOptions(ctx context.Context, cwd, base, commit string, ignoreWS bool) (*GitDiff, error)
 	GitCommits(ctx context.Context, cwd string, limit int) (*GitCommitsResponse, error)
 	GitFileDiff(ctx context.Context, cwd, filePath, base, commit string) (*GitFileDiffResponse, error)
 	ListDirectory(ctx context.Context, cwd, relPath string) ([]DirectoryEntry, error)

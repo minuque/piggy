@@ -891,6 +891,7 @@
   "workspaceCommits": "Commits",
   "workspaceMore": "More options",
   "workspaceSplitDiff": "Side-by-side diff",
+  "workspaceIgnoreWhitespace": "Ignore whitespace",
   "workspaceUnifiedDiff": "Unified diff",
   "workspaceExpandAll": "Expand all files",
   "workspaceCollapseAll": "Collapse all files",

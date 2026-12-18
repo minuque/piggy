@@ -315,6 +315,10 @@ func viewGitActions(st *State, hub *session.Hub) {
 	theme.IconButtonFunc(func() string { return "columns-2" }, locales.WorkspaceSplitDiff, st.GitDiffSplit.Get).Key("ws-split-diff").OnClick(func() {
 		st.GitDiffSplit.Set(!st.GitDiffSplit.Peek())
 	})
+	theme.IconButtonFunc(func() string { return "space" }, locales.WorkspaceIgnoreWhitespace, st.GitDiffIgnoreWS.Get).Key("ws-ignore-ws").OnClick(func() {
+		st.GitDiffIgnoreWS.Set(!st.GitDiffIgnoreWS.Peek())
+		st.RefreshGitSummary(hub)
+	})
 	theme.IconButton("chevrons-up-down", locales.WorkspaceExpandAll()).Key("ws-expand-all").OnClick(func() {
 		st.ExpandAllGitFiles(hub)
 	})

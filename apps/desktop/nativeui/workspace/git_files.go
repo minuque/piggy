@@ -116,7 +116,7 @@ func (s *State) cachedGitDiffEntry(relPath string) *gitFileEntry {
 	return s.gitFiles[key]
 }
 
-func (s *State) diffStateFor(entry *gitFileEntry, relPath string, split bool, font editor.Font, edTheme *editor.Theme, dark bool) *editor.DiffState {
+func (s *State) diffStateFor(entry *gitFileEntry, relPath string, split, ignoreWS bool, font editor.Font, edTheme *editor.Theme, dark bool) *editor.DiffState {
 	if entry == nil || entry.resp == nil || entry.resp.Binary || entry.resp.TooLarge {
 		return nil
 	}
@@ -125,6 +125,9 @@ func (s *State) diffStateFor(entry *gitFileEntry, relPath string, split bool, fo
 	if split {
 		layout = editor.DiffSplit
 		layoutKey = "S"
+	}
+	if ignoreWS {
+		layoutKey += "W"
 	}
 	darkKey := "0"
 	if dark {
@@ -145,15 +148,16 @@ func (s *State) diffStateFor(entry *gitFileEntry, relPath string, split bool, fo
 		newBuf.SetLanguage(lang)
 	}
 	d := &editor.DiffState{
-		Old:        oldBuf,
-		New:        newBuf,
-		Layout:     layout,
-		Indicators: editor.DiffClassic,
-		FitContent: true,
-		Font:       font,
-		LineHeight: 1.45,
-		TabSize:    2,
-		Theme:      edTheme,
+		Old:              oldBuf,
+		New:              newBuf,
+		Layout:           layout,
+		Indicators:       editor.DiffClassic,
+		IgnoreWhitespace: ignoreWS,
+		FitContent:       true,
+		Font:             font,
+		LineHeight:       1.45,
+		TabSize:          2,
+		Theme:            edTheme,
 	}
 	entry.diff = d
 	entry.diffSig = sig

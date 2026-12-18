@@ -21,6 +21,7 @@ async function initGitFixture(cwd) {
     "utf8",
   )
   await writeFile(join(cwd, "README.md"), "# Workspace Fixture\n\n- Native tree\n", "utf8")
+  await writeFile(join(cwd, "spacing.txt"), "keep\n", "utf8")
   await git("add", ".")
   await git("commit", "-q", "-m", "chore: initial commit")
   await writeFile(
@@ -29,6 +30,7 @@ async function initGitFixture(cwd) {
     "utf8",
   )
   await writeFile(join(cwd, "src/helper.go"), "package main\n\nfunc helper() {}\n", "utf8")
+  await writeFile(join(cwd, "spacing.txt"), "keep  \n", "utf8")
 }
 
 export async function runWorkspaceScenario(binPath) {
@@ -78,6 +80,13 @@ export async function runWorkspaceScenario(binPath) {
         await app.waitForText("app.go")
         await app.pressKey("ws-tree-toggle")
         await app.waitForKey("ws-git-search")
+
+        await app.waitForText("spacing.txt")
+        await app.pressKey("ws-ignore-ws")
+        await app.waitForNoText("spacing.txt")
+        await app.waitForText("app.go")
+        await app.pressKey("ws-ignore-ws")
+        await app.waitForText("spacing.txt")
 
         await app.pressKey("view-files")
         await app.waitForText("打开的文件会显示在这里")
