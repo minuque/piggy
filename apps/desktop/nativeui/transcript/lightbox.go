@@ -474,7 +474,6 @@ func viewLightboxToolbar(
 			}
 			return strings.Join(parts, " · ")
 		}).Style(
-			style.Font(ts.MonoFont),
 			style.FontSize(12),
 			style.TextColor(fg),
 			style.SingleLine(true),
@@ -507,7 +506,6 @@ func viewLightboxToolbar(
 						}
 						return fmt.Sprintf("%d%%", pct)
 					}).Style(
-						style.Font(ts.MonoFont),
 						style.FontSize(11.5),
 						style.TextColor(fg),
 					)

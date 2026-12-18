@@ -152,7 +152,7 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 					kit.RollText(func() string {
 						return headerText(slot.Row.Get(), true)
 					}, func() bool { return slot.Row.Get().Live },
-						style.Font(ts.MonoFont),
+						style.Font(ts.BodyFont),
 						style.FontSize(ts.CodeSize),
 						style.SingleLine(true),
 						style.MinWidth(0),
@@ -165,7 +165,7 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 					})
 					ui.Show(hasDuration, func() {
 						ui.Text(durationText).Style(
-							style.Font(ts.MonoFont),
+							style.Font(ts.BodyFont),
 							style.FontSize(func() float32 { return max(10, ts.CodeSize.Get()-0.5) }),
 							style.Margin(0, 0, 0, 2),
 							style.NoShrink(true),
@@ -256,7 +256,7 @@ func viewThoughtQuote(ts *theme.ThemeState, text string) {
 	ui.Row().Style(style.Width(style.Fill), style.Align(style.Stretch), style.Gap(12)).Children(func() {
 		ui.Box().Style(style.Width(2), style.Radius(1), style.Background(style.Palette.Border), style.NoShrink(true))
 		ui.Text(text).Selectable().Style(
-			style.Font(ts.MonoFont),
+			style.Font(ts.BodyFont),
 			style.FontSize(ts.CodeSize),
 			style.TextColor(style.Palette.TextMuted),
 			style.Grow(1),
@@ -287,7 +287,7 @@ func viewThoughtStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hu
 	durText := func() {
 		ui.Show(func() bool { return stepDur.Get() != "" }, func() {
 			ui.Text(stepDur).Style(
-				style.Font(ts.MonoFont),
+				style.Font(ts.BodyFont),
 				style.FontSize(func() float32 { return max(10, ts.CodeSize.Get()-1) }),
 				style.TextColor(style.Palette.TextMuted),
 				style.NoShrink(true),
@@ -301,7 +301,7 @@ func viewThoughtStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hu
 		if onlyEncrypted {
 			ui.Row().Style(style.Width(style.Fill), style.Align(style.Center), style.Gap(10), style.Padding(8, 12)).Children(func() {
 				ui.Text(locales.ThinkingEncrypted()).Style(
-					style.Font(ts.MonoFont),
+					style.Font(ts.BodyFont),
 					style.FontSize(ts.CodeSize),
 					style.TextColor(style.Palette.TextMuted),
 					style.Grow(1),
@@ -352,7 +352,7 @@ func viewThoughtStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hu
 		tr.Children(func() {
 			ui.Row().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
 				kit.RollText(lbl, streaming,
-					style.Font(ts.MonoFont),
+					style.Font(ts.BodyFont),
 					style.FontSize(ts.CodeSize),
 					style.SingleLine(true),
 					style.MinWidth(0),
@@ -469,7 +469,7 @@ func viewToolStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hub *
 	tr.Children(func() {
 		kit.ShimmerRow(running, func() {
 			kit.RollingText(verb,
-				style.Font(ts.MonoFont),
+				style.Font(ts.BodyFont),
 				style.FontSize(ts.CodeSize),
 				style.FontWeight(500),
 				style.SingleLine(true),
@@ -478,7 +478,7 @@ func viewToolStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hub *
 			)
 			ui.Show(func() bool { return summary.Get() != "" }, func() {
 				ui.Text(summary).Style(
-					style.Font(ts.MonoFont),
+					style.Font(ts.BodyFont),
 					style.FontSize(ts.CodeSize),
 					style.SingleLine(true),
 					style.MinWidth(0),
@@ -498,7 +498,7 @@ func viewToolStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hub *
 		})
 		ui.Show(func() bool { return stepDur.Get() != "" }, func() {
 			ui.Text(stepDur).Style(
-				style.Font(ts.MonoFont),
+				style.Font(ts.BodyFont),
 				style.FontSize(func() float32 { return max(10, ts.CodeSize.Get()-1) }),
 				style.TextColor(style.Palette.TextMuted),
 				style.NoShrink(true),

@@ -166,7 +166,7 @@ func viewToolTaskCard(ts *theme.ThemeState, hub *session.Hub, key string, entry 
 							col = theme.DangerSolid
 						}
 						ui.Text(detail).Style(
-							style.Font(ts.MonoFont),
+							style.Font(ts.BodyFont),
 							style.FontSize(func() float32 { return max(10, ts.CodeSize.Get()-0.5) }),
 							style.TextColor(col),
 							style.SingleLine(true),
@@ -178,7 +178,7 @@ func viewToolTaskCard(ts *theme.ThemeState, hub *session.Hub, key string, entry 
 					}
 					if t.StartedAt > 0 && t.CompletedAt > t.StartedAt {
 						ui.Text(session.FormatDurationShort(t.CompletedAt-t.StartedAt)).Style(
-							style.Font(ts.MonoFont),
+							style.Font(ts.BodyFont),
 							style.FontSize(11.5),
 							style.TextColor(style.Palette.TextMuted),
 							style.NoShrink(true),
@@ -253,7 +253,7 @@ func viewTaskRow(ts *theme.ThemeState, hub *session.Hub, slot *RowSlot) {
 					}
 					if task.StartedAt > 0 && task.CompletedAt > task.StartedAt {
 						ui.Text(session.FormatDurationShort(task.CompletedAt-task.StartedAt)).Style(
-							style.Font(ts.MonoFont),
+							style.Font(ts.BodyFont),
 							style.FontSize(11.5),
 							style.TextColor(style.Palette.TextMuted),
 							style.NoShrink(true),

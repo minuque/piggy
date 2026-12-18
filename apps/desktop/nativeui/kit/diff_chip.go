@@ -14,7 +14,7 @@ func DiffChip[V ui.StringValue](ts *theme.ThemeState, text V, fg, bg s.Color) {
 		s.NoShrink(true),
 	).Children(func() {
 		ui.Text(text).Style(
-			s.Font(ts.MonoFont),
+			s.Font(ts.BodyFont),
 			s.FontSize(func() float32 { return max(10, ts.CodeSize.Get()-1.5) }),
 			s.FontWeight(500),
 			s.TextColor(fg),

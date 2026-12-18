@@ -119,10 +119,10 @@ func viewToolMiniThumbs(ts *theme.ThemeState, st *State, keyPrefix string, specs
 							st.OpenLightbox(decoded, targetIdx)
 						}).
 						Children(func() {
-							ui.Text(moreText).Style(style.Font(ts.MonoFont), style.FontSize(11.5))
+							ui.Text(moreText).Style(style.Font(ts.BodyFont), style.FontSize(11.5))
 						})
 				} else {
-					ui.Text(moreText).Style(style.Font(ts.MonoFont), style.FontSize(11.5), style.TextColor(style.Palette.TextMuted))
+					ui.Text(moreText).Style(style.Font(ts.BodyFont), style.FontSize(11.5), style.TextColor(style.Palette.TextMuted))
 				}
 			}
 			for i := 0; i < shown; i++ {

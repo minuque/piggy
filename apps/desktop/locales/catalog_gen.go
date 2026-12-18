@@ -6550,13 +6550,13 @@ func (msgs Messages) AppearanceUIFont() string {
 	return Catalog.Format(msgs.locale, "appearanceUIFont", nil)
 }
 
-// AppearanceUIFontDesc says "Used by the sidebar, top bar, settings and other controls. Filter or type the name of a local font"
+// AppearanceUIFontDesc says "Used by the sidebar, top bar, settings and other controls. Filter or type a font name"
 // in the language the app shows.
 func AppearanceUIFontDesc() string {
 	return Catalog.Say("appearanceUIFontDesc", nil)
 }
 
-// AppearanceUIFontDesc says "Used by the sidebar, top bar, settings and other controls. Filter or type the name of a local font"
+// AppearanceUIFontDesc says "Used by the sidebar, top bar, settings and other controls. Filter or type a font name"
 // in the language of msgs.
 func (msgs Messages) AppearanceUIFontDesc() string {
 	return Catalog.Format(msgs.locale, "appearanceUIFontDesc", nil)
@@ -6694,13 +6694,13 @@ func (msgs Messages) AppearanceCodeFont() string {
 	return Catalog.Format(msgs.locale, "appearanceCodeFont", nil)
 }
 
-// AppearanceCodeFontDesc says "Used by tool summaries, tool call rows and Markdown code blocks"
+// AppearanceCodeFontDesc says "Used by code blocks and editors in any form"
 // in the language the app shows.
 func AppearanceCodeFontDesc() string {
 	return Catalog.Say("appearanceCodeFontDesc", nil)
 }
 
-// AppearanceCodeFontDesc says "Used by tool summaries, tool call rows and Markdown code blocks"
+// AppearanceCodeFontDesc says "Used by code blocks and editors in any form"
 // in the language of msgs.
 func (msgs Messages) AppearanceCodeFontDesc() string {
 	return Catalog.Format(msgs.locale, "appearanceCodeFontDesc", nil)
@@ -6730,13 +6730,13 @@ func (msgs Messages) AppearanceCodeSize() string {
 	return Catalog.Format(msgs.locale, "appearanceCodeSize", nil)
 }
 
-// AppearanceCodeSizeDesc says "Font size of tool summaries, tool call rows and Markdown code blocks"
+// AppearanceCodeSizeDesc says "Font size of tool summaries, tool call rows, code blocks and editors"
 // in the language the app shows.
 func AppearanceCodeSizeDesc() string {
 	return Catalog.Say("appearanceCodeSizeDesc", nil)
 }
 
-// AppearanceCodeSizeDesc says "Font size of tool summaries, tool call rows and Markdown code blocks"
+// AppearanceCodeSizeDesc says "Font size of tool summaries, tool call rows, code blocks and editors"
 // in the language of msgs.
 func (msgs Messages) AppearanceCodeSizeDesc() string {
 	return Catalog.Format(msgs.locale, "appearanceCodeSizeDesc", nil)

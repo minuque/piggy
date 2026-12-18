@@ -484,14 +484,14 @@ func viewAppearancePreview(ts *theme.ThemeState, st *State) {
 			ui.Text(locales.AppearancePreviewBody()).
 				Style(style.Font(ts.BodyFont), style.FontSize(ts.MarkdownSize), style.LineHeight(ts.MarkdownLineHeight), style.TextColor(style.Palette.Text))
 			ui.Row().Style(style.Align(style.Center), style.Gap(6)).Children(func() {
-				ui.Text(locales.AppearancePreviewTools()).Style(style.Font(ts.MonoFont), style.FontSize(ts.CodeSize), style.TextColor(style.Palette.TextMuted))
+				ui.Text(locales.AppearancePreviewTools()).Style(style.Font(ts.BodyFont), style.FontSize(ts.CodeSize), style.TextColor(style.Palette.TextMuted))
 				ui.Box().Style(style.Padding(1, 5), style.Radius(4), style.Background(theme.SuccessSubtle)).Children(func() {
-					ui.Text("+12").Style(style.Font(ts.MonoFont), style.FontSize(func() float32 { return max(10, ts.CodeSize.Get()-1.5) }), style.FontWeight(500), style.TextColor(style.Palette.Success))
+					ui.Text("+12").Style(style.Font(ts.BodyFont), style.FontSize(func() float32 { return max(10, ts.CodeSize.Get()-1.5) }), style.FontWeight(500), style.TextColor(style.Palette.Success))
 				})
 				ui.Box().Style(style.Padding(1, 5), style.Radius(4), style.Background(theme.DangerSubtle)).Children(func() {
-					ui.Text("-4").Style(style.Font(ts.MonoFont), style.FontSize(func() float32 { return max(10, ts.CodeSize.Get()-1.5) }), style.FontWeight(500), style.TextColor(theme.DangerSolid))
+					ui.Text("-4").Style(style.Font(ts.BodyFont), style.FontSize(func() float32 { return max(10, ts.CodeSize.Get()-1.5) }), style.FontWeight(500), style.TextColor(theme.DangerSolid))
 				})
-				ui.Text("3s").Style(style.Font(ts.MonoFont), style.FontSize(func() float32 { return max(10, ts.CodeSize.Get()-0.5) }), style.TextColor(style.Palette.TextMuted))
+				ui.Text("3s").Style(style.Font(ts.BodyFont), style.FontSize(func() float32 { return max(10, ts.CodeSize.Get()-0.5) }), style.TextColor(style.Palette.TextMuted))
 			})
 
 			ui.Column().Style(

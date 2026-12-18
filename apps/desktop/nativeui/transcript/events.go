@@ -347,7 +347,7 @@ func viewNotice(ts *theme.ThemeState, st *State, hub *session.Hub, n notice) {
 func viewNoticeText(ts *theme.ThemeState, key, body string) {
 	ui.Row().Style(style.Width(style.Fill), style.Align(style.Start), style.Gap(8)).Children(func() {
 		ui.Text(clip(body, 4000)).Selectable().Style(
-			style.Font(ts.MonoFont),
+			style.Font(ts.BodyFont),
 			style.FontSize(ts.CodeSize),
 			style.TextColor(style.Palette.TextMuted),
 			style.Grow(1),

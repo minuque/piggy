@@ -99,7 +99,7 @@ func viewCardDetail(ts *theme.ThemeState, st *State, hub *session.Hub, key, deta
 	cp.Panel(func(panel ui.Element) {
 		panel.Style(style.Width(style.Fill), style.Padding(4, 0, 0, 0), collapsePanelMotion())
 		ui.Text(detail).Style(
-			style.Font(ts.MonoFont),
+			style.Font(ts.BodyFont),
 			style.FontSize(12),
 			style.TextColor(style.Palette.TextMuted),
 		)
@@ -173,7 +173,7 @@ func viewDiffSummaryCard(ts *theme.ThemeState, st *State, hub *session.Hub, slot
 					style.Align(style.Center),
 				).Children(func() {
 					ui.Text(f.Path).Tooltip(f.Path).Style(
-						style.Font(ts.MonoFont),
+						style.Font(ts.BodyFont),
 						style.FontSize(12),
 						style.Grow(1),
 						style.MinWidth(0),
@@ -181,13 +181,13 @@ func viewDiffSummaryCard(ts *theme.ThemeState, st *State, hub *session.Hub, slot
 					)
 					ui.Row().Style(style.Gap(6), style.NoShrink(true)).Children(func() {
 						ui.Text(fmt.Sprintf("+%d", f.Add)).Style(
-							style.Font(ts.MonoFont),
+							style.Font(ts.BodyFont),
 							style.FontSize(11.5),
 							style.FontWeight(500),
 							style.TextColor(style.Palette.Success),
 						)
 						ui.Text(fmt.Sprintf("-%d", f.Del)).Style(
-							style.Font(ts.MonoFont),
+							style.Font(ts.BodyFont),
 							style.FontSize(11.5),
 							style.FontWeight(500),
 							style.TextColor(theme.DangerSolid),
