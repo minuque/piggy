@@ -4654,18 +4654,6 @@ func (msgs Messages) AboutCopyDiagnostics() string {
 	return Catalog.Format(msgs.locale, "aboutCopyDiagnostics", nil)
 }
 
-// AboutCopyDiagnosticsShort says "Copy diagnostics"
-// in the language the app shows.
-func AboutCopyDiagnosticsShort() string {
-	return i18n.Say(func(l string) string { return In(l).AboutCopyDiagnosticsShort() })
-}
-
-// AboutCopyDiagnosticsShort says "Copy diagnostics"
-// in the language of msgs.
-func (msgs Messages) AboutCopyDiagnosticsShort() string {
-	return Catalog.Format(msgs.locale, "aboutCopyDiagnosticsShort", nil)
-}
-
 // AboutDiagnosticsCopied says "Diagnostics copied"
 // in the language the app shows.
 func AboutDiagnosticsCopied() string {

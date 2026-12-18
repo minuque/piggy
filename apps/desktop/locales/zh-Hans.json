@@ -385,7 +385,6 @@
   "aboutGatewayDisconnected": "Gateway 未连接",
   "aboutProjectSupport": "关于与支持",
   "aboutCopyDiagnostics": "复制版本与诊断信息",
-  "aboutCopyDiagnosticsShort": "复制诊断信息",
   "aboutDiagnosticsCopied": "已复制诊断信息",
   "aboutLicense": "开源许可与致谢",
   "gatewayDisconnected": "与本机网关断开连接：{error}",

@@ -31,17 +31,21 @@ func viewAppUpdatesGroup(ts *theme.ThemeState, act Actions) {
 			})
 		})
 	}
-	rows = append(rows, func() { viewAboutGatewayRow(ts, act) })
 	shared.Group(locales.AboutAppUpdates(), nil, rows, "")
 }
 
 func viewAboutSupportGroup(ts *theme.ThemeState, act Actions) {
-	shared.Group(locales.AboutProjectSupport(), nil, []func(){
+	rows := []func(){}
+	if act.CopyText != nil {
+		rows = append(rows, func() { viewAboutCopyRow(ts, act) })
+	}
+	rows = append(rows,
 		func() { viewAboutGuideRow(ts, act) },
 		func() { viewAboutChangelogRow(ts, act) },
 		func() { viewAboutRepoRow(ts, act) },
 		func() { viewAboutLicenseRow(ts, act) },
-	}, "")
+	)
+	shared.Group(locales.AboutProjectSupport(), nil, rows, "")
 }
 
 func aboutUpdate(act Actions) AppUpdateInfo {
@@ -192,53 +196,20 @@ func aboutBadge(ts *theme.ThemeState, text string, fg, bg s.Color) {
 	})
 }
 
-func aboutStatusDot(connected bool) {
-	col := s.Palette.Success
-	if !connected {
-		col = theme.DangerSolid
-	}
-	ui.Box().Style(s.Width(7), s.Height(7), s.Radius(4), s.Background(col), s.NoShrink(true))
-}
-
-func viewAboutGatewayRow(ts *theme.ThemeState, act Actions) {
-	ui.Dynamic(func() {
-		rt := aboutRuntime(act)
-		rowEl := ui.Row().Key("row-gateway").Style(
-			s.Width(s.Fill),
-			s.Padding(14, 18),
-			s.Gap(16),
-			s.Align(s.Center),
-		)
-		rowEl.Children(func() {
-			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(4)).Children(func() {
-				ui.Text(locales.AboutGatewayService()).Style(s.FontSize(13.5), s.FontWeight(500), s.MaxLines(1))
-				ui.Row().Style(s.Gap(7), s.Align(s.Center)).Children(func() {
-					aboutStatusDot(rt.Connected)
-					ui.Text(gatewaySummary(rt)).Style(
-						s.Font(ts.MonoFont()),
-						s.FontSize(12),
-						s.TextColor(s.Palette.TextMuted),
-						s.MaxLines(1),
-					)
-				})
-			})
-			if act.CopyText != nil {
-				kit.SecondaryButton(locales.AboutCopyDiagnosticsShort()).Key("about-copy-diagnostics").OnClick(func() {
-					act.CopyText(aboutDiagnostics(act))
-					if act.Toast != nil {
-						act.Toast(ui.Toast{ID: "about-diagnostics", Type: "success", Title: locales.AboutDiagnosticsCopied()})
-					}
-				})
-			}
-		})
-		if tip := runtimeTooltip(rt); tip != "" {
-			rowEl.Tooltip(tip)
+func viewAboutCopyRow(ts *theme.ThemeState, act Actions) {
+	aboutLinkRow(ts, "about-copy-diagnostics", locales.AboutCopyDiagnostics(), "", "", false, "copy", func() {
+		if act.CopyText == nil {
+			return
+		}
+		act.CopyText(aboutDiagnostics(act))
+		if act.Toast != nil {
+			act.Toast(ui.Toast{ID: "about-diagnostics", Type: "success", Title: locales.AboutDiagnosticsCopied()})
 		}
 	})
 }
 
 func viewAboutGuideRow(ts *theme.ThemeState, act Actions) {
-	aboutLinkRow(ts, "about-guide", locales.AboutGuide(), "", "", false, false, act.OpenGuide)
+	aboutLinkRow(ts, "about-guide", locales.AboutGuide(), "", "", false, "chevron-right", act.OpenGuide)
 }
 
 func viewAboutAutoUpdateRow(act Actions, up AppUpdateInfo) {
@@ -255,11 +226,11 @@ func viewAboutRepoRow(ts *theme.ThemeState, act Actions) {
 	if act.OpenExternal != nil {
 		open = func() { act.OpenExternal(repoURL) }
 	}
-	aboutLinkRow(ts, "about-repo", locales.AboutRepo(), "", "minuque/piggy", true, true, open)
+	aboutLinkRow(ts, "about-repo", locales.AboutRepo(), "", "minuque/piggy", true, "external-link", open)
 }
 
 func viewAboutChangelogRow(ts *theme.ThemeState, act Actions) {
-	aboutLinkRow(ts, "about-changelog", locales.AboutChangelog(), "", "", false, false, act.OpenChangelog)
+	aboutLinkRow(ts, "about-changelog", locales.AboutChangelog(), "", "", false, "chevron-right", act.OpenChangelog)
 }
 
 func viewAboutLicenseRow(ts *theme.ThemeState, act Actions) {
@@ -267,10 +238,10 @@ func viewAboutLicenseRow(ts *theme.ThemeState, act Actions) {
 	if act.OpenExternal != nil {
 		open = func() { act.OpenExternal(repoURL + "/blob/main/LICENSE") }
 	}
-	aboutLinkRow(ts, "about-license", locales.AboutLicense(), "", "MIT", true, true, open)
+	aboutLinkRow(ts, "about-license", locales.AboutLicense(), "", "MIT", true, "external-link", open)
 }
 
-func aboutLinkRow(ts *theme.ThemeState, key, title, desc, trailing string, trailingMono, external bool, onClick func()) {
+func aboutLinkRow(ts *theme.ThemeState, key, title, desc, trailing string, trailingMono bool, trailingIcon string, onClick func()) {
 	btn := ui.ButtonBase().Key(key).Label(title).Style(
 		s.Width(s.Fill),
 		s.Padding(14, 18),
@@ -295,11 +266,9 @@ func aboutLinkRow(ts *theme.ThemeState, key, title, desc, trailing string, trail
 				}
 				ui.Text(trailing).Style(attrs...)
 			}
-			icon := "chevron-right"
-			if external {
-				icon = "external-link"
+			if trailingIcon != "" {
+				theme.StaticIconFor(btn, trailingIcon, 14, s.Palette.TextMuted, s.Palette.Text)
 			}
-			theme.StaticIconFor(btn, icon, 14, s.Palette.TextMuted, s.Palette.Text)
 		})
 	})
 }
@@ -343,30 +312,6 @@ func detectBuildStamp() string {
 		return strings.TrimSpace(setting.Value)
 	}
 	return ""
-}
-
-func gatewaySummary(rt AboutRuntimeInfo) string {
-	if !rt.Connected {
-		return locales.AboutGatewayDisconnected()
-	}
-	parts := []string{"Node.js"}
-	if addr := strings.TrimSpace(rt.GatewayAddress); addr != "" {
-		parts = append(parts, addr)
-	} else if v := strings.TrimSpace(rt.NodeVersion); v != "" {
-		parts = append(parts, v)
-	}
-	return strings.Join(parts, " · ")
-}
-
-func runtimeTooltip(rt AboutRuntimeInfo) string {
-	var parts []string
-	if v := strings.TrimSpace(rt.NodeVersion); v != "" {
-		parts = append(parts, "Node "+v)
-	}
-	if v := TrimPiVersion(rt.PiVersion); v != "" {
-		parts = append(parts, "Pi "+v)
-	}
-	return strings.Join(parts, " · ")
 }
 
 func aboutDiagnostics(act Actions) string {

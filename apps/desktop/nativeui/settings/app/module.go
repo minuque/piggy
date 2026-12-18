@@ -42,7 +42,7 @@ func GeneralModule(host *shared.Host, st *State) shared.TabModule {
 		Key:      "general",
 		Icon:     "settings",
 		Label:    locales.SettingsTabGeneral,
-		Keywords: []string{"about", "关于", "update", "更新", "version", "版本", "gateway", "网关"},
+		Keywords: []string{"about", "关于", "update", "更新", "version", "版本", "diagnostics", "诊断"},
 		Layout:   shared.PaneScroll,
 		NavBadge: func(ts *theme.ThemeState, act shared.Actions) (s.Color, bool) {
 			if act.Updater == nil || act.Update == nil {

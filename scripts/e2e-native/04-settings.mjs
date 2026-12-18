@@ -36,6 +36,8 @@ export async function runSettingsScenario(binPath) {
         await app.waitForText("应用与更新")
         await app.waitForText("通用偏好")
         await app.waitForText("关于与支持")
+        await app.waitForKey("about-copy-diagnostics")
+        await app.waitForNoKey("row-gateway")
         await app.waitForNoKey("stab:about")
 
         await app.pressKey("stab:appearance")
