@@ -2,7 +2,6 @@ package app
 
 import (
 	"fmt"
-	"github.com/minuque/piggy/apps/desktop/nativeui/settings/shared"
 	"runtime"
 	"runtime/debug"
 	"strings"
@@ -13,6 +12,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
+	"github.com/minuque/piggy/apps/desktop/nativeui/settings/shared"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
@@ -20,11 +20,9 @@ const repoURL = "https://github.com/minuque/piggy"
 
 var aboutBuildStamp = detectBuildStamp()
 
-func viewAbout(ts *theme.ThemeState, act Actions) {
-	viewAboutHero(ts, act)
+func viewAppUpdatesGroup(ts *theme.ThemeState, act Actions) {
 	rows := []func(){
-		func() { viewAboutGatewayRow(ts, act) },
-		func() { viewAboutGuideRow(ts, act) },
+		func() { viewAppVersionRow(ts, act) },
 	}
 	if act.Updater != nil {
 		rows = append(rows, func() {
@@ -33,11 +31,15 @@ func viewAbout(ts *theme.ThemeState, act Actions) {
 			})
 		})
 	}
-	shared.Group(locales.AboutRuntime(), nil, rows, "")
+	rows = append(rows, func() { viewAboutGatewayRow(ts, act) })
+	shared.Group(locales.AboutAppUpdates(), nil, rows, "")
+}
+
+func viewAboutSupportGroup(ts *theme.ThemeState, act Actions) {
 	shared.Group(locales.AboutProjectSupport(), nil, []func(){
-		func() { viewAboutRepoRow(ts, act) },
+		func() { viewAboutGuideRow(ts, act) },
 		func() { viewAboutChangelogRow(ts, act) },
-		func() { viewAboutCopyRow(ts, act) },
+		func() { viewAboutRepoRow(ts, act) },
 		func() { viewAboutLicenseRow(ts, act) },
 	}, "")
 }
@@ -59,34 +61,61 @@ func aboutRuntime(act Actions) AboutRuntimeInfo {
 	return AboutRuntimeInfo{}
 }
 
-func viewAboutHero(ts *theme.ThemeState, act Actions) {
+func currentAppVersion(up AppUpdateInfo) string {
+	version := strings.TrimSpace(up.Version)
+	if version == "" {
+		version = strings.TrimSpace(mygo.App.Version())
+	}
+	return version
+}
+
+func appUpdateStatusText(up AppUpdateInfo) string {
+	if latest := strings.TrimLeft(strings.TrimSpace(up.Latest), "vV"); latest != "" {
+		return locales.AboutUpdateAvailable(latest)
+	}
+	if up.Checked {
+		return locales.AboutUpToDate()
+	}
+	if aboutBuildStamp != "" {
+		return aboutBuildStamp
+	}
+	return ""
+}
+
+func viewAppVersionRow(ts *theme.ThemeState, act Actions) {
 	ui.Dynamic(func() {
 		up := aboutUpdate(act)
-		version := strings.TrimSpace(up.Version)
-		if version == "" {
-			version = strings.TrimSpace(mygo.App.Version())
-		}
+		version := currentAppVersion(up)
 		badge := versionLabel(version)
 		if badge == "" {
 			badge = locales.AboutVersionDev()
 		}
-		ui.Row().Key("about-hero").Label(locales.AboutTitle()).Style(
+		displayBadge := badge
+		badgeFg := s.Palette.TextMuted
+		badgeBg := s.Palette.SurfaceHover
+		if latest := versionLabel(up.Latest); latest != "" {
+			displayBadge = badge + " → " + latest
+			badgeFg = s.Palette.Accent
+			badgeBg = s.Palette.Accent.Alpha(0.14)
+		}
+		statusText := appUpdateStatusText(up)
+
+		ui.Row().Key("row-app-version").Label(locales.AboutTitle()).Style(
 			s.Width(s.Fill),
-			s.Padding(18, 20),
-			s.Gap(16),
+			s.Padding(14, 18),
+			s.Gap(14),
 			s.Align(s.Center),
-			s.Radius(12),
-			s.Background(theme.SurfaceCard),
-			s.BorderWidth(1),
-			s.BorderColor(s.Palette.Border),
 		).Children(func() {
-			theme.AppLogo(52)
-			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(4)).Children(func() {
-				ui.Text("Piggy").Style(s.FontSize(22), s.FontWeight(600), s.MaxLines(1), s.NoShrink(true))
-				ui.Row().Style(s.Gap(8), s.Align(s.Center), s.NoShrink(true)).Children(func() {
-					aboutBadge(ts, badge, s.Palette.Accent, s.Palette.Accent.Alpha(0.14))
+			theme.AppLogo(32)
+			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(3)).Children(func() {
+				ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+					ui.Text("Piggy").Style(s.FontSize(13.5), s.FontWeight(600), s.MaxLines(1), s.NoShrink(true))
+					aboutVersionBadge(ts, displayBadge, badge, badgeFg, badgeBg, act)
 					aboutBadge(ts, platformLabel(), s.Palette.TextMuted, s.Palette.SurfaceHover)
 				})
+				if statusText != "" {
+					ui.Text(statusText).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
+				}
 			})
 			if act.Updater != nil && up.Supported {
 				viewAboutUpdateButton(act, up)
@@ -95,25 +124,60 @@ func viewAboutHero(ts *theme.ThemeState, act Actions) {
 	})
 }
 
+func aboutVersionBadge(ts *theme.ThemeState, displayText, copyValue string, fg, bg s.Color, act Actions) {
+	if act.CopyText == nil {
+		aboutBadge(ts, displayText, fg, bg)
+		return
+	}
+	btn := ui.ButtonBase().Key("about-version-copy").Label(locales.AboutCopyVersion()).Tooltip(locales.AboutCopyVersion()).Style(
+		s.Padding(2, 7),
+		s.Radius(6),
+		s.Background(bg),
+		s.Cursor(s.CursorPointer),
+		s.Hover(s.Background(theme.HoverBg)),
+		s.NoShrink(true),
+	).OnClick(func() {
+		act.CopyText(copyValue)
+		if act.Toast != nil {
+			act.Toast(ui.Toast{ID: "about-version", Type: "success", Title: locales.AboutVersionCopied()})
+		}
+	})
+	btn.Children(func() {
+		ui.Text(displayText).Style(
+			s.Font(ts.MonoFont()),
+			s.FontSize(11.5),
+			s.FontWeight(500),
+			s.TextColor(fg),
+			s.MaxLines(1),
+		)
+	})
+}
+
 func viewAboutUpdateButton(act Actions, up AppUpdateInfo) {
+	hasUpdate := strings.TrimSpace(up.Latest) != ""
 	label := locales.AboutCheck()
 	icon := "rotate-cw"
-	if up.Latest != "" {
+	fg := s.Palette.Text
+	var btn ui.Element
+	if hasUpdate {
 		label = locales.AboutViewUpdate()
 		icon = "arrow-up"
+		fg = s.Palette.AccentText
+		btn = kit.PrimaryButton("").Key("update-check").Label(label).OnClick(act.Updater.Check)
+	} else {
+		btn = kit.SecondaryButton("").Key("update-check").Label(label).OnClick(act.Updater.Check)
 	}
-	btn := kit.PrimaryButton("").Key("update-check").Label(label).OnClick(act.Updater.Check)
 	btn.Children(func() {
 		ui.Row().Style(s.Gap(7), s.Align(s.Center)).Children(func() {
-			theme.GlyphFor(btn, icon, 16, s.Palette.AccentText)
-			ui.Text(label).Style(s.FontSize(13), s.FontWeight(500), s.TextColor(s.Palette.AccentText))
+			theme.GlyphFor(btn, icon, 15, fg)
+			ui.Text(label).Style(s.FontSize(13), s.FontWeight(500), s.TextColor(fg))
 		})
 	})
 }
 
 func aboutBadge(ts *theme.ThemeState, text string, fg, bg s.Color) {
 	ui.Box().Style(
-		s.Padding(3, 8),
+		s.Padding(2, 7),
 		s.Radius(6),
 		s.Background(bg),
 		s.NoShrink(true),
@@ -142,22 +206,30 @@ func viewAboutGatewayRow(ts *theme.ThemeState, act Actions) {
 		rowEl := ui.Row().Key("row-gateway").Style(
 			s.Width(s.Fill),
 			s.Padding(14, 18),
-			s.Gap(12),
+			s.Gap(16),
 			s.Align(s.Center),
 		)
 		rowEl.Children(func() {
-			theme.StaticIcon("radio", 16, s.Palette.TextMuted)
-			ui.Text(locales.AboutGatewayService()).Style(s.FontSize(13.5), s.FontWeight(500), s.MaxLines(1))
-			ui.Spacer()
-			ui.Row().Style(s.Gap(8), s.Align(s.Center), s.NoShrink(true)).Children(func() {
-				aboutStatusDot(rt.Connected)
-				ui.Text(gatewaySummary(rt)).Style(
-					s.Font(ts.MonoFont()),
-					s.FontSize(12.5),
-					s.TextColor(s.Palette.Text),
-					s.MaxLines(1),
-				)
+			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(4)).Children(func() {
+				ui.Text(locales.AboutGatewayService()).Style(s.FontSize(13.5), s.FontWeight(500), s.MaxLines(1))
+				ui.Row().Style(s.Gap(7), s.Align(s.Center)).Children(func() {
+					aboutStatusDot(rt.Connected)
+					ui.Text(gatewaySummary(rt)).Style(
+						s.Font(ts.MonoFont()),
+						s.FontSize(12),
+						s.TextColor(s.Palette.TextMuted),
+						s.MaxLines(1),
+					)
+				})
 			})
+			if act.CopyText != nil {
+				kit.SecondaryButton(locales.AboutCopyDiagnosticsShort()).Key("about-copy-diagnostics").OnClick(func() {
+					act.CopyText(aboutDiagnostics(act))
+					if act.Toast != nil {
+						act.Toast(ui.Toast{ID: "about-diagnostics", Type: "success", Title: locales.AboutDiagnosticsCopied()})
+					}
+				})
+			}
 		})
 		if tip := runtimeTooltip(rt); tip != "" {
 			rowEl.Tooltip(tip)
@@ -166,26 +238,14 @@ func viewAboutGatewayRow(ts *theme.ThemeState, act Actions) {
 }
 
 func viewAboutGuideRow(ts *theme.ThemeState, act Actions) {
-	aboutLinkRow(ts, "about-guide", "sparkles", locales.AboutGuide(), "", "", false, true, act.OpenGuide)
+	aboutLinkRow(ts, "about-guide", locales.AboutGuide(), "", "", false, false, act.OpenGuide)
 }
 
 func viewAboutAutoUpdateRow(act Actions, up AppUpdateInfo) {
 	auto := ui.NewSignal(up.Auto)
-	ui.Row().Key("row-update-auto").Style(
-		s.Width(s.Fill),
-		s.Padding(14, 18),
-		s.Gap(12),
-		s.Align(s.Center),
-	).Children(func() {
-		theme.StaticIcon("download", 16, s.Palette.TextMuted)
-		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(3)).Children(func() {
-			ui.Text(locales.AboutAutoUpdate()).Style(s.FontSize(13.5), s.FontWeight(500), s.MaxLines(1))
-			ui.Text(locales.AboutAutoUpdateDesc()).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.MaxLines(2))
-		})
-		ui.Row().Style(s.Gap(8), s.Align(s.Center), s.NoShrink(true)).Children(func() {
-			ui.Switch(auto, "").Key("update-auto").Label(locales.AboutAutoUpdate()).OnChange(func() {
-				act.Updater.SetAuto(auto.Peek())
-			})
+	shared.Row("row-update-auto", locales.AboutAutoUpdate(), locales.AboutAutoUpdateDesc(), func() {
+		ui.Switch(auto, "").Key("update-auto").Label(locales.AboutAutoUpdate()).OnChange(func() {
+			act.Updater.SetAuto(auto.Peek())
 		})
 	})
 }
@@ -195,23 +255,11 @@ func viewAboutRepoRow(ts *theme.ThemeState, act Actions) {
 	if act.OpenExternal != nil {
 		open = func() { act.OpenExternal(repoURL) }
 	}
-	aboutLinkRow(ts, "about-repo", "github", locales.AboutRepo(), "", "minuque/piggy", true, true, open)
+	aboutLinkRow(ts, "about-repo", locales.AboutRepo(), "", "minuque/piggy", true, true, open)
 }
 
 func viewAboutChangelogRow(ts *theme.ThemeState, act Actions) {
-	aboutLinkRow(ts, "about-changelog", "history", locales.AboutChangelog(), "", "", false, true, act.OpenChangelog)
-}
-
-func viewAboutCopyRow(ts *theme.ThemeState, act Actions) {
-	aboutLinkRow(ts, "about-copy-diagnostics", "copy", locales.AboutCopyDiagnostics(), "", "", false, true, func() {
-		if act.CopyText == nil {
-			return
-		}
-		act.CopyText(aboutDiagnostics(act))
-		if act.Toast != nil {
-			act.Toast(ui.Toast{ID: "about-diagnostics", Type: "success", Title: locales.AboutDiagnosticsCopied()})
-		}
-	})
+	aboutLinkRow(ts, "about-changelog", locales.AboutChangelog(), "", "", false, false, act.OpenChangelog)
 }
 
 func viewAboutLicenseRow(ts *theme.ThemeState, act Actions) {
@@ -219,10 +267,10 @@ func viewAboutLicenseRow(ts *theme.ThemeState, act Actions) {
 	if act.OpenExternal != nil {
 		open = func() { act.OpenExternal(repoURL + "/blob/main/LICENSE") }
 	}
-	aboutLinkRow(ts, "about-license", "scale", locales.AboutLicense(), "", "MIT", true, false, open)
+	aboutLinkRow(ts, "about-license", locales.AboutLicense(), "", "MIT", true, true, open)
 }
 
-func aboutLinkRow(ts *theme.ThemeState, key, icon, title, desc, trailing string, trailingMono, external bool, onClick func()) {
+func aboutLinkRow(ts *theme.ThemeState, key, title, desc, trailing string, trailingMono, external bool, onClick func()) {
 	btn := ui.ButtonBase().Key(key).Label(title).Style(
 		s.Width(s.Fill),
 		s.Padding(14, 18),
@@ -234,7 +282,6 @@ func aboutLinkRow(ts *theme.ThemeState, key, icon, title, desc, trailing string,
 	}
 	btn.Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Gap(12), s.Align(s.Center)).Children(func() {
-			theme.StaticIconFor(btn, icon, 16, s.Palette.TextMuted, s.Palette.Text)
 			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(3)).Children(func() {
 				ui.Text(title).Style(s.FontSize(13.5), s.FontWeight(500), s.MaxLines(1))
 				if desc != "" {
@@ -248,9 +295,11 @@ func aboutLinkRow(ts *theme.ThemeState, key, icon, title, desc, trailing string,
 				}
 				ui.Text(trailing).Style(attrs...)
 			}
+			icon := "chevron-right"
 			if external {
-				theme.StaticIconFor(btn, "external-link", 14, s.Palette.TextMuted, s.Palette.Text)
+				icon = "external-link"
 			}
+			theme.StaticIconFor(btn, icon, 14, s.Palette.TextMuted, s.Palette.Text)
 		})
 	})
 }
@@ -323,10 +372,7 @@ func runtimeTooltip(rt AboutRuntimeInfo) string {
 func aboutDiagnostics(act Actions) string {
 	up := aboutUpdate(act)
 	rt := aboutRuntime(act)
-	version := strings.TrimSpace(up.Version)
-	if version == "" {
-		version = strings.TrimSpace(mygo.App.Version())
-	}
+	version := currentAppVersion(up)
 	lines := []string{fmt.Sprintf("piggy %s", versionLabel(version))}
 	lines = append(lines, "platform: "+platformLabel())
 	if aboutBuildStamp != "" {

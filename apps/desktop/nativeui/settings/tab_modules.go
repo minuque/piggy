@@ -21,6 +21,5 @@ func buildTabModules(s *State) []shared.TabModule {
 		extensions.PromptsModule(s.Host, s.extensions),
 		app.ProjectsModule(s.Host, s.State),
 		app.NotificationsModule(s.Host, s.State),
-		app.AboutModule(s.Host, s.State),
 	}
 }

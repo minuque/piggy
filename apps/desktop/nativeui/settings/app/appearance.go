@@ -17,6 +17,7 @@ import (
 
 var (
 	themeModeValues     = []string{"auto", "light", "dark"}
+	sidebarModeValues   = []string{"folders", "inbox"}
 	uiSizeOptions       = []string{"12px", "13px", "14px", "15px", "16px"}
 	markdownSizeOptions = []string{"12px", "13px", "14px", "15px", "16px", "17px", "18px", "19px", "20px"}
 	markdownLHOptions   = []string{"1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "2.0"}
@@ -38,6 +39,9 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 	mdLHSel := ui.NewSignal(formatLineHeight(st.Prefs.MarkdownLineHeight))
 	codeSizeSel := ui.NewSignal(fmt.Sprintf("%dpx", normalizeSize(st.Prefs.CodeSize, 10, 16, def.CodeSize)))
 	glass := ui.NewSignal(st.Prefs.Glass)
+	richText := ui.NewSignal(st.Prefs.ComposerRichText)
+	sidebarModeIdx := ui.NewSignal(max(0, slices.Index(sidebarModeValues, st.Prefs.SidebarMode)))
+	sidebarWorkingSig := ui.NewSignal(st.Prefs.SidebarWorkingShelf)
 	ui.Watch(st.PrefsRev.Get, func(_, _ uint64) {
 		p := st.PrefsSig.Peek()
 		if idx := slices.Index(themeModeValues, p.Theme); idx >= 0 {
@@ -49,6 +53,11 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 		mdLHSel.Set(formatLineHeight(p.MarkdownLineHeight))
 		codeSizeSel.Set(fmt.Sprintf("%dpx", normalizeSize(p.CodeSize, 10, 16, def.CodeSize)))
 		glass.Set(p.Glass)
+		richText.Set(p.ComposerRichText)
+		if idx := slices.Index(sidebarModeValues, p.SidebarMode); idx >= 0 {
+			sidebarModeIdx.Set(idx)
+		}
+		sidebarWorkingSig.Set(p.SidebarWorkingShelf)
 	})
 
 	shared.Group(locales.AppearanceThemeLayout(), nil, []func(){
@@ -115,6 +124,53 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 					})
 				},
 			)
+		},
+	}, "")
+
+	shared.Group(locales.WorkspaceChat(), nil, []func(){
+		func() {
+			shared.Row("row-sidebar-mode", locales.AppearanceSidebarMode(), locales.AppearanceSidebarModeDesc(), func() {
+				ui.Segmented(sidebarModeIdx, locales.SidebarModeFolders(), locales.SidebarModeInbox()).Key("pref-sidebar-mode").OnChange(func() {
+					idx := sidebarModeIdx.Peek()
+					if idx >= 0 && idx < len(sidebarModeValues) {
+						next := sidebarModeValues[idx]
+						st.Prefs.SidebarMode = next
+						st.PrefsSig.Set(st.Prefs)
+						hub.Prefs.SidebarMode = next
+						if act.OnSidebarPref != nil {
+							act.OnSidebarPref()
+						}
+						st.PatchPreferences(hub, map[string]any{"sidebarMode": next})
+					}
+				})
+			})
+		},
+		func() {
+			shared.Row("row-sidebar-working", locales.AppearanceSidebarWorking(), locales.AppearanceSidebarWorkingDesc(), func() {
+				ui.Switch(sidebarWorkingSig, "").
+					Key("pref-sidebar-working").
+					Label(locales.AppearanceSidebarWorking()).
+					Disabled(func() bool { return st.PrefsSig.Get().SidebarMode != "inbox" }).
+					OnChange(func() {
+						v := sidebarWorkingSig.Peek()
+						st.Prefs.SidebarWorkingShelf = v
+						st.PrefsSig.Set(st.Prefs)
+						hub.Prefs.SidebarWorkingShelf = v
+						if act.OnSidebarPref != nil {
+							act.OnSidebarPref()
+						}
+						st.PatchPreferences(hub, map[string]any{"sidebarWorkingShelf": v})
+					})
+			})
+		},
+		func() {
+			shared.Row("row-composer-rich-text", locales.GeneralComposerRichText(), locales.GeneralComposerRichTextDesc(), func() {
+				ui.Switch(richText, "").Key("pref-composer-rich-text").Label(locales.GeneralComposerRichText()).OnChange(func() {
+					v := richText.Peek()
+					st.Prefs.ComposerRichText = v
+					st.PatchPreferences(hub, map[string]any{"composerRichText": v})
+				})
+			})
 		},
 	}, "")
 

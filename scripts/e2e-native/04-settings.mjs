@@ -33,9 +33,13 @@ export async function runSettingsScenario(binPath) {
       async (app) => {
         await app.waitForText("暂无会话", 20_000)
         await app.pressKey("open-settings")
+        await app.waitForText("应用与更新")
         await app.waitForText("通用偏好")
+        await app.waitForText("关于与支持")
+        await app.waitForNoKey("stab:about")
 
         await app.pressKey("stab:appearance")
+        await app.waitForText("侧栏布局")
         await app.waitForText("字体与字号")
         await app.waitForText("对话排版与界面文字预览")
 
@@ -154,8 +158,9 @@ export async function runSettingsScenario(binPath) {
         await app.pressKey("pref-notify")
         await app.waitForText("已保存")
 
-        await app.pressKey("stab:about")
-        await app.waitForText("关于 piggy")
+        await app.pressKey("stab:general")
+        await app.waitForText("应用与更新")
+        await app.waitForText("关于与支持")
 
         await app.pressKey("about-changelog")
         await app.waitForKey("changelog-close")
@@ -171,7 +176,7 @@ export async function runSettingsScenario(binPath) {
         await app.waitForText("欢迎使用 piggy")
         await app.pressKey("ob-skip")
         await app.waitForNoKey("ob-start")
-        await app.waitForText("关于 piggy")
+        await app.waitForText("应用与更新")
 
         await app.pressKey("settings-close")
         await app.waitForKey("new-session")

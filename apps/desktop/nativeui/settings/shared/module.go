@@ -18,6 +18,7 @@ type TabModule struct {
 	Key           string
 	Icon          string
 	Label         func() string
+	Keywords      []string
 	Scoped        bool
 	ScopeAllLabel func() string
 	Layout        PaneLayout

@@ -4534,6 +4534,54 @@ func (msgs Messages) AboutGuide() string {
 	return Catalog.Format(msgs.locale, "aboutGuide", nil)
 }
 
+// AboutAppUpdates says "App and updates"
+// in the language the app shows.
+func AboutAppUpdates() string {
+	return i18n.Say(func(l string) string { return In(l).AboutAppUpdates() })
+}
+
+// AboutAppUpdates says "App and updates"
+// in the language of msgs.
+func (msgs Messages) AboutAppUpdates() string {
+	return Catalog.Format(msgs.locale, "aboutAppUpdates", nil)
+}
+
+// AboutUpToDate says "Up to date"
+// in the language the app shows.
+func AboutUpToDate() string {
+	return i18n.Say(func(l string) string { return In(l).AboutUpToDate() })
+}
+
+// AboutUpToDate says "Up to date"
+// in the language of msgs.
+func (msgs Messages) AboutUpToDate() string {
+	return Catalog.Format(msgs.locale, "aboutUpToDate", nil)
+}
+
+// AboutCopyVersion says "Copy version"
+// in the language the app shows.
+func AboutCopyVersion() string {
+	return i18n.Say(func(l string) string { return In(l).AboutCopyVersion() })
+}
+
+// AboutCopyVersion says "Copy version"
+// in the language of msgs.
+func (msgs Messages) AboutCopyVersion() string {
+	return Catalog.Format(msgs.locale, "aboutCopyVersion", nil)
+}
+
+// AboutVersionCopied says "Version copied"
+// in the language the app shows.
+func AboutVersionCopied() string {
+	return i18n.Say(func(l string) string { return In(l).AboutVersionCopied() })
+}
+
+// AboutVersionCopied says "Version copied"
+// in the language of msgs.
+func (msgs Messages) AboutVersionCopied() string {
+	return Catalog.Format(msgs.locale, "aboutVersionCopied", nil)
+}
+
 // AboutRuntime says "Runtime"
 // in the language the app shows.
 func AboutRuntime() string {
@@ -4582,13 +4630,13 @@ func (msgs Messages) AboutGatewayDisconnected() string {
 	return Catalog.Format(msgs.locale, "aboutGatewayDisconnected", nil)
 }
 
-// AboutProjectSupport says "Project and support"
+// AboutProjectSupport says "About and support"
 // in the language the app shows.
 func AboutProjectSupport() string {
 	return i18n.Say(func(l string) string { return In(l).AboutProjectSupport() })
 }
 
-// AboutProjectSupport says "Project and support"
+// AboutProjectSupport says "About and support"
 // in the language of msgs.
 func (msgs Messages) AboutProjectSupport() string {
 	return Catalog.Format(msgs.locale, "aboutProjectSupport", nil)
@@ -4604,6 +4652,18 @@ func AboutCopyDiagnostics() string {
 // in the language of msgs.
 func (msgs Messages) AboutCopyDiagnostics() string {
 	return Catalog.Format(msgs.locale, "aboutCopyDiagnostics", nil)
+}
+
+// AboutCopyDiagnosticsShort says "Copy diagnostics"
+// in the language the app shows.
+func AboutCopyDiagnosticsShort() string {
+	return i18n.Say(func(l string) string { return In(l).AboutCopyDiagnosticsShort() })
+}
+
+// AboutCopyDiagnosticsShort says "Copy diagnostics"
+// in the language of msgs.
+func (msgs Messages) AboutCopyDiagnosticsShort() string {
+	return Catalog.Format(msgs.locale, "aboutCopyDiagnosticsShort", nil)
 }
 
 // AboutDiagnosticsCopied says "Diagnostics copied"

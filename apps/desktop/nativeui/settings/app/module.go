@@ -39,10 +39,20 @@ func loadPreferencesTab(host *shared.Host, hub *session.Hub, quiet bool) {
 func GeneralModule(host *shared.Host, st *State) shared.TabModule {
 	st.Host = host
 	return shared.TabModule{
-		Key:    "general",
-		Icon:   "settings",
-		Label:  locales.SettingsTabGeneral,
-		Layout: shared.PaneScroll,
+		Key:      "general",
+		Icon:     "settings",
+		Label:    locales.SettingsTabGeneral,
+		Keywords: []string{"about", "关于", "update", "更新", "version", "版本", "gateway", "网关"},
+		Layout:   shared.PaneScroll,
+		NavBadge: func(ts *theme.ThemeState, act shared.Actions) (s.Color, bool) {
+			if act.Updater == nil || act.Update == nil {
+				return s.Transparent, false
+			}
+			if act.Update.Get().Latest == "" {
+				return s.Transparent, false
+			}
+			return s.Palette.Accent, true
+		},
 		Load: func(hub *session.Hub, scope string, quiet bool) {
 			loadPreferencesTab(host, hub, quiet)
 		},
@@ -55,7 +65,7 @@ func GeneralModule(host *shared.Host, st *State) shared.TabModule {
 			st.PiPopOpen.Set(false)
 		},
 		Render: func(ts *theme.ThemeState, hub *session.Hub, act shared.Actions) {
-			viewGeneral(st, hub, act)
+			viewGeneral(ts, st, hub, act)
 		},
 	}
 }
@@ -63,10 +73,11 @@ func GeneralModule(host *shared.Host, st *State) shared.TabModule {
 func AppearanceModule(host *shared.Host, st *State) shared.TabModule {
 	st.Host = host
 	return shared.TabModule{
-		Key:    "appearance",
-		Icon:   "appearance",
-		Label:  locales.SettingsTabAppearance,
-		Layout: shared.PaneScroll,
+		Key:      "appearance",
+		Icon:     "appearance",
+		Label:    locales.SettingsTabAppearance,
+		Keywords: []string{"chat", "对话", "sidebar", "侧栏", "composer", "输入框"},
+		Layout:   shared.PaneScroll,
 		Load: func(hub *session.Hub, scope string, quiet bool) {
 			loadPreferencesTab(host, hub, quiet)
 		},
@@ -266,40 +277,6 @@ func NotificationsModule(host *shared.Host, st *State) shared.TabModule {
 		},
 		Render: func(ts *theme.ThemeState, hub *session.Hub, act shared.Actions) {
 			viewNotifications(st, hub, act)
-		},
-	}
-}
-
-func AboutModule(host *shared.Host, st *State) shared.TabModule {
-	st.Host = host
-	return shared.TabModule{
-		Key:         "about",
-		Icon:        "info",
-		Label:       locales.SettingsTabAbout,
-		Layout:      shared.PaneScroll,
-		HideRefresh: true,
-		NavBadge: func(ts *theme.ThemeState, act shared.Actions) (s.Color, bool) {
-			if act.Updater == nil || act.Update == nil {
-				return s.Transparent, false
-			}
-			if act.Update.Get().Latest == "" {
-				return s.Transparent, false
-			}
-			return s.Palette.Accent, true
-		},
-		Load: func(hub *session.Hub, scope string, quiet bool) {
-			host.Loading.Set(false)
-		},
-		OnLeave: func(hub *session.Hub, quiet bool) {
-			st.IconPopOpen.Set(false)
-			st.PiPopOpen.Set(false)
-		},
-		OnReset: func(hub *session.Hub) {
-			st.IconPopOpen.Set(false)
-			st.PiPopOpen.Set(false)
-		},
-		Render: func(ts *theme.ThemeState, hub *session.Hub, act shared.Actions) {
-			viewAbout(ts, act)
 		},
 	}
 }

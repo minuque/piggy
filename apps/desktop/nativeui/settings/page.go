@@ -32,7 +32,6 @@ const (
 	tabPrompts
 	tabProjects
 	tabNotifications
-	tabAbout
 )
 
 func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
@@ -80,8 +79,7 @@ func viewNav(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, mod
 			mod := modules[i]
 			lblText := mod.Label()
 			matches := func() bool {
-				q := strings.TrimSpace(st.NavQuery.Get())
-				return q == "" || strings.Contains(strings.ToLower(lblText), strings.ToLower(q)) || strings.Contains(mod.Key, strings.ToLower(q))
+				return tabMatchesQuery(mod, lblText, st.NavQuery.Get())
 			}
 			isActive := func() bool { return st.Tab.Get() == i }
 			ui.Show(matches, func() {
@@ -159,6 +157,22 @@ func viewNav(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, mod
 			})
 		}
 	})
+}
+
+func tabMatchesQuery(mod shared.TabModule, label, query string) bool {
+	q := strings.ToLower(strings.TrimSpace(query))
+	if q == "" {
+		return true
+	}
+	if strings.Contains(strings.ToLower(label), q) || strings.Contains(strings.ToLower(mod.Key), q) {
+		return true
+	}
+	for _, kw := range mod.Keywords {
+		if strings.Contains(strings.ToLower(kw), q) {
+			return true
+		}
+	}
+	return false
 }
 
 func openPreferencesFile(hub *session.Hub, open func(string)) {
