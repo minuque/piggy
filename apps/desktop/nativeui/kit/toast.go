@@ -64,11 +64,7 @@ func toastCardStyle(root ui.Element) {
 
 func toastCardBody(ts *theme.ThemeState, id, kind, title, desc, action string, actionButton func() ui.Element, closeButton func() ui.Element) {
 	iconName, iconColor, iconBg := toastToneIcon(kind)
-	rowStyle := []s.Attr{s.Gap(8), s.Align(s.Center)}
-	if closeButton != nil {
-		rowStyle = append(rowStyle, s.PaddingRight(22))
-	}
-	ui.Row().Style(rowStyle...).Children(func() {
+	ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
 		ui.Box().Style(
 			s.Width(24),
 			s.Height(24),
@@ -96,7 +92,7 @@ func toastCardBody(ts *theme.ThemeState, id, kind, title, desc, action string, a
 			}
 		})
 		if action != "" && actionButton != nil {
-			actionButton().Style(buttonMaterial(ui.Current(), ButtonSecondary, ButtonSmall)...).Style(s.NoShrink(true)).Children(func() {
+			actionButton().Style(buttonMaterial(ui.Current(), ButtonPrimary, ButtonSmall)...).Style(s.NoShrink(true)).Children(func() {
 				ui.Text(action).Style(s.MaxLines(1))
 			})
 		}
@@ -120,13 +116,17 @@ func toastCardBody(ts *theme.ThemeState, id, kind, title, desc, action string, a
 	if closeButton != nil {
 		closeButton().Style(
 			s.Position(s.Absolute),
-			s.Top(6),
-			s.Right(6),
+			s.Top(-7),
+			s.Right(-7),
 			s.Width(20),
 			s.Height(20),
-			s.Radius(6),
+			s.Radius(10),
 			s.Justify(s.Center),
 			s.Align(s.Center),
+			s.Background(theme.SurfaceCard),
+			s.BorderWidth(1),
+			s.BorderColor(s.Palette.Border),
+			s.Shadow(s.BoxShadow{Y: 1, Blur: 3, Color: toastShadow}),
 		)
 	}
 }

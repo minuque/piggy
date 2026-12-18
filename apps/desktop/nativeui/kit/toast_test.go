@@ -192,15 +192,18 @@ func TestNoticeStackCloseDismisses(t *testing.T) {
 	tt := ui.NewTester(func() {
 		c := ui.Current()
 		ui.Effect(func() { ts.Apply(c) })
+		ui.ButtonBase().Label("Under").OnClick(func() { closed = "under" }).Style(s.Position(s.Absolute), s.Top(0), s.Left(0), s.Right(0), s.Bottom(0))
 		NoticeStack(ts, items, func() string { return "CloseNotice" }, func(id string) { closed = id })
 	}, 1100, 720)
 
 	items.Set([]ui.Toast{{ID: "sess:a:complete", Type: "success", Title: "Done", Timeout: -1}})
 	tt.Frame()
 	tt.Advance(600 * time.Millisecond)
-	if err := tt.Click("CloseNotice"); err != nil {
-		t.Fatalf("click notice close: %v", err)
+	r, ok := tt.Find("CloseNotice")
+	if !ok {
+		t.Fatalf("notice close not showing")
 	}
+	tt.ClickAt(ui.Point{X: r.X + r.W - 2, Y: r.Y + 2})
 	if closed != "sess:a:complete" {
 		t.Fatalf("notice dismiss id = %q, want sess:a:complete", closed)
 	}
