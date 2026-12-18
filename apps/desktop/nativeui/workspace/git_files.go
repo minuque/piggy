@@ -2,10 +2,13 @@ package workspace
 
 import (
 	"context"
+	"slices"
 	"time"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
+	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 )
 
@@ -31,6 +34,18 @@ func (s *State) FocusAndExpandGitFile(hub *session.Hub, relPath string) {
 	s.selectGitFile(relPath)
 	s.GitExpanded.Peek().Add(relPath)
 	s.LoadGitFileDiff(hub, relPath)
+	s.revealGitFile(relPath)
+}
+
+func (s *State) revealGitFile(relPath string) {
+	diff := s.GitDiff.Peek()
+	if s.gitFeedEl == nil || diff == nil {
+		return
+	}
+	files := filterGitFiles(diff.Files, s.GitSearchQuery.Peek())
+	if i := slices.IndexFunc(files, func(f gateway.GitDiffFile) bool { return f.Path == relPath }); i >= 0 {
+		s.gitFeedEl.ScrollTo(i, style.Start, ui.Smooth)
+	}
 }
 
 func (s *State) ExpandAllGitFiles(hub *session.Hub) {

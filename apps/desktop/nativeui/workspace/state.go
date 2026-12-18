@@ -122,6 +122,7 @@ type State struct {
 	fileTreeAnim     treeAnim
 	gitTreeAnim      treeAnim
 	largeDiffToasted *gateway.GitDiff
+	gitFeedEl        *ui.ListElement[gateway.GitDiffFile, string]
 	treeResizeRaw    float32
 }
 

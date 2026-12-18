@@ -399,9 +399,16 @@ func viewGitFeed(ts *theme.ThemeState, st *State, hub *session.Hub, actions Acti
 			text := locales.WorkspaceDiffCollapsedHint()
 			c.AddToast(ui.Toast{ID: "ws-large-diff", Type: "info", Title: text, Timeout: kit.ToastTimeout(3*time.Second, text, "")})
 		})
-		ui.List(files, func(f gateway.GitDiffFile) string { return f.Path }, func(f gateway.GitDiffFile, _ ui.ListRow) {
+		feed := ui.List(files, func(f gateway.GitDiffFile) string { return f.Path }, func(f gateway.GitDiffFile, _ ui.ListRow) {
 			viewGitDiffCard(ts, st, hub, actions, f, diffState)
-		}).Overscan(2).Key("ws-git-feed").Style(
+		}).Overscan(2)
+		st.gitFeedEl = feed
+		ui.OnCleanup(func() {
+			if st.gitFeedEl == feed {
+				st.gitFeedEl = nil
+			}
+		})
+		feed.Key("ws-git-feed").Style(
 			style.Width(style.Fill),
 			style.Grow(1),
 			style.MinHeight(0),

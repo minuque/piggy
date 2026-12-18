@@ -22,6 +22,8 @@ async function initGitFixture(cwd) {
   )
   await writeFile(join(cwd, "README.md"), "# Workspace Fixture\n\n- Native tree\n", "utf8")
   await writeFile(join(cwd, "spacing.txt"), "keep\n", "utf8")
+  await mkdir(join(cwd, "zz"), { recursive: true })
+  for (const name of bulkFiles) await writeFile(join(cwd, "zz", name), "before\n", "utf8")
   await git("add", ".")
   await git("commit", "-q", "-m", "chore: initial commit")
   await writeFile(
@@ -31,7 +33,10 @@ async function initGitFixture(cwd) {
   )
   await writeFile(join(cwd, "src/helper.go"), "package main\n\nfunc helper() {}\n", "utf8")
   await writeFile(join(cwd, "spacing.txt"), "keep  \n", "utf8")
+  for (const name of bulkFiles) await writeFile(join(cwd, "zz", name), "after\n", "utf8")
 }
+
+const bulkFiles = Array.from({ length: 30 }, (_, i) => `bulk-${String(i + 1).padStart(2, "0")}.txt`)
 
 export async function runWorkspaceScenario(binPath) {
   const sandbox = await createSandbox("workspace")
@@ -88,6 +93,11 @@ export async function runWorkspaceScenario(binPath) {
         await app.pressKey("ws-ignore-ws")
         await app.waitForText("spacing.txt")
 
+        await app.waitForNoKey("diffcard:src/helper.go")
+        await app.clickText("helper.go")
+        await waitForCardInFeed(app, "diffcard:src/helper.go")
+        await app.waitForNoText("改动文件较多时默认折叠")
+
         await app.pressKey("view-files")
         await app.waitForText("打开的文件会显示在这里")
         await app.waitForText("README.md")
@@ -140,4 +150,22 @@ async function waitForFileTabs(app, keys) {
     await new Promise((r) => setTimeout(r, 80))
   }
   throw new Error(`file tabs ${JSON.stringify(last)}, want ${JSON.stringify(keys)}`)
+}
+
+async function waitForCardInFeed(app, key) {
+  const deadline = performance.now() + 10_000
+  while (performance.now() < deadline) {
+    const nodes = await app.getNodes()
+    const feed = nodes.find((n) => n.key === "ws-git-feed")
+    const card = nodes.find((n) => n.key === key)
+    if (
+      feed &&
+      card &&
+      card.bounds.y >= feed.bounds.y &&
+      card.bounds.y < feed.bounds.y + feed.bounds.height
+    )
+      return
+    await new Promise((r) => setTimeout(r, 80))
+  }
+  throw new Error(`timeout waiting for ${key} to scroll into the git feed`)
 }
