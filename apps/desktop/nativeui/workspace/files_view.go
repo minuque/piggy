@@ -468,7 +468,21 @@ func viewFileReader(ts *theme.ThemeState, st *State, hub *session.Hub, actions A
 			font := editor.Font{Family: ts.MonoFont(), Size: ts.CodeSize.Get()}
 			edTheme := codeEditorTheme(c.Theme())
 			ed := st.fileEditorState(relPath, resp.Content, st.FileHighlightLine.Get(), font, edTheme, c.Theme().Dark)
-			editor.View(ed).Key("ws-ed:"+relPath).Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0))
+			ui.Row().Key("ws-ed:"+relPath).Style(
+				style.Width(style.Fill),
+				style.Grow(1),
+				style.MinHeight(0),
+				style.Align(style.Stretch),
+			).Children(func() {
+				editor.View(ed).Style(style.Grow(1), style.MinWidth(0), style.Height(style.Fill))
+				editor.Minimap(ed).Key("ws-minimap").Style(
+					style.Width(minimapW),
+					style.NoShrink(true),
+					style.Height(style.Fill),
+					style.BorderColor(theme.BorderSubtle),
+					style.BorderWidth(0, 0, 0, 1),
+				)
+			})
 		})
 	})
 }

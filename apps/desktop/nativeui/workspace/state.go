@@ -30,6 +30,7 @@ const (
 	minTreeWidth       float32 = 180
 	maxTreeWidth       float32 = 480
 	paneHeadH          float32 = 40
+	minimapW           float32 = 72
 	DefaultCommitsH    float32 = 210
 	minCommitsH        float32 = 96
 	minRailTreeH       float32 = 120
