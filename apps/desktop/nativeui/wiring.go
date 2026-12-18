@@ -160,6 +160,10 @@ func (w *Workbench) runUI(fn func()) {
 		w.win.Update(fn)
 		return
 	}
+	if w.uiCtx != nil {
+		w.uiCtx.Post(fn)
+		return
+	}
 	fn()
 }
 
