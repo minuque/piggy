@@ -17,7 +17,6 @@ export interface Copy {
   description: string
   ariaTheme: string
   langLabel: string
-  eyebrow: string
   heroTitle: string
   heroLede: string
   download: string
@@ -40,7 +39,6 @@ export const COPY: Record<Locale, Copy> = {
       "本地优先、Go 原生渲染的 Pi coding agent 桌面客户端，沿用你已装好的 Pi、模型与扩展。",
     ariaTheme: "切换浅色/深色外观",
     langLabel: "English",
-    eyebrow: "免费开源 · MIT 许可",
     heroTitle: "Pi agent 的\n原生桌面 GUI",
     heroLede: "本地优先，Go 原生渲染。沿用你已装好的 Pi、模型与扩展。",
     download: "下载 Windows 版",
@@ -74,7 +72,6 @@ export const COPY: Record<Locale, Copy> = {
       "A local-first, natively rendered desktop client for the Pi coding agent. Uses the Pi, models and extensions you already have.",
     ariaTheme: "Toggle light/dark appearance",
     langLabel: "简体中文",
-    eyebrow: "Free and open source",
     heroTitle: "A native desktop\nGUI for Pi agent",
     heroLede:
       "Local-first and natively rendered in Go. Uses the Pi, models and extensions you already have.",

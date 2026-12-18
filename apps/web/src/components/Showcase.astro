@@ -8,57 +8,19 @@ interface Props {
 
 const { locale, baseUrl } = Astro.props
 const t = COPY[locale]
-
-const cols = 64
-const rows = 14
-const cell = 24
-const levels = [0.3, 0.5, 0.75, 1]
-
-function seeded(seed: number) {
-  let state = seed
-  return () => {
-    state = (state + 0x6d2b79f5) | 0
-    let r = Math.imul(state ^ (state >>> 15), 1 | state)
-    r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r
-    return ((r ^ (r >>> 14)) >>> 0) / 4294967296
-  }
-}
-
-const random = seeded(7)
-const pixels: { x: number; y: number; o: number }[] = []
-for (let row = 0; row < rows; row++) {
-  for (let col = 0; col < cols; col++) {
-    const edge = Math.abs(col / (cols - 1) - 0.5) * 2
-    const fade = 1 - row / rows
-    const density = (0.18 + 0.8 * edge ** 1.6) * (0.3 + 0.7 * fade)
-    if (random() < density) {
-      pixels.push({ x: col * cell, y: row * cell, o: levels[Math.floor(random() * levels.length)] })
-    }
-  }
-}
 ---
 
-<section class="showcase" data-reveal>
-  <svg
-    class="pixel-band"
-    viewBox={`0 0 ${cols * cell} ${rows * cell}`}
-    preserveAspectRatio="xMidYMin slice"
-    aria-hidden="true"
-  >
-    {pixels.map((p) => <rect x={p.x} y={p.y} width={cell} height={cell} fill-opacity={p.o} />)}
-  </svg>
-  <div class="shell">
-    <figure class="showcase-frame">
-      <img
-        src={`${baseUrl}img/piggy-1280.webp`}
-        srcset={`${baseUrl}img/piggy-1280.webp 1280w, ${baseUrl}img/piggy-2551.webp 2551w`}
-        sizes="(max-width: 1440px) 100vw, 1200px"
-        alt={t.shotAlt}
-        width="2551"
-        height="1774"
-        decoding="async"
-        fetchpriority="high"
-      />
-    </figure>
-  </div>
+<section class="showcase shell" data-reveal>
+  <figure class="showcase-frame">
+    <img
+      src={`${baseUrl}img/piggy-1280.webp`}
+      srcset={`${baseUrl}img/piggy-1280.webp 1280w, ${baseUrl}img/piggy-2551.webp 2551w`}
+      sizes="(max-width: 1440px) 100vw, 1376px"
+      alt={t.shotAlt}
+      width="2551"
+      height="1774"
+      decoding="async"
+      fetchpriority="high"
+    />
+  </figure>
 </section>
