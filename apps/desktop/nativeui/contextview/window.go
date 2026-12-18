@@ -530,7 +530,7 @@ func viewContextFooter(ts *theme.ThemeState, st *State, hub *session.Hub, usage 
 				kit.SecondaryButton(locales.ContextCompactedDone()).Key("context-compacted").Disabled(true)
 				return
 			}
-			kit.SecondaryButton(locales.ContextCompactNow()).Key("context-compact").
+			kit.PrimaryButton(locales.ContextCompactNow()).Key("context-compact").
 				Disabled(func() bool { return st.StreamingSig.Get() || st.CompactingSig.Get() || usage().Used == 0 }).
 				OnClick(func() { hub.RunCompact("") })
 		})
