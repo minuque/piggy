@@ -184,3 +184,24 @@ func TestErrorToastCopy(t *testing.T) {
 		t.Fatalf("clipboard = %q, want %q", got, want)
 	}
 }
+
+func TestNoticeStackCloseDismisses(t *testing.T) {
+	ts := theme.NewThemeState()
+	items := ui.NewSignalFunc[[]ui.Toast](nil, nil)
+	closed := ""
+	tt := ui.NewTester(func() {
+		c := ui.Current()
+		ui.Effect(func() { ts.Apply(c) })
+		NoticeStack(ts, items, func() string { return "CloseNotice" }, func(id string) { closed = id })
+	}, 1100, 720)
+
+	items.Set([]ui.Toast{{ID: "sess:a:complete", Type: "success", Title: "Done", Timeout: -1}})
+	tt.Frame()
+	tt.Advance(600 * time.Millisecond)
+	if err := tt.Click("CloseNotice"); err != nil {
+		t.Fatalf("click notice close: %v", err)
+	}
+	if closed != "sess:a:complete" {
+		t.Fatalf("notice dismiss id = %q, want sess:a:complete", closed)
+	}
+}

@@ -92,20 +92,8 @@ func toastCardBody(ts *theme.ThemeState, id, kind, title, desc, action string, a
 			}
 		})
 		if action != "" && actionButton != nil {
-			actionButton().Style(
-				s.Padding(6, 9),
-				s.Radius(8),
-				s.Cursor(s.CursorPointer),
-				s.NoShrink(true),
-				s.Background(s.Transparent),
-				s.BorderWidth(0),
-				s.Hover(s.Background(theme.SelectedBg)),
-			).Children(func() {
-				ui.Text(action).Style(
-					s.FontSize(func() float32 { return ts.FontPx(12.5) }),
-					s.TextColor(s.Palette.Accent),
-					s.MaxLines(1),
-				)
+			actionButton().Style(buttonMaterial(ui.Current(), ButtonSecondary)...).Style(s.NoShrink(true)).Children(func() {
+				ui.Text(action).Style(s.MaxLines(1))
 			})
 		}
 		if kind == "error" {
@@ -236,7 +224,11 @@ func NoticeStack(ts *theme.ThemeState, items *ui.Signal[[]ui.Toast], closeLabel 
 						if closeLabel != nil {
 							lbl = closeLabel()
 						}
-						return theme.AsCloseButton(ui.ButtonBase().Key("notice-close:"+id).Label(lbl), 12)
+						return theme.AsCloseButton(ui.ButtonBase().Key("notice-close:"+id).Label(lbl).OnClick(func() {
+							if dismiss != nil {
+								dismiss(id)
+							}
+						}), 12)
 					}
 					toastCardBody(ts, t.ID, t.Type, t.Title, t.Description, t.Action, actionButton, closeButton)
 				})
