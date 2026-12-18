@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.5
+
+### Added
+
+- The sidebar drops its outer frame and picks up the window glass background; under glass material, selected items use a translucent accent color and hover uses translucent white, and the settings page matches the main window style
+
+### Improved
+
+- The root node becomes transparent when the material is active, dropping the soft inner shadow along glass edges; main-area glass edges are built from shadows instead of solid borders
+- Titles under glass fade with a mask, group headers are transparent, and the main area uses a light thin border
+- Icon sizes are unified to 12, 14, 16, 18, and 24, and static and project icons match the stroke width of animated icons
+
 ## 0.4.4
 
 ### Added
