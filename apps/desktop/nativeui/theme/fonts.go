@@ -1,10 +1,31 @@
 package theme
 
 import (
+	_ "embed"
 	"sync"
 
 	"github.com/egoist/mygo/ui"
 )
+
+const (
+	DefaultUIFont   = "Geist"
+	DefaultCodeFont = "Geist Mono"
+)
+
+//go:embed fonts/Geist.ttf
+var geistTTF []byte
+
+//go:embed fonts/GeistMono.ttf
+var geistMonoTTF []byte
+
+func init() {
+	if err := ui.RegisterFont(geistTTF, DefaultUIFont); err != nil {
+		panic(err)
+	}
+	if err := ui.RegisterFont(geistMonoTTF, DefaultCodeFont); err != nil {
+		panic(err)
+	}
+}
 
 type fontCache struct {
 	mu      sync.Mutex

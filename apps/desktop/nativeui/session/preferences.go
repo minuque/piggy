@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
 func DefaultPreferences() gateway.UserPreferences {
@@ -15,9 +16,11 @@ func DefaultPreferences() gateway.UserPreferences {
 		Theme:               "auto",
 		Palette:             "piggy",
 		CodeTheme:           "github",
+		UIFont:              theme.DefaultUIFont,
 		UISize:              14,
 		MarkdownSize:        14,
 		MarkdownLineHeight:  1.5,
+		CodeFont:            theme.DefaultCodeFont,
 		CodeSize:            13,
 		Locale:              "zh-CN",
 		ChatMaxWidth:        832,
