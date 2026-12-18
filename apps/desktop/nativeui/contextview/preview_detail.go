@@ -358,13 +358,13 @@ func viewPreviewDetail(ts *theme.ThemeState, u *gateway.ContextUsageEstimate, it
 							Indicators: editor.DiffClassic,
 							FitContent: true,
 							Font:       editor.Font{Family: ts.MonoFont(), Size: ts.CodeSize.Get()},
-							LineHeight: 1.45,
+							LineHeight: theme.CodeLineHeight,
 							Theme:      editor.DefaultTheme(ui.Current().Theme()),
 							Old:        editor.NewBuffer(it.Before),
 							New:        editor.NewBuffer(it.Content),
 						}).Style(s.Width(s.Fill))
 					case m == detailModeSource:
-						ui.Text(it.Content).Selectable().Style(s.Width(s.Fill), s.Font(ts.MonoFont), s.FontSize(func() float32 { return ts.CodeSize.Get() }), s.LineHeight(1.5))
+						ui.Text(it.Content).Selectable().Style(s.Width(s.Fill), s.Font(ts.MonoFont), s.FontSize(func() float32 { return ts.CodeSize.Get() }), s.LineHeight(theme.CodeLineHeight))
 					default:
 						markdown.View(previewMarkdown(it), &markdown.Options{WrapCode: true, Theme: ts.MarkdownTheme(ui.Current().Theme())}).Style(s.Width(s.Fill))
 					}

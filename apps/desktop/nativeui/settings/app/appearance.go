@@ -503,9 +503,9 @@ func viewAppearancePreview(ts *theme.ThemeState, st *State) {
 				style.BorderWidth(1),
 				style.BorderColor(theme.BorderSubtle),
 			).Children(func() {
-				ui.Text("func applyTheme(uiPx, codePx int) *ui.Theme {").Style(style.Font(ts.MonoFont), style.FontSize(ts.CodeSize), style.TextColor(style.Palette.Text))
-				ui.Text("    return BuildTheme(dark, FontPrefs{UISize: uiPx, CodeSize: codePx})").Style(style.Font(ts.MonoFont), style.FontSize(ts.CodeSize), style.TextColor(theme.Cyan))
-				ui.Text("}").Style(style.Font(ts.MonoFont), style.FontSize(ts.CodeSize), style.TextColor(style.Palette.Text))
+				ui.Text("func applyTheme(uiPx, codePx int) *ui.Theme {").Style(style.Font(ts.MonoFont), style.FontSize(ts.CodeSize), style.LineHeight(theme.CodeLineHeight), style.TextColor(style.Palette.Text))
+				ui.Text("    return BuildTheme(dark, FontPrefs{UISize: uiPx, CodeSize: codePx})").Style(style.Font(ts.MonoFont), style.FontSize(ts.CodeSize), style.LineHeight(theme.CodeLineHeight), style.TextColor(theme.Cyan))
+				ui.Text("}").Style(style.Font(ts.MonoFont), style.FontSize(ts.CodeSize), style.LineHeight(theme.CodeLineHeight), style.TextColor(style.Palette.Text))
 			})
 		})
 	})

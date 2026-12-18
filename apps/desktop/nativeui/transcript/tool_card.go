@@ -81,7 +81,7 @@ func viewShellCommand(ts *theme.ThemeState, cmd string) {
 	}).Selectable().Style(
 		style.Font(ts.MonoFont),
 		style.FontSize(ts.CodeSize),
-		style.LineHeight(1.45),
+		style.LineHeight(theme.CodeLineHeight),
 		style.Grow(1),
 		style.MinWidth(0),
 	)
@@ -106,7 +106,7 @@ func viewToolOutputWell(ts *theme.ThemeState, st *State, hub *session.Hub, key s
 						ui.Text(clip(prettyText(entry.Output), 6000)).Style(
 							style.Font(ts.MonoFont),
 							style.FontSize(ts.CodeSize),
-							style.LineHeight(1.45),
+							style.LineHeight(theme.CodeLineHeight),
 							style.TextColor(style.Palette.Text),
 						).Selectable()
 					})
@@ -172,7 +172,7 @@ func viewToolCard(ts *theme.ThemeState, st *State, hub *session.Hub, key string,
 					ui.Text(clip(copyPayload, 4000)).Selectable().Style(
 						style.Font(ts.MonoFont),
 						style.FontSize(ts.CodeSize),
-						style.LineHeight(1.45),
+						style.LineHeight(theme.CodeLineHeight),
 						style.TextColor(style.Palette.TextMuted),
 						style.Grow(1),
 						style.MinWidth(0),
@@ -205,7 +205,7 @@ func viewToolCard(ts *theme.ThemeState, st *State, hub *session.Hub, key string,
 			ui.Text(clip(inputText, 4000)).Selectable().Style(
 				style.Font(ts.MonoFont),
 				style.FontSize(ts.CodeSize),
-				style.LineHeight(1.45),
+				style.LineHeight(theme.CodeLineHeight),
 				style.TextColor(style.Palette.TextMuted),
 				style.Grow(1),
 				style.MinWidth(0),

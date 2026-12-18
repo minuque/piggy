@@ -5,11 +5,14 @@ import (
 	"github.com/egoist/mygo/ui/markdown"
 )
 
+const CodeLineHeight float32 = 1.6
+
 func (ts *ThemeState) MarkdownTheme(t *ui.Theme) *markdown.Theme {
 	mt := markdown.DefaultTheme(t)
 	mt.Font = ts.BodyFont()
 	mt.FontSize = ts.MarkdownSize.Get()
 	mt.LineHeight = ts.MarkdownLineHeight.Get()
+	mt.CodeLineHeight = CodeLineHeight
 	mt.CodeFont = ts.MonoFont()
 	mt.InlineCodeMargin = 0.25
 	if mt.FontSize > 0 {

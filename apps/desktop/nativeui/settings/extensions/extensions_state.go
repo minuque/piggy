@@ -20,6 +20,7 @@ import (
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
+	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
 type extFileNode struct {
@@ -177,7 +178,7 @@ func (e *ExtensionsUIState) editorState(relPath, content string, font editor.Fon
 	ed := &editor.State{
 		Buffer:          buf,
 		Font:            font,
-		LineHeight:      1.48,
+		LineHeight:      theme.CodeLineHeight,
 		LineNumbers:     editor.LineNumbersOn,
 		GutterDigits:    3,
 		ReadOnly:        true,

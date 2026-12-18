@@ -13,6 +13,7 @@ import (
 	"github.com/egoist/mygo/ui/editor"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
+	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
 func (s *State) EnsureDirLoaded(hub *session.Hub, dirPath string) {
@@ -296,7 +297,7 @@ func (s *State) fileEditorState(relPath, content string, line int, font editor.F
 	ed := &editor.State{
 		Buffer:          buf,
 		Font:            font,
-		LineHeight:      1.48,
+		LineHeight:      theme.CodeLineHeight,
 		TabSize:         2,
 		LineNumbers:     editor.LineNumbersOn,
 		GutterDigits:    3,

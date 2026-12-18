@@ -10,6 +10,7 @@ import (
 	"github.com/egoist/mygo/ui/editor"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
+	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
 func (s *State) gitFileCacheKey(cwd, base, commit, relPath string) string {
@@ -170,7 +171,7 @@ func (s *State) diffStateFor(entry *gitFileEntry, relPath string, split, ignoreW
 		IgnoreWhitespace: ignoreWS,
 		FitContent:       true,
 		Font:             font,
-		LineHeight:       1.45,
+		LineHeight:       theme.CodeLineHeight,
 		TabSize:          2,
 		Theme:            edTheme,
 	}
