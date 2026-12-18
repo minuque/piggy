@@ -92,39 +92,6 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 				})
 			})
 		},
-		func() {
-			commitChatWidth := func(width int) {
-				width = session.NormalizeChatMaxWidth(width)
-				chatWidthSig.Set(chatMaxWidthSlider(width))
-				if width == st.Prefs.ChatMaxWidth {
-					return
-				}
-				st.Prefs.ChatMaxWidth = width
-				st.PrefsSig.Set(st.Prefs)
-				hub.Prefs.ChatMaxWidth = width
-				if act.OnThemePref != nil {
-					act.OnThemePref()
-				}
-				st.PatchPreferences(hub, map[string]any{"chatMaxWidth": width})
-			}
-			shared.RowWithReset("row-chat-width", locales.AppearanceChatWidth(), locales.AppearanceChatWidthDesc(),
-				func() bool { return session.NormalizeChatMaxWidth(st.PrefsSig.Get().ChatMaxWidth) != def.ChatMaxWidth },
-				func() { commitChatWidth(def.ChatMaxWidth) },
-				func() {
-					ui.Row().Style(style.Gap(10), style.Align(style.Center)).Children(func() {
-						ui.StepSlider(chatWidthSig, session.ChatMaxWidthMin, session.ChatMaxWidthMax+session.ChatMaxWidthStep, session.ChatMaxWidthStep).Key("pref-chat-width").Label(locales.AppearanceChatWidth()).Style(style.Width(172)).OnChange(func() {
-							commitChatWidth(chatMaxWidthOfSlider(chatWidthSig.Peek()))
-						})
-						ui.Text(func() string {
-							if w := chatMaxWidthOfSlider(chatWidthSig.Get()); w > 0 {
-								return fmt.Sprintf("%dpx", w)
-							}
-							return locales.AppearanceChatWidthUnlimited()
-						}).Style(style.FontSize(12.5), style.TextColor(style.Palette.TextMuted), style.Width(52))
-					})
-				},
-			)
-		},
 	}, "")
 
 	shared.Group(locales.WorkspaceChat(), nil, []func(){
@@ -171,6 +138,39 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 					st.PatchPreferences(hub, map[string]any{"composerRichText": v})
 				})
 			})
+		},
+		func() {
+			commitChatWidth := func(width int) {
+				width = session.NormalizeChatMaxWidth(width)
+				chatWidthSig.Set(chatMaxWidthSlider(width))
+				if width == st.Prefs.ChatMaxWidth {
+					return
+				}
+				st.Prefs.ChatMaxWidth = width
+				st.PrefsSig.Set(st.Prefs)
+				hub.Prefs.ChatMaxWidth = width
+				if act.OnThemePref != nil {
+					act.OnThemePref()
+				}
+				st.PatchPreferences(hub, map[string]any{"chatMaxWidth": width})
+			}
+			shared.RowWithReset("row-chat-width", locales.AppearanceChatWidth(), locales.AppearanceChatWidthDesc(),
+				func() bool { return session.NormalizeChatMaxWidth(st.PrefsSig.Get().ChatMaxWidth) != def.ChatMaxWidth },
+				func() { commitChatWidth(def.ChatMaxWidth) },
+				func() {
+					ui.Row().Style(style.Gap(10), style.Align(style.Center)).Children(func() {
+						ui.StepSlider(chatWidthSig, session.ChatMaxWidthMin, session.ChatMaxWidthMax+session.ChatMaxWidthStep, session.ChatMaxWidthStep).Key("pref-chat-width").Label(locales.AppearanceChatWidth()).Style(style.Width(172)).OnChange(func() {
+							commitChatWidth(chatMaxWidthOfSlider(chatWidthSig.Peek()))
+						})
+						ui.Text(func() string {
+							if w := chatMaxWidthOfSlider(chatWidthSig.Get()); w > 0 {
+								return fmt.Sprintf("%dpx", w)
+							}
+							return locales.AppearanceChatWidthUnlimited()
+						}).Style(style.FontSize(12.5), style.TextColor(style.Palette.TextMuted), style.Width(52))
+					})
+				},
+			)
 		},
 	}, "")
 
