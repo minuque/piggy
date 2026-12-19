@@ -246,7 +246,7 @@ func composerKey(ts *theme.ThemeState, st *State, hub *session.Hub, key ui.Key, 
 	plain := st.PlainDraft()
 	switch {
 	case key == ui.KeyEnter && (mods == ui.Ctrl || mods == ui.Super):
-		if st.DisabledSig.Peek() {
+		if st.DisabledSig.Peek() || hub.HasFailedAttachments() {
 			return true
 		}
 		if strings.TrimSpace(plain) != "" || len(hub.Pasted) > 0 || len(hub.Attachments) > 0 {
@@ -257,7 +257,7 @@ func composerKey(ts *theme.ThemeState, st *State, hub *session.Hub, key ui.Key, 
 		hub.SteerFirstQueued()
 		return true
 	case key == ui.KeyEnter && mods == 0:
-		if st.DisabledSig.Peek() {
+		if st.DisabledSig.Peek() || hub.HasFailedAttachments() {
 			return true
 		}
 		if strings.TrimSpace(plain) != "" || len(hub.Pasted) > 0 || len(hub.Attachments) > 0 {
@@ -437,7 +437,7 @@ func viewDraftActions(ts *theme.ThemeState, st *State, hub *session.Hub, hasPayl
 			hub.AbortTurn()
 		})
 	}, func() {
-		viewSendButton(ts, "send-btn", locales.ComposerSend, func() bool { return !st.DisabledSig.Get() && hasPayload() }, func() {
+		viewSendButton(ts, "send-btn", locales.ComposerSend, func() bool { return !st.DisabledSig.Get() && hasPayload() && !hub.HasFailedAttachments() }, func() {
 			hub.SubmitTextWithMode(st.Draft(), false)
 		})
 	})

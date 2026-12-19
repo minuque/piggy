@@ -23,6 +23,8 @@ type StagedAttachment struct {
 	MimeType string
 	Size     int
 	Owner    string
+	Error    string
+	Retrying bool
 }
 
 type Bucket struct {

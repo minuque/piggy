@@ -71,6 +71,9 @@
   "composerQueueActions": "Queued message actions",
   "composerRemoveAttachment": "Remove attachment",
   "composerAttachmentActions": "Attachment actions",
+  "composerAttachmentFailed": "Upload failed",
+  "composerAttachmentFailedDetail": "Upload failed: {error}",
+  "composerRetryAttachment": "Retry upload for {name}",
   "composerPastedLines": "{count, plural, one {Pasted # line} other {Pasted # lines}}",
   "@composerPastedLines": {
     "placeholders": {

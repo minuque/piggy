@@ -802,6 +802,42 @@ func (msgs Messages) ComposerAttachmentActions() string {
 	return Catalog.Format(msgs.locale, "composerAttachmentActions", nil)
 }
 
+// ComposerAttachmentFailed says "Upload failed"
+// in the language the app shows.
+func ComposerAttachmentFailed() string {
+	return Catalog.Say("composerAttachmentFailed", nil)
+}
+
+// ComposerAttachmentFailed says "Upload failed"
+// in the language of msgs.
+func (msgs Messages) ComposerAttachmentFailed() string {
+	return Catalog.Format(msgs.locale, "composerAttachmentFailed", nil)
+}
+
+// ComposerAttachmentFailedDetail says "Upload failed: {error}"
+// in the language the app shows.
+func ComposerAttachmentFailedDetail(error string) string {
+	return Catalog.Say("composerAttachmentFailedDetail", map[string]any{"error": error})
+}
+
+// ComposerAttachmentFailedDetail says "Upload failed: {error}"
+// in the language of msgs.
+func (msgs Messages) ComposerAttachmentFailedDetail(error string) string {
+	return Catalog.Format(msgs.locale, "composerAttachmentFailedDetail", map[string]any{"error": error})
+}
+
+// ComposerRetryAttachment says "Retry upload for {name}"
+// in the language the app shows.
+func ComposerRetryAttachment(name string) string {
+	return Catalog.Say("composerRetryAttachment", map[string]any{"name": name})
+}
+
+// ComposerRetryAttachment says "Retry upload for {name}"
+// in the language of msgs.
+func (msgs Messages) ComposerRetryAttachment(name string) string {
+	return Catalog.Format(msgs.locale, "composerRetryAttachment", map[string]any{"name": name})
+}
+
 // ComposerPastedLines says "{count, plural, one {Pasted # line} other {Pasted # lines}}"
 // in the language the app shows.
 func ComposerPastedLines(count int) string {
