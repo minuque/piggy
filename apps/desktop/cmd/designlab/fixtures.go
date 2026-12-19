@@ -182,6 +182,7 @@ func queueSession() *labSession {
 			{ID: "lab-q-1", Kind: "follow_up", Text: "顺便把设置页的 followUpMode 也加上，和 steeringMode 并列", Attachments: []gateway.QueuedAttachment{}},
 			{ID: "lab-q-2", Kind: "follow_up", Text: "这个报错是哪里来的？", Attachments: []gateway.QueuedAttachment{{ID: "lab-att-1", Name: "截图 2026-12-10.png", MimeType: "image/png", Size: 48213}}},
 			{ID: "lab-q-3", Kind: "follow_up", Text: "做完跑一遍 pnpm test:e2e 再提交", Attachments: []gateway.QueuedAttachment{}, Held: true},
+			{ID: "lab-q-4", Kind: "follow_up", Text: "展开前确认设计稿里的折叠行为", Attachments: []gateway.QueuedAttachment{}},
 		},
 	}
 	s.onAttach = func(c *labClient, id string) {
@@ -533,7 +534,7 @@ func labSettings() map[string]any {
 		},
 		"/api/v1/platform/skill-settings/file": map[string]gateway.SkillFilePayload{
 			`C:\Users\lab\.pi\skills\show-me\SKILL.md`: {
-				Raw: "---\nname: show-me\ndescription: 用图解释当前话题\n---\n\n# show-me\n\n把当前话题画成结构图、流程图或对比表。\n",
+				Raw:   "---\nname: show-me\ndescription: 用图解释当前话题\n---\n\n# show-me\n\n把当前话题画成结构图、流程图或对比表。\n",
 				Files: []string{"scripts/render.sh"},
 			},
 			`C:\Users\lab\.pi\skills\grill-me\SKILL.md`: {

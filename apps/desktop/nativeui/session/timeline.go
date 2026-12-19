@@ -89,6 +89,7 @@ type TimelineRow struct {
 	Queued       *gateway.QueuedMessage
 	QueueIndex   int
 	QueueCount   int
+	QueueOpen    bool
 }
 
 func QueueTimelineRows(queue []gateway.QueuedMessage) []TimelineRow {

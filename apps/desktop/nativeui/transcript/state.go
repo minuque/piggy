@@ -79,6 +79,7 @@ type State struct {
 	atEnd            *ui.Signal[bool]
 	slotsByID        map[string]*RowSlot
 	slots            []*RowSlot
+	queueShowAll     bool
 	lastSlot         *RowSlot
 	lastSrcLen       int
 	lastItemID       string
@@ -168,6 +169,7 @@ func (s *State) ResetScroll() {
 	clear(s.codeCache)
 	clear(s.imageFailed)
 	s.slots = nil
+	s.queueShowAll = false
 	s.lastSlot = nil
 	s.lastSrcLen = 0
 	s.lastItemID = ""
@@ -360,7 +362,7 @@ func (s *State) SyncRows(hub *session.Hub) {
 	hasActivity := hub.Transcript != nil && hub.Transcript.Snapshot.Activity != nil
 	hasExtWorking := strings.TrimSpace(hub.ExtWorkingMessage) != ""
 	showTurnTail := (phase == "turn" || hasActivity || hasExtWorking) && !lastBusy
-	queued := session.QueueTimelineRows(hub.ActiveQueue())
+	queued := s.queueRows(hub.ActiveQueue())
 	hasOlder = hasOlder && len(rows) > 0
 	lead := 0
 	if hasOlder {

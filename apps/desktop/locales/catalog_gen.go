@@ -730,6 +730,54 @@ func (msgs Messages) QueueMoveDown() string {
 	return Catalog.Format(msgs.locale, "queueMoveDown", nil)
 }
 
+// QueueSendNow says "Send now"
+// in the language the app shows.
+func QueueSendNow() string {
+	return Catalog.Say("queueSendNow", nil)
+}
+
+// QueueSendNow says "Send now"
+// in the language of msgs.
+func (msgs Messages) QueueSendNow() string {
+	return Catalog.Format(msgs.locale, "queueSendNow", nil)
+}
+
+// QueueSendNowTooltip says "Send into the current turn"
+// in the language the app shows.
+func QueueSendNowTooltip() string {
+	return Catalog.Say("queueSendNowTooltip", nil)
+}
+
+// QueueSendNowTooltip says "Send into the current turn"
+// in the language of msgs.
+func (msgs Messages) QueueSendNowTooltip() string {
+	return Catalog.Format(msgs.locale, "queueSendNowTooltip", nil)
+}
+
+// QueueShowAll says "Show all {count} queued"
+// in the language the app shows.
+func QueueShowAll(count int) string {
+	return Catalog.Say("queueShowAll", map[string]any{"count": count})
+}
+
+// QueueShowAll says "Show all {count} queued"
+// in the language of msgs.
+func (msgs Messages) QueueShowAll(count int) string {
+	return Catalog.Format(msgs.locale, "queueShowAll", map[string]any{"count": count})
+}
+
+// QueueShowLess says "Show fewer"
+// in the language the app shows.
+func QueueShowLess() string {
+	return Catalog.Say("queueShowLess", nil)
+}
+
+// QueueShowLess says "Show fewer"
+// in the language of msgs.
+func (msgs Messages) QueueShowLess() string {
+	return Catalog.Format(msgs.locale, "queueShowLess", nil)
+}
+
 // QueuePullBack says "Edit in composer"
 // in the language the app shows.
 func QueuePullBack() string {

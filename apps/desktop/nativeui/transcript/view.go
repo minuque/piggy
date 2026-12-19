@@ -203,6 +203,9 @@ func viewTimelineSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 	case "queued":
 		viewQueuedRow(ts, st, hub, slot)
 
+	case "queued-toggle":
+		viewQueuedToggle(ts, st, hub, slot)
+
 	case "tools":
 		viewToolGroupSlot(ts, st, hub, slot)
 

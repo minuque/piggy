@@ -65,6 +65,17 @@
   "queueHeldLabel": "Waiting to send",
   "queueMoveUp": "Move up",
   "queueMoveDown": "Move down",
+  "queueSendNow": "Send now",
+  "queueSendNowTooltip": "Send into the current turn",
+  "queueShowAll": "Show all {count} queued",
+  "@queueShowAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "queueShowLess": "Show fewer",
   "queuePullBack": "Edit in composer",
   "commonEdit": "Edit",
   "commonRemove": "Remove",
