@@ -116,17 +116,17 @@ func stopRowAction(label string) ui.Element {
 	})
 }
 
-func borderlessAction(icon, label, key string, onClick func()) {
-	borderlessButton(icon, label, key, true, onClick)
+func borderlessAction(ts *theme.ThemeState, icon, label, key string, onClick func()) {
+	borderlessButton(ts, icon, label, key, true, onClick)
 }
 
-func borderlessIconAction(icon, label, key string, onClick func()) {
-	borderlessButton(icon, label, key, false, onClick)
+func borderlessIconAction(ts *theme.ThemeState, icon, label, key string, onClick func()) {
+	borderlessButton(ts, icon, label, key, false, onClick)
 }
 
-func borderlessButton(icon, label, key string, showLabel bool, onClick func()) {
+func borderlessButton(ts *theme.ThemeState, icon, label, key string, showLabel bool, onClick func()) {
 	btn := ui.ButtonBase().Key(key).Label(label).Tooltip(label).Style(
-		style.Height(18),
+		style.Height(func() float32 { return statusIconSize(ts) + 4 }),
 		style.Padding(0, 2),
 		style.Gap(4),
 		style.Align(style.Center),
@@ -136,9 +136,11 @@ func borderlessButton(icon, label, key string, showLabel bool, onClick func()) {
 		style.NoShrink(true),
 	).OnClick(onClick)
 	btn.Children(func() {
-		theme.StaticIconFor(btn, icon, 14, style.Palette.TextMuted, style.Palette.Text)
+		ui.Dynamic(func() {
+			theme.StaticIconFor(btn, icon, statusIconSize(ts), style.Palette.TextMuted, style.Palette.Text)
+		})
 		if showLabel {
-			ui.Text(label).Style(style.FontSize(11.5), style.FontWeight(500), style.NoShrink(true))
+			ui.Text(label).Style(style.FontSize(func() float32 { return statusFontSize(ts) }), style.FontWeight(500), style.NoShrink(true))
 		}
 	})
 }
@@ -376,7 +378,7 @@ func viewFolderSessionTrailing(ts *theme.ThemeState, st *State, hub *session.Hub
 	s := item.Session
 	if item.Draft {
 		ui.Show(hovered.Get, func() {
-			borderlessAction("x", locales.SidebarDiscardDraftShort(), "discard:"+s.ID, func() {
+			borderlessAction(ts, "x", locales.SidebarDiscardDraftShort(), "discard:"+s.ID, func() {
 				hub.DiscardDraft(s.ID)
 			})
 		}, func() {
@@ -401,7 +403,7 @@ func viewFolderSessionTrailing(ts *theme.ThemeState, st *State, hub *session.Hub
 	}
 	showArchive := hovered.Get
 	ui.Show(showArchive, func() {
-		viewHoverActions(hub, item)
+		viewHoverActions(ts, hub, item)
 	}, func() {
 		ui.Row().Style(style.Gap(4), style.Align(style.Center), style.NoShrink(true)).Children(func() {
 			if ic, col := stateIconAndColor(item.State); ic != "" {
@@ -512,15 +514,15 @@ func viewInboxSessionCard(ts *theme.ThemeState, st *State, hub *session.Hub, act
 	})
 }
 
-func viewHoverActions(hub *session.Hub, item RowItem) {
+func viewHoverActions(ts *theme.ThemeState, hub *session.Hub, item RowItem) {
 	s := item.Session
 	ui.Row().Style(style.Gap(2), style.Align(style.Center), style.NoShrink(true)).Children(func() {
 		if item.UnsentDraft {
-			borderlessIconAction("x", locales.SidebarDiscardDraft(), "discard:"+s.ID, func() {
+			borderlessIconAction(ts, "x", locales.SidebarDiscardDraft(), "discard:"+s.ID, func() {
 				hub.DiscardDraft(s.ID)
 			})
 		}
-		borderlessAction("check", locales.SidebarSettleShort(), "settle:"+s.ID, func() {
+		borderlessAction(ts, "check", locales.SidebarSettleShort(), "settle:"+s.ID, func() {
 			hub.ToggleArchiveSession(s.ID)
 		})
 	})
@@ -530,7 +532,7 @@ func viewInboxStateSlot(ts *theme.ThemeState, st *State, hub *session.Hub, item 
 	s := item.Session
 	if item.Draft {
 		ui.Show(hovered.Get, func() {
-			borderlessAction("x", locales.SidebarDiscardDraftShort(), "discard:"+s.ID, func() {
+			borderlessAction(ts, "x", locales.SidebarDiscardDraftShort(), "discard:"+s.ID, func() {
 				hub.DiscardDraft(s.ID)
 			})
 		}, func() {
@@ -555,7 +557,7 @@ func viewInboxStateSlot(ts *theme.ThemeState, st *State, hub *session.Hub, item 
 	}
 	showArchive := hovered.Get
 	ui.Show(showArchive, func() {
-		viewHoverActions(hub, item)
+		viewHoverActions(ts, hub, item)
 	}, func() {
 		if ic, col := stateIconAndColor(item.State); ic != "" {
 			ui.Row().Style(style.Gap(4), style.Align(style.Center), style.NoShrink(true)).Children(func() {

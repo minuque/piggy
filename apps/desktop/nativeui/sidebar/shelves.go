@@ -252,7 +252,7 @@ func viewArchivedShelfRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 			)
 		})
 		ui.Show(func() bool { return isActive() || hovered.Get() }, func() {
-			borderlessAction("rotate-ccw", locales.SidebarRestoreShort(), "restore:"+s.ID, func() {
+			borderlessAction(ts, "rotate-ccw", locales.SidebarRestoreShort(), "restore:"+s.ID, func() {
 				hub.ToggleArchiveSession(s.ID)
 			})
 		}, func() {

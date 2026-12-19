@@ -73,12 +73,16 @@ func dirFontSize(ts *theme.ThemeState) float32 {
 }
 
 func statusFontSize(ts *theme.ThemeState) float32 {
-	return max(11, dirFontSize(ts)-2)
+	return max(11, dirFontSize(ts)-1)
+}
+
+func statusIconSize(ts *theme.ThemeState) float32 {
+	return theme.IconTier(statusFontSize(ts) + 2)
 }
 
 func statusIconView(ts *theme.ThemeState, name string, col style.Color) {
 	ui.Dynamic(func() {
-		theme.StaticIcon(name, theme.IconTier(statusFontSize(ts)+1), col)
+		theme.StaticIcon(name, statusIconSize(ts), col)
 	})
 }
 
