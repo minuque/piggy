@@ -184,8 +184,21 @@ func viewKeybindings(st *State, hub *session.Hub, act Actions) {
 			shared.Group(g.title(), nil, rows, "")
 		}
 		if shown == 0 {
-			ui.Text(locales.KeybindingNoMatch(strings.TrimSpace(query.Get()))).
-				Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted), s.Padding(16))
+			kit.EmptyState(kit.EmptyStateSpec{
+				Key:          "keybindings-no-match",
+				Size:         kit.EmptyPage,
+				Kind:         kit.EmptyNoResults,
+				Icon:         "keyboard",
+				CompactPage:  true,
+				Title:        locales.KeybindingNoMatch(strings.TrimSpace(query.Get())),
+				Description:  locales.EmptyKeybindingNoMatchDesc(),
+				LiveAnnounce: true,
+				Primary: &kit.EmptyAction{
+					Label:   locales.CommonClearSearch(),
+					Key:     "keybinding-clear-search",
+					OnClick: func() { query.Set("") },
+				},
+			})
 		}
 	})
 }

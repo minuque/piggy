@@ -40,6 +40,7 @@ type ModelPickerBinding struct {
 	OnPick      func(gateway.ModelRef)
 	OnThinking  func(string)
 	OnReset     func()
+	OnConfigure func()
 	IsDefault   func() bool
 	Placement   ui.Placement
 	Trigger     []style.Attr

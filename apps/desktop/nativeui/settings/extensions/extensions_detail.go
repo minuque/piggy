@@ -2,6 +2,7 @@ package extensions
 
 import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/settings/shared"
+	"path/filepath"
 	"strconv"
 	"strings"
 
@@ -56,11 +57,27 @@ func viewExtensionDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act 
 		ui.Dynamic(func() {
 			eui.DetailRev.Get()
 			if eui.DetailLoading.Get() {
-				ui.Text(locales.SettingsLoading()).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+				kit.Skeleton(kit.SkeletonSettings)
 				return
 			}
 			if dErr := eui.DetailError.Get(); dErr != "" {
-				viewExtBanner("circle-alert", dErr, theme.DangerSolid, theme.DangerSubtle, theme.DangerSolid.Alpha(0.35), true, ts)
+				kit.EmptyState(kit.EmptyStateSpec{
+					Key:         "ext-detail-failed",
+					Size:        kit.EmptyPage,
+					Kind:        kit.EmptyFailed,
+					Icon:        "circle-alert",
+					Title:       locales.EmptyDetailFailedTitle(),
+					Description: kit.FriendlyErrorDesc(dErr, locales.EmptyDetailFailedDesc()),
+					Detail:      dErr,
+					DetailLabel: locales.EmptyDetails(),
+					Primary: &kit.EmptyAction{
+						Label:   locales.CommonRetry(),
+						Key:     "ext-detail-retry",
+						Retry:   true,
+						Busy:    eui.DetailLoading.Get,
+						OnClick: func() { openExtensionDetail(st, hub, item) },
+					},
+				})
 				return
 			}
 			detail := eui.Detail
@@ -269,12 +286,19 @@ func viewExtConfigControl(ts *theme.ThemeState, st *State, hub *session.Hub, act
 }
 
 func viewExtReadmeTab(act Actions, detail *gateway.ExtensionDetailPayload) {
+	if strings.TrimSpace(detail.Readme) == "" {
+		kit.EmptyState(kit.EmptyStateSpec{
+			Key:         "ext-no-readme",
+			Size:        kit.EmptyPage,
+			Kind:        kit.EmptyFirstUse,
+			Icon:        "file-text",
+			Title:       locales.ExtNoReadme(),
+			Description: locales.EmptyExtReadmeDesc(),
+		})
+		return
+	}
 	ui.ScrollView().Key("ext-readme-scroll").Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(func() {
 		ui.Column().Style(s.Width(s.Fill), s.Padding(8, 24, 20, 4)).Children(func() {
-			if strings.TrimSpace(detail.Readme) == "" {
-				ui.Text(locales.ExtNoReadme()).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted), s.Padding(12, 0))
-				return
-			}
 			opts := markdown.Options{
 				OnLink: func(dest string) {
 					if act.OpenExternal != nil {
@@ -290,7 +314,24 @@ func viewExtReadmeTab(act Actions, detail *gateway.ExtensionDetailPayload) {
 func viewExtSourceTab(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, item gateway.ExtensionItem, detail *gateway.ExtensionDetailPayload) {
 	eui := st.ExtensionsUI
 	if len(detail.Files) == 0 {
-		ui.Text(locales.ExtNoFiles()).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted), s.Padding(12, 0))
+		var openAct *kit.EmptyAction
+		if act.OpenPath != nil {
+			target := filepath.Dir(item.Path)
+			openAct = &kit.EmptyAction{
+				Label:   locales.ExtOpenLocation(),
+				Key:     "ext-no-files-open",
+				OnClick: func() { act.OpenPath(target) },
+			}
+		}
+		kit.EmptyState(kit.EmptyStateSpec{
+			Key:         "ext-no-files",
+			Size:        kit.EmptyPage,
+			Kind:        kit.EmptyFirstUse,
+			Icon:        "file-code",
+			Title:       locales.ExtNoFiles(),
+			Description: locales.EmptyExtFilesDesc(),
+			Secondary:   openAct,
+		})
 		return
 	}
 	roots := buildExtFileTree(detail.Files)
@@ -307,7 +348,7 @@ func viewExtSourceTab(ts *theme.ThemeState, st *State, hub *session.Hub, act Act
 		ui.Split(
 			eui.TreeWidth,
 			func() { viewExtFileTree(ts, st, hub, item.Path, roots) },
-			func() { viewExtFileReader(ts, st, act, item, detail) },
+			func() { viewExtFileReader(ts, st, hub, act, item, detail) },
 		).Limits(ui.SplitLimits{
 			FirstMin:  150,
 			FirstMax:  320,
@@ -388,7 +429,7 @@ func viewExtFileTree(ts *theme.ThemeState, st *State, hub *session.Hub, extPath 
 	})
 }
 
-func viewExtFileReader(ts *theme.ThemeState, st *State, act Actions, item gateway.ExtensionItem, detail *gateway.ExtensionDetailPayload) {
+func viewExtFileReader(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, item gateway.ExtensionItem, detail *gateway.ExtensionDetailPayload) {
 	eui := st.ExtensionsUI
 	c := ui.Current()
 	ui.Column().Style(
@@ -473,17 +514,34 @@ func viewExtFileReader(ts *theme.ThemeState, st *State, act Actions, item gatewa
 		ui.Dynamic(func() {
 			relPath := eui.SelectedFile.Get()
 			if relPath == "" {
-				return
-			}
-			if eui.FileLoading.Get() {
-				ui.Box().Style(s.Grow(1), s.Justify(s.Center), s.Align(s.Center)).Children(func() {
-					ui.Text(locales.SettingsLoading()).Style(s.FontSize(12.5), s.TextColor(s.Palette.TextMuted))
+				kit.EmptyState(kit.EmptyStateSpec{
+					Size:        kit.EmptyPage,
+					Kind:        kit.EmptyFirstUse,
+					Icon:        "file-code",
+					Title:       locales.EmptyExtNoFileSelected(),
+					Description: locales.EmptyExtNoFileSelectedDesc(),
 				})
 				return
 			}
+			if eui.FileLoading.Get() {
+				kit.Skeleton(kit.SkeletonCode)
+				return
+			}
 			if errText := eui.FileError.Get(); errText != "" {
-				ui.Box().Style(s.Padding(16)).Children(func() {
-					ui.Text(errText).Style(s.FontSize(12.5), s.TextColor(theme.DangerSolid))
+				kit.EmptyState(kit.EmptyStateSpec{
+					Size:        kit.EmptyPage,
+					Kind:        kit.EmptyFailed,
+					Icon:        "circle-alert",
+					Title:       locales.EmptyFileReadFailedTitle(),
+					Description: kit.FriendlyErrorDesc(errText, locales.EmptyFileReadFailedDesc()),
+					Detail:      errText,
+					DetailLabel: locales.EmptyDetails(),
+					Primary: &kit.EmptyAction{
+						Label:   locales.CommonRetry(),
+						Retry:   true,
+						Busy:    eui.FileLoading.Get,
+						OnClick: func() { loadExtensionFile(st, hub, item.Path, relPath) },
+					},
 				})
 				return
 			}
@@ -491,15 +549,17 @@ func viewExtFileReader(ts *theme.ThemeState, st *State, act Actions, item gatewa
 			if resp == nil {
 				return
 			}
-			if resp.Binary {
-				ui.Box().Style(s.Padding(16)).Children(func() {
-					ui.Text(locales.WorkspaceDiffBinary()).Style(s.FontSize(12.5), s.TextColor(s.Palette.TextMuted))
-				})
-				return
-			}
-			if resp.TooLarge {
-				ui.Box().Style(s.Padding(16)).Children(func() {
-					ui.Text(locales.WorkspaceDiffTooLarge()).Style(s.FontSize(12.5), s.TextColor(s.Palette.TextMuted))
+			if resp.Binary || resp.TooLarge {
+				title := locales.WorkspaceDiffBinary()
+				if resp.TooLarge {
+					title = locales.WorkspaceDiffTooLarge()
+				}
+				kit.EmptyState(kit.EmptyStateSpec{
+					Size:        kit.EmptyPage,
+					Kind:        kit.EmptyFirstUse,
+					Icon:        "file-code",
+					Title:       title,
+					Description: locales.EmptyFilePreviewUnsupportedDesc(),
 				})
 				return
 			}

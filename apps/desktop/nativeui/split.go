@@ -257,7 +257,11 @@ func (w *Workbench) viewMain() {
 			ObserveInput(func(ev ui.InputEvent) { w.handleChatInput(ev) })
 		w.chatArea.Children(func() {
 			dockHeightSig := ui.NewSignal(float32(0))
-			transcript.View(w.themeState, w.transcript, w.hub, dockHeightSig.Get)
+			var pickFolder func()
+			if w.pickDirectory != nil {
+				pickFolder = w.pickAndAddWorkspace
+			}
+			transcript.View(w.themeState, w.transcript, w.hub, dockHeightSig.Get, pickFolder)
 
 			dock := ui.Column().Key("dock").Style(
 				style.Position(style.Absolute),
@@ -292,6 +296,7 @@ func (w *Workbench) viewMain() {
 						SessionDragged:    w.sidebar.SessionDragged,
 						RenderContextRing: func() { contextview.Ring(w.themeState, w.contextView, w.hub) },
 						PreviewImages:     w.previewImages,
+						OpenProviders:     func() { w.settings.OpenPage(w.hub) },
 					})
 					contextview.PreviewDialog(w.themeState, w.contextView, w.hub)
 				})

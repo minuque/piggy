@@ -110,7 +110,25 @@ func viewSkillsList(ts *theme.ThemeState, st *State, hub *session.Hub) {
 					viewSkillRow(ts, st, hub, item, true)
 				})
 			}
-			shared.Group(locales.SkillsCount(len(st.Skills.Skills)), nil, skills, locales.SkillsEmpty())
+			shared.GroupWithEmpty(locales.SkillsCount(len(st.Skills.Skills)), nil, skills, func() {
+				var act *kit.EmptyAction
+				if len(st.Skills.Inherited) > 0 {
+					act = &kit.EmptyAction{
+						Label:   locales.ExtManageGlobal(),
+						Key:     "sk-empty-global",
+						OnClick: func() { st.SelectScope(hub, "") },
+					}
+				}
+				ui.Box().Style(s.Width(s.Fill), s.Padding(8)).Children(func() {
+					kit.EmptyState(kit.EmptyStateSpec{
+						Size:    kit.EmptyCard,
+						Kind:    kit.EmptyFirstUse,
+						Icon:    "zap",
+						Title:   locales.SkillsEmpty(),
+						Primary: act,
+					})
+				})
+			})
 
 			if len(st.Skills.Inherited) > 0 {
 				inh := make([]func(), 0, len(st.Skills.Inherited))
@@ -208,11 +226,25 @@ func viewSkillDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 		ui.Dynamic(func() {
 			sui.DetailRev.Get()
 			if sui.DetailLoading.Get() {
-				ui.Text(locales.SettingsLoading()).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+				kit.Skeleton(kit.SkeletonCode)
 				return
 			}
 			if errText := sui.DetailError.Get(); errText != "" {
-				viewExtBanner("circle-alert", errText, theme.DangerSolid, theme.DangerSubtle, theme.DangerSolid.Alpha(0.35), true, ts)
+				kit.EmptyState(kit.EmptyStateSpec{
+					Size:        kit.EmptyPage,
+					Kind:        kit.EmptyFailed,
+					Icon:        "circle-alert",
+					Title:       locales.EmptyDetailFailedTitle(),
+					Description: kit.FriendlyErrorDesc(errText, locales.EmptyDetailFailedDesc()),
+					Detail:      errText,
+					DetailLabel: locales.EmptyDetails(),
+					Primary: &kit.EmptyAction{
+						Label:   locales.CommonRetry(),
+						Retry:   true,
+						Busy:    sui.DetailLoading.Get,
+						OnClick: func() { openSkillDetail(st, hub, item) },
+					},
+				})
 				return
 			}
 			detail := sui.Detail

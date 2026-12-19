@@ -1,0 +1,353 @@
+package kit
+
+import (
+	"fmt"
+	"strings"
+	"time"
+
+	s "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
+)
+
+type EmptySize int
+
+const (
+	EmptyPage EmptySize = iota
+	EmptyCard
+	EmptyRow
+	EmptyMenu
+)
+
+type EmptyKind int
+
+const (
+	EmptyFirstUse EmptyKind = iota
+	EmptyNoResults
+	EmptyAllDone
+	EmptyFailed
+	EmptyNoAccess
+)
+
+type EmptyAction struct {
+	Label   string
+	Key     string
+	Busy    func() bool
+	Retry   bool
+	OnClick func()
+}
+
+type EmptyStateSpec struct {
+	Key          string
+	Size         EmptySize
+	Kind         EmptyKind
+	Icon         string
+	Wireframe    *theme.WireframeKind
+	Title        string
+	Description  string
+	Steps        []string
+	Detail       string
+	DetailLabel  string
+	Primary      *EmptyAction
+	Secondary    *EmptyAction
+	CompactPage  bool
+	LiveAnnounce bool
+}
+
+var (
+	emptyEnterTx = &ui.Transition{Animation: ui.Animation{Duration: 300 * time.Millisecond, Ease: ui.EaseOut}}
+	emptyExitTx  = &ui.Transition{Animation: ui.Animation{Duration: 180 * time.Millisecond, Ease: ui.EaseOut}}
+)
+
+func emptyToneColor(kind EmptyKind) s.Color {
+	switch kind {
+	case EmptyFirstUse:
+		return theme.EmptyAccent
+	case EmptyFailed:
+		return theme.EmptyAlert
+	default:
+		return theme.EmptyNeutral
+	}
+}
+
+func emptyMotionAttrs(c *ui.Context) []s.Attr {
+	if c.Preferences().ReduceMotion {
+		return []s.Attr{
+			ui.Animate(emptyEnterTx),
+			s.Enter(s.Opacity(0)),
+			s.Exit(s.Opacity(0)),
+		}
+	}
+	return []s.Attr{
+		ui.Animate(emptyEnterTx),
+		s.Enter(s.Opacity(0), s.Y(6)),
+		s.Exit(s.Opacity(0)),
+	}
+}
+
+func EmptyState(spec EmptyStateSpec) {
+	c := ui.Current()
+	if spec.LiveAnnounce && strings.TrimSpace(spec.Title) != "" {
+		c.Announce(spec.Title)
+	}
+	switch spec.Size {
+	case EmptyCard:
+		viewEmptyCard(c, spec)
+	case EmptyRow:
+		viewEmptyRow(c, spec)
+	case EmptyMenu:
+		viewEmptyMenu(spec)
+	default:
+		viewEmptyPage(c, spec)
+	}
+}
+
+func viewEmptyPage(c *ui.Context, spec EmptyStateSpec) {
+	topGrow := float32(2)
+	bottomGrow := float32(3)
+	if spec.CompactPage {
+		topGrow = 1
+		bottomGrow = 1
+	}
+	attrs := []s.Attr{
+		s.Width(s.Fill),
+		s.Grow(1),
+		s.MinHeight(0),
+		s.Align(s.Center),
+		s.Padding(20, 24),
+	}
+	attrs = append(attrs, emptyMotionAttrs(c)...)
+	col := ui.Column().Style(attrs...)
+	if spec.Key != "" {
+		col.Key(spec.Key)
+	}
+	col.Children(func() {
+		if !spec.CompactPage {
+			ui.Box().Style(s.Grow(topGrow))
+		}
+		ui.Column().Style(
+			s.Align(s.Center),
+			s.Gap(10),
+			s.MaxWidth(380),
+		).Children(func() {
+			if spec.Wireframe != nil {
+				theme.EmptyWireframe(*spec.Wireframe)
+			} else if spec.Icon != "" {
+				size := float32(48)
+				if spec.Kind == EmptyNoResults {
+					size = 36
+				}
+				theme.DuotoneIcon(spec.Icon, size, emptyToneColor(spec.Kind))
+			}
+
+			if strings.TrimSpace(spec.Title) != "" {
+				titleEl := ui.Text(spec.Title).Style(
+					s.FontSize(15),
+					s.FontWeight(600),
+					s.TextColor(s.Palette.Text),
+					s.TextAlign(s.Center),
+				)
+				if spec.Kind == EmptyNoResults || spec.LiveAnnounce {
+					titleEl.Role(ui.RoleStatus)
+				}
+			}
+
+			if strings.TrimSpace(spec.Description) != "" {
+				ui.Text(spec.Description).Style(
+					s.FontSize(13),
+					s.TextColor(s.Palette.TextMuted),
+					s.TextAlign(s.Center),
+					s.MaxWidth(340),
+				)
+			}
+
+			if len(spec.Steps) > 0 {
+				ui.Column().Style(s.Gap(4), s.Padding(2, 0), s.Align(s.Start), s.MaxWidth(320)).Children(func() {
+					limit := min(len(spec.Steps), 3)
+					for i := 0; i < limit; i++ {
+						ui.Text(fmt.Sprintf("%d. %s", i+1, spec.Steps[i])).Style(
+							s.FontSize(12.5),
+							s.TextColor(s.Palette.TextMuted),
+						)
+					}
+				})
+			}
+
+			if spec.Kind != EmptyAllDone && (spec.Primary != nil || spec.Secondary != nil) {
+				ui.Row().Style(s.Gap(8), s.Align(s.Center), s.Padding(4, 0, 0, 0)).Children(func() {
+					if spec.Primary != nil {
+						renderPagePrimaryAction(spec.Kind, *spec.Primary)
+					}
+					if spec.Secondary != nil {
+						renderPageSecondaryAction(spec.Kind, *spec.Secondary)
+					}
+				})
+			}
+
+			if spec.Kind == EmptyFailed && strings.TrimSpace(spec.Detail) != "" {
+				viewEmptyErrorDetail(spec.DetailLabel, spec.Detail)
+			}
+		})
+		if !spec.CompactPage {
+			ui.Box().Style(s.Grow(bottomGrow))
+		}
+	})
+}
+
+func renderPagePrimaryAction(kind EmptyKind, a EmptyAction) {
+	var btn ui.Element
+	switch {
+	case a.Retry:
+		btn = RetryButton(a.Label, a.Busy, a.OnClick)
+	case kind == EmptyNoResults || kind == EmptyFailed:
+		btn = SecondaryButton(a.Label).OnClick(a.OnClick)
+	default:
+		btn = PrimaryButton(a.Label).OnClick(a.OnClick)
+	}
+	if a.Key != "" {
+		btn.Key(a.Key)
+	}
+	if a.Busy != nil && !a.Retry {
+		btn.Disabled(a.Busy)
+	}
+}
+
+func renderPageSecondaryAction(kind EmptyKind, a EmptyAction) {
+	var btn ui.Element
+	switch {
+	case kind == EmptyNoResults || kind == EmptyNoAccess:
+		btn = GhostButton(a.Label).OnClick(a.OnClick)
+	default:
+		btn = SecondaryButton(a.Label).OnClick(a.OnClick)
+	}
+	if a.Key != "" {
+		btn.Key(a.Key)
+	}
+	if a.Busy != nil {
+		btn.Disabled(a.Busy)
+	}
+}
+
+func viewEmptyErrorDetail(label, detail string) {
+	open := ui.NewSignal(false)
+	if strings.TrimSpace(label) == "" {
+		label = "Details"
+	}
+	ui.Column().Style(s.Align(s.Center), s.Gap(6), s.Padding(2, 0, 0, 0), s.Width(s.Fill)).Children(func() {
+		SmallGhostButton(label).OnClick(func() {
+			open.Set(!open.Peek())
+		})
+		ui.Show(open, func() {
+			ui.Box().Style(
+				s.Width(s.Fill),
+				s.MaxWidth(360),
+				s.Padding(8, 10),
+				s.Radius(8),
+				s.Background(theme.CodeSurfaceBg),
+				s.BorderWidth(1),
+				s.BorderColor(theme.BorderSubtle),
+			).Children(func() {
+				ui.Text(detail).Selectable().Style(
+					s.Font("monospace"),
+					s.FontSize(11.5),
+					s.TextColor(s.Palette.TextMuted),
+					s.MaxLines(4),
+				)
+			})
+		})
+	})
+}
+
+func viewEmptyCard(c *ui.Context, spec EmptyStateSpec) {
+	attrs := []s.Attr{
+		s.Width(s.Fill),
+		s.Padding(10, 12),
+		s.Gap(10),
+		s.Align(s.Center),
+		s.Radius(10),
+		s.Background(theme.SurfaceCard),
+		s.BorderWidth(1),
+		s.BorderColor(theme.BorderSubtle),
+	}
+	attrs = append(attrs, emptyMotionAttrs(c)...)
+	row := ui.Row().Style(attrs...)
+	if spec.Key != "" {
+		row.Key(spec.Key)
+	}
+	row.Children(func() {
+		if spec.Icon != "" {
+			theme.DuotoneIconTile(spec.Icon, emptyToneColor(spec.Kind))
+		}
+		titleEl := ui.Text(spec.Title).Style(
+			s.FontSize(13),
+			s.FontWeight(500),
+			s.TextColor(s.Palette.Text),
+			s.Grow(1),
+			s.MinWidth(0),
+			s.MaxLines(2),
+		)
+		if spec.Kind == EmptyNoResults || spec.LiveAnnounce {
+			titleEl.Role(ui.RoleStatus)
+		}
+		if spec.Kind != EmptyAllDone && spec.Primary != nil {
+			renderMiniAction(*spec.Primary)
+		}
+	})
+}
+
+func viewEmptyRow(c *ui.Context, spec EmptyStateSpec) {
+	attrs := []s.Attr{
+		s.Width(s.Fill),
+		s.MinHeight(36),
+		s.Padding(6, 12),
+		s.Gap(8),
+		s.Align(s.Center),
+	}
+	attrs = append(attrs, emptyMotionAttrs(c)...)
+	row := ui.Row().Style(attrs...)
+	if spec.Key != "" {
+		row.Key(spec.Key)
+	}
+	row.Children(func() {
+		titleEl := ui.Text(spec.Title).Style(
+			s.FontSize(12.5),
+			s.TextColor(s.Palette.TextMuted),
+			s.Grow(1),
+			s.MinWidth(0),
+			s.MaxLines(2),
+		)
+		if spec.Kind == EmptyNoResults || spec.LiveAnnounce {
+			titleEl.Role(ui.RoleStatus)
+		}
+		if spec.Kind != EmptyAllDone && spec.Primary != nil {
+			renderMiniAction(*spec.Primary)
+		}
+	})
+}
+
+func viewEmptyMenu(spec EmptyStateSpec) {
+	el := ui.Text(spec.Title).Role(ui.RoleStatus).Style(
+		s.FontSize(12.5),
+		s.TextColor(s.Palette.TextMuted),
+		s.Padding(10, 12),
+		s.Width(s.Fill),
+	)
+	if spec.Key != "" {
+		el.Key(spec.Key)
+	}
+}
+
+func renderMiniAction(a EmptyAction) {
+	var btn ui.Element
+	if a.Retry {
+		btn = GhostRetryButton(a.Label, a.Busy, a.OnClick)
+	} else {
+		btn = SmallGhostButton(a.Label).OnClick(a.OnClick)
+		if a.Busy != nil {
+			btn.Disabled(a.Busy)
+		}
+	}
+	if a.Key != "" {
+		btn.Key(a.Key)
+	}
+}

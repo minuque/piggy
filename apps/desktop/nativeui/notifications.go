@@ -79,10 +79,14 @@ func (w *Workbench) connNoticeSource() kit.NoticeSource {
 		if msg == "" {
 			return kit.DockNotice{}, false
 		}
+		display := msg
+		if kit.ClassifyError(msg) != kit.ErrUnknown {
+			display = locales.EmptyGatewayOfflineDesc()
+		}
 		return kit.DockNotice{
 			Tone:        kit.NoticeDanger,
 			Icon:        "circle-alert",
-			Message:     msg,
+			Message:     display,
 			ActionLabel: locales.CommonRetry(),
 			ActionKey:   "banner-retry",
 			OnAction:    func() { w.Start() },

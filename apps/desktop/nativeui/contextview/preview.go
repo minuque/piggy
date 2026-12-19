@@ -29,6 +29,7 @@ func PreviewDialog(ts *theme.ThemeState, st *State, hub *session.Hub) {
 		activeTab := ui.NewSignal(initTab)
 		filter := ui.NewSignal("")
 		preview := ui.NewSignal[*gateway.ContextUsagePreview](nil)
+		loading := ui.NewSignal(true)
 		failed := ui.NewSignal("")
 		order := ui.NewSignal(previewInOrder)
 		chosen := ui.NewSignal(-1)
@@ -46,13 +47,14 @@ func PreviewDialog(ts *theme.ThemeState, st *State, hub *session.Hub) {
 		}
 		load := func(manual bool) {
 			failed.Set("")
+			loading.Set(true)
 			hub.RefreshContextUsage(hub.ActiveSessionID)
 			hub.LoadContextPreview(func(p *gateway.ContextUsagePreview, err error) {
+				loading.Set(false)
 				if err != nil {
-					msg := locales.ContextPreviewFailed(err.Error())
-					failed.Set(msg)
+					failed.Set(err.Error())
 					if manual {
-						hub.Notify("error", msg)
+						hub.Notify("error", locales.EmptyContextFailedTitle())
 					}
 					return
 				}
@@ -83,7 +85,6 @@ func PreviewDialog(ts *theme.ThemeState, st *State, hub *session.Hub) {
 		})
 		load(false)
 
-		size := func(px float32) func() float32 { return func() float32 { return ts.FontPx(px) } }
 		panel.Style(
 			s.Width(1080),
 			s.Height(780),
@@ -105,18 +106,16 @@ func PreviewDialog(ts *theme.ThemeState, st *State, hub *session.Hub) {
 			ui.Divider()
 			viewPreviewSplit(st, listOpen, func() {
 				ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
-					viewPreviewList(ts, st, rows, chosen, preview, failed, filter, order)
+					viewPreviewList(ts, st, rows, chosen, preview, loading, failed, filter, order)
 				})
 			}, func() {
 				ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 					ui.Dynamic(func() {
 						if it, ok := current(); ok {
 							viewPreviewDetail(ts, st.UsageSig.Get(), it, detailMode)
-						} else if preview.Get() != nil {
-							ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Justify(s.Center), s.Align(s.Center)).Children(func() {
-								ui.Text(locales.ContextPreviewEmpty()).Style(s.FontSize(size(13.5)), s.TextColor(s.Palette.TextMuted))
-							})
+							return
 						}
+						viewPreviewDetailEmpty(preview, loading, failed, filter, activeTab, func() { load(false) })
 					})
 				})
 			})
@@ -436,20 +435,25 @@ func viewPreviewOrderSegmented(ts *theme.ThemeState, order *ui.Signal[int], hasC
 	})
 }
 
-func viewPreviewList(ts *theme.ThemeState, st *State, rows func() []previewRow, chosen *ui.Signal[int], preview *ui.Signal[*gateway.ContextUsagePreview], failed *ui.Signal[string], filter *ui.Signal[string], order *ui.Signal[int]) {
+func viewPreviewList(ts *theme.ThemeState, st *State, rows func() []previewRow, chosen *ui.Signal[int], preview *ui.Signal[*gateway.ContextUsagePreview], loading *ui.Signal[bool], failed *ui.Signal[string], filter *ui.Signal[string], order *ui.Signal[int]) {
 	size := func(px float32) func() float32 { return func() float32 { return ts.FontPx(px) } }
 	ui.Show(func() bool { return len(rows()) == 0 }, func() {
-		ui.Text(func() string {
-			switch {
-			case failed.Get() != "":
-				return failed.Get()
-			case preview.Get() == nil:
-				return locales.ContextPreviewLoading()
-			case strings.TrimSpace(filter.Get()) != "":
-				return locales.ContextPreviewNoMatch()
+		ui.Dynamic(func() {
+			if loading.Get() && preview.Get() == nil {
+				kit.Skeleton(kit.SkeletonList)
+				return
 			}
-			return locales.ContextPreviewEmpty()
-		}).Style(s.Padding(12, 16), s.FontSize(size(13)), s.TextColor(s.Palette.TextMuted))
+			if failed.Get() != "" {
+				return
+			}
+			if q := strings.TrimSpace(filter.Get()); q != "" {
+				kit.EmptyState(kit.EmptyStateSpec{
+					Size:  kit.EmptyMenu,
+					Kind:  kit.EmptyNoResults,
+					Title: locales.EmptyContextSearchNoMatch(q),
+				})
+			}
+		})
 	})
 	ui.List(rows, func(r previewRow) int { return r.key }, func(r previewRow, lr ui.ListRow) {
 		if r.header {

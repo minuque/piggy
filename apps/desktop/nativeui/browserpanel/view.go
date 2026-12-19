@@ -20,7 +20,7 @@ func View(ts *theme.ThemeState, st *State, sessionID func() string) {
 	).Children(func() {
 		viewTabBar(ts, st, sessionID)
 		viewNavBar(ts, st)
-		viewWebBody(st)
+		viewWebBody(st, sessionID)
 		viewCloseConfirm(st)
 	})
 }
@@ -250,7 +250,7 @@ func viewNavBar(ts *theme.ThemeState, st *State) {
 	})
 }
 
-func viewWebBody(st *State) {
+func viewWebBody(st *State, sessionID func() string) {
 	ui.Box().Style(
 		s.Grow(1),
 		s.Width(s.Fill),
@@ -260,15 +260,21 @@ func viewWebBody(st *State) {
 		ui.Dynamic(func() {
 			tab := st.ActiveTab()
 			if tab == nil || tab.View == nil {
-				ui.Column().Style(
-					s.Width(s.Fill),
-					s.Height(s.Fill),
-					s.Align(s.Center),
-					s.Justify(s.Center),
-					s.Gap(6),
-				).Children(func() {
-					theme.StaticIcon("globe", 24, s.Palette.TextMuted)
-					ui.Text(locales.BrowserEmpty).Style(s.FontSize(12.5), s.TextColor(s.Palette.TextMuted))
+				wf := theme.WireframeBrowser
+				kit.EmptyState(kit.EmptyStateSpec{
+					Key:         "browser-empty",
+					Size:        kit.EmptyPage,
+					Kind:        kit.EmptyFirstUse,
+					Wireframe:   &wf,
+					Title:       locales.BrowserEmpty(),
+					Description: locales.EmptyBrowserDesc(),
+					Primary: &kit.EmptyAction{
+						Label: locales.BrowserNew(),
+						Key:   "browser-empty-new",
+						OnClick: func() {
+							_, _, _ = st.OpenTab(sessionID(), BlankURL, false, true)
+						},
+					},
 				})
 				return
 			}

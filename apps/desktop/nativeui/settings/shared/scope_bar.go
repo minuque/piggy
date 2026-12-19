@@ -178,11 +178,13 @@ func ViewScopePicker(ts *theme.ThemeState, host *Host, hub *session.Hub, act Act
 								}
 							})
 						}
+						matched := 0
 						for _, proj := range ProjectsList(hub, act) {
 							p := proj
 							if q != "" && !strings.Contains(strings.ToLower(p.Name), q) && !strings.Contains(strings.ToLower(p.Cwd), q) {
 								continue
 							}
+							matched++
 							selected := session.CanonicalProjectKey(cur) == session.CanonicalProjectKey(p.Cwd)
 							isPinned := session.IsPinnedProject(host.PrefsSig.Peek(), p.Cwd)
 							hovered := ui.NewSignal(false)
@@ -226,6 +228,13 @@ func ViewScopePicker(ts *theme.ThemeState, host *Host, hub *session.Hub, act Act
 										TogglePinnedProject(host, hub, act, p.Cwd)
 									})
 								})
+							})
+						}
+						if q != "" && matched == 0 {
+							kit.EmptyState(kit.EmptyStateSpec{
+								Size:  kit.EmptyMenu,
+								Kind:  kit.EmptyNoResults,
+								Title: locales.EmptyProjectNoMatchQuery(strings.TrimSpace(host.ScopeSearch.Get())),
 							})
 						}
 					})

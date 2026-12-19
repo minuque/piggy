@@ -20,6 +20,7 @@ type Actions struct {
 	SessionDragged    func() bool
 	RenderContextRing func()
 	PreviewImages     func(srcs []ui.ImageSource, names []string, index int)
+	OpenProviders     func()
 }
 
 func (act Actions) sessionDragged() bool {
@@ -92,7 +93,7 @@ func viewSingleLinePill(ts *theme.ThemeState, st *State, hub *session.Hub, act A
 		if act.RenderContextRing != nil {
 			act.RenderContextRing()
 		}
-		viewModelPicker(ts, st, hub)
+		viewModelPicker(ts, st, hub, act.OpenProviders)
 		viewActionButtons(ts, st, hub)
 	})
 }
@@ -173,7 +174,7 @@ func viewMultilineCard(ts *theme.ThemeState, st *State, hub *session.Hub, act Ac
 			if act.RenderContextRing != nil {
 				act.RenderContextRing()
 			}
-			viewModelPicker(ts, st, hub)
+			viewModelPicker(ts, st, hub, act.OpenProviders)
 			viewActionButtons(ts, st, hub)
 		})
 	})

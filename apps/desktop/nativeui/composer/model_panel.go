@@ -8,6 +8,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
@@ -28,6 +29,7 @@ type ModelPickerSpec struct {
 	OnPick      func(gateway.ModelRef)
 	OnThinking  func(string)
 	OnReset     func()
+	OnConfigure func()
 	IsDefault   func() bool
 	Placement   ui.Placement
 	Trigger     []s.Attr
@@ -35,18 +37,19 @@ type ModelPickerSpec struct {
 	TitleWeight s.Weight
 }
 
-func viewModelPicker(ts *theme.ThemeState, st *State, hub *session.Hub) {
+func viewModelPicker(ts *theme.ThemeState, st *State, hub *session.Hub, openProviders func()) {
 	ui.Show(st.HasModelPicker, func() {
 		ModelPicker(ts, hub, ModelPickerSpec{
-			Current:    st.CurrentModelSig.Get,
-			Thinking:   st.CurrentThinkingSig.Get,
-			Levels:     st.ThinkingLevelsSig.Get,
-			Rev:        func() { st.ModelRev.Get() },
-			Open:       st.ModelMenuOpen,
-			Filter:     st.ModelFilter,
-			OnPick:     hub.SetModel,
-			OnThinking: hub.SetThinkingLevel,
-			OnReset:    hub.ResetModelToDefault,
+			Current:     st.CurrentModelSig.Get,
+			Thinking:    st.CurrentThinkingSig.Get,
+			Levels:      st.ThinkingLevelsSig.Get,
+			Rev:         func() { st.ModelRev.Get() },
+			Open:        st.ModelMenuOpen,
+			Filter:      st.ModelFilter,
+			OnPick:      hub.SetModel,
+			OnThinking:  hub.SetThinkingLevel,
+			OnReset:     hub.ResetModelToDefault,
+			OnConfigure: openProviders,
 			IsDefault: func() bool {
 				st.ModelRev.Get()
 				return hub.IsDefaultModel(st.CurrentModelSig.Get(), st.CurrentThinkingSig.Get())
@@ -343,11 +346,58 @@ func viewModelGroupsList(ts *theme.ThemeState, hub *session.Hub, sp ModelPickerS
 					return
 				}
 				if len(favs) == 0 && len(groups) == 0 {
-					empty := locales.ModelNoMatch()
-					if scoped && sc == favoritesScope {
-						empty = locales.ModelNoFavorites()
+					if len(models) == 0 && scoped {
+						var act *kit.EmptyAction
+						if sp.OnConfigure != nil {
+							act = &kit.EmptyAction{
+								Label: locales.EmptyModelConfigure(),
+								Key:   sp.KeyPrefix + "model-configure",
+								OnClick: func() {
+									sp.Open.Set(false)
+									sp.OnConfigure()
+								},
+							}
+						}
+						ui.Box().Style(s.Width(s.Fill), s.Padding(6)).Children(func() {
+							kit.EmptyState(kit.EmptyStateSpec{
+								Size:    kit.EmptyCard,
+								Kind:    kit.EmptyFirstUse,
+								Icon:    "cpu",
+								Title:   locales.EmptyModelNone(),
+								Primary: act,
+							})
+						})
+						return
 					}
-					ui.Text(empty).Style(s.FontSize(func() float32 { return ts.FontPx(12.5) }), s.TextColor(s.Palette.TextMuted), s.Padding(16, 10))
+					if scoped && sc == favoritesScope {
+						providers := modelProviders(models)
+						var viewAll *kit.EmptyAction
+						if len(providers) > 0 {
+							first := providers[0]
+							viewAll = &kit.EmptyAction{
+								Label:   locales.EmptyViewAll(),
+								Key:     sp.KeyPrefix + "model-fav-all",
+								OnClick: func() { scope.Set(first) },
+							}
+						}
+						kit.EmptyState(kit.EmptyStateSpec{
+							Size:    kit.EmptyRow,
+							Kind:    kit.EmptyFirstUse,
+							Title:   locales.ModelNoFavorites(),
+							Primary: viewAll,
+						})
+						return
+					}
+					rawQ := strings.TrimSpace(sp.Filter.Get())
+					msg := locales.ModelNoMatch()
+					if rawQ != "" {
+						msg = locales.EmptyModelNoMatchQuery(rawQ)
+					}
+					kit.EmptyState(kit.EmptyStateSpec{
+						Size:  kit.EmptyMenu,
+						Kind:  kit.EmptyNoResults,
+						Title: msg,
+					})
 					return
 				}
 				if len(favs) > 0 {

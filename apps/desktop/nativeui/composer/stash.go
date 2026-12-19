@@ -138,14 +138,12 @@ func viewStashPanel(ts *theme.ThemeState, st *State, hub *session.Hub, anchor ui
 				entries := st.StashEntriesSig.Get()
 				if len(entries) == 0 {
 					shortcut := kit.KeybindingText(hub.KeyFor("piggy.composer.stash"))
-					ui.Text(locales.ComposerStashEmpty(shortcut)).
-						Key("composer-stash-empty").
-						Style(
-							s.Padding(10, 10),
-							s.FontSize(func() float32 { return ts.FontPx(12.5) }),
-							s.TextColor(s.Palette.TextMuted),
-							s.MaxLines(3),
-						)
+					kit.EmptyState(kit.EmptyStateSpec{
+						Key:   "composer-stash-empty",
+						Size:  kit.EmptyRow,
+						Kind:  kit.EmptyFirstUse,
+						Title: locales.ComposerStashEmpty(shortcut),
+					})
 					return
 				}
 				ui.Column().Style(s.Width(s.Fill), s.Gap(4)).Children(func() {

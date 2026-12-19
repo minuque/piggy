@@ -44,6 +44,8 @@ type Actions struct {
 	CiteFile      func(relPath string)
 	CopyText      func(text string)
 	OpenExternal  func(url string)
+	OpenPath      func(path string)
+	PickDirectory func()
 	Enter         func() style.Attr
 }
 
@@ -74,6 +76,7 @@ type State struct {
 
 	GitDiff         *ui.Signal[*gateway.GitDiff]
 	GitLoading      *ui.Signal[bool]
+	GitError        *ui.Signal[string]
 	GitRepo         *ui.Signal[bool]
 	GitBase         *ui.Signal[string]
 	GitCommit       *ui.Signal[string]
@@ -208,6 +211,7 @@ func NewState() *State {
 		ScopeMenuOpen:     ui.NewSignal(false),
 		GitDiff:           ui.NewSignalFunc((*gateway.GitDiff)(nil), nil),
 		GitLoading:        ui.NewSignal(false),
+		GitError:          ui.NewSignal(""),
 		GitRepo:           ui.NewSignal(false),
 		GitBase:           ui.NewSignal(""),
 		GitCommit:         ui.NewSignal(""),
@@ -257,6 +261,7 @@ func (s *State) SyncWorkspace(hub *session.Hub, cwd string) {
 	s.GitCommit.Set("")
 	s.selectGitFile("")
 	s.GitDiff.Set(nil)
+	s.GitError.Set("")
 	s.GitRepo.Set(false)
 	s.GitCommits.Set(nil)
 	s.GitCommitsTotal.Set(0)
@@ -351,6 +356,7 @@ func (s *State) RefreshGitSummary(hub *session.Hub) {
 	seq := s.gitSeq
 	s.mu.Unlock()
 	s.GitLoading.Set(true)
+	s.GitError.Set("")
 
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
@@ -368,9 +374,10 @@ func (s *State) RefreshGitSummary(hub *session.Hub) {
 			}
 			s.GitLoading.Set(false)
 			if err != nil {
-				s.GitDiff.Set(nil)
+				s.GitError.Set(err.Error())
 				return
 			}
+			s.GitError.Set("")
 			if base == "" && commit == "" {
 				s.syncGitRepo(hub, diff != nil)
 			}

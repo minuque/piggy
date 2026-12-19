@@ -28,9 +28,11 @@ func (w *Workbench) workspaceActions(slotW func() float32) workspace.Actions {
 		CopyText: func(text string) {
 			mygo.Clipboard.WriteText(text)
 		},
-		OpenExternal: w.openExternal,
-		ViewSwitch:   w.viewSwitch,
-		Enter:        w.viewEnter,
+		OpenExternal:  w.openExternal,
+		OpenPath:      w.openPath,
+		PickDirectory: w.pickAndAddWorkspace,
+		ViewSwitch:    w.viewSwitch,
+		Enter:         w.viewEnter,
 	}
 }
 

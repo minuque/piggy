@@ -21,7 +21,7 @@ func View(ts *theme.ThemeState, st *State, sessionID, cwd func() string) {
 		s.Overflow(s.Clip),
 	).Children(func() {
 		viewTabBar(ts, st, sessionID, cwd)
-		viewBody(ts, st)
+		viewBody(ts, st, sessionID, cwd)
 		viewCloseConfirm(st)
 	})
 }
@@ -148,7 +148,7 @@ func viewTabContent(ts *theme.ThemeState, pane *Pane, active bool) {
 	kit.PanelTabTitle(pane.Title, active, 150, s.Font(ts.MonoFont))
 }
 
-func viewBody(ts *theme.ThemeState, st *State) {
+func viewBody(ts *theme.ThemeState, st *State, sessionID, cwd func() string) {
 	ui.Box().Style(
 		s.Grow(1),
 		s.Width(s.Fill),
@@ -158,13 +158,20 @@ func viewBody(ts *theme.ThemeState, st *State) {
 		ui.Dynamic(func() {
 			pane := st.ActivePane()
 			if pane == nil || pane.Term == nil {
-				ui.Column().Style(
-					s.Width(s.Fill),
-					s.Height(s.Fill),
-					s.Align(s.Center),
-					s.Justify(s.Center),
-				).Children(func() {
-					ui.Text(locales.TerminalEmpty).Style(s.FontSize(12.5), s.TextColor(s.Palette.TextMuted))
+				kit.EmptyState(kit.EmptyStateSpec{
+					Key:         "terminal-empty",
+					Size:        kit.EmptyPage,
+					Kind:        kit.EmptyFirstUse,
+					Icon:        "terminal",
+					Title:       locales.TerminalEmpty(),
+					Description: locales.EmptyTerminalDesc(),
+					Primary: &kit.EmptyAction{
+						Label: locales.TerminalNew(),
+						Key:   "term-empty-new",
+						OnClick: func() {
+							_, _ = st.OpenTab(sessionID(), cwd(), "", "", false, true)
+						},
+					},
 				})
 				return
 			}

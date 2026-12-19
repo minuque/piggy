@@ -63,6 +63,12 @@ var scenarios = []scenario{
 		start: startFull,
 	},
 	{
+		key:   "empty-states",
+		group: "组件与空状态",
+		title: "空状态分类预览",
+		desc:  "按五大类与四种尺寸集中预览 Kubai 双色图标、线框、骨架屏与浅深色切换。",
+	},
+	{
 		key:   "empty",
 		group: "工作台",
 		title: "空工作区",
@@ -206,6 +212,10 @@ func updateLabels() []string {
 }
 
 func openScenario(sc scenario) {
+	if sc.key == "empty-states" {
+		openEmptyStatesGallery()
+		return
+	}
 	opts := nativeui.WorkbenchOptions{
 		DefaultCwd:     labCwdMain,
 		WindowControls: runtime.GOOS != "darwin",

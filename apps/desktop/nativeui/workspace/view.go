@@ -34,7 +34,23 @@ func Body(ts *theme.ThemeState, st *State, hub *session.Hub, actions Actions) {
 		actions.enter(),
 	).Children(func() {
 		ui.Show(func() bool { return st.Cwd.Get() == "" }, func() {
-			viewCenteredEmpty("folder", locales.WorkspaceNoWorkspace(), "")
+			var pick *kit.EmptyAction
+			if actions.PickDirectory != nil {
+				pick = &kit.EmptyAction{
+					Label:   locales.OnboardingPickFolder(),
+					Key:     "ws-empty-pick-dir",
+					OnClick: actions.PickDirectory,
+				}
+			}
+			kit.EmptyState(kit.EmptyStateSpec{
+				Key:         "ws-no-workspace",
+				Size:        kit.EmptyPage,
+				Kind:        kit.EmptyFirstUse,
+				Icon:        "folder-open",
+				Title:       locales.WorkspaceNoWorkspace(),
+				Description: locales.EmptyWorkspaceNoFolderDesc(),
+				Primary:     pick,
+			})
 		}, func() {
 			ui.Show(func() bool { return st.ActiveTab.Get() == TabGit }, func() {
 				paneColumn(actions, func() { viewGitPane(ts, st, hub, actions) })
@@ -372,27 +388,4 @@ func viewPopoverRow(key, label string, detailFn func() string, checkedFn func() 
 	})
 }
 
-func viewCenteredEmpty(icon, title, desc string) {
-	ui.Column().Style(
-		style.Width(style.Fill),
-		style.Grow(1),
-		style.Align(style.Center),
-		style.Justify(style.Center),
-		style.Gap(8),
-		style.Padding(24),
-	).Children(func() {
-		theme.StaticIcon(icon, 24, style.Palette.TextMuted)
-		ui.Text(title).Style(
-			style.FontSize(13.5),
-			style.FontWeight(style.Medium),
-			style.TextColor(style.Palette.Text),
-		)
-		if desc != "" {
-			ui.Text(desc).Style(
-				style.FontSize(12),
-				style.TextColor(style.Palette.TextMuted),
-				style.MaxWidth(280),
-			)
-		}
-	})
-}
+

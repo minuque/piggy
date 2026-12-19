@@ -18,10 +18,24 @@ func modelsStep(st *State, act Actions) {
 	ui.Dynamic(func() {
 		list := st.providers.Get()
 		if len(list) == 0 {
-			ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
-				ringSpinner(13, theme.Cyan)
-				ui.Text(locales.OnboardingLoadingProviders()).Style(s.FontSize(12.5), s.TextColor(s.Palette.TextMuted))
-			})
+			if st.providersErr.Get() != "" {
+				kit.EmptyState(kit.EmptyStateSpec{
+					Key:   "ob-providers-failed",
+					Size:  kit.EmptyCard,
+					Kind:  kit.EmptyFailed,
+					Icon:  "circle-alert",
+					Title: locales.EmptyOnboardingProvidersFailed(),
+					Primary: &kit.EmptyAction{
+						Label:   locales.CommonRetry(),
+						Key:     "ob-providers-retry",
+						Retry:   true,
+						Busy:    st.providersLoading.Get,
+						OnClick: func() { loadProviders(st, act, "") },
+					},
+				})
+				return
+			}
+			kit.Skeleton(kit.SkeletonPills)
 			return
 		}
 		p, ok := activePill(st)

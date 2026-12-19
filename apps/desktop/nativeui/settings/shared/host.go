@@ -19,6 +19,7 @@ type Host struct {
 	ScopeMenuOpen        *ui.Signal[bool]
 	ScopeSearch          *ui.Signal[string]
 	Loading              *ui.Signal[bool]
+	LoadError            *ui.Signal[string]
 	DataRev              *ui.Signal[uint64]
 	Prefs                gateway.UserPreferences
 	PrefsSig             *ui.Signal[gateway.UserPreferences]
@@ -40,6 +41,7 @@ func NewHost(prefs gateway.UserPreferences) *Host {
 		ScopeMenuOpen: ui.NewSignal(false),
 		ScopeSearch:   ui.NewSignal(""),
 		Loading:       ui.NewSignal(false),
+		LoadError:     ui.NewSignal(""),
 		DataRev:       ui.NewSignal(uint64(0)),
 		Prefs:         prefs,
 		PrefsSig:      ui.NewSignalFunc(prefs, nil),
@@ -87,6 +89,7 @@ func (h *Host) SyncPrefs(p gateway.UserPreferences) {
 func (h *Host) StartLoad(hub *session.Hub, quiet bool, fetch func(ctx context.Context) (func(), error)) {
 	if !quiet {
 		h.Loading.Set(true)
+		h.LoadError.Set("")
 	}
 	h.loadSeq++
 	seq := h.loadSeq
@@ -100,9 +103,14 @@ func (h *Host) StartLoad(hub *session.Hub, quiet bool, fetch func(ctx context.Co
 			}
 			h.Loading.Set(false)
 			if err != nil {
-				h.Toast("settings-load", "error", err.Error(), "")
+				if !quiet {
+					h.LoadError.Set(err.Error())
+				} else {
+					h.Toast("settings-load", "error", kit.FriendlyErrorDesc(err.Error(), ""), "")
+				}
 				return
 			}
+			h.LoadError.Set("")
 			if apply != nil {
 				apply()
 			}

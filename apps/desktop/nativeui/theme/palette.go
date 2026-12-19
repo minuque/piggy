@@ -41,6 +41,10 @@ var (
 	BtnControlPressed = BtnControl.Mix(s.Hex("#000000"), 0.08)
 	BtnDangerHover    = DangerSolid.Mix(s.Hex("#FFFFFF"), 0.08)
 	BtnDangerPressed  = DangerSolid.Mix(s.Hex("#000000"), 0.08)
+
+	EmptyAccent  = s.LightDark(s.Hex("#7A869D"), s.Hex("#9AA4B8"))
+	EmptyNeutral = s.LightDark(s.Hex("#6B7280"), s.Hex("#8A909E"))
+	EmptyAlert   = s.LightDark(s.Hex("#B45353"), s.Hex("#D97A7A"))
 )
 
 func tooltipStyle(fontSize float32) s.Attr {

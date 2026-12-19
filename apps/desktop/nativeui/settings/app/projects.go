@@ -77,6 +77,26 @@ func viewProjects(st *State, hub *session.Hub, act Actions) {
 
 func viewProjectDirectoryList(st *State, hub *session.Hub, act Actions) {
 	items := shared.ProjectsList(hub, act)
+	if len(items) == 0 {
+		var addAct *kit.EmptyAction
+		if act.PickDirectory != nil {
+			addAct = &kit.EmptyAction{
+				Label:   locales.SidebarAddProject(),
+				Key:     "projects-empty-add",
+				OnClick: act.PickDirectory,
+			}
+		}
+		kit.EmptyState(kit.EmptyStateSpec{
+			Key:         "projects-empty",
+			Size:        kit.EmptyPage,
+			Kind:        kit.EmptyFirstUse,
+			Icon:        "folders",
+			Title:       locales.ProjectsEmpty(),
+			Description: locales.EmptyProjectsDesc(),
+			Primary:     addAct,
+		})
+		return
+	}
 	rows := make([]func(), 0, len(items))
 	for _, proj := range items {
 		p := proj

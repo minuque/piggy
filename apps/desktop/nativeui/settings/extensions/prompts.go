@@ -95,7 +95,25 @@ func viewPromptsList(ts *theme.ThemeState, st *State, hub *session.Hub) {
 					viewPromptRow(ts, st, hub, item, true)
 				})
 			}
-			shared.Group(locales.PromptsCount(len(st.Prompts.Prompts)), nil, prompts, locales.PromptsEmpty())
+			shared.GroupWithEmpty(locales.PromptsCount(len(st.Prompts.Prompts)), nil, prompts, func() {
+				var act *kit.EmptyAction
+				if len(st.Prompts.Inherited) > 0 {
+					act = &kit.EmptyAction{
+						Label:   locales.ExtManageGlobal(),
+						Key:     "pr-empty-global",
+						OnClick: func() { st.SelectScope(hub, "") },
+					}
+				}
+				ui.Box().Style(s.Width(s.Fill), s.Padding(8)).Children(func() {
+					kit.EmptyState(kit.EmptyStateSpec{
+						Size:    kit.EmptyCard,
+						Kind:    kit.EmptyFirstUse,
+						Icon:    "file-code",
+						Title:   locales.PromptsEmpty(),
+						Primary: act,
+					})
+				})
+			})
 
 			if len(st.Prompts.Inherited) > 0 {
 				inh := make([]func(), 0, len(st.Prompts.Inherited))
@@ -193,11 +211,25 @@ func viewPromptDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act Act
 		ui.Dynamic(func() {
 			pui.DetailRev.Get()
 			if pui.DetailLoading.Get() {
-				ui.Text(locales.SettingsLoading()).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+				kit.Skeleton(kit.SkeletonCode)
 				return
 			}
 			if errText := pui.DetailError.Get(); errText != "" {
-				viewExtBanner("circle-alert", errText, theme.DangerSolid, theme.DangerSubtle, theme.DangerSolid.Alpha(0.35), true, ts)
+				kit.EmptyState(kit.EmptyStateSpec{
+					Size:        kit.EmptyPage,
+					Kind:        kit.EmptyFailed,
+					Icon:        "circle-alert",
+					Title:       locales.EmptyDetailFailedTitle(),
+					Description: kit.FriendlyErrorDesc(errText, locales.EmptyDetailFailedDesc()),
+					Detail:      errText,
+					DetailLabel: locales.EmptyDetails(),
+					Primary: &kit.EmptyAction{
+						Label:   locales.CommonRetry(),
+						Retry:   true,
+						Busy:    pui.DetailLoading.Get,
+						OnClick: func() { openPromptDetail(st, hub, item) },
+					},
+				})
 				return
 			}
 			detail := pui.Detail

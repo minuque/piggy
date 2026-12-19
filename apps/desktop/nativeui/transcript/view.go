@@ -16,7 +16,11 @@ import (
 
 var followGlide = ui.Animation{Spring: ui.SpringOptions{Duration: 240 * time.Millisecond}}
 
-func View(ts *theme.ThemeState, st *State, hub *session.Hub, bottomInset func() float32) {
+func View(ts *theme.ThemeState, st *State, hub *session.Hub, bottomInset func() float32, openFolder ...func()) {
+	var pickFolder func()
+	if len(openFolder) > 0 {
+		pickFolder = openFolder[0]
+	}
 	c := ui.Current()
 	ui.Effect(func() {
 		syncMarkdownTheme(c, ts, st)
@@ -57,27 +61,24 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, bottomInset func() 
 		}
 		return 0
 	})).Selectable().Children(func() {
-		ui.Show(st.HistoryFailed, func() {
+		ui.Show(func() bool { return st.HistoryFailed.Get() && len(st.RowsSig.Get()) > 0 }, func() {
 			ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center), style.Padding(16, 24)).Children(func() {
-				ui.Row().Style(
-					style.MaxWidth(ts.ChatWidthLength),
-					style.Width(style.Fill),
-					style.Padding(10, 14),
-					style.Radius(8),
-					style.Background(theme.DangerSubtle),
-					style.BorderWidth(1),
-					style.BorderColor(theme.BorderSubtle),
-					style.Align(style.Center),
-					style.Gap(10),
-				).Children(func() {
-					ui.Text(func() string {
-						if errText := st.HistoryError.Get(); errText != "" {
-							return locales.HistoryLoadFailedWith(errText)
-						}
-						return locales.HistoryLoadFailed()
-					}).Style(style.FontSize(12.5), style.TextColor(theme.DangerSolid), style.Grow(1), style.MinWidth(0))
-					kit.SecondaryButton(locales.CommonRetry()).Key("retry-history").Style(style.Padding(3, 10)).OnClick(func() {
-						hub.LoadSessionHistory(hub.ActiveSessionID, true)
+				ui.Box().Style(style.MaxWidth(ts.ChatWidthLength), style.Width(style.Fill)).Children(func() {
+					kit.EmptyState(kit.EmptyStateSpec{
+						Key:   "history-failed-card",
+						Size:  kit.EmptyCard,
+						Kind:  kit.EmptyFailed,
+						Icon:  "circle-alert",
+						Title: locales.EmptyHistoryFailedTitle(),
+						Primary: &kit.EmptyAction{
+							Label: locales.CommonRetry(),
+							Key:   "retry-history",
+							Retry: true,
+							Busy:  st.LoadingSig.Get,
+							OnClick: func() {
+								hub.LoadSessionHistory(hub.ActiveSessionID, true)
+							},
+						},
 					})
 				})
 			})
@@ -104,23 +105,77 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, bottomInset func() 
 			})
 
 			ui.Show(func() bool { return len(st.RowsSig.Get()) == 0 }, func() {
-				ui.Box().Style(
-					style.Position(style.Absolute),
-					style.Width(style.Fill),
-					style.Height(style.Fill),
-					style.Justify(style.Center),
-					style.Align(style.Center),
-					style.Padding(func() style.Edges { return style.Pad(0, 24, bottomInset(), 24) }),
-				).PassThrough(true).Children(func() {
-					ui.Text(func() string {
-						if st.LoadingSig.Get() {
-							return locales.HistoryLoading()
+				ui.Dynamic(func() {
+					isReadyEmpty := !st.LoadingSig.Get() && !st.HistoryFailed.Get() && st.ActiveID.Get() != ""
+					box := ui.Box().Style(
+						style.Position(style.Absolute),
+						style.Width(style.Fill),
+						style.Height(style.Fill),
+						style.Padding(func() style.Edges { return style.Pad(0, 24, bottomInset(), 24) }),
+					)
+					if isReadyEmpty || st.LoadingSig.Get() {
+						box.PassThrough(true)
+					}
+					box.Children(func() {
+						switch {
+						case st.LoadingSig.Get():
+							kit.Skeleton(kit.SkeletonChat)
+						case st.HistoryFailed.Get():
+							errText := st.HistoryError.Get()
+							kit.EmptyState(kit.EmptyStateSpec{
+								Key:         "transcript-empty-failed",
+								Size:        kit.EmptyPage,
+								Kind:        kit.EmptyFailed,
+								Icon:        "circle-alert",
+								Title:       locales.EmptyHistoryFailedTitle(),
+								Description: kit.FriendlyErrorDesc(errText, locales.EmptyHistoryFailedDesc()),
+								Detail:      errText,
+								DetailLabel: locales.EmptyDetails(),
+								Primary: &kit.EmptyAction{
+									Label: locales.CommonRetry(),
+									Key:   "retry-history",
+									Retry: true,
+									Busy:  st.LoadingSig.Get,
+									OnClick: func() {
+										hub.LoadSessionHistory(hub.ActiveSessionID, true)
+									},
+								},
+							})
+						case st.ActiveID.Get() != "":
+							kit.EmptyState(kit.EmptyStateSpec{
+								Key:         "transcript-empty-ready",
+								Size:        kit.EmptyPage,
+								Kind:        kit.EmptyFirstUse,
+								Icon:        "message-square",
+								Title:       locales.EmptySessionTitle(),
+								Description: locales.EmptySessionDesc(),
+							})
+						default:
+							wf := theme.WireframeChat
+							var secondary *kit.EmptyAction
+							if pickFolder != nil {
+								secondary = &kit.EmptyAction{
+									Label:   locales.EmptyOpenFolder(),
+									Key:     "empty-open-folder",
+									OnClick: pickFolder,
+								}
+							}
+							kit.EmptyState(kit.EmptyStateSpec{
+								Key:         "transcript-empty-nosession",
+								Size:        kit.EmptyPage,
+								Kind:        kit.EmptyFirstUse,
+								Wireframe:   &wf,
+								Title:       locales.EmptyNoSessionTitle(),
+								Description: locales.EmptyNoSessionDesc(),
+								Primary: &kit.EmptyAction{
+									Label:   locales.CreateSession(),
+									Key:     "empty-chat-new-session",
+									OnClick: func() { hub.OpenDraftSession("") },
+								},
+								Secondary: secondary,
+							})
 						}
-						if st.ActiveID.Get() != "" {
-							return locales.SessionReadyHint()
-						}
-						return locales.NoSessionHint()
-					}).Style(style.TextColor(style.Palette.TextMuted))
+					})
 				})
 			})
 		})

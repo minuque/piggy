@@ -190,11 +190,17 @@ func viewMcpRail(st *State, hub *session.Hub, act Actions) {
 					invalid := filterMcpInvalid(st.Scope.Invalid, q)
 					totalRaw := len(st.Scope.Servers) + len(st.Scope.Inherited) + len(st.Scope.Invalid)
 					if totalRaw > 0 && len(own)+len(inherited)+len(invalid) == 0 {
-						ui.Text(locales.McpNoMatch(strings.TrimSpace(mui.Search.Get()))).Style(
-							s.FontSize(12),
-							s.TextColor(s.Palette.TextMuted),
-							s.Padding(10, 8),
-						)
+						kit.EmptyState(kit.EmptyStateSpec{
+							Size:         kit.EmptyRow,
+							Kind:         kit.EmptyNoResults,
+							Title:        locales.McpNoMatch(strings.TrimSpace(mui.Search.Get())),
+							LiveAnnounce: true,
+							Primary: &kit.EmptyAction{
+								Label:   locales.CommonClear(),
+								Key:     "mcp-search-clear",
+								OnClick: func() { mui.Search.Set("") },
+							},
+						})
 						return
 					}
 					for _, item := range own {
@@ -411,24 +417,23 @@ func viewMcpInvalidRailRow(st *State, hub *session.Hub, inv gateway.McpInvalidEn
 
 func viewMcpEmptyState(st *State, hub *session.Hub) {
 	mui := st.UI
-	ui.Column().Style(
-		s.Width(s.Fill),
-		s.Padding(28, 24),
-		s.Gap(12),
-		s.Radius(10),
-		s.Background(theme.SurfaceCard),
-		s.BorderWidth(1),
-		s.BorderColor(s.Palette.Border),
-		s.Align(s.Center),
-	).Children(func() {
-		theme.StaticIcon("plug", 24, s.Palette.TextMuted)
-		ui.Text(locales.McpEmpty()).Style(s.FontSize(13.5), s.TextColor(s.Palette.TextMuted))
-		kit.PrimaryButton("+ " + locales.McpAdd()).Key("mcp-empty-add").OnClick(func() {
-			resetMcpLogin(st, hub)
-			clearMcpCreateDraft(mui)
-			mui.CreateMode.Set(0)
-			mui.Creating.Set(true)
-		})
+	kit.EmptyState(kit.EmptyStateSpec{
+		Key:         "mcp-empty",
+		Size:        kit.EmptyPage,
+		Kind:        kit.EmptyFirstUse,
+		Icon:        "plug",
+		Title:       locales.EmptyMcpTitle(),
+		Description: locales.EmptyMcpDesc(),
+		Primary: &kit.EmptyAction{
+			Label: locales.McpAdd(),
+			Key:   "mcp-empty-add",
+			OnClick: func() {
+				resetMcpLogin(st, hub)
+				clearMcpCreateDraft(mui)
+				mui.CreateMode.Set(0)
+				mui.Creating.Set(true)
+			},
+		},
 	})
 }
 

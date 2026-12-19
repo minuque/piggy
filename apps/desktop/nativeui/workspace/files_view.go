@@ -63,6 +63,14 @@ func viewFilesLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
 				case q != "":
 					viewFilteredFileResults(ts, st, hub)
 				default:
+					if len(roots()) == 0 {
+						kit.EmptyState(kit.EmptyStateSpec{
+							Size:  kit.EmptyRow,
+							Kind:  kit.EmptyFirstUse,
+							Title: locales.EmptyDirEmpty(),
+						})
+						return
+					}
 					tree := ui.TreeBase(
 						roots,
 						func(n *FileTreeNode) string { return n.Path },
@@ -214,12 +222,27 @@ func styleTree[T any](tree *ui.TreeElement[T, string], chosen *ui.Signal[string]
 
 func viewFilteredFileResults(ts *theme.ThemeState, st *State, hub *session.Hub) {
 	if st.SearchLoading.Get() && len(st.FileFilterEntries.Get()) == 0 {
-		viewCenteredEmpty("search", locales.WorkspaceSearching(), "")
+		kit.Skeleton(kit.SkeletonList)
 		return
 	}
 	entries := st.FileFilterEntries.Get()
 	if len(entries) == 0 {
-		viewCenteredEmpty("search", locales.WorkspaceSearchEmpty(), "")
+		q := strings.TrimSpace(st.FileFilter.Get())
+		ui.Box().Style(style.Width(style.Fill), style.Padding(10, 8)).Children(func() {
+			kit.EmptyState(kit.EmptyStateSpec{
+				Key:          "ws-file-filter-empty",
+				Size:         kit.EmptyCard,
+				Kind:         kit.EmptyNoResults,
+				Icon:         "search",
+				Title:        locales.EmptyFileFilterNoMatch(q),
+				LiveAnnounce: true,
+				Primary: &kit.EmptyAction{
+					Label:   locales.EmptyClearFilters(),
+					Key:     "ws-file-filter-clear",
+					OnClick: func() { st.FileFilter.Set("") },
+				},
+			})
+		})
 		return
 	}
 	list := ui.List(
@@ -274,16 +297,34 @@ func viewFilteredFileResults(ts *theme.ThemeState, st *State, hub *session.Hub) 
 
 func viewContentSearchResults(ts *theme.ThemeState, st *State, hub *session.Hub, term string) {
 	if term == "" {
-		viewCenteredEmpty("search", locales.WorkspaceSearchPrompt(), "")
+		kit.EmptyState(kit.EmptyStateSpec{
+			Size:  kit.EmptyRow,
+			Kind:  kit.EmptyFirstUse,
+			Title: locales.WorkspaceSearchPrompt(),
+		})
 		return
 	}
 	if st.SearchLoading.Get() && len(st.SearchMatches.Get()) == 0 {
-		viewCenteredEmpty("search", locales.WorkspaceSearching(), "")
+		kit.Skeleton(kit.SkeletonList)
 		return
 	}
 	matches := st.SearchMatches.Get()
 	if len(matches) == 0 {
-		viewCenteredEmpty("search", locales.WorkspaceSearchEmpty(), "")
+		ui.Box().Style(style.Width(style.Fill), style.Padding(10, 8)).Children(func() {
+			kit.EmptyState(kit.EmptyStateSpec{
+				Key:          "ws-content-search-empty",
+				Size:         kit.EmptyCard,
+				Kind:         kit.EmptyNoResults,
+				Icon:         "search",
+				Title:        locales.EmptyContentSearchNoMatch(term),
+				LiveAnnounce: true,
+				Primary: &kit.EmptyAction{
+					Label:   locales.CommonClearSearch(),
+					Key:     "ws-content-search-clear",
+					OnClick: func() { st.FileFilter.Set("") },
+				},
+			})
+		})
 		return
 	}
 	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
@@ -425,31 +466,27 @@ func viewFileReader(ts *theme.ThemeState, st *State, hub *session.Hub, actions A
 		ui.Dynamic(func() {
 			relPath := st.FileSelectedPath.Get()
 			if relPath == "" {
-				viewCenteredEmpty("folder", locales.WorkspaceFilesEmptyTitle(), locales.WorkspaceFilesEmptyDesc())
+				wf := theme.WireframeFiles
+				kit.EmptyState(kit.EmptyStateSpec{
+					Key:         "ws-files-empty",
+					Size:        kit.EmptyPage,
+					Kind:        kit.EmptyFirstUse,
+					Wireframe:   &wf,
+					Title:       locales.WorkspaceFilesEmptyTitle(),
+					Description: locales.WorkspaceFilesEmptyDesc(),
+				})
 				return
 			}
 			isMd := isMarkdownPath(relPath)
 
 			if st.FileLoading.Get() {
-				viewCenteredEmpty("file-code", locales.WorkspaceDiffLoading(), "")
+				kit.Skeleton(kit.SkeletonCode)
 				return
 			}
-			if errText := st.FileError.Get(); errText != "" {
-				viewCenteredEmpty("circle-alert", errText, "")
+			if viewFileReaderErrorOrUnsupported(st, hub, actions, relPath) {
 				return
 			}
 			resp := st.FileContent.Get()
-			if resp == nil {
-				return
-			}
-			if resp.Binary {
-				viewCenteredEmpty("file-code", locales.WorkspaceDiffBinary(), "")
-				return
-			}
-			if resp.TooLarge {
-				viewCenteredEmpty("file-code", locales.WorkspaceDiffTooLarge(), "")
-				return
-			}
 			if isMd && !st.FileMdSource.Get() {
 				opts := markdown.Options{
 					OnLink: func(dest string) {

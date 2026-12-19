@@ -125,8 +125,10 @@ type State struct {
 	themeIdx   *ui.Signal[int]
 	sidebarIdx *ui.Signal[int]
 
-	providers      *ui.Signal[[]gateway.ProviderItem]
-	providersState int
+	providers        *ui.Signal[[]gateway.ProviderItem]
+	providersLoading *ui.Signal[bool]
+	providersErr     *ui.Signal[string]
+	providersState   int
 	defaultModel   *ui.Signal[gateway.DefaultModelView]
 	activeProvider *ui.Signal[string]
 	keyDraft       *ui.Signal[string]
@@ -160,7 +162,9 @@ func NewState() *State {
 		scan:            ui.NewSignal(scanInfo{}),
 		themeIdx:        ui.NewSignal(0),
 		sidebarIdx:      ui.NewSignal(0),
-		providers:       ui.NewSignalFunc([]gateway.ProviderItem(nil), nil),
+		providers:        ui.NewSignalFunc([]gateway.ProviderItem(nil), nil),
+		providersLoading: ui.NewSignal(false),
+		providersErr:     ui.NewSignal(""),
 		defaultModel:    ui.NewSignal(gateway.DefaultModelView{}),
 		activeProvider:  ui.NewSignal(""),
 		keyDraft:        ui.NewSignal(""),

@@ -2,6 +2,7 @@ package workspace
 
 import (
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/egoist/mygo/style"
@@ -47,43 +48,54 @@ func viewGitLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
 				)
 		})
 		ui.Box().Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0)).Children(func() {
-			tree := ui.TreeBase(
-				roots,
-				func(n *GitTreeNode) string { return n.Key },
-				func(n *GitTreeNode) []*GitTreeNode {
-					if !n.IsDir {
-						return nil
-					}
-					return n.Children
-				},
-				func(n *GitTreeNode, r ui.TreeRow) {
-					node := n
-					viewTreeRow(ts, hub, &st.gitTreeAnim, node.Path, node.IsDir, false, r, func() {
-						if node.IsDir {
-							r.Toggle()
-							return
-						}
-						st.FocusAndExpandGitFile(hub, node.Path)
-					}, func() {
-						ui.Text(node.Name).Style(
-							style.FontSize(func() float32 { return ts.FontPx(13) }),
-							style.TextColor(style.Palette.Text),
-							style.MaxLines(1),
-							style.Grow(1),
-							style.MinWidth(0),
-						)
-						if node.File != nil {
-							viewDiffCounts(ts, *node.File)
-						}
+			ui.Dynamic(func() {
+				q := strings.TrimSpace(st.GitSearchQuery.Get())
+				if len(roots()) == 0 && q != "" {
+					kit.EmptyState(kit.EmptyStateSpec{
+						Size:  kit.EmptyMenu,
+						Kind:  kit.EmptyNoResults,
+						Title: locales.EmptyFileFilterNoMatch(q),
 					})
-				},
-			)
-			tree.Expanded(st.GitTreeExpanded.Peek())
-			styleTree(tree, st.GitTreeChosen)
-			tree.OnActivate(func(n *GitTreeNode) {
-				if !n.IsDir {
-					st.FocusAndExpandGitFile(hub, n.Path)
+					return
 				}
+				tree := ui.TreeBase(
+					roots,
+					func(n *GitTreeNode) string { return n.Key },
+					func(n *GitTreeNode) []*GitTreeNode {
+						if !n.IsDir {
+							return nil
+						}
+						return n.Children
+					},
+					func(n *GitTreeNode, r ui.TreeRow) {
+						node := n
+						viewTreeRow(ts, hub, &st.gitTreeAnim, node.Path, node.IsDir, false, r, func() {
+							if node.IsDir {
+								r.Toggle()
+								return
+							}
+							st.FocusAndExpandGitFile(hub, node.Path)
+						}, func() {
+							ui.Text(node.Name).Style(
+								style.FontSize(func() float32 { return ts.FontPx(13) }),
+								style.TextColor(style.Palette.Text),
+								style.MaxLines(1),
+								style.Grow(1),
+								style.MinWidth(0),
+							)
+							if node.File != nil {
+								viewDiffCounts(ts, *node.File)
+							}
+						})
+					},
+				)
+				tree.Expanded(st.GitTreeExpanded.Peek())
+				styleTree(tree, st.GitTreeChosen)
+				tree.OnActivate(func(n *GitTreeNode) {
+					if !n.IsDir {
+						st.FocusAndExpandGitFile(hub, n.Path)
+					}
+				})
 			})
 		})
 
@@ -206,6 +218,13 @@ func viewCommitsDrawer(ts *theme.ThemeState, st *State, hub *session.Hub, railH 
 					})
 				}
 				ui.OnCleanup(func() { hoverTip("", false) })
+				ui.Show(func() bool { return len(st.GitCommits.Get()) == 0 }, func() {
+					kit.EmptyState(kit.EmptyStateSpec{
+						Size:  kit.EmptyRow,
+						Kind:  kit.EmptyFirstUse,
+						Title: locales.EmptyGitCommitsEmpty(),
+					})
+				})
 				list := ui.List(
 					st.GitCommits,
 					func(c gateway.GitCommit) string { return c.Hash },
@@ -376,15 +395,7 @@ func viewGitFeed(ts *theme.ThemeState, st *State, hub *session.Hub, actions Acti
 	}
 	ui.Column().Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0)).Children(func() {
 		ui.Dynamic(func() {
-			diff := st.GitDiff.Get()
-			switch {
-			case st.GitLoading.Get() && diff == nil:
-				viewCenteredEmpty("git-compare", locales.WorkspaceDiffLoading(), "")
-			case diff == nil:
-				viewCenteredEmpty("git-compare", locales.WorkspaceDiffNotGit(), "")
-			case len(files()) == 0:
-				viewCenteredEmpty("git-compare", locales.WorkspaceDiffEmpty(), "")
-			}
+			viewGitEmptyPanel(st, hub, files())
 		})
 		ui.Watch(func() *gateway.GitDiff {
 			if len(files()) > largeDiffThreshold {
@@ -511,7 +522,7 @@ func viewGitDiffCard(ts *theme.ThemeState, st *State, hub *session.Hub, actions 
 					return gitEntryView{entry: e, loading: e.loading, errText: e.errText, resp: e.resp}
 				})
 				ui.Dynamic(func() {
-					viewGitDiffBody(view.Get().entry, f.Path, diffState)
+					viewGitDiffBody(st, hub, view.Get().entry, f.Path, diffState)
 				})
 			})
 		})
@@ -525,25 +536,7 @@ type gitEntryView struct {
 	resp    *gateway.GitFileDiffResponse
 }
 
-func viewGitDiffBody(entry *gitFileEntry, path string, diffState func(*gitFileEntry, string) *editor.DiffState) {
-	note := func(text string, col style.Color) {
-		ui.Text(text).Style(style.FontSize(12), style.TextColor(col), style.Padding(10, 12))
-	}
-	switch {
-	case entry == nil || entry.loading:
-		note(locales.WorkspaceDiffLoading(), style.Palette.TextMuted)
-	case entry.errText != "":
-		note(entry.errText, theme.DangerSolid)
-	case entry.resp != nil && entry.resp.Binary:
-		note(locales.WorkspaceDiffBinary(), style.Palette.TextMuted)
-	case entry.resp != nil && entry.resp.TooLarge:
-		note(locales.WorkspaceDiffTooLarge(), style.Palette.TextMuted)
-	default:
-		if d := diffState(entry, path); d != nil {
-			editor.DiffView(d).Key("dv:" + path).Style(style.Width(style.Fill))
-		}
-	}
-}
+
 
 func viewDiffCounts(ts *theme.ThemeState, f gateway.GitDiffFile) {
 	if f.Untracked {

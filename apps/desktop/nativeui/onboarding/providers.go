@@ -45,17 +45,22 @@ func loadProviders(st *State, act Actions, selectID string) {
 		return
 	}
 	st.providersState = 1
+	st.providersLoading.Set(true)
+	st.providersErr.Set("")
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 		defer cancel()
 		var resp gateway.ProviderListPayload
 		err := client.DoJSON(ctx, http.MethodGet, "/api/v1/platform/providers", nil, &resp)
 		act.runUI(func() {
+			st.providersLoading.Set(false)
 			if err != nil {
-				st.providersState = 0
+				st.providersState = 3
+				st.providersErr.Set(err.Error())
 				return
 			}
 			st.providersState = 2
+			st.providersErr.Set("")
 			st.providers.Set(resp.Providers)
 			if resp.DefaultModel != nil {
 				st.defaultModel.Set(*resp.DefaultModel)

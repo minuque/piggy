@@ -11,6 +11,7 @@ import (
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
@@ -434,9 +435,17 @@ func viewFontCombobox(
 						if len(matches) == 0 {
 							msg := locales.FontsLoading()
 							if ready {
-								msg = locales.FontsNoMatch()
+								if query != "" {
+									msg = locales.EmptyFontsNoMatchQuery(query)
+								} else {
+									msg = locales.FontsNoMatch()
+								}
 							}
-							ui.Text(msg).Style(style.FontSize(12), style.TextColor(style.Palette.TextMuted), style.Padding(8, 10))
+							kit.EmptyState(kit.EmptyStateSpec{
+								Size:  kit.EmptyMenu,
+								Kind:  kit.EmptyNoResults,
+								Title: msg,
+							})
 						}
 					})
 				})

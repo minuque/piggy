@@ -10,6 +10,7 @@ import (
 	"github.com/egoist/mygo/ui/editor"
 	"github.com/egoist/mygo/ui/markdown"
 	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
@@ -182,26 +183,43 @@ func ViewDocReader(ts *theme.ThemeState, act Actions, cache *DocEditorCache, key
 		})
 
 		if loading {
-			ui.Box().Style(s.Grow(1), s.Justify(s.Center), s.Align(s.Center)).Children(func() {
-				ui.Text(locales.SettingsLoading()).Style(s.FontSize(12.5), s.TextColor(s.Palette.TextMuted))
-			})
+			kit.Skeleton(kit.SkeletonCode)
 			return
 		}
 		if errText != "" {
-			ui.Box().Style(s.Padding(16)).Children(func() {
-				ui.Text(errText).Style(s.FontSize(12.5), s.TextColor(theme.DangerSolid))
+			if kit.ClassifyError(errText) == kit.ErrPermission {
+				wf := theme.WireframeLocked
+				kit.EmptyState(kit.EmptyStateSpec{
+					Size:        kit.EmptyPage,
+					Kind:        kit.EmptyNoAccess,
+					Wireframe:   &wf,
+					Title:       locales.EmptyFileNoAccessTitle(fileLabel),
+					Description: locales.EmptyFileNoAccessDesc(),
+				})
+				return
+			}
+			kit.EmptyState(kit.EmptyStateSpec{
+				Size:        kit.EmptyPage,
+				Kind:        kit.EmptyFailed,
+				Icon:        "circle-alert",
+				Title:       locales.EmptyFileReadFailedTitle(),
+				Description: kit.FriendlyErrorDesc(errText, locales.EmptyFileReadFailedDesc()),
+				Detail:      errText,
+				DetailLabel: locales.EmptyDetails(),
 			})
 			return
 		}
-		if binary {
-			ui.Box().Style(s.Padding(16)).Children(func() {
-				ui.Text(locales.WorkspaceDiffBinary()).Style(s.FontSize(12.5), s.TextColor(s.Palette.TextMuted))
-			})
-			return
-		}
-		if tooLarge {
-			ui.Box().Style(s.Padding(16)).Children(func() {
-				ui.Text(locales.WorkspaceDiffTooLarge()).Style(s.FontSize(12.5), s.TextColor(s.Palette.TextMuted))
+		if binary || tooLarge {
+			title := locales.WorkspaceDiffBinary()
+			if tooLarge {
+				title = locales.WorkspaceDiffTooLarge()
+			}
+			kit.EmptyState(kit.EmptyStateSpec{
+				Size:        kit.EmptyPage,
+				Kind:        kit.EmptyFirstUse,
+				Icon:        "file-code",
+				Title:       title,
+				Description: locales.EmptyFilePreviewUnsupportedDesc(),
 			})
 			return
 		}

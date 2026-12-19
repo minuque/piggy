@@ -121,3 +121,108 @@ func SmallButton(variant ButtonVariant, label string) ui.Element {
 func PrimaryButton(label string) ui.Element   { return Button(ButtonPrimary, label) }
 func SecondaryButton(label string) ui.Element { return Button(ButtonSecondary, label) }
 func DangerButton(label string) ui.Element    { return Button(ButtonDanger, label) }
+
+func GhostButton(label string) ui.Element {
+	c := ui.Current()
+	w := theme.ScalePx(c.Theme().FontSize, 1)
+	m := ButtonMedium.metrics()
+	return ui.Button(label).Style(
+		s.Height(m.height*w),
+		s.Padding(0, 10*w),
+		s.Radius(m.radius*w),
+		s.Gap(6*w),
+		s.FontSize(m.font*w),
+		s.FontWeight(500),
+		s.Cursor(s.CursorPointer),
+		s.Background(s.Transparent),
+		s.BorderWidth(0),
+		s.TextColor(s.Palette.TextMuted),
+		s.NoShrink(true),
+		s.Hover(s.Background(theme.HoverBg), s.TextColor(s.Palette.Text)),
+		s.Pressed(s.Background(s.Palette.SurfacePressed), s.TextColor(s.Palette.Text)),
+		ui.Animate(buttonTransition),
+	)
+}
+
+func SmallGhostButton(label string) ui.Element {
+	c := ui.Current()
+	w := theme.ScalePx(c.Theme().FontSize, 1)
+	m := ButtonSmall.metrics()
+	return ui.Button(label).Style(
+		s.Height(m.height*w),
+		s.Padding(0, 8*w),
+		s.Radius(m.radius*w),
+		s.Gap(5*w),
+		s.FontSize(m.font*w),
+		s.FontWeight(500),
+		s.Cursor(s.CursorPointer),
+		s.Background(s.Transparent),
+		s.BorderWidth(0),
+		s.TextColor(s.Palette.TextMuted),
+		s.NoShrink(true),
+		s.Hover(s.Background(theme.HoverBg), s.TextColor(s.Palette.Text)),
+		s.Pressed(s.Background(s.Palette.SurfacePressed), s.TextColor(s.Palette.Text)),
+		ui.Animate(buttonTransition),
+	)
+}
+
+func spinningReloadGlyph(size float32, col s.Color, busy func() bool) ui.Element {
+	svg := theme.GlyphSVG("rotate-cw")
+	return ui.Box().Role(ui.RoleNone).Style(
+		s.Width(size),
+		s.Height(size),
+		s.NoShrink(true),
+	).Draw(func(p *ui.Painter, r ui.Rect) {
+		active := busy != nil && busy()
+		if !active || p.ReduceMotion() {
+			p.Icon(svg, r, col)
+			return
+		}
+		const period = 900.0
+		ms := float64(p.Now().UnixMilli() % int64(period))
+		deg := float32((ms / period) * 360)
+		cx, cy := r.X+r.W/2, r.Y+r.H/2
+		p.Transform(ui.Rotation(deg).Around(cx, cy), func() {
+			p.Icon(svg, r, col)
+		})
+		p.RepaintAfter(33 * time.Millisecond)
+	})
+}
+
+func RetryButton(label string, busy func() bool, onClick func()) ui.Element {
+	c := ui.Current()
+	btn := ui.ButtonBase().Label(label).Disabled(func() bool {
+		return busy != nil && busy()
+	}).Style(append(buttonMaterial(c, ButtonSecondary, ButtonMedium), s.Align(s.Center))...).OnClick(onClick)
+	return btn.Children(func() {
+		spinningReloadGlyph(14, s.Palette.Text, busy)
+		ui.Text(label).Style(s.FontSize(theme.ScalePx(c.Theme().FontSize, 13)), s.FontWeight(500), s.TextColor(s.Palette.Text))
+	})
+}
+
+func GhostRetryButton(label string, busy func() bool, onClick func()) ui.Element {
+	c := ui.Current()
+	w := theme.ScalePx(c.Theme().FontSize, 1)
+	m := ButtonSmall.metrics()
+	btn := ui.ButtonBase().Label(label).Disabled(func() bool {
+		return busy != nil && busy()
+	}).Style(
+		s.Height(m.height*w),
+		s.Padding(0, 8*w),
+		s.Radius(m.radius*w),
+		s.Gap(5*w),
+		s.Align(s.Center),
+		s.Cursor(s.CursorPointer),
+		s.Background(s.Transparent),
+		s.BorderWidth(0),
+		s.TextColor(s.Palette.TextMuted),
+		s.NoShrink(true),
+		s.Hover(s.Background(theme.HoverBg), s.TextColor(s.Palette.Text)),
+		s.Pressed(s.Background(s.Palette.SurfacePressed), s.TextColor(s.Palette.Text)),
+		ui.Animate(buttonTransition),
+	).OnClick(onClick)
+	return btn.Children(func() {
+		spinningReloadGlyph(12, s.Palette.TextMuted, busy)
+		ui.Text(label).Style(s.FontSize(m.font*w), s.FontWeight(500))
+	})
+}

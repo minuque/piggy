@@ -8122,13 +8122,13 @@ func (msgs Messages) WorkspaceFileFilterPlaceholder() string {
 	return Catalog.Format(msgs.locale, "workspaceFileFilterPlaceholder", nil)
 }
 
-// WorkspaceFilesEmptyTitle says "Open files appear here"
+// WorkspaceFilesEmptyTitle says "No file open"
 // in the language the app shows.
 func WorkspaceFilesEmptyTitle() string {
 	return Catalog.Say("workspaceFilesEmptyTitle", nil)
 }
 
-// WorkspaceFilesEmptyTitle says "Open files appear here"
+// WorkspaceFilesEmptyTitle says "No file open"
 // in the language of msgs.
 func (msgs Messages) WorkspaceFilesEmptyTitle() string {
 	return Catalog.Format(msgs.locale, "workspaceFilesEmptyTitle", nil)
@@ -8242,13 +8242,13 @@ func (msgs Messages) WorkspaceSearchTruncated() string {
 	return Catalog.Format(msgs.locale, "workspaceSearchTruncated", nil)
 }
 
-// WorkspaceNoWorkspace says "Select a session with a working directory"
+// WorkspaceNoWorkspace says "No folder for this session"
 // in the language the app shows.
 func WorkspaceNoWorkspace() string {
 	return Catalog.Say("workspaceNoWorkspace", nil)
 }
 
-// WorkspaceNoWorkspace says "Select a session with a working directory"
+// WorkspaceNoWorkspace says "No folder for this session"
 // in the language of msgs.
 func (msgs Messages) WorkspaceNoWorkspace() string {
 	return Catalog.Format(msgs.locale, "workspaceNoWorkspace", nil)
@@ -11302,13 +11302,13 @@ func (msgs Messages) BrowserReleaseControl() string {
 	return Catalog.Format(msgs.locale, "browserReleaseControl", nil)
 }
 
-// BrowserEmpty says "Enter a URL to browse"
+// BrowserEmpty says "No page open yet"
 // in the language the app shows.
 func BrowserEmpty() string {
 	return Catalog.Say("browserEmpty", nil)
 }
 
-// BrowserEmpty says "Enter a URL to browse"
+// BrowserEmpty says "No page open yet"
 // in the language of msgs.
 func (msgs Messages) BrowserEmpty() string {
 	return Catalog.Format(msgs.locale, "browserEmpty", nil)
@@ -13496,4 +13496,976 @@ func ContextPreviewRefreshed() string {
 // in the language of msgs.
 func (msgs Messages) ContextPreviewRefreshed() string {
 	return Catalog.Format(msgs.locale, "contextPreviewRefreshed", nil)
+}
+
+// EmptyDetails says "Details"
+// in the language the app shows.
+func EmptyDetails() string {
+	return Catalog.Say("emptyDetails", nil)
+}
+
+// EmptyDetails says "Details"
+// in the language of msgs.
+func (msgs Messages) EmptyDetails() string {
+	return Catalog.Format(msgs.locale, "emptyDetails", nil)
+}
+
+// EmptyClearFilters says "Clear filters"
+// in the language the app shows.
+func EmptyClearFilters() string {
+	return Catalog.Say("emptyClearFilters", nil)
+}
+
+// EmptyClearFilters says "Clear filters"
+// in the language of msgs.
+func (msgs Messages) EmptyClearFilters() string {
+	return Catalog.Format(msgs.locale, "emptyClearFilters", nil)
+}
+
+// EmptyViewAll says "Show all"
+// in the language the app shows.
+func EmptyViewAll() string {
+	return Catalog.Say("emptyViewAll", nil)
+}
+
+// EmptyViewAll says "Show all"
+// in the language of msgs.
+func (msgs Messages) EmptyViewAll() string {
+	return Catalog.Format(msgs.locale, "emptyViewAll", nil)
+}
+
+// EmptySearchAll says "Search all categories"
+// in the language the app shows.
+func EmptySearchAll() string {
+	return Catalog.Say("emptySearchAll", nil)
+}
+
+// EmptySearchAll says "Search all categories"
+// in the language of msgs.
+func (msgs Messages) EmptySearchAll() string {
+	return Catalog.Format(msgs.locale, "emptySearchAll", nil)
+}
+
+// EmptyOpenFolder says "Open folder"
+// in the language the app shows.
+func EmptyOpenFolder() string {
+	return Catalog.Say("emptyOpenFolder", nil)
+}
+
+// EmptyOpenFolder says "Open folder"
+// in the language of msgs.
+func (msgs Messages) EmptyOpenFolder() string {
+	return Catalog.Format(msgs.locale, "emptyOpenFolder", nil)
+}
+
+// EmptyOpenExternal says "Open externally"
+// in the language the app shows.
+func EmptyOpenExternal() string {
+	return Catalog.Say("emptyOpenExternal", nil)
+}
+
+// EmptyOpenExternal says "Open externally"
+// in the language of msgs.
+func (msgs Messages) EmptyOpenExternal() string {
+	return Catalog.Format(msgs.locale, "emptyOpenExternal", nil)
+}
+
+// EmptyReconnect says "Reconnect"
+// in the language the app shows.
+func EmptyReconnect() string {
+	return Catalog.Say("emptyReconnect", nil)
+}
+
+// EmptyReconnect says "Reconnect"
+// in the language of msgs.
+func (msgs Messages) EmptyReconnect() string {
+	return Catalog.Format(msgs.locale, "emptyReconnect", nil)
+}
+
+// EmptyNoSessionTitle says "No sessions yet"
+// in the language the app shows.
+func EmptyNoSessionTitle() string {
+	return Catalog.Say("emptyNoSessionTitle", nil)
+}
+
+// EmptyNoSessionTitle says "No sessions yet"
+// in the language of msgs.
+func (msgs Messages) EmptyNoSessionTitle() string {
+	return Catalog.Format(msgs.locale, "emptyNoSessionTitle", nil)
+}
+
+// EmptyNoSessionDesc says "Open a project folder to start your first conversation."
+// in the language the app shows.
+func EmptyNoSessionDesc() string {
+	return Catalog.Say("emptyNoSessionDesc", nil)
+}
+
+// EmptyNoSessionDesc says "Open a project folder to start your first conversation."
+// in the language of msgs.
+func (msgs Messages) EmptyNoSessionDesc() string {
+	return Catalog.Format(msgs.locale, "emptyNoSessionDesc", nil)
+}
+
+// EmptySessionTitle says "No messages yet"
+// in the language the app shows.
+func EmptySessionTitle() string {
+	return Catalog.Say("emptySessionTitle", nil)
+}
+
+// EmptySessionTitle says "No messages yet"
+// in the language of msgs.
+func (msgs Messages) EmptySessionTitle() string {
+	return Catalog.Format(msgs.locale, "emptySessionTitle", nil)
+}
+
+// EmptySessionDesc says "Type a message below and press Enter to send, or type / for commands."
+// in the language the app shows.
+func EmptySessionDesc() string {
+	return Catalog.Say("emptySessionDesc", nil)
+}
+
+// EmptySessionDesc says "Type a message below and press Enter to send, or type / for commands."
+// in the language of msgs.
+func (msgs Messages) EmptySessionDesc() string {
+	return Catalog.Format(msgs.locale, "emptySessionDesc", nil)
+}
+
+// EmptyHistoryFailedTitle says "Cannot load session history"
+// in the language the app shows.
+func EmptyHistoryFailedTitle() string {
+	return Catalog.Say("emptyHistoryFailedTitle", nil)
+}
+
+// EmptyHistoryFailedTitle says "Cannot load session history"
+// in the language of msgs.
+func (msgs Messages) EmptyHistoryFailedTitle() string {
+	return Catalog.Format(msgs.locale, "emptyHistoryFailedTitle", nil)
+}
+
+// EmptyHistoryFailedDesc says "The connection to the local gateway dropped. Nothing was lost."
+// in the language the app shows.
+func EmptyHistoryFailedDesc() string {
+	return Catalog.Say("emptyHistoryFailedDesc", nil)
+}
+
+// EmptyHistoryFailedDesc says "The connection to the local gateway dropped. Nothing was lost."
+// in the language of msgs.
+func (msgs Messages) EmptyHistoryFailedDesc() string {
+	return Catalog.Format(msgs.locale, "emptyHistoryFailedDesc", nil)
+}
+
+// EmptySidebarFiltered says "No active sessions in selected projects"
+// in the language the app shows.
+func EmptySidebarFiltered() string {
+	return Catalog.Say("emptySidebarFiltered", nil)
+}
+
+// EmptySidebarFiltered says "No active sessions in selected projects"
+// in the language of msgs.
+func (msgs Messages) EmptySidebarFiltered() string {
+	return Catalog.Format(msgs.locale, "emptySidebarFiltered", nil)
+}
+
+// EmptySidebarOffline says "Not connected to local gateway"
+// in the language the app shows.
+func EmptySidebarOffline() string {
+	return Catalog.Say("emptySidebarOffline", nil)
+}
+
+// EmptySidebarOffline says "Not connected to local gateway"
+// in the language of msgs.
+func (msgs Messages) EmptySidebarOffline() string {
+	return Catalog.Format(msgs.locale, "emptySidebarOffline", nil)
+}
+
+// EmptyGatewayOfflineDesc says "Disconnected from the local gateway. Your sessions and drafts are safe locally and will sync when back."
+// in the language the app shows.
+func EmptyGatewayOfflineDesc() string {
+	return Catalog.Say("emptyGatewayOfflineDesc", nil)
+}
+
+// EmptyGatewayOfflineDesc says "Disconnected from the local gateway. Your sessions and drafts are safe locally and will sync when back."
+// in the language of msgs.
+func (msgs Messages) EmptyGatewayOfflineDesc() string {
+	return Catalog.Format(msgs.locale, "emptyGatewayOfflineDesc", nil)
+}
+
+// EmptyProjectNoMatchQuery says "No projects match “{query}”"
+// in the language the app shows.
+func EmptyProjectNoMatchQuery(query string) string {
+	return Catalog.Say("emptyProjectNoMatchQuery", map[string]any{"query": query})
+}
+
+// EmptyProjectNoMatchQuery says "No projects match “{query}”"
+// in the language of msgs.
+func (msgs Messages) EmptyProjectNoMatchQuery(query string) string {
+	return Catalog.Format(msgs.locale, "emptyProjectNoMatchQuery", map[string]any{"query": query})
+}
+
+// EmptyPaletteHint says "Try a shorter word or check the spelling."
+// in the language the app shows.
+func EmptyPaletteHint() string {
+	return Catalog.Say("emptyPaletteHint", nil)
+}
+
+// EmptyPaletteHint says "Try a shorter word or check the spelling."
+// in the language of msgs.
+func (msgs Messages) EmptyPaletteHint() string {
+	return Catalog.Format(msgs.locale, "emptyPaletteHint", nil)
+}
+
+// EmptyModelNone says "No models available yet"
+// in the language the app shows.
+func EmptyModelNone() string {
+	return Catalog.Say("emptyModelNone", nil)
+}
+
+// EmptyModelNone says "No models available yet"
+// in the language of msgs.
+func (msgs Messages) EmptyModelNone() string {
+	return Catalog.Format(msgs.locale, "emptyModelNone", nil)
+}
+
+// EmptyModelConfigure says "Configure providers"
+// in the language the app shows.
+func EmptyModelConfigure() string {
+	return Catalog.Say("emptyModelConfigure", nil)
+}
+
+// EmptyModelConfigure says "Configure providers"
+// in the language of msgs.
+func (msgs Messages) EmptyModelConfigure() string {
+	return Catalog.Format(msgs.locale, "emptyModelConfigure", nil)
+}
+
+// EmptyModelNoMatchQuery says "No models match “{query}”"
+// in the language the app shows.
+func EmptyModelNoMatchQuery(query string) string {
+	return Catalog.Say("emptyModelNoMatchQuery", map[string]any{"query": query})
+}
+
+// EmptyModelNoMatchQuery says "No models match “{query}”"
+// in the language of msgs.
+func (msgs Messages) EmptyModelNoMatchQuery(query string) string {
+	return Catalog.Format(msgs.locale, "emptyModelNoMatchQuery", map[string]any{"query": query})
+}
+
+// EmptyModelNoEnabled says "No enabled models yet"
+// in the language the app shows.
+func EmptyModelNoEnabled() string {
+	return Catalog.Say("emptyModelNoEnabled", nil)
+}
+
+// EmptyModelNoEnabled says "No enabled models yet"
+// in the language of msgs.
+func (msgs Messages) EmptyModelNoEnabled() string {
+	return Catalog.Format(msgs.locale, "emptyModelNoEnabled", nil)
+}
+
+// EmptyWorkspaceNoFolderDesc says "Pick a local folder for this session to browse files and inspect Git changes."
+// in the language the app shows.
+func EmptyWorkspaceNoFolderDesc() string {
+	return Catalog.Say("emptyWorkspaceNoFolderDesc", nil)
+}
+
+// EmptyWorkspaceNoFolderDesc says "Pick a local folder for this session to browse files and inspect Git changes."
+// in the language of msgs.
+func (msgs Messages) EmptyWorkspaceNoFolderDesc() string {
+	return Catalog.Format(msgs.locale, "emptyWorkspaceNoFolderDesc", nil)
+}
+
+// EmptyDirEmpty says "Folder is empty"
+// in the language the app shows.
+func EmptyDirEmpty() string {
+	return Catalog.Say("emptyDirEmpty", nil)
+}
+
+// EmptyDirEmpty says "Folder is empty"
+// in the language of msgs.
+func (msgs Messages) EmptyDirEmpty() string {
+	return Catalog.Format(msgs.locale, "emptyDirEmpty", nil)
+}
+
+// EmptyFileFilterNoMatch says "No files match “{query}”"
+// in the language the app shows.
+func EmptyFileFilterNoMatch(query string) string {
+	return Catalog.Say("emptyFileFilterNoMatch", map[string]any{"query": query})
+}
+
+// EmptyFileFilterNoMatch says "No files match “{query}”"
+// in the language of msgs.
+func (msgs Messages) EmptyFileFilterNoMatch(query string) string {
+	return Catalog.Format(msgs.locale, "emptyFileFilterNoMatch", map[string]any{"query": query})
+}
+
+// EmptyContentSearchNoMatch says "No content matches “{query}”"
+// in the language the app shows.
+func EmptyContentSearchNoMatch(query string) string {
+	return Catalog.Say("emptyContentSearchNoMatch", map[string]any{"query": query})
+}
+
+// EmptyContentSearchNoMatch says "No content matches “{query}”"
+// in the language of msgs.
+func (msgs Messages) EmptyContentSearchNoMatch(query string) string {
+	return Catalog.Format(msgs.locale, "emptyContentSearchNoMatch", map[string]any{"query": query})
+}
+
+// EmptyFileReadFailedTitle says "Cannot read this file"
+// in the language the app shows.
+func EmptyFileReadFailedTitle() string {
+	return Catalog.Say("emptyFileReadFailedTitle", nil)
+}
+
+// EmptyFileReadFailedTitle says "Cannot read this file"
+// in the language of msgs.
+func (msgs Messages) EmptyFileReadFailedTitle() string {
+	return Catalog.Format(msgs.locale, "emptyFileReadFailedTitle", nil)
+}
+
+// EmptyFileReadFailedDesc says "The file may have moved or the local gateway did not respond. Nothing on disk was lost."
+// in the language the app shows.
+func EmptyFileReadFailedDesc() string {
+	return Catalog.Say("emptyFileReadFailedDesc", nil)
+}
+
+// EmptyFileReadFailedDesc says "The file may have moved or the local gateway did not respond. Nothing on disk was lost."
+// in the language of msgs.
+func (msgs Messages) EmptyFileReadFailedDesc() string {
+	return Catalog.Format(msgs.locale, "emptyFileReadFailedDesc", nil)
+}
+
+// EmptyFileNoAccessTitle says "No permission to read {name}"
+// in the language the app shows.
+func EmptyFileNoAccessTitle(name string) string {
+	return Catalog.Say("emptyFileNoAccessTitle", map[string]any{"name": name})
+}
+
+// EmptyFileNoAccessTitle says "No permission to read {name}"
+// in the language of msgs.
+func (msgs Messages) EmptyFileNoAccessTitle(name string) string {
+	return Catalog.Format(msgs.locale, "emptyFileNoAccessTitle", map[string]any{"name": name})
+}
+
+// EmptyFileNoAccessDesc says "Your system account cannot open this file. Check file permissions or view it externally."
+// in the language the app shows.
+func EmptyFileNoAccessDesc() string {
+	return Catalog.Say("emptyFileNoAccessDesc", nil)
+}
+
+// EmptyFileNoAccessDesc says "Your system account cannot open this file. Check file permissions or view it externally."
+// in the language of msgs.
+func (msgs Messages) EmptyFileNoAccessDesc() string {
+	return Catalog.Format(msgs.locale, "emptyFileNoAccessDesc", nil)
+}
+
+// EmptyFilePreviewUnsupportedDesc says "Binary or oversized files cannot be previewed inline. Open it in an external editor."
+// in the language the app shows.
+func EmptyFilePreviewUnsupportedDesc() string {
+	return Catalog.Say("emptyFilePreviewUnsupportedDesc", nil)
+}
+
+// EmptyFilePreviewUnsupportedDesc says "Binary or oversized files cannot be previewed inline. Open it in an external editor."
+// in the language of msgs.
+func (msgs Messages) EmptyFilePreviewUnsupportedDesc() string {
+	return Catalog.Format(msgs.locale, "emptyFilePreviewUnsupportedDesc", nil)
+}
+
+// EmptyGitCleanDesc says "Your working tree matches the base ref. New edits or another base ref will appear here."
+// in the language the app shows.
+func EmptyGitCleanDesc() string {
+	return Catalog.Say("emptyGitCleanDesc", nil)
+}
+
+// EmptyGitCleanDesc says "Your working tree matches the base ref. New edits or another base ref will appear here."
+// in the language of msgs.
+func (msgs Messages) EmptyGitCleanDesc() string {
+	return Catalog.Format(msgs.locale, "emptyGitCleanDesc", nil)
+}
+
+// EmptyGitNotRepoDesc says "Switch to a Git folder or initialize a repository in the terminal to inspect changes."
+// in the language the app shows.
+func EmptyGitNotRepoDesc() string {
+	return Catalog.Say("emptyGitNotRepoDesc", nil)
+}
+
+// EmptyGitNotRepoDesc says "Switch to a Git folder or initialize a repository in the terminal to inspect changes."
+// in the language of msgs.
+func (msgs Messages) EmptyGitNotRepoDesc() string {
+	return Catalog.Format(msgs.locale, "emptyGitNotRepoDesc", nil)
+}
+
+// EmptyGitFailedTitle says "Cannot load Git changes"
+// in the language the app shows.
+func EmptyGitFailedTitle() string {
+	return Catalog.Say("emptyGitFailedTitle", nil)
+}
+
+// EmptyGitFailedTitle says "Cannot load Git changes"
+// in the language of msgs.
+func (msgs Messages) EmptyGitFailedTitle() string {
+	return Catalog.Format(msgs.locale, "emptyGitFailedTitle", nil)
+}
+
+// EmptyGitFailedDesc says "Reading the repository diff failed. Your local changes are untouched."
+// in the language the app shows.
+func EmptyGitFailedDesc() string {
+	return Catalog.Say("emptyGitFailedDesc", nil)
+}
+
+// EmptyGitFailedDesc says "Reading the repository diff failed. Your local changes are untouched."
+// in the language of msgs.
+func (msgs Messages) EmptyGitFailedDesc() string {
+	return Catalog.Format(msgs.locale, "emptyGitFailedDesc", nil)
+}
+
+// EmptyGitFileFailedTitle says "Cannot load diff for this file"
+// in the language the app shows.
+func EmptyGitFileFailedTitle() string {
+	return Catalog.Say("emptyGitFileFailedTitle", nil)
+}
+
+// EmptyGitFileFailedTitle says "Cannot load diff for this file"
+// in the language of msgs.
+func (msgs Messages) EmptyGitFileFailedTitle() string {
+	return Catalog.Format(msgs.locale, "emptyGitFileFailedTitle", nil)
+}
+
+// EmptyGitFilterNoMatchTitle says "No changed files match “{query}”"
+// in the language the app shows.
+func EmptyGitFilterNoMatchTitle(query string) string {
+	return Catalog.Say("emptyGitFilterNoMatchTitle", map[string]any{"query": query})
+}
+
+// EmptyGitFilterNoMatchTitle says "No changed files match “{query}”"
+// in the language of msgs.
+func (msgs Messages) EmptyGitFilterNoMatchTitle(query string) string {
+	return Catalog.Format(msgs.locale, "emptyGitFilterNoMatchTitle", map[string]any{"query": query})
+}
+
+// EmptyGitFilterNoMatchDesc says "Check the filename or clear the filter to view all changes."
+// in the language the app shows.
+func EmptyGitFilterNoMatchDesc() string {
+	return Catalog.Say("emptyGitFilterNoMatchDesc", nil)
+}
+
+// EmptyGitFilterNoMatchDesc says "Check the filename or clear the filter to view all changes."
+// in the language of msgs.
+func (msgs Messages) EmptyGitFilterNoMatchDesc() string {
+	return Catalog.Format(msgs.locale, "emptyGitFilterNoMatchDesc", nil)
+}
+
+// EmptyGitCommitsEmpty says "No commits yet"
+// in the language the app shows.
+func EmptyGitCommitsEmpty() string {
+	return Catalog.Say("emptyGitCommitsEmpty", nil)
+}
+
+// EmptyGitCommitsEmpty says "No commits yet"
+// in the language of msgs.
+func (msgs Messages) EmptyGitCommitsEmpty() string {
+	return Catalog.Format(msgs.locale, "emptyGitCommitsEmpty", nil)
+}
+
+// EmptyTerminalDesc says "Start a terminal in this folder to run commands and cite output into chat."
+// in the language the app shows.
+func EmptyTerminalDesc() string {
+	return Catalog.Say("emptyTerminalDesc", nil)
+}
+
+// EmptyTerminalDesc says "Start a terminal in this folder to run commands and cite output into chat."
+// in the language of msgs.
+func (msgs Messages) EmptyTerminalDesc() string {
+	return Catalog.Format(msgs.locale, "emptyTerminalDesc", nil)
+}
+
+// EmptyBrowserDesc says "Enter a URL or localhost port above, or open a new tab."
+// in the language the app shows.
+func EmptyBrowserDesc() string {
+	return Catalog.Say("emptyBrowserDesc", nil)
+}
+
+// EmptyBrowserDesc says "Enter a URL or localhost port above, or open a new tab."
+// in the language of msgs.
+func (msgs Messages) EmptyBrowserDesc() string {
+	return Catalog.Format(msgs.locale, "emptyBrowserDesc", nil)
+}
+
+// EmptyContextTabEmptyDesc says "Nothing in this category is loaded yet. Switch to All to inspect the full context."
+// in the language the app shows.
+func EmptyContextTabEmptyDesc() string {
+	return Catalog.Say("emptyContextTabEmptyDesc", nil)
+}
+
+// EmptyContextTabEmptyDesc says "Nothing in this category is loaded yet. Switch to All to inspect the full context."
+// in the language of msgs.
+func (msgs Messages) EmptyContextTabEmptyDesc() string {
+	return Catalog.Format(msgs.locale, "emptyContextTabEmptyDesc", nil)
+}
+
+// EmptyContextSearchNoMatch says "No context items match “{query}”"
+// in the language the app shows.
+func EmptyContextSearchNoMatch(query string) string {
+	return Catalog.Say("emptyContextSearchNoMatch", map[string]any{"query": query})
+}
+
+// EmptyContextSearchNoMatch says "No context items match “{query}”"
+// in the language of msgs.
+func (msgs Messages) EmptyContextSearchNoMatch(query string) string {
+	return Catalog.Format(msgs.locale, "emptyContextSearchNoMatch", map[string]any{"query": query})
+}
+
+// EmptyContextSearchNoMatchDesc says "Check the search term or search across all categories."
+// in the language the app shows.
+func EmptyContextSearchNoMatchDesc() string {
+	return Catalog.Say("emptyContextSearchNoMatchDesc", nil)
+}
+
+// EmptyContextSearchNoMatchDesc says "Check the search term or search across all categories."
+// in the language of msgs.
+func (msgs Messages) EmptyContextSearchNoMatchDesc() string {
+	return Catalog.Format(msgs.locale, "emptyContextSearchNoMatchDesc", nil)
+}
+
+// EmptyContextFailedTitle says "Cannot load context details"
+// in the language the app shows.
+func EmptyContextFailedTitle() string {
+	return Catalog.Say("emptyContextFailedTitle", nil)
+}
+
+// EmptyContextFailedTitle says "Cannot load context details"
+// in the language of msgs.
+func (msgs Messages) EmptyContextFailedTitle() string {
+	return Catalog.Format(msgs.locale, "emptyContextFailedTitle", nil)
+}
+
+// EmptyContextFailedDesc says "Could not fetch the request snapshot from the local gateway. Your session is unaffected."
+// in the language the app shows.
+func EmptyContextFailedDesc() string {
+	return Catalog.Say("emptyContextFailedDesc", nil)
+}
+
+// EmptyContextFailedDesc says "Could not fetch the request snapshot from the local gateway. Your session is unaffected."
+// in the language of msgs.
+func (msgs Messages) EmptyContextFailedDesc() string {
+	return Catalog.Format(msgs.locale, "emptyContextFailedDesc", nil)
+}
+
+// EmptySettingsNavNoMatch says "No settings match “{query}”"
+// in the language the app shows.
+func EmptySettingsNavNoMatch(query string) string {
+	return Catalog.Say("emptySettingsNavNoMatch", map[string]any{"query": query})
+}
+
+// EmptySettingsNavNoMatch says "No settings match “{query}”"
+// in the language of msgs.
+func (msgs Messages) EmptySettingsNavNoMatch(query string) string {
+	return Catalog.Format(msgs.locale, "emptySettingsNavNoMatch", map[string]any{"query": query})
+}
+
+// EmptySettingsLoadFailedTitle says "Cannot load {tab} settings"
+// in the language the app shows.
+func EmptySettingsLoadFailedTitle(tab string) string {
+	return Catalog.Say("emptySettingsLoadFailedTitle", map[string]any{"tab": tab})
+}
+
+// EmptySettingsLoadFailedTitle says "Cannot load {tab} settings"
+// in the language of msgs.
+func (msgs Messages) EmptySettingsLoadFailedTitle(tab string) string {
+	return Catalog.Format(msgs.locale, "emptySettingsLoadFailedTitle", map[string]any{"tab": tab})
+}
+
+// EmptySettingsLoadFailedDesc says "Could not reach the local gateway. Your saved settings are intact."
+// in the language the app shows.
+func EmptySettingsLoadFailedDesc() string {
+	return Catalog.Say("emptySettingsLoadFailedDesc", nil)
+}
+
+// EmptySettingsLoadFailedDesc says "Could not reach the local gateway. Your saved settings are intact."
+// in the language of msgs.
+func (msgs Messages) EmptySettingsLoadFailedDesc() string {
+	return Catalog.Format(msgs.locale, "emptySettingsLoadFailedDesc", nil)
+}
+
+// EmptyProvidersTitle says "No providers configured"
+// in the language the app shows.
+func EmptyProvidersTitle() string {
+	return Catalog.Say("emptyProvidersTitle", nil)
+}
+
+// EmptyProvidersTitle says "No providers configured"
+// in the language of msgs.
+func (msgs Messages) EmptyProvidersTitle() string {
+	return Catalog.Format(msgs.locale, "emptyProvidersTitle", nil)
+}
+
+// EmptyProvidersDesc says "Connect a built-in or custom model provider to pick models and start chatting."
+// in the language the app shows.
+func EmptyProvidersDesc() string {
+	return Catalog.Say("emptyProvidersDesc", nil)
+}
+
+// EmptyProvidersDesc says "Connect a built-in or custom model provider to pick models and start chatting."
+// in the language of msgs.
+func (msgs Messages) EmptyProvidersDesc() string {
+	return Catalog.Format(msgs.locale, "emptyProvidersDesc", nil)
+}
+
+// EmptyHeadersNone says "No custom headers added"
+// in the language the app shows.
+func EmptyHeadersNone() string {
+	return Catalog.Say("emptyHeadersNone", nil)
+}
+
+// EmptyHeadersNone says "No custom headers added"
+// in the language of msgs.
+func (msgs Messages) EmptyHeadersNone() string {
+	return Catalog.Format(msgs.locale, "emptyHeadersNone", nil)
+}
+
+// EmptyMcpTitle says "No MCP servers yet"
+// in the language the app shows.
+func EmptyMcpTitle() string {
+	return Catalog.Say("emptyMcpTitle", nil)
+}
+
+// EmptyMcpTitle says "No MCP servers yet"
+// in the language of msgs.
+func (msgs Messages) EmptyMcpTitle() string {
+	return Catalog.Format(msgs.locale, "emptyMcpTitle", nil)
+}
+
+// EmptyMcpDesc says "Add an MCP server in this scope to connect external tools and data sources."
+// in the language the app shows.
+func EmptyMcpDesc() string {
+	return Catalog.Say("emptyMcpDesc", nil)
+}
+
+// EmptyMcpDesc says "Add an MCP server in this scope to connect external tools and data sources."
+// in the language of msgs.
+func (msgs Messages) EmptyMcpDesc() string {
+	return Catalog.Format(msgs.locale, "emptyMcpDesc", nil)
+}
+
+// EmptyMcpToolsNotProbed says "Tools not fetched yet"
+// in the language the app shows.
+func EmptyMcpToolsNotProbed() string {
+	return Catalog.Say("emptyMcpToolsNotProbed", nil)
+}
+
+// EmptyMcpToolsNotProbed says "Tools not fetched yet"
+// in the language of msgs.
+func (msgs Messages) EmptyMcpToolsNotProbed() string {
+	return Catalog.Format(msgs.locale, "emptyMcpToolsNotProbed", nil)
+}
+
+// EmptyMcpToolsZero says "No tools provided by this server"
+// in the language the app shows.
+func EmptyMcpToolsZero() string {
+	return Catalog.Say("emptyMcpToolsZero", nil)
+}
+
+// EmptyMcpToolsZero says "No tools provided by this server"
+// in the language of msgs.
+func (msgs Messages) EmptyMcpToolsZero() string {
+	return Catalog.Format(msgs.locale, "emptyMcpToolsZero", nil)
+}
+
+// EmptyMcpProbeFailed says "Cannot connect to this MCP server"
+// in the language the app shows.
+func EmptyMcpProbeFailed() string {
+	return Catalog.Say("emptyMcpProbeFailed", nil)
+}
+
+// EmptyMcpProbeFailed says "Cannot connect to this MCP server"
+// in the language of msgs.
+func (msgs Messages) EmptyMcpProbeFailed() string {
+	return Catalog.Format(msgs.locale, "emptyMcpProbeFailed", nil)
+}
+
+// EmptyMcpProbeNow says "Probe now"
+// in the language the app shows.
+func EmptyMcpProbeNow() string {
+	return Catalog.Say("emptyMcpProbeNow", nil)
+}
+
+// EmptyMcpProbeNow says "Probe now"
+// in the language of msgs.
+func (msgs Messages) EmptyMcpProbeNow() string {
+	return Catalog.Format(msgs.locale, "emptyMcpProbeNow", nil)
+}
+
+// EmptyMcpToolsNoMatch says "No tools match “{query}”"
+// in the language the app shows.
+func EmptyMcpToolsNoMatch(query string) string {
+	return Catalog.Say("emptyMcpToolsNoMatch", map[string]any{"query": query})
+}
+
+// EmptyMcpToolsNoMatch says "No tools match “{query}”"
+// in the language of msgs.
+func (msgs Messages) EmptyMcpToolsNoMatch(query string) string {
+	return Catalog.Format(msgs.locale, "emptyMcpToolsNoMatch", map[string]any{"query": query})
+}
+
+// EmptyMcpToolsNoOverridden says "No overridden tools"
+// in the language the app shows.
+func EmptyMcpToolsNoOverridden() string {
+	return Catalog.Say("emptyMcpToolsNoOverridden", nil)
+}
+
+// EmptyMcpToolsNoOverridden says "No overridden tools"
+// in the language of msgs.
+func (msgs Messages) EmptyMcpToolsNoOverridden() string {
+	return Catalog.Format(msgs.locale, "emptyMcpToolsNoOverridden", nil)
+}
+
+// EmptyMcpAuthTitle says "{name} requires authorization"
+// in the language the app shows.
+func EmptyMcpAuthTitle(name string) string {
+	return Catalog.Say("emptyMcpAuthTitle", map[string]any{"name": name})
+}
+
+// EmptyMcpAuthTitle says "{name} requires authorization"
+// in the language of msgs.
+func (msgs Messages) EmptyMcpAuthTitle(name string) string {
+	return Catalog.Format(msgs.locale, "emptyMcpAuthTitle", map[string]any{"name": name})
+}
+
+// EmptyMcpAuthDesc says "Complete OAuth sign-in to fetch and manage tools from this server."
+// in the language the app shows.
+func EmptyMcpAuthDesc() string {
+	return Catalog.Say("emptyMcpAuthDesc", nil)
+}
+
+// EmptyMcpAuthDesc says "Complete OAuth sign-in to fetch and manage tools from this server."
+// in the language of msgs.
+func (msgs Messages) EmptyMcpAuthDesc() string {
+	return Catalog.Format(msgs.locale, "emptyMcpAuthDesc", nil)
+}
+
+// EmptyMcpViewConfig says "View connection config"
+// in the language the app shows.
+func EmptyMcpViewConfig() string {
+	return Catalog.Say("emptyMcpViewConfig", nil)
+}
+
+// EmptyMcpViewConfig says "View connection config"
+// in the language of msgs.
+func (msgs Messages) EmptyMcpViewConfig() string {
+	return Catalog.Format(msgs.locale, "emptyMcpViewConfig", nil)
+}
+
+// EmptyExtNoMatchQuery says "No extensions match “{query}”"
+// in the language the app shows.
+func EmptyExtNoMatchQuery(query string) string {
+	return Catalog.Say("emptyExtNoMatchQuery", map[string]any{"query": query})
+}
+
+// EmptyExtNoMatchQuery says "No extensions match “{query}”"
+// in the language of msgs.
+func (msgs Messages) EmptyExtNoMatchQuery(query string) string {
+	return Catalog.Format(msgs.locale, "emptyExtNoMatchQuery", map[string]any{"query": query})
+}
+
+// EmptyExtNoMatchDesc says "Search by extension name, tool name, or slash command."
+// in the language the app shows.
+func EmptyExtNoMatchDesc() string {
+	return Catalog.Say("emptyExtNoMatchDesc", nil)
+}
+
+// EmptyExtNoMatchDesc says "Search by extension name, tool name, or slash command."
+// in the language of msgs.
+func (msgs Messages) EmptyExtNoMatchDesc() string {
+	return Catalog.Format(msgs.locale, "emptyExtNoMatchDesc", nil)
+}
+
+// EmptyExtReadmeDesc says "This extension does not include a README file."
+// in the language the app shows.
+func EmptyExtReadmeDesc() string {
+	return Catalog.Say("emptyExtReadmeDesc", nil)
+}
+
+// EmptyExtReadmeDesc says "This extension does not include a README file."
+// in the language of msgs.
+func (msgs Messages) EmptyExtReadmeDesc() string {
+	return Catalog.Format(msgs.locale, "emptyExtReadmeDesc", nil)
+}
+
+// EmptyExtFilesDesc says "Inspect this extension's files directly in its folder."
+// in the language the app shows.
+func EmptyExtFilesDesc() string {
+	return Catalog.Say("emptyExtFilesDesc", nil)
+}
+
+// EmptyExtFilesDesc says "Inspect this extension's files directly in its folder."
+// in the language of msgs.
+func (msgs Messages) EmptyExtFilesDesc() string {
+	return Catalog.Format(msgs.locale, "emptyExtFilesDesc", nil)
+}
+
+// EmptyExtNoFileSelected says "No file selected"
+// in the language the app shows.
+func EmptyExtNoFileSelected() string {
+	return Catalog.Say("emptyExtNoFileSelected", nil)
+}
+
+// EmptyExtNoFileSelected says "No file selected"
+// in the language of msgs.
+func (msgs Messages) EmptyExtNoFileSelected() string {
+	return Catalog.Format(msgs.locale, "emptyExtNoFileSelected", nil)
+}
+
+// EmptyExtNoFileSelectedDesc says "Pick a file from the tree on the left to inspect its source."
+// in the language the app shows.
+func EmptyExtNoFileSelectedDesc() string {
+	return Catalog.Say("emptyExtNoFileSelectedDesc", nil)
+}
+
+// EmptyExtNoFileSelectedDesc says "Pick a file from the tree on the left to inspect its source."
+// in the language of msgs.
+func (msgs Messages) EmptyExtNoFileSelectedDesc() string {
+	return Catalog.Format(msgs.locale, "emptyExtNoFileSelectedDesc", nil)
+}
+
+// EmptyDetailFailedTitle says "Cannot load details"
+// in the language the app shows.
+func EmptyDetailFailedTitle() string {
+	return Catalog.Say("emptyDetailFailedTitle", nil)
+}
+
+// EmptyDetailFailedTitle says "Cannot load details"
+// in the language of msgs.
+func (msgs Messages) EmptyDetailFailedTitle() string {
+	return Catalog.Format(msgs.locale, "emptyDetailFailedTitle", nil)
+}
+
+// EmptyDetailFailedDesc says "Could not read local files or extension metadata. Nothing was lost."
+// in the language the app shows.
+func EmptyDetailFailedDesc() string {
+	return Catalog.Say("emptyDetailFailedDesc", nil)
+}
+
+// EmptyDetailFailedDesc says "Could not read local files or extension metadata. Nothing was lost."
+// in the language of msgs.
+func (msgs Messages) EmptyDetailFailedDesc() string {
+	return Catalog.Format(msgs.locale, "emptyDetailFailedDesc", nil)
+}
+
+// EmptyDrawerFailedTitle says "Cannot load extension capabilities"
+// in the language the app shows.
+func EmptyDrawerFailedTitle() string {
+	return Catalog.Say("emptyDrawerFailedTitle", nil)
+}
+
+// EmptyDrawerFailedTitle says "Cannot load extension capabilities"
+// in the language of msgs.
+func (msgs Messages) EmptyDrawerFailedTitle() string {
+	return Catalog.Format(msgs.locale, "emptyDrawerFailedTitle", nil)
+}
+
+// EmptyKeybindingNoMatchDesc says "Search by action name or shortcut such as Ctrl+K."
+// in the language the app shows.
+func EmptyKeybindingNoMatchDesc() string {
+	return Catalog.Say("emptyKeybindingNoMatchDesc", nil)
+}
+
+// EmptyKeybindingNoMatchDesc says "Search by action name or shortcut such as Ctrl+K."
+// in the language of msgs.
+func (msgs Messages) EmptyKeybindingNoMatchDesc() string {
+	return Catalog.Format(msgs.locale, "emptyKeybindingNoMatchDesc", nil)
+}
+
+// EmptyFontsNoMatchQuery says "No fonts match “{query}”. Press Enter to use it anyway"
+// in the language the app shows.
+func EmptyFontsNoMatchQuery(query string) string {
+	return Catalog.Say("emptyFontsNoMatchQuery", map[string]any{"query": query})
+}
+
+// EmptyFontsNoMatchQuery says "No fonts match “{query}”. Press Enter to use it anyway"
+// in the language of msgs.
+func (msgs Messages) EmptyFontsNoMatchQuery(query string) string {
+	return Catalog.Format(msgs.locale, "emptyFontsNoMatchQuery", map[string]any{"query": query})
+}
+
+// EmptyProjectsDesc says "Add a local folder to manage its icon, Pi overrides, and instruction files."
+// in the language the app shows.
+func EmptyProjectsDesc() string {
+	return Catalog.Say("emptyProjectsDesc", nil)
+}
+
+// EmptyProjectsDesc says "Add a local folder to manage its icon, Pi overrides, and instruction files."
+// in the language of msgs.
+func (msgs Messages) EmptyProjectsDesc() string {
+	return Catalog.Format(msgs.locale, "emptyProjectsDesc", nil)
+}
+
+// EmptyOnboardingProvidersFailed says "Cannot load providers"
+// in the language the app shows.
+func EmptyOnboardingProvidersFailed() string {
+	return Catalog.Say("emptyOnboardingProvidersFailed", nil)
+}
+
+// EmptyOnboardingProvidersFailed says "Cannot load providers"
+// in the language of msgs.
+func (msgs Messages) EmptyOnboardingProvidersFailed() string {
+	return Catalog.Format(msgs.locale, "emptyOnboardingProvidersFailed", nil)
+}
+
+// EmptyErrTimeoutDesc says "The local gateway took too long to respond. Nothing was lost."
+// in the language the app shows.
+func EmptyErrTimeoutDesc() string {
+	return Catalog.Say("emptyErrTimeoutDesc", nil)
+}
+
+// EmptyErrTimeoutDesc says "The local gateway took too long to respond. Nothing was lost."
+// in the language of msgs.
+func (msgs Messages) EmptyErrTimeoutDesc() string {
+	return Catalog.Format(msgs.locale, "emptyErrTimeoutDesc", nil)
+}
+
+// EmptyErrNetworkDesc says "The connection to the local gateway dropped. Nothing was lost."
+// in the language the app shows.
+func EmptyErrNetworkDesc() string {
+	return Catalog.Say("emptyErrNetworkDesc", nil)
+}
+
+// EmptyErrNetworkDesc says "The connection to the local gateway dropped. Nothing was lost."
+// in the language of msgs.
+func (msgs Messages) EmptyErrNetworkDesc() string {
+	return Catalog.Format(msgs.locale, "emptyErrNetworkDesc", nil)
+}
+
+// EmptyErrNotFoundDesc says "The target resource could not be found or was moved."
+// in the language the app shows.
+func EmptyErrNotFoundDesc() string {
+	return Catalog.Say("emptyErrNotFoundDesc", nil)
+}
+
+// EmptyErrNotFoundDesc says "The target resource could not be found or was moved."
+// in the language of msgs.
+func (msgs Messages) EmptyErrNotFoundDesc() string {
+	return Catalog.Format(msgs.locale, "emptyErrNotFoundDesc", nil)
+}
+
+// EmptyErrPermissionDesc says "Access was denied. Check local file or service permissions."
+// in the language the app shows.
+func EmptyErrPermissionDesc() string {
+	return Catalog.Say("emptyErrPermissionDesc", nil)
+}
+
+// EmptyErrPermissionDesc says "Access was denied. Check local file or service permissions."
+// in the language of msgs.
+func (msgs Messages) EmptyErrPermissionDesc() string {
+	return Catalog.Format(msgs.locale, "emptyErrPermissionDesc", nil)
+}
+
+// EmptyErrServerDesc says "The local service ran into an error. Your existing data is safe."
+// in the language the app shows.
+func EmptyErrServerDesc() string {
+	return Catalog.Say("emptyErrServerDesc", nil)
+}
+
+// EmptyErrServerDesc says "The local service ran into an error. Your existing data is safe."
+// in the language of msgs.
+func (msgs Messages) EmptyErrServerDesc() string {
+	return Catalog.Format(msgs.locale, "emptyErrServerDesc", nil)
 }

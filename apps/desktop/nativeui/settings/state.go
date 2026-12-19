@@ -117,6 +117,9 @@ func (s *State) LoadTab(hub *session.Hub, tab int) {
 func (s *State) loadTab(hub *session.Hub, tab int, quiet bool) {
 	s.Tab.Set(tab)
 	s.ScopeMenuOpen.Set(false)
+	if !quiet {
+		s.LoadError.Set("")
+	}
 	for _, m := range s.modules {
 		if m.OnLeave != nil {
 			m.OnLeave(hub, quiet)

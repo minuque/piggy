@@ -36,8 +36,23 @@ func viewProviders(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 					sel = &st.Providers[0]
 				}
 				if sel == nil {
-					viewProviderScroll(func() {
-						ui.Text(locales.ProvidersEmpty()).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted), s.Padding(16))
+					kit.EmptyState(kit.EmptyStateSpec{
+						Key:         "providers-empty",
+						Size:        kit.EmptyPage,
+						Kind:        kit.EmptyFirstUse,
+						Icon:        "cpu",
+						Title:       locales.EmptyProvidersTitle(),
+						Description: locales.EmptyProvidersDesc(),
+						Primary: &kit.EmptyAction{
+							Label: locales.ProviderAdd(),
+							Key:   "providers-empty-add",
+							OnClick: func() {
+								resetProviderLogin(st, hub)
+								pui.EditingID.Set("")
+								pui.CustomDraft = newCustomDraft(nil)
+								pui.Creating.Set(true)
+							},
+						},
 					})
 					return
 				}
@@ -134,11 +149,17 @@ func viewProviderRail(st *State, hub *session.Hub) {
 					query := pui.Search.Get()
 					groups := groupProviders(st.Providers, query)
 					if len(st.Providers) > 0 && len(groups) == 0 {
-						ui.Text(locales.ProviderNoMatch(strings.TrimSpace(query))).Style(
-							s.FontSize(12),
-							s.TextColor(s.Palette.TextMuted),
-							s.Padding(10, 8),
-						)
+						kit.EmptyState(kit.EmptyStateSpec{
+							Size:         kit.EmptyRow,
+							Kind:         kit.EmptyNoResults,
+							Title:        locales.ProviderNoMatch(strings.TrimSpace(query)),
+							LiveAnnounce: true,
+							Primary: &kit.EmptyAction{
+								Label:   locales.CommonClear(),
+								Key:     "provider-search-clear",
+								OnClick: func() { pui.Search.Set("") },
+							},
+						})
 						return
 					}
 					for gi, g := range groups {

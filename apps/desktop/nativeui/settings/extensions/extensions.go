@@ -45,7 +45,7 @@ func viewExtensions(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 		})
 	}, func() {
 		shared.DrillPage("ext-list-page", -1, eui.listEnter, func() {
-			viewExtensionsList(ts, st, hub)
+			viewExtensionsList(ts, st, hub, act)
 		})
 	})
 }
@@ -83,25 +83,41 @@ func viewExtensionsTopActions(st *State, hub *session.Hub, act Actions) {
 	})
 }
 
-func viewExtensionsList(ts *theme.ThemeState, st *State, hub *session.Hub) {
+func viewExtensionsList(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	eui := st.ExtensionsUI
 	ui.ScrollView().Key("ext-list-scroll").Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill)).Children(func() {
 		ui.Column().Style(style.Width(style.Fill), style.Padding(18, 28, 28, 28), style.Gap(18)).Children(func() {
 			shared.RailSearchField(eui.Query, locales.ExtSearch(), "ext-search")
 			ui.Dynamic(func() {
-				q := strings.ToLower(strings.TrimSpace(eui.Query.Get()))
+				rawQ := strings.TrimSpace(eui.Query.Get())
+				q := strings.ToLower(rawQ)
 				piggy := filterExtensions(st.Extensions.Piggy, q)
 				pi := filterExtensions(st.Extensions.Pi, q)
 
 				if q != "" && len(piggy) == 0 && len(pi) == 0 {
-					ui.Text(locales.ExtEmptyMatch()).Style(style.FontSize(13), style.TextColor(style.Palette.TextMuted), style.Padding(8, 2))
+					wf := theme.WireframeNoResults
+					kit.EmptyState(kit.EmptyStateSpec{
+						Key:          "ext-no-match",
+						Size:         kit.EmptyPage,
+						Kind:         kit.EmptyNoResults,
+						Wireframe:    &wf,
+						CompactPage:  true,
+						Title:        locales.EmptyExtNoMatchQuery(rawQ),
+						Description:  locales.EmptyExtNoMatchDesc(),
+						LiveAnnounce: true,
+						Primary: &kit.EmptyAction{
+							Label:   locales.CommonClearSearch(),
+							Key:     "ext-clear-search",
+							OnClick: func() { eui.Query.Set("") },
+						},
+					})
 					return
 				}
 				if q == "" || len(piggy) > 0 {
-					extListGroup(ts, st, hub, locales.ExtGroupPiggy(), st.Extensions.PiggyDir, piggy, locales.ExtEmptyPiggy())
+					extListGroup(ts, st, hub, act, locales.ExtGroupPiggy(), st.Extensions.PiggyDir, piggy, locales.ExtEmptyPiggy())
 				}
 				if q == "" || len(pi) > 0 {
-					extListGroup(ts, st, hub, locales.ExtGroupPi(), st.Extensions.PiDir, pi, locales.ExtEmptyPi())
+					extListGroup(ts, st, hub, act, locales.ExtGroupPi(), st.Extensions.PiDir, pi, locales.ExtEmptyPi())
 				}
 			})
 		})
@@ -141,7 +157,7 @@ func extMatchesQuery(item gateway.ExtensionItem, q string) bool {
 	return false
 }
 
-func extListGroup(ts *theme.ThemeState, st *State, hub *session.Hub, title, dir string, list []gateway.ExtensionItem, empty string) {
+func extListGroup(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, title, dir string, list []gateway.ExtensionItem, empty string) {
 	var trailing func()
 	if dir != "" {
 		trailing = func() {
@@ -161,7 +177,22 @@ func extListGroup(ts *theme.ThemeState, st *State, hub *session.Hub, title, dir 
 			viewExtListRow(ts, st, hub, e)
 		})
 	}
-	shared.Group(title, trailing, rows, empty)
+	shared.GroupWithEmpty(title, trailing, rows, func() {
+		var openAct *kit.EmptyAction
+		if dir != "" && act.OpenPath != nil {
+			target := dir
+			openAct = &kit.EmptyAction{
+				Label:   locales.EmptyOpenFolder(),
+				OnClick: func() { act.OpenPath(target) },
+			}
+		}
+		kit.EmptyState(kit.EmptyStateSpec{
+			Size:    kit.EmptyRow,
+			Kind:    kit.EmptyFirstUse,
+			Title:   empty,
+			Primary: openAct,
+		})
+	})
 }
 
 func extIconName(e gateway.ExtensionItem) string {
@@ -255,7 +286,7 @@ func viewExtListRow(ts *theme.ThemeState, st *State, hub *session.Hub, e gateway
 		ui.Show(expanded, func() {
 			ui.Dynamic(func() {
 				eui.DrawerRev.Get()
-				viewExtDrawer(ts, e, eui.drawers[e.Path])
+				viewExtDrawer(ts, st, hub, e, eui.drawers[e.Path])
 			})
 		})
 	})
@@ -286,7 +317,7 @@ func extCapabilityTrigger(st *State, hub *session.Hub, e gateway.ExtensionItem, 
 	})
 }
 
-func viewExtDrawer(ts *theme.ThemeState, e gateway.ExtensionItem, d *extDrawerState) {
+func viewExtDrawer(ts *theme.ThemeState, st *State, hub *session.Hub, e gateway.ExtensionItem, d *extDrawerState) {
 	ui.Column().Key("ext-drawer:"+e.Path).Style(
 		style.Margin(0, 16, 12, 58),
 		style.Padding(10, 12),
@@ -300,9 +331,22 @@ func viewExtDrawer(ts *theme.ThemeState, e gateway.ExtensionItem, d *extDrawerSt
 		muted := []style.Attr{style.FontSize(12), style.TextColor(style.Palette.TextMuted)}
 		switch {
 		case d == nil || d.Loading:
-			ui.Text(locales.SettingsLoading()).Style(muted...)
+			kit.Skeleton(kit.SkeletonCompactCard)
 		case d.Err != "":
-			ui.Text(d.Err).Style(style.FontSize(12), style.Font(ts.MonoFont), style.TextColor(theme.DangerSolid))
+			kit.EmptyState(kit.EmptyStateSpec{
+				Size:  kit.EmptyRow,
+				Kind:  kit.EmptyFailed,
+				Title: locales.EmptyDrawerFailedTitle(),
+				Primary: &kit.EmptyAction{
+					Label: locales.CommonRetry(),
+					Retry: true,
+					OnClick: func() {
+						delete(st.ExtensionsUI.drawers, e.Path)
+						toggleExtensionDrawer(st, hub, e.Path)
+						toggleExtensionDrawer(st, hub, e.Path)
+					},
+				},
+			})
 		default:
 			detail := d.Detail
 			hasCmds, hasTools := len(detail.Commands) > 0, len(detail.Tools) > 0

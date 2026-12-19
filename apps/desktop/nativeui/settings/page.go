@@ -140,6 +140,31 @@ func viewNav(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, mod
 				})
 			})
 		}
+		ui.Show(func() bool {
+			q := st.NavQuery.Get()
+			for i := range modules {
+				if tabMatchesQuery(modules[i], modules[i].Label(), q) {
+					return false
+				}
+			}
+			return true
+		}, func() {
+			ui.Dynamic(func() {
+				q := strings.TrimSpace(st.NavQuery.Get())
+				kit.EmptyState(kit.EmptyStateSpec{
+					Key:          "settings-nav-no-match",
+					Size:         kit.EmptyRow,
+					Kind:         kit.EmptyNoResults,
+					Title:        locales.EmptySettingsNavNoMatch(q),
+					LiveAnnounce: true,
+					Primary: &kit.EmptyAction{
+						Label:   locales.CommonClear(),
+						Key:     "settings-nav-clear",
+						OnClick: func() { st.NavQuery.Set("") },
+					},
+				})
+			})
+		})
 		ui.Spacer()
 		if act.OpenPath != nil {
 			label := locales.SettingsOpenConfigFile()
@@ -279,35 +304,45 @@ func viewPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, mo
 }
 
 func renderPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, tab int, mod *shared.TabModule) {
-	loading := func(attrs ...s.Attr) func() {
-		return func() {
-			styleAttrs := []s.Attr{
-				s.FontSize(func() float32 { return ts.FontPx(13.5) }),
-				s.TextColor(s.Palette.TextMuted),
-			}
-			styleAttrs = append(styleAttrs, attrs...)
-			ui.Text(locales.SettingsLoading()).Style(styleAttrs...)
-		}
-	}
 	content := func() {
-		if mod.Render != nil {
-			mod.Render(ts, hub, act)
-		}
+		ui.Dynamic(func() {
+			if st.Loading.Get() {
+				kit.Skeleton(kit.SkeletonSettings)
+				return
+			}
+			if errText := st.LoadError.Get(); errText != "" {
+				kit.EmptyState(kit.EmptyStateSpec{
+					Key:         "settings-load-failed",
+					Size:        kit.EmptyPage,
+					Kind:        kit.EmptyFailed,
+					Icon:        "circle-alert",
+					Title:       locales.EmptySettingsLoadFailedTitle(mod.Label()),
+					Description: kit.FriendlyErrorDesc(errText, locales.EmptySettingsLoadFailedDesc()),
+					Detail:      errText,
+					DetailLabel: locales.EmptyDetails(),
+					Primary: &kit.EmptyAction{
+						Label:   locales.CommonRetry(),
+						Key:     "settings-load-retry",
+						Retry:   true,
+						Busy:    st.Loading.Get,
+						OnClick: func() { st.ReloadTab(hub, false) },
+					},
+				})
+				return
+			}
+			if mod.Render != nil {
+				mod.Render(ts, hub, act)
+			}
+		})
 	}
 	switch mod.Layout {
 	case shared.PaneSplit:
-		ui.Column().Key(mod.PaneKey).Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Padding(0, 0, 0, 20), s.Gap(12)).Children(func() {
-			ui.Show(st.Loading, loading(s.Padding(16, 0, 0, 0)), content)
-		})
+		ui.Column().Key(mod.PaneKey).Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Padding(0, 0, 0, 20), s.Gap(12)).Children(content)
 	case shared.PaneFull:
-		ui.Column().Key(mod.PaneKey).Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(func() {
-			ui.Show(st.Loading, loading(s.Padding(20, 28)), content)
-		})
+		ui.Column().Key(mod.PaneKey).Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(content)
 	default:
 		ui.ScrollView().Key(fmt.Sprintf("settings-scroll:%d", tab)).Style(s.Grow(1), s.Width(s.Fill)).Children(func() {
-			ui.Column().Style(s.Width(s.Fill), s.Padding(20, 28, 32, 28), s.Gap(20)).Children(func() {
-				ui.Show(st.Loading, loading(), content)
-			})
+			ui.Column().Style(s.Width(s.Fill), s.Padding(20, 28, 32, 28), s.Gap(20)).Children(content)
 		})
 	}
 }

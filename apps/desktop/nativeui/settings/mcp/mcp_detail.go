@@ -78,48 +78,8 @@ func viewMcpDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 		loginActive := mui.Login.Phase != "idle" && mui.Login.ServerName == srv.Name
 		if loginActive {
 			viewMcpLoginPanel(ts, st, hub, act, mui.Login)
-		} else if status.Kind == "needs-auth" {
-			ui.Row().Key("mcp-auth-banner:"+srv.Name).Style(
-				s.Width(s.Fill),
-				s.Padding(12, 14),
-				s.Gap(10),
-				s.Align(s.Center),
-				s.Radius(10),
-				s.Background(theme.WarningSolid.Alpha(0.10)),
-				s.BorderWidth(1),
-				s.BorderColor(theme.WarningSolid.Alpha(0.35)),
-			).Children(func() {
-				theme.StaticIcon("key-round", 16, theme.WarningSolid)
-				ui.Text(locales.McpAuthPrompt()).Style(s.FontSize(12.5), s.TextColor(s.Palette.Text), s.Grow(1))
-				kit.PrimaryButton(locales.McpAuthorize()).Key("mcp-auth-btn:" + srv.Name).OnClick(func() {
-					startMcpLogin(st, hub, act, srv.Name)
-				})
-			})
 		}
 	})
-
-	if status.Kind == "failed" {
-		errMsg := probe.Error
-		if errMsg == "" {
-			errMsg = locales.McpStatusFailed()
-		}
-		ui.Row().Key("mcp-err-banner:"+srv.Name).Style(
-			s.Width(s.Fill),
-			s.Padding(12, 14),
-			s.Gap(10),
-			s.Align(s.Center),
-			s.Radius(10),
-			s.Background(theme.DangerSubtle),
-			s.BorderWidth(1),
-			s.BorderColor(theme.DangerSolid.Alpha(0.35)),
-		).Children(func() {
-			theme.StaticIcon("circle-alert", 16, theme.DangerSolid)
-			ui.Text(errMsg).Style(s.Font(ts.MonoFont), s.FontSize(12), s.TextColor(theme.DangerSolid), s.Grow(1))
-			kit.SecondaryButton(locales.CommonRetry()).Key("mcp-retry:" + srv.Name).Disabled(mui.Probing.Get).OnClick(func() {
-				probeMcpScope(st, hub, true)
-			})
-		})
-	}
 
 	ui.Row().Style(s.Width(s.Fill), s.BorderWidth(0, 0, 1, 0), s.BorderColor(theme.BorderSubtle)).Children(func() {
 		ui.Tabs(mui.SubTab, locales.McpTabTools(), locales.McpTabConfig()).Key("mcp-subtab:" + srv.Name)
@@ -130,7 +90,7 @@ func viewMcpDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 			viewMcpConfigTab(ts, st, hub, srv, status)
 			return
 		}
-		viewMcpToolsTab(ts, st, hub, srv, probe, status)
+		viewMcpToolsTab(ts, st, hub, act, srv, probe, status)
 	})
 }
 
@@ -210,7 +170,7 @@ func viewMcpLoginPanel(ts *theme.ThemeState, st *State, hub *session.Hub, act Ac
 	})
 }
 
-func viewMcpToolsTab(ts *theme.ThemeState, st *State, hub *session.Hub, srv gateway.McpServerItem, probe gateway.McpProbeItem, status mcpStatusInfo) {
+func viewMcpToolsTab(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, srv gateway.McpServerItem, probe gateway.McpProbeItem, status mcpStatusInfo) {
 	mui := st.UI
 	scope := st.Host.Scope(hub)
 	type expOpt struct {
@@ -316,15 +276,80 @@ func viewMcpToolsTab(ts *theme.ThemeState, st *State, hub *session.Hub, srv gate
 			}()),
 		).Children(func() {
 			if len(probe.Tools) == 0 {
-				ui.Text(func() string {
+				ui.Dynamic(func() {
 					switch {
 					case status.Kind == "needs-auth":
-						return locales.McpToolsNeedAuth()
+						wf := theme.WireframeLocked
+						kit.EmptyState(kit.EmptyStateSpec{
+							Key:         "mcp-auth-empty:" + srv.Name,
+							Size:        kit.EmptyPage,
+							Kind:        kit.EmptyNoAccess,
+							Wireframe:   &wf,
+							CompactPage: true,
+							Title:       locales.EmptyMcpAuthTitle(srv.Name),
+							Description: locales.EmptyMcpAuthDesc(),
+							Primary: &kit.EmptyAction{
+								Label: locales.McpAuthorize(),
+								Key:   "mcp-auth-btn:" + srv.Name,
+								OnClick: func() {
+									startMcpLogin(st, hub, act, srv.Name)
+								},
+							},
+							Secondary: &kit.EmptyAction{
+								Label:   locales.EmptyMcpViewConfig(),
+								Key:     "mcp-auth-config:" + srv.Name,
+								OnClick: func() { mui.SubTab.Set(1) },
+							},
+						})
+					case status.Kind == "failed":
+						kit.EmptyState(kit.EmptyStateSpec{
+							Key:         "mcp-failed-empty:" + srv.Name,
+							Size:        kit.EmptyPage,
+							Kind:        kit.EmptyFailed,
+							Icon:        "circle-alert",
+							CompactPage: true,
+							Title:       locales.EmptyMcpProbeFailed(),
+							Description: kit.FriendlyErrorDesc(probe.Error, locales.McpStatusFailed()),
+							Detail:      probe.Error,
+							DetailLabel: locales.EmptyDetails(),
+							Primary: &kit.EmptyAction{
+								Label: locales.CommonRetry(),
+								Key:   "mcp-retry:" + srv.Name,
+								Retry: true,
+								Busy:  mui.Probing.Get,
+								OnClick: func() {
+									probeMcpScope(st, hub, true)
+								},
+							},
+						})
 					case status.Kind == "not-probed" && mui.Probing.Get():
-						return locales.McpProbing()
+						kit.Skeleton(kit.SkeletonCompactCard)
+					default:
+						title := locales.EmptyMcpToolsNotProbed()
+						btnLabel := locales.EmptyMcpProbeNow()
+						if status.Kind == "connected" {
+							title = locales.EmptyMcpToolsZero()
+							btnLabel = locales.McpReprobe()
+						}
+						ui.Box().Style(s.Width(s.Fill), s.Padding(8)).Children(func() {
+							kit.EmptyState(kit.EmptyStateSpec{
+								Size:  kit.EmptyCard,
+								Kind:  kit.EmptyFirstUse,
+								Icon:  "wrench",
+								Title: title,
+								Primary: &kit.EmptyAction{
+									Label: btnLabel,
+									Key:   "mcp-probe-empty:" + srv.Name,
+									Retry: true,
+									Busy:  mui.Probing.Get,
+									OnClick: func() {
+										probeMcpScope(st, hub, true)
+									},
+								},
+							})
+						})
 					}
-					return locales.McpToolsEmpty()
-				}).Style(s.FontSize(12.5), s.TextColor(s.Palette.TextMuted), s.Padding(16))
+				})
 				return
 			}
 			ui.Dynamic(func() {
@@ -340,7 +365,27 @@ func viewMcpToolsTab(ts *theme.ThemeState, st *State, hub *session.Hub, srv gate
 					}
 				}
 				if len(matched) == 0 {
-					ui.Text(locales.McpNoMatch(strings.TrimSpace(mui.ToolSearch.Get()))).Style(s.FontSize(12.5), s.TextColor(s.Palette.TextMuted), s.Padding(16))
+					rawQ := strings.TrimSpace(mui.ToolSearch.Get())
+					title := locales.EmptyMcpToolsNoOverridden()
+					btnLabel := locales.EmptyViewAll()
+					if rawQ != "" {
+						title = locales.EmptyMcpToolsNoMatch(rawQ)
+						btnLabel = locales.EmptyClearFilters()
+					}
+					kit.EmptyState(kit.EmptyStateSpec{
+						Size:         kit.EmptyRow,
+						Kind:         kit.EmptyNoResults,
+						Title:        title,
+						LiveAnnounce: true,
+						Primary: &kit.EmptyAction{
+							Label: btnLabel,
+							Key:   "mcp-tools-clear:" + srv.Name,
+							OnClick: func() {
+								mui.ToolSearch.Set("")
+								mui.ToolFilter.Set(0)
+							},
+						},
+					})
 					return
 				}
 				selectLabels := []string{

@@ -191,6 +191,21 @@ func viewCustomProviderAdvanced(st *State, d *CustomProviderDraft) {
 		})
 		ui.Dynamic(func() {
 			pui.CustomRev.Get()
+			if len(d.Headers) == 0 {
+				kit.EmptyState(kit.EmptyStateSpec{
+					Size:  kit.EmptyRow,
+					Kind:  kit.EmptyFirstUse,
+					Title: locales.EmptyHeadersNone(),
+					Primary: &kit.EmptyAction{
+						Label: locales.ProviderAddHeader(),
+						OnClick: func() {
+							d.Headers = append(d.Headers, &KVRow{Key: ui.NewSignal(""), Value: ui.NewSignal("")})
+							pui.bumpCustom()
+						},
+					},
+				})
+				return
+			}
 			for i, h := range d.Headers {
 				idx, rowHdr := i, h
 				ui.Row().Key(fmt.Sprintf("cp-hdr:%d", idx)).Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {

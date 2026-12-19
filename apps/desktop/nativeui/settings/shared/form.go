@@ -9,6 +9,16 @@ import (
 )
 
 func Group(title string, trailing func(), rows []func(), empty string) {
+	GroupWithEmpty(title, trailing, rows, func() {
+		kit.EmptyState(kit.EmptyStateSpec{
+			Size:  kit.EmptyRow,
+			Kind:  kit.EmptyFirstUse,
+			Title: empty,
+		})
+	})
+}
+
+func GroupWithEmpty(title string, trailing func(), rows []func(), emptyFn func()) {
 	ui.Column().Style(s.Width(s.Fill), s.Gap(10)).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.MinHeight(26), s.Gap(10), s.Align(s.Center)).Children(func() {
 			ui.Text(title).Style(s.FontSize(13), s.FontWeight(500), s.TextColor(s.Palette.TextMuted))
@@ -26,7 +36,9 @@ func Group(title string, trailing func(), rows []func(), empty string) {
 			s.Overflow(s.Clip),
 		).Children(func() {
 			if len(rows) == 0 {
-				ui.Text(empty).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted), s.Padding(18))
+				if emptyFn != nil {
+					emptyFn()
+				}
 				return
 			}
 			for i, r := range rows {
