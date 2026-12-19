@@ -1,21 +1,4 @@
-function initLangMenu() {
-  const wrap = document.getElementById("langMenuWrap")
-  const toggle = document.getElementById("langToggle")
-  const menu = document.getElementById("langMenu")
-  if (!wrap || !toggle || !menu) return
-  const setOpen = (open: boolean) => {
-    menu.toggleAttribute("hidden", !open)
-    toggle.setAttribute("aria-expanded", open ? "true" : "false")
-  }
-  toggle.addEventListener("click", () => setOpen(!menu.hasAttribute("hidden")))
-  document.addEventListener("click", (event) => {
-    if (!wrap.contains(event.target as Node)) setOpen(false)
-  })
-  document.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape" || menu.hasAttribute("hidden")) return
-    setOpen(false)
-    toggle.focus()
-  })
+function initLangChoice() {
   document.querySelectorAll<HTMLAnchorElement>("[data-lang]").forEach((link) => {
     link.addEventListener("click", () => {
       const lang = link.dataset.lang
@@ -50,7 +33,7 @@ function initNav() {
 }
 
 export function initLanding() {
-  initLangMenu()
+  initLangChoice()
   initNav()
   initReveal()
 }

@@ -10,7 +10,9 @@ interface Props {
 
 const { locale, baseUrl } = Astro.props
 const t = COPY[locale]
-const enHref = `${baseUrl}en/`
+const switchHref = locale === "zh" ? `${baseUrl}en/` : baseUrl
+const switchLang = locale === "zh" ? "en" : "zh-CN"
+const currentName = locale === "zh" ? "简体中文" : "English"
 ---
 
 <div class="nav-shell">
@@ -22,43 +24,18 @@ const enHref = `${baseUrl}en/`
     </a>
 
     <div class="nav-right">
-      <div class="nav-menu-wrap" id="langMenuWrap">
-        <button
-          class="nav-cell nav-icon-cell kubai-trigger"
-          id="langToggle"
-          type="button"
-          aria-expanded="false"
-          aria-controls="langMenu"
-          aria-label={t.langLabel}
-          title={t.langLabel}
-        >
-          <KubaiIcon name="globe" size={16} />
-        </button>
-        <div class="nav-menu" id="langMenu" hidden>
-          <a
-            class="nav-menu-item"
-            href={baseUrl}
-            hreflang="zh-CN"
-            lang="zh-CN"
-            data-lang="zh"
-            aria-current={locale === "zh" ? "true" : undefined}
-          >
-            <span>简体中文</span>
-            {locale === "zh" && <KubaiIcon name="check" size={13} />}
-          </a>
-          <a
-            class="nav-menu-item"
-            href={enHref}
-            hreflang="en"
-            lang="en"
-            data-lang="en"
-            aria-current={locale === "en" ? "true" : undefined}
-          >
-            <span>English</span>
-            {locale === "en" && <KubaiIcon name="check" size={13} />}
-          </a>
-        </div>
-      </div>
+      <a
+        class="nav-cell nav-lang kubai-trigger"
+        href={switchHref}
+        hreflang={switchLang}
+        lang={locale === "zh" ? "zh-CN" : "en"}
+        data-lang={switchLang === "en" ? "en" : "zh"}
+        aria-label={t.langLabel}
+        title={t.langLabel}
+      >
+        <KubaiIcon name="globe" size={16} />
+        <span>{currentName}</span>
+      </a>
       <a class="nav-cell nav-icon-cell kubai-trigger" href={REPO_URL} target="_blank" rel="noreferrer" aria-label="GitHub" title="GitHub">
         <KubaiIcon name="github" size={16} />
       </a>
