@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs"
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
+import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 
@@ -10,12 +10,22 @@ const root = resolve(import.meta.dirname, "..")
 const { version } = JSON.parse(await readFile(join(root, "package.json"), "utf8"))
 const tag = `v${version}`
 const outputDir = join(root, "release")
-const outputs = [
+const requiredOutputs = [
   `piggy-setup-${version}-amd64.exe`,
   `piggy-${version}-windows-amd64.tar.gz`,
   "update-windows-amd64.json",
   "install.ps1",
 ]
+
+async function collectReleaseOutputs() {
+  const entries = new Set(await readdir(outputDir))
+  const deltaSuffix = `-to-${version}-windows-amd64.delta`
+  const deltas = [...entries]
+    .filter((name) => name.startsWith("piggy-") && name.endsWith(deltaSuffix))
+    .sort()
+  const optional = entries.has("SHA256SUMS") ? ["SHA256SUMS"] : []
+  return [...requiredOutputs, ...deltas, ...optional]
+}
 
 function sameTagReleases() {
   const releases = JSON.parse(
@@ -44,7 +54,8 @@ function singleRelease() {
   return release
 }
 
-function uploadAssets(target, notesFile) {
+async function uploadAssets(target, notesFile) {
+  const outputs = await collectReleaseOutputs()
   const files = outputs.map((name) => join(outputDir, name))
 
   for (const file of files) if (!existsSync(file)) throw new Error(`缺少 ${file}`)
@@ -111,7 +122,7 @@ const notesFile = join(dir, "notes.md")
 
 try {
   await writeFile(notesFile, notes)
-  uploadAssets(target, notesFile)
+  await uploadAssets(target, notesFile)
   run(
     "gh",
     [

@@ -134,8 +134,10 @@ try {
       (name) =>
         name.includes("-setup-") ||
         name.endsWith(".tar.gz") ||
+        name.endsWith(".delta") ||
         /^update-.+\.json$/.test(name) ||
-        name === "install.ps1",
+        name === "install.ps1" ||
+        name === "SHA256SUMS",
     )
     if (!artifacts.some((name) => name.includes("-setup-")))
       throw new Error(`mygo 没有产出 Windows 安装包：${platformOut}`)
