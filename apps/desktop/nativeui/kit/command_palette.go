@@ -32,7 +32,6 @@ type PaletteOptions struct {
 	Label       func() string
 	Placeholder func() string
 	Empty       func() string
-	EmptyDesc   func() string
 	TextSize    func() float32
 	OnBack      func()
 }
@@ -156,33 +155,10 @@ func viewPalette(s *PaletteState, opts PaletteOptions, items func() []PaletteIte
 		ui.Box().Style(
 			style.Width(style.Fill),
 			style.Height(paletteRowHeight*paletteRows+8),
+			style.Align(style.Center),
+			style.Justify(style.Center),
 		).Children(func() {
-			ui.Dynamic(func() {
-				q := s.Query.Get()
-				wf := theme.WireframeNoResults
-				desc := ""
-				if opts.EmptyDesc != nil {
-					desc = opts.EmptyDesc()
-				}
-				var clearAct *EmptyAction
-				if q != "" {
-					clearAct = &EmptyAction{
-						Label:   locales.CommonClearSearch(),
-						Key:     "palette-clear-search",
-						OnClick: func() { s.Query.Set("") },
-					}
-				}
-				EmptyState(EmptyStateSpec{
-					Size:         EmptyPage,
-					Kind:         EmptyNoResults,
-					Wireframe:    &wf,
-					Title:        opts.Empty(),
-					Description:  desc,
-					Primary:      clearAct,
-					CompactPage:  true,
-					LiveAnnounce: true,
-				})
-			})
+			ui.Text(opts.Empty).Role(ui.RoleStatus).Style(style.FontSize(opts.TextSize), style.TextColor(style.Palette.TextMuted))
 		})
 	}, func() {
 		list = ui.List(shown, func(it PaletteItem) string { return it.ID }, func(it PaletteItem, row ui.ListRow) {

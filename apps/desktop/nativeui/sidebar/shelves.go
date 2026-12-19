@@ -53,11 +53,7 @@ func viewShelves(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions)
 			ui.Dynamic(func() {
 				settled := st.SettledSig.Get()
 				if len(settled) == 0 {
-					kit.EmptyState(kit.EmptyStateSpec{
-						Size:  kit.EmptyRow,
-						Kind:  kit.EmptyAllDone,
-						Title: locales.SidebarNoSettled(),
-					})
+					ui.Text(locales.SidebarNoSettled()).Style(style.FontSize(11.5), style.TextColor(style.Palette.TextMuted), style.Padding(4, 8))
 					return
 				}
 				limit := min(len(settled), st.ArchivedLimit.Get())

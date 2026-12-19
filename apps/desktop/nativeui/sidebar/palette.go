@@ -45,23 +45,13 @@ func ViewCommandPalette(ts *theme.ThemeState, st *State, hub *session.Hub, act A
 			return locales.SearchPlaceholder()
 		},
 		Empty: func() string {
-			q := strings.TrimSpace(st.Palette.Query.Get())
 			if picking() {
-				if q != "" {
-					return locales.EmptyProjectNoMatchQuery(q)
-				}
-				return locales.ProjectsEmpty()
+				return locales.SidebarNoMatchingProjects()
 			}
-			if q != "" {
+			if q := strings.TrimSpace(st.Palette.Query.Get()); q != "" {
 				return locales.SearchNoMatchQuery(q)
 			}
-			return locales.SidebarEmpty()
-		},
-		EmptyDesc: func() string {
-			if strings.TrimSpace(st.Palette.Query.Get()) != "" {
-				return locales.EmptyPaletteHint()
-			}
-			return ""
+			return locales.SearchNoMatch()
 		},
 		TextSize: textSize,
 		OnBack: func() {
