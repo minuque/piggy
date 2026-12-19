@@ -72,6 +72,8 @@ const platformRoutes = {
 
   "PATCH /api/v1/platform/keybindings": async (ctx) => ctx.deps.keybindings.patch(await ctx.json()),
 
+  "DELETE /api/v1/platform/keybindings": async ({ deps }) => deps.keybindings.reset(),
+
   "GET /api/v1/platform/session-archives": async ({ deps }) => deps.sessionArchives.read(),
 
   "PATCH /api/v1/platform/session-archives": async (ctx) => ({

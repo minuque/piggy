@@ -51,6 +51,25 @@ func (h *Hub) PatchKeybinding(id string, key *string) {
 	}()
 }
 
+func (h *Hub) ResetKeybindings() {
+	if h.Client == nil {
+		return
+	}
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		var resp gateway.KeybindingsView
+		err := h.Client.DoJSON(ctx, http.MethodDelete, keybindingsPath, nil, &resp)
+		h.RunUI(func() {
+			if err != nil {
+				h.Notify("error", locales.ErrSaveKeybinding(err.Error()))
+				return
+			}
+			h.ApplyKeybindings(resp)
+		})
+	}()
+}
+
 func (h *Hub) loadKeybindings(ctx context.Context) (gateway.KeybindingsView, bool) {
 	var v gateway.KeybindingsView
 	return v, h.Client.DoJSON(ctx, http.MethodGet, keybindingsPath, nil, &v) == nil

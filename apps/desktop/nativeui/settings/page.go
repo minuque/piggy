@@ -12,6 +12,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/settings/app"
 	"github.com/minuque/piggy/apps/desktop/nativeui/settings/mcp"
@@ -195,6 +196,24 @@ func openPreferencesFile(hub *session.Hub, open func(string)) {
 }
 
 func viewPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, modules []shared.TabModule) {
+	resetOpen := ui.NewSignal(false)
+	kit.DangerConfirm(
+		resetOpen,
+		func() string {
+			if mod := tabModuleAt(modules, st.Tab.Get()); mod != nil {
+				return locales.SettingsResetPageTitle(mod.Label())
+			}
+			return ""
+		},
+		locales.SettingsResetPageBody(),
+		locales.CommonCancel(), nil,
+		locales.CommonResetDefault(),
+		func() {
+			if mod := tabModuleAt(modules, st.Tab.Peek()); mod != nil && mod.ResetDefaults != nil {
+				mod.ResetDefaults(hub)
+			}
+		},
+	)
 	ui.Box().Style(s.Grow(1), s.Height(s.Fill), s.Padding(8, 8, 8, 0)).Children(func() {
 		ui.Column().Style(
 			s.Width(s.Fill),
@@ -230,14 +249,10 @@ func viewPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, mo
 				ui.Toolbar(func() {
 					ui.Show(func() bool {
 						mod := tabModuleAt(modules, st.Tab.Get())
-						return mod == nil || !mod.HideRefresh
+						return mod != nil && mod.ResetDefaults != nil
 					}, func() {
-						theme.IconButton("rotate-cw", locales.CommonRefresh()).Key("settings-refresh").OnClick(func() {
-							tab := st.Tab.Peek()
-							st.LoadTab(hub, tab)
-							if mod := tabModuleAt(modules, tab); mod != nil && mod.OnRefresh != nil {
-								mod.OnRefresh(hub, act)
-							}
+						theme.IconButton("rotate-ccw", locales.SettingsResetPage()).Key("settings-reset").OnClick(func() {
+							resetOpen.Set(true)
 						})
 					})
 					theme.CloseButton(locales.CommonClose()).Key("settings-close").OnClick(func() {

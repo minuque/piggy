@@ -64,6 +64,9 @@ func GeneralModule(host *shared.Host, st *State) shared.TabModule {
 			st.IconPopOpen.Set(false)
 			st.PiPopOpen.Set(false)
 		},
+		ResetDefaults: func(hub *session.Hub) {
+			resetGeneral(st, hub)
+		},
 		Render: func(ts *theme.ThemeState, hub *session.Hub, act shared.Actions) {
 			viewGeneral(ts, st, hub, act)
 		},
@@ -95,6 +98,9 @@ func AppearanceModule(host *shared.Host, st *State) shared.TabModule {
 		OnReset: func(hub *session.Hub) {
 			st.IconPopOpen.Set(false)
 			st.PiPopOpen.Set(false)
+		},
+		ResetDefaults: func(hub *session.Hub) {
+			resetAppearance(st, hub)
 		},
 		Render: func(ts *theme.ThemeState, hub *session.Hub, act shared.Actions) {
 			viewAppearance(ts, st, hub, act)
@@ -130,6 +136,9 @@ func KeybindingsModule(host *shared.Host, st *State) shared.TabModule {
 		OnReset: func(hub *session.Hub) {
 			st.IconPopOpen.Set(false)
 			st.PiPopOpen.Set(false)
+		},
+		ResetDefaults: func(hub *session.Hub) {
+			hub.ResetKeybindings()
 		},
 		Render: func(ts *theme.ThemeState, hub *session.Hub, act shared.Actions) {
 			viewKeybindings(st, hub, act)
@@ -191,10 +200,8 @@ func CoreModule(host *shared.Host, st *State) shared.TabModule {
 			st.IconPopOpen.Set(false)
 			st.PiPopOpen.Set(false)
 		},
-		OnRefresh: func(hub *session.Hub, act shared.Actions) {
-			if act.PiUpdater != nil {
-				act.PiUpdater.Check()
-			}
+		ResetDefaults: func(hub *session.Hub) {
+			resetCore(st, hub)
 		},
 		Render: func(ts *theme.ThemeState, hub *session.Hub, act shared.Actions) {
 			viewPi(ts, st, hub, act)
@@ -274,6 +281,9 @@ func NotificationsModule(host *shared.Host, st *State) shared.TabModule {
 		OnReset: func(hub *session.Hub) {
 			st.IconPopOpen.Set(false)
 			st.PiPopOpen.Set(false)
+		},
+		ResetDefaults: func(hub *session.Hub) {
+			resetNotifications(st, hub)
 		},
 		Render: func(ts *theme.ThemeState, hub *session.Hub, act shared.Actions) {
 			viewNotifications(st, hub, act)

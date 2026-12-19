@@ -138,6 +138,24 @@ export class KeybindingsStore {
     return run
   }
 
+  reset(): Promise<KeybindingsView> {
+    const run = this.queue.then(async () => {
+      const loaded = await this.load()
+
+      if (loaded.state === "corrupt") throw new KeybindingsError("INVALID_KEYBINDINGS_JSON")
+      const defaults = keybindingDefaults()
+      const raw = Object.fromEntries(
+        Object.entries(loaded.state === "ok" ? loaded.raw : {}).filter(([id]) => !(id in defaults)),
+      )
+
+      await writeJsonAtomic(this.path, raw)
+      return this.commit(projectKeybindings(this.path, raw))
+    })
+
+    this.queue = run.catch(() => undefined)
+    return run
+  }
+
   watch(onChange: (view: KeybindingsView) => void): void {
     this.onChange = onChange
     this.closed = false

@@ -6454,6 +6454,42 @@ func (msgs Messages) SettingsLoading() string {
 	return Catalog.Format(msgs.locale, "settingsLoading", nil)
 }
 
+// SettingsResetPage says "Reset this page to defaults"
+// in the language the app shows.
+func SettingsResetPage() string {
+	return Catalog.Say("settingsResetPage", nil)
+}
+
+// SettingsResetPage says "Reset this page to defaults"
+// in the language of msgs.
+func (msgs Messages) SettingsResetPage() string {
+	return Catalog.Format(msgs.locale, "settingsResetPage", nil)
+}
+
+// SettingsResetPageTitle says "Reset {page} to defaults?"
+// in the language the app shows.
+func SettingsResetPageTitle(page string) string {
+	return Catalog.Say("settingsResetPageTitle", map[string]any{"page": page})
+}
+
+// SettingsResetPageTitle says "Reset {page} to defaults?"
+// in the language of msgs.
+func (msgs Messages) SettingsResetPageTitle(page string) string {
+	return Catalog.Format(msgs.locale, "settingsResetPageTitle", map[string]any{"page": page})
+}
+
+// SettingsResetPageBody says "Every setting on this page goes back to its default value. You cannot undo this."
+// in the language the app shows.
+func SettingsResetPageBody() string {
+	return Catalog.Say("settingsResetPageBody", nil)
+}
+
+// SettingsResetPageBody says "Every setting on this page goes back to its default value. You cannot undo this."
+// in the language of msgs.
+func (msgs Messages) SettingsResetPageBody() string {
+	return Catalog.Format(msgs.locale, "settingsResetPageBody", nil)
+}
+
 // CommonResetDefault says "Reset to default"
 // in the language the app shows.
 func CommonResetDefault() string {

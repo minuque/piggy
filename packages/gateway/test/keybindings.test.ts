@@ -75,6 +75,25 @@ describe("KeybindingsStore", () => {
     expect(JSON.parse(await readFile(file, "utf-8"))["piggy.interrupt"]).toBe("")
   })
 
+  it("重置后所有键回到默认，文件里的其他条目保留", async () => {
+    const { kb, file } = await store()
+
+    await writeFile(
+      file,
+      JSON.stringify({
+        "piggy.unknown": "alt+left",
+        "piggy.search": "ctrl+j",
+        "piggy.interrupt": "",
+      }),
+    )
+
+    const view = await kb.reset()
+
+    expect(keyOf(view, "piggy.search")).toBe(keybindingDefaults()["piggy.search"])
+    expect(keyOf(view, "piggy.interrupt")).toBe(keybindingDefaults()["piggy.interrupt"])
+    expect(JSON.parse(await readFile(file, "utf-8"))).toEqual({ "piggy.unknown": "alt+left" })
+  })
+
   it("忽略旧的多键位数组，回退到默认", async () => {
     const { kb, file } = await store()
 

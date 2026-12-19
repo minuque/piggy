@@ -321,6 +321,9 @@ export interface PlatformHttpRoutes {
     body: KeybindingsPatch
     response: KeybindingsView
   }
+  "DELETE /api/v1/platform/keybindings": {
+    response: KeybindingsView
+  }
   "GET /api/v1/platform/project-instructions": {
     query: { scope: string }
     response: ProjectInstructionsView

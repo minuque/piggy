@@ -769,6 +769,16 @@ func (c *labClient) DoJSON(_ context.Context, method, path string, body any, out
 		c.world.settings[route] = view
 		return roundTrip(view, out)
 	}
+	if route == "/api/v1/platform/keybindings" && method == http.MethodDelete {
+		view, _ := c.world.settings[route].(gateway.KeybindingsView)
+		bindings := slices.Clone(view.Bindings)
+		for i := range bindings {
+			bindings[i].Key = bindings[i].Default
+		}
+		view.Bindings = bindings
+		c.world.settings[route] = view
+		return roundTrip(view, out)
+	}
 	if handled, err := c.providerRoute(method, route, body, out); handled && method != http.MethodGet {
 		return err
 	}
