@@ -1,6 +1,6 @@
 ---
 interface Props {
-  name: "appearance" | "globe" | "download" | "github"
+  name: "check" | "globe" | "download" | "github"
   size?: number
 }
 
@@ -8,12 +8,9 @@ const { name, size = 16 } = Astro.props
 ---
 
 {
-  name === "appearance" && (
-    <svg class="kubai kubai-appearance" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <g class="k-spin">
-        <path d="M2.75 12A9.25 9.25 0 1 1 21.25 12A9.25 9.25 0 1 1 2.75 12Z" />
-        <path d="M12 2.75L12 21.25M3.66 8L12 8M2.75 12L12 12M3.66 16L12 16" />
-      </g>
+  name === "check" && (
+    <svg class="kubai kubai-check" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M5.5 12.5L9.75 16.75L18.5 7.5" />
     </svg>
   )
 }

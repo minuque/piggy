@@ -1,20 +1,29 @@
-type Theme = "light" | "dark"
-
-function applyTheme(theme: Theme) {
-  document.documentElement.setAttribute("data-theme", theme)
-  try {
-    localStorage.setItem("piggy-theme", theme)
-  } catch {}
-}
-
-function initTheme() {
-  const toggle = document.getElementById("themeToggle")
-  toggle?.addEventListener("click", () => {
-    const current = document.documentElement.getAttribute("data-theme")
-    applyTheme(current === "dark" ? "light" : "dark")
-    toggle.classList.remove("kubai-kick")
-    void toggle.offsetWidth
-    toggle.classList.add("kubai-kick")
+function initLangMenu() {
+  const wrap = document.getElementById("langMenuWrap")
+  const toggle = document.getElementById("langToggle")
+  const menu = document.getElementById("langMenu")
+  if (!wrap || !toggle || !menu) return
+  const setOpen = (open: boolean) => {
+    menu.toggleAttribute("hidden", !open)
+    toggle.setAttribute("aria-expanded", open ? "true" : "false")
+  }
+  toggle.addEventListener("click", () => setOpen(!menu.hasAttribute("hidden")))
+  document.addEventListener("click", (event) => {
+    if (!wrap.contains(event.target as Node)) setOpen(false)
+  })
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || menu.hasAttribute("hidden")) return
+    setOpen(false)
+    toggle.focus()
+  })
+  document.querySelectorAll<HTMLAnchorElement>("[data-lang]").forEach((link) => {
+    link.addEventListener("click", () => {
+      const lang = link.dataset.lang
+      if (lang !== "zh" && lang !== "en") return
+      try {
+        localStorage.setItem("piggy-lang", lang)
+      } catch {}
+    })
   })
 }
 
@@ -41,7 +50,7 @@ function initNav() {
 }
 
 export function initLanding() {
-  initTheme()
+  initLangMenu()
   initNav()
   initReveal()
 }
