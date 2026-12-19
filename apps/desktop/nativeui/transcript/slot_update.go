@@ -23,6 +23,11 @@ func (sl *RowSlot) update(r session.TimelineRow) {
 		if !session.SameQueuedRow(sl.Row.Peek(), r) {
 			sl.Row.Set(r)
 		}
+	case "queued-toggle":
+		cur := sl.Row.Peek()
+		if cur.Role != r.Role || cur.QueueCount != r.QueueCount || cur.QueueOpen != r.QueueOpen {
+			sl.Row.Set(r)
+		}
 	case "user":
 		cur := sl.Row.Peek()
 		if cur.Text != r.Text || len(cur.Images) != len(r.Images) || cur.Timestamp != r.Timestamp {

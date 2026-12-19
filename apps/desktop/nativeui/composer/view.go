@@ -74,7 +74,7 @@ func viewSingleLinePill(ts *theme.ThemeState, st *State, hub *session.Hub, act A
 
 	viewPopup(ts, st, hub, card)
 	card.Children(func() {
-		viewAttachButton(st, act)
+		viewAttachButton(ts, st, act)
 		area := buildComposerInput(ts, st, hub, false)
 		areaSize := area.Size()
 		ui.Effect(func() {
@@ -161,7 +161,7 @@ func viewMultilineCard(ts *theme.ThemeState, st *State, hub *session.Hub, act Ac
 		})
 
 		ui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Align(s.Center)).Children(func() {
-			viewAttachButton(st, act)
+			viewAttachButton(ts, st, act)
 			ui.Spacer()
 			if act.RenderContextRing != nil {
 				act.RenderContextRing()
@@ -408,7 +408,7 @@ func buildComposerInput(ts *theme.ThemeState, st *State, hub *session.Hub, multi
 	return host
 }
 
-func viewAttachButton(st *State, act Actions) {
+func viewAttachButton(ts *theme.ThemeState, st *State, act Actions) {
 	if !act.HasPickFiles || act.PickFiles == nil {
 		return
 	}
@@ -416,7 +416,7 @@ func viewAttachButton(st *State, act Actions) {
 		a := st.AnswerSig.Get()
 		return !st.DisabledSig.Get() && (a.Key == "" || a.AllowAttachments)
 	}, func() {
-		btn := ui.ButtonBase().Key("add-attachment").Label(locales.ComposerAddAttachment()).Tooltip(locales.ComposerAddAttachment()).
+		btn := ui.ButtonBase().Key("add-attachment").Label(locales.ComposerAddAttachment()).
 			Style(
 				s.Width(34),
 				s.Height(34),
@@ -429,6 +429,7 @@ func viewAttachButton(st *State, act Actions) {
 		btn.Children(func() {
 			theme.MutedGlyphFor(btn, "plus", 18)
 		})
+		theme.ShortcutTooltip(ts, btn, locales.ComposerAddAttachment, func() string { return "" })
 		btn.OnClick(func() {
 			act.PickFiles()
 		})
@@ -460,7 +461,10 @@ func viewDraftActions(ts *theme.ThemeState, st *State, hub *session.Hub, hasPayl
 					s.Align(s.Center),
 					s.NoShrink(true),
 				).Disabled(st.DisabledSig)
-			theme.ShortcutTooltip(ts, queue, locales.ComposerQueue, kit.FixedKeyHint("enter"))
+			theme.ShortcutTooltipEntries(ts, queue,
+				theme.ShortcutEntry{Label: locales.ComposerQueue, Keys: kit.FixedKeyHint("enter")},
+				theme.ShortcutEntry{Label: locales.ComposerSteer, Keys: kit.FixedKeyHint("ctrl+enter")},
+			)
 			queue.Children(func() { theme.GlyphFor(queue, "list-plus", 16, s.Palette.AccentText) })
 			queue.OnClick(func() {
 				hub.SubmitTextWithMode(st.Draft(), false)

@@ -1,6 +1,8 @@
 package transcript
 
 import (
+	"time"
+
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
@@ -10,7 +12,12 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
-const queuedTextMaxLines = 8
+const (
+	queuedTextMaxLines = 8
+	queueVisibleRows   = 3
+)
+
+var queueActionsFade = &ui.Transition{Animation: ui.Animation{Duration: 180 * time.Millisecond, Ease: ui.EaseOut}, Opacity: true}
 
 type queueDrag struct {
 	id    string
@@ -54,7 +61,7 @@ func viewQueuedRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowS
 		id := q.ID
 		sortable := !steer && row.QueueCount > 1
 
-		ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center)).Children(func() {
+		ui.Row().Group().Style(style.Width(style.Fill), style.Justify(style.Center)).Children(func() {
 			col := ui.Column().Style(
 				style.MaxWidth(ts.ChatWidthLength),
 				style.Width(style.Fill),
@@ -144,20 +151,18 @@ func viewQueuedRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowS
 							hub.MoveQueued(id, row.QueueIndex-2)
 						})
 						theme.SmallIconButton("arrow-down", locales.QueueMoveDown()).Key("qdown:" + id).Disabled(row.QueueIndex >= row.QueueCount).OnClick(func() {
+							expand := row.QueueCount > queueVisibleRows && row.QueueIndex == queueVisibleRows-1 && !st.queueShowAll
+							if expand {
+								st.queueShowAll = true
+							}
 							hub.MoveQueued(id, row.QueueIndex)
+							if expand {
+								st.SyncRows(hub)
+							}
 						})
 					}
 					if !steer && q.Text != "" {
-						first := hub.FirstSteerableQueued() == id
-						steerBtn := theme.SmallIconButton("arrow-up-to-line", locales.ComposerSteer()).Key("qsteer:" + id).OnClick(func() {
-							hub.SteerQueued(id)
-						})
-						theme.ShortcutTooltip(ts, steerBtn, locales.ComposerSteer, func() string {
-							if !first {
-								return ""
-							}
-							return kit.KeybindingText("ctrl+enter")
-						})
+						viewQueuedSendNow(ts, hub, id, hub.FirstSteerableQueued() == id)
 					}
 					theme.SmallIconButton("square-pen", locales.QueuePullBack()).Key("qpull:" + id).OnClick(func() {
 						hub.PullQueued(id)
@@ -165,7 +170,107 @@ func viewQueuedRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowS
 					theme.SmallCloseButton(locales.CommonRemove()).Key("qdel:" + id).OnClick(func() {
 						hub.RemoveQueued(id)
 					})
-				}).Label(locales.ComposerQueueActions()).Style(style.Padding(0), style.Gap(2))
+				}).Label(locales.ComposerQueueActions()).Style(
+					style.Padding(0),
+					style.Gap(2),
+					style.Opacity(0),
+					style.GroupHover(style.Opacity(1)),
+					style.GroupFocusWithin(style.Opacity(1)),
+					ui.Animate(queueActionsFade),
+				)
+			})
+		})
+	})
+}
+
+func (s *State) queueRows(queue []gateway.QueuedMessage) []session.TimelineRow {
+	rows := session.QueueTimelineRows(queue)
+	followUps := 0
+	for _, row := range rows {
+		if row.Queued != nil && row.Queued.Kind == "follow_up" {
+			followUps++
+		}
+	}
+	if followUps <= queueVisibleRows {
+		s.queueShowAll = false
+		return rows
+	}
+	visible := make([]session.TimelineRow, 0, len(rows)+1)
+	for _, row := range rows {
+		if row.Queued == nil || row.Queued.Kind == "steer" || s.queueShowAll || row.QueueIndex <= queueVisibleRows-1 {
+			visible = append(visible, row)
+		}
+	}
+	return append(visible, session.TimelineRow{
+		ID:         "queued-toggle",
+		Role:       "queued-toggle",
+		QueueCount: followUps,
+		QueueOpen:  s.queueShowAll,
+	})
+}
+
+func viewQueuedSendNow(ts *theme.ThemeState, hub *session.Hub, id string, first bool) {
+	btn := ui.ButtonBase().Key("qsteer:"+id).Label(locales.QueueSendNow()).
+		Style(
+			style.Padding(2, 6),
+			style.Gap(4),
+			style.Radius(6),
+			style.Cursor(style.CursorPointer),
+			style.TextColor(style.Palette.TextMuted),
+			style.Hover(style.Background(theme.HoverBg), style.TextColor(style.Palette.Text)),
+		).OnClick(func() {
+		hub.SteerQueued(id)
+	})
+	btn.Children(func() {
+		theme.MutedGlyphFor(btn, "arrow-up", 12)
+		ui.Text(locales.QueueSendNow()).Style(style.FontSize(11.5), style.FontWeight(500))
+		if first {
+			ui.Text(kit.KeybindingText("ctrl+enter")).Style(style.FontSize(11), style.TextColor(style.Palette.TextMuted))
+		}
+	})
+	theme.ShortcutTooltip(ts, btn, locales.QueueSendNowTooltip, func() string {
+		if !first {
+			return ""
+		}
+		return kit.KeybindingText("ctrl+enter")
+	})
+}
+
+func viewQueuedToggle(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlot) {
+	ui.Dynamic(func() {
+		row := slot.Row.Get()
+		if row.Role != "queued-toggle" {
+			return
+		}
+		label := func() string {
+			if row.QueueOpen {
+				return locales.QueueShowLess()
+			}
+			return locales.QueueShowAll(row.QueueCount)
+		}
+		ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center)).Children(func() {
+			ui.Row().Style(style.MaxWidth(ts.ChatWidthLength), style.Width(style.Fill), style.Justify(style.End)).Children(func() {
+				btn := ui.ButtonBase().Key("queued-toggle-btn").Label(label).
+					Style(
+						style.Padding(2, 6),
+						style.Gap(4),
+						style.Radius(6),
+						style.Cursor(style.CursorPointer),
+						style.TextColor(style.Palette.TextMuted),
+						style.Hover(style.Background(theme.HoverBg), style.TextColor(style.Palette.Text)),
+					).OnClick(func() {
+					st.queueShowAll = !st.queueShowAll
+					st.SyncRows(hub)
+				})
+				btn.Children(func() {
+					ui.Text(label()).Style(style.FontSize(12), style.FontWeight(500))
+					theme.StaticIcon("chevron-down", 14, style.Palette.TextMuted).Style(style.Dynamic(func() style.Attr {
+						if row.QueueOpen {
+							return style.Rotate(180)
+						}
+						return style.Rotate(0)
+					}))
+				})
 			})
 		})
 	})

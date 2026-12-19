@@ -187,6 +187,7 @@ export async function runConversationScenario(binPath) {
         await app.key("Enter")
         await app.waitForText("待发 · 第 1 条")
         await app.waitForText("流式期间的排队任务")
+        await app.waitForText("立即发送")
 
         await app.pressText(/^取回编辑$/)
         await app.waitForNoText("待发 · 第 1 条")
