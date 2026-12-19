@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.5.0
+
+### Added
+
+- Queued messages support in-place editing, drag reordering, and move up/down; long queues collapse, and row actions appear on hover. Drafts persist with prompt stashing, historical sessions can drop drafts, and the sidebar shows draft state
+- Typing or pasting outside a text field in the transcript forwards into the composer; requests arriving mid-composition wait before taking over the input card
+- Sent images display immediately and can be previewed; failed attachments stay in the composer for retry
+- Tool cards merge input and output into one card colored by content type, the copy button appears only on hover of its block, and the jump-to-bottom button shows run duration
+- The ask tool becomes a blocking call whose answer returns to the model as a tool result; ask calls still render as tool rows
+- Geist and Geist Mono are bundled and set as defaults; Markdown body defaults to Geist Mono with 1.6 line height
+- Empty states are unified app-wide with Kubai two-tone icons, skeletons, and error mapping
+- Workspace Git diffs can ignore whitespace changes; the file preview editor gains a code minimap, and clicking a file in the Git tree scrolls the diff list to it
+- The terminal context menu adds "Cite to chat"
+- The settings header refresh button now restores page defaults after confirmation; About merges into general settings and the conversation group moves to appearance
+- Auto-update supports dl.pipiggy.com dual-source fallback and incremental updates
+- The landing page is rebuilt: the title becomes "A native desktop app for Pi / Pi 的原生桌面端" with scroll-synced narrative, a single product image, and an FAQ; it uses fixed dark appearance and picks language from the browser
+
+### Improved
+
+- The notice close button moves to the card's top-right corner and action buttons use solid accent styling
+- Code blocks and the editor share a 1.6 line height; tool summaries and invocation rows use body typography
+- Sidebar hover buttons and status icons are unified and enlarged one step; the compact-now button uses the accent color
+- Large-change notices in the workspace show once per comparison scope
+
 ## 0.4.5
 
 ### Added
