@@ -201,6 +201,9 @@ func (h *Hub) RemoveAttachments(keys ...string) {
 		if !slices.Contains(keys, a.Key) {
 			return false
 		}
+		if a.Queued {
+			return true
+		}
 		h.dropAttachment(a, &ids)
 		return true
 	})
@@ -219,7 +222,9 @@ func (h *Hub) ClearAttachments(discard bool) {
 	batch := h.AttachmentBatch
 	if discard {
 		for _, a := range h.Attachments {
-			h.dropAttachment(a, nil)
+			if !a.Queued {
+				h.dropAttachment(a, nil)
+			}
 		}
 	}
 	h.AttachmentBatch = ""

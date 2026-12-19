@@ -97,6 +97,19 @@ func (c *WSGatewayClient) MoveQueued(ctx context.Context, sessionID, queueID str
 	})
 }
 
+func (c *WSGatewayClient) EditQueued(ctx context.Context, sessionID, queueID, message string, keepAttachmentIDs []string, attachmentBatch string) (*SessionSnapshot, error) {
+	if keepAttachmentIDs == nil {
+		keepAttachmentIDs = []string{}
+	}
+	return c.sessionCommand(ctx, withBatch(map[string]any{
+		"command":           "edit_queued",
+		"sessionId":         sessionID,
+		"queueId":           queueID,
+		"message":           message,
+		"keepAttachmentIds": keepAttachmentIDs,
+	}, attachmentBatch))
+}
+
 func (c *WSGatewayClient) RemoveQueued(ctx context.Context, sessionID, queueID string) (*SessionSnapshot, error) {
 	return c.sessionCommand(ctx, map[string]any{
 		"command":   "remove_queued",
@@ -111,14 +124,6 @@ func (c *WSGatewayClient) SteerQueued(ctx context.Context, sessionID, queueID st
 		"sessionId": sessionID,
 		"queueId":   queueID,
 	})
-}
-
-func (c *WSGatewayClient) PullQueued(ctx context.Context, sessionID, queueID, attachmentBatch string) (*SessionSnapshot, *RestoredDraft, error) {
-	return c.restoringCommand(ctx, withBatch(map[string]any{
-		"command":   "pull_queued",
-		"sessionId": sessionID,
-		"queueId":   queueID,
-	}, attachmentBatch))
 }
 
 func (c *WSGatewayClient) Abort(ctx context.Context, sessionID, attachmentBatch string) (*SessionSnapshot, *RestoredDraft, error) {

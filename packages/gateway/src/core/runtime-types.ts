@@ -64,6 +64,12 @@ export interface SessionRuntime {
   followUp(input: PromptInput): Promise<void>
   takeover(): void
   moveQueued(queueId: string, index: number): Promise<void>
+  editQueued(
+    queueId: string,
+    text: string,
+    keepAttachmentIds: readonly string[],
+    attachmentBatch?: string,
+  ): Promise<void>
   removeQueued(queueId: string): Promise<void>
   steerQueued(queueId: string): Promise<void>
   pullQueued(queueId: string, attachmentBatch?: string): Promise<RestoredDraft>

@@ -42,6 +42,7 @@ type RunCommand =
   | "steer"
   | "follow_up"
   | "move_queued"
+  | "edit_queued"
   | "remove_queued"
   | "steer_queued"
   | "pull_queued"
@@ -135,6 +136,15 @@ export class LiveSessions {
       case "move_queued":
         return this.run(connection, command, (runtime) =>
           runtime.moveQueued(command.queueId, command.index),
+        )
+      case "edit_queued":
+        return this.run(connection, command, (runtime) =>
+          runtime.editQueued(
+            command.queueId,
+            command.message,
+            command.keepAttachmentIds,
+            command.attachmentBatch,
+          ),
         )
       case "remove_queued":
         return this.run(connection, command, (runtime) => runtime.removeQueued(command.queueId))

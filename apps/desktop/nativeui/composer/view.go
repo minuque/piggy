@@ -318,14 +318,14 @@ func composerKey(ts *theme.ThemeState, st *State, hub *session.Hub, key ui.Key, 
 		}
 		return true
 	case key == ui.KeyUp && mods == ui.Alt && plain == "" && st.Trigger.Peek() == nil:
-		return hub.PullLastQueued()
-	case key == ui.KeyUp && mods == 0 && st.Trigger.Peek() == nil && !strings.Contains(plain, "\n"):
+		return hub.EditLastQueued()
+	case key == ui.KeyUp && mods == 0 && st.Trigger.Peek() == nil && !hub.EditingQueue() && !strings.Contains(plain, "\n"):
 		if next, ok := hub.NavigatePromptHistory(-1); ok {
 			setDraft(ts, st, hub, next)
 			hub.SaveActiveToBucket()
 			return true
 		}
-	case key == ui.KeyDown && mods == 0 && st.Trigger.Peek() == nil && !strings.Contains(plain, "\n"):
+	case key == ui.KeyDown && mods == 0 && st.Trigger.Peek() == nil && !hub.EditingQueue() && !strings.Contains(plain, "\n"):
 		if next, ok := hub.NavigatePromptHistory(1); ok {
 			setDraft(ts, st, hub, next)
 			hub.SaveActiveToBucket()
@@ -334,6 +334,9 @@ func composerKey(ts *theme.ThemeState, st *State, hub *session.Hub, key ui.Key, 
 	case key == ui.KeyEscape && mods == 0:
 		if st.Trigger.Peek() != nil {
 			st.CloseMenu()
+			return true
+		}
+		if hub.CancelQueueEdit() {
 			return true
 		}
 	}
@@ -449,15 +452,32 @@ func viewActionButtons(ts *theme.ThemeState, st *State, hub *session.Hub) {
 	}
 
 	ui.Show(func() bool { return st.AnswerSig.Get().Key != "" }, func() {
-		viewSendButton(ts, "submit-answer", st.Answers.SubmitLabel, st.Answers.CanSubmit, st.Answers.Submit)
+		viewSendButton(ts, "submit-answer", "send", st.Answers.SubmitLabel, st.Answers.CanSubmit, st.Answers.Submit)
 	}, func() {
 		viewDraftActions(ts, st, hub, hasPayload)
 	})
 }
 
+func viewQueueEditSave(ts *theme.ThemeState, st *State, hub *session.Hub, hasPayload func() bool) {
+	label := func() string {
+		if st.QueueSavingSig.Get() {
+			return locales.QueueEditSaving()
+		}
+		return locales.QueueEditSave()
+	}
+	canSave := func() bool {
+		return !st.DisabledSig.Get() && !st.QueueSavingSig.Get() && hasPayload() && !hub.HasFailedAttachments()
+	}
+	viewSendButton(ts, "send-btn", "check", label, canSave, func() {
+		hub.SubmitTextWithMode(st.Draft(), false)
+		st.GuardSend()
+	})
+}
+
 func viewDraftActions(ts *theme.ThemeState, st *State, hub *session.Hub, hasPayload func() bool) {
+	editSave := func() { viewQueueEditSave(ts, st, hub, hasPayload) }
 	ui.Show(st.StreamingSig, func() {
-		ui.Show(hasPayload, func() {
+		ui.Show(func() bool { return !st.EditingQueueSig.Get() && hasPayload() }, func() {
 			queue := ui.ButtonBase().Key("send-btn").Label(locales.ComposerQueue()).
 				Style(
 					s.Width(34),
@@ -478,6 +498,7 @@ func viewDraftActions(ts *theme.ThemeState, st *State, hub *session.Hub, hasPayl
 				st.GuardSend()
 			})
 		})
+		ui.Show(st.EditingQueueSig.Get, editSave)
 		stop := ui.ButtonBase().Key("stop-turn").Label(locales.ComposerStop()).
 			Style(
 				s.Width(34),
@@ -494,14 +515,16 @@ func viewDraftActions(ts *theme.ThemeState, st *State, hub *session.Hub, hasPayl
 			hub.AbortTurn()
 		})
 	}, func() {
-		viewSendButton(ts, "send-btn", locales.ComposerSend, func() bool { return !st.DisabledSig.Get() && hasPayload() && !hub.HasFailedAttachments() }, func() {
-			hub.SubmitTextWithMode(st.Draft(), false)
-			st.GuardSend()
+		ui.Show(st.EditingQueueSig.Get, editSave, func() {
+			viewSendButton(ts, "send-btn", "send", locales.ComposerSend, func() bool { return !st.DisabledSig.Get() && hasPayload() && !hub.HasFailedAttachments() }, func() {
+				hub.SubmitTextWithMode(st.Draft(), false)
+				st.GuardSend()
+			})
 		})
 	})
 }
 
-func viewSendButton(ts *theme.ThemeState, key string, label func() string, canSend func() bool, onSend func()) {
+func viewSendButton(ts *theme.ThemeState, key, icon string, label func() string, canSend func() bool, onSend func()) {
 	send := ui.ButtonBase().Key(key).Label(label).
 		Style(
 			s.Width(34),
@@ -518,7 +541,7 @@ func viewSendButton(ts *theme.ThemeState, key string, label func() string, canSe
 			}),
 		).Disabled(func() bool { return !canSend() })
 	send.Children(func() {
-		theme.GlyphForFunc(send, func() string { return "send" }, 18, func() s.Color {
+		theme.GlyphForFunc(send, func() string { return icon }, 18, func() s.Color {
 			if canSend() {
 				return s.Palette.AccentText
 			}

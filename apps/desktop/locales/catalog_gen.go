@@ -778,16 +778,88 @@ func (msgs Messages) QueueShowLess() string {
 	return Catalog.Format(msgs.locale, "queueShowLess", nil)
 }
 
-// QueuePullBack says "Edit in composer"
+// QueueEdit says "Edit"
 // in the language the app shows.
-func QueuePullBack() string {
-	return Catalog.Say("queuePullBack", nil)
+func QueueEdit() string {
+	return Catalog.Say("queueEdit", nil)
 }
 
-// QueuePullBack says "Edit in composer"
+// QueueEdit says "Edit"
 // in the language of msgs.
-func (msgs Messages) QueuePullBack() string {
-	return Catalog.Format(msgs.locale, "queuePullBack", nil)
+func (msgs Messages) QueueEdit() string {
+	return Catalog.Format(msgs.locale, "queueEdit", nil)
+}
+
+// QueueEditing says "Editing in the composer"
+// in the language the app shows.
+func QueueEditing() string {
+	return Catalog.Say("queueEditing", nil)
+}
+
+// QueueEditing says "Editing in the composer"
+// in the language of msgs.
+func (msgs Messages) QueueEditing() string {
+	return Catalog.Format(msgs.locale, "queueEditing", nil)
+}
+
+// QueueEditSave says "Update queued message"
+// in the language the app shows.
+func QueueEditSave() string {
+	return Catalog.Say("queueEditSave", nil)
+}
+
+// QueueEditSave says "Update queued message"
+// in the language of msgs.
+func (msgs Messages) QueueEditSave() string {
+	return Catalog.Format(msgs.locale, "queueEditSave", nil)
+}
+
+// QueueEditSaving says "Updating queued message"
+// in the language the app shows.
+func QueueEditSaving() string {
+	return Catalog.Say("queueEditSaving", nil)
+}
+
+// QueueEditSaving says "Updating queued message"
+// in the language of msgs.
+func (msgs Messages) QueueEditSaving() string {
+	return Catalog.Format(msgs.locale, "queueEditSaving", nil)
+}
+
+// QueueEditBlocked says "Answer the question to edit queued messages"
+// in the language the app shows.
+func QueueEditBlocked() string {
+	return Catalog.Say("queueEditBlocked", nil)
+}
+
+// QueueEditBlocked says "Answer the question to edit queued messages"
+// in the language of msgs.
+func (msgs Messages) QueueEditBlocked() string {
+	return Catalog.Format(msgs.locale, "queueEditBlocked", nil)
+}
+
+// QueueEditKept says "The queued message is no longer queued. Your unsaved edit was kept in the composer."
+// in the language the app shows.
+func QueueEditKept() string {
+	return Catalog.Say("queueEditKept", nil)
+}
+
+// QueueEditKept says "The queued message is no longer queued. Your unsaved edit was kept in the composer."
+// in the language of msgs.
+func (msgs Messages) QueueEditKept() string {
+	return Catalog.Format(msgs.locale, "queueEditKept", nil)
+}
+
+// QueueEditDiscarded says "The queued message is no longer queued. Your unsaved edit was discarded."
+// in the language the app shows.
+func QueueEditDiscarded() string {
+	return Catalog.Say("queueEditDiscarded", nil)
+}
+
+// QueueEditDiscarded says "The queued message is no longer queued. Your unsaved edit was discarded."
+// in the language of msgs.
+func (msgs Messages) QueueEditDiscarded() string {
+	return Catalog.Format(msgs.locale, "queueEditDiscarded", nil)
 }
 
 // CommonEdit says "Edit"

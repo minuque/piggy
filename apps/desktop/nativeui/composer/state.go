@@ -77,6 +77,8 @@ type State struct {
 	PastedSig          *ui.Signal[[]string]
 	StashEntriesSig    *ui.Signal[[]session.StashEntry]
 	StashOpen          *ui.Signal[bool]
+	EditingQueueSig    *ui.Signal[bool]
+	QueueSavingSig     *ui.Signal[bool]
 	StashPulseSig      *ui.Signal[uint64]
 	HasModelPicker     *ui.Signal[bool]
 	CurrentModelSig    *ui.Signal[gateway.ModelRef]
@@ -113,6 +115,8 @@ func NewState() *State {
 		PastedSig:          ui.NewSignalFunc([]string(nil), slices.Equal),
 		StashEntriesSig:    ui.NewSignalFunc([]session.StashEntry(nil), slices.Equal),
 		StashOpen:          ui.NewSignal(false),
+		EditingQueueSig:    ui.NewSignal(false),
+		QueueSavingSig:     ui.NewSignal(false),
 		StashPulseSig:      ui.NewSignal(uint64(0)),
 		HasModelPicker:     ui.NewSignal(false),
 		CurrentModelSig:    ui.NewSignal(gateway.ModelRef{}),
@@ -332,6 +336,8 @@ func (s *State) SyncHub(ts *theme.ThemeState, hub *session.Hub) {
 	s.PastedSig.Set(slices.Clone(hub.Pasted))
 	s.StashEntriesSig.Set(hub.StashEntries())
 	s.StashPulseSig.Set(hub.StashPulse)
+	s.EditingQueueSig.Set(hub.EditingQueue())
+	s.QueueSavingSig.Set(hub.QueueEditSaving())
 
 	model, curLevel, hasModel := hub.ActiveModel()
 	s.HasModelPicker.Set(hub.ActiveSessionID != "")

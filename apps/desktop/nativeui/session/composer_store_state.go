@@ -92,6 +92,11 @@ func (h *Hub) composerSnapshot() *persistedComposer {
 			pasted = h.Pasted
 			attachments = h.Attachments
 		}
+		if bucket.QueueEdit != nil {
+			draft = bucket.QueueEdit.parked.Draft
+			pasted = bucket.QueueEdit.parked.Pasted
+			attachments = bucket.QueueEdit.parked.Attachments
+		}
 		savedAtts := h.persistAttachments(attachments, bucket.restoredRefs)
 		if !hasDraftContent(draft, pasted, len(savedAtts)) {
 			continue
@@ -325,6 +330,9 @@ func (h *Hub) StashEntries() []StashEntry {
 }
 
 func (h *Hub) StashActiveDraft() bool {
+	if h.EditingQueue() {
+		return false
+	}
 	draft, pasted, attachments := h.activeDraftContent()
 	if !hasDraftContent(draft, pasted, len(attachments)) {
 		return false
@@ -373,6 +381,9 @@ func (h *Hub) DeleteStashEntry(id string) {
 }
 
 func (h *Hub) RestoreStashEntry(id string) bool {
+	if h.EditingQueue() {
+		return false
+	}
 	idx := slices.IndexFunc(h.stash, func(entry stashRecord) bool { return entry.ID == id })
 	if idx < 0 {
 		return false

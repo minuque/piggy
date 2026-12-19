@@ -305,6 +305,10 @@ type ProtocolError struct {
 	Message string `json:"message"`
 }
 
+func (e *ProtocolError) Error() string {
+	return e.Code + ": " + e.Message
+}
+
 type TurnTiming struct {
 	UserID    string `json:"userId"`
 	StartedAt int64  `json:"startedAt"`

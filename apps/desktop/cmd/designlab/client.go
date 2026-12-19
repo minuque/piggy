@@ -560,6 +560,19 @@ func (c *labClient) MoveQueued(_ context.Context, sessionID, queueID string, ind
 	})
 }
 
+func (c *labClient) EditQueued(_ context.Context, sessionID, queueID, message string, keep []string, batch string) (*gateway.SessionSnapshot, error) {
+	return c.editQueue(sessionID, queueID, func(s *labSession, i int) {
+		kept := slices.DeleteFunc(slices.Clone(s.queue[i].Attachments), func(a gateway.QueuedAttachment) bool {
+			return !slices.Contains(keep, a.ID)
+		})
+		if batch != "" {
+			kept = append(kept, c.takeStagedLocked(batch)...)
+		}
+		s.queue[i].Text = message
+		s.queue[i].Attachments = kept
+	})
+}
+
 func (c *labClient) RemoveQueued(_ context.Context, sessionID, queueID string) (*gateway.SessionSnapshot, error) {
 	return c.editQueue(sessionID, queueID, func(s *labSession, i int) {
 		s.queue = slices.Delete(s.queue, i, i+1)
@@ -570,15 +583,6 @@ func (c *labClient) SteerQueued(_ context.Context, sessionID, queueID string) (*
 	return c.editQueue(sessionID, queueID, func(s *labSession, i int) {
 		s.queue[i].Kind = "steer"
 	})
-}
-
-func (c *labClient) PullQueued(_ context.Context, sessionID, queueID, _ string) (*gateway.SessionSnapshot, *gateway.RestoredDraft, error) {
-	var restored *gateway.RestoredDraft
-	snap, err := c.editQueue(sessionID, queueID, func(s *labSession, i int) {
-		restored = &gateway.RestoredDraft{Text: s.queue[i].Text}
-		s.queue = slices.Delete(s.queue, i, i+1)
-	})
-	return snap, restored, err
 }
 
 func (c *labClient) Abort(_ context.Context, sessionID, _ string) (*gateway.SessionSnapshot, *gateway.RestoredDraft, error) {

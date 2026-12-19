@@ -134,6 +134,14 @@ export type Command =
       queueId: string
       index: number
     }
+  | {
+      command: "edit_queued"
+      sessionId: string
+      queueId: string
+      message: string
+      keepAttachmentIds: string[]
+      attachmentBatch?: string
+    }
   | { command: "remove_queued"; sessionId: string; queueId: string }
   | { command: "steer_queued"; sessionId: string; queueId: string }
   | {

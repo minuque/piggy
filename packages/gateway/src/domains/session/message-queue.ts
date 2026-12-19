@@ -123,6 +123,44 @@ export class MessageQueue {
     })
   }
 
+  replace(id: string, text: string, keep: readonly string[], batch?: string): Promise<void> {
+    return this.run(async () => {
+      const entry = this.take(id)
+      const added = (batch ? this.attachments?.take(batch) : []) ?? []
+
+      if (batch && !added.length)
+        throw new GatewayError(
+          "invalid_request",
+          `Attachment batch ${batch} is not staged or has expired`,
+        )
+      const staged = [...entry.staged.filter((item) => keep.includes(item.id)), ...added]
+
+      if (!text.trim() && !staged.length) {
+        if (batch) this.attachments?.restore(batch, added)
+        throw new GatewayError("invalid_request", "Queued message cannot be empty")
+      }
+      const previous = { ...entry }
+      const composed = composePrompt(text, staged)
+
+      Object.assign(entry, {
+        text,
+        staged,
+        outgoing: composed.text,
+        images: composed.images,
+        piText: undefined,
+      })
+      this.blocked = false
+
+      try {
+        await this.pump()
+      } catch (error) {
+        Object.assign(entry, previous, { piText: undefined })
+        if (batch) this.attachments?.restore(batch, added)
+        throw error
+      }
+    })
+  }
+
   remove(id: string): Promise<void> {
     return this.edit(id, (entry) => {
       this.entries = this.entries.filter((item) => item !== entry)

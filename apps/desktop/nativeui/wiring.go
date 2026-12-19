@@ -53,6 +53,9 @@ func (w *Workbench) buildHubHooks(opts WorkbenchOptions) session.HubHooks {
 		},
 		OnComposerReset: func() {
 			w.composer.Reset(w.hub.Draft)
+			if w.hub.EditingQueue() {
+				w.composer.FocusEnd()
+			}
 		},
 		OnScrollToEnd: func() {
 			if w.transcript != nil {
@@ -60,6 +63,9 @@ func (w *Workbench) buildHubHooks(opts WorkbenchOptions) session.HubHooks {
 			}
 		},
 		ReadDraft: w.readDraft,
+		Answering: func() bool {
+			return w.board != nil && w.board.Active.Peek().Board != nil
+		},
 		AttachmentOwner: func() string {
 			if a := w.composer.AnswerSig.Peek(); a.AllowAttachments {
 				return a.Key

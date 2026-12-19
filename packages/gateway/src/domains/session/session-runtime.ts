@@ -397,6 +397,15 @@ export class PiHostSession implements SessionRuntime {
     return this.queue.move(queueId, index)
   }
 
+  editQueued(
+    queueId: string,
+    text: string,
+    keepAttachmentIds: readonly string[],
+    attachmentBatch?: string,
+  ): Promise<void> {
+    return this.queue.replace(queueId, text, keepAttachmentIds, attachmentBatch)
+  }
+
   removeQueued(queueId: string): Promise<void> {
     return this.queue.remove(queueId)
   }

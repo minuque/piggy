@@ -237,7 +237,7 @@ func (w *Workbench) Start() {
 }
 
 func (w *Workbench) composerStash() bool {
-	if w.composer.Answering() {
+	if w.composer.Answering() || w.hub.EditingQueue() {
 		return false
 	}
 	if w.hub.ActiveDraftHasContent() {

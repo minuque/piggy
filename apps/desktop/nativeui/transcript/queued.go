@@ -59,7 +59,8 @@ func viewQueuedRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowS
 			label += " · " + locales.QueueHeldLabel()
 		}
 		id := q.ID
-		sortable := !steer && row.QueueCount > 1
+		editing := row.QueueEditing
+		sortable := !steer && !editing && row.QueueCount > 1
 
 		ui.Row().Group().Style(style.Width(style.Fill), style.Justify(style.Center)).Children(func() {
 			col := ui.Column().Style(
@@ -117,7 +118,7 @@ func viewQueuedRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowS
 					style.BorderWidth(1),
 					style.BorderStyle(style.Dashed),
 					style.BorderColor(func() style.Color {
-						if dropSide.Get() != 0 {
+						if dropSide.Get() != 0 || editing {
 							return style.Palette.Accent
 						}
 						return border
@@ -145,6 +146,10 @@ func viewQueuedRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowS
 				ui.Show(func() bool { return dropSide.Get() > 0 }, func() {
 					queueDropLine(style.Bottom(-8))
 				})
+				if editing {
+					viewQueuedEditing(hub, id)
+					return
+				}
 				ui.Toolbar(func() {
 					if sortable {
 						theme.SmallIconButton("arrow-up", locales.QueueMoveUp()).Key("qup:" + id).Disabled(row.QueueIndex <= 1).OnClick(func() {
@@ -164,9 +169,11 @@ func viewQueuedRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowS
 					if !steer && q.Text != "" {
 						viewQueuedSendNow(ts, hub, id, hub.FirstSteerableQueued() == id)
 					}
-					theme.SmallIconButton("square-pen", locales.QueuePullBack()).Key("qpull:" + id).OnClick(func() {
-						hub.PullQueued(id)
-					})
+					if !steer {
+						theme.SmallIconButton("square-pen", locales.QueueEdit()).Key("qedit:" + id).OnClick(func() {
+							hub.BeginQueueEdit(id)
+						})
+					}
 					theme.SmallCloseButton(locales.CommonRemove()).Key("qdel:" + id).OnClick(func() {
 						hub.RemoveQueued(id)
 					})
@@ -183,11 +190,15 @@ func viewQueuedRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowS
 	})
 }
 
-func (s *State) queueRows(queue []gateway.QueuedMessage) []session.TimelineRow {
+func (s *State) queueRows(queue []gateway.QueuedMessage, editingID string) []session.TimelineRow {
 	rows := session.QueueTimelineRows(queue)
 	followUps := 0
-	for _, row := range rows {
-		if row.Queued != nil && row.Queued.Kind == "follow_up" {
+	for i, row := range rows {
+		if row.Queued == nil {
+			continue
+		}
+		rows[i].QueueEditing = editingID != "" && row.Queued.ID == editingID
+		if row.Queued.Kind == "follow_up" {
 			followUps++
 		}
 	}
@@ -197,7 +208,7 @@ func (s *State) queueRows(queue []gateway.QueuedMessage) []session.TimelineRow {
 	}
 	visible := make([]session.TimelineRow, 0, len(rows)+1)
 	for _, row := range rows {
-		if row.Queued == nil || row.Queued.Kind == "steer" || s.queueShowAll || row.QueueIndex <= queueVisibleRows-1 {
+		if row.Queued == nil || row.Queued.Kind == "steer" || row.QueueEditing || s.queueShowAll || row.QueueIndex <= queueVisibleRows-1 {
 			visible = append(visible, row)
 		}
 	}
@@ -272,6 +283,15 @@ func viewQueuedToggle(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 					}))
 				})
 			})
+		})
+	})
+}
+
+func viewQueuedEditing(hub *session.Hub, id string) {
+	ui.Row().Style(style.Gap(6), style.Align(style.Center)).Children(func() {
+		ui.Text(locales.QueueEditing()).Style(style.FontSize(11.5), style.TextColor(style.Palette.Text))
+		kit.SecondaryButton(locales.CommonCancel()).Key("qedit-cancel:"+id).Style(style.Padding(1, 8), style.FontSize(11.5)).OnClick(func() {
+			hub.CancelQueueEdit()
 		})
 	})
 }

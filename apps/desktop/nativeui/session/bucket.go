@@ -25,6 +25,7 @@ type StagedAttachment struct {
 	Owner    string
 	Error    string
 	Retrying bool
+	Queued   bool
 }
 
 type Bucket struct {
@@ -37,6 +38,7 @@ type Bucket struct {
 	Attachments       []StagedAttachment
 	Pasted            []string
 	DraftModel        gateway.ModelRef
+	QueueEdit         *QueueEdit
 	DraftThinking     string
 
 	Transcript       *TranscriptState

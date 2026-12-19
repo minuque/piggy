@@ -145,6 +145,38 @@ describe("MessageQueue", () => {
     ])
   })
 
+  it("原位编辑替换文本与附件并保持位置", async () => {
+    const { session, sink, queue } = setup()
+    sink.batches.set("b1", [image("b1", "old.png"), image("b1", "keep.png")])
+    sink.batches.set("b2", [image("b2", "new.png")])
+
+    await queue.add("follow_up", "一", "b1")
+    await queue.add("follow_up", "二")
+    const [first] = queue.list()
+
+    await queue.replace(first!.id, "一改", ["b1-keep.png"], "b2")
+    const list = queue.list()
+    expect(list.map((item) => [item.id, item.text])).toEqual([
+      [first!.id, "一改"],
+      [list[1]!.id, "二"],
+    ])
+    expect(list[0]!.attachments.map((item) => item.name)).toEqual(["keep.png", "new.png"])
+    expect(session.followUps.map((text) => text.split("\n")[0])).toEqual(["一改", "二"])
+    expect(session.images.get(session.followUps[0]!)).toHaveLength(2)
+    expect(sink.batches.has("b2")).toBe(false)
+  })
+
+  it("原位编辑拒绝空消息", async () => {
+    const { queue } = setup()
+
+    await queue.add("follow_up", "一")
+    const [first] = queue.list()
+
+    await expect(queue.replace(first!.id, "  ", [])).rejects.toThrow("cannot be empty")
+    await expect(queue.replace("missing", "x", [])).rejects.toThrow("already delivered")
+    expect(queue.list().map((item) => item.text)).toEqual(["一"])
+  })
+
   it("取回把文本和附件还原到输入框的 batch", async () => {
     const { session, sink, queue } = setup()
     sink.batches.set("b1", [image("b1", "a.png")])

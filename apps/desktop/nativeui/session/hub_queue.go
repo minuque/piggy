@@ -110,34 +110,6 @@ func (h *Hub) SteerQueued(queueID string) {
 	})
 }
 
-func (h *Hub) PullQueued(queueID string) {
-	if h.ActiveSessionID == "" || h.Client == nil {
-		return
-	}
-	sessionID := h.ActiveSessionID
-	batch := h.ensureAttachmentBatch()
-	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
-		var restored *gateway.RestoredDraft
-		snap, err := h.runAttachedSessionCommand(ctx, sessionID, func() (*gateway.SessionSnapshot, error) {
-			snap, r, err := h.Client.PullQueued(ctx, sessionID, queueID, batch)
-			restored = r
-			return snap, err
-		})
-		h.RunUI(func() {
-			if err != nil {
-				h.Notify("error", locales.ErrQueue(err.Error()))
-				return
-			}
-			if snap != nil {
-				h.ApplySessionSnapshot(*snap)
-			}
-			h.restoreDraft(sessionID, restored)
-		})
-	}()
-}
-
 func (h *Hub) FirstSteerableQueued() string {
 	for _, q := range h.ActiveQueue() {
 		if q.Kind != "steer" && q.Text != "" {
@@ -153,15 +125,6 @@ func (h *Hub) SteerFirstQueued() bool {
 		return false
 	}
 	h.SteerQueued(id)
-	return true
-}
-
-func (h *Hub) PullLastQueued() bool {
-	queue := h.ActiveQueue()
-	if len(queue) == 0 {
-		return false
-	}
-	h.PullQueued(queue[len(queue)-1].ID)
 	return true
 }
 
@@ -289,6 +252,10 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 		return
 	}
 	if h.HasFailedAttachments() {
+		return
+	}
+	if h.EditingQueue() {
+		h.saveQueueEdit(raw)
 		return
 	}
 	sessionID := h.ActiveSessionID

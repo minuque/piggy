@@ -149,7 +149,7 @@ func (c *WSGatewayClient) Connect(ctx context.Context) (*ServerSnapshot, error) 
 	}
 	if msg.Type == "hello_error" && msg.Error != nil {
 		_ = conn.Close()
-		return nil, fmt.Errorf("%s: %s", msg.Error.Code, msg.Error.Message)
+		return nil, msg.Error
 	}
 	if msg.Type != "hello" || msg.Snapshot == nil {
 		_ = conn.Close()

@@ -90,6 +90,7 @@ type TimelineRow struct {
 	QueueIndex   int
 	QueueCount   int
 	QueueOpen    bool
+	QueueEditing bool
 }
 
 func QueueTimelineRows(queue []gateway.QueuedMessage) []TimelineRow {
@@ -120,7 +121,7 @@ func SameQueuedRow(a, b TimelineRow) bool {
 	if a.Queued == nil || b.Queued == nil {
 		return a.Queued == b.Queued
 	}
-	if a.QueueIndex != b.QueueIndex || a.QueueCount != b.QueueCount ||
+	if a.QueueIndex != b.QueueIndex || a.QueueCount != b.QueueCount || a.QueueEditing != b.QueueEditing ||
 		a.Queued.Kind != b.Queued.Kind || a.Queued.Text != b.Queued.Text || a.Queued.Held != b.Queued.Held ||
 		len(a.Queued.Attachments) != len(b.Queued.Attachments) {
 		return false

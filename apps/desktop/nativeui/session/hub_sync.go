@@ -189,6 +189,7 @@ func (h *Hub) ApplySessionSnapshot(snap gateway.SessionSnapshot) {
 	b.RecordToolStarts(snap.Transcript)
 	b.LiveRunning = SnapshotIsRunning(snap)
 	b.dropEchoesInQueue(snap.Queue, h.AttachmentKey)
+	h.settleQueueEdit(b, snap.Queue)
 	h.claimSentImages(b, snap.Transcript)
 	if !wasRunning && b.LiveRunning {
 		b.RunningStartedAt = time.Now().UnixMilli()

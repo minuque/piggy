@@ -362,7 +362,7 @@ func (s *State) SyncRows(hub *session.Hub) {
 	hasActivity := hub.Transcript != nil && hub.Transcript.Snapshot.Activity != nil
 	hasExtWorking := strings.TrimSpace(hub.ExtWorkingMessage) != ""
 	showTurnTail := (phase == "turn" || hasActivity || hasExtWorking) && !lastBusy
-	queued := s.queueRows(hub.ActiveQueue())
+	queued := s.queueRows(hub.ActiveQueue(), hub.EditingQueueID())
 	hasOlder = hasOlder && len(rows) > 0
 	lead := 0
 	if hasOlder {
