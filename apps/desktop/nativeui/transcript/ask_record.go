@@ -48,7 +48,7 @@ func viewAskRecordRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 				})
 				ui.Column().Style(style.Width(style.Fill)).Children(func() {
 					for idx, line := range row.AskLines {
-						viewAskRecordLine(st, hub, fmt.Sprintf("ask:%s:%d", slot.ID, idx), idx, numbered, line)
+						viewAskRecordLine(st, fmt.Sprintf("ask:%s:%d", slot.ID, idx), idx, numbered, line)
 					}
 				})
 				if len(row.AskFiles) > 0 {
@@ -62,7 +62,7 @@ func viewAskRecordRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 	})
 }
 
-func viewAskRecordLine(st *State, hub *session.Hub, key string, idx int, numbered bool, line session.AskRecordLine) {
+func viewAskRecordLine(st *State, key string, idx int, numbered bool, line session.AskRecordLine) {
 	body := func() {
 		ui.Row().Style(style.Grow(1), style.MinWidth(0), style.Gap(8), style.Align(style.Start)).Children(func() {
 			if numbered {
@@ -95,35 +95,7 @@ func viewAskRecordLine(st *State, hub *session.Hub, key string, idx int, numbere
 	if idx > 0 {
 		rowStyle = style.Of(rowStyle, style.BorderWidth(1, 0, 0, 0), style.BorderColor(theme.BorderSubtle))
 	}
-	if len(line.Others) == 0 {
-		ui.Row().Style(rowStyle).Children(body)
-		return
-	}
-	open := ui.NewSignal(isExpanded(hub, key))
-	cp := ui.CollapsibleBase(open)
-	tr := cp.Trigger.
-		Key(key).
-		Label(strings.Join(strings.Fields(line.Question+" "+strings.Join(line.Picked, " ")+" "+line.Custom), " ")).
-		Style(rowStyle, style.Cursor(style.CursorPointer)).
-		OnChange(func() {
-			st.HoldPlace()
-			setExpanded(hub, key, open.Peek())
-		})
-	tr.Children(func() {
-		body()
-		viewDisclosureChevron(tr, open, 14)
-	})
-	indent := float32(0)
-	if numbered {
-		indent = askIndexWidth + 8
-	}
-	cp.Panel(func(panel ui.Element) {
-		panel.Style(style.Width(style.Fill), style.Padding(0, 0, 8, indent), collapsePanelMotion())
-		ui.Text(locales.BoardOtherOptions(strings.Join(line.Others, " · "))).Style(
-			style.FontSize(12),
-			style.TextColor(style.Palette.TextMuted),
-		)
-	})
+	ui.Row().Style(rowStyle).Children(body)
 }
 
 func viewAskRecordAnswer(line session.AskRecordLine) {

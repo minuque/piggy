@@ -373,18 +373,10 @@ func BuildTimelineRows(items []gateway.TranscriptItem, timings []gateway.TurnTim
 					noteTime(started, ended)
 				case "toolCall":
 					flushText(false)
-					if part.ToolName == gateway.AskToolName {
-						flushTools(false)
-						if rec, ok := askRecs[part.ToolCallID]; ok {
-							rows = append(rows, rec.row(part.ToolCallID, it.Timestamp))
-						}
-						renderedCalls[part.ToolCallID] = true
-						continue
-					}
 					renderedCalls[part.ToolCallID] = true
 					res, hasRes := toolResults[part.ToolCallID]
 					variant := toolVariant(part.ToolName)
-					target, path := toolTarget(variant, part.Input)
+					target, path := toolCallTarget(part.ToolName, variant, part.Input)
 					added, removed := toolLineChange(part.ToolName, part.Input)
 					unresolved := (!hasRes || res.Status == "running") && it.Status != "aborted" && it.Status != "error"
 					running := unresolved && canRun(i)
@@ -448,6 +440,10 @@ func BuildTimelineRows(items []gateway.TranscriptItem, timings []gateway.TurnTim
 						EndedAt:   ended,
 						Tool:      entry,
 					})
+					if rec, ok := askRecs[part.ToolCallID]; ok {
+						flushTools(false)
+						rows = append(rows, rec.row(part.ToolCallID, it.Timestamp))
+					}
 				case "text":
 					if part.Text != "" {
 						if textBuf.Len() > 0 {
@@ -465,16 +461,6 @@ func BuildTimelineRows(items []gateway.TranscriptItem, timings []gateway.TurnTim
 			flushText(true)
 
 		case "tool":
-			if it.ToolName == gateway.AskToolName {
-				if !renderedCalls[it.ToolCallID] {
-					flushTools(false)
-					if rec, ok := askRecs[it.ToolCallID]; ok {
-						rows = append(rows, rec.row(it.ToolCallID, it.Timestamp))
-					}
-					renderedCalls[it.ToolCallID] = true
-				}
-				continue
-			}
 			if describedCalls[it.ToolCallID] || renderedCalls[it.ToolCallID] {
 				continue
 			}
@@ -484,7 +470,7 @@ func BuildTimelineRows(items []gateway.TranscriptItem, timings []gateway.TurnTim
 				res = full
 			}
 			variant := toolVariant(res.ToolName)
-			target, path := toolTarget(variant, res.Input)
+			target, path := toolCallTarget(res.ToolName, variant, res.Input)
 			added, removed := toolLineChange(res.ToolName, res.Input)
 			started := res.Timestamp
 			if ts, ok := toolStartedAt[res.ToolCallID]; ok && ts > 0 {
@@ -527,6 +513,10 @@ func BuildTimelineRows(items []gateway.TranscriptItem, timings []gateway.TurnTim
 				EndedAt:   res.Timestamp,
 				Tool:      entry,
 			})
+			if rec, ok := askRecs[res.ToolCallID]; ok {
+				flushTools(false)
+				rows = append(rows, rec.row(res.ToolCallID, res.Timestamp))
+			}
 
 		case "system":
 			flushTools(false)

@@ -178,17 +178,20 @@ func TestBuildTimelineRowsGroupingAndAskRecord(t *testing.T) {
 	}
 
 	rows := BuildTimelineRows(items, nil, nil, nil, false, false, false)
-	if len(rows) != 4 {
-		t.Fatalf("expected 4 rows (user, tools, assistant, ask), got %d: %+v", len(rows), rows)
+	if len(rows) != 5 {
+		t.Fatalf("expected 5 rows (user, tools, assistant, ask tool, ask), got %d: %+v", len(rows), rows)
 	}
-	if rows[0].Role != "user" || rows[1].Role != "tools" || rows[2].Role != "assistant" || rows[3].Role != "ask" {
-		t.Fatalf("unexpected row roles: %q %q %q %q", rows[0].Role, rows[1].Role, rows[2].Role, rows[3].Role)
+	if rows[0].Role != "user" || rows[1].Role != "tools" || rows[2].Role != "assistant" || rows[3].Role != "tools" || rows[4].Role != "ask" {
+		t.Fatalf("unexpected row roles: %q %q %q %q %q", rows[0].Role, rows[1].Role, rows[2].Role, rows[3].Role, rows[4].Role)
 	}
 	if rows[1].Added != 2 || rows[1].Removed != 1 || len(rows[1].Steps) != 3 {
 		t.Fatalf("unexpected tool group metrics: added=%d removed=%d steps=%d", rows[1].Added, rows[1].Removed, len(rows[1].Steps))
 	}
-	if len(rows[3].AskLines) != 1 || !slices.Equal(rows[3].AskLines[0].Picked, []string{"继续"}) {
-		t.Fatalf("unexpected ask record: %+v", rows[3].AskLines)
+	if ask := rows[3].Steps; len(ask) != 1 || ask[0].Tool == nil || ask[0].Tool.ToolName != gateway.AskToolName || ask[0].Tool.Target != "是否继续？" {
+		t.Fatalf("ask call should show as a tool row named by its question, got %+v", ask)
+	}
+	if len(rows[4].AskLines) != 1 || !slices.Equal(rows[4].AskLines[0].Picked, []string{"继续"}) {
+		t.Fatalf("unexpected ask record: %+v", rows[4].AskLines)
 	}
 }
 
@@ -1145,10 +1148,7 @@ func TestAskReplyWithAttachmentFoldsIntoRecord(t *testing.T) {
 			}},
 		},
 	}
-	rows := BuildTimelineRows(items, nil, nil, nil, false, false, false)
-	if len(rows) != 1 || rows[0].Role != "ask" {
-		t.Fatalf("expected the reply folded into a single ask row, got %+v", rows)
-	}
+	rows := askRowAfterToolRow(t, BuildTimelineRows(items, nil, nil, nil, false, false, false))
 	if len(rows[0].AskLines) != 2 || !slices.Equal(rows[0].AskLines[0].Picked, []string{"闲聊"}) || rows[0].AskLines[1].Answered() {
 		t.Fatalf("unexpected ask lines: %+v", rows[0].AskLines)
 	}
@@ -1181,8 +1181,8 @@ func TestDeclinedAskBecomesRecordAndClosesBoard(t *testing.T) {
 	if b := AskBoard(items); b != nil {
 		t.Fatalf("declined ask should not reopen the board: %+v", b)
 	}
-	rows := BuildTimelineRows(items, nil, nil, nil, false, false, false)
-	if len(rows) != 1 || !rows[0].AskDeclined || len(rows[0].AskLines) != 1 || rows[0].AskLines[0].Answered() {
+	rows := askRowAfterToolRow(t, BuildTimelineRows(items, nil, nil, nil, false, false, false))
+	if !rows[0].AskDeclined || len(rows[0].AskLines) != 1 || rows[0].AskLines[0].Answered() {
 		t.Fatalf("expected a declined ask record, got %+v", rows)
 	}
 }

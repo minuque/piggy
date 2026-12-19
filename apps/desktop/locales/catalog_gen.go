@@ -3262,18 +3262,6 @@ func (msgs Messages) BoardDeclined() string {
 	return Catalog.Format(msgs.locale, "boardDeclined", nil)
 }
 
-// BoardOtherOptions says "Other options: {options}"
-// in the language the app shows.
-func BoardOtherOptions(options string) string {
-	return Catalog.Say("boardOtherOptions", map[string]any{"options": options})
-}
-
-// BoardOtherOptions says "Other options: {options}"
-// in the language of msgs.
-func (msgs Messages) BoardOtherOptions(options string) string {
-	return Catalog.Format(msgs.locale, "boardOtherOptions", map[string]any{"options": options})
-}
-
 // BoardMultiple says "Multiple"
 // in the language the app shows.
 func BoardMultiple() string {
@@ -5432,6 +5420,30 @@ func ToolRan() string {
 // in the language of msgs.
 func (msgs Messages) ToolRan() string {
 	return Catalog.Format(msgs.locale, "toolRan", nil)
+}
+
+// ToolAsked says "Asked"
+// in the language the app shows.
+func ToolAsked() string {
+	return Catalog.Say("toolAsked", nil)
+}
+
+// ToolAsked says "Asked"
+// in the language of msgs.
+func (msgs Messages) ToolAsked() string {
+	return Catalog.Format(msgs.locale, "toolAsked", nil)
+}
+
+// ToolAsking says "Waiting for an answer"
+// in the language the app shows.
+func ToolAsking() string {
+	return Catalog.Say("toolAsking", nil)
+}
+
+// ToolAsking says "Waiting for an answer"
+// in the language of msgs.
+func (msgs Messages) ToolAsking() string {
+	return Catalog.Format(msgs.locale, "toolAsking", nil)
 }
 
 // ToolRead says "Read"

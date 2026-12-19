@@ -135,7 +135,7 @@ func askRowChanged(a, b []session.AskRecordLine) bool {
 		return true
 	}
 	for i := range a {
-		if a[i].Question != b[i].Question || !slices.Equal(a[i].Picked, b[i].Picked) || a[i].Custom != b[i].Custom || len(a[i].Others) != len(b[i].Others) || !slices.Equal(a[i].Files, b[i].Files) || len(a[i].Images) != len(b[i].Images) {
+		if a[i].Question != b[i].Question || !slices.Equal(a[i].Picked, b[i].Picked) || a[i].Custom != b[i].Custom || !slices.Equal(a[i].Files, b[i].Files) || len(a[i].Images) != len(b[i].Images) {
 			return true
 		}
 	}

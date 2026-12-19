@@ -12,7 +12,6 @@ type AskRecordLine struct {
 	Question string
 	Picked   []string
 	Custom   string
-	Others   []string
 	Files    []AttachedFile
 	Images   []gateway.ContentPart
 }
@@ -74,11 +73,7 @@ func extractAskRecords(items []gateway.TranscriptItem) (map[string]AskRecord, ma
 		if declined {
 			rec := AskRecord{Declined: true}
 			for _, q := range questions {
-				others := make([]string, 0, len(q.Options))
-				for _, opt := range q.Options {
-					others = append(others, opt.Label)
-				}
-				rec.Lines = append(rec.Lines, AskRecordLine{Question: q.Question, Others: others})
+				rec.Lines = append(rec.Lines, AskRecordLine{Question: q.Question})
 			}
 			records[item.ToolCallID] = rec
 			continue
@@ -166,22 +161,13 @@ func extractAskRecords(items []gateway.TranscriptItem) (map[string]AskRecord, ma
 				typed = *ans.Answer
 			}
 			qText := ans.Question
-			var others []string
-			if asked != nil {
-				if asked.Question != "" {
-					qText = asked.Question
-				}
-				for _, opt := range asked.Options {
-					if !slices.Contains(picked, opt.Label) {
-						others = append(others, opt.Label)
-					}
-				}
+			if asked != nil && asked.Question != "" {
+				qText = asked.Question
 			}
 			line := AskRecordLine{
 				Question: qText,
 				Picked:   picked,
 				Custom:   typed,
-				Others:   others,
 			}
 			if ans.QuestionIndex >= 0 && ans.QuestionIndex < len(lineFiles) {
 				line.Files = lineFiles[ans.QuestionIndex]

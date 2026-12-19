@@ -3,8 +3,10 @@ package session
 import (
 	"encoding/json"
 	"slices"
+	"strings"
 	"testing"
 
+	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 )
 
@@ -50,8 +52,8 @@ func TestAskReplyFilesFollowTheirQuestion(t *testing.T) {
 		{ID: "t1", Role: "tool", ToolCallID: "tc", ToolName: gateway.AskToolName, Status: "complete"},
 		{ID: "u1", Role: "user", Content: []gateway.ContentPart{{Type: "text", Text: reply}, {Type: "image", Data: "aW1n", MimeType: "image/png"}}},
 	}
-	rows := BuildTimelineRows(items, nil, nil, nil, false, false, false)
-	if len(rows) != 1 || rows[0].Role != "ask" || len(rows[0].AskLines) != 2 {
+	rows := askRowAfterToolRow(t, BuildTimelineRows(items, nil, nil, nil, false, false, false))
+	if len(rows[0].AskLines) != 2 {
 		t.Fatalf("expected one folded ask row, got %+v", rows)
 	}
 	first, second := rows[0].AskLines[0], rows[0].AskLines[1]
@@ -66,5 +68,58 @@ func TestAskReplyFilesFollowTheirQuestion(t *testing.T) {
 	}
 	if len(rows[0].AskFiles) != 1 || rows[0].AskFiles[0].Name != "loose.txt" || len(rows[0].Images) != 0 {
 		t.Fatalf("only unowned files stay on the record, got files=%+v images=%d", rows[0].AskFiles, len(rows[0].Images))
+	}
+}
+
+func askRowAfterToolRow(t *testing.T, rows []TimelineRow) []TimelineRow {
+	t.Helper()
+	if len(rows) != 2 || rows[0].Role != "tools" || rows[1].Role != "ask" {
+		t.Fatalf("expected the ask tool row then its record, got %+v", rows)
+	}
+	steps := rows[0].Steps
+	if len(steps) != 1 || steps[0].Tool == nil || steps[0].Tool.ToolName != gateway.AskToolName {
+		t.Fatalf("the tool row should hold the ask call, got %+v", steps)
+	}
+	return rows[1:]
+}
+
+func TestPendingAskShowsAsRunningToolRow(t *testing.T) {
+	input := json.RawMessage(`{"questions":[{"question":"放在哪里？","options":[{"label":"cmd"}]}]}`)
+	items := []gateway.TranscriptItem{
+		{ID: "u0", Role: "user", Timestamp: 1000, Content: []gateway.ContentPart{{Type: "text", Text: "开始"}}},
+		{ID: "a1", Role: "assistant", Timestamp: 2000, Content: []gateway.ContentPart{{Type: "toolCall", ToolCallID: "tc", ToolName: gateway.AskToolName, Input: input}}},
+		{ID: "t1", Role: "tool", ToolCallID: "tc", ToolName: gateway.AskToolName, Status: "running", Timestamp: 2100},
+	}
+	rows := BuildTimelineRows(items, nil, nil, nil, true, false, false)
+	last := rows[len(rows)-1]
+	if last.Role != "tools" || len(last.Steps) != 1 || last.Steps[0].Tool == nil {
+		t.Fatalf("pending ask should show as a tool row, got %+v", rows)
+	}
+	if tool := last.Steps[0].Tool; !tool.Running || tool.Target != "放在哪里？" || tool.LiveVerb != locales.ToolAsking() {
+		t.Fatalf("pending ask tool = %+v", tool)
+	}
+}
+
+func TestInterruptedAskShowsStoppedToolRow(t *testing.T) {
+	input := json.RawMessage(`{"questions":[{"question":"放在哪里？","options":[{"label":"cmd"}]}]}`)
+	items := []gateway.TranscriptItem{
+		{ID: "u0", Role: "user", Timestamp: 1000, Content: []gateway.ContentPart{{Type: "text", Text: "开始"}}},
+		{ID: "a1", Role: "assistant", Status: "aborted", Timestamp: 2000, Content: []gateway.ContentPart{{Type: "toolCall", ToolCallID: "tc", ToolName: gateway.AskToolName, Input: input}}},
+	}
+	rows := BuildTimelineRows(items, nil, nil, nil, false, false, false)
+	var tools *TimelineRow
+	for i := range rows {
+		if rows[i].Role == "tools" {
+			tools = &rows[i]
+		}
+		if rows[i].Role == "ask" {
+			t.Fatalf("an unanswered ask has no record, got %+v", rows[i])
+		}
+	}
+	if tools == nil || len(tools.Steps) != 1 || tools.Steps[0].Tool.Running {
+		t.Fatalf("interrupted ask should stay as a stopped tool row, got %+v", rows)
+	}
+	if !strings.HasPrefix(tools.SummaryLabel, locales.Stopped()) {
+		t.Fatalf("interrupted ask summary = %q, want stopped", tools.SummaryLabel)
 	}
 }
