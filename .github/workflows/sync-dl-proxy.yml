@@ -1,0 +1,33 @@
+name: sync-dl-proxy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "infra/dl-proxy/**"
+      - ".github/workflows/sync-dl-proxy.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-dl-proxy
+  cancel-in-progress: true
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Push infra/dl-proxy to deploy/piggy-dl
+        run: |
+          tmp="$(mktemp -d)"
+          git archive HEAD infra/dl-proxy | tar -x -C "$tmp"
+          cd "$tmp"
+          git init -q -b deploy/piggy-dl
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "deploy: dl-proxy from main@${GITHUB_SHA::7}"
+          remote="$(git -C "$GITHUB_WORKSPACE" remote get-url origin)"
+          git push --force "$remote" HEAD:refs/heads/deploy/piggy-dl
