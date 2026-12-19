@@ -34,6 +34,8 @@ type DraftState struct {
 	localImages         map[string]localImage
 	localImageOrder     []string
 	localRefs           map[string]string
+	localFiles          map[string][]byte
+	attachmentBlobs     map[string]string
 	attachmentSeq       int
 }
 

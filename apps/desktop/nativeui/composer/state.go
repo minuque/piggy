@@ -72,6 +72,9 @@ type State struct {
 	OnShortcut         func(key ui.Key, mods ui.Modifiers, empty bool) bool
 	AttachmentsSig     *ui.Signal[[]session.StagedAttachment]
 	PastedSig          *ui.Signal[[]string]
+	StashEntriesSig    *ui.Signal[[]session.StashEntry]
+	StashOpen          *ui.Signal[bool]
+	StashPulseSig      *ui.Signal[uint64]
 	HasModelPicker     *ui.Signal[bool]
 	CurrentModelSig    *ui.Signal[gateway.ModelRef]
 	CurrentThinkingSig *ui.Signal[string]
@@ -103,6 +106,9 @@ func NewState() *State {
 		AnswerSig:          ui.NewSignal(Answer{}),
 		AttachmentsSig:     ui.NewSignalFunc([]session.StagedAttachment(nil), nil),
 		PastedSig:          ui.NewSignalFunc([]string(nil), slices.Equal),
+		StashEntriesSig:    ui.NewSignalFunc([]session.StashEntry(nil), slices.Equal),
+		StashOpen:          ui.NewSignal(false),
+		StashPulseSig:      ui.NewSignal(uint64(0)),
 		HasModelPicker:     ui.NewSignal(false),
 		CurrentModelSig:    ui.NewSignal(gateway.ModelRef{}),
 		CurrentThinkingSig: ui.NewSignal(""),
@@ -145,6 +151,7 @@ func (s *State) Answering() bool {
 }
 
 func (s *State) Reset(draft string) {
+	s.StashOpen.Set(false)
 	if s.Answering() {
 		return
 	}
@@ -274,6 +281,8 @@ func (s *State) SyncHub(ts *theme.ThemeState, hub *session.Hub) {
 	s.DisabledSig.Set(disabled)
 	s.AttachmentsSig.Set(slices.Clone(hub.Attachments))
 	s.PastedSig.Set(slices.Clone(hub.Pasted))
+	s.StashEntriesSig.Set(hub.StashEntries())
+	s.StashPulseSig.Set(hub.StashPulse)
 
 	model, curLevel, hasModel := hub.ActiveModel()
 	s.HasModelPicker.Set(hub.ActiveSessionID != "")
@@ -308,6 +317,9 @@ func (st *State) UpdateMultiline(ts *theme.ThemeState, hub *session.Hub) {
 }
 
 func (st *State) applyAnswer(ts *theme.ThemeState, hub *session.Hub, next, prev Answer) {
+	if next.Key != "" && st.StashOpen.Peek() {
+		st.StashOpen.Set(false)
+	}
 	st.AnswerSig.Set(next)
 	switch {
 	case next.Key == "" && prev.Key != "":
@@ -399,6 +411,9 @@ func ReplaceRuneRange(text string, start, end int, replacement string) string {
 
 func (s *State) UpdateTrigger(hub *session.Hub, plain string, cursor int) {
 	trig := DetectTrigger(plain, cursor)
+	if trig != nil && s.StashOpen.Peek() {
+		s.StashOpen.Set(false)
+	}
 	if trig == nil {
 		s.CloseMenu()
 		return

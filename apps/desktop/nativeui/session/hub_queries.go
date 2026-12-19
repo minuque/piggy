@@ -114,6 +114,11 @@ func (h *Hub) SessionTitle(s gateway.SessionMetadata) string {
 				return first
 			}
 		}
+		if saved, ok := h.savedDrafts[s.ID]; ok {
+			if first := firstDraftLine(saved.Draft); first != "" {
+				return first
+			}
+		}
 		return locales.NewSession()
 	}
 	if strings.TrimSpace(s.SessionName) != "" {

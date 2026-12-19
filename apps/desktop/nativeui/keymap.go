@@ -189,6 +189,12 @@ func (w *Workbench) keyActions() map[string]keyAction {
 		"piggy.model.next":     {run: act(func() { w.hub.StepModel(1) })},
 		"piggy.model.previous": {run: act(func() { w.hub.StepModel(-1) })},
 		"piggy.thinking.cycle": {scope: scopeInput, run: act(w.hub.StepThinkingLevel)},
+		"piggy.composer.stash": {run: func() bool {
+			if !canAct() {
+				return false
+			}
+			return w.composerStash()
+		}},
 	}
 }
 

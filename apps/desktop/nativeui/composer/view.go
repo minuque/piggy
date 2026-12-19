@@ -32,10 +32,17 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 		})
 	}
 	ui.Row().Style(s.Width(s.Fill), s.Justify(s.Center), s.Padding(0, 24-theme.ScrollTrack, 16, 24-theme.ScrollTrack)).Children(func() {
-		ui.Show(st.Multiline, func() {
-			viewMultilineCard(ts, st, hub, act)
-		}, func() {
-			viewSingleLinePill(ts, st, hub, act)
+		shell := ui.Column().Style(s.MaxWidth(ts.ChatWidthLength), s.Width(s.Fill))
+		shell.Children(func() {
+			ui.Show(func() bool { return len(st.StashEntriesSig.Get()) > 0 || st.StashOpen.Get() }, func() {
+				anchor := viewStashTab(ts, st, hub)
+				viewStashPanel(ts, st, hub, anchor)
+			})
+			ui.Show(st.Multiline, func() {
+				viewMultilineCard(ts, st, hub, act)
+			}, func() {
+				viewSingleLinePill(ts, st, hub, act)
+			})
 		})
 	})
 }

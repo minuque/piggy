@@ -11,6 +11,7 @@ func (h *Hub) Bucket(id string) *Bucket {
 	}
 	b := NewBucket(id)
 	h.Buckets[id] = b
+	h.restoreBucketDraft(b)
 	return b
 }
 
@@ -48,6 +49,7 @@ func (h *Hub) SaveActiveToBucket() {
 		b.Transcript = h.Transcript
 	}
 	b.ContextUsage = h.ContextUsage
+	h.scheduleComposerPersist()
 }
 
 func (h *Hub) SyncActiveFromBucket() {

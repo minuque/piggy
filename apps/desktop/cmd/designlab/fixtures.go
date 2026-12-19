@@ -533,7 +533,7 @@ func labSettings() map[string]any {
 		},
 		"/api/v1/platform/skill-settings/file": map[string]gateway.SkillFilePayload{
 			`C:\Users\lab\.pi\skills\show-me\SKILL.md`: {
-				Raw: "---\nname: show-me\ndescription: 用图解释当前话题\n---\n\n# show-me\n\n把当前话题画成结构图、流程图或对比表。\n",
+				Raw:   "---\nname: show-me\ndescription: 用图解释当前话题\n---\n\n# show-me\n\n把当前话题画成结构图、流程图或对比表。\n",
 				Files: []string{"scripts/render.sh"},
 			},
 			`C:\Users\lab\.pi\skills\grill-me\SKILL.md`: {
@@ -686,6 +686,7 @@ func labKeybindings() gateway.KeybindingsView {
 		{ID: "piggy.model.next", Default: "ctrl+p"},
 		{ID: "piggy.model.previous", Default: "alt+p"},
 		{ID: "piggy.thinking.cycle", Default: "shift+tab"},
+		{ID: "piggy.composer.stash", Default: "ctrl+s"},
 	}
 	for i := range defaults {
 		defaults[i].Key = defaults[i].Default

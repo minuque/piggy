@@ -16,6 +16,7 @@ export const KEYBINDING_IDS = [
   "piggy.model.next",
   "piggy.model.previous",
   "piggy.thinking.cycle",
+  "piggy.composer.stash",
 ] as const
 
 export type KeybindingId = (typeof KEYBINDING_IDS)[number]

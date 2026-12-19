@@ -39,6 +39,8 @@ describe("KeybindingsStore", () => {
     expect(keybindingDefaults("linux")["piggy.search"]).toBe("ctrl+k")
     expect(keybindingDefaults("darwin")["piggy.search"]).toBe("super+k")
     expect(keybindingDefaults("darwin")["piggy.browser.toggle"]).toBe("shift+super+b")
+    expect(keybindingDefaults("win32")["piggy.composer.stash"]).toBe("ctrl+s")
+    expect(keybindingDefaults("darwin")["piggy.composer.stash"]).toBe("super+s")
   })
 
   it("Windows 与 WSL 的上一个模型默认 alt+p，其他平台用平台修饰键", () => {

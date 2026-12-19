@@ -58,9 +58,7 @@ func (h *Hub) StageBytes(name, mimeType string, data []byte) {
 	}
 	h.attachmentSeq++
 	key := fmt.Sprintf("local-attachment:%d", h.attachmentSeq)
-	if IsImageMime(mimeType) {
-		h.rememberLocalImage(key, data, mimeType)
-	}
+	h.rememberStagedBytes(key, data, mimeType)
 	up := &stagedUpload{done: make(chan struct{})}
 	if h.uploads == nil {
 		h.uploads = make(map[string]*stagedUpload)
@@ -137,7 +135,7 @@ func (h *Hub) finishUpload(key, batch string, up *stagedUpload) {
 	}
 	if up.err != nil {
 		*atts = slices.Delete(*atts, idx, idx+1)
-		h.forgetLocalImage(key)
+		h.forgetStagedBytes(key)
 		h.Notify("error", locales.ErrAttachment(up.err.Error()))
 	} else {
 		(*atts)[idx].ID = up.id
@@ -198,7 +196,7 @@ func (h *Hub) dropAttachment(a StagedAttachment, ids *[]string) {
 	} else if ids != nil && a.ID != "" {
 		*ids = append(*ids, a.ID)
 	}
-	h.forgetLocalImage(a.Key)
+	h.forgetStagedBytes(a.Key)
 }
 
 func (h *Hub) discardStaged(batch string, ids []string) {

@@ -1,11 +1,23 @@
 package composer
 
 import (
+	"os"
 	"testing"
 
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 )
+
+func TestMain(m *testing.M) {
+	home, err := os.MkdirTemp("", "piggy-composer-test-")
+	if err != nil {
+		panic(err)
+	}
+	os.Setenv("PIGGY_HOME", home)
+	code := m.Run()
+	os.RemoveAll(home)
+	os.Exit(code)
+}
 
 func TestSessionMenuItemsSkipCurrentDraftsAndSubagents(t *testing.T) {
 	hub := session.NewHub(nil, "", session.HubHooks{})

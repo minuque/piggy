@@ -47,6 +47,7 @@ export function keybindingDefaults(
     "piggy.model.next": `${mod}+p`,
     "piggy.model.previous": windows ? "alt+p" : `shift+${mod}+p`,
     "piggy.thinking.cycle": "shift+tab",
+    "piggy.composer.stash": `${mod}+s`,
   }
 }
 

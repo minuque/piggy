@@ -372,8 +372,10 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 			realID := created.ID
 			h.RunUI(func() {
 				delete(h.Drafts, sessionID)
+				delete(h.savedDrafts, sessionID)
 				oldBucket := h.PeekBucket(sessionID)
 				delete(h.Buckets, sessionID)
+				h.scheduleComposerPersist()
 				h.upsertSessionFromSnapshot(*created)
 				nb := h.Bucket(realID)
 				nb.Attached = true

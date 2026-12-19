@@ -1018,6 +1018,102 @@ func (msgs Messages) ComposerSuggestions() string {
 	return Catalog.Format(msgs.locale, "composerSuggestions", nil)
 }
 
+// ComposerStash says "Stash"
+// in the language the app shows.
+func ComposerStash() string {
+	return Catalog.Say("composerStash", nil)
+}
+
+// ComposerStash says "Stash"
+// in the language of msgs.
+func (msgs Messages) ComposerStash() string {
+	return Catalog.Format(msgs.locale, "composerStash", nil)
+}
+
+// ComposerStashTab says "{count, plural, one {Stash #} other {Stash #}}"
+// in the language the app shows.
+func ComposerStashTab(count int) string {
+	return Catalog.Say("composerStashTab", map[string]any{"count": count})
+}
+
+// ComposerStashTab says "{count, plural, one {Stash #} other {Stash #}}"
+// in the language of msgs.
+func (msgs Messages) ComposerStashTab(count int) string {
+	return Catalog.Format(msgs.locale, "composerStashTab", map[string]any{"count": count})
+}
+
+// ComposerStashTooltip says "Stash draft"
+// in the language the app shows.
+func ComposerStashTooltip() string {
+	return Catalog.Say("composerStashTooltip", nil)
+}
+
+// ComposerStashTooltip says "Stash draft"
+// in the language of msgs.
+func (msgs Messages) ComposerStashTooltip() string {
+	return Catalog.Format(msgs.locale, "composerStashTooltip", nil)
+}
+
+// ComposerStashEmpty says "Nothing stashed yet. Press {shortcut} with a prompt in the composer to stash it."
+// in the language the app shows.
+func ComposerStashEmpty(shortcut string) string {
+	return Catalog.Say("composerStashEmpty", map[string]any{"shortcut": shortcut})
+}
+
+// ComposerStashEmpty says "Nothing stashed yet. Press {shortcut} with a prompt in the composer to stash it."
+// in the language of msgs.
+func (msgs Messages) ComposerStashEmpty(shortcut string) string {
+	return Catalog.Format(msgs.locale, "composerStashEmpty", map[string]any{"shortcut": shortcut})
+}
+
+// ComposerStashAttachments says "{count, plural, one {# attachment} other {# attachments}}"
+// in the language the app shows.
+func ComposerStashAttachments(count int) string {
+	return Catalog.Say("composerStashAttachments", map[string]any{"count": count})
+}
+
+// ComposerStashAttachments says "{count, plural, one {# attachment} other {# attachments}}"
+// in the language of msgs.
+func (msgs Messages) ComposerStashAttachments(count int) string {
+	return Catalog.Format(msgs.locale, "composerStashAttachments", map[string]any{"count": count})
+}
+
+// ComposerStashDelete says "Delete stashed prompt"
+// in the language the app shows.
+func ComposerStashDelete() string {
+	return Catalog.Say("composerStashDelete", nil)
+}
+
+// ComposerStashDelete says "Delete stashed prompt"
+// in the language of msgs.
+func (msgs Messages) ComposerStashDelete() string {
+	return Catalog.Format(msgs.locale, "composerStashDelete", nil)
+}
+
+// ComposerStashRestore says "Restore stashed prompt: {snippet}"
+// in the language the app shows.
+func ComposerStashRestore(snippet string) string {
+	return Catalog.Say("composerStashRestore", map[string]any{"snippet": snippet})
+}
+
+// ComposerStashRestore says "Restore stashed prompt: {snippet}"
+// in the language of msgs.
+func (msgs Messages) ComposerStashRestore(snippet string) string {
+	return Catalog.Format(msgs.locale, "composerStashRestore", map[string]any{"snippet": snippet})
+}
+
+// ComposerStashEmptySnippet says "(empty)"
+// in the language the app shows.
+func ComposerStashEmptySnippet() string {
+	return Catalog.Say("composerStashEmptySnippet", nil)
+}
+
+// ComposerStashEmptySnippet says "(empty)"
+// in the language of msgs.
+func (msgs Messages) ComposerStashEmptySnippet() string {
+	return Catalog.Format(msgs.locale, "composerStashEmptySnippet", nil)
+}
+
 // SlashCompact says "Compact the context of this session"
 // in the language the app shows.
 func SlashCompact() string {
@@ -4916,6 +5012,18 @@ func ErrSaveKeybinding(error string) string {
 // in the language of msgs.
 func (msgs Messages) ErrSaveKeybinding(error string) string {
 	return Catalog.Format(msgs.locale, "errSaveKeybinding", map[string]any{"error": error})
+}
+
+// ErrStashFull says "Stash is full. Restore or delete a stashed prompt to make room."
+// in the language the app shows.
+func ErrStashFull() string {
+	return Catalog.Say("errStashFull", nil)
+}
+
+// ErrStashFull says "Stash is full. Restore or delete a stashed prompt to make room."
+// in the language of msgs.
+func (msgs Messages) ErrStashFull() string {
+	return Catalog.Format(msgs.locale, "errStashFull", nil)
 }
 
 // ErrCompact says "Cannot compact the context: {error}"
@@ -10436,6 +10544,30 @@ func KeybindingGroupModel() string {
 // in the language of msgs.
 func (msgs Messages) KeybindingGroupModel() string {
 	return Catalog.Format(msgs.locale, "keybindingGroupModel", nil)
+}
+
+// KeybindingGroupComposer says "Composer"
+// in the language the app shows.
+func KeybindingGroupComposer() string {
+	return Catalog.Say("keybindingGroupComposer", nil)
+}
+
+// KeybindingGroupComposer says "Composer"
+// in the language of msgs.
+func (msgs Messages) KeybindingGroupComposer() string {
+	return Catalog.Format(msgs.locale, "keybindingGroupComposer", nil)
+}
+
+// KeybindingComposerStash says "Stash composer content"
+// in the language the app shows.
+func KeybindingComposerStash() string {
+	return Catalog.Say("keybindingComposerStash", nil)
+}
+
+// KeybindingComposerStash says "Stash composer content"
+// in the language of msgs.
+func (msgs Messages) KeybindingComposerStash() string {
+	return Catalog.Format(msgs.locale, "keybindingComposerStash", nil)
 }
 
 // KeybindingSearch says "Search"
