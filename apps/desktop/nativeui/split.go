@@ -252,7 +252,9 @@ func (w *Workbench) viewMain() {
 		style.MinHeight(0),
 		w.viewEnter(),
 	).Children(func() {
-		w.chatArea = ui.Box().Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0))
+		w.chatArea = ui.Box().Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0)).Focusable().TabStop(false).
+			OnKey(func(ev ui.KeyEvent) bool { return w.handleChatKey(ev) }).
+			ObserveInput(func(ev ui.InputEvent) { w.handleChatInput(ev) })
 		w.chatArea.Children(func() {
 			dockHeightSig := ui.NewSignal(float32(0))
 			transcript.View(w.themeState, w.transcript, w.hub, dockHeightSig.Get)

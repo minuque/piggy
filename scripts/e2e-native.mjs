@@ -15,6 +15,7 @@ const [
   { runTerminalScenario },
   { runBrowserScenario },
   { runTypingGuardScenario },
+  { runComposerFocusScenario },
   { ensureArtifacts },
   { runLiveApiSmokeScenario },
 ] = await Promise.all([
@@ -26,6 +27,7 @@ const [
   import("./e2e-native/06-terminal.mjs"),
   import("./e2e-native/07-browser.mjs"),
   import("./e2e-native/08-typing-guard.mjs"),
+  import("./e2e-native/09-composer-focus.mjs"),
   import("./e2e-native/harness.mjs"),
   import("./e2e-native/smoke-live-api.mjs"),
 ])
@@ -42,6 +44,7 @@ const scenarios = [
   ["06-terminal", runTerminalScenario],
   ["07-browser", runBrowserScenario],
   ["08-typing-guard", runTypingGuardScenario],
+  ["09-composer-focus", runComposerFocusScenario],
   ["smoke-live-api", runLiveApiSmokeScenario],
 ]
 

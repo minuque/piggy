@@ -363,7 +363,7 @@ func buildComposerInput(ts *theme.ThemeState, st *State, hub *session.Hub, multi
 			st.RefocusInput = true
 		}
 	})
-	clip := ui.Current().Clipboard()
+	clip := currentClipboard()
 	host.Children(func() {
 		ui.Dynamic(func() {
 			ed := richtext.EditorBase(st.Doc, richtext.EditorOptions{
