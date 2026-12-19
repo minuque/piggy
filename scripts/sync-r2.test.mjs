@@ -55,7 +55,7 @@ test("loadR2Config merges .env.r2 and rejects partial config", async () => {
       secretAccessKey: "sk",
       prefix: "",
       region: "auto",
-      keepVersions: 3,
+      keepVersions: 10,
     })
     const custom = await loadR2Config(dir, { R2_KEEP_VERSIONS: "5" })
     assert.equal(custom.keepVersions, 5)

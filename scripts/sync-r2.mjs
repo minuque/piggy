@@ -8,7 +8,7 @@ const IMMUTABLE_CACHE = "public, max-age=31536000, immutable"
 const MUTABLE_CACHE = "public, max-age=60, must-revalidate"
 const REQUIRED_ENV_KEYS = ["R2_ENDPOINT", "R2_BUCKET", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY"]
 const MUTABLE_OBJECTS = new Set(["install.ps1", "update-windows-amd64.json", "SHA256SUMS"])
-const DEFAULT_KEEP_VERSIONS = 3
+const DEFAULT_KEEP_VERSIONS = 10
 
 function sha256Hex(data) {
   return createHash("sha256").update(data).digest("hex")
