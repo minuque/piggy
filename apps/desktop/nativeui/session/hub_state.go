@@ -31,6 +31,7 @@ type DraftState struct {
 	WorkspacePrompts    []gateway.ComposerCommand
 	WorkspaceExtensions []gateway.ComposerCommand
 	uploads             map[string]*stagedUpload
+	uploadData          map[string][]byte
 	localImages         map[string]localImage
 	localImageOrder     []string
 	localRefs           map[string]string

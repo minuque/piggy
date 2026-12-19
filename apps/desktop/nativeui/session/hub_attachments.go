@@ -11,7 +11,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 )
 
@@ -61,6 +60,7 @@ func (h *Hub) StageBytes(name, mimeType string, data []byte) {
 	if IsImageMime(mimeType) {
 		h.rememberLocalImage(key, data, mimeType)
 	}
+	h.rememberUploadData(key, data)
 	up := &stagedUpload{done: make(chan struct{})}
 	if h.uploads == nil {
 		h.uploads = make(map[string]*stagedUpload)
@@ -75,13 +75,53 @@ func (h *Hub) StageBytes(name, mimeType string, data []byte) {
 	})
 	h.SaveActiveToBucket()
 	h.emitStateChanged()
+	h.launchUpload(key, batch, name, mimeType, data, up)
+}
+
+func (h *Hub) launchUpload(key, batch, name, mimeType string, data []byte, up *stagedUpload) {
+	client := h.Client
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 		defer cancel()
-		up.id, up.err = h.Client.StageAttachment(ctx, batch, name, mimeType, data)
+		up.id, up.err = client.StageAttachment(ctx, batch, name, mimeType, data)
 		h.RunUI(func() { h.finishUpload(key, batch, up) })
 		close(up.done)
 	}()
+}
+
+func (h *Hub) HasFailedAttachments() bool {
+	return slices.ContainsFunc(h.Attachments, func(a StagedAttachment) bool { return a.Error != "" })
+}
+
+func (h *Hub) RetryAttachment(key string) {
+	if h.Client == nil {
+		return
+	}
+	if h.uploads[key] != nil {
+		return
+	}
+	idx := slices.IndexFunc(h.Attachments, func(a StagedAttachment) bool { return a.Key == key })
+	if idx < 0 {
+		return
+	}
+	att := h.Attachments[idx]
+	if att.Error == "" || att.Retrying {
+		return
+	}
+	data, ok := h.uploadData[key]
+	if !ok || len(data) == 0 {
+		return
+	}
+	batch := h.ensureAttachmentBatch()
+	h.Attachments[idx].Retrying = true
+	up := &stagedUpload{done: make(chan struct{})}
+	if h.uploads == nil {
+		h.uploads = make(map[string]*stagedUpload)
+	}
+	h.uploads[key] = up
+	h.SaveActiveToBucket()
+	h.emitStateChanged()
+	h.launchUpload(key, batch, att.Name, att.MimeType, data, up)
 }
 
 func (h *Hub) StageFilePaths(paths []string) {
@@ -110,6 +150,7 @@ func (h *Hub) finishUpload(key, batch string, up *stagedUpload) {
 	delete(h.uploads, key)
 	if up.err == nil {
 		h.bindLocalRef(up.id, key)
+		h.forgetUploadData(key)
 	}
 	if up.dropped {
 		if up.err == nil {
@@ -136,11 +177,13 @@ func (h *Hub) finishUpload(key, batch string, up *stagedUpload) {
 		return
 	}
 	if up.err != nil {
-		*atts = slices.Delete(*atts, idx, idx+1)
-		h.forgetLocalImage(key)
-		h.Notify("error", locales.ErrAttachment(up.err.Error()))
+		(*atts)[idx].ID = ""
+		(*atts)[idx].Error = up.err.Error()
+		(*atts)[idx].Retrying = false
 	} else {
 		(*atts)[idx].ID = up.id
+		(*atts)[idx].Error = ""
+		(*atts)[idx].Retrying = false
 	}
 	if !active {
 		return
@@ -199,6 +242,7 @@ func (h *Hub) dropAttachment(a StagedAttachment, ids *[]string) {
 		*ids = append(*ids, a.ID)
 	}
 	h.forgetLocalImage(a.Key)
+	h.forgetUploadData(a.Key)
 }
 
 func (h *Hub) discardStaged(batch string, ids []string) {
@@ -232,13 +276,30 @@ func awaitUploads(ctx context.Context, atts []StagedAttachment, ups []*stagedUpl
 			}
 			if up.err != nil {
 				errs = append(errs, up.err)
+				a.ID = ""
+				a.Error = up.err.Error()
+				a.Retrying = false
+				out = append(out, a)
 				continue
 			}
 			a.ID = up.id
+			a.Error = ""
+			a.Retrying = false
 		}
 		out = append(out, a)
 	}
 	return out, errors.Join(errs...)
+}
+
+func (h *Hub) rememberUploadData(key string, data []byte) {
+	if h.uploadData == nil {
+		h.uploadData = make(map[string][]byte)
+	}
+	h.uploadData[key] = data
+}
+
+func (h *Hub) forgetUploadData(key string) {
+	delete(h.uploadData, key)
 }
 
 func (h *Hub) rememberLocalImage(key string, data []byte, mimeType string) {

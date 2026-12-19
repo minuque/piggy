@@ -204,8 +204,12 @@ func (h *Hub) restoreDraft(sessionID string, restored *gateway.RestoredDraft) {
 	for _, a := range restored.Attachments {
 		atts = append(atts, StagedAttachment{Key: h.AttachmentKey(a.ID), ID: a.ID, Name: a.Name, MimeType: a.MimeType, Size: a.Size})
 	}
+	h.restoreDraftAttachments(sessionID, restored.Text, restored.AttachmentBatch, atts)
+}
+
+func (h *Hub) restoreDraftAttachments(sessionID, text, batch string, atts []StagedAttachment) {
 	join := func(draft string) string {
-		return strings.TrimSpace(strings.Join(slices.DeleteFunc([]string{strings.TrimSpace(draft), restored.Text}, func(s string) bool { return s == "" }), "\n\n"))
+		return strings.TrimSpace(strings.Join(slices.DeleteFunc([]string{strings.TrimSpace(draft), text}, func(s string) bool { return s == "" }), "\n\n"))
 	}
 	if sessionID != h.ActiveSessionID {
 		b := h.PeekBucket(sessionID)
@@ -213,9 +217,9 @@ func (h *Hub) restoreDraft(sessionID string, restored *gateway.RestoredDraft) {
 			return
 		}
 		b.Draft = join(b.Draft)
-		if restored.AttachmentBatch != "" {
-			b.AttachmentBatch = restored.AttachmentBatch
-			b.Attachments = append(b.Attachments, atts...)
+		if batch != "" {
+			b.AttachmentBatch = batch
+			b.Attachments = append(b.Attachments, slices.Clone(atts)...)
 		}
 		return
 	}
@@ -223,9 +227,9 @@ func (h *Hub) restoreDraft(sessionID string, restored *gateway.RestoredDraft) {
 		h.Draft = h.Hooks.ReadDraft()
 	}
 	h.Draft = join(h.Draft)
-	if restored.AttachmentBatch != "" {
-		h.AttachmentBatch = restored.AttachmentBatch
-		h.Attachments = append(h.Attachments, atts...)
+	if batch != "" {
+		h.AttachmentBatch = batch
+		h.Attachments = append(h.Attachments, slices.Clone(atts)...)
 	}
 	h.emitComposerReset()
 	h.SaveActiveToBucket()
@@ -272,11 +276,7 @@ func (h *Hub) failSubmit(sessionID, echoID, msg, batch string, atts []StagedAtta
 		b.dropEchoByID(echoID)
 	}
 	h.refreshShowingItems(sessionID)
-	restored := make([]gateway.QueuedAttachment, 0, len(atts))
-	for _, a := range atts {
-		restored = append(restored, gateway.QueuedAttachment{ID: a.ID, Name: a.Name, MimeType: a.MimeType, Size: a.Size})
-	}
-	h.restoreDraft(sessionID, &gateway.RestoredDraft{Text: msg, AttachmentBatch: batch, Attachments: restored})
+	h.restoreDraftAttachments(sessionID, msg, batch, atts)
 }
 
 func (h *Hub) SubmitText(raw string) {
@@ -286,6 +286,9 @@ func (h *Hub) SubmitText(raw string) {
 func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 	msg := strings.TrimSpace(raw)
 	if h.ActiveSessionID == "" || h.Client == nil {
+		return
+	}
+	if h.HasFailedAttachments() {
 		return
 	}
 	sessionID := h.ActiveSessionID
@@ -357,7 +360,6 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 			if upErr != nil {
 				h.RunUI(func() {
 					h.failSubmit(sessionID, echoID, msg, batch, sent)
-					h.Notify("error", locales.ErrAttachment(upErr.Error()))
 				})
 				return
 			}
@@ -440,7 +442,6 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 		if upErr != nil {
 			h.RunUI(func() {
 				h.failSubmit(sessionID, echoID, msg, batch, sent)
-				h.Notify("error", locales.ErrAttachment(upErr.Error()))
 			})
 			return
 		}
