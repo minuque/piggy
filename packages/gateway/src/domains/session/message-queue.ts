@@ -176,17 +176,6 @@ export class MessageQueue {
     })
   }
 
-  pull(id: string, batch?: string): Promise<RestoredDraft> {
-    return this.run(async () => {
-      const entry = this.take(id)
-
-      this.entries = this.entries.filter((item) => item !== entry)
-      this.blocked = false
-      await this.pump()
-      return this.restore([entry], batch)
-    })
-  }
-
   drain(batch?: string): Promise<RestoredDraft | undefined> {
     return this.run(async () => {
       this.reconcile()

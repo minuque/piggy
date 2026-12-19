@@ -144,12 +144,6 @@ export type Command =
     }
   | { command: "remove_queued"; sessionId: string; queueId: string }
   | { command: "steer_queued"; sessionId: string; queueId: string }
-  | {
-      command: "pull_queued"
-      sessionId: string
-      queueId: string
-      attachmentBatch?: string
-    }
   | { command: "abort"; sessionId: string; attachmentBatch?: string }
   | { command: "set_model"; sessionId: string; model: ModelRef }
   | { command: "set_thinking_level"; sessionId: string; level: ThinkingLevel }
@@ -181,7 +175,7 @@ export type CommandResult =
   | { command: "watch_session"; sessionId: string }
   | { command: "unwatch_session"; sessionId: string }
   | {
-      command: "pull_queued" | "abort"
+      command: "abort"
       session: SessionSnapshot
       restored?: RestoredDraft
     }
@@ -193,7 +187,6 @@ export type CommandResult =
         | "extension_ui_response"
         | "watch_session"
         | "unwatch_session"
-        | "pull_queued"
         | "abort"
       >
       session: SessionSnapshot

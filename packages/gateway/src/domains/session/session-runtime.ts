@@ -414,10 +414,6 @@ export class PiHostSession implements SessionRuntime {
     return this.queue.toSteer(queueId)
   }
 
-  pullQueued(queueId: string, attachmentBatch?: string): Promise<RestoredDraft> {
-    return this.queue.pull(queueId, attachmentBatch)
-  }
-
   async abort(attachmentBatch?: string): Promise<RestoredDraft | undefined> {
     const restored = await this.queue.drain(attachmentBatch)
     await this.session.abort()

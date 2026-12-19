@@ -72,7 +72,6 @@ export interface SessionRuntime {
   ): Promise<void>
   removeQueued(queueId: string): Promise<void>
   steerQueued(queueId: string): Promise<void>
-  pullQueued(queueId: string, attachmentBatch?: string): Promise<RestoredDraft>
   abort(attachmentBatch?: string): Promise<RestoredDraft | undefined>
   setModel(model: ModelRef): Promise<void>
   setThinking(thinkingLevel: ThinkingLevel): Promise<void>

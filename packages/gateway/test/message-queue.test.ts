@@ -177,28 +177,6 @@ describe("MessageQueue", () => {
     expect(queue.list().map((item) => item.text)).toEqual(["一"])
   })
 
-  it("取回把文本和附件还原到输入框的 batch", async () => {
-    const { session, sink, queue } = setup()
-    sink.batches.set("b1", [image("b1", "a.png")])
-    sink.batches.set("draft", [image("draft", "keep.png")])
-
-    await queue.add("follow_up", "看这个报错", "b1")
-    const [item] = queue.list()
-    const restored = await queue.pull(item!.id, "draft")
-
-    expect(restored).toMatchObject({
-      text: "看这个报错",
-      attachmentBatch: "draft",
-      attachments: [{ name: "a.png" }],
-    })
-    expect(sink.batches.get("draft")?.map((entry) => [entry.name, entry.batch])).toEqual([
-      ["a.png", "draft"],
-      ["keep.png", "draft"],
-    ])
-    expect(session.followUps).toEqual([])
-    expect(queue.list()).toEqual([])
-  })
-
   it("停止时清空 pi 队列并把全部消息合并退回", async () => {
     const { session, queue } = setup()
 

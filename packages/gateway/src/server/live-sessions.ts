@@ -45,7 +45,6 @@ type RunCommand =
   | "edit_queued"
   | "remove_queued"
   | "steer_queued"
-  | "pull_queued"
   | "abort"
   | "set_model"
   | "set_thinking_level"
@@ -150,10 +149,6 @@ export class LiveSessions {
         return this.run(connection, command, (runtime) => runtime.removeQueued(command.queueId))
       case "steer_queued":
         return this.run(connection, command, (runtime) => runtime.steerQueued(command.queueId))
-      case "pull_queued":
-        return this.run(connection, command, (runtime) =>
-          runtime.pullQueued(command.queueId, command.attachmentBatch),
-        )
       case "abort":
         return this.run(connection, command, (runtime) => runtime.abort(command.attachmentBatch))
       case "set_model":
@@ -381,7 +376,7 @@ export class LiveSessions {
       const snapshot = await this.broadcastSnapshot(live)
       const session = { ...snapshot, attached: true }
 
-      if (command.command === "pull_queued" || command.command === "abort")
+      if (command.command === "abort")
         return { command: command.command, session, ...(restored ? { restored } : {}) }
       return { command: command.command, session }
     } finally {
