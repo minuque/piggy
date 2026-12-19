@@ -126,9 +126,17 @@ func viewQueuedRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowS
 					style.Hover(style.BorderColor(hoverBorder)),
 				)
 				if sortable {
-					bubble.Style(style.Cursor(style.CursorGrab)).
+					bubble.Style(style.Cursor(func() style.CursorShape {
+						if dragging.Get() {
+							return style.CursorGrabbing
+						}
+						return style.CursorGrab
+					})).
 						Drag(queueDrag{id: id, index: row.QueueIndex}).
-						OnDragging(dragging.Set)
+						OnDragging(func(on bool) {
+							dragging.Set(on)
+							st.queueDragging.Set(on)
+						})
 				}
 				bubble.Children(func() {
 					if q.Text != "" {
@@ -139,12 +147,12 @@ func viewQueuedRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowS
 						)
 					}
 					viewQueuedAttachments(st, hub, id, q.Attachments)
-				})
-				ui.Show(func() bool { return dropSide.Get() < 0 }, func() {
-					queueDropLine(style.Top(-8))
-				})
-				ui.Show(func() bool { return dropSide.Get() > 0 }, func() {
-					queueDropLine(style.Bottom(-8))
+					ui.Show(func() bool { return dropSide.Get() < 0 }, func() {
+						queueDropLine(style.Top(-5))
+					})
+					ui.Show(func() bool { return dropSide.Get() > 0 }, func() {
+						queueDropLine(style.Bottom(-5))
+					})
 				})
 				if editing {
 					viewQueuedEditing(hub, id)
@@ -152,10 +160,10 @@ func viewQueuedRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowS
 				}
 				ui.Toolbar(func() {
 					if sortable {
-						theme.SmallIconButton("arrow-up", locales.QueueMoveUp()).Key("qup:" + id).Disabled(row.QueueIndex <= 1).OnClick(func() {
+						theme.SmallIconButton("arrow-up", locales.QueueMoveUp()).Key("qup:" + id).Disabled(row.QueueIndex <= 1).Style(style.Disabled(style.Opacity(0))).OnClick(func() {
 							hub.MoveQueued(id, row.QueueIndex-2)
 						})
-						theme.SmallIconButton("arrow-down", locales.QueueMoveDown()).Key("qdown:" + id).Disabled(row.QueueIndex >= row.QueueCount).OnClick(func() {
+						theme.SmallIconButton("arrow-down", locales.QueueMoveDown()).Key("qdown:" + id).Disabled(row.QueueIndex >= row.QueueCount).Style(style.Disabled(style.Opacity(0))).OnClick(func() {
 							expand := row.QueueCount > queueVisibleRows && row.QueueIndex == queueVisibleRows-1 && !st.queueShowAll
 							if expand {
 								st.queueShowAll = true
@@ -235,9 +243,6 @@ func viewQueuedSendNow(ts *theme.ThemeState, hub *session.Hub, id string, first 
 	btn.Children(func() {
 		theme.MutedGlyphFor(btn, "arrow-up", 12)
 		ui.Text(locales.QueueSendNow()).Style(style.FontSize(11.5), style.FontWeight(500))
-		if first {
-			ui.Text(kit.KeybindingText("ctrl+enter")).Style(style.FontSize(11), style.TextColor(style.Palette.TextMuted))
-		}
 	})
 	theme.ShortcutTooltip(ts, btn, locales.QueueSendNowTooltip, func() string {
 		if !first {

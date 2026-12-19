@@ -80,6 +80,7 @@ type State struct {
 	slotsByID        map[string]*RowSlot
 	slots            []*RowSlot
 	queueShowAll     bool
+	queueDragging    *ui.Signal[bool]
 	lastSlot         *RowSlot
 	lastSrcLen       int
 	lastItemID       string
@@ -127,6 +128,7 @@ func NewState(hub *session.Hub, openExternal func(string)) *State {
 		ClockRunning:     ui.NewSignal(false),
 		ClockSig:         ui.NewSignal(time.Now().UnixMilli()),
 		LightboxOpen:     ui.NewSignal(false),
+		queueDragging:    ui.NewSignal(false),
 		LightboxImages:   ui.NewSignalFunc([]LightboxImage(nil), nil),
 		LightboxIndex:    ui.NewSignal(0),
 		ImageRev:         images.Rev,

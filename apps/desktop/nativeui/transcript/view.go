@@ -51,7 +51,12 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, bottomInset func() 
 		}
 	})
 
-	ui.Box().Style(style.Width(style.Fill), style.Height(style.Fill)).Selectable().Children(func() {
+	ui.Box().Style(style.Width(style.Fill), style.Height(style.Fill), style.Cursor(func() style.CursorShape {
+		if st.queueDragging.Get() {
+			return style.CursorGrabbing
+		}
+		return 0
+	})).Selectable().Children(func() {
 		ui.Show(st.HistoryFailed, func() {
 			ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center), style.Padding(16, 24)).Children(func() {
 				ui.Row().Style(

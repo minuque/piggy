@@ -117,6 +117,14 @@ func stopRowAction(label string) ui.Element {
 }
 
 func borderlessAction(icon, label, key string, onClick func()) {
+	borderlessButton(icon, label, key, true, onClick)
+}
+
+func borderlessIconAction(icon, label, key string, onClick func()) {
+	borderlessButton(icon, label, key, false, onClick)
+}
+
+func borderlessButton(icon, label, key string, showLabel bool, onClick func()) {
 	btn := ui.ButtonBase().Key(key).Label(label).Tooltip(label).Style(
 		style.Height(18),
 		style.Padding(0, 2),
@@ -129,7 +137,9 @@ func borderlessAction(icon, label, key string, onClick func()) {
 	).OnClick(onClick)
 	btn.Children(func() {
 		theme.StaticIconFor(btn, icon, 14, style.Palette.TextMuted, style.Palette.Text)
-		ui.Text(label).Style(style.FontSize(11.5), style.FontWeight(500), style.NoShrink(true))
+		if showLabel {
+			ui.Text(label).Style(style.FontSize(11.5), style.FontWeight(500), style.NoShrink(true))
+		}
 	})
 }
 
@@ -287,9 +297,9 @@ func viewFolderSessionRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 		theme.SidebarHover(st.glass),
 	}
 	row := ui.Row().Style(attrs...).OnHover(hovered.Set)
-	if item.Indent > 0 || item.Draft {
+	if item.Indent > 0 || item.Draft || item.UnsentDraft {
 		row.Draw(func(p *ui.Painter, r ui.Rect) {
-			if item.Draft {
+			if item.Draft || item.UnsentDraft {
 				p.StrokeDashed(r, theme.WarningSolid.Alpha(0.42), 8, 1)
 			}
 			if item.Indent > 0 {
@@ -426,7 +436,7 @@ func viewInboxSessionCard(ts *theme.ThemeState, st *State, hub *session.Hub, act
 	}
 	card := ui.Column().Style(attrs...).OnHover(hovered.Set)
 	card.Draw(func(p *ui.Painter, r ui.Rect) {
-		if item.Draft {
+		if item.Draft || item.UnsentDraft {
 			p.StrokeDashed(r, theme.WarningSolid.Alpha(0.42), 8, 1)
 			return
 		}
@@ -506,7 +516,7 @@ func viewHoverActions(hub *session.Hub, item RowItem) {
 	s := item.Session
 	ui.Row().Style(style.Gap(2), style.Align(style.Center), style.NoShrink(true)).Children(func() {
 		if item.UnsentDraft {
-			borderlessAction("x", locales.SidebarDiscardDraftShort(), "discard:"+s.ID, func() {
+			borderlessIconAction("x", locales.SidebarDiscardDraft(), "discard:"+s.ID, func() {
 				hub.DiscardDraft(s.ID)
 			})
 		}
