@@ -205,9 +205,7 @@ func (h *Hub) ApplySessionSnapshot(snap gateway.SessionSnapshot) {
 		} else if ask := AskBoard(b.Items()); ask != nil && len(ask.Questions) > 0 {
 			h.emitSessionEvent("input", snap.ID, title, ask.Questions[0].Question)
 		} else {
-			if snap.ID != h.ActiveSessionID {
-				h.MarkFinished(snap.ID, "complete")
-			}
+			h.MarkFinished(snap.ID, "complete")
 			h.emitSessionEvent("complete", snap.ID, title, locales.NotifyTurnDoneBody())
 		}
 	}

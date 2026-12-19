@@ -28,6 +28,10 @@ func (h *Hub) initComposerStore() {
 		saved.Attachments = slices.DeleteFunc(saved.Attachments, func(att savedAttachment) bool {
 			return !persist.attachmentAvailable(att)
 		})
+		if parked := saved.Parked; parked != nil {
+			saved.Parked = nil
+			h.restoreParkedToStash(persist, *parked, saved.UpdatedAt, now)
+		}
 		if !hasDraftContent(saved.Draft, saved.Pasted, len(saved.Attachments)) {
 			continue
 		}
@@ -71,6 +75,26 @@ func (h *Hub) initComposerStore() {
 	}
 }
 
+func (h *Hub) restoreParkedToStash(persist *composerPersist, parked savedDraft, updatedAt, now int64) {
+	parked.Attachments = slices.DeleteFunc(parked.Attachments, func(att savedAttachment) bool {
+		return !persist.attachmentAvailable(att)
+	})
+	if !hasDraftContent(parked.Draft, parked.Pasted, len(parked.Attachments)) || len(h.stash) >= MaxStashEntries {
+		return
+	}
+	created := updatedAt
+	if created <= 0 {
+		created = now
+	}
+	h.stash = append(h.stash, stashRecord{
+		ID:          newStoreID("stash"),
+		CreatedAt:   created,
+		Draft:       parked.Draft,
+		Pasted:      slices.Clone(parked.Pasted),
+		Attachments: slices.Clone(parked.Attachments),
+	})
+}
+
 func (h *Hub) scheduleComposerPersist() {
 	if h.persist == nil {
 		return
@@ -92,19 +116,22 @@ func (h *Hub) composerSnapshot() *persistedComposer {
 			pasted = h.Pasted
 			attachments = h.Attachments
 		}
-		if bucket.QueueEdit != nil {
-			draft = bucket.QueueEdit.parked.Draft
-			pasted = bucket.QueueEdit.parked.Pasted
-			attachments = bucket.QueueEdit.parked.Attachments
-		}
 		savedAtts := h.persistAttachments(attachments, bucket.restoredRefs)
-		if !hasDraftContent(draft, pasted, len(savedAtts)) {
+		var parked *savedDraft
+		if edit := bucket.QueueEdit; edit != nil {
+			p := edit.parked
+			if parkedAtts := h.persistAttachments(p.Attachments, nil); hasDraftContent(p.Draft, p.Pasted, len(parkedAtts)) {
+				parked = &savedDraft{Draft: p.Draft, Pasted: slices.Clone(p.Pasted), Attachments: parkedAtts}
+			}
+		}
+		if parked == nil && !hasDraftContent(draft, pasted, len(savedAtts)) {
 			continue
 		}
 		entry := savedDraft{
 			Draft:       draft,
 			Pasted:      slices.Clone(pasted),
 			Attachments: savedAtts,
+			Parked:      parked,
 		}
 		if IsDraftSessionID(id) {
 			meta := h.Drafts[id]

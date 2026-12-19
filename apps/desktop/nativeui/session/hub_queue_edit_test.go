@@ -27,6 +27,8 @@ func (c *stubEditClient) OnEvent(func(gateway.ServerEvent)) {}
 
 func (c *stubEditClient) OnDisconnect(func(error)) {}
 
+func (c *stubEditClient) Close() error { return nil }
+
 func (c *stubEditClient) EditQueued(_ context.Context, _, queueID, message string, keep []string, batch string) (*gateway.SessionSnapshot, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -70,8 +72,8 @@ func TestQueueEditParksDraftAndCancelRestoresIt(t *testing.T) {
 	if len(hub.Attachments) != 1 || !hub.Attachments[0].Queued || hub.Attachments[0].ID != "img-1" {
 		t.Fatalf("edit should load the queued attachments, got %+v", hub.Attachments)
 	}
-	if snap := hub.composerSnapshot(); snap.Drafts["s1"].Draft != "my draft" {
-		t.Fatalf("persistence should keep the parked draft, got %+v", snap.Drafts["s1"])
+	if snap := hub.composerSnapshot(); snap.Drafts["s1"].Draft != "first" || snap.Drafts["s1"].Parked == nil || snap.Drafts["s1"].Parked.Draft != "my draft" {
+		t.Fatalf("persistence should keep the edit buffer and the parked draft, got %+v", snap.Drafts["s1"])
 	}
 	if hub.StashActiveDraft() {
 		t.Fatal("stash should be disabled while editing")

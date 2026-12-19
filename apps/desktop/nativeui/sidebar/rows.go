@@ -391,9 +391,7 @@ func viewFolderSessionTrailing(ts *theme.ThemeState, st *State, hub *session.Hub
 	}
 	showArchive := hovered.Get
 	ui.Show(showArchive, func() {
-		borderlessAction("check", locales.SidebarSettleShort(), "settle:"+s.ID, func() {
-			hub.ToggleArchiveSession(s.ID)
-		})
+		viewHoverActions(hub, item)
 	}, func() {
 		ui.Row().Style(style.Gap(4), style.Align(style.Center), style.NoShrink(true)).Children(func() {
 			if ic, col := stateIconAndColor(item.State); ic != "" {
@@ -504,6 +502,20 @@ func viewInboxSessionCard(ts *theme.ThemeState, st *State, hub *session.Hub, act
 	})
 }
 
+func viewHoverActions(hub *session.Hub, item RowItem) {
+	s := item.Session
+	ui.Row().Style(style.Gap(2), style.Align(style.Center), style.NoShrink(true)).Children(func() {
+		if item.UnsentDraft {
+			borderlessAction("x", locales.SidebarDiscardDraftShort(), "discard:"+s.ID, func() {
+				hub.DiscardDraft(s.ID)
+			})
+		}
+		borderlessAction("check", locales.SidebarSettleShort(), "settle:"+s.ID, func() {
+			hub.ToggleArchiveSession(s.ID)
+		})
+	})
+}
+
 func viewInboxStateSlot(ts *theme.ThemeState, st *State, hub *session.Hub, item RowItem, hovered *ui.Signal[bool], isActive func() bool) {
 	s := item.Session
 	if item.Draft {
@@ -533,9 +545,7 @@ func viewInboxStateSlot(ts *theme.ThemeState, st *State, hub *session.Hub, item 
 	}
 	showArchive := hovered.Get
 	ui.Show(showArchive, func() {
-		borderlessAction("check", locales.SidebarSettleShort(), "settle:"+s.ID, func() {
-			hub.ToggleArchiveSession(s.ID)
-		})
+		viewHoverActions(hub, item)
 	}, func() {
 		if ic, col := stateIconAndColor(item.State); ic != "" {
 			ui.Row().Style(style.Gap(4), style.Align(style.Center), style.NoShrink(true)).Children(func() {

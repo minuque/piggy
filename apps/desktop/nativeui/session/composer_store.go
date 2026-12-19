@@ -44,6 +44,7 @@ type savedDraft struct {
 	Cwd           string            `json:"cwd,omitempty"`
 	CreatedAt     int64             `json:"createdAt,omitempty"`
 	UpdatedAt     int64             `json:"updatedAt,omitempty"`
+	Parked        *savedDraft       `json:"parked,omitempty"`
 }
 
 type savedStashEntry struct {
@@ -243,6 +244,9 @@ func (p *composerPersist) writeLocked(snap *persistedComposer) {
 	}
 	for _, draft := range snap.Drafts {
 		if !writeAttachments(draft.Attachments) {
+			return
+		}
+		if draft.Parked != nil && !writeAttachments(draft.Parked.Attachments) {
 			return
 		}
 	}

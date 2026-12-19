@@ -46,6 +46,11 @@ func attachSessionContextMenu(el ui.Element, st *State, hub *session.Hub, act Ac
 		kit.MenuItem(m, locales.SidebarSettle(), "archive", func() {
 			hub.ToggleArchiveSession(s.ID)
 		})
+		if item.UnsentDraft {
+			kit.DangerItem(m, locales.SidebarDiscardDraft(), "trash", func() {
+				hub.DiscardDraft(s.ID)
+			})
+		}
 		if act.ExportSession != nil {
 			m.Separator()
 			kit.MenuItem(m, locales.SidebarExportHTML(), "download", func() {

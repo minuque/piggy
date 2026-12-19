@@ -79,6 +79,7 @@ func (h *Hub) OpenDraftSession(cwd string) string {
 
 func (h *Hub) DiscardDraft(id string) {
 	if !IsDraftSessionID(id) {
+		h.discardSessionDraft(id)
 		return
 	}
 	delete(h.Drafts, id)
@@ -93,6 +94,39 @@ func (h *Hub) DiscardDraft(id string) {
 		h.emitTimelineChanged()
 		h.emitStateChanged()
 	}
+	h.emitSessionsChanged()
+}
+
+func (h *Hub) discardSessionDraft(id string) {
+	if id == "" {
+		return
+	}
+	delete(h.savedDrafts, id)
+	b := h.PeekBucket(id)
+	if b == nil {
+		h.scheduleComposerPersist()
+		h.emitSessionsChanged()
+		return
+	}
+	h.endQueueEdit(b, false)
+	if id == h.ActiveSessionID {
+		h.Draft = ""
+		h.Pasted = nil
+		h.emitComposerReset()
+		h.ClearAttachments(true)
+		h.emitSessionsChanged()
+		return
+	}
+	for _, a := range b.Attachments {
+		h.dropAttachment(a, nil)
+	}
+	h.discardStaged(b.AttachmentBatch, nil)
+	b.Draft = ""
+	b.Pasted = nil
+	b.Attachments = nil
+	b.AttachmentBatch = ""
+	b.restoredRefs = nil
+	h.scheduleComposerPersist()
 	h.emitSessionsChanged()
 }
 
@@ -198,13 +232,21 @@ func (h *Hub) SessionState(id string) string {
 	} else if state == "error" {
 		return "error"
 	}
-	if IsDraftSessionID(id) {
-		return "draft"
-	}
-	if b := h.PeekBucket(id); b != nil && strings.TrimSpace(b.Draft) != "" {
+	if IsDraftSessionID(id) || h.SessionHasDraft(id) {
 		return "draft"
 	}
 	return ""
+}
+
+func (h *Hub) SessionHasDraft(id string) bool {
+	if id == "" || id == h.ActiveSessionID || IsDraftSessionID(id) {
+		return false
+	}
+	if b := h.PeekBucket(id); b != nil {
+		return b.QueueEdit != nil || hasDraftContent(b.Draft, b.Pasted, len(b.Attachments))
+	}
+	saved, ok := h.savedDrafts[id]
+	return ok && hasDraftContent(saved.Draft, saved.Pasted, len(saved.Attachments))
 }
 
 func (h *Hub) RunningSince(id string) int64 {
@@ -376,7 +418,7 @@ func (h *Hub) hasUnreadOrError(id string) bool {
 }
 
 func (h *Hub) MarkFinished(id, outcome string) {
-	if id == "" || outcome == "" {
+	if id == "" || outcome == "" || id == h.ActiveSessionID {
 		return
 	}
 	if h.Finished == nil {

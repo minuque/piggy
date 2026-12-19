@@ -24,6 +24,7 @@ type RowItem struct {
 	Awaiting       bool
 	State          string
 	Draft          bool
+	UnsentDraft    bool
 	IsFork         bool
 	HasChildren    bool
 	ChildKind      string
@@ -125,6 +126,7 @@ func makeSessionRow(hub *session.Hub, sess gateway.SessionMetadata, isPinned boo
 		Awaiting:    hub.IsSessionAwaitingAnswer(sess.ID),
 		State:       st,
 		Draft:       session.IsDraftSessionID(sess.ID),
+		UnsentDraft: hub.SessionHasDraft(sess.ID),
 		IsFork:      sess.ParentSessionID != "",
 		StartedAt:   hub.RunningSince(sess.ID),
 	}
