@@ -1,6 +1,8 @@
 package nativeui
 
 import (
+	"time"
+
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
@@ -140,8 +142,16 @@ func (w *Workbench) syncHeader() {
 
 func (w *Workbench) syncBoardAndComposer() {
 	w.board.SyncHub(w.hub)
+	w.composer.GuardRequests(w.now(), w.board.PendingRequestIDs(w.hub))
 	w.composer.SyncHub(w.themeState, w.hub)
 	w.contextView.Sync(w.hub)
+}
+
+func (w *Workbench) now() time.Time {
+	if w.uiCtx != nil {
+		return w.uiCtx.Now()
+	}
+	return time.Now()
 }
 
 func (w *Workbench) syncHubState() {

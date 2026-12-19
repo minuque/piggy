@@ -8,6 +8,7 @@ func (w *Workbench) boardAnswers() composer.AnswerPort {
 			a := w.board.Answer()
 			return composer.Answer{
 				Key:              a.Key,
+				RequestID:        a.RequestID,
 				Text:             a.Text,
 				Placeholder:      a.Placeholder,
 				Editable:         a.Editable,

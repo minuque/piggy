@@ -35,6 +35,7 @@ type MenuItem struct {
 
 type Answer struct {
 	Key              string
+	RequestID        string
 	Text             string
 	Placeholder      string
 	Editable         bool
@@ -69,6 +70,8 @@ type State struct {
 	UnfinishedSig      *ui.Signal[bool]
 	AnswerSig          *ui.Signal[Answer]
 	Answers            AnswerPort
+	GuardRev           *ui.Signal[uint64]
+	guard              TypingGuard
 	OnShortcut         func(key ui.Key, mods ui.Modifiers, empty bool) bool
 	AttachmentsSig     *ui.Signal[[]session.StagedAttachment]
 	PastedSig          *ui.Signal[[]string]
@@ -101,6 +104,8 @@ func NewState() *State {
 		ReadOnlySig:        ui.NewSignal(false),
 		UnfinishedSig:      ui.NewSignal(false),
 		AnswerSig:          ui.NewSignal(Answer{}),
+		GuardRev:           ui.NewSignal(uint64(0)),
+		guard:              NewTypingGuard(),
 		AttachmentsSig:     ui.NewSignalFunc([]session.StagedAttachment(nil), nil),
 		PastedSig:          ui.NewSignalFunc([]string(nil), slices.Equal),
 		HasModelPicker:     ui.NewSignal(false),
@@ -142,6 +147,50 @@ func (s *State) VisibleAttachments() []session.StagedAttachment {
 
 func (s *State) Answering() bool {
 	return s.AnswerSig.Peek().Key != ""
+}
+
+func (s *State) updateGuard(next TypingGuard) {
+	prev := s.guard
+	s.guard = next
+	if sameHeld(prev.held, next.held) && (!next.HasHeld() || prev.lastTyped.Equal(next.lastTyped)) {
+		return
+	}
+	s.GuardRev.Update(func(v uint64) uint64 { return v + 1 })
+}
+
+func (s *State) GuardRequests(now time.Time, requestIDs []string) {
+	s.updateGuard(UpdateTypingGuard(s.guard, TypingGuardEvent{Kind: TypingGuardRequests, RequestIDs: requestIDs, Now: now}))
+}
+
+func (s *State) GuardType(now time.Time) {
+	s.updateGuard(UpdateTypingGuard(s.guard, TypingGuardEvent{Kind: TypingGuardType, Now: now}))
+}
+
+func (s *State) GuardFocus() {
+	s.updateGuard(UpdateTypingGuard(s.guard, TypingGuardEvent{Kind: TypingGuardFocus}))
+}
+
+func (s *State) GuardBlur() {
+	s.updateGuard(UpdateTypingGuard(s.guard, TypingGuardEvent{Kind: TypingGuardBlur}))
+}
+
+func (s *State) GuardSend() {
+	s.updateGuard(UpdateTypingGuard(s.guard, TypingGuardEvent{Kind: TypingGuardSend}))
+}
+
+func (s *State) GuardIdle() {
+	s.updateGuard(UpdateTypingGuard(s.guard, TypingGuardEvent{Kind: TypingGuardIdle}))
+}
+
+func (s *State) SyncGuardFocus(focused bool) {
+	if s.guard.focused == focused {
+		return
+	}
+	if focused {
+		s.GuardFocus()
+		return
+	}
+	s.GuardBlur()
 }
 
 func (s *State) Reset(draft string) {

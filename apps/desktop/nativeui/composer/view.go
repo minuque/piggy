@@ -3,6 +3,7 @@ package composer
 import (
 	"fmt"
 	"strings"
+	"time"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -26,8 +27,16 @@ func (act Actions) sessionDragged() bool {
 }
 
 func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
+	viewTypingGuard(st)
 	if st.Answers.Current != nil {
-		ui.Watch(st.Answers.Current, func(next, prev Answer) {
+		ui.Watch(func() Answer {
+			st.GuardRev.Get()
+			next := st.Answers.Current()
+			if next.RequestID != "" && st.guard.IsHeld(next.RequestID) {
+				return Answer{}
+			}
+			return next
+		}, func(next, prev Answer) {
 			st.applyAnswer(ts, hub, next, prev)
 		})
 	}
@@ -193,6 +202,39 @@ func composerPlaceholder(st *State) string {
 	return locales.ComposerPlaceholder()
 }
 
+func viewTypingGuard(st *State) {
+	c := ui.Current()
+	ui.AfterFrame(func() {
+		st.SyncGuardFocus(st.inputFocused())
+	})
+	var cancel func()
+	ui.OnCleanup(func() {
+		if cancel != nil {
+			cancel()
+		}
+	})
+	ui.Watch(func() time.Time {
+		st.GuardRev.Get()
+		deadline, ok := st.guard.Deadline()
+		if !ok {
+			return time.Time{}
+		}
+		return deadline
+	}, func(deadline, _ time.Time) {
+		if cancel != nil {
+			cancel()
+			cancel = nil
+		}
+		if deadline.IsZero() {
+			return
+		}
+		cancel = c.After(max(deadline.Sub(c.Now()), 0), func() {
+			cancel = nil
+			st.GuardIdle()
+		})
+	})
+}
+
 func syncDraft(ts *theme.ThemeState, st *State, hub *session.Hub) {
 	if st.Answering() {
 		text := st.PlainDraft()
@@ -201,6 +243,7 @@ func syncDraft(ts *theme.ThemeState, st *State, hub *session.Hub) {
 		st.UpdateMultiline(ts, hub)
 		return
 	}
+	st.GuardType(ui.Current().Now())
 	draft := st.Draft()
 	hub.Draft = draft
 	st.DraftSig.Set(draft)
@@ -252,6 +295,7 @@ func composerKey(ts *theme.ThemeState, st *State, hub *session.Hub, key ui.Key, 
 		if strings.TrimSpace(plain) != "" || len(hub.Pasted) > 0 || len(hub.Attachments) > 0 {
 			hub.SubmitTextWithMode(st.Draft(), true)
 			setDraft(ts, st, hub, "")
+			st.GuardSend()
 			return true
 		}
 		hub.SteerFirstQueued()
@@ -263,6 +307,7 @@ func composerKey(ts *theme.ThemeState, st *State, hub *session.Hub, key ui.Key, 
 		if strings.TrimSpace(plain) != "" || len(hub.Pasted) > 0 || len(hub.Attachments) > 0 {
 			hub.SubmitTextWithMode(st.Draft(), false)
 			setDraft(ts, st, hub, "")
+			st.GuardSend()
 		}
 		return true
 	case key == ui.KeyUp && mods == ui.Alt && plain == "" && st.Trigger.Peek() == nil:
@@ -419,6 +464,7 @@ func viewDraftActions(ts *theme.ThemeState, st *State, hub *session.Hub, hasPayl
 			queue.Children(func() { theme.GlyphFor(queue, "list-plus", 16, s.Palette.AccentText) })
 			queue.OnClick(func() {
 				hub.SubmitTextWithMode(st.Draft(), false)
+				st.GuardSend()
 			})
 		})
 		stop := ui.ButtonBase().Key("stop-turn").Label(locales.ComposerStop()).
@@ -439,6 +485,7 @@ func viewDraftActions(ts *theme.ThemeState, st *State, hub *session.Hub, hasPayl
 	}, func() {
 		viewSendButton(ts, "send-btn", locales.ComposerSend, func() bool { return !st.DisabledSig.Get() && hasPayload() }, func() {
 			hub.SubmitTextWithMode(st.Draft(), false)
+			st.GuardSend()
 		})
 	})
 }

@@ -106,6 +106,25 @@ func (s *State) SyncStepInput(b *session.Board, step int) {
 	}
 }
 
+func (s *State) PendingRequestIDs(hub *session.Hub) []string {
+	if hub == nil {
+		return nil
+	}
+	var ids []string
+	for _, d := range hub.ExtDialogs {
+		if d.SessionID != hub.ActiveSessionID || session.ExtensionBoard(d.Request) == nil {
+			continue
+		}
+		ids = append(ids, d.Request.ID)
+	}
+	if hub.CurrentPhase() == "idle" {
+		if ask := session.AskBoard(hub.TranscriptItems); ask != nil && !s.Done[ask.ID] {
+			ids = append(ids, ask.ID)
+		}
+	}
+	return ids
+}
+
 func (s *State) ActiveBoard(hub *session.Hub) (*session.Board, *session.PendingExtensionDialog) {
 	for i := range hub.ExtDialogs {
 		if hub.ExtDialogs[i].SessionID == hub.ActiveSessionID {
@@ -177,6 +196,7 @@ func (s *State) DismissAskBoard(hub *session.Hub, id string) {
 
 type Answer struct {
 	Key              string
+	RequestID        string
 	Text             string
 	Placeholder      string
 	Editable         bool
@@ -197,6 +217,7 @@ func (s *State) Answer() Answer {
 	q := b.Questions[step]
 	a := Answer{
 		Key:              AttachmentOwner(b.ID, step),
+		RequestID:        b.ID,
 		Text:             s.Custom.Peek(),
 		Editable:         q.Reply != "none",
 		AllowAttachments: b.Source == "ask" && q.Reply != "none",
