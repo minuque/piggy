@@ -346,6 +346,23 @@ func FormatRelativeTime(tsMs int64, now time.Time) string {
 	}
 }
 
+func FormatElapsedShort(startedAt, nowMs int64) string {
+	if startedAt <= 0 {
+		return ""
+	}
+	sec := max(int64(0), (nowMs-startedAt)/1000)
+	if sec < 60 {
+		return fmt.Sprintf("%ds", sec)
+	}
+	m := sec / 60
+	rem := sec % 60
+	if m < 60 {
+		return fmt.Sprintf("%dm %02ds", m, rem)
+	}
+	h := m / 60
+	return fmt.Sprintf("%dh %02dm", h, m%60)
+}
+
 func FormatDurationShort(ms int64) string {
 	if ms < 1000 {
 		return "<1s"

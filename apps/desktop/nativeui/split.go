@@ -277,7 +277,7 @@ func (w *Workbench) viewMain() {
 						To:    style.Palette.Background,
 					}),
 				).PassThrough(true).Children(func() {
-					transcript.ScrollToEndButton(w.transcript)
+					transcript.ScrollToEndButton(w.themeState, w.transcript, w.hub)
 				})
 				ui.Column().Style(style.Width(style.Fill), style.Background(style.Palette.Background)).Children(func() {
 					ui.Show(w.board.HasActive, func() {

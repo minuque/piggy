@@ -128,18 +128,42 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, bottomInset func() 
 	viewImageLightbox(ts, st)
 }
 
-func ScrollToEndButton(st *State) {
+func ScrollToEndButton(ts *theme.ThemeState, st *State, hub *session.Hub) {
+	running := func() bool {
+		return st.ClockRunning.Get() && hub.IsSessionRunning(hub.ActiveSessionID)
+	}
+	pill := []style.Attr{
+		style.Radius(999),
+		style.BorderWidth(1),
+		style.BorderColor(theme.TooltipBorder),
+		style.Background(theme.SurfaceCard),
+		style.Shadow(style.BoxShadow{Y: 4, Blur: 12, Color: theme.TooltipShadow}),
+	}
 	ui.Show(func() bool { return len(st.RowsSig.Get()) > 0 && !st.atEnd.Get() }, func() {
-		theme.SmallIconButton("arrow-down", locales.ScrollToBottom(), style.Palette.Text).Key("scroll-to-end").
-			Style(
-				style.Padding(6),
-				style.Radius(999),
-				style.BorderWidth(1),
-				style.BorderColor(theme.TooltipBorder),
-				style.Background(theme.SurfaceCard),
-				style.Shadow(style.BoxShadow{Y: 4, Blur: 12, Color: theme.TooltipShadow}),
-			).
-			OnClick(st.ScrollToEnd)
+		ui.Show(running, func() {
+			btn := ui.ButtonBase().Key("scroll-to-end").Label(locales.ScrollToBottom()).Tooltip(locales.ScrollToBottom()).
+				Style(append(pill,
+					style.Padding(5, 12),
+					style.Gap(6),
+					style.Align(style.Center),
+					style.Cursor(style.CursorPointer),
+					style.Hover(style.Background(theme.HoverBg)),
+				)...).
+				OnClick(st.ScrollToEnd)
+			btn.Children(func() {
+				theme.StaticIcon("circle-dashed", 14, theme.Cyan)
+				ui.Text(func() string {
+					if el := session.FormatElapsedShort(hub.RunningSince(hub.ActiveSessionID), st.ClockSig.Get()); el != "" {
+						return locales.SidebarWorking() + " " + el
+					}
+					return locales.SidebarWorking()
+				}).Style(style.FontSize(func() float32 { return max(11, ts.UISize.Get()-2) }), style.TextColor(theme.Cyan), style.FontWeight(500), style.FontFeatures("tnum"), style.NoWrap(true))
+			})
+		}, func() {
+			theme.SmallIconButton("arrow-down", locales.ScrollToBottom(), style.Palette.Text).Key("scroll-to-end").
+				Style(append(pill, style.Padding(6))...).
+				OnClick(st.ScrollToEnd)
+		})
 	})
 }
 

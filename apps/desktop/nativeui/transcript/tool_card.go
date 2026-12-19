@@ -87,18 +87,12 @@ func viewShellCommand(ts *theme.ThemeState, cmd string) {
 	)
 }
 
-func viewToolOutputWell(ts *theme.ThemeState, st *State, hub *session.Hub, key string, entry *session.ToolCallEntry) {
-	if entry.Output == "" && len(entry.Images) == 0 && !(entry.Truncated && entry.ItemID != "") {
-		return
-	}
-	ui.Box().Style(
-		style.Width(style.Fill),
-		style.Radius(6),
-		style.Background(theme.CodeSurfaceBg),
-		style.BorderWidth(1),
-		style.BorderColor(theme.BorderSubtle),
-		style.Overflow(style.Clip),
-	).Children(func() {
+func hasToolOutput(entry *session.ToolCallEntry) bool {
+	return entry.Output != "" || len(entry.Images) > 0 || (entry.Truncated && entry.ItemID != "")
+}
+
+func viewToolOutputBody(ts *theme.ThemeState, st *State, hub *session.Hub, key string, entry *session.ToolCallEntry) {
+	ui.Box().Style(style.Width(style.Fill)).Children(func() {
 		ui.Column().Style(style.Width(style.Fill)).Children(func() {
 			if entry.Output != "" {
 				ui.ScrollView().Key("out:"+key).Style(style.Width(style.Fill), style.MaxHeight(320)).Children(func() {
@@ -144,65 +138,17 @@ func viewToolOutputWell(ts *theme.ThemeState, st *State, hub *session.Hub, key s
 	})
 }
 
-func viewToolCard(ts *theme.ThemeState, st *State, hub *session.Hub, key string, entry *session.ToolCallEntry) {
-	if tryViewCodeOrDiffCard(ts, st, hub, key, entry) {
-		return
-	}
-	withInput := hasInput(entry.Input)
-	if entry.Variant == "command" {
-		cmdText := toolCommandText(entry.Input)
-		if cmdText != "" || withInput {
-			copyPayload := cmdText
-			if copyPayload == "" {
-				copyPayload = prettyText(string(entry.Input))
-			}
-			ui.Row().Style(
-				style.Width(style.Fill),
-				style.Radius(6),
-				style.Background(theme.CodeSurfaceBg),
-				style.BorderWidth(1),
-				style.BorderColor(theme.BorderSubtle),
-				style.Padding(7, 8, 7, 10),
-				style.Gap(8),
-				style.Align(style.Start),
-			).Children(func() {
-				if cmdText != "" {
-					viewShellCommand(ts, clip(cmdText, 4000))
-				} else {
-					ui.Text(clip(copyPayload, 4000)).Selectable().Style(
-						style.Font(ts.MonoFont),
-						style.FontSize(ts.CodeSize),
-						style.LineHeight(theme.CodeLineHeight),
-						style.TextColor(style.Palette.TextMuted),
-						style.Grow(1),
-						style.MinWidth(0),
-					)
-				}
-				theme.SmallCopyIconButton(func() {
-					mygo.Clipboard.WriteText(copyPayload)
-				}).Key("copycmd:" + key)
-			})
-		}
-		viewToolOutputWell(ts, st, hub, key, entry)
-		return
-	}
-
-	if withInput || (entry.Variant == "read" && entry.Path != "") {
-		inputText := entry.Path
-		if inputText == "" {
-			inputText = prettyText(string(entry.Input))
-		}
-		ui.Row().Style(
-			style.Width(style.Fill),
-			style.Radius(6),
-			style.Background(theme.CodeSurfaceBg),
-			style.BorderWidth(1),
-			style.BorderColor(theme.BorderSubtle),
-			style.Padding(7, 8, 7, 10),
-			style.Gap(8),
-			style.Align(style.Start),
-		).Children(func() {
-			ui.Text(clip(inputText, 4000)).Selectable().Style(
+func viewToolInput(ts *theme.ThemeState, key string, text string, command bool) {
+	ui.Row().Style(
+		style.Width(style.Fill),
+		style.Padding(7, 8, 7, 10),
+		style.Gap(8),
+		style.Align(style.Start),
+	).Children(func() {
+		if command {
+			viewShellCommand(ts, clip(text, 4000))
+		} else {
+			ui.Text(clip(text, 4000)).Selectable().Style(
 				style.Font(ts.MonoFont),
 				style.FontSize(ts.CodeSize),
 				style.LineHeight(theme.CodeLineHeight),
@@ -210,10 +156,51 @@ func viewToolCard(ts *theme.ThemeState, st *State, hub *session.Hub, key string,
 				style.Grow(1),
 				style.MinWidth(0),
 			)
-			theme.SmallCopyIconButton(func() {
-				mygo.Clipboard.WriteText(inputText)
-			}).Key("copyin:" + key)
-		})
+		}
+		theme.SmallCopyIconButton(func() {
+			mygo.Clipboard.WriteText(text)
+		}).Key("copyin:" + key)
+	})
+}
+
+func viewToolCard(ts *theme.ThemeState, st *State, hub *session.Hub, key string, entry *session.ToolCallEntry) {
+	if tryViewCodeOrDiffCard(ts, st, hub, key, entry) {
+		return
 	}
-	viewToolOutputWell(ts, st, hub, key, entry)
+	withInput := hasInput(entry.Input)
+	inputText, command := "", false
+	if entry.Variant == "command" {
+		if cmdText := toolCommandText(entry.Input); cmdText != "" {
+			inputText, command = cmdText, true
+		} else if withInput {
+			inputText = prettyText(string(entry.Input))
+		}
+	} else if withInput || (entry.Variant == "read" && entry.Path != "") {
+		inputText = entry.Path
+		if inputText == "" {
+			inputText = prettyText(string(entry.Input))
+		}
+	}
+	output := hasToolOutput(entry)
+	if inputText == "" && !output {
+		return
+	}
+	ui.Column().Style(
+		style.Width(style.Fill),
+		style.Radius(6),
+		style.Background(theme.CodeSurfaceBg),
+		style.BorderWidth(1),
+		style.BorderColor(theme.BorderSubtle),
+		style.Overflow(style.Clip),
+	).Children(func() {
+		if inputText != "" {
+			viewToolInput(ts, key, inputText, command)
+		}
+		if inputText != "" && output {
+			ui.Box().Style(style.Width(style.Fill), style.Height(1), style.Background(theme.BorderSubtle))
+		}
+		if output {
+			viewToolOutputBody(ts, st, hub, key, entry)
+		}
+	})
 }

@@ -165,7 +165,7 @@ func viewWorkingShelfRow(ts *theme.ThemeState, st *State, hub *session.Hub, act 
 			ui.Row().Style(style.Gap(4), style.Align(style.Center), style.NoShrink(true)).Children(func() {
 				statusIconView(ts, "circle-dashed", theme.Cyan)
 				ui.Text(func() string {
-					if el := formatElapsedShort(item.StartedAt, st.ClockSig.Get()); el != "" {
+					if el := session.FormatElapsedShort(item.StartedAt, st.ClockSig.Get()); el != "" {
 						return locales.SidebarWorking() + " " + el
 					}
 					return locales.SidebarWorking()

@@ -43,10 +43,7 @@ func viewAskRecordRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 								answered++
 							}
 						}
-						ui.Row().Style(style.Gap(5), style.Align(style.Center), style.NoShrink(true)).Children(func() {
-							theme.StaticIcon("circle-check", 14, style.Palette.Accent)
-							ui.Textf("%d / %d", answered, len(row.AskLines)).Style(style.FontSize(11.5), style.TextColor(style.Palette.TextMuted))
-						})
+						ui.Textf("%d / %d", answered, len(row.AskLines)).Style(style.FontSize(11.5), style.TextColor(style.Palette.TextMuted), style.NoShrink(true))
 					}
 				})
 				ui.Column().Style(style.Width(style.Fill)).Children(func() {

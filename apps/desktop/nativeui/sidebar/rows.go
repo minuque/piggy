@@ -49,23 +49,6 @@ func stateLabel(state string) string {
 	}
 }
 
-func formatElapsedShort(startedAt, nowMs int64) string {
-	if startedAt <= 0 {
-		return ""
-	}
-	sec := max(int64(0), (nowMs-startedAt)/1000)
-	if sec < 60 {
-		return fmt.Sprintf("%ds", sec)
-	}
-	m := sec / 60
-	rem := sec % 60
-	if m < 60 {
-		return fmt.Sprintf("%dm %02ds", m, rem)
-	}
-	h := m / 60
-	return fmt.Sprintf("%dh %02dm", h, m%60)
-}
-
 func shortAge(tsMs int64, now time.Time) string {
 	if tsMs <= 0 {
 		return ""
@@ -393,7 +376,7 @@ func viewFolderSessionTrailing(ts *theme.ThemeState, st *State, hub *session.Hub
 		ui.Row().Style(style.Gap(4), style.Align(style.Center), style.NoShrink(true)).Children(func() {
 			statusIconView(ts, "circle-dashed", theme.Cyan)
 			ui.Text(func() string {
-				if el := formatElapsedShort(item.StartedAt, st.ClockSig.Get()); el != "" {
+				if el := session.FormatElapsedShort(item.StartedAt, st.ClockSig.Get()); el != "" {
 					return el
 				}
 				return locales.SidebarWorking()
@@ -547,7 +530,7 @@ func viewInboxStateSlot(ts *theme.ThemeState, st *State, hub *session.Hub, item 
 		ui.Row().Style(style.Gap(4), style.Align(style.Center), style.NoShrink(true)).Children(func() {
 			statusIconView(ts, "circle-dashed", theme.Cyan)
 			ui.Text(func() string {
-				if el := formatElapsedShort(item.StartedAt, st.ClockSig.Get()); el != "" {
+				if el := session.FormatElapsedShort(item.StartedAt, st.ClockSig.Get()); el != "" {
 					return locales.SidebarWorking() + " " + el
 				}
 				return locales.SidebarWorking()
