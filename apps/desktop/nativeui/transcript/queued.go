@@ -139,6 +139,14 @@ func viewQueuedRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowS
 					queueDropLine(style.Bottom(-8))
 				})
 				ui.Toolbar(func() {
+					if sortable {
+						theme.SmallIconButton("arrow-up", locales.QueueMoveUp()).Key("qup:" + id).Disabled(row.QueueIndex <= 1).OnClick(func() {
+							hub.MoveQueued(id, row.QueueIndex-2)
+						})
+						theme.SmallIconButton("arrow-down", locales.QueueMoveDown()).Key("qdown:" + id).Disabled(row.QueueIndex >= row.QueueCount).OnClick(func() {
+							hub.MoveQueued(id, row.QueueIndex)
+						})
+					}
 					if !steer && q.Text != "" {
 						first := hub.FirstSteerableQueued() == id
 						steerBtn := theme.SmallIconButton("arrow-up-to-line", locales.ComposerSteer()).Key("qsteer:" + id).OnClick(func() {
