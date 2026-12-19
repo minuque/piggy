@@ -674,7 +674,7 @@ func (c *labClient) Reload(_ context.Context, sessionID string) (*gateway.Sessio
 	return &snap, nil
 }
 
-func (c *labClient) RecordAskAnswers(_ context.Context, sessionID, toolCallID string, answers []gateway.AskAnswer) (*gateway.SessionSnapshot, error) {
+func (c *labClient) RecordAskAnswers(_ context.Context, sessionID, toolCallID string, answers []gateway.AskAnswer, text, _ string) (*gateway.SessionSnapshot, error) {
 	c.mu.Lock()
 	s, err := c.session(sessionID)
 	if err != nil {
@@ -685,8 +685,11 @@ func (c *labClient) RecordAskAnswers(_ context.Context, sessionID, toolCallID st
 	for i := range s.history {
 		if s.history[i].ToolCallID == toolCallID && s.history[i].Role == "tool" {
 			s.history[i].Details = details
+			s.history[i].Status = "complete"
+			s.history[i].Content = []gateway.ContentPart{{Type: "text", Text: text}}
 		}
 	}
+	s.phase = "idle"
 	s.meta.AwaitingAnswer = false
 	snap := c.snapshotLocked(s)
 	c.mu.Unlock()
@@ -704,8 +707,10 @@ func (c *labClient) DeclineAsk(_ context.Context, sessionID, toolCallID string) 
 	for i := range s.history {
 		if s.history[i].ToolCallID == toolCallID && s.history[i].Role == "tool" {
 			s.history[i].Details = details
+			s.history[i].Status = "complete"
 		}
 	}
+	s.phase = "idle"
 	s.meta.AwaitingAnswer = false
 	snap := c.snapshotLocked(s)
 	return &snap, nil

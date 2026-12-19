@@ -81,7 +81,12 @@ export interface SessionRuntime {
   respondExtensionUi(response: ExtensionUiResponse): void
   extensionDialogs(): ExtensionUiDialog[]
   stopTask(taskId: string): void
-  recordAskAnswers(toolCallId: string, answers: unknown): Promise<void>
+  recordAskAnswers(
+    toolCallId: string,
+    answers: unknown,
+    text: string,
+    attachmentBatch?: string,
+  ): Promise<void>
   declineAsk(toolCallId: string): Promise<void>
   hasRunningTasks(): boolean
   dispose(): Promise<void>

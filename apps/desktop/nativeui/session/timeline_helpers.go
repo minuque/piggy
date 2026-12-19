@@ -10,7 +10,6 @@ import (
 	"unicode/utf8"
 
 	"github.com/minuque/piggy/apps/desktop/locales"
-	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 )
 
 func toolGroupKey(toolName string) string {
@@ -40,12 +39,6 @@ func toolVariant(toolName string) string {
 }
 
 func toolVerb(variant, toolName string, live bool) string {
-	if toolName == gateway.AskToolName {
-		if live {
-			return locales.ToolAsking()
-		}
-		return locales.ToolAsked()
-	}
 	if live {
 		switch variant {
 		case "command":
@@ -216,16 +209,6 @@ func readRangeSuffix(m map[string]any) string {
 		return fmt.Sprintf(" (%d-)", offset)
 	}
 	return ""
-}
-
-func toolCallTarget(toolName, variant string, input json.RawMessage) (string, string) {
-	if toolName == gateway.AskToolName {
-		if qs := parseAskQuestions(input); len(qs) > 0 {
-			return FirstLine(qs[0].Question), ""
-		}
-		return "", ""
-	}
-	return toolTarget(variant, input)
 }
 
 func toolTarget(variant string, input json.RawMessage) (string, string) {

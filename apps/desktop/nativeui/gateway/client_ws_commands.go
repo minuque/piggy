@@ -218,13 +218,18 @@ func (c *WSGatewayClient) Reload(ctx context.Context, sessionID string) (*Sessio
 	return res.Session, nil
 }
 
-func (c *WSGatewayClient) RecordAskAnswers(ctx context.Context, sessionID, toolCallID string, answers []AskAnswer) (*SessionSnapshot, error) {
-	res, err := c.request(ctx, map[string]any{
+func (c *WSGatewayClient) RecordAskAnswers(ctx context.Context, sessionID, toolCallID string, answers []AskAnswer, text, attachmentBatch string) (*SessionSnapshot, error) {
+	cmd := map[string]any{
 		"command":    "record_ask_answers",
 		"sessionId":  sessionID,
 		"toolCallId": toolCallID,
 		"answers":    answers,
-	})
+		"text":       text,
+	}
+	if attachmentBatch != "" {
+		cmd["attachmentBatch"] = attachmentBatch
+	}
+	res, err := c.request(ctx, cmd)
 	if err != nil {
 		return nil, err
 	}

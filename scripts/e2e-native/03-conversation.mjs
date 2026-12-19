@@ -1,3 +1,5 @@
+import assert from "node:assert/strict"
+
 import { SessionManager } from "@earendil-works/pi-coding-agent"
 
 import {
@@ -78,6 +80,7 @@ export async function runConversationScenario(binPath) {
   const releaseTurn = deferred()
   let callIndex = 0
   let firstPrompt
+  let askResult = ""
 
   const gw = await startFauxGateway(sandbox, {
     tokensPerSecond: 1000,
@@ -118,8 +121,12 @@ export async function runConversationScenario(binPath) {
           { stopReason: "toolUse" },
         )
       },
-      () => {
+      (context) => {
         callIndex++
+        askResult = context.messages
+          .filter((m) => m.role === "toolResult" && m.toolName === "ask_user_question")
+          .flatMap((m) => m.content.filter((c) => c.type === "text").map((c) => c.text))
+          .join("")
         return fauxAssistantMessage(fauxText("已收到选择并完成端到端闭环。"))
       },
     ],
@@ -224,6 +231,7 @@ export async function runConversationScenario(binPath) {
         await app.clickText("真实端到端")
         await app.pressKey("submit-answer")
         await app.waitForText("已收到选择并完成端到端闭环。", 15_000)
+        assert.match(askResult, /真实端到端/)
         await app.waitForText("已回答")
         await app.waitForText(/^发送$/, 10_000)
 

@@ -173,23 +173,15 @@ func parseAskQuestions(raw json.RawMessage) []BoardQuestion {
 }
 
 func AskBoard(items []gateway.TranscriptItem) *Board {
-	index := -1
-	for i := len(items) - 1; i >= 0; i-- {
-		if items[i].Role == "tool" && items[i].ToolName == gateway.AskToolName {
-			index = i
-			break
-		}
+	index := len(items) - 1
+	for index >= 0 && items[index].Role == "system" {
+		index--
 	}
-	if index < 0 {
+	if index < 0 || items[index].Role != "tool" || items[index].ToolName != gateway.AskToolName {
 		return nil
 	}
-	for _, tail := range items[index+1:] {
-		if tail.Role != "system" {
-			return nil
-		}
-	}
 	call := items[index]
-	if answers, declined := parseAskDetails(call.Details); declined || len(answers) > 0 {
+	if call.Status != "running" {
 		return nil
 	}
 	raw := findAskInput(items, index, call.ToolCallID)

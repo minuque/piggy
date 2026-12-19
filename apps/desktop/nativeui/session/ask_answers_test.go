@@ -95,8 +95,45 @@ func TestPendingAskShowsAsRunningToolRow(t *testing.T) {
 	if last.Role != "tools" || len(last.Steps) != 1 || last.Steps[0].Tool == nil {
 		t.Fatalf("pending ask should show as a tool row, got %+v", rows)
 	}
-	if tool := last.Steps[0].Tool; !tool.Running || tool.Target != "放在哪里？" || tool.LiveVerb != locales.ToolAsking() {
+	if tool := last.Steps[0].Tool; !tool.Running || tool.LiveVerb != locales.ToolRunningNamed(gateway.AskToolName) {
 		t.Fatalf("pending ask tool = %+v", tool)
+	}
+	if b := AskBoard(items); b == nil || b.ID != "tc" {
+		t.Fatalf("a running ask should open the board, got %+v", b)
+	}
+	items[2].Status = "error"
+	if b := AskBoard(items); b != nil {
+		t.Fatalf("a stopped ask should not open the board, got %+v", b)
+	}
+}
+
+func TestAskRecordReadsAnswersFromToolResult(t *testing.T) {
+	input, _ := json.Marshal(map[string]any{"questions": []map[string]any{
+		{"header": "方案", "question": "放在哪里？", "options": []map[string]string{{"label": "cmd"}, {"label": "tools"}}},
+	}})
+	details := json.RawMessage(`{"answers":[{"questionIndex":0,"question":"放在哪里？","kind":"option","answer":"cmd"}]}`)
+	reply := "方案：cmd spec.png\n\n<attached_files>\n- spec.png — image/png — 10\n</attached_files>"
+	items := []gateway.TranscriptItem{
+		{ID: "a1", Role: "assistant", Content: []gateway.ContentPart{{Type: "toolCall", ToolCallID: "tc", ToolName: gateway.AskToolName, Input: input}}},
+		{ID: "t1", Role: "tool", ToolCallID: "tc", ToolName: gateway.AskToolName, Status: "complete", Details: details,
+			Content: []gateway.ContentPart{{Type: "text", Text: reply}, {Type: "image", Data: "aW1n", MimeType: "image/png"}}},
+		{ID: "a2", Role: "assistant", Content: []gateway.ContentPart{{Type: "text", Text: "好，用 cmd"}}},
+	}
+	rows := BuildTimelineRows(items, nil, nil, nil, false, false, false)
+	var ask *TimelineRow
+	for i := range rows {
+		if rows[i].Role == "ask" {
+			ask = &rows[i]
+		}
+	}
+	if ask == nil || len(ask.AskLines) != 1 {
+		t.Fatalf("expected an ask record from the tool result, got %+v", rows)
+	}
+	if line := ask.AskLines[0]; !slices.Equal(line.Picked, []string{"cmd"}) || len(line.Images) != 1 {
+		t.Fatalf("answer line should pick cmd and own the image, got %+v", line)
+	}
+	if last := rows[len(rows)-1]; last.Role != "assistant" {
+		t.Fatalf("the reply after the ask should stay, got %+v", last)
 	}
 }
 

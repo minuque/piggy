@@ -2,6 +2,11 @@ export const ASK_TOOL = "ask_user_question"
 
 export const ASK_ANSWERS_ENTRY = "piggy.ask-answers"
 
+export const ASK_REPLY_CHANNEL = "piggy:ask:reply"
+
+export const ASK_DECLINED_TEXT =
+  "The user closed these questions without answering. Do not assume an answer."
+
 /** ask 的结构化回答，字段照 rpiv-ask-user-question 写在工具结果 details.answers 里的格式。 */
 export interface AskAnswer {
   questionIndex: number
@@ -10,6 +15,15 @@ export interface AskAnswer {
   answer: string | null
   selected?: string[]
 }
+
+export type AskReplyEvent =
+  | {
+      toolCallId: string
+      text: string
+      images: { type: "image"; data: string; mimeType: string }[]
+      answers: AskAnswer[]
+    }
+  | { toolCallId: string; cancelled: true }
 
 /** 扩展经 ctx.ui 发来的请求；状态类走 SessionSnapshot.extensionUi，此处只保留对话框与一次性事件。 */
 export type ExtensionUiRequest =

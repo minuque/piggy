@@ -117,10 +117,8 @@ func (s *State) PendingRequestIDs(hub *session.Hub) []string {
 		}
 		ids = append(ids, d.Request.ID)
 	}
-	if hub.CurrentPhase() == "idle" {
-		if ask := session.AskBoard(hub.TranscriptItems); ask != nil && !s.Done[ask.ID] {
-			ids = append(ids, ask.ID)
-		}
+	if ask := session.AskBoard(hub.TranscriptItems); ask != nil && !s.Done[ask.ID] {
+		ids = append(ids, ask.ID)
 	}
 	return ids
 }
@@ -133,9 +131,6 @@ func (s *State) ActiveBoard(hub *session.Hub) (*session.Board, *session.PendingE
 				return b, d
 			}
 		}
-	}
-	if hub.CurrentPhase() != "idle" {
-		return nil, nil
 	}
 	ask := session.AskBoard(hub.TranscriptItems)
 	if ask != nil && !s.Done[ask.ID] {

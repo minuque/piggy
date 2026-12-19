@@ -64,6 +64,7 @@ func (w *Workbench) sidebarActions() sidebar.Actions {
 	return sidebar.Actions{
 		HasPickDirectory:    w.pickDirectory != nil,
 		PickAndCreate:       w.pickAndAddWorkspace,
+		Reconnect:           w.Start,
 		OpenSettings:        func() { w.settings.OpenPage(w.hub) },
 		OpenProjectSettings: w.openProjectSettings,
 		TogglePinnedProject: w.togglePinnedProject,

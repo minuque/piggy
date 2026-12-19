@@ -211,14 +211,15 @@ func askSession() *labSession {
 	raw, _ := json.Marshal(input)
 	m := labModels[0].ref()
 	return &labSession{
-		meta: withAwaiting(meta("s-ask", "提问：已回答记录与等待回答浮板", labCwdMain, 2)),
+		meta:  withAwaiting(meta("s-ask", "提问：已回答记录与等待回答浮板", labCwdMain, 2)),
+		phase: "turn",
 		history: append(askAnsweredHistory(),
 			userAt("ask-u1", ts(26), "再细化一下第二版"),
 			gateway.TranscriptItem{ID: "ask-a1", Role: "assistant", Status: "complete", Model: &m, Timestamp: ts(27), Content: []gateway.ContentPart{
 				text("开始前需要确认几件事。"),
 				{Type: "toolCall", ToolCallID: "ask-call", ToolName: gateway.AskToolName, Input: raw},
 			}},
-			gateway.TranscriptItem{ID: "ask-r1", Role: "tool", ToolCallID: "ask-call", ToolName: gateway.AskToolName, Input: raw, Status: "complete", Timestamp: ts(27)},
+			gateway.TranscriptItem{ID: "ask-r1", Role: "tool", ToolCallID: "ask-call", ToolName: gateway.AskToolName, Input: raw, Status: "running", Timestamp: ts(27)},
 		),
 	}
 }
@@ -248,8 +249,8 @@ func askAnsweredHistory() []gateway.TranscriptItem {
 			text("开始前需要确认几件事。"),
 			{Type: "toolCall", ToolCallID: "askd-call", ToolName: gateway.AskToolName, Input: raw},
 		}},
-		{ID: "askd-r1", Role: "tool", ToolCallID: "askd-call", ToolName: gateway.AskToolName, Input: raw, Details: details, Status: "complete", Timestamp: ts(24)},
-		userAt("askd-u2", ts(24), reply),
+		{ID: "askd-r1", Role: "tool", ToolCallID: "askd-call", ToolName: gateway.AskToolName, Input: raw, Details: details, Status: "complete", Timestamp: ts(24),
+			Content: []gateway.ContentPart{text(reply)}},
 		assistantAt("askd-a2", ts(25), text("收到，按 `cmd/designlab` 起一个独立入口，先覆盖完整工作台与引导页。")),
 	}
 }

@@ -62,14 +62,20 @@ func extractAskRecords(items []gateway.TranscriptItem) (map[string]AskRecord, ma
 			rawInput = item.Input
 		}
 		questions := parseAskQuestions(rawInput)
-		var nextReply *gateway.TranscriptItem
-		for j := i + 1; j < len(items); j++ {
-			if items[j].Role != "system" {
-				nextReply = &items[j]
-				break
+		answers, declined := parseAskDetails(item.Details)
+		var source *gateway.TranscriptItem
+		if len(answers) > 0 && JoinTextParts(item.Content) != "" {
+			source = &items[i]
+		} else {
+			for j := i + 1; j < len(items); j++ {
+				if items[j].Role != "system" {
+					if items[j].Role == "user" {
+						source = &items[j]
+					}
+					break
+				}
 			}
 		}
-		answers, declined := parseAskDetails(item.Details)
 		if declined {
 			rec := AskRecord{Declined: true}
 			for _, q := range questions {
@@ -82,19 +88,21 @@ func extractAskRecords(items []gateway.TranscriptItem) (map[string]AskRecord, ma
 		var lineFiles [][]AttachedFile
 		var lineImages [][]gateway.ContentPart
 		folded := ""
-		if nextReply != nil && nextReply.Role == "user" {
+		if source != nil {
 			var images []gateway.ContentPart
-			for _, p := range nextReply.Content {
+			for _, p := range source.Content {
 				if p.Type == "image" && p.Data != "" {
 					images = append(images, p)
 				}
 			}
-			raw := JoinTextParts(nextReply.Content)
+			raw := JoinTextParts(source.Content)
 			reply := ParseUserMessage(raw, len(images))
 			attached := replyAttachedFiles(raw)
 			lines, owned := splitAskReplyFiles(strings.TrimSpace(reply.CopyText), attached)
 			if parsed := parseAskReplyAnswers(strings.Join(lines, "\n"), questions); len(parsed) > 0 {
-				folded = nextReply.ID
+				if source.Role == "user" {
+					folded = source.ID
+				}
 				if len(answers) == 0 {
 					answers = parsed
 				}

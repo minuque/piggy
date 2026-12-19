@@ -1,4 +1,4 @@
-export { ASK_DECLINED_TEXT, parseAskAnswers, withAskAnswers } from "./ask-answers.js"
+export { parseAskAnswers, withAskAnswers } from "./ask-answers.js"
 export {
   ATTACHMENT_TTL_MS,
   AttachmentError,

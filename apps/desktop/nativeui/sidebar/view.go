@@ -15,6 +15,7 @@ import (
 type Actions struct {
 	HasPickDirectory    bool
 	PickAndCreate       func()
+	Reconnect           func()
 	OpenSettings        func()
 	OpenProjectSettings func(cwd string)
 	TogglePinnedProject func(cwd string)
@@ -145,20 +146,66 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 		}, ui.Placement{Side: ui.SideBottom, Align: style.Start, Offset: 6})
 
 		ui.Show(func() bool { return len(st.RowsSig.Get()) == 0 }, func() {
-			ui.Column().Style(style.Grow(1), style.Width(style.Fill), style.Padding(24, 14), style.Gap(8), style.Align(style.Center)).Children(func() {
-				ui.Text(func() string {
-					if st.ConnectingSig.Get() {
-						return locales.SidebarConnectingGateway()
+			ui.Column().Style(style.Grow(1), style.Width(style.Fill), style.Padding(12, 8)).Children(func() {
+				ui.Dynamic(func() {
+					switch {
+					case st.ConnectingSig.Get():
+						kit.Skeleton(kit.SkeletonList)
+					case st.ConnErrorSig.Get() != "":
+						var retry *kit.EmptyAction
+						if act.Reconnect != nil {
+							retry = &kit.EmptyAction{
+								Label:   locales.EmptyReconnect(),
+								Key:     "empty-reconnect",
+								Retry:   true,
+								Busy:    st.ConnectingSig.Get,
+								OnClick: act.Reconnect,
+							}
+						}
+						kit.EmptyState(kit.EmptyStateSpec{
+							Key:     "sidebar-empty-offline",
+							Size:    kit.EmptyCard,
+							Kind:    kit.EmptyFailed,
+							Icon:    "wifi-off",
+							Title:   locales.EmptySidebarOffline(),
+							Primary: retry,
+						})
+					case st.ScopeFilterCount.Get() > 0:
+						kit.EmptyState(kit.EmptyStateSpec{
+							Key:          "sidebar-empty-filtered",
+							Size:         kit.EmptyCard,
+							Kind:         kit.EmptyNoResults,
+							Icon:         "filter",
+							Title:        locales.EmptySidebarFiltered(),
+							LiveAnnounce: true,
+							Primary: &kit.EmptyAction{
+								Label:   locales.EmptyClearFilters(),
+								Key:     "empty-clear-scope",
+								OnClick: func() { st.ClearScope(hub) },
+							},
+						})
+					case st.RootCountSig.Get() > 0:
+						kit.EmptyState(kit.EmptyStateSpec{
+							Key:   "sidebar-empty-done",
+							Size:  kit.EmptyCard,
+							Kind:  kit.EmptyAllDone,
+							Icon:  "archive",
+							Title: locales.SidebarAllSettled(),
+						})
+					default:
+						kit.EmptyState(kit.EmptyStateSpec{
+							Key:   "sidebar-empty-first",
+							Size:  kit.EmptyCard,
+							Kind:  kit.EmptyFirstUse,
+							Icon:  "message-square",
+							Title: locales.SidebarEmpty(),
+							Primary: &kit.EmptyAction{
+								Label:   locales.CreateSession(),
+								Key:     "empty-new-session",
+								OnClick: func() { hub.OpenDraftSession("") },
+							},
+						})
 					}
-					if st.RootCountSig.Get() > 0 {
-						return locales.SidebarAllSettled()
-					}
-					return locales.SidebarEmpty()
-				}).Style(style.FontSize(13), style.TextColor(style.Palette.TextMuted))
-				ui.Show(func() bool { return !st.ConnectingSig.Get() }, func() {
-					kit.SecondaryButton(locales.CreateSession()).Key("empty-new-session").Style(style.Padding(4, 12)).OnClick(func() {
-						hub.OpenDraftSession("")
-					})
 				})
 			})
 		}, func() {
@@ -416,11 +463,18 @@ func viewScopeMenu(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 						})
 					}
 					if matched == 0 {
-						ui.Text(locales.SidebarNoMatchingProjects()).Style(
-							style.FontSize(12.5),
-							style.TextColor(style.Palette.TextMuted),
-							style.Padding(12, 8),
-						)
+						rawQ := strings.TrimSpace(st.ScopeSearchQuery.Get())
+						msg := locales.ProjectsEmpty()
+						kind := kit.EmptyFirstUse
+						if rawQ != "" {
+							msg = locales.EmptyProjectNoMatchQuery(rawQ)
+							kind = kit.EmptyNoResults
+						}
+						kit.EmptyState(kit.EmptyStateSpec{
+							Size:  kit.EmptyMenu,
+							Kind:  kind,
+							Title: msg,
+						})
 					}
 				})
 			})

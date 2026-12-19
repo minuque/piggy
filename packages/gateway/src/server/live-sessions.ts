@@ -163,7 +163,12 @@ export class LiveSessions {
         return this.run(connection, command, async (runtime) => runtime.stopTask(command.taskId))
       case "record_ask_answers":
         return this.run(connection, command, (runtime) =>
-          runtime.recordAskAnswers(command.toolCallId, command.answers),
+          runtime.recordAskAnswers(
+            command.toolCallId,
+            command.answers,
+            command.text,
+            command.attachmentBatch,
+          ),
         )
       case "decline_ask":
         return this.run(connection, command, (runtime) => runtime.declineAsk(command.toolCallId))

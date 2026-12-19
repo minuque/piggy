@@ -116,14 +116,15 @@ func makeSessionRow(hub *session.Hub, sess gateway.SessionMetadata, isPinned boo
 		title = ""
 		sess.SessionName = ""
 	}
+	awaiting := hub.IsSessionAwaitingAnswer(sess.ID)
 	return RowItem{
 		Kind:        "session",
 		Session:     sess,
 		Title:       title,
 		ProjectName: session.ProjectName(sess.Cwd),
 		Pinned:      isPinned,
-		Running:     hub.IsSessionRunning(sess.ID),
-		Awaiting:    hub.IsSessionAwaitingAnswer(sess.ID),
+		Running:     hub.IsSessionRunning(sess.ID) && !awaiting,
+		Awaiting:    awaiting,
 		State:       st,
 		Draft:       session.IsDraftSessionID(sess.ID),
 		UnsentDraft: hub.SessionHasDraft(sess.ID),

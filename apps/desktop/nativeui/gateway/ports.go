@@ -76,7 +76,7 @@ type SessionPort interface {
 	SetThinkingLevel(ctx context.Context, sessionID, level string) (*SessionSnapshot, error)
 	Compact(ctx context.Context, sessionID, instructions string) (*SessionSnapshot, error)
 	Reload(ctx context.Context, sessionID string) (*SessionSnapshot, error)
-	RecordAskAnswers(ctx context.Context, sessionID, toolCallID string, answers []AskAnswer) (*SessionSnapshot, error)
+	RecordAskAnswers(ctx context.Context, sessionID, toolCallID string, answers []AskAnswer, text, attachmentBatch string) (*SessionSnapshot, error)
 	DeclineAsk(ctx context.Context, sessionID, toolCallID string) (*SessionSnapshot, error)
 	RespondExtensionUI(ctx context.Context, sessionID string, resp ExtensionUIResponse) error
 	StopTask(ctx context.Context, sessionID, taskID string) (*SessionSnapshot, error)

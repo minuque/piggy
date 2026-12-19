@@ -195,6 +195,16 @@ func (h *Hub) ApplySessionSnapshot(snap gateway.SessionSnapshot) {
 		b.RunningStartedAt = time.Now().UnixMilli()
 		h.ClearFinished(snap.ID)
 	}
+	waitingAsk := ""
+	if b.LiveRunning {
+		if ask := AskBoard(b.Items()); ask != nil {
+			waitingAsk = ask.ID
+			if ask.ID != b.waitingAsk {
+				h.emitSessionEvent("input", snap.ID, h.sessionNotificationTitle(snap.ID), ask.Questions[0].Question)
+			}
+		}
+	}
+	b.waitingAsk = waitingAsk
 	if wasRunning && !b.LiveRunning {
 		b.RunningStartedAt = 0
 		b.ReturnedAt = time.Now().UnixMilli()
@@ -202,8 +212,6 @@ func (h *Hub) ApplySessionSnapshot(snap gateway.SessionSnapshot) {
 		if snapshotEndedWithError(snap) {
 			h.MarkFinished(snap.ID, "error")
 			h.emitSessionEvent("error", snap.ID, title, snapshotErrorBody(snap))
-		} else if ask := AskBoard(b.Items()); ask != nil && len(ask.Questions) > 0 {
-			h.emitSessionEvent("input", snap.ID, title, ask.Questions[0].Question)
 		} else {
 			h.MarkFinished(snap.ID, "complete")
 			h.emitSessionEvent("complete", snap.ID, title, locales.NotifyTurnDoneBody())

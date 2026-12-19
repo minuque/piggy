@@ -87,6 +87,7 @@ type State struct {
 	SettledSig        *ui.Signal[[]gateway.SessionMetadata]
 	RootCountSig      *ui.Signal[int]
 	ConnectingSig     *ui.Signal[bool]
+	ConnErrorSig      *ui.Signal[string]
 	SessionsRev       *ui.Signal[uint64]
 	Rows              []RowItem
 	Filtered          []gateway.SessionMetadata
@@ -146,6 +147,7 @@ func NewState() *State {
 		SettledSig:        ui.NewSignalFunc([]gateway.SessionMetadata(nil), nil),
 		RootCountSig:      ui.NewSignal(0),
 		ConnectingSig:     ui.NewSignal(false),
+		ConnErrorSig:      ui.NewSignal(""),
 		SessionsRev:       ui.NewSignal(uint64(0)),
 		titleRev:          ui.NewSignal(uint64(0)),
 		titleFlashRev:     ui.NewSignal(uint64(0)),
@@ -498,6 +500,7 @@ func (s *State) syncScopeFilter(prefs gateway.UserPreferences) {
 func (s *State) SyncStatus(hub *session.Hub) {
 	s.syncScopeFilter(hub.Prefs)
 	s.ConnectingSig.Set(hub.Connecting)
+	s.ConnErrorSig.Set(hub.ConnError)
 	if s.ModeSig.Peek() != "inbox" && hub.Prefs.SidebarMode == "inbox" && hub.Prefs.SidebarWorkingShelf {
 		s.WorkingExpanded.Set(true)
 	}

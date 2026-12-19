@@ -197,7 +197,14 @@ export type {
 
 export { WEBSOCKET_PATH } from "./wire.js"
 
-export { ASK_ANSWERS_ENTRY, ASK_TOOL, type AskAnswer } from "./extension-ui.js"
+export {
+  ASK_ANSWERS_ENTRY,
+  ASK_DECLINED_TEXT,
+  ASK_REPLY_CHANNEL,
+  ASK_TOOL,
+  type AskAnswer,
+  type AskReplyEvent,
+} from "./extension-ui.js"
 
 export type {
   ClientMessage,

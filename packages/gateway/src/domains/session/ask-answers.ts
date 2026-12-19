@@ -7,9 +7,6 @@ import {
   type TranscriptItem,
 } from "@piggy/protocol"
 
-export const ASK_DECLINED_TEXT =
-  "The user closed these questions without answering. Do not assume an answer; continue only from their next message."
-
 const KINDS = new Set<AskAnswer["kind"]>(["option", "custom", "multi"])
 
 function parseAnswer(value: unknown): AskAnswer | undefined {

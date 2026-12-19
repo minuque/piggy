@@ -187,8 +187,8 @@ func TestBuildTimelineRowsGroupingAndAskRecord(t *testing.T) {
 	if rows[1].Added != 2 || rows[1].Removed != 1 || len(rows[1].Steps) != 3 {
 		t.Fatalf("unexpected tool group metrics: added=%d removed=%d steps=%d", rows[1].Added, rows[1].Removed, len(rows[1].Steps))
 	}
-	if ask := rows[3].Steps; len(ask) != 1 || ask[0].Tool == nil || ask[0].Tool.ToolName != gateway.AskToolName || ask[0].Tool.Target != "是否继续？" {
-		t.Fatalf("ask call should show as a tool row named by its question, got %+v", ask)
+	if ask := rows[3].Steps; len(ask) != 1 || ask[0].Tool == nil || ask[0].Tool.ToolName != gateway.AskToolName {
+		t.Fatalf("ask call should show as a plain tool row, got %+v", ask)
 	}
 	if len(rows[4].AskLines) != 1 || !slices.Equal(rows[4].AskLines[0].Picked, []string{"继续"}) {
 		t.Fatalf("unexpected ask record: %+v", rows[4].AskLines)

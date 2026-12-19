@@ -16,7 +16,7 @@ import type {
   ThinkingLevel,
   TranscriptProgress,
 } from "@piggy/protocol"
-import { ASK_ANSWERS_ENTRY, ASK_TOOL } from "@piggy/protocol"
+import { ASK_REPLY_CHANNEL, ASK_TOOL, type AskReplyEvent } from "@piggy/protocol"
 import {
   GatewayError,
   SessionBusyError,
@@ -36,7 +36,7 @@ import { TranscriptProjection } from "./transcript.js"
 import { COMMAND_ENTRY } from "./item-convert.js"
 import { lightLiveProgress, transcriptPage } from "./transcript-page.js"
 import { readTurnTimings } from "./turn-timing.js"
-import { ASK_DECLINED_TEXT, parseAskAnswers } from "./ask-answers.js"
+import { parseAskAnswers } from "./ask-answers.js"
 
 const SNAPSHOT_SKIP_EVENTS = new Set([
   "message_start",
@@ -160,45 +160,59 @@ export class PiHostSession implements SessionRuntime {
     this.events?.emit(TASK_STOP_CHANNEL, event)
   }
 
-  async recordAskAnswers(toolCallId: string, answers: unknown): Promise<void> {
-    await this.exclusive(async () => {
-      await this.rejectIfAppended()
-      const parsed = parseAskAnswers(answers)
+  async recordAskAnswers(
+    toolCallId: string,
+    answers: unknown,
+    text: string,
+    attachmentBatch?: string,
+  ): Promise<void> {
+    const parsed = parseAskAnswers(answers)
 
-      if (!parsed || !this.askResultId(toolCallId))
-        throw new GatewayError("invalid_request", "ask answers do not match an ask tool call")
-      this.session.sessionManager.appendCustomEntry(ASK_ANSWERS_ENTRY, {
-        toolCallId,
-        answers: parsed,
-      })
-    })
+    if (!parsed || typeof text !== "string" || !this.askPending(toolCallId))
+      throw new GatewayError("invalid_request", "ask answers do not match a waiting ask tool call")
+    const staged = (attachmentBatch ? this.attachments?.take(attachmentBatch) : []) ?? []
+
+    if (attachmentBatch && !staged.length)
+      throw new GatewayError(
+        "invalid_request",
+        `Attachment batch ${attachmentBatch} is not staged or has expired`,
+      )
+    const composed = composePrompt(text, staged)
+
+    this.replyAsk({ toolCallId, text: composed.text, images: composed.images, answers: parsed })
   }
 
   async declineAsk(toolCallId: string): Promise<void> {
-    await this.exclusive(async () => {
-      await this.rejectIfAppended()
-      const resultId = this.askResultId(toolCallId)
-
-      if (!resultId) throw new GatewayError("invalid_request", "no ask tool call to decline")
-      const manager = this.session.sessionManager
-      manager.appendCustomEntry(ASK_ANSWERS_ENTRY, { toolCallId, cancelled: true })
-      manager.appendContextEdit(resultId, {
-        content: [{ type: "text", text: ASK_DECLINED_TEXT }],
-      })
-      this.session.refreshContext()
-    })
+    if (!this.askPending(toolCallId))
+      throw new GatewayError("invalid_request", "no waiting ask tool call to decline")
+    this.replyAsk({ toolCallId, cancelled: true })
   }
 
-  private askResultId(toolCallId: string): string | undefined {
-    return this.session.sessionManager
-      .getBranch()
-      .find(
-        (entry) =>
-          entry.type === "message" &&
-          entry.message.role === "toolResult" &&
-          entry.message.toolName === ASK_TOOL &&
-          entry.message.toolCallId === toolCallId,
-      )?.id
+  private replyAsk(reply: AskReplyEvent): void {
+    if (!this.events)
+      throw new GatewayError("invalid_request", "ask replies need the extension event bus")
+    this.events.emit(ASK_REPLY_CHANNEL, reply)
+  }
+
+  private askPending(toolCallId: string): boolean {
+    if (this.session.isIdle) return false
+    let called = false
+
+    for (const entry of this.session.sessionManager.getBranch()) {
+      if (entry.type !== "message") continue
+      const message = entry.message
+
+      if (message.role === "toolResult" && message.toolCallId === toolCallId) return false
+      if (
+        message.role === "assistant" &&
+        message.content.some(
+          (part) => part.type === "toolCall" && part.name === ASK_TOOL && part.id === toolCallId,
+        )
+      )
+        called = true
+    }
+
+    return called
   }
 
   hasRunningTasks(): boolean {

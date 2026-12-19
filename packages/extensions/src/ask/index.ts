@@ -1,6 +1,11 @@
 import type { ExtensionAPI, ToolDefinition } from "@earendil-works/pi-coding-agent"
 
-import { ASK_TOOL } from "@piggy/protocol/source"
+import {
+  ASK_DECLINED_TEXT,
+  ASK_REPLY_CHANNEL,
+  ASK_TOOL,
+  type AskReplyEvent,
+} from "@piggy/protocol/source"
 
 export { ASK_TOOL }
 
@@ -62,11 +67,11 @@ export default function ask(pi: ExtensionAPI) {
     name: ASK_TOOL,
     label: "Ask user question",
     description:
-      "Ask the user 1-4 structured questions and end this turn. The user's answers arrive as the next user message.",
+      "Ask the user 1-4 structured questions and wait for their answers. The answers come back as this tool's result.",
     promptSnippet: "Ask the user up to 4 structured questions when requirements are ambiguous",
     promptGuidelines: [
       "Call ask_user_question alone: do not call other tools in the same message.",
-      "After calling ask_user_question, stop. Do not assume or invent the answer.",
+      "Do not assume or invent the answer: act on the answers in the tool result.",
     ],
     parameters: {
       type: "object",
@@ -83,18 +88,36 @@ export default function ask(pi: ExtensionAPI) {
     } as never,
     exposure: "model-only",
     executionMode: "sequential",
-    execute: async (_id, params) => {
-      const count = (params as { questions: unknown[] }).questions.length
-      return {
-        content: [
-          {
-            type: "text",
-            text: `Asked the user ${count} question(s). This turn ends here; their answers arrive as the next user message.`,
-          },
-        ],
-        details: undefined,
-        terminate: true,
-      }
-    },
+    execute: (toolCallId, _params, signal) =>
+      new Promise((resolve, reject) => {
+        if (signal?.aborted) {
+          reject(new Error("Aborted"))
+          return
+        }
+        const onAbort = () => {
+          off()
+          reject(new Error("Aborted"))
+        }
+        const off = pi.events.on(ASK_REPLY_CHANNEL, (data) => {
+          const reply = data as AskReplyEvent
+
+          if (reply.toolCallId !== toolCallId) return
+          off()
+          signal?.removeEventListener("abort", onAbort)
+          resolve(
+            "cancelled" in reply
+              ? {
+                  content: [{ type: "text", text: ASK_DECLINED_TEXT }],
+                  details: { cancelled: true },
+                }
+              : {
+                  content: [{ type: "text", text: reply.text }, ...reply.images],
+                  details: { answers: reply.answers },
+                },
+          )
+        })
+
+        signal?.addEventListener("abort", onAbort, { once: true })
+      }),
   } as ToolDefinition)
 }

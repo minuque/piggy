@@ -242,3 +242,80 @@ it("prompt 与运行中 steer 里的 @file，模型收到 <file> 块", async () 
   expect(seen[0]?.[0]).toContain(`<file name="${join(workspace, "notes.md")}">\n笔记正文`)
   expect(seen[1]?.at(-1)).toContain(`<file name="${join(workspace, "extra.md")}">\n补充正文`)
 })
+
+it("ask 工具等用户回答，回答作为工具结果交给模型，本轮继续", async () => {
+  const results: string[] = []
+  faux.setResponses([
+    fauxAssistantMessage(
+      fauxToolCall("ask_user_question", {
+        questions: [
+          {
+            question: "用哪个库？",
+            header: "库",
+            options: [
+              { label: "zod", description: "" },
+              { label: "valibot", description: "" },
+            ],
+          },
+        ],
+      }),
+      { stopReason: "toolUse" },
+    ),
+    (context) => {
+      for (const message of context.messages) {
+        if (message.role === "toolResult" && message.toolName === "ask_user_question")
+          results.push(
+            message.content.map((part) => (part.type === "text" ? part.text : "")).join(""),
+          )
+      }
+      return fauxAssistantMessage(fauxText("用 zod"))
+    },
+  ])
+  const sessionId = await createSession()
+  const prompt = request({ command: "prompt", sessionId, message: "加校验" })
+  const answers = [{ questionIndex: 0, question: "用哪个库？", kind: "option", answer: "zod" }]
+  let entries = await sessionEntries(sessionId)
+  const toolCallId = await (async () => {
+    for (let i = 0; i < 200; i++) {
+      entries = await sessionEntries(sessionId)
+      for (const entry of entries) {
+        if (entry.type !== "message" || entry.message.role !== "assistant") continue
+        const call = entry.message.content.find((part) => part.type === "toolCall")
+        if (call?.type === "toolCall") return call.id
+      }
+      await new Promise((resolve) => setTimeout(resolve, 20))
+    }
+    throw new Error("没等到提问调用")
+  })()
+
+  const reply = await request({
+    command: "record_ask_answers",
+    sessionId,
+    toolCallId,
+    answers: answers as never,
+    text: "库：zod",
+  })
+  expect(reply.ok).toBe(true)
+  expect((await prompt).ok).toBe(true)
+  expect(results).toEqual(["库：zod"])
+
+  const toolResult = (await sessionEntries(sessionId)).find(
+    (entry) => entry.type === "message" && entry.message.role === "toolResult",
+  )
+  expect(
+    toolResult?.type === "message" &&
+      toolResult.message.role === "toolResult" &&
+      toolResult.message.details,
+  ).toEqual({ answers })
+  expect(
+    (
+      await request({
+        command: "record_ask_answers",
+        sessionId,
+        toolCallId,
+        answers: answers as never,
+        text: "x",
+      })
+    ).ok,
+  ).toBe(false)
+})

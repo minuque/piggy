@@ -61,11 +61,8 @@ func (h *Hub) SubmitAskAnswers(toolCallID, formatted string, structured []gatewa
 		if _, err := awaitUploads(ctx, prevAtts, uploads); err != nil {
 			h.RunUI(func() { h.Notify("error", locales.ErrAttachment(err.Error())) })
 		}
-		_, _ = h.runAttachedSessionCommand(ctx, sessionID, func() (*gateway.SessionSnapshot, error) {
-			return h.Client.RecordAskAnswers(ctx, sessionID, toolCallID, structured)
-		})
 		snap, err := h.runAttachedSessionCommand(ctx, sessionID, func() (*gateway.SessionSnapshot, error) {
-			return h.Client.Prompt(context.Background(), sessionID, formatted, batch)
+			return h.Client.RecordAskAnswers(ctx, sessionID, toolCallID, structured, formatted, batch)
 		})
 		if err != nil {
 			h.RunUI(func() {

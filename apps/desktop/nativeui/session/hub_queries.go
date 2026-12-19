@@ -48,6 +48,9 @@ func (h *Hub) IsSessionAwaitingAnswer(id string) bool {
 			return true
 		}
 	}
+	if b := h.PeekBucket(id); b != nil && b.waitingAsk != "" {
+		return true
+	}
 	for _, s := range h.Sessions {
 		if s.ID == id && s.AwaitingAnswer {
 			return true
