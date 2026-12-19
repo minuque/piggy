@@ -83,6 +83,8 @@ func (h *Hub) DiscardDraft(id string) {
 	}
 	delete(h.Drafts, id)
 	delete(h.Buckets, id)
+	delete(h.savedDrafts, id)
+	h.scheduleComposerPersist()
 	if h.ActiveSessionID == id {
 		h.ActiveSessionID = ""
 		h.SyncActiveFromBucket()
@@ -341,11 +343,13 @@ func (h *Hub) cleanupEmptyDraft(id string) {
 		return
 	}
 	b := h.PeekBucket(id)
-	if b != nil && (strings.TrimSpace(b.Draft) != "" || len(b.Attachments) > 0) {
+	if b != nil && hasDraftContent(b.Draft, b.Pasted, len(b.Attachments)) {
 		return
 	}
 	delete(h.Drafts, id)
 	delete(h.Buckets, id)
+	delete(h.savedDrafts, id)
+	h.scheduleComposerPersist()
 }
 
 func (h *Hub) pruneFinished() {

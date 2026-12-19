@@ -189,9 +189,6 @@ func TestFailedImageStaysInComposerAndRetries(t *testing.T) {
 	if hub.HasFailedAttachments() {
 		t.Fatal("successful retry should unblock sending")
 	}
-	if _, ok := hub.uploadData[key]; ok {
-		t.Fatal("successful upload should release its retry bytes")
-	}
 }
 
 func TestUploadFailureAfterSendRestoresFailedAttachment(t *testing.T) {

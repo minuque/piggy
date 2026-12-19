@@ -57,10 +57,7 @@ func (h *Hub) StageBytes(name, mimeType string, data []byte) {
 	}
 	h.attachmentSeq++
 	key := fmt.Sprintf("local-attachment:%d", h.attachmentSeq)
-	if IsImageMime(mimeType) {
-		h.rememberLocalImage(key, data, mimeType)
-	}
-	h.rememberUploadData(key, data)
+	h.rememberStagedBytes(key, data, mimeType)
 	up := &stagedUpload{done: make(chan struct{})}
 	if h.uploads == nil {
 		h.uploads = make(map[string]*stagedUpload)
@@ -108,7 +105,7 @@ func (h *Hub) RetryAttachment(key string) {
 	if att.Error == "" || att.Retrying {
 		return
 	}
-	data, ok := h.uploadData[key]
+	data, ok := h.stagedBytes[key]
 	if !ok || len(data) == 0 {
 		return
 	}
@@ -150,7 +147,6 @@ func (h *Hub) finishUpload(key, batch string, up *stagedUpload) {
 	delete(h.uploads, key)
 	if up.err == nil {
 		h.bindLocalRef(up.id, key)
-		h.forgetUploadData(key)
 	}
 	if up.dropped {
 		if up.err == nil {
@@ -241,8 +237,7 @@ func (h *Hub) dropAttachment(a StagedAttachment, ids *[]string) {
 	} else if ids != nil && a.ID != "" {
 		*ids = append(*ids, a.ID)
 	}
-	h.forgetLocalImage(a.Key)
-	h.forgetUploadData(a.Key)
+	h.forgetStagedBytes(a.Key)
 }
 
 func (h *Hub) discardStaged(batch string, ids []string) {
@@ -289,17 +284,6 @@ func awaitUploads(ctx context.Context, atts []StagedAttachment, ups []*stagedUpl
 		out = append(out, a)
 	}
 	return out, errors.Join(errs...)
-}
-
-func (h *Hub) rememberUploadData(key string, data []byte) {
-	if h.uploadData == nil {
-		h.uploadData = make(map[string][]byte)
-	}
-	h.uploadData[key] = data
-}
-
-func (h *Hub) forgetUploadData(key string) {
-	delete(h.uploadData, key)
 }
 
 func (h *Hub) rememberLocalImage(key string, data []byte, mimeType string) {

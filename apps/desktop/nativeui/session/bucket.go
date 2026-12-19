@@ -69,6 +69,7 @@ type Bucket struct {
 	PendingEchoes    []pendingEcho
 	sentImages       []sentImages
 	echoReplaced     map[string]string
+	restoredRefs     map[string]savedAttachment
 	lastViewed       int64
 }
 

@@ -49,6 +49,9 @@ var keybindingGroups = []keybindingGroup{
 		{"piggy.model.previous", locales.KeybindingModelPrevious, locales.KeybindingModelCycleDesc},
 		{"piggy.thinking.cycle", locales.KeybindingThinkingCycle, locales.KeybindingThinkingCycleDesc},
 	}},
+	{locales.KeybindingGroupComposer, []keybindingSpec{
+		{"piggy.composer.stash", locales.KeybindingComposerStash, nil},
+	}},
 }
 
 func keybindingLabel(id string) string {

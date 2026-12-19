@@ -236,6 +236,20 @@ func (w *Workbench) Start() {
 	w.hub.Start()
 }
 
+func (w *Workbench) composerStash() bool {
+	if w.composer.Answering() {
+		return false
+	}
+	if w.hub.ActiveDraftHasContent() {
+		w.composer.CloseMenu()
+		w.hub.StashActiveDraft()
+		return true
+	}
+	w.composer.CloseMenu()
+	w.composer.StashOpen.Set(!w.composer.StashOpen.Peek())
+	return true
+}
+
 func (w *Workbench) SelectSession(id string) {
 	w.runUI(func() {
 		w.hub.SelectSession(id)

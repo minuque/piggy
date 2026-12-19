@@ -89,6 +89,42 @@
   "composerStopGenerating": "停止生成",
   "composerSend": "发送",
   "composerSuggestions": "补全建议",
+  "composerStash": "暂存",
+  "composerStashTab": "暂存 {count}",
+  "@composerStashTab": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "composerStashTooltip": "暂存草稿",
+  "composerStashEmpty": "还没有暂存。输入框有内容时按 {shortcut} 暂存。",
+  "@composerStashEmpty": {
+    "placeholders": {
+      "shortcut": {
+        "type": "String"
+      }
+    }
+  },
+  "composerStashAttachments": "{count} 个附件",
+  "@composerStashAttachments": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "composerStashDelete": "删除暂存",
+  "composerStashRestore": "恢复暂存：{snippet}",
+  "@composerStashRestore": {
+    "placeholders": {
+      "snippet": {
+        "type": "String"
+      }
+    }
+  },
+  "composerStashEmptySnippet": "（空）",
   "slashCompact": "压缩当前会话上下文",
   "slashReload": "重新加载扩展、技能和提示词",
   "slashNew": "在当前目录新建会话",
@@ -414,6 +450,7 @@
   "errSwitchModel": "切换模型失败：{error}",
   "errSwitchThinking": "切换思考档位失败：{error}",
   "errSaveKeybinding": "保存快捷键失败：{error}",
+  "errStashFull": "暂存已满。先恢复或删除一条暂存内容。",
   "errCompact": "压缩上下文失败：{error}",
   "errReload": "重新加载失败：{error}",
   "errSend": "发送失败：{error}",
@@ -874,6 +911,8 @@
   "keybindingGroupNavigation": "导航",
   "keybindingGroupSessions": "会话",
   "keybindingGroupModel": "模型与思考",
+  "keybindingGroupComposer": "输入框",
+  "keybindingComposerStash": "暂存输入框内容",
   "keybindingSearch": "搜索",
   "keybindingNewSession": "新建会话",
   "keybindingToggleSidebar": "显示或隐藏侧栏",

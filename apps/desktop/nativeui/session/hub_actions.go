@@ -76,6 +76,7 @@ func (h *Hub) SelectSession(sessionID string) {
 	defer h.TrimBuckets()
 	h.SyncActiveFromBucket()
 	h.emitComposerReset()
+	h.restageRestoredAttachments(b)
 	if IsDraftSessionID(sessionID) {
 		b.HistoryReady = true
 		h.LoadingSession = false
@@ -378,6 +379,8 @@ func (h *Hub) DeleteSession(id string, onDeleted func(id string)) {
 			delete(h.Archives, id)
 			delete(h.Cards, id)
 			delete(h.Buckets, id)
+			delete(h.savedDrafts, id)
+			h.scheduleComposerPersist()
 			next := h.Sessions[:0]
 			for _, s := range h.Sessions {
 				if s.ID != id {
@@ -450,10 +453,14 @@ func (h *Hub) DeleteProjectSessions(cwd string, onDone func(deletedIDs []string,
 	for _, id := range draftIDs {
 		delete(h.Drafts, id)
 		delete(h.Buckets, id)
+		delete(h.savedDrafts, id)
 		if h.ActiveSessionID == id {
 			h.ActiveSessionID = ""
 			activeCleared = true
 		}
+	}
+	if len(draftIDs) > 0 {
+		h.scheduleComposerPersist()
 	}
 
 	if len(persistedIDs) == 0 || h.Client == nil {
@@ -491,6 +498,7 @@ func (h *Hub) DeleteProjectSessions(cwd string, onDone func(deletedIDs []string,
 				delete(h.Archives, id)
 				delete(h.Cards, id)
 				delete(h.Buckets, id)
+				delete(h.savedDrafts, id)
 				delete(h.Finished, id)
 				if h.ActiveSessionID == id {
 					h.ActiveSessionID = ""
@@ -512,6 +520,9 @@ func (h *Hub) DeleteProjectSessions(cwd string, onDone func(deletedIDs []string,
 				h.emitComposerReset()
 				h.emitTimelineChanged()
 				h.emitStateChanged()
+			}
+			if len(deleted) > 0 {
+				h.scheduleComposerPersist()
 			}
 			h.SyncCloseGuard()
 			allDeleted := append(draftIDs, deleted...)

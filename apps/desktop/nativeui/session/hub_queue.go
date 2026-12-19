@@ -374,8 +374,10 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 			realID := created.ID
 			h.RunUI(func() {
 				delete(h.Drafts, sessionID)
+				delete(h.savedDrafts, sessionID)
 				oldBucket := h.PeekBucket(sessionID)
 				delete(h.Buckets, sessionID)
+				h.scheduleComposerPersist()
 				h.upsertSessionFromSnapshot(*created)
 				nb := h.Bucket(realID)
 				nb.Attached = true
@@ -420,6 +422,7 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 					if b := h.PeekBucket(realID); b != nil {
 						b.dropEchoByID(echoID)
 					}
+					h.releaseStagedBytes(stagedKeys(echoAttachments)...)
 					h.ApplySessionSnapshot(*snap)
 					if h.ActiveSessionID == realID {
 						h.RefreshContextUsage(realID)
@@ -481,6 +484,7 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 				if b := h.PeekBucket(sessionID); b != nil {
 					b.dropEchoByID(echoID)
 				}
+				h.releaseStagedBytes(stagedKeys(echoAttachments)...)
 				h.ApplySessionSnapshot(*snap)
 				if h.ActiveSessionID == sessionID {
 					h.RefreshContextUsage(sessionID)

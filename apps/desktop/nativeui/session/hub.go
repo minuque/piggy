@@ -47,6 +47,11 @@ type Hub struct {
 	Buckets          map[string]*Bucket
 	WatchedSessionID string
 	SwitchSeq        uint64
+
+	persist     *composerPersist
+	savedDrafts map[string]savedDraft
+	stash       []stashRecord
+	StashPulse  uint64
 }
 
 func NewHub(client gateway.GatewayClient, defaultCwd string, hooks HubHooks) *Hub {
@@ -71,8 +76,10 @@ func NewHub(client gateway.GatewayClient, defaultCwd string, hooks HubHooks) *Hu
 			ExpandedThinking: make(map[string]bool),
 			contextFetch:     make(map[string]bool),
 		},
-		Buckets: make(map[string]*Bucket),
+		Buckets:     make(map[string]*Bucket),
+		savedDrafts: make(map[string]savedDraft),
 	}
+	h.initComposerStore()
 	if client != nil {
 		h.BindClientEvents()
 	}
@@ -208,6 +215,10 @@ func (h *Hub) AttachClient(client gateway.GatewayClient) {
 }
 
 func (h *Hub) Close() {
+	if h.persist != nil {
+		h.scheduleComposerPersist()
+		h.persist.flush()
+	}
 	if h.Client != nil {
 		_ = h.Client.Close()
 	}

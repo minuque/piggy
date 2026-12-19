@@ -142,6 +142,7 @@ func (h *Hub) ActiveModel() (gateway.ModelRef, string, bool) {
 func (h *Hub) SetModel(model gateway.ModelRef) {
 	if IsDraftSessionID(h.ActiveSessionID) {
 		h.Bucket(h.ActiveSessionID).DraftModel = model
+		h.scheduleComposerPersist()
 		h.emitStateChanged()
 		return
 	}
@@ -185,6 +186,7 @@ func (h *Hub) ResetModelToDefault() {
 	if IsDraftSessionID(h.ActiveSessionID) {
 		b := h.Bucket(h.ActiveSessionID)
 		b.DraftModel, b.DraftThinking = gateway.ModelRef{}, ""
+		h.scheduleComposerPersist()
 		h.emitStateChanged()
 		return
 	}
@@ -223,6 +225,7 @@ func (h *Hub) ResetModelToDefault() {
 func (h *Hub) SetThinkingLevel(level string) {
 	if IsDraftSessionID(h.ActiveSessionID) {
 		h.Bucket(h.ActiveSessionID).DraftThinking = level
+		h.scheduleComposerPersist()
 		h.emitStateChanged()
 		return
 	}

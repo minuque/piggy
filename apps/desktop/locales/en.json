@@ -110,6 +110,42 @@
   "composerStopGenerating": "Stop generating",
   "composerSend": "Send",
   "composerSuggestions": "Suggestions",
+  "composerStash": "Stash",
+  "composerStashTab": "{count, plural, one {Stash #} other {Stash #}}",
+  "@composerStashTab": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "composerStashTooltip": "Stash draft",
+  "composerStashEmpty": "Nothing stashed yet. Press {shortcut} with a prompt in the composer to stash it.",
+  "@composerStashEmpty": {
+    "placeholders": {
+      "shortcut": {
+        "type": "String"
+      }
+    }
+  },
+  "composerStashAttachments": "{count, plural, one {# attachment} other {# attachments}}",
+  "@composerStashAttachments": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "composerStashDelete": "Delete stashed prompt",
+  "composerStashRestore": "Restore stashed prompt: {snippet}",
+  "@composerStashRestore": {
+    "placeholders": {
+      "snippet": {
+        "type": "String"
+      }
+    }
+  },
+  "composerStashEmptySnippet": "(empty)",
   "slashCompact": "Compact the context of this session",
   "slashReload": "Reload extensions, skills and prompts",
   "slashNew": "Start a new session in this folder",
@@ -584,6 +620,7 @@
   "errSwitchModel": "Cannot switch the model: {error}",
   "errSwitchThinking": "Cannot change the thinking level: {error}",
   "errSaveKeybinding": "Cannot save the shortcut: {error}",
+  "errStashFull": "Stash is full. Restore or delete a stashed prompt to make room.",
   "errCompact": "Cannot compact the context: {error}",
   "errReload": "Cannot reload: {error}",
   "errSend": "Cannot send: {error}",
@@ -1221,6 +1258,8 @@
   "keybindingGroupNavigation": "Navigation",
   "keybindingGroupSessions": "Sessions",
   "keybindingGroupModel": "Model and thinking",
+  "keybindingGroupComposer": "Composer",
+  "keybindingComposerStash": "Stash composer content",
   "keybindingSearch": "Search",
   "keybindingNewSession": "New session",
   "keybindingToggleSidebar": "Show or hide the sidebar",

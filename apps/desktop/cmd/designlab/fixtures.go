@@ -687,6 +687,7 @@ func labKeybindings() gateway.KeybindingsView {
 		{ID: "piggy.model.next", Default: "ctrl+p"},
 		{ID: "piggy.model.previous", Default: "alt+p"},
 		{ID: "piggy.thinking.cycle", Default: "shift+tab"},
+		{ID: "piggy.composer.stash", Default: "ctrl+s"},
 	}
 	for i := range defaults {
 		defaults[i].Key = defaults[i].Default
