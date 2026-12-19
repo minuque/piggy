@@ -15,6 +15,7 @@
     "build:desktop": "pnpm --filter @piggy/desktop build",
     "release:bump": "node scripts/release-bump.mjs",
     "release:win": "node scripts/release-win.mjs",
+    "release:sync": "node scripts/sync-r2.mjs",
     "release:publish": "node scripts/publish-win.mjs",
     "test": "vitest run && pnpm --filter @piggy/desktop test && node --test \"scripts/**/*.test.mjs\"",
     "test:platform": "vitest run --project @piggy/gateway --project @piggy/environment --project @piggy/extensions --project @piggy/protocol && pnpm --filter @piggy/desktop test && node --test \"scripts/**/*.test.mjs\"",

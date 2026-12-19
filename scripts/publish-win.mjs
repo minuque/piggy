@@ -4,6 +4,7 @@ import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 
 import { run } from "./run.mjs"
+import { syncReleaseToR2 } from "./sync-r2.mjs"
 
 const root = resolve(import.meta.dirname, "..")
 const { version } = JSON.parse(await readFile(join(root, "package.json"), "utf8"))
@@ -132,6 +133,15 @@ try {
   )
 } finally {
   await rm(dir, { recursive: true, force: true })
+}
+
+const mirror = await syncReleaseToR2({ root, version, releaseDir: outputDir, required: false })
+if (mirror.synced) {
+  console.info(`${tag} 已同步到 R2 镜像：${mirror.files.join("、")}`)
+} else {
+  console.info(
+    "未配置 R2 凭据（.env.r2 或 R2_*），跳过镜像同步；配好后可运行 pnpm release:sync 补传。",
+  )
 }
 
 run("gh", ["workflow", "run", "pages.yml", "--repo", "minuque/piggy", "--ref", "main"], {

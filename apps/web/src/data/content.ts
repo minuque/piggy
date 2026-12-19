@@ -6,7 +6,10 @@ export const VERSION = pkg.version
 
 export const REPO_URL = "https://github.com/minuque/piggy"
 export const SETUP_FILE = `piggy-setup-${VERSION}-amd64.exe`
-export const SETUP_URL = `${REPO_URL}/releases/download/v${VERSION}/${SETUP_FILE}`
+const DOWNLOAD_BASE = (import.meta.env.PUBLIC_DOWNLOAD_BASE ?? "").trim().replace(/\/+$/, "")
+export const SETUP_URL = DOWNLOAD_BASE
+  ? `${DOWNLOAD_BASE}/${SETUP_FILE}`
+  : `${REPO_URL}/releases/download/v${VERSION}/${SETUP_FILE}`
 export const ISSUES_URL = `${REPO_URL}/issues`
 export const LICENSE_URL = `${REPO_URL}/blob/main/LICENSE`
 export const PI_URL = "https://pi.dev"
