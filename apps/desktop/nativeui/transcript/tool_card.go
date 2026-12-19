@@ -3,6 +3,7 @@ package transcript
 import (
 	"encoding/json"
 	"strings"
+	"time"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/style"
@@ -17,7 +18,10 @@ import (
 
 var (
 	shellLang   = syntax.LanguageNamed("shell")
+	jsonLang    = syntax.LanguageNamed("json")
+	diffLang    = syntax.LanguageNamed("diff")
 	shellColors = markdown.DefaultCodeColors()
+	copyFade    = &ui.Transition{Animation: ui.Animation{Duration: 150 * time.Millisecond, Ease: ui.EaseOut}, Opacity: true}
 )
 
 func toolCommandText(raw json.RawMessage) string {
@@ -36,19 +40,31 @@ func toolCommandText(raw json.RawMessage) string {
 	return ""
 }
 
-func shellCommandSpans(cmd string) []ui.Span {
-	spans := []ui.Span{{Text: "$ ", Style: style.TextColor(style.Palette.TextMuted)}}
-	if shellLang == nil || shellLang.Tokenizer == nil {
-		return append(spans, ui.Span{Text: cmd, Style: style.TextColor(style.Palette.Text)})
+func textLanguage(text, path string) *syntax.Language {
+	trimmed := strings.TrimSpace(text)
+	switch {
+	case (strings.HasPrefix(trimmed, "{") || strings.HasPrefix(trimmed, "[")) && json.Valid([]byte(trimmed)):
+		return jsonLang
+	case strings.HasPrefix(trimmed, "diff --git ") || strings.HasPrefix(trimmed, "--- ") && strings.Contains(trimmed, "\n+++ "):
+		return diffLang
+	case path != "":
+		return syntax.LanguageFor(path)
 	}
-	lines := strings.Split(cmd, "\n")
+	return nil
+}
+
+func highlightSpans(lang *syntax.Language, text string, plain style.Color) []ui.Span {
+	if lang == nil || lang.Tokenizer == nil {
+		return []ui.Span{{Text: text, Style: style.TextColor(plain)}}
+	}
+	var spans []ui.Span
 	var state uint64
-	for i, line := range lines {
+	for i, line := range strings.Split(text, "\n") {
 		if i > 0 {
 			spans = append(spans, ui.Span{Text: "\n"})
 		}
 		var toks []syntax.Token
-		toks, state = shellLang.Tokenizer.Tokenize(line, state, nil)
+		toks, state = lang.Tokenizer.Tokenize(line, state, nil)
 		start := 0
 		for _, tok := range toks {
 			end := min(tok.End, len(line))
@@ -74,8 +90,12 @@ func shellCommandSpans(cmd string) []ui.Span {
 	return spans
 }
 
-func viewShellCommand(ts *theme.ThemeState, cmd string) {
-	spans := shellCommandSpans(cmd)
+func shellCommandSpans(cmd string) []ui.Span {
+	spans := []ui.Span{{Text: "$ ", Style: style.TextColor(style.Palette.TextMuted)}}
+	return append(spans, highlightSpans(shellLang, cmd, style.Palette.Text)...)
+}
+
+func viewCodeText(ts *theme.ThemeState, spans []ui.Span) {
 	ui.RichText(func() {
 		ui.Spans(spans)
 	}).Selectable().Style(
@@ -87,22 +107,33 @@ func viewShellCommand(ts *theme.ThemeState, cmd string) {
 	)
 }
 
+func hoverCopyButton(key, text string, attrs ...style.Attr) {
+	theme.SmallCopyIconButton(func() {
+		mygo.Clipboard.WriteText(text)
+	}).Key(key).Style(append([]style.Attr{
+		style.Opacity(0),
+		style.GroupHover(style.Opacity(1)),
+		style.FocusWithin(style.Opacity(1)),
+		ui.Animate(copyFade),
+	}, attrs...)...)
+}
+
 func hasToolOutput(entry *session.ToolCallEntry) bool {
 	return entry.Output != "" || len(entry.Images) > 0 || (entry.Truncated && entry.ItemID != "")
 }
 
 func viewToolOutputBody(ts *theme.ThemeState, st *State, hub *session.Hub, key string, entry *session.ToolCallEntry) {
-	ui.Box().Style(style.Width(style.Fill)).Children(func() {
+	ui.Box().Group().Style(style.Width(style.Fill)).Children(func() {
 		ui.Column().Style(style.Width(style.Fill)).Children(func() {
 			if entry.Output != "" {
 				ui.ScrollView().Key("out:"+key).Style(style.Width(style.Fill), style.MaxHeight(320)).Children(func() {
 					ui.Box().Style(style.Width(style.Fill), style.Padding(8, 36, 8, 10)).Children(func() {
-						ui.Text(clip(prettyText(entry.Output), 6000)).Style(
-							style.Font(ts.MonoFont),
-							style.FontSize(ts.CodeSize),
-							style.LineHeight(theme.CodeLineHeight),
-							style.TextColor(style.Palette.Text),
-						).Selectable()
+						path := ""
+						if entry.Variant == "read" {
+							path = entry.Path
+						}
+						text := clip(prettyText(entry.Output), 6000)
+						viewCodeText(ts, highlightSpans(textLanguage(text, path), text, style.Palette.Text))
 					})
 				})
 			}
@@ -127,39 +158,25 @@ func viewToolOutputBody(ts *theme.ThemeState, st *State, hub *session.Hub, key s
 			}
 		})
 		if entry.Output != "" {
-			theme.SmallCopyIconButton(func() {
-				mygo.Clipboard.WriteText(entry.Output)
-			}).Key("copyout:"+key).Style(
-				style.Position(style.Absolute),
-				style.Top(5),
-				style.Right(5),
-			)
+			hoverCopyButton("copyout:"+key, entry.Output, style.Position(style.Absolute), style.Top(5), style.Right(5))
 		}
 	})
 }
 
 func viewToolInput(ts *theme.ThemeState, key string, text string, command bool) {
-	ui.Row().Style(
+	ui.Row().Group().Style(
 		style.Width(style.Fill),
 		style.Padding(7, 8, 7, 10),
 		style.Gap(8),
 		style.Align(style.Start),
 	).Children(func() {
+		shown := clip(text, 4000)
 		if command {
-			viewShellCommand(ts, clip(text, 4000))
+			viewCodeText(ts, shellCommandSpans(shown))
 		} else {
-			ui.Text(clip(text, 4000)).Selectable().Style(
-				style.Font(ts.MonoFont),
-				style.FontSize(ts.CodeSize),
-				style.LineHeight(theme.CodeLineHeight),
-				style.TextColor(style.Palette.TextMuted),
-				style.Grow(1),
-				style.MinWidth(0),
-			)
+			viewCodeText(ts, highlightSpans(textLanguage(shown, ""), shown, style.Palette.TextMuted))
 		}
-		theme.SmallCopyIconButton(func() {
-			mygo.Clipboard.WriteText(text)
-		}).Key("copyin:" + key)
+		hoverCopyButton("copyin:"+key, text)
 	})
 }
 

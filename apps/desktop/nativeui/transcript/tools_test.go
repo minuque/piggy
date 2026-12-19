@@ -52,3 +52,25 @@ func TestToolGroupHeaderStaysWithinChatWidthWhenChipsAppear(t *testing.T) {
 		t.Errorf("header trigger outside chat width after chips appear: %+v ok=%v colRight=%.1f", rect, ok, colRight)
 	}
 }
+
+func TestTextLanguageByContent(t *testing.T) {
+	cases := []struct {
+		text, path, want string
+	}{
+		{"{\n  \"query\": \"mygo\"\n}", "", "JSON"},
+		{"[1, 2]", "", "JSON"},
+		{"{not json", "", ""},
+		{"diff --git a/x b/x\n--- a/x\n+++ b/x", "", "Diff"},
+		{"package main", "main.go", "Go"},
+		{"1. examples/gallery", "", ""},
+	}
+	for _, c := range cases {
+		got := ""
+		if l := textLanguage(c.text, c.path); l != nil {
+			got = l.Name
+		}
+		if got != c.want {
+			t.Fatalf("textLanguage(%q, %q) = %q, want %q", c.text, c.path, got, c.want)
+		}
+	}
+}
