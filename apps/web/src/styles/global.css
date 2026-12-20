@@ -130,6 +130,10 @@ code,
   flex-shrink: 0;
 }
 
+.kubai-duotone {
+  --kd-b: color-mix(in srgb, currentColor 40%, var(--bg));
+}
+
 .github-mark {
   display: block;
   flex-shrink: 0;
@@ -157,12 +161,16 @@ code,
   position: sticky;
   top: 0;
   z-index: 50;
-  transition: background 220ms ease;
+  border-bottom: 1px solid transparent;
+  transition:
+    background 220ms ease,
+    border-color 220ms ease;
 }
 
 .nav-shell.is-scrolled {
-  background: color-mix(in srgb, var(--bg) 82%, transparent);
-  backdrop-filter: blur(12px);
+  background: color-mix(in srgb, var(--bg) 72%, transparent);
+  backdrop-filter: saturate(1.8) blur(20px);
+  border-bottom-color: var(--border-strong);
 }
 
 .nav-bar {
@@ -194,7 +202,7 @@ code,
 .nav-right {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 6px;
 }
 
 .nav-cell {
@@ -414,13 +422,11 @@ h3 {
   }
 }
 
-@keyframes stage-in {
+@keyframes shot-tilt {
   0% {
-    opacity: 0;
-    transform: translateY(clamp(48px, 10vh, 80px)) scale(0.92);
+    transform: rotateX(14deg) scale(0.94);
   }
   100% {
-    opacity: 1;
     transform: none;
   }
 }
@@ -429,12 +435,8 @@ h3 {
   opacity: 0;
 }
 
-.js [data-reveal].is-visible:not(.showcase):not(.slogan) {
+.js [data-reveal].is-visible:not(.slogan) {
   animation: rise-fade 900ms var(--ease-reveal) both;
-}
-
-.showcase.is-visible .showcase-frame {
-  animation: stage-in 770ms var(--ease-hero) both;
 }
 
 .slogan.is-visible {
@@ -443,6 +445,18 @@ h3 {
 
 .showcase {
   padding-bottom: 24px;
+  perspective: 1600px;
+}
+
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .showcase-frame {
+      transform-origin: 50% 100%;
+      animation: shot-tilt linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 60vh;
+    }
+  }
 }
 
 .showcase-frame {
