@@ -205,12 +205,29 @@ func (w *Workbench) viewHeader(slotW func() float32) {
 		cwdFolded := func() bool { return crumbW.Get().Width < headerCwdFoldWidth }
 		crumb.Children(func() {
 			ui.Show(func() bool { return w.activeSessionID.Get() != "" && w.headerCwd.Get() != "" }, func() {
-				ui.Row().Style(style.Gap(6), style.Align(style.Center), style.NoShrink(true)).Tooltip(func() string {
-					if cwdFolded() {
-						return w.headerCwd.Get()
-					}
-					return ""
-				}).Children(func() {
+				dir := ui.ButtonBase().Key("header-dir").Label(func() string { return w.headerCwd.Get() }).
+					Group().
+					Style(
+						style.Gap(6),
+						style.Padding(0),
+						style.Background(style.Transparent),
+						style.BorderWidth(0),
+						style.Align(style.Center),
+						style.NoShrink(true),
+						style.Cursor(style.CursorPointer),
+					).
+					Tooltip(func() string {
+						if cwdFolded() {
+							return w.headerCwd.Get()
+						}
+						return ""
+					}).
+					OnClick(func() {
+						if cwd := w.headerCwdPath.Peek(); cwd != "" {
+							w.hub.OpenDraftSession(cwd)
+						}
+					})
+				dir.Children(func() {
 					ui.Dynamic(func() {
 						w.sidebar.IconsRev.Get()
 						cwd := w.headerCwdPath.Get()
@@ -221,7 +238,8 @@ func (w *Workbench) viewHeader(slotW func() float32) {
 						kit.CutTip(ui.Text(w.headerCwd).Style(
 							style.FontSize(w.themeState.UISize),
 							style.FontWeight(500),
-							style.TextColor(style.Palette.Text),
+							style.TextColor(style.Palette.TextMuted),
+							style.GroupHover(style.TextColor(style.Palette.Text)),
 							style.MaxLines(1),
 							style.MaxWidth(180),
 							style.NoShrink(true),
