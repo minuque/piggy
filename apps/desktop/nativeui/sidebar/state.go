@@ -566,6 +566,10 @@ func (st *State) selectedBg() style.Color {
 	return theme.SidebarSelectedBg(st.glass())
 }
 
+func (st *State) sessionSelectedBg() style.Color {
+	return theme.SessionSelectedBg(st.glass())
+}
+
 func (st *State) headerBg() style.Color {
 	if st.showing() {
 		return style.Transparent

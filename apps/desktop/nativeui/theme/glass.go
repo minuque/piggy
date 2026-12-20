@@ -11,9 +11,12 @@ var (
 	white = s.Hex("#FFFFFF")
 	black = s.Hex("#000000")
 
-	GlassSelectedBg = s.Palette.Accent.Alpha(0.18)
-	GlassHoverBg    = s.LightDark(white.Alpha(0.55), white.Alpha(0.07))
-	glassPaneEdge   = []s.BoxShadow{
+	GlassSelectedBg        = s.Palette.Accent.Alpha(0.18)
+	GlassHoverBg           = s.LightDark(white.Alpha(0.55), white.Alpha(0.07))
+	glassSessionSelectedBg = s.LightDark(s.Palette.Background, GlassSelectedBg)
+	sessionSelectedBg      = s.LightDark(s.Palette.Background, selectedDark())
+	sessionLift            = []s.BoxShadow{{Y: 1, Blur: 2, Color: s.LightDark(black.Alpha(0.12), s.Transparent)}}
+	glassPaneEdge          = []s.BoxShadow{
 		{Spread: 1, Color: s.LightDark(black.Alpha(0.12), black.Alpha(0.4))},
 		{Spread: 1, Color: s.LightDark(s.Transparent, white.Alpha(0.04)), Inset: true},
 		{Y: 1, Color: s.LightDark(white.Alpha(0.45), white.Alpha(0.1)), Inset: true},
@@ -77,6 +80,22 @@ func SidebarSelectedBg(material bool) s.Color {
 	return SelectedBg
 }
 
+func SessionSelectedBg(material bool) s.Color {
+	if material {
+		return glassSessionSelectedBg
+	}
+	return sessionSelectedBg
+}
+
+func SessionSelectedLift(active func() bool) s.Attr {
+	return s.Shadow(func() []s.BoxShadow {
+		if active() {
+			return sessionLift
+		}
+		return nil
+	})
+}
+
 func SidebarHoverBg(material bool) s.Color {
 	if material {
 		return GlassHoverBg
@@ -88,4 +107,9 @@ func SidebarHover(material func() bool) s.Attr {
 	return s.Dynamic(func() s.Attr {
 		return s.Hover(s.Background(SidebarHoverBg(material())))
 	})
+}
+
+func selectedDark() s.Color {
+	_, dark, _ := SelectedBg.Pair()
+	return dark
 }
