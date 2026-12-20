@@ -11,8 +11,6 @@ export const SETUP_URL = DOWNLOAD_BASE
   ? `${DOWNLOAD_BASE}/${SETUP_FILE}`
   : `${REPO_URL}/releases/download/v${VERSION}/${SETUP_FILE}`
 export const ISSUES_URL = `${REPO_URL}/issues`
-export const LICENSE_URL = `${REPO_URL}/blob/main/LICENSE`
-export const PI_URL = "https://pi.dev"
 
 export interface LanguageOption {
   code: Locale
@@ -57,7 +55,7 @@ export interface Copy {
   footProject: string
   footLanguage: string
   changelogUrl: string
-  footLinks: { source: string; changelog: string; issues: string; license: string; pi: string }
+  footLinks: { source: string; changelog: string; issues: string }
 }
 
 const LANGUAGES: LanguageOption[] = [
@@ -112,11 +110,9 @@ export const COPY: Record<Locale, Copy> = {
     footLanguage: "语言",
     changelogUrl: `${REPO_URL}/blob/main/apps/desktop/resources/CHANGELOG.md`,
     footLinks: {
-      source: "源码",
+      source: "GitHub",
       changelog: "更新日志",
       issues: "反馈问题",
-      license: "MIT 许可证",
-      pi: "Pi",
     },
   },
   en: {
@@ -169,11 +165,9 @@ export const COPY: Record<Locale, Copy> = {
     footLanguage: "Language",
     changelogUrl: `${REPO_URL}/blob/main/apps/desktop/resources/CHANGELOG.en.md`,
     footLinks: {
-      source: "Source",
+      source: "GitHub",
       changelog: "Changelog",
       issues: "Issues",
-      license: "MIT License",
-      pi: "Pi",
     },
   },
 }

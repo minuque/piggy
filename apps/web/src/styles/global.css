@@ -453,15 +453,15 @@ h3 {
     .showcase-frame {
       transform-origin: 50% 100%;
       animation: shot-tilt linear both;
-      animation-timeline: scroll(root);
-      animation-range: 0 60vh;
+      animation-timeline: view(block 56px 0);
+      animation-range: cover 0% cover 50%;
     }
   }
 }
 
 .showcase-frame {
   margin: 0 auto;
-  max-width: 1280px;
+  max-width: min(1280px, calc((100svh - 56px - 48px) * 2656 / 1819));
   border-radius: 14px;
   overflow: hidden;
   border: 1px solid var(--border);

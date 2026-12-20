@@ -8,7 +8,7 @@ import Navbar from "../components/Navbar.astro"
 import PiggyMark from "../components/PiggyMark.astro"
 import Showcase from "../components/Showcase.astro"
 import Slogan from "../components/Slogan.astro"
-import { COPY, ISSUES_URL, LICENSE_URL, PI_URL, REPO_URL, VERSION, type Locale } from "../data/content"
+import { COPY, ISSUES_URL, REPO_URL, VERSION, type Locale } from "../data/content"
 
 interface Props {
   locale: Locale
@@ -110,8 +110,6 @@ const ogImage = new URL(`${baseUrl}img/og.png`, Astro.site).href
             <a href={REPO_URL} target="_blank" rel="noreferrer">{t.footLinks.source}</a>
             <a href={t.changelogUrl} target="_blank" rel="noreferrer">{t.footLinks.changelog}</a>
             <a href={ISSUES_URL} target="_blank" rel="noreferrer">{t.footLinks.issues}</a>
-            <a href={LICENSE_URL} target="_blank" rel="noreferrer">{t.footLinks.license}</a>
-            <a href={PI_URL} target="_blank" rel="noreferrer">{t.footLinks.pi}</a>
           </nav>
           <nav class="foot-links" aria-label={t.footLanguage}>
             <a href={baseUrl} hreflang="zh-CN" lang="zh-CN" data-lang="zh" aria-current={locale === "zh" ? "page" : undefined}>简体中文</a>
