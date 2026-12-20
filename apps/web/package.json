@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@callmebill/lxgw-wenkai-web": "1.530.0",
+    "@phosphor-icons/core": "2.1.1",
     "astro": "6.4.8",
     "kubai-icons": "0.21.1"
   }

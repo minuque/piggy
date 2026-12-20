@@ -210,6 +210,9 @@ importers:
       '@callmebill/lxgw-wenkai-web':
         specifier: 1.530.0
         version: 1.530.0
+      '@phosphor-icons/core':
+        specifier: 2.1.1
+        version: 2.1.1
       astro:
         specifier: 6.4.8
         version: 6.4.8(@types/node@24.19.4)(jiti@2.7.0)(lightningcss@1.33.0)(rollup@4.71.0)(supports-color@7.2.0)(terser@5.50.0)(tsx@4.23.15)(yaml@2.9.0)
@@ -1294,6 +1297,9 @@ packages:
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [x64]
     os: [win32]
+
+  '@phosphor-icons/core@2.1.1':
+    resolution: {integrity: sha512-v4ARvrip4qBCImOE5rmPUylOEK4iiED9ZyKjcvzuezqMaiRASCHKcRIuvvxL/twvLpkfnEODCOJp5dM4eZilxQ==}
 
   '@protobufjs/aspromise@1.1.2':
     resolution: {integrity: sha512-j+gKExEuLmKwvz3OgROXtrJ2UG2x8Ch2YZUxahh+s1F2HZ+wAceUNLkvy6zKCPVRkU++ZWQrdxsUeQXmcg4uoQ==}
@@ -4218,6 +4224,8 @@ snapshots:
 
   '@oxlint/binding-win32-x64-msvc@1.95.0':
     optional: true
+
+  '@phosphor-icons/core@2.1.1': {}
 
   '@protobufjs/aspromise@1.1.2': {}
 

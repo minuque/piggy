@@ -1,4 +1,7 @@
 ---
+import apple from "@phosphor-icons/core/regular/apple-logo.svg?raw"
+import linux from "@phosphor-icons/core/regular/linux-logo.svg?raw"
+import windows from "@phosphor-icons/core/regular/windows-logo.svg?raw"
 import DownloadIcon from "kubai-icons/line/icons/download"
 import { COPY, SETUP_URL, type Locale } from "../data/content"
 import KubaiIcon from "./KubaiIcon.astro"
@@ -9,6 +12,7 @@ interface Props {
 
 const { locale } = Astro.props
 const t = COPY[locale]
+const OS_ICONS = { windows, macos: apple, linux }
 ---
 
 <section class="section shell download" aria-labelledby="download-title">
@@ -21,7 +25,10 @@ const t = COPY[locale]
       t.platforms.map((platform) => (
         <li class={`platform-card${platform.status === "soon" ? " is-soon" : ""}`}>
           <div class="platform-head">
-            <h3 class="platform-name">{platform.name}</h3>
+            <h3 class="platform-name">
+              <span class="platform-icon" aria-hidden="true" set:html={OS_ICONS[platform.os]} />
+              {platform.name}
+            </h3>
             {platform.badge ? <span class="platform-badge">{platform.badge}</span> : null}
           </div>
           {platform.detail ? <p class="platform-detail">{platform.detail}</p> : null}

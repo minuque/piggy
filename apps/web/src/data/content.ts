@@ -26,6 +26,7 @@ export interface Stat {
 }
 
 export interface Platform {
+  os: "windows" | "macos" | "linux"
   name: string
   status: "available" | "soon"
   detail?: string
@@ -82,7 +83,7 @@ export const COPY: Record<Locale, Copy> = {
     source: "GitHub",
     shotAlt: "piggy 主窗口：会话列表、对话与模型选择",
     archAlt: "piggy 架构：Go 原生渲染层、本机网关与 Pi 代理运行时",
-    nativeTitle: "一路原生到底",
+    nativeTitle: "原生绘制",
     nativeLede: "Go 直接绘制界面，没有浏览器内核，也没有服务端。",
     stats: [
       { value: "Go", caption: "原生渲染" },
@@ -94,12 +95,13 @@ export const COPY: Record<Locale, Copy> = {
     downloadLede: "MIT 许可，免费使用。目前提供 Windows x64 版本。",
     platforms: [
       {
+        os: "windows",
         name: "Windows",
         status: "available",
         detail: "x64 安装包（.exe）",
       },
-      { name: "macOS", status: "soon", badge: "即将推出" },
-      { name: "Linux", status: "soon", badge: "即将推出" },
+      { os: "macos", name: "macOS", status: "soon", badge: "即将推出" },
+      { os: "linux", name: "Linux", status: "soon", badge: "即将推出" },
     ],
     faqTitle: "常见问题",
     faq: [
@@ -137,7 +139,7 @@ export const COPY: Record<Locale, Copy> = {
     source: "GitHub",
     shotAlt: "piggy main window: session list, chat and model picker",
     archAlt: "piggy architecture: Go native shell, local gateway and Pi agent runtime",
-    nativeTitle: "Native all the way down",
+    nativeTitle: "Natively drawn",
     nativeLede: "Drawn directly in Go. No browser engine, no server.",
     stats: [
       { value: "Go", caption: "native rendering" },
@@ -149,12 +151,13 @@ export const COPY: Record<Locale, Copy> = {
     downloadLede: "Free under the MIT license. Windows x64 for now.",
     platforms: [
       {
+        os: "windows",
         name: "Windows",
         status: "available",
         detail: "x64 installer (.exe)",
       },
-      { name: "macOS", status: "soon", badge: "Coming soon" },
-      { name: "Linux", status: "soon", badge: "Coming soon" },
+      { os: "macos", name: "macOS", status: "soon", badge: "Coming soon" },
+      { os: "linux", name: "Linux", status: "soon", badge: "Coming soon" },
     ],
     faqTitle: "FAQ",
     faq: [
