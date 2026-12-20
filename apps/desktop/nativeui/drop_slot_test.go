@@ -1,6 +1,7 @@
 package nativeui
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"testing"
@@ -105,5 +106,65 @@ func TestComposerFileDragShowsDropVeilAndStillTakesTheDrop(t *testing.T) {
 	}
 	if !tt.DropFiles(at, file) {
 		t.Fatal("drop veil swallows the file drop")
+	}
+}
+
+type archiveClient struct {
+	gateway.GatewayClient
+	archived chan []string
+}
+
+func (c *archiveClient) PatchSessionArchives(_ context.Context, archive, _ []string) (map[string]int64, error) {
+	c.archived <- archive
+	return nil, nil
+}
+
+func TestDropOnArchiveSlotArchivesTheSessionAndKeepsTheSelection(t *testing.T) {
+	wb, tt := newDropWorkbench(t)
+	if tt.HasText(locales.SidebarDropToArchive()) {
+		t.Fatal("archive slot shown before any drag")
+	}
+	row, ok := tt.Find("目标会话")
+	if !ok {
+		t.Fatal("target session not found")
+	}
+	from := row.Center()
+	tt.PressButton(from, 0, 1)
+	tt.MoveTo(ui.Point{X: from.X, Y: from.Y + 12})
+	tt.MoveTo(ui.Point{X: from.X, Y: from.Y + 24})
+	tt.Advance(time.Second)
+
+	hint, ok := tt.Find(locales.SidebarDropToArchive())
+	if !ok {
+		t.Fatal("archive slot not shown while dragging a session")
+	}
+	shelf, ok := tt.Find(locales.SidebarSettled() + " (0)")
+	if !ok {
+		t.Fatal("archived shelf trigger not found")
+	}
+	if hint.Y < shelf.Y+shelf.H {
+		t.Fatalf("archive slot %v overlaps the archived shelf trigger %v", hint, shelf)
+	}
+
+	client := &archiveClient{GatewayClient: gateway.NewWSGatewayClient("http://127.0.0.1:1", ""), archived: make(chan []string, 1)}
+	wb.hub.Client = client
+	target := hint.Center()
+	tt.MoveTo(target)
+	tt.ReleaseButton(target, 0)
+	tt.Advance(time.Second)
+
+	select {
+	case got := <-client.archived:
+		if len(got) != 1 || got[0] != "s2" {
+			t.Fatalf("archived = %v, want [s2]", got)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("dropping on the archive slot did not archive the session")
+	}
+	if got := wb.hub.ActiveSessionID; got != "s1" {
+		t.Fatalf("active session = %q, want s1 kept after dropping on the archive slot", got)
+	}
+	if tt.HasText(locales.SidebarDropToArchive()) {
+		t.Fatal("archive slot still shown after the drop")
 	}
 }

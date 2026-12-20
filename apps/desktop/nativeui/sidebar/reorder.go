@@ -201,13 +201,31 @@ func (s *State) SessionDragged() bool {
 	return i >= 0 && isDraggableSession(rows[i])
 }
 
-func (s *State) dropOnPinSlot(hub *session.Hub) {
+func (s *State) draggedSession() (RowItem, bool) {
 	for _, r := range s.Rows {
-		if r.Key() == s.dragKey && isDraggableSession(r) && !r.Pinned {
-			s.placePinned(hub, r.Session.ID, rowDrop{pin: true})
-			return
+		if r.Key() == s.dragKey && isDraggableSession(r) {
+			return r, true
 		}
 	}
+	return RowItem{}, false
+}
+
+func (s *State) dropOnPinSlot(hub *session.Hub) {
+	r, ok := s.draggedSession()
+	if !ok || r.Pinned {
+		return
+	}
+	s.RestoreSelectionForDrag(hub, r.Session.ID)
+	s.placePinned(hub, r.Session.ID, rowDrop{pin: true})
+}
+
+func (s *State) dropOnArchiveSlot(hub *session.Hub) {
+	r, ok := s.draggedSession()
+	if !ok {
+		return
+	}
+	s.RestoreSelectionForDrag(hub, r.Session.ID)
+	hub.ToggleArchiveSession(r.Session.ID)
 }
 
 func (s *State) needsPinSlot() bool {

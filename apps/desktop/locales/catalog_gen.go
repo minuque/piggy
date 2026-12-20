@@ -4246,6 +4246,30 @@ func (msgs Messages) SearchNoMatch() string {
 	return Catalog.Format(msgs.locale, "searchNoMatch", nil)
 }
 
+// SidebarDropToPin says "Drop to pin"
+// in the language the app shows.
+func SidebarDropToPin() string {
+	return Catalog.Say("sidebarDropToPin", nil)
+}
+
+// SidebarDropToPin says "Drop to pin"
+// in the language of msgs.
+func (msgs Messages) SidebarDropToPin() string {
+	return Catalog.Format(msgs.locale, "sidebarDropToPin", nil)
+}
+
+// SidebarDropToArchive says "Drop to archive"
+// in the language the app shows.
+func SidebarDropToArchive() string {
+	return Catalog.Say("sidebarDropToArchive", nil)
+}
+
+// SidebarDropToArchive says "Drop to archive"
+// in the language of msgs.
+func (msgs Messages) SidebarDropToArchive() string {
+	return Catalog.Format(msgs.locale, "sidebarDropToArchive", nil)
+}
+
 // SidebarPinned says "Pinned"
 // in the language the app shows.
 func SidebarPinned() string {

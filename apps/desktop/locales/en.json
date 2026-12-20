@@ -507,6 +507,8 @@
   "commonSearch": "Search",
   "searchNoMatchQuery": "No sessions match “{query}”",
   "searchNoMatch": "No matching sessions",
+  "sidebarDropToPin": "Drop to pin",
+  "sidebarDropToArchive": "Drop to archive",
   "sidebarPinned": "Pinned",
   "sidebarFilterCount": "Filter by project ({count} selected)",
   "@sidebarFilterCount": {

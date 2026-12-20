@@ -379,6 +379,8 @@
   "commonSearch": "搜索",
   "searchNoMatchQuery": "没有匹配「{query}」的会话",
   "searchNoMatch": "没有匹配的会话",
+  "sidebarDropToPin": "松开以置顶",
+  "sidebarDropToArchive": "松开以归档",
   "sidebarPinned": "置顶",
   "sidebarFilterCount": "按项目筛选（已选 {count}）",
   "sidebarFilter": "按项目筛选",

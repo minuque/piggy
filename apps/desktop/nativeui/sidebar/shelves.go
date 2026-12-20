@@ -48,6 +48,7 @@ func viewShelves(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions)
 
 		cp := ui.CollapsibleBase(st.SettledExpanded)
 		shelfSummaryTrigger(cp.Trigger, "shelf-archived", locales.SidebarSettled(), func() int { return len(st.SettledSig.Get()) }, st.SettledExpanded)
+		ui.Show(st.SessionDragged, func() { viewArchiveSlot(st, hub) })
 		cp.Panel(func(panel ui.Element) {
 			panel.Style(style.Width(style.Fill), shelfPanelMotion())
 			ui.Dynamic(func() {
