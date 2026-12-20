@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.5.2
+
+### Added
+
+- Search with no matches uses a unified centered empty state control
+- The landing page footer keeps only GitHub, Changelog, and Issues, with adjusted hero screenshot alignment
+- The sidebar pin drop zone has its own placeholder and blur hint, and sessions can be dragged into the archive area
+- The top bar path breadcrumb uses secondary text color and supports click-to-new-session
+
+### Improved
+
+- The changelog dialog matches the settings dialog size
+- Queued message actions are always visible, and reorder buttons show only the available direction without empty placeholders
+- All code panels indent with two columns
+- Aborted turns show a danger-colored notice
+- Page-level empty state descriptions wrap evenly without a lone last-line character
+- In-app empty states center in their container, and the no-session-selected copy is corrected
+- The attachment button is always visible and disabled per scenario
+
 ## 0.5.1
 
 ### Added
