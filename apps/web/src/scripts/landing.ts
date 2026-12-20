@@ -1,3 +1,17 @@
+import Moon from "kubai-icons/duotone/icons/moon"
+import Sun from "kubai-icons/duotone/icons/sun"
+import Download from "kubai-icons/line/icons/download"
+import Languages from "kubai-icons/line/icons/languages"
+import { animate, bindTrigger, type KubaiIconData } from "kubai-icons/runtime"
+
+const ICONS: Record<string, KubaiIconData> = {
+  languages: Languages,
+  download: Download,
+  moon: Moon,
+  sun: Sun,
+}
+const THEME_KEY = "piggy-theme"
+
 function initLangChoice() {
   document.querySelectorAll<HTMLAnchorElement>("[data-lang]").forEach((link) => {
     link.addEventListener("click", () => {
@@ -7,6 +21,87 @@ function initLangChoice() {
         localStorage.setItem("piggy-lang", lang)
       } catch {}
     })
+  })
+}
+
+function initLangMenu() {
+  const menu = document.getElementById("lang-menu")
+  const button = document.querySelector<HTMLButtonElement>("[data-lang-toggle]")
+  if (!(menu instanceof HTMLElement) || !button) return
+  const place = () => {
+    const rect = button.getBoundingClientRect()
+    menu.style.top = `${Math.round(rect.bottom + 6)}px`
+    menu.style.right = `${Math.max(8, Math.round(window.innerWidth - rect.right))}px`
+  }
+  const isOpen = () => menu.matches(":popover-open")
+  menu.addEventListener("beforetoggle", (event) => {
+    if ((event as ToggleEvent).newState === "open") place()
+  })
+  menu.addEventListener("toggle", (event) => {
+    const open = (event as ToggleEvent).newState === "open"
+    button.setAttribute("aria-expanded", String(open))
+    if (open) menu.querySelector<HTMLElement>("[data-current]")?.focus()
+  })
+  menu.addEventListener("keydown", (event) => {
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return
+    const items = Array.from(menu.querySelectorAll<HTMLAnchorElement>(".lang-option"))
+    if (!items.length) return
+    event.preventDefault()
+    const index = items.indexOf(document.activeElement as HTMLAnchorElement)
+    const step = event.key === "ArrowDown" ? 1 : -1
+    items[(index + step + items.length) % items.length]?.focus()
+  })
+  menu.addEventListener("click", (event) => {
+    if ((event.target as HTMLElement | null)?.closest("a")) menu.hidePopover()
+  })
+  window.addEventListener("resize", () => {
+    if (isOpen()) place()
+  })
+  window.addEventListener(
+    "scroll",
+    () => {
+      if (isOpen()) place()
+    },
+    { passive: true },
+  )
+}
+
+function initTheme() {
+  const root = document.documentElement
+  const media = matchMedia("(prefers-color-scheme: dark)")
+  const sync = () => {
+    const dark = root.dataset.theme !== "light"
+    document.querySelectorAll<HTMLElement>("[data-theme-toggle]").forEach((button) => {
+      const label = (dark ? button.dataset.labelDark : button.dataset.labelLight) ?? ""
+      button.setAttribute("aria-label", label)
+      button.title = label
+    })
+  }
+  const set = (theme: "light" | "dark") => {
+    root.dataset.theme = theme
+    try {
+      localStorage.setItem(THEME_KEY, theme)
+    } catch {}
+    sync()
+  }
+  document.querySelectorAll<HTMLElement>("[data-theme-toggle]").forEach((button) => {
+    button.addEventListener("click", () => {
+      set(root.dataset.theme === "light" ? "dark" : "light")
+    })
+  })
+  media.addEventListener("change", sync)
+  sync()
+}
+
+function initIcons() {
+  document.querySelectorAll<HTMLElement>("[data-kubai-icon]").forEach((host) => {
+    const name = host.dataset.kubaiIcon
+    const icon = name ? ICONS[name] : undefined
+    const svg = host.querySelector("svg")
+    if (!icon || !svg) return
+    const controller = animate(svg, icon)
+    const trigger = host.closest<HTMLElement>("[data-kubai-trigger]") ?? host
+    bindTrigger(trigger, controller, icon)
   })
 }
 
@@ -34,6 +129,9 @@ function initNav() {
 
 export function initLanding() {
   initLangChoice()
+  initLangMenu()
+  initTheme()
+  initIcons()
   initNav()
   initReveal()
 }

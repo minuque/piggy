@@ -1,11 +1,14 @@
 ---
 import "@callmebill/lxgw-wenkai-web/lxgwwenkai-medium/result.css"
 import "../styles/global.css"
-import HeroWorkbench from "../components/HeroWorkbench.astro"
+import Download from "../components/Download.astro"
+import Features from "../components/Features.astro"
+import Hero from "../components/Hero.astro"
+import Native from "../components/Native.astro"
 import Navbar from "../components/Navbar.astro"
 import PiggyMark from "../components/PiggyMark.astro"
 import Showcase from "../components/Showcase.astro"
-import Closing from "../components/Closing.astro"
+import Slogan from "../components/Slogan.astro"
 import { COPY, ISSUES_URL, LICENSE_URL, PI_URL, REPO_URL, VERSION, type Locale } from "../data/content"
 
 interface Props {
@@ -20,7 +23,7 @@ const baseUrl = import.meta.env.BASE_URL.endsWith("/")
 const zhUrl = new URL(baseUrl, Astro.site).href
 const enUrl = new URL(`${baseUrl}en/`, Astro.site).href
 const canonical = locale === "zh" ? zhUrl : enUrl
-const ogImage = new URL(`${baseUrl}img/og.jpg`, Astro.site).href
+const ogImage = new URL(`${baseUrl}img/og.png`, Astro.site).href
 ---
 
 <!doctype html>
@@ -28,7 +31,7 @@ const ogImage = new URL(`${baseUrl}img/og.jpg`, Astro.site).href
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="color-scheme" content="light dark" />
     <title>{t.pageTitle}</title>
     <meta name="description" content={t.description} />
     <link rel="canonical" href={canonical} />
@@ -40,16 +43,31 @@ const ogImage = new URL(`${baseUrl}img/og.jpg`, Astro.site).href
     <meta property="og:description" content={t.description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="2656" />
+    <meta property="og:image:height" content="1819" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/svg+xml" href={`${baseUrl}favicon.svg`} />
     <script is:inline define:vars={{ baseUrl, locale }}>
       (() => {
-        document.documentElement.classList.add("js")
+        const root = document.documentElement
+        root.classList.add("js")
+        const media = matchMedia("(prefers-color-scheme: dark)")
+        const read = (key) => {
+          try {
+            return localStorage.getItem(key)
+          } catch {
+            return null
+          }
+        }
+        const applyTheme = () => {
+          const stored = read("piggy-theme")
+          root.dataset.theme =
+            stored === "light" || stored === "dark" ? stored : media.matches ? "dark" : "light"
+        }
+        applyTheme()
+        media.addEventListener("change", applyTheme)
         if (locale !== "zh") return
-        let stored = null
-        try {
-          stored = localStorage.getItem("piggy-lang")
-        } catch {}
+        const stored = read("piggy-lang")
         const list = stored
           ? [stored]
           : navigator.languages?.length
@@ -63,9 +81,12 @@ const ogImage = new URL(`${baseUrl}img/og.jpg`, Astro.site).href
   <body>
     <Navbar locale={locale} baseUrl={baseUrl} />
     <main>
-      <HeroWorkbench locale={locale} />
+      <Hero locale={locale} />
       <Showcase locale={locale} baseUrl={baseUrl} />
-      <Closing locale={locale} />
+      <Features locale={locale} />
+      <Native locale={locale} baseUrl={baseUrl} />
+      <Slogan locale={locale} />
+      <Download locale={locale} />
     </main>
     <footer class="shell foot">
       <section class="foot-faq" aria-labelledby="faq-title">

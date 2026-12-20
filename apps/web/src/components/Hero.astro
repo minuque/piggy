@@ -1,5 +1,7 @@
 ---
+import Download from "kubai-icons/line/icons/download"
 import { COPY, REPO_URL, SETUP_URL, type Locale } from "../data/content"
+import GitHubMark from "./GitHubMark.astro"
 import KubaiIcon from "./KubaiIcon.astro"
 import PiggyMark from "./PiggyMark.astro"
 
@@ -19,12 +21,12 @@ const lines = t.heroTitle.split("\n")
   </h1>
   <p class="hero-lede reveal">{t.heroLede}</p>
   <div class="hero-cta reveal">
-    <a class="btn btn-primary kubai-trigger" href={SETUP_URL}>
-      <KubaiIcon name="download" size={15} />
+    <a class="btn btn-primary" href={SETUP_URL} data-kubai-trigger>
+      <span data-kubai-icon="download"><KubaiIcon icon={Download} size={16} strokeWidth={1.75} /></span>
       <span>{t.download}</span>
     </a>
-    <a class="btn btn-secondary kubai-trigger" href={REPO_URL} target="_blank" rel="noreferrer">
-      <KubaiIcon name="github" size={15} />
+    <a class="btn btn-secondary" href={REPO_URL} target="_blank" rel="noreferrer">
+      <GitHubMark size={16} />
       <span>{t.source}</span>
     </a>
   </div>

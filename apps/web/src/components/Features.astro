@@ -1,0 +1,29 @@
+---
+import { COPY, type Locale } from "../data/content"
+
+interface Props {
+  locale: Locale
+}
+
+const { locale } = Astro.props
+const t = COPY[locale]
+---
+
+<section class="section shell features" aria-labelledby="features-title">
+  <header class="section-head" data-reveal>
+    <p class="section-label">{t.featuresLabel}</p>
+    <h2 class="section-title" id="features-title">{t.featuresTitle}</h2>
+    <p class="section-lede">{t.featuresIntro}</p>
+  </header>
+  <ul class="feature-grid" data-reveal>
+    {
+      t.features.map((feature) => (
+        <li class="feature-card">
+          <p class="feature-label">{feature.label}</p>
+          <h3 class="feature-title">{feature.title}</h3>
+          <p class="feature-body">{feature.body}</p>
+        </li>
+      ))
+    }
+  </ul>
+</section>

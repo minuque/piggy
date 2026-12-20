@@ -1,0 +1,38 @@
+---
+import DownloadIcon from "kubai-icons/line/icons/download"
+import { COPY, SETUP_URL, type Locale } from "../data/content"
+import KubaiIcon from "./KubaiIcon.astro"
+
+interface Props {
+  locale: Locale
+}
+
+const { locale } = Astro.props
+const t = COPY[locale]
+---
+
+<section class="section shell download" aria-labelledby="download-title">
+  <header class="section-head" data-reveal>
+    <h2 class="section-title" id="download-title">{t.downloadTitle}</h2>
+    <p class="section-lede">{t.downloadLede}</p>
+  </header>
+  <ul class="platform-grid" data-reveal>
+    {
+      t.platforms.map((platform) => (
+        <li class={`platform-card${platform.status === "soon" ? " is-soon" : ""}`}>
+          <div class="platform-head">
+            <h3 class="platform-name">{platform.name}</h3>
+            {platform.badge ? <span class="platform-badge">{platform.badge}</span> : null}
+          </div>
+          {platform.detail ? <p class="platform-detail">{platform.detail}</p> : null}
+          {platform.status === "available" ? (
+            <a class="btn btn-primary platform-cta" href={SETUP_URL} data-kubai-trigger>
+              <span data-kubai-icon="download"><KubaiIcon icon={DownloadIcon} size={16} strokeWidth={1.75} /></span>
+              <span>{t.download}</span>
+            </a>
+          ) : null}
+        </li>
+      ))
+    }
+  </ul>
+</section>

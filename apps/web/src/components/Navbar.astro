@@ -1,5 +1,9 @@
 ---
+import Moon from "kubai-icons/duotone/icons/moon"
+import Sun from "kubai-icons/duotone/icons/sun"
+import Languages from "kubai-icons/line/icons/languages"
 import { COPY, REPO_URL, VERSION, type Locale } from "../data/content"
+import GitHubMark from "./GitHubMark.astro"
 import KubaiIcon from "./KubaiIcon.astro"
 import PiggyMark from "./PiggyMark.astro"
 
@@ -10,9 +14,7 @@ interface Props {
 
 const { locale, baseUrl } = Astro.props
 const t = COPY[locale]
-const switchHref = locale === "zh" ? `${baseUrl}en/` : baseUrl
-const switchLang = locale === "zh" ? "en" : "zh-CN"
-const currentName = locale === "zh" ? "简体中文" : "English"
+const hrefOf = (code: Locale) => (code === "zh" ? baseUrl : `${baseUrl}en/`)
 ---
 
 <div class="nav-shell">
@@ -24,21 +26,55 @@ const currentName = locale === "zh" ? "简体中文" : "English"
     </a>
 
     <div class="nav-right">
-      <a
-        class="nav-cell nav-lang kubai-trigger"
-        href={switchHref}
-        hreflang={switchLang}
-        lang={locale === "zh" ? "zh-CN" : "en"}
-        data-lang={switchLang === "en" ? "en" : "zh"}
+      <button
+        type="button"
+        class="nav-cell nav-icon-cell"
+        popovertarget="lang-menu"
+        aria-haspopup="menu"
+        aria-expanded="false"
+        aria-controls="lang-menu"
         aria-label={t.langLabel}
         title={t.langLabel}
+        data-lang-toggle
+        data-kubai-trigger
       >
-        <KubaiIcon name="globe" size={16} />
-        <span>{currentName}</span>
+        <span data-kubai-icon="languages"><KubaiIcon icon={Languages} size={20} strokeWidth={1.75} /></span>
+      </button>
+      <a class="nav-cell nav-icon-cell" href={REPO_URL} target="_blank" rel="noreferrer" aria-label="GitHub" title="GitHub">
+        <GitHubMark size={20} />
       </a>
-      <a class="nav-cell nav-icon-cell kubai-trigger" href={REPO_URL} target="_blank" rel="noreferrer" aria-label="GitHub" title="GitHub">
-        <KubaiIcon name="github" size={16} />
-      </a>
+      <button
+        type="button"
+        class="nav-cell nav-icon-cell"
+        aria-label={t.themeToLight}
+        title={t.themeToLight}
+        data-theme-toggle
+        data-label-dark={t.themeToLight}
+        data-label-light={t.themeToDark}
+        data-kubai-trigger
+      >
+        <span class="theme-icon theme-icon-dark" data-kubai-icon="moon"><KubaiIcon icon={Moon} size={20} color="#5393FF" /></span>
+        <span class="theme-icon theme-icon-light" data-kubai-icon="sun"><KubaiIcon icon={Sun} size={20} color="#F97316" /></span>
+      </button>
     </div>
   </nav>
+</div>
+
+<div id="lang-menu" class="lang-menu" popover role="menu" aria-label={t.langLabel}>
+  {
+    t.languages.map((item) => (
+      <a
+        class="lang-option"
+        href={hrefOf(item.code)}
+        hreflang={item.hreflang}
+        lang={item.hreflang}
+        role="menuitemradio"
+        aria-checked={item.code === locale ? "true" : "false"}
+        data-current={item.code === locale ? "true" : undefined}
+        data-lang={item.code}
+      >
+        {item.name}
+      </a>
+    ))
+  }
 </div>

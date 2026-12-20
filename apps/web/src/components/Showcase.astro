@@ -13,14 +13,22 @@ const t = COPY[locale]
 <section class="showcase shell" data-reveal>
   <figure class="showcase-frame">
     <img
-      src={`${baseUrl}img/piggy-1280.webp`}
-      srcset={`${baseUrl}img/piggy-1280.webp 1280w, ${baseUrl}img/piggy-2551.webp 2551w`}
-      sizes="(max-width: 1440px) 100vw, 1376px"
+      class="theme-dark"
+      src={`${baseUrl}img/dark-dashboard.webp`}
       alt={t.shotAlt}
-      width="2551"
-      height="1774"
+      width="2656"
+      height="1819"
+      loading="lazy"
       decoding="async"
-      fetchpriority="high"
+    />
+    <img
+      class="theme-light"
+      src={`${baseUrl}img/light-dashboard.webp`}
+      alt={t.shotAlt}
+      width="2656"
+      height="1819"
+      loading="lazy"
+      decoding="async"
     />
   </figure>
 </section>

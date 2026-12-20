@@ -1,0 +1,51 @@
+---
+import { COPY, type Locale } from "../data/content"
+
+interface Props {
+  locale: Locale
+  baseUrl: string
+}
+
+const { locale, baseUrl } = Astro.props
+const t = COPY[locale]
+---
+
+<section class="native" aria-labelledby="native-title">
+  <div class="shell native-inner">
+    <header class="section-head" data-reveal>
+      <p class="section-label">{t.nativeLabel}</p>
+      <h2 class="section-title" id="native-title">{t.nativeTitle}</h2>
+      <p class="section-lede">{t.nativeLede}</p>
+    </header>
+    <figure class="native-figure" data-reveal>
+      <img
+        class="theme-dark"
+        src={`${baseUrl}img/dark-arch.jpeg`}
+        alt={t.archAlt}
+        width="2720"
+        height="1530"
+        loading="lazy"
+        decoding="async"
+      />
+      <img
+        class="theme-light"
+        src={`${baseUrl}img/light-arch.jpeg`}
+        alt={t.archAlt}
+        width="2720"
+        height="1530"
+        loading="lazy"
+        decoding="async"
+      />
+    </figure>
+    <ul class="stats" data-reveal>
+      {
+        t.stats.map((stat) => (
+          <li class="stat">
+            <span class="stat-value">{stat.value}</span>
+            <span class="stat-caption">{stat.caption}</span>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>
