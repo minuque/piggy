@@ -59,6 +59,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 
 func viewSingleLinePill(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	dragOver := ui.NewSignal(false)
+	dropping := dropActive(st, act, dragOver)
 	card := ui.Row().Key("composer-card").Style(
 		s.MaxWidth(ts.ChatWidthLength),
 		s.Width(s.Fill),
@@ -67,13 +68,7 @@ func viewSingleLinePill(ts *theme.ThemeState, st *State, hub *session.Hub, act A
 		s.Radius(24),
 		s.Background(theme.SurfaceCard),
 		s.Align(s.Center),
-		s.BorderWidth(1),
-		s.BorderColor(func() s.Color {
-			if !st.DisabledSig.Get() && (dragOver.Get() || act.sessionDragged()) {
-				return s.Palette.Accent
-			}
-			return s.Palette.Border
-		}),
+		dropBorder(dropping),
 	).OnFileDragOver(dragOver.Set).OnFileDrop(func(files []string) {
 		if !st.DisabledSig.Peek() && len(files) > 0 {
 			hub.StageFilePaths(files)
@@ -95,11 +90,13 @@ func viewSingleLinePill(ts *theme.ThemeState, st *State, hub *session.Hub, act A
 		}
 		viewModelPicker(ts, st, hub, act.OpenProviders)
 		viewActionButtons(ts, st, hub)
+		viewDropVeil(act, dropping, 24, false)
 	})
 }
 
 func viewMultilineCard(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	dragOver := ui.NewSignal(false)
+	dropping := dropActive(st, act, dragOver)
 	card := ui.Column().Key("composer-card").Style(
 		s.MaxWidth(ts.ChatWidthLength),
 		s.Width(s.Fill),
@@ -107,13 +104,7 @@ func viewMultilineCard(ts *theme.ThemeState, st *State, hub *session.Hub, act Ac
 		s.Gap(8),
 		s.Radius(16),
 		s.Background(theme.SurfaceCard),
-		s.BorderWidth(1),
-		s.BorderColor(func() s.Color {
-			if !st.DisabledSig.Get() && (dragOver.Get() || act.sessionDragged()) {
-				return s.Palette.Accent
-			}
-			return s.Palette.Border
-		}),
+		dropBorder(dropping),
 	).OnFileDragOver(dragOver.Set).OnFileDrop(func(files []string) {
 		if !st.DisabledSig.Peek() && len(files) > 0 {
 			hub.StageFilePaths(files)
@@ -177,6 +168,7 @@ func viewMultilineCard(ts *theme.ThemeState, st *State, hub *session.Hub, act Ac
 			viewModelPicker(ts, st, hub, act.OpenProviders)
 			viewActionButtons(ts, st, hub)
 		})
+		viewDropVeil(act, dropping, 16, true)
 	})
 }
 

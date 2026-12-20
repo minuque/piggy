@@ -73,6 +73,8 @@
   "commonRemove": "移除",
   "composerQueueActions": "待发操作",
   "composerRemoveAttachment": "移除附件",
+  "composerDropFiles": "松开以添加附件",
+  "composerDropSession": "松开以引用该会话",
   "composerAttachmentActions": "附件操作",
   "composerAttachmentFailed": "上传失败",
   "composerAttachmentFailedDetail": "上传失败：{error}",

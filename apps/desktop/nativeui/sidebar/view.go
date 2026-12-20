@@ -211,7 +211,8 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 		}, func() {
 			ui.DynamicOn(func() listLook { return listLook{st.ModeSig.Get(), st.glass()} }, func(look listLook) {
 				mode := look.mode
-				ui.Box().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill)).Children(func() {
+				ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill)).Children(func() {
+					ui.Show(st.needsPinSlot, func() { viewPinSlot(st, hub, mode) })
 					list := ui.List(st.RowsSig, func(row RowItem) string { return row.Key() }, func(row RowItem, lr ui.ListRow) {
 						key := row.Key()
 						el := lr.Element()
@@ -290,7 +291,6 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 								}
 							}
 						})
-					ui.Show(st.needsPinSlot, func() { viewPinSlot(st, hub) })
 				})
 			})
 		})
@@ -519,31 +519,64 @@ func headerLabel(row RowItem) string {
 	return locales.SidebarPinned()
 }
 
-func viewPinSlot(st *State, hub *session.Hub) {
+var pinSlotOverBg = style.Palette.Accent.Alpha(0.12)
+
+func viewPinSlot(st *State, hub *session.Hub, mode string) {
 	over := ui.NewSignal(false)
-	ui.Row().Key("pin-drop-slot").Label(locales.SidebarPinned()).Style(
-		style.Position(style.Absolute),
-		style.Top(4),
-		style.Left(8),
-		style.Right(8),
-		style.Height(40),
-		style.Radius(9),
-		style.Gap(6),
-		style.Justify(style.Center),
-		style.Align(style.Center),
-		style.Background(func() style.Color {
-			if over.Get() {
-				return st.selectedBg()
-			}
-			return theme.SidebarHoverBg(st.glass())
-		}),
+	tint := func() style.Color {
+		if over.Get() {
+			return style.Palette.Accent
+		}
+		return style.Palette.TextMuted
+	}
+	slotH := float32(rowHeight)
+	if mode == "inbox" {
+		slotH = 54
+	}
+	ui.Column().Key("pin-drop-slot").Label(locales.SidebarPinned()).Style(
+		style.Width(style.Fill),
+		style.NoShrink(true),
+		style.Padding(0, 8, listRowGap, 8),
+		style.Gap(listRowGap),
 		ui.Animate(shelfPanelTx),
 		style.Enter(style.Opacity(0)),
 		style.Exit(style.Opacity(0)),
 	).OnDragOver(func(_ any, in bool) { over.Set(in) }).
 		OnDrop(func(_ any, _ ui.Point) { st.dropOnPinSlot(hub) }).
 		Children(func() {
-			theme.StaticIcon("pin", 14, style.Palette.Accent)
-			ui.Text(locales.SidebarPinned()).Style(style.FontSize(12.5), style.FontWeight(style.Medium), style.TextColor(style.Palette.Accent))
+			ui.Row().Style(
+				style.Width(style.Fill),
+				style.Height(rowHeight),
+				style.Padding(0, 6, 0, 8),
+				style.Gap(7),
+				style.Align(style.Center),
+			).Children(func() {
+				theme.StaticIconFunc("pin", 14, tint)
+				ui.Text(locales.SidebarPinned()).Style(
+					style.FontSize(11.5),
+					style.FontWeight(500),
+					style.TextColor(tint),
+					style.MaxLines(1),
+				)
+			})
+			ui.Box().Key("pin-drop-target").Style(
+				style.Width(style.Fill),
+				style.Height(slotH),
+				style.Radius(8),
+				style.BorderWidth(1),
+				style.BorderStyle(style.Dashed),
+				style.BorderColor(func() style.Color {
+					if over.Get() {
+						return style.Palette.Accent
+					}
+					return style.Palette.Border
+				}),
+				style.Background(func() style.Color {
+					if over.Get() {
+						return pinSlotOverBg
+					}
+					return style.Transparent
+				}),
+			)
 		})
 }

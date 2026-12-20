@@ -87,6 +87,8 @@
   "commonRemove": "Remove",
   "composerQueueActions": "Queued message actions",
   "composerRemoveAttachment": "Remove attachment",
+  "composerDropFiles": "Drop to attach files",
+  "composerDropSession": "Drop to reference this session",
   "composerAttachmentActions": "Attachment actions",
   "composerAttachmentFailed": "Upload failed",
   "composerAttachmentFailedDetail": "Upload failed: {error}",

@@ -910,6 +910,30 @@ func (msgs Messages) ComposerRemoveAttachment() string {
 	return Catalog.Format(msgs.locale, "composerRemoveAttachment", nil)
 }
 
+// ComposerDropFiles says "Drop to attach files"
+// in the language the app shows.
+func ComposerDropFiles() string {
+	return Catalog.Say("composerDropFiles", nil)
+}
+
+// ComposerDropFiles says "Drop to attach files"
+// in the language of msgs.
+func (msgs Messages) ComposerDropFiles() string {
+	return Catalog.Format(msgs.locale, "composerDropFiles", nil)
+}
+
+// ComposerDropSession says "Drop to reference this session"
+// in the language the app shows.
+func ComposerDropSession() string {
+	return Catalog.Say("composerDropSession", nil)
+}
+
+// ComposerDropSession says "Drop to reference this session"
+// in the language of msgs.
+func (msgs Messages) ComposerDropSession() string {
+	return Catalog.Format(msgs.locale, "composerDropSession", nil)
+}
+
 // ComposerAttachmentActions says "Attachment actions"
 // in the language the app shows.
 func ComposerAttachmentActions() string {
