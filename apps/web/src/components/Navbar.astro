@@ -38,7 +38,7 @@ const hrefOf = (code: Locale) => (code === "zh" ? baseUrl : `${baseUrl}en/`)
         data-lang-toggle
         data-kubai-trigger
       >
-        <span data-kubai-icon="languages"><KubaiIcon icon={Languages} size={20} strokeWidth={1.75} /></span>
+        <span data-kubai-icon="languages"><KubaiIcon icon={Languages} size={16} strokeWidth={1.75} /></span>
       </button>
       <button
         type="button"
@@ -50,11 +50,11 @@ const hrefOf = (code: Locale) => (code === "zh" ? baseUrl : `${baseUrl}en/`)
         data-label-light={t.themeToDark}
         data-kubai-trigger
       >
-        <span class="theme-icon theme-icon-dark" data-kubai-icon="moon"><KubaiIcon icon={Moon} size={20} color="#5393FF" /></span>
-        <span class="theme-icon theme-icon-light" data-kubai-icon="sun"><KubaiIcon icon={Sun} size={20} color="#F97316" /></span>
+        <span class="theme-icon theme-icon-dark" data-kubai-icon="moon"><KubaiIcon icon={Moon} size={16} color="#5393FF" /></span>
+        <span class="theme-icon theme-icon-light" data-kubai-icon="sun"><KubaiIcon icon={Sun} size={16} color="#F97316" /></span>
       </button>
       <a class="nav-cell nav-icon-cell" href={REPO_URL} target="_blank" rel="noreferrer" aria-label="GitHub" title="GitHub">
-        <GitHubMark size={20} />
+        <GitHubMark size={16} />
       </a>
     </div>
   </nav>
