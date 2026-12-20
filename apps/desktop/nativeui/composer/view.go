@@ -420,30 +420,29 @@ func buildComposerInput(ts *theme.ThemeState, st *State, hub *session.Hub, multi
 }
 
 func viewAttachButton(ts *theme.ThemeState, st *State, act Actions) {
-	if !act.HasPickFiles || act.PickFiles == nil {
-		return
-	}
-	ui.Show(func() bool {
-		a := st.AnswerSig.Get()
-		return a.Key == "" || a.AllowAttachments
-	}, func() {
-		btn := ui.ButtonBase().Key("add-attachment").Label(locales.ComposerAddAttachment()).
-			Style(
-				s.Width(34),
-				s.Height(34),
-				s.Radius(17),
-				s.Justify(s.Center),
-				s.Align(s.Center),
-				s.NoShrink(true),
-				s.Hover(s.Background(theme.HoverBg)),
-			)
-		btn.Children(func() {
-			theme.MutedGlyphFor(btn, "plus", 18)
-		})
-		theme.ShortcutTooltip(ts, btn, locales.ComposerAddAttachment, func() string { return "" })
-		btn.OnClick(func() {
-			act.PickFiles()
-		})
+	btn := ui.ButtonBase().Key("add-attachment").Label(locales.ComposerAddAttachment()).
+		Disabled(func() bool {
+			a := st.AnswerSig.Get()
+			return !act.HasPickFiles || act.PickFiles == nil || (a.Key != "" && !a.AllowAttachments)
+		}).
+		Style(
+			s.Width(34),
+			s.Height(34),
+			s.Radius(17),
+			s.Justify(s.Center),
+			s.Align(s.Center),
+			s.NoShrink(true),
+			s.Hover(s.Background(theme.HoverBg)),
+		)
+	btn.Children(func() {
+		theme.MutedGlyphFor(btn, "plus", 18)
+	})
+	theme.ShortcutTooltip(ts, btn, locales.ComposerAddAttachment, func() string { return "" })
+	btn.OnClick(func() {
+		if !act.HasPickFiles || act.PickFiles == nil {
+			return
+		}
+		act.PickFiles()
 	})
 }
 
