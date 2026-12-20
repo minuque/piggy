@@ -75,36 +75,35 @@ func PanelTabs[T any](sp PanelTabsSpec[T]) {
 	}
 	off := ui.NewSignal(float32(0))
 	contentW := ui.NewSignal(float32(0))
-	frame := ui.ZStack().Style(s.Grow(1), s.MinWidth(0), s.Justify(s.Start), s.Align(s.Center))
-	view := ui.Row().Style(s.Width(s.Fill), s.MinWidth(0), s.Align(s.Center), s.Overflow(s.ScrollX)).Scrollbars(false)
-	viewW := view.Size()
-	maxOff := func() float32 { return max(0, contentW.Get()-viewW.Get().Width) }
-	scrollTo := func(x float32) bool {
-		x = min(max(x, 0), maxOff())
-		if x == off.Peek() {
-			return false
+	ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Height(s.Fill), s.Align(s.Center)).Children(func() {
+		view := ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Height(s.Fill), s.Align(s.Center), s.Overflow(s.ScrollX)).Scrollbars(false)
+		viewW := view.Size()
+		maxOff := func() float32 { return max(0, contentW.Get()-viewW.Get().Width) }
+		scrollTo := func(x float32) bool {
+			x = min(max(x, 0), maxOff())
+			if x == off.Peek() {
+				return false
+			}
+			off.Set(x)
+			view.ScrollTo(x, 0)
+			return true
 		}
-		off.Set(x)
-		view.ScrollTo(x, 0)
-		return true
-	}
-	ui.Watch(maxOff, func(m, _ float32) {
-		if off.Peek() > m {
-			scrollTo(m)
-		}
-	})
-	view.OnScroll(func(ev ui.ScrollEvent) bool {
-		if maxOff() <= 0 {
-			return false
-		}
-		d := ev.DX
-		if d == 0 {
-			d = ev.DY
-		}
-		scrollTo(off.Peek() + d)
-		return true
-	})
-	frame.Children(func() {
+		ui.Watch(maxOff, func(m, _ float32) {
+			if off.Peek() > m {
+				scrollTo(m)
+			}
+		})
+		view.OnScroll(func(ev ui.ScrollEvent) bool {
+			if maxOff() <= 0 {
+				return false
+			}
+			d := ev.DX
+			if d == 0 {
+				d = ev.DY
+			}
+			scrollTo(off.Peek() + d)
+			return true
+		})
 		view.Children(func() { panelTabList(sp, view, off, contentW, scrollTo) })
 		tabsEdge(edge, true, func() bool { return off.Get() > 0.5 }, func() { scrollTo(off.Peek() - viewW.Peek().Width*0.8) })
 		tabsEdge(edge, false, func() bool { return off.Get() < maxOff()-0.5 }, func() { scrollTo(off.Peek() + viewW.Peek().Width*0.8) })
@@ -121,7 +120,8 @@ func tabsEdge(edge s.Color, start bool, show func() bool, onClick func()) {
 			s.Position(s.Absolute), side, s.Top(0), s.Bottom(0), s.Width(tabsEdgeW),
 			s.Align(s.Center), s.Justify(s.Center), ui.GradientFill(fade),
 		).Children(func() {
-			theme.SmallIconButton(icon, label).OnClick(onClick)
+			btn := ui.ButtonBase().Label(label).Style(s.Width(20), s.Height(24), s.Padding(0), s.Justify(s.Center), s.Align(s.Center), s.Cursor(s.CursorPointer)).OnClick(onClick)
+			btn.Children(func() { theme.MutedGlyphFor(btn, icon, 14) })
 		})
 	})
 }
