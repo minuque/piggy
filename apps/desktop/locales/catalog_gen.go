@@ -13690,6 +13690,18 @@ func (msgs Messages) EmptyNoSessionDesc() string {
 	return Catalog.Format(msgs.locale, "emptyNoSessionDesc", nil)
 }
 
+// EmptyPickSessionDesc says "Pick a session on the left, or start a new one."
+// in the language the app shows.
+func EmptyPickSessionDesc() string {
+	return Catalog.Say("emptyPickSessionDesc", nil)
+}
+
+// EmptyPickSessionDesc says "Pick a session on the left, or start a new one."
+// in the language of msgs.
+func (msgs Messages) EmptyPickSessionDesc() string {
+	return Catalog.Format(msgs.locale, "emptyPickSessionDesc", nil)
+}
+
 // EmptySessionTitle says "No messages yet"
 // in the language the app shows.
 func EmptySessionTitle() string {

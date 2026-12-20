@@ -103,6 +103,7 @@ type State struct {
 	mdCodeSize       float32
 	mdThemeReady     bool
 	OnOpenFile       func(path string, line int)
+	HasSessions      func() bool
 }
 
 func NewState(hub *session.Hub, openExternal func(string)) *State {

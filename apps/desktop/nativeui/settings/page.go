@@ -305,13 +305,22 @@ func viewPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, mo
 }
 
 func renderPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, tab int, mod *shared.TabModule) {
+	failed := func() bool { return !st.Loading.Get() && st.LoadError.Get() != "" }
 	content := func() {
 		ui.Dynamic(func() {
 			if st.Loading.Get() {
 				kit.Skeleton(kit.SkeletonSettings)
 				return
 			}
-			if errText := st.LoadError.Get(); errText != "" {
+			if mod.Render != nil {
+				mod.Render(ts, hub, act)
+			}
+		})
+	}
+	ui.Show(failed, func() {
+		ui.Column().Key(mod.PaneKey+":failed").Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(func() {
+			ui.Dynamic(func() {
+				errText := st.LoadError.Get()
 				kit.EmptyState(kit.EmptyStateSpec{
 					Key:         "settings-load-failed",
 					Size:        kit.EmptyPage,
@@ -329,21 +338,16 @@ func renderPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, 
 						OnClick: func() { st.ReloadTab(hub, false) },
 					},
 				})
-				return
-			}
-			if mod.Render != nil {
-				mod.Render(ts, hub, act)
-			}
+			})
 		})
-	}
-	switch mod.Layout {
-	case shared.PaneSplit:
-		ui.Column().Key(mod.PaneKey).Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Padding(0, 0, 0, 20), s.Gap(12)).Children(content)
-	case shared.PaneFull:
-		ui.Column().Key(mod.PaneKey).Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(content)
-	default:
-		ui.ScrollView().Key(fmt.Sprintf("settings-scroll:%d", tab)).Style(s.Grow(1), s.Width(s.Fill)).Children(func() {
-			ui.Column().Style(s.Width(s.Fill), s.Padding(20, 28, 32, 28), s.Gap(20)).Children(content)
-		})
-	}
+	}, func() {
+		switch mod.Layout {
+		case shared.PaneSplit:
+			ui.Column().Key(mod.PaneKey).Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Padding(0, 0, 0, 20), s.Gap(12)).Children(content)
+		case shared.PaneFull:
+			ui.Column().Key(mod.PaneKey).Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(content)
+		default:
+			shared.ScrollPane(fmt.Sprintf("settings-scroll:%d", tab), content)
+		}
+	})
 }

@@ -388,9 +388,6 @@ func viewGitFeed(ts *theme.ThemeState, st *State, hub *session.Hub, actions Acti
 		return st.diffStateFor(entry, path, st.GitDiffSplit.Get(), st.GitDiffIgnoreWS.Get(), font, codeEditorTheme(c.Theme()), c.Theme().Dark)
 	}
 	ui.Column().Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0)).Children(func() {
-		ui.Dynamic(func() {
-			viewGitEmptyPanel(st, hub, files())
-		})
 		ui.Watch(func() *gateway.GitDiff {
 			if len(files()) > largeDiffThreshold {
 				return st.GitDiff.Get()
@@ -408,22 +405,31 @@ func viewGitFeed(ts *theme.ThemeState, st *State, hub *session.Hub, actions Acti
 			text := locales.WorkspaceDiffCollapsedHint()
 			c.AddToast(ui.Toast{ID: "ws-large-diff", Type: "info", Title: text, Timeout: kit.ToastTimeout(3*time.Second, text, "")})
 		})
-		feed := ui.List(files, func(f gateway.GitDiffFile) string { return f.Path }, func(f gateway.GitDiffFile, _ ui.ListRow) {
-			viewGitDiffCard(ts, st, hub, actions, f, diffState)
-		}).Overscan(2)
-		st.gitFeedEl = feed
-		ui.OnCleanup(func() {
-			if st.gitFeedEl == feed {
-				st.gitFeedEl = nil
-			}
+		hasFeed := func() bool {
+			return st.GitError.Get() == "" && st.GitDiff.Get() != nil && len(files()) > 0
+		}
+		ui.Show(hasFeed, func() {
+			feed := ui.List(files, func(f gateway.GitDiffFile) string { return f.Path }, func(f gateway.GitDiffFile, _ ui.ListRow) {
+				viewGitDiffCard(ts, st, hub, actions, f, diffState)
+			}).Overscan(2)
+			st.gitFeedEl = feed
+			ui.OnCleanup(func() {
+				if st.gitFeedEl == feed {
+					st.gitFeedEl = nil
+				}
+			})
+			feed.Key("ws-git-feed").Style(
+				style.Width(style.Fill),
+				style.Grow(1),
+				style.MinHeight(0),
+				style.Padding(8, 8, 16, 8),
+				style.Gap(6),
+			)
+		}, func() {
+			ui.Dynamic(func() {
+				viewGitEmptyPanel(st, hub, files())
+			})
 		})
-		feed.Key("ws-git-feed").Style(
-			style.Width(style.Fill),
-			style.Grow(1),
-			style.MinHeight(0),
-			style.Padding(8, 8, 16, 8),
-			style.Gap(6),
-		)
 	})
 }
 

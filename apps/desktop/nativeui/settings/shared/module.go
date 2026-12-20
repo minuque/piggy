@@ -2,6 +2,7 @@ package shared
 
 import (
 	s "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
@@ -34,4 +35,10 @@ type TabModule struct {
 	ResetDefaults func(hub *session.Hub)
 	OnClose       func(hub *session.Hub)
 	Render        func(ts *theme.ThemeState, hub *session.Hub, act Actions)
+}
+
+func ScrollPane(key string, content func()) {
+	ui.ScrollView().Key(key).Style(s.Grow(1), s.Width(s.Fill)).Children(func() {
+		ui.Column().Style(s.Width(s.Fill), s.Padding(20, 28, 32, 28), s.Gap(20)).Children(content)
+	})
 }

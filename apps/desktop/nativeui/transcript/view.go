@@ -160,13 +160,18 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, bottomInset func() 
 									OnClick: pickFolder,
 								}
 							}
+							title, desc := locales.EmptyNoSessionTitle(), locales.EmptyNoSessionDesc()
+							if st.HasSessions != nil && st.HasSessions() {
+								title, desc = locales.NoSessionSelected(), locales.EmptyPickSessionDesc()
+								secondary = nil
+							}
 							kit.EmptyState(kit.EmptyStateSpec{
 								Key:         "transcript-empty-nosession",
 								Size:        kit.EmptyPage,
 								Kind:        kit.EmptyFirstUse,
 								Wireframe:   &wf,
-								Title:       locales.EmptyNoSessionTitle(),
-								Description: locales.EmptyNoSessionDesc(),
+								Title:       title,
+								Description: desc,
 								Primary: &kit.EmptyAction{
 									Label:   locales.CreateSession(),
 									Key:     "empty-chat-new-session",

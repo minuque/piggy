@@ -72,53 +72,61 @@ func viewMcp(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	mui := st.UI
 	ui.Row().Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Gap(14), s.Align(s.Stretch)).Children(func() {
 		viewMcpRail(st, hub, act)
-		ui.ScrollView().Key("mcp-inspector-scroll").Style(s.Grow(1), s.MinWidth(0), s.Height(s.Fill)).Children(func() {
-			ui.Column().Style(s.Width(s.Fill), s.Padding(18, 24, 40, 2), s.Gap(16)).Children(func() {
-				ui.Dynamic(func() {
-					st.DataRev.Get()
-					if mui.Creating.Get() {
-						viewMcpCreate(ts, st, hub)
-						return
-					}
-					selName := mui.SelectedName.Get()
-					selKind := mui.SelectedKind.Get()
-					switch selKind {
-					case "own":
-						if srv := findMcpServer(st.Scope.Servers, selName); srv != nil {
-							if mui.DraftSourceName != srv.Name {
-								loadMcpDraft(mui, *srv)
+		empty := func() bool {
+			st.DataRev.Get()
+			return !mui.Creating.Get() && len(st.Scope.Servers) == 0 && len(st.Scope.Inherited) == 0 && len(st.Scope.Invalid) == 0
+		}
+		ui.Show(empty, func() {
+			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Height(s.Fill)).Children(func() {
+				viewMcpEmptyState(st, hub)
+			})
+		}, func() {
+			ui.ScrollView().Key("mcp-inspector-scroll").Style(s.Grow(1), s.MinWidth(0), s.Height(s.Fill)).Children(func() {
+				ui.Column().Style(s.Width(s.Fill), s.Padding(18, 24, 40, 2), s.Gap(16)).Children(func() {
+					ui.Dynamic(func() {
+						st.DataRev.Get()
+						if mui.Creating.Get() {
+							viewMcpCreate(ts, st, hub)
+							return
+						}
+						selName := mui.SelectedName.Get()
+						selKind := mui.SelectedKind.Get()
+						switch selKind {
+						case "own":
+							if srv := findMcpServer(st.Scope.Servers, selName); srv != nil {
+								if mui.DraftSourceName != srv.Name {
+									loadMcpDraft(mui, *srv)
+								}
+								viewMcpDetail(ts, st, hub, act, *srv)
+								return
 							}
-							viewMcpDetail(ts, st, hub, act, *srv)
+						case "inherited":
+							if srv := findMcpServer(st.Scope.Inherited, selName); srv != nil {
+								viewMcpInherited(st, hub, *srv)
+								return
+							}
+						case "invalid":
+							if inv := findMcpInvalid(st.Scope.Invalid, selName); inv != nil {
+								viewMcpInvalid(ts, st, act, *inv)
+								return
+							}
+						}
+						if len(st.Scope.Servers) > 0 {
+							srv := st.Scope.Servers[0]
+							if mui.DraftSourceName != srv.Name {
+								loadMcpDraft(mui, srv)
+							}
+							viewMcpDetail(ts, st, hub, act, srv)
 							return
 						}
-					case "inherited":
-						if srv := findMcpServer(st.Scope.Inherited, selName); srv != nil {
-							viewMcpInherited(st, hub, *srv)
+						if len(st.Scope.Inherited) > 0 {
+							viewMcpInherited(st, hub, st.Scope.Inherited[0])
 							return
 						}
-					case "invalid":
-						if inv := findMcpInvalid(st.Scope.Invalid, selName); inv != nil {
-							viewMcpInvalid(ts, st, act, *inv)
-							return
+						if len(st.Scope.Invalid) > 0 {
+							viewMcpInvalid(ts, st, act, st.Scope.Invalid[0])
 						}
-					}
-					if len(st.Scope.Servers) > 0 {
-						srv := st.Scope.Servers[0]
-						if mui.DraftSourceName != srv.Name {
-							loadMcpDraft(mui, srv)
-						}
-						viewMcpDetail(ts, st, hub, act, srv)
-						return
-					}
-					if len(st.Scope.Inherited) > 0 {
-						viewMcpInherited(st, hub, st.Scope.Inherited[0])
-						return
-					}
-					if len(st.Scope.Invalid) > 0 {
-						viewMcpInvalid(ts, st, act, st.Scope.Invalid[0])
-						return
-					}
-					viewMcpEmptyState(st, hub)
+					})
 				})
 			})
 		})

@@ -218,7 +218,7 @@ func ProjectsModule(host *shared.Host, st *State) shared.TabModule {
 		Label:         locales.SettingsTabProjects,
 		Scoped:        true,
 		ScopeAllLabel: allProjects,
-		Layout:        shared.PaneScroll,
+		Layout:        shared.PaneFull,
 		HeaderSuffix:  shared.ScopeHeaderSuffix(host, allProjects),
 		HeaderActions: func(ts *theme.ThemeState, hub *session.Hub, act shared.Actions) {
 			shared.ViewProjectsScopeActions(host, hub, act)

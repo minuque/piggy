@@ -1183,6 +1183,7 @@
   "emptyReconnect": "重连",
   "emptyNoSessionTitle": "还没有会话",
   "emptyNoSessionDesc": "打开一个项目目录，开始你的第一轮对话。",
+  "emptyPickSessionDesc": "从左侧选择一个会话，或新建会话。",
   "emptySessionTitle": "对话还没有开始",
   "emptySessionDesc": "在下方输入消息并按 Enter 发送，或输入 / 查看命令。",
   "emptyHistoryFailedTitle": "无法加载会话历史",

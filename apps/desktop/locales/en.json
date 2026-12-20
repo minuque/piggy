@@ -1567,6 +1567,7 @@
   "emptyReconnect": "Reconnect",
   "emptyNoSessionTitle": "No sessions yet",
   "emptyNoSessionDesc": "Open a project folder to start your first conversation.",
+  "emptyPickSessionDesc": "Pick a session on the left, or start a new one.",
   "emptySessionTitle": "No messages yet",
   "emptySessionDesc": "Type a message below and press Enter to send, or type / for commands.",
   "emptyHistoryFailedTitle": "Cannot load session history",

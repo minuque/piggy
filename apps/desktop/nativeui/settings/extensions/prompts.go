@@ -104,14 +104,11 @@ func viewPromptsList(ts *theme.ThemeState, st *State, hub *session.Hub) {
 						OnClick: func() { st.SelectScope(hub, "") },
 					}
 				}
-				ui.Box().Style(s.Width(s.Fill), s.Padding(8)).Children(func() {
-					kit.EmptyState(kit.EmptyStateSpec{
-						Size:    kit.EmptyCard,
-						Kind:    kit.EmptyFirstUse,
-						Icon:    "file-code",
-						Title:   locales.PromptsEmpty(),
-						Primary: act,
-					})
+				kit.EmptyState(kit.EmptyStateSpec{
+					Size:    kit.EmptyRow,
+					Kind:    kit.EmptyFirstUse,
+					Title:   locales.PromptsEmpty(),
+					Primary: act,
 				})
 			})
 

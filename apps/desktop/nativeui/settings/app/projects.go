@@ -63,40 +63,50 @@ func mimeForIconExt(path string) string {
 }
 
 func viewProjects(st *State, hub *session.Hub, act Actions) {
-	ui.Dynamic(func() {
+	empty := func() bool {
 		st.DataRev.Get()
 		st.PrefsRev.Get()
-		cwd := strings.TrimSpace(st.ScopeCwd.Get())
-		if cwd == "" {
-			viewProjectDirectoryList(st, hub, act)
-			return
-		}
-		viewProjectDetail(st, hub, act, cwd)
+		return strings.TrimSpace(st.ScopeCwd.Get()) == "" && len(shared.ProjectsList(hub, act)) == 0
+	}
+	ui.Show(empty, func() {
+		viewProjectsEmpty(act)
+	}, func() {
+		shared.ScrollPane("settings-scroll:projects", func() {
+			ui.Dynamic(func() {
+				st.DataRev.Get()
+				st.PrefsRev.Get()
+				cwd := strings.TrimSpace(st.ScopeCwd.Get())
+				if cwd == "" {
+					viewProjectDirectoryList(st, hub, act, shared.ProjectsList(hub, act))
+					return
+				}
+				viewProjectDetail(st, hub, act, cwd)
+			})
+		})
 	})
 }
 
-func viewProjectDirectoryList(st *State, hub *session.Hub, act Actions) {
-	items := shared.ProjectsList(hub, act)
-	if len(items) == 0 {
-		var addAct *kit.EmptyAction
-		if act.PickDirectory != nil {
-			addAct = &kit.EmptyAction{
-				Label:   locales.SidebarAddProject(),
-				Key:     "projects-empty-add",
-				OnClick: act.PickDirectory,
-			}
+func viewProjectsEmpty(act Actions) {
+	var addAct *kit.EmptyAction
+	if act.PickDirectory != nil {
+		addAct = &kit.EmptyAction{
+			Label:   locales.SidebarAddProject(),
+			Key:     "projects-empty-add",
+			OnClick: act.PickDirectory,
 		}
-		kit.EmptyState(kit.EmptyStateSpec{
-			Key:         "projects-empty",
-			Size:        kit.EmptyPage,
-			Kind:        kit.EmptyFirstUse,
-			Icon:        "folders",
-			Title:       locales.ProjectsEmpty(),
-			Description: locales.EmptyProjectsDesc(),
-			Primary:     addAct,
-		})
-		return
 	}
+	kit.EmptyState(kit.EmptyStateSpec{
+		Key:         "projects-empty",
+		Size:        kit.EmptyPage,
+		Kind:        kit.EmptyFirstUse,
+		Icon:        "folders",
+		Title:       locales.ProjectsEmpty(),
+		Description: locales.EmptyProjectsDesc(),
+		Primary:     addAct,
+	})
+}
+
+func viewProjectDirectoryList(st *State, hub *session.Hub, act Actions, items []session.ProjectItem) {
 	rows := make([]func(), 0, len(items))
 	for _, proj := range items {
 		p := proj
