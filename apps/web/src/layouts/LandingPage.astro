@@ -2,7 +2,6 @@
 import "@callmebill/lxgw-wenkai-web/lxgwwenkai-medium/result.css"
 import "../styles/global.css"
 import Download from "../components/Download.astro"
-import Features from "../components/Features.astro"
 import Hero from "../components/Hero.astro"
 import Native from "../components/Native.astro"
 import Navbar from "../components/Navbar.astro"
@@ -83,7 +82,6 @@ const ogImage = new URL(`${baseUrl}img/og.png`, Astro.site).href
     <main>
       <Hero locale={locale} />
       <Showcase locale={locale} baseUrl={baseUrl} />
-      <Features locale={locale} />
       <Native locale={locale} baseUrl={baseUrl} />
       <Slogan locale={locale} />
       <Download locale={locale} />
