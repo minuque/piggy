@@ -23,7 +23,7 @@
 
 | 目录 | 职责 | 文件 |
 | --- | --- | --- |
-| `apps/desktop/` | 桌面端入口（单实例锁、窗口与网关生命周期）与模块配置 | `designlab.exe`、`go.mod`、`go.sum`、`main.go`、`mygo.json`、`package.json`（+1 测试） |
+| `apps/desktop/` | 桌面端入口（单实例锁、窗口与网关生命周期）与模块配置 | `go.mod`、`go.sum`、`main.go`、`mygo.json`、`package.json`（+1 测试） |
 | `apps/desktop/internal/platform/` | 平台适配：e2e/bench/release 构建标签、图标、进程与资源采样 | `automation_bench.go`、`automation_e2e.go`、`automation_release.go`、`icon.go`、`icon_other.go`、`icon_windows.go`、`pprof.go`、`proc_other.go`、`proc_windows.go`、`procstats.go`、`procstats_other.go`、`procstats_windows.go`（+1 测试） |
 | `apps/desktop/internal/runtime/` | 本机 Node/Pi 预检、网关子进程启停与自动更新器 | `gateway.go`、`installer.go`、`pi_updater.go`、`runtime.go`、`updater.go`（+3 测试） |
 | `apps/desktop/locales/` | mygo 中英文案源目录与生成的 catalog_gen.go | `catalog_gen.go`、`en.json`、`zh-Hans.json` |

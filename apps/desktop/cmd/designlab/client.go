@@ -39,7 +39,16 @@ type labWorld struct {
 	prefs      gateway.UserPreferences
 	connectErr string
 	settings   map[string]any
+	blank      bool
+	failReads  bool
 }
+
+var (
+	errLabGit      = errors.New("git diff: exit status 128: fatal: unable to read index file")
+	errLabReadDir  = errors.New("readdir: context deadline exceeded")
+	errLabDenied   = errors.New("open: Access is denied.")
+	errLabSettings = errors.New("context deadline exceeded")
+)
 
 type labClient struct {
 	mu       sync.Mutex
@@ -329,6 +338,9 @@ func (c *labClient) ContextUsage(_ context.Context, id string) (*gateway.Context
 }
 
 func (c *labClient) ContextPreview(_ context.Context, _ string) (*gateway.ContextUsagePreview, error) {
+	if c.world.failReads {
+		return nil, errLabSettings
+	}
 	return labContextPreview(), nil
 }
 
@@ -365,6 +377,12 @@ func (c *labClient) GitDiff(ctx context.Context, cwd string) (*gateway.GitDiff, 
 }
 
 func (c *labClient) GitDiffWithOptions(_ context.Context, _, base, commit string, _ bool) (*gateway.GitDiff, error) {
+	switch {
+	case c.world.failReads:
+		return nil, errLabGit
+	case c.world.blank:
+		return nil, nil
+	}
 	ref := "origin/main"
 	if commit != "" {
 		ref = commit
@@ -382,6 +400,9 @@ func (c *labClient) GitDiffWithOptions(_ context.Context, _, base, commit string
 }
 
 func (c *labClient) GitCommits(context.Context, string, int) (*gateway.GitCommitsResponse, error) {
+	if c.world.blank || c.world.failReads {
+		return &gateway.GitCommitsResponse{}, nil
+	}
 	now := time.Now().UnixMilli()
 	return &gateway.GitCommitsResponse{
 		Total: 2,
@@ -401,6 +422,12 @@ func (c *labClient) GitFileDiff(context.Context, string, string, string, string)
 }
 
 func (c *labClient) ListDirectory(_ context.Context, _, relPath string) ([]gateway.DirectoryEntry, error) {
+	switch {
+	case c.world.failReads:
+		return nil, errLabReadDir
+	case c.world.blank:
+		return nil, nil
+	}
 	if relPath == "" || relPath == "." {
 		return []gateway.DirectoryEntry{
 			{Name: "apps", Kind: "directory"},
@@ -416,6 +443,9 @@ func (c *labClient) ListDirectory(_ context.Context, _, relPath string) ([]gatew
 }
 
 func (c *labClient) ReadFileText(_ context.Context, _, relPath string) (*gateway.FileTextResponse, error) {
+	if c.world.failReads {
+		return nil, errLabDenied
+	}
 	content := "# " + relPath + "\n\nPreview content from designlab.\n"
 	return &gateway.FileTextResponse{Content: content, Size: int64(len(content))}, nil
 }
@@ -789,6 +819,9 @@ func (c *labClient) DoJSON(_ context.Context, method, path string, body any, out
 	}
 	if method != http.MethodGet || out == nil {
 		return nil
+	}
+	if c.world.failReads {
+		return errLabSettings
 	}
 	u, parseErr := url.Parse(path)
 	switch data := c.world.settings[route].(type) {

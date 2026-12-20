@@ -20,12 +20,12 @@ func openEmptyStatesGallery() {
 	authSent := ui.NewSignal(false)
 
 	mygo.NewWindow(mygo.WindowOptions{
-		Title:    "Design Lab · 空状态分类预览",
-		Width:    1160,
-		Height:   780,
-		MinWidth: 820,
+		Title:     "Design Lab · 空状态分类预览",
+		Width:     1160,
+		Height:    780,
+		MinWidth:  820,
 		MinHeight: 560,
-		StateKey: "designlab-empty-states",
+		StateKey:  "designlab-empty-states",
 		Content: ui.View(func() {
 			c := ui.Current()
 			ui.Effect(func() {
@@ -96,12 +96,10 @@ func galleryFrame(title string, h float32, body func()) {
 
 func viewGalleryFirstUse() {
 	wfChat := theme.WireframeChat
-	wfFiles := theme.WireframeFiles
-	wfBrowser := theme.WireframeBrowser
 
 	ui.Row().Style(s.Width(s.Fill), s.Gap(16)).Children(func() {
 		ui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
-			galleryFrame("Page · 线框 · 未选择会话（主对话区）", 320, func() {
+			galleryFrame("Page · 线框 · 主区大画布", 320, func() {
 				kit.EmptyState(kit.EmptyStateSpec{
 					Size:        kit.EmptyPage,
 					Kind:        kit.EmptyFirstUse,
@@ -114,33 +112,7 @@ func viewGalleryFirstUse() {
 			})
 		})
 		ui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
-			galleryFrame("Page · 线框 · 文件阅读器未打开文件", 320, func() {
-				kit.EmptyState(kit.EmptyStateSpec{
-					Size:        kit.EmptyPage,
-					Kind:        kit.EmptyFirstUse,
-					Wireframe:   &wfFiles,
-					Title:       locales.WorkspaceFilesEmptyTitle(),
-					Description: locales.WorkspaceFilesEmptyDesc(),
-				})
-			})
-		})
-	})
-
-	ui.Row().Style(s.Width(s.Fill), s.Gap(16)).Children(func() {
-		ui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
-			galleryFrame("Page · 线框 · 浏览器无标签页", 300, func() {
-				kit.EmptyState(kit.EmptyStateSpec{
-					Size:        kit.EmptyPage,
-					Kind:        kit.EmptyFirstUse,
-					Wireframe:   &wfBrowser,
-					Title:       locales.BrowserEmpty(),
-					Description: locales.EmptyBrowserDesc(),
-					Primary:     &kit.EmptyAction{Label: locales.BrowserNew(), OnClick: func() {}},
-				})
-			})
-		})
-		ui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
-			galleryFrame("Page · 双色图标 · 无运行中终端", 300, func() {
+			galleryFrame("Page · 双色图标 · 工具面板", 320, func() {
 				kit.EmptyState(kit.EmptyStateSpec{
 					Size:        kit.EmptyPage,
 					Kind:        kit.EmptyFirstUse,
@@ -153,7 +125,7 @@ func viewGalleryFirstUse() {
 		})
 	})
 
-	galleryFrame("Card & Row · 侧栏 / 技能 / 列表行", 0, func() {
+	galleryFrame("Card & Row · 侧栏卡片 / 分组内单行", 0, func() {
 		ui.Column().Style(s.Width(s.Fill), s.Gap(10)).Children(func() {
 			kit.EmptyState(kit.EmptyStateSpec{
 				Size:    kit.EmptyCard,
@@ -188,19 +160,13 @@ func viewGalleryNoResults() {
 			Secondary:   &kit.EmptyAction{Label: locales.EmptySearchAll(), OnClick: func() {}},
 		})
 	})
-	galleryFrame("Card / Row / Menu · 侧栏筛选、工具列表与下拉菜单", 0, func() {
+	galleryFrame("Card / Menu · 侧栏按项目筛选、下拉菜单", 0, func() {
 		ui.Column().Style(s.Width(s.Fill), s.Gap(10)).Children(func() {
 			kit.EmptyState(kit.EmptyStateSpec{
 				Size:    kit.EmptyCard,
 				Kind:    kit.EmptyNoResults,
 				Icon:    "filter",
 				Title:   locales.EmptySidebarFiltered(),
-				Primary: &kit.EmptyAction{Label: locales.EmptyClearFilters(), OnClick: func() {}},
-			})
-			kit.EmptyState(kit.EmptyStateSpec{
-				Size:    kit.EmptyRow,
-				Kind:    kit.EmptyNoResults,
-				Title:   locales.EmptyMcpToolsNoMatch("github"),
 				Primary: &kit.EmptyAction{Label: locales.EmptyClearFilters(), OnClick: func() {}},
 			})
 			kit.EmptyState(kit.EmptyStateSpec{

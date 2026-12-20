@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 )
 
 const (
@@ -439,18 +440,11 @@ func emptySession() *labSession {
 }
 
 func labPrefs() gateway.UserPreferences {
-	return gateway.UserPreferences{
-		Theme:          "system",
-		ChatMaxWidth:   832,
-		Notify:         true,
-		NotifyComplete: true,
-		NotifyInput:    true,
-		NotifyError:    true,
-		UserName:       "Lab",
-		Onboarded:      true,
-		Glass:          true,
-		FavoriteModels: []string{"anthropic/claude-opus-5-5"},
-	}
+	p := session.DefaultPreferences()
+	p.UserName = "Lab"
+	p.Onboarded = true
+	p.FavoriteModels = []string{"anthropic/claude-opus-5-5"}
+	return p
 }
 
 func labSettings() map[string]any {
@@ -662,6 +656,23 @@ func fullWorld() labWorld {
 			emptySession(),
 		},
 	}
+}
+
+func blankWorld() labWorld {
+	settings := labSettings()
+	settings["/api/v1/platform/providers"] = gateway.ProviderListPayload{}
+	settings["/api/v1/platform/mcp"] = gateway.McpScopePayload{File: `C:\Users\lab\.pi\mcp.json`}
+	settings["/api/v1/platform/mcp/probes"] = map[string]any{"probes": map[string]any{}}
+	settings["/api/v1/platform/extensions"] = gateway.ExtensionScopePayload{PiggyDir: `C:\Users\lab\.piggy\extensions`, PiDir: `C:\Users\lab\.pi\agent\extensions`}
+	settings["/api/v1/platform/skill-settings"] = gateway.SkillScopePayload{}
+	settings["/api/v1/platform/prompt-settings"] = gateway.PromptScopePayload{}
+	return labWorld{prefs: labPrefs(), settings: settings, blank: true}
+}
+
+func brokenWorld() labWorld {
+	w := fullWorld()
+	w.failReads = true
+	return w
 }
 
 func emptyWorld() labWorld {
