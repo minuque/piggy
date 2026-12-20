@@ -142,7 +142,7 @@ func viewWorkingShelfRow(ts *theme.ThemeState, st *State, hub *session.Hub, act 
 		theme.SidebarHover(st.glass),
 		style.Background(func() style.Color {
 			if isActive() {
-				return st.sessionSelectedBg()
+				return theme.SessionSelectedBg
 			}
 			return style.Transparent
 		}),
@@ -210,7 +210,7 @@ func viewArchivedShelfRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 		theme.SidebarHover(st.glass),
 		style.Background(func() style.Color {
 			if isActive() {
-				return st.sessionSelectedBg()
+				return theme.SessionSelectedBg
 			}
 			return style.Transparent
 		}),
