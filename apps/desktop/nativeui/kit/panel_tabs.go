@@ -21,7 +21,6 @@ type PanelTabsSpec[T any] struct {
 	OnMove   func(from, to int)
 	Content  func(item T, active bool)
 	Menu     func(item T, m *ui.Menu)
-	Edge     s.Color
 }
 
 func closeTabs[T any](sp PanelTabsSpec[T], keep T, drop func(i, at int) bool) {
@@ -66,18 +65,15 @@ func panelTabMenu[T any](sp PanelTabsSpec[T], item T, m *ui.Menu) {
 	})
 }
 
-const tabsEdgeW = 28
-
 func PanelTabs[T any](sp PanelTabsSpec[T]) {
-	edge := sp.Edge
-	if !edge.IsSet() {
-		edge = theme.StatusBarBg
-	}
 	off := ui.NewSignal(float32(0))
 	contentW := ui.NewSignal(float32(0))
-	ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Height(s.Fill), s.Align(s.Center)).Children(func() {
-		view := ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Height(s.Fill), s.Align(s.Center), s.Overflow(s.ScrollX)).Scrollbars(false)
-		viewW := view.Size()
+	frame := ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Height(s.Fill), s.Align(s.Center))
+	frameW := frame.Size()
+	frame.Children(func() {
+		overflow := func() bool { return contentW.Get() > frameW.Get().Width+0.5 }
+		var view ui.Element
+		var viewW ui.Reader[ui.Size]
 		maxOff := func() float32 { return max(0, contentW.Get()-viewW.Get().Width) }
 		scrollTo := func(x float32) bool {
 			x = min(max(x, 0), maxOff())
@@ -88,6 +84,10 @@ func PanelTabs[T any](sp PanelTabsSpec[T]) {
 			view.ScrollTo(x, 0)
 			return true
 		}
+		page := func(dir float32) func() { return func() { scrollTo(off.Peek() + dir*viewW.Peek().Width*0.8) } }
+		tabsArrow(overflow, "chevron-left", locales.TabsScrollBack(), func() bool { return off.Get() <= 0.5 }, page(-1))
+		view = ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Height(s.Fill), s.Align(s.Center), s.Overflow(s.ScrollX)).Scrollbars(false)
+		viewW = view.Size()
 		ui.Watch(maxOff, func(m, _ float32) {
 			if off.Peek() > m {
 				scrollTo(m)
@@ -105,24 +105,16 @@ func PanelTabs[T any](sp PanelTabsSpec[T]) {
 			return true
 		})
 		view.Children(func() { panelTabList(sp, view, off, contentW, scrollTo) })
-		tabsEdge(edge, true, func() bool { return off.Get() > 0.5 }, func() { scrollTo(off.Peek() - viewW.Peek().Width*0.8) })
-		tabsEdge(edge, false, func() bool { return off.Get() < maxOff()-0.5 }, func() { scrollTo(off.Peek() + viewW.Peek().Width*0.8) })
+		tabsArrow(overflow, "chevron-right", locales.TabsScrollForward(), func() bool { return off.Get() >= maxOff()-0.5 }, page(1))
 	})
 }
 
-func tabsEdge(edge s.Color, start bool, show func() bool, onClick func()) {
+func tabsArrow(show func() bool, icon, label string, atEnd func() bool, onClick func()) {
 	ui.Show(show, func() {
-		icon, label, side, fade := "chevron-right", locales.TabsScrollForward(), s.Right(0), ui.LinearGradient{Angle: 90, From: edge.Alpha(0), To: edge, Start: 0, End: 0.45}
-		if start {
-			icon, label, side, fade = "chevron-left", locales.TabsScrollBack(), s.Left(0), ui.LinearGradient{Angle: 90, From: edge, To: edge.Alpha(0), Start: 0.55, End: 1}
-		}
-		ui.Row().Style(
-			s.Position(s.Absolute), side, s.Top(0), s.Bottom(0), s.Width(tabsEdgeW),
-			s.Align(s.Center), s.Justify(s.Center), ui.GradientFill(fade),
-		).Children(func() {
-			btn := ui.ButtonBase().Label(label).Style(s.Width(20), s.Height(24), s.Padding(0), s.Justify(s.Center), s.Align(s.Center), s.Cursor(s.CursorPointer)).OnClick(onClick)
-			btn.Children(func() { theme.MutedGlyphFor(btn, icon, 14) })
-		})
+		btn := ui.ButtonBase().Label(label).Disabled(atEnd).
+			Style(s.Width(20), s.Height(24), s.Padding(0), s.NoShrink(true), s.Justify(s.Center), s.Align(s.Center), s.Cursor(s.CursorPointer)).
+			OnClick(onClick)
+		btn.Children(func() { theme.MutedGlyphFor(btn, icon, 14) })
 	})
 }
 
@@ -188,10 +180,10 @@ func panelTabList[T any](sp PanelTabsSpec[T], view ui.Element, off, contentW *ui
 			b, lb := activeTab.Bounds(), tabs.List.Bounds()
 			x, vw, o := b.X-lb.X, view.Bounds().W, off.Peek()
 			switch {
-			case x-tabsEdgeW < o:
-				scrollTo(x - tabsEdgeW)
-			case x+b.W+tabsEdgeW > o+vw:
-				scrollTo(x + b.W + tabsEdgeW - vw)
+			case x < o:
+				scrollTo(x)
+			case x+b.W > o+vw:
+				scrollTo(x + b.W - vw)
 			}
 		})
 	})

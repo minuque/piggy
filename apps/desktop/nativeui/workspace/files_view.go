@@ -385,7 +385,6 @@ func viewFileReaderHead(ts *theme.ThemeState, st *State, hub *session.Hub, actio
 		ui.Row().Style(style.Grow(1), style.MinWidth(0), style.Height(style.Fill), style.Align(style.Center)).Children(func() {
 			kit.PanelTabs(kit.PanelTabsSpec[string]{
 				Key:      "ws-file-tab",
-				Edge:     style.Palette.Background,
 				Label:    locales.WorkspaceFiles(),
 				Items:    st.OpenFiles.Get,
 				ID:       func(p string) string { return p },
@@ -495,20 +494,30 @@ func viewFileReader(ts *theme.ThemeState, st *State, hub *session.Hub, actions A
 			font := editor.Font{Family: ts.MonoFont(), Size: ts.CodeSize.Get()}
 			edTheme := codeEditorTheme(c.Theme())
 			ed := st.fileEditorState(relPath, resp.Content, st.FileHighlightLine.Get(), font, edTheme, c.Theme().Dark)
-			ui.Row().Key("ws-ed:"+relPath).Style(
+			row := ui.Row().Key("ws-ed:"+relPath).Style(
 				style.Width(style.Fill),
 				style.Grow(1),
 				style.MinHeight(0),
 				style.Align(style.Stretch),
-			).Children(func() {
-				editor.View(ed).Style(style.Grow(1), style.MinWidth(0), style.Height(style.Fill))
-				editor.Minimap(ed).Key("ws-minimap").Style(
-					style.Width(minimapW),
-					style.NoShrink(true),
-					style.Height(style.Fill),
-					style.BorderColor(theme.BorderSubtle),
-					style.BorderWidth(0, 0, 0, 1),
-				)
+			)
+			rowW := row.Size()
+			wide := ui.NewMemo(func() bool { return rowW.Get().Width >= minimapMinRowW })
+			row.Children(func() {
+				ui.Dynamic(func() {
+					withMap := wide.Get()
+					ed.NoScrollbars = withMap
+					editor.View(ed).Style(style.Grow(1), style.MinWidth(0), style.Height(style.Fill))
+					if !withMap {
+						return
+					}
+					editor.Minimap(ed).Key("ws-minimap").Style(
+						style.Width(minimapW),
+						style.NoShrink(true),
+						style.Height(style.Fill),
+						style.BorderColor(theme.BorderSubtle),
+						style.BorderWidth(0, 0, 0, 1),
+					)
+				})
 			})
 		})
 	})
