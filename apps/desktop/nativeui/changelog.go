@@ -93,8 +93,8 @@ func (w *Workbench) viewChangelog() {
 
 		backdrop.Style(s.Background(s.RGBA(0, 0, 0, 0.5)))
 		panel.Style(
-			s.Width(880),
-			s.Height(640),
+			s.Width(1200),
+			s.Height(800),
 			s.MaxWidth(s.Percent(94)),
 			s.MaxHeight(s.Percent(90)),
 			s.Radius(14),
