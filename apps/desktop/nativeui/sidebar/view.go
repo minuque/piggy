@@ -259,7 +259,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 							}
 						}).
 						Select(st.SelectedKey).
-						SelectionColor(theme.SessionSelectedBg).
+						SelectionColor(theme.SidebarRaisedBg(look.glass)).
 						SelectionTextColor(style.Palette.Text).
 						Style(style.Grow(1), style.Padding(0, 8, 4, 8), style.Gap(listRowGap))
 					if mode == "inbox" {

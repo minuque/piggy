@@ -280,7 +280,7 @@ func viewFolderSessionRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 		style.Radius(8),
 		style.Align(style.Center),
 		theme.SidebarHover(st.glass),
-		theme.SessionSelectedLift(isActive),
+		theme.RaisedLift(isActive),
 	}
 	row := ui.Row().Style(attrs...).OnHover(hovered.Set)
 	if item.Indent > 0 || item.Draft || item.UnsentDraft {
@@ -419,7 +419,7 @@ func viewInboxSessionCard(ts *theme.ThemeState, st *State, hub *session.Hub, act
 		style.Justify(style.Center),
 		style.Radius(8),
 		theme.SidebarHover(st.glass),
-		theme.SessionSelectedLift(isActive),
+		theme.RaisedLift(isActive),
 	}
 	card := ui.Column().Style(attrs...).OnHover(hovered.Set)
 	if item.Draft || item.UnsentDraft {

@@ -91,10 +91,11 @@ func viewNav(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, mod
 					theme.SidebarHover(material),
 					s.Background(func() s.Color {
 						if isActive() {
-							return theme.SidebarSelectedBg(material())
+							return theme.SidebarRaisedBg(material())
 						}
 						return s.Transparent
 					}),
+					theme.RaisedLift(isActive),
 				)
 				btn.Children(func() {
 					ui.Row().Style(s.Width(s.Fill), s.Gap(10), s.Align(s.Center)).Children(func() {

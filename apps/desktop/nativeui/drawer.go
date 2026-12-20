@@ -51,6 +51,7 @@ func (w *Workbench) viewSwitch() {
 		style.Padding(2),
 		style.Gap(2),
 		style.Radius(9),
+		style.Background(theme.RaisedTrack),
 		style.BorderWidth(1),
 		style.BorderColor(style.Palette.Border),
 		style.Align(style.Center),
@@ -108,11 +109,12 @@ func (w *Workbench) viewSwitchButton(key, binding, icon string, labelFn func() s
 		style.NoShrink(true),
 		style.Background(func() style.Color {
 			if activeFn() {
-				return theme.SelectedBg
+				return theme.RaisedBg
 			}
 			return style.Transparent
 		}),
-		style.Hover(style.Background(theme.HoverBg)),
+		theme.RaisedHover(activeFn),
+		theme.RaisedLift(activeFn),
 	).OnClick(onClick)
 	theme.ShortcutTooltip(w.themeState, btn, labelFn, kit.KeybindingHint(w.hub.KeyFor, binding))
 	btn.Children(func() {

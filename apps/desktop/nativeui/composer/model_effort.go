@@ -10,6 +10,11 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
+var (
+	effortActiveBg     = theme.Raised(theme.SurfaceCard)
+	effortActiveBorder = s.LightDark(s.Transparent, s.Palette.Border)
+)
+
 func viewEffortSection(ts *theme.ThemeState, sp ModelPickerSpec) {
 	k := sp.KeyPrefix
 	ui.Dynamic(func() {
@@ -67,10 +72,11 @@ func viewEffortSection(ts *theme.ThemeState, sp ModelPickerSpec) {
 							s.Justify(s.Center),
 							s.Align(s.Center),
 							s.Cursor(s.CursorPointer),
-							s.Hover(s.Background(theme.HoverBg)),
+							theme.RaisedHover(isActive),
+							theme.RaisedLift(isActive),
 							s.Background(func() s.Color {
 								if isActive() {
-									return theme.SurfaceCard
+									return effortActiveBg
 								}
 								return s.Transparent
 							}),
@@ -80,7 +86,7 @@ func viewEffortSection(ts *theme.ThemeState, sp ModelPickerSpec) {
 								}
 								return 0
 							}),
-							s.BorderColor(s.Palette.Border),
+							s.BorderColor(effortActiveBorder),
 						)
 					item.Children(func() {
 						ui.Text(thinkingShortLabel(level)).Style(

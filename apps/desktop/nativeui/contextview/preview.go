@@ -391,7 +391,8 @@ func viewPreviewOrderSegmented(ts *theme.ThemeState, order *ui.Signal[int], hasC
 					s.Justify(s.Center),
 					s.Align(s.Center),
 					s.Cursor(s.CursorPointer),
-					s.Hover(s.Background(theme.HoverBg)),
+					theme.RaisedHover(active),
+					theme.RaisedLift(active),
 					s.Background(func() s.Color {
 						if active() {
 							return theme.SidebarBg

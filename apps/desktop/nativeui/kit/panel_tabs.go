@@ -93,7 +93,7 @@ func PanelTabs[T any](sp PanelTabsSpec[T]) {
 				active := id == activeID
 				bg := s.Transparent
 				if active {
-					bg = theme.SelectedBg
+					bg = theme.RaisedBg
 				}
 				tab := tabs.Tab().Key(sp.Key+":"+id).Label(sp.Title(item)).Tooltip(sp.Title(item)).Style(
 					s.Height(24),
@@ -104,7 +104,8 @@ func PanelTabs[T any](sp PanelTabsSpec[T]) {
 					s.NoShrink(true),
 					s.Cursor(s.CursorPointer),
 					s.Background(bg),
-					s.Hover(s.Background(theme.HoverBg)),
+					theme.RaisedHover(func() bool { return active }),
+					theme.RaisedLift(func() bool { return active }),
 				)
 				tab.ContextMenu(func(m *ui.Menu) { panelTabMenu(sp, item, m) })
 				tab.Children(func() {
