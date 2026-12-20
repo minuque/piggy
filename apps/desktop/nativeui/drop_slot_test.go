@@ -9,7 +9,10 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 )
+
+const dropCwd = `G:\AICode\piggy`
 
 func newDropWorkbench(t *testing.T) (*Workbench, *ui.Tester) {
 	t.Helper()
@@ -19,8 +22,8 @@ func newDropWorkbench(t *testing.T) (*Workbench, *ui.Tester) {
 		ServerID:        "srv-1",
 		ProtocolVersion: gateway.ProtocolVersion,
 		Sessions: []gateway.SessionMetadata{
-			{ID: "s1", SessionName: "当前会话", Cwd: `G:\AICode\piggy`, UpdatedAt: 2000},
-			{ID: "s2", SessionName: "目标会话", Cwd: `G:\AICode\piggy`, UpdatedAt: 1000},
+			{ID: "s1", SessionName: "当前会话", Cwd: dropCwd, UpdatedAt: 2000},
+			{ID: "s2", SessionName: "目标会话", Cwd: dropCwd, UpdatedAt: 1000},
 		},
 	})
 	wb.hub.ActiveSessionID = "s1"
@@ -32,7 +35,7 @@ func newDropWorkbench(t *testing.T) (*Workbench, *ui.Tester) {
 func TestPinSlotTakesItsOwnSpaceAboveTheList(t *testing.T) {
 	wb, tt := newDropWorkbench(t)
 
-	before, ok := tt.Find("piggy")
+	before, ok := tt.Find(session.ProjectName(dropCwd))
 	if !ok {
 		t.Fatal("project header not found")
 	}
@@ -50,7 +53,7 @@ func TestPinSlotTakesItsOwnSpaceAboveTheList(t *testing.T) {
 	if !ok {
 		t.Fatal("pin slot not shown while dragging an unpinned session")
 	}
-	header, _ := tt.Find("piggy")
+	header, _ := tt.Find(session.ProjectName(dropCwd))
 	if slot.Y+slot.H > header.Y {
 		t.Fatalf("pin slot %v overlaps project header %v", slot, header)
 	}
