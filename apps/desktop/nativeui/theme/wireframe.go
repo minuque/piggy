@@ -11,15 +11,11 @@ const (
 	WireframeChat WireframeKind = iota
 	WireframeFiles
 	WireframeBrowser
-	WireframeNoResults
 	WireframeLocked
 )
 
 func EmptyWireframe(kind WireframeKind) ui.Element {
 	w, h := float32(120), float32(90)
-	if kind == WireframeNoResults {
-		w, h = 80, 60
-	}
 	return ui.Box().Role(ui.RoleNone).Style(
 		style.Width(w),
 		style.Height(h),
@@ -103,16 +99,6 @@ func EmptyWireframe(kind WireframeKind) ui.Element {
 			fillBar(24, 48, 62, 4, barCol)
 			fillSlot(24, 57, 46, 11, 5)
 			drawActionDot(98, 69, 9)
-
-		case WireframeNoResults:
-			drawCard(14, 10, 52, 40, 9)
-			fillBar(21, 17, 24, 4, titleCol)
-			fillSlot(21, 26, 38, 6, 3)
-			fillSlot(21, 36, 26, 6, 3)
-			cx, cy := r.X+55, r.Y+38
-			p.StrokePath((&ui.Path{}).Circle(cx, cy, 5), 1.5, muted)
-			handle := (&ui.Path{}).MoveTo(cx+3.6, cy+3.6).LineTo(cx+7.5, cy+7.5).Cap(ui.RoundCap)
-			p.StrokePath(handle, 1.5, muted)
 
 		case WireframeLocked:
 			drawCard(16, 14, 88, 62, 10)

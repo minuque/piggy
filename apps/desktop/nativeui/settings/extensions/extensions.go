@@ -85,40 +85,37 @@ func viewExtensionsTopActions(st *State, hub *session.Hub, act Actions) {
 
 func viewExtensionsList(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	eui := st.ExtensionsUI
-	ui.ScrollView().Key("ext-list-scroll").Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill)).Children(func() {
-		ui.Column().Style(style.Width(style.Fill), style.Padding(18, 28, 28, 28), style.Gap(18)).Children(func() {
-			shared.RailSearchField(eui.Query, locales.ExtSearch(), "ext-search")
-			ui.Dynamic(func() {
-				rawQ := strings.TrimSpace(eui.Query.Get())
-				q := strings.ToLower(rawQ)
-				piggy := filterExtensions(st.Extensions.Piggy, q)
-				pi := filterExtensions(st.Extensions.Pi, q)
-
-				if q != "" && len(piggy) == 0 && len(pi) == 0 {
-					wf := theme.WireframeNoResults
-					kit.EmptyState(kit.EmptyStateSpec{
-						Key:          "ext-no-match",
-						Size:         kit.EmptyPage,
-						Kind:         kit.EmptyNoResults,
-						Wireframe:    &wf,
-						CompactPage:  true,
-						Title:        locales.EmptyExtNoMatchQuery(rawQ),
-						Description:  locales.EmptyExtNoMatchDesc(),
-						LiveAnnounce: true,
-						Primary: &kit.EmptyAction{
-							Label:   locales.CommonClearSearch(),
-							Key:     "ext-clear-search",
-							OnClick: func() { eui.Query.Set("") },
-						},
-					})
-					return
-				}
-				if q == "" || len(piggy) > 0 {
-					extListGroup(ts, st, hub, act, locales.ExtGroupPiggy(), st.Extensions.PiggyDir, piggy, locales.ExtEmptyPiggy())
-				}
-				if q == "" || len(pi) > 0 {
-					extListGroup(ts, st, hub, act, locales.ExtGroupPi(), st.Extensions.PiDir, pi, locales.ExtEmptyPi())
-				}
+	ui.Box().Style(style.Width(style.Fill), style.Padding(18, 28, 0, 28), style.NoShrink(true)).Children(func() {
+		shared.RailSearchField(eui.Query, locales.ExtSearch(), "ext-search")
+	})
+	noMatch := func() bool {
+		q := strings.ToLower(strings.TrimSpace(eui.Query.Get()))
+		return q != "" && len(filterExtensions(st.Extensions.Piggy, q)) == 0 && len(filterExtensions(st.Extensions.Pi, q)) == 0
+	}
+	ui.Show(noMatch, func() {
+		ui.Dynamic(func() {
+			kit.NoResults(kit.NoResultsSpec{
+				Key:         "ext-no-match",
+				Title:       locales.EmptyExtNoMatchQuery(strings.TrimSpace(eui.Query.Get())),
+				Description: locales.EmptyExtNoMatchDesc(),
+				ClearKey:    "ext-clear-search",
+				OnClear:     func() { eui.Query.Set("") },
+			})
+		})
+	}, func() {
+		ui.ScrollView().Key("ext-list-scroll").Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill)).Children(func() {
+			ui.Column().Style(style.Width(style.Fill), style.Padding(18, 28, 28, 28), style.Gap(18)).Children(func() {
+				ui.Dynamic(func() {
+					q := strings.ToLower(strings.TrimSpace(eui.Query.Get()))
+					piggy := filterExtensions(st.Extensions.Piggy, q)
+					pi := filterExtensions(st.Extensions.Pi, q)
+					if q == "" || len(piggy) > 0 {
+						extListGroup(ts, st, hub, act, locales.ExtGroupPiggy(), st.Extensions.PiggyDir, piggy, locales.ExtEmptyPiggy())
+					}
+					if q == "" || len(pi) > 0 {
+						extListGroup(ts, st, hub, act, locales.ExtGroupPi(), st.Extensions.PiDir, pi, locales.ExtEmptyPi())
+					}
+				})
 			})
 		})
 	})

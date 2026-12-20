@@ -135,20 +135,12 @@ func viewGitEmptyPanel(st *State, hub *session.Hub, files []gateway.GitDiffFile)
 			Description: locales.EmptyGitNotRepoDesc(),
 		})
 	case len(files) == 0 && q != "":
-		wf := theme.WireframeNoResults
-		kit.EmptyState(kit.EmptyStateSpec{
-			Key:          "ws-git-no-match",
-			Size:         kit.EmptyPage,
-			Kind:         kit.EmptyNoResults,
-			Wireframe:    &wf,
-			Title:        locales.EmptyGitFilterNoMatchTitle(q),
-			Description:  locales.EmptyGitFilterNoMatchDesc(),
-			LiveAnnounce: true,
-			Primary: &kit.EmptyAction{
-				Label:   locales.EmptyClearFilters(),
-				Key:     "ws-git-clear-filter",
-				OnClick: func() { st.GitSearchQuery.Set("") },
-			},
+		kit.NoResults(kit.NoResultsSpec{
+			Key:         "ws-git-no-match",
+			Title:       locales.EmptyGitFilterNoMatchTitle(q),
+			Description: locales.EmptyGitFilterNoMatchDesc(),
+			ClearKey:    "ws-git-clear-filter",
+			OnClear:     func() { st.GitSearchQuery.Set("") },
 		})
 	case len(files) == 0:
 		kit.EmptyState(kit.EmptyStateSpec{

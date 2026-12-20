@@ -180,15 +180,11 @@ func viewGalleryFirstUse() {
 }
 
 func viewGalleryNoResults() {
-	wfNoRes := theme.WireframeNoResults
-	galleryFrame("Page · 80×60 线框 · 搜索/筛选无匹配（保留搜索词与清除按钮）", 280, func() {
-		kit.EmptyState(kit.EmptyStateSpec{
-			Size:        kit.EmptyPage,
-			Kind:        kit.EmptyNoResults,
-			Wireframe:   &wfNoRes,
+	galleryFrame("NoResults · 搜索无匹配统一控件（保留搜索词与清除搜索）", 280, func() {
+		kit.NoResults(kit.NoResultsSpec{
 			Title:       locales.EmptyContextSearchNoMatch("invoice q3"),
 			Description: locales.EmptyContextSearchNoMatchDesc(),
-			Primary:     &kit.EmptyAction{Label: locales.CommonClearSearch(), OnClick: func() {}},
+			OnClear:     func() {},
 			Secondary:   &kit.EmptyAction{Label: locales.EmptySearchAll(), OnClick: func() {}},
 		})
 	})

@@ -142,42 +142,42 @@ func viewProviderRail(st *State, hub *session.Hub) {
 	pui := st.UI
 	shared.RailColumn("provider-rail", locales.SettingsTabModels()).Children(func() {
 		shared.RailSearchField(pui.Search, locales.ProviderSearch(), "provider-search")
-		ui.ScrollView().Key("provider-rail-scroll").Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(func() {
-			ui.Column().Style(s.Width(s.Fill), s.Padding(2, 0, 6, 0), s.Gap(2)).Children(func() {
-				ui.Dynamic(func() {
-					st.DataRev.Get()
-					query := pui.Search.Get()
-					groups := groupProviders(st.Providers, query)
-					if len(st.Providers) > 0 && len(groups) == 0 {
-						kit.EmptyState(kit.EmptyStateSpec{
-							Size:         kit.EmptyRow,
-							Kind:         kit.EmptyNoResults,
-							Title:        locales.ProviderNoMatch(strings.TrimSpace(query)),
-							LiveAnnounce: true,
-							Primary: &kit.EmptyAction{
-								Label:   locales.CommonClear(),
-								Key:     "provider-search-clear",
-								OnClick: func() { pui.Search.Set("") },
-							},
-						})
-						return
-					}
-					for gi, g := range groups {
-						topPad := float32(4)
-						if gi > 0 {
-							topPad = 10
+		ui.Show(func() bool {
+			st.DataRev.Get()
+			return len(st.Providers) > 0 && len(groupProviders(st.Providers, pui.Search.Get())) == 0
+		}, func() {
+			ui.Dynamic(func() {
+				kit.NoResults(kit.NoResultsSpec{
+					Key:      "provider-rail-no-match",
+					Title:    locales.ProviderNoMatch(strings.TrimSpace(pui.Search.Get())),
+					ClearKey: "provider-search-clear",
+					OnClear:  func() { pui.Search.Set("") },
+				})
+			})
+		}, func() {
+			ui.ScrollView().Key("provider-rail-scroll").Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(func() {
+				ui.Column().Style(s.Width(s.Fill), s.Padding(2, 0, 6, 0), s.Gap(2)).Children(func() {
+					ui.Dynamic(func() {
+						st.DataRev.Get()
+						query := pui.Search.Get()
+						groups := groupProviders(st.Providers, query)
+						for gi, g := range groups {
+							topPad := float32(4)
+							if gi > 0 {
+								topPad = 10
+							}
+							ui.Text(g.Title).Style(
+								s.FontSize(11.5),
+								s.FontWeight(600),
+								s.TextColor(s.Palette.TextMuted),
+								s.Padding(topPad, 8, 4, 8),
+							)
+							for _, item := range g.Providers {
+								prov := item
+								viewProviderRailRow(st, hub, prov)
+							}
 						}
-						ui.Text(g.Title).Style(
-							s.FontSize(11.5),
-							s.FontWeight(600),
-							s.TextColor(s.Palette.TextMuted),
-							s.Padding(topPad, 8, 4, 8),
-						)
-						for _, item := range g.Providers {
-							prov := item
-							viewProviderRailRow(st, hub, prov)
-						}
-					}
+					})
 				})
 			})
 		})

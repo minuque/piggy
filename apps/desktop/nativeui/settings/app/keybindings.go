@@ -145,61 +145,75 @@ func viewKeybindings(st *State, hub *session.Hub, act Actions) {
 			hub.PatchKeybinding(p.id, &key)
 		}},
 	)
-	ui.SearchField(query).
-		Placeholder(locales.KeybindingSearchPlaceholder()).
-		Key("keybinding-search").
-		Label(locales.KeybindingSearchPlaceholder()).
-		Style(
-			s.Width(s.Fill),
-			s.MinHeight(34),
-			s.Padding(6, 28, 6, 30),
-			s.Radius(8),
-			s.Background(theme.SurfaceCard),
-			s.FontSize(13),
-		)
-	ui.Dynamic(func() {
+	ui.Box().Style(s.Width(s.Fill), s.Padding(20, 28, 0, 28), s.NoShrink(true)).Children(func() {
+		ui.SearchField(query).
+			Placeholder(locales.KeybindingSearchPlaceholder()).
+			Key("keybinding-search").
+			Label(locales.KeybindingSearchPlaceholder()).
+			Style(
+				s.Width(s.Fill),
+				s.MinHeight(34),
+				s.Padding(6, 28, 6, 30),
+				s.Radius(8),
+				s.Background(theme.SurfaceCard),
+				s.FontSize(13),
+			)
+	})
+	noMatch := func() bool {
 		act.Keybindings.Get()
-		localRev.Get()
 		q := strings.ToLower(strings.TrimSpace(query.Get()))
-		bindings := slices.Clone(hub.Keybindings.Bindings)
-		shown := 0
+		if q == "" {
+			return false
+		}
+		bindings := hub.Keybindings.Bindings
 		for _, g := range keybindingGroups {
-			var rows []func()
 			for _, it := range g.items {
 				idx := slices.IndexFunc(bindings, func(b gateway.Keybinding) bool { return b.ID == it.id })
-				if idx < 0 {
-					continue
+				if idx >= 0 && keybindingVisible(it, bindings[idx], q) {
+					return false
 				}
-				b := bindings[idx]
-				if !keybindingVisible(it, b, q) {
-					continue
-				}
-				spec := it
-				shown++
-				rows = append(rows, func() { keybindingRow(spec, b, bindings, applyKey, resetKey) })
 			}
-			if len(rows) == 0 {
-				continue
-			}
-			shared.Group(g.title(), nil, rows, "")
 		}
-		if shown == 0 {
-			kit.EmptyState(kit.EmptyStateSpec{
-				Key:          "keybindings-no-match",
-				Size:         kit.EmptyPage,
-				Kind:         kit.EmptyNoResults,
-				Icon:         "keyboard",
-				CompactPage:  true,
-				Title:        locales.KeybindingNoMatch(strings.TrimSpace(query.Get())),
-				Description:  locales.EmptyKeybindingNoMatchDesc(),
-				LiveAnnounce: true,
-				Primary: &kit.EmptyAction{
-					Label:   locales.CommonClearSearch(),
-					Key:     "keybinding-clear-search",
-					OnClick: func() { query.Set("") },
-				},
+		return true
+	}
+	ui.Show(noMatch, func() {
+		ui.Dynamic(func() {
+			kit.NoResults(kit.NoResultsSpec{
+				Key:         "keybindings-no-match",
+				Title:       locales.KeybindingNoMatch(strings.TrimSpace(query.Get())),
+				Description: locales.EmptyKeybindingNoMatchDesc(),
+				ClearKey:    "keybinding-clear-search",
+				OnClear:     func() { query.Set("") },
 			})
-		}
+		})
+	}, func() {
+		shared.ScrollPane("settings-scroll:keybindings", func() {
+			ui.Dynamic(func() {
+				act.Keybindings.Get()
+				localRev.Get()
+				q := strings.ToLower(strings.TrimSpace(query.Get()))
+				bindings := slices.Clone(hub.Keybindings.Bindings)
+				for _, g := range keybindingGroups {
+					var rows []func()
+					for _, it := range g.items {
+						idx := slices.IndexFunc(bindings, func(b gateway.Keybinding) bool { return b.ID == it.id })
+						if idx < 0 {
+							continue
+						}
+						b := bindings[idx]
+						if !keybindingVisible(it, b, q) {
+							continue
+						}
+						spec := it
+						rows = append(rows, func() { keybindingRow(spec, b, bindings, applyKey, resetKey) })
+					}
+					if len(rows) == 0 {
+						continue
+					}
+					shared.Group(g.title(), nil, rows, "")
+				}
+			})
+		})
 	})
 }
 

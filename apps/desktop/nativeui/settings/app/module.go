@@ -114,7 +114,7 @@ func KeybindingsModule(host *shared.Host, st *State) shared.TabModule {
 		Key:    "keybindings",
 		Icon:   "keyboard",
 		Label:  locales.SettingsTabKeybindings,
-		Layout: shared.PaneScroll,
+		Layout: shared.PaneFull,
 		Load: func(hub *session.Hub, scope string, quiet bool) {
 			if hub.Client == nil {
 				return

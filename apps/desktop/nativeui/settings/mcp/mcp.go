@@ -188,44 +188,45 @@ func viewMcpRail(st *State, hub *session.Hub, act Actions) {
 				})
 			})
 		})
-		ui.ScrollView().Key("mcp-rail-scroll").Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(func() {
-			ui.Column().Style(s.Width(s.Fill), s.Padding(0, 0, 6, 0), s.Gap(2)).Children(func() {
-				ui.Dynamic(func() {
-					st.DataRev.Get()
-					q := strings.ToLower(strings.TrimSpace(mui.Search.Get()))
-					own := filterMcpServers(st.Scope.Servers, q)
-					inherited := filterMcpServers(st.Scope.Inherited, q)
-					invalid := filterMcpInvalid(st.Scope.Invalid, q)
-					totalRaw := len(st.Scope.Servers) + len(st.Scope.Inherited) + len(st.Scope.Invalid)
-					if totalRaw > 0 && len(own)+len(inherited)+len(invalid) == 0 {
-						kit.EmptyState(kit.EmptyStateSpec{
-							Size:         kit.EmptyRow,
-							Kind:         kit.EmptyNoResults,
-							Title:        locales.McpNoMatch(strings.TrimSpace(mui.Search.Get())),
-							LiveAnnounce: true,
-							Primary: &kit.EmptyAction{
-								Label:   locales.CommonClear(),
-								Key:     "mcp-search-clear",
-								OnClick: func() { mui.Search.Set("") },
-							},
-						})
-						return
-					}
-					for _, item := range own {
-						viewMcpRailRow(st, hub, item, "own")
-					}
-					if len(inherited) > 0 {
-						mcpRailHeader(locales.McpGroupInherited(), len(inherited))
-						for _, item := range inherited {
-							viewMcpRailRow(st, hub, item, "inherited")
+		ui.Show(func() bool {
+			st.DataRev.Get()
+			q := strings.ToLower(strings.TrimSpace(mui.Search.Get()))
+			totalRaw := len(st.Scope.Servers) + len(st.Scope.Inherited) + len(st.Scope.Invalid)
+			return totalRaw > 0 && len(filterMcpServers(st.Scope.Servers, q))+len(filterMcpServers(st.Scope.Inherited, q))+len(filterMcpInvalid(st.Scope.Invalid, q)) == 0
+		}, func() {
+			ui.Dynamic(func() {
+				kit.NoResults(kit.NoResultsSpec{
+					Key:      "mcp-rail-no-match",
+					Title:    locales.McpNoMatch(strings.TrimSpace(mui.Search.Get())),
+					ClearKey: "mcp-search-clear",
+					OnClear:  func() { mui.Search.Set("") },
+				})
+			})
+		}, func() {
+			ui.ScrollView().Key("mcp-rail-scroll").Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(func() {
+				ui.Column().Style(s.Width(s.Fill), s.Padding(0, 0, 6, 0), s.Gap(2)).Children(func() {
+					ui.Dynamic(func() {
+						st.DataRev.Get()
+						q := strings.ToLower(strings.TrimSpace(mui.Search.Get()))
+						own := filterMcpServers(st.Scope.Servers, q)
+						inherited := filterMcpServers(st.Scope.Inherited, q)
+						invalid := filterMcpInvalid(st.Scope.Invalid, q)
+						for _, item := range own {
+							viewMcpRailRow(st, hub, item, "own")
 						}
-					}
-					if len(invalid) > 0 {
-						mcpRailHeader(locales.McpGroupInvalid(), len(invalid))
-						for _, item := range invalid {
-							viewMcpInvalidRailRow(st, hub, item)
+						if len(inherited) > 0 {
+							mcpRailHeader(locales.McpGroupInherited(), len(inherited))
+							for _, item := range inherited {
+								viewMcpRailRow(st, hub, item, "inherited")
+							}
 						}
-					}
+						if len(invalid) > 0 {
+							mcpRailHeader(locales.McpGroupInvalid(), len(invalid))
+							for _, item := range invalid {
+								viewMcpInvalidRailRow(st, hub, item)
+							}
+						}
+					})
 				})
 			})
 		})

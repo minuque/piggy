@@ -7,7 +7,6 @@ import (
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
-	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
 func viewPreviewDetailEmpty(
@@ -46,7 +45,6 @@ func viewPreviewDetailEmpty(
 		return
 	}
 	if q := strings.TrimSpace(filter.Get()); q != "" {
-		wf := theme.WireframeNoResults
 		var searchAll *kit.EmptyAction
 		if activeTab.Get() != previewTabAll {
 			searchAll = &kit.EmptyAction{
@@ -55,20 +53,13 @@ func viewPreviewDetailEmpty(
 				OnClick: func() { activeTab.Set(previewTabAll) },
 			}
 		}
-		kit.EmptyState(kit.EmptyStateSpec{
-			Key:          "context-preview-no-match",
-			Size:         kit.EmptyPage,
-			Kind:         kit.EmptyNoResults,
-			Wireframe:    &wf,
-			Title:        locales.EmptyContextSearchNoMatch(q),
-			Description:  locales.EmptyContextSearchNoMatchDesc(),
-			LiveAnnounce: true,
-			Primary: &kit.EmptyAction{
-				Label:   locales.CommonClearSearch(),
-				Key:     "context-preview-clear-search",
-				OnClick: func() { filter.Set("") },
-			},
-			Secondary: searchAll,
+		kit.NoResults(kit.NoResultsSpec{
+			Key:         "context-preview-no-match",
+			Title:       locales.EmptyContextSearchNoMatch(q),
+			Description: locales.EmptyContextSearchNoMatchDesc(),
+			ClearKey:    "context-preview-clear-search",
+			OnClear:     func() { filter.Set("") },
+			Secondary:   searchAll,
 		})
 		return
 	}

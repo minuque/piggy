@@ -151,22 +151,16 @@ func viewNav(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, mod
 			return true
 		}, func() {
 			ui.Dynamic(func() {
-				q := strings.TrimSpace(st.NavQuery.Get())
-				kit.EmptyState(kit.EmptyStateSpec{
-					Key:          "settings-nav-no-match",
-					Size:         kit.EmptyRow,
-					Kind:         kit.EmptyNoResults,
-					Title:        locales.EmptySettingsNavNoMatch(q),
-					LiveAnnounce: true,
-					Primary: &kit.EmptyAction{
-						Label:   locales.CommonClear(),
-						Key:     "settings-nav-clear",
-						OnClick: func() { st.NavQuery.Set("") },
-					},
+				kit.NoResults(kit.NoResultsSpec{
+					Key:      "settings-nav-no-match",
+					Title:    locales.EmptySettingsNavNoMatch(strings.TrimSpace(st.NavQuery.Get())),
+					ClearKey: "settings-nav-clear",
+					OnClear:  func() { st.NavQuery.Set("") },
 				})
 			})
+		}, func() {
+			ui.Spacer()
 		})
-		ui.Spacer()
 		if act.OpenPath != nil {
 			label := locales.SettingsOpenConfigFile()
 			openBtn := ui.ButtonBase().Key("settings-open-config").Label(label).Style(

@@ -23,7 +23,7 @@
 
 | 目录 | 职责 | 文件 |
 | --- | --- | --- |
-| `apps/desktop/` | 桌面端入口（单实例锁、窗口与网关生命周期）与模块配置 | `go.mod`、`go.sum`、`main.go`、`mygo.json`、`package.json`（+1 测试） |
+| `apps/desktop/` | 桌面端入口（单实例锁、窗口与网关生命周期）与模块配置 | `designlab.exe`、`go.mod`、`go.sum`、`main.go`、`mygo.json`、`package.json`（+1 测试） |
 | `apps/desktop/internal/platform/` | 平台适配：e2e/bench/release 构建标签、图标、进程与资源采样 | `automation_bench.go`、`automation_e2e.go`、`automation_release.go`、`icon.go`、`icon_other.go`、`icon_windows.go`、`pprof.go`、`proc_other.go`、`proc_windows.go`、`procstats.go`、`procstats_other.go`、`procstats_windows.go`（+1 测试） |
 | `apps/desktop/internal/runtime/` | 本机 Node/Pi 预检、网关子进程启停与自动更新器 | `gateway.go`、`installer.go`、`pi_updater.go`、`runtime.go`、`updater.go`（+3 测试） |
 | `apps/desktop/locales/` | mygo 中英文案源目录与生成的 catalog_gen.go | `catalog_gen.go`、`en.json`、`zh-Hans.json` |
@@ -37,7 +37,7 @@
 | `apps/desktop/nativeui/theme/icons/` `L1` | 内置 UI SVG 图标资产 | 67 个资产文件 |
 | `apps/desktop/nativeui/theme/fileicons/` `L1` | 文件类型 SVG 图标资产 | 55 个资产文件 |
 | `apps/desktop/nativeui/theme/vendors/` `L1` | 模型厂商 SVG 图标资产 | 35 个资产文件 |
-| `apps/desktop/nativeui/kit/` `L2` | 零网络零业务通用控件（按钮、弹框、通知栈、命令面板、图片） | `buttons.go`、`command_palette.go`、`confirm.go`、`diff_chip.go`、`drop.go`、`empty_state.go`、`errors.go`、`images.go`、`keys.go`、`menu.go`、`middle_text.go`、`notice_banner.go`、`panel_tabs.go`、`roll_text.go`、`skeleton.go`、`toast.go`、`window.go`（+5 测试） |
+| `apps/desktop/nativeui/kit/` `L2` | 零网络零业务通用控件（按钮、弹框、通知栈、命令面板、图片） | `buttons.go`、`command_palette.go`、`confirm.go`、`diff_chip.go`、`drop.go`、`empty_state.go`、`errors.go`、`images.go`、`keys.go`、`menu.go`、`middle_text.go`、`no_results.go`、`notice_banner.go`、`panel_tabs.go`、`roll_text.go`、`skeleton.go`、`toast.go`、`window.go`（+5 测试） |
 | `apps/desktop/nativeui/session/` `L2` | 会话中枢 Hub、时间线与流式归并、待发队列、草稿与偏好状态 | `ask_record.go`、`board.go`、`bucket.go`、`bucket_lru.go`、`composer_store.go`、`composer_store_state.go`、`extension_ui.go`、`hub.go`、`hub_actions.go`、`hub_ask.go`、`hub_attachments.go`、`hub_buckets.go`、`hub_composer.go`、`hub_queries.go`、`hub_queue.go`、`hub_queue_edit.go`、`hub_reattach.go`、`hub_sidebar.go`、`hub_state.go`、`hub_sync.go`、`keybindings.go`、`preferences.go`、`retry.go`、`timeline.go`、`timeline_events.go`、`timeline_helpers.go`、`transcript.go`、`user_context.go`、`user_message.go`（+13 测试） |
 | `apps/desktop/nativeui/sidebar/` `L3` | 侧边栏：项目分组、会话列表、排序、菜单、标题闪烁与搜索面板 | `children.go`、`clip.go`、`drop.go`、`menus.go`、`palette.go`、`reorder.go`、`rows.go`、`sections.go`、`shelves.go`、`state.go`、`title_flash.go`、`view.go`（+2 测试） |
 | `apps/desktop/nativeui/transcript/` `L3` | 主对话流：消息卡片、工具调用、问答、队列行、代码块与灯箱 | `ask_record.go`、`code_card.go`、`events.go`、`ext_card.go`、`file_link.go`、`image_cache.go`、`lightbox.go`、`mermaid.go`、`queued.go`、`slot_update.go`、`state.go`、`tasks.go`、`thumbs.go`、`tool_card.go`、`tools.go`、`user_markdown.go`、`user_message.go`、`view.go`（+9 测试） |

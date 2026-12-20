@@ -159,28 +159,20 @@ func viewPalette(s *PaletteState, opts PaletteOptions, items func() []PaletteIte
 		).Children(func() {
 			ui.Dynamic(func() {
 				q := s.Query.Get()
-				wf := theme.WireframeNoResults
+				if q == "" {
+					EmptyState(EmptyStateSpec{Size: EmptyMenu, Kind: EmptyAllDone, Title: opts.Empty()})
+					return
+				}
 				desc := ""
 				if opts.EmptyDesc != nil {
 					desc = opts.EmptyDesc()
 				}
-				var clearAct *EmptyAction
-				if q != "" {
-					clearAct = &EmptyAction{
-						Label:   locales.CommonClearSearch(),
-						Key:     "palette-clear-search",
-						OnClick: func() { s.Query.Set("") },
-					}
-				}
-				EmptyState(EmptyStateSpec{
-					Size:         EmptyPage,
-					Kind:         EmptyNoResults,
-					Wireframe:    &wf,
-					Title:        opts.Empty(),
-					Description:  desc,
-					Primary:      clearAct,
-					CompactPage:  true,
-					LiveAnnounce: true,
+				NoResults(NoResultsSpec{
+					Key:         "palette-no-results",
+					Title:       opts.Empty(),
+					Description: desc,
+					ClearKey:    "palette-clear-search",
+					OnClear:     func() { s.Query.Set("") },
 				})
 			})
 		})

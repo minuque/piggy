@@ -366,19 +366,22 @@ func viewMcpToolsTab(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 				}
 				if len(matched) == 0 {
 					rawQ := strings.TrimSpace(mui.ToolSearch.Get())
-					title := locales.EmptyMcpToolsNoOverridden()
-					btnLabel := locales.EmptyViewAll()
 					if rawQ != "" {
-						title = locales.EmptyMcpToolsNoMatch(rawQ)
-						btnLabel = locales.EmptyClearFilters()
+						kit.NoResults(kit.NoResultsSpec{
+							Key:      "mcp-tools-no-match:" + srv.Name,
+							Title:    locales.EmptyMcpToolsNoMatch(rawQ),
+							ClearKey: "mcp-tools-clear:" + srv.Name,
+							OnClear:  func() { mui.ToolSearch.Set("") },
+						})
+						return
 					}
 					kit.EmptyState(kit.EmptyStateSpec{
 						Size:         kit.EmptyRow,
 						Kind:         kit.EmptyNoResults,
-						Title:        title,
+						Title:        locales.EmptyMcpToolsNoOverridden(),
 						LiveAnnounce: true,
 						Primary: &kit.EmptyAction{
-							Label: btnLabel,
+							Label: locales.EmptyViewAll(),
 							Key:   "mcp-tools-clear:" + srv.Name,
 							OnClick: func() {
 								mui.ToolSearch.Set("")

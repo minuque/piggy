@@ -91,12 +91,17 @@ func viewProviderModelsSection(ts *theme.ThemeState, st *State, hub *session.Hub
 				}
 				if len(visible) == 0 {
 					rawQ := strings.TrimSpace(q)
+					if rawQ != "" {
+						kit.NoResults(kit.NoResultsSpec{
+							Key:      "pmodel-no-match:" + prov.ID,
+							Title:    locales.EmptyModelNoMatchQuery(rawQ),
+							ClearKey: "pmodel-clear-filter:" + prov.ID,
+							OnClear:  func() { pui.ModelSearch.Set("") },
+						})
+						return
+					}
 					title := locales.ModelNoMatch()
-					btnLabel := locales.EmptyViewAll()
 					switch {
-					case rawQ != "":
-						title = locales.EmptyModelNoMatchQuery(rawQ)
-						btnLabel = locales.EmptyClearFilters()
 					case filter == 1:
 						title = locales.EmptyModelNoEnabled()
 					case filter == 2:
@@ -108,7 +113,7 @@ func viewProviderModelsSection(ts *theme.ThemeState, st *State, hub *session.Hub
 						Title:        title,
 						LiveAnnounce: true,
 						Primary: &kit.EmptyAction{
-							Label: btnLabel,
+							Label: locales.EmptyViewAll(),
 							Key:   "pmodel-clear-filter:" + prov.ID,
 							OnClick: func() {
 								pui.ModelSearch.Set("")

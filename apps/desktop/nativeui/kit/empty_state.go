@@ -133,11 +133,7 @@ func viewEmptyPage(c *ui.Context, spec EmptyStateSpec) {
 			if spec.Wireframe != nil {
 				theme.EmptyWireframe(*spec.Wireframe)
 			} else if spec.Icon != "" {
-				size := float32(48)
-				if spec.Kind == EmptyNoResults {
-					size = 36
-				}
-				theme.DuotoneIcon(spec.Icon, size, emptyToneColor(spec.Kind))
+				theme.DuotoneIcon(spec.Icon, 48, emptyToneColor(spec.Kind))
 			}
 
 			if strings.TrimSpace(spec.Title) != "" {

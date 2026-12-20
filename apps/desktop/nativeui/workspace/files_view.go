@@ -222,20 +222,11 @@ func viewFilteredFileResults(ts *theme.ThemeState, st *State, hub *session.Hub) 
 	entries := st.FileFilterEntries.Get()
 	if len(entries) == 0 {
 		q := strings.TrimSpace(st.FileFilter.Get())
-		ui.Box().Style(style.Width(style.Fill), style.Padding(10, 8)).Children(func() {
-			kit.EmptyState(kit.EmptyStateSpec{
-				Key:          "ws-file-filter-empty",
-				Size:         kit.EmptyCard,
-				Kind:         kit.EmptyNoResults,
-				Icon:         "search",
-				Title:        locales.EmptyFileFilterNoMatch(q),
-				LiveAnnounce: true,
-				Primary: &kit.EmptyAction{
-					Label:   locales.EmptyClearFilters(),
-					Key:     "ws-file-filter-clear",
-					OnClick: func() { st.FileFilter.Set("") },
-				},
-			})
+		kit.NoResults(kit.NoResultsSpec{
+			Key:      "ws-file-filter-empty",
+			Title:    locales.EmptyFileFilterNoMatch(q),
+			ClearKey: "ws-file-filter-clear",
+			OnClear:  func() { st.FileFilter.Set("") },
 		})
 		return
 	}
@@ -299,20 +290,11 @@ func viewContentSearchResults(ts *theme.ThemeState, st *State, hub *session.Hub,
 	}
 	matches := st.SearchMatches.Get()
 	if len(matches) == 0 {
-		ui.Box().Style(style.Width(style.Fill), style.Padding(10, 8)).Children(func() {
-			kit.EmptyState(kit.EmptyStateSpec{
-				Key:          "ws-content-search-empty",
-				Size:         kit.EmptyCard,
-				Kind:         kit.EmptyNoResults,
-				Icon:         "search",
-				Title:        locales.EmptyContentSearchNoMatch(term),
-				LiveAnnounce: true,
-				Primary: &kit.EmptyAction{
-					Label:   locales.CommonClearSearch(),
-					Key:     "ws-content-search-clear",
-					OnClick: func() { st.FileFilter.Set("") },
-				},
-			})
+		kit.NoResults(kit.NoResultsSpec{
+			Key:      "ws-content-search-empty",
+			Title:    locales.EmptyContentSearchNoMatch(term),
+			ClearKey: "ws-content-search-clear",
+			OnClear:  func() { st.FileFilter.Set("") },
 		})
 		return
 	}
