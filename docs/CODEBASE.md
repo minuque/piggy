@@ -1,6 +1,6 @@
 # 代码库
 
-结构以源码为准。导入边界、文件行数、依赖锁版等规则写在 `.oxlintrc.json` 与 `scripts/check/`，`pnpm check` 报错信息就是规则。本文只记检查抓不到的取舍。
+全仓目录与文件轻索引见 [`docs/CODEMAP.md`](CODEMAP.md)（由 `pnpm codemap` 生成、`pnpm check` 校验同步）。导入边界、文件行数、依赖锁版等规则写在 `.oxlintrc.json` 与 `scripts/check/`，`pnpm check` 报错信息就是规则。本文只记静态检查抓不到的架构取舍与测试准入。
 
 ## apps/desktop
 

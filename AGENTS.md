@@ -1,6 +1,6 @@
 # AGENTS.md
 
-- 改 UI 前读 [`docs/DESIGN.md`](docs/DESIGN.md)；架构取舍与测试准入见 [`docs/CODEBASE.md`](docs/CODEBASE.md)。
+- 定位目录与文件先查 [`docs/CODEMAP.md`](docs/CODEMAP.md)（增删目录或文件后跑 `pnpm codemap`）；改 UI 前读 [`docs/DESIGN.md`](docs/DESIGN.md)；架构取舍与测试准入见 [`docs/CODEBASE.md`](docs/CODEBASE.md)。
 
 ## 工作方式
 

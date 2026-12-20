@@ -59,6 +59,7 @@ const CHECK_STEPS = [
   { name: "no-comments", args: ["exec", "node", "scripts/check/no-comments.mjs"] },
   { name: "repo-rules", args: ["exec", "node", "scripts/check/repo-rules.mjs"] },
   { name: "arch-ts", args: ["exec", "node", "scripts/check/arch-ts.mjs"] },
+  { name: "codemap", args: ["exec", "node", "scripts/codemap.mjs", "--check"] },
 ]
 
 function gitNames(args) {
@@ -137,6 +138,7 @@ async function checkTouched(scope, files, label = "check:touched") {
   const steps = [
     { name: "repo-rules", args: ["exec", "node", "scripts/check/repo-rules.mjs"] },
     { name: "arch-ts", args: ["exec", "node", "scripts/check/arch-ts.mjs"] },
+    { name: "codemap", args: ["exec", "node", "scripts/codemap.mjs", "--check"] },
   ]
 
   steps.push(
