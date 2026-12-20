@@ -20,8 +20,9 @@
 
 ## Docs
 
+- [`docs/CODEMAP.md`](docs/CODEMAP.md) — lightweight repository directory and file index
 - [`docs/DESIGN.md`](docs/DESIGN.md) — native UI design preferences and constraints
-- [`docs/CODEBASE.md`](docs/CODEBASE.md) — codebase structure and conventions
+- [`docs/CODEBASE.md`](docs/CODEBASE.md) — architecture trade-offs and testing conventions
 - [`AGENTS.md`](AGENTS.md) — commit and collaboration rules
 
 ## License
