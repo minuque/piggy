@@ -1,8 +1,6 @@
 package transcript
 
 import (
-	"time"
-
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
@@ -16,8 +14,6 @@ const (
 	queuedTextMaxLines = 8
 	queueVisibleRows   = 3
 )
-
-var queueActionsFade = &ui.Transition{Animation: ui.Animation{Duration: 180 * time.Millisecond, Ease: ui.EaseOut}, Opacity: true}
 
 type queueDrag struct {
 	id    string
@@ -188,10 +184,6 @@ func viewQueuedRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowS
 				}).Label(locales.ComposerQueueActions()).Style(
 					style.Padding(0),
 					style.Gap(2),
-					style.Opacity(0),
-					style.GroupHover(style.Opacity(1)),
-					style.GroupFocusWithin(style.Opacity(1)),
-					ui.Animate(queueActionsFade),
 				)
 			})
 		})
