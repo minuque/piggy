@@ -14,6 +14,15 @@
 
 > Early stage: directories, interfaces and UI are still changing fast and may break at any time. Do not depend on it yet.
 
+## Architecture
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="apps/web/public/img/dark-arch.webp" />
+    <img src="apps/web/public/img/light-arch.webp" alt="piggy architecture: Go native shell, local gateway and Pi agent runtime" width="720" />
+  </picture>
+</p>
+
 ## Compatibility
 
 - Node.js `>=22.22.2`，Pi `^1.7.0`

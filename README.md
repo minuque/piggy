@@ -14,6 +14,15 @@
 
 > 早期版本：目录、接口与界面都在快速迭代，随时可能变动，暂时不要拿它当稳定依赖。
 
+## 架构
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="apps/web/public/img/dark-arch.webp" />
+    <img src="apps/web/public/img/light-arch.webp" alt="piggy 架构：Go 原生渲染层、本机网关与 Pi 代理运行时" width="720" />
+  </picture>
+</p>
+
 ## 兼容性
 
 - Node.js `>=22.22.2`，Pi `^1.7.0`
