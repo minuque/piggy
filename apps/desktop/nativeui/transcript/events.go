@@ -474,7 +474,7 @@ func viewTurnEndNotice(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 	ui.Dynamic(func() {
 		if slot.Aborted.Get() {
 			viewDividerLine(func() {
-				viewDividerLabel("square", locales.TurnAborted(), "", theme.DangerSolid)
+				viewDividerLabel("square", locales.TurnAborted(), "", style.Palette.TextMuted)
 			})
 			return
 		}
