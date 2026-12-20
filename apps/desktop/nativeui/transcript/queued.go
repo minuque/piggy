@@ -155,11 +155,13 @@ func viewQueuedRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowS
 					return
 				}
 				ui.Toolbar(func() {
-					if sortable {
-						theme.SmallIconButton("arrow-up", locales.QueueMoveUp()).Key("qup:" + id).Disabled(row.QueueIndex <= 1).Style(style.Disabled(style.Opacity(0))).OnClick(func() {
+					if sortable && row.QueueIndex > 1 {
+						theme.SmallIconButton("arrow-up", locales.QueueMoveUp()).Key("qup:" + id).OnClick(func() {
 							hub.MoveQueued(id, row.QueueIndex-2)
 						})
-						theme.SmallIconButton("arrow-down", locales.QueueMoveDown()).Key("qdown:" + id).Disabled(row.QueueIndex >= row.QueueCount).Style(style.Disabled(style.Opacity(0))).OnClick(func() {
+					}
+					if sortable && row.QueueIndex < row.QueueCount {
+						theme.SmallIconButton("arrow-down", locales.QueueMoveDown()).Key("qdown:" + id).OnClick(func() {
 							expand := row.QueueCount > queueVisibleRows && row.QueueIndex == queueVisibleRows-1 && !st.queueShowAll
 							if expand {
 								st.queueShowAll = true
