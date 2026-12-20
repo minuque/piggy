@@ -158,6 +158,7 @@ func viewEmptyPage(c *ui.Context, spec EmptyStateSpec) {
 					s.TextColor(s.Palette.TextMuted),
 					s.TextAlign(s.Center),
 					s.MaxWidth(340),
+					s.Balance(true),
 				)
 			}
 
