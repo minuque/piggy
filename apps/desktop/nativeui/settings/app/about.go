@@ -161,16 +161,12 @@ func viewAboutUpdateButton(act Actions, up AppUpdateInfo) {
 	hasUpdate := strings.TrimSpace(up.Latest) != ""
 	label := locales.AboutCheck()
 	icon := "rotate-cw"
-	fg := s.Palette.Text
-	var btn ui.Element
+	fg := s.Palette.AccentText
 	if hasUpdate {
 		label = locales.AboutViewUpdate()
 		icon = "arrow-up"
-		fg = s.Palette.AccentText
-		btn = kit.PrimaryButton("").Key("update-check").Label(label).OnClick(act.Updater.Check)
-	} else {
-		btn = kit.SecondaryButton("").Key("update-check").Label(label).OnClick(act.Updater.Check)
 	}
+	btn := kit.PrimaryButton("").Key("update-check").Label(label).OnClick(act.Updater.Check)
 	btn.Children(func() {
 		ui.Row().Style(s.Gap(7), s.Align(s.Center)).Children(func() {
 			theme.GlyphFor(btn, icon, 15, fg)
