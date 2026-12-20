@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.5.1
+
+### Added
+
+- The landing page is redesigned with light and dark themes, native rendering, and multi-platform downloads
+- Selected items in the sidebar and lists use a native segmented-control raised style across themes
+- Paths and long titles elide in the middle with full-text tooltips, and the tab strip scrolls sideways
+- Layout tightens when space is short, and sidebar scrolling no longer flickers
+
+### Improved
+
+- Navbar icons share one size, spacing, and order, with a divider after scrolling
+- The hero screenshot lifts on scroll, and the architecture diagram uses lossless WebP
+- The file reader hides its code minimap when narrow
+- The tab strip arrow moves outside the scroll area and uses a quiet button style
+- R2 mirror sync now runs before GitHub latest switches
+
 ## 0.5.0
 
 ### Added
