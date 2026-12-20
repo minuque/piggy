@@ -47,8 +47,6 @@ export interface Copy {
   source: string
   shotAlt: string
   archAlt: string
-  nativeTitle: string
-  nativeLede: string
   stats: Stat[]
   slogan: [string, string, string]
   downloadTitle: string
@@ -83,8 +81,6 @@ export const COPY: Record<Locale, Copy> = {
     source: "GitHub",
     shotAlt: "piggy 主窗口：会话列表、对话与模型选择",
     archAlt: "piggy 架构：Go 原生渲染层、本机网关与 Pi 代理运行时",
-    nativeTitle: "原生绘制",
-    nativeLede: "Go 直接绘制界面，没有浏览器内核，也没有服务端。",
     stats: [
       { value: "Go", caption: "原生渲染" },
       { value: "0", caption: "数据收集" },
@@ -139,8 +135,6 @@ export const COPY: Record<Locale, Copy> = {
     source: "GitHub",
     shotAlt: "piggy main window: session list, chat and model picker",
     archAlt: "piggy architecture: Go native shell, local gateway and Pi agent runtime",
-    nativeTitle: "Natively drawn",
-    nativeLede: "Drawn directly in Go. No browser engine, no server.",
     stats: [
       { value: "Go", caption: "native rendering" },
       { value: "0", caption: "data collected" },

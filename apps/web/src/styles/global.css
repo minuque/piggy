@@ -509,20 +509,8 @@ h3 {
   flex-direction: column;
 }
 
-.native .section-head {
-  margin-left: auto;
-  margin-right: auto;
-  text-align: center;
-}
-
-.native .section-lede {
-  max-width: 620px;
-  margin-left: auto;
-  margin-right: auto;
-}
-
 .native-figure {
-  margin: 4px auto 0;
+  margin: 0 auto;
   width: 100%;
   max-width: 1160px;
 }

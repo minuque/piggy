@@ -10,12 +10,8 @@ const { locale, baseUrl } = Astro.props
 const t = COPY[locale]
 ---
 
-<section class="native" aria-labelledby="native-title">
+<section class="native">
   <div class="shell native-inner">
-    <header class="section-head" data-reveal>
-      <h2 class="section-title" id="native-title">{t.nativeTitle}</h2>
-      <p class="section-lede">{t.nativeLede}</p>
-    </header>
     <figure class="native-figure" data-reveal>
       <img
         class="theme-dark"
