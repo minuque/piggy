@@ -123,6 +123,17 @@ const notesFile = join(dir, "notes.md")
 try {
   await writeFile(notesFile, notes)
   await uploadAssets(target, notesFile)
+  const mirror = await syncReleaseToR2({ root, version, releaseDir: outputDir, required: false })
+  if (mirror.synced) {
+    console.info(`${tag} 已同步到 R2 镜像：${mirror.files.join("、")}`)
+    if (mirror.deleted.length > 0) {
+      console.info(`已清理 R2 旧版本文件：${mirror.deleted.join("、")}`)
+    }
+  } else {
+    console.info(
+      "未配置 R2 凭据（.env.r2 或 R2_*），跳过镜像同步；配好后可运行 pnpm release:sync 补传。",
+    )
+  }
   run(
     "gh",
     [
@@ -144,18 +155,6 @@ try {
   )
 } finally {
   await rm(dir, { recursive: true, force: true })
-}
-
-const mirror = await syncReleaseToR2({ root, version, releaseDir: outputDir, required: false })
-if (mirror.synced) {
-  console.info(`${tag} 已同步到 R2 镜像：${mirror.files.join("、")}`)
-  if (mirror.deleted.length > 0) {
-    console.info(`已清理 R2 旧版本文件：${mirror.deleted.join("、")}`)
-  }
-} else {
-  console.info(
-    "未配置 R2 凭据（.env.r2 或 R2_*），跳过镜像同步；配好后可运行 pnpm release:sync 补传。",
-  )
 }
 
 run("gh", ["workflow", "run", "pages.yml", "--repo", "minuque/piggy", "--ref", "main"], {
