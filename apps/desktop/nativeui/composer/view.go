@@ -425,7 +425,7 @@ func viewAttachButton(ts *theme.ThemeState, st *State, act Actions) {
 	}
 	ui.Show(func() bool {
 		a := st.AnswerSig.Get()
-		return !st.DisabledSig.Get() && (a.Key == "" || a.AllowAttachments)
+		return a.Key == "" || a.AllowAttachments
 	}, func() {
 		btn := ui.ButtonBase().Key("add-attachment").Label(locales.ComposerAddAttachment()).
 			Style(
