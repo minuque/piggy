@@ -300,6 +300,7 @@ func viewExtReadmeTab(act Actions, detail *gateway.ExtensionDetailPayload) {
 	ui.ScrollView().Key("ext-readme-scroll").Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(func() {
 		ui.Column().Style(s.Width(s.Fill), s.Padding(8, 24, 20, 4)).Children(func() {
 			opts := markdown.Options{
+				CodeBlock: theme.MarkdownCodeBlock,
 				OnLink: func(dest string) {
 					if act.OpenExternal != nil {
 						act.OpenExternal(dest)
@@ -565,6 +566,7 @@ func viewExtFileReader(ts *theme.ThemeState, st *State, hub *session.Hub, act Ac
 			}
 			if isExtMarkdownPath(relPath) && !eui.FileMdSource.Get() {
 				opts := markdown.Options{
+					CodeBlock: theme.MarkdownCodeBlock,
 					OnLink: func(dest string) {
 						if act.OpenExternal != nil {
 							act.OpenExternal(dest)

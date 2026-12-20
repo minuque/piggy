@@ -158,6 +158,7 @@ func (s *State) cachedEditDiff(key string, entry *session.ToolCallEntry, font ed
 		FitContent: true,
 		Font:       font,
 		LineHeight: theme.CodeLineHeight,
+		TabSize:    2,
 		Theme:      edTheme,
 	}
 	lang := editor.LanguageFor(entry.Path)
@@ -214,6 +215,7 @@ func (s *State) cachedCodeEditor(key string, entry *session.ToolCallEntry, conte
 		Buffer:          buf,
 		Font:            font,
 		LineHeight:      theme.CodeLineHeight,
+		TabSize:         2,
 		LineNumbers:     editor.LineNumbersOn,
 		GutterDigits:    2,
 		ReadOnly:        true,

@@ -179,6 +179,7 @@ func (e *ExtensionsUIState) editorState(relPath, content string, font editor.Fon
 		Buffer:          buf,
 		Font:            font,
 		LineHeight:      theme.CodeLineHeight,
+		TabSize:         2,
 		LineNumbers:     editor.LineNumbersOn,
 		GutterDigits:    3,
 		ReadOnly:        true,

@@ -138,6 +138,7 @@ type mermaidEntry struct {
 }
 
 func (s *State) viewCodeBlock(b *markdown.CodeBlockView) {
+	b.TabSize = 2
 	if isMermaidLanguage(b.Language) {
 		s.viewMermaidCodeBlock(b)
 		return

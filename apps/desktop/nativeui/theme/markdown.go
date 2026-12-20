@@ -7,6 +7,11 @@ import (
 
 const CodeLineHeight float32 = 1.6
 
+func MarkdownCodeBlock(b *markdown.CodeBlockView) {
+	b.TabSize = 2
+	markdown.DefaultCodeBlock(b)
+}
+
 func (ts *ThemeState) MarkdownTheme(t *ui.Theme) *markdown.Theme {
 	mt := markdown.DefaultTheme(t)
 	mt.Font = ts.BodyFont()

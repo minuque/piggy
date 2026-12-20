@@ -83,6 +83,7 @@ func (w *Workbench) viewChangelog() {
 			return changelogRelease{}
 		}
 		opts := markdown.Options{
+			CodeBlock: theme.MarkdownCodeBlock,
 			OnLink: func(dest string) {
 				if w.openExternal != nil {
 					w.openExternal(dest)

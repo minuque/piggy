@@ -48,6 +48,7 @@ func (c *DocEditorCache) state(key, content string, font editor.Font, edTheme *e
 		Buffer:          buf,
 		Font:            font,
 		LineHeight:      theme.CodeLineHeight,
+		TabSize:         2,
 		LineNumbers:     editor.LineNumbersOn,
 		GutterDigits:    3,
 		ReadOnly:        true,
@@ -225,6 +226,7 @@ func ViewDocReader(ts *theme.ThemeState, act Actions, cache *DocEditorCache, key
 		}
 		if mdPreview && mdSource != nil && !mdSource.Peek() {
 			opts := markdown.Options{
+				CodeBlock: theme.MarkdownCodeBlock,
 				OnLink: func(dest string) {
 					if act.OpenExternal != nil {
 						act.OpenExternal(dest)

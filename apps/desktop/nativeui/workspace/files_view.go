@@ -460,6 +460,7 @@ func viewFileReader(ts *theme.ThemeState, st *State, hub *session.Hub, actions A
 			resp := st.FileContent.Get()
 			if isMd && !st.FileMdSource.Get() {
 				opts := markdown.Options{
+					CodeBlock: theme.MarkdownCodeBlock,
 					OnLink: func(dest string) {
 						if actions.OpenExternal != nil {
 							actions.OpenExternal(dest)
