@@ -167,11 +167,7 @@ func tabFallbackTitle(raw string) string {
 	}
 	s := strings.TrimPrefix(raw, "https://")
 	s = strings.TrimPrefix(s, "http://")
-	s = strings.TrimSuffix(s, "/")
-	if len(s) > 28 {
-		return s[:27] + "…"
-	}
-	return s
+	return strings.TrimSuffix(s, "/")
 }
 
 func (s *State) SyncSession(sessionID string) {

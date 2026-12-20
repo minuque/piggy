@@ -128,12 +128,7 @@ func (h *Hub) SessionTitle(s gateway.SessionMetadata) string {
 		return strings.TrimSpace(s.SessionName)
 	}
 	if card, ok := h.Cards[s.ID]; ok && strings.TrimSpace(card.FirstMessage) != "" {
-		first := strings.ReplaceAll(strings.TrimSpace(card.FirstMessage), "\n", " ")
-		runes := []rune(first)
-		if len(runes) > 36 {
-			return string(runes[:36]) + "…"
-		}
-		return first
+		return strings.ReplaceAll(strings.TrimSpace(card.FirstMessage), "\n", " ")
 	}
 	if len(s.ID) > 8 {
 		return locales.SessionFallbackTitle(s.ID[:8])

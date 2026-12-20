@@ -37,10 +37,6 @@ func firstDraftLine(draft string) string {
 	if idx := strings.IndexByte(line, '\n'); idx >= 0 {
 		line = strings.TrimSpace(line[:idx])
 	}
-	runes := []rune(line)
-	if len(runes) > 36 {
-		return string(runes[:36]) + "…"
-	}
 	return line
 }
 

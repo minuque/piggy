@@ -21,6 +21,7 @@ type PanelTabsSpec[T any] struct {
 	OnMove   func(from, to int)
 	Content  func(item T, active bool)
 	Menu     func(item T, m *ui.Menu)
+	Edge     s.Color
 }
 
 func closeTabs[T any](sp PanelTabsSpec[T], keep T, drop func(i, at int) bool) {
@@ -65,7 +66,67 @@ func panelTabMenu[T any](sp PanelTabsSpec[T], item T, m *ui.Menu) {
 	})
 }
 
+const tabsEdgeW = 28
+
 func PanelTabs[T any](sp PanelTabsSpec[T]) {
+	edge := sp.Edge
+	if !edge.IsSet() {
+		edge = theme.StatusBarBg
+	}
+	off := ui.NewSignal(float32(0))
+	contentW := ui.NewSignal(float32(0))
+	frame := ui.ZStack().Style(s.Grow(1), s.MinWidth(0), s.Justify(s.Start), s.Align(s.Center))
+	view := ui.Row().Style(s.Width(s.Fill), s.MinWidth(0), s.Align(s.Center), s.Overflow(s.ScrollX)).Scrollbars(false)
+	viewW := view.Size()
+	maxOff := func() float32 { return max(0, contentW.Get()-viewW.Get().Width) }
+	scrollTo := func(x float32) bool {
+		x = min(max(x, 0), maxOff())
+		if x == off.Peek() {
+			return false
+		}
+		off.Set(x)
+		view.ScrollTo(x, 0)
+		return true
+	}
+	ui.Watch(maxOff, func(m, _ float32) {
+		if off.Peek() > m {
+			scrollTo(m)
+		}
+	})
+	view.OnScroll(func(ev ui.ScrollEvent) bool {
+		if maxOff() <= 0 {
+			return false
+		}
+		d := ev.DX
+		if d == 0 {
+			d = ev.DY
+		}
+		scrollTo(off.Peek() + d)
+		return true
+	})
+	frame.Children(func() {
+		view.Children(func() { panelTabList(sp, view, off, contentW, scrollTo) })
+		tabsEdge(edge, true, func() bool { return off.Get() > 0.5 }, func() { scrollTo(off.Peek() - viewW.Peek().Width*0.8) })
+		tabsEdge(edge, false, func() bool { return off.Get() < maxOff()-0.5 }, func() { scrollTo(off.Peek() + viewW.Peek().Width*0.8) })
+	})
+}
+
+func tabsEdge(edge s.Color, start bool, show func() bool, onClick func()) {
+	ui.Show(show, func() {
+		icon, label, side, fade := "chevron-right", locales.TabsScrollForward(), s.Right(0), ui.LinearGradient{Angle: 90, From: edge.Alpha(0), To: edge, Start: 0, End: 0.45}
+		if start {
+			icon, label, side, fade = "chevron-left", locales.TabsScrollBack(), s.Left(0), ui.LinearGradient{Angle: 90, From: edge, To: edge.Alpha(0), Start: 0.55, End: 1}
+		}
+		ui.Row().Style(
+			s.Position(s.Absolute), side, s.Top(0), s.Bottom(0), s.Width(tabsEdgeW),
+			s.Align(s.Center), s.Justify(s.Center), ui.GradientFill(fade),
+		).Children(func() {
+			theme.SmallIconButton(icon, label).OnClick(onClick)
+		})
+	})
+}
+
+func panelTabList[T any](sp PanelTabsSpec[T], view ui.Element, off, contentW *ui.Signal[float32], scrollTo func(float32) bool) {
 	ui.Dynamic(func() {
 		items := sp.Items()
 		activeID := sp.Active()
@@ -77,7 +138,7 @@ func PanelTabs[T any](sp PanelTabsSpec[T]) {
 			}
 		}
 		tabs.List.Key(sp.Key).Label(sp.Label).
-			Style(s.Direction(s.Horizontal), s.Gap(4), s.Align(s.Center), s.MinWidth(0)).
+			Style(s.Direction(s.Horizontal), s.Gap(4), s.Align(s.Center), s.NoShrink(true)).
 			OnChange(func() { pick(sel.Peek()) })
 		if sp.OnMove != nil {
 			tabs.Reorder(sp.OnMove)
@@ -87,6 +148,7 @@ func PanelTabs[T any](sp PanelTabsSpec[T]) {
 				sp.OnClose(items[i])
 			}
 		})
+		var activeTab *ui.Element
 		tabs.List.Children(func() {
 			for _, item := range items {
 				id := sp.ID(item)
@@ -95,7 +157,7 @@ func PanelTabs[T any](sp PanelTabsSpec[T]) {
 				if active {
 					bg = theme.RaisedBg
 				}
-				tab := tabs.Tab().Key(sp.Key+":"+id).Label(sp.Title(item)).Tooltip(sp.Title(item)).Style(
+				tab := tabs.Tab().Key(sp.Key+":"+id).Label(sp.Title(item)).Style(
 					s.Height(24),
 					s.Padding(0, 6, 0, 8),
 					s.Radius(6),
@@ -107,6 +169,9 @@ func PanelTabs[T any](sp PanelTabsSpec[T]) {
 					theme.RaisedHover(func() bool { return active }),
 					theme.RaisedLift(func() bool { return active }),
 				)
+				if active {
+					activeTab = &tab
+				}
 				tab.ContextMenu(func(m *ui.Menu) { panelTabMenu(sp, item, m) })
 				tab.Children(func() {
 					sp.Content(item, active)
@@ -114,19 +179,40 @@ func PanelTabs[T any](sp PanelTabsSpec[T]) {
 				})
 			}
 		})
+		listSize := tabs.List.Size()
+		ui.Watch(listSize.Get, func(sz, _ ui.Size) {
+			contentW.Set(sz.Width)
+			if activeTab == nil {
+				return
+			}
+			b, lb := activeTab.Bounds(), tabs.List.Bounds()
+			x, vw, o := b.X-lb.X, view.Bounds().W, off.Peek()
+			switch {
+			case x-tabsEdgeW < o:
+				scrollTo(x - tabsEdgeW)
+			case x+b.W+tabsEdgeW > o+vw:
+				scrollTo(x + b.W + tabsEdgeW - vw)
+			}
+		})
 	})
 }
 
-func PanelTabTitle(title string, active bool, maxWidth float32, attrs ...s.Attr) {
+func panelTabTitleAttrs(active bool) []s.Attr {
 	weight, col := s.Regular, s.Palette.TextMuted
 	if active {
 		weight, col = s.Medium, s.Palette.Text
 	}
-	ui.Text(title).Style(append([]s.Attr{
-		s.FontSize(12),
-		s.FontWeight(weight),
-		s.TextColor(col),
-		s.MaxLines(1),
-		s.MaxWidth(maxWidth),
-	}, attrs...)...)
+	return []s.Attr{s.FontSize(12), s.FontWeight(weight), s.TextColor(col)}
+}
+
+func PanelTabTitle(title string, active bool, maxWidth float32, attrs ...s.Attr) {
+	CutTip(ui.Text(title).Style(append(append(panelTabTitleAttrs(active), s.MaxLines(1), s.MaxWidth(maxWidth)), attrs...)...))
+}
+
+func PanelTabFileTitle(name string, active bool, maxWidth float32, font func() s.Attr) {
+	weight, col := s.Regular, s.Palette.TextMuted
+	if active {
+		weight, col = s.Medium, s.Palette.Text
+	}
+	MiddleText(name, FileTail(name), func() s.Attr { return s.Of(s.FontSize(12), s.FontWeight(weight), font()) }, s.TextColor(col)).Style(s.Grow(0), s.MaxWidth(maxWidth))
 }

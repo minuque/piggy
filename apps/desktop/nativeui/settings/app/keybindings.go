@@ -212,7 +212,7 @@ func keybindingRow(spec keybindingSpec, b gateway.Keybinding, all []gateway.Keyb
 	ui.Row().Key("kb:"+b.ID).Style(s.Width(s.Fill), s.Padding(14, 18), s.Gap(16), s.Align(s.Center)).Children(func() {
 		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(3)).Children(func() {
 			ui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
-				ui.Text(spec.label()).Style(s.FontSize(13.5), s.FontWeight(500), s.MaxLines(1))
+				kit.CutTip(ui.Text(spec.label()).Style(s.FontSize(13.5), s.FontWeight(500), s.MaxLines(1)))
 				if custom {
 					reset := ui.ButtonBase().Key("kb-reset:"+b.ID).Label(locales.CommonResetDefault()).Tooltip(locales.CommonResetDefault()).
 						Style(s.Width(22), s.Height(22), s.Radius(6), s.Justify(s.Center), s.Align(s.Center), s.NoShrink(true), s.Hover(s.Background(theme.HoverBg)))
@@ -224,7 +224,7 @@ func keybindingRow(spec keybindingSpec, b gateway.Keybinding, all []gateway.Keyb
 				ui.Text(spec.desc()).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.MaxLines(2))
 			}
 			for _, c := range slices.Compact(conflicts) {
-				ui.Text(c).Style(s.FontSize(12), s.TextColor(s.Palette.Danger), s.MaxLines(1))
+				kit.CutTip(ui.Text(c).Style(s.FontSize(12), s.TextColor(s.Palette.Danger), s.MaxLines(1)))
 			}
 		})
 		ui.Row().Style(s.Gap(6), s.Align(s.Center), s.NoShrink(true)).Children(func() {

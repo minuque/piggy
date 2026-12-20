@@ -93,7 +93,7 @@ func ViewDetailTitle(ts *theme.ThemeState, backLabel, backKey, title string, onB
 			})
 		})
 		ui.Text("/").Style(s.FontSize(func() float32 { return ts.FontPx(15) }), s.TextColor(s.Palette.TextMuted))
-		ui.Text(title).Style(s.FontSize(func() float32 { return ts.FontPx(15.5) }), s.FontWeight(600), s.MaxLines(1), s.MinWidth(0))
+		kit.CutTip(ui.Text(title).Style(s.FontSize(func() float32 { return ts.FontPx(15.5) }), s.FontWeight(600), s.MaxLines(1), s.MinWidth(0)))
 	})
 }
 
@@ -114,7 +114,7 @@ func ViewDocHeader(ts *theme.ThemeState, icon, title, description, path string, 
 		IconBox(icon, 38, 18, 9)
 		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(3)).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Align(s.Center), s.Wrap(true)).Children(func() {
-				ui.Text(title).Style(s.FontSize(15), s.FontWeight(600), s.SingleLine(true))
+				kit.CutTip(ui.Text(title).Style(s.FontSize(15), s.FontWeight(600), s.SingleLine(true)))
 				if chips != nil {
 					chips()
 				}
@@ -122,7 +122,7 @@ func ViewDocHeader(ts *theme.ThemeState, icon, title, description, path string, 
 			if strings.TrimSpace(description) != "" {
 				ui.Text(description).Style(s.FontSize(12.5), s.TextColor(s.Palette.TextMuted), s.MaxLines(2))
 			}
-			ui.Text(path).Style(s.Font(ts.MonoFont), s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
+			kit.CutTip(ui.Text(path).Style(s.Font(ts.MonoFont), s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.SingleLine(true)))
 		})
 	})
 }
@@ -152,14 +152,14 @@ func ViewDocReader(ts *theme.ThemeState, act Actions, cache *DocEditorCache, key
 			s.NoShrink(true),
 		).Children(func() {
 			theme.FileIcon(fileLabel, false, ts.FontPx(14))
-			ui.Text(fileLabel).Style(
+			kit.CutTip(ui.Text(fileLabel).Style(
 				s.Font(ts.MonoFont),
 				s.FontSize(func() float32 { return ts.FontPx(12) }),
 				s.TextColor(s.Palette.Text),
 				s.MaxLines(1),
 				s.MinWidth(0),
 				s.Grow(1),
-			)
+			))
 			if mdPreview && mdSource != nil {
 				ui.Toolbar(func() {
 					ui.Dynamic(func() {

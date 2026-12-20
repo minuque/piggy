@@ -46,7 +46,7 @@ func viewCustomProviderForm(st *State, hub *session.Hub) {
 				})
 			})
 			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(4)).Children(func() {
-				ui.Text(func() string {
+				kit.CutTip(ui.Text(func() string {
 					if n := strings.TrimSpace(d.Name.Get()); n != "" {
 						return n
 					}
@@ -54,7 +54,7 @@ func viewCustomProviderForm(st *State, hub *session.Hub) {
 						return id
 					}
 					return locales.ProviderNew()
-				}).Style(s.FontSize(16), s.FontWeight(600), s.MaxLines(1))
+				}).Style(s.FontSize(16), s.FontWeight(600), s.MaxLines(1)))
 				ui.Text(locales.ProviderGroupCustom()).Style(
 					s.FontSize(11.5),
 					s.TextColor(s.Palette.TextMuted),
@@ -243,12 +243,12 @@ func viewCustomModelCard(st *State, d *CustomProviderDraft, idx int) {
 				ui.Dynamic(func() {
 					theme.ModelLogo(d.ID.Get(), m.ID.Get(), 16)
 				})
-				ui.Text(func() string {
+				kit.CutTip(ui.Text(func() string {
 					if id := strings.TrimSpace(m.ID.Get()); id != "" {
 						return id
 					}
 					return locales.ProviderNewModel()
-				}).Style(s.FontSize(13), s.FontWeight(500), s.Grow(1), s.SingleLine(true))
+				}).Style(s.FontSize(13), s.FontWeight(500), s.Grow(1), s.SingleLine(true)))
 				ui.Text(func() string {
 					if cw := strings.TrimSpace(m.ContextWindow.Get()); cw != "" {
 						return cw

@@ -184,7 +184,7 @@ func viewPiCoreRow(ts *theme.ThemeState, st *State, act Actions) {
 			return root
 		})
 		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(3)).Children(func() {
-			ui.Text(locales.PiCoreTitle()).Style(s.FontSize(13.5), s.FontWeight(500), s.MaxLines(1))
+			kit.CutTip(ui.Text(locales.PiCoreTitle()).Style(s.FontSize(13.5), s.FontWeight(500), s.MaxLines(1)))
 			ui.Dynamic(func() {
 				ui.Text(piRowDesc(act.PiUpdateState())).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.MaxLines(2))
 			})
@@ -247,7 +247,7 @@ func viewPiCoreTrigger(ts *theme.ThemeState, st *State, act Actions) {
 func viewPiUpdatePopover(ts *theme.ThemeState, st *State, act Actions, info PiUpdateInfo) {
 	ui.Column().Key("pi-update-popover").Style(s.Width(s.Fill), s.Gap(11)).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
-			ui.Text(piStatusTitle(info)).Style(s.FontSize(15), s.FontWeight(600), s.Grow(1), s.MaxLines(1))
+			kit.CutTip(ui.Text(piStatusTitle(info)).Style(s.FontSize(15), s.FontWeight(600), s.Grow(1), s.MaxLines(1)))
 			capsuleBg, capsuleFg := s.Palette.Surface, s.Palette.TextMuted
 			if info.Status == PiStatusAvailable || info.Status == PiStatusUpdating {
 				capsuleBg, capsuleFg = s.Palette.Accent.Alpha(0.14), s.Palette.Text
@@ -259,7 +259,7 @@ func viewPiUpdatePopover(ts *theme.ThemeState, st *State, act Actions, info PiUp
 				s.Padding(2, 7), s.Radius(6), s.NoShrink(true),
 				s.Background(capsuleBg), s.BorderWidth(1), s.BorderColor(theme.BorderSubtle),
 			).Children(func() {
-				ui.Text(piDeltaText(info)).Style(s.Font(ts.MonoFont), s.FontSize(11.5), s.TextColor(capsuleFg), s.MaxLines(1))
+				kit.CutTip(ui.Text(piDeltaText(info)).Style(s.Font(ts.MonoFont), s.FontSize(11.5), s.TextColor(capsuleFg), s.MaxLines(1)))
 			})
 		})
 		ui.Text(piStatusSub(info)).Style(s.FontSize(12.5), s.TextColor(s.Palette.TextMuted))
@@ -284,7 +284,7 @@ func viewPiUpdatePopover(ts *theme.ThemeState, st *State, act Actions, info PiUp
 			s.Width(s.Fill), s.Padding(7, 8, 7, 11), s.Gap(8), s.Align(s.Center),
 			s.Radius(8), s.Background(theme.CodeSurfaceBg), s.BorderWidth(1), s.BorderColor(s.Palette.Border),
 		).Children(func() {
-			ui.Text(cmd).Style(s.Font(ts.MonoFont), s.FontSize(12.5), s.TextColor(s.Palette.Text), s.MaxLines(1), s.MinWidth(0), s.Grow(1))
+			kit.CutTip(ui.Text(cmd).Style(s.Font(ts.MonoFont), s.FontSize(12.5), s.TextColor(s.Palette.Text), s.MaxLines(1), s.MinWidth(0), s.Grow(1)))
 			theme.SmallCopyIconButton(func() {
 				if act.CopyText != nil {
 					act.CopyText(cmd)

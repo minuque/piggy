@@ -56,7 +56,7 @@ func viewProviderHeader(ts *theme.ThemeState, st *State, prov gateway.ProviderIt
 		})
 		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(3)).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
-				ui.Text(prov.Name).Style(s.FontSize(15), s.FontWeight(600), s.SingleLine(true), s.MinWidth(0))
+				kit.CutTip(ui.Text(prov.Name).Style(s.FontSize(15), s.FontWeight(600), s.SingleLine(true), s.MinWidth(0)))
 				ui.Dynamic(func() {
 					pui.LoginRev.Get()
 					authorizing := pui.Login.Phase == "running" && pui.Login.ProviderID == prov.ID
@@ -82,7 +82,7 @@ func viewProviderHeader(ts *theme.ThemeState, st *State, prov gateway.ProviderIt
 				}
 			})
 			if prov.BaseURL != "" {
-				ui.Text(prov.BaseURL).Style(s.Font(ts.MonoFont), s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
+				kit.MiddleText(prov.BaseURL, kit.PathTail(prov.BaseURL), func() s.Attr { return s.Of(s.Font(ts.MonoFont()), s.FontSize(12)) }, s.TextColor(s.Palette.TextMuted))
 			}
 		})
 	})
@@ -214,7 +214,7 @@ func viewProviderConnection(ts *theme.ThemeState, st *State, hub *session.Hub, a
 					switch {
 					case showStoredKey:
 						ui.Text(locales.ProviderApiKey()).Style(s.FontSize(12.5), s.TextColor(s.Palette.TextMuted), s.MinWidth(76), s.NoShrink(true))
-						ui.Text("••••••••••••"+*prov.Status.Hint).Style(s.Font(ts.MonoFont), s.FontSize(12.5), s.TextColor(s.Palette.Text), s.MinWidth(0), s.SingleLine(true))
+						kit.CutTip(ui.Text("••••••••••••"+*prov.Status.Hint).Style(s.Font(ts.MonoFont), s.FontSize(12.5), s.TextColor(s.Palette.Text), s.MinWidth(0), s.SingleLine(true)))
 						editBtn := ui.ButtonBase().Key("peditkey:"+prov.ID).Label(locales.ProviderEditKey()).Tooltip(locales.ProviderEditKey()).Style(
 							s.Width(26), s.Height(26), s.Radius(6), s.Justify(s.Center), s.Align(s.Center), s.Cursor(s.CursorPointer), s.Hover(s.Background(theme.HoverBg)),
 						).OnClick(func() {
@@ -304,7 +304,7 @@ func kvRow(label, value, monoFont string, trailing func()) {
 		if val == "" {
 			val = "—"
 		}
-		ui.Text(val).Style(s.Font(monoFont), s.FontSize(12.5), s.TextColor(s.Palette.Text), s.Grow(1), s.SingleLine(true))
+		kit.CutTip(ui.Text(val).Style(s.Font(monoFont), s.FontSize(12.5), s.TextColor(s.Palette.Text), s.Grow(1), s.SingleLine(true)))
 		if trailing != nil {
 			trailing()
 		}
@@ -385,7 +385,7 @@ func viewProviderLoginPanel(ts *theme.ThemeState, st *State, hub *session.Hub, a
 						act.OpenExternal(dc.VerificationURI)
 					})
 					uriBtn.Children(func() {
-						ui.Text(dc.VerificationURI).Style(s.FontSize(12), s.TextColor(theme.Cyan), s.SingleLine(true))
+						kit.MiddleText(dc.VerificationURI, kit.PathTail(dc.VerificationURI), func() s.Attr { return s.FontSize(12) }, s.TextColor(theme.Cyan))
 					})
 				}
 			})

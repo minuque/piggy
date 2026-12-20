@@ -2,6 +2,7 @@ package transcript
 
 import (
 	"fmt"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -140,8 +141,8 @@ func viewKvCard(ts *theme.ThemeState, st *State, hub *session.Hub, slotID string
 					style.BorderWidth(1),
 					style.BorderColor(theme.BorderSubtle),
 				).Children(func() {
-					ui.Text(it.Label).Style(style.FontSize(11.5), style.TextColor(style.Palette.TextMuted), style.MaxLines(1))
-					ui.Text(it.Value).Style(style.FontSize(13.5), style.FontWeight(600), style.TextColor(fg), style.MaxLines(1))
+					kit.CutTip(ui.Text(it.Label).Style(style.FontSize(11.5), style.TextColor(style.Palette.TextMuted), style.MaxLines(1)))
+					kit.CutTip(ui.Text(it.Value).Style(style.FontSize(13.5), style.FontWeight(600), style.TextColor(fg), style.MaxLines(1)))
 				})
 			}
 		})

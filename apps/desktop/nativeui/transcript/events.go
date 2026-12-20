@@ -225,7 +225,7 @@ func viewEventRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSl
 							if row.EventTitle != "" {
 								detail = "· " + detail
 							}
-							ui.Text(detail).Style(style.FontSize(12), style.SingleLine(true), style.MinWidth(0))
+							kit.CutTip(ui.Text(detail).Style(style.FontSize(12), style.SingleLine(true), style.MinWidth(0)))
 						}
 						viewCountBadge(ts, row.Count)
 						viewDisclosureChevron(tr, open, 14)
@@ -298,7 +298,7 @@ func viewNotice(ts *theme.ThemeState, st *State, hub *session.Hub, n notice) {
 		ui.Text(n.title).Style(style.FontSize(12.5), style.FontWeight(500), style.TextColor(titleCol), style.NoShrink(true))
 		if n.detail != "" {
 			ui.Show(func() bool { return open == nil || !open.Get() }, func() {
-				ui.Text("· "+n.detail).Style(style.FontSize(12.5), style.SingleLine(true), style.MinWidth(0))
+				kit.CutTip(ui.Text("· "+n.detail).Style(style.FontSize(12.5), style.SingleLine(true), style.MinWidth(0)))
 			})
 		}
 		viewCountBadge(ts, n.count)

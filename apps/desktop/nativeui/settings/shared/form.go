@@ -59,7 +59,7 @@ func RowWithReset(key, title, desc string, showReset func() bool, onReset func()
 	ui.Row().Key(key).Style(s.Width(s.Fill), s.Padding(14, 18), s.Gap(16), s.Align(s.Center)).Children(func() {
 		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(3)).Children(func() {
 			ui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
-				ui.Text(title).Style(s.FontSize(13.5), s.FontWeight(500), s.MaxLines(1))
+				kit.CutTip(ui.Text(title).Style(s.FontSize(13.5), s.FontWeight(500), s.MaxLines(1)))
 				if showReset != nil && onReset != nil {
 					ui.Show(showReset, func() {
 						reset := ui.ButtonBase().Key(key+"-reset").Label(locales.CommonResetDefault()).Tooltip(locales.CommonResetDefault()).

@@ -95,11 +95,11 @@ func ModelPicker(ts *theme.ThemeState, hub *session.Hub, sp ModelPickerSpec) {
 			ui.DynamicOn(sp.Current, func(cur gateway.ModelRef) {
 				theme.ModelLogo(cur.Provider, cur.ID, 16)
 			})
-			ui.Text(func() string {
+			kit.CutTip(ui.Text(func() string {
 				sp.Rev()
 				title, _ := modelTriggerTitle(hub, sp.Current())
 				return title
-			}).Key(k+"model-name-text").
+			}).Key(k+"model-name-text")).
 				Style(
 					s.FontSize(func() float32 { return ts.FontPx(sp.TitleSize) }),
 					s.FontWeight(sp.TitleWeight),
@@ -455,7 +455,8 @@ func viewModelRow(ts *theme.ThemeState, hub *session.Hub, sp ModelPickerSpec, pr
 		}
 		pick.Children(func() {
 			theme.ModelLogo(m.Provider, m.ID, 16)
-			ui.Text(modelDisplayTitle(&m, m.ID)).Style(s.FontSize(func() float32 { return ts.FontPx(13) }), s.FontWeight(weight), s.TextColor(s.Palette.Text), s.MaxLines(1), s.Grow(1))
+			title := modelDisplayTitle(&m, m.ID)
+			kit.MiddleText(title, kit.IDTail(title, 12), func() s.Attr { return s.Of(s.FontSize(ts.FontPx(13)), s.FontWeight(weight)) }, s.TextColor(s.Palette.Text))
 		})
 		pick.OnClick(func() {
 			sp.Open.Set(false)

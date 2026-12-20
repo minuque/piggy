@@ -77,18 +77,18 @@ func toastCardBody(ts *theme.ThemeState, id, kind, title, desc, action string, a
 			theme.StaticIcon(iconName, 12, iconColor)
 		})
 		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(1)).Children(func() {
-			ui.Text(title).Style(
+			CutTip(ui.Text(title).Style(
 				s.FontSize(func() float32 { return ts.FontPx(13) }),
 				s.FontWeight(500),
 				s.TextColor(s.Palette.Text),
-				s.MaxLines(1),
-			)
+				s.MaxLines(2),
+			))
 			if desc != "" {
-				ui.Text(desc).Style(
+				CutTip(ui.Text(desc).Style(
 					s.FontSize(func() float32 { return ts.FontPx(12.5) }),
 					s.TextColor(s.Palette.TextMuted),
 					s.MaxLines(3),
-				)
+				))
 			}
 		})
 		if action != "" && actionButton != nil {

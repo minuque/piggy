@@ -327,7 +327,7 @@ func viewMcpRailRow(st *State, hub *session.Hub, srv gateway.McpServerItem, kind
 				}),
 				s.NoShrink(true),
 			)
-			ui.Text(srv.Name).Style(
+			kit.CutTip(ui.Text(srv.Name).Style(
 				s.MinWidth(0),
 				s.FontSize(13),
 				s.SingleLine(true),
@@ -343,7 +343,7 @@ func viewMcpRailRow(st *State, hub *session.Hub, srv gateway.McpServerItem, kind
 					}
 					return s.Palette.TextMuted
 				}),
-			)
+			))
 			if srv.Override {
 				mcpTag(locales.McpOverrideBadge(), s.Palette.Accent, s.Palette.Accent.Alpha(0.12))
 			} else if srv.Transport != "" {
@@ -396,13 +396,13 @@ func viewMcpInvalidRailRow(st *State, hub *session.Hub, inv gateway.McpInvalidEn
 	btn.Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Gap(7), s.Align(s.Center)).Children(func() {
 			theme.StaticIcon("triangle-alert", 12, theme.DangerSolid)
-			ui.Text(inv.Name).Style(
+			kit.CutTip(ui.Text(inv.Name).Style(
 				s.Grow(1),
 				s.MinWidth(0),
 				s.FontSize(13),
 				s.SingleLine(true),
 				s.TextColor(theme.DangerSolid),
-			)
+			))
 			ui.Text(locales.McpInvalidBadge()).Style(
 				s.FontSize(10.5),
 				s.TextColor(theme.DangerSolid),

@@ -34,7 +34,7 @@ func viewMcpDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 		})
 		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(3)).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
-				ui.Text(srv.Name).Style(s.FontSize(15), s.FontWeight(600), s.SingleLine(true), s.MinWidth(0))
+				kit.CutTip(ui.Text(srv.Name).Style(s.FontSize(15), s.FontWeight(600), s.SingleLine(true), s.MinWidth(0)))
 				if srv.Transport != "" {
 					mcpTag(srv.Transport, s.Palette.TextMuted, s.Palette.SurfaceHover)
 				}
@@ -68,7 +68,7 @@ func viewMcpDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 				})
 			})
 			if ep := mcpEndpointOf(srv); ep != "" {
-				ui.Text(ep).Style(s.Font(ts.MonoFont), s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
+				kit.MiddleText(ep, kit.PathTail(ep), func() s.Attr { return s.Of(s.Font(ts.MonoFont()), s.FontSize(12)) }, s.TextColor(s.Palette.TextMuted))
 			}
 		})
 	})
@@ -162,7 +162,7 @@ func viewMcpLoginPanel(ts *theme.ThemeState, st *State, hub *session.Hub, act Ac
 						act.OpenExternal(verifyURI)
 					})
 					uriBtn.Children(func() {
-						ui.Text(verifyURI).Style(s.FontSize(12), s.TextColor(theme.Cyan), s.SingleLine(true))
+						kit.MiddleText(verifyURI, kit.PathTail(verifyURI), func() s.Attr { return s.FontSize(12) }, s.TextColor(theme.Cyan))
 					})
 				}
 			})
@@ -217,12 +217,12 @@ func viewMcpToolsTab(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 								}
 								return s.Palette.TextMuted
 							}())
-							ui.Text(o.Title).Style(s.Grow(1), s.MinWidth(0), s.FontSize(12.5), s.FontWeight(500), s.SingleLine(true), s.TextColor(func() s.Color {
+							kit.CutTip(ui.Text(o.Title).Style(s.Grow(1), s.MinWidth(0), s.FontSize(12.5), s.FontWeight(500), s.SingleLine(true), s.TextColor(func() s.Color {
 								if on() {
 									return s.Palette.Text
 								}
 								return s.Palette.TextMuted
-							}))
+							})))
 							ui.Show(on, func() {
 								theme.StaticIcon("circle-check", 14, s.Palette.Accent)
 							})
@@ -419,10 +419,10 @@ func viewMcpToolsTab(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 							ui.Row().Style(s.Gap(6), s.Align(s.Center), s.MinWidth(0)).Children(func() {
 								ui.Row().Style(s.MinWidth(0)).Children(func() {
 									if prefix, action, ok := strings.Cut(t.Name, "__"); ok {
-										ui.Text(prefix+"__").Style(s.Font(ts.MonoFont), s.FontSize(12.5), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.NoShrink(true))
-										ui.Text(action).Style(s.Font(ts.MonoFont), s.FontSize(12.5), s.FontWeight(500), s.SingleLine(true), s.MinWidth(0))
+										kit.CutTip(ui.Text(prefix+"__").Style(s.Font(ts.MonoFont), s.FontSize(12.5), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.NoShrink(true)))
+										kit.CutTip(ui.Text(action).Style(s.Font(ts.MonoFont), s.FontSize(12.5), s.FontWeight(500), s.SingleLine(true), s.MinWidth(0)))
 									} else {
-										ui.Text(t.Name).Style(s.Font(ts.MonoFont), s.FontSize(12.5), s.FontWeight(500), s.SingleLine(true), s.MinWidth(0))
+										kit.CutTip(ui.Text(t.Name).Style(s.Font(ts.MonoFont), s.FontSize(12.5), s.FontWeight(500), s.SingleLine(true), s.MinWidth(0)))
 									}
 								})
 								if t.Annotations != nil && t.Annotations.ReadOnlyHint != nil && *t.Annotations.ReadOnlyHint {

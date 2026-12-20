@@ -11,29 +11,13 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
-const trailingFade = 24
-
-var fadeInk = style.Hex("#000000")
-
-func fadeEnd(el ui.Element) ui.Element {
-	size := el.Size()
-	ui.Effect(func() {
-		w := max(size.Get().Width, 1)
-		el.Mask(ui.Mask{Image: ui.LinearGradient{Angle: 90, From: fadeInk, To: style.Transparent, Start: max(0, 1-trailingFade/w), End: 1}})
-	})
-	return el
-}
-
 func clippedText(text string, attrs ...style.Attr) {
-	fadeEnd(ui.Box().Style(style.Grow(1), style.MinWidth(0), style.Overflow(style.ClipX))).Children(func() {
-		ui.Text(text).Style(append([]style.Attr{style.NoWrap(true), style.NoShrink(true)}, attrs...)...)
-	})
+	kit.CutTip(ui.Text(text).Style(append([]style.Attr{style.Grow(1), style.MinWidth(0), style.SingleLine(true)}, attrs...)...))
 }
 
 func clippedTitle(st *State, id, fallback string, attrs ...style.Attr) {
-	fadeEnd(ui.Box().Style(style.Grow(1), style.MinWidth(0), style.Overflow(style.ClipX))).Children(func() {
-		kit.RollText(func() string { return st.TitleText(id, fallback) }, func() bool { return st.TitleFlashing(id) }, append([]style.Attr{style.NoWrap(true), style.NoShrink(true)}, attrs...)...)
-	})
+	kit.CutTip(kit.RollText(func() string { return st.TitleText(id, fallback) }, func() bool { return st.TitleFlashing(id) }, append([]style.Attr{style.MinWidth(0), style.SingleLine(true)}, attrs...)...).
+		Style(style.Grow(1)))
 }
 
 func renameableTitle(ts *theme.ThemeState, st *State, hub *session.Hub, id string, height float32, title func()) {

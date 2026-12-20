@@ -239,14 +239,14 @@ func viewCodeCardHeader(ts *theme.ThemeState, key, title string, onCopy func()) 
 		style.Align(style.Center),
 		style.Background(theme.SurfaceCard),
 	).Children(func() {
-		ui.Text(title).Style(
+		kit.CutTip(ui.Text(title).Style(
 			style.Font(ts.MonoFont),
 			style.FontSize(ts.CodeSize),
 			style.TextColor(style.Palette.TextMuted),
 			style.SingleLine(true),
 			style.Grow(1),
 			style.MinWidth(0),
-		)
+		))
 		theme.SmallCopyIconButton(onCopy).Key("copyout:" + key)
 	})
 }

@@ -163,11 +163,7 @@ func defaultTabTitle(command string, n int64) string {
 	if len(fields) == 0 {
 		return fmt.Sprintf("shell %d", n)
 	}
-	title := strings.Join(fields[:min(2, len(fields))], " ")
-	if len(title) > 24 {
-		return title[:23] + "…"
-	}
-	return title
+	return strings.Join(fields[:min(2, len(fields))], " ")
 }
 
 func (s *State) OpenTab(sessionID, cwd, title, command string, byAgent, reveal bool) (*Pane, error) {

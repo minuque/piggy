@@ -76,13 +76,7 @@ func viewGitLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
 							}
 							st.FocusAndExpandGitFile(hub, node.Path)
 						}, func() {
-							ui.Text(node.Name).Style(
-								style.FontSize(func() float32 { return ts.FontPx(13) }),
-								style.TextColor(style.Palette.Text),
-								style.MaxLines(1),
-								style.Grow(1),
-								style.MinWidth(0),
-							)
+							kit.MiddleText(node.Name, kit.FileTail(node.Name), func() style.Attr { return style.FontSize(ts.FontPx(13)) }, style.TextColor(style.Palette.Text))
 							if node.File != nil {
 								viewDiffCounts(ts, *node.File)
 							}
@@ -478,14 +472,7 @@ func viewGitDiffCard(ts *theme.ThemeState, st *State, hub *session.Hub, actions 
 				style.NoShrink(true),
 			)
 			if dir != "" {
-				ui.Text(dir).Style(
-					style.Font(ts.MonoFont),
-					style.FontSize(11.5),
-					style.TextColor(style.Palette.TextMuted),
-					style.MaxLines(1),
-					style.Grow(1),
-					style.MinWidth(0),
-				)
+				kit.MiddleText(dir, kit.PathTail(dir), func() style.Attr { return style.Of(style.Font(ts.MonoFont()), style.FontSize(11.5)) }, style.TextColor(style.Palette.TextMuted))
 			} else {
 				ui.Box().Style(style.Grow(1))
 			}
@@ -535,8 +522,6 @@ type gitEntryView struct {
 	errText string
 	resp    *gateway.GitFileDiffResponse
 }
-
-
 
 func viewDiffCounts(ts *theme.ThemeState, f gateway.GitDiffFile) {
 	if f.Untracked {

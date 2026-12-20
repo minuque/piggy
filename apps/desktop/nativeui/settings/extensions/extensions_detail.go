@@ -120,14 +120,14 @@ func viewExtDetailHeader(ts *theme.ThemeState, item gateway.ExtensionItem, loade
 		shared.IconBox(extIconName(item), 38, 18, 9)
 		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(3)).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Align(s.Center), s.Wrap(true)).Children(func() {
-				ui.Text(extDisplayTitle(item)).Style(s.FontSize(15), s.FontWeight(600), s.SingleLine(true))
+				kit.CutTip(ui.Text(extDisplayTitle(item)).Style(s.FontSize(15), s.FontWeight(600), s.SingleLine(true)))
 				extStateChips(ts, item, errMsg)
 				if errMsg == "" {
 					statusLabel, statusFg, statusBg := extStatusStyle(item.Enabled, loaded)
 					shared.Chip(statusLabel, statusFg, statusBg, false, ts)
 				}
 			})
-			ui.Text(subtitle).Style(s.Font(ts.MonoFont), s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
+			kit.CutTip(ui.Text(subtitle).Style(s.Font(ts.MonoFont), s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.SingleLine(true)))
 		})
 	})
 }
@@ -406,13 +406,13 @@ func viewExtFileTree(ts *theme.ThemeState, st *State, hub *session.Hub, extPath 
 						ui.Box().Style(s.Width(arrow), s.NoShrink(true))
 						theme.FileIcon(node.Path, false, theme.ScalePx(size, 15))
 					})
-					ui.Text(node.Name).Style(
+					kit.CutTip(ui.Text(node.Name).Style(
 						s.FontSize(func() float32 { return ts.FontPx(12) }),
 						s.TextColor(s.Palette.Text),
 						s.MaxLines(1),
 						s.Grow(1),
 						s.MinWidth(0),
-					)
+					))
 				})
 			},
 		)
@@ -455,13 +455,13 @@ func viewExtFileReader(ts *theme.ThemeState, st *State, hub *session.Hub, act Ac
 				}
 				ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Gap(6), s.Align(s.Center)).Children(func() {
 					theme.FileIcon(relPath, false, ts.FontPx(14))
-					ui.Text(relPath).Style(
+					kit.CutTip(ui.Text(relPath).Style(
 						s.Font(ts.MonoFont),
 						s.FontSize(func() float32 { return ts.FontPx(12) }),
 						s.TextColor(s.Palette.Text),
 						s.MaxLines(1),
 						s.MinWidth(0),
-					)
+					))
 				})
 			})
 			ui.Toolbar(func() {

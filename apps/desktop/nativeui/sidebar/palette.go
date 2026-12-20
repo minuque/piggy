@@ -101,12 +101,12 @@ func sessionPaletteItems(st *State, hub *session.Hub, query string, detailSize f
 			},
 			Detail: func() {
 				projectIconView(st, hub, sess.Cwd, nil, detailSize)
-				ui.Text(session.ProjectName(sess.Cwd)).Style(
+				kit.CutTip(ui.Text(session.ProjectName(sess.Cwd)).Style(
 					style.FontSize(detailSize),
 					style.TextColor(style.Palette.TextMuted),
-					style.MaxLines(1),
+					style.SingleLine(true),
 					style.MinWidth(0),
-				)
+				))
 				if archived {
 					ui.Text(locales.SidebarSettled()).Style(
 						style.FontSize(11),
@@ -156,12 +156,7 @@ func projectPaletteItems(st *State, hub *session.Hub, act Actions, query string,
 				projectIconView(st, hub, p.Cwd, nil, func() float32 { return detailSize() + 3 })
 			},
 			Detail: func() {
-				ui.Text(p.Cwd).Style(
-					style.FontSize(detailSize),
-					style.TextColor(style.Palette.TextMuted),
-					style.MaxLines(1),
-					style.MinWidth(0),
-				)
+				kit.MiddleText(p.Cwd, kit.PathTail(p.Cwd), func() style.Attr { return style.FontSize(detailSize()) }, style.TextColor(style.Palette.TextMuted))
 			},
 		}
 		if act.TogglePinnedProject != nil {

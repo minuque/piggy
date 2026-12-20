@@ -426,7 +426,7 @@ func viewFontCombobox(
 								onCommit(n)
 							})
 							item.Children(func() {
-								ui.Text(n).Style(style.Font(n), style.FontSize(13), style.MaxLines(1), style.Grow(1))
+								kit.CutTip(ui.Text(n).Style(style.Font(n), style.FontSize(13), style.MaxLines(1), style.Grow(1)))
 								if n == cur {
 									theme.Glyph("check", 14, style.Palette.Accent)
 								}

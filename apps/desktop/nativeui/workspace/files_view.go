@@ -91,13 +91,7 @@ func viewFilesLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
 								}
 								st.OpenFile(hub, node.Path, 0)
 							}, func() {
-								ui.Text(node.Name).Style(
-									style.FontSize(func() float32 { return ts.FontPx(13) }),
-									style.TextColor(style.Palette.Text),
-									style.MaxLines(1),
-									style.Grow(1),
-									style.MinWidth(0),
-								)
+								kit.MiddleText(node.Name, kit.FileTail(node.Name), func() style.Attr { return style.FontSize(ts.FontPx(13)) }, style.TextColor(style.Palette.Text))
 							})
 						},
 					)
@@ -274,19 +268,14 @@ func viewFilteredFileResults(ts *theme.ThemeState, st *State, hub *session.Hub) 
 			}).Children(func() {
 				theme.FileIcon(entry.Path, isDir, 13.5)
 				ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(1)).Children(func() {
-					ui.Text(base).Style(
+					kit.CutTip(ui.Text(base).Style(
 						style.Font(ts.MonoFont),
 						style.FontSize(func() float32 { return ts.FontPx(12) }),
 						style.TextColor(style.Palette.Text),
 						style.MaxLines(1),
-					)
+					))
 					if dir != "" {
-						ui.Text(dir).Style(
-							style.Font(ts.MonoFont),
-							style.FontSize(11),
-							style.TextColor(style.Palette.TextMuted),
-							style.MaxLines(1),
-						)
+						kit.MiddleText(dir, kit.PathTail(dir), func() style.Attr { return style.Of(style.Font(ts.MonoFont()), style.FontSize(11)) }, style.TextColor(style.Palette.TextMuted))
 					}
 				})
 			})
@@ -353,7 +342,7 @@ func viewContentSearchResults(ts *theme.ThemeState, st *State, hub *session.Hub,
 				}).Children(func() {
 					ui.Row().Style(style.Width(style.Fill), style.Gap(5), style.Align(style.Center)).Children(func() {
 						theme.FileIcon(match.Path, false, 12.5)
-						ui.Text(base).Style(
+						kit.CutTip(ui.Text(base).Style(
 							style.Font(ts.MonoFont),
 							style.FontSize(12),
 							style.FontWeight(style.Medium),
@@ -361,7 +350,7 @@ func viewContentSearchResults(ts *theme.ThemeState, st *State, hub *session.Hub,
 							style.MaxLines(1),
 							style.Grow(1),
 							style.MinWidth(0),
-						)
+						))
 						ui.Text("L"+strconv.Itoa(match.Line)).Style(
 							style.Font(ts.MonoFont),
 							style.FontSize(11),
@@ -369,12 +358,12 @@ func viewContentSearchResults(ts *theme.ThemeState, st *State, hub *session.Hub,
 							style.NoShrink(true),
 						)
 					})
-					ui.Text(strings.TrimSpace(match.Text)).Style(
+					kit.CutTip(ui.Text(strings.TrimSpace(match.Text)).Style(
 						style.Font(ts.MonoFont),
 						style.FontSize(11.5),
 						style.TextColor(style.Palette.TextMuted),
 						style.MaxLines(1),
-					)
+					))
 				})
 			},
 		)
@@ -393,9 +382,10 @@ func viewFileReaderHead(ts *theme.ThemeState, st *State, hub *session.Hub, actio
 		style.BorderWidth(0, 0, 1, 0),
 		style.NoShrink(true),
 	).Children(func() {
-		ui.Row().Style(style.Grow(1), style.MinWidth(0), style.Height(style.Fill), style.Align(style.Center), style.Overflow(style.ScrollX)).Children(func() {
+		ui.Row().Style(style.Grow(1), style.MinWidth(0), style.Height(style.Fill), style.Align(style.Center)).Children(func() {
 			kit.PanelTabs(kit.PanelTabsSpec[string]{
 				Key:      "ws-file-tab",
+				Edge:     style.Palette.Background,
 				Label:    locales.WorkspaceFiles(),
 				Items:    st.OpenFiles.Get,
 				ID:       func(p string) string { return p },
@@ -414,7 +404,7 @@ func viewFileReaderHead(ts *theme.ThemeState, st *State, hub *session.Hub, actio
 				},
 				Content: func(p string, active bool) {
 					theme.FileIcon(p, false, ts.FontPx(13))
-					kit.PanelTabTitle(path.Base(p), active, 160, style.Font(ts.MonoFont))
+					kit.PanelTabFileTitle(fileTabTitle(p, st.OpenFiles.Peek()), active, 160, func() style.Attr { return style.Font(ts.MonoFont()) })
 				},
 			})
 		})
@@ -522,4 +512,14 @@ func viewFileReader(ts *theme.ThemeState, st *State, hub *session.Hub, actions A
 			})
 		})
 	})
+}
+
+func fileTabTitle(p string, open []string) string {
+	base := path.Base(p)
+	for _, o := range open {
+		if o != p && path.Base(o) == base {
+			return path.Join(path.Base(path.Dir(p)), base)
+		}
+	}
+	return base
 }

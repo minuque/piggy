@@ -181,6 +181,8 @@ func headerProjectIconSpec(hub *session.Hub, cwd string) theme.ProjectIconSpec {
 	}
 }
 
+const headerCwdFoldWidth = 320
+
 func (w *Workbench) viewHeader(slotW func() float32) {
 	c := ui.Current()
 	bar := c.TitleBar()
@@ -198,23 +200,33 @@ func (w *Workbench) viewHeader(slotW func() float32) {
 		style.BorderColor(style.Palette.Border),
 		style.BorderWidth(0, 0, 1, 0),
 	).DragWindow().Children(func() {
-		ui.Row().Style(style.Gap(7), style.Grow(1), style.MinWidth(0), style.Align(style.Center), style.Overflow(style.Clip)).Children(func() {
+		crumb := ui.Row().Style(style.Gap(7), style.Grow(1), style.MinWidth(0), style.Align(style.Center), style.Overflow(style.Clip))
+		crumbW := crumb.Size()
+		cwdFolded := func() bool { return crumbW.Get().Width < headerCwdFoldWidth }
+		crumb.Children(func() {
 			ui.Show(func() bool { return w.activeSessionID.Get() != "" && w.headerCwd.Get() != "" }, func() {
-				ui.Row().Style(style.Gap(6), style.Align(style.Center), style.NoShrink(true)).Children(func() {
+				ui.Row().Style(style.Gap(6), style.Align(style.Center), style.NoShrink(true)).Tooltip(func() string {
+					if cwdFolded() {
+						return w.headerCwd.Get()
+					}
+					return ""
+				}).Children(func() {
 					ui.Dynamic(func() {
 						w.sidebar.IconsRev.Get()
 						cwd := w.headerCwdPath.Get()
 						sz := max(13, w.themeState.UISize.Get()+1)
 						theme.ProjectIcon(headerProjectIconSpec(w.hub, cwd), false, sz)
 					})
-					ui.Text(w.headerCwd).Style(
-						style.FontSize(w.themeState.UISize),
-						style.FontWeight(500),
-						style.TextColor(style.Palette.Text),
-						style.MaxLines(1),
-						style.MaxWidth(180),
-						style.NoShrink(true),
-					)
+					ui.Show(func() bool { return !cwdFolded() }, func() {
+						kit.CutTip(ui.Text(w.headerCwd).Style(
+							style.FontSize(w.themeState.UISize),
+							style.FontWeight(500),
+							style.TextColor(style.Palette.Text),
+							style.MaxLines(1),
+							style.MaxWidth(180),
+							style.NoShrink(true),
+						))
+					})
 				})
 				ui.Text("/").Style(
 					style.FontSize(w.themeState.UISize),
@@ -222,11 +234,11 @@ func (w *Workbench) viewHeader(slotW func() float32) {
 					style.NoShrink(true),
 				)
 			})
-			ui.Box().Style(style.Grow(1), style.MinWidth(0), style.Overflow(style.ClipX)).Children(func() {
+			kit.CutTip(ui.Box().Style(style.Grow(1), style.MinWidth(0), style.Overflow(style.ClipX))).Children(func() {
 				kit.RollText(w.headerTitle, w.headerFlash,
 					style.FontSize(w.themeState.UISize),
 					style.FontWeight(600),
-					style.MaxLines(1),
+					style.SingleLine(true),
 					style.MinWidth(0),
 				)
 			})

@@ -1,6 +1,8 @@
 package theme
 
 import (
+	"time"
+
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
@@ -199,6 +201,8 @@ func scrollbars(t *ui.Theme) {
 	}
 }
 
+const tooltipDelay = 400 * time.Millisecond
+
 func BuildTheme(dark bool, prefs ...FontPrefs) *ui.Theme {
 	var fp FontPrefs
 	if len(prefs) > 0 {
@@ -221,6 +225,7 @@ func BuildTheme(dark bool, prefs ...FontPrefs) *ui.Theme {
 		base.InverseText = s.Hex("#121216")
 		base.Radius = 8
 		base.Spacing = 4
+		base.TooltipDelay = tooltipDelay
 		base.Font = fp.UIFont
 		base.FontSize = uiSize
 		scrollbars(base)
@@ -238,6 +243,7 @@ func BuildTheme(dark bool, prefs ...FontPrefs) *ui.Theme {
 	base.InverseText = s.Hex("#FFFFFF")
 	base.Radius = 8
 	base.Spacing = 4
+	base.TooltipDelay = tooltipDelay
 	base.Font = fp.UIFont
 	base.FontSize = uiSize
 	scrollbars(base)

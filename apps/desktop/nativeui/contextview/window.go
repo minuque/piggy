@@ -365,7 +365,7 @@ func viewContextLegend(ts *theme.ThemeState, st *State, usage func() *gateway.Co
 							)
 					})
 				})
-				ui.Text(func() string { return formatTokens(tokens()) }).
+				ui.Text(func() string { return formatTokens(tokens()) }).Tooltip(tokensTip(tokens)).
 					Style(s.MinWidth(44), s.TextAlign(s.End), s.FontSize(metaSize), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.NoShrink(true), s.MaxLines(1)).
 					ContentTransition(ui.ContentTransition{Numeric: true})
 				ui.Text(func() string { return formatShare(tokens(), usage().Window) }).
@@ -387,7 +387,7 @@ func viewContextStaticLine(ts *theme.ThemeState, usage func() *gateway.ContextUs
 		ui.Row().Style(s.Gap(5), s.Align(s.Center)).Children(func() {
 			ui.Box().Style(s.Width(7), s.Height(7), s.Radius(2), s.NoShrink(true), s.Background(color))
 			ui.Text(label).Style(s.FontSize(size), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
-			ui.Text(func() string { return formatTokens(tokens()) }).
+			ui.Text(func() string { return formatTokens(tokens()) }).Tooltip(tokensTip(tokens)).
 				Style(s.FontSize(size), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.MaxLines(1)).
 				ContentTransition(ui.ContentTransition{Numeric: true})
 			ui.Text(func() string { return formatShare(tokens(), usage().Window) }).
@@ -454,7 +454,7 @@ func viewContextSession(ts *theme.ThemeState, usage func() *gateway.ContextUsage
 		return func() {
 			ui.Row().Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.Gap(6), s.Align(s.Center)).Children(func() {
 				ui.Text(label).Style(s.Grow(1), s.MinWidth(0), s.FontSize(size), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
-				ui.Text(func() string { return formatTokens(value(tokens())) }).
+				ui.Text(func() string { return formatTokens(value(tokens())) }).Tooltip(tokensTip(func() int { return value(tokens()) })).
 					Style(s.FontSize(size), s.FontWeight(500), s.FontFeatures("tnum"), s.MaxLines(1)).
 					ContentTransition(ui.ContentTransition{Numeric: true})
 			})
@@ -464,7 +464,7 @@ func viewContextSession(ts *theme.ThemeState, usage func() *gateway.ContextUsage
 		ui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Align(s.Center)).Children(func() {
 			theme.StaticIcon("database", 14, s.Palette.TextMuted)
 			ui.Show(func() bool { return usage().Tokens != nil }, func() {
-				ui.Text(func() string { return locales.ContextTotalTokens(formatTokens(contextSessionTotalTokens(tokens()))) }).
+				ui.Text(func() string { return locales.ContextTotalTokens(formatTokens(contextSessionTotalTokens(tokens()))) }).Tooltip(tokensTip(func() int { return contextSessionTotalTokens(tokens()) })).
 					Style(s.FontSize(headSize), s.FontWeight(600), s.FontFeatures("tnum"), s.NoShrink(true), s.MaxLines(1)).
 					ContentTransition(ui.ContentTransition{Numeric: true})
 				ui.Box().Style(s.Width(2), s.Height(2), s.Radius(1), s.Margin(0, 2), s.NoShrink(true), s.Background(s.Palette.TextMuted))

@@ -257,13 +257,13 @@ func viewScopeButton(ts *theme.ThemeState, st *State, hub *session.Hub) {
 		st.ScopeMenuOpen.Set(!st.ScopeMenuOpen.Peek())
 	})
 	btn.Children(func() {
-		ui.Text(func() string { return scopeLabel(st) }).Style(
+		kit.CutTip(ui.Text(func() string { return scopeLabel(st) }).Style(
 			style.Font(ts.MonoFont),
 			style.FontSize(func() float32 { return ts.FontPx(12) }),
 			style.TextColor(style.Palette.Text),
 			style.MaxLines(1),
 			style.MinWidth(0),
-		)
+		))
 		theme.StaticIcon("chevron-down", 12, style.Palette.TextMuted)
 	})
 	ui.Popover(btn, st.ScopeMenuOpen, func(panel ui.Element) {
@@ -371,13 +371,13 @@ func viewPopoverRow(key, label string, detailFn func() string, checkedFn func() 
 		ui.Show(checkedFn, func() {
 			theme.StaticIcon("check", 12, style.Palette.Accent)
 		})
-		ui.Text(label).Style(
+		kit.CutTip(ui.Text(label).Style(
 			style.FontSize(12.5),
 			style.TextColor(style.Palette.Text),
 			style.MaxLines(1),
 			style.Grow(1),
 			style.MinWidth(0),
-		)
+		))
 		ui.Show(func() bool { return detailFn() != "" }, func() {
 			ui.Text(detailFn).Style(
 				style.FontSize(11.5),

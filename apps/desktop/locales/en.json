@@ -340,6 +340,8 @@
   "sessionReadyHint": "The session is ready. Type a message and press Enter to send it",
   "noSessionHint": "Select a session, or click “+ New session” to start",
   "scrollToBottom": "Scroll to bottom",
+  "tabsScrollBack": "Scroll tabs back",
+  "tabsScrollForward": "Scroll tabs forward",
   "turnAborted": "Abort",
   "modelError": "The model returned an error",
   "imageLabel": "Image",
@@ -1547,6 +1549,10 @@
   "contextLatestTtft": "Time to first token (TTFT)",
   "contextAvgTps": "Tokens per second (TPS)",
   "contextTotalTokens": "{tokens} tok",
+  "contextTokensExact": "{count} tokens",
+  "@contextTokensExact": {
+    "placeholders": { "count": { "type": "int", "format": "decimalPattern" } }
+  },
   "contextPreviewRefreshed": "Context refreshed",
   "emptyDetails": "Details",
   "emptyClearFilters": "Clear filters",

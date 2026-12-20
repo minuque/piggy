@@ -247,7 +247,7 @@ func viewProviderRailRow(st *State, hub *session.Hub, prov gateway.ProviderItem)
 	btn.Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
 			theme.VendorLogo(prov.ID, 16)
-			ui.Text(prov.Name).Style(
+			kit.CutTip(ui.Text(prov.Name).Style(
 				s.Grow(1),
 				s.MinWidth(0),
 				s.FontSize(13),
@@ -264,7 +264,7 @@ func viewProviderRailRow(st *State, hub *session.Hub, prov gateway.ProviderItem)
 					}
 					return s.Palette.TextMuted
 				}),
-			)
+			))
 			if prov.Status.Configured {
 				enabled := countEnabledModels(prov.Models)
 				countText := fmt.Sprintf("%d", len(prov.Models))

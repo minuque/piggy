@@ -124,8 +124,8 @@ func viewProjectDirectoryList(st *State, hub *session.Hub, act Actions) {
 				pick.Children(func() {
 					theme.ProjectIcon(shared.ProjectIconSpec(st.Host, p.Cwd), false, 18)
 					ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(2)).Children(func() {
-						ui.Text(p.Name).Style(s.FontSize(13.5), s.FontWeight(500), s.MaxLines(1))
-						ui.Text(p.Cwd).Style(s.FontSize(11.5), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
+						kit.CutTip(ui.Text(p.Name).Style(s.FontSize(13.5), s.FontWeight(500), s.MaxLines(1)))
+						kit.MiddleText(p.Cwd, kit.PathTail(p.Cwd), func() s.Attr { return s.FontSize(11.5) }, s.TextColor(s.Palette.TextMuted))
 					})
 				})
 				ui.Show(func() bool { return isPinned || hovered.Get() }, func() {

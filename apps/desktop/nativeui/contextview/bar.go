@@ -259,6 +259,15 @@ func formatTokens(n int) string {
 	return trim(fmt.Sprintf("%.1f", float64(n)/1_000_000)) + "M"
 }
 
+func tokensTip(n func() int) func() string {
+	return func() string {
+		if v := n(); v >= 1000 {
+			return locales.ContextTokensExact(v)
+		}
+		return ""
+	}
+}
+
 func formatShare(n, total int) string {
 	if total <= 0 || n <= 0 {
 		return "0%"

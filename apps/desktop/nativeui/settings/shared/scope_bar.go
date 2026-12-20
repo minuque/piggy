@@ -216,8 +216,8 @@ func ViewScopePicker(ts *theme.ThemeState, host *Host, hub *session.Hub, act Act
 								pick.Children(func() {
 									theme.ProjectIcon(ProjectIconSpec(host, p.Cwd), false, 14)
 									ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(1)).Children(func() {
-										ui.Text(p.Name).Style(s.FontSize(13), s.FontWeight(500), s.MaxLines(1))
-										ui.Text(p.Cwd).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
+										kit.CutTip(ui.Text(p.Name).Style(s.FontSize(13), s.FontWeight(500), s.MaxLines(1)))
+										kit.CutTip(ui.Text(p.Cwd).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted), s.MaxLines(1)))
 									})
 								})
 								if selected {

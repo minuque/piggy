@@ -3154,6 +3154,30 @@ func (msgs Messages) ScrollToBottom() string {
 	return Catalog.Format(msgs.locale, "scrollToBottom", nil)
 }
 
+// TabsScrollBack says "Scroll tabs back"
+// in the language the app shows.
+func TabsScrollBack() string {
+	return Catalog.Say("tabsScrollBack", nil)
+}
+
+// TabsScrollBack says "Scroll tabs back"
+// in the language of msgs.
+func (msgs Messages) TabsScrollBack() string {
+	return Catalog.Format(msgs.locale, "tabsScrollBack", nil)
+}
+
+// TabsScrollForward says "Scroll tabs forward"
+// in the language the app shows.
+func TabsScrollForward() string {
+	return Catalog.Say("tabsScrollForward", nil)
+}
+
+// TabsScrollForward says "Scroll tabs forward"
+// in the language of msgs.
+func (msgs Messages) TabsScrollForward() string {
+	return Catalog.Format(msgs.locale, "tabsScrollForward", nil)
+}
+
 // TurnAborted says "Abort"
 // in the language the app shows.
 func TurnAborted() string {
@@ -13484,6 +13508,18 @@ func ContextTotalTokens(tokens string) string {
 // in the language of msgs.
 func (msgs Messages) ContextTotalTokens(tokens string) string {
 	return Catalog.Format(msgs.locale, "contextTotalTokens", map[string]any{"tokens": tokens})
+}
+
+// ContextTokensExact says "{count} tokens"
+// in the language the app shows.
+func ContextTokensExact(count int) string {
+	return Catalog.Say("contextTokensExact", map[string]any{"count": count})
+}
+
+// ContextTokensExact says "{count} tokens"
+// in the language of msgs.
+func (msgs Messages) ContextTokensExact(count int) string {
+	return Catalog.Format(msgs.locale, "contextTokensExact", map[string]any{"count": count})
 }
 
 // ContextPreviewRefreshed says "Context refreshed"

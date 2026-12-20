@@ -165,14 +165,14 @@ func viewToolTaskCard(ts *theme.ThemeState, hub *session.Hub, key string, entry 
 						if t.Status == "failed" {
 							col = theme.DangerSolid
 						}
-						ui.Text(detail).Style(
+						kit.CutTip(ui.Text(detail).Style(
 							style.Font(ts.BodyFont),
 							style.FontSize(func() float32 { return max(10, ts.CodeSize.Get()-0.5) }),
 							style.TextColor(col),
 							style.SingleLine(true),
 							style.Grow(1),
 							style.MinWidth(0),
-						)
+						))
 					} else {
 						ui.Spacer()
 					}
@@ -241,13 +241,13 @@ func viewTaskRow(ts *theme.ThemeState, hub *session.Hub, slot *RowSlot) {
 					kit.RollText(lbl, running, style.FontSize(12), style.FontWeight(500), style.When(!running, style.TextColor(labelCol)), style.NoShrink(true)).
 						Style(style.NoShrink(true), kit.WidthTransition(), style.When(running, style.TextColor(style.Palette.TextMuted)))
 					if desc != "" {
-						ui.Text("· "+desc).Style(
+						kit.CutTip(ui.Text("· "+desc).Style(
 							style.FontSize(12),
 							style.TextColor(style.Palette.TextMuted),
 							style.SingleLine(true),
 							style.Grow(1),
 							style.MinWidth(0),
-						)
+						))
 					} else {
 						ui.Spacer()
 					}

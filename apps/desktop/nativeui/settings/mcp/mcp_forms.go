@@ -200,7 +200,7 @@ func viewMcpInherited(st *State, hub *session.Hub, srv gateway.McpServerItem) {
 				theme.StaticIcon("plug", 18, s.Palette.TextMuted)
 			})
 			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(4)).Children(func() {
-				ui.Text(srv.Name).Style(s.FontSize(16), s.FontWeight(600), s.MaxLines(1))
+				kit.CutTip(ui.Text(srv.Name).Style(s.FontSize(16), s.FontWeight(600), s.MaxLines(1)))
 				ui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
 					ui.Text(locales.McpGroupInherited()).Style(
 						s.FontSize(11.5), s.TextColor(s.Palette.TextMuted), s.Background(s.Palette.SurfaceHover), s.Padding(2, 7), s.Radius(999),

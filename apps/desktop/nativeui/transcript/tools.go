@@ -149,14 +149,14 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 						setExpanded(hub, slot.ID, open.Peek())
 					})
 				tr.Children(func() {
-					kit.RollText(func() string {
+					kit.CutTip(kit.RollText(func() string {
 						return headerText(slot.Row.Get(), true)
 					}, func() bool { return slot.Row.Get().Live },
 						style.Font(ts.BodyFont),
 						style.FontSize(ts.CodeSize),
 						style.SingleLine(true),
 						style.MinWidth(0),
-					)
+					))
 					ui.Show(func() bool { return slot.Row.Get().Added > 0 }, func() {
 						kit.DiffChip(ts, func() string { return fmt.Sprintf("+%d", slot.Row.Get().Added) }, style.Palette.Success, theme.SuccessSubtle)
 					})
@@ -477,12 +477,7 @@ func viewToolStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hub *
 				style.When(isError, style.TextColor(theme.DangerSolid)),
 			)
 			ui.Show(func() bool { return summary.Get() != "" }, func() {
-				ui.Text(summary).Style(
-					style.Font(ts.BodyFont),
-					style.FontSize(ts.CodeSize),
-					style.SingleLine(true),
-					style.MinWidth(0),
-				)
+				kit.MiddleTextFunc(summary.Get, kit.SmartTail, func() style.Attr { return style.Of(style.Font(ts.BodyFont()), style.FontSize(ts.CodeSize.Get())) })
 			})
 			ui.Show(func() bool { return added.Get() > 0 }, func() {
 				kit.DiffChip(ts, func() string { return fmt.Sprintf("+%d", added.Get()) }, style.Palette.Success, theme.SuccessSubtle)

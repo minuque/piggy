@@ -167,7 +167,7 @@ func viewProviderModelsPreview(ts *theme.ThemeState, prov gateway.ProviderItem) 
 						ui.Row().Style(s.Width(s.Fill), s.Padding(8, 14), s.Gap(10), s.Align(s.Center)).Children(func() {
 							theme.ModelLogo(prov.ID, m.ID, 15)
 							ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(2)).Children(func() {
-								ui.Text(title).Style(s.FontSize(12.5), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
+								kit.CutTip(ui.Text(title).Style(s.FontSize(12.5), s.TextColor(s.Palette.TextMuted), s.SingleLine(true)))
 								viewModelMetaChips(ts, m, title)
 							})
 						})
@@ -183,7 +183,7 @@ func viewModelMetaChips(ts *theme.ThemeState, model gateway.ProviderModelItem, t
 	hasImg := slices.Contains(model.Input, "image")
 	if cw == "" && !model.Reasoning && !hasImg {
 		if title != model.ID {
-			ui.Text(model.ID).Style(s.Font(ts.MonoFont), s.FontSize(11.5), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
+			kit.CutTip(ui.Text(model.ID).Style(s.Font(ts.MonoFont), s.FontSize(11.5), s.TextColor(s.Palette.TextMuted), s.SingleLine(true)))
 		}
 		return
 	}
@@ -246,7 +246,7 @@ func viewProviderModelRow(ts *theme.ThemeState, st *State, hub *session.Hub, pro
 				theme.ModelLogo(prov.ID, model.ID, 16)
 				ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(2)).Children(func() {
 					ui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
-						ui.Text(title).Style(s.FontSize(13), s.FontWeight(500), s.TextColor(titleCol), s.SingleLine(true))
+						kit.CutTip(ui.Text(title).Style(s.FontSize(13), s.FontWeight(500), s.TextColor(titleCol), s.SingleLine(true)))
 						if isDefault {
 							ui.Text(locales.ProviderDefault()).Style(
 								s.FontSize(11),
@@ -496,7 +496,7 @@ func viewModelParamsForm(ts *theme.ThemeState, st *State, hub *session.Hub, prov
 		ui.Dynamic(func() {
 			pui.ParamsRev.Get()
 			ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center), s.Padding(12, 0, 0, 0), s.BorderWidth(1, 0, 0, 0), s.BorderColor(theme.BorderSubtle)).Children(func() {
-				ui.Text(model.ID).Style(s.Font(ts.MonoFont), s.FontSize(11.5), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.Grow(1), s.MinWidth(0))
+				kit.CutTip(ui.Text(model.ID).Style(s.Font(ts.MonoFont), s.FontSize(11.5), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.Grow(1), s.MinWidth(0)))
 				kit.SecondaryButton(locales.ProviderParamsReset()).Key("mp-reset:" + model.ID).Disabled(d.Saving).OnClick(func() {
 					resetModelParams(st, hub, prov.ID, model.ID)
 				})

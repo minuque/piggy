@@ -113,12 +113,12 @@ func viewAppVersionRow(ts *theme.ThemeState, act Actions) {
 			theme.AppLogo(32)
 			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(3)).Children(func() {
 				ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
-					ui.Text("Piggy").Style(s.FontSize(13.5), s.FontWeight(600), s.MaxLines(1), s.NoShrink(true))
+					kit.CutTip(ui.Text("Piggy").Style(s.FontSize(13.5), s.FontWeight(600), s.MaxLines(1), s.NoShrink(true)))
 					aboutVersionBadge(ts, displayBadge, badge, badgeFg, badgeBg, act)
 					aboutBadge(ts, platformLabel(), s.Palette.TextMuted, s.Palette.SurfaceHover)
 				})
 				if statusText != "" {
-					ui.Text(statusText).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
+					kit.CutTip(ui.Text(statusText).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.MaxLines(1)))
 				}
 			})
 			if act.Updater != nil && up.Supported {
@@ -147,13 +147,13 @@ func aboutVersionBadge(ts *theme.ThemeState, displayText, copyValue string, fg, 
 		}
 	})
 	btn.Children(func() {
-		ui.Text(displayText).Style(
+		kit.CutTip(ui.Text(displayText).Style(
 			s.Font(ts.MonoFont()),
 			s.FontSize(11.5),
 			s.FontWeight(500),
 			s.TextColor(fg),
 			s.MaxLines(1),
-		)
+		))
 	})
 }
 
@@ -186,13 +186,13 @@ func aboutBadge(ts *theme.ThemeState, text string, fg, bg s.Color) {
 		s.Background(bg),
 		s.NoShrink(true),
 	).Children(func() {
-		ui.Text(text).Style(
+		kit.CutTip(ui.Text(text).Style(
 			s.Font(ts.MonoFont()),
 			s.FontSize(11.5),
 			s.FontWeight(500),
 			s.TextColor(fg),
 			s.MaxLines(1),
-		)
+		))
 	})
 }
 
@@ -254,7 +254,7 @@ func aboutLinkRow(ts *theme.ThemeState, key, title, desc, trailing string, trail
 	btn.Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Gap(12), s.Align(s.Center)).Children(func() {
 			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(3)).Children(func() {
-				ui.Text(title).Style(s.FontSize(13.5), s.FontWeight(500), s.MaxLines(1))
+				kit.CutTip(ui.Text(title).Style(s.FontSize(13.5), s.FontWeight(500), s.MaxLines(1)))
 				if desc != "" {
 					ui.Text(desc).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.MaxLines(2))
 				}

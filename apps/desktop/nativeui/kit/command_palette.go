@@ -192,7 +192,7 @@ func viewPalette(s *PaletteState, opts PaletteOptions, items func() []PaletteIte
 			}
 			ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(2), style.Justify(style.Center)).Children(func() {
 				ui.Row().Style(style.Gap(5), style.Align(style.Center), style.MinWidth(0)).Children(func() {
-					ui.Text(it.Title).Style(style.FontSize(opts.TextSize), style.FontWeight(500), style.MaxLines(1), style.MinWidth(0))
+					CutTip(ui.Text(it.Title).Style(style.FontSize(opts.TextSize), style.FontWeight(500), style.SingleLine(true), style.MinWidth(0)))
 					if it.Mark != nil {
 						it.Mark()
 					}
