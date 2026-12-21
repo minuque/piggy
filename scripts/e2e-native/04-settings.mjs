@@ -173,13 +173,6 @@ export async function runSettingsScenario(binPath) {
         await app.pressKey("changelog-close")
         await app.waitForNoKey("changelog-close")
 
-        await app.pressKey("about-guide")
-        await app.waitForKey("ob-start")
-        await app.waitForText("欢迎使用 piggy")
-        await app.pressKey("ob-skip")
-        await app.waitForNoKey("ob-start")
-        await app.waitForText("应用与更新")
-
         await app.pressKey("settings-close")
         await app.waitForKey("new-session")
 

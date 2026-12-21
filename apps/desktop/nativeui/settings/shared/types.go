@@ -60,7 +60,6 @@ type Actions struct {
 	Toast                func(ui.Toast)
 	SendTestNotification func()
 	OpenChangelog        func()
-	OpenGuide            func()
 	OnThemePref          func()
 	OnSidebarPref        func()
 	PickDirectory        func()

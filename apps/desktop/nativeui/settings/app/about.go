@@ -40,7 +40,6 @@ func viewAboutSupportGroup(ts *theme.ThemeState, act Actions) {
 		rows = append(rows, func() { viewAboutCopyRow(ts, act) })
 	}
 	rows = append(rows,
-		func() { viewAboutGuideRow(ts, act) },
 		func() { viewAboutChangelogRow(ts, act) },
 		func() { viewAboutRepoRow(ts, act) },
 		func() { viewAboutLicenseRow(ts, act) },
@@ -204,10 +203,6 @@ func viewAboutCopyRow(ts *theme.ThemeState, act Actions) {
 	})
 }
 
-func viewAboutGuideRow(ts *theme.ThemeState, act Actions) {
-	aboutLinkRow(ts, "about-guide", locales.AboutGuide(), "", "", false, "chevron-right", act.OpenGuide)
-}
-
 func viewAboutAutoUpdateRow(act Actions, up AppUpdateInfo) {
 	auto := ui.NewSignal(up.Auto)
 	shared.Row("row-update-auto", locales.AboutAutoUpdate(), locales.AboutAutoUpdateDesc(), func() {
@@ -226,7 +221,7 @@ func viewAboutRepoRow(ts *theme.ThemeState, act Actions) {
 }
 
 func viewAboutChangelogRow(ts *theme.ThemeState, act Actions) {
-	aboutLinkRow(ts, "about-changelog", locales.AboutChangelog(), "", "", false, "chevron-right", act.OpenChangelog)
+	aboutLinkRow(ts, "about-changelog", locales.AboutChangelog(), "", "", false, "external-link", act.OpenChangelog)
 }
 
 func viewAboutLicenseRow(ts *theme.ThemeState, act Actions) {

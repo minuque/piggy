@@ -5050,18 +5050,6 @@ func (msgs Messages) AboutChangelogDesc() string {
 	return Catalog.Format(msgs.locale, "aboutChangelogDesc", nil)
 }
 
-// AboutGuide says "Onboarding guide"
-// in the language the app shows.
-func AboutGuide() string {
-	return i18n.Say(func(l string) string { return In(l).AboutGuide() })
-}
-
-// AboutGuide says "Onboarding guide"
-// in the language of msgs.
-func (msgs Messages) AboutGuide() string {
-	return Catalog.Format(msgs.locale, "aboutGuide", nil)
-}
-
 // AboutAppUpdates says "App and updates"
 // in the language the app shows.
 func AboutAppUpdates() string {
@@ -5194,13 +5182,13 @@ func (msgs Messages) AboutDiagnosticsCopied() string {
 	return Catalog.Format(msgs.locale, "aboutDiagnosticsCopied", nil)
 }
 
-// AboutLicense says "Licenses and credits"
+// AboutLicense says "Licenses"
 // in the language the app shows.
 func AboutLicense() string {
 	return i18n.Say(func(l string) string { return In(l).AboutLicense() })
 }
 
-// AboutLicense says "Licenses and credits"
+// AboutLicense says "Licenses"
 // in the language of msgs.
 func (msgs Messages) AboutLicense() string {
 	return Catalog.Format(msgs.locale, "aboutLicense", nil)

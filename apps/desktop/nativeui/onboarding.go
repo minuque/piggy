@@ -26,11 +26,6 @@ func (w *Workbench) UpdateRuntimeStatus(status RuntimeStatus) {
 	})
 }
 
-func (w *Workbench) openGuide() {
-	w.onboarding.ShowGuide()
-	w.syncOnboarding()
-}
-
 func (w *Workbench) maybeShowFirstRun(p gateway.UserPreferences) {
 	if p.Onboarded {
 		return
