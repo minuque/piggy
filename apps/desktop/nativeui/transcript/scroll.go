@@ -6,13 +6,13 @@ import (
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
 var (
-	telegramEase = ui.CubicBezier(0.1991947, 0.0106445, 0.2792094, 0.9102539)
-	scrollGlide  = ui.Animation{Duration: 320 * time.Millisecond, Ease: telegramEase}
-	flashFrames  = []ui.Keyframe{
+	scrollGlide = ui.Animation{Duration: 320 * time.Millisecond, Ease: kit.ChatEase}
+	flashFrames = []ui.Keyframe{
 		{Value: 0},
 		{At: 200 * time.Millisecond, Value: 1, Ease: ui.EaseOut},
 		{At: 900 * time.Millisecond, Value: 1},

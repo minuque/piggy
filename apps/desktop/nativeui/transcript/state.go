@@ -33,6 +33,7 @@ type RowSlot struct {
 	IsError       *ui.Signal[bool]
 	Aborted       *ui.Signal[bool]
 	ErrorMessage  *ui.Signal[string]
+	flying        bool
 }
 
 func newRowSlot(r session.TimelineRow) *RowSlot {
@@ -470,6 +471,9 @@ func (s *State) appendSlot(next []*RowSlot, r session.TimelineRow, seen map[stri
 		slot = newRowSlot(r)
 		s.slotsByID[r.ID] = slot
 		*changed = true
+		if r.Role == "user" && strings.HasPrefix(r.ID, "echo-") && time.Since(time.UnixMilli(r.Timestamp)) < time.Second {
+			slot.flying = true
+		}
 	} else {
 		slot.update(r)
 	}

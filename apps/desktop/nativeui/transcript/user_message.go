@@ -49,6 +49,8 @@ func viewUserRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlo
 			parts = []session.UserPart{{Kind: session.UserPartText, Text: locales.AttachmentMessage()}}
 		}
 
+		fly := slot.flying
+		slot.flying = false
 		overflows := ui.NewSignal(parsed.LikelyOverflow)
 		relTime := session.FormatRelativeTime(row.Timestamp, time.Now())
 
@@ -69,6 +71,9 @@ func viewUserRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlo
 						style.BorderWidth(1),
 						style.BorderColor(theme.BorderSubtle),
 					)
+					if fly {
+						bubble.Style(ui.Animate(kit.SendLandTx))
+					}
 					if copyText != "" {
 						bubble.ContextMenu(func(m *ui.Menu) {
 							kit.StyleMenu(m)

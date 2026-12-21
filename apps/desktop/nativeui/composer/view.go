@@ -355,6 +355,7 @@ func buildComposerInput(ts *theme.ThemeState, st *State, hub *session.Hub, multi
 	} else {
 		host.Style(s.Grow(1), s.MinWidth(0), s.Height(lineH), s.Padding(0, 2))
 	}
+	host.Style(ui.Animate(kit.SendFlightTx))
 	hostSize := host.Size()
 	placeholder := ui.NewMemo(func() string {
 		text := composerPlaceholder(st)
