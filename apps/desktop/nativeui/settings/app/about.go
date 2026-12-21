@@ -1,7 +1,6 @@
 package app
 
 import (
-	"fmt"
 	"runtime"
 	"runtime/debug"
 	"strings"
@@ -35,15 +34,12 @@ func viewAppUpdatesGroup(ts *theme.ThemeState, act Actions) {
 }
 
 func viewAboutSupportGroup(ts *theme.ThemeState, act Actions) {
-	rows := []func(){}
-	if act.CopyText != nil {
-		rows = append(rows, func() { viewAboutCopyRow(ts, act) })
-	}
-	rows = append(rows,
+	rows := []func(){
+		func() { viewAboutGuideRow(ts, act) },
 		func() { viewAboutChangelogRow(ts, act) },
 		func() { viewAboutRepoRow(ts, act) },
 		func() { viewAboutLicenseRow(ts, act) },
-	)
+	}
 	shared.Group(locales.AboutProjectSupport(), nil, rows, "")
 }
 
@@ -55,13 +51,6 @@ func aboutUpdate(act Actions) AppUpdateInfo {
 		return act.Updater.State()
 	}
 	return AppUpdateInfo{}
-}
-
-func aboutRuntime(act Actions) AboutRuntimeInfo {
-	if act.Runtime != nil {
-		return act.Runtime.Get()
-	}
-	return AboutRuntimeInfo{}
 }
 
 func currentAppVersion(up AppUpdateInfo) string {
@@ -191,16 +180,8 @@ func aboutBadge(ts *theme.ThemeState, text string, fg, bg s.Color) {
 	})
 }
 
-func viewAboutCopyRow(ts *theme.ThemeState, act Actions) {
-	aboutLinkRow(ts, "about-copy-diagnostics", locales.AboutCopyDiagnostics(), "", "", false, "copy", func() {
-		if act.CopyText == nil {
-			return
-		}
-		act.CopyText(aboutDiagnostics(act))
-		if act.Toast != nil {
-			act.Toast(ui.Toast{ID: "about-diagnostics", Type: "success", Title: locales.AboutDiagnosticsCopied()})
-		}
-	})
+func viewAboutGuideRow(ts *theme.ThemeState, act Actions) {
+	aboutLinkRow(ts, "about-guide", locales.AboutGuide(), "", "", false, "external-link", act.OpenGuide)
 }
 
 func viewAboutAutoUpdateRow(act Actions, up AppUpdateInfo) {
@@ -303,30 +284,4 @@ func detectBuildStamp() string {
 		return strings.TrimSpace(setting.Value)
 	}
 	return ""
-}
-
-func aboutDiagnostics(act Actions) string {
-	up := aboutUpdate(act)
-	rt := aboutRuntime(act)
-	version := currentAppVersion(up)
-	lines := []string{fmt.Sprintf("piggy %s", versionLabel(version))}
-	lines = append(lines, "platform: "+platformLabel())
-	if aboutBuildStamp != "" {
-		lines = append(lines, "build: "+aboutBuildStamp)
-	}
-	if rt.Connected {
-		lines = append(lines, "gateway: connected")
-	} else {
-		lines = append(lines, "gateway: disconnected")
-	}
-	if addr := strings.TrimSpace(rt.GatewayAddress); addr != "" {
-		lines = append(lines, "gateway address: "+addr)
-	}
-	if v := strings.TrimSpace(rt.NodeVersion); v != "" {
-		lines = append(lines, "node: "+v)
-	}
-	if v := TrimPiVersion(rt.PiVersion); v != "" {
-		lines = append(lines, "pi: "+v)
-	}
-	return strings.Join(lines, "\n")
 }

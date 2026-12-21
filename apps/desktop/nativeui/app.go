@@ -58,7 +58,6 @@ type Workbench struct {
 	runtimeSetup      RuntimeSetupPort
 	updater           UpdaterPort
 	updateInfo        *ui.Signal[AppUpdateInfo]
-	aboutRuntime      *ui.Signal[settings.AboutRuntimeInfo]
 	piUpdater         PiUpdaterPort
 	piUpdateInfo      *ui.Signal[PiUpdateInfo]
 	updateToastSynced bool
@@ -113,7 +112,6 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 		runtimeSetup:     opts.RuntimeSetup,
 		updater:          opts.Updater,
 		updateInfo:       ui.NewSignal(initialUpdateInfo(opts.Updater)),
-		aboutRuntime:     ui.NewSignal(settings.AboutRuntimeInfo{}),
 		piUpdater:        opts.PiUpdater,
 		processUsage:     opts.ProcessUsage,
 		piUpdateInfo:     ui.NewSignal(initialPiUpdateInfo(opts.PiUpdater)),
@@ -181,7 +179,6 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 	w.bindKeybindings()
 	w.hub.ThemeOverride = w.themeState.RestoreOverride()
 	w.syncThemePrefs()
-	w.refreshAboutRuntime()
 	return w
 }
 

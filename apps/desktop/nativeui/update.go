@@ -59,7 +59,6 @@ func (w *Workbench) DetachClient() {
 func (w *Workbench) SetPiUpdateInfo(info PiUpdateInfo) {
 	w.runUI(func() {
 		w.piUpdateInfo.Set(info)
-		w.refreshAboutRuntime()
 	})
 }
 

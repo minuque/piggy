@@ -16,13 +16,6 @@ type AppUpdateInfo struct {
 	UpdatedFrom string
 }
 
-type AboutRuntimeInfo struct {
-	Connected      bool
-	NodeVersion    string
-	PiVersion      string
-	GatewayAddress string
-}
-
 type UpdaterPort interface {
 	State() AppUpdateInfo
 	SetAuto(auto bool)
@@ -51,7 +44,6 @@ type ModelPickerBinding struct {
 type Actions struct {
 	Updater              UpdaterPort
 	Update               *ui.Signal[AppUpdateInfo]
-	Runtime              *ui.Signal[AboutRuntimeInfo]
 	PiUpdater            PiUpdaterPort
 	PiUpdate             *ui.Signal[PiUpdateInfo]
 	ShowMetrics          *ui.Signal[bool]
@@ -60,6 +52,7 @@ type Actions struct {
 	Toast                func(ui.Toast)
 	SendTestNotification func()
 	OpenChangelog        func()
+	OpenGuide            func()
 	OnThemePref          func()
 	OnSidebarPref        func()
 	PickDirectory        func()

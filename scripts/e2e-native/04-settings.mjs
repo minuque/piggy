@@ -36,7 +36,7 @@ export async function runSettingsScenario(binPath) {
         await app.waitForText("应用与更新")
         await app.waitForText("通用偏好")
         await app.waitForText("关于与支持")
-        await app.waitForKey("about-copy-diagnostics")
+        await app.waitForKey("about-guide")
         await app.waitForNoKey("row-gateway")
         await app.waitForNoKey("stab:about")
 
@@ -172,6 +172,13 @@ export async function runSettingsScenario(binPath) {
         await app.waitForText(`${versions[1].slice(3)} 更新内容`)
         await app.pressKey("changelog-close")
         await app.waitForNoKey("changelog-close")
+
+        await app.pressKey("about-guide")
+        await app.waitForKey("ob-start")
+        await app.waitForText("欢迎使用 piggy")
+        await app.pressKey("ob-skip")
+        await app.waitForNoKey("ob-start")
+        await app.waitForText("应用与更新")
 
         await app.pressKey("settings-close")
         await app.waitForKey("new-session")

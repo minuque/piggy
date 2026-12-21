@@ -7,7 +7,6 @@ import (
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
-	"github.com/minuque/piggy/apps/desktop/nativeui/settings"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 	"github.com/minuque/piggy/apps/desktop/nativeui/transcript"
 )
@@ -95,22 +94,6 @@ func (w *Workbench) buildHubHooks(opts WorkbenchOptions) session.HubHooks {
 	}
 }
 
-func (w *Workbench) refreshAboutRuntime() {
-	info := settings.AboutRuntimeInfo{Connected: w.hub.Connected}
-	if a, ok := w.hub.Client.(interface{ Address() string }); ok {
-		info.GatewayAddress = a.Address()
-	}
-	if w.runtimeSetup != nil {
-		info.NodeVersion = w.runtimeSetup.Snapshot().NodeVersion
-	}
-	pi := w.piUpdateInfo.Peek()
-	if info.NodeVersion == "" {
-		info.NodeVersion = pi.NodeVersion
-	}
-	info.PiVersion = pi.CurrentVersion
-	w.aboutRuntime.Set(info)
-}
-
 func (w *Workbench) syncThemePrefs() {
 	p := w.hub.Prefs
 	w.themeState.Sync(w.hub.ThemeOverride, theme.FontPrefs{
@@ -169,7 +152,6 @@ func (w *Workbench) now() time.Time {
 
 func (w *Workbench) syncHubState() {
 	w.connError.Set(w.hub.ConnError)
-	w.refreshAboutRuntime()
 	w.sidebar.SyncStatus(w.hub)
 	if w.transcript != nil {
 		w.transcript.SyncStatus(w.hub)

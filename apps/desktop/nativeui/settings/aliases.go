@@ -8,7 +8,6 @@ import (
 
 type Actions = shared.Actions
 type AppUpdateInfo = shared.AppUpdateInfo
-type AboutRuntimeInfo = shared.AboutRuntimeInfo
 type UpdaterPort = shared.UpdaterPort
 type ModelPickerBinding = shared.ModelPickerBinding
 type PiUpdateInfo = shared.PiUpdateInfo

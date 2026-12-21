@@ -5050,6 +5050,18 @@ func (msgs Messages) AboutChangelogDesc() string {
 	return Catalog.Format(msgs.locale, "aboutChangelogDesc", nil)
 }
 
+// AboutGuide says "Onboarding guide"
+// in the language the app shows.
+func AboutGuide() string {
+	return i18n.Say(func(l string) string { return In(l).AboutGuide() })
+}
+
+// AboutGuide says "Onboarding guide"
+// in the language of msgs.
+func (msgs Messages) AboutGuide() string {
+	return Catalog.Format(msgs.locale, "aboutGuide", nil)
+}
+
 // AboutAppUpdates says "App and updates"
 // in the language the app shows.
 func AboutAppUpdates() string {
@@ -5156,30 +5168,6 @@ func AboutProjectSupport() string {
 // in the language of msgs.
 func (msgs Messages) AboutProjectSupport() string {
 	return Catalog.Format(msgs.locale, "aboutProjectSupport", nil)
-}
-
-// AboutCopyDiagnostics says "Copy version and diagnostics"
-// in the language the app shows.
-func AboutCopyDiagnostics() string {
-	return i18n.Say(func(l string) string { return In(l).AboutCopyDiagnostics() })
-}
-
-// AboutCopyDiagnostics says "Copy version and diagnostics"
-// in the language of msgs.
-func (msgs Messages) AboutCopyDiagnostics() string {
-	return Catalog.Format(msgs.locale, "aboutCopyDiagnostics", nil)
-}
-
-// AboutDiagnosticsCopied says "Diagnostics copied"
-// in the language the app shows.
-func AboutDiagnosticsCopied() string {
-	return i18n.Say(func(l string) string { return In(l).AboutDiagnosticsCopied() })
-}
-
-// AboutDiagnosticsCopied says "Diagnostics copied"
-// in the language of msgs.
-func (msgs Messages) AboutDiagnosticsCopied() string {
-	return Catalog.Format(msgs.locale, "aboutDiagnosticsCopied", nil)
 }
 
 // AboutLicense says "Licenses"
