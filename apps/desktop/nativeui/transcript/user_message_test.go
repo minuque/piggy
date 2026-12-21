@@ -80,7 +80,7 @@ func TestUserMessageRichChipsCollapseAndMetaRow(t *testing.T) {
 	if !tt.HasText("/review 请检查 \uFFFC\u2060main.go 的 粗体 和 a_b_c") {
 		t.Fatalf("expected rendered markdown with mention and command, got %q", tt.Texts())
 	}
-	linkRect, ok := tt.Find("egoist/mygo#7")
+	linkRect, ok := tt.Find("\uFFFC\u2060egoist/mygo#7")
 	if !ok {
 		t.Fatalf("expected shortened github link egoist/mygo#7")
 	}

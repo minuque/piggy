@@ -103,3 +103,17 @@ func TestPartLinkEscapes(t *testing.T) {
 		t.Fatalf("partLink parsed as %+v", inl)
 	}
 }
+
+func TestPartLinkIconWebLinks(t *testing.T) {
+	for _, dest := range []string{"https://example.com", "HTTP://example.com/a", userPartDest("file", "a.go")} {
+		obj, ok := partLinkIcon(dest, 14)
+		if !ok || obj.Width <= 0 || obj.Draw == nil {
+			t.Errorf("partLinkIcon(%q) = %+v, %v; want icon", dest, obj, ok)
+		}
+	}
+	for _, dest := range []string{"mailto:a@example.com", "#section", "relative/path"} {
+		if _, ok := partLinkIcon(dest, 14); ok {
+			t.Errorf("partLinkIcon(%q) unexpectedly returned an icon", dest)
+		}
+	}
+}

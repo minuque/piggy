@@ -164,9 +164,31 @@ func partLinkColor(dest string) (style.Color, bool) {
 	return theme.Cyan, true
 }
 
+func isWebLink(dest string) bool {
+	if len(dest) >= 7 && strings.EqualFold(dest[:7], "http://") {
+		return true
+	}
+	return len(dest) >= 8 && strings.EqualFold(dest[:8], "https://")
+}
+
+func linkInlineIcon(svg *ui.SVG, color style.Color, size float32) markdown.InlineObject {
+	icon := size * 0.9
+	return markdown.InlineObject{
+		Width:  icon + 3,
+		Height: icon * 0.85,
+		Depth:  icon * 0.15,
+		Draw: func(pt *ui.Painter, r ui.Rect) {
+			pt.Icon(svg, ui.Rect{X: r.X, Y: r.Y + (r.H-icon)/2, W: icon, H: icon}, color)
+		},
+	}
+}
+
 func partLinkIcon(dest string, size float32) (markdown.InlineObject, bool) {
 	p, ok := parseUserPartDest(dest)
 	if !ok {
+		if isWebLink(dest) {
+			return linkInlineIcon(theme.GlyphSVG("globe"), style.Palette.Accent, size), true
+		}
 		return markdown.InlineObject{}, false
 	}
 	name := map[string]string{"file": "file-code", "dir": "folder", "attachment": "paperclip", "session": "message-square", "terminal": "code", "browser": "eye"}[p.kind]
@@ -187,15 +209,7 @@ func partLinkIcon(dest string, size float32) (markdown.InlineObject, bool) {
 			svg = fileSVG
 		}
 	}
-	icon := size * 0.9
-	return markdown.InlineObject{
-		Width:  icon + 3,
-		Height: icon * 0.85,
-		Depth:  icon * 0.15,
-		Draw: func(pt *ui.Painter, r ui.Rect) {
-			pt.Icon(svg, ui.Rect{X: r.X, Y: r.Y + (r.H-icon)/2, W: icon, H: icon}, color)
-		},
-	}, true
+	return linkInlineIcon(svg, color, size), true
 }
 
 func (s *State) linkMenu(m *ui.Menu, dest string) {
