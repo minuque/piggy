@@ -178,3 +178,38 @@ func TestQueuedMessageBecomingUserRowSticksToEnd(t *testing.T) {
 		t.Fatalf("sent user row should stick to end, visible=[%d,%d)", first, last)
 	}
 }
+
+func TestNewUserRowAtEndStaysPinned(t *testing.T) {
+	hub := session.NewHub(nil, "", session.HubHooks{})
+	hub.ActiveSessionID = "s1"
+	items := stickTranscriptItems(60)
+	hub.ApplySessionSnapshot(gateway.SessionSnapshot{
+		ID: "s1", Phase: "idle", Attached: true, Revision: 1, Transcript: items,
+	})
+	st := NewState(nil, nil)
+	st.SyncRows(hub)
+	tt := ui.NewTester(func() {
+		View(theme.NewThemeState(), st, nil, func() float32 { return 100 })
+	}, 1100, 800)
+	defer tt.Close()
+	tt.Frame()
+	tt.Advance(800 * time.Millisecond)
+	tt.Frame()
+	if !st.listEl.AtEnd() {
+		t.Fatal("setup: expected at end")
+	}
+
+	next := append(items, gateway.TranscriptItem{
+		ID: "u-sent", Role: "user", Timestamp: time.Now().UnixMilli(),
+		Content: []gateway.ContentPart{{Type: "text", Text: "刚发送"}},
+	})
+	hub.ApplySessionSnapshot(gateway.SessionSnapshot{
+		ID: "s1", Phase: "idle", Attached: true, Revision: 2, Transcript: next,
+	})
+	st.SyncRows(hub)
+	tt.Frame()
+	if !st.listEl.AtEnd() {
+		first, last := st.listEl.Visible()
+		t.Fatalf("new user row at end must stay pinned, visible=[%d,%d)", first, last)
+	}
+}

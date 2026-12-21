@@ -453,7 +453,7 @@ func (s *State) SyncRows(hub *session.Hub) {
 	}
 	s.SyncStatus(hub)
 	if stickToEnd {
-		s.ScrollToEnd()
+		s.stickToEnd()
 	}
 }
 

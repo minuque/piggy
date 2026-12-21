@@ -30,6 +30,14 @@ func (s *State) ScrollToEnd() {
 	s.startGlide(pendingGlide{end: true, align: style.End})
 }
 
+func (s *State) stickToEnd() {
+	if s.listEl == nil || s.listEl.AtEnd() {
+		return
+	}
+	ui.Flush()
+	s.listEl.ScrollToEnd()
+}
+
 func newUserRowsAtEnd(prev map[*RowSlot]struct{}, next []*RowSlot) bool {
 	lastSurviving := -1
 	for i, sl := range next {
