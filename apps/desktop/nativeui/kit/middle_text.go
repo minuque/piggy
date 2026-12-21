@@ -21,6 +21,14 @@ func MiddleText(full string, tailStart int, font func() style.Attr, look ...styl
 }
 
 func MiddleTextFunc(full func() string, tail func(string) int, font func() style.Attr, look ...style.Attr) ui.Element {
+	return middleTextFunc(full, tail, font, true, look...)
+}
+
+func MiddleTextFuncNoTip(full func() string, tail func(string) int, font func() style.Attr, look ...style.Attr) ui.Element {
+	return middleTextFunc(full, tail, font, false, look...)
+}
+
+func middleTextFunc(full func() string, tail func(string) int, font func() style.Attr, withTip bool, look ...style.Attr) ui.Element {
 	c := ui.Current()
 	value := ui.NewMemo(full)
 	measure := ui.NewMemo(func() style.Attr { return style.Of(font(), style.NoWrap(true)) })
@@ -35,12 +43,14 @@ func MiddleTextFunc(full func() string, tail func(string) int, font func() style
 	box.Children(func() {
 		ui.Text(shown.Get).Style(style.Dynamic(measure.Get)).Style(look...).Label(value.Get)
 	})
-	box.Tooltip(func() string {
-		if v := value.Get(); shown.Get() != v {
-			return v
-		}
-		return ""
-	}).TooltipPlacement(cutTipPlacement)
+	if withTip {
+		box.Tooltip(func() string {
+			if v := value.Get(); shown.Get() != v {
+				return v
+			}
+			return ""
+		}).TooltipPlacement(cutTipPlacement)
+	}
 	return box
 }
 
