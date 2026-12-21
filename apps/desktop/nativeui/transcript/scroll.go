@@ -88,12 +88,60 @@ func (s *State) glideRow(g pendingGlide) int {
 	return slices.IndexFunc(s.RowsSig.Peek(), func(sl *RowSlot) bool { return sl.ID == g.id })
 }
 
+const loadOlderDelay = 200 * time.Millisecond
+
+func (s *State) stopLoadOlderTimer() {
+	if s.loadOlderTimer != nil {
+		s.loadOlderTimer.Stop()
+		s.loadOlderTimer = nil
+	}
+}
+
+func (s *State) canAutoLoadOlder() bool {
+	if s.hub == nil || s.OlderLoading.Peek() || s.listEl == nil {
+		return false
+	}
+	if s.listEl.ContentHeight() <= s.listEl.Size().Peek().Height+0.5 {
+		return false
+	}
+	return slices.ContainsFunc(s.slots, func(sl *RowSlot) bool { return sl.Role == "history-older" })
+}
+
+func (s *State) noteTopScroll(first int) {
+	if first > 0 {
+		s.loadOlderDone = false
+	}
+	if first > 0 || !s.canAutoLoadOlder() {
+		s.stopLoadOlderTimer()
+		return
+	}
+	if s.loadOlderDone || s.loadOlderTimer != nil {
+		return
+	}
+	hub := s.hub
+	s.loadOlderTimer = time.AfterFunc(loadOlderDelay, func() {
+		hub.RunUI(func() {
+			s.loadOlderTimer = nil
+			if s.listEl == nil {
+				return
+			}
+			first, _ := s.listEl.Visible()
+			if first > 0 || !s.canAutoLoadOlder() {
+				return
+			}
+			s.loadOlderDone = true
+			s.LoadOlder(hub)
+		})
+	})
+}
+
 func (s *State) afterFrame() {
 	if s.listEl == nil {
 		return
 	}
 	first, last := s.listEl.Visible()
 	s.visible.Set([2]int{first, last})
+	s.noteTopScroll(first)
 	g := s.glide
 	if g == nil {
 		return

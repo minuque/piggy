@@ -82,6 +82,8 @@ type State struct {
 	atEnd            *ui.Signal[bool]
 	visible          *ui.Signal[[2]int]
 	glide            *pendingGlide
+	loadOlderTimer   *time.Timer
+	loadOlderDone    bool
 	flashID          *ui.Signal[string]
 	flash            *ui.Animated
 	slotsByID        map[string]*RowSlot
@@ -189,6 +191,8 @@ func (s *State) ResetScroll() {
 	s.lastItemParts = 0
 	s.listEl = nil
 	s.glide = nil
+	s.stopLoadOlderTimer()
+	s.loadOlderDone = false
 	s.flashID.Set("")
 	s.atEnd.Set(true)
 	s.CloseLightbox()

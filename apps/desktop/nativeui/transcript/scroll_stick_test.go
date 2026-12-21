@@ -1,6 +1,7 @@
 package transcript
 
 import (
+	"context"
 	"fmt"
 	"testing"
 	"time"
@@ -42,6 +43,88 @@ func testScrolledUpTranscript(t *testing.T, snap gateway.SessionSnapshot) (*sess
 	tt.Frame()
 	tt.Frame()
 	return hub, st, tt
+}
+
+type autoOlderClient struct {
+	gateway.GatewayClient
+	calls chan string
+}
+
+func (c *autoOlderClient) OnEvent(func(gateway.ServerEvent)) {}
+
+func (c *autoOlderClient) OnDisconnect(func(error)) {}
+
+func (c *autoOlderClient) TranscriptBefore(_ context.Context, _, before string) (*gateway.TranscriptPageResponse, error) {
+	select {
+	case c.calls <- before:
+	default:
+	}
+	return &gateway.TranscriptPageResponse{
+		Prepend: []gateway.TranscriptItem{{ID: "u-older", Role: "user", Timestamp: 1}},
+		Start:   99,
+		HasMore: false,
+	}, nil
+}
+
+func topOfOlderTranscript(t *testing.T) (*session.Hub, *State, *ui.Tester, chan func(), chan string) {
+	t.Helper()
+	client := &autoOlderClient{calls: make(chan string, 4)}
+	uiCh := make(chan func(), 16)
+	hub := session.NewHub(client, "", session.HubHooks{RunUI: func(fn func()) { uiCh <- fn }})
+	hub.ActiveSessionID = "s1"
+	hub.ApplySessionHistory("s1", gateway.TranscriptPageResponse{
+		Items: stickTranscriptItems(60), Start: 100, HasMore: true,
+	})
+	st := NewState(hub, nil)
+	st.SyncRows(hub)
+	tt := ui.NewTester(func() {
+		View(theme.NewThemeState(), st, hub, func() float32 { return 100 })
+	}, 1100, 800)
+	tt.Frame()
+	tt.Advance(800 * time.Millisecond)
+	tt.Frame()
+	st.listEl.ScrollTo(0, style.Start)
+	tt.Frame()
+	tt.Frame()
+	return hub, st, tt, uiCh, client.calls
+}
+
+func TestLoadOlderTriggersAfterTopDwell(t *testing.T) {
+	_, _, tt, uiCh, calls := topOfOlderTranscript(t)
+	defer tt.Close()
+
+	select {
+	case before := <-calls:
+		t.Fatalf("loaded older page immediately: %q", before)
+	case <-time.After(80 * time.Millisecond):
+	}
+	deadline := time.After(time.Second)
+	for {
+		select {
+		case fn := <-uiCh:
+			fn()
+		case before := <-calls:
+			if before != "100:u-0" {
+				t.Fatalf("older anchor=%q, want 100:u-0", before)
+			}
+			return
+		case <-deadline:
+			t.Fatal("expected auto load older after 200ms at top")
+		}
+	}
+}
+
+func TestLeavingTopCancelsLoadOlder(t *testing.T) {
+	_, st, tt, _, calls := topOfOlderTranscript(t)
+	defer tt.Close()
+
+	st.listEl.ScrollTo(0, style.End)
+	tt.Frame()
+	select {
+	case before := <-calls:
+		t.Fatalf("loaded older page after leaving top: %q", before)
+	case <-time.After(300 * time.Millisecond):
+	}
 }
 
 func TestQueuedMessageEntrySticksToEnd(t *testing.T) {
