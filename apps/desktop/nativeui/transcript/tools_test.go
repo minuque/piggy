@@ -4,6 +4,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
@@ -50,6 +51,58 @@ func TestToolGroupHeaderStaysWithinChatWidthWhenChipsAppear(t *testing.T) {
 	}
 	if rect, ok := tt.Find(long + " +12345 -6789"); !ok || rect.X+rect.W > colRight+1 {
 		t.Errorf("header trigger outside chat width after chips appear: %+v ok=%v colRight=%.1f", rect, ok, colRight)
+	}
+}
+
+func TestToolStepDiffChipsStayLeftAfterShortSummary(t *testing.T) {
+	ts := theme.NewThemeState()
+	st := NewState(nil, nil)
+	hub := session.NewHub(nil, "", session.HubHooks{})
+	now := time.Now().UnixMilli()
+	row := session.TimelineRow{
+		ID:    "g1",
+		Role:  "tools",
+		Steps: []session.ToolStep{{Kind: "tool", Tool: &session.ToolCallEntry{
+			CallID:    "c1",
+			ToolName:  "edit",
+			Verb:      "编辑",
+			Target:    "drop.go",
+			Added:     21,
+			Removed:   29,
+			StartedAt: now - 500,
+			EndedAt:   now,
+		}}},
+	}
+	slot := newRowSlot(row)
+	tt := ui.NewTester(func() {
+		acc := ui.AccordionBase()
+		acc.Root.Style(style.Width(style.Fill)).Children(func() {
+			items := stepItems(slot.Row.Get())
+			item := ui.NewStore(items[0])
+			viewToolStep(acc, ts, st, hub, items[0].Key, item)
+		})
+	}, 900, 200)
+	defer tt.Close()
+	tt.Frame()
+	tt.Frame()
+
+	summaryRect, ok := tt.Find("drop.go")
+	if !ok {
+		t.Fatalf("missing summary drop.go in %q", tt.Texts())
+	}
+	addRect, ok := tt.Find("+21")
+	if !ok {
+		t.Fatalf("missing +21 chip in %q", tt.Texts())
+	}
+	durRect, ok := tt.Find("<1s")
+	if !ok {
+		t.Fatalf("missing duration <1s in %q", tt.Texts())
+	}
+	if gap := addRect.X - (summaryRect.X + summaryRect.W); gap > 24 {
+		t.Fatalf("diff chip drifted right: summary=%+v add=%+v dur=%+v gap=%.1f", summaryRect, addRect, durRect, gap)
+	}
+	if addRect.X >= durRect.X-100 {
+		t.Fatalf("expected diff chip well left of duration: add=%+v dur=%+v", addRect, durRect)
 	}
 }
 

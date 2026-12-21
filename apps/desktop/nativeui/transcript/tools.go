@@ -476,7 +476,7 @@ func viewToolStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hub *
 				style.When(isError, style.TextColor(theme.DangerSolid)),
 			)
 			ui.Show(func() bool { return summary.Get() != "" }, func() {
-				kit.MiddleTextFunc(summary.Get, kit.SmartTail, func() style.Attr { return style.Of(style.Font(ts.BodyFont()), style.FontSize(ts.CodeSize.Get())) })
+				kit.MiddleTextFunc(summary.Get, kit.SmartTail, func() style.Attr { return style.Of(style.Font(ts.BodyFont()), style.FontSize(ts.CodeSize.Get())) }).Style(style.Grow(0))
 			})
 			ui.Show(func() bool { return added.Get() > 0 }, func() {
 				kit.DiffChip(ts, func() string { return fmt.Sprintf("+%d", added.Get()) }, style.Palette.Success, theme.SuccessSubtle)
