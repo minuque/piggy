@@ -88,9 +88,9 @@ func minimapUserText(sl *RowSlot) string {
 	return locales.MinimapNoText()
 }
 
-func viewMinimap(st *State, size ui.Reader[ui.Size], bottomInset func() float32, chatWidth func() float32) {
+func viewMinimap(st *State, p *SessionPane, size ui.Reader[ui.Size], bottomInset func() float32, chatWidth func() float32) {
 	items := ui.NewMemoFunc(func() []minimapItem {
-		return minimapItems(st.RowsSig.Get())
+		return minimapItems(p.RowsSig.Get())
 	}, func(a, b []minimapItem) bool {
 		if len(a) != len(b) {
 			return false
@@ -110,7 +110,7 @@ func viewMinimap(st *State, size ui.Reader[ui.Size], bottomInset func() float32,
 		return m
 	}, nil)
 	current := ui.NewMemo(func() int {
-		return minimapCurrent(items.Get(), st.visible.Get())
+		return minimapCurrent(items.Get(), p.visible.Get())
 	})
 	shown := func() bool {
 		return len(items.Get()) >= minimapMinItems &&
@@ -141,8 +141,8 @@ func viewMinimap(st *State, size ui.Reader[ui.Size], bottomInset func() float32,
 			if k < 0 || k >= len(list) {
 				return
 			}
-			st.startGlide(pendingGlide{id: list[k].ID, align: style.Start})
-			st.flashRow(list[k].ID)
+			st.startGlide(p, pendingGlide{id: list[k].ID, align: style.Start})
+			st.flashRow(p, list[k].ID)
 		}
 
 		stage := ui.Box().Key("transcript-minimap").Style(
@@ -206,7 +206,7 @@ func viewMinimap(st *State, size ui.Reader[ui.Size], bottomInset func() float32,
 							return 0.333
 						}),
 						style.Background(func() style.Color {
-							v := st.visible.Get()
+							v := p.visible.Get()
 							switch {
 							case k() == emphasized():
 								return style.Palette.Text

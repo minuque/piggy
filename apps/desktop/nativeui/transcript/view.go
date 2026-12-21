@@ -72,7 +72,10 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, bottomInset func() 
 	})).Selectable()
 	rootSize := root.Size()
 	root.Children(func() {
-		ui.Show(func() bool { return st.HistoryFailed.Get() && len(st.RowsSig.Get()) > 0 }, func() {
+		ui.Show(func() bool {
+			p := st.ActivePaneSig.Get()
+			return st.HistoryFailed.Get() && p != nil && len(p.RowsSig.Get()) > 0
+		}, func() {
 			ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center), style.Padding(16, 24)).Children(func() {
 				ui.Box().Style(style.MaxWidth(ts.ChatWidthLength), style.Width(style.Fill)).Children(func() {
 					kit.EmptyState(kit.EmptyStateSpec{
@@ -95,116 +98,144 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, bottomInset func() 
 			})
 		})
 
-		ui.DynamicOn(st.SessionEpoch.Get, func(_ uint64) {
-			st.flash = ui.NewAnimated(0, ui.Animation{NonMotion: true})
-			list := ui.List(st.RowsSig, func(sl *RowSlot) string { return sl.Key }, func(sl *RowSlot, _ ui.ListRow) {
-				viewRowFlash(ts, st, sl)
-				viewRowEntry(st, sl, rootSize, bottomInset, func() {
-					viewTimelineSlot(ts, st, hub, sl)
-				})
-			}).
-				RowStyle(style.Width(style.Fill)).
-				Overscan(6).
-				FollowEnd().
-				FollowAnimation(followGlide).
-				Style(
-					style.Width(style.Fill),
-					style.Height(style.Fill),
-					style.Padding(func() style.Edges { return style.Pad(16, 24, 16+bottomInset(), 24) }),
-					style.Gap(14),
-				)
-			list.Key("transcript-list")
-			st.listEl = list
-			ui.Watch(list.AtEnd, func(atEnd, _ bool) {
-				st.atEnd.Set(atEnd)
+		ui.ZStack().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
+			ui.For(st.PanesSig, func(p *SessionPane) string { return p.Key }, func(p *SessionPane) {
+				viewSessionPane(ts, st, hub, p, rootSize, bottomInset)
 			})
-			ui.AfterFrame(st.afterFrame)
-			viewMinimap(st, rootSize, bottomInset, ts.ChatMaxWidth.Get)
-
-			ui.Show(func() bool { return len(st.RowsSig.Get()) == 0 }, func() {
-				ui.Dynamic(func() {
-					isReadyEmpty := !st.LoadingSig.Get() && !st.HistoryFailed.Get() && st.ActiveID.Get() != ""
-					box := ui.Box().Style(
-						style.Position(style.Absolute),
-						style.Width(style.Fill),
-						style.Height(style.Fill),
-						style.Padding(func() style.Edges { return style.Pad(0, 24, bottomInset(), 24) }),
-					)
-					if isReadyEmpty || st.LoadingSig.Get() {
-						box.PassThrough(true)
-					}
-					box.Children(func() {
-						switch {
-						case st.LoadingSig.Get():
-							kit.Skeleton(kit.SkeletonChat)
-						case st.HistoryFailed.Get():
-							errText := st.HistoryError.Get()
-							kit.EmptyState(kit.EmptyStateSpec{
-								Key:         "transcript-empty-failed",
-								Size:        kit.EmptyPage,
-								Kind:        kit.EmptyFailed,
-								Icon:        "circle-alert",
-								Title:       locales.EmptyHistoryFailedTitle(),
-								Description: kit.FriendlyErrorDesc(errText, locales.EmptyHistoryFailedDesc()),
-								Detail:      errText,
-								DetailLabel: locales.EmptyDetails(),
-								Primary: &kit.EmptyAction{
-									Label: locales.CommonRetry(),
-									Key:   "retry-history",
-									Retry: true,
-									Busy:  st.LoadingSig.Get,
-									OnClick: func() {
-										hub.LoadSessionHistory(hub.ActiveSessionID, true)
-									},
-								},
-							})
-						case st.ActiveID.Get() != "":
-							kit.EmptyState(kit.EmptyStateSpec{
-								Key:         "transcript-empty-ready",
-								Size:        kit.EmptyPage,
-								Kind:        kit.EmptyFirstUse,
-								Icon:        "message-square",
-								Title:       locales.EmptySessionTitle(),
-								Description: locales.EmptySessionDesc(),
-							})
-						default:
-							wf := theme.WireframeChat
-							var secondary *kit.EmptyAction
-							if pickFolder != nil {
-								secondary = &kit.EmptyAction{
-									Label:   locales.EmptyOpenFolder(),
-									Key:     "empty-open-folder",
-									OnClick: pickFolder,
-								}
-							}
-							title, desc := locales.EmptyNoSessionTitle(), locales.EmptyNoSessionDesc()
-							if st.HasSessions != nil && st.HasSessions() {
-								title, desc = locales.NoSessionSelected(), locales.EmptyPickSessionDesc()
-								secondary = nil
-							}
-							kit.EmptyState(kit.EmptyStateSpec{
-								Key:         "transcript-empty-nosession",
-								Size:        kit.EmptyPage,
-								Kind:        kit.EmptyFirstUse,
-								Wireframe:   &wf,
-								Title:       title,
-								Description: desc,
-								Primary: &kit.EmptyAction{
-									Label:   locales.CreateSession(),
-									Key:     "empty-chat-new-session",
-									OnClick: func() { hub.OpenDraftSession("") },
-								},
-								Secondary: secondary,
-							})
-						}
-					})
-				})
-			})
+			viewEmptyOverlay(st, hub, bottomInset, pickFolder)
 		})
 	})
 	viewImageLightbox(ts, st)
 	kit.Confirm(st.ForkOpen, locales.ForkConfirmTitle(), locales.ForkConfirmBody(), locales.CommonCancel(), locales.CommonConfirm(), func() {
 		hub.ForkSession(st.forkEntryID)
+	})
+}
+
+func viewSessionPane(ts *theme.ThemeState, st *State, hub *session.Hub, p *SessionPane, rootSize ui.Reader[ui.Size], bottomInset func() float32) {
+	p.flash = ui.NewAnimated(0, ui.Animation{NonMotion: true})
+	p.opacity = ui.NewAnimated(1, ui.Animation{NonMotion: true})
+	ui.Watch(p.fadeGen.Get, func(_, _ uint64) {
+		p.opacity.Jump(p.fadeFrom)
+		p.opacity.Animate(1, p.fadeAnim)
+	})
+	ui.OnCleanup(func() {
+		p.stopLoadOlderTimer()
+		p.listEl = nil
+		p.flash = nil
+		p.opacity = nil
+	})
+	pane := ui.Box().Key("transcript-pane:" + p.Key).
+		Hidden(func() bool { return st.ActivePaneSig.Get() != p }).
+		Style(style.Width(style.Fill), style.Height(style.Fill), ui.LiveOpacity(p.opacity))
+	pane.Children(func() {
+		list := ui.List(p.RowsSig, func(sl *RowSlot) string { return sl.Key }, func(sl *RowSlot, _ ui.ListRow) {
+			viewRowFlash(ts, p, sl)
+			viewRowEntry(p, sl, rootSize, bottomInset, func() {
+				viewTimelineSlot(ts, st, hub, sl)
+			})
+		}).
+			RowStyle(style.Width(style.Fill)).
+			Overscan(6).
+			FollowEnd().
+			FollowAnimation(followGlide).
+			Style(
+				style.Width(style.Fill),
+				style.Height(style.Fill),
+				style.Padding(func() style.Edges { return style.Pad(16, 24, 16+bottomInset(), 24) }),
+				style.Gap(14),
+			)
+		list.Key("transcript-list")
+		p.listEl = list
+		ui.Watch(list.AtEnd, func(atEnd, _ bool) {
+			p.atEnd.Set(atEnd)
+		})
+		ui.AfterFrame(func() { st.afterFrame(p) })
+		viewMinimap(st, p, rootSize, bottomInset, ts.ChatMaxWidth.Get)
+	})
+}
+
+func viewEmptyOverlay(st *State, hub *session.Hub, bottomInset func() float32, pickFolder func()) {
+	ui.Show(func() bool {
+		p := st.ActivePaneSig.Get()
+		return p == nil || len(p.RowsSig.Get()) == 0
+	}, func() {
+		ui.Dynamic(func() {
+			isReadyEmpty := !st.LoadingSig.Get() && !st.HistoryFailed.Get() && st.ActiveID.Get() != ""
+			box := ui.Box().Style(
+				style.Position(style.Absolute),
+				style.Width(style.Fill),
+				style.Height(style.Fill),
+				style.Padding(func() style.Edges { return style.Pad(0, 24, bottomInset(), 24) }),
+			)
+			if isReadyEmpty || st.LoadingSig.Get() {
+				box.PassThrough(true)
+			}
+			box.Children(func() {
+				switch {
+				case st.LoadingSig.Get():
+					kit.Skeleton(kit.SkeletonChat)
+				case st.HistoryFailed.Get():
+					errText := st.HistoryError.Get()
+					kit.EmptyState(kit.EmptyStateSpec{
+						Key:         "transcript-empty-failed",
+						Size:        kit.EmptyPage,
+						Kind:        kit.EmptyFailed,
+						Icon:        "circle-alert",
+						Title:       locales.EmptyHistoryFailedTitle(),
+						Description: kit.FriendlyErrorDesc(errText, locales.EmptyHistoryFailedDesc()),
+						Detail:      errText,
+						DetailLabel: locales.EmptyDetails(),
+						Primary: &kit.EmptyAction{
+							Label: locales.CommonRetry(),
+							Key:   "retry-history",
+							Retry: true,
+							Busy:  st.LoadingSig.Get,
+							OnClick: func() {
+								hub.LoadSessionHistory(hub.ActiveSessionID, true)
+							},
+						},
+					})
+				case st.ActiveID.Get() != "":
+					kit.EmptyState(kit.EmptyStateSpec{
+						Key:         "transcript-empty-ready",
+						Size:        kit.EmptyPage,
+						Kind:        kit.EmptyFirstUse,
+						Icon:        "message-square",
+						Title:       locales.EmptySessionTitle(),
+						Description: locales.EmptySessionDesc(),
+					})
+				default:
+					wf := theme.WireframeChat
+					var secondary *kit.EmptyAction
+					if pickFolder != nil {
+						secondary = &kit.EmptyAction{
+							Label:   locales.EmptyOpenFolder(),
+							Key:     "empty-open-folder",
+							OnClick: pickFolder,
+						}
+					}
+					title, desc := locales.EmptyNoSessionTitle(), locales.EmptyNoSessionDesc()
+					if st.HasSessions != nil && st.HasSessions() {
+						title, desc = locales.NoSessionSelected(), locales.EmptyPickSessionDesc()
+						secondary = nil
+					}
+					kit.EmptyState(kit.EmptyStateSpec{
+						Key:         "transcript-empty-nosession",
+						Size:        kit.EmptyPage,
+						Kind:        kit.EmptyFirstUse,
+						Wireframe:   &wf,
+						Title:       title,
+						Description: desc,
+						Primary: &kit.EmptyAction{
+							Label:   locales.CreateSession(),
+							Key:     "empty-chat-new-session",
+							OnClick: func() { hub.OpenDraftSession("") },
+						},
+						Secondary: secondary,
+					})
+				}
+			})
+		})
 	})
 }
 
@@ -224,7 +255,10 @@ func ScrollToEndButton(ts *theme.ThemeState, st *State, hub *session.Hub) {
 		style.Enter(style.Opacity(0), style.Y(8)),
 		style.Exit(style.Opacity(0), style.Y(8)),
 	)
-	ui.Show(func() bool { return len(st.RowsSig.Get()) > 0 && !st.atEnd.Get() }, func() {
+	ui.Show(func() bool {
+		p := st.ActivePaneSig.Get()
+		return p != nil && len(p.RowsSig.Get()) > 0 && !p.atEnd.Get()
+	}, func() {
 		ui.Show(running, func() {
 			btn := ui.ButtonBase().Key("scroll-to-end").Label(locales.ScrollToBottom()).Tooltip(locales.ScrollToBottom()).
 				Style(append(pill,

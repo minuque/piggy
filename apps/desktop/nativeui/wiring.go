@@ -26,8 +26,12 @@ func (w *Workbench) buildHubHooks(opts WorkbenchOptions) session.HubHooks {
 			w.syncHeader()
 		},
 		OnActiveChange: func(id string, promoted bool) {
-			if w.transcript != nil && !promoted {
-				w.transcript.ResetScroll()
+			if w.transcript != nil {
+				if promoted {
+					w.transcript.PromoteSession(id)
+				} else {
+					w.transcript.ActivateSession(w.hub, id)
+				}
 			}
 			if cwd := w.hub.ActiveCwd(); cwd != "" && id != "" {
 				if w.sidebar.EnsureProjectExpanded(session.ProjectName(cwd)) {

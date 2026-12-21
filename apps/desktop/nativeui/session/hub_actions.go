@@ -101,7 +101,9 @@ func (h *Hub) SelectSession(sessionID string) {
 		}(prev)
 	}
 	if alreadyAttached {
-		h.LoadSessionHistory(sessionID, true)
+		if !b.HistoryReady {
+			h.LoadSessionHistory(sessionID, false)
+		}
 		h.Attaching = false
 		h.SyncWatchedSession()
 		h.RefreshContextUsage(sessionID)

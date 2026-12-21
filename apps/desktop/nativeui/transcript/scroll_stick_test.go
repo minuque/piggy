@@ -39,7 +39,7 @@ func testScrolledUpTranscript(t *testing.T, snap gateway.SessionSnapshot) (*sess
 	tt.Frame()
 	tt.Advance(800 * time.Millisecond)
 	tt.Frame()
-	st.listEl.ScrollTo(0, style.Start)
+	st.ActivePane().listEl.ScrollTo(0, style.Start)
 	tt.Frame()
 	tt.Frame()
 	return hub, st, tt
@@ -83,7 +83,7 @@ func topOfOlderTranscript(t *testing.T) (*session.Hub, *State, *ui.Tester, chan 
 	tt.Frame()
 	tt.Advance(800 * time.Millisecond)
 	tt.Frame()
-	st.listEl.ScrollTo(0, style.Start)
+	st.ActivePane().listEl.ScrollTo(0, style.Start)
 	tt.Frame()
 	tt.Frame()
 	return hub, st, tt, uiCh, client.calls
@@ -118,7 +118,7 @@ func TestLeavingTopCancelsLoadOlder(t *testing.T) {
 	_, st, tt, _, calls := topOfOlderTranscript(t)
 	defer tt.Close()
 
-	st.listEl.ScrollTo(0, style.End)
+	st.ActivePane().listEl.ScrollTo(0, style.End)
 	tt.Frame()
 	select {
 	case before := <-calls:
@@ -133,7 +133,7 @@ func TestQueuedMessageEntrySticksToEnd(t *testing.T) {
 		ID: "s1", Phase: "turn", Attached: true, Transcript: items,
 	})
 	defer tt.Close()
-	if st.listEl.AtEnd() {
+	if st.ActivePane().listEl.AtEnd() {
 		t.Fatal("setup: expected scrolled up")
 	}
 
@@ -145,8 +145,8 @@ func TestQueuedMessageEntrySticksToEnd(t *testing.T) {
 	tt.Frame()
 	tt.Advance(800 * time.Millisecond)
 	tt.Frame()
-	if !st.listEl.AtEnd() {
-		first, last := st.listEl.Visible()
+	if !st.ActivePane().listEl.AtEnd() {
+		first, last := st.ActivePane().listEl.Visible()
 		t.Fatalf("queued row entry should stick to end, visible=[%d,%d)", first, last)
 	}
 }
@@ -173,8 +173,8 @@ func TestQueuedMessageBecomingUserRowSticksToEnd(t *testing.T) {
 	tt.Frame()
 	tt.Advance(800 * time.Millisecond)
 	tt.Frame()
-	if !st.listEl.AtEnd() {
-		first, last := st.listEl.Visible()
+	if !st.ActivePane().listEl.AtEnd() {
+		first, last := st.ActivePane().listEl.Visible()
 		t.Fatalf("sent user row should stick to end, visible=[%d,%d)", first, last)
 	}
 }
@@ -195,7 +195,7 @@ func TestNewUserRowAtEndStaysPinned(t *testing.T) {
 	tt.Frame()
 	tt.Advance(800 * time.Millisecond)
 	tt.Frame()
-	if !st.listEl.AtEnd() {
+	if !st.ActivePane().listEl.AtEnd() {
 		t.Fatal("setup: expected at end")
 	}
 
@@ -208,8 +208,8 @@ func TestNewUserRowAtEndStaysPinned(t *testing.T) {
 	})
 	st.SyncRows(hub)
 	tt.Frame()
-	if !st.listEl.AtEnd() {
-		first, last := st.listEl.Visible()
+	if !st.ActivePane().listEl.AtEnd() {
+		first, last := st.ActivePane().listEl.Visible()
 		t.Fatalf("new user row at end must stay pinned, visible=[%d,%d)", first, last)
 	}
 }

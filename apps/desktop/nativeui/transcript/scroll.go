@@ -29,15 +29,16 @@ type pendingGlide struct {
 }
 
 func (s *State) ScrollToEnd() {
-	s.startGlide(pendingGlide{end: true, align: style.End})
+	s.startGlide(s.activePane, pendingGlide{end: true, align: style.End})
 }
 
 func (s *State) stickToEnd() {
-	if s.listEl == nil || s.listEl.AtEnd() {
+	p := s.activePane
+	if p.listEl == nil || p.listEl.AtEnd() {
 		return
 	}
 	ui.Flush()
-	s.listEl.ScrollToEnd()
+	p.listEl.ScrollToEnd()
 }
 
 func newUserRowsAtEnd(prev map[*RowSlot]struct{}, next []*RowSlot) bool {
@@ -62,133 +63,138 @@ func newUserRowsAtEnd(prev map[*RowSlot]struct{}, next []*RowSlot) bool {
 }
 
 func (s *State) glideTo(i int, align style.Alignment) {
-	if i >= 0 && i < len(s.RowsSig.Peek()) {
-		s.startGlide(pendingGlide{id: s.RowsSig.Peek()[i].ID, align: align})
+	p := s.activePane
+	if i >= 0 && i < len(p.RowsSig.Peek()) {
+		s.startGlide(p, pendingGlide{id: p.RowsSig.Peek()[i].ID, align: align})
 	}
 }
 
-func (s *State) startGlide(g pendingGlide) {
-	if s.listEl == nil {
+func (s *State) startGlide(p *SessionPane, g pendingGlide) {
+	if p.listEl == nil {
 		return
 	}
 	ui.Flush()
-	i := s.glideRow(g)
+	i := p.glideRow(g)
 	if i < 0 {
 		return
 	}
-	first, last := s.listEl.Visible()
+	first, last := p.listEl.Visible()
 	span := max(1, last-first)
 	switch {
 	case i >= last+span:
-		s.listEl.ScrollTo(i-span, style.End)
+		p.listEl.ScrollTo(i-span, style.End)
 	case i < first-span:
-		s.listEl.ScrollTo(i+span, style.Start)
+		p.listEl.ScrollTo(i+span, style.Start)
 	default:
-		s.glide = nil
-		s.listEl.ScrollTo(i, g.align, scrollGlide)
+		p.glide = nil
+		p.listEl.ScrollTo(i, g.align, scrollGlide)
 		return
 	}
-	s.glide = &g
+	p.glide = &g
 }
 
-func (s *State) glideRow(g pendingGlide) int {
+func (p *SessionPane) glideRow(g pendingGlide) int {
 	if g.end {
-		return len(s.RowsSig.Peek()) - 1
+		return len(p.RowsSig.Peek()) - 1
 	}
-	return slices.IndexFunc(s.RowsSig.Peek(), func(sl *RowSlot) bool { return sl.ID == g.id })
+	return slices.IndexFunc(p.RowsSig.Peek(), func(sl *RowSlot) bool { return sl.ID == g.id })
 }
 
 const loadOlderDelay = 200 * time.Millisecond
 
-func (s *State) stopLoadOlderTimer() {
-	if s.loadOlderTimer != nil {
-		s.loadOlderTimer.Stop()
-		s.loadOlderTimer = nil
+func (p *SessionPane) stopLoadOlderTimer() {
+	if p.loadOlderTimer != nil {
+		p.loadOlderTimer.Stop()
+		p.loadOlderTimer = nil
 	}
 }
 
-func (s *State) canAutoLoadOlder() bool {
-	if s.hub == nil || s.OlderLoading.Peek() || s.listEl == nil {
+func (s *State) canAutoLoadOlder(p *SessionPane) bool {
+	if s.hub == nil || s.OlderLoading.Peek() || p.listEl == nil {
 		return false
 	}
-	if s.listEl.ContentHeight() <= s.listEl.Size().Peek().Height+0.5 {
+	if p.listEl.ContentHeight() <= p.listEl.Size().Peek().Height+0.5 {
 		return false
 	}
-	return slices.ContainsFunc(s.slots, func(sl *RowSlot) bool { return sl.Role == "history-older" })
+	return slices.ContainsFunc(p.slots, func(sl *RowSlot) bool { return sl.Role == "history-older" })
 }
 
-func (s *State) noteTopScroll(first int) {
+func (s *State) noteTopScroll(p *SessionPane, first int) {
 	if first > 0 {
-		s.loadOlderDone = false
+		p.loadOlderDone = false
 	}
-	if first > 0 || !s.canAutoLoadOlder() {
-		s.stopLoadOlderTimer()
+	if first > 0 || !s.canAutoLoadOlder(p) {
+		p.stopLoadOlderTimer()
 		return
 	}
-	if s.loadOlderDone || s.loadOlderTimer != nil {
+	if p.loadOlderDone || p.loadOlderTimer != nil {
 		return
 	}
 	hub := s.hub
-	s.loadOlderTimer = time.AfterFunc(loadOlderDelay, func() {
+	p.loadOlderTimer = time.AfterFunc(loadOlderDelay, func() {
 		hub.RunUI(func() {
-			s.loadOlderTimer = nil
-			if s.listEl == nil {
+			p.loadOlderTimer = nil
+			if p.listEl == nil || s.activePane != p {
 				return
 			}
-			first, _ := s.listEl.Visible()
-			if first > 0 || !s.canAutoLoadOlder() {
+			first, _ := p.listEl.Visible()
+			if first > 0 || !s.canAutoLoadOlder(p) {
 				return
 			}
-			s.loadOlderDone = true
+			p.loadOlderDone = true
 			s.LoadOlder(hub)
 		})
 	})
 }
 
-func (s *State) afterFrame() {
-	if s.listEl == nil {
+func (s *State) afterFrame(p *SessionPane) {
+	if p.listEl == nil || s.activePane != p {
 		return
 	}
-	first, last := s.listEl.Visible()
-	s.visible.Set([2]int{first, last})
-	s.noteTopScroll(first)
-	g := s.glide
+	first, last := p.listEl.Visible()
+	p.visible.Set([2]int{first, last})
+	s.noteTopScroll(p, first)
+	g := p.glide
 	if g == nil {
 		return
 	}
-	s.glide = nil
-	if i := s.glideRow(*g); i >= 0 {
-		s.listEl.ScrollTo(i, g.align, scrollGlide)
+	p.glide = nil
+	if i := p.glideRow(*g); i >= 0 {
+		p.listEl.ScrollTo(i, g.align, scrollGlide)
 	}
 }
 
-func (s *State) listOverflows(rootSize ui.Reader[ui.Size], bottomInset func() float32) bool {
-	if s.listEl == nil {
+func (p *SessionPane) listOverflows(rootSize ui.Reader[ui.Size], bottomInset func() float32) bool {
+	if p.listEl == nil {
 		return false
 	}
 	innerH := rootSize.Peek().Height - 32 - ui.Untrack(bottomInset)
-	return innerH > 0 && s.listEl.ContentHeight() > innerH+0.5
+	return innerH > 0 && p.listEl.ContentHeight() > innerH+0.5
 }
 
-func viewRowEntry(st *State, sl *RowSlot, rootSize ui.Reader[ui.Size], bottomInset func() float32, content func()) {
+func viewRowEntry(p *SessionPane, sl *RowSlot, rootSize ui.Reader[ui.Size], bottomInset func() float32, content func()) {
+	if !sl.animateEnter {
+		ui.Box().Style(style.Width(style.Fill)).Children(content)
+		return
+	}
 	enter := style.Of(ui.Animate(rowEnterFadeTx), style.Enter(style.Opacity(0)))
-	if !sl.flying && !st.listOverflows(rootSize, bottomInset) {
+	if !sl.flying && !p.listOverflows(rootSize, bottomInset) {
 		enter = style.Of(ui.Animate(rowEnterSlideTx), style.Enter(style.Opacity(0), style.Y(20)))
 	}
 	ui.Box().Style(style.Width(style.Fill), enter).Children(content)
 }
 
-func (s *State) flashRow(id string) {
-	if s.flash == nil || id == "" {
+func (s *State) flashRow(p *SessionPane, id string) {
+	if p.flash == nil || id == "" {
 		return
 	}
-	s.flashID.Set(id)
-	s.flash.Jump(0)
-	s.flash.Play(flashFrames, ui.KeyframeOptions{Delay: scrollGlide.Duration, NonMotion: true})
+	p.flashID.Set(id)
+	p.flash.Jump(0)
+	p.flash.Play(flashFrames, ui.KeyframeOptions{Delay: scrollGlide.Duration, NonMotion: true})
 }
 
-func viewRowFlash(ts *theme.ThemeState, st *State, sl *RowSlot) {
-	ui.Show(func() bool { return st.flashID.Get() == sl.ID }, func() {
+func viewRowFlash(ts *theme.ThemeState, p *SessionPane, sl *RowSlot) {
+	ui.Show(func() bool { return p.flashID.Get() == sl.ID }, func() {
 		ui.Row().Style(
 			style.Position(style.Absolute),
 			style.Left(0),
@@ -208,7 +214,7 @@ func viewRowFlash(ts *theme.ThemeState, st *State, sl *RowSlot) {
 				style.Height(style.Fill),
 				style.Radius(10),
 				style.Background(theme.RowFlash),
-				ui.LiveOpacity(st.flash),
+				ui.LiveOpacity(p.flash),
 			)
 		})
 	})

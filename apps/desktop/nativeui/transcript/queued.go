@@ -162,9 +162,10 @@ func viewQueuedRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowS
 					}
 					if sortable && row.QueueIndex < row.QueueCount {
 						theme.SmallIconButton("arrow-down", locales.QueueMoveDown()).Key("qdown:" + id).OnClick(func() {
-							expand := row.QueueCount > queueVisibleRows && row.QueueIndex == queueVisibleRows-1 && !st.queueShowAll
+							p := st.activePane
+							expand := row.QueueCount > queueVisibleRows && row.QueueIndex == queueVisibleRows-1 && !p.queueShowAll
 							if expand {
-								st.queueShowAll = true
+								p.queueShowAll = true
 							}
 							hub.MoveQueued(id, row.QueueIndex)
 							if expand {
@@ -192,7 +193,7 @@ func viewQueuedRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowS
 	})
 }
 
-func (s *State) queueRows(queue []gateway.QueuedMessage, editingID string) []session.TimelineRow {
+func (s *State) queueRows(p *SessionPane, queue []gateway.QueuedMessage, editingID string) []session.TimelineRow {
 	rows := session.QueueTimelineRows(queue)
 	followUps := 0
 	for i, row := range rows {
@@ -205,12 +206,12 @@ func (s *State) queueRows(queue []gateway.QueuedMessage, editingID string) []ses
 		}
 	}
 	if followUps <= queueVisibleRows {
-		s.queueShowAll = false
+		p.queueShowAll = false
 		return rows
 	}
 	visible := make([]session.TimelineRow, 0, len(rows)+1)
 	for _, row := range rows {
-		if row.Queued == nil || row.Queued.Kind == "steer" || row.QueueEditing || s.queueShowAll || row.QueueIndex <= queueVisibleRows-1 {
+		if row.Queued == nil || row.Queued.Kind == "steer" || row.QueueEditing || p.queueShowAll || row.QueueIndex <= queueVisibleRows-1 {
 			visible = append(visible, row)
 		}
 	}
@@ -218,7 +219,7 @@ func (s *State) queueRows(queue []gateway.QueuedMessage, editingID string) []ses
 		ID:         "queued-toggle",
 		Role:       "queued-toggle",
 		QueueCount: followUps,
-		QueueOpen:  s.queueShowAll,
+		QueueOpen:  p.queueShowAll,
 	})
 }
 
@@ -269,7 +270,7 @@ func viewQueuedToggle(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 						style.TextColor(style.Palette.TextMuted),
 						style.Hover(style.Background(theme.HoverBg), style.TextColor(style.Palette.Text)),
 					).OnClick(func() {
-					st.queueShowAll = !st.queueShowAll
+					st.activePane.queueShowAll = !st.activePane.queueShowAll
 					st.SyncRows(hub)
 				})
 				btn.Children(func() {

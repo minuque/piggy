@@ -285,7 +285,7 @@ func TestTranscriptScrollbarDrag(t *testing.T) {
 	}
 	ts := theme.NewThemeState()
 	st := NewState(nil, nil)
-	st.RowsSig.Set(slots)
+	st.ActivePane().RowsSig.Set(slots)
 
 	const bottomDock = float32(100)
 	tt := ui.NewTester(func() {
@@ -293,7 +293,7 @@ func TestTranscriptScrollbarDrag(t *testing.T) {
 	}, 600, 400)
 
 	tt.Frame()
-	if st.listEl == nil || !st.listEl.AtEnd() {
+	if st.ActivePane().listEl == nil || !st.ActivePane().listEl.AtEnd() {
 		t.Fatalf("expected transcript list to start at end")
 	}
 
@@ -307,9 +307,9 @@ func TestTranscriptScrollbarDrag(t *testing.T) {
 	tt.Release(ui.Point{X: 594, Y: 10})
 	tt.Frame()
 
-	firstAfterUp, _ := st.listEl.Visible()
-	if st.listEl.AtEnd() || firstAfterUp != 0 {
-		t.Fatalf("expected dragging scrollbar thumb to top to show row 0, got first=%d atEnd=%v", firstAfterUp, st.listEl.AtEnd())
+	firstAfterUp, _ := st.ActivePane().listEl.Visible()
+	if st.ActivePane().listEl.AtEnd() || firstAfterUp != 0 {
+		t.Fatalf("expected dragging scrollbar thumb to top to show row 0, got first=%d atEnd=%v", firstAfterUp, st.ActivePane().listEl.AtEnd())
 	}
 
 	tt.Wheel(ui.Point{X: 300, Y: 150}, 0, -120, false, 0)
@@ -322,8 +322,8 @@ func TestTranscriptScrollbarDrag(t *testing.T) {
 	tt.Release(ui.Point{X: 594, Y: 399})
 	tt.Frame()
 
-	if !st.listEl.AtEnd() {
-		first, last := st.listEl.Visible()
+	if !st.ActivePane().listEl.AtEnd() {
+		first, last := st.ActivePane().listEl.Visible()
 		t.Fatalf("expected dragging scrollbar thumb downward after wheel-up to reach end, got visible=[%d,%d)", first, last)
 	}
 }

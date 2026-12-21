@@ -34,6 +34,7 @@ type RowSlot struct {
 	Aborted       *ui.Signal[bool]
 	ErrorMessage  *ui.Signal[string]
 	flying        bool
+	animateEnter  bool
 }
 
 func newRowSlot(r session.TimelineRow) *RowSlot {
@@ -55,14 +56,18 @@ func newRowSlot(r session.TimelineRow) *RowSlot {
 }
 
 type State struct {
-	SessionEpoch     *ui.Signal[uint64]
-	RowsSig          *ui.Signal[[]*RowSlot]
+	paneSeq          uint64
+	panes            map[string]*SessionPane
+	paneOrder        []*SessionPane
+	activePane       *SessionPane
+	PanesSig         *ui.Signal[[]*SessionPane]
+	ActivePaneID     *ui.Signal[string]
+	ActivePaneSig    *ui.Signal[*SessionPane]
 	LoadingSig       *ui.Signal[bool]
 	ActiveID         *ui.Signal[string]
 	HistoryFailed    *ui.Signal[bool]
 	HistoryError     *ui.Signal[string]
 	OlderLoading     *ui.Signal[bool]
-	keepRowID        string
 	Activity         *ui.Signal[*gateway.SessionActivity]
 	ActivityLabel    *ui.Signal[string]
 	ActivityOverride *ui.Signal[string]
@@ -78,22 +83,7 @@ type State struct {
 	hub              *session.Hub
 	Images           *kit.ImageStore
 	openExternal     func(string)
-	listEl           *ui.ListElement[*RowSlot, string]
-	atEnd            *ui.Signal[bool]
-	visible          *ui.Signal[[2]int]
-	glide            *pendingGlide
-	loadOlderTimer   *time.Timer
-	loadOlderDone    bool
-	flashID          *ui.Signal[string]
-	flash            *ui.Animated
-	slotsByID        map[string]*RowSlot
-	slots            []*RowSlot
-	queueShowAll     bool
 	queueDragging    *ui.Signal[bool]
-	lastSlot         *RowSlot
-	lastSrcLen       int
-	lastItemID       string
-	lastItemParts    int
 	ImageCache       map[string]ui.ImageSource
 	imageLoading     map[string]bool
 	imageFailed      map[string]bool
@@ -123,9 +113,15 @@ func NewState(hub *session.Hub, openExternal func(string)) *State {
 		}
 		hub.RunUI(fn)
 	})
+	initialPane := newSessionPane(1, "")
 	st := &State{
-		SessionEpoch:     ui.NewSignal(uint64(0)),
-		RowsSig:          ui.NewSignalFunc([]*RowSlot(nil), nil),
+		paneSeq:          1,
+		panes:            map[string]*SessionPane{"": initialPane},
+		paneOrder:        []*SessionPane{initialPane},
+		activePane:       initialPane,
+		PanesSig:         ui.NewSignalFunc([]*SessionPane{initialPane}, nil),
+		ActivePaneID:     ui.NewSignal(""),
+		ActivePaneSig:    ui.NewSignal(initialPane),
 		LoadingSig:       ui.NewSignal(false),
 		ActiveID:         ui.NewSignal(""),
 		HistoryFailed:    ui.NewSignal(false),
@@ -146,7 +142,6 @@ func NewState(hub *session.Hub, openExternal func(string)) *State {
 		hub:              hub,
 		Images:           images,
 		openExternal:     openExternal,
-		slotsByID:        make(map[string]*RowSlot),
 		ImageCache:       make(map[string]ui.ImageSource),
 		imageLoading:     make(map[string]bool),
 		imageFailed:      make(map[string]bool),
@@ -154,9 +149,6 @@ func NewState(hub *session.Hub, openExternal func(string)) *State {
 		diffCache:        make(map[string]*diffCacheEntry),
 		codeCache:        make(map[string]*codeCacheEntry),
 		mdFontRev:        ui.NewSignal(uint64(0)),
-		atEnd:            ui.NewSignal(true),
-		visible:          ui.NewSignal([2]int{}),
-		flashID:          ui.NewSignal(""),
 	}
 	st.MDOpts = markdown.Options{
 		ShareSelection: true,
@@ -179,49 +171,47 @@ func NewState(hub *session.Hub, openExternal func(string)) *State {
 }
 
 func (s *State) ResetScroll() {
-	clear(s.slotsByID)
 	clear(s.diffCache)
 	clear(s.codeCache)
 	clear(s.imageFailed)
-	s.slots = nil
-	s.queueShowAll = false
-	s.lastSlot = nil
-	s.lastSrcLen = 0
-	s.lastItemID = ""
-	s.lastItemParts = 0
-	s.listEl = nil
-	s.glide = nil
-	s.stopLoadOlderTimer()
-	s.loadOlderDone = false
-	s.flashID.Set("")
-	s.atEnd.Set(true)
 	s.CloseLightbox()
-	s.RowsSig.Set(nil)
-	s.SessionEpoch.Update(func(v uint64) uint64 { return v + 1 })
+	old := s.activePane
+	id := ""
+	if old != nil {
+		id = old.ID
+		old.stopLoadOlderTimer()
+		s.paneOrder = slices.DeleteFunc(s.paneOrder, func(it *SessionPane) bool { return it == old })
+		delete(s.panes, id)
+	}
+	p := s.createPane(id)
+	s.publishPanes()
+	s.setActivePane(p)
 }
 
 func (s *State) LoadOlder(hub *session.Hub) {
-	if len(s.slots) > 1 {
-		s.keepRowID = s.slots[1].ID
+	p := s.activePane
+	if len(p.slots) > 1 {
+		p.keepRowID = p.slots[1].ID
 	}
 	hub.LoadOlderHistory(hub.ActiveSessionID)
 }
 
 func (s *State) HoldPlace() {
-	if s.listEl != nil {
-		s.listEl.HoldPlace()
+	if s.activePane.listEl != nil {
+		s.activePane.listEl.HoldPlace()
 	}
 }
 
 func (s *State) ScrollToRowID(entryID string) bool {
-	if s.listEl == nil || entryID == "" {
+	p := s.activePane
+	if p.listEl == nil || entryID == "" {
 		return false
 	}
 	prefix := entryID + ":"
-	for i, sl := range s.slots {
+	for i, sl := range p.slots {
 		if sl.ID == entryID || strings.HasPrefix(sl.ID, prefix) {
 			s.glideTo(i, style.Center)
-			s.flashRow(sl.ID)
+			s.flashRow(p, sl.ID)
 			return true
 		}
 	}
@@ -234,13 +224,13 @@ func (s *State) SyncStatus(hub *session.Hub) {
 	failed := false
 	errMsg := ""
 	b := hub.PeekBucket(hub.ActiveSessionID)
-	if b != nil && b.HistoryFailed && len(s.slots) == 0 {
+	if b != nil && b.HistoryFailed && len(s.activePane.slots) == 0 {
 		failed = true
 		errMsg = b.HistoryError
 	}
 	s.OlderLoading.Set(b != nil && b.LoadingOlder)
 	if b == nil || !b.LoadingOlder {
-		s.keepRowID = ""
+		s.activePane.keepRowID = ""
 	}
 	s.HistoryFailed.Set(failed)
 	s.HistoryError.Set(errMsg)
@@ -266,7 +256,7 @@ func (s *State) SyncStatus(hub *session.Hub) {
 }
 
 func (s *State) liveElapsed() bool {
-	for _, slot := range s.slots {
+	for _, slot := range s.activePane.slots {
 		if slot.Streaming.Peek() || slot.Row.Peek().Live {
 			return true
 		}
@@ -332,17 +322,18 @@ func (s *State) FormatActivityLabel(nowMs int64) string {
 }
 
 func (s *State) SyncStream(hub *session.Hub) {
+	p := s.activePane
 	n := len(hub.TranscriptItems)
-	if n > 0 && n == s.lastSrcLen && s.lastSlot != nil && s.lastSlot.Role == "assistant" {
+	if n > 0 && n == p.lastSrcLen && p.lastSlot != nil && p.lastSlot.Role == "assistant" {
 		last := hub.TranscriptItems[n-1]
-		if last.ID == s.lastItemID &&
+		if last.ID == p.lastItemID &&
 			last.Role == "assistant" &&
 			last.Status == "streaming" &&
-			len(last.Content) == s.lastItemParts &&
-			s.lastSlot.ID == last.ID {
+			len(last.Content) == p.lastItemParts &&
+			p.lastSlot.ID == last.ID {
 			txt := session.JoinTextParts(last.Content)
-			if txt != s.lastSlot.Text.Peek() {
-				s.lastSlot.Text.Set(txt)
+			if txt != p.lastSlot.Text.Peek() {
+				p.lastSlot.Text.Set(txt)
 				return
 			}
 		}
@@ -351,6 +342,7 @@ func (s *State) SyncStream(hub *session.Hub) {
 }
 
 func (s *State) SyncRows(hub *session.Hub) {
+	p := s.activePane
 	var toolStarts map[string]int64
 	var fullOutputs map[string]gateway.TranscriptItem
 	var timings []gateway.TurnTiming
@@ -375,7 +367,7 @@ func (s *State) SyncRows(hub *session.Hub) {
 	hasActivity := hub.Transcript != nil && hub.Transcript.Snapshot.Activity != nil
 	hasExtWorking := strings.TrimSpace(hub.ExtWorkingMessage) != ""
 	showTurnTail := (phase == "turn" || hasActivity || hasExtWorking) && !lastBusy
-	queued := s.queueRows(hub.ActiveQueue(), hub.EditingQueueID())
+	queued := s.queueRows(p, hub.ActiveQueue(), hub.EditingQueueID())
 	hasOlder = hasOlder && len(rows) > 0
 	lead := 0
 	if hasOlder {
@@ -386,69 +378,72 @@ func (s *State) SyncRows(hub *session.Hub) {
 		total++
 	}
 
-	prevSlots := make(map[*RowSlot]struct{}, len(s.slots))
-	for _, sl := range s.slots {
+	wasHydrated := p.hydrated
+	prevSlots := make(map[*RowSlot]struct{}, len(p.slots))
+	for _, sl := range p.slots {
 		prevSlots[sl] = struct{}{}
 	}
 
 	next := make([]*RowSlot, 0, total)
 	seen := make(map[string]struct{}, total)
-	listChanged := len(s.slots) != total
+	listChanged := len(p.slots) != total
 
 	if hasOlder {
-		next = s.appendSlot(next, session.TimelineRow{ID: "history-older", Role: "history-older"}, seen, &listChanged)
+		next = s.appendSlot(p, next, session.TimelineRow{ID: "history-older", Role: "history-older"}, seen, &listChanged, false)
 	}
 
 	for _, r := range rows {
-		s.adoptReplacedSlot(hub, r)
-		next = s.appendSlot(next, r, seen, &listChanged)
+		s.adoptReplacedSlot(p, hub, r)
+		next = s.appendSlot(p, next, r, seen, &listChanged, wasHydrated)
 	}
 
 	if showTurnTail {
-		next = s.appendSlot(next, session.TimelineRow{
+		next = s.appendSlot(p, next, session.TimelineRow{
 			ID:          "turn-status-tail",
 			Role:        "turn-tail",
 			TurnStartAt: activeTurnStartAt(rows),
-		}, seen, &listChanged)
+		}, seen, &listChanged, wasHydrated)
 	}
 
 	for _, r := range queued {
-		next = s.appendSlot(next, r, seen, &listChanged)
+		next = s.appendSlot(p, next, r, seen, &listChanged, wasHydrated)
 	}
 
-	stickToEnd := len(prevSlots) > 0 && newUserRowsAtEnd(prevSlots, next)
+	stickToEnd := wasHydrated && len(prevSlots) > 0 && newUserRowsAtEnd(prevSlots, next)
 
-	for id := range s.slotsByID {
+	for id := range p.slotsByID {
 		if _, ok := seen[id]; !ok {
-			delete(s.slotsByID, id)
+			delete(p.slotsByID, id)
 		}
 	}
 
-	s.slots = next
+	p.slots = next
 	if len(rows) > 0 {
-		s.lastSlot = next[lead+len(rows)-1]
+		p.lastSlot = next[lead+len(rows)-1]
 	} else {
-		s.lastSlot = nil
+		p.lastSlot = nil
 	}
-	s.lastSrcLen = len(hub.TranscriptItems)
-	if s.lastSrcLen > 0 {
-		last := hub.TranscriptItems[s.lastSrcLen-1]
-		s.lastItemID = last.ID
-		s.lastItemParts = len(last.Content)
+	p.lastSrcLen = len(hub.TranscriptItems)
+	if p.lastSrcLen > 0 {
+		last := hub.TranscriptItems[p.lastSrcLen-1]
+		p.lastItemID = last.ID
+		p.lastItemParts = len(last.Content)
 	} else {
-		s.lastItemID = ""
-		s.lastItemParts = 0
+		p.lastItemID = ""
+		p.lastItemParts = 0
 	}
 
 	if listChanged {
-		backfill := len(s.RowsSig.Peek()) == 0 && (len(hub.TranscriptItems) > 1 || len(queued) > 1)
-		s.RowsSig.Set(next)
-		if backfill {
-			s.SessionEpoch.Update(func(v uint64) uint64 { return v + 1 })
+		p.RowsSig.Set(next)
+		if i := slices.IndexFunc(next, func(sl *RowSlot) bool { return sl.ID == p.keepRowID }); p.keepRowID != "" && i > 1 && p.listEl != nil {
+			p.keepRowID = ""
+			p.listEl.ScrollTo(i, style.Start)
 		}
-		if i := slices.IndexFunc(next, func(sl *RowSlot) bool { return sl.ID == s.keepRowID }); s.keepRowID != "" && i > 1 && s.listEl != nil {
-			s.keepRowID = ""
-			s.listEl.ScrollTo(i, style.Start)
+	}
+	if !wasHydrated && (len(rows) > 0 || len(queued) > 0 || !hub.LoadingSession) {
+		p.hydrated = true
+		if len(rows) > 1 || len(queued) > 1 {
+			p.triggerFade(0, paneColdFade)
 		}
 	}
 	s.SyncStatus(hub)
@@ -457,8 +452,8 @@ func (s *State) SyncRows(hub *session.Hub) {
 	}
 }
 
-func (s *State) adoptReplacedSlot(hub *session.Hub, r session.TimelineRow) {
-	if s.slotsByID[r.ID] != nil {
+func (s *State) adoptReplacedSlot(p *SessionPane, hub *session.Hub, r session.TimelineRow) {
+	if p.slotsByID[r.ID] != nil {
 		return
 	}
 	base, suffix, _ := strings.Cut(r.ID, ":")
@@ -469,29 +464,30 @@ func (s *State) adoptReplacedSlot(hub *session.Hub, r session.TimelineRow) {
 	if suffix != "" {
 		old += ":" + suffix
 	}
-	slot := s.slotsByID[old]
+	slot := p.slotsByID[old]
 	if slot == nil || slot.Role != r.Role {
 		return
 	}
-	delete(s.slotsByID, old)
+	delete(p.slotsByID, old)
 	slot.ID = r.ID
-	s.slotsByID[r.ID] = slot
+	p.slotsByID[r.ID] = slot
 }
 
-func (s *State) appendSlot(next []*RowSlot, r session.TimelineRow, seen map[string]struct{}, changed *bool) []*RowSlot {
+func (s *State) appendSlot(p *SessionPane, next []*RowSlot, r session.TimelineRow, seen map[string]struct{}, changed *bool, animate bool) []*RowSlot {
 	seen[r.ID] = struct{}{}
-	slot, ok := s.slotsByID[r.ID]
+	slot, ok := p.slotsByID[r.ID]
 	if !ok || slot.Role != r.Role {
 		slot = newRowSlot(r)
-		s.slotsByID[r.ID] = slot
+		slot.animateEnter = animate
+		p.slotsByID[r.ID] = slot
 		*changed = true
-		if r.Role == "user" && strings.HasPrefix(r.ID, "echo-") && time.Since(time.UnixMilli(r.Timestamp)) < time.Second {
+		if animate && r.Role == "user" && strings.HasPrefix(r.ID, "echo-") && time.Since(time.UnixMilli(r.Timestamp)) < time.Second {
 			slot.flying = true
 		}
 	} else {
 		slot.update(r)
 	}
-	if !*changed && (len(next) >= len(s.slots) || s.slots[len(next)] != slot) {
+	if !*changed && (len(next) >= len(p.slots) || p.slots[len(next)] != slot) {
 		*changed = true
 	}
 	return append(next, slot)

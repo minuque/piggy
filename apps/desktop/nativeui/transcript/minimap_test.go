@@ -58,7 +58,7 @@ func TestMinimapHiddenWithoutGutter(t *testing.T) {
 func TestScrollToEndJumpsThenGlides(t *testing.T) {
 	ts := theme.NewThemeState()
 	st := NewState(nil, nil)
-	st.RowsSig.Set(turnRows(60))
+	st.ActivePane().RowsSig.Set(turnRows(60))
 	tt := ui.NewTester(func() {
 		View(ts, st, nil, func() float32 { return 100 })
 	}, 1100, 800)
@@ -66,27 +66,27 @@ func TestScrollToEndJumpsThenGlides(t *testing.T) {
 	tt.Frame()
 	tt.Advance(800 * time.Millisecond)
 	tt.Frame()
-	st.listEl.ScrollTo(0, 0)
+	st.ActivePane().listEl.ScrollTo(0, 0)
 	tt.Frame()
 	tt.Frame()
-	if first, _ := st.listEl.Visible(); first != 0 || st.listEl.AtEnd() {
+	if first, _ := st.ActivePane().listEl.Visible(); first != 0 || st.ActivePane().listEl.AtEnd() {
 		t.Fatalf("setup: want top, first=%d", first)
 	}
 
 	st.ScrollToEnd()
 	tt.Frame()
-	first, last := st.listEl.Visible()
+	first, last := st.ActivePane().listEl.Visible()
 	if first < 60 {
 		t.Fatalf("far scroll must jump near the end first, visible=[%d,%d)", first, last)
 	}
-	if st.listEl.AtEnd() {
+	if st.ActivePane().listEl.AtEnd() {
 		t.Fatalf("the last stretch must glide, not land at once")
 	}
 	tt.Advance(600 * time.Millisecond)
 	tt.Frame()
 	tt.Frame()
-	if !st.listEl.AtEnd() {
-		f, l := st.listEl.Visible()
+	if !st.ActivePane().listEl.AtEnd() {
+		f, l := st.ActivePane().listEl.Visible()
 		t.Fatalf("glide must land at the end, visible=[%d,%d)", f, l)
 	}
 }
@@ -94,7 +94,7 @@ func TestScrollToEndJumpsThenGlides(t *testing.T) {
 func TestMinimapTickScrollsToTurn(t *testing.T) {
 	ts := theme.NewThemeState()
 	st := NewState(nil, nil)
-	st.RowsSig.Set(turnRows(20))
+	st.ActivePane().RowsSig.Set(turnRows(20))
 	tt := ui.NewTester(func() {
 		View(ts, st, nil, func() float32 { return 100 })
 	}, 1100, 800)
@@ -102,7 +102,7 @@ func TestMinimapTickScrollsToTurn(t *testing.T) {
 	tt.Frame()
 	tt.Advance(800 * time.Millisecond)
 	tt.Frame()
-	if !st.listEl.AtEnd() {
+	if !st.ActivePane().listEl.AtEnd() {
 		t.Fatalf("setup: want at end")
 	}
 
@@ -113,21 +113,21 @@ func TestMinimapTickScrollsToTurn(t *testing.T) {
 		tt.Advance(300 * time.Millisecond)
 		tt.Frame()
 	}
-	if first, _ := st.listEl.Visible(); first != 0 {
+	if first, _ := st.ActivePane().listEl.Visible(); first != 0 {
 		t.Fatalf("clicking the first tick must bring the first turn to the top, first=%d", first)
 	}
-	if got := st.visible.Peek(); got[0] != 0 {
+	if got := st.ActivePane().visible.Peek(); got[0] != 0 {
 		t.Fatalf("visible range not published, got %v", got)
 	}
-	if st.flashID.Peek() != "u-0" {
-		t.Fatalf("jumped row must flash, flashID=%q", st.flashID.Peek())
+	if st.ActivePane().flashID.Peek() != "u-0" {
+		t.Fatalf("jumped row must flash, flashID=%q", st.ActivePane().flashID.Peek())
 	}
-	if v := st.flash.Peek(); v <= 0 {
+	if v := st.ActivePane().flash.Peek(); v <= 0 {
 		t.Fatalf("flash must be showing after landing, opacity=%v", v)
 	}
 	tt.Advance(2 * time.Second)
 	tt.Frame()
-	if v := st.flash.Peek(); v != 0 {
+	if v := st.ActivePane().flash.Peek(); v != 0 {
 		t.Fatalf("flash must fade out, opacity=%v", v)
 	}
 }

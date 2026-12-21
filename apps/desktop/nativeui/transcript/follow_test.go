@@ -26,7 +26,7 @@ func TestTranscriptFitsAnchoredToTop(t *testing.T) {
 	slots := followRows(3, 0)
 	ts := theme.NewThemeState()
 	st := NewState(nil, nil)
-	st.RowsSig.Set(slots)
+	st.ActivePane().RowsSig.Set(slots)
 	tt := ui.NewTester(func() {
 		View(ts, st, nil, func() float32 { return 100 })
 	}, 600, 800)
@@ -35,7 +35,7 @@ func TestTranscriptFitsAnchoredToTop(t *testing.T) {
 	tt.Advance(800 * time.Millisecond)
 	tt.Frame()
 
-	if !st.listEl.AtEnd() {
+	if !st.ActivePane().listEl.AtEnd() {
 		t.Fatalf("expected list at end with fitting rows")
 	}
 	first, ok := tt.Find("贴底消息 #0")
@@ -48,7 +48,7 @@ func TestTranscriptOverflowSticksAndDetaches(t *testing.T) {
 	slots := followRows(3, 0)
 	ts := theme.NewThemeState()
 	st := NewState(nil, nil)
-	st.RowsSig.Set(slots)
+	st.ActivePane().RowsSig.Set(slots)
 	tt := ui.NewTester(func() {
 		View(ts, st, nil, func() float32 { return 100 })
 	}, 600, 400)
@@ -58,14 +58,14 @@ func TestTranscriptOverflowSticksAndDetaches(t *testing.T) {
 	tt.Frame()
 
 	slots = append(slots, followRows(37, 3)...)
-	st.RowsSig.Set(slots)
+	st.ActivePane().RowsSig.Set(slots)
 	tt.Advance(800 * time.Millisecond)
 	tt.Frame()
-	if !st.listEl.AtEnd() {
-		first, last := st.listEl.Visible()
+	if !st.ActivePane().listEl.AtEnd() {
+		first, last := st.ActivePane().listEl.Visible()
 		t.Fatalf("expected sticking after overflow append, visible=[%d,%d)", first, last)
 	}
-	if _, last := st.listEl.Visible(); last != 40 {
+	if _, last := st.ActivePane().listEl.Visible(); last != 40 {
 		t.Fatalf("visible last=%d, want 40", last)
 	}
 
@@ -73,27 +73,27 @@ func TestTranscriptOverflowSticksAndDetaches(t *testing.T) {
 		tt.Wheel(ui.Point{X: 300, Y: 150}, 0, -400, false, 0)
 		tt.Frame()
 	}
-	if st.listEl.AtEnd() {
+	if st.ActivePane().listEl.AtEnd() {
 		t.Fatalf("expected detached after scrolling to top")
 	}
-	topFirst, _ := st.listEl.Visible()
+	topFirst, _ := st.ActivePane().listEl.Visible()
 
 	slots = append(slots, followRows(3, 40)...)
-	st.RowsSig.Set(slots)
+	st.ActivePane().RowsSig.Set(slots)
 	tt.Advance(800 * time.Millisecond)
 	tt.Frame()
-	if st.listEl.AtEnd() {
+	if st.ActivePane().listEl.AtEnd() {
 		t.Fatalf("expected staying detached while scrolled up")
 	}
-	if first, _ := st.listEl.Visible(); first != topFirst {
+	if first, _ := st.ActivePane().listEl.Visible(); first != topFirst {
 		t.Fatalf("visible first moved %d -> %d while detached", topFirst, first)
 	}
 
 	st.ScrollToEnd()
 	tt.Advance(800 * time.Millisecond)
 	tt.Frame()
-	if !st.listEl.AtEnd() {
-		first, last := st.listEl.Visible()
+	if !st.ActivePane().listEl.AtEnd() {
+		first, last := st.ActivePane().listEl.Visible()
 		t.Fatalf("expected back at end after ScrollToEnd, visible=[%d,%d)", first, last)
 	}
 }
@@ -102,7 +102,7 @@ func TestNewRowSlidesUpWhenShort(t *testing.T) {
 	slots := followRows(2, 0)
 	ts := theme.NewThemeState()
 	st := NewState(nil, nil)
-	st.RowsSig.Set(slots)
+	st.ActivePane().RowsSig.Set(slots)
 	tt := ui.NewTester(func() {
 		View(ts, st, nil, func() float32 { return 100 })
 	}, 1100, 800)
@@ -112,12 +112,14 @@ func TestNewRowSlidesUpWhenShort(t *testing.T) {
 	tt.Frame()
 
 	firstBefore, _ := tt.Find("贴底消息 #0")
-	slots = append(slots, newRowSlot(session.TimelineRow{
+	shortNew := newRowSlot(session.TimelineRow{
 		ID:   "short-new",
 		Role: "user",
 		Text: "短列表新消息",
-	}))
-	st.RowsSig.Set(slots)
+	})
+	shortNew.animateEnter = true
+	slots = append(slots, shortNew)
+	st.ActivePane().RowsSig.Set(slots)
 	tt.Frame()
 	start, ok := tt.Find("短列表新消息")
 	if !ok {
@@ -146,7 +148,7 @@ func TestNewRowSlidesUpWithoutDoubleOffsetWhenOverflowing(t *testing.T) {
 	slots := followRows(30, 0)
 	ts := theme.NewThemeState()
 	st := NewState(nil, nil)
-	st.RowsSig.Set(slots)
+	st.ActivePane().RowsSig.Set(slots)
 	tt := ui.NewTester(func() {
 		View(ts, st, nil, func() float32 { return 100 })
 	}, 1100, 800)
@@ -155,12 +157,14 @@ func TestNewRowSlidesUpWithoutDoubleOffsetWhenOverflowing(t *testing.T) {
 	tt.Advance(800 * time.Millisecond)
 	tt.Frame()
 
-	slots = append(slots, newRowSlot(session.TimelineRow{
+	overflowNew := newRowSlot(session.TimelineRow{
 		ID:   "overflow-new",
 		Role: "user",
 		Text: "溢出列表新消息",
-	}))
-	st.RowsSig.Set(slots)
+	})
+	overflowNew.animateEnter = true
+	slots = append(slots, overflowNew)
+	st.ActivePane().RowsSig.Set(slots)
 	tt.Frame()
 	startPrev, okPrev := tt.Find("贴底消息 #29")
 	startNew, okNew := tt.Find("溢出列表新消息")
@@ -181,7 +185,7 @@ func TestNewRowSlidesUpWithoutDoubleOffsetWhenOverflowing(t *testing.T) {
 	if diff := gapStart - gapEnd; diff > 4 || diff < -4 {
 		t.Fatalf("overflow new row drifted from previous row (double slide?): start gap=%v end gap=%v", gapStart, gapEnd)
 	}
-	if !st.listEl.AtEnd() {
+	if !st.ActivePane().listEl.AtEnd() {
 		t.Fatal("expected list at end after overflow slide settled")
 	}
 }
