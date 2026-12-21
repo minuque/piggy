@@ -15,7 +15,7 @@ import (
 )
 
 var (
-	followGlide    = ui.Animation{Spring: ui.SpringOptions{Duration: 240 * time.Millisecond}}
+	followGlide    = ui.Animation{Duration: 250 * time.Millisecond, Ease: kit.ChatEase}
 	scrollButtonTx = &ui.Transition{
 		Animation:    ui.Animation{Spring: ui.SpringOptions{Duration: 320 * time.Millisecond, Bounce: 0.2}},
 		Opacity:      true,
@@ -99,9 +99,11 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, bottomInset func() 
 			st.flash = ui.NewAnimated(0, ui.Animation{NonMotion: true})
 			list := ui.List(st.RowsSig, func(sl *RowSlot) string { return sl.Key }, func(sl *RowSlot, _ ui.ListRow) {
 				viewRowFlash(ts, st, sl)
-				viewTimelineSlot(ts, st, hub, sl)
+				viewRowEntry(st, sl, rootSize, bottomInset, func() {
+					viewTimelineSlot(ts, st, hub, sl)
+				})
 			}).
-				RowStyle(style.Of(style.Width(style.Fill), ui.Animate(rowEnterTx), style.Enter(style.Opacity(0), style.Y(8)))).
+				RowStyle(style.Width(style.Fill)).
 				Overscan(6).
 				FollowEnd().
 				FollowAnimation(followGlide).

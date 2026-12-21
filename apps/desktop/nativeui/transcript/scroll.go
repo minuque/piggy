@@ -11,8 +11,10 @@ import (
 )
 
 var (
-	scrollGlide = ui.Animation{Duration: 320 * time.Millisecond, Ease: kit.ChatEase}
-	flashFrames = []ui.Keyframe{
+	scrollGlide     = ui.Animation{Duration: 320 * time.Millisecond, Ease: kit.ChatEase}
+	rowEnterFadeTx  = &ui.Transition{Animation: ui.Animation{Duration: 160 * time.Millisecond, Ease: kit.ChatEase}, Opacity: true}
+	rowEnterSlideTx = &ui.Transition{Animation: ui.Animation{Duration: 250 * time.Millisecond, Ease: kit.ChatEase}, Opacity: true, Pose: true}
+	flashFrames     = []ui.Keyframe{
 		{Value: 0},
 		{At: 200 * time.Millisecond, Value: 1, Ease: ui.EaseOut},
 		{At: 900 * time.Millisecond, Value: 1},
@@ -158,6 +160,22 @@ func (s *State) afterFrame() {
 	if i := s.glideRow(*g); i >= 0 {
 		s.listEl.ScrollTo(i, g.align, scrollGlide)
 	}
+}
+
+func (s *State) listOverflows(rootSize ui.Reader[ui.Size], bottomInset func() float32) bool {
+	if s.listEl == nil {
+		return false
+	}
+	innerH := rootSize.Peek().Height - 32 - ui.Untrack(bottomInset)
+	return innerH > 0 && s.listEl.ContentHeight() > innerH+0.5
+}
+
+func viewRowEntry(st *State, sl *RowSlot, rootSize ui.Reader[ui.Size], bottomInset func() float32, content func()) {
+	enter := style.Of(ui.Animate(rowEnterFadeTx), style.Enter(style.Opacity(0)))
+	if !sl.flying && !st.listOverflows(rootSize, bottomInset) {
+		enter = style.Of(ui.Animate(rowEnterSlideTx), style.Enter(style.Opacity(0), style.Y(20)))
+	}
+	ui.Box().Style(style.Width(style.Fill), enter).Children(content)
 }
 
 func (s *State) flashRow(id string) {
