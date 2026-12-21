@@ -176,6 +176,7 @@ func viewMinimap(st *State, size ui.Reader[ui.Size], bottomInset func() float32,
 					style.Height(minimapPitch),
 					style.Direction(style.Horizontal),
 					style.Align(style.Center),
+					style.Justify(style.Center),
 					style.Cursor(style.CursorPointer),
 				).OnHover(func(in bool) {
 					if in {
@@ -189,7 +190,7 @@ func viewMinimap(st *State, size ui.Reader[ui.Size], bottomInset func() float32,
 						style.Width(minimapStrip),
 						style.Height(2),
 						style.Radius(1),
-						style.Origin(0, 0.5),
+						style.Origin(0.5, 0.5),
 						style.ScaleX(func() float32 {
 							if hover.Get() < 0 {
 								return 0.333
@@ -242,14 +243,18 @@ func viewMinimap(st *State, size ui.Reader[ui.Size], bottomInset func() float32,
 }
 
 func minimapNavButton(icon, label string, edge style.Attr, enabled func() bool, onClick func()) {
-	theme.SmallIconButton(icon, label).Key("minimap-nav:"+icon).Style(
+	ui.Row().Key("minimap-nav:"+icon).Style(
 		style.Position(style.Absolute),
-		style.Left(2),
+		style.Left(0),
+		style.Right(0),
 		edge,
+		style.Justify(style.Center),
 		ui.Animate(minimapTx),
 		style.Enter(style.Opacity(0)),
 		style.Exit(style.Opacity(0)),
-	).Disabled(func() bool { return !enabled() }).OnClick(onClick)
+	).Children(func() {
+		theme.SmallIconButton(icon, label).Disabled(func() bool { return !enabled() }).OnClick(onClick)
+	})
 }
 
 func abs(v int) int {
