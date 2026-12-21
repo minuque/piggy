@@ -4,8 +4,10 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/egoist/mygo/style"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
 type Filter int
@@ -126,6 +128,27 @@ func Rows(view gateway.SessionTreeView, filter Filter, query string) []Row {
 	}
 	walk("", 0)
 	return rows
+}
+
+func KindColors(kind string) (style.Color, style.Color) {
+	var fg style.Color
+	switch kind {
+	case "user":
+		fg = theme.ContextMessages
+	case "assistant":
+		fg = theme.ContextPrompt
+	case "tool":
+		fg = theme.ContextTools
+	case "bash":
+		fg = theme.ContextMcp
+	case "compaction", "branch_summary":
+		fg = theme.ContextMemory
+	case "custom":
+		fg = theme.ContextSkills
+	default:
+		return style.Palette.TextMuted, theme.HoverBg
+	}
+	return fg, fg.Alpha(0.14)
 }
 
 func KindLabel(kind string) string {

@@ -1426,25 +1426,25 @@ func (msgs Messages) ShellExcluded() string {
 	return Catalog.Format(msgs.locale, "shellExcluded", nil)
 }
 
-// ShellModeContext says "Shell · output goes to the model"
+// ShellModeContext says "Shell"
 // in the language the app shows.
 func ShellModeContext() string {
 	return i18n.Say(func(l string) string { return In(l).ShellModeContext() })
 }
 
-// ShellModeContext says "Shell · output goes to the model"
+// ShellModeContext says "Shell"
 // in the language of msgs.
 func (msgs Messages) ShellModeContext() string {
 	return Catalog.Format(msgs.locale, "shellModeContext", nil)
 }
 
-// ShellModeExcluded says "Shell · output stays out of the model"
+// ShellModeExcluded says "Shell · hidden from model"
 // in the language the app shows.
 func ShellModeExcluded() string {
 	return i18n.Say(func(l string) string { return In(l).ShellModeExcluded() })
 }
 
-// ShellModeExcluded says "Shell · output stays out of the model"
+// ShellModeExcluded says "Shell · hidden from model"
 // in the language of msgs.
 func (msgs Messages) ShellModeExcluded() string {
 	return Catalog.Format(msgs.locale, "shellModeExcluded", nil)
@@ -4088,6 +4088,18 @@ func SidebarSettle() string {
 // in the language of msgs.
 func (msgs Messages) SidebarSettle() string {
 	return Catalog.Format(msgs.locale, "sidebarSettle", nil)
+}
+
+// SidebarSessionTree says "Session tree"
+// in the language the app shows.
+func SidebarSessionTree() string {
+	return i18n.Say(func(l string) string { return In(l).SidebarSessionTree() })
+}
+
+// SidebarSessionTree says "Session tree"
+// in the language of msgs.
+func (msgs Messages) SidebarSessionTree() string {
+	return Catalog.Format(msgs.locale, "sidebarSessionTree", nil)
 }
 
 // SidebarSettleShort says "Archive"

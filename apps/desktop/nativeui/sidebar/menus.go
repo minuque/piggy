@@ -46,6 +46,9 @@ func attachSessionContextMenu(el ui.Element, st *State, hub *session.Hub, act Ac
 		kit.MenuItem(m, locales.SidebarSettle(), "archive", func() {
 			hub.ToggleArchiveSession(s.ID)
 		})
+		kit.MenuItem(m, locales.SidebarSessionTree(), "split", func() {
+			hub.OpenTree(s.ID)
+		})
 		if item.UnsentDraft {
 			kit.DangerItem(m, locales.SidebarDiscardDraft(), "trash", func() {
 				hub.DiscardDraft(s.ID)

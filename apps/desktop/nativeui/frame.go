@@ -9,6 +9,7 @@ import (
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/onboarding"
+	"github.com/minuque/piggy/apps/desktop/nativeui/sessiontree"
 	"github.com/minuque/piggy/apps/desktop/nativeui/settings"
 	"github.com/minuque/piggy/apps/desktop/nativeui/sidebar"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
@@ -41,6 +42,7 @@ func (w *Workbench) View() {
 		w.viewFrame()
 		sidebar.ViewCommandPalette(w.themeState, w.sidebar, w.hub, w.sidebarActions())
 		settings.View(w.themeState, w.settings, w.hub, w.settingsActions())
+		sessiontree.View(w.themeState, w.sessionTree, w.hub)
 		w.viewChangelog()
 	})
 	w.viewNotices()

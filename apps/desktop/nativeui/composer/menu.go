@@ -96,7 +96,7 @@ func applyMenuItem(ts *theme.ThemeState, st *State, hub *session.Hub, it MenuIte
 		case "new":
 			hub.CreateSession("")
 		case "tree":
-			hub.OpenTree()
+			hub.OpenTree(hub.ActiveSessionID)
 		case "clone":
 			hub.ForkSession("")
 		case "export":

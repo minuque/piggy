@@ -8,10 +8,11 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 )
 
-func (h *Hub) OpenTree() {
-	if h.ActiveSessionID == "" || IsDraftSessionID(h.ActiveSessionID) || h.Hooks.OnOpenTree == nil {
+func (h *Hub) OpenTree(sessionID string) {
+	if sessionID == "" || IsDraftSessionID(sessionID) || h.Hooks.OnOpenTree == nil {
 		return
 	}
+	h.SelectSession(sessionID)
 	h.Hooks.OnOpenTree()
 }
 

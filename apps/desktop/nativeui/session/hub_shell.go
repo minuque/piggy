@@ -10,14 +10,23 @@ import (
 )
 
 func ParseShellLine(text string) (line string, exclude bool, ok bool) {
-	trimmed := strings.TrimSpace(text)
-	if !strings.HasPrefix(trimmed, "!") {
+	rest, ok := cutBang(strings.TrimSpace(text))
+	if !ok {
 		return "", false, false
 	}
-	if rest, found := strings.CutPrefix(trimmed, "!!"); found {
-		return strings.TrimSpace(rest), true, true
+	if quiet, found := cutBang(rest); found {
+		return strings.TrimSpace(quiet), true, true
 	}
-	return strings.TrimSpace(trimmed[1:]), false, true
+	return strings.TrimSpace(rest), false, true
+}
+
+func cutBang(text string) (string, bool) {
+	for _, bang := range []string{"!", "！"} {
+		if rest, found := strings.CutPrefix(text, bang); found {
+			return rest, true
+		}
+	}
+	return text, false
 }
 
 func (h *Hub) RunShell(line string, exclude bool) {

@@ -15,10 +15,29 @@ const (
 	rowHeight  = 30
 	visibleMax = 9
 	indentStep = 14
-	kindWidth  = 44
+	kindWidth  = 52
 )
 
 func View(ts *theme.ThemeState, st *State, hub *session.Hub) {
+	ui.DialogBase(st.Open, func(backdrop, panel ui.Element) {
+		backdrop.Style(style.Background(style.RGBA(0, 0, 0, 0.5)))
+		panel.Style(
+			style.Width(1200),
+			style.Height(800),
+			style.MaxWidth(style.Percent(94)),
+			style.MaxHeight(style.Percent(90)),
+			style.Radius(14),
+			style.Background(theme.FrameBg),
+			style.BorderWidth(1),
+			style.BorderColor(style.Palette.Border),
+			style.Shadow(style.BoxShadow{X: 0, Y: 20, Blur: 48, Spread: 0, Color: style.RGBA(0, 0, 0, 0.32)}),
+			style.Overflow(style.Clip),
+		).Label(locales.TreeLabel()).Key("session-tree")
+		viewBody(st, hub)
+	})
+}
+
+func viewBody(st *State, hub *session.Hub) {
 	rows := ui.NewMemoFunc(func() []Row {
 		return Rows(st.Tree.Get(), Filter(st.Filter.Get()), st.Query.Get())
 	}, nil)
@@ -44,21 +63,13 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub) {
 		}
 	}, nil)
 
-	card := ui.Column().Key("session-tree").Label(locales.TreeLabel()).Style(
-		style.Width(style.Fill),
-		style.Margin(0, 0, 8, 0),
-		style.Radius(14),
-		style.Background(theme.SurfaceCard),
-		style.BorderWidth(1),
-		style.BorderColor(style.Palette.Border),
-		style.Overflow(style.Clip),
-	)
+	card := ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill))
 	card.Children(func() {
 		ui.Row().Style(
 			style.Width(style.Fill),
 			style.Gap(10),
 			style.Align(style.Center),
-			style.Padding(8, 10),
+			style.Padding(14, 16),
 			style.BorderWidth(0, 0, 1, 0),
 			style.BorderColor(style.Palette.Border),
 		).Children(func() {
@@ -98,12 +109,8 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub) {
 			).Key("session-tree-filter").Style(style.NoShrink(true))
 		})
 
-		height := func() float32 {
-			n := min(max(len(rows.Get()), 1), visibleMax)
-			return float32(n*rowHeight + 8)
-		}
 		ui.Show(func() bool { return st.Loading.Get() || len(rows.Get()) == 0 }, func() {
-			ui.Box().Style(style.Width(style.Fill), style.Height(height), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
+			ui.Box().Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
 				ui.Show(st.Loading.Get, func() {
 					kit.Skeleton(kit.SkeletonList)
 				}, func() {
@@ -131,9 +138,9 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub) {
 					style.Hover(style.Background(theme.HoverBg)),
 				))
 			list.Key("session-tree-list").Label(locales.TreeLabel()).Style(
-				style.Height(height),
+				style.Grow(1),
 				style.MinHeight(0),
-				style.Padding(4),
+				style.Padding(6, 8),
 			)
 		})
 
@@ -141,7 +148,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub) {
 			style.Width(style.Fill),
 			style.Gap(8),
 			style.Align(style.Center),
-			style.Padding(8, 10, 8, 12),
+			style.Padding(12, 16),
 			style.BorderWidth(1, 0, 0, 0),
 			style.BorderColor(style.Palette.Border),
 		).Children(func() {
@@ -167,15 +174,16 @@ func viewRow(r Row) {
 			style.BorderColor(theme.TreeGuide),
 		)
 	}
+	fg, bg := KindColors(r.Node.Kind)
 	ui.Box().Style(
-		style.Width(kindWidth),
+		style.MinWidth(kindWidth),
 		style.NoShrink(true),
-		style.Padding(1, 0),
+		style.Padding(1, 6),
 		style.Radius(5),
 		style.Align(style.Center),
-		style.Background(theme.HoverBg),
+		style.Background(bg),
 	).Children(func() {
-		ui.Text(KindLabel(r.Node.Kind)).Style(style.FontSize(11), style.TextColor(style.Palette.TextMuted), style.SingleLine(true))
+		ui.Text(KindLabel(r.Node.Kind)).Style(style.FontSize(11), style.FontWeight(500), style.TextColor(fg), style.SingleLine(true))
 	})
 	text := ui.Text(r.Node.Text).Style(style.Grow(1), style.MinWidth(0), style.FontSize(13), style.SingleLine(true))
 	if r.Node.Kind != "user" {

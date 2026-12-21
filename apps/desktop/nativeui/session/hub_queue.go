@@ -282,7 +282,7 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 		h.Draft = ""
 		h.emitComposerReset()
 		h.SaveActiveToBucket()
-		h.OpenTree()
+		h.OpenTree(sessionID)
 		return
 	}
 	if msg == "/clone" {
