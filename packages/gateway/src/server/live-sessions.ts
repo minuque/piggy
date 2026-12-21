@@ -90,7 +90,7 @@ export class LiveSessions {
       case "fork_session": {
         const forkId = await this.options.service.forkSession(command.sessionId, command.entryId)
         const session = await this.attachTo(connection, forkId, () =>
-          this.options.service.openSession(forkId),
+          this.options.service.openSession(forkId, { takeover: true }),
         )
         return { command: "fork_session", session }
       }

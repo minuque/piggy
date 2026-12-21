@@ -175,4 +175,20 @@ describe("未结束回合：打开放行，写入守门", () => {
     expect(attached.result.session.unfinishedTurn).toBeUndefined()
     expect(prompted).not.toMatchObject({ ok: false, error: { code: "session_locked" } })
   })
+
+  it("fork 未结束回合的会话直接接管，快照无 unfinishedTurn", async () => {
+    const { port } = await start()
+    const { socket, next, send } = await openSocket(port)
+    send({
+      type: "request",
+      id: "f1",
+      command: { command: "fork_session", sessionId: "s-1" },
+    })
+    const reply = await next((message) => message.type === "response" && message.id === "f1")
+    socket.close()
+    if (reply.type !== "response" || !reply.ok || !("session" in reply.result))
+      throw new Error("expected forked session")
+    expect(reply.result.session.id).not.toBe("s-1")
+    expect(reply.result.session.unfinishedTurn).toBeUndefined()
+  })
 })
