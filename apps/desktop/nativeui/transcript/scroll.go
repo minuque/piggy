@@ -30,6 +30,27 @@ func (s *State) ScrollToEnd() {
 	s.startGlide(pendingGlide{end: true, align: style.End})
 }
 
+func newUserRowsAtEnd(prev map[*RowSlot]struct{}, next []*RowSlot) bool {
+	lastSurviving := -1
+	for i, sl := range next {
+		if sl.Role == "turn-tail" || sl.Role == "history-older" {
+			continue
+		}
+		if _, ok := prev[sl]; ok {
+			lastSurviving = i
+		}
+	}
+	for i, sl := range next {
+		if _, ok := prev[sl]; ok {
+			continue
+		}
+		if (sl.Role == "user" || sl.Role == "queued") && i > lastSurviving {
+			return true
+		}
+	}
+	return false
+}
+
 func (s *State) glideTo(i int, align style.Alignment) {
 	if i >= 0 && i < len(s.RowsSig.Peek()) {
 		s.startGlide(pendingGlide{id: s.RowsSig.Peek()[i].ID, align: align})

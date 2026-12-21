@@ -195,6 +195,29 @@ describe("auto-rename", () => {
     )
   })
 
+  it("思考强度关闭时不向推理模型启用推理", async () => {
+    await writeFile(
+      join(cwd, ".pi", "extension-settings.json"),
+      JSON.stringify({ "auto-rename": { thinking: "off" } }),
+    )
+    const fast = { provider: "deepseek", id: "v4-flash", reasoning: true }
+    const h = createHarness({
+      models: [fast],
+      branch: [
+        { type: "message", message: { role: "user", content: "登录总是超时怎么查" } },
+        {
+          type: "message",
+          message: { role: "assistant", content: [{ type: "text", text: "先看网关日志" }] },
+        },
+      ],
+    })
+
+    await h.emit("agent_settled", { aborted: false })
+    const opts = h.streamSimple.mock.calls[0]?.[2] as unknown as Record<string, unknown>
+    expect(opts.reasoning).toBeUndefined()
+    expect(opts.maxTokens).toBe(64)
+  })
+
   it("配置 on_first_message 时在首条用户消息结束立即命名", async () => {
     await writeFile(
       join(cwd, ".pi", "extension-settings.json"),

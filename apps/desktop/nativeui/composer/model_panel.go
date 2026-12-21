@@ -38,7 +38,7 @@ type ModelPickerSpec struct {
 }
 
 func viewModelPicker(ts *theme.ThemeState, st *State, hub *session.Hub, openProviders func()) {
-	ui.Show(st.HasModelPicker, func() {
+	ui.Show(func() bool { return st.HasModelPicker.Get() && !st.ShellMode() }, func() {
 		ModelPicker(ts, hub, ModelPickerSpec{
 			Current:     st.CurrentModelSig.Get,
 			Thinking:    st.CurrentThinkingSig.Get,

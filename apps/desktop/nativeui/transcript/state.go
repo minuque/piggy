@@ -382,6 +382,11 @@ func (s *State) SyncRows(hub *session.Hub) {
 		total++
 	}
 
+	prevSlots := make(map[*RowSlot]struct{}, len(s.slots))
+	for _, sl := range s.slots {
+		prevSlots[sl] = struct{}{}
+	}
+
 	next := make([]*RowSlot, 0, total)
 	seen := make(map[string]struct{}, total)
 	listChanged := len(s.slots) != total
@@ -406,6 +411,8 @@ func (s *State) SyncRows(hub *session.Hub) {
 	for _, r := range queued {
 		next = s.appendSlot(next, r, seen, &listChanged)
 	}
+
+	stickToEnd := len(prevSlots) > 0 && newUserRowsAtEnd(prevSlots, next)
 
 	for id := range s.slotsByID {
 		if _, ok := seen[id]; !ok {
@@ -441,6 +448,9 @@ func (s *State) SyncRows(hub *session.Hub) {
 		}
 	}
 	s.SyncStatus(hub)
+	if stickToEnd {
+		s.ScrollToEnd()
+	}
 }
 
 func (s *State) adoptReplacedSlot(hub *session.Hub, r session.TimelineRow) {

@@ -308,6 +308,7 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 	}
 	if line, exclude, ok := ParseShellLine(msg); ok && len(h.Attachments) == 0 {
 		if line == "" {
+			h.Notify("warning", locales.ErrShellEmpty())
 			return
 		}
 		h.PushPromptHistory(sessionID, msg)
@@ -351,7 +352,6 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 	}
 
 	if isDraft {
-		h.emitScrollToEnd()
 		go func() {
 			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 			defer cancel()
@@ -414,8 +414,6 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 		}()
 		return
 	}
-
-	h.emitScrollToEnd()
 
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)

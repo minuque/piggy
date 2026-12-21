@@ -1474,6 +1474,18 @@ func (msgs Messages) ErrShellBusy() string {
 	return Catalog.Format(msgs.locale, "errShellBusy", nil)
 }
 
+// ErrShellEmpty says "Enter a Shell command to run"
+// in the language the app shows.
+func ErrShellEmpty() string {
+	return i18n.Say(func(l string) string { return In(l).ErrShellEmpty() })
+}
+
+// ErrShellEmpty says "Enter a Shell command to run"
+// in the language of msgs.
+func (msgs Messages) ErrShellEmpty() string {
+	return Catalog.Format(msgs.locale, "errShellEmpty", nil)
+}
+
 // SlashTree says "Browse the session tree and switch branches"
 // in the language the app shows.
 func SlashTree() string {

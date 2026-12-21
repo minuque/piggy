@@ -171,6 +171,7 @@
   "errShell": "Shell command failed: {error}",
   "@errShell": { "placeholders": { "error": { "type": "String" } } },
   "errShellBusy": "Wait for the current turn to finish before running a shell command",
+  "errShellEmpty": "Enter a Shell command to run",
   "slashTree": "Browse the session tree and switch branches",
   "modelPickerTooltip": "Choose the model and thinking level",
   "modelSelectPlaceholder": "Select model",

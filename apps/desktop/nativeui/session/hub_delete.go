@@ -39,9 +39,11 @@ func (h *Hub) DeleteSession(id string, onDeleted func(id string)) {
 		return
 	}
 	detach := false
+	after := ""
 	if b := h.PeekBucket(id); b != nil && b.Attached {
 		b.Attached = false
 		detach = true
+		after = b.historyAnchor()
 	}
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -55,6 +57,9 @@ func (h *Hub) DeleteSession(id string, onDeleted func(id string)) {
 			}
 		}
 		if err := h.Client.DeleteSession(ctx, id); err != nil {
+			if detach {
+				h.restoreAttachment(id, after)
+			}
 			h.RunUI(func() {
 				h.Notify("error", locales.ErrDeleteSession(sessionDeleteError(err)))
 			})
@@ -65,6 +70,7 @@ func (h *Hub) DeleteSession(id string, onDeleted func(id string)) {
 			delete(h.Cards, id)
 			delete(h.Buckets, id)
 			delete(h.savedDrafts, id)
+			delete(h.Finished, id)
 			h.scheduleComposerPersist()
 			next := h.Sessions[:0]
 			for _, s := range h.Sessions {
@@ -133,11 +139,11 @@ func (h *Hub) DeleteProjectSessions(cwd string, onDone func(deletedIDs []string,
 		}
 		persistedIDs = append(persistedIDs, s.ID)
 	}
-	attached := make(map[string]bool)
+	attached := make(map[string]string)
 	for _, id := range persistedIDs {
 		if b := h.PeekBucket(id); b != nil && b.Attached {
 			b.Attached = false
-			attached[id] = true
+			attached[id] = b.historyAnchor()
 		}
 	}
 
@@ -175,11 +181,14 @@ func (h *Hub) DeleteProjectSessions(cwd string, onDone func(deletedIDs []string,
 		failed := 0
 		for _, id := range persistedIDs {
 			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+			after, wasAttached := attached[id]
+			detached := false
 			var err error
-			if attached[id] {
+			if wasAttached {
 				if err = h.Client.DetachSession(ctx, id); isNotAttachedError(err) {
 					err = nil
 				}
+				detached = err == nil
 			}
 			if err == nil {
 				err = h.Client.DeleteSession(ctx, id)
@@ -187,6 +196,9 @@ func (h *Hub) DeleteProjectSessions(cwd string, onDone func(deletedIDs []string,
 			cancel()
 			if err != nil {
 				failed++
+				if detached {
+					h.restoreAttachment(id, after)
+				}
 				continue
 			}
 			deleted = append(deleted, id)
@@ -230,6 +242,31 @@ func (h *Hub) DeleteProjectSessions(cwd string, onDone func(deletedIDs []string,
 				onDone(allDeleted, failed+skipped)
 			}
 			h.emitSessionsChanged()
+		})
+	}()
+}
+
+func (h *Hub) restoreAttachment(sessionID, after string) {
+	if h.Client == nil || sessionID == "" {
+		return
+	}
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		snap, err := h.Client.AttachSession(ctx, sessionID, false, after)
+		if err != nil {
+			return
+		}
+		h.RunUI(func() {
+			b := h.PeekBucket(sessionID)
+			if b == nil {
+				return
+			}
+			b.Attached = true
+			h.ApplySessionSnapshot(*snap)
+			h.SyncWatchedSession()
+			h.emitSessionsChanged()
+			h.emitStateChanged()
 		})
 	}()
 }

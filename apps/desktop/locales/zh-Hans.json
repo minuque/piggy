@@ -148,6 +148,7 @@
   "shellModeExcluded": "Shell · 不发给模型",
   "errShell": "Shell 命令失败：{error}",
   "errShellBusy": "当前回合结束后才能运行 Shell 命令",
+  "errShellEmpty": "请输入要运行的 Shell 命令",
   "slashTree": "浏览会话树，切换到别的分支",
   "modelPickerTooltip": "选择模型与思考强度",
   "modelSelectPlaceholder": "选择模型",

@@ -304,6 +304,23 @@ func viewTurnStatusSlot(ts *theme.ThemeState, st *State, slot *RowSlot) {
 	viewImageLightbox(ts, st)
 }
 
+func forkableEntryID(hub *session.Hub, row session.TimelineRow) string {
+	if row.Item == nil || hub == nil || session.IsDraftSessionID(hub.ActiveSessionID) {
+		return ""
+	}
+	return row.Item.ID
+}
+
+func forkEntryButton(st *State, hub *session.Hub, slotID, entryID string) {
+	if entryID == "" {
+		return
+	}
+	theme.SmallIconButton("split", locales.ForkSession()).Key("fork:" + slotID).OnClick(func() {
+		st.forkEntryID = entryID
+		st.ForkOpen.Set(true)
+	})
+}
+
 func viewTimelineSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlot) {
 	switch slot.Role {
 	case "turn-tail":
@@ -366,13 +383,7 @@ func viewTimelineSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 							if rel := session.FormatRelativeTime(row.Timestamp, time.Now()); rel != "" {
 								ui.Text(rel).Style(style.FontSize(11.5), style.TextColor(style.Palette.TextMuted))
 							}
-							if row.Item != nil && !session.IsDraftSessionID(hub.ActiveSessionID) {
-								entryID := row.Item.ID
-								theme.SmallIconButton("split", locales.ForkSession()).Key("fork:" + slot.ID).OnClick(func() {
-									st.forkEntryID = entryID
-									st.ForkOpen.Set(true)
-								})
-							}
+							forkEntryButton(st, hub, slot.ID, forkableEntryID(hub, row))
 							theme.SmallCopyIconButton(func() {
 								mygo.Clipboard.WriteText(slot.Text.Peek())
 							}).Key("copy:" + slot.ID)

@@ -177,8 +177,10 @@ func viewUserRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlo
 					viewImageThumbnails(st, row.ID+":img", row.Images, locales.ImageLabel(), 120, 90, ui.Cover, true)
 				}
 
-				if copyText != "" || relTime != "" {
+				entryID := forkableEntryID(hub, row)
+				if copyText != "" || relTime != "" || entryID != "" {
 					ui.Row().Style(style.Gap(6), style.Align(style.Center), style.Padding(0, 2)).Children(func() {
+						forkEntryButton(st, hub, slot.ID, entryID)
 						if copyText != "" {
 							theme.SmallCopyIconButton(func() {
 								mygo.Clipboard.WriteText(copyText)
