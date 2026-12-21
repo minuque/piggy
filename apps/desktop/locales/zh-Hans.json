@@ -1158,7 +1158,7 @@
   "contextCacheRead": "缓存读",
   "contextCacheWrite": "缓存写",
   "contextFirstToken": "首字",
-  "contextCacheHit": "缓存命中",
+  "contextCacheWriteRatio": "缓存写入",
   "contextCompactNow": "立即压缩",
   "contextPreviewLoading": "加载中…",
   "contextPreviewFailed": "加载失败：{error}",

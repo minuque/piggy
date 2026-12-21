@@ -21,12 +21,12 @@ func contextSummary(u *gateway.ContextUsageEstimate) string {
 		locales.ContextOf(formatTokens(u.Used), formatTokens(u.Window))
 	if ts := contextTurnsSteps(u); ts != "" {
 		text += "\n" + ts + " · " + contextSessionTPSLabel(u) + " · " +
-			locales.ContextCacheHit() + " " + contextSessionCacheHit(u)
+			locales.ContextCacheWriteRatio() + " " + contextSessionCacheWriteRatio(u)
 		return text
 	}
 	if r := u.LastResponse; r != nil {
 		text += "\n" + locales.ContextFirstToken() + " " + contextTTFT(r) + " · " + contextTPS(r) + " tok/s · " +
-			locales.ContextCacheHit() + " " + contextCacheHit(r)
+			locales.ContextCacheWriteRatio() + " " + contextCacheWriteRatio(r)
 	}
 	return text
 }
@@ -72,8 +72,8 @@ func viewContextTip(ts *theme.ThemeState, st *State, tip ui.Element) {
 				muted("tok/s")
 			}
 			dot()
-			muted(locales.ContextCacheHit())
-			strong(contextSessionCacheHit(u), 500)
+			muted(locales.ContextCacheWriteRatio())
+			strong(contextSessionCacheWriteRatio(u), 500)
 		})
 		return
 	}
@@ -88,8 +88,8 @@ func viewContextTip(ts *theme.ThemeState, st *State, tip ui.Element) {
 		strong(contextTPS(r), 500)
 		muted("tok/s")
 		dot()
-		muted(locales.ContextCacheHit())
-		strong(contextCacheHit(r), 500)
+		muted(locales.ContextCacheWriteRatio())
+		strong(contextCacheWriteRatio(r), 500)
 	})
 }
 
@@ -470,7 +470,7 @@ func viewContextSession(ts *theme.ThemeState, usage func() *gateway.ContextUsage
 				ui.Box().Style(s.Width(2), s.Height(2), s.Radius(1), s.Margin(0, 2), s.NoShrink(true), s.Background(s.Palette.TextMuted))
 			})
 			ui.Text(func() string {
-				return locales.ContextCacheHit() + " " + contextSessionCacheHit(usage())
+				return locales.ContextCacheWriteRatio() + " " + contextSessionCacheWriteRatio(usage())
 			}).Style(s.Grow(1), s.MinWidth(0), s.FontSize(size), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.SingleLine(true))
 			ui.Show(func() bool { return usage().Tokens != nil }, func() {
 				ui.Text(func() string { return fmt.Sprintf("$%.2f", tokens().Cost) }).
