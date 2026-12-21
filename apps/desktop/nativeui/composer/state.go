@@ -551,6 +551,7 @@ func SlashCandidates(hub *session.Hub, query string, alone bool) []MenuItem {
 			MenuItem{Kind: "builtin", Name: "compact", Detail: locales.SlashCompact()},
 			MenuItem{Kind: "builtin", Name: "reload", Detail: locales.SlashReload()},
 			MenuItem{Kind: "builtin", Name: "new", Detail: locales.SlashNew()},
+			MenuItem{Kind: "builtin", Name: "export", Detail: locales.SlashExport()},
 		)
 	}
 	for _, ex := range hub.WorkspaceExtensions {

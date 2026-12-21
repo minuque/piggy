@@ -27,6 +27,7 @@ type HubHooks struct {
 	OnNotice            func(kind, text string)
 	OnActionNotice      func(kind, text, actionLabel string, action func())
 	OnSessionEvent      func(kind, sessionID, title, body string)
+	SaveFile            func(defaultName, filterName, ext string, data []byte) error
 }
 
 type Hub struct {

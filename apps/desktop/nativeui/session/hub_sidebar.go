@@ -297,7 +297,8 @@ func sanitizeExportName(title, fallback string) string {
 	return cleaned
 }
 
-func (h *Hub) ExportSession(id, format string, saveFn func(defaultName, filterName, ext string, data []byte) error) {
+func (h *Hub) ExportSession(id, format string) {
+	saveFn := h.Hooks.SaveFile
 	if h.Client == nil || id == "" || IsDraftSessionID(id) || saveFn == nil {
 		return
 	}

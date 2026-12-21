@@ -161,7 +161,7 @@ func (w *Workbench) settingsActions() settings.Actions {
 }
 
 func (w *Workbench) exportSession(id, format string) {
-	w.hub.ExportSession(id, format, w.saveFile)
+	w.hub.ExportSession(id, format)
 }
 
 func headerProjectIconSpec(hub *session.Hub, cwd string) theme.ProjectIconSpec {

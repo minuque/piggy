@@ -85,6 +85,7 @@ func (w *Workbench) buildHubHooks(opts WorkbenchOptions) session.HubHooks {
 		OnNotice:       w.handleHubNotice,
 		OnActionNotice: w.handleActionNotice,
 		OnSessionEvent: w.handleSessionEvent,
+		SaveFile:       w.saveFile,
 	}
 }
 
