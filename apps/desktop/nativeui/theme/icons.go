@@ -13,8 +13,19 @@ const (
 	smallIconButtonPad = 4
 )
 
+func ghostIconStyle(pad float32) s.Attr {
+	return s.Of(
+		s.Padding(pad),
+		s.Background(s.Transparent),
+		s.BorderWidth(0),
+		s.Cursor(s.CursorPointer),
+		s.Hover(s.Background(HoverBg)),
+		s.Pressed(s.Background(s.Palette.SurfacePressed)),
+	)
+}
+
 func iconButton(icon, label string, size, pad float32, tint ...s.Color) ui.Element {
-	b := ui.Button("").Label(label).Tooltip(label).Style(s.Padding(pad))
+	b := ui.Button("").Label(label).Tooltip(label).Style(ghostIconStyle(pad))
 	if len(tint) > 0 {
 		return b.Children(func() { GlyphFor(b, icon, size, tint[0]) })
 	}
@@ -22,7 +33,7 @@ func iconButton(icon, label string, size, pad float32, tint ...s.Color) ui.Eleme
 }
 
 func IconButtonLabel(icon string, label func() string, tint ...s.Color) ui.Element {
-	b := ui.Button("").Label(label).Tooltip(label).Style(s.Padding(IconButtonPad))
+	b := ui.Button("").Label(label).Tooltip(label).Style(ghostIconStyle(IconButtonPad))
 	if len(tint) > 0 {
 		return b.Children(func() { GlyphFor(b, icon, 18, tint[0]) })
 	}
@@ -60,7 +71,7 @@ func IconButtonFunc(iconFn, labelFn func() string, accentFn func() bool) ui.Elem
 	if accentFn == nil {
 		accentFn = func() bool { return false }
 	}
-	b := ui.Button("").Label(labelFn).Tooltip(labelFn).Style(s.Padding(IconButtonPad))
+	b := ui.Button("").Label(labelFn).Tooltip(labelFn).Style(ghostIconStyle(IconButtonPad))
 	return b.Children(func() {
 		GlyphDynamic(iconFn, 18, func() s.Color {
 			if accentFn() {
@@ -99,11 +110,7 @@ func CopyIconButtonSized(size, pad float32, onCopy func()) ui.Element {
 	b := ui.Button("").
 		Label(labelFn).
 		Tooltip(labelFn).
-		Style(
-			s.Padding(pad),
-			s.Background(s.Transparent),
-			s.BorderWidth(0),
-		).
+		Style(ghostIconStyle(pad)).
 		OnClick(func() {
 			if onCopy != nil {
 				onCopy()
