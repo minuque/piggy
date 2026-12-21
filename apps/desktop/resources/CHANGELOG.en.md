@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.5.4
+
+### Added
+
+- Fork a session before user messages and restore draft text
+- Keep recent session panes alive for flicker-free switching
+- Show a globe icon before web links
+
+### Improved
+
+- Quoted popover session icons match the search panel
+- The settings diagnostics row is removed, keeping the getting-started guide
+- The About and Support entries in settings are trimmed
+- Remove the tooltip from tool step summaries
+- Tool step diff chips align left
+- The gateway takes over newly forked sessions
+
 ## 0.5.3
 
 ### Added
