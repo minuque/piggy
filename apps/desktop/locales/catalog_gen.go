@@ -5386,16 +5386,40 @@ func (msgs Messages) TreeSummarize() string {
 	return Catalog.Format(msgs.locale, "treeSummarize", nil)
 }
 
-// TreeNavigate says "Switch here"
+// TreeNavigate says "Switch"
 // in the language the app shows.
 func TreeNavigate() string {
 	return i18n.Say(func(l string) string { return In(l).TreeNavigate() })
 }
 
-// TreeNavigate says "Switch here"
+// TreeNavigate says "Switch"
 // in the language of msgs.
 func (msgs Messages) TreeNavigate() string {
 	return Catalog.Format(msgs.locale, "treeNavigate", nil)
+}
+
+// TreeSwitchOnly says "Just switch"
+// in the language the app shows.
+func TreeSwitchOnly() string {
+	return i18n.Say(func(l string) string { return In(l).TreeSwitchOnly() })
+}
+
+// TreeSwitchOnly says "Just switch"
+// in the language of msgs.
+func (msgs Messages) TreeSwitchOnly() string {
+	return Catalog.Format(msgs.locale, "treeSwitchOnly", nil)
+}
+
+// TreeSwitchMode says "Switch mode"
+// in the language the app shows.
+func TreeSwitchMode() string {
+	return i18n.Say(func(l string) string { return In(l).TreeSwitchMode() })
+}
+
+// TreeSwitchMode says "Switch mode"
+// in the language of msgs.
+func (msgs Messages) TreeSwitchMode() string {
+	return Catalog.Format(msgs.locale, "treeSwitchMode", nil)
 }
 
 // TreeConfirmTitle says "Switch to this entry?"

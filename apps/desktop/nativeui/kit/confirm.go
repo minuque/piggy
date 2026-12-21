@@ -7,14 +7,29 @@ import (
 )
 
 func DangerConfirm[T, M ui.StringValue](open *ui.Signal[bool], title T, message M, cancelLabel string, onCancel func(), dangerLabel string, onDanger func()) {
-	confirmDialog(open, "triangle-alert", theme.DangerSolid, title, message, cancelLabel, onCancel, ButtonDanger, dangerLabel, onDanger)
+	confirmDialog(open, "triangle-alert", theme.DangerSolid, title, messageBody(message), cancelLabel, onCancel, ButtonDanger, dangerLabel, onDanger)
 }
 
 func Confirm[T, M ui.StringValue](open *ui.Signal[bool], title T, message M, cancelLabel string, confirmLabel string, onConfirm func()) {
-	confirmDialog(open, "info", theme.Cyan, title, message, cancelLabel, nil, ButtonPrimary, confirmLabel, onConfirm)
+	confirmDialog(open, "info", theme.Cyan, title, messageBody(message), cancelLabel, nil, ButtonPrimary, confirmLabel, onConfirm)
 }
 
-func confirmDialog[T, M ui.StringValue](open *ui.Signal[bool], icon string, iconColor style.Color, title T, message M, cancelLabel string, onCancel func(), variant ButtonVariant, okLabel string, onOK func()) {
+func ConfirmWith[T ui.StringValue](open *ui.Signal[bool], title T, body func(), cancelLabel string, confirmLabel string, onConfirm func()) {
+	confirmDialog(open, "info", theme.Cyan, title, body, cancelLabel, nil, ButtonPrimary, confirmLabel, onConfirm)
+}
+
+func messageBody[M ui.StringValue](message M) func() {
+	return func() {
+		if m, ok := any(message).(string); !ok || m != "" {
+			msg := ui.Text(message).Style(style.TextColor(style.Palette.TextMuted))
+			if !ok {
+				msg.Hidden(func() bool { return stringValueOf(message) == "" })
+			}
+		}
+	}
+}
+
+func confirmDialog[T ui.StringValue](open *ui.Signal[bool], icon string, iconColor style.Color, title T, body func(), cancelLabel string, onCancel func(), variant ButtonVariant, okLabel string, onOK func()) {
 	c := ui.Current()
 	size := c.Size()
 	ui.Dialog(open, func(panel ui.Element) {
@@ -26,12 +41,7 @@ func confirmDialog[T, M ui.StringValue](open *ui.Signal[bool], icon string, icon
 			theme.StaticIcon(icon, 18, iconColor)
 			ui.Text(title).Style(style.FontWeight(style.Bold), style.FontSize(func() float32 { return c.Theme().FontSize + 2 }))
 		})
-		if m, ok := any(message).(string); !ok || m != "" {
-			msg := ui.Text(message).Style(style.TextColor(style.Palette.TextMuted))
-			if !ok {
-				msg.Hidden(func() bool { return stringValueOf(message) == "" })
-			}
-		}
+		body()
 		ui.Row().Style(style.Gap(8), style.Wrap(true), style.Justify(style.End), style.Padding(8, 0, 0, 0)).Children(func() {
 			Button(ButtonSecondary, cancelLabel).AutoFocus().Style(style.MaxWidth(style.Fill)).OnClick(func() {
 				open.Set(false)

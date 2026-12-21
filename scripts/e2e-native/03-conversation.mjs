@@ -334,6 +334,7 @@ export async function runConversationScenario(binPath) {
         await app.type("历史")
         await app.key("Enter")
         await app.waitForText("切换到这条记录？")
+        await app.waitForText("总结离开的分支")
         await app.pressText(/^确认$/)
         await app.waitForNoKey("session-tree")
         await app.waitForNoText("第二个会话已完成上一轮")

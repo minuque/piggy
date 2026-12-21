@@ -111,11 +111,19 @@ func viewBody(st *State, hub *session.Hub) {
 		})
 
 		ui.Show(func() bool { return st.Loading.Get() || len(rows.Get()) == 0 }, func() {
-			ui.Box().Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
-				ui.Show(st.Loading.Get, func() {
+			ui.Show(st.Loading.Get, func() {
+				ui.Box().Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
 					kit.Skeleton(kit.SkeletonList)
-				}, func() {
-					ui.Text(locales.TreeEmpty()).Style(style.FontSize(12.5), style.TextColor(style.Palette.TextMuted))
+				})
+			}, func() {
+				kit.NoResults(kit.NoResultsSpec{
+					Key:      "session-tree-empty",
+					Title:    locales.TreeEmpty(),
+					ClearKey: "session-tree-clear",
+					OnClear: func() {
+						st.Query.Set("")
+						st.Filter.Set(int(FilterDefault))
+					},
 				})
 			})
 		}, func() {
@@ -157,16 +165,28 @@ func viewBody(st *State, hub *session.Hub) {
 			style.BorderWidth(1, 0, 0, 0),
 			style.BorderColor(style.Palette.Border),
 		).Children(func() {
-			ui.Switch(st.Summarize, locales.TreeSummarize()).Key("session-tree-summarize")
 			ui.Box().Style(style.Grow(1))
-			kit.Button(kit.ButtonPrimary, locales.TreeNavigate()).Key("session-tree-navigate").
+			label := locales.TreeNavigate()
+			btn := kit.PrimaryButton("").Key("session-tree-navigate").Label(label).
 				Disabled(func() bool {
 					return st.Busy.Get() || st.Chosen.Get() == "" || st.Chosen.Get() == st.Tree.Get().LeafID
 				}).
-				OnClick(func() { st.Navigate(hub) })
+				OnClick(st.AskNavigate)
+			btn.Children(func() {
+				ui.Row().Style(style.Gap(7), style.Align(style.Center)).Children(func() {
+					theme.GlyphFor(btn, "split", 15, style.Palette.AccentText)
+					ui.Text(label).Style(style.FontSize(13), style.FontWeight(500), style.TextColor(style.Palette.AccentText))
+				})
+			})
 		})
 	})
-	kit.Confirm(st.ConfirmOpen, locales.TreeConfirmTitle(), locales.TreeConfirmBody(), locales.CommonCancel(), locales.CommonConfirm(), func() {
+	kit.ConfirmWith(st.ConfirmOpen, locales.TreeConfirmTitle(), func() {
+		ui.Text(locales.TreeConfirmBody()).Style(style.TextColor(style.Palette.TextMuted))
+		ui.RadioGroup(func() {
+			ui.Radio(st.Summarize, false, locales.TreeSwitchOnly()).Key("session-tree-plain")
+			ui.Radio(st.Summarize, true, locales.TreeSummarize()).Key("session-tree-summarize")
+		}).Label(locales.TreeSwitchMode()).Style(style.Gap(6), style.Padding(4, 0, 0, 0))
+	}, locales.CommonCancel(), locales.CommonConfirm(), func() {
 		st.Navigate(hub)
 	})
 }
