@@ -410,6 +410,7 @@ func TestWorkbenchPastedMarkdownSendsAsPasted(t *testing.T) {
 	pasted := "找到了两处调用。\n\n- `main.go` 负责创建窗口\n- `nativeui/app.go` 定义 `Workbench`\n\n**结论**：a_b_c 与 2*3 照原样。"
 	tt.SetClipboard(pasted)
 	tt.Key(ui.Cmd, ui.KeyV)
+	tt.Advance(250 * time.Millisecond)
 	tt.Frame()
 	if got := wb.composer.Draft(); got != pasted {
 		t.Fatalf("pasted Markdown changed:\n got %q\nwant %q", got, pasted)
@@ -443,6 +444,7 @@ func TestWorkbenchLongPasteCollapsesAndSendsInFull(t *testing.T) {
 	pasted := strings.Join(lines, "\n")
 	tt.SetClipboard(pasted)
 	tt.Key(ui.Cmd, ui.KeyV)
+	tt.Advance(250 * time.Millisecond)
 	tt.Frame()
 	if got := wb.composer.PlainDraft(); got != "" {
 		t.Fatalf("long paste should not land in the editor, got %q", got)
@@ -467,6 +469,7 @@ func TestWorkbenchLongPasteCollapsesAndSendsInFull(t *testing.T) {
 	}
 	tt.SetClipboard(pasted)
 	tt.Key(ui.Cmd, ui.KeyV)
+	tt.Advance(250 * time.Millisecond)
 	tt.Frame()
 
 	tt.Type("看下这段日志")

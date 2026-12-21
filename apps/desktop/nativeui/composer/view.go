@@ -14,6 +14,20 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
+type composerCardMatch struct{}
+
+var (
+	composerCardTx = &ui.Transition{
+		Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: kit.ChatEase},
+		Match:     composerCardMatch{},
+		Radius:    true,
+	}
+	composerHeightTx = &ui.Transition{
+		Animation: ui.Animation{Duration: 180 * time.Millisecond, Ease: kit.ChatEase},
+		Height:    true,
+	}
+)
+
 type Actions struct {
 	HasPickFiles      bool
 	PickFiles         func()
@@ -48,10 +62,12 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 				anchor := viewStashTab(ts, st, hub)
 				viewStashPanel(ts, st, hub, anchor)
 			})
-			ui.Show(st.Multiline, func() {
-				viewMultilineCard(ts, st, hub, act)
-			}, func() {
-				viewSingleLinePill(ts, st, hub, act)
+			ui.Box().Style(s.Width(s.Fill), ui.Animate(kit.SendFlightTx)).Children(func() {
+				ui.Show(st.Multiline, func() {
+					viewMultilineCard(ts, st, hub, act)
+				}, func() {
+					viewSingleLinePill(ts, st, hub, act)
+				})
 			})
 		})
 	})
@@ -64,11 +80,12 @@ func viewSingleLinePill(ts *theme.ThemeState, st *State, hub *session.Hub, act A
 		s.MaxWidth(ts.ChatWidthLength),
 		s.Width(s.Fill),
 		s.Padding(6, 8, 6, 8),
-		s.Gap(6),
 		s.Radius(24),
+		s.Overflow(s.Clip),
 		s.Background(theme.SurfaceCard),
-		s.Align(s.Center),
+		s.Align(s.End),
 		dropBorder(dropping, st.ShellMode),
+		ui.Animate(composerCardTx),
 	).OnFileDragOver(dragOver.Set).OnFileDrop(func(files []string) {
 		if !st.DisabledSig.Peek() && len(files) > 0 {
 			hub.StageFilePaths(files)
@@ -77,20 +94,22 @@ func viewSingleLinePill(ts *theme.ThemeState, st *State, hub *session.Hub, act A
 
 	viewPopup(ts, st, hub, card)
 	card.Children(func() {
-		viewAttachButton(ts, st, act)
-		viewShellChip(st)
-		area := buildComposerInput(ts, st, hub, false)
-		areaSize := area.Size()
-		ui.Effect(func() {
-			if w := areaSize.Get().Width; w > 80 {
-				st.SingleLineWidth = w
+		ui.Row().Style(s.Width(s.Fill), s.Height(34), s.Gap(6), s.Align(s.Center)).Children(func() {
+			viewAttachButton(ts, st, act)
+			viewShellChip(st)
+			area := buildComposerInput(ts, st, hub, false)
+			areaSize := area.Size()
+			ui.Effect(func() {
+				if w := areaSize.Get().Width; w > 80 {
+					st.SingleLineWidth = w
+				}
+			})
+			if act.RenderContextRing != nil {
+				act.RenderContextRing()
 			}
+			viewModelPicker(ts, st, hub, act.OpenProviders)
+			viewActionButtons(ts, st, hub)
 		})
-		if act.RenderContextRing != nil {
-			act.RenderContextRing()
-		}
-		viewModelPicker(ts, st, hub, act.OpenProviders)
-		viewActionButtons(ts, st, hub)
 		viewDropVeil(act, dropping, 24, false)
 	})
 }
@@ -101,11 +120,12 @@ func viewMultilineCard(ts *theme.ThemeState, st *State, hub *session.Hub, act Ac
 	card := ui.Column().Key("composer-card").Style(
 		s.MaxWidth(ts.ChatWidthLength),
 		s.Width(s.Fill),
-		s.Padding(10, 8, 6, 8),
-		s.Gap(8),
+		s.Padding(6, 8, 6, 8),
 		s.Radius(16),
+		s.Overflow(s.Clip),
 		s.Background(theme.SurfaceCard),
 		dropBorder(dropping, st.ShellMode),
+		ui.Animate(composerCardTx),
 	).OnFileDragOver(dragOver.Set).OnFileDrop(func(files []string) {
 		if !st.DisabledSig.Peek() && len(files) > 0 {
 			hub.StageFilePaths(files)
@@ -114,53 +134,55 @@ func viewMultilineCard(ts *theme.ThemeState, st *State, hub *session.Hub, act Ac
 
 	viewPopup(ts, st, hub, card)
 	card.Children(func() {
-		ui.Column().Style(s.Width(s.Fill), s.Padding(0, 6), s.Gap(8)).Children(func() {
-			ui.Show(func() bool {
-				a := st.AnswerSig.Get()
-				return (a.Key == "" || a.AllowAttachments) && (len(st.VisibleAttachments()) > 0 || len(st.PastedSig.Get()) > 0)
-			}, func() {
-				ui.Row().Style(s.Gap(6), s.Align(s.Center), s.Wrap(true)).Children(func() {
-					ui.Dynamic(func() {
-						for i, text := range st.PastedSig.Get() {
-							idx := i
-							ui.Row().Key(fmt.Sprintf("pasted:%d", idx)).Tooltip(session.FirstLine(text)).Style(
-								s.Padding(3, 8),
-								s.Gap(6),
-								s.Radius(8),
-								s.Background(s.Palette.Surface),
-								s.BorderWidth(1),
-								s.BorderColor(theme.BorderSubtle),
-								s.Align(s.Center),
-							).Children(func() {
-								ui.ButtonBase().Key(fmt.Sprintf("pasted-expand:%d", idx)).Label(locales.ComposerExpandPasted()).Style(
+		ui.Box().Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0), s.Overflow(s.Clip)).Children(func() {
+			ui.Column().Style(s.Width(s.Fill), s.Padding(4, 6, 8, 6), s.Gap(8)).Children(func() {
+				ui.Show(func() bool {
+					a := st.AnswerSig.Get()
+					return (a.Key == "" || a.AllowAttachments) && (len(st.VisibleAttachments()) > 0 || len(st.PastedSig.Get()) > 0)
+				}, func() {
+					ui.Row().Style(s.Gap(6), s.Align(s.Center), s.Wrap(true), s.NoShrink(true)).Children(func() {
+						ui.Dynamic(func() {
+							for i, text := range st.PastedSig.Get() {
+								idx := i
+								ui.Row().Key(fmt.Sprintf("pasted:%d", idx)).Tooltip(session.FirstLine(text)).Style(
+									s.Padding(3, 8),
 									s.Gap(6),
-									s.Padding(0, 2),
-									s.Radius(4),
+									s.Radius(8),
+									s.Background(s.Palette.Surface),
+									s.BorderWidth(1),
+									s.BorderColor(theme.BorderSubtle),
 									s.Align(s.Center),
-									s.Cursor(s.CursorPointer),
-									s.Hover(s.Background(theme.HoverBg)),
-								).OnClick(func() {
-									expandPasted(ts, st, hub, idx)
-								}).Children(func() {
-									ui.Text(locales.ComposerPastedLines(pastedLineCount(text))).Style(s.FontSize(12), s.MaxLines(1))
-									ui.Text(FormatAttachmentSize(len(text))).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted))
-								})
-								ui.Toolbar(func() {
-									theme.SmallCloseButton(locales.ComposerRemovePasted()).Key(fmt.Sprintf("pasted-rm:%d", idx)).OnClick(func() {
-										hub.RemovePastedAt(idx)
+								).Children(func() {
+									ui.ButtonBase().Key(fmt.Sprintf("pasted-expand:%d", idx)).Label(locales.ComposerExpandPasted()).Style(
+										s.Gap(6),
+										s.Padding(0, 2),
+										s.Radius(4),
+										s.Align(s.Center),
+										s.Cursor(s.CursorPointer),
+										s.Hover(s.Background(theme.HoverBg)),
+									).OnClick(func() {
+										expandPasted(ts, st, hub, idx)
+									}).Children(func() {
+										ui.Text(locales.ComposerPastedLines(pastedLineCount(text))).Style(s.FontSize(12), s.MaxLines(1))
+										ui.Text(FormatAttachmentSize(len(text))).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted))
 									})
-								}).Label(locales.ComposerAttachmentActions()).Style(s.Padding(0), s.NoShrink(true))
-							})
-						}
+									ui.Toolbar(func() {
+										theme.SmallCloseButton(locales.ComposerRemovePasted()).Key(fmt.Sprintf("pasted-rm:%d", idx)).OnClick(func() {
+											hub.RemovePastedAt(idx)
+										})
+									}).Label(locales.ComposerAttachmentActions()).Style(s.Padding(0), s.NoShrink(true))
+								})
+							}
+						})
+						viewStagedAttachments(st, hub, act)
 					})
-					viewStagedAttachments(st, hub, act)
 				})
-			})
 
-			buildComposerInput(ts, st, hub, true)
+				buildComposerInput(ts, st, hub, true)
+			})
 		})
 
-		ui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Align(s.Center)).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Align(s.Center), s.NoShrink(true)).Children(func() {
 			viewAttachButton(ts, st, act)
 			viewShellChip(st)
 			ui.Spacer()
@@ -351,11 +373,10 @@ func buildComposerInput(ts *theme.ThemeState, st *State, hub *session.Hub, multi
 				h = lineH() * 2
 			}
 			return min(max(h, lineH()*2), lineH()*8)
-		}))
+		}), s.NoShrink(true), s.Overflow(s.Clip), ui.Animate(composerHeightTx))
 	} else {
 		host.Style(s.Grow(1), s.MinWidth(0), s.Height(lineH), s.Padding(0, 2))
 	}
-	host.Style(ui.Animate(kit.SendFlightTx))
 	hostSize := host.Size()
 	placeholder := ui.NewMemo(func() string {
 		text := composerPlaceholder(st)
