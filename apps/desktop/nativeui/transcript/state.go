@@ -79,6 +79,8 @@ type State struct {
 	openExternal     func(string)
 	listEl           *ui.ListElement[*RowSlot, string]
 	atEnd            *ui.Signal[bool]
+	visible          *ui.Signal[[2]int]
+	glide            *pendingGlide
 	slotsByID        map[string]*RowSlot
 	slots            []*RowSlot
 	queueShowAll     bool
@@ -148,6 +150,7 @@ func NewState(hub *session.Hub, openExternal func(string)) *State {
 		codeCache:        make(map[string]*codeCacheEntry),
 		mdFontRev:        ui.NewSignal(uint64(0)),
 		atEnd:            ui.NewSignal(true),
+		visible:          ui.NewSignal([2]int{}),
 	}
 	st.MDOpts = markdown.Options{
 		ShareSelection: true,
@@ -181,6 +184,7 @@ func (s *State) ResetScroll() {
 	s.lastItemID = ""
 	s.lastItemParts = 0
 	s.listEl = nil
+	s.glide = nil
 	s.atEnd.Set(true)
 	s.CloseLightbox()
 	s.RowsSig.Set(nil)
@@ -200,13 +204,6 @@ func (s *State) HoldPlace() {
 	}
 }
 
-func (s *State) ScrollToEnd() {
-	if s.listEl != nil {
-		ui.Flush()
-		s.listEl.ScrollToEnd()
-	}
-}
-
 func (s *State) ScrollToRowID(entryID string) bool {
 	if s.listEl == nil || entryID == "" {
 		return false
@@ -214,7 +211,7 @@ func (s *State) ScrollToRowID(entryID string) bool {
 	prefix := entryID + ":"
 	for i, sl := range s.slots {
 		if sl.ID == entryID || strings.HasPrefix(sl.ID, prefix) {
-			s.listEl.ScrollTo(i, style.Center, ui.Smooth)
+			s.glideTo(i, style.Center)
 			return true
 		}
 	}

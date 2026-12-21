@@ -21,6 +21,7 @@ var (
 	DangerSubtle  = s.LightDark(s.RGBA(220, 38, 38, 0.10), s.RGBA(220, 38, 38, 0.14))
 	BorderSubtle  = s.LightDark(s.Hex("#ECEEF2"), s.Hex("#22252E"))
 	TreeGuide     = s.LightDark(s.Hex("#E2E5EB"), s.Hex("#2A2E38"))
+	MinimapMarker = s.LightDark(s.Hex("#CDD1DA"), s.Hex("#3A3E4A"))
 	UserBubbleBg  = s.LightDark(s.Hex("#F3F4F8"), s.Hex("#1E2028"))
 	CodeSurfaceBg = s.LightDark(s.Hex("#F6F7F9"), s.Hex("#16171C"))
 	StatusBarBg   = s.LightDark(s.Hex("#F4F5F8"), s.Hex("#171920"))

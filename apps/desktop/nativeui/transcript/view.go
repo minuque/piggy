@@ -14,7 +14,16 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
-var followGlide = ui.Animation{Spring: ui.SpringOptions{Duration: 240 * time.Millisecond}}
+var (
+	followGlide    = ui.Animation{Spring: ui.SpringOptions{Duration: 240 * time.Millisecond}}
+	scrollButtonTx = &ui.Transition{
+		Animation:    ui.Animation{Spring: ui.SpringOptions{Duration: 320 * time.Millisecond, Bounce: 0.2}},
+		Opacity:      true,
+		Pose:         true,
+		ExitDuration: 160 * time.Millisecond,
+		ExitEase:     ui.EaseOut,
+	}
+)
 
 func View(ts *theme.ThemeState, st *State, hub *session.Hub, bottomInset func() float32, openFolder ...func()) {
 	var pickFolder func()
@@ -55,12 +64,14 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, bottomInset func() 
 		}
 	})
 
-	ui.Box().Style(style.Width(style.Fill), style.Height(style.Fill), style.Cursor(func() style.CursorShape {
+	root := ui.Box().Style(style.Width(style.Fill), style.Height(style.Fill), style.Cursor(func() style.CursorShape {
 		if st.queueDragging.Get() {
 			return style.CursorGrabbing
 		}
 		return 0
-	})).Selectable().Children(func() {
+	})).Selectable()
+	rootSize := root.Size()
+	root.Children(func() {
 		ui.Show(func() bool { return st.HistoryFailed.Get() && len(st.RowsSig.Get()) > 0 }, func() {
 			ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center), style.Padding(16, 24)).Children(func() {
 				ui.Box().Style(style.MaxWidth(ts.ChatWidthLength), style.Width(style.Fill)).Children(func() {
@@ -103,6 +114,8 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, bottomInset func() 
 			ui.Watch(list.AtEnd, func(atEnd, _ bool) {
 				st.atEnd.Set(atEnd)
 			})
+			ui.AfterFrame(st.afterFrame)
+			viewMinimap(st, rootSize, bottomInset, ts.ChatMaxWidth.Get)
 
 			ui.Show(func() bool { return len(st.RowsSig.Get()) == 0 }, func() {
 				ui.Dynamic(func() {
@@ -202,6 +215,11 @@ func ScrollToEndButton(ts *theme.ThemeState, st *State, hub *session.Hub) {
 		style.Background(theme.SurfaceCard),
 		style.Shadow(style.BoxShadow{Y: 4, Blur: 12, Color: theme.TooltipShadow}),
 	}
+	pill = append(pill,
+		ui.Animate(scrollButtonTx),
+		style.Enter(style.Opacity(0), style.Y(8)),
+		style.Exit(style.Opacity(0), style.Y(8)),
+	)
 	ui.Show(func() bool { return len(st.RowsSig.Get()) > 0 && !st.atEnd.Get() }, func() {
 		ui.Show(running, func() {
 			btn := ui.ButtonBase().Key("scroll-to-end").Label(locales.ScrollToBottom()).Tooltip(locales.ScrollToBottom()).

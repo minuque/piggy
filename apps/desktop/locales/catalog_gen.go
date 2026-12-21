@@ -3334,6 +3334,42 @@ func (msgs Messages) ScrollToBottom() string {
 	return Catalog.Format(msgs.locale, "scrollToBottom", nil)
 }
 
+// MinimapPrevious says "Previous message"
+// in the language the app shows.
+func MinimapPrevious() string {
+	return i18n.Say(func(l string) string { return In(l).MinimapPrevious() })
+}
+
+// MinimapPrevious says "Previous message"
+// in the language of msgs.
+func (msgs Messages) MinimapPrevious() string {
+	return Catalog.Format(msgs.locale, "minimapPrevious", nil)
+}
+
+// MinimapNext says "Next message"
+// in the language the app shows.
+func MinimapNext() string {
+	return i18n.Say(func(l string) string { return In(l).MinimapNext() })
+}
+
+// MinimapNext says "Next message"
+// in the language of msgs.
+func (msgs Messages) MinimapNext() string {
+	return Catalog.Format(msgs.locale, "minimapNext", nil)
+}
+
+// MinimapNoText says "Message without text"
+// in the language the app shows.
+func MinimapNoText() string {
+	return i18n.Say(func(l string) string { return In(l).MinimapNoText() })
+}
+
+// MinimapNoText says "Message without text"
+// in the language of msgs.
+func (msgs Messages) MinimapNoText() string {
+	return Catalog.Format(msgs.locale, "minimapNoText", nil)
+}
+
 // TabsScrollBack says "Scroll tabs back"
 // in the language the app shows.
 func TabsScrollBack() string {
