@@ -31,6 +31,7 @@ function createHarness(options: {
   initialName?: string
   replyText?: string
   branch?: Array<Record<string, unknown>>
+  models?: Array<{ provider: string; id: string; reasoning?: boolean }>
 }) {
   const handlers = new Map<string, Array<(event: unknown, ctx: ExtensionContext) => unknown>>()
   const commands = new Map<
@@ -73,8 +74,9 @@ function createHarness(options: {
     ui: { notify: vi.fn() },
     model: { provider: "openai", id: "gpt-4o-mini" },
     modelRegistry: {
-      find: () => undefined,
-      hasConfiguredAuth: () => false,
+      find: (provider: string, id: string) =>
+        options.models?.find((m) => m.provider === provider && m.id === id),
+      hasConfiguredAuth: () => true,
       streamSimple,
     },
     sessionManager: {
@@ -121,6 +123,7 @@ describe("auto-rename", () => {
     expect(loadAutoRenameConfig(cwd, agentDir)).toEqual({
       timing: "on_first_message",
       model: "anthropic/claude-haiku-4-5",
+      thinking: "low",
       language: "zh",
     })
   })
@@ -165,6 +168,31 @@ describe("auto-rename", () => {
     const named = createHarness({ branch: firstTurn, initialName: "手动标题" })
     await named.emit("session_start", { reason: "resume" })
     expect(named.streamSimple).not.toHaveBeenCalled()
+  })
+
+  it("命名模型留空时沿用默认模型并按思考强度请求", async () => {
+    await writeFile(
+      join(agentDir, "settings.json"),
+      JSON.stringify({ defaultProvider: "deepseek", defaultModel: "v4-flash" }),
+    )
+    const fast = { provider: "deepseek", id: "v4-flash", reasoning: true }
+    const h = createHarness({
+      models: [fast],
+      branch: [
+        { type: "message", message: { role: "user", content: "登录总是超时怎么查" } },
+        {
+          type: "message",
+          message: { role: "assistant", content: [{ type: "text", text: "先看网关日志" }] },
+        },
+      ],
+    })
+
+    await h.emit("agent_settled", { aborted: false })
+    expect(h.streamSimple).toHaveBeenCalledWith(
+      fast,
+      expect.anything(),
+      expect.objectContaining({ reasoning: "low" }),
+    )
   })
 
   it("配置 on_first_message 时在首条用户消息结束立即命名", async () => {

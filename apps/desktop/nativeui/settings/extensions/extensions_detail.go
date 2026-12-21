@@ -189,6 +189,8 @@ func viewExtConfigTab(ts *theme.ThemeState, st *State, hub *session.Hub, act Act
 	})
 }
 
+const extControlWidth = 240
+
 func viewExtConfigControl(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, item gateway.ExtensionItem, detail *gateway.ExtensionDetailPayload, f gateway.ExtensionSettingField) {
 	eui := st.ExtensionsUI
 	switch f.Type {
@@ -211,7 +213,7 @@ func viewExtConfigControl(ts *theme.ThemeState, st *State, hub *session.Hub, act
 			curLabel = labels[0]
 		}
 		sel := ui.NewSignal(curLabel)
-		ui.Select(sel, labels).Key("ext-sel:" + f.Key).Style(s.MinWidth(210)).OnChange(func() {
+		ui.Select(sel, labels).Key("ext-sel:" + f.Key).Style(s.Width(extControlWidth)).OnChange(func() {
 			chosen := sel.Peek()
 			for _, opt := range f.Options {
 				if opt.Label == chosen {
@@ -228,7 +230,10 @@ func viewExtConfigControl(ts *theme.ThemeState, st *State, hub *session.Hub, act
 				if eui.Detail == nil {
 					return gateway.ModelRef{}
 				}
-				return parseModelRefSpec(extConfigString(eui.Detail.Config, f.Key, f.Default))
+				if ref := parseModelRefSpec(extConfigString(eui.Detail.Config, f.Key, f.Default)); ref.ID != "" {
+					return ref
+				}
+				return hub.DefaultModel
 			}
 			act.ModelPicker(ModelPickerBinding{
 				KeyPrefix: "ext-model-" + f.Key + "-",
@@ -248,6 +253,7 @@ func viewExtConfigControl(ts *theme.ThemeState, st *State, hub *session.Hub, act
 				OnThinking: func(string) {},
 				Placement:  ui.Placement{Side: ui.SideBottom, Align: s.End, Offset: 6},
 				Trigger: []s.Attr{
+					s.Width(extControlWidth),
 					s.Padding(5, 10),
 					s.Radius(7),
 					s.BorderWidth(1),
@@ -263,8 +269,8 @@ func viewExtConfigControl(ts *theme.ThemeState, st *State, hub *session.Hub, act
 		ui.Text(locales.ExtConfigFollowSession()).Style(s.FontSize(12.5), s.TextColor(s.Palette.TextMuted))
 	case "number":
 		sig := eui.draftFor(f.Key, extConfigString(detail.Config, f.Key, f.Default))
-		ui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
-			ui.TextInput(sig).Placeholder(f.Placeholder).Key("ext-num:"+f.Key).Style(s.Width(130), s.Font(ts.MonoFont), s.FontSize(12.5))
+		ui.Row().Style(s.Width(extControlWidth), s.Gap(6), s.Align(s.Center)).Children(func() {
+			ui.TextInput(sig).Placeholder(f.Placeholder).Key("ext-num:"+f.Key).Style(s.Grow(1), s.MinWidth(0), s.Font(ts.MonoFont), s.FontSize(12.5))
 			kit.SecondaryButton(locales.CommonSave()).Key("ext-num-save:" + f.Key).OnClick(func() {
 				v, err := strconv.ParseFloat(strings.TrimSpace(sig.Peek()), 64)
 				if err != nil {
@@ -276,8 +282,8 @@ func viewExtConfigControl(ts *theme.ThemeState, st *State, hub *session.Hub, act
 		})
 	default:
 		sig := eui.draftFor(f.Key, extConfigString(detail.Config, f.Key, f.Default))
-		ui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
-			ui.TextInput(sig).Placeholder(f.Placeholder).Key("ext-str:"+f.Key).Style(s.Width(210), s.FontSize(12.5))
+		ui.Row().Style(s.Width(extControlWidth), s.Gap(6), s.Align(s.Center)).Children(func() {
+			ui.TextInput(sig).Placeholder(f.Placeholder).Key("ext-str:"+f.Key).Style(s.Grow(1), s.MinWidth(0), s.FontSize(12.5))
 			kit.SecondaryButton(locales.CommonSave()).Key("ext-str-save:" + f.Key).OnClick(func() {
 				patchExtensionConfigValues(st, hub, item.Path, map[string]any{f.Key: sig.Peek()})
 			})

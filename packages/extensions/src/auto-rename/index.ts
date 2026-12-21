@@ -1,4 +1,9 @@
-import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent"
+import {
+  getAgentDir,
+  SettingsManager,
+  type ExtensionAPI,
+  type ExtensionContext,
+} from "@earendil-works/pi-coding-agent"
 
 import {
   loadAutoRenameConfig,
@@ -120,16 +125,24 @@ export function cleanTitle(raw: string): string | undefined {
   return stripped.length > MAX_TITLE_CHARS ? stripped.slice(0, MAX_TITLE_CHARS).trim() : stripped
 }
 
+function usableModel(ctx: ExtensionContext, provider: string | undefined, id: string | undefined) {
+  if (!provider || !id) return undefined
+  const found = ctx.modelRegistry.find(provider, id)
+  return found && ctx.modelRegistry.hasConfiguredAuth(found) ? found : undefined
+}
+
+function defaultModel(ctx: ExtensionContext) {
+  try {
+    const settings = SettingsManager.create(ctx.cwd, getAgentDir())
+    return usableModel(ctx, settings.getDefaultProvider(), settings.getDefaultModel())
+  } catch {
+    return undefined
+  }
+}
+
 function resolveNamingModel(ctx: ExtensionContext, spec: string) {
   const parsed = parseModelSpec(spec)
-
-  if (parsed) {
-    const found = ctx.modelRegistry.find(parsed.provider, parsed.id)
-
-    if (found && ctx.modelRegistry.hasConfiguredAuth(found)) return found
-  }
-
-  return ctx.model
+  return usableModel(ctx, parsed?.provider, parsed?.id) ?? defaultModel(ctx) ?? ctx.model
 }
 
 async function generateTitle(
@@ -150,7 +163,9 @@ async function generateTitle(
         systemPrompt,
         messages: [{ role: "user", content: userPrompt, timestamp: Date.now() }],
       },
-      { maxTokens: TITLE_MAX_TOKENS, signal },
+      model.reasoning && cfg.thinking !== "off"
+        ? { reasoning: cfg.thinking, signal }
+        : { maxTokens: TITLE_MAX_TOKENS, signal },
     )
     const message = await stream.result()
 

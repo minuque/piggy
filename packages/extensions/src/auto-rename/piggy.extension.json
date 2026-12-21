@@ -45,10 +45,67 @@
         "en": "Naming model"
       },
       "description": {
-        "zh": "留空跟随当前会话模型，也可指定轻量小模型",
-        "en": "Leave empty to follow the active session model, or pick a fast model."
+        "zh": "留空沿用默认模型，也可指定轻量小模型",
+        "en": "Leave empty to use the default model, or pick a fast model."
       },
       "default": ""
+    },
+    {
+      "key": "thinking",
+      "type": "select",
+      "title": {
+        "zh": "思考强度",
+        "en": "Thinking level"
+      },
+      "description": {
+        "zh": "命名模型支持推理时使用的思考强度",
+        "en": "Reasoning effort when the naming model supports thinking."
+      },
+      "default": "low",
+      "options": [
+        {
+          "value": "off",
+          "label": {
+            "zh": "关闭",
+            "en": "Off"
+          }
+        },
+        {
+          "value": "minimal",
+          "label": {
+            "zh": "极低",
+            "en": "Minimal"
+          }
+        },
+        {
+          "value": "low",
+          "label": {
+            "zh": "低（默认）",
+            "en": "Low (default)"
+          }
+        },
+        {
+          "value": "medium",
+          "label": {
+            "zh": "中",
+            "en": "Medium"
+          }
+        },
+        {
+          "value": "high",
+          "label": {
+            "zh": "高",
+            "en": "High"
+          }
+        },
+        {
+          "value": "xhigh",
+          "label": {
+            "zh": "极高",
+            "en": "Extra high"
+          }
+        }
+      ]
     },
     {
       "key": "language",
