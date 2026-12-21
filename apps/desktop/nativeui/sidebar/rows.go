@@ -331,7 +331,7 @@ func viewFolderSessionRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 			})
 		}
 		if item.Indent > 0 {
-			theme.StaticIconFunc("git-fork", 14, func() style.Color {
+			theme.GlyphFunc(func() string { return "split" }, 14, func() style.Color {
 				if isActive() || hovered.Get() {
 					return style.Palette.Text
 				}
@@ -393,7 +393,7 @@ func viewFolderSessionTrailing(ts *theme.ThemeState, st *State, hub *session.Hub
 			if ic, col := stateIconAndColor(item.State); ic != "" {
 				statusIconView(ts, ic, col)
 			} else if item.IsFork && item.Indent == 0 {
-				theme.StaticIcon("git-fork", 12, style.Palette.TextMuted)
+				theme.Glyph("split", 12, style.Palette.TextMuted)
 			}
 			updatedAt := s.UpdatedAt
 			if updatedAt == 0 {

@@ -203,6 +203,22 @@ func (h *Hub) CreateSession(cwd string) {
 	if cwd == "" {
 		cwd = h.ActiveCwd()
 	}
+	h.startSession(func(ctx context.Context) (*gateway.SessionSnapshot, error) {
+		return h.Client.CreateSession(ctx, cwd)
+	}, locales.ErrCreateSession)
+}
+
+func (h *Hub) ForkSession(entryID string) {
+	sourceID := h.ActiveSessionID
+	if h.Client == nil || sourceID == "" || IsDraftSessionID(sourceID) {
+		return
+	}
+	h.startSession(func(ctx context.Context) (*gateway.SessionSnapshot, error) {
+		return h.Client.ForkSession(ctx, sourceID, entryID)
+	}, locales.ErrForkSession)
+}
+
+func (h *Hub) startSession(open func(context.Context) (*gateway.SessionSnapshot, error), failure func(string) string) {
 	h.SwitchSeq++
 	seq := h.SwitchSeq
 	prev := h.ActiveSessionID
@@ -223,14 +239,14 @@ func (h *Hub) CreateSession(cwd string) {
 		if detachPrev {
 			_ = h.Client.DetachSession(ctx, prev)
 		}
-		snap, err := h.Client.CreateSession(ctx, cwd)
+		snap, err := open(ctx)
 		if err != nil {
 			h.RunUI(func() {
 				if h.SwitchSeq == seq {
 					h.LoadingSession = false
 					h.emitStateChanged()
 				}
-				h.Notify("error", locales.ErrCreateSession(err.Error()))
+				h.Notify("error", failure(err.Error()))
 			})
 			return
 		}

@@ -95,6 +95,8 @@ func applyMenuItem(ts *theme.ThemeState, st *State, hub *session.Hub, it MenuIte
 			hub.RunReload()
 		case "new":
 			hub.CreateSession("")
+		case "clone":
+			hub.ForkSession("")
 		case "export":
 			hub.ExportSession(hub.ActiveSessionID, "html")
 		}

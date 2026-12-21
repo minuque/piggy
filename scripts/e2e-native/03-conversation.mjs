@@ -1,4 +1,6 @@
 import assert from "node:assert/strict"
+import { readdir } from "node:fs/promises"
+import { join, resolve } from "node:path"
 
 import { SessionManager } from "@earendil-works/pi-coding-agent"
 
@@ -11,6 +13,20 @@ import {
   startFauxGateway,
 } from "./harness.mjs"
 import { assistantMsg, seedRichHistorySession, seedSession } from "./seed.mjs"
+
+async function waitForForkOf(sessionDir, parentFile, timeoutMs = 15_000) {
+  const deadline = performance.now() + timeoutMs
+  while (performance.now() < deadline) {
+    for (const name of await readdir(sessionDir)) {
+      if (!name.endsWith(".jsonl")) continue
+      const header = SessionManager.open(join(sessionDir, name)).getHeader()
+      if (header?.parentSession && resolve(header.parentSession) === resolve(parentFile))
+        return name
+    }
+    await new Promise((r) => setTimeout(r, 100))
+  }
+  throw new Error(`no fork of ${parentFile}`)
+}
 
 function deferred() {
   let resolve
@@ -299,6 +315,15 @@ export async function runConversationScenario(binPath) {
         await app.focusKey("transcript-list")
         await app.key("Home")
         await app.waitForText("分页第 1 轮提问")
+
+        await app.clickText("草稿隔离会话")
+        await app.waitForText("第二个会话已完成上一轮")
+        await app.pressText("从这里分叉")
+        await app.waitForText("分叉到新会话？")
+        await app.pressText(/^确认$/)
+        await app.waitForNoText("分叉到新会话？")
+        await waitForForkOf(sandbox.sessionDir, secondary.file)
+        await app.waitForText("第二个会话已完成上一轮")
 
         if (callIndex < 3) {
           throw new Error(`expected at least 3 real faux turns, got ${callIndex}`)

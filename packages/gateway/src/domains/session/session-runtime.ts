@@ -536,6 +536,14 @@ export class PiHostSession implements SessionRuntime {
     return this.ui.dialogs()
   }
 
+  async cancelsFork(entryId: string): Promise<boolean> {
+    const runner = this.session.extensionRunner
+
+    if (!runner.hasHandlers("session_before_fork")) return false
+    const result = await runner.emit({ type: "session_before_fork", entryId, position: "at" })
+    return result?.cancel === true
+  }
+
   async releaseIfAppended(): Promise<boolean> {
     if (this.disposed || !this.appendCheck.appended()) return false
     this.emit({ type: "error", error: changedElsewhere(this.session.sessionId) })

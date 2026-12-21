@@ -108,6 +108,7 @@ export type Command =
     }
   | { command: "attach_session"; sessionId: string; takeover?: boolean; after?: string }
   | { command: "detach_session"; sessionId: string }
+  | { command: "fork_session"; sessionId: string; entryId?: string }
   | { command: "sync_history"; sessionId: string; after?: string }
   /** prompt 可带一个附件 batch：Gateway 按 batch 原子消费已 stage 的附件。 */
   | {

@@ -59,6 +59,7 @@ type SessionPort interface {
 	DeleteSession(ctx context.Context, id string) error
 	ExportSession(ctx context.Context, id, format string) ([]byte, error)
 	CreateSession(ctx context.Context, cwd string) (*SessionSnapshot, error)
+	ForkSession(ctx context.Context, sessionID, entryID string) (*SessionSnapshot, error)
 	AttachSession(ctx context.Context, sessionID string, takeover bool, after string) (*SessionSnapshot, error)
 	SyncHistory(ctx context.Context, sessionID, after string) error
 	DetachSession(ctx context.Context, sessionID string) error

@@ -85,6 +85,14 @@ export class LiveSessions {
         return { command: "create_session", session }
       }
 
+      case "fork_session": {
+        const forkId = await this.options.service.forkSession(command.sessionId, command.entryId)
+        const session = await this.attachTo(connection, forkId, () =>
+          this.options.service.openSession(forkId),
+        )
+        return { command: "fork_session", session }
+      }
+
       case "attach_session": {
         const session = await this.attachTo(
           connection,

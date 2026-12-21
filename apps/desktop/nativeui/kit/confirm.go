@@ -7,6 +7,14 @@ import (
 )
 
 func DangerConfirm[T, M ui.StringValue](open *ui.Signal[bool], title T, message M, cancelLabel string, onCancel func(), dangerLabel string, onDanger func()) {
+	confirmDialog(open, "triangle-alert", theme.DangerSolid, title, message, cancelLabel, onCancel, ButtonDanger, dangerLabel, onDanger)
+}
+
+func Confirm[T, M ui.StringValue](open *ui.Signal[bool], title T, message M, cancelLabel string, confirmLabel string, onConfirm func()) {
+	confirmDialog(open, "info", style.Palette.Accent, title, message, cancelLabel, nil, ButtonPrimary, confirmLabel, onConfirm)
+}
+
+func confirmDialog[T, M ui.StringValue](open *ui.Signal[bool], icon string, iconColor style.Color, title T, message M, cancelLabel string, onCancel func(), variant ButtonVariant, okLabel string, onOK func()) {
 	c := ui.Current()
 	size := c.Size()
 	ui.Dialog(open, func(panel ui.Element) {
@@ -15,7 +23,7 @@ func DangerConfirm[T, M ui.StringValue](open *ui.Signal[bool], title T, message 
 			return style.Of(style.MinWidth(min(280, room)), style.MaxWidth(min(420, room)))
 		}))
 		ui.Row().Style(style.Gap(8), style.Align(style.Center)).Children(func() {
-			theme.StaticIcon("triangle-alert", 18, theme.DangerSolid)
+			theme.StaticIcon(icon, 18, iconColor)
 			ui.Text(title).Style(style.FontWeight(style.Bold), style.FontSize(func() float32 { return c.Theme().FontSize + 2 }))
 		})
 		if m, ok := any(message).(string); !ok || m != "" {
@@ -31,10 +39,10 @@ func DangerConfirm[T, M ui.StringValue](open *ui.Signal[bool], title T, message 
 					onCancel()
 				}
 			})
-			Button(ButtonDanger, dangerLabel).Style(style.MaxWidth(style.Fill)).OnClick(func() {
+			Button(variant, okLabel).Style(style.MaxWidth(style.Fill)).OnClick(func() {
 				open.Set(false)
-				if onDanger != nil {
-					onDanger()
+				if onOK != nil {
+					onOK()
 				}
 			})
 		})

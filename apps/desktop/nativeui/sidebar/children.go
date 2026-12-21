@@ -171,7 +171,7 @@ func inboxBadgeGroups(st *State, hub *session.Hub, act Actions, id string) []bad
 		sid := m.ID
 		sub.entries = append(sub.entries, badgeEntry{label: hub.SessionTitle(m), open: func() { hub.SelectSession(sid) }})
 	}
-	parent := badgeGroup{kind: "parent", icon: "git-fork", label: locales.SidebarOpenParent()}
+	parent := badgeGroup{kind: "parent", icon: "split", label: locales.SidebarOpenParent()}
 	if self, ok := hub.SessionByID(id); ok && self.ParentSessionID != "" {
 		if p, ok := hub.SessionByID(self.ParentSessionID); ok {
 			parent.entries = []badgeEntry{{label: hub.SessionTitle(p), open: func() { hub.SelectSession(p.ID) }}}

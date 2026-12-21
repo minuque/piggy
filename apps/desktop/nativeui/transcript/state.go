@@ -69,6 +69,8 @@ type State struct {
 	ClockRunning     *ui.Signal[bool]
 	ClockSig         *ui.Signal[int64]
 	LightboxOpen     *ui.Signal[bool]
+	ForkOpen         *ui.Signal[bool]
+	forkEntryID      string
 	LightboxImages   *ui.Signal[[]LightboxImage]
 	LightboxIndex    *ui.Signal[int]
 	ImageRev         *ui.Signal[uint64]
@@ -129,6 +131,7 @@ func NewState(hub *session.Hub, openExternal func(string)) *State {
 		ClockRunning:     ui.NewSignal(false),
 		ClockSig:         ui.NewSignal(time.Now().UnixMilli()),
 		LightboxOpen:     ui.NewSignal(false),
+		ForkOpen:         ui.NewSignal(false),
 		queueDragging:    ui.NewSignal(false),
 		LightboxImages:   ui.NewSignalFunc([]LightboxImage(nil), nil),
 		LightboxIndex:    ui.NewSignal(0),

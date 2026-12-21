@@ -586,6 +586,18 @@ func (msgs Messages) CommonCancel() string {
 	return Catalog.Format(msgs.locale, "commonCancel", nil)
 }
 
+// CommonConfirm says "Confirm"
+// in the language the app shows.
+func CommonConfirm() string {
+	return i18n.Say(func(l string) string { return In(l).CommonConfirm() })
+}
+
+// CommonConfirm says "Confirm"
+// in the language of msgs.
+func (msgs Messages) CommonConfirm() string {
+	return Catalog.Format(msgs.locale, "commonConfirm", nil)
+}
+
 // BoardActions says "Question actions"
 // in the language the app shows.
 func BoardActions() string {
@@ -1340,6 +1352,18 @@ func SlashExport() string {
 // in the language of msgs.
 func (msgs Messages) SlashExport() string {
 	return Catalog.Format(msgs.locale, "slashExport", nil)
+}
+
+// SlashClone says "Copy this session into a new one"
+// in the language the app shows.
+func SlashClone() string {
+	return i18n.Say(func(l string) string { return In(l).SlashClone() })
+}
+
+// SlashClone says "Copy this session into a new one"
+// in the language of msgs.
+func (msgs Messages) SlashClone() string {
+	return Catalog.Format(msgs.locale, "slashClone", nil)
 }
 
 // ModelPickerTooltip says "Choose the model and thinking level"
@@ -5096,6 +5120,54 @@ func ErrCreateSession(error string) string {
 // in the language of msgs.
 func (msgs Messages) ErrCreateSession(error string) string {
 	return Catalog.Format(msgs.locale, "errCreateSession", map[string]any{"error": error})
+}
+
+// ErrForkSession says "Cannot fork the session: {error}"
+// in the language the app shows.
+func ErrForkSession(error string) string {
+	return i18n.Say(func(l string) string { return In(l).ErrForkSession(error) })
+}
+
+// ErrForkSession says "Cannot fork the session: {error}"
+// in the language of msgs.
+func (msgs Messages) ErrForkSession(error string) string {
+	return Catalog.Format(msgs.locale, "errForkSession", map[string]any{"error": error})
+}
+
+// ForkSession says "Fork from here"
+// in the language the app shows.
+func ForkSession() string {
+	return i18n.Say(func(l string) string { return In(l).ForkSession() })
+}
+
+// ForkSession says "Fork from here"
+// in the language of msgs.
+func (msgs Messages) ForkSession() string {
+	return Catalog.Format(msgs.locale, "forkSession", nil)
+}
+
+// ForkConfirmTitle says "Fork into a new session?"
+// in the language the app shows.
+func ForkConfirmTitle() string {
+	return i18n.Say(func(l string) string { return In(l).ForkConfirmTitle() })
+}
+
+// ForkConfirmTitle says "Fork into a new session?"
+// in the language of msgs.
+func (msgs Messages) ForkConfirmTitle() string {
+	return Catalog.Format(msgs.locale, "forkConfirmTitle", nil)
+}
+
+// ForkConfirmBody says "The new session keeps the conversation up to this reply. This session stays as it is."
+// in the language the app shows.
+func ForkConfirmBody() string {
+	return i18n.Say(func(l string) string { return In(l).ForkConfirmBody() })
+}
+
+// ForkConfirmBody says "The new session keeps the conversation up to this reply. This session stays as it is."
+// in the language of msgs.
+func (msgs Messages) ForkConfirmBody() string {
+	return Catalog.Format(msgs.locale, "forkConfirmBody", nil)
 }
 
 // ErrRename says "Cannot rename: {error}"

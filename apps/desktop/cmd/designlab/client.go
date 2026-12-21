@@ -486,6 +486,49 @@ func (c *labClient) CreateSession(_ context.Context, cwd string) (*gateway.Sessi
 	return &snap, nil
 }
 
+func (c *labClient) ForkSession(_ context.Context, sessionID, entryID string) (*gateway.SessionSnapshot, error) {
+	c.mu.Lock()
+	src, err := c.session(sessionID)
+	if err != nil {
+		c.mu.Unlock()
+		return nil, err
+	}
+	history := slices.Clone(src.history)
+	if entryID != "" {
+		if i := slices.IndexFunc(history, func(it gateway.TranscriptItem) bool { return it.ID == entryID }); i >= 0 {
+			history = history[:i+1]
+		}
+	}
+	now := time.Now().UnixMilli()
+	s := &labSession{
+		meta: gateway.SessionMetadata{
+			ID:              c.nextID("fork"),
+			CreatedAt:       now,
+			UpdatedAt:       now,
+			Cwd:             src.meta.Cwd,
+			SessionName:     src.meta.SessionName,
+			ParentSessionID: src.meta.ID,
+		},
+		history:  history,
+		phase:    "idle",
+		model:    src.model,
+		thinking: src.thinking,
+	}
+	c.world.sessions = append([]*labSession{s}, c.world.sessions...)
+	c.byID[s.meta.ID] = s
+	snap := c.snapshotLocked(s)
+	page := historyPage(s)
+	metas := make([]gateway.SessionMetadata, 0, len(c.world.sessions))
+	for _, x := range c.world.sessions {
+		metas = append(metas, x.meta)
+	}
+	c.mu.Unlock()
+	c.emit(gateway.ServerEvent{Type: "session_history", SessionID: s.meta.ID, Page: page})
+	raw, _ := json.Marshal(gateway.ServerSnapshot{ServerID: "design-lab", ProtocolVersion: gateway.ProtocolVersion, Revision: int(now), Sessions: metas})
+	go c.emit(gateway.ServerEvent{Type: "server_snapshot", Snapshot: raw})
+	return &snap, nil
+}
+
 func (c *labClient) AttachSession(_ context.Context, sessionID string, _ bool, _ string) (*gateway.SessionSnapshot, error) {
 	c.mu.Lock()
 	s, err := c.session(sessionID)

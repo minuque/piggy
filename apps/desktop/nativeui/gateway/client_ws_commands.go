@@ -21,6 +21,21 @@ func (c *WSGatewayClient) CreateSession(ctx context.Context, cwd string) (*Sessi
 	return res.Session, nil
 }
 
+func (c *WSGatewayClient) ForkSession(ctx context.Context, sessionID, entryID string) (*SessionSnapshot, error) {
+	cmd := map[string]any{"command": "fork_session", "sessionId": sessionID}
+	if entryID != "" {
+		cmd["entryId"] = entryID
+	}
+	res, err := c.request(ctx, cmd)
+	if err != nil {
+		return nil, err
+	}
+	if res == nil || res.Session == nil {
+		return nil, errors.New("empty session snapshot")
+	}
+	return res.Session, nil
+}
+
 func (c *WSGatewayClient) AttachSession(ctx context.Context, sessionID string, takeover bool, after string) (*SessionSnapshot, error) {
 	cmd := map[string]any{"command": "attach_session", "sessionId": sessionID}
 	if takeover {

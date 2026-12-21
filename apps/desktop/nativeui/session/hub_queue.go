@@ -278,6 +278,13 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 		h.RunReload()
 		return
 	}
+	if msg == "/clone" {
+		h.Draft = ""
+		h.emitComposerReset()
+		h.SaveActiveToBucket()
+		h.ForkSession("")
+		return
+	}
 	if msg == "/export" {
 		h.Draft = ""
 		h.emitComposerReset()

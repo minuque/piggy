@@ -1395,6 +1395,32 @@
       "ms": 240
     }
   },
+  "split": {
+    "parts": [
+      {
+        "d": "M12 20.75L12 14",
+        "k": "line",
+        "key": "stem",
+        "part": "#0"
+      },
+      {
+        "d": "M12 14L4 6M4 11.657L4 6L9.657 6",
+        "k": "line",
+        "key": "left",
+        "part": "#1"
+      },
+      {
+        "d": "M12 14L20 6M14.343 6L20 6L20 11.657",
+        "k": "line",
+        "key": "right",
+        "part": "#2"
+      }
+    ],
+    "fx": {
+      "t": "draw",
+      "on": ["stem", ["left", "right"]]
+    }
+  },
   "square": {
     "parts": [
       {

@@ -132,7 +132,7 @@ func sessionPaletteItems(st *State, hub *session.Hub, query string, detailSize f
 			},
 		}
 		if sess.ParentSessionID != "" {
-			item.Mark = func() { theme.StaticIcon("git-fork", 12, style.Palette.TextMuted) }
+			item.Mark = func() { theme.Glyph("split", 12, style.Palette.TextMuted) }
 		}
 		out = append(out, item)
 	}

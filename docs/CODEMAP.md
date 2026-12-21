@@ -34,7 +34,7 @@
 | `apps/desktop/nativeui/gateway/` `L1` | 网关 HTTP/WS 客户端、协议 DTO 与宿主 RPC 端口 | `client.go`、`client_http.go`、`client_ws_commands.go`、`context_usage.go`、`host_rpc.go`、`ports.go`、`protocol.go`、`settings_dto.go` |
 | `apps/desktop/nativeui/theme/` `L1` | 设计令牌、调色板、字体、Markdown 主题、图标与本机状态路径 | `duotone.go`、`fileicons.go`、`fonts.go`、`glass.go`、`icons.go`、`kubai.go`、`kubai_motion.go`、`kubai_path.go`、`markdown.go`、`override_cache.go`、`palette.go`、`project_icons.go`、`raised.go`、`shortcut_tip.go`、`statefile.go`、`static_icons.go`、`vendors.go`、`wireframe.go`（+4 测试） |
 | `apps/desktop/nativeui/theme/fonts/` `L1` | 内置 Geist 字体与许可证 | 4 个资产文件 |
-| `apps/desktop/nativeui/theme/icons/` `L1` | 内置 UI SVG 图标资产 | 67 个资产文件 |
+| `apps/desktop/nativeui/theme/icons/` `L1` | 内置 UI SVG 图标资产 | 68 个资产文件 |
 | `apps/desktop/nativeui/theme/fileicons/` `L1` | 文件类型 SVG 图标资产 | 55 个资产文件 |
 | `apps/desktop/nativeui/theme/vendors/` `L1` | 模型厂商 SVG 图标资产 | 35 个资产文件 |
 | `apps/desktop/nativeui/kit/` `L2` | 零网络零业务通用控件（按钮、弹框、通知栈、命令面板、图片） | `buttons.go`、`command_palette.go`、`confirm.go`、`diff_chip.go`、`drop.go`、`empty_state.go`、`errors.go`、`images.go`、`keys.go`、`menu.go`、`middle_text.go`、`no_results.go`、`notice_banner.go`、`panel_tabs.go`、`roll_text.go`、`skeleton.go`、`toast.go`、`window.go`（+5 测试） |
@@ -71,7 +71,7 @@
 | `packages/gateway/src/infra/` | 本机目录/Git diff/gitignore、Pi 定位与按需加载 | `directory.ts`、`git-diff.ts`、`git-ignore.ts`、`pi-loader.ts`、`pi-locator.ts`、`piggy-file.ts` |
 | `packages/gateway/src/server/` | HTTP 路由、WebSocket 推送、文件/搜索接口与宿主代理 | `agent-config.ts`、`content-search.ts`、`fs-routes.ts`、`host-broker.ts`、`host.ts`、`live-sessions.ts`、`platform.ts`、`prompt-routes.ts`、`provider-http.ts`、`providers.ts`、`router.ts`、`websocket.ts` |
 | `packages/gateway/src/store/` | 偏好、快捷键、归档会话与扩展白名单持久化 | `extension-allowlist.ts`、`keybindings.ts`、`preferences.ts`、`session-archives.ts` |
-| `packages/gateway/test/` | 网关单测与夹具 | 57 个测试文件 |
+| `packages/gateway/test/` | 网关单测与夹具 | 58 个测试文件 |
 
 ## 协议、环境与内置扩展（packages/*）
 

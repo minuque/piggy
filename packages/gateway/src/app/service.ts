@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs"
 import { mkdir, rm, writeFile } from "node:fs/promises"
 import { dirname, join } from "node:path"
 import {
@@ -521,6 +522,34 @@ export class PiHostService implements SessionService {
       ...shellToolsOption(cwd, this.options.agentDir),
     })
     return await this.trackSession(session, openedUnfinished, options.takeover)
+  }
+
+  async forkSession(sessionId: string, entryId?: string): Promise<string> {
+    const path = await this.findSessionPath(sessionId)
+
+    if (!path) throw new SessionNotFoundError(`Session ${sessionId} not found`)
+    const manager = SessionManager.open(path, this.options.sessionDir)
+    const target = entryId ?? manager.getLeafId()
+
+    if (!target || !manager.getEntry(target))
+      throw new GatewayError("invalid_request", "找不到要分叉的消息")
+
+    if (await this.activeSessions.get(sessionId)?.cancelsFork(target))
+      throw new GatewayError("invalid_request", "扩展取消了这次分叉")
+    const forkPath = manager.createBranchedSession(target)
+    const header = manager.getHeader()
+
+    if (!forkPath || !header) throw new Error("Pi did not create a forked session")
+
+    if (!existsSync(forkPath)) {
+      await mkdir(dirname(forkPath), { recursive: true })
+      await writeFile(forkPath, serializeEntries(header, manager.getEntries()), { flag: "wx" })
+    }
+
+    const forkId = manager.getSessionId()
+    this.sessionsCache = undefined
+    this.sessionPaths.set(forkId, forkPath)
+    return forkId
   }
 
   contextUsage(sessionId: string, preview?: boolean): ContextUsageEstimate | undefined {

@@ -186,6 +186,9 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, bottomInset func() 
 		})
 	})
 	viewImageLightbox(ts, st)
+	kit.Confirm(st.ForkOpen, locales.ForkConfirmTitle(), locales.ForkConfirmBody(), locales.CommonCancel(), locales.CommonConfirm(), func() {
+		hub.ForkSession(st.forkEntryID)
+	})
 }
 
 func ScrollToEndButton(ts *theme.ThemeState, st *State, hub *session.Hub) {
@@ -342,6 +345,13 @@ func viewTimelineSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 						ui.Row().Style(style.Gap(6), style.Align(style.Center), style.Padding(2, 0)).Children(func() {
 							if rel := session.FormatRelativeTime(row.Timestamp, time.Now()); rel != "" {
 								ui.Text(rel).Style(style.FontSize(11.5), style.TextColor(style.Palette.TextMuted))
+							}
+							if row.Item != nil && !session.IsDraftSessionID(hub.ActiveSessionID) {
+								entryID := row.Item.ID
+								theme.SmallIconButton("split", locales.ForkSession()).Key("fork:" + slot.ID).OnClick(func() {
+									st.forkEntryID = entryID
+									st.ForkOpen.Set(true)
+								})
 							}
 							theme.SmallCopyIconButton(func() {
 								mygo.Clipboard.WriteText(slot.Text.Peek())
