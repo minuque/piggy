@@ -34,6 +34,7 @@ func (w *Workbench) buildHubHooks(opts WorkbenchOptions) session.HubHooks {
 					w.sidebar.Rebuild(w.hub)
 				}
 			}
+			w.sessionTree.SyncActive(w.hub)
 			w.syncHeader()
 		},
 		OnTimelineChange: func() {
@@ -86,6 +87,7 @@ func (w *Workbench) buildHubHooks(opts WorkbenchOptions) session.HubHooks {
 		OnActionNotice: w.handleActionNotice,
 		OnSessionEvent: w.handleSessionEvent,
 		SaveFile:       w.saveFile,
+		OnOpenTree:     func() { w.sessionTree.Show(w.hub) },
 	}
 }
 

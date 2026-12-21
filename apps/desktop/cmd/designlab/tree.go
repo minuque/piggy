@@ -1,0 +1,115 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+)
+
+func (c *labClient) ForkSession(_ context.Context, sessionID, entryID string) (*gateway.SessionSnapshot, error) {
+	c.mu.Lock()
+	src, err := c.session(sessionID)
+	if err != nil {
+		c.mu.Unlock()
+		return nil, err
+	}
+	history := slices.Clone(src.history)
+	if entryID != "" {
+		if i := slices.IndexFunc(history, func(it gateway.TranscriptItem) bool { return it.ID == entryID }); i >= 0 {
+			history = history[:i+1]
+		}
+	}
+	now := time.Now().UnixMilli()
+	s := &labSession{
+		meta: gateway.SessionMetadata{
+			ID:              c.nextID("fork"),
+			CreatedAt:       now,
+			UpdatedAt:       now,
+			Cwd:             src.meta.Cwd,
+			SessionName:     src.meta.SessionName,
+			ParentSessionID: src.meta.ID,
+		},
+		history:  history,
+		phase:    "idle",
+		model:    src.model,
+		thinking: src.thinking,
+	}
+	c.world.sessions = append([]*labSession{s}, c.world.sessions...)
+	c.byID[s.meta.ID] = s
+	snap := c.snapshotLocked(s)
+	page := historyPage(s)
+	metas := make([]gateway.SessionMetadata, 0, len(c.world.sessions))
+	for _, x := range c.world.sessions {
+		metas = append(metas, x.meta)
+	}
+	c.mu.Unlock()
+	c.emit(gateway.ServerEvent{Type: "session_history", SessionID: s.meta.ID, Page: page})
+	raw, _ := json.Marshal(gateway.ServerSnapshot{ServerID: "design-lab", ProtocolVersion: gateway.ProtocolVersion, Revision: int(now), Sessions: metas})
+	go c.emit(gateway.ServerEvent{Type: "server_snapshot", Snapshot: raw})
+	return &snap, nil
+}
+
+func labTreeKind(it gateway.TranscriptItem) string {
+	switch it.Role {
+	case "user", "assistant":
+		return it.Role
+	case "tool":
+		return "tool"
+	}
+	return "other"
+}
+
+func labItemText(it gateway.TranscriptItem) string {
+	if it.Role == "tool" {
+		return it.ToolName
+	}
+	var parts []string
+	for _, p := range it.Content {
+		if p.Type == "text" && p.Text != "" {
+			parts = append(parts, p.Text)
+		}
+	}
+	return strings.Join(parts, " ")
+}
+
+func (c *labClient) SessionTree(_ context.Context, sessionID string) (*gateway.SessionTreeView, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	s, err := c.session(sessionID)
+	if err != nil {
+		return nil, err
+	}
+	view := &gateway.SessionTreeView{}
+	parent := ""
+	for _, it := range s.history {
+		view.Nodes = append(view.Nodes, gateway.SessionTreeNode{ID: it.ID, ParentID: parent, Kind: labTreeKind(it), Text: labItemText(it), Timestamp: it.Timestamp})
+		parent = it.ID
+	}
+	view.LeafID = parent
+	return view, nil
+}
+
+func (c *labClient) NavigateTree(_ context.Context, sessionID, entryID string, _ bool) (*gateway.SessionSnapshot, string, error) {
+	c.mu.Lock()
+	s, err := c.session(sessionID)
+	if err != nil {
+		c.mu.Unlock()
+		return nil, "", err
+	}
+	editorText := ""
+	if i := slices.IndexFunc(s.history, func(it gateway.TranscriptItem) bool { return it.ID == entryID }); i >= 0 {
+		end := i + 1
+		if s.history[i].Role == "user" {
+			editorText = labItemText(s.history[i])
+			end = i
+		}
+		s.history = slices.Clone(s.history[:end])
+	}
+	snap := c.snapshotLocked(s)
+	c.mu.Unlock()
+	return &snap, editorText, nil
+}

@@ -325,6 +325,18 @@ export async function runConversationScenario(binPath) {
         await waitForForkOf(sandbox.sessionDir, secondary.file)
         await app.waitForText("第二个会话已完成上一轮")
 
+        await app.focusText("消息输入框")
+        await app.type("/tree")
+        await app.waitForText("浏览会话树，切换到别的分支")
+        await app.key("Enter")
+        await app.waitForKey("session-tree")
+        await app.focusKey("session-tree-search")
+        await app.type("历史")
+        await app.pressKey("session-tree-navigate")
+        await app.waitForNoKey("session-tree")
+        await app.waitForNoText("第二个会话已完成上一轮")
+        await app.waitForText(/^这是第二个会话的历史\s*$/)
+
         if (callIndex < 3) {
           throw new Error(`expected at least 3 real faux turns, got ${callIndex}`)
         }

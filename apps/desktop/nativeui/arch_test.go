@@ -16,6 +16,7 @@ var nativeUILayers = map[string]int{
 	"theme":               1,
 	"kit":                 2,
 	"session":             2,
+	"sessiontree":         3,
 	"sidebar":             3,
 	"transcript":          3,
 	"composer":            3,

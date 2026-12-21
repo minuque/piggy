@@ -9,7 +9,12 @@ import type { KeybindingsView } from "./keybindings.js"
 import type { ModelMetadata, ModelRef, ThinkingLevel } from "./model.js"
 import type { DefaultModelView } from "./provider.js"
 import type { UserPreferences } from "./preferences.js"
-import type { SessionArchives, SessionTranscriptPage, WorkspaceGit } from "./session.js"
+import type {
+  SessionArchives,
+  SessionTranscriptPage,
+  SessionTreeView,
+  WorkspaceGit,
+} from "./session.js"
 import type { Task } from "./task.js"
 import type { SystemTranscriptItem, TranscriptItem, TranscriptProgress } from "./transcript.js"
 
@@ -109,6 +114,8 @@ export type Command =
   | { command: "attach_session"; sessionId: string; takeover?: boolean; after?: string }
   | { command: "detach_session"; sessionId: string }
   | { command: "fork_session"; sessionId: string; entryId?: string }
+  | { command: "get_tree"; sessionId: string }
+  | { command: "navigate_tree"; sessionId: string; entryId: string; summarize?: boolean }
   | { command: "sync_history"; sessionId: string; after?: string }
   /** prompt 可带一个附件 batch：Gateway 按 batch 原子消费已 stage 的附件。 */
   | {
@@ -177,6 +184,8 @@ export type CommandResult =
   | { command: "extension_ui_response"; sessionId: string }
   | { command: "watch_session"; sessionId: string }
   | { command: "unwatch_session"; sessionId: string }
+  | { command: "get_tree"; sessionId: string; tree: SessionTreeView }
+  | { command: "navigate_tree"; session: SessionSnapshot; editorText?: string }
   | {
       command: "abort"
       session: SessionSnapshot
@@ -190,6 +199,8 @@ export type CommandResult =
         | "extension_ui_response"
         | "watch_session"
         | "unwatch_session"
+        | "get_tree"
+        | "navigate_tree"
         | "abort"
       >
       session: SessionSnapshot

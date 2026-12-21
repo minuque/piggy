@@ -13,6 +13,7 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/onboarding"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
+	"github.com/minuque/piggy/apps/desktop/nativeui/sessiontree"
 	"github.com/minuque/piggy/apps/desktop/nativeui/settings"
 	"github.com/minuque/piggy/apps/desktop/nativeui/sidebar"
 	"github.com/minuque/piggy/apps/desktop/nativeui/terminalpanel"
@@ -72,6 +73,7 @@ type Workbench struct {
 	contextView *contextview.State
 	chatArea    ui.Element
 	board       *board.State
+	sessionTree *sessiontree.State
 	settings    *settings.State
 	onboarding  *onboarding.State
 	splash      *splashState
@@ -125,6 +127,7 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 		composer:         composer.NewState(),
 		contextView:      contextview.NewState(),
 		board:            board.NewState(),
+		sessionTree:      sessiontree.NewState(),
 		onboarding:       onboarding.NewState(),
 		splash:           newSplashState(opts.Splash),
 		workspace:        workspace.NewState(),

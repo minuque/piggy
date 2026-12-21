@@ -13,6 +13,7 @@ import type {
   TranscriptProgress,
   ProtocolErrorCode,
   RestoredDraft,
+  SessionTreeView,
 } from "@piggy/protocol"
 
 export class GatewayError extends Error {
@@ -76,6 +77,8 @@ export interface SessionRuntime {
   setModel(model: ModelRef): Promise<void>
   setThinking(thinkingLevel: ThinkingLevel): Promise<void>
   compact(instructions?: string): Promise<void>
+  tree(): SessionTreeView
+  navigateTree(entryId: string, summarize: boolean): Promise<string | undefined>
   reload(): Promise<void>
   subscribe(listener: (event: SessionRuntimeEvent) => void): () => void
   respondExtensionUi(response: ExtensionUiResponse): void

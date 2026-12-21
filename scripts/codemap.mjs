@@ -120,6 +120,11 @@ export const CODEMAP_SECTIONS = [
         role: "会话中枢 Hub、时间线与流式归并、待发队列、草稿与偏好状态",
       },
       {
+        dir: "apps/desktop/nativeui/sessiontree",
+        layer: "L3",
+        role: "会话树面板：按类型筛选、搜索与切换分支",
+      },
+      {
         dir: "apps/desktop/nativeui/sidebar",
         layer: "L3",
         role: "侧边栏：项目分组、会话列表、排序、菜单、标题闪烁与搜索面板",

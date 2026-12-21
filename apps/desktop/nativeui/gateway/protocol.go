@@ -386,11 +386,27 @@ type ServerEvent struct {
 }
 
 type CommandResult struct {
-	Command   string            `json:"command"`
-	SessionID string            `json:"sessionId,omitempty"`
-	Sessions  []SessionMetadata `json:"sessions,omitempty"`
-	Session   *SessionSnapshot  `json:"session,omitempty"`
-	Restored  *RestoredDraft    `json:"restored,omitempty"`
+	Command    string            `json:"command"`
+	SessionID  string            `json:"sessionId,omitempty"`
+	Sessions   []SessionMetadata `json:"sessions,omitempty"`
+	Session    *SessionSnapshot  `json:"session,omitempty"`
+	Restored   *RestoredDraft    `json:"restored,omitempty"`
+	Tree       *SessionTreeView  `json:"tree,omitempty"`
+	EditorText string            `json:"editorText,omitempty"`
+}
+
+type SessionTreeNode struct {
+	ID        string `json:"id"`
+	ParentID  string `json:"parentId"`
+	Kind      string `json:"kind"`
+	Text      string `json:"text"`
+	Label     string `json:"label,omitempty"`
+	Timestamp int64  `json:"timestamp"`
+}
+
+type SessionTreeView struct {
+	Nodes  []SessionTreeNode `json:"nodes"`
+	LeafID string            `json:"leafId"`
 }
 
 type ServerMessage struct {

@@ -49,6 +49,7 @@ type RunCommand =
   | "set_model"
   | "set_thinking_level"
   | "compact"
+  | "navigate_tree"
   | "reload"
   | "stop_task"
   | "record_ask_answers"
@@ -161,11 +162,25 @@ export class LiveSessions {
       case "steer_queued":
         return this.run(connection, command, (runtime) => runtime.steerQueued(command.queueId))
       case "abort":
-        return this.run(connection, command, (runtime) => runtime.abort(command.attachmentBatch))
+        return this.run(connection, command, async (runtime) => {
+          const restored = await runtime.abort(command.attachmentBatch)
+          return restored ? { restored } : undefined
+        })
       case "set_model":
         return this.run(connection, command, (runtime) => runtime.setModel(command.model))
       case "set_thinking_level":
         return this.run(connection, command, (runtime) => runtime.setThinking(command.level))
+      case "get_tree":
+        return {
+          command: "get_tree",
+          sessionId: command.sessionId,
+          tree: this.attached(connection, command.sessionId).runtime.tree(),
+        }
+      case "navigate_tree":
+        return this.run(connection, command, async (runtime) => {
+          const editorText = await runtime.navigateTree(command.entryId, command.summarize === true)
+          return editorText ? { editorText } : undefined
+        })
       case "compact":
         return this.run(connection, command, (runtime) => runtime.compact(command.instructions))
       case "reload":
@@ -385,18 +400,31 @@ export class LiveSessions {
   private async run(
     connection: ClientConnection,
     command: Extract<Command, { command: RunCommand }>,
-    operation: (runtime: SessionRuntime) => Promise<RestoredDraft | void>,
+    operation: (
+      runtime: SessionRuntime,
+    ) => Promise<{ restored?: RestoredDraft; editorText?: string } | void>,
   ): Promise<CommandResult> {
     const live = this.attached(connection, command.sessionId)
     live.operationCount += 1
 
     try {
-      const restored = await operation(live.runtime)
+      const extra = await operation(live.runtime)
       const snapshot = await this.broadcastSnapshot(live)
       const session = { ...snapshot, attached: true }
 
       if (command.command === "abort")
-        return { command: command.command, session, ...(restored ? { restored } : {}) }
+        return {
+          command: command.command,
+          session,
+          ...(extra?.restored ? { restored: extra.restored } : {}),
+        }
+
+      if (command.command === "navigate_tree")
+        return {
+          command: command.command,
+          session,
+          ...(extra?.editorText ? { editorText: extra.editorText } : {}),
+        }
       return { command: command.command, session }
     } finally {
       live.operationCount -= 1

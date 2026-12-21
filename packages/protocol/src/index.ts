@@ -179,6 +179,9 @@ export type {
   SessionTranscriptPage,
   TurnTiming,
   SessionArchives,
+  SessionTreeKind,
+  SessionTreeNode,
+  SessionTreeView,
   SessionArchivesPatch,
 } from "./session.js"
 

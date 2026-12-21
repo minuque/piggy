@@ -36,6 +36,33 @@ func (c *WSGatewayClient) ForkSession(ctx context.Context, sessionID, entryID st
 	return res.Session, nil
 }
 
+func (c *WSGatewayClient) SessionTree(ctx context.Context, sessionID string) (*SessionTreeView, error) {
+	res, err := c.request(ctx, map[string]any{"command": "get_tree", "sessionId": sessionID})
+	if err != nil {
+		return nil, err
+	}
+	if res == nil || res.Tree == nil {
+		return nil, errors.New("empty session tree")
+	}
+	return res.Tree, nil
+}
+
+func (c *WSGatewayClient) NavigateTree(ctx context.Context, sessionID, entryID string, summarize bool) (*SessionSnapshot, string, error) {
+	res, err := c.request(ctx, map[string]any{
+		"command":   "navigate_tree",
+		"sessionId": sessionID,
+		"entryId":   entryID,
+		"summarize": summarize,
+	})
+	if err != nil {
+		return nil, "", err
+	}
+	if res == nil {
+		return nil, "", nil
+	}
+	return res.Session, res.EditorText, nil
+}
+
 func (c *WSGatewayClient) AttachSession(ctx context.Context, sessionID string, takeover bool, after string) (*SessionSnapshot, error) {
 	cmd := map[string]any{"command": "attach_session", "sessionId": sessionID}
 	if takeover {

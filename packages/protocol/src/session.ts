@@ -182,3 +182,32 @@ export interface SessionArchivesPatch {
   /** 要恢复（取消归档）的会话 ID 列表 */
   unarchive?: string[]
 }
+
+export type SessionTreeKind =
+  | "user"
+  | "assistant"
+  | "tool"
+  | "bash"
+  | "custom"
+  | "compaction"
+  | "branch_summary"
+  | "model"
+  | "thinking"
+  | "title"
+  | "label"
+  | "context_edit"
+  | "other"
+
+export interface SessionTreeNode {
+  id: string
+  parentId: string | null
+  kind: SessionTreeKind
+  text: string
+  label?: string
+  timestamp: number
+}
+
+export interface SessionTreeView {
+  nodes: SessionTreeNode[]
+  leafId: string | null
+}

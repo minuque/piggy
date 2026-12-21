@@ -1366,6 +1366,18 @@ func (msgs Messages) SlashClone() string {
 	return Catalog.Format(msgs.locale, "slashClone", nil)
 }
 
+// SlashTree says "Browse the session tree and switch branches"
+// in the language the app shows.
+func SlashTree() string {
+	return i18n.Say(func(l string) string { return In(l).SlashTree() })
+}
+
+// SlashTree says "Browse the session tree and switch branches"
+// in the language of msgs.
+func (msgs Messages) SlashTree() string {
+	return Catalog.Format(msgs.locale, "slashTree", nil)
+}
+
 // ModelPickerTooltip says "Choose the model and thinking level"
 // in the language the app shows.
 func ModelPickerTooltip() string {
@@ -5132,6 +5144,306 @@ func ErrForkSession(error string) string {
 // in the language of msgs.
 func (msgs Messages) ErrForkSession(error string) string {
 	return Catalog.Format(msgs.locale, "errForkSession", map[string]any{"error": error})
+}
+
+// ErrNavigateTree says "Cannot switch branches: {error}"
+// in the language the app shows.
+func ErrNavigateTree(error string) string {
+	return i18n.Say(func(l string) string { return In(l).ErrNavigateTree(error) })
+}
+
+// ErrNavigateTree says "Cannot switch branches: {error}"
+// in the language of msgs.
+func (msgs Messages) ErrNavigateTree(error string) string {
+	return Catalog.Format(msgs.locale, "errNavigateTree", map[string]any{"error": error})
+}
+
+// ErrLoadTree says "Cannot read the session tree: {error}"
+// in the language the app shows.
+func ErrLoadTree(error string) string {
+	return i18n.Say(func(l string) string { return In(l).ErrLoadTree(error) })
+}
+
+// ErrLoadTree says "Cannot read the session tree: {error}"
+// in the language of msgs.
+func (msgs Messages) ErrLoadTree(error string) string {
+	return Catalog.Format(msgs.locale, "errLoadTree", map[string]any{"error": error})
+}
+
+// TreeLabel says "Session tree"
+// in the language the app shows.
+func TreeLabel() string {
+	return i18n.Say(func(l string) string { return In(l).TreeLabel() })
+}
+
+// TreeLabel says "Session tree"
+// in the language of msgs.
+func (msgs Messages) TreeLabel() string {
+	return Catalog.Format(msgs.locale, "treeLabel", nil)
+}
+
+// TreeSearch says "Search messages, commands, labels"
+// in the language the app shows.
+func TreeSearch() string {
+	return i18n.Say(func(l string) string { return In(l).TreeSearch() })
+}
+
+// TreeSearch says "Search messages, commands, labels"
+// in the language of msgs.
+func (msgs Messages) TreeSearch() string {
+	return Catalog.Format(msgs.locale, "treeSearch", nil)
+}
+
+// TreeFilterDefault says "Default"
+// in the language the app shows.
+func TreeFilterDefault() string {
+	return i18n.Say(func(l string) string { return In(l).TreeFilterDefault() })
+}
+
+// TreeFilterDefault says "Default"
+// in the language of msgs.
+func (msgs Messages) TreeFilterDefault() string {
+	return Catalog.Format(msgs.locale, "treeFilterDefault", nil)
+}
+
+// TreeFilterNoTools says "No tools"
+// in the language the app shows.
+func TreeFilterNoTools() string {
+	return i18n.Say(func(l string) string { return In(l).TreeFilterNoTools() })
+}
+
+// TreeFilterNoTools says "No tools"
+// in the language of msgs.
+func (msgs Messages) TreeFilterNoTools() string {
+	return Catalog.Format(msgs.locale, "treeFilterNoTools", nil)
+}
+
+// TreeFilterUser says "User"
+// in the language the app shows.
+func TreeFilterUser() string {
+	return i18n.Say(func(l string) string { return In(l).TreeFilterUser() })
+}
+
+// TreeFilterUser says "User"
+// in the language of msgs.
+func (msgs Messages) TreeFilterUser() string {
+	return Catalog.Format(msgs.locale, "treeFilterUser", nil)
+}
+
+// TreeFilterLabeled says "Labeled"
+// in the language the app shows.
+func TreeFilterLabeled() string {
+	return i18n.Say(func(l string) string { return In(l).TreeFilterLabeled() })
+}
+
+// TreeFilterLabeled says "Labeled"
+// in the language of msgs.
+func (msgs Messages) TreeFilterLabeled() string {
+	return Catalog.Format(msgs.locale, "treeFilterLabeled", nil)
+}
+
+// TreeFilterAll says "All"
+// in the language the app shows.
+func TreeFilterAll() string {
+	return i18n.Say(func(l string) string { return In(l).TreeFilterAll() })
+}
+
+// TreeFilterAll says "All"
+// in the language of msgs.
+func (msgs Messages) TreeFilterAll() string {
+	return Catalog.Format(msgs.locale, "treeFilterAll", nil)
+}
+
+// TreeSummarize says "Summarize the branch you leave"
+// in the language the app shows.
+func TreeSummarize() string {
+	return i18n.Say(func(l string) string { return In(l).TreeSummarize() })
+}
+
+// TreeSummarize says "Summarize the branch you leave"
+// in the language of msgs.
+func (msgs Messages) TreeSummarize() string {
+	return Catalog.Format(msgs.locale, "treeSummarize", nil)
+}
+
+// TreeNavigate says "Switch here"
+// in the language the app shows.
+func TreeNavigate() string {
+	return i18n.Say(func(l string) string { return In(l).TreeNavigate() })
+}
+
+// TreeNavigate says "Switch here"
+// in the language of msgs.
+func (msgs Messages) TreeNavigate() string {
+	return Catalog.Format(msgs.locale, "treeNavigate", nil)
+}
+
+// TreeEmpty says "No matching entries"
+// in the language the app shows.
+func TreeEmpty() string {
+	return i18n.Say(func(l string) string { return In(l).TreeEmpty() })
+}
+
+// TreeEmpty says "No matching entries"
+// in the language of msgs.
+func (msgs Messages) TreeEmpty() string {
+	return Catalog.Format(msgs.locale, "treeEmpty", nil)
+}
+
+// TreeCurrent says "Current position"
+// in the language the app shows.
+func TreeCurrent() string {
+	return i18n.Say(func(l string) string { return In(l).TreeCurrent() })
+}
+
+// TreeCurrent says "Current position"
+// in the language of msgs.
+func (msgs Messages) TreeCurrent() string {
+	return Catalog.Format(msgs.locale, "treeCurrent", nil)
+}
+
+// TreeKindUser says "User"
+// in the language the app shows.
+func TreeKindUser() string {
+	return i18n.Say(func(l string) string { return In(l).TreeKindUser() })
+}
+
+// TreeKindUser says "User"
+// in the language of msgs.
+func (msgs Messages) TreeKindUser() string {
+	return Catalog.Format(msgs.locale, "treeKindUser", nil)
+}
+
+// TreeKindAssistant says "Assistant"
+// in the language the app shows.
+func TreeKindAssistant() string {
+	return i18n.Say(func(l string) string { return In(l).TreeKindAssistant() })
+}
+
+// TreeKindAssistant says "Assistant"
+// in the language of msgs.
+func (msgs Messages) TreeKindAssistant() string {
+	return Catalog.Format(msgs.locale, "treeKindAssistant", nil)
+}
+
+// TreeKindTool says "Tool"
+// in the language the app shows.
+func TreeKindTool() string {
+	return i18n.Say(func(l string) string { return In(l).TreeKindTool() })
+}
+
+// TreeKindTool says "Tool"
+// in the language of msgs.
+func (msgs Messages) TreeKindTool() string {
+	return Catalog.Format(msgs.locale, "treeKindTool", nil)
+}
+
+// TreeKindBash says "Shell"
+// in the language the app shows.
+func TreeKindBash() string {
+	return i18n.Say(func(l string) string { return In(l).TreeKindBash() })
+}
+
+// TreeKindBash says "Shell"
+// in the language of msgs.
+func (msgs Messages) TreeKindBash() string {
+	return Catalog.Format(msgs.locale, "treeKindBash", nil)
+}
+
+// TreeKindCustom says "Extension"
+// in the language the app shows.
+func TreeKindCustom() string {
+	return i18n.Say(func(l string) string { return In(l).TreeKindCustom() })
+}
+
+// TreeKindCustom says "Extension"
+// in the language of msgs.
+func (msgs Messages) TreeKindCustom() string {
+	return Catalog.Format(msgs.locale, "treeKindCustom", nil)
+}
+
+// TreeKindCompaction says "Compaction"
+// in the language the app shows.
+func TreeKindCompaction() string {
+	return i18n.Say(func(l string) string { return In(l).TreeKindCompaction() })
+}
+
+// TreeKindCompaction says "Compaction"
+// in the language of msgs.
+func (msgs Messages) TreeKindCompaction() string {
+	return Catalog.Format(msgs.locale, "treeKindCompaction", nil)
+}
+
+// TreeKindBranchSummary says "Summary"
+// in the language the app shows.
+func TreeKindBranchSummary() string {
+	return i18n.Say(func(l string) string { return In(l).TreeKindBranchSummary() })
+}
+
+// TreeKindBranchSummary says "Summary"
+// in the language of msgs.
+func (msgs Messages) TreeKindBranchSummary() string {
+	return Catalog.Format(msgs.locale, "treeKindBranchSummary", nil)
+}
+
+// TreeKindModel says "Model"
+// in the language the app shows.
+func TreeKindModel() string {
+	return i18n.Say(func(l string) string { return In(l).TreeKindModel() })
+}
+
+// TreeKindModel says "Model"
+// in the language of msgs.
+func (msgs Messages) TreeKindModel() string {
+	return Catalog.Format(msgs.locale, "treeKindModel", nil)
+}
+
+// TreeKindThinking says "Thinking"
+// in the language the app shows.
+func TreeKindThinking() string {
+	return i18n.Say(func(l string) string { return In(l).TreeKindThinking() })
+}
+
+// TreeKindThinking says "Thinking"
+// in the language of msgs.
+func (msgs Messages) TreeKindThinking() string {
+	return Catalog.Format(msgs.locale, "treeKindThinking", nil)
+}
+
+// TreeKindTitle says "Title"
+// in the language the app shows.
+func TreeKindTitle() string {
+	return i18n.Say(func(l string) string { return In(l).TreeKindTitle() })
+}
+
+// TreeKindTitle says "Title"
+// in the language of msgs.
+func (msgs Messages) TreeKindTitle() string {
+	return Catalog.Format(msgs.locale, "treeKindTitle", nil)
+}
+
+// TreeKindLabel says "Label"
+// in the language the app shows.
+func TreeKindLabel() string {
+	return i18n.Say(func(l string) string { return In(l).TreeKindLabel() })
+}
+
+// TreeKindLabel says "Label"
+// in the language of msgs.
+func (msgs Messages) TreeKindLabel() string {
+	return Catalog.Format(msgs.locale, "treeKindLabel", nil)
+}
+
+// TreeKindContextEdit says "Context"
+// in the language the app shows.
+func TreeKindContextEdit() string {
+	return i18n.Say(func(l string) string { return In(l).TreeKindContextEdit() })
+}
+
+// TreeKindContextEdit says "Context"
+// in the language of msgs.
+func (msgs Messages) TreeKindContextEdit() string {
+	return Catalog.Format(msgs.locale, "treeKindContextEdit", nil)
 }
 
 // ForkSession says "Fork from here"

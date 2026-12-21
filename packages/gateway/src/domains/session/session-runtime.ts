@@ -15,6 +15,7 @@ import type {
   SystemTranscriptItem,
   ThinkingLevel,
   TranscriptProgress,
+  SessionTreeView,
 } from "@piggy/protocol"
 import { ASK_REPLY_CHANNEL, ASK_TOOL, type AskReplyEvent } from "@piggy/protocol"
 import {
@@ -36,6 +37,7 @@ import { TranscriptProjection } from "./transcript.js"
 import { COMMAND_ENTRY } from "./item-convert.js"
 import { lightLiveProgress, transcriptPage } from "./transcript-page.js"
 import { readTurnTimings } from "./turn-timing.js"
+import { sessionTreeView } from "./session-tree.js"
 import { parseAskAnswers } from "./ask-answers.js"
 
 const SNAPSHOT_SKIP_EVENTS = new Set([
@@ -438,6 +440,19 @@ export class PiHostSession implements SessionRuntime {
     await this.whenIdle(async () => {
       await this.session.compact(instructions).catch(() => undefined)
     })
+  }
+
+  tree(): SessionTreeView {
+    return sessionTreeView(this.session.sessionManager)
+  }
+
+  async navigateTree(entryId: string, summarize: boolean): Promise<string | undefined> {
+    let editorText: string | undefined
+    await this.whenIdle(async () => {
+      const result = await this.session.navigateTree(entryId, { summarize })
+      editorText = result.editorText
+    })
+    return editorText
   }
 
   async reload(): Promise<void> {

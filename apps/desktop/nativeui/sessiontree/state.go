@@ -1,0 +1,88 @@
+package sessiontree
+
+import (
+	"github.com/egoist/mygo/ui"
+	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/session"
+)
+
+type State struct {
+	Open      *ui.Signal[bool]
+	Query     *ui.Signal[string]
+	Filter    *ui.Signal[int]
+	Chosen    *ui.Signal[string]
+	Summarize *ui.Signal[bool]
+	Tree      *ui.Signal[gateway.SessionTreeView]
+	Loading   *ui.Signal[bool]
+	Busy      *ui.Signal[bool]
+	sessionID string
+	loadSeq   uint64
+}
+
+func NewState() *State {
+	return &State{
+		Open:      ui.NewSignal(false),
+		Query:     ui.NewSignal(""),
+		Filter:    ui.NewSignal(int(FilterDefault)),
+		Chosen:    ui.NewSignal(""),
+		Summarize: ui.NewSignal(false),
+		Tree:      ui.NewSignalFunc(gateway.SessionTreeView{}, nil),
+		Loading:   ui.NewSignal(false),
+		Busy:      ui.NewSignal(false),
+	}
+}
+
+func (s *State) Show(hub *session.Hub) {
+	id := hub.ActiveSessionID
+	if id == "" || session.IsDraftSessionID(id) {
+		return
+	}
+	s.sessionID = id
+	s.loadSeq++
+	seq := s.loadSeq
+	s.Query.Set("")
+	s.Filter.Set(int(FilterDefault))
+	s.Busy.Set(false)
+	s.Loading.Set(true)
+	s.Open.Set(true)
+	hub.LoadTree(id, func(tree gateway.SessionTreeView, err error) {
+		if seq != s.loadSeq {
+			return
+		}
+		s.Loading.Set(false)
+		if err != nil {
+			s.Open.Set(false)
+			hub.Notify("error", locales.ErrLoadTree(err.Error()))
+			return
+		}
+		s.Tree.Set(tree)
+		s.Chosen.Set(tree.LeafID)
+	})
+}
+
+func (s *State) Close() {
+	s.loadSeq++
+	s.Open.Set(false)
+	s.Busy.Set(false)
+}
+
+func (s *State) SyncActive(hub *session.Hub) {
+	if s.Open.Peek() && hub.ActiveSessionID != s.sessionID {
+		s.Close()
+	}
+}
+
+func (s *State) Navigate(hub *session.Hub) {
+	entryID := s.Chosen.Peek()
+	if entryID == "" || s.Busy.Peek() || entryID == s.Tree.Peek().LeafID {
+		return
+	}
+	s.Busy.Set(true)
+	hub.NavigateTree(s.sessionID, entryID, s.Summarize.Peek(), func(err error) {
+		s.Busy.Set(false)
+		if err == nil {
+			s.Close()
+		}
+	})
+}

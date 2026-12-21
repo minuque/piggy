@@ -10,6 +10,7 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/composer"
 	"github.com/minuque/piggy/apps/desktop/nativeui/contextview"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/sessiontree"
 	"github.com/minuque/piggy/apps/desktop/nativeui/sidebar"
 	"github.com/minuque/piggy/apps/desktop/nativeui/terminalpanel"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
@@ -284,6 +285,9 @@ func (w *Workbench) viewMain() {
 					transcript.ScrollToEndButton(w.themeState, w.transcript, w.hub)
 				})
 				ui.Column().Style(style.Width(style.Fill), style.Background(style.Palette.Background)).Children(func() {
+					ui.Show(w.sessionTree.Open.Get, func() {
+						sessiontree.View(w.themeState, w.sessionTree, w.hub)
+					})
 					ui.Show(w.board.HasActive, func() {
 						board.View(w.themeState, w.board, w.hub)
 					})

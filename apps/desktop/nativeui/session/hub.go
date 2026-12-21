@@ -28,6 +28,7 @@ type HubHooks struct {
 	OnActionNotice      func(kind, text, actionLabel string, action func())
 	OnSessionEvent      func(kind, sessionID, title, body string)
 	SaveFile            func(defaultName, filterName, ext string, data []byte) error
+	OnOpenTree          func()
 }
 
 type Hub struct {

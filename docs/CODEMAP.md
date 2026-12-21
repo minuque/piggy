@@ -28,7 +28,7 @@
 | `apps/desktop/internal/runtime/` | 本机 Node/Pi 预检、网关子进程启停与自动更新器 | `gateway.go`、`installer.go`、`pi_updater.go`、`runtime.go`、`updater.go`（+3 测试） |
 | `apps/desktop/locales/` | mygo 中英文案源目录与生成的 catalog_gen.go | `catalog_gen.go`、`en.json`、`zh-Hans.json` |
 | `apps/desktop/resources/` | 内嵌应用图标与中英发布日志（CHANGELOG） | `CHANGELOG.en.md`、`CHANGELOG.md`、`changelog.go`、`icon.go`、`icon.png`、`icon.svg` |
-| `apps/desktop/cmd/designlab/` | 独立 UI 场景调试器（pnpm designlab，内存假网关） | `attachments.go`、`automation_e2e.go`、`client.go`、`empty_gallery.go`、`fixtures.go`、`main.go`、`onboarding.go`、`stream.go` |
+| `apps/desktop/cmd/designlab/` | 独立 UI 场景调试器（pnpm designlab，内存假网关） | `attachments.go`、`automation_e2e.go`、`client.go`、`empty_gallery.go`、`fixtures.go`、`main.go`、`onboarding.go`、`stream.go`、`tree.go` |
 | `apps/desktop/cmd/genappicon/` | 应用图标生成工具 | `main.go` |
 | `apps/desktop/nativeui/` `L4` | 顶层编排壳：窗口框架、顶栏、快捷键、通知、更新与模块接线 | `aliases.go`、`answer.go`、`app.go`、`changelog.go`、`composer_redirect.go`、`drawer.go`、`frame.go`、`header.go`、`keymap.go`、`metrics.go`、`notifications.go`、`onboarding.go`、`splash.go`、`split.go`、`update.go`、`wiring.go`（+13 测试） |
 | `apps/desktop/nativeui/gateway/` `L1` | 网关 HTTP/WS 客户端、协议 DTO 与宿主 RPC 端口 | `client.go`、`client_http.go`、`client_ws_commands.go`、`context_usage.go`、`host_rpc.go`、`ports.go`、`protocol.go`、`settings_dto.go` |
@@ -38,7 +38,8 @@
 | `apps/desktop/nativeui/theme/fileicons/` `L1` | 文件类型 SVG 图标资产 | 55 个资产文件 |
 | `apps/desktop/nativeui/theme/vendors/` `L1` | 模型厂商 SVG 图标资产 | 35 个资产文件 |
 | `apps/desktop/nativeui/kit/` `L2` | 零网络零业务通用控件（按钮、弹框、通知栈、命令面板、图片） | `buttons.go`、`command_palette.go`、`confirm.go`、`diff_chip.go`、`drop.go`、`empty_state.go`、`errors.go`、`images.go`、`keys.go`、`menu.go`、`middle_text.go`、`no_results.go`、`notice_banner.go`、`panel_tabs.go`、`roll_text.go`、`skeleton.go`、`toast.go`、`window.go`（+5 测试） |
-| `apps/desktop/nativeui/session/` `L2` | 会话中枢 Hub、时间线与流式归并、待发队列、草稿与偏好状态 | `ask_record.go`、`board.go`、`bucket.go`、`bucket_lru.go`、`composer_store.go`、`composer_store_state.go`、`extension_ui.go`、`hub.go`、`hub_actions.go`、`hub_ask.go`、`hub_attachments.go`、`hub_buckets.go`、`hub_composer.go`、`hub_queries.go`、`hub_queue.go`、`hub_queue_edit.go`、`hub_reattach.go`、`hub_sidebar.go`、`hub_state.go`、`hub_sync.go`、`keybindings.go`、`preferences.go`、`retry.go`、`timeline.go`、`timeline_events.go`、`timeline_helpers.go`、`transcript.go`、`user_context.go`、`user_message.go`（+13 测试） |
+| `apps/desktop/nativeui/session/` `L2` | 会话中枢 Hub、时间线与流式归并、待发队列、草稿与偏好状态 | `ask_record.go`、`board.go`、`bucket.go`、`bucket_lru.go`、`composer_store.go`、`composer_store_state.go`、`extension_ui.go`、`hub.go`、`hub_actions.go`、`hub_ask.go`、`hub_attachments.go`、`hub_buckets.go`、`hub_composer.go`、`hub_queries.go`、`hub_queue.go`、`hub_queue_edit.go`、`hub_reattach.go`、`hub_sidebar.go`、`hub_state.go`、`hub_sync.go`、`hub_tree.go`、`keybindings.go`、`preferences.go`、`retry.go`、`timeline.go`、`timeline_events.go`、`timeline_helpers.go`、`transcript.go`、`user_context.go`、`user_message.go`（+13 测试） |
+| `apps/desktop/nativeui/sessiontree/` `L3` | 会话树面板：按类型筛选、搜索与切换分支 | `model.go`、`state.go`、`view.go`（+1 测试） |
 | `apps/desktop/nativeui/sidebar/` `L3` | 侧边栏：项目分组、会话列表、排序、菜单、标题闪烁与搜索面板 | `children.go`、`clip.go`、`drop.go`、`menus.go`、`palette.go`、`reorder.go`、`rows.go`、`sections.go`、`shelves.go`、`state.go`、`title_flash.go`、`view.go`（+2 测试） |
 | `apps/desktop/nativeui/transcript/` `L3` | 主对话流：消息卡片、工具调用、问答、队列行、代码块与灯箱 | `ask_record.go`、`code_card.go`、`events.go`、`ext_card.go`、`file_link.go`、`image_cache.go`、`lightbox.go`、`mermaid.go`、`queued.go`、`slot_update.go`、`state.go`、`tasks.go`、`thumbs.go`、`tool_card.go`、`tools.go`、`user_markdown.go`、`user_message.go`、`view.go`（+9 测试） |
 | `apps/desktop/nativeui/composer/` `L3` | 底部输入卡：附件、粘贴/剪贴板、暂存、模型强度切换与防误触 | `attachments.go`、`clipboard.go`、`clipboard_e2e.go`、`drop.go`、`menu.go`、`model_effort.go`、`model_panel.go`、`paste.go`、`stash.go`、`state.go`、`typing_guard.go`、`view.go`（+2 测试） |
@@ -64,14 +65,14 @@
 | `packages/gateway/src/app/` | 应用层服务编排 | `service-support.ts`、`service.ts` |
 | `packages/gateway/src/auth/` | 浏览器会话 HMAC Cookie 鉴权 | `browser-session.ts` |
 | `packages/gateway/src/core/` | 网关统一错误类与运行时类型 | `runtime-types.ts` |
-| `packages/gateway/src/domains/session/` | 会话运行时、队列、问答、附件、磁盘扫描、分页与监视 | `ask-answers.ts`、`attachments.ts`、`context-meta.ts`、`context-usage.ts`、`disk-transcripts.ts`、`extension-ui.ts`、`external-append.ts`、`index.ts`、`item-convert.ts`、`message-queue.ts`、`piggy-ui-card.ts`、`session-card.ts`、`session-export.ts`、`session-index.ts`、`session-label.ts`、`session-runtime.ts`、`session-scan.ts`、`session-watcher.ts`、`transcript-page.ts`、`transcript-reader.ts`、`transcript.ts`、`turn-state.ts`、`turn-timing.ts` |
+| `packages/gateway/src/domains/session/` | 会话运行时、队列、问答、附件、磁盘扫描、分页与监视 | `ask-answers.ts`、`attachments.ts`、`context-meta.ts`、`context-usage.ts`、`disk-transcripts.ts`、`extension-ui.ts`、`external-append.ts`、`index.ts`、`item-convert.ts`、`message-queue.ts`、`piggy-ui-card.ts`、`session-card.ts`、`session-export.ts`、`session-index.ts`、`session-label.ts`、`session-runtime.ts`、`session-scan.ts`、`session-tree.ts`、`session-watcher.ts`、`transcript-page.ts`、`transcript-reader.ts`、`transcript.ts`、`turn-state.ts`、`turn-timing.ts` |
 | `packages/gateway/src/domains/extensions/` | 扩展/技能/提示词/MCP 配置加载、探测与命令注入 | `composer-commands.ts`、`extension-config.ts`、`extension-detail.ts`、`extension-types.ts`、`index.ts`、`mcp-cli.ts`、`mcp-config-write.ts`、`mcp-config.ts`、`mcp-probe.ts`、`pi-settings-patch.ts`、`pi-settings.ts`、`project-instructions.ts`、`prompts-config.ts`、`resource-loader.ts`、`shell-tools.ts`、`skills-config.ts`、`user-extensions.ts`、`workspace-resources.ts` |
 | `packages/gateway/src/domains/providers/` | 提供商/模型元数据、登录鉴权与视图投影 | `index.ts`、`model-metadata.ts`、`models-config.ts`、`provider-config.ts`、`provider-error.ts`、`provider-login.ts`、`provider-service.ts`、`provider-view.ts` |
 | `packages/gateway/src/domains/workspace/` | 已授权工作区与 Git 状态存储 | `authorized-workspaces.ts`、`index.ts`、`workspace-git-store.ts`、`workspace-git.ts` |
 | `packages/gateway/src/infra/` | 本机目录/Git diff/gitignore、Pi 定位与按需加载 | `directory.ts`、`git-diff.ts`、`git-ignore.ts`、`pi-loader.ts`、`pi-locator.ts`、`piggy-file.ts` |
 | `packages/gateway/src/server/` | HTTP 路由、WebSocket 推送、文件/搜索接口与宿主代理 | `agent-config.ts`、`content-search.ts`、`fs-routes.ts`、`host-broker.ts`、`host.ts`、`live-sessions.ts`、`platform.ts`、`prompt-routes.ts`、`provider-http.ts`、`providers.ts`、`router.ts`、`websocket.ts` |
 | `packages/gateway/src/store/` | 偏好、快捷键、归档会话与扩展白名单持久化 | `extension-allowlist.ts`、`keybindings.ts`、`preferences.ts`、`session-archives.ts` |
-| `packages/gateway/test/` | 网关单测与夹具 | 58 个测试文件 |
+| `packages/gateway/test/` | 网关单测与夹具 | 59 个测试文件 |
 
 ## 协议、环境与内置扩展（packages/*）
 

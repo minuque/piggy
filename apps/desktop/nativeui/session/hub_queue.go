@@ -278,6 +278,13 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 		h.RunReload()
 		return
 	}
+	if msg == "/tree" {
+		h.Draft = ""
+		h.emitComposerReset()
+		h.SaveActiveToBucket()
+		h.OpenTree()
+		return
+	}
 	if msg == "/clone" {
 		h.Draft = ""
 		h.emitComposerReset()
