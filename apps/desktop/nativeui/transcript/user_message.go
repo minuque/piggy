@@ -180,12 +180,12 @@ func viewUserRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlo
 				entryID := forkableEntryID(hub, row)
 				if copyText != "" || relTime != "" || entryID != "" {
 					ui.Row().Style(style.Gap(6), style.Align(style.Center), style.Padding(0, 2)).Children(func() {
-						forkEntryButton(st, hub, slot.ID, entryID)
 						if copyText != "" {
 							theme.SmallCopyIconButton(func() {
 								mygo.Clipboard.WriteText(copyText)
 							}).Key("copy:" + slot.ID)
 						}
+						forkEntryButton(st, hub, slot.ID, entryID)
 						if relTime != "" {
 							ui.Text(relTime).Style(style.FontSize(11.5), style.TextColor(style.Palette.TextMuted))
 						}
