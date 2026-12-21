@@ -586,11 +586,13 @@ describe("扩展配置路由", () => {
     expect(detail0.settings.map((s: { key: string }) => s.key)).toEqual([
       "timing",
       "model",
+      "thinking",
       "language",
     ])
     expect(detail0.config).toEqual({
       timing: "after_first_turn",
       model: "",
+      thinking: "low",
       language: "auto",
     })
 
@@ -607,6 +609,7 @@ describe("扩展配置路由", () => {
     expect(patchedGlobal.config).toEqual({
       timing: "on_first_message",
       model: "",
+      thinking: "low",
       language: "zh",
     })
 
