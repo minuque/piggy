@@ -5398,6 +5398,30 @@ func (msgs Messages) TreeNavigate() string {
 	return Catalog.Format(msgs.locale, "treeNavigate", nil)
 }
 
+// TreeConfirmTitle says "Switch to this entry?"
+// in the language the app shows.
+func TreeConfirmTitle() string {
+	return i18n.Say(func(l string) string { return In(l).TreeConfirmTitle() })
+}
+
+// TreeConfirmTitle says "Switch to this entry?"
+// in the language of msgs.
+func (msgs Messages) TreeConfirmTitle() string {
+	return Catalog.Format(msgs.locale, "treeConfirmTitle", nil)
+}
+
+// TreeConfirmBody says "The session continues from here. Later messages stay on the old branch."
+// in the language the app shows.
+func TreeConfirmBody() string {
+	return i18n.Say(func(l string) string { return In(l).TreeConfirmBody() })
+}
+
+// TreeConfirmBody says "The session continues from here. Later messages stay on the old branch."
+// in the language of msgs.
+func (msgs Messages) TreeConfirmBody() string {
+	return Catalog.Format(msgs.locale, "treeConfirmBody", nil)
+}
+
 // TreeEmpty says "No matching entries"
 // in the language the app shows.
 func TreeEmpty() string {

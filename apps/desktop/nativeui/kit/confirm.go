@@ -11,7 +11,7 @@ func DangerConfirm[T, M ui.StringValue](open *ui.Signal[bool], title T, message 
 }
 
 func Confirm[T, M ui.StringValue](open *ui.Signal[bool], title T, message M, cancelLabel string, confirmLabel string, onConfirm func()) {
-	confirmDialog(open, "info", style.Palette.Accent, title, message, cancelLabel, nil, ButtonPrimary, confirmLabel, onConfirm)
+	confirmDialog(open, "info", theme.Cyan, title, message, cancelLabel, nil, ButtonPrimary, confirmLabel, onConfirm)
 }
 
 func confirmDialog[T, M ui.StringValue](open *ui.Signal[bool], icon string, iconColor style.Color, title T, message M, cancelLabel string, onCancel func(), variant ButtonVariant, okLabel string, onOK func()) {

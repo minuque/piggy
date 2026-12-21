@@ -647,6 +647,8 @@
   "treeFilterAll": "All",
   "treeSummarize": "Summarize the branch you leave",
   "treeNavigate": "Switch here",
+  "treeConfirmTitle": "Switch to this entry?",
+  "treeConfirmBody": "The session continues from here. Later messages stay on the old branch.",
   "treeEmpty": "No matching entries",
   "treeCurrent": "Current position",
   "treeKindUser": "User",

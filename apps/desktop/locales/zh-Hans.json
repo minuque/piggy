@@ -475,6 +475,8 @@
   "treeFilterAll": "全部",
   "treeSummarize": "总结离开的分支",
   "treeNavigate": "切换到这里",
+  "treeConfirmTitle": "切换到这条记录？",
+  "treeConfirmBody": "会话从这里继续，之后的消息留在原来的分支里。",
   "treeEmpty": "没有匹配的条目",
   "treeCurrent": "当前位置",
   "treeKindUser": "用户",

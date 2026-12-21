@@ -75,7 +75,7 @@ func viewBody(st *State, hub *session.Hub) {
 		).Children(func() {
 			field := ui.SearchField(st.Query).
 				Placeholder(locales.TreeSearch()).
-				OnSubmit(func() { st.Navigate(hub) }).
+				OnSubmit(st.AskNavigate).
 				Label(locales.TreeSearch()).
 				Key("session-tree-search").
 				Style(style.Grow(1), style.MinWidth(120))
@@ -107,6 +107,7 @@ func viewBody(st *State, hub *session.Hub) {
 				locales.TreeFilterLabeled(),
 				locales.TreeFilterAll(),
 			).Key("session-tree-filter").Style(style.NoShrink(true))
+			theme.CloseButton(locales.CommonClose()).Key("session-tree-close").OnClick(st.Close)
 		})
 
 		ui.Show(func() bool { return st.Loading.Get() || len(rows.Get()) == 0 }, func() {
@@ -123,6 +124,10 @@ func viewBody(st *State, hub *session.Hub) {
 				viewRow(r)
 			}).
 				Select(st.Chosen).
+				OnActivate(func(r Row) {
+					st.Chosen.Set(r.Node.ID)
+					st.AskNavigate()
+				}).
 				SelectionColor(theme.SelectedBg).
 				SelectionTextColor(style.Palette.Text).
 				KeepFocus().
@@ -160,6 +165,9 @@ func viewBody(st *State, hub *session.Hub) {
 				}).
 				OnClick(func() { st.Navigate(hub) })
 		})
+	})
+	kit.Confirm(st.ConfirmOpen, locales.TreeConfirmTitle(), locales.TreeConfirmBody(), locales.CommonCancel(), locales.CommonConfirm(), func() {
+		st.Navigate(hub)
 	})
 }
 
