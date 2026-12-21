@@ -1527,7 +1527,7 @@
   "contextCacheRead": "Cache read",
   "contextCacheWrite": "Cache write",
   "contextFirstToken": "First token",
-  "contextCacheWriteRatio": "Cache write",
+  "contextCacheHit": "Cache hit",
   "contextCompactNow": "Compact now",
   "contextPreviewLoading": "Loading…",
   "contextPreviewFailed": "Couldn't load: {error}",

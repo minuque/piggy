@@ -164,26 +164,26 @@ func contextReserved(u *gateway.ContextUsageEstimate) int {
 	return min(u.ReserveTokens, max(0, u.Window-u.Used))
 }
 
-func contextCacheWriteRatio(r *gateway.ContextResponse) string {
+func contextCacheHit(r *gateway.ContextResponse) string {
 	if r == nil {
-		return formatCacheWriteRatio(0, 0)
+		return formatCacheRatio(0, 0)
 	}
-	return formatCacheWriteRatio(r.CacheWrite, r.Input+r.CacheRead+r.CacheWrite)
+	return formatCacheRatio(r.CacheRead, r.Input+r.CacheRead+r.CacheWrite)
 }
 
-func contextSessionCacheWriteRatio(u *gateway.ContextUsageEstimate) string {
+func contextSessionCacheHit(u *gateway.ContextUsageEstimate) string {
 	if u == nil {
-		return formatCacheWriteRatio(0, 0)
+		return formatCacheRatio(0, 0)
 	}
 	if t := u.Tokens; t != nil {
 		if total := t.Input + t.CacheRead + t.CacheWrite; total > 0 {
-			return formatCacheWriteRatio(t.CacheWrite, total)
+			return formatCacheRatio(t.CacheRead, total)
 		}
 	}
 	if u.LastResponse != nil {
-		return contextCacheWriteRatio(u.LastResponse)
+		return contextCacheHit(u.LastResponse)
 	}
-	return formatCacheWriteRatio(0, 0)
+	return formatCacheRatio(0, 0)
 }
 
 func contextTTFT(r *gateway.ContextResponse) string {
@@ -268,11 +268,11 @@ func tokensTip(n func() int) func() string {
 	}
 }
 
-func formatCacheWriteRatio(write, total int) string {
-	if total <= 0 || write <= 0 {
+func formatCacheRatio(hit, total int) string {
+	if total <= 0 || hit <= 0 {
 		return "0.00%"
 	}
-	return fmt.Sprintf("%.2f%%", float64(write)/float64(total)*100)
+	return fmt.Sprintf("%.2f%%", float64(hit)/float64(total)*100)
 }
 
 func formatShare(n, total int) string {

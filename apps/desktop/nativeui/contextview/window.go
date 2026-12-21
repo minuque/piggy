@@ -21,12 +21,12 @@ func contextSummary(u *gateway.ContextUsageEstimate) string {
 		locales.ContextOf(formatTokens(u.Used), formatTokens(u.Window))
 	if ts := contextTurnsSteps(u); ts != "" {
 		text += "\n" + ts + " · " + contextSessionTPSLabel(u) + " · " +
-			locales.ContextCacheWriteRatio() + " " + contextSessionCacheWriteRatio(u)
+			locales.ContextCacheHit() + " " + contextSessionCacheHit(u)
 		return text
 	}
 	if r := u.LastResponse; r != nil {
 		text += "\n" + locales.ContextFirstToken() + " " + contextTTFT(r) + " · " + contextTPS(r) + " tok/s · " +
-			locales.ContextCacheWriteRatio() + " " + contextCacheWriteRatio(r)
+			locales.ContextCacheHit() + " " + contextCacheHit(r)
 	}
 	return text
 }
@@ -72,8 +72,8 @@ func viewContextTip(ts *theme.ThemeState, st *State, tip ui.Element) {
 				muted("tok/s")
 			}
 			dot()
-			muted(locales.ContextCacheWriteRatio())
-			strong(contextSessionCacheWriteRatio(u), 500)
+			muted(locales.ContextCacheHit())
+			strong(contextSessionCacheHit(u), 500)
 		})
 		return
 	}
@@ -88,8 +88,8 @@ func viewContextTip(ts *theme.ThemeState, st *State, tip ui.Element) {
 		strong(contextTPS(r), 500)
 		muted("tok/s")
 		dot()
-		muted(locales.ContextCacheWriteRatio())
-		strong(contextCacheWriteRatio(r), 500)
+		muted(locales.ContextCacheHit())
+		strong(contextCacheHit(r), 500)
 	})
 }
 
@@ -460,6 +460,15 @@ func viewContextSession(ts *theme.ThemeState, usage func() *gateway.ContextUsage
 			})
 		}
 	}
+	ratio := func(label string, value func() string) func() {
+		return func() {
+			ui.Row().Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.Gap(6), s.Align(s.Center)).Children(func() {
+				ui.Text(label).Style(s.Grow(1), s.MinWidth(0), s.FontSize(size), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
+				ui.Text(value).Style(s.FontSize(size), s.FontWeight(500), s.FontFeatures("tnum"), s.MaxLines(1)).
+					ContentTransition(ui.ContentTransition{Numeric: true})
+			})
+		}
+	}
 	ui.Column().Style(s.Width(s.Fill), s.Padding(10, 14), s.Gap(8)).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Align(s.Center)).Children(func() {
 			theme.StaticIcon("database", 14, s.Palette.TextMuted)
@@ -467,11 +476,8 @@ func viewContextSession(ts *theme.ThemeState, usage func() *gateway.ContextUsage
 				ui.Text(func() string { return locales.ContextTotalTokens(formatTokens(contextSessionTotalTokens(tokens()))) }).Tooltip(tokensTip(func() int { return contextSessionTotalTokens(tokens()) })).
 					Style(s.FontSize(headSize), s.FontWeight(600), s.FontFeatures("tnum"), s.NoShrink(true), s.MaxLines(1)).
 					ContentTransition(ui.ContentTransition{Numeric: true})
-				ui.Box().Style(s.Width(2), s.Height(2), s.Radius(1), s.Margin(0, 2), s.NoShrink(true), s.Background(s.Palette.TextMuted))
 			})
-			ui.Text(func() string {
-				return locales.ContextCacheWriteRatio() + " " + contextSessionCacheWriteRatio(usage())
-			}).Style(s.Grow(1), s.MinWidth(0), s.FontSize(size), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.SingleLine(true))
+			ui.Spacer()
 			ui.Show(func() bool { return usage().Tokens != nil }, func() {
 				ui.Text(func() string { return fmt.Sprintf("$%.2f", tokens().Cost) }).
 					Style(s.FontSize(headSize), s.FontWeight(600), s.FontFeatures("tnum"), s.NoShrink(true)).
@@ -483,7 +489,7 @@ func viewContextSession(ts *theme.ThemeState, usage func() *gateway.ContextUsage
 				item(locales.ContextInput(), func(t gateway.ContextUsageTokens) int { return t.Input }),
 				item(locales.ContextOutput(), func(t gateway.ContextUsageTokens) int { return t.Output }),
 				item(locales.ContextCacheRead(), func(t gateway.ContextUsageTokens) int { return t.CacheRead }),
-				item(locales.ContextCacheWrite(), func(t gateway.ContextUsageTokens) int { return t.CacheWrite }),
+				ratio(locales.ContextCacheHit(), func() string { return contextSessionCacheHit(usage()) }),
 			})
 		})
 	})

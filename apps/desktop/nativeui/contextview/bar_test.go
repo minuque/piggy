@@ -130,7 +130,7 @@ func TestPreviewMarkdownFormatsSectionsAndToolCalls(t *testing.T) {
 	}
 }
 
-func TestContextSessionStatsAndCacheWriteRatio(t *testing.T) {
+func TestContextSessionStatsAndCacheHit(t *testing.T) {
 	tps := 129
 	u := &gateway.ContextUsageEstimate{
 		Used:         364406,
@@ -141,13 +141,13 @@ func TestContextSessionStatsAndCacheWriteRatio(t *testing.T) {
 	if got := contextSessionTPSLabel(u); got != "129 tok/s" {
 		t.Fatalf("session TPS = %q", got)
 	}
-	if got := contextSessionCacheWriteRatio(u); got != "3.24%" {
-		t.Fatalf("session cache write ratio = %q", got)
+	if got := contextSessionCacheHit(u); got != "94.48%" {
+		t.Fatalf("session cache hit = %q", got)
 	}
 	if got := contextTTFT(u.LastResponse); got != "—" {
 		t.Fatalf("missing last response TTFT = %q", got)
 	}
-	if got := contextSummary(u); !strings.Contains(got, "129 tok/s") || !strings.Contains(got, "3.24%") {
+	if got := contextSummary(u); !strings.Contains(got, "129 tok/s") || !strings.Contains(got, "94.48%") {
 		t.Fatalf("contextSummary = %q", got)
 	}
 }

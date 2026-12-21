@@ -13390,16 +13390,16 @@ func (msgs Messages) ContextFirstToken() string {
 	return Catalog.Format(msgs.locale, "contextFirstToken", nil)
 }
 
-// ContextCacheWriteRatio says "Cache write"
+// ContextCacheHit says "Cache hit"
 // in the language the app shows.
-func ContextCacheWriteRatio() string {
-	return i18n.Say(func(l string) string { return In(l).ContextCacheWriteRatio() })
+func ContextCacheHit() string {
+	return i18n.Say(func(l string) string { return In(l).ContextCacheHit() })
 }
 
-// ContextCacheWriteRatio says "Cache write"
+// ContextCacheHit says "Cache hit"
 // in the language of msgs.
-func (msgs Messages) ContextCacheWriteRatio() string {
-	return Catalog.Format(msgs.locale, "contextCacheWriteRatio", nil)
+func (msgs Messages) ContextCacheHit() string {
+	return Catalog.Format(msgs.locale, "contextCacheHit", nil)
 }
 
 // ContextCompactNow says "Compact now"
