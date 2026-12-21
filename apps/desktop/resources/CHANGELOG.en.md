@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.5.3
+
+### Added
+
+- Session tree (/tree) panel, openable as a dialog from the sidebar menu
+- Confirm before double-click switching, with an optional summarize choice in the confirm dialog
+- Fork a session from a reply, plus a new /clone command
+- Run shell commands directly with ! and !!
+- New /export slash command
+- Turn minimap in the transcript, with a row flash on jumps and a smooth scroll-to-bottom glide
+- Sent messages fly from the composer into their bubble
+- Auto-load older messages after reaching the top
+- Transcript rows enter bottom-up
+- Context metrics show cache write ratio with two decimals
+- Auto-rename defaults to the default model with low thinking
+
+### Improved
+
+- Smoother single-to-multiline and height-growth transitions in the composer
+- The fork button moves to the left of copy at the end of assistant messages
+- Cache hit rate moves into this session's cache write cell with two decimals
+- Parallel tool rows drop the "running" label and space the count on both sides
+- Keep following the end when new messages arrive at the bottom
+- User and queued message rows stick to the transcript bottom
+- Minimap ticks and nav buttons align on one axis
+- The sidebar can delete an idle open session, and the archive entry moves after the session tree
+- All icon buttons use the ghost style
+- Recently detached idle sessions stay alive
+- The check updates button in settings uses the primary variant
+
 ## 0.5.2
 
 ### Added
