@@ -549,7 +549,7 @@
   "thinkingNow": "正在思考",
   "processing": "正在处理",
   "stepsDone": "已完成步骤",
-  "toolsParallel": "正在并行执行{count}项工具",
+  "toolsParallel": "并行执行 {count} 项工具",
   "timeJustNow": "刚刚",
   "minutesAgo": "{count} 分钟前",
   "hoursAgo": "{count} 小时前",
