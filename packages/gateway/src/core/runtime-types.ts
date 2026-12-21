@@ -77,6 +77,7 @@ export interface SessionRuntime {
   setModel(model: ModelRef): Promise<void>
   setThinking(thinkingLevel: ThinkingLevel): Promise<void>
   compact(instructions?: string): Promise<void>
+  shell(line: string, excludeFromContext: boolean): Promise<void>
   tree(): SessionTreeView
   navigateTree(entryId: string, summarize: boolean): Promise<string | undefined>
   reload(): Promise<void>

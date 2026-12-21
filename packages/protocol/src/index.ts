@@ -190,6 +190,7 @@ export type {
   JsonValue,
   SystemEvent,
   SystemTranscriptItem,
+  ShellTranscriptItem,
   TaskTranscriptItem,
   ToolTranscriptItem,
   TranscriptItem,

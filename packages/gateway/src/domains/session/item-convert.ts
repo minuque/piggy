@@ -2,6 +2,7 @@ import type { SessionEntry } from "@earendil-works/pi-coding-agent"
 import type {
   AssistantTranscriptItem,
   JsonValue,
+  ShellTranscriptItem,
   SystemEvent,
   SystemTranscriptItem,
   Task,
@@ -17,6 +18,8 @@ type AgentMessage = Extract<SessionEntry, { type: "message" }>["message"]
 type UserMessage = Extract<AgentMessage, { role: "user" }>
 
 type AssistantMessage = Extract<AgentMessage, { role: "assistant" }>
+
+type BashMessage = Extract<AgentMessage, { role: "bashExecution" }>
 
 type ToolResultMessage = Extract<AgentMessage, { role: "toolResult" }>
 
@@ -115,6 +118,21 @@ function toMedia(content: UserMessage["content"] | ToolResultMessage["content"])
     if (part.type === "image") return [{ type: "image", data: part.data, mimeType: part.mimeType }]
     return []
   })
+}
+
+export function toShellItem(message: BashMessage, id: string): ShellTranscriptItem {
+  return {
+    id,
+    role: "shell",
+    command: message.command,
+    output: message.output,
+    status: "complete",
+    ...(message.exitCode === undefined ? {} : { exitCode: message.exitCode }),
+    ...(message.cancelled ? { cancelled: true } : {}),
+    ...(message.truncated ? { truncated: true } : {}),
+    ...(message.excludeFromContext ? { excludeFromContext: true } : {}),
+    timestamp: message.timestamp,
+  }
 }
 
 export function toUserItem(message: UserMessage, id: string): UserTranscriptItem {

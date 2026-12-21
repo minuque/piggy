@@ -16,7 +16,7 @@ func dropActive(st *State, act Actions, fileOver *ui.Signal[bool]) func() bool {
 	}
 }
 
-func dropBorder(active func() bool) s.Attr {
+func dropBorder(active, shell func() bool) s.Attr {
 	return s.Of(
 		s.BorderWidth(1),
 		s.BorderStyle(func() s.LineStyle {
@@ -28,6 +28,9 @@ func dropBorder(active func() bool) s.Attr {
 		s.BorderColor(func() s.Color {
 			if active() {
 				return s.Palette.Accent
+			}
+			if shell() {
+				return theme.Cyan
 			}
 			return s.Palette.Border
 		}),

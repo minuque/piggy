@@ -49,6 +49,7 @@ type RunCommand =
   | "set_model"
   | "set_thinking_level"
   | "compact"
+  | "shell"
   | "navigate_tree"
   | "reload"
   | "stop_task"
@@ -170,6 +171,10 @@ export class LiveSessions {
         return this.run(connection, command, (runtime) => runtime.setModel(command.model))
       case "set_thinking_level":
         return this.run(connection, command, (runtime) => runtime.setThinking(command.level))
+      case "shell":
+        return this.run(connection, command, (runtime) =>
+          runtime.shell(command.line, command.excludeFromContext === true),
+        )
       case "get_tree":
         return {
           command: "get_tree",

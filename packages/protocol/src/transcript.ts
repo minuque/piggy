@@ -93,6 +93,19 @@ type ErrorTool = ToolBase & { status: "error"; isError: true }
 
 export type ToolTranscriptItem = RunningTool | CompleteTool | ErrorTool
 
+export interface ShellTranscriptItem {
+  id: string
+  role: "shell"
+  command: string
+  output: string
+  status: "running" | "complete"
+  exitCode?: number
+  cancelled?: boolean
+  truncated?: boolean
+  excludeFromContext?: boolean
+  timestamp: number
+}
+
 /** 后台任务结束的通知：任务此刻的状态。 */
 export interface TaskTranscriptItem {
   id: string
@@ -134,6 +147,7 @@ export type TranscriptItem =
   | UserTranscriptItem
   | AssistantTranscriptItem
   | ToolTranscriptItem
+  | ShellTranscriptItem
   | TaskTranscriptItem
   | SystemTranscriptItem
 
@@ -147,7 +161,10 @@ export type TranscriptProgress =
       kind: "text" | "thinking" | "toolCall"
       delta: string
     }
-  | { type: "item_updated"; item: AssistantTranscriptItem | ToolTranscriptItem }
+  | {
+      type: "item_updated"
+      item: AssistantTranscriptItem | ToolTranscriptItem | ShellTranscriptItem
+    }
   | {
       type: "item_finished"
       item:
@@ -157,6 +174,7 @@ export type TranscriptProgress =
         | AbortedAssistant
         | CompleteTool
         | ErrorTool
+        | ShellTranscriptItem
       /** 落盘后换成会话条目 id：此前流式阶段用的临时 id。 */
       replaces?: string
     }

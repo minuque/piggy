@@ -23,7 +23,7 @@ export type ProtocolVersion = 1
 
 export const WEBSOCKET_PATH = "/api/v1/pi"
 
-export type SessionPhase = "idle" | "turn" | "compaction" | "branch_summary" | "retry"
+export type SessionPhase = "idle" | "turn" | "shell" | "compaction" | "branch_summary" | "retry"
 
 /** 进行中的重试或压缩；retryAt 是下次重试的时间戳。 */
 export type SessionActivity =
@@ -115,6 +115,7 @@ export type Command =
   | { command: "detach_session"; sessionId: string }
   | { command: "fork_session"; sessionId: string; entryId?: string }
   | { command: "get_tree"; sessionId: string }
+  | { command: "shell"; sessionId: string; line: string; excludeFromContext?: boolean }
   | { command: "navigate_tree"; sessionId: string; entryId: string; summarize?: boolean }
   | { command: "sync_history"; sessionId: string; after?: string }
   /** prompt 可带一个附件 batch：Gateway 按 batch 原子消费已 stage 的附件。 */

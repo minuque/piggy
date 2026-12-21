@@ -18,6 +18,8 @@ function estimateItemBytes(item: TranscriptItem): number {
   if (item.role === "task") return 512
 
   if (item.role === "system") return 256
+
+  if (item.role === "shell") return 64 + item.command.length + item.output.length
   let chars = 64
 
   for (const part of item.content) {

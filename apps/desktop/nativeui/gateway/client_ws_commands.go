@@ -114,6 +114,25 @@ func (c *WSGatewayClient) Prompt(ctx context.Context, sessionID, message, attach
 	return res.Session, nil
 }
 
+func (c *WSGatewayClient) Shell(ctx context.Context, sessionID, line string, excludeFromContext bool) (*SessionSnapshot, error) {
+	cmd := map[string]any{
+		"command":   "shell",
+		"sessionId": sessionID,
+		"line":      line,
+	}
+	if excludeFromContext {
+		cmd["excludeFromContext"] = true
+	}
+	res, err := c.request(ctx, cmd)
+	if err != nil {
+		return nil, err
+	}
+	if res == nil {
+		return nil, nil
+	}
+	return res.Session, nil
+}
+
 func (c *WSGatewayClient) Steer(ctx context.Context, sessionID, message, attachmentBatch string) (*SessionSnapshot, error) {
 	return c.sessionCommand(ctx, withBatch(map[string]any{
 		"command":   "steer",

@@ -113,3 +113,28 @@ func (c *labClient) NavigateTree(_ context.Context, sessionID, entryID string, _
 	c.mu.Unlock()
 	return &snap, editorText, nil
 }
+
+func (c *labClient) Shell(_ context.Context, sessionID, line string, excludeFromContext bool) (*gateway.SessionSnapshot, error) {
+	c.mu.Lock()
+	s, err := c.session(sessionID)
+	if err != nil {
+		c.mu.Unlock()
+		return nil, err
+	}
+	exitCode := 0
+	item := gateway.TranscriptItem{
+		ID:                 c.nextID("shell"),
+		Role:               "shell",
+		Command:            line,
+		Output:             "$ " + line + "\n",
+		Status:             "complete",
+		ExitCode:           &exitCode,
+		ExcludeFromContext: excludeFromContext,
+		Timestamp:          time.Now().UnixMilli(),
+	}
+	s.history = append(s.history, item)
+	snap := c.snapshotLocked(s)
+	c.mu.Unlock()
+	c.emitProgress(sessionID, gateway.TranscriptProgress{Type: "item_finished", Item: &item})
+	return &snap, nil
+}

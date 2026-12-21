@@ -131,25 +131,30 @@ type TaskInfo struct {
 }
 
 type TranscriptItem struct {
-	ID            string          `json:"id"`
-	Role          string          `json:"role"`
-	Content       []ContentPart   `json:"content,omitempty"`
-	Model         *ModelRef       `json:"model,omitempty"`
-	ResponseModel string          `json:"responseModel,omitempty"`
-	Usage         *Usage          `json:"usage,omitempty"`
-	Status        string          `json:"status,omitempty"`
-	StopReason    string          `json:"stopReason,omitempty"`
-	ErrorMessage  string          `json:"errorMessage,omitempty"`
-	ToolCallID    string          `json:"toolCallId,omitempty"`
-	ToolName      string          `json:"toolName,omitempty"`
-	Input         json.RawMessage `json:"input,omitempty"`
-	Details       json.RawMessage `json:"details,omitempty"`
-	IsError       bool            `json:"isError,omitempty"`
-	Truncated     bool            `json:"truncated,omitempty"`
-	Task          *TaskInfo       `json:"task,omitempty"`
-	Event         *SystemEvent    `json:"event,omitempty"`
-	Timestamp     int64           `json:"timestamp"`
-	CompletedAt   int64           `json:"completedAt,omitempty"`
+	ID                 string          `json:"id"`
+	Role               string          `json:"role"`
+	Content            []ContentPart   `json:"content,omitempty"`
+	Model              *ModelRef       `json:"model,omitempty"`
+	ResponseModel      string          `json:"responseModel,omitempty"`
+	Usage              *Usage          `json:"usage,omitempty"`
+	Status             string          `json:"status,omitempty"`
+	StopReason         string          `json:"stopReason,omitempty"`
+	ErrorMessage       string          `json:"errorMessage,omitempty"`
+	ToolCallID         string          `json:"toolCallId,omitempty"`
+	ToolName           string          `json:"toolName,omitempty"`
+	Input              json.RawMessage `json:"input,omitempty"`
+	Details            json.RawMessage `json:"details,omitempty"`
+	IsError            bool            `json:"isError,omitempty"`
+	Truncated          bool            `json:"truncated,omitempty"`
+	Command            string          `json:"command,omitempty"`
+	Output             string          `json:"output,omitempty"`
+	ExitCode           *int            `json:"exitCode,omitempty"`
+	Cancelled          bool            `json:"cancelled,omitempty"`
+	ExcludeFromContext bool            `json:"excludeFromContext,omitempty"`
+	Task               *TaskInfo       `json:"task,omitempty"`
+	Event              *SystemEvent    `json:"event,omitempty"`
+	Timestamp          int64           `json:"timestamp"`
+	CompletedAt        int64           `json:"completedAt,omitempty"`
 }
 
 type QueuedAttachment struct {

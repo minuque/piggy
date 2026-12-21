@@ -382,6 +382,9 @@ func viewTimelineSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 			})
 		}
 
+	case "shell":
+		viewShellRow(ts, st, hub, slot)
+
 	case "task":
 		viewTaskRow(ts, hub, slot)
 

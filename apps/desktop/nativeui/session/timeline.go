@@ -524,6 +524,17 @@ func BuildTimelineRows(items []gateway.TranscriptItem, timings []gateway.TurnTim
 				rows = appendSystemRow(rows, sysRow)
 			}
 
+		case "shell":
+			flushTools(false)
+			itemCopy := it
+			rows = append(rows, TimelineRow{
+				ID:        it.ID,
+				Role:      "shell",
+				Item:      &itemCopy,
+				Streaming: it.Status == "running",
+				Timestamp: it.Timestamp,
+			})
+
 		case "task":
 			flushTools(false)
 			if it.Task != nil {

@@ -16,6 +16,7 @@ import {
   toSystemItem,
   toTaskItem,
   toToolItem,
+  toShellItem,
   toUserItem,
 } from "./item-convert.js"
 import { isThinkingLevel } from "../providers/index.js"
@@ -233,6 +234,8 @@ export class TranscriptProjection {
       if (message.role === "user") {
         announcePending()
         items.push(toUserItem(message, entry.id))
+      } else if (message.role === "bashExecution") {
+        items.push(toShellItem(message, entry.id))
       } else if (message.role === "assistant") {
         const model = { provider: message.provider, id: message.model }
         const thinking = isThinkingLevel(message.thinkingLevel)

@@ -337,6 +337,16 @@ export async function runConversationScenario(binPath) {
         await app.waitForNoText("第二个会话已完成上一轮")
         await app.waitForText(/^这是第二个会话的历史\s*$/)
 
+        await app.focusText("消息输入框")
+        await app.key("Ctrl+A")
+        await app.type("!!echo piggy-$((40+2))")
+        await app.waitForText("Shell · 输出不发给模型")
+        await app.key("Enter")
+        await app.waitForNoText("Shell · 输出不发给模型")
+        await app.waitForText(/^piggy-42\s*$/, 15_000)
+        await app.waitForText(/^不发给模型$/)
+        await app.waitForText(/^完成$/)
+
         if (callIndex < 3) {
           throw new Error(`expected at least 3 real faux turns, got ${callIndex}`)
         }

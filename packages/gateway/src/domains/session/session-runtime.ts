@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto"
 import type { AgentSession, AgentSessionEvent, EventBus } from "@earendil-works/pi-coding-agent"
 import type {
   ExtensionUiResponse,
@@ -16,6 +17,7 @@ import type {
   ThinkingLevel,
   TranscriptProgress,
   SessionTreeView,
+  ShellTranscriptItem,
 } from "@piggy/protocol"
 import { ASK_REPLY_CHANNEL, ASK_TOOL, type AskReplyEvent } from "@piggy/protocol"
 import {
@@ -34,12 +36,13 @@ import { estimateContextUsage } from "./context-usage.js"
 import { firstUserMessageText, sessionListName } from "./session-label.js"
 import { activityTime } from "./session-scan.js"
 import { TranscriptProjection } from "./transcript.js"
-import { COMMAND_ENTRY } from "./item-convert.js"
+import { COMMAND_ENTRY, toShellItem } from "./item-convert.js"
 import { lightLiveProgress, transcriptPage } from "./transcript-page.js"
 import { readTurnTimings } from "./turn-timing.js"
 import { sessionTreeView } from "./session-tree.js"
 import { parseAskAnswers } from "./ask-answers.js"
 
+const SHELL_LIVE_OUTPUT = 64 * 1024
 const SNAPSHOT_SKIP_EVENTS = new Set([
   "message_start",
   "message_update",
@@ -119,6 +122,7 @@ export class PiHostSession implements SessionRuntime {
   private readonly appendCheck: ExternalAppendCheck
   private readonly queue: MessageQueue
   private takenOver = false
+  private shellItem: ShellTranscriptItem | undefined
 
   constructor(
     private readonly session: AgentSession,
@@ -280,7 +284,7 @@ export class PiHostSession implements SessionRuntime {
       locked: false,
       ...(this.openedUnfinished && !this.takenOver ? { unfinishedTurn: true } : {}),
       revision: this.revision,
-      transcript: inFlight ? [inFlight] : [],
+      transcript: [...(inFlight ? [inFlight] : []), ...(this.shellItem ? [this.shellItem] : [])],
       queue: this.queue.list(),
       tasks: this.tasks,
       notices: [...this.notices],
@@ -302,6 +306,8 @@ export class PiHostSession implements SessionRuntime {
     if (session.retryAttempt > 0) return "retry"
 
     if (session.isStreaming) return "turn"
+
+    if (this.shellItem) return "shell"
     return "idle"
   }
 
@@ -432,6 +438,8 @@ export class PiHostSession implements SessionRuntime {
 
   async abort(attachmentBatch?: string): Promise<RestoredDraft | undefined> {
     const restored = await this.queue.drain(attachmentBatch)
+
+    if (this.session.isBashRunning) this.session.abortBash()
     await this.session.abort()
     return restored
   }
@@ -440,6 +448,70 @@ export class PiHostSession implements SessionRuntime {
     await this.whenIdle(async () => {
       await this.session.compact(instructions).catch(() => undefined)
     })
+  }
+
+  async shell(line: string, excludeFromContext: boolean): Promise<void> {
+    await this.exclusive(async () => {
+      if (!this.session.isIdle) throw new SessionBusyError("Session is busy")
+      await this.rejectIfAppended()
+      const started: ShellTranscriptItem = {
+        id: `shell:${randomUUID()}`,
+        role: "shell",
+        command: line,
+        output: "",
+        status: "running",
+        ...(excludeFromContext ? { excludeFromContext: true } : {}),
+        timestamp: Date.now(),
+      }
+      this.shellItem = started
+      this.forwardProgress({ type: "item_started", item: started })
+      this.broadcastSnapshot()
+
+      try {
+        const hooked = await this.session.extensionRunner.emitUserBash({
+          type: "user_bash",
+          command: line,
+          excludeFromContext,
+          cwd: this.session.sessionManager.getCwd(),
+        })
+
+        if (hooked?.result)
+          this.session.recordBashResult(line, hooked.result, { excludeFromContext })
+        else
+          await this.session.executeBash(line, (chunk) => this.appendShellOutput(chunk), {
+            excludeFromContext,
+            ...(hooked?.operations ? { operations: hooked.operations } : {}),
+          })
+        const leaf = this.session.sessionManager.getLeafEntry()
+        const finished =
+          leaf?.type === "message" && leaf.message.role === "bashExecution"
+            ? toShellItem(leaf.message, leaf.id)
+            : { ...this.shellItem, status: "complete" as const }
+        this.forwardProgress({ type: "item_finished", item: finished, replaces: started.id })
+      } catch (error) {
+        this.forwardProgress({
+          type: "item_finished",
+          item: {
+            ...this.shellItem,
+            output: error instanceof Error ? error.message : String(error),
+            status: "complete",
+            exitCode: 1,
+          },
+          replaces: started.id,
+        })
+        throw error
+      } finally {
+        this.shellItem = undefined
+        this.broadcastSnapshot()
+      }
+    })
+  }
+
+  private appendShellOutput(chunk: string): void {
+    if (!this.shellItem) return
+    const output = (this.shellItem.output + chunk).slice(-SHELL_LIVE_OUTPUT)
+    this.shellItem = { ...this.shellItem, output }
+    this.forwardProgress({ type: "item_updated", item: this.shellItem })
   }
 
   tree(): SessionTreeView {

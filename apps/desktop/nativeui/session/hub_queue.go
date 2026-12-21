@@ -306,6 +306,17 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 		h.OpenDraftSession("")
 		return
 	}
+	if line, exclude, ok := ParseShellLine(msg); ok && len(h.Attachments) == 0 {
+		if line == "" {
+			return
+		}
+		h.PushPromptHistory(sessionID, msg)
+		h.Draft = ""
+		h.emitComposerReset()
+		h.SaveActiveToBucket()
+		h.RunShell(line, exclude)
+		return
+	}
 	phase := h.CurrentPhase()
 	batch := ""
 	if len(h.Attachments) > 0 {
@@ -361,27 +372,7 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 			}
 			realID := created.ID
 			h.RunUI(func() {
-				delete(h.Drafts, sessionID)
-				delete(h.savedDrafts, sessionID)
-				oldBucket := h.PeekBucket(sessionID)
-				delete(h.Buckets, sessionID)
-				h.scheduleComposerPersist()
-				h.upsertSessionFromSnapshot(*created)
-				nb := h.Bucket(realID)
-				nb.Attached = true
-				nb.HistoryReady = true
-				if oldBucket != nil {
-					nb.PromptHistory = oldBucket.PromptHistory
-					nb.PendingEchoes = oldBucket.PendingEchoes
-				}
-				if h.ActiveSessionID == sessionID {
-					h.ActiveSessionID = realID
-					h.emitActive(true)
-					h.SyncActiveFromBucket()
-				}
-				h.ApplySessionSnapshot(*created)
-				h.RefreshWorkspaceCommands(created.Cwd, realID)
-				h.emitSessionsChanged()
+				h.adoptCreatedDraft(sessionID, created)
 			})
 			if draftModel.ID != "" && draftModel != created.Model {
 				h.applyDraftSetting(ctx, realID, func() (*gateway.SessionSnapshot, error) {
@@ -483,6 +474,31 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 			})
 		}
 	}()
+}
+
+func (h *Hub) adoptCreatedDraft(draftID string, created *gateway.SessionSnapshot) {
+	realID := created.ID
+	delete(h.Drafts, draftID)
+	delete(h.savedDrafts, draftID)
+	oldBucket := h.PeekBucket(draftID)
+	delete(h.Buckets, draftID)
+	h.scheduleComposerPersist()
+	h.upsertSessionFromSnapshot(*created)
+	nb := h.Bucket(realID)
+	nb.Attached = true
+	nb.HistoryReady = true
+	if oldBucket != nil {
+		nb.PromptHistory = oldBucket.PromptHistory
+		nb.PendingEchoes = oldBucket.PendingEchoes
+	}
+	if h.ActiveSessionID == draftID {
+		h.ActiveSessionID = realID
+		h.emitActive(true)
+		h.SyncActiveFromBucket()
+	}
+	h.ApplySessionSnapshot(*created)
+	h.RefreshWorkspaceCommands(created.Cwd, realID)
+	h.emitSessionsChanged()
 }
 
 func (h *Hub) AbortTurn() {

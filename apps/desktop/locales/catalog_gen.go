@@ -1114,13 +1114,13 @@ func (msgs Messages) ComposerPlaceholderSubagent() string {
 	return Catalog.Format(msgs.locale, "composerPlaceholderSubagent", nil)
 }
 
-// ComposerPlaceholder says "Type a message. / for commands, @ to mention files…"
+// ComposerPlaceholder says "Type a message. / for commands, @ to mention files, ! to run shell…"
 // in the language the app shows.
 func ComposerPlaceholder() string {
 	return i18n.Say(func(l string) string { return In(l).ComposerPlaceholder() })
 }
 
-// ComposerPlaceholder says "Type a message. / for commands, @ to mention files…"
+// ComposerPlaceholder says "Type a message. / for commands, @ to mention files, ! to run shell…"
 // in the language of msgs.
 func (msgs Messages) ComposerPlaceholder() string {
 	return Catalog.Format(msgs.locale, "composerPlaceholder", nil)
@@ -1364,6 +1364,114 @@ func SlashClone() string {
 // in the language of msgs.
 func (msgs Messages) SlashClone() string {
 	return Catalog.Format(msgs.locale, "slashClone", nil)
+}
+
+// ShellRunning says "Running"
+// in the language the app shows.
+func ShellRunning() string {
+	return i18n.Say(func(l string) string { return In(l).ShellRunning() })
+}
+
+// ShellRunning says "Running"
+// in the language of msgs.
+func (msgs Messages) ShellRunning() string {
+	return Catalog.Format(msgs.locale, "shellRunning", nil)
+}
+
+// ShellDone says "Done"
+// in the language the app shows.
+func ShellDone() string {
+	return i18n.Say(func(l string) string { return In(l).ShellDone() })
+}
+
+// ShellDone says "Done"
+// in the language of msgs.
+func (msgs Messages) ShellDone() string {
+	return Catalog.Format(msgs.locale, "shellDone", nil)
+}
+
+// ShellCancelled says "Cancelled"
+// in the language the app shows.
+func ShellCancelled() string {
+	return i18n.Say(func(l string) string { return In(l).ShellCancelled() })
+}
+
+// ShellCancelled says "Cancelled"
+// in the language of msgs.
+func (msgs Messages) ShellCancelled() string {
+	return Catalog.Format(msgs.locale, "shellCancelled", nil)
+}
+
+// ShellExitCode says "Exit code {code}"
+// in the language the app shows.
+func ShellExitCode(code string) string {
+	return i18n.Say(func(l string) string { return In(l).ShellExitCode(code) })
+}
+
+// ShellExitCode says "Exit code {code}"
+// in the language of msgs.
+func (msgs Messages) ShellExitCode(code string) string {
+	return Catalog.Format(msgs.locale, "shellExitCode", map[string]any{"code": code})
+}
+
+// ShellExcluded says "Not sent to model"
+// in the language the app shows.
+func ShellExcluded() string {
+	return i18n.Say(func(l string) string { return In(l).ShellExcluded() })
+}
+
+// ShellExcluded says "Not sent to model"
+// in the language of msgs.
+func (msgs Messages) ShellExcluded() string {
+	return Catalog.Format(msgs.locale, "shellExcluded", nil)
+}
+
+// ShellModeContext says "Shell · output goes to the model"
+// in the language the app shows.
+func ShellModeContext() string {
+	return i18n.Say(func(l string) string { return In(l).ShellModeContext() })
+}
+
+// ShellModeContext says "Shell · output goes to the model"
+// in the language of msgs.
+func (msgs Messages) ShellModeContext() string {
+	return Catalog.Format(msgs.locale, "shellModeContext", nil)
+}
+
+// ShellModeExcluded says "Shell · output stays out of the model"
+// in the language the app shows.
+func ShellModeExcluded() string {
+	return i18n.Say(func(l string) string { return In(l).ShellModeExcluded() })
+}
+
+// ShellModeExcluded says "Shell · output stays out of the model"
+// in the language of msgs.
+func (msgs Messages) ShellModeExcluded() string {
+	return Catalog.Format(msgs.locale, "shellModeExcluded", nil)
+}
+
+// ErrShell says "Shell command failed: {error}"
+// in the language the app shows.
+func ErrShell(error string) string {
+	return i18n.Say(func(l string) string { return In(l).ErrShell(error) })
+}
+
+// ErrShell says "Shell command failed: {error}"
+// in the language of msgs.
+func (msgs Messages) ErrShell(error string) string {
+	return Catalog.Format(msgs.locale, "errShell", map[string]any{"error": error})
+}
+
+// ErrShellBusy says "Wait for the current turn to finish before running a shell command"
+// in the language the app shows.
+func ErrShellBusy() string {
+	return i18n.Say(func(l string) string { return In(l).ErrShellBusy() })
+}
+
+// ErrShellBusy says "Wait for the current turn to finish before running a shell command"
+// in the language of msgs.
+func (msgs Messages) ErrShellBusy() string {
+	return Catalog.Format(msgs.locale, "errShellBusy", nil)
 }
 
 // SlashTree says "Browse the session tree and switch branches"

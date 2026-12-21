@@ -68,7 +68,7 @@ func viewSingleLinePill(ts *theme.ThemeState, st *State, hub *session.Hub, act A
 		s.Radius(24),
 		s.Background(theme.SurfaceCard),
 		s.Align(s.Center),
-		dropBorder(dropping),
+		dropBorder(dropping, st.ShellMode),
 	).OnFileDragOver(dragOver.Set).OnFileDrop(func(files []string) {
 		if !st.DisabledSig.Peek() && len(files) > 0 {
 			hub.StageFilePaths(files)
@@ -78,6 +78,7 @@ func viewSingleLinePill(ts *theme.ThemeState, st *State, hub *session.Hub, act A
 	viewPopup(ts, st, hub, card)
 	card.Children(func() {
 		viewAttachButton(ts, st, act)
+		viewShellChip(st)
 		area := buildComposerInput(ts, st, hub, false)
 		areaSize := area.Size()
 		ui.Effect(func() {
@@ -104,7 +105,7 @@ func viewMultilineCard(ts *theme.ThemeState, st *State, hub *session.Hub, act Ac
 		s.Gap(8),
 		s.Radius(16),
 		s.Background(theme.SurfaceCard),
-		dropBorder(dropping),
+		dropBorder(dropping, st.ShellMode),
 	).OnFileDragOver(dragOver.Set).OnFileDrop(func(files []string) {
 		if !st.DisabledSig.Peek() && len(files) > 0 {
 			hub.StageFilePaths(files)
@@ -161,6 +162,7 @@ func viewMultilineCard(ts *theme.ThemeState, st *State, hub *session.Hub, act Ac
 
 		ui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Align(s.Center)).Children(func() {
 			viewAttachButton(ts, st, act)
+			viewShellChip(st)
 			ui.Spacer()
 			if act.RenderContextRing != nil {
 				act.RenderContextRing()

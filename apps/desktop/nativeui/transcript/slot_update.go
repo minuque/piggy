@@ -47,6 +47,11 @@ func (sl *RowSlot) update(r session.TimelineRow) {
 			!piggyCardEqual(cur.ExtCard, r.ExtCard) {
 			sl.Row.Set(r)
 		}
+	case "shell":
+		cur := sl.Row.Peek()
+		if shellRowChanged(cur.Item, r.Item) {
+			sl.Row.Set(r)
+		}
 	case "task":
 		cur := sl.Row.Peek()
 		if taskRowChanged(cur.Item, r.Item) {
@@ -109,6 +114,27 @@ func piggyCardEqual(a, b *gateway.PiggyUICard) bool {
 		}
 	}
 	return true
+}
+
+func shellRowChanged(a, b *gateway.TranscriptItem) bool {
+	if a == nil || b == nil {
+		return a != b
+	}
+	return a.ID != b.ID ||
+		a.Command != b.Command ||
+		a.Output != b.Output ||
+		a.Status != b.Status ||
+		a.Cancelled != b.Cancelled ||
+		a.Truncated != b.Truncated ||
+		a.ExcludeFromContext != b.ExcludeFromContext ||
+		exitCodeOf(a) != exitCodeOf(b)
+}
+
+func exitCodeOf(it *gateway.TranscriptItem) int {
+	if it.ExitCode == nil {
+		return -1
+	}
+	return *it.ExitCode
 }
 
 func taskRowChanged(a, b *gateway.TranscriptItem) bool {
