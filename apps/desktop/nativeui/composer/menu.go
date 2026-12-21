@@ -64,7 +64,7 @@ func viewMenuRow(ts *theme.ThemeState, it MenuItem) {
 		theme.FileIcon(it.Name, it.Kind == "directory", 16)
 		kit.MiddleText(it.Name, kit.FileTail(it.Name), func() s.Attr { return s.Of(s.FontSize(ts.FontPx(13)), s.FontWeight(500)) }).Style(s.Grow(0), s.Shrink(0.25))
 	case "session":
-		theme.Glyph("message-square", 16, s.Palette.Text)
+		theme.StaticIcon("message-square", 16, s.Palette.Text)
 		kit.CutTip(ui.Text(it.Name).Style(s.FontSize(func() float32 { return ts.FontPx(13) }), s.FontWeight(500), s.SingleLine(true), s.MinWidth(0)))
 	default:
 		ui.Text("/"+it.Name).Style(s.FontSize(func() float32 { return ts.FontPx(13) }), s.FontWeight(600), s.SingleLine(true), s.NoShrink(true))
