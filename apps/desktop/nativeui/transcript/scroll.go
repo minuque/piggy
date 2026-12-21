@@ -6,12 +6,19 @@ import (
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
-var scrollGlide = ui.Animation{
-	Duration: 320 * time.Millisecond,
-	Ease:     ui.CubicBezier(0.1991947, 0.0106445, 0.2792094, 0.9102539),
-}
+var (
+	telegramEase = ui.CubicBezier(0.1991947, 0.0106445, 0.2792094, 0.9102539)
+	scrollGlide  = ui.Animation{Duration: 320 * time.Millisecond, Ease: telegramEase}
+	flashFrames  = []ui.Keyframe{
+		{Value: 0},
+		{At: 200 * time.Millisecond, Value: 1, Ease: ui.EaseOut},
+		{At: 900 * time.Millisecond, Value: 1},
+		{At: 1600 * time.Millisecond, Value: 0, Ease: ui.EaseInOut},
+	}
+)
 
 type pendingGlide struct {
 	id    string
@@ -74,4 +81,40 @@ func (s *State) afterFrame() {
 	if i := s.glideRow(*g); i >= 0 {
 		s.listEl.ScrollTo(i, g.align, scrollGlide)
 	}
+}
+
+func (s *State) flashRow(id string) {
+	if s.flash == nil || id == "" {
+		return
+	}
+	s.flashID.Set(id)
+	s.flash.Jump(0)
+	s.flash.Play(flashFrames, ui.KeyframeOptions{Delay: scrollGlide.Duration, NonMotion: true})
+}
+
+func viewRowFlash(ts *theme.ThemeState, st *State, sl *RowSlot) {
+	ui.Show(func() bool { return st.flashID.Get() == sl.ID }, func() {
+		ui.Row().Style(
+			style.Position(style.Absolute),
+			style.Left(0),
+			style.Right(0),
+			style.Top(-6),
+			style.Bottom(-6),
+			style.Justify(style.Center),
+		).PassThrough(true).Children(func() {
+			ui.Box().Style(
+				style.MaxWidth(func() float32 {
+					if w := ts.ChatMaxWidth.Get(); w > 0 {
+						return w + 24
+					}
+					return 1e6
+				}),
+				style.Width(style.Fill),
+				style.Height(style.Fill),
+				style.Radius(10),
+				style.Background(theme.RowFlash),
+				ui.LiveOpacity(st.flash),
+			)
+		})
+	})
 }

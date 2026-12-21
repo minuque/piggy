@@ -20,7 +20,7 @@ var (
 	collapsePanelTx = &ui.Transition{Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut}}
 	chevronRotateTx = &ui.Transition{Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut}, Pose: true}
 	heightExpandTx  = &ui.Transition{Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut}, Height: true}
-	rowEnterTx      = &ui.Transition{Animation: ui.Animation{Duration: 220 * time.Millisecond, Ease: ui.EaseOut}}
+	rowEnterTx      = &ui.Transition{Animation: ui.Animation{Duration: 250 * time.Millisecond, Ease: telegramEase}}
 	fadeOverlayTx   = &ui.Transition{Animation: ui.Animation{Duration: 160 * time.Millisecond, Ease: ui.EaseOut}, Opacity: true}
 )
 

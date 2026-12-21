@@ -142,6 +142,7 @@ func viewMinimap(st *State, size ui.Reader[ui.Size], bottomInset func() float32,
 				return
 			}
 			st.startGlide(pendingGlide{id: list[k].ID, align: style.Start})
+			st.flashRow(list[k].ID)
 		}
 
 		stage := ui.Box().Key("transcript-minimap").Style(

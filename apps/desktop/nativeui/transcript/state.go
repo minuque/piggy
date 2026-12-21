@@ -81,6 +81,8 @@ type State struct {
 	atEnd            *ui.Signal[bool]
 	visible          *ui.Signal[[2]int]
 	glide            *pendingGlide
+	flashID          *ui.Signal[string]
+	flash            *ui.Animated
 	slotsByID        map[string]*RowSlot
 	slots            []*RowSlot
 	queueShowAll     bool
@@ -151,6 +153,7 @@ func NewState(hub *session.Hub, openExternal func(string)) *State {
 		mdFontRev:        ui.NewSignal(uint64(0)),
 		atEnd:            ui.NewSignal(true),
 		visible:          ui.NewSignal([2]int{}),
+		flashID:          ui.NewSignal(""),
 	}
 	st.MDOpts = markdown.Options{
 		ShareSelection: true,
@@ -185,6 +188,7 @@ func (s *State) ResetScroll() {
 	s.lastItemParts = 0
 	s.listEl = nil
 	s.glide = nil
+	s.flashID.Set("")
 	s.atEnd.Set(true)
 	s.CloseLightbox()
 	s.RowsSig.Set(nil)
@@ -212,6 +216,7 @@ func (s *State) ScrollToRowID(entryID string) bool {
 	for i, sl := range s.slots {
 		if sl.ID == entryID || strings.HasPrefix(sl.ID, prefix) {
 			s.glideTo(i, style.Center)
+			s.flashRow(sl.ID)
 			return true
 		}
 	}

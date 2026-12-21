@@ -119,4 +119,15 @@ func TestMinimapTickScrollsToTurn(t *testing.T) {
 	if got := st.visible.Peek(); got[0] != 0 {
 		t.Fatalf("visible range not published, got %v", got)
 	}
+	if st.flashID.Peek() != "u-0" {
+		t.Fatalf("jumped row must flash, flashID=%q", st.flashID.Peek())
+	}
+	if v := st.flash.Peek(); v <= 0 {
+		t.Fatalf("flash must be showing after landing, opacity=%v", v)
+	}
+	tt.Advance(2 * time.Second)
+	tt.Frame()
+	if v := st.flash.Peek(); v != 0 {
+		t.Fatalf("flash must fade out, opacity=%v", v)
+	}
 }
