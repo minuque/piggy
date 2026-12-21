@@ -187,6 +187,7 @@ export type CommandResult =
   | { command: "unwatch_session"; sessionId: string }
   | { command: "get_tree"; sessionId: string; tree: SessionTreeView }
   | { command: "navigate_tree"; session: SessionSnapshot; editorText?: string }
+  | { command: "fork_session"; session: SessionSnapshot; editorText?: string }
   | {
       command: "abort"
       session: SessionSnapshot
@@ -202,6 +203,7 @@ export type CommandResult =
         | "unwatch_session"
         | "get_tree"
         | "navigate_tree"
+        | "fork_session"
         | "abort"
       >
       session: SessionSnapshot

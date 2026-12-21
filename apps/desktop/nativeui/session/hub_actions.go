@@ -189,8 +189,9 @@ func (h *Hub) CreateSession(cwd string) {
 	if cwd == "" {
 		cwd = h.ActiveCwd()
 	}
-	h.startSession(func(ctx context.Context) (*gateway.SessionSnapshot, error) {
-		return h.Client.CreateSession(ctx, cwd)
+	h.startSession(func(ctx context.Context) (*gateway.SessionSnapshot, string, error) {
+		snap, err := h.Client.CreateSession(ctx, cwd)
+		return snap, "", err
 	}, locales.ErrCreateSession)
 }
 
@@ -199,12 +200,12 @@ func (h *Hub) ForkSession(entryID string) {
 	if h.Client == nil || sourceID == "" || IsDraftSessionID(sourceID) {
 		return
 	}
-	h.startSession(func(ctx context.Context) (*gateway.SessionSnapshot, error) {
+	h.startSession(func(ctx context.Context) (*gateway.SessionSnapshot, string, error) {
 		return h.Client.ForkSession(ctx, sourceID, entryID)
 	}, locales.ErrForkSession)
 }
 
-func (h *Hub) startSession(open func(context.Context) (*gateway.SessionSnapshot, error), failure func(string) string) {
+func (h *Hub) startSession(open func(context.Context) (*gateway.SessionSnapshot, string, error), failure func(string) string) {
 	h.SwitchSeq++
 	seq := h.SwitchSeq
 	prev := h.ActiveSessionID
@@ -225,7 +226,7 @@ func (h *Hub) startSession(open func(context.Context) (*gateway.SessionSnapshot,
 		if detachPrev {
 			_ = h.Client.DetachSession(ctx, prev)
 		}
-		snap, err := open(ctx)
+		snap, editorText, err := open(ctx)
 		if err != nil {
 			h.RunUI(func() {
 				if h.SwitchSeq == seq {
@@ -240,6 +241,9 @@ func (h *Hub) startSession(open func(context.Context) (*gateway.SessionSnapshot,
 			if h.SwitchSeq != seq {
 				b := h.Bucket(snap.ID)
 				b.Attached = true
+				if editorText != "" {
+					b.Draft = editorText
+				}
 				h.ApplySessionSnapshot(*snap)
 				if !b.ShouldStayAttached() {
 					h.RetireBackgroundSession(snap.ID)
@@ -253,6 +257,9 @@ func (h *Hub) startSession(open func(context.Context) (*gateway.SessionSnapshot,
 			b := h.Bucket(snap.ID)
 			b.Attached = true
 			b.HistoryReady = true
+			if editorText != "" {
+				b.Draft = editorText
+			}
 			h.emitActiveChanged()
 			h.SyncActiveFromBucket()
 			h.emitComposerReset()

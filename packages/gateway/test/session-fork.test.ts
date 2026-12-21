@@ -5,6 +5,7 @@ import { SessionManager } from "@earendil-works/pi-coding-agent"
 import { afterEach, describe, expect, it } from "vitest"
 
 import { PiHostService } from "../src/app/service.js"
+import { isTurnUnfinished } from "../src/domains/session/index.js"
 
 let root: string | undefined
 
@@ -42,12 +43,20 @@ async function seed() {
   await mkdir(dir, { recursive: true })
   await mkdir(cwd, { recursive: true })
   const manager = SessionManager.create(cwd, dir)
-  manager.appendMessage({ role: "user", content: "第一问", timestamp: Date.now() })
+  const firstUser = manager.appendMessage({
+    role: "user",
+    content: "第一问",
+    timestamp: Date.now(),
+  })
   const firstReply = manager.appendMessage(assistant("第一答"))
-  manager.appendMessage({ role: "user", content: "第二问", timestamp: Date.now() })
+  const secondUser = manager.appendMessage({
+    role: "user",
+    content: "第二问",
+    timestamp: Date.now(),
+  })
   manager.appendMessage(assistant("第二答"))
   const host = new PiHostService({ sessionDir: dir, agentDir: join(root, "agent") })
-  return { host, dir, sourceId: manager.getSessionId(), firstReply }
+  return { host, dir, sourceId: manager.getSessionId(), firstUser, firstReply, secondUser }
 }
 
 async function texts(dir: string, id: string): Promise<string[]> {
@@ -68,21 +77,53 @@ describe("分叉会话", () => {
   it("从指定回复分叉出新会话，只保留到这条回复为止，并挂在原会话下", async () => {
     const { host, dir, sourceId, firstReply } = await seed()
 
-    const forkId = await host.forkSession(sourceId, firstReply)
+    const { sessionId: forkId, editorText } = await host.forkSession(sourceId, firstReply)
     const sessions = await host.listSessions()
     const fork = sessions.find((item) => item.id === forkId)
 
     expect(forkId).not.toBe(sourceId)
     expect(fork?.parentSessionId).toBe(sourceId)
+    expect(editorText).toBeUndefined()
     expect(await texts(dir, forkId)).toEqual(["第一问", "第一答"])
+    await host.dispose()
+  })
+
+  it("从用户消息分叉时按官方 before 语义停在上一条回复并返回原文，重开不误报未结束", async () => {
+    const { host, dir, sourceId, secondUser } = await seed()
+
+    const { sessionId: forkId, editorText } = await host.forkSession(sourceId, secondUser)
+    const file = (await readdir(dir)).find((name) => name.endsWith(`_${forkId}.jsonl`))
+    const branch = SessionManager.open(join(dir, file ?? "")).getBranch()
+
+    expect(editorText).toBe("第二问")
+    expect(await texts(dir, forkId)).toEqual(["第一问", "第一答"])
+    expect(isTurnUnfinished(branch)).toBe(false)
+    await host.dispose()
+  })
+
+  it("从首条用户消息分叉时创建空会话并挂在原会话下，返回原文且重开不误报未结束", async () => {
+    const { host, dir, sourceId, firstUser } = await seed()
+
+    const { sessionId: forkId, editorText } = await host.forkSession(sourceId, firstUser)
+    const sessions = await host.listSessions()
+    const fork = sessions.find((item) => item.id === forkId)
+    const file = (await readdir(dir)).find((name) => name.endsWith(`_${forkId}.jsonl`))
+    const branch = SessionManager.open(join(dir, file ?? "")).getBranch()
+
+    expect(forkId).not.toBe(sourceId)
+    expect(fork?.parentSessionId).toBe(sourceId)
+    expect(editorText).toBe("第一问")
+    expect(await texts(dir, forkId)).toEqual([])
+    expect(isTurnUnfinished(branch)).toBe(false)
     await host.dispose()
   })
 
   it("不给消息时复制整个当前分支", async () => {
     const { host, dir, sourceId } = await seed()
 
-    const cloneId = await host.forkSession(sourceId)
+    const { sessionId: cloneId, editorText } = await host.forkSession(sourceId)
 
+    expect(editorText).toBeUndefined()
     expect(await texts(dir, cloneId)).toEqual(["第一问", "第一答", "第二问", "第二答"])
     await host.dispose()
   })

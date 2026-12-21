@@ -623,11 +623,11 @@ export class PiHostSession implements SessionRuntime {
     return this.ui.dialogs()
   }
 
-  async cancelsFork(entryId: string): Promise<boolean> {
+  async cancelsFork(entryId: string, position: "at" | "before" = "at"): Promise<boolean> {
     const runner = this.session.extensionRunner
 
     if (!runner.hasHandlers("session_before_fork")) return false
-    const result = await runner.emit({ type: "session_before_fork", entryId, position: "at" })
+    const result = await runner.emit({ type: "session_before_fork", entryId, position })
     return result?.cancel === true
   }
 

@@ -105,7 +105,10 @@ export interface SessionService {
   }>
   createSession(options: CreateSessionOptions): Promise<SessionRuntime>
   openSession(sessionId: string, options?: { takeover?: boolean }): Promise<SessionRuntime>
-  forkSession(sessionId: string, entryId?: string): Promise<string>
+  forkSession(
+    sessionId: string,
+    entryId?: string,
+  ): Promise<{ sessionId: string; editorText?: string }>
   watchSession(sessionId: string, listener: () => void): SessionWatch
 }
 

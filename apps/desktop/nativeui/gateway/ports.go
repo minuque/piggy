@@ -59,7 +59,7 @@ type SessionPort interface {
 	DeleteSession(ctx context.Context, id string) error
 	ExportSession(ctx context.Context, id, format string) ([]byte, error)
 	CreateSession(ctx context.Context, cwd string) (*SessionSnapshot, error)
-	ForkSession(ctx context.Context, sessionID, entryID string) (*SessionSnapshot, error)
+	ForkSession(ctx context.Context, sessionID, entryID string) (*SessionSnapshot, string, error)
 	Shell(ctx context.Context, sessionID, line string, excludeFromContext bool) (*SessionSnapshot, error)
 	SessionTree(ctx context.Context, sessionID string) (*SessionTreeView, error)
 	NavigateTree(ctx context.Context, sessionID, entryID string, summarize bool) (*SessionSnapshot, string, error)

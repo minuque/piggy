@@ -524,19 +524,45 @@ export class PiHostService implements SessionService {
     return await this.trackSession(session, openedUnfinished, options.takeover)
   }
 
-  async forkSession(sessionId: string, entryId?: string): Promise<string> {
+  async forkSession(
+    sessionId: string,
+    entryId?: string,
+  ): Promise<{ sessionId: string; editorText?: string }> {
     const path = await this.findSessionPath(sessionId)
 
     if (!path) throw new SessionNotFoundError(`Session ${sessionId} not found`)
     const manager = SessionManager.open(path, this.options.sessionDir)
     const target = entryId ?? manager.getLeafId()
+    const selected = target ? manager.getEntry(target) : undefined
 
-    if (!target || !manager.getEntry(target))
-      throw new GatewayError("invalid_request", "找不到要分叉的消息")
+    if (!target || !selected) throw new GatewayError("invalid_request", "找不到要分叉的消息")
 
-    if (await this.activeSessions.get(sessionId)?.cancelsFork(target))
+    const userMessage =
+      entryId !== undefined && selected.type === "message" && selected.message.role === "user"
+        ? selected.message
+        : undefined
+    const position = userMessage ? "before" : "at"
+
+    if (await this.activeSessions.get(sessionId)?.cancelsFork(target, position))
       throw new GatewayError("invalid_request", "扩展取消了这次分叉")
-    const forkPath = manager.createBranchedSession(target)
+
+    const editorText = userMessage ? extractUserText(userMessage.content) : undefined
+
+    if (userMessage && !selected.parentId) {
+      const fresh = SessionManager.create(manager.getCwd(), this.options.sessionDir)
+      fresh.newSession({ parentSession: path })
+      const forkId = await this.persistFork(fresh)
+      return { sessionId: forkId, ...(editorText ? { editorText } : {}) }
+    }
+
+    const leafId = userMessage ? selected.parentId! : target
+    manager.createBranchedSession(leafId)
+    const forkId = await this.persistFork(manager)
+    return { sessionId: forkId, ...(editorText ? { editorText } : {}) }
+  }
+
+  private async persistFork(manager: SessionManager): Promise<string> {
+    const forkPath = manager.getSessionFile()
     const header = manager.getHeader()
 
     if (!forkPath || !header) throw new Error("Pi did not create a forked session")
@@ -656,4 +682,22 @@ export class PiHostService implements SessionService {
     this.sessionPaths.delete(sessionId)
     await rm(path, { force: true })
   }
+}
+
+function extractUserText(content: unknown): string | undefined {
+  if (typeof content === "string") return content || undefined
+  if (!Array.isArray(content)) return undefined
+  const text = content
+    .filter(
+      (block): block is { type: "text"; text: string } =>
+        Boolean(block) &&
+        typeof block === "object" &&
+        "type" in block &&
+        block.type === "text" &&
+        "text" in block &&
+        typeof block.text === "string",
+    )
+    .map((block) => block.text)
+    .join("")
+  return text || undefined
 }

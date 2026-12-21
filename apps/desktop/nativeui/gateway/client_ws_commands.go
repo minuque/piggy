@@ -21,19 +21,19 @@ func (c *WSGatewayClient) CreateSession(ctx context.Context, cwd string) (*Sessi
 	return res.Session, nil
 }
 
-func (c *WSGatewayClient) ForkSession(ctx context.Context, sessionID, entryID string) (*SessionSnapshot, error) {
+func (c *WSGatewayClient) ForkSession(ctx context.Context, sessionID, entryID string) (*SessionSnapshot, string, error) {
 	cmd := map[string]any{"command": "fork_session", "sessionId": sessionID}
 	if entryID != "" {
 		cmd["entryId"] = entryID
 	}
 	res, err := c.request(ctx, cmd)
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
 	if res == nil || res.Session == nil {
-		return nil, errors.New("empty session snapshot")
+		return nil, "", errors.New("empty session snapshot")
 	}
-	return res.Session, nil
+	return res.Session, res.EditorText, nil
 }
 
 func (c *WSGatewayClient) SessionTree(ctx context.Context, sessionID string) (*SessionTreeView, error) {

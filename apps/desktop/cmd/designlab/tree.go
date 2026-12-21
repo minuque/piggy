@@ -10,17 +10,23 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 )
 
-func (c *labClient) ForkSession(_ context.Context, sessionID, entryID string) (*gateway.SessionSnapshot, error) {
+func (c *labClient) ForkSession(_ context.Context, sessionID, entryID string) (*gateway.SessionSnapshot, string, error) {
 	c.mu.Lock()
 	src, err := c.session(sessionID)
 	if err != nil {
 		c.mu.Unlock()
-		return nil, err
+		return nil, "", err
 	}
 	history := slices.Clone(src.history)
+	editorText := ""
 	if entryID != "" {
 		if i := slices.IndexFunc(history, func(it gateway.TranscriptItem) bool { return it.ID == entryID }); i >= 0 {
-			history = history[:i+1]
+			if history[i].Role == "user" {
+				editorText = labItemText(history[i])
+				history = history[:i]
+			} else {
+				history = history[:i+1]
+			}
 		}
 	}
 	now := time.Now().UnixMilli()
@@ -50,7 +56,7 @@ func (c *labClient) ForkSession(_ context.Context, sessionID, entryID string) (*
 	c.emit(gateway.ServerEvent{Type: "session_history", SessionID: s.meta.ID, Page: page})
 	raw, _ := json.Marshal(gateway.ServerSnapshot{ServerID: "design-lab", ProtocolVersion: gateway.ProtocolVersion, Revision: int(now), Sessions: metas})
 	go c.emit(gateway.ServerEvent{Type: "server_snapshot", Snapshot: raw})
-	return &snap, nil
+	return &snap, editorText, nil
 }
 
 func labTreeKind(it gateway.TranscriptItem) string {
