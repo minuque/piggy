@@ -385,10 +385,10 @@ func viewTimelineSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 							if rel := session.FormatRelativeTime(row.Timestamp, time.Now()); rel != "" {
 								ui.Text(rel).Style(style.FontSize(11.5), style.TextColor(style.Palette.TextMuted))
 							}
+							forkEntryButton(st, hub, slot.ID, forkableEntryID(hub, row))
 							theme.SmallCopyIconButton(func() {
 								mygo.Clipboard.WriteText(slot.Text.Peek())
 							}).Key("copy:" + slot.ID)
-							forkEntryButton(st, hub, slot.ID, forkableEntryID(hub, row))
 						})
 					})
 				})
