@@ -24,7 +24,7 @@ func (h *Hub) CurrentPhase() string {
 }
 
 func (h *Hub) CanDeleteSession(id string) bool {
-	if id == h.ActiveSessionID || h.IsSessionRunning(id) {
+	if h.IsSessionRunning(id) {
 		return false
 	}
 	b := h.PeekBucket(id)
