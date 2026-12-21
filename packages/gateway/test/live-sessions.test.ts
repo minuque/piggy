@@ -1,12 +1,17 @@
 import type { SessionSnapshot } from "@piggy/protocol"
 import { describe, expect, it, vi } from "vitest"
+import { GatewayError, type SessionRuntimeEvent } from "../src/core/runtime-types.js"
 import { LiveSessions, type ClientConnection } from "../src/server/live-sessions.js"
 
-function fakeRuntime(phase: SessionSnapshot["phase"]) {
+function fakeRuntime(phase: SessionSnapshot["phase"], id = "s-1") {
   let current = phase
+  const listeners = new Set<(event: SessionRuntimeEvent) => void>()
   return {
+    emit(event: SessionRuntimeEvent) {
+      for (const listener of listeners) listener(event)
+    },
     runtime: {
-      snapshot: () => ({ ...snapshot("s-1"), phase: current }),
+      snapshot: () => ({ ...snapshot(id), phase: current }),
       history: vi.fn((_after?: string) => ({
         items: [],
         timings: [],
@@ -15,7 +20,10 @@ function fakeRuntime(phase: SessionSnapshot["phase"]) {
       })),
       getPhase: () => current,
       releaseIfAppended: vi.fn(async () => false),
-      subscribe: () => () => {},
+      subscribe: (listener: (event: SessionRuntimeEvent) => void) => {
+        listeners.add(listener)
+        return () => listeners.delete(listener)
+      },
       extensionDialogs: () => [],
       hasRunningTasks: () => false,
       dispose: vi.fn(async () => {}),
@@ -69,6 +77,80 @@ describe("LiveSessions.evict", () => {
     fake.setPhase("idle")
     await live.evict("s-1")
     expect(fake.runtime.dispose).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe("LiveSessions 空闲保留", () => {
+  it("断开后的空闲会话先保留，超过上限才释放最早的，重连不重新打开", async () => {
+    const fakes = new Map<string, ReturnType<typeof fakeRuntime>>()
+    const openSession = vi.fn(async (id: string) => {
+      const fake = fakeRuntime("idle", id)
+      fakes.set(id, fake)
+      return fake.runtime
+    })
+    const live = new LiveSessions({
+      service: { openSession } as never,
+      broadcastServerSnapshot: vi.fn(),
+      reportError: vi.fn(),
+      isClosing: () => false,
+    })
+    const client = connection()
+    const ids = ["s-1", "s-2", "s-3", "s-4", "s-5", "s-6"]
+
+    for (const sessionId of ids.slice(0, 5)) {
+      await live.execute(client, { command: "attach_session", sessionId })
+      await live.execute(client, { command: "detach_session", sessionId })
+    }
+    for (const sessionId of ids.slice(0, 5))
+      expect(fakes.get(sessionId)!.runtime.dispose).not.toHaveBeenCalled()
+
+    await live.execute(client, { command: "attach_session", sessionId: "s-1" })
+    await live.execute(client, { command: "detach_session", sessionId: "s-1" })
+    expect(openSession).toHaveBeenCalledTimes(5)
+
+    await live.execute(client, { command: "attach_session", sessionId: "s-6" })
+    await live.execute(client, { command: "detach_session", sessionId: "s-6" })
+
+    expect(fakes.get("s-2")!.runtime.dispose).toHaveBeenCalledTimes(1)
+    for (const sessionId of ["s-1", "s-3", "s-4", "s-5", "s-6"])
+      expect(fakes.get(sessionId)!.runtime.dispose).not.toHaveBeenCalled()
+
+    await live.evict("s-1")
+    expect(fakes.get("s-1")!.runtime.dispose).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe("LiveSessions 外部改动", () => {
+  it("保留中的会话被外部改动时静默释放，其他错误照常上报", async () => {
+    const fake = fakeRuntime("idle")
+    const reportError = vi.fn()
+    const live = new LiveSessions({
+      service: { openSession: async () => fake.runtime } as never,
+      broadcastServerSnapshot: vi.fn(),
+      reportError,
+      isClosing: () => false,
+    })
+    const client = connection()
+
+    await live.execute(client, { command: "attach_session", sessionId: "s-1" })
+    await live.execute(client, { command: "detach_session", sessionId: "s-1" })
+    fake.emit({
+      type: "error",
+      error: new GatewayError("session_changed_elsewhere", "appended elsewhere"),
+    })
+    await vi.waitFor(() => expect(fake.runtime.dispose).toHaveBeenCalledTimes(1))
+    expect(reportError).not.toHaveBeenCalled()
+
+    const broken = fakeRuntime("idle")
+    const other = new LiveSessions({
+      service: { openSession: async () => broken.runtime } as never,
+      broadcastServerSnapshot: vi.fn(),
+      reportError,
+      isClosing: () => false,
+    })
+    await other.execute(client, { command: "attach_session", sessionId: "s-1" })
+    broken.emit({ type: "error", error: new GatewayError("internal_error", "boom") })
+    expect(reportError).toHaveBeenCalledTimes(1)
   })
 })
 

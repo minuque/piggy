@@ -69,6 +69,17 @@ export function collectSnippet(
   return { userCount: users.length, snippet: parts.join("\n") }
 }
 
+function hasAssistantReply(ctx: Pick<ExtensionContext, "sessionManager">): boolean {
+  return ctx.sessionManager
+    .getBranch()
+    .some(
+      (entry) =>
+        entry.type === "message" &&
+        entry.message.role === "assistant" &&
+        extractMessageText(entry.message.content) !== "",
+    )
+}
+
 export function buildTitlePrompt(
   snippet: string,
   language: AutoRenameLanguage,
@@ -192,8 +203,11 @@ export default function autoRename(pi: ExtensionAPI) {
 
   pi.on("session_start", (_event, ctx) => {
     cancelInflight()
-    const { userCount } = collectSnippet(ctx, { includeAssistant: false })
+    const { userCount, snippet } = collectSnippet(ctx, { includeAssistant: true })
     attempted = Boolean(pi.getSessionName()) || userCount > 0
+
+    if (pi.getSessionName() || userCount !== 1 || !hasAssistantReply(ctx)) return
+    void runAuto(ctx, loadAutoRenameConfig(ctx.cwd), snippet, { overwrite: false, notify: false })
   })
 
   pi.on("message_end", (event, ctx) => {

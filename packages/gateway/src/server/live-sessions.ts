@@ -64,8 +64,11 @@ function toMetadata(snapshot: SessionSnapshot): SessionMetadata {
   }
 }
 
+const PARKED_LIMIT = 5
+
 export class LiveSessions {
   private readonly live = new Map<string, LiveSession>()
+  private readonly parked = new Set<string>()
   private readonly opening = new Map<string, Promise<LiveSession>>()
   private readonly watched = new Map<string, Map<ClientConnection, () => void>>()
 
@@ -242,6 +245,7 @@ export class LiveSessions {
 
     if (busy) throw new SessionBusyError("会话正在使用中，请先停止运行或关闭会话")
 
+    this.parked.delete(sessionId)
     live.unsubscribe()
     live.disposing = live.runtime.dispose().finally(() => {
       if (this.live.get(sessionId) === live) this.live.delete(sessionId)
@@ -257,6 +261,7 @@ export class LiveSessions {
     await Promise.allSettled([...this.opening.values()])
     const sessions = [...this.live.values()]
     this.live.clear()
+    this.parked.clear()
     await Promise.all(
       sessions.map(async (live) => {
         if (live.disposing) return live.disposing
@@ -317,6 +322,7 @@ export class LiveSessions {
 
     onAcquired?.(live)
 
+    this.parked.delete(live.id)
     connection.sessionIds.add(live.id)
     live.connections.add(connection)
     this.sendHistory(connection, live, after)
@@ -452,7 +458,8 @@ export class LiveSessions {
   private handleEvent(live: LiveSession, event: SessionRuntimeEvent) {
     if (event.type === "error") {
       live.terminal = event.error
-      this.options.reportError(event.error)
+
+      if (event.error.code !== "session_changed_elsewhere") this.options.reportError(event.error)
       this.scheduleDispose(live)
       return
     }
@@ -514,16 +521,42 @@ export class LiveSessions {
     void this.maybeDispose(live).catch((error) => this.options.reportError(error))
   }
 
-  private async maybeDispose(live: LiveSession): Promise<void> {
-    if (
+  private inUse(live: LiveSession): boolean {
+    return (
       this.options.isClosing() ||
-      live.disposing ||
+      live.disposing !== undefined ||
       live.connections.size > 0 ||
       live.operationCount > 0 ||
       (!live.terminal && (live.runtime.getPhase() !== "idle" || live.runtime.hasRunningTasks()))
     )
-      return live.disposing
+  }
 
+  private async maybeDispose(live: LiveSession): Promise<void> {
+    if (this.inUse(live)) return live.disposing
+
+    if (!live.terminal) {
+      await this.park(live)
+      return
+    }
+
+    await this.release(live)
+  }
+
+  private async park(live: LiveSession): Promise<void> {
+    if (this.parked.has(live.id)) return
+    this.parked.add(live.id)
+    const overflow = [...this.parked].slice(0, Math.max(0, this.parked.size - PARKED_LIMIT))
+
+    for (const id of overflow) {
+      this.parked.delete(id)
+      const victim = this.live.get(id)
+
+      if (victim && !this.inUse(victim)) await this.release(victim)
+    }
+  }
+
+  private async release(live: LiveSession): Promise<void> {
+    this.parked.delete(live.id)
     live.unsubscribe()
     live.disposing = live.runtime.dispose().finally(() => {
       if (this.live.get(live.id) === live) this.live.delete(live.id)

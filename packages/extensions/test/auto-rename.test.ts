@@ -145,6 +145,28 @@ describe("auto-rename", () => {
     expect(h.getName()).toBe("手动标题")
   })
 
+  it("打开只有首轮且未命名的会话时补起标题", async () => {
+    const firstTurn = [
+      { type: "message", message: { role: "user", content: "登录总是超时怎么查" } },
+      {
+        type: "message",
+        message: { role: "assistant", content: [{ type: "text", text: "先看网关日志" }] },
+      },
+    ]
+    const h = createHarness({ branch: firstTurn })
+
+    await h.emit("session_start", { reason: "resume" })
+    expect(h.getName()).toBe("修复登录超时问题")
+
+    const pending = createHarness({ branch: firstTurn.slice(0, 1) })
+    await pending.emit("session_start", { reason: "resume" })
+    expect(pending.streamSimple).not.toHaveBeenCalled()
+
+    const named = createHarness({ branch: firstTurn, initialName: "手动标题" })
+    await named.emit("session_start", { reason: "resume" })
+    expect(named.streamSimple).not.toHaveBeenCalled()
+  })
+
   it("配置 on_first_message 时在首条用户消息结束立即命名", async () => {
     await writeFile(
       join(cwd, ".pi", "extension-settings.json"),
