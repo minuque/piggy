@@ -158,7 +158,7 @@ func View(ts *theme.ThemeState, st *State, current func() string, openExternal f
 									)
 									if version == current() {
 										ui.Spacer()
-										ui.Box().Style(s.Width(6), s.Height(6), s.Radius(theme.RadiusFull), s.Background(s.Palette.Accent))
+										ui.Box().Style(s.Width(6), s.Height(6), s.Radius(theme.RadiusFull), s.Background(s.Palette.TextMuted))
 									}
 								})
 							})

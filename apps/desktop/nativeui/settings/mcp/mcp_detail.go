@@ -412,11 +412,8 @@ func viewMcpToolsTab(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 					"direct":   selectLabels[3],
 					"hidden":   selectLabels[4],
 				}
-				for i, tool := range matched {
-					t := tool
-					if i > 0 {
-						ui.Divider()
-					}
+				ui.List(matched, func(t gateway.McpToolItem) string { return srv.Name + ":" + t.Name }, func(t gateway.McpToolItem, r ui.ListRow) {
+					ui.Show(func() bool { return r.Index() > 0 }, func() { ui.Divider() })
 					ui.Row().Key("mcp-tool:"+srv.Name+":"+t.Name).Style(s.Width(s.Fill), s.Padding(theme.Space2, theme.Space4), s.Gap(theme.Space3), s.Align(s.Center)).Children(func() {
 						ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.Space1)).Children(func() {
 							ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center), s.MinWidth(0)).Children(func() {
@@ -456,11 +453,17 @@ func viewMcpToolsTab(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 							}, "")
 						})
 					})
-				}
+				}).
+					EstimatedRowHeight(mcpToolRowHeight).
+					MadeWhileShown(func(gateway.McpToolItem) bool { return true }).
+					Label(locales.McpToolsTitle()).
+					Style(s.Width(s.Fill), s.Padding(0))
 			})
 		})
 	})
 }
+
+const mcpToolRowHeight = 56
 
 func mcpEndpointOf(srv gateway.McpServerItem) string {
 	if u := stringField(srv.Config, "url"); u != "" {

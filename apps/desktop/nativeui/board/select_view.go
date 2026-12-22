@@ -12,54 +12,13 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
-func indicatorStyle(radius float32, picked func() bool) s.Attr {
-	return s.Of(
-		s.Width(16),
-		s.Height(16),
-		s.Radius(radius),
-		s.NoShrink(true),
-		s.Margin(theme.SpaceHalf, 0, 0, 0),
-		s.Justify(s.Center),
-		s.Align(s.Center),
-		s.BorderWidth(1.5),
-		s.BorderColor(func() s.Color {
-			if picked() {
-				return s.Palette.Accent
-			}
-			return s.Palette.TextMuted.Alpha(0.6)
-		}),
-		s.Background(func() s.Color {
-			if picked() {
-				return s.Palette.Accent
-			}
-			return s.Transparent
-		}),
-	)
-}
-
-func viewRadioIndicator(picked func() bool) {
-	ui.Row().Style(indicatorStyle(8, picked)).Children(func() {
-		ui.Show(picked, func() {
-			ui.Box().Style(s.Width(6), s.Height(6), s.Radius(theme.RadiusFull), s.Background(s.Palette.AccentText))
-		})
-	})
-}
-
-func viewCheckIndicator(picked func() bool) {
-	ui.Row().Style(indicatorStyle(4, picked)).Children(func() {
-		ui.Show(picked, func() {
-			theme.StaticIcon("check", 12, s.Palette.AccentText)
-		})
-	})
-}
-
 func optionRowStyle(picked, focused func() bool) s.Attr {
 	return s.Of(
 		s.Width(s.Fill),
 		s.Padding(theme.Space2, theme.Space3),
 		s.Gap(theme.Space2),
 		s.Radius(theme.RadiusLG),
-		s.Align(s.Start),
+		s.Align(s.Center),
 		s.BorderWidth(1),
 		s.Cursor(s.CursorPointer),
 		s.Hover(s.Background(theme.HoverBg), s.BorderColor(s.Palette.Border)),
@@ -82,6 +41,15 @@ func optionRowStyle(picked, focused func() bool) s.Attr {
 			return theme.BorderSubtle
 		}),
 	)
+}
+
+func viewOptionControl(multiple bool, picked func() bool) ui.Element {
+	on := ui.NewSignal(ui.Untrack(picked))
+	ui.Watch(picked, func(v, _ bool) { on.Set(v) })
+	if multiple {
+		return ui.Checkbox(on, "")
+	}
+	return ui.Radio(on, true, "")
 }
 
 func optionLabelStyle(picked func() bool) s.Attr {
@@ -126,7 +94,7 @@ func viewOptionKey(idx int, picked func() bool) {
 
 func viewQuestionTitle(question string, multiple bool) {
 	ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.Space2), s.Align(s.Start), s.Padding(theme.Space1, 0, 0, 0)).Children(func() {
-		theme.StaticIcon("message-circle-question", 16, s.Palette.Accent).Style(s.Margin(theme.Space1, 0, 0, 0))
+		theme.StaticIcon("message-circle-question", 16, s.Palette.TextMuted).Style(s.Margin(theme.Space1, 0, 0, 0))
 		ui.Text(question).Style(s.FontWeight(600), theme.Text(theme.TextLG), s.MinWidth(0))
 		if multiple {
 			ui.Text(locales.BoardMultiple()).Style(
@@ -136,10 +104,8 @@ func viewQuestionTitle(question string, multiple bool) {
 				s.Margin(theme.SpaceHalf, 0, 0, 0),
 				s.Radius(theme.RadiusMD),
 				s.NoShrink(true),
-				s.TextColor(s.Palette.Accent),
-				s.Background(s.Palette.Accent.Alpha(0.12)),
-				s.BorderWidth(1),
-				s.BorderColor(s.Palette.Accent.Alpha(0.25)),
+				s.TextColor(s.Palette.TextMuted),
+				s.Background(s.Palette.SurfaceHover),
 			)
 		}
 	})
@@ -153,13 +119,11 @@ func viewSelect(st *State, b *session.Board, q session.BoardQuestion, submit, ca
 	ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space2)).Children(func() {
 		for idx, opt := range q.Options {
 			picked := func() bool { return st.FocusIdx.Get() == idx }
-			row := ui.Row().Key(fmt.Sprintf("radio:%s:%d", b.ID, idx)).Label(opt.Label).Style(optionRowStyle(picked, picked))
+			row := ui.Radio(st.FocusIdx, idx, "").Key(fmt.Sprintf("radio:%s:%d", b.ID, idx)).Label(opt.Label).TabStop(false).KeepFocus().Style(optionRowStyle(picked, picked))
 			row.Children(func() {
-				viewRadioIndicator(picked)
 				ui.Text(opt.Label).Style(optionLabelStyle(picked), s.Grow(1), s.MinWidth(0))
 				viewOptionKey(idx, picked)
 			})
-			row.OnClick(func() { st.FocusIdx.Set(idx) })
 			row.OnPointer(func(ev ui.PointerEvent) {
 				if ev.Kind == ui.PointerPress && ev.Clicks == 2 {
 					st.FocusIdx.Set(idx)

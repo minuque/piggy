@@ -208,13 +208,13 @@ func viewActiveBoard(ts *theme.ThemeState, st *State, hub *session.Hub, b *sessi
 							isFocused := func() bool {
 								return !c.FocusTakesText() && st.FocusIdx.Get() == idx
 							}
-							row := ui.Row().Key(fmt.Sprintf("opt:%s:%d:%d", b.ID, step, idx)).Style(optionRowStyle(isPicked, isFocused))
+							row := viewOptionControl(q.Multiple, isPicked).
+								Key(fmt.Sprintf("opt:%s:%d:%d", b.ID, step, idx)).
+								Label(option.Label).
+								TabStop(false).
+								KeepFocus().
+								Style(optionRowStyle(isPicked, isFocused))
 							row.Children(func() {
-								if q.Multiple {
-									viewCheckIndicator(isPicked)
-								} else {
-									viewRadioIndicator(isPicked)
-								}
 								ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.SpaceHalf)).Children(func() {
 									ui.Text(option.Label).Style(optionLabelStyle(isPicked))
 									if option.Description != "" {

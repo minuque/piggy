@@ -13,9 +13,13 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
-type providerGroup struct {
+type modelRow struct {
+	key      string
+	header   bool
 	provider string
-	models   []gateway.ModelMetadata
+	model    gateway.ModelMetadata
+	active   bool
+	fav      bool
 }
 
 type ModelPickerSpec struct {
@@ -296,138 +300,151 @@ func viewModelSearchSlot(ts *theme.ThemeState, sp ModelPickerSpec) {
 	})
 }
 
+func modelRows(models []gateway.ModelMetadata, query, scope string, cur gateway.ModelRef, favorite func(gateway.ModelMetadata) bool) []modelRow {
+	var rows, favs []modelRow
+	var providers []string
+	groups := make(map[string][]modelRow)
+	for _, m := range models {
+		if !matchesModelQuery(m, query) {
+			continue
+		}
+		id := m.Provider + "/" + m.ID
+		row := modelRow{provider: m.Provider, model: m, active: m.Provider == cur.Provider && m.ID == cur.ID, fav: favorite(m)}
+		switch {
+		case query == "":
+			if (scope == favoritesScope && row.fav) || (scope != favoritesScope && m.Provider == scope) {
+				row.key = "s:" + id
+				rows = append(rows, row)
+			}
+		case row.fav:
+			row.key = "f:" + id
+			favs = append(favs, row)
+		default:
+			row.key = "m:" + id
+			if _, ok := groups[m.Provider]; !ok {
+				providers = append(providers, m.Provider)
+			}
+			groups[m.Provider] = append(groups[m.Provider], row)
+		}
+	}
+	if len(favs) > 0 {
+		rows = append(rows, modelRow{key: "pgrp:", header: true, provider: favoritesScope})
+		rows = append(rows, favs...)
+	}
+	for _, id := range providers {
+		rows = append(rows, modelRow{key: "pgrp:" + id, header: true, provider: id})
+		rows = append(rows, groups[id]...)
+	}
+	return rows
+}
+
 func viewModelGroupsList(ts *theme.ThemeState, hub *session.Hub, sp ModelPickerSpec, scope *ui.Signal[string]) {
-	ui.ScrollView().Key(sp.KeyPrefix+"model-picker-scroll").Style(s.MaxHeight(300), s.Width(s.Fill)).Children(func() {
-		ui.Column().Style(s.Width(s.Fill), s.Padding(theme.Space1), s.Gap(theme.SpaceHalf)).Children(func() {
+	query := func() string { return strings.ToLower(strings.TrimSpace(sp.Filter.Get())) }
+	rows := ui.NewMemoFunc(func() []modelRow {
+		sp.Rev()
+		return modelRows(hub.AvailableModels(), query(), scope.Get(), sp.Current(), func(m gateway.ModelMetadata) bool {
+			return session.IsFavoriteModel(hub.Prefs, m.Provider, m.ID)
+		})
+	}, nil)
+	ui.Show(func() bool { return len(rows.Get()) > 0 }, func() {
+		list := ui.List(rows, func(r modelRow) string { return r.key }, func(r modelRow, _ ui.ListRow) {
+			if r.header {
+				viewModelGroupHeader(sp, r.provider)
+				return
+			}
+			viewModelRow(ts, hub, sp, r)
+		}).
+			EstimatedRowHeight(theme.ControlXL).
+			Label(locales.ModelPickerTooltip())
+		list.Key(sp.KeyPrefix + "model-picker-scroll")
+		list.Style(s.Width(s.Fill), s.Height(s.Auto), s.MaxHeight(300), s.Padding(theme.Space1), s.Gap(theme.SpaceHalf))
+		ui.Watch(func() string { return scope.Get() + "\x00" + query() }, func(_, _ string) {
+			if len(rows.Peek()) > 0 {
+				list.ScrollTo(0, s.Start)
+			}
+		})
+	}, func() {
+		ui.Column().Style(s.Width(s.Fill), s.Padding(theme.Space1)).Children(func() {
 			ui.Dynamic(func() {
 				sp.Rev()
-				models := hub.AvailableModels()
-				cur := sp.Current()
-				q := strings.ToLower(strings.TrimSpace(sp.Filter.Get()))
-				sc := scope.Get()
-				scoped := q == ""
-
-				var favs, scopedRows []gateway.ModelMetadata
-				groupIndex := make(map[string]int)
-				var groups []providerGroup
-
-				for _, m := range models {
-					if !matchesModelQuery(m, q) {
-						continue
-					}
-					fav := session.IsFavoriteModel(hub.Prefs, m.Provider, m.ID)
-					if scoped {
-						if (sc == favoritesScope && fav) || (sc != favoritesScope && m.Provider == sc) {
-							scopedRows = append(scopedRows, m)
-						}
-						continue
-					}
-					if fav {
-						favs = append(favs, m)
-						continue
-					}
-					idx, exists := groupIndex[m.Provider]
-					if !exists {
-						idx = len(groups)
-						groupIndex[m.Provider] = idx
-						groups = append(groups, providerGroup{provider: m.Provider})
-					}
-					groups[idx].models = append(groups[idx].models, m)
-				}
-
-				if len(scopedRows) > 0 {
-					for _, m := range scopedRows {
-						viewModelRow(ts, hub, sp, "s:", m, cur)
-					}
-					return
-				}
-				if len(favs) == 0 && len(groups) == 0 {
-					if len(models) == 0 && scoped {
-						var act *kit.EmptyAction
-						if sp.OnConfigure != nil {
-							act = &kit.EmptyAction{
-								Label: locales.EmptyModelConfigure(),
-								Key:   sp.KeyPrefix + "model-configure",
-								OnClick: func() {
-									sp.Open.Set(false)
-									sp.OnConfigure()
-								},
-							}
-						}
-						ui.Box().Style(s.Width(s.Fill), s.Padding(theme.Space2)).Children(func() {
-							kit.EmptyState(kit.EmptyStateSpec{
-								Size:    kit.EmptyCard,
-								Kind:    kit.EmptyFirstUse,
-								Icon:    "cpu",
-								Title:   locales.EmptyModelNone(),
-								Primary: act,
-							})
-						})
-						return
-					}
-					if scoped && sc == favoritesScope {
-						providers := modelProviders(models)
-						var viewAll *kit.EmptyAction
-						if len(providers) > 0 {
-							first := providers[0]
-							viewAll = &kit.EmptyAction{
-								Label:   locales.EmptyViewAll(),
-								Key:     sp.KeyPrefix + "model-fav-all",
-								OnClick: func() { scope.Set(first) },
-							}
-						}
-						kit.EmptyState(kit.EmptyStateSpec{
-							Size:    kit.EmptyRow,
-							Kind:    kit.EmptyFirstUse,
-							Title:   locales.ModelNoFavorites(),
-							Primary: viewAll,
-						})
-						return
-					}
-					rawQ := strings.TrimSpace(sp.Filter.Get())
-					msg := locales.ModelNoMatch()
-					if rawQ != "" {
-						msg = locales.EmptyModelNoMatchQuery(rawQ)
-					}
-					kit.EmptyState(kit.EmptyStateSpec{
-						Size:  kit.EmptyMenu,
-						Kind:  kit.EmptyNoResults,
-						Title: msg,
-					})
-					return
-				}
-				if len(favs) > 0 {
-					ui.Row().Style(s.Width(s.Fill), s.Padding(theme.Space1, theme.Space3, theme.SpaceHalf, theme.Space3), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-						theme.Glyph("star", 12, theme.WarningSolid)
-						ui.Text(locales.ModelFavorites()).Style(theme.Text(theme.TextSM), s.FontWeight(600), s.TextColor(s.Palette.TextMuted))
-					})
-					for _, m := range favs {
-						viewModelRow(ts, hub, sp, "f:", m, cur)
-					}
-				}
-				for gi, g := range groups {
-					topPad := float32(theme.Space1)
-					if gi > 0 || len(favs) > 0 {
-						topPad = theme.Space2
-					}
-					ui.Row().Key(sp.KeyPrefix+"pgrp:"+g.provider).Style(s.Width(s.Fill), s.Padding(topPad, theme.Space3, theme.Space1, theme.Space3), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-						theme.VendorLogo(g.provider, 13)
-						ui.Text(theme.VendorDisplayName(g.provider)).Style(theme.Text(theme.TextSM), s.FontWeight(600), s.TextColor(s.Palette.TextMuted))
-					})
-					for _, m := range g.models {
-						viewModelRow(ts, hub, sp, "m:", m, cur)
-					}
-				}
+				viewModelListEmpty(hub.AvailableModels(), sp, scope)
 			})
 		})
 	})
 }
 
-func viewModelRow(ts *theme.ThemeState, hub *session.Hub, sp ModelPickerSpec, prefix string, m gateway.ModelMetadata, cur gateway.ModelRef) {
-	keyID := m.Provider + "/" + m.ID
-	prefix = sp.KeyPrefix + prefix
-	active := m.Provider == cur.Provider && m.ID == cur.ID
-	fav := session.IsFavoriteModel(hub.Prefs, m.Provider, m.ID)
+func viewModelGroupHeader(sp ModelPickerSpec, provider string) {
+	ui.Row().Key(sp.KeyPrefix+"pgrp:"+provider).Style(s.Width(s.Fill), s.Padding(theme.Space2, theme.Space3, theme.Space1, theme.Space3), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
+		label := locales.ModelFavorites()
+		if provider == favoritesScope {
+			theme.Glyph("star", 12, theme.WarningSolid)
+		} else {
+			theme.VendorLogo(provider, 13)
+			label = theme.VendorDisplayName(provider)
+		}
+		ui.Text(label).Style(theme.Text(theme.TextSM), s.FontWeight(600), s.TextColor(s.Palette.TextMuted))
+	})
+}
+
+func viewModelListEmpty(models []gateway.ModelMetadata, sp ModelPickerSpec, scope *ui.Signal[string]) {
+	rawQ := strings.TrimSpace(sp.Filter.Get())
+	scoped, sc := rawQ == "", scope.Get()
+	if len(models) == 0 && scoped {
+		var act *kit.EmptyAction
+		if sp.OnConfigure != nil {
+			act = &kit.EmptyAction{
+				Label: locales.EmptyModelConfigure(),
+				Key:   sp.KeyPrefix + "model-configure",
+				OnClick: func() {
+					sp.Open.Set(false)
+					sp.OnConfigure()
+				},
+			}
+		}
+		ui.Box().Style(s.Width(s.Fill), s.Padding(theme.Space2)).Children(func() {
+			kit.EmptyState(kit.EmptyStateSpec{
+				Size:    kit.EmptyCard,
+				Kind:    kit.EmptyFirstUse,
+				Icon:    "cpu",
+				Title:   locales.EmptyModelNone(),
+				Primary: act,
+			})
+		})
+		return
+	}
+	if scoped && sc == favoritesScope {
+		providers := modelProviders(models)
+		var viewAll *kit.EmptyAction
+		if len(providers) > 0 {
+			first := providers[0]
+			viewAll = &kit.EmptyAction{
+				Label:   locales.EmptyViewAll(),
+				Key:     sp.KeyPrefix + "model-fav-all",
+				OnClick: func() { scope.Set(first) },
+			}
+		}
+		kit.EmptyState(kit.EmptyStateSpec{
+			Size:    kit.EmptyRow,
+			Kind:    kit.EmptyFirstUse,
+			Title:   locales.ModelNoFavorites(),
+			Primary: viewAll,
+		})
+		return
+	}
+	msg := locales.ModelNoMatch()
+	if rawQ != "" {
+		msg = locales.EmptyModelNoMatchQuery(rawQ)
+	}
+	kit.EmptyState(kit.EmptyStateSpec{
+		Size:  kit.EmptyMenu,
+		Kind:  kit.EmptyNoResults,
+		Title: msg,
+	})
+}
+
+func viewModelRow(ts *theme.ThemeState, hub *session.Hub, sp ModelPickerSpec, r modelRow) {
+	m, active, fav := r.model, r.active, r.fav
+	rowKey := sp.KeyPrefix + r.key
 
 	attrs := []s.Attr{
 		s.Width(s.Fill),
@@ -442,9 +459,9 @@ func viewModelRow(ts *theme.ThemeState, hub *session.Hub, sp ModelPickerSpec, pr
 		attrs = append(attrs, s.Background(s.Transparent), s.Hover(s.Background(theme.HoverBg)))
 	}
 
-	row := ui.Row().Key(prefix + keyID).Style(attrs...)
+	row := ui.Row().Key(rowKey).Style(attrs...)
 	row.Children(func() {
-		pick := ui.Row().Key("pick:"+prefix+keyID).Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.Space2), s.Align(s.Center), s.Cursor(s.CursorPointer)).Label(keyID)
+		pick := ui.Row().Key("pick:"+rowKey).Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.Space2), s.Align(s.Center), s.Cursor(s.CursorPointer)).Label(m.Provider + "/" + m.ID)
 		weight := s.Regular
 		if active {
 			weight = s.Medium
@@ -469,7 +486,7 @@ func viewModelRow(ts *theme.ThemeState, hub *session.Hub, sp ModelPickerSpec, pr
 			favCol = theme.WarningSolid
 			favLabel = locales.ModelUnfavorite()
 		}
-		favBtn := ui.ButtonBase().Key("fav:"+prefix+keyID).Label(favLabel).Tooltip(favLabel).
+		favBtn := ui.ButtonBase().Key("fav:"+rowKey).Label(favLabel).Tooltip(favLabel).
 			Style(
 				s.Width(theme.ControlSM),
 				s.Height(theme.ControlSM),

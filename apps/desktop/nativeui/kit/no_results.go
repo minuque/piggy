@@ -97,7 +97,7 @@ func noResultsTileView() {
 		s.Align(s.Center),
 		s.NoShrink(true),
 	).Children(func() {
-		theme.DuotoneIcon("search", noResultsIcon, s.Palette.Accent).Style(
+		theme.DuotoneIcon("search", noResultsIcon, theme.EmptyNeutral).Style(
 			s.X(func() float32 {
 				return noResultsSweep * float32(math.Sin(2*math.Pi*float64(sweep.Get())))
 			}),
