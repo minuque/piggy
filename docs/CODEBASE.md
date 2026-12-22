@@ -18,6 +18,8 @@
 
 ## gateway 与扩展
 
+- 网关自己决定何时退出：有连接、运行中的回合或后台任务、排队消息时保持运行，都没有满 60 秒后退出。桌面目前仍以 `--tethered` 启动它，stdin 关闭即停。
+- 一个数据目录只有一个网关：`infra/control-channel.ts` 的本机管道既是锁也是发现入口，应答用 `browser-session-secret` 签名。`dist/build-id` 是构建产物的内容哈希，用来判断网关与桌面是否同一份代码。
 - 内置扩展只用 pi 公开的 Extension API；不够用时不在 gateway 给扩展开私有接口。
 - 用户在 pi 里装的扩展默认不加载，设置页打开且 pi 里也启用才加载；`packages` 里的包 piggy 不加载也不替用户安装。
 - SDK 跟版：本机 pi 支持 `MIN_PI_VERSION`（`packages/gateway/src/infra/pi-locator.ts`）到最新版，且两边 `CURRENT_SESSION_VERSION` 一致。`REQUIRED_PI_*_EXPORTS` 只列最低版本已有的导出；新版才有的导出用命名空间导入按需读取，不写静态命名导入。`pnpm test:pi-compat` 用根 `package.json` 锁定的 `pi-coding-agent-min`（须等于最低版本）跑预检、真实模块链接与后端单测，CI 每次都跑；带版本参数时临时从 npm 安装该版本，只在本地用。改最低版本时同步改这个别名依赖和 README 的兼容性表。

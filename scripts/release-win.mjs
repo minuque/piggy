@@ -1,8 +1,10 @@
 import { spawn } from "node:child_process"
+import { once } from "node:events"
 import { existsSync } from "node:fs"
 import { mkdtemp, readFile, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
+import { pathToFileURL } from "node:url"
 
 import { run } from "./run.mjs"
 
@@ -11,6 +13,22 @@ const releaseDir = join(root, "release/win-unpacked")
 
 if (process.platform !== "win32") {
   throw new Error("pnpm release:win 只支持在 Windows 上构建桌面产物")
+}
+
+async function assertControlStop(runtimeDir, home, child) {
+  const dist = (path) => import(pathToFileURL(join(runtimeDir, "gateway/dist", path)).href)
+  const { controlAddress, requestControl } = await dist("infra/control-channel.js")
+  const { loadBrowserSecret } = await dist("auth/browser-session.js")
+  const secret = await loadBrowserSecret(join(home, "browser-session-secret"))
+  const address = controlAddress(home, secret)
+  const { pid } = await requestControl(address, secret, "identify")
+
+  if (pid !== child.pid) throw new Error(`控制通道应答的进程是 ${pid}，应为 ${child.pid}`)
+  const exited = once(child, "exit", { signal: AbortSignal.timeout(8_000) })
+  await requestControl(address, secret, "stop")
+  const [code] = await exited
+
+  if (code !== 0) throw new Error(`本机网关停止时退出码为 ${code}`)
 }
 
 async function assertStandaloneGatewaySurface(runtimeDir) {
@@ -23,7 +41,7 @@ async function assertStandaloneGatewaySurface(runtimeDir) {
   const tempHome = await mkdtemp(join(tmpdir(), "piggy-release-check-"))
   const child = spawn(process.execPath, [entry, "--port", "0", "--require-local-pi"], {
     env: { ...process.env, PIGGY_HOME: tempHome, PIGGY_SESSION_DIR: join(tempHome, "sessions") },
-    stdio: ["pipe", "pipe", "pipe"],
+    stdio: ["ignore", "pipe", "pipe"],
     windowsHide: true,
   })
 
@@ -88,23 +106,9 @@ async function assertStandaloneGatewaySurface(runtimeDir) {
         rejectOpen(new Error("WebSocket 升级失败"))
       })
     })
+    await assertControlStop(runtimeDir, tempHome, child)
   } finally {
-    if (child.exitCode === null) {
-      child.stdin.write('{"type":"stop"}\n')
-      child.stdin.end()
-      await new Promise((resolveExit) => {
-        const timer = setTimeout(() => {
-          child.kill()
-          resolveExit()
-        }, 4_000)
-
-        child.once("exit", () => {
-          clearTimeout(timer)
-          resolveExit()
-        })
-      })
-    }
-
+    if (child.exitCode === null) child.kill()
     await rm(tempHome, { recursive: true, force: true })
   }
 }

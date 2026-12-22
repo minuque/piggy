@@ -71,7 +71,7 @@ func StartGatewayProcess(
 	paths RuntimePaths,
 	onUnexpectedExit func(err error),
 ) (*GatewayProcess, error) {
-	args := []string{paths.GatewayEntry}
+	args := []string{paths.GatewayEntry, "--tethered"}
 	port := preferredGatewayPort
 	if envPort := strings.TrimSpace(os.Getenv("PIGGY_GATEWAY_PORT")); envPort != "" {
 		if parsed, err := strconv.Atoi(envPort); err == nil && parsed >= 0 {

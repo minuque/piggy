@@ -1,11 +1,18 @@
-import { resolve } from "node:path"
+import { readFile } from "node:fs/promises"
+import { dirname, join, resolve } from "node:path"
 import { createInterface } from "node:readline"
 import { parseArgs } from "node:util"
 
+import { browserSecretFile, loadBrowserSecret } from "./auth/browser-session.js"
+import { ControlChannel, controlAddress } from "./infra/control-channel.js"
+import { watchIdle } from "./infra/idle-exit.js"
 import { locateLocalPi, type PiLocation } from "./infra/pi-locator.js"
 import { registerPiModuleLoader, verifyPiRuntime } from "./infra/pi-loader.js"
 
 const IPC_PREFIX = "__PIGGY_IPC__:"
+const LOCK_WAIT_MS = 10_000
+const IDLE_GRACE_MS = 60_000
+const IDLE_CHECK_MS = 5_000
 
 type ChildIpcMessage =
   | {
@@ -37,6 +44,7 @@ const { values } = parseArgs({
     "require-local-pi": { type: "boolean" },
     "experimental-extensions": { type: "boolean" },
     preflight: { type: "boolean" },
+    tethered: { type: "boolean" },
   },
 })
 
@@ -61,18 +69,37 @@ if (!location) {
   process.exit(1)
 }
 
-let gateway: { start(): Promise<number>; stop(): Promise<void>; launchToken: string } | undefined
+let gateway: { stop(): Promise<void> } | undefined
+let control: ControlChannel | undefined
 let stopping = false
 
 async function stop(): Promise<void> {
   if (stopping) return
   stopping = true
+  control?.beginStop()
 
   try {
     await gateway?.stop()
   } finally {
     process.exit(0)
   }
+}
+
+function followParent(): void {
+  const rl = createInterface({ input: process.stdin, crlfDelay: Number.POSITIVE_INFINITY })
+
+  rl.on("line", (line) => {
+    const trimmed = line.trim()
+
+    if (!trimmed) return
+
+    try {
+      const message = JSON.parse(trimmed) as ParentIpcMessage
+
+      if (message.type === "stop") void stop()
+    } catch {}
+  })
+  rl.once("close", () => void stop())
 }
 
 try {
@@ -89,20 +116,8 @@ try {
 
   registerPiModuleLoader(location)
   const gatewayMod = await import("./index.js")
-  const rl = createInterface({ input: process.stdin, crlfDelay: Number.POSITIVE_INFINITY })
 
-  rl.on("line", (line) => {
-    const trimmed = line.trim()
-
-    if (!trimmed) return
-
-    try {
-      const message = JSON.parse(trimmed) as ParentIpcMessage
-
-      if (message.type === "stop") void stop()
-    } catch {}
-  })
-  rl.once("close", () => void stop())
+  if (values.tethered) followParent()
   process.once("SIGINT", () => void stop())
   process.once("SIGTERM", () => void stop())
 
@@ -111,8 +126,17 @@ try {
   const sessionDir = envDir("PIGGY_SESSION_DIR")
   const piggyHome = envDir("PIGGY_HOME")
   const cwd = envDir("PIGGY_CWD")
+  const secretFile = browserSecretFile(sessionDir, piggyHome)
+  const secret = await loadBrowserSecret(secretFile)
 
-  gateway = new gatewayMod.default({
+  control = await ControlChannel.acquire(
+    controlAddress(dirname(secretFile), secret),
+    secret,
+    LOCK_WAIT_MS,
+  )
+  if (!control) throw new Error("这个数据目录已有另一个 piggy 网关在运行。")
+
+  const instance = new gatewayMod.default({
     port: listenPort,
     fallbackPort: listenPort > 0,
     ...(sessionDir ? { sessionDir } : {}),
@@ -120,16 +144,29 @@ try {
     ...(cwd ? { cwd } : {}),
     ...(values["experimental-extensions"] ? { experimentalExtensions: true } : {}),
   })
-  const port = await gateway.start()
-  emit({
-    type: "ready",
-    port,
-    launchToken: gateway.launchToken,
+  gateway = instance
+  const identity = {
+    port: await instance.start(),
+    launchToken: instance.launchToken,
     nodeVersion: process.version,
     piVersion: location.version,
     piRoot: location.packageDir,
     piSource: location.source,
+  }
+  const buildId = (await readFile(join(import.meta.dirname, "build-id"), "utf8")).trim()
+
+  control.open({
+    identify: () => ({ ...identity, buildId, pid: process.pid, working: instance.hasWork() }),
+    stop: () => void stop(),
   })
+  if (!values.tethered)
+    watchIdle({
+      inUse: () => instance.inUse(),
+      onIdle: () => void stop(),
+      graceMs: IDLE_GRACE_MS,
+      intervalMs: IDLE_CHECK_MS,
+    })
+  emit({ type: "ready", ...identity })
 } catch (error) {
   emit({ type: "failed", message: error instanceof Error ? error.message : String(error) })
   process.exit(1)

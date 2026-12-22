@@ -5,6 +5,7 @@ import { LiveSessions, type ClientConnection } from "../src/server/live-sessions
 
 function fakeRuntime(phase: SessionSnapshot["phase"], id = "s-1") {
   let current = phase
+  let queued = false
   const listeners = new Set<(event: SessionRuntimeEvent) => void>()
   return {
     emit(event: SessionRuntimeEvent) {
@@ -26,10 +27,14 @@ function fakeRuntime(phase: SessionSnapshot["phase"], id = "s-1") {
       },
       extensionDialogs: () => [],
       hasRunningTasks: () => false,
+      hasQueuedMessages: () => queued,
       dispose: vi.fn(async () => {}),
     },
     setPhase(next: SessionSnapshot["phase"]) {
       current = next
+    },
+    setQueued(next: boolean) {
+      queued = next
     },
   }
 }
@@ -212,6 +217,31 @@ describe("LiveSessions 历史基线", () => {
       live.execute(client, { command: "sync_history", sessionId: "s-1" }),
     ).rejects.toThrow("appended elsewhere")
     expect(sent(client)).toEqual([])
+  })
+})
+
+describe("LiveSessions 占用判断", () => {
+  it("断开后仍在运行或有排队消息时算占用，都没有才算空闲", async () => {
+    const fake = fakeRuntime("turn")
+    const live = new LiveSessions({
+      service: { openSession: async () => fake.runtime } as never,
+      broadcastServerSnapshot: vi.fn(),
+      broadcastEvent: vi.fn(),
+      reportError: vi.fn(),
+      isClosing: () => false,
+    })
+    const client = connection()
+
+    await live.execute(client, { command: "attach_session", sessionId: "s-1" })
+    await live.disconnect(client)
+    expect(live.hasWork()).toBe(true)
+
+    fake.setQueued(true)
+    fake.setPhase("idle")
+    expect(live.hasWork()).toBe(true)
+
+    fake.setQueued(false)
+    expect(live.hasWork()).toBe(false)
   })
 })
 

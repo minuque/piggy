@@ -1,12 +1,32 @@
-import { mkdtemp, rm, writeFile } from "node:fs/promises"
+import { createHash } from "node:crypto"
+import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
-import { join, resolve } from "node:path"
+import { join, relative, resolve } from "node:path"
 
 import { run } from "./run.mjs"
 
 const root = resolve(import.meta.dirname, "..")
 const gateway = join(root, "packages/gateway")
 const temp = await mkdtemp(join(tmpdir(), "nono-package-"))
+
+async function contentHash() {
+  const hash = createHash("sha256")
+
+  for (const name of ["protocol", "environment", "extensions", "gateway"]) {
+    const pkg = join(root, "packages", name)
+    const files = (await readdir(join(pkg, "dist"), { recursive: true, withFileTypes: true }))
+      .filter((entry) => entry.isFile() && !entry.name.endsWith(".d.ts"))
+      .map((entry) => join(entry.parentPath, entry.name))
+
+    for (const file of [join(pkg, "package.json"), ...files.sort()]) {
+      const content = await readFile(file)
+      hash.update(`${relative(root, file).replaceAll("\\", "/")}\0${content.byteLength}\0`)
+      hash.update(content)
+    }
+  }
+
+  return hash.digest("hex")
+}
 
 try {
   run("pnpm", ["--filter", "@piggy/protocol", "build"], { cwd: root })
@@ -35,6 +55,7 @@ try {
     }),
   )
   run("pnpm", ["exec", "tsc", "-p", gatewayConfig], { cwd: root })
+  await writeFile(join(gateway, "dist/build-id"), `${await contentHash()}\n`)
 } finally {
   await rm(temp, { recursive: true, force: true })
 }

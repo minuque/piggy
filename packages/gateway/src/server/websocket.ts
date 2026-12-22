@@ -115,6 +115,14 @@ export class ProtocolServer {
     await this.sessions.close()
   }
 
+  hasWork(): boolean {
+    return this.sessions.hasWork()
+  }
+
+  inUse(): boolean {
+    return this.connections.size > 0 || this.hasWork()
+  }
+
   evictSession(sessionId: string) {
     return this.sessions.evict(sessionId)
   }

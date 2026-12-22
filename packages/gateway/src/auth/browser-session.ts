@@ -106,7 +106,7 @@ function decodeCookie(value: string, secret: Buffer): CookiePayload | undefined 
   }
 }
 
-async function loadSecret(file: string): Promise<Buffer> {
+export async function loadBrowserSecret(file: string): Promise<Buffer> {
   try {
     const parsed = JSON.parse(await readFile(file, "utf8")) as { version?: number; secret?: string }
     const secret = typeof parsed.secret === "string" ? decode(parsed.secret) : undefined
@@ -119,7 +119,17 @@ async function loadSecret(file: string): Promise<Buffer> {
 
   const secret = randomBytes(SECRET_BYTES)
   await mkdir(dirname(file), { recursive: true })
-  await writeFile(file, JSON.stringify({ version: 1, secret: encode(secret) }), { mode: 0o600 })
+
+  try {
+    await writeFile(file, JSON.stringify({ version: 1, secret: encode(secret) }), {
+      mode: 0o600,
+      flag: "wx",
+    })
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error
+    return loadBrowserSecret(file)
+  }
+
   await chmod(file, 0o600)
   return secret
 }
@@ -131,7 +141,7 @@ export class BrowserSession {
   constructor(private readonly file: string) {}
 
   async open(): Promise<void> {
-    this.secret = await loadSecret(this.file)
+    this.secret = await loadBrowserSecret(this.file)
   }
 
   authorizationHeader(): string {

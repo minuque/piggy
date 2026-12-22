@@ -258,6 +258,10 @@ export class LiveSessions {
     return metadata
   }
 
+  hasWork(): boolean {
+    return this.opening.size > 0 || [...this.live.values()].some((live) => this.inUse(live))
+  }
+
   runningSessions(): Record<string, number> {
     return Object.fromEntries(this.running)
   }
@@ -274,14 +278,7 @@ export class LiveSessions {
       return
     }
 
-    const snapshot = await live.runtime.snapshot()
-    const busy =
-      live.connections.size > 0 ||
-      live.operationCount > 0 ||
-      (!live.terminal &&
-        (snapshot.phase !== "idle" || live.runtime.hasRunningTasks() || snapshot.queue.length > 0))
-
-    if (busy) throw new SessionBusyError("会话正在使用中，请先停止运行或关闭会话")
+    if (this.inUse(live)) throw new SessionBusyError("会话正在使用中，请先停止运行或关闭会话")
 
     this.parked.delete(sessionId)
     live.unsubscribe()
@@ -601,7 +598,10 @@ export class LiveSessions {
       live.disposing !== undefined ||
       live.connections.size > 0 ||
       live.operationCount > 0 ||
-      (!live.terminal && (live.runtime.getPhase() !== "idle" || live.runtime.hasRunningTasks()))
+      (!live.terminal &&
+        (live.runtime.getPhase() !== "idle" ||
+          live.runtime.hasRunningTasks() ||
+          live.runtime.hasQueuedMessages()))
     )
   }
 

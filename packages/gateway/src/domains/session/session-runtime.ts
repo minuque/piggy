@@ -225,6 +225,10 @@ export class PiHostSession implements SessionRuntime {
     return this.tasks.some((task) => task.status === "running" || task.status === "queued")
   }
 
+  hasQueuedMessages(): boolean {
+    return this.queue.hasPending()
+  }
+
   contextUsage(preview?: boolean) {
     return estimateContextUsage(this.session, preview, (timestamp) =>
       this.firstTokens.get(timestamp),

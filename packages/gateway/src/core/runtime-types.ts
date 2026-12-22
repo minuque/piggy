@@ -93,6 +93,7 @@ export interface SessionRuntime {
   ): Promise<void>
   declineAsk(toolCallId: string): Promise<void>
   hasRunningTasks(): boolean
+  hasQueuedMessages(): boolean
   dispose(): Promise<void>
 }
 

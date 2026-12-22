@@ -76,6 +76,14 @@ export class Gateway {
     return this.browser.launchToken
   }
 
+  hasWork(): boolean {
+    return this.protocol.hasWork()
+  }
+
+  inUse(): boolean {
+    return this.protocol.inUse()
+  }
+
   authorizationHeader(): string {
     return this.browser.authorizationHeader()
   }

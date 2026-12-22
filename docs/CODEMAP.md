@@ -69,10 +69,10 @@
 | `packages/gateway/src/domains/extensions/` | 扩展/技能/提示词/MCP 配置加载、探测与命令注入 | `composer-commands.ts`、`extension-config.ts`、`extension-detail.ts`、`extension-types.ts`、`index.ts`、`mcp-cli.ts`、`mcp-config-write.ts`、`mcp-config.ts`、`mcp-probe.ts`、`pi-settings-patch.ts`、`pi-settings.ts`、`project-instructions.ts`、`prompts-config.ts`、`resource-loader.ts`、`shell-tools.ts`、`skills-config.ts`、`user-extensions.ts`、`workspace-resources.ts` |
 | `packages/gateway/src/domains/providers/` | 提供商/模型元数据、登录鉴权与视图投影 | `index.ts`、`model-metadata.ts`、`models-config.ts`、`provider-config.ts`、`provider-error.ts`、`provider-login.ts`、`provider-service.ts`、`provider-view.ts` |
 | `packages/gateway/src/domains/workspace/` | 已授权工作区与 Git 状态存储 | `authorized-workspaces.ts`、`index.ts`、`workspace-git-store.ts`、`workspace-git.ts` |
-| `packages/gateway/src/infra/` | 本机目录/Git diff/gitignore、Pi 定位与按需加载 | `directory.ts`、`git-diff.ts`、`git-ignore.ts`、`pi-loader.ts`、`pi-locator.ts`、`piggy-file.ts` |
+| `packages/gateway/src/infra/` | 本机目录/Git diff/gitignore、Pi 定位与按需加载 | `control-channel.ts`、`directory.ts`、`git-diff.ts`、`git-ignore.ts`、`idle-exit.ts`、`pi-loader.ts`、`pi-locator.ts`、`piggy-file.ts` |
 | `packages/gateway/src/server/` | HTTP 路由、WebSocket 推送、文件/搜索接口与宿主代理 | `agent-config.ts`、`content-search.ts`、`fs-routes.ts`、`host-broker.ts`、`host.ts`、`live-sessions.ts`、`platform.ts`、`prompt-routes.ts`、`provider-http.ts`、`providers.ts`、`router.ts`、`websocket.ts` |
 | `packages/gateway/src/store/` | 偏好、快捷键、归档会话与扩展白名单持久化 | `extension-allowlist.ts`、`keybindings.ts`、`preferences.ts`、`session-archives.ts` |
-| `packages/gateway/test/` | 网关单测与夹具 | 60 个测试文件 |
+| `packages/gateway/test/` | 网关单测与夹具 | 61 个测试文件 |
 
 ## 协议、环境与内置扩展（packages/*）
 
