@@ -130,7 +130,7 @@ func viewCommitsDrawer(ts *theme.ThemeState, st *State, hub *session.Hub, railH 
 			)
 			ui.Text(func() string { return strconv.Itoa(st.GitCommitsTotal.Get()) }).Style(
 				style.Font(ts.MonoFont),
-				theme.Text(theme.TextSM),
+				theme.Text(theme.TextXS),
 				style.TextColor(style.Palette.TextMuted),
 			)
 		})
@@ -506,7 +506,7 @@ func viewDiffCounts(ts *theme.ThemeState, f gateway.GitDiffFile) {
 	if f.Untracked {
 		ui.Text("U").Style(
 			style.Font(ts.MonoFont),
-			theme.Text(theme.TextSM),
+			theme.Text(theme.TextXS),
 			style.FontWeight(style.Semibold),
 			style.TextColor(style.Palette.Success),
 			style.NoShrink(true),
@@ -517,14 +517,14 @@ func viewDiffCounts(ts *theme.ThemeState, f gateway.GitDiffFile) {
 		if f.Added != nil {
 			ui.Text("+"+strconv.Itoa(*f.Added)).Style(
 				style.Font(ts.MonoFont),
-				theme.Text(theme.TextSM),
+				theme.Text(theme.TextXS),
 				style.TextColor(style.Palette.Success),
 			)
 		}
 		if f.Deleted != nil {
 			ui.Text("-"+strconv.Itoa(*f.Deleted)).Style(
 				style.Font(ts.MonoFont),
-				theme.Text(theme.TextSM),
+				theme.Text(theme.TextXS),
 				style.TextColor(theme.DangerSolid),
 			)
 		}

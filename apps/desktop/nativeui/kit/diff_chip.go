@@ -30,7 +30,7 @@ func diffChipBox(bg s.Color, content func()) {
 func diffChipText(ts *theme.ThemeState, fg s.Color) s.Attr {
 	return s.Of(
 		s.Font(ts.BodyFont),
-		s.FontSize(func() float32 { return max(10, ts.CodeSize.Get()-1.5) }),
+		s.FontSize(func() float32 { return max(10, ts.CodeSize.Get()-2) }),
 		s.FontWeight(500),
 		s.TextColor(fg),
 	)

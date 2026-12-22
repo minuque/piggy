@@ -43,7 +43,7 @@ func viewAskRecordRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 								answered++
 							}
 						}
-						ui.Textf("%d / %d", answered, len(row.AskLines)).Style(theme.Text(theme.TextSM), style.TextColor(style.Palette.TextMuted), style.NoShrink(true))
+						ui.Textf("%d / %d", answered, len(row.AskLines)).Style(theme.Text(theme.TextXS), style.TextColor(style.Palette.TextMuted), style.NoShrink(true))
 					}
 				})
 				ui.Column().Style(style.Width(style.Fill)).Children(func() {

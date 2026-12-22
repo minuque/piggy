@@ -490,12 +490,8 @@ func viewAppearancePreview(ts *theme.ThemeState, st *State) {
 				Style(style.Font(ts.BodyFont), style.FontSize(ts.MarkdownSize), style.LineHeight(ts.MarkdownLineHeight), style.TextColor(style.Palette.Text))
 			ui.Row().Style(style.Align(style.Center), style.Gap(theme.Space2)).Children(func() {
 				ui.Text(locales.AppearancePreviewTools()).Style(style.Font(ts.BodyFont), style.FontSize(ts.CodeSize), style.TextColor(style.Palette.TextMuted))
-				ui.Box().Style(style.Padding(theme.SpaceHalf, theme.Space1), style.Radius(theme.RadiusXS), style.Background(theme.SuccessSubtle)).Children(func() {
-					ui.Text("+12").Style(style.Font(ts.BodyFont), style.FontSize(func() float32 { return max(10, ts.CodeSize.Get()-1.5) }), style.FontWeight(500), style.TextColor(style.Palette.Success))
-				})
-				ui.Box().Style(style.Padding(theme.SpaceHalf, theme.Space1), style.Radius(theme.RadiusXS), style.Background(theme.DangerSubtle)).Children(func() {
-					ui.Text("-4").Style(style.Font(ts.BodyFont), style.FontSize(func() float32 { return max(10, ts.CodeSize.Get()-1.5) }), style.FontWeight(500), style.TextColor(theme.DangerSolid))
-				})
+				kit.DiffChip(ts, "+12", style.Palette.Success, theme.SuccessSubtle)
+				kit.DiffChip(ts, "-4", theme.DangerSolid, theme.DangerSubtle)
 				ui.Text("3s").Style(style.Font(ts.BodyFont), style.FontSize(func() float32 { return max(10, ts.CodeSize.Get()-0.5) }), style.TextColor(style.Palette.TextMuted))
 			})
 

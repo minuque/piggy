@@ -183,13 +183,13 @@ func viewDiffSummaryCard(ts *theme.ThemeState, st *State, hub *session.Hub, slot
 					ui.Row().Style(style.Gap(theme.Space2), style.NoShrink(true)).Children(func() {
 						ui.Text(fmt.Sprintf("+%d", f.Add)).Style(
 							style.Font(ts.BodyFont),
-							theme.Text(theme.TextSM),
+							theme.Text(theme.TextXS),
 							style.FontWeight(500),
 							style.TextColor(style.Palette.Success),
 						)
 						ui.Text(fmt.Sprintf("-%d", f.Del)).Style(
 							style.Font(ts.BodyFont),
-							theme.Text(theme.TextSM),
+							theme.Text(theme.TextXS),
 							style.FontWeight(500),
 							style.TextColor(theme.DangerSolid),
 						)

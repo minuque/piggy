@@ -215,7 +215,7 @@ func viewInboxBadge(g badgeGroup, id string) {
 		theme.MutedGlyphFor(btn, g.icon, 14)
 		if n > 1 {
 			ui.Text(fmt.Sprint(n)).Style(
-				theme.Text(theme.TextSM),
+				theme.Text(theme.TextXS),
 				style.FontFeatures("tnum"),
 				style.TextColor(style.Palette.TextMuted),
 				style.NoShrink(true),

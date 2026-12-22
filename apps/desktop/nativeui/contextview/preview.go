@@ -352,7 +352,7 @@ func viewPreviewNavBar(ts *theme.ThemeState, st *State, preview *ui.Signal[*gate
 							}),
 							s.MaxLines(1),
 						)
-						ui.Text(tokText).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.MaxLines(1))
+						ui.Text(tokText).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.MaxLines(1))
 						ui.Show(func() bool { return tabID != previewTabAll && previewTabHasChanges(preview.Get(), tabID) }, func() {
 							ui.Box().Style(s.Width(5), s.Height(5), s.Radius(theme.RadiusFull), s.NoShrink(true), s.Background(theme.WarningSolid))
 						})

@@ -210,7 +210,7 @@ func (w *Workbench) viewGitTotals() {
 		ui.Show(func() bool { return value(totals.Get()) > 0 }, func() {
 			kit.NumberText(kit.NumberPushed, func() string { return sign + strconv.Itoa(value(totals.Get())) },
 				style.Font(w.themeState.MonoFont),
-				theme.Text(theme.TextSM),
+				theme.Text(theme.TextXS),
 				style.TextColor(col),
 				kit.NumberPushed.EaseWidth(),
 			)
