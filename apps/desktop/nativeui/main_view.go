@@ -184,39 +184,46 @@ func (w *Workbench) switchButton(sw header.Switch) {
 	header.SwitchButton(w.themeState, w.hub, sw)
 }
 
+type gitTotals struct {
+	files, added, deleted int
+}
+
 func (w *Workbench) viewGitTotals() {
-	ui.Dynamic(func() {
+	totals := ui.NewMemo(func() gitTotals {
+		var t gitTotals
 		diff := w.workspace.GitDiff.Get()
-		if diff == nil || len(diff.Files) == 0 {
-			return
+		if diff == nil {
+			return t
 		}
-		added, deleted := 0, 0
+		t.files = len(diff.Files)
 		for _, f := range diff.Files {
 			if f.Added != nil {
-				added += *f.Added
+				t.added += *f.Added
 			}
 			if f.Deleted != nil {
-				deleted += *f.Deleted
+				t.deleted += *f.Deleted
 			}
 		}
-		count := func(text string, col style.Color) {
-			ui.Text(text).Style(
+		return t
+	})
+	count := func(sign string, value func(gitTotals) int, col style.Color) {
+		ui.Show(func() bool { return value(totals.Get()) > 0 }, func() {
+			kit.NumberText(kit.NumberPushed, func() string { return sign + strconv.Itoa(value(totals.Get())) },
 				style.Font(w.themeState.MonoFont),
 				theme.Text(theme.TextSM),
 				style.TextColor(col),
+				kit.NumberPushed.EaseWidth(),
 			)
+		})
+	}
+	count("", func(t gitTotals) int {
+		if t.added > 0 || t.deleted > 0 {
+			return 0
 		}
-		if added == 0 && deleted == 0 {
-			count(strconv.Itoa(len(diff.Files)), style.Palette.TextMuted)
-			return
-		}
-		if added > 0 {
-			count("+"+strconv.Itoa(added), style.Palette.Success)
-		}
-		if deleted > 0 {
-			count("-"+strconv.Itoa(deleted), theme.DangerSolid)
-		}
-	})
+		return t.files
+	}, style.Palette.TextMuted)
+	count("+", func(t gitTotals) int { return t.added }, style.Palette.Success)
+	count("-", func(t gitTotals) int { return t.deleted }, theme.DangerSolid)
 }
 
 func (w *Workbench) viewTerminalDot() {

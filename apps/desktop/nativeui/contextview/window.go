@@ -159,13 +159,11 @@ func viewContextPanel(ts *theme.ThemeState, st *State, hub *session.Hub) {
 			ui.Column().Style(s.Width(s.Fill), s.Padding(0, theme.Space4), s.Gap(theme.Space2)).Children(func() {
 				ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 					ui.Text(locales.ContextTitle()).Style(s.FontSize(size), s.TextColor(s.Palette.TextMuted))
-					ui.Text(func() string { u := usage(); return formatShare(u.Used, u.Window) }).
-						Style(s.FontSize(size), s.FontWeight(600), s.FontFeatures("tnum")).
-						ContentTransition(ui.ContentTransition{Numeric: true})
+					kit.NumberText(kit.NumberPushed, func() string { u := usage(); return formatShare(u.Used, u.Window) }).
+						Style(s.FontSize(size), s.FontWeight(600))
 					ui.Spacer()
-					ui.Text(func() string { u := usage(); return locales.ContextOf(formatTokens(u.Used), formatTokens(u.Window)) }).
-						Style(s.FontSize(size), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.MaxLines(1)).
-						ContentTransition(ui.ContentTransition{Numeric: true})
+					kit.NumberText(kit.NumberPushed, func() string { u := usage(); return locales.ContextOf(formatTokens(u.Used), formatTokens(u.Window)) }).
+						Style(s.FontSize(size), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
 				})
 				viewContextBar(st)
 			})
@@ -187,6 +185,7 @@ func viewContextPanel(ts *theme.ThemeState, st *State, hub *session.Hub) {
 
 func viewContextBar(st *State) {
 	var width float32
+	var motion *usageMotion
 	bar := ui.Box().Key("context-bar").
 		Label(func() string {
 			if u := st.UsageSig.Get(); u != nil {
@@ -202,7 +201,7 @@ func viewContextBar(st *State) {
 		}))
 	bar.Draw(func(p *ui.Painter, r ui.Rect) {
 		width = r.W
-		drawContextBar(p, r, st.UsageSig.Peek(), st.Focus.Peek())
+		drawContextBar(p, r, motion.shown(), st.Focus.Peek())
 	})
 	bar.OnPointerMove(func(x, _ float32) {
 		if key := contextBarKey(st.UsageSig.Peek(), width, x); key != st.Focus.Peek() {
@@ -220,7 +219,7 @@ func viewContextBar(st *State) {
 		}
 	})
 	ui.Watch(st.Focus.Get, func(_, _ string) { bar.Repaint() })
-	ui.Watch(st.UsageSig.Get, func(_, _ *gateway.ContextUsageEstimate) { bar.Repaint() })
+	motion = followUsage(st.UsageSig, func() { bar.Repaint() })
 }
 
 func contextGroupTipSummary(u *gateway.ContextUsageEstimate, key string) string {
@@ -339,7 +338,7 @@ func viewContextLegend(ts *theme.ThemeState, st *State, usage func() *gateway.Co
 			btn.Children(func() {
 				ui.Box().Style(s.Width(8), s.Height(8), s.Radius(theme.Radius2XS), s.NoShrink(true), s.Background(color))
 				ui.Text(label).Style(s.FontSize(size), s.NoShrink(true), s.MaxLines(1))
-				ui.Text(func() string { return contextGroupMeta(usage(), key) }).
+				kit.NumberText(kit.NumberPushed, func() string { return contextGroupMeta(usage(), key) }).
 					Style(s.Grow(1), s.MinWidth(0), s.FontSize(metaSize), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
 				ui.Show(func() bool { return delta() != 0 }, func() {
 					ui.Box().Style(
@@ -348,22 +347,19 @@ func viewContextLegend(ts *theme.ThemeState, st *State, usage func() *gateway.Co
 						s.Radius(theme.RadiusXS),
 						s.Background(func() s.Color { _, bg := contextDeltaColors(delta()); return bg }),
 					).Children(func() {
-						ui.Text(func() string { return contextSigned(delta()) }).
+						kit.NumberText(kit.NumberPushed, func() string { return contextSigned(delta()) }).
 							Style(
 								s.FontSize(metaSize),
 								s.FontWeight(500),
-								s.FontFeatures("tnum"),
 								s.MaxLines(1),
 								s.TextColor(func() s.Color { fg, _ := contextDeltaColors(delta()); return fg }),
 							)
 					})
 				})
-				ui.Text(func() string { return formatTokens(tokens()) }).Tooltip(tokensTip(tokens)).
-					Style(s.MinWidth(44), s.TextAlign(s.End), s.FontSize(metaSize), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.NoShrink(true), s.MaxLines(1)).
-					ContentTransition(ui.ContentTransition{Numeric: true})
-				ui.Text(func() string { return formatShare(tokens(), usage().Window) }).
-					Style(s.MinWidth(34), s.TextAlign(s.End), s.FontSize(metaSize), s.FontWeight(600), s.TextColor(s.Palette.Text), s.FontFeatures("tnum"), s.NoShrink(true), s.MaxLines(1)).
-					ContentTransition(ui.ContentTransition{Numeric: true})
+				kit.NumberText(kit.NumberPushed, func() string { return formatTokens(tokens()) }).Tooltip(tokensTip(tokens)).
+					Style(s.MinWidth(44), s.TextAlign(s.End), s.FontSize(metaSize), s.TextColor(s.Palette.TextMuted), s.NoShrink(true), s.MaxLines(1))
+				kit.NumberText(kit.NumberPushed, func() string { return formatShare(tokens(), usage().Window) }).
+					Style(s.MinWidth(34), s.TextAlign(s.End), s.FontSize(metaSize), s.FontWeight(600), s.TextColor(s.Palette.Text), s.NoShrink(true), s.MaxLines(1))
 			})
 			ui.TooltipBase(btn, func() string {
 				return contextGroupTipSummary(st.UsageSig.Get(), key)
@@ -380,12 +376,10 @@ func viewContextStaticLine(ts *theme.ThemeState, usage func() *gateway.ContextUs
 		ui.Row().Style(s.Gap(theme.Space1), s.Align(s.Center)).Children(func() {
 			ui.Box().Style(s.Width(7), s.Height(7), s.Radius(theme.Radius2XS), s.NoShrink(true), s.Background(color))
 			ui.Text(label).Style(s.FontSize(size), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
-			ui.Text(func() string { return formatTokens(tokens()) }).Tooltip(tokensTip(tokens)).
-				Style(s.FontSize(size), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.MaxLines(1)).
-				ContentTransition(ui.ContentTransition{Numeric: true})
-			ui.Text(func() string { return formatShare(tokens(), usage().Window) }).
-				Style(s.FontSize(size), s.FontWeight(600), s.TextColor(s.Palette.Text), s.FontFeatures("tnum"), s.MaxLines(1)).
-				ContentTransition(ui.ContentTransition{Numeric: true})
+			kit.NumberText(kit.NumberPushed, func() string { return formatTokens(tokens()) }).Tooltip(tokensTip(tokens)).
+				Style(s.FontSize(size), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
+			kit.NumberText(kit.NumberPushed, func() string { return formatShare(tokens(), usage().Window) }).
+				Style(s.FontSize(size), s.FontWeight(600), s.TextColor(s.Palette.Text), s.MaxLines(1))
 		})
 	}
 	ui.Row().Style(s.Width(s.Fill), s.Padding(theme.Space1, theme.Space4, 0, theme.Space4), s.Align(s.Center)).Children(func() {
@@ -414,9 +408,8 @@ func viewContextStats(ts *theme.ThemeState, usage func() *gateway.ContextUsageEs
 	statRow := func(label string, value func() string, weight int) {
 		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 			ui.Text(label).Style(s.Grow(1), s.MinWidth(0), s.FontSize(size), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
-			ui.Text(value).
-				Style(s.FontSize(size), s.FontWeight(weight), s.FontFeatures("tnum"), s.NoShrink(true), s.MaxLines(1)).
-				ContentTransition(ui.ContentTransition{Numeric: true})
+			kit.NumberText(kit.NumberPushed, value).
+				Style(s.FontSize(size), s.FontWeight(weight), s.NoShrink(true), s.MaxLines(1))
 		})
 	}
 	ui.Column().Style(s.Width(s.Fill), s.Padding(theme.Space2, theme.Space4), s.Gap(theme.Space2)).Children(func() {
@@ -424,8 +417,8 @@ func viewContextStats(ts *theme.ThemeState, usage func() *gateway.ContextUsageEs
 			theme.StaticIcon("gauge", 14, s.Palette.TextMuted)
 			ui.Text(locales.ContextStatsTitle()).Style(s.FontSize(headSize), s.FontWeight(600), s.MaxLines(1))
 			ui.Spacer()
-			ui.Text(func() string { return contextTurnsSteps(usage()) }).
-				Style(s.FontSize(size), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.NoShrink(true), s.MaxLines(1))
+			kit.NumberText(kit.NumberPushed, func() string { return contextTurnsSteps(usage()) }).
+				Style(s.FontSize(size), s.TextColor(s.Palette.TextMuted), s.NoShrink(true), s.MaxLines(1))
 		})
 		ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space1)).Children(func() {
 			statRow(locales.ContextLatestTtft(), func() string { return contextTTFT(usage().LastResponse) }, 500)
@@ -447,9 +440,8 @@ func viewContextSession(ts *theme.ThemeState, usage func() *gateway.ContextUsage
 		return func() {
 			ui.Row().Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 				ui.Text(label).Style(s.Grow(1), s.MinWidth(0), s.FontSize(size), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
-				ui.Text(func() string { return formatTokens(value(tokens())) }).Tooltip(tokensTip(func() int { return value(tokens()) })).
-					Style(s.FontSize(size), s.FontWeight(500), s.FontFeatures("tnum"), s.MaxLines(1)).
-					ContentTransition(ui.ContentTransition{Numeric: true})
+				kit.NumberText(kit.NumberPushed, func() string { return formatTokens(value(tokens())) }).Tooltip(tokensTip(func() int { return value(tokens()) })).
+					Style(s.FontSize(size), s.FontWeight(500), s.MaxLines(1))
 			})
 		}
 	}
@@ -457,8 +449,7 @@ func viewContextSession(ts *theme.ThemeState, usage func() *gateway.ContextUsage
 		return func() {
 			ui.Row().Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 				ui.Text(label).Style(s.Grow(1), s.MinWidth(0), s.FontSize(size), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
-				ui.Text(value).Style(s.FontSize(size), s.FontWeight(500), s.FontFeatures("tnum"), s.MaxLines(1)).
-					ContentTransition(ui.ContentTransition{Numeric: true})
+				kit.NumberText(kit.NumberPushed, value).Style(s.FontSize(size), s.FontWeight(500), s.MaxLines(1))
 			})
 		}
 	}
@@ -466,15 +457,13 @@ func viewContextSession(ts *theme.ThemeState, usage func() *gateway.ContextUsage
 		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 			theme.StaticIcon("database", 14, s.Palette.TextMuted)
 			ui.Show(func() bool { return usage().Tokens != nil }, func() {
-				ui.Text(func() string { return locales.ContextTotalTokens(formatTokens(contextSessionTotalTokens(tokens()))) }).Tooltip(tokensTip(func() int { return contextSessionTotalTokens(tokens()) })).
-					Style(s.FontSize(headSize), s.FontWeight(600), s.FontFeatures("tnum"), s.NoShrink(true), s.MaxLines(1)).
-					ContentTransition(ui.ContentTransition{Numeric: true})
+				kit.NumberText(kit.NumberPushed, func() string { return locales.ContextTotalTokens(formatTokens(contextSessionTotalTokens(tokens()))) }).Tooltip(tokensTip(func() int { return contextSessionTotalTokens(tokens()) })).
+					Style(s.FontSize(headSize), s.FontWeight(600), s.NoShrink(true), s.MaxLines(1))
 			})
 			ui.Spacer()
 			ui.Show(func() bool { return usage().Tokens != nil }, func() {
-				ui.Text(func() string { return fmt.Sprintf("$%.2f", tokens().Cost) }).
-					Style(s.FontSize(headSize), s.FontWeight(600), s.FontFeatures("tnum"), s.NoShrink(true)).
-					ContentTransition(ui.ContentTransition{Numeric: true})
+				kit.NumberText(kit.NumberPushed, func() string { return fmt.Sprintf("$%.2f", tokens().Cost) }).
+					Style(s.FontSize(headSize), s.FontWeight(600), s.NoShrink(true))
 			})
 		})
 		ui.Show(func() bool { return usage().Tokens != nil }, func() {
@@ -505,8 +494,7 @@ func contextFooterState(u *gateway.ContextUsageEstimate, compacting bool) string
 func viewContextFooter(ts *theme.ThemeState, st *State, hub *session.Hub, usage func() *gateway.ContextUsageEstimate) {
 	size := func() float32 { return ts.FontPx(theme.TextMD) }
 	text := func(value func() string, color s.Color) {
-		ui.Text(value).Style(s.Grow(1), s.MinWidth(0), s.FontSize(size), s.TextColor(color), s.MaxLines(1)).
-			ContentTransition(ui.ContentTransition{Numeric: true})
+		kit.NumberText(kit.NumberPushed, value).Style(s.Grow(1), s.MinWidth(0), s.FontSize(size), s.TextColor(color), s.MaxLines(1))
 	}
 	ui.Row().Style(s.Width(s.Fill), s.Padding(theme.Space2, theme.Space4), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 		ui.DynamicOn(func() string { return contextFooterState(usage(), st.CompactingSig.Get()) }, func(state string) {

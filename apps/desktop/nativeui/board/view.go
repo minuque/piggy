@@ -150,7 +150,21 @@ func viewActiveBoard(ts *theme.ThemeState, st *State, hub *session.Hub, b *sessi
 		}
 	}
 
-	prevStep := curStep()
+	viewStep := func(part string, content func(step int)) {
+		prevStep := ui.Untrack(curStep)
+		ui.DynamicOn(curStep, func(step int) {
+			attrs := []s.Attr{s.Width(s.Fill), s.MinWidth(0), s.Gap(theme.Space2)}
+			if step != prevStep {
+				dx := float32(10)
+				if step < prevStep {
+					dx = -10
+				}
+				prevStep = step
+				attrs = append(attrs, ui.Animate(kit.ViewSwitchTx), s.Enter(s.Opacity(0), s.X(dx)))
+			}
+			ui.Column().Key(fmt.Sprintf("board-%s:%s:%d", part, b.ID, step)).Style(attrs...).Children(func() { content(step) })
+		})
+	}
 	ui.Row().Key("board:"+b.ID).Style(
 		s.Width(s.Fill),
 		s.Justify(s.Center),
@@ -167,49 +181,44 @@ func viewActiveBoard(ts *theme.ThemeState, st *State, hub *session.Hub, b *sessi
 			s.BorderWidth(1),
 			s.BorderColor(s.Palette.Border),
 		).Children(func() {
-			ui.DynamicOn(curStep, func(step int) {
-				q := b.Questions[step]
-				dx := float32(0)
-				if step != prevStep {
-					dx = 10
-					if step < prevStep {
-						dx = -10
-					}
-					prevStep = step
-				}
-				stepAttrs := []s.Attr{s.Width(s.Fill), s.Gap(theme.Space2)}
-				if dx != 0 {
-					stepAttrs = append(stepAttrs, ui.Animate(kit.ViewSwitchTx), s.Enter(s.Opacity(0), s.X(dx)))
-				}
-				ui.Column().Key(fmt.Sprintf("board-step:%s:%d", b.ID, step)).Style(stepAttrs...).Children(func() {
-					if isSelect {
-						viewSelect(st, b, q, func() { pickOption(0, st.FocusIdx.Peek()) }, cancel)
-						return
-					}
-					ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Start)).Children(func() {
-						viewQuestionTitle(q.Question, q.Multiple)
-						ui.Toolbar(func() {
-							if len(b.Questions) > 1 {
-								theme.IconButton("chevron-left", locales.BoardPrev()).Key("board-prev").Disabled(step == 0).OnClick(func() {
-									if step > 0 {
-										st.SetStep(b, step-1)
-									}
-								})
-								ui.Textf("%d / %d", step+1, len(b.Questions)).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))
-								theme.IconButton("chevron-right", locales.BoardNext()).Key("board-next").Disabled(step >= len(b.Questions)-1).OnClick(func() {
-									if step < len(b.Questions)-1 {
-										st.SetStep(b, step+1)
-									}
-								})
+			if isSelect {
+				ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space2)).Children(func() {
+					viewSelect(st, b, b.Questions[0], func() { pickOption(0, st.FocusIdx.Peek()) }, cancel)
+				})
+				return
+			}
+			ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Start)).Children(func() {
+				viewStep("title", func(step int) {
+					viewQuestionTitle(b.Questions[step].Question, b.Questions[step].Multiple)
+				})
+				ui.Toolbar(func() {
+					if len(b.Questions) > 1 {
+						theme.IconButton("chevron-left", locales.BoardPrev()).Key("board-prev").Disabled(func() bool { return curStep() == 0 }).OnClick(func() {
+							if step := st.Step[b.ID]; step > 0 {
+								st.SetStep(b, step-1)
 							}
-							cancelText := locales.BoardSkip()
-							if b.Source == "extension" {
-								cancelText = locales.CommonCancel()
+						})
+						kit.NumberText(kit.NumberQuick, func() string { return fmt.Sprintf("%d / %d", curStep()+1, len(b.Questions)) }, theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))
+						theme.IconButton("chevron-right", locales.BoardNext()).Key("board-next").Disabled(func() bool { return curStep() >= len(b.Questions)-1 }).OnClick(func() {
+							if step := st.Step[b.ID]; step < len(b.Questions)-1 {
+								st.SetStep(b, step+1)
 							}
-							theme.CloseButton(cancelText).Key("board-cancel").OnClick(cancel)
-						}).Label(locales.BoardActions()).Style(s.Padding(0), s.NoShrink(true))
-					})
-
+						})
+					}
+					cancelText := locales.BoardSkip()
+					if b.Source == "extension" {
+						cancelText = locales.CommonCancel()
+					}
+					theme.CloseButton(cancelText).Key("board-cancel").OnClick(cancel)
+				}).Label(locales.BoardActions()).Style(s.Padding(0), s.NoShrink(true))
+			})
+			hasBody := func() bool {
+				q := b.Questions[curStep()]
+				return q.Message != "" || len(q.Options) > 0
+			}
+			ui.Show(hasBody, func() {
+				viewStep("body", func(step int) {
+					q := b.Questions[step]
 					if q.Message != "" {
 						ui.Text(q.Message).Style(theme.Text(theme.TextMD), s.TextColor(s.Palette.TextMuted))
 					}

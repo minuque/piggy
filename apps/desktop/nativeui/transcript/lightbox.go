@@ -498,6 +498,7 @@ func viewLightboxToolbar(
 						}
 						return fmt.Sprintf("%d%%", pct)
 					}).Style(
+						style.FontFeatures("tnum"),
 						theme.Text(theme.TextSM),
 						style.TextColor(fg),
 					)

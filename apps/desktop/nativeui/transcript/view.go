@@ -288,7 +288,7 @@ func viewTurnStatusSlot(ts *theme.ThemeState, st *State, slot *RowSlot) {
 			style.TextColor(style.Palette.TextMuted),
 		).Children(func() {
 			viewRetrySpinner(st)
-			kit.RollText(func() string {
+			kit.LiveNumberText(kit.NumberQuick, func() string {
 				now := st.ClockSig.Get()
 				label := st.FormatActivityLabel(now)
 				if st.IsRetrying() {
@@ -364,7 +364,7 @@ func viewTimelineSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 				ui.Show(slot.Streaming, func() {
 					ui.Row().Style(style.Gap(theme.Space2), style.Align(style.Center), style.Padding(theme.SpaceHalf, 0), style.TextColor(style.Palette.TextMuted), kit.CollapseMotion()).Children(func() {
 						viewRetrySpinner(st)
-						kit.RollText(func() string {
+						kit.LiveNumberText(kit.NumberQuick, func() string {
 							now := st.ClockSig.Get()
 							label := st.FormatActivityLabel(now)
 							if st.IsRetrying() {

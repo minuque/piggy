@@ -168,7 +168,7 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 								return fmt.Sprintf("%dpx", w)
 							}
 							return locales.AppearanceChatWidthUnlimited()
-						}).Style(theme.Text(theme.TextMD), style.TextColor(style.Palette.TextMuted), style.Width(52))
+						}).Style(theme.Text(theme.TextMD), style.TextColor(style.Palette.TextMuted), style.FontFeatures("tnum"), style.Width(52))
 					})
 				},
 			)
