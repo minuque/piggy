@@ -171,8 +171,9 @@ func (w *Workbench) viewFrame() {
 			})
 			theme.ShortcutTooltip(w.themeState, btn, label, kit.KeybindingHint(w.hub.KeyFor, "piggy.sidebar.toggle"))
 		}).Key("sidebar-toggle").Label(locales.SidebarLabel()).Style(
+			style.Padding(0),
 			style.Position(style.Absolute),
-			style.Left(func() style.Length { return style.Px(w.toggleLeft(bar.Get())) }),
+			style.Left(func() style.Length { return style.Px(w.toggleLeft(bar.Get(), slotW())) }),
 			style.Top(framePad+panelBorder),
 			style.Height(func() style.Length { return style.Px(max(bar.Get().Height, float32(42))) }),
 			style.ZIndex(30),
@@ -184,8 +185,9 @@ func (w *Workbench) viewFrame() {
 	})
 }
 
-func (w *Workbench) toggleLeft(bar ui.TitleBar) float32 {
-	return framePad + panelBorder + bar.Left + toggleInset
+func (w *Workbench) toggleLeft(bar ui.TitleBar, slotW float32) float32 {
+	collapsed := 1 - min(1, slotW/(w.sidebar.Width.Get()+framePad))
+	return framePad + bar.Left + (panelBorder+toggleInset)*collapsed
 }
 
 func (w *Workbench) viewCloseConfirm() {

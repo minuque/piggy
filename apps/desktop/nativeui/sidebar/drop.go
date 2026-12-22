@@ -63,7 +63,7 @@ func viewPinSlot(st *State, hub *session.Hub, mode string) {
 	ui.Column().Key("pin-drop-slot").Label(locales.SidebarPinned()).Style(
 		style.Width(style.Fill),
 		style.NoShrink(true),
-		style.Padding(0, theme.Space2, listRowGap, theme.Space2),
+		style.Padding(0, 0, listRowGap, 0),
 		style.Gap(listRowGap),
 		dropSlotMotion(),
 	).OnDragOver(func(_ any, in bool) { over.Set(in) }).

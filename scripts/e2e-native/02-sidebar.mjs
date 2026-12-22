@@ -161,7 +161,7 @@ export async function runSidebarScenario(binPath) {
 
         await app.pressKey("scope-filter")
         await app.waitForText("按项目筛选")
-        await app.clickLastText("gamma-tmp")
+        await app.pressText("gamma-tmp")
         await waitForFilterContains(sandbox, gammaCwd)
         await app.pressKey("scope-filter")
 

@@ -107,7 +107,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 		ui.Row().Style(
 			style.Height(func() style.Length { return style.Px(max(bar.Get().Height, float32(42))) }),
 			style.Padding(func() style.Edges {
-				return style.Pad(0, theme.Space2, 0, bar.Get().Left+theme.Space2+st.ToggleWidth.Get())
+				return style.Pad(0, 0, 0, bar.Get().Left+st.ToggleWidth.Get())
 			}),
 			style.Align(style.Center),
 		).DragWindow().Children(func() {
@@ -131,7 +131,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 					st.OpenProjectPicker(hub)
 				})
 				theme.ShortcutTooltip(ts, newSession, locales.NewSession, kit.KeybindingHint(hub.KeyFor, "piggy.session.new"))
-			}).Label(locales.SidebarSessions()).Style(style.Width(style.Fill))
+			}).Label(locales.SidebarSessions()).Style(style.Padding(0), style.Width(style.Fill))
 		})
 		ui.PopoverBase(filterBtn, st.ScopeMenuOpen, func(panel ui.Element) {
 			panel.Style(
@@ -144,7 +144,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 		}, ui.Placement{Side: ui.SideBottom, Align: style.Start, Offset: 6})
 
 		ui.Show(func() bool { return len(st.RowsSig.Get()) == 0 }, func() {
-			ui.Column().Style(style.Grow(1), style.Width(style.Fill), style.Padding(theme.Space3, theme.Space2)).Children(func() {
+			ui.Column().Style(style.Grow(1), style.Width(style.Fill), style.Padding(theme.Space3, 0)).Children(func() {
 				ui.Dynamic(func() {
 					switch {
 					case st.ConnectingSig.Get():
@@ -260,7 +260,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 						Select(st.SelectedKey).
 						SelectionColor(theme.SidebarRaisedBg(look.glass)).
 						SelectionTextColor(style.Palette.Text).
-						Style(style.Grow(1), style.Padding(0, theme.Space2, theme.Space1, theme.Space2), style.Gap(listRowGap))
+						Style(style.Grow(1), style.Padding(0, 0, theme.Space1, 0), style.Gap(listRowGap))
 					if mode == "inbox" {
 						list.RowHeight(54)
 					}
@@ -389,7 +389,7 @@ func viewScopeMenu(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 							}),
 						).OnHover(hovered.Set)
 						row.Children(func() {
-							pick := ui.Row().Style(
+							pick := ui.Row().Role(ui.RoleButton).Label(p.Name).Style(
 								style.Grow(1),
 								style.MinWidth(0),
 								style.Height(theme.ControlLG),

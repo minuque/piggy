@@ -29,7 +29,7 @@ func shelfPanelMotion() style.Attr {
 func viewShelves(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	ui.Column().Style(
 		style.Width(style.Fill),
-		style.Padding(theme.Space2, theme.Space2),
+		style.Padding(theme.Space2, 0),
 		style.Gap(theme.Space1),
 	).Children(func() {
 		hasWorking := func() bool { return len(st.WorkingSig.Get()) > 0 }
@@ -279,7 +279,7 @@ func viewArchivedShelfRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 
 func viewFooter(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	ui.Row().Style(
-		style.Padding(theme.Space2),
+		style.Padding(theme.Space2, 0, 0, 0),
 		style.Gap(theme.Space2),
 		style.Align(style.Center),
 	).Children(func() {
