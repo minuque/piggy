@@ -64,7 +64,7 @@ func (w *Workbench) sidebarActions() sidebar.Actions {
 	return sidebar.Actions{
 		HasPickDirectory:    w.pickDirectory != nil,
 		PickAndCreate:       w.pickAndAddWorkspace,
-		Reconnect:           w.Start,
+		Reconnect:           w.hub.Reconnect,
 		OpenSettings:        func() { w.settings.OpenPage(w.hub) },
 		OpenProjectSettings: w.openProjectSettings,
 		TogglePinnedProject: w.togglePinnedProject,
@@ -296,25 +296,34 @@ func (w *Workbench) flashHeaderTitle() {
 }
 
 func (w *Workbench) viewCloseConfirm() {
-	kit.DangerConfirm(
+	kit.DangerChoice(
 		w.closeConfirmOpen,
 		locales.QuitTitle(),
-		func() string {
-			if w.closeGuarded.Get() {
-				return locales.QuitRunningMessage()
-			}
-			return locales.QuitMessage()
-		},
+		locales.QuitRunningMessage(),
 		locales.CommonCancel(), nil,
-		locales.CommonClose(),
-		func() {
-			if w.forceClose != nil {
-				w.forceClose()
-				return
-			}
-			if w.win != nil {
-				w.win.Close()
-			}
-		},
+		kit.ConfirmAction{Variant: kit.ButtonDanger, Label: locales.QuitInterrupt(), Run: w.interruptClose},
+		kit.ConfirmAction{Variant: kit.ButtonPrimary, Label: locales.QuitBackground(), Run: w.forceClose},
 	)
+}
+
+func (w *Workbench) viewGatewayOutdated() {
+	ui.Watch(w.outdatedOpen.Get, func(open, _ bool) {
+		if !open && w.gatewayOutdated {
+			w.outdatedOpen.Set(true)
+		}
+	})
+	kit.DangerChoice(
+		w.outdatedOpen,
+		locales.GatewayOutdatedTitle(),
+		locales.GatewayOutdatedMessage(),
+		locales.GatewayOutdatedQuit(), w.forceClose,
+		kit.ConfirmAction{Variant: kit.ButtonDanger, Label: locales.GatewayOutdatedInterrupt(), Run: func() { go w.stopGateway() }},
+	)
+}
+
+func (w *Workbench) SetGatewayOutdated(waiting bool) {
+	w.runUI(func() {
+		w.gatewayOutdated = waiting
+		w.outdatedOpen.Set(waiting)
+	})
 }

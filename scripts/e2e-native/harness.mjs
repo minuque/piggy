@@ -1,5 +1,6 @@
 import assert from "node:assert/strict"
 import { spawn } from "node:child_process"
+import { once } from "node:events"
 import { existsSync } from "node:fs"
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
 import net from "node:net"
@@ -15,7 +16,12 @@ import {
   fauxThinking,
   fauxToolCall,
 } from "../../packages/gateway/node_modules/@earendil-works/pi-ai/dist/providers/faux.js"
+import { loadBrowserSecret } from "../../packages/gateway/dist/auth/browser-session.js"
 import { Gateway } from "../../packages/gateway/dist/index.js"
+import {
+  controlAddress,
+  requestControl,
+} from "../../packages/gateway/dist/infra/control-channel.js"
 import { run } from "../run.mjs"
 
 export { fauxAssistantMessage, fauxText, fauxThinking, fauxToolCall }
@@ -462,6 +468,11 @@ export async function startFauxGateway(sandbox, { responses = [], tokensPerSecon
   }
 }
 
+export async function controlGateway(sandbox, type) {
+  const secret = await loadBrowserSecret(join(sandbox.piggyHome, "browser-session-secret"))
+  return requestControl(controlAddress(sandbox.piggyHome, secret), secret, type)
+}
+
 export async function launchNativeWindow(binPath, envOverrides, verify) {
   const autoPort = await getFreePort()
   const stderrChunks = []
@@ -484,6 +495,7 @@ export async function launchNativeWindow(binPath, envOverrides, verify) {
   let socket
   try {
     socket = await waitForAutomation(child, autoPort, 20_000)
+    socket.on("error", () => {})
     const call = createRPC(socket)
     let windows = []
     const deadline = performance.now() + 10_000
@@ -499,6 +511,10 @@ export async function launchNativeWindow(binPath, envOverrides, verify) {
     assert.equal(windows[0].kind, "content", "window must be pure native content")
     const driver = createDriver(call, windows[0].id)
     driver.pid = child.pid
+    driver.exited = async () => {
+      if (child.exitCode === null)
+        await once(child, "exit", { signal: AbortSignal.timeout(10_000) })
+    }
     driver.startedAt = startedAt
     driver.stderr = () => stderrChunks.join("")
     await verify(driver)
@@ -509,7 +525,7 @@ export async function launchNativeWindow(binPath, envOverrides, verify) {
     throw error
   } finally {
     if (socket) socket.destroy()
-    killProcessTree(child.pid)
+    if (child.exitCode === null) killProcessTree(child.pid)
     await sleep(300)
   }
 }

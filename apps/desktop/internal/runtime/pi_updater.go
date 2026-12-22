@@ -38,7 +38,7 @@ type PiUpdater struct {
 	nextWatcherID  int
 	paths          RuntimePaths
 	anyRunning     func() bool
-	restartGateway func() (GatewayReadyInfo, error)
+	restartGateway func() (GatewayInfo, error)
 	onInstalled    func(version string)
 
 	fetchLatest func(ctx context.Context) (string, error)
@@ -49,7 +49,7 @@ type PiUpdater struct {
 
 type PiUpdaterOptions struct {
 	AnyRunning     func() bool
-	RestartGateway func() (GatewayReadyInfo, error)
+	RestartGateway func() (GatewayInfo, error)
 	OnInstalled    func(version string)
 }
 
@@ -153,7 +153,7 @@ func (u *PiUpdater) emitLocked() {
 	u.mu.Lock()
 }
 
-func (u *PiUpdater) SyncReady(info GatewayReadyInfo) {
+func (u *PiUpdater) SyncReady(info GatewayInfo) {
 	u.mu.Lock()
 	u.info.CurrentVersion = settings.TrimPiVersion(info.PiVersion)
 	if info.PiSource != "" {

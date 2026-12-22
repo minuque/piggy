@@ -75,8 +75,7 @@ export function startBashTask(
     logPath,
   }
 
-  registry.add(task, () => controller.abort())
-  input.env
+  const run = input.env
     .exec(input.command, {
       cwd: input.cwd,
       signal: controller.signal,
@@ -108,5 +107,9 @@ export function startBashTask(
       },
     )
     .finally(() => log.close())
+  registry.add(task, () => {
+    controller.abort()
+    return run
+  })
   return task
 }

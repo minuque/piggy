@@ -33,6 +33,9 @@ type WorkbenchOptions struct {
 	DefaultCwd     string
 	OnCloseGuard   func(bool)
 	ForceClose     func()
+	InterruptClose func()
+	StopGateway    func()
+	Reconnect      func(manual bool)
 	WindowControls bool
 	RuntimeSetup   RuntimeSetupPort
 	Updater        UpdaterPort
@@ -49,6 +52,8 @@ type Workbench struct {
 	notifications     bool
 	window            *kit.WindowActions
 	forceClose        func()
+	interruptClose    func()
+	stopGateway       func()
 	pickDirectory     func() (string, error)
 	pickFiles         func() ([]string, error)
 	pickImageFile     func() (string, error)
@@ -96,7 +101,8 @@ type Workbench struct {
 	metricsText      *ui.Signal[string]
 	alwaysOnTop      *ui.Signal[bool]
 	closeConfirmOpen *ui.Signal[bool]
-	closeGuarded     *ui.Signal[bool]
+	outdatedOpen     *ui.Signal[bool]
+	gatewayOutdated  bool
 	notices          *ui.Signal[[]ui.Toast]
 	processUsage     ProcessUsageFunc
 }
@@ -120,6 +126,8 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 		ownControls:      opts.WindowControls,
 		notifications:    opts.Notifications,
 		forceClose:       opts.ForceClose,
+		interruptClose:   opts.InterruptClose,
+		stopGateway:      opts.StopGateway,
 		themeState:       theme.NewThemeState(),
 		sidebar:          sidebar.NewState(),
 		composer:         composer.NewState(),
@@ -140,7 +148,7 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 		metricsText:      ui.NewSignal(""),
 		alwaysOnTop:      ui.NewSignal(false),
 		closeConfirmOpen: ui.NewSignal(false),
-		closeGuarded:     ui.NewSignal(false),
+		outdatedOpen:     ui.NewSignal(false),
 		notices:          ui.NewSignalFunc[[]ui.Toast](nil, nil),
 	}
 	w.window = &kit.WindowActions{
@@ -164,7 +172,9 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 			}
 		},
 		RequestClose: func() {
-			w.closeConfirmOpen.Set(true)
+			if w.win != nil {
+				w.win.Close()
+			}
 		},
 	}
 	w.settings = settings.NewState(session.DefaultPreferences())
@@ -208,8 +218,11 @@ func (w *Workbench) AttachClient(client GatewayClient) {
 	w.hub.AttachClient(client)
 }
 
-func (w *Workbench) ConnectClient(client GatewayClient) {
+func (w *Workbench) ConnectClient(client GatewayClient, replaced bool) {
 	w.runUI(func() {
+		if replaced {
+			w.hub.MarkRunsLost()
+		}
 		w.AttachClient(client)
 		w.hub.Connecting = false
 		w.syncHubState()
@@ -217,13 +230,8 @@ func (w *Workbench) ConnectClient(client GatewayClient) {
 	})
 }
 
-func (w *Workbench) SetBootError(msg string) {
-	w.runUI(func() {
-		w.hub.Connecting = false
-		w.hub.Connected = false
-		w.hub.ConnError = msg
-		w.syncHubState()
-	})
+func (w *Workbench) ShowConnectionLost(reason string) {
+	w.runUI(func() { w.hub.ShowConnectionLost(locales.GatewayConnectFailed(reason)) })
 }
 
 func (w *Workbench) SetBooting(booting bool) {

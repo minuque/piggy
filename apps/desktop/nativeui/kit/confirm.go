@@ -6,16 +6,26 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
+type ConfirmAction struct {
+	Variant ButtonVariant
+	Label   string
+	Run     func()
+}
+
+func DangerChoice[T, M ui.StringValue](open *ui.Signal[bool], title T, message M, cancelLabel string, onCancel func(), actions ...ConfirmAction) {
+	confirmDialog(open, "triangle-alert", theme.DangerSolid, title, messageBody(message), cancelLabel, onCancel, actions...)
+}
+
 func DangerConfirm[T, M ui.StringValue](open *ui.Signal[bool], title T, message M, cancelLabel string, onCancel func(), dangerLabel string, onDanger func()) {
-	confirmDialog(open, "triangle-alert", theme.DangerSolid, title, messageBody(message), cancelLabel, onCancel, ButtonDanger, dangerLabel, onDanger)
+	confirmDialog(open, "triangle-alert", theme.DangerSolid, title, messageBody(message), cancelLabel, onCancel, ConfirmAction{ButtonDanger, dangerLabel, onDanger})
 }
 
 func Confirm[T, M ui.StringValue](open *ui.Signal[bool], title T, message M, cancelLabel string, confirmLabel string, onConfirm func()) {
-	confirmDialog(open, "info", theme.Cyan, title, messageBody(message), cancelLabel, nil, ButtonPrimary, confirmLabel, onConfirm)
+	confirmDialog(open, "info", theme.Cyan, title, messageBody(message), cancelLabel, nil, ConfirmAction{ButtonPrimary, confirmLabel, onConfirm})
 }
 
 func ConfirmWith[T ui.StringValue](open *ui.Signal[bool], title T, body func(), cancelLabel string, confirmLabel string, onConfirm func()) {
-	confirmDialog(open, "info", theme.Cyan, title, body, cancelLabel, nil, ButtonPrimary, confirmLabel, onConfirm)
+	confirmDialog(open, "info", theme.Cyan, title, body, cancelLabel, nil, ConfirmAction{ButtonPrimary, confirmLabel, onConfirm})
 }
 
 func messageBody[M ui.StringValue](message M) func() {
@@ -29,7 +39,7 @@ func messageBody[M ui.StringValue](message M) func() {
 	}
 }
 
-func confirmDialog[T ui.StringValue](open *ui.Signal[bool], icon string, iconColor style.Color, title T, body func(), cancelLabel string, onCancel func(), variant ButtonVariant, okLabel string, onOK func()) {
+func confirmDialog[T ui.StringValue](open *ui.Signal[bool], icon string, iconColor style.Color, title T, body func(), cancelLabel string, onCancel func(), actions ...ConfirmAction) {
 	c := ui.Current()
 	size := c.Size()
 	ui.Dialog(open, func(panel ui.Element) {
@@ -49,12 +59,14 @@ func confirmDialog[T ui.StringValue](open *ui.Signal[bool], icon string, iconCol
 					onCancel()
 				}
 			})
-			Button(variant, okLabel).Style(style.MaxWidth(style.Fill)).OnClick(func() {
-				open.Set(false)
-				if onOK != nil {
-					onOK()
-				}
-			})
+			for _, action := range actions {
+				Button(action.Variant, action.Label).Style(style.MaxWidth(style.Fill)).OnClick(func() {
+					open.Set(false)
+					if action.Run != nil {
+						action.Run()
+					}
+				})
+			}
 		})
 	})
 }

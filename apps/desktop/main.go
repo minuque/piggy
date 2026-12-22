@@ -2,13 +2,13 @@ package main
 
 import (
 	"errors"
-	"fmt"
 	"log"
 	"net/url"
 	"os"
 	"runtime"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
@@ -34,19 +34,22 @@ func validateExternalURL(raw string) bool {
 type AppController struct {
 	mu           sync.Mutex
 	win          *mygo.Window
-	gateway      *appruntime.GatewayProcess
+	gateway      *appruntime.GatewayInfo
+	gatewayLink  sync.Mutex
+	recoveries   int
+	connectedAt  time.Time
 	runtimePaths appruntime.RuntimePaths
 	updater      *appruntime.UpdateTracker
 	updateOff    func()
 	piUpdater    *appruntime.PiUpdater
 	piUpdateOff  func()
-	restarting   bool
 	installer    *appruntime.RuntimeInstaller
 	sampler      *platform.ProcessSampler
 	workbench    *nativeui.Workbench
 	tray         *mygo.Tray
 	closeGuarded bool
 	closeAllowed bool
+	relaunch     bool
 }
 
 func (a *AppController) window() *mygo.Window {
@@ -71,9 +74,28 @@ func (a *AppController) forceClose() {
 	a.mu.Lock()
 	a.closeAllowed = true
 	win := a.win
+	relaunch := a.relaunch
 	a.mu.Unlock()
+	if relaunch {
+		mygo.App.Relaunch()
+		return
+	}
 	if win != nil && !win.IsDestroyed() {
 		win.Close()
+	}
+}
+
+func (a *AppController) interruptAndClose() {
+	go func() {
+		a.workbench.DetachClient()
+		a.stopGateway()
+		a.forceClose()
+	}()
+}
+
+func (a *AppController) stopGateway() {
+	if err := appruntime.StopGateway(); err != nil {
+		log.Printf("stopping the gateway failed: %v", err)
 	}
 }
 
@@ -101,17 +123,6 @@ func (a *AppController) stopAll() {
 	}
 	if a.installer != nil {
 		a.installer.Cancel()
-	}
-	a.stopGateway()
-}
-
-func (a *AppController) stopGateway() {
-	a.mu.Lock()
-	gw := a.gateway
-	a.gateway = nil
-	a.mu.Unlock()
-	if gw != nil {
-		_ = gw.Stop()
 	}
 }
 
@@ -168,143 +179,20 @@ func (a *AppController) saveFile(defaultName, filterName, ext string, data []byt
 	return os.WriteFile(target, data, 0o644)
 }
 
-func (a *AppController) hasRunningSession() bool {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	return a.closeGuarded
-}
-
-func (a *AppController) isRestarting() bool {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	return a.restarting
+func gatewayWorking() bool {
+	info, err := appruntime.IdentifyGateway()
+	return err == nil && info.Working
 }
 
 func (a *AppController) processUsage() (nativeui.ProcessUsage, bool) {
 	gateway := 0
 	a.mu.Lock()
 	if gw := a.gateway; gw != nil {
-		gateway = gw.PID()
+		gateway = gw.PID
 	}
 	a.mu.Unlock()
 	usage, ok := a.sampler.Sample(platform.AppProcessIDs(os.Getpid(), gateway))
 	return nativeui.ProcessUsage{CPU: usage.CPU, Memory: usage.Memory}, ok
-}
-
-func (a *AppController) tryStartGateway() (appruntime.PreflightReport, error) {
-	platform.RefreshSystemPath()
-	a.mu.Lock()
-	existing := a.gateway
-	a.mu.Unlock()
-	if existing != nil {
-		return readyReport(existing), nil
-	}
-	if nodePath, err := appruntime.ResolveNodeExecutable(); err == nil {
-		gw, startErr := a.launchGateway(nodePath)
-		if startErr == nil {
-			report := readyReport(gw)
-			a.installer.SetReport(report)
-			a.adoptGateway(gw)
-			return report, nil
-		}
-		log.Printf("gateway start failed, running preflight: %v", startErr)
-	}
-	nodePath, report := appruntime.RunPreflight(a.runtimePaths)
-	a.installer.SetReport(report)
-	if !report.OK {
-		return report, nil
-	}
-	gw, err := a.launchGateway(nodePath)
-	if err != nil {
-		report.OK = false
-		report.Checks = append(report.Checks, appruntime.RuntimeCheckItem{
-			ID:      "pi",
-			OK:      false,
-			Summary: locales.GatewayStartFailed(),
-			Detail:  err.Error(),
-		})
-		a.installer.SetReport(report)
-		return report, err
-	}
-	a.adoptGateway(gw)
-	return report, nil
-}
-
-func readyReport(gw *appruntime.GatewayProcess) appruntime.PreflightReport {
-	info := gw.Info()
-	nodePath := gw.NodePath()
-	return appruntime.PreflightReport{
-		OK:          true,
-		NodeVersion: info.NodeVersion,
-		NodePath:    nodePath,
-		Checks: []appruntime.RuntimeCheckItem{
-			{ID: "node", OK: true, Summary: "Node " + info.NodeVersion, Detail: nodePath},
-			{ID: "pi", OK: true, Summary: "Pi " + info.PiVersion, Detail: info.PiRoot},
-		},
-	}
-}
-
-func (a *AppController) launchGateway(nodePath string) (*appruntime.GatewayProcess, error) {
-	return appruntime.StartGatewayProcess(
-		nodePath,
-		a.runtimePaths,
-		func(exitErr error) {
-			if a.isRestarting() {
-				log.Printf("gateway stopped for Pi core restart: %v", exitErr)
-				return
-			}
-			log.Printf("gateway exited unexpectedly: %v", exitErr)
-			a.stopGateway()
-			mygo.Dialog.Error(locales.GatewayStoppedTitle(), locales.GatewayStoppedDetail(fmt.Sprint(exitErr)))
-			mygo.App.Quit()
-		},
-	)
-}
-
-func (a *AppController) adoptGateway(gw *appruntime.GatewayProcess) {
-	a.mu.Lock()
-	a.gateway = gw
-	a.mu.Unlock()
-	if a.piUpdater != nil {
-		a.piUpdater.SyncReady(gw.Info())
-	}
-}
-
-func (a *AppController) restartGatewayForPiUpdate() (appruntime.GatewayReadyInfo, error) {
-	a.mu.Lock()
-	a.restarting = true
-	a.mu.Unlock()
-	defer func() {
-		a.mu.Lock()
-		a.restarting = false
-		a.mu.Unlock()
-	}()
-	a.mu.Lock()
-	wb := a.workbench
-	a.mu.Unlock()
-	if wb != nil {
-		wb.DetachClient()
-	}
-	a.stopGateway()
-	report, err := a.tryStartGateway()
-	if err != nil {
-		return appruntime.GatewayReadyInfo{}, err
-	}
-	if !report.OK {
-		return appruntime.GatewayReadyInfo{}, errors.New(locales.RuntimeNotReady())
-	}
-	a.mu.Lock()
-	gw := a.gateway
-	wb = a.workbench
-	a.mu.Unlock()
-	if gw == nil {
-		return appruntime.GatewayReadyInfo{}, errors.New(locales.GatewayStartFailed())
-	}
-	info := gw.Info()
-	if wb != nil {
-		wb.ConnectClient(nativeui.NewWSGatewayClient(gw.Origin(), info.LaunchToken))
-	}
-	return info, nil
 }
 
 type nativeRuntimeAdapter struct {
@@ -370,30 +258,11 @@ func (n *nativeRuntimeAdapter) Launch() error {
 }
 
 func (a *AppController) launchNativeAfterSetup() error {
-	a.mu.Lock()
-	running := a.gateway != nil
-	a.mu.Unlock()
-	if running {
-		return nil
-	}
-	report, err := a.tryStartGateway()
-	if err != nil {
+	if _, err := a.connectGateway(); err != nil {
 		return err
 	}
-	if !report.OK {
-		return errors.New(locales.RuntimeNotReady())
-	}
 	a.installer.MarkJustInstalled(true)
-	a.mu.Lock()
-	gw := a.gateway
-	wb := a.workbench
-	a.mu.Unlock()
-	if wb != nil && gw != nil {
-		wb.ConnectClient(nativeui.NewWSGatewayClient(gw.Origin(), gw.Info().LaunchToken))
-		if a.piUpdater != nil {
-			a.piUpdater.CheckSilent()
-		}
-	}
+	a.piUpdater.CheckSilent()
 	return nil
 }
 
@@ -402,6 +271,10 @@ func (a *AppController) createNativeWindow(origin, token string) *nativeui.Workb
 	var client nativeui.GatewayClient
 	if origin != "" {
 		client = nativeui.NewWSGatewayClient(origin, token)
+	}
+	var reconnect func(manual bool)
+	if client == nil {
+		reconnect = a.recoverGateway
 	}
 	adapter := &nativeRuntimeAdapter{
 		installer: a.installer,
@@ -430,6 +303,9 @@ func (a *AppController) createNativeWindow(origin, token string) *nativeui.Workb
 		DefaultCwd:     cwd,
 		OnCloseGuard:   a.setCloseGuard,
 		ForceClose:     a.forceClose,
+		InterruptClose: a.interruptAndClose,
+		StopGateway:    a.stopGateway,
+		Reconnect:      reconnect,
 		WindowControls: runtime.GOOS != "darwin",
 		Splash:         true,
 		ProcessUsage:   a.processUsage,
@@ -465,6 +341,9 @@ func (a *AppController) createNativeWindow(origin, token string) *nativeui.Workb
 			return
 		}
 		e.PreventDefault()
+		a.mu.Lock()
+		a.relaunch = e.Quitting && runtime.GOOS != "darwin"
+		a.mu.Unlock()
 		wb.RequestCloseConfirm()
 	})
 
@@ -511,7 +390,7 @@ func main() {
 		sampler:      platform.NewProcessSampler(),
 	}
 	controller.piUpdater = appruntime.NewPiUpdater(paths, appruntime.PiUpdaterOptions{
-		AnyRunning:     controller.hasRunningSession,
+		AnyRunning:     gatewayWorking,
 		RestartGateway: controller.restartGatewayForPiUpdate,
 		OnInstalled: func(version string) {
 			controller.mu.Lock()
@@ -577,16 +456,11 @@ func main() {
 		}
 		wb.SetBooting(true)
 		go func() {
-			report, err := controller.tryStartGateway()
-			if err != nil || !report.OK {
+			if _, err := controller.connectGateway(); err != nil {
 				wb.SetBooting(false)
 				wb.ShowOnboarding(toNativeRuntimeStatus(controller.installer.Snapshot()))
 				return
 			}
-			controller.mu.Lock()
-			gw := controller.gateway
-			controller.mu.Unlock()
-			wb.ConnectClient(nativeui.NewWSGatewayClient(gw.Origin(), gw.Info().LaunchToken))
 			controller.piUpdater.CheckSilent()
 		}()
 	})

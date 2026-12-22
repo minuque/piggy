@@ -243,6 +243,19 @@ describe("LiveSessions 占用判断", () => {
     fake.setQueued(false)
     expect(live.hasWork()).toBe(false)
   })
+
+  it("只是有人打开着会话不算有任务", async () => {
+    const live = new LiveSessions({
+      service: { openSession: async () => fakeRuntime("idle").runtime } as never,
+      broadcastServerSnapshot: vi.fn(),
+      broadcastEvent: vi.fn(),
+      reportError: vi.fn(),
+      isClosing: () => false,
+    })
+
+    await live.execute(connection(), { command: "attach_session", sessionId: "s-1" })
+    expect(live.hasWork()).toBe(false)
+  })
 })
 
 describe("LiveSessions 运行状态", () => {

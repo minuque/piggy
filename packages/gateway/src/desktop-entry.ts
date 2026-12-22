@@ -1,6 +1,6 @@
+import { Console } from "node:console"
 import { readFile } from "node:fs/promises"
 import { dirname, join, resolve } from "node:path"
-import { createInterface } from "node:readline"
 import { parseArgs } from "node:util"
 
 import { browserSecretFile, loadBrowserSecret } from "./auth/browser-session.js"
@@ -13,20 +13,13 @@ const IPC_PREFIX = "__PIGGY_IPC__:"
 const LOCK_WAIT_MS = 10_000
 const IDLE_GRACE_MS = 60_000
 const IDLE_CHECK_MS = 5_000
+const STOP_LIMIT_MS = 10_000
+
+globalThis.console = new Console(process.stderr)
 
 type ChildIpcMessage =
-  | {
-      type: "ready"
-      port: number
-      launchToken: string
-      nodeVersion: string
-      piVersion: string
-      piRoot: string
-      piSource: string
-    }
+  | { type: "ready"; port: number; launchToken: string }
   | { type: "failed"; message: string }
-
-type ParentIpcMessage = { type: "stop" }
 
 function emit(message: ChildIpcMessage): void {
   process.stdout.write(`${IPC_PREFIX}${JSON.stringify(message)}\n`)
@@ -34,7 +27,9 @@ function emit(message: ChildIpcMessage): void {
 
 function envDir(name: "PIGGY_SESSION_DIR" | "PIGGY_CWD" | "PIGGY_HOME"): string | undefined {
   const value = process.env[name]
-  return value ? resolve(value) : undefined
+  if (!value) return undefined
+  process.env[name] = resolve(value)
+  return process.env[name]
 }
 
 const { values } = parseArgs({
@@ -44,7 +39,6 @@ const { values } = parseArgs({
     "require-local-pi": { type: "boolean" },
     "experimental-extensions": { type: "boolean" },
     preflight: { type: "boolean" },
-    tethered: { type: "boolean" },
   },
 })
 
@@ -77,29 +71,13 @@ async function stop(): Promise<void> {
   if (stopping) return
   stopping = true
   control?.beginStop()
+  setTimeout(() => process.exit(1), STOP_LIMIT_MS)
 
   try {
     await gateway?.stop()
   } finally {
     process.exit(0)
   }
-}
-
-function followParent(): void {
-  const rl = createInterface({ input: process.stdin, crlfDelay: Number.POSITIVE_INFINITY })
-
-  rl.on("line", (line) => {
-    const trimmed = line.trim()
-
-    if (!trimmed) return
-
-    try {
-      const message = JSON.parse(trimmed) as ParentIpcMessage
-
-      if (message.type === "stop") void stop()
-    } catch {}
-  })
-  rl.once("close", () => void stop())
 }
 
 try {
@@ -117,7 +95,6 @@ try {
   registerPiModuleLoader(location)
   const gatewayMod = await import("./index.js")
 
-  if (values.tethered) followParent()
   process.once("SIGINT", () => void stop())
   process.once("SIGTERM", () => void stop())
 
@@ -128,6 +105,7 @@ try {
   const cwd = envDir("PIGGY_CWD")
   const secretFile = browserSecretFile(sessionDir, piggyHome)
   const secret = await loadBrowserSecret(secretFile)
+  process.chdir(dirname(secretFile))
 
   control = await ControlChannel.acquire(
     controlAddress(dirname(secretFile), secret),
@@ -152,6 +130,8 @@ try {
     piVersion: location.version,
     piRoot: location.packageDir,
     piSource: location.source,
+    nodePath: process.execPath,
+    entry: import.meta.filename,
   }
   const buildId = (await readFile(join(import.meta.dirname, "build-id"), "utf8")).trim()
 
@@ -159,14 +139,13 @@ try {
     identify: () => ({ ...identity, buildId, pid: process.pid, working: instance.hasWork() }),
     stop: () => void stop(),
   })
-  if (!values.tethered)
-    watchIdle({
-      inUse: () => instance.inUse(),
-      onIdle: () => void stop(),
-      graceMs: IDLE_GRACE_MS,
-      intervalMs: IDLE_CHECK_MS,
-    })
-  emit({ type: "ready", ...identity })
+  watchIdle({
+    inUse: () => instance.inUse(),
+    onIdle: () => void stop(),
+    graceMs: IDLE_GRACE_MS,
+    intervalMs: IDLE_CHECK_MS,
+  })
+  emit({ type: "ready", port: identity.port, launchToken: identity.launchToken })
 } catch (error) {
   emit({ type: "failed", message: error instanceof Error ? error.message : String(error) })
   process.exit(1)

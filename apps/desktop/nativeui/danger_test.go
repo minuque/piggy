@@ -133,14 +133,11 @@ func TestMenuItemIconMutedUntilHighlighted(t *testing.T) {
 func TestDangerConfirmButtonRedAndCancelFocused(t *testing.T) {
 	forced := 0
 	wb := NewWorkbench(WorkbenchOptions{
-		WindowControls: true,
-		ForceClose:     func() { forced++ },
+		ForceClose: func() { forced++ },
 	})
 	tt := ui.NewTester(wb.View, 1100, 720)
 
-	if err := tt.Click("关闭窗口"); err != nil {
-		t.Fatalf("click close window: %v", err)
-	}
+	wb.RequestCloseConfirm()
 	tt.Frame()
 	tt.Frame()
 	if !wb.closeConfirmOpen.Peek() {
@@ -167,9 +164,9 @@ func TestDangerConfirmButtonRedAndCancelFocused(t *testing.T) {
 		t.Fatalf("danger confirm title must carry a red alert icon on its left, reddest diff=%d title=%+v", reddest, tr)
 	}
 	img := tt.Image()
-	r, ok := tt.Find("关闭")
+	r, ok := tt.Find(locales.QuitInterrupt())
 	if !ok {
-		t.Fatalf("confirm close button not found")
+		t.Fatalf("interrupt button not found")
 	}
 	if !isDangerRed(img, r.X+6, r.Y+r.H/2) {
 		t.Fatalf("destructive button must be filled danger red")

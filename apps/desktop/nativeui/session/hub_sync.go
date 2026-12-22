@@ -178,11 +178,12 @@ func (h *Hub) ApplySessionSnapshot(snap gateway.SessionSnapshot) {
 		return
 	}
 	wasCompacting := b.Transcript != nil && b.Transcript.Snapshot.Phase == "compaction"
-	if b.Transcript == nil || b.Transcript.Snapshot.ID != snap.ID {
+	reconnected := b.Transcript != nil && b.Transcript.disconnected
+	if b.Transcript == nil || b.Transcript.Snapshot.ID != snap.ID || reconnected {
 		b.Transcript = NewTranscriptState(snap)
 		if len(b.History) > 0 {
 			b.Transcript.SetHistory(b.History)
-		} else if snap.ID == h.ActiveSessionID && len(h.TranscriptItems) > 0 {
+		} else if !reconnected && snap.ID == h.ActiveSessionID && len(h.TranscriptItems) > 0 {
 			b.Transcript.SetHistory(h.TranscriptItems)
 		}
 	} else {

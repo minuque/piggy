@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 )
 
@@ -326,15 +327,9 @@ func TestFormatMetricsText(t *testing.T) {
 	}
 }
 
-func TestWindowControlsPinAndCloseAlertDialog(t *testing.T) {
+func TestWindowControlsPin(t *testing.T) {
 	var pinnedCalls []bool
-	var forceClosed int
-	wb := NewWorkbench(WorkbenchOptions{
-		WindowControls: true,
-		ForceClose: func() {
-			forceClosed++
-		},
-	})
+	wb := NewWorkbench(WorkbenchOptions{WindowControls: true})
 	wb.window.SetAlwaysOnTop = func(v bool) {
 		pinnedCalls = append(pinnedCalls, v)
 	}
@@ -368,27 +363,56 @@ func TestWindowControlsPinAndCloseAlertDialog(t *testing.T) {
 		t.Fatalf("expected pin off, signal=%v calls=%v", wb.alwaysOnTop.Peek(), pinnedCalls)
 	}
 
-	if err := tt.Click("关闭窗口"); err != nil {
-		t.Fatalf("click close button: %v", err)
-	}
-	if !wb.closeConfirmOpen.Peek() {
-		t.Fatalf("expected close confirmation AlertDialog to open")
-	}
-	if err := tt.Click("取消"); err != nil {
-		t.Fatalf("click cancel in AlertDialog: %v", err)
-	}
-	if wb.closeConfirmOpen.Peek() || forceClosed != 0 {
-		t.Fatalf("cancel should dismiss dialog without closing, open=%v closed=%d", wb.closeConfirmOpen.Peek(), forceClosed)
-	}
+}
 
-	if err := tt.Click("关闭窗口"); err != nil {
-		t.Fatalf("click close button second time: %v", err)
+func TestCloseConfirmOffersCancelInterruptAndBackground(t *testing.T) {
+	var calls []string
+	wb := NewWorkbench(WorkbenchOptions{
+		ForceClose:     func() { calls = append(calls, "background") },
+		InterruptClose: func() { calls = append(calls, "interrupt") },
+	})
+	tt := ui.NewTester(wb.View, 1100, 720)
+	for _, step := range []struct{ button, want string }{
+		{"取消", ""},
+		{locales.QuitInterrupt(), "interrupt"},
+		{locales.QuitBackground(), "background"},
+	} {
+		calls = nil
+		wb.RequestCloseConfirm()
+		tt.Frame()
+		if err := tt.Click(step.button); err != nil {
+			t.Fatalf("click %s: %v", step.button, err)
+		}
+		tt.Frame()
+		if got := strings.Join(calls, ","); wb.closeConfirmOpen.Peek() || got != step.want {
+			t.Fatalf("%s: open=%v calls=%q want %q", step.button, wb.closeConfirmOpen.Peek(), got, step.want)
+		}
 	}
-	if err := tt.Click("关闭"); err != nil {
-		t.Fatalf("click confirm close in AlertDialog: %v", err)
+}
+
+func TestGatewayOutdatedDialogStaysUntilGatewayIsReplaced(t *testing.T) {
+	stopped := make(chan struct{})
+	quits := 0
+	wb := NewWorkbench(WorkbenchOptions{
+		ForceClose:  func() { quits++ },
+		StopGateway: func() { close(stopped) },
+	})
+	tt := ui.NewTester(wb.View, 1100, 720)
+	wb.SetGatewayOutdated(true)
+	tt.Frame()
+	tt.Key(0, ui.KeyEscape)
+	tt.Frame()
+	if _, ok := tt.Find(locales.GatewayOutdatedTitle()); !ok || quits != 0 {
+		t.Fatalf("escape dismissed the dialog, quits=%d", quits)
 	}
-	if forceClosed != 1 {
-		t.Fatalf("expected ForceClose to be called once, got %d", forceClosed)
+	if err := tt.Click(locales.GatewayOutdatedInterrupt()); err != nil {
+		t.Fatal(err)
+	}
+	<-stopped
+	wb.SetGatewayOutdated(false)
+	tt.Frame()
+	if wb.outdatedOpen.Peek() {
+		t.Fatal("dialog must close once the gateway is replaced")
 	}
 }
 

@@ -650,6 +650,10 @@ export class PiHostSession implements SessionRuntime {
     if (this.disposed) return
     this.disposed = true
     this.ui.cancelAll()
+    if (this.session.isBashRunning) {
+      this.session.abortBash()
+      await this.busy
+    }
     try {
       if (!this.session.isIdle) await this.session.abort()
     } catch (error) {

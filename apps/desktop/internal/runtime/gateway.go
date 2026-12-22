@@ -5,54 +5,29 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"log"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/minuque/piggy/apps/desktop/internal/platform"
 	"github.com/minuque/piggy/apps/desktop/locales"
 )
 
-const ipcPrefix = "__PIGGY_IPC__:"
-const preferredGatewayPort = 41739
+const (
+	ipcPrefix            = "__PIGGY_IPC__:"
+	preferredGatewayPort = 41739
+	gatewayStartTimeout  = 30 * time.Second
+	gatewayLeaveTimeout  = 20 * time.Second
+	gatewayLogLimit      = 5 << 20
+)
 
 type childIPCMessage struct {
-	Type        string `json:"type"`
-	Port        int    `json:"port,omitempty"`
-	LaunchToken string `json:"launchToken,omitempty"`
-	NodeVersion string `json:"nodeVersion,omitempty"`
-	PiVersion   string `json:"piVersion,omitempty"`
-	PiRoot      string `json:"piRoot,omitempty"`
-	PiSource    string `json:"piSource,omitempty"`
-	Message     string `json:"message,omitempty"`
-}
-
-type parentIPCMessage struct {
-	Type string `json:"type"`
-}
-
-type GatewayReadyInfo struct {
-	Port        int
-	LaunchToken string
-	NodeVersion string
-	PiVersion   string
-	PiRoot      string
-	PiSource    string
-}
-
-type GatewayProcess struct {
-	cmd   *exec.Cmd
-	stdin io.WriteCloser
-	info  GatewayReadyInfo
-
-	mu       sync.Mutex
-	stopping bool
-	done     chan struct{}
+	Type    string `json:"type"`
+	Message string `json:"message,omitempty"`
 }
 
 func parseChildIPCLine(line string) (childIPCMessage, bool) {
@@ -66,17 +41,73 @@ func parseChildIPCLine(line string) (childIPCMessage, bool) {
 	return msg, msg.Type != ""
 }
 
-func StartGatewayProcess(
-	nodePath string,
-	paths RuntimePaths,
-	onUnexpectedExit func(err error),
-) (*GatewayProcess, error) {
-	args := []string{paths.GatewayEntry, "--tethered"}
-	port := preferredGatewayPort
-	if envPort := strings.TrimSpace(os.Getenv("PIGGY_GATEWAY_PORT")); envPort != "" {
-		if parsed, err := strconv.Atoi(envPort); err == nil && parsed >= 0 {
-			port = parsed
+func readBuildID(paths RuntimePaths) (string, error) {
+	raw, err := os.ReadFile(filepath.Join(filepath.Dir(paths.GatewayEntry), "build-id"))
+	return strings.TrimSpace(string(raw)), err
+}
+
+func EnsureGateway(nodePath string, paths RuntimePaths, onOutdated func(waiting bool)) (GatewayInfo, error) {
+	buildID, err := readBuildID(paths)
+	if err != nil {
+		return GatewayInfo{}, err
+	}
+	waiting := false
+	setWaiting := func(on bool) {
+		if waiting != on {
+			waiting = on
+			onOutdated(on)
 		}
+	}
+	defer setWaiting(false)
+
+	var leavingSince time.Time
+	for {
+		info, err := IdentifyGateway()
+		pause := 100 * time.Millisecond
+		switch {
+		case err == nil && info.BuildID == buildID:
+			return info, nil
+		case err == nil && info.Working:
+			setWaiting(true)
+			pause = time.Second
+		case err == nil:
+			if err := StopGateway(); err != nil {
+				return GatewayInfo{}, err
+			}
+		case errors.Is(err, errGatewayAbsent):
+			setWaiting(false)
+			return startGateway(nodePath, paths, buildID)
+		case errors.Is(err, errGatewayLeaving):
+			setWaiting(false)
+			if leavingSince.IsZero() {
+				leavingSince = time.Now()
+			} else if time.Since(leavingSince) > gatewayLeaveTimeout {
+				return GatewayInfo{}, err
+			}
+		default:
+			return GatewayInfo{}, err
+		}
+		time.Sleep(pause)
+	}
+}
+
+func startGateway(nodePath string, paths RuntimePaths, buildID string) (GatewayInfo, error) {
+	startErr := spawnGateway(nodePath, paths)
+	info, err := IdentifyGateway()
+	if err == nil && info.BuildID == buildID {
+		return info, nil
+	}
+	if startErr != nil {
+		return GatewayInfo{}, startErr
+	}
+	return GatewayInfo{}, err
+}
+
+func gatewayArgs(paths RuntimePaths) []string {
+	args := []string{paths.GatewayEntry}
+	port := preferredGatewayPort
+	if parsed, err := strconv.Atoi(strings.TrimSpace(os.Getenv("PIGGY_GATEWAY_PORT"))); err == nil && parsed >= 0 {
+		port = parsed
 	}
 	if port > 0 {
 		args = append(args, "--port", strconv.Itoa(port))
@@ -87,158 +118,73 @@ func StartGatewayProcess(
 	if !paths.Packaged {
 		args = append(args, "--experimental-extensions")
 	}
+	return args
+}
 
-	cmd := exec.Command(nodePath, args...)
-	platform.ConfigureChildProcess(cmd)
-	stdin, err := cmd.StdinPipe()
+func openGatewayLog() (*os.File, error) {
+	home, err := gatewayHome()
 	if err != nil {
 		return nil, err
 	}
+	path := filepath.Join(home, "logs", "gateway.log")
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		return nil, err
+	}
+	if info, err := os.Stat(path); err == nil && info.Size() > gatewayLogLimit {
+		if err := os.Rename(path, path+".1"); err != nil {
+			log.Printf("rotating the gateway log failed: %v", err)
+		}
+	}
+	return os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
+}
+
+func spawnGateway(nodePath string, paths RuntimePaths) error {
+	logFile, err := openGatewayLog()
+	if err != nil {
+		return err
+	}
+	defer logFile.Close()
+
+	cmd := exec.Command(nodePath, gatewayArgs(paths)...)
+	platform.ConfigureChildProcess(cmd)
+	cmd.Stderr = logFile
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
-		return nil, err
+		return err
 	}
-	cmd.Stderr = os.Stderr
-
 	if err := cmd.Start(); err != nil {
-		return nil, err
+		return err
 	}
 
-	gp := &GatewayProcess{
-		cmd:   cmd,
-		stdin: stdin,
-		done:  make(chan struct{}),
+	outcome := make(chan error, 1)
+	report := func(err error) {
+		select {
+		case outcome <- err:
+		default:
+		}
 	}
-
-	readyCh := make(chan GatewayReadyInfo, 1)
-	failCh := make(chan error, 1)
-
 	go func() {
 		scanner := bufio.NewScanner(stdout)
 		scanner.Buffer(make([]byte, 0, 64*1024), 4*1024*1024)
 		for scanner.Scan() {
-			line := scanner.Text()
-			msg, ok := parseChildIPCLine(line)
-			if !ok {
-				log.Printf("[gateway] %s", line)
-				continue
-			}
-			switch msg.Type {
-			case "ready":
-				info := GatewayReadyInfo{
-					Port:        msg.Port,
-					LaunchToken: msg.LaunchToken,
-					NodeVersion: msg.NodeVersion,
-					PiVersion:   msg.PiVersion,
-					PiRoot:      msg.PiRoot,
-					PiSource:    msg.PiSource,
-				}
-				gp.info = info
-				select {
-				case readyCh <- info:
-				default:
-				}
-			case "failed":
-				select {
-				case failCh <- errors.New(msg.Message):
-				default:
-				}
+			msg, ok := parseChildIPCLine(scanner.Text())
+			switch {
+			case !ok:
+				log.Printf("[gateway] %s", scanner.Text())
+			case msg.Type == "ready":
+				report(nil)
+			case msg.Type == "failed":
+				report(errors.New(msg.Message))
 			}
 		}
-	}()
-
-	go func() {
-		waitErr := cmd.Wait()
-		close(gp.done)
-		gp.mu.Lock()
-		expected := gp.stopping
-		gp.mu.Unlock()
-		if !expected {
-			select {
-			case failCh <- errors.New(locales.GatewayExited(fmt.Sprint(waitErr))):
-			default:
-				if onUnexpectedExit != nil {
-					onUnexpectedExit(waitErr)
-				}
-			}
-		}
+		report(errors.New(locales.GatewayExited(fmt.Sprint(cmd.Wait()))))
 	}()
 
 	select {
-	case info := <-readyCh:
-		gp.info = info
-		return gp, nil
-	case err := <-failCh:
-		_ = gp.Stop()
-		return nil, err
-	case <-time.After(30 * time.Second):
-		_ = gp.Stop()
-		return nil, errors.New(locales.GatewayStartTimeout())
-	}
-}
-
-func (gp *GatewayProcess) Info() GatewayReadyInfo {
-	return gp.info
-}
-
-func (gp *GatewayProcess) NodePath() string {
-	if gp.cmd == nil {
-		return ""
-	}
-	return gp.cmd.Path
-}
-
-func (gp *GatewayProcess) PID() int {
-	if gp.cmd == nil || gp.cmd.Process == nil {
-		return 0
-	}
-	return gp.cmd.Process.Pid
-}
-
-func (gp *GatewayProcess) Origin() string {
-	return fmt.Sprintf("http://127.0.0.1:%d", gp.info.Port)
-}
-
-func (gp *GatewayProcess) send(msg parentIPCMessage) error {
-	gp.mu.Lock()
-	defer gp.mu.Unlock()
-	if gp.stdin == nil {
-		return errors.New("gateway stdin closed")
-	}
-	payload, err := json.Marshal(msg)
-	if err != nil {
+	case err := <-outcome:
 		return err
-	}
-	_, err = gp.stdin.Write(append(payload, '\n'))
-	return err
-}
-
-func (gp *GatewayProcess) Stop() error {
-	gp.mu.Lock()
-	if gp.stopping {
-		gp.mu.Unlock()
-		<-gp.done
-		return nil
-	}
-	gp.stopping = true
-	stdin := gp.stdin
-	gp.stdin = nil
-	gp.mu.Unlock()
-
-	if stdin != nil {
-		payload, _ := json.Marshal(parentIPCMessage{Type: "stop"})
-		_, _ = stdin.Write(append(payload, '\n'))
-		_ = stdin.Close()
-	}
-
-	select {
-	case <-gp.done:
-		return nil
-	case <-time.After(4 * time.Second):
-		if gp.cmd != nil && gp.cmd.Process != nil {
-			_ = gp.cmd.Process.Kill()
-		}
-		<-gp.done
-		return nil
+	case <-time.After(gatewayStartTimeout):
+		_ = cmd.Process.Kill()
+		return errors.New(locales.GatewayStartTimeout())
 	}
 }

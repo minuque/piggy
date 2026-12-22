@@ -46,6 +46,7 @@ type PreflightReport struct {
 type RuntimePaths struct {
 	GatewayEntry string
 	Packaged     bool
+	StagedDir    string
 }
 
 var minNodeVersion = [3]int{22, 22, 2}
@@ -167,13 +168,30 @@ func stageRuntimeInto(src, base, version string) (string, error) {
 			}
 		}
 	}
+	return dst, nil
+}
+
+func (p RuntimePaths) RemoveUnused(runningEntry string) {
+	if p.StagedDir == "" {
+		return
+	}
+	base := filepath.Dir(p.StagedDir)
 	entries, _ := os.ReadDir(base)
 	for _, e := range entries {
-		if e.Name() != version {
-			_ = os.RemoveAll(filepath.Join(base, e.Name()))
+		dir := filepath.Join(base, e.Name())
+		if dir != p.StagedDir && !sameFile(filepath.Join(dir, gatewayEntryPath), runningEntry) {
+			_ = os.RemoveAll(dir)
 		}
 	}
-	return dst, nil
+}
+
+func sameFile(a, b string) bool {
+	left, err := os.Stat(a)
+	if err != nil {
+		return false
+	}
+	right, err := os.Stat(b)
+	return err == nil && os.SameFile(left, right)
 }
 
 func ResolveRuntimePaths() (RuntimePaths, error) {
@@ -185,7 +203,8 @@ func ResolveRuntimePaths() (RuntimePaths, error) {
 		exeDir := filepath.Dir(exePath)
 		packagedRuntime := filepath.Join(exeDir, "runtime")
 		if _, statErr := os.Stat(filepath.Join(packagedRuntime, gatewayEntryPath)); statErr == nil {
-			if staged, stageErr := stageRuntime(packagedRuntime); stageErr == nil {
+			staged, stageErr := stageRuntime(packagedRuntime)
+			if stageErr == nil {
 				packagedRuntime = staged
 			} else {
 				log.Printf("staging runtime failed, running from install dir: %v", stageErr)
@@ -193,6 +212,7 @@ func ResolveRuntimePaths() (RuntimePaths, error) {
 			return RuntimePaths{
 				GatewayEntry: filepath.Join(packagedRuntime, gatewayEntryPath),
 				Packaged:     true,
+				StagedDir:    staged,
 			}, nil
 		}
 	}

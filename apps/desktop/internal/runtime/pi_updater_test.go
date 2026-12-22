@@ -110,9 +110,9 @@ func TestPiUpdaterUpdateIsNonBlockingAndAutoRestarts(t *testing.T) {
 	}
 	restarted := false
 	installed := ""
-	u.restartGateway = func() (GatewayReadyInfo, error) {
+	u.restartGateway = func() (GatewayInfo, error) {
 		restarted = true
-		return GatewayReadyInfo{PiVersion: "1.8.0", PiSource: "managed", PiRoot: "/new/root"}, nil
+		return GatewayInfo{PiVersion: "1.8.0", PiSource: "managed", PiRoot: "/new/root"}, nil
 	}
 	u.onInstalled = func(version string) { installed = version }
 	u.Update()
@@ -138,9 +138,9 @@ func TestPiUpdaterUpdatePendingRestartThenRestart(t *testing.T) {
 	u := newTestPiUpdater(managedInfo())
 	u.anyRunning = func() bool { return true }
 	restarted := false
-	u.restartGateway = func() (GatewayReadyInfo, error) {
+	u.restartGateway = func() (GatewayInfo, error) {
 		restarted = true
-		return GatewayReadyInfo{PiVersion: "1.8.0", PiSource: "managed", PiRoot: "/new/root"}, nil
+		return GatewayInfo{PiVersion: "1.8.0", PiSource: "managed", PiRoot: "/new/root"}, nil
 	}
 	u.Update()
 	u.wait()
@@ -162,12 +162,12 @@ func TestPiUpdaterUpdatePendingRestartThenRestart(t *testing.T) {
 func TestPiUpdaterRestartFailureAllowsRetryRestart(t *testing.T) {
 	u := newTestPiUpdater(managedInfo())
 	attempts := 0
-	u.restartGateway = func() (GatewayReadyInfo, error) {
+	u.restartGateway = func() (GatewayInfo, error) {
 		attempts++
 		if attempts == 1 {
-			return GatewayReadyInfo{}, errors.New("port busy")
+			return GatewayInfo{}, errors.New("port busy")
 		}
-		return GatewayReadyInfo{PiVersion: "1.8.0", PiSource: "managed", PiRoot: "/new/root"}, nil
+		return GatewayInfo{PiVersion: "1.8.0", PiSource: "managed", PiRoot: "/new/root"}, nil
 	}
 	u.Update()
 	u.wait()
@@ -239,7 +239,7 @@ func TestPiUpdaterCustomSourceCannotUpdate(t *testing.T) {
 
 func TestPiUpdaterSyncReadyDerivesCustom(t *testing.T) {
 	u := newTestPiUpdater(nativeui.PiUpdateInfo{})
-	u.SyncReady(GatewayReadyInfo{PiVersion: "v1.7.0", PiSource: "env", PiRoot: "/custom", NodeVersion: "v24.0.0"})
+	u.SyncReady(GatewayInfo{PiVersion: "v1.7.0", PiSource: "env", PiRoot: "/custom", NodeVersion: "v24.0.0"})
 	got := u.State()
 	if got.CurrentVersion != "1.7.0" || got.Status != settings.PiStatusCustom || got.Root != "/custom" {
 		t.Fatalf("after sync: %+v", got)

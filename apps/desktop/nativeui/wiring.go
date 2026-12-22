@@ -13,13 +13,9 @@ import (
 
 func (w *Workbench) buildHubHooks(opts WorkbenchOptions) session.HubHooks {
 	return session.HubHooks{
-		RunUI: w.runUI,
-		OnCloseGuard: func(guarded bool) {
-			w.closeGuarded.Set(guarded)
-			if opts.OnCloseGuard != nil {
-				opts.OnCloseGuard(guarded)
-			}
-		},
+		RunUI:        w.runUI,
+		OnCloseGuard: opts.OnCloseGuard,
+		Reconnect:    opts.Reconnect,
 		OnSessionsChange: func() {
 			w.sidebar.Rebuild(w.hub)
 			w.syncHeader()

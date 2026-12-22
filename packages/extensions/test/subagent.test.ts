@@ -203,7 +203,7 @@ describe("subagent：后台派出", () => {
 
     await run({ agent: "scout", task: "看协议", background: true }, startChild)
     await new Promise((resolve) => setTimeout(resolve, 0))
-    expect(registryFor("parent").stop("agent:call-1:0")).toBe(true)
+    expect(registryFor("parent").stop("agent:call-1:0")).toBeDefined()
     await new Promise((resolve) => setTimeout(resolve, 0))
     expect(aborted).toBe(true)
     expect(notified).toEqual([

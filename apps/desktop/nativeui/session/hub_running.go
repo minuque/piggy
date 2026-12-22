@@ -27,12 +27,17 @@ func (h *Hub) ShouldStayAttached(id string) bool {
 	return b != nil && b.Transcript != nil && len(b.Transcript.Snapshot.Queue) > 0
 }
 
+func (h *Hub) MarkRunsLost() {
+	h.runsLost = true
+}
+
 func (h *Hub) syncRunningSessions(running map[string]int64) {
 	for id := range h.runningSince {
 		if running[id] == 0 {
 			h.setRunningSince(id, 0)
 		}
 	}
+	h.runsLost = false
 	for id, since := range running {
 		h.setRunningSince(id, since)
 	}
@@ -70,7 +75,10 @@ func (h *Hub) settleFinishedRun(id string) {
 		}
 	}
 	title := h.sessionNotificationTitle(id)
-	if snapshotEndedWithError(snap) {
+	if h.runsLost {
+		h.MarkFinished(id, "error")
+		h.emitSessionEvent("error", id, title, locales.NotifyTurnInterruptedBody())
+	} else if snapshotEndedWithError(snap) {
 		h.MarkFinished(id, "error")
 		h.emitSessionEvent("error", id, title, snapshotErrorBody(snap))
 	} else {

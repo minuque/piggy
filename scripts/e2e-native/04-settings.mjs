@@ -212,9 +212,7 @@ export async function runSettingsScenario(binPath) {
             "window-close button should render with visible bounds",
           )
           await app.pressKey("window-close")
-          await app.waitForText("关闭 piggy？")
-          await app.pressText("取消")
-          await app.waitForNoText("关闭 piggy？")
+          await app.exited()
         }
       },
     )

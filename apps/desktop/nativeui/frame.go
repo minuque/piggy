@@ -48,6 +48,7 @@ func (w *Workbench) View() {
 	w.viewNotices()
 
 	w.viewSplash()
+	w.viewGatewayOutdated()
 	w.viewCloseConfirm()
 }
 

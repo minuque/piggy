@@ -17,6 +17,8 @@ const identity = {
   piVersion: "p",
   piRoot: "r",
   piSource: "path",
+  nodePath: "node",
+  entry: "entry",
   working: false,
 }
 

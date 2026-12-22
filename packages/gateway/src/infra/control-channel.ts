@@ -17,6 +17,8 @@ export interface GatewayIdentity {
   piVersion: string
   piRoot: string
   piSource: string
+  nodePath: string
+  entry: string
 }
 
 export interface ControlReplies {

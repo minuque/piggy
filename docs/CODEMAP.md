@@ -23,9 +23,9 @@
 
 | 目录 | 职责 | 文件 |
 | --- | --- | --- |
-| `apps/desktop/` | 桌面端入口（单实例锁、窗口与网关生命周期）与模块配置 | `go.mod`、`go.sum`、`main.go`、`mygo.json`、`package.json`（+1 测试） |
-| `apps/desktop/internal/platform/` | 平台适配：e2e/bench/release 构建标签、图标、进程与资源采样 | `automation_bench.go`、`automation_e2e.go`、`automation_release.go`、`icon.go`、`icon_other.go`、`icon_windows.go`、`pprof.go`、`proc_other.go`、`proc_windows.go`、`procstats.go`、`procstats_other.go`、`procstats_windows.go`（+1 测试） |
-| `apps/desktop/internal/runtime/` | 本机 Node/Pi 预检、网关子进程启停与自动更新器 | `gateway.go`、`installer.go`、`pi_updater.go`、`runtime.go`、`updater.go`（+3 测试） |
+| `apps/desktop/` | 桌面端入口（单实例锁、窗口与网关生命周期）与模块配置 | `gateway.go`、`go.mod`、`go.sum`、`main.go`、`mygo.json`、`package.json`（+1 测试） |
+| `apps/desktop/internal/platform/` | 平台适配：e2e/bench/release 构建标签、图标、进程与资源采样 | `automation_bench.go`、`automation_e2e.go`、`automation_release.go`、`icon.go`、`icon_other.go`、`icon_windows.go`、`local_dial_other.go`、`local_dial_windows.go`、`pprof.go`、`proc_other.go`、`proc_windows.go`、`procstats.go`、`procstats_other.go`、`procstats_windows.go`（+1 测试） |
+| `apps/desktop/internal/runtime/` | 本机 Node/Pi 预检、网关子进程启停与自动更新器 | `gateway.go`、`gateway_control.go`、`installer.go`、`pi_updater.go`、`runtime.go`、`updater.go`（+3 测试） |
 | `apps/desktop/locales/` | mygo 中英文案源目录与生成的 catalog_gen.go | `catalog_gen.go`、`en.json`、`zh-Hans.json` |
 | `apps/desktop/resources/` | 内嵌应用图标与中英发布日志（CHANGELOG） | `CHANGELOG.en.md`、`CHANGELOG.md`、`changelog.go`、`icon.go`、`icon.png`、`icon.svg` |
 | `apps/desktop/cmd/designlab/` | 独立 UI 场景调试器（pnpm designlab，内存假网关） | `attachments.go`、`automation_e2e.go`、`client.go`、`empty_gallery.go`、`fixtures.go`、`main.go`、`onboarding.go`、`stream.go`、`tree.go` |
@@ -121,7 +121,7 @@
 | --- | --- | --- |
 | `scripts/` | 构建、开发、发版、R2/图标同步、worktree 与兼容测试入口 | `bench-native.mjs`、`build-desktop.mjs`、`build-extensions.mjs`、`build-package.mjs`、`codemap.mjs`、`dev-desktop.mjs`、`e2e-native.mjs`、`ensure-gateway-dist.mjs`、`pi-compat.mjs`、`publish-win.mjs`、`release-bump.mjs`、`release-win.mjs`、`run.mjs`、`setup-worktree.mjs`、`sync-kubai-icons.mjs`、`sync-r2.mjs`（+5 测试） |
 | `scripts/check/` | pnpm check 流水线：注释、仓库规则、TS 分层、CI 门禁与范围分类 | `arch-ts.mjs`、`check.mjs`、`ci-gate.mjs`、`lint-ignores.mjs`、`no-comments.mjs`、`repo-rules.mjs`、`runner.mjs`、`scope.mjs`（+6 测试） |
-| `scripts/e2e-native/` | 原生桌面端端到端测试套件（pnpm test:e2e） | `01-onboarding.mjs`、`02-sidebar.mjs`、`03-conversation.mjs`、`04-settings.mjs`、`05-workspace.mjs`、`06-terminal.mjs`、`07-browser.mjs`、`08-typing-guard.mjs`、`09-composer-focus.mjs`、`10-drafts.mjs`、`harness.mjs`、`seed.mjs`、`smoke-live-api.mjs` |
+| `scripts/e2e-native/` | 原生桌面端端到端测试套件（pnpm test:e2e） | `01-onboarding.mjs`、`02-sidebar.mjs`、`03-conversation.mjs`、`04-settings.mjs`、`05-workspace.mjs`、`06-terminal.mjs`、`07-browser.mjs`、`08-typing-guard.mjs`、`09-composer-focus.mjs`、`10-drafts.mjs`、`11-background.mjs`、`harness.mjs`、`seed.mjs`、`smoke-live-api.mjs` |
 | `scripts/bench-native/` | 原生桌面端帧率与体感基准（pnpm bench） | `fixtures.mjs`、`measure.mjs`、`metrics.mjs`、`report.html`、`scenarios.mjs` |
 | `scripts/pi-compat/` | 最低版本 Pi SDK 兼容性测试配置 | `vitest.config.mjs` |
 | `docs/` | 项目文档：CODEMAP（目录索引）、CODEBASE（架构取舍）、DESIGN（视觉） | `CODEBASE.md`、`CODEMAP.md`、`DESIGN.md` |

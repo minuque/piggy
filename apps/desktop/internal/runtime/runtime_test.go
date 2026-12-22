@@ -3,6 +3,7 @@ package runtime
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -26,11 +27,11 @@ func TestCompareNodeSemver(t *testing.T) {
 }
 
 func TestParseChildIPCLine(t *testing.T) {
-	msg, ok := parseChildIPCLine(`__PIGGY_IPC__:{"type":"ready","port":41739,"launchToken":"tok","piVersion":"1.8.0"}`)
+	msg, ok := parseChildIPCLine(`__PIGGY_IPC__:{"type":"failed","message":"no pi"}`)
 	if !ok {
 		t.Fatal("expected IPC line to parse")
 	}
-	if msg.Type != "ready" || msg.Port != 41739 || msg.LaunchToken != "tok" || msg.PiVersion != "1.8.0" {
+	if msg.Type != "failed" || msg.Message != "no pi" {
 		t.Fatalf("unexpected IPC message: %+v", msg)
 	}
 	if _, ok := parseChildIPCLine("normal log line"); ok {
@@ -143,8 +144,33 @@ func TestStageRuntimeInto(t *testing.T) {
 	if got, _ := os.ReadFile(filepath.Join(dst, gatewayEntryPath)); string(got) != "v1" {
 		t.Fatalf("restaged entry = %q, want the first copy kept", got)
 	}
-	entries, _ := os.ReadDir(base)
-	if len(entries) != 1 || entries[0].Name() != "0.3.1" {
-		t.Fatalf("base entries = %v, want only 0.3.1", entries)
+	running := filepath.Join(base, "0.3.0", gatewayEntryPath)
+	if err := os.MkdirAll(filepath.Dir(running), 0o755); err != nil {
+		t.Fatal(err)
 	}
+	if err := os.WriteFile(running, []byte("v0"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	paths := RuntimePaths{StagedDir: dst}
+	paths.RemoveUnused(running)
+	if got := dirNames(t, base); !slices.Equal(got, []string{"0.3.0", "0.3.1"}) {
+		t.Fatalf("base entries = %v, want the running version kept", got)
+	}
+	paths.RemoveUnused(filepath.Join(dst, gatewayEntryPath))
+	if got := dirNames(t, base); !slices.Equal(got, []string{"0.3.1"}) {
+		t.Fatalf("base entries = %v, want only 0.3.1", got)
+	}
+}
+
+func dirNames(t *testing.T, dir string) []string {
+	t.Helper()
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	names := make([]string, 0, len(entries))
+	for _, e := range entries {
+		names = append(names, e.Name())
+	}
+	return names
 }

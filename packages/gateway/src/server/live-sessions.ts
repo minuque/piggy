@@ -259,7 +259,7 @@ export class LiveSessions {
   }
 
   hasWork(): boolean {
-    return this.opening.size > 0 || [...this.live.values()].some((live) => this.inUse(live))
+    return this.opening.size > 0 || [...this.live.values()].some((live) => this.isBusy(live))
   }
 
   runningSessions(): Record<string, number> {
@@ -597,6 +597,12 @@ export class LiveSessions {
       this.options.isClosing() ||
       live.disposing !== undefined ||
       live.connections.size > 0 ||
+      this.isBusy(live)
+    )
+  }
+
+  private isBusy(live: LiveSession): boolean {
+    return (
       live.operationCount > 0 ||
       (!live.terminal &&
         (live.runtime.getPhase() !== "idle" ||

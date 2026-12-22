@@ -111,7 +111,7 @@ var scenarios = []scenario{
 		start: func(wb *nativeui.Workbench) {
 			wb.SetBooting(true)
 			time.AfterFunc(1500*time.Millisecond, func() {
-				wb.ConnectClient(newLabClient(fullWorld()))
+				wb.ConnectClient(newLabClient(fullWorld()), false)
 				wb.SelectSession("s-rich")
 			})
 		},
@@ -591,6 +591,6 @@ func (r *labRuntime) Cancel() {
 }
 
 func (r *labRuntime) Launch() error {
-	r.wb.ConnectClient(newLabClient(r.world()))
+	r.wb.ConnectClient(newLabClient(r.world()), false)
 	return nil
 }

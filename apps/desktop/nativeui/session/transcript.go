@@ -15,6 +15,7 @@ type TranscriptState struct {
 	progressOrder   []string
 	toolCallBuffers map[string]string
 	replacedIDs     map[string]string
+	disconnected    bool
 }
 
 func NewTranscriptState(snapshot gateway.SessionSnapshot) *TranscriptState {
@@ -34,8 +35,9 @@ func (s *TranscriptState) Stale(snapshot gateway.SessionSnapshot) bool {
 	return s.Snapshot.ID == snapshot.ID && snapshot.Revision < s.Snapshot.Revision
 }
 
-func (s *TranscriptState) ForgetRevision() {
+func (s *TranscriptState) Disconnect() {
 	s.Snapshot.Revision = 0
+	s.disconnected = true
 }
 
 func (s *TranscriptState) PrependHistory(items []gateway.TranscriptItem) {

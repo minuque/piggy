@@ -5,7 +5,7 @@
 ## apps/desktop
 
 - 纯原生桌面应用，基于 `github.com/egoist/mygo` 与 `mygo/ui` GPU 渲染。
-- `main.go` 负责单实例锁、原生窗口生命周期、本机 Node 与 Pi 预检、网关子进程启停及自动更新适配；`nativeui/` 采用四层扁平子包（`gateway`/`theme` → `kit`/`session` → 各独立功能包 → 顶层 `nativeui` 编排壳），其中 `kit` 是零网络、零业务的通用交互控件层，`theme` 只做设计令牌与图标资产，由 `nativeui/arch_test.go` 校验单向依赖边界。
+- `main.go` 负责单实例锁、原生窗口生命周期、本机 Node 与 Pi 预检、网关的接入与恢复及自动更新适配；`nativeui/` 采用四层扁平子包（`gateway`/`theme` → `kit`/`session` → 各独立功能包 → 顶层 `nativeui` 编排壳），其中 `kit` 是零网络、零业务的通用交互控件层，`theme` 只做设计令牌与图标资产，由 `nativeui/arch_test.go` 校验单向依赖边界。
 - 界面文案放在 `locales/` 的 mygo 消息目录：源语言 `en.json`，另附 `zh-Hans.json`，应用按系统语言或设置页的选择显示。改 JSON 后在 `apps/desktop` 跑 `go run github.com/egoist/mygo/cmd/mygo@<go.mod 中的版本> generate`，重新生成并提交 `catalog_gen.go`。Go 单测（`TestMain`）与原生 e2e（`MYGO_LOCALE`）固定用 `zh-Hans`。
 - 端到端自动化通过构建标签 `e2e`（`internal/platform/automation_e2e.go`）启用 `mygo/plugins/automation`，发布构建不包含自动化插件。
 
@@ -18,7 +18,7 @@
 
 ## gateway 与扩展
 
-- 网关自己决定何时退出：有连接、运行中的回合或后台任务、排队消息时保持运行，都没有满 60 秒后退出。桌面目前仍以 `--tethered` 启动它，stdin 关闭即停。
+- 网关自己决定何时退出：有连接、运行中的回合或后台任务、排队消息时保持运行，都没有满 60 秒后退出。桌面只是窗口：关窗只断开，要停就经控制通道请它停。启动、断线恢复、Pi 更新都走 `apps/desktop/gateway.go` 的 `connectGateway`：有同版本的就接上，旧版本等任务跑完再换，没有才启动。网关日志在数据目录的 `logs/gateway.log`。
 - 一个数据目录只有一个网关：`infra/control-channel.ts` 的本机管道既是锁也是发现入口，应答用 `browser-session-secret` 签名。`dist/build-id` 是构建产物的内容哈希，用来判断网关与桌面是否同一份代码。
 - 内置扩展只用 pi 公开的 Extension API；不够用时不在 gateway 给扩展开私有接口。
 - 用户在 pi 里装的扩展默认不加载，设置页打开且 pi 里也启用才加载；`packages` 里的包 piggy 不加载也不替用户安装。

@@ -244,9 +244,12 @@ export function createSubagentTool(deps: { startChild?: StartChild } = {}): Tool
           )
         const controllers = tasks.map(() => new AbortController())
         details.tasks.forEach((item, index) =>
-          registry.add(structuredClone(item), () => controllers[index]?.abort()),
+          registry.add(structuredClone(item), async () => {
+            controllers[index]?.abort()
+            await run
+          }),
         )
-        void mapLimited(tasks, MAX_CONCURRENCY, async (task, index) => {
+        const run = mapLimited(tasks, MAX_CONCURRENCY, async (task, index) => {
           const item = details.tasks[index] as AgentTask
           const signal = (controllers[index] as AbortController).signal
           const progress = () => {

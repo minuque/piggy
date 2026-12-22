@@ -89,7 +89,7 @@ func (w *Workbench) connNoticeSource() kit.NoticeSource {
 			Message:     display,
 			ActionLabel: locales.CommonRetry(),
 			ActionKey:   "banner-retry",
-			OnAction:    func() { w.Start() },
+			OnAction:    w.hub.Reconnect,
 		}, true
 	}
 }

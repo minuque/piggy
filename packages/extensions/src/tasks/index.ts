@@ -77,21 +77,21 @@ export function createTasksExtension(
       offStop = pi.events.on(TASK_STOP_CHANNEL, (data) => {
         const event = data as TaskStopEvent
 
-        if (event.sessionId === sessionId) registryFor(sessionId).stop(event.taskId)
+        if (event.sessionId === sessionId) void registryFor(sessionId).stop(event.taskId)
       })
     })
 
-    pi.on("session_shutdown", (event, ctx) => {
+    pi.on("session_shutdown", async (event, ctx) => {
       const sessionId = sessionOf(ctx)
+      offStop?.()
+      offStop = undefined
 
       if (event.reason === "reload") registryFor(sessionId).suspend()
       else {
-        registryFor(sessionId).stopAll()
+        const stopped = registryFor(sessionId).stopAll()
         dropRegistry(sessionId)
+        await stopped
       }
-
-      offStop?.()
-      offStop = undefined
     })
 
     const tool = (definition: {

@@ -5,7 +5,7 @@ export interface TaskHost {
   notify(task: Task, wake: boolean): void
 }
 
-type Entry = { task: Task; abort(): void }
+type Entry = { task: Task; abort(): Promise<void> }
 
 const PUBLISH_DELAY_MS = 100
 const KEEP_FINISHED = 20
@@ -48,7 +48,7 @@ export class TaskRegistry {
     return [...this.entries.values()].filter(live).length
   }
 
-  add(task: Task, abort: () => void) {
+  add(task: Task, abort: () => Promise<void>) {
     this.entries.set(task.id, { task, abort })
     this.publishNow()
   }
@@ -74,18 +74,18 @@ export class TaskRegistry {
     this.publishNow()
   }
 
-  stop(id: string): boolean {
+  stop(id: string): Promise<void> | undefined {
     const entry = this.entries.get(id)
 
-    if (!live(entry)) return false
+    if (!live(entry)) return undefined
     this.finish(id, { status: "stopped" }, false)
-    entry.abort()
-    return true
+    return entry.abort()
   }
 
-  stopAll() {
-    for (const id of [...this.entries.keys()]) this.stop(id)
+  async stopAll(): Promise<void> {
+    const stopped = [...this.entries.keys()].map((id) => this.stop(id))
     this.pending.length = 0
+    await Promise.allSettled(stopped)
   }
 
   private prune() {

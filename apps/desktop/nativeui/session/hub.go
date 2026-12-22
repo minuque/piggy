@@ -12,6 +12,7 @@ import (
 type HubHooks struct {
 	RunUI               func(func())
 	OnCloseGuard        func(bool)
+	Reconnect           func(manual bool)
 	OnSessionsChange    func()
 	OnActiveChange      func(sessionID string, promoted bool)
 	OnTimelineChange    func()
@@ -194,14 +195,43 @@ func (h *Hub) resetConnection(err error) {
 	for _, b := range h.Buckets {
 		b.Attached = false
 		if b.Transcript != nil {
-			b.Transcript.ForgetRevision()
+			b.Transcript.Disconnect()
 		}
 	}
-	if err != nil {
-		h.ConnError = locales.GatewayDisconnected(err.Error())
-		h.emitSessionEvent("error", "", "piggy", h.ConnError)
+	switch {
+	case err == nil:
+		h.emitStateChanged()
+	case h.Hooks.Reconnect != nil:
+		h.reconnect(false)
+	default:
+		h.ShowConnectionLost(locales.GatewayDisconnected(err.Error()))
 	}
+}
+
+func (h *Hub) ShowConnectionLost(message string) {
+	h.Connecting = false
+	h.Connected = false
+	h.ConnError = message
+	h.emitSessionEvent("error", "", "piggy", message)
 	h.emitStateChanged()
+}
+
+func (h *Hub) Reconnect() {
+	if h.Connecting {
+		return
+	}
+	if h.Hooks.Reconnect == nil {
+		h.Start()
+		return
+	}
+	h.reconnect(true)
+}
+
+func (h *Hub) reconnect(manual bool) {
+	h.Connecting = true
+	h.ConnError = ""
+	h.emitStateChanged()
+	h.Hooks.Reconnect(manual)
 }
 
 func (h *Hub) AttachClient(client gateway.GatewayClient) {
@@ -211,6 +241,7 @@ func (h *Hub) AttachClient(client gateway.GatewayClient) {
 		old.OnEvent(nil)
 		old.OnDisconnect(nil)
 		_ = old.Close()
+		h.resetConnection(nil)
 	}
 	if h.Client != nil {
 		h.BindClientEvents()

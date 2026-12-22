@@ -6,8 +6,15 @@ import (
 )
 
 func (h *Hub) ReattachSessionsAfterConnect() {
+	working := make(map[string]bool)
+	for id := range h.runningSince {
+		working[id] = true
+	}
 	for id := range h.Buckets {
-		if id != h.ActiveSessionID && !IsDraftSessionID(id) && h.ShouldStayAttached(id) {
+		working[id] = h.ShouldStayAttached(id)
+	}
+	for id, attach := range working {
+		if attach && id != h.ActiveSessionID && !IsDraftSessionID(id) {
 			h.ReattachAfterConnect(id)
 		}
 	}
