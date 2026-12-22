@@ -45,4 +45,21 @@ describe("repo-rules", () => {
       ],
     )
   })
+
+  it("要求每个内置扩展包含中英 README 且引用 diagram.svg", () => {
+    const problems = audit({
+      "packages/extensions/src/good/index.ts": "export default function () {}\n",
+      "packages/extensions/src/good/README.md": "# 好\n\n![好](./diagram.svg)\n",
+      "packages/extensions/src/good/README.en.md": "# Good\n\n![Good](./diagram.svg)\n",
+      "packages/extensions/src/good/diagram.svg": "<svg/>\n",
+      "packages/extensions/src/bad/index.ts": "export default function () {}\n",
+      "packages/extensions/src/bad/README.md": "# 缺图\n",
+    })
+
+    assert.deepEqual(problems, [
+      "packages/extensions/src/bad: 内置扩展必须提供功能介绍示例 diagram.svg",
+      "packages/extensions/src/bad/README.md: 扩展说明必须引用 ./diagram.svg",
+      "packages/extensions/src/bad: 内置扩展必须提供 README.en.md",
+    ])
+  })
 })

@@ -7,7 +7,7 @@ export {
   type ExtensionConfigSnapshot,
   type ExtensionManifest,
 } from "./extension-config.js"
-export { readExtensionDetail, readExtensionFile, readExtensionSummary } from "./extension-detail.js"
+export { readExtensionDetail, readExtensionSummary } from "./extension-detail.js"
 export type { ExtensionDirs, ExtensionSource, LoadedCapabilities } from "./extension-types.js"
 export { killTree, McpCli, piRunner, type PiRunOptions, type PiRunner } from "./mcp-cli.js"
 export { mcpConfigFile, readMcpScope, validateServer } from "./mcp-config.js"

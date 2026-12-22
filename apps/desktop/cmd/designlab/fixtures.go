@@ -574,8 +574,6 @@ func extensionDetailFixtures() map[string]gateway.ExtensionDetailPayload {
 	return map[string]gateway.ExtensionDetailPayload{
 		`C:\Users\lab\.piggy\extensions\deploy\index.ts`: {
 			Readme: "# Deploy\n\n一键部署到预发与生产环境。",
-			Files:  []string{"README.md", "index.ts", "package.json"},
-			Entry:  "index.ts",
 			Loaded: true,
 			Commands: []gateway.ExtensionCapability{
 				{Name: "deploy", Description: "构建并部署到指定环境"},
@@ -589,8 +587,6 @@ func extensionDetailFixtures() map[string]gateway.ExtensionDetailPayload {
 			Config: map[string]any{"target": "staging", "confirm": true},
 		},
 		`C:\Users\lab\.piggy\extensions\release-notes.ts`: {
-			Files: []string{"release-notes.ts"},
-			Entry: "release-notes.ts",
 			Error: "TypeError: cannot read properties of undefined (reading 'tag')",
 		},
 		"builtin:auto-rename": {
@@ -598,8 +594,6 @@ func extensionDetailFixtures() map[string]gateway.ExtensionDetailPayload {
 			Settings: []gateway.ExtensionSettingField{{Key: "model", Type: "model", Title: "命名模型"}},
 		},
 		`C:\Users\lab\.pi\agent\extensions\lint.ts`: {
-			Files:  []string{"lint.ts"},
-			Entry:  "lint.ts",
 			Loaded: true,
 			Tools: []gateway.ExtensionCapability{
 				{Name: "lint_run", Description: "对改动文件运行 lint"},
@@ -608,8 +602,6 @@ func extensionDetailFixtures() map[string]gateway.ExtensionDetailPayload {
 			Diagnostics: []gateway.ExtensionDiagnostic{{API: "ctx.ui.setFooter", Count: 3, Note: "TUI only"}, {API: "ctx.ui.custom", Count: 1}},
 		},
 		`C:\Users\lab\.pi\agent\extensions\todo.ts`: {
-			Files:    []string{"todo.ts"},
-			Entry:    "todo.ts",
 			Commands: []gateway.ExtensionCapability{{Name: "todo", Description: "查看或编辑待办"}},
 		},
 	}

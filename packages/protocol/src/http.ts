@@ -272,10 +272,6 @@ export interface PlatformHttpRoutes {
       configFile: string
     }
   }
-  "GET /api/v1/platform/extensions/file": {
-    query: { path: string; file: string }
-    response: FileTextResponse
-  }
   "PATCH /api/v1/platform/extensions/enabled": {
     body: { path: string; enabled: boolean }
     response: { ok: true }

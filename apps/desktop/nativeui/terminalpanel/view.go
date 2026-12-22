@@ -56,8 +56,6 @@ func viewTabBar(ts *theme.ThemeState, st *State, sessionID, cwd func() string) {
 		})
 		_ = addBtn
 
-		ui.Box().Style(s.Grow(1))
-
 		ui.Dynamic(func() {
 			pane := st.ActivePane()
 			if pane == nil || len(pane.Ports) == 0 {

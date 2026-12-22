@@ -105,10 +105,19 @@ export async function runSettingsScenario(binPath) {
         await app.waitForText("触发时机")
         await app.waitForText("extension-settings.json")
         await app.waitForKey("ext-back")
+        await app.waitForNoText("源码")
         await app.clickText("说明")
         await app.waitForText("首轮对话")
-        await app.clickText("源码")
-        await app.waitForKey("ext-open-file")
+        let hasDiagram = false
+        for (let i = 0; i < 40; i++) {
+          const nodes = await app.getNodes()
+          if (nodes.some((n) => n.role === "image" && n.label === "自动重命名会话")) {
+            hasDiagram = true
+            break
+          }
+          await sleep(100)
+        }
+        assert.ok(hasDiagram, "extension overview should render its diagram svg")
         await app.pressKey("ext-back")
         await app.waitForText("Piggy 扩展")
 

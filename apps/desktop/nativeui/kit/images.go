@@ -1,6 +1,9 @@
 package kit
 
 import (
+	"encoding/base64"
+	"net/url"
+	"os"
 	"slices"
 	"strings"
 
@@ -33,6 +36,31 @@ func DecodeImage(data []byte, mimeType string) (ui.ImageSource, error) {
 		return ui.ParseSVG(data)
 	}
 	return ui.DecodeBitmap(data)
+}
+
+func DecodeDataURL(rawURL string) (ui.ImageSource, error) {
+	if !strings.HasPrefix(rawURL, "data:") {
+		return nil, os.ErrNotExist
+	}
+	comma := strings.IndexByte(rawURL, ',')
+	if comma <= len("data:") {
+		return nil, os.ErrInvalid
+	}
+	header := rawURL[len("data:"):comma]
+	payload := rawURL[comma+1:]
+	var data []byte
+	var err error
+	if strings.Contains(strings.ToLower(header), ";base64") {
+		data, err = base64.StdEncoding.DecodeString(payload)
+	} else {
+		var unescaped string
+		unescaped, err = url.PathUnescape(payload)
+		data = []byte(unescaped)
+	}
+	if err != nil {
+		return nil, err
+	}
+	return DecodeImage(data, header)
 }
 
 func (s *ImageStore) Get(key string) ui.ImageSource {

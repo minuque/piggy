@@ -15,7 +15,6 @@ import {
   PiSettingsError,
   putMcpServer,
   readExtensionDetail,
-  readExtensionFile,
   readExtensionManifest,
   readMcpScope,
   readProjectInstructions,
@@ -297,15 +296,6 @@ const agentConfigRoutes = {
 
     ctx.deps.hostService.extensionsChanged()
     return { ok: true as const, ...snapshot }
-  },
-
-  "GET /api/v1/platform/extensions/file": async ({ url, deps }) => {
-    const source = await knownExtension(deps, text(url.searchParams.get("path")))
-    const result = await readExtensionFile(source, url.searchParams.get("file") ?? "")
-
-    if (result.status !== 200)
-      throw new HttpError(result.status, result.status === 403 ? "FORBIDDEN" : "NOT_FOUND")
-    return result.data
   },
 
   "PATCH /api/v1/platform/extensions/enabled": async (ctx) => {

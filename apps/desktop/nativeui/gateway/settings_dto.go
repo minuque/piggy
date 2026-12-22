@@ -218,8 +218,6 @@ type ExtensionCapability struct {
 
 type ExtensionDetailPayload struct {
 	Readme          string                  `json:"readme"`
-	Files           []string                `json:"files"`
-	Entry           string                  `json:"entry"`
 	Loaded          bool                    `json:"loaded"`
 	Tools           []ExtensionCapability   `json:"tools"`
 	Commands        []ExtensionCapability   `json:"commands"`

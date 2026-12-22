@@ -134,8 +134,6 @@ export interface ExtensionCapability {
 
 export interface ExtensionDetailView {
   readme: string
-  files: string[]
-  entry: string
   loaded: boolean
   tools: ExtensionCapability[]
   commands: ExtensionCapability[]

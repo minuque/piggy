@@ -1,19 +1,17 @@
 package extensions
 
 import (
-	"github.com/minuque/piggy/apps/desktop/nativeui/settings/shared"
-	"path/filepath"
 	"strconv"
 	"strings"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-	"github.com/egoist/mygo/ui/editor"
 	"github.com/egoist/mygo/ui/markdown"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
+	"github.com/minuque/piggy/apps/desktop/nativeui/settings/shared"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
@@ -84,32 +82,19 @@ func viewExtensionDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act 
 			if detail == nil {
 				return
 			}
-			hasConfig := len(detail.Settings) > 0
+			if len(detail.Settings) == 0 {
+				viewExtReadmeTab(ts, eui, act, detail)
+				return
+			}
 			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.NoShrink(true)).Children(func() {
-				if hasConfig {
-					ui.Segmented(eui.ActiveTab, locales.ExtTabConfig(), locales.ExtTabReadme(), locales.ExtTabSource()).Key("ext-tabs:" + item.Path)
-				} else {
-					ui.Segmented(eui.ActiveTab, locales.ExtTabReadme(), locales.ExtTabSource()).Key("ext-tabs:" + item.Path)
-				}
+				ui.Segmented(eui.ActiveTab, locales.ExtTabConfig(), locales.ExtTabReadme()).Key("ext-tabs:" + item.Path)
 			})
-
 			ui.DynamicOn(eui.ActiveTab.Get, func(tabIdx int) {
-				if hasConfig {
-					switch tabIdx {
-					case 0:
-						viewExtConfigTab(ts, st, hub, act, item, detail)
-					case 1:
-						viewExtReadmeTab(act, detail)
-					default:
-						viewExtSourceTab(ts, st, hub, act, item, detail)
-					}
-					return
-				}
 				if tabIdx == 0 {
-					viewExtReadmeTab(act, detail)
+					viewExtConfigTab(ts, st, hub, act, item, detail)
 					return
 				}
-				viewExtSourceTab(ts, st, hub, act, item, detail)
+				viewExtReadmeTab(ts, eui, act, detail)
 			})
 		})
 	})
@@ -291,7 +276,7 @@ func viewExtConfigControl(ts *theme.ThemeState, st *State, hub *session.Hub, act
 	}
 }
 
-func viewExtReadmeTab(act Actions, detail *gateway.ExtensionDetailPayload) {
+func viewExtReadmeTab(ts *theme.ThemeState, eui *ExtensionsUIState, act Actions, detail *gateway.ExtensionDetailPayload) {
 	if strings.TrimSpace(detail.Readme) == "" {
 		kit.EmptyState(kit.EmptyStateSpec{
 			Key:         "ext-no-readme",
@@ -303,293 +288,10 @@ func viewExtReadmeTab(act Actions, detail *gateway.ExtensionDetailPayload) {
 		})
 		return
 	}
+	opts := eui.readmeOptions(ts, act, ui.Current().Theme())
 	ui.ScrollView().Key("ext-readme-scroll").Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(func() {
 		ui.Column().Style(s.Width(s.Fill), s.Padding(theme.Space2, theme.Space6, theme.Space5, theme.Space1)).Children(func() {
-			opts := markdown.Options{
-				CodeBlock: theme.MarkdownCodeBlock,
-				OnLink: func(dest string) {
-					if act.OpenExternal != nil {
-						act.OpenExternal(dest)
-					}
-				},
-			}
-			markdown.View(detail.Readme, &opts)
-		})
-	})
-}
-
-func viewExtSourceTab(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, item gateway.ExtensionItem, detail *gateway.ExtensionDetailPayload) {
-	eui := st.ExtensionsUI
-	if len(detail.Files) == 0 {
-		var openAct *kit.EmptyAction
-		if act.OpenPath != nil {
-			target := filepath.Dir(item.Path)
-			openAct = &kit.EmptyAction{
-				Label:   locales.ExtOpenLocation(),
-				Key:     "ext-no-files-open",
-				OnClick: func() { act.OpenPath(target) },
-			}
-		}
-		kit.EmptyState(kit.EmptyStateSpec{
-			Key:         "ext-no-files",
-			Size:        kit.EmptyPage,
-			Kind:        kit.EmptyFirstUse,
-			Icon:        "file-code",
-			Title:       locales.ExtNoFiles(),
-			Description: locales.EmptyExtFilesDesc(),
-			Secondary:   openAct,
-		})
-		return
-	}
-	roots := buildExtFileTree(detail.Files)
-	ui.Box().Key("ext-source-box:"+item.Path).Style(
-		s.Width(s.Fill),
-		s.Grow(1),
-		s.MinHeight(0),
-		s.Margin(0, theme.Space6, 0, 0),
-		s.Radius(theme.RadiusLG),
-		s.BorderWidth(1),
-		s.BorderColor(s.Palette.Border),
-		s.Overflow(s.Clip),
-	).Children(func() {
-		ui.Split(
-			eui.TreeWidth,
-			func() { viewExtFileTree(ts, st, hub, item.Path, roots) },
-			func() { viewExtFileReader(ts, st, hub, act, item, detail) },
-		).Limits(ui.SplitLimits{
-			FirstMin:  150,
-			FirstMax:  320,
-			SecondMin: 280,
-		}).Reset(210).Style(s.Width(s.Fill), s.Height(s.Fill))
-	})
-}
-
-func viewExtFileTree(ts *theme.ThemeState, st *State, hub *session.Hub, extPath string, roots []*extFileNode) {
-	eui := st.ExtensionsUI
-	ui.Column().Style(
-		s.Width(s.Fill),
-		s.Height(s.Fill),
-		s.Background(theme.SidebarBg),
-	).Children(func() {
-		tree := ui.Tree(
-			func() []*extFileNode { return roots },
-			func(n *extFileNode) string { return n.Path },
-			func(n *extFileNode) []*extFileNode {
-				if !n.IsDir {
-					return nil
-				}
-				return n.Children
-			},
-			func(n *extFileNode, r ui.TreeRow) {
-				node := n
-				ui.Row().Style(
-					s.Width(s.Fill),
-					s.Height(func() s.Length { return s.Px(ts.FontPx(theme.ControlSM)) }),
-					s.Gap(func() float32 { return ts.FontPx(theme.Space1) }),
-					s.Align(s.Center),
-					s.Cursor(s.CursorPointer),
-				).OnClick(func() {
-					if node.IsDir {
-						r.Toggle()
-						return
-					}
-					loadExtensionFile(st, hub, extPath, node.Path)
-				}).Children(func() {
-					ui.DynamicOn(ts.UISize.Get, func(size float32) {
-						arrow := theme.IconTier(theme.ScalePx(size, 12))
-						ui.Box().Style(s.Width(theme.ScalePx(size, 2)+float32(r.Depth())*theme.ScalePx(size, 15)), s.NoShrink(true))
-						if node.IsDir {
-							theme.StaticIcon("chevron-right", arrow, s.Palette.TextMuted).Style(
-								s.Dynamic(func() s.Attr {
-									if r.Expanded() {
-										return s.Rotate(90)
-									}
-									return s.Rotate(0)
-								}),
-							)
-							theme.FolderIcon(r.Expanded, theme.ScalePx(size, 15))
-							return
-						}
-						ui.Box().Style(s.Width(arrow), s.NoShrink(true))
-						theme.FileIcon(node.Path, false, theme.ScalePx(size, 15))
-					})
-					kit.CutTip(ui.Text(node.Name).Style(
-						theme.Text(theme.TextSM),
-						s.TextColor(s.Palette.Text),
-						s.MaxLines(1),
-						s.Grow(1),
-						s.MinWidth(0),
-					))
-				})
-			},
-		)
-		tree.Expanded(eui.TreeExpanded.Peek())
-		tree.Prefix(func(ui.TreeRow) {})
-		tree.Select(eui.SelectedFile)
-		tree.SelectionColor(theme.SelectedBg)
-		tree.Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(theme.Space1))
-		tree.OnActivate(func(n *extFileNode) {
-			if !n.IsDir {
-				loadExtensionFile(st, hub, extPath, n.Path)
-			}
-		})
-	})
-}
-
-func viewExtFileReader(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, item gateway.ExtensionItem, detail *gateway.ExtensionDetailPayload) {
-	eui := st.ExtensionsUI
-	c := ui.Current()
-	ui.Column().Style(
-		s.Width(s.Fill),
-		s.Height(s.Fill),
-		s.Background(s.Palette.Background),
-	).Children(func() {
-		ui.Row().Style(
-			s.Width(s.Fill),
-			s.Height(theme.ControlXL),
-			s.Padding(0, theme.Space2, 0, theme.Space3),
-			s.Gap(theme.Space2),
-			s.Align(s.Center),
-			s.BorderColor(theme.BorderSubtle),
-			s.BorderWidth(0, 0, 1, 0),
-			s.NoShrink(true),
-		).Children(func() {
-			ui.Dynamic(func() {
-				relPath := eui.SelectedFile.Get()
-				if relPath == "" {
-					ui.Spacer()
-					return
-				}
-				ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-					theme.FileIcon(relPath, false, ts.FontPx(14))
-					kit.CutTip(ui.Text(relPath).Style(
-						s.Font(ts.MonoFont),
-						theme.Text(theme.TextSM),
-						s.TextColor(s.Palette.Text),
-						s.MaxLines(1),
-						s.MinWidth(0),
-					))
-				})
-			})
-			ui.Toolbar(func() {
-				ui.Dynamic(func() {
-					relPath := eui.SelectedFile.Get()
-					if relPath == "" {
-						return
-					}
-					if isExtMarkdownPath(relPath) {
-						theme.IconButtonFunc(func() string {
-							if eui.FileMdSource.Get() {
-								return "eye"
-							}
-							return "code"
-						}, func() string {
-							if eui.FileMdSource.Get() {
-								return locales.WorkspaceFilePreview()
-							}
-							return locales.WorkspaceFileSource()
-						}, nil).Key("ext-md-toggle").OnClick(func() {
-							eui.FileMdSource.Set(!eui.FileMdSource.Peek())
-						})
-					}
-					if act.CopyText != nil {
-						theme.CopyIconButton(func() {
-							act.CopyText(extResolveDiskFile(item, detail, relPath))
-						}).Key("ext-copy-file")
-					}
-					if act.OpenPath != nil {
-						openBtn := ui.ButtonBase().Key("ext-open-file").Label(locales.ExtOpenInEditor()).Tooltip(locales.ExtOpenInEditor()).Style(
-							s.Width(theme.ControlMD),
-							s.Height(theme.ControlMD),
-							s.Radius(theme.RadiusSM),
-							s.Justify(s.Center),
-							s.Align(s.Center),
-							s.Cursor(s.CursorPointer),
-							s.NoShrink(true),
-							s.Hover(s.Background(theme.HoverBg)),
-						).OnClick(func() {
-							act.OpenPath(extResolveDiskFile(item, detail, relPath))
-						})
-						openBtn.Children(func() {
-							theme.StaticIconFor(openBtn, "external-link", 16, s.Palette.TextMuted, s.Palette.Text)
-						})
-					}
-				})
-			}).Label(locales.ExtTabSource()).Style(s.Gap(theme.SpaceHalf), s.Padding(0), s.NoShrink(true))
-		})
-
-		ui.Dynamic(func() {
-			relPath := eui.SelectedFile.Get()
-			if relPath == "" {
-				kit.EmptyState(kit.EmptyStateSpec{
-					Size:        kit.EmptyPage,
-					Kind:        kit.EmptyFirstUse,
-					Icon:        "file-code",
-					Title:       locales.EmptyExtNoFileSelected(),
-					Description: locales.EmptyExtNoFileSelectedDesc(),
-				})
-				return
-			}
-			if eui.FileLoading.Get() {
-				kit.Skeleton(kit.SkeletonCode)
-				return
-			}
-			if errText := eui.FileError.Get(); errText != "" {
-				kit.EmptyState(kit.EmptyStateSpec{
-					Size:        kit.EmptyPage,
-					Kind:        kit.EmptyFailed,
-					Icon:        "circle-alert",
-					Title:       locales.EmptyFileReadFailedTitle(),
-					Description: kit.FriendlyErrorDesc(errText, locales.EmptyFileReadFailedDesc()),
-					Detail:      errText,
-					DetailLabel: locales.EmptyDetails(),
-					Primary: &kit.EmptyAction{
-						Label:   locales.CommonRetry(),
-						Retry:   true,
-						Busy:    eui.FileLoading.Get,
-						OnClick: func() { loadExtensionFile(st, hub, item.Path, relPath) },
-					},
-				})
-				return
-			}
-			resp := eui.FileContent.Get()
-			if resp == nil {
-				return
-			}
-			if resp.Binary || resp.TooLarge {
-				title := locales.WorkspaceDiffBinary()
-				if resp.TooLarge {
-					title = locales.WorkspaceDiffTooLarge()
-				}
-				kit.EmptyState(kit.EmptyStateSpec{
-					Size:        kit.EmptyPage,
-					Kind:        kit.EmptyFirstUse,
-					Icon:        "file-code",
-					Title:       title,
-					Description: locales.EmptyFilePreviewUnsupportedDesc(),
-				})
-				return
-			}
-			if isExtMarkdownPath(relPath) && !eui.FileMdSource.Get() {
-				opts := markdown.Options{
-					CodeBlock: theme.MarkdownCodeBlock,
-					OnLink: func(dest string) {
-						if act.OpenExternal != nil {
-							act.OpenExternal(dest)
-						}
-					},
-				}
-				ui.ScrollView().Key("ext-file-md:"+relPath).Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0)).Children(func() {
-					ui.Box().Style(s.Width(s.Fill), s.Padding(theme.Space3, theme.Space4)).Children(func() {
-						markdown.View(resp.Content, &opts)
-					})
-				})
-				return
-			}
-			font := editor.Font{Family: ts.MonoFont(), Size: ts.CodeSize.Get()}
-			edTheme := theme.CodeEditorTheme(c.Theme())
-			ed := eui.editorState(relPath, resp.Content, font, edTheme, c.Theme().Dark)
-			editor.View(ed).Key("ext-ed:"+relPath).Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0))
+			markdown.View(detail.Readme, opts)
 		})
 	})
 }

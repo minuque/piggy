@@ -5,7 +5,7 @@ import { join } from "node:path"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 
 import { createResourceLoader } from "../src/domains/extensions/index.js"
-import { readExtensionDetail, readExtensionFile } from "../src/domains/extensions/index.js"
+import { readExtensionDetail } from "../src/domains/extensions/index.js"
 import { extensionSources, listExtensions } from "../src/domains/extensions/index.js"
 import { ExtensionAllowlist } from "../src/store/extension-allowlist.js"
 
@@ -164,11 +164,6 @@ else console.log(${JSON.stringify(join(root, "npm-global"))})
         ["context-references", "builtin", true, true],
         ["ask", "builtin", true, true],
         ["auto-rename", "builtin", true, false],
-        ["diff-audit", "builtin", true, false],
-        ["subagent", "builtin", false, false],
-        ["tasks", "builtin", false, false],
-        ["terminal", "builtin", false, false],
-        ["browser", "builtin", false, false],
         ["folder-ext", "piggy", true, false],
         ["single", "piggy", true, false],
       ],
@@ -187,42 +182,6 @@ else console.log(${JSON.stringify(join(root, "npm-global"))})
     expect(loader.getExtensions().extensions.flatMap((e) => [...e.tools.keys()])).toEqual(
       expect.arrayContaining(["ask_user_question", "read_session"]),
     )
-  })
-
-  it("实验性内置扩展默认关闭、打开后加载；开发模式下默认开启、可单独关闭", async () => {
-    const released = new ExtensionAllowlist(join(root, "extensions.json"))
-    const experimental = (list: { name: string; experimental?: boolean; enabled: boolean }[]) =>
-      list.filter((item) => item.experimental).map((item) => [item.name, item.enabled])
-    const tools = (loader: Awaited<ReturnType<typeof createResourceLoader>>) =>
-      loader.getExtensions().extensions.flatMap((e) => [...e.tools.keys()])
-    const subagent = (await listExtensions({ agentDir, piggyDir }, released.read())).piggy.find(
-      (item) => item.name === "subagent",
-    )!
-
-    await released.set(subagent.path, true, false)
-    expect(
-      experimental((await listExtensions({ agentDir, piggyDir }, released.read())).piggy),
-    ).toEqual([
-      ["subagent", true],
-      ["tasks", false],
-      ["terminal", false],
-      ["browser", false],
-    ])
-    expect(
-      tools(await createResourceLoader(cwd, { agentDir, piggyDir, allowlist: released })),
-    ).toContain("subagent")
-
-    const dev = new ExtensionAllowlist(join(root, "dev-extensions.json"), true)
-    await dev.set(subagent.path, false, true)
-    expect(experimental((await listExtensions({ agentDir, piggyDir }, dev.read())).piggy)).toEqual([
-      ["subagent", false],
-      ["tasks", true],
-      ["terminal", true],
-      ["browser", true],
-    ])
-    const devTools = tools(await createResourceLoader(cwd, { agentDir, piggyDir, allowlist: dev }))
-    expect(devTools).toEqual(expect.arrayContaining(["terminal_open", "browser_open"]))
-    expect(devTools).not.toContain("subagent")
   })
 
   it("Pi TUI 里停用的扩展，在 piggy 打开后照样加载；项目级扩展不进列表也不加载", async () => {
@@ -271,26 +230,22 @@ else console.log(${JSON.stringify(join(root, "npm-global"))})
     expect(commandNames(loader)).not.toContain("early")
   })
 
-  it("插件详情按界面语言取 README 并内联插图，文件只能读插件目录里的", async () => {
+  it("插件详情按界面语言取 README 并内联示例图", async () => {
     const dir = join(agentDir, "extensions", "demo")
     await mkdir(dir, { recursive: true })
     await writeFile(join(dir, "index.ts"), "export default function () {}\n")
     await writeFile(join(dir, "README.md"), "中文说明\n\n![图](./flow.svg)\n")
     await writeFile(join(dir, "README.en.md"), "English\n")
     await writeFile(join(dir, "flow.svg"), "<svg xmlns='http://www.w3.org/2000/svg'/>")
-    await writeFile(join(root, "secret.txt"), "secret")
     const sources = await extensionSources(
       { agentDir, piggyDir },
       { enabled: new Set(), disabled: new Set(), experimental: false },
     )
     const demo = sources.find((item) => item.view.name === "demo")!
 
-    expect(sources.filter((item) => item.view.origin === "builtin")).toHaveLength(10)
+    expect(sources.filter((item) => item.view.origin === "builtin")).toHaveLength(5)
     const zh = await readExtensionDetail(demo, "zh-CN", undefined)
     expect(zh.readme).toContain("data:image/svg+xml;base64,")
-    expect(zh.files).toHaveLength(3)
-    expect(zh.files).toEqual(expect.arrayContaining(["README.en.md", "README.md", "index.ts"]))
     expect((await readExtensionDetail(demo, "en", undefined)).readme).toBe("English\n")
-    expect((await readExtensionFile(demo, "../../../secret.txt")).status).toBe(403)
   })
 })

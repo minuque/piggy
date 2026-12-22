@@ -72,8 +72,6 @@ func viewTabBar(ts *theme.ThemeState, st *State, sessionID func() string) {
 			_, _, _ = st.OpenTab(sessionID(), BlankURL, false, true)
 		})
 
-		ui.Box().Style(s.Grow(1))
-
 		ui.Dynamic(func() {
 			tab := st.ActiveTab()
 			if tab == nil || !tab.ByAgent {

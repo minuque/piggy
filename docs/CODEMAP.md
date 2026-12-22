@@ -37,7 +37,7 @@
 | `apps/desktop/nativeui/theme/icons/` `L1` | 内置 UI SVG 图标资产 | 68 个资产文件 |
 | `apps/desktop/nativeui/theme/fileicons/` `L1` | 文件类型 SVG 图标资产 | 55 个资产文件 |
 | `apps/desktop/nativeui/theme/vendors/` `L1` | 模型厂商 SVG 图标资产 | 35 个资产文件 |
-| `apps/desktop/nativeui/kit/` `L2` | 零网络零业务通用控件（按钮、弹框、通知栈、命令面板、图片） | `buttons.go`、`command_palette.go`、`confirm.go`、`diff_chip.go`、`drop.go`、`empty_state.go`、`errors.go`、`images.go`、`keys.go`、`menu.go`、`middle_text.go`、`motion.go`、`no_results.go`、`notice_banner.go`、`number_text.go`、`panel_tabs.go`、`roll_text.go`、`skeleton.go`、`state_icon.go`、`toast.go`、`window.go`（+6 测试） |
+| `apps/desktop/nativeui/kit/` `L2` | 零网络零业务通用控件（按钮、弹框、通知栈、命令面板、图片） | `buttons.go`、`command_palette.go`、`confirm.go`、`diff_chip.go`、`drop.go`、`empty_state.go`、`errors.go`、`images.go`、`keys.go`、`menu.go`、`middle_text.go`、`motion.go`、`no_results.go`、`notice_banner.go`、`number_text.go`、`panel_tabs.go`、`roll_text.go`、`skeleton.go`、`state_icon.go`、`toast.go`、`window.go`（+7 测试） |
 | `apps/desktop/nativeui/session/` `L2` | 会话中枢 Hub、时间线与流式归并、待发队列、草稿与偏好状态 | `ask_record.go`、`board.go`、`bucket.go`、`bucket_lru.go`、`composer_store.go`、`composer_store_state.go`、`extension_ui.go`、`hub.go`、`hub_actions.go`、`hub_ask.go`、`hub_attachments.go`、`hub_buckets.go`、`hub_composer.go`、`hub_delete.go`、`hub_external.go`、`hub_queries.go`、`hub_queue.go`、`hub_queue_edit.go`、`hub_reattach.go`、`hub_running.go`、`hub_shell.go`、`hub_sidebar.go`、`hub_state.go`、`hub_sync.go`、`hub_tree.go`、`keybindings.go`、`preferences.go`、`retry.go`、`timeline.go`、`timeline_events.go`、`timeline_helpers.go`、`transcript.go`、`user_context.go`、`user_message.go`（+16 测试） |
 | `apps/desktop/nativeui/sessiontree/` `L3` | 会话树面板：按类型筛选、搜索与切换分支 | `model.go`、`state.go`、`view.go`（+1 测试） |
 | `apps/desktop/nativeui/sidebar/` `L3` | 侧边栏：项目分组、会话列表、排序、菜单、标题闪烁与搜索面板 | `children.go`、`clip.go`、`drop.go`、`menus.go`、`palette.go`、`reorder.go`、`rows.go`、`sections.go`、`shelves.go`、`state.go`、`title_flash.go`、`view.go`（+2 测试） |
@@ -89,18 +89,13 @@
 | `packages/environment/` | 本地环境包配置 | `package.json`、`tsconfig.build.json`、`tsconfig.json`、`vitest.config.ts` |
 | `packages/environment/src/` | 本地文件系统、工作区搜索排序与默认数据目录 | `index.ts`、`local.ts`、`search.ts`、`types.ts`、`workspace.ts` |
 | `packages/environment/test/` | 环境包单测 | 1 个测试文件 |
-| `packages/extensions/` | 内置扩展包配置 | `package.json`、`tsconfig.build.json`、`tsconfig.json`、`vitest.config.ts` |
+| `packages/extensions/` | 内置扩展包配置与规范说明 | `README.md`、`package.json`、`tsconfig.build.json`、`tsconfig.json`、`vitest.config.ts` |
 | `packages/extensions/src/ask/` | ask_user_question 结构化问答工具扩展 | `index.ts`（含文档/图示） |
 | `packages/extensions/src/auto-rename/` | 会话自动命名扩展 | `config.ts`、`index.ts`、`piggy.extension.json`（含文档/图示） |
-| `packages/extensions/src/browser/` | 内嵌浏览器控制扩展 | `index.ts`（含文档/图示） |
 | `packages/extensions/src/context-references/` | 跨会话上下文引用扩展 | `index.ts`、`read-session.ts`（含文档/图示） |
-| `packages/extensions/src/diff-audit/` | 变更 diff 审计扩展 | `index.ts`、`piggy.extension.json`（含文档/图示） |
 | `packages/extensions/src/file-mentions/` | @ 文件引用展开扩展 | `expand.ts`、`index.ts`（含文档/图示） |
-| `packages/extensions/src/subagent/` | 子代理发现与执行扩展 | `agents.ts`、`index.ts`、`run.ts`（含文档/图示） |
-| `packages/extensions/src/tasks/` | 后台任务注册与 bash 执行扩展 | `bash.ts`、`config.ts`、`index.ts`、`registry.ts`（含文档/图示） |
-| `packages/extensions/src/terminal/` | 内嵌终端控制扩展 | `index.ts`（含文档/图示） |
 | `packages/extensions/src/turn-timing/` | 单轮耗时统计扩展 | `index.ts`（含文档/图示） |
-| `packages/extensions/test/` | 内置扩展单测 | 10 个测试文件 |
+| `packages/extensions/test/` | 内置扩展单测 | 4 个测试文件 |
 
 ## 官网与下载代理（apps/web、infra）
 

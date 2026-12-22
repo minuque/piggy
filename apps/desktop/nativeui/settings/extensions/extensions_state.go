@@ -5,10 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
-	"path"
-	"path/filepath"
 	"slices"
-	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -16,20 +13,13 @@ import (
 
 	"github.com/egoist/mygo/i18n"
 	"github.com/egoist/mygo/ui"
-	"github.com/egoist/mygo/ui/editor"
+	"github.com/egoist/mygo/ui/markdown"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
-
-type extFileNode struct {
-	Key      string
-	Name     string
-	Path     string
-	IsDir    bool
-	Children []*extFileNode
-}
 
 type extDrawerState struct {
 	Detail  *gateway.ExtensionDetailPayload
@@ -47,14 +37,6 @@ type ExtensionsUIState struct {
 	DetailRev     *ui.Signal[uint64]
 	Detail        *gateway.ExtensionDetailPayload
 
-	TreeWidth    *ui.Signal[float32]
-	TreeExpanded *ui.Signal[*ui.Set[string]]
-	SelectedFile *ui.Signal[string]
-	FileLoading  *ui.Signal[bool]
-	FileError    *ui.Signal[string]
-	FileContent  *ui.Signal[*gateway.FileTextResponse]
-	FileMdSource *ui.Signal[bool]
-
 	ConfigDrafts  map[string]*ui.Signal[string]
 	ModelMenuOpen map[string]*ui.Signal[bool]
 	ModelFilter   map[string]*ui.Signal[string]
@@ -63,11 +45,9 @@ type ExtensionsUIState struct {
 	DrawerRev *ui.Signal[uint64]
 	drawers   map[string]*extDrawerState
 
-	mu        sync.Mutex
-	detailSeq int
-	fileSeq   int
-	ed        *editor.State
-	edSig     string
+	mu         sync.Mutex
+	detailSeq  int
+	readmeOpts *markdown.Options
 }
 
 func newExtensionsUIState() *ExtensionsUIState {
@@ -78,13 +58,6 @@ func newExtensionsUIState() *ExtensionsUIState {
 		DetailLoading: ui.NewSignal(false),
 		DetailError:   ui.NewSignal(""),
 		DetailRev:     ui.NewSignal(uint64(0)),
-		TreeWidth:     ui.NewSignal(float32(210)),
-		TreeExpanded:  ui.NewSignal(ui.NewSet[string]()),
-		SelectedFile:  ui.NewSignal(""),
-		FileLoading:   ui.NewSignal(false),
-		FileError:     ui.NewSignal(""),
-		FileContent:   ui.NewSignal[*gateway.FileTextResponse](nil),
-		FileMdSource:  ui.NewSignal(false),
 		ConfigDrafts:  make(map[string]*ui.Signal[string]),
 		ModelMenuOpen: make(map[string]*ui.Signal[bool]),
 		ModelFilter:   make(map[string]*ui.Signal[string]),
@@ -105,18 +78,29 @@ func (e *ExtensionsUIState) clearDetail(animateList bool) {
 	e.DetailLoading.Set(false)
 	e.DetailError.Set("")
 	e.Detail = nil
-	e.SelectedFile.Set("")
-	e.FileLoading.Set(false)
-	e.FileError.Set("")
-	e.FileContent.Set(nil)
-	e.FileMdSource.Set(false)
 	e.mu.Lock()
 	e.detailSeq++
-	e.fileSeq++
-	e.ed = nil
-	e.edSig = ""
+	e.readmeOpts = nil
 	e.mu.Unlock()
 	e.DetailRev.Update(func(v uint64) uint64 { return v + 1 })
+}
+
+func (e *ExtensionsUIState) readmeOptions(ts *theme.ThemeState, act Actions, t *ui.Theme) *markdown.Options {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if e.readmeOpts == nil {
+		e.readmeOpts = &markdown.Options{
+			CodeBlock: theme.MarkdownCodeBlock,
+			LoadImage: kit.DecodeDataURL,
+			OnLink: func(dest string) {
+				if act.OpenExternal != nil {
+					act.OpenExternal(dest)
+				}
+			},
+		}
+	}
+	e.readmeOpts.Theme = ts.MarkdownTheme(t)
+	return e.readmeOpts
 }
 
 func (e *ExtensionsUIState) draftFor(key, val string) *ui.Signal[string] {
@@ -156,39 +140,6 @@ func (e *ExtensionsUIState) modelSignals(key string) (*ui.Signal[bool], *ui.Sign
 		e.ModelFilter[key] = filter
 	}
 	return open, filter
-}
-
-func (e *ExtensionsUIState) editorState(relPath, content string, font editor.Font, edTheme *editor.Theme, dark bool) *editor.State {
-	darkKey := "0"
-	if dark {
-		darkKey = "1"
-	}
-	sig := relPath + "\x00" + darkKey + "\x00" + font.Family + "\x00" + content
-	e.mu.Lock()
-	defer e.mu.Unlock()
-	if e.ed != nil && e.edSig == sig {
-		e.ed.Font = font
-		e.ed.Theme = edTheme
-		return e.ed
-	}
-	buf := editor.NewBuffer(content)
-	if lang := editor.LanguageForText(relPath, content); lang != nil {
-		buf.SetLanguage(lang)
-	}
-	ed := &editor.State{
-		Buffer:          buf,
-		Font:            font,
-		LineHeight:      theme.CodeLineHeight,
-		TabSize:         2,
-		LineNumbers:     editor.LineNumbersOn,
-		GutterDigits:    3,
-		ReadOnly:        true,
-		NoScrollPastEnd: true,
-		Theme:           edTheme,
-	}
-	e.ed = ed
-	e.edSig = sig
-	return ed
 }
 
 func findExtensionItem(payload gateway.ExtensionScopePayload, p string) (gateway.ExtensionItem, bool) {
@@ -304,15 +255,10 @@ func openExtensionDetail(st *State, hub *session.Hub, item gateway.ExtensionItem
 	eui.Detail = nil
 	eui.DetailError.Set("")
 	eui.DetailLoading.Set(true)
-	eui.SelectedFile.Set("")
-	eui.FileContent.Set(nil)
-	eui.FileError.Set("")
-	eui.FileMdSource.Set(false)
 	eui.mu.Lock()
 	eui.detailSeq++
 	seq := eui.detailSeq
-	eui.ed = nil
-	eui.edSig = ""
+	eui.readmeOpts = nil
 	eui.mu.Unlock()
 	eui.DetailRev.Update(func(v uint64) uint64 { return v + 1 })
 
@@ -343,68 +289,7 @@ func openExtensionDetail(st *State, hub *session.Hub, item gateway.ExtensionItem
 			eui.Detail = &resp
 			eui.syncConfigDrafts(&resp)
 			eui.ActiveTab.Set(0)
-			expanded := ui.NewSet[string]()
-			for _, f := range resp.Files {
-				dir := path.Dir(f)
-				for dir != "." && dir != "/" && dir != "" {
-					expanded.Add(dir)
-					dir = path.Dir(dir)
-				}
-			}
-			eui.TreeExpanded.Set(expanded)
 			eui.DetailRev.Update(func(v uint64) uint64 { return v + 1 })
-			initial := resp.Entry
-			if initial == "" && len(resp.Files) > 0 {
-				initial = resp.Files[0]
-			}
-			if initial != "" {
-				loadExtensionFile(st, hub, item.Path, initial)
-			}
-		})
-	}()
-}
-
-func loadExtensionFile(st *State, hub *session.Hub, extPath, relFile string) {
-	eui := st.ExtensionsUI
-	if eui == nil || strings.TrimSpace(relFile) == "" {
-		return
-	}
-	eui.SelectedFile.Set(relFile)
-	eui.FileMdSource.Set(false)
-	eui.FileError.Set("")
-	eui.FileLoading.Set(true)
-	eui.mu.Lock()
-	eui.fileSeq++
-	seq := eui.fileSeq
-	eui.ed = nil
-	eui.edSig = ""
-	eui.mu.Unlock()
-
-	if hub.Client == nil {
-		eui.FileLoading.Set(false)
-		return
-	}
-	q := url.Values{"path": {extPath}, "file": {relFile}}
-
-	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
-		defer cancel()
-		var resp gateway.FileTextResponse
-		err := hub.Client.DoJSON(ctx, http.MethodGet, "/api/v1/platform/extensions/file?"+q.Encode(), nil, &resp)
-		hub.RunUI(func() {
-			eui.mu.Lock()
-			stale := seq != eui.fileSeq || eui.SelectedPath.Peek() != extPath
-			eui.mu.Unlock()
-			if stale {
-				return
-			}
-			eui.FileLoading.Set(false)
-			if err != nil {
-				eui.FileContent.Set(nil)
-				eui.FileError.Set(err.Error())
-				return
-			}
-			eui.FileContent.Set(&resp)
 		})
 	}()
 }
@@ -473,64 +358,6 @@ func toggleExtensionEnabled(st *State, hub *session.Hub, extPath string, enabled
 	}()
 }
 
-func buildExtFileTree(files []string) []*extFileNode {
-	root := &extFileNode{IsDir: true}
-	dirs := map[string]*extFileNode{"": root}
-
-	for _, raw := range files {
-		clean := strings.TrimPrefix(strings.ReplaceAll(raw, "\\", "/"), "./")
-		if clean == "" {
-			continue
-		}
-		parts := strings.Split(clean, "/")
-		parent := ""
-		for j := 0; j < len(parts)-1; j++ {
-			seg := parts[j]
-			dirPath := seg
-			if parent != "" {
-				dirPath = parent + "/" + seg
-			}
-			node, ok := dirs[dirPath]
-			if !ok {
-				node = &extFileNode{Key: "d:" + dirPath, Name: seg, Path: dirPath, IsDir: true}
-				dirs[dirPath] = node
-				dirs[parent].Children = append(dirs[parent].Children, node)
-			}
-			parent = dirPath
-		}
-		leaf := &extFileNode{Key: "f:" + clean, Name: parts[len(parts)-1], Path: clean, IsDir: false}
-		dirs[parent].Children = append(dirs[parent].Children, leaf)
-	}
-
-	sortAndCompactExtTree(root)
-	return root.Children
-}
-
-func sortAndCompactExtTree(node *extFileNode) {
-	for _, ch := range node.Children {
-		if ch.IsDir {
-			sortAndCompactExtTree(ch)
-		}
-	}
-	sort.Slice(node.Children, func(i, j int) bool {
-		a, b := node.Children[i], node.Children[j]
-		if a.IsDir != b.IsDir {
-			return a.IsDir
-		}
-		return strings.ToLower(a.Name) < strings.ToLower(b.Name)
-	})
-	for i, ch := range node.Children {
-		for ch.IsDir && len(ch.Children) == 1 && ch.Children[0].IsDir {
-			next := ch.Children[0]
-			ch.Name = ch.Name + "/" + next.Name
-			ch.Path = next.Path
-			ch.Key = next.Key
-			ch.Children = next.Children
-		}
-		node.Children[i] = ch
-	}
-}
-
 func extConfigBool(cfg map[string]any, key string, def any) bool {
 	if v, ok := cfg[key]; ok {
 		if b, ok := v.(bool); ok {
@@ -573,24 +400,4 @@ func parseModelRefSpec(spec string) gateway.ModelRef {
 		return gateway.ModelRef{}
 	}
 	return gateway.ModelRef{Provider: s[:idx], ID: s[idx+1:]}
-}
-
-func extResolveDiskFile(item gateway.ExtensionItem, detail *gateway.ExtensionDetailPayload, relFile string) string {
-	if relFile == "" {
-		return item.Path
-	}
-	if detail == nil || detail.Entry == "" || detail.Entry == filepath.Base(item.Path) && !strings.Contains(detail.Entry, "/") {
-		return filepath.Join(filepath.Dir(item.Path), filepath.FromSlash(relFile))
-	}
-	root := item.Path
-	depth := strings.Count(detail.Entry, "/") + 1
-	for i := 0; i < depth; i++ {
-		root = filepath.Dir(root)
-	}
-	return filepath.Join(root, filepath.FromSlash(relFile))
-}
-
-func isExtMarkdownPath(p string) bool {
-	ext := strings.ToLower(path.Ext(p))
-	return ext == ".md" || ext == ".markdown" || ext == ".mdx"
 }

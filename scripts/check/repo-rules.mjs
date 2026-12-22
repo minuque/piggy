@@ -9,6 +9,8 @@ const PINNED_FIELDS = ["dependencies", "devDependencies", "optionalDependencies"
 const GENERATED_GO = /^\/\/ Code generated .* DO NOT EDIT\.$/m
 const EXACT_VERSION =
   /^(?:(?:npm:(?:@[\w.-]+\/)?[\w.-]+@)?\d+\.\d+\.\d+(?:-[\w.]+)?|workspace:.+|catalog:.*)$/
+const EXTENSION_DIR_PREFIX = "packages/extensions/src/"
+const EXTENSION_DIAGRAM_REF = /!\[[^\]]*\]\(\.\/diagram\.svg\)/
 
 /**
  * @param {{ files: string[], read: (file: string) => string, isDir: (dir: string) => boolean }} repo
@@ -16,6 +18,33 @@ const EXACT_VERSION =
  */
 export function auditRepo({ files, read }) {
   const problems = []
+  const fileSet = new Set(files)
+  const extensionDirs = new Set()
+
+  for (const file of files) {
+    if (file.startsWith(EXTENSION_DIR_PREFIX)) {
+      const rest = file.slice(EXTENSION_DIR_PREFIX.length)
+      const slash = rest.indexOf("/")
+      if (slash > 0) extensionDirs.add(rest.slice(0, slash))
+    }
+  }
+
+  for (const name of [...extensionDirs].sort()) {
+    const dir = `${EXTENSION_DIR_PREFIX}${name}`
+    const zh = `${dir}/README.md`
+    const en = `${dir}/README.en.md`
+    const svg = `${dir}/diagram.svg`
+
+    if (!fileSet.has(svg)) problems.push(`${dir}: 内置扩展必须提供功能介绍示例 diagram.svg`)
+
+    for (const readme of [zh, en]) {
+      if (!fileSet.has(readme)) {
+        problems.push(`${dir}: 内置扩展必须提供 ${readme.slice(dir.length + 1)}`)
+      } else if (!EXTENSION_DIAGRAM_REF.test(read(readme))) {
+        problems.push(`${readme}: 扩展说明必须引用 ./diagram.svg`)
+      }
+    }
+  }
 
   for (const file of files) {
     let limit = 0

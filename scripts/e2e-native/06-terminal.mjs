@@ -1,17 +1,10 @@
-import {
-  createSandbox,
-  fauxAssistantMessage,
-  fauxText,
-  fauxToolCall,
-  launchNativeWindow,
-  startFauxGateway,
-} from "./harness.mjs"
+import { createSandbox, launchNativeWindow, sleep, startFauxGateway } from "./harness.mjs"
 import { assistantMsg, seedSession } from "./seed.mjs"
 
 export async function runTerminalScenario(binPath) {
   const sandbox = await createSandbox("terminal")
   await seedSession(sandbox.sessionDir, sandbox.cwd, {
-    name: "终端联动验证",
+    name: "终端面板验证",
     build(mgr) {
       mgr.appendMessage({
         role: "user",
@@ -24,43 +17,7 @@ export async function runTerminalScenario(binPath) {
     },
   })
 
-  let openedTermId = ""
-  const gw = await startFauxGateway(sandbox, {
-    tokensPerSecond: 1000,
-    responses: [
-      () =>
-        fauxAssistantMessage(
-          fauxToolCall("terminal_open", {
-            title: "e2e-runner",
-            command: "echo PIGGY_TERM_E2E_OK",
-            reveal: true,
-          }),
-          { stopReason: "toolUse" },
-        ),
-      (context) => {
-        const last = context.messages.findLast((m) => m.role === "toolResult")
-        const raw = JSON.stringify(last ?? {})
-        const match = raw.match(/term-\d+/)
-        openedTermId = match ? match[0] : "term-1"
-        return fauxAssistantMessage(
-          fauxToolCall("terminal_wait", {
-            terminalId: openedTermId,
-            pattern: "PIGGY_TERM_E2E_OK",
-            timeout: 10,
-          }),
-          { stopReason: "toolUse" },
-        )
-      },
-      (context) => {
-        const last = context.messages.findLast((m) => m.role === "toolResult")
-        const text = JSON.stringify(last ?? {})
-        const verified = text.includes("PIGGY_TERM_E2E_OK")
-        return fauxAssistantMessage(
-          fauxText(verified ? "终端回环校验通过：PIGGY_TERM_E2E_OK" : `终端输出异常：${text}`),
-        )
-      },
-    ],
-  })
+  const gw = await startFauxGateway(sandbox)
 
   try {
     await launchNativeWindow(
@@ -73,7 +30,7 @@ export async function runTerminalScenario(binPath) {
         PIGGY_CWD: sandbox.cwd,
       },
       async (app) => {
-        await app.clickText("终端联动验证")
+        await app.clickText("终端面板验证")
         await app.waitForText("已就绪，可以启动终端。", 20_000)
 
         await app.pressKey("view-terminal")
@@ -83,37 +40,25 @@ export async function runTerminalScenario(binPath) {
         await app.pressText(/^关闭$/)
         await app.waitForNoKey("terminal-panel")
 
-        await app.focusText("消息输入框")
-        await app.type("跑一下终端校验")
-        await app.key("Enter")
-
-        await app.waitForKey("terminal-panel", 15_000)
-        await app.waitForText("e2e-runner", 15_000)
-
-        await app.pressKey("view-chat")
-        await app.waitForNoKey("terminal-panel")
-        await app.waitForText("终端回环校验通过：PIGGY_TERM_E2E_OK", 20_000)
-
         await app.pressKey("view-terminal")
         await app.waitForKey("terminal-panel", 10_000)
 
-        const before = (await app.keysWithPrefix("term-tab:")).map((n) => n.key)
+        const before = (await waitForTabs(app, 1)).map((n) => n.key)
         await app.pressKey("term-new")
         const extra = (await waitForTabs(app, before.length + 1))
           .map((n) => n.key)
           .find((k) => !before.includes(k))
-        await app.dragKey(extra, before[0])
-        await waitForTabOrder(app, [extra, ...before])
+        await dragTabsToOrder(app, extra, before[0], [extra, ...before])
         await app.focusKey(extra)
         await app.key("Delete")
         await waitForTabOrder(app, before)
 
         await app.pressKey("term-cite")
         await app.waitForNoKey("terminal-panel")
-        await app.waitForText("e2e-runner", 10_000)
 
         await app.pressKey("view-terminal")
         await app.waitForKey("terminal-panel", 10_000)
+        await app.idle()
         const [termView] = await app.keysWithPrefix("term-view:")
         const { x, y, width, height } = termView.bounds
         await app.call("input", {
@@ -136,11 +81,27 @@ async function waitForTabs(app, count) {
   const deadline = performance.now() + 10_000
   while (performance.now() < deadline) {
     const tabs = await app.keysWithPrefix("term-tab:")
-    if (tabs.length === count) return tabs
+    if (tabs.length === count && tabs.every((t) => t.bounds && t.bounds.width > 0)) return tabs
     await new Promise((r) => setTimeout(r, 80))
   }
   const keys = (await app.getNodes()).map((n) => n.key).filter((k) => k?.includes("term"))
   throw new Error(`timeout waiting for ${count} terminal tabs; keys: ${JSON.stringify(keys)}`)
+}
+
+async function dragTabsToOrder(app, fromKey, toKey, expected) {
+  let last = []
+  for (let attempt = 0; attempt < 3; attempt++) {
+    await sleep(200)
+    await app.idle()
+    await app.dragKey(fromKey, toKey)
+    const deadline = performance.now() + 2_000
+    while (performance.now() < deadline) {
+      last = (await app.keysWithPrefix("term-tab:")).map((n) => n.key)
+      if (last.join() === expected.join()) return
+      await sleep(80)
+    }
+  }
+  throw new Error(`terminal tab order ${JSON.stringify(last)}, want ${JSON.stringify(expected)}`)
 }
 
 async function waitForTabOrder(app, keys) {
