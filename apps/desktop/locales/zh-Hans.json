@@ -465,7 +465,7 @@
   "sessionFallbackTitle": "会话 {id}",
   "noFolder": "未指定目录",
   "errOpenSession": "打开会话失败：{error}",
-  "externalTurnNotice": "这个会话在外部 Pi 里停在半途，可能还在运行。这里只跟随显示，要继续请分叉一份。",
+  "externalTurnNotice": "外部 Pi 可能还在运行，这里只跟随显示",
   "externalTurnFork": "分叉一份",
   "composerPlaceholderExternal": "这里只读，分叉一份可继续输入",
   "errSessionChangedElsewhere": "会话刚有新内容，请看过后再发",

@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises"
 import { createSandbox, launchNativeWindow, startFauxGateway } from "./harness.mjs"
 import { assistantMsg, seedSession, toolResultMsg } from "./seed.mjs"
 
-const NOTICE = /^这个会话在外部 Pi 里停在半途/
+const NOTICE = /^外部 Pi 可能还在运行/
 const SESSION = "外部会话"
 
 const text = (value) => [{ type: "text", text: value }]

@@ -5278,13 +5278,13 @@ func (msgs Messages) ErrOpenSession(error string) string {
 	return Catalog.Format(msgs.locale, "errOpenSession", map[string]any{"error": error})
 }
 
-// ExternalTurnNotice says "This session is mid-turn in Pi outside piggy and may still be running. This view only follows along. Fork a copy to c…"
+// ExternalTurnNotice says "Pi may still be running this session elsewhere. View only."
 // in the language the app shows.
 func ExternalTurnNotice() string {
 	return Catalog.Say("externalTurnNotice", nil)
 }
 
-// ExternalTurnNotice says "This session is mid-turn in Pi outside piggy and may still be running. This view only follows along. Fork a copy to c…"
+// ExternalTurnNotice says "Pi may still be running this session elsewhere. View only."
 // in the language of msgs.
 func (msgs Messages) ExternalTurnNotice() string {
 	return Catalog.Format(msgs.locale, "externalTurnNotice", nil)

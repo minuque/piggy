@@ -637,7 +637,7 @@
   "sessionFallbackTitle": "Session {id}",
   "noFolder": "No folder",
   "errOpenSession": "Cannot open the session: {error}",
-  "externalTurnNotice": "This session is mid-turn in Pi outside piggy and may still be running. This view only follows along. Fork a copy to continue.",
+  "externalTurnNotice": "Pi may still be running this session elsewhere. View only.",
   "externalTurnFork": "Fork a copy",
   "composerPlaceholderExternal": "Read-only here. Fork a copy to type",
   "errSessionChangedElsewhere": "This session has new content. Review it, then send again",
