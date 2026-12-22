@@ -3,15 +3,16 @@ package kit
 import (
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
 func TestNoticeToneColors(t *testing.T) {
-	if noticeToneColor(NoticeDanger) != theme.DangerSolid {
+	if noticeToneColor(NoticeDanger) != s.Palette.Danger {
 		t.Fatal("danger tone must use the danger color")
 	}
-	if noticeToneColor(NoticeWarning) != theme.WarningSolid {
+	if noticeToneColor(NoticeWarning) != s.Palette.Warning {
 		t.Fatal("warning tone must use the warning color")
 	}
 	if noticeToneColor(NoticeInfo) != theme.Cyan {

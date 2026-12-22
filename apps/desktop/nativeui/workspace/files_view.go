@@ -292,7 +292,7 @@ func viewContentSearchResults(ts *theme.ThemeState, st *State, hub *session.Hub,
 		ui.Show(st.SearchTruncated, func() {
 			ui.Text(locales.WorkspaceSearchTruncated()).Style(
 				theme.Text(theme.TextSM),
-				style.TextColor(theme.WarningSolid),
+				style.TextColor(style.Palette.Warning),
 				style.Padding(theme.Space1, theme.Space2),
 			)
 		})

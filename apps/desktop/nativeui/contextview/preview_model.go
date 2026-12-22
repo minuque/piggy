@@ -133,7 +133,7 @@ func previewSourceChip(it gateway.ContextPreviewItem) (previewChip, bool) {
 	case "piggy":
 		return previewChip{locales.ContextSourcePiggy(), s.Palette.Accent, theme.SelectedBg}, true
 	case "project":
-		return previewChip{locales.ContextSourceProject(), theme.WarningSolid, theme.WarningSolid.Alpha(0.14)}, true
+		return previewChip{locales.ContextSourceProject(), s.Palette.Warning, theme.WarningSubtle}, true
 	case "user":
 		return previewChip{locales.ContextSourceUser(), s.Palette.TextMuted, theme.HoverBg}, true
 	case "package":

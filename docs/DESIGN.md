@@ -3,6 +3,7 @@
 只记与 `mygo/ui` 原生渲染契合的视觉偏好与约束。设计 token 集中在 [`apps/desktop/nativeui/theme`](../apps/desktop/nativeui/theme)：`palette.go` 放颜色，`tokens.go` 放字号、间距、圆角、控件高、阴影与动效。界面代码只引用 token，写死数值会被 `nativeui/arch_test.go` 拦下。
 
 - **字号** 用 `theme.Text`，自动跟随「界面字号」；测量文字宽度时用 `theme.TextNow`。
+- **状态色** 文字、图标、圆点与边框用 `Palette.Success`、`Palette.Warning`、`Palette.Danger` 与 `theme.Cyan`；浅底用同色相派生的 `*Subtle`；`DangerSolid` 只做白字白图标的实心底。悬停与按下态从底色 `Mix` 派生，不单设 token。
 - **间距** 以 4px 为基础单位，2px 半档只给紧凑的列表与徽标。
 - **弹层** 用 `PopoverSurface`、`DialogSurface`、`TooltipSurface`，不另写阴影与边框。
 

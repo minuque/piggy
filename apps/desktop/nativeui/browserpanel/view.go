@@ -85,7 +85,7 @@ func viewTabBar(ts *theme.ThemeState, st *State, sessionID func() string) {
 			bg := theme.SelectedBg
 			if human {
 				label = locales.BrowserReleaseControl()
-				fg = theme.WarningSolid
+				fg = s.Palette.Warning
 				bg = theme.HoverBg
 			}
 			ui.ButtonBase().Key("browser-control").Label(label).Style(
@@ -133,7 +133,7 @@ func viewTabContent(ts *theme.ThemeState, tab *Tab, active bool) {
 	if tab.ByAgent {
 		col := s.Palette.Accent
 		if tab.HumanControl {
-			col = theme.WarningSolid
+			col = s.Palette.Warning
 		}
 		theme.StaticIcon("sparkles", 12, col)
 	}
@@ -143,7 +143,7 @@ func viewTabContent(ts *theme.ThemeState, tab *Tab, active bool) {
 			s.Font(ts.MonoFont),
 			theme.Text(theme.TextXS),
 			s.FontWeight(600),
-			s.TextColor(theme.DangerSolid),
+			s.TextColor(s.Palette.Danger),
 		)
 	}
 }

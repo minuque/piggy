@@ -47,7 +47,7 @@ func viewExtensionDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act 
 			}
 			viewExtDetailHeader(ts, item, loaded, errMsg, subtitle)
 			if errMsg != "" {
-				viewExtBanner("circle-alert", errMsg, theme.DangerSolid, theme.DangerSubtle, theme.DangerSolid.Alpha(0.35), true, ts)
+				viewExtBanner("circle-alert", errMsg, s.Palette.Danger, theme.DangerSubtle, s.Palette.Danger.Alpha(0.35), true, ts)
 			}
 			if len(diags) > 0 {
 				ui.Text(locales.ExtDiagIgnored(extDiagSummary(diags))).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.Padding(0, theme.Space6, 0, 0))

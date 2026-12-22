@@ -525,7 +525,7 @@ func viewDiffCounts(ts *theme.ThemeState, f gateway.GitDiffFile) {
 			ui.Text("-"+strconv.Itoa(*f.Deleted)).Style(
 				style.Font(ts.MonoFont),
 				theme.Text(theme.TextXS),
-				style.TextColor(theme.DangerSolid),
+				style.TextColor(style.Palette.Danger),
 			)
 		}
 	})

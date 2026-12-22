@@ -63,7 +63,7 @@ func viewShellRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSl
 						taskIndicator("completed")
 					}
 					kit.RollText(shellStatusLabel(it), running, theme.Text(theme.TextSM), style.FontWeight(500), style.NoShrink(true)).
-						Style(style.NoShrink(true), style.When(failed, style.TextColor(theme.DangerSolid)), style.When(!failed, style.TextColor(style.Palette.TextMuted)))
+						Style(style.NoShrink(true), style.When(failed, style.TextColor(style.Palette.Danger)), style.When(!failed, style.TextColor(style.Palette.TextMuted)))
 					if it.ExcludeFromContext {
 						ui.Row().Style(style.Gap(theme.Space1), style.Align(style.Center), style.Padding(theme.SpaceHalf, theme.Space2), style.Radius(theme.RadiusXS), style.Background(theme.HoverBg)).Children(func() {
 							theme.StaticIcon("eye-off", 12, style.Palette.TextMuted)

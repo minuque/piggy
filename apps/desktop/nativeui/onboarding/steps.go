@@ -137,7 +137,7 @@ func runtimeStep(st *State, act Actions) {
 
 func runtimeCheckRow(rt RuntimeStatus, item RuntimeCheck, divider bool) {
 	active := rt.Installing && rt.ActiveTarget == item.ID
-	dot := theme.DangerSolid
+	dot := s.Palette.Danger
 	badge := locales.OnboardingMissing()
 	if item.ID == "pi-version" {
 		badge = locales.OnboardingOutdated()

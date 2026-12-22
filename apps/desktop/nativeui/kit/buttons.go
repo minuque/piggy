@@ -34,6 +34,8 @@ func (size ButtonSize) metrics() buttonMetrics {
 	return buttonMetrics{height: theme.ControlLG, padX: theme.Space4, radius: theme.RadiusMD, gap: theme.Space2, font: theme.TextMD}
 }
 
+var controlHover = theme.BtnControl.Mix(s.LightDark(theme.Black, theme.White), 0.04)
+
 var buttonTransition = &ui.Transition{
 	Animation: ui.Animation{Duration: theme.MotionFast, Ease: ui.EaseOut},
 	Colors:    true,
@@ -51,20 +53,16 @@ func buttonMaterial(c *ui.Context, variant ButtonVariant, size ButtonSize) []s.A
 	dark := th.Dark
 	m := size.metrics()
 
-	var rest, hover, pressed, label s.Color
+	rest, label := theme.BtnControl, s.Palette.Text
 	switch variant {
 	case ButtonDanger:
-		rest, hover, pressed = theme.DangerSolid, theme.BtnDangerHover, theme.BtnDangerPressed
-		label = theme.White
-	default:
-		rest, hover, pressed, label = theme.BtnControl, theme.BtnControlHover, theme.BtnControlPressed, s.Palette.Text
-		if variant == ButtonPrimary {
-			accent := th.Resolve(s.Palette.Accent)
-			rest = s.Palette.Accent
-			hover = accent.Mix(theme.White, 0.08)
-			pressed = accent.Mix(theme.Black, 0.08)
-			label = s.Palette.AccentText
-		}
+		rest, label = theme.DangerSolid, theme.White
+	case ButtonPrimary:
+		rest, label = th.Resolve(s.Palette.Accent), s.Palette.AccentText
+	}
+	hover, pressed := rest.Mix(theme.White, 0.08), rest.Mix(theme.Black, 0.08)
+	if variant == ButtonSecondary {
+		hover = controlHover
 	}
 
 	attrs := []s.Attr{

@@ -106,7 +106,7 @@ func viewMcpLoginPanel(ts *theme.ThemeState, st *State, hub *session.Hub, act Ac
 		if statusText == "" {
 			statusText = locales.ProviderLoginInterrupted()
 		}
-		statusCol = theme.DangerSolid
+		statusCol = s.Palette.Danger
 		statusIcon = "circle-alert"
 	}
 	ui.Column().Key("mcp-login-panel").Style(
@@ -429,7 +429,7 @@ func viewMcpToolsTab(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 									mcpTag(locales.McpToolReadOnly(), theme.Cyan, theme.CyanSubtle)
 								}
 								if t.Annotations != nil && t.Annotations.DestructiveHint != nil && *t.Annotations.DestructiveHint {
-									mcpTag(locales.McpToolDestructive(), theme.DangerSolid, theme.DangerSubtle)
+									mcpTag(locales.McpToolDestructive(), s.Palette.Danger, theme.DangerSubtle)
 								}
 							})
 							if t.Description != "" {

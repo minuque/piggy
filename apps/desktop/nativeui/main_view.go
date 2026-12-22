@@ -223,7 +223,7 @@ func (w *Workbench) viewGitTotals() {
 		return t.files
 	}, style.Palette.TextMuted)
 	count("+", func(t gitTotals) int { return t.added }, style.Palette.Success)
-	count("-", func(t gitTotals) int { return t.deleted }, theme.DangerSolid)
+	count("-", func(t gitTotals) int { return t.deleted }, style.Palette.Danger)
 }
 
 func (w *Workbench) viewTerminalDot() {

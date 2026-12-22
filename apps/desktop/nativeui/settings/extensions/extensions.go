@@ -207,10 +207,10 @@ func extStateChips(ts *theme.ThemeState, e gateway.ExtensionItem, errMsg string)
 		shared.Chip(locales.ExtTuiDisabled(), style.Palette.TextMuted, style.Palette.SurfaceHover, false, ts).Tooltip(locales.ExtPiDisabledHint())
 	}
 	if len(e.Diagnostics) > 0 {
-		shared.Chip(locales.ExtDiagCount(len(e.Diagnostics)), theme.WarningSolid, theme.WarningSolid.Alpha(0.12), false, ts).Tooltip(locales.ExtDiagIgnored(extDiagSummary(e.Diagnostics)))
+		shared.Chip(locales.ExtDiagCount(len(e.Diagnostics)), style.Palette.Warning, theme.WarningSubtle, false, ts).Tooltip(locales.ExtDiagIgnored(extDiagSummary(e.Diagnostics)))
 	}
 	if errMsg != "" {
-		shared.Chip(locales.ExtStatusError(), theme.DangerSolid, theme.DangerSubtle, false, ts)
+		shared.Chip(locales.ExtStatusError(), style.Palette.Danger, theme.DangerSubtle, false, ts)
 	}
 }
 
@@ -266,7 +266,7 @@ func viewExtListRow(ts *theme.ThemeState, st *State, hub *session.Hub, e gateway
 					})
 					subAttrs := []style.Attr{theme.Text(theme.TextSM), style.MaxLines(1), style.Font(ts.MonoFont), style.TextColor(style.Palette.TextMuted)}
 					if subErr {
-						subAttrs = append(subAttrs, style.TextColor(theme.DangerSolid))
+						subAttrs = append(subAttrs, style.TextColor(style.Palette.Danger))
 					}
 					ui.Text(subtitle).Style(subAttrs...)
 				})
@@ -398,9 +398,9 @@ func viewDiagnosticsGroup(list []gateway.DiagnosticItem) {
 		}
 		rows = append(rows, func() {
 			shared.Row("diag:"+item.Kind+":"+item.Path, title, item.Message, func() {
-				col := theme.DangerSolid
+				col := style.Palette.Danger
 				if item.Kind == "collision" {
-					col = theme.WarningSolid
+					col = style.Palette.Warning
 				}
 				ui.Text(item.Kind).Style(theme.Text(theme.TextSM), style.TextColor(col), style.FontWeight(500))
 			})

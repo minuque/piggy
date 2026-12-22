@@ -243,7 +243,7 @@ func viewModelScopeBar(hub *session.Hub, sp ModelPickerSpec, scope *ui.Signal[st
 								ui.DynamicOn(active, func(on bool) {
 									col := s.Palette.TextMuted
 									if on {
-										col = theme.WarningSolid
+										col = s.Palette.Warning
 									}
 									theme.Glyph("star", 16, col)
 								})
@@ -378,7 +378,7 @@ func viewModelGroupHeader(sp ModelPickerSpec, provider string) {
 	ui.Row().Key(sp.KeyPrefix+"pgrp:"+provider).Style(s.Width(s.Fill), s.Padding(theme.Space2, theme.Space3, theme.Space1, theme.Space3), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 		label := locales.ModelFavorites()
 		if provider == favoritesScope {
-			theme.Glyph("star", 12, theme.WarningSolid)
+			theme.Glyph("star", 12, s.Palette.Warning)
 		} else {
 			theme.VendorLogo(provider, 13)
 			label = theme.VendorDisplayName(provider)
@@ -484,7 +484,7 @@ func viewModelRow(ts *theme.ThemeState, hub *session.Hub, sp ModelPickerSpec, r 
 		favCol := s.Palette.TextMuted.Alpha(0.55)
 		favLabel := locales.ModelFavorite()
 		if fav {
-			favCol = theme.WarningSolid
+			favCol = s.Palette.Warning
 			favLabel = locales.ModelUnfavorite()
 		}
 		favBtn := ui.ButtonBase().Key("fav:"+rowKey).Label(favLabel).Tooltip(favLabel).

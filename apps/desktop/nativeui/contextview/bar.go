@@ -122,7 +122,7 @@ func contextDeltaColors(n int) (s.Color, s.Color) {
 	if n < 0 {
 		return s.Palette.Success, theme.SuccessSubtle
 	}
-	return theme.WarningSolid, theme.WarningSolid.Alpha(0.14)
+	return s.Palette.Warning, theme.WarningSubtle
 }
 
 func contextSigned(n int) string {
@@ -241,9 +241,9 @@ func contextLevelColor(u *gateway.ContextUsageEstimate) s.Color {
 	used := float64(u.Used)
 	switch {
 	case u.AutoCompact && used > line:
-		return theme.DangerSolid
+		return s.Palette.Danger
 	case u.AutoCompact && used >= line*ctxWarnAt, !u.AutoCompact && used >= float64(u.Window)*0.9:
-		return theme.WarningSolid
+		return s.Palette.Warning
 	}
 	return theme.ContextMessages
 }
@@ -352,7 +352,7 @@ func drawContextBar(p *ui.Painter, r ui.Rect, u *gateway.ContextUsageEstimate, f
 		line := contextLine(u)
 		if line > 0 && line < u.Window {
 			tx := r.X + r.W*float32(line)/float32(u.Window) - 1
-			p.Fill(ui.Rect{X: tx, Y: r.Y, W: 2, H: r.H}, theme.WarningSolid, 1)
+			p.Fill(ui.Rect{X: tx, Y: r.Y, W: 2, H: r.H}, s.Palette.Warning, 1)
 		}
 	}
 }

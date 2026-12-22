@@ -62,23 +62,16 @@ var colorTokens = []tokenGroup[s.Color]{
 	{"状态", []themeToken[s.Color]{
 		{"Cyan", theme.Cyan},
 		{"CyanSubtle", theme.CyanSubtle},
+		{"Palette.Success", s.Palette.Success},
 		{"SuccessSubtle", theme.SuccessSubtle},
-		{"WarningSolid", theme.WarningSolid},
-		{"DangerSolid", theme.DangerSolid},
+		{"Palette.Warning", s.Palette.Warning},
+		{"WarningSubtle", theme.WarningSubtle},
+		{"Palette.Danger", s.Palette.Danger},
 		{"DangerSubtle", theme.DangerSubtle},
+		{"DangerSolid", theme.DangerSolid},
 	}},
 	{"按钮", []themeToken[s.Color]{
 		{"BtnControl", theme.BtnControl},
-		{"BtnControlHover", theme.BtnControlHover},
-		{"BtnControlPressed", theme.BtnControlPressed},
-		{"BtnDangerHover", theme.BtnDangerHover},
-		{"BtnDangerPressed", theme.BtnDangerPressed},
-	}},
-	{"代码差异", []themeToken[s.Color]{
-		{"DiffAddBg", theme.DiffAddBg},
-		{"DiffAddFg", theme.DiffAddFg},
-		{"DiffDelBg", theme.DiffDelBg},
-		{"DiffDelFg", theme.DiffDelFg},
 	}},
 	{"上下文占用", []themeToken[s.Color]{
 		{"ContextPrompt", theme.ContextPrompt},

@@ -364,8 +364,8 @@ func viewProjectToolsRow(st *State, hub *session.Hub) {
 				case "off":
 					label = "-" + toolName
 					bg = theme.DangerSubtle
-					border = theme.DangerSolid
-					fg = theme.DangerSolid
+					border = s.Palette.Danger
+					fg = s.Palette.Danger
 				}
 				btn := ui.ButtonBase().Key("proj-tool:"+toolName).Label(label).Style(
 					s.Padding(theme.Space1, theme.Space3),

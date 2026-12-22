@@ -58,7 +58,7 @@ func taskIndicator(status string) {
 	case "completed":
 		theme.StaticIcon("check", 14, style.Palette.Success)
 	case "failed":
-		theme.StaticIcon("x", 14, theme.DangerSolid)
+		theme.StaticIcon("x", 14, style.Palette.Danger)
 	default:
 		ui.Box().Style(style.Width(6), style.Height(6), style.Radius(theme.RadiusFull), style.Background(style.Palette.TextMuted), style.NoShrink(true))
 	}
@@ -163,7 +163,7 @@ func viewToolTaskCard(ts *theme.ThemeState, hub *session.Hub, key string, entry 
 					if detail != "" {
 						col := style.Palette.TextMuted
 						if t.Status == "failed" {
-							col = theme.DangerSolid
+							col = style.Palette.Danger
 						}
 						kit.CutTip(ui.Text(detail).Style(
 							style.Font(ts.BodyFont),
@@ -210,7 +210,7 @@ func viewTaskRow(ts *theme.ThemeState, hub *session.Hub, slot *RowSlot) {
 		lbl := taskStatusLabel(task)
 		labelCol := style.Palette.TextMuted
 		if task.Status == "failed" {
-			labelCol = theme.DangerSolid
+			labelCol = style.Palette.Danger
 		}
 		canOpen := task.Kind == "agent" && task.SessionID != "" && hub != nil
 
@@ -266,7 +266,7 @@ func viewTaskRow(ts *theme.ThemeState, hub *session.Hub, slot *RowSlot) {
 				if task.Status == "failed" && task.Error != "" {
 					ui.Text(session.FirstLine(task.Error)).Selectable().Style(
 						theme.Text(theme.TextSM),
-						style.TextColor(theme.DangerSolid),
+						style.TextColor(style.Palette.Danger),
 						style.Padding(0, theme.Space3),
 					)
 				}

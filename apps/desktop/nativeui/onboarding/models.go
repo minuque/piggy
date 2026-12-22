@@ -159,7 +159,7 @@ func oauthProgress(st *State, act Actions, login loginState) {
 		if status == "" {
 			status = locales.ProviderLoginInterrupted()
 		}
-		col = theme.DangerSolid
+		col = s.Palette.Danger
 	}
 	ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 		if login.phase == "running" {

@@ -166,7 +166,7 @@ func viewEventRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSl
 		isDanger := row.EventLevel == "error"
 		toneCol := style.Palette.TextMuted
 		if isDanger {
-			toneCol = theme.DangerSolid
+			toneCol = style.Palette.Danger
 		}
 		icon := eventIconName(row.EventKind)
 		ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center)).Children(func() {
@@ -251,7 +251,7 @@ func viewEventRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSl
 					ui.Row().Style(style.Width(style.Fill), style.Align(style.Start), style.Gap(theme.Space2)).Children(func() {
 						bodyCol := style.Palette.TextMuted
 						if isDanger {
-							bodyCol = theme.DangerSolid
+							bodyCol = style.Palette.Danger
 						}
 						ui.Text(clip(row.EventBody, 4000)).Selectable().Style(
 							theme.Text(theme.TextMD),
@@ -372,9 +372,9 @@ func viewNoticeSlot(ts *theme.ThemeState, body func()) {
 func viewAlertRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlot) {
 	ui.Dynamic(func() {
 		row := slot.Row.Get()
-		n := notice{key: "alert:" + slot.ID, icon: "triangle-alert", tone: theme.WarningSolid, title: row.EventTitle, detail: row.EventDetail, count: row.Count}
+		n := notice{key: "alert:" + slot.ID, icon: "triangle-alert", tone: style.Palette.Warning, title: row.EventTitle, detail: row.EventDetail, count: row.Count}
 		if row.EventLevel == "error" {
-			n.icon, n.tone = "circle-alert", theme.DangerSolid
+			n.icon, n.tone = "circle-alert", style.Palette.Danger
 		}
 		if row.EventBody != "" {
 			n.panel = func() { viewNoticeText(ts, "copyalert:"+slot.ID, row.EventBody) }
@@ -418,7 +418,7 @@ func viewRetryRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSl
 	ui.Dynamic(func() {
 		row := slot.Row.Get()
 		recovered := row.EventKind == "retry_recovered"
-		n := notice{key: "retry:" + slot.ID, icon: "circle-alert", tone: theme.DangerSolid, title: row.EventTitle, detail: row.EventDetail, count: row.Count}
+		n := notice{key: "retry:" + slot.ID, icon: "circle-alert", tone: style.Palette.Danger, title: row.EventTitle, detail: row.EventDetail, count: row.Count}
 		if recovered {
 			n.icon = "rotate-ccw"
 			n.tone = style.Color{}
@@ -482,7 +482,7 @@ func viewTurnEndNotice(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 			return
 		}
 		msg := strings.TrimSpace(slot.ErrorMessage.Get())
-		n := notice{key: "err:" + slot.ID, icon: "circle-alert", tone: theme.DangerSolid, title: locales.ModelError()}
+		n := notice{key: "err:" + slot.ID, icon: "circle-alert", tone: style.Palette.Danger, title: locales.ModelError()}
 		if msg != "" {
 			n.detail = session.FirstLine(msg)
 			n.panel = func() { viewNoticeText(ts, "copyerr:"+slot.ID, msg) }

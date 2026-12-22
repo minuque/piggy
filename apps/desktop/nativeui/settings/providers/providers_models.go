@@ -284,7 +284,7 @@ func viewProviderModelRow(ts *theme.ThemeState, st *State, hub *session.Hub, pro
 			favCol := s.Palette.TextMuted.Alpha(0.55)
 			favLabel := locales.ModelFavorite()
 			if isFav {
-				favCol = theme.WarningSolid
+				favCol = s.Palette.Warning
 				favLabel = locales.ModelUnfavorite()
 			}
 			favBtn := ui.ButtonBase().Key("pfav:"+prov.ID+":"+model.ID).Label(favLabel).Tooltip(favLabel).Style(

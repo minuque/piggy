@@ -233,5 +233,5 @@ func choiceCard(key, label string, selected bool, onClick func()) {
 }
 
 func errorText(text string) {
-	ui.Text(text).Selectable().Style(theme.Text(theme.TextMD), s.TextColor(theme.DangerSolid))
+	ui.Text(text).Selectable().Style(theme.Text(theme.TextMD), s.TextColor(s.Palette.Danger))
 }

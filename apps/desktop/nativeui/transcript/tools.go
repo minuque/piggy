@@ -140,7 +140,7 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 						kit.DiffCount(ts, func() string { return fmt.Sprintf("+%d", slot.Row.Get().Added) }, style.Palette.Success, theme.SuccessSubtle)
 					})
 					ui.Show(func() bool { return slot.Row.Get().Removed > 0 }, func() {
-						kit.DiffCount(ts, func() string { return fmt.Sprintf("-%d", slot.Row.Get().Removed) }, theme.DangerSolid, theme.DangerSubtle)
+						kit.DiffCount(ts, func() string { return fmt.Sprintf("-%d", slot.Row.Get().Removed) }, style.Palette.Danger, theme.DangerSubtle)
 					})
 					ui.Show(hasDuration, func() {
 						ui.Text(durationText).Style(
@@ -454,7 +454,7 @@ func viewToolStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hub *
 				style.FontWeight(500),
 				style.SingleLine(true),
 				style.NoShrink(true),
-				style.When(isError, style.TextColor(theme.DangerSolid)),
+				style.When(isError, style.TextColor(style.Palette.Danger)),
 			)
 			ui.Show(func() bool { return summary.Get() != "" }, func() {
 				kit.MiddleTextFuncNoTip(summary.Get, kit.SmartTail, func() style.Attr { return style.Of(style.Font(ts.BodyFont()), style.FontSize(ts.CodeSize.Get())) }).Style(style.Grow(0))
@@ -463,7 +463,7 @@ func viewToolStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hub *
 				kit.DiffCount(ts, func() string { return fmt.Sprintf("+%d", added.Get()) }, style.Palette.Success, theme.SuccessSubtle)
 			})
 			ui.Show(func() bool { return removed.Get() > 0 }, func() {
-				kit.DiffCount(ts, func() string { return fmt.Sprintf("-%d", removed.Get()) }, theme.DangerSolid, theme.DangerSubtle)
+				kit.DiffCount(ts, func() string { return fmt.Sprintf("-%d", removed.Get()) }, style.Palette.Danger, theme.DangerSubtle)
 			})
 		}, style.Grow(1), style.MinWidth(0), style.Gap(theme.Space2))
 		ui.DynamicOn(imageCount.Get, func(n int) {

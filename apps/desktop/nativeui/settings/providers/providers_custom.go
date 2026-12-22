@@ -129,7 +129,7 @@ func viewCustomProviderForm(st *State, hub *session.Hub) {
 		ui.Dynamic(func() {
 			pui.CustomRev.Get()
 			if d.ErrorText != "" {
-				ui.Text(d.ErrorText).Style(theme.Text(theme.TextMD), s.TextColor(theme.DangerSolid))
+				ui.Text(d.ErrorText).Style(theme.Text(theme.TextMD), s.TextColor(s.Palette.Danger))
 			}
 			ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 				if isEdit {

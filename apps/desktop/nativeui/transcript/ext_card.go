@@ -19,9 +19,9 @@ func cardToneColors(tone string) (fg, bg, border style.Color) {
 	case "success":
 		return style.Palette.Success, theme.SuccessSubtle, style.Palette.Success.Alpha(0.32)
 	case "warning":
-		return theme.WarningSolid, theme.WarningSolid.Alpha(0.11), theme.WarningSolid.Alpha(0.35)
+		return style.Palette.Warning, theme.WarningSubtle, style.Palette.Warning.Alpha(0.35)
 	case "danger":
-		return theme.DangerSolid, theme.DangerSubtle, theme.DangerSolid.Alpha(0.35)
+		return style.Palette.Danger, theme.DangerSubtle, style.Palette.Danger.Alpha(0.35)
 	default:
 		return style.Palette.Text, theme.SurfaceCard, theme.BorderSubtle
 	}
@@ -191,7 +191,7 @@ func viewDiffSummaryCard(ts *theme.ThemeState, st *State, hub *session.Hub, slot
 							style.Font(ts.BodyFont),
 							theme.Text(theme.TextXS),
 							style.FontWeight(500),
-							style.TextColor(theme.DangerSolid),
+							style.TextColor(style.Palette.Danger),
 						)
 					})
 				})
@@ -209,9 +209,9 @@ func viewNoticeCard(ts *theme.ThemeState, st *State, hub *session.Hub, slotID st
 	case "success":
 		tone = style.Palette.Success
 	case "warning":
-		tone = theme.WarningSolid
+		tone = style.Palette.Warning
 	case "danger":
-		tone = theme.DangerSolid
+		tone = style.Palette.Danger
 	}
 	n := notice{
 		key:    "card-notice:" + slotID,

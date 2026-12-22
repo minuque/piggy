@@ -93,7 +93,7 @@ func viewFileAttachment(st *State, hub *session.Hub, a session.StagedAttachment)
 	uploading := attachmentUploading(a)
 	border := theme.BorderSubtle
 	if failed {
-		border = theme.DangerSolid.Alpha(0.35)
+		border = s.Palette.Danger.Alpha(0.35)
 	}
 	row := ui.Row().Key("att:"+a.Key).Style(
 		s.Padding(theme.Space1, theme.Space2),
@@ -113,7 +113,7 @@ func viewFileAttachment(st *State, hub *session.Hub, a session.StagedAttachment)
 		}
 		ui.Text(a.Name).Style(theme.Text(theme.TextSM), s.MaxLines(1))
 		if failed {
-			ui.Text(locales.ComposerAttachmentFailed()).Style(theme.Text(theme.TextXS), s.TextColor(theme.DangerSolid))
+			ui.Text(locales.ComposerAttachmentFailed()).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.Danger))
 		} else if a.Size > 0 {
 			ui.Text(FormatAttachmentSize(a.Size)).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted))
 		}
@@ -137,7 +137,7 @@ func viewImageAttachment(st *State, hub *session.Hub, act Actions, a session.Sta
 	border := theme.BorderSubtle
 	if failed {
 		tip = locales.ComposerAttachmentFailedDetail(a.Error)
-		border = theme.DangerSolid.Alpha(0.45)
+		border = s.Palette.Danger.Alpha(0.45)
 	}
 	ui.Box().Key("att:"+a.Key).Group().Style(
 		s.Width(attachmentThumb),
@@ -190,7 +190,7 @@ func viewImageAttachment(st *State, hub *session.Hub, act Actions, a session.Sta
 					s.Align(s.Center),
 					s.Background(theme.SurfaceCard.Alpha(0.65)),
 				).PassThrough(true).Children(func() {
-					theme.StaticIcon("circle-alert", 16, theme.DangerSolid)
+					theme.StaticIcon("circle-alert", 16, s.Palette.Danger)
 				})
 			}
 		})

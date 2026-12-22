@@ -45,17 +45,17 @@ func resolveMcpStatus(srv gateway.McpServerItem, probe gateway.McpProbeItem) mcp
 		return mcpStatusInfo{
 			Kind:    "needs-auth",
 			Label:   locales.McpStatusNeedsAuth(),
-			DotCol:  theme.WarningSolid,
-			BadgeBg: theme.WarningSolid.Alpha(0.12),
-			BadgeFg: theme.WarningSolid,
+			DotCol:  s.Palette.Warning,
+			BadgeBg: theme.WarningSubtle,
+			BadgeFg: s.Palette.Warning,
 		}
 	case "failed", "error":
 		return mcpStatusInfo{
 			Kind:    "failed",
 			Label:   locales.McpStatusFailed(),
-			DotCol:  theme.DangerSolid,
+			DotCol:  s.Palette.Danger,
 			BadgeBg: theme.DangerSubtle,
-			BadgeFg: theme.DangerSolid,
+			BadgeFg: s.Palette.Danger,
 		}
 	default:
 		return mcpStatusInfo{
@@ -404,17 +404,17 @@ func viewMcpInvalidRailRow(st *State, hub *session.Hub, inv gateway.McpInvalidEn
 	})
 	btn.Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-			theme.StaticIcon("triangle-alert", 12, theme.DangerSolid)
+			theme.StaticIcon("triangle-alert", 12, s.Palette.Danger)
 			kit.CutTip(ui.Text(inv.Name).Style(
 				s.Grow(1),
 				s.MinWidth(0),
 				theme.Text(theme.TextMD),
 				s.SingleLine(true),
-				s.TextColor(theme.DangerSolid),
+				s.TextColor(s.Palette.Danger),
 			))
 			ui.Text(locales.McpInvalidBadge()).Style(
 				theme.Text(theme.TextXS),
-				s.TextColor(theme.DangerSolid),
+				s.TextColor(s.Palette.Danger),
 				s.Background(theme.DangerSubtle),
 				s.Padding(theme.SpaceHalf, theme.Space1),
 				s.Radius(theme.RadiusXS),

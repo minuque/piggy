@@ -339,7 +339,7 @@ func viewMermaidErrorBlock(b *markdown.CodeBlockView, err error) {
 			).Unselectable()
 			ui.Text(badge).Style(
 				theme.Text(theme.TextSM),
-				style.TextColor(theme.DangerSolid),
+				style.TextColor(style.Palette.Danger),
 			).Unselectable().Tooltip(detail)
 			ui.Spacer()
 			b.CopyButton()

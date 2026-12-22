@@ -255,6 +255,6 @@ func viewStashRow(ts *theme.ThemeState, st *State, hub *session.Hub, entry sessi
 		}
 	})
 	del.Children(func() {
-		theme.StaticIconFor(del, "trash-2", 14, s.Palette.TextMuted, theme.DangerSolid)
+		theme.StaticIconFor(del, "trash-2", 14, s.Palette.TextMuted, s.Palette.Danger)
 	})
 }

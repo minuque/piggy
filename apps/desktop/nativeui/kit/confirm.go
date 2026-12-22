@@ -13,11 +13,11 @@ type ConfirmAction struct {
 }
 
 func DangerChoice[T, M ui.StringValue](open *ui.Signal[bool], title T, message M, cancelLabel string, onCancel func(), actions ...ConfirmAction) {
-	confirmDialog(open, "triangle-alert", theme.DangerSolid, title, messageBody(message), cancelLabel, onCancel, actions...)
+	confirmDialog(open, "triangle-alert", style.Palette.Danger, title, messageBody(message), cancelLabel, onCancel, actions...)
 }
 
 func DangerConfirm[T, M ui.StringValue](open *ui.Signal[bool], title T, message M, cancelLabel string, onCancel func(), dangerLabel string, onDanger func()) {
-	confirmDialog(open, "triangle-alert", theme.DangerSolid, title, messageBody(message), cancelLabel, onCancel, ConfirmAction{ButtonDanger, dangerLabel, onDanger})
+	confirmDialog(open, "triangle-alert", style.Palette.Danger, title, messageBody(message), cancelLabel, onCancel, ConfirmAction{ButtonDanger, dangerLabel, onDanger})
 }
 
 func Confirm[T, M ui.StringValue](open *ui.Signal[bool], title T, message M, cancelLabel string, confirmLabel string, onConfirm func()) {

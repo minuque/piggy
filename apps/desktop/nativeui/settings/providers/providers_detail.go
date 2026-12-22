@@ -323,7 +323,7 @@ func viewProviderLoginPanel(ts *theme.ThemeState, st *State, hub *session.Hub, a
 		if statusText == "" {
 			statusText = locales.ProviderLoginInterrupted()
 		}
-		statusCol = theme.DangerSolid
+		statusCol = s.Palette.Danger
 		statusIcon = "circle-alert"
 	} else if login.Phase == "done" {
 		statusText = locales.ProviderAuthorized()

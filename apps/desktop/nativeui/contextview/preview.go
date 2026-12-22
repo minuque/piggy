@@ -354,7 +354,7 @@ func viewPreviewNavBar(ts *theme.ThemeState, st *State, preview *ui.Signal[*gate
 						)
 						ui.Text(tokText).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.MaxLines(1))
 						ui.Show(func() bool { return tabID != previewTabAll && previewTabHasChanges(preview.Get(), tabID) }, func() {
-							ui.Box().Style(s.Width(5), s.Height(5), s.Radius(theme.RadiusFull), s.NoShrink(true), s.Background(theme.WarningSolid))
+							ui.Box().Style(s.Width(5), s.Height(5), s.Radius(theme.RadiusFull), s.NoShrink(true), s.Background(s.Palette.Warning))
 						})
 					})
 				}
@@ -484,9 +484,9 @@ func viewPreviewList(ts *theme.ThemeState, st *State, rows func() []previewRow, 
 				case "+":
 					kit.DiffChip(ts, r.mark, s.Palette.Success, theme.SuccessSubtle)
 				case "−":
-					kit.DiffChip(ts, r.mark, theme.DangerSolid, theme.DangerSubtle)
+					kit.DiffChip(ts, r.mark, s.Palette.Danger, theme.DangerSubtle)
 				case "~":
-					kit.DiffChip(ts, r.mark, theme.WarningSolid, theme.WarningSolid.Alpha(0.14))
+					kit.DiffChip(ts, r.mark, s.Palette.Warning, theme.WarningSubtle)
 				}
 				ui.Text(previewTitle(r.item)).Style(s.FontSize(size(theme.TextMD)), s.FontWeight(500), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
 				ui.Text(previewTokens(r.item)).Style(s.FontSize(size(theme.TextSM)), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.NoShrink(true), s.SingleLine(true))

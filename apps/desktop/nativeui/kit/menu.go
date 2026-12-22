@@ -54,7 +54,7 @@ func menuItem(m *ui.Menu, label, icon string, danger bool, onClick func()) *ui.M
 			case x.Highlighted.Get():
 				return style.Palette.AccentText
 			case danger:
-				return theme.DangerSolid
+				return style.Palette.Danger
 			default:
 				return style.Palette.TextMuted
 			}
@@ -66,7 +66,7 @@ func menuItem(m *ui.Menu, label, icon string, danger bool, onClick func()) *ui.M
 			case x.Highlighted.Get():
 				return style.Palette.AccentText
 			case danger:
-				return theme.DangerSolid
+				return style.Palette.Danger
 			default:
 				return style.Palette.Text
 			}

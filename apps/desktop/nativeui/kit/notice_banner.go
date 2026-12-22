@@ -29,11 +29,11 @@ type NoticeSource func() (DockNotice, bool)
 func noticeToneColor(tone NoticeTone) s.Color {
 	switch tone {
 	case NoticeWarning:
-		return theme.WarningSolid
+		return s.Palette.Warning
 	case NoticeInfo:
 		return theme.Cyan
 	default:
-		return theme.DangerSolid
+		return s.Palette.Danger
 	}
 }
 

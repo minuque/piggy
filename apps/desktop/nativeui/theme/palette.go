@@ -14,9 +14,12 @@ type HexPair struct {
 
 func (p HexPair) Color() s.Color { return s.LightDark(s.Hex(p.Light), s.Hex(p.Dark)) }
 
+func subtle(p HexPair) s.Color {
+	return s.LightDark(s.Hex(p.Light).Alpha(0.08), s.Hex(p.Dark).Alpha(0.16))
+}
+
 const (
 	AccentHex = "#5E6AD2"
-	DangerHex = "#DC2626"
 )
 
 var (
@@ -29,6 +32,10 @@ var (
 	TextMutedHex      = HexPair{"#4B5563", "#9CA3AF"}
 	SurfaceCardHex    = HexPair{"#F7F8FA", "#191A20"}
 	CodeSurfaceHex    = HexPair{"#F6F7F9", "#16171C"}
+	CyanHex           = HexPair{"#0E7490", "#22D3EE"}
+	SuccessHex        = HexPair{"#007A55", "#00D492"}
+	WarningHex        = HexPair{"#BB4D00", "#FFB900"}
+	DangerHex         = HexPair{"#C10007", "#FF6467"}
 )
 
 var (
@@ -37,12 +44,12 @@ var (
 	SelectedBg    = s.LightDark(s.Hex("#EDEFF9"), s.Hex("#1A2143"))
 	HoverBg       = s.LightDark(s.Hex("#F0F2F7"), s.Hex("#1D202B"))
 	InboxCardLine = s.LightDark(s.Palette.Accent, s.Transparent)
-	Cyan          = s.LightDark(s.Hex("#0E7490"), s.Hex("#22D3EE"))
-	CyanSubtle    = s.LightDark(s.RGBA(14, 116, 144, 0.11), s.RGBA(34, 211, 238, 0.14))
-	SuccessSubtle = s.LightDark(s.RGBA(22, 163, 74, 0.11), s.RGBA(34, 197, 94, 0.15))
-	WarningSolid  = s.LightDark(s.Hex("#A16207"), s.Hex("#F59E0B"))
-	DangerSolid   = s.Hex(DangerHex)
-	DangerSubtle  = s.LightDark(s.RGBA(220, 38, 38, 0.10), s.RGBA(220, 38, 38, 0.14))
+	Cyan          = CyanHex.Color()
+	CyanSubtle    = subtle(CyanHex)
+	SuccessSubtle = subtle(SuccessHex)
+	WarningSubtle = subtle(WarningHex)
+	DangerSubtle  = subtle(DangerHex)
+	DangerSolid   = s.Hex("#FB2C36")
 	BorderSubtle  = s.LightDark(s.Hex("#ECEEF2"), s.Hex("#22252E"))
 	TreeGuide     = s.LightDark(s.Hex("#E2E5EB"), s.Hex("#2A2E38"))
 	MinimapMarker = s.LightDark(s.Hex("#CDD1DA"), s.Hex("#3A3E4A"))
@@ -63,16 +70,7 @@ var (
 	ContextFree     = s.LightDark(s.Hex("#E6E8EE"), s.Hex("#2E2F36"))
 	ContextReserved = s.LightDark(s.Hex("#BFC4CF"), s.Hex("#4A4C55"))
 
-	BtnControl        = s.LightDark(s.Hex("#FFFFFF"), s.Hex("#404047"))
-	BtnControlHover   = s.LightDark(s.Hex("#F7F7F9"), s.Hex("#4A4A52"))
-	BtnControlPressed = BtnControl.Mix(Black, 0.08)
-	BtnDangerHover    = DangerSolid.Mix(White, 0.08)
-	BtnDangerPressed  = DangerSolid.Mix(Black, 0.08)
-
-	DiffDelBg = s.LightDark(s.Hex("#FFEBE9"), s.RGBA(248, 81, 73, 0.18))
-	DiffDelFg = s.LightDark(s.Hex("#82071E"), s.Hex("#FFA198"))
-	DiffAddBg = s.LightDark(s.Hex("#DAFBE1"), s.RGBA(46, 160, 67, 0.18))
-	DiffAddFg = s.LightDark(s.Hex("#116329"), s.Hex("#7EE787"))
+	BtnControl = s.LightDark(s.Hex("#FFFFFF"), s.Hex("#404047"))
 
 	Ink          = s.LightDark(s.Hex(AccentHex), s.Hex("#818CF8"))
 	InkHighlight = s.Hex("#EAB308").Alpha(0.5)
@@ -263,6 +261,9 @@ func BuildTheme(dark bool, prefs ...FontPrefs) *ui.Theme {
 	base.Border = pick(BorderHex)
 	base.Text = pick(TextHex)
 	base.TextMuted = pick(TextMutedHex)
+	base.Success = pick(SuccessHex)
+	base.Warning = pick(WarningHex)
+	base.Danger = pick(DangerHex)
 	base.Inverse = pick(TextHex)
 	base.InverseText = pick(BackgroundHex)
 	base.Radius = RadiusMD

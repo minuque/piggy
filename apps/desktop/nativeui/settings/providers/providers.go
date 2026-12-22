@@ -273,7 +273,7 @@ func viewProviderRailRow(st *State, hub *session.Hub, prov gateway.ProviderItem)
 				}
 				countCol := s.Palette.TextMuted
 				if enabled == 0 && len(prov.Models) > 0 {
-					countCol = theme.WarningSolid
+					countCol = s.Palette.Warning
 				}
 				ui.Text(countText).Style(
 					theme.Text(theme.TextSM),

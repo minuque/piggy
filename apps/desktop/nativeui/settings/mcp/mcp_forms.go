@@ -67,11 +67,11 @@ func viewMcpConfigTab(ts *theme.ThemeState, st *State, hub *session.Hub, srv gat
 			s.Margin(theme.Space2, 0, 0, 0),
 			s.Radius(theme.RadiusLG),
 			s.BorderWidth(1),
-			s.BorderColor(theme.DangerSolid.Alpha(0.3)),
+			s.BorderColor(s.Palette.Danger.Alpha(0.3)),
 			s.Overflow(s.Clip),
 		).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Padding(theme.Space3, theme.Space4, theme.Space1, theme.Space4), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-				theme.StaticIcon("triangle-alert", 14, theme.DangerSolid)
+				theme.StaticIcon("triangle-alert", 14, s.Palette.Danger)
 				ui.Text(locales.McpDangerTitle()).Style(theme.Text(theme.TextMD), s.FontWeight(500))
 			})
 			if srv.Transport == "http" && status.Kind == "connected" {
@@ -245,14 +245,14 @@ func viewMcpInvalid(ts *theme.ThemeState, st *State, act Actions, inv gateway.Mc
 		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 			ui.Text(inv.Name).Style(theme.Text(theme.TextXL), s.FontWeight(600))
 			ui.Text(locales.McpInvalidBadge()).Style(
-				theme.Text(theme.TextSM), s.FontWeight(500), s.TextColor(theme.DangerSolid), s.Background(theme.DangerSubtle), s.Padding(theme.SpaceHalf, theme.Space2), s.Radius(theme.RadiusFull),
+				theme.Text(theme.TextSM), s.FontWeight(500), s.TextColor(s.Palette.Danger), s.Background(theme.DangerSubtle), s.Padding(theme.SpaceHalf, theme.Space2), s.Radius(theme.RadiusFull),
 			)
 		})
 		ui.Column().Style(
 			s.Width(s.Fill), s.Padding(theme.Space4), s.Gap(theme.Space2), s.Radius(theme.RadiusLG),
-			s.Background(theme.DangerSubtle), s.BorderWidth(1), s.BorderColor(theme.DangerSolid.Alpha(0.35)),
+			s.Background(theme.DangerSubtle), s.BorderWidth(1), s.BorderColor(s.Palette.Danger.Alpha(0.35)),
 		).Children(func() {
-			ui.Text(inv.Message).Style(s.Font(ts.MonoFont), theme.Text(theme.TextMD), s.TextColor(theme.DangerSolid))
+			ui.Text(inv.Message).Style(s.Font(ts.MonoFont), theme.Text(theme.TextMD), s.TextColor(s.Palette.Danger))
 			ui.Text(locales.McpInvalidHint()).Style(theme.Text(theme.TextMD), s.TextColor(s.Palette.TextMuted))
 			if st.Scope.File != "" && act.OpenPath != nil {
 				filePath := st.Scope.File

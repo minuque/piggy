@@ -20,15 +20,15 @@ const (
 func stateIconAndColor(state string) (string, style.Color) {
 	switch state {
 	case "waiting":
-		return "message-circle-question", theme.WarningSolid
+		return "message-circle-question", style.Palette.Warning
 	case "running":
 		return "circle-dashed", theme.Cyan
 	case "unread":
 		return "circle-check", style.Palette.Success
 	case "error":
-		return "circle-alert", theme.DangerSolid
+		return "circle-alert", style.Palette.Danger
 	case "draft":
-		return "pen", theme.WarningSolid
+		return "pen", style.Palette.Warning
 	default:
 		return "", style.Palette.TextMuted
 	}
@@ -95,7 +95,7 @@ func stopRowAction(label string) ui.Element {
 		style.Pressed(style.Background(style.Transparent)),
 	)
 	return b.Children(func() {
-		theme.StaticIconFor(b, "square", 16, style.Palette.TextMuted, theme.DangerSolid).Style(style.MarginRight(-3.3))
+		theme.StaticIconFor(b, "square", 16, style.Palette.TextMuted, style.Palette.Danger).Style(style.MarginRight(-3.3))
 	})
 }
 
@@ -286,7 +286,7 @@ func viewFolderSessionRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 	if item.Indent > 0 || item.Draft || item.UnsentDraft {
 		row.Draw(func(p *ui.Painter, r ui.Rect) {
 			if item.Draft || item.UnsentDraft {
-				p.StrokeDashed(r, theme.WarningSolid.Alpha(0.42), 8, 1)
+				p.StrokeDashed(r, style.Palette.Warning.Alpha(0.42), 8, 1)
 			}
 			if item.Indent > 0 {
 				drawTreeBranch(p, r, item.HasNextSibling)
@@ -367,8 +367,8 @@ func viewFolderSessionTrailing(ts *theme.ThemeState, st *State, hub *session.Hub
 			})
 		}, func() {
 			ui.Row().Style(style.Gap(theme.Space1), style.Align(style.Center), style.NoShrink(true)).Children(func() {
-				statusIconView(ts, "pen", theme.WarningSolid)
-				ui.Text(locales.SidebarStateDraft()).Style(style.FontSize(func() float32 { return statusFontSize(ts) }), style.TextColor(theme.WarningSolid), style.FontWeight(500))
+				statusIconView(ts, "pen", style.Palette.Warning)
+				ui.Text(locales.SidebarStateDraft()).Style(style.FontSize(func() float32 { return statusFontSize(ts) }), style.TextColor(style.Palette.Warning), style.FontWeight(500))
 			})
 		})
 		return
@@ -424,7 +424,7 @@ func viewInboxSessionCard(ts *theme.ThemeState, st *State, hub *session.Hub, act
 	card := ui.Column().Style(attrs...).OnHover(hovered.Set)
 	if item.Draft || item.UnsentDraft {
 		card.Draw(func(p *ui.Painter, r ui.Rect) {
-			p.StrokeDashed(r, theme.WarningSolid.Alpha(0.42), 8, 1)
+			p.StrokeDashed(r, style.Palette.Warning.Alpha(0.42), 8, 1)
 		})
 	}
 	attachSessionContextMenu(card, st, hub, act, item)
@@ -513,8 +513,8 @@ func viewInboxStateSlot(ts *theme.ThemeState, st *State, hub *session.Hub, item 
 			})
 		}, func() {
 			ui.Row().Style(style.Gap(theme.Space1), style.Align(style.Center), style.NoShrink(true)).Children(func() {
-				statusIconView(ts, "pen", theme.WarningSolid)
-				ui.Text(locales.SidebarStateDraft()).Style(style.FontSize(func() float32 { return statusFontSize(ts) }), style.TextColor(theme.WarningSolid), style.FontWeight(500))
+				statusIconView(ts, "pen", style.Palette.Warning)
+				ui.Text(locales.SidebarStateDraft()).Style(style.FontSize(func() float32 { return statusFontSize(ts) }), style.TextColor(style.Palette.Warning), style.FontWeight(500))
 			})
 		})
 		return

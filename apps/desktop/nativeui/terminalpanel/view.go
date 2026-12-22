@@ -136,7 +136,7 @@ func viewTabContent(ts *theme.ThemeState, pane *Pane, active bool) {
 	dotCol := theme.Cyan
 	if pane.Status == "exited" {
 		if pane.ExitCode != nil && *pane.ExitCode != 0 {
-			dotCol = theme.DangerSolid
+			dotCol = s.Palette.Danger
 		} else {
 			dotCol = s.Palette.TextMuted
 		}

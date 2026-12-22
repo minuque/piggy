@@ -27,11 +27,11 @@ func piBadgeSpec(info PiUpdateInfo) (string, s.Color, s.Color) {
 	case PiStatusChecking:
 		return "rotate-cw", theme.CyanSubtle, theme.Cyan
 	case PiStatusPendingRestart:
-		return "rotate-ccw", theme.WarningSolid.Alpha(0.14), theme.WarningSolid
+		return "rotate-ccw", theme.WarningSubtle, s.Palette.Warning
 	case PiStatusLatest:
 		return "", s.Transparent, s.Transparent
 	case PiStatusError:
-		return "circle-alert", theme.DangerSubtle, theme.DangerSolid
+		return "circle-alert", theme.DangerSubtle, s.Palette.Danger
 	case PiStatusCustom:
 		return "lock", s.Palette.Surface, s.Palette.TextMuted
 	default:
@@ -46,7 +46,7 @@ func PiNavDot(info PiUpdateInfo) (s.Color, bool) {
 	case PiStatusUpdating, PiStatusChecking:
 		return theme.Cyan, true
 	case PiStatusError:
-		return theme.DangerSolid, true
+		return s.Palette.Danger, true
 	}
 	return s.Transparent, false
 }
@@ -250,7 +250,7 @@ func viewPiUpdatePopover(ts *theme.ThemeState, st *State, act Actions, info PiUp
 				capsuleBg, capsuleFg = s.Palette.Accent.Alpha(0.14), s.Palette.Text
 			}
 			if info.Status == PiStatusPendingRestart {
-				capsuleBg, capsuleFg = theme.WarningSolid.Alpha(0.14), theme.WarningSolid
+				capsuleBg, capsuleFg = theme.WarningSubtle, s.Palette.Warning
 			}
 			ui.Box().Style(
 				s.Padding(theme.SpaceHalf, theme.Space2), s.Radius(theme.RadiusSM), s.NoShrink(true),
@@ -265,10 +265,10 @@ func viewPiUpdatePopover(ts *theme.ThemeState, st *State, act Actions, info PiUp
 		case info.Status == PiStatusUpdating:
 			ui.Text(piStageText(info)).Style(theme.Text(theme.TextMD), s.TextColor(theme.Cyan))
 		case info.Status == PiStatusPendingRestart:
-			ui.Text(locales.PiRestartWarn()).Style(theme.Text(theme.TextMD), s.TextColor(theme.WarningSolid))
+			ui.Text(locales.PiRestartWarn()).Style(theme.Text(theme.TextMD), s.TextColor(s.Palette.Warning))
 		case info.Error != "":
 			ui.Box().Style(s.Width(s.Fill), s.Padding(theme.Space2, theme.Space2), s.Radius(theme.RadiusMD), s.Background(theme.DangerSubtle)).Children(func() {
-				ui.Text(info.Error).Style(theme.Text(theme.TextSM), s.TextColor(theme.DangerSolid))
+				ui.Text(info.Error).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.Danger))
 			})
 		}
 		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {

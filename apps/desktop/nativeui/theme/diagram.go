@@ -22,7 +22,7 @@ var (
 		SurfaceAlt: SurfaceHex.Light,
 		Border:     BorderHex.Light,
 		Accent:     AccentHex,
-		Critical:   DangerHex,
+		Critical:   DangerHex.Light,
 	}
 	DiagramDark = DiagramPalette{
 		Bg:         SurfaceCardHex.Dark,
@@ -33,6 +33,6 @@ var (
 		SurfaceAlt: SurfacePressedHex.Dark,
 		Border:     "#373B49",
 		Accent:     AccentHex,
-		Critical:   DangerHex,
+		Critical:   DangerHex.Dark,
 	}
 )

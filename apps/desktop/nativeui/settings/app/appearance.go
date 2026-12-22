@@ -491,7 +491,7 @@ func viewAppearancePreview(ts *theme.ThemeState, st *State) {
 			ui.Row().Style(style.Align(style.Center), style.Gap(theme.Space2)).Children(func() {
 				ui.Text(locales.AppearancePreviewTools()).Style(style.Font(ts.BodyFont), style.FontSize(ts.CodeSize), style.TextColor(style.Palette.TextMuted))
 				kit.DiffChip(ts, "+12", style.Palette.Success, theme.SuccessSubtle)
-				kit.DiffChip(ts, "-4", theme.DangerSolid, theme.DangerSubtle)
+				kit.DiffChip(ts, "-4", style.Palette.Danger, theme.DangerSubtle)
 				ui.Text("3s").Style(style.Font(ts.BodyFont), style.FontSize(func() float32 { return max(10, ts.CodeSize.Get()-0.5) }), style.TextColor(style.Palette.TextMuted))
 			})
 

@@ -14,9 +14,9 @@ func toastToneIcon(kind string) (string, s.Color, s.Color) {
 	case "success":
 		return "check", s.Palette.Success, theme.SuccessSubtle
 	case "warning":
-		return "triangle-alert", theme.WarningSolid, theme.WarningSolid.Alpha(0.12)
+		return "triangle-alert", s.Palette.Warning, theme.WarningSubtle
 	case "error":
-		return "circle-alert", theme.DangerSolid, theme.DangerSubtle
+		return "circle-alert", s.Palette.Danger, theme.DangerSubtle
 	case "info":
 		return "info", theme.Cyan, theme.CyanSubtle
 	default:

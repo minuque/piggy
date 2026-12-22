@@ -508,8 +508,8 @@ func viewContextFooter(ts *theme.ThemeState, st *State, hub *session.Hub, usage 
 			case "off":
 				text(func() string { return locales.ContextAutoCompactOff() }, s.Palette.TextMuted)
 			case "over":
-				theme.StaticIcon("triangle-alert", 14, theme.WarningSolid)
-				text(func() string { u := usage(); return locales.ContextOverLine(formatTokens(u.Used - contextLine(u))) }, theme.WarningSolid)
+				theme.StaticIcon("triangle-alert", 14, s.Palette.Warning)
+				text(func() string { u := usage(); return locales.ContextOverLine(formatTokens(u.Used - contextLine(u))) }, s.Palette.Warning)
 			default:
 				text(func() string { u := usage(); return locales.ContextUntilCompact(formatTokens(contextLine(u) - u.Used)) }, s.Palette.TextMuted)
 			}

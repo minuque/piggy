@@ -107,7 +107,7 @@ func monoLine(act Actions, text string, size float32, col s.Color) ui.Element {
 
 func runtimeBody(st *State, act Actions) {
 	rt := st.Status.Get()
-	dot := theme.DangerSolid
+	dot := s.Palette.Danger
 	banner := locales.OnboardingPreviewWaitingInstall()
 	if rt.OK {
 		dot = s.Palette.Success
@@ -147,7 +147,7 @@ func runtimeBody(st *State, act Actions) {
 					case "cmd":
 						col = theme.Cyan
 					case "error":
-						col = theme.DangerSolid
+						col = s.Palette.Danger
 					}
 					monoLine(act, l.Text, 10.5, col).Key(fmt.Sprintf("rtlog:%d", start+i)).Selectable()
 				}
@@ -160,7 +160,7 @@ func diffLines(act Actions, d demoSession, size float32, single bool) {
 	for _, line := range []struct {
 		text   string
 		bg, fg s.Color
-	}{{d.delLine, theme.DiffDelBg, theme.DiffDelFg}, {d.addLine, theme.DiffAddBg, theme.DiffAddFg}} {
+	}{{d.delLine, theme.DangerSubtle, s.Palette.Danger}, {d.addLine, theme.SuccessSubtle, s.Palette.Success}} {
 		item := line
 		ui.Box().Style(s.Width(s.Fill), s.Padding(theme.Space1, theme.Space2), s.Background(item.bg)).Children(func() {
 			ui.Text(item.text).Style(s.Font(monoFont(act)), s.FontSize(size), s.TextColor(item.fg), s.SingleLine(single))
@@ -175,7 +175,7 @@ func gitBody(act Actions, d demoSession) {
 			ui.Text(locales.OnboardingPreviewGitSummary()).Style(theme.Text(theme.TextSM), s.FontWeight(500))
 			ui.Spacer()
 			ui.Text(d.adds).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.Success), s.FontWeight(600))
-			ui.Text(d.dels).Style(theme.Text(theme.TextXS), s.TextColor(theme.DangerSolid), s.FontWeight(600))
+			ui.Text(d.dels).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.Danger), s.FontWeight(600))
 		})
 		ui.Column().Style(
 			s.Width(s.Fill),
@@ -243,7 +243,7 @@ func transcriptBody(st *State, act Actions, d demoSession) {
 					theme.StaticIcon("file-code", 12, theme.Cyan)
 					ui.Text(tool).Style(theme.Text(theme.TextXS), s.FontWeight(500), s.TextColor(theme.Cyan), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
 					ui.Text(d.adds).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.Success), s.FontWeight(600))
-					ui.Text(d.dels).Style(theme.Text(theme.TextXS), s.TextColor(theme.DangerSolid), s.FontWeight(600))
+					ui.Text(d.dels).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.Danger), s.FontWeight(600))
 				})
 				if expanded {
 					ui.Column().Style(s.Width(s.Fill), s.Background(theme.CodeSurfaceBg), s.BorderColor(theme.BorderSubtle), s.BorderWidth(1, 0, 0, 0)).Children(func() {
