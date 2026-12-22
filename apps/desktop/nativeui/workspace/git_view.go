@@ -366,7 +366,7 @@ func viewGitFeed(ts *theme.ThemeState, st *State, hub *session.Hub, actions Acti
 	}
 	diffState := func(entry *gitFileEntry, path string) *editor.DiffState {
 		font := editor.Font{Family: ts.MonoFont(), Size: ts.CodeSize.Get()}
-		return st.diffStateFor(entry, path, st.GitDiffSplit.Get(), st.GitDiffIgnoreWS.Get(), font, codeEditorTheme(c.Theme()), c.Theme().Dark)
+		return st.diffStateFor(entry, path, st.GitDiffSplit.Get(), st.GitDiffIgnoreWS.Get(), font, theme.CodeEditorTheme(c.Theme()), c.Theme().Dark)
 	}
 	ui.Column().Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0)).Children(func() {
 		ui.Watch(func() *gateway.GitDiff {

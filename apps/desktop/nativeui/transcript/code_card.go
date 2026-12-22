@@ -99,12 +99,6 @@ func editToolFallbackTexts(raw json.RawMessage) (string, string, bool) {
 	return strings.Join(olds, "\n\n"), strings.Join(news, "\n\n"), true
 }
 
-func codeEditorTheme(t *ui.Theme) *editor.Theme {
-	ct := editor.DefaultTheme(t)
-	ct.Background = t.Resolve(theme.CodeSurfaceBg)
-	return ct
-}
-
 func (s *State) cachedEditDiff(key string, entry *session.ToolCallEntry, font editor.Font, edTheme *editor.Theme, dark bool) (*editor.DiffState, string, bool) {
 	patchStr := editToolPatch(entry.Details)
 	var fp *editor.FilePatch
@@ -283,7 +277,7 @@ func tryViewCodeOrDiffCard(ts *theme.ThemeState, st *State, hub *session.Hub, ke
 
 	if isEditTool(entry.ToolName) {
 		font := editor.Font{Family: ts.MonoFont(), Size: ts.CodeSize.Get()}
-		edTheme := codeEditorTheme(c.Theme())
+		edTheme := theme.CodeEditorTheme(c.Theme())
 		diffState, copyText, ok := st.cachedEditDiff(key, entry, font, edTheme, c.Theme().Dark)
 		if !ok {
 			return false
@@ -391,7 +385,7 @@ func codeEditorLook(c *ui.Context, ts *theme.ThemeState) codeLook {
 		t := c.Theme()
 		return codeLook{
 			font:  editor.Font{Family: ts.MonoFont(), Size: ts.CodeSize.Get()},
-			theme: codeEditorTheme(t),
+			theme: theme.CodeEditorTheme(t),
 			dark:  t.Dark,
 		}
 	})

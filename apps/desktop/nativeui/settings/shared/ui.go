@@ -3,15 +3,8 @@ package shared
 import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-	"github.com/egoist/mygo/ui/editor"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
-
-func CodeEditorTheme(t *ui.Theme) *editor.Theme {
-	ct := editor.DefaultTheme(t)
-	ct.Background = t.Resolve(theme.CodeSurfaceBg)
-	return ct
-}
 
 func Chip(text string, fg, bg s.Color, mono bool, ts *theme.ThemeState) ui.Element {
 	attrs := []s.Attr{

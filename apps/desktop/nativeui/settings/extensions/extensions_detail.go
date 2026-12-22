@@ -587,7 +587,7 @@ func viewExtFileReader(ts *theme.ThemeState, st *State, hub *session.Hub, act Ac
 				return
 			}
 			font := editor.Font{Family: ts.MonoFont(), Size: ts.CodeSize.Get()}
-			edTheme := shared.CodeEditorTheme(c.Theme())
+			edTheme := theme.CodeEditorTheme(c.Theme())
 			ed := eui.editorState(relPath, resp.Content, font, edTheme, c.Theme().Dark)
 			editor.View(ed).Key("ext-ed:"+relPath).Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0))
 		})

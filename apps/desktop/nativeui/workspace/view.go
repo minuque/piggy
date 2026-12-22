@@ -5,18 +5,11 @@ import (
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-	"github.com/egoist/mygo/ui/editor"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
-
-func codeEditorTheme(t *ui.Theme) *editor.Theme {
-	ct := editor.DefaultTheme(t)
-	ct.Background = t.Resolve(theme.CodeSurfaceBg)
-	return ct
-}
 
 func Header(ts *theme.ThemeState, st *State, hub *session.Hub, actions Actions) {
 	viewHeader(ts, st, hub, actions, ui.Current().TitleBar())

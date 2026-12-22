@@ -241,7 +241,7 @@ func ViewDocReader(ts *theme.ThemeState, act Actions, cache *DocEditorCache, key
 			return
 		}
 		font := editor.Font{Family: ts.MonoFont(), Size: ts.CodeSize.Get()}
-		edTheme := CodeEditorTheme(c.Theme())
+		edTheme := theme.CodeEditorTheme(c.Theme())
 		ed := cache.state(key, content, font, edTheme, c.Theme().Dark)
 		editor.View(ed).Key(key+":ed").Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0))
 	})

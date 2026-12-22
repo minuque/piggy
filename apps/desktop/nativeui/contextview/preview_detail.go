@@ -353,6 +353,9 @@ func viewPreviewDetail(ts *theme.ThemeState, u *gateway.ContextUsageEstimate, it
 				ui.DynamicOn(mode.Get, func(m int) {
 					switch {
 					case m == detailModeDiff && isChanged:
+						t := ui.Current().Theme()
+						edTheme := theme.CodeEditorTheme(t)
+						edTheme.Background = t.Background
 						editor.DiffView(&editor.DiffState{
 							Layout:     editor.DiffUnified,
 							Indicators: editor.DiffClassic,
@@ -360,7 +363,7 @@ func viewPreviewDetail(ts *theme.ThemeState, u *gateway.ContextUsageEstimate, it
 							Font:       editor.Font{Family: ts.MonoFont(), Size: ts.CodeSize.Get()},
 							LineHeight: theme.CodeLineHeight,
 							TabSize:    2,
-							Theme:      editor.DefaultTheme(ui.Current().Theme()),
+							Theme:      edTheme,
 							Old:        editor.NewBuffer(it.Before),
 							New:        editor.NewBuffer(it.Content),
 						}).Style(s.Width(s.Fill))

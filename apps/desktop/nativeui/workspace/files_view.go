@@ -465,7 +465,7 @@ func viewFileReader(ts *theme.ThemeState, st *State, hub *session.Hub, actions A
 				return
 			}
 			font := editor.Font{Family: ts.MonoFont(), Size: ts.CodeSize.Get()}
-			edTheme := codeEditorTheme(c.Theme())
+			edTheme := theme.CodeEditorTheme(c.Theme())
 			ed := st.fileEditorState(relPath, resp.Content, st.FileHighlightLine.Get(), font, edTheme, c.Theme().Dark)
 			row := ui.Row().Key("ws-ed:"+relPath).Style(
 				style.Width(style.Fill),
