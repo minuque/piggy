@@ -1,7 +1,7 @@
 import type { SessionEntry } from "@earendil-works/pi-coding-agent"
 import { describe, expect, it } from "vitest"
 
-import { isTurnUnfinished } from "../src/domains/session/index.js"
+import { unfinishedTurnEntry } from "../src/domains/session/index.js"
 
 const message = (body: Record<string, unknown>) =>
   ({ type: "message", id: "x", parentId: null, timestamp: "", message: body }) as SessionEntry
@@ -27,6 +27,6 @@ describe("外部回合是否没结束：看分支里最后一条用户/助手/�
     ["末尾的其他条目被跳过", [message({ role: "user", content: "hi" }), other], true],
     ["末尾的其他角色被跳过", [assistant("stop"), message({ role: "bashExecution" })], false],
   ])("%s", (_name, branch, expected) => {
-    expect(isTurnUnfinished(branch)).toBe(expected)
+    expect(unfinishedTurnEntry(branch) !== undefined).toBe(expected)
   })
 })

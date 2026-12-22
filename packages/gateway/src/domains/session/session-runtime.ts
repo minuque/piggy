@@ -38,6 +38,7 @@ import { activityTime } from "./session-scan.js"
 import { TranscriptProjection } from "./transcript.js"
 import { COMMAND_ENTRY, toShellItem } from "./item-convert.js"
 import { lightLiveProgress, transcriptPage } from "./transcript-page.js"
+import { unfinishedTurnEntry } from "./turn-state.js"
 import { readTurnTimings } from "./turn-timing.js"
 import { sessionTreeView } from "./session-tree.js"
 import { parseAskAnswers } from "./ask-answers.js"
@@ -121,7 +122,7 @@ export class PiHostSession implements SessionRuntime {
   private readonly unsubscribeTasks: (() => void) | undefined
   private readonly appendCheck: ExternalAppendCheck
   private readonly queue: MessageQueue
-  private takenOver = false
+  private behindFile = false
   private shellItem: ShellTranscriptItem | undefined
 
   constructor(
@@ -130,8 +131,8 @@ export class PiHostSession implements SessionRuntime {
     private readonly attachments?: AttachmentSink,
     private readonly events?: EventBus,
     private readonly onSessionInfoChanged?: () => void,
-    private readonly openedUnfinished = false,
     private readonly extensionsVersion: () => number = () => 0,
+    private readonly recordTurn: (entryId: string | undefined) => void = () => {},
   ) {
     this.loadedExtensionsVersion = extensionsVersion()
     this.appendCheck = new ExternalAppendCheck(session.sessionManager)
@@ -286,7 +287,6 @@ export class PiHostSession implements SessionRuntime {
       thinkingLevel: session.thinkingLevel,
       attached: false,
       locked: false,
-      ...(this.openedUnfinished && !this.takenOver ? { unfinishedTurn: true } : {}),
       revision: this.revision,
       transcript: [...(inFlight ? [inFlight] : []), ...(this.shellItem ? [this.shellItem] : [])],
       queue: this.queue.list(),
@@ -315,16 +315,8 @@ export class PiHostSession implements SessionRuntime {
     return "idle"
   }
 
-  takeover(): void {
-    this.takenOver = true
-  }
-
-  private rejectUnfinishedTurn(): void {
-    if (this.openedUnfinished && !this.takenOver)
-      throw new GatewayError(
-        "session_locked",
-        `Session ${this.session.sessionId} has an unfinished turn elsewhere`,
-      )
+  noteContinued(step: { toolName?: string; at: number }): void {
+    this.addNotice({ kind: "session_continued", ...step }, false)
   }
 
   async prompt(input: PromptInput): Promise<void> {
@@ -335,7 +327,6 @@ export class PiHostSession implements SessionRuntime {
     await this.exclusive(async () => {
       if (!this.session.isIdle) throw new SessionBusyError("A prompt is already running")
       await this.rejectIfAppended()
-      this.rejectUnfinishedTurn()
       const batch = input.attachmentBatch
       const staged = (batch ? this.attachments?.take(batch) : []) ?? []
 
@@ -367,7 +358,6 @@ export class PiHostSession implements SessionRuntime {
   private async runPrompt(text: string, images: PromptImage[]): Promise<void> {
     await this.exclusive(async () => {
       await this.rejectIfAppended()
-      this.rejectUnfinishedTurn()
 
       try {
         if (this.extensionCommand(text)) this.recordCommand(text)
@@ -399,7 +389,6 @@ export class PiHostSession implements SessionRuntime {
   ): Promise<boolean> {
     if (!this.extensionCommand(input.text)) return false
     await this.rejectIfAppended()
-    this.rejectUnfinishedTurn()
     this.recordCommand(input.text)
     await this.session.prompt(input.text, { streamingBehavior: behavior })
     return true
@@ -408,14 +397,12 @@ export class PiHostSession implements SessionRuntime {
   async steer(input: PromptInput): Promise<void> {
     if (await this.runExtensionCommand(input, "steer")) return
     await this.rejectIfAppended()
-    this.rejectUnfinishedTurn()
     await this.queue.add("steer", input.text, input.attachmentBatch)
   }
 
   async followUp(input: PromptInput): Promise<void> {
     if (await this.runExtensionCommand(input, "followUp")) return
     await this.rejectIfAppended()
-    this.rejectUnfinishedTurn()
     await this.queue.add("follow_up", input.text, input.attachmentBatch)
   }
 
@@ -450,6 +437,7 @@ export class PiHostSession implements SessionRuntime {
 
   async compact(instructions?: string): Promise<void> {
     await this.whenIdle(async () => {
+      await this.rejectIfAppended()
       await this.session.compact(instructions).catch(() => undefined)
     })
   }
@@ -525,6 +513,7 @@ export class PiHostSession implements SessionRuntime {
   async navigateTree(entryId: string, summarize: boolean): Promise<string | undefined> {
     let editorText: string | undefined
     await this.whenIdle(async () => {
+      await this.rejectIfAppended()
       const result = await this.session.navigateTree(entryId, { summarize })
       editorText = result.editorText
     })
@@ -576,11 +565,13 @@ export class PiHostSession implements SessionRuntime {
       )
     }
 
+    await this.rejectIfAppended()
     await this.session.setModel(resolved)
     this.broadcastSnapshot()
   }
 
   async setThinking(thinkingLevel: ThinkingLevel): Promise<void> {
+    await this.rejectIfAppended()
     this.session.setThinkingLevel(thinkingLevel)
   }
 
@@ -635,15 +626,55 @@ export class PiHostSession implements SessionRuntime {
     return result?.cancel === true
   }
 
-  async releaseIfAppended(): Promise<boolean> {
-    if (this.disposed || !this.appendCheck.appended()) return false
-    this.emit({ type: "error", error: changedElsewhere(this.session.sessionId) })
-    await this.dispose()
-    return true
+  async sync(): Promise<boolean> {
+    if (this.disposed) return false
+    const foreign = this.appendCheck.take()
+
+    if (foreign === "metadata") this.behindFile = true
+    if (foreign !== "message" && !(this.behindFile && this.getPhase() === "idle")) return true
+    const interrupted = this.getPhase() !== "idle"
+    const done = this.yieldSession()
+
+    this.emit({ type: "released", interrupted, done })
+    this.listeners.clear()
+    await done
+    return false
   }
 
   private async rejectIfAppended(): Promise<void> {
-    if (await this.releaseIfAppended()) throw changedElsewhere(this.session.sessionId)
+    if (!(await this.sync())) throw changedElsewhere(this.session.sessionId)
+  }
+
+  private async yieldSession(): Promise<RestoredDraft | undefined> {
+    this.disposed = true
+    this.ui.cancelAll()
+    const { sessionManager: manager, extensionRunner: runner } = this.session
+    const path = manager.getSessionFile()
+
+    this.unsubscribeSession()
+    this.session.dispose()
+    if (path) manager.setSessionFile(path)
+
+    if (runner.hasHandlers("session_shutdown"))
+      await runner
+        .emit({ type: "session_shutdown", reason: "reload" })
+        .catch((error: unknown) => console.error("session_shutdown failed:", error))
+
+    const restored = this.queue.hasPending()
+      ? await this.queue.drain().catch((error: unknown) => {
+          console.error("queue drain on yield failed:", error)
+          return undefined
+        })
+      : undefined
+
+    this.unsubscribeTasks?.()
+    this.clearPendingUpdate()
+    this.onDispose?.()
+    return restored
+  }
+
+  private trackTurn(): void {
+    this.recordTurn(unfinishedTurnEntry(this.session.sessionManager.getBranch())?.id)
   }
 
   async dispose(): Promise<void> {
@@ -736,6 +767,7 @@ export class PiHostSession implements SessionRuntime {
     if (event.type === "message_end") {
       queueMicrotask(() => {
         if (this.disposed) return
+        this.trackTurn()
 
         if (progress) this.forwardProgress(this.withEntryId(progress, event.message))
         this.broadcastSnapshot()

@@ -51,19 +51,18 @@ export interface CreateSessionOptions {
 export type SessionRuntimeEvent =
   | { type: "snapshot" }
   | { type: "progress"; progress: TranscriptProgress }
-  | { type: "error"; error: GatewayError }
+  | { type: "released"; interrupted: boolean; done: Promise<RestoredDraft | undefined> }
   | { type: "extension_ui"; request: ExtensionUiRequest }
   | { type: "extension_error"; extension: string; event: string; error: string }
 
 export interface SessionRuntime {
   snapshot(): SessionSnapshot | Promise<SessionSnapshot>
   history(after?: string): SessionTranscriptPage
-  releaseIfAppended(): Promise<boolean>
+  sync(): Promise<boolean>
   getPhase(): SessionPhase
   prompt(input: PromptInput): Promise<void>
   steer(input: PromptInput): Promise<void>
   followUp(input: PromptInput): Promise<void>
-  takeover(): void
   moveQueued(queueId: string, index: number): Promise<void>
   editQueued(
     queueId: string,
@@ -105,7 +104,7 @@ export interface SessionService {
     scopedModels: boolean
   }>
   createSession(options: CreateSessionOptions): Promise<SessionRuntime>
-  openSession(sessionId: string, options?: { takeover?: boolean }): Promise<SessionRuntime>
+  openSession(sessionId: string, options?: { takeover?: string }): Promise<SessionRuntime>
   forkSession(
     sessionId: string,
     entryId?: string,

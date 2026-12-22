@@ -5278,28 +5278,136 @@ func (msgs Messages) ErrOpenSession(error string) string {
 	return Catalog.Format(msgs.locale, "errOpenSession", map[string]any{"error": error})
 }
 
-// UnfinishedTurnNotice says "The last turn did not finish. Take over to continue here."
+// ExternalTurnNotice says "Pi has an unfinished turn outside piggy. This view follows along and does not write."
 // in the language the app shows.
-func UnfinishedTurnNotice() string {
-	return Catalog.Say("unfinishedTurnNotice", nil)
+func ExternalTurnNotice() string {
+	return Catalog.Say("externalTurnNotice", nil)
 }
 
-// UnfinishedTurnNotice says "The last turn did not finish. Take over to continue here."
+// ExternalTurnNotice says "Pi has an unfinished turn outside piggy. This view follows along and does not write."
 // in the language of msgs.
-func (msgs Messages) UnfinishedTurnNotice() string {
-	return Catalog.Format(msgs.locale, "unfinishedTurnNotice", nil)
+func (msgs Messages) ExternalTurnNotice() string {
+	return Catalog.Format(msgs.locale, "externalTurnNotice", nil)
 }
 
-// UnfinishedTurnTakeover says "Take over session"
+// ExternalTurnFork says "Fork a copy"
 // in the language the app shows.
-func UnfinishedTurnTakeover() string {
-	return Catalog.Say("unfinishedTurnTakeover", nil)
+func ExternalTurnFork() string {
+	return Catalog.Say("externalTurnFork", nil)
 }
 
-// UnfinishedTurnTakeover says "Take over session"
+// ExternalTurnFork says "Fork a copy"
 // in the language of msgs.
-func (msgs Messages) UnfinishedTurnTakeover() string {
-	return Catalog.Format(msgs.locale, "unfinishedTurnTakeover", nil)
+func (msgs Messages) ExternalTurnFork() string {
+	return Catalog.Format(msgs.locale, "externalTurnFork", nil)
+}
+
+// ExternalTurnContinue says "Continue here"
+// in the language the app shows.
+func ExternalTurnContinue() string {
+	return Catalog.Say("externalTurnContinue", nil)
+}
+
+// ExternalTurnContinue says "Continue here"
+// in the language of msgs.
+func (msgs Messages) ExternalTurnContinue() string {
+	return Catalog.Format(msgs.locale, "externalTurnContinue", nil)
+}
+
+// ExternalContinueTitle says "Continue here?"
+// in the language the app shows.
+func ExternalContinueTitle() string {
+	return Catalog.Say("externalContinueTitle", nil)
+}
+
+// ExternalContinueTitle says "Continue here?"
+// in the language of msgs.
+func (msgs Messages) ExternalContinueTitle() string {
+	return Catalog.Format(msgs.locale, "externalContinueTitle", nil)
+}
+
+// ExternalContinueBody says "Make sure the other Pi has stopped. If both write, the session splits into two branches."
+// in the language the app shows.
+func ExternalContinueBody() string {
+	return Catalog.Say("externalContinueBody", nil)
+}
+
+// ExternalContinueBody says "Make sure the other Pi has stopped. If both write, the session splits into two branches."
+// in the language of msgs.
+func (msgs Messages) ExternalContinueBody() string {
+	return Catalog.Format(msgs.locale, "externalContinueBody", nil)
+}
+
+// ExternalContinueConfirm says "It has stopped, continue"
+// in the language the app shows.
+func ExternalContinueConfirm() string {
+	return Catalog.Say("externalContinueConfirm", nil)
+}
+
+// ExternalContinueConfirm says "It has stopped, continue"
+// in the language of msgs.
+func (msgs Messages) ExternalContinueConfirm() string {
+	return Catalog.Format(msgs.locale, "externalContinueConfirm", nil)
+}
+
+// ComposerPlaceholderExternal says "You can type once the outside turn ends"
+// in the language the app shows.
+func ComposerPlaceholderExternal() string {
+	return Catalog.Say("composerPlaceholderExternal", nil)
+}
+
+// ComposerPlaceholderExternal says "You can type once the outside turn ends"
+// in the language of msgs.
+func (msgs Messages) ComposerPlaceholderExternal() string {
+	return Catalog.Format(msgs.locale, "composerPlaceholderExternal", nil)
+}
+
+// ErrExternalStillWriting says "The other Pi just wrote to this session, so piggy did not continue it"
+// in the language the app shows.
+func ErrExternalStillWriting() string {
+	return Catalog.Say("errExternalStillWriting", nil)
+}
+
+// ErrExternalStillWriting says "The other Pi just wrote to this session, so piggy did not continue it"
+// in the language of msgs.
+func (msgs Messages) ErrExternalStillWriting() string {
+	return Catalog.Format(msgs.locale, "errExternalStillWriting", nil)
+}
+
+// ErrSessionChangedElsewhere says "This session has new content. Review it, then send again"
+// in the language the app shows.
+func ErrSessionChangedElsewhere() string {
+	return Catalog.Say("errSessionChangedElsewhere", nil)
+}
+
+// ErrSessionChangedElsewhere says "This session has new content. Review it, then send again"
+// in the language of msgs.
+func (msgs Messages) ErrSessionChangedElsewhere() string {
+	return Catalog.Format(msgs.locale, "errSessionChangedElsewhere", nil)
+}
+
+// NotifySessionYielded says "Another Pi wrote to this session, so the turn here was stopped"
+// in the language the app shows.
+func NotifySessionYielded() string {
+	return Catalog.Say("notifySessionYielded", nil)
+}
+
+// NotifySessionYielded says "Another Pi wrote to this session, so the turn here was stopped"
+// in the language of msgs.
+func (msgs Messages) NotifySessionYielded() string {
+	return Catalog.Format(msgs.locale, "notifySessionYielded", nil)
+}
+
+// EventSessionContinued says "Continued from here"
+// in the language the app shows.
+func EventSessionContinued() string {
+	return Catalog.Say("eventSessionContinued", nil)
+}
+
+// EventSessionContinued says "Continued from here"
+// in the language of msgs.
+func (msgs Messages) EventSessionContinued() string {
+	return Catalog.Format(msgs.locale, "eventSessionContinued", nil)
 }
 
 // ErrCreateSession says "Cannot create the session: {error}"

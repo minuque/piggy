@@ -521,7 +521,7 @@ func (c *labClient) CreateSession(_ context.Context, cwd string) (*gateway.Sessi
 	return &snap, nil
 }
 
-func (c *labClient) AttachSession(_ context.Context, sessionID string, _ bool, _ string) (*gateway.SessionSnapshot, error) {
+func (c *labClient) AttachSession(_ context.Context, sessionID, _, _ string) (*gateway.SessionSnapshot, error) {
 	c.mu.Lock()
 	s, err := c.session(sessionID)
 	if err == nil && s.historyErr != "" {

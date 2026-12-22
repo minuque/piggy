@@ -1,6 +1,6 @@
 import type { ServerEvent, SessionSnapshot } from "@piggy/protocol"
 import { describe, expect, it, vi } from "vitest"
-import { GatewayError, type SessionRuntimeEvent } from "../src/core/runtime-types.js"
+import type { SessionRuntimeEvent } from "../src/core/runtime-types.js"
 import { LiveSessions, type ClientConnection } from "../src/server/live-sessions.js"
 
 function fakeRuntime(phase: SessionSnapshot["phase"], id = "s-1") {
@@ -20,7 +20,7 @@ function fakeRuntime(phase: SessionSnapshot["phase"], id = "s-1") {
         externalTurn: false,
       })),
       getPhase: () => current,
-      releaseIfAppended: vi.fn(async () => false),
+      sync: vi.fn(async () => true),
       subscribe: (listener: (event: SessionRuntimeEvent) => void) => {
         listeners.add(listener)
         return () => listeners.delete(listener)
@@ -38,6 +38,8 @@ function fakeRuntime(phase: SessionSnapshot["phase"], id = "s-1") {
     },
   }
 }
+
+const watchSession = () => ({ stop: () => {}, ready: Promise.resolve() })
 
 function snapshot(id: string): SessionSnapshot {
   return {
@@ -66,7 +68,7 @@ describe("LiveSessions.evict", () => {
   it("空闲且未连接的会话可驱逐，运行中或仍连接的会话返回可读错误", async () => {
     const fake = fakeRuntime("retry")
     const live = new LiveSessions({
-      service: { openSession: async () => fake.runtime } as never,
+      service: { openSession: async () => fake.runtime, watchSession } as never,
       broadcastServerSnapshot: vi.fn(),
       broadcastEvent: vi.fn(),
       reportError: vi.fn(),
@@ -95,7 +97,7 @@ describe("LiveSessions 空闲保留", () => {
       return fake.runtime
     })
     const live = new LiveSessions({
-      service: { openSession } as never,
+      service: { openSession, watchSession } as never,
       broadcastServerSnapshot: vi.fn(),
       broadcastEvent: vi.fn(),
       reportError: vi.fn(),
@@ -128,38 +130,33 @@ describe("LiveSessions 空闲保留", () => {
 })
 
 describe("LiveSessions 外部改动", () => {
-  it("保留中的会话被外部改动时静默释放，其他错误照常上报", async () => {
-    const fake = fakeRuntime("idle")
-    const reportError = vi.fn()
+  it("运行时让出会话后断开所有连接并退回排队草稿，下次挂载重新打开", async () => {
+    const fake = fakeRuntime("turn")
+    const openSession = vi.fn(async () => fake.runtime)
     const live = new LiveSessions({
-      service: { openSession: async () => fake.runtime } as never,
+      service: { openSession, watchSession } as never,
       broadcastServerSnapshot: vi.fn(),
       broadcastEvent: vi.fn(),
-      reportError,
+      reportError: vi.fn(),
       isClosing: () => false,
     })
     const client = connection()
+    const restored = { text: "排队的话", attachments: [] }
 
     await live.execute(client, { command: "attach_session", sessionId: "s-1" })
-    await live.execute(client, { command: "detach_session", sessionId: "s-1" })
-    fake.emit({
-      type: "error",
-      error: new GatewayError("session_changed_elsewhere", "appended elsewhere"),
-    })
-    await vi.waitFor(() => expect(fake.runtime.dispose).toHaveBeenCalledTimes(1))
-    expect(reportError).not.toHaveBeenCalled()
-
-    const broken = fakeRuntime("idle")
-    const other = new LiveSessions({
-      service: { openSession: async () => broken.runtime } as never,
-      broadcastServerSnapshot: vi.fn(),
-      broadcastEvent: vi.fn(),
-      reportError,
-      isClosing: () => false,
-    })
-    await other.execute(client, { command: "attach_session", sessionId: "s-1" })
-    broken.emit({ type: "error", error: new GatewayError("internal_error", "boom") })
-    expect(reportError).toHaveBeenCalledTimes(1)
+    fake.emit({ type: "released", interrupted: true, done: Promise.resolve(restored) })
+    await vi.waitFor(() =>
+      expect(client.send).toHaveBeenLastCalledWith({
+        type: "event",
+        event: { type: "session_released", sessionId: "s-1", interrupted: true, restored },
+      }),
+    )
+    expect(live.runningSessions()).toEqual({})
+    await expect(
+      live.execute(client, { command: "prompt", sessionId: "s-1", message: "x" }),
+    ).rejects.toThrow("not attached")
+    await live.execute(client, { command: "attach_session", sessionId: "s-1" })
+    expect(openSession).toHaveBeenCalledTimes(2)
   })
 })
 
@@ -167,7 +164,7 @@ describe("LiveSessions 历史基线", () => {
   function setup() {
     const fake = fakeRuntime("turn")
     const live = new LiveSessions({
-      service: { openSession: async () => fake.runtime } as never,
+      service: { openSession: async () => fake.runtime, watchSession } as never,
       broadcastServerSnapshot: vi.fn(),
       broadcastEvent: vi.fn(),
       reportError: vi.fn(),
@@ -210,7 +207,7 @@ describe("LiveSessions 历史基线", () => {
 
     await live.execute(client, { command: "attach_session", sessionId: "s-1" })
     fake.setPhase("idle")
-    fake.runtime.releaseIfAppended.mockResolvedValueOnce(true)
+    fake.runtime.sync.mockResolvedValueOnce(false)
     vi.mocked(client.send).mockClear()
 
     await expect(
@@ -224,7 +221,7 @@ describe("LiveSessions 占用判断", () => {
   it("断开后仍在运行或有排队消息时算占用，都没有才算空闲", async () => {
     const fake = fakeRuntime("turn")
     const live = new LiveSessions({
-      service: { openSession: async () => fake.runtime } as never,
+      service: { openSession: async () => fake.runtime, watchSession } as never,
       broadcastServerSnapshot: vi.fn(),
       broadcastEvent: vi.fn(),
       reportError: vi.fn(),
@@ -246,7 +243,7 @@ describe("LiveSessions 占用判断", () => {
 
   it("只是有人打开着会话不算有任务", async () => {
     const live = new LiveSessions({
-      service: { openSession: async () => fakeRuntime("idle").runtime } as never,
+      service: { openSession: async () => fakeRuntime("idle").runtime, watchSession } as never,
       broadcastServerSnapshot: vi.fn(),
       broadcastEvent: vi.fn(),
       reportError: vi.fn(),
@@ -267,7 +264,7 @@ describe("LiveSessions 运行状态", () => {
         events.push(event.runningSince === undefined ? "ended" : "started")
     })
     const live = new LiveSessions({
-      service: { openSession: async () => fake.runtime } as never,
+      service: { openSession: async () => fake.runtime, watchSession } as never,
       broadcastServerSnapshot: vi.fn(),
       broadcastEvent,
       reportError: vi.fn(),
@@ -302,7 +299,7 @@ describe("LiveSessions 运行状态", () => {
     expect(live.runningSessions()).toEqual({})
   })
 
-  it("没有连接的会话也报告结束，运行时出错时立即清除", async () => {
+  it("没有连接的会话也报告结束，运行时让出时立即清除", async () => {
     const { fake, live, client, events } = setup()
 
     fake.setPhase("turn")
@@ -314,8 +311,8 @@ describe("LiveSessions 运行状态", () => {
 
     fake.setPhase("turn")
     await live.execute(client, { command: "attach_session", sessionId: "s-1" })
-    fake.emit({ type: "error", error: new GatewayError("internal_error", "boom") })
-    expect(events.at(-1)).toBe("ended")
+    fake.emit({ type: "released", interrupted: true, done: Promise.resolve(undefined) })
+    await vi.waitFor(() => expect(events.at(-1)).toBe("ended"))
     expect(live.runningSessions()).toEqual({})
   })
 })

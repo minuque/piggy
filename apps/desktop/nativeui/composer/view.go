@@ -218,7 +218,7 @@ func composerPlaceholder(st *State) string {
 		return locales.ComposerPlaceholderSubagent()
 	}
 	if st.UnfinishedSig.Get() {
-		return locales.UnfinishedTurnNotice()
+		return locales.ComposerPlaceholderExternal()
 	}
 	if st.DisabledSig.Get() {
 		return locales.ComposerPlaceholderNoSession()

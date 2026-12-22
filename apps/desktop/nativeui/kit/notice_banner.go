@@ -22,6 +22,9 @@ type DockNotice struct {
 	ActionKey   string
 	ActionBusy  bool
 	OnAction    func()
+	AltLabel    string
+	AltKey      string
+	OnAlt       func()
 }
 
 type NoticeSource func() (DockNotice, bool)
@@ -60,6 +63,9 @@ func dockNoticeRow(n DockNotice) {
 	).Children(func() {
 		theme.StaticIcon(n.Icon, 14, color)
 		ui.Text(n.Message).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.Grow(1), s.MinWidth(0))
+		if n.AltLabel != "" {
+			SecondaryButton(n.AltLabel).Key(n.AltKey).OnClick(n.OnAlt)
+		}
 		SecondaryButton(n.ActionLabel).Key(n.ActionKey).Disabled(n.ActionBusy).OnClick(n.OnAction)
 	})
 }

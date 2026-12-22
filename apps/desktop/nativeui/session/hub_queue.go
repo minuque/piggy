@@ -391,7 +391,7 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 				h.RunUI(func() {
 					h.failSubmit(realID, echoID, msg, batch, sent)
 					h.MarkFinished(realID, "error")
-					h.Notify("error", locales.ErrSend(err.Error()))
+					h.Notify("error", sendError(err))
 					h.emitSessionsChanged()
 				})
 				return
@@ -451,7 +451,7 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 					return
 				}
 				h.MarkFinished(sessionID, "error")
-				h.Notify("error", locales.ErrSend(err.Error()))
+				h.Notify("error", sendError(err))
 				h.emitSessionsChanged()
 			})
 			return

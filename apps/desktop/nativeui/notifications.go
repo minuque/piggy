@@ -66,6 +66,7 @@ func (w *Workbench) viewNotices() {
 
 func (w *Workbench) viewDockNotices() {
 	kit.DockNoticeList(w.themeState, w.dockNoticeSources()...)
+	board.ViewContinueConfirm(w.board, w.hub)
 }
 
 func (w *Workbench) dockNoticeSources() []kit.NoticeSource {

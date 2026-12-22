@@ -652,25 +652,29 @@ func indexString(s, sub string) int {
 
 type stubCreateClient struct {
 	gateway.GatewayClient
-	mu                 sync.Mutex
-	onEarlyEvent       func(gateway.SessionSnapshot)
-	detached           []string
-	attached           []string
-	attachTakeover     []bool
-	unfinishedOnAttach bool
-	promptAttempts     int
-	modelAttempts      int
-	pageAttempts       int
-	syncAttempts       int
-	failNotAttach      bool
-	promptErr          error
-	promptName         string
-	calls              []string
+	mu             sync.Mutex
+	onEarlyEvent   func(gateway.SessionSnapshot)
+	detached       []string
+	attached       []string
+	attachTakeover []string
+	external       bool
+	promptAttempts int
+	modelAttempts  int
+	pageAttempts   int
+	syncAttempts   int
+	failNotAttach  bool
+	promptErr      error
+	promptName     string
+	calls          []string
 }
 
 func (c *stubCreateClient) OnEvent(func(gateway.ServerEvent)) {}
 
 func (c *stubCreateClient) OnDisconnect(func(error)) {}
+
+func (c *stubCreateClient) WatchSession(context.Context, string) error { return nil }
+
+func (c *stubCreateClient) UnwatchSession(context.Context, string) error { return nil }
 
 func (c *stubCreateClient) DetachSession(_ context.Context, sessionID string) error {
 	c.mu.Lock()
@@ -696,20 +700,22 @@ func (c *stubCreateClient) CreateSession(_ context.Context, cwd string) (*gatewa
 	return &snap, nil
 }
 
-func (c *stubCreateClient) AttachSession(_ context.Context, sessionID string, takeover bool, _ string) (*gateway.SessionSnapshot, error) {
+func (c *stubCreateClient) AttachSession(_ context.Context, sessionID, takeover, _ string) (*gateway.SessionSnapshot, error) {
 	c.mu.Lock()
 	c.attached = append(c.attached, sessionID)
 	c.attachTakeover = append(c.attachTakeover, takeover)
-	unfinished := c.unfinishedOnAttach && !takeover
+	locked := c.external && takeover == ""
 	c.failNotAttach = false
 	c.mu.Unlock()
+	if locked {
+		return nil, &gateway.ProtocolError{Code: gateway.CodeSessionLocked, Message: "unfinished turn elsewhere"}
+	}
 	return &gateway.SessionSnapshot{
-		ID:             sessionID,
-		Phase:          "idle",
-		Attached:       true,
-		UnfinishedTurn: unfinished,
-		Model:          gateway.ModelRef{Provider: "openai", ID: "gpt-5"},
-		Revision:       2,
+		ID:       sessionID,
+		Phase:    "idle",
+		Attached: true,
+		Model:    gateway.ModelRef{Provider: "openai", ID: "gpt-5"},
+		Revision: 2,
 	}, nil
 }
 
@@ -1074,55 +1080,61 @@ func TestSubmitEchoLifecycle(t *testing.T) {
 	}
 }
 
-func TestUnfinishedTurnSnapshotAndTakeover(t *testing.T) {
+func TestExternalSessionIsFollowedUntilContinued(t *testing.T) {
 	var mu sync.Mutex
-	stub := &stubCreateClient{unfinishedOnAttach: true}
-	hub := NewHub(stub, "/repo/piggy", HubHooks{
-		RunUI: func(fn func()) {
-			mu.Lock()
-			defer mu.Unlock()
-			fn()
-		},
-	})
-	hub.Connected = true
-	hub.ActiveSessionID = "sess-unfinished"
-
-	mu.Lock()
-	hub.ApplySessionSnapshot(gateway.SessionSnapshot{
-		ID:             "sess-unfinished",
-		Phase:          "idle",
-		Attached:       true,
-		UnfinishedTurn: true,
-		Model:          gateway.ModelRef{Provider: "openai", ID: "gpt-5"},
-	})
-	if !hub.ActiveExternalTurn() {
-		mu.Unlock()
-		t.Fatalf("expected unfinished turn from snapshot to mark session external")
-	}
-	mu.Unlock()
-
-	hub.TakeoverSession("sess-unfinished")
-	deadline := time.Now().Add(2 * time.Second)
-	for time.Now().Before(deadline) {
+	locked := func(fn func()) {
 		mu.Lock()
-		done := !hub.ActiveExternalTurn()
-		mu.Unlock()
-		if done {
-			break
+		defer mu.Unlock()
+		fn()
+	}
+	stub := &stubCreateClient{external: true}
+	hub := NewHub(stub, "/repo/piggy", HubHooks{RunUI: locked})
+	hub.Connected = true
+	hub.ActiveSessionID = "ext"
+	waitFor := func(label string, done func() bool) {
+		t.Helper()
+		deadline := time.Now().Add(2 * time.Second)
+		for time.Now().Before(deadline) {
+			ok := false
+			locked(func() { ok = done() })
+			if ok {
+				return
+			}
+			time.Sleep(5 * time.Millisecond)
 		}
-		time.Sleep(10 * time.Millisecond)
+		t.Fatalf("timed out: %s", label)
 	}
-	mu.Lock()
-	stillExternal := hub.ActiveExternalTurn()
-	mu.Unlock()
-	if stillExternal {
-		t.Fatalf("expected takeover to clear unfinished turn")
-	}
+
+	locked(func() {
+		hub.Bucket("ext").FileVersion = "v7"
+		hub.reattachAfterHistory("ext")
+	})
+	waitFor("follow", func() bool { return hub.ActiveExternalTurn() && hub.WatchedSessionID == "ext" })
+
+	locked(func() { hub.ContinueExternalSession("ext") })
+	waitFor("continue", func() bool { return !hub.ActiveExternalTurn() && hub.Bucket("ext").Attached })
 	stub.mu.Lock()
-	gotTakeover := slices.Clone(stub.attachTakeover)
+	takeovers := slices.Clone(stub.attachTakeover)
 	stub.mu.Unlock()
-	if !slices.Equal(gotTakeover, []bool{true}) {
-		t.Fatalf("expected one attach with takeover=true, got %v", gotTakeover)
+	if !slices.Equal(takeovers, []string{"", "v7"}) {
+		t.Fatalf("takeover versions = %q", takeovers)
+	}
+}
+
+func TestReleasedSessionStopsAndRestoresQueuedDraft(t *testing.T) {
+	hub := NewHub(nil, "", HubHooks{})
+	hub.ActiveSessionID = "s1"
+	hub.ApplySessionSnapshot(gateway.SessionSnapshot{ID: "s1", Phase: "turn", Attached: true, Revision: 9, Queue: []gateway.QueuedMessage{{ID: "q1", Text: "排队的话"}}})
+	hub.setRunningSince("s1", 100)
+
+	hub.HandleServerEvent(gateway.ServerEvent{Type: "session_released", SessionID: "s1", Interrupted: true, Restored: &gateway.RestoredDraft{Text: "排队的话"}})
+
+	b := hub.PeekBucket("s1")
+	if b.Attached || hub.CurrentPhase() != "idle" || hub.IsSessionRunning("s1") || len(hub.Transcript.Snapshot.Queue) != 0 {
+		t.Fatalf("attached=%v phase=%q running=%v queue=%v", b.Attached, hub.CurrentPhase(), hub.IsSessionRunning("s1"), hub.Transcript.Snapshot.Queue)
+	}
+	if hub.Draft != "排队的话" {
+		t.Fatalf("draft=%q", hub.Draft)
 	}
 }
 

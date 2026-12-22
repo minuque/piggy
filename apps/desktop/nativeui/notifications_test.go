@@ -84,7 +84,7 @@ func TestDockNoticeSources(t *testing.T) {
 	}
 
 	if len(wb.dockNoticeSources()) != 3 {
-		t.Fatalf("dock notice sources = %d, want retry, takeover and reload", len(wb.dockNoticeSources()))
+		t.Fatalf("dock notice sources = %d, want retry, external and reload", len(wb.dockNoticeSources()))
 	}
 	if got := order(); len(got) != 0 {
 		t.Fatalf("idle workbench shows dock notices %v", got)
@@ -114,25 +114,28 @@ func TestDockNoticeSources(t *testing.T) {
 	bucket.ExternalTurn = true
 	wb.hub.Buckets = map[string]*session.Bucket{"s1": bucket}
 	wb.board.SyncHub(wb.hub)
-	takeover, ok := byKey()["unfinished-takeover"]
+	external, ok := byKey()["external-fork"]
 	if !ok {
-		t.Fatal("unfinished turn has no dock notice")
+		t.Fatal("external turn has no dock notice")
 	}
-	if takeover.Tone != kit.NoticeWarning || takeover.Icon != "triangle-alert" {
-		t.Fatalf("unfinished notice tone/icon = %v/%q", takeover.Tone, takeover.Icon)
+	if external.Tone != kit.NoticeInfo || external.Icon != "eye" {
+		t.Fatalf("unfinished notice tone/icon = %v/%q", external.Tone, external.Icon)
 	}
-	if takeover.Message != locales.UnfinishedTurnNotice() || takeover.ActionLabel != locales.UnfinishedTurnTakeover() {
-		t.Fatalf("unfinished notice text = %q/%q", takeover.Message, takeover.ActionLabel)
+	if external.Message != locales.ExternalTurnNotice() || external.ActionLabel != locales.ExternalTurnFork() {
+		t.Fatalf("unfinished notice text = %q/%q", external.Message, external.ActionLabel)
 	}
-	if takeover.ActionBusy || takeover.OnAction == nil {
-		t.Fatal("unfinished notice must be enabled and take over on action")
+	if external.ActionBusy || external.OnAction == nil {
+		t.Fatal("external notice must offer a fork")
 	}
-	takeover.OnAction()
+	external.OnAlt()
+	if !wb.board.ContinueOpen.Peek() {
+		t.Fatal("continuing an external session must ask for confirmation first")
+	}
 
 	bucket.ExternalTurn = false
 	wb.board.SyncHub(wb.hub)
-	if _, ok := byKey()["unfinished-takeover"]; ok {
-		t.Fatal("finished turn still shows the takeover notice")
+	if _, ok := byKey()["external-fork"]; ok {
+		t.Fatal("finished turn still shows the external notice")
 	}
 
 	wb.board.Outdated.Set(board.Outdated{Show: true})
@@ -177,7 +180,7 @@ func TestDockNoticeSources(t *testing.T) {
 	wb.board.SyncHub(wb.hub)
 	wb.board.Outdated.Set(board.Outdated{Show: true})
 	got := order()
-	want := []string{"banner-retry", "unfinished-takeover", "ext-reload"}
+	want := []string{"banner-retry", "external-fork", "ext-reload"}
 	if len(got) != len(want) {
 		t.Fatalf("dock notice order = %v, want %v", got, want)
 	}

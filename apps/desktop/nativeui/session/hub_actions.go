@@ -18,7 +18,7 @@ func (h *Hub) runAttachedSessionCommand(ctx context.Context, sessionID string, f
 	if !isNotAttachedError(err) || h.Client == nil || sessionID == "" {
 		return snap, err
 	}
-	attSnap, attErr := h.Client.AttachSession(ctx, sessionID, false, "")
+	attSnap, attErr := h.Client.AttachSession(ctx, sessionID, "", "")
 	if attErr != nil {
 		return nil, err
 	}
@@ -121,12 +121,17 @@ func (h *Hub) attachAfterHistory(sessionID string) {
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 		defer cancel()
-		snap, err := h.Client.AttachSession(ctx, sessionID, false, after)
+		snap, err := h.Client.AttachSession(ctx, sessionID, "", after)
 		if err != nil {
 			h.RunUI(func() {
 				if h.ActiveSessionID == sessionID {
 					h.LoadingSession = false
 					h.Attaching = false
+				}
+				if h.followExternal(sessionID, err) {
+					return
+				}
+				if h.ActiveSessionID == sessionID {
 					h.Notify("error", locales.ErrOpenSession(err.Error()))
 					h.SyncWatchedSession()
 					h.emitStateChanged()
@@ -149,35 +154,6 @@ func (h *Hub) attachAfterHistory(sessionID string) {
 					h.RetireBackgroundSession(sessionID)
 				}
 			}
-		})
-	}()
-}
-
-func (h *Hub) TakeoverSession(sessionID string) {
-	if h.Client == nil || sessionID == "" || IsDraftSessionID(sessionID) {
-		return
-	}
-	after := h.Bucket(sessionID).historyAnchor()
-	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-		defer cancel()
-		snap, err := h.Client.AttachSession(ctx, sessionID, true, after)
-		if err != nil {
-			h.RunUI(func() {
-				h.Notify("error", locales.ErrOpenSession(err.Error()))
-			})
-			return
-		}
-		h.RunUI(func() {
-			b := h.Bucket(sessionID)
-			b.Attached = true
-			h.ApplySessionSnapshot(*snap)
-			if h.ActiveSessionID == sessionID {
-				h.RefreshContextUsage(sessionID)
-				h.RefreshWorkspaceCommands(snap.Cwd, sessionID)
-			}
-			h.SyncWatchedSession()
-			h.emitStateChanged()
 		})
 	}()
 }

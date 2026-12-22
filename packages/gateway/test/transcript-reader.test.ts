@@ -24,10 +24,10 @@ describe("历史接口：after 对得上只回尾巴", () => {
   const reader = new TranscriptReader({
     live: () => ({
       historyTranscript: () => ({ items, timings: [] }),
-      getPhase: () => "idle",
-      releaseIfAppended: async () => false,
+      sync: async () => true,
     }),
     findPath: async () => undefined,
+    ownsTurn: () => false,
   })
 
   it("活会话：第 n 条 id 对上回第 n 条之后的条目", async () => {
@@ -49,7 +49,11 @@ describe("历史接口：after 对得上只回尾巴", () => {
     manager.appendModelChange("test", "test-model")
     manager.appendMessage({ role: "user", content: "一", timestamp: 1 })
     const path = manager.getSessionFile() as string
-    const disk = new TranscriptReader({ live: () => undefined, findPath: async () => path })
+    const disk = new TranscriptReader({
+      live: () => undefined,
+      findPath: async () => path,
+      ownsTurn: () => false,
+    })
     const first = await disk.page("d")
 
     if (!("items" in first)) throw new Error("expected a full page")
@@ -115,7 +119,11 @@ describe("历史接口：after 对得上只回尾巴", () => {
     } as never)
 
     const path = manager.getSessionFile() as string
-    const reader = new TranscriptReader({ live: () => undefined, findPath: async () => path })
+    const reader = new TranscriptReader({
+      live: () => undefined,
+      findPath: async () => path,
+      ownsTurn: () => false,
+    })
     const page = await reader.page("img")
 
     if (!("items" in page)) throw new Error("expected a full page")
@@ -159,10 +167,10 @@ describe("历史接口：按轮分页", () => {
   const reader = new TranscriptReader({
     live: () => ({
       historyTranscript: () => ({ items: turns, timings: [] }),
-      getPhase: () => "idle",
-      releaseIfAppended: async () => false,
+      sync: async () => true,
     }),
     findPath: async () => undefined,
+    ownsTurn: () => false,
   })
 
   it("首屏只回最近 10 轮，带起点并标出还有更早的", async () => {
@@ -201,10 +209,10 @@ describe("历史接口：按轮分页", () => {
     const big = new TranscriptReader({
       live: () => ({
         historyTranscript: () => ({ items, timings: [] }),
-        getPhase: () => "idle",
-        releaseIfAppended: async () => false,
+        sync: async () => true,
       }),
       findPath: async () => undefined,
+      ownsTurn: () => false,
     })
 
     expect(await big.page("s")).toMatchObject({ start: 252, hasMore: true })

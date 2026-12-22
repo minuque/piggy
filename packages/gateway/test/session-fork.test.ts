@@ -5,7 +5,7 @@ import { SessionManager } from "@earendil-works/pi-coding-agent"
 import { afterEach, describe, expect, it } from "vitest"
 
 import { PiHostService } from "../src/app/service.js"
-import { isTurnUnfinished } from "../src/domains/session/index.js"
+import { unfinishedTurnEntry } from "../src/domains/session/index.js"
 
 let root: string | undefined
 
@@ -97,7 +97,7 @@ describe("分叉会话", () => {
 
     expect(editorText).toBe("第二问")
     expect(await texts(dir, forkId)).toEqual(["第一问", "第一答"])
-    expect(isTurnUnfinished(branch)).toBe(false)
+    expect(unfinishedTurnEntry(branch)).toBeUndefined()
     await host.dispose()
   })
 
@@ -114,7 +114,7 @@ describe("分叉会话", () => {
     expect(fork?.parentSessionId).toBe(sourceId)
     expect(editorText).toBe("第一问")
     expect(await texts(dir, forkId)).toEqual([])
-    expect(isTurnUnfinished(branch)).toBe(false)
+    expect(unfinishedTurnEntry(branch)).toBeUndefined()
     await host.dispose()
   })
 

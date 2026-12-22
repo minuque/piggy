@@ -8,27 +8,34 @@ import (
 
 func NoticeSources(st *State, hub *session.Hub) []kit.NoticeSource {
 	return []kit.NoticeSource{
-		unfinishedTurnNotice(st, hub),
+		externalTurnNotice(st, hub),
 		outdatedExtensionsNotice(st, hub),
 	}
 }
 
-func unfinishedTurnNotice(st *State, hub *session.Hub) kit.NoticeSource {
+func externalTurnNotice(st *State, hub *session.Hub) kit.NoticeSource {
 	return func() (kit.DockNotice, bool) {
-		if !st.hasUnfinished.Get() {
+		if !st.external.Get() {
 			return kit.DockNotice{}, false
 		}
 		return kit.DockNotice{
-			Tone:        kit.NoticeWarning,
-			Icon:        "triangle-alert",
-			Message:     locales.UnfinishedTurnNotice(),
-			ActionLabel: locales.UnfinishedTurnTakeover(),
-			ActionKey:   "unfinished-takeover",
-			OnAction: func() {
-				hub.TakeoverSession(hub.ActiveSessionID)
-			},
+			Tone:        kit.NoticeInfo,
+			Icon:        "eye",
+			Message:     locales.ExternalTurnNotice(),
+			ActionLabel: locales.ExternalTurnFork(),
+			ActionKey:   "external-fork",
+			OnAction:    func() { hub.ForkSession("") },
+			AltLabel:    locales.ExternalTurnContinue(),
+			AltKey:      "external-continue",
+			OnAlt:       func() { st.ContinueOpen.Set(true) },
 		}, true
 	}
+}
+
+func ViewContinueConfirm(st *State, hub *session.Hub) {
+	kit.Confirm(st.ContinueOpen, locales.ExternalContinueTitle(), locales.ExternalContinueBody(), locales.CommonCancel(), locales.ExternalContinueConfirm(), func() {
+		hub.ContinueExternalSession(hub.ActiveSessionID)
+	})
 }
 
 func outdatedExtensionsNotice(st *State, hub *session.Hub) kit.NoticeSource {

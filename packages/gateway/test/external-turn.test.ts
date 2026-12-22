@@ -1,194 +1,232 @@
-import { mkdtemp, rm } from "node:fs/promises"
+import { access, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { SessionManager } from "@earendil-works/pi-coding-agent"
-import type { ClientMessage, ServerMessage, SessionTranscriptPage } from "@piggy/protocol"
-import { afterEach, describe, expect, it } from "vitest"
+import { ModelRuntime, SessionManager } from "@earendil-works/pi-coding-agent"
+import {
+  fauxAssistantMessage,
+  fauxProvider,
+  fauxToolCall,
+} from "@earendil-works/pi-ai/providers/faux"
+import type { Command, ServerEvent, ServerMessage, SessionTranscriptPage } from "@piggy/protocol"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { WebSocket } from "ws"
 
 import Gateway from "../src/index.js"
 
-const model = {
-  provider: "test",
-  id: "test-model",
-  name: "Test Model",
-  api: "test",
-  reasoning: false,
-  input: ["text"],
-  contextWindow: 1000,
-  maxTokens: 1000,
-  cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-}
-const runtime = {
-  getAvailable: async () => [model],
-  hasConfiguredAuth: () => true,
-  getModel: () => model,
-}
-const usage = {
-  input: 0,
-  output: 0,
-  cacheRead: 0,
-  cacheWrite: 0,
-  totalTokens: 0,
-  cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
-}
-let gateway: Gateway | undefined
-let root: string | undefined
+type Reply = Extract<ServerMessage, { type: "response" }>
+
+const SLEEP = `node -e "require('fs').writeFileSync('started','');setTimeout(()=>{},20000)"`
+const closers: Array<() => Promise<void>> = []
+let root: string
+let cwd: string
+let faux: ReturnType<typeof fauxProvider>
+
+beforeEach(async () => {
+  root = await realpath(await mkdtemp(join(tmpdir(), "piggy-external-")))
+  cwd = join(root, "work")
+  faux = fauxProvider({ api: "faux", provider: "faux", models: [{ id: "faux-1" }] })
+  await mkdir(cwd)
+  await mkdir(join(root, "agent"))
+})
 
 afterEach(async () => {
-  await gateway?.stop()
-  gateway = undefined
-
-  if (root) await rm(root, { recursive: true, force: true, maxRetries: 5 })
-  root = undefined
+  for (const close of closers.splice(0).reverse()) await close()
+  await rm(root, { recursive: true, force: true, maxRetries: 5 })
 })
 
-async function start() {
-  root = await mkdtemp(join(tmpdir(), "piggy-external-"))
-  const sessionDir = join(root, "sessions")
-  const manager = SessionManager.create(join(root, "work"), sessionDir, { id: "s-1" })
-  manager.appendModelChange("test", "test-model")
-  manager.appendMessage({ role: "user", content: "第一句", timestamp: 1000 })
-  gateway = new Gateway({ sessionDir, cwd: root, createRuntime: async () => runtime as never })
+const answer = (text: string, stopReason = "stop") =>
+  ({ ...fauxAssistantMessage(text), stopReason, provider: "faux", model: "faux-1" }) as never
+
+function externalPi(...entries: never[]) {
+  const pi = SessionManager.create(cwd, join(root, "sessions"), { id: "s-1" })
+  pi.appendModelChange("faux", "faux-1")
+  pi.appendMessage({ role: "user", content: "外部提问", timestamp: 1000 })
+  for (const entry of entries) pi.appendMessage(entry)
+  return { pi, path: pi.getSessionFile() as string }
+}
+
+async function boot() {
+  const runtime = await ModelRuntime.create({ allowModelNetwork: false })
+  runtime.registerNativeProvider(faux.provider)
+  const gateway = new Gateway({
+    sessionDir: join(root, "sessions"),
+    piggyHome: join(root, "piggy"),
+    agentDir: join(root, "agent"),
+    cwd,
+    port: 0,
+    createRuntime: async () => runtime,
+  })
   const port = await gateway.start()
   const headers = { authorization: gateway.authorizationHeader() }
-  const transcript = async (known?: string) => {
-    const query = known ? `&known=${encodeURIComponent(known)}` : ""
-    const res = await fetch(
-      `http://127.0.0.1:${port}/api/v1/platform/transcript?sessionId=s-1${query}`,
-      { headers },
-    )
-    return (await res.json()) as SessionTranscriptPage
-  }
+  const socket = new WebSocket(`ws://127.0.0.1:${port}/api/v1/pi`, { headers })
+  const events: ServerEvent[] = []
+  const pending = new Map<string, (reply: Reply) => void>()
+  let seq = 0
 
-  return { path: manager.getSessionFile() as string, port, transcript }
+  await new Promise<void>((resolve) => {
+    socket.once("open", () => socket.send(JSON.stringify({ type: "hello", version: 1 })))
+    socket.on("message", (data) => {
+      const message = JSON.parse(String(data)) as ServerMessage
+
+      if (message.type === "hello") resolve()
+      if (message.type === "event") events.push(message.event)
+      if (message.type === "response") pending.get(message.id)?.(message)
+    })
+  })
+  let stopped: Promise<void> | undefined
+  const stop = () => {
+    socket.close()
+    return (stopped ??= gateway.stop())
+  }
+  closers.push(stop)
+
+  return {
+    events,
+    stop,
+    request: (command: Command) =>
+      new Promise<Reply>((resolve) => {
+        const id = `r-${(seq += 1)}`
+        pending.set(id, resolve)
+        socket.send(JSON.stringify({ type: "request", id, command }))
+      }),
+    page: async () => {
+      const url = `http://127.0.0.1:${port}/api/v1/platform/transcript?sessionId=s-1`
+      const page = (await (await fetch(url, { headers })).json()) as SessionTranscriptPage
+
+      if (!("items" in page)) throw new Error("expected a full page")
+      return page
+    },
+  }
 }
 
-describe("别处正在跑回合：历史接口", () => {
-  it("未结束的磁盘会话报 externalTurn；版本相同回 unchanged；被外部追加后给新版本和全文", async () => {
-    const { path, transcript } = await start()
-    const first = await transcript()
+const sleeping = () =>
+  fauxAssistantMessage(fauxToolCall("bash", { command: SLEEP }), { stopReason: "toolUse" })
+const toolStarted = () => vi.waitFor(() => access(join(cwd, "started")), 4000)
+const attach = { command: "attach_session", sessionId: "s-1" } as const
+const prompt = { command: "prompt", sessionId: "s-1", message: "继续" } as const
+const released = (events: ServerEvent[]) =>
+  events.filter((event) => event.type === "session_released")
 
-    if (!("items" in first)) throw new Error("expected a full page")
-    expect(first.externalTurn).toBe(true)
-    expect(first.version).toBeTruthy()
-    expect(await transcript(first.version)).toEqual({ unchanged: true })
+describe("外部回合没结束：只看不写", () => {
+  it("拒绝挂载且一个字节都不写；外部写完后可以直接挂载", async () => {
+    const { pi, path } = externalPi()
+    const before = await readFile(path)
+    const client = await boot()
 
-    SessionManager.open(path).appendMessage({
-      role: "assistant",
-      content: [{ type: "text", text: "回答" }],
-      api: "test",
-      provider: "test",
-      model: "test-model",
-      usage,
-      stopReason: "stop",
-      timestamp: 2000,
-    } as never)
+    expect((await client.page()).externalTurn).toBe(true)
+    expect(await client.request(attach)).toMatchObject({
+      ok: false,
+      error: { code: "session_locked" },
+    })
+    expect(await readFile(path)).toEqual(before)
 
-    const next = await transcript(first.version)
+    await client.request({ command: "watch_session", sessionId: "s-1" })
+    pi.appendMessage(answer("外部回答"))
+    await vi.waitFor(() =>
+      expect(client.events).toContainEqual({ type: "session_file_changed", sessionId: "s-1" }),
+    )
+    expect(await client.page()).toMatchObject({ externalTurn: false })
+    expect(await client.request(attach)).toMatchObject({ ok: true })
+  })
 
-    if (!("items" in next)) throw new Error("expected a full page")
-    expect(next.version).not.toBe(first.version)
-    expect(next.items.map((item) => item.role)).toEqual(["user", "assistant"])
-    expect(next.externalTurn).toBe(false)
+  it("接着写要带看到的文件版本；外部又写过就拒绝，没写过就从最新一步继续并留下记录", async () => {
+    const { pi } = externalPi()
+    const client = await boot()
+    const stale = (await client.page()).version as string
+
+    pi.appendMessage(answer("外部又走了一步", "toolUse"))
+    expect(await client.request({ ...attach, takeover: stale })).toMatchObject({
+      ok: false,
+      error: { code: "session_changed_elsewhere" },
+    })
+
+    const { version } = await client.page()
+    const reply = await client.request({ ...attach, takeover: version as string })
+    expect(reply).toMatchObject({
+      ok: true,
+      result: { session: { notices: [{ event: { kind: "session_continued" } }] } },
+    })
+  })
+
+  it("分叉一份不碰原文件，新会话直接可用", async () => {
+    const { path } = externalPi()
+    const before = await readFile(path)
+    const client = await boot()
+
+    const fork = await client.request({ command: "fork_session", sessionId: "s-1" })
+    expect(fork).toMatchObject({ ok: true })
+    expect(await readFile(path)).toEqual(before)
   })
 })
 
-async function openSocket(port: number) {
-  const socket = new WebSocket(`ws://127.0.0.1:${port}/api/v1/pi`, {
-    headers: { authorization: gateway?.authorizationHeader() ?? "" },
-  })
-  const inbox: ServerMessage[] = []
-  const waiters: Array<() => void> = []
-  socket.on("message", (data) => {
-    inbox.push(JSON.parse(String(data)) as ServerMessage)
+describe("piggy 打开着会话时外部写入：立刻让出", () => {
+  it("空闲时让出并通知客户端，外部回合结束前不能再挂载", async () => {
+    const { pi } = externalPi(answer("第一答"))
+    const client = await boot()
 
-    for (const wake of waiters.splice(0)) wake()
-  })
-  await new Promise((resolve, reject) => socket.once("open", resolve).once("error", reject))
-
-  const next = async (match: (message: ServerMessage) => boolean) => {
-    for (;;) {
-      const found = inbox.find(match)
-
-      if (found) return found
-      await new Promise<void>((resolve) => waiters.push(resolve))
-    }
-  }
-  const send = (message: ClientMessage) => socket.send(JSON.stringify(message))
-
-  send({ type: "hello", version: 1 })
-  await next((message) => message.type === "hello")
-  return { socket, next, send }
-}
-
-async function attach(port: number, takeover?: boolean) {
-  const { socket, next, send } = await openSocket(port)
-  send({
-    type: "request",
-    id: "a1",
-    command: { command: "attach_session", sessionId: "s-1", ...(takeover ? { takeover } : {}) },
-  })
-  const reply = await next((message) => message.type === "response" && message.id === "a1")
-  socket.close()
-  return reply
-}
-
-async function attachAndPrompt(port: number, takeover?: boolean) {
-  const { socket, next, send } = await openSocket(port)
-  send({
-    type: "request",
-    id: "a1",
-    command: { command: "attach_session", sessionId: "s-1", ...(takeover ? { takeover } : {}) },
-  })
-  const attached = await next((message) => message.type === "response" && message.id === "a1")
-  send({
-    type: "request",
-    id: "p1",
-    command: { command: "prompt", sessionId: "s-1", message: "继续" },
-  })
-  const prompted = await next((message) => message.type === "response" && message.id === "p1")
-  socket.close()
-  return { attached, prompted }
-}
-
-describe("未结束回合：打开放行，写入守门", () => {
-  it("不带 takeover 挂载成功，快照带 unfinishedTurn", async () => {
-    const { port } = await start()
-    const reply = await attach(port)
-    if (reply.type !== "response" || !reply.ok || !("session" in reply.result))
-      throw new Error("expected attached session")
-    expect(reply.result.session.unfinishedTurn).toBe(true)
-  })
-
-  it("不带 takeover 发送被 session_locked 拒绝", async () => {
-    const { port } = await start()
-    const { prompted } = await attachAndPrompt(port)
-    expect(prompted).toMatchObject({ ok: false, error: { code: "session_locked" } })
-  })
-
-  it("带 takeover 挂载后快照无 unfinishedTurn，发送不再被守门拒绝", async () => {
-    const { port } = await start()
-    const { attached, prompted } = await attachAndPrompt(port, true)
-    if (attached.type !== "response" || !attached.ok || !("session" in attached.result))
-      throw new Error("expected attached session")
-    expect(attached.result.session.unfinishedTurn).toBeUndefined()
-    expect(prompted).not.toMatchObject({ ok: false, error: { code: "session_locked" } })
-  })
-
-  it("fork 未结束回合的会话直接接管，快照无 unfinishedTurn", async () => {
-    const { port } = await start()
-    const { socket, next, send } = await openSocket(port)
-    send({
-      type: "request",
-      id: "f1",
-      command: { command: "fork_session", sessionId: "s-1" },
+    expect(await client.request(attach)).toMatchObject({ ok: true })
+    pi.appendMessage({ role: "user", content: "外部追问", timestamp: 3000 })
+    await vi.waitFor(() => expect(released(client.events)).toHaveLength(1), 5000)
+    expect(await client.request(attach)).toMatchObject({
+      ok: false,
+      error: { code: "session_locked" },
     })
-    const reply = await next((message) => message.type === "response" && message.id === "f1")
-    socket.close()
-    if (reply.type !== "response" || !reply.ok || !("session" in reply.result))
-      throw new Error("expected forked session")
-    expect(reply.result.session.id).not.toBe("s-1")
-    expect(reply.result.session.unfinishedTurn).toBeUndefined()
+  })
+
+  it("运行中让出：停下自己的回合，不再写进外部的分支，排队消息退回", async () => {
+    const { pi, path } = externalPi(answer("第一答"))
+    const client = await boot()
+
+    faux.setResponses([sleeping(), sleeping(), fauxAssistantMessage("不该出现")])
+    await client.request(attach)
+    const running = client.request(prompt)
+    await toolStarted()
+    await client.request({ command: "follow_up", sessionId: "s-1", message: "排队的话" })
+
+    const mine = pi.appendMessage({ role: "user", content: "外部追问", timestamp: 3000 })
+    await vi.waitFor(
+      () =>
+        expect(released(client.events)).toMatchObject([
+          { interrupted: true, restored: { text: "排队的话" } },
+        ]),
+      4000,
+    )
+    await running
+    await new Promise((resolve) => setTimeout(resolve, 500))
+
+    const branch = SessionManager.open(path).getBranch()
+    expect(branch.filter((entry) => entry.type === "message").at(-1)?.id).toBe(mine)
+    expect(await readFile(path, "utf8")).not.toContain("不该出现")
+  })
+})
+
+describe("自己中断的回合：重启后不用再接管", () => {
+  it("网关在工具运行中消失，重开直接可用", async () => {
+    const { path } = externalPi(answer("第一答"))
+    const first = await boot()
+
+    faux.setResponses([sleeping(), sleeping()])
+    await first.request(attach)
+    void first.request(prompt)
+    await toolStarted()
+    const crashed = await readFile(path)
+    const turn = await readFile(join(root, "piggy/open-turns/s-1"))
+    await first.stop()
+    await writeFile(path, crashed)
+    await writeFile(join(root, "piggy/open-turns/s-1"), turn)
+
+    const second = await boot()
+    expect((await second.page()).externalTurn).toBe(false)
+    expect(await second.request(attach)).toMatchObject({ ok: true })
+  })
+
+  it("选了从这里继续但还没发消息，重启后仍可用", async () => {
+    externalPi()
+    const first = await boot()
+    const { version } = await first.page()
+    await first.request({ ...attach, takeover: version as string })
+    await first.stop()
+
+    expect(await (await boot()).request(attach)).toMatchObject({ ok: true })
   })
 })

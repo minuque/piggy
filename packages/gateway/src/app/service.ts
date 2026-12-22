@@ -43,7 +43,6 @@ import { ProviderService } from "../domains/providers/index.js"
 import {
   AttachmentStore,
   exportSessionFile,
-  isTurnUnfinished,
   PiHostSession,
   recentSessionCwd,
   serializeEntries,
@@ -52,8 +51,12 @@ import {
   SessionFileWatcher,
   SessionIndex,
   TranscriptReader,
+  TurnOwnership,
+  turnStep,
+  unfinishedTurnEntry,
   type ExportedSession,
   type ExportFormat,
+  fileVersion,
   type IndexedSession,
 } from "../domains/session/index.js"
 import {
@@ -108,7 +111,9 @@ export class PiHostService implements SessionService {
   private readonly transcripts = new TranscriptReader({
     live: (id) => this.activeSessions.get(id),
     findPath: (id) => this.findSessionPath(id),
+    ownsTurn: (id, entryId) => this.turns.owns(id, entryId),
   })
+  private readonly turns: TurnOwnership
   private readonly fileWatcher = new SessionFileWatcher({
     resolvePath: (id) => this.findSessionPath(id),
   })
@@ -117,6 +122,9 @@ export class PiHostService implements SessionService {
     this.sessionIndex = new SessionIndex(options.sessionDir, {
       cacheFile: piggyHomeFile("session-index-cache.json", options.sessionDir, options.piggyHome),
     })
+    this.turns = new TurnOwnership(
+      piggyHomeFile("open-turns", options.sessionDir, options.piggyHome),
+    )
     this.workspaceGit = new WorkspaceGitStore(
       workspaceGitFile(options.sessionDir, options.piggyHome),
     )
@@ -477,6 +485,7 @@ export class PiHostService implements SessionService {
       recursive: true,
       force: true,
     })
+    this.turns.record(sessionId, undefined)
     this.sessionPaths.delete(sessionId)
     this.sessionsCache = undefined
     this.catalogChanged()
@@ -501,15 +510,29 @@ export class PiHostService implements SessionService {
 
   async openSession(
     sessionId: string,
-    options: { takeover?: boolean } = {},
+    options: { takeover?: string } = {},
   ): Promise<SessionRuntime> {
     const runtime = await this.runtime()
     const path = await this.findSessionPath(sessionId)
 
     if (!path) throw new SessionNotFoundError(`Session ${sessionId} not found`)
 
+    const version = await fileVersion(path)
     const manager = SessionManager.open(path, this.options.sessionDir)
-    const openedUnfinished = isTurnUnfinished(manager.getBranch())
+    const unfinished = unfinishedTurnEntry(manager.getBranch())
+    const external = unfinished !== undefined && !this.turns.owns(sessionId, unfinished.id)
+
+    if (external && options.takeover === undefined)
+      throw new GatewayError(
+        "session_locked",
+        `Session ${sessionId} has an unfinished turn elsewhere`,
+      )
+
+    if (external && options.takeover !== version)
+      throw new GatewayError(
+        "session_changed_elsewhere",
+        `Session ${sessionId} is still being written elsewhere`,
+      )
 
     const cwd = canonicalizePath(manager.getCwd())
     const loader = await this.resources.take(cwd)
@@ -521,7 +544,14 @@ export class PiHostService implements SessionService {
       ...(loader ? { resourceLoader: loader } : {}),
       ...shellToolsOption(cwd, this.options.agentDir),
     })
-    return await this.trackSession(session, openedUnfinished, options.takeover)
+    const host = await this.trackSession(session)
+
+    if (external) {
+      this.turns.record(sessionId, unfinished.id)
+      host.noteContinued(turnStep(unfinished))
+    }
+
+    return host
   }
 
   async forkSession(
@@ -575,6 +605,7 @@ export class PiHostService implements SessionService {
     const forkId = manager.getSessionId()
     this.sessionsCache = undefined
     this.sessionPaths.set(forkId, forkPath)
+    this.turns.record(forkId, unfinishedTurnEntry(manager.getBranch())?.id)
     return forkId
   }
 
@@ -644,8 +675,6 @@ export class PiHostService implements SessionService {
 
   private async trackSession(
     session: Awaited<ReturnType<SessionFactory>>["session"],
-    openedUnfinished = false,
-    takeover = false,
   ): Promise<PiHostSession> {
     let host!: PiHostSession
     host = new PiHostSession(
@@ -661,10 +690,9 @@ export class PiHostService implements SessionService {
         this.sessionsCache = undefined
         this.catalogChanged()
       },
-      openedUnfinished,
       () => this.extensionsConfigVersion,
+      (entryId) => this.turns.record(session.sessionId, entryId),
     )
-    if (takeover) host.takeover()
     this.activeSessions.set(session.sessionId, host)
 
     try {

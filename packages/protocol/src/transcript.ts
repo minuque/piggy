@@ -132,6 +132,7 @@ export type SystemEvent =
     }
   | { kind: "compaction_failed"; errorMessage: string }
   | { kind: "queued_send_failed"; errorMessage: string }
+  | { kind: "session_continued"; toolName?: string; at: number }
   | { kind: "extension_notice"; level: "info" | "warning" | "error"; message: string }
   | { kind: "command"; command: string }
 

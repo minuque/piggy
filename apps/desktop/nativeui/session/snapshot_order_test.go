@@ -22,11 +22,11 @@ func TestStaleSessionSnapshotIsDroppedWhole(t *testing.T) {
 	h := NewHub(nil, "", HubHooks{})
 	h.ActiveSessionID = "s1"
 	h.ApplySessionSnapshot(gateway.SessionSnapshot{ID: "s1", Phase: "turn", Revision: 5})
-	h.ApplySessionSnapshot(gateway.SessionSnapshot{ID: "s1", Phase: "idle", Revision: 3, UnfinishedTurn: true})
+	h.ApplySessionSnapshot(gateway.SessionSnapshot{ID: "s1", Phase: "idle", Revision: 3})
 
 	b := h.PeekBucket("s1")
-	if h.CurrentPhase() != "turn" || b.ExternalTurn {
-		t.Fatalf("stale snapshot leaked: phase=%q external=%v", h.CurrentPhase(), b.ExternalTurn)
+	if h.CurrentPhase() != "turn" || b.Transcript.Snapshot.Revision != 5 {
+		t.Fatalf("stale snapshot leaked: phase=%q revision=%d", h.CurrentPhase(), b.Transcript.Snapshot.Revision)
 	}
 }
 

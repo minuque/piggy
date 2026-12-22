@@ -55,10 +55,12 @@ export function createTasksExtension(
   const workspace = deps.workspace ?? workspaceOf
   return function tasks(pi: ExtensionAPI) {
     let offStop: (() => void) | undefined
+    let boundSession: string | undefined
     const sessionOf = (ctx: Ctx) => ctx.sessionManager.getSessionId()
 
     pi.on("session_start", (_event, ctx) => {
       const sessionId = sessionOf(ctx)
+      boundSession = sessionId
 
       registryFor(sessionId).bind({
         publish: (list) => pi.events.emit(TASKS_CHANNEL, { sessionId, tasks: list } as TasksEvent),
@@ -81,8 +83,9 @@ export function createTasksExtension(
       })
     })
 
-    pi.on("session_shutdown", async (event, ctx) => {
-      const sessionId = sessionOf(ctx)
+    pi.on("session_shutdown", async (event) => {
+      const sessionId = boundSession
+      if (!sessionId) return
       offStop?.()
       offStop = undefined
 

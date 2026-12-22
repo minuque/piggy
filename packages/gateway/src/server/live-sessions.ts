@@ -27,7 +27,7 @@ interface LiveSession {
   connections: Set<ClientConnection>
   unsubscribe: () => void
   operationCount: number
-  terminal: GatewayError | undefined
+  unwatch: () => void
   disposing?: Promise<void>
 }
 
@@ -96,7 +96,7 @@ export class LiveSessions {
           command.entryId,
         )
         const session = await this.attachTo(connection, forkId, () =>
-          this.options.service.openSession(forkId, { takeover: true }),
+          this.options.service.openSession(forkId),
         )
         return { command: "fork_session", session, ...(editorText ? { editorText } : {}) }
       }
@@ -107,9 +107,8 @@ export class LiveSessions {
           command.sessionId,
           () =>
             this.options.service.openSession(command.sessionId, {
-              ...(command.takeover ? { takeover: true } : {}),
+              ...(command.takeover ? { takeover: command.takeover } : {}),
             }),
-          command.takeover ? (live) => live.runtime.takeover() : undefined,
           command.after,
         )
         return { command: "attach_session", session }
@@ -118,7 +117,7 @@ export class LiveSessions {
       case "sync_history": {
         const live = this.attached(connection, command.sessionId)
 
-        if (live.runtime.getPhase() === "idle" && (await live.runtime.releaseIfAppended()))
+        if (!(await live.runtime.sync()))
           throw new GatewayError(
             "session_changed_elsewhere",
             `Session ${command.sessionId} was appended elsewhere`,
@@ -282,6 +281,7 @@ export class LiveSessions {
 
     this.parked.delete(sessionId)
     live.unsubscribe()
+    live.unwatch()
     live.disposing = live.runtime.dispose().finally(() => {
       if (this.live.get(sessionId) === live) this.live.delete(sessionId)
     })
@@ -301,6 +301,7 @@ export class LiveSessions {
       sessions.map(async (live) => {
         if (live.disposing) return live.disposing
         live.unsubscribe()
+        live.unwatch()
         await live.runtime.dispose()
       }),
     )
@@ -345,7 +346,6 @@ export class LiveSessions {
     connection: ClientConnection,
     id: string,
     acquire: () => Promise<SessionRuntime>,
-    onAcquired?: (live: LiveSession) => void,
     after?: string,
   ): Promise<SessionSnapshot> {
     const live = await this.acquire(id, acquire)
@@ -354,8 +354,6 @@ export class LiveSessions {
       await this.maybeDispose(live)
       throw new GatewayError("invalid_request", "Connection closed while attaching to a session")
     }
-
-    onAcquired?.(live)
 
     this.parked.delete(live.id)
     connection.sessionIds.add(live.id)
@@ -386,8 +384,7 @@ export class LiveSessions {
     if (live) {
       live.connections.delete(connection)
 
-      if (live.connections.size > 0 && !live.terminal && !live.disposing)
-        await this.broadcastSnapshot(live)
+      if (live.connections.size > 0 && !live.disposing) await this.broadcastSnapshot(live)
       await this.maybeDispose(live)
     }
 
@@ -401,8 +398,6 @@ export class LiveSessions {
         `Connection is not attached to session ${sessionId}`,
       )
     const live = this.live.get(sessionId)
-
-    if (live?.terminal) throw live.terminal
 
     if (!live || live.disposing)
       throw new GatewayError("not_found", `Session is not live: ${sessionId}`)
@@ -449,9 +444,6 @@ export class LiveSessions {
       const existing = this.live.get(id)
 
       if (existing) {
-        if (existing.terminal)
-          throw new GatewayError("session_locked", `Session runtime is terminating: ${id}`)
-
         if (existing.disposing) {
           await existing.disposing
           continue
@@ -495,21 +487,21 @@ export class LiveSessions {
       connections: new Set(),
       unsubscribe: () => {},
       operationCount: 0,
-      terminal: undefined,
+      unwatch: () => {},
     }
 
     live.unsubscribe = runtime.subscribe((event) => this.handleEvent(live, event))
     this.live.set(id, live)
+    const sync = () => void runtime.sync().catch((error) => this.options.reportError(error))
+    const watch = this.options.service.watchSession(id, sync)
+    live.unwatch = watch.stop
+    void watch.ready.then(sync)
     return live
   }
 
   private handleEvent(live: LiveSession, event: SessionRuntimeEvent) {
-    if (event.type === "error") {
-      live.terminal = event.error
-      this.markRunning(live.id, false)
-
-      if (event.error.code !== "session_changed_elsewhere") this.options.reportError(event.error)
-      this.scheduleDispose(live)
+    if (event.type === "released") {
+      live.disposing = this.handOver(live, event)
       return
     }
 
@@ -560,10 +552,10 @@ export class LiveSessions {
 
   private async broadcastSnapshot(live: LiveSession) {
     const snapshot = await this.snapshotOf(live)
+    if (live.disposing) return snapshot
     const running =
-      !live.terminal &&
-      (snapshot.phase !== "idle" ||
-        snapshot.tasks.some((task) => task.status === "running" || task.status === "queued"))
+      snapshot.phase !== "idle" ||
+      snapshot.tasks.some((task) => task.status === "running" || task.status === "queued")
 
     if (running) this.markRunning(live.id, true)
 
@@ -604,22 +596,16 @@ export class LiveSessions {
   private isBusy(live: LiveSession): boolean {
     return (
       live.operationCount > 0 ||
-      (!live.terminal &&
-        (live.runtime.getPhase() !== "idle" ||
-          live.runtime.hasRunningTasks() ||
-          live.runtime.hasQueuedMessages()))
+      live.runtime.getPhase() !== "idle" ||
+      live.runtime.hasRunningTasks() ||
+      live.runtime.hasQueuedMessages()
     )
   }
 
   private async maybeDispose(live: LiveSession): Promise<void> {
     if (this.inUse(live)) return live.disposing
 
-    if (!live.terminal) {
-      await this.park(live)
-      return
-    }
-
-    await this.release(live)
+    await this.park(live)
   }
 
   private async park(live: LiveSession): Promise<void> {
@@ -635,9 +621,55 @@ export class LiveSessions {
     }
   }
 
+  private async handOver(
+    live: LiveSession,
+    event: Extract<SessionRuntimeEvent, { type: "released" }>,
+  ): Promise<void> {
+    const { interrupted, done } = event
+
+    live.unwatch()
+    this.parked.delete(live.id)
+    const restored = await done.finally(() => {
+      if (this.live.get(live.id) === live) this.live.delete(live.id)
+    })
+    const connections = [...live.connections]
+
+    live.connections.clear()
+    for (const [index, connection] of connections.entries()) {
+      connection.sessionIds.delete(live.id)
+      connection.send({
+        type: "event",
+        event: {
+          type: "session_released",
+          sessionId: live.id,
+          interrupted,
+          ...(index === 0 && restored ? { restored } : {}),
+        },
+      })
+    }
+    const tasksRunning = live.runtime.hasRunningTasks()
+
+    if (!tasksRunning) this.markRunning(live.id, false)
+    if (this.options.isClosing()) return
+    this.options.broadcastServerSnapshot()
+
+    if (tasksRunning) void this.reopen(live.id)
+  }
+
+  private async reopen(id: string): Promise<void> {
+    try {
+      await this.maybeDispose(await this.acquire(id, () => this.options.service.openSession(id)))
+    } catch (error) {
+      this.markRunning(id, false)
+
+      if (!(error instanceof GatewayError)) this.options.reportError(error)
+    }
+  }
+
   private async release(live: LiveSession): Promise<void> {
     this.parked.delete(live.id)
     live.unsubscribe()
+    live.unwatch()
     live.disposing = live.runtime.dispose().finally(() => {
       if (this.live.get(live.id) === live) this.live.delete(live.id)
     })

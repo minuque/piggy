@@ -36,9 +36,12 @@ func (h *Hub) reattachAfterHistory(sessionID string) {
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 		defer cancel()
-		snap, err := h.Client.AttachSession(ctx, sessionID, false, after)
+		snap, err := h.Client.AttachSession(ctx, sessionID, "", after)
 		if err != nil {
 			h.RunUI(func() {
+				if h.followExternal(sessionID, err) {
+					return
+				}
 				h.SyncWatchedSession()
 			})
 			return

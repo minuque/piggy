@@ -3,14 +3,14 @@ import { SessionManager } from "@earendil-works/pi-coding-agent"
 import type { TranscriptItem, TurnTiming } from "@piggy/protocol"
 import { TranscriptProjection } from "./transcript.js"
 import { readTurnTimings } from "./turn-timing.js"
-import { isTurnUnfinished } from "./turn-state.js"
+import { unfinishedTurnEntry } from "./turn-state.js"
 
 const MAX_CACHED = 6
 const MAX_CACHED_BYTES = 24 * 1024 * 1024
 
 type Projected = { items: TranscriptItem[]; timings: TurnTiming[] }
 
-type FullRead = { version: string; unfinished: boolean } & Projected
+type FullRead = { version: string; unfinishedEntry: string | undefined } & Projected
 
 export type DiskRead = { unchanged: true } | FullRead
 
@@ -40,18 +40,22 @@ function estimateProjectedBytes(value: Projected): number {
   return bytes
 }
 
+export async function fileVersion(path: string): Promise<string> {
+  const { mtimeMs, size } = await stat(path)
+  return `${mtimeMs}:${size}`
+}
+
 export class DiskTranscripts {
   private readonly cache = new Map<
     string,
-    { version: string; value: Projected; unfinished: boolean; bytes: number }
+    { version: string; value: Projected; unfinishedEntry: string | undefined; bytes: number }
   >()
   private totalBytes = 0
 
   async read(path: string): Promise<FullRead>
   async read(path: string, known: string | undefined): Promise<DiskRead>
   async read(path: string, known?: string): Promise<DiskRead> {
-    const info = await stat(path)
-    const version = `${info.mtimeMs}:${info.size}`
+    const version = await fileVersion(path)
     const cached = this.cache.get(path)
 
     if (cached) {
@@ -71,7 +75,7 @@ export class DiskTranscripts {
     if (cached?.version === version) {
       this.cache.set(path, cached)
       this.totalBytes += cached.bytes
-      return { version, unfinished: cached.unfinished, ...cached.value }
+      return { version, unfinishedEntry: cached.unfinishedEntry, ...cached.value }
     }
 
     const entries = SessionManager.open(path).getBranch()
@@ -79,10 +83,10 @@ export class DiskTranscripts {
       items: new TranscriptProjection().transcript(entries),
       timings: readTurnTimings(entries),
     }
-    const unfinished = isTurnUnfinished(entries)
+    const unfinishedEntry = unfinishedTurnEntry(entries)?.id
     const bytes = estimateProjectedBytes(value)
 
-    this.cache.set(path, { version, value, unfinished, bytes })
+    this.cache.set(path, { version, value, unfinishedEntry, bytes })
     this.totalBytes += bytes
 
     while (
@@ -98,6 +102,6 @@ export class DiskTranscripts {
       this.cache.delete(oldestKey)
     }
 
-    return { version, unfinished, ...value }
+    return { version, unfinishedEntry, ...value }
   }
 }

@@ -122,6 +122,8 @@ func (h *Hub) HandleServerEvent(ev gateway.ServerEvent) {
 		if ev.SessionID != "" {
 			h.LoadSessionHistory(ev.SessionID, true)
 		}
+	case "session_released":
+		h.releaseSession(ev)
 	case "preferences_changed":
 		if ev.Preferences != nil {
 			h.ApplyPreferences(*ev.Preferences)
@@ -219,7 +221,7 @@ func (h *Hub) ApplySessionSnapshot(snap gateway.SessionSnapshot) {
 			break
 		}
 	}
-	b.ExternalTurn = snap.UnfinishedTurn
+	b.ExternalTurn = false
 	dialogsChanged := h.applyExtensionUI(b, snap)
 	if dialogsChanged && snap.ID != h.ActiveSessionID {
 		h.emitStateChanged()
@@ -313,7 +315,13 @@ func (h *Hub) SyncWatchedSession() {
 			_ = h.Client.UnwatchSession(ctx, prev)
 		}
 		if target != "" {
-			_ = h.Client.WatchSession(ctx, target)
+			if h.Client.WatchSession(ctx, target) == nil {
+				h.RunUI(func() {
+					if h.WatchedSessionID == target {
+						h.LoadSessionHistory(target, true)
+					}
+				})
+			}
 		}
 	}()
 }
@@ -434,6 +442,7 @@ func (h *Hub) ApplySessionHistory(sessionID string, page gateway.TranscriptPageR
 }
 
 func (h *Hub) applyHistoryPage(cur *Bucket, sessionID string, page gateway.TranscriptPageResponse) {
+	settled := false
 	if !page.Unchanged {
 		var merged []gateway.TranscriptItem
 		if page.Append != nil {
@@ -458,6 +467,7 @@ func (h *Hub) applyHistoryPage(cur *Bucket, sessionID string, page gateway.Trans
 			cur.FileVersion = page.Version
 		}
 		if !cur.Attached {
+			settled = cur.ExternalTurn && !page.ExternalTurn
 			cur.ExternalTurn = page.ExternalTurn
 		}
 		cur.HistoryReady = true
@@ -472,5 +482,8 @@ func (h *Hub) applyHistoryPage(cur *Bucket, sessionID string, page gateway.Trans
 		h.TranscriptItems = cur.Items()
 		h.emitTimelineChanged()
 		h.emitStateChanged()
+		if settled {
+			h.reattachAfterHistory(sessionID)
+		}
 	}
 }

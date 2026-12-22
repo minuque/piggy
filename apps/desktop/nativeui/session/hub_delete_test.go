@@ -27,7 +27,7 @@ func (c *stubDeleteClient) DeleteSession(context.Context, string) error {
 	return <-c.deleted
 }
 
-func (c *stubDeleteClient) AttachSession(_ context.Context, id string, _ bool, _ string) (*gateway.SessionSnapshot, error) {
+func (c *stubDeleteClient) AttachSession(_ context.Context, id, _, _ string) (*gateway.SessionSnapshot, error) {
 	close(c.attached)
 	return &gateway.SessionSnapshot{ID: id, Attached: true}, nil
 }

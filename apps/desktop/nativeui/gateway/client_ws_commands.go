@@ -63,10 +63,10 @@ func (c *WSGatewayClient) NavigateTree(ctx context.Context, sessionID, entryID s
 	return res.Session, res.EditorText, nil
 }
 
-func (c *WSGatewayClient) AttachSession(ctx context.Context, sessionID string, takeover bool, after string) (*SessionSnapshot, error) {
+func (c *WSGatewayClient) AttachSession(ctx context.Context, sessionID, takeover, after string) (*SessionSnapshot, error) {
 	cmd := map[string]any{"command": "attach_session", "sessionId": sessionID}
-	if takeover {
-		cmd["takeover"] = true
+	if takeover != "" {
+		cmd["takeover"] = takeover
 	}
 	if after != "" {
 		cmd["after"] = after

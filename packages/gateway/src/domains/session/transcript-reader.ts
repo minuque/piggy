@@ -10,10 +10,9 @@ import {
 import type { PiHostSession } from "./session-runtime.js"
 
 interface TranscriptSource {
-  live(
-    sessionId: string,
-  ): Pick<PiHostSession, "historyTranscript" | "getPhase" | "releaseIfAppended"> | undefined
+  live(sessionId: string): Pick<PiHostSession, "historyTranscript" | "sync"> | undefined
   findPath(sessionId: string): Promise<string | undefined>
+  ownsTurn(sessionId: string, entryId: string): boolean
 }
 
 const MAX_LIGHT_CACHE = 6
@@ -27,7 +26,7 @@ export class TranscriptReader {
   async page(sessionId: string, cursor: TranscriptCursor = {}): Promise<SessionTranscriptPage> {
     const live = this.source.live(sessionId)
 
-    if (live && !(live.getPhase() === "idle" && (await live.releaseIfAppended()))) {
+    if (live && (await live.sync())) {
       const full = live.historyTranscript()
       return transcriptPage(full.items, cursor, sessionId, {
         timings: full.timings,
@@ -38,11 +37,13 @@ export class TranscriptReader {
     const read = await this.disk.read(await this.path(sessionId), cursor.known)
 
     if ("unchanged" in read) return read
+    const externalTurn =
+      read.unfinishedEntry !== undefined && !this.source.ownsTurn(sessionId, read.unfinishedEntry)
     return transcriptPage(
       this.lightItems(sessionId, read.version, read.items),
       cursor,
       sessionId,
-      { timings: read.timings, version: read.version, externalTurn: read.unfinished },
+      { timings: read.timings, version: read.version, externalTurn },
       true,
     )
   }

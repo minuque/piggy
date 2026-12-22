@@ -127,7 +127,7 @@ const texts = (page: SessionTranscriptPage) =>
     : []
 
 describe("piggy 持有会话时文件被外部追加", () => {
-  it("piggy 自己写入不误判；外部追加后历史读盘，挂着的连接下一条命令得知", async () => {
+  it("piggy 自己写入不误判；外部追加后历史读盘，挂着的连接被断开，要重新挂载", async () => {
     const { path, transcript, request } = await start()
 
     expect(await request({ command: "attach_session", sessionId: "s-1" })).toMatchObject({
@@ -150,7 +150,7 @@ describe("piggy 持有会话时文件被外部追加", () => {
     expect(page).toHaveProperty("version")
     expect(texts(page)).toEqual(["第一句", "第一答", "外部提问", "外部回答"])
     expect(await request({ command: "prompt", sessionId: "s-1", message: "接着说" })).toMatchObject(
-      { ok: false, error: { code: "session_changed_elsewhere" } },
+      { ok: false, error: { code: "invalid_request" } },
     )
   })
 

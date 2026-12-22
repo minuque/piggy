@@ -1,6 +1,9 @@
 package gateway
 
-import "encoding/json"
+import (
+	"encoding/json"
+	"errors"
+)
 
 const (
 	ProtocolVersion = 1
@@ -109,6 +112,8 @@ type SystemEvent struct {
 	Level         string          `json:"level,omitempty"`
 	Message       string          `json:"message,omitempty"`
 	Command       string          `json:"command,omitempty"`
+	ToolName      string          `json:"toolName,omitempty"`
+	At            int64           `json:"at,omitempty"`
 }
 
 type TaskInfo struct {
@@ -190,7 +195,6 @@ type SessionSnapshot struct {
 	ThinkingLevel      string               `json:"thinkingLevel"`
 	Attached           bool                 `json:"attached"`
 	Locked             bool                 `json:"locked"`
-	UnfinishedTurn     bool                 `json:"unfinishedTurn,omitempty"`
 	Revision           int                  `json:"revision"`
 	Transcript         []TranscriptItem     `json:"transcript"`
 	Queue              []QueuedMessage      `json:"queue"`
@@ -315,6 +319,16 @@ func (e *ProtocolError) Error() string {
 	return e.Code + ": " + e.Message
 }
 
+const (
+	CodeSessionLocked           = "session_locked"
+	CodeSessionChangedElsewhere = "session_changed_elsewhere"
+)
+
+func HasCode(err error, code string) bool {
+	var protocolErr *ProtocolError
+	return errors.As(err, &protocolErr) && protocolErr.Code == code
+}
+
 type TurnTiming struct {
 	UserID    string `json:"userId"`
 	StartedAt int64  `json:"startedAt"`
@@ -390,6 +404,8 @@ type ServerEvent struct {
 	Keybindings  *KeybindingsView         `json:"keybindings,omitempty"`
 	Page         *TranscriptPageResponse  `json:"page,omitempty"`
 	RunningSince int64                    `json:"runningSince,omitempty"`
+	Interrupted  bool                     `json:"interrupted,omitempty"`
+	Restored     *RestoredDraft           `json:"restored,omitempty"`
 }
 
 type CommandResult struct {

@@ -80,8 +80,6 @@ export interface SessionSnapshot {
   thinkingLevel: ThinkingLevel
   attached: boolean
   locked: boolean
-  /** 打开时上一个回合没有结束且尚未接管：首次写入会被拒，接管后清除。 */
-  unfinishedTurn?: boolean
   revision: number
   transcript: TranscriptItem[]
   queue: QueuedMessage[]
@@ -112,7 +110,8 @@ export type Command =
       model?: ModelRef
       thinkingLevel?: ThinkingLevel
     }
-  | { command: "attach_session"; sessionId: string; takeover?: boolean; after?: string }
+  /** 外部回合没结束时拒绝挂载；takeover 带上用户看到的文件版本，文件没再变才接着写。 */
+  | { command: "attach_session"; sessionId: string; takeover?: string; after?: string }
   | { command: "detach_session"; sessionId: string }
   | { command: "fork_session"; sessionId: string; entryId?: string }
   | { command: "get_tree"; sessionId: string }
@@ -257,6 +256,13 @@ export type ServerEvent =
   | { type: "session_history"; sessionId: string; page: SessionTranscriptPage }
   /** 会话文件变了（外部追加、改名或删除）：客户端自己决定要不要重拉历史。 */
   | { type: "session_file_changed"; sessionId: string }
+  /** 别的进程写了这个会话，网关已停手并断开挂载；没发出的排队消息退回草稿。 */
+  | {
+      type: "session_released"
+      sessionId: string
+      interrupted: boolean
+      restored?: RestoredDraft
+    }
   | { type: "preferences_changed"; preferences: UserPreferences }
   | { type: "keybindings_changed"; keybindings: KeybindingsView }
   | { type: "session_archives_changed"; archives: SessionArchives }
