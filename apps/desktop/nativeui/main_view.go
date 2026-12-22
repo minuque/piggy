@@ -89,7 +89,7 @@ func (w *Workbench) viewHeader(slotW func() float32) {
 }
 
 func (w *Workbench) headerInset(bar ui.TitleBar, slotW float32) float32 {
-	return w.toggleLeft(bar, slotW) + w.sidebar.ToggleWidth.Get() + 8 - (framePad + slotW + panelBorder)
+	return w.toggleLeft(bar) + w.sidebar.ToggleWidth.Get() + 8 - (framePad + slotW + panelBorder)
 }
 
 func (w *Workbench) workspaceActions(slotW func() float32) workspace.Actions {
