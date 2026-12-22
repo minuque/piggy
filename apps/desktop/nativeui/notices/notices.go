@@ -155,7 +155,7 @@ func sessionEventNotice(kind, sessionID, title, body string) (ui.Toast, bool) {
 	action := locales.NotifyOpen()
 	switch kind {
 	case "input":
-		toastType = "warning"
+		toastType = "waiting"
 		action = locales.NotifyView()
 	case "error":
 		toastType = "error"

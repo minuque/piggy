@@ -119,7 +119,7 @@ func sessionPaletteItems(st *State, hub *session.Hub, query string, detailSize f
 			},
 			Trailing: func(ui.ListRow) {
 				if !archived {
-					if ic, col := stateIconAndColor(hub.SessionState(sess.ID)); ic != "" {
+					if ic, col := kit.StateIcon(hub.SessionState(sess.ID)); ic != "" {
 						theme.StaticIcon(ic, 14, col)
 					}
 				}

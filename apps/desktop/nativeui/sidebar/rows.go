@@ -17,23 +17,6 @@ const (
 	listRowGap = theme.Space1
 )
 
-func stateIconAndColor(state string) (string, style.Color) {
-	switch state {
-	case "waiting":
-		return "message-circle-question", style.Palette.Warning
-	case "running":
-		return "circle-dashed", theme.Cyan
-	case "unread":
-		return "circle-check", style.Palette.Success
-	case "error":
-		return "circle-alert", style.Palette.Danger
-	case "draft":
-		return "pen", style.Palette.Warning
-	default:
-		return "", style.Palette.TextMuted
-	}
-}
-
 func stateLabel(state string) string {
 	switch state {
 	case "waiting":
@@ -217,7 +200,7 @@ func viewGroupHeader(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 				theme.StaticIcon("pin", 12, style.Palette.TextMuted)
 			}
 			ui.Show(func() bool { return isCollapsed() && row.HiddenState != "" }, func() {
-				if ic, col := stateIconAndColor(row.HiddenState); ic != "" {
+				if ic, col := kit.StateIcon(row.HiddenState); ic != "" {
 					theme.StaticIcon(ic, 14, col)
 				}
 			})
@@ -390,7 +373,7 @@ func viewFolderSessionTrailing(ts *theme.ThemeState, st *State, hub *session.Hub
 		viewHoverActions(ts, hub, item)
 	}, func() {
 		ui.Row().Style(style.Gap(theme.Space1), style.Align(style.Center), style.NoShrink(true)).Children(func() {
-			if ic, col := stateIconAndColor(item.State); ic != "" {
+			if ic, col := kit.StateIcon(item.State); ic != "" {
 				statusIconView(ts, ic, col)
 			} else if item.IsFork && item.Indent == 0 {
 				theme.Glyph("split", 12, style.Palette.TextMuted)
@@ -535,7 +518,7 @@ func viewInboxStateSlot(ts *theme.ThemeState, st *State, hub *session.Hub, item 
 	ui.Show(showArchive, func() {
 		viewHoverActions(ts, hub, item)
 	}, func() {
-		if ic, col := stateIconAndColor(item.State); ic != "" {
+		if ic, col := kit.StateIcon(item.State); ic != "" {
 			ui.Row().Style(style.Gap(theme.Space1), style.Align(style.Center), style.NoShrink(true)).Children(func() {
 				statusIconView(ts, ic, col)
 				if lbl := stateLabel(item.State); lbl != "" {

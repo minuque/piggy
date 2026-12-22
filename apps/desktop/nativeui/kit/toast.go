@@ -9,18 +9,18 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-func toastToneIcon(kind string) (string, s.Color, s.Color) {
+func toastIcon(kind string) (string, s.Color) {
 	switch kind {
 	case "success":
-		return "check", s.Palette.Success, theme.SuccessSubtle
+		return StateIcon("unread")
+	case "waiting", "error":
+		return StateIcon(kind)
 	case "warning":
-		return "triangle-alert", s.Palette.Warning, theme.WarningSubtle
-	case "error":
-		return "circle-alert", s.Palette.Danger, theme.DangerSubtle
+		return "triangle-alert", s.Palette.Warning
 	case "info":
-		return "info", theme.Cyan, theme.CyanSubtle
+		return "info", theme.Cyan
 	default:
-		return "bell", s.Palette.TextMuted, theme.HoverBg
+		return "bell", s.Palette.TextMuted
 	}
 }
 
@@ -57,19 +57,9 @@ func toastCardStyle(root ui.Element) {
 }
 
 func toastCardBody(ts *theme.ThemeState, id, kind, title, desc, action string, actionButton func() ui.Element, closeButton func() ui.Element) {
-	iconName, iconColor, iconBg := toastToneIcon(kind)
+	iconName, iconColor := toastIcon(kind)
 	ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-		ui.Box().Style(
-			s.Width(theme.ControlSM),
-			s.Height(theme.ControlSM),
-			s.Radius(theme.RadiusMD),
-			s.Background(iconBg),
-			s.Justify(s.Center),
-			s.Align(s.Center),
-			s.NoShrink(true),
-		).Children(func() {
-			theme.StaticIcon(iconName, 12, iconColor)
-		})
+		theme.StaticIcon(iconName, 16, iconColor)
 		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.SpaceHalf)).Children(func() {
 			CutTip(ui.Text(title).Style(
 				theme.Text(theme.TextMD),
