@@ -49,8 +49,6 @@ func (w *Workbench) onboardingActions() onboarding.Actions {
 		RunUI:         w.runUI,
 		UpdateStatus:  w.UpdateRuntimeStatus,
 		Window:        w.window,
-		OnThemePref:   w.syncThemePrefs,
-		OnSidebarPref: func() { w.sidebar.BumpIcons(); w.sidebar.Rebuild(w.hub) },
 		PickDirectory: w.pickDirectory,
 		OpenProject:   w.openProject,
 		OpenExternal:  w.openExternal,

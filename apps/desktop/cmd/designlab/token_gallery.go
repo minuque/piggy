@@ -98,8 +98,13 @@ var colorTokens = []tokenGroup[s.Color]{
 		{"MediaHover", theme.MediaHover},
 		{"MediaCheckerA", theme.MediaCheckerA},
 		{"MediaCheckerB", theme.MediaCheckerB},
-		{"Ink", theme.Ink},
-		{"InkHighlight", theme.InkHighlight},
+	}},
+	{"首启引导", []themeToken[s.Color]{
+		{"BrandSkyTop", theme.BrandSkyTop},
+		{"BrandSkyBottom", theme.BrandSkyBottom},
+		{"PigSkin", theme.PigSkin},
+		{"PigSnout", theme.PigSnout},
+		{"PigInk", theme.PigInk},
 	}},
 }
 
@@ -110,6 +115,7 @@ var textTokens = []themeToken[float32]{
 	{"TextLG", theme.TextLG},
 	{"TextXL", theme.TextXL},
 	{"TextDisplay", theme.TextDisplay},
+	{"TextHero", theme.TextHero},
 }
 
 var radiusTokens = []themeToken[float32]{

@@ -2,11 +2,10 @@ package onboarding
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/egoist/mygo/ui"
-	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 )
 
@@ -54,22 +53,9 @@ const (
 )
 
 const (
-	stepWelcome    = "welcome"
-	stepRuntime    = "runtime"
-	stepModels     = "models"
-	stepAppearance = "appearance"
-	stepProject    = "project"
-)
-
-type stepDef struct {
-	id     string
-	label  func() string
-	script func() string
-}
-
-var (
-	themeValues   = []string{"auto", "light", "dark"}
-	sidebarValues = []string{"folders", "inbox"}
+	stepRuntime = "runtime"
+	stepModels  = "models"
+	stepProject = "project"
 )
 
 type projectRow struct {
@@ -116,22 +102,24 @@ type State struct {
 	dismissed bool
 	launching *ui.Signal[bool]
 	stepIdx   *ui.Signal[int]
-	reached   *ui.Signal[int]
-	sketchRev *ui.Signal[uint64]
+	leaving   *ui.Signal[bool]
 
 	manualOpen *ui.Signal[bool]
 	connected  *ui.Signal[bool]
 	scan       *ui.Signal[scanInfo]
-	themeIdx   *ui.Signal[int]
-	sidebarIdx *ui.Signal[int]
 
 	providers        *ui.Signal[[]gateway.ProviderItem]
 	providersLoading *ui.Signal[bool]
 	providersErr     *ui.Signal[string]
 	providersState   int
+	needsModels      *ui.Signal[bool]
 	defaultModel     *ui.Signal[gateway.DefaultModelView]
+	wantedModel      *ui.Signal[gateway.DefaultModelView]
+	modelPalette     *kit.PaletteState
 	activeProvider   *ui.Signal[string]
+	advanceOnOK      bool
 	keyDraft         *ui.Signal[string]
+	keyFocused       *ui.Signal[bool]
 	keyVisible       *ui.Signal[bool]
 	baseURLDraft     *ui.Signal[string]
 	modelDraft       *ui.Signal[string]
@@ -141,9 +129,7 @@ type State struct {
 
 	projects        *ui.Signal[[]projectRow]
 	selectedProject *ui.Signal[string]
-	hoverFolder     *ui.Signal[bool]
-
-	pv *previewState
+	folderOver      *ui.Signal[bool]
 }
 
 func NewState() *State {
@@ -155,19 +141,20 @@ func NewState() *State {
 		mode:             ui.NewSignal(ModeFresh),
 		launching:        ui.NewSignal(false),
 		stepIdx:          ui.NewSignal(0),
-		reached:          ui.NewSignal(0),
-		sketchRev:        ui.NewSignal(uint64(1)),
+		leaving:          ui.NewSignal(false),
 		manualOpen:       ui.NewSignal(false),
 		connected:        ui.NewSignal(false),
 		scan:             ui.NewSignal(scanInfo{}),
-		themeIdx:         ui.NewSignal(0),
-		sidebarIdx:       ui.NewSignal(0),
 		providers:        ui.NewSignalFunc([]gateway.ProviderItem(nil), nil),
 		providersLoading: ui.NewSignal(false),
 		providersErr:     ui.NewSignal(""),
+		needsModels:      ui.NewSignal(false),
 		defaultModel:     ui.NewSignal(gateway.DefaultModelView{}),
+		wantedModel:      ui.NewSignal(gateway.DefaultModelView{}),
+		modelPalette:     kit.NewPaletteState(),
 		activeProvider:   ui.NewSignal(""),
 		keyDraft:         ui.NewSignal(""),
+		keyFocused:       ui.NewSignal(false),
 		keyVisible:       ui.NewSignal(false),
 		baseURLDraft:     ui.NewSignal(""),
 		modelDraft:       ui.NewSignal(""),
@@ -176,17 +163,16 @@ func NewState() *State {
 		promptInput:      ui.NewSignal(""),
 		projects:         ui.NewSignalFunc([]projectRow(nil), nil),
 		selectedProject:  ui.NewSignal(""),
-		hoverFolder:      ui.NewSignal(false),
-		pv:               newPreviewState(),
+		folderOver:       ui.NewSignal(false),
 	}
 }
 
 func (s *State) Show(status RuntimeStatus) {
-	s.open(ModeFresh, status, 0)
+	s.open(ModeFresh, status)
 }
 
 func (s *State) ShowGuide() {
-	s.open(ModeExisting, s.Status.Peek(), 0)
+	s.open(ModeExisting, s.Status.Peek())
 }
 
 func (s *State) ShowFirstRun() bool {
@@ -197,7 +183,7 @@ func (s *State) ShowFirstRun() bool {
 	return true
 }
 
-func (s *State) open(mode Mode, status RuntimeStatus, step int) {
+func (s *State) open(mode Mode, status RuntimeStatus) {
 	s.mode.Set(mode)
 	s.Status.Set(status)
 	if status.Mirror == "cn" {
@@ -208,11 +194,15 @@ func (s *State) open(mode Mode, status RuntimeStatus, step int) {
 	s.LaunchErr.Set("")
 	s.launching.Set(false)
 	s.manualOpen.Set(false)
-	s.stepIdx.Set(step)
-	s.reached.Set(step)
+	s.stepIdx.Set(0)
+	s.leaving.Set(false)
+	s.folderOver.Set(false)
+	s.keyFocused.Set(false)
+	s.needsModels.Set(false)
 	s.providersState = 0
+	s.wantedModel.Set(gateway.DefaultModelView{})
+	s.advanceOnOK = false
 	s.ping.Set(pingState{})
-	s.bumpSketch()
 	s.Active.Set(true)
 }
 
@@ -224,6 +214,7 @@ func (s *State) Exit() {
 	s.Active.Set(false)
 	s.LaunchErr.Set("")
 	s.launching.Set(false)
+	s.modelPalette.Open.Set(false)
 	if l := s.login.Peek(); l.cancel != nil {
 		l.cancel()
 	}
@@ -270,51 +261,21 @@ func (s *State) SyncHub(hub *session.Hub, workspaces []string, piVersion string)
 	scan.piVersion = piVersion
 	scan.sessions = len(sessions)
 	s.scan.Set(scan)
-	s.themeIdx.Set(max(0, indexOf(themeValues, hub.Prefs.Theme)))
-	s.sidebarIdx.Set(max(0, indexOf(sidebarValues, hub.Prefs.SidebarMode)))
 }
 
-func indexOf(values []string, v string) int {
-	for i, item := range values {
-		if item == v {
-			return i
-		}
+func (s *State) steps() []string {
+	if s.mode.Get() == ModeFresh {
+		return []string{stepRuntime, stepModels, stepProject}
 	}
-	return -1
-}
-
-func (s *State) steps() []stepDef {
-	script := func(i int, name func() string) func() string {
-		return func() string { return locales.OnboardingStepScript(fmt.Sprintf("%02d", i), name()) }
+	if s.needsModels.Get() {
+		return []string{stepModels, stepProject}
 	}
-	if s.mode.Get() == ModeExisting {
-		return []stepDef{
-			{id: stepWelcome, label: locales.OnboardingStepWelcome, script: script(1, locales.OnboardingScriptWelcome)},
-			{id: stepModels, label: locales.OnboardingStepModels, script: script(2, locales.OnboardingScriptModels)},
-			{id: stepAppearance, label: locales.OnboardingStepAppearance, script: script(3, locales.OnboardingScriptAppearance)},
-			{id: stepProject, label: locales.OnboardingStepEnter, script: script(4, locales.OnboardingScriptWorkspace)},
-		}
-	}
-	return []stepDef{
-		{id: stepWelcome, label: locales.OnboardingStepWelcome, script: script(1, locales.OnboardingScriptWelcome)},
-		{id: stepRuntime, label: locales.OnboardingStepRuntime, script: script(2, locales.OnboardingScriptRuntime)},
-		{id: stepModels, label: locales.OnboardingStepModels, script: script(3, locales.OnboardingScriptModels)},
-		{id: stepAppearance, label: locales.OnboardingStepAppearance, script: script(4, locales.OnboardingScriptAppearance)},
-		{id: stepProject, label: locales.OnboardingStepProject, script: script(5, locales.OnboardingScriptWorkspace)},
-	}
-}
-
-func (s *State) currentStep() stepDef {
-	steps := s.steps()
-	idx := s.stepIdx.Get()
-	if idx < 0 || idx >= len(steps) {
-		return steps[0]
-	}
-	return steps[idx]
+	return []string{stepProject}
 }
 
 func (s *State) currentStepID() string {
-	return s.currentStep().id
+	steps := s.steps()
+	return steps[min(max(s.stepIdx.Get(), 0), len(steps)-1)]
 }
 
 func (s *State) existing() bool {
@@ -322,16 +283,7 @@ func (s *State) existing() bool {
 }
 
 func (s *State) goStep(next int) {
-	steps := s.steps()
-	next = min(max(next, 0), len(steps)-1)
-	s.stepIdx.Set(next)
-	if next > s.reached.Peek() {
-		s.reached.Set(next)
-	}
-	s.hoverFolder.Set(false)
-	s.bumpSketch()
-}
-
-func (s *State) bumpSketch() {
-	s.sketchRev.Update(func(v uint64) uint64 { return v + 1 })
+	s.keyFocused.Set(false)
+	s.folderOver.Set(false)
+	s.stepIdx.Set(min(max(next, 0), len(s.steps())-1))
 }

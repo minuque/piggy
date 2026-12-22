@@ -53,7 +53,7 @@
 | `apps/desktop/nativeui/changelog/` `L3` | 更新日志弹窗 | `changelog.go` |
 | `apps/desktop/nativeui/splash/` `L3` | 启动页 | `splash.go` |
 | `apps/desktop/nativeui/telemetry/` `L3` | 顶栏资源与界面延迟采样 | `telemetry.go`（+1 测试） |
-| `apps/desktop/nativeui/onboarding/` `L3` | 首次启动引导流程与预览 | `models.go`、`preview.go`、`preview_body.go`、`providers.go`、`sketch.go`、`state.go`、`steps.go`、`view.go` |
+| `apps/desktop/nativeui/onboarding/` `L3` | 首次启动引导：小猪探头场景、环境、模型与项目三步 | `models.go`、`pig.go`、`providers.go`、`state.go`、`steps.go`、`view.go` |
 | `apps/desktop/nativeui/settings/` `L3` | 设置页壳、状态与子页签模块注册 | `aliases.go`、`page.go`、`state.go`、`tab_modules.go`（+1 测试） |
 | `apps/desktop/nativeui/settings/shared/` `L3` | 设置页公共表单、文档阅读器、作用域栏与 Pi 更新辅助 | `doc_reader.go`、`form.go`、`host.go`、`module.go`、`motion.go`、`pi_update.go`、`scope_bar.go`、`types.go`、`ui.go`（+2 测试） |
 | `apps/desktop/nativeui/settings/app/` `L3` | 常规、外观、通知、快捷键、项目、Pi 高级与重置默认页 | `about.go`、`aliases.go`、`appearance.go`、`general.go`、`keybindings.go`、`module.go`、`notifications.go`、`pi_advanced.go`、`pi_update_view.go`、`projects.go`、`reset.go`、`state.go`（+3 测试） |

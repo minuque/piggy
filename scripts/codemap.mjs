@@ -169,7 +169,11 @@ export const CODEMAP_SECTIONS = [
       { dir: "apps/desktop/nativeui/changelog", layer: "L3", role: "更新日志弹窗" },
       { dir: "apps/desktop/nativeui/splash", layer: "L3", role: "启动页" },
       { dir: "apps/desktop/nativeui/telemetry", layer: "L3", role: "顶栏资源与界面延迟采样" },
-      { dir: "apps/desktop/nativeui/onboarding", layer: "L3", role: "首次启动引导流程与预览" },
+      {
+        dir: "apps/desktop/nativeui/onboarding",
+        layer: "L3",
+        role: "首次启动引导：小猪探头场景、环境、模型与项目三步",
+      },
       {
         dir: "apps/desktop/nativeui/settings",
         layer: "L3",

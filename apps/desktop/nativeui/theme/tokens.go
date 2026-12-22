@@ -14,6 +14,7 @@ const (
 	TextLG      = 14
 	TextXL      = 16
 	TextDisplay = 24
+	TextHero    = 32
 )
 
 const (

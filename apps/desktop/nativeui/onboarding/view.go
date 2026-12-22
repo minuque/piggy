@@ -1,7 +1,7 @@
 package onboarding
 
 import (
-	"fmt"
+	"time"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -18,8 +18,6 @@ type Actions struct {
 	RunUI         func(func())
 	UpdateStatus  func(RuntimeStatus)
 	Window        *kit.WindowActions
-	OnThemePref   func()
-	OnSidebarPref func()
 	PickDirectory func() (string, error)
 	OpenProject   func(cwd, sessionID string)
 	OpenExternal  func(string)
@@ -34,6 +32,13 @@ func (a Actions) runUI(fn func()) {
 	fn()
 }
 
+const (
+	sceneNarrow = 860
+	stageMargin = theme.Space8 * 2
+)
+
+var sceneTx = &ui.Transition{Animation: ui.Animation{Duration: theme.MotionSlow, Ease: ui.EaseOut}}
+
 func View(st *State, act Actions) {
 	win := act.Window
 	if win != nil && win.AlwaysOnTop != nil {
@@ -44,65 +49,146 @@ func View(st *State, act Actions) {
 	}
 	ui.OnCleanup(func() { cancelLogin(st, act) })
 	watchProviders(st, act)
+	watchInstalled(st, act)
 
-	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(s.Palette.Background)).Children(func() {
-		topBar(st, act, win)
-		ui.ScrollView().Style(s.Grow(1), s.Width(s.Fill)).Children(func() {
-			ui.Row().Style(
+	size := ui.Current().Size()
+	narrow := func() bool { return size.Get().Width < sceneNarrow }
+	pigW := func() float32 {
+		if narrow() {
+			return size.Get().Width * 0.42
+		}
+		return min(540, size.Get().Width*0.46)
+	}
+	stageW := func() float32 {
+		if narrow() {
+			return size.Get().Width * 0.52
+		}
+		return min(480, size.Get().Width*0.46)
+	}
+	stageRight := func() float32 {
+		if narrow() {
+			return size.Get().Width * 0.04
+		}
+		return size.Get().Width * 0.07
+	}
+
+	scene := ui.Box().Key("onboarding").Style(
+		s.Position(s.Absolute),
+		s.Left(0), s.Top(0), s.Right(0), s.Bottom(0),
+		s.ZIndex(40),
+		s.Overflow(s.Clip),
+		ui.GradientFill(ui.LinearGradient{Angle: 180, From: theme.BrandSkyTop, To: theme.BrandSkyBottom}),
+		ui.Animate(sceneTx),
+		s.Exit(s.Opacity(0)),
+	)
+	scene.OnFileDragOver(func(over bool) {
+		st.folderOver.Set(over && st.currentStepID() == stepProject && !st.leaving.Peek())
+	})
+	scene.OnFileDrop(func(files []string) {
+		if st.currentStepID() == stepProject {
+			dropFolder(st, act, files)
+		}
+	})
+	scene.Children(func() {
+		pig := newPig(st, pigW)
+		scene.OnPointerMove(pig.lookAt)
+		ui.ScrollView().Style(
+			s.Position(s.Absolute),
+			s.Top(0), s.Bottom(0),
+			s.Right(func() s.Length { return s.Px(stageRight() - stageMargin) }),
+			s.Width(func() s.Length { return s.Px(stageW() + 2*stageMargin) }),
+		).Children(func() {
+			ui.Column().Style(
 				s.Width(s.Fill),
-				s.MaxWidth(1140),
 				s.Margin(s.AutoMargin),
-				s.Padding(theme.Space9, theme.Space8),
-				s.Gap(theme.Space8),
-				s.Align(s.Center),
-				s.Justify(s.Center),
+				s.Padding(theme.Space10*2, stageMargin),
 			).Children(func() {
-				ui.Column().Style(s.Width(440), s.MinWidth(380), s.Gap(theme.Space4), s.NoShrink(true)).Children(func() {
-					ui.Dynamic(func() {
-						switch st.currentStepID() {
-						case stepWelcome:
-							welcomeStep(st)
-						case stepRuntime:
-							runtimeStep(st, act)
-						case stepModels:
-							modelsStep(st, act)
-						case stepAppearance:
-							appearanceStep(st, act)
-						default:
-							projectStep(st, act)
-						}
-					})
+				ui.Dynamic(func() {
+					if !st.leaving.Get() {
+						stage(st, act, st.currentStepID())
+					}
 				})
-				previewStage(st, act)
+			})
+		})
+		sceneNav(st, act, win)
+		modelPalette(st, act)
+	})
+}
+
+func stage(st *State, act Actions, step string) {
+	ui.Column().Key("ob-stage:"+step).Style(s.Width(s.Fill), s.Gap(theme.Space5), kit.ViewSwitchMotion()).Children(func() {
+		ui.Text(func() string {
+			switch step {
+			case stepRuntime:
+				return runtimeTitle(st.Status.Get())
+			case stepModels:
+				return locales.OnboardingModelsTitle()
+			}
+			return projectTitle(st)
+		}).Style(theme.Text(theme.TextHero), s.FontWeight(600), s.TextColor(theme.White))
+		ui.Column().Key("ob-sheet").Style(
+			s.Width(s.Fill),
+			s.Padding(theme.Space4),
+			s.Gap(theme.Space3),
+			s.Radius(theme.Radius2XL),
+			s.Background(s.Palette.Background),
+			s.Shadow(theme.ShadowDialog),
+		).Children(func() {
+			ui.Dynamic(func() {
+				ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space3)).Children(func() {
+					switch step {
+					case stepRuntime:
+						runtimeStep(st, act)
+					case stepModels:
+						modelsStep(st, act)
+					default:
+						projectStep(st, act)
+					}
+				})
 			})
 		})
 	})
 }
 
-func topBar(st *State, act Actions, win *kit.WindowActions) {
-	bar := ui.Current().TitleBar()
-	ui.Row().Style(
-		s.Width(s.Fill),
-		s.Height(func() s.Length { return s.Px(max(bar.Get().Height, float32(48))) }),
-		s.Padding(func() s.Edges { return s.Pad(0, bar.Get().Right+theme.Space4, 0, bar.Get().Left+theme.Space6) }),
-		s.Align(s.Center),
-		s.BorderColor(theme.BorderSubtle),
-		s.BorderWidth(0, 0, 1, 0),
-	).DragWindow().Children(func() {
-		ui.Row().Style(s.Grow(1), s.Basis(0), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-			theme.AppLogo(18)
-			ui.Text(func() string { return st.currentStep().script() }).Style(
-				s.Font(handFont()),
-				s.Italic(true),
-				theme.Text(theme.TextLG),
-				s.FontWeight(500),
-				s.TextColor(s.Palette.Accent),
-			)
+func watchInstalled(st *State, act Actions) {
+	ui.Watch(func() bool {
+		rt := st.Status.Get()
+		return rt.OK && !rt.Installing
+	}, func(ready, _ bool) {
+		if !ready || !st.Status.Peek().JustInstalled || st.currentStepID() != stepRuntime {
+			return
+		}
+		time.AfterFunc(advanceDelay, func() {
+			act.runUI(func() {
+				if st.Active.Peek() && st.currentStepID() == stepRuntime {
+					continueFromRuntime(st, act)
+				}
+			})
 		})
-		progressBar(st)
-		ui.Row().Style(s.Grow(1), s.Basis(0), s.Gap(theme.Space2), s.Align(s.Center), s.Justify(s.End)).Children(func() {
+	})
+}
+
+func sceneNav(st *State, act Actions, win *kit.WindowActions) {
+	bar := ui.Current().TitleBar()
+	window := ui.Current()
+	ui.Themed(func() *ui.Theme { return theme.BrandTheme(window.Theme()) }).Style(
+		s.Position(s.Absolute),
+		s.Left(0), s.Top(0), s.Right(0),
+		s.Background(s.Transparent),
+	).Children(func() {
+		ui.Row().Style(
+			s.Width(s.Fill),
+			s.Height(func() s.Length { return s.Px(max(bar.Get().Height, float32(48))) }),
+			s.Padding(func() s.Edges { return s.Pad(0, bar.Get().Right+theme.Space4, 0, bar.Get().Left+theme.Space4) }),
+			s.Gap(theme.Space2),
+			s.Align(s.Center),
+		).DragWindow().Children(func() {
+			ui.Show(func() bool { return st.stepIdx.Get() > 0 && !st.launching.Get() && !st.leaving.Get() }, func() {
+				navButton("ob-back", "arrow-left", locales.OnboardingBack(), func() { st.goStep(st.stepIdx.Peek() - 1) })
+			})
+			ui.Spacer()
 			ui.Show(func() bool { return canSkip(st) }, func() {
-				ghostButton("ob-skip", locales.BoardSkip(), func() { finish(st, act, "", "") })
+				navButton("ob-skip", "", locales.OnboardingSkipForNow(), func() { skipStep(st, act) })
 			})
 			kit.WindowControls(win)
 		})
@@ -110,126 +196,40 @@ func topBar(st *State, act Actions, win *kit.WindowActions) {
 }
 
 func canSkip(st *State) bool {
-	if st.currentStepID() == stepProject || st.launching.Get() {
+	if st.launching.Get() || st.leaving.Get() {
 		return false
 	}
-	if st.existing() {
-		return true
+	return st.currentStepID() != stepRuntime
+}
+
+func skipStep(st *State, act Actions) {
+	if st.currentStepID() == stepModels {
+		cancelLogin(st, act)
+		st.goStep(st.stepIdx.Peek() + 1)
+		return
 	}
-	return st.Status.Get().OK
+	finish(st, act, "", "")
 }
 
-func progressBar(st *State) {
-	ui.Dynamic(func() {
-		steps := st.steps()
-		ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-			for i, step := range steps {
-				idx := i
-				label := step.label()
-				ui.Dynamic(func() {
-					cur := st.stepIdx.Get()
-					reachable := idx <= st.reached.Get() && !st.launching.Get()
-					w := float32(18)
-					bg := s.Palette.Border
-					if idx == cur {
-						w = 28
-						bg = s.Palette.Accent
-					} else if idx < cur {
-						bg = s.Palette.Accent.Alpha(0.48)
-					}
-					pill := ui.ButtonBase().Key(fmt.Sprintf("ob-step:%d", idx)).Label(label).Tooltip(label).Disabled(!reachable).Style(
-						s.Padding(theme.Space1, theme.Space1),
-						s.Cursor(s.CursorPointer),
-						s.Align(s.Center),
-						s.Justify(s.Center),
-					).OnClick(func() { st.goStep(idx) })
-					pill.Children(func() {
-						dot := ui.Box().Style(s.Width(w), s.Height(6), s.Radius(theme.RadiusFull), s.Background(bg))
-						if idx == cur {
-							dot.DrawOver(drawProgressRing)
-						}
-					})
-				})
-			}
-		})
-	})
-}
-
-func drawProgressRing(p *ui.Painter, r ui.Rect) {
-	ring := (&ui.Path{}).
-		MoveTo(r.X-3, r.Y-2).
-		CubeTo(r.X+r.W*0.3, r.Y-4.2, r.X+r.W*0.72, r.Y-3.8, r.X+r.W+3.5, r.Y-1.5).
-		CubeTo(r.X+r.W+5.5, r.Y+r.H*0.5, r.X+r.W+4.5, r.Y+r.H+2.5, r.X+r.W+2, r.Y+r.H+3.2).
-		CubeTo(r.X+r.W*0.65, r.Y+r.H+4.2, r.X+r.W*0.25, r.Y+r.H+3.6, r.X-3.2, r.Y+r.H+2).
-		CubeTo(r.X-5.2, r.Y+r.H*0.5, r.X-4.6, r.Y-0.5, r.X-3, r.Y-2).
-		Cap(ui.RoundCap).Join(ui.RoundJoin)
-	p.StrokePath(ring, 1.35, inkColor(p).Alpha(0.55))
-}
-
-func stepFooter(st *State, right func()) {
-	ui.Row().Style(s.Width(s.Fill), s.Margin(theme.Space2, 0, 0, 0), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-		if st.stepIdx.Get() > 0 && !st.launching.Get() {
-			ghostIconButton("ob-back", "arrow-left", locales.OnboardingBack(), func() { st.goStep(st.stepIdx.Peek() - 1) })
-		}
-		ui.Spacer()
-		if right != nil {
-			right()
-		}
-	})
-}
-
-func ghostButton(key, label string, onClick func()) ui.Element {
-	return ui.ButtonBase().Key(key).Label(label).Style(
+func navButton(key, icon, label string, onClick func()) {
+	ui.ButtonBase().Key(key).Label(label).Style(
 		s.Height(theme.ControlLG),
 		s.Padding(0, theme.Space3),
-		s.Radius(theme.RadiusMD),
-		s.Align(s.Center),
-		s.Justify(s.Center),
-		s.Cursor(s.CursorPointer),
-		s.Background(s.Transparent),
-		s.Hover(s.Background(theme.HoverBg)),
-	).OnClick(onClick).Children(func() {
-		ui.Text(label).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.TextColor(s.Palette.TextMuted))
-	})
-}
-
-func ghostIconButton(key, icon, label string, onClick func()) ui.Element {
-	return ui.ButtonBase().Key(key).Label(label).Style(
-		s.Height(theme.ControlLG),
-		s.Padding(0, theme.Space3, 0, theme.Space2),
 		s.Gap(theme.Space1),
 		s.Radius(theme.RadiusMD),
 		s.Align(s.Center),
 		s.Cursor(s.CursorPointer),
-		s.Background(s.Transparent),
-		s.Hover(s.Background(theme.HoverBg)),
+		s.Hover(s.Background(theme.MediaHover)),
 	).OnClick(onClick).Children(func() {
-		theme.StaticIcon(icon, 14, s.Palette.TextMuted)
-		ui.Text(label).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.TextColor(s.Palette.TextMuted))
+		if icon != "" {
+			theme.StaticIcon(icon, 16, theme.White)
+		}
+		ui.Text(label).Style(theme.Text(theme.TextLG), s.FontWeight(500), s.TextColor(theme.White))
 	})
 }
 
-func choiceCard(key, label string, selected bool, onClick func()) {
-	bg := theme.SurfaceCard
-	border := s.Palette.Border
-	if selected {
-		bg = theme.SelectedBg
-		border = s.Palette.Accent
-	}
-	ui.ButtonBase().Key(key).Label(label).Style(
-		s.Grow(1),
-		s.Height(46),
-		s.Radius(theme.RadiusLG),
-		s.Align(s.Center),
-		s.Justify(s.Center),
-		s.Cursor(s.CursorPointer),
-		s.Background(bg),
-		s.BorderWidth(1),
-		s.BorderColor(border),
-		s.Hover(s.Background(theme.HoverBg)),
-	).OnClick(onClick).Children(func() {
-		ui.Text(label).Style(theme.Text(theme.TextMD), s.FontWeight(500))
-	})
+func stepFooter(content func()) {
+	ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center), s.Justify(s.End)).Children(content)
 }
 
 func errorText(text string) {

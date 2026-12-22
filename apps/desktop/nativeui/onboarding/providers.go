@@ -19,6 +19,8 @@ const (
 	kindNewLocal  = "onboarding-local"
 	kindNewCustom = "onboarding-custom"
 	localDefault  = "http://127.0.0.1:11434/v1"
+
+	advanceDelay = 700 * time.Millisecond
 )
 
 var providerPriority = []string{"anthropic", "openai", "google", "deepseek", "minimax", "kimi", "zhipu", "openrouter"}
@@ -73,11 +75,17 @@ func loadProviders(st *State, act Actions, selectID string) {
 				}
 			}
 			st.scan.Set(scan)
-			pills := providerPills(resp.Providers)
+			if st.existing() && st.stepIdx.Peek() == 0 && scan.providers == 0 {
+				st.needsModels.Set(true)
+			}
 			target := selectID
 			if target == "" {
 				target = st.activeProvider.Peek()
 			}
+			if st.ping.Peek().phase == "ok" && target == st.activeProvider.Peek() {
+				adoptDefaultModel(st, act, target)
+			}
+			pills := providerPills(resp.Providers, target)
 			if findPill(pills, target) == nil {
 				target = pills[0].ID
 				for _, p := range pills {
@@ -94,7 +102,7 @@ func loadProviders(st *State, act Actions, selectID string) {
 	}()
 }
 
-func providerPills(list []gateway.ProviderItem) []gateway.ProviderItem {
+func providerPills(list []gateway.ProviderItem, keep string) []gateway.ProviderItem {
 	used := map[string]bool{}
 	var out []gateway.ProviderItem
 	add := func(p gateway.ProviderItem) {
@@ -115,7 +123,7 @@ func providerPills(list []gateway.ProviderItem) []gateway.ProviderItem {
 		}
 	}
 	for _, p := range list {
-		if p.Status.Configured {
+		if p.Status.Configured || p.ID == keep {
 			add(p)
 		}
 	}
@@ -136,8 +144,8 @@ func findPill(pills []gateway.ProviderItem, id string) *gateway.ProviderItem {
 }
 
 func activePill(st *State) (gateway.ProviderItem, bool) {
-	pills := providerPills(st.providers.Get())
-	if p := findPill(pills, st.activeProvider.Get()); p != nil {
+	active := st.activeProvider.Get()
+	if p := findPill(providerPills(st.providers.Get(), active), active); p != nil {
 		return *p, true
 	}
 	return gateway.ProviderItem{}, false
@@ -157,7 +165,7 @@ func selectProvider(st *State, act Actions, id string) {
 	st.ping.Set(pingState{})
 	base := ""
 	model := ""
-	if p := findPill(providerPills(st.providers.Peek()), id); p != nil {
+	if p := findPill(providerPills(st.providers.Peek(), id), id); p != nil {
 		base = p.BaseURL
 		if len(p.Models) > 0 {
 			model = p.Models[0].ID
@@ -189,10 +197,12 @@ func connectProvider(st *State, act Actions, p gateway.ProviderItem) {
 	}
 	key := strings.TrimSpace(st.keyDraft.Peek())
 	if isNewProvider(p) {
+		st.advanceOnOK = true
 		saveCustomAndTest(st, act, client, p)
 		return
 	}
 	if key != "" && p.Capabilities.APIKey {
+		st.advanceOnOK = true
 		startLogin(st, act, p.ID, "api_key", key)
 		st.ping.Set(pingState{phase: "running", text: locales.OnboardingPinging()})
 		return
@@ -201,6 +211,7 @@ func connectProvider(st *State, act Actions, p gateway.ProviderItem) {
 		st.ping.Set(pingState{phase: "error", text: locales.OnboardingKeyRequired()})
 		return
 	}
+	st.advanceOnOK = false
 	testProvider(st, act, p.ID)
 }
 
@@ -263,7 +274,7 @@ func testProvider(st *State, act Actions, providerID string) {
 			case res.OK:
 				st.ping.Set(pingState{phase: "ok", text: locales.OnboardingPingOK(res.LatencyMs)})
 				adoptDefaultModel(st, act, providerID)
-				st.bumpSketch()
+				advanceFromModels(st, act, providerID)
 			default:
 				msg := res.Message
 				if msg == "" {
@@ -290,7 +301,26 @@ func configuredModels(st *State) []gateway.DefaultModelView {
 	return out
 }
 
+func advanceFromModels(st *State, act Actions, providerID string) {
+	if !st.advanceOnOK {
+		return
+	}
+	st.advanceOnOK = false
+	time.AfterFunc(advanceDelay, func() {
+		act.runUI(func() {
+			if st.Active.Peek() && st.currentStepID() == stepModels && st.activeProvider.Peek() == providerID {
+				st.goStep(st.stepIdx.Peek() + 1)
+			}
+		})
+	})
+}
+
 func adoptDefaultModel(st *State, act Actions, providerID string) {
+	if wanted := st.wantedModel.Peek(); wanted.Provider == providerID {
+		st.wantedModel.Set(gateway.DefaultModelView{})
+		setDefaultModel(st, act, wanted)
+		return
+	}
 	cur := st.defaultModel.Peek()
 	models := configuredModels(st)
 	if cur.ID != "" && slices.ContainsFunc(models, func(m gateway.DefaultModelView) bool { return m.Provider == cur.Provider && m.ID == cur.ID }) {
@@ -302,22 +332,6 @@ func adoptDefaultModel(st *State, act Actions, providerID string) {
 			return
 		}
 	}
-}
-
-func cycleDefaultModel(st *State, act Actions) {
-	models := configuredModels(st)
-	if len(models) == 0 {
-		return
-	}
-	cur := st.defaultModel.Peek()
-	next := models[0]
-	for i, m := range models {
-		if m.Provider == cur.Provider && m.ID == cur.ID {
-			next = models[(i+1)%len(models)]
-			break
-		}
-	}
-	setDefaultModel(st, act, next)
 }
 
 func setDefaultModel(st *State, act Actions, m gateway.DefaultModelView) {
@@ -333,18 +347,35 @@ func setDefaultModel(st *State, act Actions, m gateway.DefaultModelView) {
 	}()
 }
 
-func modelName(st *State, m gateway.DefaultModelView) string {
+func pickModel(st *State, act Actions, m gateway.DefaultModelView) {
+	selectProvider(st, act, m.Provider)
+	if p, ok := activePill(st); ok && p.Status.Configured {
+		st.wantedModel.Set(gateway.DefaultModelView{})
+		setDefaultModel(st, act, m)
+		return
+	}
+	st.wantedModel.Set(m)
+}
+
+func chosenModel(st *State, providerID string) (gateway.ProviderModelItem, bool) {
+	m := st.wantedModel.Get()
+	if m.ID == "" {
+		m = st.defaultModel.Get()
+	}
+	if m.Provider != providerID {
+		return gateway.ProviderModelItem{}, false
+	}
 	for _, p := range st.providers.Get() {
-		if p.ID != m.Provider {
+		if p.ID != providerID {
 			continue
 		}
 		for _, item := range p.Models {
-			if item.ID == m.ID && item.Name != "" {
-				return item.Name
+			if item.ID == m.ID {
+				return item, true
 			}
 		}
 	}
-	return m.ID
+	return gateway.ProviderModelItem{}, false
 }
 
 func updateLogin(st *State, fn func(*loginState)) {

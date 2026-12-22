@@ -72,8 +72,11 @@ var (
 
 	BtnControl = s.LightDark(s.Hex("#FFFFFF"), s.Hex("#404047"))
 
-	Ink          = s.LightDark(s.Hex(AccentHex), s.Hex("#818CF8"))
-	InkHighlight = s.Hex("#EAB308").Alpha(0.5)
+	BrandSkyTop    = s.LightDark(s.Hex("#5C74CB"), s.Hex("#35457F"))
+	BrandSkyBottom = s.LightDark(s.Hex("#4A61B8"), s.Hex("#273465"))
+	PigSkin        = s.Hex("#FCE3B4")
+	PigSnout       = s.Hex("#FDA88E")
+	PigInk         = s.Hex("#002E47")
 
 	MediaScrim      = s.RGBA(8, 9, 12, 0.86)
 	MediaPanel      = s.RGBA(18, 20, 26, 0.84)
@@ -221,6 +224,14 @@ func (ts *ThemeState) Apply(c *ui.Context) {
 		c.SetThemes(light, dark)
 	}
 	c.SetTooltipStyle(tooltipStyle(ts.FontPx(12)))
+}
+
+func BrandTheme(base *ui.Theme) *ui.Theme {
+	t := *base
+	t.Text = White
+	t.TextMuted = White
+	t.SurfaceHover = MediaHover
+	return &t
 }
 
 const ScrollTrack = 10

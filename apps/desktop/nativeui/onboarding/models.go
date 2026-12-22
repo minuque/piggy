@@ -2,6 +2,7 @@ package onboarding
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	s "github.com/egoist/mygo/style"
@@ -13,142 +14,227 @@ import (
 )
 
 func modelsStep(st *State, act Actions) {
-	stepTitle(st, locales.OnboardingModelsTitle(), 152)
-
-	ui.Dynamic(func() {
-		list := st.providers.Get()
-		if len(list) == 0 {
-			if st.providersErr.Get() != "" {
-				kit.EmptyState(kit.EmptyStateSpec{
-					Key:   "ob-providers-failed",
-					Size:  kit.EmptyCard,
-					Kind:  kit.EmptyFailed,
-					Icon:  "circle-alert",
-					Title: locales.EmptyOnboardingProvidersFailed(),
-					Primary: &kit.EmptyAction{
-						Label:   locales.CommonRetry(),
-						Key:     "ob-providers-retry",
-						Retry:   true,
-						Busy:    st.providersLoading.Get,
-						OnClick: func() { loadProviders(st, act, "") },
-					},
-				})
-				return
-			}
-			kit.Skeleton(kit.SkeletonPills)
+	list := st.providers.Get()
+	if len(list) == 0 {
+		if st.providersErr.Get() != "" {
+			kit.EmptyState(kit.EmptyStateSpec{
+				Key:   "ob-providers-failed",
+				Size:  kit.EmptyCard,
+				Kind:  kit.EmptyFailed,
+				Icon:  "circle-alert",
+				Title: locales.EmptyOnboardingProvidersFailed(),
+				Primary: &kit.EmptyAction{
+					Label:   locales.CommonRetry(),
+					Key:     "ob-providers-retry",
+					Retry:   true,
+					Busy:    st.providersLoading.Get,
+					OnClick: func() { loadProviders(st, act, "") },
+				},
+			})
 			return
 		}
-		p, ok := activePill(st)
-		providerPillBar(st, act, providerPills(list), st.activeProvider.Get())
-		if !ok {
-			return
-		}
-		providerBanner(st, act, p)
-		providerInputs(st, act, p)
-	})
+		kit.Skeleton(kit.SkeletonPills)
+		return
+	}
+	active := st.activeProvider.Get()
+	providerGrid(st, act, providerPills(list, active), active)
+	p, ok := activePill(st)
+	if !ok {
+		return
+	}
+	if m, ok := chosenModel(st, p.ID); ok {
+		chosenModelRow(p, m)
+	}
+	providerAuth(st, act, p)
+	providerInputs(st, act, p)
 
-	stepFooter(st, func() {
-		ui.Dynamic(func() {
-			if st.defaultModel.Get().ID == "" {
-				ghostButton("ob-models-later", locales.OnboardingLater(), func() { st.goStep(st.stepIdx.Peek() + 1) })
-			}
+	if st.defaultModel.Get().ID != "" && p.Status.Configured {
+		stepFooter(func() {
 			kit.PrimaryButton(locales.OnboardingContinue()).Key("ob-models-next").OnClick(func() {
 				st.goStep(st.stepIdx.Peek() + 1)
 			})
 		})
-	})
+	}
 }
 
-func providerPillBar(st *State, act Actions, pills []gateway.ProviderItem, activeID string) {
-	ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Wrap(true), s.Align(s.Center)).Children(func() {
-		for _, prov := range pills {
-			item := prov
-			active := item.ID == activeID
-			bg := theme.SurfaceCard
-			border := s.Palette.Border
-			bw := float32(1)
-			fg := s.Palette.TextMuted
-			wt := s.Weight(500)
-			if active {
-				bg = theme.SelectedBg
-				border = s.Palette.Accent
-				bw = 1.5
-				fg = s.Palette.Text
-				wt = s.Weight(600)
-			}
-			ui.ButtonBase().Key("ob-prov:"+item.ID).Label(item.Name).Style(
-				s.Height(theme.ControlLG),
-				s.Padding(0, theme.Space3),
-				s.Gap(theme.Space2),
-				s.Radius(theme.RadiusLG),
-				s.Align(s.Center),
-				s.Cursor(s.CursorPointer),
-				s.Background(bg),
-				s.BorderWidth(bw),
-				s.BorderColor(border),
-				s.Hover(s.Background(theme.HoverBg)),
-			).OnClick(func() { selectProvider(st, act, item.ID) }).Children(func() {
+func providerGrid(st *State, act Actions, pills []gateway.ProviderItem, activeID string) {
+	tiles := make([]func(), 0, len(pills)+1)
+	for _, item := range pills {
+		tiles = append(tiles, func() {
+			tile := gridTile("ob-prov:"+item.ID, item.Name, item.ID == activeID, func() {
+				st.wantedModel.Set(gateway.DefaultModelView{})
+				selectProvider(st, act, item.ID)
+			})
+			tile.Children(func() {
 				if item.Kind == kindNewCustom || (item.Kind == "custom" && theme.VendorFamily(item.ID) != "ollama") {
-					theme.StaticIcon("plug", 14, fg)
+					theme.StaticIcon("plug", 16, s.Palette.TextMuted)
 				} else {
-					theme.VendorLogo(item.ID, 14)
+					theme.VendorLogo(item.ID, 16)
 				}
-				ui.Text(item.Name).Style(theme.Text(theme.TextMD), s.FontWeight(wt), s.TextColor(fg))
+				ui.Text(item.Name).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
 				if item.Status.Configured {
-					ui.Box().Style(s.Width(6), s.Height(6), s.Radius(theme.RadiusFull), s.Background(s.Palette.Success))
+					theme.StaticIcon("check", 14, s.Palette.Success)
+				}
+			})
+		})
+	}
+	tiles = append(tiles, func() {
+		gridTile("ob-models-more", locales.OnboardingMoreModels(), false, func() { st.modelPalette.Open.Set(true) }).Children(func() {
+			theme.StaticIcon("ellipsis", 16, s.Palette.TextMuted)
+			ui.Text(locales.OnboardingMoreModels()).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
+		})
+	})
+	ui.Column().Key("ob-providers").Style(s.Width(s.Fill), s.Gap(theme.Space2)).Children(func() {
+		for pair := range slices.Chunk(tiles, 2) {
+			ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2)).Children(func() {
+				for _, tile := range pair {
+					tile()
+				}
+				if len(pair) == 1 {
+					ui.Box().Style(s.Grow(1), s.Basis(0), s.Padding(0, theme.Space3), s.BorderWidth(1), s.BorderColor(s.Transparent))
 				}
 			})
 		}
 	})
 }
 
-func bannerBox(children func()) {
-	ui.Column().Key("ob-banner").Style(
-		s.Width(s.Fill),
-		s.Padding(theme.Space2, theme.Space3),
+func gridTile(key, label string, active bool, onClick func()) ui.Element {
+	bg, border := s.Transparent, s.Palette.Border
+	if active {
+		bg, border = theme.SelectedBg, s.Palette.Accent
+	}
+	return ui.ButtonBase().Key(key).Label(label).Style(
+		s.Grow(1),
+		s.Basis(0),
+		s.MinWidth(0),
+		s.Height(theme.ControlXL),
+		s.Padding(0, theme.Space3),
 		s.Gap(theme.Space2),
 		s.Radius(theme.RadiusLG),
-		s.Background(theme.SelectedBg.Alpha(0.65)),
+		s.Align(s.Center),
+		s.Cursor(s.CursorPointer),
+		s.Background(bg),
 		s.BorderWidth(1),
-		s.BorderColor(s.Palette.Accent.Alpha(0.32)),
-	).Children(children)
+		s.BorderColor(border),
+		s.Hover(s.Background(theme.HoverBg)),
+	).OnClick(onClick)
 }
 
-func providerBanner(st *State, act Actions, p gateway.ProviderItem) {
+func chosenModelRow(p gateway.ProviderItem, m gateway.ProviderModelItem) {
+	ui.Row().Key("ob-chosen-model").Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
+		theme.ModelLogo(p.ID, m.ID, 16)
+		ui.Text(modelTitle(m)).Style(theme.Text(theme.TextLG), s.FontWeight(500), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
+	})
+}
+
+func modelTitle(m gateway.ProviderModelItem) string {
+	if m.Name != "" {
+		return m.Name
+	}
+	return m.ID
+}
+
+func modelPalette(st *State, act Actions) {
+	refs := map[string]gateway.DefaultModelView{}
+	items := func() []kit.PaletteItem {
+		clear(refs)
+		query := strings.ToLower(strings.TrimSpace(st.modelPalette.Query.Get()))
+		current := st.wantedModel.Get()
+		if current.ID == "" {
+			current = st.defaultModel.Get()
+		}
+		var out []kit.PaletteItem
+		for _, p := range modelProviders(st.providers.Get()) {
+			for _, m := range p.Models {
+				title := modelTitle(m)
+				if !m.Enabled || !matchesModel(query, p, m) {
+					continue
+				}
+				ref := gateway.DefaultModelView{Provider: p.ID, ID: m.ID}
+				id := p.ID + "/" + m.ID
+				refs[id] = ref
+				item := kit.PaletteItem{
+					ID:    id,
+					Title: title,
+					Icon:  func() { theme.ModelLogo(p.ID, m.ID, 18) },
+					Detail: func() {
+						ui.Text(p.Name).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
+					},
+				}
+				switch {
+				case ref.Provider == current.Provider && ref.ID == current.ID:
+					item.Trailing = func(ui.ListRow) { theme.StaticIcon("check", 16, s.Palette.Accent) }
+				case p.Status.Configured:
+					item.Trailing = func(ui.ListRow) {
+						ui.Text(locales.OnboardingConnected()).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.Success))
+					}
+				}
+				out = append(out, item)
+			}
+		}
+		return out
+	}
+	kit.CommandPalette(st.modelPalette, kit.PaletteOptions{
+		Label:       locales.ModelSearchLabel,
+		Placeholder: locales.ModelSearchPlaceholder,
+		Empty: func() string {
+			if query := strings.TrimSpace(st.modelPalette.Query.Peek()); query != "" {
+				return locales.EmptyModelNoMatchQuery(query)
+			}
+			return locales.EmptyModelNone()
+		},
+		TextSize: func() float32 { return act.ThemeState.FontPx(theme.TextLG) },
+	}, items, func(id string) {
+		if ref, ok := refs[id]; ok {
+			pickModel(st, act, ref)
+		}
+	})
+}
+
+func modelProviders(list []gateway.ProviderItem) []gateway.ProviderItem {
+	rank := func(p gateway.ProviderItem) int {
+		if p.Status.Configured {
+			return -1
+		}
+		if i := slices.Index(providerPriority, theme.VendorFamily(p.ID)); i >= 0 {
+			return i
+		}
+		return len(providerPriority)
+	}
+	return slices.SortedStableFunc(slices.Values(list), func(a, b gateway.ProviderItem) int { return rank(a) - rank(b) })
+}
+
+func matchesModel(query string, p gateway.ProviderItem, m gateway.ProviderModelItem) bool {
+	text := strings.ToLower(p.Name + " " + p.ID + " " + m.Name + " " + m.ID)
+	for _, word := range strings.Fields(query) {
+		if !strings.Contains(text, word) {
+			return false
+		}
+	}
+	return true
+}
+
+func providerAuth(st *State, act Actions, p gateway.ProviderItem) {
 	login := st.login.Get()
 	if login.providerID == p.ID && login.kind == "oauth" && login.phase != "idle" {
-		bannerBox(func() { oauthProgress(st, act, login) })
+		ui.Column().Key("ob-oauth").Style(s.Width(s.Fill), s.Gap(theme.Space2)).Children(func() { oauthProgress(st, act, login) })
 		return
 	}
 	if p.Status.Configured {
-		src := sourceLabel(p.Status.Source)
-		if src == "" {
-			return
+		if src := sourceLabel(p.Status.Source); src != "" {
+			ui.Row().Key("ob-detected").Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
+				theme.StaticIcon("check", 16, s.Palette.Success)
+				ui.Text(locales.OnboardingDetected(src)).Style(theme.Text(theme.TextMD), s.TextColor(s.Palette.TextMuted), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
+			})
 		}
-		bannerBox(func() {
-			ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-				theme.StaticIcon("key-round", 16, s.Palette.Accent)
-				ui.Text(locales.OnboardingDetected(src)).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
-				ui.Row().Style(s.Gap(theme.Space1), s.Padding(theme.Space1, theme.Space2), s.Radius(theme.RadiusSM), s.Background(theme.SuccessSubtle), s.Align(s.Center), s.NoShrink(true)).Children(func() {
-					theme.StaticIcon("check", 12, s.Palette.Success)
-					ui.Text(locales.OnboardingConnected()).Style(theme.Text(theme.TextSM), s.FontWeight(600), s.TextColor(s.Palette.Success))
-				})
-			})
-		})
 		return
 	}
-	if !p.Capabilities.OAuth {
-		return
-	}
-	bannerBox(func() {
-		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-			theme.StaticIcon("key-round", 16, s.Palette.Accent)
-			ui.Text(locales.OnboardingOauthHint(p.Name)).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
-			kit.PrimaryButton(locales.OnboardingOauthStart()).Key("ob-oauth-start").OnClick(func() {
-				startLogin(st, act, p.ID, "oauth", "")
-			})
+	if p.Capabilities.OAuth {
+		kit.PrimaryButton(locales.OnboardingOauthSignIn(p.Name)).Key("ob-oauth-start").Style(s.Width(s.Fill)).OnClick(func() {
+			st.advanceOnOK = true
+			startLogin(st, act, p.ID, "oauth", "")
 		})
-	})
+	}
 }
 
 func oauthProgress(st *State, act Actions, login loginState) {
@@ -295,12 +381,13 @@ func keyInput(st *State, act Actions, p gateway.ProviderItem) {
 			OnSubmit(func() { connectProvider(st, act, p) }).
 			Key("ob-apikey-input").
 			Label(locales.ProviderApiKey()).
-			Style(s.Grow(1), s.MinWidth(0), s.Height(theme.ControlLG), s.Font(monoFont(act)), theme.Text(theme.TextMD), s.Background(s.Transparent), s.BorderWidth(0))
+			Style(s.Grow(1), s.MinWidth(0), s.Height(theme.ControlLG), s.Font(monoFont(act)), theme.Text(theme.TextMD), s.Background(s.Transparent), s.BorderWidth(0)).
+			OnFocus(st.keyFocused.Set)
 		icon := "eye"
 		if visible {
 			icon = "eye-off"
 		}
-		miniIconButton("ob-toggle-key", icon, locales.OnboardingToggleKey(), false, func() {
+		theme.SmallIconButton(icon, locales.OnboardingToggleKey()).Key("ob-toggle-key").OnClick(func() {
 			st.keyVisible.Set(!st.keyVisible.Peek())
 		})
 	})
@@ -308,7 +395,10 @@ func keyInput(st *State, act Actions, p gateway.ProviderItem) {
 
 func pingButton(st *State, act Actions, p gateway.ProviderItem) {
 	ping := st.ping.Get()
-	label := locales.OnboardingPing()
+	label := locales.OnboardingConnect()
+	if p.Status.Configured {
+		label = locales.OnboardingPing()
+	}
 	iconCol := s.Palette.Accent
 	textCol := s.Palette.Text
 	switch ping.phase {
@@ -317,7 +407,7 @@ func pingButton(st *State, act Actions, p gateway.ProviderItem) {
 	case "ok":
 		label, iconCol, textCol = ping.text, s.Palette.Success, s.Palette.Success
 	}
-	ui.ButtonBase().Key("ob-ping").Label(locales.OnboardingPing()).Disabled(ping.phase == "running").Style(
+	ui.ButtonBase().Key("ob-ping").Label(label).Disabled(ping.phase == "running").Style(
 		s.Height(theme.ControlXL),
 		s.Padding(0, theme.Space3),
 		s.Gap(theme.Space2),
