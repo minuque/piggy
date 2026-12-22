@@ -196,7 +196,12 @@ func viewNoteLayer(ts *theme.ThemeState, st *State, root ui.Element) {
 	ui.PopoverBase(anchor, st.noteBarOpen, func(panel ui.Element) {
 		panel.Key("note-bar").Style(theme.PopoverSurface(), style.Radius(theme.RadiusMD), style.Padding(theme.SpaceHalf), kit.PopoverMotion(ui.SideBottom))
 		panel.Children(func() {
-			kit.SmallGhostButton(locales.NoteAdd()).Key("note-add").OnClick(func() {
+			btn := kit.SmallGhostButton("").Key("note-add").Label(locales.NoteAdd())
+			btn.Children(func() {
+				theme.StaticIconFor(btn, "quote", 14, style.Palette.TextMuted, style.Palette.Text)
+				ui.Text(locales.NoteAdd())
+			})
+			btn.OnClick(func() {
 				st.noteText.Set("")
 				st.noteEditing.Set(true)
 				st.noteBarOpen.Set(false)

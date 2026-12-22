@@ -16,8 +16,6 @@ const (
 	quoteGapEms    = 0.25
 	quoteAscentEms = 0.85
 	quoteMiddleEms = 0.36
-	quoteIconEms   = 1.4
-	quoteIconInset = 0.15
 )
 
 type quoteChip struct {
@@ -36,14 +34,6 @@ type quoteEdit struct {
 
 func newQuoteEdit() quoteEdit {
 	return quoteEdit{text: ui.NewSignal(""), open: ui.NewSignal(false), at: ui.NewSignal(ui.Point{})}
-}
-
-func drawQuoteMarks(p *ui.Painter, r ui.Rect) {
-	p.Icon(theme.GlyphSVG("quote"), r, s.Palette.Accent)
-	unit := r.W / 24
-	for _, x := range []float32{7, 17} {
-		p.Fill(ui.Rect{X: r.X + (x-3.25)*unit, Y: r.Y + (13.5-3.25)*unit, W: 6.5 * unit, H: 6.5 * unit}, s.Palette.Accent, 3.25*unit)
-	}
 }
 
 func plainQuoteSpans(_ int, _ richtext.ParagraphStyle, spans []ui.Span) []ui.Span {
@@ -78,9 +68,8 @@ func (st *State) quoteAttributes(quote session.ReplyQuote) richtext.Attributes {
 		Draw: func(p *ui.Painter, r ui.Rect) {
 			chip.bounds = r
 			baseline := r.Y + r.H
-			mark := size * quoteIconEms
 			top := baseline - size*quoteMiddleEms - icon/2
-			drawQuoteMarks(p, ui.Rect{X: r.X - mark*quoteIconInset, Y: baseline - size*quoteMiddleEms - mark/2, W: mark, H: mark})
+			p.Icon(theme.StaticSVG("quote"), ui.Rect{X: r.X, Y: top, W: icon, H: icon}, s.Palette.Accent)
 			p.Text(label, r.X+icon+gap, baseline-label.Lines[0].Baseline, s.Palette.Accent)
 			chip.pencil = ui.Rect{X: r.X + r.W - icon, Y: top, W: icon, H: icon}
 			p.Icon(theme.GlyphSVG("pencil"), chip.pencil, s.Palette.Accent)

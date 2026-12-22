@@ -234,7 +234,7 @@ func viewUserReplyCard(ts *theme.ThemeState, st *State, key string, part session
 	if excerpt == "" {
 		excerpt = part.Label
 	}
-	ui.Column().Style(style.MaxWidth(style.Fill), style.Gap(theme.Space1)).Children(func() {
+	ui.Column().Style(style.MaxWidth(style.Fill), style.Gap(theme.Space2)).Children(func() {
 		btn := ui.ButtonBase().
 			Key(key).
 			Label(locales.JumpToQuotedReply(part.Label)).
@@ -242,29 +242,29 @@ func viewUserReplyCard(ts *theme.ThemeState, st *State, key string, part session
 				style.MaxWidth(style.Fill),
 				style.Align(style.Stretch),
 				style.Gap(theme.Space2),
-				style.Padding(theme.Space1, theme.Space2, theme.Space1, theme.Space1),
+				style.Padding(theme.Space1, theme.Space2),
 				style.Radius(theme.RadiusSM),
+				style.Background(style.Palette.Accent.Alpha(0.12)),
 				style.Cursor(style.CursorPointer),
-				style.Hover(style.Background(theme.HoverBg)),
+				style.Hover(style.Background(style.Palette.Accent.Alpha(0.2))),
 			).
 			OnClick(func() {
 				st.OpenQuote(part.SessionID, part.EntryID, part.Quote)
 			})
 		btn.Children(func() {
 			ui.Box().Style(
-				style.Width(2),
+				style.Width(3),
 				style.Radius(theme.Radius2XS),
-				style.Background(style.Palette.Border),
+				style.Background(style.Palette.Accent),
 				style.NoShrink(true),
 			)
 			ui.Text(excerpt).Style(
 				theme.Text(theme.TextMD),
-				style.TextColor(style.Palette.TextMuted),
+				style.TextColor(style.Palette.Text),
 				style.MaxLines(2),
 				style.Grow(1),
 				style.MinWidth(0),
 			)
-			theme.StaticIconFor(btn, "chevron-right", 14, style.Palette.TextMuted, style.Palette.Text)
 		})
 		if part.Comment != "" {
 			ui.Text(part.Comment).Selectable().Style(

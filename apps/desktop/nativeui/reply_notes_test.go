@@ -135,6 +135,21 @@ func TestNotesBecomeEditableChips(t *testing.T) {
 		tt.Advance(16 * time.Millisecond)
 	}
 	noteShot(t, tt, "jump")
+
+	href := quotes[0]
+	wb.hub.ApplySessionSnapshot(gateway.SessionSnapshot{
+		ID: "s1", Name: "主会话", Cwd: `G:\AICode\piggy`, Phase: "idle", Attached: true,
+		Model: gateway.ModelRef{Provider: "faux", ID: "faux-1"}, Revision: 3,
+		Transcript: []gateway.TranscriptItem{
+			{ID: "u9", Role: "user", Content: []gateway.ContentPart{{Type: "text", Text: session.JoinReplyQuotes(
+				session.ReplyQuoteMark+" "+session.ReplyQuoteMark, []session.ReplyQuote{href, {SessionID: "s1", EntryID: "a1", Quote: strings.Repeat("再广播一长段文字", 20), Comment: "第二条", Label: "x"}})}}},
+		},
+	})
+	settle(tt)
+	noteShot(t, tt, "card")
+	tt.SetDark(true)
+	settle(tt)
+	noteShot(t, tt, "card-dark")
 }
 
 func TestPastedChipCopiesEditSeparately(t *testing.T) {

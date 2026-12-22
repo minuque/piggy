@@ -34,7 +34,7 @@
 | `apps/desktop/nativeui/gateway/` `L1` | 网关 HTTP/WS 客户端、协议 DTO 与宿主 RPC 端口 | `client.go`、`client_http.go`、`client_ws_commands.go`、`context_usage.go`、`host_rpc.go`、`ports.go`、`protocol.go`、`settings_dto.go` |
 | `apps/desktop/nativeui/theme/` `L1` | 设计令牌、调色板、字体、Markdown 主题、图标与本机状态路径 | `diagram.go`、`duotone.go`、`editor.go`、`fileicons.go`、`fonts.go`、`glass.go`、`icons.go`、`kubai.go`、`kubai_motion.go`、`kubai_path.go`、`markdown.go`、`override_cache.go`、`palette.go`、`project_icons.go`、`raised.go`、`shortcut_tip.go`、`statefile.go`、`static_icons.go`、`tokens.go`、`vendors.go`、`wireframe.go`（+4 测试） |
 | `apps/desktop/nativeui/theme/fonts/` `L1` | 内置 Geist 字体与许可证 | 4 个资产文件 |
-| `apps/desktop/nativeui/theme/icons/` `L1` | 内置 UI SVG 图标资产 | 69 个资产文件 |
+| `apps/desktop/nativeui/theme/icons/` `L1` | 内置 UI SVG 图标资产 | 68 个资产文件 |
 | `apps/desktop/nativeui/theme/fileicons/` `L1` | 文件类型 SVG 图标资产 | 55 个资产文件 |
 | `apps/desktop/nativeui/theme/vendors/` `L1` | 模型厂商 SVG 图标资产 | 35 个资产文件 |
 | `apps/desktop/nativeui/kit/` `L2` | 零网络零业务通用控件（按钮、弹框、通知栈、命令面板、图片） | `buttons.go`、`command_palette.go`、`confirm.go`、`diff_chip.go`、`drop.go`、`empty_state.go`、`errors.go`、`images.go`、`keys.go`、`menu.go`、`middle_text.go`、`motion.go`、`no_results.go`、`note_editor.go`、`notice_banner.go`、`number_text.go`、`panel_tabs.go`、`roll_text.go`、`skeleton.go`、`state_icon.go`、`toast.go`、`window.go`（+7 测试） |
