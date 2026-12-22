@@ -28,7 +28,6 @@ type State struct {
 	BannerExpanded *ui.Signal[bool]
 	Outdated       *ui.Signal[Outdated]
 	dismissed      map[string]string
-	ContinueOpen   *ui.Signal[bool]
 	external       *ui.Signal[bool]
 	hasAttachments *ui.Signal[bool]
 }
@@ -46,7 +45,6 @@ func NewState() *State {
 		BannerExpanded: ui.NewSignal(false),
 		Outdated:       ui.NewSignal(Outdated{}),
 		dismissed:      make(map[string]string),
-		ContinueOpen:   ui.NewSignal(false),
 		external:       ui.NewSignal(false),
 		hasAttachments: ui.NewSignal(false),
 	}
@@ -73,11 +71,7 @@ func (s *State) SyncHub(hub *session.Hub) {
 			s.SyncStepInput(b, step)
 		}
 	}
-	external := hub.ActiveExternalTurn() && !hub.IsSubagent(hub.ActiveSessionID)
-	s.external.Set(external)
-	if !external {
-		s.ContinueOpen.Set(false)
-	}
+	s.external.Set(hub.ActiveExternalTurn() && !hub.IsSubagent(hub.ActiveSessionID))
 	s.hasAttachments.Set(len(hub.Attachments) > 0 || len(hub.Pasted) > 0)
 	s.Outdated.Set(Outdated{
 		Show: hub.ExtensionsOutdated && hub.ActiveSessionID != "",

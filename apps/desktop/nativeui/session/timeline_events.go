@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
-	"time"
 
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
@@ -156,12 +155,6 @@ func buildSystemTimelineRow(it gateway.TranscriptItem) (TimelineRow, bool) {
 		if row.EventBody != "" {
 			row.EventDetail = FirstLine(row.EventBody)
 		}
-		return row, true
-
-	case "session_continued":
-		row.Role = "event"
-		row.EventTitle = locales.EventSessionContinued()
-		row.EventDetail = strings.TrimSpace(ev.ToolName + " " + time.UnixMilli(ev.At).Format("15:04"))
 		return row, true
 
 	case "queued_send_failed":

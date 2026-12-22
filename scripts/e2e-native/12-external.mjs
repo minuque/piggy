@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises"
 import { createSandbox, launchNativeWindow, startFauxGateway } from "./harness.mjs"
 import { assistantMsg, seedSession, toolResultMsg } from "./seed.mjs"
 
-const NOTICE = /^外部的 Pi 还有一个回合没结束/
+const NOTICE = /^这个会话在外部 Pi 里停在半途/
 const SESSION = "外部会话"
 
 const text = (value) => [{ type: "text", text: value }]
@@ -45,11 +45,9 @@ export async function runExternalScenario(binPath) {
       await app.waitForText(NOTICE)
       pi.appendMessage(toolResultMsg("call-1", "bash", "外部工具输出", Date.now()))
 
-      await app.pressKey("external-continue")
-      await app.waitForText("从这里继续？")
-      await app.pressText("已停下，继续")
+      pi.appendMessage(assistantMsg(text("外部追答"), Date.now()))
+      await app.waitForText("外部追答")
       await app.waitForNoText(NOTICE)
-      await app.waitForText(/^从这里继续/)
 
       pi.appendMessage(ask("外部又来了"))
       await app.waitForText("外部又来了")

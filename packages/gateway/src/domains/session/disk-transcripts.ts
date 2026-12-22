@@ -40,7 +40,7 @@ function estimateProjectedBytes(value: Projected): number {
   return bytes
 }
 
-export async function fileVersion(path: string): Promise<string> {
+async function fileVersion(path: string): Promise<string> {
   const { mtimeMs, size } = await stat(path)
   return `${mtimeMs}:${size}`
 }

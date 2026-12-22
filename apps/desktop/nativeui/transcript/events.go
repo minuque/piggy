@@ -37,8 +37,6 @@ func eventIconName(kind string) string {
 		return "git-branch"
 	case "compaction_failed", "queued_send_failed":
 		return "circle-alert"
-	case "session_continued":
-		return "corner-down-right"
 	case "retry_recovered":
 		return "rotate-ccw"
 	case "command":

@@ -105,10 +105,7 @@ export class LiveSessions {
         const session = await this.attachTo(
           connection,
           command.sessionId,
-          () =>
-            this.options.service.openSession(command.sessionId, {
-              ...(command.takeover ? { takeover: command.takeover } : {}),
-            }),
+          () => this.options.service.openSession(command.sessionId),
           command.after,
         )
         return { command: "attach_session", session }

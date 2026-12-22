@@ -1,9 +1,6 @@
 package session
 
 import (
-	"context"
-	"time"
-
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 )
@@ -19,42 +16,6 @@ func (h *Hub) followExternal(sessionID string, err error) bool {
 		h.emitStateChanged()
 	}
 	return true
-}
-
-func (h *Hub) ContinueExternalSession(sessionID string) {
-	b := h.PeekBucket(sessionID)
-	if h.Client == nil || b == nil || !b.ExternalTurn {
-		return
-	}
-	version, after := b.FileVersion, b.historyAnchor()
-	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-		defer cancel()
-		snap, err := h.Client.AttachSession(ctx, sessionID, version, after)
-		h.RunUI(func() {
-			if err != nil {
-				h.Notify("error", continueError(err))
-				h.LoadSessionHistory(sessionID, true)
-				return
-			}
-			h.Bucket(sessionID).Attached = true
-			h.ApplySessionSnapshot(*snap)
-			if sessionID != h.ActiveSessionID {
-				h.RetireBackgroundSession(sessionID)
-				return
-			}
-			h.RefreshContextUsage(sessionID)
-			h.RefreshWorkspaceCommands(snap.Cwd, sessionID)
-			h.emitStateChanged()
-		})
-	}()
-}
-
-func continueError(err error) string {
-	if gateway.HasCode(err, gateway.CodeSessionChangedElsewhere) {
-		return locales.ErrExternalStillWriting()
-	}
-	return locales.ErrOpenSession(err.Error())
 }
 
 func sendError(err error) string {

@@ -19,13 +19,3 @@ export function unfinishedTurnEntry(
 
   return undefined
 }
-
-export function turnStep(entry: SessionMessageEntry): { toolName?: string; at: number } {
-  const { message } = entry
-  const at = Date.parse(entry.timestamp)
-
-  if (message.role === "toolResult") return { toolName: message.toolName, at }
-  if (message.role !== "assistant") return { at }
-  const call = message.content.filter((part) => part.type === "toolCall").at(-1)
-  return { ...(call ? { toolName: call.name } : {}), at }
-}

@@ -25,17 +25,8 @@ func externalTurnNotice(st *State, hub *session.Hub) kit.NoticeSource {
 			ActionLabel: locales.ExternalTurnFork(),
 			ActionKey:   "external-fork",
 			OnAction:    func() { hub.ForkSession("") },
-			AltLabel:    locales.ExternalTurnContinue(),
-			AltKey:      "external-continue",
-			OnAlt:       func() { st.ContinueOpen.Set(true) },
 		}, true
 	}
-}
-
-func ViewContinueConfirm(st *State, hub *session.Hub) {
-	kit.Confirm(st.ContinueOpen, locales.ExternalContinueTitle(), locales.ExternalContinueBody(), locales.CommonCancel(), locales.ExternalContinueConfirm(), func() {
-		hub.ContinueExternalSession(hub.ActiveSessionID)
-	})
 }
 
 func outdatedExtensionsNotice(st *State, hub *session.Hub) kit.NoticeSource {

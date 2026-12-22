@@ -315,10 +315,6 @@ export class PiHostSession implements SessionRuntime {
     return "idle"
   }
 
-  noteContinued(step: { toolName?: string; at: number }): void {
-    this.addNotice({ kind: "session_continued", ...step }, false)
-  }
-
   async prompt(input: PromptInput): Promise<void> {
     if (this.busy || !this.session.isIdle || this.queue.hasPending()) {
       await this.followUp(input)

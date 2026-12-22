@@ -127,10 +127,6 @@ func TestDockNoticeSources(t *testing.T) {
 	if external.ActionBusy || external.OnAction == nil {
 		t.Fatal("external notice must offer a fork")
 	}
-	external.OnAlt()
-	if !wb.board.ContinueOpen.Peek() {
-		t.Fatal("continuing an external session must ask for confirmation first")
-	}
 
 	bucket.ExternalTurn = false
 	wb.board.SyncHub(wb.hub)

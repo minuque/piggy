@@ -656,7 +656,6 @@ type stubCreateClient struct {
 	onEarlyEvent   func(gateway.SessionSnapshot)
 	detached       []string
 	attached       []string
-	attachTakeover []string
 	external       bool
 	promptAttempts int
 	modelAttempts  int
@@ -700,11 +699,10 @@ func (c *stubCreateClient) CreateSession(_ context.Context, cwd string) (*gatewa
 	return &snap, nil
 }
 
-func (c *stubCreateClient) AttachSession(_ context.Context, sessionID, takeover, _ string) (*gateway.SessionSnapshot, error) {
+func (c *stubCreateClient) AttachSession(_ context.Context, sessionID, _ string) (*gateway.SessionSnapshot, error) {
 	c.mu.Lock()
 	c.attached = append(c.attached, sessionID)
-	c.attachTakeover = append(c.attachTakeover, takeover)
-	locked := c.external && takeover == ""
+	locked := c.external
 	c.failNotAttach = false
 	c.mu.Unlock()
 	if locked {
@@ -1080,7 +1078,7 @@ func TestSubmitEchoLifecycle(t *testing.T) {
 	}
 }
 
-func TestExternalSessionIsFollowedUntilContinued(t *testing.T) {
+func TestExternalSessionIsFollowedUntilItSettles(t *testing.T) {
 	var mu sync.Mutex
 	locked := func(fn func()) {
 		mu.Lock()
@@ -1106,19 +1104,18 @@ func TestExternalSessionIsFollowedUntilContinued(t *testing.T) {
 	}
 
 	locked(func() {
-		hub.Bucket("ext").FileVersion = "v7"
 		hub.reattachAfterHistory("ext")
 	})
 	waitFor("follow", func() bool { return hub.ActiveExternalTurn() && hub.WatchedSessionID == "ext" })
 
-	locked(func() { hub.ContinueExternalSession("ext") })
-	waitFor("continue", func() bool { return !hub.ActiveExternalTurn() && hub.Bucket("ext").Attached })
 	stub.mu.Lock()
-	takeovers := slices.Clone(stub.attachTakeover)
+	stub.external = false
 	stub.mu.Unlock()
-	if !slices.Equal(takeovers, []string{"", "v7"}) {
-		t.Fatalf("takeover versions = %q", takeovers)
-	}
+	locked(func() {
+		hub.Bucket("ext").ExternalTurn = false
+		hub.reattachAfterHistory("ext")
+	})
+	waitFor("attach", func() bool { return hub.Bucket("ext").Attached })
 }
 
 func TestReleasedSessionStopsAndRestoresQueuedDraft(t *testing.T) {

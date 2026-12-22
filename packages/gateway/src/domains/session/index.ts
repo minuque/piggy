@@ -42,7 +42,6 @@ export {
 export { estimateContextUsage, resolveUsedTokens } from "./context-usage.js"
 export { DiskTranscripts, type DiskRead } from "./disk-transcripts.js"
 export { attributeStack, ExtensionUiBridge, type ExtensionUiDiagnostic } from "./extension-ui.js"
-export { fileVersion } from "./disk-transcripts.js"
 export { ExternalAppendCheck } from "./external-append.js"
 export {
   COMMAND_ENTRY,
@@ -93,5 +92,5 @@ export {
 export { TranscriptReader } from "./transcript-reader.js"
 export { TranscriptProjection } from "./transcript.js"
 export { TurnOwnership } from "./turn-ownership.js"
-export { turnStep, unfinishedTurnEntry } from "./turn-state.js"
+export { unfinishedTurnEntry } from "./turn-state.js"
 export { readTurnTimings } from "./turn-timing.js"

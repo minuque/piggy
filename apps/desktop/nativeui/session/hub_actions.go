@@ -18,7 +18,7 @@ func (h *Hub) runAttachedSessionCommand(ctx context.Context, sessionID string, f
 	if !isNotAttachedError(err) || h.Client == nil || sessionID == "" {
 		return snap, err
 	}
-	attSnap, attErr := h.Client.AttachSession(ctx, sessionID, "", "")
+	attSnap, attErr := h.Client.AttachSession(ctx, sessionID, "")
 	if attErr != nil {
 		return nil, err
 	}
@@ -121,7 +121,7 @@ func (h *Hub) attachAfterHistory(sessionID string) {
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 		defer cancel()
-		snap, err := h.Client.AttachSession(ctx, sessionID, "", after)
+		snap, err := h.Client.AttachSession(ctx, sessionID, after)
 		if err != nil {
 			h.RunUI(func() {
 				if h.ActiveSessionID == sessionID {

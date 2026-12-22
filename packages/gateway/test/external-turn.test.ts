@@ -16,6 +16,7 @@ import Gateway from "../src/index.js"
 type Reply = Extract<ServerMessage, { type: "response" }>
 
 const SLEEP = `node -e "require('fs').writeFileSync('started','');setTimeout(()=>{},20000)"`
+const KILLS_PROCESS = { timeout: 15_000 }
 const closers: Array<() => Promise<void>> = []
 let root: string
 let cwd: string
@@ -129,25 +130,6 @@ describe("外部回合没结束：只看不写", () => {
     expect(await client.request(attach)).toMatchObject({ ok: true })
   })
 
-  it("接着写要带看到的文件版本；外部又写过就拒绝，没写过就从最新一步继续并留下记录", async () => {
-    const { pi } = externalPi()
-    const client = await boot()
-    const stale = (await client.page()).version as string
-
-    pi.appendMessage(answer("外部又走了一步", "toolUse"))
-    expect(await client.request({ ...attach, takeover: stale })).toMatchObject({
-      ok: false,
-      error: { code: "session_changed_elsewhere" },
-    })
-
-    const { version } = await client.page()
-    const reply = await client.request({ ...attach, takeover: version as string })
-    expect(reply).toMatchObject({
-      ok: true,
-      result: { session: { notices: [{ event: { kind: "session_continued" } }] } },
-    })
-  })
-
   it("分叉一份不碰原文件，新会话直接可用", async () => {
     const { path } = externalPi()
     const before = await readFile(path)
@@ -173,7 +155,7 @@ describe("piggy 打开着会话时外部写入：立刻让出", () => {
     })
   })
 
-  it("运行中让出：停下自己的回合，不再写进外部的分支，排队消息退回", async () => {
+  it("运行中让出：停下自己的回合，不再写进外部的分支，排队消息退回", KILLS_PROCESS, async () => {
     const { pi, path } = externalPi(answer("第一答"))
     const client = await boot()
 
@@ -200,8 +182,8 @@ describe("piggy 打开着会话时外部写入：立刻让出", () => {
   })
 })
 
-describe("自己中断的回合：重启后不用再接管", () => {
-  it("网关在工具运行中消失，重开直接可用", async () => {
+describe("自己中断的回合：重启后直接可用", () => {
+  it("网关在工具运行中消失，重开直接可用", KILLS_PROCESS, async () => {
     const { path } = externalPi(answer("第一答"))
     const first = await boot()
 
@@ -218,15 +200,5 @@ describe("自己中断的回合：重启后不用再接管", () => {
     const second = await boot()
     expect((await second.page()).externalTurn).toBe(false)
     expect(await second.request(attach)).toMatchObject({ ok: true })
-  })
-
-  it("选了从这里继续但还没发消息，重启后仍可用", async () => {
-    externalPi()
-    const first = await boot()
-    const { version } = await first.page()
-    await first.request({ ...attach, takeover: version as string })
-    await first.stop()
-
-    expect(await (await boot()).request(attach)).toMatchObject({ ok: true })
   })
 })

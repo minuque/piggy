@@ -52,11 +52,9 @@ import {
   SessionIndex,
   TranscriptReader,
   TurnOwnership,
-  turnStep,
   unfinishedTurnEntry,
   type ExportedSession,
   type ExportFormat,
-  fileVersion,
   type IndexedSession,
 } from "../domains/session/index.js"
 import {
@@ -508,30 +506,19 @@ export class PiHostService implements SessionService {
     return { stop, ready: this.fileWatcher.ready(sessionId) }
   }
 
-  async openSession(
-    sessionId: string,
-    options: { takeover?: string } = {},
-  ): Promise<SessionRuntime> {
+  async openSession(sessionId: string): Promise<SessionRuntime> {
     const runtime = await this.runtime()
     const path = await this.findSessionPath(sessionId)
 
     if (!path) throw new SessionNotFoundError(`Session ${sessionId} not found`)
 
-    const version = await fileVersion(path)
     const manager = SessionManager.open(path, this.options.sessionDir)
     const unfinished = unfinishedTurnEntry(manager.getBranch())
-    const external = unfinished !== undefined && !this.turns.owns(sessionId, unfinished.id)
 
-    if (external && options.takeover === undefined)
+    if (unfinished && !this.turns.owns(sessionId, unfinished.id))
       throw new GatewayError(
         "session_locked",
         `Session ${sessionId} has an unfinished turn elsewhere`,
-      )
-
-    if (external && options.takeover !== version)
-      throw new GatewayError(
-        "session_changed_elsewhere",
-        `Session ${sessionId} is still being written elsewhere`,
       )
 
     const cwd = canonicalizePath(manager.getCwd())
@@ -544,14 +531,7 @@ export class PiHostService implements SessionService {
       ...(loader ? { resourceLoader: loader } : {}),
       ...shellToolsOption(cwd, this.options.agentDir),
     })
-    const host = await this.trackSession(session)
-
-    if (external) {
-      this.turns.record(sessionId, unfinished.id)
-      host.noteContinued(turnStep(unfinished))
-    }
-
-    return host
+    return this.trackSession(session)
   }
 
   async forkSession(

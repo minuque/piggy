@@ -63,7 +63,7 @@ type SessionPort interface {
 	Shell(ctx context.Context, sessionID, line string, excludeFromContext bool) (*SessionSnapshot, error)
 	SessionTree(ctx context.Context, sessionID string) (*SessionTreeView, error)
 	NavigateTree(ctx context.Context, sessionID, entryID string, summarize bool) (*SessionSnapshot, string, error)
-	AttachSession(ctx context.Context, sessionID, takeover, after string) (*SessionSnapshot, error)
+	AttachSession(ctx context.Context, sessionID, after string) (*SessionSnapshot, error)
 	SyncHistory(ctx context.Context, sessionID, after string) error
 	DetachSession(ctx context.Context, sessionID string) error
 	WatchSession(ctx context.Context, sessionID string) error

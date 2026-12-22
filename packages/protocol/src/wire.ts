@@ -110,8 +110,8 @@ export type Command =
       model?: ModelRef
       thinkingLevel?: ThinkingLevel
     }
-  /** 外部回合没结束时拒绝挂载；takeover 带上用户看到的文件版本，文件没再变才接着写。 */
-  | { command: "attach_session"; sessionId: string; takeover?: string; after?: string }
+  /** 外部回合没结束时拒绝挂载。 */
+  | { command: "attach_session"; sessionId: string; after?: string }
   | { command: "detach_session"; sessionId: string }
   | { command: "fork_session"; sessionId: string; entryId?: string }
   | { command: "get_tree"; sessionId: string }

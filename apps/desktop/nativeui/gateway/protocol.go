@@ -112,8 +112,6 @@ type SystemEvent struct {
 	Level         string          `json:"level,omitempty"`
 	Message       string          `json:"message,omitempty"`
 	Command       string          `json:"command,omitempty"`
-	ToolName      string          `json:"toolName,omitempty"`
-	At            int64           `json:"at,omitempty"`
 }
 
 type TaskInfo struct {

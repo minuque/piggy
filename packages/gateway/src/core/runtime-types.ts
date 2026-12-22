@@ -104,7 +104,7 @@ export interface SessionService {
     scopedModels: boolean
   }>
   createSession(options: CreateSessionOptions): Promise<SessionRuntime>
-  openSession(sessionId: string, options?: { takeover?: string }): Promise<SessionRuntime>
+  openSession(sessionId: string): Promise<SessionRuntime>
   forkSession(
     sessionId: string,
     entryId?: string,

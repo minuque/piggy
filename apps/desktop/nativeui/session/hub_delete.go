@@ -253,7 +253,7 @@ func (h *Hub) restoreAttachment(sessionID, after string) {
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
-		snap, err := h.Client.AttachSession(ctx, sessionID, "", after)
+		snap, err := h.Client.AttachSession(ctx, sessionID, after)
 		if err != nil {
 			return
 		}

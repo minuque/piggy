@@ -80,7 +80,7 @@ func (c *attachClient) OnDisconnect(func(error))          {}
 func (c *attachClient) TranscriptPage(context.Context, string, string, string) (*gateway.TranscriptPageResponse, error) {
 	return &gateway.TranscriptPageResponse{}, nil
 }
-func (c *attachClient) AttachSession(_ context.Context, id, _, _ string) (*gateway.SessionSnapshot, error) {
+func (c *attachClient) AttachSession(_ context.Context, id, _ string) (*gateway.SessionSnapshot, error) {
 	c.attached <- id
 	return &gateway.SessionSnapshot{ID: id, Phase: "turn", Attached: true}, nil
 }
