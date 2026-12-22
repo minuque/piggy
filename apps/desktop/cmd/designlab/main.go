@@ -20,11 +20,12 @@ import (
 )
 
 type variant struct {
-	key   string
-	label string
-	desc  string
-	setup func(opts *nativeui.WorkbenchOptions)
-	start func(wb *nativeui.Workbench)
+	key    string
+	label  string
+	desc   string
+	splash bool
+	setup  func(opts *nativeui.WorkbenchOptions)
+	start  func(wb *nativeui.Workbench)
 }
 
 type scenario struct {
@@ -37,6 +38,7 @@ type scenario struct {
 	start    func(wb *nativeui.Workbench)
 	variants []variant
 	pick     *ui.Signal[int]
+	open     func()
 }
 
 type updateState struct {
@@ -104,25 +106,24 @@ var scenarios = []scenario{
 		},
 	},
 	{
-		key:    "splash",
-		group:  "启动与引导",
-		title:  "启动页",
-		splash: true,
-		desc:   "网关 1.5 秒后就绪，启动页淡出到完整工作台。",
-		start: func(wb *nativeui.Workbench) {
-			wb.SetBooting(true)
-			time.AfterFunc(1500*time.Millisecond, func() {
-				wb.ConnectClient(newLabClient(fullWorld()), false)
-				wb.SelectSession("s-rich")
-			})
-		},
-	},
-	{
 		key:   "onboarding",
 		group: "启动与引导",
-		title: "首启引导",
+		title: "启动与引导",
 		pick:  ui.NewSignal(0),
 		variants: []variant{
+			{
+				key:    "splash",
+				label:  "启动页",
+				splash: true,
+				desc:   "网关 1.5 秒后就绪，启动页淡出到完整工作台。",
+				start: func(wb *nativeui.Workbench) {
+					wb.SetBooting(true)
+					time.AfterFunc(1500*time.Millisecond, func() {
+						wb.ConnectClient(newLabClient(fullWorld()), false)
+						wb.SelectSession("s-rich")
+					})
+				},
+			},
 			{
 				key:   "onboarding-fresh",
 				label: "全新环境",
@@ -154,10 +155,18 @@ var scenarios = []scenario{
 		},
 	},
 	{
+		key:   "tokens",
+		group: "设计规范",
+		title: "设计 Token",
+		desc:  "颜色、字体、圆角与阴影、间距与尺寸、动效，直接读 nativeui/theme。",
+		open:  openTokenGallery,
+	},
+	{
 		key:   "empty-states",
-		group: "组件与空状态",
-		title: "空状态分类预览",
-		desc:  "五类空状态的组件写法对照：搜索无匹配控件、骨架屏到失败的切换、OAuth 授权按钮原地变化。",
+		group: "设计规范",
+		title: "空状态",
+		desc:  "首次使用、无结果、全部完成、失败与离线、无权限五类。",
+		open:  openEmptyStatesGallery,
 	},
 }
 
@@ -166,7 +175,7 @@ func (sc scenario) current() scenario {
 		return sc
 	}
 	v := sc.variants[sc.pick.Peek()]
-	return scenario{key: v.key, title: sc.title + " · " + v.label, desc: v.desc, setup: v.setup, start: v.start}
+	return scenario{key: v.key, title: sc.title + " · " + v.label, desc: v.desc, splash: v.splash, setup: v.setup, start: v.start}
 }
 
 func findScenario(key string) (scenario, bool) {
@@ -284,8 +293,8 @@ func updateLabels() []string {
 }
 
 func openScenario(sc scenario) {
-	if sc.key == "empty-states" {
-		openEmptyStatesGallery()
+	if sc.open != nil {
+		sc.open()
 		return
 	}
 	opts := nativeui.WorkbenchOptions{

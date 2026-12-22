@@ -3,7 +3,6 @@ package main
 import (
 	"time"
 
-	"github.com/egoist/mygo"
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
@@ -12,65 +11,22 @@ import (
 )
 
 func openEmptyStatesGallery() {
-	ts := theme.NewThemeState()
-	catIdx := ui.NewSignal(0)
-	themeIdx := ui.NewSignal(0)
 	retrying := ui.NewSignal(false)
 	showSkeleton := ui.NewSignal(false)
 	authSent := ui.NewSignal(false)
-
-	mygo.NewWindow(mygo.WindowOptions{
-		Title:     "Design Lab · 空状态分类预览",
-		Width:     1160,
-		Height:    780,
-		MinWidth:  820,
-		MinHeight: 560,
-		StateKey:  "designlab-empty-states",
-		Content: ui.View(func() {
-			c := ui.Current()
-			ui.Effect(func() {
-				ts.ThemeOverride.Set(themeIdx.Get())
-				ts.Apply(c)
-			})
-			ui.Column().Style(
-				s.Width(s.Fill),
-				s.Height(s.Fill),
-				s.Background(s.Palette.Background),
-			).Children(func() {
-				ui.Row().Style(
-					s.Width(s.Fill),
-					s.Padding(theme.Space3, theme.Space5),
-					s.Gap(theme.Space3),
-					s.Align(s.Center),
-					s.BorderWidth(0, 0, 1, 0),
-					s.BorderColor(s.Palette.Border),
-				).Children(func() {
-					ui.Text("空状态全景预览 · Kubai Duotone").Style(theme.Text(theme.TextXL), s.FontWeight(600))
-					ui.Spacer()
-					ui.Segmented(catIdx, "首次使用", "无结果", "全部完成", "失败与离线", "无权限 / 待授权").Key("gallery-cat")
-					ui.Segmented(themeIdx, "跟随系统", "浅色", "深色").Key("gallery-theme")
-				})
-
-				ui.ScrollView().Style(s.Grow(1), s.Width(s.Fill)).Children(func() {
-					ui.Column().Style(s.Width(s.Fill), s.Padding(theme.Space5, theme.Space6, theme.Space8, theme.Space6), s.Gap(theme.Space5)).Children(func() {
-						ui.DynamicOn(catIdx.Get, func(idx int) {
-							switch idx {
-							case 0:
-								viewGalleryFirstUse()
-							case 1:
-								viewGalleryNoResults()
-							case 2:
-								viewGalleryAllDone()
-							case 3:
-								viewGalleryFailed(retrying, showSkeleton)
-							default:
-								viewGalleryNoAccess(authSent)
-							}
-						})
-					})
-				})
-			})
-		}),
+	openGallery("empty-states", "空状态", []string{"首次使用", "无结果", "全部完成", "失败与离线", "无权限 / 待授权"}, func(tab int) {
+		switch tab {
+		case 0:
+			viewGalleryFirstUse()
+		case 1:
+			viewGalleryNoResults()
+		case 2:
+			viewGalleryAllDone()
+		case 3:
+			viewGalleryFailed(retrying, showSkeleton)
+		default:
+			viewGalleryNoAccess(authSent)
+		}
 	})
 }
 
