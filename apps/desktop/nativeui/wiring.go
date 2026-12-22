@@ -31,6 +31,9 @@ func (w *Workbench) buildHubHooks(opts WorkbenchOptions) session.HubHooks {
 					w.sidebar.Rebuild(w.hub)
 				}
 			}
+			if id == "" || session.IsDraftSessionID(id) {
+				w.homeGreetingSeed.Update(func(v int) int { return v + 1 })
+			}
 			w.sessionTree.SyncActive(w.hub)
 			w.syncHeader()
 		},
@@ -103,7 +106,7 @@ func (w *Workbench) syncThemePrefs() {
 }
 
 func (w *Workbench) syncHeader() {
-	title := locales.NoSessionSelected()
+	title := locales.NewSession()
 	if session.IsDraftSessionID(w.hub.ActiveSessionID) {
 		if s, ok := w.hub.SessionByID(w.hub.ActiveSessionID); ok {
 			title = w.hub.SessionTitle(s)
@@ -131,8 +134,8 @@ func (w *Workbench) syncHeader() {
 }
 
 func (w *Workbench) syncBoardAndComposer() {
-	w.board.SyncHub(w.hub)
 	w.composer.GuardRequests(w.now(), w.board.PendingRequestIDs(w.hub))
+	w.board.SyncHub(w.hub)
 	w.composer.SyncHub(w.themeState, w.hub)
 	w.contextView.Sync(w.hub)
 }

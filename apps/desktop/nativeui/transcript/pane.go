@@ -154,6 +154,9 @@ func (s *State) ActivateSession(hub *session.Hub, sessionID string) {
 		return
 	}
 	p := s.createPane(sessionID)
+	if session.IsDraftSessionID(sessionID) {
+		p.hydrated = true
+	}
 	s.trimPanes(hub, sessionID)
 	s.publishPanes()
 	s.setActivePane(p)

@@ -160,8 +160,7 @@ export async function runConversationScenario(binPath) {
       },
       async (app) => {
         await app.waitForText("复杂历史会话", 20_000)
-        await app.waitForText("未选择会话")
-        await app.waitForText("从左侧选择一个会话，或新建会话。")
+        await app.waitForKey("home-project-picker")
         await app.clickText("复杂历史会话")
         await app.waitForText("历史改动已完成，等待下一步指令。")
         await app.waitForText("编辑 1 个文件，读 1 次文件")

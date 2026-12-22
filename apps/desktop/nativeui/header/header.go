@@ -40,7 +40,7 @@ type Actions struct {
 
 func NewState() *State {
 	return &State{
-		Title:   ui.NewSignal(locales.NoSessionSelected()),
+		Title:   ui.NewSignal(locales.NewSession()),
 		Flash:   ui.NewSignal(false),
 		Cwd:     ui.NewSignal(""),
 		CwdPath: ui.NewSignal(""),

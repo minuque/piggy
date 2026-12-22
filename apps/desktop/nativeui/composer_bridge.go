@@ -107,6 +107,9 @@ func (w *Workbench) redirectToComposerAllowed() bool {
 	if w.composer.ModelMenuOpen.Peek() || w.composer.MenuOpen() || w.composer.DisabledSig.Peek() || w.composer.ReadOnlySig.Peek() {
 		return false
 	}
+	if w.homeProjectPopOpen != nil && w.homeProjectPopOpen.Peek() {
+		return false
+	}
 	if a := w.composer.AnswerSig.Peek(); a.Key != "" && !a.Editable {
 		return false
 	}

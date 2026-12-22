@@ -131,7 +131,7 @@ func TestChatComposeFromTranscriptLandsInComposerOnce(t *testing.T) {
 
 func TestChatRedirectDoesNothingWhenComposerDisabled(t *testing.T) {
 	wb := NewWorkbench(WorkbenchOptions{})
-	wb.hub.Connected = true
+	wb.hub.Connected = false
 	wb.hub.ApplyServerSnapshot(gateway.ServerSnapshot{
 		ServerID:        "srv-1",
 		ProtocolVersion: gateway.ProtocolVersion,

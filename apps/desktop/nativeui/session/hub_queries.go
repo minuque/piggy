@@ -66,6 +66,56 @@ func (h *Hub) ActiveExternalTurn() bool {
 	return b.ExternalTurn
 }
 
+func (h *Hub) SetHomeCwd(cwd string) {
+	clean := ""
+	if trimmed := strings.TrimSpace(cwd); trimmed != "" {
+		clean = filepath.Clean(trimmed)
+	}
+	if h.HomeCwd == clean {
+		return
+	}
+	h.HomeCwd = clean
+	if h.ActiveSessionID == "" && clean != "" {
+		h.RefreshWorkspaceCommands(clean, "")
+	}
+	h.emitStateChanged()
+}
+
+func (h *Hub) HomeTargetCwd() string {
+	if IsDraftSessionID(h.ActiveSessionID) {
+		if cwd := DraftSessionCwd(h.ActiveSessionID); cwd != "" {
+			return cwd
+		}
+	}
+	if strings.TrimSpace(h.HomeCwd) != "" {
+		return h.HomeCwd
+	}
+	var bestCwd string
+	var bestTS int64
+	for _, s := range h.Sessions {
+		if strings.TrimSpace(s.Cwd) == "" || h.Archives[s.ID] > 0 || s.ParentSessionID != "" {
+			continue
+		}
+		ts := s.UpdatedAt
+		if ts == 0 {
+			ts = s.CreatedAt
+		}
+		if bestCwd == "" || ts > bestTS {
+			bestCwd = s.Cwd
+			bestTS = ts
+		}
+	}
+	if bestCwd != "" {
+		return bestCwd
+	}
+	for _, p := range h.Prefs.PinnedProjects {
+		if strings.TrimSpace(p) != "" {
+			return filepath.Clean(p)
+		}
+	}
+	return ""
+}
+
 func (h *Hub) ActiveCwd() string {
 	if IsDraftSessionID(h.ActiveSessionID) {
 		if cwd := DraftSessionCwd(h.ActiveSessionID); cwd != "" {
@@ -80,7 +130,7 @@ func (h *Hub) ActiveCwd() string {
 			return s.Cwd
 		}
 	}
-	return h.DefaultCwd
+	return h.HomeTargetCwd()
 }
 
 func (h *Hub) SessionTitle(s gateway.SessionMetadata) string {

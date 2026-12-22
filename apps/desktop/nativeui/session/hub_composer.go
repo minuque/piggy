@@ -120,14 +120,28 @@ func (h *Hub) RemovePastedAt(idx int) {
 	h.emitStateChanged()
 }
 
+func (h *Hub) defaultOrFallbackModel() (gateway.ModelRef, string) {
+	if h.DefaultModel.ID != "" {
+		return h.DefaultModel, h.DefaultThinking
+	}
+	if models := h.AvailableModels(); len(models) > 0 {
+		return gateway.ModelRef{Provider: models[0].Provider, ID: models[0].ID}, h.DefaultThinking
+	}
+	return gateway.ModelRef{}, ""
+}
+
 func (h *Hub) ActiveModel() (gateway.ModelRef, string, bool) {
 	if h.Transcript != nil {
 		return h.Transcript.Snapshot.Model, h.Transcript.Snapshot.ThinkingLevel, true
 	}
 	if !IsDraftSessionID(h.ActiveSessionID) {
+		if h.ActiveSessionID == "" && h.HomeTargetCwd() != "" {
+			model, thinking := h.defaultOrFallbackModel()
+			return model, thinking, model.ID != ""
+		}
 		return gateway.ModelRef{}, "", false
 	}
-	model, thinking := h.DefaultModel, h.DefaultThinking
+	model, thinking := h.defaultOrFallbackModel()
 	if b := h.PeekBucket(h.ActiveSessionID); b != nil {
 		if b.DraftModel.ID != "" {
 			model = b.DraftModel
@@ -140,6 +154,9 @@ func (h *Hub) ActiveModel() (gateway.ModelRef, string, bool) {
 }
 
 func (h *Hub) SetModel(model gateway.ModelRef) {
+	if h.ActiveSessionID == "" {
+		h.EnsureHomeDraftSilent()
+	}
 	if IsDraftSessionID(h.ActiveSessionID) {
 		h.Bucket(h.ActiveSessionID).DraftModel = model
 		h.scheduleComposerPersist()
@@ -183,6 +200,9 @@ func (h *Hub) ResetModelToDefault() {
 	if model.ID == "" {
 		return
 	}
+	if h.ActiveSessionID == "" {
+		h.EnsureHomeDraftSilent()
+	}
 	if IsDraftSessionID(h.ActiveSessionID) {
 		b := h.Bucket(h.ActiveSessionID)
 		b.DraftModel, b.DraftThinking = gateway.ModelRef{}, ""
@@ -223,6 +243,9 @@ func (h *Hub) ResetModelToDefault() {
 }
 
 func (h *Hub) SetThinkingLevel(level string) {
+	if h.ActiveSessionID == "" {
+		h.EnsureHomeDraftSilent()
+	}
 	if IsDraftSessionID(h.ActiveSessionID) {
 		h.Bucket(h.ActiveSessionID).DraftThinking = level
 		h.scheduleComposerPersist()

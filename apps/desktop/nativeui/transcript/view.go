@@ -159,17 +159,19 @@ func viewSessionPane(ts *theme.ThemeState, st *State, hub *session.Hub, p *Sessi
 func viewEmptyOverlay(st *State, hub *session.Hub, bottomInset func() float32, pickFolder func()) {
 	ui.Show(func() bool {
 		p := st.ActivePaneSig.Get()
-		return p == nil || len(p.RowsSig.Get()) == 0
+		if p != nil && len(p.RowsSig.Get()) > 0 {
+			return false
+		}
+		return st.LoadingSig.Get() || st.HistoryFailed.Get()
 	}, func() {
 		ui.Dynamic(func() {
-			isReadyEmpty := !st.LoadingSig.Get() && !st.HistoryFailed.Get() && st.ActiveID.Get() != ""
 			box := ui.Box().Style(
 				style.Position(style.Absolute),
 				style.Width(style.Fill),
 				style.Height(style.Fill),
 				style.Padding(func() style.Edges { return style.Pad(0, theme.Space6, bottomInset(), theme.Space6) }),
 			)
-			if isReadyEmpty || st.LoadingSig.Get() {
+			if st.LoadingSig.Get() {
 				box.PassThrough(true)
 			}
 			box.Children(func() {
@@ -196,44 +198,6 @@ func viewEmptyOverlay(st *State, hub *session.Hub, bottomInset func() float32, p
 								hub.LoadSessionHistory(hub.ActiveSessionID, true)
 							},
 						},
-					})
-				case st.ActiveID.Get() != "":
-					kit.EmptyState(kit.EmptyStateSpec{
-						Key:         "transcript-empty-ready",
-						Size:        kit.EmptyPage,
-						Kind:        kit.EmptyFirstUse,
-						Icon:        "message-square",
-						Title:       locales.EmptySessionTitle(),
-						Description: locales.EmptySessionDesc(),
-					})
-				default:
-					wf := theme.WireframeChat
-					var secondary *kit.EmptyAction
-					if pickFolder != nil {
-						secondary = &kit.EmptyAction{
-							Label:   locales.EmptyOpenFolder(),
-							Key:     "empty-open-folder",
-							OnClick: pickFolder,
-						}
-					}
-					title, desc := locales.EmptyNoSessionTitle(), locales.EmptyNoSessionDesc()
-					if st.HasSessions != nil && st.HasSessions() {
-						title, desc = locales.NoSessionSelected(), locales.EmptyPickSessionDesc()
-						secondary = nil
-					}
-					kit.EmptyState(kit.EmptyStateSpec{
-						Key:         "transcript-empty-nosession",
-						Size:        kit.EmptyPage,
-						Kind:        kit.EmptyFirstUse,
-						Wireframe:   &wf,
-						Title:       title,
-						Description: desc,
-						Primary: &kit.EmptyAction{
-							Label:   locales.CreateSession(),
-							Key:     "empty-chat-new-session",
-							OnClick: func() { hub.OpenDraftSession("") },
-						},
-						Secondary: secondary,
 					})
 				}
 			})
@@ -398,7 +362,7 @@ func viewTimelineSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 				})
 				viewTurnEndNotice(ts, st, hub, slot)
 				ui.Show(slot.Streaming, func() {
-					ui.Row().Style(style.Gap(theme.Space2), style.Align(style.Center), style.Padding(theme.SpaceHalf, 0), style.TextColor(style.Palette.TextMuted)).Children(func() {
+					ui.Row().Style(style.Gap(theme.Space2), style.Align(style.Center), style.Padding(theme.SpaceHalf, 0), style.TextColor(style.Palette.TextMuted), kit.CollapseMotion()).Children(func() {
 						viewRetrySpinner(st)
 						kit.RollText(func() string {
 							now := st.ClockSig.Get()
@@ -417,7 +381,7 @@ func viewTimelineSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 				}, func() {
 					ui.Show(func() bool { return slot.Text.Get() != "" && slot.LastInTurn.Get() }, func() {
 						row := slot.Row.Peek()
-						ui.Row().Style(style.Gap(theme.Space2), style.Align(style.Center), style.Padding(theme.SpaceHalf, 0)).Children(func() {
+						ui.Row().Style(style.Gap(theme.Space2), style.Align(style.Center), style.Padding(theme.SpaceHalf, 0), ui.Animate(kit.FadeTx), style.Enter(style.Opacity(0))).Children(func() {
 							if rel := session.FormatRelativeTime(row.Timestamp, time.Now()); rel != "" {
 								ui.Text(rel).Style(theme.Text(theme.TextSM), style.TextColor(style.Palette.TextMuted))
 							}

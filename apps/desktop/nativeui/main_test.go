@@ -39,6 +39,25 @@ func (c *promptCaptureClient) Prompt(_ context.Context, _, message, _ string) (*
 	return nil, nil
 }
 
+func (c *promptCaptureClient) CreateSession(_ context.Context, cwd string) (*gateway.SessionSnapshot, error) {
+	return &gateway.SessionSnapshot{
+		ID:       "created-s1",
+		Name:     "新会话",
+		Cwd:      cwd,
+		Phase:    "idle",
+		Attached: true,
+		Revision: 1,
+	}, nil
+}
+
+func (c *promptCaptureClient) WorkspaceCommands(_ context.Context, _, _ string) (*gateway.WorkspaceCommandsResponse, error) {
+	return &gateway.WorkspaceCommandsResponse{}, nil
+}
+
+func (c *promptCaptureClient) GitDiffWithOptions(_ context.Context, _, _, _ string, _ bool) (*gateway.GitDiff, error) {
+	return &gateway.GitDiff{}, nil
+}
+
 func (c *promptCaptureClient) Abort(_ context.Context, _, _ string) (*gateway.SessionSnapshot, *gateway.RestoredDraft, error) {
 	c.mu.Lock()
 	c.aborts++

@@ -248,8 +248,13 @@ func (h *Hub) SubmitText(raw string) {
 
 func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 	msg := strings.TrimSpace(raw)
-	if h.ActiveSessionID == "" || h.Client == nil {
+	if h.Client == nil {
 		return
+	}
+	if h.ActiveSessionID == "" {
+		if h.EnsureHomeDraftSilent() == "" {
+			return
+		}
 	}
 	if h.HasFailedAttachments() {
 		return

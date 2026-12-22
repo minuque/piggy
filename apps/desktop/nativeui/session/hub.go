@@ -35,6 +35,7 @@ type HubHooks struct {
 type Hub struct {
 	Client     gateway.GatewayClient
 	DefaultCwd string
+	HomeCwd    string
 	Hooks      HubHooks
 
 	ConnectionState

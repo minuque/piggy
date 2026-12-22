@@ -30,7 +30,7 @@
 | `apps/desktop/resources/` | 内嵌应用图标与中英发布日志（CHANGELOG） | `CHANGELOG.en.md`、`CHANGELOG.md`、`changelog.go`、`icon.go`、`icon.png`、`icon.svg` |
 | `apps/desktop/cmd/designlab/` | 独立 UI 场景调试器（pnpm designlab，内存假网关） | `attachments.go`、`automation_e2e.go`、`client.go`、`empty_gallery.go`、`fixtures.go`、`gallery.go`、`main.go`、`onboarding.go`、`stream.go`、`token_gallery.go`、`tree.go`（+1 测试） |
 | `apps/desktop/cmd/genappicon/` | 应用图标生成工具 | `main.go` |
-| `apps/desktop/nativeui/` `L4` | 顶层编排壳：窗口框架、主区与面板切换、快捷键、更新与模块接线 | `actions.go`、`aliases.go`、`app.go`、`composer_bridge.go`、`frame.go`、`keymap.go`、`main_view.go`、`panels.go`、`startup.go`、`updates.go`、`wiring.go`（+8 测试） |
+| `apps/desktop/nativeui/` `L4` | 顶层编排壳：窗口框架、主区与面板切换、快捷键、更新与模块接线 | `actions.go`、`aliases.go`、`app.go`、`composer_bridge.go`、`frame.go`、`home_view.go`、`keymap.go`、`main_view.go`、`panels.go`、`startup.go`、`updates.go`、`wiring.go`（+8 测试） |
 | `apps/desktop/nativeui/gateway/` `L1` | 网关 HTTP/WS 客户端、协议 DTO 与宿主 RPC 端口 | `client.go`、`client_http.go`、`client_ws_commands.go`、`context_usage.go`、`host_rpc.go`、`ports.go`、`protocol.go`、`settings_dto.go` |
 | `apps/desktop/nativeui/theme/` `L1` | 设计令牌、调色板、字体、Markdown 主题、图标与本机状态路径 | `diagram.go`、`duotone.go`、`fileicons.go`、`fonts.go`、`glass.go`、`icons.go`、`kubai.go`、`kubai_motion.go`、`kubai_path.go`、`markdown.go`、`override_cache.go`、`palette.go`、`project_icons.go`、`raised.go`、`shortcut_tip.go`、`statefile.go`、`static_icons.go`、`tokens.go`、`vendors.go`、`wireframe.go`（+4 测试） |
 | `apps/desktop/nativeui/theme/fonts/` `L1` | 内置 Geist 字体与许可证 | 4 个资产文件 |

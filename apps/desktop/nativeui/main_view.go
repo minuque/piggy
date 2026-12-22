@@ -79,7 +79,7 @@ func (w *Workbench) viewHeader(slotW func() float32) {
 		LeftPad: func(bar ui.TitleBar) float32 {
 			return max(float32(12), w.headerInset(bar, slotW()))
 		},
-		HasSession:  func() bool { return w.activeSessionID.Get() != "" },
+		HasSession:  func() bool { return w.activeSessionID.Get() != "" || w.header.CwdPath.Get() != "" },
 		IconsRev:    func() { w.sidebar.IconsRev.Get() },
 		Metrics:     w.metricsText,
 		ShowMetrics: w.showMetrics,
@@ -237,16 +237,9 @@ func (w *Workbench) viewBrowserDot() {
 	})
 }
 
-var viewEnterTx = &ui.Transition{Animation: ui.Animation{Duration: theme.MotionBase, Ease: ui.EaseOut}}
-
 func (w *Workbench) viewEnter() style.Attr {
-	cur := w.currentPanelView()
-	dx := float32(24)
-	if cur < w.shownPanel {
-		dx = -dx
-	}
-	w.shownPanel = cur
-	return style.Of(ui.Animate(viewEnterTx), style.Enter(style.Opacity(0), style.X(dx)))
+	w.shownPanel = w.currentPanelView()
+	return kit.ViewSwitchMotion()
 }
 
 func (w *Workbench) viewTerminal() {
@@ -279,18 +272,142 @@ func (w *Workbench) viewMain() {
 			OnKey(func(ev ui.KeyEvent) bool { return w.handleChatKey(ev) }).
 			ObserveInput(func(ev ui.InputEvent) { w.handleChatInput(ev) })
 		w.chatArea.Children(func() {
+			chatSize := w.chatArea.Size()
 			dockHeightSig := ui.NewSignal(float32(0))
 			var pickFolder func()
 			if w.pickDirectory != nil {
 				pickFolder = w.pickAndAddWorkspace
 			}
+			isHome := ui.NewMemo(func() bool {
+				if w.transcript.LoadingSig.Get() || w.transcript.HistoryFailed.Get() {
+					return false
+				}
+				if p := w.transcript.ActivePaneSig.Get(); p != nil && len(p.RowsSig.Get()) > 0 {
+					return false
+				}
+				if w.board.HasActive() || len(w.board.Banner.Get().Items) > 0 {
+					return false
+				}
+				for _, src := range w.dockNoticeSources() {
+					if _, ok := src(); ok {
+						return false
+					}
+				}
+				return true
+			})
+			syncHomeMode := func(home bool) {
+				if w.composer.HomeMode.Peek() != home {
+					w.composer.HomeMode.Set(home)
+					if home || w.composer.PlainDraft() == "" {
+						w.composer.UpdateMultiline(w.themeState, w.hub)
+					}
+				}
+				if !home && w.homeProjectPopOpen.Peek() {
+					w.homeProjectPopOpen.Set(false)
+				}
+			}
+			syncHomeMode(isHome.Peek())
+			ui.Watch(isHome.Get, func(home, _ bool) {
+				syncHomeMode(home)
+			})
+			focusHomeComposer := func() {
+				if !isHome.Peek() || w.composer.DisabledSig.Peek() {
+					return
+				}
+				if w.onboarding.Active.Peek() || w.settings.Open.Peek() || w.homeProjectPopOpen.Peek() {
+					return
+				}
+				if w.sidebar.Palette.Open.Peek() || w.sidebar.ScopeMenuOpen.Peek() {
+					return
+				}
+				w.composer.FocusEnd()
+			}
+			ui.Watch(func() bool {
+				return isHome.Get() && !w.composer.DisabledSig.Get()
+			}, func(ready, _ bool) {
+				if ready {
+					focusHomeComposer()
+				}
+			})
+			ui.AfterFrame(func() {
+				if isHome.Peek() && !w.composer.DisabledSig.Peek() && w.composer.Input.Valid() && !w.composer.Input.Focused() {
+					c := ui.Current()
+					if c != nil && !c.FocusTakesText() && !c.FocusInOverlay() && !c.PopoverMenuOpen() {
+						focusHomeComposer()
+					}
+				}
+			})
+
+			homeRestOffset := func() float32 {
+				if !isHome.Get() {
+					return 0
+				}
+				ch := chatSize.Get().Height
+				dh := dockHeightSig.Get()
+				if ch <= 0 || dh <= 0 {
+					return 0
+				}
+				compH := max(float32(0), dh-dockFade)
+				avail := ch - compH
+				if avail <= 140 {
+					return 0
+				}
+				return max(float32(0), min(avail*0.46, avail-110))
+			}
+			type homeDockMetrics struct {
+				home bool
+				ch   float32
+				dh   float32
+			}
+			homeOffsetAnim := ui.NewAnimated(0, ui.Animation{NonMotion: true})
+			homeInitialized := false
+			prevHome := false
+			homeMotion := ui.Animation{Duration: theme.MotionSlow, Ease: kit.ChatEase}
+			ui.Watch(func() homeDockMetrics {
+				return homeDockMetrics{
+					home: isHome.Get(),
+					ch:   chatSize.Get().Height,
+					dh:   dockHeightSig.Get(),
+				}
+			}, func(cur, _ homeDockMetrics) {
+				target := homeRestOffset()
+				if !homeInitialized {
+					homeOffsetAnim.Jump(target)
+					if cur.ch > 0 && cur.dh > 0 {
+						homeInitialized = true
+						prevHome = cur.home
+					}
+					return
+				}
+				if cur.home != prevHome {
+					prevHome = cur.home
+					homeOffsetAnim.Animate(target, homeMotion)
+					return
+				}
+				homeOffsetAnim.Jump(target)
+			})
+
+			var lastGreetingBottom float32
+			greetingBottom := func() float32 {
+				if isHome.Get() {
+					dh := dockHeightSig.Get()
+					compH := max(float32(0), dh-dockFade)
+					lastGreetingBottom = homeRestOffset() + compH + theme.Space6
+				}
+				return lastGreetingBottom
+			}
+
 			transcript.View(w.themeState, w.transcript, w.hub, dockHeightSig.Get, pickFolder)
+
+			ui.Show(isHome.Get, func() {
+				w.viewHomeGreeting(greetingBottom)
+			})
 
 			dock := ui.Column().Key("dock").Style(
 				style.Position(style.Absolute),
 				style.Left(theme.ScrollTrack),
 				style.Right(theme.ScrollTrack),
-				style.Bottom(0),
+				style.Bottom(func() style.Length { return style.Px(homeOffsetAnim.Get()) }),
 			)
 			dock.Children(func() {
 				ui.Box().Style(

@@ -22,10 +22,6 @@ var (
 		Match:     composerCardMatch{},
 		Radius:    true,
 	}
-	composerHeightTx = &ui.Transition{
-		Animation: ui.Animation{Duration: theme.MotionBase, Ease: kit.ChatEase},
-		Height:    true,
-	}
 )
 
 type Actions struct {
@@ -121,7 +117,7 @@ func viewMultilineCard(ts *theme.ThemeState, st *State, hub *session.Hub, act Ac
 		s.MaxWidth(ts.ChatWidthLength),
 		s.Width(s.Fill),
 		s.Padding(theme.Space2, theme.Space2, theme.Space2, theme.Space2),
-		s.Radius(theme.Radius2XL),
+		s.Radius(theme.RadiusComposer),
 		s.Overflow(s.Clip),
 		s.Background(theme.SurfaceCard),
 		dropBorder(dropping, st.ShellMode),
@@ -229,6 +225,11 @@ func composerPlaceholder(st *State) string {
 func viewTypingGuard(st *State) {
 	c := ui.Current()
 	ui.AfterFrame(func() {
+		if st.refocusing {
+			st.refocusing = false
+			st.SyncGuardFocus(true)
+			return
+		}
 		st.SyncGuardFocus(st.inputFocused())
 	})
 	var cancel func()
@@ -373,7 +374,7 @@ func buildComposerInput(ts *theme.ThemeState, st *State, hub *session.Hub, multi
 				h = lineH() * 2
 			}
 			return min(max(h, lineH()*2), lineH()*8)
-		}), s.NoShrink(true), s.Overflow(s.Clip), ui.Animate(composerHeightTx))
+		}), s.NoShrink(true), s.Overflow(s.Clip), ui.Animate(kit.HeightTx))
 	} else {
 		host.Style(s.Grow(1), s.MinWidth(0), s.Height(lineH), s.Padding(0, theme.SpaceHalf))
 	}
@@ -428,7 +429,9 @@ func buildComposerInput(ts *theme.ThemeState, st *State, hub *session.Hub, multi
 			})
 			if st.RefocusInput {
 				st.RefocusInput = false
+				st.refocusing = true
 				ed.AutoFocus()
+				ed.Focus()
 			}
 		})
 	})

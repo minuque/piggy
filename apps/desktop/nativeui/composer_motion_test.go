@@ -65,7 +65,18 @@ func TestComposerLineTransitionSmoothAndPinned(t *testing.T) {
 		Sessions:        []gateway.SessionMetadata{{ID: "s1", SessionName: "主会话", Cwd: `G:\AICode\piggy-mygo`, UpdatedAt: 200}},
 	})
 	wb.hub.ActiveSessionID = "s1"
-	wb.hub.ApplySessionSnapshot(gateway.SessionSnapshot{ID: "s1", Name: "主会话", Cwd: `G:\AICode\piggy-mygo`, Phase: "idle", Attached: true, Revision: 1})
+	wb.hub.ApplySessionSnapshot(gateway.SessionSnapshot{
+		ID:       "s1",
+		Name:     "主会话",
+		Cwd:      `G:\AICode\piggy-mygo`,
+		Phase:    "idle",
+		Attached: true,
+		Revision: 1,
+		Transcript: []gateway.TranscriptItem{
+			{ID: "u1", Role: "user", Content: []gateway.ContentPart{{Type: "text", Text: "你好"}}},
+			{ID: "a1", Role: "assistant", Status: "complete", Content: []gateway.ContentPart{{Type: "text", Text: "在的"}}},
+		},
+	})
 	tt := ui.NewTester(wb.View, 1100, 720)
 	defer tt.Close()
 	if err := tt.Focus("消息输入框"); err != nil {
@@ -210,5 +221,91 @@ func TestComposerFileDragShowsDropVeilAndStillTakesTheDrop(t *testing.T) {
 	}
 	if !tt.DropFiles(at, file) {
 		t.Fatal("drop veil swallows the file drop")
+	}
+}
+
+func TestWelcomeHomeSplitAndSettle(t *testing.T) {
+	wb := NewWorkbench(WorkbenchOptions{})
+	wb.hub.Connected = true
+	wb.hub.ApplyServerSnapshot(gateway.ServerSnapshot{
+		ServerID:        "srv-1",
+		ProtocolVersion: gateway.ProtocolVersion,
+		Sessions: []gateway.SessionMetadata{
+			{ID: "s1", SessionName: "旧会话", Cwd: `G:\AICode\piggy`, UpdatedAt: 200},
+		},
+	})
+	wb.hub.Client = &promptCaptureClient{}
+	tt := ui.NewTester(wb.View, 1100, 720)
+	defer tt.Close()
+	tt.Advance(500 * time.Millisecond)
+	tt.Frame()
+
+	homeInput, ok := tt.Find("消息输入框")
+	if !ok {
+		t.Fatal("welcome home composer input not found")
+	}
+	if homeInput.Y > 520 {
+		t.Fatalf("expected welcome home composer optically centered, got y=%v", homeInput.Y)
+	}
+	if _, ok := tt.Find(locales.HomeSwitchProject()); !ok {
+		t.Fatal("expected inline project switcher in welcome home greeting")
+	}
+
+	if err := tt.Focus("消息输入框"); err != nil {
+		t.Fatalf("focus welcome home composer: %v", err)
+	}
+	tt.Type("首页直接开打")
+	tt.Key(0, ui.KeyEnter)
+	tt.Frame()
+	startBubble, ok := tt.Find("首页直接开打")
+	if !ok || startBubble.Y < homeInput.Y-24 {
+		t.Fatalf("expected first bubble to launch from centered composer (y≈%v), got ok=%v rect=%v", homeInput.Y, ok, startBubble)
+	}
+	tt.Advance(600 * time.Millisecond)
+	tt.Frame()
+
+	bubble, ok := tt.Find("首页直接开打")
+	if !ok || bubble.Y > 200 {
+		t.Fatalf("expected first message bubble near top, got ok=%v rect=%v", ok, bubble)
+	}
+	settledInput, ok := tt.Find("消息输入框")
+	if !ok {
+		t.Fatal("bottom composer input not found after send")
+	}
+	if settledInput.Y <= homeInput.Y+100 {
+		t.Fatalf("expected composer to settle to bottom: homeY=%v settledY=%v", homeInput.Y, settledInput.Y)
+	}
+	if settledInput.H >= homeInput.H-8 {
+		t.Fatalf("expected composer to morph to single-line pill: homeH=%v settledH=%v", homeInput.H, settledInput.H)
+	}
+}
+
+func TestWelcomeHomeProjectPopoverSwitch(t *testing.T) {
+	wb := NewWorkbench(WorkbenchOptions{})
+	wb.hub.Connected = true
+	wb.hub.ApplyServerSnapshot(gateway.ServerSnapshot{
+		ServerID:        "srv-1",
+		ProtocolVersion: gateway.ProtocolVersion,
+		Sessions: []gateway.SessionMetadata{
+			{ID: "s1", SessionName: "甲", Cwd: `G:\AICode\piggy`, UpdatedAt: 200},
+			{ID: "s2", SessionName: "乙", Cwd: `G:\AICode\other-repo`, UpdatedAt: 100},
+		},
+	})
+	tt := ui.NewTester(wb.View, 1100, 720)
+	defer tt.Close()
+	tt.Advance(400 * time.Millisecond)
+	tt.Frame()
+
+	if err := tt.Click(locales.HomeSwitchProject()); err != nil {
+		t.Fatalf("click inline project switcher: %v", err)
+	}
+	tt.Advance(200 * time.Millisecond)
+	tt.Frame()
+	if err := tt.Click("other-repo"); err != nil {
+		t.Fatalf("pick other-repo in popover: %v", err)
+	}
+	tt.Frame()
+	if got := wb.header.Cwd.Peek(); got != "other-repo" {
+		t.Fatalf("header project after switch = %q, want other-repo", got)
 	}
 }

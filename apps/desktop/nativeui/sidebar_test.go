@@ -213,12 +213,12 @@ func TestSidebarResizeDropKeepsMainWidth(t *testing.T) {
 	if got, want := wb.sidebar.Width.Peek(), widthBefore+80; got != want {
 		t.Fatalf("width after drag = %v, want %v", got, want)
 	}
-	mainAtDrop, ok := tt.Find(locales.NoSessionSelected())
+	mainAtDrop, ok := tt.Find(locales.NewSession())
 	if !ok {
 		t.Fatal("main title not found")
 	}
 	tt.Advance(600 * time.Millisecond)
-	mainAfter, ok := tt.Find(locales.NoSessionSelected())
+	mainAfter, ok := tt.Find(locales.NewSession())
 	if !ok {
 		t.Fatal("main title not found after settle")
 	}

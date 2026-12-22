@@ -1,6 +1,8 @@
 package nativeui
 
 import (
+	"time"
+
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
@@ -93,10 +95,13 @@ type Workbench struct {
 	phase            *ui.Signal[string]
 	showMetrics      *ui.Signal[bool]
 	metricsText      *ui.Signal[string]
-	alwaysOnTop      *ui.Signal[bool]
-	closeConfirmOpen *ui.Signal[bool]
-	outdatedOpen     *ui.Signal[bool]
-	gatewayOutdated  bool
+	alwaysOnTop        *ui.Signal[bool]
+	closeConfirmOpen   *ui.Signal[bool]
+	outdatedOpen       *ui.Signal[bool]
+	homeProjectPopOpen *ui.Signal[bool]
+	homeProjectQuery   *ui.Signal[string]
+	homeGreetingSeed   *ui.Signal[int]
+	gatewayOutdated    bool
 	notices          *notices.State
 	processUsage     ProcessUsageFunc
 }
@@ -135,9 +140,12 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 		phase:            ui.NewSignal("idle"),
 		showMetrics:      ui.NewSignal(false),
 		metricsText:      ui.NewSignal(""),
-		alwaysOnTop:      ui.NewSignal(false),
-		closeConfirmOpen: ui.NewSignal(false),
-		outdatedOpen:     ui.NewSignal(false),
+		alwaysOnTop:        ui.NewSignal(false),
+		closeConfirmOpen:   ui.NewSignal(false),
+		outdatedOpen:       ui.NewSignal(false),
+		homeProjectPopOpen: ui.NewSignal(false),
+		homeProjectQuery:   ui.NewSignal(""),
+		homeGreetingSeed:   ui.NewSignal(int(time.Now().Unix() / 60)),
 	}
 	w.notices = notices.NewState(notices.Host{
 		Context: func() *ui.Context { return w.uiCtx },

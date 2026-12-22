@@ -62,6 +62,7 @@ type State struct {
 	LastMentionQuery   string
 	ModelMenuOpen      *ui.Signal[bool]
 	ModelFilter        *ui.Signal[string]
+	HomeMode           *ui.Signal[bool]
 	Multiline          *ui.Signal[bool]
 	RichText           *ui.Signal[bool]
 	StreamingSig       *ui.Signal[bool]
@@ -88,6 +89,7 @@ type State struct {
 	SingleLineWidth    float32
 	Input              ui.Element
 	RefocusInput       bool
+	refocusing         bool
 	Images             *kit.ImageStore
 }
 
@@ -102,6 +104,7 @@ func NewState() *State {
 		MenuSel:            ui.NewSignal(""),
 		ModelMenuOpen:      ui.NewSignal(false),
 		ModelFilter:        ui.NewSignal(""),
+		HomeMode:           ui.NewSignal(false),
 		Multiline:          ui.NewSignal(false),
 		RichText:           ui.NewSignal(true),
 		StreamingSig:       ui.NewSignal(false),
@@ -321,7 +324,8 @@ func (s *State) setMenuItems(items []MenuItem) {
 func (s *State) SyncHub(ts *theme.ThemeState, hub *session.Hub) {
 	streaming := hub.CurrentPhase() != "idle"
 	unfinished := hub.ActiveExternalTurn()
-	disabled := hub.ActiveSessionID == "" || !hub.Connected || hub.IsSubagent(hub.ActiveSessionID) || unfinished
+	hasTarget := hub.ActiveSessionID != "" || hub.HomeTargetCwd() != ""
+	disabled := !hasTarget || !hub.Connected || hub.IsSubagent(hub.ActiveSessionID) || unfinished
 	s.ReadOnlySig.Set(hub.IsSubagent(hub.ActiveSessionID))
 	s.UnfinishedSig.Set(unfinished)
 	s.StreamingSig.Set(streaming)
@@ -340,7 +344,7 @@ func (s *State) SyncHub(ts *theme.ThemeState, hub *session.Hub) {
 	s.QueueSavingSig.Set(hub.QueueEditSaving())
 
 	model, curLevel, hasModel := hub.ActiveModel()
-	s.HasModelPicker.Set(hub.ActiveSessionID != "")
+	s.HasModelPicker.Set(hasTarget)
 	s.CurrentModelSig.Set(model)
 	if hasModel && findModelMeta(hub.AvailableModels(), model.Provider, model.ID) != nil {
 		levels := hub.ThinkingOptionsForActive()
@@ -394,6 +398,9 @@ func (st *State) applyAnswer(ts *theme.ThemeState, hub *session.Hub, next, prev 
 }
 
 func shouldUseMultiline(ts *theme.ThemeState, st *State, hub *session.Hub) bool {
+	if st.HomeMode != nil && st.HomeMode.Peek() {
+		return true
+	}
 	ans := st.AnswerSig.Peek()
 	allowAttach := ans.Key == "" || ans.AllowAttachments
 	if allowAttach && (len(hub.Attachments) > 0 || len(hub.Pasted) > 0) {
