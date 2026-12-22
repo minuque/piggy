@@ -1,4 +1,4 @@
-package nativeui
+package notices
 
 import (
 	"strings"
@@ -7,24 +7,42 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
-	"github.com/minuque/piggy/apps/desktop/nativeui/board"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
+	"github.com/minuque/piggy/apps/desktop/nativeui/session"
+	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 	"github.com/minuque/piggy/apps/desktop/resources"
 )
 
-func (w *Workbench) showToast(t ui.Toast) {
-	if w.uiCtx == nil || strings.TrimSpace(t.Title) == "" {
+type Host struct {
+	Context func() *ui.Context
+	Window  func() *mygo.Window
+	Hub     func() *session.Hub
+	RunUI   func(func())
+	Desktop bool
+}
+
+type State struct {
+	host Host
+	list *ui.Signal[[]ui.Toast]
+}
+
+func NewState(host Host) *State {
+	return &State{host: host, list: ui.NewSignalFunc[[]ui.Toast](nil, nil)}
+}
+
+func (st *State) Show(t ui.Toast) {
+	if st.host.Context() == nil || strings.TrimSpace(t.Title) == "" {
 		return
 	}
 	if t.Timeout < 0 {
-		w.addNotice(t)
+		st.add(t)
 		return
 	}
-	w.uiCtx.AddToast(t)
+	st.host.Context().AddToast(t)
 }
 
-func (w *Workbench) addNotice(t ui.Toast) {
+func (st *State) add(t ui.Toast) {
 	if t.ID == "" {
 		t.ID = "notice-" + t.Title
 	}
@@ -32,8 +50,8 @@ func (w *Workbench) addNotice(t ui.Toast) {
 	if t.Description != "" {
 		say += ". " + t.Description
 	}
-	w.uiCtx.Announce(say)
-	w.notices.Update(func(list []ui.Toast) []ui.Toast {
+	st.host.Context().Announce(say)
+	st.list.Update(func(list []ui.Toast) []ui.Toast {
 		next := append([]ui.Toast(nil), list...)
 		for i := range next {
 			if next[i].ID == t.ID {
@@ -45,11 +63,11 @@ func (w *Workbench) addNotice(t ui.Toast) {
 	})
 }
 
-func (w *Workbench) closeToast(id string) {
-	if w.uiCtx != nil {
-		w.uiCtx.CloseToast(id)
+func (st *State) close(id string) {
+	if st.host.Context() != nil {
+		st.host.Context().CloseToast(id)
 	}
-	w.notices.Update(func(list []ui.Toast) []ui.Toast {
+	st.list.Update(func(list []ui.Toast) []ui.Toast {
 		next := make([]ui.Toast, 0, len(list))
 		for _, t := range list {
 			if t.ID != id {
@@ -60,22 +78,13 @@ func (w *Workbench) closeToast(id string) {
 	})
 }
 
-func (w *Workbench) viewNotices() {
-	kit.NoticeStack(w.themeState, w.notices, locales.CommonClose, w.closeToast)
+func (st *State) View(ts *theme.ThemeState) {
+	kit.NoticeStack(ts, st.list, locales.CommonClose, st.close)
 }
 
-func (w *Workbench) viewDockNotices() {
-	kit.DockNoticeList(w.themeState, w.dockNoticeSources()...)
-}
-
-func (w *Workbench) dockNoticeSources() []kit.NoticeSource {
-	sources := []kit.NoticeSource{w.connNoticeSource()}
-	return append(sources, board.NoticeSources(w.board, w.hub)...)
-}
-
-func (w *Workbench) connNoticeSource() kit.NoticeSource {
+func Connection(connError *ui.Signal[string], hub *session.Hub) kit.NoticeSource {
 	return func() (kit.DockNotice, bool) {
-		msg := w.connError.Get()
+		msg := connError.Get()
 		if msg == "" {
 			return kit.DockNotice{}, false
 		}
@@ -89,12 +98,12 @@ func (w *Workbench) connNoticeSource() kit.NoticeSource {
 			Message:     display,
 			ActionLabel: locales.CommonRetry(),
 			ActionKey:   "banner-retry",
-			OnAction:    w.hub.Reconnect,
+			OnAction:    hub.Reconnect,
 		}, true
 	}
 }
 
-func (w *Workbench) handleHubNotice(kind, text string) {
+func (st *State) FromHub(kind, text string) {
 	text = strings.TrimSpace(text)
 	if text == "" {
 		return
@@ -113,7 +122,7 @@ func (w *Workbench) handleHubNotice(kind, text string) {
 	case "info":
 		toastType = "info"
 	}
-	w.showToast(ui.Toast{
+	st.Show(ui.Toast{
 		Type:    toastType,
 		Title:   text,
 		Timeout: kit.ToastTimeout(base, text, ""),
@@ -162,7 +171,7 @@ func sessionEventNotice(kind, sessionID, title, body string) (ui.Toast, bool) {
 	}, true
 }
 
-func (w *Workbench) handleSessionEvent(kind, sessionID, title, body string) {
+func (st *State) SessionEvent(kind, sessionID, title, body string) {
 	toast, ok := sessionEventNotice(kind, sessionID, title, body)
 	if !ok {
 		return
@@ -174,14 +183,15 @@ func (w *Workbench) handleSessionEvent(kind, sessionID, title, body string) {
 	}
 	body = strings.TrimSpace(body)
 
-	focused := w.win != nil && w.win.IsFocused()
+	win := st.host.Window()
+	focused := win != nil && win.IsFocused()
 	if !focused {
-		if osNotifyEnabled(w.hub.Prefs, kind) {
-			w.sendDesktopNotification(sessionID, title, body)
+		if osNotifyEnabled(st.host.Hub().Prefs, kind) {
+			st.sendDesktop(sessionID, title, body)
 		}
 		return
 	}
-	if sessionID == "" || sessionID == w.hub.ActiveSessionID {
+	if sessionID == "" || sessionID == st.host.Hub().ActiveSessionID {
 		return
 	}
 
@@ -189,13 +199,13 @@ func (w *Workbench) handleSessionEvent(kind, sessionID, title, body string) {
 	toast.Description = body
 	sid := sessionID
 	toast.OnAction = func() {
-		w.hub.SelectSession(sid)
+		st.host.Hub().SelectSession(sid)
 	}
-	w.showToast(toast)
+	st.Show(toast)
 }
 
-func (w *Workbench) handleActionNotice(kind, text, actionLabel string, action func()) {
-	w.showToast(ui.Toast{
+func (st *State) WithAction(kind, text, actionLabel string, action func()) {
+	st.Show(ui.Toast{
 		ID:       "action-notice",
 		Type:     kind,
 		Title:    text,
@@ -205,8 +215,8 @@ func (w *Workbench) handleActionNotice(kind, text, actionLabel string, action fu
 	})
 }
 
-func (w *Workbench) sendDesktopNotification(sessionID, title, body string) {
-	if !w.notifications || !w.hub.Prefs.Notify {
+func (st *State) sendDesktop(sessionID, title, body string) {
+	if !st.host.Desktop || !st.host.Hub().Prefs.Notify {
 		return
 	}
 	opts := mygo.NotificationOptions{
@@ -220,16 +230,17 @@ func (w *Workbench) sendDesktopNotification(sessionID, title, body string) {
 	n := mygo.NewNotification(opts)
 	sid := sessionID
 	n.OnClick(func() {
-		w.runUI(func() {
-			if w.win != nil && !w.win.IsDestroyed() {
-				if w.win.IsMinimized() {
-					w.win.Restore()
+		st.host.RunUI(func() {
+			win := st.host.Window()
+			if win != nil && !win.IsDestroyed() {
+				if win.IsMinimized() {
+					win.Restore()
 				}
-				w.win.Show()
-				w.win.Focus()
+				win.Show()
+				win.Focus()
 			}
 			if sid != "" {
-				w.hub.SelectSession(sid)
+				st.host.Hub().SelectSession(sid)
 			}
 		})
 	})
@@ -238,11 +249,11 @@ func (w *Workbench) sendDesktopNotification(sessionID, title, body string) {
 	}()
 }
 
-func (w *Workbench) sendTestNotification() {
+func (st *State) SendTest() {
 	title := locales.NotifyTestTitle()
 	body := locales.NotifyTestBody()
-	w.sendDesktopNotification("", title, body)
-	w.showToast(ui.Toast{
+	st.sendDesktop("", title, body)
+	st.Show(ui.Toast{
 		ID:          "notify-test",
 		Type:        "success",
 		Title:       title,

@@ -1,0 +1,345 @@
+package nativeui
+
+import (
+	"strconv"
+	"time"
+
+	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/board"
+	"github.com/minuque/piggy/apps/desktop/nativeui/browserpanel"
+	"github.com/minuque/piggy/apps/desktop/nativeui/composer"
+	"github.com/minuque/piggy/apps/desktop/nativeui/contextview"
+	"github.com/minuque/piggy/apps/desktop/nativeui/header"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
+	"github.com/minuque/piggy/apps/desktop/nativeui/notices"
+	"github.com/minuque/piggy/apps/desktop/nativeui/terminalpanel"
+	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
+	"github.com/minuque/piggy/apps/desktop/nativeui/transcript"
+	"github.com/minuque/piggy/apps/desktop/nativeui/workspace"
+)
+
+func (w *Workbench) viewMainWithWorkspace(slotW func() float32) {
+	actions := w.workspaceActions(slotW)
+	browserOpen := func() bool { return w.browser != nil && w.browser.Open.Get() }
+	ui.Column().Style(
+		style.Grow(1),
+		style.Height(style.Fill),
+		style.MinWidth(0),
+		style.MinHeight(0),
+		style.Gap(framePad),
+	).Children(func() {
+		ui.Column().Key("main-card").Style(
+			style.Grow(1),
+			style.Width(style.Fill),
+			style.MinWidth(0),
+			style.MinHeight(0),
+			style.Background(style.Palette.Background),
+			style.Radius(12),
+			theme.GlassPane(theme.GlassMaterial(w.themeState)),
+			style.Overflow(style.Clip),
+		).Children(func() {
+			ui.Show(func() bool { return !browserOpen() && !w.terminalOpen() && w.workspace.Open.Get() }, func() {
+				workspace.Header(w.themeState, w.workspace, w.hub, actions)
+			}, func() {
+				w.viewHeader(slotW)
+			})
+			ui.Column().Style(
+				style.Grow(1),
+				style.Width(style.Fill),
+				style.MinHeight(0),
+				style.Overflow(style.Clip),
+			).Children(func() {
+				ui.Show(browserOpen, func() {
+					ui.Column().Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0), w.viewEnter()).Children(func() {
+						browserpanel.View(w.themeState, w.browser, func() string { return w.activeSessionID.Peek() })
+					})
+				}, func() {
+					ui.Show(w.terminalOpen, func() {
+						w.viewTerminal()
+					}, func() {
+						ui.Show(w.workspace.Open, func() {
+							workspace.Body(w.themeState, w.workspace, w.hub, actions)
+						}, func() {
+							w.viewMain()
+						})
+					})
+				})
+			})
+		})
+		if w.browser != nil {
+			browserpanel.ViewStaged(w.browser)
+		}
+	})
+}
+
+func (w *Workbench) viewHeader(slotW func() float32) {
+	header.View(w.themeState, w.header, w.hub, header.Actions{
+		LeftPad: func(bar ui.TitleBar) float32 {
+			return max(float32(12), w.headerInset(bar, slotW()))
+		},
+		HasSession:  func() bool { return w.activeSessionID.Get() != "" },
+		IconsRev:    func() { w.sidebar.IconsRev.Get() },
+		Metrics:     w.metricsText,
+		ShowMetrics: w.showMetrics,
+		Window:      w.window,
+		ViewSwitch:  w.viewSwitch,
+	})
+}
+
+func (w *Workbench) headerInset(bar ui.TitleBar, slotW float32) float32 {
+	return w.toggleLeft(bar) + w.sidebar.ToggleWidth.Get() + 8 - (framePad + slotW + panelBorder)
+}
+
+func (w *Workbench) workspaceActions(slotW func() float32) workspace.Actions {
+	return workspace.Actions{
+		Window: w.window,
+		HeaderLeftPad: func(b ui.TitleBar) float32 {
+			return max(float32(8), w.headerInset(b, slotW()))
+		},
+		CiteFile: func(relPath string) {
+			w.workspace.Close()
+			w.composer.AppendReference(w.hub, relPath)
+		},
+		CopyText: func(text string) {
+			mygo.Clipboard.WriteText(text)
+		},
+		OpenExternal:  w.openExternal,
+		OpenPath:      w.openPath,
+		PickDirectory: w.pickAndAddWorkspace,
+		ViewSwitch:    w.viewSwitch,
+		Enter:         w.viewEnter,
+	}
+}
+
+func (w *Workbench) viewSwitch() {
+	ui.Row().Key("view-switch").Style(
+		style.Padding(2),
+		style.Gap(2),
+		style.Radius(9),
+		style.Background(theme.RaisedTrack),
+		style.BorderWidth(1),
+		style.BorderColor(style.Palette.Border),
+		style.Align(style.Center),
+		style.NoShrink(true),
+	).Children(func() {
+		browserOpen := func() bool { return w.browser != nil && w.browser.Open.Get() }
+		overlayOpen := func() bool { return browserOpen() || w.terminalOpen() }
+		closeBrowser := func() {
+			w.closeBrowserPanel()
+			w.closeTerminalPanel()
+		}
+		if w.workspace != nil {
+			ui.Show(func() bool { return w.header.CwdPath.Get() != "" }, func() {
+				w.switchButton(header.Switch{
+					Key: "view-chat", Binding: "piggy.view.chat", Icon: "message-square", Label: locales.WorkspaceChat,
+					Active: func() bool { return !overlayOpen() && !w.workspace.Open.Get() },
+					OnClick: func() {
+						closeBrowser()
+						w.workspace.Close()
+					},
+				})
+				w.switchButton(header.Switch{
+					Key: "view-files", Binding: "piggy.view.files", Icon: "folder", Label: locales.WorkspaceFiles,
+					Active: func() bool {
+						return !overlayOpen() && w.workspace.Open.Get() && w.workspace.ActiveTab.Get() == workspace.TabFiles
+					},
+					OnClick: func() {
+						closeBrowser()
+						w.workspace.ShowTab(w.hub, workspace.TabFiles)
+					},
+				})
+				ui.Show(w.workspace.GitRepo.Get, func() {
+					w.switchButton(header.Switch{
+						Key: "view-git", Binding: "piggy.view.git", Icon: "git-compare", Label: locales.WorkspaceGit,
+						Active: func() bool {
+							return !overlayOpen() && w.workspace.Open.Get() && w.workspace.ActiveTab.Get() == workspace.TabGit
+						},
+						OnClick: func() {
+							closeBrowser()
+							w.workspace.ShowTab(w.hub, workspace.TabGit)
+						},
+						Extra: w.viewGitTotals,
+					})
+				})
+			})
+		}
+		if w.terminal != nil {
+			w.switchButton(header.Switch{
+				Key: "view-terminal", Binding: "piggy.terminal.toggle", Icon: "terminal", Label: locales.TerminalToggle,
+				Active: w.terminal.Open.Get, OnClick: w.toggleTerminal, Badge: w.viewTerminalDot,
+			})
+		}
+		if w.browser != nil {
+			w.switchButton(header.Switch{
+				Key: "view-browser", Binding: "piggy.browser.toggle", Icon: "globe", Label: locales.BrowserToggle,
+				Active: browserOpen, OnClick: w.toggleBrowser, Badge: w.viewBrowserDot,
+			})
+		}
+	})
+}
+
+func (w *Workbench) switchButton(sw header.Switch) {
+	header.SwitchButton(w.themeState, w.hub, sw)
+}
+
+func (w *Workbench) viewGitTotals() {
+	ui.Dynamic(func() {
+		diff := w.workspace.GitDiff.Get()
+		if diff == nil || len(diff.Files) == 0 {
+			return
+		}
+		added, deleted := 0, 0
+		for _, f := range diff.Files {
+			if f.Added != nil {
+				added += *f.Added
+			}
+			if f.Deleted != nil {
+				deleted += *f.Deleted
+			}
+		}
+		count := func(text string, col style.Color) {
+			ui.Text(text).Style(
+				style.Font(w.themeState.MonoFont),
+				style.FontSize(11.5),
+				style.TextColor(col),
+			)
+		}
+		if added == 0 && deleted == 0 {
+			count(strconv.Itoa(len(diff.Files)), style.Palette.TextMuted)
+			return
+		}
+		if added > 0 {
+			count("+"+strconv.Itoa(added), style.Palette.Success)
+		}
+		if deleted > 0 {
+			count("-"+strconv.Itoa(deleted), theme.DangerSolid)
+		}
+	})
+}
+
+func (w *Workbench) viewTerminalDot() {
+	ui.Dynamic(func() {
+		if w.terminal.RunningCount(w.activeSessionID.Get()) == 0 {
+			return
+		}
+		header.SwitchDot()
+	})
+}
+
+func (w *Workbench) viewBrowserDot() {
+	ui.Dynamic(func() {
+		if w.browser.TabCount(w.activeSessionID.Get()) == 0 {
+			return
+		}
+		header.SwitchDot()
+	})
+}
+
+var viewEnterTx = &ui.Transition{Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut}}
+
+func (w *Workbench) viewEnter() style.Attr {
+	cur := w.currentPanelView()
+	dx := float32(24)
+	if cur < w.shownPanel {
+		dx = -dx
+	}
+	w.shownPanel = cur
+	return style.Of(ui.Animate(viewEnterTx), style.Enter(style.Opacity(0), style.X(dx)))
+}
+
+func (w *Workbench) viewTerminal() {
+	ui.Column().Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0), w.viewEnter()).Children(func() {
+		terminalpanel.View(
+			w.themeState,
+			w.terminal,
+			func() string { return w.activeSessionID.Peek() },
+			func() string {
+				if cwd := w.header.CwdPath.Peek(); cwd != "" {
+					return cwd
+				}
+				if w.hub != nil {
+					return w.hub.DefaultCwd
+				}
+				return ""
+			},
+		)
+	})
+}
+
+func (w *Workbench) viewMain() {
+	ui.Column().Style(
+		style.Width(style.Fill),
+		style.Grow(1),
+		style.MinHeight(0),
+		w.viewEnter(),
+	).Children(func() {
+		w.chatArea = ui.Box().Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0)).Focusable().TabStop(false).
+			OnKey(func(ev ui.KeyEvent) bool { return w.handleChatKey(ev) }).
+			ObserveInput(func(ev ui.InputEvent) { w.handleChatInput(ev) })
+		w.chatArea.Children(func() {
+			dockHeightSig := ui.NewSignal(float32(0))
+			var pickFolder func()
+			if w.pickDirectory != nil {
+				pickFolder = w.pickAndAddWorkspace
+			}
+			transcript.View(w.themeState, w.transcript, w.hub, dockHeightSig.Get, pickFolder)
+
+			dock := ui.Column().Key("dock").Style(
+				style.Position(style.Absolute),
+				style.Left(theme.ScrollTrack),
+				style.Right(theme.ScrollTrack),
+				style.Bottom(0),
+			)
+			dock.Children(func() {
+				ui.Box().Style(
+					style.Width(style.Fill),
+					style.Height(dockFade),
+					style.Justify(style.Center),
+					style.Align(style.Center),
+					ui.GradientFill(ui.LinearGradient{
+						Angle: 180,
+						From:  style.Palette.Background.Alpha(0),
+						To:    style.Palette.Background,
+					}),
+				).PassThrough(true).Children(func() {
+					transcript.ScrollToEndButton(w.themeState, w.transcript, w.hub)
+				})
+				ui.Column().Style(style.Width(style.Fill), style.Background(style.Palette.Background)).Children(func() {
+					ui.Show(w.board.HasActive, func() {
+						board.View(w.themeState, w.board, w.hub)
+					})
+
+					w.viewDockNotices()
+					board.ViewExtensionStatus(w.themeState, w.board, w.hub)
+					composer.View(w.themeState, w.composer, w.hub, composer.Actions{
+						HasPickFiles:      w.pickFiles != nil,
+						PickFiles:         w.pickAndStageFiles,
+						SessionDragged:    w.sidebar.SessionDragged,
+						RenderContextRing: func() { contextview.Ring(w.themeState, w.contextView, w.hub) },
+						PreviewImages:     w.previewImages,
+						OpenProviders:     func() { w.settings.OpenPage(w.hub) },
+					})
+					contextview.PreviewDialog(w.themeState, w.contextView, w.hub)
+				})
+			})
+			dockSize := dock.Size()
+			ui.Watch(func() float32 { return dockSize.Get().Height }, func(h, _ float32) {
+				if h > 0 {
+					dockHeightSig.Set(h)
+				}
+			})
+		})
+	})
+}
+
+func (w *Workbench) viewDockNotices() {
+	kit.DockNoticeList(w.themeState, w.dockNoticeSources()...)
+}
+
+func (w *Workbench) dockNoticeSources() []kit.NoticeSource {
+	sources := []kit.NoticeSource{notices.Connection(w.connError, w.hub)}
+	return append(sources, board.NoticeSources(w.board, w.hub)...)
+}

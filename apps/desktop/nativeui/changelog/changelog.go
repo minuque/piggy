@@ -1,4 +1,4 @@
-package nativeui
+package changelog
 
 import (
 	"strings"
@@ -14,13 +14,13 @@ import (
 
 const updateInstalledToastID = "app-updated"
 
-type changelogRelease struct {
+type release struct {
 	version string
 	notes   string
 }
 
-func parseChangelog(src string) []changelogRelease {
-	var out []changelogRelease
+func parse(src string) []release {
+	var out []release
 	for _, chunk := range strings.Split("\n"+strings.ReplaceAll(src, "\r\n", "\n"), "\n## ")[1:] {
 		head, body, _ := strings.Cut(chunk, "\n")
 		version, _, _ := strings.Cut(strings.Trim(strings.TrimSpace(head), "[]"), "]")
@@ -28,16 +28,16 @@ func parseChangelog(src string) []changelogRelease {
 		if version == "" {
 			continue
 		}
-		out = append(out, changelogRelease{version: version, notes: strings.TrimSpace(body)})
+		out = append(out, release{version: version, notes: strings.TrimSpace(body)})
 	}
 	return out
 }
 
-func localChangelog() []changelogRelease {
-	return parseChangelog(resources.Changelog(i18n.Locale()))
+func local() []release {
+	return parse(resources.Changelog(i18n.Locale()))
 }
 
-func hasRelease(releases []changelogRelease, version string) bool {
+func hasRelease(releases []release, version string) bool {
 	for _, r := range releases {
 		if r.version == version && r.notes != "" {
 			return true
@@ -46,47 +46,54 @@ func hasRelease(releases []changelogRelease, version string) bool {
 	return false
 }
 
-func (w *Workbench) openChangelog(version string) {
-	w.changelogVersion.Set(version)
-	w.changelogOpen.Set(true)
+type State struct {
+	Open    *ui.Signal[bool]
+	Version *ui.Signal[string]
 }
 
-func (w *Workbench) showUpdateInstalledToast(info AppUpdateInfo) {
-	if info.UpdatedFrom == "" || !hasRelease(localChangelog(), info.Version) {
-		return
+func NewState() *State {
+	return &State{Open: ui.NewSignal(false), Version: ui.NewSignal("")}
+}
+
+func (st *State) Show(version string) {
+	st.Version.Set(version)
+	st.Open.Set(true)
+}
+
+func (st *State) InstalledToast(version, updatedFrom string) (ui.Toast, bool) {
+	if updatedFrom == "" || !hasRelease(local(), version) {
+		return ui.Toast{}, false
 	}
-	w.showToast(ui.Toast{
-		ID:      updateInstalledToastID,
-		Type:    "success",
-		Timeout: -1,
-		Title:   locales.AboutUpdateInstalled(info.Version),
-		Action:  locales.AboutViewChanges(),
-		OnAction: func() {
-			w.openChangelog(info.Version)
-		},
-	})
+	return ui.Toast{
+		ID:       updateInstalledToastID,
+		Type:     "success",
+		Timeout:  -1,
+		Title:    locales.AboutUpdateInstalled(version),
+		Action:   locales.AboutViewChanges(),
+		OnAction: func() { st.Show(version) },
+	}, true
 }
 
-func (w *Workbench) viewChangelog() {
-	ui.DialogBase(w.changelogOpen, func(backdrop, panel ui.Element) {
-		releases := localChangelog()
-		if len(releases) > 0 && !hasRelease(releases, w.changelogVersion.Peek()) {
-			w.changelogVersion.Set(releases[0].version)
+func View(ts *theme.ThemeState, st *State, current func() string, openExternal func(string)) {
+	ui.DialogBase(st.Open, func(backdrop, panel ui.Element) {
+		releases := local()
+		if len(releases) > 0 && !hasRelease(releases, st.Version.Peek()) {
+			st.Version.Set(releases[0].version)
 		}
-		selected := func() changelogRelease {
-			v := w.changelogVersion.Get()
+		selected := func() release {
+			v := st.Version.Get()
 			for _, r := range releases {
 				if r.version == v {
 					return r
 				}
 			}
-			return changelogRelease{}
+			return release{}
 		}
 		opts := markdown.Options{
 			CodeBlock: theme.MarkdownCodeBlock,
 			OnLink: func(dest string) {
-				if w.openExternal != nil {
-					w.openExternal(dest)
+				if openExternal != nil {
+					openExternal(dest)
 				}
 			},
 		}
@@ -107,13 +114,13 @@ func (w *Workbench) viewChangelog() {
 
 		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Padding(14, 14, 10, 24), s.Align(s.Center)).Children(func() {
-				ui.Text(func() string { return locales.AboutChangelogTitle(w.changelogVersion.Get()) }).Style(
-					s.FontSize(func() float32 { return w.themeState.FontPx(16) }),
+				ui.Text(func() string { return locales.AboutChangelogTitle(st.Version.Get()) }).Style(
+					s.FontSize(func() float32 { return ts.FontPx(16) }),
 					s.FontWeight(600),
 				)
 				ui.Spacer()
 				theme.CloseButton(locales.CommonClose()).Key("changelog-close").OnClick(func() {
-					w.changelogOpen.Set(false)
+					st.Open.Set(false)
 				})
 			})
 			ui.Divider()
@@ -122,7 +129,7 @@ func (w *Workbench) viewChangelog() {
 					ui.Column().Style(s.Width(s.Fill), s.Gap(2)).Children(func() {
 						for _, r := range releases {
 							version := r.version
-							active := func() bool { return w.changelogVersion.Get() == version }
+							active := func() bool { return st.Version.Get() == version }
 							ui.ButtonBase().Key("cl:"+version).Label("v"+version).Style(
 								s.Width(s.Fill),
 								s.Padding(7, 12),
@@ -135,11 +142,11 @@ func (w *Workbench) viewChangelog() {
 									return s.Transparent
 								}),
 							).OnClick(func() {
-								w.changelogVersion.Set(version)
+								st.Version.Set(version)
 							}).Children(func() {
 								ui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Align(s.Center)).Children(func() {
 									ui.Text("v"+version).Style(
-										s.FontSize(func() float32 { return w.themeState.FontPx(13) }),
+										s.FontSize(func() float32 { return ts.FontPx(13) }),
 										s.TextColor(func() s.Color {
 											if active() {
 												return s.Palette.Text
@@ -153,7 +160,7 @@ func (w *Workbench) viewChangelog() {
 											return s.Regular
 										}),
 									)
-									if version == w.updateInfo.Peek().Version {
+									if version == current() {
 										ui.Spacer()
 										ui.Box().Style(s.Width(6), s.Height(6), s.Radius(3), s.Background(s.Palette.Accent))
 									}

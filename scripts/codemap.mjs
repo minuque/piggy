@@ -73,7 +73,7 @@ export const CODEMAP_SECTIONS = [
       {
         dir: "apps/desktop/nativeui",
         layer: "L4",
-        role: "顶层编排壳：窗口框架、顶栏、快捷键、通知、更新与模块接线",
+        role: "顶层编排壳：窗口框架、主区与面板切换、快捷键、更新与模块接线",
       },
       {
         dir: "apps/desktop/nativeui/gateway",
@@ -160,6 +160,15 @@ export const CODEMAP_SECTIONS = [
         layer: "L3",
         role: "内嵌浏览器标签页、脚本、挂起与 RPC",
       },
+      { dir: "apps/desktop/nativeui/header", layer: "L3", role: "主区顶栏标题与视图切换按钮" },
+      {
+        dir: "apps/desktop/nativeui/notices",
+        layer: "L3",
+        role: "右上角通知、会话事件提醒与系统通知",
+      },
+      { dir: "apps/desktop/nativeui/changelog", layer: "L3", role: "更新日志弹窗" },
+      { dir: "apps/desktop/nativeui/splash", layer: "L3", role: "启动页" },
+      { dir: "apps/desktop/nativeui/telemetry", layer: "L3", role: "顶栏资源与界面延迟采样" },
       { dir: "apps/desktop/nativeui/onboarding", layer: "L3", role: "首次启动引导流程与预览" },
       {
         dir: "apps/desktop/nativeui/settings",

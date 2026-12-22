@@ -3,8 +3,64 @@ package nativeui
 import (
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/nativeui/composer"
+	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 )
+
+func (w *Workbench) boardAnswers() composer.AnswerPort {
+	return composer.AnswerPort{
+		Current: func() composer.Answer {
+			a := w.board.Answer()
+			return composer.Answer{
+				Key:              a.Key,
+				RequestID:        a.RequestID,
+				Text:             a.Text,
+				Placeholder:      a.Placeholder,
+				Editable:         a.Editable,
+				AllowAttachments: a.AllowAttachments,
+			}
+		},
+		SubmitLabel: w.board.SubmitLabel,
+		CanSubmit:   w.board.CanSubmit,
+		Change:      w.board.SetCustom,
+		Submit:      func() { w.board.Submit(w.hub) },
+	}
+}
+
+func (w *Workbench) readDraft() string {
+	if w.composer.Answering() {
+		return w.hub.Draft
+	}
+	return w.composer.Draft()
+}
+
+func (w *Workbench) composerStash() bool {
+	if w.composer.Answering() || w.hub.EditingQueue() {
+		return false
+	}
+	if w.hub.ActiveDraftHasContent() {
+		w.composer.CloseMenu()
+		w.hub.StashActiveDraft()
+		return true
+	}
+	w.composer.CloseMenu()
+	w.composer.StashOpen.Set(!w.composer.StashOpen.Peek())
+	return true
+}
+
+func (w *Workbench) dropSessionReference(meta gateway.SessionMetadata, at ui.Point) {
+	if !w.chatArea.Valid() || !w.chatArea.Bounds().Contains(at) {
+		return
+	}
+	w.sidebar.RestoreSelectionForDrag(w.hub, meta.ID)
+	if meta.ID == w.hub.ActiveSessionID {
+		return
+	}
+	if cur, ok := w.hub.SessionByID(meta.ID); ok {
+		meta = cur
+	}
+	w.composer.AppendSessionReference(w.hub, meta.ID, w.hub.SessionTitle(meta))
+}
 
 func printableKey(ev ui.KeyEvent) bool {
 	if ev.Mods&^ui.Shift != 0 {
@@ -42,7 +98,7 @@ func (w *Workbench) redirectToComposerAllowed() bool {
 	if !w.chatArea.Valid() || w.composer == nil || !w.composer.Input.Valid() {
 		return false
 	}
-	if w.onboarding == nil || w.onboarding.Active.Peek() || w.settings == nil || w.settings.Open.Peek() || w.closeConfirmOpen.Peek() || w.changelogOpen.Peek() {
+	if w.onboarding == nil || w.onboarding.Active.Peek() || w.settings == nil || w.settings.Open.Peek() || w.closeConfirmOpen.Peek() || w.changelog.Open.Peek() {
 		return false
 	}
 	if w.sidebar == nil || w.sidebar.Palette.Open.Peek() || w.sidebar.ScopeMenuOpen.Peek() || w.sidebar.DeleteConfirmOpen.Peek() || w.sidebar.RenamingSessionID.Peek() != "" {

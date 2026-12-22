@@ -1,4 +1,4 @@
-package nativeui
+package telemetry
 
 import (
 	"fmt"
@@ -10,16 +10,16 @@ import (
 )
 
 const (
-	metricsUsageInterval = 2 * time.Second
-	metricsLagInterval   = 250 * time.Millisecond
+	usageInterval = 2 * time.Second
+	lagInterval   = 250 * time.Millisecond
 )
 
-type ProcessUsage struct {
+type Usage struct {
 	CPU    float64
 	Memory uint64
 }
 
-type ProcessUsageFunc func() (ProcessUsage, bool)
+type UsageFunc func() (Usage, bool)
 
 func formatMemory(b uint64) string {
 	mb := float64(b) / (1024 * 1024)
@@ -29,7 +29,7 @@ func formatMemory(b uint64) string {
 	return fmt.Sprintf("%.0fMB", mb)
 }
 
-func formatMetricsText(usage ProcessUsage, hasUsage bool, lag time.Duration) string {
+func formatText(usage Usage, hasUsage bool, lag time.Duration) string {
 	parts := make([]string, 0, 3)
 	if hasUsage {
 		if usage.CPU >= 0 {
@@ -41,25 +41,25 @@ func formatMetricsText(usage ProcessUsage, hasUsage bool, lag time.Duration) str
 	return strings.Join(parts, " · ")
 }
 
-func (w *Workbench) startTelemetry(c *ui.Context) {
+func Start(c *ui.Context, show *ui.Signal[bool], text *ui.Signal[string], usageOf UsageFunc) {
 	var stop chan struct{}
 
 	run := func(stop <-chan struct{}) {
 		var maxLag atomic.Int64
-		lagTick := time.NewTicker(metricsLagInterval)
-		usageTick := time.NewTicker(metricsUsageInterval)
+		lagTick := time.NewTicker(lagInterval)
+		usageTick := time.NewTicker(usageInterval)
 		defer lagTick.Stop()
 		defer usageTick.Stop()
 		report := func() {
-			var usage ProcessUsage
+			var usage Usage
 			ok := false
-			if w.processUsage != nil {
-				usage, ok = w.processUsage()
+			if usageOf != nil {
+				usage, ok = usageOf()
 			}
-			text := formatMetricsText(usage, ok, time.Duration(maxLag.Swap(0)))
+			line := formatText(usage, ok, time.Duration(maxLag.Swap(0)))
 			c.Post(func() {
-				if w.showMetrics.Peek() {
-					w.metricsText.Set(text)
+				if show.Peek() {
+					text.Set(line)
 				}
 			})
 		}
@@ -86,7 +86,7 @@ func (w *Workbench) startTelemetry(c *ui.Context) {
 	}
 
 	sync := func() {
-		on := w.showMetrics.Peek()
+		on := show.Peek()
 		if on && stop == nil {
 			stop = make(chan struct{})
 			go run(stop)
@@ -95,12 +95,12 @@ func (w *Workbench) startTelemetry(c *ui.Context) {
 		if !on && stop != nil {
 			close(stop)
 			stop = nil
-			w.metricsText.Set("")
+			text.Set("")
 		}
 	}
 
 	sync()
-	ui.Watch(w.showMetrics.Get, func(_, _ bool) {
+	ui.Watch(show.Get, func(_, _ bool) {
 		sync()
 	})
 	ui.OnCleanup(func() {

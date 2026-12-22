@@ -1,0 +1,178 @@
+package header
+
+import (
+	"strings"
+	"time"
+
+	"github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
+	"github.com/minuque/piggy/apps/desktop/nativeui/session"
+	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
+)
+
+const (
+	cwdFoldWidth = 320
+	titleFlash   = 3 * time.Second
+)
+
+type State struct {
+	Title   *ui.Signal[string]
+	Flash   *ui.Signal[bool]
+	Cwd     *ui.Signal[string]
+	CwdPath *ui.Signal[string]
+
+	name    string
+	session string
+	timer   *time.Timer
+}
+
+type Actions struct {
+	LeftPad     func(ui.TitleBar) float32
+	HasSession  func() bool
+	IconsRev    func()
+	Metrics     *ui.Signal[string]
+	ShowMetrics *ui.Signal[bool]
+	Window      *kit.WindowActions
+	ViewSwitch  func()
+}
+
+func NewState() *State {
+	return &State{
+		Title:   ui.NewSignal(locales.NoSessionSelected()),
+		Flash:   ui.NewSignal(false),
+		Cwd:     ui.NewSignal(""),
+		CwdPath: ui.NewSignal(""),
+	}
+}
+
+func (st *State) SyncTitle(hub *session.Hub, title string, runUI func(func())) {
+	name := ""
+	if s, ok := hub.SessionByID(hub.ActiveSessionID); ok {
+		name = strings.TrimSpace(s.SessionName)
+	}
+	sameSession := hub.ActiveSessionID != "" && st.session == hub.ActiveSessionID
+	if sameSession && st.name != name && st.Title.Peek() != title {
+		st.flash(runUI)
+	}
+	st.session = hub.ActiveSessionID
+	st.name = name
+	st.Title.Set(title)
+}
+
+func (st *State) flash(runUI func(func())) {
+	st.StopFlash()
+	st.Flash.Set(true)
+	st.timer = time.AfterFunc(titleFlash, func() {
+		runUI(func() { st.Flash.Set(false) })
+	})
+}
+
+func (st *State) StopFlash() {
+	if st.timer != nil {
+		st.timer.Stop()
+	}
+}
+
+func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
+	c := ui.Current()
+	bar := c.TitleBar()
+
+	ui.Row().Style(
+		style.Height(func() style.Length { return style.Px(max(bar.Get().Height, float32(42))) }),
+		style.Padding(func() style.Edges {
+			b := bar.Get()
+			return style.Pad(0, b.Right+8, 0, act.LeftPad(b))
+		}),
+		style.Gap(8),
+		style.Align(style.Center),
+		style.BorderColor(style.Palette.Border),
+		style.BorderWidth(0, 0, 1, 0),
+	).DragWindow().Children(func() {
+		crumb := ui.Row().Style(style.Gap(7), style.Grow(1), style.MinWidth(0), style.Align(style.Center), style.Overflow(style.Clip))
+		crumbW := crumb.Size()
+		cwdFolded := func() bool { return crumbW.Get().Width < cwdFoldWidth }
+		crumb.Children(func() {
+			ui.Show(func() bool { return act.HasSession() && st.Cwd.Get() != "" }, func() {
+				dir := ui.ButtonBase().Key("header-dir").Label(func() string { return st.Cwd.Get() }).
+					Group().
+					Style(
+						style.Gap(6),
+						style.Padding(0),
+						style.Background(style.Transparent),
+						style.BorderWidth(0),
+						style.Align(style.Center),
+						style.NoShrink(true),
+						style.Cursor(style.CursorPointer),
+					).
+					Tooltip(func() string {
+						if cwdFolded() {
+							return st.Cwd.Get()
+						}
+						return ""
+					}).
+					OnClick(func() {
+						if cwd := st.CwdPath.Peek(); cwd != "" {
+							hub.OpenDraftSession(cwd)
+						}
+					})
+				dir.Children(func() {
+					ui.Dynamic(func() {
+						act.IconsRev()
+						cwd := st.CwdPath.Get()
+						sz := max(13, ts.UISize.Get()+1)
+						theme.ProjectIcon(projectIconSpec(hub, cwd), false, sz)
+					})
+					ui.Show(func() bool { return !cwdFolded() }, func() {
+						kit.CutTip(ui.Text(st.Cwd).Style(
+							style.FontSize(ts.UISize),
+							style.FontWeight(500),
+							style.TextColor(style.Palette.TextMuted),
+							style.GroupHover(style.TextColor(style.Palette.Text)),
+							style.MaxLines(1),
+							style.MaxWidth(180),
+							style.NoShrink(true),
+						))
+					})
+				})
+				ui.Text("/").Style(
+					style.FontSize(ts.UISize),
+					style.TextColor(style.Palette.TextMuted.Alpha(0.65)),
+					style.NoShrink(true),
+				)
+			})
+			kit.CutTip(ui.Box().Style(style.Grow(1), style.MinWidth(0), style.Overflow(style.ClipX))).Children(func() {
+				kit.RollText(st.Title, st.Flash,
+					style.FontSize(ts.UISize),
+					style.FontWeight(600),
+					style.SingleLine(true),
+					style.MinWidth(0),
+				)
+			})
+		})
+
+		ui.Show(func() bool { return act.ShowMetrics.Get() && act.Metrics.Get() != "" }, func() {
+			ui.Text(act.Metrics).Style(style.FontSize(11), style.TextColor(style.Palette.TextMuted), style.MaxLines(1), style.NoShrink(true))
+		})
+
+		kit.WindowControlsWith(act.Window, act.ViewSwitch)
+	})
+}
+
+func projectIconSpec(hub *session.Hub, cwd string) theme.ProjectIconSpec {
+	if hub == nil {
+		return theme.ProjectIconSpec{}
+	}
+	ic, ok := session.ProjectIconFor(hub.Prefs, cwd)
+	if !ok {
+		return theme.ProjectIconSpec{}
+	}
+	return theme.ProjectIconSpec{
+		Kind:    ic.Kind,
+		Glyph:   ic.Glyph,
+		Color:   ic.Color,
+		Emoji:   ic.Emoji,
+		DataURL: ic.DataURL,
+	}
+}

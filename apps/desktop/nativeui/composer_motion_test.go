@@ -1,10 +1,14 @@
 package nativeui
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 )
 
@@ -123,5 +127,88 @@ func TestComposerLineTransitionSmoothAndPinned(t *testing.T) {
 	}
 	if dy := growMidAttach.Y - singleAttach.Y; dy > 2 || dy < -2 {
 		t.Fatalf("toolbar bottom button drifted during multiline growth: single=%v mid=%v", singleAttach.Y, growMidAttach.Y)
+	}
+}
+
+func newQueuedWorkbench(t *testing.T) *ui.Tester {
+	t.Helper()
+	wb, tt, _ := newTypingGuardWorkbench(t)
+	wb.hub.ApplySessionSnapshot(gateway.SessionSnapshot{
+		ID:       "s1",
+		Name:     "主会话",
+		Cwd:      "/w/piggy",
+		Phase:    "turn",
+		Attached: true,
+		Model:    gateway.ModelRef{Provider: "faux", ID: "faux-1"},
+		Revision: 2,
+		Queue: []gateway.QueuedMessage{
+			{ID: "q1", Kind: "follow_up", Text: "第一条排队消息"},
+			{ID: "q2", Kind: "follow_up", Text: "第二条排队消息"},
+			{ID: "q3", Kind: "follow_up", Text: "第三条排队消息"},
+		},
+	})
+	tt.Frame()
+	return tt
+}
+
+func rectCenter(r ui.Rect) ui.Point { return ui.Point{X: r.X + r.W/2, Y: r.Y + r.H/2} }
+
+func TestQueuedMessageDragCursor(t *testing.T) {
+	tt := newQueuedWorkbench(t)
+	r, ok := tt.Find("第二条排队消息")
+	if !ok {
+		t.Fatal("queued message not drawn")
+	}
+	from := rectCenter(r)
+	tt.MoveTo(from)
+	if got := tt.Cursor(); got != style.CursorGrab {
+		t.Fatalf("cursor over queued message = %v, want grab", got)
+	}
+	tt.PressButton(from, 0, 1)
+	to := ui.Point{X: from.X - 300, Y: from.Y - 40}
+	tt.MoveTo(to)
+	if got := tt.Cursor(); got != style.CursorGrabbing {
+		t.Fatalf("cursor while dragging = %v, want grabbing", got)
+	}
+	tt.ReleaseButton(to, 0)
+	if got := tt.Cursor(); got == style.CursorGrabbing {
+		t.Fatal("cursor should stop grabbing after the drop")
+	}
+}
+
+func TestComposerFileDragShowsDropVeilAndStillTakesTheDrop(t *testing.T) {
+	wb, tt := newDropWorkbench(t)
+	wb.composer.DisabledSig.Set(false)
+	tt.Frame()
+
+	btn, ok := tt.Find(locales.ComposerAddAttachment())
+	if !ok {
+		t.Fatal("composer attach button not found")
+	}
+	at := ui.Point{X: btn.X + btn.W + 40, Y: btn.Y + btn.H/2}
+	if tt.HasText(locales.ComposerDropFiles()) {
+		t.Fatal("drop veil shown before any drag")
+	}
+	if !tt.DragFiles(at) {
+		t.Fatal("composer card does not take files")
+	}
+	tt.Frame()
+	if !tt.HasText(locales.ComposerDropFiles()) {
+		t.Fatal("drop veil not shown while files are dragged over the composer")
+	}
+	tt.DragFilesOut()
+	tt.Advance(time.Second)
+	if tt.HasText(locales.ComposerDropFiles()) {
+		t.Fatal("drop veil still shown after the files left")
+	}
+
+	tt.DragFiles(at)
+	tt.Frame()
+	file := filepath.Join(t.TempDir(), "note.txt")
+	if err := os.WriteFile(file, []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if !tt.DropFiles(at, file) {
+		t.Fatal("drop veil swallows the file drop")
 	}
 }

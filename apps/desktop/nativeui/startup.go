@@ -1,11 +1,6 @@
 package nativeui
 
 import (
-	"context"
-	"net/http"
-	"strings"
-	"time"
-
 	"github.com/egoist/mygo"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/onboarding"
@@ -13,7 +8,7 @@ import (
 
 func (w *Workbench) ShowOnboarding(status RuntimeStatus) {
 	w.runUI(func() {
-		w.splash.finish(true)
+		w.splash.Finish(true)
 		w.onboarding.Show(status)
 		w.syncOnboarding()
 	})
@@ -61,27 +56,4 @@ func (w *Workbench) onboardingActions() onboarding.Actions {
 		OpenExternal:  w.openExternal,
 		CopyText:      func(text string) { mygo.Clipboard.WriteText(text) },
 	}
-}
-
-func (w *Workbench) openProject(cwd, sessionID string) {
-	if sessionID != "" {
-		w.hub.SelectSession(sessionID)
-		return
-	}
-	dir := strings.TrimSpace(cwd)
-	if dir == "" {
-		return
-	}
-	go func() {
-		if w.hub.Client != nil {
-			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-			_ = w.hub.Client.DoJSON(ctx, http.MethodPost, "/api/v1/platform/authorize-workspace", map[string]string{"path": dir}, nil)
-			cancel()
-		}
-		w.runUI(func() {
-			w.sidebar.AddWorkspace(dir)
-			w.hub.OpenDraftSession(dir)
-			w.sidebar.Rebuild(w.hub)
-		})
-	}()
 }

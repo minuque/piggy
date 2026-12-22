@@ -3,12 +3,10 @@ package nativeui
 import (
 	"time"
 
-	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
-	"github.com/minuque/piggy/apps/desktop/nativeui/transcript"
 )
 
 func (w *Workbench) buildHubHooks(opts WorkbenchOptions) session.HubHooks {
@@ -82,9 +80,9 @@ func (w *Workbench) buildHubHooks(opts WorkbenchOptions) session.HubHooks {
 			w.sidebar.Rebuild(w.hub)
 			w.composer.SyncHub(w.themeState, w.hub)
 		},
-		OnNotice:       w.handleHubNotice,
-		OnActionNotice: w.handleActionNotice,
-		OnSessionEvent: w.handleSessionEvent,
+		OnNotice:       w.notices.FromHub,
+		OnActionNotice: w.notices.WithAction,
+		OnSessionEvent: w.notices.SessionEvent,
 		SaveFile:       w.saveFile,
 		OnOpenTree:     func() { w.sessionTree.Show(w.hub) },
 	}
@@ -115,11 +113,11 @@ func (w *Workbench) syncHeader() {
 	} else if s, ok := w.hub.SessionByID(w.hub.ActiveSessionID); ok {
 		title = w.hub.SessionTitle(s)
 	}
-	w.syncHeaderTitle(title)
+	w.header.SyncTitle(w.hub, title, w.runUI)
 	w.activeSessionID.Set(w.hub.ActiveSessionID)
 	cwd := w.hub.ActiveCwd()
-	w.headerCwdPath.Set(cwd)
-	w.headerCwd.Set(session.ProjectName(cwd))
+	w.header.CwdPath.Set(cwd)
+	w.header.Cwd.Set(session.ProjectName(cwd))
 	prevPhase := w.phase.Peek()
 	nextPhase := w.hub.CurrentPhase()
 	w.phase.Set(nextPhase)
@@ -154,7 +152,7 @@ func (w *Workbench) syncHubState() {
 	}
 	w.syncBoardAndComposer()
 	w.syncHeader()
-	w.syncSplash()
+	w.splash.Sync(w.hub, w.runUI)
 	w.syncOnboarding()
 }
 
@@ -170,33 +168,12 @@ func (w *Workbench) runUI(fn func()) {
 	fn()
 }
 
-func (w *Workbench) pickAndStageFiles() {
-	if w.pickFiles == nil {
+func (w *Workbench) syncWorkspaceState(cwd, prevPhase, nextPhase string) {
+	if w.workspace == nil {
 		return
 	}
-	go func() {
-		paths, err := w.pickFiles()
-		if err != nil || len(paths) == 0 {
-			return
-		}
-		w.hub.StageFilePaths(paths)
-	}()
-}
-
-func (w *Workbench) deleteSession(id string) {
-	w.hub.DeleteSession(id, func(deletedID string) {
-		w.sidebar.RemovePinned(deletedID)
-		w.sidebar.Rebuild(w.hub)
-		if w.hub.ActiveSessionID == "" && len(w.sidebar.Filtered) > 0 {
-			w.hub.SelectSession(w.sidebar.Filtered[0].ID)
-		}
-	})
-}
-
-func (w *Workbench) previewImages(srcs []ui.ImageSource, names []string, index int) {
-	images := make([]transcript.LightboxImage, len(srcs))
-	for i, src := range srcs {
-		images[i] = transcript.LightboxImage{Source: src, Title: names[i]}
+	w.workspace.SyncWorkspace(w.hub, cwd)
+	if prevPhase == "turn" && nextPhase != "turn" {
+		w.workspace.RefreshGitSummary(w.hub)
 	}
-	w.transcript.OpenLightbox(images, index)
 }

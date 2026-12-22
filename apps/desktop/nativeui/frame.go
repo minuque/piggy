@@ -7,11 +7,14 @@ import (
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/changelog"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/onboarding"
 	"github.com/minuque/piggy/apps/desktop/nativeui/sessiontree"
 	"github.com/minuque/piggy/apps/desktop/nativeui/settings"
 	"github.com/minuque/piggy/apps/desktop/nativeui/sidebar"
+	"github.com/minuque/piggy/apps/desktop/nativeui/splash"
+	"github.com/minuque/piggy/apps/desktop/nativeui/telemetry"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
@@ -32,7 +35,7 @@ func (w *Workbench) View() {
 	})
 	kit.ToastViewport(w.themeState)
 	w.syncInitialUpdateToasts()
-	w.startTelemetry(c)
+	telemetry.Start(c, w.showMetrics, w.metricsText, w.processUsage)
 
 	ui.Show(w.onboarding.Active, func() {
 		onboarding.View(w.onboarding, w.onboardingActions())
@@ -43,11 +46,11 @@ func (w *Workbench) View() {
 		sidebar.ViewCommandPalette(w.themeState, w.sidebar, w.hub, w.sidebarActions())
 		settings.View(w.themeState, w.settings, w.hub, w.settingsActions())
 		sessiontree.View(w.themeState, w.sessionTree, w.hub)
-		w.viewChangelog()
+		changelog.View(w.themeState, w.changelog, func() string { return w.updateInfo.Peek().Version }, w.openExternal)
 	})
-	w.viewNotices()
+	w.notices.View(w.themeState)
 
-	w.viewSplash()
+	splash.View(w.splash, w.hub, *w.window, w.runUI)
 	w.viewGatewayOutdated()
 	w.viewCloseConfirm()
 }
@@ -185,4 +188,37 @@ func (w *Workbench) viewFrame() {
 
 func (w *Workbench) toggleLeft(bar ui.TitleBar) float32 {
 	return framePad + panelBorder + bar.Left + toggleInset
+}
+
+func (w *Workbench) viewCloseConfirm() {
+	kit.DangerChoice(
+		w.closeConfirmOpen,
+		locales.QuitTitle(),
+		locales.QuitRunningMessage(),
+		locales.CommonCancel(), nil,
+		kit.ConfirmAction{Variant: kit.ButtonDanger, Label: locales.QuitInterrupt(), Run: w.interruptClose},
+		kit.ConfirmAction{Variant: kit.ButtonPrimary, Label: locales.QuitBackground(), Run: w.forceClose},
+	)
+}
+
+func (w *Workbench) viewGatewayOutdated() {
+	ui.Watch(w.outdatedOpen.Get, func(open, _ bool) {
+		if !open && w.gatewayOutdated {
+			w.outdatedOpen.Set(true)
+		}
+	})
+	kit.DangerChoice(
+		w.outdatedOpen,
+		locales.GatewayOutdatedTitle(),
+		locales.GatewayOutdatedMessage(),
+		locales.GatewayOutdatedQuit(), w.forceClose,
+		kit.ConfirmAction{Variant: kit.ButtonDanger, Label: locales.GatewayOutdatedInterrupt(), Run: func() { go w.stopGateway() }},
+	)
+}
+
+func (w *Workbench) SetGatewayOutdated(waiting bool) {
+	w.runUI(func() {
+		w.gatewayOutdated = waiting
+		w.outdatedOpen.Set(waiting)
+	})
 }

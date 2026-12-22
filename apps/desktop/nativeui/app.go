@@ -1,21 +1,23 @@
 package nativeui
 
 import (
-	"time"
-
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/board"
 	"github.com/minuque/piggy/apps/desktop/nativeui/browserpanel"
+	"github.com/minuque/piggy/apps/desktop/nativeui/changelog"
 	"github.com/minuque/piggy/apps/desktop/nativeui/composer"
 	"github.com/minuque/piggy/apps/desktop/nativeui/contextview"
+	"github.com/minuque/piggy/apps/desktop/nativeui/header"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
+	"github.com/minuque/piggy/apps/desktop/nativeui/notices"
 	"github.com/minuque/piggy/apps/desktop/nativeui/onboarding"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/sessiontree"
 	"github.com/minuque/piggy/apps/desktop/nativeui/settings"
 	"github.com/minuque/piggy/apps/desktop/nativeui/sidebar"
+	"github.com/minuque/piggy/apps/desktop/nativeui/splash"
 	"github.com/minuque/piggy/apps/desktop/nativeui/terminalpanel"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 	"github.com/minuque/piggy/apps/desktop/nativeui/transcript"
@@ -49,7 +51,6 @@ type Workbench struct {
 	win               *mygo.Window
 	uiCtx             *ui.Context
 	ownControls       bool
-	notifications     bool
 	window            *kit.WindowActions
 	forceClose        func()
 	interruptClose    func()
@@ -66,8 +67,7 @@ type Workbench struct {
 	piUpdater         PiUpdaterPort
 	piUpdateInfo      *ui.Signal[PiUpdateInfo]
 	updateToastSynced bool
-	changelogOpen     *ui.Signal[bool]
-	changelogVersion  *ui.Signal[string]
+	changelog         *changelog.State
 
 	themeState  *theme.ThemeState
 	hub         *session.Hub
@@ -80,19 +80,13 @@ type Workbench struct {
 	sessionTree *sessiontree.State
 	settings    *settings.State
 	onboarding  *onboarding.State
-	splash      *splashState
+	splash      *splash.State
 	workspace   *workspace.State
 	terminal    *terminalpanel.State
 	browser     *browserpanel.State
 
 	connError        *ui.Signal[string]
-	headerTitle      *ui.Signal[string]
-	headerFlash      *ui.Signal[bool]
-	headerName       string
-	headerSession    string
-	headerTimer      *time.Timer
-	headerCwd        *ui.Signal[string]
-	headerCwdPath    *ui.Signal[string]
+	header           *header.State
 	shownPanel       panelView
 	keybindingsSig   *ui.Signal[string]
 	activeSessionID  *ui.Signal[string]
@@ -103,7 +97,7 @@ type Workbench struct {
 	closeConfirmOpen *ui.Signal[bool]
 	outdatedOpen     *ui.Signal[bool]
 	gatewayOutdated  bool
-	notices          *ui.Signal[[]ui.Toast]
+	notices          *notices.State
 	processUsage     ProcessUsageFunc
 }
 
@@ -121,10 +115,8 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 		piUpdater:        opts.PiUpdater,
 		processUsage:     opts.ProcessUsage,
 		piUpdateInfo:     ui.NewSignal(initialPiUpdateInfo(opts.PiUpdater)),
-		changelogOpen:    ui.NewSignal(false),
-		changelogVersion: ui.NewSignal(""),
+		changelog:        changelog.NewState(),
 		ownControls:      opts.WindowControls,
-		notifications:    opts.Notifications,
 		forceClose:       opts.ForceClose,
 		interruptClose:   opts.InterruptClose,
 		stopGateway:      opts.StopGateway,
@@ -135,13 +127,10 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 		board:            board.NewState(),
 		sessionTree:      sessiontree.NewState(),
 		onboarding:       onboarding.NewState(),
-		splash:           newSplashState(opts.Splash),
+		splash:           splash.NewState(opts.Splash),
 		workspace:        workspace.NewState(),
 		connError:        ui.NewSignal(""),
-		headerTitle:      ui.NewSignal(locales.NoSessionSelected()),
-		headerFlash:      ui.NewSignal(false),
-		headerCwd:        ui.NewSignal(""),
-		headerCwdPath:    ui.NewSignal(""),
+		header:           header.NewState(),
 		activeSessionID:  ui.NewSignal(""),
 		phase:            ui.NewSignal("idle"),
 		showMetrics:      ui.NewSignal(false),
@@ -149,8 +138,14 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 		alwaysOnTop:      ui.NewSignal(false),
 		closeConfirmOpen: ui.NewSignal(false),
 		outdatedOpen:     ui.NewSignal(false),
-		notices:          ui.NewSignalFunc[[]ui.Toast](nil, nil),
 	}
+	w.notices = notices.NewState(notices.Host{
+		Context: func() *ui.Context { return w.uiCtx },
+		Window:  func() *mygo.Window { return w.win },
+		Hub:     func() *session.Hub { return w.hub },
+		RunUI:   w.runUI,
+		Desktop: opts.Notifications,
+	})
 	w.window = &kit.WindowActions{
 		AlwaysOnTop: w.alwaysOnTop,
 		SetAlwaysOnTop: func(v bool) {
@@ -245,20 +240,6 @@ func (w *Workbench) Start() {
 	w.hub.Start()
 }
 
-func (w *Workbench) composerStash() bool {
-	if w.composer.Answering() || w.hub.EditingQueue() {
-		return false
-	}
-	if w.hub.ActiveDraftHasContent() {
-		w.composer.CloseMenu()
-		w.hub.StashActiveDraft()
-		return true
-	}
-	w.composer.CloseMenu()
-	w.composer.StashOpen.Set(!w.composer.StashOpen.Peek())
-	return true
-}
-
 func (w *Workbench) SelectSession(id string) {
 	w.runUI(func() {
 		w.hub.SelectSession(id)
@@ -273,4 +254,17 @@ func (w *Workbench) Close() {
 		w.browser.CloseAll()
 	}
 	w.hub.Close()
+}
+
+func (w *Workbench) DetachClient() {
+	if w.win == nil || w.win.IsDestroyed() {
+		w.AttachClient(nil)
+		return
+	}
+	done := make(chan struct{})
+	w.win.Update(func() {
+		w.AttachClient(nil)
+		close(done)
+	})
+	<-done
 }

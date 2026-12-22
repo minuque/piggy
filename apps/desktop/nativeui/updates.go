@@ -23,7 +23,11 @@ func (w *Workbench) syncInitialUpdateToasts() {
 	}
 	w.updateToastSynced = true
 	info := w.updateInfo.Peek()
-	w.runUI(func() { w.showUpdateInstalledToast(info) })
+	w.runUI(func() {
+		if toast, ok := w.changelog.InstalledToast(info.Version, info.UpdatedFrom); ok {
+			w.notices.Show(toast)
+		}
+	})
 }
 
 func (w *Workbench) sidebarUpdate() sidebar.UpdateInfo {
@@ -43,19 +47,6 @@ func initialPiUpdateInfo(port PiUpdaterPort) PiUpdateInfo {
 	return port.State()
 }
 
-func (w *Workbench) DetachClient() {
-	if w.win == nil || w.win.IsDestroyed() {
-		w.AttachClient(nil)
-		return
-	}
-	done := make(chan struct{})
-	w.win.Update(func() {
-		w.AttachClient(nil)
-		close(done)
-	})
-	<-done
-}
-
 func (w *Workbench) SetPiUpdateInfo(info PiUpdateInfo) {
 	w.runUI(func() {
 		w.piUpdateInfo.Set(info)
@@ -64,6 +55,6 @@ func (w *Workbench) SetPiUpdateInfo(info PiUpdateInfo) {
 
 func (w *Workbench) ShowPiCoreUpdated(version string) {
 	w.runUI(func() {
-		w.showToast(ui.Toast{ID: "pi-core-updated", Type: "success", Title: locales.PiCoreUpdated(version)})
+		w.notices.Show(ui.Toast{ID: "pi-core-updated", Type: "success", Title: locales.PiCoreUpdated(version)})
 	})
 }

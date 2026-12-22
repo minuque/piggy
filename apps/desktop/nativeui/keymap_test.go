@@ -1,6 +1,8 @@
 package nativeui
 
-import "testing"
+import (
+	"testing"
+)
 
 func TestNextPanelViewCyclesAllFive(t *testing.T) {
 	all := func(panelView) bool { return true }

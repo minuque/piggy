@@ -1,0 +1,277 @@
+package nativeui
+
+import (
+	"strings"
+
+	"github.com/minuque/piggy/apps/desktop/nativeui/browserpanel"
+	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/sidebar"
+	"github.com/minuque/piggy/apps/desktop/nativeui/terminalpanel"
+	"github.com/minuque/piggy/apps/desktop/nativeui/workspace"
+)
+
+type panelView int
+
+const (
+	panelChat panelView = iota
+	panelFiles
+	panelGit
+	panelTerminal
+	panelBrowser
+)
+
+var panelCycle = []panelView{panelChat, panelFiles, panelGit, panelTerminal, panelBrowser}
+
+func nextPanelView(cur panelView, step int, available func(panelView) bool) (panelView, bool) {
+	n := len(panelCycle)
+	for i := 1; i <= n; i++ {
+		idx := ((int(cur)+step*i)%n + n) % n
+		if available(panelCycle[idx]) {
+			return panelCycle[idx], true
+		}
+	}
+	return cur, false
+}
+
+func (w *Workbench) currentPanelView() panelView {
+	if w.browser != nil && w.browser.Open.Peek() {
+		return panelBrowser
+	}
+	if w.terminal != nil && w.terminal.Open.Peek() {
+		return panelTerminal
+	}
+	if w.workspace != nil && w.workspace.Open.Peek() {
+		if w.workspace.ActiveTab.Peek() == workspace.TabGit {
+			return panelGit
+		}
+		return panelFiles
+	}
+	return panelChat
+}
+
+func (w *Workbench) panelAvailable(v panelView) bool {
+	switch v {
+	case panelTerminal:
+		return w.terminal != nil
+	case panelBrowser:
+		return w.browser != nil
+	case panelGit:
+		return w.workspace != nil && w.header.CwdPath.Peek() != "" && w.workspace.GitRepo.Peek()
+	default:
+		return w.workspace != nil && w.header.CwdPath.Peek() != ""
+	}
+}
+
+func (w *Workbench) activatePanelView(v panelView) {
+	switch v {
+	case panelChat:
+		w.closeBrowserPanel()
+		w.closeTerminalPanel()
+		w.workspace.Close()
+	case panelFiles:
+		w.closeBrowserPanel()
+		w.closeTerminalPanel()
+		w.workspace.ShowTab(w.hub, workspace.TabFiles)
+	case panelGit:
+		w.closeBrowserPanel()
+		w.closeTerminalPanel()
+		w.workspace.ShowTab(w.hub, workspace.TabGit)
+	case panelTerminal:
+		w.closeBrowserPanel()
+		if !w.terminal.Open.Peek() {
+			w.toggleTerminal()
+		}
+	case panelBrowser:
+		if !w.browser.Open.Peek() {
+			w.toggleBrowser()
+		}
+	}
+}
+
+func (w *Workbench) closeBrowserPanel() {
+	if w.browser != nil {
+		w.browser.Open.Set(false)
+	}
+}
+
+func (w *Workbench) closeTerminalPanel() {
+	if w.terminal != nil {
+		w.terminal.Open.Set(false)
+	}
+}
+
+func (w *Workbench) terminalOpen() bool {
+	return w.terminal != nil && w.terminal.Open.Get()
+}
+
+func (w *Workbench) toggleTerminal() {
+	if w.terminal == nil {
+		return
+	}
+	sid := w.activeSessionID.Peek()
+	cwd := w.header.CwdPath.Peek()
+	if cwd == "" && w.hub != nil {
+		cwd = w.hub.DefaultCwd
+	}
+	w.terminal.Toggle(sid, cwd)
+}
+
+func (w *Workbench) toggleBrowser() {
+	if w.browser == nil {
+		return
+	}
+	w.browser.Toggle(w.activeSessionID.Peek())
+}
+
+func (w *Workbench) initHostPanels() {
+	sendEvent := func(ev gateway.HostEvent) {
+		if w.hub != nil && w.hub.Client != nil {
+			_ = w.hub.Client.SendHostEvent(ev)
+		}
+	}
+	w.browser = browserpanel.NewState()
+	w.browser.Actions = browserpanel.Actions{
+		RunUI:          w.runUI,
+		OnHostEvent:    sendEvent,
+		OnOpenExternal: w.openExternal,
+		IsBusy: func(sessionID string) bool {
+			return w.hub.IsSessionRunning(sessionID)
+		},
+		OnCiteElement: func(sessionID, tabID, pageURL, selector, summary string) {
+			w.browser.Open.Set(false)
+			if w.workspace != nil {
+				w.workspace.Close()
+			}
+			if w.composer != nil {
+				w.composer.AppendBrowserReference(w.hub, sessionID, tabID, pageURL, selector, summary)
+			}
+		},
+	}
+
+	w.terminal = terminalpanel.NewState()
+	w.terminal.Actions = terminalpanel.Actions{
+		RunUI:       w.runUI,
+		OnHostEvent: sendEvent,
+		OnOpenFile: func(p string) {
+			if w.workspace != nil {
+				w.workspace.OpenFile(w.hub, p, 0)
+			}
+		},
+		OnOpenURL: func(raw string) {
+			if w.browser != nil {
+				w.browser.OpenURL(w.activeSessionID.Peek(), raw)
+				return
+			}
+			if w.openExternal != nil {
+				w.openExternal(raw)
+			}
+		},
+		OnCiteTerminal: func(sessionID, termID, title, text string) {
+			w.terminal.Open.Set(false)
+			if w.workspace != nil {
+				w.workspace.Close()
+			}
+			if w.composer != nil {
+				w.composer.AppendTerminalReference(w.hub, sessionID, termID, title, text)
+			}
+		},
+	}
+	w.sidebar.ChildrenOf = w.sessionChildren
+	w.sidebar.CurrentChild = w.currentSessionChild
+}
+
+func (w *Workbench) bindHostRPC(client gateway.HostRPCPort) {
+	if client == nil {
+		return
+	}
+	client.SetHostCapabilities([]string{"terminal", "browser"})
+	client.OnHostRequest(w.handleHostRequest)
+}
+
+func (w *Workbench) handleHostRequest(req gateway.HostRequest) gateway.HostResponse {
+	if strings.HasPrefix(req.Call.Op, "terminal.") && w.terminal != nil {
+		return w.terminal.HandleHostRequest(req)
+	}
+	if strings.HasPrefix(req.Call.Op, "browser.") && w.browser != nil {
+		return w.browser.HandleHostRequest(req)
+	}
+	return gateway.HostResultErr(req.ID, "unsupported", "Unsupported host operation: "+req.Call.Op)
+}
+
+func (w *Workbench) sessionChildren(sessionID string) []sidebar.Child {
+	var out []sidebar.Child
+	if w.terminal != nil {
+		for _, p := range w.terminal.PanesOf(sessionID) {
+			out = append(out, sidebar.Child{Kind: sidebar.ChildTerminal, ID: p.ID, Label: p.Title})
+		}
+	}
+	if w.browser != nil {
+		for _, t := range w.browser.TabsOf(sessionID) {
+			out = append(out, sidebar.Child{Kind: sidebar.ChildBrowser, ID: t.ID, Label: t.Title})
+		}
+	}
+	return out
+}
+
+func (w *Workbench) sessionChildrenKey() string {
+	if w.terminal != nil {
+		w.terminal.Rev.Get()
+	}
+	if w.browser != nil {
+		w.browser.Rev.Get()
+	}
+	var b strings.Builder
+	for _, s := range w.hub.AllSessions() {
+		for _, c := range w.sessionChildren(s.ID) {
+			b.WriteString(s.ID + "\x00" + c.Kind + "\x00" + c.ID + "\x00" + c.Label + "\n")
+		}
+	}
+	return b.String()
+}
+
+func (w *Workbench) currentSessionChild() string {
+	active := w.activeSessionID.Get()
+	if w.terminal != nil && w.terminal.Open.Get() && w.terminal.ActiveSession.Get() == active {
+		return sidebar.ChildTerminal + ":" + w.terminal.ActivePaneID.Get()
+	}
+	if w.browser != nil && w.browser.Open.Get() && w.browser.ActiveSession.Get() == active {
+		return sidebar.ChildBrowser + ":" + w.browser.ActiveTabID.Get()
+	}
+	return ""
+}
+
+func (w *Workbench) openSessionChild(sessionID, kind, id string) {
+	w.hub.SelectSession(sessionID)
+	switch kind {
+	case sidebar.ChildTerminal:
+		if w.terminal == nil {
+			return
+		}
+		w.closeBrowserPanel()
+		w.terminal.SelectTab(sessionID, id)
+		cwd := w.hub.DefaultCwd
+		if sess, ok := w.hub.SessionByID(sessionID); ok && sess.Cwd != "" {
+			cwd = sess.Cwd
+		}
+		w.terminal.EnsureOpen(sessionID, cwd)
+	case sidebar.ChildBrowser:
+		if w.browser == nil {
+			return
+		}
+		w.browser.SelectTab(sessionID, id)
+		w.browser.EnsureOpen(sessionID)
+	}
+}
+
+func (w *Workbench) closeSessionChild(sessionID, kind, id string) {
+	switch kind {
+	case sidebar.ChildTerminal:
+		if w.terminal != nil {
+			w.terminal.CloseTab(sessionID, id)
+		}
+	case sidebar.ChildBrowser:
+		if w.browser != nil {
+			w.browser.CloseTab(sessionID, id)
+		}
+	}
+}

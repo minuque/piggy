@@ -30,7 +30,7 @@
 | `apps/desktop/resources/` | 内嵌应用图标与中英发布日志（CHANGELOG） | `CHANGELOG.en.md`、`CHANGELOG.md`、`changelog.go`、`icon.go`、`icon.png`、`icon.svg` |
 | `apps/desktop/cmd/designlab/` | 独立 UI 场景调试器（pnpm designlab，内存假网关） | `attachments.go`、`automation_e2e.go`、`client.go`、`empty_gallery.go`、`fixtures.go`、`main.go`、`onboarding.go`、`stream.go`、`tree.go` |
 | `apps/desktop/cmd/genappicon/` | 应用图标生成工具 | `main.go` |
-| `apps/desktop/nativeui/` `L4` | 顶层编排壳：窗口框架、顶栏、快捷键、通知、更新与模块接线 | `aliases.go`、`answer.go`、`app.go`、`changelog.go`、`composer_redirect.go`、`drawer.go`、`frame.go`、`header.go`、`keymap.go`、`metrics.go`、`notifications.go`、`onboarding.go`、`splash.go`、`split.go`、`update.go`、`wiring.go`（+14 测试） |
+| `apps/desktop/nativeui/` `L4` | 顶层编排壳：窗口框架、主区与面板切换、快捷键、更新与模块接线 | `actions.go`、`aliases.go`、`app.go`、`composer_bridge.go`、`frame.go`、`keymap.go`、`main_view.go`、`panels.go`、`startup.go`、`updates.go`、`wiring.go`（+8 测试） |
 | `apps/desktop/nativeui/gateway/` `L1` | 网关 HTTP/WS 客户端、协议 DTO 与宿主 RPC 端口 | `client.go`、`client_http.go`、`client_ws_commands.go`、`context_usage.go`、`host_rpc.go`、`ports.go`、`protocol.go`、`settings_dto.go` |
 | `apps/desktop/nativeui/theme/` `L1` | 设计令牌、调色板、字体、Markdown 主题、图标与本机状态路径 | `duotone.go`、`fileicons.go`、`fonts.go`、`glass.go`、`icons.go`、`kubai.go`、`kubai_motion.go`、`kubai_path.go`、`markdown.go`、`override_cache.go`、`palette.go`、`project_icons.go`、`raised.go`、`shortcut_tip.go`、`statefile.go`、`static_icons.go`、`vendors.go`、`wireframe.go`（+4 测试） |
 | `apps/desktop/nativeui/theme/fonts/` `L1` | 内置 Geist 字体与许可证 | 4 个资产文件 |
@@ -48,6 +48,11 @@
 | `apps/desktop/nativeui/workspace/` `L3` | 主区文件树与 Git 变更视图 | `empty.go`、`files_state.go`、`files_view.go`、`git_files.go`、`git_view.go`、`state.go`、`tree_model.go`、`view.go`（+1 测试） |
 | `apps/desktop/nativeui/terminalpanel/` `L3` | 内嵌终端面板状态、主题与 RPC | `ports.go`、`rpc.go`、`state.go`、`theme.go`、`view.go`（+1 测试） |
 | `apps/desktop/nativeui/browserpanel/` `L3` | 内嵌浏览器标签页、脚本、挂起与 RPC | `rpc.go`、`scripts.go`、`state.go`、`suspend.go`、`tabs.go`、`view.go`（+1 测试） |
+| `apps/desktop/nativeui/header/` `L3` | 主区顶栏标题与视图切换按钮 | `header.go`、`view_switch.go` |
+| `apps/desktop/nativeui/notices/` `L3` | 右上角通知、会话事件提醒与系统通知 | `notices.go`（+1 测试） |
+| `apps/desktop/nativeui/changelog/` `L3` | 更新日志弹窗 | `changelog.go` |
+| `apps/desktop/nativeui/splash/` `L3` | 启动页 | `splash.go` |
+| `apps/desktop/nativeui/telemetry/` `L3` | 顶栏资源与界面延迟采样 | `telemetry.go`（+1 测试） |
 | `apps/desktop/nativeui/onboarding/` `L3` | 首次启动引导流程与预览 | `models.go`、`preview.go`、`preview_body.go`、`providers.go`、`sketch.go`、`state.go`、`steps.go`、`view.go` |
 | `apps/desktop/nativeui/settings/` `L3` | 设置页壳、状态与子页签模块注册 | `aliases.go`、`page.go`、`state.go`、`tab_modules.go`（+1 测试） |
 | `apps/desktop/nativeui/settings/shared/` `L3` | 设置页公共表单、文档阅读器、作用域栏与 Pi 更新辅助 | `doc_reader.go`、`form.go`、`host.go`、`module.go`、`motion.go`、`pi_update.go`、`scope_bar.go`、`types.go`、`ui.go`（+2 测试） |

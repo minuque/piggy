@@ -1,0 +1,74 @@
+package header
+
+import (
+	"github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
+	"github.com/minuque/piggy/apps/desktop/nativeui/session"
+	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
+)
+
+type Switch struct {
+	Key     string
+	Binding string
+	Icon    string
+	Label   func() string
+	Active  func() bool
+	OnClick func()
+	Badge   func()
+	Extra   func()
+}
+
+func SwitchButton(ts *theme.ThemeState, hub *session.Hub, sw Switch) {
+	btn := ui.ButtonBase().Key(sw.Key).Label(sw.Label).Style(
+		style.MinWidth(30),
+		style.Height(26),
+		style.Padding(0, 7),
+		style.Radius(7),
+		style.Gap(5),
+		style.Align(style.Center),
+		style.Justify(style.Center),
+		style.Cursor(style.CursorPointer),
+		style.NoShrink(true),
+		style.Background(func() style.Color {
+			if sw.Active() {
+				return theme.RaisedBg
+			}
+			return style.Transparent
+		}),
+		theme.RaisedHover(sw.Active),
+		theme.RaisedLift(sw.Active),
+	).OnClick(sw.OnClick)
+	theme.ShortcutTooltip(ts, btn, sw.Label, kit.KeybindingHint(hub.KeyFor, sw.Binding))
+	btn.Children(func() {
+		ui.Box().Style(style.Width(16), style.Height(16), style.NoShrink(true)).Children(func() {
+			theme.GlyphForFunc(btn, func() string { return sw.Icon }, 16, func() style.Color {
+				if sw.Active() {
+					return style.Palette.Accent
+				}
+				return style.Palette.TextMuted
+			})
+			if sw.Badge != nil {
+				sw.Badge()
+			}
+		})
+		if sw.Extra != nil {
+			sw.Extra()
+		}
+	})
+}
+
+func SwitchDot() {
+	ui.Box().Style(
+		style.Position(style.Absolute),
+		style.Top(-3),
+		style.Right(-3),
+		style.Width(8),
+		style.Height(8),
+		style.Radius(999),
+		style.Background(theme.Cyan),
+		style.BorderWidth(2),
+		style.BorderColor(style.Palette.Background),
+		style.NoShrink(true),
+	)
+}
