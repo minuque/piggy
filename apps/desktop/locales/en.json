@@ -271,7 +271,7 @@
   "@onboardingSessionCount": { "placeholders": { "count": { "type": "int" } } },
   "onboardingRuntimeUpgrade": "Update Pi first",
   "onboardingRuntimeReady": "Pi is ready",
-  "onboardingMoreModels": "More",
+  "onboardingMoreProviders": "More",
   "onboardingConnect": "Connect",
   "onboardingOauthSignIn": "Sign in with {name}",
   "@onboardingOauthSignIn": { "placeholders": { "name": { "type": "String" } } },

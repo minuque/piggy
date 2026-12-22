@@ -46,7 +46,9 @@ func modelsStep(st *State, act Actions) {
 		chosenModelRow(p, m)
 	}
 	providerAuth(st, act, p)
-	providerInputs(st, act, p)
+	if login := st.login.Get(); login.kind == "oauth" || !interactiveLogin(login, p.ID) {
+		providerInputs(st, act, p)
+	}
 
 	if st.defaultModel.Get().ID != "" && p.Status.Configured {
 		stepFooter(func() {
@@ -62,15 +64,10 @@ func providerGrid(st *State, act Actions, pills []gateway.ProviderItem, activeID
 	for _, item := range pills {
 		tile := func() {
 			tile := gridTile("ob-prov:"+item.ID, item.Name, item.ID == activeID, func() {
-				st.wantedModel.Set(gateway.DefaultModelView{})
 				selectProvider(st, act, item.ID)
 			})
 			tile.Children(func() {
-				if item.Kind == kindNewCustom || (item.Kind == "custom" && theme.VendorFamily(item.ID) != "ollama") {
-					theme.StaticIcon("plug", 16, s.Palette.TextMuted)
-				} else {
-					theme.VendorLogo(item.ID, 16)
-				}
+				providerIcon(item, 16)
 				ui.Text(item.Name).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
 				if item.Status.Configured {
 					theme.StaticIcon("check", 14, s.Palette.Success)
@@ -84,9 +81,9 @@ func providerGrid(st *State, act Actions, pills []gateway.ProviderItem, activeID
 		}
 	}
 	others = append(others, func() {
-		gridTile("ob-models-more", locales.OnboardingMoreModels(), false, func() { st.modelPalette.Open.Set(true) }).Children(func() {
+		gridTile("ob-providers-more", locales.OnboardingMoreProviders(), false, func() { st.providerPalette.Open.Set(true) }).Children(func() {
 			theme.StaticIcon("ellipsis", 16, s.Palette.TextMuted)
-			ui.Text(locales.OnboardingMoreModels()).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
+			ui.Text(locales.OnboardingMoreProviders()).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
 		})
 	})
 	ui.Column().Key("ob-providers").Style(s.Width(s.Fill), s.Gap(theme.Space4)).Children(func() {
@@ -146,64 +143,69 @@ func modelTitle(m gateway.ProviderModelItem) string {
 	return m.ID
 }
 
-func modelPalette(st *State, act Actions) {
-	refs := map[string]gateway.DefaultModelView{}
+func providerPalette(st *State, act Actions) {
 	items := func() []kit.PaletteItem {
-		clear(refs)
-		query := strings.ToLower(strings.TrimSpace(st.modelPalette.Query.Get()))
-		current := st.wantedModel.Get()
-		if current.ID == "" {
-			current = st.defaultModel.Get()
-		}
+		query := strings.ToLower(strings.TrimSpace(st.providerPalette.Query.Get()))
 		var out []kit.PaletteItem
-		for _, p := range modelProviders(st.providers.Get()) {
-			for _, m := range p.Models {
-				title := modelTitle(m)
-				if !m.Enabled || !matchesModel(query, p, m) {
-					continue
-				}
-				ref := gateway.DefaultModelView{Provider: p.ID, ID: m.ID}
-				id := p.ID + "/" + m.ID
-				refs[id] = ref
-				item := kit.PaletteItem{
-					ID:    id,
-					Title: title,
-					Icon:  func() { theme.ModelLogo(p.ID, m.ID, 18) },
-					Detail: func() {
-						ui.Text(p.Name).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
-					},
-				}
-				switch {
-				case ref.Provider == current.Provider && ref.ID == current.ID:
-					item.Trailing = func(ui.ListRow) { theme.StaticIcon("check", 16, s.Palette.Accent) }
-				case p.Status.Configured:
-					item.Trailing = func(ui.ListRow) {
-						ui.Text(locales.OnboardingConnected()).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.Success))
-					}
-				}
-				out = append(out, item)
+		for _, p := range rankedProviders(st.providers.Get()) {
+			if !strings.Contains(strings.ToLower(p.Name+" "+p.ID), query) {
+				continue
 			}
+			item := kit.PaletteItem{
+				ID:    p.ID,
+				Title: p.Name,
+				Icon:  func() { providerIcon(p, 18) },
+			}
+			if methods := authMethods(p); methods != "" {
+				item.Detail = func() {
+					ui.Text(methods).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
+				}
+			}
+			if p.Status.Configured {
+				item.Trailing = func(ui.ListRow) {
+					ui.Text(locales.OnboardingConnected()).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.Success))
+				}
+			}
+			out = append(out, item)
 		}
 		return out
 	}
-	kit.CommandPalette(st.modelPalette, kit.PaletteOptions{
-		Label:       locales.ModelSearchLabel,
-		Placeholder: locales.ModelSearchPlaceholder,
-		Empty: func() string {
-			if query := strings.TrimSpace(st.modelPalette.Query.Peek()); query != "" {
-				return locales.EmptyModelNoMatchQuery(query)
-			}
-			return locales.EmptyModelNone()
-		},
-		TextSize: func() float32 { return act.ThemeState.FontPx(theme.TextLG) },
+	kit.CommandPalette(st.providerPalette, kit.PaletteOptions{
+		Label:       locales.ProviderSearch,
+		Placeholder: locales.ProviderSearch,
+		Empty:       func() string { return locales.ProviderNoMatch(strings.TrimSpace(st.providerPalette.Query.Peek())) },
+		TextSize:    func() float32 { return act.ThemeState.FontPx(theme.TextLG) },
 	}, items, func(id string) {
-		if ref, ok := refs[id]; ok {
-			pickModel(st, act, ref)
+		list := st.providers.Peek()
+		if i := slices.IndexFunc(list, func(p gateway.ProviderItem) bool { return p.ID == id }); i >= 0 {
+			authenticateProvider(st, act, list[i])
 		}
 	})
 }
 
-func modelProviders(list []gateway.ProviderItem) []gateway.ProviderItem {
+func authMethods(p gateway.ProviderItem) string {
+	var methods []string
+	if p.Capabilities.OAuth {
+		methods = append(methods, locales.ProviderOauth())
+	}
+	if p.Capabilities.APIKey {
+		methods = append(methods, locales.ProviderApiKey())
+	}
+	if len(methods) == 0 && p.Capabilities.Ambient {
+		methods = append(methods, locales.ProviderAmbient())
+	}
+	return strings.Join(methods, " · ")
+}
+
+func providerIcon(p gateway.ProviderItem, size float32) {
+	if p.Kind == kindNewCustom || (p.Kind == "custom" && theme.VendorFamily(p.ID) != "ollama") {
+		theme.StaticIcon("plug", size, s.Palette.TextMuted)
+		return
+	}
+	theme.VendorLogo(p.ID, size)
+}
+
+func rankedProviders(list []gateway.ProviderItem) []gateway.ProviderItem {
 	rank := func(p gateway.ProviderItem) int {
 		if p.Status.Configured {
 			return -1
@@ -217,20 +219,10 @@ func modelProviders(list []gateway.ProviderItem) []gateway.ProviderItem {
 	return slices.SortedStableFunc(slices.Values(list), func(a, b gateway.ProviderItem) int { return rank(a) - rank(b) })
 }
 
-func matchesModel(query string, p gateway.ProviderItem, m gateway.ProviderModelItem) bool {
-	text := strings.ToLower(p.Name + " " + p.ID + " " + m.Name + " " + m.ID)
-	for _, word := range strings.Fields(query) {
-		if !strings.Contains(text, word) {
-			return false
-		}
-	}
-	return true
-}
-
 func providerAuth(st *State, act Actions, p gateway.ProviderItem) {
 	login := st.login.Get()
-	if login.providerID == p.ID && login.kind == "oauth" && login.phase != "idle" {
-		ui.Column().Key("ob-oauth").Style(s.Width(s.Fill), s.Gap(theme.Space2)).Children(func() { oauthProgress(st, act, login) })
+	if interactiveLogin(login, p.ID) {
+		ui.Column().Key("ob-login").Style(s.Width(s.Fill), s.Gap(theme.Space2)).Children(func() { loginProgress(st, act, login) })
 		return
 	}
 	if p.Status.Configured {
@@ -244,15 +236,21 @@ func providerAuth(st *State, act Actions, p gateway.ProviderItem) {
 	}
 	if p.Capabilities.OAuth {
 		kit.PrimaryButton(locales.OnboardingOauthSignIn(p.Name)).Key("ob-oauth-start").Style(s.Width(s.Fill)).OnClick(func() {
-			st.advanceOnOK = true
+			expectConnection(st, p.ID)
 			startLogin(st, act, p.ID, "oauth", "")
 		})
 	}
 }
 
-func oauthProgress(st *State, act Actions, login loginState) {
-	status := locales.OnboardingOauthWaiting()
+func loginProgress(st *State, act Actions, login loginState) {
+	status := ""
 	col := theme.Cyan
+	switch {
+	case login.kind == "oauth":
+		status = locales.OnboardingOauthWaiting()
+	case login.answered && login.prompt == nil:
+		status = locales.ProviderVerifyingKey()
+	}
 	if login.phase == "error" {
 		status = login.errText
 		if status == "" {
@@ -260,39 +258,49 @@ func oauthProgress(st *State, act Actions, login loginState) {
 		}
 		col = s.Palette.Danger
 	}
-	ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-		if login.phase == "running" {
-			ringSpinner(13, theme.Cyan)
-		} else {
-			ui.Box().Style(s.Width(7), s.Height(7), s.Radius(theme.RadiusXS), s.Background(col))
-		}
-		ui.Text(status).Selectable().Style(theme.Text(theme.TextMD), s.TextColor(col), s.Grow(1), s.MinWidth(0))
-		for i, code := range login.deviceCodes {
-			text := code
-			ui.Row().Key(fmt.Sprintf("ob-oauth-code:%d", i)).Style(s.Padding(theme.Space1, theme.Space2), s.Gap(theme.Space2), s.Radius(theme.RadiusSM), s.Background(theme.CodeSurfaceBg), s.Align(s.Center), s.NoShrink(true)).Children(func() {
-				ui.Text(text).Style(s.Font(monoFont(act)), theme.Text(theme.TextSM), s.FontWeight(600), s.TextColor(theme.Cyan))
-				theme.SmallCopyIconButton(func() {
-					if act.CopyText != nil {
-						act.CopyText(text)
-					}
+	if status != "" {
+		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
+			if login.phase == "running" {
+				ringSpinner(13, theme.Cyan)
+			} else {
+				ui.Box().Style(s.Width(7), s.Height(7), s.Radius(theme.RadiusXS), s.Background(col))
+			}
+			ui.Text(status).Selectable().Style(theme.Text(theme.TextMD), s.TextColor(col), s.Grow(1), s.MinWidth(0))
+			for i, code := range login.deviceCodes {
+				text := code
+				ui.Row().Key(fmt.Sprintf("ob-oauth-code:%d", i)).Style(s.Padding(theme.Space1, theme.Space2), s.Gap(theme.Space2), s.Radius(theme.RadiusSM), s.Background(theme.CodeSurfaceBg), s.Align(s.Center), s.NoShrink(true)).Children(func() {
+					ui.Text(text).Style(s.Font(monoFont(act)), theme.Text(theme.TextSM), s.FontWeight(600), s.TextColor(theme.Cyan))
+					theme.SmallCopyIconButton(func() {
+						if act.CopyText != nil {
+							act.CopyText(text)
+						}
+					})
 				})
-			})
-		}
-	})
+			}
+		})
+	}
 	if login.instruction != "" {
 		ui.Text(login.instruction).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))
 	}
 	if pr := login.prompt; pr != nil {
 		ui.Text(pr.Message).Style(theme.Text(theme.TextMD), s.FontWeight(500))
-		inp := ui.TextInput(st.promptInput).Placeholder(pr.Placeholder).OnSubmit(func() {
-			if v := strings.TrimSpace(st.promptInput.Peek()); v != "" {
-				respondLogin(st, act, v)
+		if pr.Type == "select" && len(pr.Options) > 0 {
+			promptSelect(st, pr)
+		} else {
+			inp := ui.TextInput(st.promptInput).Placeholder(pr.Placeholder).OnSubmit(func() {
+				if v := strings.TrimSpace(st.promptInput.Peek()); v != "" {
+					respondLogin(st, act, v)
+				}
+			})
+			if pr.Type == "secret" {
+				inp.Password(true)
 			}
-		})
-		if pr.Type == "secret" {
-			inp.Password(true)
+			field := inp.Key("ob-login-prompt:" + pr.ID).Label(pr.Message).Style(s.Width(s.Fill))
+			if pr.Type == "secret" {
+				field.OnFocus(st.keyFocused.Set)
+			}
+			field.Focus()
 		}
-		inp.Key("ob-login-prompt").Label(pr.Message).Style(s.Width(s.Fill))
 		if pr.Type == "manual_code" {
 			ui.Text(locales.ProviderPasteHint()).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))
 		}
@@ -311,6 +319,23 @@ func oauthProgress(st *State, act Actions, login loginState) {
 					respondLogin(st, act, v)
 				}
 			})
+		}
+	})
+}
+
+func promptSelect(st *State, pr *gateway.LoginPrompt) {
+	labels := make([]string, len(pr.Options))
+	current := pr.Options[0].Label
+	for i, opt := range pr.Options {
+		labels[i] = opt.Label
+		if opt.ID == st.promptInput.Peek() {
+			current = opt.Label
+		}
+	}
+	selected := ui.NewSignal(current)
+	ui.Select(selected, labels).Key("ob-login-select:" + pr.ID).Label(pr.Message).Style(s.Width(s.Fill)).OnChange(func() {
+		if i := slices.Index(labels, selected.Peek()); i >= 0 {
+			st.promptInput.Set(pr.Options[i].ID)
 		}
 	})
 }

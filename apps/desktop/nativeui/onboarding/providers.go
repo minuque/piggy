@@ -190,6 +190,30 @@ func sourceLabel(src *string) string {
 	return ""
 }
 
+func expectConnection(st *State, providerID string) {
+	st.advanceOnOK = true
+	st.adoptFrom = providerID
+}
+
+func authenticateProvider(st *State, act Actions, p gateway.ProviderItem) {
+	selectProvider(st, act, p.ID)
+	if p.Status.Configured {
+		return
+	}
+	switch {
+	case p.Capabilities.OAuth:
+		expectConnection(st, p.ID)
+		startLogin(st, act, p.ID, "oauth", "")
+	case p.Capabilities.APIKey:
+		expectConnection(st, p.ID)
+		startLogin(st, act, p.ID, "api_key", "")
+	}
+}
+
+func interactiveLogin(l loginState, providerID string) bool {
+	return l.providerID == providerID && l.phase != "idle" && (l.kind == "oauth" || l.apiKey == "" || l.prompt != nil)
+}
+
 func connectProvider(st *State, act Actions, p gateway.ProviderItem) {
 	client := hubClient(act)
 	if client == nil || st.ping.Peek().phase == "running" {
@@ -197,17 +221,17 @@ func connectProvider(st *State, act Actions, p gateway.ProviderItem) {
 	}
 	key := strings.TrimSpace(st.keyDraft.Peek())
 	if isNewProvider(p) {
-		st.advanceOnOK = true
+		expectConnection(st, p.ID)
 		saveCustomAndTest(st, act, client, p)
 		return
 	}
 	if key != "" && p.Capabilities.APIKey {
-		st.advanceOnOK = true
+		expectConnection(st, p.ID)
 		startLogin(st, act, p.ID, "api_key", key)
 		st.ping.Set(pingState{phase: "running", text: locales.OnboardingPinging()})
 		return
 	}
-	if !p.Status.Configured {
+	if !p.Status.Configured && !p.Capabilities.Ambient {
 		st.ping.Set(pingState{phase: "error", text: locales.OnboardingKeyRequired()})
 		return
 	}
@@ -316,18 +340,15 @@ func advanceFromModels(st *State, act Actions, providerID string) {
 }
 
 func adoptDefaultModel(st *State, act Actions, providerID string) {
-	if wanted := st.wantedModel.Peek(); wanted.Provider == providerID {
-		st.wantedModel.Set(gateway.DefaultModelView{})
-		setDefaultModel(st, act, wanted)
-		return
-	}
 	cur := st.defaultModel.Peek()
 	models := configuredModels(st)
-	if cur.ID != "" && slices.ContainsFunc(models, func(m gateway.DefaultModelView) bool { return m.Provider == cur.Provider && m.ID == cur.ID }) {
+	keep := cur.Provider == providerID || st.adoptFrom != providerID
+	if keep && cur.ID != "" && slices.ContainsFunc(models, func(m gateway.DefaultModelView) bool { return m.Provider == cur.Provider && m.ID == cur.ID }) {
 		return
 	}
 	for _, m := range models {
 		if m.Provider == providerID {
+			st.adoptFrom = ""
 			setDefaultModel(st, act, m)
 			return
 		}
@@ -347,21 +368,8 @@ func setDefaultModel(st *State, act Actions, m gateway.DefaultModelView) {
 	}()
 }
 
-func pickModel(st *State, act Actions, m gateway.DefaultModelView) {
-	selectProvider(st, act, m.Provider)
-	if p, ok := activePill(st); ok && p.Status.Configured {
-		st.wantedModel.Set(gateway.DefaultModelView{})
-		setDefaultModel(st, act, m)
-		return
-	}
-	st.wantedModel.Set(m)
-}
-
 func chosenModel(st *State, providerID string) (gateway.ProviderModelItem, bool) {
-	m := st.wantedModel.Get()
-	if m.ID == "" {
-		m = st.defaultModel.Get()
-	}
+	m := st.defaultModel.Get()
 	if m.Provider != providerID {
 		return gateway.ProviderModelItem{}, false
 	}
@@ -460,14 +468,14 @@ func failLogin(st *State, ctx context.Context, msg string) {
 	if ctx.Err() != nil {
 		return
 	}
-	kind := st.login.Peek().kind
+	typed := st.login.Peek().apiKey != ""
 	updateLogin(st, func(l *loginState) {
 		l.phase = "error"
 		l.errText = msg
 		l.prompt = nil
 		l.loginID = ""
 	})
-	if kind == "api_key" {
+	if typed {
 		st.ping.Set(pingState{phase: "error", text: msg})
 	}
 }
@@ -534,7 +542,7 @@ func applyLoginEvent(st *State, act Actions, ev gateway.LoginEvent) {
 			n.prompt = nil
 			n.loginID = ""
 		})
-		if l.kind == "api_key" {
+		if l.apiKey != "" {
 			st.ping.Set(pingState{phase: "error", text: ev.Message})
 		}
 	}
@@ -546,7 +554,8 @@ func respondLogin(st *State, act Actions, value string) {
 	if client == nil || lid == "" {
 		return
 	}
-	updateLogin(st, func(n *loginState) { n.prompt = nil })
+	st.keyFocused.Set(false)
+	updateLogin(st, func(n *loginState) { n.prompt = nil; n.answered = true })
 	st.promptInput.Set("")
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)

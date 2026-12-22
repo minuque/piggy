@@ -235,7 +235,7 @@
   "onboardingSessionCount": "{count} 个会话",
   "onboardingRuntimeUpgrade": "先升级 Pi",
   "onboardingRuntimeReady": "Pi 装好了",
-  "onboardingMoreModels": "更多",
+  "onboardingMoreProviders": "更多",
   "onboardingConnect": "连接",
   "onboardingOauthSignIn": "用 {name} 账号登录",
   "onboardingExistingTitle": "你的 Pi 都接上了",

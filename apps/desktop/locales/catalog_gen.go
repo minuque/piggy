@@ -2518,16 +2518,16 @@ func (msgs Messages) OnboardingRuntimeReady() string {
 	return Catalog.Format(msgs.locale, "onboardingRuntimeReady", nil)
 }
 
-// OnboardingMoreModels says "More"
+// OnboardingMoreProviders says "More"
 // in the language the app shows.
-func OnboardingMoreModels() string {
-	return Catalog.Say("onboardingMoreModels", nil)
+func OnboardingMoreProviders() string {
+	return Catalog.Say("onboardingMoreProviders", nil)
 }
 
-// OnboardingMoreModels says "More"
+// OnboardingMoreProviders says "More"
 // in the language of msgs.
-func (msgs Messages) OnboardingMoreModels() string {
-	return Catalog.Format(msgs.locale, "onboardingMoreModels", nil)
+func (msgs Messages) OnboardingMoreProviders() string {
+	return Catalog.Format(msgs.locale, "onboardingMoreProviders", nil)
 }
 
 // OnboardingConnect says "Connect"

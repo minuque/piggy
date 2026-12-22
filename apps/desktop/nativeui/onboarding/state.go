@@ -114,10 +114,10 @@ type State struct {
 	providersState   int
 	needsModels      *ui.Signal[bool]
 	defaultModel     *ui.Signal[gateway.DefaultModelView]
-	wantedModel      *ui.Signal[gateway.DefaultModelView]
-	modelPalette     *kit.PaletteState
+	providerPalette  *kit.PaletteState
 	activeProvider   *ui.Signal[string]
 	advanceOnOK      bool
+	adoptFrom        string
 	keyDraft         *ui.Signal[string]
 	keyFocused       *ui.Signal[bool]
 	keyVisible       *ui.Signal[bool]
@@ -150,8 +150,7 @@ func NewState() *State {
 		providersErr:     ui.NewSignal(""),
 		needsModels:      ui.NewSignal(false),
 		defaultModel:     ui.NewSignal(gateway.DefaultModelView{}),
-		wantedModel:      ui.NewSignal(gateway.DefaultModelView{}),
-		modelPalette:     kit.NewPaletteState(),
+		providerPalette:  kit.NewPaletteState(),
 		activeProvider:   ui.NewSignal(""),
 		keyDraft:         ui.NewSignal(""),
 		keyFocused:       ui.NewSignal(false),
@@ -200,7 +199,7 @@ func (s *State) open(mode Mode, status RuntimeStatus) {
 	s.keyFocused.Set(false)
 	s.needsModels.Set(false)
 	s.providersState = 0
-	s.wantedModel.Set(gateway.DefaultModelView{})
+	s.adoptFrom = ""
 	s.advanceOnOK = false
 	s.ping.Set(pingState{})
 	s.Active.Set(true)
@@ -214,7 +213,7 @@ func (s *State) Exit() {
 	s.Active.Set(false)
 	s.LaunchErr.Set("")
 	s.launching.Set(false)
-	s.modelPalette.Open.Set(false)
+	s.providerPalette.Open.Set(false)
 	if l := s.login.Peek(); l.cancel != nil {
 		l.cancel()
 	}

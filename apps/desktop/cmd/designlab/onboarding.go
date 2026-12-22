@@ -12,6 +12,8 @@ import (
 
 const providersRoute = "/api/v1/platform/providers"
 
+var loginReplies = make(chan string, 1)
+
 func firstRunWorld() labWorld {
 	w := fullWorld()
 	w.prefs.Onboarded = false
@@ -69,6 +71,12 @@ func (c *labClient) providerRoute(method, route string, body any, out any) (bool
 		c.loginProvider = fields["providerId"]
 		c.loginKind = fields["type"]
 		return true, roundTrip(map[string]string{"loginId": "lab-login"}, out)
+	case method == http.MethodPost && strings.HasSuffix(route, "/responses"):
+		select {
+		case loginReplies <- fields["value"]:
+		default:
+		}
+		return true, nil
 	case method == http.MethodPut && route == providersRoute+"/default-model":
 		payload.DefaultModel = &gateway.DefaultModelView{Provider: fields["provider"], ID: fields["modelId"]}
 		c.world.settings[providersRoute] = payload
@@ -115,6 +123,14 @@ func (c *labClient) StreamSSE(ctx context.Context, path string, fn func(string, 
 		case <-ctx.Done():
 			return ctx.Err()
 		case <-time.After(1500 * time.Millisecond):
+		}
+	} else {
+		emit(gateway.LoginEvent{Type: "prompt", Seq: seq, Prompt: &gateway.LoginPrompt{ID: "key", Type: "secret", Message: "API Key", Placeholder: "sk-…"}})
+		seq++
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-loginReplies:
 		}
 	}
 	c.mu.Lock()

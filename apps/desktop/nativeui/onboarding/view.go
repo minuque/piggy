@@ -111,7 +111,7 @@ func View(st *State, act Actions) {
 			})
 		})
 		sceneNav(st, act, win)
-		modelPalette(st, act)
+		providerPalette(st, act)
 	})
 }
 
