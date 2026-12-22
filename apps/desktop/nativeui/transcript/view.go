@@ -70,6 +70,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, bottomInset func() 
 		}
 		return 0
 	})).Selectable()
+	st.watchNoteSelection(root)
 	rootSize := root.Size()
 	root.Children(func() {
 		ui.Show(func() bool {
@@ -104,6 +105,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, bottomInset func() 
 			})
 			viewEmptyOverlay(st, hub, bottomInset, pickFolder)
 		})
+		viewNoteLayer(ts, st, root)
 	})
 	viewImageLightbox(ts, st)
 	kit.Confirm(st.ForkOpen, locales.ForkConfirmTitle(), locales.ForkConfirmBody(), locales.CommonCancel(), locales.CommonConfirm(), func() {

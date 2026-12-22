@@ -186,6 +186,8 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 	w.composer.Images = w.transcript.Images
 	w.transcript.OnOpenFile = func(p string, line int) { w.workspace.OpenFile(w.hub, p, line) }
 	w.transcript.HasSessions = func() bool { return w.sidebar.RootCountSig.Get() > 0 }
+	w.transcript.CanAnnotate = func() bool { return !w.composer.DisabledSig.Peek() && !w.composer.Answering() }
+	w.transcript.OnNote = w.addNote
 	w.composer.Answers = w.boardAnswers()
 	w.initHostPanels()
 	w.bindHostRPC(opts.Client)

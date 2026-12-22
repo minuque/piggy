@@ -1054,6 +1054,54 @@ func (msgs Messages) ComposerExpandPasted() string {
 	return Catalog.Format(msgs.locale, "composerExpandPasted", nil)
 }
 
+// NoteAdd says "Annotate"
+// in the language the app shows.
+func NoteAdd() string {
+	return Catalog.Say("noteAdd", nil)
+}
+
+// NoteAdd says "Annotate"
+// in the language of msgs.
+func (msgs Messages) NoteAdd() string {
+	return Catalog.Format(msgs.locale, "noteAdd", nil)
+}
+
+// NotePlaceholder says "Add a note"
+// in the language the app shows.
+func NotePlaceholder() string {
+	return Catalog.Say("notePlaceholder", nil)
+}
+
+// NotePlaceholder says "Add a note"
+// in the language of msgs.
+func (msgs Messages) NotePlaceholder() string {
+	return Catalog.Format(msgs.locale, "notePlaceholder", nil)
+}
+
+// NoteInsert says "Add to input"
+// in the language the app shows.
+func NoteInsert() string {
+	return Catalog.Say("noteInsert", nil)
+}
+
+// NoteInsert says "Add to input"
+// in the language of msgs.
+func (msgs Messages) NoteInsert() string {
+	return Catalog.Format(msgs.locale, "noteInsert", nil)
+}
+
+// NoteSend says "Send"
+// in the language the app shows.
+func NoteSend() string {
+	return Catalog.Say("noteSend", nil)
+}
+
+// NoteSend says "Send"
+// in the language of msgs.
+func (msgs Messages) NoteSend() string {
+	return Catalog.Format(msgs.locale, "noteSend", nil)
+}
+
 // UserMessageShowMore says "Show more"
 // in the language the app shows.
 func UserMessageShowMore() string {
