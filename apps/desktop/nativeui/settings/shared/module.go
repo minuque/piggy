@@ -39,6 +39,6 @@ type TabModule struct {
 
 func ScrollPane(key string, content func()) {
 	ui.ScrollView().Key(key).Style(s.Grow(1), s.Width(s.Fill)).Children(func() {
-		ui.Column().Style(s.Width(s.Fill), s.Padding(20, 28, 32, 28), s.Gap(20)).Children(content)
+		ui.Column().Style(s.Width(s.Fill), s.Padding(theme.Space5, theme.Space7, theme.Space8, theme.Space7), s.Gap(theme.Space5)).Children(content)
 	})
 }

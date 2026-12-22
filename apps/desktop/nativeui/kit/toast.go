@@ -41,21 +41,15 @@ var toastTx = &ui.Transition{
 	Opacity:      true,
 	Pose:         true,
 	Position:     true,
-	ExitDuration: 220 * time.Millisecond,
+	ExitDuration: theme.MotionBase,
 	ExitEase:     ui.EaseIn,
 }
-
-var toastShadow = s.LightDark(s.RGBA(17, 24, 39, 0.10), s.RGBA(0, 0, 0, 0.32))
 
 func toastCardStyle(root ui.Element) {
 	root.Style(
 		s.MaxWidth(520),
-		s.Padding(8, 10),
-		s.Radius(12),
-		s.Background(theme.SurfaceCard),
-		s.BorderWidth(1),
-		s.BorderColor(s.Palette.Border),
-		s.Shadow(s.BoxShadow{Y: 12, Blur: 32, Color: toastShadow}),
+		s.Padding(theme.Space2, theme.Space3),
+		theme.PopoverSurface(),
 		ui.Animate(toastTx),
 		s.Enter(s.Opacity(0), s.Y(-10), s.Scale(0.96)),
 		s.Exit(s.Opacity(0), s.Y(-6)),
@@ -64,11 +58,11 @@ func toastCardStyle(root ui.Element) {
 
 func toastCardBody(ts *theme.ThemeState, id, kind, title, desc, action string, actionButton func() ui.Element, closeButton func() ui.Element) {
 	iconName, iconColor, iconBg := toastToneIcon(kind)
-	ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+	ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 		ui.Box().Style(
-			s.Width(24),
-			s.Height(24),
-			s.Radius(8),
+			s.Width(theme.ControlSM),
+			s.Height(theme.ControlSM),
+			s.Radius(theme.RadiusMD),
 			s.Background(iconBg),
 			s.Justify(s.Center),
 			s.Align(s.Center),
@@ -76,16 +70,16 @@ func toastCardBody(ts *theme.ThemeState, id, kind, title, desc, action string, a
 		).Children(func() {
 			theme.StaticIcon(iconName, 12, iconColor)
 		})
-		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(1)).Children(func() {
+		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.SpaceHalf)).Children(func() {
 			CutTip(ui.Text(title).Style(
-				s.FontSize(func() float32 { return ts.FontPx(13) }),
+				theme.Text(theme.TextMD),
 				s.FontWeight(500),
 				s.TextColor(s.Palette.Text),
 				s.MaxLines(2),
 			))
 			if desc != "" {
 				CutTip(ui.Text(desc).Style(
-					s.FontSize(func() float32 { return ts.FontPx(12.5) }),
+					theme.Text(theme.TextMD),
 					s.TextColor(s.Palette.TextMuted),
 					s.MaxLines(3),
 				))
@@ -103,9 +97,9 @@ func toastCardBody(ts *theme.ThemeState, id, kind, title, desc, action string, a
 			}
 			clip := ui.Current().Clipboard()
 			theme.CopyIconButtonSized(12, 0, func() { clip.SetText(copyText) }).Key("toast-copy:"+id).Style(
-				s.Width(24),
-				s.Height(24),
-				s.Radius(8),
+				s.Width(theme.ControlSM),
+				s.Height(theme.ControlSM),
+				s.Radius(theme.RadiusMD),
 				s.Justify(s.Center),
 				s.Align(s.Center),
 				s.NoShrink(true),
@@ -120,13 +114,13 @@ func toastCardBody(ts *theme.ThemeState, id, kind, title, desc, action string, a
 			s.Right(-7),
 			s.Width(20),
 			s.Height(20),
-			s.Radius(10),
+			s.Radius(theme.RadiusLG),
 			s.Justify(s.Center),
 			s.Align(s.Center),
 			s.Background(theme.SurfaceCard),
 			s.BorderWidth(1),
 			s.BorderColor(s.Palette.Border),
-			s.Shadow(s.BoxShadow{Y: 1, Blur: 3, Color: toastShadow}),
+			s.Shadow(theme.ShadowTooltip),
 		)
 	}
 }
@@ -151,7 +145,7 @@ func ToastViewport(ts *theme.ThemeState) {
 			s.Left(0),
 			s.Right(0),
 			s.Align(s.Center),
-			s.Gap(8),
+			s.Gap(theme.Space2),
 		)
 	}, func(t ui.ToastParts) {
 		roots[t.ID] = t.Root
@@ -178,7 +172,7 @@ func NoticeStack(ts *theme.ThemeState, items *ui.Signal[[]ui.Toast], closeLabel 
 			s.Top(54),
 			s.Right(12),
 			s.Width(344),
-			s.Gap(8),
+			s.Gap(theme.Space2),
 		).HitTest(func(x, y float32, _ ui.Rect) bool {
 			for id, root := range roots {
 				if !root.Valid() {

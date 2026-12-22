@@ -109,10 +109,10 @@ func sessionPaletteItems(st *State, hub *session.Hub, query string, detailSize f
 				))
 				if archived {
 					ui.Text(locales.SidebarSettled()).Style(
-						style.FontSize(11),
+						theme.Text(theme.TextXS),
 						style.TextColor(style.Palette.TextMuted),
-						style.Padding(0, 5),
-						style.Radius(4),
+						style.Padding(0, theme.Space1),
+						style.Radius(theme.RadiusXS),
 						style.Background(style.Palette.Border),
 					)
 				}
@@ -171,9 +171,9 @@ func projectPaletteItems(st *State, hub *session.Hub, act Actions, query string,
 						col = style.Palette.Accent
 					}
 					btn := ui.ButtonBase().Key("palette-pin:"+p.Cwd).Label(label).Tooltip(label).Style(
-						style.Width(26),
-						style.Height(26),
-						style.Radius(6),
+						style.Width(theme.ControlMD),
+						style.Height(theme.ControlMD),
+						style.Radius(theme.RadiusSM),
 						style.Justify(style.Center),
 						style.Align(style.Center),
 						style.Cursor(style.CursorPointer),

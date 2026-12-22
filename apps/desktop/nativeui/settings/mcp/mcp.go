@@ -70,7 +70,7 @@ func resolveMcpStatus(srv gateway.McpServerItem, probe gateway.McpProbeItem) mcp
 
 func viewMcp(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	mui := st.UI
-	ui.Row().Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Gap(14), s.Align(s.Stretch)).Children(func() {
+	ui.Row().Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Gap(theme.Space3), s.Align(s.Stretch)).Children(func() {
 		viewMcpRail(st, hub, act)
 		empty := func() bool {
 			st.DataRev.Get()
@@ -82,7 +82,7 @@ func viewMcp(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 			})
 		}, func() {
 			ui.ScrollView().Key("mcp-inspector-scroll").Style(s.Grow(1), s.MinWidth(0), s.Height(s.Fill)).Children(func() {
-				ui.Column().Style(s.Width(s.Fill), s.Padding(18, 24, 40, 2), s.Gap(16)).Children(func() {
+				ui.Column().Style(s.Width(s.Fill), s.Padding(theme.Space4, theme.Space6, theme.Space10, theme.SpaceHalf), s.Gap(theme.Space4)).Children(func() {
 					ui.Dynamic(func() {
 						st.DataRev.Get()
 						if mui.Creating.Get() {
@@ -137,18 +137,18 @@ func viewMcpRail(st *State, hub *session.Hub, act Actions) {
 	mui := st.UI
 	shared.RailColumn("mcp-rail", locales.McpServers()).Children(func() {
 		shared.RailSearchField(mui.Search, locales.McpSearch(), "mcp-search")
-		ui.Row().Style(s.Width(s.Fill), s.Padding(4, 0, 0, 8), s.Gap(4), s.Align(s.Center)).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Padding(theme.Space1, 0, 0, theme.Space2), s.Gap(theme.Space1), s.Align(s.Center)).Children(func() {
 			ui.Dynamic(func() {
 				st.DataRev.Get()
-				ui.Text(locales.McpGroupOwn()).Style(s.FontSize(11.5), s.FontWeight(600), s.TextColor(s.Palette.TextMuted))
-				ui.Text(fmt.Sprintf("%d", len(st.Scope.Servers))).Style(s.FontSize(11.5), s.TextColor(s.Palette.TextMuted.Alpha(0.7)))
+				ui.Text(locales.McpGroupOwn()).Style(theme.Text(theme.TextSM), s.FontWeight(600), s.TextColor(s.Palette.TextMuted))
+				ui.Text(fmt.Sprintf("%d", len(st.Scope.Servers))).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted.Alpha(0.7)))
 			})
 			ui.Spacer()
 			probeBtn := ui.ButtonBase().Key("mcp-probe-all").Label(locales.McpProbeAll()).Tooltip(locales.McpProbeAll()).Disabled(mui.Probing.Get).Style(
-				s.Height(24),
-				s.Padding(0, 7),
-				s.Radius(6),
-				s.Gap(4),
+				s.Height(theme.ControlSM),
+				s.Padding(0, theme.Space2),
+				s.Radius(theme.RadiusSM),
+				s.Gap(theme.Space1),
 				s.Align(s.Center),
 				s.Cursor(s.CursorPointer),
 				s.NoShrink(true),
@@ -163,7 +163,7 @@ func viewMcpRail(st *State, hub *session.Hub, act Actions) {
 						return locales.McpProbing()
 					}
 					return locales.McpProbe()
-				}).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+				}).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))
 			})
 			ui.Dynamic(func() {
 				st.DataRev.Get()
@@ -172,9 +172,9 @@ func viewMcpRail(st *State, hub *session.Hub, act Actions) {
 				}
 				filePath := st.Scope.File
 				openBtn := ui.ButtonBase().Key("mcp-open-file").Label(locales.CommonOpenFile()).Tooltip(filePath).Style(
-					s.Width(24),
-					s.Height(24),
-					s.Radius(6),
+					s.Width(theme.ControlSM),
+					s.Height(theme.ControlSM),
+					s.Radius(theme.RadiusSM),
 					s.Justify(s.Center),
 					s.Align(s.Center),
 					s.Cursor(s.CursorPointer),
@@ -204,7 +204,7 @@ func viewMcpRail(st *State, hub *session.Hub, act Actions) {
 			})
 		}, func() {
 			ui.ScrollView().Key("mcp-rail-scroll").Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(func() {
-				ui.Column().Style(s.Width(s.Fill), s.Padding(0, 0, 6, 0), s.Gap(2)).Children(func() {
+				ui.Column().Style(s.Width(s.Fill), s.Padding(0, 0, theme.Space2, 0), s.Gap(theme.SpaceHalf)).Children(func() {
 					ui.Dynamic(func() {
 						st.DataRev.Get()
 						q := strings.ToLower(strings.TrimSpace(mui.Search.Get()))
@@ -233,9 +233,9 @@ func viewMcpRail(st *State, hub *session.Hub, act Actions) {
 		shared.RailFooter(func() {
 			addBtn := ui.ButtonBase().Key("mcp-add").Label(locales.McpAdd()).Style(
 				s.Grow(1),
-				s.Height(30),
-				s.Radius(7),
-				s.Gap(5),
+				s.Height(theme.ControlLG),
+				s.Radius(theme.RadiusSM),
+				s.Gap(theme.Space1),
 				s.Align(s.Center),
 				s.Justify(s.Center),
 				s.Cursor(s.CursorPointer),
@@ -256,7 +256,7 @@ func viewMcpRail(st *State, hub *session.Hub, act Actions) {
 			})
 			addBtn.Children(func() {
 				theme.StaticIcon("plus", 14, s.Palette.Accent)
-				ui.Text(locales.McpAdd()).Style(s.FontSize(12.5), s.FontWeight(500), s.TextColor(s.Palette.Text))
+				ui.Text(locales.McpAdd()).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.TextColor(s.Palette.Text))
 			})
 		})
 	})
@@ -274,9 +274,9 @@ func mcpNeedsProbe(st *State) bool {
 }
 
 func mcpRailHeader(title string, count int) {
-	ui.Row().Style(s.Width(s.Fill), s.Padding(10, 8, 4, 8), s.Gap(4), s.Align(s.Center)).Children(func() {
-		ui.Text(title).Style(s.FontSize(11.5), s.FontWeight(600), s.TextColor(s.Palette.TextMuted))
-		ui.Text(fmt.Sprintf("%d", count)).Style(s.FontSize(11.5), s.TextColor(s.Palette.TextMuted.Alpha(0.7)))
+	ui.Row().Style(s.Width(s.Fill), s.Padding(theme.Space2, theme.Space2, theme.Space1, theme.Space2), s.Gap(theme.Space1), s.Align(s.Center)).Children(func() {
+		ui.Text(title).Style(theme.Text(theme.TextSM), s.FontWeight(600), s.TextColor(s.Palette.TextMuted))
+		ui.Text(fmt.Sprintf("%d", count)).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted.Alpha(0.7)))
 	})
 }
 
@@ -290,9 +290,9 @@ func viewMcpRailRow(st *State, hub *session.Hub, srv gateway.McpServerItem, kind
 	}
 	ui.Row().Key("mrail:"+kind+":"+srv.Name).OnHover(hovered.Set).Style(
 		s.Width(s.Fill),
-		s.Padding(0, 6, 0, 0),
-		s.Radius(6),
-		s.Gap(6),
+		s.Padding(0, theme.Space2, 0, 0),
+		s.Radius(theme.RadiusSM),
+		s.Gap(theme.Space2),
 		s.Align(s.Center),
 		s.Background(func() s.Color {
 			switch {
@@ -307,8 +307,8 @@ func viewMcpRailRow(st *State, hub *session.Hub, srv gateway.McpServerItem, kind
 		btn := ui.ButtonBase().Key("mrail-sel:"+kind+":"+srv.Name).Label(srv.Name).Style(
 			s.Grow(1),
 			s.MinWidth(0),
-			s.Padding(8, 0, 8, 8),
-			s.Gap(7),
+			s.Padding(theme.Space2, 0, theme.Space2, theme.Space2),
+			s.Gap(theme.Space2),
 			s.Align(s.Center),
 			s.Justify(s.Start),
 			s.Cursor(s.CursorPointer),
@@ -327,7 +327,7 @@ func viewMcpRailRow(st *State, hub *session.Hub, srv gateway.McpServerItem, kind
 			ui.Box().Style(
 				s.Width(7),
 				s.Height(7),
-				s.Radius(4),
+				s.Radius(theme.RadiusXS),
 				s.Background(func() s.Color {
 					if status.Kind == "not-probed" && mui.Probing.Get() {
 						return theme.Cyan
@@ -338,7 +338,7 @@ func viewMcpRailRow(st *State, hub *session.Hub, srv gateway.McpServerItem, kind
 			)
 			kit.CutTip(ui.Text(srv.Name).Style(
 				s.MinWidth(0),
-				s.FontSize(13),
+				theme.Text(theme.TextMD),
 				s.SingleLine(true),
 				s.FontWeight(func() s.Weight {
 					if isActive() {
@@ -370,11 +370,11 @@ func viewMcpRailRow(st *State, hub *session.Hub, srv gateway.McpServerItem, kind
 
 func mcpTag(text string, fg, bg s.Color) {
 	ui.Text(text).Style(
-		s.FontSize(10.5),
+		theme.Text(theme.TextXS),
 		s.TextColor(fg),
 		s.Background(bg),
-		s.Padding(1, 5),
-		s.Radius(4),
+		s.Padding(theme.SpaceHalf, theme.Space1),
+		s.Radius(theme.RadiusXS),
 		s.NoShrink(true),
 	)
 }
@@ -386,8 +386,8 @@ func viewMcpInvalidRailRow(st *State, hub *session.Hub, inv gateway.McpInvalidEn
 	}
 	btn := ui.ButtonBase().Key("mrail:invalid:"+inv.Name).Label(inv.Name).Style(
 		s.Width(s.Fill),
-		s.Padding(7, 8),
-		s.Radius(6),
+		s.Padding(theme.Space2, theme.Space2),
+		s.Radius(theme.RadiusSM),
 		s.Cursor(s.CursorPointer),
 		s.Hover(s.Background(theme.HoverBg)),
 		s.Background(func() s.Color {
@@ -403,21 +403,21 @@ func viewMcpInvalidRailRow(st *State, hub *session.Hub, inv gateway.McpInvalidEn
 		mui.SelectedKind.Set("invalid")
 	})
 	btn.Children(func() {
-		ui.Row().Style(s.Width(s.Fill), s.Gap(7), s.Align(s.Center)).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 			theme.StaticIcon("triangle-alert", 12, theme.DangerSolid)
 			kit.CutTip(ui.Text(inv.Name).Style(
 				s.Grow(1),
 				s.MinWidth(0),
-				s.FontSize(13),
+				theme.Text(theme.TextMD),
 				s.SingleLine(true),
 				s.TextColor(theme.DangerSolid),
 			))
 			ui.Text(locales.McpInvalidBadge()).Style(
-				s.FontSize(10.5),
+				theme.Text(theme.TextXS),
 				s.TextColor(theme.DangerSolid),
 				s.Background(theme.DangerSubtle),
-				s.Padding(1, 5),
-				s.Radius(4),
+				s.Padding(theme.SpaceHalf, theme.Space1),
+				s.Radius(theme.RadiusXS),
 				s.NoShrink(true),
 			)
 		})

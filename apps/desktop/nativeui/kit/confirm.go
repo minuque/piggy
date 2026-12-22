@@ -47,12 +47,12 @@ func confirmDialog[T ui.StringValue](open *ui.Signal[bool], icon string, iconCol
 			room := max(size.Get().Width-48, 0)
 			return style.Of(style.MinWidth(min(280, room)), style.MaxWidth(min(420, room)))
 		}))
-		ui.Row().Style(style.Gap(8), style.Align(style.Center)).Children(func() {
+		ui.Row().Style(style.Gap(theme.Space2), style.Align(style.Center)).Children(func() {
 			theme.StaticIcon(icon, 18, iconColor)
 			ui.Text(title).Style(style.FontWeight(style.Bold), style.FontSize(func() float32 { return c.Theme().FontSize + 2 }))
 		})
 		body()
-		ui.Row().Style(style.Gap(8), style.Wrap(true), style.Justify(style.End), style.Padding(8, 0, 0, 0)).Children(func() {
+		ui.Row().Style(style.Gap(theme.Space2), style.Wrap(true), style.Justify(style.End), style.Padding(theme.Space2, 0, 0, 0)).Children(func() {
 			Button(ButtonSecondary, cancelLabel).AutoFocus().Style(style.MaxWidth(style.Fill)).OnClick(func() {
 				open.Set(false)
 				if onCancel != nil {

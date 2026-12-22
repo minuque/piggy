@@ -55,7 +55,7 @@ func CommandPalette(s *PaletteState, opts PaletteOptions, items func() []Palette
 			style.MaxWidth(style.Percent(100)),
 			style.Padding(0),
 			style.Gap(0),
-			style.Radius(12),
+			style.Radius(theme.RadiusXL),
 			style.Background(theme.SurfaceCard),
 			style.BorderWidth(1),
 			style.BorderColor(style.Palette.Border),
@@ -116,7 +116,7 @@ func viewPalette(s *PaletteState, opts PaletteOptions, items func() []PaletteIte
 		Style(
 			style.Width(style.Fill),
 			style.MinHeight(46),
-			style.Padding(12, 32, 12, 36),
+			style.Padding(theme.Space3, theme.Space8, theme.Space3, theme.Space9),
 			style.Radius(0),
 			style.Background(style.Transparent),
 			style.BorderWidth(0, 0, 1, 0),
@@ -182,19 +182,19 @@ func viewPalette(s *PaletteState, opts PaletteOptions, items func() []PaletteIte
 			if it.Icon != nil {
 				ui.Box().Style(style.Height(paletteRowHeight-16), style.Align(style.Center), style.NoShrink(true)).Children(it.Icon)
 			}
-			ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(2), style.Justify(style.Center)).Children(func() {
-				ui.Row().Style(style.Gap(5), style.Align(style.Center), style.MinWidth(0)).Children(func() {
+			ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(theme.SpaceHalf), style.Justify(style.Center)).Children(func() {
+				ui.Row().Style(style.Gap(theme.Space1), style.Align(style.Center), style.MinWidth(0)).Children(func() {
 					CutTip(ui.Text(it.Title).Style(style.FontSize(opts.TextSize), style.FontWeight(500), style.SingleLine(true), style.MinWidth(0)))
 					if it.Mark != nil {
 						it.Mark()
 					}
 				})
 				if it.Detail != nil {
-					ui.Row().Style(style.Gap(5), style.Align(style.Center), style.MinWidth(0)).Children(it.Detail)
+					ui.Row().Style(style.Gap(theme.Space1), style.Align(style.Center), style.MinWidth(0)).Children(it.Detail)
 				}
 			})
 			if it.Trailing != nil {
-				ui.Row().Style(style.Gap(6), style.Align(style.Center), style.NoShrink(true)).Children(func() { it.Trailing(row) })
+				ui.Row().Style(style.Gap(theme.Space2), style.Align(style.Center), style.NoShrink(true)).Children(func() { it.Trailing(row) })
 			}
 		}).
 			Select(s.Chosen).
@@ -206,23 +206,23 @@ func viewPalette(s *PaletteState, opts PaletteOptions, items func() []PaletteIte
 			RowStyle(style.Of(
 				style.Direction(style.Horizontal),
 				style.Align(style.Center),
-				style.Gap(10),
-				style.Padding(0, 10),
-				style.Radius(8),
+				style.Gap(theme.Space2),
+				style.Padding(0, theme.Space3),
+				style.Radius(theme.RadiusMD),
 				style.Cursor(style.CursorPointer),
 				style.Hover(style.Background(theme.HoverBg)),
 			))
 		list.Key("command-palette-list").Label(opts.Label).Style(
 			style.Height(paletteRowHeight*paletteRows+8),
 			style.MinHeight(0),
-			style.Padding(4),
+			style.Padding(theme.Space1),
 		)
 	})
 
 	ui.Row().Style(
 		style.Width(style.Fill),
-		style.Padding(8, 14),
-		style.Gap(14),
+		style.Padding(theme.Space2, theme.Space4),
+		style.Gap(theme.Space3),
 		style.Align(style.Center),
 		style.Background(theme.HoverBg),
 		style.BorderWidth(1, 0, 0, 0),
@@ -235,20 +235,20 @@ func viewPalette(s *PaletteState, opts PaletteOptions, items func() []PaletteIte
 }
 
 func paletteHint(label string, keys ...string) {
-	ui.Row().Style(style.Gap(4), style.Align(style.Center)).Children(func() {
+	ui.Row().Style(style.Gap(theme.Space1), style.Align(style.Center)).Children(func() {
 		for _, k := range keys {
 			ui.Box().Style(
 				style.MinWidth(18),
 				style.Height(18),
-				style.Padding(0, 5),
-				style.Radius(4),
+				style.Padding(0, theme.Space1),
+				style.Radius(theme.RadiusXS),
 				style.Align(style.Center),
 				style.Justify(style.Center),
 				style.Background(style.Palette.Border),
 			).Children(func() {
-				ui.Text(k).Style(style.FontSize(11.5), style.FontWeight(500))
+				ui.Text(k).Style(theme.Text(theme.TextSM), style.FontWeight(500))
 			})
 		}
-		ui.Text(label).Style(style.FontSize(12), style.TextColor(style.Palette.TextMuted))
+		ui.Text(label).Style(theme.Text(theme.TextSM), style.TextColor(style.Palette.TextMuted))
 	})
 }

@@ -44,7 +44,7 @@ func viewGitLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
 				Style(
 					style.Grow(1),
 					style.MinWidth(0),
-					style.FontSize(func() float32 { return ts.FontPx(12.5) }),
+					theme.Text(theme.TextMD),
 				)
 		})
 		ui.Box().Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0)).Children(func() {
@@ -76,7 +76,7 @@ func viewGitLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
 							}
 							st.FocusAndExpandGitFile(hub, node.Path)
 						}, func() {
-							kit.MiddleText(node.Name, kit.FileTail(node.Name), func() style.Attr { return style.FontSize(ts.FontPx(13)) }, style.TextColor(style.Palette.Text))
+							kit.MiddleText(node.Name, kit.FileTail(node.Name), func() style.Attr { return style.FontSize(ts.FontPx(theme.TextMD)) }, style.TextColor(style.Palette.Text))
 							if node.File != nil {
 								viewDiffCounts(ts, *node.File)
 							}
@@ -100,9 +100,9 @@ func viewGitLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
 const commitTipDelay = 600 * time.Millisecond
 
 var (
-	commitsPanelTx   = &ui.Transition{Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut}}
-	diffBodyTx       = &ui.Transition{Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut}, Height: true}
-	commitsChevronTx = &ui.Transition{Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut}, Pose: true}
+	commitsPanelTx   = &ui.Transition{Animation: ui.Animation{Duration: theme.MotionBase, Ease: ui.EaseOut}}
+	diffBodyTx       = &ui.Transition{Animation: ui.Animation{Duration: theme.MotionBase, Ease: ui.EaseOut}, Height: true}
+	commitsChevronTx = &ui.Transition{Animation: ui.Animation{Duration: theme.MotionBase, Ease: ui.EaseOut}, Pose: true}
 )
 
 func viewCommitsDrawer(ts *theme.ThemeState, st *State, hub *session.Hub, railH func() float32) {
@@ -117,9 +117,9 @@ func viewCommitsDrawer(ts *theme.ThemeState, st *State, hub *session.Hub, railH 
 		})
 		header := ui.Row().Key("ws-commits-header").Style(
 			style.Width(style.Fill),
-			style.Height(32),
-			style.Padding(0, 10),
-			style.Gap(6),
+			style.Height(theme.ControlLG),
+			style.Padding(0, theme.Space3),
+			style.Gap(theme.Space2),
 			style.Align(style.Center),
 			style.Background(theme.StatusBarBg),
 			style.Cursor(style.CursorPointer),
@@ -137,14 +137,14 @@ func viewCommitsDrawer(ts *theme.ThemeState, st *State, hub *session.Hub, railH 
 				}),
 			)
 			ui.Text(locales.WorkspaceCommits()).Style(
-				style.FontSize(func() float32 { return ts.FontPx(12.5) }),
+				theme.Text(theme.TextMD),
 				style.FontWeight(style.Medium),
 				style.TextColor(style.Palette.TextMuted),
 				style.Grow(1),
 			)
 			ui.Text(func() string { return strconv.Itoa(st.GitCommitsTotal.Get()) }).Style(
 				style.Font(ts.MonoFont),
-				style.FontSize(11.5),
+				theme.Text(theme.TextSM),
 				style.TextColor(style.Palette.TextMuted),
 			)
 		})
@@ -159,8 +159,8 @@ func viewCommitsDrawer(ts *theme.ThemeState, st *State, hub *session.Hub, railH 
 					}
 					return style.Px(h)
 				}),
-				style.Padding(4),
-				style.Gap(2),
+				style.Padding(theme.Space1),
+				style.Gap(theme.SpaceHalf),
 				style.Overflow(style.Clip),
 				ui.Animate(commitsPanelTx),
 				style.Enter(style.Collapse(true), style.Opacity(0)),
@@ -168,8 +168,8 @@ func viewCommitsDrawer(ts *theme.ThemeState, st *State, hub *session.Hub, railH 
 			).Children(func() {
 				ui.Row().Key("commit-all").Style(
 					style.Width(style.Fill),
-					style.Padding(5, 8),
-					style.Radius(6),
+					style.Padding(theme.Space1, theme.Space2),
+					style.Radius(theme.RadiusSM),
 					style.Cursor(style.CursorPointer),
 					style.Hover(style.Background(theme.HoverBg)),
 					style.Background(func() style.Color {
@@ -182,7 +182,7 @@ func viewCommitsDrawer(ts *theme.ThemeState, st *State, hub *session.Hub, railH 
 					st.SelectGitCommit(hub, "")
 				}).Children(func() {
 					ui.Text(locales.WorkspaceAllChanges()).Style(
-						style.FontSize(func() float32 { return ts.FontPx(12.5) }),
+						theme.Text(theme.TextMD),
 						style.FontWeight(style.Medium),
 						style.TextColor(style.Palette.Text),
 					)
@@ -226,9 +226,9 @@ func viewCommitsDrawer(ts *theme.ThemeState, st *State, hub *session.Hub, railH 
 						commit := c
 						row := ui.Column().Key("c:"+commit.Hash).Style(
 							style.Width(style.Fill),
-							style.Padding(5, 8),
-							style.Radius(6),
-							style.Gap(1),
+							style.Padding(theme.Space1, theme.Space2),
+							style.Radius(theme.RadiusSM),
+							style.Gap(theme.SpaceHalf),
 							style.Cursor(style.CursorPointer),
 							style.Hover(style.Background(theme.HoverBg)),
 							style.Background(func() style.Color {
@@ -248,7 +248,7 @@ func viewCommitsDrawer(ts *theme.ThemeState, st *State, hub *session.Hub, railH 
 								})
 							})
 							ui.Text(commit.Subject).Style(
-								style.FontSize(func() float32 { return ts.FontPx(12.5) }),
+								theme.Text(theme.TextMD),
 								style.TextColor(style.Palette.Text),
 								style.MaxLines(1),
 							)
@@ -261,7 +261,7 @@ func viewCommitsDrawer(ts *theme.ThemeState, st *State, hub *session.Hub, railH 
 							}
 							ui.Text(meta).Style(
 								style.Font(ts.MonoFont),
-								style.FontSize(11),
+								theme.Text(theme.TextXS),
 								style.TextColor(style.Palette.TextMuted),
 								style.MaxLines(1),
 							)
@@ -277,22 +277,18 @@ func viewCommitsDrawer(ts *theme.ThemeState, st *State, hub *session.Hub, railH 
 func viewCommitTip(ts *theme.ThemeState, commit gateway.GitCommit, tip ui.Element) {
 	tip.Style(
 		style.Width(320),
-		style.Padding(8, 10),
-		style.Gap(6),
-		style.Radius(8),
-		style.Background(theme.TooltipBg),
-		style.BorderWidth(1),
-		style.BorderColor(theme.TooltipBorder),
-		style.Shadow(style.BoxShadow{Y: 4, Blur: 12, Color: theme.TooltipShadow}),
+		style.Padding(theme.Space2, theme.Space3),
+		style.Gap(theme.Space2),
+		theme.TooltipSurface(),
 	)
 	ui.Text(commit.Subject).Style(
-		style.FontSize(func() float32 { return ts.FontPx(13) }),
+		theme.Text(theme.TextMD),
 		style.FontWeight(style.Semibold),
 		style.TextColor(style.Palette.Text),
 	)
 	if commit.Body != "" {
 		ui.Text(commit.Body).Style(
-			style.FontSize(func() float32 { return ts.FontPx(12.5) }),
+			theme.Text(theme.TextMD),
 			style.TextColor(style.Palette.Text),
 			style.MaxLines(14),
 		)
@@ -306,7 +302,7 @@ func viewCommitTip(ts *theme.ThemeState, commit gateway.GitCommit, tip ui.Elemen
 	}
 	ui.Text(meta).Style(
 		style.Font(ts.MonoFont),
-		style.FontSize(11.5),
+		theme.Text(theme.TextSM),
 		style.TextColor(style.Palette.TextMuted),
 		style.MaxLines(1),
 	)
@@ -359,7 +355,7 @@ func viewGitRightFeed(ts *theme.ThemeState, st *State, hub *session.Hub, actions
 		ui.Row().Style(
 			style.Width(style.Fill),
 			style.Height(paneHeadH),
-			style.Padding(0, 6, 0, 12),
+			style.Padding(0, theme.Space2, 0, theme.Space3),
 			style.Align(style.Center),
 			style.BorderColor(theme.BorderSubtle),
 			style.BorderWidth(0, 0, 1, 0),
@@ -368,7 +364,7 @@ func viewGitRightFeed(ts *theme.ThemeState, st *State, hub *session.Hub, actions
 			ui.Box().Style(style.Grow(1))
 			ui.Toolbar(func() {
 				viewGitActions(st, hub)
-			}).Label(locales.WorkspaceGit()).Style(style.Gap(2), style.Padding(0), style.NoShrink(true))
+			}).Label(locales.WorkspaceGit()).Style(style.Gap(theme.SpaceHalf), style.Padding(0), style.NoShrink(true))
 		})
 		viewGitFeed(ts, st, hub, actions)
 	})
@@ -422,8 +418,8 @@ func viewGitFeed(ts *theme.ThemeState, st *State, hub *session.Hub, actions Acti
 				style.Width(style.Fill),
 				style.Grow(1),
 				style.MinHeight(0),
-				style.Padding(8, 8, 16, 8),
-				style.Gap(6),
+				style.Padding(theme.Space2, theme.Space2, theme.Space4, theme.Space2),
+				style.Gap(theme.Space2),
 			)
 		}, func() {
 			ui.Dynamic(func() {
@@ -438,7 +434,7 @@ func viewGitDiffCard(ts *theme.ThemeState, st *State, hub *session.Hub, actions 
 	dir, base := splitDirBase(f.Path)
 	ui.Column().Key("diffcard:"+f.Path).Style(
 		style.Width(style.Fill),
-		style.Radius(8),
+		style.Radius(theme.RadiusMD),
 		style.BorderWidth(1),
 		style.BorderColor(func() style.Color {
 			if st.GitSelectedPath.Get() == f.Path {
@@ -451,8 +447,8 @@ func viewGitDiffCard(ts *theme.ThemeState, st *State, hub *session.Hub, actions 
 	).Children(func() {
 		head := ui.Row().Style(
 			style.Width(style.Fill),
-			style.Padding(6, 10, 6, 6),
-			style.Gap(6),
+			style.Padding(theme.Space2, theme.Space3, theme.Space2, theme.Space2),
+			style.Gap(theme.Space2),
 			style.Align(style.Center),
 			style.Cursor(style.CursorPointer),
 			style.Hover(style.Background(theme.HoverBg)),
@@ -472,13 +468,13 @@ func viewGitDiffCard(ts *theme.ThemeState, st *State, hub *session.Hub, actions 
 			theme.FileIcon(f.Path, false, 14)
 			ui.Text(base).Style(
 				style.Font(ts.MonoFont),
-				style.FontSize(func() float32 { return ts.FontPx(12.5) }),
+				theme.Text(theme.TextMD),
 				style.FontWeight(style.Semibold),
 				style.TextColor(style.Palette.Text),
 				style.NoShrink(true),
 			)
 			if dir != "" {
-				kit.MiddleText(dir, kit.PathTail(dir), func() style.Attr { return style.Of(style.Font(ts.MonoFont()), style.FontSize(11.5)) }, style.TextColor(style.Palette.TextMuted))
+				kit.MiddleText(dir, kit.PathTail(dir), func() style.Attr { return style.Of(style.Font(ts.MonoFont()), theme.TextNow(theme.TextSM)) }, style.TextColor(style.Palette.TextMuted))
 			} else {
 				ui.Box().Style(style.Grow(1))
 			}
@@ -493,7 +489,7 @@ func viewGitDiffCard(ts *theme.ThemeState, st *State, hub *session.Hub, actions 
 							actions.CiteFile(f.Path)
 						})
 					}
-				}).Label(base).Style(style.Gap(2), style.Padding(0), style.NoShrink(true))
+				}).Label(base).Style(style.Gap(theme.SpaceHalf), style.Padding(0), style.NoShrink(true))
 			})
 		})
 
@@ -533,25 +529,25 @@ func viewDiffCounts(ts *theme.ThemeState, f gateway.GitDiffFile) {
 	if f.Untracked {
 		ui.Text("U").Style(
 			style.Font(ts.MonoFont),
-			style.FontSize(11.5),
+			theme.Text(theme.TextSM),
 			style.FontWeight(style.Semibold),
 			style.TextColor(style.Palette.Success),
 			style.NoShrink(true),
 		)
 		return
 	}
-	ui.Row().Style(style.Gap(5), style.Align(style.Center), style.NoShrink(true)).Children(func() {
+	ui.Row().Style(style.Gap(theme.Space1), style.Align(style.Center), style.NoShrink(true)).Children(func() {
 		if f.Added != nil {
 			ui.Text("+"+strconv.Itoa(*f.Added)).Style(
 				style.Font(ts.MonoFont),
-				style.FontSize(11.5),
+				theme.Text(theme.TextSM),
 				style.TextColor(style.Palette.Success),
 			)
 		}
 		if f.Deleted != nil {
 			ui.Text("-"+strconv.Itoa(*f.Deleted)).Style(
 				style.Font(ts.MonoFont),
-				style.FontSize(11.5),
+				theme.Text(theme.TextSM),
 				style.TextColor(theme.DangerSolid),
 			)
 		}

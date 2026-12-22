@@ -23,14 +23,14 @@ func (st *State) ShellExcluded() bool {
 
 func viewShellChip(st *State) {
 	ui.Show(st.ShellMode, func() {
-		ui.Row().Style(s.Gap(5), s.Align(s.Center), s.Padding(2, 8), s.Radius(10), s.NoShrink(true), s.Background(theme.HoverBg)).Children(func() {
+		ui.Row().Style(s.Gap(theme.Space1), s.Align(s.Center), s.Padding(theme.SpaceHalf, theme.Space2), s.Radius(theme.RadiusLG), s.NoShrink(true), s.Background(theme.HoverBg)).Children(func() {
 			theme.StaticIcon("terminal", 12, theme.Cyan)
 			ui.Text(func() string {
 				if st.ShellExcluded() {
 					return locales.ShellModeExcluded()
 				}
 				return locales.ShellModeContext()
-			}).Style(s.FontSize(11.5), s.TextColor(theme.Cyan), s.SingleLine(true))
+			}).Style(theme.Text(theme.TextSM), s.TextColor(theme.Cyan), s.SingleLine(true))
 		})
 	})
 }

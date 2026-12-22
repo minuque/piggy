@@ -5,6 +5,7 @@ import (
 	"go/token"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -108,6 +109,47 @@ func TestNativeUILayerBoundaries(t *testing.T) {
 			allowedEdge := settingsPeerAllowed(dir, rel)
 			if dstLayer == srcLayer && rel != dir && !allowedEdge {
 				t.Errorf("%s (layer %d, %q) cannot import peer package %q", path, srcLayer, dir, rel)
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("walk nativeui: %v", err)
+	}
+}
+
+var rawTokenPatterns = map[string]*regexp.Regexp{
+	"font size": regexp.MustCompile(`\b(?:s|style)\.FontSize\(\d`),
+	"radius":    regexp.MustCompile(`\b(?:s|style)\.Radius\([1-9]`),
+	"gap":       regexp.MustCompile(`\b(?:s|style)\.Gap\([1-9]`),
+	"spacing":   regexp.MustCompile(`\b(?:s|style)\.(?:Padding|Margin|Pad)\((?:[^()]*,\s*)?-?[1-9]\d*\s*[,)]`),
+	"color":     regexp.MustCompile(`\b(?:s|style)\.(?:Hex\("|RGBA?\()`),
+	"shadow":    regexp.MustCompile(`\bBoxShadow\{`),
+}
+
+func TestDesignTokensComeFromTheme(t *testing.T) {
+	err := filepath.WalkDir(".", func(path string, d os.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			return walkErr
+		}
+		if d.IsDir() {
+			if path == "theme" {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+			return nil
+		}
+		src, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		for i, line := range strings.Split(string(src), "\n") {
+			for kind, pattern := range rawTokenPatterns {
+				if pattern.MatchString(line) {
+					t.Errorf("%s:%d: raw %s, use a token from theme/tokens.go or theme/palette.go: %s", path, i+1, kind, strings.TrimSpace(line))
+				}
 			}
 		}
 		return nil

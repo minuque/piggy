@@ -1,17 +1,15 @@
 package shared
 
 import (
-	"time"
-
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
 var (
-	expandPanelTx   = &ui.Transition{Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut}}
-	expandChevronTx = &ui.Transition{Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut}, Pose: true}
-	drillPageTx     = &ui.Transition{Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut}, Opacity: true, Pose: true}
+	expandPanelTx   = &ui.Transition{Animation: ui.Animation{Duration: theme.MotionBase, Ease: ui.EaseOut}}
+	expandChevronTx = &ui.Transition{Animation: ui.Animation{Duration: theme.MotionBase, Ease: ui.EaseOut}, Pose: true}
+	drillPageTx     = &ui.Transition{Animation: ui.Animation{Duration: theme.MotionBase, Ease: ui.EaseOut}, Opacity: true, Pose: true}
 )
 
 const drillPageShift float32 = 24

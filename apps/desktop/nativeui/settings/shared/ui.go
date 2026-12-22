@@ -15,7 +15,7 @@ func CodeEditorTheme(t *ui.Theme) *editor.Theme {
 
 func Chip(text string, fg, bg s.Color, mono bool, ts *theme.ThemeState) ui.Element {
 	attrs := []s.Attr{
-		s.FontSize(11.5),
+		theme.Text(theme.TextSM),
 		s.FontWeight(500),
 		s.TextColor(fg),
 	}
@@ -23,8 +23,8 @@ func Chip(text string, fg, bg s.Color, mono bool, ts *theme.ThemeState) ui.Eleme
 		attrs = append(attrs, s.Font(ts.MonoFont))
 	}
 	return ui.Box().Style(
-		s.Padding(2, 7),
-		s.Radius(6),
+		s.Padding(theme.SpaceHalf, theme.Space2),
+		s.Radius(theme.RadiusSM),
 		s.Background(bg),
 		s.NoShrink(true),
 	).Children(func() {
@@ -50,18 +50,18 @@ func IconBox(icon string, size, iconSize, radius float32) {
 
 func Tag(text string, fg, bg s.Color) {
 	ui.Text(text).Style(
-		s.FontSize(10.5),
+		theme.Text(theme.TextXS),
 		s.TextColor(fg),
 		s.Background(bg),
-		s.Padding(1, 5),
-		s.Radius(4),
+		s.Padding(theme.SpaceHalf, theme.Space1),
+		s.Radius(theme.RadiusXS),
 		s.NoShrink(true),
 	)
 }
 
 func LabeledInput(label string, sig *ui.Signal[string], placeholder, key string, password, disabled bool) {
-	ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(4)).Children(func() {
-		ui.Text(label).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+	ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.Space1)).Children(func() {
+		ui.Text(label).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))
 		inp := ui.TextInput(sig).Placeholder(placeholder)
 		if password {
 			inp.Password(true)

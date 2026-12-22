@@ -45,11 +45,11 @@ func TestSessionControlHumanArbitration(t *testing.T) {
 	resp := st.HandleHostRequest(gateway.HostRequest{
 		ID: "req-1",
 		Call: gateway.HostCall{
-			Op:     "browser.act",
+			Op:        "browser.act",
 			SessionID: "s1",
-			TabID:  tab.ID,
-			Action: "click",
-			Ref:    "e1",
+			TabID:     tab.ID,
+			Action:    "click",
+			Ref:       "e1",
 		},
 	})
 	if resp.OK || resp.Error == nil || resp.Error.Code != "human_control" {

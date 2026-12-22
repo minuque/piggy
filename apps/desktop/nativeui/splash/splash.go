@@ -11,12 +11,12 @@ import (
 )
 
 const (
-	enterDelay   = 300 * time.Millisecond
+	enterDelay   = theme.MotionSlow
 	historyLimit = 800 * time.Millisecond
 	showLimit    = 15 * time.Second
 )
 
-var exitTx = &ui.Transition{Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut}}
+var exitTx = &ui.Transition{Animation: ui.Animation{Duration: theme.MotionBase, Ease: ui.EaseOut}}
 
 type State struct {
 	ready      *ui.Signal[bool]
@@ -99,7 +99,7 @@ func View(sp *State, hub *session.Hub, win kit.WindowActions, runUI func(func())
 				ui.Row().Style(
 					s.Position(s.Absolute), s.Left(0), s.Top(0), s.Right(0),
 					s.Height(func() s.Length { return s.Px(max(bar.Get().Height, float32(42))) }),
-					s.Padding(func() s.Edges { return s.Pad(0, bar.Get().Right+16, 0, 16) }),
+					s.Padding(func() s.Edges { return s.Pad(0, bar.Get().Right+theme.Space4, 0, theme.Space4) }),
 					s.Align(s.Center),
 				).DragWindow().Children(func() {
 					ui.Spacer()

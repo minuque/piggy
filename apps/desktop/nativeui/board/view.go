@@ -152,13 +152,13 @@ func viewActiveBoard(ts *theme.ThemeState, st *State, hub *session.Hub, b *sessi
 	ui.DynamicOn(curStep, func(step int) {
 		q := b.Questions[step]
 
-		ui.Row().Style(s.Width(s.Fill), s.Justify(s.Center), s.Padding(0, 24-theme.ScrollTrack, 8, 24-theme.ScrollTrack)).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Justify(s.Center), s.Padding(0, 24-theme.ScrollTrack, theme.Space2, 24-theme.ScrollTrack)).Children(func() {
 			ui.Column().Style(
 				s.MaxWidth(ts.ChatWidthLength),
 				s.Width(s.Fill),
-				s.Padding(14, 16),
-				s.Gap(10),
-				s.Radius(14),
+				s.Padding(theme.Space3, theme.Space4),
+				s.Gap(theme.Space2),
+				s.Radius(theme.Radius2XL),
 				s.Background(theme.SurfaceCard),
 				s.BorderWidth(1),
 				s.BorderColor(s.Palette.Border),
@@ -167,7 +167,7 @@ func viewActiveBoard(ts *theme.ThemeState, st *State, hub *session.Hub, b *sessi
 					viewSelect(st, b, q, func() { pickOption(0, st.FocusIdx.Peek()) }, cancel)
 					return
 				}
-				ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Start)).Children(func() {
+				ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Start)).Children(func() {
 					viewQuestionTitle(q.Question, q.Multiple)
 					ui.Toolbar(func() {
 						if len(b.Questions) > 1 {
@@ -176,7 +176,7 @@ func viewActiveBoard(ts *theme.ThemeState, st *State, hub *session.Hub, b *sessi
 									st.SetStep(b, step-1)
 								}
 							})
-							ui.Textf("%d / %d", step+1, len(b.Questions)).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+							ui.Textf("%d / %d", step+1, len(b.Questions)).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))
 							theme.IconButton("chevron-right", locales.BoardNext()).Key("board-next").Disabled(step >= len(b.Questions)-1).OnClick(func() {
 								if step < len(b.Questions)-1 {
 									st.SetStep(b, step+1)
@@ -192,11 +192,11 @@ func viewActiveBoard(ts *theme.ThemeState, st *State, hub *session.Hub, b *sessi
 				})
 
 				if q.Message != "" {
-					ui.Text(q.Message).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+					ui.Text(q.Message).Style(theme.Text(theme.TextMD), s.TextColor(s.Palette.TextMuted))
 				}
 
 				if len(q.Options) > 0 {
-					ui.Column().Style(s.Width(s.Fill), s.Gap(6), s.Padding(2, 0, 0, 0)).Children(func() {
+					ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Padding(theme.SpaceHalf, 0, 0, 0)).Children(func() {
 						for optIdx, opt := range q.Options {
 							idx := optIdx
 							option := opt
@@ -215,10 +215,10 @@ func viewActiveBoard(ts *theme.ThemeState, st *State, hub *session.Hub, b *sessi
 								} else {
 									viewRadioIndicator(isPicked)
 								}
-								ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(2)).Children(func() {
+								ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.SpaceHalf)).Children(func() {
 									ui.Text(option.Label).Style(optionLabelStyle(isPicked))
 									if option.Description != "" {
-										ui.Text(option.Description).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+										ui.Text(option.Description).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))
 									}
 								})
 								viewOptionKey(idx, isPicked)

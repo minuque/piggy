@@ -8,16 +8,16 @@ import (
 
 func buildThemes() (light, dark *terminal.Theme) {
 	l := terminal.LightTheme()
-	l.Background = s.Hex("#F6F7F9")
-	l.Foreground = s.Hex("#18181B")
-	l.Cursor = s.Hex("#5E6AD2")
-	l.Selection = s.RGBA(94, 106, 210, 0.22)
+	l.Background = s.Hex(theme.CodeSurfaceHex.Light)
+	l.Foreground = s.Hex(theme.TextHex.Light)
+	l.Cursor = s.Hex(theme.AccentHex)
+	l.Selection = s.Hex(theme.AccentHex).Alpha(0.22)
 
 	d := terminal.DarkTheme()
-	d.Background = s.Hex("#16171C")
-	d.Foreground = s.Hex("#F3F4F6")
-	d.Cursor = s.Hex("#5E6AD2")
-	d.Selection = s.RGBA(94, 106, 210, 0.30)
+	d.Background = s.Hex(theme.CodeSurfaceHex.Dark)
+	d.Foreground = s.Hex(theme.TextHex.Dark)
+	d.Cursor = s.Hex(theme.AccentHex)
+	d.Selection = s.Hex(theme.AccentHex).Alpha(0.30)
 
 	return l, d
 }

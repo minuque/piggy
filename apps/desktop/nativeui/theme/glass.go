@@ -8,16 +8,16 @@ import (
 const glassGroundAlpha = 0.84
 
 var (
-	white = s.Hex("#FFFFFF")
-	black = s.Hex("#000000")
+	White = s.Hex("#FFFFFF")
+	Black = s.Hex("#000000")
 
 	GlassSelectedBg = s.Palette.Accent.Alpha(0.18)
-	GlassHoverBg    = s.LightDark(white.Alpha(0.55), white.Alpha(0.07))
+	GlassHoverBg    = s.LightDark(White.Alpha(0.55), White.Alpha(0.07))
 	glassPaneEdge   = []s.BoxShadow{
-		{Spread: 1, Color: s.LightDark(black.Alpha(0.12), black.Alpha(0.4))},
-		{Spread: 1, Color: s.LightDark(s.Transparent, white.Alpha(0.04)), Inset: true},
-		{Y: 1, Color: s.LightDark(white.Alpha(0.45), white.Alpha(0.1)), Inset: true},
-		{Y: -1, Color: s.LightDark(white.Alpha(0.45), white.Alpha(0.14)), Inset: true},
+		{Spread: 1, Color: s.LightDark(Black.Alpha(0.12), Black.Alpha(0.4))},
+		{Spread: 1, Color: s.LightDark(s.Transparent, White.Alpha(0.04)), Inset: true},
+		{Y: 1, Color: s.LightDark(White.Alpha(0.45), White.Alpha(0.1)), Inset: true},
+		{Y: -1, Color: s.LightDark(White.Alpha(0.45), White.Alpha(0.14)), Inset: true},
 	}
 )
 

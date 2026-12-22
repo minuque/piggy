@@ -10,20 +10,13 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
-var (
-	diffDelBg = s.LightDark(s.Hex("#FFEBE9"), s.RGBA(248, 81, 73, 0.18))
-	diffDelFg = s.LightDark(s.Hex("#82071E"), s.Hex("#FFA198"))
-	diffAddBg = s.LightDark(s.Hex("#DAFBE1"), s.RGBA(46, 160, 67, 0.18))
-	diffAddFg = s.LightDark(s.Hex("#116329"), s.Hex("#7EE787"))
-)
-
 func previewMain(st *State, act Actions) {
 	pv := st.pv
 	ui.Column().Style(
 		s.Grow(1),
 		s.MinWidth(0),
 		s.Height(s.Fill),
-		s.Radius(10),
+		s.Radius(theme.RadiusLG),
 		s.Background(s.Palette.Background),
 		s.BorderWidth(1),
 		s.BorderColor(s.Palette.Border),
@@ -39,9 +32,9 @@ func previewMain(st *State, act Actions) {
 			tab := pv.tab.Get()
 			ui.Row().Style(
 				s.Width(s.Fill),
-				s.Height(34),
-				s.Padding(0, 10),
-				s.Gap(6),
+				s.Height(theme.ControlLG),
+				s.Padding(0, theme.Space3),
+				s.Gap(theme.Space2),
 				s.Align(s.Center),
 				s.BorderColor(theme.BorderSubtle),
 				s.BorderWidth(0, 0, 1, 0),
@@ -49,15 +42,15 @@ func previewMain(st *State, act Actions) {
 				if !pv.sidebarOpen.Get() {
 					miniIconButton("pv-open-sb", "layers", locales.SidebarExpand(), false, func() { pv.sidebarOpen.Set(true) })
 				}
-				ui.Box().Style(s.Padding(2, 6), s.Radius(5), s.Background(s.Palette.SurfaceHover), s.NoShrink(true)).Children(func() {
-					ui.Text(st.previewProject()).Style(s.FontSize(10.5), s.FontWeight(500), s.TextColor(s.Palette.TextMuted))
+				ui.Box().Style(s.Padding(theme.SpaceHalf, theme.Space2), s.Radius(theme.RadiusXS), s.Background(s.Palette.SurfaceHover), s.NoShrink(true)).Children(func() {
+					ui.Text(st.previewProject()).Style(theme.Text(theme.TextXS), s.FontWeight(500), s.TextColor(s.Palette.TextMuted))
 				})
-				ui.Text(title).Style(s.FontSize(11.5), s.FontWeight(600), s.SingleLine(true), s.Grow(1), s.MinWidth(0))
+				ui.Text(title).Style(theme.Text(theme.TextSM), s.FontWeight(600), s.SingleLine(true), s.Grow(1), s.MinWidth(0))
 				if isRuntime {
 					runtimeBadge(st.Status.Get())
 					return
 				}
-				ui.Row().Style(s.Gap(2), s.Align(s.Center), s.NoShrink(true)).Children(func() {
+				ui.Row().Style(s.Gap(theme.SpaceHalf), s.Align(s.Center), s.NoShrink(true)).Children(func() {
 					miniIconButton("pv-tab-chat", "message-square", locales.WorkspaceChat(), tab == "chat", func() { pv.tab.Set("chat") })
 					miniIconButton("pv-tab-git", "git-branch", locales.WorkspaceGit(), tab == "git", func() { pv.tab.Set("git") })
 					miniIconButton("pv-tab-term", "terminal", locales.TerminalToggle(), tab == "terminal", func() { pv.tab.Set("terminal") })
@@ -89,8 +82,8 @@ func runtimeBadge(rt RuntimeStatus) {
 	} else if rt.Installing {
 		label, bg, fg = fmt.Sprintf("%d%%", rt.Progress), theme.CyanSubtle, theme.Cyan
 	}
-	ui.Box().Style(s.Padding(2, 7), s.Radius(999), s.Background(bg), s.NoShrink(true)).Children(func() {
-		ui.Text(label).Style(s.FontSize(10), s.FontWeight(600), s.TextColor(fg))
+	ui.Box().Style(s.Padding(theme.SpaceHalf, theme.Space2), s.Radius(theme.RadiusFull), s.Background(bg), s.NoShrink(true)).Children(func() {
+		ui.Text(label).Style(theme.Text(theme.TextXS), s.FontWeight(600), s.TextColor(fg))
 	})
 }
 
@@ -98,9 +91,9 @@ func codePanel(children func()) {
 	ui.Column().Style(
 		s.Grow(1),
 		s.Width(s.Fill),
-		s.Padding(10),
-		s.Gap(4),
-		s.Radius(8),
+		s.Padding(theme.Space2),
+		s.Gap(theme.Space1),
+		s.Radius(theme.RadiusMD),
 		s.Background(theme.CodeSurfaceBg),
 		s.BorderWidth(1),
 		s.BorderColor(theme.BorderSubtle),
@@ -123,24 +116,24 @@ func runtimeBody(st *State, act Actions) {
 		dot = theme.Cyan
 		banner = locales.OnboardingInstalling(rt.ActiveTarget, rt.Progress)
 	}
-	ui.Column().Style(s.Grow(1), s.Width(s.Fill), s.Padding(12), s.Gap(8)).Children(func() {
-		ui.Row().Style(s.Gap(7), s.Align(s.Center)).Children(func() {
+	ui.Column().Style(s.Grow(1), s.Width(s.Fill), s.Padding(theme.Space3), s.Gap(theme.Space2)).Children(func() {
+		ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 			if rt.Installing {
 				ringSpinner(13, theme.Cyan)
 			} else {
-				ui.Box().Style(s.Width(7), s.Height(7), s.Radius(4), s.Background(dot))
+				ui.Box().Style(s.Width(7), s.Height(7), s.Radius(theme.RadiusXS), s.Background(dot))
 			}
-			ui.Text(banner).Style(s.FontSize(11.5), s.FontWeight(500))
+			ui.Text(banner).Style(theme.Text(theme.TextSM), s.FontWeight(500))
 		})
 		ui.ScrollView().Key("ob-runtime-log").Style(
 			s.Grow(1),
 			s.Width(s.Fill),
-			s.Radius(8),
+			s.Radius(theme.RadiusMD),
 			s.Background(theme.CodeSurfaceBg),
 			s.BorderWidth(1),
 			s.BorderColor(theme.BorderSubtle),
 		).Children(func() {
-			ui.Column().Style(s.Width(s.Fill), s.Padding(10), s.Gap(4)).Children(func() {
+			ui.Column().Style(s.Width(s.Fill), s.Padding(theme.Space2), s.Gap(theme.Space1)).Children(func() {
 				if len(rt.Logs) == 0 {
 					monoLine(act, locales.OnboardingPreviewWaitingLog(), 10.5, s.Palette.TextMuted.Alpha(0.65))
 					return
@@ -167,33 +160,33 @@ func diffLines(act Actions, d demoSession, size float32, single bool) {
 	for _, line := range []struct {
 		text   string
 		bg, fg s.Color
-	}{{d.delLine, diffDelBg, diffDelFg}, {d.addLine, diffAddBg, diffAddFg}} {
+	}{{d.delLine, theme.DiffDelBg, theme.DiffDelFg}, {d.addLine, theme.DiffAddBg, theme.DiffAddFg}} {
 		item := line
-		ui.Box().Style(s.Width(s.Fill), s.Padding(3, 9), s.Background(item.bg)).Children(func() {
+		ui.Box().Style(s.Width(s.Fill), s.Padding(theme.Space1, theme.Space2), s.Background(item.bg)).Children(func() {
 			ui.Text(item.text).Style(s.Font(monoFont(act)), s.FontSize(size), s.TextColor(item.fg), s.SingleLine(single))
 		})
 	}
 }
 
 func gitBody(act Actions, d demoSession) {
-	ui.Column().Style(s.Grow(1), s.Width(s.Fill), s.Padding(12), s.Gap(8)).Children(func() {
-		ui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Align(s.Center)).Children(func() {
+	ui.Column().Style(s.Grow(1), s.Width(s.Fill), s.Padding(theme.Space3), s.Gap(theme.Space2)).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 			theme.StaticIcon("git-branch", 12, theme.Cyan)
-			ui.Text(locales.OnboardingPreviewGitSummary()).Style(s.FontSize(11.5), s.FontWeight(500))
+			ui.Text(locales.OnboardingPreviewGitSummary()).Style(theme.Text(theme.TextSM), s.FontWeight(500))
 			ui.Spacer()
-			ui.Text(d.adds).Style(s.FontSize(11), s.TextColor(s.Palette.Success), s.FontWeight(600))
-			ui.Text(d.dels).Style(s.FontSize(11), s.TextColor(theme.DangerSolid), s.FontWeight(600))
+			ui.Text(d.adds).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.Success), s.FontWeight(600))
+			ui.Text(d.dels).Style(theme.Text(theme.TextXS), s.TextColor(theme.DangerSolid), s.FontWeight(600))
 		})
 		ui.Column().Style(
 			s.Width(s.Fill),
-			s.Radius(8),
+			s.Radius(theme.RadiusMD),
 			s.Background(theme.CodeSurfaceBg),
 			s.BorderWidth(1),
 			s.BorderColor(theme.BorderSubtle),
 			s.Overflow(s.Clip),
 		).Children(func() {
-			ui.Box().Style(s.Width(s.Fill), s.Padding(6, 10), s.BorderColor(theme.BorderSubtle), s.BorderWidth(0, 0, 1, 0)).Children(func() {
-				ui.Text(d.tool()).Style(s.Font(monoFont(act)), s.FontSize(10.5), s.FontWeight(500))
+			ui.Box().Style(s.Width(s.Fill), s.Padding(theme.Space2, theme.Space3), s.BorderColor(theme.BorderSubtle), s.BorderWidth(0, 0, 1, 0)).Children(func() {
+				ui.Text(d.tool()).Style(s.Font(monoFont(act)), theme.Text(theme.TextXS), s.FontWeight(500))
 			})
 			diffLines(act, d, 10, false)
 		})
@@ -201,7 +194,7 @@ func gitBody(act Actions, d demoSession) {
 }
 
 func terminalBody(act Actions) {
-	ui.Column().Style(s.Grow(1), s.Width(s.Fill), s.Padding(12)).Children(func() {
+	ui.Column().Style(s.Grow(1), s.Width(s.Fill), s.Padding(theme.Space3)).Children(func() {
 		codePanel(func() {
 			monoLine(act, "$ pnpm check:touched", 10.5, theme.Cyan)
 			monoLine(act, "✓ oxlint (0.5s)", 10.5, s.Palette.Success)
@@ -213,8 +206,8 @@ func terminalBody(act Actions) {
 
 func userBubble(key, text string) {
 	ui.Row().Key(key).Style(s.Width(s.Fill), s.Justify(s.End)).Children(func() {
-		ui.Box().Style(s.MaxWidth(s.Percent(84)), s.Padding(7, 10), s.Radius(10), s.Background(theme.UserBubbleBg)).Children(func() {
-			ui.Text(text).Style(s.FontSize(11.5))
+		ui.Box().Style(s.MaxWidth(s.Percent(84)), s.Padding(theme.Space2, theme.Space3), s.Radius(theme.RadiusLG), s.Background(theme.UserBubbleBg)).Children(func() {
+			ui.Text(text).Style(theme.Text(theme.TextSM))
 		})
 	})
 }
@@ -222,12 +215,12 @@ func userBubble(key, text string) {
 func transcriptBody(st *State, act Actions, d demoSession) {
 	pv := st.pv
 	ui.ScrollView().Style(s.Grow(1), s.Width(s.Fill)).Children(func() {
-		ui.Column().Style(s.Width(s.Fill), s.Padding(12, 14), s.Gap(9)).Children(func() {
+		ui.Column().Style(s.Width(s.Fill), s.Padding(theme.Space3, theme.Space4), s.Gap(theme.Space2)).Children(func() {
 			userBubble("pv-prompt", d.prompt())
 			expanded := pv.diffExpanded.Get()
 			ui.Column().Style(
 				s.Width(s.Fill),
-				s.Radius(8),
+				s.Radius(theme.RadiusMD),
 				s.Background(theme.SurfaceCard),
 				s.BorderWidth(1),
 				s.BorderColor(theme.BorderSubtle),
@@ -236,8 +229,8 @@ func transcriptBody(st *State, act Actions, d demoSession) {
 				tool := d.tool()
 				ui.ButtonBase().Key("pv-tool-toggle").Label(tool).Style(
 					s.Width(s.Fill),
-					s.Padding(6, 9),
-					s.Gap(6),
+					s.Padding(theme.Space2, theme.Space2),
+					s.Gap(theme.Space2),
 					s.Align(s.Center),
 					s.Cursor(s.CursorPointer),
 					s.Hover(s.Background(theme.HoverBg)),
@@ -248,9 +241,9 @@ func transcriptBody(st *State, act Actions, d demoSession) {
 					}
 					theme.StaticIcon(chev, 12, s.Palette.TextMuted)
 					theme.StaticIcon("file-code", 12, theme.Cyan)
-					ui.Text(tool).Style(s.FontSize(11), s.FontWeight(500), s.TextColor(theme.Cyan), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
-					ui.Text(d.adds).Style(s.FontSize(10.5), s.TextColor(s.Palette.Success), s.FontWeight(600))
-					ui.Text(d.dels).Style(s.FontSize(10.5), s.TextColor(theme.DangerSolid), s.FontWeight(600))
+					ui.Text(tool).Style(theme.Text(theme.TextXS), s.FontWeight(500), s.TextColor(theme.Cyan), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
+					ui.Text(d.adds).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.Success), s.FontWeight(600))
+					ui.Text(d.dels).Style(theme.Text(theme.TextXS), s.TextColor(theme.DangerSolid), s.FontWeight(600))
 				})
 				if expanded {
 					ui.Column().Style(s.Width(s.Fill), s.Background(theme.CodeSurfaceBg), s.BorderColor(theme.BorderSubtle), s.BorderWidth(1, 0, 0, 0)).Children(func() {
@@ -258,13 +251,13 @@ func transcriptBody(st *State, act Actions, d demoSession) {
 					})
 				}
 			})
-			ui.Text(d.reply()).Style(s.FontSize(11.5), s.LineHeight(1.45))
+			ui.Text(d.reply()).Style(theme.Text(theme.TextSM), s.LineHeight(1.45))
 			for i, msg := range pv.extra.Get() {
 				key := fmt.Sprintf("pv-msg:%d", i)
 				if msg.user {
 					userBubble(key, msg.text)
 				} else {
-					ui.Text(msg.text).Key(key).Style(s.FontSize(11.5), s.LineHeight(1.45))
+					ui.Text(msg.text).Key(key).Style(theme.Text(theme.TextSM), s.LineHeight(1.45))
 				}
 			}
 		})
@@ -295,10 +288,10 @@ func previewComposer(st *State, act Actions) {
 		pillBorder = theme.BorderSubtle
 	}
 	ui.Row().Style(
-		s.Margin(0, 12, 10, 12),
-		s.Padding(5, 7, 5, 7),
-		s.Gap(6),
-		s.Radius(22),
+		s.Margin(0, theme.Space3, theme.Space2, theme.Space3),
+		s.Padding(theme.Space1, theme.Space2, theme.Space1, theme.Space2),
+		s.Gap(theme.Space2),
+		s.Radius(theme.RadiusCard),
 		s.Background(theme.SurfaceCard),
 		s.BorderWidth(1),
 		s.BorderColor(s.Palette.Border),
@@ -309,12 +302,12 @@ func previewComposer(st *State, act Actions) {
 			Placeholder(locales.OnboardingPreviewPlaceholder()).
 			OnSubmit(func() { st.sendPreviewPrompt(c) }).
 			Key("pv-composer-input").
-			Style(s.Grow(1), s.MinWidth(60), s.Height(24), s.Padding(0, 4), s.FontSize(11.5), s.Background(s.Transparent), s.BorderWidth(0))
+			Style(s.Grow(1), s.MinWidth(60), s.Height(theme.ControlSM), s.Padding(0, theme.Space1), theme.Text(theme.TextSM), s.Background(s.Transparent), s.BorderWidth(0))
 		contextRing()
 		ui.ButtonBase().Key("pv-model-pill").Label(locales.OnboardingSketchSwitchModel()).Tooltip(locales.OnboardingSketchSwitchModel()).Style(
-			s.Padding(3, 8),
-			s.Gap(5),
-			s.Radius(12),
+			s.Padding(theme.Space1, theme.Space2),
+			s.Gap(theme.Space1),
+			s.Radius(theme.RadiusXL),
 			s.Align(s.Center),
 			s.Cursor(s.CursorPointer),
 			s.Background(pillBg),
@@ -328,16 +321,16 @@ func previewComposer(st *State, act Actions) {
 		}).Children(func() {
 			if lead.ID != "" {
 				theme.ModelLogo(lead.Provider, lead.ID, 13)
-				ui.Text(modelName(st, lead)).Style(s.FontSize(11), s.FontWeight(500), s.SingleLine(true))
+				ui.Text(modelName(st, lead)).Style(theme.Text(theme.TextXS), s.FontWeight(500), s.SingleLine(true))
 			} else {
-				ui.Text(locales.OnboardingPreviewPickModel()).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted))
+				ui.Text(locales.OnboardingPreviewPickModel()).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted))
 			}
 			theme.StaticIcon("chevron-down", 12, s.Palette.TextMuted)
 		})
 		ui.ButtonBase().Key("pv-send").Label(locales.ComposerSend()).Style(
-			s.Width(24),
-			s.Height(24),
-			s.Radius(12),
+			s.Width(theme.ControlSM),
+			s.Height(theme.ControlSM),
+			s.Radius(theme.RadiusXL),
 			s.Background(s.Palette.Accent),
 			s.Align(s.Center),
 			s.Justify(s.Center),

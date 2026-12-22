@@ -91,14 +91,14 @@ func viewStashTabButton(ts *theme.ThemeState, st *State, hub *session.Hub) {
 	btn := ui.ButtonBase().Key("composer-stash-tab").
 		Label(func() string { return locales.ComposerStashTab(len(st.StashEntriesSig.Get())) }).
 		Style(
-			s.Padding(2, 9),
+			s.Padding(theme.SpaceHalf, theme.Space2),
 			s.MarginRight(10),
-			s.Radius(8),
+			s.Radius(theme.RadiusMD),
 			s.Background(theme.SurfaceCard),
 			s.BorderWidth(1),
 			s.BorderColor(s.Palette.Border),
 			s.Align(s.Center),
-			s.Gap(5),
+			s.Gap(theme.Space1),
 			s.NoShrink(true),
 			s.Cursor(s.CursorPointer),
 			s.Hover(s.Background(theme.HoverBg)),
@@ -112,7 +112,7 @@ func viewStashTabButton(ts *theme.ThemeState, st *State, hub *session.Hub) {
 		theme.StaticIcon("bookmark", 13, s.Palette.TextMuted)
 		ui.Text(func() string { return locales.ComposerStashTab(len(st.StashEntriesSig.Get())) }).
 			Style(
-				s.FontSize(func() float32 { return ts.FontPx(12) }),
+				theme.Text(theme.TextSM),
 				s.FontWeight(500),
 				s.TextColor(s.Palette.TextMuted),
 				s.Scale(func() float32 { return pulse.Get() }),
@@ -126,12 +126,9 @@ func viewStashPanel(ts *theme.ThemeState, st *State, hub *session.Hub, anchor ui
 			Label(locales.ComposerStash()).
 			Style(
 				s.Width(s.Fill),
-				s.Padding(6),
-				s.Radius(14),
-				s.Background(theme.SurfaceCard),
-				s.BorderWidth(1),
-				s.BorderColor(s.Palette.Border),
-				s.Shadow(s.BoxShadow{X: 0, Y: 12, Blur: 32, Color: s.RGBA(0, 0, 0, 0.28)}),
+				s.Padding(theme.Space2),
+				theme.PopoverSurface(),
+				s.Radius(theme.Radius2XL),
 			)
 		panel.Children(func() {
 			ui.Dynamic(func() {
@@ -146,19 +143,19 @@ func viewStashPanel(ts *theme.ThemeState, st *State, hub *session.Hub, anchor ui
 					})
 					return
 				}
-				ui.Column().Style(s.Width(s.Fill), s.Gap(4)).Children(func() {
-					ui.Row().Style(s.Width(s.Fill), s.Padding(4, 8), s.Align(s.Center), s.Gap(6)).Children(func() {
+				ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space1)).Children(func() {
+					ui.Row().Style(s.Width(s.Fill), s.Padding(theme.Space1, theme.Space2), s.Align(s.Center), s.Gap(theme.Space2)).Children(func() {
 						theme.StaticIcon("bookmark", 13, s.Palette.TextMuted)
 						ui.Text(locales.ComposerStash()).
 							Style(
-								s.FontSize(func() float32 { return ts.FontPx(12) }),
+								theme.Text(theme.TextSM),
 								s.FontWeight(600),
 								s.TextColor(s.Palette.TextMuted),
 							)
 						ui.Spacer()
 						ui.Text(strconv.Itoa(len(entries))).
 							Style(
-								s.FontSize(func() float32 { return ts.FontPx(12) }),
+								theme.Text(theme.TextSM),
 								s.TextColor(s.Palette.TextMuted),
 								s.FontFeatures("tnum"),
 							)
@@ -171,9 +168,9 @@ func viewStashPanel(ts *theme.ThemeState, st *State, hub *session.Hub, anchor ui
 						RowStyle(s.Of(
 							s.Direction(s.Horizontal),
 							s.Align(s.Center),
-							s.Gap(8),
-							s.Padding(0, 6),
-							s.Radius(8),
+							s.Gap(theme.Space2),
+							s.Padding(0, theme.Space2),
+							s.Radius(theme.RadiusMD),
 							s.Hover(s.Background(theme.HoverBg)),
 						))
 					list.Style(
@@ -197,10 +194,10 @@ func viewStashRow(ts *theme.ThemeState, st *State, hub *session.Hub, entry sessi
 		Style(
 			s.Grow(1),
 			s.MinWidth(0),
-			s.Padding(4, 4),
-			s.Gap(8),
+			s.Padding(theme.Space1, theme.Space1),
+			s.Gap(theme.Space2),
 			s.Align(s.Center),
-			s.Radius(6),
+			s.Radius(theme.RadiusSM),
 			s.Cursor(s.CursorPointer),
 		)
 	restore.OnClick(func() {
@@ -214,18 +211,18 @@ func viewStashRow(ts *theme.ThemeState, st *State, hub *session.Hub, entry sessi
 		theme.Glyph("file-text", 14, s.Palette.TextMuted)
 		ui.Text(stashSnippet(entry)).
 			Style(
-				s.FontSize(func() float32 { return ts.FontPx(13) }),
+				theme.Text(theme.TextMD),
 				s.TextColor(s.Palette.Text),
 				s.SingleLine(true),
 				s.Grow(1),
 				s.MinWidth(0),
 			)
 		if entry.AttachmentCount > 0 {
-			ui.Row().Style(s.Gap(4), s.Align(s.Center), s.NoShrink(true)).Children(func() {
+			ui.Row().Style(s.Gap(theme.Space1), s.Align(s.Center), s.NoShrink(true)).Children(func() {
 				theme.StaticIcon("paperclip", 12, s.Palette.TextMuted)
 				ui.Text(locales.ComposerStashAttachments(entry.AttachmentCount)).
 					Style(
-						s.FontSize(func() float32 { return ts.FontPx(11.5) }),
+						theme.Text(theme.TextSM),
 						s.TextColor(s.Palette.TextMuted),
 						s.NoShrink(true),
 					)
@@ -233,7 +230,7 @@ func viewStashRow(ts *theme.ThemeState, st *State, hub *session.Hub, entry sessi
 		}
 		ui.Text(session.FormatRelativeTime(entry.CreatedAt, time.Now())).
 			Style(
-				s.FontSize(func() float32 { return ts.FontPx(11.5) }),
+				theme.Text(theme.TextSM),
 				s.TextColor(s.Palette.TextMuted),
 				s.NoShrink(true),
 			)
@@ -241,9 +238,9 @@ func viewStashRow(ts *theme.ThemeState, st *State, hub *session.Hub, entry sessi
 	del := ui.ButtonBase().Key("stash-delete:"+entry.ID).
 		Label(locales.ComposerStashDelete()).
 		Style(
-			s.Width(26),
-			s.Height(26),
-			s.Radius(6),
+			s.Width(theme.ControlMD),
+			s.Height(theme.ControlMD),
+			s.Radius(theme.RadiusSM),
 			s.Justify(s.Center),
 			s.Align(s.Center),
 			s.NoShrink(true),

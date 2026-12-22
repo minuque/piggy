@@ -13,11 +13,11 @@ import (
 )
 
 func tokenInput(ts *theme.ThemeState, label string, sig *ui.Signal[string], placeholder, key string) {
-	ui.Column().Style(s.Grow(1), s.Width(0), s.MinWidth(0), s.Gap(6)).Children(func() {
-		ui.Text(label).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
-		ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
-			ui.TextInput(sig).Placeholder(placeholder).Key(key).Label(label).Style(s.Grow(1), s.MinWidth(0), s.Font(ts.MonoFont), s.FontSize(12.5))
-			ui.Text(locales.ProviderTokensUnit()).Style(s.Font(ts.MonoFont), s.FontSize(11.5), s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
+	ui.Column().Style(s.Grow(1), s.Width(0), s.MinWidth(0), s.Gap(theme.Space2)).Children(func() {
+		ui.Text(label).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))
+		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
+			ui.TextInput(sig).Placeholder(placeholder).Key(key).Label(label).Style(s.Grow(1), s.MinWidth(0), s.Font(ts.MonoFont), theme.Text(theme.TextMD))
+			ui.Text(locales.ProviderTokensUnit()).Style(s.Font(ts.MonoFont), theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
 		})
 	})
 }

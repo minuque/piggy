@@ -50,7 +50,7 @@ func viewFilesLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
 				Style(
 					style.Grow(1),
 					style.MinWidth(0),
-					style.FontSize(func() float32 { return ts.FontPx(12.5) }),
+					theme.Text(theme.TextMD),
 				)
 		})
 
@@ -91,7 +91,7 @@ func viewFilesLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
 								}
 								st.OpenFile(hub, node.Path, 0)
 							}, func() {
-								kit.MiddleText(node.Name, kit.FileTail(node.Name), func() style.Attr { return style.FontSize(ts.FontPx(13)) }, style.TextColor(style.Palette.Text))
+								kit.MiddleText(node.Name, kit.FileTail(node.Name), func() style.Attr { return style.FontSize(ts.FontPx(theme.TextMD)) }, style.TextColor(style.Palette.Text))
 							})
 						},
 					)
@@ -112,8 +112,8 @@ func viewRailHead(field func()) {
 	ui.Row().Style(
 		style.Width(style.Fill),
 		style.Height(paneHeadH),
-		style.Padding(0, 6),
-		style.Gap(4),
+		style.Padding(0, theme.Space2),
+		style.Gap(theme.Space1),
 		style.Align(style.Center),
 		style.BorderColor(theme.BorderSubtle),
 		style.BorderWidth(0, 0, 1, 0),
@@ -136,9 +136,9 @@ func (a *treeAnim) revealed(p string) bool {
 	return a.dir != "" && path.Dir(p) == a.dir && time.Since(a.at) < 400*time.Millisecond
 }
 
-var treeRowTx = &ui.Transition{Animation: ui.Animation{Duration: 180 * time.Millisecond, Ease: ui.EaseOut}}
+var treeRowTx = &ui.Transition{Animation: ui.Animation{Duration: theme.MotionBase, Ease: ui.EaseOut}}
 
-var treeChevronTx = &ui.Transition{Animation: ui.Animation{Duration: 150 * time.Millisecond, Ease: ui.EaseOut}, Pose: true}
+var treeChevronTx = &ui.Transition{Animation: ui.Animation{Duration: theme.MotionFast, Ease: ui.EaseOut}, Pose: true}
 
 func viewTreeRow(ts *theme.ThemeState, hub *session.Hub, anim *treeAnim, p string, isDir, dim bool, r ui.TreeRow, onClick func(), content func()) {
 	inner := func(attrs ...style.Attr) {
@@ -175,7 +175,7 @@ func viewTreeRow(ts *theme.ThemeState, hub *session.Hub, anim *treeAnim, p strin
 	}
 	ui.Row().Style(
 		style.Width(style.Fill),
-		style.Height(func() style.Length { return style.Px(ts.FontPx(26)) }),
+		style.Height(func() style.Length { return style.Px(ts.FontPx(theme.ControlMD)) }),
 		style.Cursor(style.CursorPointer),
 	).Draw(func(p *ui.Painter, rc ui.Rect) {
 		size := ts.UISize.Peek()
@@ -203,15 +203,15 @@ func viewTreeRow(ts *theme.ThemeState, hub *session.Hub, anim *treeAnim, p strin
 }
 
 const (
-	treeGapPx    = 6
+	treeGapPx    = theme.Space2
 	treeIndentPx = 14
 )
 
 func styleTree[T any](tree *ui.TreeElement[T, string], chosen *ui.Signal[string]) {
-	tree.RowStyle(style.Of(style.Padding(0, 6, 0, 0), style.Radius(6), style.Hover(style.Background(theme.HoverBg))))
+	tree.RowStyle(style.Of(style.Padding(0, theme.Space2, 0, 0), style.Radius(theme.RadiusSM), style.Hover(style.Background(theme.HoverBg))))
 	tree.Select(chosen)
 	tree.SelectionColor(theme.SelectedBg)
-	tree.Style(style.Width(style.Fill), style.Height(style.Fill), style.Padding(4), style.Overflow(style.Scroll))
+	tree.Style(style.Width(style.Fill), style.Height(style.Fill), style.Padding(theme.Space1), style.Overflow(style.Scroll))
 }
 
 func viewFilteredFileResults(ts *theme.ThemeState, st *State, hub *session.Hub) {
@@ -239,9 +239,9 @@ func viewFilteredFileResults(ts *theme.ThemeState, st *State, hub *session.Hub) 
 			dir, base := splitDirBase(strings.TrimSuffix(entry.Path, "/"))
 			ui.Row().Key("ff:"+entry.Path).Style(
 				style.Width(style.Fill),
-				style.Padding(5, 8),
-				style.Radius(6),
-				style.Gap(6),
+				style.Padding(theme.Space1, theme.Space2),
+				style.Radius(theme.RadiusSM),
+				style.Gap(theme.Space2),
 				style.Align(style.Center),
 				style.Cursor(style.CursorPointer),
 				style.Hover(style.Background(theme.HoverBg)),
@@ -258,21 +258,21 @@ func viewFilteredFileResults(ts *theme.ThemeState, st *State, hub *session.Hub) 
 				st.OpenFile(hub, entry.Path, 0)
 			}).Children(func() {
 				theme.FileIcon(entry.Path, isDir, 13.5)
-				ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(1)).Children(func() {
+				ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(theme.SpaceHalf)).Children(func() {
 					kit.CutTip(ui.Text(base).Style(
 						style.Font(ts.MonoFont),
-						style.FontSize(func() float32 { return ts.FontPx(12) }),
+						theme.Text(theme.TextSM),
 						style.TextColor(style.Palette.Text),
 						style.MaxLines(1),
 					))
 					if dir != "" {
-						kit.MiddleText(dir, kit.PathTail(dir), func() style.Attr { return style.Of(style.Font(ts.MonoFont()), style.FontSize(11)) }, style.TextColor(style.Palette.TextMuted))
+						kit.MiddleText(dir, kit.PathTail(dir), func() style.Attr { return style.Of(style.Font(ts.MonoFont()), theme.TextNow(theme.TextXS)) }, style.TextColor(style.Palette.TextMuted))
 					}
 				})
 			})
 		},
 	)
-	list.Style(style.Width(style.Fill), style.Height(style.Fill), style.Padding(4))
+	list.Style(style.Width(style.Fill), style.Height(style.Fill), style.Padding(theme.Space1))
 }
 
 func viewContentSearchResults(ts *theme.ThemeState, st *State, hub *session.Hub, term string) {
@@ -301,9 +301,9 @@ func viewContentSearchResults(ts *theme.ThemeState, st *State, hub *session.Hub,
 	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
 		ui.Show(st.SearchTruncated, func() {
 			ui.Text(locales.WorkspaceSearchTruncated()).Style(
-				style.FontSize(11.5),
+				theme.Text(theme.TextSM),
 				style.TextColor(theme.WarningSolid),
-				style.Padding(4, 8),
+				style.Padding(theme.Space1, theme.Space2),
 			)
 		})
 		list := ui.List(
@@ -314,19 +314,19 @@ func viewContentSearchResults(ts *theme.ThemeState, st *State, hub *session.Hub,
 				_, base := splitDirBase(match.Path)
 				ui.Column().Key("sm:"+match.Path+":"+strconv.Itoa(match.Line)).Style(
 					style.Width(style.Fill),
-					style.Padding(5, 8),
-					style.Radius(6),
-					style.Gap(2),
+					style.Padding(theme.Space1, theme.Space2),
+					style.Radius(theme.RadiusSM),
+					style.Gap(theme.SpaceHalf),
 					style.Cursor(style.CursorPointer),
 					style.Hover(style.Background(theme.HoverBg)),
 				).OnClick(func() {
 					st.OpenFile(hub, match.Path, match.Line)
 				}).Children(func() {
-					ui.Row().Style(style.Width(style.Fill), style.Gap(5), style.Align(style.Center)).Children(func() {
+					ui.Row().Style(style.Width(style.Fill), style.Gap(theme.Space1), style.Align(style.Center)).Children(func() {
 						theme.FileIcon(match.Path, false, 12.5)
 						kit.CutTip(ui.Text(base).Style(
 							style.Font(ts.MonoFont),
-							style.FontSize(12),
+							theme.Text(theme.TextSM),
 							style.FontWeight(style.Medium),
 							style.TextColor(style.Palette.Text),
 							style.MaxLines(1),
@@ -335,21 +335,21 @@ func viewContentSearchResults(ts *theme.ThemeState, st *State, hub *session.Hub,
 						))
 						ui.Text("L"+strconv.Itoa(match.Line)).Style(
 							style.Font(ts.MonoFont),
-							style.FontSize(11),
+							theme.Text(theme.TextXS),
 							style.TextColor(style.Palette.Accent),
 							style.NoShrink(true),
 						)
 					})
 					kit.CutTip(ui.Text(strings.TrimSpace(match.Text)).Style(
 						style.Font(ts.MonoFont),
-						style.FontSize(11.5),
+						theme.Text(theme.TextSM),
 						style.TextColor(style.Palette.TextMuted),
 						style.MaxLines(1),
 					))
 				})
 			},
 		)
-		list.Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0), style.Padding(4))
+		list.Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0), style.Padding(theme.Space1))
 	})
 }
 
@@ -357,8 +357,8 @@ func viewFileReaderHead(ts *theme.ThemeState, st *State, hub *session.Hub, actio
 	ui.Row().Style(
 		style.Width(style.Fill),
 		style.Height(paneHeadH),
-		style.Padding(0, 6, 0, 12),
-		style.Gap(2),
+		style.Padding(0, theme.Space2, 0, theme.Space3),
+		style.Gap(theme.SpaceHalf),
 		style.Align(style.Center),
 		style.BorderColor(theme.BorderSubtle),
 		style.BorderWidth(0, 0, 1, 0),
@@ -422,7 +422,7 @@ func viewFileReaderHead(ts *theme.ThemeState, st *State, hub *session.Hub, actio
 				}
 			})
 			viewFilesRefresh(st, hub)
-		}).Label(locales.WorkspaceFiles()).Style(style.Gap(2), style.Padding(0), style.NoShrink(true))
+		}).Label(locales.WorkspaceFiles()).Style(style.Gap(theme.SpaceHalf), style.Padding(0), style.NoShrink(true))
 	})
 }
 
@@ -468,7 +468,7 @@ func viewFileReader(ts *theme.ThemeState, st *State, hub *session.Hub, actions A
 					},
 				}
 				ui.ScrollView().Key("ws-md:"+relPath).Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0)).Children(func() {
-					ui.Box().Style(style.Width(style.Fill), style.Padding(16, 20)).Children(func() {
+					ui.Box().Style(style.Width(style.Fill), style.Padding(theme.Space4, theme.Space5)).Children(func() {
 						markdown.View(resp.Content, &opts)
 					})
 				})

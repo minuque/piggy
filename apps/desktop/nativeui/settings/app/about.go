@@ -94,19 +94,19 @@ func viewAppVersionRow(ts *theme.ThemeState, act Actions) {
 
 		ui.Row().Key("row-app-version").Label(locales.AboutTitle()).Style(
 			s.Width(s.Fill),
-			s.Padding(14, 18),
-			s.Gap(14),
+			s.Padding(theme.Space3, theme.Space4),
+			s.Gap(theme.Space3),
 			s.Align(s.Center),
 		).Children(func() {
 			theme.AppLogo(32)
-			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(3)).Children(func() {
-				ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
-					kit.CutTip(ui.Text("Piggy").Style(s.FontSize(13.5), s.FontWeight(600), s.MaxLines(1), s.NoShrink(true)))
+			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.Space1)).Children(func() {
+				ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
+					kit.CutTip(ui.Text("Piggy").Style(theme.Text(theme.TextLG), s.FontWeight(600), s.MaxLines(1), s.NoShrink(true)))
 					aboutVersionBadge(ts, displayBadge, badge, badgeFg, badgeBg, act)
 					aboutBadge(ts, platformLabel(), s.Palette.TextMuted, s.Palette.SurfaceHover)
 				})
 				if statusText != "" {
-					kit.CutTip(ui.Text(statusText).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.MaxLines(1)))
+					kit.CutTip(ui.Text(statusText).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.MaxLines(1)))
 				}
 			})
 			if act.Updater != nil && up.Supported {
@@ -122,8 +122,8 @@ func aboutVersionBadge(ts *theme.ThemeState, displayText, copyValue string, fg, 
 		return
 	}
 	btn := ui.ButtonBase().Key("about-version-copy").Label(locales.AboutCopyVersion()).Tooltip(locales.AboutCopyVersion()).Style(
-		s.Padding(2, 7),
-		s.Radius(6),
+		s.Padding(theme.SpaceHalf, theme.Space2),
+		s.Radius(theme.RadiusSM),
 		s.Background(bg),
 		s.Cursor(s.CursorPointer),
 		s.Hover(s.Background(theme.HoverBg)),
@@ -137,7 +137,7 @@ func aboutVersionBadge(ts *theme.ThemeState, displayText, copyValue string, fg, 
 	btn.Children(func() {
 		kit.CutTip(ui.Text(displayText).Style(
 			s.Font(ts.MonoFont()),
-			s.FontSize(11.5),
+			theme.Text(theme.TextSM),
 			s.FontWeight(500),
 			s.TextColor(fg),
 			s.MaxLines(1),
@@ -156,23 +156,23 @@ func viewAboutUpdateButton(act Actions, up AppUpdateInfo) {
 	}
 	btn := kit.PrimaryButton("").Key("update-check").Label(label).OnClick(act.Updater.Check)
 	btn.Children(func() {
-		ui.Row().Style(s.Gap(7), s.Align(s.Center)).Children(func() {
+		ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 			theme.GlyphFor(btn, icon, 15, fg)
-			ui.Text(label).Style(s.FontSize(13), s.FontWeight(500), s.TextColor(fg))
+			ui.Text(label).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.TextColor(fg))
 		})
 	})
 }
 
 func aboutBadge(ts *theme.ThemeState, text string, fg, bg s.Color) {
 	ui.Box().Style(
-		s.Padding(2, 7),
-		s.Radius(6),
+		s.Padding(theme.SpaceHalf, theme.Space2),
+		s.Radius(theme.RadiusSM),
 		s.Background(bg),
 		s.NoShrink(true),
 	).Children(func() {
 		kit.CutTip(ui.Text(text).Style(
 			s.Font(ts.MonoFont()),
-			s.FontSize(11.5),
+			theme.Text(theme.TextSM),
 			s.FontWeight(500),
 			s.TextColor(fg),
 			s.MaxLines(1),
@@ -216,7 +216,7 @@ func viewAboutLicenseRow(ts *theme.ThemeState, act Actions) {
 func aboutLinkRow(ts *theme.ThemeState, key, title, desc, trailing string, trailingMono bool, trailingIcon string, onClick func()) {
 	btn := ui.ButtonBase().Key(key).Label(title).Style(
 		s.Width(s.Fill),
-		s.Padding(14, 18),
+		s.Padding(theme.Space3, theme.Space4),
 		s.Cursor(s.CursorPointer),
 		s.Hover(s.Background(theme.HoverBg)),
 	)
@@ -224,15 +224,15 @@ func aboutLinkRow(ts *theme.ThemeState, key, title, desc, trailing string, trail
 		btn = btn.OnClick(onClick)
 	}
 	btn.Children(func() {
-		ui.Row().Style(s.Width(s.Fill), s.Gap(12), s.Align(s.Center)).Children(func() {
-			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(3)).Children(func() {
-				kit.CutTip(ui.Text(title).Style(s.FontSize(13.5), s.FontWeight(500), s.MaxLines(1)))
+		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space3), s.Align(s.Center)).Children(func() {
+			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.Space1)).Children(func() {
+				kit.CutTip(ui.Text(title).Style(theme.Text(theme.TextLG), s.FontWeight(500), s.MaxLines(1)))
 				if desc != "" {
-					ui.Text(desc).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.MaxLines(2))
+					ui.Text(desc).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.MaxLines(2))
 				}
 			})
 			if trailing != "" {
-				attrs := []s.Attr{s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.MaxLines(1)}
+				attrs := []s.Attr{theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.MaxLines(1)}
 				if trailingMono {
 					attrs = append(attrs, s.Font(ts.MonoFont()))
 				}

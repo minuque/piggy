@@ -29,13 +29,13 @@ type buttonMetrics struct {
 
 func (size ButtonSize) metrics() buttonMetrics {
 	if size == ButtonSmall {
-		return buttonMetrics{height: 24, padX: 10, radius: 6, gap: 6, font: 12}
+		return buttonMetrics{height: theme.ControlSM, padX: theme.Space3, radius: theme.RadiusSM, gap: theme.Space1, font: theme.TextSM}
 	}
-	return buttonMetrics{height: 30, padX: 14, radius: 8, gap: 8, font: 13}
+	return buttonMetrics{height: theme.ControlLG, padX: theme.Space4, radius: theme.RadiusMD, gap: theme.Space2, font: theme.TextMD}
 }
 
 var buttonTransition = &ui.Transition{
-	Animation: ui.Animation{Duration: 90 * time.Millisecond, Ease: ui.EaseOut},
+	Animation: ui.Animation{Duration: theme.MotionFast, Ease: ui.EaseOut},
 	Colors:    true,
 }
 
@@ -43,20 +43,6 @@ var litEdgeGradient = ui.LinearGradient{
 	Angle: 180,
 	From:  s.Palette.Text.Alpha(0.18),
 	To:    s.Palette.Text.Alpha(0.06),
-}
-
-func faceShadows(w float32, dark bool) []s.BoxShadow {
-	if dark {
-		return []s.BoxShadow{
-			{Y: 1 * w, Blur: 1 * w, Color: s.RGBA(0, 0, 0, 0.20)},
-			{Y: 2 * w, Blur: 2 * w, Spread: -1 * w, Color: s.RGBA(0, 0, 0, 0.20)},
-			{Y: 4 * w, Blur: 6 * w, Spread: -3 * w, Color: s.RGBA(0, 0, 0, 0.24)},
-		}
-	}
-	return []s.BoxShadow{
-		{Y: 0.5 * w, Blur: 1.5 * w, Color: s.RGBA(0, 0, 0, 0.13)},
-		{Spread: 0.5 * w, Color: s.RGBA(0, 0, 0, 0.05)},
-	}
 }
 
 func buttonMaterial(c *ui.Context, variant ButtonVariant, size ButtonSize) []s.Attr {
@@ -69,14 +55,14 @@ func buttonMaterial(c *ui.Context, variant ButtonVariant, size ButtonSize) []s.A
 	switch variant {
 	case ButtonDanger:
 		rest, hover, pressed = theme.DangerSolid, theme.BtnDangerHover, theme.BtnDangerPressed
-		label = s.Hex("#FFFFFF")
+		label = theme.White
 	default:
 		rest, hover, pressed, label = theme.BtnControl, theme.BtnControlHover, theme.BtnControlPressed, s.Palette.Text
 		if variant == ButtonPrimary {
 			accent := th.Resolve(s.Palette.Accent)
 			rest = s.Palette.Accent
-			hover = accent.Mix(s.Hex("#FFFFFF"), 0.08)
-			pressed = accent.Mix(s.Hex("#000000"), 0.08)
+			hover = accent.Mix(theme.White, 0.08)
+			pressed = accent.Mix(theme.Black, 0.08)
 			label = s.Palette.AccentText
 		}
 	}
@@ -91,7 +77,7 @@ func buttonMaterial(c *ui.Context, variant ButtonVariant, size ButtonSize) []s.A
 		s.Cursor(s.CursorPointer),
 		s.Background(rest),
 		s.TextColor(label),
-		s.Shadow(faceShadows(w, dark)),
+		s.Shadow(theme.ButtonShadow(w, dark)),
 		s.Hover(s.Background(hover)),
 		s.Pressed(s.Background(pressed)),
 		ui.Animate(buttonTransition),
@@ -128,9 +114,9 @@ func GhostButton(label string) ui.Element {
 	m := ButtonMedium.metrics()
 	return ui.Button(label).Style(
 		s.Height(m.height*w),
-		s.Padding(0, 10*w),
+		s.Padding(0, theme.Space3*w),
 		s.Radius(m.radius*w),
-		s.Gap(6*w),
+		s.Gap(theme.Space2*w),
 		s.FontSize(m.font*w),
 		s.FontWeight(500),
 		s.Cursor(s.CursorPointer),
@@ -150,9 +136,9 @@ func SmallGhostButton(label string) ui.Element {
 	m := ButtonSmall.metrics()
 	return ui.Button(label).Style(
 		s.Height(m.height*w),
-		s.Padding(0, 8*w),
+		s.Padding(0, theme.Space2*w),
 		s.Radius(m.radius*w),
-		s.Gap(5*w),
+		s.Gap(theme.Space1*w),
 		s.FontSize(m.font*w),
 		s.FontWeight(500),
 		s.Cursor(s.CursorPointer),
@@ -196,7 +182,7 @@ func RetryButton(label string, busy func() bool, onClick func()) ui.Element {
 	}).Style(append(buttonMaterial(c, ButtonSecondary, ButtonMedium), s.Align(s.Center))...).OnClick(onClick)
 	return btn.Children(func() {
 		spinningReloadGlyph(14, s.Palette.Text, busy)
-		ui.Text(label).Style(s.FontSize(theme.ScalePx(c.Theme().FontSize, 13)), s.FontWeight(500), s.TextColor(s.Palette.Text))
+		ui.Text(label).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.TextColor(s.Palette.Text))
 	})
 }
 
@@ -208,9 +194,9 @@ func GhostRetryButton(label string, busy func() bool, onClick func()) ui.Element
 		return busy != nil && busy()
 	}).Style(
 		s.Height(m.height*w),
-		s.Padding(0, 8*w),
+		s.Padding(0, theme.Space2*w),
 		s.Radius(m.radius*w),
-		s.Gap(5*w),
+		s.Gap(theme.Space1*w),
 		s.Align(s.Center),
 		s.Cursor(s.CursorPointer),
 		s.Background(s.Transparent),

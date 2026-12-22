@@ -13,8 +13,8 @@ import (
 )
 
 const (
-	rowHeight  = 32
-	listRowGap = 3
+	rowHeight  = theme.ControlLG
+	listRowGap = theme.Space1
 )
 
 func stateIconAndColor(state string) (string, style.Color) {
@@ -73,8 +73,8 @@ func shortAge(tsMs int64, now time.Time) string {
 
 func rowAction(icon, label string) ui.Element {
 	b := ui.Button("").Label(label).Tooltip(label).Style(
-		style.Width(24),
-		style.Height(24),
+		style.Width(theme.ControlSM),
+		style.Height(theme.ControlSM),
 		style.Padding(0),
 		style.Justify(style.Center),
 		style.Align(style.Center),
@@ -84,8 +84,8 @@ func rowAction(icon, label string) ui.Element {
 
 func stopRowAction(label string) ui.Element {
 	b := ui.Button("").Label(label).Tooltip(label).Style(
-		style.Width(24),
-		style.Height(24),
+		style.Width(theme.ControlSM),
+		style.Height(theme.ControlSM),
 		style.Padding(0),
 		style.Justify(style.End),
 		style.Align(style.Center),
@@ -110,8 +110,8 @@ func borderlessIconAction(ts *theme.ThemeState, icon, label, key string, onClick
 func borderlessButton(ts *theme.ThemeState, icon, label, key string, showLabel bool, onClick func()) {
 	btn := ui.ButtonBase().Key(key).Label(label).Tooltip(label).Style(
 		style.Height(func() float32 { return statusIconSize(ts) + 4 }),
-		style.Padding(0, 2),
-		style.Gap(4),
+		style.Padding(0, theme.SpaceHalf),
+		style.Gap(theme.Space1),
 		style.Align(style.Center),
 		style.Cursor(style.CursorPointer),
 		style.TextColor(style.Palette.TextMuted),
@@ -134,10 +134,10 @@ func viewGroupHeader(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 		attrs := []style.Attr{
 			style.Width(style.Fill),
 			style.Height(rowHeight),
-			style.Padding(0, 6, 0, 8),
-			style.Gap(7),
+			style.Padding(0, theme.Space2, 0, theme.Space2),
+			style.Gap(theme.Space2),
 			style.Align(style.Center),
-			style.Radius(8),
+			style.Radius(theme.RadiusMD),
 		}
 		if row.Project {
 			attrs = append(attrs, style.Cursor(style.CursorPointer), theme.SidebarHover(st.glass))
@@ -180,7 +180,7 @@ func viewGroupHeader(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 			if !row.Project {
 				theme.StaticIcon("pin", 14, style.Palette.TextMuted)
 				ui.Text(fmt.Sprintf("%s (%d)", locales.SidebarPinned(), row.Count)).Style(
-					style.FontSize(11.5),
+					theme.Text(theme.TextSM),
 					style.FontWeight(500),
 					style.TextColor(style.Palette.TextMuted),
 					style.MaxLines(1),
@@ -193,7 +193,7 @@ func viewGroupHeader(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 				return st.IsCollapsed(row.Label)
 			}
 			projectIconView(st, hub, row.Cwd, func() bool { return !isCollapsed() }, func() float32 { return dirFontSize(ts) })
-			ui.Row().Style(style.Grow(1), style.MinWidth(0), style.Align(style.Center), style.Gap(4)).Children(func() {
+			ui.Row().Style(style.Grow(1), style.MinWidth(0), style.Align(style.Center), style.Gap(theme.Space1)).Children(func() {
 				ui.Text(row.Label).Style(
 					style.FontSize(func() float32 { return dirFontSize(ts) }),
 					style.FontWeight(style.Regular),
@@ -246,11 +246,11 @@ func viewGroupHeader(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 func viewMoreRow(st *State, hub *session.Hub, row RowItem) {
 	btn := ui.ButtonBase().Key("more:"+row.Label).Label(locales.SidebarShowMore(row.Count)).Style(
 		style.Width(style.Fill),
-		style.Height(28),
-		style.Padding(0, 8, 0, 28),
+		style.Height(theme.ControlMD),
+		style.Padding(0, theme.Space2, 0, theme.Space7),
 		style.Justify(style.Start),
 		style.Align(style.Center),
-		style.Radius(6),
+		style.Radius(theme.RadiusSM),
 		style.Cursor(style.CursorPointer),
 		style.TextColor(style.Palette.TextMuted),
 		style.Hover(style.TextColor(style.Palette.Text)),
@@ -258,7 +258,7 @@ func viewMoreRow(st *State, hub *session.Hub, row RowItem) {
 		st.ExpandFolder(row.Label, hub)
 	})
 	btn.Children(func() {
-		ui.Text(locales.SidebarShowMore(row.Count)).Style(style.FontSize(12), style.MaxLines(1))
+		ui.Text(locales.SidebarShowMore(row.Count)).Style(theme.Text(theme.TextSM), style.MaxLines(1))
 	})
 }
 
@@ -275,9 +275,9 @@ func viewFolderSessionRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 	attrs := []style.Attr{
 		style.Width(style.Fill),
 		style.Height(rowHeight),
-		style.Padding(0, 6, 0, leftPad),
-		style.Gap(7),
-		style.Radius(8),
+		style.Padding(0, theme.Space2, 0, leftPad),
+		style.Gap(theme.Space2),
+		style.Radius(theme.RadiusMD),
 		style.Align(style.Center),
 		theme.SidebarHover(st.glass),
 		theme.RaisedLift(isActive),
@@ -366,7 +366,7 @@ func viewFolderSessionTrailing(ts *theme.ThemeState, st *State, hub *session.Hub
 				hub.DiscardDraft(s.ID)
 			})
 		}, func() {
-			ui.Row().Style(style.Gap(4), style.Align(style.Center), style.NoShrink(true)).Children(func() {
+			ui.Row().Style(style.Gap(theme.Space1), style.Align(style.Center), style.NoShrink(true)).Children(func() {
 				statusIconView(ts, "pen", theme.WarningSolid)
 				ui.Text(locales.SidebarStateDraft()).Style(style.FontSize(func() float32 { return statusFontSize(ts) }), style.TextColor(theme.WarningSolid), style.FontWeight(500))
 			})
@@ -374,7 +374,7 @@ func viewFolderSessionTrailing(ts *theme.ThemeState, st *State, hub *session.Hub
 		return
 	}
 	if item.Running {
-		ui.Row().Style(style.Gap(4), style.Align(style.Center), style.NoShrink(true)).Children(func() {
+		ui.Row().Style(style.Gap(theme.Space1), style.Align(style.Center), style.NoShrink(true)).Children(func() {
 			statusIconView(ts, "circle-dashed", theme.Cyan)
 			ui.Text(func() string {
 				if el := session.FormatElapsedShort(item.StartedAt, st.ClockSig.Get()); el != "" {
@@ -389,7 +389,7 @@ func viewFolderSessionTrailing(ts *theme.ThemeState, st *State, hub *session.Hub
 	ui.Show(showArchive, func() {
 		viewHoverActions(ts, hub, item)
 	}, func() {
-		ui.Row().Style(style.Gap(4), style.Align(style.Center), style.NoShrink(true)).Children(func() {
+		ui.Row().Style(style.Gap(theme.Space1), style.Align(style.Center), style.NoShrink(true)).Children(func() {
 			if ic, col := stateIconAndColor(item.State); ic != "" {
 				statusIconView(ts, ic, col)
 			} else if item.IsFork && item.Indent == 0 {
@@ -414,10 +414,10 @@ func viewInboxSessionCard(ts *theme.ThemeState, st *State, hub *session.Hub, act
 	attrs := []style.Attr{
 		style.Width(style.Fill),
 		style.Height(54),
-		style.Padding(5, 6, 5, 8),
-		style.Gap(2),
+		style.Padding(theme.Space1, theme.Space2, theme.Space1, theme.Space2),
+		style.Gap(theme.SpaceHalf),
 		style.Justify(style.Center),
-		style.Radius(8),
+		style.Radius(theme.RadiusMD),
 		theme.SidebarHover(st.glass),
 		theme.RaisedLift(isActive),
 	}
@@ -430,7 +430,7 @@ func viewInboxSessionCard(ts *theme.ThemeState, st *State, hub *session.Hub, act
 	attachSessionContextMenu(card, st, hub, act, item)
 
 	card.Children(func() {
-		ui.Row().Style(style.Width(style.Fill), style.Height(20), style.Gap(6), style.Align(style.Center)).Children(func() {
+		ui.Row().Style(style.Width(style.Fill), style.Height(20), style.Gap(theme.Space2), style.Align(style.Center)).Children(func() {
 			projectIconView(st, hub, s.Cwd, nil, func() float32 { return dirFontSize(ts) })
 			if item.Pinned {
 				pinHover := ui.NewSignal(false)
@@ -466,7 +466,7 @@ func viewInboxSessionCard(ts *theme.ThemeState, st *State, hub *session.Hub, act
 			})
 		})
 
-		ui.Row().Style(style.Width(style.Fill), style.Height(22), style.Gap(6), style.Align(style.Center)).Children(func() {
+		ui.Row().Style(style.Width(style.Fill), style.Height(22), style.Gap(theme.Space2), style.Align(style.Center)).Children(func() {
 			renameableTitle(ts, st, hub, s.ID, 22, func() {
 				clippedTitle(st, s.ID, item.Title,
 					style.FontSize(func() float32 { return bodyFontSize(ts) }),
@@ -481,7 +481,7 @@ func viewInboxSessionCard(ts *theme.ThemeState, st *State, hub *session.Hub, act
 			})
 			ui.Show(func() bool { return st.RenamingSessionID.Get() != s.ID }, func() {
 				trailing(func() {
-					ui.Row().Style(style.Gap(2), style.Align(style.Center), style.NoShrink(true)).Children(func() {
+					ui.Row().Style(style.Gap(theme.SpaceHalf), style.Align(style.Center), style.NoShrink(true)).Children(func() {
 						viewInboxBadges(st, hub, act, s.ID)
 					})
 				})
@@ -492,7 +492,7 @@ func viewInboxSessionCard(ts *theme.ThemeState, st *State, hub *session.Hub, act
 
 func viewHoverActions(ts *theme.ThemeState, hub *session.Hub, item RowItem) {
 	s := item.Session
-	ui.Row().Style(style.Gap(2), style.Align(style.Center), style.NoShrink(true)).Children(func() {
+	ui.Row().Style(style.Gap(theme.SpaceHalf), style.Align(style.Center), style.NoShrink(true)).Children(func() {
 		if item.UnsentDraft {
 			borderlessIconAction(ts, "x", locales.SidebarDiscardDraft(), "discard:"+s.ID, func() {
 				hub.DiscardDraft(s.ID)
@@ -512,7 +512,7 @@ func viewInboxStateSlot(ts *theme.ThemeState, st *State, hub *session.Hub, item 
 				hub.DiscardDraft(s.ID)
 			})
 		}, func() {
-			ui.Row().Style(style.Gap(4), style.Align(style.Center), style.NoShrink(true)).Children(func() {
+			ui.Row().Style(style.Gap(theme.Space1), style.Align(style.Center), style.NoShrink(true)).Children(func() {
 				statusIconView(ts, "pen", theme.WarningSolid)
 				ui.Text(locales.SidebarStateDraft()).Style(style.FontSize(func() float32 { return statusFontSize(ts) }), style.TextColor(theme.WarningSolid), style.FontWeight(500))
 			})
@@ -520,7 +520,7 @@ func viewInboxStateSlot(ts *theme.ThemeState, st *State, hub *session.Hub, item 
 		return
 	}
 	if item.Running {
-		ui.Row().Style(style.Gap(4), style.Align(style.Center), style.NoShrink(true)).Children(func() {
+		ui.Row().Style(style.Gap(theme.Space1), style.Align(style.Center), style.NoShrink(true)).Children(func() {
 			statusIconView(ts, "circle-dashed", theme.Cyan)
 			ui.Text(func() string {
 				if el := session.FormatElapsedShort(item.StartedAt, st.ClockSig.Get()); el != "" {
@@ -536,7 +536,7 @@ func viewInboxStateSlot(ts *theme.ThemeState, st *State, hub *session.Hub, item 
 		viewHoverActions(ts, hub, item)
 	}, func() {
 		if ic, col := stateIconAndColor(item.State); ic != "" {
-			ui.Row().Style(style.Gap(4), style.Align(style.Center), style.NoShrink(true)).Children(func() {
+			ui.Row().Style(style.Gap(theme.Space1), style.Align(style.Center), style.NoShrink(true)).Children(func() {
 				statusIconView(ts, ic, col)
 				if lbl := stateLabel(item.State); lbl != "" {
 					ui.Text(lbl).Style(style.FontSize(func() float32 { return statusFontSize(ts) }), style.TextColor(col), style.FontWeight(500))

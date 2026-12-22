@@ -1,6 +1,7 @@
 package onboarding
 
 import (
+	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 	"math"
 	"runtime"
 	"time"
@@ -52,10 +53,7 @@ func sketchProgress(p *ui.Painter, started *time.Time, lastRev *uint64, rev uint
 }
 
 func inkColor(p *ui.Painter) s.Color {
-	if p.Theme().Dark {
-		return s.Hex("#818CF8")
-	}
-	return s.Palette.Accent
+	return p.Theme().Resolve(theme.Ink)
 }
 
 func sketchUnderline(st *State, width float32) ui.Element {
@@ -83,14 +81,14 @@ func sketchUnderline(st *State, width float32) ui.Element {
 				Cap(ui.RoundCap).
 				Join(ui.RoundJoin).
 				Trim(0, easeOutCubic((t-0.25)/0.75))
-			p.StrokePath(sub, 1.2, s.Hex("#EAB308").Alpha(0.5))
+			p.StrokePath(sub, 1.2, theme.InkHighlight)
 		}
 	})
 }
 
 func stepTitle(st *State, title string, underline float32) {
-	ui.Column().Style(s.Gap(2)).Children(func() {
-		ui.Text(title).Style(s.FontSize(22), s.FontWeight(700))
+	ui.Column().Style(s.Gap(theme.SpaceHalf)).Children(func() {
+		ui.Text(title).Style(theme.Text(theme.TextDisplay), s.FontWeight(700))
 		sketchUnderline(st, underline)
 	})
 }

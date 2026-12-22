@@ -181,7 +181,7 @@ func ProjectIcon(spec ProjectIconSpec, expanded bool, size float32) ui.Element {
 			return ui.Box().Style(
 				style.Width(size),
 				style.Height(size),
-				style.Radius(3.5),
+				style.Radius(RadiusXS),
 				style.Overflow(style.Clip),
 				style.NoShrink(true),
 			).Children(func() {

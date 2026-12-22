@@ -3,7 +3,6 @@ package transcript
 import (
 	"encoding/json"
 	"strings"
-	"time"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/style"
@@ -21,7 +20,7 @@ var (
 	jsonLang    = syntax.LanguageNamed("json")
 	diffLang    = syntax.LanguageNamed("diff")
 	shellColors = markdown.DefaultCodeColors()
-	copyFade    = &ui.Transition{Animation: ui.Animation{Duration: 150 * time.Millisecond, Ease: ui.EaseOut}, Opacity: true}
+	copyFade    = &ui.Transition{Animation: ui.Animation{Duration: theme.MotionFast, Ease: ui.EaseOut}, Opacity: true}
 )
 
 func toolCommandText(raw json.RawMessage) string {
@@ -127,7 +126,7 @@ func viewToolOutputBody(ts *theme.ThemeState, st *State, hub *session.Hub, key s
 		ui.Column().Style(style.Width(style.Fill)).Children(func() {
 			if entry.Output != "" {
 				ui.ScrollView().Key("out:"+key).Style(style.Width(style.Fill), style.MaxHeight(320)).Children(func() {
-					ui.Box().Style(style.Width(style.Fill), style.Padding(8, 36, 8, 10)).Children(func() {
+					ui.Box().Style(style.Width(style.Fill), style.Padding(theme.Space2, theme.Space9, theme.Space2, theme.Space3)).Children(func() {
 						path := ""
 						if entry.Variant == "read" {
 							path = entry.Path
@@ -142,7 +141,7 @@ func viewToolOutputBody(ts *theme.ThemeState, st *State, hub *session.Hub, key s
 				if imgTitle == "" {
 					imgTitle = entry.ToolName
 				}
-				ui.Box().Style(style.Width(style.Fill), style.Padding(8, 10)).Children(func() {
+				ui.Box().Style(style.Width(style.Fill), style.Padding(theme.Space2, theme.Space3)).Children(func() {
 					viewImageThumbnails(st, key+":toolimg", entry.Images, imgTitle, 0, 120, ui.Contain, false)
 				})
 			}
@@ -150,8 +149,8 @@ func viewToolOutputBody(ts *theme.ThemeState, st *State, hub *session.Hub, key s
 				if entry.Output != "" || len(entry.Images) > 0 {
 					viewAccordionRule()
 				}
-				ui.Box().Style(style.Width(style.Fill), style.Padding(6, 10)).Children(func() {
-					kit.SecondaryButton(locales.LoadFullOutput()).Key("full:"+entry.ItemID).Style(style.AlignSelf(style.Start), style.Padding(2, 8), style.FontSize(11.5)).OnClick(func() {
+				ui.Box().Style(style.Width(style.Fill), style.Padding(theme.Space2, theme.Space3)).Children(func() {
+					kit.SecondaryButton(locales.LoadFullOutput()).Key("full:"+entry.ItemID).Style(style.AlignSelf(style.Start), style.Padding(theme.SpaceHalf, theme.Space2), theme.Text(theme.TextSM)).OnClick(func() {
 						hub.LoadFullToolOutput(entry.ItemID)
 					})
 				})
@@ -166,8 +165,8 @@ func viewToolOutputBody(ts *theme.ThemeState, st *State, hub *session.Hub, key s
 func viewToolInput(ts *theme.ThemeState, key string, text string, command bool) {
 	ui.Row().Group().Style(
 		style.Width(style.Fill),
-		style.Padding(7, 8, 7, 10),
-		style.Gap(8),
+		style.Padding(theme.Space2, theme.Space2, theme.Space2, theme.Space3),
+		style.Gap(theme.Space2),
 		style.Align(style.Start),
 	).Children(func() {
 		shown := clip(text, 4000)
@@ -204,7 +203,7 @@ func viewToolCard(ts *theme.ThemeState, st *State, hub *session.Hub, key string,
 	}
 	ui.Column().Style(
 		style.Width(style.Fill),
-		style.Radius(6),
+		style.Radius(theme.RadiusSM),
 		style.Background(theme.CodeSurfaceBg),
 		style.BorderWidth(1),
 		style.BorderColor(theme.BorderSubtle),

@@ -11,9 +11,9 @@ import (
 )
 
 var (
-	scrollGlide     = ui.Animation{Duration: 320 * time.Millisecond, Ease: kit.ChatEase}
-	rowEnterFadeTx  = &ui.Transition{Animation: ui.Animation{Duration: 160 * time.Millisecond, Ease: kit.ChatEase}, Opacity: true}
-	rowEnterSlideTx = &ui.Transition{Animation: ui.Animation{Duration: 250 * time.Millisecond, Ease: kit.ChatEase}, Opacity: true, Pose: true}
+	scrollGlide     = ui.Animation{Duration: theme.MotionSlow, Ease: kit.ChatEase}
+	rowEnterFadeTx  = &ui.Transition{Animation: ui.Animation{Duration: theme.MotionBase, Ease: kit.ChatEase}, Opacity: true}
+	rowEnterSlideTx = &ui.Transition{Animation: ui.Animation{Duration: theme.MotionBase, Ease: kit.ChatEase}, Opacity: true, Pose: true}
 	flashFrames     = []ui.Keyframe{
 		{Value: 0},
 		{At: 200 * time.Millisecond, Value: 1, Ease: ui.EaseOut},
@@ -212,7 +212,7 @@ func viewRowFlash(ts *theme.ThemeState, p *SessionPane, sl *RowSlot) {
 				}),
 				style.Width(style.Fill),
 				style.Height(style.Fill),
-				style.Radius(10),
+				style.Radius(theme.RadiusLG),
 				style.Background(theme.RowFlash),
 				ui.LiveOpacity(p.flash),
 			)

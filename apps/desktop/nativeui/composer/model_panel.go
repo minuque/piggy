@@ -56,8 +56,8 @@ func viewModelPicker(ts *theme.ThemeState, st *State, hub *session.Hub, openProv
 			},
 			Placement: ui.Placement{Side: ui.SideTop, Align: s.End, Offset: 8},
 			Trigger: []s.Attr{
-				s.Padding(6, 10),
-				s.Radius(999),
+				s.Padding(theme.Space2, theme.Space3),
+				s.Radius(theme.RadiusFull),
 				s.Hover(s.Background(theme.HoverBg)),
 				s.Background(func() s.Color {
 					if st.ModelMenuOpen.Get() {
@@ -66,7 +66,7 @@ func viewModelPicker(ts *theme.ThemeState, st *State, hub *session.Hub, openProv
 					return s.Transparent
 				}),
 			},
-			TitleSize:   13,
+			TitleSize:   theme.TextMD,
 			TitleWeight: s.Medium,
 		})
 	})
@@ -91,7 +91,7 @@ func ModelPicker(ts *theme.ThemeState, hub *session.Hub, sp ModelPickerSpec) {
 	btn := ui.ButtonBase().Key(k + "model-picker").Label(ariaLabel).Tooltip(locales.ModelPickerTooltip()).
 		Style(append([]s.Attr{s.NoShrink(true), s.Cursor(s.CursorPointer)}, sp.Trigger...)...)
 	btn.Children(func() {
-		ui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
+		ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 			ui.DynamicOn(sp.Current, func(cur gateway.ModelRef) {
 				theme.ModelLogo(cur.Provider, cur.ID, 16)
 			})
@@ -116,7 +116,7 @@ func ModelPicker(ts *theme.ThemeState, hub *session.Hub, sp ModelPickerSpec) {
 				ContentTransition(ui.ContentTransition{Numeric: true})
 			ui.Show(hasEffort, func() {
 				ui.Text(func() string { return thinkingShortLabel(sp.Thinking()) }).Key(k+"model-effort-text").
-					Style(s.FontSize(func() float32 { return ts.FontPx(sp.TitleSize - 0.5) }), s.TextColor(s.Palette.TextMuted), s.MaxLines(1)).
+					Style(s.FontSize(func() float32 { return ts.FontPx(sp.TitleSize) }), s.TextColor(s.Palette.TextMuted), s.MaxLines(1)).
 					ContentTransition(ui.ContentTransition{Numeric: true})
 			})
 		})
@@ -135,11 +135,7 @@ func ModelPicker(ts *theme.ThemeState, hub *session.Hub, sp ModelPickerSpec) {
 	ui.PopoverBase(btn, sp.Open, func(panel ui.Element) {
 		panel.Style(
 			s.Width(344),
-			s.Radius(12),
-			s.Background(theme.SurfaceCard),
-			s.BorderWidth(1),
-			s.BorderColor(s.Palette.Border),
-			s.Shadow(s.BoxShadow{X: 0, Y: 14, Blur: 36, Spread: 0, Color: s.RGBA(0, 0, 0, 0.34)}),
+			theme.PopoverSurface(),
 			s.Overflow(s.Clip),
 		)
 		ui.Column().Style(s.Width(s.Fill)).Children(func() {
@@ -187,7 +183,7 @@ func initialModelScope(hub *session.Hub, cur gateway.ModelRef) string {
 
 func viewModelScopeBar(hub *session.Hub, sp ModelPickerSpec, scope *ui.Signal[string]) {
 	k := sp.KeyPrefix
-	ui.Row().Style(s.Width(s.Fill), s.Padding(6), s.Gap(4), s.Align(s.Center)).Children(func() {
+	ui.Row().Style(s.Width(s.Fill), s.Padding(theme.Space2), s.Gap(theme.Space1), s.Align(s.Center)).Children(func() {
 		ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Overflow(s.ScrollX)).Children(func() {
 			ui.DynamicOn(func() string {
 				sp.Rev()
@@ -205,7 +201,7 @@ func viewModelScopeBar(hub *session.Hub, sp ModelPickerSpec, scope *ui.Signal[st
 				})
 				tabs := ui.TabsBase(sel)
 				tabs.List.Key(k+"model-scope-tabs").Label(locales.ModelScope()).
-					Style(s.Direction(s.Horizontal), s.Gap(2), s.Align(s.Center)).
+					Style(s.Direction(s.Horizontal), s.Gap(theme.SpaceHalf), s.Align(s.Center)).
 					OnChange(func() {
 						if i := sel.Peek(); i >= 0 && i < len(ids) {
 							scope.Set(ids[i])
@@ -222,9 +218,9 @@ func viewModelScopeBar(hub *session.Hub, sp ModelPickerSpec, scope *ui.Signal[st
 						active := func() bool { return sel.Get() == idx }
 						tab := tabs.Tab().Key(k+"model-scope:"+id).Label(label).Tooltip(label).
 							Style(
-								s.Width(30),
-								s.Height(30),
-								s.Radius(7),
+								s.Width(theme.ControlLG),
+								s.Height(theme.ControlLG),
+								s.Radius(theme.RadiusSM),
 								s.NoShrink(true),
 								s.Justify(s.Center),
 								s.Align(s.Center),
@@ -265,7 +261,7 @@ func viewModelScopeBar(hub *session.Hub, sp ModelPickerSpec, scope *ui.Signal[st
 
 func viewModelSearchSlot(ts *theme.ThemeState, sp ModelPickerSpec) {
 	k := sp.KeyPrefix
-	ui.Row().Style(s.Width(s.Fill), s.Padding(8, 12), s.Gap(8), s.Align(s.Center)).Children(func() {
+	ui.Row().Style(s.Width(s.Fill), s.Padding(theme.Space2, theme.Space3), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 		theme.Glyph("search", 16, s.Palette.TextMuted)
 		ui.TextInput(sp.Filter).
 			Placeholder(locales.ModelSearchPlaceholder()).
@@ -277,15 +273,15 @@ func viewModelSearchSlot(ts *theme.ThemeState, sp ModelPickerSpec) {
 				s.BorderWidth(0),
 				s.BorderColor(s.Transparent),
 				s.Background(s.Transparent),
-				s.Padding(3, 0),
-				s.FontSize(func() float32 { return ts.FontPx(13) }),
+				s.Padding(theme.Space1, 0),
+				theme.Text(theme.TextMD),
 			)
 		ui.Show(func() bool { return strings.TrimSpace(sp.Filter.Get()) != "" }, func() {
 			clearBtn := ui.ButtonBase().Key(k+"model-filter-clear").Label(locales.CommonClearSearch()).
 				Style(
-					s.Width(22),
-					s.Height(22),
-					s.Radius(11),
+					s.Width(theme.ControlSM),
+					s.Height(theme.ControlSM),
+					s.Radius(theme.RadiusFull),
 					s.Justify(s.Center),
 					s.Align(s.Center),
 					s.Hover(s.Background(theme.HoverBg)),
@@ -302,7 +298,7 @@ func viewModelSearchSlot(ts *theme.ThemeState, sp ModelPickerSpec) {
 
 func viewModelGroupsList(ts *theme.ThemeState, hub *session.Hub, sp ModelPickerSpec, scope *ui.Signal[string]) {
 	ui.ScrollView().Key(sp.KeyPrefix+"model-picker-scroll").Style(s.MaxHeight(300), s.Width(s.Fill)).Children(func() {
-		ui.Column().Style(s.Width(s.Fill), s.Padding(4), s.Gap(2)).Children(func() {
+		ui.Column().Style(s.Width(s.Fill), s.Padding(theme.Space1), s.Gap(theme.SpaceHalf)).Children(func() {
 			ui.Dynamic(func() {
 				sp.Rev()
 				models := hub.AvailableModels()
@@ -358,7 +354,7 @@ func viewModelGroupsList(ts *theme.ThemeState, hub *session.Hub, sp ModelPickerS
 								},
 							}
 						}
-						ui.Box().Style(s.Width(s.Fill), s.Padding(6)).Children(func() {
+						ui.Box().Style(s.Width(s.Fill), s.Padding(theme.Space2)).Children(func() {
 							kit.EmptyState(kit.EmptyStateSpec{
 								Size:    kit.EmptyCard,
 								Kind:    kit.EmptyFirstUse,
@@ -401,22 +397,22 @@ func viewModelGroupsList(ts *theme.ThemeState, hub *session.Hub, sp ModelPickerS
 					return
 				}
 				if len(favs) > 0 {
-					ui.Row().Style(s.Width(s.Fill), s.Padding(4, 10, 2, 10), s.Gap(6), s.Align(s.Center)).Children(func() {
+					ui.Row().Style(s.Width(s.Fill), s.Padding(theme.Space1, theme.Space3, theme.SpaceHalf, theme.Space3), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 						theme.Glyph("star", 12, theme.WarningSolid)
-						ui.Text(locales.ModelFavorites()).Style(s.FontSize(11.5), s.FontWeight(600), s.TextColor(s.Palette.TextMuted))
+						ui.Text(locales.ModelFavorites()).Style(theme.Text(theme.TextSM), s.FontWeight(600), s.TextColor(s.Palette.TextMuted))
 					})
 					for _, m := range favs {
 						viewModelRow(ts, hub, sp, "f:", m, cur)
 					}
 				}
 				for gi, g := range groups {
-					topPad := float32(4)
+					topPad := float32(theme.Space1)
 					if gi > 0 || len(favs) > 0 {
-						topPad = 8
+						topPad = theme.Space2
 					}
-					ui.Row().Key(sp.KeyPrefix+"pgrp:"+g.provider).Style(s.Width(s.Fill), s.Padding(topPad, 10, 3, 10), s.Gap(6), s.Align(s.Center)).Children(func() {
+					ui.Row().Key(sp.KeyPrefix+"pgrp:"+g.provider).Style(s.Width(s.Fill), s.Padding(topPad, theme.Space3, theme.Space1, theme.Space3), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 						theme.VendorLogo(g.provider, 13)
-						ui.Text(theme.VendorDisplayName(g.provider)).Style(s.FontSize(11.5), s.FontWeight(600), s.TextColor(s.Palette.TextMuted))
+						ui.Text(theme.VendorDisplayName(g.provider)).Style(theme.Text(theme.TextSM), s.FontWeight(600), s.TextColor(s.Palette.TextMuted))
 					})
 					for _, m := range g.models {
 						viewModelRow(ts, hub, sp, "m:", m, cur)
@@ -435,9 +431,9 @@ func viewModelRow(ts *theme.ThemeState, hub *session.Hub, sp ModelPickerSpec, pr
 
 	attrs := []s.Attr{
 		s.Width(s.Fill),
-		s.Padding(7, 10),
-		s.Radius(8),
-		s.Gap(8),
+		s.Padding(theme.Space2, theme.Space3),
+		s.Radius(theme.RadiusMD),
+		s.Gap(theme.Space2),
 		s.Align(s.Center),
 	}
 	if active {
@@ -448,7 +444,7 @@ func viewModelRow(ts *theme.ThemeState, hub *session.Hub, sp ModelPickerSpec, pr
 
 	row := ui.Row().Key(prefix + keyID).Style(attrs...)
 	row.Children(func() {
-		pick := ui.Row().Key("pick:"+prefix+keyID).Style(s.Grow(1), s.MinWidth(0), s.Gap(8), s.Align(s.Center), s.Cursor(s.CursorPointer)).Label(keyID)
+		pick := ui.Row().Key("pick:"+prefix+keyID).Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.Space2), s.Align(s.Center), s.Cursor(s.CursorPointer)).Label(keyID)
 		weight := s.Regular
 		if active {
 			weight = s.Medium
@@ -456,7 +452,7 @@ func viewModelRow(ts *theme.ThemeState, hub *session.Hub, sp ModelPickerSpec, pr
 		pick.Children(func() {
 			theme.ModelLogo(m.Provider, m.ID, 16)
 			title := modelDisplayTitle(&m, m.ID)
-			kit.MiddleText(title, kit.IDTail(title, 12), func() s.Attr { return s.Of(s.FontSize(ts.FontPx(13)), s.FontWeight(weight)) }, s.TextColor(s.Palette.Text))
+			kit.MiddleText(title, kit.IDTail(title, 12), func() s.Attr { return s.Of(s.FontSize(ts.FontPx(theme.TextMD)), s.FontWeight(weight)) }, s.TextColor(s.Palette.Text))
 		})
 		pick.OnClick(func() {
 			sp.Open.Set(false)
@@ -475,9 +471,9 @@ func viewModelRow(ts *theme.ThemeState, hub *session.Hub, sp ModelPickerSpec, pr
 		}
 		favBtn := ui.ButtonBase().Key("fav:"+prefix+keyID).Label(favLabel).Tooltip(favLabel).
 			Style(
-				s.Width(24),
-				s.Height(24),
-				s.Radius(6),
+				s.Width(theme.ControlSM),
+				s.Height(theme.ControlSM),
+				s.Radius(theme.RadiusSM),
 				s.Justify(s.Center),
 				s.Align(s.Center),
 				s.NoShrink(true),

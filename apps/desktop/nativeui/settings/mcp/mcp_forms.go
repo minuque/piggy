@@ -15,7 +15,7 @@ import (
 
 func viewMcpConfigTab(ts *theme.ThemeState, st *State, hub *session.Hub, srv gateway.McpServerItem, status mcpStatusInfo) {
 	mui := st.UI
-	ui.Column().Style(s.Width(s.Fill), s.Gap(12)).Children(func() {
+	ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space3)).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
 			ui.Segmented(mui.ConfigMode, locales.McpModeForm(), locales.McpModeJson()).Key("mcp-cfg-mode:" + srv.Name)
 		})
@@ -23,15 +23,15 @@ func viewMcpConfigTab(ts *theme.ThemeState, st *State, hub *session.Hub, srv gat
 			if mode == 1 {
 				ui.Column().Style(
 					s.Width(s.Fill),
-					s.Padding(14, 16),
-					s.Gap(10),
-					s.Radius(10),
+					s.Padding(theme.Space3, theme.Space4),
+					s.Gap(theme.Space2),
+					s.Radius(theme.RadiusLG),
 					s.Background(theme.SurfaceCard),
 					s.BorderWidth(1),
 					s.BorderColor(s.Palette.Border),
 				).Children(func() {
-					ui.TextArea(mui.DraftJSON).Key("mcp-cfg-json:"+srv.Name).Style(s.Width(s.Fill), s.MinHeight(180), s.Font(ts.MonoFont), s.FontSize(12.5))
-					ui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8)).Children(func() {
+					ui.TextArea(mui.DraftJSON).Key("mcp-cfg-json:"+srv.Name).Style(s.Width(s.Fill), s.MinHeight(180), s.Font(ts.MonoFont), theme.Text(theme.TextMD))
+					ui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(theme.Space2)).Children(func() {
 						kit.PrimaryButton(locales.CommonSave()).Key("mcp-cfg-json-save:" + srv.Name).Disabled(mui.Saving.Get).OnClick(func() {
 							entries, err := parseMcpJsonEntries(mui.DraftJSON.Peek(), srv.Name)
 							if err != nil {
@@ -64,15 +64,15 @@ func viewMcpConfigTab(ts *theme.ThemeState, st *State, hub *session.Hub, srv gat
 		}
 		ui.Column().Style(
 			s.Width(s.Fill),
-			s.Margin(8, 0, 0, 0),
-			s.Radius(10),
+			s.Margin(theme.Space2, 0, 0, 0),
+			s.Radius(theme.RadiusLG),
 			s.BorderWidth(1),
 			s.BorderColor(theme.DangerSolid.Alpha(0.3)),
 			s.Overflow(s.Clip),
 		).Children(func() {
-			ui.Row().Style(s.Width(s.Fill), s.Padding(12, 18, 4, 18), s.Gap(6), s.Align(s.Center)).Children(func() {
+			ui.Row().Style(s.Width(s.Fill), s.Padding(theme.Space3, theme.Space4, theme.Space1, theme.Space4), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 				theme.StaticIcon("triangle-alert", 14, theme.DangerSolid)
-				ui.Text(locales.McpDangerTitle()).Style(s.FontSize(12.5), s.FontWeight(500))
+				ui.Text(locales.McpDangerTitle()).Style(theme.Text(theme.TextMD), s.FontWeight(500))
 			})
 			if srv.Transport == "http" && status.Kind == "connected" {
 				shared.Row("mcp-logout-row:"+srv.Name, locales.McpLogout(), locales.McpLogoutDesc(), func() {
@@ -80,7 +80,7 @@ func viewMcpConfigTab(ts *theme.ThemeState, st *State, hub *session.Hub, srv gat
 						logoutMcpServer(st, hub, srv.Name)
 					})
 				})
-				ui.Box().Style(s.Width(s.Fill), s.Padding(0, 18)).Children(func() { ui.Divider() })
+				ui.Box().Style(s.Width(s.Fill), s.Padding(0, theme.Space4)).Children(func() { ui.Divider() })
 			}
 			shared.Row("mcp-del-row:"+srv.Name, delLabel, delDesc, func() {
 				kit.DangerButton(delLabel).Key("mcp-del:" + srv.Name).OnClick(func() {
@@ -98,9 +98,9 @@ func viewMcpCreate(ts *theme.ThemeState, st *State, hub *session.Hub) {
 		mui.Creating.Set(false)
 		syncMcpSelection(st)
 	}
-	ui.Column().Key("mcp-create-view").Style(s.Width(s.Fill), s.Gap(14)).Children(func() {
-		ui.Row().Style(s.Width(s.Fill), s.Gap(10), s.Align(s.Center)).Children(func() {
-			ui.Text(locales.McpAddTitle()).Style(s.FontSize(16), s.FontWeight(600), s.Grow(1))
+	ui.Column().Key("mcp-create-view").Style(s.Width(s.Fill), s.Gap(theme.Space3)).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
+			ui.Text(locales.McpAddTitle()).Style(theme.Text(theme.TextXL), s.FontWeight(600), s.Grow(1))
 			ui.Segmented(mui.CreateMode, locales.McpModeJson(), locales.McpModeForm()).Key("mcp-create-mode")
 		})
 		ui.DynamicOn(mui.CreateMode.Get, func(mode int) {
@@ -118,16 +118,16 @@ func viewMcpCreate(ts *theme.ThemeState, st *State, hub *session.Hub) {
 			}
 			ui.Column().Style(
 				s.Width(s.Fill),
-				s.Padding(14, 16),
-				s.Gap(10),
-				s.Radius(10),
+				s.Padding(theme.Space3, theme.Space4),
+				s.Gap(theme.Space2),
+				s.Radius(theme.RadiusLG),
 				s.Background(theme.SurfaceCard),
 				s.BorderWidth(1),
 				s.BorderColor(s.Palette.Border),
 			).Children(func() {
-				ui.Text(locales.McpJsonHint()).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
-				ui.TextArea(mui.CreateJSON).Key("mcp-create-json").Style(s.Width(s.Fill), s.MinHeight(190), s.Font(ts.MonoFont), s.FontSize(12.5))
-				ui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8)).Children(func() {
+				ui.Text(locales.McpJsonHint()).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))
+				ui.TextArea(mui.CreateJSON).Key("mcp-create-json").Style(s.Width(s.Fill), s.MinHeight(190), s.Font(ts.MonoFont), theme.Text(theme.TextMD))
+				ui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(theme.Space2)).Children(func() {
 					kit.SecondaryButton(locales.CommonCancel()).Key("mcp-create-cancel").OnClick(cancelFn)
 					kit.PrimaryButton(locales.CommonSave()).Key("mcp-create-save").Disabled(mui.Saving.Get).OnClick(func() {
 						entries, err := parseMcpJsonEntries(mui.CreateJSON.Peek(), "")
@@ -146,40 +146,40 @@ func viewMcpCreate(ts *theme.ThemeState, st *State, hub *session.Hub) {
 func viewMcpFormCard(ts *theme.ThemeState, mui *UIState, keyPrefix string, onSave, onCancel func()) {
 	ui.Column().Style(
 		s.Width(s.Fill),
-		s.Padding(14, 16),
-		s.Gap(12),
-		s.Radius(10),
+		s.Padding(theme.Space3, theme.Space4),
+		s.Gap(theme.Space3),
+		s.Radius(theme.RadiusLG),
 		s.Background(theme.SurfaceCard),
 		s.BorderWidth(1),
 		s.BorderColor(s.Palette.Border),
 	).Children(func() {
-		ui.Row().Style(s.Width(s.Fill), s.Gap(10)).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2)).Children(func() {
 			shared.LabeledInput(locales.McpServerName(), mui.DraftName, "linear", keyPrefix+":name", false, false)
-			ui.Column().Style(s.Width(140), s.Gap(4), s.NoShrink(true)).Children(func() {
-				ui.Text(locales.McpTransport()).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+			ui.Column().Style(s.Width(140), s.Gap(theme.Space1), s.NoShrink(true)).Children(func() {
+				ui.Text(locales.McpTransport()).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))
 				ui.Select(mui.DraftTransport, []string{"http", "stdio"}).Key(keyPrefix + ":transport").Label(locales.McpTransport()).Style(s.Width(s.Fill))
 			})
 		})
 		ui.DynamicOn(mui.DraftTransport.Get, func(tr string) {
 			if tr == "stdio" {
 				shared.LabeledInput(locales.McpCommand(), mui.DraftCommand, "npx", keyPrefix+":cmd", false, false)
-				ui.Column().Style(s.Width(s.Fill), s.Gap(4)).Children(func() {
-					ui.Text(locales.McpArgs()).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
-					ui.TextArea(mui.DraftArgs).Placeholder("-y\n@modelcontextprotocol/server-github").Key(keyPrefix+":args").Style(s.Width(s.Fill), s.MinHeight(64), s.Font(ts.MonoFont), s.FontSize(12))
+				ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space1)).Children(func() {
+					ui.Text(locales.McpArgs()).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))
+					ui.TextArea(mui.DraftArgs).Placeholder("-y\n@modelcontextprotocol/server-github").Key(keyPrefix+":args").Style(s.Width(s.Fill), s.MinHeight(64), s.Font(ts.MonoFont), theme.Text(theme.TextSM))
 				})
-				ui.Column().Style(s.Width(s.Fill), s.Gap(4)).Children(func() {
-					ui.Text(locales.McpEnv()).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
-					ui.TextArea(mui.DraftEnv).Placeholder("API_TOKEN=xxx").Key(keyPrefix+":env").Style(s.Width(s.Fill), s.MinHeight(64), s.Font(ts.MonoFont), s.FontSize(12))
+				ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space1)).Children(func() {
+					ui.Text(locales.McpEnv()).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))
+					ui.TextArea(mui.DraftEnv).Placeholder("API_TOKEN=xxx").Key(keyPrefix+":env").Style(s.Width(s.Fill), s.MinHeight(64), s.Font(ts.MonoFont), theme.Text(theme.TextSM))
 				})
 				return
 			}
 			shared.LabeledInput(locales.McpUrl(), mui.DraftURL, "https://mcp.example.com/mcp", keyPrefix+":url", false, false)
-			ui.Column().Style(s.Width(s.Fill), s.Gap(4)).Children(func() {
-				ui.Text(locales.McpHeaders()).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
-				ui.TextArea(mui.DraftHeaders).Placeholder("Authorization: Bearer xxx").Key(keyPrefix+":headers").Style(s.Width(s.Fill), s.MinHeight(64), s.Font(ts.MonoFont), s.FontSize(12))
+			ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space1)).Children(func() {
+				ui.Text(locales.McpHeaders()).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))
+				ui.TextArea(mui.DraftHeaders).Placeholder("Authorization: Bearer xxx").Key(keyPrefix+":headers").Style(s.Width(s.Fill), s.MinHeight(64), s.Font(ts.MonoFont), theme.Text(theme.TextSM))
 			})
 		})
-		ui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(8)).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(theme.Space2)).Children(func() {
 			if onCancel != nil {
 				kit.SecondaryButton(locales.CommonCancel()).Key(keyPrefix + ":cancel").OnClick(onCancel)
 			}
@@ -191,35 +191,35 @@ func viewMcpFormCard(ts *theme.ThemeState, mui *UIState, keyPrefix string, onSav
 func viewMcpInherited(st *State, hub *session.Hub, srv gateway.McpServerItem) {
 	status := resolveMcpStatus(srv, st.Probes[srv.Name])
 	scope := st.Host.Scope(hub)
-	ui.Column().Key("mcp-inherited:"+srv.Name).Style(s.Width(s.Fill), s.Gap(14)).Children(func() {
-		ui.Row().Style(s.Width(s.Fill), s.Gap(12), s.Align(s.Center)).Children(func() {
+	ui.Column().Key("mcp-inherited:"+srv.Name).Style(s.Width(s.Fill), s.Gap(theme.Space3)).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space3), s.Align(s.Center)).Children(func() {
 			ui.Box().Style(
-				s.Width(36), s.Height(36), s.Radius(8), s.Background(theme.SurfaceCard),
+				s.Width(theme.ControlXL), s.Height(theme.ControlXL), s.Radius(theme.RadiusMD), s.Background(theme.SurfaceCard),
 				s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Justify(s.Center), s.Align(s.Center), s.NoShrink(true),
 			).Children(func() {
 				theme.StaticIcon("plug", 18, s.Palette.TextMuted)
 			})
-			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(4)).Children(func() {
-				kit.CutTip(ui.Text(srv.Name).Style(s.FontSize(16), s.FontWeight(600), s.MaxLines(1)))
-				ui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
+			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.Space1)).Children(func() {
+				kit.CutTip(ui.Text(srv.Name).Style(theme.Text(theme.TextXL), s.FontWeight(600), s.MaxLines(1)))
+				ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 					ui.Text(locales.McpGroupInherited()).Style(
-						s.FontSize(11.5), s.TextColor(s.Palette.TextMuted), s.Background(s.Palette.SurfaceHover), s.Padding(2, 7), s.Radius(999),
+						theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.Background(s.Palette.SurfaceHover), s.Padding(theme.SpaceHalf, theme.Space2), s.Radius(theme.RadiusFull),
 					)
 					ui.Text(status.Label).Style(
-						s.FontSize(11.5), s.FontWeight(500), s.TextColor(status.BadgeFg), s.Background(status.BadgeBg), s.Padding(2, 8), s.Radius(999),
+						theme.Text(theme.TextSM), s.FontWeight(500), s.TextColor(status.BadgeFg), s.Background(status.BadgeBg), s.Padding(theme.SpaceHalf, theme.Space2), s.Radius(theme.RadiusFull),
 					)
 				})
 			})
 		})
 		ui.Column().Style(
-			s.Width(s.Fill), s.Padding(16), s.Gap(12), s.Radius(10),
+			s.Width(s.Fill), s.Padding(theme.Space4), s.Gap(theme.Space3), s.Radius(theme.RadiusLG),
 			s.Background(theme.SurfaceCard), s.BorderWidth(1), s.BorderColor(s.Palette.Border),
 		).Children(func() {
-			ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+			ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 				theme.StaticIcon("info", 16, s.Palette.TextMuted)
-				ui.Text(locales.McpInheritedInfo()).Style(s.FontSize(13), s.TextColor(s.Palette.Text), s.Grow(1))
+				ui.Text(locales.McpInheritedInfo()).Style(theme.Text(theme.TextMD), s.TextColor(s.Palette.Text), s.Grow(1))
 			})
-			ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Justify(s.End)).Children(func() {
+			ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Justify(s.End)).Children(func() {
 				kit.SecondaryButton(locales.McpEditGlobal()).Key("mcp-edit-global:" + srv.Name).OnClick(func() {
 					st.UI.SelectedName.Set(srv.Name)
 					st.UI.SelectedKind.Set("own")
@@ -241,19 +241,19 @@ func viewMcpInherited(st *State, hub *session.Hub, srv gateway.McpServerItem) {
 }
 
 func viewMcpInvalid(ts *theme.ThemeState, st *State, act Actions, inv gateway.McpInvalidEntry) {
-	ui.Column().Key("mcp-invalid:"+inv.Name).Style(s.Width(s.Fill), s.Gap(14)).Children(func() {
-		ui.Row().Style(s.Width(s.Fill), s.Gap(10), s.Align(s.Center)).Children(func() {
-			ui.Text(inv.Name).Style(s.FontSize(16), s.FontWeight(600))
+	ui.Column().Key("mcp-invalid:"+inv.Name).Style(s.Width(s.Fill), s.Gap(theme.Space3)).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
+			ui.Text(inv.Name).Style(theme.Text(theme.TextXL), s.FontWeight(600))
 			ui.Text(locales.McpInvalidBadge()).Style(
-				s.FontSize(11.5), s.FontWeight(500), s.TextColor(theme.DangerSolid), s.Background(theme.DangerSubtle), s.Padding(2, 8), s.Radius(999),
+				theme.Text(theme.TextSM), s.FontWeight(500), s.TextColor(theme.DangerSolid), s.Background(theme.DangerSubtle), s.Padding(theme.SpaceHalf, theme.Space2), s.Radius(theme.RadiusFull),
 			)
 		})
 		ui.Column().Style(
-			s.Width(s.Fill), s.Padding(16), s.Gap(10), s.Radius(10),
+			s.Width(s.Fill), s.Padding(theme.Space4), s.Gap(theme.Space2), s.Radius(theme.RadiusLG),
 			s.Background(theme.DangerSubtle), s.BorderWidth(1), s.BorderColor(theme.DangerSolid.Alpha(0.35)),
 		).Children(func() {
-			ui.Text(inv.Message).Style(s.Font(ts.MonoFont), s.FontSize(12.5), s.TextColor(theme.DangerSolid))
-			ui.Text(locales.McpInvalidHint()).Style(s.FontSize(12.5), s.TextColor(s.Palette.TextMuted))
+			ui.Text(inv.Message).Style(s.Font(ts.MonoFont), theme.Text(theme.TextMD), s.TextColor(theme.DangerSolid))
+			ui.Text(locales.McpInvalidHint()).Style(theme.Text(theme.TextMD), s.TextColor(s.Palette.TextMuted))
 			if st.Scope.File != "" && act.OpenPath != nil {
 				filePath := st.Scope.File
 				ui.Row().Style(s.Width(s.Fill), s.Justify(s.End)).Children(func() {

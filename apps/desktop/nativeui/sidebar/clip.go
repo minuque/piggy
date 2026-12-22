@@ -49,8 +49,8 @@ func renameableTitle(ts *theme.ThemeState, st *State, hub *session.Hub, id strin
 			style.Grow(1),
 			style.MinWidth(0),
 			style.Height(height),
-			style.Padding(0, 6),
-			style.Radius(6),
+			style.Padding(0, theme.Space2),
+			style.Radius(theme.RadiusSM),
 			style.FontSize(func() float32 { return bodyFontSize(ts) }),
 			style.Background(style.Palette.Background),
 			style.BorderWidth(1),
@@ -65,5 +65,5 @@ func renameableTitle(ts *theme.ThemeState, st *State, hub *session.Hub, id strin
 }
 
 func trailing(children func()) {
-	ui.Row().Style(style.NoShrink(true), style.Gap(4), style.Align(style.Center)).Children(children)
+	ui.Row().Style(style.NoShrink(true), style.Gap(theme.Space1), style.Align(style.Center)).Children(children)
 }

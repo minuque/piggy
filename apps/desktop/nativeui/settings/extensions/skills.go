@@ -59,7 +59,7 @@ func viewSkillsTopActions(ts *theme.ThemeState, st *State, hub *session.Hub, act
 		if !ok {
 			return
 		}
-		ui.Row().Style(s.Gap(8), s.Align(s.Center), s.NoShrink(true)).Children(func() {
+		ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center), s.NoShrink(true)).Children(func() {
 			if act.OpenPath != nil {
 				target := filepath.Dir(item.FilePath)
 				kit.SecondaryButton(locales.ExtOpenLocation()).Key("skill-open-loc:" + item.FilePath).OnClick(func() {
@@ -85,7 +85,7 @@ func viewSkillsTopActions(ts *theme.ThemeState, st *State, hub *session.Hub, act
 
 func viewSkillsList(ts *theme.ThemeState, st *State, hub *session.Hub) {
 	ui.ScrollView().Key("skills-list-scroll").Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(func() {
-		ui.Column().Style(s.Width(s.Fill), s.Padding(18, 28, 28, 28), s.Gap(18)).Children(func() {
+		ui.Column().Style(s.Width(s.Fill), s.Padding(theme.Space4, theme.Space7, theme.Space7, theme.Space7), s.Gap(theme.Space4)).Children(func() {
 			scope := st.Scope(hub)
 			shared.Group(locales.SkillCommands(), nil, []func(){
 				func() {
@@ -148,15 +148,15 @@ func viewSkillsList(ts *theme.ThemeState, st *State, hub *session.Hub) {
 func viewSkillRow(ts *theme.ThemeState, st *State, hub *session.Hub, item gateway.SkillItem, own bool) {
 	ui.Row().Key("sk:"+item.FilePath).Style(
 		s.Width(s.Fill),
-		s.Padding(12, 18),
-		s.Gap(12),
+		s.Padding(theme.Space3, theme.Space4),
+		s.Gap(theme.Space3),
 		s.Align(s.Center),
 		s.Hover(s.Background(theme.HoverBg)),
 	).Children(func() {
 		head := ui.Row().Key("sk-head:"+item.FilePath).Label(item.Name).Role(ui.RoleListItem).Focusable().Style(
 			s.Grow(1),
 			s.MinWidth(0),
-			s.Gap(12),
+			s.Gap(theme.Space3),
 			s.Align(s.Center),
 			s.Cursor(s.CursorPointer),
 		).OnClick(func() {
@@ -164,15 +164,15 @@ func viewSkillRow(ts *theme.ThemeState, st *State, hub *session.Hub, item gatewa
 		})
 		head.Children(func() {
 			shared.IconBox("zap", 30, 16, 8)
-			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(3)).Children(func() {
-				ui.Row().Style(s.Gap(6), s.Align(s.Center), s.Wrap(true)).Children(func() {
-					kit.CutTip(ui.Text(item.Name).Style(s.FontSize(13.5), s.FontWeight(500), s.MaxLines(1)))
+			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.Space1)).Children(func() {
+				ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center), s.Wrap(true)).Children(func() {
+					kit.CutTip(ui.Text(item.Name).Style(theme.Text(theme.TextLG), s.FontWeight(500), s.MaxLines(1)))
 					if item.DisableModelInvocation {
 						shared.Chip(locales.SkillManualOnly(), s.Palette.TextMuted, s.Palette.SurfaceHover, false, ts)
 					}
 				})
 				if strings.TrimSpace(item.Description) != "" {
-					ui.Text(item.Description).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.MaxLines(2))
+					ui.Text(item.Description).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.MaxLines(2))
 				}
 			})
 		})
@@ -194,7 +194,7 @@ func viewSkillRow(ts *theme.ThemeState, st *State, hub *session.Hub, item gatewa
 		if item.Enabled {
 			label, col = locales.CommonEnabled(), s.Palette.Success
 		}
-		ui.Text(label).Style(s.FontSize(12), s.TextColor(col))
+		ui.Text(label).Style(theme.Text(theme.TextSM), s.TextColor(col))
 	})
 }
 
@@ -205,8 +205,8 @@ func viewSkillDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 		s.Width(s.Fill),
 		s.Grow(1),
 		s.MinHeight(0),
-		s.Padding(16, 24, 20, 24),
-		s.Gap(14),
+		s.Padding(theme.Space4, theme.Space6, theme.Space5, theme.Space6),
+		s.Gap(theme.Space3),
 	).Children(func() {
 		ui.Dynamic(func() {
 			sui.DetailRev.Get()
@@ -251,7 +251,7 @@ func viewSkillDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 			selected := sui.SelectedFile.Get()
 			sui.MdSource.Get()
 			if len(detail.Files) > 0 {
-				ui.Row().Style(s.Width(s.Fill), s.Margin(0, 24, 0, 0), s.Gap(6), s.Align(s.Center), s.Wrap(true)).Children(func() {
+				ui.Row().Style(s.Width(s.Fill), s.Margin(0, theme.Space6, 0, 0), s.Gap(theme.Space2), s.Align(s.Center), s.Wrap(true)).Children(func() {
 					skillFileChip(ts, st, hub, item, skillMainFileLabel(item), "", selected == "")
 					for _, raw := range detail.Files {
 						file := raw
@@ -286,8 +286,8 @@ func skillFileChip(ts *theme.ThemeState, st *State, hub *session.Hub, item gatew
 		border = s.Palette.Accent.Alpha(0.55)
 	}
 	btn := ui.ButtonBase().Key("sk-file:"+item.FilePath+":"+file).Label(label).Style(
-		s.Padding(4, 9),
-		s.Radius(7),
+		s.Padding(theme.Space1, theme.Space2),
+		s.Radius(theme.RadiusSM),
 		s.BorderWidth(1),
 		s.BorderColor(border),
 		s.Background(bg),
@@ -297,9 +297,9 @@ func skillFileChip(ts *theme.ThemeState, st *State, hub *session.Hub, item gatew
 		selectSkillFile(st, hub, item, file)
 	})
 	btn.Children(func() {
-		ui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
+		ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 			theme.FileIcon(label, false, ts.FontPx(13))
-			ui.Text(label).Style(s.Font(ts.MonoFont), s.FontSize(12), s.TextColor(s.Palette.Text))
+			ui.Text(label).Style(s.Font(ts.MonoFont), theme.Text(theme.TextSM), s.TextColor(s.Palette.Text))
 		})
 	})
 }

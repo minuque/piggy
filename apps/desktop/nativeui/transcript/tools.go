@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
-	"time"
 	"unicode/utf8"
 
 	"github.com/egoist/mygo/style"
@@ -17,10 +16,10 @@ import (
 )
 
 var (
-	collapsePanelTx = &ui.Transition{Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut}}
-	chevronRotateTx = &ui.Transition{Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut}, Pose: true}
-	heightExpandTx  = &ui.Transition{Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut}, Height: true}
-	fadeOverlayTx   = &ui.Transition{Animation: ui.Animation{Duration: 160 * time.Millisecond, Ease: ui.EaseOut}, Opacity: true}
+	collapsePanelTx = &ui.Transition{Animation: ui.Animation{Duration: theme.MotionBase, Ease: ui.EaseOut}}
+	chevronRotateTx = &ui.Transition{Animation: ui.Animation{Duration: theme.MotionBase, Ease: ui.EaseOut}, Pose: true}
+	heightExpandTx  = &ui.Transition{Animation: ui.Animation{Duration: theme.MotionBase, Ease: ui.EaseOut}, Height: true}
+	fadeOverlayTx   = &ui.Transition{Animation: ui.Animation{Duration: theme.MotionBase, Ease: ui.EaseOut}, Opacity: true}
 )
 
 func collapsePanelMotion() style.Attr {
@@ -61,7 +60,7 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 		ui.Column().Style(
 			style.MaxWidth(ts.ChatWidthLength),
 			style.Width(style.Fill),
-			style.Gap(6),
+			style.Gap(theme.Space2),
 		).Children(func() {
 			headerText := func(row session.TimelineRow, withClock bool) string {
 				if row.Live {
@@ -109,7 +108,7 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 				return ""
 			}
 			var cp *ui.CollapsibleParts
-			ui.Row().Style(style.Width(style.Fill), style.Align(style.Center), style.Gap(8)).Children(func() {
+			ui.Row().Style(style.Width(style.Fill), style.Align(style.Center), style.Gap(theme.Space2)).Children(func() {
 				cp = ui.CollapsibleBase(open)
 				tr := cp.Trigger.
 					Key("grp:"+slot.ID).
@@ -132,8 +131,8 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 						style.MinWidth(0),
 						style.NoShrink(false),
 						style.Align(style.Center),
-						style.Gap(6),
-						style.Padding(2, 0),
+						style.Gap(theme.Space2),
+						style.Padding(theme.SpaceHalf, 0),
 						style.Cursor(style.CursorPointer),
 						style.TextColor(func() style.Color {
 							if open.Get() {
@@ -166,7 +165,7 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 						ui.Text(durationText).Style(
 							style.Font(ts.BodyFont),
 							style.FontSize(func() float32 { return max(10, ts.CodeSize.Get()-0.5) }),
-							style.Margin(0, 0, 0, 2),
+							style.Margin(0, 0, 0, theme.SpaceHalf),
 							style.NoShrink(true),
 							style.TextColor(style.Palette.TextMuted),
 						)
@@ -186,7 +185,7 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 				panel.Style(style.Width(style.Fill), collapsePanelMotion())
 				ui.DynamicOn(func() bool { return isThinkingOnlySteps(slot.Row.Get().Steps) }, func(thinkingOnly bool) {
 					if thinkingOnly {
-						ui.Column().Style(style.Width(style.Fill), style.Padding(2, 0, 4, 6), style.Gap(8)).Children(func() {
+						ui.Column().Style(style.Width(style.Fill), style.Padding(theme.SpaceHalf, 0, theme.Space1, theme.Space2), style.Gap(theme.Space2)).Children(func() {
 							ui.Dynamic(func() {
 								for _, step := range slot.Row.Get().Steps {
 									if txt := thinkingDisplayText(step); txt != "" {
@@ -200,7 +199,7 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 					acc := ui.AccordionBase()
 					acc.Root.Style(
 						style.Width(style.Fill),
-						style.Radius(8),
+						style.Radius(theme.RadiusMD),
 						style.BorderWidth(1),
 						style.BorderColor(style.Palette.Border),
 						style.Overflow(style.Clip),
@@ -252,8 +251,8 @@ func isThinkingOnlySteps(steps []session.ToolStep) bool {
 }
 
 func viewThoughtQuote(ts *theme.ThemeState, text string) {
-	ui.Row().Style(style.Width(style.Fill), style.Align(style.Stretch), style.Gap(12)).Children(func() {
-		ui.Box().Style(style.Width(2), style.Radius(1), style.Background(style.Palette.Border), style.NoShrink(true))
+	ui.Row().Style(style.Width(style.Fill), style.Align(style.Stretch), style.Gap(theme.Space3)).Children(func() {
+		ui.Box().Style(style.Width(2), style.Radius(theme.Radius2XS), style.Background(style.Palette.Border), style.NoShrink(true))
 		ui.Text(text).Selectable().Style(
 			style.Font(ts.BodyFont),
 			style.FontSize(ts.CodeSize),
@@ -298,7 +297,7 @@ func viewThoughtStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hu
 	})
 	ui.DynamicOn(encrypted.Get, func(onlyEncrypted bool) {
 		if onlyEncrypted {
-			ui.Row().Style(style.Width(style.Fill), style.Align(style.Center), style.Gap(10), style.Padding(8, 12)).Children(func() {
+			ui.Row().Style(style.Width(style.Fill), style.Align(style.Center), style.Gap(theme.Space2), style.Padding(theme.Space2, theme.Space3)).Children(func() {
 				ui.Text(locales.ThinkingEncrypted()).Style(
 					style.Font(ts.BodyFont),
 					style.FontSize(ts.CodeSize),
@@ -328,8 +327,8 @@ func viewThoughtStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hu
 			Style(
 				style.Width(style.Fill),
 				style.Align(style.Center),
-				style.Gap(10),
-				style.Padding(8, 12),
+				style.Gap(theme.Space2),
+				style.Padding(theme.Space2, theme.Space3),
 				style.Cursor(style.CursorPointer),
 				style.TextColor(func() style.Color {
 					if open.Get() {
@@ -361,7 +360,7 @@ func viewThoughtStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hu
 			viewDisclosureChevron(tr, open, 14)
 		})
 		cp.Panel(func(panel ui.Element) {
-			panel.Style(style.Width(style.Fill), style.Padding(0, 12, 10, 12), collapsePanelMotion())
+			panel.Style(style.Width(style.Fill), style.Padding(0, theme.Space3, theme.Space2, theme.Space3), collapsePanelMotion())
 			ui.DynamicOn(thinking.Get, func(text string) {
 				viewThoughtQuote(ts, text)
 			})
@@ -447,8 +446,8 @@ func viewToolStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hub *
 		Style(
 			style.Width(style.Fill),
 			style.Align(style.Center),
-			style.Gap(10),
-			style.Padding(8, 12),
+			style.Gap(theme.Space2),
+			style.Padding(theme.Space2, theme.Space3),
 			style.Cursor(style.CursorPointer),
 			style.TextColor(func() style.Color {
 				if open.Get() {
@@ -484,7 +483,7 @@ func viewToolStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hub *
 			ui.Show(func() bool { return removed.Get() > 0 }, func() {
 				kit.DiffChip(ts, func() string { return fmt.Sprintf("-%d", removed.Get()) }, theme.DangerSolid, theme.DangerSubtle)
 			})
-		}, style.Grow(1), style.MinWidth(0), style.Gap(6))
+		}, style.Grow(1), style.MinWidth(0), style.Gap(theme.Space2))
 		ui.DynamicOn(imageCount.Get, func(n int) {
 			if n > 0 {
 				viewToolMiniThumbs(ts, st, "step:"+key, collectToolStepThumbs(key, entry.Peek()), false)
@@ -501,7 +500,7 @@ func viewToolStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hub *
 		viewDisclosureChevron(tr, open, 14)
 	})
 	cp.Panel(func(panel ui.Element) {
-		panel.Style(style.Width(style.Fill), style.Padding(0, 12, 12, 12), style.Gap(8), collapsePanelMotion())
+		panel.Style(style.Width(style.Fill), style.Padding(0, theme.Space3, theme.Space3, theme.Space3), style.Gap(theme.Space2), collapsePanelMotion())
 		ui.DynamicOn(entry.Get, func(e *session.ToolCallEntry) {
 			viewToolCard(ts, st, hub, key, e)
 		})

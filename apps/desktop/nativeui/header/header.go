@@ -83,14 +83,14 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 		style.Height(func() style.Length { return style.Px(max(bar.Get().Height, float32(42))) }),
 		style.Padding(func() style.Edges {
 			b := bar.Get()
-			return style.Pad(0, b.Right+8, 0, act.LeftPad(b))
+			return style.Pad(0, b.Right+theme.Space2, 0, act.LeftPad(b))
 		}),
-		style.Gap(8),
+		style.Gap(theme.Space2),
 		style.Align(style.Center),
 		style.BorderColor(style.Palette.Border),
 		style.BorderWidth(0, 0, 1, 0),
 	).DragWindow().Children(func() {
-		crumb := ui.Row().Style(style.Gap(7), style.Grow(1), style.MinWidth(0), style.Align(style.Center), style.Overflow(style.Clip))
+		crumb := ui.Row().Style(style.Gap(theme.Space2), style.Grow(1), style.MinWidth(0), style.Align(style.Center), style.Overflow(style.Clip))
 		crumbW := crumb.Size()
 		cwdFolded := func() bool { return crumbW.Get().Width < cwdFoldWidth }
 		crumb.Children(func() {
@@ -98,7 +98,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 				dir := ui.ButtonBase().Key("header-dir").Label(func() string { return st.Cwd.Get() }).
 					Group().
 					Style(
-						style.Gap(6),
+						style.Gap(theme.Space2),
 						style.Padding(0),
 						style.Background(style.Transparent),
 						style.BorderWidth(0),
@@ -153,7 +153,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 		})
 
 		ui.Show(func() bool { return act.ShowMetrics.Get() && act.Metrics.Get() != "" }, func() {
-			ui.Text(act.Metrics).Style(style.FontSize(11), style.TextColor(style.Palette.TextMuted), style.MaxLines(1), style.NoShrink(true))
+			ui.Text(act.Metrics).Style(theme.Text(theme.TextXS), style.TextColor(style.Palette.TextMuted), style.MaxLines(1), style.NoShrink(true))
 		})
 
 		kit.WindowControlsWith(act.Window, act.ViewSwitch)

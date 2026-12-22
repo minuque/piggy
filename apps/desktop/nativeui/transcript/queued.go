@@ -63,7 +63,7 @@ func viewQueuedRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowS
 				style.MaxWidth(ts.ChatWidthLength),
 				style.Width(style.Fill),
 				style.Align(style.End),
-				style.Gap(6),
+				style.Gap(theme.Space2),
 				style.Opacity(func() float32 {
 					if dragging.Get() {
 						return 0.4
@@ -105,12 +105,12 @@ func viewQueuedRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowS
 				})
 			}
 			col.Children(func() {
-				ui.Text(label).Style(style.FontSize(11.5), style.TextColor(labelColor), style.Padding(0, 2))
+				ui.Text(label).Style(theme.Text(theme.TextSM), style.TextColor(labelColor), style.Padding(0, theme.SpaceHalf))
 				bubble = ui.Column().Key("queued-bubble:"+id).Style(
 					style.MaxWidth(style.Percent(85)),
-					style.Padding(10, 14),
-					style.Gap(6),
-					style.Radius(12),
+					style.Padding(theme.Space2, theme.Space4),
+					style.Gap(theme.Space2),
+					style.Radius(theme.RadiusXL),
 					style.BorderWidth(1),
 					style.BorderStyle(style.Dashed),
 					style.BorderColor(func() style.Color {
@@ -186,7 +186,7 @@ func viewQueuedRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowS
 					})
 				}).Label(locales.ComposerQueueActions()).Style(
 					style.Padding(0),
-					style.Gap(2),
+					style.Gap(theme.SpaceHalf),
 				)
 			})
 		})
@@ -226,9 +226,9 @@ func (s *State) queueRows(p *SessionPane, queue []gateway.QueuedMessage, editing
 func viewQueuedSendNow(ts *theme.ThemeState, hub *session.Hub, id string, first bool) {
 	btn := ui.ButtonBase().Key("qsteer:"+id).Label(locales.QueueSendNow()).
 		Style(
-			style.Padding(2, 6),
-			style.Gap(4),
-			style.Radius(6),
+			style.Padding(theme.SpaceHalf, theme.Space2),
+			style.Gap(theme.Space1),
+			style.Radius(theme.RadiusSM),
 			style.Cursor(style.CursorPointer),
 			style.TextColor(style.Palette.TextMuted),
 			style.Hover(style.Background(theme.HoverBg), style.TextColor(style.Palette.Text)),
@@ -237,7 +237,7 @@ func viewQueuedSendNow(ts *theme.ThemeState, hub *session.Hub, id string, first 
 	})
 	btn.Children(func() {
 		theme.MutedGlyphFor(btn, "arrow-up", 12)
-		ui.Text(locales.QueueSendNow()).Style(style.FontSize(11.5), style.FontWeight(500))
+		ui.Text(locales.QueueSendNow()).Style(theme.Text(theme.TextSM), style.FontWeight(500))
 	})
 	theme.ShortcutTooltip(ts, btn, locales.QueueSendNowTooltip, func() string {
 		if !first {
@@ -263,9 +263,9 @@ func viewQueuedToggle(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 			ui.Row().Style(style.MaxWidth(ts.ChatWidthLength), style.Width(style.Fill), style.Justify(style.End)).Children(func() {
 				btn := ui.ButtonBase().Key("queued-toggle-btn").Label(label).
 					Style(
-						style.Padding(2, 6),
-						style.Gap(4),
-						style.Radius(6),
+						style.Padding(theme.SpaceHalf, theme.Space2),
+						style.Gap(theme.Space1),
+						style.Radius(theme.RadiusSM),
 						style.Cursor(style.CursorPointer),
 						style.TextColor(style.Palette.TextMuted),
 						style.Hover(style.Background(theme.HoverBg), style.TextColor(style.Palette.Text)),
@@ -274,7 +274,7 @@ func viewQueuedToggle(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 					st.SyncRows(hub)
 				})
 				btn.Children(func() {
-					ui.Text(label()).Style(style.FontSize(12), style.FontWeight(500))
+					ui.Text(label()).Style(theme.Text(theme.TextSM), style.FontWeight(500))
 					theme.StaticIcon("chevron-down", 14, style.Palette.TextMuted).Style(style.Dynamic(func() style.Attr {
 						if row.QueueOpen {
 							return style.Rotate(180)
@@ -288,9 +288,9 @@ func viewQueuedToggle(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 }
 
 func viewQueuedEditing(hub *session.Hub, id string) {
-	ui.Row().Style(style.Gap(6), style.Align(style.Center)).Children(func() {
-		ui.Text(locales.QueueEditing()).Style(style.FontSize(11.5), style.TextColor(style.Palette.Text))
-		kit.SecondaryButton(locales.CommonCancel()).Key("qedit-cancel:"+id).Style(style.Padding(1, 8), style.FontSize(11.5)).OnClick(func() {
+	ui.Row().Style(style.Gap(theme.Space2), style.Align(style.Center)).Children(func() {
+		ui.Text(locales.QueueEditing()).Style(theme.Text(theme.TextSM), style.TextColor(style.Palette.Text))
+		kit.SecondaryButton(locales.CommonCancel()).Key("qedit-cancel:"+id).Style(style.Padding(theme.SpaceHalf, theme.Space2), theme.Text(theme.TextSM)).OnClick(func() {
 			hub.CancelQueueEdit()
 		})
 	})
@@ -302,7 +302,7 @@ func queueDropLine(edge style.Attr) {
 		style.Left(0),
 		style.Right(0),
 		style.Height(2),
-		style.Radius(1),
+		style.Radius(theme.Radius2XS),
 		style.Background(style.Palette.Accent),
 		edge,
 	).PassThrough(true)
@@ -325,11 +325,11 @@ func viewQueuedAttachments(st *State, hub *session.Hub, id string, atts []gatewa
 	if len(files) == 0 {
 		return
 	}
-	ui.Row().Style(style.Gap(8), style.Wrap(true)).Children(func() {
+	ui.Row().Style(style.Gap(theme.Space2), style.Wrap(true)).Children(func() {
 		for _, a := range files {
-			ui.Row().Style(style.Gap(4), style.Align(style.Center)).Children(func() {
+			ui.Row().Style(style.Gap(theme.Space1), style.Align(style.Center)).Children(func() {
 				theme.StaticIcon("paperclip", 12, style.Palette.TextMuted)
-				ui.Text(a.Name).Style(style.FontSize(12), style.TextColor(style.Palette.TextMuted))
+				ui.Text(a.Name).Style(theme.Text(theme.TextSM), style.TextColor(style.Palette.TextMuted))
 			})
 		}
 	})

@@ -5,10 +5,10 @@ import s "github.com/egoist/mygo/style"
 var (
 	RaisedBg          = Raised(SelectedBg)
 	glassRaisedBg     = Raised(GlassSelectedBg)
-	raisedShadowColor = s.LightDark(black.Alpha(0.12), s.Transparent)
+	raisedShadowColor = s.LightDark(Black.Alpha(0.12), s.Transparent)
 	raisedLift        = []s.BoxShadow{{Y: 1, Blur: 2, Color: raisedShadowColor}}
 	raisedPaneEdge    = []s.BoxShadow{
-		{Spread: 0.5, Color: s.LightDark(black.Alpha(0.05), s.Transparent)},
+		{Spread: 0.5, Color: s.LightDark(Black.Alpha(0.05), s.Transparent)},
 		{Y: 1, Blur: 2, Color: raisedShadowColor},
 	}
 	raisedPaneBorder = s.LightDark(s.Transparent, s.Palette.Border)

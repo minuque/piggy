@@ -159,7 +159,7 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 				func() bool { return session.NormalizeChatMaxWidth(st.PrefsSig.Get().ChatMaxWidth) != def.ChatMaxWidth },
 				func() { commitChatWidth(def.ChatMaxWidth) },
 				func() {
-					ui.Row().Style(style.Gap(10), style.Align(style.Center)).Children(func() {
+					ui.Row().Style(style.Gap(theme.Space2), style.Align(style.Center)).Children(func() {
 						ui.StepSlider(chatWidthSig, session.ChatMaxWidthMin, session.ChatMaxWidthMax+session.ChatMaxWidthStep, session.ChatMaxWidthStep).Key("pref-chat-width").Label(locales.AppearanceChatWidth()).Style(style.Width(172)).OnChange(func() {
 							commitChatWidth(chatMaxWidthOfSlider(chatWidthSig.Peek()))
 						})
@@ -168,7 +168,7 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 								return fmt.Sprintf("%dpx", w)
 							}
 							return locales.AppearanceChatWidthUnlimited()
-						}).Style(style.FontSize(12.5), style.TextColor(style.Palette.TextMuted), style.Width(52))
+						}).Style(theme.Text(theme.TextMD), style.TextColor(style.Palette.TextMuted), style.Width(52))
 					})
 				},
 			)
@@ -351,7 +351,7 @@ func viewFontCombobox(
 	onCommit func(string),
 ) {
 	c := ui.Current()
-	ui.Row().Style(style.Gap(6), style.Align(style.Center)).Children(func() {
+	ui.Row().Style(style.Gap(theme.Space2), style.Align(style.Center)).Children(func() {
 		cb := ui.ComboboxBase(input)
 		cb.Input.
 			Placeholder(placeholder).
@@ -366,7 +366,7 @@ func viewFontCombobox(
 			Label(placeholder).
 			Style(
 				style.Width(220),
-				style.Padding(6, 10),
+				style.Padding(theme.Space2, theme.Space3),
 				style.Radius(func() float32 { return c.Theme().Radius }),
 				style.Background(style.Palette.Surface),
 				style.BorderWidth(1),
@@ -377,16 +377,12 @@ func viewFontCombobox(
 		cb.Popup(func(panel ui.Element) {
 			panel.Style(
 				style.Width(240),
-				style.Padding(4),
-				style.Radius(10),
-				style.Background(theme.SurfaceCard),
-				style.BorderWidth(1),
-				style.BorderColor(style.Palette.Border),
-				style.Shadow(style.BoxShadow{X: 0, Y: 8, Blur: 24, Spread: 0, Color: style.RGBA(0, 0, 0, 0.24)}),
+				style.Padding(theme.Space1),
+				theme.PopoverSurface(),
 				style.Overflow(style.Clip),
 			)
 			ui.ScrollView().Style(style.MaxHeight(250), style.Width(style.Fill)).Children(func() {
-				ui.Column().Style(style.Width(style.Fill), style.Gap(2)).Children(func() {
+				ui.Column().Style(style.Width(style.Fill), style.Gap(theme.SpaceHalf)).Children(func() {
 					ui.Dynamic(func() {
 						st.FontsRev.Get()
 						allFonts, ready := theme.SystemFonts()
@@ -398,8 +394,8 @@ func viewFontCombobox(
 						if !filtering {
 							def := cb.Item(defaultLabel).Style(
 								style.Width(style.Fill),
-								style.Padding(6, 10),
-								style.Radius(6),
+								style.Padding(theme.Space2, theme.Space3),
+								style.Radius(theme.RadiusSM),
 								style.Align(style.Center),
 								style.Checked(style.Background(theme.SelectedBg)),
 								style.Hover(style.Background(theme.HoverBg)),
@@ -407,7 +403,7 @@ func viewFontCombobox(
 								onCommit("")
 							})
 							def.Children(func() {
-								ui.Text(defaultLabel).Style(style.FontSize(13), style.TextColor(style.Palette.TextMuted), style.Grow(1))
+								ui.Text(defaultLabel).Style(theme.Text(theme.TextMD), style.TextColor(style.Palette.TextMuted), style.Grow(1))
 								if cur == "" {
 									theme.Glyph("check", 14, style.Palette.Accent)
 								}
@@ -417,8 +413,8 @@ func viewFontCombobox(
 							n := name
 							item := cb.Item(n).Style(
 								style.Width(style.Fill),
-								style.Padding(6, 10),
-								style.Radius(6),
+								style.Padding(theme.Space2, theme.Space3),
+								style.Radius(theme.RadiusSM),
 								style.Align(style.Center),
 								style.Checked(style.Background(theme.SelectedBg)),
 								style.Hover(style.Background(theme.HoverBg)),
@@ -426,7 +422,7 @@ func viewFontCombobox(
 								onCommit(n)
 							})
 							item.Children(func() {
-								kit.CutTip(ui.Text(n).Style(style.Font(n), style.FontSize(13), style.MaxLines(1), style.Grow(1)))
+								kit.CutTip(ui.Text(n).Style(style.Font(n), theme.Text(theme.TextMD), style.MaxLines(1), style.Grow(1)))
 								if n == cur {
 									theme.Glyph("check", 14, style.Palette.Accent)
 								}
@@ -472,15 +468,15 @@ func filterFonts(list []string, query string, filtering bool) []string {
 }
 
 func viewAppearancePreview(ts *theme.ThemeState, st *State) {
-	ui.Column().Key("appearance-preview-section").Style(style.Width(style.Fill), style.Gap(10)).Children(func() {
-		ui.Row().Style(style.Width(style.Fill), style.MinHeight(26), style.Gap(10), style.Align(style.Center)).Children(func() {
-			ui.Text(locales.AppearancePreview()).Style(style.FontSize(13), style.FontWeight(500), style.TextColor(style.Palette.TextMuted))
+	ui.Column().Key("appearance-preview-section").Style(style.Width(style.Fill), style.Gap(theme.Space2)).Children(func() {
+		ui.Row().Style(style.Width(style.Fill), style.MinHeight(theme.ControlMD), style.Gap(theme.Space2), style.Align(style.Center)).Children(func() {
+			ui.Text(locales.AppearancePreview()).Style(theme.Text(theme.TextMD), style.FontWeight(500), style.TextColor(style.Palette.TextMuted))
 		})
 		ui.Column().Key("appearance-preview-card").Style(
 			style.Width(style.Fill),
-			style.Padding(18),
-			style.Gap(14),
-			style.Radius(10),
+			style.Padding(theme.Space4),
+			style.Gap(theme.Space3),
+			style.Radius(theme.RadiusLG),
 			style.Background(theme.SurfaceCard),
 			style.BorderWidth(1),
 			style.BorderColor(style.Palette.Border),
@@ -492,12 +488,12 @@ func viewAppearancePreview(ts *theme.ThemeState, st *State) {
 			)
 			ui.Text(locales.AppearancePreviewBody()).
 				Style(style.Font(ts.BodyFont), style.FontSize(ts.MarkdownSize), style.LineHeight(ts.MarkdownLineHeight), style.TextColor(style.Palette.Text))
-			ui.Row().Style(style.Align(style.Center), style.Gap(6)).Children(func() {
+			ui.Row().Style(style.Align(style.Center), style.Gap(theme.Space2)).Children(func() {
 				ui.Text(locales.AppearancePreviewTools()).Style(style.Font(ts.BodyFont), style.FontSize(ts.CodeSize), style.TextColor(style.Palette.TextMuted))
-				ui.Box().Style(style.Padding(1, 5), style.Radius(4), style.Background(theme.SuccessSubtle)).Children(func() {
+				ui.Box().Style(style.Padding(theme.SpaceHalf, theme.Space1), style.Radius(theme.RadiusXS), style.Background(theme.SuccessSubtle)).Children(func() {
 					ui.Text("+12").Style(style.Font(ts.BodyFont), style.FontSize(func() float32 { return max(10, ts.CodeSize.Get()-1.5) }), style.FontWeight(500), style.TextColor(style.Palette.Success))
 				})
-				ui.Box().Style(style.Padding(1, 5), style.Radius(4), style.Background(theme.DangerSubtle)).Children(func() {
+				ui.Box().Style(style.Padding(theme.SpaceHalf, theme.Space1), style.Radius(theme.RadiusXS), style.Background(theme.DangerSubtle)).Children(func() {
 					ui.Text("-4").Style(style.Font(ts.BodyFont), style.FontSize(func() float32 { return max(10, ts.CodeSize.Get()-1.5) }), style.FontWeight(500), style.TextColor(theme.DangerSolid))
 				})
 				ui.Text("3s").Style(style.Font(ts.BodyFont), style.FontSize(func() float32 { return max(10, ts.CodeSize.Get()-0.5) }), style.TextColor(style.Palette.TextMuted))
@@ -505,9 +501,9 @@ func viewAppearancePreview(ts *theme.ThemeState, st *State) {
 
 			ui.Column().Style(
 				style.Width(style.Fill),
-				style.Padding(12, 14),
-				style.Gap(4),
-				style.Radius(8),
+				style.Padding(theme.Space3, theme.Space4),
+				style.Gap(theme.Space1),
+				style.Radius(theme.RadiusMD),
 				style.Background(theme.CodeSurfaceBg),
 				style.BorderWidth(1),
 				style.BorderColor(theme.BorderSubtle),

@@ -32,7 +32,7 @@
 | `apps/desktop/cmd/genappicon/` | 应用图标生成工具 | `main.go` |
 | `apps/desktop/nativeui/` `L4` | 顶层编排壳：窗口框架、主区与面板切换、快捷键、更新与模块接线 | `actions.go`、`aliases.go`、`app.go`、`composer_bridge.go`、`frame.go`、`keymap.go`、`main_view.go`、`panels.go`、`startup.go`、`updates.go`、`wiring.go`（+8 测试） |
 | `apps/desktop/nativeui/gateway/` `L1` | 网关 HTTP/WS 客户端、协议 DTO 与宿主 RPC 端口 | `client.go`、`client_http.go`、`client_ws_commands.go`、`context_usage.go`、`host_rpc.go`、`ports.go`、`protocol.go`、`settings_dto.go` |
-| `apps/desktop/nativeui/theme/` `L1` | 设计令牌、调色板、字体、Markdown 主题、图标与本机状态路径 | `duotone.go`、`fileicons.go`、`fonts.go`、`glass.go`、`icons.go`、`kubai.go`、`kubai_motion.go`、`kubai_path.go`、`markdown.go`、`override_cache.go`、`palette.go`、`project_icons.go`、`raised.go`、`shortcut_tip.go`、`statefile.go`、`static_icons.go`、`vendors.go`、`wireframe.go`（+4 测试） |
+| `apps/desktop/nativeui/theme/` `L1` | 设计令牌、调色板、字体、Markdown 主题、图标与本机状态路径 | `diagram.go`、`duotone.go`、`fileicons.go`、`fonts.go`、`glass.go`、`icons.go`、`kubai.go`、`kubai_motion.go`、`kubai_path.go`、`markdown.go`、`override_cache.go`、`palette.go`、`project_icons.go`、`raised.go`、`shortcut_tip.go`、`statefile.go`、`static_icons.go`、`tokens.go`、`vendors.go`、`wireframe.go`（+4 测试） |
 | `apps/desktop/nativeui/theme/fonts/` `L1` | 内置 Geist 字体与许可证 | 4 个资产文件 |
 | `apps/desktop/nativeui/theme/icons/` `L1` | 内置 UI SVG 图标资产 | 68 个资产文件 |
 | `apps/desktop/nativeui/theme/fileicons/` `L1` | 文件类型 SVG 图标资产 | 55 个资产文件 |

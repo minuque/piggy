@@ -159,7 +159,7 @@ func viewGitDiffBody(st *State, hub *session.Hub, entry *gitFileEntry, p string,
 	case entry == nil || entry.loading:
 		kit.Skeleton(kit.SkeletonCompactCard)
 	case entry.errText != "":
-		ui.Box().Style(style.Width(style.Fill), style.Padding(8)).Children(func() {
+		ui.Box().Style(style.Width(style.Fill), style.Padding(theme.Space2)).Children(func() {
 			kit.EmptyState(kit.EmptyStateSpec{
 				Size:  kit.EmptyCard,
 				Kind:  kit.EmptyFailed,

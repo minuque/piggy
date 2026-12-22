@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"slices"
 	"strings"
-	"time"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -92,12 +91,8 @@ func PreviewDialog(ts *theme.ThemeState, st *State, hub *session.Hub) {
 			s.MaxHeight(s.Percent(90)),
 			s.Padding(0),
 			s.Gap(0),
-			s.Radius(16),
+			theme.DialogSurface(),
 			s.Background(theme.SidebarBg),
-			s.BorderWidth(1),
-			s.BorderColor(s.Palette.Border),
-			s.Shadow(s.BoxShadow{X: 0, Y: 20, Blur: 48, Color: s.RGBA(0, 0, 0, 0.32)}),
-			s.Overflow(s.Clip),
 		).Label(locales.ContextWindowTitle())
 		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 			viewPreviewTopBar(ts, st, filter, order, func() { load(true) })
@@ -129,7 +124,7 @@ func viewPreviewSplit(st *State, listOpen *ui.Signal[bool], rail, main func()) {
 			return st.PreviewW.Get()
 		}
 		return 0
-	}, ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut})
+	}, ui.Animation{Duration: theme.MotionBase, Ease: ui.EaseOut})
 	slotW := slotAnim.Get
 	ui.Row().Key("context-preview-split").Style(
 		s.Width(s.Fill),
@@ -193,14 +188,14 @@ func viewPreviewSplit(st *State, listOpen *ui.Signal[bool], rail, main func()) {
 
 func viewPreviewTopBar(ts *theme.ThemeState, st *State, filter *ui.Signal[string], order *ui.Signal[int], onRefresh func()) {
 	size := func(px float32) func() float32 { return func() float32 { return ts.FontPx(px) } }
-	ui.Row().Style(s.Width(s.Fill), s.Padding(theme.ScrollTrack), s.Gap(10), s.Align(s.Center)).Children(func() {
+	ui.Row().Style(s.Width(s.Fill), s.Padding(theme.ScrollTrack), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 		ui.Row().Style(
 			s.Grow(1),
 			s.MinWidth(160),
 			s.MaxWidth(420),
-			s.Padding(4, 10),
-			s.Gap(6),
-			s.Radius(6),
+			s.Padding(theme.Space1, theme.Space3),
+			s.Gap(theme.Space2),
+			s.Radius(theme.RadiusSM),
 			s.Background(theme.SurfaceCard),
 			s.BorderWidth(1),
 			s.BorderColor(s.Palette.Border),
@@ -217,19 +212,19 @@ func viewPreviewTopBar(ts *theme.ThemeState, st *State, filter *ui.Signal[string
 					s.BorderWidth(0),
 					s.BorderColor(s.Transparent),
 					s.Background(s.Transparent),
-					s.Padding(2, 0),
-					s.FontSize(size(13)),
+					s.Padding(theme.SpaceHalf, 0),
+					s.FontSize(size(theme.TextMD)),
 				)
 			ui.Show(func() bool { return strings.TrimSpace(filter.Get()) != "" }, func() {
 				clearBtn := ui.ButtonBase().Key("context-preview-search-clear").Label(locales.CommonClearSearch()).
-					Style(s.Width(20), s.Height(20), s.Radius(10), s.Justify(s.Center), s.Align(s.Center), s.Hover(s.Background(theme.HoverBg)))
+					Style(s.Width(20), s.Height(20), s.Radius(theme.RadiusLG), s.Justify(s.Center), s.Align(s.Center), s.Hover(s.Background(theme.HoverBg)))
 				clearBtn.Children(func() { theme.MutedGlyphFor(clearBtn, "x", 12) })
 				clearBtn.OnClick(func() { filter.Set("") })
 			})
 		})
 		ui.Show(func() bool { return order.Get() == previewChanges }, func() {
 			ui.Text(func() string { return previewReasons(st.UsageSig.Get()) }).
-				Style(s.FontSize(size(12.5)), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
+				Style(s.FontSize(size(theme.TextMD)), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
 		})
 		ui.Spacer()
 		theme.IconButton("rotate-cw", locales.CommonRefresh()).Key("context-preview-refresh").
@@ -254,8 +249,8 @@ func viewPreviewNavBar(ts *theme.ThemeState, st *State, preview *ui.Signal[*gate
 			sel.Set(i)
 		}
 	})
-	size := func() float32 { return ts.FontPx(12.5) }
-	ui.Row().Style(s.Width(s.Fill), s.Padding(6, theme.ScrollTrack), s.Gap(8), s.Align(s.Center), s.Background(theme.SurfaceCard)).Children(func() {
+	size := func() float32 { return ts.FontPx(theme.TextMD) }
+	ui.Row().Style(s.Width(s.Fill), s.Padding(theme.Space2, theme.ScrollTrack), s.Gap(theme.Space2), s.Align(s.Center), s.Background(theme.SurfaceCard)).Children(func() {
 		toggleLabel := func() string {
 			if listOpen.Get() {
 				return locales.SidebarCollapse()
@@ -263,9 +258,9 @@ func viewPreviewNavBar(ts *theme.ThemeState, st *State, preview *ui.Signal[*gate
 			return locales.SidebarExpand()
 		}
 		toggleBtn := ui.ButtonBase().Key("context-preview-list-toggle").Label(toggleLabel).Tooltip(toggleLabel).Style(
-			s.Width(28),
-			s.Height(28),
-			s.Radius(7),
+			s.Width(theme.ControlMD),
+			s.Height(theme.ControlMD),
+			s.Radius(theme.RadiusSM),
 			s.Justify(s.Center),
 			s.Align(s.Center),
 			s.Cursor(s.CursorPointer),
@@ -280,7 +275,7 @@ func viewPreviewNavBar(ts *theme.ThemeState, st *State, preview *ui.Signal[*gate
 		ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Overflow(s.ScrollX), s.Align(s.Center)).Children(func() {
 			tabs := ui.TabsBase(sel)
 			tabs.List.Key("context-preview-tabs").Label(locales.ContextPreviewTabScope()).
-				Style(s.Direction(s.Horizontal), s.Gap(4), s.Align(s.Center)).
+				Style(s.Direction(s.Horizontal), s.Gap(theme.Space1), s.Align(s.Center)).
 				OnChange(func() {
 					if i := sel.Peek(); i >= 0 && i < len(ids) {
 						activeTab.Set(ids[i])
@@ -317,9 +312,9 @@ func viewPreviewNavBar(ts *theme.ThemeState, st *State, preview *ui.Signal[*gate
 						Style(
 							s.Direction(s.Horizontal),
 							s.Align(s.Center),
-							s.Gap(6),
-							s.Padding(4, 9),
-							s.Radius(7),
+							s.Gap(theme.Space2),
+							s.Padding(theme.Space1, theme.Space2),
+							s.Radius(theme.RadiusSM),
 							s.NoShrink(true),
 							s.Cursor(s.CursorPointer),
 							s.BorderWidth(1),
@@ -339,7 +334,7 @@ func viewPreviewNavBar(ts *theme.ThemeState, st *State, preview *ui.Signal[*gate
 						)
 					tab.Children(func() {
 						if tabID != previewTabAll {
-							ui.Box().Style(s.Width(6), s.Height(6), s.Radius(3), s.NoShrink(true), s.Background(dotColor))
+							ui.Box().Style(s.Width(6), s.Height(6), s.Radius(theme.RadiusFull), s.NoShrink(true), s.Background(dotColor))
 						}
 						ui.Text(label).Style(
 							s.FontSize(size),
@@ -357,9 +352,9 @@ func viewPreviewNavBar(ts *theme.ThemeState, st *State, preview *ui.Signal[*gate
 							}),
 							s.MaxLines(1),
 						)
-						ui.Text(tokText).Style(s.FontSize(func() float32 { return ts.FontPx(11.5) }), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.MaxLines(1))
+						ui.Text(tokText).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.MaxLines(1))
 						ui.Show(func() bool { return tabID != previewTabAll && previewTabHasChanges(preview.Get(), tabID) }, func() {
-							ui.Box().Style(s.Width(5), s.Height(5), s.Radius(3), s.NoShrink(true), s.Background(theme.WarningSolid))
+							ui.Box().Style(s.Width(5), s.Height(5), s.Radius(theme.RadiusFull), s.NoShrink(true), s.Background(theme.WarningSolid))
 						})
 					})
 				}
@@ -374,9 +369,9 @@ func viewPreviewOrderSegmented(ts *theme.ThemeState, order *ui.Signal[int], hasC
 		seg := ui.SegmentedBase(order)
 		seg.Group.Key(key).Label(locales.ContextPreviewView()).Style(
 			s.NoShrink(true),
-			s.Padding(2),
-			s.Gap(2),
-			s.Radius(8),
+			s.Padding(theme.SpaceHalf),
+			s.Gap(theme.SpaceHalf),
+			s.Radius(theme.RadiusMD),
 			s.Background(s.Palette.Surface),
 			s.BorderWidth(1),
 			s.BorderColor(theme.BorderSubtle),
@@ -386,8 +381,8 @@ func viewPreviewOrderSegmented(ts *theme.ThemeState, order *ui.Signal[int], hasC
 				idx, text := i, label
 				active := func() bool { return order.Get() == idx }
 				item := seg.Segment().Label(text).Style(
-					s.Padding(3, 8),
-					s.Radius(6),
+					s.Padding(theme.Space1, theme.Space2),
+					s.Radius(theme.RadiusSM),
 					s.Justify(s.Center),
 					s.Align(s.Center),
 					s.Cursor(s.CursorPointer),
@@ -402,7 +397,7 @@ func viewPreviewOrderSegmented(ts *theme.ThemeState, order *ui.Signal[int], hasC
 				)
 				item.Children(func() {
 					ui.Text(text).Style(
-						s.FontSize(func() float32 { return ts.FontPx(12) }),
+						theme.Text(theme.TextSM),
 						s.FontWeight(func() s.Weight {
 							if active() {
 								return s.Weight(600)
@@ -460,8 +455,8 @@ func viewPreviewList(ts *theme.ThemeState, st *State, rows func() []previewRow, 
 		if r.header {
 			lr.Element().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Background(theme.SidebarBg), s.Hover(s.Background(theme.SidebarBg)))
 			ui.Text(previewKindLabel(r.item.Kind)+" · "+fmt.Sprint(r.count)).
-				Style(s.FontSize(size(12)), s.FontWeight(500), s.TextColor(s.Palette.TextMuted), s.Grow(1), s.SingleLine(true))
-			ui.Text(formatTokens(r.total)).Style(s.FontSize(size(12)), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.NoShrink(true), s.SingleLine(true))
+				Style(s.FontSize(size(theme.TextSM)), s.FontWeight(500), s.TextColor(s.Palette.TextMuted), s.Grow(1), s.SingleLine(true))
+			ui.Text(formatTokens(r.total)).Style(s.FontSize(size(theme.TextSM)), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.NoShrink(true), s.SingleLine(true))
 			return
 		}
 		chip, hasChip := previewSourceChip(r.item)
@@ -480,10 +475,10 @@ func viewPreviewList(ts *theme.ThemeState, st *State, rows func() []previewRow, 
 				}
 			}
 		}
-		ui.Column().Style(s.Width(s.Fill), s.Justify(s.Center), s.Gap(3)).Children(func() {
-			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(6)).Children(func() {
+		ui.Column().Style(s.Width(s.Fill), s.Justify(s.Center), s.Gap(theme.Space1)).Children(func() {
+			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(theme.Space2)).Children(func() {
 				if r.showDot {
-					ui.Box().Style(s.Width(6), s.Height(6), s.Radius(3), s.NoShrink(true), s.Background(previewBucketColor(r.item.Bucket)))
+					ui.Box().Style(s.Width(6), s.Height(6), s.Radius(theme.RadiusFull), s.NoShrink(true), s.Background(previewBucketColor(r.item.Bucket)))
 				}
 				switch r.mark {
 				case "+":
@@ -493,23 +488,23 @@ func viewPreviewList(ts *theme.ThemeState, st *State, rows func() []previewRow, 
 				case "~":
 					kit.DiffChip(ts, r.mark, theme.WarningSolid, theme.WarningSolid.Alpha(0.14))
 				}
-				ui.Text(previewTitle(r.item)).Style(s.FontSize(size(13)), s.FontWeight(500), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
-				ui.Text(previewTokens(r.item)).Style(s.FontSize(size(12)), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.NoShrink(true), s.SingleLine(true))
+				ui.Text(previewTitle(r.item)).Style(s.FontSize(size(theme.TextMD)), s.FontWeight(500), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
+				ui.Text(previewTokens(r.item)).Style(s.FontSize(size(theme.TextSM)), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.NoShrink(true), s.SingleLine(true))
 			})
 			if hasChip || sub != "" || rightMeta != "" {
-				ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(6)).Children(func() {
+				ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(theme.Space2)).Children(func() {
 					if hasChip {
 						viewPreviewChip(ts, chip)
 					}
-					ui.Text(sub).Style(s.FontSize(size(12)), s.TextColor(s.Palette.TextMuted), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
+					ui.Text(sub).Style(s.FontSize(size(theme.TextSM)), s.TextColor(s.Palette.TextMuted), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
 					if rightMeta != "" {
-						ui.Text(rightMeta).Style(s.FontSize(size(11.5)), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.NoShrink(true), s.SingleLine(true))
+						ui.Text(rightMeta).Style(s.FontSize(size(theme.TextSM)), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.NoShrink(true), s.SingleLine(true))
 					}
 				})
 			}
 			if r.share > 0 {
-				ui.Box().Style(s.Width(s.Fill), s.Height(3), s.Radius(2), s.Background(theme.BorderSubtle)).Children(func() {
-					ui.Box().Style(s.Width(s.Percent(max(r.share*100, 4))), s.Height(s.Fill), s.Radius(2), s.Background(s.Palette.TextMuted.Alpha(0.65)))
+				ui.Box().Style(s.Width(s.Fill), s.Height(3), s.Radius(theme.Radius2XS), s.Background(theme.BorderSubtle)).Children(func() {
+					ui.Box().Style(s.Width(s.Percent(max(r.share*100, 4))), s.Height(s.Fill), s.Radius(theme.Radius2XS), s.Background(s.Palette.TextMuted.Alpha(0.65)))
 				})
 			}
 		})
@@ -528,8 +523,8 @@ func viewPreviewList(ts *theme.ThemeState, st *State, rows func() []previewRow, 
 		RowStyle(s.Of(
 			s.Direction(s.Vertical),
 			s.Justify(s.Center),
-			s.Padding(0, 10),
-			s.Radius(6),
+			s.Padding(0, theme.Space3),
+			s.Radius(theme.RadiusSM),
 			s.Hover(s.Background(theme.HoverBg)),
 		)).
 		Key("context-preview-list").
@@ -539,12 +534,12 @@ func viewPreviewList(ts *theme.ThemeState, st *State, rows func() []previewRow, 
 func viewPreviewChip(ts *theme.ThemeState, chip previewChip) {
 	ui.Box().Style(
 		s.NoShrink(true),
-		s.Padding(1, 5),
-		s.Radius(4),
+		s.Padding(theme.SpaceHalf, theme.Space1),
+		s.Radius(theme.RadiusXS),
 		s.Background(chip.bg),
 	).Children(func() {
 		ui.Text(chip.text).Style(
-			s.FontSize(func() float32 { return ts.FontPx(11) }),
+			theme.Text(theme.TextXS),
 			s.TextColor(chip.fg),
 			s.MaxLines(1),
 		)

@@ -93,7 +93,7 @@ func DuotoneIconTile(name string, mark style.Color) ui.Element {
 	return ui.Box().Role(ui.RoleNone).Style(
 		style.Width(40),
 		style.Height(40),
-		style.Radius(10),
+		style.Radius(RadiusLG),
 		style.Background(SurfaceCard),
 		style.BorderWidth(1),
 		style.BorderColor(BorderSubtle),

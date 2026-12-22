@@ -14,8 +14,8 @@ import (
 )
 
 var (
-	shelfPanelTx   = &ui.Transition{Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut}}
-	shelfChevronTx = &ui.Transition{Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut}, Pose: true}
+	shelfPanelTx   = &ui.Transition{Animation: ui.Animation{Duration: theme.MotionBase, Ease: ui.EaseOut}}
+	shelfChevronTx = &ui.Transition{Animation: ui.Animation{Duration: theme.MotionBase, Ease: ui.EaseOut}, Pose: true}
 )
 
 func shelfPanelMotion() style.Attr {
@@ -29,8 +29,8 @@ func shelfPanelMotion() style.Attr {
 func viewShelves(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	ui.Column().Style(
 		style.Width(style.Fill),
-		style.Padding(6, 8),
-		style.Gap(4),
+		style.Padding(theme.Space2, theme.Space2),
+		style.Gap(theme.Space1),
 	).Children(func() {
 		hasWorking := func() bool { return len(st.WorkingSig.Get()) > 0 }
 		ui.Show(hasWorking, func() {
@@ -38,7 +38,7 @@ func viewShelves(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions)
 			shelfSummaryTrigger(cp.Trigger, "shelf-working", locales.SidebarWorking(), func() int { return len(st.WorkingSig.Get()) }, st.WorkingExpanded)
 			cp.Panel(func(panel ui.Element) {
 				panel.Style(style.Width(style.Fill), shelfPanelMotion())
-				ui.Column().Style(style.Width(style.Fill), style.Gap(2)).Children(func() {
+				ui.Column().Style(style.Width(style.Fill), style.Gap(theme.SpaceHalf)).Children(func() {
 					ui.For(st.WorkingSig, func(r RowItem) string { return r.Session.ID }, func(r RowItem) {
 						viewWorkingShelfRow(ts, st, hub, act, r)
 					})
@@ -63,7 +63,7 @@ func viewShelves(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions)
 				}
 				limit := min(len(settled), st.ArchivedLimit.Get())
 				ui.ScrollView().Style(style.MaxHeight(220), style.Width(style.Fill)).Children(func() {
-					ui.Column().Style(style.Width(style.Fill), style.Gap(2)).Children(func() {
+					ui.Column().Style(style.Width(style.Fill), style.Gap(theme.SpaceHalf)).Children(func() {
 						for _, s := range settled[:limit] {
 							viewArchivedShelfRow(ts, st, hub, act, s)
 						}
@@ -71,8 +71,8 @@ func viewShelves(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions)
 							rem := len(settled) - limit
 							more := ui.ButtonBase().Key("archived-load-more").Label(locales.SidebarShowMore(rem)).Style(
 								style.Width(style.Fill),
-								style.Height(28),
-								style.Padding(0, 6, 0, 29),
+								style.Height(theme.ControlMD),
+								style.Padding(0, theme.Space2, 0, theme.Space7),
 								style.Justify(style.Start),
 								style.Align(style.Center),
 								style.Cursor(style.CursorPointer),
@@ -82,7 +82,7 @@ func viewShelves(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions)
 								st.ArchivedLimit.Set(st.ArchivedLimit.Peek() + archivedPageStep)
 							})
 							more.Children(func() {
-								ui.Text(locales.SidebarShowMore(rem)).Style(style.FontSize(12))
+								ui.Text(locales.SidebarShowMore(rem)).Style(theme.Text(theme.TextSM))
 							})
 						}
 					})
@@ -100,8 +100,8 @@ func shelfSummaryTrigger(tr ui.Element, key, label string, countFn func() int, e
 		return fmt.Sprintf("%s (%d)", label, countFn())
 	}).Style(
 		style.Width(style.Fill),
-		style.Padding(3, 6, 3, 8),
-		style.Gap(6),
+		style.Padding(theme.Space1, theme.Space2, theme.Space1, theme.Space2),
+		style.Gap(theme.Space2),
 		style.Align(style.Center),
 		style.Cursor(style.CursorPointer),
 		style.TextColor(style.Palette.TextMuted),
@@ -113,7 +113,7 @@ func shelfSummaryTrigger(tr ui.Element, key, label string, countFn func() int, e
 				return label
 			}
 			return fmt.Sprintf("%s (%d)", label, countFn())
-		}).Style(style.FontSize(12), style.FontWeight(500), style.NoShrink(true))
+		}).Style(theme.Text(theme.TextSM), style.FontWeight(500), style.NoShrink(true))
 		ui.Spacer()
 		theme.StaticIconFor(tr, "chevron-right", 14, style.Palette.TextMuted, style.Palette.Text).Style(
 			ui.Animate(shelfChevronTx),
@@ -135,10 +135,10 @@ func viewWorkingShelfRow(ts *theme.ThemeState, st *State, hub *session.Hub, act 
 	card := ui.Column().Key("work-item:"+s.ID).Style(
 		style.Width(style.Fill),
 		style.Height(54),
-		style.Padding(5, 6, 5, 8),
-		style.Gap(2),
+		style.Padding(theme.Space1, theme.Space2, theme.Space1, theme.Space2),
+		style.Gap(theme.SpaceHalf),
 		style.Justify(style.Center),
-		style.Radius(7),
+		style.Radius(theme.RadiusSM),
 		style.Cursor(style.CursorPointer),
 		theme.SidebarHover(st.glass),
 		style.Background(func() style.Color {
@@ -154,7 +154,7 @@ func viewWorkingShelfRow(ts *theme.ThemeState, st *State, hub *session.Hub, act 
 	attachSessionContextMenu(card, st, hub, act, item)
 
 	card.Children(func() {
-		ui.Row().Style(style.Width(style.Fill), style.Height(20), style.Gap(6), style.Align(style.Center)).Children(func() {
+		ui.Row().Style(style.Width(style.Fill), style.Height(20), style.Gap(theme.Space2), style.Align(style.Center)).Children(func() {
 			projectIconView(st, hub, s.Cwd, nil, func() float32 { return dirFontSize(ts) })
 			ui.Text(item.ProjectName).Style(
 				style.FontSize(func() float32 { return dirFontSize(ts) }),
@@ -168,7 +168,7 @@ func viewWorkingShelfRow(ts *theme.ThemeState, st *State, hub *session.Hub, act 
 				style.MaxLines(1),
 				style.Grow(1),
 			)
-			ui.Row().Style(style.Gap(4), style.Align(style.Center), style.NoShrink(true)).Children(func() {
+			ui.Row().Style(style.Gap(theme.Space1), style.Align(style.Center), style.NoShrink(true)).Children(func() {
 				statusIconView(ts, "circle-dashed", theme.Cyan)
 				ui.Text(func() string {
 					if el := session.FormatElapsedShort(item.StartedAt, st.ClockSig.Get()); el != "" {
@@ -202,10 +202,10 @@ func viewArchivedShelfRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 
 	row := ui.Row().Key("shelf-item:"+s.ID).Style(
 		style.Width(style.Fill),
-		style.Height(32),
-		style.Padding(0, 6, 0, 8),
-		style.Radius(7),
-		style.Gap(7),
+		style.Height(theme.ControlLG),
+		style.Padding(0, theme.Space2, 0, theme.Space2),
+		style.Radius(theme.RadiusSM),
+		style.Gap(theme.Space2),
 		style.Align(style.Center),
 		style.Cursor(style.CursorPointer),
 		theme.SidebarHover(st.glass),
@@ -268,7 +268,7 @@ func viewArchivedShelfRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 				ts = s.CreatedAt
 			}
 			if age := shortAge(ts, time.Now()); age != "" {
-				ui.Text(age).Style(style.FontSize(11), style.TextColor(style.Palette.TextMuted), style.NoShrink(true))
+				ui.Text(age).Style(theme.Text(theme.TextXS), style.TextColor(style.Palette.TextMuted), style.NoShrink(true))
 			}
 		})
 	})
@@ -279,8 +279,8 @@ func viewArchivedShelfRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 
 func viewFooter(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	ui.Row().Style(
-		style.Padding(6),
-		style.Gap(8),
+		style.Padding(theme.Space2),
+		style.Gap(theme.Space2),
 		style.Align(style.Center),
 	).Children(func() {
 		ui.Toolbar(func() {
@@ -306,8 +306,8 @@ func viewFooter(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) 
 func viewUpdateButton(act Actions) {
 	label := func() string { return locales.AboutUpdateAvailable(act.Update().Latest) }
 	ui.ButtonBase().Key("update-apply").Label(label).Tooltip(label).Style(
-		style.Padding(4, 12),
-		style.Radius(999),
+		style.Padding(theme.Space1, theme.Space3),
+		style.Radius(theme.RadiusFull),
 		style.Align(style.Center),
 		style.Cursor(style.CursorPointer),
 		style.NoShrink(true),
@@ -316,7 +316,7 @@ func viewUpdateButton(act Actions) {
 		style.Pressed(style.Background(style.Palette.Accent.Alpha(0.28))),
 	).OnClick(act.ApplyUpdate).Children(func() {
 		ui.Text(func() string { return locales.SidebarUpdateTo(act.Update().Latest) }).Style(
-			style.FontSize(12),
+			theme.Text(theme.TextSM),
 			style.FontWeight(500),
 			style.TextColor(style.Palette.Accent),
 			style.SingleLine(true),

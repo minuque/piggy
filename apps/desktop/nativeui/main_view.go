@@ -2,7 +2,6 @@ package nativeui
 
 import (
 	"strconv"
-	"time"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/style"
@@ -37,7 +36,7 @@ func (w *Workbench) viewMainWithWorkspace(slotW func() float32) {
 			style.MinWidth(0),
 			style.MinHeight(0),
 			style.Background(style.Palette.Background),
-			style.Radius(12),
+			style.Radius(theme.RadiusXL),
 			theme.GlassPane(theme.GlassMaterial(w.themeState)),
 			style.Overflow(style.Clip),
 		).Children(func() {
@@ -116,9 +115,9 @@ func (w *Workbench) workspaceActions(slotW func() float32) workspace.Actions {
 
 func (w *Workbench) viewSwitch() {
 	ui.Row().Key("view-switch").Style(
-		style.Padding(2),
-		style.Gap(2),
-		style.Radius(9),
+		style.Padding(theme.SpaceHalf),
+		style.Gap(theme.SpaceHalf),
+		style.Radius(theme.RadiusMD),
 		style.Background(theme.RaisedTrack),
 		style.BorderWidth(1),
 		style.BorderColor(style.Palette.Border),
@@ -203,7 +202,7 @@ func (w *Workbench) viewGitTotals() {
 		count := func(text string, col style.Color) {
 			ui.Text(text).Style(
 				style.Font(w.themeState.MonoFont),
-				style.FontSize(11.5),
+				theme.Text(theme.TextSM),
 				style.TextColor(col),
 			)
 		}
@@ -238,7 +237,7 @@ func (w *Workbench) viewBrowserDot() {
 	})
 }
 
-var viewEnterTx = &ui.Transition{Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut}}
+var viewEnterTx = &ui.Transition{Animation: ui.Animation{Duration: theme.MotionBase, Ease: ui.EaseOut}}
 
 func (w *Workbench) viewEnter() style.Attr {
 	cur := w.currentPanelView()

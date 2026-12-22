@@ -8,8 +8,8 @@ import (
 
 func DiffChip[V ui.StringValue](ts *theme.ThemeState, text V, fg, bg s.Color) {
 	ui.Box().Style(
-		s.Padding(1, 5),
-		s.Radius(4),
+		s.Padding(theme.SpaceHalf, theme.Space1),
+		s.Radius(theme.RadiusXS),
 		s.Background(bg),
 		s.NoShrink(true),
 	).Children(func() {

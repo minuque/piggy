@@ -1,6 +1,10 @@
 # Design System: piggy 原生工作台
 
-只记与 `mygo/ui` 原生渲染契合的视觉偏好与约束；具体色值集中在 [`apps/desktop/nativeui/theme/palette.go`](../apps/desktop/nativeui/theme/palette.go)，本文不重复罗列。
+只记与 `mygo/ui` 原生渲染契合的视觉偏好与约束。设计 token 集中在 [`apps/desktop/nativeui/theme`](../apps/desktop/nativeui/theme)：`palette.go` 放颜色，`tokens.go` 放字号、间距、圆角、控件高、阴影与动效。界面代码只引用 token，写死数值会被 `nativeui/arch_test.go` 拦下。
+
+- **字号** 用 `theme.Text`，自动跟随「界面字号」；测量文字宽度时用 `theme.TextNow`。
+- **间距** 以 4px 为基础单位，2px 半档只给紧凑的列表与徽标。
+- **弹层** 用 `PopoverSurface`、`DialogSurface`、`TooltipSurface`，不另写阴影与边框。
 
 看各状态的实际效果跑 `pnpm designlab`：启动器列出全部场景，每个场景开一个真实 `Workbench` 窗口，数据来自 [`apps/desktop/cmd/designlab`](../apps/desktop/cmd/designlab) 的内存假网关。新增会话状态或界面变体时，在 `fixtures.go` 补一个对应会话。
 

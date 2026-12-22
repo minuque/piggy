@@ -39,18 +39,14 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	st.Host.ToastFn = act.Toast
 	modules := st.modules
 	ui.DialogBase(st.Open, func(backdrop, panel ui.Element) {
-		backdrop.Style(s.Background(s.RGBA(0, 0, 0, 0.5)))
+		backdrop.Style(s.Background(theme.Scrim))
 		panel.Style(
 			s.Width(1200),
 			s.Height(800),
 			s.MaxWidth(s.Percent(94)),
 			s.MaxHeight(s.Percent(90)),
-			s.Radius(14),
+			theme.DialogSurface(),
 			s.Background(theme.FrameBg),
-			s.BorderWidth(1),
-			s.BorderColor(s.Palette.Border),
-			s.Shadow(s.BoxShadow{X: 0, Y: 20, Blur: 48, Spread: 0, Color: s.RGBA(0, 0, 0, 0.32)}),
-			s.Overflow(s.Clip),
 		).Label(locales.SettingsTitle())
 		ui.Row().Style(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Stretch)).Children(func() {
 			viewNav(ts, st, hub, act, modules)
@@ -71,8 +67,8 @@ func tabModuleAt(modules []shared.TabModule, tab int) *shared.TabModule {
 
 func viewNav(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, modules []shared.TabModule) {
 	material := theme.GlassMaterial(ts)
-	ui.Column().Style(s.Width(232), s.Height(s.Fill), s.Padding(18, 12, 14, 12), s.Gap(4)).Children(func() {
-		ui.Box().Style(s.Width(s.Fill), s.Padding(0, 0, 10, 0)).Children(func() {
+	ui.Column().Style(s.Width(232), s.Height(s.Fill), s.Padding(theme.Space4, theme.Space3, theme.Space3, theme.Space3), s.Gap(theme.Space1)).Children(func() {
+		ui.Box().Style(s.Width(s.Fill), s.Padding(0, 0, theme.Space2, 0)).Children(func() {
 			shared.RailSearchField(st.NavQuery, locales.CommonSearch(), "settings-search")
 		})
 		for idx := range modules {
@@ -86,8 +82,8 @@ func viewNav(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, mod
 			ui.Show(matches, func() {
 				btn := ui.ButtonBase().Key("stab:"+mod.Key).Label(lblText).Style(
 					s.Width(s.Fill),
-					s.Padding(9, 12),
-					s.Radius(8),
+					s.Padding(theme.Space2, theme.Space3),
+					s.Radius(theme.RadiusMD),
 					theme.SidebarHover(material),
 					s.Background(func() s.Color {
 						if isActive() {
@@ -98,7 +94,7 @@ func viewNav(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, mod
 					theme.RaisedLift(isActive),
 				)
 				btn.Children(func() {
-					ui.Row().Style(s.Width(s.Fill), s.Gap(10), s.Align(s.Center)).Children(func() {
+					ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 						theme.GlyphForFunc(btn, func() string { return mod.Icon }, 18, func() s.Color {
 							if isActive() {
 								return s.Palette.Text
@@ -106,7 +102,7 @@ func viewNav(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, mod
 							return s.Palette.TextMuted
 						})
 						ui.Text(lblText).Style(
-							s.FontSize(func() float32 { return ts.FontPx(14) }),
+							theme.Text(theme.TextLG),
 							s.TextColor(func() s.Color {
 								if isActive() {
 									return s.Palette.Text
@@ -126,7 +122,7 @@ func viewNav(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, mod
 								return ok
 							}, func() {
 								ui.Spacer()
-								ui.Box().Style(s.Width(7), s.Height(7), s.Radius(4), s.Background(func() s.Color {
+								ui.Box().Style(s.Width(7), s.Height(7), s.Radius(theme.RadiusXS), s.Background(func() s.Color {
 									c, _ := mod.NavBadge(ts, act)
 									return c
 								}))
@@ -165,15 +161,15 @@ func viewNav(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, mod
 			label := locales.SettingsOpenConfigFile()
 			openBtn := ui.ButtonBase().Key("settings-open-config").Label(label).Style(
 				s.AlignSelf(s.Center),
-				s.Padding(6, 12),
-				s.Radius(8),
+				s.Padding(theme.Space2, theme.Space3),
+				s.Radius(theme.RadiusMD),
 				s.Cursor(s.CursorPointer),
 				s.Hover(s.Background(theme.HoverBg)),
 			).OnClick(func() { openPreferencesFile(hub, act.OpenPath) })
 			openBtn.Children(func() {
-				ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+				ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 					theme.GlyphFor(openBtn, "code", 16, s.Palette.TextMuted)
-					ui.Text(label).Style(s.FontSize(func() float32 { return ts.FontPx(13) }), s.TextColor(s.Palette.TextMuted))
+					ui.Text(label).Style(theme.Text(theme.TextMD), s.TextColor(s.Palette.TextMuted))
 				})
 			})
 		}
@@ -234,16 +230,16 @@ func viewPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, mo
 			}
 		},
 	)
-	ui.Box().Style(s.Grow(1), s.Height(s.Fill), s.Padding(8, 8, 8, 0)).Children(func() {
+	ui.Box().Style(s.Grow(1), s.Height(s.Fill), s.Padding(theme.Space2, theme.Space2, theme.Space2, 0)).Children(func() {
 		ui.Column().Style(
 			s.Width(s.Fill),
 			s.Height(s.Fill),
-			s.Radius(11),
+			s.Radius(theme.RadiusLG),
 			s.Background(s.Palette.Background),
 			theme.GlassPane(theme.GlassMaterial(ts)),
 			s.Overflow(s.Clip),
 		).Children(func() {
-			ui.Row().Style(s.Width(s.Fill), s.Padding(12, 14, 12, 28), s.Gap(10), s.Align(s.Center)).Children(func() {
+			ui.Row().Style(s.Width(s.Fill), s.Padding(theme.Space3, theme.Space4, theme.Space3, theme.Space7), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 				ui.Dynamic(func() {
 					mod := tabModuleAt(modules, st.Tab.Get())
 					if mod == nil {
@@ -252,8 +248,8 @@ func viewPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, mo
 					if mod.HeaderTitle != nil && mod.HeaderTitle(ts, hub, act) {
 						return
 					}
-					ui.Row().Style(s.Gap(4), s.Align(s.Center), s.MinWidth(0)).Children(func() {
-						ui.Text(mod.Label()).Style(s.FontSize(func() float32 { return ts.FontPx(16) }), s.FontWeight(600), s.NoShrink(true))
+					ui.Row().Style(s.Gap(theme.Space1), s.Align(s.Center), s.MinWidth(0)).Children(func() {
+						ui.Text(mod.Label()).Style(theme.Text(theme.TextXL), s.FontWeight(600), s.NoShrink(true))
 						if mod.HeaderSuffix != nil {
 							mod.HeaderSuffix(ts, hub, act)
 						}
@@ -283,7 +279,7 @@ func viewPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, mo
 						}
 						st.Open.Set(false)
 					})
-				}).Label(locales.SettingsActions()).Style(s.Padding(0), s.Gap(2), s.NoShrink(true))
+				}).Label(locales.SettingsActions()).Style(s.Padding(0), s.Gap(theme.SpaceHalf), s.NoShrink(true))
 			})
 			ui.Divider()
 
@@ -337,7 +333,7 @@ func renderPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, 
 	}, func() {
 		switch mod.Layout {
 		case shared.PaneSplit:
-			ui.Column().Key(mod.PaneKey).Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Padding(0, 0, 0, 20), s.Gap(12)).Children(content)
+			ui.Column().Key(mod.PaneKey).Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Padding(0, 0, 0, theme.Space5), s.Gap(theme.Space3)).Children(content)
 		case shared.PaneFull:
 			ui.Column().Key(mod.PaneKey).Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(content)
 		default:

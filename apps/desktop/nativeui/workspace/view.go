@@ -2,7 +2,6 @@ package workspace
 
 import (
 	"strconv"
-	"time"
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -78,9 +77,9 @@ func viewTreeToggle(st *State) {
 		return locales.SidebarExpand()
 	}
 	btn := ui.ButtonBase().Key("ws-tree-toggle").Label(label).Tooltip(label).Style(
-		style.Width(28),
-		style.Height(28),
-		style.Radius(7),
+		style.Width(theme.ControlMD),
+		style.Height(theme.ControlMD),
+		style.Radius(theme.RadiusSM),
 		style.Justify(style.Center),
 		style.Align(style.Center),
 		style.Cursor(style.CursorPointer),
@@ -100,7 +99,7 @@ func viewPaneSplit(st *State, rail, main func()) {
 			return st.TreeWidth.Get()
 		}
 		return 0
-	}, ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut})
+	}, ui.Animation{Duration: theme.MotionBase, Ease: ui.EaseOut})
 	slotW := slotAnim.Get
 	ui.Row().Style(
 		style.Width(style.Fill),
@@ -182,9 +181,9 @@ func viewHeader(ts *theme.ThemeState, st *State, hub *session.Hub, actions Actio
 			if actions.HeaderLeftPad != nil {
 				leftPad = actions.HeaderLeftPad(b)
 			}
-			return style.Pad(0, b.Right+8, 0, leftPad)
+			return style.Pad(0, b.Right+theme.Space2, 0, leftPad)
 		}),
-		style.Gap(6),
+		style.Gap(theme.Space2),
 		style.Align(style.Center),
 		style.BorderColor(style.Palette.Border),
 		style.BorderWidth(0, 0, 1, 0),
@@ -242,10 +241,10 @@ func scopeLabel(st *State) string {
 
 func viewScopeButton(ts *theme.ThemeState, st *State, hub *session.Hub) {
 	btn := ui.ButtonBase().Key("ws-scope-btn").Label(func() string { return scopeLabel(st) }).Style(
-		style.Height(28),
-		style.Padding(0, 9),
-		style.Radius(7),
-		style.Gap(6),
+		style.Height(theme.ControlMD),
+		style.Padding(0, theme.Space2),
+		style.Radius(theme.RadiusSM),
+		style.Gap(theme.Space2),
 		style.Align(style.Center),
 		style.Cursor(style.CursorPointer),
 		style.Background(theme.SurfaceCard),
@@ -259,7 +258,7 @@ func viewScopeButton(ts *theme.ThemeState, st *State, hub *session.Hub) {
 	btn.Children(func() {
 		kit.CutTip(ui.Text(func() string { return scopeLabel(st) }).Style(
 			style.Font(ts.MonoFont),
-			style.FontSize(func() float32 { return ts.FontPx(12) }),
+			theme.Text(theme.TextSM),
 			style.TextColor(style.Palette.Text),
 			style.MaxLines(1),
 			style.MinWidth(0),
@@ -267,13 +266,13 @@ func viewScopeButton(ts *theme.ThemeState, st *State, hub *session.Hub) {
 		theme.StaticIcon("chevron-down", 12, style.Palette.TextMuted)
 	})
 	ui.Popover(btn, st.ScopeMenuOpen, func(panel ui.Element) {
-		panel.Style(style.Radius(12), style.Padding(4))
+		panel.Style(style.Radius(theme.RadiusXL), style.Padding(theme.Space1))
 		viewScopePopover(ts, st, hub)
 	})
 }
 
 func viewScopePopover(ts *theme.ThemeState, st *State, hub *session.Hub) {
-	ui.Column().Style(style.Width(280), style.MaxHeight(340), style.Gap(2)).Children(func() {
+	ui.Column().Style(style.Width(280), style.MaxHeight(340), style.Gap(theme.SpaceHalf)).Children(func() {
 		allActive := func() bool { return st.GitCommit.Get() == "" }
 		viewPopoverRow("scope-all", locales.WorkspaceAllChanges(), func() string {
 			ref := st.GitBase.Get()
@@ -289,16 +288,16 @@ func viewScopePopover(ts *theme.ThemeState, st *State, hub *session.Hub) {
 			st.SelectGitCommit(hub, "")
 		})
 
-		ui.Box().Style(style.Width(style.Fill), style.Height(1), style.Background(theme.BorderSubtle), style.Margin(3, 6))
+		ui.Box().Style(style.Width(style.Fill), style.Height(1), style.Background(theme.BorderSubtle), style.Margin(theme.Space1, theme.Space2))
 		ui.Text(locales.WorkspaceCompareAgainst()).Style(
-			style.FontSize(11.5),
+			theme.Text(theme.TextSM),
 			style.FontWeight(style.Semibold),
 			style.TextColor(style.Palette.TextMuted),
-			style.Padding(4, 8, 2, 8),
+			style.Padding(theme.Space1, theme.Space2, theme.SpaceHalf, theme.Space2),
 		)
 
 		ui.ScrollView().Style(style.Width(style.Fill), style.MaxHeight(180)).Children(func() {
-			ui.Column().Style(style.Width(style.Fill), style.Gap(2)).Children(func() {
+			ui.Column().Style(style.Width(style.Fill), style.Gap(theme.SpaceHalf)).Children(func() {
 				ui.Dynamic(func() {
 					refs := st.GitRefs.Get()
 					if len(refs) == 0 {
@@ -317,7 +316,7 @@ func viewScopePopover(ts *theme.ThemeState, st *State, hub *session.Hub) {
 			})
 		})
 
-		ui.Box().Style(style.Width(style.Fill), style.Height(1), style.Background(theme.BorderSubtle), style.Margin(3, 6))
+		ui.Box().Style(style.Width(style.Fill), style.Height(1), style.Background(theme.BorderSubtle), style.Margin(theme.Space1, theme.Space2))
 		viewPopoverRow("scope-commits", locales.WorkspaceCommits(), func() string {
 			return strconv.Itoa(st.GitCommitsTotal.Get())
 		}, func() bool { return false }, func() {
@@ -361,9 +360,9 @@ func viewFilesRefresh(st *State, hub *session.Hub) {
 func viewPopoverRow(key, label string, detailFn func() string, checkedFn func() bool, onClick func()) {
 	ui.Row().Key(key).Style(
 		style.Width(style.Fill),
-		style.Padding(6, 8),
-		style.Radius(8),
-		style.Gap(6),
+		style.Padding(theme.Space2, theme.Space2),
+		style.Radius(theme.RadiusMD),
+		style.Gap(theme.Space2),
 		style.Align(style.Center),
 		style.Cursor(style.CursorPointer),
 		style.Hover(style.Background(theme.HoverBg)),
@@ -372,7 +371,7 @@ func viewPopoverRow(key, label string, detailFn func() string, checkedFn func() 
 			theme.StaticIcon("check", 12, style.Palette.Accent)
 		})
 		kit.CutTip(ui.Text(label).Style(
-			style.FontSize(12.5),
+			theme.Text(theme.TextMD),
 			style.TextColor(style.Palette.Text),
 			style.MaxLines(1),
 			style.Grow(1),
@@ -380,12 +379,10 @@ func viewPopoverRow(key, label string, detailFn func() string, checkedFn func() 
 		))
 		ui.Show(func() bool { return detailFn() != "" }, func() {
 			ui.Text(detailFn).Style(
-				style.FontSize(11.5),
+				theme.Text(theme.TextSM),
 				style.TextColor(style.Palette.TextMuted),
 				style.NoShrink(true),
 			)
 		})
 	})
 }
-
-

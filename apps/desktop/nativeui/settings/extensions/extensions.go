@@ -62,7 +62,7 @@ func viewExtensionsTopActions(st *State, hub *session.Hub, act Actions) {
 				if eui.Detail != nil && eui.Detail.ConfigFile != "" {
 					target = filepath.Dir(eui.Detail.ConfigFile)
 				}
-				ui.Row().Style(style.Gap(8), style.Align(style.Center), style.NoShrink(true)).Children(func() {
+				ui.Row().Style(style.Gap(theme.Space2), style.Align(style.Center), style.NoShrink(true)).Children(func() {
 					if act.OpenPath != nil {
 						kit.SecondaryButton(locales.ExtOpenLocation()).Key("ext-open-loc:" + item.Path).OnClick(func() {
 							act.OpenPath(target)
@@ -85,7 +85,7 @@ func viewExtensionsTopActions(st *State, hub *session.Hub, act Actions) {
 
 func viewExtensionsList(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	eui := st.ExtensionsUI
-	ui.Box().Style(style.Width(style.Fill), style.Padding(18, 28, 0, 28), style.NoShrink(true)).Children(func() {
+	ui.Box().Style(style.Width(style.Fill), style.Padding(theme.Space4, theme.Space7, 0, theme.Space7), style.NoShrink(true)).Children(func() {
 		shared.RailSearchField(eui.Query, locales.ExtSearch(), "ext-search")
 	})
 	noMatch := func() bool {
@@ -104,7 +104,7 @@ func viewExtensionsList(ts *theme.ThemeState, st *State, hub *session.Hub, act A
 		})
 	}, func() {
 		ui.ScrollView().Key("ext-list-scroll").Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill)).Children(func() {
-			ui.Column().Style(style.Width(style.Fill), style.Padding(18, 28, 28, 28), style.Gap(18)).Children(func() {
+			ui.Column().Style(style.Width(style.Fill), style.Padding(theme.Space4, theme.Space7, theme.Space7, theme.Space7), style.Gap(theme.Space4)).Children(func() {
 				ui.Dynamic(func() {
 					q := strings.ToLower(strings.TrimSpace(eui.Query.Get()))
 					piggy := filterExtensions(st.Extensions.Piggy, q)
@@ -160,7 +160,7 @@ func extListGroup(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions
 		trailing = func() {
 			ui.Text(dir).Tooltip(dir).Style(
 				style.Font(ts.MonoFont),
-				style.FontSize(11.5),
+				theme.Text(theme.TextSM),
 				style.TextColor(style.Palette.TextMuted),
 				style.MaxLines(1),
 				style.MinWidth(0),
@@ -240,15 +240,15 @@ func viewExtListRow(ts *theme.ThemeState, st *State, hub *session.Hub, e gateway
 	ui.Column().Key("ext:" + e.Path).Style(style.Width(style.Fill)).Children(func() {
 		ui.Row().Style(
 			style.Width(style.Fill),
-			style.Padding(12, 16),
-			style.Gap(12),
+			style.Padding(theme.Space3, theme.Space4),
+			style.Gap(theme.Space3),
 			style.Align(style.Center),
 			style.Hover(style.Background(theme.HoverBg)),
 		).Children(func() {
 			head := ui.Row().Key("ext-head:"+e.Path).Label(extDisplayTitle(e)).Role(ui.RoleListItem).Focusable().Style(
 				style.Grow(1),
 				style.MinWidth(0),
-				style.Gap(12),
+				style.Gap(theme.Space3),
 				style.Align(style.Center),
 				style.Cursor(style.CursorPointer),
 			).OnClick(func() {
@@ -256,15 +256,15 @@ func viewExtListRow(ts *theme.ThemeState, st *State, hub *session.Hub, e gateway
 			})
 			head.Children(func() {
 				shared.IconBox(extIconName(e), 30, 16, 8)
-				ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(3)).Children(func() {
-					ui.Row().Style(style.Gap(6), style.Align(style.Center), style.Wrap(true)).Children(func() {
-						kit.CutTip(ui.Text(extDisplayTitle(e)).Style(style.FontSize(13.5), style.FontWeight(500), style.MaxLines(1)))
+				ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(theme.Space1)).Children(func() {
+					ui.Row().Style(style.Gap(theme.Space2), style.Align(style.Center), style.Wrap(true)).Children(func() {
+						kit.CutTip(ui.Text(extDisplayTitle(e)).Style(theme.Text(theme.TextLG), style.FontWeight(500), style.MaxLines(1)))
 						extStateChips(ts, e, e.Error)
 						if capLabel != "" {
 							extCapabilityTrigger(st, hub, e, capLabel, expanded)
 						}
 					})
-					subAttrs := []style.Attr{style.FontSize(12), style.MaxLines(1), style.Font(ts.MonoFont), style.TextColor(style.Palette.TextMuted)}
+					subAttrs := []style.Attr{theme.Text(theme.TextSM), style.MaxLines(1), style.Font(ts.MonoFont), style.TextColor(style.Palette.TextMuted)}
 					if subErr {
 						subAttrs = append(subAttrs, style.TextColor(theme.DangerSolid))
 					}
@@ -295,8 +295,8 @@ func extCapabilityTrigger(st *State, hub *session.Hub, e gateway.ExtensionItem, 
 		dot = style.Palette.Success
 	}
 	btn := ui.ButtonBase().Key("ext-cap:"+e.Path).Label(label).Style(
-		style.Padding(2, 6),
-		style.Radius(6),
+		style.Padding(theme.SpaceHalf, theme.Space2),
+		style.Radius(theme.RadiusSM),
 		style.Background(style.Transparent),
 		style.Hover(style.Background(theme.HoverBg)),
 		style.Pressed(style.Background(theme.SelectedBg)),
@@ -306,9 +306,9 @@ func extCapabilityTrigger(st *State, hub *session.Hub, e gateway.ExtensionItem, 
 		toggleExtensionDrawer(st, hub, e.Path)
 	})
 	btn.Children(func() {
-		ui.Row().Style(style.Gap(5), style.Align(style.Center)).Children(func() {
-			ui.Box().Style(style.Width(6), style.Height(6), style.Radius(3), style.Background(dot), style.NoShrink(true))
-			ui.Text(label).Style(style.FontSize(12), style.TextColor(style.Palette.TextMuted))
+		ui.Row().Style(style.Gap(theme.Space1), style.Align(style.Center)).Children(func() {
+			ui.Box().Style(style.Width(6), style.Height(6), style.Radius(theme.RadiusFull), style.Background(dot), style.NoShrink(true))
+			ui.Text(label).Style(theme.Text(theme.TextSM), style.TextColor(style.Palette.TextMuted))
 			shared.ExpandChevron(btn, expanded, 12)
 		})
 	})
@@ -316,16 +316,16 @@ func extCapabilityTrigger(st *State, hub *session.Hub, e gateway.ExtensionItem, 
 
 func viewExtDrawer(ts *theme.ThemeState, st *State, hub *session.Hub, e gateway.ExtensionItem, d *extDrawerState) {
 	ui.Column().Key("ext-drawer:"+e.Path).Style(
-		style.Margin(0, 16, 12, 58),
-		style.Padding(10, 12),
-		style.Gap(10),
-		style.Radius(8),
+		style.Margin(0, theme.Space4, theme.Space3, theme.Space10+theme.Space4),
+		style.Padding(theme.Space2, theme.Space3),
+		style.Gap(theme.Space2),
+		style.Radius(theme.RadiusMD),
 		style.Background(style.Palette.Background),
 		style.BorderWidth(1),
 		style.BorderColor(theme.BorderSubtle),
 		shared.ExpandPanelMotion(),
 	).Children(func() {
-		muted := []style.Attr{style.FontSize(12), style.TextColor(style.Palette.TextMuted)}
+		muted := []style.Attr{theme.Text(theme.TextSM), style.TextColor(style.Palette.TextMuted)}
 		switch {
 		case d == nil || d.Loading:
 			kit.Skeleton(kit.SkeletonCompactCard)
@@ -369,15 +369,15 @@ func viewExtDrawer(ts *theme.ThemeState, st *State, hub *session.Hub, e gateway.
 }
 
 func extCapabilityList(ts *theme.ThemeState, extPath, kind, heading string, showHeading bool, prefix string, list []gateway.ExtensionCapability) {
-	ui.Column().Style(style.Width(style.Fill), style.Gap(6)).Children(func() {
+	ui.Column().Style(style.Width(style.Fill), style.Gap(theme.Space2)).Children(func() {
 		if showHeading {
-			ui.Text(heading).Style(style.FontSize(11.5), style.FontWeight(500), style.TextColor(style.Palette.TextMuted))
+			ui.Text(heading).Style(theme.Text(theme.TextSM), style.FontWeight(500), style.TextColor(style.Palette.TextMuted))
 		}
 		for _, c := range list {
-			ui.Row().Key("ext-"+kind+":"+extPath+":"+c.Name).Style(style.Width(style.Fill), style.Gap(10), style.Align(style.Center)).Children(func() {
-				ui.Text(prefix+c.Name).Style(style.Font(ts.MonoFont), style.FontSize(12.5), style.NoShrink(true))
+			ui.Row().Key("ext-"+kind+":"+extPath+":"+c.Name).Style(style.Width(style.Fill), style.Gap(theme.Space2), style.Align(style.Center)).Children(func() {
+				ui.Text(prefix+c.Name).Style(style.Font(ts.MonoFont), theme.Text(theme.TextMD), style.NoShrink(true))
 				ui.Text(c.Description).Tooltip(c.Description).Style(
-					style.FontSize(12),
+					theme.Text(theme.TextSM),
 					style.TextColor(style.Palette.TextMuted),
 					style.Grow(1),
 					style.MinWidth(0),
@@ -402,7 +402,7 @@ func viewDiagnosticsGroup(list []gateway.DiagnosticItem) {
 				if item.Kind == "collision" {
 					col = theme.WarningSolid
 				}
-				ui.Text(item.Kind).Style(style.FontSize(12), style.TextColor(col), style.FontWeight(500))
+				ui.Text(item.Kind).Style(theme.Text(theme.TextSM), style.TextColor(col), style.FontWeight(500))
 			})
 		})
 	}

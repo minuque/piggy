@@ -51,9 +51,9 @@ func viewShellRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSl
 			ui.Column().Style(
 				style.MaxWidth(ts.ChatWidthLength),
 				style.Width(style.Fill),
-				style.Gap(6),
+				style.Gap(theme.Space2),
 			).Children(func() {
-				ui.Row().Style(style.Gap(8), style.Align(style.Center), style.Padding(0, 2)).Children(func() {
+				ui.Row().Style(style.Gap(theme.Space2), style.Align(style.Center), style.Padding(0, theme.SpaceHalf)).Children(func() {
 					switch {
 					case running:
 						taskIndicator("running")
@@ -62,12 +62,12 @@ func viewShellRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSl
 					default:
 						taskIndicator("completed")
 					}
-					kit.RollText(shellStatusLabel(it), running, style.FontSize(12), style.FontWeight(500), style.NoShrink(true)).
+					kit.RollText(shellStatusLabel(it), running, theme.Text(theme.TextSM), style.FontWeight(500), style.NoShrink(true)).
 						Style(style.NoShrink(true), style.When(failed, style.TextColor(theme.DangerSolid)), style.When(!failed, style.TextColor(style.Palette.TextMuted)))
 					if it.ExcludeFromContext {
-						ui.Row().Style(style.Gap(4), style.Align(style.Center), style.Padding(1, 6), style.Radius(4), style.Background(theme.HoverBg)).Children(func() {
+						ui.Row().Style(style.Gap(theme.Space1), style.Align(style.Center), style.Padding(theme.SpaceHalf, theme.Space2), style.Radius(theme.RadiusXS), style.Background(theme.HoverBg)).Children(func() {
 							theme.StaticIcon("eye-off", 12, style.Palette.TextMuted)
-							ui.Text(locales.ShellExcluded()).Style(style.FontSize(11), style.TextColor(style.Palette.TextMuted), style.SingleLine(true))
+							ui.Text(locales.ShellExcluded()).Style(theme.Text(theme.TextXS), style.TextColor(style.Palette.TextMuted), style.SingleLine(true))
 						})
 					}
 				})

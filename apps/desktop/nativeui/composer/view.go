@@ -18,12 +18,12 @@ type composerCardMatch struct{}
 
 var (
 	composerCardTx = &ui.Transition{
-		Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: kit.ChatEase},
+		Animation: ui.Animation{Duration: theme.MotionBase, Ease: kit.ChatEase},
 		Match:     composerCardMatch{},
 		Radius:    true,
 	}
 	composerHeightTx = &ui.Transition{
-		Animation: ui.Animation{Duration: 180 * time.Millisecond, Ease: kit.ChatEase},
+		Animation: ui.Animation{Duration: theme.MotionBase, Ease: kit.ChatEase},
 		Height:    true,
 	}
 )
@@ -55,7 +55,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 			st.applyAnswer(ts, hub, next, prev)
 		})
 	}
-	ui.Row().Style(s.Width(s.Fill), s.Justify(s.Center), s.Padding(0, 24-theme.ScrollTrack, 16, 24-theme.ScrollTrack)).Children(func() {
+	ui.Row().Style(s.Width(s.Fill), s.Justify(s.Center), s.Padding(0, 24-theme.ScrollTrack, theme.Space4, 24-theme.ScrollTrack)).Children(func() {
 		shell := ui.Column().Style(s.MaxWidth(ts.ChatWidthLength), s.Width(s.Fill))
 		shell.Children(func() {
 			ui.Show(func() bool { return len(st.StashEntriesSig.Get()) > 0 || st.StashOpen.Get() }, func() {
@@ -79,8 +79,8 @@ func viewSingleLinePill(ts *theme.ThemeState, st *State, hub *session.Hub, act A
 	card := ui.Row().Key("composer-card").Style(
 		s.MaxWidth(ts.ChatWidthLength),
 		s.Width(s.Fill),
-		s.Padding(6, 8, 6, 8),
-		s.Radius(24),
+		s.Padding(theme.Space2, theme.Space2, theme.Space2, theme.Space2),
+		s.Radius(theme.RadiusCard),
 		s.Overflow(s.Clip),
 		s.Background(theme.SurfaceCard),
 		s.Align(s.End),
@@ -94,7 +94,7 @@ func viewSingleLinePill(ts *theme.ThemeState, st *State, hub *session.Hub, act A
 
 	viewPopup(ts, st, hub, card)
 	card.Children(func() {
-		ui.Row().Style(s.Width(s.Fill), s.Height(34), s.Gap(6), s.Align(s.Center)).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Height(theme.ControlLG), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 			viewAttachButton(ts, st, act)
 			viewShellChip(st)
 			area := buildComposerInput(ts, st, hub, false)
@@ -120,8 +120,8 @@ func viewMultilineCard(ts *theme.ThemeState, st *State, hub *session.Hub, act Ac
 	card := ui.Column().Key("composer-card").Style(
 		s.MaxWidth(ts.ChatWidthLength),
 		s.Width(s.Fill),
-		s.Padding(6, 8, 6, 8),
-		s.Radius(16),
+		s.Padding(theme.Space2, theme.Space2, theme.Space2, theme.Space2),
+		s.Radius(theme.Radius2XL),
 		s.Overflow(s.Clip),
 		s.Background(theme.SurfaceCard),
 		dropBorder(dropping, st.ShellMode),
@@ -135,36 +135,36 @@ func viewMultilineCard(ts *theme.ThemeState, st *State, hub *session.Hub, act Ac
 	viewPopup(ts, st, hub, card)
 	card.Children(func() {
 		ui.Box().Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0), s.Overflow(s.Clip)).Children(func() {
-			ui.Column().Style(s.Width(s.Fill), s.Padding(4, 6, 8, 6), s.Gap(8)).Children(func() {
+			ui.Column().Style(s.Width(s.Fill), s.Padding(theme.Space1, theme.Space2, theme.Space2, theme.Space2), s.Gap(theme.Space2)).Children(func() {
 				ui.Show(func() bool {
 					a := st.AnswerSig.Get()
 					return (a.Key == "" || a.AllowAttachments) && (len(st.VisibleAttachments()) > 0 || len(st.PastedSig.Get()) > 0)
 				}, func() {
-					ui.Row().Style(s.Gap(6), s.Align(s.Center), s.Wrap(true), s.NoShrink(true)).Children(func() {
+					ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center), s.Wrap(true), s.NoShrink(true)).Children(func() {
 						ui.Dynamic(func() {
 							for i, text := range st.PastedSig.Get() {
 								idx := i
 								ui.Row().Key(fmt.Sprintf("pasted:%d", idx)).Tooltip(session.FirstLine(text)).Style(
-									s.Padding(3, 8),
-									s.Gap(6),
-									s.Radius(8),
+									s.Padding(theme.Space1, theme.Space2),
+									s.Gap(theme.Space2),
+									s.Radius(theme.RadiusMD),
 									s.Background(s.Palette.Surface),
 									s.BorderWidth(1),
 									s.BorderColor(theme.BorderSubtle),
 									s.Align(s.Center),
 								).Children(func() {
 									ui.ButtonBase().Key(fmt.Sprintf("pasted-expand:%d", idx)).Label(locales.ComposerExpandPasted()).Style(
-										s.Gap(6),
-										s.Padding(0, 2),
-										s.Radius(4),
+										s.Gap(theme.Space2),
+										s.Padding(0, theme.SpaceHalf),
+										s.Radius(theme.RadiusXS),
 										s.Align(s.Center),
 										s.Cursor(s.CursorPointer),
 										s.Hover(s.Background(theme.HoverBg)),
 									).OnClick(func() {
 										expandPasted(ts, st, hub, idx)
 									}).Children(func() {
-										ui.Text(locales.ComposerPastedLines(pastedLineCount(text))).Style(s.FontSize(12), s.MaxLines(1))
-										ui.Text(FormatAttachmentSize(len(text))).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted))
+										ui.Text(locales.ComposerPastedLines(pastedLineCount(text))).Style(theme.Text(theme.TextSM), s.MaxLines(1))
+										ui.Text(FormatAttachmentSize(len(text))).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted))
 									})
 									ui.Toolbar(func() {
 										theme.SmallCloseButton(locales.ComposerRemovePasted()).Key(fmt.Sprintf("pasted-rm:%d", idx)).OnClick(func() {
@@ -182,7 +182,7 @@ func viewMultilineCard(ts *theme.ThemeState, st *State, hub *session.Hub, act Ac
 			})
 		})
 
-		ui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Align(s.Center), s.NoShrink(true)).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center), s.NoShrink(true)).Children(func() {
 			viewAttachButton(ts, st, act)
 			viewShellChip(st)
 			ui.Spacer()
@@ -375,7 +375,7 @@ func buildComposerInput(ts *theme.ThemeState, st *State, hub *session.Hub, multi
 			return min(max(h, lineH()*2), lineH()*8)
 		}), s.NoShrink(true), s.Overflow(s.Clip), ui.Animate(composerHeightTx))
 	} else {
-		host.Style(s.Grow(1), s.MinWidth(0), s.Height(lineH), s.Padding(0, 2))
+		host.Style(s.Grow(1), s.MinWidth(0), s.Height(lineH), s.Padding(0, theme.SpaceHalf))
 	}
 	hostSize := host.Size()
 	placeholder := ui.NewMemo(func() string {
@@ -414,7 +414,7 @@ func buildComposerInput(ts *theme.ThemeState, st *State, hub *session.Hub, multi
 					return pasteMarkdown(clip, ts, st, hub, name == "paste")
 				},
 				TagStyle: func(tag string) s.Attr {
-					return s.Of(s.TextColor(theme.Cyan), s.Background(theme.CyanSubtle), s.Radius(4))
+					return s.Of(s.TextColor(theme.Cyan), s.Background(theme.CyanSubtle), s.Radius(theme.RadiusXS))
 				},
 			})
 			ed.Key("composer-input").Disabled(func() bool {
@@ -442,9 +442,9 @@ func viewAttachButton(ts *theme.ThemeState, st *State, act Actions) {
 			return !act.HasPickFiles || act.PickFiles == nil || (a.Key != "" && !a.AllowAttachments)
 		}).
 		Style(
-			s.Width(34),
-			s.Height(34),
-			s.Radius(17),
+			s.Width(theme.ControlLG),
+			s.Height(theme.ControlLG),
+			s.Radius(theme.RadiusFull),
 			s.Justify(s.Center),
 			s.Align(s.Center),
 			s.NoShrink(true),
@@ -496,9 +496,9 @@ func viewDraftActions(ts *theme.ThemeState, st *State, hub *session.Hub, hasPayl
 		ui.Show(func() bool { return !st.EditingQueueSig.Get() && hasPayload() }, func() {
 			queue := ui.ButtonBase().Key("send-btn").Label(locales.ComposerQueue()).
 				Style(
-					s.Width(34),
-					s.Height(34),
-					s.Radius(17),
+					s.Width(theme.ControlLG),
+					s.Height(theme.ControlLG),
+					s.Radius(theme.RadiusFull),
 					s.Background(s.Palette.Accent),
 					s.Justify(s.Center),
 					s.Align(s.Center),
@@ -517,9 +517,9 @@ func viewDraftActions(ts *theme.ThemeState, st *State, hub *session.Hub, hasPayl
 		ui.Show(st.EditingQueueSig.Get, editSave)
 		stop := ui.ButtonBase().Key("stop-turn").Label(locales.ComposerStop()).
 			Style(
-				s.Width(34),
-				s.Height(34),
-				s.Radius(17),
+				s.Width(theme.ControlLG),
+				s.Height(theme.ControlLG),
+				s.Radius(theme.RadiusFull),
 				s.Background(theme.DangerSolid),
 				s.Justify(s.Center),
 				s.Align(s.Center),
@@ -543,9 +543,9 @@ func viewDraftActions(ts *theme.ThemeState, st *State, hub *session.Hub, hasPayl
 func viewSendButton(ts *theme.ThemeState, key, icon string, label func() string, canSend func() bool, onSend func()) {
 	send := ui.ButtonBase().Key(key).Label(label).
 		Style(
-			s.Width(34),
-			s.Height(34),
-			s.Radius(17),
+			s.Width(theme.ControlLG),
+			s.Height(theme.ControlLG),
+			s.Radius(theme.RadiusFull),
 			s.Justify(s.Center),
 			s.Align(s.Center),
 			s.NoShrink(true),

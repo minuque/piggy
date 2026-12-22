@@ -2,7 +2,6 @@ package transcript
 
 import (
 	"strings"
-	"time"
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -21,7 +20,7 @@ const (
 )
 
 var minimapTx = &ui.Transition{
-	Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut},
+	Animation: ui.Animation{Duration: theme.MotionBase, Ease: ui.EaseOut},
 	Pose:      true,
 	Colors:    true,
 	Opacity:   true,
@@ -189,7 +188,7 @@ func viewMinimap(st *State, p *SessionPane, size ui.Reader[ui.Size], bottomInset
 					ui.Box().Style(
 						style.Width(minimapStrip),
 						style.Height(2),
-						style.Radius(1),
+						style.Radius(theme.Radius2XS),
 						style.Origin(0.5, 0.5),
 						style.ScaleX(func() float32 {
 							if hover.Get() < 0 {
@@ -221,18 +220,14 @@ func viewMinimap(st *State, p *SessionPane, size ui.Reader[ui.Size], bottomInset
 				ui.TooltipBase(tick, func() string { return minimapUserText(it.User) }, func(tip ui.Element) {
 					tip.Style(
 						style.Width(320),
-						style.Padding(8, 10),
-						style.Gap(4),
-						style.Radius(8),
-						style.Background(theme.TooltipBg),
-						style.BorderWidth(1),
-						style.BorderColor(theme.TooltipBorder),
-						style.Shadow(style.BoxShadow{Y: 4, Blur: 12, Color: theme.TooltipShadow}),
+						style.Padding(theme.Space2, theme.Space3),
+						style.Gap(theme.Space1),
+						theme.TooltipSurface(),
 					)
-					ui.Text(minimapUserText(it.User)).Style(style.FontSize(13), style.TextColor(style.Palette.Text), style.MaxLines(1))
+					ui.Text(minimapUserText(it.User)).Style(theme.Text(theme.TextMD), style.TextColor(style.Palette.Text), style.MaxLines(1))
 					if it.Reply != nil {
 						if reply := compactPreview(it.Reply.Text.Peek()); reply != "" {
-							ui.Text(reply).Style(style.FontSize(12), style.TextColor(style.Palette.TextMuted), style.MaxLines(3))
+							ui.Text(reply).Style(theme.Text(theme.TextSM), style.TextColor(style.Palette.TextMuted), style.MaxLines(3))
 						}
 					}
 				})

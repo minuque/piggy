@@ -52,12 +52,12 @@ func View(st *State, act Actions) {
 				s.Width(s.Fill),
 				s.MaxWidth(1140),
 				s.Margin(s.AutoMargin),
-				s.Padding(36, 32),
-				s.Gap(32),
+				s.Padding(theme.Space9, theme.Space8),
+				s.Gap(theme.Space8),
 				s.Align(s.Center),
 				s.Justify(s.Center),
 			).Children(func() {
-				ui.Column().Style(s.Width(440), s.MinWidth(380), s.Gap(16), s.NoShrink(true)).Children(func() {
+				ui.Column().Style(s.Width(440), s.MinWidth(380), s.Gap(theme.Space4), s.NoShrink(true)).Children(func() {
 					ui.Dynamic(func() {
 						switch st.currentStepID() {
 						case stepWelcome:
@@ -84,23 +84,23 @@ func topBar(st *State, act Actions, win *kit.WindowActions) {
 	ui.Row().Style(
 		s.Width(s.Fill),
 		s.Height(func() s.Length { return s.Px(max(bar.Get().Height, float32(48))) }),
-		s.Padding(func() s.Edges { return s.Pad(0, bar.Get().Right+16, 0, bar.Get().Left+22) }),
+		s.Padding(func() s.Edges { return s.Pad(0, bar.Get().Right+theme.Space4, 0, bar.Get().Left+theme.Space6) }),
 		s.Align(s.Center),
 		s.BorderColor(theme.BorderSubtle),
 		s.BorderWidth(0, 0, 1, 0),
 	).DragWindow().Children(func() {
-		ui.Row().Style(s.Grow(1), s.Basis(0), s.Gap(9), s.Align(s.Center)).Children(func() {
+		ui.Row().Style(s.Grow(1), s.Basis(0), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 			theme.AppLogo(18)
 			ui.Text(func() string { return st.currentStep().script() }).Style(
 				s.Font(handFont()),
 				s.Italic(true),
-				s.FontSize(14.5),
+				theme.Text(theme.TextLG),
 				s.FontWeight(500),
 				s.TextColor(s.Palette.Accent),
 			)
 		})
 		progressBar(st)
-		ui.Row().Style(s.Grow(1), s.Basis(0), s.Gap(6), s.Align(s.Center), s.Justify(s.End)).Children(func() {
+		ui.Row().Style(s.Grow(1), s.Basis(0), s.Gap(theme.Space2), s.Align(s.Center), s.Justify(s.End)).Children(func() {
 			ui.Show(func() bool { return canSkip(st) }, func() {
 				ghostButton("ob-skip", locales.BoardSkip(), func() { finish(st, act, "", "") })
 			})
@@ -122,7 +122,7 @@ func canSkip(st *State) bool {
 func progressBar(st *State) {
 	ui.Dynamic(func() {
 		steps := st.steps()
-		ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+		ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 			for i, step := range steps {
 				idx := i
 				label := step.label()
@@ -138,13 +138,13 @@ func progressBar(st *State) {
 						bg = s.Palette.Accent.Alpha(0.48)
 					}
 					pill := ui.ButtonBase().Key(fmt.Sprintf("ob-step:%d", idx)).Label(label).Tooltip(label).Disabled(!reachable).Style(
-						s.Padding(5, 4),
+						s.Padding(theme.Space1, theme.Space1),
 						s.Cursor(s.CursorPointer),
 						s.Align(s.Center),
 						s.Justify(s.Center),
 					).OnClick(func() { st.goStep(idx) })
 					pill.Children(func() {
-						dot := ui.Box().Style(s.Width(w), s.Height(6), s.Radius(3), s.Background(bg))
+						dot := ui.Box().Style(s.Width(w), s.Height(6), s.Radius(theme.RadiusFull), s.Background(bg))
 						if idx == cur {
 							dot.DrawOver(drawProgressRing)
 						}
@@ -167,7 +167,7 @@ func drawProgressRing(p *ui.Painter, r ui.Rect) {
 }
 
 func stepFooter(st *State, right func()) {
-	ui.Row().Style(s.Width(s.Fill), s.Margin(8, 0, 0, 0), s.Gap(8), s.Align(s.Center)).Children(func() {
+	ui.Row().Style(s.Width(s.Fill), s.Margin(theme.Space2, 0, 0, 0), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 		if st.stepIdx.Get() > 0 && !st.launching.Get() {
 			ghostIconButton("ob-back", "arrow-left", locales.OnboardingBack(), func() { st.goStep(st.stepIdx.Peek() - 1) })
 		}
@@ -180,32 +180,32 @@ func stepFooter(st *State, right func()) {
 
 func ghostButton(key, label string, onClick func()) ui.Element {
 	return ui.ButtonBase().Key(key).Label(label).Style(
-		s.Height(30),
-		s.Padding(0, 10),
-		s.Radius(8),
+		s.Height(theme.ControlLG),
+		s.Padding(0, theme.Space3),
+		s.Radius(theme.RadiusMD),
 		s.Align(s.Center),
 		s.Justify(s.Center),
 		s.Cursor(s.CursorPointer),
 		s.Background(s.Transparent),
 		s.Hover(s.Background(theme.HoverBg)),
 	).OnClick(onClick).Children(func() {
-		ui.Text(label).Style(s.FontSize(13), s.FontWeight(500), s.TextColor(s.Palette.TextMuted))
+		ui.Text(label).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.TextColor(s.Palette.TextMuted))
 	})
 }
 
 func ghostIconButton(key, icon, label string, onClick func()) ui.Element {
 	return ui.ButtonBase().Key(key).Label(label).Style(
-		s.Height(30),
-		s.Padding(0, 10, 0, 8),
-		s.Gap(5),
-		s.Radius(8),
+		s.Height(theme.ControlLG),
+		s.Padding(0, theme.Space3, 0, theme.Space2),
+		s.Gap(theme.Space1),
+		s.Radius(theme.RadiusMD),
 		s.Align(s.Center),
 		s.Cursor(s.CursorPointer),
 		s.Background(s.Transparent),
 		s.Hover(s.Background(theme.HoverBg)),
 	).OnClick(onClick).Children(func() {
 		theme.StaticIcon(icon, 14, s.Palette.TextMuted)
-		ui.Text(label).Style(s.FontSize(13), s.FontWeight(500), s.TextColor(s.Palette.TextMuted))
+		ui.Text(label).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.TextColor(s.Palette.TextMuted))
 	})
 }
 
@@ -219,7 +219,7 @@ func choiceCard(key, label string, selected bool, onClick func()) {
 	ui.ButtonBase().Key(key).Label(label).Style(
 		s.Grow(1),
 		s.Height(46),
-		s.Radius(10),
+		s.Radius(theme.RadiusLG),
 		s.Align(s.Center),
 		s.Justify(s.Center),
 		s.Cursor(s.CursorPointer),
@@ -228,10 +228,10 @@ func choiceCard(key, label string, selected bool, onClick func()) {
 		s.BorderColor(border),
 		s.Hover(s.Background(theme.HoverBg)),
 	).OnClick(onClick).Children(func() {
-		ui.Text(label).Style(s.FontSize(13), s.FontWeight(500))
+		ui.Text(label).Style(theme.Text(theme.TextMD), s.FontWeight(500))
 	})
 }
 
 func errorText(text string) {
-	ui.Text(text).Selectable().Style(s.FontSize(12.5), s.TextColor(theme.DangerSolid))
+	ui.Text(text).Selectable().Style(theme.Text(theme.TextMD), s.TextColor(theme.DangerSolid))
 }

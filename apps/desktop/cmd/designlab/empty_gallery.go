@@ -39,20 +39,20 @@ func openEmptyStatesGallery() {
 			).Children(func() {
 				ui.Row().Style(
 					s.Width(s.Fill),
-					s.Padding(12, 20),
-					s.Gap(12),
+					s.Padding(theme.Space3, theme.Space5),
+					s.Gap(theme.Space3),
 					s.Align(s.Center),
 					s.BorderWidth(0, 0, 1, 0),
 					s.BorderColor(s.Palette.Border),
 				).Children(func() {
-					ui.Text("空状态全景预览 · Kubai Duotone").Style(s.FontSize(15), s.FontWeight(600))
+					ui.Text("空状态全景预览 · Kubai Duotone").Style(theme.Text(theme.TextXL), s.FontWeight(600))
 					ui.Spacer()
 					ui.Segmented(catIdx, "首次使用", "无结果", "全部完成", "失败与离线", "无权限 / 待授权").Key("gallery-cat")
 					ui.Segmented(themeIdx, "跟随系统", "浅色", "深色").Key("gallery-theme")
 				})
 
 				ui.ScrollView().Style(s.Grow(1), s.Width(s.Fill)).Children(func() {
-					ui.Column().Style(s.Width(s.Fill), s.Padding(20, 24, 32, 24), s.Gap(20)).Children(func() {
+					ui.Column().Style(s.Width(s.Fill), s.Padding(theme.Space5, theme.Space6, theme.Space8, theme.Space6), s.Gap(theme.Space5)).Children(func() {
 						ui.DynamicOn(catIdx.Get, func(idx int) {
 							switch idx {
 							case 0:
@@ -75,11 +75,11 @@ func openEmptyStatesGallery() {
 }
 
 func galleryFrame(title string, h float32, body func()) {
-	ui.Column().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
-		ui.Text(title).Style(s.FontSize(12.5), s.FontWeight(600), s.TextColor(s.Palette.TextMuted))
+	ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space2)).Children(func() {
+		ui.Text(title).Style(theme.Text(theme.TextMD), s.FontWeight(600), s.TextColor(s.Palette.TextMuted))
 		attrs := []s.Attr{
 			s.Width(s.Fill),
-			s.Radius(12),
+			s.Radius(theme.RadiusXL),
 			s.Background(s.Palette.Background),
 			s.BorderWidth(1),
 			s.BorderColor(s.Palette.Border),
@@ -88,7 +88,7 @@ func galleryFrame(title string, h float32, body func()) {
 		if h > 0 {
 			attrs = append(attrs, s.Height(h))
 		} else {
-			attrs = append(attrs, s.Padding(12))
+			attrs = append(attrs, s.Padding(theme.Space3))
 		}
 		ui.Column().Style(attrs...).Children(body)
 	})
@@ -97,7 +97,7 @@ func galleryFrame(title string, h float32, body func()) {
 func viewGalleryFirstUse() {
 	wfChat := theme.WireframeChat
 
-	ui.Row().Style(s.Width(s.Fill), s.Gap(16)).Children(func() {
+	ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space4)).Children(func() {
 		ui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
 			galleryFrame("Page · 线框 · 主区大画布", 320, func() {
 				kit.EmptyState(kit.EmptyStateSpec{
@@ -126,7 +126,7 @@ func viewGalleryFirstUse() {
 	})
 
 	galleryFrame("Card & Row · 侧栏卡片 / 分组内单行", 0, func() {
-		ui.Column().Style(s.Width(s.Fill), s.Gap(10)).Children(func() {
+		ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space2)).Children(func() {
 			kit.EmptyState(kit.EmptyStateSpec{
 				Size:    kit.EmptyCard,
 				Kind:    kit.EmptyFirstUse,
@@ -161,7 +161,7 @@ func viewGalleryNoResults() {
 		})
 	})
 	galleryFrame("Card / Menu · 侧栏按项目筛选、下拉菜单", 0, func() {
-		ui.Column().Style(s.Width(s.Fill), s.Gap(10)).Children(func() {
+		ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space2)).Children(func() {
 			kit.EmptyState(kit.EmptyStateSpec{
 				Size:    kit.EmptyCard,
 				Kind:    kit.EmptyNoResults,
@@ -189,7 +189,7 @@ func viewGalleryAllDone() {
 		})
 	})
 	galleryFrame("Card & Row · 收件箱清空 / 已归档为空（均无按钮）", 0, func() {
-		ui.Column().Style(s.Width(s.Fill), s.Gap(10)).Children(func() {
+		ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space2)).Children(func() {
 			kit.EmptyState(kit.EmptyStateSpec{
 				Size:  kit.EmptyCard,
 				Kind:  kit.EmptyAllDone,
@@ -207,7 +207,7 @@ func viewGalleryAllDone() {
 
 func viewGalleryFailed(retrying, showSkeleton *ui.Signal[bool]) {
 	c := ui.Current()
-	ui.Row().Style(s.Gap(10), s.Align(s.Center)).Children(func() {
+	ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 		kit.SecondaryButton("切换骨架屏 / 失败态").OnClick(func() {
 			showSkeleton.Set(!showSkeleton.Peek())
 		})
@@ -239,7 +239,7 @@ func viewGalleryFailed(retrying, showSkeleton *ui.Signal[bool]) {
 		})
 	})
 	galleryFrame("Card · 离线网关 / 单卡片 Diff 失败", 0, func() {
-		ui.Column().Style(s.Width(s.Fill), s.Gap(10)).Children(func() {
+		ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space2)).Children(func() {
 			kit.EmptyState(kit.EmptyStateSpec{
 				Size:  kit.EmptyCard,
 				Kind:  kit.EmptyFailed,
@@ -269,7 +269,7 @@ func viewGalleryFailed(retrying, showSkeleton *ui.Signal[bool]) {
 
 func viewGalleryNoAccess(authSent *ui.Signal[bool]) {
 	wfLock := theme.WireframeLocked
-	ui.Row().Style(s.Width(s.Fill), s.Gap(16)).Children(func() {
+	ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space4)).Children(func() {
 		ui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
 			galleryFrame("Page · 带锁线框 · MCP 服务待 OAuth 授权", 330, func() {
 				ui.Dynamic(func() {

@@ -60,7 +60,7 @@ func modelsStep(st *State, act Actions) {
 }
 
 func providerPillBar(st *State, act Actions, pills []gateway.ProviderItem, activeID string) {
-	ui.Row().Style(s.Width(s.Fill), s.Gap(7), s.Wrap(true), s.Align(s.Center)).Children(func() {
+	ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Wrap(true), s.Align(s.Center)).Children(func() {
 		for _, prov := range pills {
 			item := prov
 			active := item.ID == activeID
@@ -77,10 +77,10 @@ func providerPillBar(st *State, act Actions, pills []gateway.ProviderItem, activ
 				wt = s.Weight(600)
 			}
 			ui.ButtonBase().Key("ob-prov:"+item.ID).Label(item.Name).Style(
-				s.Height(34),
-				s.Padding(0, 12),
-				s.Gap(6),
-				s.Radius(10),
+				s.Height(theme.ControlLG),
+				s.Padding(0, theme.Space3),
+				s.Gap(theme.Space2),
+				s.Radius(theme.RadiusLG),
 				s.Align(s.Center),
 				s.Cursor(s.CursorPointer),
 				s.Background(bg),
@@ -93,9 +93,9 @@ func providerPillBar(st *State, act Actions, pills []gateway.ProviderItem, activ
 				} else {
 					theme.VendorLogo(item.ID, 14)
 				}
-				ui.Text(item.Name).Style(s.FontSize(12.5), s.FontWeight(wt), s.TextColor(fg))
+				ui.Text(item.Name).Style(theme.Text(theme.TextMD), s.FontWeight(wt), s.TextColor(fg))
 				if item.Status.Configured {
-					ui.Box().Style(s.Width(6), s.Height(6), s.Radius(3), s.Background(s.Palette.Success))
+					ui.Box().Style(s.Width(6), s.Height(6), s.Radius(theme.RadiusFull), s.Background(s.Palette.Success))
 				}
 			})
 		}
@@ -105,9 +105,9 @@ func providerPillBar(st *State, act Actions, pills []gateway.ProviderItem, activ
 func bannerBox(children func()) {
 	ui.Column().Key("ob-banner").Style(
 		s.Width(s.Fill),
-		s.Padding(10, 12),
-		s.Gap(8),
-		s.Radius(11),
+		s.Padding(theme.Space2, theme.Space3),
+		s.Gap(theme.Space2),
+		s.Radius(theme.RadiusLG),
 		s.Background(theme.SelectedBg.Alpha(0.65)),
 		s.BorderWidth(1),
 		s.BorderColor(s.Palette.Accent.Alpha(0.32)),
@@ -126,12 +126,12 @@ func providerBanner(st *State, act Actions, p gateway.ProviderItem) {
 			return
 		}
 		bannerBox(func() {
-			ui.Row().Style(s.Width(s.Fill), s.Gap(10), s.Align(s.Center)).Children(func() {
+			ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 				theme.StaticIcon("key-round", 16, s.Palette.Accent)
-				ui.Text(locales.OnboardingDetected(src)).Style(s.FontSize(12.5), s.FontWeight(500), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
-				ui.Row().Style(s.Gap(5), s.Padding(4, 9), s.Radius(7), s.Background(theme.SuccessSubtle), s.Align(s.Center), s.NoShrink(true)).Children(func() {
+				ui.Text(locales.OnboardingDetected(src)).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
+				ui.Row().Style(s.Gap(theme.Space1), s.Padding(theme.Space1, theme.Space2), s.Radius(theme.RadiusSM), s.Background(theme.SuccessSubtle), s.Align(s.Center), s.NoShrink(true)).Children(func() {
 					theme.StaticIcon("check", 12, s.Palette.Success)
-					ui.Text(locales.OnboardingConnected()).Style(s.FontSize(12), s.FontWeight(600), s.TextColor(s.Palette.Success))
+					ui.Text(locales.OnboardingConnected()).Style(theme.Text(theme.TextSM), s.FontWeight(600), s.TextColor(s.Palette.Success))
 				})
 			})
 		})
@@ -141,9 +141,9 @@ func providerBanner(st *State, act Actions, p gateway.ProviderItem) {
 		return
 	}
 	bannerBox(func() {
-		ui.Row().Style(s.Width(s.Fill), s.Gap(10), s.Align(s.Center)).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 			theme.StaticIcon("key-round", 16, s.Palette.Accent)
-			ui.Text(locales.OnboardingOauthHint(p.Name)).Style(s.FontSize(12.5), s.FontWeight(500), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
+			ui.Text(locales.OnboardingOauthHint(p.Name)).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
 			kit.PrimaryButton(locales.OnboardingOauthStart()).Key("ob-oauth-start").OnClick(func() {
 				startLogin(st, act, p.ID, "oauth", "")
 			})
@@ -161,17 +161,17 @@ func oauthProgress(st *State, act Actions, login loginState) {
 		}
 		col = theme.DangerSolid
 	}
-	ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
+	ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 		if login.phase == "running" {
 			ringSpinner(13, theme.Cyan)
 		} else {
-			ui.Box().Style(s.Width(7), s.Height(7), s.Radius(4), s.Background(col))
+			ui.Box().Style(s.Width(7), s.Height(7), s.Radius(theme.RadiusXS), s.Background(col))
 		}
-		ui.Text(status).Selectable().Style(s.FontSize(12.5), s.TextColor(col), s.Grow(1), s.MinWidth(0))
+		ui.Text(status).Selectable().Style(theme.Text(theme.TextMD), s.TextColor(col), s.Grow(1), s.MinWidth(0))
 		for i, code := range login.deviceCodes {
 			text := code
-			ui.Row().Key(fmt.Sprintf("ob-oauth-code:%d", i)).Style(s.Padding(3, 8), s.Gap(6), s.Radius(6), s.Background(theme.CodeSurfaceBg), s.Align(s.Center), s.NoShrink(true)).Children(func() {
-				ui.Text(text).Style(s.Font(monoFont(act)), s.FontSize(12), s.FontWeight(600), s.TextColor(theme.Cyan))
+			ui.Row().Key(fmt.Sprintf("ob-oauth-code:%d", i)).Style(s.Padding(theme.Space1, theme.Space2), s.Gap(theme.Space2), s.Radius(theme.RadiusSM), s.Background(theme.CodeSurfaceBg), s.Align(s.Center), s.NoShrink(true)).Children(func() {
+				ui.Text(text).Style(s.Font(monoFont(act)), theme.Text(theme.TextSM), s.FontWeight(600), s.TextColor(theme.Cyan))
 				theme.SmallCopyIconButton(func() {
 					if act.CopyText != nil {
 						act.CopyText(text)
@@ -181,10 +181,10 @@ func oauthProgress(st *State, act Actions, login loginState) {
 		}
 	})
 	if login.instruction != "" {
-		ui.Text(login.instruction).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+		ui.Text(login.instruction).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))
 	}
 	if pr := login.prompt; pr != nil {
-		ui.Text(pr.Message).Style(s.FontSize(12.5), s.FontWeight(500))
+		ui.Text(pr.Message).Style(theme.Text(theme.TextMD), s.FontWeight(500))
 		inp := ui.TextInput(st.promptInput).Placeholder(pr.Placeholder).OnSubmit(func() {
 			if v := strings.TrimSpace(st.promptInput.Peek()); v != "" {
 				respondLogin(st, act, v)
@@ -195,10 +195,10 @@ func oauthProgress(st *State, act Actions, login loginState) {
 		}
 		inp.Key("ob-login-prompt").Label(pr.Message).Style(s.Width(s.Fill))
 		if pr.Type == "manual_code" {
-			ui.Text(locales.ProviderPasteHint()).Style(s.FontSize(11.5), s.TextColor(s.Palette.TextMuted))
+			ui.Text(locales.ProviderPasteHint()).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))
 		}
 	}
-	ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Justify(s.End)).Children(func() {
+	ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Justify(s.End)).Children(func() {
 		if len(login.links) > 0 && act.OpenExternal != nil {
 			link := login.links[len(login.links)-1]
 			kit.SecondaryButton(locales.ProviderOpenAuthPage()).Key("ob-oauth-open").OnClick(func() { act.OpenExternal(link) })
@@ -217,25 +217,25 @@ func oauthProgress(st *State, act Actions, login loginState) {
 }
 
 func fieldLabel(text string) {
-	ui.Text(text).Style(s.FontSize(12.5), s.FontWeight(600))
+	ui.Text(text).Style(theme.Text(theme.TextMD), s.FontWeight(600))
 }
 
 func monoInput(act Actions, sig *ui.Signal[string], placeholder, key, label string) {
 	ui.TextInput(sig).Placeholder(placeholder).Key(key).Label(label).Style(
 		s.Width(s.Fill),
-		s.Height(34),
-		s.Radius(8),
+		s.Height(theme.ControlLG),
+		s.Radius(theme.RadiusMD),
 		s.Font(monoFont(act)),
-		s.FontSize(12),
+		theme.Text(theme.TextSM),
 	)
 }
 
 func providerInputs(st *State, act Actions, p gateway.ProviderItem) {
 	local := p.Kind == kindNewLocal || (p.Kind == "custom" && theme.VendorFamily(p.ID) == "ollama")
 	custom := isNewProvider(p) || p.Kind == "custom"
-	ui.Column().Style(s.Width(s.Fill), s.Gap(10)).Children(func() {
+	ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space2)).Children(func() {
 		if custom {
-			ui.Column().Style(s.Width(s.Fill), s.Gap(6)).Children(func() {
+			ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space2)).Children(func() {
 				label := locales.ProviderBaseUrl()
 				if local {
 					label = locales.OnboardingServiceURL()
@@ -247,17 +247,17 @@ func providerInputs(st *State, act Actions, p gateway.ProviderItem) {
 				}
 				monoInput(act, st.baseURLDraft, placeholder, "ob-baseurl", label)
 			})
-			ui.Column().Style(s.Width(s.Fill), s.Gap(6)).Children(func() {
+			ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space2)).Children(func() {
 				fieldLabel(locales.OnboardingModelID())
 				monoInput(act, st.modelDraft, "qwen3-coder", "ob-model-id", locales.OnboardingModelID())
 			})
 		}
-		ui.Column().Style(s.Width(s.Fill), s.Gap(6)).Children(func() {
+		ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space2)).Children(func() {
 			showKey := !local && (custom || p.Capabilities.APIKey)
 			if showKey {
 				fieldLabel(locales.ProviderApiKey())
 			}
-			ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
+			ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 				if showKey {
 					keyInput(st, act, p)
 				} else {
@@ -281,9 +281,9 @@ func keyInput(st *State, act Actions, p gateway.ProviderItem) {
 	ui.Row().Style(
 		s.Grow(1),
 		s.MinWidth(0),
-		s.Height(36),
-		s.Padding(0, 6, 0, 2),
-		s.Radius(9),
+		s.Height(theme.ControlXL),
+		s.Padding(0, theme.Space2, 0, theme.SpaceHalf),
+		s.Radius(theme.RadiusMD),
 		s.Background(theme.SurfaceCard),
 		s.BorderWidth(1),
 		s.BorderColor(s.Palette.Border),
@@ -295,7 +295,7 @@ func keyInput(st *State, act Actions, p gateway.ProviderItem) {
 			OnSubmit(func() { connectProvider(st, act, p) }).
 			Key("ob-apikey-input").
 			Label(locales.ProviderApiKey()).
-			Style(s.Grow(1), s.MinWidth(0), s.Height(32), s.Font(monoFont(act)), s.FontSize(12.5), s.Background(s.Transparent), s.BorderWidth(0))
+			Style(s.Grow(1), s.MinWidth(0), s.Height(theme.ControlLG), s.Font(monoFont(act)), theme.Text(theme.TextMD), s.Background(s.Transparent), s.BorderWidth(0))
 		icon := "eye"
 		if visible {
 			icon = "eye-off"
@@ -318,10 +318,10 @@ func pingButton(st *State, act Actions, p gateway.ProviderItem) {
 		label, iconCol, textCol = ping.text, s.Palette.Success, s.Palette.Success
 	}
 	ui.ButtonBase().Key("ob-ping").Label(locales.OnboardingPing()).Disabled(ping.phase == "running").Style(
-		s.Height(36),
-		s.Padding(0, 12),
-		s.Gap(6),
-		s.Radius(9),
+		s.Height(theme.ControlXL),
+		s.Padding(0, theme.Space3),
+		s.Gap(theme.Space2),
+		s.Radius(theme.RadiusMD),
 		s.Align(s.Center),
 		s.Cursor(s.CursorPointer),
 		s.Background(theme.SurfaceCard),
@@ -335,6 +335,6 @@ func pingButton(st *State, act Actions, p gateway.ProviderItem) {
 		} else {
 			theme.StaticIcon("zap", 14, iconCol)
 		}
-		ui.Text(label).Style(s.FontSize(12.5), s.FontWeight(500), s.TextColor(textCol))
+		ui.Text(label).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.TextColor(textCol))
 	})
 }

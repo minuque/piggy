@@ -82,9 +82,9 @@ func viewChildRow(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions
 	row := ui.Row().Style(
 		style.Width(style.Fill),
 		style.Height(rowHeight),
-		style.Padding(0, 6, 0, 28),
-		style.Gap(7),
-		style.Radius(8),
+		style.Padding(0, theme.Space2, 0, theme.Space7),
+		style.Gap(theme.Space2),
+		style.Radius(theme.RadiusMD),
 		style.Align(style.Center),
 		theme.SidebarHover(st.glass),
 		theme.RaisedLift(isActive),
@@ -203,9 +203,9 @@ func viewInboxBadge(g badgeGroup, id string) {
 	}
 	btn := ui.ButtonBase().Key("badge:"+g.kind+":"+id).Label(tip).Tooltip(tip).Style(
 		style.Height(20),
-		style.Padding(0, 4),
-		style.Gap(2),
-		style.Radius(6),
+		style.Padding(0, theme.Space1),
+		style.Gap(theme.SpaceHalf),
+		style.Radius(theme.RadiusSM),
 		style.Align(style.Center),
 		style.Cursor(style.CursorPointer),
 		style.NoShrink(true),
@@ -215,7 +215,7 @@ func viewInboxBadge(g badgeGroup, id string) {
 		theme.MutedGlyphFor(btn, g.icon, 14)
 		if n > 1 {
 			ui.Text(fmt.Sprint(n)).Style(
-				style.FontSize(11.5),
+				theme.Text(theme.TextSM),
 				style.FontFeatures("tnum"),
 				style.TextColor(style.Palette.TextMuted),
 				style.NoShrink(true),

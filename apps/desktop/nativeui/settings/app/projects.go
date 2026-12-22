@@ -115,8 +115,8 @@ func viewProjectDirectoryList(st *State, hub *session.Hub, act Actions, items []
 			hovered := ui.NewSignal(false)
 			r := ui.Row().Key("proj-list:"+p.Cwd).Style(
 				s.Width(s.Fill),
-				s.Padding(10, 14, 10, 18),
-				s.Gap(10),
+				s.Padding(theme.Space2, theme.Space4, theme.Space2, theme.Space4),
+				s.Gap(theme.Space2),
 				s.Align(s.Center),
 				s.Hover(s.Background(theme.HoverBg)),
 			).OnHover(hovered.Set)
@@ -124,8 +124,8 @@ func viewProjectDirectoryList(st *State, hub *session.Hub, act Actions, items []
 				pick := ui.Row().Style(
 					s.Grow(1),
 					s.MinWidth(0),
-					s.Padding(2, 0),
-					s.Gap(12),
+					s.Padding(theme.SpaceHalf, 0),
+					s.Gap(theme.Space3),
 					s.Align(s.Center),
 					s.Cursor(s.CursorPointer),
 				).OnClick(func() {
@@ -133,9 +133,9 @@ func viewProjectDirectoryList(st *State, hub *session.Hub, act Actions, items []
 				})
 				pick.Children(func() {
 					theme.ProjectIcon(shared.ProjectIconSpec(st.Host, p.Cwd), false, 18)
-					ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(2)).Children(func() {
-						kit.CutTip(ui.Text(p.Name).Style(s.FontSize(13.5), s.FontWeight(500), s.MaxLines(1)))
-						kit.MiddleText(p.Cwd, kit.PathTail(p.Cwd), func() s.Attr { return s.FontSize(11.5) }, s.TextColor(s.Palette.TextMuted))
+					ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.SpaceHalf)).Children(func() {
+						kit.CutTip(ui.Text(p.Name).Style(theme.Text(theme.TextLG), s.FontWeight(500), s.MaxLines(1)))
+						kit.MiddleText(p.Cwd, kit.PathTail(p.Cwd), func() s.Attr { return theme.TextNow(theme.TextSM) }, s.TextColor(s.Palette.TextMuted))
 					})
 				})
 				ui.Show(func() bool { return isPinned || hovered.Get() }, func() {
@@ -147,9 +147,9 @@ func viewProjectDirectoryList(st *State, hub *session.Hub, act Actions, items []
 					ui.Show(hovered.Get, func() {
 						delLbl := locales.ProjectDeleteFor(p.Name)
 						delBtn := ui.ButtonBase().Key("proj-list-delete:"+p.Cwd).Label(delLbl).Tooltip(delLbl).Style(
-							s.Width(26),
-							s.Height(26),
-							s.Radius(6),
+							s.Width(theme.ControlMD),
+							s.Height(theme.ControlMD),
+							s.Radius(theme.RadiusSM),
 							s.Justify(s.Center),
 							s.Align(s.Center),
 							s.Cursor(s.CursorPointer),
@@ -184,9 +184,9 @@ func viewProjectDetail(st *State, hub *session.Hub, act Actions, cwd string) {
 				},
 				func() {
 					ui.Row().Style(
-						s.Width(28),
-						s.Height(28),
-						s.Radius(7),
+						s.Width(theme.ControlMD),
+						s.Height(theme.ControlMD),
+						s.Radius(theme.RadiusSM),
 						s.Background(s.Palette.Background),
 						s.BorderWidth(1),
 						s.BorderColor(s.Palette.Border),
@@ -252,11 +252,7 @@ func viewProjectDetail(st *State, hub *session.Hub, act Actions, cwd string) {
 
 	ui.PopoverBase(chooseBtn, st.IconPopOpen, func(panel ui.Element) {
 		panel.Style(
-			s.Radius(12),
-			s.Background(theme.SurfaceCard),
-			s.BorderWidth(1),
-			s.BorderColor(s.Palette.Border),
-			s.Shadow(s.BoxShadow{X: 0, Y: 10, Blur: 28, Spread: 0, Color: s.RGBA(0, 0, 0, 0.28)}),
+			theme.PopoverSurface(),
 			s.Overflow(s.Clip),
 		)
 		viewIconPickerPopover(st, hub, act, cwd)
@@ -308,11 +304,11 @@ func ViewProjectDeleteConfirm(st *State, hub *session.Hub, act Actions) {
 }
 
 func viewIconPickerPopover(st *State, hub *session.Hub, act Actions, cwd string) {
-	ui.Column().Style(s.Width(316), s.Padding(12), s.Gap(10)).Children(func() {
+	ui.Column().Style(s.Width(316), s.Padding(theme.Space3), s.Gap(theme.Space2)).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
 			ui.Segmented(st.IconPopTab, locales.ProjectIconTabGlyph(), locales.ProjectIconTabEmoji()).Key("proj-icon-tab")
 			ui.Spacer()
-			kit.SecondaryButton(locales.CommonResetDefault()).Key("proj-icon-reset").Style(s.Padding(3, 8), s.FontSize(11.5)).OnClick(func() {
+			kit.SecondaryButton(locales.CommonResetDefault()).Key("proj-icon-reset").Style(s.Padding(theme.Space1, theme.Space2), theme.Text(theme.TextSM)).OnClick(func() {
 				st.IconPopOpen.Set(false)
 				saveProjectIcon(st, hub, act, cwd, nil)
 			})
@@ -326,14 +322,14 @@ func viewIconPickerPopover(st *State, hub *session.Hub, act Actions, cwd string)
 				activeColor = cur.Color
 			}
 			if tab == 0 {
-				ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
+				ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 					for _, hex := range theme.ProjectIconColors {
 						colHex := hex
 						selected := strings.EqualFold(activeColor, colHex)
 						sw := ui.ButtonBase().Key("icon-color:"+colHex).Label(colHex).Style(
 							s.Width(20),
 							s.Height(20),
-							s.Radius(10),
+							s.Radius(theme.RadiusLG),
 							s.Background(s.Hex(colHex)),
 							s.BorderWidth(func() float32 {
 								if selected {
@@ -357,14 +353,14 @@ func viewIconPickerPopover(st *State, hub *session.Hub, act Actions, cwd string)
 						_ = sw
 					}
 				})
-				ui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Wrap(true)).Children(func() {
+				ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Wrap(true)).Children(func() {
 					for _, name := range theme.ProjectGlyphOrder {
 						gName := name
 						selected := cur.Kind == "glyph" && cur.Glyph == gName
 						cell := ui.ButtonBase().Key("icon-glyph:"+gName).Label(gName).Style(
-							s.Width(31),
-							s.Height(31),
-							s.Radius(7),
+							s.Width(theme.ControlLG),
+							s.Height(theme.ControlLG),
+							s.Radius(theme.RadiusSM),
 							s.Justify(s.Center),
 							s.Align(s.Center),
 							s.Cursor(s.CursorPointer),
@@ -396,14 +392,14 @@ func viewIconPickerPopover(st *State, hub *session.Hub, act Actions, cwd string)
 				})
 				return
 			}
-			ui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Wrap(true)).Children(func() {
+			ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Wrap(true)).Children(func() {
 				for _, emoji := range theme.ProjectIconEmojis {
 					em := emoji
 					selected := cur.Kind == "emoji" && cur.Emoji == em
 					cell := ui.ButtonBase().Key("icon-emoji:"+em).Label(em).Style(
-						s.Width(31),
-						s.Height(31),
-						s.Radius(7),
+						s.Width(theme.ControlLG),
+						s.Height(theme.ControlLG),
+						s.Radius(theme.RadiusSM),
 						s.Justify(s.Center),
 						s.Align(s.Center),
 						s.Cursor(s.CursorPointer),
@@ -428,7 +424,7 @@ func viewIconPickerPopover(st *State, hub *session.Hub, act Actions, cwd string)
 						})
 					})
 					cell.Children(func() {
-						ui.Text(em).Style(s.FontSize(16))
+						ui.Text(em).Style(theme.Text(theme.TextXL))
 					})
 				}
 			})
@@ -446,16 +442,16 @@ func viewProjectInstructions(st *State, hub *session.Hub, cwd string) {
 			st.InstructionDrafts[f.ID] = sig
 		}
 		rows = append(rows, func() {
-			ui.Column().Style(s.Width(s.Fill), s.Padding(14, 18), s.Gap(8)).Children(func() {
-				ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
-					ui.Text(f.Name).Style(s.FontSize(13.5), s.FontWeight(500))
+			ui.Column().Style(s.Width(s.Fill), s.Padding(theme.Space3, theme.Space4), s.Gap(theme.Space2)).Children(func() {
+				ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
+					ui.Text(f.Name).Style(theme.Text(theme.TextLG), s.FontWeight(500))
 					badge := locales.ProjectFileMissing()
 					badgeCol := s.Palette.TextMuted
 					if f.Exists {
 						badge = locales.ProjectFileActive()
 						badgeCol = s.Palette.Success
 					}
-					ui.Text(badge).Style(s.FontSize(11.5), s.TextColor(badgeCol), s.FontWeight(500))
+					ui.Text(badge).Style(theme.Text(theme.TextSM), s.TextColor(badgeCol), s.FontWeight(500))
 					ui.Spacer()
 					kit.SecondaryButton(locales.CommonSave()).Key("proj-instr-save:" + f.ID).OnClick(func() {
 						st.SaveProjectInstruction(hub, cwd, f.ID, sig.Peek())

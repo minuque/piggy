@@ -28,12 +28,12 @@ func viewCustomProviderForm(st *State, hub *session.Hub) {
 		keyPlaceholder = locales.ProviderKeySet()
 	}
 
-	ui.Column().Key("custom-provider-form").Style(s.Width(s.Fill), s.Gap(16)).Children(func() {
-		ui.Row().Style(s.Width(s.Fill), s.Gap(12), s.Align(s.Center)).Children(func() {
+	ui.Column().Key("custom-provider-form").Style(s.Width(s.Fill), s.Gap(theme.Space4)).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space3), s.Align(s.Center)).Children(func() {
 			ui.Box().Style(
-				s.Width(36),
-				s.Height(36),
-				s.Radius(8),
+				s.Width(theme.ControlXL),
+				s.Height(theme.ControlXL),
+				s.Radius(theme.RadiusMD),
 				s.Background(theme.SurfaceCard),
 				s.BorderWidth(1),
 				s.BorderColor(s.Palette.Border),
@@ -45,7 +45,7 @@ func viewCustomProviderForm(st *State, hub *session.Hub) {
 					theme.VendorLogo(id, 22)
 				})
 			})
-			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(4)).Children(func() {
+			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.Space1)).Children(func() {
 				kit.CutTip(ui.Text(func() string {
 					if n := strings.TrimSpace(d.Name.Get()); n != "" {
 						return n
@@ -54,36 +54,36 @@ func viewCustomProviderForm(st *State, hub *session.Hub) {
 						return id
 					}
 					return locales.ProviderNew()
-				}).Style(s.FontSize(16), s.FontWeight(600), s.MaxLines(1)))
+				}).Style(theme.Text(theme.TextXL), s.FontWeight(600), s.MaxLines(1)))
 				ui.Text(locales.ProviderGroupCustom()).Style(
-					s.FontSize(11.5),
+					theme.Text(theme.TextSM),
 					s.TextColor(s.Palette.TextMuted),
 					s.Background(s.Palette.SurfaceHover),
-					s.Padding(2, 8),
-					s.Radius(999),
+					s.Padding(theme.SpaceHalf, theme.Space2),
+					s.Radius(theme.RadiusFull),
 				)
 			})
 		})
 
-		ui.Column().Style(s.Width(s.Fill), s.Gap(10)).Children(func() {
-			ui.Text(locales.ProviderBasicInfo()).Style(s.FontSize(13), s.FontWeight(500), s.TextColor(s.Palette.TextMuted))
+		ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space2)).Children(func() {
+			ui.Text(locales.ProviderBasicInfo()).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.TextColor(s.Palette.TextMuted))
 			ui.Column().Style(
 				s.Width(s.Fill),
-				s.Padding(14, 16),
-				s.Gap(12),
-				s.Radius(10),
+				s.Padding(theme.Space3, theme.Space4),
+				s.Gap(theme.Space3),
+				s.Radius(theme.RadiusLG),
 				s.Background(theme.SurfaceCard),
 				s.BorderWidth(1),
 				s.BorderColor(s.Palette.Border),
 			).Children(func() {
-				ui.Row().Style(s.Width(s.Fill), s.Gap(10)).Children(func() {
+				ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2)).Children(func() {
 					shared.LabeledInput(locales.ProviderIdLabel()+" *", d.ID, "my-provider", "cp-id", false, isEdit)
 					shared.LabeledInput(locales.ProviderDisplayName(), d.Name, locales.ProviderDisplayNameOptional(), "cp-name", false, false)
 				})
-				ui.Row().Style(s.Width(s.Fill), s.Gap(10)).Children(func() {
+				ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2)).Children(func() {
 					shared.LabeledInput(locales.ProviderBaseUrl()+" *", d.BaseURL, "https://api.example.com/v1", "cp-baseurl", false, false)
-					ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(4)).Children(func() {
-						ui.Text(locales.ProviderApiType()+" *").Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+					ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.Space1)).Children(func() {
+						ui.Text(locales.ProviderApiType()+" *").Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))
 						ui.Select(d.API, knownModelAPIs).Key("cp-api").Label(locales.ProviderApiType()).Style(s.Width(s.Fill))
 					})
 				})
@@ -93,15 +93,15 @@ func viewCustomProviderForm(st *State, hub *session.Hub) {
 
 		viewCustomProviderAdvanced(st, d)
 
-		ui.Column().Style(s.Width(s.Fill), s.Gap(10)).Children(func() {
-			ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
-				ui.Text(locales.ProviderModelList()).Style(s.FontSize(13), s.FontWeight(500), s.TextColor(s.Palette.TextMuted))
+		ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space2)).Children(func() {
+			ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
+				ui.Text(locales.ProviderModelList()).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.TextColor(s.Palette.TextMuted))
 				ui.Dynamic(func() {
 					pui.CustomRev.Get()
-					ui.Text(locales.ProviderModelCount(len(d.Models))).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+					ui.Text(locales.ProviderModelCount(len(d.Models))).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))
 				})
 				ui.Spacer()
-				kit.SecondaryButton("+ "+locales.ProviderAddModel()).Key("cp-add-model").Style(s.Padding(4, 10), s.FontSize(12)).OnClick(func() {
+				kit.SecondaryButton("+ "+locales.ProviderAddModel()).Key("cp-add-model").Style(s.Padding(theme.Space1, theme.Space3), theme.Text(theme.TextSM)).OnClick(func() {
 					d.Models = append(d.Models, &CustomModelDraft{
 						ID:            ui.NewSignal(""),
 						Name:          ui.NewSignal(""),
@@ -118,7 +118,7 @@ func viewCustomProviderForm(st *State, hub *session.Hub) {
 			})
 			ui.Dynamic(func() {
 				pui.CustomRev.Get()
-				ui.Column().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
+				ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space2)).Children(func() {
 					for i := range d.Models {
 						viewCustomModelCard(st, d, i)
 					}
@@ -129,9 +129,9 @@ func viewCustomProviderForm(st *State, hub *session.Hub) {
 		ui.Dynamic(func() {
 			pui.CustomRev.Get()
 			if d.ErrorText != "" {
-				ui.Text(d.ErrorText).Style(s.FontSize(12.5), s.TextColor(theme.DangerSolid))
+				ui.Text(d.ErrorText).Style(theme.Text(theme.TextMD), s.TextColor(theme.DangerSolid))
 			}
-			ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
+			ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 				if isEdit {
 					kit.DangerButton(locales.ProviderDelete()).Key("cp-delete").OnClick(func() {
 						pui.DeleteConfirm.Set(true)
@@ -155,36 +155,36 @@ func viewCustomProviderAdvanced(st *State, d *CustomProviderDraft) {
 	pui := st.UI
 	cp := ui.CollapsibleBase(d.AdvancedOpen)
 	cp.Trigger.Key("cp-adv-toggle").Label(locales.ProviderAdvanced()).Style(
-		s.Gap(6), s.Align(s.Center), s.Padding(2, 0), s.Cursor(s.CursorPointer),
+		s.Gap(theme.Space2), s.Align(s.Center), s.Padding(theme.SpaceHalf, 0), s.Cursor(s.CursorPointer),
 	).Children(func() {
-		ui.Text(locales.ProviderAdvanced()).Style(s.FontSize(13), s.FontWeight(500), s.TextColor(s.Palette.TextMuted))
+		ui.Text(locales.ProviderAdvanced()).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.TextColor(s.Palette.TextMuted))
 		shared.ExpandChevron(cp.Trigger, d.AdvancedOpen.Get, 13.5)
 	})
 	cp.Panel(func(panel ui.Element) {
 		panel.Style(
 			s.Width(s.Fill),
-			s.Padding(14, 16),
-			s.Gap(12),
-			s.Radius(10),
+			s.Padding(theme.Space3, theme.Space4),
+			s.Gap(theme.Space3),
+			s.Radius(theme.RadiusLG),
 			s.Background(theme.SurfaceCard),
 			s.BorderWidth(1),
 			s.BorderColor(s.Palette.Border),
 			shared.ExpandPanelMotion(),
 		)
-		ui.Row().Style(s.Width(s.Fill), s.Gap(12), s.Align(s.Center)).Children(func() {
-			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(4)).Children(func() {
-				ui.Text(locales.ProviderThinkingFormat()).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space3), s.Align(s.Center)).Children(func() {
+			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.Space1)).Children(func() {
+				ui.Text(locales.ProviderThinkingFormat()).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))
 				ui.Select(d.ThinkingFormat, thinkingFormats).Key("cp-tf").Label(locales.ProviderThinkingFormat()).Style(s.Width(s.Fill))
 			})
-			ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Align(s.Center), s.Padding(16, 0, 0, 0)).Children(func() {
-				ui.Text(locales.ProviderAuthHeader()).Style(s.FontSize(12.5), s.TextColor(s.Palette.Text), s.Grow(1))
+			ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Align(s.Center), s.Padding(theme.Space4, 0, 0, 0)).Children(func() {
+				ui.Text(locales.ProviderAuthHeader()).Style(theme.Text(theme.TextMD), s.TextColor(s.Palette.Text), s.Grow(1))
 				ui.Switch(d.AuthHeader, "").Key("cp-auth-header").Label(locales.ProviderAuthHeader())
 			})
 		})
 		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
-			ui.Text(locales.ProviderHeaders()).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+			ui.Text(locales.ProviderHeaders()).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))
 			ui.Spacer()
-			kit.SecondaryButton("+ "+locales.ProviderAddHeader()).Key("cp-add-hdr").Style(s.Padding(3, 8), s.FontSize(11.5)).OnClick(func() {
+			kit.SecondaryButton("+ "+locales.ProviderAddHeader()).Key("cp-add-hdr").Style(s.Padding(theme.Space1, theme.Space2), theme.Text(theme.TextSM)).OnClick(func() {
 				d.Headers = append(d.Headers, &KVRow{Key: ui.NewSignal(""), Value: ui.NewSignal("")})
 				pui.bumpCustom()
 			})
@@ -208,11 +208,11 @@ func viewCustomProviderAdvanced(st *State, d *CustomProviderDraft) {
 			}
 			for i, h := range d.Headers {
 				idx, rowHdr := i, h
-				ui.Row().Key(fmt.Sprintf("cp-hdr:%d", idx)).Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
+				ui.Row().Key(fmt.Sprintf("cp-hdr:%d", idx)).Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 					ui.TextInput(rowHdr.Key).Placeholder(locales.ProviderHeaderKey()).Style(s.Grow(1), s.MinWidth(0))
 					ui.TextInput(rowHdr.Value).Placeholder(locales.ProviderHeaderValue()).Style(s.Grow(1), s.MinWidth(0))
 					rm := ui.ButtonBase().Label(locales.ProviderRemoveParam()).Style(
-						s.Width(26), s.Height(26), s.Radius(6), s.Justify(s.Center), s.Align(s.Center), s.Cursor(s.CursorPointer), s.Hover(s.Background(theme.DangerSolid)),
+						s.Width(theme.ControlMD), s.Height(theme.ControlMD), s.Radius(theme.RadiusSM), s.Justify(s.Center), s.Align(s.Center), s.Cursor(s.CursorPointer), s.Hover(s.Background(theme.DangerSolid)),
 					).OnClick(func() {
 						d.Headers = slices.Delete(d.Headers, idx, idx+1)
 						pui.bumpCustom()
@@ -229,14 +229,14 @@ func viewCustomModelCard(st *State, d *CustomProviderDraft, idx int) {
 	m := d.Models[idx]
 	ui.Column().Key(fmt.Sprintf("cp-model:%d", idx)).Style(
 		s.Width(s.Fill),
-		s.Radius(10),
+		s.Radius(theme.RadiusLG),
 		s.Background(theme.SurfaceCard),
 		s.BorderWidth(1),
 		s.BorderColor(s.Palette.Border),
 		s.Overflow(s.Clip),
 	).Children(func() {
-		ui.Row().Style(s.Width(s.Fill), s.MinHeight(46), s.Padding(8, 12, 8, 14), s.Gap(10), s.Align(s.Center)).Children(func() {
-			toggle := ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Gap(8), s.Align(s.Center), s.Cursor(s.CursorPointer)).OnClick(func() {
+		ui.Row().Style(s.Width(s.Fill), s.MinHeight(46), s.Padding(theme.Space2, theme.Space3, theme.Space2, theme.Space4), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
+			toggle := ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.Space2), s.Align(s.Center), s.Cursor(s.CursorPointer)).OnClick(func() {
 				m.Open.Set(!m.Open.Peek())
 			})
 			toggle.Children(func() {
@@ -248,23 +248,23 @@ func viewCustomModelCard(st *State, d *CustomProviderDraft, idx int) {
 						return id
 					}
 					return locales.ProviderNewModel()
-				}).Style(s.FontSize(13), s.FontWeight(500), s.Grow(1), s.SingleLine(true)))
+				}).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.Grow(1), s.SingleLine(true)))
 				ui.Text(func() string {
 					if cw := strings.TrimSpace(m.ContextWindow.Get()); cw != "" {
 						return cw
 					}
 					return "—"
-				}).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
+				}).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
 			})
 			rm := ui.ButtonBase().Key(fmt.Sprintf("cp-rm-model:%d", idx)).Label(locales.ProviderRemoveModel()).Tooltip(locales.ProviderRemoveModel()).Style(
-				s.Width(26), s.Height(26), s.Radius(6), s.Justify(s.Center), s.Align(s.Center), s.Cursor(s.CursorPointer), s.Hover(s.Background(theme.DangerSolid)),
+				s.Width(theme.ControlMD), s.Height(theme.ControlMD), s.Radius(theme.RadiusSM), s.Justify(s.Center), s.Align(s.Center), s.Cursor(s.CursorPointer), s.Hover(s.Background(theme.DangerSolid)),
 			).OnClick(func() {
 				d.Models = slices.Delete(d.Models, idx, idx+1)
 				pui.bumpCustom()
 			})
 			rm.Children(func() { theme.DangerGlyphFor(rm, "trash", 14) })
 			chev := ui.ButtonBase().Label(locales.ProviderExpandModel()).Style(
-				s.Width(24), s.Height(24), s.Radius(6), s.Justify(s.Center), s.Align(s.Center), s.Cursor(s.CursorPointer), s.Hover(s.Background(theme.HoverBg)),
+				s.Width(theme.ControlSM), s.Height(theme.ControlSM), s.Radius(theme.RadiusSM), s.Justify(s.Center), s.Align(s.Center), s.Cursor(s.CursorPointer), s.Hover(s.Background(theme.HoverBg)),
 			).OnClick(func() {
 				m.Open.Set(!m.Open.Peek())
 			})
@@ -275,26 +275,26 @@ func viewCustomModelCard(st *State, d *CustomProviderDraft, idx int) {
 		ui.Show(m.Open.Get, func() {
 			ui.Column().Style(s.Width(s.Fill), shared.ExpandPanelMotion()).Children(func() {
 				ui.Divider()
-				ui.Column().Style(s.Width(s.Fill), s.Padding(12, 14, 14, 14), s.Gap(10), s.Background(s.Palette.Background)).Children(func() {
-					ui.Row().Style(s.Width(s.Fill), s.Gap(10)).Children(func() {
+				ui.Column().Style(s.Width(s.Fill), s.Padding(theme.Space3, theme.Space4, theme.Space3, theme.Space4), s.Gap(theme.Space2), s.Background(s.Palette.Background)).Children(func() {
+					ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2)).Children(func() {
 						shared.LabeledInput(locales.ProviderModelId(), m.ID, "gpt-4.1", fmt.Sprintf("cpm-id:%d", idx), false, false)
 						shared.LabeledInput(locales.ProviderDisplayName(), m.Name, locales.ProviderModelDisplayNameOptional(), fmt.Sprintf("cpm-name:%d", idx), false, false)
 					})
-					ui.Row().Style(s.Width(s.Fill), s.Gap(10)).Children(func() {
+					ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2)).Children(func() {
 						shared.LabeledInput(locales.ProviderContextWindow(), m.ContextWindow, "128000", fmt.Sprintf("cpm-cw:%d", idx), false, false)
 						shared.LabeledInput(locales.ProviderMaxTokens(), m.MaxTokens, "16384", fmt.Sprintf("cpm-mt:%d", idx), false, false)
 					})
-					ui.Row().Style(s.Width(s.Fill), s.Gap(10)).Children(func() {
+					ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2)).Children(func() {
 						shared.LabeledInput(locales.ProviderCostInput(), m.CostInput, "0", fmt.Sprintf("cpm-ci:%d", idx), false, false)
 						shared.LabeledInput(locales.ProviderCostOutput(), m.CostOutput, "0", fmt.Sprintf("cpm-co:%d", idx), false, false)
 					})
-					ui.Row().Style(s.Width(s.Fill), s.Gap(16)).Children(func() {
+					ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space4)).Children(func() {
 						ui.Row().Style(s.Grow(1), s.Align(s.Center)).Children(func() {
-							ui.Text(locales.ProviderImageInput()).Style(s.FontSize(12.5), s.Grow(1))
+							ui.Text(locales.ProviderImageInput()).Style(theme.Text(theme.TextMD), s.Grow(1))
 							ui.Switch(m.Image, "").Key(fmt.Sprintf("cpm-img:%d", idx)).Label(locales.ProviderImageInput())
 						})
 						ui.Row().Style(s.Grow(1), s.Align(s.Center)).Children(func() {
-							ui.Text(locales.ProviderReasoning()).Style(s.FontSize(12.5), s.Grow(1))
+							ui.Text(locales.ProviderReasoning()).Style(theme.Text(theme.TextMD), s.Grow(1))
 							ui.Switch(m.Reasoning, "").Key(fmt.Sprintf("cpm-rea:%d", idx)).Label(locales.ProviderReasoning())
 						})
 					})

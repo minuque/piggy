@@ -14,8 +14,8 @@ import (
 
 func welcomeStep(st *State) {
 	theme.AppLogo(68)
-	ui.Column().Style(s.Gap(2)).Children(func() {
-		ui.Text(locales.OnboardingWelcomeTitle()).Style(s.FontSize(26), s.FontWeight(700))
+	ui.Column().Style(s.Gap(theme.SpaceHalf)).Children(func() {
+		ui.Text(locales.OnboardingWelcomeTitle()).Style(theme.Text(theme.TextDisplay), s.FontWeight(700))
 		sketchUnderline(st, 178)
 	})
 	if st.existing() {
@@ -25,21 +25,21 @@ func welcomeStep(st *State) {
 			text = locales.OnboardingScanWithVersion(scan.piVersion, scan.providers, scan.sessions)
 		}
 		ui.Row().Key("ob-scan").Style(
-			s.Padding(6, 11),
-			s.Gap(8),
-			s.Radius(8),
+			s.Padding(theme.Space2, theme.Space3),
+			s.Gap(theme.Space2),
+			s.Radius(theme.RadiusMD),
 			s.Background(theme.SuccessSubtle),
 			s.Align(s.Center),
 		).Children(func() {
-			ui.Box().Style(s.Width(7), s.Height(7), s.Radius(4), s.Background(s.Palette.Success))
-			ui.Text(text).Style(s.FontSize(12.5), s.FontWeight(500), s.TextColor(s.Palette.Success))
+			ui.Box().Style(s.Width(7), s.Height(7), s.Radius(theme.RadiusXS), s.Background(s.Palette.Success))
+			ui.Text(text).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.TextColor(s.Palette.Success))
 		})
 	}
 	cta := locales.OnboardingStart()
 	if st.existing() {
 		cta = locales.OnboardingContinue()
 	}
-	ui.Row().Style(s.Margin(8, 0, 0, 0)).Children(func() {
+	ui.Row().Style(s.Margin(theme.Space2, 0, 0, 0)).Children(func() {
 		kit.PrimaryButton(cta).Key("ob-start").OnClick(func() { st.goStep(1) })
 	})
 }
@@ -50,7 +50,7 @@ func runtimeStep(st *State, act Actions) {
 
 	ui.Column().Key("ob-checks").Style(
 		s.Width(s.Fill),
-		s.Radius(10),
+		s.Radius(theme.RadiusLG),
 		s.Background(theme.SurfaceCard),
 		s.BorderWidth(1),
 		s.BorderColor(s.Palette.Border),
@@ -61,7 +61,7 @@ func runtimeStep(st *State, act Actions) {
 		}
 	})
 
-	ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center), s.Wrap(true)).Children(func() {
+	ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center), s.Wrap(true)).Children(func() {
 		ui.Segmented(st.MirrorIdx, locales.OnboardingMirrorOfficial(), locales.OnboardingMirrorChina()).Key("setup-mirror")
 		if len(manualCommands(rt)) > 0 {
 			label := locales.OnboardingManualShow()
@@ -80,15 +80,15 @@ func runtimeStep(st *State, act Actions) {
 			text := cmd
 			ui.Row().Key("setup-cmd:"+text).Style(
 				s.Width(s.Fill),
-				s.Padding(6, 10),
-				s.Gap(8),
-				s.Radius(8),
+				s.Padding(theme.Space2, theme.Space3),
+				s.Gap(theme.Space2),
+				s.Radius(theme.RadiusMD),
 				s.Background(theme.CodeSurfaceBg),
 				s.BorderWidth(1),
 				s.BorderColor(theme.BorderSubtle),
 				s.Align(s.Center),
 			).Children(func() {
-				ui.Text(text).Selectable().Style(s.Font(monoFont(act)), s.FontSize(11.5), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
+				ui.Text(text).Selectable().Style(s.Font(monoFont(act)), theme.Text(theme.TextSM), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
 				theme.SmallCopyIconButton(func() {
 					if act.CopyText != nil {
 						act.CopyText(text)
@@ -149,31 +149,31 @@ func runtimeCheckRow(rt RuntimeStatus, item RuntimeCheck, divider bool) {
 		dot = theme.Cyan
 		badge = fmt.Sprintf("%d%%", rt.Progress)
 	}
-	attrs := []s.Attr{s.Width(s.Fill), s.Padding(10, 12), s.Gap(10), s.Align(s.Start)}
+	attrs := []s.Attr{s.Width(s.Fill), s.Padding(theme.Space2, theme.Space3), s.Gap(theme.Space2), s.Align(s.Start)}
 	if divider {
 		attrs = append(attrs, s.BorderColor(theme.BorderSubtle), s.BorderWidth(1, 0, 0, 0))
 	}
 	ui.Row().Key("chk:" + item.ID).Style(attrs...).Children(func() {
 		if active {
-			ui.Box().Style(s.Margin(3, 0, 0, 0), s.NoShrink(true)).Children(func() { ringSpinner(13, theme.Cyan) })
+			ui.Box().Style(s.Margin(theme.Space1, 0, 0, 0), s.NoShrink(true)).Children(func() { ringSpinner(13, theme.Cyan) })
 		} else {
-			ui.Box().Style(s.Width(8), s.Height(8), s.Radius(4), s.Margin(5, 0, 0, 0), s.Background(dot), s.NoShrink(true))
+			ui.Box().Style(s.Width(8), s.Height(8), s.Radius(theme.RadiusXS), s.Margin(theme.Space1, 0, 0, 0), s.Background(dot), s.NoShrink(true))
 		}
-		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(2)).Children(func() {
+		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.SpaceHalf)).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
-				ui.Text(item.Summary).Style(s.FontSize(13.5), s.FontWeight(600))
+				ui.Text(item.Summary).Style(theme.Text(theme.TextLG), s.FontWeight(600))
 				ui.Spacer()
-				ui.Text(badge).Style(s.FontSize(12), s.TextColor(dot), s.FontWeight(500))
+				ui.Text(badge).Style(theme.Text(theme.TextSM), s.TextColor(dot), s.FontWeight(500))
 			})
 			if item.Detail != "" {
-				ui.Text(item.Detail).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+				ui.Text(item.Detail).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))
 			}
 			if active {
 				ui.Box().Style(
 					s.Width(s.Fill),
 					s.Height(3),
-					s.Margin(5, 0, 0, 0),
-					s.Radius(2),
+					s.Margin(theme.Space1, 0, 0, 0),
+					s.Radius(theme.Radius2XS),
 					s.Background(theme.BorderSubtle),
 					s.Overflow(s.Clip),
 				).Children(func() {
@@ -276,9 +276,9 @@ func finish(st *State, act Actions, cwd, sessionID string) {
 
 func appearanceStep(st *State, act Actions) {
 	stepTitle(st, locales.OnboardingAppearanceTitle(), 110)
-	ui.Column().Style(s.Width(s.Fill), s.Gap(6)).Children(func() {
-		ui.Text(locales.OnboardingTheme()).Style(s.FontSize(12.5), s.FontWeight(500), s.TextColor(s.Palette.TextMuted))
-		ui.Row().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
+	ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space2)).Children(func() {
+		ui.Text(locales.OnboardingTheme()).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.TextColor(s.Palette.TextMuted))
+		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2)).Children(func() {
 			cur := st.themeIdx.Get()
 			for i, label := range []string{locales.ThemeSystem(), locales.ThemeLight(), locales.ThemeDark()} {
 				idx := i
@@ -286,9 +286,9 @@ func appearanceStep(st *State, act Actions) {
 			}
 		})
 	})
-	ui.Column().Style(s.Width(s.Fill), s.Gap(6)).Children(func() {
-		ui.Text(locales.SidebarLabel()).Style(s.FontSize(12.5), s.FontWeight(500), s.TextColor(s.Palette.TextMuted))
-		ui.Row().Style(s.Width(s.Fill), s.Gap(8)).Children(func() {
+	ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space2)).Children(func() {
+		ui.Text(locales.SidebarLabel()).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.TextColor(s.Palette.TextMuted))
+		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2)).Children(func() {
 			cur := st.sidebarIdx.Get()
 			for i, label := range []string{locales.SidebarModeFolders(), locales.SidebarModeInbox()} {
 				idx := i
@@ -352,16 +352,16 @@ func projectStep(st *State, act Actions) {
 		stepTitle(st, locales.OnboardingProjectTitle(), 146)
 		ui.Row().Style(
 			s.Width(s.Fill),
-			s.Padding(10, 12),
-			s.Gap(8),
-			s.Radius(9),
+			s.Padding(theme.Space2, theme.Space3),
+			s.Gap(theme.Space2),
+			s.Radius(theme.RadiusMD),
 			s.Background(theme.SurfaceCard),
 			s.BorderWidth(1),
 			s.BorderColor(theme.BorderSubtle),
 			s.Align(s.Center),
 		).Children(func() {
 			theme.StaticIcon("lock", 14, s.Palette.TextMuted)
-			ui.Text(locales.OnboardingLocalHint()).Style(s.FontSize(12.5), s.TextColor(s.Palette.TextMuted))
+			ui.Text(locales.OnboardingLocalHint()).Style(theme.Text(theme.TextMD), s.TextColor(s.Palette.TextMuted))
 		})
 		if msg := st.LaunchErr.Get(); msg != "" {
 			errorText(msg)
@@ -378,7 +378,7 @@ func projectStep(st *State, act Actions) {
 	stepTitle(st, locales.OnboardingEnterTitle(), 110)
 	rows := st.projects.Get()
 	selected := st.selectedProject.Get()
-	ui.Column().Style(s.Width(s.Fill), s.Gap(7)).Children(func() {
+	ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space2)).Children(func() {
 		for _, row := range rows[:min(len(rows), 5)] {
 			projectRowButton(st, act, row, row.cwd == selected)
 		}
@@ -407,9 +407,9 @@ func projectRowButton(st *State, act Actions, row projectRow, active bool) {
 	}
 	ui.ButtonBase().Key("ob-proj:"+row.cwd).Label(row.name).Style(
 		s.Width(s.Fill),
-		s.Padding(9, 12),
-		s.Gap(10),
-		s.Radius(9),
+		s.Padding(theme.Space2, theme.Space3),
+		s.Gap(theme.Space2),
+		s.Radius(theme.RadiusMD),
 		s.Align(s.Center),
 		s.Cursor(s.CursorPointer),
 		s.Background(bg),
@@ -418,12 +418,12 @@ func projectRowButton(st *State, act Actions, row projectRow, active bool) {
 		s.Hover(s.Background(theme.HoverBg)),
 	).OnClick(func() { st.selectedProject.Set(row.cwd) }).Children(func() {
 		theme.StaticIcon("folder", 16, s.Palette.TextMuted)
-		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(1)).Children(func() {
-			ui.Text(row.name).Style(s.FontSize(13), s.FontWeight(600), s.SingleLine(true))
-			ui.Text(row.cwd).Style(s.Font(monoFont(act)), s.FontSize(11.5), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
+		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.SpaceHalf)).Children(func() {
+			ui.Text(row.name).Style(theme.Text(theme.TextMD), s.FontWeight(600), s.SingleLine(true))
+			ui.Text(row.cwd).Style(s.Font(monoFont(act)), theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
 		})
 		if row.sessions > 0 {
-			ui.Text(locales.OnboardingSessionCount(row.sessions)).Style(s.FontSize(11.5), s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
+			ui.Text(locales.OnboardingSessionCount(row.sessions)).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
 		}
 	})
 }

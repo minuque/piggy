@@ -129,15 +129,15 @@ type State struct {
 	providersLoading *ui.Signal[bool]
 	providersErr     *ui.Signal[string]
 	providersState   int
-	defaultModel   *ui.Signal[gateway.DefaultModelView]
-	activeProvider *ui.Signal[string]
-	keyDraft       *ui.Signal[string]
-	keyVisible     *ui.Signal[bool]
-	baseURLDraft   *ui.Signal[string]
-	modelDraft     *ui.Signal[string]
-	ping           *ui.Signal[pingState]
-	login          *ui.Signal[loginState]
-	promptInput    *ui.Signal[string]
+	defaultModel     *ui.Signal[gateway.DefaultModelView]
+	activeProvider   *ui.Signal[string]
+	keyDraft         *ui.Signal[string]
+	keyVisible       *ui.Signal[bool]
+	baseURLDraft     *ui.Signal[string]
+	modelDraft       *ui.Signal[string]
+	ping             *ui.Signal[pingState]
+	login            *ui.Signal[loginState]
+	promptInput      *ui.Signal[string]
 
 	projects        *ui.Signal[[]projectRow]
 	selectedProject *ui.Signal[string]
@@ -148,36 +148,36 @@ type State struct {
 
 func NewState() *State {
 	return &State{
-		Active:          ui.NewSignal(false),
-		Status:          ui.NewSignalFunc(RuntimeStatus{}, nil),
-		MirrorIdx:       ui.NewSignal(0),
-		LaunchErr:       ui.NewSignal(""),
-		mode:            ui.NewSignal(ModeFresh),
-		launching:       ui.NewSignal(false),
-		stepIdx:         ui.NewSignal(0),
-		reached:         ui.NewSignal(0),
-		sketchRev:       ui.NewSignal(uint64(1)),
-		manualOpen:      ui.NewSignal(false),
-		connected:       ui.NewSignal(false),
-		scan:            ui.NewSignal(scanInfo{}),
-		themeIdx:        ui.NewSignal(0),
-		sidebarIdx:      ui.NewSignal(0),
+		Active:           ui.NewSignal(false),
+		Status:           ui.NewSignalFunc(RuntimeStatus{}, nil),
+		MirrorIdx:        ui.NewSignal(0),
+		LaunchErr:        ui.NewSignal(""),
+		mode:             ui.NewSignal(ModeFresh),
+		launching:        ui.NewSignal(false),
+		stepIdx:          ui.NewSignal(0),
+		reached:          ui.NewSignal(0),
+		sketchRev:        ui.NewSignal(uint64(1)),
+		manualOpen:       ui.NewSignal(false),
+		connected:        ui.NewSignal(false),
+		scan:             ui.NewSignal(scanInfo{}),
+		themeIdx:         ui.NewSignal(0),
+		sidebarIdx:       ui.NewSignal(0),
 		providers:        ui.NewSignalFunc([]gateway.ProviderItem(nil), nil),
 		providersLoading: ui.NewSignal(false),
 		providersErr:     ui.NewSignal(""),
-		defaultModel:    ui.NewSignal(gateway.DefaultModelView{}),
-		activeProvider:  ui.NewSignal(""),
-		keyDraft:        ui.NewSignal(""),
-		keyVisible:      ui.NewSignal(false),
-		baseURLDraft:    ui.NewSignal(""),
-		modelDraft:      ui.NewSignal(""),
-		ping:            ui.NewSignal(pingState{}),
-		login:           ui.NewSignalFunc(loginState{phase: "idle"}, nil),
-		promptInput:     ui.NewSignal(""),
-		projects:        ui.NewSignalFunc([]projectRow(nil), nil),
-		selectedProject: ui.NewSignal(""),
-		hoverFolder:     ui.NewSignal(false),
-		pv:              newPreviewState(),
+		defaultModel:     ui.NewSignal(gateway.DefaultModelView{}),
+		activeProvider:   ui.NewSignal(""),
+		keyDraft:         ui.NewSignal(""),
+		keyVisible:       ui.NewSignal(false),
+		baseURLDraft:     ui.NewSignal(""),
+		modelDraft:       ui.NewSignal(""),
+		ping:             ui.NewSignal(pingState{}),
+		login:            ui.NewSignalFunc(loginState{phase: "idle"}, nil),
+		promptInput:      ui.NewSignal(""),
+		projects:         ui.NewSignalFunc([]projectRow(nil), nil),
+		selectedProject:  ui.NewSignal(""),
+		hoverFolder:      ui.NewSignal(false),
+		pv:               newPreviewState(),
 	}
 }
 

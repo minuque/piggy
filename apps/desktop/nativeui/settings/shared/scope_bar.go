@@ -33,7 +33,7 @@ func ProjectsList(hub *session.Hub, act Actions) []session.ProjectItem {
 }
 
 func HeaderSlash(ts *theme.ThemeState) {
-	ui.Text("/").Style(s.FontSize(func() float32 { return ts.FontPx(15) }), s.TextColor(s.Palette.TextMuted), s.Padding(0, 2))
+	ui.Text("/").Style(theme.Text(theme.TextXL), s.TextColor(s.Palette.TextMuted), s.Padding(0, theme.SpaceHalf))
 }
 
 func ScopeHeaderSuffix(host *Host, allLabel func() string) func(*theme.ThemeState, *session.Hub, Actions) {
@@ -56,9 +56,9 @@ func ProjectPinButton(key, name string, pinned bool, onClick func()) {
 	}
 	hovered := ui.NewSignal(false)
 	btn := ui.ButtonBase().Key(key).Label(lbl).Tooltip(lbl).Style(
-		s.Width(26),
-		s.Height(26),
-		s.Radius(6),
+		s.Width(theme.ControlMD),
+		s.Height(theme.ControlMD),
+		s.Radius(theme.RadiusSM),
 		s.Justify(s.Center),
 		s.Align(s.Center),
 		s.Cursor(s.CursorPointer),
@@ -90,9 +90,9 @@ func TogglePinnedProject(host *Host, hub *session.Hub, act Actions, cwd string) 
 
 func ViewScopePicker(ts *theme.ThemeState, host *Host, hub *session.Hub, act Actions, allLabel string) {
 	trigger := ui.ButtonBase().Key("settings-scope").Label(locales.SettingsScopeAppliesTo()).Style(
-		s.Padding(3, 8),
-		s.Radius(7),
-		s.Gap(6),
+		s.Padding(theme.Space1, theme.Space2),
+		s.Radius(theme.RadiusSM),
+		s.Gap(theme.Space2),
 		s.Align(s.Center),
 		s.Cursor(s.CursorPointer),
 		s.Hover(s.Background(theme.HoverBg)),
@@ -114,7 +114,7 @@ func ViewScopePicker(ts *theme.ThemeState, host *Host, hub *session.Hub, act Act
 				theme.ProjectIcon(ProjectIconSpec(host, cwd), false, 15)
 				label = session.ProjectName(cwd)
 			}
-			ui.Text(label).Style(s.FontSize(func() float32 { return ts.FontPx(15) }), s.FontWeight(600))
+			ui.Text(label).Style(theme.Text(theme.TextXL), s.FontWeight(600))
 			theme.StaticIcon("chevron-down", 14, s.Palette.TextMuted)
 		})
 	})
@@ -123,11 +123,7 @@ func ViewScopePicker(ts *theme.ThemeState, host *Host, hub *session.Hub, act Act
 		panel.Style(
 			s.Width(300),
 			s.MaxHeight(380),
-			s.Radius(12),
-			s.Background(theme.SurfaceCard),
-			s.BorderWidth(1),
-			s.BorderColor(s.Palette.Border),
-			s.Shadow(s.BoxShadow{X: 0, Y: 10, Blur: 28, Spread: 0, Color: s.RGBA(0, 0, 0, 0.28)}),
+			theme.PopoverSurface(),
 			s.Overflow(s.Clip),
 		)
 		ui.Column().Style(s.Width(s.Fill)).Children(func() {
@@ -137,18 +133,18 @@ func ViewScopePicker(ts *theme.ThemeState, host *Host, hub *session.Hub, act Act
 				Key("settings-scope-search").
 				Style(
 					s.Width(s.Fill),
-					s.MinHeight(38),
-					s.Padding(9, 28, 9, 30),
+					s.MinHeight(theme.ControlXL),
+					s.Padding(theme.Space2, theme.Space7, theme.Space2, theme.Space8),
 					s.Radius(0),
 					s.Background(s.Transparent),
 					s.BorderWidth(0, 0, 1, 0),
 					s.BorderColor(s.Palette.Border),
 					s.Hover(s.BorderColor(s.Palette.Border)),
 					s.Focused(s.BorderColor(s.Palette.Border)),
-					s.FontSize(13),
+					theme.Text(theme.TextMD),
 				).AutoFocus()
 			ui.ScrollView().Style(s.MaxHeight(320), s.Width(s.Fill)).Children(func() {
-				ui.Column().Style(s.Width(s.Fill), s.Padding(4), s.Gap(2)).Children(func() {
+				ui.Column().Style(s.Width(s.Fill), s.Padding(theme.Space1), s.Gap(theme.SpaceHalf)).Children(func() {
 					ui.Dynamic(func() {
 						host.PrefsRev.Get()
 						cur := host.ScopeCwd.Get()
@@ -156,9 +152,9 @@ func ViewScopePicker(ts *theme.ThemeState, host *Host, hub *session.Hub, act Act
 						if q == "" {
 							allOpt := ui.Row().Key("scope-opt:global").Style(
 								s.Width(s.Fill),
-								s.Padding(7, 8),
-								s.Radius(8),
-								s.Gap(8),
+								s.Padding(theme.Space2, theme.Space2),
+								s.Radius(theme.RadiusMD),
+								s.Gap(theme.Space2),
 								s.Align(s.Center),
 								s.Cursor(s.CursorPointer),
 								s.Hover(s.Background(theme.HoverBg)),
@@ -172,7 +168,7 @@ func ViewScopePicker(ts *theme.ThemeState, host *Host, hub *session.Hub, act Act
 								host.SelectScope(hub, "")
 							})
 							allOpt.Children(func() {
-								ui.Text(allLabel).Style(s.FontSize(13), s.FontWeight(500), s.Grow(1))
+								ui.Text(allLabel).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.Grow(1))
 								if cur == "" {
 									theme.StaticIcon("check", 14, s.Palette.Accent)
 								}
@@ -190,9 +186,9 @@ func ViewScopePicker(ts *theme.ThemeState, host *Host, hub *session.Hub, act Act
 							hovered := ui.NewSignal(false)
 							opt := ui.Row().Key("scope-opt:"+p.Cwd).Style(
 								s.Width(s.Fill),
-								s.Padding(4, 4, 4, 8),
-								s.Radius(8),
-								s.Gap(6),
+								s.Padding(theme.Space1, theme.Space1, theme.Space1, theme.Space2),
+								s.Radius(theme.RadiusMD),
+								s.Gap(theme.Space2),
 								s.Align(s.Center),
 								s.Hover(s.Background(theme.HoverBg)),
 								s.Background(func() s.Color {
@@ -206,8 +202,8 @@ func ViewScopePicker(ts *theme.ThemeState, host *Host, hub *session.Hub, act Act
 								pick := ui.Row().Style(
 									s.Grow(1),
 									s.MinWidth(0),
-									s.Padding(2, 0),
-									s.Gap(9),
+									s.Padding(theme.SpaceHalf, 0),
+									s.Gap(theme.Space2),
 									s.Align(s.Center),
 									s.Cursor(s.CursorPointer),
 								).OnClick(func() {
@@ -215,9 +211,9 @@ func ViewScopePicker(ts *theme.ThemeState, host *Host, hub *session.Hub, act Act
 								})
 								pick.Children(func() {
 									theme.ProjectIcon(ProjectIconSpec(host, p.Cwd), false, 14)
-									ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(1)).Children(func() {
-										kit.CutTip(ui.Text(p.Name).Style(s.FontSize(13), s.FontWeight(500), s.MaxLines(1)))
-										kit.CutTip(ui.Text(p.Cwd).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted), s.MaxLines(1)))
+									ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.SpaceHalf)).Children(func() {
+										kit.CutTip(ui.Text(p.Name).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.MaxLines(1)))
+										kit.CutTip(ui.Text(p.Cwd).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.MaxLines(1)))
 									})
 								})
 								if selected {

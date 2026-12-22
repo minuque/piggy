@@ -29,10 +29,10 @@ func View(ts *theme.ThemeState, st *State, sessionID, cwd func() string) {
 func viewTabBar(ts *theme.ThemeState, st *State, sessionID, cwd func() string) {
 	ui.Row().Key("terminal-tabs").Style(
 		s.Width(s.Fill),
-		s.Height(34),
+		s.Height(theme.ControlLG),
 		s.NoShrink(true),
-		s.Padding(0, 8),
-		s.Gap(4),
+		s.Padding(0, theme.Space2),
+		s.Gap(theme.Space1),
 		s.Align(s.Center),
 		s.Background(theme.StatusBarBg),
 		s.BorderColor(s.Palette.Border),
@@ -67,11 +67,11 @@ func viewTabBar(ts *theme.ThemeState, st *State, sessionID, cwd func() string) {
 				p := port
 				label := ":" + strconv.Itoa(p)
 				ui.ButtonBase().Key("term-port:"+label).Label(locales.TerminalOpenPort(label)).Style(
-					s.Height(22),
-					s.Padding(0, 7),
-					s.Radius(6),
+					s.Height(theme.ControlSM),
+					s.Padding(0, theme.Space2),
+					s.Radius(theme.RadiusSM),
 					s.Align(s.Center),
-					s.Gap(4),
+					s.Gap(theme.Space1),
 					s.Cursor(s.CursorPointer),
 					s.Background(theme.CyanSubtle),
 					s.Hover(s.Background(theme.HoverBg)),
@@ -83,7 +83,7 @@ func viewTabBar(ts *theme.ThemeState, st *State, sessionID, cwd func() string) {
 					theme.StaticIcon("external-link", 12, theme.Cyan)
 					ui.Text(label).Style(
 						s.Font(ts.MonoFont),
-						s.FontSize(11.5),
+						theme.Text(theme.TextSM),
 						s.FontWeight(500),
 						s.TextColor(theme.Cyan),
 					)
@@ -92,10 +92,10 @@ func viewTabBar(ts *theme.ThemeState, st *State, sessionID, cwd func() string) {
 		})
 
 		ui.ButtonBase().Key("term-cite").Label(locales.TerminalCite()).Tooltip(locales.TerminalCite()).Style(
-			s.Height(24),
-			s.Padding(0, 8),
-			s.Radius(6),
-			s.Gap(5),
+			s.Height(theme.ControlSM),
+			s.Padding(0, theme.Space2),
+			s.Radius(theme.RadiusSM),
+			s.Gap(theme.Space1),
 			s.Align(s.Center),
 			s.Cursor(s.CursorPointer),
 			s.Hover(s.Background(theme.HoverBg)),
@@ -104,7 +104,7 @@ func viewTabBar(ts *theme.ThemeState, st *State, sessionID, cwd func() string) {
 		}).Children(func() {
 			theme.StaticIcon("message-square", 12, s.Palette.TextMuted)
 			ui.Text(locales.TerminalCite).Style(
-				s.FontSize(11.5),
+				theme.Text(theme.TextSM),
 				s.FontWeight(500),
 				s.TextColor(s.Palette.TextMuted),
 			)
@@ -141,7 +141,7 @@ func viewTabContent(ts *theme.ThemeState, pane *Pane, active bool) {
 			dotCol = s.Palette.TextMuted
 		}
 	}
-	ui.Box().Style(s.Width(6), s.Height(6), s.Radius(999), s.Background(dotCol), s.NoShrink(true))
+	ui.Box().Style(s.Width(6), s.Height(6), s.Radius(theme.RadiusFull), s.Background(dotCol), s.NoShrink(true))
 	if pane.ByAgent {
 		theme.StaticIcon("sparkles", 12, s.Palette.Accent)
 	}

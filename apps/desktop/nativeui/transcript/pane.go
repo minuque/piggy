@@ -8,13 +8,14 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
+	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
 const maxKeepAlivePanes = 5
 
 var (
-	paneColdFade   = ui.Animation{Duration: 140 * time.Millisecond, Ease: kit.ChatEase}
-	paneSwitchFade = ui.Animation{Duration: 120 * time.Millisecond, Ease: kit.ChatEase}
+	paneColdFade   = ui.Animation{Duration: theme.MotionFast, Ease: kit.ChatEase}
+	paneSwitchFade = ui.Animation{Duration: theme.MotionFast, Ease: kit.ChatEase}
 )
 
 type SessionPane struct {

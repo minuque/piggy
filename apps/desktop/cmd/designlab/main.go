@@ -5,6 +5,7 @@ import (
 	"flag"
 	"fmt"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
+	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 	"log"
 	"os"
 	"runtime"
@@ -232,14 +233,14 @@ func main() {
 
 func launcherView() {
 	ui.ScrollView().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
-		ui.Column().Style(s.Padding(24), s.Gap(20), s.Width(s.Fill)).Children(func() {
-			ui.Text("Piggy Design Lab").Style(s.FontSize(20), s.FontWeight(600))
+		ui.Column().Style(s.Padding(theme.Space6), s.Gap(theme.Space5), s.Width(s.Fill)).Children(func() {
+			ui.Text("Piggy Design Lab").Style(theme.Text(theme.TextDisplay), s.FontWeight(600))
 			for i, sc := range scenarios {
 				if i == 0 || scenarios[i-1].group != sc.group {
-					ui.Text(sc.group).Key("group-"+sc.group).Style(s.Opacity(0.5), s.FontSize(12), s.FontWeight(600))
+					ui.Text(sc.group).Key("group-"+sc.group).Style(s.Opacity(0.5), theme.Text(theme.TextSM), s.FontWeight(600))
 				}
-				ui.Column().Key(sc.key).Style(s.Gap(8), s.Width(s.Fill)).Children(func() {
-					ui.Row().Style(s.Gap(10), s.Align(s.Center)).Children(func() {
+				ui.Column().Key(sc.key).Style(s.Gap(theme.Space2), s.Width(s.Fill)).Children(func() {
+					ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 						kit.PrimaryButton(sc.title).OnClick(func() { openScenario(sc.current()) })
 						if len(sc.variants) > 0 {
 							labels := make([]string, len(sc.variants))
@@ -251,8 +252,8 @@ func launcherView() {
 					})
 					if sc.key == "workbench" {
 						ui.Show(func() bool { return sc.pick.Get() == 0 }, func() {
-							ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
-								ui.Text("更新状态").Style(s.Opacity(0.6), s.FontSize(12))
+							ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
+								ui.Text("更新状态").Style(s.Opacity(0.6), theme.Text(theme.TextSM))
 								ui.Segmented(updateIdx, updateLabels()...).Key("update-state")
 							})
 						})
@@ -263,9 +264,9 @@ func launcherView() {
 							v := sc.variants[sc.pick.Get()]
 							desc, key = v.desc, v.key
 						}
-						ui.Row().Style(s.Gap(8)).Children(func() {
-							ui.Text(desc).Style(s.Opacity(0.7), s.FontSize(13))
-							ui.Text(key).Style(s.Opacity(0.4), s.FontSize(12))
+						ui.Row().Style(s.Gap(theme.Space2)).Children(func() {
+							ui.Text(desc).Style(s.Opacity(0.7), theme.Text(theme.TextMD))
+							ui.Text(key).Style(s.Opacity(0.4), theme.Text(theme.TextSM))
 						})
 					})
 				})

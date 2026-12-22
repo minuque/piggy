@@ -236,8 +236,8 @@ func (s *State) cachedCodeEditor(key string, entry *session.ToolCallEntry, conte
 func viewCodeCardHeader(ts *theme.ThemeState, key, title string, onCopy func()) {
 	ui.Row().Style(
 		style.Width(style.Fill),
-		style.Padding(5, 8, 5, 10),
-		style.Gap(8),
+		style.Padding(theme.Space1, theme.Space2, theme.Space1, theme.Space3),
+		style.Gap(theme.Space2),
 		style.Align(style.Center),
 		style.Background(theme.SurfaceCard),
 	).Children(func() {
@@ -258,7 +258,7 @@ func viewCodeCardError(ts *theme.ThemeState, entry *session.ToolCallEntry) {
 		return
 	}
 	ui.Box().Style(style.Width(style.Fill), style.Height(1), style.Background(theme.BorderSubtle))
-	ui.Box().Style(style.Width(style.Fill), style.Padding(8, 12), style.Background(theme.DangerSubtle)).Children(func() {
+	ui.Box().Style(style.Width(style.Fill), style.Padding(theme.Space2, theme.Space3), style.Background(theme.DangerSubtle)).Children(func() {
 		ui.Text(clip(entry.Output, 2000)).Style(
 			style.Font(ts.MonoFont),
 			style.FontSize(ts.CodeSize),
@@ -290,7 +290,7 @@ func tryViewCodeOrDiffCard(ts *theme.ThemeState, st *State, hub *session.Hub, ke
 		}
 		ui.Column().Style(
 			style.Width(style.Fill),
-			style.Radius(6),
+			style.Radius(theme.RadiusSM),
 			style.Background(theme.CodeSurfaceBg),
 			style.BorderWidth(1),
 			style.BorderColor(theme.BorderSubtle),
@@ -322,7 +322,7 @@ func tryViewCodeOrDiffCard(ts *theme.ThemeState, st *State, hub *session.Hub, ke
 		}
 		ui.Column().Style(
 			style.Width(style.Fill),
-			style.Radius(6),
+			style.Radius(theme.RadiusSM),
 			style.Background(theme.CodeSurfaceBg),
 			style.BorderWidth(1),
 			style.BorderColor(theme.BorderSubtle),
@@ -348,7 +348,7 @@ func tryViewCodeOrDiffCard(ts *theme.ThemeState, st *State, hub *session.Hub, ke
 		content := entry.Output
 		ui.Column().Style(
 			style.Width(style.Fill),
-			style.Radius(6),
+			style.Radius(theme.RadiusSM),
 			style.Background(theme.CodeSurfaceBg),
 			style.BorderWidth(1),
 			style.BorderColor(theme.BorderSubtle),
@@ -367,8 +367,8 @@ func tryViewCodeOrDiffCard(ts *theme.ThemeState, st *State, hub *session.Hub, ke
 			})
 			if entry.Truncated && entry.ItemID != "" && hub != nil {
 				ui.Box().Style(style.Width(style.Fill), style.Height(1), style.Background(theme.BorderSubtle))
-				ui.Box().Style(style.Width(style.Fill), style.Padding(8, 12)).Children(func() {
-					kit.SecondaryButton(locales.LoadFullOutput()).Key("full:"+entry.ItemID).Style(style.AlignSelf(style.Start), style.Padding(2, 8), style.FontSize(11.5)).OnClick(func() {
+				ui.Box().Style(style.Width(style.Fill), style.Padding(theme.Space2, theme.Space3)).Children(func() {
+					kit.SecondaryButton(locales.LoadFullOutput()).Key("full:"+entry.ItemID).Style(style.AlignSelf(style.Start), style.Padding(theme.SpaceHalf, theme.Space2), theme.Text(theme.TextSM)).OnClick(func() {
 						hub.LoadFullToolOutput(entry.ItemID)
 					})
 				})

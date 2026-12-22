@@ -59,14 +59,14 @@ func viewUserRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlo
 				style.MaxWidth(ts.ChatWidthLength),
 				style.Width(style.Fill),
 				style.Align(style.End),
-				style.Gap(6),
+				style.Gap(theme.Space2),
 			).Children(func() {
 				if hasBubble {
 					bubble := ui.Column().Key("user-bubble:"+slot.ID).Style(
 						style.MaxWidth(style.Percent(85)),
-						style.Padding(10, 14),
-						style.Gap(6),
-						style.Radius(12),
+						style.Padding(theme.Space2, theme.Space4),
+						style.Gap(theme.Space2),
+						style.Radius(theme.RadiusXL),
 						style.Background(theme.UserBubbleBg),
 						style.BorderWidth(1),
 						style.BorderColor(theme.BorderSubtle),
@@ -98,7 +98,7 @@ func viewUserRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlo
 						viewport.Children(func() {
 							bodyInner := ui.Column().Style(
 								style.MaxWidth(style.Fill),
-								style.Gap(6),
+								style.Gap(theme.Space2),
 								style.NoShrink(true),
 							)
 							bodyInner.Children(func() {
@@ -145,8 +145,8 @@ func viewUserRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlo
 										return locales.UserMessageShowMore()
 									}).
 									Style(
-										style.Padding(2, 6),
-										style.Radius(6),
+										style.Padding(theme.SpaceHalf, theme.Space2),
+										style.Radius(theme.RadiusSM),
 										style.Cursor(style.CursorPointer),
 										style.TextColor(style.Palette.TextMuted),
 										style.Hover(style.Background(theme.HoverBg), style.TextColor(style.Palette.Text)),
@@ -164,7 +164,7 @@ func viewUserRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlo
 											}
 											return locales.UserMessageShowMore()
 										}).Style(
-											style.FontSize(12),
+											theme.Text(theme.TextSM),
 											style.FontWeight(500),
 										)
 									})
@@ -179,7 +179,7 @@ func viewUserRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlo
 
 				entryID := forkableEntryID(hub, row)
 				if copyText != "" || relTime != "" || entryID != "" {
-					ui.Row().Style(style.Gap(6), style.Align(style.Center), style.Padding(0, 2)).Children(func() {
+					ui.Row().Style(style.Gap(theme.Space2), style.Align(style.Center), style.Padding(0, theme.SpaceHalf)).Children(func() {
 						if copyText != "" {
 							theme.SmallCopyIconButton(func() {
 								mygo.Clipboard.WriteText(copyText)
@@ -187,7 +187,7 @@ func viewUserRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlo
 						}
 						forkEntryButton(st, hub, slot.ID, entryID)
 						if relTime != "" {
-							ui.Text(relTime).Style(style.FontSize(11.5), style.TextColor(style.Palette.TextMuted))
+							ui.Text(relTime).Style(theme.Text(theme.TextSM), style.TextColor(style.Palette.TextMuted))
 						}
 					})
 				}
@@ -224,16 +224,16 @@ func viewUserReplyCard(ts *theme.ThemeState, st *State, hub *session.Hub, key st
 	if excerpt == "" {
 		excerpt = part.Label
 	}
-	ui.Column().Style(style.MaxWidth(style.Fill), style.Gap(4)).Children(func() {
+	ui.Column().Style(style.MaxWidth(style.Fill), style.Gap(theme.Space1)).Children(func() {
 		btn := ui.ButtonBase().
 			Key(key).
 			Label(locales.JumpToQuotedReply(part.Label)).
 			Style(
 				style.MaxWidth(style.Fill),
 				style.Align(style.Stretch),
-				style.Gap(8),
-				style.Padding(4, 8, 4, 4),
-				style.Radius(6),
+				style.Gap(theme.Space2),
+				style.Padding(theme.Space1, theme.Space2, theme.Space1, theme.Space1),
+				style.Radius(theme.RadiusSM),
 				style.Cursor(style.CursorPointer),
 				style.Hover(style.Background(theme.HoverBg)),
 			).
@@ -249,12 +249,12 @@ func viewUserReplyCard(ts *theme.ThemeState, st *State, hub *session.Hub, key st
 		btn.Children(func() {
 			ui.Box().Style(
 				style.Width(2),
-				style.Radius(1),
+				style.Radius(theme.Radius2XS),
 				style.Background(style.Palette.Border),
 				style.NoShrink(true),
 			)
 			ui.Text(excerpt).Style(
-				style.FontSize(12.5),
+				theme.Text(theme.TextMD),
 				style.TextColor(style.Palette.TextMuted),
 				style.MaxLines(2),
 				style.Grow(1),

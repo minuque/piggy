@@ -12,7 +12,7 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
-const menuRowHeight = 34
+const menuRowHeight = theme.ControlLG
 
 func viewPopup(ts *theme.ThemeState, st *State, hub *session.Hub, anchor ui.Element) {
 	ui.Show(func() bool { return len(st.MenuItems.Get()) > 0 }, func() {
@@ -25,8 +25,8 @@ func viewPopup(ts *theme.ThemeState, st *State, hub *session.Hub, anchor ui.Elem
 func viewMenuCard(ts *theme.ThemeState, st *State, hub *session.Hub) {
 	card := ui.Column().Style(
 		s.Width(s.Fill),
-		s.Padding(6),
-		s.Radius(14),
+		s.Padding(theme.Space2),
+		s.Radius(theme.Radius2XL),
 		s.Background(theme.SurfaceCard),
 		s.BorderWidth(1),
 		s.BorderColor(s.Palette.Border),
@@ -44,9 +44,9 @@ func viewMenuCard(ts *theme.ThemeState, st *State, hub *session.Hub) {
 			RowStyle(s.Of(
 				s.Direction(s.Horizontal),
 				s.Align(s.Center),
-				s.Gap(10),
-				s.Padding(0, 12),
-				s.Radius(8),
+				s.Gap(theme.Space2),
+				s.Padding(0, theme.Space3),
+				s.Radius(theme.RadiusMD),
 				s.Hover(s.Background(theme.HoverBg)),
 			)).
 			Label(locales.ComposerSuggestions())
@@ -62,20 +62,20 @@ func viewMenuRow(ts *theme.ThemeState, it MenuItem) {
 	switch it.Kind {
 	case "file", "directory":
 		theme.FileIcon(it.Name, it.Kind == "directory", 16)
-		kit.MiddleText(it.Name, kit.FileTail(it.Name), func() s.Attr { return s.Of(s.FontSize(ts.FontPx(13)), s.FontWeight(500)) }).Style(s.Grow(0), s.Shrink(0.25))
+		kit.MiddleText(it.Name, kit.FileTail(it.Name), func() s.Attr { return s.Of(s.FontSize(ts.FontPx(theme.TextMD)), s.FontWeight(500)) }).Style(s.Grow(0), s.Shrink(0.25))
 	case "session":
 		theme.StaticIcon("message-square", 16, s.Palette.Text)
-		kit.CutTip(ui.Text(it.Name).Style(s.FontSize(func() float32 { return ts.FontPx(13) }), s.FontWeight(500), s.SingleLine(true), s.MinWidth(0)))
+		kit.CutTip(ui.Text(it.Name).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.SingleLine(true), s.MinWidth(0)))
 	default:
-		ui.Text("/"+it.Name).Style(s.FontSize(func() float32 { return ts.FontPx(13) }), s.FontWeight(600), s.SingleLine(true), s.NoShrink(true))
+		ui.Text("/"+it.Name).Style(theme.Text(theme.TextMD), s.FontWeight(600), s.SingleLine(true), s.NoShrink(true))
 	}
 	if it.Kind == "file" || it.Kind == "directory" {
-		kit.MiddleText(it.Detail, kit.PathTail(it.Detail), func() s.Attr { return s.FontSize(ts.FontPx(12.5)) }, s.TextColor(s.Palette.TextMuted))
+		kit.MiddleText(it.Detail, kit.PathTail(it.Detail), func() s.Attr { return s.FontSize(ts.FontPx(theme.TextMD)) }, s.TextColor(s.Palette.TextMuted))
 	} else {
-		kit.CutTip(ui.Text(it.Detail).Style(s.FontSize(func() float32 { return ts.FontPx(12.5) }), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.Grow(1), s.MinWidth(0)))
+		kit.CutTip(ui.Text(it.Detail).Style(theme.Text(theme.TextMD), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.Grow(1), s.MinWidth(0)))
 	}
 	if it.Kind == "extension" {
-		ui.Text(locales.ComposerExtCommand()).Style(s.FontSize(func() float32 { return ts.FontPx(11.5) }), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.NoShrink(true))
+		ui.Text(locales.ComposerExtCommand()).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.NoShrink(true))
 	}
 }
 

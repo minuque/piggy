@@ -59,7 +59,7 @@ func viewPromptsTopActions(ts *theme.ThemeState, st *State, hub *session.Hub, ac
 		if !ok {
 			return
 		}
-		ui.Row().Style(s.Gap(8), s.Align(s.Center), s.NoShrink(true)).Children(func() {
+		ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center), s.NoShrink(true)).Children(func() {
 			if act.OpenPath != nil {
 				target := filepath.Dir(item.FilePath)
 				kit.SecondaryButton(locales.ExtOpenLocation()).Key("prompt-open-loc:" + item.FilePath).OnClick(func() {
@@ -85,7 +85,7 @@ func viewPromptsTopActions(ts *theme.ThemeState, st *State, hub *session.Hub, ac
 
 func viewPromptsList(ts *theme.ThemeState, st *State, hub *session.Hub) {
 	ui.ScrollView().Key("prompts-list-scroll").Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(func() {
-		ui.Column().Style(s.Width(s.Fill), s.Padding(18, 28, 28, 28), s.Gap(18)).Children(func() {
+		ui.Column().Style(s.Width(s.Fill), s.Padding(theme.Space4, theme.Space7, theme.Space7, theme.Space7), s.Gap(theme.Space4)).Children(func() {
 			viewDiagnosticsGroup(st.Prompts.Diagnostics)
 
 			prompts := make([]func(), 0, len(st.Prompts.Prompts))
@@ -133,15 +133,15 @@ func viewPromptsList(ts *theme.ThemeState, st *State, hub *session.Hub) {
 func viewPromptRow(ts *theme.ThemeState, st *State, hub *session.Hub, item gateway.PromptTemplateItem, own bool) {
 	ui.Row().Key("pr:"+item.FilePath).Style(
 		s.Width(s.Fill),
-		s.Padding(12, 18),
-		s.Gap(12),
+		s.Padding(theme.Space3, theme.Space4),
+		s.Gap(theme.Space3),
 		s.Align(s.Center),
 		s.Hover(s.Background(theme.HoverBg)),
 	).Children(func() {
 		head := ui.Row().Key("pr-head:"+item.FilePath).Label("/"+item.Name).Role(ui.RoleListItem).Focusable().Style(
 			s.Grow(1),
 			s.MinWidth(0),
-			s.Gap(12),
+			s.Gap(theme.Space3),
 			s.Align(s.Center),
 			s.Cursor(s.CursorPointer),
 		).OnClick(func() {
@@ -149,15 +149,15 @@ func viewPromptRow(ts *theme.ThemeState, st *State, hub *session.Hub, item gatew
 		})
 		head.Children(func() {
 			shared.IconBox("file-code", 30, 16, 8)
-			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(3)).Children(func() {
-				ui.Row().Style(s.Gap(6), s.Align(s.Center), s.Wrap(true)).Children(func() {
-					kit.CutTip(ui.Text("/"+item.Name).Style(s.FontSize(13.5), s.FontWeight(500), s.MaxLines(1)))
+			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.Space1)).Children(func() {
+				ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center), s.Wrap(true)).Children(func() {
+					kit.CutTip(ui.Text("/"+item.Name).Style(theme.Text(theme.TextLG), s.FontWeight(500), s.MaxLines(1)))
 					if strings.TrimSpace(item.ArgumentHint) != "" {
 						shared.Chip(item.ArgumentHint, s.Palette.TextMuted, s.Palette.SurfaceHover, true, ts)
 					}
 				})
 				if strings.TrimSpace(item.Description) != "" {
-					ui.Text(item.Description).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.MaxLines(2))
+					ui.Text(item.Description).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.MaxLines(2))
 				}
 			})
 		})
@@ -179,7 +179,7 @@ func viewPromptRow(ts *theme.ThemeState, st *State, hub *session.Hub, item gatew
 		if item.Enabled {
 			label, col = locales.CommonEnabled(), s.Palette.Success
 		}
-		ui.Text(label).Style(s.FontSize(12), s.TextColor(col))
+		ui.Text(label).Style(theme.Text(theme.TextSM), s.TextColor(col))
 	})
 }
 
@@ -190,8 +190,8 @@ func viewPromptDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act Act
 		s.Width(s.Fill),
 		s.Grow(1),
 		s.MinHeight(0),
-		s.Padding(16, 24, 20, 24),
-		s.Gap(14),
+		s.Padding(theme.Space4, theme.Space6, theme.Space5, theme.Space6),
+		s.Gap(theme.Space3),
 	).Children(func() {
 		ui.Dynamic(func() {
 			pui.DetailRev.Get()

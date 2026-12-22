@@ -46,10 +46,10 @@ func ViewStaged(st *State) {
 func viewTabBar(ts *theme.ThemeState, st *State, sessionID func() string) {
 	ui.Row().Key("browser-tabs").Style(
 		s.Width(s.Fill),
-		s.Height(34),
+		s.Height(theme.ControlLG),
 		s.NoShrink(true),
-		s.Padding(0, 8),
-		s.Gap(4),
+		s.Padding(0, theme.Space2),
+		s.Gap(theme.Space1),
 		s.Align(s.Center),
 		s.Background(theme.StatusBarBg),
 		s.BorderColor(s.Palette.Border),
@@ -89,9 +89,9 @@ func viewTabBar(ts *theme.ThemeState, st *State, sessionID func() string) {
 				bg = theme.HoverBg
 			}
 			ui.ButtonBase().Key("browser-control").Label(label).Style(
-				s.Height(22),
-				s.Padding(0, 8),
-				s.Radius(6),
+				s.Height(theme.ControlSM),
+				s.Padding(0, theme.Space2),
+				s.Radius(theme.RadiusSM),
 				s.Align(s.Center),
 				s.Cursor(s.CursorPointer),
 				s.Background(bg),
@@ -103,7 +103,7 @@ func viewTabBar(ts *theme.ThemeState, st *State, sessionID func() string) {
 					st.TakeControl(tab.SessionID, tab.ID)
 				}
 			}).Children(func() {
-				ui.Text(label).Style(s.FontSize(11.5), s.FontWeight(500), s.TextColor(fg))
+				ui.Text(label).Style(theme.Text(theme.TextSM), s.FontWeight(500), s.TextColor(fg))
 			})
 		})
 
@@ -141,7 +141,7 @@ func viewTabContent(ts *theme.ThemeState, tab *Tab, active bool) {
 	if tab.ErrorCount > 0 {
 		ui.Text(strconv.Itoa(tab.ErrorCount)).Style(
 			s.Font(ts.MonoFont),
-			s.FontSize(10.5),
+			theme.Text(theme.TextXS),
 			s.FontWeight(600),
 			s.TextColor(theme.DangerSolid),
 		)
@@ -151,10 +151,10 @@ func viewTabContent(ts *theme.ThemeState, tab *Tab, active bool) {
 func viewNavBar(ts *theme.ThemeState, st *State) {
 	ui.Row().Key("browser-nav").Style(
 		s.Width(s.Fill),
-		s.Height(36),
+		s.Height(theme.ControlXL),
 		s.NoShrink(true),
-		s.Padding(0, 8),
-		s.Gap(4),
+		s.Padding(0, theme.Space2),
+		s.Gap(theme.Space1),
 		s.Align(s.Center),
 		s.Background(s.Palette.Background),
 		s.BorderColor(s.Palette.Border),
@@ -188,21 +188,21 @@ func viewNavBar(ts *theme.ThemeState, st *State) {
 			Style(
 				s.Grow(1),
 				s.MinWidth(0),
-				s.Height(26),
-				s.Padding(0, 8),
-				s.Radius(6),
+				s.Height(theme.ControlMD),
+				s.Padding(0, theme.Space2),
+				s.Radius(theme.RadiusSM),
 				s.Font(ts.MonoFont),
-				s.FontSize(12),
+				theme.Text(theme.TextSM),
 				s.Background(theme.CodeSurfaceBg),
 				s.BorderWidth(1),
 				s.BorderColor(s.Palette.Border),
 			)
 
 		pickBtn := ui.ButtonBase().Key("browser-pick").Label(locales.BrowserPick()).Tooltip(locales.BrowserPick()).Style(
-			s.Height(24),
-			s.Padding(0, 7),
-			s.Radius(6),
-			s.Gap(4),
+			s.Height(theme.ControlSM),
+			s.Padding(0, theme.Space2),
+			s.Radius(theme.RadiusSM),
+			s.Gap(theme.Space1),
 			s.Align(s.Center),
 			s.Cursor(s.CursorPointer),
 			s.Background(func() s.Color {
@@ -232,9 +232,9 @@ func viewNavBar(ts *theme.ThemeState, st *State) {
 		})
 
 		extBtn := ui.ButtonBase().Key("browser-external").Label(locales.BrowserOpenExternal()).Tooltip(locales.BrowserOpenExternal()).Style(
-			s.Width(24),
-			s.Height(24),
-			s.Radius(6),
+			s.Width(theme.ControlSM),
+			s.Height(theme.ControlSM),
+			s.Radius(theme.RadiusSM),
 			s.Align(s.Center),
 			s.Justify(s.Center),
 			s.Cursor(s.CursorPointer),

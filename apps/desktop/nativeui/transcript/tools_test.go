@@ -60,8 +60,8 @@ func TestToolStepDiffChipsStayLeftAfterShortSummary(t *testing.T) {
 	hub := session.NewHub(nil, "", session.HubHooks{})
 	now := time.Now().UnixMilli()
 	row := session.TimelineRow{
-		ID:    "g1",
-		Role:  "tools",
+		ID:   "g1",
+		Role: "tools",
 		Steps: []session.ToolStep{{Kind: "tool", Tool: &session.ToolCallEntry{
 			CallID:    "c1",
 			ToolName:  "edit",

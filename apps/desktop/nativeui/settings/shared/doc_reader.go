@@ -79,22 +79,22 @@ func docBody(raw string) string {
 }
 
 func ViewDetailTitle(ts *theme.ThemeState, backLabel, backKey, title string, onBack func()) {
-	ui.Row().Style(s.Gap(6), s.Align(s.Center), s.MinWidth(0)).Children(func() {
+	ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center), s.MinWidth(0)).Children(func() {
 		back := ui.ButtonBase().Key(backKey).Label(backLabel).Style(
-			s.Padding(4, 8),
-			s.Radius(7),
+			s.Padding(theme.Space1, theme.Space2),
+			s.Radius(theme.RadiusSM),
 			s.Cursor(s.CursorPointer),
 			s.Hover(s.Background(theme.HoverBg)),
 			s.NoShrink(true),
 		).OnClick(onBack)
 		back.Children(func() {
-			ui.Row().Style(s.Gap(5), s.Align(s.Center)).Children(func() {
+			ui.Row().Style(s.Gap(theme.Space1), s.Align(s.Center)).Children(func() {
 				theme.StaticIconFor(back, "arrow-left", 14, s.Palette.TextMuted, s.Palette.Text)
-				ui.Text(backLabel).Style(s.FontSize(func() float32 { return ts.FontPx(14) }), s.FontWeight(500), s.TextColor(s.Palette.TextMuted))
+				ui.Text(backLabel).Style(theme.Text(theme.TextLG), s.FontWeight(500), s.TextColor(s.Palette.TextMuted))
 			})
 		})
-		ui.Text("/").Style(s.FontSize(func() float32 { return ts.FontPx(15) }), s.TextColor(s.Palette.TextMuted))
-		kit.CutTip(ui.Text(title).Style(s.FontSize(func() float32 { return ts.FontPx(15.5) }), s.FontWeight(600), s.MaxLines(1), s.MinWidth(0)))
+		ui.Text("/").Style(theme.Text(theme.TextXL), s.TextColor(s.Palette.TextMuted))
+		kit.CutTip(ui.Text(title).Style(theme.Text(theme.TextXL), s.FontWeight(600), s.MaxLines(1), s.MinWidth(0)))
 	})
 }
 
@@ -111,19 +111,19 @@ func DocInheritedChip(ts *theme.ThemeState) {
 }
 
 func ViewDocHeader(ts *theme.ThemeState, icon, title, description, path string, chips func()) {
-	ui.Row().Style(s.Width(s.Fill), s.Padding(0, 24, 0, 0), s.Gap(12), s.Align(s.Center), s.NoShrink(true)).Children(func() {
+	ui.Row().Style(s.Width(s.Fill), s.Padding(0, theme.Space6, 0, 0), s.Gap(theme.Space3), s.Align(s.Center), s.NoShrink(true)).Children(func() {
 		IconBox(icon, 38, 18, 9)
-		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(3)).Children(func() {
-			ui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Align(s.Center), s.Wrap(true)).Children(func() {
-				kit.CutTip(ui.Text(title).Style(s.FontSize(15), s.FontWeight(600), s.SingleLine(true)))
+		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.Space1)).Children(func() {
+			ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center), s.Wrap(true)).Children(func() {
+				kit.CutTip(ui.Text(title).Style(theme.Text(theme.TextXL), s.FontWeight(600), s.SingleLine(true)))
 				if chips != nil {
 					chips()
 				}
 			})
 			if strings.TrimSpace(description) != "" {
-				ui.Text(description).Style(s.FontSize(12.5), s.TextColor(s.Palette.TextMuted), s.MaxLines(2))
+				ui.Text(description).Style(theme.Text(theme.TextMD), s.TextColor(s.Palette.TextMuted), s.MaxLines(2))
 			}
-			kit.CutTip(ui.Text(path).Style(s.Font(ts.MonoFont), s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.SingleLine(true)))
+			kit.CutTip(ui.Text(path).Style(s.Font(ts.MonoFont), theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.SingleLine(true)))
 		})
 	})
 }
@@ -135,8 +135,8 @@ func ViewDocReader(ts *theme.ThemeState, act Actions, cache *DocEditorCache, key
 		s.Width(s.Fill),
 		s.Grow(1),
 		s.MinHeight(0),
-		s.Margin(0, 24, 0, 0),
-		s.Radius(10),
+		s.Margin(0, theme.Space6, 0, 0),
+		s.Radius(theme.RadiusLG),
 		s.BorderWidth(1),
 		s.BorderColor(s.Palette.Border),
 		s.Background(s.Palette.Background),
@@ -144,9 +144,9 @@ func ViewDocReader(ts *theme.ThemeState, act Actions, cache *DocEditorCache, key
 	).Children(func() {
 		ui.Row().Style(
 			s.Width(s.Fill),
-			s.Height(36),
-			s.Padding(0, 8, 0, 12),
-			s.Gap(6),
+			s.Height(theme.ControlXL),
+			s.Padding(0, theme.Space2, 0, theme.Space3),
+			s.Gap(theme.Space2),
 			s.Align(s.Center),
 			s.BorderWidth(0, 0, 1, 0),
 			s.BorderColor(theme.BorderSubtle),
@@ -155,7 +155,7 @@ func ViewDocReader(ts *theme.ThemeState, act Actions, cache *DocEditorCache, key
 			theme.FileIcon(fileLabel, false, ts.FontPx(14))
 			kit.CutTip(ui.Text(fileLabel).Style(
 				s.Font(ts.MonoFont),
-				s.FontSize(func() float32 { return ts.FontPx(12) }),
+				theme.Text(theme.TextSM),
 				s.TextColor(s.Palette.Text),
 				s.MaxLines(1),
 				s.MinWidth(0),
@@ -179,7 +179,7 @@ func ViewDocReader(ts *theme.ThemeState, act Actions, cache *DocEditorCache, key
 							mdSource.Set(!mdSource.Peek())
 						})
 					})
-				}).Style(s.Gap(2), s.Padding(0), s.NoShrink(true))
+				}).Style(s.Gap(theme.SpaceHalf), s.Padding(0), s.NoShrink(true))
 			}
 		})
 
@@ -234,7 +234,7 @@ func ViewDocReader(ts *theme.ThemeState, act Actions, cache *DocEditorCache, key
 				},
 			}
 			ui.ScrollView().Key(key+":md-scroll").Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0)).Children(func() {
-				ui.Box().Style(s.Width(s.Fill), s.Padding(14, 18)).Children(func() {
+				ui.Box().Style(s.Width(s.Fill), s.Padding(theme.Space3, theme.Space4)).Children(func() {
 					markdown.View(docBody(content), &opts)
 				})
 			})

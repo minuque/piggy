@@ -80,7 +80,7 @@ func modelIDLabel(m *gateway.ModelRef) string {
 }
 
 func viewDividerLine(label func()) {
-	ui.Row().Style(style.Width(style.Fill), style.Align(style.Center), style.Gap(10), style.Padding(2, 0)).Children(func() {
+	ui.Row().Style(style.Width(style.Fill), style.Align(style.Center), style.Gap(theme.Space2), style.Padding(theme.SpaceHalf, 0)).Children(func() {
 		ui.Box().Style(style.Grow(1), style.Height(1), style.Background(theme.BorderSubtle))
 		label()
 		ui.Box().Style(style.Grow(1), style.Height(1), style.Background(theme.BorderSubtle))
@@ -88,34 +88,34 @@ func viewDividerLine(label func()) {
 }
 
 func viewDividerLabel(icon, title, detail string, col style.Color) {
-	ui.Row().Style(style.Align(style.Center), style.Gap(6), style.NoShrink(true)).Children(func() {
+	ui.Row().Style(style.Align(style.Center), style.Gap(theme.Space2), style.NoShrink(true)).Children(func() {
 		if icon != "" {
 			theme.StaticIcon(icon, 14, col)
 		}
 		if title != "" {
-			ui.Text(title).Style(style.FontSize(12), style.FontWeight(500), style.TextColor(col))
+			ui.Text(title).Style(theme.Text(theme.TextSM), style.FontWeight(500), style.TextColor(col))
 		}
 		if detail != "" {
 			if title != "" {
 				detail = "· " + detail
 			}
-			ui.Text(detail).Style(style.FontSize(12), style.TextColor(col))
+			ui.Text(detail).Style(theme.Text(theme.TextSM), style.TextColor(col))
 		}
 	})
 }
 
 func viewModelSide(m *gateway.ModelRef, effort string) {
-	ui.Row().Style(style.Align(style.Center), style.Gap(5), style.NoShrink(true)).Children(func() {
+	ui.Row().Style(style.Align(style.Center), style.Gap(theme.Space1), style.NoShrink(true)).Children(func() {
 		if m != nil {
 			if m.Provider != "" || m.ID != "" {
 				theme.ModelLogo(m.Provider, m.ID, 14)
 			}
 			if lbl := modelIDLabel(m); lbl != "" {
-				ui.Text(lbl).Style(style.FontSize(12), style.FontWeight(500), style.TextColor(style.Palette.Text))
+				ui.Text(lbl).Style(theme.Text(theme.TextSM), style.FontWeight(500), style.TextColor(style.Palette.Text))
 			}
 		}
 		if effort != "" {
-			ui.Text(formatThinkingEffort(effort)).Style(style.FontSize(12), style.TextColor(style.Palette.TextMuted))
+			ui.Text(formatThinkingEffort(effort)).Style(theme.Text(theme.TextSM), style.TextColor(style.Palette.TextMuted))
 		}
 	})
 }
@@ -127,7 +127,7 @@ func viewModelSwitchPill(ms *session.ModelSwitchEvent) {
 	if current == nil {
 		current = ms.From.Model
 	}
-	ui.Row().Style(style.Align(style.Center), style.Gap(8), style.NoShrink(true)).Children(func() {
+	ui.Row().Style(style.Align(style.Center), style.Gap(theme.Space2), style.NoShrink(true)).Children(func() {
 		if !modelChanged && !thinkingChanged {
 			effort := ms.To.ThinkingLevel
 			if effort == "" {
@@ -173,7 +173,7 @@ func viewEventRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSl
 			ui.Column().Style(
 				style.MaxWidth(ts.ChatWidthLength),
 				style.Width(style.Fill),
-				style.Gap(6),
+				style.Gap(theme.Space2),
 			).Children(func() {
 				if row.EventBody == "" {
 					viewDividerLine(func() {
@@ -195,8 +195,8 @@ func viewEventRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSl
 					Style(
 						style.Width(style.Fill),
 						style.Align(style.Center),
-						style.Gap(8),
-						style.Padding(2, 0),
+						style.Gap(theme.Space2),
+						style.Padding(theme.SpaceHalf, 0),
 						style.Cursor(style.CursorPointer),
 						style.TextColor(toneCol),
 					).
@@ -209,7 +209,7 @@ func viewEventRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSl
 				}
 				tr.Children(func() {
 					ui.Box().Style(style.Grow(1), style.Height(1), style.Background(theme.BorderSubtle))
-					ui.Row().Style(style.Align(style.Center), style.Gap(6), style.MaxWidth(style.Percent(82)), style.MinWidth(0)).Children(func() {
+					ui.Row().Style(style.Align(style.Center), style.Gap(theme.Space2), style.MaxWidth(style.Percent(82)), style.MinWidth(0)).Children(func() {
 						if icon != "" {
 							if isDanger {
 								theme.StaticIconFor(tr, icon, 14, toneCol, style.Color{})
@@ -218,14 +218,14 @@ func viewEventRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSl
 							}
 						}
 						if row.EventTitle != "" {
-							ui.Text(row.EventTitle).Style(style.FontSize(12), style.FontWeight(500), style.NoShrink(true))
+							ui.Text(row.EventTitle).Style(theme.Text(theme.TextSM), style.FontWeight(500), style.NoShrink(true))
 						}
 						if row.EventDetail != "" {
 							detail := row.EventDetail
 							if row.EventTitle != "" {
 								detail = "· " + detail
 							}
-							kit.CutTip(ui.Text(detail).Style(style.FontSize(12), style.SingleLine(true), style.MinWidth(0)))
+							kit.CutTip(ui.Text(detail).Style(theme.Text(theme.TextSM), style.SingleLine(true), style.MinWidth(0)))
 						}
 						viewCountBadge(ts, row.Count)
 						viewDisclosureChevron(tr, open, 14)
@@ -235,8 +235,8 @@ func viewEventRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSl
 				cp.Panel(func(panel ui.Element) {
 					panel.Style(
 						style.Width(style.Fill),
-						style.Padding(10, 12),
-						style.Radius(8),
+						style.Padding(theme.Space2, theme.Space3),
+						style.Radius(theme.RadiusMD),
 						style.Background(theme.SurfaceCard),
 						style.BorderWidth(1),
 						style.BorderColor(theme.BorderSubtle),
@@ -248,13 +248,13 @@ func viewEventRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSl
 						})
 						return
 					}
-					ui.Row().Style(style.Width(style.Fill), style.Align(style.Start), style.Gap(8)).Children(func() {
+					ui.Row().Style(style.Width(style.Fill), style.Align(style.Start), style.Gap(theme.Space2)).Children(func() {
 						bodyCol := style.Palette.TextMuted
 						if isDanger {
 							bodyCol = theme.DangerSolid
 						}
 						ui.Text(clip(row.EventBody, 4000)).Selectable().Style(
-							style.FontSize(12.5),
+							theme.Text(theme.TextMD),
 							style.TextColor(bodyCol),
 							style.Grow(1),
 							style.MinWidth(0),
@@ -295,10 +295,10 @@ func viewNotice(ts *theme.ThemeState, st *State, hub *session.Hub, n notice) {
 	}
 	content := func(tr ui.Element, open *ui.Signal[bool]) {
 		theme.StaticIconFor(tr, n.icon, 14, iconCol, iconHover)
-		ui.Text(n.title).Style(style.FontSize(12.5), style.FontWeight(500), style.TextColor(titleCol), style.NoShrink(true))
+		ui.Text(n.title).Style(theme.Text(theme.TextMD), style.FontWeight(500), style.TextColor(titleCol), style.NoShrink(true))
 		if n.detail != "" {
 			ui.Show(func() bool { return open == nil || !open.Get() }, func() {
-				kit.CutTip(ui.Text("· "+n.detail).Style(style.FontSize(12.5), style.SingleLine(true), style.MinWidth(0)))
+				kit.CutTip(ui.Text("· "+n.detail).Style(theme.Text(theme.TextMD), style.SingleLine(true), style.MinWidth(0)))
 			})
 		}
 		viewCountBadge(ts, n.count)
@@ -309,8 +309,8 @@ func viewNotice(ts *theme.ThemeState, st *State, hub *session.Hub, n notice) {
 	lineStyle := []style.Attr{
 		style.Width(style.Fill),
 		style.Align(style.Center),
-		style.Gap(6),
-		style.Padding(2, 0),
+		style.Gap(theme.Space2),
+		style.Padding(theme.SpaceHalf, 0),
 		style.TextColor(style.Palette.TextMuted),
 	}
 	if n.panel == nil {
@@ -333,8 +333,8 @@ func viewNotice(ts *theme.ThemeState, st *State, hub *session.Hub, n notice) {
 	cp.Panel(func(panel ui.Element) {
 		panel.Style(
 			style.Width(style.Fill),
-			style.Padding(10, 12),
-			style.Radius(8),
+			style.Padding(theme.Space2, theme.Space3),
+			style.Radius(theme.RadiusMD),
 			style.Background(theme.SurfaceCard),
 			style.BorderWidth(1),
 			style.BorderColor(theme.BorderSubtle),
@@ -345,7 +345,7 @@ func viewNotice(ts *theme.ThemeState, st *State, hub *session.Hub, n notice) {
 }
 
 func viewNoticeText(ts *theme.ThemeState, key, body string) {
-	ui.Row().Style(style.Width(style.Fill), style.Align(style.Start), style.Gap(8)).Children(func() {
+	ui.Row().Style(style.Width(style.Fill), style.Align(style.Start), style.Gap(theme.Space2)).Children(func() {
 		ui.Text(clip(body, 4000)).Selectable().Style(
 			style.Font(ts.BodyFont),
 			style.FontSize(ts.CodeSize),
@@ -364,7 +364,7 @@ func viewNoticeSlot(ts *theme.ThemeState, body func()) {
 		ui.Column().Style(
 			style.MaxWidth(ts.ChatWidthLength),
 			style.Width(style.Fill),
-			style.Gap(6),
+			style.Gap(theme.Space2),
 		).Children(body)
 	})
 }
@@ -400,7 +400,7 @@ func viewRetryDots(st *State) {
 		if act == nil || act.Kind != "retry" || act.MaxAttempts < 2 {
 			return
 		}
-		ui.Row().Style(style.Gap(4), style.Align(style.Center), style.NoShrink(true)).Children(func() {
+		ui.Row().Style(style.Gap(theme.Space1), style.Align(style.Center), style.NoShrink(true)).Children(func() {
 			for i := 1; i <= act.MaxAttempts; i++ {
 				col := style.Palette.TextMuted.Alpha(0.35)
 				if i < act.Attempt {
@@ -408,7 +408,7 @@ func viewRetryDots(st *State) {
 				} else if i == act.Attempt {
 					col = style.Palette.Text
 				}
-				ui.Box().Style(style.Width(7), style.Height(7), style.Radius(4), style.Background(col), style.NoShrink(true))
+				ui.Box().Style(style.Width(7), style.Height(7), style.Radius(theme.RadiusXS), style.Background(col), style.NoShrink(true))
 			}
 		})
 	})
@@ -426,14 +426,14 @@ func viewRetryRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSl
 		if len(row.Attempts) > 0 {
 			attempts := row.Attempts
 			n.panel = func() {
-				ui.Column().Style(style.Width(style.Fill), style.Gap(10)).Children(func() {
+				ui.Column().Style(style.Width(style.Fill), style.Gap(theme.Space2)).Children(func() {
 					for idx, att := range attempts {
 						meta := fmt.Sprintf("#%d", idx+1)
 						if att.Timestamp > 0 {
 							meta += " · " + time.UnixMilli(att.Timestamp).Format("15:04:05")
 						}
-						ui.Column().Style(style.Width(style.Fill), style.Gap(4)).Children(func() {
-							ui.Text(meta).Style(style.FontSize(11.5), style.TextColor(style.Palette.TextMuted))
+						ui.Column().Style(style.Width(style.Fill), style.Gap(theme.Space1)).Children(func() {
+							ui.Text(meta).Style(theme.Text(theme.TextSM), style.TextColor(style.Palette.TextMuted))
 							viewNoticeText(ts, fmt.Sprintf("copyretry:%s:%d", slot.ID, idx), att.ErrorMessage)
 						})
 					}
@@ -454,7 +454,7 @@ func viewExtensionRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 		n := notice{key: "ext:" + slot.ID, icon: "puzzle", title: row.EventTitle, detail: row.EventDetail}
 		if row.EventBody != "" || len(row.Images) > 0 {
 			n.panel = func() {
-				ui.Column().Style(style.Width(style.Fill), style.Gap(8)).Children(func() {
+				ui.Column().Style(style.Width(style.Fill), style.Gap(theme.Space2)).Children(func() {
 					if row.EventBody != "" {
 						ui.DynamicOn(st.mdFontRev.Get, func(_ uint64) {
 							markdown.View(row.EventBody, &st.MDOpts).Key(slot.ID + ":extmd")

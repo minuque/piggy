@@ -15,11 +15,11 @@ func dockSlot(ts *theme.ThemeState, body func()) {
 
 func ghostButton(label string) ui.Element {
 	return ui.Button(label).KeepFocus().Style(
-		s.Padding(2, 6),
-		s.Radius(5),
+		s.Padding(theme.SpaceHalf, theme.Space2),
+		s.Radius(theme.RadiusXS),
 		s.Background(s.Transparent),
 		s.BorderWidth(0),
-		s.FontSize(12),
+		theme.Text(theme.TextSM),
 		s.TextColor(s.Palette.TextMuted),
 		s.NoShrink(true),
 		s.Hover(s.Background(theme.HoverBg), s.TextColor(s.Palette.Text)),
@@ -47,9 +47,9 @@ func ViewExtensionStatus(ts *theme.ThemeState, st *State, hub *session.Hub) {
 func viewBanner(st *State, bn Banner) {
 	ui.Column().Key("ext-banner").Style(
 		s.Width(s.Fill),
-		s.Padding(6, 6, 6, 10),
-		s.Gap(6),
-		s.Radius(9),
+		s.Padding(theme.Space2, theme.Space2, theme.Space2, theme.Space3),
+		s.Gap(theme.Space2),
+		s.Radius(theme.RadiusMD),
 		s.BorderWidth(1),
 		s.BorderColor(theme.BorderSubtle),
 		s.Hover(s.BorderColor(s.Palette.Border)),
@@ -72,16 +72,16 @@ func viewBanner(st *State, bn Banner) {
 				if expanded {
 					align = s.Start
 				}
-				ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(align)).Children(func() {
+				ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(align)).Children(func() {
 					if i == 0 {
 						theme.StaticIcon("activity", 14, theme.Cyan)
 					} else {
 						ui.Box().Style(s.Width(14), s.NoShrink(true))
 					}
-					ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(2)).Children(func() {
+					ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.SpaceHalf)).Children(func() {
 						for _, line := range lines {
 							ui.Text(line).Style(
-								s.FontSize(12),
+								theme.Text(theme.TextSM),
 								s.TextColor(s.Palette.TextMuted),
 								s.SingleLine(!expanded),
 								s.MinWidth(0),
@@ -91,7 +91,7 @@ func viewBanner(st *State, bn Banner) {
 					if i > 0 {
 						return
 					}
-					ui.Row().Style(s.Gap(2), s.Align(s.Center), s.NoShrink(true)).Children(func() {
+					ui.Row().Style(s.Gap(theme.SpaceHalf), s.Align(s.Center), s.NoShrink(true)).Children(func() {
 						if multi {
 							label := locales.ExtBannerItems(len(bn.Items))
 							if expanded {

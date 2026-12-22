@@ -7,9 +7,33 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
+type HexPair struct {
+	Light string
+	Dark  string
+}
+
+func (p HexPair) Color() s.Color { return s.LightDark(s.Hex(p.Light), s.Hex(p.Dark)) }
+
+const (
+	AccentHex = "#5E6AD2"
+	DangerHex = "#DC2626"
+)
+
 var (
-	SidebarBg     = s.LightDark(s.Hex("#FFFFFF"), s.Hex("#121216"))
-	SurfaceCard   = s.LightDark(s.Hex("#F7F8FA"), s.Hex("#191A20"))
+	BackgroundHex     = HexPair{"#FFFFFF", "#121216"}
+	SurfaceHex        = HexPair{"#ECEEF2", "#18191E"}
+	SurfaceHoverHex   = HexPair{"#E3E6EC", "#20222A"}
+	SurfacePressedHex = HexPair{"#DADEE6", "#272A34"}
+	BorderHex         = HexPair{"#D6DAE3", "#2A2D37"}
+	TextHex           = HexPair{"#18181B", "#F3F4F6"}
+	TextMutedHex      = HexPair{"#4B5563", "#9CA3AF"}
+	SurfaceCardHex    = HexPair{"#F7F8FA", "#191A20"}
+	CodeSurfaceHex    = HexPair{"#F6F7F9", "#16171C"}
+)
+
+var (
+	SidebarBg     = BackgroundHex.Color()
+	SurfaceCard   = SurfaceCardHex.Color()
 	SelectedBg    = s.LightDark(s.Hex("#EDEFF9"), s.Hex("#1A2143"))
 	HoverBg       = s.LightDark(s.Hex("#F0F2F7"), s.Hex("#1D202B"))
 	InboxCardLine = s.LightDark(s.Palette.Accent, s.Transparent)
@@ -17,19 +41,18 @@ var (
 	CyanSubtle    = s.LightDark(s.RGBA(14, 116, 144, 0.11), s.RGBA(34, 211, 238, 0.14))
 	SuccessSubtle = s.LightDark(s.RGBA(22, 163, 74, 0.11), s.RGBA(34, 197, 94, 0.15))
 	WarningSolid  = s.LightDark(s.Hex("#A16207"), s.Hex("#F59E0B"))
-	DangerSolid   = s.LightDark(s.Hex("#DC2626"), s.Hex("#DC2626"))
+	DangerSolid   = s.Hex(DangerHex)
 	DangerSubtle  = s.LightDark(s.RGBA(220, 38, 38, 0.10), s.RGBA(220, 38, 38, 0.14))
 	BorderSubtle  = s.LightDark(s.Hex("#ECEEF2"), s.Hex("#22252E"))
 	TreeGuide     = s.LightDark(s.Hex("#E2E5EB"), s.Hex("#2A2E38"))
 	MinimapMarker = s.LightDark(s.Hex("#CDD1DA"), s.Hex("#3A3E4A"))
-	RowFlash      = s.LightDark(s.RGBA(37, 99, 235, 0.08), s.RGBA(96, 165, 250, 0.12))
+	RowFlash      = s.LightDark(s.Hex(AccentHex).Alpha(0.08), s.Hex(AccentHex).Alpha(0.16))
 	UserBubbleBg  = s.LightDark(s.Hex("#F3F4F8"), s.Hex("#1E2028"))
-	CodeSurfaceBg = s.LightDark(s.Hex("#F6F7F9"), s.Hex("#16171C"))
+	CodeSurfaceBg = CodeSurfaceHex.Color()
 	StatusBarBg   = s.LightDark(s.Hex("#F4F5F8"), s.Hex("#171920"))
 	FrameBg       = s.LightDark(s.Hex("#E9EBEF"), s.Hex("#0B0B0E"))
 	TooltipBg     = s.LightDark(s.Hex("#FFFFFF"), s.Hex("#1B1C22"))
 	TooltipBorder = s.LightDark(s.Hex("#E2E4EB"), s.Hex("#2F323E"))
-	TooltipShadow = s.LightDark(s.RGBA(0, 0, 0, 0.08), s.RGBA(0, 0, 0, 0.30))
 
 	ContextPrompt   = s.LightDark(s.Hex("#7C3AED"), s.Hex("#8B5CF6"))
 	ContextTools    = s.LightDark(s.Hex("#DB2777"), s.Hex("#EC4899"))
@@ -42,9 +65,27 @@ var (
 
 	BtnControl        = s.LightDark(s.Hex("#FFFFFF"), s.Hex("#404047"))
 	BtnControlHover   = s.LightDark(s.Hex("#F7F7F9"), s.Hex("#4A4A52"))
-	BtnControlPressed = BtnControl.Mix(s.Hex("#000000"), 0.08)
-	BtnDangerHover    = DangerSolid.Mix(s.Hex("#FFFFFF"), 0.08)
-	BtnDangerPressed  = DangerSolid.Mix(s.Hex("#000000"), 0.08)
+	BtnControlPressed = BtnControl.Mix(Black, 0.08)
+	BtnDangerHover    = DangerSolid.Mix(White, 0.08)
+	BtnDangerPressed  = DangerSolid.Mix(Black, 0.08)
+
+	DiffDelBg = s.LightDark(s.Hex("#FFEBE9"), s.RGBA(248, 81, 73, 0.18))
+	DiffDelFg = s.LightDark(s.Hex("#82071E"), s.Hex("#FFA198"))
+	DiffAddBg = s.LightDark(s.Hex("#DAFBE1"), s.RGBA(46, 160, 67, 0.18))
+	DiffAddFg = s.LightDark(s.Hex("#116329"), s.Hex("#7EE787"))
+
+	Ink          = s.LightDark(s.Hex(AccentHex), s.Hex("#818CF8"))
+	InkHighlight = s.Hex("#EAB308").Alpha(0.5)
+
+	MediaScrim      = s.RGBA(8, 9, 12, 0.86)
+	MediaPanel      = s.RGBA(18, 20, 26, 0.84)
+	MediaPanelHover = s.RGBA(34, 38, 48, 0.88)
+	MediaText       = White.Alpha(0.92)
+	MediaTextMuted  = White.Alpha(0.68)
+	MediaLine       = White.Alpha(0.14)
+	MediaHover      = White.Alpha(0.12)
+	MediaCheckerA   = s.Hex("#1B1D24")
+	MediaCheckerB   = s.Hex("#232630")
 
 	EmptyAccent  = s.LightDark(s.Hex("#7A869D"), s.Hex("#9AA4B8"))
 	EmptyNeutral = s.LightDark(s.Hex("#6B7280"), s.Hex("#8A909E"))
@@ -53,14 +94,10 @@ var (
 
 func tooltipStyle(fontSize float32) s.Attr {
 	return s.Of(
-		s.Padding(5, 10),
-		s.Radius(8),
+		s.Padding(Space1, Space3),
+		TooltipSurface(),
 		s.FontSize(fontSize),
-		s.Background(TooltipBg),
 		s.TextColor(s.Palette.Text),
-		s.BorderWidth(1),
-		s.BorderColor(TooltipBorder),
-		s.Shadow(s.BoxShadow{Y: 4, Blur: 12, Color: TooltipShadow}),
 	)
 }
 
@@ -214,37 +251,22 @@ func BuildTheme(dark bool, prefs ...FontPrefs) *ui.Theme {
 	if uiSize < 12 || uiSize > 16 {
 		uiSize = 14
 	}
+	base, pick := ui.LightTheme(), func(p HexPair) s.Color { return s.Hex(p.Light) }
 	if dark {
-		base := ui.DarkTheme().WithAccent(s.Hex("#5E6AD2"))
-		base.Background = s.Hex("#121216")
-		base.Surface = s.Hex("#18191E")
-		base.SurfaceHover = s.Hex("#20222A")
-		base.SurfacePressed = s.Hex("#272A34")
-		base.Border = s.Hex("#2A2D37")
-		base.Text = s.Hex("#F3F4F6")
-		base.TextMuted = s.Hex("#9CA3AF")
-		base.Inverse = s.Hex("#F3F4F6")
-		base.InverseText = s.Hex("#121216")
-		base.Radius = 8
-		base.Spacing = 4
-		base.TooltipDelay = tooltipDelay
-		base.Font = fp.UIFont
-		base.FontSize = uiSize
-		scrollbars(base)
-		return base
+		base, pick = ui.DarkTheme(), func(p HexPair) s.Color { return s.Hex(p.Dark) }
 	}
-	base := ui.LightTheme().WithAccent(s.Hex("#5E6AD2"))
-	base.Background = s.Hex("#FFFFFF")
-	base.Surface = s.Hex("#ECEEF2")
-	base.SurfaceHover = s.Hex("#E3E6EC")
-	base.SurfacePressed = s.Hex("#DADEE6")
-	base.Border = s.Hex("#D6DAE3")
-	base.Text = s.Hex("#18181B")
-	base.TextMuted = s.Hex("#4B5563")
-	base.Inverse = s.Hex("#18181B")
-	base.InverseText = s.Hex("#FFFFFF")
-	base.Radius = 8
-	base.Spacing = 4
+	base = base.WithAccent(s.Hex(AccentHex))
+	base.Background = pick(BackgroundHex)
+	base.Surface = pick(SurfaceHex)
+	base.SurfaceHover = pick(SurfaceHoverHex)
+	base.SurfacePressed = pick(SurfacePressedHex)
+	base.Border = pick(BorderHex)
+	base.Text = pick(TextHex)
+	base.TextMuted = pick(TextMutedHex)
+	base.Inverse = pick(TextHex)
+	base.InverseText = pick(BackgroundHex)
+	base.Radius = RadiusMD
+	base.Spacing = Space1
 	base.TooltipDelay = tooltipDelay
 	base.Font = fp.UIFont
 	base.FontSize = uiSize

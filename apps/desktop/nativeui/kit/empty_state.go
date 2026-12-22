@@ -3,7 +3,6 @@ package kit
 import (
 	"fmt"
 	"strings"
-	"time"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -55,8 +54,8 @@ type EmptyStateSpec struct {
 }
 
 var (
-	emptyEnterTx = &ui.Transition{Animation: ui.Animation{Duration: 300 * time.Millisecond, Ease: ui.EaseOut}}
-	emptyExitTx  = &ui.Transition{Animation: ui.Animation{Duration: 180 * time.Millisecond, Ease: ui.EaseOut}}
+	emptyEnterTx = &ui.Transition{Animation: ui.Animation{Duration: theme.MotionSlow, Ease: ui.EaseOut}}
+	emptyExitTx  = &ui.Transition{Animation: ui.Animation{Duration: theme.MotionBase, Ease: ui.EaseOut}}
 )
 
 func emptyToneColor(kind EmptyKind) s.Color {
@@ -114,7 +113,7 @@ func viewEmptyPage(c *ui.Context, spec EmptyStateSpec) {
 		s.Grow(1),
 		s.MinHeight(0),
 		s.Align(s.Center),
-		s.Padding(20, 24),
+		s.Padding(theme.Space5, theme.Space6),
 	}
 	attrs = append(attrs, emptyMotionAttrs(c)...)
 	col := ui.Column().Style(attrs...)
@@ -127,7 +126,7 @@ func viewEmptyPage(c *ui.Context, spec EmptyStateSpec) {
 		}
 		ui.Column().Style(
 			s.Align(s.Center),
-			s.Gap(10),
+			s.Gap(theme.Space2),
 			s.MaxWidth(380),
 		).Children(func() {
 			if spec.Wireframe != nil {
@@ -138,7 +137,7 @@ func viewEmptyPage(c *ui.Context, spec EmptyStateSpec) {
 
 			if strings.TrimSpace(spec.Title) != "" {
 				titleEl := ui.Text(spec.Title).Style(
-					s.FontSize(15),
+					theme.Text(theme.TextXL),
 					s.FontWeight(600),
 					s.TextColor(s.Palette.Text),
 					s.TextAlign(s.Center),
@@ -150,7 +149,7 @@ func viewEmptyPage(c *ui.Context, spec EmptyStateSpec) {
 
 			if strings.TrimSpace(spec.Description) != "" {
 				ui.Text(spec.Description).Style(
-					s.FontSize(13),
+					theme.Text(theme.TextMD),
 					s.TextColor(s.Palette.TextMuted),
 					s.TextAlign(s.Center),
 					s.MaxWidth(340),
@@ -159,11 +158,11 @@ func viewEmptyPage(c *ui.Context, spec EmptyStateSpec) {
 			}
 
 			if len(spec.Steps) > 0 {
-				ui.Column().Style(s.Gap(4), s.Padding(2, 0), s.Align(s.Start), s.MaxWidth(320)).Children(func() {
+				ui.Column().Style(s.Gap(theme.Space1), s.Padding(theme.SpaceHalf, 0), s.Align(s.Start), s.MaxWidth(320)).Children(func() {
 					limit := min(len(spec.Steps), 3)
 					for i := 0; i < limit; i++ {
 						ui.Text(fmt.Sprintf("%d. %s", i+1, spec.Steps[i])).Style(
-							s.FontSize(12.5),
+							theme.Text(theme.TextMD),
 							s.TextColor(s.Palette.TextMuted),
 						)
 					}
@@ -171,7 +170,7 @@ func viewEmptyPage(c *ui.Context, spec EmptyStateSpec) {
 			}
 
 			if spec.Kind != EmptyAllDone && (spec.Primary != nil || spec.Secondary != nil) {
-				ui.Row().Style(s.Gap(8), s.Align(s.Center), s.Padding(4, 0, 0, 0)).Children(func() {
+				ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center), s.Padding(theme.Space1, 0, 0, 0)).Children(func() {
 					if spec.Primary != nil {
 						renderPagePrimaryAction(spec.Kind, *spec.Primary)
 					}
@@ -230,7 +229,7 @@ func viewEmptyErrorDetail(label, detail string) {
 	if strings.TrimSpace(label) == "" {
 		label = "Details"
 	}
-	ui.Column().Style(s.Align(s.Center), s.Gap(6), s.Padding(2, 0, 0, 0), s.Width(s.Fill)).Children(func() {
+	ui.Column().Style(s.Align(s.Center), s.Gap(theme.Space2), s.Padding(theme.SpaceHalf, 0, 0, 0), s.Width(s.Fill)).Children(func() {
 		SmallGhostButton(label).OnClick(func() {
 			open.Set(!open.Peek())
 		})
@@ -238,15 +237,15 @@ func viewEmptyErrorDetail(label, detail string) {
 			ui.Box().Style(
 				s.Width(s.Fill),
 				s.MaxWidth(360),
-				s.Padding(8, 10),
-				s.Radius(8),
+				s.Padding(theme.Space2, theme.Space3),
+				s.Radius(theme.RadiusMD),
 				s.Background(theme.CodeSurfaceBg),
 				s.BorderWidth(1),
 				s.BorderColor(theme.BorderSubtle),
 			).Children(func() {
 				ui.Text(detail).Selectable().Style(
 					s.Font("monospace"),
-					s.FontSize(11.5),
+					theme.Text(theme.TextSM),
 					s.TextColor(s.Palette.TextMuted),
 					s.MaxLines(4),
 				)
@@ -258,10 +257,10 @@ func viewEmptyErrorDetail(label, detail string) {
 func viewEmptyCard(c *ui.Context, spec EmptyStateSpec) {
 	attrs := []s.Attr{
 		s.Width(s.Fill),
-		s.Padding(10, 12),
-		s.Gap(10),
+		s.Padding(theme.Space2, theme.Space3),
+		s.Gap(theme.Space2),
 		s.Align(s.Center),
-		s.Radius(10),
+		s.Radius(theme.RadiusLG),
 		s.Background(theme.SurfaceCard),
 		s.BorderWidth(1),
 		s.BorderColor(theme.BorderSubtle),
@@ -276,7 +275,7 @@ func viewEmptyCard(c *ui.Context, spec EmptyStateSpec) {
 			theme.DuotoneIconTile(spec.Icon, emptyToneColor(spec.Kind))
 		}
 		titleEl := ui.Text(spec.Title).Style(
-			s.FontSize(13),
+			theme.Text(theme.TextMD),
 			s.FontWeight(500),
 			s.TextColor(s.Palette.Text),
 			s.Grow(1),
@@ -295,9 +294,9 @@ func viewEmptyCard(c *ui.Context, spec EmptyStateSpec) {
 func viewEmptyRow(c *ui.Context, spec EmptyStateSpec) {
 	attrs := []s.Attr{
 		s.Width(s.Fill),
-		s.MinHeight(36),
-		s.Padding(6, 12),
-		s.Gap(8),
+		s.MinHeight(theme.ControlXL),
+		s.Padding(theme.Space2, theme.Space3),
+		s.Gap(theme.Space2),
 		s.Align(s.Center),
 	}
 	attrs = append(attrs, emptyMotionAttrs(c)...)
@@ -307,7 +306,7 @@ func viewEmptyRow(c *ui.Context, spec EmptyStateSpec) {
 	}
 	row.Children(func() {
 		titleEl := ui.Text(spec.Title).Style(
-			s.FontSize(12.5),
+			theme.Text(theme.TextMD),
 			s.TextColor(s.Palette.TextMuted),
 			s.Grow(1),
 			s.MinWidth(0),
@@ -324,9 +323,9 @@ func viewEmptyRow(c *ui.Context, spec EmptyStateSpec) {
 
 func viewEmptyMenu(spec EmptyStateSpec) {
 	el := ui.Text(spec.Title).Role(ui.RoleStatus).Style(
-		s.FontSize(12.5),
+		theme.Text(theme.TextMD),
 		s.TextColor(s.Palette.TextMuted),
-		s.Padding(10, 12),
+		s.Padding(theme.Space2, theme.Space3),
 		s.Width(s.Fill),
 	)
 	if spec.Key != "" {

@@ -13,7 +13,7 @@ import (
 
 const (
 	ctxPreviewRowH   = float32(52)
-	ctxPreviewRowGap = 4
+	ctxPreviewRowGap = theme.Space1
 	ctxPreviewListW  = 272
 	previewTabAll    = "all"
 )

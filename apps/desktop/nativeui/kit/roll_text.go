@@ -7,6 +7,7 @@ import (
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
 const (
@@ -67,7 +68,7 @@ func shimmerBand(progress float32) ui.LinearGradient {
 	slices.Sort(at)
 	stops := make([]ui.GradientStop, len(at))
 	for i, x := range at {
-		stops[i] = ui.GradientStop{Color: style.RGBA(0, 0, 0, alpha(x)), At: x}
+		stops[i] = ui.GradientStop{Color: theme.Black.Alpha(alpha(x)), At: x}
 	}
 	return ui.LinearGradient{Angle: 90, Stops: stops}
 }

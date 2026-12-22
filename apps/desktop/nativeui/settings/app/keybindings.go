@@ -145,18 +145,18 @@ func viewKeybindings(st *State, hub *session.Hub, act Actions) {
 			hub.PatchKeybinding(p.id, &key)
 		}},
 	)
-	ui.Box().Style(s.Width(s.Fill), s.Padding(20, 28, 0, 28), s.NoShrink(true)).Children(func() {
+	ui.Box().Style(s.Width(s.Fill), s.Padding(theme.Space5, theme.Space7, 0, theme.Space7), s.NoShrink(true)).Children(func() {
 		ui.SearchField(query).
 			Placeholder(locales.KeybindingSearchPlaceholder()).
 			Key("keybinding-search").
 			Label(locales.KeybindingSearchPlaceholder()).
 			Style(
 				s.Width(s.Fill),
-				s.MinHeight(34),
-				s.Padding(6, 28, 6, 30),
-				s.Radius(8),
+				s.MinHeight(theme.ControlLG),
+				s.Padding(theme.Space2, theme.Space7, theme.Space2, theme.Space8),
+				s.Radius(theme.RadiusMD),
 				s.Background(theme.SurfaceCard),
-				s.FontSize(13),
+				theme.Text(theme.TextMD),
 			)
 	})
 	noMatch := func() bool {
@@ -223,25 +223,25 @@ func keybindingRow(spec keybindingSpec, b gateway.Keybinding, all []gateway.Keyb
 	for _, other := range keyUsers(all, b.Key, b.ID) {
 		conflicts = append(conflicts, locales.KeybindingConflict(keybindingLabel(other)))
 	}
-	ui.Row().Key("kb:"+b.ID).Style(s.Width(s.Fill), s.Padding(14, 18), s.Gap(16), s.Align(s.Center)).Children(func() {
-		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(3)).Children(func() {
-			ui.Row().Style(s.Gap(6), s.Align(s.Center)).Children(func() {
-				kit.CutTip(ui.Text(spec.label()).Style(s.FontSize(13.5), s.FontWeight(500), s.MaxLines(1)))
+	ui.Row().Key("kb:"+b.ID).Style(s.Width(s.Fill), s.Padding(theme.Space3, theme.Space4), s.Gap(theme.Space4), s.Align(s.Center)).Children(func() {
+		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.Space1)).Children(func() {
+			ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
+				kit.CutTip(ui.Text(spec.label()).Style(theme.Text(theme.TextLG), s.FontWeight(500), s.MaxLines(1)))
 				if custom {
 					reset := ui.ButtonBase().Key("kb-reset:"+b.ID).Label(locales.CommonResetDefault()).Tooltip(locales.CommonResetDefault()).
-						Style(s.Width(22), s.Height(22), s.Radius(6), s.Justify(s.Center), s.Align(s.Center), s.NoShrink(true), s.Hover(s.Background(theme.HoverBg)))
+						Style(s.Width(theme.ControlSM), s.Height(theme.ControlSM), s.Radius(theme.RadiusSM), s.Justify(s.Center), s.Align(s.Center), s.NoShrink(true), s.Hover(s.Background(theme.HoverBg)))
 					reset.Children(func() { theme.MutedGlyphFor(reset, "undo-2", 14) })
 					reset.OnClick(func() { resetKey(b.ID) })
 				}
 			})
 			if spec.desc != nil {
-				ui.Text(spec.desc()).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.MaxLines(2))
+				ui.Text(spec.desc()).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.MaxLines(2))
 			}
 			for _, c := range slices.Compact(conflicts) {
-				kit.CutTip(ui.Text(c).Style(s.FontSize(12), s.TextColor(s.Palette.Danger), s.MaxLines(1)))
+				kit.CutTip(ui.Text(c).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.Danger), s.MaxLines(1)))
 			}
 		})
-		ui.Row().Style(s.Gap(6), s.Align(s.Center), s.NoShrink(true)).Children(func() {
+		ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center), s.NoShrink(true)).Children(func() {
 			parsed := parseBinding(b.Key)
 			val := ui.NewSignal(parsed)
 			ui.ShortcutRecorder(val).Label(spec.label())

@@ -16,7 +16,7 @@ import (
 
 func viewProviders(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	pui := st.UI
-	ui.Row().Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Gap(14), s.Align(s.Stretch)).Children(func() {
+	ui.Row().Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Gap(theme.Space3), s.Align(s.Stretch)).Children(func() {
 		viewProviderRail(st, hub)
 		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Height(s.Fill)).Children(func() {
 			ui.Dynamic(func() {
@@ -71,7 +71,7 @@ func viewProviders(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 
 func viewProviderScroll(children func()) {
 	ui.ScrollView().Key("provider-inspector-scroll").Style(s.Grow(1), s.MinWidth(0), s.Height(s.Fill)).Children(func() {
-		ui.Column().Style(s.Width(s.Fill), s.Padding(18, 24, 40, 2), s.Gap(16)).Children(children)
+		ui.Column().Style(s.Width(s.Fill), s.Padding(theme.Space4, theme.Space6, theme.Space10, theme.SpaceHalf), s.Gap(theme.Space4)).Children(children)
 	})
 }
 
@@ -123,8 +123,8 @@ func viewDefaultModelPicker(st *State, hub *session.Hub, act Actions) {
 		},
 		Placement: ui.Placement{Side: ui.SideBottom, Align: s.Start, Offset: 6},
 		Trigger: []s.Attr{
-			s.Padding(3, 8),
-			s.Radius(7),
+			s.Padding(theme.Space1, theme.Space2),
+			s.Radius(theme.RadiusSM),
 			s.Hover(s.Background(theme.HoverBg)),
 			s.Background(func() s.Color {
 				if pui.DefaultMenuOpen.Get() {
@@ -133,7 +133,7 @@ func viewDefaultModelPicker(st *State, hub *session.Hub, act Actions) {
 				return s.Transparent
 			}),
 		},
-		TitleSize:   15,
+		TitleSize:   theme.TextXL,
 		TitleWeight: s.Semibold,
 	})
 }
@@ -156,21 +156,21 @@ func viewProviderRail(st *State, hub *session.Hub) {
 			})
 		}, func() {
 			ui.ScrollView().Key("provider-rail-scroll").Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(func() {
-				ui.Column().Style(s.Width(s.Fill), s.Padding(2, 0, 6, 0), s.Gap(2)).Children(func() {
+				ui.Column().Style(s.Width(s.Fill), s.Padding(theme.SpaceHalf, 0, theme.Space2, 0), s.Gap(theme.SpaceHalf)).Children(func() {
 					ui.Dynamic(func() {
 						st.DataRev.Get()
 						query := pui.Search.Get()
 						groups := groupProviders(st.Providers, query)
 						for gi, g := range groups {
-							topPad := float32(4)
+							topPad := float32(theme.Space1)
 							if gi > 0 {
-								topPad = 10
+								topPad = theme.Space2
 							}
 							ui.Text(g.Title).Style(
-								s.FontSize(11.5),
+								theme.Text(theme.TextSM),
 								s.FontWeight(600),
 								s.TextColor(s.Palette.TextMuted),
-								s.Padding(topPad, 8, 4, 8),
+								s.Padding(topPad, theme.Space2, theme.Space1, theme.Space2),
 							)
 							for _, item := range g.Providers {
 								prov := item
@@ -184,9 +184,9 @@ func viewProviderRail(st *State, hub *session.Hub) {
 		shared.RailFooter(func() {
 			addBtn := ui.ButtonBase().Key("provider-add").Label(locales.ProviderAdd()).Style(
 				s.Width(s.Fill),
-				s.Height(30),
-				s.Radius(7),
-				s.Gap(5),
+				s.Height(theme.ControlLG),
+				s.Radius(theme.RadiusSM),
+				s.Gap(theme.Space1),
 				s.Align(s.Center),
 				s.Justify(s.Center),
 				s.Cursor(s.CursorPointer),
@@ -207,7 +207,7 @@ func viewProviderRail(st *State, hub *session.Hub) {
 			})
 			addBtn.Children(func() {
 				theme.StaticIcon("plus", 14, s.Palette.Accent)
-				ui.Text(locales.ProviderAdd()).Style(s.FontSize(12.5), s.FontWeight(500), s.TextColor(s.Palette.Text))
+				ui.Text(locales.ProviderAdd()).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.TextColor(s.Palette.Text))
 			})
 		})
 	})
@@ -220,8 +220,8 @@ func viewProviderRailRow(st *State, hub *session.Hub, prov gateway.ProviderItem)
 	}
 	btn := ui.ButtonBase().Key("prail:"+prov.ID).Label(prov.Name).Style(
 		s.Width(s.Fill),
-		s.Padding(7, 8),
-		s.Radius(6),
+		s.Padding(theme.Space2, theme.Space2),
+		s.Radius(theme.RadiusSM),
 		s.Cursor(s.CursorPointer),
 		s.Hover(s.Background(theme.HoverBg)),
 		s.Background(func() s.Color {
@@ -245,12 +245,12 @@ func viewProviderRailRow(st *State, hub *session.Hub, prov gateway.ProviderItem)
 		}
 	})
 	btn.Children(func() {
-		ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 			theme.VendorLogo(prov.ID, 16)
 			kit.CutTip(ui.Text(prov.Name).Style(
 				s.Grow(1),
 				s.MinWidth(0),
-				s.FontSize(13),
+				theme.Text(theme.TextMD),
 				s.SingleLine(true),
 				s.FontWeight(func() s.Weight {
 					if isActive() {
@@ -276,7 +276,7 @@ func viewProviderRailRow(st *State, hub *session.Hub, prov gateway.ProviderItem)
 					countCol = theme.WarningSolid
 				}
 				ui.Text(countText).Style(
-					s.FontSize(11.5),
+					theme.Text(theme.TextSM),
 					s.TextColor(countCol),
 					s.NoShrink(true),
 				)

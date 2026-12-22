@@ -98,24 +98,20 @@ func View(ts *theme.ThemeState, st *State, current func() string, openExternal f
 			},
 		}
 
-		backdrop.Style(s.Background(s.RGBA(0, 0, 0, 0.5)))
+		backdrop.Style(s.Background(theme.Scrim))
 		panel.Style(
 			s.Width(1200),
 			s.Height(800),
 			s.MaxWidth(s.Percent(94)),
 			s.MaxHeight(s.Percent(90)),
-			s.Radius(14),
+			theme.DialogSurface(),
 			s.Background(theme.SidebarBg),
-			s.BorderWidth(1),
-			s.BorderColor(s.Palette.Border),
-			s.Shadow(s.BoxShadow{X: 0, Y: 20, Blur: 48, Color: s.RGBA(0, 0, 0, 0.32)}),
-			s.Overflow(s.Clip),
 		).Label(locales.AboutChangelog())
 
 		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
-			ui.Row().Style(s.Width(s.Fill), s.Padding(14, 14, 10, 24), s.Align(s.Center)).Children(func() {
+			ui.Row().Style(s.Width(s.Fill), s.Padding(theme.Space3, theme.Space4, theme.Space2, theme.Space6), s.Align(s.Center)).Children(func() {
 				ui.Text(func() string { return locales.AboutChangelogTitle(st.Version.Get()) }).Style(
-					s.FontSize(func() float32 { return ts.FontPx(16) }),
+					theme.Text(theme.TextXL),
 					s.FontWeight(600),
 				)
 				ui.Spacer()
@@ -125,15 +121,15 @@ func View(ts *theme.ThemeState, st *State, current func() string, openExternal f
 			})
 			ui.Divider()
 			ui.Row().Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0), s.Align(s.Stretch)).Children(func() {
-				ui.ScrollView().Style(s.Width(148), s.Height(s.Fill), s.Padding(10, 8), s.BorderWidth(0, 1, 0, 0), s.BorderColor(s.Palette.Border)).Children(func() {
-					ui.Column().Style(s.Width(s.Fill), s.Gap(2)).Children(func() {
+				ui.ScrollView().Style(s.Width(148), s.Height(s.Fill), s.Padding(theme.Space2, theme.Space2), s.BorderWidth(0, 1, 0, 0), s.BorderColor(s.Palette.Border)).Children(func() {
+					ui.Column().Style(s.Width(s.Fill), s.Gap(theme.SpaceHalf)).Children(func() {
 						for _, r := range releases {
 							version := r.version
 							active := func() bool { return st.Version.Get() == version }
 							ui.ButtonBase().Key("cl:"+version).Label("v"+version).Style(
 								s.Width(s.Fill),
-								s.Padding(7, 12),
-								s.Radius(8),
+								s.Padding(theme.Space2, theme.Space3),
+								s.Radius(theme.RadiusMD),
 								s.Hover(s.Background(theme.HoverBg)),
 								s.Background(func() s.Color {
 									if active() {
@@ -144,9 +140,9 @@ func View(ts *theme.ThemeState, st *State, current func() string, openExternal f
 							).OnClick(func() {
 								st.Version.Set(version)
 							}).Children(func() {
-								ui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Align(s.Center)).Children(func() {
+								ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 									ui.Text("v"+version).Style(
-										s.FontSize(func() float32 { return ts.FontPx(13) }),
+										theme.Text(theme.TextMD),
 										s.TextColor(func() s.Color {
 											if active() {
 												return s.Palette.Text
@@ -162,7 +158,7 @@ func View(ts *theme.ThemeState, st *State, current func() string, openExternal f
 									)
 									if version == current() {
 										ui.Spacer()
-										ui.Box().Style(s.Width(6), s.Height(6), s.Radius(3), s.Background(s.Palette.Accent))
+										ui.Box().Style(s.Width(6), s.Height(6), s.Radius(theme.RadiusFull), s.Background(s.Palette.Accent))
 									}
 								})
 							})
@@ -170,7 +166,7 @@ func View(ts *theme.ThemeState, st *State, current func() string, openExternal f
 					})
 				})
 				ui.ScrollView().Style(s.Grow(1), s.MinWidth(0), s.Height(s.Fill)).Children(func() {
-					ui.Box().Style(s.Width(s.Fill), s.Padding(8, 32, 32, 24)).Children(func() {
+					ui.Box().Style(s.Width(s.Fill), s.Padding(theme.Space2, theme.Space8, theme.Space8, theme.Space6)).Children(func() {
 						ui.DynamicOn(func() string { return selected().notes }, func(notes string) {
 							markdown.View(notes, &opts)
 						})

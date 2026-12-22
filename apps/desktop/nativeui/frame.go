@@ -1,8 +1,6 @@
 package nativeui
 
 import (
-	"time"
-
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -22,9 +20,9 @@ const WindowVibrancy = mygo.VibrancyGlass
 
 const (
 	dockFade    = 40
-	framePad    = 6
+	framePad    = theme.Space2
 	panelBorder = 1
-	toggleInset = 6
+	toggleInset = theme.Space2
 )
 
 func (w *Workbench) View() {
@@ -84,7 +82,7 @@ func (w *Workbench) viewFrame() {
 			return sb.Width.Get() + framePad
 		}
 		return 0
-	}, ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut})
+	}, ui.Animation{Duration: theme.MotionBase, Ease: ui.EaseOut})
 
 	slotW := slotAnim.Get
 

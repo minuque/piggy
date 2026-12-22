@@ -59,9 +59,9 @@ func viewCardShell(ts *theme.ThemeState, bg, border style.Color, body func()) {
 	ui.Column().Style(
 		style.MaxWidth(ts.ChatWidthLength),
 		style.Width(style.Fill),
-		style.Padding(11, 14),
-		style.Gap(8),
-		style.Radius(10),
+		style.Padding(theme.Space3, theme.Space4),
+		style.Gap(theme.Space2),
+		style.Radius(theme.RadiusLG),
 		style.Background(bg),
 		style.BorderWidth(1),
 		style.BorderColor(border),
@@ -80,8 +80,8 @@ func viewCardDetail(ts *theme.ThemeState, st *State, hub *session.Hub, key, deta
 		Style(
 			style.Width(style.Fill),
 			style.Align(style.Center),
-			style.Gap(6),
-			style.Padding(2, 0, 0, 0),
+			style.Gap(theme.Space2),
+			style.Padding(theme.SpaceHalf, 0, 0, 0),
 			style.Cursor(style.CursorPointer),
 		).
 		OnChange(func() {
@@ -94,14 +94,14 @@ func viewCardDetail(ts *theme.ThemeState, st *State, hub *session.Hub, key, deta
 				return locales.CommonCollapse()
 			}
 			return locales.CommonExpand()
-		}).Style(style.FontSize(12), style.TextColor(style.Palette.TextMuted))
+		}).Style(theme.Text(theme.TextSM), style.TextColor(style.Palette.TextMuted))
 		viewDisclosureChevron(tr, open, 13)
 	})
 	cp.Panel(func(panel ui.Element) {
-		panel.Style(style.Width(style.Fill), style.Padding(4, 0, 0, 0), collapsePanelMotion())
+		panel.Style(style.Width(style.Fill), style.Padding(theme.Space1, 0, 0, 0), collapsePanelMotion())
 		ui.Text(detail).Style(
 			style.Font(ts.BodyFont),
-			style.FontSize(12),
+			theme.Text(theme.TextSM),
 			style.TextColor(style.Palette.TextMuted),
 		)
 	})
@@ -109,8 +109,8 @@ func viewCardDetail(ts *theme.ThemeState, st *State, hub *session.Hub, key, deta
 
 func viewKvCard(ts *theme.ThemeState, st *State, hub *session.Hub, slotID string, card *gateway.PiggyUICard) {
 	viewCardShell(ts, theme.SurfaceCard, theme.BorderSubtle, func() {
-		ui.Row().Style(style.Width(style.Fill), style.Gap(8), style.Align(style.Center)).Children(func() {
-			ui.Text(card.Title).Style(style.FontSize(13.5), style.FontWeight(600), style.Grow(1), style.MinWidth(0))
+		ui.Row().Style(style.Width(style.Fill), style.Gap(theme.Space2), style.Align(style.Center)).Children(func() {
+			ui.Text(card.Title).Style(theme.Text(theme.TextLG), style.FontWeight(600), style.Grow(1), style.MinWidth(0))
 			if card.Badge != "" {
 				fg, bg, _ := cardToneColors(card.Tone)
 				if card.Tone == "" || card.Tone == "default" {
@@ -118,31 +118,31 @@ func viewKvCard(ts *theme.ThemeState, st *State, hub *session.Hub, slotID string
 					bg = style.Palette.SurfaceHover
 				}
 				ui.Text(card.Badge).Style(
-					style.FontSize(11.5),
+					theme.Text(theme.TextSM),
 					style.FontWeight(500),
 					style.TextColor(fg),
 					style.Background(bg),
-					style.Padding(1, 7),
-					style.Radius(5),
+					style.Padding(theme.SpaceHalf, theme.Space2),
+					style.Radius(theme.RadiusXS),
 					style.NoShrink(true),
 				)
 			}
 		})
-		ui.Row().Style(style.Width(style.Fill), style.Gap(8), style.Wrap(true)).Children(func() {
+		ui.Row().Style(style.Width(style.Fill), style.Gap(theme.Space2), style.Wrap(true)).Children(func() {
 			for idx, it := range card.Items {
 				fg, _, _ := cardToneColors(it.Tone)
 				ui.Column().Key(fmt.Sprintf("kv:%s:%d", slotID, idx)).Style(
 					style.Grow(1),
 					style.MinWidth(130),
-					style.Padding(7, 10),
-					style.Gap(2),
-					style.Radius(7),
+					style.Padding(theme.Space2, theme.Space3),
+					style.Gap(theme.SpaceHalf),
+					style.Radius(theme.RadiusSM),
 					style.Background(style.Palette.Background),
 					style.BorderWidth(1),
 					style.BorderColor(theme.BorderSubtle),
 				).Children(func() {
-					kit.CutTip(ui.Text(it.Label).Style(style.FontSize(11.5), style.TextColor(style.Palette.TextMuted), style.MaxLines(1)))
-					kit.CutTip(ui.Text(it.Value).Style(style.FontSize(13.5), style.FontWeight(600), style.TextColor(fg), style.MaxLines(1)))
+					kit.CutTip(ui.Text(it.Label).Style(theme.Text(theme.TextSM), style.TextColor(style.Palette.TextMuted), style.MaxLines(1)))
+					kit.CutTip(ui.Text(it.Value).Style(theme.Text(theme.TextLG), style.FontWeight(600), style.TextColor(fg), style.MaxLines(1)))
 				})
 			}
 		})
@@ -152,13 +152,13 @@ func viewKvCard(ts *theme.ThemeState, st *State, hub *session.Hub, slotID string
 
 func viewDiffSummaryCard(ts *theme.ThemeState, st *State, hub *session.Hub, slotID string, card *gateway.PiggyUICard) {
 	viewCardShell(ts, theme.SurfaceCard, theme.BorderSubtle, func() {
-		ui.Row().Style(style.Width(style.Fill), style.Gap(7), style.Align(style.Center)).Children(func() {
+		ui.Row().Style(style.Width(style.Fill), style.Gap(theme.Space2), style.Align(style.Center)).Children(func() {
 			theme.StaticIcon("git-compare", 14, style.Palette.TextMuted)
-			ui.Text(card.Title).Style(style.FontSize(13.5), style.FontWeight(600), style.Grow(1), style.MinWidth(0))
+			ui.Text(card.Title).Style(theme.Text(theme.TextLG), style.FontWeight(600), style.Grow(1), style.MinWidth(0))
 		})
 		ui.Column().Style(
 			style.Width(style.Fill),
-			style.Radius(7),
+			style.Radius(theme.RadiusSM),
 			style.Background(style.Palette.Background),
 			style.BorderWidth(1),
 			style.BorderColor(theme.BorderSubtle),
@@ -169,27 +169,27 @@ func viewDiffSummaryCard(ts *theme.ThemeState, st *State, hub *session.Hub, slot
 				}
 				ui.Row().Key(fmt.Sprintf("diff:%s:%d", slotID, idx)).Style(
 					style.Width(style.Fill),
-					style.Padding(6, 10),
-					style.Gap(8),
+					style.Padding(theme.Space2, theme.Space3),
+					style.Gap(theme.Space2),
 					style.Align(style.Center),
 				).Children(func() {
 					ui.Text(f.Path).Tooltip(f.Path).Style(
 						style.Font(ts.BodyFont),
-						style.FontSize(12),
+						theme.Text(theme.TextSM),
 						style.Grow(1),
 						style.MinWidth(0),
 						style.MaxLines(1),
 					)
-					ui.Row().Style(style.Gap(6), style.NoShrink(true)).Children(func() {
+					ui.Row().Style(style.Gap(theme.Space2), style.NoShrink(true)).Children(func() {
 						ui.Text(fmt.Sprintf("+%d", f.Add)).Style(
 							style.Font(ts.BodyFont),
-							style.FontSize(11.5),
+							theme.Text(theme.TextSM),
 							style.FontWeight(500),
 							style.TextColor(style.Palette.Success),
 						)
 						ui.Text(fmt.Sprintf("-%d", f.Del)).Style(
 							style.Font(ts.BodyFont),
-							style.FontSize(11.5),
+							theme.Text(theme.TextSM),
 							style.FontWeight(500),
 							style.TextColor(theme.DangerSolid),
 						)

@@ -10,7 +10,7 @@ import (
 )
 
 func StyleMenu(m *ui.Menu) {
-	m.Style(style.Radius(9), style.Background(theme.SurfaceCard), style.MinWidth(180))
+	m.Style(style.Radius(theme.RadiusMD), style.Background(theme.SurfaceCard), style.MinWidth(180))
 }
 
 var menuSpacerPNG = []byte{
@@ -78,10 +78,10 @@ func menuItem(m *ui.Menu, label, icon string, danger bool, onClick func()) *ui.M
 			}
 			return style.Of(
 				style.Background(bg),
-				style.Radius(5),
-				style.Margin(-4, -8, -4, -32),
-				style.Padding(4, 8),
-				style.Gap(8),
+				style.Radius(theme.RadiusXS),
+				style.Margin(-theme.Space1, -theme.Space2, -theme.Space1, -theme.Space8),
+				style.Padding(theme.Space1, theme.Space2),
+				style.Gap(theme.Space2),
 				style.Align(style.Center),
 			)
 		}))

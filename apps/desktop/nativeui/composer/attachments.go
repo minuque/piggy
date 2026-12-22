@@ -60,7 +60,7 @@ func viewStagedAttachments(st *State, hub *session.Hub, act Actions) {
 			}
 		}
 		if len(atts) > 1 {
-			kit.SecondaryButton(locales.CommonClear()).Key("clear-attachments").Style(s.Padding(1, 6), s.FontSize(11.5)).OnClick(func() {
+			kit.SecondaryButton(locales.CommonClear()).Key("clear-attachments").Style(s.Padding(theme.SpaceHalf, theme.Space2), theme.Text(theme.TextSM)).OnClick(func() {
 				keys := make([]string, len(atts))
 				for i, a := range atts {
 					keys[i] = a.Key
@@ -96,9 +96,9 @@ func viewFileAttachment(st *State, hub *session.Hub, a session.StagedAttachment)
 		border = theme.DangerSolid.Alpha(0.35)
 	}
 	row := ui.Row().Key("att:"+a.Key).Style(
-		s.Padding(3, 8),
-		s.Gap(6),
-		s.Radius(8),
+		s.Padding(theme.Space1, theme.Space2),
+		s.Gap(theme.Space2),
+		s.Radius(theme.RadiusMD),
 		s.Background(s.Palette.Surface),
 		s.BorderWidth(1),
 		s.BorderColor(border),
@@ -111,11 +111,11 @@ func viewFileAttachment(st *State, hub *session.Hub, a session.StagedAttachment)
 		if uploading {
 			loading.Ring(loading.Options{Size: 12, Color: s.Palette.TextMuted})
 		}
-		ui.Text(a.Name).Style(s.FontSize(12), s.MaxLines(1))
+		ui.Text(a.Name).Style(theme.Text(theme.TextSM), s.MaxLines(1))
 		if failed {
-			ui.Text(locales.ComposerAttachmentFailed()).Style(s.FontSize(11), s.TextColor(theme.DangerSolid))
+			ui.Text(locales.ComposerAttachmentFailed()).Style(theme.Text(theme.TextXS), s.TextColor(theme.DangerSolid))
 		} else if a.Size > 0 {
-			ui.Text(FormatAttachmentSize(a.Size)).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted))
+			ui.Text(FormatAttachmentSize(a.Size)).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted))
 		}
 		ui.Toolbar(func() {
 			if failed {
@@ -147,7 +147,7 @@ func viewImageAttachment(st *State, hub *session.Hub, act Actions, a session.Sta
 		btn := ui.ButtonBase().Key("att-preview:"+a.Key).Label(locales.ImagePreviewTitle(a.Name)).Tooltip(tip).Style(
 			s.Width(attachmentThumb),
 			s.Height(attachmentThumb),
-			s.Radius(8),
+			s.Radius(theme.RadiusMD),
 			s.Background(theme.SurfaceCard),
 			s.BorderWidth(1),
 			s.BorderColor(border),
@@ -202,7 +202,7 @@ func viewImageAttachment(st *State, hub *session.Hub, act Actions, a session.Sta
 				s.Width(20),
 				s.Height(20),
 				s.Padding(0),
-				s.Radius(10),
+				s.Radius(theme.RadiusLG),
 				s.Justify(s.Center),
 				s.Align(s.Center),
 				s.Background(theme.SurfaceCard),
@@ -219,7 +219,7 @@ func viewImageAttachment(st *State, hub *session.Hub, act Actions, a session.Sta
 			s.Width(20),
 			s.Height(20),
 			s.Padding(0),
-			s.Radius(10),
+			s.Radius(theme.RadiusLG),
 			s.Justify(s.Center),
 			s.Align(s.Center),
 			s.Background(theme.SurfaceCard),

@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"math"
 	"strings"
-	"time"
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -18,11 +17,11 @@ const (
 )
 
 var (
-	lightboxCheckerA = style.Hex("#1B1D24")
-	lightboxCheckerB = style.Hex("#232630")
+	lightboxCheckerA = theme.MediaCheckerA
+	lightboxCheckerB = theme.MediaCheckerB
 	lightboxDialogTx = &ui.Transition{
-		Animation:    ui.Animation{Duration: 150 * time.Millisecond, Ease: ui.EaseOut},
-		ExitDuration: 110 * time.Millisecond,
+		Animation:    ui.Animation{Duration: theme.MotionFast, Ease: ui.EaseOut},
+		ExitDuration: theme.MotionFast,
 		ExitEase:     ui.EaseIn,
 		Opacity:      true,
 		Pose:         true,
@@ -181,7 +180,7 @@ func viewImageLightbox(ts *theme.ThemeState, st *State) {
 		}
 
 		backdrop.Style(
-			style.Background(style.RGBA(8, 9, 12, 0.86)),
+			style.Background(theme.MediaScrim),
 			style.Align(style.Center),
 			style.Justify(style.Center),
 		)
@@ -211,8 +210,8 @@ func viewImageLightbox(ts *theme.ThemeState, st *State) {
 			style.Height(style.Fill),
 			style.Align(style.Center),
 			style.Justify(style.Center),
-			style.Padding(func() style.Edges { return style.Pad(topSafe(), 64, 20, 64) }),
-			style.Gap(12),
+			style.Padding(func() style.Edges { return style.Pad(topSafe(), 2*theme.Space8, theme.Space5, 2*theme.Space8) }),
+			style.Gap(theme.Space3),
 		).Children(func() {
 			var dragging bool
 			var moved bool
@@ -320,11 +319,11 @@ func viewImageLightbox(ts *theme.ThemeState, st *State) {
 							}),
 							style.X(panXSig.Get),
 							style.Y(panYSig.Get),
-							style.Radius(8),
+							style.Radius(theme.RadiusMD),
 							style.BorderWidth(1),
-							style.BorderColor(style.RGBA(255, 255, 255, 0.14)),
+							style.BorderColor(theme.MediaLine),
 							style.Overflow(style.Clip),
-							style.Shadow(style.BoxShadow{X: 0, Y: 14, Blur: 36, Spread: 0, Color: style.RGBA(0, 0, 0, 0.5)}),
+							style.Shadow(theme.ShadowDialog),
 						).
 						Draw(drawCheckerboard)
 					frameEl.Children(func() {
@@ -336,7 +335,7 @@ func viewImageLightbox(ts *theme.ThemeState, st *State) {
 				})
 			})
 
-			ui.Column().Style(style.Align(style.Center), style.Gap(8)).Children(func() {
+			ui.Column().Style(style.Align(style.Center), style.Gap(theme.Space2)).Children(func() {
 				ui.Show(func() bool { return len(st.LightboxImages.Get()) > 1 }, func() {
 					viewLightboxFilmstrip(st)
 				})
@@ -353,7 +352,7 @@ func viewImageLightbox(ts *theme.ThemeState, st *State) {
 				style.Position(style.Absolute),
 				style.Left(16),
 				style.Top(style.Percent(50)),
-				style.Margin(-18, 0, 0, 0),
+				style.Margin(-theme.Space4, 0, 0, 0),
 			)
 		})
 
@@ -367,7 +366,7 @@ func viewImageLightbox(ts *theme.ThemeState, st *State) {
 				style.Position(style.Absolute),
 				style.Right(16),
 				style.Top(style.Percent(50)),
-				style.Margin(-18, 0, 0, 0),
+				style.Margin(-theme.Space4, 0, 0, 0),
 			)
 		})
 
@@ -384,12 +383,12 @@ func viewImageLightbox(ts *theme.ThemeState, st *State) {
 func viewLightboxFilmstrip(st *State) {
 	ui.Row().Style(
 		style.Align(style.Center),
-		style.Gap(6),
-		style.Padding(5, 8),
-		style.Radius(10),
-		style.Background(style.RGBA(18, 20, 26, 0.84)),
+		style.Gap(theme.Space2),
+		style.Padding(theme.Space1, theme.Space2),
+		style.Radius(theme.RadiusLG),
+		style.Background(theme.MediaPanel),
 		style.BorderWidth(1),
-		style.BorderColor(style.RGBA(255, 255, 255, 0.12)),
+		style.BorderColor(theme.MediaLine),
 	).Children(func() {
 		ui.Dynamic(func() {
 			imgs := st.LightboxImages.Get()
@@ -398,7 +397,7 @@ func viewLightboxFilmstrip(st *State) {
 				idx := i
 				src := item.Source
 				active := idx == curIdx
-				borderCol := style.RGBA(255, 255, 255, 0.14)
+				borderCol := theme.MediaLine
 				opacity := float32(0.58)
 				if active {
 					borderCol = style.Palette.Accent
@@ -410,7 +409,7 @@ func viewLightboxFilmstrip(st *State) {
 					Style(
 						style.Width(42),
 						style.Height(30),
-						style.Radius(5),
+						style.Radius(theme.RadiusXS),
 						style.BorderWidth(func() float32 {
 							if active {
 								return 1.5
@@ -442,18 +441,18 @@ func viewLightboxToolbar(
 	setZoom func(float32),
 	resetView func(),
 ) {
-	fg := style.RGBA(255, 255, 255, 0.92)
-	muted := style.RGBA(255, 255, 255, 0.68)
+	fg := theme.MediaText
+	muted := theme.MediaTextMuted
 	ui.Row().Style(
 		style.Align(style.Center),
 		style.Justify(style.Center),
-		style.Gap(8),
-		style.Padding(4, 6, 4, 14),
-		style.Radius(999),
-		style.Background(style.RGBA(18, 20, 26, 0.88)),
+		style.Gap(theme.Space2),
+		style.Padding(theme.Space1, theme.Space2, theme.Space1, theme.Space4),
+		style.Radius(theme.RadiusFull),
+		style.Background(theme.MediaPanel),
 		style.BorderWidth(1),
-		style.BorderColor(style.RGBA(255, 255, 255, 0.14)),
-		style.Shadow(style.BoxShadow{X: 0, Y: 6, Blur: 20, Spread: 0, Color: style.RGBA(0, 0, 0, 0.35)}),
+		style.BorderColor(theme.MediaLine),
+		style.Shadow(theme.ShadowDialog),
 	).Children(func() {
 		ui.Text(func() string {
 			imgs := st.LightboxImages.Get()
@@ -474,15 +473,15 @@ func viewLightboxToolbar(
 			}
 			return strings.Join(parts, " · ")
 		}).Style(
-			style.FontSize(12),
+			theme.Text(theme.TextSM),
 			style.TextColor(fg),
 			style.SingleLine(true),
 			style.MaxWidth(360),
 		)
 
-		ui.Box().Style(style.Width(1), style.Height(14), style.Background(style.RGBA(255, 255, 255, 0.16)))
+		ui.Box().Style(style.Width(1), style.Height(14), style.Background(theme.MediaLine))
 
-		ui.Row().Style(style.Align(style.Center), style.Gap(2)).Children(func() {
+		ui.Row().Style(style.Align(style.Center), style.Gap(theme.SpaceHalf)).Children(func() {
 			viewLightboxToolIcon("lightbox-zoom-out", locales.ZoomOut(), "minus", muted, fg, func() {
 				setZoom(zoomSig.Peek() / 1.25)
 			})
@@ -491,10 +490,10 @@ func viewLightboxToolbar(
 				Label(locales.ZoomReset()).
 				Tooltip(locales.ZoomResetTooltip()).
 				Style(
-					style.Padding(3, 6),
-					style.Radius(999),
+					style.Padding(theme.Space1, theme.Space2),
+					style.Radius(theme.RadiusFull),
 					style.Cursor(style.CursorPointer),
-					style.Hover(style.Background(style.RGBA(255, 255, 255, 0.12))),
+					style.Hover(style.Background(theme.MediaHover)),
 				).
 				OnClick(resetView).
 				Children(func() {
@@ -506,7 +505,7 @@ func viewLightboxToolbar(
 						}
 						return fmt.Sprintf("%d%%", pct)
 					}).Style(
-						style.FontSize(11.5),
+						theme.Text(theme.TextSM),
 						style.TextColor(fg),
 					)
 				})
@@ -523,13 +522,13 @@ func viewLightboxToolIcon(key, label, icon string, color, hoverColor style.Color
 		Label(label).
 		Tooltip(label).
 		Style(
-			style.Width(24),
-			style.Height(24),
-			style.Radius(12),
+			style.Width(theme.ControlSM),
+			style.Height(theme.ControlSM),
+			style.Radius(theme.RadiusXL),
 			style.Align(style.Center),
 			style.Justify(style.Center),
 			style.Cursor(style.CursorPointer),
-			style.Hover(style.Background(style.RGBA(255, 255, 255, 0.12))),
+			style.Hover(style.Background(theme.MediaHover)),
 		).
 		OnClick(onClick)
 	b.Children(func() {
@@ -538,21 +537,21 @@ func viewLightboxToolIcon(key, label, icon string, color, hoverColor style.Color
 }
 
 func viewLightboxControl(key, label, icon string, onClick func()) ui.Element {
-	fg := style.RGBA(255, 255, 255, 0.94)
+	fg := theme.MediaText
 	b := ui.ButtonBase().
 		Key(key).
 		Label(label).
 		Tooltip(label).
 		Style(
-			style.Width(36),
-			style.Height(36),
-			style.Radius(18),
+			style.Width(theme.ControlXL),
+			style.Height(theme.ControlXL),
+			style.Radius(theme.RadiusFull),
 			style.Align(style.Center),
 			style.Justify(style.Center),
-			style.Background(style.RGBA(18, 20, 26, 0.72)),
+			style.Background(theme.MediaPanel),
 			style.BorderWidth(1),
-			style.BorderColor(style.RGBA(255, 255, 255, 0.16)),
-			style.Hover(style.Background(style.RGBA(34, 38, 48, 0.88))),
+			style.BorderColor(theme.MediaLine),
+			style.Hover(style.Background(theme.MediaPanelHover)),
 			style.Cursor(style.CursorPointer),
 		).
 		OnClick(onClick)

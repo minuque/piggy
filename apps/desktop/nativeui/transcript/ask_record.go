@@ -21,21 +21,21 @@ func viewAskRecordRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 			ui.Column().Style(
 				style.MaxWidth(ts.ChatWidthLength),
 				style.Width(style.Fill),
-				style.Padding(12, 14),
-				style.Gap(10),
-				style.Radius(10),
+				style.Padding(theme.Space3, theme.Space4),
+				style.Gap(theme.Space2),
+				style.Radius(theme.RadiusLG),
 				style.Background(theme.SurfaceCard),
 				style.BorderWidth(1),
 				style.BorderColor(theme.BorderSubtle),
 			).Children(func() {
 				numbered := len(row.AskLines) > 1
-				ui.Row().Style(style.Width(style.Fill), style.Gap(8), style.Align(style.Center)).Children(func() {
+				ui.Row().Style(style.Width(style.Fill), style.Gap(theme.Space2), style.Align(style.Center)).Children(func() {
 					title, tint := locales.BoardAnswered(), style.Palette.Accent
 					if row.AskDeclined {
 						title, tint = locales.BoardDeclined(), style.Palette.TextMuted
 					}
 					theme.StaticIcon("message-circle-question", 16, tint)
-					ui.Text(title).Style(style.FontSize(13), style.FontWeight(600), style.Grow(1))
+					ui.Text(title).Style(theme.Text(theme.TextMD), style.FontWeight(600), style.Grow(1))
 					if numbered && !row.AskDeclined {
 						answered := 0
 						for _, line := range row.AskLines {
@@ -43,7 +43,7 @@ func viewAskRecordRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 								answered++
 							}
 						}
-						ui.Textf("%d / %d", answered, len(row.AskLines)).Style(style.FontSize(11.5), style.TextColor(style.Palette.TextMuted), style.NoShrink(true))
+						ui.Textf("%d / %d", answered, len(row.AskLines)).Style(theme.Text(theme.TextSM), style.TextColor(style.Palette.TextMuted), style.NoShrink(true))
 					}
 				})
 				ui.Column().Style(style.Width(style.Fill)).Children(func() {
@@ -64,19 +64,19 @@ func viewAskRecordRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 
 func viewAskRecordLine(st *State, key string, idx int, numbered bool, line session.AskRecordLine) {
 	body := func() {
-		ui.Row().Style(style.Grow(1), style.MinWidth(0), style.Gap(8), style.Align(style.Start)).Children(func() {
+		ui.Row().Style(style.Grow(1), style.MinWidth(0), style.Gap(theme.Space2), style.Align(style.Start)).Children(func() {
 			if numbered {
 				ui.Textf("%d.", idx+1).Style(
 					style.MinWidth(askIndexWidth),
-					style.FontSize(11.5),
+					theme.Text(theme.TextSM),
 					style.FontWeight(500),
 					style.TextColor(style.Palette.TextMuted),
 					style.NoShrink(true),
-					style.Margin(1, 0, 0, 0),
+					style.Margin(theme.SpaceHalf, 0, 0, 0),
 				)
 			}
-			ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(8)).Children(func() {
-				ui.Text(line.Question).Style(style.FontSize(12.5), style.TextColor(style.Palette.TextMuted))
+			ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(theme.Space2)).Children(func() {
+				ui.Text(line.Question).Style(theme.Text(theme.TextMD), style.TextColor(style.Palette.TextMuted))
 				viewAskRecordAnswer(line)
 				if len(line.Files) > 0 {
 					viewAttachmentLinks(st, key+":files", line.Files)
@@ -91,7 +91,7 @@ func viewAskRecordLine(st *State, key string, idx int, numbered bool, line sessi
 	if idx == 0 {
 		top = 2
 	}
-	rowStyle := style.Of(style.Width(style.Fill), style.Gap(8), style.Align(style.Start), style.Padding(top, 0, 8, 0))
+	rowStyle := style.Of(style.Width(style.Fill), style.Gap(theme.Space2), style.Align(style.Start), style.Padding(top, 0, theme.Space2, 0))
 	if idx > 0 {
 		rowStyle = style.Of(rowStyle, style.BorderWidth(1, 0, 0, 0), style.BorderColor(theme.BorderSubtle))
 	}
@@ -103,12 +103,12 @@ func viewAskRecordAnswer(line session.AskRecordLine) {
 		if len(line.Files) > 0 || len(line.Images) > 0 {
 			return
 		}
-		ui.Text(locales.BoardSkip()).Style(style.FontSize(12.5), style.TextColor(style.Palette.TextMuted))
+		ui.Text(locales.BoardSkip()).Style(theme.Text(theme.TextMD), style.TextColor(style.Palette.TextMuted))
 		return
 	}
-	ui.Column().Style(style.Width(style.Fill), style.Gap(6)).Children(func() {
+	ui.Column().Style(style.Width(style.Fill), style.Gap(theme.Space2)).Children(func() {
 		if len(line.Picked) > 0 {
-			ui.Row().Style(style.MaxWidth(style.Fill), style.Gap(6), style.Wrap(true)).Children(func() {
+			ui.Row().Style(style.MaxWidth(style.Fill), style.Gap(theme.Space2), style.Wrap(true)).Children(func() {
 				for _, label := range line.Picked {
 					viewAskPickedChip(label)
 				}
@@ -117,16 +117,16 @@ func viewAskRecordAnswer(line session.AskRecordLine) {
 		if line.Custom != "" {
 			ui.Row().Style(
 				style.Width(style.Fill),
-				style.Gap(8),
+				style.Gap(theme.Space2),
 				style.Align(style.Start),
-				style.Padding(7, 11),
-				style.Radius(9),
+				style.Padding(theme.Space2, theme.Space3),
+				style.Radius(theme.RadiusMD),
 				style.Background(theme.SelectedBg),
 				style.BorderWidth(1),
 				style.BorderColor(style.Palette.Accent.Alpha(0.55)),
 			).Children(func() {
-				theme.StaticIcon("corner-down-right", 14, style.Palette.Accent).Style(style.Margin(2, 0, 0, 0))
-				ui.Text(line.Custom).Style(style.FontSize(13), style.Grow(1), style.MinWidth(0))
+				theme.StaticIcon("corner-down-right", 14, style.Palette.Accent).Style(style.Margin(theme.SpaceHalf, 0, 0, 0))
+				ui.Text(line.Custom).Style(theme.Text(theme.TextMD), style.Grow(1), style.MinWidth(0))
 			})
 		}
 	})
@@ -135,10 +135,10 @@ func viewAskRecordAnswer(line session.AskRecordLine) {
 func viewAskPickedChip(label string) {
 	ui.Row().Style(
 		style.MaxWidth(style.Fill),
-		style.Gap(6),
+		style.Gap(theme.Space2),
 		style.Align(style.Start),
-		style.Padding(3, 9),
-		style.Radius(7),
+		style.Padding(theme.Space1, theme.Space2),
+		style.Radius(theme.RadiusSM),
 		style.Background(theme.SelectedBg),
 		style.BorderWidth(1),
 		style.BorderColor(style.Palette.Accent.Alpha(0.55)),
@@ -146,16 +146,16 @@ func viewAskPickedChip(label string) {
 		ui.Row().Style(
 			style.Width(14),
 			style.Height(14),
-			style.Radius(4),
+			style.Radius(theme.RadiusXS),
 			style.NoShrink(true),
-			style.Margin(2, 0, 0, 0),
+			style.Margin(theme.SpaceHalf, 0, 0, 0),
 			style.Justify(style.Center),
 			style.Align(style.Center),
 			style.Background(style.Palette.Accent),
 		).Children(func() {
 			theme.StaticIcon("check", 12, style.Palette.AccentText)
 		})
-		ui.Text(label).Style(style.FontSize(13), style.FontWeight(500), style.MinWidth(0))
+		ui.Text(label).Style(theme.Text(theme.TextMD), style.FontWeight(500), style.MinWidth(0))
 	})
 }
 

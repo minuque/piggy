@@ -30,15 +30,15 @@ func ShortcutTooltipEntries(ts *ThemeState, anchor ui.Element, entries ...Shortc
 		return strings.Join(parts, " · ")
 	}
 	ui.TooltipBase(anchor, desc, func(tip ui.Element) {
-		tip.Style(tooltipStyle(ts.FontPx(12)), s.Direction(s.Vertical), s.Gap(4))
+		tip.Style(tooltipStyle(ts.FontPx(12)), s.Direction(s.Vertical), s.Gap(Space1))
 		for _, entry := range entries {
-			ui.Row().Style(s.Direction(s.Horizontal), s.Gap(10), s.Align(s.Center)).Children(func() {
+			ui.Row().Style(s.Direction(s.Horizontal), s.Gap(Space2), s.Align(s.Center)).Children(func() {
 				if entry.Label != nil {
 					ui.Text(entry.Label())
 				}
 				if entry.Keys != nil {
 					if k := entry.Keys(); k != "" {
-						ui.Text(k).Style(s.FontSize(ts.FontPx(11)), s.TextColor(s.Palette.TextMuted))
+						ui.Text(k).Style(s.FontSize(ts.FontPx(TextXS)), s.TextColor(s.Palette.TextMuted))
 					}
 				}
 			})

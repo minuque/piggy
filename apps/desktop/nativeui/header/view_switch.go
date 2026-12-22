@@ -22,10 +22,10 @@ type Switch struct {
 func SwitchButton(ts *theme.ThemeState, hub *session.Hub, sw Switch) {
 	btn := ui.ButtonBase().Key(sw.Key).Label(sw.Label).Style(
 		style.MinWidth(30),
-		style.Height(26),
-		style.Padding(0, 7),
-		style.Radius(7),
-		style.Gap(5),
+		style.Height(theme.ControlMD),
+		style.Padding(0, theme.Space2),
+		style.Radius(theme.RadiusSM),
+		style.Gap(theme.Space1),
 		style.Align(style.Center),
 		style.Justify(style.Center),
 		style.Cursor(style.CursorPointer),
@@ -65,7 +65,7 @@ func SwitchDot() {
 		style.Right(-3),
 		style.Width(8),
 		style.Height(8),
-		style.Radius(999),
+		style.Radius(theme.RadiusFull),
 		style.Background(theme.Cyan),
 		style.BorderWidth(2),
 		style.BorderColor(style.Palette.Background),

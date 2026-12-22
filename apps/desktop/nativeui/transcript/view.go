@@ -15,12 +15,12 @@ import (
 )
 
 var (
-	followGlide    = ui.Animation{Duration: 250 * time.Millisecond, Ease: kit.ChatEase}
+	followGlide    = ui.Animation{Duration: theme.MotionBase, Ease: kit.ChatEase}
 	scrollButtonTx = &ui.Transition{
 		Animation:    ui.Animation{Spring: ui.SpringOptions{Duration: 320 * time.Millisecond, Bounce: 0.2}},
 		Opacity:      true,
 		Pose:         true,
-		ExitDuration: 160 * time.Millisecond,
+		ExitDuration: theme.MotionFast,
 		ExitEase:     ui.EaseOut,
 	}
 )
@@ -76,7 +76,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, bottomInset func() 
 			p := st.ActivePaneSig.Get()
 			return st.HistoryFailed.Get() && p != nil && len(p.RowsSig.Get()) > 0
 		}, func() {
-			ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center), style.Padding(16, 24)).Children(func() {
+			ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center), style.Padding(theme.Space4, theme.Space6)).Children(func() {
 				ui.Box().Style(style.MaxWidth(ts.ChatWidthLength), style.Width(style.Fill)).Children(func() {
 					kit.EmptyState(kit.EmptyStateSpec{
 						Key:   "history-failed-card",
@@ -124,7 +124,7 @@ func viewSessionPane(ts *theme.ThemeState, st *State, hub *session.Hub, p *Sessi
 		p.flash = nil
 		p.opacity = nil
 	})
-	pane := ui.Box().Key("transcript-pane:" + p.Key).
+	pane := ui.Box().Key("transcript-pane:"+p.Key).
 		Hidden(func() bool { return st.ActivePaneSig.Get() != p }).
 		Style(style.Width(style.Fill), style.Height(style.Fill), ui.LiveOpacity(p.opacity))
 	pane.Children(func() {
@@ -141,8 +141,10 @@ func viewSessionPane(ts *theme.ThemeState, st *State, hub *session.Hub, p *Sessi
 			Style(
 				style.Width(style.Fill),
 				style.Height(style.Fill),
-				style.Padding(func() style.Edges { return style.Pad(16, 24, 16+bottomInset(), 24) }),
-				style.Gap(14),
+				style.Padding(func() style.Edges {
+					return style.Pad(theme.Space4, theme.Space6, theme.Space4+bottomInset(), theme.Space6)
+				}),
+				style.Gap(theme.Space3),
 			)
 		list.Key("transcript-list")
 		p.listEl = list
@@ -165,7 +167,7 @@ func viewEmptyOverlay(st *State, hub *session.Hub, bottomInset func() float32, p
 				style.Position(style.Absolute),
 				style.Width(style.Fill),
 				style.Height(style.Fill),
-				style.Padding(func() style.Edges { return style.Pad(0, 24, bottomInset(), 24) }),
+				style.Padding(func() style.Edges { return style.Pad(0, theme.Space6, bottomInset(), theme.Space6) }),
 			)
 			if isReadyEmpty || st.LoadingSig.Get() {
 				box.PassThrough(true)
@@ -244,11 +246,11 @@ func ScrollToEndButton(ts *theme.ThemeState, st *State, hub *session.Hub) {
 		return st.ClockRunning.Get() && hub.IsSessionRunning(hub.ActiveSessionID)
 	}
 	pill := []style.Attr{
-		style.Radius(999),
+		style.Radius(theme.RadiusFull),
 		style.BorderWidth(1),
 		style.BorderColor(theme.TooltipBorder),
 		style.Background(theme.SurfaceCard),
-		style.Shadow(style.BoxShadow{Y: 4, Blur: 12, Color: theme.TooltipShadow}),
+		style.Shadow(theme.ShadowTooltip),
 	}
 	pill = append(pill,
 		ui.Animate(scrollButtonTx),
@@ -262,8 +264,8 @@ func ScrollToEndButton(ts *theme.ThemeState, st *State, hub *session.Hub) {
 		ui.Show(running, func() {
 			btn := ui.ButtonBase().Key("scroll-to-end").Label(locales.ScrollToBottom()).Tooltip(locales.ScrollToBottom()).
 				Style(append(pill,
-					style.Padding(5, 12),
-					style.Gap(6),
+					style.Padding(theme.Space1, theme.Space3),
+					style.Gap(theme.Space2),
 					style.Align(style.Center),
 					style.Cursor(style.CursorPointer),
 					style.Hover(style.Background(theme.HoverBg)),
@@ -280,7 +282,7 @@ func ScrollToEndButton(ts *theme.ThemeState, st *State, hub *session.Hub) {
 			})
 		}, func() {
 			theme.SmallIconButton("arrow-down", locales.ScrollToBottom(), style.Palette.Text).Key("scroll-to-end").
-				Style(append(pill, style.Padding(6))...).
+				Style(append(pill, style.Padding(theme.Space2))...).
 				OnClick(st.ScrollToEnd)
 		})
 	})
@@ -317,7 +319,7 @@ func viewTurnStatusSlot(ts *theme.ThemeState, st *State, slot *RowSlot) {
 		ui.Row().Style(
 			style.MaxWidth(ts.ChatWidthLength),
 			style.Width(style.Fill),
-			style.Gap(6),
+			style.Gap(theme.Space2),
 			style.Align(style.Center),
 			style.TextColor(style.Palette.TextMuted),
 		).Children(func() {
@@ -333,7 +335,7 @@ func viewTurnStatusSlot(ts *theme.ThemeState, st *State, slot *RowSlot) {
 					return fmt.Sprintf("%s %s", label, formatElapsedSec(elapsed))
 				}
 				return label
-			}, true, style.FontSize(12.5), style.SingleLine(true), style.MinWidth(0))
+			}, true, theme.Text(theme.TextMD), style.SingleLine(true), style.MinWidth(0))
 			viewRetryDots(st)
 		})
 	})
@@ -382,7 +384,7 @@ func viewTimelineSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 			ui.Column().Style(
 				style.MaxWidth(ts.ChatWidthLength),
 				style.Width(style.Fill),
-				style.Gap(6),
+				style.Gap(theme.Space2),
 			).Children(func() {
 				ui.Show(func() bool { return slot.Text.Get() != "" }, func() {
 					ui.DynamicOn(st.mdFontRev.Get, func(_ uint64) {
@@ -396,7 +398,7 @@ func viewTimelineSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 				})
 				viewTurnEndNotice(ts, st, hub, slot)
 				ui.Show(slot.Streaming, func() {
-					ui.Row().Style(style.Gap(6), style.Align(style.Center), style.Padding(2, 0), style.TextColor(style.Palette.TextMuted)).Children(func() {
+					ui.Row().Style(style.Gap(theme.Space2), style.Align(style.Center), style.Padding(theme.SpaceHalf, 0), style.TextColor(style.Palette.TextMuted)).Children(func() {
 						viewRetrySpinner(st)
 						kit.RollText(func() string {
 							now := st.ClockSig.Get()
@@ -409,15 +411,15 @@ func viewTimelineSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 								return fmt.Sprintf("%s %s", label, formatElapsedSec(elapsed))
 							}
 							return label
-						}, true, style.FontSize(12), style.SingleLine(true), style.MinWidth(0))
+						}, true, theme.Text(theme.TextSM), style.SingleLine(true), style.MinWidth(0))
 						viewRetryDots(st)
 					})
 				}, func() {
 					ui.Show(func() bool { return slot.Text.Get() != "" && slot.LastInTurn.Get() }, func() {
 						row := slot.Row.Peek()
-						ui.Row().Style(style.Gap(6), style.Align(style.Center), style.Padding(2, 0)).Children(func() {
+						ui.Row().Style(style.Gap(theme.Space2), style.Align(style.Center), style.Padding(theme.SpaceHalf, 0)).Children(func() {
 							if rel := session.FormatRelativeTime(row.Timestamp, time.Now()); rel != "" {
-								ui.Text(rel).Style(style.FontSize(11.5), style.TextColor(style.Palette.TextMuted))
+								ui.Text(rel).Style(theme.Text(theme.TextSM), style.TextColor(style.Palette.TextMuted))
 							}
 							forkEntryButton(st, hub, slot.ID, forkableEntryID(hub, row))
 							theme.SmallCopyIconButton(func() {
@@ -445,7 +447,7 @@ func viewTimelineSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 		row := slot.Row.Peek()
 		if row.Text != "" {
 			ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center)).Children(func() {
-				ui.Text(row.Text).Style(style.FontSize(12), style.TextColor(style.Palette.TextMuted), style.Padding(2, 10))
+				ui.Text(row.Text).Style(theme.Text(theme.TextSM), style.TextColor(style.Palette.TextMuted), style.Padding(theme.SpaceHalf, theme.Space3))
 			})
 		}
 
@@ -466,13 +468,13 @@ func viewOlderHistoryRow(ts *theme.ThemeState, st *State, hub *session.Hub) {
 			style.MaxWidth(ts.ChatWidthLength),
 			style.Width(style.Fill),
 			style.Align(style.Center),
-			style.Gap(12),
+			style.Gap(theme.Space3),
 		).Children(func() {
 			ui.Box().Style(style.Grow(1), style.Height(1), style.Background(theme.BorderSubtle))
 			ui.ButtonBase().Key("load-older-history").Label(locales.HistoryLoadEarlier()).
 				Style(
-					style.Padding(2, 4),
-					style.Radius(4),
+					style.Padding(theme.SpaceHalf, theme.Space1),
+					style.Radius(theme.RadiusXS),
 					style.TextColor(style.Palette.TextMuted),
 					style.Hover(style.TextColor(style.Palette.Text)),
 					style.Cursor(style.CursorPointer),
@@ -484,7 +486,7 @@ func viewOlderHistoryRow(ts *theme.ThemeState, st *State, hub *session.Hub) {
 							return locales.HistoryLoadingEarlier()
 						}
 						return locales.HistoryLoadEarlier()
-					}).Style(style.FontSize(12.5))
+					}).Style(theme.Text(theme.TextMD))
 				})
 			ui.Box().Style(style.Grow(1), style.Height(1), style.Background(theme.BorderSubtle))
 		})

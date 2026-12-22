@@ -97,7 +97,7 @@ func viewToolMiniThumbs(ts *theme.ThemeState, st *State, keyPrefix string, specs
 		}
 		shown := min(len(specs), maxShown)
 		rest := len(specs) - shown
-		ui.Row().Style(style.Align(style.Center), style.Gap(4), style.NoShrink(true)).Children(func() {
+		ui.Row().Style(style.Align(style.Center), style.Gap(theme.Space1), style.NoShrink(true)).Children(func() {
 			if rest > 0 {
 				moreText := fmt.Sprintf("+%d", rest)
 				if interactive && len(decoded) > 0 {
@@ -109,8 +109,8 @@ func viewToolMiniThumbs(ts *theme.ThemeState, st *State, keyPrefix string, specs
 						Key("thumb-more:"+keyPrefix).
 						Label(locales.ImagePreviewMore()).
 						Style(
-							style.Padding(1, 3),
-							style.Radius(4),
+							style.Padding(theme.SpaceHalf, theme.Space1),
+							style.Radius(theme.RadiusXS),
 							style.Cursor(style.CursorPointer),
 							style.TextColor(style.Palette.TextMuted),
 							style.Hover(style.TextColor(style.Palette.Text)),
@@ -119,10 +119,10 @@ func viewToolMiniThumbs(ts *theme.ThemeState, st *State, keyPrefix string, specs
 							st.OpenLightbox(decoded, targetIdx)
 						}).
 						Children(func() {
-							ui.Text(moreText).Style(style.Font(ts.BodyFont), style.FontSize(11.5))
+							ui.Text(moreText).Style(style.Font(ts.BodyFont), theme.Text(theme.TextSM))
 						})
 				} else {
-					ui.Text(moreText).Style(style.Font(ts.BodyFont), style.FontSize(11.5), style.TextColor(style.Palette.TextMuted))
+					ui.Text(moreText).Style(style.Font(ts.BodyFont), theme.Text(theme.TextSM), style.TextColor(style.Palette.TextMuted))
 				}
 			}
 			for i := 0; i < shown; i++ {
@@ -135,7 +135,7 @@ func viewToolMiniThumbs(ts *theme.ThemeState, st *State, keyPrefix string, specs
 					ui.Box().Key(fmt.Sprintf("mini-load:%s:%d", keyPrefix, i)).Style(
 						style.Width(thumbW),
 						style.Height(thumbH),
-						style.Radius(4),
+						style.Radius(theme.RadiusXS),
 						style.Background(theme.SurfaceCard),
 						style.BorderWidth(1),
 						style.BorderColor(theme.BorderSubtle),
@@ -147,7 +147,7 @@ func viewToolMiniThumbs(ts *theme.ThemeState, st *State, keyPrefix string, specs
 					ui.Box().Key(fmt.Sprintf("mini:%s:%d", keyPrefix, i)).Style(
 						style.Width(thumbW),
 						style.Height(thumbH),
-						style.Radius(4),
+						style.Radius(theme.RadiusXS),
 						style.Background(theme.SurfaceCard),
 						style.BorderWidth(1),
 						style.BorderColor(theme.BorderSubtle),
@@ -164,7 +164,7 @@ func viewToolMiniThumbs(ts *theme.ThemeState, st *State, keyPrefix string, specs
 					Style(
 						style.Width(thumbW),
 						style.Height(thumbH),
-						style.Radius(4),
+						style.Radius(theme.RadiusXS),
 						style.Background(theme.SurfaceCard),
 						style.BorderWidth(1),
 						style.BorderColor(theme.BorderSubtle),
@@ -182,14 +182,10 @@ func viewToolMiniThumbs(ts *theme.ThemeState, st *State, keyPrefix string, specs
 					nw, nh := ui.ImageSize(imgSrc)
 					pw, ph := fitPreviewSize(nw, nh, 260, 200)
 					tip.Style(
-						style.Padding(4),
-						style.Radius(8),
-						style.Background(theme.TooltipBg),
-						style.BorderWidth(1),
-						style.BorderColor(theme.TooltipBorder),
-						style.Shadow(style.BoxShadow{X: 0, Y: 6, Blur: 18, Spread: 0, Color: theme.TooltipShadow}),
+						style.Padding(theme.Space1),
+						theme.TooltipSurface(),
 					)
-					ui.Image(func() ui.ImageSource { return imgSrc }).Fit(ui.Contain).Style(style.Width(pw), style.Height(ph), style.Radius(5))
+					ui.Image(func() ui.ImageSource { return imgSrc }).Fit(ui.Contain).Style(style.Width(pw), style.Height(ph), style.Radius(theme.RadiusXS))
 				})
 			}
 		})
@@ -226,7 +222,7 @@ func viewImageThumbnails(st *State, keyPrefix string, images []gateway.ContentPa
 		if !anyVisible {
 			return
 		}
-		row := ui.Row().Style(style.Gap(8), style.Wrap(true))
+		row := ui.Row().Style(style.Gap(theme.Space2), style.Wrap(true))
 		if alignEnd {
 			row.Style(style.Justify(style.End), style.MaxWidth(style.Fill))
 		}
@@ -249,7 +245,7 @@ func viewImageThumbnails(st *State, keyPrefix string, images []gateway.ContentPa
 					ui.Box().Key(fmt.Sprintf("thumb-loading:%s:%d", keyPrefix, idx)).Style(
 						style.Width(w),
 						style.Height(h),
-						style.Radius(8),
+						style.Radius(theme.RadiusMD),
 						style.Background(theme.SurfaceCard),
 						style.BorderWidth(1),
 						style.BorderColor(theme.BorderSubtle),
@@ -267,7 +263,7 @@ func viewImageThumbnails(st *State, keyPrefix string, images []gateway.ContentPa
 					Label(locales.ImagePreviewIndex(displayTitle, idx+1)).
 					Tooltip(locales.ImageZoomHint()).
 					Style(
-						style.Radius(8),
+						style.Radius(theme.RadiusMD),
 						style.Background(theme.SurfaceCard),
 						style.BorderWidth(1),
 						style.BorderColor(theme.BorderSubtle),

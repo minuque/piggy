@@ -39,7 +39,7 @@ func WindowControlsWith(w *WindowActions, between func()) {
 				s.Width(1),
 				s.Height(16),
 				s.AlignSelf(s.Center),
-				s.Margin(0, 2),
+				s.Margin(0, theme.SpaceHalf),
 			)
 		}
 		if w.ShowFrameControls {

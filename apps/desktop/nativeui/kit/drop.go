@@ -33,7 +33,7 @@ func DropHint(el ui.Element, spec DropHintSpec) ui.Element {
 			s.Radius(spec.Radius),
 			s.Direction(dir),
 			s.Background(spec.Veil),
-			s.Gap(6),
+			s.Gap(theme.Space2),
 			s.Justify(s.Center),
 			s.Align(s.Center),
 		).Children(func() {

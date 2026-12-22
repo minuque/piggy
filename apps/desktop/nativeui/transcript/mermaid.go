@@ -95,43 +95,6 @@ func isMermaidLanguage(lang string) bool {
 	return ok
 }
 
-type mermaidPalette struct {
-	bg         string
-	fg         string
-	muted      string
-	line       string
-	surface    string
-	surfaceAlt string
-	border     string
-	accent     string
-	critical   string
-}
-
-var (
-	mermaidLightPalette = mermaidPalette{
-		bg:         "#FFFFFF",
-		fg:         "#18181B",
-		muted:      "#4B5563",
-		line:       "#52525B",
-		surface:    "#F6F7F9",
-		surfaceAlt: "#ECEEF2",
-		border:     "#D4D7DF",
-		accent:     "#5E6AD2",
-		critical:   "#DC2626",
-	}
-	mermaidDarkPalette = mermaidPalette{
-		bg:         "#191A20",
-		fg:         "#F3F4F6",
-		muted:      "#9CA3AF",
-		line:       "#9CA3AF",
-		surface:    "#20222A",
-		surfaceAlt: "#272A34",
-		border:     "#373B49",
-		accent:     "#5E6AD2",
-		critical:   "#DC2626",
-	}
-)
-
 type mermaidEntry struct {
 	svg *ui.SVG
 	err error
@@ -233,21 +196,21 @@ func adaptMermaidSVG(raw string) string {
 	if openEnd < 0 {
 		return s
 	}
-	css := `<style>:root{` + mermaidVarsCSS(mermaidLightPalette) + lightMix.String() + `}` +
-		`@media (prefers-color-scheme:dark){:root{` + mermaidVarsCSS(mermaidDarkPalette) + darkMix.String() + `}}</style>`
+	css := `<style>:root{` + mermaidVarsCSS(theme.DiagramLight) + lightMix.String() + `}` +
+		`@media (prefers-color-scheme:dark){:root{` + mermaidVarsCSS(theme.DiagramDark) + darkMix.String() + `}}</style>`
 	return s[:openEnd+1] + css + s[openEnd+1:]
 }
 
-func mermaidVarsCSS(p mermaidPalette) string {
-	return "--pele-bg:" + p.bg + ";" +
-		"--pele-fg:" + p.fg + ";" +
-		"--pele-muted:" + p.muted + ";" +
-		"--pele-line:" + p.line + ";" +
-		"--pele-surface:" + p.surface + ";" +
-		"--pele-surface-alt:" + p.surfaceAlt + ";" +
-		"--pele-border:" + p.border + ";" +
-		"--pele-accent:" + p.accent + ";" +
-		"--pele-critical:" + p.critical + ";" +
+func mermaidVarsCSS(p theme.DiagramPalette) string {
+	return "--pele-bg:" + p.Bg + ";" +
+		"--pele-fg:" + p.Fg + ";" +
+		"--pele-muted:" + p.Muted + ";" +
+		"--pele-line:" + p.Line + ";" +
+		"--pele-surface:" + p.Surface + ";" +
+		"--pele-surface-alt:" + p.SurfaceAlt + ";" +
+		"--pele-border:" + p.Border + ";" +
+		"--pele-accent:" + p.Accent + ";" +
+		"--pele-critical:" + p.Critical + ";" +
 		"--pele-radius:6px;"
 }
 
@@ -283,8 +246,8 @@ func expandMermaidColorMix(s string, seen map[string]int, lightOut, darkOut *str
 			idx = len(seen)
 			seen[pctText] = idx
 			ratio := math.Max(0, math.Min(1, pct/100))
-			lightHex := mixHexSRGB(mermaidLightPalette.surfaceAlt, mermaidLightPalette.bg, ratio)
-			darkHex := mixHexSRGB(mermaidDarkPalette.surfaceAlt, mermaidDarkPalette.bg, ratio)
+			lightHex := mixHexSRGB(theme.DiagramLight.SurfaceAlt, theme.DiagramLight.Bg, ratio)
+			darkHex := mixHexSRGB(theme.DiagramDark.SurfaceAlt, theme.DiagramDark.Bg, ratio)
 			fmt.Fprintf(lightOut, "--pele-mix-%d:%s;", idx, lightHex)
 			fmt.Fprintf(darkOut, "--pele-mix-%d:%s;", idx, darkHex)
 		}
@@ -361,21 +324,21 @@ func viewMermaidErrorBlock(b *markdown.CodeBlockView, err error) {
 		style.Background(theme.CodeSurfaceBg),
 		style.BorderWidth(1),
 		style.BorderColor(theme.BorderSubtle),
-		style.Radius(8),
+		style.Radius(theme.RadiusMD),
 		style.Overflow(style.Clip),
 	).Role(ui.RoleGroup).Label(locales.MermaidSource()).Children(func() {
 		ui.Row().Style(
 			style.Width(style.Fill),
 			style.Align(style.Center),
-			style.Padding(5, 8, 5, 12),
-			style.Gap(8),
+			style.Padding(theme.Space1, theme.Space2, theme.Space1, theme.Space3),
+			style.Gap(theme.Space2),
 		).Children(func() {
 			ui.Text(langLabel).Style(
-				style.FontSize(11.5),
+				theme.Text(theme.TextSM),
 				style.TextColor(style.Palette.TextMuted),
 			).Unselectable()
 			ui.Text(badge).Style(
-				style.FontSize(11.5),
+				theme.Text(theme.TextSM),
 				style.TextColor(theme.DangerSolid),
 			).Unselectable().Tooltip(detail)
 			ui.Spacer()
@@ -395,7 +358,7 @@ func viewMermaidCard(b *markdown.CodeBlockView, svgDoc *ui.SVG, showSource *ui.S
 		style.Background(theme.SurfaceCard),
 		style.BorderWidth(1),
 		style.BorderColor(theme.BorderSubtle),
-		style.Radius(8),
+		style.Radius(theme.RadiusMD),
 		style.Overflow(style.Clip),
 	).Role(ui.RoleGroup).Label(locales.MermaidDiagram())
 
@@ -403,24 +366,24 @@ func viewMermaidCard(b *markdown.CodeBlockView, svgDoc *ui.SVG, showSource *ui.S
 		ui.Row().Style(
 			style.Width(style.Fill),
 			style.Align(style.Center),
-			style.Padding(5, 8, 5, 12),
-			style.Gap(6),
+			style.Padding(theme.Space1, theme.Space2, theme.Space1, theme.Space3),
+			style.Gap(theme.Space2),
 			style.BorderWidth(0, 0, 1, 0),
 			style.BorderColor(theme.BorderSubtle),
 			style.Background(theme.CodeSurfaceBg),
 		).Children(func() {
 			ui.Text(langLabel).Style(
-				style.FontSize(11.5),
+				theme.Text(theme.TextSM),
 				style.TextColor(style.Palette.TextMuted),
 			).Unselectable()
 			ui.Spacer()
 			ui.Row().Style(
 				style.Align(style.Center),
-				style.Padding(3, 7),
-				style.Radius(5),
+				style.Padding(theme.Space1, theme.Space2),
+				style.Radius(theme.RadiusXS),
 				style.Cursor(style.CursorPointer),
 				style.TextColor(style.Palette.TextMuted),
-				style.FontSize(11.5),
+				theme.Text(theme.TextSM),
 				style.Hover(style.Background(theme.HoverBg)),
 			).Role(ui.RoleButton).Label(func() string {
 				if showSource.Get() {
@@ -454,7 +417,7 @@ func viewMermaidDiagram(svgDoc *ui.SVG) {
 		ui.Box().Style(
 			style.Width(style.Fill),
 			style.Overflow(style.ScrollX),
-			style.Padding(12),
+			style.Padding(theme.Space3),
 		).Children(func() {
 			ui.Box().Style(
 				style.NoShrink(true),
@@ -472,7 +435,7 @@ func viewMermaidDiagram(svgDoc *ui.SVG) {
 	ui.Row().Style(
 		style.Width(style.Fill),
 		style.Justify(style.Center),
-		style.Padding(12),
+		style.Padding(theme.Space3),
 	).Children(func() {
 		img := ui.Image(svgDoc).Fit(ui.Contain)
 		is := style.Of(style.MaxWidth(style.Percent(100)))

@@ -12,7 +12,7 @@ import (
 )
 
 const (
-	rowHeight  = 30
+	rowHeight  = theme.ControlLG
 	visibleMax = 9
 	indentStep = 14
 	kindWidth  = 52
@@ -20,18 +20,14 @@ const (
 
 func View(ts *theme.ThemeState, st *State, hub *session.Hub) {
 	ui.DialogBase(st.Open, func(backdrop, panel ui.Element) {
-		backdrop.Style(style.Background(style.RGBA(0, 0, 0, 0.5)))
+		backdrop.Style(style.Background(theme.Scrim))
 		panel.Style(
 			style.Width(1200),
 			style.Height(800),
 			style.MaxWidth(style.Percent(94)),
 			style.MaxHeight(style.Percent(90)),
-			style.Radius(14),
+			theme.DialogSurface(),
 			style.Background(theme.FrameBg),
-			style.BorderWidth(1),
-			style.BorderColor(style.Palette.Border),
-			style.Shadow(style.BoxShadow{X: 0, Y: 20, Blur: 48, Spread: 0, Color: style.RGBA(0, 0, 0, 0.32)}),
-			style.Overflow(style.Clip),
 		).Label(locales.TreeLabel()).Key("session-tree")
 		viewBody(st, hub)
 	})
@@ -67,9 +63,9 @@ func viewBody(st *State, hub *session.Hub) {
 	card.Children(func() {
 		ui.Row().Style(
 			style.Width(style.Fill),
-			style.Gap(10),
+			style.Gap(theme.Space2),
 			style.Align(style.Center),
-			style.Padding(14, 16),
+			style.Padding(theme.Space3, theme.Space4),
 			style.BorderWidth(0, 0, 1, 0),
 			style.BorderColor(style.Palette.Border),
 		).Children(func() {
@@ -144,24 +140,24 @@ func viewBody(st *State, hub *session.Hub) {
 				RowStyle(style.Of(
 					style.Direction(style.Horizontal),
 					style.Align(style.Center),
-					style.Gap(8),
-					style.Padding(0, 10),
-					style.Radius(7),
+					style.Gap(theme.Space2),
+					style.Padding(0, theme.Space3),
+					style.Radius(theme.RadiusSM),
 					style.Cursor(style.CursorPointer),
 					style.Hover(style.Background(theme.HoverBg)),
 				))
 			list.Key("session-tree-list").Label(locales.TreeLabel()).Style(
 				style.Grow(1),
 				style.MinHeight(0),
-				style.Padding(6, 8),
+				style.Padding(theme.Space2, theme.Space2),
 			)
 		})
 
 		ui.Row().Style(
 			style.Width(style.Fill),
-			style.Gap(8),
+			style.Gap(theme.Space2),
 			style.Align(style.Center),
-			style.Padding(12, 16),
+			style.Padding(theme.Space3, theme.Space4),
 			style.BorderWidth(1, 0, 0, 0),
 			style.BorderColor(style.Palette.Border),
 		).Children(func() {
@@ -173,9 +169,9 @@ func viewBody(st *State, hub *session.Hub) {
 				}).
 				OnClick(st.AskNavigate)
 			btn.Children(func() {
-				ui.Row().Style(style.Gap(7), style.Align(style.Center)).Children(func() {
+				ui.Row().Style(style.Gap(theme.Space2), style.Align(style.Center)).Children(func() {
 					theme.GlyphFor(btn, "split", 15, style.Palette.AccentText)
-					ui.Text(label).Style(style.FontSize(13), style.FontWeight(500), style.TextColor(style.Palette.AccentText))
+					ui.Text(label).Style(theme.Text(theme.TextMD), style.FontWeight(500), style.TextColor(style.Palette.AccentText))
 				})
 			})
 		})
@@ -185,7 +181,7 @@ func viewBody(st *State, hub *session.Hub) {
 		ui.RadioGroup(func() {
 			ui.Radio(st.Summarize, false, locales.TreeSwitchOnly()).Key("session-tree-plain")
 			ui.Radio(st.Summarize, true, locales.TreeSummarize()).Key("session-tree-summarize")
-		}).Label(locales.TreeSwitchMode()).Style(style.Gap(6), style.Padding(4, 0, 0, 0))
+		}).Label(locales.TreeSwitchMode()).Style(style.Gap(theme.Space2), style.Padding(theme.Space1, 0, 0, 0))
 	}, locales.CommonCancel(), locales.CommonConfirm(), func() {
 		st.Navigate(hub)
 	})
@@ -197,7 +193,7 @@ func viewRow(r Row) {
 			style.Width(indentStep),
 			style.Height(rowHeight),
 			style.NoShrink(true),
-			style.Margin(0, -8, 0, 0),
+			style.Margin(0, -theme.Space2, 0, 0),
 			style.BorderWidth(0, 0, 0, 1),
 			style.BorderColor(theme.TreeGuide),
 		)
@@ -206,26 +202,26 @@ func viewRow(r Row) {
 	ui.Box().Style(
 		style.MinWidth(kindWidth),
 		style.NoShrink(true),
-		style.Padding(1, 6),
-		style.Radius(5),
+		style.Padding(theme.SpaceHalf, theme.Space2),
+		style.Radius(theme.RadiusXS),
 		style.Align(style.Center),
 		style.Background(bg),
 	).Children(func() {
-		ui.Text(KindLabel(r.Node.Kind)).Style(style.FontSize(11), style.FontWeight(500), style.TextColor(fg), style.SingleLine(true))
+		ui.Text(KindLabel(r.Node.Kind)).Style(theme.Text(theme.TextXS), style.FontWeight(500), style.TextColor(fg), style.SingleLine(true))
 	})
-	text := ui.Text(r.Node.Text).Style(style.Grow(1), style.MinWidth(0), style.FontSize(13), style.SingleLine(true))
+	text := ui.Text(r.Node.Text).Style(style.Grow(1), style.MinWidth(0), theme.Text(theme.TextMD), style.SingleLine(true))
 	if r.Node.Kind != "user" {
 		text.Style(style.TextColor(style.Palette.TextMuted))
 	}
 	kit.CutTip(text)
 	if r.Node.Label != "" {
-		ui.Text(r.Node.Label).Style(style.FontSize(12), style.TextColor(style.Palette.Accent), style.NoShrink(true))
+		ui.Text(r.Node.Label).Style(theme.Text(theme.TextSM), style.TextColor(style.Palette.Accent), style.NoShrink(true))
 	}
 	if r.Current {
 		ui.Box().Label(locales.TreeCurrent()).Style(
 			style.Width(7),
 			style.Height(7),
-			style.Radius(4),
+			style.Radius(theme.RadiusXS),
 			style.NoShrink(true),
 			style.Background(style.Palette.Accent),
 		)

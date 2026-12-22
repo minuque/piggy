@@ -260,9 +260,9 @@ func detailMetaLine(u *gateway.ContextUsageEstimate, it gateway.ContextPreviewIt
 
 func viewSmallToggleIconButton(key string, iconFn, labelFn func() string, activeFn func() bool, onClick func()) {
 	btn := ui.ButtonBase().Key(key).Label(labelFn).Tooltip(labelFn).Style(
-		s.Width(26),
-		s.Height(26),
-		s.Radius(6),
+		s.Width(theme.ControlMD),
+		s.Height(theme.ControlMD),
+		s.Radius(theme.RadiusSM),
 		s.Justify(s.Center),
 		s.Align(s.Center),
 		s.Cursor(s.CursorPointer),
@@ -295,12 +295,12 @@ func viewPreviewDetail(ts *theme.ThemeState, u *gateway.ContextUsageEstimate, it
 	}
 
 	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
-		ui.Column().Style(s.Width(s.Fill), s.Padding(10, 16), s.Gap(4), s.Background(theme.SurfaceCard)).Children(func() {
-			ui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Align(s.Center)).Children(func() {
+		ui.Column().Style(s.Width(s.Fill), s.Padding(theme.Space2, theme.Space4), s.Gap(theme.Space1), s.Background(theme.SurfaceCard)).Children(func() {
+			ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 				if chip, ok := previewSourceChip(it); ok {
 					viewPreviewChip(ts, chip)
 				}
-				ui.Text(previewTitle(it)).Style(s.Grow(1), s.MinWidth(0), s.FontSize(size(13.5)), s.FontWeight(600), s.SingleLine(true))
+				ui.Text(previewTitle(it)).Style(s.Grow(1), s.MinWidth(0), s.FontSize(size(theme.TextLG)), s.FontWeight(600), s.SingleLine(true))
 				if isChanged {
 					viewSmallToggleIconButton(
 						"context-preview-diff",
@@ -345,11 +345,11 @@ func viewPreviewDetail(ts *theme.ThemeState, u *gateway.ContextUsageEstimate, it
 					ui.Current().Clipboard().SetText(it.Content)
 				}).Key("context-preview-copy")
 			})
-			ui.Text(detailMetaLine(u, it)).Style(s.FontSize(size(12)), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.SingleLine(true))
+			ui.Text(detailMetaLine(u, it)).Style(s.FontSize(size(theme.TextSM)), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.SingleLine(true))
 		})
 		ui.Divider()
 		ui.ScrollView().Style(s.Grow(1), s.MinWidth(0), s.MinHeight(0)).Children(func() {
-			ui.Column().Style(s.Width(s.Fill), s.Padding(20, 24, 28, 24), s.Gap(12)).Children(func() {
+			ui.Column().Style(s.Width(s.Fill), s.Padding(theme.Space5, theme.Space6, theme.Space7, theme.Space6), s.Gap(theme.Space3)).Children(func() {
 				ui.DynamicOn(mode.Get, func(m int) {
 					switch {
 					case m == detailModeDiff && isChanged:
@@ -371,7 +371,7 @@ func viewPreviewDetail(ts *theme.ThemeState, u *gateway.ContextUsageEstimate, it
 					}
 				})
 				if it.Omitted > 0 {
-					ui.Text(locales.ContextPreviewOmitted(it.Omitted)).Style(s.FontSize(size(12.5)), s.TextColor(s.Palette.TextMuted))
+					ui.Text(locales.ContextPreviewOmitted(it.Omitted)).Style(s.FontSize(size(theme.TextMD)), s.TextColor(s.Palette.TextMuted))
 				}
 			})
 		})

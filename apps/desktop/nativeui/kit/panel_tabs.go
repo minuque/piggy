@@ -112,7 +112,7 @@ func PanelTabs[T any](sp PanelTabsSpec[T]) {
 func tabsArrow(show func() bool, icon, label string, atEnd func() bool, onClick func()) {
 	ui.Show(show, func() {
 		btn := ui.ButtonBase().Label(label).Disabled(atEnd).
-			Style(s.Width(20), s.Height(24), s.Padding(0), s.NoShrink(true), s.Justify(s.Center), s.Align(s.Center), s.Cursor(s.CursorPointer)).
+			Style(s.Width(20), s.Height(theme.ControlSM), s.Padding(0), s.NoShrink(true), s.Justify(s.Center), s.Align(s.Center), s.Cursor(s.CursorPointer)).
 			OnClick(onClick)
 		btn.Children(func() { theme.MutedGlyphFor(btn, icon, 14) })
 	})
@@ -130,7 +130,7 @@ func panelTabList[T any](sp PanelTabsSpec[T], view ui.Element, off, contentW *ui
 			}
 		}
 		tabs.List.Key(sp.Key).Label(sp.Label).
-			Style(s.Direction(s.Horizontal), s.Gap(4), s.Align(s.Center), s.NoShrink(true)).
+			Style(s.Direction(s.Horizontal), s.Gap(theme.Space1), s.Align(s.Center), s.NoShrink(true)).
 			OnChange(func() { pick(sel.Peek()) })
 		if sp.OnMove != nil {
 			tabs.Reorder(sp.OnMove)
@@ -150,10 +150,10 @@ func panelTabList[T any](sp PanelTabsSpec[T], view ui.Element, off, contentW *ui
 					bg = theme.RaisedBg
 				}
 				tab := tabs.Tab().Key(sp.Key+":"+id).Label(sp.Title(item)).Style(
-					s.Height(24),
-					s.Padding(0, 6, 0, 8),
-					s.Radius(6),
-					s.Gap(5),
+					s.Height(theme.ControlSM),
+					s.Padding(0, theme.Space2, 0, theme.Space2),
+					s.Radius(theme.RadiusSM),
+					s.Gap(theme.Space1),
 					s.Align(s.Center),
 					s.NoShrink(true),
 					s.Cursor(s.CursorPointer),
@@ -167,7 +167,7 @@ func panelTabList[T any](sp PanelTabsSpec[T], view ui.Element, off, contentW *ui
 				tab.ContextMenu(func(m *ui.Menu) { panelTabMenu(sp, item, m) })
 				tab.Children(func() {
 					sp.Content(item, active)
-					theme.AsCloseButton(tabs.CloseButton().Key(sp.Key+"-close:"+id).Style(s.Width(16), s.Height(16), s.Radius(4)), 12)
+					theme.AsCloseButton(tabs.CloseButton().Key(sp.Key+"-close:"+id).Style(s.Width(16), s.Height(16), s.Radius(theme.RadiusXS)), 12)
 				})
 			}
 		})
@@ -194,7 +194,7 @@ func panelTabTitleAttrs(active bool) []s.Attr {
 	if active {
 		weight, col = s.Medium, s.Palette.Text
 	}
-	return []s.Attr{s.FontSize(12), s.FontWeight(weight), s.TextColor(col)}
+	return []s.Attr{theme.Text(theme.TextSM), s.FontWeight(weight), s.TextColor(col)}
 }
 
 func PanelTabTitle(title string, active bool, maxWidth float32, attrs ...s.Attr) {
@@ -206,5 +206,5 @@ func PanelTabFileTitle(name string, active bool, maxWidth float32, font func() s
 	if active {
 		weight, col = s.Medium, s.Palette.Text
 	}
-	MiddleText(name, FileTail(name), func() s.Attr { return s.Of(s.FontSize(12), s.FontWeight(weight), font()) }, s.TextColor(col)).Style(s.Grow(0), s.MaxWidth(maxWidth))
+	MiddleText(name, FileTail(name), func() s.Attr { return s.Of(theme.TextNow(theme.TextSM), s.FontWeight(weight), font()) }, s.TextColor(col)).Style(s.Grow(0), s.MaxWidth(maxWidth))
 }

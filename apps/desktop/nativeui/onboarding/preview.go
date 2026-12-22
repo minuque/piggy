@@ -141,7 +141,7 @@ func previewStage(st *State, act Actions) {
 		s.Grow(1),
 		s.MinWidth(420),
 		s.MaxWidth(640),
-		s.Padding(28, 12, 28, 12),
+		s.Padding(theme.Space7, theme.Space3, theme.Space7, theme.Space3),
 	).Draw(dotGridDraw)
 	attachSketchOverlay(stage, st)
 	stage.Children(func() {
@@ -149,9 +149,9 @@ func previewStage(st *State, act Actions) {
 		ui.Row().Key("ob-preview").Style(
 			s.Width(s.Fill),
 			s.Height(416),
-			s.Padding(6),
-			s.Gap(6),
-			s.Radius(12),
+			s.Padding(theme.Space2),
+			s.Gap(theme.Space2),
+			s.Radius(theme.RadiusXL),
 			s.Background(theme.FrameBg),
 			s.BorderWidth(1),
 			s.BorderColor(s.Palette.Border),
@@ -169,7 +169,7 @@ func sketchLabel(text string, attrs ...s.Attr) {
 		s.Position(s.Absolute),
 		s.Font(handFont()),
 		s.Italic(true),
-		s.FontSize(12.5),
+		theme.Text(theme.TextMD),
 		s.FontWeight(500),
 		s.TextColor(s.Palette.Accent),
 	}
@@ -212,9 +212,9 @@ func miniIconButton(key, icon, label string, active bool, onClick func()) ui.Ele
 		col = s.Palette.Accent
 	}
 	return ui.ButtonBase().Key(key).Label(label).Tooltip(label).Style(
-		s.Width(22),
-		s.Height(22),
-		s.Radius(6),
+		s.Width(theme.ControlSM),
+		s.Height(theme.ControlSM),
+		s.Radius(theme.RadiusSM),
 		s.Align(s.Center),
 		s.Justify(s.Center),
 		s.Cursor(s.CursorPointer),
@@ -231,7 +231,7 @@ func previewSidebar(st *State) {
 		s.Width(172),
 		s.NoShrink(true),
 		s.Height(s.Fill),
-		s.Radius(10),
+		s.Radius(theme.RadiusLG),
 		s.Background(theme.SidebarBg),
 		s.BorderWidth(1),
 		s.BorderColor(s.Palette.Border),
@@ -239,9 +239,9 @@ func previewSidebar(st *State) {
 	).Children(func() {
 		ui.Row().Style(
 			s.Width(s.Fill),
-			s.Height(34),
-			s.Padding(0, 8),
-			s.Gap(4),
+			s.Height(theme.ControlLG),
+			s.Padding(0, theme.Space2),
+			s.Gap(theme.Space1),
 			s.Align(s.Center),
 			s.BorderColor(theme.BorderSubtle),
 			s.BorderWidth(0, 0, 1, 0),
@@ -254,14 +254,14 @@ func previewSidebar(st *State) {
 				pv.extra.Set(nil)
 			})
 		})
-		ui.Column().Style(s.Grow(1), s.Width(s.Fill), s.Padding(6), s.Gap(3), s.Overflow(s.Clip)).Children(func() {
+		ui.Column().Style(s.Grow(1), s.Width(s.Fill), s.Padding(theme.Space2), s.Gap(theme.Space1), s.Overflow(s.Clip)).Children(func() {
 			ui.Dynamic(func() { previewSidebarRows(st) })
 		})
 		ui.Row().Style(
 			s.Width(s.Fill),
-			s.Height(30),
-			s.Padding(0, 8),
-			s.Gap(6),
+			s.Height(theme.ControlLG),
+			s.Padding(0, theme.Space2),
+			s.Gap(theme.Space2),
 			s.Align(s.Center),
 			s.BorderColor(theme.BorderSubtle),
 			s.BorderWidth(1, 0, 0, 0),
@@ -280,9 +280,9 @@ func previewSidebarRows(st *State) {
 			incomingSlot(st.hoverFolder.Get())
 			return
 		}
-		ui.Column().Style(s.Grow(1), s.Width(s.Fill), s.Align(s.Center), s.Justify(s.Center), s.Gap(6)).Children(func() {
+		ui.Column().Style(s.Grow(1), s.Width(s.Fill), s.Align(s.Center), s.Justify(s.Center), s.Gap(theme.Space2)).Children(func() {
 			theme.StaticIcon("folder", 18, s.Palette.TextMuted.Alpha(0.5))
-			ui.Text(locales.OnboardingPreviewWaitingProject()).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted))
+			ui.Text(locales.OnboardingPreviewWaitingProject()).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted))
 		})
 		return
 	}
@@ -316,20 +316,20 @@ func incomingSlot(ready bool) {
 		sub = locales.OnboardingPreviewReadyToOpen()
 		icon = "folder-open"
 	}
-	ui.Column().Style(s.Width(s.Fill), s.Padding(7, 9), s.Gap(2), s.Radius(8), s.Background(bg), s.BorderWidth(1), s.BorderColor(border)).Children(func() {
-		ui.Row().Style(s.Gap(4), s.Align(s.Center)).Children(func() {
+	ui.Column().Style(s.Width(s.Fill), s.Padding(theme.Space2, theme.Space2), s.Gap(theme.SpaceHalf), s.Radius(theme.RadiusMD), s.Background(bg), s.BorderWidth(1), s.BorderColor(border)).Children(func() {
+		ui.Row().Style(s.Gap(theme.Space1), s.Align(s.Center)).Children(func() {
 			theme.StaticIcon(icon, 12, s.Palette.Accent)
-			ui.Text(sub).Style(s.FontSize(10), s.TextColor(s.Palette.Accent), s.FontWeight(500))
+			ui.Text(sub).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.Accent), s.FontWeight(500))
 		})
-		ui.Text(locales.OnboardingPreviewFirstSession()).Style(s.FontSize(11.5), s.FontWeight(600), s.SingleLine(true))
+		ui.Text(locales.OnboardingPreviewFirstSession()).Style(theme.Text(theme.TextSM), s.FontWeight(600), s.SingleLine(true))
 	})
 }
 
 func groupHeader(name string) {
-	ui.Row().Style(s.Width(s.Fill), s.Padding(4, 4, 2, 4), s.Gap(4), s.Align(s.Center)).Children(func() {
+	ui.Row().Style(s.Width(s.Fill), s.Padding(theme.Space1, theme.Space1, theme.SpaceHalf, theme.Space1), s.Gap(theme.Space1), s.Align(s.Center)).Children(func() {
 		theme.StaticIcon("chevron-down", 12, s.Palette.TextMuted)
 		theme.StaticIcon("folder", 12, s.Palette.TextMuted)
-		ui.Text(name).Style(s.FontSize(11), s.FontWeight(600), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
+		ui.Text(name).Style(theme.Text(theme.TextXS), s.FontWeight(600), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
 	})
 }
 
@@ -345,13 +345,13 @@ func folderRow(d demoSession, active bool, onClick func()) {
 	title := d.title()
 	ui.ButtonBase().Key("pv-row:"+d.id).Label(title).Style(
 		s.Width(s.Fill),
-		s.Padding(5, 8, 5, 16),
-		s.Radius(7),
+		s.Padding(theme.Space1, theme.Space2, theme.Space1, theme.Space4),
+		s.Radius(theme.RadiusSM),
 		s.Background(bg),
 		s.Cursor(s.CursorPointer),
 		s.Hover(s.Background(theme.HoverBg)),
 	).OnClick(onClick).Children(func() {
-		ui.Text(title).Style(s.FontSize(11.5), s.FontWeight(wt), s.TextColor(fg), s.SingleLine(true))
+		ui.Text(title).Style(theme.Text(theme.TextSM), s.FontWeight(wt), s.TextColor(fg), s.SingleLine(true))
 	})
 }
 
@@ -365,9 +365,9 @@ func inboxRow(d demoSession, active bool, onClick func()) {
 	title := d.title()
 	ui.ButtonBase().Key("pv-inbox:"+d.id).Label(title).Style(
 		s.Width(s.Fill),
-		s.Padding(6, 8),
-		s.Gap(6),
-		s.Radius(8),
+		s.Padding(theme.Space2, theme.Space2),
+		s.Gap(theme.Space2),
+		s.Radius(theme.RadiusMD),
 		s.Background(bg),
 		s.BorderWidth(1),
 		s.BorderColor(border),
@@ -376,15 +376,15 @@ func inboxRow(d demoSession, active bool, onClick func()) {
 		s.Hover(s.Background(theme.HoverBg)),
 	).OnClick(onClick).Children(func() {
 		if active {
-			ui.Box().Style(s.Width(2), s.Radius(1), s.Background(theme.InboxCardLine), s.NoShrink(true))
+			ui.Box().Style(s.Width(2), s.Radius(theme.Radius2XS), s.Background(theme.InboxCardLine), s.NoShrink(true))
 		}
-		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(2)).Children(func() {
+		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.SpaceHalf)).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
-				ui.Text(d.project).Style(s.FontSize(9.5), s.TextColor(s.Palette.TextMuted))
+				ui.Text(d.project).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted))
 				ui.Spacer()
-				ui.Text(d.ago()).Style(s.FontSize(9.5), s.TextColor(s.Palette.TextMuted))
+				ui.Text(d.ago()).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted))
 			})
-			ui.Text(title).Style(s.FontSize(11.5), s.FontWeight(500), s.SingleLine(true))
+			ui.Text(title).Style(theme.Text(theme.TextSM), s.FontWeight(500), s.SingleLine(true))
 		})
 	})
 }

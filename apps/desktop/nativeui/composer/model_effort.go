@@ -30,15 +30,15 @@ func viewEffortSection(ts *theme.ThemeState, sp ModelPickerSpec) {
 			}
 		})
 
-		ui.Column().Key(k+"model-effort-section").Style(s.Width(s.Fill), s.Padding(10, 12, 12, 12), s.Gap(8)).Children(func() {
+		ui.Column().Key(k+"model-effort-section").Style(s.Width(s.Fill), s.Padding(theme.Space2, theme.Space3, theme.Space3, theme.Space3), s.Gap(theme.Space2)).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
-				ui.Text(locales.ThinkingLevel()).Style(s.FontSize(func() float32 { return ts.FontPx(12.5) }), s.FontWeight(500), s.TextColor(s.Palette.Text))
+				ui.Text(locales.ThinkingLevel()).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.TextColor(s.Palette.Text))
 				ui.Spacer()
 				ui.Text(func() string {
 					idx := min(max(selIdx.Get(), 0), len(levels)-1)
 					return thinkingDescLabel(levels[idx])
 				}).Key(k+"effort-desc-text").
-					Style(s.FontSize(func() float32 { return ts.FontPx(12) }), s.TextColor(s.Palette.TextMuted)).
+					Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted)).
 					ContentTransition(ui.ContentTransition{Numeric: true})
 			})
 
@@ -46,9 +46,9 @@ func viewEffortSection(ts *theme.ThemeState, sp ModelPickerSpec) {
 			seg.Group.Key(k+"thinking-segmented").Label(locales.ThinkingLevel()).
 				Style(
 					s.Width(s.Fill),
-					s.Padding(3),
-					s.Gap(2),
-					s.Radius(10),
+					s.Padding(theme.Space1),
+					s.Gap(theme.SpaceHalf),
+					s.Radius(theme.RadiusLG),
 					s.Background(s.Palette.Surface),
 					s.BorderWidth(1),
 					s.BorderColor(theme.BorderSubtle),
@@ -67,8 +67,8 @@ func viewEffortSection(ts *theme.ThemeState, sp ModelPickerSpec) {
 					item := seg.Segment().Key(k+"effort:"+level).Label(thinkingLevelLabel(level)).
 						Style(
 							s.Grow(1),
-							s.Padding(6, 4),
-							s.Radius(7),
+							s.Padding(theme.Space2, theme.Space1),
+							s.Radius(theme.RadiusSM),
 							s.Justify(s.Center),
 							s.Align(s.Center),
 							s.Cursor(s.CursorPointer),
@@ -90,7 +90,7 @@ func viewEffortSection(ts *theme.ThemeState, sp ModelPickerSpec) {
 						)
 					item.Children(func() {
 						ui.Text(thinkingShortLabel(level)).Style(
-							s.FontSize(func() float32 { return ts.FontPx(12) }),
+							theme.Text(theme.TextSM),
 							s.FontWeight(func() s.Weight {
 								if isActive() {
 									return s.Semibold

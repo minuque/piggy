@@ -62,7 +62,7 @@ func viewPi(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 		if st.Pi.File != "" {
 			file := st.Pi.File
 			trailing = func() {
-				kit.CutTip(ui.Text(file).Style(s.FontSize(11.5), s.TextColor(s.Palette.TextMuted), s.MaxLines(1)))
+				kit.CutTip(ui.Text(file).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.MaxLines(1)))
 			}
 		}
 		shared.Group(locales.PiCoreSettings(), trailing, []func(){
@@ -195,8 +195,8 @@ func viewProjectPiOverrides(st *State, hub *session.Hub, act Actions, includeShe
 	if st.Pi.File != "" {
 		file := st.Pi.File
 		trailing = func() {
-			ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
-				kit.CutTip(ui.Text(file).Style(s.FontSize(11.5), s.TextColor(s.Palette.TextMuted), s.MaxLines(1)))
+			ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
+				kit.CutTip(ui.Text(file).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.MaxLines(1)))
 				if act.OpenPath != nil {
 					kit.SecondaryButton(locales.CommonOpenFile()).Key("proj-pi-open-file").OnClick(func() {
 						act.OpenPath(file)
@@ -335,11 +335,11 @@ func cycleToolDelta(entries []string, name string) []string {
 }
 
 func viewProjectToolsRow(st *State, hub *session.Hub) {
-	ui.Column().Style(s.Width(s.Fill), s.Padding(14, 18), s.Gap(10)).Children(func() {
-		ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
-			ui.Column().Style(s.Grow(1), s.Gap(2)).Children(func() {
-				ui.Text(locales.ProjectToolsOverride()).Style(s.FontSize(13.5), s.FontWeight(500))
-				ui.Text(locales.ProjectToolsOverrideDesc()).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+	ui.Column().Style(s.Width(s.Fill), s.Padding(theme.Space3, theme.Space4), s.Gap(theme.Space2)).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
+			ui.Column().Style(s.Grow(1), s.Gap(theme.SpaceHalf)).Children(func() {
+				ui.Text(locales.ProjectToolsOverride()).Style(theme.Text(theme.TextLG), s.FontWeight(500))
+				ui.Text(locales.ProjectToolsOverrideDesc()).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))
 			})
 			if len(st.Pi.ProjectTools) > 0 {
 				kit.SecondaryButton(locales.CommonResetDefault()).Key("proj-tools-reset").OnClick(func() {
@@ -347,7 +347,7 @@ func viewProjectToolsRow(st *State, hub *session.Hub) {
 				})
 			}
 		})
-		ui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Wrap(true)).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Wrap(true)).Children(func() {
 			for _, name := range projectToolCandidates {
 				toolName := name
 				state := toolDeltaState(st.Pi.ProjectTools, toolName)
@@ -368,8 +368,8 @@ func viewProjectToolsRow(st *State, hub *session.Hub) {
 					fg = theme.DangerSolid
 				}
 				btn := ui.ButtonBase().Key("proj-tool:"+toolName).Label(label).Style(
-					s.Padding(4, 10),
-					s.Radius(7),
+					s.Padding(theme.Space1, theme.Space3),
+					s.Radius(theme.RadiusSM),
 					s.Background(bg),
 					s.BorderWidth(1),
 					s.BorderColor(border),
@@ -383,7 +383,7 @@ func viewProjectToolsRow(st *State, hub *session.Hub) {
 					st.PatchPiSettings(hub, map[string]any{"defaultTools": next})
 				})
 				btn.Children(func() {
-					ui.Text(label).Style(s.FontSize(12), s.TextColor(fg), s.FontWeight(500))
+					ui.Text(label).Style(theme.Text(theme.TextSM), s.TextColor(fg), s.FontWeight(500))
 				})
 			}
 		})

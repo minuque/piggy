@@ -175,7 +175,7 @@ func viewPiCoreGroup(ts *theme.ThemeState, st *State, act Actions) {
 }
 
 func viewPiCoreRow(ts *theme.ThemeState, st *State, act Actions) {
-	ui.Row().Key("row-pi-core").Style(s.Width(s.Fill), s.Padding(14, 18), s.Gap(14), s.Align(s.Center)).Children(func() {
+	ui.Row().Key("row-pi-core").Style(s.Width(s.Fill), s.Padding(theme.Space3, theme.Space4), s.Gap(theme.Space3), s.Align(s.Center)).Children(func() {
 		theme.VendorLogo("pi", 36).Tooltip(func() string {
 			root := act.PiUpdateState().Root
 			if root == "" {
@@ -183,10 +183,10 @@ func viewPiCoreRow(ts *theme.ThemeState, st *State, act Actions) {
 			}
 			return root
 		})
-		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(3)).Children(func() {
-			kit.CutTip(ui.Text(locales.PiCoreTitle()).Style(s.FontSize(13.5), s.FontWeight(500), s.MaxLines(1)))
+		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.Space1)).Children(func() {
+			kit.CutTip(ui.Text(locales.PiCoreTitle()).Style(theme.Text(theme.TextLG), s.FontWeight(500), s.MaxLines(1)))
 			ui.Dynamic(func() {
-				ui.Text(piRowDesc(act.PiUpdateState())).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.MaxLines(2))
+				ui.Text(piRowDesc(act.PiUpdateState())).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.MaxLines(2))
 			})
 		})
 		viewPiCoreTrigger(ts, st, act)
@@ -195,9 +195,9 @@ func viewPiCoreRow(ts *theme.ThemeState, st *State, act Actions) {
 
 func viewPiCoreTrigger(ts *theme.ThemeState, st *State, act Actions) {
 	trigger := ui.ButtonBase().Key("pi-core-trigger").Label(locales.PiCoreTitle()).Tooltip(locales.PiCoreTitle()).Style(
-		s.Padding(5, 8),
-		s.Radius(8),
-		s.Gap(7),
+		s.Padding(theme.Space1, theme.Space2),
+		s.Radius(theme.RadiusMD),
+		s.Gap(theme.Space2),
 		s.Align(s.Center),
 		s.Cursor(s.CursorPointer),
 		s.NoShrink(true),
@@ -215,10 +215,10 @@ func viewPiCoreTrigger(ts *theme.ThemeState, st *State, act Actions) {
 		ui.Dynamic(func() {
 			info := act.PiUpdateState()
 			icon, bg, fg := piBadgeSpec(info)
-			ui.Text(piVersionText(info.CurrentVersion)).Style(s.Font(ts.MonoFont), s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
+			ui.Text(piVersionText(info.CurrentVersion)).Style(s.Font(ts.MonoFont), theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
 			if icon != "" {
 				ui.Box().Style(
-					s.Width(22), s.Height(22), s.Radius(6), s.NoShrink(true),
+					s.Width(theme.ControlSM), s.Height(theme.ControlSM), s.Radius(theme.RadiusSM), s.NoShrink(true),
 					s.Background(bg), s.Justify(s.Center), s.Align(s.Center),
 				).Children(func() {
 					theme.StaticIcon(icon, 14, fg)
@@ -230,12 +230,8 @@ func viewPiCoreTrigger(ts *theme.ThemeState, st *State, act Actions) {
 	ui.PopoverBase(trigger, st.PiPopOpen, func(panel ui.Element) {
 		panel.Style(
 			s.Width(318),
-			s.Padding(14, 16),
-			s.Radius(12),
-			s.Background(theme.SurfaceCard),
-			s.BorderWidth(1),
-			s.BorderColor(s.Palette.Border),
-			s.Shadow(s.BoxShadow{X: 0, Y: 10, Blur: 28, Spread: 0, Color: s.RGBA(0, 0, 0, 0.28)}),
+			s.Padding(theme.Space3, theme.Space4),
+			theme.PopoverSurface(),
 			s.Overflow(s.Clip),
 		)
 		ui.Dynamic(func() {
@@ -245,9 +241,9 @@ func viewPiCoreTrigger(ts *theme.ThemeState, st *State, act Actions) {
 }
 
 func viewPiUpdatePopover(ts *theme.ThemeState, st *State, act Actions, info PiUpdateInfo) {
-	ui.Column().Key("pi-update-popover").Style(s.Width(s.Fill), s.Gap(11)).Children(func() {
-		ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
-			kit.CutTip(ui.Text(piStatusTitle(info)).Style(s.FontSize(15), s.FontWeight(600), s.Grow(1), s.MaxLines(1)))
+	ui.Column().Key("pi-update-popover").Style(s.Width(s.Fill), s.Gap(theme.Space3)).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
+			kit.CutTip(ui.Text(piStatusTitle(info)).Style(theme.Text(theme.TextXL), s.FontWeight(600), s.Grow(1), s.MaxLines(1)))
 			capsuleBg, capsuleFg := s.Palette.Surface, s.Palette.TextMuted
 			if info.Status == PiStatusAvailable || info.Status == PiStatusUpdating {
 				capsuleBg, capsuleFg = s.Palette.Accent.Alpha(0.14), s.Palette.Text
@@ -256,35 +252,35 @@ func viewPiUpdatePopover(ts *theme.ThemeState, st *State, act Actions, info PiUp
 				capsuleBg, capsuleFg = theme.WarningSolid.Alpha(0.14), theme.WarningSolid
 			}
 			ui.Box().Style(
-				s.Padding(2, 7), s.Radius(6), s.NoShrink(true),
+				s.Padding(theme.SpaceHalf, theme.Space2), s.Radius(theme.RadiusSM), s.NoShrink(true),
 				s.Background(capsuleBg), s.BorderWidth(1), s.BorderColor(theme.BorderSubtle),
 			).Children(func() {
-				kit.CutTip(ui.Text(piDeltaText(info)).Style(s.Font(ts.MonoFont), s.FontSize(11.5), s.TextColor(capsuleFg), s.MaxLines(1)))
+				kit.CutTip(ui.Text(piDeltaText(info)).Style(s.Font(ts.MonoFont), theme.Text(theme.TextSM), s.TextColor(capsuleFg), s.MaxLines(1)))
 			})
 		})
-		ui.Text(piStatusSub(info)).Style(s.FontSize(12.5), s.TextColor(s.Palette.TextMuted))
+		ui.Text(piStatusSub(info)).Style(theme.Text(theme.TextMD), s.TextColor(s.Palette.TextMuted))
 		viewPiUpdateCTA(act, info)
 		switch {
 		case info.Status == PiStatusUpdating:
-			ui.Text(piStageText(info)).Style(s.FontSize(12.5), s.TextColor(theme.Cyan))
+			ui.Text(piStageText(info)).Style(theme.Text(theme.TextMD), s.TextColor(theme.Cyan))
 		case info.Status == PiStatusPendingRestart:
-			ui.Text(locales.PiRestartWarn()).Style(s.FontSize(12.5), s.TextColor(theme.WarningSolid))
+			ui.Text(locales.PiRestartWarn()).Style(theme.Text(theme.TextMD), s.TextColor(theme.WarningSolid))
 		case info.Error != "":
-			ui.Box().Style(s.Width(s.Fill), s.Padding(7, 9), s.Radius(8), s.Background(theme.DangerSubtle)).Children(func() {
-				ui.Text(info.Error).Style(s.FontSize(12), s.TextColor(theme.DangerSolid))
+			ui.Box().Style(s.Width(s.Fill), s.Padding(theme.Space2, theme.Space2), s.Radius(theme.RadiusMD), s.Background(theme.DangerSubtle)).Children(func() {
+				ui.Text(info.Error).Style(theme.Text(theme.TextSM), s.TextColor(theme.DangerSolid))
 			})
 		}
-		ui.Row().Style(s.Width(s.Fill), s.Gap(10), s.Align(s.Center)).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 			ui.Box().Style(s.Grow(1), s.Height(1), s.Background(s.Palette.Border))
-			ui.Text(locales.PiOrManualCommand()).Style(s.FontSize(11.5), s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
+			ui.Text(locales.PiOrManualCommand()).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
 			ui.Box().Style(s.Grow(1), s.Height(1), s.Background(s.Palette.Border))
 		})
 		cmd := info.ManualCommand()
 		ui.Row().Style(
-			s.Width(s.Fill), s.Padding(7, 8, 7, 11), s.Gap(8), s.Align(s.Center),
-			s.Radius(8), s.Background(theme.CodeSurfaceBg), s.BorderWidth(1), s.BorderColor(s.Palette.Border),
+			s.Width(s.Fill), s.Padding(theme.Space2, theme.Space2, theme.Space2, theme.Space3), s.Gap(theme.Space2), s.Align(s.Center),
+			s.Radius(theme.RadiusMD), s.Background(theme.CodeSurfaceBg), s.BorderWidth(1), s.BorderColor(s.Palette.Border),
 		).Children(func() {
-			kit.CutTip(ui.Text(cmd).Style(s.Font(ts.MonoFont), s.FontSize(12.5), s.TextColor(s.Palette.Text), s.MaxLines(1), s.MinWidth(0), s.Grow(1)))
+			kit.CutTip(ui.Text(cmd).Style(s.Font(ts.MonoFont), theme.Text(theme.TextMD), s.TextColor(s.Palette.Text), s.MaxLines(1), s.MinWidth(0), s.Grow(1)))
 			theme.SmallCopyIconButton(func() {
 				if act.CopyText != nil {
 					act.CopyText(cmd)
@@ -314,43 +310,43 @@ func viewPiUpdateCTA(act Actions, info PiUpdateInfo) {
 	fullWidth := s.Width(s.Fill)
 	switch info.Status {
 	case PiStatusAvailable:
-		kit.PrimaryButton(locales.PiUpdateNow(TrimPiVersion(info.LatestVersion))).Key("pi-update-now").Style(fullWidth, s.Height(36)).OnClick(update)
+		kit.PrimaryButton(locales.PiUpdateNow(TrimPiVersion(info.LatestVersion))).Key("pi-update-now").Style(fullWidth, s.Height(theme.ControlXL)).OnClick(update)
 	case PiStatusError:
 		switch info.FailedAction {
 		case "check":
-			kit.PrimaryButton(locales.AboutCheck()).Key("pi-check-retry").Style(fullWidth, s.Height(36)).OnClick(check)
+			kit.PrimaryButton(locales.AboutCheck()).Key("pi-check-retry").Style(fullWidth, s.Height(theme.ControlXL)).OnClick(check)
 		case "restart":
-			kit.PrimaryButton(locales.PiRestartToApply()).Key("pi-restart-retry").Style(fullWidth, s.Height(36)).OnClick(restart)
+			kit.PrimaryButton(locales.PiRestartToApply()).Key("pi-restart-retry").Style(fullWidth, s.Height(theme.ControlXL)).OnClick(restart)
 		default:
-			kit.PrimaryButton(locales.PiUpdateRetry()).Key("pi-update-retry").Style(fullWidth, s.Height(36)).OnClick(update)
+			kit.PrimaryButton(locales.PiUpdateRetry()).Key("pi-update-retry").Style(fullWidth, s.Height(theme.ControlXL)).OnClick(update)
 		}
 	case PiStatusPendingRestart:
-		kit.PrimaryButton(locales.PiRestartToApply()).Key("pi-restart").Style(fullWidth, s.Height(36)).OnClick(restart)
+		kit.PrimaryButton(locales.PiRestartToApply()).Key("pi-restart").Style(fullWidth, s.Height(theme.ControlXL)).OnClick(restart)
 	case PiStatusUpdating:
 		btn := ui.ButtonBase().Key("pi-updating").Label(locales.PiUpdating()).Disabled(true).Style(
-			fullWidth, s.Padding(8, 12), s.Radius(8), s.Justify(s.Center), s.Align(s.Center),
+			fullWidth, s.Padding(theme.Space2, theme.Space3), s.Radius(theme.RadiusMD), s.Justify(s.Center), s.Align(s.Center),
 			s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border),
 		)
 		btn.Children(func() {
-			ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+			ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 				theme.StaticIcon("rotate-cw", 14, theme.Cyan)
-				ui.Text(locales.PiUpdating()).Style(s.FontSize(13.5), s.TextColor(s.Palette.TextMuted))
+				ui.Text(locales.PiUpdating()).Style(theme.Text(theme.TextLG), s.TextColor(s.Palette.TextMuted))
 			})
 		})
 	case PiStatusChecking:
-		kit.SecondaryButton(locales.PiChecking()).Key("pi-checking").Disabled(true).Style(fullWidth, s.Height(36))
+		kit.SecondaryButton(locales.PiChecking()).Key("pi-checking").Disabled(true).Style(fullWidth, s.Height(theme.ControlXL))
 	case PiStatusCustom:
 		btn := ui.ButtonBase().Key("pi-custom").Label(locales.PiCustomManaged()).Disabled(true).Style(
-			fullWidth, s.Padding(8, 12), s.Radius(8), s.Justify(s.Center), s.Align(s.Center),
+			fullWidth, s.Padding(theme.Space2, theme.Space3), s.Radius(theme.RadiusMD), s.Justify(s.Center), s.Align(s.Center),
 			s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border),
 		)
 		btn.Children(func() {
-			ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+			ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 				theme.StaticIcon("lock", 14, s.Palette.TextMuted)
-				ui.Text(locales.PiCustomManaged()).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+				ui.Text(locales.PiCustomManaged()).Style(theme.Text(theme.TextMD), s.TextColor(s.Palette.TextMuted))
 			})
 		})
 	default:
-		kit.PrimaryButton(locales.AboutCheck()).Key("pi-check").Style(fullWidth, s.Height(36)).OnClick(check)
+		kit.PrimaryButton(locales.AboutCheck()).Key("pi-check").Style(fullWidth, s.Height(theme.ControlXL)).OnClick(check)
 	}
 }

@@ -54,13 +54,13 @@ func taskStatusLabel(task *gateway.TaskInfo) string {
 func taskIndicator(status string) {
 	switch status {
 	case "running":
-		ui.Box().Style(style.Width(6), style.Height(6), style.Radius(3), style.Background(theme.Cyan), style.NoShrink(true))
+		ui.Box().Style(style.Width(6), style.Height(6), style.Radius(theme.RadiusFull), style.Background(theme.Cyan), style.NoShrink(true))
 	case "completed":
 		theme.StaticIcon("check", 14, style.Palette.Success)
 	case "failed":
 		theme.StaticIcon("x", 14, theme.DangerSolid)
 	default:
-		ui.Box().Style(style.Width(6), style.Height(6), style.Radius(3), style.Background(style.Palette.TextMuted), style.NoShrink(true))
+		ui.Box().Style(style.Width(6), style.Height(6), style.Radius(theme.RadiusFull), style.Background(style.Palette.TextMuted), style.NoShrink(true))
 	}
 }
 
@@ -103,7 +103,7 @@ func viewToolTaskCard(ts *theme.ThemeState, hub *session.Hub, key string, entry 
 	}
 	ui.Column().Style(
 		style.Width(style.Fill),
-		style.Radius(6),
+		style.Radius(theme.RadiusSM),
 		style.Background(theme.CodeSurfaceBg),
 		style.BorderWidth(1),
 		style.BorderColor(theme.BorderSubtle),
@@ -127,7 +127,7 @@ func viewToolTaskCard(ts *theme.ThemeState, hub *session.Hub, key string, entry 
 			mygo.Clipboard.WriteText(b.String())
 		})
 		ui.Box().Style(style.Width(style.Fill), style.Height(1), style.Background(theme.BorderSubtle))
-		ui.Column().Style(style.Width(style.Fill), style.Padding(6, 8), style.Gap(4)).Children(func() {
+		ui.Column().Style(style.Width(style.Fill), style.Padding(theme.Space2, theme.Space2), style.Gap(theme.Space1)).Children(func() {
 			for idx, item := range tasks {
 				t := item
 				name := t.Description
@@ -141,9 +141,9 @@ func viewToolTaskCard(ts *theme.ThemeState, hub *session.Hub, key string, entry 
 				canOpen := t.Kind == "agent" && t.SessionID != "" && hub != nil
 				rowEl := ui.Row().Key(fmt.Sprintf("subtask:%s:%d", key, idx)).Style(
 					style.Width(style.Fill),
-					style.Padding(5, 8),
-					style.Radius(6),
-					style.Gap(8),
+					style.Padding(theme.Space1, theme.Space2),
+					style.Radius(theme.RadiusSM),
+					style.Gap(theme.Space2),
 					style.Align(style.Center),
 				)
 				if canOpen {
@@ -155,7 +155,7 @@ func viewToolTaskCard(ts *theme.ThemeState, hub *session.Hub, key string, entry 
 					taskIndicator(t.Status)
 					running := t.Status == "running"
 					kit.RollText(name, running,
-						style.FontSize(12.5),
+						theme.Text(theme.TextMD),
 						style.FontWeight(500),
 						style.When(!running, style.TextColor(style.Palette.Text)),
 						style.NoShrink(true),
@@ -179,7 +179,7 @@ func viewToolTaskCard(ts *theme.ThemeState, hub *session.Hub, key string, entry 
 					if t.StartedAt > 0 && t.CompletedAt > t.StartedAt {
 						ui.Text(session.FormatDurationShort(t.CompletedAt-t.StartedAt)).Style(
 							style.Font(ts.BodyFont),
-							style.FontSize(11.5),
+							theme.Text(theme.TextSM),
 							style.TextColor(style.Palette.TextMuted),
 							style.NoShrink(true),
 						)
@@ -218,17 +218,17 @@ func viewTaskRow(ts *theme.ThemeState, hub *session.Hub, slot *RowSlot) {
 			ui.Column().Style(
 				style.MaxWidth(ts.ChatWidthLength),
 				style.Width(style.Fill),
-				style.Gap(4),
+				style.Gap(theme.Space1),
 			).Children(func() {
 				rowEl := ui.Row().Style(
 					style.Width(style.Fill),
-					style.Padding(6, 10),
-					style.Radius(8),
+					style.Padding(theme.Space2, theme.Space3),
+					style.Radius(theme.RadiusMD),
 					style.Background(theme.StatusBarBg),
 					style.BorderWidth(1),
 					style.BorderColor(theme.BorderSubtle),
 					style.Align(style.Center),
-					style.Gap(8),
+					style.Gap(theme.Space2),
 				)
 				if canOpen {
 					rowEl.Style(style.Cursor(style.CursorPointer), style.Hover(style.Background(theme.HoverBg))).OnClick(func() {
@@ -238,11 +238,11 @@ func viewTaskRow(ts *theme.ThemeState, hub *session.Hub, slot *RowSlot) {
 				rowEl.Children(func() {
 					taskIndicator(task.Status)
 					running := task.Status == "running"
-					kit.RollText(lbl, running, style.FontSize(12), style.FontWeight(500), style.When(!running, style.TextColor(labelCol)), style.NoShrink(true)).
+					kit.RollText(lbl, running, theme.Text(theme.TextSM), style.FontWeight(500), style.When(!running, style.TextColor(labelCol)), style.NoShrink(true)).
 						Style(style.NoShrink(true), kit.WidthTransition(), style.When(running, style.TextColor(style.Palette.TextMuted)))
 					if desc != "" {
 						kit.CutTip(ui.Text("· "+desc).Style(
-							style.FontSize(12),
+							theme.Text(theme.TextSM),
 							style.TextColor(style.Palette.TextMuted),
 							style.SingleLine(true),
 							style.Grow(1),
@@ -254,7 +254,7 @@ func viewTaskRow(ts *theme.ThemeState, hub *session.Hub, slot *RowSlot) {
 					if task.StartedAt > 0 && task.CompletedAt > task.StartedAt {
 						ui.Text(session.FormatDurationShort(task.CompletedAt-task.StartedAt)).Style(
 							style.Font(ts.BodyFont),
-							style.FontSize(11.5),
+							theme.Text(theme.TextSM),
 							style.TextColor(style.Palette.TextMuted),
 							style.NoShrink(true),
 						)
@@ -265,9 +265,9 @@ func viewTaskRow(ts *theme.ThemeState, hub *session.Hub, slot *RowSlot) {
 				})
 				if task.Status == "failed" && task.Error != "" {
 					ui.Text(session.FirstLine(task.Error)).Selectable().Style(
-						style.FontSize(12),
+						theme.Text(theme.TextSM),
 						style.TextColor(theme.DangerSolid),
-						style.Padding(0, 10),
+						style.Padding(0, theme.Space3),
 					)
 				}
 			})
