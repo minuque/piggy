@@ -188,7 +188,7 @@ func initialModelScope(hub *session.Hub, cur gateway.ModelRef) string {
 
 func viewModelScopeBar(hub *session.Hub, sp ModelPickerSpec, scope *ui.Signal[string]) {
 	k := sp.KeyPrefix
-	ui.Row().Style(s.Width(s.Fill), s.Padding(theme.Space2), s.Gap(theme.Space1), s.Align(s.Center)).Children(func() {
+	ui.Row().Style(s.Width(s.Fill), s.Padding(theme.Space1, theme.Space2), s.Gap(theme.Space1), s.Align(s.Center)).Children(func() {
 		ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Overflow(s.ScrollX)).Children(func() {
 			ui.DynamicOn(func() string {
 				sp.Rev()
@@ -223,8 +223,8 @@ func viewModelScopeBar(hub *session.Hub, sp ModelPickerSpec, scope *ui.Signal[st
 						active := func() bool { return sel.Get() == idx }
 						tab := tabs.Tab().Key(k+"model-scope:"+id).Label(label).Tooltip(label).
 							Style(
-								s.Width(theme.ControlLG),
-								s.Height(theme.ControlLG),
+								s.Width(theme.ControlMD),
+								s.Height(theme.ControlMD),
 								s.Radius(theme.RadiusSM),
 								s.NoShrink(true),
 								s.Justify(s.Center),
@@ -266,7 +266,7 @@ func viewModelScopeBar(hub *session.Hub, sp ModelPickerSpec, scope *ui.Signal[st
 
 func viewModelSearchSlot(ts *theme.ThemeState, sp ModelPickerSpec) {
 	k := sp.KeyPrefix
-	ui.Row().Style(s.Width(s.Fill), s.Padding(theme.Space2, theme.Space3), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
+	ui.Row().Style(s.Width(s.Fill), s.Height(theme.ControlXL), s.Padding(0, theme.Space3), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 		theme.Glyph("search", 16, s.Palette.TextMuted)
 		ui.TextInput(sp.Filter).
 			Placeholder(locales.ModelSearchPlaceholder()).
