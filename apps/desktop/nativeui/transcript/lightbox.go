@@ -8,6 +8,7 @@ import (
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
@@ -19,13 +20,6 @@ const (
 var (
 	lightboxCheckerA = theme.MediaCheckerA
 	lightboxCheckerB = theme.MediaCheckerB
-	lightboxDialogTx = &ui.Transition{
-		Animation:    ui.Animation{Duration: theme.MotionFast, Ease: ui.EaseOut},
-		ExitDuration: theme.MotionFast,
-		ExitEase:     ui.EaseIn,
-		Opacity:      true,
-		Pose:         true,
-	}
 )
 
 func computeFittedImageSize(imgW, imgH, maxW, maxH float32) (float32, float32, float32) {
@@ -183,6 +177,7 @@ func viewImageLightbox(ts *theme.ThemeState, st *State) {
 			style.Background(theme.MediaScrim),
 			style.Align(style.Center),
 			style.Justify(style.Center),
+			kit.DialogBackdropMotion(),
 		)
 
 		ui.Shortcut(0, ui.KeyLeft, func() { st.StepLightbox(-1) })
@@ -200,9 +195,7 @@ func viewImageLightbox(ts *theme.ThemeState, st *State) {
 				style.Width(style.Fill),
 				style.Height(style.Fill),
 				style.Background(style.Transparent),
-				style.Enter(style.Opacity(0), style.Scale(0.97)),
-				style.Exit(style.Opacity(0), style.Scale(0.98)),
-				ui.Animate(lightboxDialogTx),
+				kit.DialogPanelMotion(),
 			)
 
 		ui.Column().Style(

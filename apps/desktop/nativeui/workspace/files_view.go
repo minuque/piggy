@@ -136,9 +136,7 @@ func (a *treeAnim) revealed(p string) bool {
 	return a.dir != "" && path.Dir(p) == a.dir && time.Since(a.at) < 400*time.Millisecond
 }
 
-var treeRowTx = &ui.Transition{Animation: ui.Animation{Duration: theme.MotionBase, Ease: ui.EaseOut}}
-
-var treeChevronTx = &ui.Transition{Animation: ui.Animation{Duration: theme.MotionFast, Ease: ui.EaseOut}, Pose: true}
+var treeRowTx = &ui.Transition{Animation: ui.Animation{Duration: theme.MotionBase, Ease: kit.ChatEase}}
 
 func viewTreeRow(ts *theme.ThemeState, hub *session.Hub, anim *treeAnim, p string, isDir, dim bool, r ui.TreeRow, onClick func(), content func()) {
 	inner := func(attrs ...style.Attr) {
@@ -155,15 +153,7 @@ func viewTreeRow(ts *theme.ThemeState, hub *session.Hub, anim *treeAnim, p strin
 				arrow := theme.IconTier(theme.ScalePx(size, 12))
 				ui.Box().Style(style.Width(float32(r.Depth())*theme.ScalePx(size, treeIndentPx)), style.NoShrink(true))
 				if isDir {
-					theme.StaticIcon("chevron-right", arrow, style.Palette.TextMuted).Style(
-						ui.Animate(treeChevronTx),
-						style.Dynamic(func() style.Attr {
-							if r.Expanded() {
-								return style.Rotate(90)
-							}
-							return style.Rotate(0)
-						}),
-					)
+					kit.DisclosureChevron(ui.Element{}, r.Expanded, arrow)
 					theme.FolderIcon(r.Expanded, theme.ScalePx(size, 16))
 					return
 				}

@@ -42,6 +42,7 @@ func DockNoticeSlot(ts *theme.ThemeState, body func()) {
 		s.Width(s.Fill),
 		s.Justify(s.Center),
 		s.Padding(0, 24-theme.ScrollTrack, theme.Space2, 24-theme.ScrollTrack),
+		DockRevealMotion(),
 	).Children(func() {
 		ui.Column().Style(s.MaxWidth(ts.ChatWidthLength), s.Width(s.Fill)).Children(body)
 	})

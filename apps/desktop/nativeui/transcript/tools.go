@@ -15,31 +15,12 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
-var (
-	collapsePanelTx = &ui.Transition{Animation: ui.Animation{Duration: theme.MotionBase, Ease: ui.EaseOut}}
-	chevronRotateTx = &ui.Transition{Animation: ui.Animation{Duration: theme.MotionBase, Ease: ui.EaseOut}, Pose: true}
-	heightExpandTx  = &ui.Transition{Animation: ui.Animation{Duration: theme.MotionBase, Ease: ui.EaseOut}, Height: true}
-	fadeOverlayTx   = &ui.Transition{Animation: ui.Animation{Duration: theme.MotionBase, Ease: ui.EaseOut}, Opacity: true}
-)
-
 func collapsePanelMotion() style.Attr {
-	return style.Of(
-		ui.Animate(collapsePanelTx),
-		style.Enter(style.Collapse(true), style.Opacity(0)),
-		style.Exit(style.Collapse(true), style.Opacity(0)),
-	)
+	return kit.CollapseMotion()
 }
 
 func viewDisclosureChevron(trigger ui.Element, open *ui.Signal[bool], size float32) ui.Element {
-	return theme.StaticIconFor(trigger, "chevron-right", size, style.Palette.TextMuted, style.Palette.Text).Style(
-		ui.Animate(chevronRotateTx),
-		style.Dynamic(func() style.Attr {
-			if open.Get() {
-				return style.Rotate(90)
-			}
-			return style.Rotate(0)
-		}),
-	)
+	return kit.DisclosureChevron(trigger, open.Get, size)
 }
 
 func formatStepDuration(ms int64) string {

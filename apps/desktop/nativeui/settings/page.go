@@ -39,13 +39,14 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	st.Host.ToastFn = act.Toast
 	modules := st.modules
 	ui.DialogBase(st.Open, func(backdrop, panel ui.Element) {
-		backdrop.Style(s.Background(theme.Scrim))
+		backdrop.Style(s.Background(theme.Scrim), kit.DialogBackdropMotion())
 		panel.Style(
 			s.Width(1200),
 			s.Height(800),
 			s.MaxWidth(s.Percent(94)),
 			s.MaxHeight(s.Percent(90)),
 			theme.DialogSurface(),
+			kit.DialogPanelMotion(),
 			s.Background(theme.FrameBg),
 		).Label(locales.SettingsTitle())
 		ui.Row().Style(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Stretch)).Children(func() {

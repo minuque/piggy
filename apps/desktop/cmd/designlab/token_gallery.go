@@ -127,6 +127,7 @@ var radiusTokens = []themeToken[float32]{
 	{"RadiusLG", theme.RadiusLG},
 	{"RadiusXL", theme.RadiusXL},
 	{"Radius2XL", theme.Radius2XL},
+	{"RadiusComposer", theme.RadiusComposer},
 	{"RadiusCard", theme.RadiusCard},
 	{"RadiusFull", theme.RadiusFull},
 }

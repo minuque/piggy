@@ -136,8 +136,8 @@ func TestNewRowSlidesUpWhenShort(t *testing.T) {
 		t.Fatalf("existing row moved %v -> %v", firstBefore.Y, firstAfter.Y)
 	}
 	travel := start.Y - end.Y
-	if travel < 12 || travel > 24 {
-		t.Fatalf("expected short-list enter slide ~20px, got travel=%v (start=%v end=%v)", travel, start.Y, end.Y)
+	if travel < 3 || travel > 10 {
+		t.Fatalf("expected short-list enter slide ~6px, got travel=%v (start=%v end=%v)", travel, start.Y, end.Y)
 	}
 	if u := tt.Untracked(); len(u) > 0 {
 		t.Fatalf("unexpected untracked reads: %v", u)

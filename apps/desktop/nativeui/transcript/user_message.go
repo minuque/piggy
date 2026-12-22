@@ -20,6 +20,11 @@ const (
 	userBodyLineHeight = 1.5
 )
 
+var userMetaFlyTx = &ui.Transition{
+	Animation: ui.Animation{Duration: theme.MotionFast, Delay: theme.MotionBase, Ease: ui.EaseOut},
+	Opacity:   true,
+}
+
 func userCollapsedMaxHeight(ts *theme.ThemeState) float32 {
 	return ts.UISize.Get() * userBodyLineHeight * userCollapsedLines
 }
@@ -93,7 +98,7 @@ func viewUserRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlo
 								return style.Px(userCollapsedMaxHeight(ts))
 							}),
 							style.Overflow(style.Clip),
-							ui.Animate(heightExpandTx),
+							ui.Animate(kit.HeightTx),
 						)
 						viewport.Children(func() {
 							bodyInner := ui.Column().Style(
@@ -127,7 +132,7 @@ func viewUserRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlo
 										From:  theme.UserBubbleBg.Alpha(0),
 										To:    theme.UserBubbleBg,
 									}),
-									ui.Animate(fadeOverlayTx),
+									ui.Animate(kit.FadeTx),
 									style.Enter(style.Opacity(0)),
 									style.Exit(style.Opacity(0)),
 								).PassThrough(true)
@@ -179,7 +184,11 @@ func viewUserRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlo
 
 				entryID := forkableEntryID(hub, row)
 				if copyText != "" || relTime != "" || entryID != "" {
-					ui.Row().Style(style.Gap(theme.Space2), style.Align(style.Center), style.Padding(0, theme.SpaceHalf)).Children(func() {
+					metaAttrs := []style.Attr{style.Gap(theme.Space2), style.Align(style.Center), style.Padding(0, theme.SpaceHalf)}
+					if fly {
+						metaAttrs = append(metaAttrs, ui.Animate(userMetaFlyTx), style.Enter(style.Opacity(0)))
+					}
+					ui.Row().Style(metaAttrs...).Children(func() {
 						if copyText != "" {
 							theme.SmallCopyIconButton(func() {
 								mygo.Clipboard.WriteText(copyText)

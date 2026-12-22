@@ -8,6 +8,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown"
 	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 	"github.com/minuque/piggy/apps/desktop/resources"
 )
@@ -98,13 +99,14 @@ func View(ts *theme.ThemeState, st *State, current func() string, openExternal f
 			},
 		}
 
-		backdrop.Style(s.Background(theme.Scrim))
+		backdrop.Style(s.Background(theme.Scrim), kit.DialogBackdropMotion())
 		panel.Style(
 			s.Width(1200),
 			s.Height(800),
 			s.MaxWidth(s.Percent(94)),
 			s.MaxHeight(s.Percent(90)),
 			theme.DialogSurface(),
+			kit.DialogPanelMotion(),
 			s.Background(theme.SidebarBg),
 		).Label(locales.AboutChangelog())
 

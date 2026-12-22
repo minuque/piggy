@@ -11,10 +11,8 @@ import (
 )
 
 var (
-	scrollGlide     = ui.Animation{Duration: theme.MotionSlow, Ease: kit.ChatEase}
-	rowEnterFadeTx  = &ui.Transition{Animation: ui.Animation{Duration: theme.MotionBase, Ease: kit.ChatEase}, Opacity: true}
-	rowEnterSlideTx = &ui.Transition{Animation: ui.Animation{Duration: theme.MotionBase, Ease: kit.ChatEase}, Opacity: true, Pose: true}
-	flashFrames     = []ui.Keyframe{
+	scrollGlide = ui.Animation{Duration: theme.MotionSlow, Ease: kit.ChatEase}
+	flashFrames = []ui.Keyframe{
 		{Value: 0},
 		{At: 200 * time.Millisecond, Value: 1, Ease: ui.EaseOut},
 		{At: 900 * time.Millisecond, Value: 1},
@@ -172,16 +170,30 @@ func (p *SessionPane) listOverflows(rootSize ui.Reader[ui.Size], bottomInset fun
 	return innerH > 0 && p.listEl.ContentHeight() > innerH+0.5
 }
 
+func rowEnterAttr(p *SessionPane, sl *RowSlot, rootSize ui.Reader[ui.Size], bottomInset func() float32) style.Attr {
+	fade := style.Of(ui.Animate(kit.RowFadeTx), style.Enter(style.Opacity(0)))
+	if sl.flying || p.listOverflows(rootSize, bottomInset) {
+		return fade
+	}
+	if c := ui.Current(); c != nil && ui.Untrack(func() bool { return c.Preferences().ReduceMotion }) {
+		return fade
+	}
+	switch sl.Role {
+	case "event", "system", "history-older":
+		return fade
+	case "task", "shell", "extension", "ask":
+		return style.Of(ui.Animate(kit.RowEnterTx), style.Enter(style.Opacity(0), style.Y(8), style.Scale(0.99)))
+	default:
+		return style.Of(ui.Animate(kit.RowEnterTx), style.Enter(style.Opacity(0), style.Y(6)))
+	}
+}
+
 func viewRowEntry(p *SessionPane, sl *RowSlot, rootSize ui.Reader[ui.Size], bottomInset func() float32, content func()) {
 	if !sl.animateEnter {
 		ui.Box().Style(style.Width(style.Fill)).Children(content)
 		return
 	}
-	enter := style.Of(ui.Animate(rowEnterFadeTx), style.Enter(style.Opacity(0)))
-	if !sl.flying && !p.listOverflows(rootSize, bottomInset) {
-		enter = style.Of(ui.Animate(rowEnterSlideTx), style.Enter(style.Opacity(0), style.Y(20)))
-	}
-	ui.Box().Style(style.Width(style.Fill), enter).Children(content)
+	ui.Box().Style(style.Width(style.Fill), rowEnterAttr(p, sl, rootSize, bottomInset)).Children(content)
 }
 
 func (s *State) flashRow(p *SessionPane, id string) {

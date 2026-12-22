@@ -232,6 +232,7 @@ func viewPiCoreTrigger(ts *theme.ThemeState, st *State, act Actions) {
 			s.Width(318),
 			s.Padding(theme.Space3, theme.Space4),
 			theme.PopoverSurface(),
+			kit.PopoverMotion(ui.SideBottom),
 			s.Overflow(s.Clip),
 		)
 		ui.Dynamic(func() {

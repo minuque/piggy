@@ -20,13 +20,14 @@ const (
 
 func View(ts *theme.ThemeState, st *State, hub *session.Hub) {
 	ui.DialogBase(st.Open, func(backdrop, panel ui.Element) {
-		backdrop.Style(style.Background(theme.Scrim))
+		backdrop.Style(style.Background(theme.Scrim), kit.DialogBackdropMotion())
 		panel.Style(
 			style.Width(1200),
 			style.Height(800),
 			style.MaxWidth(style.Percent(94)),
 			style.MaxHeight(style.Percent(90)),
 			theme.DialogSurface(),
+			kit.DialogPanelMotion(),
 			style.Background(theme.FrameBg),
 		).Label(locales.TreeLabel()).Key("session-tree")
 		viewBody(st, hub)

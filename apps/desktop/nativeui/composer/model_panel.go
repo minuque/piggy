@@ -140,6 +140,7 @@ func ModelPicker(ts *theme.ThemeState, hub *session.Hub, sp ModelPickerSpec) {
 		panel.Style(
 			s.Width(344),
 			theme.PopoverSurface(),
+			kit.PopoverMotion(sp.Placement.Side),
 			s.Overflow(s.Clip),
 		)
 		ui.Column().Style(s.Width(s.Fill)).Children(func() {

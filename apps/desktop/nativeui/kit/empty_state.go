@@ -53,11 +53,6 @@ type EmptyStateSpec struct {
 	LiveAnnounce bool
 }
 
-var (
-	emptyEnterTx = &ui.Transition{Animation: ui.Animation{Duration: theme.MotionSlow, Ease: ui.EaseOut}}
-	emptyExitTx  = &ui.Transition{Animation: ui.Animation{Duration: theme.MotionBase, Ease: ui.EaseOut}}
-)
-
 func emptyToneColor(kind EmptyKind) s.Color {
 	switch kind {
 	case EmptyFirstUse:
@@ -72,15 +67,13 @@ func emptyToneColor(kind EmptyKind) s.Color {
 func emptyMotionAttrs(c *ui.Context) []s.Attr {
 	if c.Preferences().ReduceMotion {
 		return []s.Attr{
-			ui.Animate(emptyEnterTx),
+			ui.Animate(RowFadeTx),
 			s.Enter(s.Opacity(0)),
-			s.Exit(s.Opacity(0)),
 		}
 	}
 	return []s.Attr{
-		ui.Animate(emptyEnterTx),
+		ui.Animate(RowEnterTx),
 		s.Enter(s.Opacity(0), s.Y(6)),
-		s.Exit(s.Opacity(0)),
 	}
 }
 

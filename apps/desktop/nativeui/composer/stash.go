@@ -128,6 +128,7 @@ func viewStashPanel(ts *theme.ThemeState, st *State, hub *session.Hub, anchor ui
 				s.Width(s.Fill),
 				s.Padding(theme.Space2),
 				theme.PopoverSurface(),
+				kit.PopoverMotion(ui.SideTop),
 				s.Radius(theme.Radius2XL),
 			)
 		panel.Children(func() {

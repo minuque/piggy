@@ -8,6 +8,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
@@ -149,87 +150,106 @@ func viewActiveBoard(ts *theme.ThemeState, st *State, hub *session.Hub, b *sessi
 		}
 	}
 
-	ui.DynamicOn(curStep, func(step int) {
-		q := b.Questions[step]
-
-		ui.Row().Style(s.Width(s.Fill), s.Justify(s.Center), s.Padding(0, 24-theme.ScrollTrack, theme.Space2, 24-theme.ScrollTrack)).Children(func() {
-			ui.Column().Style(
-				s.MaxWidth(ts.ChatWidthLength),
-				s.Width(s.Fill),
-				s.Padding(theme.Space3, theme.Space4),
-				s.Gap(theme.Space2),
-				s.Radius(theme.Radius2XL),
-				s.Background(theme.SurfaceCard),
-				s.BorderWidth(1),
-				s.BorderColor(s.Palette.Border),
-			).Children(func() {
-				if isSelect {
-					viewSelect(st, b, q, func() { pickOption(0, st.FocusIdx.Peek()) }, cancel)
-					return
+	prevStep := curStep()
+	ui.Row().Key("board:"+b.ID).Style(
+		s.Width(s.Fill),
+		s.Justify(s.Center),
+		s.Padding(0, 24-theme.ScrollTrack, theme.Space2, 24-theme.ScrollTrack),
+		kit.DockRevealMotion(),
+	).Children(func() {
+		ui.Column().Style(
+			s.MaxWidth(ts.ChatWidthLength),
+			s.Width(s.Fill),
+			s.Padding(theme.Space3, theme.Space4),
+			s.Gap(theme.Space2),
+			s.Radius(theme.Radius2XL),
+			s.Background(theme.SurfaceCard),
+			s.BorderWidth(1),
+			s.BorderColor(s.Palette.Border),
+		).Children(func() {
+			ui.DynamicOn(curStep, func(step int) {
+				q := b.Questions[step]
+				dx := float32(0)
+				if step != prevStep {
+					dx = 10
+					if step < prevStep {
+						dx = -10
+					}
+					prevStep = step
 				}
-				ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Start)).Children(func() {
-					viewQuestionTitle(q.Question, q.Multiple)
-					ui.Toolbar(func() {
-						if len(b.Questions) > 1 {
-							theme.IconButton("chevron-left", locales.BoardPrev()).Key("board-prev").Disabled(step == 0).OnClick(func() {
-								if step > 0 {
-									st.SetStep(b, step-1)
-								}
-							})
-							ui.Textf("%d / %d", step+1, len(b.Questions)).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))
-							theme.IconButton("chevron-right", locales.BoardNext()).Key("board-next").Disabled(step >= len(b.Questions)-1).OnClick(func() {
-								if step < len(b.Questions)-1 {
-									st.SetStep(b, step+1)
-								}
-							})
-						}
-						cancelText := locales.BoardSkip()
-						if b.Source == "extension" {
-							cancelText = locales.CommonCancel()
-						}
-						theme.CloseButton(cancelText).Key("board-cancel").OnClick(cancel)
-					}).Label(locales.BoardActions()).Style(s.Padding(0), s.NoShrink(true))
-				})
-
-				if q.Message != "" {
-					ui.Text(q.Message).Style(theme.Text(theme.TextMD), s.TextColor(s.Palette.TextMuted))
+				stepAttrs := []s.Attr{s.Width(s.Fill), s.Gap(theme.Space2)}
+				if dx != 0 {
+					stepAttrs = append(stepAttrs, ui.Animate(kit.ViewSwitchTx), s.Enter(s.Opacity(0), s.X(dx)))
 				}
-
-				if len(q.Options) > 0 {
-					ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Padding(theme.SpaceHalf, 0, 0, 0)).Children(func() {
-						for optIdx, opt := range q.Options {
-							idx := optIdx
-							option := opt
-							isPicked := func() bool {
-								st.Rev.Get()
-								ans := st.AnswersFor(b)[step]
-								return slices.Contains(ans.Picked, option.Label)
-							}
-							isFocused := func() bool {
-								return !c.FocusTakesText() && st.FocusIdx.Get() == idx
-							}
-							row := viewOptionControl(q.Multiple, isPicked).
-								Key(fmt.Sprintf("opt:%s:%d:%d", b.ID, step, idx)).
-								Label(option.Label).
-								TabStop(false).
-								KeepFocus().
-								Style(optionRowStyle(isPicked, isFocused))
-							row.Children(func() {
-								ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.SpaceHalf)).Children(func() {
-									ui.Text(option.Label).Style(optionLabelStyle(isPicked))
-									if option.Description != "" {
-										ui.Text(option.Description).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))
+				ui.Column().Key(fmt.Sprintf("board-step:%s:%d", b.ID, step)).Style(stepAttrs...).Children(func() {
+					if isSelect {
+						viewSelect(st, b, q, func() { pickOption(0, st.FocusIdx.Peek()) }, cancel)
+						return
+					}
+					ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Start)).Children(func() {
+						viewQuestionTitle(q.Question, q.Multiple)
+						ui.Toolbar(func() {
+							if len(b.Questions) > 1 {
+								theme.IconButton("chevron-left", locales.BoardPrev()).Key("board-prev").Disabled(step == 0).OnClick(func() {
+									if step > 0 {
+										st.SetStep(b, step-1)
 									}
 								})
-								viewOptionKey(idx, isPicked)
-							})
-							row.OnClick(func() {
-								st.FocusIdx.Set(idx)
-								pickOption(step, idx)
-							})
-						}
+								ui.Textf("%d / %d", step+1, len(b.Questions)).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))
+								theme.IconButton("chevron-right", locales.BoardNext()).Key("board-next").Disabled(step >= len(b.Questions)-1).OnClick(func() {
+									if step < len(b.Questions)-1 {
+										st.SetStep(b, step+1)
+									}
+								})
+							}
+							cancelText := locales.BoardSkip()
+							if b.Source == "extension" {
+								cancelText = locales.CommonCancel()
+							}
+							theme.CloseButton(cancelText).Key("board-cancel").OnClick(cancel)
+						}).Label(locales.BoardActions()).Style(s.Padding(0), s.NoShrink(true))
 					})
-				}
+
+					if q.Message != "" {
+						ui.Text(q.Message).Style(theme.Text(theme.TextMD), s.TextColor(s.Palette.TextMuted))
+					}
+
+					if len(q.Options) > 0 {
+						ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Padding(theme.SpaceHalf, 0, 0, 0)).Children(func() {
+							for optIdx, opt := range q.Options {
+								idx := optIdx
+								option := opt
+								isPicked := func() bool {
+									st.Rev.Get()
+									ans := st.AnswersFor(b)[step]
+									return slices.Contains(ans.Picked, option.Label)
+								}
+								isFocused := func() bool {
+									return !c.FocusTakesText() && st.FocusIdx.Get() == idx
+								}
+								row := viewOptionControl(q.Multiple, isPicked).
+									Key(fmt.Sprintf("opt:%s:%d:%d", b.ID, step, idx)).
+									Label(option.Label).
+									TabStop(false).
+									KeepFocus().
+									Style(optionRowStyle(isPicked, isFocused))
+								row.Children(func() {
+									ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.SpaceHalf)).Children(func() {
+										ui.Text(option.Label).Style(optionLabelStyle(isPicked))
+										if option.Description != "" {
+											ui.Text(option.Description).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))
+										}
+									})
+									viewOptionKey(idx, isPicked)
+								})
+								row.OnClick(func() {
+									st.FocusIdx.Set(idx)
+									pickOption(step, idx)
+								})
+							}
+						})
+					}
+				})
 			})
 		})
 	})

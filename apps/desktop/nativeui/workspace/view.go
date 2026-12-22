@@ -99,7 +99,7 @@ func viewPaneSplit(st *State, rail, main func()) {
 			return st.TreeWidth.Get()
 		}
 		return 0
-	}, ui.Animation{Duration: theme.MotionBase, Ease: ui.EaseOut})
+	}, kit.SlotAnim)
 	slotW := slotAnim.Get
 	ui.Row().Style(
 		style.Width(style.Fill),

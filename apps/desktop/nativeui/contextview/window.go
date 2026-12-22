@@ -138,6 +138,7 @@ func Ring(ts *theme.ThemeState, st *State, hub *session.Hub) {
 			panel.Style(
 				s.Width(356),
 				theme.PopoverSurface(),
+				kit.PopoverMotion(ui.SideTop),
 				s.Overflow(s.Clip),
 			).Label(locales.ContextWindowTitle())
 			viewContextPanel(ts, st, hub)

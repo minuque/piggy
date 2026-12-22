@@ -37,8 +37,9 @@ const (
 	RadiusMD   = 8
 	RadiusLG   = 10
 	RadiusXL   = 12
-	Radius2XL  = 14
-	RadiusCard = 24
+	Radius2XL      = 14
+	RadiusComposer = 18
+	RadiusCard     = 24
 	RadiusFull = 999
 )
 

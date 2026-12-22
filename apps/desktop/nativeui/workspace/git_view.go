@@ -99,12 +99,6 @@ func viewGitLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
 
 const commitTipDelay = 600 * time.Millisecond
 
-var (
-	commitsPanelTx   = &ui.Transition{Animation: ui.Animation{Duration: theme.MotionBase, Ease: ui.EaseOut}}
-	diffBodyTx       = &ui.Transition{Animation: ui.Animation{Duration: theme.MotionBase, Ease: ui.EaseOut}, Height: true}
-	commitsChevronTx = &ui.Transition{Animation: ui.Animation{Duration: theme.MotionBase, Ease: ui.EaseOut}, Pose: true}
-)
-
 func viewCommitsDrawer(ts *theme.ThemeState, st *State, hub *session.Hub, railH func() float32) {
 	ui.Column().Style(
 		style.Width(style.Fill),
@@ -127,15 +121,7 @@ func viewCommitsDrawer(ts *theme.ThemeState, st *State, hub *session.Hub, railH 
 			st.CommitsOpen.Set(!st.CommitsOpen.Peek())
 		})
 		header.Children(func() {
-			theme.StaticIconFor(header, "chevron-right", 12, style.Palette.TextMuted, style.Palette.Text).Style(
-				ui.Animate(commitsChevronTx),
-				style.Dynamic(func() style.Attr {
-					if st.CommitsOpen.Get() {
-						return style.Rotate(90)
-					}
-					return style.Rotate(0)
-				}),
-			)
+			kit.DisclosureChevron(header, st.CommitsOpen.Get, 12)
 			ui.Text(locales.WorkspaceCommits()).Style(
 				theme.Text(theme.TextMD),
 				style.FontWeight(style.Medium),
@@ -162,9 +148,7 @@ func viewCommitsDrawer(ts *theme.ThemeState, st *State, hub *session.Hub, railH 
 				style.Padding(theme.Space1),
 				style.Gap(theme.SpaceHalf),
 				style.Overflow(style.Clip),
-				ui.Animate(commitsPanelTx),
-				style.Enter(style.Collapse(true), style.Opacity(0)),
-				style.Exit(style.Collapse(true), style.Opacity(0)),
+				kit.CollapseMotion(),
 			).Children(func() {
 				ui.Row().Key("commit-all").Style(
 					style.Width(style.Fill),
@@ -244,6 +228,7 @@ func viewCommitsDrawer(ts *theme.ThemeState, st *State, hub *session.Hub, railH 
 						row.Children(func() {
 							ui.Show(func() bool { return tipHash.Get() == commit.Hash }, func() {
 								ui.AttachTo(row, ui.Placement{Side: ui.SideRight, Offset: 8}, func(tip ui.Element) {
+									tip.Style(kit.PopoverMotion(ui.SideBottom))
 									viewCommitTip(ts, commit, tip)
 								})
 							})
@@ -456,15 +441,7 @@ func viewGitDiffCard(ts *theme.ThemeState, st *State, hub *session.Hub, actions 
 			st.ToggleGitFile(hub, f.Path)
 		})
 		head.Children(func() {
-			theme.StaticIconFor(head, "chevron-right", 12, style.Palette.TextMuted, style.Palette.Text).Style(
-				ui.Animate(commitsChevronTx),
-				style.Dynamic(func() style.Attr {
-					if isOpen() {
-						return style.Rotate(90)
-					}
-					return style.Rotate(0)
-				}),
-			)
+			kit.DisclosureChevron(head, isOpen, 12)
 			theme.FileIcon(f.Path, false, 14)
 			ui.Text(base).Style(
 				style.Font(ts.MonoFont),
@@ -497,7 +474,7 @@ func viewGitDiffCard(ts *theme.ThemeState, st *State, hub *session.Hub, actions 
 			ui.Column().Style(
 				style.Width(style.Fill),
 				style.Overflow(style.Clip),
-				ui.Animate(diffBodyTx),
+				ui.Animate(kit.HeightTx),
 				style.Enter(style.Collapse(true), style.Opacity(0)),
 				style.Exit(style.Collapse(true), style.Opacity(0)),
 			).Children(func() {

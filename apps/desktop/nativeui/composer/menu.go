@@ -17,6 +17,7 @@ const menuRowHeight = theme.ControlLG
 func viewPopup(ts *theme.ThemeState, st *State, hub *session.Hub, anchor ui.Element) {
 	ui.Show(func() bool { return len(st.MenuItems.Get()) > 0 }, func() {
 		ui.AttachTo(anchor, ui.Placement{Side: ui.SideTop, Offset: 6, MatchWidth: true}, func(panel ui.Element) {
+			panel.Style(kit.PopoverMotion(ui.SideTop))
 			viewMenuCard(ts, st, hub)
 		})
 	})

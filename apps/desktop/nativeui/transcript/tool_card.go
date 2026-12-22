@@ -20,7 +20,6 @@ var (
 	jsonLang    = syntax.LanguageNamed("json")
 	diffLang    = syntax.LanguageNamed("diff")
 	shellColors = markdown.DefaultCodeColors()
-	copyFade    = &ui.Transition{Animation: ui.Animation{Duration: theme.MotionFast, Ease: ui.EaseOut}, Opacity: true}
 )
 
 func toolCommandText(raw json.RawMessage) string {
@@ -113,7 +112,7 @@ func hoverCopyButton(key, text string, attrs ...style.Attr) {
 		style.Opacity(0),
 		style.GroupHover(style.Opacity(1)),
 		style.FocusWithin(style.Opacity(1)),
-		ui.Animate(copyFade),
+		ui.Animate(kit.FadeTx),
 	}, attrs...)...)
 }
 

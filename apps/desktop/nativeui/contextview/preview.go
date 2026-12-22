@@ -124,7 +124,7 @@ func viewPreviewSplit(st *State, listOpen *ui.Signal[bool], rail, main func()) {
 			return st.PreviewW.Get()
 		}
 		return 0
-	}, ui.Animation{Duration: theme.MotionBase, Ease: ui.EaseOut})
+	}, kit.SlotAnim)
 	slotW := slotAnim.Get
 	ui.Row().Key("context-preview-split").Style(
 		s.Width(s.Fill),

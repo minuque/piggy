@@ -124,6 +124,7 @@ func ViewScopePicker(ts *theme.ThemeState, host *Host, hub *session.Hub, act Act
 			s.Width(300),
 			s.MaxHeight(380),
 			theme.PopoverSurface(),
+			kit.PopoverMotion(ui.SideBottom),
 			s.Overflow(s.Clip),
 		)
 		ui.Column().Style(s.Width(s.Fill)).Children(func() {

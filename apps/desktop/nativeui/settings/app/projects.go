@@ -253,6 +253,7 @@ func viewProjectDetail(st *State, hub *session.Hub, act Actions, cwd string) {
 	ui.PopoverBase(chooseBtn, st.IconPopOpen, func(panel ui.Element) {
 		panel.Style(
 			theme.PopoverSurface(),
+			kit.PopoverMotion(ui.SideBottom),
 			s.Overflow(s.Clip),
 		)
 		viewIconPickerPopover(st, hub, act, cwd)
