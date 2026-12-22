@@ -20,10 +20,14 @@ type Switch struct {
 }
 
 func SwitchButton(ts *theme.ThemeState, hub *session.Hub, sw Switch) {
+	padX := float32(theme.Space1)
+	if sw.Extra != nil {
+		padX = theme.Space2
+	}
 	btn := ui.ButtonBase().Key(sw.Key).Label(sw.Label).Style(
 		style.MinWidth(30),
-		style.Height(theme.ControlMD),
-		style.Padding(0, theme.Space2),
+		style.Height(theme.ControlSM),
+		style.Padding(0, padX),
 		style.Radius(theme.RadiusSM),
 		style.Gap(theme.Space1),
 		style.Align(style.Center),

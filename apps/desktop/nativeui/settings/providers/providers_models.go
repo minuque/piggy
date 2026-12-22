@@ -362,7 +362,7 @@ func viewModelParamsForm(ts *theme.ThemeState, st *State, hub *session.Hub, prov
 			selIdx := ui.NewSignal(initIdx)
 			seg := ui.SegmentedBase(selIdx)
 			seg.Group.Key("mparams-thinking:"+model.ID).Label(locales.ThinkingLevel()).Style(
-				s.Width(s.Fill), s.Padding(theme.Space1), s.Gap(theme.SpaceHalf), s.Radius(theme.RadiusMD), s.Background(theme.SurfaceCard), s.BorderWidth(1), s.BorderColor(s.Palette.Border),
+				s.Width(s.Fill), s.Padding(theme.SpaceHalf), s.Gap(theme.SpaceHalf), s.Radius(theme.RadiusMD), s.Background(theme.SurfaceCard), s.BorderWidth(1), s.BorderColor(s.Palette.Border),
 			).OnChange(func() {
 				idx := selIdx.Peek()
 				if idx >= 0 && idx < len(thinkingLevels) {
@@ -375,7 +375,7 @@ func viewModelParamsForm(ts *theme.ThemeState, st *State, hub *session.Hub, prov
 					disabled := lv != "off" && !model.Reasoning
 					isActive := func() bool { return selIdx.Get() == idx }
 					item := seg.Segment().Key("mth:"+lv).Label(lv).Disabled(disabled).Style(
-						s.Grow(1), s.Height(theme.ControlLG), s.Radius(theme.RadiusSM), s.Justify(s.Center), s.Align(s.Center), s.Cursor(s.CursorPointer),
+						s.Grow(1), s.Height(theme.ControlMD), s.Radius(theme.RadiusSM), s.Justify(s.Center), s.Align(s.Center), s.Cursor(s.CursorPointer),
 						s.Hover(s.Background(theme.HoverBg)),
 						s.Background(func() s.Color {
 							if isActive() {

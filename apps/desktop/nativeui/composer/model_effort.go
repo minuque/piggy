@@ -46,9 +46,9 @@ func viewEffortSection(ts *theme.ThemeState, sp ModelPickerSpec) {
 			seg.Group.Key(k+"thinking-segmented").Label(locales.ThinkingLevel()).
 				Style(
 					s.Width(s.Fill),
-					s.Padding(theme.Space1),
+					s.Padding(theme.SpaceHalf),
 					s.Gap(theme.SpaceHalf),
-					s.Radius(theme.RadiusLG),
+					s.Radius(theme.RadiusMD),
 					s.Background(s.Palette.Surface),
 					s.BorderWidth(1),
 					s.BorderColor(theme.BorderSubtle),
@@ -67,7 +67,8 @@ func viewEffortSection(ts *theme.ThemeState, sp ModelPickerSpec) {
 					item := seg.Segment().Key(k+"effort:"+level).Label(thinkingLevelLabel(level)).
 						Style(
 							s.Grow(1),
-							s.Padding(theme.Space2, theme.Space1),
+							s.Height(theme.ControlMD),
+							s.Padding(0, theme.Space1),
 							s.Radius(theme.RadiusSM),
 							s.Justify(s.Center),
 							s.Align(s.Center),
