@@ -58,9 +58,9 @@ func modelsStep(st *State, act Actions) {
 }
 
 func providerGrid(st *State, act Actions, pills []gateway.ProviderItem, activeID string) {
-	tiles := make([]func(), 0, len(pills)+1)
+	var known, others []func()
 	for _, item := range pills {
-		tiles = append(tiles, func() {
+		tile := func() {
 			tile := gridTile("ob-prov:"+item.ID, item.Name, item.ID == activeID, func() {
 				st.wantedModel.Set(gateway.DefaultModelView{})
 				selectProvider(st, act, item.ID)
@@ -76,15 +76,27 @@ func providerGrid(st *State, act Actions, pills []gateway.ProviderItem, activeID
 					theme.StaticIcon("check", 14, s.Palette.Success)
 				}
 			})
-		})
+		}
+		if item.Kind == kindNewCustom {
+			others = append(others, tile)
+		} else {
+			known = append(known, tile)
+		}
 	}
-	tiles = append(tiles, func() {
+	others = append(others, func() {
 		gridTile("ob-models-more", locales.OnboardingMoreModels(), false, func() { st.modelPalette.Open.Set(true) }).Children(func() {
 			theme.StaticIcon("ellipsis", 16, s.Palette.TextMuted)
 			ui.Text(locales.OnboardingMoreModels()).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
 		})
 	})
-	ui.Column().Key("ob-providers").Style(s.Width(s.Fill), s.Gap(theme.Space2)).Children(func() {
+	ui.Column().Key("ob-providers").Style(s.Width(s.Fill), s.Gap(theme.Space4)).Children(func() {
+		tileGroup(known)
+		tileGroup(others)
+	})
+}
+
+func tileGroup(tiles []func()) {
+	ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space2)).Children(func() {
 		for pair := range slices.Chunk(tiles, 2) {
 			ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2)).Children(func() {
 				for _, tile := range pair {
@@ -196,7 +208,8 @@ func modelProviders(list []gateway.ProviderItem) []gateway.ProviderItem {
 		if p.Status.Configured {
 			return -1
 		}
-		if i := slices.Index(providerPriority, theme.VendorFamily(p.ID)); i >= 0 {
+		family := theme.VendorFamily(p.ID)
+		if i := slices.IndexFunc(providerPriority, func(id string) bool { return theme.VendorFamily(id) == family }); i >= 0 {
 			return i
 		}
 		return len(providerPriority)

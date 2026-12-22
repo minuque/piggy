@@ -23,7 +23,7 @@ const (
 	advanceDelay = 700 * time.Millisecond
 )
 
-var providerPriority = []string{"anthropic", "openai", "google", "deepseek", "minimax", "kimi", "zhipu", "openrouter"}
+var providerPriority = []string{"anthropic", "openai", "google", "deepseek", "kimi-coding", "minimax-cn", "zhipu", "openrouter"}
 
 func watchProviders(st *State, act Actions) {
 	ui.Effect(func() {
@@ -111,11 +111,11 @@ func providerPills(list []gateway.ProviderItem, keep string) []gateway.ProviderI
 			out = append(out, p)
 		}
 	}
-	for _, fam := range providerPriority {
-		idx := slices.IndexFunc(list, func(p gateway.ProviderItem) bool { return p.Kind != "custom" && p.ID == fam })
+	for _, want := range providerPriority {
+		idx := slices.IndexFunc(list, func(p gateway.ProviderItem) bool { return p.Kind != "custom" && p.ID == want })
 		if idx < 0 {
 			idx = slices.IndexFunc(list, func(p gateway.ProviderItem) bool {
-				return p.Kind != "custom" && theme.VendorFamily(p.ID) == fam
+				return p.Kind != "custom" && theme.VendorFamily(p.ID) == theme.VendorFamily(want)
 			})
 		}
 		if idx >= 0 {
