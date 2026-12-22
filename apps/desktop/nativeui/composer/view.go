@@ -393,6 +393,7 @@ func buildComposerInput(ts *theme.ThemeState, st *State, hub *session.Hub, multi
 	})
 	clip := currentClipboard()
 	host.Children(func() {
+		viewQuoteEditor(ts, st, hub, host)
 		ui.Dynamic(func() {
 			ed := richtext.EditorBase(st.Doc, richtext.EditorOptions{
 				Label:       locales.ComposerInputLabel(),
@@ -401,7 +402,12 @@ func buildComposerInput(ts *theme.ThemeState, st *State, hub *session.Hub, multi
 				LineHeight:  1.6,
 				NoMarkdown:  !st.RichText.Get(),
 				NoScrollbar: !multiline,
-				OnChange:    func() { syncDraft(ts, st, hub) },
+				OnChange: func() {
+					st.claimPastedQuotes()
+					syncDraft(ts, st, hub)
+				},
+				OnLink: st.openLink,
+				Spans:  plainQuoteSpans,
 				OnKey: func(key ui.Key, mods ui.Modifiers) bool {
 					if key == ui.KeyV && mods == ui.Cmd {
 						return pasteMarkdown(clip, ts, st, hub, true)

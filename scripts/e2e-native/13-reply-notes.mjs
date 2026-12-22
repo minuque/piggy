@@ -76,7 +76,10 @@ export async function runReplyNotesScenario(binPath) {
         await annotate("先写盘再广播", "会慢多少")
         await app.key("Enter")
         await app.waitForNoKey("note-text")
-        assert.match((await app.waitForKey("composer-input")).value, /先写盘再广播。\n+会慢多少/)
+        assert.doesNotMatch(
+          (await app.waitForKey("composer-input")).value,
+          /先写盘再广播|piggy-context/,
+        )
         await annotate("超时后标成失败", "怎么重试")
         await app.key("Ctrl+Enter")
         await app.waitForText("两条批注都收到了")
@@ -84,7 +87,9 @@ export async function runReplyNotesScenario(binPath) {
         await app.waitForText("怎么重试")
       },
     )
-    assert.equal(prompt, "> 先写盘再广播。\n\n会慢多少\n\n> 超时后标成失败。\n\n怎么重试")
+    assert.match(prompt, /^\[Reply: 会慢多少; ref=ctx-1\] \[Reply: 怎么重试; ref=ctx-2\]\n/)
+    assert.match(prompt, /quote:\n {2}先写盘再广播。\ncomment:\n {2}会慢多少\n/)
+    assert.match(prompt, /quote:\n {2}超时后标成失败。\ncomment:\n {2}怎么重试\n/)
     console.log("e2e: 13-reply-notes passed")
   } finally {
     await gw.stop()

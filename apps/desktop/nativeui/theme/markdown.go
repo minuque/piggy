@@ -20,6 +20,7 @@ func (ts *ThemeState) MarkdownTheme(t *ui.Theme) *markdown.Theme {
 	mt.CodeLineHeight = CodeLineHeight
 	mt.CodeFont = ts.MonoFont()
 	mt.InlineCodeMargin = 0.25
+	mt.Mark = GlassSelectedBg
 	if mt.FontSize > 0 {
 		ratio := ts.CodeSize.Get() / mt.FontSize
 		mt.CodeSize = ratio

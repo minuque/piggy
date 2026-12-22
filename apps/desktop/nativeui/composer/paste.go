@@ -31,7 +31,7 @@ func pasteMarkdown(clip Clipboard, ts *theme.ThemeState, st *State, hub *session
 		return true
 	}
 	if !st.RichText.Peek() {
-		st.Doc.Insert(richtext.NewText(text))
+		st.Doc.Insert(st.draftText(text))
 		syncDraft(ts, st, hub)
 		return true
 	}
@@ -40,7 +40,7 @@ func pasteMarkdown(clip Clipboard, ts *theme.ThemeState, st *State, hub *session
 			return false
 		}
 	}
-	st.Doc.Insert(richtext.ParseMarkdown(text))
+	st.Doc.Insert(st.draftText(text))
 	syncDraft(ts, st, hub)
 	return true
 }

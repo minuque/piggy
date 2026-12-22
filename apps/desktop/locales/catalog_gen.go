@@ -1102,6 +1102,30 @@ func (msgs Messages) NoteSend() string {
 	return Catalog.Format(msgs.locale, "noteSend", nil)
 }
 
+// NoteTooLong says "Note is too long"
+// in the language the app shows.
+func NoteTooLong() string {
+	return Catalog.Say("noteTooLong", nil)
+}
+
+// NoteTooLong says "Note is too long"
+// in the language of msgs.
+func (msgs Messages) NoteTooLong() string {
+	return Catalog.Format(msgs.locale, "noteTooLong", nil)
+}
+
+// QuoteNotFound says "Couldn't find the quoted text"
+// in the language the app shows.
+func QuoteNotFound() string {
+	return Catalog.Say("quoteNotFound", nil)
+}
+
+// QuoteNotFound says "Couldn't find the quoted text"
+// in the language of msgs.
+func (msgs Messages) QuoteNotFound() string {
+	return Catalog.Format(msgs.locale, "quoteNotFound", nil)
+}
+
 // UserMessageShowMore says "Show more"
 // in the language the app shows.
 func UserMessageShowMore() string {

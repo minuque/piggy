@@ -129,9 +129,8 @@ func (w *Workbench) redirectToComposerAllowed() bool {
 	return true
 }
 
-func (w *Workbench) addNote(quote, comment string, send bool) {
-	w.composer.AppendQuote(w.hub, quote, comment)
-	if send && !w.hub.HasFailedAttachments() {
+func (w *Workbench) addNote(entryID, quote, comment string, send bool) {
+	if w.composer.AppendQuote(w.hub, entryID, quote, comment) && send && !w.hub.HasFailedAttachments() {
 		w.hub.SubmitTextWithMode(w.composer.Draft(), false)
 	}
 }

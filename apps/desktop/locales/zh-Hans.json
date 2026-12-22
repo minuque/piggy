@@ -89,6 +89,8 @@
   "notePlaceholder": "写批注",
   "noteInsert": "放进输入框",
   "noteSend": "发送",
+  "noteTooLong": "批注太长",
+  "quoteNotFound": "没找到引用的原文",
   "userMessageShowMore": "显示全部",
   "userMessageShowLess": "收起",
   "commonClear": "清空",

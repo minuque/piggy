@@ -188,6 +188,8 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 	w.transcript.HasSessions = func() bool { return w.sidebar.RootCountSig.Get() > 0 }
 	w.transcript.CanAnnotate = func() bool { return !w.composer.DisabledSig.Peek() && !w.composer.Answering() }
 	w.transcript.OnNote = w.addNote
+	w.composer.Theme = w.themeState
+	w.composer.OnOpenQuote = func(q session.ReplyQuote) { w.transcript.OpenQuote(q.SessionID, q.EntryID, q.Quote) }
 	w.composer.Answers = w.boardAnswers()
 	w.initHostPanels()
 	w.bindHostRPC(opts.Client)

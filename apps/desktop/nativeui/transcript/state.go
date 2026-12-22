@@ -33,6 +33,7 @@ type RowSlot struct {
 	IsError       *ui.Signal[bool]
 	Aborted       *ui.Signal[bool]
 	ErrorMessage  *ui.Signal[string]
+	body          *markdown.ViewElement
 	flying        bool
 	animateEnter  bool
 }
@@ -104,13 +105,8 @@ type State struct {
 	OnOpenFile       func(path string, line int)
 	HasSessions      func() bool
 	CanAnnotate      func() bool
-	OnNote           func(quote, comment string, send bool)
-	noteSel          noteSelection
-	noteText         *ui.Signal[string]
-	noteBarOpen      *ui.Signal[bool]
-	noteEditing      *ui.Signal[bool]
-	noteAt           *ui.Signal[ui.Point]
-	notePointer      ui.Point
+	noteState
+	OnNote func(entryID, quote, comment string, send bool)
 }
 
 func NewState(hub *session.Hub, openExternal func(string)) *State {
@@ -157,14 +153,12 @@ func NewState(hub *session.Hub, openExternal func(string)) *State {
 		diffCache:        make(map[string]*diffCacheEntry),
 		codeCache:        make(map[string]*codeCacheEntry),
 		mdFontRev:        ui.NewSignal(uint64(0)),
-		noteText:         ui.NewSignal(""),
-		noteBarOpen:      ui.NewSignal(false),
-		noteEditing:      ui.NewSignal(false),
-		noteAt:           ui.NewSignal(ui.Point{}),
+		noteState:        newNoteState(),
 	}
 	st.MDOpts = markdown.Options{
 		ShareSelection: true,
 		CodeBlock:      st.viewCodeBlock,
+		AnchorBlock:    st.quoteBlock,
 		Reveal: &markdown.Reveal{
 			Unit:    markdown.ByWord,
 			CatchUp: 220 * time.Millisecond,

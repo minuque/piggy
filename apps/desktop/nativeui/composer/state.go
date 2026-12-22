@@ -91,6 +91,9 @@ type State struct {
 	RefocusInput       bool
 	refocusing         bool
 	Images             *kit.ImageStore
+	Theme              *theme.ThemeState
+	OnOpenQuote        func(session.ReplyQuote)
+	quoteEdit          quoteEdit
 }
 
 func NewState() *State {
@@ -126,21 +129,8 @@ func NewState() *State {
 		CurrentThinkingSig: ui.NewSignal(""),
 		ThinkingLevelsSig:  ui.NewSignalFunc([]string(nil), slices.Equal),
 		ModelRev:           ui.NewSignal(uint64(0)),
+		quoteEdit:          newQuoteEdit(),
 	}
-}
-
-func (s *State) Draft() string {
-	if !s.RichText.Peek() {
-		return s.Doc.Text().String()
-	}
-	return s.Doc.Text().Markdown()
-}
-
-func (s *State) draftText(draft string) richtext.Text {
-	if !s.RichText.Peek() {
-		return richtext.NewText(draft)
-	}
-	return richtext.ParseMarkdown(draft)
 }
 
 func (s *State) PlainDraft() string {
@@ -429,7 +419,7 @@ func shouldUseMultiline(ts *theme.ThemeState, st *State, hub *session.Hub) bool 
 	if slotW < 120 {
 		slotW = max(180, maxW-260)
 	}
-	textW := ui.ShapeText(draft, s.Of(s.Font(uiFont), s.FontSize(uiSize)), 0).Width
+	textW := ui.ShapeText(draft, s.Of(s.Font(uiFont), s.FontSize(uiSize)), 0).Width + st.quoteWidth()
 	if st.Multiline.Peek() {
 		return textW > slotW-40
 	}

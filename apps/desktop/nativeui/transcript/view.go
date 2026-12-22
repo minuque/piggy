@@ -354,12 +354,13 @@ func viewTimelineSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 			).Children(func() {
 				ui.Show(func() bool { return slot.Text.Get() != "" }, func() {
 					ui.DynamicOn(st.mdFontRev.Get, func(_ uint64) {
-						src := fileLinkedSource(slot.Text.Get)
+						src := st.markedSource(slot)
 						if slot.InitStreaming && !slot.Done.Peek() {
-							markdown.Stream(src, slot.Done, &st.MDOpts).Key(slot.ID + ":md")
+							slot.body = markdown.Stream(src, slot.Done, &st.MDOpts)
 						} else {
-							markdown.View(src, &st.MDOpts).Key(slot.ID + ":md")
+							slot.body = markdown.View(src, &st.MDOpts)
 						}
+						slot.body.Key(slot.ID + ":md")
 					})
 				})
 				viewTurnEndNotice(ts, st, hub, slot)

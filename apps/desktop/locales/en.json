@@ -110,6 +110,8 @@
   "notePlaceholder": "Add a note",
   "noteInsert": "Add to input",
   "noteSend": "Send",
+  "noteTooLong": "Note is too long",
+  "quoteNotFound": "Couldn't find the quoted text",
   "userMessageShowMore": "Show more",
   "userMessageShowLess": "Show less",
   "commonClear": "Clear",

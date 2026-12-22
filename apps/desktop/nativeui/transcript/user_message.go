@@ -9,6 +9,7 @@ import (
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown"
+	"github.com/egoist/mygo/ui/richtext"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
@@ -221,15 +222,15 @@ func viewUserParts(ts *theme.ThemeState, st *State, hub *session.Hub, rowID stri
 	for i, part := range parts {
 		if part.Kind == session.UserPartReplyRef {
 			flushRun(i)
-			viewUserReplyCard(ts, st, hub, fmt.Sprintf("%s:reply:%d", rowID, i), part)
+			viewUserReplyCard(ts, st, fmt.Sprintf("%s:reply:%d", rowID, i), part)
 			runStart = i + 1
 		}
 	}
 	flushRun(len(parts))
 }
 
-func viewUserReplyCard(ts *theme.ThemeState, st *State, hub *session.Hub, key string, part session.UserPart) {
-	excerpt := strings.Join(strings.Fields(part.Quote), " ")
+func viewUserReplyCard(ts *theme.ThemeState, st *State, key string, part session.UserPart) {
+	excerpt := strings.Join(strings.Fields(richtext.ParseMarkdown(part.Quote).PlainText()), " ")
 	if excerpt == "" {
 		excerpt = part.Label
 	}
@@ -247,13 +248,7 @@ func viewUserReplyCard(ts *theme.ThemeState, st *State, hub *session.Hub, key st
 				style.Hover(style.Background(theme.HoverBg)),
 			).
 			OnClick(func() {
-				if hub != nil && part.SessionID != "" && part.SessionID != hub.ActiveSessionID {
-					hub.SelectSession(part.SessionID)
-					return
-				}
-				if st != nil && part.EntryID != "" {
-					st.ScrollToRowID(part.EntryID)
-				}
+				st.OpenQuote(part.SessionID, part.EntryID, part.Quote)
 			})
 		btn.Children(func() {
 			ui.Box().Style(
