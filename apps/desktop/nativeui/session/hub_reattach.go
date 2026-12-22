@@ -6,8 +6,8 @@ import (
 )
 
 func (h *Hub) ReattachSessionsAfterConnect() {
-	for id, b := range h.Buckets {
-		if id != h.ActiveSessionID && !IsDraftSessionID(id) && b.ShouldStayAttached() {
+	for id := range h.Buckets {
+		if id != h.ActiveSessionID && !IsDraftSessionID(id) && h.ShouldStayAttached(id) {
 			h.ReattachAfterConnect(id)
 		}
 	}
@@ -43,7 +43,7 @@ func (h *Hub) reattachAfterHistory(sessionID string) {
 			if h.ActiveSessionID == sessionID {
 				h.RefreshContextUsage(sessionID)
 				h.RefreshWorkspaceCommands(snap.Cwd, sessionID)
-			} else if !b.ShouldStayAttached() {
+			} else if !h.ShouldStayAttached(sessionID) {
 				h.RetireBackgroundSession(sessionID)
 			}
 		})

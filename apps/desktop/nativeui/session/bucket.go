@@ -41,39 +41,37 @@ type Bucket struct {
 	QueueEdit         *QueueEdit
 	DraftThinking     string
 
-	Transcript       *TranscriptState
-	History          []gateway.TranscriptItem
-	DiskItems        []gateway.TranscriptItem
-	Timings          []gateway.TurnTiming
-	FileVersion      string
-	HasMore          bool
-	HistoryStart     int
-	LoadingOlder     bool
-	ExternalTurn     bool
-	HistoryReady     bool
-	HistoryFailed    bool
-	HistoryError     string
-	HistoryReqSeq    int
-	Attached         bool
-	LiveRunning      bool
-	RunningStartedAt int64
-	ReturnedAt       int64
-	ContextUsage     *gateway.ContextUsageEstimate
-	ExtStatus        map[string]string
-	ExtWidgets       []gateway.ExtensionUIWidget
-	ExtTitle         string
-	ExtWorking       string
-	ExtOutdated      bool
-	ExpandedTools    map[string]bool
-	ExpandedThink    map[string]bool
-	ToolStartedAt    map[string]int64
-	FullToolOutputs  map[string]gateway.TranscriptItem
-	PendingEchoes    []pendingEcho
-	sentImages       []sentImages
-	echoReplaced     map[string]string
-	restoredRefs     map[string]savedAttachment
-	lastViewed       int64
-	waitingAsk       string
+	Transcript      *TranscriptState
+	History         []gateway.TranscriptItem
+	DiskItems       []gateway.TranscriptItem
+	Timings         []gateway.TurnTiming
+	FileVersion     string
+	HasMore         bool
+	HistoryStart    int
+	LoadingOlder    bool
+	ExternalTurn    bool
+	HistoryReady    bool
+	HistoryFailed   bool
+	HistoryError    string
+	HistoryReqSeq   int
+	Attached        bool
+	ReturnedAt      int64
+	ContextUsage    *gateway.ContextUsageEstimate
+	ExtStatus       map[string]string
+	ExtWidgets      []gateway.ExtensionUIWidget
+	ExtTitle        string
+	ExtWorking      string
+	ExtOutdated     bool
+	ExpandedTools   map[string]bool
+	ExpandedThink   map[string]bool
+	ToolStartedAt   map[string]int64
+	FullToolOutputs map[string]gateway.TranscriptItem
+	PendingEchoes   []pendingEcho
+	sentImages      []sentImages
+	echoReplaced    map[string]string
+	restoredRefs    map[string]savedAttachment
+	lastViewed      int64
+	waitingAsk      string
 }
 
 func NewBucket(id string) *Bucket {
@@ -222,25 +220,6 @@ func (b *Bucket) Phase() string {
 		return "idle"
 	}
 	return b.Transcript.Snapshot.Phase
-}
-
-func SnapshotIsRunning(snap gateway.SessionSnapshot) bool {
-	if snap.Phase != "" && snap.Phase != "idle" {
-		return true
-	}
-	for _, task := range snap.Tasks {
-		if task.Status == "running" || task.Status == "queued" {
-			return true
-		}
-	}
-	return false
-}
-
-func (b *Bucket) ShouldStayAttached() bool {
-	if b == nil {
-		return false
-	}
-	return b.LiveRunning || (b.Transcript != nil && len(b.Transcript.Snapshot.Queue) > 0)
 }
 
 func (b *Bucket) RecordToolStarts(items []gateway.TranscriptItem) {

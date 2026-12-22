@@ -245,14 +245,6 @@ func (h *Hub) SessionHasDraft(id string) bool {
 	return ok && hasDraftContent(saved.Draft, saved.Pasted, len(saved.Attachments))
 }
 
-func (h *Hub) RunningSince(id string) int64 {
-	b := h.PeekBucket(id)
-	if b == nil || !b.LiveRunning {
-		return 0
-	}
-	return b.RunningStartedAt
-}
-
 func (h *Hub) InboxSortTime(s gateway.SessionMetadata) int64 {
 	ts := sessionSortTime(s)
 	if b := h.PeekBucket(s.ID); b != nil && b.ReturnedAt > ts {

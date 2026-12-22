@@ -100,10 +100,8 @@ func (s *State) trimPanes(hub *session.Hub, keepID string) {
 		if p.ID == keepID || session.IsDraftSessionID(p.ID) {
 			continue
 		}
-		if hub != nil {
-			if b := hub.PeekBucket(p.ID); b != nil && b.ShouldStayAttached() {
-				continue
-			}
+		if hub != nil && hub.ShouldStayAttached(p.ID) {
+			continue
 		}
 		idle = append(idle, p)
 	}

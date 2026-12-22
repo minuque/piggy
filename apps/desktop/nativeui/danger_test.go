@@ -60,9 +60,9 @@ func TestDeleteEnabledForIdleActiveAndDisabledForRunningSession(t *testing.T) {
 			{ID: "s1", SessionName: "当前会话", Cwd: `G:\AICode\piggy`},
 			{ID: "s2", SessionName: "运行会话", Cwd: `G:\AICode\piggy`},
 		},
+		RunningSessions: map[string]int64{"s2": 1},
 	})
 	wb.hub.ActiveSessionID = "s1"
-	wb.hub.Bucket("s2").LiveRunning = true
 	tt := ui.NewTester(wb.View, 1100, 720)
 
 	for _, tc := range []struct {

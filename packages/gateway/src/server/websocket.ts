@@ -6,6 +6,7 @@ import {
   WEBSOCKET_PATH,
   type ClientMessage,
   type KeybindingsView,
+  type ServerEvent,
   type ServerMessage,
   type ServerSnapshot,
   type SessionArchives,
@@ -29,6 +30,8 @@ export interface ProtocolServerOptions {
   allow(req: IncomingMessage): 401 | 403 | undefined
   onError(error: unknown): void
 }
+
+type StoredSnapshot = Omit<ServerSnapshot, "workspaceGit" | "runningSessions">
 
 class SocketConnection implements ClientConnection {
   readonly sessionIds = new Set<string>()
@@ -95,6 +98,7 @@ export class ProtocolServer {
     this.sessions = new LiveSessions({
       service: options.service,
       broadcastServerSnapshot: () => this.broadcastServerSnapshot(),
+      broadcastEvent: (event) => this.broadcast(event),
       reportError: options.onError,
       isClosing: () => this.closing,
     })
@@ -116,58 +120,50 @@ export class ProtocolServer {
   }
 
   broadcastPreferences(preferences: UserPreferences) {
-    if (this.closing) return
-    const ready = [...this.connections].filter((connection) => connection.ready)
-
-    for (const connection of ready)
-      connection.send({ type: "event", event: { type: "preferences_changed", preferences } })
+    this.broadcast({ type: "preferences_changed", preferences })
   }
 
   broadcastKeybindings(keybindings: KeybindingsView) {
-    if (this.closing) return
-    const ready = [...this.connections].filter((connection) => connection.ready)
-
-    for (const connection of ready)
-      connection.send({ type: "event", event: { type: "keybindings_changed", keybindings } })
+    this.broadcast({ type: "keybindings_changed", keybindings })
   }
 
   broadcastSessionArchives(archives: SessionArchives) {
-    if (this.closing) return
-    const ready = [...this.connections].filter((connection) => connection.ready)
-
-    for (const connection of ready)
-      connection.send({ type: "event", event: { type: "session_archives_changed", archives } })
+    this.broadcast({ type: "session_archives_changed", archives })
   }
 
   broadcastWorkspaceGit(changes: WorkspaceGitChanges) {
-    if (this.closing) return
-    const ready = [...this.connections].filter((connection) => connection.ready)
+    this.broadcast({ type: "workspace_git_changed", changes })
+  }
 
-    for (const connection of ready)
-      connection.send({ type: "event", event: { type: "workspace_git_changed", changes } })
+  private broadcast(event: ServerEvent) {
+    if (this.closing) return
+
+    for (const connection of this.connections)
+      if (connection.ready) connection.send({ type: "event", event })
   }
 
   broadcastServerSnapshot() {
     const run = this.broadcastQueue.then(async () => {
-      const ready = [...this.connections].filter((connection) => connection.ready)
+      const hasReady = [...this.connections].some((connection) => connection.ready)
 
-      if (ready.length === 0 || this.closing) return
+      if (!hasReady || this.closing) return
       this.revision += 1
       const base = await this.serverSnapshot()
-      const snapshot = this.withWorkspaceGit(base)
-
-      for (const connection of ready)
-        connection.send({ type: "event", event: { type: "server_snapshot", snapshot } })
+      this.broadcast({ type: "server_snapshot", snapshot: this.withLiveState(base) })
     })
 
     this.broadcastQueue = run.catch((error) => this.options.onError(error))
   }
 
-  private withWorkspaceGit(base: Omit<ServerSnapshot, "workspaceGit">): ServerSnapshot {
-    return { ...base, workspaceGit: this.options.workspaceGit.snapshot() }
+  private withLiveState(base: StoredSnapshot): ServerSnapshot {
+    return {
+      ...base,
+      workspaceGit: this.options.workspaceGit.snapshot(),
+      runningSessions: this.sessions.runningSessions(),
+    }
   }
 
-  private async serverSnapshot(): Promise<Omit<ServerSnapshot, "workspaceGit">> {
+  private async serverSnapshot(): Promise<StoredSnapshot> {
     const [sessions, catalog] = await Promise.all([
       this.sessions.listMetadata(),
       this.options.service.listModels(),
@@ -249,7 +245,7 @@ export class ProtocolServer {
       }
 
       const base = await this.serverSnapshot()
-      connection.send({ type: "hello", snapshot: this.withWorkspaceGit(base) })
+      connection.send({ type: "hello", snapshot: this.withLiveState(base) })
       connection.ready = true
       this.hostBroker.register(connection, message.capabilities)
       return

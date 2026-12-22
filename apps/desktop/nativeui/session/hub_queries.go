@@ -24,22 +24,7 @@ func (h *Hub) CurrentPhase() string {
 }
 
 func (h *Hub) CanDeleteSession(id string) bool {
-	if h.IsSessionRunning(id) {
-		return false
-	}
-	b := h.PeekBucket(id)
-	return b == nil || !b.ShouldStayAttached()
-}
-
-func (h *Hub) IsSessionRunning(id string) bool {
-	b := h.PeekBucket(id)
-	if b != nil && b.LiveRunning {
-		return true
-	}
-	if id == h.ActiveSessionID && h.CurrentPhase() != "idle" {
-		return true
-	}
-	return false
+	return !h.ShouldStayAttached(id)
 }
 
 func (h *Hub) IsSessionAwaitingAnswer(id string) bool {
@@ -53,18 +38,6 @@ func (h *Hub) IsSessionAwaitingAnswer(id string) bool {
 	}
 	for _, s := range h.Sessions {
 		if s.ID == id && s.AwaitingAnswer {
-			return true
-		}
-	}
-	return false
-}
-
-func (h *Hub) AnySessionRunning() bool {
-	if h.CurrentPhase() != "idle" {
-		return true
-	}
-	for _, b := range h.Buckets {
-		if b.LiveRunning {
 			return true
 		}
 	}

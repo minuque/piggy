@@ -13,6 +13,7 @@ type CatalogState struct {
 	Subagents       []gateway.SessionMetadata
 	Drafts          map[string]gateway.SessionMetadata
 	Finished        map[string]string
+	runningSince    map[string]int64
 	Cards           map[string]gateway.SessionCard
 	Archives        map[string]int64
 	WorkspaceGit    map[string]gateway.WorkspaceGit

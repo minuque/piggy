@@ -3,6 +3,7 @@ import type {
   Command,
   CommandResult,
   RestoredDraft,
+  ServerEvent,
   ServerMessage,
   SessionMetadata,
   SessionSnapshot,
@@ -33,6 +34,7 @@ interface LiveSession {
 export interface LiveSessionOptions {
   service: SessionService
   broadcastServerSnapshot(): void
+  broadcastEvent(event: ServerEvent): void
   reportError(error: unknown): void
   isClosing(): boolean
 }
@@ -71,6 +73,7 @@ const PARKED_LIMIT = 5
 export class LiveSessions {
   private readonly live = new Map<string, LiveSession>()
   private readonly parked = new Set<string>()
+  private readonly running = new Map<string, number>()
   private readonly opening = new Map<string, Promise<LiveSession>>()
   private readonly watched = new Map<string, Map<ClientConnection, () => void>>()
 
@@ -253,6 +256,10 @@ export class LiveSessions {
 
     for (const snapshot of liveById.values()) metadata.push(toMetadata(snapshot))
     return metadata
+  }
+
+  runningSessions(): Record<string, number> {
+    return Object.fromEntries(this.running)
   }
 
   async evict(sessionId: string) {
@@ -502,6 +509,7 @@ export class LiveSessions {
   private handleEvent(live: LiveSession, event: SessionRuntimeEvent) {
     if (event.type === "error") {
       live.terminal = event.error
+      this.markRunning(live.id, false)
 
       if (event.error.code !== "session_changed_elsewhere") this.options.reportError(event.error)
       this.scheduleDispose(live)
@@ -555,10 +563,32 @@ export class LiveSessions {
 
   private async broadcastSnapshot(live: LiveSession) {
     const snapshot = await this.snapshotOf(live)
+    const running =
+      !live.terminal &&
+      (snapshot.phase !== "idle" ||
+        snapshot.tasks.some((task) => task.status === "running" || task.status === "queued"))
+
+    if (running) this.markRunning(live.id, true)
 
     for (const connection of live.connections)
       connection.send({ type: "event", event: { type: "session_snapshot", snapshot } })
+
+    if (!running) this.markRunning(live.id, false)
     return snapshot
+  }
+
+  private markRunning(sessionId: string, running: boolean) {
+    if (this.running.has(sessionId) === running) return
+
+    if (!running) {
+      this.running.delete(sessionId)
+      this.options.broadcastEvent({ type: "session_running_changed", sessionId })
+      return
+    }
+
+    const runningSince = Date.now()
+    this.running.set(sessionId, runningSince)
+    this.options.broadcastEvent({ type: "session_running_changed", sessionId, runningSince })
   }
 
   private scheduleDispose(live: LiveSession) {

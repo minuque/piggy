@@ -79,6 +79,7 @@ func (h *Hub) ApplyServerSnapshot(snap gateway.ServerSnapshot) {
 		}
 	}
 	sortSessionMetadata(h.Sessions)
+	h.syncRunningSessions(snap.RunningSessions)
 	h.pruneFinished()
 	h.Models = slices.Clone(snap.Models)
 	h.ScopedModels = snap.ScopedModels
@@ -107,6 +108,8 @@ func (h *Hub) HandleServerEvent(ev gateway.ServerEvent) {
 		if json.Unmarshal(ev.Snapshot, &snap) == nil {
 			h.ApplySessionSnapshot(snap)
 		}
+	case "session_running_changed":
+		h.setRunningSince(ev.SessionID, ev.RunningSince)
 	case "session_progress":
 		if ev.Progress != nil && ev.SessionID != "" {
 			h.ApplySessionProgress(ev.SessionID, *ev.Progress)
@@ -174,7 +177,6 @@ func (h *Hub) ApplySessionSnapshot(snap gateway.SessionSnapshot) {
 	if b == nil || b.Transcript != nil && b.Transcript.Stale(snap) {
 		return
 	}
-	wasRunning := b.LiveRunning
 	wasCompacting := b.Transcript != nil && b.Transcript.Snapshot.Phase == "compaction"
 	if b.Transcript == nil || b.Transcript.Snapshot.ID != snap.ID {
 		b.Transcript = NewTranscriptState(snap)
@@ -187,16 +189,11 @@ func (h *Hub) ApplySessionSnapshot(snap gateway.SessionSnapshot) {
 		b.Transcript.ApplySnapshot(snap)
 	}
 	b.RecordToolStarts(snap.Transcript)
-	b.LiveRunning = SnapshotIsRunning(snap)
 	b.dropEchoesInQueue(snap.Queue, h.AttachmentKey)
 	h.settleQueueEdit(b, snap.Queue)
 	h.claimSentImages(b, snap.Transcript)
-	if !wasRunning && b.LiveRunning {
-		b.RunningStartedAt = time.Now().UnixMilli()
-		h.ClearFinished(snap.ID)
-	}
 	waitingAsk := ""
-	if b.LiveRunning {
+	if h.IsSessionRunning(snap.ID) {
 		if ask := AskBoard(b.Items()); ask != nil {
 			waitingAsk = ask.ID
 			if ask.ID != b.waitingAsk {
@@ -205,18 +202,6 @@ func (h *Hub) ApplySessionSnapshot(snap gateway.SessionSnapshot) {
 		}
 	}
 	b.waitingAsk = waitingAsk
-	if wasRunning && !b.LiveRunning {
-		b.RunningStartedAt = 0
-		b.ReturnedAt = time.Now().UnixMilli()
-		title := h.sessionNotificationTitle(snap.ID)
-		if snapshotEndedWithError(snap) {
-			h.MarkFinished(snap.ID, "error")
-			h.emitSessionEvent("error", snap.ID, title, snapshotErrorBody(snap))
-		} else {
-			h.MarkFinished(snap.ID, "complete")
-			h.emitSessionEvent("complete", snap.ID, title, locales.NotifyTurnDoneBody())
-		}
-	}
 	if snap.Attached {
 		b.Attached = true
 	}
@@ -245,23 +230,12 @@ func (h *Hub) ApplySessionSnapshot(snap gateway.SessionSnapshot) {
 		h.emitTimelineChanged()
 		h.emitStateChanged()
 	}
-	if wasRunning != b.LiveRunning || nameChanged {
+	if nameChanged {
 		h.emitSessionsChanged()
 	}
-	h.SyncCloseGuard()
 
 	if wasCompacting && snap.Phase != "compaction" && snap.ID == h.ActiveSessionID {
 		h.RefreshContextUsage(snap.ID)
-	}
-
-	if wasRunning && !b.LiveRunning {
-		if snap.ID != h.ActiveSessionID && b.Attached {
-			h.RetireBackgroundSession(snap.ID)
-		}
-		h.LoadSessionHistory(snap.ID, true)
-		if snap.ID == h.ActiveSessionID {
-			h.RefreshContextUsage(snap.ID)
-		}
 	}
 }
 
@@ -300,7 +274,7 @@ func (h *Hub) ApplySessionProgress(sessionID string, progress gateway.Transcript
 
 func (h *Hub) RetireBackgroundSession(sessionID string) {
 	b := h.PeekBucket(sessionID)
-	if b == nil || sessionID == h.ActiveSessionID || b.ShouldStayAttached() || !b.Attached {
+	if b == nil || sessionID == h.ActiveSessionID || h.ShouldStayAttached(sessionID) || !b.Attached {
 		return
 	}
 	b.Attached = false

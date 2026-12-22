@@ -18,6 +18,7 @@ import (
 
 type labSession struct {
 	meta       gateway.SessionMetadata
+	startedAt  int64
 	history    []gateway.TranscriptItem
 	live       []gateway.TranscriptItem
 	phase      string
@@ -116,6 +117,28 @@ func (c *labClient) snapshotLocked(s *labSession) gateway.SessionSnapshot {
 	}
 }
 
+func (s *labSession) syncRunning() int64 {
+	busy := s.phase != "idle" || slices.ContainsFunc(s.tasks, func(t gateway.TaskInfo) bool {
+		return t.Status == "running" || t.Status == "queued"
+	})
+	if !busy {
+		s.startedAt = 0
+	} else if s.startedAt == 0 {
+		s.startedAt = time.Now().UnixMilli()
+	}
+	return s.startedAt
+}
+
+func (c *labClient) runningLocked() map[string]int64 {
+	running := map[string]int64{}
+	for _, s := range c.world.sessions {
+		if since := s.syncRunning(); since > 0 {
+			running[s.meta.ID] = since
+		}
+	}
+	return running
+}
+
 func (c *labClient) emitSnapshot(id string) {
 	c.mu.Lock()
 	s, ok := c.byID[id]
@@ -124,8 +147,18 @@ func (c *labClient) emitSnapshot(id string) {
 		return
 	}
 	raw, _ := json.Marshal(c.snapshotLocked(s))
+	since := s.syncRunning()
 	c.mu.Unlock()
-	c.emit(gateway.ServerEvent{Type: "session_snapshot", SessionID: id, Snapshot: raw})
+	events := []gateway.ServerEvent{
+		{Type: "session_running_changed", SessionID: id, RunningSince: since},
+		{Type: "session_snapshot", SessionID: id, Snapshot: raw},
+	}
+	if since == 0 {
+		slices.Reverse(events)
+	}
+	for _, ev := range events {
+		c.emit(ev)
+	}
 }
 
 func (c *labClient) emitProgress(id string, p gateway.TranscriptProgress) {
@@ -160,6 +193,7 @@ func (c *labClient) Connect(context.Context) (*gateway.ServerSnapshot, error) {
 		ProtocolVersion: gateway.ProtocolVersion,
 		Revision:        1,
 		Sessions:        metas,
+		RunningSessions: c.runningLocked(),
 		Models:          models,
 		DefaultModel:    &gateway.DefaultModelView{Provider: def.Provider, ID: def.ID},
 		WorkspaceGit: map[string]gateway.WorkspaceGit{
@@ -480,8 +514,9 @@ func (c *labClient) CreateSession(_ context.Context, cwd string) (*gateway.Sessi
 	for _, x := range c.world.sessions {
 		metas = append(metas, x.meta)
 	}
+	running := c.runningLocked()
 	c.mu.Unlock()
-	raw, _ := json.Marshal(gateway.ServerSnapshot{ServerID: "design-lab", ProtocolVersion: gateway.ProtocolVersion, Revision: int(now), Sessions: metas})
+	raw, _ := json.Marshal(gateway.ServerSnapshot{ServerID: "design-lab", ProtocolVersion: gateway.ProtocolVersion, Revision: int(now), Sessions: metas, RunningSessions: running})
 	go c.emit(gateway.ServerEvent{Type: "server_snapshot", Snapshot: raw})
 	return &snap, nil
 }

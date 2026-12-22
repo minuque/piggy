@@ -100,6 +100,7 @@ export interface ServerSnapshot {
   defaultModel: DefaultModelView | null
   scopedModels: boolean
   workspaceGit: Record<string, WorkspaceGit>
+  runningSessions: Record<string, number>
 }
 
 /** 会话命令名照 pi RPC（prompt / steer / abort / set_model / set_thinking_level）；会话路由是 piggy 自己的。 */
@@ -235,6 +236,7 @@ export type ClientMessage =
 export type ServerEvent =
   | { type: "server_snapshot"; snapshot: ServerSnapshot }
   | { type: "session_snapshot"; snapshot: SessionSnapshot }
+  | { type: "session_running_changed"; sessionId: string; runningSince?: number }
   | {
       type: "session_progress"
       sessionId: string

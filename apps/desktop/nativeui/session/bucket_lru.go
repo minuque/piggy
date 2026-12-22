@@ -33,7 +33,7 @@ func (b *Bucket) releaseHistory() {
 func (h *Hub) TrimBuckets() {
 	var idle []*Bucket
 	for id, b := range h.Buckets {
-		if id == h.ActiveSessionID || IsDraftSessionID(id) || b.Attached || b.ShouldStayAttached() || !b.heavy() {
+		if id == h.ActiveSessionID || IsDraftSessionID(id) || b.Attached || h.ShouldStayAttached(id) || !b.heavy() {
 			continue
 		}
 		idle = append(idle, b)

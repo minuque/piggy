@@ -46,7 +46,7 @@ func (h *Hub) SelectSession(sessionID string) {
 	detachPrev := false
 	if prev != "" && !IsDraftSessionID(prev) {
 		prevBucket := h.PeekBucket(prev)
-		if prevBucket != nil && prevBucket.Attached && !prevBucket.ShouldStayAttached() {
+		if prevBucket != nil && prevBucket.Attached && !h.ShouldStayAttached(prev) {
 			prevBucket.Attached = false
 			detachPrev = true
 		}
@@ -145,7 +145,7 @@ func (h *Hub) attachAfterHistory(sessionID string) {
 				h.RefreshWorkspaceCommands(snap.Cwd, sessionID)
 			} else {
 				h.ApplySessionSnapshot(*snap)
-				if !cur.ShouldStayAttached() {
+				if !h.ShouldStayAttached(sessionID) {
 					h.RetireBackgroundSession(sessionID)
 				}
 			}
@@ -213,7 +213,7 @@ func (h *Hub) startSession(open func(context.Context) (*gateway.SessionSnapshot,
 	detachPrev := false
 	if prev != "" {
 		prevBucket := h.PeekBucket(prev)
-		if prevBucket != nil && prevBucket.Attached && !prevBucket.ShouldStayAttached() {
+		if prevBucket != nil && prevBucket.Attached && !h.ShouldStayAttached(prev) {
 			prevBucket.Attached = false
 			detachPrev = true
 		}
@@ -245,7 +245,7 @@ func (h *Hub) startSession(open func(context.Context) (*gateway.SessionSnapshot,
 					b.Draft = editorText
 				}
 				h.ApplySessionSnapshot(*snap)
-				if !b.ShouldStayAttached() {
+				if !h.ShouldStayAttached(snap.ID) {
 					h.RetireBackgroundSession(snap.ID)
 				}
 				return

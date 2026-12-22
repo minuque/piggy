@@ -209,6 +209,7 @@ type ServerSnapshot struct {
 	DefaultModel    *DefaultModelView       `json:"defaultModel"`
 	ScopedModels    bool                    `json:"scopedModels"`
 	WorkspaceGit    map[string]WorkspaceGit `json:"workspaceGit"`
+	RunningSessions map[string]int64        `json:"runningSessions,omitempty"`
 }
 
 type Keybinding struct {
@@ -375,19 +376,20 @@ type PreferencesResponse struct {
 }
 
 type ServerEvent struct {
-	Type        string                   `json:"type"`
-	Snapshot    json.RawMessage          `json:"snapshot,omitempty"`
-	SessionID   string                   `json:"sessionId,omitempty"`
-	Progress    *TranscriptProgress      `json:"progress,omitempty"`
-	Request     *ExtensionUIRequest      `json:"request,omitempty"`
-	Extension   string                   `json:"extension,omitempty"`
-	Event       string                   `json:"event,omitempty"`
-	Error       string                   `json:"error,omitempty"`
-	Changes     map[string]*WorkspaceGit `json:"changes,omitempty"`
-	Archives    map[string]int64         `json:"archives,omitempty"`
-	Preferences *UserPreferences         `json:"preferences,omitempty"`
-	Keybindings *KeybindingsView         `json:"keybindings,omitempty"`
-	Page        *TranscriptPageResponse  `json:"page,omitempty"`
+	Type         string                   `json:"type"`
+	Snapshot     json.RawMessage          `json:"snapshot,omitempty"`
+	SessionID    string                   `json:"sessionId,omitempty"`
+	Progress     *TranscriptProgress      `json:"progress,omitempty"`
+	Request      *ExtensionUIRequest      `json:"request,omitempty"`
+	Extension    string                   `json:"extension,omitempty"`
+	Event        string                   `json:"event,omitempty"`
+	Error        string                   `json:"error,omitempty"`
+	Changes      map[string]*WorkspaceGit `json:"changes,omitempty"`
+	Archives     map[string]int64         `json:"archives,omitempty"`
+	Preferences  *UserPreferences         `json:"preferences,omitempty"`
+	Keybindings  *KeybindingsView         `json:"keybindings,omitempty"`
+	Page         *TranscriptPageResponse  `json:"page,omitempty"`
+	RunningSince int64                    `json:"runningSince,omitempty"`
 }
 
 type CommandResult struct {

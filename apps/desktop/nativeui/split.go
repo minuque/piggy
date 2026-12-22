@@ -28,8 +28,7 @@ func (w *Workbench) initHostPanels() {
 		OnHostEvent:    sendEvent,
 		OnOpenExternal: w.openExternal,
 		IsBusy: func(sessionID string) bool {
-			b := w.hub.PeekBucket(sessionID)
-			return b != nil && b.LiveRunning
+			return w.hub.IsSessionRunning(sessionID)
 		},
 		OnCiteElement: func(sessionID, tabID, pageURL, selector, summary string) {
 			w.browser.Open.Set(false)

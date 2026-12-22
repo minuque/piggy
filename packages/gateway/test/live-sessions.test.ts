@@ -1,4 +1,4 @@
-import type { SessionSnapshot } from "@piggy/protocol"
+import type { ServerEvent, SessionSnapshot } from "@piggy/protocol"
 import { describe, expect, it, vi } from "vitest"
 import { GatewayError, type SessionRuntimeEvent } from "../src/core/runtime-types.js"
 import { LiveSessions, type ClientConnection } from "../src/server/live-sessions.js"
@@ -63,6 +63,7 @@ describe("LiveSessions.evict", () => {
     const live = new LiveSessions({
       service: { openSession: async () => fake.runtime } as never,
       broadcastServerSnapshot: vi.fn(),
+      broadcastEvent: vi.fn(),
       reportError: vi.fn(),
       isClosing: () => false,
     })
@@ -91,6 +92,7 @@ describe("LiveSessions 空闲保留", () => {
     const live = new LiveSessions({
       service: { openSession } as never,
       broadcastServerSnapshot: vi.fn(),
+      broadcastEvent: vi.fn(),
       reportError: vi.fn(),
       isClosing: () => false,
     })
@@ -127,6 +129,7 @@ describe("LiveSessions 外部改动", () => {
     const live = new LiveSessions({
       service: { openSession: async () => fake.runtime } as never,
       broadcastServerSnapshot: vi.fn(),
+      broadcastEvent: vi.fn(),
       reportError,
       isClosing: () => false,
     })
@@ -145,6 +148,7 @@ describe("LiveSessions 外部改动", () => {
     const other = new LiveSessions({
       service: { openSession: async () => broken.runtime } as never,
       broadcastServerSnapshot: vi.fn(),
+      broadcastEvent: vi.fn(),
       reportError,
       isClosing: () => false,
     })
@@ -160,6 +164,7 @@ describe("LiveSessions 历史基线", () => {
     const live = new LiveSessions({
       service: { openSession: async () => fake.runtime } as never,
       broadcastServerSnapshot: vi.fn(),
+      broadcastEvent: vi.fn(),
       reportError: vi.fn(),
       isClosing: () => false,
     })
@@ -207,5 +212,67 @@ describe("LiveSessions 历史基线", () => {
       live.execute(client, { command: "sync_history", sessionId: "s-1" }),
     ).rejects.toThrow("appended elsewhere")
     expect(sent(client)).toEqual([])
+  })
+})
+
+describe("LiveSessions 运行状态", () => {
+  function setup() {
+    const fake = fakeRuntime("idle")
+    const events: string[] = []
+    const broadcastEvent = vi.fn((event: ServerEvent) => {
+      if (event.type === "session_running_changed")
+        events.push(event.runningSince === undefined ? "ended" : "started")
+    })
+    const live = new LiveSessions({
+      service: { openSession: async () => fake.runtime } as never,
+      broadcastServerSnapshot: vi.fn(),
+      broadcastEvent,
+      reportError: vi.fn(),
+      isClosing: () => false,
+    })
+    const client: ClientConnection = {
+      ...connection(),
+      send: (message) => {
+        if (message.type === "event" && message.event.type === "session_snapshot")
+          events.push(message.event.snapshot.phase)
+      },
+    }
+    return { fake, live, client, events }
+  }
+
+  it("开始先于首个运行快照，结束晚于空闲快照，期间不重复广播", async () => {
+    const { fake, live, client, events } = setup()
+
+    await live.execute(client, { command: "attach_session", sessionId: "s-1" })
+    fake.setPhase("turn")
+    fake.emit({ type: "snapshot" })
+    await vi.waitFor(() => expect(events).toEqual(["idle", "started", "turn"]))
+    fake.emit({ type: "snapshot" })
+    await vi.waitFor(() => expect(events).toHaveLength(4))
+    expect(live.runningSessions()).toEqual({ "s-1": expect.any(Number) })
+
+    fake.setPhase("idle")
+    fake.emit({ type: "snapshot" })
+    await vi.waitFor(() =>
+      expect(events).toEqual(["idle", "started", "turn", "turn", "idle", "ended"]),
+    )
+    expect(live.runningSessions()).toEqual({})
+  })
+
+  it("没有连接的会话也报告结束，运行时出错时立即清除", async () => {
+    const { fake, live, client, events } = setup()
+
+    fake.setPhase("turn")
+    await live.execute(client, { command: "attach_session", sessionId: "s-1" })
+    await live.execute(client, { command: "detach_session", sessionId: "s-1" })
+    fake.setPhase("idle")
+    fake.emit({ type: "snapshot" })
+    await vi.waitFor(() => expect(events.at(-1)).toBe("ended"))
+
+    fake.setPhase("turn")
+    await live.execute(client, { command: "attach_session", sessionId: "s-1" })
+    fake.emit({ type: "error", error: new GatewayError("internal_error", "boom") })
+    expect(events.at(-1)).toBe("ended")
+    expect(live.runningSessions()).toEqual({})
   })
 })

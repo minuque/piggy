@@ -52,9 +52,10 @@ func (c *labClient) ForkSession(_ context.Context, sessionID, entryID string) (*
 	for _, x := range c.world.sessions {
 		metas = append(metas, x.meta)
 	}
+	running := c.runningLocked()
 	c.mu.Unlock()
 	c.emit(gateway.ServerEvent{Type: "session_history", SessionID: s.meta.ID, Page: page})
-	raw, _ := json.Marshal(gateway.ServerSnapshot{ServerID: "design-lab", ProtocolVersion: gateway.ProtocolVersion, Revision: int(now), Sessions: metas})
+	raw, _ := json.Marshal(gateway.ServerSnapshot{ServerID: "design-lab", ProtocolVersion: gateway.ProtocolVersion, Revision: int(now), Sessions: metas, RunningSessions: running})
 	go c.emit(gateway.ServerEvent{Type: "server_snapshot", Snapshot: raw})
 	return &snap, editorText, nil
 }
