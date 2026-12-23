@@ -1,5 +1,7 @@
 package gateway
 
+import "encoding/json"
+
 type HostError struct {
 	Code    string `json:"code"`
 	Message string `json:"message"`
@@ -67,6 +69,8 @@ type HostCall struct {
 	IgnoreCase    bool     `json:"ignoreCase,omitempty"`
 	Scrollback    *int     `json:"scrollback,omitempty"`
 	TimeoutMs     int      `json:"timeoutMs,omitempty"`
+	GridStep      int      `json:"gridStep,omitempty"`
+	Code          string   `json:"code,omitempty"`
 }
 
 type HostCallResult struct {
@@ -85,6 +89,14 @@ type HostCallResult struct {
 	Waited           string                `json:"waited,omitempty"`
 	Matched          bool                  `json:"matched,omitempty"`
 	Closed           *bool                 `json:"closed,omitempty"`
+	PNGBase64        string                `json:"pngBase64,omitempty"`
+	Width            int                   `json:"width,omitempty"`
+	Height           int                   `json:"height,omitempty"`
+	GridStep         int                   `json:"gridStep,omitempty"`
+	Bounds           *BoardBounds          `json:"bounds,omitempty"`
+	Elements         json.RawMessage       `json:"elements,omitempty"`
+	Files            json.RawMessage       `json:"files,omitempty"`
+	SelectedIDs      []string              `json:"selectedIds,omitzero"`
 }
 
 type HostRequest struct {

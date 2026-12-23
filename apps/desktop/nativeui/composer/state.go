@@ -268,6 +268,10 @@ func (s *State) AppendBrowserReference(hub *session.Hub, sessionID, tabID, pageU
 	s.appendDraftToken(hub, session.FormatBrowserContextRef(sessionID, tabID, pageURL, selector, summary))
 }
 
+func (s *State) AppendBoardReference(hub *session.Hub, sessionID, label, text string) {
+	s.appendDraftToken(hub, session.FormatBoardContextRef(sessionID, label, text))
+}
+
 func (s *State) CloseMenu() {
 	s.Trigger.Set(nil)
 	s.MentionResults.Set(nil)

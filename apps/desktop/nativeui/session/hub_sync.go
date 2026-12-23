@@ -123,6 +123,10 @@ func (h *Hub) HandleServerEvent(ev gateway.ServerEvent) {
 		}
 	case "dispatch_ledger_updated":
 		h.applyDispatches(ev.Records)
+	case "session_board_updated":
+		if h.Hooks.OnBoard != nil {
+			h.Hooks.OnBoard(ev.Board())
+		}
 	case "daily_note_updated":
 		h.applyDailyNote(ev)
 	case "daily_comments_updated":

@@ -107,6 +107,8 @@ type State struct {
 	HasTerminal      func(id string) bool
 	OnOpenSession    func(id string)
 	OnOpenDaily      func(date string)
+	OnOpenBoard      func()
+	OnEditMermaid    func(source string)
 	FindSubagent     func(session.SubagentSubject) string
 	FindPeer         func(session.PeerSubject) string
 	FindDispatch     func(session.DispatchSubject) string

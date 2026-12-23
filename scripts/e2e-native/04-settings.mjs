@@ -129,6 +129,15 @@ export async function runSettingsScenario(binPath) {
         await waitForDiagram(app, "终端工具")
         await app.pressKey("ext-back")
         await app.waitForText("Piggy 扩展")
+        const boardHead = extNodes.find(
+          (n) => n.key?.startsWith("ext-head:") && /[\\/]board[\\/]index\./.test(n.key),
+        )
+        assert.ok(boardHead, "board extension row header should exist")
+        await app.pressKey(boardHead.key)
+        await app.waitForText("一个会话一个文件")
+        await waitForDiagram(app, "会话画板")
+        await app.pressKey("ext-back")
+        await app.waitForText("Piggy 扩展")
         const modelToolsHead = extNodes.find(
           (n) => n.key?.startsWith("ext-head:") && /[\\/]model-tools[\\/]index\./.test(n.key),
         )

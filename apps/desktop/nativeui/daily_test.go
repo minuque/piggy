@@ -86,7 +86,7 @@ func TestSteppingFromTheDailyNote(t *testing.T) {
 	if next, _ := nextPanelView(panelDaily, 1, all); next != panelChat {
 		t.Fatalf("next = %v", next)
 	}
-	if prev, _ := nextPanelView(panelDaily, -1, all); prev != panelBrowser {
+	if prev, _ := nextPanelView(panelDaily, -1, all); prev != panelBoard {
 		t.Fatalf("previous = %v", prev)
 	}
 }

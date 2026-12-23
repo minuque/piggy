@@ -30,6 +30,7 @@ type HubHooks struct {
 	OnSessionEvent      func(kind, sessionID, title, body string)
 	SaveFile            func(defaultName, filterName, ext string, data []byte) error
 	OnOpenTree          func()
+	OnBoard             func(gateway.BoardSummary)
 	OnDailyNote         func(gateway.DailyNote)
 	OnDailyComments     func(date string, comments []gateway.DailyComment)
 }

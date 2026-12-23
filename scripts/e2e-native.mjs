@@ -22,6 +22,7 @@ const [
   { runReplyNotesScenario },
   { runDispatcherScenario },
   { runDailyNotesScenario },
+  { runBoardScenario },
   { ensureArtifacts },
   { runLiveApiSmokeScenario },
 ] = await Promise.all([
@@ -40,6 +41,7 @@ const [
   import("./e2e-native/13-reply-notes.mjs"),
   import("./e2e-native/14-dispatcher.mjs"),
   import("./e2e-native/15-daily-notes.mjs"),
+  import("./e2e-native/16-board.mjs"),
   import("./e2e-native/harness.mjs"),
   import("./e2e-native/smoke-live-api.mjs"),
 ])
@@ -63,6 +65,7 @@ const scenarios = [
   ["13-reply-notes", runReplyNotesScenario],
   ["14-dispatcher", runDispatcherScenario],
   ["15-daily-notes", runDailyNotesScenario],
+  ["16-board", runBoardScenario],
   ["smoke-live-api", runLiveApiSmokeScenario],
 ]
 

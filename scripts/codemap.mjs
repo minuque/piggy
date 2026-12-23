@@ -29,6 +29,10 @@ const QUICK_ROUTES = [
     "`packages/protocol/src/daily.ts` → `packages/extensions/src/daily-notes/` → `packages/gateway/src/store/daily-notes.ts`、`store/daily-markdown.ts`、`server/daily.ts` → `apps/desktop/nativeui/gateway/daily.go`、`session/hub_daily.go`、`session/daily_tool.go`、`dailynotes/`、`sidebar/daily.go`、`transcript/daily_card.go`",
   ],
   [
+    "会话画板",
+    "`apps/board-ui/src/`（改完跑 `pnpm --filter @piggy/board-ui build`）→ `packages/protocol/src/board.ts` → `packages/extensions/src/board/` → `packages/gateway/src/store/session-boards.ts`、`store/board-skeleton.ts`、`store/board-geometry.ts`、`server/boards.ts` → `apps/desktop/nativeui/gateway/board.go`、`boardpanel/`、`board_panel.go`、`session/board_tool.go`、`transcript/board_card.go`、`transcript/mermaid.go`",
+  ],
+  [
     "模型工具 / 生图 / 分类",
     "`packages/protocol/src/model-tools.ts` → `packages/extensions/src/model-tools/` → `packages/gateway/src/server/model-tools.ts`、`app/session-tools.ts` → `apps/desktop/nativeui/session/model_tool.go`、`transcript/model_card.go`、`transcript/thumbs.go`、`kit/images.go`",
   ],
@@ -185,6 +189,18 @@ export const CODEMAP_SECTIONS = [
         role: "内嵌浏览器标签页、脚本、挂起与 RPC",
       },
       {
+        dir: "apps/desktop/nativeui/boardpanel",
+        layer: "L3",
+        role: "会话画板面板：唯一 WebView 的创建与休眠、页面桥、宿主 RPC、引用与导出",
+      },
+      {
+        dir: "apps/desktop/nativeui/boardpanel/assets",
+        layer: "L3",
+        role: "画板前端的构建产物，由 `apps/board-ui/build.mjs` 生成，不手改",
+        summaryOnly: true,
+        withSubdirs: true,
+      },
+      {
         dir: "apps/desktop/nativeui/dailynotes",
         layer: "L3",
         role: "每日笔记面板：富文本编辑、段落级合并、自动保存、历史与批注",
@@ -232,6 +248,16 @@ export const CODEMAP_SECTIONS = [
     ],
   },
   {
+    title: "画板前端（apps/board-ui）",
+    entries: [
+      { dir: "apps/board-ui", role: "Excalidraw 画板页包配置与 esbuild 打包脚本" },
+      {
+        dir: "apps/board-ui/src",
+        role: "画板页：场景加载与三方合并、保存桥、网格截图、Mermaid 转换",
+      },
+    ],
+  },
+  {
     title: "网关后端（packages/gateway）",
     entries: [
       { dir: "packages/gateway", role: "网关包配置" },
@@ -262,7 +288,7 @@ export const CODEMAP_SECTIONS = [
       },
       {
         dir: "packages/gateway/src/store",
-        role: "偏好、快捷键、归档会话、扩展白名单与调度账本持久化",
+        role: "偏好、快捷键、归档会话、扩展白名单、调度账本与会话画板持久化",
       },
       { dir: "packages/gateway/test", role: "网关单测与夹具", summaryOnly: true },
     ],
@@ -280,7 +306,7 @@ export const CODEMAP_SECTIONS = [
       { dir: "packages/environment/src", role: "本地文件系统、工作区搜索排序与默认数据目录" },
       { dir: "packages/environment/test", role: "环境包单测", summaryOnly: true },
       { dir: "packages/extensions", role: "内置扩展包配置与规范说明" },
-      { dir: "packages/extensions/src", role: "内置扩展共用的网关契约调用" },
+      { dir: "packages/extensions/src", role: "内置扩展共用的网关与宿主契约调用" },
       {
         dir: "packages/extensions/src/agent-to-agent",
         role: "Agent to agent：跨会话发消息、读答复、叫停与收件箱工具扩展",
@@ -305,6 +331,11 @@ export const CODEMAP_SECTIONS = [
       {
         dir: "packages/extensions/src/dispatcher",
         role: "Dispatcher：派发、跟踪、迁出与清理独立任务会话的工具扩展",
+        extDir: true,
+      },
+      {
+        dir: "packages/extensions/src/board",
+        role: "会话画板：读、画、改、删、Mermaid 导入与截图的工具扩展",
         extDir: true,
       },
       { dir: "packages/extensions/src/file-mentions", role: "@ 文件引用展开扩展", extDir: true },
@@ -374,13 +405,17 @@ function compareAscii(a, b) {
 
 function groupFilesByDir(files) {
   const dirs = new Map()
+  const folded = CODEMAP_SECTIONS.flatMap((section) => section.entries)
+    .filter((entry) => entry.withSubdirs)
+    .map((entry) => entry.dir)
   const unique = new Set(files.map((raw) => normalizePath(raw).trim()).filter(Boolean))
 
   unique.add(DOC_PATH)
 
   for (const file of unique) {
     const slash = file.lastIndexOf("/")
-    const dir = slash < 0 ? "." : file.slice(0, slash)
+    const own = slash < 0 ? "." : file.slice(0, slash)
+    const dir = folded.find((parent) => own.startsWith(`${parent}/`)) ?? own
     const name = slash < 0 ? file : file.slice(slash + 1)
     const list = dirs.get(dir)
 

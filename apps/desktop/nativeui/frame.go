@@ -68,11 +68,13 @@ func (w *Workbench) viewFrame() {
 		ui.Watch(w.terminal.Open.Get, func(open, _ bool) {
 			if open {
 				w.browser.Open.Set(false)
+				w.boardPanel.Close()
 			}
 		})
 		ui.Watch(w.browser.Open.Get, func(open, _ bool) {
 			if open {
 				w.terminal.Open.Set(false)
+				w.boardPanel.Close()
 			}
 		})
 	}
@@ -81,10 +83,24 @@ func (w *Workbench) viewFrame() {
 		if open {
 			w.closeBrowserPanel()
 			w.closeTerminalPanel()
+			w.boardPanel.Close()
 			w.workspace.Close()
 		}
 		sb.SyncSelection(w.hub)
 	})
+	ui.Watch(w.workspace.Open.Get, func(open, _ bool) {
+		if open {
+			w.boardPanel.Close()
+		}
+	})
+	ui.Watch(w.boardPanel.Open.Get, func(open, _ bool) {
+		if open {
+			w.daily.Close()
+			w.closeBrowserPanel()
+			w.closeTerminalPanel()
+		}
+	})
+	ui.Effect(func() { w.boardPanel.SetDark(c.Theme().Dark) })
 	ui.Watch(func() bool {
 		return w.workspace.Open.Get() || w.terminalOpen() || w.browser != nil && w.browser.Open.Get()
 	}, func(open, _ bool) {

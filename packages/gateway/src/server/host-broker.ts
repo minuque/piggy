@@ -39,7 +39,7 @@ const WAITING_OPS = new Set<HostCall["op"]>([
 ])
 
 function isCapability(value: unknown): value is HostCapability {
-  return value === "terminal" || value === "browser"
+  return value === "terminal" || value === "browser" || value === "board"
 }
 
 export class HostBroker {

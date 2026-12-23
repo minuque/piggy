@@ -97,6 +97,7 @@ func (w *Workbench) buildHubHooks(opts WorkbenchOptions) session.HubHooks {
 		OnSessionEvent: w.notices.SessionEvent,
 		SaveFile:       w.saveFile,
 		OnOpenTree:     func() { w.sessionTree.Show(w.hub) },
+		OnBoard:        func(summary gateway.BoardSummary) { w.boardPanel.OnBoard(summary) },
 		OnDailyNote:    func(note gateway.DailyNote) { w.daily.OnNote(note) },
 		OnDailyComments: func(date string, comments []gateway.DailyComment) {
 			w.daily.OnComments(date, comments)
@@ -158,6 +159,9 @@ func (w *Workbench) syncHeader() {
 	}
 	if w.browser != nil {
 		w.browser.SyncSession(w.hub.ActiveSessionID)
+	}
+	if w.boardPanel != nil {
+		w.boardPanel.SyncSession(w.boardSession())
 	}
 }
 

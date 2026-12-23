@@ -8,6 +8,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/board"
+	"github.com/minuque/piggy/apps/desktop/nativeui/boardpanel"
 	"github.com/minuque/piggy/apps/desktop/nativeui/browserpanel"
 	"github.com/minuque/piggy/apps/desktop/nativeui/composer"
 	"github.com/minuque/piggy/apps/desktop/nativeui/contextview"
@@ -50,7 +51,7 @@ func (w *Workbench) viewMainWithWorkspace(slotW func() float32) {
 			ui.Show(w.daily.Open, func() {
 				dailynotes.Header(w.themeState, w.daily, daily)
 			}, func() {
-				ui.Show(func() bool { return !browserOpen() && !w.terminalOpen() && w.workspace.Open.Get() }, func() {
+				ui.Show(func() bool { return !w.boardPanel.Open.Get() && !browserOpen() && !w.terminalOpen() && w.workspace.Open.Get() }, func() {
 					workspace.Header(w.themeState, w.workspace, w.hub, actions)
 				}, func() {
 					w.viewHeader(slotW)
@@ -71,18 +72,24 @@ func (w *Workbench) viewMainWithWorkspace(slotW func() float32) {
 				ui.Show(w.daily.Open, func() {
 					dailynotes.Body(w.themeState, w.daily, daily)
 				}, func() {
-					ui.Show(browserOpen, func() {
+					ui.Show(w.boardPanel.Open, func() {
 						ui.Column().Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0), w.viewEnter()).Children(func() {
-							browserpanel.View(w.themeState, w.browser, func() string { return w.activeSessionID.Peek() })
+							boardpanel.View(w.boardPanel)
 						})
 					}, func() {
-						ui.Show(w.terminalOpen, func() {
-							w.viewTerminal()
+						ui.Show(browserOpen, func() {
+							ui.Column().Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0), w.viewEnter()).Children(func() {
+								browserpanel.View(w.themeState, w.browser, func() string { return w.activeSessionID.Peek() })
+							})
 						}, func() {
-							ui.Show(w.workspace.Open, func() {
-								workspace.Body(w.themeState, w.workspace, w.hub, actions)
+							ui.Show(w.terminalOpen, func() {
+								w.viewTerminal()
 							}, func() {
-								w.viewMain()
+								ui.Show(w.workspace.Open, func() {
+									workspace.Body(w.themeState, w.workspace, w.hub, actions)
+								}, func() {
+									w.viewMain()
+								})
 							})
 						})
 					})
@@ -146,9 +153,10 @@ func (w *Workbench) viewSwitch() {
 		style.NoShrink(true),
 	).Children(func() {
 		browserOpen := func() bool { return w.browser != nil && w.browser.Open.Get() }
-		overlayOpen := func() bool { return w.daily.Open.Get() || browserOpen() || w.terminalOpen() }
+		overlayOpen := func() bool { return w.daily.Open.Get() || w.boardPanel.Open.Get() || browserOpen() || w.terminalOpen() }
 		closeBrowser := func() {
 			w.daily.Close()
+			w.boardPanel.Close()
 			w.closeBrowserPanel()
 			w.closeTerminalPanel()
 		}
@@ -199,6 +207,10 @@ func (w *Workbench) viewSwitch() {
 				Active: browserOpen, OnClick: w.toggleBrowser, Badge: w.viewBrowserDot,
 			})
 		}
+		w.switchButton(header.Switch{
+			Key: "view-board", Binding: "piggy.board.toggle", Icon: "shapes", Label: locales.BoardTitle,
+			Active: w.boardPanel.Open.Get, OnClick: w.boardPanel.Toggle, Badge: w.viewBoardDot,
+		})
 	})
 }
 

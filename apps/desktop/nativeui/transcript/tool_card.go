@@ -190,6 +190,8 @@ func viewToolCard(ts *theme.ThemeState, st *State, hub *session.Hub, key string,
 		inputText = session.DispatchInputText(entry)
 	} else if _, daily := session.DailyOf(entry); daily {
 		inputText = session.DailyInputText(entry)
+	} else if _, drawn := session.BoardToolOf(entry); drawn {
+		inputText = prettyText(session.BoardInputText(entry))
 	} else if _, model := session.ModelToolOf(entry); model {
 		inputText = prettyText(session.ModelToolInputText(entry))
 	} else if entry.Variant == "command" {
@@ -230,5 +232,6 @@ func viewToolCard(ts *theme.ThemeState, st *State, hub *session.Hub, key string,
 		viewPeerFooter(st, key, entry)
 		viewDispatchFooter(st, key, entry)
 		viewDailyFooter(st, key, entry)
+		viewBoardFooter(st, key, entry)
 	})
 }

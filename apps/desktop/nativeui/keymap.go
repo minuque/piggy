@@ -45,6 +45,7 @@ func (w *Workbench) keyActions() map[string]keyAction {
 			}
 			w.daily.Close()
 			w.closeBrowserPanel()
+			w.boardPanel.Close()
 			if tab == "" {
 				w.workspace.Close()
 			} else {
@@ -86,6 +87,7 @@ func (w *Workbench) keyActions() map[string]keyAction {
 		"piggy.view.git":               {run: showView(workspace.TabGit)},
 		"piggy.terminal.toggle":        {run: act(w.toggleTerminal)},
 		"piggy.browser.toggle":         {run: act(w.toggleBrowser)},
+		"piggy.board.toggle":           {run: act(w.boardPanel.Toggle)},
 		"piggy.daily.toggle":           {run: act(w.daily.Toggle)},
 		"piggy.view.previous":          {scope: scopeEmptyInput, run: stepView(-1)},
 		"piggy.view.next":              {scope: scopeEmptyInput, run: stepView(1)},

@@ -35,6 +35,7 @@ var keybindingGroups = []keybindingGroup{
 		{"piggy.view.git", locales.KeybindingViewGit, nil},
 		{"piggy.terminal.toggle", locales.KeybindingToggleTerminal, nil},
 		{"piggy.browser.toggle", locales.KeybindingToggleBrowser, nil},
+		{"piggy.board.toggle", locales.KeybindingToggleBoard, nil},
 		{"piggy.daily.toggle", locales.KeybindingToggleDaily, nil},
 		{"piggy.view.previous", locales.KeybindingViewPrevious, locales.KeybindingViewCycleDesc},
 		{"piggy.view.next", locales.KeybindingViewNext, locales.KeybindingViewCycleDesc},

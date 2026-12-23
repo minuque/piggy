@@ -23,6 +23,7 @@ const (
 	UserPartReplyRef
 	UserPartTerminalRef
 	UserPartBrowserRef
+	UserPartBoardRef
 )
 
 type UserPart struct {

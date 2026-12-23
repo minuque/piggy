@@ -301,7 +301,7 @@ func (s *State) viewMermaidCodeBlock(b *markdown.CodeBlockView) {
 			markdown.DefaultCodeBlock(b)
 			return
 		}
-		viewMermaidCard(b, svgDoc, showSource)
+		s.viewMermaidCard(b, svgDoc, showSource)
 	})
 }
 
@@ -348,7 +348,7 @@ func viewMermaidErrorBlock(b *markdown.CodeBlockView, err error) {
 	})
 }
 
-func viewMermaidCard(b *markdown.CodeBlockView, svgDoc *ui.SVG, showSource *ui.Signal[bool]) {
+func (s *State) viewMermaidCard(b *markdown.CodeBlockView, svgDoc *ui.SVG, showSource *ui.Signal[bool]) {
 	langLabel := b.Language
 	if langLabel == "" {
 		langLabel = "mermaid"
@@ -400,6 +400,11 @@ func viewMermaidCard(b *markdown.CodeBlockView, svgDoc *ui.SVG, showSource *ui.S
 					return locales.MermaidSourceTab()
 				}).Unselectable()
 			})
+			if s.OnEditMermaid != nil {
+				theme.SmallIconButton("shapes", locales.BoardEditMermaid()).Key("mermaid-edit").OnClick(func() {
+					s.OnEditMermaid(normalizeMermaidSource(strings.ToLower(strings.TrimSpace(b.Language)), strings.TrimSpace(b.Code())))
+				})
+			}
 			b.CopyButton()
 		})
 

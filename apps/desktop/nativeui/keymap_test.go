@@ -4,9 +4,9 @@ import (
 	"testing"
 )
 
-func TestNextPanelViewCyclesAllFive(t *testing.T) {
+func TestNextPanelViewCyclesAllSix(t *testing.T) {
 	all := func(panelView) bool { return true }
-	want := []panelView{panelFiles, panelGit, panelTerminal, panelBrowser, panelChat}
+	want := []panelView{panelFiles, panelGit, panelTerminal, panelBrowser, panelBoard, panelChat}
 	cur := panelChat
 	for _, w := range want {
 		next, ok := nextPanelView(cur, 1, all)
@@ -15,7 +15,7 @@ func TestNextPanelViewCyclesAllFive(t *testing.T) {
 		}
 		cur = next
 	}
-	wantBack := []panelView{panelBrowser, panelTerminal, panelGit, panelFiles, panelChat}
+	wantBack := []panelView{panelBoard, panelBrowser, panelTerminal, panelGit, panelFiles, panelChat}
 	for _, w := range wantBack {
 		next, ok := nextPanelView(cur, -1, all)
 		if !ok || next != w {

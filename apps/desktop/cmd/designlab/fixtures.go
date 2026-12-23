@@ -129,6 +129,7 @@ func richSession() *labSession {
 	termCall, termRes := toolPair("c-term", "terminal_open", ts(5), map[string]any{"command": "pnpm dev", "title": "官网"}, "term-lab-1 \"官网\" · running · listening on :5173\nready in 180 ms", false)
 	termRes.Details = json.RawMessage(`{"subject":{"terminalId":"term-lab-1","title":"官网","command":"pnpm dev","status":"running","ports":[5173],"waited":"match"}}`)
 	modelCalls, modelResults := labModelTools(ts(6))
+	boardCalls, boardResults := labBoardTools(ts(6))
 	return &labSession{
 		meta: meta("s-rich", "Markdown 与工具调用全集", labCwdMain, 3),
 		history: []gateway.TranscriptItem{
@@ -147,6 +148,8 @@ func richSession() *labSession {
 			systemAt("r-e5", ts(5), gateway.SystemEvent{Kind: "extension_message", CustomType: "部署预览", Content: []gateway.ContentPart{text("预览已生成：design-lab #42")}}),
 			assistantAt("r-a5", ts(6), append([]gateway.ContentPart{text("画两张封面备选，再给反馈分个类。")}, modelCalls...)...),
 			modelResults[0], modelResults[1], modelResults[2], modelResults[3],
+			assistantAt("r-a6", ts(6), append([]gateway.ContentPart{text("把两层关系画到画板上。")}, boardCalls...)...),
+			boardResults[0], boardResults[1],
 			userAt("r-u2", ts(6), "总结一下"),
 			assistantAt("r-a4", ts(7), thinking("用户要总结。列出结论、表格、代码和流程图，覆盖所有 Markdown 元素。"), text(richMarkdown)),
 		},
@@ -625,6 +628,7 @@ func extensionScopeFixture() gateway.ExtensionScopePayload {
 			{Path: "builtin:dispatcher", Name: "dispatcher", DisplayName: "调度器", Description: "让调度器会话把任务派给独立会话，并跟踪、合入与清理", Source: "builtin", Origin: "builtin", Enabled: true, Loaded: true, Tools: []string{"dispatch_task", "dispatch_list", "dispatch_handoff_worktree", "dispatch_cleanup", "dispatch_ack"}},
 			{Path: "builtin:daily-notes", Name: "daily-notes", DisplayName: "每日笔记", Description: "让模型读写你的每日笔记，处理里面的待办和批注", Source: "builtin", Origin: "builtin", Enabled: true, Loaded: true, Tools: []string{"daily_read", "daily_list", "daily_edit", "daily_comment_resolve"}},
 			{Path: "builtin:model-tools", Name: "model-tools", DisplayName: "模型工具", Description: "让模型调用你已登录的生图模型和分类模型：画图、改图，或给一段内容做判断", Source: "builtin", Origin: "builtin", Enabled: true, Loaded: true, Tools: []string{"model_list", "generate_images", "classify"}},
+			{Path: "builtin:board", Name: "board", DisplayName: "会话画板", Description: "给每个会话一块 Excalidraw 画板，你和模型一起画", Source: "builtin", Origin: "builtin", Enabled: true, Loaded: true, Tools: []string{"board_read", "board_add", "board_update", "board_remove", "board_mermaid", "board_view"}},
 		},
 		Pi: []gateway.ExtensionItem{
 			{Path: `C:\Users\lab\.pi\agent\extensions\lint.ts`, Name: "lint", Description: "保存后运行 lint 并回报问题", Source: "local", Origin: "pi", PiEnabled: &piOff, Enabled: true, Loaded: true, Tools: []string{"lint_run", "lint_fix"}, Diagnostics: []gateway.ExtensionDiagnostic{{API: "ctx.ui.setFooter", Count: 3, Note: "TUI only"}, {API: "ctx.ui.custom", Count: 1}}},
@@ -712,6 +716,7 @@ func fullWorld() labWorld {
 		}, append(subagentSessions(), dispatchSessions()...)...),
 		dispatches: labDispatches(),
 		daily:      labDailyNotes(),
+		boards:     labBoards(),
 	}
 }
 
@@ -748,6 +753,7 @@ func labKeybindings() gateway.KeybindingsView {
 		{ID: "piggy.view.chat", Default: "ctrl+1"},
 		{ID: "piggy.view.files", Default: "ctrl+2"},
 		{ID: "piggy.view.git", Default: "ctrl+3"},
+		{ID: "piggy.board.toggle", Default: "ctrl+4"},
 		{ID: "piggy.daily.toggle", Default: "ctrl+shift+d"},
 		{ID: "piggy.view.previous", Default: "ctrl+left"},
 		{ID: "piggy.view.next", Default: "ctrl+right"},

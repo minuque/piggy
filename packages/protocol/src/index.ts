@@ -6,6 +6,8 @@ export {
 } from "./attachments.js"
 
 export {
+  BOARD_QUOTE_MAX,
+  boardReference,
   BROWSER_QUOTE_MAX,
   browserReference,
   collectContextReferences,
@@ -29,6 +31,7 @@ export {
   TERMINAL_QUOTE_MAX,
   terminalReference,
   withReplyComment,
+  type BoardReference,
   type BrowserReference,
   type ContextReference,
   type ContextReferenceMatch,
@@ -374,6 +377,47 @@ export type {
   ModelToolsCallResult,
   ModelToolStopReason,
 } from "./model-tools.js"
+
+export {
+  BOARD_ADD_TOOL,
+  BOARD_BATCH_MAX,
+  BOARD_ELEMENTS_MAX,
+  BOARD_FILL_STYLES,
+  BOARD_GRID_STEP,
+  BOARD_MERMAID_MAX,
+  BOARD_MERMAID_TOOL,
+  BOARD_READ_TOOL,
+  BOARD_READ_TOOLS,
+  BOARD_REMOVE_TOOL,
+  BOARD_SHAPES,
+  BOARD_STROKE_STYLES,
+  BOARD_TEXT_MAX,
+  BOARD_TOOLS,
+  BOARD_UPDATE_TOOL,
+  BOARD_VIEW_TOOL,
+  isBoardSessionId,
+} from "./board.js"
+
+export type {
+  BoardBounds,
+  BoardCall,
+  BoardCallResult,
+  BoardElement,
+  BoardEvent,
+  BoardFillStyle,
+  BoardHostCall,
+  BoardHostCallResult,
+  BoardPatch,
+  BoardSaveResult,
+  BoardShape,
+  BoardSkeleton,
+  BoardSlimElement,
+  BoardSource,
+  BoardStrokeStyle,
+  BoardStyle,
+  SessionBoard,
+  SessionBoardSummary,
+} from "./board.js"
 
 export { canonicalizeWorkspacePath } from "./workspace-path.js"
 

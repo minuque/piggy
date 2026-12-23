@@ -1,4 +1,5 @@
 import type { A2aCall, A2aCallResult } from "./a2a.js"
+import type { BoardCall, BoardCallResult } from "./board.js"
 import type { DailyCall, DailyCallResult } from "./daily.js"
 import type { DispatcherCall, DispatcherCallResult } from "./dispatcher.js"
 import type { HostErrorCode } from "./host.js"
@@ -39,6 +40,7 @@ export type GatewayCall =
   | DispatcherCall
   | DailyCall
   | ModelToolsCall
+  | BoardCall
 
 export type GatewayCallResult =
   | { op: "context.search"; hits: ContextSearchHit[]; more: boolean }
@@ -49,6 +51,7 @@ export type GatewayCallResult =
   | DispatcherCallResult
   | DailyCallResult
   | ModelToolsCallResult
+  | BoardCallResult
 
 export type GatewayCallFor<Op extends GatewayCall["op"]> = Extract<GatewayCall, { op: Op }>
 

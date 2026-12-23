@@ -19,6 +19,10 @@ type dispatchClient struct {
 	calls []string
 }
 
+func (c *dispatchClient) DoJSON(context.Context, string, string, any, any) error {
+	return errors.New("stub: no JSON endpoints")
+}
+
 func (c *dispatchClient) note(call string) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()

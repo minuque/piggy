@@ -7,6 +7,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/board"
+	"github.com/minuque/piggy/apps/desktop/nativeui/boardpanel"
 	"github.com/minuque/piggy/apps/desktop/nativeui/browserpanel"
 	"github.com/minuque/piggy/apps/desktop/nativeui/changelog"
 	"github.com/minuque/piggy/apps/desktop/nativeui/composer"
@@ -87,6 +88,7 @@ type Workbench struct {
 	workspace   *workspace.State
 	terminal    *terminalpanel.State
 	browser     *browserpanel.State
+	boardPanel  *boardpanel.State
 	daily       *dailynotes.State
 
 	connError        *ui.Signal[string]
@@ -200,6 +202,8 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 	w.transcript.HasTerminal = func(id string) bool { return w.terminal.HasPane(w.activeSessionID.Get(), id) }
 	w.transcript.OnOpenSession = w.hub.SelectSession
 	w.transcript.OnOpenDaily = w.daily.Show
+	w.transcript.OnOpenBoard = w.openBoard
+	w.transcript.OnEditMermaid = w.editMermaid
 	w.transcript.FindSubagent = func(subject session.SubagentSubject) string {
 		w.sidebar.SessionsRev.Get()
 		return w.hub.SubagentFor(w.activeSessionID.Get(), subject)
@@ -231,8 +235,10 @@ func (w *Workbench) AttachWindow(win *mygo.Window) {
 	if w.browser != nil {
 		w.browser.SetWindow(win)
 	}
+	w.boardPanel.SetWindow(win)
 	w.alwaysOnTop.Set(win.IsAlwaysOnTop())
 	mygo.App.OnLocaleChanged(func(string) {
+		w.boardPanel.SyncLocale()
 		w.sidebar.Rebuild(w.hub)
 		if w.transcript != nil {
 			w.transcript.SyncRows(w.hub)
@@ -302,6 +308,7 @@ func (w *Workbench) DetachClient() {
 		w.AttachClient(nil)
 		return
 	}
+	w.boardPanel.FlushSync()
 	done := make(chan struct{})
 	w.win.Update(func() {
 		w.daily.FlushSync()

@@ -1,3 +1,4 @@
+import type { BoardEvent } from "./board.js"
 import type { DailyEvent } from "./daily.js"
 import type { DispatchRecord, WorktreeHandoffResult } from "./dispatcher.js"
 import type {
@@ -278,6 +279,7 @@ export type ServerEvent =
   | { type: "subagent_updated"; session: SessionMetadata }
   | { type: "dispatch_ledger_updated"; records: DispatchRecord[] }
   | DailyEvent
+  | BoardEvent
   | {
       type: "session_progress"
       sessionId: string

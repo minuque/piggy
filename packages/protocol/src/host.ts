@@ -1,4 +1,6 @@
-export type HostCapability = "terminal" | "browser"
+import type { BoardHostCall, BoardHostCallResult } from "./board.js"
+
+export type HostCapability = "terminal" | "browser" | "board"
 
 export type HostErrorCode =
   | "unavailable"
@@ -173,6 +175,7 @@ export type HostCall =
       sessionId: string
       tabId: string
     }
+  | BoardHostCall
 
 export type HostCallResult =
   | { op: "terminal.list"; terminals: TerminalSummary[] }
@@ -196,6 +199,7 @@ export type HostCallResult =
   | { op: "browser.eval"; tab: BrowserTabSummary; value: string }
   | { op: "browser.console"; tab: BrowserTabSummary; entries: BrowserConsoleEntry[] }
   | { op: "browser.close"; closed: boolean }
+  | BoardHostCallResult
 
 export type HostCallResultFor<Op extends HostCall["op"]> = Extract<HostCallResult, { op: Op }>
 
@@ -242,5 +246,6 @@ export interface HostChannels {
 }
 
 export function hostCallCapability(call: HostCall): HostCapability {
-  return call.op.startsWith("terminal.") ? "terminal" : "browser"
+  if (call.op.startsWith("terminal.")) return "terminal"
+  return call.op.startsWith("board.") ? "board" : "browser"
 }

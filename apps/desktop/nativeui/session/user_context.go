@@ -25,13 +25,14 @@ const (
 	replyCommentMax      = 4000
 	terminalQuoteMax     = 8000
 	browserQuoteMax      = 8000
+	boardQuoteMax        = 8000
 	replyLabelMax        = 48
 )
 
 var (
 	reContextID          = regexp.MustCompile(`^[A-Za-z0-9_.:-]{1,128}$`)
-	reContextEntry       = regexp.MustCompile(`<context kind="(session|reply|terminal|browser)" id="(ctx-\d+)">\n([\s\S]*?)\n</context>`)
-	reContextMarker      = regexp.MustCompile(`\[(Session|Reply|Terminal|Browser): ([^\[\]\n]*); ref=(ctx-\d+)\]`)
+	reContextEntry       = regexp.MustCompile(`<context kind="(session|reply|terminal|browser|board)" id="(ctx-\d+)">\n([\s\S]*?)\n</context>`)
+	reContextMarker      = regexp.MustCompile(`\[(Session|Reply|Terminal|Browser|Board): ([^\[\]\n]*); ref=(ctx-\d+)\]`)
 	reContextLink        = regexp.MustCompile(`\[([^\[\]\n]{0,512})\]\((piggy-context://v1/[^\s)]+)\)`)
 	reContextUnescape    = regexp.MustCompile(`(?i)&lt;(/?(?:piggy_context|context)\b)`)
 	reImageNotesSuffix   = regexp.MustCompile(`(?:\A|\n\n)\[Image[ :][^\n]*\](?:\n\[Image[ :][^\n]*\])*\z`)
@@ -199,6 +200,28 @@ func parseEnvelopeEntry(kind, body string) (contextRef, bool) {
 		return contextRef{kind: "browser", sessionID: sid, entryID: tid, text: quoteText, label: label}, true
 	}
 
+	if kind == "board" {
+		var title, sid string
+		start := -1
+		for i, line := range lines {
+			if v, ok := strings.CutPrefix(line, "title: "); ok && title == "" {
+				title = v
+			}
+			if v, ok := strings.CutPrefix(line, "sessionId: "); ok && sid == "" {
+				sid = strings.TrimSpace(v)
+			}
+			if line == "elements:" {
+				start = i + 1
+				break
+			}
+		}
+		if start < 0 || start >= len(lines)-1 {
+			return contextRef{}, false
+		}
+		text := unescapeContextPayload(dedentTwoSpaces(lines[start : len(lines)-1]))
+		return boardContextRef(sid, unescapeContextPayload(title), text)
+	}
+
 	var sid, eid string
 	quoteIdx := -1
 	for i, line := range lines {
@@ -280,6 +303,13 @@ func parseContextHref(href, label string) (contextRef, bool) {
 	}
 	if kind == "session" && eid == "" && !hasQuery {
 		return contextRef{kind: "session", sessionID: sid, label: sanitizeContextLabel(label, "session")}, true
+	}
+	if kind == "board" && eid == "" && hasQuery {
+		params, err := url.ParseQuery(query)
+		if texts := params["text"]; err == nil && len(params) == 1 && len(texts) == 1 {
+			return boardContextRef(sid, label, texts[0])
+		}
+		return contextRef{}, false
 	}
 	if kind == "terminal" && reContextID.MatchString(eid) && hasQuery {
 		params, err := url.ParseQuery(query)
@@ -365,6 +395,13 @@ func parseContextHref(href, label string) (contextRef, bool) {
 	}, true
 }
 
+func boardContextRef(sessionID, label, text string) (contextRef, bool) {
+	if !reContextID.MatchString(sessionID) || strings.TrimSpace(text) == "" || utf8.RuneCountInString(text) > boardQuoteMax {
+		return contextRef{}, false
+	}
+	return contextRef{kind: "board", sessionID: sessionID, text: text, label: sanitizeContextLabel(label, "board")}, true
+}
+
 func contextRefToPart(ref contextRef) UserPart {
 	if ref.kind == "session" {
 		return UserPart{
@@ -381,6 +418,9 @@ func contextRefToPart(ref contextRef) UserPart {
 			Label:     ref.label,
 			Quote:     ref.text,
 		}
+	}
+	if ref.kind == "board" {
+		return UserPart{Kind: UserPartBoardRef, SessionID: ref.sessionID, Label: ref.label, Quote: ref.text}
 	}
 	if ref.kind == "browser" {
 		return UserPart{
@@ -399,55 +439,6 @@ func contextRefToPart(ref contextRef) UserPart {
 		Quote:     ref.text,
 		Comment:   ref.comment,
 	}
-}
-
-func SessionContextLink(sessionID, title string) (label, href string, ok bool) {
-	sid := strings.TrimSpace(sessionID)
-	if !reContextID.MatchString(sid) {
-		return "", "", false
-	}
-	return sanitizeContextLabel(title, "session"), contextHrefPrefix + "session/" + sid, true
-}
-
-func FormatTerminalContextRef(sessionID, terminalID, title, text string) string {
-	sid := strings.TrimSpace(sessionID)
-	tid := strings.TrimSpace(terminalID)
-	if !reContextID.MatchString(sid) {
-		sid = "draft"
-	}
-	if !reContextID.MatchString(tid) {
-		tid = "term-1"
-	}
-	cleanTitle := sanitizeContextLabel(title, "terminal")
-	quote := clipRunes(strings.TrimSpace(text), terminalQuoteMax)
-	if quote == "" {
-		return ""
-	}
-	q := url.Values{}
-	q.Set("title", cleanTitle)
-	q.Set("text", quote)
-	return "[" + cleanTitle + "](" + contextHrefPrefix + "terminal/" + sid + "/" + tid + "?" + q.Encode() + ")"
-}
-
-func FormatBrowserContextRef(sessionID, tabID, pageURL, selector, summary string) string {
-	sid := strings.TrimSpace(sessionID)
-	tid := strings.TrimSpace(tabID)
-	if !reContextID.MatchString(sid) {
-		sid = "draft"
-	}
-	if !reContextID.MatchString(tid) {
-		tid = "tab-1"
-	}
-	cleanSel := sanitizeContextLabel(selector, "element")
-	quote := clipRunes(strings.TrimSpace(summary), browserQuoteMax)
-	if quote == "" {
-		return ""
-	}
-	q := url.Values{}
-	q.Set("url", clipRunes(strings.TrimSpace(pageURL), 2000))
-	q.Set("selector", cleanSel)
-	q.Set("text", quote)
-	return "[" + cleanSel + "](" + contextHrefPrefix + "browser/" + sid + "/" + tid + "?" + q.Encode() + ")"
 }
 
 func stripContextFreeBlocks(text string) (string, []AttachedFile) {
@@ -527,6 +518,8 @@ func splitContextSegments(body string, refs map[string]contextRef) []UserPart {
 			expected = "terminal"
 		} else if kindWord == "Browser" {
 			expected = "browser"
+		} else if kindWord == "Board" {
+			expected = "board"
 		}
 		ref, ok := refs[refID]
 		if !ok || ref.kind != expected {
@@ -565,6 +558,10 @@ func formatContextDisplayText(clean string, refs map[string]contextRef, stripDan
 			b.WriteByte(']')
 		case UserPartTerminalRef:
 			b.WriteString("[Terminal: ")
+			b.WriteString(markerLabel(seg.Label))
+			b.WriteByte(']')
+		case UserPartBoardRef:
+			b.WriteString("[Board: ")
 			b.WriteString(markerLabel(seg.Label))
 			b.WriteByte(']')
 		case UserPartBrowserRef:

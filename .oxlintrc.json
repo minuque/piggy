@@ -43,6 +43,7 @@
     ".claude",
     ".agents",
     "docs",
+    "apps/desktop/nativeui/boardpanel/assets",
     ".tmp",
     ".worktrees",
     ".ryugi",

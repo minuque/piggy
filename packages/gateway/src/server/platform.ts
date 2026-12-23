@@ -20,8 +20,10 @@ import {
   SessionArchivesError,
   type SessionArchivesStore,
 } from "../store/session-archives.js"
+import type { SessionBoardsStore } from "../store/session-boards.js"
 import type { DailyNotesStore } from "../store/daily-notes.js"
 import type { A2a } from "./a2a.js"
+import { boardError, boardRoutes } from "./boards.js"
 import type { Dispatcher } from "./dispatcher.js"
 import { dailyError, dailyRoutes } from "./daily.js"
 import { fsRoutes } from "./fs-routes.js"
@@ -43,6 +45,7 @@ export type PlatformRequestDeps = HttpDeps & {
   dispatcher: Pick<Dispatcher, "forget">
   keybindings: KeybindingsStore
   dailyNotes: DailyNotesStore
+  boards: SessionBoardsStore
   sessions: {
     evictSession(sessionId: string): Promise<void>
   }
@@ -183,6 +186,7 @@ const platformRoutes = {
     await ctx.deps.sessionArchives.remove(id)
     await ctx.deps.a2a.forget(id)
     await ctx.deps.dispatcher.forget(id)
+    await ctx.deps.boards.forget(id)
     return { ok: true }
   },
 
@@ -294,9 +298,9 @@ const platformError: MapError = (error, route) => {
   if (error instanceof SessionArchivesCorruptedError)
     return new HttpError(409, "SESSION_ARCHIVES_CORRUPTED")
 
-  const daily = dailyError(error)
+  const known = dailyError(error) ?? boardError(error)
 
-  if (daily) return daily
+  if (known) return known
 
   if (error instanceof GatewayError) {
     if (error.code === "busy") return new HttpError(409, "BUSY", error.message)
@@ -307,7 +311,7 @@ const platformError: MapError = (error, route) => {
   return defaultMapError(error, route)
 }
 const platformRouter = new HttpRouter<PlatformRequestDeps>(
-  { ...platformRoutes, ...fsRoutes, ...dailyRoutes },
+  { ...platformRoutes, ...fsRoutes, ...dailyRoutes, ...boardRoutes },
   platformError,
 )
 

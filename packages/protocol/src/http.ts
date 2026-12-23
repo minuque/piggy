@@ -14,6 +14,13 @@ import type {
   ExtensionScopeView,
 } from "./agent-config.js"
 import type {
+  BoardElement,
+  BoardSaveResult,
+  BoardSlimElement,
+  SessionBoard,
+  SessionBoardSummary,
+} from "./board.js"
+import type {
   DailyComment,
   DailyCommentPatch,
   DailyFocus,
@@ -366,6 +373,35 @@ export interface PlatformHttpRoutes {
     params: { commentId: string }
     query: { date: string }
     response: { ok: true }
+  }
+  "GET /api/v1/platform/boards/:sessionId": {
+    params: { sessionId: string }
+    response: { board: SessionBoard }
+  }
+  "PUT /api/v1/platform/boards/:sessionId": {
+    params: { sessionId: string }
+    body: {
+      elements: BoardElement[]
+      appState?: Record<string, unknown>
+      files?: Record<string, unknown>
+      expectedRev: string
+    }
+    response: BoardSaveResult
+  }
+  "GET /api/v1/platform/boards/:sessionId/summary": {
+    params: { sessionId: string }
+    response: { summary: SessionBoardSummary }
+  }
+  /** 带 ids 只取这些元素；绑定的文字算在它的容器上。 */
+  "GET /api/v1/platform/boards/:sessionId/elements": {
+    params: { sessionId: string }
+    query: { ids?: string }
+    response: { rev: string; elements: BoardSlimElement[] }
+  }
+  "POST /api/v1/platform/boards/:sessionId/elements": {
+    params: { sessionId: string }
+    body: { elements: BoardElement[]; files?: Record<string, unknown>; replace?: boolean }
+    response: { rev: string; elementCount: number; ids: string[] }
   }
   "GET /api/v1/platform/project-instructions": {
     query: { scope: string }

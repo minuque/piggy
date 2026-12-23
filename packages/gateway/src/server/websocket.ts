@@ -4,6 +4,7 @@ import type { Duplex } from "node:stream"
 import type { EventBus } from "@earendil-works/pi-coding-agent"
 import {
   WEBSOCKET_PATH,
+  type BoardEvent,
   type ClientMessage,
   type Command,
   type CommandResult,
@@ -174,6 +175,10 @@ export class ProtocolServer {
   }
 
   broadcastDaily(event: DailyEvent) {
+    this.broadcast(event)
+  }
+
+  broadcastBoard(event: BoardEvent) {
     this.broadcast(event)
   }
 

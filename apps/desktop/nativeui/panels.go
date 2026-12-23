@@ -19,10 +19,11 @@ const (
 	panelGit
 	panelTerminal
 	panelBrowser
+	panelBoard
 	panelDaily
 )
 
-var panelCycle = []panelView{panelChat, panelFiles, panelGit, panelTerminal, panelBrowser}
+var panelCycle = []panelView{panelChat, panelFiles, panelGit, panelTerminal, panelBrowser, panelBoard}
 
 func nextPanelView(cur panelView, step int, available func(panelView) bool) (panelView, bool) {
 	n := len(panelCycle)
@@ -42,6 +43,9 @@ func nextPanelView(cur panelView, step int, available func(panelView) bool) (pan
 func (w *Workbench) currentPanelView() panelView {
 	if w.daily.Open.Peek() {
 		return panelDaily
+	}
+	if w.boardPanel.Open.Peek() {
+		return panelBoard
 	}
 	if w.browser != nil && w.browser.Open.Peek() {
 		return panelBrowser
@@ -64,6 +68,8 @@ func (w *Workbench) panelAvailable(v panelView) bool {
 		return w.terminal != nil
 	case panelBrowser:
 		return w.browser != nil
+	case panelBoard:
+		return true
 	case panelGit:
 		return w.workspace != nil && w.header.CwdPath.Peek() != "" && w.workspace.GitRepo.Peek()
 	default:
@@ -74,6 +80,9 @@ func (w *Workbench) panelAvailable(v panelView) bool {
 func (w *Workbench) activatePanelView(v panelView) {
 	if v != panelDaily {
 		w.daily.Close()
+	}
+	if v != panelBoard {
+		w.boardPanel.Close()
 	}
 	switch v {
 	case panelChat:
@@ -97,6 +106,8 @@ func (w *Workbench) activatePanelView(v panelView) {
 		if !w.browser.Open.Peek() {
 			w.toggleBrowser()
 		}
+	case panelBoard:
+		w.boardPanel.Show()
 	case panelDaily:
 		w.daily.Show("")
 	}
@@ -190,6 +201,7 @@ func (w *Workbench) initHostPanels() {
 			}
 		},
 	}
+	w.initBoardPanel()
 	w.sidebar.ChildrenOf = w.sessionChildren
 	w.sidebar.CurrentChild = w.currentSessionChild
 }
@@ -198,7 +210,7 @@ func (w *Workbench) bindHostRPC(client gateway.HostRPCPort) {
 	if client == nil {
 		return
 	}
-	client.SetHostCapabilities([]string{"terminal", "browser"})
+	client.SetHostCapabilities([]string{"terminal", "browser", "board"})
 	client.OnHostRequest(w.handleHostRequest)
 }
 
@@ -208,6 +220,9 @@ func (w *Workbench) handleHostRequest(req gateway.HostRequest) gateway.HostRespo
 	}
 	if strings.HasPrefix(req.Call.Op, "browser.") && w.browser != nil {
 		return w.browser.HandleHostRequest(req)
+	}
+	if strings.HasPrefix(req.Call.Op, "board.") {
+		return w.boardPanel.HandleHostRequest(req)
 	}
 	return gateway.HostResultErr(req.ID, "unsupported", "Unsupported host operation: "+req.Call.Op)
 }
