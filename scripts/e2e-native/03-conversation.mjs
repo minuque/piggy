@@ -28,12 +28,27 @@ async function waitForForkOf(sessionDir, parentFile, timeoutMs = 15_000) {
   throw new Error(`no fork of ${parentFile}`)
 }
 
+async function waitForPrefix(app, prefix, timeoutMs = 10_000) {
+  const deadline = performance.now() + timeoutMs
+  while (performance.now() < deadline) {
+    const nodes = await app.keysWithPrefix(prefix)
+    if (nodes.length > 0) return nodes
+    await new Promise((r) => setTimeout(r, 80))
+  }
+  throw new Error(`timeout waiting for key ${prefix}*`)
+}
+
 function deferred() {
   let resolve
   const promise = new Promise((res) => {
     resolve = res
   })
   return { promise, resolve }
+}
+
+function lastText({ messages }) {
+  const { content } = messages.at(-1)
+  return typeof content === "string" ? content : content.map((part) => part.text ?? "").join("")
 }
 
 export async function runConversationScenario(binPath) {
@@ -94,9 +109,25 @@ export async function runConversationScenario(binPath) {
 
   const turnStarted = deferred()
   const releaseTurn = deferred()
+  const releaseSubagent = deferred()
   let callIndex = 0
   let firstPrompt
   let askResult = ""
+
+  const replyWithSubagent = async (context) => {
+    const input = lastText(context)
+
+    if (input.includes("派一个子代理"))
+      return fauxAssistantMessage(
+        fauxToolCall("subagent_spawn", { name: "reviewer", task: "检查登录流程" }),
+        { stopReason: "toolUse" },
+      )
+    if (input.includes("Started reviewer")) return fauxAssistantMessage("子代理已经派出。")
+    if (input.includes("<sender ")) return fauxAssistantMessage("主会话收到了汇报。")
+    if (input.includes("再确认一次")) return fauxAssistantMessage("子代理确认无误。")
+    await releaseSubagent.promise
+    return fauxAssistantMessage("登录流程没有问题。")
+  }
 
   const gw = await startFauxGateway(sandbox, {
     tokensPerSecond: 1000,
@@ -145,6 +176,7 @@ export async function runConversationScenario(binPath) {
           .join("")
         return fauxAssistantMessage(fauxText("已收到选择并完成端到端闭环。"))
       },
+      ...Array.from({ length: 6 }, () => replyWithSubagent),
     ],
   })
 
@@ -348,6 +380,32 @@ export async function runConversationScenario(binPath) {
         await app.waitForText(/^piggy-42\s*$/, 15_000)
         await app.waitForText(/^不发给模型$/)
         await app.waitForText(/^完成$/)
+
+        await app.focusText("消息输入框")
+        await app.type("派一个子代理")
+        await app.key("Enter")
+        await app.waitForText("子代理已经派出。", 15_000)
+        await app.pressKey("subagents-bar")
+        await app.waitForText(/^运行中$/)
+        releaseSubagent.resolve()
+        await app.waitForText("主会话收到了汇报。", 15_000)
+        await app.waitForText("reviewer 已汇报")
+        await app.pressKey("subagents-archive-all")
+        await app.waitForNoKey("subagents-archive-all")
+        await app.pressKey("subagents-archived")
+        const [archived] = await waitForPrefix(app, "subagent-restore:")
+        await app.pressKey(archived.key.replace("subagent-restore:", "subagent-row:"))
+        await app.waitForText("登录流程没有问题。")
+        await app.focusText("消息输入框")
+        await app.type("再确认一次")
+        await app.key("Enter")
+        await app.waitForText("子代理确认无误。", 15_000)
+        await app.pressKey("header-parent")
+        await app.waitForText("主会话收到了汇报。")
+        await app.pressKey("subagents-bar")
+        await app.waitForKey("subagents-archive-all")
+        await app.waitForNoKey("subagents-archived")
+        await app.key("Escape")
 
         if (callIndex < 3) {
           throw new Error(`expected at least 3 real faux turns, got ${callIndex}`)

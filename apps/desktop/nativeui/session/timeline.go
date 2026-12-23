@@ -85,6 +85,7 @@ type TimelineRow struct {
 	EventDetail  string
 	EventBody    string
 	ExtCard      *gateway.PiggyUICard
+	Subagent     *SubagentSubject
 	ModelSwitch  *ModelSwitchEvent
 	Queued       *gateway.QueuedMessage
 	QueueIndex   int
@@ -408,7 +409,7 @@ func BuildTimelineRows(items []gateway.TranscriptItem, timings []gateway.TurnTim
 						outText = JoinTextParts(res.Content)
 						imgs = collectImages(res.Content)
 					}
-					entry := describeTerminal(&ToolCallEntry{
+					entry := describeTool(&ToolCallEntry{
 						CallID:     part.ToolCallID,
 						ToolName:   part.ToolName,
 						Variant:    variant,
@@ -484,7 +485,7 @@ func BuildTimelineRows(items []gateway.TranscriptItem, timings []gateway.TurnTim
 				pendingInterrupted = true
 			}
 			imgs := collectImages(res.Content)
-			entry := describeTerminal(&ToolCallEntry{
+			entry := describeTool(&ToolCallEntry{
 				CallID:     res.ToolCallID,
 				ToolName:   res.ToolName,
 				Variant:    variant,

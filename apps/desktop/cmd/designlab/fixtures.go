@@ -398,20 +398,60 @@ func tasksSession() *labSession {
 	for i := range tasks {
 		history = append(history, gateway.TranscriptItem{ID: "tk-" + tasks[i].ID, Role: "task", Task: &tasks[i], Timestamp: ts(61)})
 	}
+	history = append(history, subagentHistory()...)
 	return &labSession{meta: meta("s-tasks", "后台任务与子代理", labCwdMain, 6), history: history, tasks: tasks}
 }
 
-func childSession() *labSession {
+func subagentSession(id, name, task, answer string, minutesAgo int, model gateway.ModelRef, info gateway.SubagentInfo) *labSession {
 	s := &labSession{
-		meta: meta("s-child", "子代理：审查 composer", labCwdMain, 6),
+		meta:  meta(id, name, labCwdMain, minutesAgo),
+		model: model,
 		history: []gateway.TranscriptItem{
-			userAt("ch-u1", ts(62), "审查 composer 的输入法处理"),
-			assistantAt("ch-a1", ts(63), text("输入法组合期间回车不会提交，逻辑正确。")),
+			userAt(id+"-u1", ts(62), task),
+			assistantAt(id+"-a1", ts(63), text(answer)),
 		},
 	}
+	info.Name, info.Model = name, &model
 	s.meta.ParentSessionID = "s-tasks"
 	s.meta.Subagent = true
+	s.meta.SubagentInfo = &info
 	return s
+}
+
+func subagentSessions() []*labSession {
+	own := labModels[0].ref()
+	reviewer := subagentSession("s-child", "reviewer", "审查 composer 的输入法处理", "先读 composer/view.go。", 6, own, gateway.SubagentInfo{Outcome: "idle"})
+	reviewer.phase = "turn"
+	return []*labSession{
+		reviewer,
+		subagentSession("s-sub-e2e", "e2e", "跑完整 e2e 并定位失败", "启动用例时连接断开。", 7, own, gateway.SubagentInfo{Outcome: "failed", Error: "429 rate limited: retry after 60s"}),
+		subagentSession("s-sub-search", "searcher", "找出所有直接写颜色的地方", "没有发现硬编码颜色。", 9, labModels[2].ref(), gateway.SubagentInfo{Outcome: "idle"}),
+		subagentSession("s-sub-docs", "docs", "整理 docs 目录", "已合并两份重复说明。", 12, own, gateway.SubagentInfo{Outcome: "stopped"}),
+		subagentSession("s-sub-old", "planner", "拆分任务", "拆成四步。", 40, own, gateway.SubagentInfo{Outcome: "idle"}),
+	}
+}
+
+func subagentHistory() []gateway.TranscriptItem {
+	spawnCall, spawnRes := toolPair("tk-spawn", "subagent_spawn", ts(61), map[string]any{"name": "reviewer", "task": "审查 composer 的输入法处理"}, "Started reviewer on anthropic/claude-opus-5-5.", false)
+	spawnRes.Details = json.RawMessage(`{"subject":{"name":"reviewer","sessionId":"s-child","state":"working"}}`)
+	sendCall, sendRes := toolPair("tk-send", "subagent_send", ts(61), map[string]any{"to": "searcher", "message": "再查一遍 theme 目录"}, "Sent to searcher.", false)
+	sendRes.Details = json.RawMessage(`{"subject":{"name":"searcher","sessionId":"s-sub-search","state":"working"}}`)
+	stopCall, stopRes := toolPair("tk-stop", "subagent_stop", ts(61), map[string]any{"name": "docs"}, "docs · stopped", false)
+	stopRes.Details = json.RawMessage(`{"subject":{"name":"docs","sessionId":"s-sub-docs","state":"stopped"}}`)
+	report := func(id, name, session, state, body string) gateway.TranscriptItem {
+		return systemAt(id, ts(62), gateway.SystemEvent{
+			Kind:       "extension_message",
+			CustomType: "piggy.subagent",
+			Content:    []gateway.ContentPart{text(fmt.Sprintf("<sender kind=\"subagent\" name=%q state=%q>\n%s\n</sender>", name, state, body))},
+			Subject:    json.RawMessage(fmt.Sprintf(`{"name":%q,"sessionId":%q,"state":%q,"kind":"report"}`, name, session, state)),
+		})
+	}
+	return []gateway.TranscriptItem{
+		assistantAt("tk-a2", ts(61), spawnCall, sendCall, stopCall),
+		spawnRes, sendRes, stopRes,
+		report("tk-r1", "searcher", "s-sub-search", "idle", "没有发现硬编码颜色，`theme` 之外也没有字号字面量。"),
+		report("tk-r2", "e2e", "s-sub-e2e", "failed", "429 rate limited: retry after 60s"),
+	}
 }
 
 func forkSession() *labSession {
@@ -571,6 +611,7 @@ func extensionScopeFixture() gateway.ExtensionScopePayload {
 			{Path: `C:\Users\lab\.piggy\extensions\release-notes.ts`, Name: "release-notes", Description: "根据提交生成发布说明", Source: "local", Origin: "piggy", Enabled: true, Error: "TypeError: cannot read properties of undefined (reading 'tag')\n    at release-notes.ts:42:17"},
 			{Path: "builtin:auto-rename", Name: "auto-rename", DisplayName: "自动命名会话", Description: "首轮回复后按内容为会话命名", Source: "builtin", Origin: "builtin", Enabled: true, Loaded: true, Configurable: true},
 			{Path: "builtin:terminal", Name: "terminal", DisplayName: "终端工具", Description: "让模型在原生终端里运行常驻与交互式程序", Source: "builtin", Origin: "builtin", Enabled: true, Loaded: true, Tools: []string{"terminal_open", "terminal_send", "terminal_read", "terminal_capture", "terminal_list", "terminal_close"}},
+			{Path: "builtin:subagent", Name: "subagent", DisplayName: "子代理", Description: "让模型把工作分给独立会话里的子代理，你可以随时打开并插话", Source: "builtin", Origin: "builtin", Enabled: true, Loaded: true, Tools: []string{"subagent_spawn", "subagent_send", "subagent_answer", "subagent_stop", "subagent_list"}},
 		},
 		Pi: []gateway.ExtensionItem{
 			{Path: `C:\Users\lab\.pi\agent\extensions\lint.ts`, Name: "lint", Description: "保存后运行 lint 并回报问题", Source: "local", Origin: "pi", PiEnabled: &piOff, Enabled: true, Loaded: true, Tools: []string{"lint_run", "lint_fix"}, Diagnostics: []gateway.ExtensionDiagnostic{{API: "ctx.ui.setFooter", Count: 3, Note: "TUI only"}, {API: "ctx.ui.custom", Count: 1}}},
@@ -636,7 +677,8 @@ func fullWorld() labWorld {
 	return labWorld{
 		prefs:    labPrefs(),
 		settings: labSettings(),
-		sessions: []*labSession{
+		archives: map[string]int64{"s-sub-old": time.Now().Add(-30 * time.Minute).UnixMilli()},
+		sessions: append([]*labSession{
 			richSession(),
 			streamingSession(),
 			queueSession(),
@@ -648,14 +690,13 @@ func fullWorld() labWorld {
 			contextAutoOffSession(),
 			contextFreedSession(),
 			tasksSession(),
-			childSession(),
 			forkSession(),
 			extensionSession(),
 			errorSession(),
 			historyFailedSession(),
 			longSession(),
 			emptySession(),
-		},
+		}, subagentSessions()...),
 	}
 }
 

@@ -14,11 +14,13 @@ import { GatewayError } from "../core/runtime-types.js"
 export type GatewayHandlers = {
   [Op in GatewayCall["op"]]?: (
     call: GatewayCallFor<Op>,
+    signal: AbortSignal,
   ) => GatewayCallResultFor<Op> | Promise<GatewayCallResultFor<Op>>
 }
 
 type AnyHandler = (
   call: GatewayCall,
+  signal: AbortSignal,
 ) => GatewayCallResultFor<GatewayCall["op"]> | Promise<GatewayCallResultFor<GatewayCall["op"]>>
 
 const DEFAULT_TIMEOUT_MS = 30_000
@@ -53,7 +55,7 @@ export class GatewayBroker {
       const envelope = data as GatewayCallEnvelope | undefined
 
       if (!envelope?.call || typeof envelope.respond !== "function") return
-      void this.invoke(envelope.call, envelope.timeoutMs)
+      void this.invoke(envelope.call, envelope.timeoutMs, envelope.signal)
         .then((outcome) => envelope.respond(outcome))
         .catch((error: unknown) => console.error("gateway call response failed:", error))
     })
@@ -68,9 +70,14 @@ export class GatewayBroker {
 
   invoke<Op extends GatewayCall["op"]>(
     call: GatewayCallFor<Op>,
-    timeoutMs?: number,
+    timeoutMs?: number | null,
+    signal?: AbortSignal,
   ): Promise<GatewayCallOutcome<Op>>
-  async invoke(call: GatewayCall, timeoutMs?: number): Promise<GatewayCallOutcome> {
+  async invoke(
+    call: GatewayCall,
+    timeoutMs?: number | null,
+    signal?: AbortSignal,
+  ): Promise<GatewayCallOutcome> {
     if (this.closed) return { ok: false, error: CLOSED }
     const handler = this.handlers.get(call.op)
 
@@ -86,24 +93,31 @@ export class GatewayBroker {
     const budget = Number.isFinite(timeoutMs) ? timeoutMs! : DEFAULT_TIMEOUT_MS
 
     return new Promise<GatewayCallOutcome>((resolve) => {
+      const cancel = new AbortController()
+      const fail = (code: GatewayCallErrorCode, reason: string) =>
+        settle({ ok: false, error: { code, message: `Gateway call ${call.op} ${reason}` } })
+      const onAbort = () => fail("unavailable", "was aborted")
       const settle = (outcome: GatewayCallOutcome) => {
         if (!this.pending.delete(settle)) return
         clearTimeout(timer)
+        signal?.removeEventListener("abort", onAbort)
         resolve(outcome)
+        cancel.abort()
       }
-      const timer = setTimeout(
-        () =>
-          settle({
-            ok: false,
-            error: { code: "timeout", message: `Gateway call ${call.op} timed out` },
-          }),
-        Math.min(MAX_TIMEOUT_MS, Math.max(MIN_TIMEOUT_MS, budget)),
-      )
+      const timer =
+        timeoutMs === null
+          ? undefined
+          : setTimeout(
+              () => fail("timeout", "timed out"),
+              Math.min(MAX_TIMEOUT_MS, Math.max(MIN_TIMEOUT_MS, budget)),
+            )
 
-      timer.unref()
+      timer?.unref()
       this.pending.add(settle)
+      signal?.addEventListener("abort", onAbort, { once: true })
+      if (signal?.aborted) return onAbort()
       void Promise.resolve()
-        .then(() => handler(call))
+        .then(() => handler(call, cancel.signal))
         .then(
           (result) => settle({ ok: true, result }),
           (error: unknown) => settle({ ok: false, error: toCallError(error) }),

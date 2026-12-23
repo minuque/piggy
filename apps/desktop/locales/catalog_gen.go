@@ -1198,16 +1198,28 @@ func (msgs Messages) ComposerPlaceholderNoSession() string {
 	return Catalog.Format(msgs.locale, "composerPlaceholderNoSession", nil)
 }
 
-// ComposerPlaceholderSubagent says "Subagent transcripts are read-only"
+// ComposerPlaceholderArchived says "Send to restore this subagent"
 // in the language the app shows.
-func ComposerPlaceholderSubagent() string {
-	return Catalog.Say("composerPlaceholderSubagent", nil)
+func ComposerPlaceholderArchived() string {
+	return Catalog.Say("composerPlaceholderArchived", nil)
 }
 
-// ComposerPlaceholderSubagent says "Subagent transcripts are read-only"
+// ComposerPlaceholderArchived says "Send to restore this subagent"
 // in the language of msgs.
-func (msgs Messages) ComposerPlaceholderSubagent() string {
-	return Catalog.Format(msgs.locale, "composerPlaceholderSubagent", nil)
+func (msgs Messages) ComposerPlaceholderArchived() string {
+	return Catalog.Format(msgs.locale, "composerPlaceholderArchived", nil)
+}
+
+// ComposerPlaceholderSubagent says "Message {name}"
+// in the language the app shows.
+func ComposerPlaceholderSubagent(name string) string {
+	return Catalog.Say("composerPlaceholderSubagent", map[string]any{"name": name})
+}
+
+// ComposerPlaceholderSubagent says "Message {name}"
+// in the language of msgs.
+func (msgs Messages) ComposerPlaceholderSubagent(name string) string {
+	return Catalog.Format(msgs.locale, "composerPlaceholderSubagent", map[string]any{"name": name})
 }
 
 // ComposerPlaceholder says "Type a message. / for commands, @ to mention files, ! to run shell…"
@@ -5852,6 +5864,366 @@ func ToolTerminalClosing() string {
 // in the language of msgs.
 func (msgs Messages) ToolTerminalClosing() string {
 	return Catalog.Format(msgs.locale, "toolTerminalClosing", nil)
+}
+
+// ToolSubagentStarted says "Started subagent"
+// in the language the app shows.
+func ToolSubagentStarted() string {
+	return Catalog.Say("toolSubagentStarted", nil)
+}
+
+// ToolSubagentStarted says "Started subagent"
+// in the language of msgs.
+func (msgs Messages) ToolSubagentStarted() string {
+	return Catalog.Format(msgs.locale, "toolSubagentStarted", nil)
+}
+
+// ToolSubagentStarting says "Starting subagent"
+// in the language the app shows.
+func ToolSubagentStarting() string {
+	return Catalog.Say("toolSubagentStarting", nil)
+}
+
+// ToolSubagentStarting says "Starting subagent"
+// in the language of msgs.
+func (msgs Messages) ToolSubagentStarting() string {
+	return Catalog.Format(msgs.locale, "toolSubagentStarting", nil)
+}
+
+// ToolSubagentMessaged says "Messaged subagent"
+// in the language the app shows.
+func ToolSubagentMessaged() string {
+	return Catalog.Say("toolSubagentMessaged", nil)
+}
+
+// ToolSubagentMessaged says "Messaged subagent"
+// in the language of msgs.
+func (msgs Messages) ToolSubagentMessaged() string {
+	return Catalog.Format(msgs.locale, "toolSubagentMessaged", nil)
+}
+
+// ToolSubagentMessaging says "Messaging subagent"
+// in the language the app shows.
+func ToolSubagentMessaging() string {
+	return Catalog.Say("toolSubagentMessaging", nil)
+}
+
+// ToolSubagentMessaging says "Messaging subagent"
+// in the language of msgs.
+func (msgs Messages) ToolSubagentMessaging() string {
+	return Catalog.Format(msgs.locale, "toolSubagentMessaging", nil)
+}
+
+// ToolSubagentAnswerRead says "Read subagent answer"
+// in the language the app shows.
+func ToolSubagentAnswerRead() string {
+	return Catalog.Say("toolSubagentAnswerRead", nil)
+}
+
+// ToolSubagentAnswerRead says "Read subagent answer"
+// in the language of msgs.
+func (msgs Messages) ToolSubagentAnswerRead() string {
+	return Catalog.Format(msgs.locale, "toolSubagentAnswerRead", nil)
+}
+
+// ToolSubagentAnswerReading says "Reading subagent answer"
+// in the language the app shows.
+func ToolSubagentAnswerReading() string {
+	return Catalog.Say("toolSubagentAnswerReading", nil)
+}
+
+// ToolSubagentAnswerReading says "Reading subagent answer"
+// in the language of msgs.
+func (msgs Messages) ToolSubagentAnswerReading() string {
+	return Catalog.Format(msgs.locale, "toolSubagentAnswerReading", nil)
+}
+
+// ToolSubagentStopped says "Stopped subagent"
+// in the language the app shows.
+func ToolSubagentStopped() string {
+	return Catalog.Say("toolSubagentStopped", nil)
+}
+
+// ToolSubagentStopped says "Stopped subagent"
+// in the language of msgs.
+func (msgs Messages) ToolSubagentStopped() string {
+	return Catalog.Format(msgs.locale, "toolSubagentStopped", nil)
+}
+
+// ToolSubagentStopping says "Stopping subagent"
+// in the language the app shows.
+func ToolSubagentStopping() string {
+	return Catalog.Say("toolSubagentStopping", nil)
+}
+
+// ToolSubagentStopping says "Stopping subagent"
+// in the language of msgs.
+func (msgs Messages) ToolSubagentStopping() string {
+	return Catalog.Format(msgs.locale, "toolSubagentStopping", nil)
+}
+
+// ToolSubagentListed says "Listed subagents"
+// in the language the app shows.
+func ToolSubagentListed() string {
+	return Catalog.Say("toolSubagentListed", nil)
+}
+
+// ToolSubagentListed says "Listed subagents"
+// in the language of msgs.
+func (msgs Messages) ToolSubagentListed() string {
+	return Catalog.Format(msgs.locale, "toolSubagentListed", nil)
+}
+
+// ToolSubagentListing says "Listing subagents"
+// in the language the app shows.
+func ToolSubagentListing() string {
+	return Catalog.Say("toolSubagentListing", nil)
+}
+
+// ToolSubagentListing says "Listing subagents"
+// in the language of msgs.
+func (msgs Messages) ToolSubagentListing() string {
+	return Catalog.Format(msgs.locale, "toolSubagentListing", nil)
+}
+
+// Subagents says "Subagents"
+// in the language the app shows.
+func Subagents() string {
+	return Catalog.Say("subagents", nil)
+}
+
+// Subagents says "Subagents"
+// in the language of msgs.
+func (msgs Messages) Subagents() string {
+	return Catalog.Format(msgs.locale, "subagents", nil)
+}
+
+// SubagentOpen says "Open subagent"
+// in the language the app shows.
+func SubagentOpen() string {
+	return Catalog.Say("subagentOpen", nil)
+}
+
+// SubagentOpen says "Open subagent"
+// in the language of msgs.
+func (msgs Messages) SubagentOpen() string {
+	return Catalog.Format(msgs.locale, "subagentOpen", nil)
+}
+
+// SubagentMain says "Main agent"
+// in the language the app shows.
+func SubagentMain() string {
+	return Catalog.Say("subagentMain", nil)
+}
+
+// SubagentMain says "Main agent"
+// in the language of msgs.
+func (msgs Messages) SubagentMain() string {
+	return Catalog.Format(msgs.locale, "subagentMain", nil)
+}
+
+// SubagentGroupFailed says "Failed"
+// in the language the app shows.
+func SubagentGroupFailed() string {
+	return Catalog.Say("subagentGroupFailed", nil)
+}
+
+// SubagentGroupFailed says "Failed"
+// in the language of msgs.
+func (msgs Messages) SubagentGroupFailed() string {
+	return Catalog.Format(msgs.locale, "subagentGroupFailed", nil)
+}
+
+// SubagentGroupRunning says "Running"
+// in the language the app shows.
+func SubagentGroupRunning() string {
+	return Catalog.Say("subagentGroupRunning", nil)
+}
+
+// SubagentGroupRunning says "Running"
+// in the language of msgs.
+func (msgs Messages) SubagentGroupRunning() string {
+	return Catalog.Format(msgs.locale, "subagentGroupRunning", nil)
+}
+
+// SubagentGroupDone says "Finished"
+// in the language the app shows.
+func SubagentGroupDone() string {
+	return Catalog.Say("subagentGroupDone", nil)
+}
+
+// SubagentGroupDone says "Finished"
+// in the language of msgs.
+func (msgs Messages) SubagentGroupDone() string {
+	return Catalog.Format(msgs.locale, "subagentGroupDone", nil)
+}
+
+// SubagentGroupArchived says "Archived"
+// in the language the app shows.
+func SubagentGroupArchived() string {
+	return Catalog.Say("subagentGroupArchived", nil)
+}
+
+// SubagentGroupArchived says "Archived"
+// in the language of msgs.
+func (msgs Messages) SubagentGroupArchived() string {
+	return Catalog.Format(msgs.locale, "subagentGroupArchived", nil)
+}
+
+// SubagentStopped says "Stopped"
+// in the language the app shows.
+func SubagentStopped() string {
+	return Catalog.Say("subagentStopped", nil)
+}
+
+// SubagentStopped says "Stopped"
+// in the language of msgs.
+func (msgs Messages) SubagentStopped() string {
+	return Catalog.Format(msgs.locale, "subagentStopped", nil)
+}
+
+// SubagentArchive says "Archive"
+// in the language the app shows.
+func SubagentArchive() string {
+	return Catalog.Say("subagentArchive", nil)
+}
+
+// SubagentArchive says "Archive"
+// in the language of msgs.
+func (msgs Messages) SubagentArchive() string {
+	return Catalog.Format(msgs.locale, "subagentArchive", nil)
+}
+
+// SubagentArchiveAll says "Archive all"
+// in the language the app shows.
+func SubagentArchiveAll() string {
+	return Catalog.Say("subagentArchiveAll", nil)
+}
+
+// SubagentArchiveAll says "Archive all"
+// in the language of msgs.
+func (msgs Messages) SubagentArchiveAll() string {
+	return Catalog.Format(msgs.locale, "subagentArchiveAll", nil)
+}
+
+// SubagentRestore says "Restore"
+// in the language the app shows.
+func SubagentRestore() string {
+	return Catalog.Say("subagentRestore", nil)
+}
+
+// SubagentRestore says "Restore"
+// in the language of msgs.
+func (msgs Messages) SubagentRestore() string {
+	return Catalog.Format(msgs.locale, "subagentRestore", nil)
+}
+
+// SubagentRunningCount says "{count} running"
+// in the language the app shows.
+func SubagentRunningCount(count int) string {
+	return Catalog.Say("subagentRunningCount", map[string]any{"count": count})
+}
+
+// SubagentRunningCount says "{count} running"
+// in the language of msgs.
+func (msgs Messages) SubagentRunningCount(count int) string {
+	return Catalog.Format(msgs.locale, "subagentRunningCount", map[string]any{"count": count})
+}
+
+// SubagentFailedCount says "{count} failed"
+// in the language the app shows.
+func SubagentFailedCount(count int) string {
+	return Catalog.Say("subagentFailedCount", map[string]any{"count": count})
+}
+
+// SubagentFailedCount says "{count} failed"
+// in the language of msgs.
+func (msgs Messages) SubagentFailedCount(count int) string {
+	return Catalog.Format(msgs.locale, "subagentFailedCount", map[string]any{"count": count})
+}
+
+// SubagentDoneCount says "{count} finished"
+// in the language the app shows.
+func SubagentDoneCount(count int) string {
+	return Catalog.Say("subagentDoneCount", map[string]any{"count": count})
+}
+
+// SubagentDoneCount says "{count} finished"
+// in the language of msgs.
+func (msgs Messages) SubagentDoneCount(count int) string {
+	return Catalog.Format(msgs.locale, "subagentDoneCount", map[string]any{"count": count})
+}
+
+// SubagentArchivedCount says "{count} archived"
+// in the language the app shows.
+func SubagentArchivedCount(count int) string {
+	return Catalog.Say("subagentArchivedCount", map[string]any{"count": count})
+}
+
+// SubagentArchivedCount says "{count} archived"
+// in the language of msgs.
+func (msgs Messages) SubagentArchivedCount(count int) string {
+	return Catalog.Format(msgs.locale, "subagentArchivedCount", map[string]any{"count": count})
+}
+
+// SubagentCount says "{count, plural, one {# subagent} other {# subagents}}"
+// in the language the app shows.
+func SubagentCount(count int) string {
+	return Catalog.Say("subagentCount", map[string]any{"count": count})
+}
+
+// SubagentCount says "{count, plural, one {# subagent} other {# subagents}}"
+// in the language of msgs.
+func (msgs Messages) SubagentCount(count int) string {
+	return Catalog.Format(msgs.locale, "subagentCount", map[string]any{"count": count})
+}
+
+// SubagentReported says "{name} reported"
+// in the language the app shows.
+func SubagentReported(name string) string {
+	return Catalog.Say("subagentReported", map[string]any{"name": name})
+}
+
+// SubagentReported says "{name} reported"
+// in the language of msgs.
+func (msgs Messages) SubagentReported(name string) string {
+	return Catalog.Format(msgs.locale, "subagentReported", map[string]any{"name": name})
+}
+
+// SubagentReportFailed says "{name} failed"
+// in the language the app shows.
+func SubagentReportFailed(name string) string {
+	return Catalog.Say("subagentReportFailed", map[string]any{"name": name})
+}
+
+// SubagentReportFailed says "{name} failed"
+// in the language of msgs.
+func (msgs Messages) SubagentReportFailed(name string) string {
+	return Catalog.Format(msgs.locale, "subagentReportFailed", map[string]any{"name": name})
+}
+
+// SubagentReportStopped says "{name} was stopped"
+// in the language the app shows.
+func SubagentReportStopped(name string) string {
+	return Catalog.Say("subagentReportStopped", map[string]any{"name": name})
+}
+
+// SubagentReportStopped says "{name} was stopped"
+// in the language of msgs.
+func (msgs Messages) SubagentReportStopped(name string) string {
+	return Catalog.Format(msgs.locale, "subagentReportStopped", map[string]any{"name": name})
+}
+
+// SubagentMessage says "Message from {name}"
+// in the language the app shows.
+func SubagentMessage(name string) string {
+	return Catalog.Say("subagentMessage", map[string]any{"name": name})
+}
+
+// SubagentMessage says "Message from {name}"
+// in the language of msgs.
+func (msgs Messages) SubagentMessage(name string) string {
+	return Catalog.Format(msgs.locale, "subagentMessage", map[string]any{"name": name})
 }
 
 // SummaryCommands says "{count, plural, one {ran # command} other {ran # commands}}"

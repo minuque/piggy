@@ -186,6 +186,8 @@ func viewToolCard(ts *theme.ThemeState, st *State, hub *session.Hub, key string,
 	inputText, command := "", false
 	if _, terminal := session.TerminalOf(entry); terminal {
 		inputText, command = session.TerminalInputText(entry)
+	} else if _, subagent := session.SubagentOf(entry); subagent {
+		inputText = session.SubagentInputText(entry)
 	} else if entry.Variant == "command" {
 		if cmdText := toolCommandText(entry.Input); cmdText != "" {
 			inputText, command = cmdText, true
@@ -220,5 +222,6 @@ func viewToolCard(ts *theme.ThemeState, st *State, hub *session.Hub, key string,
 			viewToolOutputBody(ts, st, hub, key, entry)
 		}
 		viewOpenTerminal(st, key, entry)
+		viewSubagentFooter(st, key, entry)
 	})
 }

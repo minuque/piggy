@@ -42,6 +42,11 @@ type Answer struct {
 	AllowAttachments bool
 }
 
+type Subagent struct {
+	Name     string
+	Archived bool
+}
+
 type AnswerPort struct {
 	Current     func() Answer
 	SubmitLabel func() string
@@ -67,7 +72,7 @@ type State struct {
 	RichText           *ui.Signal[bool]
 	StreamingSig       *ui.Signal[bool]
 	DisabledSig        *ui.Signal[bool]
-	ReadOnlySig        *ui.Signal[bool]
+	SubagentSig        *ui.Signal[Subagent]
 	UnfinishedSig      *ui.Signal[bool]
 	AnswerSig          *ui.Signal[Answer]
 	Answers            AnswerPort
@@ -112,7 +117,7 @@ func NewState() *State {
 		RichText:           ui.NewSignal(true),
 		StreamingSig:       ui.NewSignal(false),
 		DisabledSig:        ui.NewSignal(true),
-		ReadOnlySig:        ui.NewSignal(false),
+		SubagentSig:        ui.NewSignal(Subagent{}),
 		UnfinishedSig:      ui.NewSignal(false),
 		AnswerSig:          ui.NewSignal(Answer{}),
 		GuardRev:           ui.NewSignal(uint64(0)),
@@ -315,8 +320,9 @@ func (s *State) SyncHub(ts *theme.ThemeState, hub *session.Hub) {
 	streaming := hub.CurrentPhase() != "idle"
 	unfinished := hub.ActiveExternalTurn()
 	hasTarget := hub.ActiveSessionID != "" || hub.HomeTargetCwd() != ""
-	disabled := !hasTarget || !hub.Connected || hub.IsSubagent(hub.ActiveSessionID) || unfinished
-	s.ReadOnlySig.Set(hub.IsSubagent(hub.ActiveSessionID))
+	disabled := !hasTarget || !hub.Connected || unfinished
+	name, archived, _ := hub.ActiveSubagent()
+	s.SubagentSig.Set(Subagent{Name: name, Archived: archived})
 	s.UnfinishedSig.Set(unfinished)
 	s.StreamingSig.Set(streaming)
 	if rich := hub.Prefs.ComposerRichText; rich != s.RichText.Peek() {

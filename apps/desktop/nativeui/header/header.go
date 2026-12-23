@@ -22,10 +22,16 @@ type State struct {
 	Flash   *ui.Signal[bool]
 	Cwd     *ui.Signal[string]
 	CwdPath *ui.Signal[string]
+	Parent  *ui.Signal[Parent]
 
 	name    string
 	session string
 	timer   *time.Timer
+}
+
+type Parent struct {
+	ID    string
+	Title string
 }
 
 type Actions struct {
@@ -44,6 +50,7 @@ func NewState() *State {
 		Flash:   ui.NewSignal(false),
 		Cwd:     ui.NewSignal(""),
 		CwdPath: ui.NewSignal(""),
+		Parent:  ui.NewSignal(Parent{}),
 	}
 }
 
@@ -136,11 +143,12 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 						))
 					})
 				})
-				ui.Text("/").Style(
-					style.FontSize(ts.UISize),
-					style.TextColor(style.Palette.TextMuted.Alpha(0.65)),
-					style.NoShrink(true),
-				)
+				crumbSlash(ts)
+			})
+			ui.DynamicOn(st.Parent.Get, func(parent Parent) {
+				if parent.ID != "" {
+					viewParent(ts, hub, parent)
+				}
 			})
 			kit.CutTip(ui.Box().Style(style.Grow(1), style.MinWidth(0), style.Overflow(style.ClipX))).Children(func() {
 				kit.RollText(st.Title, st.Flash,
@@ -158,6 +166,40 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 
 		kit.WindowControlsWith(act.Window, act.ViewSwitch)
 	})
+}
+
+func crumbSlash(ts *theme.ThemeState) {
+	ui.Text("/").Style(
+		style.FontSize(ts.UISize),
+		style.TextColor(style.Palette.TextMuted.Alpha(0.65)),
+		style.NoShrink(true),
+	)
+}
+
+func viewParent(ts *theme.ThemeState, hub *session.Hub, parent Parent) {
+	btn := ui.ButtonBase().Key("header-parent").Label(locales.SidebarOpenParent()).Tooltip(locales.SidebarOpenParent()).
+		Style(
+			style.Height(theme.ControlSM),
+			style.Padding(0, theme.Space2, 0, theme.Space1),
+			style.Gap(theme.Space1),
+			style.Radius(theme.RadiusSM),
+			style.Align(style.Center),
+			style.NoShrink(true),
+			style.Cursor(style.CursorPointer),
+			style.TextColor(style.Palette.TextMuted),
+			style.Hover(style.Background(theme.HoverBg), style.TextColor(style.Palette.Text)),
+		).
+		OnClick(func() { hub.SelectSession(parent.ID) })
+	btn.Children(func() {
+		theme.StaticIconFor(btn, "arrow-left", 14, style.Palette.TextMuted, style.Palette.Text)
+		ui.Text(parent.Title).Style(
+			style.FontSize(ts.UISize),
+			style.FontWeight(500),
+			style.MaxWidth(180),
+			style.SingleLine(true),
+		)
+	})
+	crumbSlash(ts)
 }
 
 func projectIconSpec(hub *session.Hub, cwd string) theme.ProjectIconSpec {

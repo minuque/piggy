@@ -33,7 +33,16 @@ interface LiveSession {
   disposing?: Promise<void>
 }
 
+export type SettledEvent = Omit<Extract<SessionRuntimeEvent, { type: "settled" }>, "type">
+
+export interface LiveSessionHooks {
+  settled(sessionId: string, event: SettledEvent): void
+  userMessage(sessionId: string): Promise<void>
+  describe(session: SessionMetadata): SessionMetadata
+}
+
 export interface LiveSessionOptions {
+  hooks?: LiveSessionHooks
   service: SessionService
   broadcastServerSnapshot(): void
   broadcastEvent(event: ServerEvent): void
@@ -265,6 +274,29 @@ export class LiveSessions {
     return this.opening.size > 0 || [...this.live.values()].some((live) => this.isBusy(live))
   }
 
+  isWorking(sessionId: string): boolean {
+    const live = this.live.get(sessionId)
+    return live !== undefined && !live.disposing && this.isBusy(live)
+  }
+
+  async use<T>(
+    sessionId: string,
+    open: () => Promise<SessionRuntime>,
+    operation: (runtime: SessionRuntime) => Promise<T>,
+  ): Promise<T> {
+    const live = await this.acquire(sessionId, open)
+
+    this.parked.delete(sessionId)
+    live.operationCount += 1
+
+    try {
+      return await operation(live.runtime)
+    } finally {
+      live.operationCount -= 1
+      this.scheduleDispose(live)
+    }
+  }
+
   runningSessions(): Record<string, number> {
     return Object.fromEntries(this.running)
   }
@@ -419,6 +451,12 @@ export class LiveSessions {
     live.operationCount += 1
 
     try {
+      if (
+        command.command === "prompt" ||
+        command.command === "steer" ||
+        command.command === "follow_up"
+      )
+        await this.options.hooks?.userMessage(command.sessionId)
       const extra = await operation(live.runtime)
       const snapshot = await this.broadcastSnapshot(live)
       const session = { ...snapshot, attached: true }
@@ -506,6 +544,13 @@ export class LiveSessions {
   private handleEvent(live: LiveSession, event: SessionRuntimeEvent) {
     if (event.type === "released") {
       live.disposing = this.handOver(live, event)
+      return
+    }
+
+    if (event.type === "settled") {
+      const { type: _type, ...detail } = event
+
+      this.options.hooks?.settled(live.id, detail)
       return
     }
 
@@ -632,6 +677,11 @@ export class LiveSessions {
     const { interrupted, done } = event
 
     live.unwatch()
+    this.options.hooks?.settled(live.id, {
+      aborted: false,
+      pending: false,
+      error: "The session was taken over by another program.",
+    })
     this.parked.delete(live.id)
     const restored = await done.finally(() => {
       if (this.live.get(live.id) === live) this.live.delete(live.id)

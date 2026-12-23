@@ -210,15 +210,6 @@ func (h *Hub) SessionByID(id string) (gateway.SessionMetadata, bool) {
 	return gateway.SessionMetadata{}, false
 }
 
-func (h *Hub) IsSubagent(id string) bool {
-	for _, s := range h.Subagents {
-		if s.ID == id {
-			return true
-		}
-	}
-	return false
-}
-
 func (h *Hub) SubagentTask(parentID, subID string) string {
 	b := h.PeekBucket(parentID)
 	if b == nil || b.Transcript == nil {
@@ -243,16 +234,6 @@ func (h *Hub) StopTask(sessionID, taskID string) {
 			h.RunUI(func() { h.Notify("error", locales.ErrStop(err.Error())) })
 		}
 	}()
-}
-
-func (h *Hub) SubagentsOf(parentID string) []gateway.SessionMetadata {
-	var out []gateway.SessionMetadata
-	for _, s := range h.Subagents {
-		if s.ParentSessionID == parentID {
-			out = append(out, s)
-		}
-	}
-	return out
 }
 
 func (h *Hub) SessionState(id string) string {

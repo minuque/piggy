@@ -49,6 +49,15 @@ type SessionMetadata struct {
 	Cwd             string `json:"cwd,omitempty"`
 	AwaitingAnswer  bool   `json:"awaitingAnswer,omitempty"`
 	Subagent        bool   `json:"subagent,omitempty"`
+
+	SubagentInfo *SubagentInfo `json:"subagentInfo,omitempty"`
+}
+
+type SubagentInfo struct {
+	Name    string    `json:"name"`
+	Outcome string    `json:"outcome"`
+	Error   string    `json:"error,omitempty"`
+	Model   *ModelRef `json:"model,omitempty"`
 }
 
 type SessionCard struct {
@@ -106,6 +115,7 @@ type SystemEvent struct {
 	TokensBefore  int             `json:"tokensBefore,omitempty"`
 	Summary       string          `json:"summary,omitempty"`
 	CustomType    string          `json:"customType,omitempty"`
+	Subject       json.RawMessage `json:"subject,omitempty"`
 	Content       []ContentPart   `json:"content,omitempty"`
 	Card          *PiggyUICard    `json:"card,omitempty"`
 	ErrorMessage  string          `json:"errorMessage,omitempty"`
@@ -391,6 +401,7 @@ type ServerEvent struct {
 	Type         string                   `json:"type"`
 	Snapshot     json.RawMessage          `json:"snapshot,omitempty"`
 	SessionID    string                   `json:"sessionId,omitempty"`
+	Session      *SessionMetadata         `json:"session,omitempty"`
 	Progress     *TranscriptProgress      `json:"progress,omitempty"`
 	Request      *ExtensionUIRequest      `json:"request,omitempty"`
 	Extension    string                   `json:"extension,omitempty"`

@@ -1,6 +1,13 @@
 import { createReadStream } from "node:fs"
 import { createInterface } from "node:readline"
-import { ASK_ANSWERS_ENTRY, ASK_TOOL, type SessionCard } from "@piggy/protocol"
+import {
+  ASK_ANSWERS_ENTRY,
+  ASK_TOOL,
+  SUBAGENT_ENTRY,
+  type SessionCard,
+  type SubagentInfo,
+} from "@piggy/protocol"
+import { messageOutcome, parseSubagentEntry, type TurnOutcome } from "./subagent-meta.js"
 
 const FIRST_MESSAGE_MAX_CHARS = 256
 
@@ -14,12 +21,13 @@ export interface IndexedSession {
   created: Date
   modified: Date
   subagent?: true
+  subagentInfo?: Omit<SubagentInfo, "model">
   version: string
   card?: SessionCard
   awaitingAnswer?: true
 }
 
-type BranchNode =
+type BranchNode = { outcome?: TurnOutcome } & (
   | {
       id?: string | undefined
       parentId?: string | null | undefined
@@ -45,6 +53,7 @@ type BranchNode =
     }
   | { id?: string | undefined; parentId?: string | null | undefined; kind: "note" }
   | { id?: string | undefined; parentId?: string | null | undefined; kind: "other" }
+)
 
 const parse = (line: string): Record<string, unknown> | undefined => {
   if (!line.trim()) return undefined
@@ -279,6 +288,16 @@ function computeBranchCard(
   }
 }
 
+function lastOutcome(branch: readonly BranchNode[]): TurnOutcome {
+  for (let index = branch.length - 1; index >= 0; index -= 1) {
+    const { outcome } = branch[index]!
+
+    if (outcome) return outcome
+  }
+
+  return { outcome: "idle" }
+}
+
 class SessionScanner {
   private header: Record<string, unknown> | undefined
   private rejected = false
@@ -286,6 +305,7 @@ class SessionScanner {
   private firstMessage: string | undefined
   private modified: number | undefined
   private subagent = false
+  private subagentName: string | undefined
   private readonly nodes: BranchNode[] = []
   private readonly answeredAsks = new Set<string>()
 
@@ -310,8 +330,10 @@ class SessionScanner {
 
     if (!entry) return true
 
-    if (!this.subagent && entry.type === "custom" && entry.customType === "piggy.subagent")
-      this.subagent = true
+    if (!this.subagent && entry.type === "custom" && entry.customType === SUBAGENT_ENTRY) {
+      this.subagentName = parseSubagentEntry(entry.data, String(this.header.id))?.name
+      this.subagent = this.subagentName !== undefined
+    }
 
     if (entry.type === "session_info") {
       this.name = typeof entry.name === "string" ? entry.name.trim() || undefined : undefined
@@ -330,7 +352,13 @@ class SessionScanner {
     const answered = answeredAskId(entry)
 
     if (answered) this.answeredAsks.add(answered)
-    this.nodes.push(toBranchNode(entry))
+    const node = toBranchNode(entry)
+    const outcome =
+      this.subagent && entry.type === "message"
+        ? messageOutcome(entry.message as Record<string, unknown>)
+        : undefined
+
+    this.nodes.push(outcome ? { ...node, outcome } : node)
     return true
   }
 
@@ -353,6 +381,14 @@ class SessionScanner {
       created,
       version,
       ...(this.subagent ? { subagent: true as const } : {}),
+      ...(this.subagentName
+        ? {
+            subagentInfo: {
+              name: this.subagentName,
+              ...lastOutcome(branch),
+            },
+          }
+        : {}),
       modified: new Date(this.modified ?? fallbackModified.getTime()),
       card: computeBranchCard(header.id, branch, this.firstMessage),
       ...(awaitingAnswer(branch, this.answeredAsks) ? { awaitingAnswer: true as const } : {}),

@@ -10,13 +10,14 @@ import {
   type ServerMessage,
   type ServerSnapshot,
   type SessionArchives,
+  type SessionMetadata,
   type UserPreferences,
 } from "@piggy/protocol"
 import { WebSocket, WebSocketServer, type RawData } from "ws"
 import { GatewayError, type SessionService } from "../core/runtime-types.js"
 import type { WorkspaceGitChanges, WorkspaceGitStore } from "../domains/workspace/index.js"
 import { HostBroker } from "./host-broker.js"
-import { LiveSessions, type ClientConnection } from "./live-sessions.js"
+import { LiveSessions, type ClientConnection, type LiveSessionHooks } from "./live-sessions.js"
 
 const MAX_MESSAGE_BYTES = 16 * 1024 * 1024
 const MAX_PENDING_BYTES = 16 * 1024 * 1024
@@ -29,6 +30,7 @@ export interface ProtocolServerOptions {
   events?: EventBus
   allow(req: IncomingMessage): 401 | 403 | undefined
   onError(error: unknown): void
+  hooks?: LiveSessionHooks
 }
 
 type StoredSnapshot = Omit<ServerSnapshot, "workspaceGit" | "runningSessions">
@@ -85,7 +87,7 @@ export class ProtocolServer {
   })
   private readonly connections = new Set<SocketConnection>()
   private readonly serverId = randomUUID()
-  private readonly sessions: LiveSessions
+  readonly sessions: LiveSessions
   readonly hostBroker: HostBroker
   private revision = 0
   private closing = false
@@ -101,6 +103,7 @@ export class ProtocolServer {
       broadcastEvent: (event) => this.broadcast(event),
       reportError: options.onError,
       isClosing: () => this.closing,
+      ...(options.hooks ? { hooks: options.hooks } : {}),
     })
     options.server.on("upgrade", this.onUpgrade)
   }
@@ -139,6 +142,10 @@ export class ProtocolServer {
     this.broadcast({ type: "session_archives_changed", archives })
   }
 
+  broadcastSubagent(session: SessionMetadata) {
+    this.broadcast({ type: "subagent_updated", session })
+  }
+
   broadcastWorkspaceGit(changes: WorkspaceGitChanges) {
     this.broadcast({ type: "workspace_git_changed", changes })
   }
@@ -172,6 +179,7 @@ export class ProtocolServer {
   }
 
   private async serverSnapshot(): Promise<StoredSnapshot> {
+    const { hooks } = this.options
     const [sessions, catalog] = await Promise.all([
       this.sessions.listMetadata(),
       this.options.service.listModels(),
@@ -180,7 +188,7 @@ export class ProtocolServer {
       serverId: this.serverId,
       protocolVersion: 1,
       revision: this.revision,
-      sessions,
+      sessions: hooks ? sessions.map((session) => hooks.describe(session)) : sessions,
       models: catalog.models,
       defaultModel: catalog.defaultModel,
       scopedModels: catalog.scopedModels,

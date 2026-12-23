@@ -15,7 +15,7 @@ export async function callGateway<Op extends GatewayCall["op"]>(
   events: ExtensionAPI["events"],
   call: GatewayCallFor<Op>,
   signal?: AbortSignal,
-  timeoutMs = TIMEOUT_MS,
+  timeoutMs: number | null = TIMEOUT_MS,
 ): Promise<GatewayCallResultFor<Op>> {
   signal?.throwIfAborted()
   let resolve!: (outcome: GatewayCallOutcome) => void
@@ -25,18 +25,22 @@ export async function callGateway<Op extends GatewayCall["op"]>(
     reject = onReject
   })
   const onAbort = () => reject(signal?.reason)
-  const timer = setTimeout(
-    () => reject(new Error(`The piggy gateway did not answer ${call.op}`)),
-    timeoutMs + NO_ANSWER_GRACE_MS,
-  )
+  const timer =
+    timeoutMs === null
+      ? undefined
+      : setTimeout(
+          () => reject(new Error(`The piggy gateway did not answer ${call.op}`)),
+          timeoutMs + NO_ANSWER_GRACE_MS,
+        )
 
-  timer.unref()
+  timer?.unref()
   signal?.addEventListener("abort", onAbort, { once: true })
 
   try {
     events.emit(GATEWAY_CALL_CHANNEL, {
       call,
       timeoutMs,
+      ...(signal ? { signal } : {}),
       respond: resolve,
     } satisfies GatewayCallEnvelope)
     const outcome = (await promise) as GatewayCallOutcome<Op>

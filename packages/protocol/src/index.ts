@@ -57,6 +57,27 @@ export {
 } from "./gateway.js"
 
 export {
+  SUBAGENT_ANSWER_TOOL,
+  SUBAGENT_ENTRY,
+  SUBAGENT_LIST_TOOL,
+  SUBAGENT_MAIN,
+  SUBAGENT_NAME_MAX,
+  SUBAGENT_REPLY_TOOL,
+  SUBAGENT_SEND_TOOL,
+  SUBAGENT_SPAWN_TOOL,
+  SUBAGENT_STOP_TOOL,
+  SUBAGENT_TEXT_MAX,
+  type SubagentAnswer,
+  type SubagentCall,
+  type SubagentCallResult,
+  type SubagentInfo,
+  type SubagentOutcome,
+  type SubagentSpec,
+  type SubagentState,
+  type SubagentSummary,
+} from "./subagent.js"
+
+export {
   HOST_CALL_CHANNEL,
   HOST_EVENT_CHANNEL,
   TERMINAL_AGENT_MAX,

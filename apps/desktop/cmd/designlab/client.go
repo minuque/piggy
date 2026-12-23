@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -42,6 +43,7 @@ type labWorld struct {
 	settings   map[string]any
 	blank      bool
 	failReads  bool
+	archives   map[string]int64
 }
 
 var (
@@ -224,18 +226,22 @@ func (c *labClient) SessionCards(context.Context) ([]gateway.SessionCard, error)
 }
 
 func (c *labClient) SessionArchives(context.Context) (map[string]int64, error) {
-	return map[string]int64{}, nil
+	return c.PatchSessionArchives(context.Background(), nil, nil)
 }
 
 func (c *labClient) PatchSessionArchives(_ context.Context, archive, unarchive []string) (map[string]int64, error) {
-	out := map[string]int64{}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	next := map[string]int64{}
+	maps.Copy(next, c.world.archives)
 	for _, id := range archive {
-		out[id] = time.Now().UnixMilli()
+		next[id] = time.Now().UnixMilli()
 	}
 	for _, id := range unarchive {
-		delete(out, id)
+		delete(next, id)
 	}
-	return out, nil
+	c.world.archives = next
+	return maps.Clone(next), nil
 }
 
 func (c *labClient) RenameSession(_ context.Context, id, name string) error {

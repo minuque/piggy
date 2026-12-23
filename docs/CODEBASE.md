@@ -24,6 +24,9 @@
 - `open-turns/` 记录本数据目录里未结束回合的最后一条消息，用来区分自己中断的回合（重启后直接可用）和外部的回合。
 - 内置扩展只用 pi 公开的 Extension API；不够用时不在 gateway 给扩展开私有接口，只经 `pi.events` 上 `@piggy/protocol` 定义的契约通道：桌面能力走 `HOST_CALL_CHANNEL`，纯后端能力走 `GATEWAY_CALL_CHANNEL`，后者不依赖桌面窗口。
 - 上下文交接在 `turn_end` 边界追加 `piggy.context-handoff` 条目和一条不保留旧条目的 `compaction`，截断由 Pi 自己的上下文投影完成；不用 `context` 事件过滤消息，否则 Pi 的用量估算与自动压缩仍按旧消息算。
+- 子代理就是一个普通的 Pi 会话文件：`parentSession` 指向主会话，`piggy.subagent` 条目记录名字与限制，条目里的 `sessionId` 与文件自身一致才算数，用户从子代理分叉出去的会话因此是普通会话。完成、失败、停止都从文件末尾推出，不另存状态。
+- 子代理的汇报以 `<sender kind="subagent">` 自定义消息进主会话，网关自己排队，主会话空闲时才写入并唤起；不用 Pi 的 follow-up 队列，用户停止时会把它清空。用户停止主会话不影响子代理，已到的汇报只落盘不唤起。
+- 子代理拿不到 `subagent_spawn`、`subagent_stop` 和 `ask_user_question`：前两个防止层层嵌套，后一个会让它停在没人看见的问题上。
 - `prompt`、`steer`、`follow_up` 的 `requestId` 去重记录只在网关内存里，只记成功的；网关重启后失效。
 - 用户在 pi 里装的扩展默认不加载，设置页打开且 pi 里也启用才加载；`packages` 里的包 piggy 不加载也不替用户安装。
 - SDK 跟版：本机 pi 支持 `MIN_PI_VERSION`（`packages/gateway/src/infra/pi-locator.ts`）到最新版，且两边 `CURRENT_SESSION_VERSION` 一致。`REQUIRED_PI_*_EXPORTS` 只列最低版本已有的导出；新版才有的导出用命名空间导入按需读取，不写静态命名导入。`pnpm test:pi-compat` 用根 `package.json` 锁定的 `pi-coding-agent-min`（须等于最低版本）跑预检、真实模块链接与后端单测，CI 每次都跑；带版本参数时临时从 npm 安装该版本，只在本地用。改最低版本时同步改这个别名依赖和 README 的兼容性表。

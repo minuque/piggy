@@ -30,6 +30,7 @@ type State struct {
 	dismissed      map[string]string
 	external       *ui.Signal[bool]
 	hasAttachments *ui.Signal[bool]
+	Subagents      *SubagentBar
 }
 
 func NewState() *State {
@@ -47,6 +48,7 @@ func NewState() *State {
 		dismissed:      make(map[string]string),
 		external:       ui.NewSignal(false),
 		hasAttachments: ui.NewSignal(false),
+		Subagents:      newSubagentBar(),
 	}
 }
 
@@ -71,7 +73,8 @@ func (s *State) SyncHub(hub *session.Hub) {
 			s.SyncStepInput(b, step)
 		}
 	}
-	s.external.Set(hub.ActiveExternalTurn() && !hub.IsSubagent(hub.ActiveSessionID))
+	s.external.Set(hub.ActiveExternalTurn())
+	s.Subagents.Sync(hub)
 	s.hasAttachments.Set(len(hub.Attachments) > 0 || len(hub.Pasted) > 0)
 	s.Outdated.Set(Outdated{
 		Show: hub.ExtensionsOutdated && hub.ActiveSessionID != "",

@@ -5,6 +5,7 @@ import (
 
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/header"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
@@ -16,6 +17,7 @@ func (w *Workbench) buildHubHooks(opts WorkbenchOptions) session.HubHooks {
 		Reconnect:    opts.Reconnect,
 		OnSessionsChange: func() {
 			w.sidebar.Rebuild(w.hub)
+			w.syncBoardAndComposer()
 			w.syncHeader()
 		},
 		OnActiveChange: func(id string, promoted bool) {
@@ -117,6 +119,11 @@ func (w *Workbench) syncHeader() {
 		title = w.hub.SessionTitle(s)
 	}
 	w.header.SyncTitle(w.hub, title, w.runUI)
+	parent := header.Parent{}
+	if p, ok := w.hub.ParentOf(w.hub.ActiveSessionID); ok {
+		parent = header.Parent{ID: p.ID, Title: w.hub.SessionTitle(p)}
+	}
+	w.header.Parent.Set(parent)
 	w.activeSessionID.Set(w.hub.ActiveSessionID)
 	cwd := w.hub.ActiveCwd()
 	w.header.CwdPath.Set(cwd)

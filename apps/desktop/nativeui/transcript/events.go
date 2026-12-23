@@ -457,6 +457,12 @@ func viewExtensionRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 			return
 		}
 		n := notice{key: "ext:" + slot.ID, icon: "puzzle", title: row.EventTitle, detail: row.EventDetail}
+		if row.Subagent != nil {
+			n.icon = "bot"
+			if row.EventLevel == "error" {
+				n.tone = style.Palette.Danger
+			}
+		}
 		if row.EventBody != "" || len(row.Images) > 0 {
 			n.panel = func() {
 				ui.Column().Style(style.Width(style.Fill), style.Gap(theme.Space2)).Children(func() {
@@ -467,6 +473,9 @@ func viewExtensionRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 					}
 					if len(row.Images) > 0 {
 						viewImageThumbnails(st, row.ID+":extimg", row.Images, row.EventTitle, 0, 110, ui.Contain, false)
+					}
+					if row.Subagent != nil {
+						viewOpenSubagent(st, row.ID, *row.Subagent)
 					}
 				})
 			}

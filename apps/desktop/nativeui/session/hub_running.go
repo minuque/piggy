@@ -74,6 +74,20 @@ func (h *Hub) settleFinishedRun(id string) {
 			snap = b.Transcript.Snapshot
 		}
 	}
+	if !h.IsSubagent(id) {
+		h.announceFinishedRun(id, snap)
+	}
+	if b == nil {
+		return
+	}
+	h.RetireBackgroundSession(id)
+	h.LoadSessionHistory(id, true)
+	if id == h.ActiveSessionID {
+		h.RefreshContextUsage(id)
+	}
+}
+
+func (h *Hub) announceFinishedRun(id string, snap gateway.SessionSnapshot) {
 	title := h.sessionNotificationTitle(id)
 	if h.runsLost {
 		h.MarkFinished(id, "error")
@@ -84,13 +98,5 @@ func (h *Hub) settleFinishedRun(id string) {
 	} else {
 		h.MarkFinished(id, "complete")
 		h.emitSessionEvent("complete", id, title, locales.NotifyTurnDoneBody())
-	}
-	if b == nil {
-		return
-	}
-	h.RetireBackgroundSession(id)
-	h.LoadSessionHistory(id, true)
-	if id == h.ActiveSessionID {
-		h.RefreshContextUsage(id)
 	}
 }

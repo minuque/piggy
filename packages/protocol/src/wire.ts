@@ -15,6 +15,7 @@ import type {
   SessionTreeView,
   WorkspaceGit,
 } from "./session.js"
+import type { SubagentInfo } from "./subagent.js"
 import type { Task } from "./task.js"
 import type { SystemTranscriptItem, TranscriptItem, TranscriptProgress } from "./transcript.js"
 
@@ -45,6 +46,7 @@ export interface SessionMetadata {
   cwd?: string
   awaitingAnswer?: boolean
   subagent?: boolean
+  subagentInfo?: SubagentInfo
 }
 
 export interface QueuedAttachment {
@@ -239,6 +241,7 @@ export type ServerEvent =
   | { type: "server_snapshot"; snapshot: ServerSnapshot }
   | { type: "session_snapshot"; snapshot: SessionSnapshot }
   | { type: "session_running_changed"; sessionId: string; runningSince?: number }
+  | { type: "subagent_updated"; session: SessionMetadata }
   | {
       type: "session_progress"
       sessionId: string

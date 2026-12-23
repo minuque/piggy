@@ -4,22 +4,27 @@ import { dirname, join } from "node:path"
 import {
   createAgentSession,
   createEventBus,
-  DefaultResourceLoader,
   getAgentDir,
   ModelRuntime,
   SessionManager,
+  type CreateAgentSessionOptions,
   type EventBus,
+  type SessionEntry,
 } from "@earendil-works/pi-coding-agent"
 import { defaultTaskLogRoot } from "@piggy/environment"
-import type {
-  ComposerCommand,
-  ContextUsageEstimate,
-  DefaultModelView,
-  ModelChannels,
-  ModelMetadata,
-  SessionCard,
-  SessionMetadata,
-  TranscriptItem,
+import {
+  SUBAGENT_ENTRY,
+  type ComposerCommand,
+  type ContextUsageEstimate,
+  type DefaultModelView,
+  type ModelChannels,
+  type ModelMetadata,
+  type ModelRef,
+  type SessionCard,
+  type SessionMetadata,
+  type SubagentSpec,
+  type ThinkingLevel,
+  type TranscriptItem,
 } from "@piggy/protocol"
 import {
   GatewayError,
@@ -43,7 +48,9 @@ import { ProviderService } from "../domains/providers/index.js"
 import {
   AttachmentStore,
   exportSessionFile,
+  forkPoint,
   PiHostSession,
+  readSubagentSpec,
   recentSessionCwd,
   serializeEntries,
   sessionListName,
@@ -67,6 +74,7 @@ import { canonicalizePath } from "../infra/directory.js"
 import { piggyHomeFile } from "../infra/piggy-file.js"
 import { ExtensionAllowlist, extensionKey } from "../store/extension-allowlist.js"
 import { createDefaultRuntime } from "./service-support.js"
+import { subagentToolOptions } from "./subagent-session.js"
 
 export type Runtime = Awaited<ReturnType<typeof ModelRuntime.create>>
 
@@ -84,6 +92,12 @@ export interface PiHostServiceOptions {
   createSession?: SessionFactory
   events?: EventBus
   experimentalExtensions?: boolean
+}
+
+export interface SubagentOptions extends Omit<SubagentSpec, "sessionId" | "parentSessionId"> {
+  cwd: string
+  model: ModelRef
+  thinkingLevel: ThinkingLevel
 }
 
 export class PiHostService implements SessionService {
@@ -189,6 +203,14 @@ export class PiHostService implements SessionService {
         ...(parentId ? { parentSessionId: parentId } : {}),
         ...(info.awaitingAnswer ? { awaitingAnswer: true } : {}),
         ...(info.subagent ? { subagent: true } : {}),
+        ...(info.subagentInfo
+          ? {
+              subagentInfo: {
+                ...info.subagentInfo,
+                ...(info.card?.model ? { model: info.card.model } : {}),
+              },
+            }
+          : {}),
       }
     })
   }
@@ -429,26 +451,85 @@ export class PiHostService implements SessionService {
       )
     }
 
-    let loader: DefaultResourceLoader | undefined
-
     try {
-      loader = await this.resources.take(cwd)
-
-      const { session } = await this.sessionFactory()({
-        cwd,
-        ...(this.options.agentDir ? { agentDir: this.options.agentDir } : {}),
-        modelRuntime: runtime,
-        sessionManager: SessionManager.open(path, this.options.sessionDir),
-        ...(loader ? { resourceLoader: loader } : {}),
+      return await this.launch(SessionManager.open(path, this.options.sessionDir), {
         ...(model ? { model } : {}),
         ...(options.thinkingLevel ? { thinkingLevel: options.thinkingLevel } : {}),
-        ...shellToolsOption(cwd, this.options.agentDir),
       })
-      return await this.trackSession(session)
     } catch (error) {
       await this.rollbackSession(options.id, path)
       throw error
     }
+  }
+
+  private async launch(
+    manager: SessionManager,
+    options: Pick<CreateAgentSessionOptions, "model" | "thinkingLevel"> = {},
+  ): Promise<PiHostSession> {
+    const cwd = canonicalizePath(manager.getCwd())
+    const loader = await this.resources.take(cwd)
+    const shell = shellToolsOption(cwd, this.options.agentDir)
+    const subagent = readSubagentSpec(manager.getEntries(), manager.getSessionId())
+    const { session } = await this.sessionFactory()({
+      cwd,
+      ...(this.options.agentDir ? { agentDir: this.options.agentDir } : {}),
+      modelRuntime: await this.runtime(),
+      sessionManager: manager,
+      ...(loader ? { resourceLoader: loader } : {}),
+      ...options,
+      ...(subagent ? subagentToolOptions(subagent, shell) : shell),
+    })
+    return this.trackSession(session)
+  }
+
+  async createSubagent(
+    parent: PiHostSession,
+    { model, thinkingLevel, cwd, ...spec }: SubagentOptions,
+  ): Promise<string> {
+    const { id: parentSessionId } = parent.snapshot()
+    const parentPath = await this.findSessionPath(parentSessionId)
+
+    if (!parentPath) throw new SessionNotFoundError(`Session ${parentSessionId} not found`)
+    const { sessionDir } = this.options
+    const leaf = spec.context === "fork" ? forkPoint(parent.branch()) : undefined
+    const manager = leaf
+      ? SessionManager.open(parentPath, sessionDir, cwd)
+      : SessionManager.create(cwd, sessionDir, { parentSession: parentPath })
+
+    if (leaf) manager.createBranchedSession(leaf)
+    const sessionId = manager.getSessionId()
+
+    manager.appendCustomEntry(SUBAGENT_ENTRY, {
+      ...spec,
+      sessionId,
+      parentSessionId,
+    } satisfies SubagentSpec)
+    manager.appendSessionInfo(spec.name)
+    manager.appendModelChange(model.provider, model.id)
+    manager.appendThinkingLevelChange(thinkingLevel)
+    return this.persistFork(manager)
+  }
+
+  async discardSubagent(sessionId: string): Promise<void> {
+    const path = await this.findSessionPath(sessionId)
+
+    if (path) await this.rollbackSession(sessionId, path)
+    this.turns.record(sessionId, undefined)
+  }
+
+  async sessionMetadata(): Promise<SessionMetadata[]> {
+    this.sessionsCache = undefined
+    return this.listSessions()
+  }
+
+  async sessionBranch(sessionId: string): Promise<SessionEntry[]> {
+    const live = this.activeSessions.get(sessionId)
+
+    if (live) return live.branch()
+    const path = await this.findSessionPath(sessionId)
+
+    if (!path) throw new SessionNotFoundError(`Session ${sessionId} not found`)
+    return SessionManager.open(path, this.options.sessionDir).getBranch()
   }
 
   async renameSession(sessionId: string, name: string): Promise<void> {
@@ -507,7 +588,6 @@ export class PiHostService implements SessionService {
   }
 
   async openSession(sessionId: string): Promise<SessionRuntime> {
-    const runtime = await this.runtime()
     const path = await this.findSessionPath(sessionId)
 
     if (!path) throw new SessionNotFoundError(`Session ${sessionId} not found`)
@@ -521,17 +601,16 @@ export class PiHostService implements SessionService {
         `Session ${sessionId} has an unfinished turn elsewhere`,
       )
 
-    const cwd = canonicalizePath(manager.getCwd())
-    const loader = await this.resources.take(cwd)
-    const { session } = await this.sessionFactory()({
-      cwd,
-      ...(this.options.agentDir ? { agentDir: this.options.agentDir } : {}),
-      modelRuntime: runtime,
-      sessionManager: manager,
-      ...(loader ? { resourceLoader: loader } : {}),
-      ...shellToolsOption(cwd, this.options.agentDir),
-    })
-    return this.trackSession(session)
+    const saved = readSubagentSpec(manager.getEntries(), sessionId)
+      ? manager.buildSessionContext()
+      : undefined
+    const model =
+      saved?.model && (await this.runtime()).getModel(saved.model.provider, saved.model.modelId)
+
+    return this.launch(
+      manager,
+      model ? { model, thinkingLevel: saved.thinkingLevel as ThinkingLevel } : {},
+    )
   }
 
   async forkSession(

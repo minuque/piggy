@@ -208,6 +208,10 @@ func buildSystemTimelineRow(it gateway.TranscriptItem) (TimelineRow, bool) {
 		return row, true
 
 	case "extension_message":
+		if ev.CustomType == SubagentCustomType {
+			describeSubagentMessage(&row, ev)
+			return row, true
+		}
 		body := strings.TrimSpace(JoinTextParts(ev.Content))
 		imgs := collectImages(ev.Content)
 		if ev.Card == nil && body == "" && len(imgs) == 0 && strings.TrimSpace(ev.CustomType) == "" {

@@ -130,6 +130,7 @@ export type SystemEvent =
       customType: string
       content: Array<TextContent | ImageContent>
       card?: PiggyUiCard
+      subject?: JsonValue
     }
   | { kind: "compaction_failed"; errorMessage: string }
   | { kind: "queued_send_failed"; errorMessage: string }

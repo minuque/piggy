@@ -31,7 +31,10 @@ func (s *State) childRows(hub *session.Hub, parentID string) []RowItem {
 		}
 	}
 	for _, sub := range hub.SubagentsOf(parentID) {
-		out = append(out, RowItem{Kind: "child", ChildKind: ChildSubagent, ChildID: sub.ID, ParentID: parentID, Session: sub, Title: hub.SessionTitle(sub), Indent: 1, TaskID: hub.SubagentTask(parentID, sub.ID)})
+		if _, archived := hub.Archives[sub.ID]; archived && sub.ID != hub.ActiveSessionID {
+			continue
+		}
+		out = append(out, RowItem{Kind: "child", ChildKind: ChildSubagent, ChildID: sub.ID, ParentID: parentID, Session: sub, Title: hub.SessionTitle(sub), Indent: 1, Running: hub.IsSessionRunning(sub.ID), TaskID: hub.SubagentTask(parentID, sub.ID)})
 	}
 	return out
 }
@@ -117,11 +120,15 @@ func viewChildRow(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions
 
 func viewChildTrailing(hub *session.Hub, act Actions, item RowItem, hovered *ui.Signal[bool]) {
 	if item.ChildKind == ChildSubagent {
-		if item.TaskID == "" {
+		if item.TaskID == "" && !item.Running {
 			return
 		}
 		stopRowAction(locales.ComposerStop()).Key("stop-sub:" + item.ChildID).OnClick(func() {
-			hub.StopTask(item.ParentID, item.TaskID)
+			if item.TaskID != "" {
+				hub.StopTask(item.ParentID, item.TaskID)
+				return
+			}
+			hub.StopSubagent(item.ChildID)
 		})
 		return
 	}

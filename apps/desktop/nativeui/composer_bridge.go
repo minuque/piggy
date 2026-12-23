@@ -104,7 +104,7 @@ func (w *Workbench) redirectToComposerAllowed() bool {
 	if w.sidebar == nil || w.sidebar.Palette.Open.Peek() || w.sidebar.ScopeMenuOpen.Peek() || w.sidebar.DeleteConfirmOpen.Peek() || w.sidebar.RenamingSessionID.Peek() != "" {
 		return false
 	}
-	if w.composer.ModelMenuOpen.Peek() || w.composer.MenuOpen() || w.composer.DisabledSig.Peek() || w.composer.ReadOnlySig.Peek() {
+	if w.composer.ModelMenuOpen.Peek() || w.composer.MenuOpen() || w.composer.DisabledSig.Peek() {
 		return false
 	}
 	if w.homeProjectPopOpen != nil && w.homeProjectPopOpen.Peek() {

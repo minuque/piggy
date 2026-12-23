@@ -105,6 +105,8 @@ type State struct {
 	OnOpenFile       func(path string, line int)
 	OnOpenTerminal   func(id string)
 	HasTerminal      func(id string) bool
+	OnOpenSubagent   func(id string)
+	FindSubagent     func(session.SubagentSubject) string
 	HasSessions      func() bool
 	CanAnnotate      func() bool
 	noteState

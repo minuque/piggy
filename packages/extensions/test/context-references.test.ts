@@ -13,7 +13,7 @@ import {
 } from "@piggy/protocol"
 import { afterAll, describe, expect, it } from "vitest"
 import contextReferences from "../src/context-references/index.ts"
-import { callGateway } from "../src/context-references/gateway-call.ts"
+import { callGateway } from "../src/gateway-call.ts"
 import {
   createReadSessionTool,
   locateSession,

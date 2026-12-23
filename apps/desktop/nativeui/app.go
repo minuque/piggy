@@ -187,6 +187,11 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 	w.transcript.OnOpenFile = func(p string, line int) { w.workspace.OpenFile(w.hub, p, line) }
 	w.transcript.OnOpenTerminal = func(id string) { w.openSessionChild(w.hub.ActiveSessionID, sidebar.ChildTerminal, id) }
 	w.transcript.HasTerminal = func(id string) bool { return w.terminal.HasPane(w.activeSessionID.Get(), id) }
+	w.transcript.OnOpenSubagent = w.hub.SelectSession
+	w.transcript.FindSubagent = func(subject session.SubagentSubject) string {
+		w.sidebar.SessionsRev.Get()
+		return w.hub.SubagentFor(w.activeSessionID.Get(), subject)
+	}
 	w.transcript.HasSessions = func() bool { return w.sidebar.RootCountSig.Get() > 0 }
 	w.transcript.CanAnnotate = func() bool { return !w.composer.DisabledSig.Peek() && !w.composer.Answering() }
 	w.transcript.OnNote = w.addNote

@@ -13,6 +13,10 @@ const QUICK_ROUTES = [
     "`packages/protocol/src/extension-ui.ts` → `packages/extensions/src/ask/` → `packages/gateway/src/domains/session/ask-answers.ts` → `apps/desktop/nativeui/session/ask_record.go`、`board/`、`transcript/ask_record.go`",
   ],
   [
+    "子代理",
+    "`packages/protocol/src/subagent.ts` → `packages/extensions/src/subagent/` → `packages/gateway/src/server/subagents.ts`、`app/subagent-session.ts`、`domains/session/subagent-meta.ts` → `apps/desktop/nativeui/session/hub_subagents.go`、`subagent_tool.go`、`board/subagents.go`、`transcript/subagent_card.go`",
+  ],
+  [
     "输入卡 / 附件 / 队列 / 草稿",
     "`apps/desktop/nativeui/composer/`、`session/composer_store*.go`、`session/hub_queue*.go`、`transcript/queued.go` → `packages/gateway/src/domains/session/message-queue.ts`、`attachments.ts`",
   ],
@@ -142,7 +146,7 @@ export const CODEMAP_SECTIONS = [
       {
         dir: "apps/desktop/nativeui/board",
         layer: "L3",
-        role: "输入卡上方浮板：提问板、扩展交互弹窗与横幅通知",
+        role: "输入卡上方浮板：提问板、子代理条、扩展交互弹窗与横幅通知",
       },
       {
         dir: "apps/desktop/nativeui/contextview",
@@ -245,6 +249,7 @@ export const CODEMAP_SECTIONS = [
       { dir: "packages/environment/src", role: "本地文件系统、工作区搜索排序与默认数据目录" },
       { dir: "packages/environment/test", role: "环境包单测", summaryOnly: true },
       { dir: "packages/extensions", role: "内置扩展包配置与规范说明" },
+      { dir: "packages/extensions/src", role: "内置扩展共用的网关契约调用" },
       {
         dir: "packages/extensions/src/ask",
         role: "ask_user_question 结构化问答工具扩展",
@@ -257,6 +262,11 @@ export const CODEMAP_SECTIONS = [
         extDir: true,
       },
       { dir: "packages/extensions/src/file-mentions", role: "@ 文件引用展开扩展", extDir: true },
+      {
+        dir: "packages/extensions/src/subagent",
+        role: "Subagents：派发、对话、停止与归档子代理的工具扩展",
+        extDir: true,
+      },
       {
         dir: "packages/extensions/src/terminal",
         role: "Terminal Tools：常驻与交互式终端工具扩展",

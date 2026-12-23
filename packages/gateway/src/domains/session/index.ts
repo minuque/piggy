@@ -74,7 +74,7 @@ export {
 } from "./session-export.js"
 export { SessionIndex, type SessionIndexOptions } from "./session-index.js"
 export { firstUserMessageText, recentSessionCwd, sessionListName } from "./session-label.js"
-export { PiHostSession } from "./session-runtime.js"
+export { PiHostSession, type AgentNote } from "./session-runtime.js"
 export {
   activityTime,
   indexSessionStream,
@@ -97,6 +97,16 @@ export {
   transcriptPage,
   type TranscriptCursor,
 } from "./transcript-page.js"
+export {
+  cutText,
+  forkPoint,
+  messageOutcome,
+  parseSubagentEntry,
+  readSubagentSpec,
+  readSubagentTurn,
+  type SubagentTurn,
+  type TurnOutcome,
+} from "./subagent-meta.js"
 export { TranscriptReader } from "./transcript-reader.js"
 export { TranscriptProjection } from "./transcript.js"
 export { TurnOwnership } from "./turn-ownership.js"

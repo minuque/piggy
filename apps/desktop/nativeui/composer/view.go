@@ -210,14 +210,16 @@ func composerPlaceholder(st *State) string {
 	if st.StreamingSig.Get() {
 		return locales.ComposerPlaceholderRunning()
 	}
-	if st.ReadOnlySig.Get() {
-		return locales.ComposerPlaceholderSubagent()
-	}
 	if st.UnfinishedSig.Get() {
 		return locales.ComposerPlaceholderExternal()
 	}
 	if st.DisabledSig.Get() {
 		return locales.ComposerPlaceholderNoSession()
+	}
+	if sub := st.SubagentSig.Get(); sub.Archived {
+		return locales.ComposerPlaceholderArchived()
+	} else if sub.Name != "" {
+		return locales.ComposerPlaceholderSubagent(sub.Name)
 	}
 	return locales.ComposerPlaceholder()
 }

@@ -254,11 +254,13 @@ export function toExtensionMessage(
   details?: unknown,
 ): SystemEvent {
   const card = parsePiggyUiCard(details)
+  const subject = sanitizeDetails((details as { subject?: unknown } | null | undefined)?.subject)
   return {
     kind: "extension_message",
     customType,
     content: toMedia(content),
     ...(card ? { card } : {}),
+    ...(subject === undefined ? {} : { subject }),
   }
 }
 

@@ -52,6 +52,7 @@ export type SessionRuntimeEvent =
   | { type: "snapshot" }
   | { type: "progress"; progress: TranscriptProgress }
   | { type: "released"; interrupted: boolean; done: Promise<RestoredDraft | undefined> }
+  | { type: "settled"; aborted: boolean; pending: boolean; error?: string }
   | { type: "extension_ui"; request: ExtensionUiRequest }
   | { type: "extension_error"; extension: string; event: string; error: string }
 

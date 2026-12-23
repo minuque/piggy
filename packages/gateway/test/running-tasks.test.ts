@@ -16,7 +16,7 @@ describe("网关：排队中的后台任务也算在跑，会话不被当成空�
     const events = createEventBus()
     const session = {
       sessionId: "s",
-      sessionManager: {},
+      sessionManager: { getEntries: () => [] },
       subscribe: () => () => undefined,
     } as unknown as AgentSession
     const host = new PiHostSession(session, undefined, undefined, events)

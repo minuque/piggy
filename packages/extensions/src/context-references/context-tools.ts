@@ -6,7 +6,7 @@ import {
   type ContextReadRequest,
 } from "@piggy/protocol/source"
 
-import { callGateway } from "./gateway-call.ts"
+import { callGateway } from "../gateway-call.ts"
 
 type Events = ExtensionAPI["events"]
 

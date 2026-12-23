@@ -113,6 +113,10 @@ func (h *Hub) HandleServerEvent(ev gateway.ServerEvent) {
 		if json.Unmarshal(ev.Snapshot, &snap) == nil {
 			h.ApplySessionSnapshot(snap)
 		}
+	case "subagent_updated":
+		if ev.Session != nil {
+			h.upsertSubagent(*ev.Session)
+		}
 	case "session_running_changed":
 		h.setRunningSince(ev.SessionID, ev.RunningSince)
 	case "session_progress":

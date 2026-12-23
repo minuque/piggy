@@ -1,4 +1,5 @@
 import type { HostErrorCode } from "./host.js"
+import type { SubagentCall, SubagentCallResult } from "./subagent.js"
 
 export type GatewayCallErrorCode = Exclude<HostErrorCode, "human_control">
 
@@ -29,11 +30,13 @@ export type GatewayCall =
   | { op: "context.search"; sessionId: string; query: string; before?: string; limit?: number }
   | { op: "context.read"; sessionId: string; request: ContextReadRequest }
   | { op: "context.handoff"; sessionId: string; summary: string }
+  | SubagentCall
 
 export type GatewayCallResult =
   | { op: "context.search"; hits: ContextSearchHit[]; more: boolean }
   | { op: "context.read"; text: string; next?: string; omitted?: string[]; missing?: string[] }
   | { op: "context.handoff"; summary: string; tokensBefore?: number }
+  | SubagentCallResult
 
 export type GatewayCallFor<Op extends GatewayCall["op"]> = Extract<GatewayCall, { op: Op }>
 
@@ -48,7 +51,8 @@ export type GatewayCallOutcome<Op extends GatewayCall["op"] = GatewayCall["op"]>
 
 export interface GatewayCallEnvelope {
   call: GatewayCall
-  timeoutMs?: number
+  timeoutMs?: number | null
+  signal?: AbortSignal
   respond(outcome: GatewayCallOutcome): void
 }
 

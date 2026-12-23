@@ -82,4 +82,22 @@ describe("GatewayBroker", () => {
     expect(await waiting).toMatchObject({ error: { code: "unavailable" } })
     expect(await broker.invoke(search as never)).toMatchObject({ error: { code: "unavailable" } })
   })
+
+  it("timeoutMs 为 null 时不限时；调用方中止后立即返回，并把信号交给处理函数", async () => {
+    let handlerSignal: AbortSignal | undefined
+    const { broker } = setup({
+      "context.search": (_call, signal) => {
+        handlerSignal = signal
+        return new Promise(() => {})
+      },
+    })
+    const stop = new AbortController()
+    const waiting = broker.invoke<"context.search">(search as never, null, stop.signal)
+
+    await vi.waitFor(() => expect(handlerSignal).toBeDefined())
+    expect(handlerSignal!.aborted).toBe(false)
+    stop.abort()
+    expect(await waiting).toMatchObject({ ok: false, error: { code: "unavailable" } })
+    expect(handlerSignal!.aborted).toBe(true)
+  })
 })

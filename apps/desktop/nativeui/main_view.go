@@ -292,7 +292,7 @@ func (w *Workbench) viewMain() {
 				if p := w.transcript.ActivePaneSig.Get(); p != nil && len(p.RowsSig.Get()) > 0 {
 					return false
 				}
-				if w.board.HasActive() || len(w.board.Banner.Get().Items) > 0 {
+				if w.board.HasActive() || len(w.board.Banner.Get().Items) > 0 || w.board.Subagents.Shown() {
 					return false
 				}
 				for _, src := range w.dockNoticeSources() {
@@ -437,6 +437,9 @@ func (w *Workbench) viewMain() {
 
 					w.viewDockNotices()
 					board.ViewExtensionStatus(w.themeState, w.board, w.hub)
+					ui.Show(func() bool { return w.board.Subagents.Shown() && !w.board.HasActive() }, func() {
+						board.ViewSubagents(w.themeState, w.board.Subagents, w.hub)
+					})
 					composer.View(w.themeState, w.composer, w.hub, composer.Actions{
 						HasPickFiles:      w.pickFiles != nil,
 						PickFiles:         w.pickAndStageFiles,

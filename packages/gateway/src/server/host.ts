@@ -11,6 +11,7 @@ import { GatewayBroker } from "./gateway-broker.js"
 import { handlePlatformRequest } from "./platform.js"
 import { installProviderHttp } from "./provider-http.js"
 import { handleProviderRequest } from "./providers.js"
+import { Subagents } from "./subagents.js"
 import { ProtocolServer } from "./websocket.js"
 
 export interface GatewayOptions {
@@ -64,7 +65,15 @@ export class Gateway {
       ...(options.experimentalExtensions ? { experimentalExtensions: true } : {}),
     })
     this.keybindings = new KeybindingsStore(keybindingsFile(options.sessionDir, options.piggyHome))
+    const subagents = new Subagents({
+      service: this.hostService,
+      sessions: () => this.protocol.sessions,
+      archives: this.sessionArchives,
+      updated: (session) => this.protocol.broadcastSubagent(session),
+      reportError: (error) => console.error("subagent failed:", error),
+    })
     this.protocol = new ProtocolServer({
+      hooks: subagents,
       server: this.server,
       service: this.hostService,
       workspaceGit: this.hostService.workspaceGit,
@@ -72,10 +81,10 @@ export class Gateway {
       allow: (req) => this.browser.rejection(req.headers),
       onError: (error) => console.error("Gateway protocol error:", error),
     })
-    this.broker = new GatewayBroker(
-      this.hostService.eventBus,
-      contextCalls((sessionId) => this.hostService.liveSession(sessionId)),
-    )
+    this.broker = new GatewayBroker(this.hostService.eventBus, {
+      ...contextCalls((sessionId) => this.hostService.liveSession(sessionId)),
+      ...subagents.handlers(),
+    })
     this.hostService.onCatalogChange = () => this.protocol.broadcastServerSnapshot()
   }
 
