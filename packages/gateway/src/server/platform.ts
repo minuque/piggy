@@ -23,16 +23,16 @@ import {
 import type { A2a } from "./a2a.js"
 import type { Dispatcher } from "./dispatcher.js"
 import { fsRoutes } from "./fs-routes.js"
+import { usageRoutes, type UsageRequestDeps } from "./usage.js"
 import {
   HttpError,
   HttpRouter,
-  type HttpDeps,
   type HttpRouteTable,
   type MapError,
   defaultMapError,
 } from "./router.js"
 
-export type PlatformRequestDeps = HttpDeps & {
+export type PlatformRequestDeps = UsageRequestDeps & {
   hostService: PiHostService
   platformPort: DirectoryPort
   preferences: PreferencesStore
@@ -300,7 +300,7 @@ const platformError: MapError = (error, route) => {
   return defaultMapError(error, route)
 }
 const platformRouter = new HttpRouter<PlatformRequestDeps>(
-  { ...platformRoutes, ...fsRoutes },
+  { ...platformRoutes, ...fsRoutes, ...usageRoutes },
   platformError,
 )
 

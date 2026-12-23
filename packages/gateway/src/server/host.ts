@@ -1,6 +1,7 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http"
 import { BrowserSession, browserSecretFile } from "../auth/browser-session.js"
 import { PiHostService, type PiHostServiceOptions } from "../app/service.js"
+import { UsageService } from "../domains/usage/index.js"
 import { defaultDirectoryPort, type DirectoryPort } from "../infra/directory.js"
 import { KeybindingsStore, keybindingsFile } from "../store/keybindings.js"
 import { PreferencesStore, preferencesFile } from "../store/preferences.js"
@@ -48,6 +49,7 @@ export class Gateway {
   private readonly a2a: A2a
   private readonly dispatcher: Dispatcher
   private readonly keybindings: KeybindingsStore
+  private readonly usage: UsageService
 
   constructor(options: GatewayOptions = {}) {
     this.listenPort = options.port ?? 0
@@ -73,6 +75,11 @@ export class Gateway {
       ...(options.worktreeBase ? { worktreeBase: options.worktreeBase } : {}),
     })
     this.keybindings = new KeybindingsStore(keybindingsFile(options.sessionDir, options.piggyHome))
+    this.usage = new UsageService({
+      sessionDir: options.sessionDir,
+      piggyHome: options.piggyHome,
+      agentDir: this.hostService.agentDir,
+    })
     const subagents = new Subagents({
       service: this.hostService,
       sessions: () => this.protocol.sessions,
@@ -214,6 +221,7 @@ export class Gateway {
         a2a: this.a2a,
         dispatcher: this.dispatcher,
         keybindings: this.keybindings,
+        usage: this.usage,
         sessions: this.protocol,
       })
 
@@ -269,6 +277,7 @@ export class Gateway {
     this.preferences.close()
     this.sessionArchives.close()
     this.keybindings.close()
+    this.usage.close()
     await this.dispatcher.close()
     await this.protocol.close()
     this.broker.close()

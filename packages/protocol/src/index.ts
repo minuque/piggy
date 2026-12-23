@@ -367,3 +367,17 @@ export type {
 export type { AgentTask, Task, TaskDetails, TaskStatus } from "./task.js"
 
 export type { BashTask, TaskChannels, TaskStopEvent, TasksEvent } from "./task.js"
+
+export type {
+  UsageBucket,
+  UsageCostMode,
+  UsageCostSource,
+  UsageFilterOption,
+  UsageGroupRow,
+  UsageHeatDay,
+  UsageOutcome,
+  UsageRange,
+  UsageSessionRow,
+  UsageSummaryResponse,
+  UsageTotals,
+} from "./usage.js"

@@ -1,0 +1,116 @@
+export type UsageRange = "today" | "7d" | "30d" | "90d" | "all"
+export type UsageCostMode = "dual" | "actual" | "calculate"
+export type UsageCostSource = "actual" | "subscription_equiv" | "local_free" | "unpriced"
+export type UsageOutcome = "answered" | "failed" | "canceled"
+
+export interface UsageTotals {
+  requests: number
+  answered: number
+  failed: number
+  canceled: number
+  sessions: number
+  turns: number
+  activeSeconds: number
+  activeDays: number
+  streakDays: number
+  inputTokens: number
+  outputTokens: number
+  cacheReadTokens: number
+  cacheWriteTokens: number
+  cacheWrite1hTokens: number
+  reasoningTokens: number
+  totalTokens: number
+  cacheKnownPromptTokens: number
+  cacheKnownReadTokens: number
+  billedMicroUsd: number
+  equivMicroUsd: number
+  unpricedRequests: number
+  medianTps?: number
+}
+
+export interface UsageBucket {
+  key: string
+  label: string
+  requests: number
+  inputTokens: number
+  outputTokens: number
+  cacheReadTokens: number
+  cacheWriteTokens: number
+  reasoningTokens: number
+  billedMicroUsd: number
+  equivMicroUsd: number
+}
+
+export interface UsageHeatDay {
+  date: string
+  tokens: number
+  requests: number
+  billedMicroUsd: number
+  equivMicroUsd: number
+  level: 0 | 1 | 2 | 3 | 4
+}
+
+export interface UsageGroupRow {
+  key: string
+  label: string
+  sublabel?: string
+  provider?: string
+  costSource?: UsageCostSource
+  requests: number
+  sessions: number
+  activeSeconds: number
+  inputTokens: number
+  outputTokens: number
+  cacheReadTokens: number
+  cacheWriteTokens: number
+  reasoningTokens: number
+  totalTokens: number
+  cacheKnownPromptTokens: number
+  cacheKnownReadTokens: number
+  billedMicroUsd: number
+  equivMicroUsd: number
+  medianTps?: number
+}
+
+export interface UsageSessionRow {
+  sessionId: string
+  title: string
+  projectCwd: string
+  projectName: string
+  primaryModel: string
+  primaryProvider: string
+  costSource: UsageCostSource
+  turns: number
+  requests: number
+  subagentRequests: number
+  inputTokens: number
+  outputTokens: number
+  cacheReadTokens: number
+  cacheWriteTokens: number
+  totalTokens: number
+  billedMicroUsd: number
+  equivMicroUsd: number
+  lastActivityAt: number
+}
+
+export interface UsageFilterOption {
+  value: string
+  label: string
+}
+
+export interface UsageSummaryResponse {
+  stamp: string
+  range: UsageRange
+  bucketUnit: "hour" | "day" | "week"
+  costMode: UsageCostMode
+  totals: UsageTotals
+  series: UsageBucket[]
+  heatmap: UsageHeatDay[]
+  byModel: UsageGroupRow[]
+  byProject: UsageGroupRow[]
+  byProvider: UsageGroupRow[]
+  topSessions: UsageSessionRow[]
+  projects: UsageFilterOption[]
+  providers: UsageFilterOption[]
+  unpricedModels: string[]
+}

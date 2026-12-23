@@ -33,6 +33,7 @@ import type {
 } from "./session.js"
 import type { TranscriptItem } from "./transcript.js"
 import type { UserPreferences, UserPreferencesPatch } from "./preferences.js"
+import type { UsageSummaryResponse } from "./usage.js"
 import type {
   ComposerCommand,
   ContentSearchResponse,
@@ -327,6 +328,10 @@ export interface PlatformHttpRoutes {
   "PUT /api/v1/platform/project-instructions": {
     body: { scope: string; id: ProjectInstructionId; content: string }
     response: ProjectInstructionFile
+  }
+  "GET /api/v1/platform/usage": {
+    query?: { range?: string; project?: string; provider?: string; costMode?: string }
+    response: UsageSummaryResponse
   }
 }
 
