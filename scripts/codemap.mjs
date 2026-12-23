@@ -25,6 +25,10 @@ const QUICK_ROUTES = [
     "`packages/protocol/src/dispatcher.ts` → `packages/extensions/src/dispatcher/` → `packages/gateway/src/server/dispatcher.ts`、`store/dispatch-ledger.ts`、`domains/session/dispatcher-meta.ts`、`domains/workspace/worktree-merge.ts` → `apps/desktop/nativeui/gateway/dispatch.go`、`session/hub_dispatcher.go`、`session/dispatch_tool.go`、`board/attention.go`、`sidebar/dispatcher.go`、`header/access.go`、`transcript/dispatch_card.go`",
   ],
   [
+    "用量统计 / 本地账本",
+    "`packages/protocol/src/usage.ts` → `packages/gateway/src/domains/usage/`、`server/usage.ts` → `apps/desktop/nativeui/gateway/usage.go`、`usage/`",
+  ],
+  [
     "工作区占用 / 只读会话 / 托管 worktree",
     "`packages/protocol/src/workspace.ts` → `packages/gateway/src/domains/workspace/`、`app/workspace-service.ts`、`app/session-tools.ts`、`domains/session/session-access.ts`",
   ],
@@ -165,6 +169,11 @@ export const CODEMAP_SECTIONS = [
         layer: "L3",
         role: "上下文用量环、引用条、工具文档与预览窗口",
       },
+      {
+        dir: "apps/desktop/nativeui/usage",
+        layer: "L3",
+        role: "全局用量统计弹窗：KPI、趋势堆叠柱图、12 周热力图与模型/项目/会话下钻",
+      },
       { dir: "apps/desktop/nativeui/workspace", layer: "L3", role: "主区文件树与 Git 变更视图" },
       {
         dir: "apps/desktop/nativeui/terminalpanel",
@@ -241,6 +250,10 @@ export const CODEMAP_SECTIONS = [
       {
         dir: "packages/gateway/src/domains/workspace",
         role: "已授权工作区、Git 状态、占用与隔离策略、托管 worktree 与合入",
+      },
+      {
+        dir: "packages/gateway/src/domains/usage",
+        role: "用量统计派生 SQLite 账本、增量 JSONL 扫描、双轨计费与聚合",
       },
       { dir: "packages/gateway/src/infra", role: "本机目录/Git diff/gitignore、Pi 定位与按需加载" },
       {

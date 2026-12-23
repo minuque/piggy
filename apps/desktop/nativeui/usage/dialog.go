@@ -12,7 +12,29 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
+type bodyViewKey struct {
+	mode   string
+	stamp  string
+	errMsg string
+}
+
 func View(ts *theme.ThemeState, st *State, hub *session.Hub, onSelectSession func(string)) {
+	ui.Watch(st.Open.Get, func(open, _ bool) {
+		if open {
+			st.Load(hub)
+		}
+	})
+	ui.Watch(func() string {
+		if !st.Open.Get() {
+			return ""
+		}
+		return st.Range.Get() + "|" + st.Project.Get() + "|" + st.Provider.Get() + "|" + st.CostMode.Get()
+	}, func(next, prev string) {
+		if next != "" && prev != "" && next != prev && st.Open.Peek() {
+			st.Load(hub)
+		}
+	})
+
 	ui.Dialog(st.Open, func(panel ui.Element) {
 		panel.Key("usage-dialog").Style(
 			s.Width(1080),
@@ -25,35 +47,41 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, onSelectSession fun
 			s.Background(theme.SidebarBg),
 		).Label(locales.UsageTitle())
 
-		st.Load(hub)
-		ui.Watch(func() string {
-			return st.Range.Get() + "|" + st.Project.Get() + "|" + st.Provider.Get() + "|" + st.CostMode.Get()
-		}, func(_, _ string) {
-			if st.Open.Peek() {
-				st.Load(hub)
-			}
-		})
-
 		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 			viewTopBar(ts, st, hub)
 			ui.Divider()
-			ui.Dynamic(func() {
+			ui.DynamicOn(func() bodyViewKey {
 				data := st.Data.Get()
 				loading := st.Loading.Get()
 				errMsg := st.Error.Get()
 				switch {
 				case loading && data == nil:
+					return bodyViewKey{mode: "loading"}
+				case errMsg != "" && data == nil:
+					return bodyViewKey{mode: "error", errMsg: errMsg}
+				case data == nil || data.Totals.Requests == 0:
+					mode := "empty"
+					if st.HasActiveFilter() {
+						mode = "empty-filtered"
+					}
+					return bodyViewKey{mode: mode}
+				default:
+					return bodyViewKey{mode: "ready", stamp: data.Stamp + "|" + data.Range + "|" + data.CostMode}
+				}
+			}, func(k bodyViewKey) {
+				switch k.mode {
+				case "loading":
 					ui.ScrollView().Style(s.Grow(1), s.Width(s.Fill)).Children(func() {
 						kit.Skeleton(kit.SkeletonSettings)
 					})
-				case errMsg != "" && data == nil:
+				case "error":
 					kit.EmptyState(kit.EmptyStateSpec{
 						Key:    "usage-error",
 						Size:   kit.EmptyPage,
 						Kind:   kit.EmptyFailed,
 						Icon:   "circle-alert",
 						Title:  locales.UsageErrorTitle(),
-						Detail: errMsg,
+						Detail: k.errMsg,
 						Primary: &kit.EmptyAction{
 							Label:   locales.UsageRetry(),
 							Key:     "usage-retry",
@@ -62,11 +90,11 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, onSelectSession fun
 							OnClick: func() { st.Load(hub) },
 						},
 					})
-				case data == nil || data.Totals.Requests == 0:
+				case "empty", "empty-filtered":
 					kind := kit.EmptyFirstUse
 					title := locales.UsageEmptyTitle()
 					desc := locales.UsageEmptyDesc()
-					if st.HasActiveFilter() {
+					if k.mode == "empty-filtered" {
 						kind = kit.EmptyNoResults
 						title = locales.UsageNoData()
 						desc = ""
@@ -80,7 +108,9 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, onSelectSession fun
 						Description: desc,
 					})
 				default:
-					viewBody(ts, st, data, onSelectSession)
+					if data := st.Data.Peek(); data != nil {
+						viewBody(ts, st, data, onSelectSession)
+					}
 				}
 			})
 		})
@@ -96,8 +126,24 @@ func viewTopBar(ts *theme.ThemeState, st *State, hub *session.Hub) {
 		st.Range.Set(rangeKeys[idx])
 	})
 
-	projectLabelSig := ui.NewSignal(locales.UsageFilterAllProjects())
-	providerLabelSig := ui.NewSignal(locales.UsageFilterAllProviders())
+	findOptionLabel := func(val, all string, opts []gateway.UsageFilterOption) string {
+		if val == "" {
+			return all
+		}
+		for _, o := range opts {
+			if o.Value == val {
+				return o.Label
+			}
+		}
+		return all
+	}
+	var initProjects, initProviders []gateway.UsageFilterOption
+	if d := st.Data.Peek(); d != nil {
+		initProjects = d.Projects
+		initProviders = d.Providers
+	}
+	projectLabelSig := ui.NewSignal(findOptionLabel(st.Project.Peek(), locales.UsageFilterAllProjects(), initProjects))
+	providerLabelSig := ui.NewSignal(findOptionLabel(st.Provider.Peek(), locales.UsageFilterAllProviders(), initProviders))
 	costLabelSig := ui.NewSignal(costModeLabel(st.CostMode.Peek()))
 
 	optionLabels := func(all string, opts []gateway.UsageFilterOption) []string {
