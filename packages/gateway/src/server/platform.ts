@@ -5,6 +5,7 @@ import {
   type AttachmentErrorCode,
   sanitizeMimeType,
 } from "../domains/session/index.js"
+import { UsageValidationError } from "../domains/usage/index.js"
 import { GatewayError, SessionNotFoundError } from "../core/runtime-types.js"
 import type { PiHostService } from "../app/service.js"
 import type { DirectoryPort } from "../infra/directory.js"
@@ -290,6 +291,9 @@ const platformError: MapError = (error, route) => {
 
   if (error instanceof SessionArchivesCorruptedError)
     return new HttpError(409, "SESSION_ARCHIVES_CORRUPTED")
+
+  if (error instanceof UsageValidationError)
+    return new HttpError(400, "INVALID_REQUEST", error.message)
 
   if (error instanceof GatewayError) {
     if (error.code === "busy") return new HttpError(409, "BUSY", error.message)

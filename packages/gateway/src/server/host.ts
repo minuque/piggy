@@ -1,4 +1,5 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http"
+import { USAGE_PROVIDER_SIGNAL_CHANNEL, type UsageProviderSignal } from "@piggy/protocol"
 import { BrowserSession, browserSecretFile } from "../auth/browser-session.js"
 import { PiHostService, type PiHostServiceOptions } from "../app/service.js"
 import { UsageService } from "../domains/usage/index.js"
@@ -50,6 +51,7 @@ export class Gateway {
   private readonly dispatcher: Dispatcher
   private readonly keybindings: KeybindingsStore
   private readonly usage: UsageService
+  private readonly unsubscribeUsageSignal: () => void
 
   constructor(options: GatewayOptions = {}) {
     this.listenPort = options.port ?? 0
@@ -80,6 +82,13 @@ export class Gateway {
       piggyHome: options.piggyHome,
       agentDir: this.hostService.agentDir,
     })
+    this.unsubscribeUsageSignal = this.hostService.eventBus.on(
+      USAGE_PROVIDER_SIGNAL_CHANNEL,
+      (data) => {
+        if (!data || typeof data !== "object") return
+        this.usage.ingestProviderSignal(data as UsageProviderSignal)
+      },
+    )
     const subagents = new Subagents({
       service: this.hostService,
       sessions: () => this.protocol.sessions,
@@ -277,6 +286,7 @@ export class Gateway {
     this.preferences.close()
     this.sessionArchives.close()
     this.keybindings.close()
+    this.unsubscribeUsageSignal()
     this.usage.close()
     await this.dispatcher.close()
     await this.protocol.close()

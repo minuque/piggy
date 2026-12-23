@@ -33,7 +33,14 @@ import type {
 } from "./session.js"
 import type { TranscriptItem } from "./transcript.js"
 import type { UserPreferences, UserPreferencesPatch } from "./preferences.js"
-import type { UsageSummaryResponse } from "./usage.js"
+import type {
+  UsageBalanceConfig,
+  UsageCurrency,
+  UsageModelPriceOverride,
+  UsageQuotasResponse,
+  UsageSettingsView,
+  UsageSummaryResponse,
+} from "./usage.js"
 import type {
   ComposerCommand,
   ContentSearchResponse,
@@ -332,6 +339,28 @@ export interface PlatformHttpRoutes {
   "GET /api/v1/platform/usage": {
     query?: { range?: string; project?: string; provider?: string; costMode?: string }
     response: UsageSummaryResponse
+  }
+  "GET /api/v1/platform/usage/quotas": {
+    query?: { refresh?: string }
+    response: UsageQuotasResponse
+  }
+  "GET /api/v1/platform/usage/settings": {
+    response: UsageSettingsView
+  }
+  "PUT /api/v1/platform/usage/pricing": {
+    body: { modelKey: string; price: UsageModelPriceOverride | null }
+    response: UsageSettingsView
+  }
+  "PATCH /api/v1/platform/usage/settings": {
+    body: {
+      currency?: UsageCurrency
+      cnyRate?: number
+      balanceConfigs?: Record<string, UsageBalanceConfig | null>
+    }
+    response: UsageSettingsView
+  }
+  "POST /api/v1/platform/usage/pricing/refresh": {
+    response: { ok: true; updatedAt: number; modelCount: number }
   }
 }
 

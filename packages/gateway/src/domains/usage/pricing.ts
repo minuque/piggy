@@ -2,14 +2,25 @@ import { readFileSync, statSync } from "node:fs"
 import { join } from "node:path"
 import { getBuiltinModels, getBuiltinProviders } from "@earendil-works/pi-ai/providers/all"
 import type { UsageCostSource } from "@piggy/protocol"
+import {
+  BUILTIN_FALLBACK_PRICES,
+  loadModelsDevCache,
+  modelsDevFileStamp,
+} from "./models-dev.js"
+import {
+  DEFAULT_CNY_RATE,
+  DEFAULT_USAGE_CURRENCY,
+  type PricingStore,
+} from "./pricing-store.js"
 import type { AuthKind, ModelPrice, PricingCatalog } from "./types.js"
 
 const LOCAL_PROVIDERS = new Set(["ollama", "lmstudio", "local", "llama.cpp"])
+const PRICING_LOGIC_VERSION = "v2"
 
 let cachedBuiltinPrices: Map<string, ModelPrice> | undefined
 
 function normalizeKey(provider: string, model: string): string {
-  return `${provider.toLowerCase()}/${model.toLowerCase()}`
+  return `${provider.trim().toLowerCase()}/${model.trim().toLowerCase()}`
 }
 
 function finiteNumber(value: unknown): number | undefined {
@@ -29,6 +40,10 @@ function parseCostObject(value: unknown, fallback?: ModelPrice): ModelPrice | un
 function builtinPrices(): Map<string, ModelPrice> {
   if (cachedBuiltinPrices) return cachedBuiltinPrices
   const map = new Map<string, ModelPrice>()
+
+  for (const [key, price] of Object.entries(BUILTIN_FALLBACK_PRICES)) {
+    map.set(key.toLowerCase(), price)
+  }
 
   for (const provider of getBuiltinProviders()) {
     for (const model of getBuiltinModels(provider)) {
@@ -67,6 +82,94 @@ function readJsonObject(path: string): Record<string, unknown> | undefined {
   }
 }
 
+export function stripSafeModelSuffixes(modelId: string): string {
+  let current = modelId.trim().toLowerCase()
+
+  for (;;) {
+    const next = current
+      .replace(/\[1m\]$/i, "")
+      .replace(/-\d{4}-\d{2}-\d{2}$/, "")
+      .replace(/-\d{8}$/, "")
+      .replace(/-(?:low|medium|high|xhigh|latest)$/i, "")
+      .replace(/-v\d+:\d+$/i, "")
+
+    if (next === current) return current
+    current = next
+  }
+}
+
+export function inferModelVendor(bareModel: string): string | undefined {
+  const model = bareModel.trim().toLowerCase()
+  if (!model) return undefined
+  if (model.startsWith("claude-")) return "anthropic"
+  if (
+    model.startsWith("gpt-") ||
+    model === "o1" ||
+    model.startsWith("o1-") ||
+    model === "o3" ||
+    model.startsWith("o3-") ||
+    model === "o4" ||
+    model.startsWith("o4-") ||
+    model === "codex" ||
+    model.startsWith("codex-")
+  ) {
+    return "openai"
+  }
+  if (model.startsWith("gemini-")) return "google"
+  if (model.startsWith("deepseek-")) return "deepseek"
+  if (model.startsWith("qwen")) return "qwen"
+  if (model.startsWith("glm-")) return "zhipu"
+  if (model.startsWith("kimi-") || model.startsWith("moonshot")) return "kimi"
+  if (model.startsWith("minimax")) return "minimax"
+  if (model.startsWith("grok-")) return "xai"
+  return undefined
+}
+
+export function isFreeModelName(model: string): boolean {
+  const lower = model.trim().toLowerCase()
+  if (lower.endsWith(":free") || lower.endsWith("-free")) return true
+  const stripped = stripSafeModelSuffixes(lower)
+  return stripped.endsWith(":free") || stripped.endsWith("-free")
+}
+
+export function buildPriceCandidates(provider: string, model: string): string[] {
+  const full = `${provider.trim().toLowerCase()}/${model.trim().toLowerCase()}`
+  const segments = full.split("/").filter(Boolean)
+  if (segments.length === 0) return []
+
+  const seen = new Set<string>()
+  const out: string[] = []
+  const push = (candidate: string) => {
+    if (!candidate || seen.has(candidate)) return
+    seen.add(candidate)
+    out.push(candidate)
+  }
+
+  const last = segments[segments.length - 1] ?? ""
+  const strippedLast = stripSafeModelSuffixes(last)
+
+  if (segments.length >= 2) {
+    for (let i = 0; i <= segments.length - 2; i += 1) {
+      const prefix = segments.slice(i, -1).join("/")
+      push(`${prefix}/${last}`)
+      if (strippedLast !== last) push(`${prefix}/${strippedLast}`)
+    }
+  } else {
+    push(last)
+    if (strippedLast !== last) push(strippedLast)
+  }
+
+  const rawVendor = inferModelVendor(last)
+  if (rawVendor) push(`${rawVendor}/${last}`)
+
+  if (strippedLast !== last) {
+    const strippedVendor = inferModelVendor(strippedLast)
+    if (strippedVendor) push(`${strippedVendor}/${strippedLast}`)
+  }
+
+  return out
+}
+
 export function loadAuthKinds(agentDir: string): Map<string, AuthKind> {
   const result = new Map<string, AuthKind>()
   const raw = readJsonObject(join(agentDir, "auth.json"))
@@ -96,11 +199,15 @@ export function loadAuthKinds(agentDir: string): Map<string, AuthKind> {
   return result
 }
 
-function mergeModelsJson(prices: Map<string, ModelPrice>, agentDir: string): void {
+function loadModelsJsonPrices(
+  agentDir: string,
+  baseLookup: Map<string, ModelPrice>,
+): Map<string, ModelPrice> {
+  const prices = new Map<string, ModelPrice>()
   const raw = readJsonObject(join(agentDir, "models.json"))
   const providers = raw?.providers
 
-  if (!providers || typeof providers !== "object" || Array.isArray(providers)) return
+  if (!providers || typeof providers !== "object" || Array.isArray(providers)) return prices
 
   for (const [providerId, providerConfig] of Object.entries(providers as Record<string, unknown>)) {
     if (!providerConfig || typeof providerConfig !== "object" || Array.isArray(providerConfig))
@@ -114,7 +221,7 @@ function mergeModelsJson(prices: Map<string, ModelPrice>, agentDir: string): voi
 
         if (typeof model.id !== "string" || !model.id) continue
         const key = normalizeKey(providerId, model.id)
-        const price = parseCostObject(model.cost, prices.get(key))
+        const price = parseCostObject(model.cost, baseLookup.get(key))
 
         if (price) prices.set(key, price)
       }
@@ -130,22 +237,86 @@ function mergeModelsJson(prices: Map<string, ModelPrice>, agentDir: string): voi
       )) {
         if (!override || typeof override !== "object" || Array.isArray(override)) continue
         const key = normalizeKey(providerId, modelId)
-        const price = parseCostObject((override as Record<string, unknown>).cost, prices.get(key))
+        const price = parseCostObject(
+          (override as Record<string, unknown>).cost,
+          prices.get(key) ?? baseLookup.get(key),
+        )
 
         if (price) prices.set(key, price)
       }
     }
   }
+
+  return prices
 }
 
-export function loadPricingCatalog(agentDir: string): PricingCatalog {
+export interface LoadPricingCatalogOptions {
+  pricingStore?: PricingStore | undefined
+  modelsDevCachePath?: string | undefined
+}
+
+export function loadPricingCatalog(
+  agentDir: string,
+  options: LoadPricingCatalogOptions = {},
+): PricingCatalog {
   const authPath = join(agentDir, "auth.json")
   const modelsPath = join(agentDir, "models.json")
-  const stamp = `${fileStamp(authPath)}|${fileStamp(modelsPath)}`
+  const pricingStamp = options.pricingStore ? options.pricingStore.fileStamp() : "missing"
+  const modelsDevStamp = options.modelsDevCachePath
+    ? modelsDevFileStamp(options.modelsDevCachePath)
+    : "missing"
+  const stamp = [
+    PRICING_LOGIC_VERSION,
+    fileStamp(authPath),
+    fileStamp(modelsPath),
+    pricingStamp,
+    modelsDevStamp,
+  ].join("|")
+
   const authKinds = loadAuthKinds(agentDir)
-  const prices = new Map(builtinPrices())
-  mergeModelsJson(prices, agentDir)
-  return { stamp, authKinds, prices }
+  const builtins = new Map(builtinPrices())
+  const modelsDevCache = options.modelsDevCachePath
+    ? loadModelsDevCache(options.modelsDevCachePath)
+    : undefined
+  const modelsDevPrices = new Map<string, ModelPrice>(
+    modelsDevCache ? Object.entries(modelsDevCache.models) : [],
+  )
+  const baseLookup = new Map<string, ModelPrice>([...builtins, ...modelsDevPrices])
+  const modelsJsonPrices = loadModelsJsonPrices(agentDir, baseLookup)
+  const settings = options.pricingStore?.read()
+  const overrides = settings?.models ?? {}
+  const overridePrices = new Map<string, ModelPrice>()
+
+  for (const [rawKey, override] of Object.entries(overrides)) {
+    overridePrices.set(rawKey.toLowerCase(), {
+      input: override.input,
+      output: override.output,
+      cacheRead: override.cacheRead ?? 0,
+      cacheWrite: override.cacheWrite ?? 0,
+      ...(override.free === true ? { free: true } : {}),
+    })
+  }
+
+  const prices = new Map<string, ModelPrice>([
+    ...builtins,
+    ...modelsDevPrices,
+    ...modelsJsonPrices,
+    ...overridePrices,
+  ])
+
+  return {
+    stamp,
+    currency: settings?.currency ?? DEFAULT_USAGE_CURRENCY,
+    cnyRate: settings?.cnyRate ?? DEFAULT_CNY_RATE,
+    overrides,
+    ...(modelsDevCache ? { modelsDevUpdatedAt: modelsDevCache.updatedAt } : {}),
+    authKinds,
+    overridePrices,
+    modelsJsonPrices,
+    modelsDevPrices,
+    builtinPrices: builtins,
+    prices,
+  }
 }
 
 export interface CostInput {
@@ -165,59 +336,67 @@ export interface ComputedCost {
   equivMicroUsd: number | null
 }
 
-function estimateCostUsd(input: CostInput, catalog: PricingCatalog): number {
-  if (input.rawCostUsd !== null && Number.isFinite(input.rawCostUsd) && input.rawCostUsd > 0) {
-    return input.rawCostUsd
+function findInMap(map: Map<string, ModelPrice>, candidates: readonly string[]): ModelPrice | undefined {
+  for (const key of candidates) {
+    const found = map.get(key)
+    if (found) return found
+  }
+  return undefined
+}
+
+function selectTierPrice(
+  price: ModelPrice,
+  promptTokens: number,
+): Pick<ModelPrice, "input" | "output" | "cacheRead" | "cacheWrite"> {
+  let active: Pick<ModelPrice, "input" | "output" | "cacheRead" | "cacheWrite"> = price
+
+  if (price.tiers && price.tiers.length > 0) {
+    for (const tier of price.tiers) {
+      if (promptTokens > tier.inputTokensAbove) active = tier
+    }
   }
 
-  const price = catalog.prices.get(normalizeKey(input.provider, input.model))
+  return active
+}
 
-  if (!price) return 0
-
+function calculatePriceUsd(input: CostInput, price: ModelPrice): number {
+  const promptTokens = input.inputTokens + input.cacheRead + input.cacheWrite
+  const rate = selectTierPrice(price, promptTokens)
   let cacheWriteCost = 0
 
   if (input.cacheWrite1h > 0) {
     if (input.cacheWrite >= input.cacheWrite1h) {
       const cacheWrite5m = input.cacheWrite - input.cacheWrite1h
-      cacheWriteCost = cacheWrite5m * price.cacheWrite + input.cacheWrite1h * price.cacheWrite * 1.6
+      cacheWriteCost = cacheWrite5m * rate.cacheWrite + input.cacheWrite1h * rate.cacheWrite * 1.6
     } else {
       cacheWriteCost =
-        input.cacheWrite * price.cacheWrite + input.cacheWrite1h * price.cacheWrite * 1.6
+        input.cacheWrite * rate.cacheWrite + input.cacheWrite1h * rate.cacheWrite * 1.6
     }
   } else {
-    cacheWriteCost = input.cacheWrite * price.cacheWrite
+    cacheWriteCost = input.cacheWrite * rate.cacheWrite
   }
 
   return (
-    (input.inputTokens * price.input +
-      input.outputTokens * price.output +
-      input.cacheRead * price.cacheRead +
+    (input.inputTokens * rate.input +
+      input.outputTokens * rate.output +
+      input.cacheRead * rate.cacheRead +
       cacheWriteCost) /
     1_000_000
   )
 }
 
-export function computeEventCost(input: CostInput, catalog: PricingCatalog): ComputedCost {
-  const providerKey = input.provider.toLowerCase()
-
-  if (LOCAL_PROVIDERS.has(providerKey)) {
-    return { costSource: "local_free", billedMicroUsd: 0, equivMicroUsd: 0 }
-  }
-
-  const totalTokens = input.inputTokens + input.outputTokens + input.cacheRead + input.cacheWrite
-  const usd = estimateCostUsd(input, catalog)
-  const microUsd = usd > 0 ? Math.round(usd * 1_000_000) : 0
-  const authKind = catalog.authKinds.get(providerKey) ?? "api_key"
-
+function classifyPricedCost(
+  microUsd: number,
+  totalTokens: number,
+  authKind: AuthKind,
+): ComputedCost {
   if (authKind === "oauth") {
     if (microUsd > 0) {
       return { costSource: "subscription_equiv", billedMicroUsd: null, equivMicroUsd: microUsd }
     }
-
     if (totalTokens > 0) {
       return { costSource: "unpriced", billedMicroUsd: null, equivMicroUsd: null }
     }
-
     return { costSource: "subscription_equiv", billedMicroUsd: null, equivMicroUsd: 0 }
   }
 
@@ -230,4 +409,58 @@ export function computeEventCost(input: CostInput, catalog: PricingCatalog): Com
   }
 
   return { costSource: "actual", billedMicroUsd: 0, equivMicroUsd: 0 }
+}
+
+export function resolveModelPrice(
+  provider: string,
+  model: string,
+  catalog: PricingCatalog,
+): { source: "override" | "models_json" | "models_dev" | "builtin"; price: ModelPrice } | undefined {
+  const candidates = buildPriceCandidates(provider, model)
+  const override = findInMap(catalog.overridePrices, candidates)
+  if (override) return { source: "override", price: override }
+
+  const modelsJson = findInMap(catalog.modelsJsonPrices, candidates)
+  if (modelsJson) return { source: "models_json", price: modelsJson }
+
+  const modelsDev = findInMap(catalog.modelsDevPrices, candidates)
+  if (modelsDev) return { source: "models_dev", price: modelsDev }
+
+  const builtin = findInMap(catalog.builtinPrices, candidates)
+  if (builtin) return { source: "builtin", price: builtin }
+
+  return undefined
+}
+
+export function computeEventCost(input: CostInput, catalog: PricingCatalog): ComputedCost {
+  const providerKey = input.provider.trim().toLowerCase()
+  const totalTokens = input.inputTokens + input.outputTokens + input.cacheRead + input.cacheWrite
+  const authKind = catalog.authKinds.get(providerKey) ?? "api_key"
+  const candidates = buildPriceCandidates(input.provider, input.model)
+  const override = findInMap(catalog.overridePrices, candidates)
+
+  if (override) {
+    if (override.free === true) {
+      return { costSource: "local_free", billedMicroUsd: 0, equivMicroUsd: 0 }
+    }
+    const usd = calculatePriceUsd(input, override)
+    const microUsd = usd > 0 ? Math.round(usd * 1_000_000) : 0
+    return classifyPricedCost(microUsd, totalTokens, authKind)
+  }
+
+  if (LOCAL_PROVIDERS.has(providerKey) || isFreeModelName(input.model)) {
+    return { costSource: "local_free", billedMicroUsd: 0, equivMicroUsd: 0 }
+  }
+
+  if (input.rawCostUsd !== null && Number.isFinite(input.rawCostUsd) && input.rawCostUsd > 0) {
+    return classifyPricedCost(Math.round(input.rawCostUsd * 1_000_000), totalTokens, authKind)
+  }
+
+  const price =
+    findInMap(catalog.modelsJsonPrices, candidates) ??
+    findInMap(catalog.modelsDevPrices, candidates) ??
+    findInMap(catalog.builtinPrices, candidates)
+  const usd = price ? calculatePriceUsd(input, price) : 0
+  const microUsd = usd > 0 ? Math.round(usd * 1_000_000) : 0
+  return classifyPricedCost(microUsd, totalTokens, authKind)
 }

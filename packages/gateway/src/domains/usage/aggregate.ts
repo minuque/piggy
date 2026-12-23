@@ -4,9 +4,11 @@ import {
   type UsageBucket,
   type UsageCostMode,
   type UsageCostSource,
+  type UsageCurrency,
   type UsageFilterOption,
   type UsageGroupRow,
   type UsageHeatDay,
+  type UsageModelPriceOverride,
   type UsageRange,
   type UsageSessionRow,
   type UsageSummaryResponse,
@@ -620,6 +622,10 @@ export function aggregateUsage(input: {
   files: readonly ScannedFileRow[]
   range: UsageRange
   costMode: UsageCostMode
+  currency?: UsageCurrency | undefined
+  cnyRate?: number | undefined
+  priceOverrides?: Record<string, UsageModelPriceOverride> | undefined
+  modelsDevUpdatedAt?: number | undefined
   project?: string | undefined
   provider?: string | undefined
   now?: Date | undefined
@@ -819,6 +825,12 @@ export function aggregateUsage(input: {
     range: input.range,
     bucketUnit,
     costMode: input.costMode,
+    currency: input.currency ?? "USD",
+    cnyRate: input.cnyRate ?? 7.25,
+    priceOverrides: input.priceOverrides ?? {},
+    ...(input.modelsDevUpdatedAt !== undefined
+      ? { modelsDevUpdatedAt: input.modelsDevUpdatedAt }
+      : {}),
     totals,
     series,
     heatmap: buildHeatmap(facetEvents, today),

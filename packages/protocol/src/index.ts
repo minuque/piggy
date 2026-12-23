@@ -368,16 +368,26 @@ export type { AgentTask, Task, TaskDetails, TaskStatus } from "./task.js"
 
 export type { BashTask, TaskChannels, TaskStopEvent, TasksEvent } from "./task.js"
 
-export type {
-  UsageBucket,
-  UsageCostMode,
-  UsageCostSource,
-  UsageFilterOption,
-  UsageGroupRow,
-  UsageHeatDay,
-  UsageOutcome,
-  UsageRange,
-  UsageSessionRow,
-  UsageSummaryResponse,
-  UsageTotals,
+export {
+  USAGE_PROVIDER_SIGNAL_CHANNEL,
+  type UsageBalanceConfig,
+  type UsageBalanceView,
+  type UsageBucket,
+  type UsageCostMode,
+  type UsageCostSource,
+  type UsageCurrency,
+  type UsageFilterOption,
+  type UsageGroupRow,
+  type UsageHeatDay,
+  type UsageModelPriceOverride,
+  type UsageOutcome,
+  type UsageProviderQuota,
+  type UsageProviderSignal,
+  type UsageQuotasResponse,
+  type UsageQuotaWindow,
+  type UsageRange,
+  type UsageSessionRow,
+  type UsageSettingsView,
+  type UsageSummaryResponse,
+  type UsageTotals,
 } from "./usage.js"
