@@ -267,7 +267,8 @@ export class QuotaService {
     this.pricingStore = options.pricingStore
     this.fetchImpl = options.fetchImpl ?? fetch
     this.nowFn = options.now ?? (() => Date.now())
-    this.cachePath = options.cachePath ?? usageQuotasCacheFile(options.sessionDir, options.piggyHome)
+    this.cachePath =
+      options.cachePath ?? usageQuotasCacheFile(options.sessionDir, options.piggyHome)
     this.loadCache()
   }
 

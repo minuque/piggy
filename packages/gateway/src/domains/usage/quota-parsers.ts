@@ -315,8 +315,7 @@ export function parseMagpieQuotas(
     if (!isRecord(item)) continue
     const provider = typeof item.provider === "string" ? item.provider.trim() : ""
     if (!provider) continue
-    const label =
-      typeof item.label === "string" && item.label.trim() ? item.label.trim() : provider
+    const label = typeof item.label === "string" && item.label.trim() ? item.label.trim() : provider
     const kind: UsageProviderQuota["kind"] =
       item.kind === "balance" || item.kind === "plan" ? item.kind : "subscription"
     const status: UsageProviderQuota["status"] =

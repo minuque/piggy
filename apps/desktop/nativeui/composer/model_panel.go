@@ -120,26 +120,6 @@ func ModelPicker(ts *theme.ThemeState, hub *session.Hub, sp ModelPickerSpec) {
 					s.MaxLines(1),
 				).
 				ContentTransition(ui.ContentTransition{Numeric: true})
-			if sp.QuotaWarning != nil {
-				ui.DynamicOn(func() string {
-					msg, ok := sp.QuotaWarning(sp.Current().Provider)
-					if !ok {
-						return ""
-					}
-					return msg
-				}, func(msg string) {
-					if msg == "" {
-						return
-					}
-					ui.Box().Key(k+"model-quota-warning").Label(msg).Tooltip(msg).Style(
-						s.Align(s.Center),
-						s.Justify(s.Center),
-						s.NoShrink(true),
-					).Children(func() {
-						theme.StaticIcon("triangle-alert", 14, s.Palette.Warning)
-					})
-				})
-			}
 			ui.Show(hasEffort, func() {
 				ui.Text(func() string { return thinkingShortLabel(sp.Thinking()) }).Key(k+"model-effort-text").
 					Style(s.FontSize(func() float32 { return ts.FontPx(sp.TitleSize) }), s.TextColor(s.Palette.TextMuted), s.MaxLines(1)).
@@ -150,6 +130,32 @@ func ModelPicker(ts *theme.ThemeState, hub *session.Hub, sp ModelPickerSpec) {
 	btn.OnClick(func() {
 		sp.Open.Set(!sp.Open.Peek())
 	})
+	if sp.QuotaWarning != nil {
+		ui.DynamicOn(func() string {
+			msg, ok := sp.QuotaWarning(sp.Current().Provider)
+			if !ok {
+				return ""
+			}
+			return msg
+		}, func(msg string) {
+			if msg == "" {
+				return
+			}
+			ui.ButtonBase().Key(k+"model-quota-warning").Label(msg).Tooltip(msg).Style(
+				s.Padding(theme.Space1),
+				s.Radius(theme.RadiusFull),
+				s.Align(s.Center),
+				s.Justify(s.Center),
+				s.NoShrink(true),
+				s.Cursor(s.CursorPointer),
+				s.Hover(s.Background(theme.HoverBg)),
+			).OnClick(func() {
+				sp.Open.Set(!sp.Open.Peek())
+			}).Children(func() {
+				theme.StaticIcon("triangle-alert", 14, s.Palette.Warning)
+			})
+		})
+	}
 
 	scope := ui.NewSignal(favoritesScope)
 	ui.Watch(sp.Open.Get, func(open, _ bool) {

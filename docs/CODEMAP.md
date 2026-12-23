@@ -50,7 +50,7 @@
 | `apps/desktop/nativeui/composer/` `L3` | 底部输入卡：附件、粘贴/剪贴板、暂存、模型强度切换与防误触 | `attachments.go`、`clipboard.go`、`clipboard_e2e.go`、`drop.go`、`menu.go`、`model_effort.go`、`model_panel.go`、`paste.go`、`quote.go`、`shell.go`、`stash.go`、`state.go`、`typing_guard.go`、`view.go`（+2 测试） |
 | `apps/desktop/nativeui/board/` `L3` | 输入卡上方浮板：提问板、子代理条、扩展交互弹窗与横幅通知 | `attention.go`、`banner.go`、`ext_view.go`、`notices.go`、`select_view.go`、`state.go`、`subagents.go`、`view.go`（+4 测试） |
 | `apps/desktop/nativeui/contextview/` `L3` | 上下文用量环、引用条、工具文档与预览窗口 | `bar.go`、`preview.go`、`preview_detail.go`、`preview_empty.go`、`preview_model.go`、`state.go`、`tool_doc.go`、`usage_motion.go`、`window.go`（+2 测试） |
-| `apps/desktop/nativeui/usage/` `L3` | 全局用量统计弹窗：KPI、趋势堆叠柱图、12 周热力图与模型/项目/会话下钻 | `breakdown.go`、`charts.go`、`dialog.go`、`filters.go`、`format.go`、`heatmap.go`、`state.go`（+1 测试） |
+| `apps/desktop/nativeui/usage/` `L3` | 全局用量统计弹窗：KPI、趋势堆叠柱图、12 周热力图与模型/项目/会话下钻 | `breakdown.go`、`charts.go`、`dialog.go`、`filters.go`、`format.go`、`heatmap.go`、`pricing_dialog.go`、`quotas.go`、`state.go`（+1 测试） |
 | `apps/desktop/nativeui/workspace/` `L3` | 主区文件树与 Git 变更视图 | `empty.go`、`files_state.go`、`files_view.go`、`git_files.go`、`git_view.go`、`state.go`、`tree_model.go`、`view.go`（+1 测试） |
 | `apps/desktop/nativeui/terminalpanel/` `L3` | 内嵌终端面板状态、主题与 RPC | `keys.go`、`output.go`、`ports.go`、`rpc.go`、`state.go`、`theme.go`、`view.go`、`wait.go`（+4 测试） |
 | `apps/desktop/nativeui/browserpanel/` `L3` | 内嵌浏览器标签页、脚本、挂起与 RPC | `rpc.go`、`scripts.go`、`state.go`、`suspend.go`、`tabs.go`、`view.go`（+1 测试） |
@@ -80,11 +80,11 @@
 | `packages/gateway/src/domains/extensions/` | 扩展/技能/提示词/MCP 配置加载、探测与命令注入 | `composer-commands.ts`、`extension-config.ts`、`extension-detail.ts`、`extension-types.ts`、`index.ts`、`mcp-cli.ts`、`mcp-config-write.ts`、`mcp-config.ts`、`mcp-probe.ts`、`pi-settings-patch.ts`、`pi-settings.ts`、`project-instructions.ts`、`prompts-config.ts`、`resource-loader.ts`、`shell-tools.ts`、`skills-config.ts`、`user-extensions.ts`、`workspace-resources.ts` |
 | `packages/gateway/src/domains/providers/` | 提供商/模型元数据、登录鉴权与视图投影 | `index.ts`、`model-metadata.ts`、`models-config.ts`、`provider-config.ts`、`provider-error.ts`、`provider-login.ts`、`provider-service.ts`、`provider-view.ts` |
 | `packages/gateway/src/domains/workspace/` | 已授权工作区、Git 状态、占用与隔离策略、托管 worktree 与合入 | `authorized-workspaces.ts`、`index.ts`、`workspace-git-store.ts`、`workspace-git.ts`、`workspace-isolation.ts`、`workspace-occupancy.ts`、`worktree-manager.ts`、`worktree-merge.ts` |
-| `packages/gateway/src/domains/usage/` | 用量统计派生 SQLite 账本、增量 JSONL 扫描、双轨计费与聚合 | `aggregate.ts`、`db.ts`、`index.ts`、`pricing.ts`、`scanner.ts`、`service.ts`、`types.ts` |
+| `packages/gateway/src/domains/usage/` | 用量统计派生 SQLite 账本、增量 JSONL 扫描、双轨计费与聚合 | `aggregate.ts`、`balance-expr.ts`、`db.ts`、`index.ts`、`models-dev.ts`、`pricing-store.ts`、`pricing.ts`、`quota-parsers.ts`、`quotas.ts`、`scanner.ts`、`service.ts`、`types.ts` |
 | `packages/gateway/src/infra/` | 本机目录/Git diff/gitignore、Pi 定位与按需加载 | `control-channel.ts`、`directory.ts`、`event-bus.ts`、`git-diff.ts`、`git-ignore.ts`、`idle-exit.ts`、`pi-loader.ts`、`pi-locator.ts`、`piggy-file.ts` |
 | `packages/gateway/src/server/` | HTTP 路由、WebSocket 推送、文件/搜索接口与宿主代理 | `a2a.ts`、`agent-config.ts`、`content-search.ts`、`context-calls.ts`、`dispatcher.ts`、`fs-routes.ts`、`gateway-broker.ts`、`host-broker.ts`、`host.ts`、`live-sessions.ts`、`platform.ts`、`prompt-routes.ts`、`provider-http.ts`、`providers.ts`、`request-ledger.ts`、`resolve-model.ts`、`router.ts`、`subagents.ts`、`usage.ts`、`websocket.ts` |
 | `packages/gateway/src/store/` | 偏好、快捷键、归档会话、扩展白名单与调度账本持久化 | `dispatch-ledger.ts`、`extension-allowlist.ts`、`keybindings.ts`、`preferences.ts`、`session-archives.ts`、`session-inbox.ts` |
-| `packages/gateway/test/` | 网关单测与夹具 | 70 个测试文件 |
+| `packages/gateway/test/` | 网关单测与夹具 | 71 个测试文件 |
 
 ## 协议、环境与内置扩展（packages/*）
 

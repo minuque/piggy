@@ -1,10 +1,6 @@
 import { createHash } from "node:crypto"
 import { readFileSync } from "node:fs"
-import type {
-  UsageBalanceConfig,
-  UsageCurrency,
-  UsageModelPriceOverride,
-} from "@piggy/protocol"
+import type { UsageBalanceConfig, UsageCurrency, UsageModelPriceOverride } from "@piggy/protocol"
 import { piggyHomeFile, writeJsonAtomic } from "../../infra/piggy-file.js"
 
 export const DEFAULT_USAGE_CURRENCY: UsageCurrency = "USD"

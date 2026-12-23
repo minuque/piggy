@@ -3,11 +3,7 @@ import { mkdtemp } from "node:fs/promises"
 import { createServer, type Server } from "node:http"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import type {
-  UsageQuotasResponse,
-  UsageSettingsView,
-  UsageSummaryResponse,
-} from "@piggy/protocol"
+import type { UsageQuotasResponse, UsageSettingsView, UsageSummaryResponse } from "@piggy/protocol"
 import { afterEach, describe, expect, it } from "vitest"
 import {
   buildPriceCandidates,
@@ -65,7 +61,9 @@ function mockJsonResponse(body: unknown, status = 200, headers: Record<string, s
   })
 }
 
-async function startMockServer(handler: (url: string, headers: Record<string, string>) => { status?: number; body: unknown }) {
+async function startMockServer(
+  handler: (url: string, headers: Record<string, string>) => { status?: number; body: unknown },
+) {
   const server = createServer((req, res) => {
     const hdrs: Record<string, string> = {}
     for (const [k, v] of Object.entries(req.headers)) {
@@ -91,7 +89,10 @@ describe("Usage P2-1 pricing intelligence", () => {
     expect(stripSafeModelSuffixes("gemini-2.5-flash-lite")).toBe("gemini-2.5-flash-lite")
     expect(stripSafeModelSuffixes("gpt-5-codex")).toBe("gpt-5-codex")
 
-    const candidates = buildPriceCandidates("magpie", "openrouter/anthropic/claude-sonnet-4-5-20250929")
+    const candidates = buildPriceCandidates(
+      "magpie",
+      "openrouter/anthropic/claude-sonnet-4-5-20250929",
+    )
     expect(candidates).toContain("magpie/openrouter/anthropic/claude-sonnet-4-5-20250929")
     expect(candidates).toContain("openrouter/anthropic/claude-sonnet-4-5")
     expect(candidates).toContain("anthropic/claude-sonnet-4-5")
@@ -319,7 +320,9 @@ describe("Usage P2-1 pricing intelligence", () => {
     expect(afterModelsDev.modelsDevUpdatedAt).toBe(ts)
 
     shouldFail = true
-    await expect(refreshModelsDevCatalog(svc.modelsDevCachePath, mockFetch, ts + 1000)).rejects.toThrow()
+    await expect(
+      refreshModelsDevCatalog(svc.modelsDevCachePath, mockFetch, ts + 1000),
+    ).rejects.toThrow()
     expect(loadModelsDevCache(svc.modelsDevCachePath)?.updatedAt).toBe(ts)
 
     await svc.setModelPrice("magpie/custom/mystery-model", { input: 10, output: 20 })
@@ -465,7 +468,8 @@ describe("Usage P2-2 quotas, passive capture, and balance probing", () => {
     )
 
     const mockFetch: typeof fetch = async (input) => {
-      const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url
+      const url =
+        typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url
       calls.push(url)
 
       if (url === "https://openrouter.ai/api/v1/credits") {
@@ -522,7 +526,10 @@ describe("Usage P2-2 quotas, passive capture, and balance probing", () => {
     const quotas = await svc.getQuotas({ refresh: true })
     const byProvider = new Map(quotas.quotas.map((q) => [q.provider, q]))
 
-    expect(byProvider.get("anthropic")?.windows[0]).toMatchObject({ usedPercent: 30, remainingPercent: 70 })
+    expect(byProvider.get("anthropic")?.windows[0]).toMatchObject({
+      usedPercent: 30,
+      remainingPercent: 70,
+    })
     expect(byProvider.get("openrouter")?.balance).toMatchObject({ amount: 14.5, currency: "USD" })
     expect(byProvider.get("deepseek")?.balance).toMatchObject({ amount: 88.25, currency: "CNY" })
     expect(byProvider.get("my-relay")?.balance).toMatchObject({ amount: 5, currency: "USD" })
@@ -606,7 +613,9 @@ describe("Usage P2-2 quotas, passive capture, and balance probing", () => {
       body: JSON.stringify({ cnyRate: 0 }),
     })
     expect(badSettings.status).toBe(400)
-    expect((await badSettings.json()) as { code: string }).toMatchObject({ code: "INVALID_REQUEST" })
+    expect((await badSettings.json()) as { code: string }).toMatchObject({
+      code: "INVALID_REQUEST",
+    })
 
     const patchRes = await fetch(`${base}/api/v1/platform/usage/settings`, {
       method: "PATCH",

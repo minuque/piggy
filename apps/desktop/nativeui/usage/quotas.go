@@ -19,10 +19,11 @@ func viewQuotasSection(st *State, hub *session.Hub) {
 		if q == nil || len(q.Quotas) == 0 {
 			return
 		}
-		modeSel := ui.NewSignal(0)
+		initMode := 0
 		if st.QuotaShowLeft.Peek() {
-			modeSel.Set(1)
+			initMode = 1
 		}
+		modeSel := ui.NewSignal(initMode)
 		ui.Watch(modeSel.Get, func(idx, prev int) {
 			if idx == prev {
 				return

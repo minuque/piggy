@@ -11,11 +11,7 @@ function isDigit(ch: string): boolean {
 
 function isIdentChar(ch: string): boolean {
   return (
-    (ch >= "a" && ch <= "z") ||
-    (ch >= "A" && ch <= "Z") ||
-    isDigit(ch) ||
-    ch === "_" ||
-    ch === "-"
+    (ch >= "a" && ch <= "z") || (ch >= "A" && ch <= "Z") || isDigit(ch) || ch === "_" || ch === "-"
   )
 }
 

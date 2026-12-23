@@ -2,16 +2,8 @@ import { readFileSync, statSync } from "node:fs"
 import { join } from "node:path"
 import { getBuiltinModels, getBuiltinProviders } from "@earendil-works/pi-ai/providers/all"
 import type { UsageCostSource } from "@piggy/protocol"
-import {
-  BUILTIN_FALLBACK_PRICES,
-  loadModelsDevCache,
-  modelsDevFileStamp,
-} from "./models-dev.js"
-import {
-  DEFAULT_CNY_RATE,
-  DEFAULT_USAGE_CURRENCY,
-  type PricingStore,
-} from "./pricing-store.js"
+import { BUILTIN_FALLBACK_PRICES, loadModelsDevCache, modelsDevFileStamp } from "./models-dev.js"
+import { DEFAULT_CNY_RATE, DEFAULT_USAGE_CURRENCY, type PricingStore } from "./pricing-store.js"
 import type { AuthKind, ModelPrice, PricingCatalog } from "./types.js"
 
 const LOCAL_PROVIDERS = new Set(["ollama", "lmstudio", "local", "llama.cpp"])
@@ -336,7 +328,10 @@ export interface ComputedCost {
   equivMicroUsd: number | null
 }
 
-function findInMap(map: Map<string, ModelPrice>, candidates: readonly string[]): ModelPrice | undefined {
+function findInMap(
+  map: Map<string, ModelPrice>,
+  candidates: readonly string[],
+): ModelPrice | undefined {
   for (const key of candidates) {
     const found = map.get(key)
     if (found) return found
@@ -415,7 +410,9 @@ export function resolveModelPrice(
   provider: string,
   model: string,
   catalog: PricingCatalog,
-): { source: "override" | "models_json" | "models_dev" | "builtin"; price: ModelPrice } | undefined {
+):
+  | { source: "override" | "models_json" | "models_dev" | "builtin"; price: ModelPrice }
+  | undefined {
   const candidates = buildPriceCandidates(provider, model)
   const override = findInMap(catalog.overridePrices, candidates)
   if (override) return { source: "override", price: override }

@@ -36,8 +36,6 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, onSelectSession fun
 		}
 	})
 
-	viewPricingDialog(ts, st, hub)
-
 	ui.DialogBase(st.Open, func(backdrop, panel ui.Element) {
 		backdrop.Style(s.Background(theme.Scrim), kit.DialogBackdropMotion())
 		panel.Key("usage-dialog").Style(
@@ -121,6 +119,8 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, onSelectSession fun
 			})
 		})
 	})
+
+	viewPricingDialog(ts, st, hub)
 }
 
 func viewTopBar(ts *theme.ThemeState, st *State, hub *session.Hub) {
@@ -151,10 +151,11 @@ func viewTopBar(ts *theme.ThemeState, st *State, hub *session.Hub) {
 		ui.Spacer()
 		viewProjectFilter(ts, st, hub)
 		viewProviderFilter(ts, st)
-		curSel := ui.NewSignal(0)
+		initCur := 0
 		if normalizeCurrency(st.Currency.Peek()) == "CNY" {
-			curSel.Set(1)
+			initCur = 1
 		}
+		curSel := ui.NewSignal(initCur)
 		ui.Watch(curSel.Get, func(idx, prev int) {
 			if idx == prev {
 				return
@@ -178,8 +179,18 @@ func viewTopBar(ts *theme.ThemeState, st *State, hub *session.Hub) {
 			locales.UsageCurrencyUsd(),
 			locales.UsageCurrencyCny(),
 		}, theme.ControlLG, theme.TextSM)
-		pricingBtn := theme.IconButton("scale", locales.UsagePricingTitle()).Key("usage-pricing-btn").OnClick(func() {
+		pricingBtn := ui.Button("").Key("usage-pricing-btn").Label(locales.UsagePricingTitle()).Tooltip(locales.UsagePricingTitle()).Style(
+			s.Padding(theme.IconButtonPad),
+			s.Background(s.Transparent),
+			s.BorderWidth(0),
+			s.Cursor(s.CursorPointer),
+			s.Hover(s.Background(theme.HoverBg)),
+			s.Pressed(s.Background(s.Palette.SurfacePressed)),
+		).OnClick(func() {
 			st.OpenPricingDialog("")
+		})
+		pricingBtn.Children(func() {
+			theme.StaticIconFor(pricingBtn, "scale", 18, s.Palette.TextMuted, s.Palette.Text)
 		})
 		theme.ShortcutTooltip(ts, pricingBtn, locales.UsagePricingTitle, nil)
 		refreshBtn := theme.IconButton("rotate-cw", locales.CommonRefresh()).Key("usage-refresh").OnClick(func() {

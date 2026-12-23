@@ -23,18 +23,14 @@ export const BUILTIN_FALLBACK_PRICES: Record<string, ModelPrice> = {
     output: 15,
     cacheRead: 0.3,
     cacheWrite: 3.75,
-    tiers: [
-      { inputTokensAbove: 200_000, input: 6, output: 22.5, cacheRead: 0.6, cacheWrite: 7.5 },
-    ],
+    tiers: [{ inputTokensAbove: 200_000, input: 6, output: 22.5, cacheRead: 0.6, cacheWrite: 7.5 }],
   },
   "anthropic/claude-sonnet-4": {
     input: 3,
     output: 15,
     cacheRead: 0.3,
     cacheWrite: 3.75,
-    tiers: [
-      { inputTokensAbove: 200_000, input: 6, output: 22.5, cacheRead: 0.6, cacheWrite: 7.5 },
-    ],
+    tiers: [{ inputTokensAbove: 200_000, input: 6, output: 22.5, cacheRead: 0.6, cacheWrite: 7.5 }],
   },
   "anthropic/claude-3-7-sonnet": { input: 3, output: 15, cacheRead: 0.3, cacheWrite: 3.75 },
   "anthropic/claude-3-5-sonnet": { input: 3, output: 15, cacheRead: 0.3, cacheWrite: 3.75 },
@@ -58,9 +54,7 @@ export const BUILTIN_FALLBACK_PRICES: Record<string, ModelPrice> = {
     output: 10,
     cacheRead: 0.3125,
     cacheWrite: 0,
-    tiers: [
-      { inputTokensAbove: 200_000, input: 2.5, output: 15, cacheRead: 0.625, cacheWrite: 0 },
-    ],
+    tiers: [{ inputTokensAbove: 200_000, input: 2.5, output: 15, cacheRead: 0.625, cacheWrite: 0 }],
   },
   "google/gemini-2.5-flash": { input: 0.3, output: 2.5, cacheRead: 0.075, cacheWrite: 0 },
   "google/gemini-2.5-flash-lite": { input: 0.1, output: 0.4, cacheRead: 0.025, cacheWrite: 0 },
