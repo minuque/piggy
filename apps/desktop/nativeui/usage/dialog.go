@@ -163,74 +163,79 @@ func viewBody(ts *theme.ThemeState, st *State, hub *session.Hub, data *gateway.U
 			s.Padding(theme.Space4, theme.Space5, theme.Space6, theme.Space5),
 			s.Gap(theme.Space4),
 		).Children(func() {
-			viewKpiRow(data)
-			if len(data.UnpricedModels) > 0 {
-				ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-					theme.StaticIcon("circle-alert", 14, s.Palette.Warning)
-					ui.Text(locales.UsageUnpricedNotice(strings.Join(data.UnpricedModels, ", "))).
-						Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.Warning), s.MaxLines(1))
-				})
-			}
-			viewChartsSection(ts, st, data)
+			ui.Box().Style(
+				s.Width(s.Fill),
+				s.Columns(s.Repeat(4, s.Fr(1))),
+				s.Gap(theme.Space3),
+				s.Align(s.Stretch),
+			).Children(func() {
+				viewKpiCards(data)
+				if len(data.UnpricedModels) > 0 {
+					ui.Row().Style(s.ColumnSpan(-1), s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
+						theme.StaticIcon("circle-alert", 14, s.Palette.Warning)
+						ui.Text(locales.UsageUnpricedNotice(strings.Join(data.UnpricedModels, ", "))).
+							Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.Warning), s.MaxLines(1))
+					})
+				}
+				viewTrendCard(ts, st, data)
+				viewHeatmapCard(st, data)
+			})
 			viewBreakdownSection(st, hub, data, onSelectSession)
 		})
 	})
 }
 
-func viewKpiRow(data *gateway.UsageSummaryResponse) {
+func viewKpiCards(data *gateway.UsageSummaryResponse) {
 	t := data.Totals
 	primary, secondary := displayCost(data.CostMode, t.BilledMicroUsd, t.EquivMicroUsd)
 
-	ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space3), s.Align(s.Stretch)).Children(func() {
-		viewKpiCard(locales.UsageKpiCost(), formatMicroUSD(primary), func() {
-			if secondary > 0 {
-				viewBadge(locales.UsageKpiCostEquiv(formatMicroUSD(secondary)), theme.Cyan, theme.CyanSubtle)
-			}
-			if t.UnpricedRequests > 0 {
-				viewBadge(locales.UsageKpiUnpriced(formatCount(t.UnpricedRequests)), s.Palette.Warning, theme.WarningSubtle)
-			}
-		})
+	viewKpiCard(locales.UsageKpiCost(), formatMicroUSD(primary), func() {
+		if secondary > 0 {
+			viewBadge(locales.UsageKpiCostEquiv(formatMicroUSD(secondary)), theme.Cyan, theme.CyanSubtle)
+		}
+		if t.UnpricedRequests > 0 {
+			viewBadge(locales.UsageKpiUnpriced(formatCount(t.UnpricedRequests)), s.Palette.Warning, theme.WarningSubtle)
+		}
+	})
 
-		viewKpiCard(locales.UsageKpiTokens(), formatTokens(t.TotalTokens), func() {
-			ui.Text(locales.UsageKpiTokensBreakdown(formatTokens(t.InputTokens), formatTokens(t.OutputTokens))).
+	viewKpiCard(locales.UsageKpiTokens(), formatTokens(t.TotalTokens), func() {
+		ui.Text(locales.UsageKpiTokensBreakdown(formatTokens(t.InputTokens), formatTokens(t.OutputTokens))).
+			Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.MaxLines(1))
+		if t.ReasoningTokens > 0 {
+			ui.Text(locales.UsageKpiReasoning(formatTokens(t.ReasoningTokens))).
 				Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.MaxLines(1))
-			if t.ReasoningTokens > 0 {
-				ui.Text(locales.UsageKpiReasoning(formatTokens(t.ReasoningTokens))).
-					Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.MaxLines(1))
-			}
-		})
+		}
+	})
 
-		hitRate := formatCacheHit(t.CacheKnownReadTokens, t.CacheKnownPromptTokens)
-		viewKpiCard(locales.UsageKpiCacheRead(), formatTokens(t.CacheReadTokens), func() {
-			ui.Text(locales.UsageKpiCacheHit(hitRate)).
-				Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.MaxLines(1))
-		})
+	hitRate := formatCacheHit(t.CacheKnownReadTokens, t.CacheKnownPromptTokens)
+	viewKpiCard(locales.UsageKpiCacheRead(), formatTokens(t.CacheReadTokens), func() {
+		ui.Text(locales.UsageKpiCacheHit(hitRate)).
+			Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.MaxLines(1))
+	})
 
-		viewKpiCard(locales.UsageKpiRequests(), formatCount(t.Requests), func() {
-			ui.Text(locales.UsageKpiSessions(formatCount(t.Sessions))).
+	viewKpiCard(locales.UsageKpiRequests(), formatCount(t.Requests), func() {
+		ui.Text(locales.UsageKpiSessions(formatCount(t.Sessions))).
+			Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.MaxLines(1))
+		if t.MedianTps != nil && *t.MedianTps > 0 {
+			ui.Text(locales.UsageKpiMedianTps(formatCount(*t.MedianTps))).
 				Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.MaxLines(1))
-			if t.MedianTps != nil && *t.MedianTps > 0 {
-				ui.Text(locales.UsageKpiMedianTps(formatCount(*t.MedianTps))).
-					Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.MaxLines(1))
-			} else if t.ActiveSeconds > 0 {
-				ui.Text(formatDuration(t.ActiveSeconds)).
-					Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.MaxLines(1))
-			}
-			if t.Failed > 0 {
-				ui.Text(locales.UsageKpiFailures(formatCount(t.Failed))).
-					Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.Danger), s.FontFeatures("tnum"), s.MaxLines(1))
-			} else if t.Canceled > 0 {
-				ui.Text(locales.UsageKpiCanceled(formatCount(t.Canceled))).
-					Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.MaxLines(1))
-			}
-		})
+		} else if t.ActiveSeconds > 0 {
+			ui.Text(formatDuration(t.ActiveSeconds)).
+				Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.MaxLines(1))
+		}
+		if t.Failed > 0 {
+			ui.Text(locales.UsageKpiFailures(formatCount(t.Failed))).
+				Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.Danger), s.FontFeatures("tnum"), s.MaxLines(1))
+		} else if t.Canceled > 0 {
+			ui.Text(locales.UsageKpiCanceled(formatCount(t.Canceled))).
+				Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.MaxLines(1))
+		}
 	})
 }
 
 func viewKpiCard(label, value string, sub func()) {
 	ui.Column().Style(
-		s.Grow(1),
-		s.Basis(0),
+		s.Width(s.Fill),
 		s.MinWidth(0),
 		s.Padding(theme.Space4),
 		s.Gap(theme.Space2),

@@ -14,10 +14,10 @@ import (
 )
 
 const (
-	colDetailW = float32(156)
-	colTokensW = float32(96)
-	colShareW  = float32(124)
-	colCostW   = float32(104)
+	colDetailW = float32(176)
+	colTokensW = float32(92)
+	colShareW  = float32(138)
+	colCostW   = float32(96)
 )
 
 func viewBreakdownSection(st *State, hub *session.Hub, data *gateway.UsageSummaryResponse, onSelectSession func(string)) {
@@ -97,7 +97,7 @@ func viewTableHeader(tab int) {
 	ui.Row().Style(
 		s.Width(s.Fill),
 		s.Padding(theme.Space2, theme.Space4),
-		s.Gap(theme.Space3),
+		s.Gap(theme.Space5),
 		s.Align(s.Center),
 	).Children(func() {
 		ui.Text(nameCol).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.Grow(1), s.MinWidth(0))
@@ -201,7 +201,7 @@ func viewGroupTable(hub *session.Hub, kind string, rows []gateway.UsageGroupRow,
 		ui.Row().Key("usage-grp:"+row.Key).Style(
 			s.Width(s.Fill),
 			s.Padding(theme.Space2, theme.Space4),
-			s.Gap(theme.Space3),
+			s.Gap(theme.Space5),
 			s.Align(s.Center),
 		).Children(func() {
 			viewGroupRowIcon(hub, kind, row)
@@ -259,7 +259,7 @@ func viewSessionsTable(st *State, hub *session.Hub, rows []gateway.UsageSessionR
 			s.Width(s.Fill),
 			s.Direction(s.Horizontal),
 			s.Padding(theme.Space2, theme.Space4),
-			s.Gap(theme.Space3),
+			s.Gap(theme.Space5),
 			s.Align(s.Center),
 			s.Cursor(s.CursorPointer),
 			s.Hover(s.Background(theme.HoverBg)),
@@ -313,7 +313,7 @@ func formatSharePct(ratio float32) string {
 
 func viewShareCell(pctShare, barFill float32) {
 	ui.Row().Style(s.Width(colShareW), s.Align(s.Center), s.Justify(s.End), s.Gap(theme.Space2), s.NoShrink(true)).Children(func() {
-		ui.Box().Style(s.Width(64), s.Height(5), s.Radius(theme.Radius2XS), s.Background(theme.BorderSubtle), s.NoShrink(true)).Children(func() {
+		ui.Box().Style(s.Width(80), s.Height(5), s.Radius(theme.Radius2XS), s.Background(theme.BorderSubtle), s.NoShrink(true)).Children(func() {
 			if barFill > 0 {
 				ui.Box().Style(
 					s.Width(s.Percent(max(barFill*100, 4))),
@@ -327,7 +327,7 @@ func viewShareCell(pctShare, barFill float32) {
 			theme.Text(theme.TextXS),
 			s.TextColor(s.Palette.TextMuted),
 			s.FontFeatures("tnum"),
-			s.Width(44),
+			s.Width(46),
 			s.TextAlign(s.End),
 			s.NoShrink(true),
 			s.NoWrap(true),

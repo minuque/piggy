@@ -181,8 +181,7 @@ func buildMonthCalendar(days []gateway.UsageHeatDay, monthKey string) monthSumma
 
 func viewHeatmapCard(st *State, data *gateway.UsageSummaryResponse) {
 	ui.Column().Style(
-		s.Grow(1),
-		s.Basis(0),
+		s.Width(s.Fill),
 		s.MinWidth(0),
 		s.Padding(theme.Space4),
 		s.Gap(theme.Space3),
@@ -193,16 +192,16 @@ func viewHeatmapCard(st *State, data *gateway.UsageSummaryResponse) {
 	).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(theme.Space2)).Children(func() {
 			ui.Text(locales.UsageHeatmapTitle()).Style(theme.Text(theme.TextLG), s.FontWeight(600), s.Grow(1), s.MinWidth(0), s.MaxLines(1))
-			if data.Totals.StreakDays > 0 {
-				viewBadge(locales.UsageHeatmapStreak(formatCount(data.Totals.StreakDays)), s.Palette.Accent, s.Palette.Accent.Alpha(0.12))
-			}
-		})
-
-		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(theme.Space2)).Children(func() {
 			viewSegmented(st.HeatmapMode, "usage-heatmap-mode", []string{
 				locales.UsageHeatmapWeek(),
 				locales.UsageHeatmapMonth(),
 			}, theme.ControlSM, theme.TextXS)
+		})
+
+		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(theme.Space2)).Children(func() {
+			if data.Totals.StreakDays > 0 {
+				viewBadge(locales.UsageHeatmapStreak(formatCount(data.Totals.StreakDays)), s.Palette.Accent, s.Palette.Accent.Alpha(0.12))
+			}
 			ui.Spacer()
 			ui.Dynamic(func() {
 				if st.HeatmapMode.Get() == 1 {

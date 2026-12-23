@@ -20,17 +20,6 @@ type trendPlotKey struct {
 	metric int
 }
 
-func viewChartsSection(ts *theme.ThemeState, st *State, data *gateway.UsageSummaryResponse) {
-	ui.Row().Style(
-		s.Width(s.Fill),
-		s.Gap(theme.Space3),
-		s.Align(s.Stretch),
-	).Children(func() {
-		viewTrendCard(ts, st, data)
-		viewHeatmapCard(st, data)
-	})
-}
-
 func buildTrendSeries(buckets []gateway.UsageBucket, metric int) ([]trendSeries, func(float64) string) {
 	if metric == 0 {
 		in := make([]float64, len(buckets))
@@ -71,8 +60,8 @@ func buildTrendSeries(buckets []gateway.UsageBucket, metric int) ([]trendSeries,
 
 func viewTrendCard(ts *theme.ThemeState, st *State, data *gateway.UsageSummaryResponse) {
 	ui.Column().Style(
-		s.Grow(3),
-		s.Basis(theme.Space6),
+		s.ColumnSpan(3),
+		s.Width(s.Fill),
 		s.MinWidth(0),
 		s.Padding(theme.Space4),
 		s.Gap(theme.Space3),
