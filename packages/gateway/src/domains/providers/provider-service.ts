@@ -159,17 +159,21 @@ export class ProviderService {
     }
 
     const models = runtime.getModels(providerId)
-    const model = modelId ? models.find((item) => item.id === modelId) : models[0]
+    const model = modelId ? models.find((item) => item.id === modelId) : pickTestModel(models)
 
     if (!model) throw new ProviderServiceError(409, "NO_MODELS")
 
     const started = Date.now()
+    const maxTokens =
+      typeof model.maxTokens === "number" && model.maxTokens > 0 && model.maxTokens < 16
+        ? model.maxTokens
+        : 16
 
     try {
       const message = await runtime.completeSimple(
         model,
         { messages: [{ role: "user", content: "ping", timestamp: started }] },
-        { maxTokens: 1 },
+        { maxTokens },
       )
 
       if (message.stopReason === "error" || message.stopReason === "aborted") {
@@ -476,4 +480,44 @@ function defaultModelOf(settings: {
   if (!provider || !id) return null
   const thinkingLevel = settings.getDefaultThinkingLevel()
   return { provider, id, ...(thinkingLevel ? { thinkingLevel } : {}) }
+}
+
+function isFreeTestModel(model: {
+  id: string
+  cost?: { input?: number; output?: number }
+}): boolean {
+  const lower = model.id.trim().toLowerCase()
+  if (lower.endsWith(":free") || lower.endsWith("-free")) return true
+  if (model.cost && model.cost.input === 0 && model.cost.output === 0) return true
+  return false
+}
+
+function pickTestModel<
+  T extends { id: string; reasoning?: boolean; cost?: { input?: number; output?: number } },
+>(models: readonly T[]): T | undefined {
+  if (models.length <= 1) return models[0]
+  let best = models[0]
+  if (!best) return undefined
+  let bestScore = testModelScore(best)
+  for (let i = 1; i < models.length; i++) {
+    const candidate = models[i]
+    if (!candidate) continue
+    const score = testModelScore(candidate)
+    if (score < bestScore) {
+      best = candidate
+      bestScore = score
+    }
+  }
+  return best
+}
+
+function testModelScore(model: {
+  id: string
+  reasoning?: boolean
+  cost?: { input?: number; output?: number }
+}): number {
+  let score = 0
+  if (model.reasoning) score += 2
+  if (!isFreeTestModel(model)) score += 1
+  return score
 }

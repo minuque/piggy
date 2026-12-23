@@ -35,7 +35,7 @@ function testRuntime(
 const service = (runtime: unknown) => new ProviderService({ runtime: async () => runtime as never })
 
 describe("ProviderService.testConnection", () => {
-  it("发一条 ping 且 maxTokens 为 1，成功时返回耗时", async () => {
+  it("发一条 ping 且 maxTokens 为 16，成功时返回耗时", async () => {
     const runtime = testRuntime()
     const result = await service(runtime).testConnection("anthropic")
 
@@ -46,8 +46,37 @@ describe("ProviderService.testConnection", () => {
       {
         messages: [{ role: "user", content: "ping", timestamp: expect.any(Number) }],
       },
-      { maxTokens: 1 },
+      { maxTokens: 16 },
     )
+  })
+
+  it("未指定模型时优先选非推理/免费模型，指定 modelId 时按指定测试", async () => {
+    const heavy = {
+      id: "claude-opus-thinking",
+      name: "Opus",
+      provider: "anthropic",
+      reasoning: true,
+    }
+    const free = {
+      id: "fast-model:free",
+      name: "Fast Free",
+      provider: "anthropic",
+      reasoning: false,
+    }
+    const runtime = testRuntime()
+    runtime.getModels = (id?: string) => (id === "anthropic" ? [heavy, free] : [])
+
+    const autoRes = await service(runtime).testConnection("anthropic")
+    expect(autoRes.ok).toBe(true)
+    expect(runtime.completeSimple).toHaveBeenLastCalledWith(free, expect.anything(), {
+      maxTokens: 16,
+    })
+
+    const explicitRes = await service(runtime).testConnection("anthropic", heavy.id)
+    expect(explicitRes.ok).toBe(true)
+    expect(runtime.completeSimple).toHaveBeenLastCalledWith(heavy, expect.anything(), {
+      maxTokens: 16,
+    })
   })
 
   it("上游抛错时返回原文", async () => {
