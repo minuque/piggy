@@ -868,6 +868,9 @@ func (c *labClient) DoJSON(_ context.Context, method, path string, body any, out
 	if c.world.failReads {
 		return errLabSettings
 	}
+	if route == "/api/v1/platform/usage" {
+		return roundTrip(c.usageSummary(path), out)
+	}
 	u, parseErr := url.Parse(path)
 	switch data := c.world.settings[route].(type) {
 	case map[string]gateway.ExtensionDetailPayload:

@@ -24,7 +24,7 @@ type keyAction struct {
 
 func (w *Workbench) keyActions() map[string]keyAction {
 	canAct := func() bool {
-		return !w.onboarding.Active.Peek() && !w.settings.Open.Peek()
+		return !w.onboarding.Active.Peek() && !w.settings.Open.Peek() && !w.usage.Open.Peek()
 	}
 	act := func(fn func()) func() bool {
 		return func() bool {
@@ -76,7 +76,20 @@ func (w *Workbench) keyActions() map[string]keyAction {
 			if w.settings.Open.Peek() {
 				w.settings.Open.Set(false)
 			} else {
+				w.usage.CloseDialog()
 				w.settings.OpenPage(w.hub)
+			}
+			return true
+		}},
+		"piggy.usage.toggle": {run: func() bool {
+			if w.onboarding.Active.Peek() {
+				return false
+			}
+			if w.usage.Open.Peek() {
+				w.usage.CloseDialog()
+			} else {
+				w.settings.Open.Set(false)
+				w.usage.OpenDialog()
 			}
 			return true
 		}},

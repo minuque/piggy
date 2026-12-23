@@ -16257,3 +16257,807 @@ func HomePickProject() string {
 func (msgs Messages) HomePickProject() string {
 	return Catalog.Format(msgs.locale, "homePickProject", nil)
 }
+
+// KeybindingToggleUsage says "Open or close usage stats"
+// in the language the app shows.
+func KeybindingToggleUsage() string {
+	return Catalog.Say("keybindingToggleUsage", nil)
+}
+
+// KeybindingToggleUsage says "Open or close usage stats"
+// in the language of msgs.
+func (msgs Messages) KeybindingToggleUsage() string {
+	return Catalog.Format(msgs.locale, "keybindingToggleUsage", nil)
+}
+
+// UsageTitle says "Usage"
+// in the language the app shows.
+func UsageTitle() string {
+	return Catalog.Say("usageTitle", nil)
+}
+
+// UsageTitle says "Usage"
+// in the language of msgs.
+func (msgs Messages) UsageTitle() string {
+	return Catalog.Format(msgs.locale, "usageTitle", nil)
+}
+
+// UsageRangeToday says "Today"
+// in the language the app shows.
+func UsageRangeToday() string {
+	return Catalog.Say("usageRangeToday", nil)
+}
+
+// UsageRangeToday says "Today"
+// in the language of msgs.
+func (msgs Messages) UsageRangeToday() string {
+	return Catalog.Format(msgs.locale, "usageRangeToday", nil)
+}
+
+// UsageRange7d says "7d"
+// in the language the app shows.
+func UsageRange7d() string {
+	return Catalog.Say("usageRange7d", nil)
+}
+
+// UsageRange7d says "7d"
+// in the language of msgs.
+func (msgs Messages) UsageRange7d() string {
+	return Catalog.Format(msgs.locale, "usageRange7d", nil)
+}
+
+// UsageRange30d says "30d"
+// in the language the app shows.
+func UsageRange30d() string {
+	return Catalog.Say("usageRange30d", nil)
+}
+
+// UsageRange30d says "30d"
+// in the language of msgs.
+func (msgs Messages) UsageRange30d() string {
+	return Catalog.Format(msgs.locale, "usageRange30d", nil)
+}
+
+// UsageRange90d says "90d"
+// in the language the app shows.
+func UsageRange90d() string {
+	return Catalog.Say("usageRange90d", nil)
+}
+
+// UsageRange90d says "90d"
+// in the language of msgs.
+func (msgs Messages) UsageRange90d() string {
+	return Catalog.Format(msgs.locale, "usageRange90d", nil)
+}
+
+// UsageRangeAll says "All"
+// in the language the app shows.
+func UsageRangeAll() string {
+	return Catalog.Say("usageRangeAll", nil)
+}
+
+// UsageRangeAll says "All"
+// in the language of msgs.
+func (msgs Messages) UsageRangeAll() string {
+	return Catalog.Format(msgs.locale, "usageRangeAll", nil)
+}
+
+// UsageFilterAllProjects says "All projects"
+// in the language the app shows.
+func UsageFilterAllProjects() string {
+	return Catalog.Say("usageFilterAllProjects", nil)
+}
+
+// UsageFilterAllProjects says "All projects"
+// in the language of msgs.
+func (msgs Messages) UsageFilterAllProjects() string {
+	return Catalog.Format(msgs.locale, "usageFilterAllProjects", nil)
+}
+
+// UsageFilterAllProviders says "All providers"
+// in the language the app shows.
+func UsageFilterAllProviders() string {
+	return Catalog.Say("usageFilterAllProviders", nil)
+}
+
+// UsageFilterAllProviders says "All providers"
+// in the language of msgs.
+func (msgs Messages) UsageFilterAllProviders() string {
+	return Catalog.Format(msgs.locale, "usageFilterAllProviders", nil)
+}
+
+// UsageCostModeDual says "Actual + equiv"
+// in the language the app shows.
+func UsageCostModeDual() string {
+	return Catalog.Say("usageCostModeDual", nil)
+}
+
+// UsageCostModeDual says "Actual + equiv"
+// in the language of msgs.
+func (msgs Messages) UsageCostModeDual() string {
+	return Catalog.Format(msgs.locale, "usageCostModeDual", nil)
+}
+
+// UsageCostModeActual says "Actual only"
+// in the language the app shows.
+func UsageCostModeActual() string {
+	return Catalog.Say("usageCostModeActual", nil)
+}
+
+// UsageCostModeActual says "Actual only"
+// in the language of msgs.
+func (msgs Messages) UsageCostModeActual() string {
+	return Catalog.Format(msgs.locale, "usageCostModeActual", nil)
+}
+
+// UsageCostModeCalculate says "All list price"
+// in the language the app shows.
+func UsageCostModeCalculate() string {
+	return Catalog.Say("usageCostModeCalculate", nil)
+}
+
+// UsageCostModeCalculate says "All list price"
+// in the language of msgs.
+func (msgs Messages) UsageCostModeCalculate() string {
+	return Catalog.Format(msgs.locale, "usageCostModeCalculate", nil)
+}
+
+// UsageKpiCost says "Cost"
+// in the language the app shows.
+func UsageKpiCost() string {
+	return Catalog.Say("usageKpiCost", nil)
+}
+
+// UsageKpiCost says "Cost"
+// in the language of msgs.
+func (msgs Messages) UsageKpiCost() string {
+	return Catalog.Format(msgs.locale, "usageKpiCost", nil)
+}
+
+// UsageKpiCostEquiv says "≈ {amount} equiv"
+// in the language the app shows.
+func UsageKpiCostEquiv(amount string) string {
+	return Catalog.Say("usageKpiCostEquiv", map[string]any{"amount": amount})
+}
+
+// UsageKpiCostEquiv says "≈ {amount} equiv"
+// in the language of msgs.
+func (msgs Messages) UsageKpiCostEquiv(amount string) string {
+	return Catalog.Format(msgs.locale, "usageKpiCostEquiv", map[string]any{"amount": amount})
+}
+
+// UsageKpiUnpriced says "{count} unpriced"
+// in the language the app shows.
+func UsageKpiUnpriced(count string) string {
+	return Catalog.Say("usageKpiUnpriced", map[string]any{"count": count})
+}
+
+// UsageKpiUnpriced says "{count} unpriced"
+// in the language of msgs.
+func (msgs Messages) UsageKpiUnpriced(count string) string {
+	return Catalog.Format(msgs.locale, "usageKpiUnpriced", map[string]any{"count": count})
+}
+
+// UsageKpiTokens says "Total tokens"
+// in the language the app shows.
+func UsageKpiTokens() string {
+	return Catalog.Say("usageKpiTokens", nil)
+}
+
+// UsageKpiTokens says "Total tokens"
+// in the language of msgs.
+func (msgs Messages) UsageKpiTokens() string {
+	return Catalog.Format(msgs.locale, "usageKpiTokens", nil)
+}
+
+// UsageKpiTokensBreakdown says "in {in} · out {out}"
+// in the language the app shows.
+func UsageKpiTokensBreakdown(in string, out string) string {
+	return Catalog.Say("usageKpiTokensBreakdown", map[string]any{"in": in, "out": out})
+}
+
+// UsageKpiTokensBreakdown says "in {in} · out {out}"
+// in the language of msgs.
+func (msgs Messages) UsageKpiTokensBreakdown(in string, out string) string {
+	return Catalog.Format(msgs.locale, "usageKpiTokensBreakdown", map[string]any{"in": in, "out": out})
+}
+
+// UsageKpiReasoning says "Reasoning {count}"
+// in the language the app shows.
+func UsageKpiReasoning(count string) string {
+	return Catalog.Say("usageKpiReasoning", map[string]any{"count": count})
+}
+
+// UsageKpiReasoning says "Reasoning {count}"
+// in the language of msgs.
+func (msgs Messages) UsageKpiReasoning(count string) string {
+	return Catalog.Format(msgs.locale, "usageKpiReasoning", map[string]any{"count": count})
+}
+
+// UsageKpiCacheRead says "Cache read"
+// in the language the app shows.
+func UsageKpiCacheRead() string {
+	return Catalog.Say("usageKpiCacheRead", nil)
+}
+
+// UsageKpiCacheRead says "Cache read"
+// in the language of msgs.
+func (msgs Messages) UsageKpiCacheRead() string {
+	return Catalog.Format(msgs.locale, "usageKpiCacheRead", nil)
+}
+
+// UsageKpiCacheHit says "{rate} hit rate"
+// in the language the app shows.
+func UsageKpiCacheHit(rate string) string {
+	return Catalog.Say("usageKpiCacheHit", map[string]any{"rate": rate})
+}
+
+// UsageKpiCacheHit says "{rate} hit rate"
+// in the language of msgs.
+func (msgs Messages) UsageKpiCacheHit(rate string) string {
+	return Catalog.Format(msgs.locale, "usageKpiCacheHit", map[string]any{"rate": rate})
+}
+
+// UsageKpiRequests says "Requests"
+// in the language the app shows.
+func UsageKpiRequests() string {
+	return Catalog.Say("usageKpiRequests", nil)
+}
+
+// UsageKpiRequests says "Requests"
+// in the language of msgs.
+func (msgs Messages) UsageKpiRequests() string {
+	return Catalog.Format(msgs.locale, "usageKpiRequests", nil)
+}
+
+// UsageKpiSessions says "{count} sessions"
+// in the language the app shows.
+func UsageKpiSessions(count string) string {
+	return Catalog.Say("usageKpiSessions", map[string]any{"count": count})
+}
+
+// UsageKpiSessions says "{count} sessions"
+// in the language of msgs.
+func (msgs Messages) UsageKpiSessions(count string) string {
+	return Catalog.Format(msgs.locale, "usageKpiSessions", map[string]any{"count": count})
+}
+
+// UsageKpiMedianTps says "{tps} tok/s"
+// in the language the app shows.
+func UsageKpiMedianTps(tps string) string {
+	return Catalog.Say("usageKpiMedianTps", map[string]any{"tps": tps})
+}
+
+// UsageKpiMedianTps says "{tps} tok/s"
+// in the language of msgs.
+func (msgs Messages) UsageKpiMedianTps(tps string) string {
+	return Catalog.Format(msgs.locale, "usageKpiMedianTps", map[string]any{"tps": tps})
+}
+
+// UsageKpiFailures says "{count} failed"
+// in the language the app shows.
+func UsageKpiFailures(count string) string {
+	return Catalog.Say("usageKpiFailures", map[string]any{"count": count})
+}
+
+// UsageKpiFailures says "{count} failed"
+// in the language of msgs.
+func (msgs Messages) UsageKpiFailures(count string) string {
+	return Catalog.Format(msgs.locale, "usageKpiFailures", map[string]any{"count": count})
+}
+
+// UsageKpiCanceled says "{count} canceled"
+// in the language the app shows.
+func UsageKpiCanceled(count string) string {
+	return Catalog.Say("usageKpiCanceled", map[string]any{"count": count})
+}
+
+// UsageKpiCanceled says "{count} canceled"
+// in the language of msgs.
+func (msgs Messages) UsageKpiCanceled(count string) string {
+	return Catalog.Format(msgs.locale, "usageKpiCanceled", map[string]any{"count": count})
+}
+
+// UsageTrendTitle says "Trend"
+// in the language the app shows.
+func UsageTrendTitle() string {
+	return Catalog.Say("usageTrendTitle", nil)
+}
+
+// UsageTrendTitle says "Trend"
+// in the language of msgs.
+func (msgs Messages) UsageTrendTitle() string {
+	return Catalog.Format(msgs.locale, "usageTrendTitle", nil)
+}
+
+// UsageMetricTokens says "Tokens"
+// in the language the app shows.
+func UsageMetricTokens() string {
+	return Catalog.Say("usageMetricTokens", nil)
+}
+
+// UsageMetricTokens says "Tokens"
+// in the language of msgs.
+func (msgs Messages) UsageMetricTokens() string {
+	return Catalog.Format(msgs.locale, "usageMetricTokens", nil)
+}
+
+// UsageMetricCost says "Cost"
+// in the language the app shows.
+func UsageMetricCost() string {
+	return Catalog.Say("usageMetricCost", nil)
+}
+
+// UsageMetricCost says "Cost"
+// in the language of msgs.
+func (msgs Messages) UsageMetricCost() string {
+	return Catalog.Format(msgs.locale, "usageMetricCost", nil)
+}
+
+// UsageSeriesInput says "Input"
+// in the language the app shows.
+func UsageSeriesInput() string {
+	return Catalog.Say("usageSeriesInput", nil)
+}
+
+// UsageSeriesInput says "Input"
+// in the language of msgs.
+func (msgs Messages) UsageSeriesInput() string {
+	return Catalog.Format(msgs.locale, "usageSeriesInput", nil)
+}
+
+// UsageSeriesOutput says "Output"
+// in the language the app shows.
+func UsageSeriesOutput() string {
+	return Catalog.Say("usageSeriesOutput", nil)
+}
+
+// UsageSeriesOutput says "Output"
+// in the language of msgs.
+func (msgs Messages) UsageSeriesOutput() string {
+	return Catalog.Format(msgs.locale, "usageSeriesOutput", nil)
+}
+
+// UsageSeriesCacheRead says "Cache read"
+// in the language the app shows.
+func UsageSeriesCacheRead() string {
+	return Catalog.Say("usageSeriesCacheRead", nil)
+}
+
+// UsageSeriesCacheRead says "Cache read"
+// in the language of msgs.
+func (msgs Messages) UsageSeriesCacheRead() string {
+	return Catalog.Format(msgs.locale, "usageSeriesCacheRead", nil)
+}
+
+// UsageSeriesCacheWrite says "Cache write"
+// in the language the app shows.
+func UsageSeriesCacheWrite() string {
+	return Catalog.Say("usageSeriesCacheWrite", nil)
+}
+
+// UsageSeriesCacheWrite says "Cache write"
+// in the language of msgs.
+func (msgs Messages) UsageSeriesCacheWrite() string {
+	return Catalog.Format(msgs.locale, "usageSeriesCacheWrite", nil)
+}
+
+// UsageSeriesBilled says "Actual"
+// in the language the app shows.
+func UsageSeriesBilled() string {
+	return Catalog.Say("usageSeriesBilled", nil)
+}
+
+// UsageSeriesBilled says "Actual"
+// in the language of msgs.
+func (msgs Messages) UsageSeriesBilled() string {
+	return Catalog.Format(msgs.locale, "usageSeriesBilled", nil)
+}
+
+// UsageSeriesEquiv says "Equiv"
+// in the language the app shows.
+func UsageSeriesEquiv() string {
+	return Catalog.Say("usageSeriesEquiv", nil)
+}
+
+// UsageSeriesEquiv says "Equiv"
+// in the language of msgs.
+func (msgs Messages) UsageSeriesEquiv() string {
+	return Catalog.Format(msgs.locale, "usageSeriesEquiv", nil)
+}
+
+// UsageHeatmapTitle says "Last 12 weeks"
+// in the language the app shows.
+func UsageHeatmapTitle() string {
+	return Catalog.Say("usageHeatmapTitle", nil)
+}
+
+// UsageHeatmapTitle says "Last 12 weeks"
+// in the language of msgs.
+func (msgs Messages) UsageHeatmapTitle() string {
+	return Catalog.Format(msgs.locale, "usageHeatmapTitle", nil)
+}
+
+// UsageHeatmapStreak says "{days}d streak"
+// in the language the app shows.
+func UsageHeatmapStreak(days string) string {
+	return Catalog.Say("usageHeatmapStreak", map[string]any{"days": days})
+}
+
+// UsageHeatmapStreak says "{days}d streak"
+// in the language of msgs.
+func (msgs Messages) UsageHeatmapStreak(days string) string {
+	return Catalog.Format(msgs.locale, "usageHeatmapStreak", map[string]any{"days": days})
+}
+
+// UsageHeatmapActiveDays says "{days} active days"
+// in the language the app shows.
+func UsageHeatmapActiveDays(days string) string {
+	return Catalog.Say("usageHeatmapActiveDays", map[string]any{"days": days})
+}
+
+// UsageHeatmapActiveDays says "{days} active days"
+// in the language of msgs.
+func (msgs Messages) UsageHeatmapActiveDays(days string) string {
+	return Catalog.Format(msgs.locale, "usageHeatmapActiveDays", map[string]any{"days": days})
+}
+
+// UsageHeatmapDayTip says "{date} · {tokens} tokens · {requests} req · {cost}"
+// in the language the app shows.
+func UsageHeatmapDayTip(date string, tokens string, requests string, cost string) string {
+	return Catalog.Say("usageHeatmapDayTip", map[string]any{"date": date, "tokens": tokens, "requests": requests, "cost": cost})
+}
+
+// UsageHeatmapDayTip says "{date} · {tokens} tokens · {requests} req · {cost}"
+// in the language of msgs.
+func (msgs Messages) UsageHeatmapDayTip(date string, tokens string, requests string, cost string) string {
+	return Catalog.Format(msgs.locale, "usageHeatmapDayTip", map[string]any{"date": date, "tokens": tokens, "requests": requests, "cost": cost})
+}
+
+// UsageHeatmapLess says "Less"
+// in the language the app shows.
+func UsageHeatmapLess() string {
+	return Catalog.Say("usageHeatmapLess", nil)
+}
+
+// UsageHeatmapLess says "Less"
+// in the language of msgs.
+func (msgs Messages) UsageHeatmapLess() string {
+	return Catalog.Format(msgs.locale, "usageHeatmapLess", nil)
+}
+
+// UsageHeatmapMore says "More"
+// in the language the app shows.
+func UsageHeatmapMore() string {
+	return Catalog.Say("usageHeatmapMore", nil)
+}
+
+// UsageHeatmapMore says "More"
+// in the language of msgs.
+func (msgs Messages) UsageHeatmapMore() string {
+	return Catalog.Format(msgs.locale, "usageHeatmapMore", nil)
+}
+
+// UsageTabModels says "Models"
+// in the language the app shows.
+func UsageTabModels() string {
+	return Catalog.Say("usageTabModels", nil)
+}
+
+// UsageTabModels says "Models"
+// in the language of msgs.
+func (msgs Messages) UsageTabModels() string {
+	return Catalog.Format(msgs.locale, "usageTabModels", nil)
+}
+
+// UsageTabProjects says "Projects"
+// in the language the app shows.
+func UsageTabProjects() string {
+	return Catalog.Say("usageTabProjects", nil)
+}
+
+// UsageTabProjects says "Projects"
+// in the language of msgs.
+func (msgs Messages) UsageTabProjects() string {
+	return Catalog.Format(msgs.locale, "usageTabProjects", nil)
+}
+
+// UsageTabProviders says "Providers"
+// in the language the app shows.
+func UsageTabProviders() string {
+	return Catalog.Say("usageTabProviders", nil)
+}
+
+// UsageTabProviders says "Providers"
+// in the language of msgs.
+func (msgs Messages) UsageTabProviders() string {
+	return Catalog.Format(msgs.locale, "usageTabProviders", nil)
+}
+
+// UsageTabSessions says "Top sessions"
+// in the language the app shows.
+func UsageTabSessions() string {
+	return Catalog.Say("usageTabSessions", nil)
+}
+
+// UsageTabSessions says "Top sessions"
+// in the language of msgs.
+func (msgs Messages) UsageTabSessions() string {
+	return Catalog.Format(msgs.locale, "usageTabSessions", nil)
+}
+
+// UsageColName says "Name"
+// in the language the app shows.
+func UsageColName() string {
+	return Catalog.Say("usageColName", nil)
+}
+
+// UsageColName says "Name"
+// in the language of msgs.
+func (msgs Messages) UsageColName() string {
+	return Catalog.Format(msgs.locale, "usageColName", nil)
+}
+
+// UsageColTokens says "Tokens"
+// in the language the app shows.
+func UsageColTokens() string {
+	return Catalog.Say("usageColTokens", nil)
+}
+
+// UsageColTokens says "Tokens"
+// in the language of msgs.
+func (msgs Messages) UsageColTokens() string {
+	return Catalog.Format(msgs.locale, "usageColTokens", nil)
+}
+
+// UsageColDetail says "Detail"
+// in the language the app shows.
+func UsageColDetail() string {
+	return Catalog.Say("usageColDetail", nil)
+}
+
+// UsageColDetail says "Detail"
+// in the language of msgs.
+func (msgs Messages) UsageColDetail() string {
+	return Catalog.Format(msgs.locale, "usageColDetail", nil)
+}
+
+// UsageColShare says "Share"
+// in the language the app shows.
+func UsageColShare() string {
+	return Catalog.Say("usageColShare", nil)
+}
+
+// UsageColShare says "Share"
+// in the language of msgs.
+func (msgs Messages) UsageColShare() string {
+	return Catalog.Format(msgs.locale, "usageColShare", nil)
+}
+
+// UsageColCost says "Cost"
+// in the language the app shows.
+func UsageColCost() string {
+	return Catalog.Say("usageColCost", nil)
+}
+
+// UsageColCost says "Cost"
+// in the language of msgs.
+func (msgs Messages) UsageColCost() string {
+	return Catalog.Format(msgs.locale, "usageColCost", nil)
+}
+
+// UsageSourceActual says "API billed"
+// in the language the app shows.
+func UsageSourceActual() string {
+	return Catalog.Say("usageSourceActual", nil)
+}
+
+// UsageSourceActual says "API billed"
+// in the language of msgs.
+func (msgs Messages) UsageSourceActual() string {
+	return Catalog.Format(msgs.locale, "usageSourceActual", nil)
+}
+
+// UsageSourceEquiv says "≈ Sub equiv"
+// in the language the app shows.
+func UsageSourceEquiv() string {
+	return Catalog.Say("usageSourceEquiv", nil)
+}
+
+// UsageSourceEquiv says "≈ Sub equiv"
+// in the language of msgs.
+func (msgs Messages) UsageSourceEquiv() string {
+	return Catalog.Format(msgs.locale, "usageSourceEquiv", nil)
+}
+
+// UsageSourceFree says "Local free"
+// in the language the app shows.
+func UsageSourceFree() string {
+	return Catalog.Say("usageSourceFree", nil)
+}
+
+// UsageSourceFree says "Local free"
+// in the language of msgs.
+func (msgs Messages) UsageSourceFree() string {
+	return Catalog.Format(msgs.locale, "usageSourceFree", nil)
+}
+
+// UsageSourceUnpriced says "Unpriced"
+// in the language the app shows.
+func UsageSourceUnpriced() string {
+	return Catalog.Say("usageSourceUnpriced", nil)
+}
+
+// UsageSourceUnpriced says "Unpriced"
+// in the language of msgs.
+func (msgs Messages) UsageSourceUnpriced() string {
+	return Catalog.Format(msgs.locale, "usageSourceUnpriced", nil)
+}
+
+// UsageSourceMixed says "Mixed"
+// in the language the app shows.
+func UsageSourceMixed() string {
+	return Catalog.Say("usageSourceMixed", nil)
+}
+
+// UsageSourceMixed says "Mixed"
+// in the language of msgs.
+func (msgs Messages) UsageSourceMixed() string {
+	return Catalog.Format(msgs.locale, "usageSourceMixed", nil)
+}
+
+// UsageRowRequests says "{count} req"
+// in the language the app shows.
+func UsageRowRequests(count string) string {
+	return Catalog.Say("usageRowRequests", map[string]any{"count": count})
+}
+
+// UsageRowRequests says "{count} req"
+// in the language of msgs.
+func (msgs Messages) UsageRowRequests(count string) string {
+	return Catalog.Format(msgs.locale, "usageRowRequests", map[string]any{"count": count})
+}
+
+// UsageRowCacheHit says "hit {rate}"
+// in the language the app shows.
+func UsageRowCacheHit(rate string) string {
+	return Catalog.Say("usageRowCacheHit", map[string]any{"rate": rate})
+}
+
+// UsageRowCacheHit says "hit {rate}"
+// in the language of msgs.
+func (msgs Messages) UsageRowCacheHit(rate string) string {
+	return Catalog.Format(msgs.locale, "usageRowCacheHit", map[string]any{"rate": rate})
+}
+
+// UsageRowTurns says "{count} turns"
+// in the language the app shows.
+func UsageRowTurns(count string) string {
+	return Catalog.Say("usageRowTurns", map[string]any{"count": count})
+}
+
+// UsageRowTurns says "{count} turns"
+// in the language of msgs.
+func (msgs Messages) UsageRowTurns(count string) string {
+	return Catalog.Format(msgs.locale, "usageRowTurns", map[string]any{"count": count})
+}
+
+// UsageEmptyTitle says "No usage yet"
+// in the language the app shows.
+func UsageEmptyTitle() string {
+	return Catalog.Say("usageEmptyTitle", nil)
+}
+
+// UsageEmptyTitle says "No usage yet"
+// in the language of msgs.
+func (msgs Messages) UsageEmptyTitle() string {
+	return Catalog.Format(msgs.locale, "usageEmptyTitle", nil)
+}
+
+// UsageEmptyDesc says "Token and cost statistics will appear here after you send messages."
+// in the language the app shows.
+func UsageEmptyDesc() string {
+	return Catalog.Say("usageEmptyDesc", nil)
+}
+
+// UsageEmptyDesc says "Token and cost statistics will appear here after you send messages."
+// in the language of msgs.
+func (msgs Messages) UsageEmptyDesc() string {
+	return Catalog.Format(msgs.locale, "usageEmptyDesc", nil)
+}
+
+// UsageErrorTitle says "Failed to load usage"
+// in the language the app shows.
+func UsageErrorTitle() string {
+	return Catalog.Say("usageErrorTitle", nil)
+}
+
+// UsageErrorTitle says "Failed to load usage"
+// in the language of msgs.
+func (msgs Messages) UsageErrorTitle() string {
+	return Catalog.Format(msgs.locale, "usageErrorTitle", nil)
+}
+
+// UsageRetry says "Retry"
+// in the language the app shows.
+func UsageRetry() string {
+	return Catalog.Say("usageRetry", nil)
+}
+
+// UsageRetry says "Retry"
+// in the language of msgs.
+func (msgs Messages) UsageRetry() string {
+	return Catalog.Format(msgs.locale, "usageRetry", nil)
+}
+
+// UsageNoData says "No records for this filter."
+// in the language the app shows.
+func UsageNoData() string {
+	return Catalog.Say("usageNoData", nil)
+}
+
+// UsageNoData says "No records for this filter."
+// in the language of msgs.
+func (msgs Messages) UsageNoData() string {
+	return Catalog.Format(msgs.locale, "usageNoData", nil)
+}
+
+// UsageOpenGlobal says "Global usage"
+// in the language the app shows.
+func UsageOpenGlobal() string {
+	return Catalog.Say("usageOpenGlobal", nil)
+}
+
+// UsageOpenGlobal says "Global usage"
+// in the language of msgs.
+func (msgs Messages) UsageOpenGlobal() string {
+	return Catalog.Format(msgs.locale, "usageOpenGlobal", nil)
+}
+
+// UsageSubagentCount says "+{count} sub"
+// in the language the app shows.
+func UsageSubagentCount(count string) string {
+	return Catalog.Say("usageSubagentCount", map[string]any{"count": count})
+}
+
+// UsageSubagentCount says "+{count} sub"
+// in the language of msgs.
+func (msgs Messages) UsageSubagentCount(count string) string {
+	return Catalog.Format(msgs.locale, "usageSubagentCount", map[string]any{"count": count})
+}
+
+// UsageUnpricedNotice says "Unpriced: {models}"
+// in the language the app shows.
+func UsageUnpricedNotice(models string) string {
+	return Catalog.Say("usageUnpricedNotice", map[string]any{"models": models})
+}
+
+// UsageUnpricedNotice says "Unpriced: {models}"
+// in the language of msgs.
+func (msgs Messages) UsageUnpricedNotice(models string) string {
+	return Catalog.Format(msgs.locale, "usageUnpricedNotice", map[string]any{"models": models})
+}
+
+// UsageHoverHint says "Hover a bar for details"
+// in the language the app shows.
+func UsageHoverHint() string {
+	return Catalog.Say("usageHoverHint", nil)
+}
+
+// UsageHoverHint says "Hover a bar for details"
+// in the language of msgs.
+func (msgs Messages) UsageHoverHint() string {
+	return Catalog.Format(msgs.locale, "usageHoverHint", nil)
+}
+
+// UsageBucketDetail says "{label} · {requests} req · {tokens} tokens · {cost}"
+// in the language the app shows.
+func UsageBucketDetail(label string, requests string, tokens string, cost string) string {
+	return Catalog.Say("usageBucketDetail", map[string]any{"label": label, "requests": requests, "tokens": tokens, "cost": cost})
+}
+
+// UsageBucketDetail says "{label} · {requests} req · {tokens} tokens · {cost}"
+// in the language of msgs.
+func (msgs Messages) UsageBucketDetail(label string, requests string, tokens string, cost string) string {
+	return Catalog.Format(msgs.locale, "usageBucketDetail", map[string]any{"label": label, "requests": requests, "tokens": tokens, "cost": cost})
+}
