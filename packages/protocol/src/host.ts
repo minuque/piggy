@@ -28,6 +28,30 @@ export interface TerminalSummary {
   ports?: number[]
 }
 
+export type TerminalWaitMode = "quiet" | "exit" | "none"
+
+export type TerminalWaited = TerminalWaitMode | "match" | "timeout"
+
+export interface TerminalWaitOptions {
+  wait?: TerminalWaitMode
+  match?: string
+  ignoreCase?: boolean
+  timeoutMs?: number
+}
+
+export interface TerminalOutput {
+  terminal: TerminalSummary
+  output: string
+  skipped: number
+  waited: TerminalWaited
+}
+
+export const TERMINAL_WAIT_MAX_MS = 120_000
+export const TERMINAL_OUTPUT_MAX = 16_000
+export const TERMINAL_SCROLLBACK_DEFAULT = 80
+export const TERMINAL_SCROLLBACK_MAX = 400
+export const TERMINAL_AGENT_MAX = 8
+
 export interface BrowserTabSummary {
   id: string
   sessionId: string
@@ -53,34 +77,32 @@ export type BrowserActAction = "click" | "type" | "fill" | "press" | "hover" | "
 
 export type HostCall =
   | { op: "terminal.list"; sessionId: string }
-  | {
+  | ({
       op: "terminal.open"
       sessionId: string
       cwd?: string
       title?: string
       command?: string
       reveal?: boolean
-    }
-  | {
+    } & TerminalWaitOptions)
+  | ({
       op: "terminal.send"
       sessionId: string
       terminalId: string
-      data: string
+      data?: string
+      keys?: string[]
       enter?: boolean
-    }
-  | {
+    } & TerminalWaitOptions)
+  | ({
       op: "terminal.read"
       sessionId: string
       terminalId: string
-      lines?: number
-    }
+    } & TerminalWaitOptions)
   | {
-      op: "terminal.wait"
+      op: "terminal.capture"
       sessionId: string
       terminalId: string
-      pattern?: string
-      forExit?: boolean
-      timeoutMs?: number
+      scrollback?: number
     }
   | {
       op: "terminal.close"
@@ -154,17 +176,11 @@ export type HostCall =
 
 export type HostCallResult =
   | { op: "terminal.list"; terminals: TerminalSummary[] }
-  | { op: "terminal.open"; terminal: TerminalSummary }
-  | { op: "terminal.send"; terminal: TerminalSummary }
-  | { op: "terminal.read"; terminal: TerminalSummary; output: string }
-  | {
-      op: "terminal.wait"
-      terminal: TerminalSummary
-      matched: boolean
-      exited: boolean
-      output: string
-    }
-  | { op: "terminal.close"; closed: boolean }
+  | ({ op: "terminal.open" } & TerminalOutput)
+  | ({ op: "terminal.send" } & TerminalOutput)
+  | ({ op: "terminal.read" } & TerminalOutput)
+  | { op: "terminal.capture"; terminal: TerminalSummary; output: string; skipped: number }
+  | { op: "terminal.close"; closed: boolean; terminal?: TerminalSummary }
   | { op: "browser.list"; tabs: BrowserTabSummary[] }
   | { op: "browser.open"; tab: BrowserTabSummary }
   | { op: "browser.navigate"; tab: BrowserTabSummary }

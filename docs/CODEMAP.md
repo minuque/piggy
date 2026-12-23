@@ -38,15 +38,15 @@
 | `apps/desktop/nativeui/theme/fileicons/` `L1` | 文件类型 SVG 图标资产 | 55 个资产文件 |
 | `apps/desktop/nativeui/theme/vendors/` `L1` | 模型厂商 SVG 图标资产 | 35 个资产文件 |
 | `apps/desktop/nativeui/kit/` `L2` | 零网络零业务通用控件（按钮、弹框、通知栈、命令面板、图片） | `buttons.go`、`command_palette.go`、`confirm.go`、`diff_chip.go`、`drop.go`、`empty_state.go`、`errors.go`、`images.go`、`keys.go`、`menu.go`、`middle_text.go`、`motion.go`、`no_results.go`、`note_editor.go`、`notice_banner.go`、`number_text.go`、`panel_tabs.go`、`roll_text.go`、`skeleton.go`、`state_icon.go`、`toast.go`、`window.go`（+7 测试） |
-| `apps/desktop/nativeui/session/` `L2` | 会话中枢 Hub、时间线与流式归并、待发队列、草稿与偏好状态 | `ask_record.go`、`board.go`、`bucket.go`、`bucket_lru.go`、`composer_store.go`、`composer_store_state.go`、`extension_ui.go`、`hub.go`、`hub_actions.go`、`hub_ask.go`、`hub_attachments.go`、`hub_buckets.go`、`hub_composer.go`、`hub_delete.go`、`hub_external.go`、`hub_queries.go`、`hub_queue.go`、`hub_queue_edit.go`、`hub_reattach.go`、`hub_running.go`、`hub_shell.go`、`hub_sidebar.go`、`hub_state.go`、`hub_sync.go`、`hub_tree.go`、`keybindings.go`、`preferences.go`、`reply_quote.go`、`retry.go`、`send_request.go`、`timeline.go`、`timeline_events.go`、`timeline_helpers.go`、`transcript.go`、`user_context.go`、`user_message.go`（+17 测试） |
+| `apps/desktop/nativeui/session/` `L2` | 会话中枢 Hub、时间线与流式归并、待发队列、草稿与偏好状态 | `ask_record.go`、`board.go`、`bucket.go`、`bucket_lru.go`、`composer_store.go`、`composer_store_state.go`、`extension_ui.go`、`hub.go`、`hub_actions.go`、`hub_ask.go`、`hub_attachments.go`、`hub_buckets.go`、`hub_composer.go`、`hub_delete.go`、`hub_external.go`、`hub_queries.go`、`hub_queue.go`、`hub_queue_edit.go`、`hub_reattach.go`、`hub_running.go`、`hub_shell.go`、`hub_sidebar.go`、`hub_state.go`、`hub_sync.go`、`hub_tree.go`、`keybindings.go`、`preferences.go`、`reply_quote.go`、`retry.go`、`send_request.go`、`terminal_tool.go`、`timeline.go`、`timeline_events.go`、`timeline_helpers.go`、`transcript.go`、`user_context.go`、`user_message.go`（+18 测试） |
 | `apps/desktop/nativeui/sessiontree/` `L3` | 会话树面板：按类型筛选、搜索与切换分支 | `model.go`、`state.go`、`view.go`（+1 测试） |
 | `apps/desktop/nativeui/sidebar/` `L3` | 侧边栏：项目分组、会话列表、排序、菜单、标题闪烁与搜索面板 | `children.go`、`clip.go`、`drop.go`、`menus.go`、`palette.go`、`reorder.go`、`rows.go`、`sections.go`、`shelves.go`、`state.go`、`title_flash.go`、`view.go`（+2 测试） |
-| `apps/desktop/nativeui/transcript/` `L3` | 主对话流：消息卡片、工具调用、问答、队列行、代码块与灯箱 | `ask_record.go`、`code_card.go`、`events.go`、`ext_card.go`、`file_link.go`、`image_cache.go`、`lightbox.go`、`mermaid.go`、`minimap.go`、`notes.go`、`pane.go`、`queued.go`、`quote_source.go`、`scroll.go`、`shell.go`、`slot_update.go`、`state.go`、`tasks.go`、`thumbs.go`、`tool_card.go`、`tools.go`、`user_markdown.go`、`user_message.go`、`view.go`（+12 测试） |
+| `apps/desktop/nativeui/transcript/` `L3` | 主对话流：消息卡片、工具调用、问答、队列行、代码块与灯箱 | `ask_record.go`、`code_card.go`、`events.go`、`ext_card.go`、`file_link.go`、`image_cache.go`、`lightbox.go`、`mermaid.go`、`minimap.go`、`notes.go`、`pane.go`、`queued.go`、`quote_source.go`、`scroll.go`、`shell.go`、`slot_update.go`、`state.go`、`tasks.go`、`terminal_card.go`、`thumbs.go`、`tool_card.go`、`tools.go`、`user_markdown.go`、`user_message.go`、`view.go`（+12 测试） |
 | `apps/desktop/nativeui/composer/` `L3` | 底部输入卡：附件、粘贴/剪贴板、暂存、模型强度切换与防误触 | `attachments.go`、`clipboard.go`、`clipboard_e2e.go`、`drop.go`、`menu.go`、`model_effort.go`、`model_panel.go`、`paste.go`、`quote.go`、`shell.go`、`stash.go`、`state.go`、`typing_guard.go`、`view.go`（+2 测试） |
 | `apps/desktop/nativeui/board/` `L3` | 输入卡上方浮板：提问板、扩展交互弹窗与横幅通知 | `banner.go`、`ext_view.go`、`notices.go`、`select_view.go`、`state.go`、`view.go`（+1 测试） |
 | `apps/desktop/nativeui/contextview/` `L3` | 上下文用量环、引用条、工具文档与预览窗口 | `bar.go`、`preview.go`、`preview_detail.go`、`preview_empty.go`、`preview_model.go`、`state.go`、`tool_doc.go`、`usage_motion.go`、`window.go`（+2 测试） |
 | `apps/desktop/nativeui/workspace/` `L3` | 主区文件树与 Git 变更视图 | `empty.go`、`files_state.go`、`files_view.go`、`git_files.go`、`git_view.go`、`state.go`、`tree_model.go`、`view.go`（+1 测试） |
-| `apps/desktop/nativeui/terminalpanel/` `L3` | 内嵌终端面板状态、主题与 RPC | `ports.go`、`rpc.go`、`state.go`、`theme.go`、`view.go`（+1 测试） |
+| `apps/desktop/nativeui/terminalpanel/` `L3` | 内嵌终端面板状态、主题与 RPC | `keys.go`、`output.go`、`ports.go`、`rpc.go`、`state.go`、`theme.go`、`view.go`、`wait.go`（+4 测试） |
 | `apps/desktop/nativeui/browserpanel/` `L3` | 内嵌浏览器标签页、脚本、挂起与 RPC | `rpc.go`、`scripts.go`、`state.go`、`suspend.go`、`tabs.go`、`view.go`（+1 测试） |
 | `apps/desktop/nativeui/header/` `L3` | 主区顶栏标题与视图切换按钮 | `header.go`、`view_switch.go` |
 | `apps/desktop/nativeui/notices/` `L3` | 右上角通知、会话事件提醒与系统通知 | `notices.go`（+1 测试） |
@@ -94,8 +94,9 @@
 | `packages/extensions/src/auto-rename/` | 会话自动命名扩展 | `config.ts`、`index.ts`、`piggy.extension.json`（含文档/图示） |
 | `packages/extensions/src/context-references/` | Context Tools：会话引用、本会话历史检索与上下文交接扩展 | `context-tools.ts`、`gateway-call.ts`、`index.ts`、`read-session.ts`（含文档/图示） |
 | `packages/extensions/src/file-mentions/` | @ 文件引用展开扩展 | `expand.ts`、`index.ts`（含文档/图示） |
+| `packages/extensions/src/terminal/` | Terminal Tools：常驻与交互式终端工具扩展 | `exit-wake.ts`、`host-call.ts`、`index.ts`（含文档/图示） |
 | `packages/extensions/src/turn-timing/` | 单轮耗时统计扩展 | `index.ts`（含文档/图示） |
-| `packages/extensions/test/` | 内置扩展单测 | 4 个测试文件 |
+| `packages/extensions/test/` | 内置扩展单测 | 5 个测试文件 |
 
 ## 官网与下载代理（apps/web、infra）
 

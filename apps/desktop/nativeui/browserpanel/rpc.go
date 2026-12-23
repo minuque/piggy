@@ -302,7 +302,7 @@ func (s *State) handleAct(req gateway.HostRequest) gateway.HostResponse {
 	return gateway.HostResultOK(req.ID, gateway.HostCallResult{
 		Op:     call.Op,
 		Tab:    &sum,
-		Output: parsed.Output,
+		Output: new(parsed.Output),
 	})
 }
 

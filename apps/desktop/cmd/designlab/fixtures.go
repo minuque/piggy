@@ -126,6 +126,8 @@ func richSession() *labSession {
 	bashCall, bashRes := toolPair("c-bash", "bash", ts(4), map[string]any{"command": "go vet ./cmd/designlab"}, "", false)
 	failCall, failRes := toolPair("c-fail", "bash", ts(4), map[string]any{"command": "go test ./nativeui/... -run TestMissing"}, "--- FAIL: TestMissing (0.00s)\n    app_test.go:12: expected 3 rows, got 2\nFAIL\nexit status 1", true)
 	webCall, webRes := toolPair("c-web", "web_search", ts(5), map[string]any{"query": "mygo ui router gallery example"}, "1. examples/gallery — A tour of the toolkit\n2. docs/ui/router.md", false)
+	termCall, termRes := toolPair("c-term", "terminal_open", ts(5), map[string]any{"command": "pnpm dev", "title": "官网"}, "term-lab-1 \"官网\" · running · listening on :5173\nready in 180 ms", false)
+	termRes.Details = json.RawMessage(`{"subject":{"terminalId":"term-lab-1","title":"官网","command":"pnpm dev","status":"running","ports":[5173],"waited":"match"}}`)
 	return &labSession{
 		meta: meta("s-rich", "Markdown 与工具调用全集", labCwdMain, 3),
 		history: []gateway.TranscriptItem{
@@ -136,8 +138,8 @@ func richSession() *labSession {
 			systemAt("r-e2", ts(1), gateway.SystemEvent{Kind: "thinking_level_change", ThinkingLevel: "high"}),
 			assistantAt("r-a2", ts(3), text("接口可以替换。接下来更新文档并加入口文件。"), editCall, writeCall),
 			editRes, writeRes,
-			assistantAt("r-a3", ts(4), text("跑一下检查。"), bashCall, failCall, webCall),
-			bashRes, failRes, webRes,
+			assistantAt("r-a3", ts(4), text("跑一下检查。"), bashCall, failCall, webCall, termCall),
+			bashRes, failRes, webRes, termRes,
 			systemAt("r-e3", ts(5), gateway.SystemEvent{Kind: "compaction", TokensBefore: 152300, Summary: "保留了需求、已读文件与失败测试。"}),
 			systemAt("r-e6", ts(5), gateway.SystemEvent{Kind: "context_handoff", TokensBefore: 86200, Summary: "### 目标\n\n让 nativeui 能接假数据，并把 design-lab 的思路写进文档。\n\n### 当前状态\n\n- `docs/DESIGN.md` 已更新\n- 入口文件已建好，`TestMissing` 仍失败\n\n### 待办\n\n- 修复失败测试后重跑检查"}),
 			systemAt("r-e4", ts(5), gateway.SystemEvent{Kind: "extension_notice", Level: "warning", Message: "lint 扩展：发现 2 个未使用的导入\napps/desktop/cmd/designlab/main.go:5"}),
@@ -568,6 +570,7 @@ func extensionScopeFixture() gateway.ExtensionScopePayload {
 			{Path: `C:\Users\lab\.piggy\extensions\deploy\index.ts`, Name: "deploy", DisplayName: "Deploy", Description: "一键部署到预发与生产环境", Source: "local", Origin: "piggy", Enabled: true, Loaded: true, Configurable: true, Commands: []string{"deploy", "rollback"}, Tools: []string{"deploy_status"}},
 			{Path: `C:\Users\lab\.piggy\extensions\release-notes.ts`, Name: "release-notes", Description: "根据提交生成发布说明", Source: "local", Origin: "piggy", Enabled: true, Error: "TypeError: cannot read properties of undefined (reading 'tag')\n    at release-notes.ts:42:17"},
 			{Path: "builtin:auto-rename", Name: "auto-rename", DisplayName: "自动命名会话", Description: "首轮回复后按内容为会话命名", Source: "builtin", Origin: "builtin", Enabled: true, Loaded: true, Configurable: true},
+			{Path: "builtin:terminal", Name: "terminal", DisplayName: "终端工具", Description: "让模型在原生终端里运行常驻与交互式程序", Source: "builtin", Origin: "builtin", Enabled: true, Loaded: true, Tools: []string{"terminal_open", "terminal_send", "terminal_read", "terminal_capture", "terminal_list", "terminal_close"}},
 		},
 		Pi: []gateway.ExtensionItem{
 			{Path: `C:\Users\lab\.pi\agent\extensions\lint.ts`, Name: "lint", Description: "保存后运行 lint 并回报问题", Source: "local", Origin: "pi", PiEnabled: &piOff, Enabled: true, Loaded: true, Tools: []string{"lint_run", "lint_fix"}, Diagnostics: []gateway.ExtensionDiagnostic{{API: "ctx.ui.setFooter", Count: 3, Note: "TUI only"}, {API: "ctx.ui.custom", Count: 1}}},

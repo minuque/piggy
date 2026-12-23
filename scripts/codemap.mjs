@@ -257,6 +257,11 @@ export const CODEMAP_SECTIONS = [
         extDir: true,
       },
       { dir: "packages/extensions/src/file-mentions", role: "@ 文件引用展开扩展", extDir: true },
+      {
+        dir: "packages/extensions/src/terminal",
+        role: "Terminal Tools：常驻与交互式终端工具扩展",
+        extDir: true,
+      },
       { dir: "packages/extensions/src/turn-timing", role: "单轮耗时统计扩展", extDir: true },
       { dir: "packages/extensions/test", role: "内置扩展单测", summaryOnly: true },
     ],

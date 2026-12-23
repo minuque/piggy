@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -34,6 +35,8 @@ type Pane struct {
 	ExitCode   *int
 	Ports      []int
 	LastCopied string
+	cursor     readCursor
+	closed     bool
 	stopScan   chan struct{}
 }
 
@@ -72,10 +75,12 @@ type State struct {
 	Rev           *ui.Signal[uint64]
 	Actions       Actions
 
+	openMu      sync.Mutex
 	mu          sync.Mutex
 	panes       map[string][]*Pane
 	activeBySes map[string]string
 	defaultCwd  string
+	runID       string
 	seq         atomic.Int64
 }
 
@@ -88,6 +93,7 @@ func NewState() *State {
 		Rev:           ui.NewSignal(uint64(0)),
 		panes:         make(map[string][]*Pane),
 		activeBySes:   make(map[string]string),
+		runID:         strconv.FormatInt(time.Now().Unix(), 36),
 	}
 	return st
 }
@@ -168,7 +174,7 @@ func defaultTabTitle(command string, n int64) string {
 
 func (s *State) OpenTab(sessionID, cwd, title, command string, byAgent, reveal bool) (*Pane, error) {
 	idNum := s.seq.Add(1)
-	id := fmt.Sprintf("term-%d", idNum)
+	id := fmt.Sprintf("term-%s-%d", s.runID, idNum)
 	s.mu.Lock()
 	if strings.TrimSpace(cwd) == "" {
 		cwd = s.defaultCwd
@@ -241,7 +247,10 @@ func (s *State) OpenTab(sessionID, cwd, title, command string, byAgent, reveal b
 
 	s.mu.Lock()
 	s.panes[sessionID] = append(s.panes[sessionID], pane)
-	s.activeBySes[sessionID] = id
+	if reveal || s.activeBySes[sessionID] == "" {
+		s.activeBySes[sessionID] = id
+	}
+	activeID := s.activeBySes[sessionID]
 	s.mu.Unlock()
 
 	go s.watchPorts(pane)
@@ -249,7 +258,7 @@ func (s *State) OpenTab(sessionID, cwd, title, command string, byAgent, reveal b
 	s.runUI(func() {
 		if s.ActiveSession.Peek() == sessionID || s.ActiveSession.Peek() == "" {
 			s.ActiveSession.Set(sessionID)
-			s.ActivePaneID.Set(id)
+			s.ActivePaneID.Set(activeID)
 			if reveal {
 				s.Open.Set(true)
 			}
@@ -284,6 +293,7 @@ func (s *State) handlePaneExit(pane *Pane, code int) {
 		tail = tailLines(pane.Term.Text(), 40)
 	}
 	s.mu.Lock()
+	closed := pane.closed
 	c := code
 	pane.Status = "exited"
 	pane.ExitCode = &c
@@ -304,7 +314,7 @@ func (s *State) handlePaneExit(pane *Pane, code int) {
 	}
 	s.mu.Unlock()
 	s.bump()
-	if s.Actions.OnHostEvent != nil {
+	if !closed && s.Actions.OnHostEvent != nil {
 		s.Actions.OnHostEvent(ev)
 	}
 }
@@ -320,31 +330,29 @@ func (s *State) watchPorts(pane *Pane) {
 			if pane.Term == nil {
 				return
 			}
-			candidates := extractCandidatePorts(pane.Term.Text())
-			live := probeListeningPorts(candidates)
-			s.mu.Lock()
-			if pane.Status != "running" {
-				s.mu.Unlock()
-				return
-			}
-			changed := !slices.Equal(pane.Ports, live)
-			if changed {
-				pane.Ports = live
-			}
-			ev := gateway.HostEvent{
-				Type:       "terminal_ports",
-				SessionID:  pane.SessionID,
-				TerminalID: pane.ID,
-				Ports:      slices.Clone(live),
-			}
-			s.mu.Unlock()
-			if changed {
-				s.bump()
-				if s.Actions.OnHostEvent != nil {
-					s.Actions.OnHostEvent(ev)
-				}
-			}
+			s.refreshPorts(pane, pane.Term.Text())
 		}
+	}
+}
+
+func (s *State) refreshPorts(pane *Pane, text string) {
+	live := probeListeningPorts(extractCandidatePorts(text))
+	s.mu.Lock()
+	if pane.Status != "running" || slices.Equal(pane.Ports, live) {
+		s.mu.Unlock()
+		return
+	}
+	pane.Ports = live
+	ev := gateway.HostEvent{
+		Type:       "terminal_ports",
+		SessionID:  pane.SessionID,
+		TerminalID: pane.ID,
+		Ports:      slices.Clone(live),
+	}
+	s.mu.Unlock()
+	s.bump()
+	if s.Actions.OnHostEvent != nil {
+		s.Actions.OnHostEvent(ev)
 	}
 }
 
@@ -391,6 +399,7 @@ func (s *State) CloseTab(sessionID, id string) bool {
 		return false
 	}
 	target := list[idx]
+	target.closed = true
 	next := slices.Delete(list, idx, idx+1)
 	if len(next) == 0 {
 		delete(s.panes, sessionID)
@@ -429,6 +438,9 @@ func (s *State) CloseAll() {
 	s.mu.Lock()
 	var all []*Pane
 	for sid, list := range s.panes {
+		for _, p := range list {
+			p.closed = true
+		}
 		all = append(all, list...)
 		delete(s.panes, sid)
 	}
@@ -469,6 +481,11 @@ func (s *State) ActivePane() *Pane {
 		return s.panes[sid][0]
 	}
 	return nil
+}
+
+func (s *State) HasPane(sessionID, id string) bool {
+	_ = s.Rev.Get()
+	return s.findPane(sessionID, id) != nil
 }
 
 type PaneRef struct {

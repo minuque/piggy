@@ -184,7 +184,9 @@ func viewToolCard(ts *theme.ThemeState, st *State, hub *session.Hub, key string,
 	}
 	withInput := hasInput(entry.Input)
 	inputText, command := "", false
-	if entry.Variant == "command" {
+	if _, terminal := session.TerminalOf(entry); terminal {
+		inputText, command = session.TerminalInputText(entry)
+	} else if entry.Variant == "command" {
 		if cmdText := toolCommandText(entry.Input); cmdText != "" {
 			inputText, command = cmdText, true
 		} else if withInput {
@@ -217,5 +219,6 @@ func viewToolCard(ts *theme.ThemeState, st *State, hub *session.Hub, key string,
 		if output {
 			viewToolOutputBody(ts, st, hub, key, entry)
 		}
+		viewOpenTerminal(st, key, entry)
 	})
 }

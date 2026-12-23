@@ -408,7 +408,7 @@ func BuildTimelineRows(items []gateway.TranscriptItem, timings []gateway.TurnTim
 						outText = JoinTextParts(res.Content)
 						imgs = collectImages(res.Content)
 					}
-					entry := &ToolCallEntry{
+					entry := describeTerminal(&ToolCallEntry{
 						CallID:     part.ToolCallID,
 						ToolName:   part.ToolName,
 						Variant:    variant,
@@ -430,7 +430,7 @@ func BuildTimelineRows(items []gateway.TranscriptItem, timings []gateway.TurnTim
 						HasImages:  len(imgs) > 0,
 						ImageCount: len(imgs),
 						Images:     imgs,
-					}
+					})
 					if entry.IsError {
 						pendingError = true
 					}
@@ -484,7 +484,7 @@ func BuildTimelineRows(items []gateway.TranscriptItem, timings []gateway.TurnTim
 				pendingInterrupted = true
 			}
 			imgs := collectImages(res.Content)
-			entry := &ToolCallEntry{
+			entry := describeTerminal(&ToolCallEntry{
 				CallID:     res.ToolCallID,
 				ToolName:   res.ToolName,
 				Variant:    variant,
@@ -506,7 +506,7 @@ func BuildTimelineRows(items []gateway.TranscriptItem, timings []gateway.TurnTim
 				HasImages:  len(imgs) > 0,
 				ImageCount: len(imgs),
 				Images:     imgs,
-			}
+			})
 			pendingSteps = append(pendingSteps, ToolStep{
 				Kind:      "tool",
 				StartedAt: started,

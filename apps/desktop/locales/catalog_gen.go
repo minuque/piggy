@@ -5710,6 +5710,150 @@ func (msgs Messages) ToolEdited() string {
 	return Catalog.Format(msgs.locale, "toolEdited", nil)
 }
 
+// ToolTerminalOpened says "Opened terminal"
+// in the language the app shows.
+func ToolTerminalOpened() string {
+	return Catalog.Say("toolTerminalOpened", nil)
+}
+
+// ToolTerminalOpened says "Opened terminal"
+// in the language of msgs.
+func (msgs Messages) ToolTerminalOpened() string {
+	return Catalog.Format(msgs.locale, "toolTerminalOpened", nil)
+}
+
+// ToolTerminalOpening says "Opening terminal"
+// in the language the app shows.
+func ToolTerminalOpening() string {
+	return Catalog.Say("toolTerminalOpening", nil)
+}
+
+// ToolTerminalOpening says "Opening terminal"
+// in the language of msgs.
+func (msgs Messages) ToolTerminalOpening() string {
+	return Catalog.Format(msgs.locale, "toolTerminalOpening", nil)
+}
+
+// ToolTerminalSent says "Sent to terminal"
+// in the language the app shows.
+func ToolTerminalSent() string {
+	return Catalog.Say("toolTerminalSent", nil)
+}
+
+// ToolTerminalSent says "Sent to terminal"
+// in the language of msgs.
+func (msgs Messages) ToolTerminalSent() string {
+	return Catalog.Format(msgs.locale, "toolTerminalSent", nil)
+}
+
+// ToolTerminalSending says "Sending to terminal"
+// in the language the app shows.
+func ToolTerminalSending() string {
+	return Catalog.Say("toolTerminalSending", nil)
+}
+
+// ToolTerminalSending says "Sending to terminal"
+// in the language of msgs.
+func (msgs Messages) ToolTerminalSending() string {
+	return Catalog.Format(msgs.locale, "toolTerminalSending", nil)
+}
+
+// ToolTerminalRead says "Read terminal"
+// in the language the app shows.
+func ToolTerminalRead() string {
+	return Catalog.Say("toolTerminalRead", nil)
+}
+
+// ToolTerminalRead says "Read terminal"
+// in the language of msgs.
+func (msgs Messages) ToolTerminalRead() string {
+	return Catalog.Format(msgs.locale, "toolTerminalRead", nil)
+}
+
+// ToolTerminalReading says "Reading terminal"
+// in the language the app shows.
+func ToolTerminalReading() string {
+	return Catalog.Say("toolTerminalReading", nil)
+}
+
+// ToolTerminalReading says "Reading terminal"
+// in the language of msgs.
+func (msgs Messages) ToolTerminalReading() string {
+	return Catalog.Format(msgs.locale, "toolTerminalReading", nil)
+}
+
+// ToolTerminalCaptured says "Captured terminal"
+// in the language the app shows.
+func ToolTerminalCaptured() string {
+	return Catalog.Say("toolTerminalCaptured", nil)
+}
+
+// ToolTerminalCaptured says "Captured terminal"
+// in the language of msgs.
+func (msgs Messages) ToolTerminalCaptured() string {
+	return Catalog.Format(msgs.locale, "toolTerminalCaptured", nil)
+}
+
+// ToolTerminalCapturing says "Capturing terminal"
+// in the language the app shows.
+func ToolTerminalCapturing() string {
+	return Catalog.Say("toolTerminalCapturing", nil)
+}
+
+// ToolTerminalCapturing says "Capturing terminal"
+// in the language of msgs.
+func (msgs Messages) ToolTerminalCapturing() string {
+	return Catalog.Format(msgs.locale, "toolTerminalCapturing", nil)
+}
+
+// ToolTerminalListed says "Listed terminals"
+// in the language the app shows.
+func ToolTerminalListed() string {
+	return Catalog.Say("toolTerminalListed", nil)
+}
+
+// ToolTerminalListed says "Listed terminals"
+// in the language of msgs.
+func (msgs Messages) ToolTerminalListed() string {
+	return Catalog.Format(msgs.locale, "toolTerminalListed", nil)
+}
+
+// ToolTerminalListing says "Listing terminals"
+// in the language the app shows.
+func ToolTerminalListing() string {
+	return Catalog.Say("toolTerminalListing", nil)
+}
+
+// ToolTerminalListing says "Listing terminals"
+// in the language of msgs.
+func (msgs Messages) ToolTerminalListing() string {
+	return Catalog.Format(msgs.locale, "toolTerminalListing", nil)
+}
+
+// ToolTerminalClosed says "Closed terminal"
+// in the language the app shows.
+func ToolTerminalClosed() string {
+	return Catalog.Say("toolTerminalClosed", nil)
+}
+
+// ToolTerminalClosed says "Closed terminal"
+// in the language of msgs.
+func (msgs Messages) ToolTerminalClosed() string {
+	return Catalog.Format(msgs.locale, "toolTerminalClosed", nil)
+}
+
+// ToolTerminalClosing says "Closing terminal"
+// in the language the app shows.
+func ToolTerminalClosing() string {
+	return Catalog.Say("toolTerminalClosing", nil)
+}
+
+// ToolTerminalClosing says "Closing terminal"
+// in the language of msgs.
+func (msgs Messages) ToolTerminalClosing() string {
+	return Catalog.Format(msgs.locale, "toolTerminalClosing", nil)
+}
+
 // SummaryCommands says "{count, plural, one {ran # command} other {ran # commands}}"
 // in the language the app shows.
 func SummaryCommands(count int) string {
@@ -11432,6 +11576,30 @@ func TerminalOpenPort(port string) string {
 // in the language of msgs.
 func (msgs Messages) TerminalOpenPort(port string) string {
 	return Catalog.Format(msgs.locale, "terminalOpenPort", map[string]any{"port": port})
+}
+
+// TerminalOpenPanel says "Open terminal"
+// in the language the app shows.
+func TerminalOpenPanel() string {
+	return Catalog.Say("terminalOpenPanel", nil)
+}
+
+// TerminalOpenPanel says "Open terminal"
+// in the language of msgs.
+func (msgs Messages) TerminalOpenPanel() string {
+	return Catalog.Format(msgs.locale, "terminalOpenPanel", nil)
+}
+
+// TerminalExitCode says "exit {code}"
+// in the language the app shows.
+func TerminalExitCode(code int) string {
+	return Catalog.Say("terminalExitCode", map[string]any{"code": code})
+}
+
+// TerminalExitCode says "exit {code}"
+// in the language of msgs.
+func (msgs Messages) TerminalExitCode(code int) string {
+	return Catalog.Format(msgs.locale, "terminalExitCode", map[string]any{"code": code})
 }
 
 // BrowserToggle says "Browser"

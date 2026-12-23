@@ -103,6 +103,8 @@ type State struct {
 	mdCodeSize       float32
 	mdThemeReady     bool
 	OnOpenFile       func(path string, line int)
+	OnOpenTerminal   func(id string)
+	HasTerminal      func(id string) bool
 	HasSessions      func() bool
 	CanAnnotate      func() bool
 	noteState

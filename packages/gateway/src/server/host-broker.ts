@@ -30,6 +30,14 @@ const DEFAULT_TIMEOUT_MS = 30_000
 const WAIT_TIMEOUT_GRACE_MS = 5_000
 const MAX_TIMEOUT_MS = 10 * 60 * 1_000
 
+const WAITING_OPS = new Set<HostCall["op"]>([
+  "terminal.open",
+  "terminal.send",
+  "terminal.read",
+  "browser.wait",
+  "browser.act",
+])
+
 function isCapability(value: unknown): value is HostCapability {
   return value === "terminal" || value === "browser"
 }
@@ -124,7 +132,8 @@ export class HostBroker {
     }
 
     const waitBudget =
-      (call.op === "terminal.wait" || call.op === "browser.wait" || call.op === "browser.act") &&
+      WAITING_OPS.has(call.op) &&
+      "timeoutMs" in call &&
       typeof call.timeoutMs === "number" &&
       call.timeoutMs > 0
         ? call.timeoutMs + WAIT_TIMEOUT_GRACE_MS

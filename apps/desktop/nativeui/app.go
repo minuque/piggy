@@ -185,6 +185,8 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 	w.transcript = transcript.NewState(w.hub, opts.OpenExternal)
 	w.composer.Images = w.transcript.Images
 	w.transcript.OnOpenFile = func(p string, line int) { w.workspace.OpenFile(w.hub, p, line) }
+	w.transcript.OnOpenTerminal = func(id string) { w.openSessionChild(w.hub.ActiveSessionID, sidebar.ChildTerminal, id) }
+	w.transcript.HasTerminal = func(id string) bool { return w.terminal.HasPane(w.activeSessionID.Get(), id) }
 	w.transcript.HasSessions = func() bool { return w.sidebar.RootCountSig.Get() > 0 }
 	w.transcript.CanAnnotate = func() bool { return !w.composer.DisabledSig.Peek() && !w.composer.Answering() }
 	w.transcript.OnNote = w.addNote

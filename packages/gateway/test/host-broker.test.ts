@@ -35,8 +35,8 @@ function invoke(pi, call) {
 
 export default function (pi) {
   pi.registerTool({
-    name: "terminal_open",
-    label: "terminal_open",
+    name: "host_probe_open",
+    label: "host_probe_open",
     description: "open host terminal",
     parameters: {
       type: "object",
@@ -53,12 +53,12 @@ export default function (pi) {
     },
   })
   pi.registerTool({
-    name: "terminal_read",
-    label: "terminal_read",
+    name: "host_probe_read",
+    label: "host_probe_read",
     description: "read host terminal",
     parameters: {
       type: "object",
-      properties: { terminalId: { type: "string" }, lines: { type: "number" } },
+      properties: { terminalId: { type: "string" } },
       required: ["terminalId"],
     },
     async execute(_id, params, _signal, _update, ctx) {
@@ -66,7 +66,6 @@ export default function (pi) {
         op: "terminal.read",
         sessionId: ctx.sessionManager.getSessionId(),
         terminalId: params.terminalId,
-        lines: params.lines,
       })
       return { content: [{ type: "text", text: JSON.stringify(out) }], details: {} }
     },
@@ -101,7 +100,7 @@ afterAll(async () => {
 })
 
 describe("bidirectional host RPC", () => {
-  it("Agent 调用 terminal_open/terminal_read 时通过回环 WS 反向调用宿主并收回结果", async () => {
+  it("扩展经契约通道调用终端能力时通过回环 WS 反向调用宿主并收回结果", async () => {
     const socket = new WebSocket(`ws://127.0.0.1:${port}/api/v1/pi`, {
       headers: { authorization: gateway.authorizationHeader() },
     })
@@ -136,7 +135,13 @@ describe("bidirectional host RPC", () => {
               type: "host_response",
               id: message.id,
               ok: true,
-              result: { op: "terminal.open", terminal: summary },
+              result: {
+                op: "terminal.open",
+                terminal: summary,
+                output: "",
+                skipped: 0,
+                waited: "quiet",
+              },
             }),
           )
         } else if (message.call.op === "terminal.read") {
@@ -145,7 +150,13 @@ describe("bidirectional host RPC", () => {
               type: "host_response",
               id: message.id,
               ok: true,
-              result: { op: "terminal.read", terminal: summary, output: "hello from host pty" },
+              result: {
+                op: "terminal.read",
+                terminal: summary,
+                output: "hello from host pty",
+                skipped: 0,
+                waited: "none",
+              },
             }),
           )
         }
@@ -178,14 +189,14 @@ describe("bidirectional host RPC", () => {
     faux.setResponses([
       () =>
         fauxAssistantMessage(
-          fauxToolCall("terminal_open", { command: "echo hello", title: "dev" }),
+          fauxToolCall("host_probe_open", { command: "echo hello", title: "dev" }),
           { stopReason: "toolUse" },
         ),
       (context) => {
         const last = context.messages.at(-1)
         seenToolResults.push(JSON.stringify(last))
         return fauxAssistantMessage(
-          fauxToolCall("terminal_read", { terminalId: "term-host-1", lines: 20 }),
+          fauxToolCall("host_probe_read", { terminalId: "term-host-1" }),
           { stopReason: "toolUse" },
         )
       },

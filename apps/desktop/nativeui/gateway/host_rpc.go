@@ -39,37 +39,39 @@ type BrowserConsoleEntry struct {
 }
 
 type HostCall struct {
-	Op            string `json:"op"`
-	SessionID     string `json:"sessionId"`
-	TerminalID    string `json:"terminalId,omitempty"`
-	TabID         string `json:"tabId,omitempty"`
-	Cwd           string `json:"cwd,omitempty"`
-	Title         string `json:"title,omitempty"`
-	Command       string `json:"command,omitempty"`
-	URL           string `json:"url,omitempty"`
-	Port          int    `json:"port,omitempty"`
-	ReuseExisting *bool  `json:"reuseExisting,omitempty"`
-	Reveal        *bool  `json:"reveal,omitempty"`
-	Action        string `json:"action,omitempty"`
-	Ref           string `json:"ref,omitempty"`
-	Selector      string `json:"selector,omitempty"`
-	Text          string `json:"text,omitempty"`
-	Key           string `json:"key,omitempty"`
-	DeltaY        int    `json:"deltaY,omitempty"`
-	Screenshot    bool   `json:"screenshot,omitempty"`
-	Expression    string `json:"expression,omitempty"`
-	Clear         bool   `json:"clear,omitempty"`
-	Data          string `json:"data,omitempty"`
-	Enter         bool   `json:"enter,omitempty"`
-	Lines         int    `json:"lines,omitempty"`
-	Pattern       string `json:"pattern,omitempty"`
-	ForExit       bool   `json:"forExit,omitempty"`
-	TimeoutMs     int    `json:"timeoutMs,omitempty"`
+	Op            string   `json:"op"`
+	SessionID     string   `json:"sessionId"`
+	TerminalID    string   `json:"terminalId,omitempty"`
+	TabID         string   `json:"tabId,omitempty"`
+	Cwd           string   `json:"cwd,omitempty"`
+	Title         string   `json:"title,omitempty"`
+	Command       string   `json:"command,omitempty"`
+	URL           string   `json:"url,omitempty"`
+	Port          int      `json:"port,omitempty"`
+	ReuseExisting *bool    `json:"reuseExisting,omitempty"`
+	Reveal        *bool    `json:"reveal,omitempty"`
+	Action        string   `json:"action,omitempty"`
+	Ref           string   `json:"ref,omitempty"`
+	Selector      string   `json:"selector,omitempty"`
+	Text          string   `json:"text,omitempty"`
+	Key           string   `json:"key,omitempty"`
+	DeltaY        int      `json:"deltaY,omitempty"`
+	Screenshot    bool     `json:"screenshot,omitempty"`
+	Expression    string   `json:"expression,omitempty"`
+	Clear         bool     `json:"clear,omitempty"`
+	Data          string   `json:"data,omitempty"`
+	Enter         bool     `json:"enter,omitempty"`
+	Keys          []string `json:"keys,omitempty"`
+	Wait          string   `json:"wait,omitempty"`
+	Match         string   `json:"match,omitempty"`
+	IgnoreCase    bool     `json:"ignoreCase,omitempty"`
+	Scrollback    *int     `json:"scrollback,omitempty"`
+	TimeoutMs     int      `json:"timeoutMs,omitempty"`
 }
 
 type HostCallResult struct {
 	Op               string                `json:"op"`
-	Terminals        []TerminalSummary     `json:"terminals,omitempty"`
+	Terminals        []TerminalSummary     `json:"terminals,omitzero"`
 	Terminal         *TerminalSummary      `json:"terminal,omitempty"`
 	Tabs             []BrowserTabSummary   `json:"tabs,omitempty"`
 	Tab              *BrowserTabSummary    `json:"tab,omitempty"`
@@ -78,9 +80,10 @@ type HostCallResult struct {
 	Entries          []BrowserConsoleEntry `json:"entries,omitempty"`
 	ScreenshotBase64 string                `json:"screenshotBase64,omitempty"`
 	Value            string                `json:"value,omitempty"`
-	Output           string                `json:"output,omitempty"`
+	Output           *string               `json:"output,omitempty"`
+	Skipped          *int                  `json:"skipped,omitempty"`
+	Waited           string                `json:"waited,omitempty"`
 	Matched          bool                  `json:"matched,omitempty"`
-	Exited           bool                  `json:"exited,omitempty"`
 	Closed           *bool                 `json:"closed,omitempty"`
 }
 

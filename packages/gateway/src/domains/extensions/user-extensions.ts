@@ -27,7 +27,7 @@ export const CORE_EXTENSIONS = ["turn-timing", "file-mentions", "context-referen
   resolveBuiltinEntry,
 )
 
-export const OPTIONAL_BUILTIN_EXTENSIONS = ["auto-rename"].map(resolveBuiltinEntry)
+export const OPTIONAL_BUILTIN_EXTENSIONS = ["auto-rename", "terminal"].map(resolveBuiltinEntry)
 
 export const EXPERIMENTAL_EXTENSIONS: string[] = []
 

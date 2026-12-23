@@ -27,12 +27,3 @@ func TestTailLines(t *testing.T) {
 		t.Fatalf("got %q, want %q", got, want)
 	}
 }
-
-func TestMatchesPattern(t *testing.T) {
-	if !matchesPattern("Server ready on :5173", `ready on :\d+`) {
-		t.Fatal("expected regex match")
-	}
-	if !matchesPattern("bad [regex", "[regex") {
-		t.Fatal("expected literal fallback match")
-	}
-}

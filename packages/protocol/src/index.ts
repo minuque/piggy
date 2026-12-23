@@ -59,6 +59,11 @@ export {
 export {
   HOST_CALL_CHANNEL,
   HOST_EVENT_CHANNEL,
+  TERMINAL_AGENT_MAX,
+  TERMINAL_OUTPUT_MAX,
+  TERMINAL_SCROLLBACK_DEFAULT,
+  TERMINAL_SCROLLBACK_MAX,
+  TERMINAL_WAIT_MAX_MS,
   hostCallCapability,
   type BrowserActAction,
   type BrowserConsoleEntry,
@@ -73,8 +78,12 @@ export {
   type HostError,
   type HostErrorCode,
   type HostEvent,
+  type TerminalOutput,
   type TerminalStatus,
   type TerminalSummary,
+  type TerminalWaited,
+  type TerminalWaitMode,
+  type TerminalWaitOptions,
 } from "./host.js"
 
 export type {

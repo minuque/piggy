@@ -4,6 +4,15 @@ import { join } from "node:path"
 
 import { createSandbox, launchNativeWindow, sleep, startFauxGateway } from "./harness.mjs"
 
+async function waitForDiagram(app, label) {
+  for (let i = 0; i < 40; i++) {
+    const nodes = await app.getNodes()
+    if (nodes.some((n) => n.role === "image" && n.label === label)) return
+    await sleep(100)
+  }
+  throw new Error(`extension overview should render the diagram svg of ${label}`)
+}
+
 export async function runSettingsScenario(binPath) {
   const sandbox = await createSandbox("settings")
   const skillPath = join(sandbox.agentDir, "skills", "show-me", "SKILL.md")
@@ -108,16 +117,16 @@ export async function runSettingsScenario(binPath) {
         await app.waitForNoText("源码")
         await app.clickText("说明")
         await app.waitForText("首轮对话")
-        let hasDiagram = false
-        for (let i = 0; i < 40; i++) {
-          const nodes = await app.getNodes()
-          if (nodes.some((n) => n.role === "image" && n.label === "自动重命名会话")) {
-            hasDiagram = true
-            break
-          }
-          await sleep(100)
-        }
-        assert.ok(hasDiagram, "extension overview should render its diagram svg")
+        await waitForDiagram(app, "自动重命名会话")
+        await app.pressKey("ext-back")
+        await app.waitForText("Piggy 扩展")
+        const terminalHead = extNodes.find(
+          (n) => n.key?.startsWith("ext-head:") && /[\\/]terminal[\\/]index\./.test(n.key),
+        )
+        assert.ok(terminalHead, "terminal extension row header should exist")
+        await app.pressKey(terminalHead.key)
+        await app.waitForText("只读新内容")
+        await waitForDiagram(app, "终端工具")
         await app.pressKey("ext-back")
         await app.waitForText("Piggy 扩展")
 

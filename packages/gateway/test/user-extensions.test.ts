@@ -164,6 +164,7 @@ else console.log(${JSON.stringify(join(root, "npm-global"))})
         ["context-references", "builtin", true, true],
         ["ask", "builtin", true, true],
         ["auto-rename", "builtin", true, false],
+        ["terminal", "builtin", true, false],
         ["folder-ext", "piggy", true, false],
         ["single", "piggy", true, false],
       ],
@@ -174,8 +175,12 @@ else console.log(${JSON.stringify(join(root, "npm-global"))})
 
     await allowlist.set(join(piggyDir, "single.ts"), false, true)
     await allowlist.set(listed.piggy.find((item) => item.name === "auto-rename")!.path, false, true)
+    await allowlist.set(listed.piggy.find((item) => item.name === "terminal")!.path, false, true)
     const loader = await createResourceLoader(cwd, { agentDir, piggyDir, allowlist })
 
+    expect(loader.getExtensions().extensions.flatMap((e) => [...e.tools.keys()])).not.toContain(
+      "terminal_open",
+    )
     expect(commandNames(loader)).toContain("piggy-folder")
     expect(commandNames(loader)).not.toContain("piggy-single")
     expect(commandNames(loader)).not.toContain("pi-ext")
@@ -243,7 +248,7 @@ else console.log(${JSON.stringify(join(root, "npm-global"))})
     )
     const demo = sources.find((item) => item.view.name === "demo")!
 
-    expect(sources.filter((item) => item.view.origin === "builtin")).toHaveLength(5)
+    expect(sources.filter((item) => item.view.origin === "builtin")).toHaveLength(6)
     const zh = await readExtensionDetail(demo, "zh-CN", undefined)
     expect(zh.readme).toContain("data:image/svg+xml;base64,")
     expect((await readExtensionDetail(demo, "en", undefined)).readme).toBe("English\n")
