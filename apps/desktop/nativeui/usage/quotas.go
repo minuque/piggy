@@ -65,6 +65,28 @@ func quotaPeakUsed(windows []gateway.UsageQuotaWindow) float64 {
 }
 
 func viewQuotasSection(st *State, hub *session.Hub) {
+	tickNow := ui.NewSignal(time.Now().UnixMilli())
+	c := ui.Current()
+	var cancelTick func()
+	var scheduleTick func()
+	scheduleTick = func() {
+		if c == nil {
+			return
+		}
+		cancelTick = c.After(60*time.Second, func() {
+			cancelTick = nil
+			tickNow.Set(time.Now().UnixMilli())
+			scheduleTick()
+		})
+	}
+	scheduleTick()
+	ui.OnCleanup(func() {
+		if cancelTick != nil {
+			cancelTick()
+			cancelTick = nil
+		}
+	})
+
 	ui.Dynamic(func() {
 		q := st.Quotas.Get()
 		if q == nil || len(q.Quotas) == 0 {
@@ -96,8 +118,6 @@ func viewQuotasSection(st *State, hub *session.Hub) {
 			}
 		})
 
-		nowMs := time.Now().UnixMilli()
-
 		ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space2)).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(theme.Space2)).Children(func() {
 				ui.Text(locales.UsageQuotasTitle()).Style(theme.Text(theme.TextLG), s.FontWeight(600), s.NoWrap(true))
@@ -125,7 +145,7 @@ func viewQuotasSection(st *State, hub *session.Hub) {
 					s.Align(s.Stretch),
 				).Children(func() {
 					for _, item := range subs {
-						viewSubscriptionCard(st, item, nowMs)
+						viewSubscriptionCard(st, item, tickNow)
 					}
 				})
 			}
@@ -137,7 +157,7 @@ func viewQuotasSection(st *State, hub *session.Hub) {
 	})
 }
 
-func viewSubscriptionCard(st *State, item quotaCardItem, nowMs int64) {
+func viewSubscriptionCard(st *State, item quotaCardItem, tickNow *ui.Signal[int64]) {
 	pq := item.quota
 	title := quotaDisplayTitle(pq)
 	peak := quotaPeakUsed(pq.Windows)
@@ -166,7 +186,7 @@ func viewSubscriptionCard(st *State, item quotaCardItem, nowMs int64) {
 		})
 
 		for _, w := range pq.Windows {
-			viewQuotaWindowRow(st, w, nowMs)
+			viewQuotaWindowRow(st, w, tickNow)
 		}
 
 		if pq.Balance != nil {
@@ -298,7 +318,7 @@ func viewQuotaStatusBadge(status, errMsg string) bool {
 	}
 }
 
-func viewQuotaWindowRow(st *State, w gateway.UsageQuotaWindow, nowMs int64) {
+func viewQuotaWindowRow(st *State, w gateway.UsageQuotaWindow, tickNow *ui.Signal[int64]) {
 	display := strings.TrimSpace(w.Display)
 	displayOnly := w.UsedPercent == 0 && w.RemainingPercent == 0 && display != ""
 	used, rem := quotaPercents(w)
@@ -313,7 +333,7 @@ func viewQuotaWindowRow(st *State, w gateway.UsageQuotaWindow, nowMs int64) {
 	if label == "" {
 		label = w.ID
 	}
-	resetText := formatResetLabel(w.ResetsAt, nowMs)
+	resetsAt := w.ResetsAt
 
 	ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space1)).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(theme.Space2)).Children(func() {
@@ -321,8 +341,8 @@ func viewQuotaWindowRow(st *State, w gateway.UsageQuotaWindow, nowMs int64) {
 			if !displayOnly && display != "" {
 				ui.Text(display).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.SingleLine(true), s.MinWidth(0))
 			}
-			if resetText != "" {
-				ui.Text(resetText).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.SingleLine(true), s.MinWidth(0))
+			if resetsAt != nil && *resetsAt > 0 {
+				ui.Text(func() string { return formatResetLabel(resetsAt, tickNow.Get()) }).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.SingleLine(true), s.MinWidth(0))
 			}
 			ui.Spacer()
 			if displayOnly {

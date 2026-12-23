@@ -1,3 +1,4 @@
+import { createHmac, randomBytes } from "node:crypto"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import type {
@@ -13,6 +14,11 @@ import { piggyHomeFile, writeJsonAtomic } from "../../infra/piggy-file.js"
 import { evalBalanceExpr } from "./balance-expr.js"
 import type { PricingStore } from "./pricing-store.js"
 import {
+  DIRECT_QUOTA_ADAPTERS,
+  formatBalanceAmount,
+  type DirectQuotaAdapter,
+} from "./quota-adapters.js"
+import {
   mergeQuotaWindows,
   parseAnthropicHeaders,
   parseAnthropicStreamEvent,
@@ -26,12 +32,16 @@ export const BALANCE_QUOTA_TTL_MS = 3 * 60 * 1000
 export const BALANCE_TIMEOUT_MS = 4_000
 export const MAGPIE_TIMEOUT_MS = 6_000
 const QUOTA_CACHE_VERSION = 2
+const MAX_DIRECT_BODY_BYTES = 64 * 1024
+const MAX_MAGPIE_BODY_BYTES = 256 * 1024
+const FINGERPRINT_SALT = randomBytes(32)
 
 interface CachedQuotaEntry {
   quota: UsageProviderQuota
   sourceKind: "passive" | "balance" | "magpie"
   origin?: string
   backoffUntil?: number
+  fingerprint?: string
 }
 
 interface QuotaCacheFile {
@@ -40,75 +50,11 @@ interface QuotaCacheFile {
   entries: Record<string, CachedQuotaEntry>
 }
 
-interface BuiltinBalanceSpec {
-  label: string
-  url: string
-  defaultCurrency: UsageCurrency
-  extract(payload: unknown): { amount: number; currency?: UsageCurrency } | undefined
-}
-
-const BUILTIN_BALANCE_SPECS: Record<string, BuiltinBalanceSpec> = {
-  openrouter: {
-    label: "OpenRouter",
-    url: "https://openrouter.ai/api/v1/credits",
-    defaultCurrency: "USD",
-    extract(payload) {
-      const amount = evalBalanceExpr(payload, "$data.total_credits - $data.total_usage")
-      if (amount === undefined) return undefined
-      return { amount, currency: "USD" }
-    },
-  },
-  deepseek: {
-    label: "DeepSeek",
-    url: "https://api.deepseek.com/user/balance",
-    defaultCurrency: "CNY",
-    extract(payload) {
-      if (isRecord(payload) && Array.isArray(payload.balance_infos)) {
-        const infos = payload.balance_infos.filter(isRecord)
-        const preferred =
-          infos.find((item) => item.currency === "CNY") ??
-          infos.find((item) => item.currency === "USD") ??
-          infos[0]
-        if (preferred) {
-          const amount = evalBalanceExpr(preferred, "$total_balance")
-          if (amount !== undefined) {
-            const currency: UsageCurrency = preferred.currency === "CNY" ? "CNY" : "USD"
-            return { amount, currency }
-          }
-        }
-      }
-      const fallback = evalBalanceExpr(payload, "$balance_infos[0].total_balance")
-      return fallback !== undefined ? { amount: fallback, currency: "CNY" } : undefined
-    },
-  },
-  moonshot: {
-    label: "Moonshot",
-    url: "https://api.moonshot.cn/v1/users/me/balance",
-    defaultCurrency: "CNY",
-    extract(payload) {
-      const amount = evalBalanceExpr(payload, "$data.available_balance")
-      return amount !== undefined ? { amount, currency: "CNY" } : undefined
-    },
-  },
-  kimi: {
-    label: "Kimi",
-    url: "https://api.moonshot.cn/v1/users/me/balance",
-    defaultCurrency: "CNY",
-    extract(payload) {
-      const amount = evalBalanceExpr(payload, "$data.available_balance")
-      return amount !== undefined ? { amount, currency: "CNY" } : undefined
-    },
-  },
-  siliconflow: {
-    label: "SiliconFlow",
-    url: "https://api.siliconflow.cn/v1/user/info",
-    defaultCurrency: "CNY",
-    extract(payload) {
-      const amount =
-        evalBalanceExpr(payload, "$data.totalBalance") ?? evalBalanceExpr(payload, "$data.balance")
-      return amount !== undefined ? { amount, currency: "CNY" } : undefined
-    },
-  },
+interface LoadedCredentials {
+  apiKeys: Map<string, string>
+  oauthRefreshTokens: Map<string, string>
+  providerBaseOrigins: Map<string, string>
+  loopbackOrigins: string[]
 }
 
 export function usageQuotasCacheFile(sessionDir?: string, piggyHome?: string): string {
@@ -149,18 +95,27 @@ function extractApiKey(raw: unknown): string | undefined {
   return trimmed
 }
 
-function loadProviderCredentials(agentDir: string): {
-  apiKeys: Map<string, string>
-  loopbackOrigins: string[]
-} {
+function extractOAuthRefresh(raw: unknown): string | undefined {
+  if (!isRecord(raw) || raw.type !== "oauth") return undefined
+  if (typeof raw.refresh !== "string") return undefined
+  const trimmed = raw.refresh.trim()
+  return trimmed || undefined
+}
+
+function loadProviderCredentials(agentDir: string): LoadedCredentials {
   const apiKeys = new Map<string, string>()
+  const oauthRefreshTokens = new Map<string, string>()
+  const providerBaseOrigins = new Map<string, string>()
   const origins = new Set<string>()
   const auth = readJsonObject(join(agentDir, "auth.json"))
 
   if (auth) {
     for (const [provider, value] of Object.entries(auth)) {
+      const keyName = provider.trim().toLowerCase()
       const key = extractApiKey(value)
-      if (key) apiKeys.set(provider.trim().toLowerCase(), key)
+      if (key) apiKeys.set(keyName, key)
+      const refresh = extractOAuthRefresh(value)
+      if (refresh) oauthRefreshTokens.set(keyName, refresh)
     }
   }
 
@@ -177,35 +132,99 @@ function loadProviderCredentials(agentDir: string): {
       if (typeof rawConfig.baseUrl === "string" && rawConfig.baseUrl.trim()) {
         try {
           const url = new URL(rawConfig.baseUrl.trim())
-          const host = url.hostname.toLowerCase()
-          if (
-            (url.protocol === "http:" || url.protocol === "https:") &&
-            (host === "127.0.0.1" || host === "localhost" || host === "::1" || host === "[::1]")
-          ) {
-            origins.add(url.origin)
+          if (url.protocol === "http:" || url.protocol === "https:") {
+            providerBaseOrigins.set(providerKey, url.origin.toLowerCase())
+            const host = url.hostname.toLowerCase()
+            if (
+              host === "127.0.0.1" ||
+              host === "localhost" ||
+              host === "::1" ||
+              host === "[::1]"
+            ) {
+              origins.add(url.origin)
+            }
           }
         } catch {}
       }
     }
   }
 
-  return { apiKeys, loopbackOrigins: [...origins] }
+  return {
+    apiKeys,
+    oauthRefreshTokens,
+    providerBaseOrigins,
+    loopbackOrigins: [...origins],
+  }
+}
+
+function credentialFingerprint(provider: string, token: string | undefined): string | undefined {
+  if (!token) return undefined
+  return createHmac("sha256", FINGERPRINT_SALT).update(`${provider}\0${token}`).digest("hex")
+}
+
+function isOriginAllowed(
+  provider: string,
+  adapter: DirectQuotaAdapter,
+  providerBaseOrigins: Map<string, string>,
+): boolean {
+  const configured = providerBaseOrigins.get(provider)
+  if (!configured) return true
+  return adapter.allowedOrigins.some((origin) => origin.toLowerCase() === configured)
+}
+
+function resolveAdapterToken(
+  provider: string,
+  adapter: DirectQuotaAdapter,
+  creds: LoadedCredentials,
+): string | undefined {
+  if (!isOriginAllowed(provider, adapter, creds.providerBaseOrigins)) return undefined
+  if (adapter.authKind === "oauth_refresh") {
+    return creds.oauthRefreshTokens.get(provider)
+  }
+  return creds.apiKeys.get(provider)
+}
+
+function stripControlChars(input: string): string {
+  let out = ""
+  let i = 0
+  while (i < input.length) {
+    const code = input.charCodeAt(i)
+    if (code === 0x1b && input[i + 1] === "[") {
+      i += 2
+      while (i < input.length) {
+        const ch = input.charCodeAt(i)
+        i++
+        if (ch >= 0x40 && ch <= 0x7e) break
+      }
+      continue
+    }
+    if (code < 0x20 || code === 0x7f) {
+      if (code === 0x09 || code === 0x0a || code === 0x0d) out += " "
+      i++
+      continue
+    }
+    out += input[i]
+    i++
+  }
+  return out.replace(/\s+/g, " ").trim()
 }
 
 function scrubSecret(message: string, secret: string | undefined): string {
-  if (!secret || secret.length < 4) return message
-  return message.split(secret).join("[redacted]")
-}
-
-function formatBalance(amount: number, currency: UsageCurrency): string {
-  const rounded = Math.round(amount * 100) / 100
-  const symbol = currency === "CNY" ? "¥" : "$"
-  return `${symbol}${rounded.toFixed(2)}`
+  let out = stripControlChars(message)
+  if (secret && secret.length >= 4) {
+    out = out.split(secret).join("[redacted]")
+  }
+  out = out.replace(/\bBearer\s+[A-Za-z0-9._~+/-]+=*/gi, "Bearer [redacted]")
+  out = out.replace(
+    /("(?:api_?key|access_?token|refresh_?token|token|authorization)"\s*:\s*")[^"]+(")/gi,
+    "$1[redacted]$2",
+  )
+  return out
 }
 
 function providerDisplayLabel(provider: string): string {
-  const spec = BUILTIN_BALANCE_SPECS[provider.toLowerCase()]
-  if (spec) return spec.label
+  const adapter = DIRECT_QUOTA_ADAPTERS[provider.toLowerCase()]
+  if (adapter) return adapter.label
   const lower = provider.toLowerCase()
   if (lower.includes("anthropic")) return "Anthropic"
   if (lower.includes("codex")) return "OpenAI Codex"
@@ -221,22 +240,57 @@ function headersRecordFromResponse(headers: Headers): Record<string, string> {
   return record
 }
 
+async function readBoundedText(response: Response, maxBytes: number): Promise<string> {
+  if (!response.body) {
+    const text = await response.text()
+    if (Buffer.byteLength(text, "utf8") > maxBytes) {
+      throw new Error("Response exceeded size limit")
+    }
+    return text
+  }
+  const reader = response.body.getReader()
+  const chunks: Uint8Array[] = []
+  let total = 0
+  try {
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (done) break
+      if (!value) continue
+      total += value.byteLength
+      if (total > maxBytes) {
+        await reader.cancel().catch(() => {})
+        throw new Error("Response exceeded size limit")
+      }
+      chunks.push(value)
+    }
+  } finally {
+    reader.releaseLock()
+  }
+  return Buffer.concat(chunks).toString("utf8")
+}
+
 async function fetchJsonWithTimeout(
   fetchImpl: typeof fetch,
   url: string,
   init: RequestInit,
   timeoutMs: number,
+  maxBytes = MAX_DIRECT_BODY_BYTES,
 ): Promise<{ status: number; headers: Record<string, string>; ok: boolean; json?: unknown }> {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeoutMs)
 
   try {
-    const response = await fetchImpl(url, { ...init, signal: controller.signal })
+    const response = await fetchImpl(url, {
+      ...init,
+      redirect: "error",
+      signal: controller.signal,
+    })
     const headers = headersRecordFromResponse(response.headers)
     if (!response.ok) {
       return { status: response.status, headers, ok: false }
     }
-    const json: unknown = await response.json()
+    const text = await readBoundedText(response, maxBytes)
+    const json: unknown = JSON.parse(text)
     return { status: response.status, headers, ok: true, json }
   } finally {
     clearTimeout(timer)
@@ -395,10 +449,19 @@ export class QuotaService {
 
   private schedulePersist(): void {
     if (this.closed) return
+    const persistedEntries: Record<string, Omit<CachedQuotaEntry, "fingerprint">> = {}
+    for (const [key, entry] of this.entries) {
+      persistedEntries[key] = {
+        quota: entry.quota,
+        sourceKind: entry.sourceKind,
+        ...(entry.origin !== undefined ? { origin: entry.origin } : {}),
+        ...(entry.backoffUntil !== undefined ? { backoffUntil: entry.backoffUntil } : {}),
+      }
+    }
     const payload: QuotaCacheFile = {
       version: QUOTA_CACHE_VERSION,
       updatedAt: this.updatedAt,
-      entries: Object.fromEntries(this.entries.entries()),
+      entries: persistedEntries,
     }
     this.writeQueue = this.writeQueue
       .then(() => writeJsonAtomic(this.cachePath, payload))
@@ -411,25 +474,30 @@ export class QuotaService {
   }
 
   private needsBackgroundRefresh(now: number): boolean {
-    const { apiKeys, loopbackOrigins } = loadProviderCredentials(this.agentDir)
+    const creds = loadProviderCredentials(this.agentDir)
     const balanceConfigs = this.pricingStore.read().balanceConfigs
-    const probeKeys = new Set<string>()
+    const probeFingerprints = new Map<string, string | undefined>()
 
-    for (const provider of Object.keys(BUILTIN_BALANCE_SPECS)) {
-      if (apiKeys.has(provider) && !balanceConfigs[provider]) probeKeys.add(provider)
+    for (const [provider, adapter] of Object.entries(DIRECT_QUOTA_ADAPTERS)) {
+      if (balanceConfigs[provider]) continue
+      const token = resolveAdapterToken(provider, adapter, creds)
+      if (!token) continue
+      probeFingerprints.set(provider, credentialFingerprint(provider, token))
     }
 
     for (const provider of Object.keys(balanceConfigs)) {
-      probeKeys.add(provider)
+      probeFingerprints.set(provider, credentialFingerprint(provider, creds.apiKeys.get(provider)))
     }
 
-    for (const key of probeKeys) {
+    for (const [key, fp] of probeFingerprints) {
       if (this.isInBackoff(key, now)) continue
       const entry = this.entries.get(key)
-      if (!entry || now - entry.quota.updatedAt >= BALANCE_QUOTA_TTL_MS) return true
+      if (!entry) return true
+      if (entry.fingerprint && fp && entry.fingerprint !== fp) return true
+      if (now - entry.quota.updatedAt >= BALANCE_QUOTA_TTL_MS) return true
     }
 
-    if (loopbackOrigins.length > 0) {
+    if (creds.loopbackOrigins.length > 0) {
       const magpieEntries = [...this.entries.values()].filter(
         (entry) => entry.sourceKind === "magpie",
       )
@@ -484,23 +552,31 @@ export class QuotaService {
 
   private async performRefresh(): Promise<void> {
     const now = this.nowFn()
-    const { apiKeys, loopbackOrigins } = loadProviderCredentials(this.agentDir)
+    const creds = loadProviderCredentials(this.agentDir)
     const balanceConfigs = this.pricingStore.read().balanceConfigs
     const tasks: Promise<void>[] = []
 
     for (const [provider, config] of Object.entries(balanceConfigs)) {
       if (this.isInBackoff(provider, now)) continue
-      tasks.push(this.probeCustomBalance(provider, config, apiKeys.get(provider), now))
+      const apiKey = creds.apiKeys.get(provider)
+      const fp = credentialFingerprint(provider, apiKey)
+      tasks.push(this.probeCustomBalance(provider, config, apiKey, fp, now))
     }
 
-    for (const [provider, spec] of Object.entries(BUILTIN_BALANCE_SPECS)) {
+    for (const [provider, adapter] of Object.entries(DIRECT_QUOTA_ADAPTERS)) {
       if (balanceConfigs[provider]) continue
-      const apiKey = apiKeys.get(provider)
-      if (!apiKey || this.isInBackoff(provider, now)) continue
-      tasks.push(this.probeBuiltinBalance(provider, spec, apiKey, now))
+      const token = resolveAdapterToken(provider, adapter, creds)
+      if (!token) {
+        const existing = this.entries.get(provider)
+        if (existing?.sourceKind === "balance") this.entries.delete(provider)
+        continue
+      }
+      if (this.isInBackoff(provider, now)) continue
+      const fp = credentialFingerprint(provider, token)
+      tasks.push(this.probeDirectAdapter(provider, adapter, token, fp, now))
     }
 
-    for (const origin of loopbackOrigins) {
+    for (const origin of creds.loopbackOrigins) {
       tasks.push(this.probeMagpie(origin, now))
     }
 
@@ -512,23 +588,38 @@ export class QuotaService {
     }
   }
 
+  private credentialStillMatches(
+    provider: string,
+    adapter: DirectQuotaAdapter | undefined,
+    expectedFp: string | undefined,
+  ): boolean {
+    if (!expectedFp) return true
+    const latest = loadProviderCredentials(this.agentDir)
+    const token = adapter
+      ? resolveAdapterToken(provider, adapter, latest)
+      : latest.apiKeys.get(provider)
+    return credentialFingerprint(provider, token) === expectedFp
+  }
+
   private recordProbeFailure(
     provider: string,
     label: string,
     status: number,
     headers: Record<string, string>,
     errorText: string,
-    apiKey: string | undefined,
+    secret: string | undefined,
+    fingerprint: string | undefined,
     now: number,
   ): void {
     const existing = this.entries.get(provider)
-    const safeError = scrubSecret(errorText, apiKey)
+    const safeError = scrubSecret(errorText, secret)
 
     if (status === 429) {
       const retryAfterMs = parseRetryAfterMs(headers, now)
       this.entries.set(provider, {
         sourceKind: "balance",
         backoffUntil: now + retryAfterMs,
+        ...(fingerprint ? { fingerprint } : {}),
         quota: {
           provider,
           label,
@@ -544,91 +635,91 @@ export class QuotaService {
       return
     }
 
+    const hadData =
+      Boolean(existing?.quota.balance) || Boolean(existing && existing.quota.windows.length > 0)
     this.entries.set(provider, {
       sourceKind: "balance",
+      ...(fingerprint ? { fingerprint } : {}),
       quota: {
         provider,
         label,
         kind: existing?.quota.kind ?? "balance",
         windows: existing?.quota.windows ?? [],
         ...(existing?.quota.balance ? { balance: existing.quota.balance } : {}),
-        status: existing?.quota.balance ? "stale" : "error",
+        status: hadData ? "stale" : "error",
         updatedAt: existing?.quota.updatedAt ?? now,
         error: safeError,
       },
     })
   }
 
-  private async probeBuiltinBalance(
+  private async probeDirectAdapter(
     provider: string,
-    spec: BuiltinBalanceSpec,
-    apiKey: string,
+    adapter: DirectQuotaAdapter,
+    token: string,
+    fingerprint: string | undefined,
     now: number,
   ): Promise<void> {
     try {
+      const req = adapter.buildRequest(token)
       const res = await fetchJsonWithTimeout(
         this.fetchImpl,
-        spec.url,
-        {
-          method: "GET",
-          headers: {
-            Accept: "application/json",
-            Authorization: `Bearer ${apiKey}`,
-          },
-        },
+        req.url,
+        { method: "GET", headers: req.headers },
         BALANCE_TIMEOUT_MS,
+        MAX_DIRECT_BODY_BYTES,
       )
+
+      if (!this.credentialStillMatches(provider, adapter, fingerprint)) return
 
       if (!res.ok) {
         this.recordProbeFailure(
           provider,
-          spec.label,
+          adapter.label,
           res.status,
           res.headers,
           `HTTP ${res.status}`,
-          apiKey,
+          token,
+          fingerprint,
           now,
         )
         return
       }
 
-      const extracted = spec.extract(res.json)
-      if (!extracted) {
+      const parsed = adapter.parse(res.json, now)
+      if (!parsed) {
         this.recordProbeFailure(
           provider,
-          spec.label,
+          adapter.label,
           res.status,
           res.headers,
-          "Invalid balance response",
-          apiKey,
+          "Invalid quota response",
+          token,
+          fingerprint,
           now,
         )
         return
       }
 
-      const currency = extracted.currency ?? spec.defaultCurrency
-      const balance: UsageBalanceView = {
-        amount: Math.round(extracted.amount * 10_000) / 10_000,
-        currency,
-        display: formatBalance(extracted.amount, currency),
-        updatedAt: now,
-      }
       const existing = this.entries.get(provider)
+      const windows = parsed.windows ?? existing?.quota.windows ?? []
       this.entries.set(provider, {
         sourceKind: "balance",
+        ...(fingerprint ? { fingerprint } : {}),
         quota: {
           provider,
-          label: spec.label,
-          kind: "balance",
-          windows: existing?.quota.windows ?? [],
-          balance,
+          label: adapter.label,
+          kind: parsed.kind,
+          windows,
+          ...(parsed.balance ? { balance: parsed.balance } : {}),
           status: "ok",
           updatedAt: now,
         },
       })
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Balance request failed"
-      this.recordProbeFailure(provider, spec.label, 0, {}, message, apiKey, now)
+      if (!this.credentialStillMatches(provider, adapter, fingerprint)) return
+      const message = error instanceof Error ? error.message : "Quota request failed"
+      this.recordProbeFailure(provider, adapter.label, 0, {}, message, token, fingerprint, now)
     }
   }
 
@@ -636,6 +727,7 @@ export class QuotaService {
     provider: string,
     config: UsageBalanceConfig,
     apiKey: string | undefined,
+    fingerprint: string | undefined,
     now: number,
   ): Promise<void> {
     const label = providerDisplayLabel(provider)
@@ -653,7 +745,10 @@ export class QuotaService {
         config.url,
         { method: "GET", headers },
         BALANCE_TIMEOUT_MS,
+        MAX_DIRECT_BODY_BYTES,
       )
+
+      if (!this.credentialStillMatches(provider, undefined, fingerprint)) return
 
       if (!res.ok) {
         this.recordProbeFailure(
@@ -663,6 +758,7 @@ export class QuotaService {
           res.headers,
           `HTTP ${res.status}`,
           apiKey,
+          fingerprint,
           now,
         )
         return
@@ -677,6 +773,7 @@ export class QuotaService {
           res.headers,
           "Balance expression returned no number",
           apiKey,
+          fingerprint,
           now,
         )
         return
@@ -686,12 +783,13 @@ export class QuotaService {
       const balance: UsageBalanceView = {
         amount: Math.round(amount * 10_000) / 10_000,
         currency,
-        display: formatBalance(amount, currency),
+        display: formatBalanceAmount(amount, currency),
         updatedAt: now,
       }
       const existing = this.entries.get(provider)
       this.entries.set(provider, {
         sourceKind: "balance",
+        ...(fingerprint ? { fingerprint } : {}),
         quota: {
           provider,
           label,
@@ -703,8 +801,9 @@ export class QuotaService {
         },
       })
     } catch (error) {
+      if (!this.credentialStillMatches(provider, undefined, fingerprint)) return
       const message = error instanceof Error ? error.message : "Balance request failed"
-      this.recordProbeFailure(provider, label, 0, {}, message, apiKey, now)
+      this.recordProbeFailure(provider, label, 0, {}, message, apiKey, fingerprint, now)
     }
   }
 
@@ -715,6 +814,7 @@ export class QuotaService {
         `${origin}/v1/magpie/quotas`,
         { method: "GET", headers: { Accept: "application/json" } },
         MAGPIE_TIMEOUT_MS,
+        MAX_MAGPIE_BODY_BYTES,
       )
       if (!res.ok) return
       const parsed = parseMagpieQuotas(res.json, now)
@@ -738,7 +838,11 @@ export class QuotaService {
         this.entries.set(entryKey, {
           sourceKind: "magpie",
           origin,
-          quota: { ...quota, updatedAt: now },
+          quota: {
+            ...quota,
+            ...(quota.error ? { error: scrubSecret(quota.error, undefined) } : {}),
+            updatedAt: now,
+          },
         })
       }
     } catch {}

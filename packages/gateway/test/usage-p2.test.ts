@@ -747,4 +747,163 @@ describe("Usage P2-2 quotas, passive capture, and balance probing", () => {
     expect(quotas.quotas.find((q) => q.provider === "local-relay")?.balance?.amount).toBe(4)
     expect(quotas.quotas.find((q) => q.provider === "local-sub")?.windows[0]?.usedPercent).toBe(15)
   })
+
+  it("supports direct adapters (MiniMax, Z.AI, Kimi Coding, Copilot, OpenCode Go, Vercel) and enforces security guards", async () => {
+    const { sessionDir, agentDir } = await setup()
+    const nowMs = 1_700_000_000_000
+    const requests: Array<{ url: string; init: RequestInit | undefined }> = []
+
+    writeFileSync(
+      join(agentDir, "auth.json"),
+      JSON.stringify({
+        minimax: { type: "api_key", key: "sk-api-minimax-payg" },
+        "minimax-cn": { type: "api_key", key: "plan-token-cn" },
+        zai: { type: "api_key", key: "Bearer raw-zai-token" },
+        "kimi-coding": { type: "api_key", key: "sk-kimi-coding" },
+        "github-copilot": { type: "oauth", access: "gho-access", refresh: "ghu-refresh-token" },
+        "opencode-go": { type: "api_key", key: "sk-oc-go" },
+        "vercel-ai-gateway": { type: "api_key", key: "sk-vercel" },
+        deepseek: { type: "api_key", key: "sk-relay-should-not-leak" },
+      }),
+    )
+    writeFileSync(
+      join(agentDir, "models.json"),
+      JSON.stringify({
+        providers: {
+          deepseek: { baseUrl: "https://third-party-relay.example.com/v1" },
+          minimax: { baseUrl: "https://api.minimax.io/v1" },
+        },
+      }),
+    )
+
+    const mockFetch: typeof fetch = async (input, init) => {
+      const url =
+        typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url
+      requests.push({ url, init })
+
+      if (url === "https://api.minimax.io/account/query_balance") {
+        return mockJsonResponse({ cash_balance: 18.5 })
+      }
+      if (url === "https://api.minimaxi.com/v1/token_plan/remains") {
+        return mockJsonResponse({
+          model_remains: [
+            {
+              current_interval_total_count: 100,
+              current_interval_remaining_count: 75,
+              remains_time: 3600,
+              current_weekly_total_count: 1000,
+              current_weekly_remaining_count: 200,
+              weekly_remains_time: 86400,
+            },
+          ],
+        })
+      }
+      if (url === "https://api.z.ai/api/monitor/usage/quota/limit") {
+        const auth = new Headers(init?.headers).get("authorization")
+        expect(auth).toBe("raw-zai-token")
+        return mockJsonResponse({
+          data: {
+            limits: [
+              {
+                type: "TOKENS_LIMIT",
+                unit: 3,
+                number: 5,
+                percentage: 30,
+                nextResetTime: nowMs + 7200_000,
+              },
+              { type: "TIME_LIMIT", percentage: 20, currentValue: 20, usage: 100 },
+            ],
+          },
+        })
+      }
+      if (url === "https://api.kimi.com/coding/v1/usages") {
+        return mockJsonResponse({
+          usage: { limit: 100, used: 40, resetTime: nowMs + 86400_000 },
+          limits: [
+            {
+              window: { duration: 5, timeUnit: "TIME_UNIT_HOUR" },
+              detail: { limit: 100, remaining: 85, resetTime: nowMs + 3600_000 },
+            },
+          ],
+          boosterWallet: { balance: 1_500_000_000, currency: "CNY" },
+        })
+      }
+      if (url === "https://api.github.com/copilot_internal/user") {
+        const headers = new Headers(init?.headers)
+        expect(headers.get("authorization")).toBe("Bearer ghu-refresh-token")
+        expect(headers.get("x-github-api-version")).toBe("2025-05-01")
+        return mockJsonResponse({
+          quota_reset_date_utc: "2027-01-01T00:00:00Z",
+          quota_snapshots: {
+            premium_interactions: { entitlement: 300, remaining: 120, percent_remaining: 40 },
+          },
+        })
+      }
+      if (url === "https://opencode.ai/zen/go/v1/usage") {
+        return mockJsonResponse({
+          usage: {
+            rolling: { status: "ok", percent: 55, resetsAt: "2026-12-23T15:00:00Z" },
+            weekly: { status: "ok", percent: 22, resetsAt: "2026-12-30T00:00:00Z" },
+          },
+        })
+      }
+      if (url === "https://ai-gateway.vercel.sh/v1/credits") {
+        return mockJsonResponse({ balance: "12.75", total_used: "3.25" })
+      }
+      return mockJsonResponse({ error: "unexpected" }, 404)
+    }
+
+    const svc = new UsageService({ sessionDir, agentDir, fetchImpl: mockFetch, now: () => nowMs })
+    services.push(svc)
+
+    const res = await svc.getQuotas({ refresh: true })
+    expect(requests.every((r) => r.init?.redirect === "error")).toBe(true)
+    expect(requests.some((r) => r.url.includes("api.deepseek.com"))).toBe(false)
+
+    const byProvider = new Map(res.quotas.map((q) => [q.provider, q]))
+    expect(byProvider.get("deepseek")).toBeUndefined()
+    expect(byProvider.get("minimax")?.balance).toMatchObject({ amount: 18.5, currency: "USD" })
+    expect(byProvider.get("minimax-cn")?.windows).toMatchObject([
+      { id: "5h", usedPercent: 25, remainingPercent: 75 },
+      { id: "7d", usedPercent: 80, remainingPercent: 20 },
+    ])
+    expect(byProvider.get("zai")?.windows).toMatchObject([
+      { id: "5h", usedPercent: 30 },
+      { id: "mcp", usedPercent: 20, display: "20 / 100" },
+    ])
+    expect(byProvider.get("kimi-coding")?.windows).toHaveLength(2)
+    expect(byProvider.get("kimi-coding")?.balance).toMatchObject({ amount: 15, currency: "CNY" })
+    expect(byProvider.get("github-copilot")?.windows[0]).toMatchObject({
+      id: "premium",
+      usedPercent: 60,
+      display: "180 / 300",
+    })
+    expect(byProvider.get("opencode-go")?.windows).toMatchObject([
+      { id: "5h", usedPercent: 55 },
+      { id: "7d", usedPercent: 22 },
+    ])
+    expect(byProvider.get("vercel-ai-gateway")?.balance).toMatchObject({
+      amount: 12.75,
+      currency: "USD",
+    })
+
+    const oversizedFetch: typeof fetch = async () =>
+      new Response(JSON.stringify({ balance: "1", pad: "a".repeat(80 * 1024) }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      })
+    const svcLarge = new UsageService({
+      sessionDir,
+      agentDir,
+      quotasCachePath: join(sessionDir, "oversized-quotas.json"),
+      fetchImpl: oversizedFetch,
+      now: () => nowMs,
+    })
+    services.push(svcLarge)
+    const largeRes = await svcLarge.getQuotas({ refresh: true })
+    expect(largeRes.quotas.find((q) => q.provider === "vercel-ai-gateway")?.status).toBe("error")
+    expect(largeRes.quotas.find((q) => q.provider === "vercel-ai-gateway")?.error).toContain(
+      "size limit",
+    )
+  })
 })
