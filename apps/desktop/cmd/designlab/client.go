@@ -65,6 +65,10 @@ type labClient struct {
 
 	loginProvider string
 	loginKind     string
+
+	usageSettings *gateway.UsageSettingsView
+	usageQuotas   *gateway.UsageQuotasResponse
+	usageRev      int
 }
 
 func (c *labClient) Address() string { return "127.0.0.1:41739" }
@@ -862,14 +866,14 @@ func (c *labClient) DoJSON(_ context.Context, method, path string, body any, out
 	if handled, err := c.providerRoute(method, route, body, out); handled && method != http.MethodGet {
 		return err
 	}
+	if handled, err := c.usageRoute(method, route, path, body, out); handled {
+		return err
+	}
 	if method != http.MethodGet || out == nil {
 		return nil
 	}
 	if c.world.failReads {
 		return errLabSettings
-	}
-	if route == "/api/v1/platform/usage" {
-		return roundTrip(c.usageSummary(path), out)
 	}
 	u, parseErr := url.Parse(path)
 	switch data := c.world.settings[route].(type) {

@@ -17325,3 +17325,387 @@ func UsageBucketDetail(label string, requests string, tokens string, cost string
 func (msgs Messages) UsageBucketDetail(label string, requests string, tokens string, cost string) string {
 	return Catalog.Format(msgs.locale, "usageBucketDetail", map[string]any{"label": label, "requests": requests, "tokens": tokens, "cost": cost})
 }
+
+// UsageCurrencyUsd says "USD"
+// in the language the app shows.
+func UsageCurrencyUsd() string {
+	return Catalog.Say("usageCurrencyUsd", nil)
+}
+
+// UsageCurrencyUsd says "USD"
+// in the language of msgs.
+func (msgs Messages) UsageCurrencyUsd() string {
+	return Catalog.Format(msgs.locale, "usageCurrencyUsd", nil)
+}
+
+// UsageCurrencyCny says "CNY"
+// in the language the app shows.
+func UsageCurrencyCny() string {
+	return Catalog.Say("usageCurrencyCny", nil)
+}
+
+// UsageCurrencyCny says "CNY"
+// in the language of msgs.
+func (msgs Messages) UsageCurrencyCny() string {
+	return Catalog.Format(msgs.locale, "usageCurrencyCny", nil)
+}
+
+// UsageOpenPricing says "Set prices"
+// in the language the app shows.
+func UsageOpenPricing() string {
+	return Catalog.Say("usageOpenPricing", nil)
+}
+
+// UsageOpenPricing says "Set prices"
+// in the language of msgs.
+func (msgs Messages) UsageOpenPricing() string {
+	return Catalog.Format(msgs.locale, "usageOpenPricing", nil)
+}
+
+// UsagePricingTitle says "Model pricing"
+// in the language the app shows.
+func UsagePricingTitle() string {
+	return Catalog.Say("usagePricingTitle", nil)
+}
+
+// UsagePricingTitle says "Model pricing"
+// in the language of msgs.
+func (msgs Messages) UsagePricingTitle() string {
+	return Catalog.Format(msgs.locale, "usagePricingTitle", nil)
+}
+
+// UsagePricingRefresh says "Refresh catalog"
+// in the language the app shows.
+func UsagePricingRefresh() string {
+	return Catalog.Say("usagePricingRefresh", nil)
+}
+
+// UsagePricingRefresh says "Refresh catalog"
+// in the language of msgs.
+func (msgs Messages) UsagePricingRefresh() string {
+	return Catalog.Format(msgs.locale, "usagePricingRefresh", nil)
+}
+
+// UsagePricingRefreshing says "Refreshing…"
+// in the language the app shows.
+func UsagePricingRefreshing() string {
+	return Catalog.Say("usagePricingRefreshing", nil)
+}
+
+// UsagePricingRefreshing says "Refreshing…"
+// in the language of msgs.
+func (msgs Messages) UsagePricingRefreshing() string {
+	return Catalog.Format(msgs.locale, "usagePricingRefreshing", nil)
+}
+
+// UsagePricingUpdatedAt says "Catalog updated {time}"
+// in the language the app shows.
+func UsagePricingUpdatedAt(time_ string) string {
+	return Catalog.Say("usagePricingUpdatedAt", map[string]any{"time": time_})
+}
+
+// UsagePricingUpdatedAt says "Catalog updated {time}"
+// in the language of msgs.
+func (msgs Messages) UsagePricingUpdatedAt(time_ string) string {
+	return Catalog.Format(msgs.locale, "usagePricingUpdatedAt", map[string]any{"time": time_})
+}
+
+// UsagePricingEmpty says "No unpriced or custom models"
+// in the language the app shows.
+func UsagePricingEmpty() string {
+	return Catalog.Say("usagePricingEmpty", nil)
+}
+
+// UsagePricingEmpty says "No unpriced or custom models"
+// in the language of msgs.
+func (msgs Messages) UsagePricingEmpty() string {
+	return Catalog.Format(msgs.locale, "usagePricingEmpty", nil)
+}
+
+// UsagePricingTagUnpriced says "Unpriced"
+// in the language the app shows.
+func UsagePricingTagUnpriced() string {
+	return Catalog.Say("usagePricingTagUnpriced", nil)
+}
+
+// UsagePricingTagUnpriced says "Unpriced"
+// in the language of msgs.
+func (msgs Messages) UsagePricingTagUnpriced() string {
+	return Catalog.Format(msgs.locale, "usagePricingTagUnpriced", nil)
+}
+
+// UsagePricingTagCustom says "Custom"
+// in the language the app shows.
+func UsagePricingTagCustom() string {
+	return Catalog.Say("usagePricingTagCustom", nil)
+}
+
+// UsagePricingTagCustom says "Custom"
+// in the language of msgs.
+func (msgs Messages) UsagePricingTagCustom() string {
+	return Catalog.Format(msgs.locale, "usagePricingTagCustom", nil)
+}
+
+// UsagePricingTagFree says "Free"
+// in the language the app shows.
+func UsagePricingTagFree() string {
+	return Catalog.Say("usagePricingTagFree", nil)
+}
+
+// UsagePricingTagFree says "Free"
+// in the language of msgs.
+func (msgs Messages) UsagePricingTagFree() string {
+	return Catalog.Format(msgs.locale, "usagePricingTagFree", nil)
+}
+
+// UsagePricingInput says "Input ($/1M)"
+// in the language the app shows.
+func UsagePricingInput() string {
+	return Catalog.Say("usagePricingInput", nil)
+}
+
+// UsagePricingInput says "Input ($/1M)"
+// in the language of msgs.
+func (msgs Messages) UsagePricingInput() string {
+	return Catalog.Format(msgs.locale, "usagePricingInput", nil)
+}
+
+// UsagePricingOutput says "Output ($/1M)"
+// in the language the app shows.
+func UsagePricingOutput() string {
+	return Catalog.Say("usagePricingOutput", nil)
+}
+
+// UsagePricingOutput says "Output ($/1M)"
+// in the language of msgs.
+func (msgs Messages) UsagePricingOutput() string {
+	return Catalog.Format(msgs.locale, "usagePricingOutput", nil)
+}
+
+// UsagePricingCacheRead says "Cache read ($/1M)"
+// in the language the app shows.
+func UsagePricingCacheRead() string {
+	return Catalog.Say("usagePricingCacheRead", nil)
+}
+
+// UsagePricingCacheRead says "Cache read ($/1M)"
+// in the language of msgs.
+func (msgs Messages) UsagePricingCacheRead() string {
+	return Catalog.Format(msgs.locale, "usagePricingCacheRead", nil)
+}
+
+// UsagePricingCacheWrite says "Cache write ($/1M)"
+// in the language the app shows.
+func UsagePricingCacheWrite() string {
+	return Catalog.Say("usagePricingCacheWrite", nil)
+}
+
+// UsagePricingCacheWrite says "Cache write ($/1M)"
+// in the language of msgs.
+func (msgs Messages) UsagePricingCacheWrite() string {
+	return Catalog.Format(msgs.locale, "usagePricingCacheWrite", nil)
+}
+
+// UsagePricingFree says "Mark as free"
+// in the language the app shows.
+func UsagePricingFree() string {
+	return Catalog.Say("usagePricingFree", nil)
+}
+
+// UsagePricingFree says "Mark as free"
+// in the language of msgs.
+func (msgs Messages) UsagePricingFree() string {
+	return Catalog.Format(msgs.locale, "usagePricingFree", nil)
+}
+
+// UsagePricingSave says "Save"
+// in the language the app shows.
+func UsagePricingSave() string {
+	return Catalog.Say("usagePricingSave", nil)
+}
+
+// UsagePricingSave says "Save"
+// in the language of msgs.
+func (msgs Messages) UsagePricingSave() string {
+	return Catalog.Format(msgs.locale, "usagePricingSave", nil)
+}
+
+// UsagePricingReset says "Reset default"
+// in the language the app shows.
+func UsagePricingReset() string {
+	return Catalog.Say("usagePricingReset", nil)
+}
+
+// UsagePricingReset says "Reset default"
+// in the language of msgs.
+func (msgs Messages) UsagePricingReset() string {
+	return Catalog.Format(msgs.locale, "usagePricingReset", nil)
+}
+
+// UsagePricingInvalidNumber says "Enter a valid non-negative number"
+// in the language the app shows.
+func UsagePricingInvalidNumber() string {
+	return Catalog.Say("usagePricingInvalidNumber", nil)
+}
+
+// UsagePricingInvalidNumber says "Enter a valid non-negative number"
+// in the language of msgs.
+func (msgs Messages) UsagePricingInvalidNumber() string {
+	return Catalog.Format(msgs.locale, "usagePricingInvalidNumber", nil)
+}
+
+// UsageQuotasTitle says "Quotas & balances"
+// in the language the app shows.
+func UsageQuotasTitle() string {
+	return Catalog.Say("usageQuotasTitle", nil)
+}
+
+// UsageQuotasTitle says "Quotas & balances"
+// in the language of msgs.
+func (msgs Messages) UsageQuotasTitle() string {
+	return Catalog.Format(msgs.locale, "usageQuotasTitle", nil)
+}
+
+// UsageQuotaUsed says "Used"
+// in the language the app shows.
+func UsageQuotaUsed() string {
+	return Catalog.Say("usageQuotaUsed", nil)
+}
+
+// UsageQuotaUsed says "Used"
+// in the language of msgs.
+func (msgs Messages) UsageQuotaUsed() string {
+	return Catalog.Format(msgs.locale, "usageQuotaUsed", nil)
+}
+
+// UsageQuotaLeft says "Left"
+// in the language the app shows.
+func UsageQuotaLeft() string {
+	return Catalog.Say("usageQuotaLeft", nil)
+}
+
+// UsageQuotaLeft says "Left"
+// in the language of msgs.
+func (msgs Messages) UsageQuotaLeft() string {
+	return Catalog.Format(msgs.locale, "usageQuotaLeft", nil)
+}
+
+// UsageQuotaUsedPct says "{pct} used"
+// in the language the app shows.
+func UsageQuotaUsedPct(pct string) string {
+	return Catalog.Say("usageQuotaUsedPct", map[string]any{"pct": pct})
+}
+
+// UsageQuotaUsedPct says "{pct} used"
+// in the language of msgs.
+func (msgs Messages) UsageQuotaUsedPct(pct string) string {
+	return Catalog.Format(msgs.locale, "usageQuotaUsedPct", map[string]any{"pct": pct})
+}
+
+// UsageQuotaLeftPct says "{pct} left"
+// in the language the app shows.
+func UsageQuotaLeftPct(pct string) string {
+	return Catalog.Say("usageQuotaLeftPct", map[string]any{"pct": pct})
+}
+
+// UsageQuotaLeftPct says "{pct} left"
+// in the language of msgs.
+func (msgs Messages) UsageQuotaLeftPct(pct string) string {
+	return Catalog.Format(msgs.locale, "usageQuotaLeftPct", map[string]any{"pct": pct})
+}
+
+// UsageQuotaResetIn says "Resets in {time}"
+// in the language the app shows.
+func UsageQuotaResetIn(time_ string) string {
+	return Catalog.Say("usageQuotaResetIn", map[string]any{"time": time_})
+}
+
+// UsageQuotaResetIn says "Resets in {time}"
+// in the language of msgs.
+func (msgs Messages) UsageQuotaResetIn(time_ string) string {
+	return Catalog.Format(msgs.locale, "usageQuotaResetIn", map[string]any{"time": time_})
+}
+
+// UsageQuotaResetSoon says "Resets soon"
+// in the language the app shows.
+func UsageQuotaResetSoon() string {
+	return Catalog.Say("usageQuotaResetSoon", nil)
+}
+
+// UsageQuotaResetSoon says "Resets soon"
+// in the language of msgs.
+func (msgs Messages) UsageQuotaResetSoon() string {
+	return Catalog.Format(msgs.locale, "usageQuotaResetSoon", nil)
+}
+
+// UsageQuotaStatusLimited says "Rate limited"
+// in the language the app shows.
+func UsageQuotaStatusLimited() string {
+	return Catalog.Say("usageQuotaStatusLimited", nil)
+}
+
+// UsageQuotaStatusLimited says "Rate limited"
+// in the language of msgs.
+func (msgs Messages) UsageQuotaStatusLimited() string {
+	return Catalog.Format(msgs.locale, "usageQuotaStatusLimited", nil)
+}
+
+// UsageQuotaStatusStale says "Stale"
+// in the language the app shows.
+func UsageQuotaStatusStale() string {
+	return Catalog.Say("usageQuotaStatusStale", nil)
+}
+
+// UsageQuotaStatusStale says "Stale"
+// in the language of msgs.
+func (msgs Messages) UsageQuotaStatusStale() string {
+	return Catalog.Format(msgs.locale, "usageQuotaStatusStale", nil)
+}
+
+// UsageQuotaStatusError says "Error"
+// in the language the app shows.
+func UsageQuotaStatusError() string {
+	return Catalog.Say("usageQuotaStatusError", nil)
+}
+
+// UsageQuotaStatusError says "Error"
+// in the language of msgs.
+func (msgs Messages) UsageQuotaStatusError() string {
+	return Catalog.Format(msgs.locale, "usageQuotaStatusError", nil)
+}
+
+// UsageQuotaLowWarning says "{window} {pct} left"
+// in the language the app shows.
+func UsageQuotaLowWarning(window string, pct string) string {
+	return Catalog.Say("usageQuotaLowWarning", map[string]any{"window": window, "pct": pct})
+}
+
+// UsageQuotaLowWarning says "{window} {pct} left"
+// in the language of msgs.
+func (msgs Messages) UsageQuotaLowWarning(window string, pct string) string {
+	return Catalog.Format(msgs.locale, "usageQuotaLowWarning", map[string]any{"window": window, "pct": pct})
+}
+
+// UsageQuotaLowWarningReset says "{window} {pct} left · resets in {time}"
+// in the language the app shows.
+func UsageQuotaLowWarningReset(window string, pct string, time_ string) string {
+	return Catalog.Say("usageQuotaLowWarningReset", map[string]any{"window": window, "pct": pct, "time": time_})
+}
+
+// UsageQuotaLowWarningReset says "{window} {pct} left · resets in {time}"
+// in the language of msgs.
+func (msgs Messages) UsageQuotaLowWarningReset(window string, pct string, time_ string) string {
+	return Catalog.Format(msgs.locale, "usageQuotaLowWarningReset", map[string]any{"window": window, "pct": pct, "time": time_})
+}
+
+// UsageBalanceLabel says "Balance"
+// in the language the app shows.
+func UsageBalanceLabel() string {
+	return Catalog.Say("usageBalanceLabel", nil)
+}
+
+// UsageBalanceLabel says "Balance"
+// in the language of msgs.
+func (msgs Messages) UsageBalanceLabel() string {
+	return Catalog.Format(msgs.locale, "usageBalanceLabel", nil)
+}

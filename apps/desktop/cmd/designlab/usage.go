@@ -1,6 +1,9 @@
 package main
 
 import (
+	"fmt"
+	"maps"
+	"net/http"
 	"net/url"
 	"slices"
 	"time"
@@ -8,7 +11,176 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 )
 
+func (c *labClient) ensureUsageSettingsLocked() *gateway.UsageSettingsView {
+	if c.usageSettings == nil {
+		updated := time.Now().Add(-3 * time.Hour).UnixMilli()
+		c.usageSettings = &gateway.UsageSettingsView{
+			Currency:           "USD",
+			CnyRate:            7.25,
+			Models:             map[string]gateway.UsageModelPriceOverride{},
+			BalanceConfigs:     map[string]gateway.UsageBalanceConfig{},
+			ModelsDevUpdatedAt: &updated,
+		}
+	}
+	if c.usageSettings.Models == nil {
+		c.usageSettings.Models = map[string]gateway.UsageModelPriceOverride{}
+	}
+	if c.usageSettings.BalanceConfigs == nil {
+		c.usageSettings.BalanceConfigs = map[string]gateway.UsageBalanceConfig{}
+	}
+	return c.usageSettings
+}
+
+func (c *labClient) ensureUsageQuotasLocked(refresh bool) gateway.UsageQuotasResponse {
+	if c.world.blank {
+		return gateway.UsageQuotasResponse{UpdatedAt: time.Now().UnixMilli(), Quotas: []gateway.UsageProviderQuota{}}
+	}
+	if c.usageQuotas == nil || refresh {
+		now := time.Now()
+		nowMs := now.UnixMilli()
+		reset5h := now.Add(80 * time.Minute).UnixMilli()
+		reset7d := now.Add(102 * time.Hour).UnixMilli()
+		resetOpenAI := now.Add(24 * time.Minute).UnixMilli()
+		c.usageQuotas = &gateway.UsageQuotasResponse{
+			UpdatedAt: nowMs,
+			Quotas: []gateway.UsageProviderQuota{
+				{
+					Provider:  "anthropic",
+					Label:     "Anthropic",
+					Kind:      "subscription",
+					Status:    "ok",
+					UpdatedAt: nowMs,
+					Windows: []gateway.UsageQuotaWindow{
+						{
+							ID:               "5h",
+							Label:            "5h 窗口",
+							UsedPercent:      88,
+							RemainingPercent: 12,
+							ResetsAt:         &reset5h,
+							Source:           "api",
+						},
+						{
+							ID:               "7d",
+							Label:            "7d 窗口",
+							UsedPercent:      42,
+							RemainingPercent: 58,
+							ResetsAt:         &reset7d,
+							Source:           "api",
+						},
+					},
+				},
+				{
+					Provider:  "openai",
+					Label:     "OpenAI",
+					Kind:      "subscription",
+					Status:    "stale",
+					UpdatedAt: nowMs - 12*60*1000,
+					Windows: []gateway.UsageQuotaWindow{
+						{
+							ID:               "5h",
+							Label:            "5h 窗口",
+							UsedPercent:      96,
+							RemainingPercent: 4,
+							ResetsAt:         &resetOpenAI,
+							Source:           "api",
+						},
+					},
+				},
+				{
+					Provider:  "deepseek",
+					Label:     "DeepSeek",
+					Kind:      "balance",
+					Status:    "ok",
+					UpdatedAt: nowMs,
+					Balance: &gateway.UsageBalanceView{
+						Amount:    48.60,
+						Currency:  "CNY",
+						Display:   "¥48.60",
+						UpdatedAt: nowMs,
+					},
+				},
+			},
+		}
+	}
+	return *c.usageQuotas
+}
+
+func (c *labClient) usageRoute(method, route, rawPath string, body any, out any) (bool, error) {
+	switch route {
+	case "/api/v1/platform/usage":
+		if method != http.MethodGet {
+			return true, nil
+		}
+		if c.world.failReads {
+			return true, errLabSettings
+		}
+		return true, roundTrip(c.usageSummary(rawPath), out)
+	case "/api/v1/platform/usage/quotas":
+		if method != http.MethodGet {
+			return true, nil
+		}
+		if c.world.failReads {
+			return true, errLabSettings
+		}
+		u, _ := url.Parse(rawPath)
+		refresh := u.Query().Get("refresh") == "1"
+		return true, roundTrip(c.ensureUsageQuotasLocked(refresh), out)
+	case "/api/v1/platform/usage/settings":
+		settings := c.ensureUsageSettingsLocked()
+		if method == http.MethodPatch {
+			if patch, ok := body.(map[string]any); ok {
+				if cur, ok := patch["currency"].(string); ok && (cur == "USD" || cur == "CNY") {
+					settings.Currency = cur
+				}
+				if rate, ok := patch["cnyRate"].(float64); ok && rate > 0 {
+					settings.CnyRate = rate
+				}
+				c.usageRev++
+			}
+		} else if c.world.failReads {
+			return true, errLabSettings
+		}
+		if out == nil {
+			return true, nil
+		}
+		return true, roundTrip(settings, out)
+	case "/api/v1/platform/usage/pricing":
+		if method != http.MethodPut {
+			return true, nil
+		}
+		settings := c.ensureUsageSettingsLocked()
+		var payload struct {
+			ModelKey string                           `json:"modelKey"`
+			Price    *gateway.UsageModelPriceOverride `json:"price"`
+		}
+		if err := roundTrip(body, &payload); err != nil {
+			return true, err
+		}
+		if payload.ModelKey != "" {
+			if payload.Price == nil {
+				delete(settings.Models, payload.ModelKey)
+			} else {
+				settings.Models[payload.ModelKey] = *payload.Price
+			}
+			c.usageRev++
+		}
+		return true, nil
+	case "/api/v1/platform/usage/pricing/refresh":
+		if method != http.MethodPost {
+			return true, nil
+		}
+		settings := c.ensureUsageSettingsLocked()
+		now := time.Now().UnixMilli()
+		settings.ModelsDevUpdatedAt = &now
+		c.usageRev++
+		return true, nil
+	default:
+		return false, nil
+	}
+}
+
 func (c *labClient) usageSummary(rawPath string) gateway.UsageSummaryResponse {
+	settings := c.ensureUsageSettingsLocked()
 	u, _ := url.Parse(rawPath)
 	q := u.Query()
 	rangeKey := q.Get("range")
@@ -21,11 +193,16 @@ func (c *labClient) usageSummary(rawPath string) gateway.UsageSummaryResponse {
 	if costMode == "" {
 		costMode = "dual"
 	}
+	overrides := maps.Clone(settings.Models)
 	resp := gateway.UsageSummaryResponse{
-		Stamp:      "designlab-v1",
-		Range:      rangeKey,
-		BucketUnit: "day",
-		CostMode:   costMode,
+		Stamp:              fmt.Sprintf("designlab-v%d", c.usageRev+1),
+		Range:              rangeKey,
+		BucketUnit:         "day",
+		CostMode:           costMode,
+		Currency:           settings.Currency,
+		CnyRate:            settings.CnyRate,
+		PriceOverrides:     overrides,
+		ModelsDevUpdatedAt: settings.ModelsDevUpdatedAt,
 		Projects: []gateway.UsageFilterOption{
 			{Value: labCwdMain, Label: "pig"},
 			{Value: labCwdOther, Label: "piggy-mygo"},
@@ -311,7 +488,9 @@ func (c *labClient) usageSummary(rawPath string) gateway.UsageSummaryResponse {
 		})
 	}
 	if provider == "" || provider == "local" {
-		resp.UnpricedModels = []string{"local/qwen3-coder"}
+		if _, priced := settings.Models["local/qwen3-coder"]; !priced {
+			resp.UnpricedModels = []string{"local/qwen3-coder"}
+		}
 	}
 	return resp
 }
