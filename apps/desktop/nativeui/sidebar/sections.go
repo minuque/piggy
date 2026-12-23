@@ -268,6 +268,7 @@ func (s *State) Rebuild(hub *session.Hub) {
 	s.RowsSig.Set(nextRows)
 	s.WorkingSig.Set(workingRows)
 	s.SettledSig.Set(settled)
+	s.DispatcherSig.Set(dispatcherEntry(hub))
 	s.RootCountSig.Set(s.RootSessionCount)
 	s.ActiveID.Set(hub.ActiveSessionID)
 	s.SyncSelection(hub)

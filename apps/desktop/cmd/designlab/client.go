@@ -34,6 +34,7 @@ type labSession struct {
 	queue      []gateway.QueuedMessage
 	usage      *gateway.ContextUsageEstimate
 	extUI      *gateway.ExtensionUISnapshot
+	readonly   bool
 }
 
 type labWorld struct {
@@ -44,6 +45,7 @@ type labWorld struct {
 	blank      bool
 	failReads  bool
 	archives   map[string]int64
+	dispatches []gateway.DispatchRecord
 }
 
 var (
@@ -116,6 +118,7 @@ func (c *labClient) snapshotLocked(s *labSession) gateway.SessionSnapshot {
 		Queue:         slices.Clone(s.queue),
 		Tasks:         slices.Clone(s.tasks),
 		ExtensionUI:   s.extUI,
+		Readonly:      s.readonly,
 	}
 }
 
@@ -196,6 +199,7 @@ func (c *labClient) Connect(context.Context) (*gateway.ServerSnapshot, error) {
 		Revision:        1,
 		Sessions:        metas,
 		RunningSessions: c.runningLocked(),
+		Dispatches:      slices.Clone(c.world.dispatches),
 		Models:          models,
 		DefaultModel:    &gateway.DefaultModelView{Provider: def.Provider, ID: def.ID},
 		WorkspaceGit: map[string]gateway.WorkspaceGit{

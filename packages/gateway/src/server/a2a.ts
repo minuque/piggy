@@ -38,6 +38,7 @@ export interface A2aOptions {
   archives: SessionArchivesStore
   inboxes: SessionInboxStore
   trusted?(sourceSessionId: string, targetSessionId: string): boolean
+  acting?(action: "send" | "stop", sourceSessionId: string, targetSessionId: string): void
 }
 
 const invalid = (message: string) => new GatewayError("invalid_request", message)
@@ -121,6 +122,8 @@ export class A2a {
       this.markWoken(targetSessionId, sessionId)
     } else this.addGrants(sessionId, targetSessionId, -1)
 
+    this.options.acting?.("send", sessionId, targetSessionId)
+
     try {
       await this.use(targetSessionId, (host) =>
         host.deliver(this.note(source, as, message), { steer: call.steer === true }),
@@ -169,6 +172,8 @@ export class A2a {
     const target = await this.controlled(call.sessionId, targetSessionId, "stop")
     const { sessionId, title, running } = this.describe(target)
     let withdrawn: AgentNote[] = []
+
+    this.options.acting?.("stop", call.sessionId, targetSessionId)
 
     if (this.options.service.liveSession(targetSessionId))
       await this.use(targetSessionId, async (host) => {

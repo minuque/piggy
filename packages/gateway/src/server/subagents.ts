@@ -28,6 +28,7 @@ import { canonicalizePath } from "../infra/directory.js"
 import type { SessionArchivesStore } from "../store/session-archives.js"
 import type { GatewayHandlers } from "./gateway-broker.js"
 import type { LiveSessionHooks, LiveSessions, SettledEvent } from "./live-sessions.js"
+import { resolveModel } from "./resolve-model.js"
 
 const REPORT_CHARS = 16_000
 const ANSWER_CHARS = 50_000
@@ -121,7 +122,7 @@ const within = (root: string, path: string) => {
   return rest === "" || (!rest.startsWith("..") && !isAbsolute(rest))
 }
 
-export class Subagents implements LiveSessionHooks {
+export class Subagents implements Omit<LiveSessionHooks, "activity"> {
   private readonly runs = new Map<string, Run>()
   private readonly failures = new Map<string, string>()
   private readonly reserved = new Set<string>()
@@ -621,22 +622,8 @@ export class Subagents implements LiveSessionHooks {
 
   private async resolveModel(value: unknown, inherited: ModelRef): Promise<ModelRef> {
     if (value === undefined) return inherited
-    const wanted = requireText(value, "model", 256)
     const { models } = await this.options.service.listModels()
-    const matches = models.filter(
-      (item) => `${item.provider}/${item.id}` === wanted || item.id === wanted,
-    )
-    const match =
-      matches.find((item) => `${item.provider}/${item.id}` === wanted) ??
-      matches.find((item) => item.provider === inherited.provider) ??
-      (matches.length === 1 ? matches[0] : undefined)
-
-    if (match) return { provider: match.provider, id: match.id }
-    throw invalid(
-      matches.length
-        ? `Model ${wanted} is offered by ${matches.map((item) => item.provider).join(", ")}; use provider/id`
-        : `Model ${wanted} is not available`,
-    )
+    return resolveModel(value, models, inherited.provider)
   }
 
   private async resolveCwd(value: unknown, parentCwd: string): Promise<string> {

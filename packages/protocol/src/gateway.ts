@@ -1,4 +1,5 @@
 import type { A2aCall, A2aCallResult } from "./a2a.js"
+import type { DispatcherCall, DispatcherCallResult } from "./dispatcher.js"
 import type { HostErrorCode } from "./host.js"
 import type { SubagentCall, SubagentCallResult } from "./subagent.js"
 
@@ -33,6 +34,7 @@ export type GatewayCall =
   | { op: "context.handoff"; sessionId: string; summary: string }
   | SubagentCall
   | A2aCall
+  | DispatcherCall
 
 export type GatewayCallResult =
   | { op: "context.search"; hits: ContextSearchHit[]; more: boolean }
@@ -40,6 +42,7 @@ export type GatewayCallResult =
   | { op: "context.handoff"; summary: string; tokensBefore?: number }
   | SubagentCallResult
   | A2aCallResult
+  | DispatcherCallResult
 
 export type GatewayCallFor<Op extends GatewayCall["op"]> = Extract<GatewayCall, { op: Op }>
 

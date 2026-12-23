@@ -23,6 +23,7 @@ type State struct {
 	Cwd     *ui.Signal[string]
 	CwdPath *ui.Signal[string]
 	Parent  *ui.Signal[Parent]
+	Access  *ui.Signal[Access]
 
 	name    string
 	session string
@@ -32,6 +33,7 @@ type State struct {
 type Parent struct {
 	ID    string
 	Title string
+	Back  string
 }
 
 type Actions struct {
@@ -51,6 +53,7 @@ func NewState() *State {
 		Cwd:     ui.NewSignal(""),
 		CwdPath: ui.NewSignal(""),
 		Parent:  ui.NewSignal(Parent{}),
+		Access:  ui.NewSignal(Access{}),
 	}
 }
 
@@ -160,6 +163,12 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 			})
 		})
 
+		ui.DynamicOn(st.Access.Get, func(access Access) {
+			if access.Readonly {
+				viewAccess(hub, access)
+			}
+		})
+
 		ui.Show(func() bool { return act.ShowMetrics.Get() && act.Metrics.Get() != "" }, func() {
 			ui.Text(act.Metrics).Style(theme.Text(theme.TextXS), style.TextColor(style.Palette.TextMuted), style.MaxLines(1), style.NoShrink(true))
 		})
@@ -177,7 +186,7 @@ func crumbSlash(ts *theme.ThemeState) {
 }
 
 func viewParent(ts *theme.ThemeState, hub *session.Hub, parent Parent) {
-	btn := ui.ButtonBase().Key("header-parent").Label(locales.SidebarOpenParent()).Tooltip(locales.SidebarOpenParent()).
+	btn := ui.ButtonBase().Key("header-parent").Label(parent.Back).Tooltip(parent.Back).
 		Style(
 			style.Height(theme.ControlSM),
 			style.Padding(0, theme.Space2, 0, theme.Space1),

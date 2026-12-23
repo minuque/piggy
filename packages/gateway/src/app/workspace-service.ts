@@ -1,5 +1,5 @@
-import { mkdir } from "node:fs/promises"
-import { join } from "node:path"
+import { mkdir, rm } from "node:fs/promises"
+import { dirname, join } from "node:path"
 import type {
   ManagedWorktree,
   SessionMetadata,
@@ -48,9 +48,11 @@ export function requireAccess(access: unknown): asserts access is WorkspaceAcces
 export class WorkspaceService {
   readonly occupancy = new WorkspaceOccupancy()
   readonly worktrees: WorktreeManager
+  readonly dispatcherDir: string
   private readonly scratchRoot: string
 
   constructor({ sessionDir, piggyHome, worktreeBase }: WorkspaceServiceOptions) {
+    this.dispatcherDir = canonicalizePath(piggyHomeFile("dispatcher", sessionDir, piggyHome))
     this.scratchRoot = canonicalizePath(piggyHomeFile("scratch", sessionDir, piggyHome))
     this.worktrees = new WorktreeManager({
       file: managedWorktreesFile(sessionDir, piggyHome),
@@ -131,6 +133,29 @@ export class WorkspaceService {
     await this.worktrees.removeWorktree(path, options)
   }
 
+  async removeScratch(path: string): Promise<void> {
+    const key = canonicalizePath(path)
+
+    if (canonicalizePath(dirname(key)) !== this.scratchRoot)
+      throw new GatewayError("invalid_request", `Not a scratch folder: ${path}`)
+    const [occupant] = this.occupancy.overlapping(key)
+
+    if (occupant)
+      throw new SessionBusyError(`Session ${occupant.sessionId} is still open in ${path}`)
+    await rm(key, { recursive: true, force: true, maxRetries: 5 })
+  }
+
+  async reclaimable(cwd: string): Promise<string | undefined> {
+    if (canonicalizePath(dirname(cwd)) === this.scratchRoot) return cwd
+    if (!this.worktrees.owns(cwd)) return undefined
+    return (await this.worktrees.list()).find((item) => isPathWithin(item.worktreePath, cwd))
+      ?.worktreePath
+  }
+
+  reclaim(root: string): Promise<void> {
+    return this.worktrees.owns(root) ? this.removeWorktree(root) : this.removeScratch(root)
+  }
+
   handoff(
     request: Omit<WorkspaceRequest, "access" | "isolate"> & { cwd: string },
   ): Promise<WorktreeHandoff> {
@@ -146,7 +171,8 @@ export class WorkspaceService {
     })
 
     return (cwd) => {
-      if (isPathWithin(this.scratchRoot, cwd)) return { ephemeral: true }
+      if (isPathWithin(this.scratchRoot, cwd) || isPathWithin(this.dispatcherDir, cwd))
+        return { ephemeral: true }
       if (!this.worktrees.owns(cwd)) return undefined
       const record = records.find((item) => isPathWithin(item.worktreePath, cwd))
       return { ephemeral: true, ...(record ? { projectCwd: record.repoRoot } : {}) }

@@ -41,7 +41,7 @@ func (h *Hub) IsSessionAwaitingAnswer(id string) bool {
 			return true
 		}
 	}
-	return false
+	return h.IsDispatcher(id) && h.Dispatcher.AwaitingAnswer
 }
 
 func (h *Hub) SyncCloseGuard() {
@@ -117,6 +117,9 @@ func (h *Hub) HomeTargetCwd() string {
 }
 
 func (h *Hub) ActiveCwd() string {
+	if h.IsDispatcher(h.ActiveSessionID) {
+		return ""
+	}
 	if IsDraftSessionID(h.ActiveSessionID) {
 		if cwd := DraftSessionCwd(h.ActiveSessionID); cwd != "" {
 			return cwd
@@ -146,6 +149,9 @@ func (h *Hub) SessionTitle(s gateway.SessionMetadata) string {
 			}
 		}
 		return locales.NewSession()
+	}
+	if s.Dispatcher {
+		return locales.DispatcherTitle()
 	}
 	if strings.TrimSpace(s.SessionName) != "" {
 		return strings.TrimSpace(s.SessionName)

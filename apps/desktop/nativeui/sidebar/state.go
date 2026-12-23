@@ -89,6 +89,7 @@ type State struct {
 	ConnectingSig     *ui.Signal[bool]
 	ConnErrorSig      *ui.Signal[string]
 	SessionsRev       *ui.Signal[uint64]
+	DispatcherSig     *ui.Signal[DispatcherEntry]
 	Rows              []RowItem
 	Filtered          []gateway.SessionMetadata
 	WorkingSessions   []gateway.SessionMetadata
@@ -123,6 +124,7 @@ func NewState() *State {
 		CollapsedRev:      ui.NewSignal(uint64(0)),
 		FoldedRev:         ui.NewSignal(uint64(0)),
 		ScopeMenuOpen:     ui.NewSignal(false),
+		DispatcherSig:     ui.NewSignal(DispatcherEntry{}),
 		ScopeSearchQuery:  ui.NewSignal(""),
 		IconsRev:          ui.NewSignal(uint64(0)),
 		Palette:           kit.NewPaletteState(),
@@ -507,6 +509,7 @@ func (s *State) SyncStatus(hub *session.Hub) {
 	s.ModeSig.Set(hub.Prefs.SidebarMode)
 	s.WorkingEnabledSig.Set(hub.Prefs.SidebarWorkingShelf)
 	s.ActiveID.Set(hub.ActiveSessionID)
+	s.DispatcherSig.Set(dispatcherEntry(hub))
 	s.SyncSelection(hub)
 }
 

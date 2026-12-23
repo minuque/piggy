@@ -45,6 +45,12 @@ func (w *Workbench) viewMainWithWorkspace(slotW func() float32) {
 			}, func() {
 				w.viewHeader(slotW)
 			})
+			ui.Show(w.board.Attention.Shown, func() {
+				board.ViewAttention(w.themeState, w.board.Attention, w.hub, func(id string) {
+					w.hub.SelectSession(id)
+					w.activatePanelView(panelChat)
+				})
+			})
 			ui.Column().Style(
 				style.Grow(1),
 				style.Width(style.Fill),

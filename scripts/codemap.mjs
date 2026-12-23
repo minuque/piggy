@@ -21,6 +21,10 @@ const QUICK_ROUTES = [
     "`packages/protocol/src/a2a.ts` → `packages/extensions/src/agent-to-agent/` → `packages/gateway/src/server/a2a.ts`、`store/session-inbox.ts`、`domains/session/agent-notes.ts` → `apps/desktop/nativeui/session/a2a_tool.go`、`transcript/peer_card.go`",
   ],
   [
+    "调度器 / 任务账本 / 待处理条",
+    "`packages/protocol/src/dispatcher.ts` → `packages/extensions/src/dispatcher/` → `packages/gateway/src/server/dispatcher.ts`、`store/dispatch-ledger.ts`、`domains/session/dispatcher-meta.ts`、`domains/workspace/worktree-merge.ts` → `apps/desktop/nativeui/gateway/dispatch.go`、`session/hub_dispatcher.go`、`session/dispatch_tool.go`、`board/attention.go`、`sidebar/dispatcher.go`、`header/access.go`、`transcript/dispatch_card.go`",
+  ],
+  [
     "工作区占用 / 只读会话 / 托管 worktree",
     "`packages/protocol/src/workspace.ts` → `packages/gateway/src/domains/workspace/`、`app/workspace-service.ts`、`app/session-tools.ts`、`domains/session/session-access.ts`",
   ],
@@ -236,14 +240,17 @@ export const CODEMAP_SECTIONS = [
       },
       {
         dir: "packages/gateway/src/domains/workspace",
-        role: "已授权工作区、Git 状态、占用与隔离策略、托管 worktree",
+        role: "已授权工作区、Git 状态、占用与隔离策略、托管 worktree 与合入",
       },
       { dir: "packages/gateway/src/infra", role: "本机目录/Git diff/gitignore、Pi 定位与按需加载" },
       {
         dir: "packages/gateway/src/server",
         role: "HTTP 路由、WebSocket 推送、文件/搜索接口与宿主代理",
       },
-      { dir: "packages/gateway/src/store", role: "偏好、快捷键、归档会话与扩展白名单持久化" },
+      {
+        dir: "packages/gateway/src/store",
+        role: "偏好、快捷键、归档会话、扩展白名单与调度账本持久化",
+      },
       { dir: "packages/gateway/test", role: "网关单测与夹具", summaryOnly: true },
     ],
   },
@@ -275,6 +282,11 @@ export const CODEMAP_SECTIONS = [
       {
         dir: "packages/extensions/src/context-references",
         role: "Context Tools：会话引用、本会话历史检索与上下文交接扩展",
+        extDir: true,
+      },
+      {
+        dir: "packages/extensions/src/dispatcher",
+        role: "Dispatcher：派发、跟踪、迁出与清理独立任务会话的工具扩展",
         extDir: true,
       },
       { dir: "packages/extensions/src/file-mentions", role: "@ 文件引用展开扩展", extDir: true },

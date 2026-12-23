@@ -196,6 +196,10 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 		w.sidebar.SessionsRev.Get()
 		return w.hub.PeerSession(subject)
 	}
+	w.transcript.FindDispatch = func(subject session.DispatchSubject) string {
+		w.sidebar.SessionsRev.Get()
+		return w.hub.DispatchSession(subject)
+	}
 	w.transcript.HasSessions = func() bool { return w.sidebar.RootCountSig.Get() > 0 }
 	w.transcript.CanAnnotate = func() bool { return !w.composer.DisabledSig.Peek() && !w.composer.Answering() }
 	w.transcript.OnNote = w.addNote

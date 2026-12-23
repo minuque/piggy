@@ -12,7 +12,7 @@ type Events = ExtensionAPI["events"]
 
 const SEARCH_TOOL = "context_search"
 const READ_TOOL = "context_read"
-const HANDOFF_TOOL = "context_handoff"
+export const HANDOFF_TOOL = "context_handoff"
 
 const text = (value: string) => [{ type: "text" as const, text: value }]
 

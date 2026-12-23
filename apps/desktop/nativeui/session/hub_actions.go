@@ -1,6 +1,7 @@
 package session
 
 import (
+	"cmp"
 	"context"
 	"strings"
 	"time"
@@ -163,7 +164,7 @@ func (h *Hub) CreateSession(cwd string) {
 		return
 	}
 	if cwd == "" {
-		cwd = h.ActiveCwd()
+		cwd = cmp.Or(h.ActiveCwd(), h.HomeTargetCwd())
 	}
 	h.startSession(func(ctx context.Context) (*gateway.SessionSnapshot, string, error) {
 		snap, err := h.Client.CreateSession(ctx, cwd)

@@ -108,6 +108,7 @@ type State struct {
 	OnOpenSession    func(id string)
 	FindSubagent     func(session.SubagentSubject) string
 	FindPeer         func(session.PeerSubject) string
+	FindDispatch     func(session.DispatchSubject) string
 	HasSessions      func() bool
 	CanAnnotate      func() bool
 	noteState

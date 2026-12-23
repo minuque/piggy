@@ -21,6 +21,7 @@ import {
   type SessionArchivesStore,
 } from "../store/session-archives.js"
 import type { A2a } from "./a2a.js"
+import type { Dispatcher } from "./dispatcher.js"
 import { fsRoutes } from "./fs-routes.js"
 import {
   HttpError,
@@ -37,6 +38,7 @@ export type PlatformRequestDeps = HttpDeps & {
   preferences: PreferencesStore
   sessionArchives: SessionArchivesStore
   a2a: Pick<A2a, "forget">
+  dispatcher: Pick<Dispatcher, "forget">
   keybindings: KeybindingsStore
   sessions: {
     evictSession(sessionId: string): Promise<void>
@@ -177,6 +179,7 @@ const platformRoutes = {
     await ctx.deps.hostService.deleteSession(id)
     await ctx.deps.sessionArchives.remove(id)
     await ctx.deps.a2a.forget(id)
+    await ctx.deps.dispatcher.forget(id)
     return { ok: true }
   },
 

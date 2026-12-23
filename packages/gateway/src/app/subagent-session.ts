@@ -2,6 +2,7 @@ import type { CreateAgentSessionOptions, ToolDefinition } from "@earendil-works/
 import {
   A2A_TOOLS,
   ASK_TOOL,
+  DISPATCH_TOOLS,
   SUBAGENT_ANSWER_TOOL,
   SUBAGENT_LIST_TOOL,
   SUBAGENT_REPLY_TOOL,
@@ -13,7 +14,13 @@ import {
 
 export type ToolOptions = Pick<CreateAgentSessionOptions, "tools" | "excludeTools" | "customTools">
 
-const WITHHELD = [SUBAGENT_SPAWN_TOOL, SUBAGENT_STOP_TOOL, ASK_TOOL, ...A2A_TOOLS]
+const WITHHELD = [
+  SUBAGENT_SPAWN_TOOL,
+  SUBAGENT_STOP_TOOL,
+  ASK_TOOL,
+  ...A2A_TOOLS,
+  ...DISPATCH_TOOLS,
+]
 const ALWAYS = [SUBAGENT_SEND_TOOL, SUBAGENT_ANSWER_TOOL, SUBAGENT_LIST_TOOL]
 const MCP_PREFIX = "mcp__"
 

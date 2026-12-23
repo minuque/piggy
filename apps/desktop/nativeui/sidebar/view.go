@@ -143,6 +143,8 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 			viewScopeMenu(ts, st, hub, act)
 		}, ui.Placement{Side: ui.SideBottom, Align: style.Start, Offset: 6})
 
+		viewDispatcherEntry(ts, st, hub, act)
+
 		ui.Show(func() bool { return len(st.RowsSig.Get()) == 0 }, func() {
 			ui.Column().Style(style.Grow(1), style.Width(style.Fill), style.Padding(theme.Space3, 0)).Children(func() {
 				ui.Dynamic(func() {

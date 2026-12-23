@@ -31,6 +31,7 @@ type State struct {
 	external       *ui.Signal[bool]
 	hasAttachments *ui.Signal[bool]
 	Subagents      *SubagentBar
+	Attention      *AttentionBar
 }
 
 func NewState() *State {
@@ -49,6 +50,7 @@ func NewState() *State {
 		external:       ui.NewSignal(false),
 		hasAttachments: ui.NewSignal(false),
 		Subagents:      newSubagentBar(),
+		Attention:      newAttentionBar(),
 	}
 }
 
@@ -75,6 +77,7 @@ func (s *State) SyncHub(hub *session.Hub) {
 	}
 	s.external.Set(hub.ActiveExternalTurn())
 	s.Subagents.Sync(hub)
+	s.Attention.Sync(hub)
 	s.hasAttachments.Set(len(hub.Attachments) > 0 || len(hub.Pasted) > 0)
 	s.Outdated.Set(Outdated{
 		Show: hub.ExtensionsOutdated && hub.ActiveSessionID != "",

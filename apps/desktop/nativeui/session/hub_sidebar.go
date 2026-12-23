@@ -1,6 +1,7 @@
 package session
 
 import (
+	"cmp"
 	"context"
 	"path/filepath"
 	"slices"
@@ -85,7 +86,7 @@ func (h *Hub) OpenDraftSession(cwd string) string {
 		targetCwd = strings.TrimSpace(h.ActiveCwd())
 	}
 	if targetCwd == "" {
-		targetCwd = strings.TrimSpace(h.DefaultCwd)
+		targetCwd = strings.TrimSpace(cmp.Or(h.HomeTargetCwd(), h.DefaultCwd))
 	}
 	targetCwd = filepath.Clean(targetCwd)
 	id := DraftSessionID(targetCwd)
@@ -206,6 +207,9 @@ func (h *Hub) SessionByID(id string) (gateway.SessionMetadata, bool) {
 		if s.ID == id {
 			return s, true
 		}
+	}
+	if h.IsDispatcher(id) {
+		return *h.Dispatcher, true
 	}
 	return gateway.SessionMetadata{}, false
 }
@@ -410,6 +414,9 @@ func (h *Hub) pruneFinished() {
 	alive := make(map[string]struct{}, len(h.Sessions))
 	for _, s := range h.Sessions {
 		alive[s.ID] = struct{}{}
+	}
+	if h.Dispatcher != nil {
+		alive[h.Dispatcher.ID] = struct{}{}
 	}
 	for id := range h.Finished {
 		if _, ok := alive[id]; !ok {

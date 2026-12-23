@@ -12,6 +12,7 @@ import {
 } from "@earendil-works/pi-coding-agent"
 import { defaultTaskLogRoot } from "@piggy/environment"
 import {
+  DISPATCHER_ENTRY,
   SUBAGENT_ENTRY,
   type ComposerCommand,
   type ContextUsageEstimate,
@@ -52,6 +53,7 @@ import {
   AttachmentStore,
   exportSessionFile,
   forkPoint,
+  isDispatcherSession,
   PiHostSession,
   readSessionAccess,
   readSubagentSpec,
@@ -74,15 +76,17 @@ import {
   WorkspaceGitStore,
   workspaceGitFile,
 } from "../domains/workspace/index.js"
-import { canonicalizePath } from "../infra/directory.js"
+import { canonicalizePath, isPathWithin } from "../infra/directory.js"
 import { createSharedEventBus } from "../infra/event-bus.js"
 import { piggyHomeFile } from "../infra/piggy-file.js"
 import { ExtensionAllowlist, extensionKey } from "../store/extension-allowlist.js"
 import { createDefaultRuntime } from "./service-support.js"
 import { occupancyMode, sessionToolOptions } from "./session-tools.js"
-import { WorkspaceService } from "./workspace-service.js"
+import { WorkspaceService, type WorkspaceGrant } from "./workspace-service.js"
 
 export type Runtime = Awaited<ReturnType<typeof ModelRuntime.create>>
+
+export type ReadyGrant = Extract<WorkspaceGrant, { status: "ready" }>
 
 type SessionFactory = typeof createAgentSession
 
@@ -436,13 +440,28 @@ export class PiHostService implements SessionService {
       sessionId: id,
       ...(cwd ? { cwd } : {}),
     })
+    return this.createSessionAt(grant, options)
+  }
 
+  async createSessionAt(grant: ReadyGrant, options: CreateSessionOptions): Promise<SessionRuntime> {
     try {
       return await this.createSessionIn({ ...options, cwd: grant.cwd })
     } catch (error) {
-      await this.workspace.abandon(id, grant.worktree)
+      await this.workspace.abandon(options.id, grant.worktree)
       throw error
     }
+  }
+
+  async createDispatcher(name: string): Promise<string> {
+    const cwd = this.workspace.dispatcherDir
+
+    await mkdir(cwd, { recursive: true })
+    const manager = SessionManager.create(cwd, this.options.sessionDir)
+    const sessionId = manager.getSessionId()
+
+    manager.appendCustomEntry(DISPATCHER_ENTRY, { sessionId })
+    manager.appendSessionInfo(name)
+    return this.persistFork(manager)
   }
 
   private async createSessionIn(options: CreateSessionOptions): Promise<SessionRuntime> {
@@ -511,7 +530,12 @@ export class PiHostService implements SessionService {
       sessionManager: manager,
       ...(loader ? { resourceLoader: loader } : {}),
       ...options,
-      ...sessionToolOptions(readSessionAccess(entries), subagent, shell),
+      ...sessionToolOptions(
+        readSessionAccess(entries),
+        subagent,
+        shell,
+        isDispatcherSession(entries, manager.getSessionId()),
+      ),
     })
     return this.trackSession(session)
   }
@@ -636,6 +660,8 @@ export class PiHostService implements SessionService {
     const path = await this.findSessionPath(sessionId)
 
     if (!path) throw new SessionNotFoundError(`Session ${sessionId} not found`)
+    const cwd = (await this.sessionMetadata()).find((item) => item.id === sessionId)?.cwd
+
     await rm(path, { force: true })
     await rm(join(defaultTaskLogRoot(), sessionId), {
       recursive: true,
@@ -644,7 +670,23 @@ export class PiHostService implements SessionService {
     this.turns.record(sessionId, undefined)
     this.sessionPaths.delete(sessionId)
     this.sessionsCache = undefined
+    if (cwd) await this.reclaimWorkspace(cwd)
     this.catalogChanged()
+  }
+
+  private async reclaimWorkspace(cwd: string): Promise<void> {
+    try {
+      const root = await this.workspace.reclaimable(cwd)
+      const shared =
+        root !== undefined &&
+        (await this.sessionMetadata()).some(
+          (item) => item.cwd !== undefined && isPathWithin(root, item.cwd),
+        )
+
+      if (root && !shared) await this.workspace.reclaim(root)
+    } catch (error) {
+      if (!(error instanceof GatewayError)) console.error("workspace reclaim failed:", error)
+    }
   }
 
   async dispose(): Promise<void> {

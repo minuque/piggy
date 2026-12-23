@@ -76,6 +76,29 @@ export {
 } from "./a2a.js"
 
 export {
+  describeDispatch,
+  DISPATCH_ACK_TOOL,
+  DISPATCH_CLEANUP_TOOL,
+  DISPATCH_HANDOFF_TOOL,
+  DISPATCH_LIST_TOOL,
+  DISPATCH_PROMPT_MAX,
+  DISPATCH_RECEIPT_ENTRY,
+  DISPATCH_SUMMARY_MAX,
+  DISPATCH_TASK_TOOL,
+  DISPATCH_TITLE_MAX,
+  DISPATCH_TOOLS,
+  DISPATCHER_ENTRY,
+  type DispatchDiffStats,
+  type DispatcherCall,
+  type DispatcherCallResult,
+  type DispatchOutcome,
+  type DispatchRecord,
+  type DispatchRequest,
+  type DispatchStatus,
+  type WorktreeHandoffResult,
+} from "./dispatcher.js"
+
+export {
   SUBAGENT_ANSWER_TOOL,
   SUBAGENT_ENTRY,
   SUBAGENT_LIST_TOOL,
@@ -282,6 +305,8 @@ export type {
   ClientMessage,
   Command,
   CommandResult,
+  DispatchCommand,
+  DispatchCommandResult,
   ProtocolError,
   ProtocolErrorCode,
   ProtocolVersion,

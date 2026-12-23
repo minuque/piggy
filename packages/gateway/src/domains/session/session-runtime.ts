@@ -227,6 +227,29 @@ export class PiHostSession implements SessionRuntime {
     this.events.emit(ASK_REPLY_CHANNEL, reply)
   }
 
+  awaitingAnswer(): boolean {
+    if (this.ui.dialogs().length > 0) return true
+    if (this.session.isIdle) return false
+    const answered = new Set<string>()
+    const branch = this.session.sessionManager.getBranch()
+
+    for (let index = branch.length - 1; index >= 0; index -= 1) {
+      const entry = branch[index]!
+
+      if (entry.type !== "message") continue
+      const { message } = entry
+
+      if (message.role === "toolResult") answered.add(message.toolCallId)
+      else if (message.role === "assistant")
+        return message.content.some(
+          (part) => part.type === "toolCall" && part.name === ASK_TOOL && !answered.has(part.id),
+        )
+      else return false
+    }
+
+    return false
+  }
+
   private askPending(toolCallId: string): boolean {
     if (this.session.isIdle) return false
     let called = false
@@ -353,7 +376,11 @@ export class PiHostSession implements SessionRuntime {
       attached: false,
       locked: false,
       revision: this.revision,
-      transcript: [...(inFlight ? [inFlight] : []), ...(this.shellItem ? [this.shellItem] : [])],
+      transcript: [
+        ...(inFlight ? [inFlight] : []),
+        ...this.projection.executing(),
+        ...(this.shellItem ? [this.shellItem] : []),
+      ],
       queue: this.queue.list(),
       tasks: this.tasks,
       notices: [...this.notices],

@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto"
 import type {
   Command,
   CommandResult,
+  DispatchCommand,
   RestoredDraft,
   ServerEvent,
   ServerMessage,
@@ -38,6 +39,7 @@ export type SettledEvent = Omit<Extract<SessionRuntimeEvent, { type: "settled" }
 
 export interface LiveSessionHooks {
   settled(sessionId: string, event: SettledEvent): void
+  activity(sessionId: string): void
   userMessage(sessionId: string): Promise<void>
   describe(session: SessionMetadata): SessionMetadata
 }
@@ -92,7 +94,10 @@ export class LiveSessions {
 
   constructor(private readonly options: LiveSessionOptions) {}
 
-  async execute(connection: ClientConnection, command: Command): Promise<CommandResult> {
+  async execute(
+    connection: ClientConnection,
+    command: Exclude<Command, DispatchCommand>,
+  ): Promise<CommandResult> {
     switch (command.command) {
       case "create_session": {
         const id = randomUUID()
@@ -573,6 +578,7 @@ export class LiveSessions {
       }
 
       for (const connection of live.connections) connection.send(message)
+      this.options.hooks?.activity(live.id)
       return
     }
 
@@ -595,6 +601,7 @@ export class LiveSessions {
 
       for (const connection of live.connections) connection.send(message)
     } else {
+      this.options.hooks?.activity(live.id)
       void this.broadcastSnapshot(live).catch((error) => this.options.reportError(error))
     }
 

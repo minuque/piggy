@@ -54,6 +54,9 @@ type SessionMetadata struct {
 
 	Ephemeral  bool   `json:"ephemeral,omitempty"`
 	ProjectCwd string `json:"projectCwd,omitempty"`
+
+	Dispatcher   bool   `json:"dispatcher,omitempty"`
+	DispatchedBy string `json:"dispatchedBy,omitempty"`
 }
 
 func (m SessionMetadata) ProjectDir() string {
@@ -218,6 +221,7 @@ type SessionSnapshot struct {
 	Queue              []QueuedMessage      `json:"queue"`
 	Tasks              []TaskInfo           `json:"tasks"`
 	Notices            []TranscriptItem     `json:"notices"`
+	Readonly           bool                 `json:"readonly,omitempty"`
 	ExtensionsOutdated bool                 `json:"extensionsOutdated,omitempty"`
 	ExtensionUI        *ExtensionUISnapshot `json:"extensionUi,omitempty"`
 }
@@ -232,6 +236,7 @@ type ServerSnapshot struct {
 	ScopedModels    bool                    `json:"scopedModels"`
 	WorkspaceGit    map[string]WorkspaceGit `json:"workspaceGit"`
 	RunningSessions map[string]int64        `json:"runningSessions,omitempty"`
+	Dispatches      []DispatchRecord        `json:"dispatches,omitempty"`
 }
 
 type Keybinding struct {
@@ -424,6 +429,7 @@ type ServerEvent struct {
 	Page         *TranscriptPageResponse  `json:"page,omitempty"`
 	RunningSince int64                    `json:"runningSince,omitempty"`
 	Interrupted  bool                     `json:"interrupted,omitempty"`
+	Records      []DispatchRecord         `json:"records,omitempty"`
 	Restored     *RestoredDraft           `json:"restored,omitempty"`
 }
 
@@ -435,6 +441,9 @@ type CommandResult struct {
 	Restored   *RestoredDraft    `json:"restored,omitempty"`
 	Tree       *SessionTreeView  `json:"tree,omitempty"`
 	EditorText string            `json:"editorText,omitempty"`
+	Dispatcher *SessionMetadata  `json:"dispatcher,omitempty"`
+	Records    []DispatchRecord  `json:"records,omitempty"`
+	Handoff    *WorktreeHandoff  `json:"handoff,omitempty"`
 }
 
 type SessionTreeNode struct {

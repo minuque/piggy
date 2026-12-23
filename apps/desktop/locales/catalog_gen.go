@@ -6442,6 +6442,594 @@ func (msgs Messages) SubagentMessage(name string) string {
 	return Catalog.Format(msgs.locale, "subagentMessage", map[string]any{"name": name})
 }
 
+// DispatcherTitle says "Dispatcher"
+// in the language the app shows.
+func DispatcherTitle() string {
+	return Catalog.Say("dispatcherTitle", nil)
+}
+
+// DispatcherTitle says "Dispatcher"
+// in the language of msgs.
+func (msgs Messages) DispatcherTitle() string {
+	return Catalog.Format(msgs.locale, "dispatcherTitle", nil)
+}
+
+// DispatcherBack says "Back to dispatcher"
+// in the language the app shows.
+func DispatcherBack() string {
+	return Catalog.Say("dispatcherBack", nil)
+}
+
+// DispatcherBack says "Back to dispatcher"
+// in the language of msgs.
+func (msgs Messages) DispatcherBack() string {
+	return Catalog.Format(msgs.locale, "dispatcherBack", nil)
+}
+
+// DispatcherAttention says "{count, plural, one {# task needs attention} other {# tasks need attention}}"
+// in the language the app shows.
+func DispatcherAttention(count int) string {
+	return Catalog.Say("dispatcherAttention", map[string]any{"count": count})
+}
+
+// DispatcherAttention says "{count, plural, one {# task needs attention} other {# tasks need attention}}"
+// in the language of msgs.
+func (msgs Messages) DispatcherAttention(count int) string {
+	return Catalog.Format(msgs.locale, "dispatcherAttention", map[string]any{"count": count})
+}
+
+// DispatchInbox says "Tasks needing attention"
+// in the language the app shows.
+func DispatchInbox() string {
+	return Catalog.Say("dispatchInbox", nil)
+}
+
+// DispatchInbox says "Tasks needing attention"
+// in the language of msgs.
+func (msgs Messages) DispatchInbox() string {
+	return Catalog.Format(msgs.locale, "dispatchInbox", nil)
+}
+
+// DispatchWaitingCount says "{count} waiting"
+// in the language the app shows.
+func DispatchWaitingCount(count int) string {
+	return Catalog.Say("dispatchWaitingCount", map[string]any{"count": count})
+}
+
+// DispatchWaitingCount says "{count} waiting"
+// in the language of msgs.
+func (msgs Messages) DispatchWaitingCount(count int) string {
+	return Catalog.Format(msgs.locale, "dispatchWaitingCount", map[string]any{"count": count})
+}
+
+// DispatchFailedCount says "{count} failed"
+// in the language the app shows.
+func DispatchFailedCount(count int) string {
+	return Catalog.Say("dispatchFailedCount", map[string]any{"count": count})
+}
+
+// DispatchFailedCount says "{count} failed"
+// in the language of msgs.
+func (msgs Messages) DispatchFailedCount(count int) string {
+	return Catalog.Format(msgs.locale, "dispatchFailedCount", map[string]any{"count": count})
+}
+
+// DispatchDoneCount says "{count} to wrap up"
+// in the language the app shows.
+func DispatchDoneCount(count int) string {
+	return Catalog.Say("dispatchDoneCount", map[string]any{"count": count})
+}
+
+// DispatchDoneCount says "{count} to wrap up"
+// in the language of msgs.
+func (msgs Messages) DispatchDoneCount(count int) string {
+	return Catalog.Format(msgs.locale, "dispatchDoneCount", map[string]any{"count": count})
+}
+
+// DispatchRunningCount says "{count} running"
+// in the language the app shows.
+func DispatchRunningCount(count int) string {
+	return Catalog.Say("dispatchRunningCount", map[string]any{"count": count})
+}
+
+// DispatchRunningCount says "{count} running"
+// in the language of msgs.
+func (msgs Messages) DispatchRunningCount(count int) string {
+	return Catalog.Format(msgs.locale, "dispatchRunningCount", map[string]any{"count": count})
+}
+
+// DispatchWaiting says "Waiting for your answer"
+// in the language the app shows.
+func DispatchWaiting() string {
+	return Catalog.Say("dispatchWaiting", nil)
+}
+
+// DispatchWaiting says "Waiting for your answer"
+// in the language of msgs.
+func (msgs Messages) DispatchWaiting() string {
+	return Catalog.Format(msgs.locale, "dispatchWaiting", nil)
+}
+
+// DispatchFailed says "Failed"
+// in the language the app shows.
+func DispatchFailed() string {
+	return Catalog.Say("dispatchFailed", nil)
+}
+
+// DispatchFailed says "Failed"
+// in the language of msgs.
+func (msgs Messages) DispatchFailed() string {
+	return Catalog.Format(msgs.locale, "dispatchFailed", nil)
+}
+
+// DispatchDone says "Finished"
+// in the language the app shows.
+func DispatchDone() string {
+	return Catalog.Say("dispatchDone", nil)
+}
+
+// DispatchDone says "Finished"
+// in the language of msgs.
+func (msgs Messages) DispatchDone() string {
+	return Catalog.Format(msgs.locale, "dispatchDone", nil)
+}
+
+// DispatchStopped says "Stopped"
+// in the language the app shows.
+func DispatchStopped() string {
+	return Catalog.Say("dispatchStopped", nil)
+}
+
+// DispatchStopped says "Stopped"
+// in the language of msgs.
+func (msgs Messages) DispatchStopped() string {
+	return Catalog.Format(msgs.locale, "dispatchStopped", nil)
+}
+
+// DispatchRunning says "Running"
+// in the language the app shows.
+func DispatchRunning() string {
+	return Catalog.Say("dispatchRunning", nil)
+}
+
+// DispatchRunning says "Running"
+// in the language of msgs.
+func (msgs Messages) DispatchRunning() string {
+	return Catalog.Format(msgs.locale, "dispatchRunning", nil)
+}
+
+// DispatchFiles says "{count, plural, one {# file} other {# files}}"
+// in the language the app shows.
+func DispatchFiles(count int) string {
+	return Catalog.Say("dispatchFiles", map[string]any{"count": count})
+}
+
+// DispatchFiles says "{count, plural, one {# file} other {# files}}"
+// in the language of msgs.
+func (msgs Messages) DispatchFiles(count int) string {
+	return Catalog.Format(msgs.locale, "dispatchFiles", map[string]any{"count": count})
+}
+
+// DispatchAnswer says "Answer"
+// in the language the app shows.
+func DispatchAnswer() string {
+	return Catalog.Say("dispatchAnswer", nil)
+}
+
+// DispatchAnswer says "Answer"
+// in the language of msgs.
+func (msgs Messages) DispatchAnswer() string {
+	return Catalog.Format(msgs.locale, "dispatchAnswer", nil)
+}
+
+// DispatchOpen says "Open"
+// in the language the app shows.
+func DispatchOpen() string {
+	return Catalog.Say("dispatchOpen", nil)
+}
+
+// DispatchOpen says "Open"
+// in the language of msgs.
+func (msgs Messages) DispatchOpen() string {
+	return Catalog.Format(msgs.locale, "dispatchOpen", nil)
+}
+
+// DispatchMerge says "Merge"
+// in the language the app shows.
+func DispatchMerge() string {
+	return Catalog.Say("dispatchMerge", nil)
+}
+
+// DispatchMerge says "Merge"
+// in the language of msgs.
+func (msgs Messages) DispatchMerge() string {
+	return Catalog.Format(msgs.locale, "dispatchMerge", nil)
+}
+
+// DispatchCleanup says "Clean up"
+// in the language the app shows.
+func DispatchCleanup() string {
+	return Catalog.Say("dispatchCleanup", nil)
+}
+
+// DispatchCleanup says "Clean up"
+// in the language of msgs.
+func (msgs Messages) DispatchCleanup() string {
+	return Catalog.Format(msgs.locale, "dispatchCleanup", nil)
+}
+
+// DispatchAck says "Dismiss"
+// in the language the app shows.
+func DispatchAck() string {
+	return Catalog.Say("dispatchAck", nil)
+}
+
+// DispatchAck says "Dismiss"
+// in the language of msgs.
+func (msgs Messages) DispatchAck() string {
+	return Catalog.Format(msgs.locale, "dispatchAck", nil)
+}
+
+// DispatchMerged says "Merged “{title}”"
+// in the language the app shows.
+func DispatchMerged(title string) string {
+	return Catalog.Say("dispatchMerged", map[string]any{"title": title})
+}
+
+// DispatchMerged says "Merged “{title}”"
+// in the language of msgs.
+func (msgs Messages) DispatchMerged(title string) string {
+	return Catalog.Format(msgs.locale, "dispatchMerged", map[string]any{"title": title})
+}
+
+// DispatchCleanupTitle says "Clean up the worktree of “{title}”?"
+// in the language the app shows.
+func DispatchCleanupTitle(title string) string {
+	return Catalog.Say("dispatchCleanupTitle", map[string]any{"title": title})
+}
+
+// DispatchCleanupTitle says "Clean up the worktree of “{title}”?"
+// in the language of msgs.
+func (msgs Messages) DispatchCleanupTitle(title string) string {
+	return Catalog.Format(msgs.locale, "dispatchCleanupTitle", map[string]any{"title": title})
+}
+
+// DispatchCleanupMessage says "Some changes are not merged yet. They cannot be recovered after cleanup."
+// in the language the app shows.
+func DispatchCleanupMessage() string {
+	return Catalog.Say("dispatchCleanupMessage", nil)
+}
+
+// DispatchCleanupMessage says "Some changes are not merged yet. They cannot be recovered after cleanup."
+// in the language of msgs.
+func (msgs Messages) DispatchCleanupMessage() string {
+	return Catalog.Format(msgs.locale, "dispatchCleanupMessage", nil)
+}
+
+// ErrDispatcherOpen says "Couldn't open the dispatcher: {error}"
+// in the language the app shows.
+func ErrDispatcherOpen(error string) string {
+	return Catalog.Say("errDispatcherOpen", map[string]any{"error": error})
+}
+
+// ErrDispatcherOpen says "Couldn't open the dispatcher: {error}"
+// in the language of msgs.
+func (msgs Messages) ErrDispatcherOpen(error string) string {
+	return Catalog.Format(msgs.locale, "errDispatcherOpen", map[string]any{"error": error})
+}
+
+// ErrDispatchAck says "Couldn't dismiss the task: {error}"
+// in the language the app shows.
+func ErrDispatchAck(error string) string {
+	return Catalog.Say("errDispatchAck", map[string]any{"error": error})
+}
+
+// ErrDispatchAck says "Couldn't dismiss the task: {error}"
+// in the language of msgs.
+func (msgs Messages) ErrDispatchAck(error string) string {
+	return Catalog.Format(msgs.locale, "errDispatchAck", map[string]any{"error": error})
+}
+
+// ErrDispatchMerge says "Couldn't merge: {error}"
+// in the language the app shows.
+func ErrDispatchMerge(error string) string {
+	return Catalog.Say("errDispatchMerge", map[string]any{"error": error})
+}
+
+// ErrDispatchMerge says "Couldn't merge: {error}"
+// in the language of msgs.
+func (msgs Messages) ErrDispatchMerge(error string) string {
+	return Catalog.Format(msgs.locale, "errDispatchMerge", map[string]any{"error": error})
+}
+
+// ErrDispatchCleanup says "Couldn't clean up: {error}"
+// in the language the app shows.
+func ErrDispatchCleanup(error string) string {
+	return Catalog.Say("errDispatchCleanup", map[string]any{"error": error})
+}
+
+// ErrDispatchCleanup says "Couldn't clean up: {error}"
+// in the language of msgs.
+func (msgs Messages) ErrDispatchCleanup(error string) string {
+	return Catalog.Format(msgs.locale, "errDispatchCleanup", map[string]any{"error": error})
+}
+
+// SessionReadonly says "Read-only"
+// in the language the app shows.
+func SessionReadonly() string {
+	return Catalog.Say("sessionReadonly", nil)
+}
+
+// SessionReadonly says "Read-only"
+// in the language of msgs.
+func (msgs Messages) SessionReadonly() string {
+	return Catalog.Format(msgs.locale, "sessionReadonly", nil)
+}
+
+// SessionMakeWritable says "Allow writing"
+// in the language the app shows.
+func SessionMakeWritable() string {
+	return Catalog.Say("sessionMakeWritable", nil)
+}
+
+// SessionMakeWritable says "Allow writing"
+// in the language of msgs.
+func (msgs Messages) SessionMakeWritable() string {
+	return Catalog.Format(msgs.locale, "sessionMakeWritable", nil)
+}
+
+// SessionMoveWorktree says "Move to a new worktree"
+// in the language the app shows.
+func SessionMoveWorktree() string {
+	return Catalog.Say("sessionMoveWorktree", nil)
+}
+
+// SessionMoveWorktree says "Move to a new worktree"
+// in the language of msgs.
+func (msgs Messages) SessionMoveWorktree() string {
+	return Catalog.Format(msgs.locale, "sessionMoveWorktree", nil)
+}
+
+// SessionMovedDirty says "Moved to a new worktree. Uncommitted changes stayed in the original folder."
+// in the language the app shows.
+func SessionMovedDirty() string {
+	return Catalog.Say("sessionMovedDirty", nil)
+}
+
+// SessionMovedDirty says "Moved to a new worktree. Uncommitted changes stayed in the original folder."
+// in the language of msgs.
+func (msgs Messages) SessionMovedDirty() string {
+	return Catalog.Format(msgs.locale, "sessionMovedDirty", nil)
+}
+
+// ErrSessionAccess says "Couldn't change access: {error}"
+// in the language the app shows.
+func ErrSessionAccess(error string) string {
+	return Catalog.Say("errSessionAccess", map[string]any{"error": error})
+}
+
+// ErrSessionAccess says "Couldn't change access: {error}"
+// in the language of msgs.
+func (msgs Messages) ErrSessionAccess(error string) string {
+	return Catalog.Format(msgs.locale, "errSessionAccess", map[string]any{"error": error})
+}
+
+// ErrSessionWorktree says "Couldn't move to a worktree: {error}"
+// in the language the app shows.
+func ErrSessionWorktree(error string) string {
+	return Catalog.Say("errSessionWorktree", map[string]any{"error": error})
+}
+
+// ErrSessionWorktree says "Couldn't move to a worktree: {error}"
+// in the language of msgs.
+func (msgs Messages) ErrSessionWorktree(error string) string {
+	return Catalog.Format(msgs.locale, "errSessionWorktree", map[string]any{"error": error})
+}
+
+// ToolDispatchTask says "Dispatched task"
+// in the language the app shows.
+func ToolDispatchTask() string {
+	return Catalog.Say("toolDispatchTask", nil)
+}
+
+// ToolDispatchTask says "Dispatched task"
+// in the language of msgs.
+func (msgs Messages) ToolDispatchTask() string {
+	return Catalog.Format(msgs.locale, "toolDispatchTask", nil)
+}
+
+// ToolDispatchTasking says "Dispatching task"
+// in the language the app shows.
+func ToolDispatchTasking() string {
+	return Catalog.Say("toolDispatchTasking", nil)
+}
+
+// ToolDispatchTasking says "Dispatching task"
+// in the language of msgs.
+func (msgs Messages) ToolDispatchTasking() string {
+	return Catalog.Format(msgs.locale, "toolDispatchTasking", nil)
+}
+
+// ToolDispatchBlocked says "Task not dispatched"
+// in the language the app shows.
+func ToolDispatchBlocked() string {
+	return Catalog.Say("toolDispatchBlocked", nil)
+}
+
+// ToolDispatchBlocked says "Task not dispatched"
+// in the language of msgs.
+func (msgs Messages) ToolDispatchBlocked() string {
+	return Catalog.Format(msgs.locale, "toolDispatchBlocked", nil)
+}
+
+// ToolDispatchListed says "Checked tasks"
+// in the language the app shows.
+func ToolDispatchListed() string {
+	return Catalog.Say("toolDispatchListed", nil)
+}
+
+// ToolDispatchListed says "Checked tasks"
+// in the language of msgs.
+func (msgs Messages) ToolDispatchListed() string {
+	return Catalog.Format(msgs.locale, "toolDispatchListed", nil)
+}
+
+// ToolDispatchListing says "Checking tasks"
+// in the language the app shows.
+func ToolDispatchListing() string {
+	return Catalog.Say("toolDispatchListing", nil)
+}
+
+// ToolDispatchListing says "Checking tasks"
+// in the language of msgs.
+func (msgs Messages) ToolDispatchListing() string {
+	return Catalog.Format(msgs.locale, "toolDispatchListing", nil)
+}
+
+// ToolDispatchMoved says "Moved to worktree"
+// in the language the app shows.
+func ToolDispatchMoved() string {
+	return Catalog.Say("toolDispatchMoved", nil)
+}
+
+// ToolDispatchMoved says "Moved to worktree"
+// in the language of msgs.
+func (msgs Messages) ToolDispatchMoved() string {
+	return Catalog.Format(msgs.locale, "toolDispatchMoved", nil)
+}
+
+// ToolDispatchMoving says "Moving to worktree"
+// in the language the app shows.
+func ToolDispatchMoving() string {
+	return Catalog.Say("toolDispatchMoving", nil)
+}
+
+// ToolDispatchMoving says "Moving to worktree"
+// in the language of msgs.
+func (msgs Messages) ToolDispatchMoving() string {
+	return Catalog.Format(msgs.locale, "toolDispatchMoving", nil)
+}
+
+// ToolDispatchCleaned says "Cleaned up task workspace"
+// in the language the app shows.
+func ToolDispatchCleaned() string {
+	return Catalog.Say("toolDispatchCleaned", nil)
+}
+
+// ToolDispatchCleaned says "Cleaned up task workspace"
+// in the language of msgs.
+func (msgs Messages) ToolDispatchCleaned() string {
+	return Catalog.Format(msgs.locale, "toolDispatchCleaned", nil)
+}
+
+// ToolDispatchCleaning says "Cleaning up task workspace"
+// in the language the app shows.
+func ToolDispatchCleaning() string {
+	return Catalog.Say("toolDispatchCleaning", nil)
+}
+
+// ToolDispatchCleaning says "Cleaning up task workspace"
+// in the language of msgs.
+func (msgs Messages) ToolDispatchCleaning() string {
+	return Catalog.Format(msgs.locale, "toolDispatchCleaning", nil)
+}
+
+// ToolDispatchAcked says "Dismissed tasks"
+// in the language the app shows.
+func ToolDispatchAcked() string {
+	return Catalog.Say("toolDispatchAcked", nil)
+}
+
+// ToolDispatchAcked says "Dismissed tasks"
+// in the language of msgs.
+func (msgs Messages) ToolDispatchAcked() string {
+	return Catalog.Format(msgs.locale, "toolDispatchAcked", nil)
+}
+
+// ToolDispatchAcking says "Dismissing tasks"
+// in the language the app shows.
+func ToolDispatchAcking() string {
+	return Catalog.Say("toolDispatchAcking", nil)
+}
+
+// ToolDispatchAcking says "Dismissing tasks"
+// in the language of msgs.
+func (msgs Messages) ToolDispatchAcking() string {
+	return Catalog.Format(msgs.locale, "toolDispatchAcking", nil)
+}
+
+// DispatchCount says "{count, plural, one {# task} other {# tasks}}"
+// in the language the app shows.
+func DispatchCount(count int) string {
+	return Catalog.Say("dispatchCount", map[string]any{"count": count})
+}
+
+// DispatchCount says "{count, plural, one {# task} other {# tasks}}"
+// in the language of msgs.
+func (msgs Messages) DispatchCount(count int) string {
+	return Catalog.Format(msgs.locale, "dispatchCount", map[string]any{"count": count})
+}
+
+// DispatchFolderBusy says "Folder in use"
+// in the language the app shows.
+func DispatchFolderBusy() string {
+	return Catalog.Say("dispatchFolderBusy", nil)
+}
+
+// DispatchFolderBusy says "Folder in use"
+// in the language of msgs.
+func (msgs Messages) DispatchFolderBusy() string {
+	return Catalog.Format(msgs.locale, "dispatchFolderBusy", nil)
+}
+
+// DispatchOpenSession says "Open task session"
+// in the language the app shows.
+func DispatchOpenSession() string {
+	return Catalog.Say("dispatchOpenSession", nil)
+}
+
+// DispatchOpenSession says "Open task session"
+// in the language of msgs.
+func (msgs Messages) DispatchOpenSession() string {
+	return Catalog.Format(msgs.locale, "dispatchOpenSession", nil)
+}
+
+// DispatchReportDone says "Task finished: {title}"
+// in the language the app shows.
+func DispatchReportDone(title string) string {
+	return Catalog.Say("dispatchReportDone", map[string]any{"title": title})
+}
+
+// DispatchReportDone says "Task finished: {title}"
+// in the language of msgs.
+func (msgs Messages) DispatchReportDone(title string) string {
+	return Catalog.Format(msgs.locale, "dispatchReportDone", map[string]any{"title": title})
+}
+
+// DispatchReportFailed says "Task failed: {title}"
+// in the language the app shows.
+func DispatchReportFailed(title string) string {
+	return Catalog.Say("dispatchReportFailed", map[string]any{"title": title})
+}
+
+// DispatchReportFailed says "Task failed: {title}"
+// in the language of msgs.
+func (msgs Messages) DispatchReportFailed(title string) string {
+	return Catalog.Format(msgs.locale, "dispatchReportFailed", map[string]any{"title": title})
+}
+
+// DispatchReportStopped says "Task stopped: {title}"
+// in the language the app shows.
+func DispatchReportStopped(title string) string {
+	return Catalog.Say("dispatchReportStopped", map[string]any{"title": title})
+}
+
+// DispatchReportStopped says "Task stopped: {title}"
+// in the language of msgs.
+func (msgs Messages) DispatchReportStopped(title string) string {
+	return Catalog.Format(msgs.locale, "dispatchReportStopped", map[string]any{"title": title})
+}
+
 // SummaryCommands says "{count, plural, one {ran # command} other {ran # commands}}"
 // in the language the app shows.
 func SummaryCommands(count int) string {

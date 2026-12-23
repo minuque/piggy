@@ -1,16 +1,17 @@
 import { execFile } from "node:child_process"
 import { createHash, randomBytes } from "node:crypto"
 import { existsSync } from "node:fs"
-import { mkdir, readdir, readFile, rm } from "node:fs/promises"
+import { mkdir, readdir, readFile, rm, rmdir } from "node:fs/promises"
 import { homedir } from "node:os"
 import { basename, dirname, join, relative, resolve, win32 } from "node:path"
 import { promisify } from "node:util"
-import type { ManagedWorktree, WorktreeSetup } from "@piggy/protocol"
+import type { DispatchDiffStats, ManagedWorktree, WorktreeSetup } from "@piggy/protocol"
 import { GatewayError, SessionBusyError } from "../../core/runtime-types.js"
 import { canonicalizePath } from "../../infra/directory.js"
 import { isSafeGitRef, runGit, type GitRun } from "../../infra/git-diff.js"
 import { piggyHomeFile, writeJsonAtomic } from "../../infra/piggy-file.js"
 import { probeWorkspaceGit } from "./workspace-git.js"
+import { mergeWorktree, worktreeStats } from "./worktree-merge.js"
 
 const FOLDER = ".piggy-worktrees"
 const CHECKOUT_TIMEOUT_MS = 5 * 60 * 1_000
@@ -92,6 +93,7 @@ export class WorktreeManager {
   private readonly git: GitRun
   private records: Promise<ManagedWorktree[]> | undefined
   private queue: Promise<unknown> = Promise.resolve()
+  private merges: Promise<unknown> = Promise.resolve()
 
   constructor(private readonly options: WorktreeManagerOptions) {
     this.git = options.git ?? runGit
@@ -196,11 +198,29 @@ export class WorktreeManager {
     return worktree
   }
 
-  async removeWorktree(path: string, { force = false }: { force?: boolean } = {}): Promise<void> {
-    const key = canonicalizePath(path)
-    const record = (await this.load()).find((item) => item.worktreePath === key)
+  async stats(path: string): Promise<DispatchDiffStats> {
+    return worktreeStats(this.git, await this.managed(path))
+  }
 
-    if (!record) throw invalid(`Not a managed worktree: ${path}`)
+  merge(path: string): Promise<DispatchDiffStats> {
+    const run = this.merges.then(async () => {
+      const worktree = await this.managed(path)
+
+      try {
+        await mergeWorktree(this.git, worktree)
+        return await worktreeStats(this.git, worktree)
+      } catch (error) {
+        throw error instanceof GatewayError ? error : gitFailure("Could not merge", error)
+      }
+    })
+
+    this.merges = run.catch(() => undefined)
+    return run
+  }
+
+  async removeWorktree(path: string, { force = false }: { force?: boolean } = {}): Promise<void> {
+    const record = await this.managed(path)
+    const key = record.worktreePath
 
     if (existsSync(join(key, ".git"))) {
       if (!force) await this.requireSaved(record)
@@ -216,8 +236,17 @@ export class WorktreeManager {
       await rm(key, { recursive: true, force: true, maxRetries: 5 })
     }
 
+    await rmdir(dirname(key)).catch(() => undefined)
     if (existsSync(record.repoRoot)) await this.git(["worktree", "prune"], record.repoRoot)
     await this.update((records) => records.filter((item) => item.worktreePath !== key))
+  }
+
+  private async managed(path: string): Promise<ManagedWorktree> {
+    const key = canonicalizePath(path)
+    const record = (await this.load()).find((item) => item.worktreePath === key)
+
+    if (!record) throw invalid(`Not a managed worktree: ${path}`)
+    return record
   }
 
   private async requireSaved({ worktreePath, baseCommit }: ManagedWorktree): Promise<void> {
@@ -261,6 +290,7 @@ export class WorktreeManager {
     const created = existsSync(join(worktreePath, ".git"))
 
     await rm(worktreePath, { recursive: true, force: true, maxRetries: 5 }).catch(() => undefined)
+    await rmdir(dirname(worktreePath)).catch(() => undefined)
     await this.git(["worktree", "prune"], repoRoot).catch(() => undefined)
     if (created && branch) await this.git(["branch", "-D", branch], repoRoot).catch(() => undefined)
   }

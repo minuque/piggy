@@ -32,6 +32,7 @@ export const OPTIONAL_BUILTIN_EXTENSIONS = [
   "terminal",
   "subagent",
   "agent-to-agent",
+  "dispatcher",
 ].map(resolveBuiltinEntry)
 
 export const EXPERIMENTAL_EXTENSIONS: string[] = []

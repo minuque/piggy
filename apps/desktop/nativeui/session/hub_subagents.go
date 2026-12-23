@@ -73,11 +73,14 @@ func (h *Hub) ActiveSubagent() (name string, archived, ok bool) {
 }
 
 func (h *Hub) ParentOf(id string) (gateway.SessionMetadata, bool) {
-	s, ok := h.subagent(id)
-	if !ok || s.ParentSessionID == "" {
-		return gateway.SessionMetadata{}, false
+	s, ok := h.SessionByID(id)
+	switch {
+	case ok && s.Subagent && s.ParentSessionID != "":
+		return h.SessionByID(s.ParentSessionID)
+	case ok && s.DispatchedBy != "" && h.IsDispatcher(s.DispatchedBy):
+		return *h.Dispatcher, true
 	}
-	return h.SessionByID(s.ParentSessionID)
+	return gateway.SessionMetadata{}, false
 }
 
 func (h *Hub) SubagentFor(sessionID string, subject SubagentSubject) string {

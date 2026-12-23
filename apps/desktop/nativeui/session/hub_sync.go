@@ -33,7 +33,7 @@ func sortSessionMetadata(list []gateway.SessionMetadata) {
 }
 
 func (h *Hub) upsertSessionFromSnapshot(snap gateway.SessionSnapshot) {
-	if snap.ID == "" || h.IsSubagent(snap.ID) {
+	if snap.ID == "" || h.IsSubagent(snap.ID) || h.IsDispatcher(snap.ID) {
 		return
 	}
 	for i := range h.Sessions {
@@ -65,11 +65,15 @@ func (h *Hub) upsertSessionFromSnapshot(snap gateway.SessionSnapshot) {
 }
 
 func (h *Hub) ApplyServerSnapshot(snap gateway.ServerSnapshot) {
-	h.Sessions, h.Subagents = nil, nil
+	h.Sessions, h.Subagents, h.Dispatcher = nil, nil, nil
+	h.Dispatches = snap.Dispatches
 	for _, s := range snap.Sessions {
-		if s.Subagent {
+		switch {
+		case s.Dispatcher:
+			h.Dispatcher = &s
+		case s.Subagent:
 			h.Subagents = append(h.Subagents, s)
-		} else {
+		default:
 			h.Sessions = append(h.Sessions, s)
 		}
 	}
@@ -117,6 +121,8 @@ func (h *Hub) HandleServerEvent(ev gateway.ServerEvent) {
 		if ev.Session != nil {
 			h.upsertSubagent(*ev.Session)
 		}
+	case "dispatch_ledger_updated":
+		h.applyDispatches(ev.Records)
 	case "session_running_changed":
 		h.setRunningSince(ev.SessionID, ev.RunningSince)
 	case "session_progress":

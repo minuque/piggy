@@ -1,6 +1,7 @@
 import {
   A2A_TOOLS,
   ASK_TOOL,
+  DISPATCH_TOOLS,
   READ_SESSION_TOOL,
   SUBAGENT_ANSWER_TOOL,
   SUBAGENT_LIST_TOOL,
@@ -27,15 +28,24 @@ const READONLY_TOOLS = [
 ]
 const READONLY_SUBAGENT_TOOLS = [...READONLY_TOOLS, SUBAGENT_SEND_TOOL, SUBAGENT_REPLY_TOOL]
 
+function mainToolOptions(dispatcher: boolean, shell: { tools?: string[] }): ToolOptions {
+  return dispatcher ? shell : { ...shell, excludeTools: [...DISPATCH_TOOLS] }
+}
+
 export function sessionToolOptions(
   access: WorkspaceAccess,
   subagent: SubagentSpec | undefined,
   shell: { tools?: string[] },
+  dispatcher = false,
 ): ToolOptions {
-  const options: ToolOptions = subagent ? subagentToolOptions(subagent, shell) : shell
+  const options = subagent
+    ? subagentToolOptions(subagent, shell)
+    : mainToolOptions(dispatcher, shell)
 
   if (access === "write") return options
-  const allowed = subagent ? READONLY_SUBAGENT_TOOLS : READONLY_TOOLS
+  const allowed = subagent
+    ? READONLY_SUBAGENT_TOOLS
+    : [...READONLY_TOOLS, ...(dispatcher ? DISPATCH_TOOLS : [])]
   const picked = subagent?.tools ? options.tools : undefined
 
   return {

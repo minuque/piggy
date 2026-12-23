@@ -4,11 +4,13 @@ import { PiHostService, type PiHostServiceOptions } from "../app/service.js"
 import { defaultDirectoryPort, type DirectoryPort } from "../infra/directory.js"
 import { KeybindingsStore, keybindingsFile } from "../store/keybindings.js"
 import { PreferencesStore, preferencesFile } from "../store/preferences.js"
+import { DispatchLedger, dispatchLedgerFile } from "../store/dispatch-ledger.js"
 import { SessionArchivesStore, sessionArchivesFile } from "../store/session-archives.js"
 import { SessionInboxStore, sessionInboxFile } from "../store/session-inbox.js"
 import { A2a } from "./a2a.js"
 import { handleAgentConfigRequest } from "./agent-config.js"
 import { contextCalls } from "./context-calls.js"
+import { Dispatcher } from "./dispatcher.js"
 import { GatewayBroker } from "./gateway-broker.js"
 import { handlePlatformRequest } from "./platform.js"
 import { installProviderHttp } from "./provider-http.js"
@@ -44,6 +46,7 @@ export class Gateway {
   private readonly preferences: PreferencesStore
   private readonly sessionArchives: SessionArchivesStore
   private readonly a2a: A2a
+  private readonly dispatcher: Dispatcher
   private readonly keybindings: KeybindingsStore
 
   constructor(options: GatewayOptions = {}) {
@@ -77,21 +80,38 @@ export class Gateway {
       updated: (session) => this.protocol.broadcastSubagent(session),
       reportError: (error) => console.error("subagent failed:", error),
     })
+    this.dispatcher = new Dispatcher({
+      service: this.hostService,
+      sessions: () => this.protocol.sessions,
+      ledger: new DispatchLedger(dispatchLedgerFile(options.sessionDir, options.piggyHome), () =>
+        this.protocol.broadcastDispatches(this.dispatcher.records()),
+      ),
+      sessionsChanged: () => this.protocol.broadcastServerSnapshot(),
+      reportError: (error) => console.error("dispatcher failed:", error),
+    })
     this.a2a = new A2a({
       service: this.hostService,
       sessions: () => this.protocol.sessions,
       archives: this.sessionArchives,
       inboxes: new SessionInboxStore(sessionInboxFile(options.sessionDir, options.piggyHome)),
+      trusted: (sessionId) => this.dispatcher.isDispatcher(sessionId),
+      acting: (action, sessionId, targetSessionId) =>
+        this.dispatcher.acting(action, sessionId, targetSessionId),
     })
     this.protocol = new ProtocolServer({
       hooks: {
-        settled: (sessionId, event) => subagents.settled(sessionId, event),
-        describe: (session) => subagents.describe(session),
+        settled: (sessionId, event) => {
+          subagents.settled(sessionId, event)
+          this.dispatcher.settled(sessionId, event)
+        },
+        activity: (sessionId) => this.dispatcher.activity(sessionId),
+        describe: (session) => this.dispatcher.describe(subagents.describe(session)),
         userMessage: (sessionId) => {
           this.a2a.userMessage(sessionId)
           return subagents.userMessage(sessionId)
         },
       },
+      dispatcher: this.dispatcher,
       server: this.server,
       service: this.hostService,
       workspaceGit: this.hostService.workspaceGit,
@@ -100,9 +120,13 @@ export class Gateway {
       onError: (error) => console.error("Gateway protocol error:", error),
     })
     this.broker = new GatewayBroker(this.hostService.eventBus, {
-      ...contextCalls((sessionId) => this.hostService.liveSession(sessionId)),
+      ...contextCalls(
+        (sessionId) => this.hostService.liveSession(sessionId),
+        (sessionId, summary) => this.dispatcher.completeHandoff(sessionId, summary),
+      ),
       ...subagents.handlers(),
       ...this.a2a.handlers(),
+      ...this.dispatcher.handlers(),
     })
     this.hostService.onCatalogChange = () => this.protocol.broadcastServerSnapshot()
   }
@@ -188,6 +212,7 @@ export class Gateway {
         preferences: this.preferences,
         sessionArchives: this.sessionArchives,
         a2a: this.a2a,
+        dispatcher: this.dispatcher,
         keybindings: this.keybindings,
         sessions: this.protocol,
       })
@@ -208,6 +233,7 @@ export class Gateway {
       this.protocol.broadcastWorkspaceGit(changes),
     )
     await this.hostService.workspaceGit.load()
+    await this.dispatcher.start()
     const warming = this.hostService.warm()
     const listenOn = (requestedPort: number): Promise<number> =>
       new Promise<number>((resolveStart, reject) => {
@@ -243,6 +269,7 @@ export class Gateway {
     this.preferences.close()
     this.sessionArchives.close()
     this.keybindings.close()
+    await this.dispatcher.close()
     await this.protocol.close()
     this.broker.close()
     await this.hostService.dispose()

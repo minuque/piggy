@@ -109,7 +109,7 @@ func (w *Workbench) syncThemePrefs() {
 
 func (w *Workbench) syncHeader() {
 	title := locales.NewSession()
-	if session.IsDraftSessionID(w.hub.ActiveSessionID) {
+	if session.IsDraftSessionID(w.hub.ActiveSessionID) || w.hub.IsDispatcher(w.hub.ActiveSessionID) {
 		if s, ok := w.hub.SessionByID(w.hub.ActiveSessionID); ok {
 			title = w.hub.SessionTitle(s)
 		}
@@ -121,13 +121,23 @@ func (w *Workbench) syncHeader() {
 	w.header.SyncTitle(w.hub, title, w.runUI)
 	parent := header.Parent{}
 	if p, ok := w.hub.ParentOf(w.hub.ActiveSessionID); ok {
-		parent = header.Parent{ID: p.ID, Title: w.hub.SessionTitle(p)}
+		parent = header.Parent{ID: p.ID, Title: w.hub.SessionTitle(p), Back: locales.SidebarOpenParent()}
+		if p.Dispatcher {
+			parent.Back = locales.DispatcherBack()
+		}
 	}
 	w.header.Parent.Set(parent)
+	w.header.SyncAccess(w.hub)
 	w.activeSessionID.Set(w.hub.ActiveSessionID)
 	cwd := w.hub.ActiveCwd()
 	w.header.CwdPath.Set(cwd)
-	w.header.Cwd.Set(session.ProjectName(cwd))
+	project := session.ProjectName(cwd)
+	if s, ok := w.hub.SessionByID(w.hub.ActiveSessionID); ok && s.Dispatcher {
+		project = ""
+	} else if ok && s.Ephemeral {
+		project = session.ProjectName(s.ProjectDir())
+	}
+	w.header.Cwd.Set(project)
 	prevPhase := w.phase.Peek()
 	nextPhase := w.hub.CurrentPhase()
 	w.phase.Set(nextPhase)

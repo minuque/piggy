@@ -37,6 +37,7 @@ type SessionMessage = Extract<
 export class TranscriptProjection {
   private readonly toolCalls = new Map<string, JsonValue>()
   private streamingMessageId: string | undefined
+  private readonly runningTools = new Map<string, ToolTranscriptItem>()
   private userMessageId: string | undefined
   private streamingParts: string[] = []
   private nextMessageId = 0
@@ -45,6 +46,19 @@ export class TranscriptProjection {
   private cachedTrailing = true
 
   progress(event: AgentSessionEvent): TranscriptProgress | undefined {
+    const progress = this.project(event)
+
+    if (event.type === "agent_end") this.runningTools.clear()
+    else if (progress && "item" in progress && progress.item.role === "tool") {
+      const { item } = progress
+
+      if (item.status === "running") this.runningTools.set(item.id, item)
+      else this.runningTools.delete(item.id)
+    }
+    return progress
+  }
+
+  private project(event: AgentSessionEvent): TranscriptProgress | undefined {
     switch (event.type) {
       case "message_start":
         return this.messageProgress(event.message, "started")
@@ -302,6 +316,10 @@ export class TranscriptProjection {
     this.cachedTrailing = trailing
     this.cachedTranscript = withAskAnswers(items, entries)
     return this.cachedTranscript
+  }
+
+  executing(): TranscriptItem[] {
+    return [...this.runningTools.values()]
   }
 
   inFlight(message: unknown): AssistantTranscriptItem | undefined {

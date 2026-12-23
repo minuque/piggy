@@ -1,3 +1,4 @@
+import type { DispatchRecord, WorktreeHandoffResult } from "./dispatcher.js"
 import type {
   AskAnswer,
   ExtensionUiRequest,
@@ -17,7 +18,7 @@ import type {
 } from "./session.js"
 import type { SubagentInfo } from "./subagent.js"
 import type { Task } from "./task.js"
-import type { WorkspaceAccess, WorkspaceIntent } from "./workspace.js"
+import type { WorkspaceAccess, WorkspaceIntent, WorktreeSetup } from "./workspace.js"
 import type { SystemTranscriptItem, TranscriptItem, TranscriptProgress } from "./transcript.js"
 
 /** 协议版本；两端写字面量 1，类型保证一致。 */
@@ -50,6 +51,10 @@ export interface SessionMetadata {
   subagentInfo?: SubagentInfo
   ephemeral?: boolean
   projectCwd?: string
+  /** 唯一的全局调度器会话。 */
+  dispatcher?: boolean
+  /** 派发出本会话的调度器会话 id。 */
+  dispatchedBy?: string
 }
 
 export interface QueuedAttachment {
@@ -105,7 +110,26 @@ export interface ServerSnapshot {
   scopedModels: boolean
   workspaceGit: Record<string, WorkspaceGit>
   runningSessions: Record<string, number>
+  dispatches: DispatchRecord[]
 }
+
+/** 桌面端直接操作调度账本的命令，不经过模型。 */
+export type DispatchCommand =
+  | { command: "open_dispatcher" }
+  | { command: "dispatch_ack"; taskIds: string[] }
+  | { command: "dispatch_merge"; taskId: string }
+  | { command: "dispatch_cleanup"; taskId: string; force?: boolean }
+  | {
+      command: "handoff_session_worktree"
+      sessionId: string
+      branch?: string
+      setup?: WorktreeSetup
+    }
+
+export type DispatchCommandResult =
+  | { command: "open_dispatcher"; dispatcher: SessionMetadata }
+  | { command: "dispatch_ack" | "dispatch_merge" | "dispatch_cleanup"; records: DispatchRecord[] }
+  | { command: "handoff_session_worktree"; handoff: WorktreeHandoffResult }
 
 /** 会话命令名照 pi RPC（prompt / steer / abort / set_model / set_thinking_level）；会话路由是 piggy 自己的。 */
 export type Command =
@@ -189,8 +213,10 @@ export type Command =
   /** 按需盯住一个会话文件：外部进程（如 Pi TUI）往里追加时推 session_file_changed。 */
   | { command: "watch_session"; sessionId: string }
   | { command: "unwatch_session"; sessionId: string }
+  | DispatchCommand
 
 export type CommandResult =
+  | DispatchCommandResult
   | { command: "detach_session"; sessionId: string }
   | { command: "sync_history"; sessionId: string }
   | { command: "extension_ui_response"; sessionId: string }
@@ -216,6 +242,7 @@ export type CommandResult =
         | "navigate_tree"
         | "fork_session"
         | "abort"
+        | DispatchCommand["command"]
       >
       session: SessionSnapshot
     }
@@ -248,6 +275,7 @@ export type ServerEvent =
   | { type: "session_snapshot"; snapshot: SessionSnapshot }
   | { type: "session_running_changed"; sessionId: string; runningSince?: number }
   | { type: "subagent_updated"; session: SessionMetadata }
+  | { type: "dispatch_ledger_updated"; records: DispatchRecord[] }
   | {
       type: "session_progress"
       sessionId: string

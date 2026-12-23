@@ -446,6 +446,7 @@ export async function startFauxGateway(sandbox, { responses = [], tokensPerSecon
     piggyHome: sandbox.piggyHome,
     agentDir: sandbox.agentDir,
     cwd: sandbox.cwd,
+    worktreeBase: join(sandbox.dir, "worktrees"),
     port: 0,
     experimentalExtensions: true,
     createRuntime: async () => {

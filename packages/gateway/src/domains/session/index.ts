@@ -47,6 +47,7 @@ export {
   type SourceMeta,
 } from "./context-meta.js"
 export { estimateContextUsage, resolveUsedTokens } from "./context-usage.js"
+export { isDispatcherSession } from "./dispatcher-meta.js"
 export { DiskTranscripts, type DiskRead } from "./disk-transcripts.js"
 export { attributeStack, ExtensionUiBridge, type ExtensionUiDiagnostic } from "./extension-ui.js"
 export { ExternalAppendCheck } from "./external-append.js"
@@ -103,6 +104,7 @@ export {
   assistantText,
   cutText,
   forkPoint,
+  INTERRUPTED,
   messageOutcome,
   parseSubagentEntry,
   readSubagentSpec,

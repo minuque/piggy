@@ -11,6 +11,7 @@ import (
 )
 
 func TestSubagentConversationFlow(t *testing.T) {
+	t.Setenv("PIGGY_HOME", t.TempDir())
 	wb := NewWorkbench(WorkbenchOptions{})
 	wb.hub.Connected = true
 	sub := func(id, name, outcome string) gateway.SessionMetadata {
