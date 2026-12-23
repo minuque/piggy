@@ -278,10 +278,34 @@ export function parseAnthropicStreamEvent(
 }
 
 function parseCurrency(raw: unknown): UsageCurrency {
-  return raw === "CNY" ? "CNY" : "USD"
+  if (typeof raw === "string") {
+    const upper = raw.trim().toUpperCase()
+    if (upper === "CNY" || upper === "RMB" || upper.includes("¥") || upper.includes("￥")) {
+      return "CNY"
+    }
+  }
+  return "USD"
+}
+
+function parseBalanceString(raw: string, fallbackTimestamp: number): UsageBalanceView | undefined {
+  const trimmed = raw.trim()
+  if (!trimmed) return undefined
+  const currency: UsageCurrency =
+    trimmed.includes("¥") || trimmed.includes("￥") || /\b(CNY|RMB)\b/i.test(trimmed)
+      ? "CNY"
+      : "USD"
+  const match = /-?\d+(?:,\d{3})*(?:\.\d+)?/.exec(trimmed)
+  const amount = match ? Number(match[0].replace(/,/g, "")) : 0
+  return {
+    amount: Number.isFinite(amount) ? amount : 0,
+    currency,
+    display: trimmed,
+    updatedAt: fallbackTimestamp,
+  }
 }
 
 function parseBalanceView(raw: unknown, fallbackTimestamp: number): UsageBalanceView | undefined {
+  if (typeof raw === "string") return parseBalanceString(raw, fallbackTimestamp)
   if (!isRecord(raw)) return undefined
   const amount = parseFinite(raw.amount)
   if (amount === undefined) return undefined
@@ -293,6 +317,96 @@ function parseBalanceView(raw: unknown, fallbackTimestamp: number): UsageBalance
     currency,
     ...(display !== undefined ? { display } : {}),
     updatedAt,
+  }
+}
+
+function isRateLimitError(message: string): boolean {
+  return /\b429\b|rate[\s_-]?limit|too many requests/i.test(message)
+}
+
+function nonEmptyString(raw: unknown): string | undefined {
+  if (typeof raw !== "string") return undefined
+  const trimmed = raw.trim()
+  return trimmed ? trimmed : undefined
+}
+
+function parseMagpieWindow(
+  rawWin: Record<string, unknown>,
+  fallbackTimestamp: number,
+): { window?: UsageQuotaWindow; walletBalance?: UsageBalanceView } {
+  const id = nonEmptyString(rawWin.id) ?? nonEmptyString(rawWin.name) ?? "window"
+  const winLabel = nonEmptyString(rawWin.label) ?? nonEmptyString(rawWin.name) ?? id
+  const resetsAt = parseTimestampMs(rawWin.resetsAt ?? rawWin.resets_at ?? rawWin.reset)
+  const display = nonEmptyString(rawWin.display) ?? nonEmptyString(rawWin.balanceText)
+
+  if (rawWin.balance !== undefined || rawWin.balanceText !== undefined) {
+    const balanceText = nonEmptyString(rawWin.balanceText)
+    const numericBalance = parseFinite(rawWin.balance)
+    if (balanceText) {
+      const parsed = parseBalanceString(balanceText, fallbackTimestamp)
+      if (parsed) return { walletBalance: parsed }
+    } else if (numericBalance !== undefined) {
+      const unit = nonEmptyString(rawWin.unit)
+      const currency = parseCurrency(unit)
+      return {
+        walletBalance: {
+          amount: numericBalance,
+          currency,
+          ...(unit && currency === "USD" && !unit.includes("$")
+            ? { display: `${numericBalance} ${unit}` }
+            : {}),
+          updatedAt: fallbackTimestamp,
+        },
+      }
+    }
+  }
+
+  if (rawWin.unlimited === true) {
+    return {
+      window: makeWindow({
+        id,
+        label: winLabel,
+        usedPercent: 0,
+        ...(resetsAt !== undefined ? { resetsAt } : {}),
+        display: display ?? "Unlimited",
+        source: "magpie",
+      }),
+    }
+  }
+
+  if (rawWin.text === true && display) {
+    return {
+      window: {
+        id,
+        label: winLabel,
+        usedPercent: 0,
+        remainingPercent: 0,
+        ...(resetsAt !== undefined ? { resetsAt } : {}),
+        display,
+        source: "magpie",
+      },
+    }
+  }
+
+  const usedRaw =
+    parseFinite(rawWin.usedPercent ?? rawWin.used_percent ?? rawWin.used) ??
+    normalizeUtilization(rawWin.utilization)
+  const remainingRaw = parseFinite(
+    rawWin.remainingPercent ?? rawWin.remaining_percent ?? rawWin.remaining,
+  )
+  const usedPercent =
+    usedRaw !== undefined ? usedRaw : remainingRaw !== undefined ? 100 - remainingRaw : undefined
+  if (usedPercent === undefined) return {}
+
+  return {
+    window: makeWindow({
+      id,
+      label: winLabel,
+      usedPercent,
+      ...(resetsAt !== undefined ? { resetsAt } : {}),
+      ...(display !== undefined ? { display } : {}),
+      source: "magpie",
+    }),
   }
 }
 
@@ -309,57 +423,73 @@ export function parseMagpieQuotas(
         : undefined
   if (!list) return []
 
+  const providerCounts = new Map<string, number>()
+  for (const item of list) {
+    if (!isRecord(item)) continue
+    const provider = nonEmptyString(item.provider)?.toLowerCase()
+    if (!provider) continue
+    providerCounts.set(provider, (providerCounts.get(provider) ?? 0) + 1)
+  }
+
   const quotas: UsageProviderQuota[] = []
 
   for (const item of list) {
     if (!isRecord(item)) continue
-    const provider = typeof item.provider === "string" ? item.provider.trim() : ""
+    const provider = nonEmptyString(item.provider)
     if (!provider) continue
-    const label = typeof item.label === "string" && item.label.trim() ? item.label.trim() : provider
+    const baseLabel =
+      nonEmptyString(item.alias) ??
+      nonEmptyString(item.label) ??
+      nonEmptyString(item.name) ??
+      provider
+    const user = nonEmptyString(item.user)
+    const multi = (providerCounts.get(provider.toLowerCase()) ?? 0) > 1
+    const label =
+      multi && user && !baseLabel.toLowerCase().includes(user.toLowerCase())
+        ? `${baseLabel} · ${user}`
+        : baseLabel
     const kind: UsageProviderQuota["kind"] =
       item.kind === "balance" || item.kind === "plan" ? item.kind : "subscription"
-    const status: UsageProviderQuota["status"] =
-      item.status === "stale" || item.status === "rate_limited" || item.status === "error"
-        ? item.status
-        : "ok"
-    const updatedAt = parseTimestampMs(item.updatedAt ?? item.updated_at) ?? fallbackTimestamp
-    const windows: UsageQuotaWindow[] = []
+    const updatedAt =
+      parseTimestampMs(item.updatedAt ?? item.updated_at ?? item.readAt ?? item.asOf) ??
+      fallbackTimestamp
+
+    const primaryWindows: UsageQuotaWindow[] = []
+    const asideWindows: UsageQuotaWindow[] = []
+    let balance = parseBalanceView(item.balance, updatedAt)
 
     if (Array.isArray(item.windows)) {
       for (const rawWin of item.windows) {
         if (!isRecord(rawWin)) continue
-        const id = typeof rawWin.id === "string" && rawWin.id.trim() ? rawWin.id.trim() : "window"
-        const winLabel =
-          typeof rawWin.label === "string" && rawWin.label.trim() ? rawWin.label.trim() : id
-        const usedRaw =
-          parseFinite(rawWin.usedPercent ?? rawWin.used_percent) ??
-          normalizeUtilization(rawWin.utilization)
-        const remainingRaw = parseFinite(rawWin.remainingPercent ?? rawWin.remaining_percent)
-        const usedPercent =
-          usedRaw !== undefined
-            ? usedRaw
-            : remainingRaw !== undefined
-              ? 100 - remainingRaw
-              : undefined
-        if (usedPercent === undefined) continue
-        const resetsAt = parseTimestampMs(rawWin.resetsAt ?? rawWin.resets_at ?? rawWin.reset)
-        const display = typeof rawWin.display === "string" ? rawWin.display : undefined
-        windows.push(
-          makeWindow({
-            id,
-            label: winLabel,
-            usedPercent,
-            ...(resetsAt !== undefined ? { resetsAt } : {}),
-            ...(display !== undefined ? { display } : {}),
-            source: "magpie",
-          }),
-        )
+        const parsed = parseMagpieWindow(rawWin, updatedAt)
+        if (parsed.walletBalance && !balance) {
+          balance = parsed.walletBalance
+        }
+        if (parsed.window) {
+          if (rawWin.aside === true) asideWindows.push(parsed.window)
+          else primaryWindows.push(parsed.window)
+        }
       }
     }
 
-    const balance = parseBalanceView(item.balance, updatedAt)
+    const windows = primaryWindows.length > 0 ? primaryWindows : asideWindows
     const retryAfterMs = parseFinite(item.retryAfterMs ?? item.retry_after_ms)
-    const error = typeof item.error === "string" ? item.error : undefined
+    const rawError = nonEmptyString(item.error)
+    const readError = nonEmptyString(item.readError)
+    const error = rawError ?? readError
+
+    if (windows.length === 0 && !balance && !error) continue
+
+    let status: UsageProviderQuota["status"]
+    if (item.status === "stale" || item.status === "rate_limited" || item.status === "error") {
+      status = item.status
+    } else if (rawError && windows.length === 0 && !balance) {
+      status = isRateLimitError(rawError) ? "rate_limited" : "error"
+    } else if (readError) {
+      status = "stale"
+    } else {
+      status = "ok"
+    }
 
     quotas.push({
       provider,

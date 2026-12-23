@@ -443,6 +443,91 @@ describe("Usage P2-2 quotas, passive capture, and balance probing", () => {
       remainingPercent: 75,
       source: "magpie",
     })
+
+    const realMagpie = parseMagpieQuotas(
+      {
+        object: "list",
+        data: [
+          {
+            provider: "claude",
+            name: "Claude",
+            user: "alice@example.com",
+            kind: "subscription",
+            windows: [
+              {
+                name: "5h",
+                used: 38,
+                remaining: 62,
+                resetsAt: "2026-12-23T15:00:00Z",
+              },
+              {
+                name: "Extra",
+                used: 10,
+                remaining: 90,
+                aside: true,
+              },
+            ],
+          },
+          {
+            provider: "claude",
+            name: "Claude",
+            user: "bob@example.com",
+            kind: "subscription",
+            windows: [{ name: "5h", used: 90, remaining: 10 }],
+          },
+          {
+            provider: "deepseek",
+            name: "DeepSeek",
+            kind: "balance",
+            windows: [],
+            balance: "¥42.80",
+          },
+          {
+            provider: "opencode-go",
+            name: "OpenCode Go",
+            kind: "plan",
+            windows: [],
+            error: "this key has no OpenCode Go subscription",
+          },
+          {
+            provider: "empty-ghost",
+            name: "Empty Ghost",
+            kind: "subscription",
+            windows: [],
+          },
+        ],
+      },
+      ts,
+    )
+    expect(realMagpie).toHaveLength(4)
+    expect(realMagpie[0]).toMatchObject({
+      provider: "claude",
+      label: "Claude · alice@example.com",
+      status: "ok",
+    })
+    expect(realMagpie[0]?.windows).toHaveLength(1)
+    expect(realMagpie[0]?.windows[0]).toMatchObject({
+      id: "5h",
+      label: "5h",
+      usedPercent: 38,
+      remainingPercent: 62,
+      resetsAt: Date.parse("2026-12-23T15:00:00Z"),
+      source: "magpie",
+    })
+    expect(realMagpie[1]?.label).toBe("Claude · bob@example.com")
+    expect(realMagpie[2]).toMatchObject({
+      provider: "deepseek",
+      label: "DeepSeek",
+      kind: "balance",
+      status: "ok",
+      balance: { amount: 42.8, currency: "CNY", display: "¥42.80" },
+    })
+    expect(realMagpie[3]).toMatchObject({
+      provider: "opencode-go",
+      label: "OpenCode Go",
+      status: "error",
+      error: "this key has no OpenCode Go subscription",
+    })
   })
 
   it("queries built-in balances, custom balance path, loopback magpie, and respects 429 backoff", async () => {

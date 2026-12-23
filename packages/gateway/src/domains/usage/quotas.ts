@@ -24,15 +24,18 @@ import {
 export const PASSIVE_QUOTA_TTL_MS = 60 * 60 * 1000
 export const BALANCE_QUOTA_TTL_MS = 3 * 60 * 1000
 export const BALANCE_TIMEOUT_MS = 4_000
-export const MAGPIE_TIMEOUT_MS = 1_500
+export const MAGPIE_TIMEOUT_MS = 6_000
+const QUOTA_CACHE_VERSION = 2
 
 interface CachedQuotaEntry {
   quota: UsageProviderQuota
   sourceKind: "passive" | "balance" | "magpie"
+  origin?: string
   backoffUntil?: number
 }
 
 interface QuotaCacheFile {
+  version: number
   updatedAt: number
   entries: Record<string, CachedQuotaEntry>
 }
@@ -365,7 +368,7 @@ export class QuotaService {
 
   private loadCache(): void {
     const raw = readJsonObject(this.cachePath)
-    if (!raw || !isRecord(raw.entries)) return
+    if (!raw || raw.version !== QUOTA_CACHE_VERSION || !isRecord(raw.entries)) return
     if (typeof raw.updatedAt === "number" && Number.isFinite(raw.updatedAt)) {
       this.updatedAt = Math.round(raw.updatedAt)
     }
@@ -376,6 +379,7 @@ export class QuotaService {
         value.sourceKind === "balance" || value.sourceKind === "magpie"
           ? value.sourceKind
           : "passive"
+      const origin = typeof value.origin === "string" ? value.origin : undefined
       const backoffUntil =
         typeof value.backoffUntil === "number" && Number.isFinite(value.backoffUntil)
           ? Math.round(value.backoffUntil)
@@ -383,6 +387,7 @@ export class QuotaService {
       this.entries.set(key.toLowerCase(), {
         quota: value.quota as unknown as UsageProviderQuota,
         sourceKind,
+        ...(origin !== undefined ? { origin } : {}),
         ...(backoffUntil !== undefined ? { backoffUntil } : {}),
       })
     }
@@ -391,6 +396,7 @@ export class QuotaService {
   private schedulePersist(): void {
     if (this.closed) return
     const payload: QuotaCacheFile = {
+      version: QUOTA_CACHE_VERSION,
       updatedAt: this.updatedAt,
       entries: Object.fromEntries(this.entries.entries()),
     }
@@ -467,7 +473,12 @@ export class QuotaService {
       }
     }
 
-    quotas.sort((a, b) => a.label.localeCompare(b.label) || a.provider.localeCompare(b.provider))
+    quotas.sort((a, b) => {
+      const aHasData = a.windows.length > 0 || a.balance !== undefined
+      const bHasData = b.windows.length > 0 || b.balance !== undefined
+      if (aHasData !== bHasData) return aHasData ? -1 : 1
+      return a.label.localeCompare(b.label) || a.provider.localeCompare(b.provider)
+    })
     return { updatedAt: this.updatedAt || now, quotas }
   }
 
@@ -708,11 +719,25 @@ export class QuotaService {
       if (!res.ok) return
       const parsed = parseMagpieQuotas(res.json, now)
 
-      for (const quota of parsed) {
-        const key = quota.provider.toLowerCase()
-        if (this.isInBackoff(key, now)) continue
-        this.entries.set(key, {
+      for (const [key, entry] of this.entries) {
+        if (entry.sourceKind === "magpie" && (!entry.origin || entry.origin === origin)) {
+          this.entries.delete(key)
+        }
+      }
+
+      for (let i = 0; i < parsed.length; i++) {
+        const quota = parsed[i]
+        if (!quota) continue
+        const providerKey = quota.provider.toLowerCase()
+        const direct = this.entries.get(providerKey)
+        if (direct && direct.sourceKind !== "magpie" && direct.quota.status === "ok") {
+          continue
+        }
+        const entryKey = `magpie:${origin}:${providerKey}#${i}`
+        if (this.isInBackoff(entryKey, now)) continue
+        this.entries.set(entryKey, {
           sourceKind: "magpie",
+          origin,
           quota: { ...quota, updatedAt: now },
         })
       }

@@ -63,15 +63,22 @@ func viewQuotasSection(st *State, hub *session.Hub) {
 				s.Align(s.Stretch),
 			).Children(func() {
 				nowMs := time.Now().UnixMilli()
+				seen := make(map[string]int, len(q.Quotas))
 				for _, pq := range q.Quotas {
-					viewQuotaCard(st, pq, nowMs)
+					n := seen[pq.Provider]
+					seen[pq.Provider] = n + 1
+					cardKey := "usage-quota:" + pq.Provider
+					if n > 0 {
+						cardKey = fmt.Sprintf("usage-quota:%s:%d", pq.Provider, n)
+					}
+					viewQuotaCard(st, pq, cardKey, nowMs)
 				}
 			})
 		})
 	})
 }
 
-func viewQuotaCard(st *State, pq gateway.UsageProviderQuota, nowMs int64) {
+func viewQuotaCard(st *State, pq gateway.UsageProviderQuota, cardKey string, nowMs int64) {
 	title := strings.TrimSpace(pq.Label)
 	if title == "" {
 		if name := theme.VendorDisplayName(pq.Provider); name != "" {
@@ -81,7 +88,7 @@ func viewQuotaCard(st *State, pq gateway.UsageProviderQuota, nowMs int64) {
 		}
 	}
 
-	ui.Column().Key("usage-quota:"+pq.Provider).Style(
+	ui.Column().Key(cardKey).Style(
 		s.Width(s.Fill),
 		s.MinWidth(0),
 		s.Padding(theme.Space3, theme.Space4),
@@ -136,6 +143,8 @@ func viewQuotaStatusBadge(status, errMsg string) {
 }
 
 func viewQuotaWindowRow(st *State, w gateway.UsageQuotaWindow, nowMs int64) {
+	display := strings.TrimSpace(w.Display)
+	displayOnly := w.UsedPercent == 0 && w.RemainingPercent == 0 && display != ""
 	used, rem := quotaPercents(w)
 	barCol := s.Palette.Accent
 	switch {
@@ -153,10 +162,17 @@ func viewQuotaWindowRow(st *State, w gateway.UsageQuotaWindow, nowMs int64) {
 	ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space1)).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(theme.Space2)).Children(func() {
 			ui.Text(label).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.Text), s.FontWeight(500), s.NoWrap(true))
+			if !displayOnly && display != "" {
+				ui.Text(display).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.SingleLine(true), s.MinWidth(0))
+			}
 			if resetText != "" {
 				ui.Text(resetText).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.SingleLine(true), s.MinWidth(0))
 			}
 			ui.Spacer()
+			if displayOnly {
+				ui.Text(display).Style(theme.Text(theme.TextXS), s.FontWeight(500), s.TextColor(s.Palette.Text), s.FontFeatures("tnum"), s.NoWrap(true))
+				return
+			}
 			ui.Text(func() string {
 				if st.QuotaShowLeft.Get() {
 					return locales.UsageQuotaLeftPct(fmt.Sprintf("%.0f%%", rem))
@@ -164,6 +180,10 @@ func viewQuotaWindowRow(st *State, w gateway.UsageQuotaWindow, nowMs int64) {
 				return locales.UsageQuotaUsedPct(fmt.Sprintf("%.0f%%", used))
 			}).Style(theme.Text(theme.TextXS), s.FontWeight(500), s.TextColor(barCol), s.FontFeatures("tnum"), s.NoWrap(true))
 		})
+
+		if displayOnly {
+			return
+		}
 
 		ui.Box().Style(
 			s.Width(s.Fill),

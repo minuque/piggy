@@ -14,6 +14,7 @@ export async function runUsageScenario(binPath) {
   await writeFile(
     join(sandbox.piggyHome, "usage-quotas-cache.json"),
     JSON.stringify({
+      version: 2,
       updatedAt: now,
       entries: {
         faux: {
