@@ -42,9 +42,10 @@ func viewProjectFilter(ts *theme.ThemeState, st *State, hub *session.Hub) {
 		if val == "" {
 			return locales.UsageFilterAllProjects()
 		}
+		want := session.CanonicalProjectKey(val)
 		if d := st.Data.Get(); d != nil {
 			for _, o := range d.Projects {
-				if o.Value == val {
+				if session.CanonicalProjectKey(o.Value) == want {
 					return o.Label
 				}
 			}
@@ -74,7 +75,7 @@ func viewProjectFilter(ts *theme.ThemeState, st *State, hub *session.Hub) {
 		viewSearchableFilterMenu(ts, query, locales.UsageSearchProjects(), "usage-project-search", func(q string) {
 			allSelected := func() bool { return st.Project.Get() == "" }
 			if q == "" {
-				viewFilterMenuRow("usage-proj:all", locales.UsageFilterAllProjects(), allSelected, func() {
+				viewFilterMenuRow("usage-proj:all", locales.UsageFilterAllProjects(), "", allSelected, func() {
 					theme.StaticIcon("folder", 14, s.Palette.TextMuted)
 				}, func() {
 					st.Project.Set("")
@@ -92,7 +93,9 @@ func viewProjectFilter(ts *theme.ThemeState, st *State, hub *session.Hub) {
 					continue
 				}
 				matched++
-				viewFilterMenuRow("usage-proj:"+o.Value, o.Label, func() bool { return st.Project.Get() == o.Value }, func() {
+				viewFilterMenuRow("usage-proj:"+o.Value, o.Label, o.Value, func() bool {
+					return session.CanonicalProjectKey(st.Project.Get()) == session.CanonicalProjectKey(o.Value)
+				}, func() {
 					theme.ProjectIcon(projectIconSpec(hub, o.Value), false, 14)
 				}, func() {
 					st.Project.Set(o.Value)
@@ -164,7 +167,7 @@ func viewProviderFilter(ts *theme.ThemeState, st *State) {
 		viewSearchableFilterMenu(ts, query, locales.UsageSearchProviders(), "usage-provider-search", func(q string) {
 			allSelected := func() bool { return st.Provider.Get() == "" }
 			if q == "" {
-				viewFilterMenuRow("usage-prov:all", locales.UsageFilterAllProviders(), allSelected, func() {
+				viewFilterMenuRow("usage-prov:all", locales.UsageFilterAllProviders(), "", allSelected, func() {
 					theme.StaticIcon("layers", 14, s.Palette.TextMuted)
 				}, func() {
 					st.Provider.Set("")
@@ -183,7 +186,7 @@ func viewProviderFilter(ts *theme.ThemeState, st *State) {
 					continue
 				}
 				matched++
-				viewFilterMenuRow("usage-prov:"+o.Value, name, func() bool { return st.Provider.Get() == o.Value }, func() {
+				viewFilterMenuRow("usage-prov:"+o.Value, name, "", func() bool { return st.Provider.Get() == o.Value }, func() {
 					theme.VendorLogo(o.Value, 15)
 				}, func() {
 					st.Provider.Set(o.Value)
@@ -259,8 +262,8 @@ func viewSearchableFilterMenu(ts *theme.ThemeState, query *ui.Signal[string], pl
 	})
 }
 
-func viewFilterMenuRow(key, label string, selected func() bool, icon func(), onClick func()) {
-	row := ui.ButtonBase().Key(key).Label(label).Style(
+func viewFilterMenuRow(key, label, tip string, selected func() bool, icon func(), onClick func()) {
+	row := ui.ButtonBase().Key(key).Label(label).Tooltip(tip).Style(
 		s.Width(s.Fill),
 		s.Height(theme.ControlLG),
 		s.Direction(s.Horizontal),

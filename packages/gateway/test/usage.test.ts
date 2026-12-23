@@ -894,4 +894,57 @@ describe("GET /api/v1/platform/usage", () => {
     expect(body.projects.map((p) => p.value)).toEqual(["/proj/one", "/proj/two"])
     expect(body.providers.map((p) => p.value)).toEqual(["anthropic", "openai"])
   })
+
+  it("deduplicates Windows project paths with different case or separators", async () => {
+    const { sessionDir, agentDir } = await setup()
+    const t = dayTimestamp(0, 14, 0)
+
+    writeFileSync(
+      join(sessionDir, "win1.jsonl"),
+      jsonl([
+        { type: "session", id: "win-1", cwd: "G:\\AICode\\piggy", timestamp: t - 5000 },
+        {
+          type: "message",
+          id: "w1",
+          message: {
+            role: "assistant",
+            provider: "openai",
+            model: "gpt-4.1",
+            timestamp: t - 4000,
+            usage: { input: 100, output: 50, cost: { total: 0.01 } },
+          },
+        },
+      ]),
+    )
+    writeFileSync(
+      join(sessionDir, "win2.jsonl"),
+      jsonl([
+        { type: "session", id: "win-2", cwd: "g:/AICode/piggy/", timestamp: t - 2000 },
+        {
+          type: "message",
+          id: "w2",
+          message: {
+            role: "assistant",
+            provider: "openai",
+            model: "gpt-4.1",
+            timestamp: t - 1000,
+            usage: { input: 200, output: 100, cost: { total: 0.02 } },
+          },
+        },
+      ]),
+    )
+
+    const svc = createService(sessionDir, agentDir)
+
+    const all = svc.query({ range: "7d" })
+    expect(all.projects).toHaveLength(1)
+    expect(all.projects[0]?.label).toBe("piggy")
+    expect(all.byProject).toHaveLength(1)
+    expect(all.byProject[0]?.totalTokens).toBe(450)
+    expect(all.byProject[0]?.billedMicroUsd).toBe(30_000)
+
+    const filtered = svc.query({ range: "7d", project: "g:\\aicode\\piggy" })
+    expect(filtered.totals.requests).toBe(2)
+    expect(filtered.totals.totalTokens).toBe(450)
+  })
 })

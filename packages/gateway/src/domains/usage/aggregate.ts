@@ -1,15 +1,16 @@
 import { basename } from "node:path"
-import type {
-  UsageBucket,
-  UsageCostMode,
-  UsageCostSource,
-  UsageFilterOption,
-  UsageGroupRow,
-  UsageHeatDay,
-  UsageRange,
-  UsageSessionRow,
-  UsageSummaryResponse,
-  UsageTotals,
+import {
+  canonicalizeWorkspacePath,
+  type UsageBucket,
+  type UsageCostMode,
+  type UsageCostSource,
+  type UsageFilterOption,
+  type UsageGroupRow,
+  type UsageHeatDay,
+  type UsageRange,
+  type UsageSessionRow,
+  type UsageSummaryResponse,
+  type UsageTotals,
 } from "@piggy/protocol"
 import { localDateKey } from "./scanner.js"
 import type { ScannedFileRow, SessionActivityRow, UsageEventRow } from "./types.js"
@@ -74,8 +75,23 @@ function rangeStartDate(range: UsageRange, today: string): string | undefined {
 
 function projectName(cwd: string): string {
   if (!cwd) return "Unknown"
-  const name = basename(cwd)
+  const normalized = cwd.replaceAll("\\", "/").replace(/\/+$/, "")
+  const name = basename(normalized)
   return name || cwd
+}
+
+function canonicalProjectKey(cwd: string): string {
+  const trimmed = cwd.trim()
+  if (!trimmed) return ""
+  return canonicalizeWorkspacePath(trimmed)
+}
+
+function preferDisplayPath(existing: string | undefined, candidate: string): string {
+  const clean = candidate.trim().replace(/[\\/]+$/, "") || candidate.trim()
+  if (!existing) return clean
+  const score = (value: string) =>
+    (value.includes("\\") || value.includes("/") ? 1 : 0) + (/[A-Z]/.test(value) ? 2 : 0)
+  return score(clean) > score(existing) ? clean : existing
 }
 
 function eventTotalTokens(event: UsageEventRow): number {
@@ -613,25 +629,34 @@ export function aggregateUsage(input: {
   const today = localDateKey(now.getTime())
   const startDate = rangeStartDate(input.range, today)
   const projectFilter = input.project?.trim() || undefined
+  const projectFilterKey = projectFilter ? canonicalProjectKey(projectFilter) : undefined
   const providerFilter = input.provider?.trim() || undefined
 
-  const projectSet = new Set<string>()
+  const projectDisplayByKey = new Map<string, string>()
   const providerSet = new Set<string>()
 
   for (const event of input.events) {
-    if (event.projectCwd) projectSet.add(event.projectCwd)
+    if (event.projectCwd) {
+      const key = canonicalProjectKey(event.projectCwd)
+      if (key) {
+        projectDisplayByKey.set(
+          key,
+          preferDisplayPath(projectDisplayByKey.get(key), event.projectCwd),
+        )
+      }
+    }
     if (event.provider) providerSet.add(event.provider)
   }
 
-  const projects: UsageFilterOption[] = [...projectSet]
-    .sort((a, b) => a.localeCompare(b))
-    .map((cwd) => ({ value: cwd, label: projectName(cwd) }))
+  const projects: UsageFilterOption[] = [...projectDisplayByKey.entries()]
+    .map(([, display]) => ({ value: display, label: projectName(display) }))
+    .sort((a, b) => a.label.localeCompare(b.label) || a.value.localeCompare(b.value))
   const providers: UsageFilterOption[] = [...providerSet]
     .sort((a, b) => a.localeCompare(b))
     .map((provider) => ({ value: provider, label: provider }))
 
   const matchesFacet = (event: UsageEventRow) =>
-    (!projectFilter || event.projectCwd === projectFilter) &&
+    (!projectFilterKey || canonicalProjectKey(event.projectCwd) === projectFilterKey) &&
     (!providerFilter || event.provider === providerFilter)
 
   const facetEvents = input.events.filter(matchesFacet)
@@ -639,17 +664,17 @@ export function aggregateUsage(input: {
     ? facetEvents.filter((event) => event.dateLocal >= startDate && event.dateLocal <= today)
     : facetEvents
 
-  const fileProjectByPath = new Map<string, string>()
+  const fileProjectKeyByPath = new Map<string, string>()
 
   for (const file of input.files) {
-    fileProjectByPath.set(file.path, file.projectCwd)
+    fileProjectKeyByPath.set(file.path, canonicalProjectKey(file.projectCwd))
   }
 
   const rangeActivities = input.activities.filter((activity) => {
     if (startDate && (activity.dateLocal < startDate || activity.dateLocal > today)) return false
-    if (projectFilter) {
-      const cwd = fileProjectByPath.get(activity.filePath) ?? ""
-      if (cwd !== projectFilter) return false
+    if (projectFilterKey) {
+      const key = fileProjectKeyByPath.get(activity.filePath) ?? ""
+      if (key !== projectFilterKey) return false
     }
     return true
   })
@@ -712,13 +737,15 @@ export function aggregateUsage(input: {
       { label: event.model, sublabel: event.provider, provider: event.provider },
       event,
     )
-    const projKey = event.projectCwd || "unknown"
+    const projKey = canonicalProjectKey(event.projectCwd) || "unknown"
+    const projDisplay =
+      (projKey !== "unknown" ? projectDisplayByKey.get(projKey) : undefined) ?? event.projectCwd
     addEventToGroup(
       byProjectMap,
       projKey,
       {
-        label: projectName(event.projectCwd),
-        ...(event.projectCwd ? { sublabel: event.projectCwd } : {}),
+        label: projectName(projDisplay),
+        ...(projDisplay ? { sublabel: projDisplay } : {}),
       },
       event,
     )
@@ -733,7 +760,7 @@ export function aggregateUsage(input: {
   const projectActivities = new Map<string, SessionActivityRow[]>()
 
   for (const activity of rangeActivities) {
-    const projKey = fileProjectByPath.get(activity.filePath) || "unknown"
+    const projKey = fileProjectKeyByPath.get(activity.filePath) || "unknown"
     let list = projectActivities.get(projKey)
 
     if (!list) {
