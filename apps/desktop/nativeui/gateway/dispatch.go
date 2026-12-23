@@ -12,6 +12,9 @@ const (
 	DispatchFailed    = "failed"
 	DispatchStopped   = "stopped"
 
+	InterruptedQuestion = "question"
+	InterruptedTurn     = "turn"
+
 	AccessReadonly = "readonly"
 	AccessWrite    = "write"
 )
@@ -33,6 +36,7 @@ type DispatchRecord struct {
 	Status         string             `json:"status"`
 	Summary        string             `json:"summary,omitempty"`
 	Error          string             `json:"error,omitempty"`
+	Interrupted    string             `json:"interrupted,omitempty"`
 	DiffStats      *DispatchDiffStats `json:"diffStats,omitempty"`
 	Acknowledged   bool               `json:"acknowledged,omitempty"`
 	Cleaned        bool               `json:"cleaned,omitempty"`
@@ -74,6 +78,10 @@ func (c *WSGatewayClient) dispatchCommand(ctx context.Context, cmd map[string]an
 		return nil, errors.New("empty dispatch ledger")
 	}
 	return res.Records, nil
+}
+
+func (c *WSGatewayClient) RefreshDispatches(ctx context.Context) ([]DispatchRecord, error) {
+	return c.dispatchCommand(ctx, map[string]any{"command": "dispatch_refresh"})
 }
 
 func (c *WSGatewayClient) AckDispatches(ctx context.Context, taskIDs []string) ([]DispatchRecord, error) {

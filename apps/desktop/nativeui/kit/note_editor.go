@@ -20,7 +20,7 @@ type NoteEditorSpec struct {
 }
 
 func NoteEditor(ts *theme.ThemeState, anchor ui.Element, spec NoteEditorSpec) {
-	settled := false
+	settled := true
 	tooLong := func() bool { return !spec.Fits(spec.Text.Get()) }
 	settle := func(fn func()) {
 		settled = true

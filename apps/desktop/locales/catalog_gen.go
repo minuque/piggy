@@ -7618,6 +7618,30 @@ func (msgs Messages) DispatchStopped() string {
 	return Catalog.Format(msgs.locale, "dispatchStopped", nil)
 }
 
+// DispatchQuestionCut says "The question was cut off by a gateway restart"
+// in the language the app shows.
+func DispatchQuestionCut() string {
+	return Catalog.Say("dispatchQuestionCut", nil)
+}
+
+// DispatchQuestionCut says "The question was cut off by a gateway restart"
+// in the language of msgs.
+func (msgs Messages) DispatchQuestionCut() string {
+	return Catalog.Format(msgs.locale, "dispatchQuestionCut", nil)
+}
+
+// DispatchTurnCut says "Cut off by a gateway restart"
+// in the language the app shows.
+func DispatchTurnCut() string {
+	return Catalog.Say("dispatchTurnCut", nil)
+}
+
+// DispatchTurnCut says "Cut off by a gateway restart"
+// in the language of msgs.
+func (msgs Messages) DispatchTurnCut() string {
+	return Catalog.Format(msgs.locale, "dispatchTurnCut", nil)
+}
+
 // DispatchRunning says "Running"
 // in the language the app shows.
 func DispatchRunning() string {
@@ -7748,6 +7772,18 @@ func ErrDispatcherOpen(error string) string {
 // in the language of msgs.
 func (msgs Messages) ErrDispatcherOpen(error string) string {
 	return Catalog.Format(msgs.locale, "errDispatcherOpen", map[string]any{"error": error})
+}
+
+// ErrDispatchRefresh says "Couldn't refresh the tasks: {error}"
+// in the language the app shows.
+func ErrDispatchRefresh(error string) string {
+	return Catalog.Say("errDispatchRefresh", map[string]any{"error": error})
+}
+
+// ErrDispatchRefresh says "Couldn't refresh the tasks: {error}"
+// in the language of msgs.
+func (msgs Messages) ErrDispatchRefresh(error string) string {
+	return Catalog.Format(msgs.locale, "errDispatchRefresh", map[string]any{"error": error})
 }
 
 // ErrDispatchAck says "Couldn't dismiss the task: {error}"

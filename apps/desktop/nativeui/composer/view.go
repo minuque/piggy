@@ -405,7 +405,7 @@ func buildComposerInput(ts *theme.ThemeState, st *State, hub *session.Hub, multi
 				NoMarkdown:  !st.RichText.Get(),
 				NoScrollbar: !multiline,
 				OnChange: func() {
-					st.claimPastedQuotes()
+					st.claimPastedChips()
 					syncDraft(ts, st, hub)
 				},
 				OnLink: st.openLink,

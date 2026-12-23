@@ -1,6 +1,7 @@
 package transcript
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/egoist/mygo/ui/markdown/parser"
@@ -101,6 +102,18 @@ func TestPartLinkEscapes(t *testing.T) {
 	inl := d.Inlines(1)
 	if len(inl) == 0 || inl[0].Kind != parser.Link || inl[0].Title != `C:\x "y"` || inl[0].Dest != userPartDest("file", "src/a.go") {
 		t.Fatalf("partLink parsed as %+v", inl)
+	}
+}
+
+func TestPartLinkKeepsMultilineTitlesOnOneLine(t *testing.T) {
+	title := "- a rectangle · \"甲\" & &lt;\n- b text\n\n- c \\ 路径\r\n- d"
+	src := partLink("画板上的 4 个元素", "board", title, title)
+	if strings.ContainsAny(src, "\r\n") {
+		t.Fatalf("spans lines: %q", src)
+	}
+	inl := parser.Parse(src).Inlines(1)
+	if len(inl) == 0 || inl[0].Kind != parser.Link || inl[0].Title != strings.ReplaceAll(title, "\r\n", "\n") || inl[0].Dest != userPartDest("board", title) {
+		t.Fatalf("parsed as %+v", inl)
 	}
 }
 

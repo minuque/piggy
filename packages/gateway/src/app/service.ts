@@ -40,6 +40,7 @@ import {
 } from "../core/runtime-types.js"
 import {
   createResourceLoader,
+  defaultToolNames,
   McpCli,
   selectComposerPrompts,
   shellToolsOption,
@@ -55,6 +56,7 @@ import {
   forkPoint,
   isDispatcherSession,
   PiHostSession,
+  readRecordedLoadout,
   readSessionAccess,
   readSubagentSpec,
   recentSessionCwd,
@@ -219,7 +221,7 @@ export class PiHostService implements SessionService {
           ? { cwd: canonicalizePath(info.cwd), ...projectOf(canonicalizePath(info.cwd)) }
           : {}),
         ...(parentId ? { parentSessionId: parentId } : {}),
-        ...(info.awaitingAnswer ? { awaitingAnswer: true } : {}),
+        ...(this.awaitsAnswer(info) ? { awaitingAnswer: true } : {}),
         ...(info.subagent ? { subagent: true } : {}),
         ...(info.subagentInfo
           ? {
@@ -231,6 +233,13 @@ export class PiHostService implements SessionService {
           : {}),
       }
     })
+  }
+
+  private awaitsAnswer({ id, pendingAsk }: IndexedSession): boolean {
+    const live = this.activeSessions.get(id)
+
+    if (live) return live.awaitingAnswer()
+    return pendingAsk !== undefined && !this.turns.owns(id, pendingAsk)
   }
 
   async listSessionCards(): Promise<SessionCard[]> {
@@ -520,8 +529,8 @@ export class PiHostService implements SessionService {
   ): Promise<PiHostSession> {
     const cwd = canonicalizePath(manager.getCwd())
     const loader = await this.resources.take(cwd)
-    const shell = shellToolsOption(cwd, this.options.agentDir)
     const entries = manager.getEntries()
+    const access = readSessionAccess(entries)
     const subagent = readSubagentSpec(entries, manager.getSessionId())
     const { session } = await this.sessionFactory()({
       cwd,
@@ -531,13 +540,26 @@ export class PiHostService implements SessionService {
       ...(loader ? { resourceLoader: loader } : {}),
       ...options,
       ...sessionToolOptions(
-        readSessionAccess(entries),
+        access,
         subagent,
-        shell,
+        this.launchTools(manager, cwd, access),
         isDispatcherSession(entries, manager.getSessionId()),
       ),
     })
     return this.trackSession(session)
+  }
+
+  private launchTools(
+    manager: SessionManager,
+    cwd: string,
+    access: WorkspaceAccess,
+  ): { tools?: string[] } {
+    const shell = shellToolsOption(cwd, this.options.agentDir)
+    const recorded = access === "write" ? readRecordedLoadout(manager) : undefined
+
+    if (recorded?.access !== "readonly") return shell
+    const writable = recorded.writable ?? defaultToolNames(cwd, this.options.agentDir)
+    return { tools: [...writable.map((name) => `+${name}`), ...(shell.tools ?? [])] }
   }
 
   async createSubagent(

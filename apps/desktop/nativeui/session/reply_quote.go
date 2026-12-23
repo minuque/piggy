@@ -6,8 +6,6 @@ import (
 	"unicode/utf16"
 )
 
-const ReplyQuoteMark = "\U0010F8F0"
-
 type ReplyQuote struct {
 	SessionID string
 	EntryID   string
@@ -50,37 +48,4 @@ func (q ReplyQuote) Href() string {
 		params.Set("comment", q.Comment)
 	}
 	return contextHrefPrefix + "reply/" + q.SessionID + "/" + q.EntryID + "?" + params.Encode()
-}
-
-func ParseReplyQuote(href, label string) (ReplyQuote, bool) {
-	ref, ok := parseContextHref(href, label)
-	if !ok || ref.kind != "reply" {
-		return ReplyQuote{}, false
-	}
-	return ReplyQuote{SessionID: ref.sessionID, EntryID: ref.entryID, Quote: ref.text, Comment: ref.comment, Label: ref.label}, true
-}
-
-func SplitReplyQuotes(text string) (string, []ReplyQuote) {
-	var b strings.Builder
-	var quotes []ReplyQuote
-	last := 0
-	for _, loc := range reContextLink.FindAllStringSubmatchIndex(text, -1) {
-		quote, ok := ParseReplyQuote(text[loc[4]:loc[5]], text[loc[2]:loc[3]])
-		if !ok {
-			continue
-		}
-		b.WriteString(text[last:loc[0]])
-		b.WriteString(ReplyQuoteMark)
-		quotes = append(quotes, quote)
-		last = loc[1]
-	}
-	b.WriteString(text[last:])
-	return b.String(), quotes
-}
-
-func JoinReplyQuotes(text string, quotes []ReplyQuote) string {
-	for _, quote := range quotes {
-		text = strings.Replace(text, ReplyQuoteMark, "["+quote.Label+"]("+quote.Href()+")", 1)
-	}
-	return text
 }

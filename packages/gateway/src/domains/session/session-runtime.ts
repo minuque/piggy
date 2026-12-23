@@ -37,13 +37,13 @@ import { composePrompt, type AttachmentSink, type PromptImage } from "./attachme
 import { MessageQueue } from "./message-queue.js"
 import { estimateContextUsage } from "./context-usage.js"
 import { firstUserMessageText, sessionListName } from "./session-label.js"
-import { readSessionAccess } from "./session-access.js"
+import { readRecordedLoadout, readSessionAccess } from "./session-access.js"
 import { activityTime } from "./session-scan.js"
 import { readSubagentSpec } from "./subagent-meta.js"
 import { TranscriptProjection } from "./transcript.js"
 import { COMMAND_ENTRY, toShellItem } from "./item-convert.js"
 import { lightLiveProgress, transcriptPage } from "./transcript-page.js"
-import { unfinishedTurnEntry } from "./turn-state.js"
+import { isAsking, unfinishedTurnEntry } from "./turn-state.js"
 import { readTurnTimings } from "./turn-timing.js"
 import { sessionTreeView } from "./session-tree.js"
 import { parseAskAnswers } from "./ask-answers.js"
@@ -229,25 +229,7 @@ export class PiHostSession implements SessionRuntime {
 
   awaitingAnswer(): boolean {
     if (this.ui.dialogs().length > 0) return true
-    if (this.session.isIdle) return false
-    const answered = new Set<string>()
-    const branch = this.session.sessionManager.getBranch()
-
-    for (let index = branch.length - 1; index >= 0; index -= 1) {
-      const entry = branch[index]!
-
-      if (entry.type !== "message") continue
-      const { message } = entry
-
-      if (message.role === "toolResult") answered.add(message.toolCallId)
-      else if (message.role === "assistant")
-        return message.content.some(
-          (part) => part.type === "toolCall" && part.name === ASK_TOOL && !answered.has(part.id),
-        )
-      else return false
-    }
-
-    return false
+    return !this.session.isIdle && isAsking(this.session.sessionManager.getBranch())
   }
 
   private askPending(toolCallId: string): boolean {
@@ -604,7 +586,14 @@ export class PiHostSession implements SessionRuntime {
     let editorText: string | undefined
     await this.whenIdle(async () => {
       await this.rejectIfAppended()
+      const writable = this.session.getActiveToolNames()
       const result = await this.session.navigateTree(entryId, { summarize })
+
+      if (
+        this.access === "write" &&
+        readRecordedLoadout(this.session.sessionManager)?.access === "readonly"
+      )
+        this.session.setActiveToolsByName([...this.session.getActiveToolNames(), ...writable])
       editorText = result.editorText
     })
     return editorText

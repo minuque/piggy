@@ -24,7 +24,7 @@ export interface IndexedSession {
   subagentInfo?: Omit<SubagentInfo, "model">
   version: string
   card?: SessionCard
-  awaitingAnswer?: true
+  pendingAsk?: string
 }
 
 type BranchNode = { outcome?: TurnOutcome } & (
@@ -150,10 +150,7 @@ function answeredAskId(entry: Record<string, unknown>): string | undefined {
   const message = entry.type === "message" ? (entry.message as Record<string, unknown>) : undefined
 
   if (message?.role !== "toolResult" || typeof message.toolCallId !== "string") return undefined
-  const details = message.details as { answers?: unknown; cancelled?: unknown } | undefined
-  return Array.isArray(details?.answers) || details?.cancelled === true
-    ? message.toolCallId
-    : undefined
+  return message.toolCallId
 }
 
 function toBranchNode(entry: Record<string, unknown>): BranchNode {
@@ -197,7 +194,10 @@ function toBranchNode(entry: Record<string, unknown>): BranchNode {
   return { id, parentId, kind: "other" }
 }
 
-function awaitingAnswer(branch: readonly BranchNode[], answered: ReadonlySet<string>): boolean {
+function pendingAsk(
+  branch: readonly BranchNode[],
+  answered: ReadonlySet<string>,
+): string | undefined {
   for (let index = branch.length - 1; index >= 0; index -= 1) {
     const node = branch[index]!
 
@@ -205,10 +205,12 @@ function awaitingAnswer(branch: readonly BranchNode[], answered: ReadonlySet<str
       continue
 
     if (node.kind === "assistant" && !node.hasText && !node.toolCallIds) continue
-    return node.kind === "assistant" && !!node.askCallIds?.some((id) => !answered.has(id))
+    return node.kind === "assistant" && node.askCallIds?.some((id) => !answered.has(id))
+      ? node.id
+      : undefined
   }
 
-  return false
+  return undefined
 }
 
 function currentBranch(nodes: readonly BranchNode[]): BranchNode[] {
@@ -369,6 +371,8 @@ class SessionScanner {
     const created = new Date(String(header.timestamp))
     const fallbackModified = Number.isNaN(created.getTime()) ? mtime : created
     const branch = currentBranch(this.nodes)
+    const asking = pendingAsk(branch, this.answeredAsks)
+
     return {
       path,
       id: header.id,
@@ -391,7 +395,7 @@ class SessionScanner {
         : {}),
       modified: new Date(this.modified ?? fallbackModified.getTime()),
       card: computeBranchCard(header.id, branch, this.firstMessage),
-      ...(awaitingAnswer(branch, this.answeredAsks) ? { awaitingAnswer: true as const } : {}),
+      ...(asking ? { pendingAsk: asking } : {}),
     }
   }
 }

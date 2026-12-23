@@ -125,6 +125,6 @@ func (s *State) dispatchComment(c gateway.DailyComment) {
 		s.runComment(func(ctx context.Context, client gateway.JSONPort) error {
 			_, err := gateway.DailyPatchComment(ctx, client, c.Date, c.ID, map[string]any{"sessionId": id})
 			return err
-		}, nil)
+		}, nil, nil)
 	})
 }

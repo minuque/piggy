@@ -45,7 +45,8 @@ function agentTurns(results) {
     (context) =>
       call("terminal_send", {
         terminalId: collect(context),
-        keys: ["ping", "Enter"],
+        text: "ping",
+        keys: ["enter"],
         match: "GOT_PING",
         timeout: 20,
       }),
@@ -54,7 +55,8 @@ function agentTurns(results) {
     (context) =>
       call("terminal_send", {
         terminalId: collect(context),
-        keys: ["bye", "Enter"],
+        text: "bye",
+        enter: true,
         wait: "exit",
         timeout: 20,
       }),

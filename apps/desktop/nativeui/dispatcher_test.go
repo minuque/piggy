@@ -3,6 +3,7 @@ package nativeui
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -15,8 +16,9 @@ import (
 
 type dispatchClient struct {
 	gateway.GatewayClient
-	mu    sync.Mutex
-	calls []string
+	mu      sync.Mutex
+	calls   []string
+	records []gateway.DispatchRecord
 }
 
 func (c *dispatchClient) DoJSON(context.Context, string, string, any, any) error {
@@ -41,6 +43,11 @@ func (c *dispatchClient) called(want string) bool {
 	return false
 }
 
+func (c *dispatchClient) RefreshDispatches(context.Context) ([]gateway.DispatchRecord, error) {
+	_ = c.note("refresh")
+	return c.records, nil
+}
+
 func (c *dispatchClient) CleanupDispatch(_ context.Context, id string, force bool) ([]gateway.DispatchRecord, error) {
 	if force {
 		id += ":force"
@@ -52,17 +59,20 @@ func TestDispatcherEntryAndAttentionInbox(t *testing.T) {
 	t.Setenv("PIGGY_HOME", t.TempDir())
 	wb := NewWorkbench(WorkbenchOptions{})
 	wb.hub.Connected = true
+	stale := []gateway.DispatchRecord{
+		{ID: "t-run", Title: "升级依赖", Status: gateway.DispatchRunning},
+		{ID: "t-wt", Title: "登录页", Status: gateway.DispatchCompleted, WorktreePath: "w", DiffStats: &gateway.DispatchDiffStats{}},
+		{ID: "t-ask", ChildSessionID: "ask", Title: "选方案", Status: gateway.DispatchWaiting},
+	}
+	fresh := slices.Clone(stale)
+	fresh[1].DiffStats = &gateway.DispatchDiffStats{Files: 2, Insertions: 18, Deletions: 7, AheadCommits: 1}
 	wb.hub.ApplyServerSnapshot(gateway.ServerSnapshot{
 		Sessions: []gateway.SessionMetadata{
 			{ID: "bot", SessionName: "Dispatcher", Dispatcher: true, UpdatedAt: 99},
 			{ID: "plain", SessionName: "普通会话", Cwd: dropCwd, UpdatedAt: 9},
 			{ID: "ask", SessionName: "提问会话", DispatchedBy: "bot", Cwd: dropCwd, UpdatedAt: 8},
 		},
-		Dispatches: []gateway.DispatchRecord{
-			{ID: "t-run", Title: "升级依赖", Status: gateway.DispatchRunning},
-			{ID: "t-wt", Title: "登录页", Status: gateway.DispatchCompleted, WorktreePath: "w", DiffStats: &gateway.DispatchDiffStats{Files: 2, Insertions: 18, Deletions: 7, Dirty: true}},
-			{ID: "t-ask", ChildSessionID: "ask", Title: "选方案", Status: gateway.DispatchWaiting},
-		},
+		Dispatches: stale,
 	})
 	for _, row := range wb.sidebar.Rows {
 		if row.Session.ID == "bot" {
@@ -70,6 +80,16 @@ func TestDispatcherEntryAndAttentionInbox(t *testing.T) {
 		}
 	}
 	tt := ui.NewTester(wb.View, 1100, 720)
+	until := func(what string, ok func() bool) {
+		t.Helper()
+		for deadline := time.Now().Add(5 * time.Second); !ok(); time.Sleep(5 * time.Millisecond) {
+			if time.Now().After(deadline) {
+				t.Fatalf("timed out waiting for %s", what)
+			}
+			tt.Advance(20 * time.Millisecond)
+		}
+		tt.Advance(time.Second)
+	}
 	click := func(name string) {
 		t.Helper()
 		if err := tt.Click(name); err != nil {
@@ -99,15 +119,30 @@ func TestDispatcherEntryAndAttentionInbox(t *testing.T) {
 	tt.Advance(time.Second)
 
 	summary := "1 等待回答 · 1 待收尾 · 1 运行中"
+	client := &dispatchClient{records: stale}
+	wb.hub.Client = client
+	click(summary)
+	until("the refresh", func() bool { return client.called("refresh") })
+	if tt.HasText(locales.DispatchMerge()) {
+		t.Fatal("nothing to merge yet")
+	}
+	client.mu.Lock()
+	client.records = fresh
+	client.mu.Unlock()
+	click(locales.DispatchCleanup())
+	until("the confirmation", func() bool { return tt.HasText(locales.DispatchCleanupMessage()) })
+	if client.called("cleanup:t-wt") {
+		t.Fatal("work committed since the last look must be confirmed before cleanup")
+	}
+	click(locales.CommonCancel())
 	click(summary)
 	for _, want := range []string{"+18", "-7", locales.DispatchFiles(2), locales.DispatchMerge(), locales.DispatchCleanup(), "升级依赖"} {
 		if !tt.HasText(want) {
 			t.Fatalf("inbox misses %q", want)
 		}
 	}
-	client := &dispatchClient{}
-	wb.hub.Client = client
 	click(locales.DispatchCleanup())
+	until("the confirmation again", func() bool { return tt.HasText(locales.DispatchCleanupMessage()) })
 	if !tt.HasText(locales.DispatchCleanupMessage()) || client.called("cleanup:t-wt") {
 		t.Fatal("unmerged work must be confirmed before cleanup")
 	}

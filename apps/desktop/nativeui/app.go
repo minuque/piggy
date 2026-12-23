@@ -220,6 +220,7 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 	w.transcript.CanAnnotate = func() bool { return !w.composer.DisabledSig.Peek() && !w.composer.Answering() }
 	w.transcript.OnNote = w.addNote
 	w.composer.Theme = w.themeState
+	w.composer.OnOpenBoard = w.openBoard
 	w.composer.OnOpenQuote = func(q session.ReplyQuote) { w.transcript.OpenQuote(q.SessionID, q.EntryID, q.Quote) }
 	w.composer.Answers = w.boardAnswers()
 	w.initHostPanels()

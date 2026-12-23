@@ -239,6 +239,9 @@ func (s *State) OpenTab(sessionID, cwd, title, command string, byAgent, reveal b
 			s.handlePaneExit(pane, code)
 		},
 	}
+	if err := letChildrenInterrupt(); err != nil {
+		return nil, err
+	}
 	term, err := terminal.New(opts)
 	if err != nil {
 		return nil, err

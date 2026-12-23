@@ -33,6 +33,7 @@ const OPTIONAL_TEXT = [
   "baseCommit",
   "summary",
   "error",
+  "interrupted",
 ] as const
 
 interface LedgerState {

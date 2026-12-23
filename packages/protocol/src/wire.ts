@@ -118,6 +118,7 @@ export interface ServerSnapshot {
 /** 桌面端直接操作调度账本的命令，不经过模型。 */
 export type DispatchCommand =
   | { command: "open_dispatcher" }
+  | { command: "dispatch_refresh" }
   | { command: "dispatch_ack"; taskIds: string[] }
   | { command: "dispatch_merge"; taskId: string }
   | { command: "dispatch_cleanup"; taskId: string; force?: boolean }
@@ -130,7 +131,10 @@ export type DispatchCommand =
 
 export type DispatchCommandResult =
   | { command: "open_dispatcher"; dispatcher: SessionMetadata }
-  | { command: "dispatch_ack" | "dispatch_merge" | "dispatch_cleanup"; records: DispatchRecord[] }
+  | {
+      command: "dispatch_refresh" | "dispatch_ack" | "dispatch_merge" | "dispatch_cleanup"
+      records: DispatchRecord[]
+    }
   | { command: "handoff_session_worktree"; handoff: WorktreeHandoffResult }
 
 /** 会话命令名照 pi RPC（prompt / steer / abort / set_model / set_thinking_level）；会话路由是 piggy 自己的。 */

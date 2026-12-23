@@ -21,6 +21,8 @@ export const DISPATCH_SUMMARY_MAX = 300
 
 export type DispatchStatus = "running" | "waiting_ask" | "completed" | "failed" | "stopped"
 
+export type DispatchInterruption = "question" | "turn"
+
 /** 任务工作区里还没进主工作区的改动；合入后归零。 */
 export interface DispatchDiffStats {
   files: number
@@ -47,6 +49,7 @@ export interface DispatchRecord {
   status: DispatchStatus
   summary?: string
   error?: string
+  interrupted?: DispatchInterruption
   diffStats?: DispatchDiffStats
   acknowledged?: boolean
   cleaned?: boolean

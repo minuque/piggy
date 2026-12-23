@@ -157,18 +157,20 @@ describe("终端工具", () => {
     const h = harness(answer(dev, "", "timeout"))
     const result = await h.run("terminal_send", {
       terminalId: dev.id,
-      keys: ["npm test", "Enter", "C-c"],
+      text: "npm test",
+      keys: ["Enter", "C-c"],
       wait: "exit",
       timeout: 0.5,
     })
-    await h.run("terminal_send", { terminalId: dev.id, data: "y", enter: true })
+    await h.run("terminal_send", { terminalId: dev.id, text: "y", enter: true })
 
     expect(h.calls).toEqual([
       {
         op: "terminal.send",
         sessionId: "sess-1",
         terminalId: dev.id,
-        keys: ["npm test", "Enter", "C-c"],
+        keys: ["Enter", "C-c"],
+        data: "npm test",
         wait: "exit",
         timeoutMs: 500,
       },
@@ -179,6 +181,22 @@ describe("终端工具", () => {
       /Nothing to send/,
     )
     expect(h.calls).toHaveLength(2)
+  })
+
+  it("terminal_send 把未知键名的报错原样交给模型，描述里写明文字走 text", async () => {
+    const h = harness(() => ({
+      ok: false,
+      error: { code: "invalid_request", message: 'Unknown key "npm test"' },
+    }))
+    const { description, parameters } = h.tools.get("terminal_send")!
+
+    await expect(
+      h.run("terminal_send", { terminalId: dev.id, keys: ["npm test"] }),
+    ).rejects.toThrow(/Unknown key "npm test"/)
+    expect(description).toMatch(/Any other name is an error, never typed as text/)
+    expect(Object.keys((parameters as { properties: object }).properties)).toEqual(
+      expect.arrayContaining(["text", "keys", "enter"]),
+    )
   })
 
   it("terminal_read 说明被截掉的字符数，terminal_capture 带 scrollback", async () => {

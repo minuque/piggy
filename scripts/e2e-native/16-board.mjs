@@ -170,12 +170,16 @@ export async function runBoardScenario(binPath) {
           await app.pressKey("board-cite")
           await app.waitForNoKey("board-panel")
           await waitUntil(
-            async () => /画板上的 1 个元素/.test((await app.waitForKey("composer-input")).value),
-            "the selection is cited",
+            async () => (await app.waitForKey("composer-input")).value === "\uFFFC ",
+            "the selection is cited as one chip",
           )
           await app.focusKey("composer-input")
-          await app.key("Ctrl+A")
-          await app.key("Delete")
+          await app.key("Backspace")
+          await app.key("Backspace")
+          await waitUntil(
+            async () => !(await app.waitForKey("composer-input")).value,
+            "one backspace removes the chip",
+          )
         } else {
           await app.pressKey("board-close")
           await app.waitForNoKey("board-panel")

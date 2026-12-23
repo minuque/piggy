@@ -107,6 +107,12 @@ func (c *labClient) updateDispatch(id string, change func(*gateway.DispatchRecor
 	return next, nil
 }
 
+func (c *labClient) RefreshDispatches(context.Context) ([]gateway.DispatchRecord, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.world.dispatches, nil
+}
+
 func (c *labClient) AckDispatches(_ context.Context, ids []string) (records []gateway.DispatchRecord, err error) {
 	for _, id := range ids {
 		if records, err = c.updateDispatch(id, func(r *gateway.DispatchRecord) { r.Acknowledged = true }); err != nil {

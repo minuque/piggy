@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 )
 
@@ -162,5 +163,35 @@ func TestDispatchSessionResolvesByTask(t *testing.T) {
 		if got := h.DispatchSession(c.subject); got != c.want {
 			t.Fatalf("%+v → %q", c.subject, got)
 		}
+	}
+}
+
+func TestARestartDuringAQuestionLeavesNothingToAnswer(t *testing.T) {
+	h := NewHub(nil, "", HubHooks{})
+	child := gateway.SessionMetadata{ID: "ask", SessionName: "提问", DispatchedBy: "bot", AwaitingAnswer: true}
+	bot := gateway.SessionMetadata{ID: "bot", Dispatcher: true}
+	record := gateway.DispatchRecord{ID: "t", ChildSessionID: "ask", Title: "提问", Status: gateway.DispatchWaiting}
+	h.ApplyServerSnapshot(gateway.ServerSnapshot{
+		Sessions:        []gateway.SessionMetadata{bot, child},
+		Dispatches:      []gateway.DispatchRecord{record},
+		RunningSessions: map[string]int64{"ask": 100},
+	})
+	h.ApplySessionSnapshot(gateway.SessionSnapshot{ID: "ask", Phase: "turn", Revision: 1, Transcript: []gateway.TranscriptItem{{
+		ID: "call", Role: "tool", ToolCallID: "tc", ToolName: "ask_user_question", Status: "running",
+		Input: json.RawMessage(`{"questions":[{"question":"用哪个？","header":"选择","options":[{"label":"甲"},{"label":"乙"}]}]}`),
+	}}})
+	if h.Bucket("ask").waitingAsk == "" || h.SessionState("ask") != "waiting" || h.AttentionRows()[0].Group != AttentionWaiting {
+		t.Fatalf("before: %q %+v", h.SessionState("ask"), h.AttentionRows())
+	}
+
+	child.AwaitingAnswer = false
+	record.Status, record.Interrupted, record.Error = gateway.DispatchStopped, gateway.InterruptedQuestion, "The gateway restarted"
+	h.ApplyServerSnapshot(gateway.ServerSnapshot{
+		Sessions:   []gateway.SessionMetadata{bot, child},
+		Dispatches: []gateway.DispatchRecord{record},
+	})
+	row := h.AttentionRows()[0]
+	if h.SessionState("ask") == "waiting" || row.Group != AttentionDone || !row.Stopped || row.Detail != locales.DispatchQuestionCut() {
+		t.Fatalf("after: %q %+v", h.SessionState("ask"), row)
 	}
 }

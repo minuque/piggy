@@ -13,6 +13,7 @@ import {
   type DispatchCommandResult,
   type DispatcherCall,
   type DispatcherCallResult,
+  type DispatchInterruption,
   type DispatchRecord,
   type DispatchStatus,
   type SessionMetadata,
@@ -24,6 +25,7 @@ import type { PiHostService, ReadyGrant } from "../app/service.js"
 import { GatewayError, SessionBusyError } from "../core/runtime-types.js"
 import {
   INTERRUPTED,
+  isAsking,
   readSubagentTurn,
   type AgentNote,
   type PiHostSession,
@@ -40,6 +42,11 @@ import { resolveModel } from "./resolve-model.js"
 
 const PROMPT_EXCERPT = 2_000
 const SESSION_NAME = "Dispatcher"
+const INTERRUPTION = {
+  question:
+    "The gateway restarted while the task waited for an answer. The question can no longer be answered; send the task a message to continue.",
+  turn: "The gateway restarted before the task finished; send the task a message to continue.",
+} satisfies Record<DispatchInterruption, string>
 const THINKING_LEVELS = new Set<unknown>([
   "off",
   "minimal",
@@ -102,7 +109,13 @@ function parseThinking(value: unknown): ThinkingLevel | undefined {
 }
 
 function withStatus(record: DispatchRecord, status: DispatchStatus): DispatchRecord {
-  const { summary: _summary, error: _error, acknowledged: _acknowledged, ...rest } = record
+  const {
+    summary: _summary,
+    error: _error,
+    interrupted: _interrupted,
+    acknowledged: _acknowledged,
+    ...rest
+  } = record
   return { ...rest, status }
 }
 
@@ -182,6 +195,9 @@ export class Dispatcher {
     switch (command.command) {
       case "open_dispatcher":
         return { command: command.command, dispatcher: await this.open() }
+      case "dispatch_refresh":
+        await Promise.all(this.openRecords().map(({ id }) => this.refreshStats(id)))
+        return { command: command.command, records: this.records() }
       case "dispatch_ack":
         await this.acknowledge(command.taskIds)
         return { command: command.command, records: this.records() }
@@ -311,7 +327,11 @@ export class Dispatcher {
     }
 
     for (const record of ledger.records()) this.reported.set(record.id, record.status)
-    for (const { id } of active) await this.refreshStats(id)
+    this.save(this.refreshAll())
+  }
+
+  private async refreshAll(): Promise<void> {
+    for (const { id } of this.records()) if (!this.closed) await this.refreshStats(id)
   }
 
   private async recover(record: DispatchRecord): Promise<DispatchRecord> {
@@ -327,8 +347,12 @@ export class Dispatcher {
           ? "failed"
           : "completed"
 
+    const interrupted: DispatchInterruption =
+      record.status === "waiting_ask" || isAsking(branch) ? "question" : "turn"
+
     return {
       ...withStatus(record, status),
+      ...(status === "stopped" ? { interrupted, error: INTERRUPTION[interrupted] } : {}),
       ...(text ? { summary: brief(text) } : {}),
       ...(status === "failed" && error ? { error: brief(error) } : {}),
     }
@@ -607,7 +631,7 @@ export class Dispatcher {
     const { ledger, service } = this.options
     const record = ledger.get(id)
 
-    if (!record?.worktreePath || record.cleaned) return
+    if (!record?.worktreePath || record.cleaned || !existsSync(record.worktreePath)) return
     const diffStats = await service.workspace.worktrees
       .stats(record.worktreePath)
       .catch((error: unknown) => this.options.reportError(error))

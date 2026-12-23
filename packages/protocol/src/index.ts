@@ -92,6 +92,7 @@ export {
   DISPATCH_TOOLS,
   DISPATCHER_ENTRY,
   type DispatchDiffStats,
+  type DispatchInterruption,
   type DispatcherCall,
   type DispatcherCallResult,
   type DispatchOutcome,

@@ -9,22 +9,23 @@ type ConnectionState struct {
 }
 
 type CatalogState struct {
-	Sessions        []gateway.SessionMetadata
-	Subagents       []gateway.SessionMetadata
-	Dispatcher      *gateway.SessionMetadata
-	Dispatches      []gateway.DispatchRecord
-	dispatchBusy    map[string]bool
-	Drafts          map[string]gateway.SessionMetadata
-	Finished        map[string]string
-	runningSince    map[string]int64
-	runsLost        bool
-	Cards           map[string]gateway.SessionCard
-	Archives        map[string]int64
-	WorkspaceGit    map[string]gateway.WorkspaceGit
-	Models          []gateway.ModelMetadata
-	DefaultModel    gateway.ModelRef
-	DefaultThinking string
-	ScopedModels    bool
+	Sessions           []gateway.SessionMetadata
+	Subagents          []gateway.SessionMetadata
+	Dispatcher         *gateway.SessionMetadata
+	Dispatches         []gateway.DispatchRecord
+	dispatchBusy       map[string]bool
+	dispatchRefreshing bool
+	Drafts             map[string]gateway.SessionMetadata
+	Finished           map[string]string
+	runningSince       map[string]int64
+	runsLost           bool
+	Cards              map[string]gateway.SessionCard
+	Archives           map[string]int64
+	WorkspaceGit       map[string]gateway.WorkspaceGit
+	Models             []gateway.ModelMetadata
+	DefaultModel       gateway.ModelRef
+	DefaultThinking    string
+	ScopedModels       bool
 }
 
 type DraftState struct {

@@ -98,6 +98,7 @@ type State struct {
 	Images             *kit.ImageStore
 	Theme              *theme.ThemeState
 	OnOpenQuote        func(session.ReplyQuote)
+	OnOpenBoard        func()
 	quoteEdit          quoteEdit
 }
 
@@ -268,10 +269,6 @@ func (s *State) AppendBrowserReference(hub *session.Hub, sessionID, tabID, pageU
 	s.appendDraftToken(hub, session.FormatBrowserContextRef(sessionID, tabID, pageURL, selector, summary))
 }
 
-func (s *State) AppendBoardReference(hub *session.Hub, sessionID, label, text string) {
-	s.appendDraftToken(hub, session.FormatBoardContextRef(sessionID, label, text))
-}
-
 func (s *State) CloseMenu() {
 	s.Trigger.Set(nil)
 	s.MentionResults.Set(nil)
@@ -429,7 +426,7 @@ func shouldUseMultiline(ts *theme.ThemeState, st *State, hub *session.Hub) bool 
 	if slotW < 120 {
 		slotW = max(180, maxW-260)
 	}
-	textW := ui.ShapeText(draft, s.Of(s.Font(uiFont), s.FontSize(uiSize)), 0).Width + st.quoteWidth()
+	textW := ui.ShapeText(draft, s.Of(s.Font(uiFont), s.FontSize(uiSize)), 0).Width + st.chipWidth()
 	if st.Multiline.Peek() {
 		return textW > slotW-40
 	}

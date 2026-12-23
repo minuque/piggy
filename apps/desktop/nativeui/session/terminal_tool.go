@@ -22,6 +22,7 @@ type terminalInput struct {
 	TerminalID string   `json:"terminalId"`
 	Title      string   `json:"title"`
 	Command    string   `json:"command"`
+	Text       string   `json:"text"`
 	Data       string   `json:"data"`
 	Keys       []string `json:"keys"`
 }
@@ -59,7 +60,7 @@ func TerminalInputText(entry *ToolCallEntry) (text string, command bool) {
 	case "terminal_open":
 		return strings.TrimSpace(in.Command), true
 	case "terminal_send":
-		return strings.TrimSpace(strings.TrimSpace(in.Data) + " " + strings.Join(in.Keys, " ")), false
+		return strings.TrimSpace(strings.TrimSpace(cmp.Or(in.Text, in.Data)) + " " + strings.Join(in.Keys, " ")), false
 	}
 	return "", false
 }

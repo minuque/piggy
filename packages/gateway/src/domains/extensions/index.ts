@@ -57,7 +57,7 @@ export {
   settingsWithoutPackages,
   type ResourceLoaderOptions,
 } from "./resource-loader.js"
-export { shellToolsOption } from "./shell-tools.js"
+export { defaultToolNames, shellToolsOption } from "./shell-tools.js"
 export {
   isKnownSkillPath,
   listSkills,

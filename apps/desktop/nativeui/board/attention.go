@@ -136,7 +136,12 @@ func ViewAttention(ts *theme.ThemeState, bar *AttentionBar, hub *session.Hub, op
 					s.TextColor(s.Palette.TextMuted),
 					s.Hover(s.Background(theme.HoverBg), s.TextColor(s.Palette.Text)),
 				).
-				OnClick(func() { bar.Open.Set(!bar.Open.Peek()) })
+				OnClick(func() {
+					if !bar.Open.Peek() {
+						hub.RefreshDispatches()
+					}
+					bar.Open.Set(!bar.Open.Peek())
+				})
 			btn.Children(func() {
 				ui.DynamicOn(func() session.AttentionRow {
 					if rows := bar.Rows.Get(); len(rows) > 0 {
@@ -269,13 +274,11 @@ func viewAttentionActions(bar *AttentionBar, hub *session.Hub, row session.Atten
 	}
 	if row.Worktree {
 		action("cleanup", locales.DispatchCleanup(), func() {
-			if !row.Unmerged {
-				hub.CleanupDispatch(row, false)
-				return
-			}
-			bar.Cleanup.Set(row)
-			bar.Open.Set(false)
-			bar.ConfirmOpen.Set(true)
+			hub.PrepareCleanup(row.TaskID, func(row session.AttentionRow) {
+				bar.Cleanup.Set(row)
+				bar.Open.Set(false)
+				bar.ConfirmOpen.Set(true)
+			})
 		})
 	}
 	if !row.Worktree || row.Group == session.AttentionFailed {

@@ -161,6 +161,7 @@ func (s *State) Close() {
 }
 
 func (s *State) leave(n *note) {
+	s.settleRemark()
 	s.compose(n, false)
 	s.clearFocus()
 	s.applyPending(n)
@@ -336,6 +337,7 @@ func (s *State) save(n *note) {
 	}
 	done := make(chan outcome, 1)
 	n.saving = done
+	n.doc.BreakUndoCoalescing()
 	doc, version, source, rev := n.doc.Text(), n.doc.Version(), n.source, n.rev
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), requestLimit)

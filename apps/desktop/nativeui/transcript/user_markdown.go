@@ -56,8 +56,10 @@ func escapeMarkdownText(s string) string {
 	return b.String()
 }
 
+var titleEscaper = strings.NewReplacer(`\`, `\\`, `"`, `\"`, "&", "&amp;", "\r\n", "&#10;", "\n", "&#10;", "\r", "&#10;")
+
 func partLink(label, kind, payload, title string) string {
-	quoted := strings.NewReplacer(`\`, `\\`, `"`, `\"`).Replace(title)
+	quoted := titleEscaper.Replace(strings.TrimSpace(title))
 	return "[" + escapeMarkdownText(label) + "](" + userPartDest(kind, payload) + ` "` + quoted + `")`
 }
 

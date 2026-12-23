@@ -57,22 +57,107 @@ func isBlank(p richtext.Paragraph) bool {
 	return true
 }
 
-func mergeInto(doc *richtext.Document, base, theirs richtext.Text) (conflict bool) {
-	oursList, theirsList := paragraphs(doc.Text()), paragraphs(theirs)
-	ours, incoming := keysOf(oursList), keysOf(theirsList)
-	changes := rebase(keysOf(paragraphs(base)), ours, incoming)
-	type patch struct {
-		at, end int
-		with    []richtext.Paragraph
+type span [2]int
+
+type revision struct {
+	text   richtext.Text
+	list   []richtext.Paragraph
+	keys   []string
+	arrive span
+	depart span
+	now    span
+}
+
+func newRevision(t richtext.Text) revision {
+	list := paragraphs(t)
+	return revision{text: t, list: list, keys: keysOf(list)}
+}
+
+func (r revision) next(t richtext.Text) revision {
+	list := paragraphs(t)
+	head, tail := commonEnds(r.list, list)
+	keys := slices.Concat(r.keys[:head], keysOf(list[head:len(list)-tail]), r.keys[len(r.keys)-tail:])
+	return revision{text: t, list: list, keys: keys}
+}
+
+func sameParagraph(a, b richtext.Paragraph) bool {
+	return a.Style == b.Style && slices.Equal(a.Runs, b.Runs)
+}
+
+func commonEnds(a, b []richtext.Paragraph) (head, tail int) {
+	for head < len(a) && head < len(b) && sameParagraph(a[head], b[head]) {
+		head++
 	}
-	var patches []patch
-	for _, c := range changes {
+	for tail < len(a)-head && tail < len(b)-head && sameParagraph(a[len(a)-1-tail], b[len(b)-1-tail]) {
+		tail++
+	}
+	return head, tail
+}
+
+func selectionOf(doc *richtext.Document) span {
+	anchor, caret := doc.Selection()
+	return span{anchor, caret}
+}
+
+func editHistory(doc *richtext.Document) (history []revision, current int) {
+	now, ahead := selectionOf(doc), 0
+	for ; doc.CanRedo(); ahead++ {
+		doc.Redo()
+	}
+	var departs []span
+	for doc.CanUndo() {
+		doc.Undo()
+		departs = append(departs, selectionOf(doc))
+	}
+	current = len(departs) - ahead
+	history = []revision{newRevision(doc.Text())}
+	for _, depart := range slices.Backward(departs) {
+		last := &history[len(history)-1]
+		last.depart = depart
+		doc.Redo()
+		r := last.next(doc.Text())
+		r.arrive = selectionOf(doc)
+		history = append(history, r)
+	}
+	history[current].now = now
+	return history, current
+}
+
+func replayHistory(doc *richtext.Document, history []revision, current int) {
+	doc.SetText(history[0].text)
+	list, ahead := paragraphs(doc.Text()), 0
+	for i, r := range history[1:] {
+		doc.SetSelection(history[i].depart[0], history[i].depart[1])
+		before := doc.Version()
+		doc.Edit(func(e *richtext.Edit) {
+			advance(e, list, r.list)
+			e.Select(r.arrive[0], r.arrive[1])
+		})
+		if doc.Version() != before && i >= current {
+			ahead++
+		}
+		list = paragraphs(doc.Text())
+	}
+	for range ahead {
+		doc.Undo()
+	}
+	now := history[current].now
+	doc.SetSelection(now[0], now[1])
+}
+
+type patch struct {
+	at, end int
+	with    []richtext.Paragraph
+}
+
+func keepBoth(base []string, ours, theirs revision) (patches []patch, conflict bool) {
+	for _, c := range rebase(base, ours.keys, theirs.keys) {
 		p := patch{at: c.at, end: c.end}
 		for i := c.from; i < c.to; i++ {
-			if c.conflict && (isBlank(theirsList[i]) || slices.Contains(ours, incoming[i])) {
+			if c.conflict && (isBlank(theirs.list[i]) || slices.Contains(ours.keys, theirs.keys[i])) {
 				continue
 			}
-			p.with = append(p.with, theirsList[i])
+			p.with = append(p.with, theirs.list[i])
 		}
 		if c.conflict && len(p.with) == 0 {
 			continue
@@ -80,25 +165,86 @@ func mergeInto(doc *richtext.Document, base, theirs richtext.Text) (conflict boo
 		conflict = conflict || c.conflict
 		patches = append(patches, p)
 	}
-	if len(patches) == 0 {
-		return false
+	return patches, conflict
+}
+
+func theirsFirst(base []string, ours, theirs revision) []patch {
+	list, keys := slices.Clone(theirs.list), slices.Clone(theirs.keys)
+	for _, c := range slices.Backward(rebase(base, theirs.keys, ours.keys)) {
+		if c.conflict {
+			continue
+		}
+		list = slices.Replace(list, c.at, c.end, ours.list[c.from:c.to]...)
+		keys = slices.Replace(keys, c.at, c.end, ours.keys[c.from:c.to]...)
 	}
-	doc.BreakUndoCoalescing()
+	var patches []patch
+	for _, h := range diff(ours.keys, keys) {
+		patches = append(patches, patch{at: h.a0, end: h.a1, with: list[h.b0:h.b1]})
+	}
+	return patches
+}
+
+func (r revision) patched(patches []patch) revision {
+	if len(patches) == 0 {
+		return r
+	}
+	doc := richtext.NewDocument(r.text)
+	places := []*int{&r.arrive[0], &r.arrive[1], &r.depart[0], &r.depart[1], &r.now[0], &r.now[1]}
 	doc.Edit(func(e *richtext.Edit) {
-		anchor, caret := e.Selection()
-		from, to := placeOf(e.Text(), anchor), placeOf(e.Text(), caret)
+		moved := make([]place, len(places))
+		for i, at := range places {
+			moved[i] = placeOf(e.Text(), *at)
+		}
 		for _, p := range slices.Backward(patches) {
 			before := paragraphs(e.Text().Slice(rangeOf(e.Text(), p.at, p.end)))
 			replaceParagraphs(e, p.at, p.end, p.with)
-			from = from.moved(p.at, p.end, before, p.with)
-			to = to.moved(p.at, p.end, before, p.with)
+			for i := range moved {
+				moved[i] = moved[i].moved(p.at, p.end, before, p.with)
+			}
 		}
-		wantAnchor, wantCaret := from.offset(e.Text()), to.offset(e.Text())
-		if a, c := e.Selection(); a != wantAnchor || c != wantCaret {
-			e.Select(wantAnchor, wantCaret)
+		for i, at := range places {
+			*at = moved[i].offset(e.Text())
 		}
 	})
-	doc.BreakUndoCoalescing()
+	r.text = doc.Text()
+	r.list, r.keys = paragraphs(r.text), nil
+	return r
+}
+
+func advance(e *richtext.Edit, from, to []richtext.Paragraph) {
+	head, tail := commonEnds(from, to)
+	if at, end := head, len(from)-tail; at < end || head < len(to)-tail {
+		replaceParagraphs(e, at, end, to[head:len(to)-tail])
+	}
+}
+
+func mergeInto(doc *richtext.Document, base, theirs richtext.Text) (conflict bool) {
+	baseKeys, incoming := keysOf(paragraphs(base)), newRevision(theirs)
+	if patches, _ := keepBoth(baseKeys, newRevision(doc.Text()), incoming); len(patches) == 0 {
+		return false
+	}
+	typing := doc.TypingAttributes()
+	history, current := editHistory(doc)
+	saved := current
+	for i := current; i >= 0; i-- {
+		if slices.Equal(history[i].keys, baseKeys) {
+			saved = i
+			break
+		}
+	}
+	for i, r := range history {
+		if i < saved {
+			history[i] = r.patched(theirsFirst(baseKeys, r, incoming))
+			continue
+		}
+		patches, clash := keepBoth(baseKeys, r, incoming)
+		conflict = conflict || clash && i == current
+		history[i] = r.patched(patches)
+	}
+	replayHistory(doc, history, current)
+	if doc.TypingAttributes() != typing {
+		doc.SetTypingAttributes(typing)
+	}
 	return conflict
 }
 

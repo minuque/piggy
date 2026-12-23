@@ -114,9 +114,12 @@ func (s *State) handleSend(req gateway.HostRequest, pane *Pane) gateway.HostResp
 	if err != nil {
 		return gateway.HostResultErr(req.ID, "invalid_request", err.Error())
 	}
-	input := encodeInput(call.Data, call.Keys, call.Enter)
+	input, err := encodeInput(call.Data, call.Keys, call.Enter)
+	if err != nil {
+		return gateway.HostResultErr(req.ID, "invalid_request", err.Error())
+	}
 	if input == "" {
-		return gateway.HostResultErr(req.ID, "invalid_request", "Nothing to send: pass keys, data or enter")
+		return gateway.HostResultErr(req.ID, "invalid_request", "Nothing to send: pass text, keys or enter")
 	}
 	base := s.observe(pane)
 	if base.exited {

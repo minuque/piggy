@@ -104,7 +104,7 @@ func (g *fakeGateway) DoJSON(_ context.Context, method, path string, body, out a
 		}
 		g.focus = append(g.focus, list)
 	case route == "POST comments":
-		c := gateway.DailyComment{ID: "c1", Date: in["date"].(string), Quote: in["quote"].(string), Body: in["body"].(string)}
+		c := gateway.DailyComment{ID: fmt.Sprint("c", len(g.comments)+1), Date: in["date"].(string), Quote: in["quote"].(string), Body: in["body"].(string)}
 		g.comments = append(g.comments, c)
 		res = map[string]any{"comment": c}
 	default:
@@ -220,6 +220,57 @@ func TestSameParagraphConflictKeepsBoth(t *testing.T) {
 	b.agent("甲它的\n")
 	if b.text() != "甲我的\n\n甲它的" || b.n.phase.Peek() != Conflicted {
 		t.Fatalf("got %q phase %v", b.text(), b.n.phase.Peek())
+	}
+}
+
+func TestUndoAfterAnAgentWritesKeepsTheAgentsText(t *testing.T) {
+	b := open(t, "甲\n\n乙\n")
+	b.tt.Type("一")
+	b.until("the save", func() bool { return b.stored() == "甲\n\n乙一" })
+	b.tt.Type("二")
+	b.agent("甲改\n\n乙一\n\n- [ ] 代理加的\n")
+	b.until("both", func() bool { return b.stored() == "甲改\n\n乙一二\n\n- [ ] 代理加的" })
+	b.tt.Type("三")
+	b.until("typing on", func() bool { return b.text() == "甲改\n\n乙一二三\n\n- [ ] 代理加的" })
+	for _, want := range []string{"乙一二", "乙一", "乙", "乙"} {
+		b.tt.Key(ui.Cmd, ui.KeyZ)
+		b.until("undo to "+want, func() bool { return b.stored() == "甲改\n\n"+want+"\n\n- [ ] 代理加的" })
+		if b.text() != b.stored() {
+			t.Fatalf("shows %q", b.text())
+		}
+	}
+	b.tt.Key(ui.Cmd|ui.Shift, ui.KeyZ)
+	b.until("redo", func() bool { return b.stored() == "甲改\n\n乙一\n\n- [ ] 代理加的" })
+}
+
+func TestMergeHoldsTheCaretLineWhereItIs(t *testing.T) {
+	var lines []string
+	for i := range 80 {
+		lines = append(lines, fmt.Sprint("第", i, "段"))
+	}
+	body := strings.Join(lines, "\n\n")
+	b := open(t, body+"\n")
+	for _, s := range []string{"新", "\n", "写", "\n", "着"} {
+		b.tt.Type(s)
+		b.tt.Advance(50 * time.Millisecond)
+	}
+	before, ok := b.n.doc.CaretRect()
+	if !ok {
+		t.Fatal("the caret is out of view")
+	}
+	text := b.text()
+	b.agent(strings.Replace(body, "第3段", "第3段\n\n代理插的一段", 1) + "\n")
+	b.tt.Advance(200 * time.Millisecond)
+	after, ok := b.n.doc.CaretRect()
+	if !ok || after.Y != before.Y || after.X != before.X {
+		t.Fatalf("the caret went from %+v to %+v %v", before, after, ok)
+	}
+	if want := strings.Replace(text, "第3段", "第3段\n\n代理插的一段", 1); b.text() != want {
+		t.Fatalf("got %q", b.text())
+	}
+	b.tt.Type("！")
+	if !strings.HasSuffix(b.text(), "着！") {
+		t.Fatalf("typing went elsewhere: %q", b.text())
 	}
 }
 
@@ -345,6 +396,71 @@ func TestCommentStaysOutOfTheNote(t *testing.T) {
 			t.Fatalf("%q misses %q", b.g.sent[0], want)
 		}
 	}
+}
+
+func (b *bench) commented() int {
+	b.g.mu.Lock()
+	defer b.g.mu.Unlock()
+	return len(b.g.comments)
+}
+
+func (b *bench) remark(body string) {
+	b.t.Helper()
+	b.n.doc.SetSelection(0, 4)
+	b.tt.Advance(50 * time.Millisecond)
+	if err := b.tt.Click(locales.NoteAdd()); err != nil {
+		b.t.Fatal(err)
+	}
+	b.tt.Advance(300 * time.Millisecond)
+	b.tt.Type(body)
+}
+
+func TestReturningNeverRepeatsAComment(t *testing.T) {
+	b := open(t, "这句要改\n\n别的\n")
+	b.remark("口语一点")
+	b.tt.Key(0, ui.KeyEnter)
+	b.until("the comment", func() bool { return len(b.n.comments.Peek()) == 1 })
+	b.remark("写了又取消")
+	b.tt.Key(0, ui.KeyEscape)
+	for range 3 {
+		b.s.Step(1)
+		b.tt.Advance(300 * time.Millisecond)
+		b.s.Close()
+		b.tt.Advance(300 * time.Millisecond)
+		b.s.Show(day)
+		b.tt.Advance(300 * time.Millisecond)
+	}
+	time.Sleep(50 * time.Millisecond)
+	b.tt.Advance(100 * time.Millisecond)
+	if n := b.commented(); n != 1 {
+		t.Fatalf("%d comments were written", n)
+	}
+	b.remark("没提交就走")
+	b.s.Step(1)
+	b.until("the open comment", func() bool { return b.commented() == 2 })
+	b.s.Show(day)
+	b.tt.Advance(300 * time.Millisecond)
+	time.Sleep(50 * time.Millisecond)
+	b.tt.Advance(100 * time.Millisecond)
+	if n := b.commented(); n != 2 {
+		t.Fatalf("%d comments were written", n)
+	}
+}
+
+func TestFailedCommentKeepsItsText(t *testing.T) {
+	b := open(t, "这句要改\n\n别的\n")
+	b.remark("口语一点")
+	b.g.mu.Lock()
+	b.g.fail = true
+	b.g.mu.Unlock()
+	b.tt.Key(0, ui.KeyEnter)
+	b.until("the text to come back", func() bool { return b.s.remark.open.Peek() && b.s.remark.text.Peek() == "口语一点" })
+	b.g.mu.Lock()
+	b.g.fail = false
+	b.g.mu.Unlock()
+	b.tt.Advance(300 * time.Millisecond)
+	b.tt.Key(0, ui.KeyEnter)
+	b.until("the retry", func() bool { return b.commented() == 1 })
 }
 
 func TestSessionLinks(t *testing.T) {

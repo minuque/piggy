@@ -57,8 +57,8 @@ export function gate() {
   return { open, running, reply }
 }
 
-export async function startFauxGateway(name: string) {
-  const root = await realpath(await mkdtemp(join(tmpdir(), `piggy-${name}-`)))
+export async function startFauxGateway(name: string, reopen?: string) {
+  const root = reopen ?? (await realpath(await mkdtemp(join(tmpdir(), `piggy-${name}-`))))
   const workspace = join(root, "workspace")
   const replies: { match: string; reply: Reply }[] = []
   const unexpected: string[] = []
@@ -67,7 +67,7 @@ export async function startFauxGateway(name: string) {
   const runtime = await ModelRuntime.create({ allowModelNetwork: false })
   let seq = 0
 
-  await mkdir(workspace)
+  await mkdir(workspace, { recursive: true })
   runtime.registerNativeProvider(faux.provider)
   const gateway = new Gateway({
     sessionDir: join(root, "sessions"),
@@ -150,10 +150,10 @@ export async function startFauxGateway(name: string) {
       if (!outcome.ok) throw new Error(outcome.error.message)
       return outcome.result
     },
-    async stop() {
+    async stop({ keep = false } = {}) {
       socket.close()
       await gateway.stop()
-      await rm(root, { recursive: true, force: true, maxRetries: 5 })
+      if (!keep) await rm(root, { recursive: true, force: true, maxRetries: 5 })
     },
   }
 }

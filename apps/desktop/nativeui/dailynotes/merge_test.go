@@ -65,14 +65,149 @@ func TestMergeKeepsCaretAndUndo(t *testing.T) {
 	if got := doc.Text().Markdown(); strings.TrimSpace(got) != want {
 		t.Fatalf("got %q", got)
 	}
-	doc.Undo()
-	doc.Undo()
-	if got := doc.Text().PlainText(); !strings.Contains(got, "正在写的这句") || strings.Contains(got, "远端") {
-		t.Fatalf("undoing the merge must keep what was typed: %q", got)
+	for _, step := range []struct {
+		run  func()
+		want string
+	}{{doc.Undo, "正在写的这句"}, {doc.Undo, "正在写"}, {doc.Undo, "正在写"}, {doc.Redo, "正在写的这句"}, {doc.Redo, "正在写的这句+"}} {
+		step.run()
+		want := "# 今天\n\n远端加的\n\n第一段改了\n\n" + step.want + "\n\n- [ ] 末尾"
+		if got := strings.TrimSpace(doc.Text().Markdown()); got != want || caret() != step.want {
+			t.Fatalf("got %q caret after %q, want %q", got, caret(), want)
+		}
 	}
+}
+
+func sameText(a, b richtext.Text) bool {
+	return slices.EqualFunc(paragraphs(a), paragraphs(b), sameParagraph)
+}
+
+func markdownOf(doc *richtext.Document) string { return strings.TrimSpace(doc.Text().Markdown()) }
+
+func TestUndoNeverTakesBackTheirWriting(t *testing.T) {
+	doc := richtext.NewDocument(parse("甲\n\n乙"))
+	doc.InsertText("一")
+	doc.BreakUndoCoalescing()
+	saved := doc.Text()
+	doc.InsertText("二")
+	doc.BreakUndoCoalescing()
+	doc.InsertText("三")
 	doc.Undo()
-	if got := doc.Text().Markdown(); strings.TrimSpace(got) != base {
-		t.Fatalf("the undo history was lost: %q", got)
+	if conflict := mergeInto(doc, saved, parse("甲改\n\n乙一\n\n代理")); conflict {
+		t.Fatal("different paragraphs do not conflict")
+	}
+	at := func(step, want string) {
+		t.Helper()
+		if got := markdownOf(doc); got != want {
+			t.Fatalf("%s: got %q, want %q", step, got, want)
+		}
+	}
+	at("merged", "甲改\n\n乙一二\n\n代理")
+	doc.Undo()
+	at("undo unsaved", "甲改\n\n乙一\n\n代理")
+	doc.Undo()
+	at("undo saved", "甲改\n\n乙\n\n代理")
+	if doc.CanUndo() {
+		t.Fatal("the merge must not be a step of undo")
+	}
+	for range 3 {
+		doc.Redo()
+	}
+	at("redo", "甲改\n\n乙一二三\n\n代理")
+	if doc.CanRedo() {
+		t.Fatal("an extra step was left to redo")
+	}
+}
+
+func TestUndoAfterAConflictKeepsTheirParagraph(t *testing.T) {
+	doc := richtext.NewDocument(parse("甲"))
+	doc.InsertText("一")
+	doc.BreakUndoCoalescing()
+	saved := doc.Text()
+	doc.InsertText("我的")
+	if !mergeInto(doc, saved, parse("甲一它的")) || markdownOf(doc) != "甲一我的\n\n甲一它的" {
+		t.Fatalf("got %q", markdownOf(doc))
+	}
+	for doc.CanUndo() {
+		doc.Undo()
+		if got := markdownOf(doc); got != "甲一它的" {
+			t.Fatalf("undo gave %q", got)
+		}
+	}
+	doc.Redo()
+	if got := markdownOf(doc); got != "甲一我的\n\n甲一它的" {
+		t.Fatalf("redo gave %q", got)
+	}
+}
+
+func TestReplayedHistoryIsExact(t *testing.T) {
+	rng := rand.New(rand.NewSource(7))
+	words := []string{"甲", "b ", " ", "\n", "丙丁\n", "**", "x\n\ny"}
+	for round := range 300 {
+		doc := richtext.NewDocument(parse("# 题\n\n- [ ] 一\n- [x] 二\n\n正文 **粗** 尾\n\n```\nx\n```\n\n末"))
+		saved, savedAt := doc.Text(), rng.Intn(12)
+		for i := range 12 {
+			n := doc.Text().Len()
+			doc.SetSelection(rng.Intn(n+1), rng.Intn(n+1))
+			switch rng.Intn(5) {
+			case 0:
+				doc.ToggleBold()
+			case 1:
+				doc.ToggleList(richtext.Bullets)
+			case 2:
+				doc.InsertText("")
+			default:
+				doc.InsertText(words[rng.Intn(len(words))])
+			}
+			if i == savedAt {
+				saved = doc.Text()
+			}
+		}
+		for range rng.Intn(5) {
+			doc.Undo()
+		}
+		walk := func(step func(), can func() bool) (texts []richtext.Text) {
+			for can() {
+				step()
+				texts = append(texts, doc.Text())
+			}
+			return texts
+		}
+		now, sel := doc.Text(), selectionOf(doc)
+		history, current := editHistory(doc)
+		replayHistory(doc, history, current)
+		if !sameText(doc.Text(), now) || selectionOf(doc) != sel {
+			t.Fatalf("round %d: the text or the selection changed", round)
+		}
+		var back, ahead []richtext.Text
+		for i, r := range history[1:] {
+			switch from := history[i].text; {
+			case sameText(from, r.text):
+			case i < current:
+				back = append(back, from)
+			default:
+				ahead = append(ahead, r.text)
+			}
+		}
+		slices.Reverse(back)
+		redone := walk(doc.Redo, doc.CanRedo)
+		for range redone {
+			doc.Undo()
+		}
+		if undone := walk(doc.Undo, doc.CanUndo); !slices.EqualFunc(undone, back, sameText) || !slices.EqualFunc(redone, ahead, sameText) {
+			t.Fatalf("round %d: %d steps of undo, want %d; %d of redo, want %d", round, len(undone), len(back), len(redone), len(ahead))
+		}
+		walk(doc.Redo, doc.CanRedo)
+
+		theirs := saved.Replace(saved.Len(), saved.Len(), richtext.NewText("\n代理写的"))
+		mergeInto(doc, saved, theirs)
+		walk(doc.Undo, doc.CanUndo)
+		if !strings.Contains(doc.Text().PlainText(), "代理写的") {
+			t.Fatalf("round %d: undo took their paragraph: %q", round, doc.Text().Markdown())
+		}
+		walk(doc.Redo, doc.CanRedo)
+		if !strings.Contains(doc.Text().PlainText(), "代理写的") {
+			t.Fatalf("round %d: redo lost their paragraph: %q", round, doc.Text().Markdown())
+		}
 	}
 }
 

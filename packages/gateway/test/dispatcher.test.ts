@@ -306,26 +306,29 @@ describe("派发", { timeout: 20_000 }, () => {
   })
 })
 
+const question = {
+  question: "用哪个？",
+  header: "选择",
+  options: [
+    { label: "甲", description: "甲" },
+    { label: "乙", description: "乙" },
+  ],
+}
+const askFirst = () =>
+  fauxAssistantMessage([fauxToolCall("ask_user_question", { questions: [question] })], {
+    stopReason: "toolUse",
+  })
+const awaiting = async (id: string) =>
+  (await gw.service.sessionMetadata()).find((item) => item.id === id)?.awaitingAnswer === true
+
 describe("零转述的状态追踪", () => {
   it("子会话提问只改状态不唤醒调度器，用户作答后恢复运行", async () => {
     const before = (await gw.service.sessionBranch(main)).length
-    const question = {
-      question: "用哪个？",
-      header: "选择",
-      options: [
-        { label: "甲", description: "甲" },
-        { label: "乙", description: "乙" },
-      ],
-    }
-
-    gw.on("先问再做", () =>
-      fauxAssistantMessage([fauxToolCall("ask_user_question", { questions: [question] })], {
-        stopReason: "toolUse",
-      }),
-    )
+    gw.on("先问再做", askFirst)
     const task = await dispatch({ title: "提问", prompt: "先问再做" })
 
     await vi.waitFor(() => expect(record(task.taskId).status).toBe("waiting_ask"))
+    expect(await awaiting(task.childSessionId)).toBe(true)
     expect(await gw.service.sessionBranch(main)).toHaveLength(before)
     const { childSessionId } = task
 
@@ -358,6 +361,7 @@ describe("零转述的状态追踪", () => {
     })
     await work.running
     await vi.waitFor(() => expect(record(task.taskId).status).toBe("running"))
+    expect(await awaiting(task.childSessionId)).toBe(false)
     expect(await gw.service.sessionBranch(main)).toHaveLength(before)
     gw.on('name="提问"', "好")
     work.open()
@@ -596,6 +600,117 @@ describe("迁出与删除", { timeout: 20_000 }, () => {
   })
 })
 
+async function restart(path: string): Promise<Dispatcher> {
+  const { Dispatcher: Service } = await import("../src/server/dispatcher.js")
+  const restarted = new Service({
+    service: gw.service,
+    sessions: () => (gw.gateway as unknown as { protocol: { sessions: never } }).protocol.sessions,
+    ledger: new DispatchLedger(path),
+    sessionsChanged: () => {},
+    reportError: (error) => {
+      throw error
+    },
+  })
+
+  await restarted.start()
+  return restarted
+}
+
+const saveLedger = async (name: string, records: DispatchRecord[]) => {
+  const path = join(gw.root, name)
+
+  await writeFile(path, JSON.stringify({ version: 1, dispatcherSessionId: main, records }))
+  return path
+}
+
+describe("重启后的一致性", { timeout: 20_000 }, () => {
+  it.each(["强杀", "正常退出"])(
+    "%s时停在提问上的任务标成提问中断，会话列表也不再等回答",
+    async (how) => {
+      const first = await startFauxGateway("dispatcher-restart")
+      const outer = [gw, main] as const
+
+      try {
+        gw = first
+        main = await open()
+        gw.on("先问再做", askFirst)
+        const task = await dispatch({ title: "问到一半", prompt: "先问再做" })
+
+        await vi.waitFor(() => expect(record(task.taskId).status).toBe("waiting_ask"))
+        expect(await awaiting(task.childSessionId)).toBe(true)
+        const ledger = join(gw.root, "home", "dispatch-ledger.json")
+
+        await vi.waitFor(async () =>
+          expect(JSON.parse(await readFile(ledger, "utf8")).records[0].status).toBe("waiting_ask"),
+        )
+        const { sessionPaths } = gw.service as unknown as { sessionPaths: Map<string, string> }
+        const file = sessionPaths.get(task.childSessionId)!
+        const crashed = [ledger, file, join(gw.root, "home", "open-turns", task.childSessionId)]
+        const contents = await Promise.all(crashed.map((path) => readFile(path)))
+
+        await gw.stop({ keep: true })
+        if (how === "强杀")
+          await Promise.all(crashed.map((path, index) => writeFile(path, contents[index]!)))
+        gw = await startFauxGateway("dispatcher-restart", first.root)
+        expect(record(task.taskId)).toMatchObject({
+          status: "stopped",
+          interrupted: "question",
+          error: expect.stringMatching(/restarted while the task waited for an answer/),
+        })
+        expect(await awaiting(task.childSessionId)).toBe(false)
+
+        await run({ command: "attach_session", sessionId: main })
+        gw.on("接着做", "按默认做完了")
+        gw.on('name="问到一半"', "好")
+        await gw.call<"a2a.send">({
+          op: "a2a.send",
+          sessionId: main,
+          targetSessionId: task.childSessionId,
+          message: "接着做",
+        })
+        await reported(task.taskId, "completed")
+        expect(record(task.taskId)).not.toHaveProperty("interrupted")
+        expect(record(task.taskId)).not.toHaveProperty("error")
+      } finally {
+        await gw.stop()
+        ;[gw, main] = outer
+      }
+    },
+  )
+
+  it("已完成任务的 worktree 在重启和打开收件箱时重新统计，已清理的不碰", async () => {
+    const repo = await createRepo("stale")
+    const { taskId, worktreePath } = await finished({
+      title: "手动提交",
+      prompt: "手动提交",
+      cwd: repo,
+      isolate: true,
+    })
+    const stale = record(taskId)
+
+    expect(stale.diffStats?.aheadCommits).toBe(0)
+    await commit(worktreePath!, "b.txt", "二\n")
+    const path = await saveLedger("stale-ledger.json", [
+      stale,
+      { ...stale, id: "gone", cleaned: true },
+      { ...stale, id: "missing", worktreePath: join(gw.root, "没了") },
+    ])
+    const restarted = await restart(path)
+
+    await vi.waitFor(() => expect(restarted.records()[0]!.diffStats?.aheadCommits).toBe(1))
+    await restarted.close()
+    expect(restarted.records().map((item) => item.diffStats?.aheadCommits)).toEqual([1, 0, 0])
+
+    expect(record(taskId).diffStats?.aheadCommits).toBe(0)
+    const refreshed = await run({ command: "dispatch_refresh" })
+    expect(
+      "records" in refreshed && refreshed.records.find((item) => item.id === taskId)?.diffStats,
+    ).toMatchObject({ aheadCommits: 1, files: 1 })
+    await merge(taskId)
+    await cleanup(taskId)
+  })
+})
+
 describe("账本落盘", () => {
   it("重启后把假运行的记录按会话文件校正，不再补发回执", async () => {
     const file = join(gw.root, "home", "dispatch-ledger.json")
@@ -623,21 +738,9 @@ describe("账本落盘", () => {
         ],
       }),
     )
-    const ledger = new DispatchLedger(path)
-    const { Dispatcher: Service } = await import("../src/server/dispatcher.js")
     const count = (await receipts()).length
-    const restarted = new Service({
-      service: gw.service,
-      sessions: () =>
-        (gw.gateway as unknown as { protocol: { sessions: never } }).protocol.sessions,
-      ledger,
-      sessionsChanged: () => {},
-      reportError: (error) => {
-        throw error
-      },
-    })
+    const restarted = await restart(path)
 
-    await restarted.start()
     expect(restarted.records().map((item) => [item.id, item.status])).toEqual([
       ["done", "completed"],
       ["gone", "stopped"],
@@ -645,6 +748,12 @@ describe("账本落盘", () => {
       ["kept", "failed"],
     ])
     expect(restarted.records()[0]!.summary).toBe("做完了")
+    expect(restarted.records().map((item) => item.interrupted)).toEqual([
+      undefined,
+      undefined,
+      "turn",
+      undefined,
+    ])
     await restarted.close()
     expect((await receipts()).length).toBe(count)
     expect(JSON.parse(await readFile(path, "utf8")).records[1].status).toBe("stopped")

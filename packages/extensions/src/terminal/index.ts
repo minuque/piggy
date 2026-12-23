@@ -185,36 +185,36 @@ export default function terminal(pi: ExtensionAPI) {
     },
   })
 
-  register<WaitParams & { terminalId: string; keys?: string[]; data?: string; enter?: boolean }>({
+  register<WaitParams & { terminalId: string; text?: string; keys?: string[]; enter?: boolean }>({
     name: SEND,
     label: "Send to terminal",
     description: [
       "Type into a terminal and return the output that follows.",
-      'keys go in order: Enter, Escape, Tab, Space, BSpace, Up, Down, Left, Right and C-<letter> (C-c, C-d, C-z, C-l) are keys, anything else is typed as text, such as ["npm test", "Enter"].',
-      "Or pass data as raw text, with enter to submit it.",
+      'Pass what to type in text, with enter to submit it, such as {"text": "npm test", "enter": true}.',
+      "keys presses named keys in order: Enter, Escape, Tab, Space, Backspace, Delete, Up, Down, Left, Right, Home, End, PageUp, PageDown and C-<letter> (C-c, C-d, C-z, C-l). Any other name is an error, never typed as text.",
     ].join(" "),
     properties: {
       terminalId,
+      text: { type: "string", description: "Text to type as is, sent before keys" },
       keys: {
         type: "array",
         items: { type: "string" },
         minItems: 1,
-        description: "Key names and text, sent in order",
+        description: "Key names such as Enter or C-c, sent in order",
       },
-      data: { type: "string", description: "Raw text, sent before keys" },
       enter: { type: "boolean", description: "Press Enter at the end. Default false" },
       ...waitProperties("quiet", 5),
     },
     required: ["terminalId"],
-    async run({ terminalId: id, keys, data, enter, ...wait }, ctx, signal) {
-      if (!keys?.length && !data && !enter)
-        throw new Error("Nothing to send: pass keys, data or enter")
+    async run({ terminalId: id, text: typed, keys, enter, ...wait }, ctx, signal) {
+      if (!keys?.length && !typed && !enter)
+        throw new Error("Nothing to send: pass text, keys or enter")
       const call = {
         op: "terminal.send" as const,
         sessionId: sessionOf(ctx),
         terminalId: id,
         ...(keys?.length ? { keys } : {}),
-        ...(data ? { data } : {}),
+        ...(typed ? { data: typed } : {}),
         ...(enter ? { enter } : {}),
         ...waitOptions(wait),
       }

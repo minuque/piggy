@@ -68,6 +68,12 @@ func (h *Hub) attentionRow(r gateway.DispatchRecord) AttentionRow {
 		row.Group, row.Detail = AttentionFailed, FirstLine(cmp.Or(r.Error, r.Summary))
 	case gateway.DispatchStopped:
 		row.Stopped = true
+		switch r.Interrupted {
+		case gateway.InterruptedQuestion:
+			row.Detail = locales.DispatchQuestionCut()
+		case gateway.InterruptedTurn:
+			row.Detail = locales.DispatchTurnCut()
+		}
 	}
 	if d := r.DiffStats; d != nil && row.Worktree {
 		row.Files, row.Added, row.Deleted = d.Files, d.Insertions, d.Deletions
@@ -146,6 +152,46 @@ func (h *Hub) runDispatch(taskID string, run func(context.Context) ([]gateway.Di
 			h.emitSessionsChanged()
 		})
 	}()
+}
+
+func (h *Hub) RefreshDispatches() {
+	if h.Client == nil || h.dispatchRefreshing {
+		return
+	}
+	h.dispatchRefreshing = true
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), dispatchTimeout)
+		defer cancel()
+		records, err := h.Client.RefreshDispatches(ctx)
+		h.RunUI(func() {
+			h.dispatchRefreshing = false
+			if err != nil {
+				h.Notify("error", locales.ErrDispatchRefresh(err.Error()))
+				return
+			}
+			h.applyDispatches(records)
+		})
+	}()
+}
+
+func (h *Hub) PrepareCleanup(taskID string, confirm func(AttentionRow)) {
+	h.runDispatch(taskID, func(ctx context.Context) ([]gateway.DispatchRecord, error) {
+		return h.Client.RefreshDispatches(ctx)
+	}, func(err error) {
+		if err != nil {
+			h.Notify("error", locales.ErrDispatchCleanup(err.Error()))
+			return
+		}
+		rows := h.AttentionRows()
+		i := slices.IndexFunc(rows, func(r AttentionRow) bool { return r.TaskID == taskID })
+		switch {
+		case i < 0 || !rows[i].Worktree || rows[i].Group == AttentionRunning || rows[i].Group == AttentionWaiting:
+		case rows[i].Unmerged:
+			confirm(rows[i])
+		default:
+			h.CleanupDispatch(rows[i], false)
+		}
+	})
 }
 
 func (h *Hub) AckDispatch(taskID string) {

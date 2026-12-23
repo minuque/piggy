@@ -53,12 +53,3 @@ func FormatBrowserContextRef(sessionID, tabID, pageURL, selector, summary string
 	q.Set("text", quote)
 	return "[" + cleanSel + "](" + contextHrefPrefix + "browser/" + sid + "/" + tid + "?" + q.Encode() + ")"
 }
-
-func FormatBoardContextRef(sessionID, label, text string) string {
-	ref, ok := boardContextRef(strings.TrimSpace(sessionID), label, clipRunes(strings.TrimSpace(text), boardQuoteMax))
-	if !ok {
-		return ""
-	}
-	q := url.Values{"text": {ref.text}}
-	return "[" + ref.label + "](" + contextHrefPrefix + "board/" + ref.sessionID + "?" + q.Encode() + ")"
-}

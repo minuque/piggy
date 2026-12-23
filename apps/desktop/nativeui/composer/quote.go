@@ -18,14 +18,14 @@ const (
 	quoteMiddleEms = 0.36
 )
 
-type quoteChip struct {
-	quote  session.ReplyQuote
+type draftChip struct {
+	ref    session.DraftChip
 	bounds ui.Rect
 	pencil ui.Rect
 }
 
 type quoteEdit struct {
-	chip    *quoteChip
+	chip    *draftChip
 	text    *ui.Signal[string]
 	open    *ui.Signal[bool]
 	at      *ui.Signal[ui.Point]
@@ -49,28 +49,36 @@ func quotePreview(quote string) string {
 	return richtext.ParseMarkdown(quote).PlainText()
 }
 
-func (st *State) quoteAttributes(quote session.ReplyQuote) richtext.Attributes {
+func (st *State) chipAttributes(ref session.DraftChip) richtext.Attributes {
 	size, family := float32(14), ""
 	if st.Theme != nil {
 		size, family = st.Theme.UISize.Peek(), st.Theme.UIFont.Peek()
 	}
 	face := s.Of(s.Font(family), s.FontSize(size), s.SingleLine(true))
-	label := ui.ShapeText(fitOneLine(quote.Label, face, size*quoteLabelEms), face, 0)
+	label := ui.ShapeText(fitOneLine(ref.ChipLabel(), face, size*quoteLabelEms), face, 0)
 	gap, icon := size*quoteGapEms, size*0.95
-	chip := &quoteChip{quote: quote}
-	href := quote.Href()
+	glyph, width := theme.GlyphSVG("shapes"), icon+gap+label.Width+gap
+	_, editable := ref.(session.ReplyQuote)
+	if editable {
+		glyph, width = theme.StaticSVG("quote"), width+gap*0.5+icon
+	}
+	chip := &draftChip{ref: ref}
+	href := ref.Href()
 	return richtext.Attributes{Link: href, Attachment: &richtext.Attachment{
-		Name:   quote.Label,
+		Name:   ref.ChipLabel(),
 		URL:    href,
-		Width:  icon + gap + label.Width + gap*1.5 + icon,
+		Width:  width,
 		Height: size * quoteAscentEms,
 		Data:   chip,
 		Draw: func(p *ui.Painter, r ui.Rect) {
 			chip.bounds = r
 			baseline := r.Y + r.H
 			top := baseline - size*quoteMiddleEms - icon/2
-			p.Icon(theme.StaticSVG("quote"), ui.Rect{X: r.X, Y: top, W: icon, H: icon}, s.Palette.Accent)
+			p.Icon(glyph, ui.Rect{X: r.X, Y: top, W: icon, H: icon}, s.Palette.Accent)
 			p.Text(label, r.X+icon+gap, baseline-label.Lines[0].Baseline, s.Palette.Accent)
+			if !editable {
+				return
+			}
 			chip.pencil = ui.Rect{X: r.X + r.W - icon, Y: top, W: icon, H: icon}
 			p.Icon(theme.GlyphSVG("pencil"), chip.pencil, s.Palette.Accent)
 		},
@@ -78,38 +86,38 @@ func (st *State) quoteAttributes(quote session.ReplyQuote) richtext.Attributes {
 }
 
 func (st *State) Draft() string {
-	text, quotes := markQuotes(st.Doc.Text())
+	text, chips := markChips(st.Doc.Text())
 	if !st.RichText.Peek() {
-		return session.JoinReplyQuotes(text.String(), quotes)
+		return session.JoinDraftChips(text.String(), chips)
 	}
-	return session.JoinReplyQuotes(text.Markdown(), quotes)
+	return session.JoinDraftChips(text.Markdown(), chips)
 }
 
 func (st *State) draftText(draft string) richtext.Text {
-	body, quotes := session.SplitReplyQuotes(draft)
+	body, chips := session.SplitDraftChips(draft)
 	if !st.RichText.Peek() {
-		return st.chipText(richtext.NewText(body), quotes)
+		return st.chipText(richtext.NewText(body), chips)
 	}
-	return st.chipText(richtext.ParseMarkdown(body), quotes)
+	return st.chipText(richtext.ParseMarkdown(body), chips)
 }
 
-func (st *State) chipText(text richtext.Text, quotes []session.ReplyQuote) richtext.Text {
-	if len(quotes) == 0 {
+func (st *State) chipText(text richtext.Text, chips []session.DraftChip) richtext.Text {
+	if len(chips) == 0 {
 		return text
 	}
 	return mapRuns(text, func(run richtext.Run) []richtext.Run {
 		var out []richtext.Run
 		rest := run.Text
-		for len(quotes) > 0 {
-			before, after, found := strings.Cut(rest, session.ReplyQuoteMark)
+		for len(chips) > 0 {
+			before, after, found := strings.Cut(rest, session.DraftChipMark)
 			if !found {
 				break
 			}
 			if before != "" {
 				out = append(out, richtext.Run{Text: before, Attributes: run.Attributes})
 			}
-			out = append(out, richtext.Run{Text: string(richtext.ObjectReplacement), Attributes: st.quoteAttributes(quotes[0])})
-			quotes, rest = quotes[1:], after
+			out = append(out, richtext.Run{Text: string(richtext.ObjectReplacement), Attributes: st.chipAttributes(chips[0])})
+			chips, rest = chips[1:], after
 		}
 		if rest != "" {
 			out = append(out, richtext.Run{Text: rest, Attributes: run.Attributes})
@@ -130,44 +138,44 @@ func mapRuns(text richtext.Text, fn func(richtext.Run) []richtext.Run) richtext.
 	return richtext.TextOf(paragraphs...)
 }
 
-func attachedQuote(a richtext.Attributes) (session.ReplyQuote, bool) {
+func attachedChip(a richtext.Attributes) (session.DraftChip, bool) {
 	if a.Attachment == nil {
-		return session.ReplyQuote{}, false
+		return nil, false
 	}
-	return session.ParseReplyQuote(a.Attachment.URL, a.Attachment.Name)
+	return session.ParseDraftChip(a.Attachment.URL, a.Attachment.Name)
 }
 
-func markQuotes(text richtext.Text) (richtext.Text, []session.ReplyQuote) {
+func markChips(text richtext.Text) (richtext.Text, []session.DraftChip) {
 	if !strings.ContainsRune(text.String(), richtext.ObjectReplacement) {
 		return text, nil
 	}
-	var quotes []session.ReplyQuote
+	var chips []session.DraftChip
 	marked := mapRuns(text, func(run richtext.Run) []richtext.Run {
-		if quote, ok := attachedQuote(run.Attributes); ok {
-			quotes = append(quotes, quote)
-			return []richtext.Run{{Text: session.ReplyQuoteMark}}
+		if ref, ok := attachedChip(run.Attributes); ok {
+			chips = append(chips, ref)
+			return []richtext.Run{{Text: session.DraftChipMark}}
 		}
 		return []richtext.Run{run}
 	})
-	return marked, quotes
+	return marked, chips
 }
 
-func (st *State) claimPastedQuotes() {
+func (st *State) claimPastedChips() {
 	text := st.Doc.Text()
 	if !strings.ContainsRune(text.String(), richtext.ObjectReplacement) {
 		return
 	}
-	seen := map[*quoteChip]bool{}
+	seen := map[*draftChip]bool{}
 	fresh := map[int]richtext.Attributes{}
 	for at, run := range text.Runs(0, text.Len()) {
-		quote, ok := attachedQuote(run.Attributes)
+		ref, ok := attachedChip(run.Attributes)
 		if !ok {
 			continue
 		}
-		chip, _ := run.Attributes.Attachment.Data.(*quoteChip)
+		chip, _ := run.Attributes.Attachment.Data.(*draftChip)
 		for i := range []rune(run.Text) {
 			if chip == nil || seen[chip] {
-				fresh[at+i] = st.quoteAttributes(quote)
+				fresh[at+i] = st.chipAttributes(ref)
 			}
 			seen[chip] = true
 		}
@@ -188,7 +196,7 @@ func (st *State) setAttributes(at map[int]richtext.Attributes) {
 	})
 }
 
-func (st *State) quoteWidth() float32 {
+func (st *State) chipWidth() float32 {
 	var width float32
 	text := st.Doc.Text()
 	for _, run := range text.Runs(0, text.Len()) {
@@ -204,15 +212,29 @@ func (st *State) AppendQuote(hub *session.Hub, entryID, quote, comment string) b
 	if !ok || st.Answering() {
 		return false
 	}
-	st.appendDraftToken(hub, session.JoinReplyQuotes(session.ReplyQuoteMark, []session.ReplyQuote{q}))
+	st.appendDraftToken(hub, session.DraftChipLink(q))
 	hub.SaveActiveToBucket()
 	return true
 }
 
+func (st *State) AppendBoardReference(hub *session.Hub, sessionID, label, text string) {
+	if q, ok := session.NewBoardQuote(sessionID, label, text); ok {
+		st.appendDraftToken(hub, session.DraftChipLink(q))
+	}
+}
+
 func (st *State) openLink(url string) {
-	if _, ok := session.ParseReplyQuote(url, ""); !ok {
+	ref, ok := session.ParseDraftChip(url, "")
+	if !ok {
 		if ui.SafeToOpen(url) {
 			ui.Current().OpenURL(url)
+		}
+		return
+	}
+	quote, ok := ref.(session.ReplyQuote)
+	if !ok {
+		if st.OnOpenBoard != nil {
+			st.OnOpenBoard()
 		}
 		return
 	}
@@ -221,7 +243,7 @@ func (st *State) openLink(url string) {
 		if run.Attributes.Link != url || run.Attributes.Attachment == nil {
 			continue
 		}
-		chip, ok := run.Attributes.Attachment.Data.(*quoteChip)
+		chip, ok := run.Attributes.Attachment.Data.(*draftChip)
 		if !ok {
 			continue
 		}
@@ -232,14 +254,18 @@ func (st *State) openLink(url string) {
 			return
 		}
 	}
-	if quote, ok := session.ParseReplyQuote(url, ""); ok && st.OnOpenQuote != nil {
+	if st.OnOpenQuote != nil {
 		st.OnOpenQuote(quote)
 	}
 }
 
-func (st *State) editQuote(chip *quoteChip) {
+func (st *State) editQuote(chip *draftChip) {
+	quote, ok := chip.ref.(session.ReplyQuote)
+	if !ok {
+		return
+	}
 	st.quoteEdit.chip = chip
-	st.quoteEdit.text.Set(chip.quote.Comment)
+	st.quoteEdit.text.Set(quote.Comment)
 	st.quoteEdit.at.Set(ui.Point{X: chip.bounds.X, Y: chip.pencil.Y})
 	st.quoteEdit.open.Set(true)
 }
@@ -255,12 +281,15 @@ func (st *State) saveQuote(ts *theme.ThemeState, hub *session.Hub, send bool) {
 		if run.Attributes.Attachment == nil || run.Attributes.Attachment.Data != any(chip) {
 			continue
 		}
-		old := chip.quote
+		old, ok := chip.ref.(session.ReplyQuote)
+		if !ok {
+			return
+		}
 		quote, ok := session.NewReplyQuote(old.SessionID, old.EntryID, old.Quote, quotePreview(old.Quote), st.quoteEdit.text.Peek())
 		if !ok {
 			return
 		}
-		st.setAttributes(map[int]richtext.Attributes{at: st.quoteAttributes(quote)})
+		st.setAttributes(map[int]richtext.Attributes{at: st.chipAttributes(quote)})
 		syncDraft(ts, st, hub)
 		if send && !st.DisabledSig.Peek() && !hub.HasFailedAttachments() {
 			hub.SubmitTextWithMode(st.Draft(), false)

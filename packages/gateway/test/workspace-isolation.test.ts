@@ -14,6 +14,7 @@ import {
   WorkspaceOccupancy,
   WorktreeManager,
 } from "../src/domains/workspace/index.js"
+import { shellToolsOption } from "../src/domains/extensions/index.js"
 import { canonicalizePath } from "../src/infra/directory.js"
 import { startFauxGateway, type FauxGateway } from "./faux-gateway.js"
 
@@ -252,6 +253,18 @@ describe("会话接入", () => {
   afterAll(() => gw.stop())
 
   const tools = (id: string) => gw.service.liveSession(id)!.toolNames("all")
+  const active = (id: string) => gw.service.liveSession(id)!.toolNames("active")
+  const expectWritable = async (id: string, folder: string, file: string) => {
+    expect(active(id)).toEqual(expect.arrayContaining(writable))
+    gw.on(`写 ${file}`, () =>
+      fauxAssistantMessage(fauxToolCall("write", { path: file, content: "落盘" }), {
+        stopReason: "toolUse",
+      }),
+    )
+    gw.on("Successfully wrote", "写好了")
+    await gw.request({ command: "prompt", sessionId: id, message: `写 ${file}` })
+    expect(await readFile(join(folder, file), "utf8")).toBe("落盘")
+  }
   const evict = async (id: string) => {
     const { protocol } = gw.gateway as unknown as {
       protocol: { evictSession(id: string): Promise<void> }
@@ -259,6 +272,8 @@ describe("会话接入", () => {
     await gw.request({ command: "detach_session", sessionId: id })
     await protocol.evictSession(id)
   }
+  const shell = shellToolsOption(tmpdir()).tools ? "powershell" : "bash"
+  const writable = ["write", "edit", shell]
   const writers = ["write", "edit", "bash", "powershell", "terminal_open", "subagent_spawn"]
 
   it("只读会话没有任何写工具，强行调用也被拒；重开与分叉仍是只读，切回后恢复", async () => {
@@ -306,10 +321,38 @@ describe("会话接入", () => {
     expect(writable.result.session.readonly).toBeUndefined()
     expect(tools(id)).toContain("write")
     expect(gw.service.workspace.occupancy.hasWriter(gw.workspace)).toBe(true)
+    await expectWritable(id, gw.workspace, "switched.txt")
     gw.on("还在吗", "在")
     expect((await gw.request({ command: "prompt", sessionId: id, message: "还在吗" })).ok).toBe(
       true,
     )
+    await evict(id)
+  })
+
+  it("可写会话切只读再切回：停用过的写工具与扩展工具全部恢复，回到只读时期的分支也不丢", async () => {
+    const { id } = await gw.session()
+    const access = (value: "readonly" | "write") =>
+      gw.request({ command: "set_session_access", sessionId: id, access: value })
+    const ask = async (message: string) => {
+      gw.on(message, "好")
+      await gw.request({ command: "prompt", sessionId: id, message })
+    }
+    const original = active(id)
+
+    await ask("第一轮")
+    await access("readonly")
+    await ask("第二轮")
+    expect(active(id).filter((name) => writers.includes(name))).toEqual([])
+    const readonlyLeaf = (await gw.service.sessionBranch(id)).at(-1)!.id
+    await access("write")
+    expect(active(id)).toEqual(expect.arrayContaining(original))
+    await evict(id)
+    await gw.request({ command: "attach_session", sessionId: id })
+    expect(active(id)).toEqual(expect.arrayContaining(original))
+    await expectWritable(id, gw.workspace, "toggled.txt")
+
+    await gw.request({ command: "navigate_tree", sessionId: id, entryId: readonlyLeaf })
+    expect(active(id)).toEqual(expect.arrayContaining(original))
     await evict(id)
   })
 
@@ -363,6 +406,8 @@ describe("会话接入", () => {
     expect(opened.result.session.cwd).toBe(moved.cwd)
     expect(opened.result.session.readonly).toBeUndefined()
     expect(tools(moved.sessionId)).toContain("write")
+    await expectWritable(moved.sessionId, moved.cwd, "moved.txt")
+    expect(existsSync(join(gw.workspace, "moved.txt"))).toBe(false)
     expect(JSON.stringify(await gw.service.sessionBranch(moved.sessionId))).toContain("调研结论")
     expect(gw.service.liveSession(id)!.access).toBe("readonly")
   })

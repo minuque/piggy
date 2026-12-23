@@ -2,6 +2,8 @@ package session
 
 import (
 	"encoding/json"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/minuque/piggy/apps/desktop/locales"
@@ -35,7 +37,11 @@ func TestDescribeBoardTools(t *testing.T) {
 
 func TestBoardReferenceRoundTrip(t *testing.T) {
 	text := "- a rectangle · \"甲\"\n- b text"
-	link := FormatBoardContextRef("s1", "画板 [2] 个元素", text)
+	quote, ok := NewBoardQuote("s1", "画板 [2] 个元素", text)
+	if !ok {
+		t.Fatal("refused")
+	}
+	link := DraftChipLink(quote)
 	want := UserPart{Kind: UserPartBoardRef, SessionID: "s1", Label: "画板 2 个元素", Quote: text}
 	if parts := ParseUserMessage(link, 0).Parts; len(parts) != 1 || parts[0] != want {
 		t.Fatalf("link parts = %+v", parts)
@@ -45,9 +51,18 @@ func TestBoardReferenceRoundTrip(t *testing.T) {
 	if len(parsed.Parts) != 2 || parsed.Parts[1] != want || parsed.CopyText != "改 [Board: 画板 2 个元素]" {
 		t.Fatalf("sent = %+v", parsed)
 	}
-	for _, bad := range []string{FormatBoardContextRef("s1", "x", " "), FormatBoardContextRef("a b", "x", "y")} {
-		if bad != "" {
-			t.Fatalf("must refuse: %q", bad)
+	for _, bad := range [][2]string{{"s1", " "}, {"a b", "y"}} {
+		if q, ok := NewBoardQuote(bad[0], "x", bad[1]); ok {
+			t.Fatalf("must refuse: %+v", q)
 		}
+	}
+	reply := ReplyQuote{SessionID: "s1", EntryID: "a1", Quote: "原文", Label: "原文"}
+	mixed := DraftChipLink(quote) + DraftChipLink(reply) + DraftChipLink(quote) + " 尾"
+	body, chips := SplitDraftChips(mixed)
+	if body != strings.Repeat(DraftChipMark, 3)+" 尾" || !slices.Equal(chips, []DraftChip{quote, reply, quote}) {
+		t.Fatalf("split %q %+v", body, chips)
+	}
+	if got := JoinDraftChips(body, chips); got != mixed {
+		t.Fatalf("joined %q", got)
 	}
 }

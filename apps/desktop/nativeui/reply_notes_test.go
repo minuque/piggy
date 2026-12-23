@@ -3,6 +3,7 @@ package nativeui
 import (
 	"image/png"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -67,7 +68,14 @@ func notesWorkbench(t *testing.T) (*Workbench, *ui.Tester) {
 }
 
 func draftQuotes(wb *Workbench) (string, []session.ReplyQuote) {
-	return session.SplitReplyQuotes(wb.composer.Draft())
+	body, chips := session.SplitDraftChips(wb.composer.Draft())
+	var quotes []session.ReplyQuote
+	for _, chip := range chips {
+		if quote, ok := chip.(session.ReplyQuote); ok {
+			quotes = append(quotes, quote)
+		}
+	}
+	return body, quotes
 }
 
 func TestNotesBecomeEditableChips(t *testing.T) {
@@ -93,7 +101,7 @@ func TestNotesBecomeEditableChips(t *testing.T) {
 		quotes[0].Quote != "先写盘再广播，见 `src/store/session.ts:12`。" || quotes[0].Comment != "为什么 *要* [先] `写" {
 		t.Fatalf("quotes = %+v", quotes)
 	}
-	if body != session.ReplyQuoteMark+" 接着写" {
+	if body != session.DraftChipMark+" 接着写" {
 		t.Fatalf("body = %q", body)
 	}
 
@@ -141,8 +149,8 @@ func TestNotesBecomeEditableChips(t *testing.T) {
 		ID: "s1", Name: "主会话", Cwd: `G:\AICode\piggy`, Phase: "idle", Attached: true,
 		Model: gateway.ModelRef{Provider: "faux", ID: "faux-1"}, Revision: 3,
 		Transcript: []gateway.TranscriptItem{
-			{ID: "u9", Role: "user", Content: []gateway.ContentPart{{Type: "text", Text: session.JoinReplyQuotes(
-				session.ReplyQuoteMark+" "+session.ReplyQuoteMark, []session.ReplyQuote{href, {SessionID: "s1", EntryID: "a1", Quote: strings.Repeat("再广播一长段文字", 20), Comment: "第二条", Label: "x"}})}}},
+			{ID: "u9", Role: "user", Content: []gateway.ContentPart{{Type: "text", Text: session.JoinDraftChips(
+				session.DraftChipMark+" "+session.DraftChipMark, []session.DraftChip{href, session.ReplyQuote{SessionID: "s1", EntryID: "a1", Quote: strings.Repeat("再广播一长段文字", 20), Comment: "第二条", Label: "x"}})}}},
 		},
 	})
 	settle(tt)
@@ -190,5 +198,60 @@ func TestOpenQuoteScrollsInsideLongReply(t *testing.T) {
 	r, ok := tt.Find("要找的 这句话 在这里。")
 	if !ok || r.Y < 40 || r.Y > 600 {
 		t.Fatalf("quoted text at %+v, found %v", r, ok)
+	}
+}
+
+func TestBoardReferencesAreChips(t *testing.T) {
+	wb, tt := notesWorkbench(t)
+	one := "- a rectangle · \"甲\""
+	many := one + "\n- b text · \"第一行\"\n- c arrow · a -> b"
+	wb.composer.AppendBoardReference(wb.hub, "s1", "画板上的 1 个元素", one)
+	wb.composer.AppendBoardReference(wb.hub, "s1", "画板上的 3 个元素", many)
+	settle(tt)
+	tt.Type("改一下")
+	settle(tt)
+	doc := wb.composer.Doc
+	if got := wb.composer.PlainDraft(); got != "\uFFFC \uFFFC 改一下" {
+		t.Fatalf("shows %q", got)
+	}
+	body, chips := session.SplitDraftChips(wb.composer.Draft())
+	want := []session.DraftChip{
+		session.BoardQuote{SessionID: "s1", Label: "画板上的 1 个元素", Text: one},
+		session.BoardQuote{SessionID: "s1", Label: "画板上的 3 个元素", Text: many},
+	}
+	if body != session.DraftChipMark+" "+session.DraftChipMark+" 改一下" || !slices.Equal(chips, want) {
+		t.Fatalf("draft = %q %+v", body, chips)
+	}
+	draft := wb.composer.Draft()
+	wb.composer.Reset(draft)
+	if got := wb.composer.Draft(); got != draft {
+		t.Fatalf("reload changed the draft: %q", got)
+	}
+	settle(tt)
+	doc.SetSelection(3, 3)
+	settle(tt)
+	tt.Key(0, ui.KeyBackspace)
+	settle(tt)
+	if _, chips := session.SplitDraftChips(wb.composer.Draft()); !slices.Equal(chips, want[:1]) || wb.composer.PlainDraft() != "\uFFFC  改一下" {
+		t.Fatalf("backspace left %q", wb.composer.Draft())
+	}
+
+	wb.hub.ApplySessionSnapshot(gateway.SessionSnapshot{
+		ID: "s1", Name: "主会话", Cwd: `G:\AICode\piggy`, Phase: "idle", Attached: true,
+		Model: gateway.ModelRef{Provider: "faux", ID: "faux-1"}, Revision: 3,
+		Transcript: []gateway.TranscriptItem{
+			{ID: "u9", Role: "user", Content: []gateway.ContentPart{{Type: "text", Text: draft}}},
+		},
+	})
+	settle(tt)
+	noteShot(t, tt, "board-chips")
+	shown := strings.Join(tt.Texts(), "\n")
+	if strings.Contains(shown, "piggy-part") || strings.Contains(shown, "piggy-context") || strings.Contains(shown, "](") {
+		t.Fatalf("raw links leaked: %q", shown)
+	}
+	for _, label := range []string{"画板上的 1 个元素", "画板上的 3 个元素"} {
+		if !strings.Contains(shown, label) {
+			t.Fatalf("bubble misses %q: %q", label, shown)
+		}
 	}
 }

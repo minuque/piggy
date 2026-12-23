@@ -7,7 +7,7 @@ import { indexSessionStream, indexSessionText, type IndexedSession } from "./ses
 export { indexSessionText, type IndexedSession }
 
 const INDEX_CONCURRENCY = 6
-const INDEX_CACHE_VERSION = 5
+const INDEX_CACHE_VERSION = 6
 
 export interface SessionIndexOptions {
   cacheFile?: string

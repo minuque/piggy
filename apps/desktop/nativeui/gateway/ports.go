@@ -88,6 +88,7 @@ type SessionPort interface {
 
 type DispatchPort interface {
 	OpenDispatcher(ctx context.Context) (*SessionMetadata, error)
+	RefreshDispatches(ctx context.Context) ([]DispatchRecord, error)
 	AckDispatches(ctx context.Context, taskIDs []string) ([]DispatchRecord, error)
 	MergeDispatch(ctx context.Context, taskID string) ([]DispatchRecord, error)
 	CleanupDispatch(ctx context.Context, taskID string, force bool) ([]DispatchRecord, error)

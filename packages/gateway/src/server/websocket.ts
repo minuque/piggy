@@ -48,6 +48,7 @@ export interface DispatchPort {
 
 const DISPATCH_COMMANDS = new Set<string>([
   "open_dispatcher",
+  "dispatch_refresh",
   "dispatch_ack",
   "dispatch_merge",
   "dispatch_cleanup",

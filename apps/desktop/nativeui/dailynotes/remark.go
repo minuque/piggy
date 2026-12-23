@@ -53,8 +53,31 @@ func (s *State) startComment() {
 	s.remark.open.Set(true)
 }
 
+func (s *State) takeRemark() (n *note, quote, body string) {
+	n, quote, body = s.remark.note, s.remark.quote, strings.TrimSpace(s.remark.text.Peek())
+	s.remark.note, s.remark.quote = nil, ""
+	s.remark.text.Set("")
+	return n, quote, body
+}
+
+func (s *State) restoreRemark(n *note, quote, body string) {
+	if s.remark.note != nil {
+		return
+	}
+	s.remark.note, s.remark.quote = n, quote
+	s.remark.text.Set(body)
+	s.remark.open.Set(s.Open.Peek() && s.current.Peek() == n)
+}
+
+func (s *State) settleRemark() {
+	if s.remark.open.Peek() && commentFits(s.remark.text.Peek()) {
+		s.remark.open.Set(false)
+		s.saveComment(false)
+	}
+}
+
 func (s *State) saveComment(send bool) {
-	n, quote, body := s.remark.note, s.remark.quote, strings.TrimSpace(s.remark.text.Peek())
+	n, quote, body := s.takeRemark()
 	if n == nil || body == "" {
 		return
 	}
@@ -71,12 +94,15 @@ func (s *State) saveComment(send bool) {
 		if send {
 			s.dispatchComment(added)
 		}
-	})
+	}, func() { s.restoreRemark(n, quote, body) })
 }
 
-func (s *State) runComment(run func(context.Context, gateway.JSONPort) error, done func()) {
+func (s *State) runComment(run func(context.Context, gateway.JSONPort) error, done, failed func()) {
 	client := s.hub.Client
 	if client == nil {
+		if failed != nil {
+			s.Actions.RunUI(failed)
+		}
 		return
 	}
 	go func() {
@@ -87,6 +113,9 @@ func (s *State) runComment(run func(context.Context, gateway.JSONPort) error, do
 			switch {
 			case err != nil:
 				s.hub.Notify("error", locales.ErrDailyComment(err.Error()))
+				if failed != nil {
+					failed()
+				}
 			case done != nil:
 				done()
 			}
@@ -102,13 +131,13 @@ func (s *State) setResolved(c gateway.DailyComment, resolved bool) {
 		if resolved && s.hub.Hooks.OnActionNotice != nil {
 			s.hub.Hooks.OnActionNotice("success", locales.DailyCommentResolved(), locales.CommonUndo(), func() { s.setResolved(c, false) })
 		}
-	})
+	}, nil)
 }
 
 func (s *State) removeComment(c gateway.DailyComment) {
 	s.runComment(func(ctx context.Context, client gateway.JSONPort) error {
 		return gateway.DailyRemoveComment(ctx, client, c.Date, c.ID)
-	}, nil)
+	}, nil, nil)
 }
 
 func (s *State) revealQuote(n *note, quote string) {
@@ -128,7 +157,7 @@ func viewRemarkEditor(ts *theme.ThemeState, s *State, anchor ui.Element) {
 		Place:   ui.Placement{Side: ui.SideBottom, Align: style.End, Offset: theme.Space1},
 		Fits:    commentFits,
 		Save:    s.saveComment,
-		Cancel:  func() {},
+		Cancel:  func() { s.takeRemark() },
 		Dismiss: func() { s.saveComment(false) },
 	})
 }

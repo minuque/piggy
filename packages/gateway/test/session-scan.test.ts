@@ -34,10 +34,21 @@ function index(entries: object[]) {
 }
 
 describe("indexSessionText", () => {
-  it("最后停在未回答的提问上时标记待回答", () => {
-    expect(index([user("u1", null), ask("a1", "u1"), askResult("r1", "a1")])?.awaitingAnswer).toBe(
-      true,
-    )
+  it("最后停在没有结果的提问上时记下是哪条消息在问", () => {
+    expect(index([user("u1", null), ask("a1", "u1")])?.pendingAsk).toBe("a1")
+  })
+
+  it("提问被停止或随网关退出而中断后，不算待回答", () => {
+    const aborted = {
+      type: "message",
+      id: "a2",
+      parentId: "r1",
+      message: { role: "assistant", content: [], stopReason: "aborted" },
+    }
+
+    expect(
+      index([user("u1", null), ask("a1", "u1"), askResult("r1", "a1"), aborted])?.pendingAsk,
+    ).toBeUndefined()
   })
 
   it("提问在工具内已经答过，即使助手随后中止也不算待回答", () => {
@@ -55,15 +66,15 @@ describe("indexSessionText", () => {
       message: { role: "assistant", content: [], stopReason: "aborted" },
     }
 
-    expect(index([user("u1", null), ask("a1", "u1"), answered, aborted])?.awaitingAnswer).toBe(
-      undefined,
-    )
+    expect(
+      index([user("u1", null), ask("a1", "u1"), answered, aborted])?.pendingAsk,
+    ).toBeUndefined()
   })
 
   it("提问之后用户已经回话就不再待回答", () => {
     expect(
       index([user("u1", null), ask("a1", "u1"), askResult("r1", "a1"), user("u2", "r1")])
-        ?.awaitingAnswer,
+        ?.pendingAsk,
     ).toBeUndefined()
   })
 })
