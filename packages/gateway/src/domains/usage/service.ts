@@ -6,16 +6,17 @@ import type {
   UsageSettingsView,
   UsageSummaryResponse,
 } from "@piggy/protocol"
-import { aggregateUsage, parseUsageCostMode, parseUsageRange } from "./aggregate.js"
+import { aggregateUsageFromDb, parseUsageCostMode, parseUsageRange } from "./aggregate.js"
 import { UsageDb, usageDbFile } from "./db.js"
 import { loadModelsDevCache, modelsDevCacheFile, refreshModelsDevCatalog } from "./models-dev.js"
 import { PricingStore, usagePricingFile } from "./pricing-store.js"
-import { computeEventCost, loadPricingCatalog } from "./pricing.js"
+import { computeEventCost, ensureBuiltinPricesLoaded, loadPricingCatalog } from "./pricing.js"
 import { QuotaService, usageQuotasCacheFile } from "./quotas.js"
-import { scanUsageFiles } from "./scanner.js"
+import { localDateKey, scanUsageFiles } from "./scanner.js"
 import type { UsageQueryOptions } from "./types.js"
 
 const PRICING_META_KEY = "pricing_stamp"
+const SUMMARY_CACHE_MAX = 8
 
 export interface UsageServiceOptions {
   sessionDir?: string | undefined
@@ -33,19 +34,20 @@ export class UsageService {
   readonly pricing: PricingStore
   readonly quotas: QuotaService
   readonly modelsDevCachePath: string
-  private readonly db: UsageDb
+  private readonly dbPath: string
+  private db: UsageDb | undefined
   private readonly agentDir: string
   private readonly sessionDir: string | undefined
   private readonly fetchImpl: typeof fetch
   private readonly nowFn: () => number
+  private readonly summaryCache = new Map<string, UsageSummaryResponse>()
 
   constructor(options: UsageServiceOptions = {}) {
     this.sessionDir = options.sessionDir
     this.agentDir = options.agentDir ?? getAgentDir()
     this.fetchImpl = options.fetchImpl ?? fetch
     this.nowFn = options.now ?? (() => Date.now())
-    const dbPath = options.dbPath ?? usageDbFile(options.sessionDir, options.piggyHome)
-    this.db = new UsageDb(dbPath)
+    this.dbPath = options.dbPath ?? usageDbFile(options.sessionDir, options.piggyHome)
     this.pricing = new PricingStore(
       options.pricingPath ?? usagePricingFile(options.sessionDir, options.piggyHome),
     )
@@ -64,39 +66,81 @@ export class UsageService {
   }
 
   get path(): string {
-    return this.db.path
+    return this.dbPath
+  }
+
+  private ensureDb(): UsageDb {
+    if (!this.db) {
+      this.db = new UsageDb(this.dbPath)
+    }
+    return this.db
+  }
+
+  async ensurePricingLoaded(): Promise<void> {
+    await ensureBuiltinPricesLoaded()
   }
 
   query(options: UsageQueryOptions = {}): UsageSummaryResponse {
+    const db = this.ensureDb()
     const catalog = loadPricingCatalog(this.agentDir, {
       pricingStore: this.pricing,
       modelsDevCachePath: this.modelsDevCachePath,
     })
-    const scan = scanUsageFiles(this.db, catalog, {
+    const scan = scanUsageFiles(db, catalog, {
       sessionDir: this.sessionDir,
       agentDir: this.agentDir,
     })
 
-    if (this.db.getMeta(PRICING_META_KEY) !== catalog.stamp) {
-      this.repriceEvents(catalog)
-      this.db.setMeta(PRICING_META_KEY, catalog.stamp)
+    if (db.getMeta(PRICING_META_KEY) !== catalog.stamp) {
+      this.repriceEvents(db, catalog)
+      db.setMeta(PRICING_META_KEY, catalog.stamp)
+      this.summaryCache.clear()
     }
 
-    return aggregateUsage({
-      events: this.db.listEvents(),
-      activities: this.db.listActivities(),
+    const range = parseUsageRange(options.range)
+    const costMode = parseUsageCostMode(options.costMode)
+    const now = options.now ?? new Date()
+    const today = localDateKey(now.getTime())
+    const cacheKey = [
+      scan.stamp,
+      catalog.stamp,
+      today,
+      range,
+      costMode,
+      options.project?.trim() ?? "",
+      options.provider?.trim() ?? "",
+    ].join("|")
+
+    const cached = this.summaryCache.get(cacheKey)
+    if (cached) {
+      this.summaryCache.delete(cacheKey)
+      this.summaryCache.set(cacheKey, cached)
+      return cached
+    }
+
+    const result = aggregateUsageFromDb({
+      db,
       files: scan.files,
-      range: parseUsageRange(options.range),
-      costMode: parseUsageCostMode(options.costMode),
+      range,
+      costMode,
       currency: catalog.currency,
       cnyRate: catalog.cnyRate,
       priceOverrides: catalog.overrides,
       modelsDevUpdatedAt: catalog.modelsDevUpdatedAt,
       project: options.project,
       provider: options.provider,
-      now: options.now,
+      now,
       baseStamp: `${scan.stamp}:${catalog.stamp}`,
     })
+
+    this.summaryCache.set(cacheKey, result)
+    while (this.summaryCache.size > SUMMARY_CACHE_MAX) {
+      const oldest = this.summaryCache.keys().next().value
+      if (oldest === undefined) break
+      this.summaryCache.delete(oldest)
+    }
+
+    return result
   }
 
   getSettings(): UsageSettingsView {
@@ -113,16 +157,20 @@ export class UsageService {
 
   async setModelPrice(modelKey: string, price: unknown): Promise<UsageSettingsView> {
     await this.pricing.setModelPrice(modelKey, price)
+    this.summaryCache.clear()
     return this.getSettings()
   }
 
   async patchSettings(patch: unknown): Promise<UsageSettingsView> {
     await this.pricing.patchSettings(patch)
+    this.summaryCache.clear()
     return this.getSettings()
   }
 
   async refreshPricing(): Promise<{ ok: true; updatedAt: number; modelCount: number }> {
-    return refreshModelsDevCatalog(this.modelsDevCachePath, this.fetchImpl, this.nowFn())
+    const res = await refreshModelsDevCatalog(this.modelsDevCachePath, this.fetchImpl, this.nowFn())
+    this.summaryCache.clear()
+    return res
   }
 
   getQuotas(options?: { refresh?: boolean }): Promise<UsageQuotasResponse> {
@@ -135,11 +183,12 @@ export class UsageService {
 
   close(): void {
     this.quotas.close()
-    this.db.close()
+    this.summaryCache.clear()
+    this.db?.close()
+    this.db = undefined
   }
 
-  private repriceEvents(catalog: ReturnType<typeof loadPricingCatalog>): void {
-    const events = this.db.listEvents()
+  private repriceEvents(db: UsageDb, catalog: ReturnType<typeof loadPricingCatalog>): void {
     const updates: Array<{
       dedupKey: string
       billedMicroUsd: number | null
@@ -147,7 +196,7 @@ export class UsageService {
       costSource: UsageCostSource
     }> = []
 
-    for (const event of events) {
+    for (const event of db.iterateEvents()) {
       const next = computeEventCost(
         {
           provider: event.provider,
@@ -177,8 +226,8 @@ export class UsageService {
     }
 
     if (updates.length > 0) {
-      this.db.runInTransaction(() => {
-        this.db.updateEventCosts(updates)
+      db.runInTransaction(() => {
+        db.updateEventCosts(updates)
       })
     }
   }

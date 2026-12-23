@@ -14,8 +14,9 @@ import {
   type UsageSummaryResponse,
   type UsageTotals,
 } from "@piggy/protocol"
+import type { UsageDb } from "./db.js"
 import { localDateKey } from "./scanner.js"
-import type { ScannedFileRow, SessionActivityRow, UsageEventRow } from "./types.js"
+import type { ScannedFileRow, UsageEventRow } from "./types.js"
 
 const ACTIVE_GAP_MS = 5 * 60 * 1000
 const HEATMAP_DAYS = 84
@@ -108,30 +109,36 @@ function eventEquiv(event: UsageEventRow): number {
   return event.costSource === "subscription_equiv" ? (event.equivMicroUsd ?? 0) : 0
 }
 
-export function computeMedianTps(events: readonly UsageEventRow[]): number | undefined {
-  const samples: number[] = []
+function eventTpsSample(event: UsageEventRow): number | undefined {
+  if (event.outcome !== "answered") return undefined
+  if (event.outputTokens < 100) return undefined
+  if (event.durationMs === null || event.durationMs < 100) return undefined
 
-  for (const event of events) {
-    if (event.outcome !== "answered") continue
-    if (event.outputTokens < 100) continue
-    if (event.durationMs === null || event.durationMs < 100) continue
+  const decodeMs =
+    event.ttftMs !== null && event.ttftMs > 0 && event.ttftMs < event.durationMs
+      ? event.durationMs - event.ttftMs
+      : event.durationMs
 
-    const decodeMs =
-      event.ttftMs !== null && event.ttftMs > 0 && event.ttftMs < event.durationMs
-        ? event.durationMs - event.ttftMs
-        : event.durationMs
+  if (decodeMs <= 0) return undefined
+  const tps = event.outputTokens / (decodeMs / 1000)
+  return Number.isFinite(tps) && tps > 0 && tps <= 10_000 ? tps : undefined
+}
 
-    if (decodeMs <= 0) continue
-    const tps = event.outputTokens / (decodeMs / 1000)
-
-    if (Number.isFinite(tps) && tps > 0 && tps <= 10_000) samples.push(tps)
-  }
-
+function medianOfSamples(samples: number[]): number | undefined {
   if (samples.length === 0) return undefined
   samples.sort((a, b) => a - b)
   const mid = Math.floor(samples.length / 2)
   const median = samples.length % 2 === 1 ? samples[mid]! : (samples[mid - 1]! + samples[mid]!) / 2
   return Math.round(median)
+}
+
+export function computeMedianTps(events: readonly UsageEventRow[]): number | undefined {
+  const samples: number[] = []
+  for (const event of events) {
+    const sample = eventTpsSample(event)
+    if (sample !== undefined) samples.push(sample)
+  }
+  return medianOfSamples(samples)
 }
 
 export function computeActiveSeconds(
@@ -178,28 +185,11 @@ function dominantCostSource(counts: Map<UsageCostSource, number>): UsageCostSour
   return best
 }
 
-function buildHeatmap(events: readonly UsageEventRow[], today: string): UsageHeatDay[] {
+function buildHeatmapFromMap(
+  byDate: Map<string, { tokens: number; requests: number; billed: number; equiv: number }>,
+  today: string,
+): UsageHeatDay[] {
   const start = addDays(today, -(HEATMAP_DAYS - 1))
-  const byDate = new Map<
-    string,
-    { tokens: number; requests: number; billed: number; equiv: number }
-  >()
-
-  for (const event of events) {
-    if (event.dateLocal < start || event.dateLocal > today) continue
-    let cell = byDate.get(event.dateLocal)
-
-    if (!cell) {
-      cell = { tokens: 0, requests: 0, billed: 0, equiv: 0 }
-      byDate.set(event.dateLocal, cell)
-    }
-
-    cell.tokens += eventTotalTokens(event)
-    cell.requests += 1
-    cell.billed += eventBilled(event)
-    cell.equiv += eventEquiv(event)
-  }
-
   let maxTokens = 0
 
   for (const cell of byDate.values()) {
@@ -230,13 +220,7 @@ function buildHeatmap(events: readonly UsageEventRow[], today: string): UsageHea
   return days
 }
 
-function computeStreakDays(events: readonly UsageEventRow[], today: string): number {
-  const activeDates = new Set<string>()
-
-  for (const event of events) {
-    activeDates.add(event.dateLocal)
-  }
-
+function computeStreakFromDates(activeDates: ReadonlySet<string>, today: string): number {
   let cursor = activeDates.has(today) ? today : addDays(today, -1)
 
   if (!activeDates.has(cursor)) return 0
@@ -250,113 +234,127 @@ function computeStreakDays(events: readonly UsageEventRow[], today: string): num
   return streak
 }
 
-function buildSeries(
-  events: readonly UsageEventRow[],
-  range: UsageRange,
-  today: string,
-): { bucketUnit: "hour" | "day" | "week"; series: UsageBucket[] } {
-  const map = new Map<string, UsageBucket>()
-  const ensure = (key: string, label: string): UsageBucket => {
-    let bucket = map.get(key)
+function emptyBucket(key: string, label: string): UsageBucket {
+  return {
+    key,
+    label,
+    requests: 0,
+    inputTokens: 0,
+    outputTokens: 0,
+    cacheReadTokens: 0,
+    cacheWriteTokens: 0,
+    reasoningTokens: 0,
+    billedMicroUsd: 0,
+    equivMicroUsd: 0,
+  }
+}
 
-    if (!bucket) {
-      bucket = {
-        key,
-        label,
-        requests: 0,
-        inputTokens: 0,
-        outputTokens: 0,
-        cacheReadTokens: 0,
-        cacheWriteTokens: 0,
-        reasoningTokens: 0,
-        billedMicroUsd: 0,
-        equivMicroUsd: 0,
+function pushEventToBucket(bucket: UsageBucket, event: UsageEventRow): void {
+  bucket.requests += 1
+  bucket.inputTokens += event.inputTokens
+  bucket.outputTokens += event.outputTokens
+  bucket.cacheReadTokens += event.cacheRead
+  bucket.cacheWriteTokens += event.cacheWrite
+  bucket.reasoningTokens += event.reasoningTokens
+  bucket.billedMicroUsd += eventBilled(event)
+  bucket.equivMicroUsd += eventEquiv(event)
+}
+
+function mergeBuckets(target: UsageBucket, src: UsageBucket): void {
+  target.requests += src.requests
+  target.inputTokens += src.inputTokens
+  target.outputTokens += src.outputTokens
+  target.cacheReadTokens += src.cacheReadTokens
+  target.cacheWriteTokens += src.cacheWriteTokens
+  target.reasoningTokens += src.reasoningTokens
+  target.billedMicroUsd += src.billedMicroUsd
+  target.equivMicroUsd += src.equivMicroUsd
+}
+
+class SeriesCollector {
+  private readonly buckets = new Map<string, UsageBucket>()
+  private firstDate: string | undefined
+  private lastDate: string | undefined
+
+  constructor(
+    private readonly range: UsageRange,
+    private readonly today: string,
+  ) {
+    if (range === "today") {
+      for (let hour = 0; hour < 24; hour += 1) {
+        const key = String(hour).padStart(2, "0")
+        this.buckets.set(key, emptyBucket(key, `${key}h`))
       }
-      map.set(key, bucket)
+    } else if (range === "7d" || range === "30d" || range === "90d") {
+      const start = rangeStartDate(range, today)!
+      const count = daysBetween(start, today) + 1
+      for (let i = 0; i < count; i += 1) {
+        const date = addDays(start, i)
+        this.buckets.set(date, emptyBucket(date, date.slice(5)))
+      }
     }
-
-    return bucket
   }
 
-  const push = (bucket: UsageBucket, event: UsageEventRow) => {
-    bucket.requests += 1
-    bucket.inputTokens += event.inputTokens
-    bucket.outputTokens += event.outputTokens
-    bucket.cacheReadTokens += event.cacheRead
-    bucket.cacheWriteTokens += event.cacheWrite
-    bucket.reasoningTokens += event.reasoningTokens
-    bucket.billedMicroUsd += eventBilled(event)
-    bucket.equivMicroUsd += eventEquiv(event)
-  }
-
-  if (range === "today") {
-    for (let hour = 0; hour < 24; hour += 1) {
-      const key = String(hour).padStart(2, "0")
-      ensure(key, `${key}h`)
-    }
-
-    for (const event of events) {
+  add(event: UsageEventRow): void {
+    if (this.range === "today") {
       const hour = String(new Date(event.tsMs).getHours()).padStart(2, "0")
-      push(ensure(hour, `${hour}h`), event)
+      let bucket = this.buckets.get(hour)
+      if (!bucket) {
+        bucket = emptyBucket(hour, `${hour}h`)
+        this.buckets.set(hour, bucket)
+      }
+      pushEventToBucket(bucket, event)
+      return
     }
 
-    return { bucketUnit: "hour", series: [...map.values()] }
+    const key = event.dateLocal
+    if (!this.firstDate || key < this.firstDate) this.firstDate = key
+    if (!this.lastDate || key > this.lastDate) this.lastDate = key
+
+    let bucket = this.buckets.get(key)
+    if (!bucket) {
+      bucket = emptyBucket(key, key.slice(5))
+      this.buckets.set(key, bucket)
+    }
+    pushEventToBucket(bucket, event)
   }
 
-  if (range === "7d" || range === "30d" || range === "90d") {
-    const start = rangeStartDate(range, today)!
-    const count = daysBetween(start, today) + 1
+  finish(): { bucketUnit: "hour" | "day" | "week"; series: UsageBucket[] } {
+    if (this.range === "today") {
+      return { bucketUnit: "hour", series: [...this.buckets.values()] }
+    }
+    if (this.range === "7d" || this.range === "30d" || this.range === "90d") {
+      return { bucketUnit: "day", series: [...this.buckets.values()] }
+    }
+    if (!this.firstDate) {
+      return { bucketUnit: "day", series: [] }
+    }
+    const lastDate = this.lastDate && this.lastDate > this.today ? this.lastDate : this.today
+    const span = daysBetween(this.firstDate, lastDate)
 
-    for (let i = 0; i < count; i += 1) {
-      const date = addDays(start, i)
-      ensure(date, date.slice(5))
+    if (span <= 90) {
+      const out: UsageBucket[] = []
+      for (let i = 0; i <= span; i += 1) {
+        const date = addDays(this.firstDate, i)
+        out.push(this.buckets.get(date) ?? emptyBucket(date, date.slice(5)))
+      }
+      return { bucketUnit: "day", series: out }
     }
 
-    for (const event of events) {
-      push(ensure(event.dateLocal, event.dateLocal.slice(5)), event)
-    }
-
-    return { bucketUnit: "day", series: [...map.values()] }
-  }
-
-  if (events.length === 0) {
-    return { bucketUnit: "day", series: [] }
-  }
-
-  const firstDate = events.reduce(
-    (min, event) => (event.dateLocal < min ? event.dateLocal : min),
-    events[0]!.dateLocal,
-  )
-  const lastDate = events.reduce(
-    (max, event) => (event.dateLocal > max ? event.dateLocal : max),
-    today,
-  )
-  const span = daysBetween(firstDate, lastDate)
-
-  if (span <= 90) {
+    const weekly = new Map<string, UsageBucket>()
     for (let i = 0; i <= span; i += 1) {
-      const date = addDays(firstDate, i)
-      ensure(date, date.slice(5))
+      const date = addDays(this.firstDate, i)
+      const week = isoWeekKey(date)
+      let target = weekly.get(week)
+      if (!target) {
+        target = emptyBucket(week, week)
+        weekly.set(week, target)
+      }
+      const daily = this.buckets.get(date)
+      if (daily) mergeBuckets(target, daily)
     }
-
-    for (const event of events) {
-      push(ensure(event.dateLocal, event.dateLocal.slice(5)), event)
-    }
-
-    return { bucketUnit: "day", series: [...map.values()] }
+    return { bucketUnit: "week", series: [...weekly.values()] }
   }
-
-  for (let i = 0; i <= span; i += 1) {
-    const week = isoWeekKey(addDays(firstDate, i))
-    ensure(week, week)
-  }
-
-  for (const event of events) {
-    const week = isoWeekKey(event.dateLocal)
-    push(ensure(week, week), event)
-  }
-
-  return { bucketUnit: "week", series: [...map.values()] }
 }
 
 interface GroupAccumulator {
@@ -364,7 +362,10 @@ interface GroupAccumulator {
   label: string
   sublabel?: string
   provider?: string
-  events: UsageEventRow[]
+  requests: number
+  tpsSamples: number[]
+  activeMs: number
+  lastTsByRoot: Map<string, number>
   sessions: Set<string>
   costSources: Map<UsageCostSource, number>
   inputTokens: number
@@ -386,10 +387,10 @@ function finalizeGroups(
   const rows: UsageGroupRow[] = []
 
   for (const group of groups.values()) {
-    const medianTps = computeMedianTps(group.events)
+    const medianTps = medianOfSamples(group.tpsSamples)
     const costSource =
       group.costSources.size > 0 ? dominantCostSource(group.costSources) : undefined
-    const activeSeconds = activeByGroup?.get(group.key) ?? computeActiveSeconds(group.events)
+    const activeSeconds = activeByGroup?.get(group.key) ?? Math.round(group.activeMs / 1000)
 
     rows.push({
       key: group.key,
@@ -397,7 +398,7 @@ function finalizeGroups(
       ...(group.sublabel !== undefined ? { sublabel: group.sublabel } : {}),
       ...(group.provider !== undefined ? { provider: group.provider } : {}),
       ...(costSource !== undefined ? { costSource } : {}),
-      requests: group.events.length,
+      requests: group.requests,
       sessions: group.sessions.size,
       activeSeconds,
       inputTokens: group.inputTokens,
@@ -429,6 +430,7 @@ function addEventToGroup(
   key: string,
   meta: { label: string; sublabel?: string; provider?: string },
   event: UsageEventRow,
+  tpsSample: number | undefined,
 ): void {
   let group = map.get(key)
 
@@ -438,7 +440,10 @@ function addEventToGroup(
       label: meta.label,
       ...(meta.sublabel !== undefined ? { sublabel: meta.sublabel } : {}),
       ...(meta.provider !== undefined ? { provider: meta.provider } : {}),
-      events: [],
+      requests: 0,
+      tpsSamples: [],
+      activeMs: 0,
+      lastTsByRoot: new Map(),
       sessions: new Set(),
       costSources: new Map(),
       inputTokens: 0,
@@ -455,7 +460,16 @@ function addEventToGroup(
     map.set(key, group)
   }
 
-  group.events.push(event)
+  group.requests += 1
+  if (tpsSample !== undefined) group.tpsSamples.push(tpsSample)
+  if (!event.isSubagent) {
+    const prev = group.lastTsByRoot.get(event.rootSessionId)
+    if (prev !== undefined) {
+      const delta = event.tsMs - prev
+      if (delta > 0 && delta < ACTIVE_GAP_MS) group.activeMs += delta
+    }
+    group.lastTsByRoot.set(event.rootSessionId, event.tsMs)
+  }
   group.sessions.add(event.rootSessionId)
   group.costSources.set(event.costSource, (group.costSources.get(event.costSource) ?? 0) + 1)
   group.inputTokens += event.inputTokens
@@ -472,96 +486,30 @@ function addEventToGroup(
   group.equivMicroUsd += eventEquiv(event)
 }
 
-function buildTopSessions(
-  events: readonly UsageEventRow[],
-  activities: readonly SessionActivityRow[],
-  files: readonly ScannedFileRow[],
-): UsageSessionRow[] {
-  const fileBySessionId = new Map<string, ScannedFileRow>()
-
-  for (const file of files) {
-    if (!fileBySessionId.has(file.sessionId) || !file.isSubagent) {
-      fileBySessionId.set(file.sessionId, file)
-    }
-  }
-
-  const turnsByRoot = new Map<string, number>()
-
-  for (const activity of activities) {
-    if (activity.kind === "user") {
-      turnsByRoot.set(activity.rootSessionId, (turnsByRoot.get(activity.rootSessionId) ?? 0) + 1)
-    }
-  }
-
-  const sessions = new Map<
+interface SessionAccumulator {
+  sessionId: string
+  projectCwd: string
+  requests: number
+  subagentRequests: number
+  inputTokens: number
+  outputTokens: number
+  cacheReadTokens: number
+  cacheWriteTokens: number
+  totalTokens: number
+  billedMicroUsd: number
+  equivMicroUsd: number
+  lastActivityAt: number
+  models: Map<
     string,
-    {
-      sessionId: string
-      projectCwd: string
-      requests: number
-      subagentRequests: number
-      inputTokens: number
-      outputTokens: number
-      cacheReadTokens: number
-      cacheWriteTokens: number
-      totalTokens: number
-      billedMicroUsd: number
-      equivMicroUsd: number
-      lastActivityAt: number
-      models: Map<
-        string,
-        { model: string; provider: string; tokens: number; cost: Map<UsageCostSource, number> }
-      >
-    }
-  >()
+    { model: string; provider: string; tokens: number; cost: Map<UsageCostSource, number> }
+  >
+}
 
-  for (const event of events) {
-    let session = sessions.get(event.rootSessionId)
-
-    if (!session) {
-      const rootFile = fileBySessionId.get(event.rootSessionId)
-      session = {
-        sessionId: event.rootSessionId,
-        projectCwd: rootFile?.projectCwd || event.projectCwd,
-        requests: 0,
-        subagentRequests: 0,
-        inputTokens: 0,
-        outputTokens: 0,
-        cacheReadTokens: 0,
-        cacheWriteTokens: 0,
-        totalTokens: 0,
-        billedMicroUsd: 0,
-        equivMicroUsd: 0,
-        lastActivityAt: event.tsMs,
-        models: new Map(),
-      }
-      sessions.set(event.rootSessionId, session)
-    }
-
-    const tokens = eventTotalTokens(event)
-    session.requests += 1
-    if (event.isSubagent) session.subagentRequests += 1
-    session.inputTokens += event.inputTokens
-    session.outputTokens += event.outputTokens
-    session.cacheReadTokens += event.cacheRead
-    session.cacheWriteTokens += event.cacheWrite
-    session.totalTokens += tokens
-    session.billedMicroUsd += eventBilled(event)
-    session.equivMicroUsd += eventEquiv(event)
-    if (event.tsMs > session.lastActivityAt) session.lastActivityAt = event.tsMs
-
-    const modelKey = `${event.provider}/${event.model}`
-    let modelEntry = session.models.get(modelKey)
-
-    if (!modelEntry) {
-      modelEntry = { model: event.model, provider: event.provider, tokens: 0, cost: new Map() }
-      session.models.set(modelKey, modelEntry)
-    }
-
-    modelEntry.tokens += tokens
-    modelEntry.cost.set(event.costSource, (modelEntry.cost.get(event.costSource) ?? 0) + 1)
-  }
-
+function finalizeTopSessions(
+  sessions: Map<string, SessionAccumulator>,
+  turnsByRoot: Map<string, number>,
+  fileBySessionId: Map<string, ScannedFileRow>,
+): UsageSessionRow[] {
   const rows: UsageSessionRow[] = []
 
   for (const session of sessions.values()) {
@@ -616,9 +564,7 @@ function buildTopSessions(
   return rows.slice(0, TOP_SESSIONS_LIMIT)
 }
 
-export function aggregateUsage(input: {
-  events: readonly UsageEventRow[]
-  activities: readonly SessionActivityRow[]
+interface StreamAggregateContext {
   files: readonly ScannedFileRow[]
   range: UsageRange
   costMode: UsageCostMode
@@ -628,66 +574,33 @@ export function aggregateUsage(input: {
   modelsDevUpdatedAt?: number | undefined
   project?: string | undefined
   provider?: string | undefined
-  now?: Date | undefined
+  today: string
   baseStamp: string
-}): UsageSummaryResponse {
-  const now = input.now ?? new Date()
-  const today = localDateKey(now.getTime())
-  const startDate = rangeStartDate(input.range, today)
-  const projectFilter = input.project?.trim() || undefined
-  const projectFilterKey = projectFilter ? canonicalProjectKey(projectFilter) : undefined
-  const providerFilter = input.provider?.trim() || undefined
+  projectDisplayByKey: Map<string, string>
+  projects: UsageFilterOption[]
+  providers: UsageFilterOption[]
+  heatmap: UsageHeatDay[]
+  streakDays: number
+  totalTurns: number
+  turnsByRoot: Map<string, number>
+  totalActiveSeconds: number
+  projectActiveSeconds: Map<string, number>
+  rangeEvents: Iterable<UsageEventRow>
+}
 
-  const projectDisplayByKey = new Map<string, string>()
-  const providerSet = new Set<string>()
-
-  for (const event of input.events) {
-    if (event.projectCwd) {
-      const key = canonicalProjectKey(event.projectCwd)
-      if (key) {
-        projectDisplayByKey.set(
-          key,
-          preferDisplayPath(projectDisplayByKey.get(key), event.projectCwd),
-        )
-      }
+function runStreamingAggregation(ctx: StreamAggregateContext): UsageSummaryResponse {
+  const fileBySessionId = new Map<string, ScannedFileRow>()
+  for (const file of ctx.files) {
+    if (!fileBySessionId.has(file.sessionId) || !file.isSubagent) {
+      fileBySessionId.set(file.sessionId, file)
     }
-    if (event.provider) providerSet.add(event.provider)
   }
-
-  const projects: UsageFilterOption[] = [...projectDisplayByKey.entries()]
-    .map(([, display]) => ({ value: display, label: projectName(display) }))
-    .sort((a, b) => a.label.localeCompare(b.label) || a.value.localeCompare(b.value))
-  const providers: UsageFilterOption[] = [...providerSet]
-    .sort((a, b) => a.localeCompare(b))
-    .map((provider) => ({ value: provider, label: provider }))
-
-  const matchesFacet = (event: UsageEventRow) =>
-    (!projectFilterKey || canonicalProjectKey(event.projectCwd) === projectFilterKey) &&
-    (!providerFilter || event.provider === providerFilter)
-
-  const facetEvents = input.events.filter(matchesFacet)
-  const rangeEvents = startDate
-    ? facetEvents.filter((event) => event.dateLocal >= startDate && event.dateLocal <= today)
-    : facetEvents
-
-  const fileProjectKeyByPath = new Map<string, string>()
-
-  for (const file of input.files) {
-    fileProjectKeyByPath.set(file.path, canonicalProjectKey(file.projectCwd))
-  }
-
-  const rangeActivities = input.activities.filter((activity) => {
-    if (startDate && (activity.dateLocal < startDate || activity.dateLocal > today)) return false
-    if (projectFilterKey) {
-      const key = fileProjectKeyByPath.get(activity.filePath) ?? ""
-      if (key !== projectFilterKey) return false
-    }
-    return true
-  })
 
   const activeDates = new Set<string>()
   const sessions = new Set<string>()
   const unpricedModels = new Set<string>()
+  const overallTpsSamples: number[] = []
+  let requests = 0
   let answered = 0
   let failed = 0
   let canceled = 0
@@ -707,8 +620,11 @@ export function aggregateUsage(input: {
   const byModelMap = new Map<string, GroupAccumulator>()
   const byProjectMap = new Map<string, GroupAccumulator>()
   const byProviderMap = new Map<string, GroupAccumulator>()
+  const sessionMap = new Map<string, SessionAccumulator>()
+  const seriesCollector = new SeriesCollector(ctx.range, ctx.today)
 
-  for (const event of rangeEvents) {
+  for (const event of ctx.rangeEvents) {
+    requests += 1
     activeDates.add(event.dateLocal)
     sessions.add(event.rootSessionId)
 
@@ -716,36 +632,45 @@ export function aggregateUsage(input: {
     else if (event.outcome === "failed") failed += 1
     else canceled += 1
 
+    const evTokens = eventTotalTokens(event)
+    const evBilled = eventBilled(event)
+    const evEquiv = eventEquiv(event)
+    const tpsSample = eventTpsSample(event)
+    if (tpsSample !== undefined) overallTpsSamples.push(tpsSample)
+
     inputTokens += event.inputTokens
     outputTokens += event.outputTokens
     cacheReadTokens += event.cacheRead
     cacheWriteTokens += event.cacheWrite
     cacheWrite1hTokens += event.cacheWrite1h
     reasoningTokens += event.reasoningTokens
-    totalTokens += eventTotalTokens(event)
+    totalTokens += evTokens
 
     if (event.cacheKnown) {
       cacheKnownPromptTokens += event.inputTokens + event.cacheRead + event.cacheWrite
       cacheKnownReadTokens += event.cacheRead
     }
 
-    billedMicroUsd += eventBilled(event)
-    equivMicroUsd += eventEquiv(event)
+    billedMicroUsd += evBilled
+    equivMicroUsd += evEquiv
 
     if (event.costSource === "unpriced") {
       unpricedRequests += 1
       unpricedModels.add(`${event.provider}/${event.model}`)
     }
 
+    seriesCollector.add(event)
+
     addEventToGroup(
       byModelMap,
       `${event.provider}/${event.model}`,
       { label: event.model, sublabel: event.provider, provider: event.provider },
       event,
+      tpsSample,
     )
     const projKey = canonicalProjectKey(event.projectCwd) || "unknown"
     const projDisplay =
-      (projKey !== "unknown" ? projectDisplayByKey.get(projKey) : undefined) ?? event.projectCwd
+      (projKey !== "unknown" ? ctx.projectDisplayByKey.get(projKey) : undefined) ?? event.projectCwd
     addEventToGroup(
       byProjectMap,
       projKey,
@@ -754,47 +679,69 @@ export function aggregateUsage(input: {
         ...(projDisplay ? { sublabel: projDisplay } : {}),
       },
       event,
+      tpsSample,
     )
     addEventToGroup(
       byProviderMap,
       event.provider,
       { label: event.provider, provider: event.provider },
       event,
+      tpsSample,
     )
-  }
 
-  const projectActivities = new Map<string, SessionActivityRow[]>()
-
-  for (const activity of rangeActivities) {
-    const projKey = fileProjectKeyByPath.get(activity.filePath) || "unknown"
-    let list = projectActivities.get(projKey)
-
-    if (!list) {
-      list = []
-      projectActivities.set(projKey, list)
+    let session = sessionMap.get(event.rootSessionId)
+    if (!session) {
+      const rootFile = fileBySessionId.get(event.rootSessionId)
+      session = {
+        sessionId: event.rootSessionId,
+        projectCwd: rootFile?.projectCwd || event.projectCwd,
+        requests: 0,
+        subagentRequests: 0,
+        inputTokens: 0,
+        outputTokens: 0,
+        cacheReadTokens: 0,
+        cacheWriteTokens: 0,
+        totalTokens: 0,
+        billedMicroUsd: 0,
+        equivMicroUsd: 0,
+        lastActivityAt: event.tsMs,
+        models: new Map(),
+      }
+      sessionMap.set(event.rootSessionId, session)
     }
 
-    list.push(activity)
+    session.requests += 1
+    if (event.isSubagent) session.subagentRequests += 1
+    session.inputTokens += event.inputTokens
+    session.outputTokens += event.outputTokens
+    session.cacheReadTokens += event.cacheRead
+    session.cacheWriteTokens += event.cacheWrite
+    session.totalTokens += evTokens
+    session.billedMicroUsd += evBilled
+    session.equivMicroUsd += evEquiv
+    if (event.tsMs > session.lastActivityAt) session.lastActivityAt = event.tsMs
+
+    const modelKey = `${event.provider}/${event.model}`
+    let modelEntry = session.models.get(modelKey)
+    if (!modelEntry) {
+      modelEntry = { model: event.model, provider: event.provider, tokens: 0, cost: new Map() }
+      session.models.set(modelKey, modelEntry)
+    }
+    modelEntry.tokens += evTokens
+    modelEntry.cost.set(event.costSource, (modelEntry.cost.get(event.costSource) ?? 0) + 1)
   }
 
-  const projectActiveSeconds = new Map<string, number>()
-
-  for (const [projKey, list] of projectActivities) {
-    projectActiveSeconds.set(projKey, computeActiveSeconds(list))
-  }
-
-  const turns = rangeActivities.reduce((sum, item) => sum + (item.kind === "user" ? 1 : 0), 0)
-  const medianTps = computeMedianTps(rangeEvents)
+  const medianTps = medianOfSamples(overallTpsSamples)
   const totals: UsageTotals = {
-    requests: rangeEvents.length,
+    requests,
     answered,
     failed,
     canceled,
     sessions: sessions.size,
-    turns,
-    activeSeconds: computeActiveSeconds(rangeActivities),
+    turns: ctx.totalTurns,
+    activeSeconds: ctx.totalActiveSeconds,
     activeDays: activeDates.size,
-    streakDays: computeStreakDays(facetEvents, today),
+    streakDays: ctx.streakDays,
     inputTokens,
     outputTokens,
     cacheReadTokens,
@@ -810,36 +757,189 @@ export function aggregateUsage(input: {
     ...(medianTps !== undefined ? { medianTps } : {}),
   }
 
-  const { bucketUnit, series } = buildSeries(rangeEvents, input.range, today)
+  const { bucketUnit, series } = seriesCollector.finish()
   const stamp = [
-    input.baseStamp,
-    today,
-    input.range,
-    input.costMode,
-    projectFilter ?? "",
-    providerFilter ?? "",
+    ctx.baseStamp,
+    ctx.today,
+    ctx.range,
+    ctx.costMode,
+    ctx.project ?? "",
+    ctx.provider ?? "",
   ].join("|")
 
   return {
     stamp,
-    range: input.range,
+    range: ctx.range,
     bucketUnit,
-    costMode: input.costMode,
-    currency: input.currency ?? "USD",
-    cnyRate: input.cnyRate ?? 7.25,
-    priceOverrides: input.priceOverrides ?? {},
-    ...(input.modelsDevUpdatedAt !== undefined
-      ? { modelsDevUpdatedAt: input.modelsDevUpdatedAt }
-      : {}),
+    costMode: ctx.costMode,
+    currency: ctx.currency ?? "USD",
+    cnyRate: ctx.cnyRate ?? 7.25,
+    priceOverrides: ctx.priceOverrides ?? {},
+    ...(ctx.modelsDevUpdatedAt !== undefined ? { modelsDevUpdatedAt: ctx.modelsDevUpdatedAt } : {}),
     totals,
     series,
-    heatmap: buildHeatmap(facetEvents, today),
+    heatmap: ctx.heatmap,
     byModel: finalizeGroups(byModelMap),
-    byProject: finalizeGroups(byProjectMap, projectActiveSeconds),
+    byProject: finalizeGroups(byProjectMap, ctx.projectActiveSeconds),
     byProvider: finalizeGroups(byProviderMap),
-    topSessions: buildTopSessions(rangeEvents, rangeActivities, input.files),
-    projects,
-    providers,
+    topSessions: finalizeTopSessions(sessionMap, ctx.turnsByRoot, fileBySessionId),
+    projects: ctx.projects,
+    providers: ctx.providers,
     unpricedModels: [...unpricedModels].sort((a, b) => a.localeCompare(b)),
   }
+}
+
+export function aggregateUsageFromDb(input: {
+  db: UsageDb
+  files: readonly ScannedFileRow[]
+  range: UsageRange
+  costMode: UsageCostMode
+  currency?: UsageCurrency | undefined
+  cnyRate?: number | undefined
+  priceOverrides?: Record<string, UsageModelPriceOverride> | undefined
+  modelsDevUpdatedAt?: number | undefined
+  project?: string | undefined
+  provider?: string | undefined
+  now?: Date | undefined
+  baseStamp: string
+}): UsageSummaryResponse {
+  const now = input.now ?? new Date()
+  const today = localDateKey(now.getTime())
+  const startDate = rangeStartDate(input.range, today)
+  const projectFilter = input.project?.trim() || undefined
+  const projectFilterKey = projectFilter ? canonicalProjectKey(projectFilter) : undefined
+  const providerFilter = input.provider?.trim() || undefined
+
+  const distinct = input.db.listDistinctProjectsAndProviders()
+  const projectDisplayByKey = new Map<string, string>()
+  const rawCwdsByKey = new Map<string, string[]>()
+
+  for (const rawCwd of distinct.projects) {
+    const key = canonicalProjectKey(rawCwd)
+    if (!key) continue
+    projectDisplayByKey.set(key, preferDisplayPath(projectDisplayByKey.get(key), rawCwd))
+    let list = rawCwdsByKey.get(key)
+    if (!list) {
+      list = []
+      rawCwdsByKey.set(key, list)
+    }
+    list.push(rawCwd)
+  }
+
+  const projects: UsageFilterOption[] = [...projectDisplayByKey.entries()]
+    .map(([, display]) => ({ value: display, label: projectName(display) }))
+    .sort((a, b) => a.label.localeCompare(b.label) || a.value.localeCompare(b.value))
+  const providers: UsageFilterOption[] = [...distinct.providers]
+    .sort((a, b) => a.localeCompare(b))
+    .map((provider) => ({ value: provider, label: provider }))
+
+  const matchedProjectCwds = projectFilterKey
+    ? (rawCwdsByKey.get(projectFilterKey) ?? [])
+    : undefined
+  const emptyProjectFilter = Boolean(projectFilterKey && matchedProjectCwds?.length === 0)
+  const facetFilter = {
+    provider: providerFilter,
+    projectCwds: matchedProjectCwds,
+  }
+
+  const heatmapStart = addDays(today, -(HEATMAP_DAYS - 1))
+  const heatmapMap = new Map<
+    string,
+    { tokens: number; requests: number; billed: number; equiv: number }
+  >()
+  if (!emptyProjectFilter) {
+    for (const row of input.db.listHeatmapAggregates(heatmapStart, today, facetFilter)) {
+      heatmapMap.set(row.dateLocal, {
+        tokens: row.tokens,
+        requests: row.requests,
+        billed: row.billed,
+        equiv: row.equiv,
+      })
+    }
+  }
+  const heatmap = buildHeatmapFromMap(heatmapMap, today)
+
+  const streakDates = new Set<string>(
+    emptyProjectFilter ? [] : input.db.listDistinctEventDates(facetFilter),
+  )
+  const streakDays = computeStreakFromDates(streakDates, today)
+
+  const fileProjectKeyByPath = new Map<string, string>()
+  for (const file of input.files) {
+    fileProjectKeyByPath.set(file.path, canonicalProjectKey(file.projectCwd))
+  }
+
+  let totalTurns = 0
+  const turnsByRoot = new Map<string, number>()
+  let totalActiveMs = 0
+  let prevTotalRoot = ""
+  let prevTotalTs = 0
+  const projectActiveMs = new Map<string, number>()
+  const prevProjectTsByRoot = new Map<string, number>()
+
+  for (const act of input.db.iterateActivityStats(startDate, startDate ? today : undefined)) {
+    const projKey = fileProjectKeyByPath.get(act.filePath) || "unknown"
+    if (projectFilterKey && projKey !== projectFilterKey) continue
+
+    if (act.kind === "user") {
+      totalTurns += 1
+      turnsByRoot.set(act.rootSessionId, (turnsByRoot.get(act.rootSessionId) ?? 0) + 1)
+    }
+
+    if (!act.isSubagent) {
+      if (act.rootSessionId === prevTotalRoot) {
+        const delta = act.tsMs - prevTotalTs
+        if (delta > 0 && delta < ACTIVE_GAP_MS) totalActiveMs += delta
+      }
+      prevTotalRoot = act.rootSessionId
+      prevTotalTs = act.tsMs
+
+      const projRootKey = `${projKey}\0${act.rootSessionId}`
+      const prevProjTs = prevProjectTsByRoot.get(projRootKey)
+      if (prevProjTs !== undefined) {
+        const delta = act.tsMs - prevProjTs
+        if (delta > 0 && delta < ACTIVE_GAP_MS) {
+          projectActiveMs.set(projKey, (projectActiveMs.get(projKey) ?? 0) + delta)
+        }
+      }
+      prevProjectTsByRoot.set(projRootKey, act.tsMs)
+    }
+  }
+
+  const projectActiveSeconds = new Map<string, number>()
+  for (const [key, ms] of projectActiveMs) {
+    projectActiveSeconds.set(key, Math.round(ms / 1000))
+  }
+
+  const rangeEvents: Iterable<UsageEventRow> = emptyProjectFilter
+    ? []
+    : input.db.iterateEvents({
+        startDate,
+        endDate: startDate ? today : undefined,
+        ...facetFilter,
+      })
+
+  return runStreamingAggregation({
+    files: input.files,
+    range: input.range,
+    costMode: input.costMode,
+    currency: input.currency,
+    cnyRate: input.cnyRate,
+    priceOverrides: input.priceOverrides,
+    modelsDevUpdatedAt: input.modelsDevUpdatedAt,
+    project: projectFilter,
+    provider: providerFilter,
+    today,
+    baseStamp: input.baseStamp,
+    projectDisplayByKey,
+    projects,
+    providers,
+    heatmap,
+    streakDays,
+    totalTurns,
+    turnsByRoot,
+    totalActiveSeconds: Math.round(totalActiveMs / 1000),
+    projectActiveSeconds,
+    rangeEvents,
+  })
 }

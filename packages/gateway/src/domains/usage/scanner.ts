@@ -6,9 +6,12 @@ import { computeEventCost } from "./pricing.js"
 import type { PricingCatalog, ScannedFileRow, SessionActivityRow, UsageEventRow } from "./types.js"
 
 const CHUNK_SIZE = 64 * 1024
+const MAX_LINE_BYTES = 2 * 1024 * 1024
 const FIRST_MESSAGE_MAX_CHARS = 256
 const UNKNOWN_PROVIDER = "unknown"
 const UNKNOWN_MODEL = "tools/summaries"
+const NEEDLE_USAGE = Buffer.from('"usage"')
+const NEEDLE_TOOL_RESULT = Buffer.from('"toolResult"')
 
 function normalizePathKey(filePath: string): string {
   const resolved = resolve(filePath)
@@ -396,6 +399,78 @@ function processLine(
   }
 }
 
+function extractFastTimestampFromEdges(head: string, tail: string): number | undefined {
+  for (const snippet of [tail, head]) {
+    const numMatch = /"timestamp"\s*:\s*(\d{10,16})/.exec(snippet)
+    if (numMatch?.[1]) {
+      const parsed = Number(numMatch[1])
+      if (Number.isFinite(parsed) && parsed > 0) return Math.round(parsed)
+    }
+  }
+  const isoMatch = /"timestamp"\s*:\s*"([^"]{10,40})"/.exec(head)
+  if (isoMatch?.[1]) {
+    const parsed = Date.parse(isoMatch[1])
+    if (!Number.isNaN(parsed)) return Math.round(parsed)
+  }
+  return undefined
+}
+
+function extractFastIdFromHead(head: string): string | undefined {
+  const match = /"id"\s*:\s*"([^"]{1,128})"/.exec(head)
+  return match?.[1]
+}
+
+function recordFastToolResultActivity(
+  state: ScannedFileRow,
+  headBuf: Buffer,
+  tailBuf: Buffer,
+  lineOffset: number,
+  activities: SessionActivityRow[],
+): void {
+  const head = headBuf.toString("utf8")
+  const tail = tailBuf.toString("utf8")
+  const tsMs = extractFastTimestampFromEdges(head, tail)
+  if (tsMs === undefined) return
+  const entryId = extractFastIdFromHead(head)
+  const dedupKey = entryId ? `act:${entryId}` : `act:${state.sessionId}:${lineOffset}:toolResult`
+  activities.push({
+    dedupKey,
+    filePath: state.path,
+    sessionId: state.sessionId,
+    rootSessionId: state.sessionId,
+    isSubagent: state.isSubagent,
+    dateLocal: localDateKey(tsMs),
+    tsMs,
+    kind: "toolResult",
+  })
+}
+
+function processLineBuffer(
+  state: ScannedFileRow,
+  lineBuf: Buffer,
+  lineOffset: number,
+  catalog: PricingCatalog,
+  events: UsageEventRow[],
+  activities: SessionActivityRow[],
+): void {
+  if (lineBuf.length === 0) return
+  if (
+    lineBuf.length > 4096 &&
+    lineBuf.includes(NEEDLE_TOOL_RESULT) &&
+    !lineBuf.includes(NEEDLE_USAGE)
+  ) {
+    recordFastToolResultActivity(
+      state,
+      lineBuf.subarray(0, 512),
+      lineBuf.subarray(Math.max(0, lineBuf.length - 512)),
+      lineOffset,
+      activities,
+    )
+    return
+  }
+  processLine(state, lineBuf.toString("utf8"), lineOffset, catalog, events, activities)
+}
+
 function scanFileFromOffset(
   state: ScannedFileRow,
   startOffset: number,
@@ -406,8 +481,13 @@ function scanFileFromOffset(
   const fd = openSync(state.path, "r")
   const chunk = Buffer.allocUnsafe(CHUNK_SIZE)
   let position = startOffset
-  let carry = Buffer.alloc(0)
-  let carryOffset = startOffset
+  let pending: Buffer[] = []
+  let pendingBytes = 0
+  let lineOffset = startOffset
+  let skippingOversized = false
+  let skipHead = Buffer.alloc(0)
+  let skipTail = Buffer.alloc(0)
+  let parsedOffset = startOffset
 
   try {
     for (;;) {
@@ -416,29 +496,73 @@ function scanFileFromOffset(
       if (bytesRead <= 0) break
       position += bytesRead
       const view = chunk.subarray(0, bytesRead)
-      const combined = carry.length > 0 ? Buffer.concat([carry, view]) : view
-      let lineStart = 0
+      let cursor = 0
 
-      for (;;) {
-        const nl = combined.indexOf(0x0a, lineStart)
+      while (cursor < view.length) {
+        const nl = view.indexOf(0x0a, cursor)
 
-        if (nl < 0) break
-        const end = nl > lineStart && combined[nl - 1] === 0x0d ? nl - 1 : nl
-        const line = combined.subarray(lineStart, end).toString("utf8")
-        const lineOffset = carryOffset + lineStart
-        processLine(state, line, lineOffset, catalog, events, activities)
-        lineStart = nl + 1
+        if (nl < 0) {
+          const rest = view.subarray(cursor)
+          if (skippingOversized) {
+            skipTail = Buffer.from(rest.subarray(Math.max(0, rest.length - 512)))
+          } else if (pendingBytes + rest.length > MAX_LINE_BYTES) {
+            const headSource =
+              pending.length > 0 ? Buffer.concat(pending, Math.min(pendingBytes, 512)) : rest
+            skipHead = Buffer.from(headSource.subarray(0, 512))
+            skipTail = Buffer.from(rest.subarray(Math.max(0, rest.length - 512)))
+            pending = []
+            pendingBytes = 0
+            skippingOversized = true
+          } else {
+            pending.push(Buffer.from(rest))
+            pendingBytes += rest.length
+          }
+          break
+        }
+
+        const segEnd = nl > cursor && view[nl - 1] === 0x0d ? nl - 1 : nl
+        const seg = view.subarray(cursor, segEnd)
+        const nextLineOffset = position - bytesRead + nl + 1
+
+        if (skippingOversized) {
+          if (seg.length > 0) {
+            const combinedTail =
+              seg.length >= 512
+                ? seg.subarray(seg.length - 512)
+                : Buffer.concat([skipTail, seg]).subarray(-512)
+            skipTail = Buffer.from(combinedTail)
+          }
+          if (skipHead.includes(NEEDLE_TOOL_RESULT)) {
+            recordFastToolResultActivity(state, skipHead, skipTail, lineOffset, activities)
+          }
+          skippingOversized = false
+          skipHead = Buffer.alloc(0)
+          skipTail = Buffer.alloc(0)
+        } else if (pending.length === 0) {
+          processLineBuffer(state, seg, lineOffset, catalog, events, activities)
+        } else {
+          if (seg.length > 0) {
+            pending.push(seg)
+            pendingBytes += seg.length
+          }
+          if (pendingBytes <= MAX_LINE_BYTES) {
+            const full = Buffer.concat(pending, pendingBytes)
+            processLineBuffer(state, full, lineOffset, catalog, events, activities)
+          }
+          pending = []
+          pendingBytes = 0
+        }
+
+        lineOffset = nextLineOffset
+        parsedOffset = nextLineOffset
+        cursor = nl + 1
       }
-
-      carryOffset += lineStart
-      carry =
-        lineStart < combined.length ? Buffer.from(combined.subarray(lineStart)) : Buffer.alloc(0)
     }
   } finally {
     closeSync(fd)
   }
 
-  return { parsedOffset: carryOffset, events, activities }
+  return { parsedOffset, events, activities }
 }
 
 function fallbackSessionId(filePath: string): string {
@@ -495,10 +619,13 @@ export function scanUsageFiles(
   const existing = db.listScannedFiles()
   const existingByPath = new Map(existing.map((row) => [row.path, row]))
 
+  let changed = false
+
   db.runInTransaction(() => {
     for (const row of existing) {
       if (!diskSet.has(row.path)) {
         db.deleteScannedFile(row.path)
+        changed = true
       }
     }
 
@@ -520,6 +647,7 @@ export function scanUsageFiles(
         continue
       }
 
+      changed = true
       const canAppend = Boolean(cached && cached.inode === inode && size > cached.parsedOffset)
       const state: ScannedFileRow = canAppend
         ? { ...cached! }
@@ -553,16 +681,18 @@ export function scanUsageFiles(
       db.upsertActivities(scanned.activities)
     }
 
-    const updatedFiles = db.listScannedFiles()
-    const roots = resolveRootSessionMap(updatedFiles)
+    if (changed) {
+      const updatedFiles = db.listScannedFiles()
+      const roots = resolveRootSessionMap(updatedFiles)
 
-    for (const file of updatedFiles) {
-      const resolved = roots.get(file.path)
-      if (resolved) db.updateFileRoot(file.path, resolved.rootSessionId, resolved.isSubagent)
+      for (const file of updatedFiles) {
+        const resolved = roots.get(file.path)
+        if (resolved) db.updateFileRoot(file.path, resolved.rootSessionId, resolved.isSubagent)
+      }
     }
   })
 
-  const finalFiles = db.listScannedFiles()
+  const finalFiles = changed ? db.listScannedFiles() : existing
   let totalSize = 0
   let maxMtime = 0
 

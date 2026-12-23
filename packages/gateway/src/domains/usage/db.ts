@@ -69,10 +69,12 @@ CREATE TABLE IF NOT EXISTS session_activity (
 
 CREATE INDEX IF NOT EXISTS idx_usage_events_file ON usage_events(file_path);
 CREATE INDEX IF NOT EXISTS idx_usage_events_date ON usage_events(date_local);
+CREATE INDEX IF NOT EXISTS idx_usage_events_date_ts ON usage_events(date_local, ts_ms);
 CREATE INDEX IF NOT EXISTS idx_usage_events_root ON usage_events(root_session_id);
 CREATE INDEX IF NOT EXISTS idx_session_activity_file ON session_activity(file_path);
 CREATE INDEX IF NOT EXISTS idx_session_activity_date ON session_activity(date_local);
 CREATE INDEX IF NOT EXISTS idx_session_activity_root ON session_activity(root_session_id);
+CREATE INDEX IF NOT EXISTS idx_session_activity_root_ts ON session_activity(root_session_id, ts_ms);
 `
 
 export function usageDbFile(sessionDir?: string, piggyHome?: string): string {
@@ -110,9 +112,9 @@ function openInitializedDb(path: string): DatabaseSync {
 
     db.exec(SCHEMA_SQL)
     db.exec(`PRAGMA user_version = ${SCHEMA_VERSION};`)
-    db.prepare("SELECT count(*) AS count FROM scanned_files").get()
-    db.prepare("SELECT count(*) AS count FROM usage_events").get()
-    db.prepare("SELECT count(*) AS count FROM session_activity").get()
+    db.prepare("SELECT 1 FROM scanned_files LIMIT 1").get()
+    db.prepare("SELECT 1 FROM usage_events LIMIT 1").get()
+    db.prepare("SELECT 1 FROM session_activity LIMIT 1").get()
     return db
   } catch {
     if (db) {
@@ -326,60 +328,179 @@ export class UsageDb {
   }
 
   listEvents(): UsageEventRow[] {
-    const rows = this.db.prepare("SELECT * FROM usage_events ORDER BY ts_ms ASC").all() as Array<{
-      dedup_key: string
-      file_path: string
-      session_id: string
-      root_session_id: string
-      is_subagent: number
-      entry_kind: string
-      ts_ms: number
+    return [...this.iterateEvents()]
+  }
+
+  listDistinctProjectsAndProviders(): { projects: string[]; providers: string[] } {
+    const projectRows = this.db
+      .prepare("SELECT DISTINCT project_cwd FROM usage_events WHERE project_cwd != ''")
+      .all() as Array<{ project_cwd: string }>
+    const providerRows = this.db
+      .prepare("SELECT DISTINCT provider FROM usage_events WHERE provider != ''")
+      .all() as Array<{ provider: string }>
+    return {
+      projects: projectRows.map((row) => row.project_cwd),
+      providers: providerRows.map((row) => row.provider),
+    }
+  }
+
+  listHeatmapAggregates(
+    startDate: string,
+    endDate: string,
+    filter: { provider?: string | undefined; projectCwds?: readonly string[] | undefined } = {},
+  ): Array<{ dateLocal: string; tokens: number; requests: number; billed: number; equiv: number }> {
+    const { where, params } = buildEventWhere({
+      startDate,
+      endDate,
+      provider: filter.provider,
+      projectCwds: filter.projectCwds,
+    })
+    const rows = this.db
+      .prepare(
+        `SELECT date_local,
+          SUM(input_tokens + output_tokens + cache_read + cache_write) AS tokens,
+          COUNT(*) AS requests,
+          SUM(CASE WHEN cost_source = 'actual' THEN COALESCE(billed_micro_usd, 0) ELSE 0 END) AS billed,
+          SUM(CASE WHEN cost_source = 'subscription_equiv' THEN COALESCE(equiv_micro_usd, 0) ELSE 0 END) AS equiv
+        FROM usage_events ${where} GROUP BY date_local`,
+      )
+      .all(...params) as Array<{
       date_local: string
-      project_cwd: string
-      provider: string
-      model: string
-      outcome: UsageEventRow["outcome"]
-      input_tokens: number
-      output_tokens: number
-      cache_read: number
-      cache_write: number
-      cache_write_1h: number
-      reasoning_tokens: number
-      cache_known: number
-      duration_ms: number | null
-      ttft_ms: number | null
-      raw_cost_usd: number | null
-      billed_micro_usd: number | null
-      equiv_micro_usd: number | null
-      cost_source: UsageEventRow["costSource"]
+      tokens: number
+      requests: number
+      billed: number
+      equiv: number
     }>
     return rows.map((row) => ({
-      dedupKey: row.dedup_key,
-      filePath: row.file_path,
-      sessionId: row.session_id,
-      rootSessionId: row.root_session_id,
-      isSubagent: row.is_subagent === 1,
-      entryKind: row.entry_kind,
-      tsMs: row.ts_ms,
       dateLocal: row.date_local,
-      projectCwd: row.project_cwd,
-      provider: row.provider,
-      model: row.model,
-      outcome: row.outcome,
-      inputTokens: row.input_tokens,
-      outputTokens: row.output_tokens,
-      cacheRead: row.cache_read,
-      cacheWrite: row.cache_write,
-      cacheWrite1h: row.cache_write_1h,
-      reasoningTokens: row.reasoning_tokens,
-      cacheKnown: row.cache_known === 1,
-      durationMs: row.duration_ms,
-      ttftMs: row.ttft_ms,
-      rawCostUsd: row.raw_cost_usd,
-      billedMicroUsd: row.billed_micro_usd,
-      equivMicroUsd: row.equiv_micro_usd,
-      costSource: row.cost_source,
+      tokens: row.tokens ?? 0,
+      requests: row.requests ?? 0,
+      billed: row.billed ?? 0,
+      equiv: row.equiv ?? 0,
     }))
+  }
+
+  listDistinctEventDates(
+    filter: { provider?: string | undefined; projectCwds?: readonly string[] | undefined } = {},
+  ): string[] {
+    const { where, params } = buildEventWhere({
+      provider: filter.provider,
+      projectCwds: filter.projectCwds,
+    })
+    const rows = this.db
+      .prepare(`SELECT DISTINCT date_local FROM usage_events ${where}`)
+      .all(...params) as Array<{ date_local: string }>
+    return rows.map((row) => row.date_local)
+  }
+
+  *iterateEvents(
+    filter: {
+      startDate?: string | undefined
+      endDate?: string | undefined
+      provider?: string | undefined
+      projectCwds?: readonly string[] | undefined
+    } = {},
+  ): IterableIterator<UsageEventRow> {
+    const { where, params } = buildEventWhere(filter)
+    const stmt = this.db.prepare(`SELECT * FROM usage_events ${where} ORDER BY ts_ms ASC`)
+    for (const raw of stmt.iterate(...params)) {
+      const row = raw as {
+        dedup_key: string
+        file_path: string
+        session_id: string
+        root_session_id: string
+        is_subagent: number
+        entry_kind: string
+        ts_ms: number
+        date_local: string
+        project_cwd: string
+        provider: string
+        model: string
+        outcome: UsageEventRow["outcome"]
+        input_tokens: number
+        output_tokens: number
+        cache_read: number
+        cache_write: number
+        cache_write_1h: number
+        reasoning_tokens: number
+        cache_known: number
+        duration_ms: number | null
+        ttft_ms: number | null
+        raw_cost_usd: number | null
+        billed_micro_usd: number | null
+        equiv_micro_usd: number | null
+        cost_source: UsageEventRow["costSource"]
+      }
+      yield {
+        dedupKey: row.dedup_key,
+        filePath: row.file_path,
+        sessionId: row.session_id,
+        rootSessionId: row.root_session_id,
+        isSubagent: row.is_subagent === 1,
+        entryKind: row.entry_kind,
+        tsMs: row.ts_ms,
+        dateLocal: row.date_local,
+        projectCwd: row.project_cwd,
+        provider: row.provider,
+        model: row.model,
+        outcome: row.outcome,
+        inputTokens: row.input_tokens,
+        outputTokens: row.output_tokens,
+        cacheRead: row.cache_read,
+        cacheWrite: row.cache_write,
+        cacheWrite1h: row.cache_write_1h,
+        reasoningTokens: row.reasoning_tokens,
+        cacheKnown: row.cache_known === 1,
+        durationMs: row.duration_ms,
+        ttftMs: row.ttft_ms,
+        rawCostUsd: row.raw_cost_usd,
+        billedMicroUsd: row.billed_micro_usd,
+        equivMicroUsd: row.equiv_micro_usd,
+        costSource: row.cost_source,
+      }
+    }
+  }
+
+  *iterateActivityStats(
+    startDate?: string,
+    endDate?: string,
+  ): IterableIterator<{
+    filePath: string
+    rootSessionId: string
+    isSubagent: boolean
+    tsMs: number
+    kind: string
+  }> {
+    const clauses: string[] = []
+    const params: string[] = []
+    if (startDate) {
+      clauses.push("date_local >= ?")
+      params.push(startDate)
+    }
+    if (endDate) {
+      clauses.push("date_local <= ?")
+      params.push(endDate)
+    }
+    const where = clauses.length > 0 ? `WHERE ${clauses.join(" AND ")}` : ""
+    const stmt = this.db.prepare(
+      `SELECT file_path, root_session_id, is_subagent, ts_ms, kind FROM session_activity ${where} ORDER BY root_session_id ASC, ts_ms ASC`,
+    )
+    for (const raw of stmt.iterate(...params)) {
+      const row = raw as {
+        file_path: string
+        root_session_id: string
+        is_subagent: number
+        ts_ms: number
+        kind: string
+      }
+      yield {
+        filePath: row.file_path,
+        rootSessionId: row.root_session_id,
+        isSubagent: row.is_subagent === 1,
+        tsMs: row.ts_ms,
+        kind: row.kind,
+      }
+    }
   }
 
   listActivities(): SessionActivityRow[] {
@@ -422,5 +543,35 @@ export class UsageDb {
     for (const item of updates) {
       stmt.run(item.billedMicroUsd, item.equivMicroUsd, item.costSource, item.dedupKey)
     }
+  }
+}
+
+function buildEventWhere(filter: {
+  startDate?: string | undefined
+  endDate?: string | undefined
+  provider?: string | undefined
+  projectCwds?: readonly string[] | undefined
+}): { where: string; params: string[] } {
+  const clauses: string[] = []
+  const params: string[] = []
+  if (filter.startDate) {
+    clauses.push("date_local >= ?")
+    params.push(filter.startDate)
+  }
+  if (filter.endDate) {
+    clauses.push("date_local <= ?")
+    params.push(filter.endDate)
+  }
+  if (filter.provider) {
+    clauses.push("provider = ?")
+    params.push(filter.provider)
+  }
+  if (filter.projectCwds && filter.projectCwds.length > 0) {
+    clauses.push(`project_cwd IN (${filter.projectCwds.map(() => "?").join(", ")})`)
+    params.push(...filter.projectCwds)
+  }
+  return {
+    where: clauses.length > 0 ? `WHERE ${clauses.join(" AND ")}` : "",
+    params,
   }
 }

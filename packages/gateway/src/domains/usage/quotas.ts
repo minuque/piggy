@@ -315,6 +315,7 @@ export class QuotaService {
   private readonly nowFn: () => number
   private readonly entries = new Map<string, CachedQuotaEntry>()
   private updatedAt = 0
+  private cacheLoaded = false
   private activeRefresh: Promise<void> | undefined
   private writeQueue: Promise<void> = Promise.resolve()
   private closed = false
@@ -326,11 +327,17 @@ export class QuotaService {
     this.nowFn = options.now ?? (() => Date.now())
     this.cachePath =
       options.cachePath ?? usageQuotasCacheFile(options.sessionDir, options.piggyHome)
+  }
+
+  private ensureCacheLoaded(): void {
+    if (this.cacheLoaded) return
+    this.cacheLoaded = true
     this.loadCache()
   }
 
   ingestProviderSignal(signal: UsageProviderSignal): void {
     if (this.closed || !signal || typeof signal.provider !== "string") return
+    this.ensureCacheLoaded()
     const provider = signal.provider.trim().toLowerCase()
     if (!provider) return
     const timestamp =
@@ -391,6 +398,7 @@ export class QuotaService {
   }
 
   async getQuotas(options: { refresh?: boolean } = {}): Promise<UsageQuotasResponse> {
+    this.ensureCacheLoaded()
     const now = this.nowFn()
 
     if (options.refresh) {
@@ -400,13 +408,16 @@ export class QuotaService {
 
     const view = this.snapshot(now)
     if (this.needsBackgroundRefresh(now)) {
-      void this.refreshAll().catch(() => {})
+      setImmediate(() => {
+        void this.refreshAll().catch(() => {})
+      })
     }
     return view
   }
 
   async refreshAll(): Promise<void> {
     if (this.closed) return
+    this.ensureCacheLoaded()
     if (this.activeRefresh) return this.activeRefresh
 
     const run = this.performRefresh().finally(() => {

@@ -44,6 +44,7 @@ type State struct {
 	quotasInFlight   bool
 	quotasForceRun   bool
 	quotasFetchedAt  int64
+	preloadTimer     *time.Timer
 }
 
 func NewState() *State {
@@ -159,9 +160,28 @@ func (st *State) PreloadQuotas(hub *session.Hub) {
 	st.LoadQuotas(hub, false)
 }
 
+func (st *State) SchedulePreloadQuotas(hub *session.Hub, delay time.Duration) {
+	if hub == nil || hub.Client == nil || st.quotasInFlight || st.preloadTimer != nil {
+		return
+	}
+	if st.quotasFetchedAt > 0 && time.Now().UnixMilli()-st.quotasFetchedAt < quotasCooldownMs {
+		return
+	}
+	st.preloadTimer = time.AfterFunc(delay, func() {
+		hub.RunUI(func() {
+			st.preloadTimer = nil
+			st.LoadQuotas(hub, false)
+		})
+	})
+}
+
 func (st *State) LoadQuotas(hub *session.Hub, force bool) {
 	if hub == nil || hub.Client == nil {
 		return
+	}
+	if st.preloadTimer != nil {
+		st.preloadTimer.Stop()
+		st.preloadTimer = nil
 	}
 	now := time.Now().UnixMilli()
 	if !force {
@@ -176,7 +196,9 @@ func (st *State) LoadQuotas(hub *session.Hub, force bool) {
 	seq := st.quotasSeq
 	st.quotasInFlight = true
 	st.quotasForceRun = force
-	st.QuotasLoading.Set(true)
+	if force || st.Open.Peek() {
+		st.QuotasLoading.Set(true)
+	}
 	path := "/api/v1/platform/usage/quotas"
 	if force {
 		path += "?refresh=1"
@@ -193,7 +215,9 @@ func (st *State) LoadQuotas(hub *session.Hub, force bool) {
 			}
 			st.quotasInFlight = false
 			st.quotasForceRun = false
-			st.QuotasLoading.Set(false)
+			if st.QuotasLoading.Peek() {
+				st.QuotasLoading.Set(false)
+			}
 			if err != nil {
 				return
 			}

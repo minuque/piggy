@@ -1,6 +1,5 @@
 import { readFileSync, statSync } from "node:fs"
 import { join } from "node:path"
-import { getBuiltinModels, getBuiltinProviders } from "@earendil-works/pi-ai/providers/all"
 import type { UsageCostSource } from "@piggy/protocol"
 import { BUILTIN_FALLBACK_PRICES, loadModelsDevCache, modelsDevFileStamp } from "./models-dev.js"
 import { DEFAULT_CNY_RATE, DEFAULT_USAGE_CURRENCY, type PricingStore } from "./pricing-store.js"
@@ -9,7 +8,9 @@ import type { AuthKind, ModelPrice, PricingCatalog } from "./types.js"
 const LOCAL_PROVIDERS = new Set(["ollama", "lmstudio", "local", "llama.cpp"])
 const PRICING_LOGIC_VERSION = "v2"
 
+let cachedFallbackPrices: Map<string, ModelPrice> | undefined
 let cachedBuiltinPrices: Map<string, ModelPrice> | undefined
+let builtinPricesLoad: Promise<void> | undefined
 
 function normalizeKey(provider: string, model: string): string {
   return `${provider.trim().toLowerCase()}/${model.trim().toLowerCase()}`
@@ -29,29 +30,44 @@ function parseCostObject(value: unknown, fallback?: ModelPrice): ModelPrice | un
   return { input, output, cacheRead, cacheWrite }
 }
 
-function builtinPrices(): Map<string, ModelPrice> {
-  if (cachedBuiltinPrices) return cachedBuiltinPrices
+function fallbackPrices(): Map<string, ModelPrice> {
+  if (cachedFallbackPrices) return cachedFallbackPrices
   const map = new Map<string, ModelPrice>()
-
   for (const [key, price] of Object.entries(BUILTIN_FALLBACK_PRICES)) {
     map.set(key.toLowerCase(), price)
   }
-
-  for (const provider of getBuiltinProviders()) {
-    for (const model of getBuiltinModels(provider)) {
-      const price = parseCostObject(model.cost)
-
-      if (
-        price &&
-        (price.input > 0 || price.output > 0 || price.cacheRead > 0 || price.cacheWrite > 0)
-      ) {
-        map.set(normalizeKey(model.provider, model.id), price)
-      }
-    }
-  }
-
-  cachedBuiltinPrices = map
+  cachedFallbackPrices = map
   return map
+}
+
+export async function ensureBuiltinPricesLoaded(): Promise<void> {
+  if (cachedBuiltinPrices) return
+  if (builtinPricesLoad) return builtinPricesLoad
+  builtinPricesLoad = import("@earendil-works/pi-ai/providers/all")
+    .then(({ getBuiltinModels, getBuiltinProviders }) => {
+      const map = new Map<string, ModelPrice>(fallbackPrices())
+      for (const provider of getBuiltinProviders()) {
+        for (const model of getBuiltinModels(provider)) {
+          const price = parseCostObject(model.cost)
+          if (
+            price &&
+            (price.input > 0 || price.output > 0 || price.cacheRead > 0 || price.cacheWrite > 0)
+          ) {
+            map.set(normalizeKey(model.provider, model.id), price)
+          }
+        }
+      }
+      cachedBuiltinPrices = map
+    })
+    .catch(() => {})
+    .finally(() => {
+      builtinPricesLoad = undefined
+    })
+  return builtinPricesLoad
+}
+
+function builtinPrices(): Map<string, ModelPrice> {
+  return cachedBuiltinPrices ?? fallbackPrices()
 }
 
 function fileStamp(path: string): string {
@@ -247,6 +263,9 @@ export interface LoadPricingCatalogOptions {
   modelsDevCachePath?: string | undefined
 }
 
+let cachedCatalogKey: string | undefined
+let cachedCatalogValue: PricingCatalog | undefined
+
 export function loadPricingCatalog(
   agentDir: string,
   options: LoadPricingCatalogOptions = {},
@@ -259,14 +278,20 @@ export function loadPricingCatalog(
     : "missing"
   const stamp = [
     PRICING_LOGIC_VERSION,
+    cachedBuiltinPrices ? "full" : "fallback",
     fileStamp(authPath),
     fileStamp(modelsPath),
     pricingStamp,
     modelsDevStamp,
   ].join("|")
 
+  const cacheKey = `${agentDir}\0${options.pricingStore?.path ?? ""}\0${options.modelsDevCachePath ?? ""}\0${stamp}`
+  if (cachedCatalogKey === cacheKey && cachedCatalogValue) {
+    return cachedCatalogValue
+  }
+
   const authKinds = loadAuthKinds(agentDir)
-  const builtins = new Map(builtinPrices())
+  const builtins = builtinPrices()
   const modelsDevCache = options.modelsDevCachePath
     ? loadModelsDevCache(options.modelsDevCachePath)
     : undefined
@@ -296,7 +321,7 @@ export function loadPricingCatalog(
     ...overridePrices,
   ])
 
-  return {
+  const catalog: PricingCatalog = {
     stamp,
     currency: settings?.currency ?? DEFAULT_USAGE_CURRENCY,
     cnyRate: settings?.cnyRate ?? DEFAULT_CNY_RATE,
@@ -309,6 +334,9 @@ export function loadPricingCatalog(
     builtinPrices: builtins,
     prices,
   }
+  cachedCatalogKey = cacheKey
+  cachedCatalogValue = catalog
+  return catalog
 }
 
 export interface CostInput {

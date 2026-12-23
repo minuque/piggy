@@ -947,4 +947,48 @@ describe("GET /api/v1/platform/usage", () => {
     expect(filtered.totals.requests).toBe(2)
     expect(filtered.totals.totalTokens).toBe(450)
   })
+
+  it("skips JSON.parse on oversized toolResult lines while preserving surrounding events and activity", async () => {
+    const { sessionDir, agentDir } = await setup()
+    const t = dayTimestamp(0, 15, 0)
+    const hugeBlob = "B".repeat(2_500_000)
+
+    writeFileSync(
+      join(sessionDir, "huge.jsonl"),
+      jsonl([
+        { type: "session", id: "huge-1", cwd: "/proj/huge", timestamp: t },
+        {
+          type: "message",
+          id: "h-u1",
+          message: { role: "user", content: "read screenshot", timestamp: t + 1000 },
+        },
+        {
+          type: "message",
+          id: "h-tr1",
+          message: {
+            role: "toolResult",
+            content: [{ type: "text", text: hugeBlob }],
+            timestamp: t + 31_000,
+          },
+        },
+        {
+          type: "message",
+          id: "h-a1",
+          message: {
+            role: "assistant",
+            provider: "anthropic",
+            model: "claude-sonnet-4-5",
+            timestamp: t + 61_000,
+            usage: { input: 300, output: 100, cost: { total: 0.005 } },
+          },
+        },
+      ]),
+    )
+
+    const svc = createService(sessionDir, agentDir)
+    const summary = svc.query({ range: "7d" })
+    expect(summary.totals.requests).toBe(1)
+    expect(summary.totals.totalTokens).toBe(400)
+    expect(summary.totals.activeSeconds).toBe(60)
+  })
 })

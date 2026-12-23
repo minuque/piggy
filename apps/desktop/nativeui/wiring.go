@@ -38,7 +38,7 @@ func (w *Workbench) buildHubHooks(opts WorkbenchOptions) session.HubHooks {
 			}
 			w.sessionTree.SyncActive(w.hub)
 			w.syncHeader()
-			w.usage.PreloadQuotas(w.hub)
+			w.usage.SchedulePreloadQuotas(w.hub, 2*time.Second)
 		},
 		OnTimelineChange: func() {
 			if w.transcript != nil {
@@ -176,7 +176,7 @@ func (w *Workbench) syncHubState() {
 	w.splash.Sync(w.hub, w.runUI)
 	w.syncOnboarding()
 	if w.hub.ConnError == "" && w.hub.Client != nil {
-		w.usage.PreloadQuotas(w.hub)
+		w.usage.SchedulePreloadQuotas(w.hub, 2*time.Second)
 	}
 }
 

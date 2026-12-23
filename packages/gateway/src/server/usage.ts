@@ -6,13 +6,15 @@ export type UsageRequestDeps = HttpDeps & {
 }
 
 export const usageRoutes = {
-  "GET /api/v1/platform/usage": async ({ url, deps }) =>
-    deps.usage.query({
+  "GET /api/v1/platform/usage": async ({ url, deps }) => {
+    await deps.usage.ensurePricingLoaded()
+    return deps.usage.query({
       range: url.searchParams.get("range") ?? undefined,
       project: url.searchParams.get("project") ?? undefined,
       provider: url.searchParams.get("provider") ?? undefined,
       costMode: url.searchParams.get("costMode") ?? undefined,
-    }),
+    })
+  },
 
   "GET /api/v1/platform/usage/quotas": async ({ url, deps }) => {
     const raw = url.searchParams.get("refresh")
