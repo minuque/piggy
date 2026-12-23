@@ -156,7 +156,7 @@ func Skeleton(kind SkeletonKind) {
 
 	case SkeletonUsage:
 		ui.Column().Role(ui.RoleNone).Style(s.Width(s.Fill), s.Grow(1), s.Padding(theme.Space4, theme.Space5, theme.Space6, theme.Space5), s.Gap(theme.Space4)).Children(func() {
-			ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space3)).Children(func() {
+			ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space3), s.Align(s.Stretch)).Children(func() {
 				for i := 0; i < 4; i++ {
 					ui.Column().Style(
 						s.Grow(1),
@@ -174,9 +174,10 @@ func Skeleton(kind SkeletonKind) {
 					})
 				}
 			})
-			ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space4)).Children(func() {
+			ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space4), s.Align(s.Stretch)).Children(func() {
 				ui.Column().Style(
 					s.Grow(1),
+					s.MinWidth(0),
 					s.Padding(theme.Space4),
 					s.Gap(theme.Space3),
 					s.Radius(theme.RadiusLG),
@@ -187,12 +188,12 @@ func Skeleton(kind SkeletonKind) {
 					ui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
 						skeletonBar(s.Px(56), 14, 5)
 						ui.Spacer()
-						skeletonBar(s.Px(140), 22, 6)
+						skeletonBar(s.Px(160), 26, 6)
 					})
-					skeletonBar(s.Percent(100), 196, 8)
+					skeletonBar(s.Percent(100), 220, 8)
 				})
 				ui.Column().Style(
-					s.Width(248),
+					s.Width(256),
 					s.NoShrink(true),
 					s.Padding(theme.Space4),
 					s.Gap(theme.Space3),
@@ -206,8 +207,9 @@ func Skeleton(kind SkeletonKind) {
 						ui.Spacer()
 						skeletonBar(s.Px(56), 18, 4)
 					})
-					skeletonBar(s.Percent(100), 148, 8)
+					skeletonBar(s.Percent(100), 150, 8)
 					skeletonBar(s.Percent(66), 10, 4)
+					ui.Spacer()
 				})
 			})
 			ui.Column().Style(
