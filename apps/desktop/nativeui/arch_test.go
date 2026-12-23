@@ -40,6 +40,7 @@ var nativeUILayers = map[string]int{
 	"notices":             3,
 	"splash":              3,
 	"telemetry":           3,
+	"usage":               3,
 	"":                    4,
 }
 

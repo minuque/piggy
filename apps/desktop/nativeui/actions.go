@@ -23,6 +23,7 @@ func (w *Workbench) sidebarActions() sidebar.Actions {
 		PickAndCreate:       w.pickAndAddWorkspace,
 		Reconnect:           w.hub.Reconnect,
 		OpenSettings:        func() { w.settings.OpenPage(w.hub) },
+		OpenUsage:           w.usage.OpenDialog,
 		OpenProjectSettings: w.openProjectSettings,
 		TogglePinnedProject: w.togglePinnedProject,
 		SetPinnedProjects:   w.setPinnedProjects,
@@ -66,7 +67,24 @@ func (w *Workbench) settingsActions() settings.Actions {
 		CopyText:      func(text string) { mygo.Clipboard.WriteText(text) },
 		DeleteProject: w.deleteProject,
 		ModelPicker: func(b settings.ModelPickerBinding) {
-			composer.ModelPicker(w.themeState, w.hub, composer.ModelPickerSpec(b))
+			composer.ModelPicker(w.themeState, w.hub, composer.ModelPickerSpec{
+				KeyPrefix:   b.KeyPrefix,
+				Current:     b.Current,
+				Thinking:    b.Thinking,
+				Levels:      b.Levels,
+				Rev:         b.Rev,
+				Open:        b.Open,
+				Filter:      b.Filter,
+				OnPick:      b.OnPick,
+				OnThinking:  b.OnThinking,
+				OnReset:     b.OnReset,
+				OnConfigure: b.OnConfigure,
+				IsDefault:   b.IsDefault,
+				Placement:   b.Placement,
+				Trigger:     b.Trigger,
+				TitleSize:   b.TitleSize,
+				TitleWeight: b.TitleWeight,
+			})
 		},
 	}
 }

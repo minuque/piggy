@@ -30,6 +30,7 @@ var keybindingGroups = []keybindingGroup{
 		{"piggy.search", locales.KeybindingSearch, nil},
 		{"piggy.sidebar.toggle", locales.KeybindingToggleSidebar, nil},
 		{"piggy.settings.toggle", locales.KeybindingToggleSettings, nil},
+		{"piggy.usage.toggle", locales.KeybindingToggleUsage, nil},
 		{"piggy.view.chat", locales.KeybindingViewChat, nil},
 		{"piggy.view.files", locales.KeybindingViewFiles, nil},
 		{"piggy.view.git", locales.KeybindingViewGit, nil},

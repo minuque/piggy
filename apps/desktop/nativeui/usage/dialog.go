@@ -1,0 +1,312 @@
+package usage
+
+import (
+	"strings"
+
+	s "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
+	"github.com/minuque/piggy/apps/desktop/nativeui/session"
+	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
+)
+
+type bodyViewKey struct {
+	mode   string
+	stamp  string
+	errMsg string
+}
+
+func View(ts *theme.ThemeState, st *State, hub *session.Hub, onSelectSession func(string)) {
+	ui.Watch(st.Open.Get, func(open, _ bool) {
+		if open {
+			st.Load(hub)
+			st.LoadQuotas(hub, false)
+		}
+	})
+	ui.Watch(func() string {
+		if !st.Open.Get() {
+			return ""
+		}
+		return st.Range.Get() + "|" + st.Project.Get() + "|" + st.Provider.Get()
+	}, func(next, prev string) {
+		if next != "" && prev != "" && next != prev && st.Open.Peek() {
+			st.Load(hub)
+		}
+	})
+
+	ui.DialogBase(st.Open, func(backdrop, panel ui.Element) {
+		backdrop.Style(s.Background(theme.Scrim), kit.DialogBackdropMotion())
+		panel.Key("usage-dialog").Style(
+			s.Width(1200),
+			s.Height(800),
+			s.MaxWidth(s.Percent(94)),
+			s.MaxHeight(s.Percent(90)),
+			s.Padding(0),
+			s.Gap(0),
+			theme.DialogSurface(),
+			kit.DialogPanelMotion(),
+			s.Background(theme.SidebarBg),
+		).Label(locales.UsageTitle())
+
+		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
+			viewTopBar(ts, st, hub)
+			ui.Divider()
+			ui.DynamicOn(func() bodyViewKey {
+				loading := st.Loading.Get()
+				if loading {
+					return bodyViewKey{mode: "loading"}
+				}
+				data := st.Data.Get()
+				errMsg := st.Error.Get()
+				switch {
+				case errMsg != "" && data == nil:
+					return bodyViewKey{mode: "error", errMsg: errMsg}
+				case data == nil || data.Totals.Requests == 0:
+					mode := "empty"
+					if st.HasActiveFilter() {
+						mode = "empty-filtered"
+					}
+					return bodyViewKey{mode: mode}
+				default:
+					return bodyViewKey{mode: "ready", stamp: data.Stamp + "|" + data.Range}
+				}
+			}, func(k bodyViewKey) {
+				switch k.mode {
+				case "loading":
+					ui.ScrollView().Style(s.Grow(1), s.Width(s.Fill)).Children(func() {
+						kit.Skeleton(kit.SkeletonUsage)
+					})
+				case "error":
+					kit.EmptyState(kit.EmptyStateSpec{
+						Key:    "usage-error",
+						Size:   kit.EmptyPage,
+						Kind:   kit.EmptyFailed,
+						Icon:   "circle-alert",
+						Title:  locales.UsageErrorTitle(),
+						Detail: k.errMsg,
+						Primary: &kit.EmptyAction{
+							Label:   locales.UsageRetry(),
+							Key:     "usage-retry",
+							Retry:   true,
+							Busy:    st.Loading.Get,
+							OnClick: func() { st.Load(hub) },
+						},
+					})
+				case "empty", "empty-filtered":
+					kind := kit.EmptyFirstUse
+					title := locales.UsageEmptyTitle()
+					desc := locales.UsageEmptyDesc()
+					if k.mode == "empty-filtered" {
+						kind = kit.EmptyNoResults
+						title = locales.UsageNoData()
+						desc = ""
+					}
+					kit.EmptyState(kit.EmptyStateSpec{
+						Key:         "usage-empty",
+						Size:        kit.EmptyPage,
+						Kind:        kind,
+						Icon:        "database",
+						Title:       title,
+						Description: desc,
+					})
+				default:
+					if data := st.Data.Peek(); data != nil {
+						viewBody(ts, st, hub, data, onSelectSession)
+					}
+				}
+			})
+		})
+	})
+
+	viewPricingDialog(ts, st, hub)
+}
+
+func viewTopBar(ts *theme.ThemeState, st *State, hub *session.Hub) {
+	rangeSel := ui.NewSignal(rangeIndex(st.Range.Peek()))
+	ui.Watch(rangeSel.Get, func(idx, prev int) {
+		if idx == prev || idx < 0 || idx >= len(rangeKeys) {
+			return
+		}
+		st.Range.Set(rangeKeys[idx])
+	})
+
+	ui.Row().Style(
+		s.Width(s.Fill),
+		s.Padding(theme.Space3, theme.Space4),
+		s.Gap(theme.Space3),
+		s.Align(s.Center),
+		s.NoShrink(true),
+	).Children(func() {
+		ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center), s.NoShrink(true)).Children(func() {
+			theme.StaticIcon("bar-chart-2", 18, s.Palette.Accent)
+			ui.Text(locales.UsageTitle()).Style(theme.Text(theme.TextXL), s.FontWeight(600), s.NoWrap(true))
+		})
+		rangeLabels := make([]string, len(rangeKeys))
+		for i, k := range rangeKeys {
+			rangeLabels[i] = rangeLabel(k)
+		}
+		viewSegmented(rangeSel, "usage-range", rangeLabels, theme.ControlLG, theme.TextMD)
+		ui.Spacer()
+		viewProjectFilter(ts, st, hub)
+		viewProviderFilter(ts, st)
+		initCur := 0
+		if normalizeCurrency(st.Currency.Peek()) == "CNY" {
+			initCur = 1
+		}
+		curSel := ui.NewSignal(initCur)
+		ui.Watch(curSel.Get, func(idx, prev int) {
+			if idx == prev {
+				return
+			}
+			cur := "USD"
+			if idx == 1 {
+				cur = "CNY"
+			}
+			st.SetCurrency(hub, cur)
+		})
+		ui.Watch(st.Currency.Get, func(cur, _ string) {
+			want := 0
+			if normalizeCurrency(cur) == "CNY" {
+				want = 1
+			}
+			if curSel.Peek() != want {
+				curSel.Set(want)
+			}
+		})
+		viewSegmented(curSel, "usage-currency", []string{
+			locales.UsageCurrencyUsd(),
+			locales.UsageCurrencyCny(),
+		}, theme.ControlLG, theme.TextSM)
+		pricingBtn := ui.Button("").Key("usage-pricing-btn").Label(locales.UsagePricingTitle()).Tooltip(locales.UsagePricingTitle()).Style(
+			s.Padding(theme.IconButtonPad),
+			s.Background(s.Transparent),
+			s.BorderWidth(0),
+			s.Cursor(s.CursorPointer),
+			s.Hover(s.Background(theme.HoverBg)),
+			s.Pressed(s.Background(s.Palette.SurfacePressed)),
+		).OnClick(func() {
+			st.OpenPricingDialog("")
+		})
+		pricingBtn.Children(func() {
+			theme.StaticIconFor(pricingBtn, "scale", 18, s.Palette.TextMuted, s.Palette.Text)
+		})
+		theme.ShortcutTooltip(ts, pricingBtn, locales.UsagePricingTitle, nil)
+		refreshBtn := theme.IconButton("rotate-cw", locales.CommonRefresh()).Key("usage-refresh").OnClick(func() {
+			st.Load(hub)
+		})
+		theme.ShortcutTooltip(ts, refreshBtn, locales.CommonRefresh, nil)
+		theme.CloseButton(locales.CommonClose()).Key("usage-close").OnClick(st.CloseDialog)
+	})
+}
+
+func viewBody(ts *theme.ThemeState, st *State, hub *session.Hub, data *gateway.UsageSummaryResponse, onSelectSession func(string)) {
+	ui.ScrollView().Style(s.Grow(1), s.Width(s.Fill)).Children(func() {
+		ui.Column().Style(
+			s.Width(s.Fill),
+			s.Padding(theme.Space4, theme.Space5, theme.Space6, theme.Space5),
+			s.Gap(theme.Space4),
+		).Children(func() {
+			viewQuotasSection(st, hub)
+			ui.Box().Style(
+				s.Width(s.Fill),
+				s.Columns(s.Repeat(4, s.Fr(1))),
+				s.Gap(theme.Space3),
+				s.Align(s.Stretch),
+			).Children(func() {
+				viewKpiCards(st, data)
+				if len(data.UnpricedModels) > 0 {
+					firstUnpriced := data.UnpricedModels[0]
+					ui.Row().Style(s.ColumnSpan(-1), s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
+						theme.StaticIcon("circle-alert", 14, s.Palette.Warning)
+						ui.Text(locales.UsageUnpricedNotice(strings.Join(data.UnpricedModels, ", "))).
+							Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.Warning), s.MaxLines(1), s.Grow(1), s.MinWidth(0))
+						kit.SmallButton(kit.ButtonSecondary, locales.UsageOpenPricing()).
+							Key("usage-open-pricing").
+							OnClick(func() {
+								st.OpenPricingDialog(firstUnpriced)
+							})
+					})
+				}
+				viewTrendCard(ts, st, data)
+				viewHeatmapCard(st, data)
+			})
+			viewBreakdownSection(st, hub, data, onSelectSession)
+		})
+	})
+}
+
+func viewKpiCards(st *State, data *gateway.UsageSummaryResponse) {
+	t := data.Totals
+	primary, secondary := displayCost(data.CostMode, t.BilledMicroUsd, t.EquivMicroUsd)
+
+	viewKpiCardReactive(locales.UsageKpiCost(), func() string {
+		return formatMoney(primary, st.Currency.Get(), st.CnyRate.Get())
+	}, func() {
+		if secondary > 0 {
+			ui.Dynamic(func() {
+				viewBadge(locales.UsageKpiCostEquiv(formatMoney(secondary, st.Currency.Get(), st.CnyRate.Get())), theme.Cyan, theme.CyanSubtle)
+			})
+		}
+		if t.UnpricedRequests > 0 {
+			viewBadge(locales.UsageKpiUnpriced(formatCount(t.UnpricedRequests)), s.Palette.Warning, theme.WarningSubtle)
+		}
+	})
+
+	viewKpiCard(locales.UsageKpiTokens(), formatTokens(t.TotalTokens), func() {
+		ui.Text(locales.UsageKpiTokensBreakdown(formatTokens(t.InputTokens), formatTokens(t.OutputTokens))).
+			Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.MaxLines(1))
+		if t.ReasoningTokens > 0 {
+			ui.Text(locales.UsageKpiReasoning(formatTokens(t.ReasoningTokens))).
+				Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.MaxLines(1))
+		}
+	})
+
+	hitRate := formatCacheHit(t.CacheKnownReadTokens, t.CacheKnownPromptTokens)
+	viewKpiCard(locales.UsageKpiCacheRead(), formatTokens(t.CacheReadTokens), func() {
+		ui.Text(locales.UsageKpiCacheHit(hitRate)).
+			Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.MaxLines(1))
+	})
+
+	viewKpiCard(locales.UsageKpiRequests(), formatCount(t.Requests), func() {
+		ui.Text(locales.UsageKpiSessions(formatCount(t.Sessions))).
+			Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.MaxLines(1))
+		if t.MedianTps != nil && *t.MedianTps > 0 {
+			ui.Text(locales.UsageKpiMedianTps(formatCount(*t.MedianTps))).
+				Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.MaxLines(1))
+		} else if t.ActiveSeconds > 0 {
+			ui.Text(formatDuration(t.ActiveSeconds)).
+				Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.MaxLines(1))
+		}
+		if t.Failed > 0 {
+			ui.Text(locales.UsageKpiFailures(formatCount(t.Failed))).
+				Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.Danger), s.FontFeatures("tnum"), s.MaxLines(1))
+		} else if t.Canceled > 0 {
+			ui.Text(locales.UsageKpiCanceled(formatCount(t.Canceled))).
+				Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.MaxLines(1))
+		}
+	})
+}
+
+func viewKpiCard(label, value string, sub func()) {
+	viewKpiCardReactive(label, func() string { return value }, sub)
+}
+
+func viewKpiCardReactive(label string, value func() string, sub func()) {
+	ui.Column().Style(
+		s.Width(s.Fill),
+		s.MinWidth(0),
+		s.Padding(theme.Space4),
+		s.Gap(theme.Space2),
+		s.Radius(theme.RadiusLG),
+		s.Background(theme.SurfaceCard),
+		s.BorderWidth(1),
+		s.BorderColor(theme.BorderSubtle),
+	).Children(func() {
+		ui.Text(label).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
+		kit.NumberText(kit.NumberPushed, value).
+			Style(theme.Text(theme.TextDisplay), s.FontWeight(600), s.MaxLines(1))
+		ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center), s.Wrap(true)).Children(sub)
+	})
+}

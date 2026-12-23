@@ -19,6 +19,7 @@ const (
 	SkeletonSettings
 	SkeletonPills
 	SkeletonCompactCard
+	SkeletonUsage
 )
 
 func skeletonPulseAlpha(p *ui.Painter) float32 {
@@ -151,6 +152,86 @@ func Skeleton(kind SkeletonKind) {
 			skeletonBar(s.Percent(68), 10, 4)
 			skeletonBar(s.Percent(84), 10, 4)
 			skeletonBar(s.Percent(52), 10, 4)
+		})
+
+	case SkeletonUsage:
+		ui.Column().Role(ui.RoleNone).Style(s.Width(s.Fill), s.Grow(1), s.Padding(theme.Space4, theme.Space5, theme.Space6, theme.Space5), s.Gap(theme.Space4)).Children(func() {
+			ui.Box().Style(s.Width(s.Fill), s.Columns(s.Repeat(4, s.Fr(1))), s.Gap(theme.Space3), s.Align(s.Stretch)).Children(func() {
+				for i := 0; i < 4; i++ {
+					ui.Column().Style(
+						s.Width(s.Fill),
+						s.MinWidth(0),
+						s.Padding(theme.Space4),
+						s.Gap(theme.Space2),
+						s.Radius(theme.RadiusLG),
+						s.Background(theme.SurfaceCard),
+						s.BorderWidth(1),
+						s.BorderColor(theme.BorderSubtle),
+					).Children(func() {
+						skeletonBar(s.Px(64), 11, 4)
+						skeletonBar(s.Px(96), 24, 6)
+						skeletonBar(s.Percent(72), 10, 4)
+					})
+				}
+				ui.Column().Style(
+					s.ColumnSpan(3),
+					s.Width(s.Fill),
+					s.MinWidth(0),
+					s.Padding(theme.Space4),
+					s.Gap(theme.Space3),
+					s.Radius(theme.RadiusLG),
+					s.Background(theme.SurfaceCard),
+					s.BorderWidth(1),
+					s.BorderColor(theme.BorderSubtle),
+				).Children(func() {
+					ui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
+						skeletonBar(s.Px(56), 14, 5)
+						ui.Spacer()
+						skeletonBar(s.Px(160), 26, 6)
+					})
+					skeletonBar(s.Percent(100), 220, 8)
+				})
+				ui.Column().Style(
+					s.Width(s.Fill),
+					s.MinWidth(0),
+					s.Padding(theme.Space4),
+					s.Gap(theme.Space3),
+					s.Radius(theme.RadiusLG),
+					s.Background(theme.SurfaceCard),
+					s.BorderWidth(1),
+					s.BorderColor(theme.BorderSubtle),
+				).Children(func() {
+					ui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
+						skeletonBar(s.Px(88), 14, 5)
+						ui.Spacer()
+						skeletonBar(s.Px(56), 18, 4)
+					})
+					skeletonBar(s.Percent(100), 150, 8)
+					skeletonBar(s.Percent(66), 10, 4)
+					ui.Spacer()
+				})
+			})
+			ui.Column().Style(
+				s.Width(s.Fill),
+				s.Radius(theme.RadiusLG),
+				s.Background(theme.SurfaceCard),
+				s.BorderWidth(1),
+				s.BorderColor(theme.BorderSubtle),
+				s.Padding(theme.Space4),
+				s.Gap(theme.Space3),
+			).Children(func() {
+				skeletonBar(s.Px(240), 26, 6)
+				for i := 0; i < 4; i++ {
+					ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(theme.Space3)).Children(func() {
+						skeletonBar(s.Px(16), 16, 4)
+						skeletonBar(s.Percent(28), 13, 4)
+						ui.Spacer()
+						skeletonBar(s.Px(64), 12, 4)
+						skeletonBar(s.Px(88), 6, 3)
+						skeletonBar(s.Px(56), 13, 4)
+					})
+				}
+			})
 		})
 
 	default:

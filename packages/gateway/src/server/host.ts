@@ -1,6 +1,8 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http"
+import { USAGE_PROVIDER_SIGNAL_CHANNEL, type UsageProviderSignal } from "@piggy/protocol"
 import { BrowserSession, browserSecretFile } from "../auth/browser-session.js"
 import { PiHostService, type PiHostServiceOptions } from "../app/service.js"
+import { UsageService } from "../domains/usage/index.js"
 import { defaultDirectoryPort, type DirectoryPort } from "../infra/directory.js"
 import { KeybindingsStore, keybindingsFile } from "../store/keybindings.js"
 import { PreferencesStore, preferencesFile } from "../store/preferences.js"
@@ -55,6 +57,8 @@ export class Gateway {
   private readonly keybindings: KeybindingsStore
   private readonly dailyNotes: DailyNotesStore
   private readonly boards: SessionBoardsStore
+  private readonly usage: UsageService
+  private readonly unsubscribeUsageSignal: () => void
 
   constructor(options: GatewayOptions = {}) {
     this.listenPort = options.port ?? 0
@@ -82,6 +86,18 @@ export class Gateway {
     this.keybindings = new KeybindingsStore(keybindingsFile(options.sessionDir, options.piggyHome))
     this.dailyNotes = new DailyNotesStore(dailyNotesDir(options.sessionDir, options.piggyHome))
     this.boards = new SessionBoardsStore(sessionBoardsDir(options.sessionDir, options.piggyHome))
+    this.usage = new UsageService({
+      sessionDir: options.sessionDir,
+      piggyHome: options.piggyHome,
+      agentDir: this.hostService.agentDir,
+    })
+    this.unsubscribeUsageSignal = this.hostService.eventBus.on(
+      USAGE_PROVIDER_SIGNAL_CHANNEL,
+      (data) => {
+        if (!data || typeof data !== "object") return
+        this.usage.ingestProviderSignal(data as UsageProviderSignal)
+      },
+    )
     const subagents = new Subagents({
       service: this.hostService,
       sessions: () => this.protocol.sessions,
@@ -234,6 +250,7 @@ export class Gateway {
         keybindings: this.keybindings,
         dailyNotes: this.dailyNotes,
         boards: this.boards,
+        usage: this.usage,
         sessions: this.protocol,
       })
 
@@ -293,6 +310,8 @@ export class Gateway {
     this.keybindings.close()
     await this.dailyNotes.close()
     await this.boards.close()
+    this.unsubscribeUsageSignal()
+    this.usage.close()
     await this.dispatcher.close()
     await this.protocol.close()
     this.broker.close()

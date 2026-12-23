@@ -23,25 +23,26 @@ type modelRow struct {
 }
 
 type ModelPickerSpec struct {
-	KeyPrefix   string
-	Current     func() gateway.ModelRef
-	Thinking    func() string
-	Levels      func() []string
-	Rev         func()
-	Open        *ui.Signal[bool]
-	Filter      *ui.Signal[string]
-	OnPick      func(gateway.ModelRef)
-	OnThinking  func(string)
-	OnReset     func()
-	OnConfigure func()
-	IsDefault   func() bool
-	Placement   ui.Placement
-	Trigger     []s.Attr
-	TitleSize   float32
-	TitleWeight s.Weight
+	KeyPrefix    string
+	Current      func() gateway.ModelRef
+	Thinking     func() string
+	Levels       func() []string
+	Rev          func()
+	Open         *ui.Signal[bool]
+	Filter       *ui.Signal[string]
+	OnPick       func(gateway.ModelRef)
+	OnThinking   func(string)
+	OnReset      func()
+	OnConfigure  func()
+	IsDefault    func() bool
+	QuotaWarning func(provider string) (string, bool)
+	Placement    ui.Placement
+	Trigger      []s.Attr
+	TitleSize    float32
+	TitleWeight  s.Weight
 }
 
-func viewModelPicker(ts *theme.ThemeState, st *State, hub *session.Hub, openProviders func()) {
+func viewModelPicker(ts *theme.ThemeState, st *State, hub *session.Hub, openProviders func(), quotaWarning func(provider string) (string, bool)) {
 	ui.Show(func() bool { return st.HasModelPicker.Get() && !st.ShellMode() }, func() {
 		ModelPicker(ts, hub, ModelPickerSpec{
 			Current:     st.CurrentModelSig.Get,
@@ -58,7 +59,8 @@ func viewModelPicker(ts *theme.ThemeState, st *State, hub *session.Hub, openProv
 				st.ModelRev.Get()
 				return hub.IsDefaultModel(st.CurrentModelSig.Get(), st.CurrentThinkingSig.Get())
 			},
-			Placement: ui.Placement{Side: ui.SideTop, Align: s.End, Offset: 8},
+			QuotaWarning: quotaWarning,
+			Placement:    ui.Placement{Side: ui.SideTop, Align: s.End, Offset: 8},
 			Trigger: []s.Attr{
 				s.Padding(theme.Space2, theme.Space3),
 				s.Radius(theme.RadiusFull),
@@ -128,6 +130,32 @@ func ModelPicker(ts *theme.ThemeState, hub *session.Hub, sp ModelPickerSpec) {
 	btn.OnClick(func() {
 		sp.Open.Set(!sp.Open.Peek())
 	})
+	if sp.QuotaWarning != nil {
+		ui.DynamicOn(func() string {
+			msg, ok := sp.QuotaWarning(sp.Current().Provider)
+			if !ok {
+				return ""
+			}
+			return msg
+		}, func(msg string) {
+			if msg == "" {
+				return
+			}
+			ui.ButtonBase().Key(k+"model-quota-warning").Label(msg).Tooltip(msg).Style(
+				s.Padding(theme.Space1),
+				s.Radius(theme.RadiusFull),
+				s.Align(s.Center),
+				s.Justify(s.Center),
+				s.NoShrink(true),
+				s.Cursor(s.CursorPointer),
+				s.Hover(s.Background(theme.HoverBg)),
+			).OnClick(func() {
+				sp.Open.Set(!sp.Open.Peek())
+			}).Children(func() {
+				theme.StaticIcon("triangle-alert", 14, s.Palette.Warning)
+			})
+		})
+	}
 
 	scope := ui.NewSignal(favoritesScope)
 	ui.Watch(sp.Open.Get, func(open, _ bool) {

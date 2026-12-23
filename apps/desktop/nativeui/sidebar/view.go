@@ -17,6 +17,7 @@ type Actions struct {
 	PickAndCreate       func()
 	Reconnect           func()
 	OpenSettings        func()
+	OpenUsage           func()
 	OpenProjectSettings func(cwd string)
 	TogglePinnedProject func(cwd string)
 	SetPinnedProjects   func(next []string)

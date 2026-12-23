@@ -31,6 +31,7 @@ type Actions struct {
 	RenderContextRing func()
 	PreviewImages     func(srcs []ui.ImageSource, names []string, index int)
 	OpenProviders     func()
+	QuotaWarning      func(provider string) (string, bool)
 }
 
 func (act Actions) sessionDragged() bool {
@@ -103,7 +104,7 @@ func viewSingleLinePill(ts *theme.ThemeState, st *State, hub *session.Hub, act A
 			if act.RenderContextRing != nil {
 				act.RenderContextRing()
 			}
-			viewModelPicker(ts, st, hub, act.OpenProviders)
+			viewModelPicker(ts, st, hub, act.OpenProviders, act.QuotaWarning)
 			viewActionButtons(ts, st, hub)
 		})
 		viewDropVeil(act, dropping, 24, false)
@@ -185,7 +186,7 @@ func viewMultilineCard(ts *theme.ThemeState, st *State, hub *session.Hub, act Ac
 			if act.RenderContextRing != nil {
 				act.RenderContextRing()
 			}
-			viewModelPicker(ts, st, hub, act.OpenProviders)
+			viewModelPicker(ts, st, hub, act.OpenProviders, act.QuotaWarning)
 			viewActionButtons(ts, st, hub)
 		})
 		viewDropVeil(act, dropping, 16, true)

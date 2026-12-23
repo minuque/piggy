@@ -290,6 +290,22 @@ func viewFooter(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) 
 				}
 			})
 			theme.ShortcutTooltip(ts, settings, locales.SettingsTitle, kit.KeybindingHint(hub.KeyFor, "piggy.settings.toggle"))
+			usageBtn := ui.Button("").Key("open-usage").Label(locales.UsageTitle()).Tooltip(locales.UsageTitle()).Style(
+				style.Padding(theme.IconButtonPad),
+				style.Background(style.Transparent),
+				style.BorderWidth(0),
+				style.Cursor(style.CursorPointer),
+				style.Hover(style.Background(theme.HoverBg)),
+				style.Pressed(style.Background(style.Palette.SurfacePressed)),
+			).OnClick(func() {
+				if act.OpenUsage != nil {
+					act.OpenUsage()
+				}
+			})
+			usageBtn.Children(func() {
+				theme.StaticIconFor(usageBtn, "bar-chart-2", 18, style.Palette.TextMuted, style.Palette.Text)
+			})
+			theme.ShortcutTooltip(ts, usageBtn, locales.UsageTitle, kit.KeybindingHint(hub.KeyFor, "piggy.usage.toggle"))
 			if act.HasPickDirectory && act.PickAndCreate != nil {
 				theme.IconButton("folder-plus", locales.SidebarPickFolder()).Key("pick-dir").OnClick(func() {
 					act.PickAndCreate()

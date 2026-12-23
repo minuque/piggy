@@ -67,6 +67,10 @@ type labClient struct {
 
 	loginProvider string
 	loginKind     string
+
+	usageSettings *gateway.UsageSettingsView
+	usageQuotas   *gateway.UsageQuotasResponse
+	usageRev      int
 }
 
 func (c *labClient) Address() string { return "127.0.0.1:41739" }
@@ -868,6 +872,9 @@ func (c *labClient) DoJSON(_ context.Context, method, path string, body any, out
 		return roundTrip(view, out)
 	}
 	if handled, err := c.providerRoute(method, route, body, out); handled && method != http.MethodGet {
+		return err
+	}
+	if handled, err := c.usageRoute(method, route, path, body, out); handled {
 		return err
 	}
 	if method != http.MethodGet || out == nil {

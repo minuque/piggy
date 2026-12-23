@@ -33,6 +33,10 @@ const QUICK_ROUTES = [
     "`apps/board-ui/src/`（改完跑 `pnpm --filter @piggy/board-ui build`）→ `packages/protocol/src/board.ts` → `packages/extensions/src/board/` → `packages/gateway/src/store/session-boards.ts`、`store/board-skeleton.ts`、`store/board-geometry.ts`、`server/boards.ts` → `apps/desktop/nativeui/gateway/board.go`、`boardpanel/`、`board_panel.go`、`session/board_tool.go`、`transcript/board_card.go`、`transcript/mermaid.go`",
   ],
   [
+    "用量统计 / 本地账本",
+    "`packages/protocol/src/usage.ts` → `packages/gateway/src/domains/usage/`、`server/usage.ts` → `apps/desktop/nativeui/gateway/usage.go`、`usage/`",
+  ],
+  [
     "模型工具 / 生图 / 分类",
     "`packages/protocol/src/model-tools.ts` → `packages/extensions/src/model-tools/` → `packages/gateway/src/server/model-tools.ts`、`app/session-tools.ts` → `apps/desktop/nativeui/session/model_tool.go`、`transcript/model_card.go`、`transcript/thumbs.go`、`kit/images.go`",
   ],
@@ -177,6 +181,11 @@ export const CODEMAP_SECTIONS = [
         layer: "L3",
         role: "上下文用量环、引用条、工具文档与预览窗口",
       },
+      {
+        dir: "apps/desktop/nativeui/usage",
+        layer: "L3",
+        role: "全局用量统计弹窗：KPI、趋势堆叠柱图、12 周热力图与模型/项目/会话下钻",
+      },
       { dir: "apps/desktop/nativeui/workspace", layer: "L3", role: "主区文件树与 Git 变更视图" },
       {
         dir: "apps/desktop/nativeui/terminalpanel",
@@ -280,6 +289,10 @@ export const CODEMAP_SECTIONS = [
       {
         dir: "packages/gateway/src/domains/workspace",
         role: "已授权工作区、Git 状态、占用与隔离策略、托管 worktree 与合入",
+      },
+      {
+        dir: "packages/gateway/src/domains/usage",
+        role: "用量统计派生 SQLite 账本、增量 JSONL 扫描、双轨计费与聚合",
       },
       { dir: "packages/gateway/src/infra", role: "本机目录/Git diff/gitignore、Pi 定位与按需加载" },
       {

@@ -7,7 +7,9 @@ import {
   getAgentDir,
   SettingsManager,
   type EventBus,
+  type ExtensionFactory,
 } from "@earendil-works/pi-coding-agent"
+import { USAGE_PROVIDER_SIGNAL_CHANNEL, type UsageProviderSignal } from "@piggy/protocol"
 import { existsSync, readFileSync } from "node:fs"
 import { join, resolve } from "node:path"
 import type { ExtensionAllowlist } from "../../store/extension-allowlist.js"
@@ -38,6 +40,42 @@ class PiggyResourceLoader extends DefaultResourceLoader {
   }
 }
 
+function createUsageSignalExtension(): ExtensionFactory {
+  return (pi) => {
+    pi.on("after_provider_response", (event, ctx) => {
+      try {
+        const provider = ctx.model?.provider
+        if (!provider) return
+        const payload: UsageProviderSignal = {
+          provider: String(provider),
+          status: event.status,
+          headers: event.headers,
+          timestamp: Date.now(),
+        }
+        pi.events.emit(USAGE_PROVIDER_SIGNAL_CHANNEL, payload)
+      } catch {}
+    })
+
+    pi.on("provider_stream_event", (event) => {
+      try {
+        if (
+          event.data &&
+          typeof event.data === "object" &&
+          !Array.isArray(event.data) &&
+          (event.data as { type?: unknown }).type === "rate_limit_event"
+        ) {
+          const payload: UsageProviderSignal = {
+            provider: String(event.provider),
+            streamData: event.data,
+            timestamp: Date.now(),
+          }
+          pi.events.emit(USAGE_PROVIDER_SIGNAL_CHANNEL, payload)
+        }
+      } catch {}
+    })
+  }
+}
+
 export async function createResourceLoader(
   cwd: string,
   options: ResourceLoaderOptions = {},
@@ -61,6 +99,7 @@ export async function createResourceLoader(
         createCodemodeExtension(),
         createToolSearchExtension(),
         ...(options.mcp === false ? [] : [createMcpExtension()]),
+        createUsageSignalExtension(),
       ],
     },
   )

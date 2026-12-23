@@ -5,6 +5,7 @@ import {
   type AttachmentErrorCode,
   sanitizeMimeType,
 } from "../domains/session/index.js"
+import { UsageValidationError } from "../domains/usage/index.js"
 import { GatewayError, SessionNotFoundError } from "../core/runtime-types.js"
 import type { PiHostService } from "../app/service.js"
 import type { DirectoryPort } from "../infra/directory.js"
@@ -27,16 +28,16 @@ import { boardError, boardRoutes } from "./boards.js"
 import type { Dispatcher } from "./dispatcher.js"
 import { dailyError, dailyRoutes } from "./daily.js"
 import { fsRoutes } from "./fs-routes.js"
+import { usageRoutes, type UsageRequestDeps } from "./usage.js"
 import {
   HttpError,
   HttpRouter,
-  type HttpDeps,
   type HttpRouteTable,
   type MapError,
   defaultMapError,
 } from "./router.js"
 
-export type PlatformRequestDeps = HttpDeps & {
+export type PlatformRequestDeps = UsageRequestDeps & {
   hostService: PiHostService
   platformPort: DirectoryPort
   preferences: PreferencesStore
@@ -298,6 +299,9 @@ const platformError: MapError = (error, route) => {
   if (error instanceof SessionArchivesCorruptedError)
     return new HttpError(409, "SESSION_ARCHIVES_CORRUPTED")
 
+  if (error instanceof UsageValidationError)
+    return new HttpError(400, "INVALID_REQUEST", error.message)
+
   const known = dailyError(error) ?? boardError(error)
 
   if (known) return known
@@ -311,7 +315,7 @@ const platformError: MapError = (error, route) => {
   return defaultMapError(error, route)
 }
 const platformRouter = new HttpRouter<PlatformRequestDeps>(
-  { ...platformRoutes, ...fsRoutes, ...dailyRoutes, ...boardRoutes },
+  { ...platformRoutes, ...fsRoutes, ...dailyRoutes, ...boardRoutes, ...usageRoutes },
   platformError,
 )
 
