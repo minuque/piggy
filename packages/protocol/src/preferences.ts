@@ -33,6 +33,26 @@ export type UserChatMaxWidth = number
 
 export type UserSidebarMode = "folders" | "inbox"
 
+export type NotifyPosition =
+  | "top-left"
+  | "top-center"
+  | "top-right"
+  | "bottom-left"
+  | "bottom-center"
+  | "bottom-right"
+
+export type NotifySound =
+  | "none"
+  | "zeron-done"
+  | "zeron-request"
+  | "zeron-attention"
+  | "qq-classic"
+  | "qq-modern"
+  | "wechat"
+  | "chime"
+  | "rise"
+  | "error-low"
+
 export type UserRailSection = "environment" | "git" | "context" | "tasks"
 
 export interface UserRailLayout {
@@ -63,6 +83,13 @@ export interface UserPreferences {
   notifyComplete: boolean
   notifyInput: boolean
   notifyError: boolean
+  notifySound: boolean
+  notifyVolume: number
+  notifyCompleteSound: NotifySound
+  notifyInputSound: NotifySound
+  notifyErrorSound: NotifySound
+  notifySessionPosition: NotifyPosition
+  notifyToastPosition: NotifyPosition
   composerRichText: boolean
   glass: boolean
   userName: string

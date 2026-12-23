@@ -25,11 +25,18 @@ func DefaultPreferences() gateway.UserPreferences {
 		CodeSize:            13,
 		Locale:              "zh-CN",
 		ChatMaxWidth:        832,
-		Notify:              true,
-		NotifyComplete:      true,
-		NotifyInput:         true,
-		NotifyError:         true,
-		ComposerRichText:    true,
+		Notify:                true,
+		NotifyComplete:        true,
+		NotifyInput:           true,
+		NotifyError:           true,
+		NotifySound:           true,
+		NotifyVolume:          70,
+		NotifyCompleteSound:   "zeron-done",
+		NotifyInputSound:      "zeron-request",
+		NotifyErrorSound:      "zeron-attention",
+		NotifySessionPosition: "top-right",
+		NotifyToastPosition:   "top-center",
+		ComposerRichText:      true,
 		Glass:               true,
 		SidebarMode:         "folders",
 		SidebarWorkingShelf: true,
@@ -58,7 +65,79 @@ func NormalizePreferences(p gateway.UserPreferences) gateway.UserPreferences {
 	if p.SidebarMode != "folders" && p.SidebarMode != "inbox" {
 		p.SidebarMode = "folders"
 	}
+	p.NotifyVolume = NormalizeNotifyVolume(p.NotifyVolume)
+	p.NotifyCompleteSound = NormalizeNotifySound(p.NotifyCompleteSound, d.NotifyCompleteSound)
+	p.NotifyInputSound = NormalizeNotifySound(p.NotifyInputSound, d.NotifyInputSound)
+	p.NotifyErrorSound = NormalizeNotifySound(p.NotifyErrorSound, d.NotifyErrorSound)
+	p.NotifySessionPosition, p.NotifyToastPosition = ResolveNotifyPositions(p.NotifySessionPosition, p.NotifyToastPosition)
 	return p
+}
+
+const (
+	NotifyVolumeMin  = 0
+	NotifyVolumeMax  = 100
+	NotifyVolumeStep = 5
+)
+
+var NotifyPositions = []string{
+	"top-left",
+	"top-center",
+	"top-right",
+	"bottom-left",
+	"bottom-center",
+	"bottom-right",
+}
+
+var NotifySounds = []string{
+	"none",
+	"zeron-done",
+	"zeron-request",
+	"zeron-attention",
+	"qq-classic",
+	"qq-modern",
+	"wechat",
+	"chime",
+	"rise",
+	"error-low",
+}
+
+func NormalizeNotifyVolume(v int) int {
+	if v < NotifyVolumeMin {
+		return NotifyVolumeMin
+	}
+	if v > NotifyVolumeMax {
+		return NotifyVolumeMax
+	}
+	step := NotifyVolumeStep
+	return ((v + step/2) / step) * step
+}
+
+func NormalizeNotifySound(v, fallback string) string {
+	if slices.Contains(NotifySounds, v) {
+		return v
+	}
+	return fallback
+}
+
+func NormalizeNotifyPosition(v, fallback string) string {
+	if slices.Contains(NotifyPositions, v) {
+		return v
+	}
+	return fallback
+}
+
+func ResolveNotifyPositions(sessionPos, toastPos string) (string, string) {
+	d := DefaultPreferences()
+	sp := NormalizeNotifyPosition(sessionPos, d.NotifySessionPosition)
+	tp := NormalizeNotifyPosition(toastPos, d.NotifyToastPosition)
+	if tp == sp {
+		if sp == d.NotifyToastPosition {
+			tp = d.NotifySessionPosition
+		} else {
+			tp = d.NotifyToastPosition
+		}
+	}
+	return sp, tp
 }
 
 func NormalizeMarkdownLineHeight(v float64) float64 {

@@ -386,10 +386,17 @@ type UserPreferences struct {
 	Contrast             int                    `json:"contrast,omitempty"`
 	Locale               string                 `json:"locale,omitempty"`
 	ChatMaxWidth         int                    `json:"chatMaxWidth"`
-	Notify               bool                   `json:"notify"`
-	NotifyComplete       bool                   `json:"notifyComplete"`
-	NotifyInput          bool                   `json:"notifyInput"`
-	NotifyError          bool                   `json:"notifyError"`
+	Notify                bool                   `json:"notify"`
+	NotifyComplete        bool                   `json:"notifyComplete"`
+	NotifyInput           bool                   `json:"notifyInput"`
+	NotifyError           bool                   `json:"notifyError"`
+	NotifySound           bool                   `json:"notifySound"`
+	NotifyVolume          int                    `json:"notifyVolume"`
+	NotifyCompleteSound   string                 `json:"notifyCompleteSound,omitempty"`
+	NotifyInputSound      string                 `json:"notifyInputSound,omitempty"`
+	NotifyErrorSound      string                 `json:"notifyErrorSound,omitempty"`
+	NotifySessionPosition string                 `json:"notifySessionPosition,omitempty"`
+	NotifyToastPosition   string                 `json:"notifyToastPosition,omitempty"`
 	ComposerRichText     bool                   `json:"composerRichText"`
 	Glass                bool                   `json:"glass"`
 	UserName             string                 `json:"userName,omitempty"`

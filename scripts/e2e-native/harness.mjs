@@ -485,6 +485,7 @@ export async function launchNativeWindow(binPath, envOverrides, verify) {
       PIGGY_GATEWAY_PORT: "0",
       PIGGY_GATEWAY_ENTRY: gatewayEntry,
       PIGGY_APP_NAME: `piggy-e2e-${process.pid}-${autoPort}`,
+      PIGGY_DISABLE_SOUND: "1",
       MYGO_AUTOMATION: `tcp:127.0.0.1:${autoPort}`,
       MYGO_LOCALE: "zh-Hans",
       ...envOverrides,

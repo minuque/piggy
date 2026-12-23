@@ -178,7 +178,41 @@ export async function runSettingsScenario(binPath) {
         await app.waitForText("设置应用于")
 
         await app.pressKey("stab:notifications")
+        await app.waitForText("应用内通知")
+        await app.waitForText("提示音")
         await app.waitForText("系统通知")
+        await app.waitForKey("pref-notify-sound")
+        await app.waitForKey("pref-notify-volume")
+        await app.waitForKey("pref-notify-complete-sound")
+        await app.waitForKey("pref-notify-input-sound")
+        await app.waitForKey("pref-notify-error-sound")
+        await app.waitForKey("pref-notify-complete-sound-preview")
+
+        const blockedSessionPos = await app.waitForKey("pref-notify-session-pos:top-center")
+        assert.ok(
+          (blockedSessionPos.states ?? []).includes("disabled"),
+          "session position top-center should be disabled when used by general toast",
+        )
+        const blockedToastPos = await app.waitForKey("pref-notify-toast-pos:top-right")
+        assert.ok(
+          (blockedToastPos.states ?? []).includes("disabled"),
+          "toast position top-right should be disabled when used by session notice",
+        )
+        await app.pressKey("pref-notify-session-pos:bottom-right")
+        await app.waitForText("已保存")
+        let nextBlockedToast
+        for (let i = 0; i < 40; i++) {
+          const nodes = await app.getNodes()
+          nextBlockedToast = nodes.find((n) => n.key === "pref-notify-toast-pos:bottom-right")
+          if ((nextBlockedToast?.states ?? []).includes("disabled")) break
+          await sleep(100)
+        }
+        assert.ok(
+          (nextBlockedToast?.states ?? []).includes("disabled"),
+          "toast position bottom-right should become disabled after session notice moves there",
+        )
+        await app.pressKey("pref-notify-complete-sound-preview")
+
         await app.waitForKey("pref-notify-complete")
         await app.waitForKey("pref-notify-input")
         await app.waitForKey("pref-notify-error")
@@ -247,6 +281,11 @@ export async function runSettingsScenario(binPath) {
     const prefs = JSON.parse(prefsRaw)
     assert.equal(prefs.notify, false, "notify preference must persist to disk")
     assert.equal(prefs.notifyComplete, false, "notifyComplete preference must persist to disk")
+    assert.equal(
+      prefs.notifySessionPosition,
+      "bottom-right",
+      "notifySessionPosition preference must persist to disk",
+    )
 
     await launchNativeWindow(
       binPath,
@@ -276,6 +315,22 @@ export async function runSettingsScenario(binPath) {
         assert.ok(
           !(completeSwitch.states ?? []).includes("checked"),
           "persisted notifyComplete=false should remain unchecked after restart",
+        )
+        const sessionBottomRight = nodes.find(
+          (n) => n.key === "pref-notify-session-pos:bottom-right",
+        )
+        assert.ok(
+          sessionBottomRight,
+          "pref-notify-session-pos:bottom-right should exist after restart",
+        )
+        assert.ok(
+          (sessionBottomRight.states ?? []).includes("checked"),
+          "persisted notifySessionPosition=bottom-right should remain checked after restart",
+        )
+        const toastBottomRight = nodes.find((n) => n.key === "pref-notify-toast-pos:bottom-right")
+        assert.ok(
+          (toastBottomRight?.states ?? []).includes("disabled"),
+          "toast position bottom-right should remain disabled after restart",
         )
       },
     )

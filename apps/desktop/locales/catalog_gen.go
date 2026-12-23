@@ -10690,6 +10690,378 @@ func (msgs Messages) NotifyView() string {
 	return Catalog.Format(msgs.locale, "notifyView", nil)
 }
 
+// NotifySectionInApp says "In-app notifications"
+// in the language the app shows.
+func NotifySectionInApp() string {
+	return Catalog.Say("notifySectionInApp", nil)
+}
+
+// NotifySectionInApp says "In-app notifications"
+// in the language of msgs.
+func (msgs Messages) NotifySectionInApp() string {
+	return Catalog.Format(msgs.locale, "notifySectionInApp", nil)
+}
+
+// NotifySectionSounds says "Sounds"
+// in the language the app shows.
+func NotifySectionSounds() string {
+	return Catalog.Say("notifySectionSounds", nil)
+}
+
+// NotifySectionSounds says "Sounds"
+// in the language of msgs.
+func (msgs Messages) NotifySectionSounds() string {
+	return Catalog.Format(msgs.locale, "notifySectionSounds", nil)
+}
+
+// NotifySectionSystem says "System notifications"
+// in the language the app shows.
+func NotifySectionSystem() string {
+	return Catalog.Say("notifySectionSystem", nil)
+}
+
+// NotifySectionSystem says "System notifications"
+// in the language of msgs.
+func (msgs Messages) NotifySectionSystem() string {
+	return Catalog.Format(msgs.locale, "notifySectionSystem", nil)
+}
+
+// NotifySessionPos says "Session notice position"
+// in the language the app shows.
+func NotifySessionPos() string {
+	return Catalog.Say("notifySessionPos", nil)
+}
+
+// NotifySessionPos says "Session notice position"
+// in the language of msgs.
+func (msgs Messages) NotifySessionPos() string {
+	return Catalog.Format(msgs.locale, "notifySessionPos", nil)
+}
+
+// NotifyToastPos says "General toast position"
+// in the language the app shows.
+func NotifyToastPos() string {
+	return Catalog.Say("notifyToastPos", nil)
+}
+
+// NotifyToastPos says "General toast position"
+// in the language of msgs.
+func (msgs Messages) NotifyToastPos() string {
+	return Catalog.Format(msgs.locale, "notifyToastPos", nil)
+}
+
+// NotifyPosTopLeft says "Top left"
+// in the language the app shows.
+func NotifyPosTopLeft() string {
+	return Catalog.Say("notifyPosTopLeft", nil)
+}
+
+// NotifyPosTopLeft says "Top left"
+// in the language of msgs.
+func (msgs Messages) NotifyPosTopLeft() string {
+	return Catalog.Format(msgs.locale, "notifyPosTopLeft", nil)
+}
+
+// NotifyPosTopCenter says "Top center"
+// in the language the app shows.
+func NotifyPosTopCenter() string {
+	return Catalog.Say("notifyPosTopCenter", nil)
+}
+
+// NotifyPosTopCenter says "Top center"
+// in the language of msgs.
+func (msgs Messages) NotifyPosTopCenter() string {
+	return Catalog.Format(msgs.locale, "notifyPosTopCenter", nil)
+}
+
+// NotifyPosTopRight says "Top right"
+// in the language the app shows.
+func NotifyPosTopRight() string {
+	return Catalog.Say("notifyPosTopRight", nil)
+}
+
+// NotifyPosTopRight says "Top right"
+// in the language of msgs.
+func (msgs Messages) NotifyPosTopRight() string {
+	return Catalog.Format(msgs.locale, "notifyPosTopRight", nil)
+}
+
+// NotifyPosBottomLeft says "Bottom left"
+// in the language the app shows.
+func NotifyPosBottomLeft() string {
+	return Catalog.Say("notifyPosBottomLeft", nil)
+}
+
+// NotifyPosBottomLeft says "Bottom left"
+// in the language of msgs.
+func (msgs Messages) NotifyPosBottomLeft() string {
+	return Catalog.Format(msgs.locale, "notifyPosBottomLeft", nil)
+}
+
+// NotifyPosBottomCenter says "Bottom center"
+// in the language the app shows.
+func NotifyPosBottomCenter() string {
+	return Catalog.Say("notifyPosBottomCenter", nil)
+}
+
+// NotifyPosBottomCenter says "Bottom center"
+// in the language of msgs.
+func (msgs Messages) NotifyPosBottomCenter() string {
+	return Catalog.Format(msgs.locale, "notifyPosBottomCenter", nil)
+}
+
+// NotifyPosBottomRight says "Bottom right"
+// in the language the app shows.
+func NotifyPosBottomRight() string {
+	return Catalog.Say("notifyPosBottomRight", nil)
+}
+
+// NotifyPosBottomRight says "Bottom right"
+// in the language of msgs.
+func (msgs Messages) NotifyPosBottomRight() string {
+	return Catalog.Format(msgs.locale, "notifyPosBottomRight", nil)
+}
+
+// NotifyPosOccupiedBySession says "In use by session notices"
+// in the language the app shows.
+func NotifyPosOccupiedBySession() string {
+	return Catalog.Say("notifyPosOccupiedBySession", nil)
+}
+
+// NotifyPosOccupiedBySession says "In use by session notices"
+// in the language of msgs.
+func (msgs Messages) NotifyPosOccupiedBySession() string {
+	return Catalog.Format(msgs.locale, "notifyPosOccupiedBySession", nil)
+}
+
+// NotifyPosOccupiedByToast says "In use by general toasts"
+// in the language the app shows.
+func NotifyPosOccupiedByToast() string {
+	return Catalog.Say("notifyPosOccupiedByToast", nil)
+}
+
+// NotifyPosOccupiedByToast says "In use by general toasts"
+// in the language of msgs.
+func (msgs Messages) NotifyPosOccupiedByToast() string {
+	return Catalog.Format(msgs.locale, "notifyPosOccupiedByToast", nil)
+}
+
+// NotifySoundEnable says "Play notification sounds"
+// in the language the app shows.
+func NotifySoundEnable() string {
+	return Catalog.Say("notifySoundEnable", nil)
+}
+
+// NotifySoundEnable says "Play notification sounds"
+// in the language of msgs.
+func (msgs Messages) NotifySoundEnable() string {
+	return Catalog.Format(msgs.locale, "notifySoundEnable", nil)
+}
+
+// NotifySoundEnableDesc says "Play a chime when an in-app session notice appears while the window is focused"
+// in the language the app shows.
+func NotifySoundEnableDesc() string {
+	return Catalog.Say("notifySoundEnableDesc", nil)
+}
+
+// NotifySoundEnableDesc says "Play a chime when an in-app session notice appears while the window is focused"
+// in the language of msgs.
+func (msgs Messages) NotifySoundEnableDesc() string {
+	return Catalog.Format(msgs.locale, "notifySoundEnableDesc", nil)
+}
+
+// NotifyVolume says "Notification volume"
+// in the language the app shows.
+func NotifyVolume() string {
+	return Catalog.Say("notifyVolume", nil)
+}
+
+// NotifyVolume says "Notification volume"
+// in the language of msgs.
+func (msgs Messages) NotifyVolume() string {
+	return Catalog.Format(msgs.locale, "notifyVolume", nil)
+}
+
+// NotifyVolumeDesc says "Applies to in-app notification chimes and previews"
+// in the language the app shows.
+func NotifyVolumeDesc() string {
+	return Catalog.Say("notifyVolumeDesc", nil)
+}
+
+// NotifyVolumeDesc says "Applies to in-app notification chimes and previews"
+// in the language of msgs.
+func (msgs Messages) NotifyVolumeDesc() string {
+	return Catalog.Format(msgs.locale, "notifyVolumeDesc", nil)
+}
+
+// NotifyCompleteSound says "Turn finished sound"
+// in the language the app shows.
+func NotifyCompleteSound() string {
+	return Catalog.Say("notifyCompleteSound", nil)
+}
+
+// NotifyCompleteSound says "Turn finished sound"
+// in the language of msgs.
+func (msgs Messages) NotifyCompleteSound() string {
+	return Catalog.Format(msgs.locale, "notifyCompleteSound", nil)
+}
+
+// NotifyInputSound says "Waiting for input sound"
+// in the language the app shows.
+func NotifyInputSound() string {
+	return Catalog.Say("notifyInputSound", nil)
+}
+
+// NotifyInputSound says "Waiting for input sound"
+// in the language of msgs.
+func (msgs Messages) NotifyInputSound() string {
+	return Catalog.Format(msgs.locale, "notifyInputSound", nil)
+}
+
+// NotifyErrorSound says "Error sound"
+// in the language the app shows.
+func NotifyErrorSound() string {
+	return Catalog.Say("notifyErrorSound", nil)
+}
+
+// NotifyErrorSound says "Error sound"
+// in the language of msgs.
+func (msgs Messages) NotifyErrorSound() string {
+	return Catalog.Format(msgs.locale, "notifyErrorSound", nil)
+}
+
+// NotifyPreviewSound says "Preview sound"
+// in the language the app shows.
+func NotifyPreviewSound() string {
+	return Catalog.Say("notifyPreviewSound", nil)
+}
+
+// NotifyPreviewSound says "Preview sound"
+// in the language of msgs.
+func (msgs Messages) NotifyPreviewSound() string {
+	return Catalog.Format(msgs.locale, "notifyPreviewSound", nil)
+}
+
+// NotifySoundNone says "None"
+// in the language the app shows.
+func NotifySoundNone() string {
+	return Catalog.Say("notifySoundNone", nil)
+}
+
+// NotifySoundNone says "None"
+// in the language of msgs.
+func (msgs Messages) NotifySoundNone() string {
+	return Catalog.Format(msgs.locale, "notifySoundNone", nil)
+}
+
+// NotifySoundZeronDone says "Soft Resolve (Zeron)"
+// in the language the app shows.
+func NotifySoundZeronDone() string {
+	return Catalog.Say("notifySoundZeronDone", nil)
+}
+
+// NotifySoundZeronDone says "Soft Resolve (Zeron)"
+// in the language of msgs.
+func (msgs Messages) NotifySoundZeronDone() string {
+	return Catalog.Format(msgs.locale, "notifySoundZeronDone", nil)
+}
+
+// NotifySoundZeronRequest says "Soft Invite (Zeron)"
+// in the language the app shows.
+func NotifySoundZeronRequest() string {
+	return Catalog.Say("notifySoundZeronRequest", nil)
+}
+
+// NotifySoundZeronRequest says "Soft Invite (Zeron)"
+// in the language of msgs.
+func (msgs Messages) NotifySoundZeronRequest() string {
+	return Catalog.Format(msgs.locale, "notifySoundZeronRequest", nil)
+}
+
+// NotifySoundZeronAttention says "Muted Alert (Zeron)"
+// in the language the app shows.
+func NotifySoundZeronAttention() string {
+	return Catalog.Say("notifySoundZeronAttention", nil)
+}
+
+// NotifySoundZeronAttention says "Muted Alert (Zeron)"
+// in the language of msgs.
+func (msgs Messages) NotifySoundZeronAttention() string {
+	return Catalog.Format(msgs.locale, "notifySoundZeronAttention", nil)
+}
+
+// NotifySoundQQClassic says "Classic Double Beep"
+// in the language the app shows.
+func NotifySoundQQClassic() string {
+	return Catalog.Say("notifySoundQQClassic", nil)
+}
+
+// NotifySoundQQClassic says "Classic Double Beep"
+// in the language of msgs.
+func (msgs Messages) NotifySoundQQClassic() string {
+	return Catalog.Format(msgs.locale, "notifySoundQQClassic", nil)
+}
+
+// NotifySoundQQModern says "Crisp Bubble"
+// in the language the app shows.
+func NotifySoundQQModern() string {
+	return Catalog.Say("notifySoundQQModern", nil)
+}
+
+// NotifySoundQQModern says "Crisp Bubble"
+// in the language of msgs.
+func (msgs Messages) NotifySoundQQModern() string {
+	return Catalog.Format(msgs.locale, "notifySoundQQModern", nil)
+}
+
+// NotifySoundWechat says "Gentle Ding-Dong"
+// in the language the app shows.
+func NotifySoundWechat() string {
+	return Catalog.Say("notifySoundWechat", nil)
+}
+
+// NotifySoundWechat says "Gentle Ding-Dong"
+// in the language of msgs.
+func (msgs Messages) NotifySoundWechat() string {
+	return Catalog.Format(msgs.locale, "notifySoundWechat", nil)
+}
+
+// NotifySoundChime says "Clear Chime"
+// in the language the app shows.
+func NotifySoundChime() string {
+	return Catalog.Say("notifySoundChime", nil)
+}
+
+// NotifySoundChime says "Clear Chime"
+// in the language of msgs.
+func (msgs Messages) NotifySoundChime() string {
+	return Catalog.Format(msgs.locale, "notifySoundChime", nil)
+}
+
+// NotifySoundRise says "Rising Chime"
+// in the language the app shows.
+func NotifySoundRise() string {
+	return Catalog.Say("notifySoundRise", nil)
+}
+
+// NotifySoundRise says "Rising Chime"
+// in the language of msgs.
+func (msgs Messages) NotifySoundRise() string {
+	return Catalog.Format(msgs.locale, "notifySoundRise", nil)
+}
+
+// NotifySoundErrorLow says "Low Alert"
+// in the language the app shows.
+func NotifySoundErrorLow() string {
+	return Catalog.Say("notifySoundErrorLow", nil)
+}
+
+// NotifySoundErrorLow says "Low Alert"
+// in the language of msgs.
+func (msgs Messages) NotifySoundErrorLow() string {
+	return Catalog.Format(msgs.locale, "notifySoundErrorLow", nil)
+}
+
 // ExtInheritedBadge says "Inherited"
 // in the language the app shows.
 func ExtInheritedBadge() string {

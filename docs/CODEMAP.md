@@ -56,7 +56,7 @@
 | `apps/desktop/nativeui/browserpanel/` `L3` | 内嵌浏览器标签页、脚本、挂起与 RPC | `rpc.go`、`scripts.go`、`state.go`、`suspend.go`、`tabs.go`、`view.go`（+1 测试） |
 | `apps/desktop/nativeui/dailynotes/` `L3` | 每日笔记面板：富文本编辑、段落级合并、自动保存、历史与批注 | `comments_view.go`、`diff.go`、`dispatch.go`、`focus.go`、`history.go`、`links.go`、`merge.go`、`remark.go`、`source.go`、`state.go`、`view.go`（+2 测试） |
 | `apps/desktop/nativeui/header/` `L3` | 主区顶栏标题与视图切换按钮 | `access.go`、`header.go`、`view_switch.go` |
-| `apps/desktop/nativeui/notices/` `L3` | 右上角通知、会话事件提醒与系统通知 | `notices.go`（+1 测试） |
+| `apps/desktop/nativeui/notices/` `L3` | 右上角通知、会话事件提醒与系统通知 | `notices.go`、`sound.go`（+1 测试） |
 | `apps/desktop/nativeui/changelog/` `L3` | 更新日志弹窗 | `changelog.go` |
 | `apps/desktop/nativeui/splash/` `L3` | 启动页 | `splash.go` |
 | `apps/desktop/nativeui/telemetry/` `L3` | 顶栏资源与界面延迟采样 | `telemetry.go`（+1 测试） |

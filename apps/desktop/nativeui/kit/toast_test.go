@@ -39,7 +39,7 @@ func TestToastViewportTopCenter(t *testing.T) {
 		c := ui.Current()
 		ctx = c
 		ui.Effect(func() { ts.Apply(c) })
-		ToastViewport(ts)
+		ToastViewport(ts, nil)
 		ui.Button("UnderBtn").Style(s.Position(s.Absolute), s.Left(10), s.Top(60), s.Width(120), s.Height(30)).OnClick(func() { under++ })
 	}, 1100, 720)
 
@@ -114,7 +114,7 @@ func TestNoticeStackTopRight(t *testing.T) {
 	tt := ui.NewTester(func() {
 		c := ui.Current()
 		ui.Effect(func() { ts.Apply(c) })
-		NoticeStack(ts, items, func() string { return "Close" }, func(id string) {
+		NoticeStack(ts, items, nil, func() string { return "Close" }, func(id string) {
 			closed = id
 			items.Update(func(list []ui.Toast) []ui.Toast {
 				next := make([]ui.Toast, 0, len(list))
@@ -171,7 +171,7 @@ func TestErrorToastCopy(t *testing.T) {
 		c := ui.Current()
 		ctx = c
 		ui.Effect(func() { ts.Apply(c) })
-		ToastViewport(ts)
+		ToastViewport(ts, nil)
 	}, 1100, 720)
 
 	ctx.AddToast(ui.Toast{ID: "err", Type: "error", Title: "BoomToast", Description: "detail line", Timeout: -1})
@@ -193,7 +193,7 @@ func TestNoticeStackCloseDismisses(t *testing.T) {
 		c := ui.Current()
 		ui.Effect(func() { ts.Apply(c) })
 		ui.ButtonBase().Label("Under").OnClick(func() { closed = "under" }).Style(s.Position(s.Absolute), s.Top(0), s.Left(0), s.Right(0), s.Bottom(0))
-		NoticeStack(ts, items, func() string { return "CloseNotice" }, func(id string) { closed = id })
+		NoticeStack(ts, items, nil, func() string { return "CloseNotice" }, func(id string) { closed = id })
 	}, 1100, 720)
 
 	items.Set([]ui.Toast{{ID: "sess:a:complete", Type: "success", Title: "Done", Timeout: -1}})
@@ -206,5 +206,49 @@ func TestNoticeStackCloseDismisses(t *testing.T) {
 	tt.ClickAt(ui.Point{X: r.X + r.W - 2, Y: r.Y + 2})
 	if closed != "sess:a:complete" {
 		t.Fatalf("notice dismiss id = %q, want sess:a:complete", closed)
+	}
+}
+
+func TestNoticeStackPositions(t *testing.T) {
+	ts := theme.NewThemeState()
+	items := ui.NewSignalFunc[[]ui.Toast](nil, nil)
+	pos := ui.NewSignal("bottom-left")
+	tt := ui.NewTester(func() {
+		c := ui.Current()
+		ui.Effect(func() { ts.Apply(c) })
+		NoticeStack(ts, items, pos, func() string { return "Close" }, nil)
+	}, 1100, 720)
+
+	items.Set([]ui.Toast{{ID: "sess:pos", Type: "success", Title: "PosCard", Timeout: -1}})
+	tt.Frame()
+	tt.Advance(600 * time.Millisecond)
+	r, ok := tt.Find("PosCard")
+	if !ok {
+		t.Fatalf("bottom-left notice not showing")
+	}
+	if r.X > 360 || r.Y < 500 {
+		t.Fatalf("bottom-left rect = %v, want left-bottom area", r)
+	}
+
+	pos.Set("bottom-right")
+	tt.Frame()
+	tt.Advance(600 * time.Millisecond)
+	r, ok = tt.Find("PosCard")
+	if !ok {
+		t.Fatalf("bottom-right notice not showing")
+	}
+	if r.X < 550 || r.Y < 500 {
+		t.Fatalf("bottom-right rect = %v, want right-bottom area", r)
+	}
+
+	pos.Set("top-left")
+	tt.Frame()
+	tt.Advance(600 * time.Millisecond)
+	r, ok = tt.Find("PosCard")
+	if !ok {
+		t.Fatalf("top-left notice not showing")
+	}
+	if r.X > 360 || r.Y < 54 || r.Y > 200 {
+		t.Fatalf("top-left rect = %v, want left-top area", r)
 	}
 }

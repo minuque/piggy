@@ -267,10 +267,11 @@ func ProjectsModule(host *shared.Host, st *State) shared.TabModule {
 func NotificationsModule(host *shared.Host, st *State) shared.TabModule {
 	st.Host = host
 	return shared.TabModule{
-		Key:    "notifications",
-		Icon:   "bell",
-		Label:  locales.SettingsTabNotifications,
-		Layout: shared.PaneScroll,
+		Key:      "notifications",
+		Icon:     "bell",
+		Label:    locales.SettingsTabNotifications,
+		Keywords: []string{"sound", "提示音", "volume", "音量", "position", "位置", "toast", "提醒"},
+		Layout:   shared.PaneScroll,
 		Load: func(hub *session.Hub, scope string, quiet bool) {
 			loadPreferencesTab(host, hub, quiet)
 		},

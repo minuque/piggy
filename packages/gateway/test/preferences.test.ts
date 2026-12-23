@@ -37,6 +37,13 @@ const DEFAULT_BODY = {
   notifyComplete: true,
   notifyInput: true,
   notifyError: true,
+  notifySound: true,
+  notifyVolume: 70,
+  notifyCompleteSound: "zeron-done",
+  notifyInputSound: "zeron-request",
+  notifyErrorSound: "zeron-attention",
+  notifySessionPosition: "top-right",
+  notifyToastPosition: "top-center",
   composerRichText: true,
   glass: true,
   userName: "",
@@ -349,6 +356,68 @@ describe("preferences 接口", () => {
 
     const cleared = await patchPreferences(base, { sidebarProjectFilter: [] })
     expect(cleared.sidebarProjectFilter).toEqual([])
+  })
+
+  it("通知音量、提示音与互斥位置校验生效", async () => {
+    const { base, piggyHome } = await startGateway()
+    const updated = await patchPreferences(base, {
+      notifySound: false,
+      notifyVolume: 45,
+      notifyCompleteSound: "qq-modern",
+      notifyInputSound: "wechat",
+      notifyErrorSound: "qq-classic",
+      notifySessionPosition: "bottom-right",
+    })
+
+    expect(updated.notifySound).toBe(false)
+    expect(updated.notifyVolume).toBe(45)
+    expect(updated.notifyCompleteSound).toBe("qq-modern")
+    expect(updated.notifyInputSound).toBe("wechat")
+    expect(updated.notifyErrorSound).toBe("qq-classic")
+    expect(updated.notifySessionPosition).toBe("bottom-right")
+    expect(updated.notifyToastPosition).toBe("top-center")
+
+    const collideToast = await request(base, "/api/v1/platform/preferences", "PATCH", {
+      notifyToastPosition: "bottom-right",
+    })
+    expect(collideToast.status).toBe(400)
+
+    const collideSame = await request(base, "/api/v1/platform/preferences", "PATCH", {
+      notifySessionPosition: "bottom-left",
+      notifyToastPosition: "bottom-left",
+    })
+    expect(collideSame.status).toBe(400)
+
+    const badVolume = await request(base, "/api/v1/platform/preferences", "PATCH", {
+      notifyVolume: 73,
+    })
+    expect(badVolume.status).toBe(400)
+
+    const badSound = await request(base, "/api/v1/platform/preferences", "PATCH", {
+      notifyCompleteSound: "unknown-chime",
+    })
+    expect(badSound.status).toBe(400)
+
+    const swapped = await patchPreferences(base, {
+      notifySessionPosition: "top-center",
+      notifyToastPosition: "bottom-right",
+    })
+    expect(swapped.notifySessionPosition).toBe("top-center")
+    expect(swapped.notifyToastPosition).toBe("bottom-right")
+
+    const file = join(piggyHome, "preferences.json")
+    await writeFile(
+      file,
+      JSON.stringify({
+        notifySessionPosition: "top-center",
+        notifyToastPosition: "top-center",
+      }),
+    )
+    const repaired = (await (await request(base, "/api/v1/platform/preferences")).json()) as {
+      preferences: UserPreferences
+    }
+    expect(repaired.preferences.notifySessionPosition).toBe("top-center")
+    expect(repaired.preferences.notifyToastPosition).toBe("top-right")
   })
 
   it("损坏的 JSON 拒绝覆写并保留原文件", async () => {

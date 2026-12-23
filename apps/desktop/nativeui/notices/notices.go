@@ -23,12 +23,34 @@ type Host struct {
 }
 
 type State struct {
-	host Host
-	list *ui.Signal[[]ui.Toast]
+	host       Host
+	list       *ui.Signal[[]ui.Toast]
+	sessionPos *ui.Signal[string]
+	toastPos   *ui.Signal[string]
 }
 
 func NewState(host Host) *State {
-	return &State{host: host, list: ui.NewSignalFunc[[]ui.Toast](nil, nil)}
+	def := session.DefaultPreferences()
+	return &State{
+		host:       host,
+		list:       ui.NewSignalFunc[[]ui.Toast](nil, nil),
+		sessionPos: ui.NewSignal(def.NotifySessionPosition),
+		toastPos:   ui.NewSignal(def.NotifyToastPosition),
+	}
+}
+
+func (st *State) SyncPrefs(p gateway.UserPreferences) {
+	sp, tp := session.ResolveNotifyPositions(p.NotifySessionPosition, p.NotifyToastPosition)
+	st.sessionPos.Set(sp)
+	st.toastPos.Set(tp)
+}
+
+func (st *State) ToastPosition() *ui.Signal[string] {
+	return st.toastPos
+}
+
+func (st *State) PreviewSound(soundID string, volume int) {
+	PlaySound(soundID, volume)
 }
 
 func (st *State) Show(t ui.Toast) {
@@ -79,7 +101,7 @@ func (st *State) close(id string) {
 }
 
 func (st *State) View(ts *theme.ThemeState) {
-	kit.NoticeStack(ts, st.list, locales.CommonClose, st.close)
+	kit.NoticeStack(ts, st.list, st.sessionPos, locales.CommonClose, st.close)
 }
 
 func Connection(connError *ui.Signal[string], hub *session.Hub) kit.NoticeSource {
@@ -171,6 +193,28 @@ func sessionEventNotice(kind, sessionID, title, body string) (ui.Toast, bool) {
 	}, true
 }
 
+func sessionEventSound(prefs gateway.UserPreferences, kind string) string {
+	if !prefs.NotifySound || prefs.NotifyVolume <= 0 {
+		return ""
+	}
+	def := session.DefaultPreferences()
+	var id string
+	switch kind {
+	case "complete":
+		id = session.NormalizeNotifySound(prefs.NotifyCompleteSound, def.NotifyCompleteSound)
+	case "input":
+		id = session.NormalizeNotifySound(prefs.NotifyInputSound, def.NotifyInputSound)
+	case "error":
+		id = session.NormalizeNotifySound(prefs.NotifyErrorSound, def.NotifyErrorSound)
+	default:
+		return ""
+	}
+	if id == "none" {
+		return ""
+	}
+	return id
+}
+
 func (st *State) SessionEvent(kind, sessionID, title, body string) {
 	toast, ok := sessionEventNotice(kind, sessionID, title, body)
 	if !ok {
@@ -183,10 +227,11 @@ func (st *State) SessionEvent(kind, sessionID, title, body string) {
 	}
 	body = strings.TrimSpace(body)
 
+	prefs := st.host.Hub().Prefs
 	win := st.host.Window()
 	focused := win != nil && win.IsFocused()
 	if !focused {
-		if osNotifyEnabled(st.host.Hub().Prefs, kind) {
+		if osNotifyEnabled(prefs, kind) {
 			st.sendDesktop(sessionID, title, body)
 		}
 		return
@@ -202,6 +247,9 @@ func (st *State) SessionEvent(kind, sessionID, title, body string) {
 		st.host.Hub().SelectSession(sid)
 	}
 	st.Show(toast)
+	if snd := sessionEventSound(prefs, kind); snd != "" {
+		PlaySound(snd, prefs.NotifyVolume)
+	}
 }
 
 func (st *State) WithAction(kind, text, actionLabel string, action func()) {
@@ -259,4 +307,17 @@ func (st *State) SendTest() {
 		Title:       title,
 		Description: body,
 	})
+	st.Show(ui.Toast{
+		ID:          "notify-test-session",
+		Type:        "success",
+		Title:       title,
+		Description: body,
+		Timeout:     -1,
+	})
+	if st.host.Hub() != nil {
+		prefs := st.host.Hub().Prefs
+		if snd := sessionEventSound(prefs, "complete"); snd != "" {
+			PlaySound(snd, prefs.NotifyVolume)
+		}
+	}
 }

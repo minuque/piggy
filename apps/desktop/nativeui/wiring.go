@@ -84,6 +84,7 @@ func (w *Workbench) buildHubHooks(opts WorkbenchOptions) session.HubHooks {
 		OnPrefsChange: func(p gateway.UserPreferences) {
 			w.maybeShowFirstRun(p)
 			w.settings.SyncPrefs(p)
+			w.notices.SyncPrefs(p)
 			w.showMetrics.Set(p.ShowMetrics)
 			w.syncThemePrefs()
 			w.sidebar.SyncStatus(w.hub)

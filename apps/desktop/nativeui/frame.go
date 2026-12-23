@@ -31,7 +31,7 @@ func (w *Workbench) View() {
 	ui.Effect(func() {
 		w.themeState.Apply(c)
 	})
-	kit.ToastViewport(w.themeState)
+	kit.ToastViewport(w.themeState, w.notices.ToastPosition())
 	w.syncInitialUpdateToasts()
 	telemetry.Start(c, w.showMetrics, w.metricsText, w.processUsage)
 

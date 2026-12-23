@@ -41,6 +41,27 @@ const CODE_THEMES = [
 ] as const
 const LOCALES = ["en", "zh-CN"] as const
 const SIDEBAR_MODES = ["folders", "inbox"] as const
+export const NOTIFY_POSITIONS = [
+  "top-left",
+  "top-center",
+  "top-right",
+  "bottom-left",
+  "bottom-center",
+  "bottom-right",
+] as const
+export const NOTIFY_SOUNDS = [
+  "none",
+  "zeron-done",
+  "zeron-request",
+  "zeron-attention",
+  "qq-classic",
+  "qq-modern",
+  "wechat",
+  "chime",
+  "rise",
+  "error-low",
+] as const
+export const NOTIFY_VOLUMES = Array.from({ length: 21 }, (_, index) => index * 5)
 export const CHAT_MAX_WIDTHS = [0, ...Array.from({ length: 11 }, (_, index) => 640 + index * 64)]
 export const UI_SIZES = [12, 13, 14, 15, 16] as const
 export const MARKDOWN_SIZES = [12, 13, 14, 15, 16, 17, 18, 19, 20] as const
@@ -66,6 +87,13 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   notifyComplete: true,
   notifyInput: true,
   notifyError: true,
+  notifySound: true,
+  notifyVolume: 70,
+  notifyCompleteSound: "zeron-done",
+  notifyInputSound: "zeron-request",
+  notifyErrorSound: "zeron-attention",
+  notifySessionPosition: "top-right",
+  notifyToastPosition: "top-center",
   composerRichText: true,
   glass: true,
   userName: "",
@@ -260,12 +288,41 @@ function normalizeLineHeight(value: unknown): number | undefined {
   return MARKDOWN_LINE_HEIGHTS.find((item) => item === rounded)
 }
 
+function normalizeNotifyPositions(
+  sessionValue: unknown,
+  toastValue: unknown,
+): {
+  notifySessionPosition: UserPreferences["notifySessionPosition"]
+  notifyToastPosition: UserPreferences["notifyToastPosition"]
+} {
+  const sessionPos = oneOf(
+    sessionValue,
+    NOTIFY_POSITIONS,
+    DEFAULT_PREFERENCES.notifySessionPosition,
+  )
+  let toastPos = oneOf(toastValue, NOTIFY_POSITIONS, DEFAULT_PREFERENCES.notifyToastPosition)
+
+  if (toastPos === sessionPos) {
+    toastPos =
+      sessionPos === DEFAULT_PREFERENCES.notifyToastPosition
+        ? DEFAULT_PREFERENCES.notifySessionPosition
+        : DEFAULT_PREFERENCES.notifyToastPosition
+  }
+
+  return { notifySessionPosition: sessionPos, notifyToastPosition: toastPos }
+}
+
 function normalizePreferences(raw: Record<string, unknown>): UserPreferences {
   const uiSize = UI_SIZES.find((size) => size === raw.uiSize)
   const markdownSize = MARKDOWN_SIZES.find((size) => size === raw.markdownSize)
   const markdownLineHeight = normalizeLineHeight(raw.markdownLineHeight)
   const codeSize = CODE_SIZES.find((size) => size === raw.codeSize)
   const contrast = CONTRASTS.find((value) => value === raw.contrast)
+  const notifyVolume = NOTIFY_VOLUMES.find((value) => value === raw.notifyVolume)
+  const notifyPositions = normalizeNotifyPositions(
+    raw.notifySessionPosition,
+    raw.notifyToastPosition,
+  )
   return {
     theme: oneOf(raw.theme, THEME_MODES, DEFAULT_PREFERENCES.theme),
     palette: oneOf(raw.palette, PALETTES, DEFAULT_PREFERENCES.palette),
@@ -286,6 +343,25 @@ function normalizePreferences(raw: Record<string, unknown>): UserPreferences {
     notifyComplete: flag(raw.notifyComplete, DEFAULT_PREFERENCES.notifyComplete),
     notifyInput: flag(raw.notifyInput, DEFAULT_PREFERENCES.notifyInput),
     notifyError: flag(raw.notifyError, DEFAULT_PREFERENCES.notifyError),
+    notifySound: flag(raw.notifySound, DEFAULT_PREFERENCES.notifySound),
+    notifyVolume: notifyVolume ?? DEFAULT_PREFERENCES.notifyVolume,
+    notifyCompleteSound: oneOf(
+      raw.notifyCompleteSound,
+      NOTIFY_SOUNDS,
+      DEFAULT_PREFERENCES.notifyCompleteSound,
+    ),
+    notifyInputSound: oneOf(
+      raw.notifyInputSound,
+      NOTIFY_SOUNDS,
+      DEFAULT_PREFERENCES.notifyInputSound,
+    ),
+    notifyErrorSound: oneOf(
+      raw.notifyErrorSound,
+      NOTIFY_SOUNDS,
+      DEFAULT_PREFERENCES.notifyErrorSound,
+    ),
+    notifySessionPosition: notifyPositions.notifySessionPosition,
+    notifyToastPosition: notifyPositions.notifyToastPosition,
     composerRichText: flag(raw.composerRichText, DEFAULT_PREFERENCES.composerRichText),
     glass: flag(raw.glass, DEFAULT_PREFERENCES.glass),
     userName: text(raw.userName, DEFAULT_PREFERENCES.userName),
@@ -382,6 +458,51 @@ function pickPatch(input: Record<string, unknown>): UserPreferencesPatch {
 
   if (patchEntry(input, "notifyError"))
     patch.notifyError = requiredFlag("notifyError", input.notifyError)
+
+  if (patchEntry(input, "notifySound"))
+    patch.notifySound = requiredFlag("notifySound", input.notifySound)
+
+  if (patchEntry(input, "notifyVolume")) {
+    const volume = NOTIFY_VOLUMES.find((item) => item === input.notifyVolume)
+
+    if (volume === undefined) throw new PreferencesError("notifyVolume 取值不合法")
+    patch.notifyVolume = volume
+  }
+
+  if (patchEntry(input, "notifyCompleteSound"))
+    patch.notifyCompleteSound = requiredOneOf(
+      "notifyCompleteSound",
+      input.notifyCompleteSound,
+      NOTIFY_SOUNDS,
+    )
+
+  if (patchEntry(input, "notifyInputSound"))
+    patch.notifyInputSound = requiredOneOf(
+      "notifyInputSound",
+      input.notifyInputSound,
+      NOTIFY_SOUNDS,
+    )
+
+  if (patchEntry(input, "notifyErrorSound"))
+    patch.notifyErrorSound = requiredOneOf(
+      "notifyErrorSound",
+      input.notifyErrorSound,
+      NOTIFY_SOUNDS,
+    )
+
+  if (patchEntry(input, "notifySessionPosition"))
+    patch.notifySessionPosition = requiredOneOf(
+      "notifySessionPosition",
+      input.notifySessionPosition,
+      NOTIFY_POSITIONS,
+    )
+
+  if (patchEntry(input, "notifyToastPosition"))
+    patch.notifyToastPosition = requiredOneOf(
+      "notifyToastPosition",
+      input.notifyToastPosition,
+      NOTIFY_POSITIONS,
+    )
 
   if (patchEntry(input, "composerRichText"))
     patch.composerRichText = requiredFlag("composerRichText", input.composerRichText)
@@ -502,7 +623,16 @@ export class PreferencesStore {
       const loaded = await this.load()
 
       if (loaded.state === "corrupt") throw new PreferencesCorruptedError()
-      const merged = { ...(loaded.state === "ok" ? loaded.raw : FIRST_RUN), ...change }
+      const currentRaw = loaded.state === "ok" ? loaded.raw : FIRST_RUN
+      const currentNormalized = normalizePreferences(currentRaw)
+      const nextSessionPosition =
+        change.notifySessionPosition ?? currentNormalized.notifySessionPosition
+      const nextToastPosition = change.notifyToastPosition ?? currentNormalized.notifyToastPosition
+
+      if (nextSessionPosition === nextToastPosition) {
+        throw new PreferencesError("会话通知位置与普通提醒位置不能相同")
+      }
+      const merged = { ...currentRaw, ...change }
 
       await this.write(merged)
       return this.commit(normalizePreferences(merged))

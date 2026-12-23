@@ -45,14 +45,20 @@ var toastTx = &ui.Transition{
 	ExitEase:     ui.EaseIn,
 }
 
-func toastCardStyle(root ui.Element) {
+func toastCardStyle(root ui.Element, fromBottom bool) {
+	enterY := float32(-10)
+	exitY := float32(-6)
+	if fromBottom {
+		enterY = 10
+		exitY = 6
+	}
 	root.Style(
 		s.MaxWidth(520),
 		s.Padding(theme.Space2, theme.Space3),
 		theme.PopoverSurface(),
 		ui.Animate(toastTx),
-		s.Enter(s.Opacity(0), s.Y(-10), s.Scale(0.96)),
-		s.Exit(s.Opacity(0), s.Y(-6)),
+		s.Enter(s.Opacity(0), s.Y(enterY), s.Scale(0.96)),
+		s.Exit(s.Opacity(0), s.Y(exitY)),
 	)
 }
 
@@ -115,7 +121,64 @@ func toastCardBody(ts *theme.ThemeState, id, kind, title, desc, action string, a
 	}
 }
 
-func ToastViewport(ts *theme.ThemeState) {
+func noticePosValue(pos *ui.Signal[string], fallback string) string {
+	if pos != nil {
+		if v := pos.Get(); v != "" {
+			return v
+		}
+	}
+	return fallback
+}
+
+func noticePosPeek(pos *ui.Signal[string], fallback string) string {
+	if pos != nil {
+		if v := pos.Peek(); v != "" {
+			return v
+		}
+	}
+	return fallback
+}
+
+func noticeIsBottom(p string) bool {
+	return p == "bottom-left" || p == "bottom-center" || p == "bottom-right"
+}
+
+func noticeAlign(p string) s.Alignment {
+	switch p {
+	case "top-left", "bottom-left":
+		return s.Start
+	case "top-right", "bottom-right":
+		return s.End
+	default:
+		return s.Center
+	}
+}
+
+func noticeAnchorStyles(pos *ui.Signal[string], fallback string) []s.Attr {
+	return []s.Attr{
+		s.Position(s.Absolute),
+		s.Top(func() s.Length {
+			if noticeIsBottom(noticePosValue(pos, fallback)) {
+				return s.Auto
+			}
+			return s.Px(54)
+		}),
+		s.Bottom(func() s.Length {
+			if noticeIsBottom(noticePosValue(pos, fallback)) {
+				return s.Px(theme.Space3)
+			}
+			return s.Auto
+		}),
+		s.Left(theme.Space3),
+		s.Right(theme.Space3),
+		s.Align(func() s.Alignment {
+			return noticeAlign(noticePosValue(pos, fallback))
+		}),
+		s.Gap(theme.Space2),
+	}
+}
+
+func ToastViewport(ts *theme.ThemeState, pos *ui.Signal[string]) {
 	roots := map[string]ui.Element{}
 	ui.ToastViewportBase(func(v ui.Element) {
 		v.HitTest(func(x, y float32, _ ui.Rect) bool {
@@ -129,17 +192,10 @@ func ToastViewport(ts *theme.ThemeState) {
 				}
 			}
 			return false
-		}).Style(
-			s.Position(s.Absolute),
-			s.Top(54),
-			s.Left(0),
-			s.Right(0),
-			s.Align(s.Center),
-			s.Gap(theme.Space2),
-		)
+		}).Style(noticeAnchorStyles(pos, "top-center")...)
 	}, func(t ui.ToastParts) {
 		roots[t.ID] = t.Root
-		toastCardStyle(t.Root)
+		toastCardStyle(t.Root, noticeIsBottom(noticePosPeek(pos, "top-center")))
 
 		root := t.Root
 		root.Children(func() {
@@ -154,16 +210,10 @@ func ToastViewport(ts *theme.ThemeState) {
 	})
 }
 
-func NoticeStack(ts *theme.ThemeState, items *ui.Signal[[]ui.Toast], closeLabel func() string, dismiss func(string)) {
+func NoticeStack(ts *theme.ThemeState, items *ui.Signal[[]ui.Toast], pos *ui.Signal[string], closeLabel func() string, dismiss func(string)) {
 	roots := map[string]ui.Element{}
 	ui.Show(func() bool { return len(items.Get()) > 0 }, func() {
-		ui.Column().Key("notice-stack").Style(
-			s.Position(s.Absolute),
-			s.Top(54),
-			s.Right(12),
-			s.Width(344),
-			s.Gap(theme.Space2),
-		).HitTest(func(x, y float32, _ ui.Rect) bool {
+		ui.Column().Key("notice-stack").Style(noticeAnchorStyles(pos, "top-right")...).HitTest(func(x, y float32, _ ui.Rect) bool {
 			for id, root := range roots {
 				if !root.Valid() {
 					delete(roots, id)
@@ -179,8 +229,8 @@ func NoticeStack(ts *theme.ThemeState, items *ui.Signal[[]ui.Toast], closeLabel 
 				id := t.ID
 				root := ui.Column().Key("notice:" + id).Role(ui.RoleStatus).Label(t.Title)
 				roots[id] = root
-				toastCardStyle(root)
-				root.Style(s.Width(s.Fill))
+				toastCardStyle(root, noticeIsBottom(noticePosPeek(pos, "top-right")))
+				root.Style(s.Width(344))
 				root.OnKey(func(k ui.KeyEvent) bool {
 					if k.Key == ui.KeyEscape && k.Mods == 0 && dismiss != nil {
 						dismiss(id)

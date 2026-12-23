@@ -1,9 +1,11 @@
 package notices
 
 import (
+	"math"
 	"testing"
 
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 )
 
 func TestSessionEventNoticesStayInTopRightStack(t *testing.T) {
@@ -55,5 +57,70 @@ func TestOSNotifyEnabled(t *testing.T) {
 		if osNotifyEnabled(tc.prefs, tc.kind) {
 			t.Fatalf("%s should stay silent when its own switch is off", tc.kind)
 		}
+	}
+}
+
+func TestSynthesizeAllBuiltInSounds(t *testing.T) {
+	for _, id := range session.NotifySounds {
+		if id == "none" {
+			continue
+		}
+		recipe, ok := soundRecipes[id]
+		if !ok {
+			t.Fatalf("missing recipe for sound %q", id)
+		}
+		samples := synthesizeSamples(recipe)
+		if len(samples) == 0 || len(samples)%soundChannels != 0 {
+			t.Fatalf("sound %q produced invalid sample count %d", id, len(samples))
+		}
+		var peak float32
+		for _, v := range samples {
+			if math.IsNaN(float64(v)) || math.IsInf(float64(v), 0) {
+				t.Fatalf("sound %q produced non-finite sample", id)
+			}
+			a := float32(math.Abs(float64(v)))
+			if a > peak {
+				peak = a
+			}
+		}
+		if peak < 0.2 || peak > 0.95 {
+			t.Fatalf("sound %q peak = %v, want in [0.2, 0.95]", id, peak)
+		}
+	}
+}
+
+func TestSessionEventSoundAndPositions(t *testing.T) {
+	def := session.DefaultPreferences()
+	if got := sessionEventSound(def, "complete"); got != "zeron-done" {
+		t.Fatalf("complete sound = %q, want zeron-done", got)
+	}
+	if got := sessionEventSound(def, "input"); got != "zeron-request" {
+		t.Fatalf("input sound = %q, want zeron-request", got)
+	}
+	if got := sessionEventSound(def, "error"); got != "zeron-attention" {
+		t.Fatalf("error sound = %q, want zeron-attention", got)
+	}
+
+	muted := def
+	muted.NotifySound = false
+	if got := sessionEventSound(muted, "complete"); got != "" {
+		t.Fatalf("muted sound = %q, want empty", got)
+	}
+
+	zeroVol := def
+	zeroVol.NotifyVolume = 0
+	if got := sessionEventSound(zeroVol, "complete"); got != "" {
+		t.Fatalf("zero volume sound = %q, want empty", got)
+	}
+
+	noneSound := def
+	noneSound.NotifyCompleteSound = "none"
+	if got := sessionEventSound(noneSound, "complete"); got != "" {
+		t.Fatalf("none sound = %q, want empty", got)
+	}
+
+	sp, tp := session.ResolveNotifyPositions("top-center", "top-center")
+	if sp != "top-center" || tp != "top-right" {
+		t.Fatalf("ResolveNotifyPositions(top-center, top-center) = (%q, %q)", sp, tp)
 	}
 }
