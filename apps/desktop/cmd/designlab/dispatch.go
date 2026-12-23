@@ -19,12 +19,18 @@ func dispatcherSession() *labSession {
 	busyRes.Details = json.RawMessage(`{"subject":{"title":"整理临时目录","status":"blocked"}}`)
 	listCall, listRes := toolPair("dp-list", "dispatch_list", ts(72), map[string]any{}, "5 tasks", false)
 	listRes.Details = json.RawMessage(`{"subject":{"count":5}}`)
+	readCall, readRes := toolPair("dp-daily-read", "daily_read", ts(72), map[string]any{}, "# 今天", false)
+	readRes.Details = json.RawMessage(`{"subject":{"date":"` + labDayAgo(0) + `","exists":true,"comments":2}}`)
+	editCall, editRes := toolPair("dp-daily-edit", "daily_edit", ts(73), map[string]any{"mode": "append", "text": "- [ ] 合入登录页"}, "Edited.", false)
+	editRes.Details = json.RawMessage(`{"subject":{"date":"` + labDayAgo(0) + `","mode":"append","status":"saved"}}`)
+	heldCall, heldRes := toolPair("dp-daily-held", "daily_edit", ts(73), map[string]any{"mode": "replace", "oldText": "结论", "newText": "决定"}, "Not edited (human_editing_paragraph)", false)
+	heldRes.Details = json.RawMessage(`{"subject":{"date":"` + labDayAgo(0) + `","mode":"replace","status":"human_editing_paragraph"}}`)
 	s := &labSession{
 		meta: meta(labDispatcherID, "Dispatcher", "", 3),
 		history: []gateway.TranscriptItem{
 			userAt("dp-u1", ts(70), "登录页重写一下，顺便清理临时目录"),
-			assistantAt("dp-a1", ts(70), taskCall, busyCall, listCall),
-			taskRes, busyRes, listRes,
+			assistantAt("dp-a1", ts(70), taskCall, busyCall, listCall, readCall, editCall, heldCall),
+			taskRes, busyRes, listRes, readRes, editRes, heldRes,
 			systemAt("dp-e1", ts(74), gateway.SystemEvent{
 				Kind: "extension_message", CustomType: "piggy.dispatch",
 				Content: []gateway.ContentPart{text("<sender kind=\"dispatch\" task=\"t-merge\" session=\"s-dp-merge\" name=\"重写登录页\" state=\"completed\">\n登录页已改成原生表单，校验保持不变。\n</sender>")},

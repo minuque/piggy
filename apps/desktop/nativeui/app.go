@@ -11,6 +11,7 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/changelog"
 	"github.com/minuque/piggy/apps/desktop/nativeui/composer"
 	"github.com/minuque/piggy/apps/desktop/nativeui/contextview"
+	"github.com/minuque/piggy/apps/desktop/nativeui/dailynotes"
 	"github.com/minuque/piggy/apps/desktop/nativeui/header"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/notices"
@@ -86,6 +87,7 @@ type Workbench struct {
 	workspace   *workspace.State
 	terminal    *terminalpanel.State
 	browser     *browserpanel.State
+	daily       *dailynotes.State
 
 	connError        *ui.Signal[string]
 	header           *header.State
@@ -182,12 +184,22 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 	}
 	w.settings = settings.NewState(session.DefaultPreferences())
 	w.hub = session.NewHub(opts.Client, opts.DefaultCwd, w.buildHubHooks(opts))
+	w.daily = dailynotes.NewState(w.hub, dailynotes.Actions{
+		RunUI: w.runUI,
+		OpenSession: func(id string) {
+			w.hub.SelectSession(id)
+			w.activatePanelView(panelChat)
+		},
+		OpenExternal: opts.OpenExternal,
+	})
+	w.sidebar.DailyOpen = w.daily.Open.Get
 	w.transcript = transcript.NewState(w.hub, opts.OpenExternal)
 	w.composer.Images = w.transcript.Images
 	w.transcript.OnOpenFile = func(p string, line int) { w.workspace.OpenFile(w.hub, p, line) }
 	w.transcript.OnOpenTerminal = func(id string) { w.openSessionChild(w.hub.ActiveSessionID, sidebar.ChildTerminal, id) }
 	w.transcript.HasTerminal = func(id string) bool { return w.terminal.HasPane(w.activeSessionID.Get(), id) }
 	w.transcript.OnOpenSession = w.hub.SelectSession
+	w.transcript.OnOpenDaily = w.daily.Show
 	w.transcript.FindSubagent = func(subject session.SubagentSubject) string {
 		w.sidebar.SessionsRev.Get()
 		return w.hub.SubagentFor(w.activeSessionID.Get(), subject)
@@ -274,6 +286,7 @@ func (w *Workbench) SelectSession(id string) {
 }
 
 func (w *Workbench) Close() {
+	w.daily.FlushSync()
 	if w.terminal != nil {
 		w.terminal.CloseAll()
 	}
@@ -285,11 +298,13 @@ func (w *Workbench) Close() {
 
 func (w *Workbench) DetachClient() {
 	if w.win == nil || w.win.IsDestroyed() {
+		w.daily.FlushSync()
 		w.AttachClient(nil)
 		return
 	}
 	done := make(chan struct{})
 	w.win.Update(func() {
+		w.daily.FlushSync()
 		w.AttachClient(nil)
 		close(done)
 	})

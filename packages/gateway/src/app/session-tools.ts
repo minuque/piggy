@@ -1,6 +1,8 @@
 import {
   A2A_TOOLS,
   ASK_TOOL,
+  DAILY_READ_TOOLS,
+  DAILY_TOOLS,
   DISPATCH_TOOLS,
   READ_SESSION_TOOL,
   SUBAGENT_ANSWER_TOOL,
@@ -24,6 +26,7 @@ const READONLY_TOOLS = [
   ASK_TOOL,
   SUBAGENT_ANSWER_TOOL,
   SUBAGENT_LIST_TOOL,
+  ...DAILY_READ_TOOLS,
   ...A2A_TOOLS,
 ]
 const READONLY_SUBAGENT_TOOLS = [...READONLY_TOOLS, SUBAGENT_SEND_TOOL, SUBAGENT_REPLY_TOOL]
@@ -45,7 +48,7 @@ export function sessionToolOptions(
   if (access === "write") return options
   const allowed = subagent
     ? READONLY_SUBAGENT_TOOLS
-    : [...READONLY_TOOLS, ...(dispatcher ? DISPATCH_TOOLS : [])]
+    : [...READONLY_TOOLS, ...(dispatcher ? [...DISPATCH_TOOLS, ...DAILY_TOOLS] : [])]
   const picked = subagent?.tools ? options.tools : undefined
 
   return {

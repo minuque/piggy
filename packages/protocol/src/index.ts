@@ -322,6 +322,36 @@ export type {
   SessionSnapshot,
 } from "./wire.js"
 
+export {
+  DAILY_COMMENT_MAX,
+  DAILY_COMMENT_RESOLVE_TOOL,
+  DAILY_CONTENT_MAX,
+  DAILY_EDIT_TOOL,
+  DAILY_LIST_TOOL,
+  DAILY_READ_TOOL,
+  DAILY_READ_TOOLS,
+  DAILY_TOOLS,
+  isDailyDate,
+  localDailyDate,
+} from "./daily.js"
+
+export type {
+  DailyCall,
+  DailyCallResult,
+  DailyComment,
+  DailyCommentPatch,
+  DailyConflictCode,
+  DailyEdit,
+  DailyEditConflict,
+  DailyEvent,
+  DailyFocus,
+  DailyNote,
+  DailySaveResult,
+  DailySearchHit,
+  DailySource,
+  DailySummary,
+} from "./daily.js"
+
 export { canonicalizeWorkspacePath } from "./workspace-path.js"
 
 export type {

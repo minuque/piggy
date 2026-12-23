@@ -77,6 +77,22 @@ func (w *Workbench) viewFrame() {
 		})
 	}
 
+	ui.Watch(w.daily.Open.Get, func(open, _ bool) {
+		if open {
+			w.closeBrowserPanel()
+			w.closeTerminalPanel()
+			w.workspace.Close()
+		}
+		sb.SyncSelection(w.hub)
+	})
+	ui.Watch(func() bool {
+		return w.workspace.Open.Get() || w.terminalOpen() || w.browser != nil && w.browser.Open.Get()
+	}, func(open, _ bool) {
+		if open {
+			w.daily.Close()
+		}
+	})
+
 	slotAnim := ui.AnimateTo(func() float32 {
 		if sb.Open.Get() {
 			return sb.Width.Get() + framePad

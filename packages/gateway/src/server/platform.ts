@@ -20,8 +20,10 @@ import {
   SessionArchivesError,
   type SessionArchivesStore,
 } from "../store/session-archives.js"
+import type { DailyNotesStore } from "../store/daily-notes.js"
 import type { A2a } from "./a2a.js"
 import type { Dispatcher } from "./dispatcher.js"
+import { dailyError, dailyRoutes } from "./daily.js"
 import { fsRoutes } from "./fs-routes.js"
 import {
   HttpError,
@@ -40,6 +42,7 @@ export type PlatformRequestDeps = HttpDeps & {
   a2a: Pick<A2a, "forget">
   dispatcher: Pick<Dispatcher, "forget">
   keybindings: KeybindingsStore
+  dailyNotes: DailyNotesStore
   sessions: {
     evictSession(sessionId: string): Promise<void>
   }
@@ -291,6 +294,10 @@ const platformError: MapError = (error, route) => {
   if (error instanceof SessionArchivesCorruptedError)
     return new HttpError(409, "SESSION_ARCHIVES_CORRUPTED")
 
+  const daily = dailyError(error)
+
+  if (daily) return daily
+
   if (error instanceof GatewayError) {
     if (error.code === "busy") return new HttpError(409, "BUSY", error.message)
 
@@ -300,7 +307,7 @@ const platformError: MapError = (error, route) => {
   return defaultMapError(error, route)
 }
 const platformRouter = new HttpRouter<PlatformRequestDeps>(
-  { ...platformRoutes, ...fsRoutes },
+  { ...platformRoutes, ...fsRoutes, ...dailyRoutes },
   platformError,
 )
 

@@ -4,12 +4,14 @@ import { PiHostService, type PiHostServiceOptions } from "../app/service.js"
 import { defaultDirectoryPort, type DirectoryPort } from "../infra/directory.js"
 import { KeybindingsStore, keybindingsFile } from "../store/keybindings.js"
 import { PreferencesStore, preferencesFile } from "../store/preferences.js"
+import { DailyNotesStore, dailyNotesDir } from "../store/daily-notes.js"
 import { DispatchLedger, dispatchLedgerFile } from "../store/dispatch-ledger.js"
 import { SessionArchivesStore, sessionArchivesFile } from "../store/session-archives.js"
 import { SessionInboxStore, sessionInboxFile } from "../store/session-inbox.js"
 import { A2a } from "./a2a.js"
 import { handleAgentConfigRequest } from "./agent-config.js"
 import { contextCalls } from "./context-calls.js"
+import { dailyCalls } from "./daily.js"
 import { Dispatcher } from "./dispatcher.js"
 import { GatewayBroker } from "./gateway-broker.js"
 import { handlePlatformRequest } from "./platform.js"
@@ -48,6 +50,7 @@ export class Gateway {
   private readonly a2a: A2a
   private readonly dispatcher: Dispatcher
   private readonly keybindings: KeybindingsStore
+  private readonly dailyNotes: DailyNotesStore
 
   constructor(options: GatewayOptions = {}) {
     this.listenPort = options.port ?? 0
@@ -73,6 +76,7 @@ export class Gateway {
       ...(options.worktreeBase ? { worktreeBase: options.worktreeBase } : {}),
     })
     this.keybindings = new KeybindingsStore(keybindingsFile(options.sessionDir, options.piggyHome))
+    this.dailyNotes = new DailyNotesStore(dailyNotesDir(options.sessionDir, options.piggyHome))
     const subagents = new Subagents({
       service: this.hostService,
       sessions: () => this.protocol.sessions,
@@ -127,6 +131,7 @@ export class Gateway {
       ...subagents.handlers(),
       ...this.a2a.handlers(),
       ...this.dispatcher.handlers(),
+      ...dailyCalls(this.dailyNotes),
     })
     this.hostService.onCatalogChange = () => this.protocol.broadcastServerSnapshot()
   }
@@ -158,6 +163,8 @@ export class Gateway {
 
   private async body(req: IncomingMessage): Promise<Record<string, unknown>> {
     let raw = ""
+
+    req.setEncoding("utf8")
 
     for await (const chunk of req) {
       raw += chunk
@@ -214,6 +221,7 @@ export class Gateway {
         a2a: this.a2a,
         dispatcher: this.dispatcher,
         keybindings: this.keybindings,
+        dailyNotes: this.dailyNotes,
         sessions: this.protocol,
       })
 
@@ -229,6 +237,7 @@ export class Gateway {
     this.preferences.watch((preferences) => this.protocol.broadcastPreferences(preferences))
     this.sessionArchives.watch((archives) => this.protocol.broadcastSessionArchives(archives))
     this.keybindings.watch((keybindings) => this.protocol.broadcastKeybindings(keybindings))
+    this.dailyNotes.watch((event) => this.protocol.broadcastDaily(event))
     this.hostService.workspaceGit.onChange((changes) =>
       this.protocol.broadcastWorkspaceGit(changes),
     )
@@ -269,6 +278,7 @@ export class Gateway {
     this.preferences.close()
     this.sessionArchives.close()
     this.keybindings.close()
+    await this.dailyNotes.close()
     await this.dispatcher.close()
     await this.protocol.close()
     this.broker.close()

@@ -61,7 +61,7 @@ func SubagentInputText(entry *ToolCallEntry) string {
 }
 
 func describeTool(entry *ToolCallEntry) *ToolCallEntry {
-	return describeDispatchTool(describePeerTool(describeSubagent(describeTerminal(entry))))
+	return describeDailyTool(describeDispatchTool(describePeerTool(describeSubagent(describeTerminal(entry)))))
 }
 
 func describeSubagent(entry *ToolCallEntry) *ToolCallEntry {

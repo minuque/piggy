@@ -6442,6 +6442,498 @@ func (msgs Messages) SubagentMessage(name string) string {
 	return Catalog.Format(msgs.locale, "subagentMessage", map[string]any{"name": name})
 }
 
+// DailyTitle says "Daily notes"
+// in the language the app shows.
+func DailyTitle() string {
+	return Catalog.Say("dailyTitle", nil)
+}
+
+// DailyTitle says "Daily notes"
+// in the language of msgs.
+func (msgs Messages) DailyTitle() string {
+	return Catalog.Format(msgs.locale, "dailyTitle", nil)
+}
+
+// DailyTodoOpen says "{count, plural, one {# open todo} other {# open todos}}"
+// in the language the app shows.
+func DailyTodoOpen(count int) string {
+	return Catalog.Say("dailyTodoOpen", map[string]any{"count": count})
+}
+
+// DailyTodoOpen says "{count, plural, one {# open todo} other {# open todos}}"
+// in the language of msgs.
+func (msgs Messages) DailyTodoOpen(count int) string {
+	return Catalog.Format(msgs.locale, "dailyTodoOpen", map[string]any{"count": count})
+}
+
+// DailyCommentOpen says "{count, plural, one {# open comment} other {# open comments}}"
+// in the language the app shows.
+func DailyCommentOpen(count int) string {
+	return Catalog.Say("dailyCommentOpen", map[string]any{"count": count})
+}
+
+// DailyCommentOpen says "{count, plural, one {# open comment} other {# open comments}}"
+// in the language of msgs.
+func (msgs Messages) DailyCommentOpen(count int) string {
+	return Catalog.Format(msgs.locale, "dailyCommentOpen", map[string]any{"count": count})
+}
+
+// DailyToday says "Today"
+// in the language the app shows.
+func DailyToday() string {
+	return Catalog.Say("dailyToday", nil)
+}
+
+// DailyToday says "Today"
+// in the language of msgs.
+func (msgs Messages) DailyToday() string {
+	return Catalog.Format(msgs.locale, "dailyToday", nil)
+}
+
+// DailyPrevious says "Previous day"
+// in the language the app shows.
+func DailyPrevious() string {
+	return Catalog.Say("dailyPrevious", nil)
+}
+
+// DailyPrevious says "Previous day"
+// in the language of msgs.
+func (msgs Messages) DailyPrevious() string {
+	return Catalog.Format(msgs.locale, "dailyPrevious", nil)
+}
+
+// DailyNext says "Next day"
+// in the language the app shows.
+func DailyNext() string {
+	return Catalog.Say("dailyNext", nil)
+}
+
+// DailyNext says "Next day"
+// in the language of msgs.
+func (msgs Messages) DailyNext() string {
+	return Catalog.Format(msgs.locale, "dailyNext", nil)
+}
+
+// DailyHistory says "Earlier notes"
+// in the language the app shows.
+func DailyHistory() string {
+	return Catalog.Say("dailyHistory", nil)
+}
+
+// DailyHistory says "Earlier notes"
+// in the language of msgs.
+func (msgs Messages) DailyHistory() string {
+	return Catalog.Format(msgs.locale, "dailyHistory", nil)
+}
+
+// DailySearch says "Search notes"
+// in the language the app shows.
+func DailySearch() string {
+	return Catalog.Say("dailySearch", nil)
+}
+
+// DailySearch says "Search notes"
+// in the language of msgs.
+func (msgs Messages) DailySearch() string {
+	return Catalog.Format(msgs.locale, "dailySearch", nil)
+}
+
+// DailySearchEmpty says "No matching notes"
+// in the language the app shows.
+func DailySearchEmpty() string {
+	return Catalog.Say("dailySearchEmpty", nil)
+}
+
+// DailySearchEmpty says "No matching notes"
+// in the language of msgs.
+func (msgs Messages) DailySearchEmpty() string {
+	return Catalog.Format(msgs.locale, "dailySearchEmpty", nil)
+}
+
+// DailyHistoryEmpty says "No notes yet"
+// in the language the app shows.
+func DailyHistoryEmpty() string {
+	return Catalog.Say("dailyHistoryEmpty", nil)
+}
+
+// DailyHistoryEmpty says "No notes yet"
+// in the language of msgs.
+func (msgs Messages) DailyHistoryEmpty() string {
+	return Catalog.Format(msgs.locale, "dailyHistoryEmpty", nil)
+}
+
+// DailyPlaceholder says "Write something"
+// in the language the app shows.
+func DailyPlaceholder() string {
+	return Catalog.Say("dailyPlaceholder", nil)
+}
+
+// DailyPlaceholder says "Write something"
+// in the language of msgs.
+func (msgs Messages) DailyPlaceholder() string {
+	return Catalog.Format(msgs.locale, "dailyPlaceholder", nil)
+}
+
+// DailySaving says "Saving"
+// in the language the app shows.
+func DailySaving() string {
+	return Catalog.Say("dailySaving", nil)
+}
+
+// DailySaving says "Saving"
+// in the language of msgs.
+func (msgs Messages) DailySaving() string {
+	return Catalog.Format(msgs.locale, "dailySaving", nil)
+}
+
+// DailySaveFailed says "Not saved"
+// in the language the app shows.
+func DailySaveFailed() string {
+	return Catalog.Say("dailySaveFailed", nil)
+}
+
+// DailySaveFailed says "Not saved"
+// in the language of msgs.
+func (msgs Messages) DailySaveFailed() string {
+	return Catalog.Format(msgs.locale, "dailySaveFailed", nil)
+}
+
+// DailyConflict says "Edited elsewhere too. Both versions were kept."
+// in the language the app shows.
+func DailyConflict() string {
+	return Catalog.Say("dailyConflict", nil)
+}
+
+// DailyConflict says "Edited elsewhere too. Both versions were kept."
+// in the language of msgs.
+func (msgs Messages) DailyConflict() string {
+	return Catalog.Format(msgs.locale, "dailyConflict", nil)
+}
+
+// DailyLoadFailed says "Couldn't open this note"
+// in the language the app shows.
+func DailyLoadFailed() string {
+	return Catalog.Say("dailyLoadFailed", nil)
+}
+
+// DailyLoadFailed says "Couldn't open this note"
+// in the language of msgs.
+func (msgs Messages) DailyLoadFailed() string {
+	return Catalog.Format(msgs.locale, "dailyLoadFailed", nil)
+}
+
+// DailyDispatch says "Send to dispatcher"
+// in the language the app shows.
+func DailyDispatch() string {
+	return Catalog.Say("dailyDispatch", nil)
+}
+
+// DailyDispatch says "Send to dispatcher"
+// in the language of msgs.
+func (msgs Messages) DailyDispatch() string {
+	return Catalog.Format(msgs.locale, "dailyDispatch", nil)
+}
+
+// DailyComments says "Comments"
+// in the language the app shows.
+func DailyComments() string {
+	return Catalog.Say("dailyComments", nil)
+}
+
+// DailyComments says "Comments"
+// in the language of msgs.
+func (msgs Messages) DailyComments() string {
+	return Catalog.Format(msgs.locale, "dailyComments", nil)
+}
+
+// DailyCommentsEmpty says "No open comments"
+// in the language the app shows.
+func DailyCommentsEmpty() string {
+	return Catalog.Say("dailyCommentsEmpty", nil)
+}
+
+// DailyCommentsEmpty says "No open comments"
+// in the language of msgs.
+func (msgs Messages) DailyCommentsEmpty() string {
+	return Catalog.Format(msgs.locale, "dailyCommentsEmpty", nil)
+}
+
+// DailyCommentDispatch says "Have the dispatcher handle it"
+// in the language the app shows.
+func DailyCommentDispatch() string {
+	return Catalog.Say("dailyCommentDispatch", nil)
+}
+
+// DailyCommentDispatch says "Have the dispatcher handle it"
+// in the language of msgs.
+func (msgs Messages) DailyCommentDispatch() string {
+	return Catalog.Format(msgs.locale, "dailyCommentDispatch", nil)
+}
+
+// DailyCommentSent says "Sent to dispatcher"
+// in the language the app shows.
+func DailyCommentSent() string {
+	return Catalog.Say("dailyCommentSent", nil)
+}
+
+// DailyCommentSent says "Sent to dispatcher"
+// in the language of msgs.
+func (msgs Messages) DailyCommentSent() string {
+	return Catalog.Format(msgs.locale, "dailyCommentSent", nil)
+}
+
+// DailyCommentResolve says "Mark as resolved"
+// in the language the app shows.
+func DailyCommentResolve() string {
+	return Catalog.Say("dailyCommentResolve", nil)
+}
+
+// DailyCommentResolve says "Mark as resolved"
+// in the language of msgs.
+func (msgs Messages) DailyCommentResolve() string {
+	return Catalog.Format(msgs.locale, "dailyCommentResolve", nil)
+}
+
+// DailyCommentResolved says "Comment resolved"
+// in the language the app shows.
+func DailyCommentResolved() string {
+	return Catalog.Say("dailyCommentResolved", nil)
+}
+
+// DailyCommentResolved says "Comment resolved"
+// in the language of msgs.
+func (msgs Messages) DailyCommentResolved() string {
+	return Catalog.Format(msgs.locale, "dailyCommentResolved", nil)
+}
+
+// DailyDispatchMessage says "From my daily note of {date}:\n\n{excerpt}"
+// in the language the app shows.
+func DailyDispatchMessage(date string, excerpt string) string {
+	return Catalog.Say("dailyDispatchMessage", map[string]any{"date": date, "excerpt": excerpt})
+}
+
+// DailyDispatchMessage says "From my daily note of {date}:\n\n{excerpt}"
+// in the language of msgs.
+func (msgs Messages) DailyDispatchMessage(date string, excerpt string) string {
+	return Catalog.Format(msgs.locale, "dailyDispatchMessage", map[string]any{"date": date, "excerpt": excerpt})
+}
+
+// DailyCommentMessage says "Please handle this comment on my daily note of {date}.\n\n{quote}\n\nComment: {body}\n\nComment id: {id}. Call daily_commen…"
+// in the language the app shows.
+func DailyCommentMessage(date string, quote string, body string, id string) string {
+	return Catalog.Say("dailyCommentMessage", map[string]any{"date": date, "quote": quote, "body": body, "id": id})
+}
+
+// DailyCommentMessage says "Please handle this comment on my daily note of {date}.\n\n{quote}\n\nComment: {body}\n\nComment id: {id}. Call daily_commen…"
+// in the language of msgs.
+func (msgs Messages) DailyCommentMessage(date string, quote string, body string, id string) string {
+	return Catalog.Format(msgs.locale, "dailyCommentMessage", map[string]any{"date": date, "quote": quote, "body": body, "id": id})
+}
+
+// DailyOpenNote says "Open daily note"
+// in the language the app shows.
+func DailyOpenNote() string {
+	return Catalog.Say("dailyOpenNote", nil)
+}
+
+// DailyOpenNote says "Open daily note"
+// in the language of msgs.
+func (msgs Messages) DailyOpenNote() string {
+	return Catalog.Format(msgs.locale, "dailyOpenNote", nil)
+}
+
+// DailyCount says "{count, plural, one {# note} other {# notes}}"
+// in the language the app shows.
+func DailyCount(count int) string {
+	return Catalog.Say("dailyCount", map[string]any{"count": count})
+}
+
+// DailyCount says "{count, plural, one {# note} other {# notes}}"
+// in the language of msgs.
+func (msgs Messages) DailyCount(count int) string {
+	return Catalog.Format(msgs.locale, "dailyCount", map[string]any{"count": count})
+}
+
+// DailyYouAreEditing says "You are editing this paragraph"
+// in the language the app shows.
+func DailyYouAreEditing() string {
+	return Catalog.Say("dailyYouAreEditing", nil)
+}
+
+// DailyYouAreEditing says "You are editing this paragraph"
+// in the language of msgs.
+func (msgs Messages) DailyYouAreEditing() string {
+	return Catalog.Format(msgs.locale, "dailyYouAreEditing", nil)
+}
+
+// DailyNoteChanged says "The note has changed"
+// in the language the app shows.
+func DailyNoteChanged() string {
+	return Catalog.Say("dailyNoteChanged", nil)
+}
+
+// DailyNoteChanged says "The note has changed"
+// in the language of msgs.
+func (msgs Messages) DailyNoteChanged() string {
+	return Catalog.Format(msgs.locale, "dailyNoteChanged", nil)
+}
+
+// ErrDailyComment says "Couldn't save the comment: {error}"
+// in the language the app shows.
+func ErrDailyComment(error string) string {
+	return Catalog.Say("errDailyComment", map[string]any{"error": error})
+}
+
+// ErrDailyComment says "Couldn't save the comment: {error}"
+// in the language of msgs.
+func (msgs Messages) ErrDailyComment(error string) string {
+	return Catalog.Format(msgs.locale, "errDailyComment", map[string]any{"error": error})
+}
+
+// ErrDailyDispatch says "Couldn't send to the dispatcher: {error}"
+// in the language the app shows.
+func ErrDailyDispatch(error string) string {
+	return Catalog.Say("errDailyDispatch", map[string]any{"error": error})
+}
+
+// ErrDailyDispatch says "Couldn't send to the dispatcher: {error}"
+// in the language of msgs.
+func (msgs Messages) ErrDailyDispatch(error string) string {
+	return Catalog.Format(msgs.locale, "errDailyDispatch", map[string]any{"error": error})
+}
+
+// ToolDailyRead says "Read daily note"
+// in the language the app shows.
+func ToolDailyRead() string {
+	return Catalog.Say("toolDailyRead", nil)
+}
+
+// ToolDailyRead says "Read daily note"
+// in the language of msgs.
+func (msgs Messages) ToolDailyRead() string {
+	return Catalog.Format(msgs.locale, "toolDailyRead", nil)
+}
+
+// ToolDailyReading says "Reading daily note"
+// in the language the app shows.
+func ToolDailyReading() string {
+	return Catalog.Say("toolDailyReading", nil)
+}
+
+// ToolDailyReading says "Reading daily note"
+// in the language of msgs.
+func (msgs Messages) ToolDailyReading() string {
+	return Catalog.Format(msgs.locale, "toolDailyReading", nil)
+}
+
+// ToolDailyListed says "Listed daily notes"
+// in the language the app shows.
+func ToolDailyListed() string {
+	return Catalog.Say("toolDailyListed", nil)
+}
+
+// ToolDailyListed says "Listed daily notes"
+// in the language of msgs.
+func (msgs Messages) ToolDailyListed() string {
+	return Catalog.Format(msgs.locale, "toolDailyListed", nil)
+}
+
+// ToolDailyListing says "Listing daily notes"
+// in the language the app shows.
+func ToolDailyListing() string {
+	return Catalog.Say("toolDailyListing", nil)
+}
+
+// ToolDailyListing says "Listing daily notes"
+// in the language of msgs.
+func (msgs Messages) ToolDailyListing() string {
+	return Catalog.Format(msgs.locale, "toolDailyListing", nil)
+}
+
+// ToolDailySearched says "Searched daily notes"
+// in the language the app shows.
+func ToolDailySearched() string {
+	return Catalog.Say("toolDailySearched", nil)
+}
+
+// ToolDailySearched says "Searched daily notes"
+// in the language of msgs.
+func (msgs Messages) ToolDailySearched() string {
+	return Catalog.Format(msgs.locale, "toolDailySearched", nil)
+}
+
+// ToolDailySearching says "Searching daily notes"
+// in the language the app shows.
+func ToolDailySearching() string {
+	return Catalog.Say("toolDailySearching", nil)
+}
+
+// ToolDailySearching says "Searching daily notes"
+// in the language of msgs.
+func (msgs Messages) ToolDailySearching() string {
+	return Catalog.Format(msgs.locale, "toolDailySearching", nil)
+}
+
+// ToolDailyEdited says "Edited daily note"
+// in the language the app shows.
+func ToolDailyEdited() string {
+	return Catalog.Say("toolDailyEdited", nil)
+}
+
+// ToolDailyEdited says "Edited daily note"
+// in the language of msgs.
+func (msgs Messages) ToolDailyEdited() string {
+	return Catalog.Format(msgs.locale, "toolDailyEdited", nil)
+}
+
+// ToolDailyEditing says "Editing daily note"
+// in the language the app shows.
+func ToolDailyEditing() string {
+	return Catalog.Say("toolDailyEditing", nil)
+}
+
+// ToolDailyEditing says "Editing daily note"
+// in the language of msgs.
+func (msgs Messages) ToolDailyEditing() string {
+	return Catalog.Format(msgs.locale, "toolDailyEditing", nil)
+}
+
+// ToolDailyNotEdited says "Daily note not edited"
+// in the language the app shows.
+func ToolDailyNotEdited() string {
+	return Catalog.Say("toolDailyNotEdited", nil)
+}
+
+// ToolDailyNotEdited says "Daily note not edited"
+// in the language of msgs.
+func (msgs Messages) ToolDailyNotEdited() string {
+	return Catalog.Format(msgs.locale, "toolDailyNotEdited", nil)
+}
+
+// ToolDailyResolved says "Resolved comment"
+// in the language the app shows.
+func ToolDailyResolved() string {
+	return Catalog.Say("toolDailyResolved", nil)
+}
+
+// ToolDailyResolved says "Resolved comment"
+// in the language of msgs.
+func (msgs Messages) ToolDailyResolved() string {
+	return Catalog.Format(msgs.locale, "toolDailyResolved", nil)
+}
+
+// ToolDailyResolving says "Resolving comment"
+// in the language the app shows.
+func ToolDailyResolving() string {
+	return Catalog.Say("toolDailyResolving", nil)
+}
+
+// ToolDailyResolving says "Resolving comment"
+// in the language of msgs.
+func (msgs Messages) ToolDailyResolving() string {
+	return Catalog.Format(msgs.locale, "toolDailyResolving", nil)
+}
+
 // DispatcherTitle says "Dispatcher"
 // in the language the app shows.
 func DispatcherTitle() string {
@@ -12440,6 +12932,18 @@ func KeybindingToggleTerminal() string {
 // in the language of msgs.
 func (msgs Messages) KeybindingToggleTerminal() string {
 	return Catalog.Format(msgs.locale, "keybindingToggleTerminal", nil)
+}
+
+// KeybindingToggleDaily says "Show or hide daily notes"
+// in the language the app shows.
+func KeybindingToggleDaily() string {
+	return Catalog.Say("keybindingToggleDaily", nil)
+}
+
+// KeybindingToggleDaily says "Show or hide daily notes"
+// in the language of msgs.
+func (msgs Messages) KeybindingToggleDaily() string {
+	return Catalog.Format(msgs.locale, "keybindingToggleDaily", nil)
 }
 
 // KeybindingToggleBrowser says "Show or hide the browser"

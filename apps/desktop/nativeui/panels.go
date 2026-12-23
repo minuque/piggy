@@ -1,6 +1,7 @@
 package nativeui
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/minuque/piggy/apps/desktop/nativeui/browserpanel"
@@ -18,14 +19,19 @@ const (
 	panelGit
 	panelTerminal
 	panelBrowser
+	panelDaily
 )
 
 var panelCycle = []panelView{panelChat, panelFiles, panelGit, panelTerminal, panelBrowser}
 
 func nextPanelView(cur panelView, step int, available func(panelView) bool) (panelView, bool) {
 	n := len(panelCycle)
+	at := slices.Index(panelCycle, cur)
+	if at < 0 && step < 0 {
+		at = n
+	}
 	for i := 1; i <= n; i++ {
-		idx := ((int(cur)+step*i)%n + n) % n
+		idx := ((at+step*i)%n + n) % n
 		if available(panelCycle[idx]) {
 			return panelCycle[idx], true
 		}
@@ -34,6 +40,9 @@ func nextPanelView(cur panelView, step int, available func(panelView) bool) (pan
 }
 
 func (w *Workbench) currentPanelView() panelView {
+	if w.daily.Open.Peek() {
+		return panelDaily
+	}
 	if w.browser != nil && w.browser.Open.Peek() {
 		return panelBrowser
 	}
@@ -63,6 +72,9 @@ func (w *Workbench) panelAvailable(v panelView) bool {
 }
 
 func (w *Workbench) activatePanelView(v panelView) {
+	if v != panelDaily {
+		w.daily.Close()
+	}
 	switch v {
 	case panelChat:
 		w.closeBrowserPanel()
@@ -85,6 +97,8 @@ func (w *Workbench) activatePanelView(v panelView) {
 		if !w.browser.Open.Peek() {
 			w.toggleBrowser()
 		}
+	case panelDaily:
+		w.daily.Show("")
 	}
 }
 

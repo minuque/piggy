@@ -106,6 +106,7 @@ type State struct {
 	OnOpenTerminal   func(id string)
 	HasTerminal      func(id string) bool
 	OnOpenSession    func(id string)
+	OnOpenDaily      func(date string)
 	FindSubagent     func(session.SubagentSubject) string
 	FindPeer         func(session.PeerSubject) string
 	FindDispatch     func(session.DispatchSubject) string

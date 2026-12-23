@@ -7,6 +7,7 @@ import {
   type ClientMessage,
   type Command,
   type CommandResult,
+  type DailyEvent,
   type DispatchCommand,
   type DispatchCommandResult,
   type DispatchRecord,
@@ -170,6 +171,10 @@ export class ProtocolServer {
 
   broadcastDispatches(records: DispatchRecord[]) {
     this.broadcast({ type: "dispatch_ledger_updated", records })
+  }
+
+  broadcastDaily(event: DailyEvent) {
+    this.broadcast(event)
   }
 
   broadcastWorkspaceGit(changes: WorkspaceGitChanges) {

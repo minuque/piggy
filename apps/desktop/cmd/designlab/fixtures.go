@@ -620,6 +620,7 @@ func extensionScopeFixture() gateway.ExtensionScopePayload {
 			{Path: "builtin:subagent", Name: "subagent", DisplayName: "子代理", Description: "让模型把工作分给独立会话里的子代理，你可以随时打开并插话", Source: "builtin", Origin: "builtin", Enabled: true, Loaded: true, Tools: []string{"subagent_spawn", "subagent_send", "subagent_answer", "subagent_stop", "subagent_list"}},
 			{Path: "builtin:agent-to-agent", Name: "agent-to-agent", DisplayName: "跨会话协作", Description: "让一个会话的主代理给另一个会话发消息、读答复或叫停，对方也能回信", Source: "builtin", Origin: "builtin", Enabled: true, Loaded: true, Tools: []string{"a2a_list", "a2a_send", "a2a_answer", "a2a_stop", "a2a_inbox"}},
 			{Path: "builtin:dispatcher", Name: "dispatcher", DisplayName: "调度器", Description: "让调度器会话把任务派给独立会话，并跟踪、合入与清理", Source: "builtin", Origin: "builtin", Enabled: true, Loaded: true, Tools: []string{"dispatch_task", "dispatch_list", "dispatch_handoff_worktree", "dispatch_cleanup", "dispatch_ack"}},
+			{Path: "builtin:daily-notes", Name: "daily-notes", DisplayName: "每日笔记", Description: "让模型读写你的每日笔记，处理里面的待办和批注", Source: "builtin", Origin: "builtin", Enabled: true, Loaded: true, Tools: []string{"daily_read", "daily_list", "daily_edit", "daily_comment_resolve"}},
 		},
 		Pi: []gateway.ExtensionItem{
 			{Path: `C:\Users\lab\.pi\agent\extensions\lint.ts`, Name: "lint", Description: "保存后运行 lint 并回报问题", Source: "local", Origin: "pi", PiEnabled: &piOff, Enabled: true, Loaded: true, Tools: []string{"lint_run", "lint_fix"}, Diagnostics: []gateway.ExtensionDiagnostic{{API: "ctx.ui.setFooter", Count: 3, Note: "TUI only"}, {API: "ctx.ui.custom", Count: 1}}},
@@ -706,6 +707,7 @@ func fullWorld() labWorld {
 			emptySession(),
 		}, append(subagentSessions(), dispatchSessions()...)...),
 		dispatches: labDispatches(),
+		daily:      labDailyNotes(),
 	}
 }
 
@@ -742,6 +744,7 @@ func labKeybindings() gateway.KeybindingsView {
 		{ID: "piggy.view.chat", Default: "ctrl+1"},
 		{ID: "piggy.view.files", Default: "ctrl+2"},
 		{ID: "piggy.view.git", Default: "ctrl+3"},
+		{ID: "piggy.daily.toggle", Default: "ctrl+shift+d"},
 		{ID: "piggy.view.previous", Default: "ctrl+left"},
 		{ID: "piggy.view.next", Default: "ctrl+right"},
 		{ID: "piggy.session.previousActive", Default: "ctrl+up"},

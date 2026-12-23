@@ -19,8 +19,14 @@ func (w *Workbench) buildHubHooks(opts WorkbenchOptions) session.HubHooks {
 			w.sidebar.Rebuild(w.hub)
 			w.syncBoardAndComposer()
 			w.syncHeader()
+			if w.daily != nil {
+				w.daily.SyncHub()
+			}
 		},
 		OnActiveChange: func(id string, promoted bool) {
+			if !promoted && w.daily != nil {
+				w.daily.Close()
+			}
 			if w.transcript != nil {
 				if promoted {
 					w.transcript.PromoteSession(id)
@@ -90,6 +96,10 @@ func (w *Workbench) buildHubHooks(opts WorkbenchOptions) session.HubHooks {
 		OnSessionEvent: w.notices.SessionEvent,
 		SaveFile:       w.saveFile,
 		OnOpenTree:     func() { w.sessionTree.Show(w.hub) },
+		OnDailyNote:    func(note gateway.DailyNote) { w.daily.OnNote(note) },
+		OnDailyComments: func(date string, comments []gateway.DailyComment) {
+			w.daily.OnComments(date, comments)
+		},
 	}
 }
 
@@ -172,6 +182,9 @@ func (w *Workbench) syncHubState() {
 	}
 	w.syncBoardAndComposer()
 	w.syncHeader()
+	if w.daily != nil {
+		w.daily.SyncHub()
+	}
 	w.splash.Sync(w.hub, w.runUI)
 	w.syncOnboarding()
 }

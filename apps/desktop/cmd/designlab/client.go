@@ -46,6 +46,7 @@ type labWorld struct {
 	failReads  bool
 	archives   map[string]int64
 	dispatches []gateway.DispatchRecord
+	daily      *labDaily
 }
 
 var (
@@ -819,6 +820,9 @@ func (c *labClient) DoJSON(_ context.Context, method, path string, body any, out
 	route := path
 	if i := strings.IndexByte(route, '?'); i >= 0 {
 		route = route[:i]
+	}
+	if strings.HasPrefix(route, labDailyPath) {
+		return c.dailyRoute(method, path, body, out)
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()

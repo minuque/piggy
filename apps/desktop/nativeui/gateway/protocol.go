@@ -431,6 +431,7 @@ type ServerEvent struct {
 	Interrupted  bool                     `json:"interrupted,omitempty"`
 	Records      []DispatchRecord         `json:"records,omitempty"`
 	Restored     *RestoredDraft           `json:"restored,omitempty"`
+	DailyEvent
 }
 
 type CommandResult struct {

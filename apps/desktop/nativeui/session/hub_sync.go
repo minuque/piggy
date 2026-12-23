@@ -123,6 +123,10 @@ func (h *Hub) HandleServerEvent(ev gateway.ServerEvent) {
 		}
 	case "dispatch_ledger_updated":
 		h.applyDispatches(ev.Records)
+	case "daily_note_updated":
+		h.applyDailyNote(ev)
+	case "daily_comments_updated":
+		h.applyDailyComments(ev)
 	case "session_running_changed":
 		h.setRunningSince(ev.SessionID, ev.RunningSince)
 	case "session_progress":

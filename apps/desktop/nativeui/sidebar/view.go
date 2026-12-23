@@ -27,6 +27,7 @@ type Actions struct {
 	OpenChild           func(sessionID, kind, id string)
 	CloseChild          func(sessionID, kind, id string)
 	ShowChat            func()
+	OpenDaily           func()
 	DropSession         func(meta gateway.SessionMetadata, at ui.Point)
 }
 
@@ -144,6 +145,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 		}, ui.Placement{Side: ui.SideBottom, Align: style.Start, Offset: 6})
 
 		viewDispatcherEntry(ts, st, hub, act)
+		viewDailyEntry(ts, st, hub, act)
 
 		ui.Show(func() bool { return len(st.RowsSig.Get()) == 0 }, func() {
 			ui.Column().Style(style.Grow(1), style.Width(style.Fill), style.Padding(theme.Space3, 0)).Children(func() {

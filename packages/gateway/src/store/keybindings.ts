@@ -39,6 +39,7 @@ export function keybindingDefaults(
     "piggy.view.git": `${mod}+3`,
     "piggy.terminal.toggle": `${mod}+\``,
     "piggy.browser.toggle": `shift+${mod}+b`,
+    "piggy.daily.toggle": `shift+${mod}+d`,
     "piggy.view.previous": "ctrl+left",
     "piggy.view.next": "ctrl+right",
     "piggy.session.previousActive": "ctrl+up",

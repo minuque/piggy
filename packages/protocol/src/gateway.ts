@@ -1,4 +1,5 @@
 import type { A2aCall, A2aCallResult } from "./a2a.js"
+import type { DailyCall, DailyCallResult } from "./daily.js"
 import type { DispatcherCall, DispatcherCallResult } from "./dispatcher.js"
 import type { HostErrorCode } from "./host.js"
 import type { SubagentCall, SubagentCallResult } from "./subagent.js"
@@ -35,6 +36,7 @@ export type GatewayCall =
   | SubagentCall
   | A2aCall
   | DispatcherCall
+  | DailyCall
 
 export type GatewayCallResult =
   | { op: "context.search"; hits: ContextSearchHit[]; more: boolean }
@@ -43,6 +45,7 @@ export type GatewayCallResult =
   | SubagentCallResult
   | A2aCallResult
   | DispatcherCallResult
+  | DailyCallResult
 
 export type GatewayCallFor<Op extends GatewayCall["op"]> = Extract<GatewayCall, { op: Op }>
 

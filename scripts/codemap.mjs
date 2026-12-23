@@ -25,6 +25,10 @@ const QUICK_ROUTES = [
     "`packages/protocol/src/dispatcher.ts` → `packages/extensions/src/dispatcher/` → `packages/gateway/src/server/dispatcher.ts`、`store/dispatch-ledger.ts`、`domains/session/dispatcher-meta.ts`、`domains/workspace/worktree-merge.ts` → `apps/desktop/nativeui/gateway/dispatch.go`、`session/hub_dispatcher.go`、`session/dispatch_tool.go`、`board/attention.go`、`sidebar/dispatcher.go`、`header/access.go`、`transcript/dispatch_card.go`",
   ],
   [
+    "每日笔记 / 批注",
+    "`packages/protocol/src/daily.ts` → `packages/extensions/src/daily-notes/` → `packages/gateway/src/store/daily-notes.ts`、`store/daily-markdown.ts`、`server/daily.ts` → `apps/desktop/nativeui/gateway/daily.go`、`session/hub_daily.go`、`session/daily_tool.go`、`dailynotes/`、`sidebar/daily.go`、`transcript/daily_card.go`",
+  ],
+  [
     "工作区占用 / 只读会话 / 托管 worktree",
     "`packages/protocol/src/workspace.ts` → `packages/gateway/src/domains/workspace/`、`app/workspace-service.ts`、`app/session-tools.ts`、`domains/session/session-access.ts`",
   ],
@@ -176,6 +180,11 @@ export const CODEMAP_SECTIONS = [
         layer: "L3",
         role: "内嵌浏览器标签页、脚本、挂起与 RPC",
       },
+      {
+        dir: "apps/desktop/nativeui/dailynotes",
+        layer: "L3",
+        role: "每日笔记面板：富文本编辑、段落级合并、自动保存、历史与批注",
+      },
       { dir: "apps/desktop/nativeui/header", layer: "L3", role: "主区顶栏标题与视图切换按钮" },
       {
         dir: "apps/desktop/nativeui/notices",
@@ -282,6 +291,11 @@ export const CODEMAP_SECTIONS = [
       {
         dir: "packages/extensions/src/context-references",
         role: "Context Tools：会话引用、本会话历史检索与上下文交接扩展",
+        extDir: true,
+      },
+      {
+        dir: "packages/extensions/src/daily-notes",
+        role: "每日笔记：读取、列出、搜索、修改笔记与解决批注的工具扩展",
         extDir: true,
       },
       {

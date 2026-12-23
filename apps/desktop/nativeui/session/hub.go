@@ -30,6 +30,8 @@ type HubHooks struct {
 	OnSessionEvent      func(kind, sessionID, title, body string)
 	SaveFile            func(defaultName, filterName, ext string, data []byte) error
 	OnOpenTree          func()
+	OnDailyNote         func(gateway.DailyNote)
+	OnDailyComments     func(date string, comments []gateway.DailyComment)
 }
 
 type Hub struct {
@@ -57,6 +59,8 @@ type Hub struct {
 	savedDrafts map[string]savedDraft
 	stash       []stashRecord
 	StashPulse  uint64
+	Daily       DailyBadge
+	dailyTimer  *time.Timer
 }
 
 func NewHub(client gateway.GatewayClient, defaultCwd string, hooks HubHooks) *Hub {
@@ -250,6 +254,9 @@ func (h *Hub) AttachClient(client gateway.GatewayClient) {
 }
 
 func (h *Hub) Close() {
+	if h.dailyTimer != nil {
+		h.dailyTimer.Stop()
+	}
 	if h.persist != nil {
 		h.scheduleComposerPersist()
 		h.persist.flush()
@@ -306,6 +313,7 @@ func (h *Hub) Start() {
 			}
 			h.ApplyServerSnapshot(*snap)
 			h.ReattachSessionsAfterConnect()
+			h.RefreshDaily()
 			h.emitStateChanged()
 		})
 	}()

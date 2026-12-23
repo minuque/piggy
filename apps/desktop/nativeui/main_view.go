@@ -11,6 +11,7 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/browserpanel"
 	"github.com/minuque/piggy/apps/desktop/nativeui/composer"
 	"github.com/minuque/piggy/apps/desktop/nativeui/contextview"
+	"github.com/minuque/piggy/apps/desktop/nativeui/dailynotes"
 	"github.com/minuque/piggy/apps/desktop/nativeui/header"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/notices"
@@ -22,6 +23,12 @@ import (
 
 func (w *Workbench) viewMainWithWorkspace(slotW func() float32) {
 	actions := w.workspaceActions(slotW)
+	daily := dailynotes.Frame{
+		LeftPad:    actions.HeaderLeftPad,
+		Window:     w.window,
+		ViewSwitch: w.viewSwitch,
+		Enter:      w.viewEnter,
+	}
 	browserOpen := func() bool { return w.browser != nil && w.browser.Open.Get() }
 	ui.Column().Style(
 		style.Grow(1),
@@ -40,12 +47,16 @@ func (w *Workbench) viewMainWithWorkspace(slotW func() float32) {
 			theme.GlassPane(theme.GlassMaterial(w.themeState)),
 			style.Overflow(style.Clip),
 		).Children(func() {
-			ui.Show(func() bool { return !browserOpen() && !w.terminalOpen() && w.workspace.Open.Get() }, func() {
-				workspace.Header(w.themeState, w.workspace, w.hub, actions)
+			ui.Show(w.daily.Open, func() {
+				dailynotes.Header(w.themeState, w.daily, daily)
 			}, func() {
-				w.viewHeader(slotW)
+				ui.Show(func() bool { return !browserOpen() && !w.terminalOpen() && w.workspace.Open.Get() }, func() {
+					workspace.Header(w.themeState, w.workspace, w.hub, actions)
+				}, func() {
+					w.viewHeader(slotW)
+				})
 			})
-			ui.Show(w.board.Attention.Shown, func() {
+			ui.Show(func() bool { return !w.daily.Open.Get() && w.board.Attention.Shown() }, func() {
 				board.ViewAttention(w.themeState, w.board.Attention, w.hub, func(id string) {
 					w.hub.SelectSession(id)
 					w.activatePanelView(panelChat)
@@ -57,18 +68,22 @@ func (w *Workbench) viewMainWithWorkspace(slotW func() float32) {
 				style.MinHeight(0),
 				style.Overflow(style.Clip),
 			).Children(func() {
-				ui.Show(browserOpen, func() {
-					ui.Column().Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0), w.viewEnter()).Children(func() {
-						browserpanel.View(w.themeState, w.browser, func() string { return w.activeSessionID.Peek() })
-					})
+				ui.Show(w.daily.Open, func() {
+					dailynotes.Body(w.themeState, w.daily, daily)
 				}, func() {
-					ui.Show(w.terminalOpen, func() {
-						w.viewTerminal()
+					ui.Show(browserOpen, func() {
+						ui.Column().Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0), w.viewEnter()).Children(func() {
+							browserpanel.View(w.themeState, w.browser, func() string { return w.activeSessionID.Peek() })
+						})
 					}, func() {
-						ui.Show(w.workspace.Open, func() {
-							workspace.Body(w.themeState, w.workspace, w.hub, actions)
+						ui.Show(w.terminalOpen, func() {
+							w.viewTerminal()
 						}, func() {
-							w.viewMain()
+							ui.Show(w.workspace.Open, func() {
+								workspace.Body(w.themeState, w.workspace, w.hub, actions)
+							}, func() {
+								w.viewMain()
+							})
 						})
 					})
 				})
@@ -131,8 +146,9 @@ func (w *Workbench) viewSwitch() {
 		style.NoShrink(true),
 	).Children(func() {
 		browserOpen := func() bool { return w.browser != nil && w.browser.Open.Get() }
-		overlayOpen := func() bool { return browserOpen() || w.terminalOpen() }
+		overlayOpen := func() bool { return w.daily.Open.Get() || browserOpen() || w.terminalOpen() }
 		closeBrowser := func() {
+			w.daily.Close()
 			w.closeBrowserPanel()
 			w.closeTerminalPanel()
 		}
