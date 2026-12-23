@@ -32,7 +32,7 @@ type promptCaptureClient struct {
 	snapshot *gateway.ServerSnapshot
 }
 
-func (c *promptCaptureClient) Prompt(_ context.Context, _, message, _ string) (*gateway.SessionSnapshot, error) {
+func (c *promptCaptureClient) Prompt(_ context.Context, _, message, _, _ string) (*gateway.SessionSnapshot, error) {
 	c.mu.Lock()
 	c.prompts = append(c.prompts, message)
 	c.mu.Unlock()

@@ -5530,6 +5530,18 @@ func (msgs Messages) EventCompacted() string {
 	return Catalog.Format(msgs.locale, "eventCompacted", nil)
 }
 
+// EventContextHandoff says "Context handoff"
+// in the language the app shows.
+func EventContextHandoff() string {
+	return Catalog.Say("eventContextHandoff", nil)
+}
+
+// EventContextHandoff says "Context handoff"
+// in the language of msgs.
+func (msgs Messages) EventContextHandoff() string {
+	return Catalog.Format(msgs.locale, "eventContextHandoff", nil)
+}
+
 // EventBranchSummary says "Branch summary"
 // in the language the app shows.
 func EventBranchSummary() string {

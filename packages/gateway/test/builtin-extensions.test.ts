@@ -9,7 +9,7 @@ import {
   fauxToolCall,
   type FauxResponseStep,
 } from "@earendil-works/pi-ai/providers/faux"
-import type { Command, ServerMessage } from "@piggy/protocol"
+import type { Command, ServerEvent, ServerMessage } from "@piggy/protocol"
 import { afterAll, beforeAll, expect, it } from "vitest"
 import { WebSocket } from "ws"
 
@@ -27,6 +27,7 @@ let gateway: Gateway
 let socket: WebSocket
 let seq = 0
 const pending = new Map<string, (message: Response) => void>()
+const events: ServerEvent[] = []
 
 beforeAll(async () => {
   root = await realpath(await mkdtemp(join(tmpdir(), "piggy-builtin-")))
@@ -47,6 +48,7 @@ beforeAll(async () => {
     const message = JSON.parse(String(data)) as ServerMessage
 
     if (message.type === "response") pending.get(message.id)?.(message)
+    else if (message.type === "event") events.push(message.event)
   })
   await new Promise((resolve) => socket.once("open", resolve))
   await new Promise<void>((resolve) => {
@@ -318,4 +320,93 @@ it("ask 工具等用户回答，回答作为工具结果交给模型，本轮继
       })
     ).ok,
   ).toBe(false)
+})
+
+it("交接后同一轮继续，模型只看到摘要；旧消息仍可搜索、读取，重开会话后依然生效", async () => {
+  const call = (name: string, args: Record<string, string | number>) =>
+    fauxAssistantMessage(fauxToolCall(name, args), { stopReason: "toolUse" })
+  let afterHandoff = ""
+  let found = ""
+  let history = ""
+
+  const respond = (context: Context) => {
+    const last = context.messages.at(-1)
+
+    if (last?.role === "toolResult") {
+      const text = last.content.map((part) => (part.type === "text" ? part.text : "")).join("")
+
+      if (last.toolName === "context_search") {
+        found = text
+        return call("context_read", { mode: "tail", count: 5 })
+      }
+
+      history = text
+      return fauxAssistantMessage("继续写")
+    }
+
+    const asked = userTexts(context).at(-1) ?? ""
+
+    if (asked === "请交接") return call("context_handoff", { summary: "目标：写完报告" })
+
+    if (asked.includes("目标：写完报告")) {
+      afterHandoff = JSON.stringify(context.messages.filter(({ role }) => role !== "system"))
+      return call("context_search", { query: "蓝鲸" })
+    }
+    return fauxAssistantMessage("暗号是蓝鲸")
+  }
+
+  faux.setResponses(Array.from({ length: 12 }, () => respond))
+  const sessionId = await createSession()
+  await request({ command: "prompt", sessionId, message: "记住暗号" })
+  expect((await request({ command: "prompt", sessionId, message: "请交接" })).ok).toBe(true)
+
+  expect(afterHandoff).toContain("目标：写完报告")
+  for (const old of ["记住暗号", "蓝鲸", "请交接", "context_handoff"])
+    expect(afterHandoff).not.toContain(old)
+
+  const hits = JSON.parse(found.split("\n")[1]!) as { hits: { snippet: string }[]; more: boolean }
+  expect(hits).toMatchObject({ hits: [{ role: "assistant", snippet: "暗号是蓝鲸" }], more: false })
+  expect(history).toMatch(/记住暗号[\s\S]*蓝鲸[\s\S]*请交接[\s\S]*\[tools: context_handoff\]/)
+
+  const entries = await sessionEntries(sessionId)
+  const at = entries.findIndex(
+    (entry) => entry.type === "custom" && entry.customType === "piggy.context-handoff",
+  )
+  expect(entries[at]).toMatchObject({ data: { summary: "目标：写完报告" } })
+  expect(entries[at + 1]).toMatchObject({ type: "compaction", summary: "目标：写完报告" })
+  expect(
+    events.filter(
+      (event) =>
+        event.type === "session_progress" &&
+        event.progress.type === "item_started" &&
+        event.progress.item.role === "system" &&
+        event.progress.item.event.kind === "context_handoff",
+    ),
+  ).toHaveLength(1)
+
+  const files = (await readdir(sessionDir, { recursive: true })).filter((name) =>
+    name.includes(sessionId),
+  )
+  const reopened = SessionManager.open(join(sessionDir, files[0]!)).buildSessionProjection()
+  expect(reopened.messages.some((message) => message.role === "user")).toBe(false)
+  expect(reopened.messages.map((message) => message.role)).toContain("compactionSummary")
+})
+
+it("交接摘要为空时不截断上下文，模型收到错误", async () => {
+  let last = ""
+  faux.setResponses([
+    fauxAssistantMessage(fauxToolCall("context_handoff", { summary: "  " }), {
+      stopReason: "toolUse",
+    }),
+    (context) => {
+      last = JSON.stringify(context.messages)
+      return fauxAssistantMessage("好")
+    },
+  ])
+  const sessionId = await createSession()
+  await request({ command: "prompt", sessionId, message: "交接试试" })
+
+  expect(last).toContain("交接试试")
+  expect(last).toContain("summary must have")
+  expect((await sessionEntries(sessionId)).some((entry) => entry.type === "compaction")).toBe(false)
 })

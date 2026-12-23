@@ -486,6 +486,7 @@
   "eventModelChange": "切换模型",
   "eventThinking": "思考档位",
   "eventCompacted": "已压缩上下文",
+  "eventContextHandoff": "上下文交接",
   "eventBranchSummary": "分支摘要",
   "eventCompactFailed": "压缩上下文失败",
   "eventQueuedSendFailed": "待发消息未能发出",

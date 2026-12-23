@@ -253,7 +253,7 @@ export const CODEMAP_SECTIONS = [
       { dir: "packages/extensions/src/auto-rename", role: "会话自动命名扩展", extDir: true },
       {
         dir: "packages/extensions/src/context-references",
-        role: "跨会话上下文引用扩展",
+        role: "Context Tools：会话引用、本会话历史检索与上下文交接扩展",
         extDir: true,
       },
       { dir: "packages/extensions/src/file-mentions", role: "@ 文件引用展开扩展", extDir: true },

@@ -6,6 +6,8 @@ import { KeybindingsStore, keybindingsFile } from "../store/keybindings.js"
 import { PreferencesStore, preferencesFile } from "../store/preferences.js"
 import { SessionArchivesStore, sessionArchivesFile } from "../store/session-archives.js"
 import { handleAgentConfigRequest } from "./agent-config.js"
+import { contextCalls } from "./context-calls.js"
+import { GatewayBroker } from "./gateway-broker.js"
 import { handlePlatformRequest } from "./platform.js"
 import { installProviderHttp } from "./provider-http.js"
 import { handleProviderRequest } from "./providers.js"
@@ -30,6 +32,7 @@ export class Gateway {
   private readonly server = createServer(this.handleRequest.bind(this))
   private readonly hostService: PiHostService
   private readonly protocol: ProtocolServer
+  private readonly broker: GatewayBroker
   private readonly platformPort: DirectoryPort
   private readonly listenPort: number
   private readonly fallbackPort: boolean
@@ -69,6 +72,10 @@ export class Gateway {
       allow: (req) => this.browser.rejection(req.headers),
       onError: (error) => console.error("Gateway protocol error:", error),
     })
+    this.broker = new GatewayBroker(
+      this.hostService.eventBus,
+      contextCalls((sessionId) => this.hostService.liveSession(sessionId)),
+    )
     this.hostService.onCatalogChange = () => this.protocol.broadcastServerSnapshot()
   }
 
@@ -208,6 +215,7 @@ export class Gateway {
     this.sessionArchives.close()
     this.keybindings.close()
     await this.protocol.close()
+    this.broker.close()
     await this.hostService.dispose()
 
     const closed = new Promise<void>((resolveStop, reject) =>

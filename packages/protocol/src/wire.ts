@@ -124,18 +124,21 @@ export type Command =
       sessionId: string
       message: string
       attachmentBatch?: string
+      requestId?: string
     }
   | {
       command: "steer"
       sessionId: string
       message: string
       attachmentBatch?: string
+      requestId?: string
     }
   | {
       command: "follow_up"
       sessionId: string
       message: string
       attachmentBatch?: string
+      requestId?: string
     }
   | {
       command: "move_queued"

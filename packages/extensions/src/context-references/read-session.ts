@@ -2,7 +2,7 @@ import { open, readdir } from "node:fs/promises"
 import { join } from "node:path"
 
 import { getAgentDir, SessionManager, type ToolDefinition } from "@earendil-works/pi-coding-agent"
-import { contextTextForDisplay, READ_SESSION_TOOL } from "@piggy/protocol/source"
+import { contextTextForDisplay, READ_SESSION_TOOL, stripFileBlocks } from "@piggy/protocol/source"
 
 const DEFAULT_LIMIT = 20
 const MAX_LIMIT = 50
@@ -10,7 +10,6 @@ const PAGE_ENTRY_CHARS = 1_500
 const FULL_ENTRY_CHARS = 100_000
 const TOOL_ARGS_CHARS = 200
 const HEADER_BYTES = 4_096
-const FILE_BLOCKS = /\n\n(?:<file name="[^"]*">[\s\S]*?<\/file>\n?)+$/
 
 type Params = { sessionId: string; entryId?: string; offset?: number; limit?: number }
 
@@ -89,7 +88,7 @@ export function sessionEntries(branch: Branch): SessionEntryText[] {
     const base = { id: entry.id, timestamp: entry.timestamp }
 
     if (message.role === "user") {
-      const text = contextTextForDisplay(textOf(message.content)).replace(FILE_BLOCKS, "")
+      const text = stripFileBlocks(contextTextForDisplay(textOf(message.content)))
       return [{ ...base, role: "user", text }]
     }
 

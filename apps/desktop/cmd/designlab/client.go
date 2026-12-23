@@ -547,18 +547,18 @@ func (c *labClient) AttachSession(_ context.Context, sessionID, _ string) (*gate
 
 func (c *labClient) DetachSession(context.Context, string) error { return nil }
 
-func (c *labClient) Prompt(_ context.Context, sessionID, message, batch string) (*gateway.SessionSnapshot, error) {
+func (c *labClient) Prompt(_ context.Context, sessionID, message, batch, _ string) (*gateway.SessionSnapshot, error) {
 	c.mu.Lock()
 	atts := c.takeStagedLocked(batch)
 	c.mu.Unlock()
 	return c.startTurn(sessionID, message, atts)
 }
 
-func (c *labClient) Steer(ctx context.Context, sessionID, message, batch string) (*gateway.SessionSnapshot, error) {
+func (c *labClient) Steer(ctx context.Context, sessionID, message, batch, _ string) (*gateway.SessionSnapshot, error) {
 	return c.enqueue(ctx, sessionID, "steer", message, batch)
 }
 
-func (c *labClient) FollowUp(ctx context.Context, sessionID, message, batch string) (*gateway.SessionSnapshot, error) {
+func (c *labClient) FollowUp(ctx context.Context, sessionID, message, batch, _ string) (*gateway.SessionSnapshot, error) {
 	return c.enqueue(ctx, sessionID, "follow_up", message, batch)
 }
 
@@ -571,7 +571,7 @@ func (c *labClient) enqueue(ctx context.Context, sessionID, kind, message, batch
 	}
 	if s.phase == "idle" {
 		c.mu.Unlock()
-		return c.Prompt(ctx, sessionID, message, batch)
+		return c.Prompt(ctx, sessionID, message, batch, "")
 	}
 	s.queue = append(s.queue, gateway.QueuedMessage{ID: c.nextID("q"), Kind: kind, Text: message, Attachments: c.takeStagedLocked(batch)})
 	s.queue = orderQueue(s.queue)

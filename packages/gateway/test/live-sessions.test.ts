@@ -316,3 +316,59 @@ describe("LiveSessions 运行状态", () => {
     expect(live.runningSessions()).toEqual({})
   })
 })
+
+describe("LiveSessions 幂等提交", () => {
+  async function setup() {
+    const fake = fakeRuntime("idle")
+    const sends = { prompt: vi.fn(async () => {}), steer: vi.fn(async () => {}) }
+    const followUp = vi.fn(async () => {})
+    Object.assign(fake.runtime, sends, { followUp })
+    const live = new LiveSessions({
+      service: { openSession: async () => fake.runtime, watchSession } as never,
+      broadcastServerSnapshot: vi.fn(),
+      broadcastEvent: vi.fn(),
+      reportError: vi.fn(),
+      isClosing: () => false,
+    })
+    const client = connection()
+    await live.execute(client, { command: "attach_session", sessionId: "s-1" })
+    return { live, client, prompt: sends.prompt, steer: sends.steer, followUp }
+  }
+
+  const message = { sessionId: "s-1", message: "x", attachmentBatch: "b" }
+
+  it("断线后从新连接重发执行中的 prompt：等同一次执行，附件只消费一次", async () => {
+    const { live, client, prompt } = await setup()
+    let finish = () => {}
+    prompt.mockImplementation(() => new Promise<void>((resolve) => (finish = resolve)))
+    const command = { command: "prompt", ...message, requestId: "r-1" } as const
+    const first = live.execute(client, command)
+    await live.disconnect(client)
+    const next = connection()
+
+    await expect(live.execute(next, command)).rejects.toThrow("not attached")
+    await live.execute(next, { command: "attach_session", sessionId: "s-1" })
+    const second = live.execute(next, command)
+    await vi.waitFor(() => expect(prompt).toHaveBeenCalledTimes(1))
+    finish()
+
+    expect(await first).toMatchObject({ command: "prompt" })
+    expect(await second).toMatchObject({ command: "prompt", session: { attached: true } })
+    await live.execute(next, command)
+    expect(prompt).toHaveBeenCalledTimes(1)
+  })
+
+  it("steer 与 follow_up 同样去重，重发换了命令也算同一次，新 requestId 正常执行", async () => {
+    const { live, client, prompt, steer, followUp } = await setup()
+
+    for (const requestId of ["r-1", "r-1", "r-2"])
+      await live.execute(client, { command: "steer", ...message, requestId })
+    for (const requestId of ["r-3", "r-3", "r-4"])
+      await live.execute(client, { command: "follow_up", ...message, requestId })
+    await live.execute(client, { command: "prompt", ...message, requestId: "r-1" })
+
+    expect(steer).toHaveBeenCalledTimes(2)
+    expect(followUp).toHaveBeenCalledTimes(2)
+    expect(prompt).not.toHaveBeenCalled()
+  })
+})

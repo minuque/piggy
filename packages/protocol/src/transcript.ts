@@ -123,6 +123,7 @@ export type SystemEvent =
       model?: ModelRef
     }
   | { kind: "compaction"; tokensBefore: number; summary: string }
+  | { kind: "context_handoff"; summary: string; tokensBefore?: number }
   | { kind: "branch_summary"; summary: string }
   | {
       kind: "extension_message"

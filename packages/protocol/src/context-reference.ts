@@ -650,6 +650,12 @@ export function projectContextForAgent(text: string): string {
   return `${body}${ENVELOPE_OPEN}${entries.join("\n")}${ENVELOPE_CLOSE}`
 }
 
+const FILE_BLOCKS = /\n\n(?:<file name="[^"]*">[\s\S]*?<\/file>\n?)+$/
+
+export function stripFileBlocks(text: string): string {
+  return text.replace(FILE_BLOCKS, "")
+}
+
 export function contextTextForDisplay(text: string): string {
   const { body, references } = splitContextEnvelope(text)
   const stripDangling = body !== text

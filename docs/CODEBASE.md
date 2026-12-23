@@ -22,7 +22,9 @@
 - 一个数据目录只有一个网关：`infra/control-channel.ts` 的本机管道既是锁也是发现入口，应答用 `browser-session-secret` 签名。`dist/build-id` 是构建产物的内容哈希，用来判断网关与桌面是否同一份代码。
 - 会话文件同一时间只有一个写入者。外部回合没结束时网关不建运行时，客户端只跟随文件；已打开的会话被别处写入时网关立刻停手，先断开持久化再清理，不往外部分支追加消息。外部会话停在半途时只能分叉：崩溃和长时间运行留下的文件一样，不猜。Pi 没有会话锁，外部 Pi 空闲时开着无法得知，只能在它写入后让出。
 - `open-turns/` 记录本数据目录里未结束回合的最后一条消息，用来区分自己中断的回合（重启后直接可用）和外部的回合。
-- 内置扩展只用 pi 公开的 Extension API；不够用时不在 gateway 给扩展开私有接口。
+- 内置扩展只用 pi 公开的 Extension API；不够用时不在 gateway 给扩展开私有接口，只经 `pi.events` 上 `@piggy/protocol` 定义的契约通道：桌面能力走 `HOST_CALL_CHANNEL`，纯后端能力走 `GATEWAY_CALL_CHANNEL`，后者不依赖桌面窗口。
+- 上下文交接在 `turn_end` 边界追加 `piggy.context-handoff` 条目和一条不保留旧条目的 `compaction`，截断由 Pi 自己的上下文投影完成；不用 `context` 事件过滤消息，否则 Pi 的用量估算与自动压缩仍按旧消息算。
+- `prompt`、`steer`、`follow_up` 的 `requestId` 去重记录只在网关内存里，只记成功的；网关重启后失效。
 - 用户在 pi 里装的扩展默认不加载，设置页打开且 pi 里也启用才加载；`packages` 里的包 piggy 不加载也不替用户安装。
 - SDK 跟版：本机 pi 支持 `MIN_PI_VERSION`（`packages/gateway/src/infra/pi-locator.ts`）到最新版，且两边 `CURRENT_SESSION_VERSION` 一致。`REQUIRED_PI_*_EXPORTS` 只列最低版本已有的导出；新版才有的导出用命名空间导入按需读取，不写静态命名导入。`pnpm test:pi-compat` 用根 `package.json` 锁定的 `pi-coding-agent-min`（须等于最低版本）跑预检、真实模块链接与后端单测，CI 每次都跑；带版本参数时临时从 npm 安装该版本，只在本地用。改最低版本时同步改这个别名依赖和 README 的兼容性表。
 

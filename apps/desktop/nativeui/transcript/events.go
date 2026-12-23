@@ -2,6 +2,7 @@ package transcript
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -29,10 +30,14 @@ func setExpanded(hub *session.Hub, key string, val bool) {
 	}
 }
 
+var summaryEventKinds = []string{"compaction", "context_handoff", "branch_summary"}
+
 func eventIconName(kind string) string {
 	switch kind {
 	case "compaction":
 		return "minimize-2"
+	case "context_handoff":
+		return "corner-down-right"
 	case "branch_summary":
 		return "git-branch"
 	case "compaction_failed", "queued_send_failed":
@@ -242,7 +247,7 @@ func viewEventRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSl
 						style.BorderColor(theme.BorderSubtle),
 						collapsePanelMotion(),
 					)
-					if !isDanger && (row.EventKind == "compaction" || row.EventKind == "branch_summary") {
+					if !isDanger && slices.Contains(summaryEventKinds, row.EventKind) {
 						ui.DynamicOn(st.mdFontRev.Get, func(_ uint64) {
 							markdown.View(row.EventBody, &st.MDOpts).Key(slot.ID + ":evtmd")
 						})

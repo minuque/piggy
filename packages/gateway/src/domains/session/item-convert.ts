@@ -1,6 +1,7 @@
 import type { SessionEntry } from "@earendil-works/pi-coding-agent"
 import type {
   AssistantTranscriptItem,
+  ContextHandoff,
   JsonValue,
   ShellTranscriptItem,
   SystemEvent,
@@ -11,6 +12,7 @@ import type {
   Usage,
   UserTranscriptItem,
 } from "@piggy/protocol"
+import { CONTEXT_HANDOFF_ENTRY } from "@piggy/protocol"
 import { parsePiggyUiCard } from "./piggy-ui-card.js"
 
 type AgentMessage = Extract<SessionEntry, { type: "message" }>["message"]
@@ -270,10 +272,29 @@ function commandEvent(entry: SessionEntry): SystemEvent | undefined {
   return { kind: "command", command: command.trim() }
 }
 
+export function isHandoffEntry(entry: SessionEntry): boolean {
+  return entry.type === "custom" && entry.customType === CONTEXT_HANDOFF_ENTRY
+}
+
+function handoffEvent(data: unknown): SystemEvent | undefined {
+  const handoff = data as Partial<ContextHandoff> | null | undefined
+
+  if (typeof handoff?.summary !== "string" || !handoff.summary.trim()) return undefined
+  const tokensBefore = count(handoff.tokensBefore)
+  return {
+    kind: "context_handoff",
+    summary: handoff.summary,
+    ...(tokensBefore ? { tokensBefore } : {}),
+  }
+}
+
 function systemEvent(entry: SessionEntry): SystemEvent | undefined {
-  if (entry.type === "custom") return commandEvent(entry)
+  if (entry.type === "custom")
+    return isHandoffEntry(entry) ? handoffEvent(entry.data) : commandEvent(entry)
   switch (entry.type) {
     case "compaction":
+      if ((entry.details as { source?: unknown } | undefined)?.source === CONTEXT_HANDOFF_ENTRY)
+        return undefined
       return { kind: "compaction", tokensBefore: entry.tokensBefore, summary: entry.summary }
     case "branch_summary":
       return { kind: "branch_summary", summary: entry.summary }

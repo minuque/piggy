@@ -15,6 +15,8 @@ import {
   type SessionRuntimeEvent,
   type SessionService,
 } from "../core/runtime-types.js"
+import { RequestLedger } from "./request-ledger.js"
+
 export interface ClientConnection {
   readonly sessionIds: Set<string>
   readonly closed: boolean
@@ -75,6 +77,7 @@ export class LiveSessions {
   private readonly parked = new Set<string>()
   private readonly running = new Map<string, number>()
   private readonly opening = new Map<string, Promise<LiveSession>>()
+  private readonly requests = new RequestLedger()
   private readonly watched = new Map<string, Map<ClientConnection, () => void>>()
 
   constructor(private readonly options: LiveSessionOptions) {}
@@ -128,12 +131,14 @@ export class LiveSessions {
         return { command: "detach_session", sessionId: command.sessionId }
       case "prompt":
         return this.run(connection, command, (runtime) =>
-          runtime.prompt({
-            text: command.message,
-            ...(command.attachmentBatch === undefined
-              ? {}
-              : { attachmentBatch: command.attachmentBatch }),
-          }),
+          this.requests.run(command.sessionId, command.requestId, () =>
+            runtime.prompt({
+              text: command.message,
+              ...(command.attachmentBatch === undefined
+                ? {}
+                : { attachmentBatch: command.attachmentBatch }),
+            }),
+          ),
         )
       case "steer":
       case "follow_up": {
@@ -144,7 +149,9 @@ export class LiveSessions {
             : { attachmentBatch: command.attachmentBatch }),
         }
         return this.run(connection, command, (runtime) =>
-          command.command === "steer" ? runtime.steer(input) : runtime.followUp(input),
+          this.requests.run(command.sessionId, command.requestId, () =>
+            command.command === "steer" ? runtime.steer(input) : runtime.followUp(input),
+          ),
         )
       }
       case "move_queued":

@@ -39,6 +39,7 @@ type DraftState struct {
 	stagedBytes         map[string][]byte
 	attachmentBlobs     map[string]string
 	attachmentSeq       int
+	failedSends         map[string]sendRequest
 }
 
 type ExtensionRuntimeState struct {

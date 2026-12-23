@@ -84,3 +84,35 @@ func TestRetryRowShowsBadgeAndAttempts(t *testing.T) {
 		t.Fatalf("second attempt missing after expand")
 	}
 }
+
+func TestContextHandoffRowExpandsSummary(t *testing.T) {
+	ts := theme.NewThemeState()
+	st := NewState(nil, nil)
+	slot := newRowSlot(session.TimelineRow{
+		ID:          "h1",
+		Role:        "event",
+		EventKind:   "context_handoff",
+		EventTitle:  "上下文交接",
+		EventDetail: "86.2k tokens",
+		EventBody:   "接着写报告",
+	})
+	tt := ui.NewTester(func() {
+		ui.Column().Style(style.Width(640)).Children(func() {
+			viewEventRow(ts, st, nil, slot)
+		})
+	}, 700, 400)
+	defer tt.Close()
+	tt.Frame()
+	if _, ok := tt.Find("接着写报告"); ok {
+		t.Fatal("handoff summary must start collapsed")
+	}
+	for _, shown := range []bool{true, false} {
+		if err := tt.Click("上下文交接 86.2k tokens"); err != nil {
+			t.Fatalf("toggle handoff row: %v", err)
+		}
+		tt.Advance(400 * time.Millisecond)
+		if _, ok := tt.Find("接着写报告"); ok != shown {
+			t.Fatalf("summary shown = %v, want %v", ok, shown)
+		}
+	}
+}

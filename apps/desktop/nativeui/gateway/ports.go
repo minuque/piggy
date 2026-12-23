@@ -68,9 +68,9 @@ type SessionPort interface {
 	DetachSession(ctx context.Context, sessionID string) error
 	WatchSession(ctx context.Context, sessionID string) error
 	UnwatchSession(ctx context.Context, sessionID string) error
-	Prompt(ctx context.Context, sessionID, message, attachmentBatch string) (*SessionSnapshot, error)
-	Steer(ctx context.Context, sessionID, message, attachmentBatch string) (*SessionSnapshot, error)
-	FollowUp(ctx context.Context, sessionID, message, attachmentBatch string) (*SessionSnapshot, error)
+	Prompt(ctx context.Context, sessionID, message, attachmentBatch, requestID string) (*SessionSnapshot, error)
+	Steer(ctx context.Context, sessionID, message, attachmentBatch, requestID string) (*SessionSnapshot, error)
+	FollowUp(ctx context.Context, sessionID, message, attachmentBatch, requestID string) (*SessionSnapshot, error)
 	MoveQueued(ctx context.Context, sessionID, queueID string, index int) (*SessionSnapshot, error)
 	EditQueued(ctx context.Context, sessionID, queueID, message string, keepAttachmentIDs []string, attachmentBatch string) (*SessionSnapshot, error)
 	RemoveQueued(ctx context.Context, sessionID, queueID string) (*SessionSnapshot, error)

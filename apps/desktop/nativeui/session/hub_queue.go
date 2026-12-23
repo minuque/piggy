@@ -234,12 +234,13 @@ func (h *Hub) refreshShowingItems(sessionID string) {
 	h.emitTimelineChanged()
 }
 
-func (h *Hub) failSubmit(sessionID, echoID, msg, batch string, atts []StagedAttachment) {
+func (h *Hub) failSubmit(sessionID, echoID string, req sendRequest, atts []StagedAttachment) {
+	h.keepFailedSend(sessionID, req)
 	if b := h.PeekBucket(sessionID); b != nil {
 		b.dropEchoByID(echoID)
 	}
 	h.refreshShowingItems(sessionID)
-	h.restoreDraftAttachments(sessionID, msg, batch, atts)
+	h.restoreDraftAttachments(sessionID, req.message, req.batch, atts)
 }
 
 func (h *Hub) SubmitText(raw string) {
@@ -339,6 +340,7 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 		draftModel, draftThinking = b.DraftModel, b.DraftThinking
 	}
 	echoAttachments := slices.Clone(h.Attachments)
+	req, resend := h.beginSend(sessionID, msg, batch, echoAttachments)
 	uploads := h.pendingUploads(echoAttachments)
 	h.noteSentImages(sessionID, msg, echoAttachments)
 	h.PushPromptHistory(sessionID, msg)
@@ -363,14 +365,14 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 			sent, upErr := awaitUploads(ctx, echoAttachments, uploads)
 			if upErr != nil {
 				h.RunUI(func() {
-					h.failSubmit(sessionID, echoID, msg, batch, sent)
+					h.failSubmit(sessionID, echoID, req, sent)
 				})
 				return
 			}
 			created, err := h.Client.CreateSession(ctx, draftCwd)
 			if err != nil {
 				h.RunUI(func() {
-					h.failSubmit(sessionID, echoID, msg, batch, sent)
+					h.failSubmit(sessionID, echoID, req, sent)
 					h.Notify("error", locales.ErrCreateSession(err.Error()))
 				})
 				return
@@ -390,11 +392,11 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 				}, locales.ErrSwitchThinking)
 			}
 			snap, err := h.runAttachedSessionCommand(ctx, realID, func() (*gateway.SessionSnapshot, error) {
-				return h.Client.Prompt(context.Background(), realID, msg, batch)
+				return h.Client.Prompt(context.Background(), realID, msg, batch, req.id)
 			})
 			if err != nil {
 				h.RunUI(func() {
-					h.failSubmit(realID, echoID, msg, batch, sent)
+					h.failSubmit(realID, echoID, req, sent)
 					h.MarkFinished(realID, "error")
 					h.Notify("error", sendError(err))
 					h.emitSessionsChanged()
@@ -426,7 +428,7 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 		sent, upErr := awaitUploads(ctx, echoAttachments, uploads)
 		if upErr != nil {
 			h.RunUI(func() {
-				h.failSubmit(sessionID, echoID, msg, batch, sent)
+				h.failSubmit(sessionID, echoID, req, sent)
 			})
 			return
 		}
@@ -437,20 +439,20 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 		switch {
 		case phase != "idle" && forceSteer:
 			snap, err = h.runAttachedSessionCommand(ctx, sessionID, func() (*gateway.SessionSnapshot, error) {
-				return h.Client.Steer(ctx, sessionID, msg, batch)
+				return h.Client.Steer(queueSendContext(ctx, resend), sessionID, msg, batch, req.id)
 			})
 		case phase != "idle":
 			snap, err = h.runAttachedSessionCommand(ctx, sessionID, func() (*gateway.SessionSnapshot, error) {
-				return h.Client.FollowUp(ctx, sessionID, msg, batch)
+				return h.Client.FollowUp(queueSendContext(ctx, resend), sessionID, msg, batch, req.id)
 			})
 		default:
 			snap, err = h.runAttachedSessionCommand(ctx, sessionID, func() (*gateway.SessionSnapshot, error) {
-				return h.Client.Prompt(context.Background(), sessionID, msg, batch)
+				return h.Client.Prompt(context.Background(), sessionID, msg, batch, req.id)
 			})
 		}
 		if err != nil {
 			h.RunUI(func() {
-				h.failSubmit(sessionID, echoID, msg, batch, sent)
+				h.failSubmit(sessionID, echoID, req, sent)
 				if phase != "idle" {
 					h.Notify("error", locales.ErrQueue(err.Error()))
 					return

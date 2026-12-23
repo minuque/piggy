@@ -19,6 +19,13 @@ export {
   type StagedImage,
 } from "./attachments.js"
 export {
+  contextStart,
+  HISTORY_READ_CHARS,
+  historyEntries,
+  readHistory,
+  searchHistory,
+} from "./context-history.js"
+export {
   calibrateSegments,
   classifyMemoryMeta,
   classifySectionSource,
@@ -45,6 +52,7 @@ export { attributeStack, ExtensionUiBridge, type ExtensionUiDiagnostic } from ".
 export { ExternalAppendCheck } from "./external-append.js"
 export {
   COMMAND_ENTRY,
+  isHandoffEntry,
   sanitizeDetails,
   systemItem,
   toAssistantItem,

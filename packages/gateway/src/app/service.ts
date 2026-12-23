@@ -589,6 +589,10 @@ export class PiHostService implements SessionService {
     return forkId
   }
 
+  liveSession(sessionId: string): PiHostSession | undefined {
+    return this.activeSessions.get(sessionId)
+  }
+
   contextUsage(sessionId: string, preview?: boolean): ContextUsageEstimate | undefined {
     return this.activeSessions.get(sessionId)?.contextUsage(preview)
   }

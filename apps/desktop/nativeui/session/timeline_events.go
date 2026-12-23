@@ -138,6 +138,13 @@ func buildSystemTimelineRow(it gateway.TranscriptItem) (TimelineRow, bool) {
 		row.EventBody = strings.TrimSpace(ev.Summary)
 		return row, true
 
+	case "context_handoff":
+		row.Role = "event"
+		row.EventTitle = locales.EventContextHandoff()
+		row.EventDetail = formatTokenCountShort(ev.TokensBefore)
+		row.EventBody = strings.TrimSpace(ev.Summary)
+		return row, true
+
 	case "branch_summary":
 		row.Role = "event"
 		row.EventTitle = locales.EventBranchSummary()

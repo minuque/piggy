@@ -139,6 +139,7 @@ func richSession() *labSession {
 			assistantAt("r-a3", ts(4), text("跑一下检查。"), bashCall, failCall, webCall),
 			bashRes, failRes, webRes,
 			systemAt("r-e3", ts(5), gateway.SystemEvent{Kind: "compaction", TokensBefore: 152300, Summary: "保留了需求、已读文件与失败测试。"}),
+			systemAt("r-e6", ts(5), gateway.SystemEvent{Kind: "context_handoff", TokensBefore: 86200, Summary: "### 目标\n\n让 nativeui 能接假数据，并把 design-lab 的思路写进文档。\n\n### 当前状态\n\n- `docs/DESIGN.md` 已更新\n- 入口文件已建好，`TestMissing` 仍失败\n\n### 待办\n\n- 修复失败测试后重跑检查"}),
 			systemAt("r-e4", ts(5), gateway.SystemEvent{Kind: "extension_notice", Level: "warning", Message: "lint 扩展：发现 2 个未使用的导入\napps/desktop/cmd/designlab/main.go:5"}),
 			systemAt("r-e5", ts(5), gateway.SystemEvent{Kind: "extension_message", CustomType: "部署预览", Content: []gateway.ContentPart{text("预览已生成：design-lab #42")}}),
 			userAt("r-u2", ts(6), "总结一下"),

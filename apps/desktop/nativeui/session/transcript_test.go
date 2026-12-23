@@ -663,6 +663,7 @@ type stubCreateClient struct {
 	syncAttempts   int
 	failNotAttach  bool
 	promptErr      error
+	requestIDs     []string
 	promptName     string
 	calls          []string
 }
@@ -717,10 +718,11 @@ func (c *stubCreateClient) AttachSession(_ context.Context, sessionID, _ string)
 	}, nil
 }
 
-func (c *stubCreateClient) Prompt(_ context.Context, sessionID, message, _ string) (*gateway.SessionSnapshot, error) {
+func (c *stubCreateClient) Prompt(_ context.Context, sessionID, message, _, requestID string) (*gateway.SessionSnapshot, error) {
 	c.mu.Lock()
 	c.promptAttempts++
 	c.calls = append(c.calls, "prompt")
+	c.requestIDs = append(c.requestIDs, requestID)
 	fail := c.failNotAttach
 	promptErr := c.promptErr
 	c.mu.Unlock()

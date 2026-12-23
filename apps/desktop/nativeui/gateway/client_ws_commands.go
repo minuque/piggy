@@ -92,23 +92,8 @@ func (c *WSGatewayClient) DetachSession(ctx context.Context, sessionID string) e
 	return err
 }
 
-func (c *WSGatewayClient) Prompt(ctx context.Context, sessionID, message, attachmentBatch string) (*SessionSnapshot, error) {
-	cmd := map[string]any{
-		"command":   "prompt",
-		"sessionId": sessionID,
-		"message":   message,
-	}
-	if attachmentBatch != "" {
-		cmd["attachmentBatch"] = attachmentBatch
-	}
-	res, err := c.request(ctx, cmd)
-	if err != nil {
-		return nil, err
-	}
-	if res == nil {
-		return nil, nil
-	}
-	return res.Session, nil
+func (c *WSGatewayClient) Prompt(ctx context.Context, sessionID, message, attachmentBatch, requestID string) (*SessionSnapshot, error) {
+	return c.sessionCommand(ctx, sendCommand("prompt", sessionID, message, attachmentBatch, requestID))
 }
 
 func (c *WSGatewayClient) Shell(ctx context.Context, sessionID, line string, excludeFromContext bool) (*SessionSnapshot, error) {
@@ -130,20 +115,12 @@ func (c *WSGatewayClient) Shell(ctx context.Context, sessionID, line string, exc
 	return res.Session, nil
 }
 
-func (c *WSGatewayClient) Steer(ctx context.Context, sessionID, message, attachmentBatch string) (*SessionSnapshot, error) {
-	return c.sessionCommand(ctx, withBatch(map[string]any{
-		"command":   "steer",
-		"sessionId": sessionID,
-		"message":   message,
-	}, attachmentBatch))
+func (c *WSGatewayClient) Steer(ctx context.Context, sessionID, message, attachmentBatch, requestID string) (*SessionSnapshot, error) {
+	return c.sessionCommand(ctx, sendCommand("steer", sessionID, message, attachmentBatch, requestID))
 }
 
-func (c *WSGatewayClient) FollowUp(ctx context.Context, sessionID, message, attachmentBatch string) (*SessionSnapshot, error) {
-	return c.sessionCommand(ctx, withBatch(map[string]any{
-		"command":   "follow_up",
-		"sessionId": sessionID,
-		"message":   message,
-	}, attachmentBatch))
+func (c *WSGatewayClient) FollowUp(ctx context.Context, sessionID, message, attachmentBatch, requestID string) (*SessionSnapshot, error) {
+	return c.sessionCommand(ctx, sendCommand("follow_up", sessionID, message, attachmentBatch, requestID))
 }
 
 func (c *WSGatewayClient) MoveQueued(ctx context.Context, sessionID, queueID string, index int) (*SessionSnapshot, error) {
@@ -189,6 +166,18 @@ func (c *WSGatewayClient) Abort(ctx context.Context, sessionID, attachmentBatch 
 		"command":   "abort",
 		"sessionId": sessionID,
 	}, attachmentBatch))
+}
+
+func sendCommand(command, sessionID, message, attachmentBatch, requestID string) map[string]any {
+	cmd := withBatch(map[string]any{
+		"command":   command,
+		"sessionId": sessionID,
+		"message":   message,
+	}, attachmentBatch)
+	if requestID != "" {
+		cmd["requestId"] = requestID
+	}
+	return cmd
 }
 
 func withBatch(cmd map[string]any, attachmentBatch string) map[string]any {

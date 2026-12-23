@@ -25,6 +25,7 @@ export {
   sessionReference,
   splitContextEnvelope,
   splitContextText,
+  stripFileBlocks,
   TERMINAL_QUOTE_MAX,
   terminalReference,
   withReplyComment,
@@ -36,6 +37,24 @@ export {
   type SessionReference,
   type TerminalReference,
 } from "./context-reference.js"
+
+export {
+  CONTEXT_HANDOFF_ENTRY,
+  CONTEXT_HANDOFF_SUMMARY_MAX,
+  GATEWAY_CALL_CHANNEL,
+  type ContextHandoff,
+  type ContextReadRequest,
+  type ContextSearchHit,
+  type GatewayCall,
+  type GatewayCallEnvelope,
+  type GatewayCallError,
+  type GatewayCallErrorCode,
+  type GatewayCallFor,
+  type GatewayCallOutcome,
+  type GatewayCallResult,
+  type GatewayCallResultFor,
+  type GatewayChannels,
+} from "./gateway.js"
 
 export {
   HOST_CALL_CHANNEL,

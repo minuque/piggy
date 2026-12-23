@@ -9,6 +9,7 @@ import type {
   ToolTranscriptItem,
 } from "@piggy/protocol"
 import {
+  isHandoffEntry,
   sanitizeDetails,
   toAssistantItem,
   toExtensionMessage,
@@ -98,6 +99,11 @@ export class TranscriptProjection {
             isError: false,
           },
         }
+      }
+
+      case "entry_appended": {
+        const item = isHandoffEntry(event.entry) ? toSystemItem(event.entry) : undefined
+        return item && { type: "item_started", item }
       }
 
       default:

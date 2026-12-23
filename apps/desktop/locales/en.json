@@ -648,6 +648,7 @@
   "eventModelChange": "Model changed",
   "eventThinking": "Thinking level",
   "eventCompacted": "Context compacted",
+  "eventContextHandoff": "Context handoff",
   "eventBranchSummary": "Branch summary",
   "eventCompactFailed": "Context compaction failed",
   "eventQueuedSendFailed": "Queued message was not sent",

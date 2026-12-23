@@ -236,6 +236,14 @@ export class PiHostSession implements SessionRuntime {
     )
   }
 
+  contextTokens(): number | undefined {
+    return this.session.getContextUsage()?.tokens ?? undefined
+  }
+
+  branch() {
+    return this.session.sessionManager.getBranch()
+  }
+
   get cwd(): string {
     return canonicalizePath(this.session.sessionManager.getCwd())
   }
