@@ -382,13 +382,13 @@ func (msgs Messages) DialogPickAttachments() string {
 	return Catalog.Format(msgs.locale, "dialogPickAttachments", nil)
 }
 
-// DialogExportSession says "Export session"
+// DialogExportSession says "Export"
 // in the language the app shows.
 func DialogExportSession() string {
 	return Catalog.Say("dialogExportSession", nil)
 }
 
-// DialogExportSession says "Export session"
+// DialogExportSession says "Export"
 // in the language of msgs.
 func (msgs Messages) DialogExportSession() string {
 	return Catalog.Format(msgs.locale, "dialogExportSession", nil)
@@ -6730,6 +6730,402 @@ func (msgs Messages) DailyCommentMessage(date string, quote string, body string,
 	return Catalog.Format(msgs.locale, "dailyCommentMessage", map[string]any{"date": date, "quote": quote, "body": body, "id": id})
 }
 
+// BoardTitle says "Board"
+// in the language the app shows.
+func BoardTitle() string {
+	return Catalog.Say("boardTitle", nil)
+}
+
+// BoardTitle says "Board"
+// in the language of msgs.
+func (msgs Messages) BoardTitle() string {
+	return Catalog.Format(msgs.locale, "boardTitle", nil)
+}
+
+// BoardOpen says "Open board"
+// in the language the app shows.
+func BoardOpen() string {
+	return Catalog.Say("boardOpen", nil)
+}
+
+// BoardOpen says "Open board"
+// in the language of msgs.
+func (msgs Messages) BoardOpen() string {
+	return Catalog.Format(msgs.locale, "boardOpen", nil)
+}
+
+// BoardElements says "{count, plural, one {# board element} other {# board elements}}"
+// in the language the app shows.
+func BoardElements(count int) string {
+	return Catalog.Say("boardElements", map[string]any{"count": count})
+}
+
+// BoardElements says "{count, plural, one {# board element} other {# board elements}}"
+// in the language of msgs.
+func (msgs Messages) BoardElements(count int) string {
+	return Catalog.Format(msgs.locale, "boardElements", map[string]any{"count": count})
+}
+
+// BoardCite says "Add selection to message ({count})"
+// in the language the app shows.
+func BoardCite(count int) string {
+	return Catalog.Say("boardCite", map[string]any{"count": count})
+}
+
+// BoardCite says "Add selection to message ({count})"
+// in the language of msgs.
+func (msgs Messages) BoardCite(count int) string {
+	return Catalog.Format(msgs.locale, "boardCite", map[string]any{"count": count})
+}
+
+// BoardExportPng says "Export PNG"
+// in the language the app shows.
+func BoardExportPng() string {
+	return Catalog.Say("boardExportPng", nil)
+}
+
+// BoardExportPng says "Export PNG"
+// in the language of msgs.
+func (msgs Messages) BoardExportPng() string {
+	return Catalog.Format(msgs.locale, "boardExportPng", nil)
+}
+
+// BoardExportFile says "Export .excalidraw"
+// in the language the app shows.
+func BoardExportFile() string {
+	return Catalog.Say("boardExportFile", nil)
+}
+
+// BoardExportFile says "Export .excalidraw"
+// in the language of msgs.
+func (msgs Messages) BoardExportFile() string {
+	return Catalog.Format(msgs.locale, "boardExportFile", nil)
+}
+
+// BoardClear says "Clear board"
+// in the language the app shows.
+func BoardClear() string {
+	return Catalog.Say("boardClear", nil)
+}
+
+// BoardClear says "Clear board"
+// in the language of msgs.
+func (msgs Messages) BoardClear() string {
+	return Catalog.Format(msgs.locale, "boardClear", nil)
+}
+
+// BoardClearTitle says "Clear the board?"
+// in the language the app shows.
+func BoardClearTitle() string {
+	return Catalog.Say("boardClearTitle", nil)
+}
+
+// BoardClearTitle says "Clear the board?"
+// in the language of msgs.
+func (msgs Messages) BoardClearTitle() string {
+	return Catalog.Format(msgs.locale, "boardClearTitle", nil)
+}
+
+// BoardClearMessage says "Everything on this session's board will be removed. This can't be undone."
+// in the language the app shows.
+func BoardClearMessage() string {
+	return Catalog.Say("boardClearMessage", nil)
+}
+
+// BoardClearMessage says "Everything on this session's board will be removed. This can't be undone."
+// in the language of msgs.
+func (msgs Messages) BoardClearMessage() string {
+	return Catalog.Format(msgs.locale, "boardClearMessage", nil)
+}
+
+// BoardClearConfirm says "Clear"
+// in the language the app shows.
+func BoardClearConfirm() string {
+	return Catalog.Say("boardClearConfirm", nil)
+}
+
+// BoardClearConfirm says "Clear"
+// in the language of msgs.
+func (msgs Messages) BoardClearConfirm() string {
+	return Catalog.Format(msgs.locale, "boardClearConfirm", nil)
+}
+
+// BoardNoSession says "No board yet"
+// in the language the app shows.
+func BoardNoSession() string {
+	return Catalog.Say("boardNoSession", nil)
+}
+
+// BoardNoSession says "No board yet"
+// in the language of msgs.
+func (msgs Messages) BoardNoSession() string {
+	return Catalog.Format(msgs.locale, "boardNoSession", nil)
+}
+
+// BoardNoSessionDesc says "Each session has its own board. Send a message to start one."
+// in the language the app shows.
+func BoardNoSessionDesc() string {
+	return Catalog.Say("boardNoSessionDesc", nil)
+}
+
+// BoardNoSessionDesc says "Each session has its own board. Send a message to start one."
+// in the language of msgs.
+func (msgs Messages) BoardNoSessionDesc() string {
+	return Catalog.Format(msgs.locale, "boardNoSessionDesc", nil)
+}
+
+// BoardLoadFailed says "Couldn't open the board"
+// in the language the app shows.
+func BoardLoadFailed() string {
+	return Catalog.Say("boardLoadFailed", nil)
+}
+
+// BoardLoadFailed says "Couldn't open the board"
+// in the language of msgs.
+func (msgs Messages) BoardLoadFailed() string {
+	return Catalog.Format(msgs.locale, "boardLoadFailed", nil)
+}
+
+// BoardEditMermaid says "Edit on board"
+// in the language the app shows.
+func BoardEditMermaid() string {
+	return Catalog.Say("boardEditMermaid", nil)
+}
+
+// BoardEditMermaid says "Edit on board"
+// in the language of msgs.
+func (msgs Messages) BoardEditMermaid() string {
+	return Catalog.Format(msgs.locale, "boardEditMermaid", nil)
+}
+
+// ErrBoardCite says "Couldn't add the selection: {error}"
+// in the language the app shows.
+func ErrBoardCite(error string) string {
+	return Catalog.Say("errBoardCite", map[string]any{"error": error})
+}
+
+// ErrBoardCite says "Couldn't add the selection: {error}"
+// in the language of msgs.
+func (msgs Messages) ErrBoardCite(error string) string {
+	return Catalog.Format(msgs.locale, "errBoardCite", map[string]any{"error": error})
+}
+
+// ErrBoardClear says "Couldn't clear the board: {error}"
+// in the language the app shows.
+func ErrBoardClear(error string) string {
+	return Catalog.Say("errBoardClear", map[string]any{"error": error})
+}
+
+// ErrBoardClear says "Couldn't clear the board: {error}"
+// in the language of msgs.
+func (msgs Messages) ErrBoardClear(error string) string {
+	return Catalog.Format(msgs.locale, "errBoardClear", map[string]any{"error": error})
+}
+
+// ErrBoardExport says "Couldn't export the board: {error}"
+// in the language the app shows.
+func ErrBoardExport(error string) string {
+	return Catalog.Say("errBoardExport", map[string]any{"error": error})
+}
+
+// ErrBoardExport says "Couldn't export the board: {error}"
+// in the language of msgs.
+func (msgs Messages) ErrBoardExport(error string) string {
+	return Catalog.Format(msgs.locale, "errBoardExport", map[string]any{"error": error})
+}
+
+// ErrBoardMermaid says "Couldn't put the diagram on the board: {error}"
+// in the language the app shows.
+func ErrBoardMermaid(error string) string {
+	return Catalog.Say("errBoardMermaid", map[string]any{"error": error})
+}
+
+// ErrBoardMermaid says "Couldn't put the diagram on the board: {error}"
+// in the language of msgs.
+func (msgs Messages) ErrBoardMermaid(error string) string {
+	return Catalog.Format(msgs.locale, "errBoardMermaid", map[string]any{"error": error})
+}
+
+// ToolBoardRead says "Read board"
+// in the language the app shows.
+func ToolBoardRead() string {
+	return Catalog.Say("toolBoardRead", nil)
+}
+
+// ToolBoardRead says "Read board"
+// in the language of msgs.
+func (msgs Messages) ToolBoardRead() string {
+	return Catalog.Format(msgs.locale, "toolBoardRead", nil)
+}
+
+// ToolBoardReading says "Reading board"
+// in the language the app shows.
+func ToolBoardReading() string {
+	return Catalog.Say("toolBoardReading", nil)
+}
+
+// ToolBoardReading says "Reading board"
+// in the language of msgs.
+func (msgs Messages) ToolBoardReading() string {
+	return Catalog.Format(msgs.locale, "toolBoardReading", nil)
+}
+
+// ToolBoardAdded says "Drew on board"
+// in the language the app shows.
+func ToolBoardAdded() string {
+	return Catalog.Say("toolBoardAdded", nil)
+}
+
+// ToolBoardAdded says "Drew on board"
+// in the language of msgs.
+func (msgs Messages) ToolBoardAdded() string {
+	return Catalog.Format(msgs.locale, "toolBoardAdded", nil)
+}
+
+// ToolBoardAdding says "Drawing on board"
+// in the language the app shows.
+func ToolBoardAdding() string {
+	return Catalog.Say("toolBoardAdding", nil)
+}
+
+// ToolBoardAdding says "Drawing on board"
+// in the language of msgs.
+func (msgs Messages) ToolBoardAdding() string {
+	return Catalog.Format(msgs.locale, "toolBoardAdding", nil)
+}
+
+// ToolBoardUpdated says "Edited board"
+// in the language the app shows.
+func ToolBoardUpdated() string {
+	return Catalog.Say("toolBoardUpdated", nil)
+}
+
+// ToolBoardUpdated says "Edited board"
+// in the language of msgs.
+func (msgs Messages) ToolBoardUpdated() string {
+	return Catalog.Format(msgs.locale, "toolBoardUpdated", nil)
+}
+
+// ToolBoardUpdating says "Editing board"
+// in the language the app shows.
+func ToolBoardUpdating() string {
+	return Catalog.Say("toolBoardUpdating", nil)
+}
+
+// ToolBoardUpdating says "Editing board"
+// in the language of msgs.
+func (msgs Messages) ToolBoardUpdating() string {
+	return Catalog.Format(msgs.locale, "toolBoardUpdating", nil)
+}
+
+// ToolBoardRemoved says "Removed from board"
+// in the language the app shows.
+func ToolBoardRemoved() string {
+	return Catalog.Say("toolBoardRemoved", nil)
+}
+
+// ToolBoardRemoved says "Removed from board"
+// in the language of msgs.
+func (msgs Messages) ToolBoardRemoved() string {
+	return Catalog.Format(msgs.locale, "toolBoardRemoved", nil)
+}
+
+// ToolBoardRemoving says "Removing from board"
+// in the language the app shows.
+func ToolBoardRemoving() string {
+	return Catalog.Say("toolBoardRemoving", nil)
+}
+
+// ToolBoardRemoving says "Removing from board"
+// in the language of msgs.
+func (msgs Messages) ToolBoardRemoving() string {
+	return Catalog.Format(msgs.locale, "toolBoardRemoving", nil)
+}
+
+// ToolBoardCleared says "Cleared board"
+// in the language the app shows.
+func ToolBoardCleared() string {
+	return Catalog.Say("toolBoardCleared", nil)
+}
+
+// ToolBoardCleared says "Cleared board"
+// in the language of msgs.
+func (msgs Messages) ToolBoardCleared() string {
+	return Catalog.Format(msgs.locale, "toolBoardCleared", nil)
+}
+
+// ToolBoardMermaid says "Placed Mermaid on board"
+// in the language the app shows.
+func ToolBoardMermaid() string {
+	return Catalog.Say("toolBoardMermaid", nil)
+}
+
+// ToolBoardMermaid says "Placed Mermaid on board"
+// in the language of msgs.
+func (msgs Messages) ToolBoardMermaid() string {
+	return Catalog.Format(msgs.locale, "toolBoardMermaid", nil)
+}
+
+// ToolBoardMermaiding says "Placing Mermaid on board"
+// in the language the app shows.
+func ToolBoardMermaiding() string {
+	return Catalog.Say("toolBoardMermaiding", nil)
+}
+
+// ToolBoardMermaiding says "Placing Mermaid on board"
+// in the language of msgs.
+func (msgs Messages) ToolBoardMermaiding() string {
+	return Catalog.Format(msgs.locale, "toolBoardMermaiding", nil)
+}
+
+// ToolBoardViewed says "Looked at board"
+// in the language the app shows.
+func ToolBoardViewed() string {
+	return Catalog.Say("toolBoardViewed", nil)
+}
+
+// ToolBoardViewed says "Looked at board"
+// in the language of msgs.
+func (msgs Messages) ToolBoardViewed() string {
+	return Catalog.Format(msgs.locale, "toolBoardViewed", nil)
+}
+
+// ToolBoardViewing says "Looking at board"
+// in the language the app shows.
+func ToolBoardViewing() string {
+	return Catalog.Say("toolBoardViewing", nil)
+}
+
+// ToolBoardViewing says "Looking at board"
+// in the language of msgs.
+func (msgs Messages) ToolBoardViewing() string {
+	return Catalog.Format(msgs.locale, "toolBoardViewing", nil)
+}
+
+// BoardCount says "{count, plural, one {# element} other {# elements}}"
+// in the language the app shows.
+func BoardCount(count int) string {
+	return Catalog.Say("boardCount", map[string]any{"count": count})
+}
+
+// BoardCount says "{count, plural, one {# element} other {# elements}}"
+// in the language of msgs.
+func (msgs Messages) BoardCount(count int) string {
+	return Catalog.Format(msgs.locale, "boardCount", map[string]any{"count": count})
+}
+
+// KeybindingToggleBoard says "Show or hide the board"
+// in the language the app shows.
+func KeybindingToggleBoard() string {
+	return Catalog.Say("keybindingToggleBoard", nil)
+}
+
+// KeybindingToggleBoard says "Show or hide the board"
+// in the language of msgs.
+func (msgs Messages) KeybindingToggleBoard() string {
+	return Catalog.Format(msgs.locale, "keybindingToggleBoard", nil)
+}
+
 // DailyOpenNote says "Open daily note"
 // in the language the app shows.
 func DailyOpenNote() string {
@@ -10738,6 +11134,18 @@ func (msgs Messages) NotifySessionPos() string {
 	return Catalog.Format(msgs.locale, "notifySessionPos", nil)
 }
 
+// NotifySessionPosDesc says "Where persistent cards appear when background sessions finish, wait, or fail"
+// in the language the app shows.
+func NotifySessionPosDesc() string {
+	return Catalog.Say("notifySessionPosDesc", nil)
+}
+
+// NotifySessionPosDesc says "Where persistent cards appear when background sessions finish, wait, or fail"
+// in the language of msgs.
+func (msgs Messages) NotifySessionPosDesc() string {
+	return Catalog.Format(msgs.locale, "notifySessionPosDesc", nil)
+}
+
 // NotifyToastPos says "General toast position"
 // in the language the app shows.
 func NotifyToastPos() string {
@@ -10748,6 +11156,30 @@ func NotifyToastPos() string {
 // in the language of msgs.
 func (msgs Messages) NotifyToastPos() string {
 	return Catalog.Format(msgs.locale, "notifyToastPos", nil)
+}
+
+// NotifyToastPosDesc says "Where brief status banners appear, such as save and copy confirmations"
+// in the language the app shows.
+func NotifyToastPosDesc() string {
+	return Catalog.Say("notifyToastPosDesc", nil)
+}
+
+// NotifyToastPosDesc says "Where brief status banners appear, such as save and copy confirmations"
+// in the language of msgs.
+func (msgs Messages) NotifyToastPosDesc() string {
+	return Catalog.Format(msgs.locale, "notifyToastPosDesc", nil)
+}
+
+// NotifyTestRowDesc says "Preview notification positions, sound, and system alert"
+// in the language the app shows.
+func NotifyTestRowDesc() string {
+	return Catalog.Say("notifyTestRowDesc", nil)
+}
+
+// NotifyTestRowDesc says "Preview notification positions, sound, and system alert"
+// in the language of msgs.
+func (msgs Messages) NotifyTestRowDesc() string {
+	return Catalog.Format(msgs.locale, "notifyTestRowDesc", nil)
 }
 
 // NotifyPosTopLeft says "Top left"
@@ -10954,109 +11386,73 @@ func (msgs Messages) NotifySoundNone() string {
 	return Catalog.Format(msgs.locale, "notifySoundNone", nil)
 }
 
-// NotifySoundZeronDone says "Soft Resolve (Zeron)"
+// NotifySoundZeronDone says "Settle"
 // in the language the app shows.
 func NotifySoundZeronDone() string {
 	return Catalog.Say("notifySoundZeronDone", nil)
 }
 
-// NotifySoundZeronDone says "Soft Resolve (Zeron)"
+// NotifySoundZeronDone says "Settle"
 // in the language of msgs.
 func (msgs Messages) NotifySoundZeronDone() string {
 	return Catalog.Format(msgs.locale, "notifySoundZeronDone", nil)
 }
 
-// NotifySoundZeronRequest says "Soft Invite (Zeron)"
+// NotifySoundZeronRequest says "Invite"
 // in the language the app shows.
 func NotifySoundZeronRequest() string {
 	return Catalog.Say("notifySoundZeronRequest", nil)
 }
 
-// NotifySoundZeronRequest says "Soft Invite (Zeron)"
+// NotifySoundZeronRequest says "Invite"
 // in the language of msgs.
 func (msgs Messages) NotifySoundZeronRequest() string {
 	return Catalog.Format(msgs.locale, "notifySoundZeronRequest", nil)
 }
 
-// NotifySoundZeronAttention says "Muted Alert (Zeron)"
+// NotifySoundZeronAttention says "Alert"
 // in the language the app shows.
 func NotifySoundZeronAttention() string {
 	return Catalog.Say("notifySoundZeronAttention", nil)
 }
 
-// NotifySoundZeronAttention says "Muted Alert (Zeron)"
+// NotifySoundZeronAttention says "Alert"
 // in the language of msgs.
 func (msgs Messages) NotifySoundZeronAttention() string {
 	return Catalog.Format(msgs.locale, "notifySoundZeronAttention", nil)
 }
 
-// NotifySoundQQClassic says "Classic Double Beep"
-// in the language the app shows.
-func NotifySoundQQClassic() string {
-	return Catalog.Say("notifySoundQQClassic", nil)
-}
-
-// NotifySoundQQClassic says "Classic Double Beep"
-// in the language of msgs.
-func (msgs Messages) NotifySoundQQClassic() string {
-	return Catalog.Format(msgs.locale, "notifySoundQQClassic", nil)
-}
-
-// NotifySoundQQModern says "Crisp Bubble"
-// in the language the app shows.
-func NotifySoundQQModern() string {
-	return Catalog.Say("notifySoundQQModern", nil)
-}
-
-// NotifySoundQQModern says "Crisp Bubble"
-// in the language of msgs.
-func (msgs Messages) NotifySoundQQModern() string {
-	return Catalog.Format(msgs.locale, "notifySoundQQModern", nil)
-}
-
-// NotifySoundWechat says "Gentle Ding-Dong"
-// in the language the app shows.
-func NotifySoundWechat() string {
-	return Catalog.Say("notifySoundWechat", nil)
-}
-
-// NotifySoundWechat says "Gentle Ding-Dong"
-// in the language of msgs.
-func (msgs Messages) NotifySoundWechat() string {
-	return Catalog.Format(msgs.locale, "notifySoundWechat", nil)
-}
-
-// NotifySoundChime says "Clear Chime"
+// NotifySoundChime says "Chime"
 // in the language the app shows.
 func NotifySoundChime() string {
 	return Catalog.Say("notifySoundChime", nil)
 }
 
-// NotifySoundChime says "Clear Chime"
+// NotifySoundChime says "Chime"
 // in the language of msgs.
 func (msgs Messages) NotifySoundChime() string {
 	return Catalog.Format(msgs.locale, "notifySoundChime", nil)
 }
 
-// NotifySoundRise says "Rising Chime"
+// NotifySoundRise says "Rise"
 // in the language the app shows.
 func NotifySoundRise() string {
 	return Catalog.Say("notifySoundRise", nil)
 }
 
-// NotifySoundRise says "Rising Chime"
+// NotifySoundRise says "Rise"
 // in the language of msgs.
 func (msgs Messages) NotifySoundRise() string {
 	return Catalog.Format(msgs.locale, "notifySoundRise", nil)
 }
 
-// NotifySoundErrorLow says "Low Alert"
+// NotifySoundErrorLow says "Low tone"
 // in the language the app shows.
 func NotifySoundErrorLow() string {
 	return Catalog.Say("notifySoundErrorLow", nil)
 }
 
-// NotifySoundErrorLow says "Low Alert"
+// NotifySoundErrorLow says "Low tone"
 // in the language of msgs.
 func (msgs Messages) NotifySoundErrorLow() string {
 	return Catalog.Format(msgs.locale, "notifySoundErrorLow", nil)

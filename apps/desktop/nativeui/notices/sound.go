@@ -111,45 +111,6 @@ var soundRecipes = map[string]soundRecipe{
 			{0.335, 311.13, 0, 0.064, 0.010, 0.11, "warm"},
 		},
 	},
-	"qq-classic": {
-		duration:   0.34,
-		fadeOut:    0.04,
-		reflection: 0.03,
-		clicks: []soundClick{
-			{0.008, 0.22, 0.00038},
-			{0.104, 0.24, 0.00036},
-		},
-		notes: []soundNote{
-			{0.009, 1396.91, 1440.0, 0.16, 0.0025, 0.034, "clear"},
-			{0.105, 1396.91, 1480.0, 0.18, 0.0025, 0.044, "clear"},
-		},
-	},
-	"qq-modern": {
-		duration:   0.46,
-		fadeOut:    0.06,
-		reflection: 0.055,
-		clicks: []soundClick{
-			{0.008, 0.15, 0.00046},
-			{0.092, 0.18, 0.00042},
-		},
-		notes: []soundNote{
-			{0.010, 1046.50, 1140.0, 0.11, 0.004, 0.055, "clear"},
-			{0.094, 1318.51, 1370.0, 0.13, 0.004, 0.110, "bell"},
-		},
-	},
-	"wechat": {
-		duration:   0.58,
-		fadeOut:    0.075,
-		reflection: 0.06,
-		clicks: []soundClick{
-			{0.009, 0.12, 0.00060},
-			{0.134, 0.13, 0.00055},
-		},
-		notes: []soundNote{
-			{0.012, 783.99, 0, 0.11, 0.006, 0.125, "bell"},
-			{0.136, 1046.50, 0, 0.125, 0.006, 0.185, "felt"},
-		},
-	},
 	"chime": {
 		duration:   0.55,
 		fadeOut:    0.08,

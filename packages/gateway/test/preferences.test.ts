@@ -363,17 +363,17 @@ describe("preferences 接口", () => {
     const updated = await patchPreferences(base, {
       notifySound: false,
       notifyVolume: 45,
-      notifyCompleteSound: "qq-modern",
-      notifyInputSound: "wechat",
-      notifyErrorSound: "qq-classic",
+      notifyCompleteSound: "rise",
+      notifyInputSound: "chime",
+      notifyErrorSound: "error-low",
       notifySessionPosition: "bottom-right",
     })
 
     expect(updated.notifySound).toBe(false)
     expect(updated.notifyVolume).toBe(45)
-    expect(updated.notifyCompleteSound).toBe("qq-modern")
-    expect(updated.notifyInputSound).toBe("wechat")
-    expect(updated.notifyErrorSound).toBe("qq-classic")
+    expect(updated.notifyCompleteSound).toBe("rise")
+    expect(updated.notifyInputSound).toBe("chime")
+    expect(updated.notifyErrorSound).toBe("error-low")
     expect(updated.notifySessionPosition).toBe("bottom-right")
     expect(updated.notifyToastPosition).toBe("top-center")
 

@@ -47,12 +47,6 @@ func notifySoundLabel(id string) string {
 		return locales.NotifySoundZeronRequest()
 	case "zeron-attention":
 		return locales.NotifySoundZeronAttention()
-	case "qq-classic":
-		return locales.NotifySoundQQClassic()
-	case "qq-modern":
-		return locales.NotifySoundQQModern()
-	case "wechat":
-		return locales.NotifySoundWechat()
 	case "chime":
 		return locales.NotifySoundChime()
 	case "rise":
@@ -119,18 +113,18 @@ func viewPositionPicker(
 								s.Justify(s.Center),
 								s.Align(s.Center),
 								s.BorderWidth(1),
-								s.BorderColor(s.Transparent),
-								s.Background(s.Palette.Surface),
+								s.BorderColor(s.Palette.Border),
+								s.Background(s.Palette.SurfaceHover),
 								s.Cursor(s.CursorPointer),
-								s.Hover(s.Background(s.Palette.SurfaceHover)),
+								s.Hover(s.Background(s.Palette.SurfacePressed)),
 								s.Checked(
 									s.Background(s.Palette.Accent),
 									s.BorderColor(s.Palette.Accent),
 								),
 								s.Disabled(
-									s.Background(theme.BorderSubtle),
+									s.Background(s.Transparent),
 									s.BorderColor(s.Palette.Border),
-									s.Opacity(0.55),
+									s.Opacity(0.5),
 									s.Cursor(s.CursorDefault),
 								),
 							).
@@ -143,6 +137,9 @@ func viewPositionPicker(
 						spot.Children(func() {
 							ui.Show(selected, func() {
 								theme.StaticIcon("check", 9, s.Palette.AccentText)
+							})
+							ui.Show(occupied, func() {
+								theme.StaticIcon("x", 8, s.Palette.TextMuted)
 							})
 						})
 					}
@@ -167,7 +164,7 @@ func viewSoundPicker(
 			Key(selectKey).
 			Label(label).
 			Disabled(func() bool { return !enabled() }).
-			Style(s.Width(196)).
+			Style(s.Width(156)).
 			OnChange(func() {
 				next := sig.Peek()
 				onCommit(next)
@@ -253,13 +250,6 @@ func viewNotifications(st *State, hub *session.Hub, act Actions) {
 		}
 	}
 
-	var trailing func()
-	if act.SendTestNotification != nil {
-		trailing = func() {
-			kit.SecondaryButton(locales.NotifyTestAction()).Key("notify-test-btn").OnClick(act.SendTestNotification)
-		}
-	}
-
 	commitSessionPos := func(pos string) {
 		pos = session.NormalizeNotifyPosition(pos, def.NotifySessionPosition)
 		if pos == toastPos.Peek() || pos == sessionPos.Peek() {
@@ -297,12 +287,12 @@ func viewNotifications(st *State, hub *session.Hub, act Actions) {
 		return session.NormalizeNotifyVolume(int(math.Round(notifyVolume.Get())))
 	}
 
-	shared.Group(locales.NotifySectionInApp(), trailing, []func(){
+	inAppRows := []func(){
 		func() {
 			shared.RowWithReset(
 				"row-notify-session-pos",
 				locales.NotifySessionPos(),
-				"",
+				locales.NotifySessionPosDesc(),
 				func() bool {
 					return sessionPos.Get() != def.NotifySessionPosition && toastPos.Get() != def.NotifySessionPosition
 				},
@@ -323,7 +313,7 @@ func viewNotifications(st *State, hub *session.Hub, act Actions) {
 			shared.RowWithReset(
 				"row-notify-toast-pos",
 				locales.NotifyToastPos(),
-				"",
+				locales.NotifyToastPosDesc(),
 				func() bool {
 					return toastPos.Get() != def.NotifyToastPosition && sessionPos.Get() != def.NotifyToastPosition
 				},
@@ -340,7 +330,15 @@ func viewNotifications(st *State, hub *session.Hub, act Actions) {
 				},
 			)
 		},
-	}, "")
+	}
+	if act.SendTestNotification != nil {
+		inAppRows = append(inAppRows, func() {
+			shared.Row("row-notify-test", locales.NotifyTestTitle(), locales.NotifyTestRowDesc(), func() {
+				kit.SecondaryButton(locales.NotifyTestAction()).Key("notify-test-btn").OnClick(act.SendTestNotification)
+			})
+		})
+	}
+	shared.Group(locales.NotifySectionInApp(), nil, inAppRows, "")
 
 	shared.Group(locales.NotifySectionSounds(), nil, []func(){
 		func() {
