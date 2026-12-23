@@ -16,11 +16,13 @@ type trendSeries struct {
 }
 
 type trendPlotKey struct {
-	kind   int
-	metric int
+	kind     int
+	metric   int
+	currency string
+	cnyRate  float64
 }
 
-func buildTrendSeries(buckets []gateway.UsageBucket, metric int) ([]trendSeries, func(float64) string) {
+func buildTrendSeries(buckets []gateway.UsageBucket, metric int, currency string, cnyRate float64) ([]trendSeries, func(float64) string) {
 	if metric == 0 {
 		in := make([]float64, len(buckets))
 		out := make([]float64, len(buckets))
@@ -55,7 +57,7 @@ func buildTrendSeries(buckets []gateway.UsageBucket, metric int) ([]trendSeries,
 	if hasEquiv {
 		list = append(list, trendSeries{label: locales.UsageSeriesEquiv(), color: theme.Cyan, values: equiv})
 	}
-	return list, func(v float64) string { return formatMicroUSD(int64(v)) }
+	return list, func(v float64) string { return formatMoney(int64(v), currency, cnyRate) }
 }
 
 func viewTrendCard(ts *theme.ThemeState, st *State, data *gateway.UsageSummaryResponse) {
@@ -74,7 +76,7 @@ func viewTrendCard(ts *theme.ThemeState, st *State, data *gateway.UsageSummaryRe
 			ui.Text(locales.UsageTrendTitle()).Style(theme.Text(theme.TextLG), s.FontWeight(600))
 			ui.Spacer()
 			ui.DynamicOn(st.ChartMetric.Get, func(metric int) {
-				series, _ := buildTrendSeries(data.Series, metric)
+				series, _ := buildTrendSeries(data.Series, metric, st.Currency.Peek(), st.CnyRate.Peek())
 				ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 					for _, item := range series {
 						viewLegendDot(item.color, item.label)
@@ -92,14 +94,19 @@ func viewTrendCard(ts *theme.ThemeState, st *State, data *gateway.UsageSummaryRe
 		})
 
 		ui.DynamicOn(func() trendPlotKey {
-			return trendPlotKey{kind: st.ChartKind.Get(), metric: st.ChartMetric.Get()}
+			return trendPlotKey{
+				kind:     st.ChartKind.Get(),
+				metric:   st.ChartMetric.Get(),
+				currency: st.Currency.Get(),
+				cnyRate:  st.CnyRate.Get(),
+			}
 		}, func(k trendPlotKey) {
-			viewTrendPlot(ts, st, data, k.kind, k.metric)
+			viewTrendPlot(ts, st, data, k.kind, k.metric, k.currency, k.cnyRate)
 		})
 	})
 }
 
-func viewTrendPlot(ts *theme.ThemeState, st *State, data *gateway.UsageSummaryResponse, kind, metric int) {
+func viewTrendPlot(ts *theme.ThemeState, st *State, data *gateway.UsageSummaryResponse, kind, metric int, currency string, cnyRate float64) {
 	buckets := data.Series
 	if len(buckets) == 0 {
 		ui.Box().Style(s.Width(s.Fill), s.Height(220), s.Justify(s.Center), s.Align(s.Center)).Children(func() {
@@ -108,7 +115,7 @@ func viewTrendPlot(ts *theme.ThemeState, st *State, data *gateway.UsageSummaryRe
 		return
 	}
 
-	series, formatY := buildTrendSeries(buckets, metric)
+	series, formatY := buildTrendSeries(buckets, metric, currency, cnyRate)
 	labels := make([]string, len(buckets))
 	for i, b := range buckets {
 		labels[i] = b.Label
@@ -250,7 +257,7 @@ func viewTrendPlot(ts *theme.ThemeState, st *State, data *gateway.UsageSummaryRe
 					).PassThrough(true)
 				}
 			}
-			viewTrendTooltip(buckets[sel], series, sel, xs[sel], metric, data.CostMode)
+			viewTrendTooltip(buckets[sel], series, sel, xs[sel], metric, data.CostMode, currency, cnyRate)
 		})
 
 		chart.Select(area, chart.Selection{
@@ -262,13 +269,13 @@ func viewTrendPlot(ts *theme.ThemeState, st *State, data *gateway.UsageSummaryRe
 					return ""
 				}
 				b := buckets[i]
-				return locales.UsageBucketDetail(b.Label, formatCount(b.Requests), formatTokens(bucketTotalTokens(b)), bucketCostLabel(data.CostMode, b.BilledMicroUsd, b.EquivMicroUsd))
+				return locales.UsageBucketDetail(b.Label, formatCount(b.Requests), formatTokens(bucketTotalTokens(b)), bucketCostLabelIn(data.CostMode, b.BilledMicroUsd, b.EquivMicroUsd, currency, cnyRate))
 			},
 		})
 	}).Style(s.Width(s.Fill), s.Height(220))
 }
 
-func viewTrendTooltip(b gateway.UsageBucket, series []trendSeries, idx int, xFrac float32, metric int, costMode string) {
+func viewTrendTooltip(b gateway.UsageBucket, series []trendSeries, idx int, xFrac float32, metric int, costMode, currency string, cnyRate float64) {
 	anchorX := xFrac + 0.02
 	hAlign := s.Start
 	if xFrac > 0.56 {
@@ -277,7 +284,7 @@ func viewTrendTooltip(b gateway.UsageBucket, series []trendSeries, idx int, xFra
 	}
 	totalVal := formatTokens(bucketTotalTokens(b))
 	if metric != 0 {
-		totalVal = bucketCostLabel(costMode, b.BilledMicroUsd, b.EquivMicroUsd)
+		totalVal = bucketCostLabelIn(costMode, b.BilledMicroUsd, b.EquivMicroUsd, currency, cnyRate)
 	}
 	chart.Anchor(anchorX, 0.94, hAlign, s.Start, func() {
 		ui.Column().Style(
@@ -296,7 +303,7 @@ func viewTrendTooltip(b gateway.UsageBucket, series []trendSeries, idx int, xFra
 				for _, item := range series {
 					valText := formatTokens(int64(item.values[idx]))
 					if metric != 0 {
-						valText = formatMicroUSD(int64(item.values[idx]))
+						valText = formatMoney(int64(item.values[idx]), currency, cnyRate)
 					}
 					ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(theme.Space2)).Children(func() {
 						ui.Box().Style(s.Width(7), s.Height(7), s.Radius(theme.RadiusFull), s.Background(item.color), s.NoShrink(true))

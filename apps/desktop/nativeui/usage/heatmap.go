@@ -214,12 +214,15 @@ func viewHeatmapCard(st *State, data *gateway.UsageSummaryResponse) {
 			})
 		})
 
-		ui.DynamicOn(st.HeatmapMode.Get, func(mode int) {
+		ui.Dynamic(func() {
+			mode := st.HeatmapMode.Get()
+			cur := st.Currency.Get()
+			rate := st.CnyRate.Get()
 			if mode == 1 {
-				viewHeatmapMonthly(st, data)
+				viewHeatmapMonthly(st, data, cur, rate)
 				return
 			}
-			viewHeatmapWeeks(st, data)
+			viewHeatmapWeeks(st, data, cur, rate)
 		})
 	})
 }
@@ -283,7 +286,7 @@ func viewMonthStepper(st *State, data *gateway.UsageSummaryResponse) {
 	})
 }
 
-func viewHeatmapWeeks(st *State, data *gateway.UsageSummaryResponse) {
+func viewHeatmapWeeks(st *State, data *gateway.UsageSummaryResponse, currency string, cnyRate float64) {
 	const weeks = 12
 	cells, marks := buildCalendarWeeks(data.Heatmap, weeks)
 	xScale := chart.NewLinear(0, weeks)
@@ -335,7 +338,7 @@ func viewHeatmapWeeks(st *State, data *gateway.UsageSummaryResponse) {
 					row := i % 7
 					xs := xScale.Span(float64(col)+0.12, float64(col)+0.88)
 					ys := yScale.Span(float64(6-row)+0.12, float64(6-row)+0.88)
-					cost := bucketCostLabel(data.CostMode, d.BilledMicroUsd, d.EquivMicroUsd)
+					cost := bucketCostLabelIn(data.CostMode, d.BilledMicroUsd, d.EquivMicroUsd, currency, cnyRate)
 					tip := locales.UsageHeatmapDayTip(d.Date, formatTokens(d.Tokens), formatCount(d.Requests), cost)
 					chart.Rect(xs, ys).Style(
 						s.Background(heatLevelColor(d.Level)),
@@ -352,11 +355,11 @@ func viewHeatmapWeeks(st *State, data *gateway.UsageSummaryResponse) {
 		})
 
 		ui.Spacer()
-		viewHeatmapLegendFooter(st, data, cells)
+		viewHeatmapLegendFooter(st, data, cells, currency, cnyRate)
 	})
 }
 
-func viewHeatmapLegendFooter(st *State, data *gateway.UsageSummaryResponse, cells []weekCell) {
+func viewHeatmapLegendFooter(st *State, data *gateway.UsageSummaryResponse, cells []weekCell, currency string, cnyRate float64) {
 	ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(theme.Space1)).Children(func() {
 		ui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
 			ui.DynamicOn(st.HoveredHeat.Get, func(idx int) {
@@ -364,7 +367,7 @@ func viewHeatmapLegendFooter(st *State, data *gateway.UsageSummaryResponse, cell
 					return
 				}
 				d := cells[idx].day
-				cost := bucketCostLabel(data.CostMode, d.BilledMicroUsd, d.EquivMicroUsd)
+				cost := bucketCostLabelIn(data.CostMode, d.BilledMicroUsd, d.EquivMicroUsd, currency, cnyRate)
 				ui.Text(fmt.Sprintf("%s · %s · %s", d.Date[5:], formatTokens(d.Tokens), cost)).
 					Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.MaxLines(1))
 			})
@@ -377,7 +380,7 @@ func viewHeatmapLegendFooter(st *State, data *gateway.UsageSummaryResponse, cell
 	})
 }
 
-func viewHeatmapMonthly(st *State, data *gateway.UsageSummaryResponse) {
+func viewHeatmapMonthly(st *State, data *gateway.UsageSummaryResponse, currency string, cnyRate float64) {
 	ui.Dynamic(func() {
 		months := availableMonths(data.Heatmap)
 		curKey, _ := resolveSelectedMonth(st, months)
@@ -408,7 +411,7 @@ func viewHeatmapMonthly(st *State, data *gateway.UsageSummaryResponse) {
 							continue
 						}
 						d := cell.day
-						cost := bucketCostLabel(data.CostMode, d.BilledMicroUsd, d.EquivMicroUsd)
+						cost := bucketCostLabelIn(data.CostMode, d.BilledMicroUsd, d.EquivMicroUsd, currency, cnyRate)
 						tip := locales.UsageHeatmapDayTip(d.Date, formatTokens(d.Tokens), formatCount(d.Requests), cost)
 						textCol := s.Palette.TextMuted
 						if d.Level >= 3 {
@@ -436,7 +439,7 @@ func viewHeatmapMonthly(st *State, data *gateway.UsageSummaryResponse) {
 				})
 			}
 			ui.Spacer()
-			costStr := bucketCostLabel(data.CostMode, sum.billed, sum.equiv)
+			costStr := bucketCostLabelIn(data.CostMode, sum.billed, sum.equiv, currency, cnyRate)
 			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(theme.Space2)).Children(func() {
 				ui.Text(locales.UsageHeatmapActiveDays(formatCount(sum.activeDays))).
 					Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.NoWrap(true))

@@ -453,6 +453,7 @@ func (w *Workbench) viewMain() {
 						RenderContextRing: func() { contextview.Ring(w.themeState, w.contextView, w.hub) },
 						PreviewImages:     w.previewImages,
 						OpenProviders:     func() { w.settings.OpenPage(w.hub) },
+						QuotaWarning:      w.usage.LowQuotaWarning,
 					})
 					contextview.PreviewDialog(w.themeState, w.contextView, w.hub)
 				})

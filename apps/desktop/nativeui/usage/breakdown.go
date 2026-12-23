@@ -65,15 +65,17 @@ func viewBreakdownSection(st *State, hub *session.Hub, data *gateway.UsageSummar
 		ui.Dynamic(func() {
 			tab := st.BreakdownTab.Get()
 			q := strings.ToLower(strings.TrimSpace(st.TableQuery.Get()))
+			cur := st.Currency.Get()
+			rate := st.CnyRate.Get()
 			switch tab {
 			case 1:
-				viewGroupTable(hub, "project", filterGroupRows("project", data.ByProject, q), data.CostMode, data.Totals.TotalTokens, q != "")
+				viewGroupTable(hub, "project", filterGroupRows("project", data.ByProject, q), data.CostMode, data.Totals.TotalTokens, cur, rate, q != "")
 			case 2:
-				viewGroupTable(hub, "provider", filterGroupRows("provider", data.ByProvider, q), data.CostMode, data.Totals.TotalTokens, q != "")
+				viewGroupTable(hub, "provider", filterGroupRows("provider", data.ByProvider, q), data.CostMode, data.Totals.TotalTokens, cur, rate, q != "")
 			case 3:
-				viewSessionsTable(st, hub, filterSessionRows(data.TopSessions, q), data.CostMode, data.Totals.TotalTokens, q != "", onSelectSession)
+				viewSessionsTable(st, hub, filterSessionRows(data.TopSessions, q), data.CostMode, data.Totals.TotalTokens, cur, rate, q != "", onSelectSession)
 			default:
-				viewGroupTable(hub, "model", filterGroupRows("model", data.ByModel, q), data.CostMode, data.Totals.TotalTokens, q != "")
+				viewGroupTable(hub, "model", filterGroupRows("model", data.ByModel, q), data.CostMode, data.Totals.TotalTokens, cur, rate, q != "")
 			}
 		})
 	})
@@ -174,7 +176,7 @@ func groupRowDetail(kind string, row gateway.UsageGroupRow) string {
 	return detail
 }
 
-func viewGroupTable(hub *session.Hub, kind string, rows []gateway.UsageGroupRow, costMode string, totalTokens int64, filtered bool) {
+func viewGroupTable(hub *session.Hub, kind string, rows []gateway.UsageGroupRow, costMode string, totalTokens int64, currency string, cnyRate float64, filtered bool) {
 	if len(rows) == 0 {
 		viewEmptyTable(filtered)
 		return
@@ -223,12 +225,12 @@ func viewGroupTable(hub *session.Hub, kind string, rows []gateway.UsageGroupRow,
 			kit.NumberText(kit.NumberPushed, func() string { return formatTokens(row.TotalTokens) }).
 				Style(theme.Text(theme.TextSM), s.FontWeight(500), s.Width(colTokensW), s.TextAlign(s.End), s.NoShrink(true))
 			viewShareCell(pctShare, barFill)
-			viewCostCell(costMode, row.BilledMicroUsd, row.EquivMicroUsd)
+			viewCostCell(costMode, row.BilledMicroUsd, row.EquivMicroUsd, currency, cnyRate)
 		})
 	}
 }
 
-func viewSessionsTable(st *State, hub *session.Hub, rows []gateway.UsageSessionRow, costMode string, totalTokens int64, filtered bool, onSelectSession func(string)) {
+func viewSessionsTable(st *State, hub *session.Hub, rows []gateway.UsageSessionRow, costMode string, totalTokens int64, currency string, cnyRate float64, filtered bool, onSelectSession func(string)) {
 	if len(rows) == 0 {
 		viewEmptyTable(filtered)
 		return
@@ -292,7 +294,7 @@ func viewSessionsTable(st *State, hub *session.Hub, rows []gateway.UsageSessionR
 			kit.NumberText(kit.NumberPushed, func() string { return formatTokens(r.TotalTokens) }).
 				Style(theme.Text(theme.TextSM), s.FontWeight(500), s.Width(colTokensW), s.TextAlign(s.End), s.NoShrink(true))
 			viewShareCell(pctShare, barFill)
-			viewCostCell(costMode, r.BilledMicroUsd, r.EquivMicroUsd)
+			viewCostCell(costMode, r.BilledMicroUsd, r.EquivMicroUsd, currency, cnyRate)
 		})
 	}
 }
@@ -335,13 +337,13 @@ func viewShareCell(pctShare, barFill float32) {
 	})
 }
 
-func viewCostCell(costMode string, billed, equiv int64) {
+func viewCostCell(costMode string, billed, equiv int64, currency string, cnyRate float64) {
 	primary, secondary := displayCost(costMode, billed, equiv)
 	ui.Column().Style(s.Width(colCostW), s.Align(s.End), s.Gap(theme.SpaceHalf), s.NoShrink(true)).Children(func() {
-		kit.NumberText(kit.NumberPushed, func() string { return formatMicroUSD(primary) }).
+		kit.NumberText(kit.NumberPushed, func() string { return formatMoney(primary, currency, cnyRate) }).
 			Style(theme.Text(theme.TextSM), s.FontWeight(600), s.MaxLines(1))
 		if secondary > 0 {
-			ui.Text(locales.UsageKpiCostEquiv(formatMicroUSD(secondary))).
+			ui.Text(locales.UsageKpiCostEquiv(formatMoney(secondary, currency, cnyRate))).
 				Style(theme.Text(theme.TextXS), s.TextColor(theme.Cyan), s.FontFeatures("tnum"), s.MaxLines(1))
 		}
 	})

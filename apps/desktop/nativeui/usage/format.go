@@ -2,15 +2,19 @@ package usage
 
 import (
 	"fmt"
+	"math"
 	"net/url"
 	"strconv"
 	"strings"
+	"time"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
+
+const defaultCnyRate = 7.25
 
 var rangeKeys = []string{"today", "7d", "30d", "90d", "all"}
 
@@ -59,31 +63,111 @@ func usageQueryURL(rangeKey, project, provider, costMode string) string {
 	return "/api/v1/platform/usage?" + q.Encode()
 }
 
+func normalizeCurrency(cur string) string {
+	if strings.EqualFold(strings.TrimSpace(cur), "CNY") {
+		return "CNY"
+	}
+	return "USD"
+}
+
+func normalizeCnyRate(rate float64) float64 {
+	if rate <= 0 || math.IsNaN(rate) || math.IsInf(rate, 0) {
+		return defaultCnyRate
+	}
+	return rate
+}
+
+func currencySymbol(cur string) string {
+	switch strings.ToUpper(strings.TrimSpace(cur)) {
+	case "CNY", "RMB":
+		return "¥"
+	case "EUR":
+		return "€"
+	case "GBP":
+		return "£"
+	default:
+		return "$"
+	}
+}
+
 func formatMicroUSD(micro int64) string {
-	if micro == 0 {
-		return "$0.00"
+	return formatMoney(micro, "USD", 1)
+}
+
+func formatMoney(micro int64, currency string, cnyRate float64) string {
+	cur := normalizeCurrency(currency)
+	sym := currencySymbol(cur)
+	scaled := float64(micro)
+	if cur == "CNY" {
+		scaled *= normalizeCnyRate(cnyRate)
 	}
-	neg := micro < 0
+	roundedMicro := int64(math.Round(scaled))
+	if roundedMicro == 0 {
+		return sym + "0.00"
+	}
+	neg := roundedMicro < 0
 	if neg {
-		micro = -micro
+		roundedMicro = -roundedMicro
 	}
-	dollars := float64(micro) / 1_000_000.0
+	amount := float64(roundedMicro) / 1_000_000.0
 	var body string
 	switch {
-	case dollars < 0.01:
-		body = fmt.Sprintf("$%.4f", dollars)
-	case dollars < 1000:
-		body = fmt.Sprintf("$%.2f", dollars)
+	case amount < 0.01:
+		body = fmt.Sprintf("%s%.4f", sym, amount)
+	case amount < 1000:
+		body = fmt.Sprintf("%s%.2f", sym, amount)
 	default:
-		cents := (micro + 5_000) / 10_000
+		cents := (roundedMicro + 5_000) / 10_000
 		whole := cents / 100
 		frac := cents % 100
-		body = fmt.Sprintf("$%s.%02d", formatInt64Comma(whole), frac)
+		body = fmt.Sprintf("%s%s.%02d", sym, formatInt64Comma(whole), frac)
 	}
 	if neg {
 		return "-" + body
 	}
 	return body
+}
+
+func formatBalance(b *gateway.UsageBalanceView) string {
+	if b == nil {
+		return "—"
+	}
+	if d := strings.TrimSpace(b.Display); d != "" {
+		return d
+	}
+	cur := strings.ToUpper(strings.TrimSpace(b.Currency))
+	if cur == "" {
+		cur = "USD"
+	}
+	sym := currencySymbol(cur)
+	amount := b.Amount
+	neg := amount < 0
+	if neg {
+		amount = -amount
+	}
+	whole := int64(math.Floor(amount))
+	frac := int64(math.Round((amount - float64(whole)) * 100))
+	if frac >= 100 {
+		whole++
+		frac -= 100
+	}
+	var body string
+	if whole >= 1000 {
+		body = fmt.Sprintf("%s%s.%02d", sym, formatInt64Comma(whole), frac)
+	} else {
+		body = fmt.Sprintf("%s%d.%02d", sym, whole, frac)
+	}
+	if neg {
+		return "-" + body
+	}
+	return body
+}
+
+func formatPriceRate(v float64) string {
+	if v == 0 {
+		return "0"
+	}
+	return strconv.FormatFloat(v, 'f', -1, 64)
 }
 
 func formatInt64Comma(n int64) string {
@@ -161,6 +245,125 @@ func formatDuration(seconds int) string {
 	return fmt.Sprintf("%dh %dm", hrs, rem)
 }
 
+func formatResetCountdown(resetsAt *int64, nowMs int64) (string, bool) {
+	if resetsAt == nil || *resetsAt <= 0 {
+		return "", false
+	}
+	diffSec := (*resetsAt - nowMs) / 1000
+	if diffSec <= 0 {
+		return "", true
+	}
+	if diffSec < 60 {
+		return "<1m", false
+	}
+	mins := diffSec / 60
+	if mins < 60 {
+		return fmt.Sprintf("%dm", mins), false
+	}
+	hrs := mins / 60
+	remMins := mins % 60
+	if hrs < 24 {
+		if remMins == 0 {
+			return fmt.Sprintf("%dh", hrs), false
+		}
+		return fmt.Sprintf("%dh %dm", hrs, remMins), false
+	}
+	days := hrs / 24
+	remHrs := hrs % 24
+	if remHrs == 0 {
+		return fmt.Sprintf("%dd", days), false
+	}
+	return fmt.Sprintf("%dd %dh", days, remHrs), false
+}
+
+func formatResetLabel(resetsAt *int64, nowMs int64) string {
+	dur, soon := formatResetCountdown(resetsAt, nowMs)
+	if soon {
+		return locales.UsageQuotaResetSoon()
+	}
+	if dur != "" {
+		return locales.UsageQuotaResetIn(dur)
+	}
+	return ""
+}
+
+func formatUpdatedTime(tsMs *int64) string {
+	if tsMs == nil || *tsMs <= 0 {
+		return ""
+	}
+	return time.UnixMilli(*tsMs).Local().Format("01/02 15:04")
+}
+
+func quotaPercents(w gateway.UsageQuotaWindow) (used, rem float64) {
+	if w.UsedPercent == 0 && w.RemainingPercent == 0 {
+		return 0, 100
+	}
+	used = w.UsedPercent
+	rem = w.RemainingPercent
+	if used == 0 && rem > 0 {
+		used = 100 - rem
+	} else if rem == 0 && used > 0 {
+		rem = 100 - used
+	}
+	used = min(max(used, 0), 100)
+	rem = min(max(rem, 0), 100)
+	return used, rem
+}
+
+func lowQuotaWarning(quotas *gateway.UsageQuotasResponse, provider string, nowMs int64) (string, bool) {
+	if quotas == nil || strings.TrimSpace(provider) == "" {
+		return "", false
+	}
+	wantFam := theme.VendorFamily(provider)
+	wantRaw := strings.ToLower(strings.TrimSpace(provider))
+	var bestWin *gateway.UsageQuotaWindow
+	bestUsed := -1.0
+	for i := range quotas.Quotas {
+		q := &quotas.Quotas[i]
+		fam := theme.VendorFamily(q.Provider)
+		raw := strings.ToLower(strings.TrimSpace(q.Provider))
+		if fam != wantFam && raw != wantRaw {
+			continue
+		}
+		for j := range q.Windows {
+			w := &q.Windows[j]
+			used, rem := quotaPercents(*w)
+			if used < 85 && rem > 15 {
+				continue
+			}
+			if used > bestUsed {
+				bestUsed = used
+				bestWin = w
+			}
+		}
+	}
+	if bestWin == nil {
+		return "", false
+	}
+	_, rem := quotaPercents(*bestWin)
+	label := strings.TrimSpace(bestWin.Label)
+	if label == "" {
+		label = bestWin.ID
+	}
+	pctStr := fmt.Sprintf("%.0f%%", rem)
+	dur, soon := formatResetCountdown(bestWin.ResetsAt, nowMs)
+	if soon {
+		return locales.UsageQuotaLowWarning(label, pctStr) + " · " + locales.UsageQuotaResetSoon(), true
+	}
+	if dur != "" {
+		return locales.UsageQuotaLowWarningReset(label, pctStr, dur), true
+	}
+	return locales.UsageQuotaLowWarning(label, pctStr), true
+}
+
+func splitModelKey(modelKey string) (provider, model string) {
+	p, m, ok := strings.Cut(strings.TrimSpace(modelKey), "/")
+	if !ok {
+		return "", modelKey
+	}
+	return p, m
+}
+
 func displayCost(costMode string, billed, equiv int64) (primary, secondary int64) {
 	switch costMode {
 	case "actual":
@@ -177,14 +380,18 @@ func bucketTotalTokens(b gateway.UsageBucket) int64 {
 }
 
 func bucketCostLabel(costMode string, billed, equiv int64) string {
+	return bucketCostLabelIn(costMode, billed, equiv, "USD", 1)
+}
+
+func bucketCostLabelIn(costMode string, billed, equiv int64, currency string, cnyRate float64) string {
 	primary, secondary := displayCost(costMode, billed, equiv)
 	if secondary > 0 {
 		if primary == 0 {
-			return "≈ " + formatMicroUSD(secondary)
+			return "≈ " + formatMoney(secondary, currency, cnyRate)
 		}
-		return formatMicroUSD(primary) + " + ≈ " + formatMicroUSD(secondary)
+		return formatMoney(primary, currency, cnyRate) + " + ≈ " + formatMoney(secondary, currency, cnyRate)
 	}
-	return formatMicroUSD(primary)
+	return formatMoney(primary, currency, cnyRate)
 }
 
 func sourceChip(source string) (label string, fg, bg s.Color, ok bool) {

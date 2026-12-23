@@ -22,6 +22,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, onSelectSession fun
 	ui.Watch(st.Open.Get, func(open, _ bool) {
 		if open {
 			st.Load(hub)
+			st.LoadQuotas(hub, false)
 		}
 	})
 	ui.Watch(func() string {
@@ -34,6 +35,8 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, onSelectSession fun
 			st.Load(hub)
 		}
 	})
+
+	viewPricingDialog(ts, st, hub)
 
 	ui.DialogBase(st.Open, func(backdrop, panel ui.Element) {
 		backdrop.Style(s.Background(theme.Scrim), kit.DialogBackdropMotion())
@@ -148,6 +151,37 @@ func viewTopBar(ts *theme.ThemeState, st *State, hub *session.Hub) {
 		ui.Spacer()
 		viewProjectFilter(ts, st, hub)
 		viewProviderFilter(ts, st)
+		curSel := ui.NewSignal(0)
+		if normalizeCurrency(st.Currency.Peek()) == "CNY" {
+			curSel.Set(1)
+		}
+		ui.Watch(curSel.Get, func(idx, prev int) {
+			if idx == prev {
+				return
+			}
+			cur := "USD"
+			if idx == 1 {
+				cur = "CNY"
+			}
+			st.SetCurrency(hub, cur)
+		})
+		ui.Watch(st.Currency.Get, func(cur, _ string) {
+			want := 0
+			if normalizeCurrency(cur) == "CNY" {
+				want = 1
+			}
+			if curSel.Peek() != want {
+				curSel.Set(want)
+			}
+		})
+		viewSegmented(curSel, "usage-currency", []string{
+			locales.UsageCurrencyUsd(),
+			locales.UsageCurrencyCny(),
+		}, theme.ControlLG, theme.TextSM)
+		pricingBtn := theme.IconButton("scale", locales.UsagePricingTitle()).Key("usage-pricing-btn").OnClick(func() {
+			st.OpenPricingDialog("")
+		})
+		theme.ShortcutTooltip(ts, pricingBtn, locales.UsagePricingTitle, nil)
 		refreshBtn := theme.IconButton("rotate-cw", locales.CommonRefresh()).Key("usage-refresh").OnClick(func() {
 			st.Load(hub)
 		})
@@ -163,18 +197,25 @@ func viewBody(ts *theme.ThemeState, st *State, hub *session.Hub, data *gateway.U
 			s.Padding(theme.Space4, theme.Space5, theme.Space6, theme.Space5),
 			s.Gap(theme.Space4),
 		).Children(func() {
+			viewQuotasSection(st, hub)
 			ui.Box().Style(
 				s.Width(s.Fill),
 				s.Columns(s.Repeat(4, s.Fr(1))),
 				s.Gap(theme.Space3),
 				s.Align(s.Stretch),
 			).Children(func() {
-				viewKpiCards(data)
+				viewKpiCards(st, data)
 				if len(data.UnpricedModels) > 0 {
+					firstUnpriced := data.UnpricedModels[0]
 					ui.Row().Style(s.ColumnSpan(-1), s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 						theme.StaticIcon("circle-alert", 14, s.Palette.Warning)
 						ui.Text(locales.UsageUnpricedNotice(strings.Join(data.UnpricedModels, ", "))).
-							Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.Warning), s.MaxLines(1))
+							Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.Warning), s.MaxLines(1), s.Grow(1), s.MinWidth(0))
+						kit.SmallButton(kit.ButtonSecondary, locales.UsageOpenPricing()).
+							Key("usage-open-pricing").
+							OnClick(func() {
+								st.OpenPricingDialog(firstUnpriced)
+							})
 					})
 				}
 				viewTrendCard(ts, st, data)
@@ -185,13 +226,17 @@ func viewBody(ts *theme.ThemeState, st *State, hub *session.Hub, data *gateway.U
 	})
 }
 
-func viewKpiCards(data *gateway.UsageSummaryResponse) {
+func viewKpiCards(st *State, data *gateway.UsageSummaryResponse) {
 	t := data.Totals
 	primary, secondary := displayCost(data.CostMode, t.BilledMicroUsd, t.EquivMicroUsd)
 
-	viewKpiCard(locales.UsageKpiCost(), formatMicroUSD(primary), func() {
+	viewKpiCardReactive(locales.UsageKpiCost(), func() string {
+		return formatMoney(primary, st.Currency.Get(), st.CnyRate.Get())
+	}, func() {
 		if secondary > 0 {
-			viewBadge(locales.UsageKpiCostEquiv(formatMicroUSD(secondary)), theme.Cyan, theme.CyanSubtle)
+			ui.Dynamic(func() {
+				viewBadge(locales.UsageKpiCostEquiv(formatMoney(secondary, st.Currency.Get(), st.CnyRate.Get())), theme.Cyan, theme.CyanSubtle)
+			})
 		}
 		if t.UnpricedRequests > 0 {
 			viewBadge(locales.UsageKpiUnpriced(formatCount(t.UnpricedRequests)), s.Palette.Warning, theme.WarningSubtle)
@@ -234,6 +279,10 @@ func viewKpiCards(data *gateway.UsageSummaryResponse) {
 }
 
 func viewKpiCard(label, value string, sub func()) {
+	viewKpiCardReactive(label, func() string { return value }, sub)
+}
+
+func viewKpiCardReactive(label string, value func() string, sub func()) {
 	ui.Column().Style(
 		s.Width(s.Fill),
 		s.MinWidth(0),
@@ -245,7 +294,7 @@ func viewKpiCard(label, value string, sub func()) {
 		s.BorderColor(theme.BorderSubtle),
 	).Children(func() {
 		ui.Text(label).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
-		kit.NumberText(kit.NumberPushed, func() string { return value }).
+		kit.NumberText(kit.NumberPushed, value).
 			Style(theme.Text(theme.TextDisplay), s.FontWeight(600), s.MaxLines(1))
 		ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center), s.Wrap(true)).Children(sub)
 	})
