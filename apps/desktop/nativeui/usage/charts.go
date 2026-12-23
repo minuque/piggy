@@ -6,7 +6,6 @@ import (
 	"github.com/egoist/mygo/ui/chart"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
-	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
@@ -24,7 +23,7 @@ type trendPlotKey struct {
 func viewChartsSection(ts *theme.ThemeState, st *State, data *gateway.UsageSummaryResponse) {
 	ui.Row().Style(
 		s.Width(s.Fill),
-		s.Gap(theme.Space4),
+		s.Gap(theme.Space3),
 		s.Align(s.Stretch),
 	).Children(func() {
 		viewTrendCard(ts, st, data)
@@ -72,7 +71,8 @@ func buildTrendSeries(buckets []gateway.UsageBucket, metric int) ([]trendSeries,
 
 func viewTrendCard(ts *theme.ThemeState, st *State, data *gateway.UsageSummaryResponse) {
 	ui.Column().Style(
-		s.Grow(1),
+		s.Grow(3),
+		s.Basis(theme.Space6),
 		s.MinWidth(0),
 		s.Padding(theme.Space4),
 		s.Gap(theme.Space3),
@@ -339,80 +339,6 @@ func thinnedTicks(ticks []chart.Tick, maxCount int) []chart.Tick {
 		out = append(out, last)
 	}
 	return out
-}
-
-func viewHeatmapCard(st *State, data *gateway.UsageSummaryResponse) {
-	const weeks = 12
-	cells := padHeatmap(data.Heatmap, weeks)
-	xScale := chart.NewLinear(0, weeks)
-	yScale := chart.NewLinear(0, 7)
-
-	ui.Column().Style(
-		s.Width(256),
-		s.NoShrink(true),
-		s.Padding(theme.Space4),
-		s.Gap(theme.Space3),
-		s.Radius(theme.RadiusLG),
-		s.Background(theme.SurfaceCard),
-		s.BorderWidth(1),
-		s.BorderColor(theme.BorderSubtle),
-	).Children(func() {
-		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(theme.Space2)).Children(func() {
-			ui.Text(locales.UsageHeatmapTitle()).Style(theme.Text(theme.TextLG), s.FontWeight(600), s.Grow(1), s.MinWidth(0), s.MaxLines(1))
-			if data.Totals.StreakDays > 0 {
-				viewBadge(locales.UsageHeatmapStreak(formatCount(data.Totals.StreakDays)), s.Palette.Accent, s.Palette.Accent.Alpha(0.12))
-			}
-		})
-
-		chart.Plot(chart.Axes{}, func(area ui.Element) {
-			for i, day := range cells {
-				idx := i
-				d := day
-				col := i / 7
-				row := i % 7
-				xs := xScale.Span(float64(col)+0.1, float64(col)+0.9)
-				ys := yScale.Span(float64(6-row)+0.1, float64(6-row)+0.9)
-				rect := chart.Rect(xs, ys).Style(
-					s.Background(heatLevelColor(d.Level)),
-					s.Radius(theme.Radius2XS),
-				).OnHover(func(in bool) {
-					if in && d.Date != "" {
-						st.HoveredHeat.Set(idx)
-					} else if !in && st.HoveredHeat.Peek() == idx {
-						st.HoveredHeat.Set(-1)
-					}
-				})
-				if d.Date != "" {
-					cost := bucketCostLabel(data.CostMode, d.BilledMicroUsd, d.EquivMicroUsd)
-					tip := locales.UsageHeatmapDayTip(d.Date, formatTokens(d.Tokens), formatCount(d.Requests), cost)
-					rect.Label(tip).Tooltip(tip)
-				}
-			}
-		}).Style(s.Width(s.Fill), s.Height(150))
-
-		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(theme.Space1)).Children(func() {
-			kit.NumberText(kit.NumberPushed, func() string {
-				return locales.UsageHeatmapActiveDays(formatCount(data.Totals.ActiveDays))
-			}).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.Grow(1))
-			ui.Text(locales.UsageHeatmapLess()).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted))
-			for lv := 0; lv <= 4; lv++ {
-				ui.Box().Style(s.Width(10), s.Height(10), s.Radius(theme.Radius2XS), s.Background(heatLevelColor(lv)))
-			}
-			ui.Text(locales.UsageHeatmapMore()).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted))
-		})
-
-		ui.Box().Style(s.Width(s.Fill), s.MinHeight(18)).Children(func() {
-			ui.DynamicOn(st.HoveredHeat.Get, func(idx int) {
-				if idx < 0 || idx >= len(cells) || cells[idx].Date == "" {
-					return
-				}
-				d := cells[idx]
-				cost := bucketCostLabel(data.CostMode, d.BilledMicroUsd, d.EquivMicroUsd)
-				ui.Text(locales.UsageHeatmapDayTip(d.Date, formatTokens(d.Tokens), formatCount(d.Requests), cost)).
-					Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.MaxLines(1))
-			})
-		})
-	})
 }
 
 func viewLegendDot(col s.Color, label string) {

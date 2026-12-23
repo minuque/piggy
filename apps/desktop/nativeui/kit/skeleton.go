@@ -174,9 +174,10 @@ func Skeleton(kind SkeletonKind) {
 					})
 				}
 			})
-			ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space4), s.Align(s.Stretch)).Children(func() {
+			ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space3), s.Align(s.Stretch)).Children(func() {
 				ui.Column().Style(
-					s.Grow(1),
+					s.Grow(3),
+					s.Basis(theme.Space6),
 					s.MinWidth(0),
 					s.Padding(theme.Space4),
 					s.Gap(theme.Space3),
@@ -193,8 +194,9 @@ func Skeleton(kind SkeletonKind) {
 					skeletonBar(s.Percent(100), 220, 8)
 				})
 				ui.Column().Style(
-					s.Width(256),
-					s.NoShrink(true),
+					s.Grow(1),
+					s.Basis(0),
+					s.MinWidth(0),
 					s.Padding(theme.Space4),
 					s.Gap(theme.Space3),
 					s.Radius(theme.RadiusLG),

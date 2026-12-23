@@ -1,6 +1,9 @@
 package usage
 
 import (
+	"fmt"
+	"strings"
+
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
@@ -8,6 +11,13 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
+)
+
+const (
+	colDetailW = float32(156)
+	colTokensW = float32(96)
+	colShareW  = float32(124)
+	colCostW   = float32(104)
 )
 
 func viewBreakdownSection(st *State, hub *session.Hub, data *gateway.UsageSummaryResponse, onSelectSession func(string)) {
@@ -32,38 +42,110 @@ func viewBreakdownSection(st *State, hub *session.Hub, data *gateway.UsageSummar
 				locales.UsageTabSessions(),
 			}, theme.ControlLG, theme.TextMD)
 			ui.Spacer()
+			ui.SearchField(st.TableQuery).
+				Key("usage-table-search").
+				Placeholder(locales.UsageTableSearch()).
+				Label(locales.UsageTableSearch()).
+				Style(
+					s.Width(224),
+					s.Height(theme.ControlLG),
+					s.Padding(0, theme.Space7, 0, theme.Space8),
+					s.Radius(theme.RadiusMD),
+					s.Background(theme.SidebarBg),
+					s.BorderWidth(1),
+					s.BorderColor(s.Palette.Border),
+					theme.Text(theme.TextSM),
+				)
 		})
 		ui.Divider()
-		viewTableHeader()
-		ui.Divider()
 		ui.DynamicOn(st.BreakdownTab.Get, func(tab int) {
+			viewTableHeader(tab)
+		})
+		ui.Divider()
+		ui.Dynamic(func() {
+			tab := st.BreakdownTab.Get()
+			q := strings.ToLower(strings.TrimSpace(st.TableQuery.Get()))
 			switch tab {
 			case 1:
-				viewGroupTable(hub, "project", data.ByProject, data.CostMode, data.Totals.TotalTokens)
+				viewGroupTable(hub, "project", filterGroupRows("project", data.ByProject, q), data.CostMode, data.Totals.TotalTokens, q != "")
 			case 2:
-				viewGroupTable(hub, "provider", data.ByProvider, data.CostMode, data.Totals.TotalTokens)
+				viewGroupTable(hub, "provider", filterGroupRows("provider", data.ByProvider, q), data.CostMode, data.Totals.TotalTokens, q != "")
 			case 3:
-				viewSessionsTable(st, hub, data.TopSessions, data.CostMode, data.Totals.TotalTokens, onSelectSession)
+				viewSessionsTable(st, hub, filterSessionRows(data.TopSessions, q), data.CostMode, data.Totals.TotalTokens, q != "", onSelectSession)
 			default:
-				viewGroupTable(hub, "model", data.ByModel, data.CostMode, data.Totals.TotalTokens)
+				viewGroupTable(hub, "model", filterGroupRows("model", data.ByModel, q), data.CostMode, data.Totals.TotalTokens, q != "")
 			}
 		})
 	})
 }
 
-func viewTableHeader() {
+func breakdownColumns(tab int) (nameCol, detailCol string) {
+	switch tab {
+	case 1:
+		return locales.UsageColProject(), locales.UsageColSessionsActive()
+	case 2:
+		return locales.UsageColProvider(), locales.UsageColCallsHit()
+	case 3:
+		return locales.UsageColSession(), locales.UsageColTurnsCalls()
+	default:
+		return locales.UsageColModel(), locales.UsageColCallsHit()
+	}
+}
+
+func viewTableHeader(tab int) {
+	nameCol, detailCol := breakdownColumns(tab)
 	ui.Row().Style(
 		s.Width(s.Fill),
 		s.Padding(theme.Space2, theme.Space4),
 		s.Gap(theme.Space3),
 		s.Align(s.Center),
 	).Children(func() {
-		ui.Text(locales.UsageColName()).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.Grow(1), s.MinWidth(0))
-		ui.Text(locales.UsageColTokens()).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.Width(84), s.TextAlign(s.End), s.NoShrink(true))
-		ui.Text(locales.UsageColDetail()).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.Width(136), s.TextAlign(s.End), s.NoShrink(true))
-		ui.Text(locales.UsageColShare()).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.Width(96), s.TextAlign(s.End), s.NoShrink(true))
-		ui.Text(locales.UsageColCost()).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.Width(116), s.TextAlign(s.End), s.NoShrink(true))
+		ui.Text(nameCol).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.Grow(1), s.MinWidth(0))
+		ui.Text(detailCol).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.Width(colDetailW), s.TextAlign(s.End), s.NoShrink(true))
+		ui.Text(locales.UsageColTokens()).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.Width(colTokensW), s.TextAlign(s.End), s.NoShrink(true))
+		ui.Text(locales.UsageColShare()).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.Width(colShareW), s.TextAlign(s.End), s.NoShrink(true))
+		ui.Text(locales.UsageColCost()).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.Width(colCostW), s.TextAlign(s.End), s.NoShrink(true))
 	})
+}
+
+func filterGroupRows(kind string, rows []gateway.UsageGroupRow, q string) []gateway.UsageGroupRow {
+	if q == "" {
+		return rows
+	}
+	var out []gateway.UsageGroupRow
+	for _, r := range rows {
+		title := r.Label
+		if kind == "provider" {
+			if name := theme.VendorDisplayName(r.Key); name != "" {
+				title = name
+			}
+		}
+		if strings.Contains(strings.ToLower(title), q) ||
+			strings.Contains(strings.ToLower(r.Key), q) ||
+			strings.Contains(strings.ToLower(r.Sublabel), q) ||
+			strings.Contains(strings.ToLower(r.Provider), q) {
+			out = append(out, r)
+		}
+	}
+	return out
+}
+
+func filterSessionRows(rows []gateway.UsageSessionRow, q string) []gateway.UsageSessionRow {
+	if q == "" {
+		return rows
+	}
+	var out []gateway.UsageSessionRow
+	for _, r := range rows {
+		if strings.Contains(strings.ToLower(r.Title), q) ||
+			strings.Contains(strings.ToLower(r.ProjectName), q) ||
+			strings.Contains(strings.ToLower(r.ProjectCwd), q) ||
+			strings.Contains(strings.ToLower(r.PrimaryModel), q) ||
+			strings.Contains(strings.ToLower(r.PrimaryProvider), q) ||
+			strings.Contains(strings.ToLower(r.SessionID), q) {
+			out = append(out, r)
+		}
+	}
+	return out
 }
 
 func viewGroupRowIcon(hub *session.Hub, kind string, row gateway.UsageGroupRow) {
@@ -77,25 +159,43 @@ func viewGroupRowIcon(hub *session.Hub, kind string, row gateway.UsageGroupRow) 
 	}
 }
 
-func viewGroupTable(hub *session.Hub, kind string, rows []gateway.UsageGroupRow, costMode string, totalTokens int64) {
+func groupRowDetail(kind string, row gateway.UsageGroupRow) string {
+	if kind == "project" {
+		text := locales.UsageKpiSessions(formatCount(row.Sessions))
+		if row.ActiveSeconds > 0 {
+			text += " · " + formatDuration(row.ActiveSeconds)
+		}
+		return text
+	}
+	detail := locales.UsageRowRequests(formatCount(row.Requests))
+	if row.CacheKnownPromptTokens > 0 {
+		detail += " · " + locales.UsageRowCacheHit(formatCacheHit(row.CacheKnownReadTokens, row.CacheKnownPromptTokens))
+	}
+	return detail
+}
+
+func viewGroupTable(hub *session.Hub, kind string, rows []gateway.UsageGroupRow, costMode string, totalTokens int64, filtered bool) {
 	if len(rows) == 0 {
-		viewEmptyTable()
+		viewEmptyTable(filtered)
 		return
 	}
-	maxTokens := maxGroupTokens(rows, totalTokens)
+	denom := maxGroupTokens(rows, totalTokens)
+	topTok := maxGroupPeak(rows)
 	for i, row := range rows {
 		if i > 0 {
 			ui.Divider()
 		}
-		share := shareRatio(row.TotalTokens, maxTokens)
-		detail := locales.UsageRowRequests(formatCount(row.Requests))
-		if row.CacheKnownPromptTokens > 0 {
-			detail += " · " + locales.UsageRowCacheHit(formatCacheHit(row.CacheKnownReadTokens, row.CacheKnownPromptTokens))
-		}
+		pctShare := shareRatio(row.TotalTokens, denom)
+		barFill := shareRatio(row.TotalTokens, topTok)
+		detail := groupRowDetail(kind, row)
 		title := row.Label
+		sub := row.Sublabel
 		if kind == "provider" {
 			if name := theme.VendorDisplayName(row.Key); name != "" {
 				title = name
+			}
+			if sub == "" && row.Key != title {
+				sub = row.Key
 			}
 		}
 		ui.Row().Key("usage-grp:"+row.Key).Style(
@@ -106,37 +206,42 @@ func viewGroupTable(hub *session.Hub, kind string, rows []gateway.UsageGroupRow,
 		).Children(func() {
 			viewGroupRowIcon(hub, kind, row)
 			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.SpaceHalf)).Children(func() {
-				ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center), s.MinWidth(0)).Children(func() {
-					ui.Text(title).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.MaxLines(1), s.MinWidth(0))
-					if label, fg, bg, ok := sourceChip(row.CostSource); ok {
-						viewBadge(label, fg, bg)
-					}
-				})
-				if row.Sublabel != "" {
-					ui.Text(row.Sublabel).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
+				ui.Text(title).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.SingleLine(true), s.MinWidth(0))
+				chipLabel, chipFg, chipBg, hasChip := sourceChip(row.CostSource)
+				if sub != "" || hasChip {
+					ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center), s.MinWidth(0)).Children(func() {
+						if sub != "" {
+							ui.Text(sub).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.MinWidth(0))
+						}
+						if hasChip {
+							viewBadge(chipLabel, chipFg, chipBg)
+						}
+					})
 				}
 			})
+			ui.Text(detail).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.Width(colDetailW), s.TextAlign(s.End), s.NoShrink(true), s.MaxLines(1))
 			kit.NumberText(kit.NumberPushed, func() string { return formatTokens(row.TotalTokens) }).
-				Style(theme.Text(theme.TextSM), s.FontWeight(500), s.Width(84), s.TextAlign(s.End), s.NoShrink(true))
-			ui.Text(detail).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.Width(136), s.TextAlign(s.End), s.NoShrink(true), s.MaxLines(1))
-			viewShareBar(share)
+				Style(theme.Text(theme.TextSM), s.FontWeight(500), s.Width(colTokensW), s.TextAlign(s.End), s.NoShrink(true))
+			viewShareCell(pctShare, barFill)
 			viewCostCell(costMode, row.BilledMicroUsd, row.EquivMicroUsd)
 		})
 	}
 }
 
-func viewSessionsTable(st *State, hub *session.Hub, rows []gateway.UsageSessionRow, costMode string, totalTokens int64, onSelectSession func(string)) {
+func viewSessionsTable(st *State, hub *session.Hub, rows []gateway.UsageSessionRow, costMode string, totalTokens int64, filtered bool, onSelectSession func(string)) {
 	if len(rows) == 0 {
-		viewEmptyTable()
+		viewEmptyTable(filtered)
 		return
 	}
-	maxTokens := maxSessionTokens(rows, totalTokens)
+	denom := maxSessionTokens(rows, totalTokens)
+	topTok := maxSessionPeak(rows)
 	for i, row := range rows {
 		if i > 0 {
 			ui.Divider()
 		}
 		r := row
-		share := shareRatio(r.TotalTokens, maxTokens)
+		pctShare := shareRatio(r.TotalTokens, denom)
+		barFill := shareRatio(r.TotalTokens, topTok)
 		detail := locales.UsageRowTurns(formatCount(r.Turns)) + " · " + locales.UsageRowRequests(formatCount(r.Requests))
 		title := r.Title
 		if title == "" {
@@ -167,46 +272,72 @@ func viewSessionsTable(st *State, hub *session.Hub, rows []gateway.UsageSessionR
 		item.Children(func() {
 			theme.ProjectIcon(projectIconSpec(hub, r.ProjectCwd), false, 15)
 			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.SpaceHalf), s.Align(s.Start)).Children(func() {
-				ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center), s.MinWidth(0)).Children(func() {
-					ui.Text(title).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.MaxLines(1), s.MinWidth(0))
-					if label, fg, bg, ok := sourceChip(r.CostSource); ok {
-						viewBadge(label, fg, bg)
-					}
-					if r.SubagentRequests > 0 {
-						viewBadge(locales.UsageSubagentCount(formatCount(r.SubagentRequests)), s.Palette.TextMuted, theme.RaisedTrack)
-					}
-				})
-				if sub != "" {
-					ui.Text(sub).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
+				ui.Text(title).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.SingleLine(true), s.Width(s.Fill), s.MinWidth(0))
+				chipLabel, chipFg, chipBg, hasChip := sourceChip(r.CostSource)
+				if sub != "" || hasChip || r.SubagentRequests > 0 {
+					ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center), s.MinWidth(0)).Children(func() {
+						if sub != "" {
+							ui.Text(sub).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.MinWidth(0))
+						}
+						if hasChip {
+							viewBadge(chipLabel, chipFg, chipBg)
+						}
+						if r.SubagentRequests > 0 {
+							viewBadge(locales.UsageSubagentCount(formatCount(r.SubagentRequests)), s.Palette.TextMuted, theme.RaisedTrack)
+						}
+					})
 				}
 			})
+			ui.Text(detail).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.Width(colDetailW), s.TextAlign(s.End), s.NoShrink(true), s.MaxLines(1))
 			kit.NumberText(kit.NumberPushed, func() string { return formatTokens(r.TotalTokens) }).
-				Style(theme.Text(theme.TextSM), s.FontWeight(500), s.Width(84), s.TextAlign(s.End), s.NoShrink(true))
-			ui.Text(detail).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.Width(136), s.TextAlign(s.End), s.NoShrink(true), s.MaxLines(1))
-			viewShareBar(share)
+				Style(theme.Text(theme.TextSM), s.FontWeight(500), s.Width(colTokensW), s.TextAlign(s.End), s.NoShrink(true))
+			viewShareCell(pctShare, barFill)
 			viewCostCell(costMode, r.BilledMicroUsd, r.EquivMicroUsd)
 		})
 	}
 }
 
-func viewShareBar(share float32) {
-	ui.Row().Style(s.Width(96), s.Align(s.Center), s.Justify(s.End), s.NoShrink(true)).Children(func() {
-		ui.Box().Style(s.Width(s.Fill), s.Height(4), s.Radius(theme.Radius2XS), s.Background(theme.BorderSubtle)).Children(func() {
-			if share > 0 {
+func formatSharePct(ratio float32) string {
+	if ratio <= 0 {
+		return "0%"
+	}
+	pct := ratio * 100
+	if pct < 0.1 {
+		return "<0.1%"
+	}
+	if pct < 10 {
+		return fmt.Sprintf("%.1f%%", pct)
+	}
+	return fmt.Sprintf("%.0f%%", pct)
+}
+
+func viewShareCell(pctShare, barFill float32) {
+	ui.Row().Style(s.Width(colShareW), s.Align(s.Center), s.Justify(s.End), s.Gap(theme.Space2), s.NoShrink(true)).Children(func() {
+		ui.Box().Style(s.Width(64), s.Height(5), s.Radius(theme.Radius2XS), s.Background(theme.BorderSubtle), s.NoShrink(true)).Children(func() {
+			if barFill > 0 {
 				ui.Box().Style(
-					s.Width(s.Percent(max(share*100, 3))),
+					s.Width(s.Percent(max(barFill*100, 4))),
 					s.Height(s.Fill),
 					s.Radius(theme.Radius2XS),
 					s.Background(s.Palette.Accent),
 				)
 			}
 		})
+		ui.Text(formatSharePct(pctShare)).Style(
+			theme.Text(theme.TextXS),
+			s.TextColor(s.Palette.TextMuted),
+			s.FontFeatures("tnum"),
+			s.Width(44),
+			s.TextAlign(s.End),
+			s.NoShrink(true),
+			s.NoWrap(true),
+		)
 	})
 }
 
 func viewCostCell(costMode string, billed, equiv int64) {
 	primary, secondary := displayCost(costMode, billed, equiv)
-	ui.Column().Style(s.Width(116), s.Align(s.End), s.Gap(theme.SpaceHalf), s.NoShrink(true)).Children(func() {
+	ui.Column().Style(s.Width(colCostW), s.Align(s.End), s.Gap(theme.SpaceHalf), s.NoShrink(true)).Children(func() {
 		kit.NumberText(kit.NumberPushed, func() string { return formatMicroUSD(primary) }).
 			Style(theme.Text(theme.TextSM), s.FontWeight(600), s.MaxLines(1))
 		if secondary > 0 {
@@ -216,9 +347,13 @@ func viewCostCell(costMode string, billed, equiv int64) {
 	})
 }
 
-func viewEmptyTable() {
+func viewEmptyTable(filtered bool) {
+	text := locales.UsageNoData()
+	if filtered {
+		text = locales.UsageTableNoMatch()
+	}
 	ui.Box().Style(s.Width(s.Fill), s.Padding(theme.Space6), s.Justify(s.Center), s.Align(s.Center)).Children(func() {
-		ui.Text(locales.UsageNoData()).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))
+		ui.Text(text).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))
 	})
 }
 
@@ -226,6 +361,10 @@ func maxGroupTokens(rows []gateway.UsageGroupRow, fallback int64) int64 {
 	if fallback > 0 {
 		return fallback
 	}
+	return maxGroupPeak(rows)
+}
+
+func maxGroupPeak(rows []gateway.UsageGroupRow) int64 {
 	var m int64
 	for _, r := range rows {
 		if r.TotalTokens > m {
@@ -239,6 +378,10 @@ func maxSessionTokens(rows []gateway.UsageSessionRow, fallback int64) int64 {
 	if fallback > 0 {
 		return fallback
 	}
+	return maxSessionPeak(rows)
+}
+
+func maxSessionPeak(rows []gateway.UsageSessionRow) int64 {
 	var m int64
 	for _, r := range rows {
 		if r.TotalTokens > m {

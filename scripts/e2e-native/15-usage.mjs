@@ -106,6 +106,11 @@ export async function runUsageScenario(binPath) {
         await app.clickText("柱状")
         await app.clickText("折线")
 
+        await app.clickText("按月")
+        await app.waitForKey("usage-month-prev")
+        await app.clickText("12周")
+
+        await app.waitForKey("usage-table-search")
         await app.pressKey("usage-project-filter")
         await app.waitForKey("usage-project-search")
         await app.pressKey(`usage-proj:${projectA}`)

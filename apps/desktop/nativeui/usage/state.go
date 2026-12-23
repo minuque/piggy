@@ -17,7 +17,10 @@ type State struct {
 	Provider       *ui.Signal[string]
 	ChartKind      *ui.Signal[int]
 	ChartMetric    *ui.Signal[int]
+	HeatmapMode    *ui.Signal[int]
+	HeatmapMonth   *ui.Signal[string]
 	BreakdownTab   *ui.Signal[int]
+	TableQuery     *ui.Signal[string]
 	Loading        *ui.Signal[bool]
 	Error          *ui.Signal[string]
 	Data           *ui.Signal[*gateway.UsageSummaryResponse]
@@ -34,7 +37,10 @@ func NewState() *State {
 		Provider:       ui.NewSignal(""),
 		ChartKind:      ui.NewSignal(0),
 		ChartMetric:    ui.NewSignal(0),
+		HeatmapMode:    ui.NewSignal(0),
+		HeatmapMonth:   ui.NewSignal(""),
 		BreakdownTab:   ui.NewSignal(0),
+		TableQuery:     ui.NewSignal(""),
 		Loading:        ui.NewSignal(false),
 		Error:          ui.NewSignal(""),
 		Data:           ui.NewSignal[*gateway.UsageSummaryResponse](nil),

@@ -16702,16 +16702,172 @@ func (msgs Messages) UsageSeriesEquiv() string {
 	return Catalog.Format(msgs.locale, "usageSeriesEquiv", nil)
 }
 
-// UsageHeatmapTitle says "Last 12 weeks"
+// UsageHeatmapTitle says "Activity"
 // in the language the app shows.
 func UsageHeatmapTitle() string {
 	return Catalog.Say("usageHeatmapTitle", nil)
 }
 
-// UsageHeatmapTitle says "Last 12 weeks"
+// UsageHeatmapTitle says "Activity"
 // in the language of msgs.
 func (msgs Messages) UsageHeatmapTitle() string {
 	return Catalog.Format(msgs.locale, "usageHeatmapTitle", nil)
+}
+
+// UsageHeatmapWeek says "12w"
+// in the language the app shows.
+func UsageHeatmapWeek() string {
+	return Catalog.Say("usageHeatmapWeek", nil)
+}
+
+// UsageHeatmapWeek says "12w"
+// in the language of msgs.
+func (msgs Messages) UsageHeatmapWeek() string {
+	return Catalog.Format(msgs.locale, "usageHeatmapWeek", nil)
+}
+
+// UsageHeatmapMonth says "Month"
+// in the language the app shows.
+func UsageHeatmapMonth() string {
+	return Catalog.Say("usageHeatmapMonth", nil)
+}
+
+// UsageHeatmapMonth says "Month"
+// in the language of msgs.
+func (msgs Messages) UsageHeatmapMonth() string {
+	return Catalog.Format(msgs.locale, "usageHeatmapMonth", nil)
+}
+
+// UsageMonthShort says "M{month}"
+// in the language the app shows.
+func UsageMonthShort(month string) string {
+	return Catalog.Say("usageMonthShort", map[string]any{"month": month})
+}
+
+// UsageMonthShort says "M{month}"
+// in the language of msgs.
+func (msgs Messages) UsageMonthShort(month string) string {
+	return Catalog.Format(msgs.locale, "usageMonthShort", map[string]any{"month": month})
+}
+
+// UsageMonthYear says "{year}-{month}"
+// in the language the app shows.
+func UsageMonthYear(year string, month string) string {
+	return Catalog.Say("usageMonthYear", map[string]any{"year": year, "month": month})
+}
+
+// UsageMonthYear says "{year}-{month}"
+// in the language of msgs.
+func (msgs Messages) UsageMonthYear(year string, month string) string {
+	return Catalog.Format(msgs.locale, "usageMonthYear", map[string]any{"year": year, "month": month})
+}
+
+// UsageMonthPrev says "Previous month"
+// in the language the app shows.
+func UsageMonthPrev() string {
+	return Catalog.Say("usageMonthPrev", nil)
+}
+
+// UsageMonthPrev says "Previous month"
+// in the language of msgs.
+func (msgs Messages) UsageMonthPrev() string {
+	return Catalog.Format(msgs.locale, "usageMonthPrev", nil)
+}
+
+// UsageMonthNext says "Next month"
+// in the language the app shows.
+func UsageMonthNext() string {
+	return Catalog.Say("usageMonthNext", nil)
+}
+
+// UsageMonthNext says "Next month"
+// in the language of msgs.
+func (msgs Messages) UsageMonthNext() string {
+	return Catalog.Format(msgs.locale, "usageMonthNext", nil)
+}
+
+// UsageWeekdayMon says "M"
+// in the language the app shows.
+func UsageWeekdayMon() string {
+	return Catalog.Say("usageWeekdayMon", nil)
+}
+
+// UsageWeekdayMon says "M"
+// in the language of msgs.
+func (msgs Messages) UsageWeekdayMon() string {
+	return Catalog.Format(msgs.locale, "usageWeekdayMon", nil)
+}
+
+// UsageWeekdayTue says "T"
+// in the language the app shows.
+func UsageWeekdayTue() string {
+	return Catalog.Say("usageWeekdayTue", nil)
+}
+
+// UsageWeekdayTue says "T"
+// in the language of msgs.
+func (msgs Messages) UsageWeekdayTue() string {
+	return Catalog.Format(msgs.locale, "usageWeekdayTue", nil)
+}
+
+// UsageWeekdayWed says "W"
+// in the language the app shows.
+func UsageWeekdayWed() string {
+	return Catalog.Say("usageWeekdayWed", nil)
+}
+
+// UsageWeekdayWed says "W"
+// in the language of msgs.
+func (msgs Messages) UsageWeekdayWed() string {
+	return Catalog.Format(msgs.locale, "usageWeekdayWed", nil)
+}
+
+// UsageWeekdayThu says "T"
+// in the language the app shows.
+func UsageWeekdayThu() string {
+	return Catalog.Say("usageWeekdayThu", nil)
+}
+
+// UsageWeekdayThu says "T"
+// in the language of msgs.
+func (msgs Messages) UsageWeekdayThu() string {
+	return Catalog.Format(msgs.locale, "usageWeekdayThu", nil)
+}
+
+// UsageWeekdayFri says "F"
+// in the language the app shows.
+func UsageWeekdayFri() string {
+	return Catalog.Say("usageWeekdayFri", nil)
+}
+
+// UsageWeekdayFri says "F"
+// in the language of msgs.
+func (msgs Messages) UsageWeekdayFri() string {
+	return Catalog.Format(msgs.locale, "usageWeekdayFri", nil)
+}
+
+// UsageWeekdaySat says "S"
+// in the language the app shows.
+func UsageWeekdaySat() string {
+	return Catalog.Say("usageWeekdaySat", nil)
+}
+
+// UsageWeekdaySat says "S"
+// in the language of msgs.
+func (msgs Messages) UsageWeekdaySat() string {
+	return Catalog.Format(msgs.locale, "usageWeekdaySat", nil)
+}
+
+// UsageWeekdaySun says "S"
+// in the language the app shows.
+func UsageWeekdaySun() string {
+	return Catalog.Say("usageWeekdaySun", nil)
+}
+
+// UsageWeekdaySun says "S"
+// in the language of msgs.
+func (msgs Messages) UsageWeekdaySun() string {
+	return Catalog.Format(msgs.locale, "usageWeekdaySun", nil)
 }
 
 // UsageHeatmapStreak says "{days}d streak"
@@ -16822,16 +16978,112 @@ func (msgs Messages) UsageTabSessions() string {
 	return Catalog.Format(msgs.locale, "usageTabSessions", nil)
 }
 
-// UsageColName says "Name"
+// UsageTableSearch says "Filter list…"
 // in the language the app shows.
-func UsageColName() string {
-	return Catalog.Say("usageColName", nil)
+func UsageTableSearch() string {
+	return Catalog.Say("usageTableSearch", nil)
 }
 
-// UsageColName says "Name"
+// UsageTableSearch says "Filter list…"
 // in the language of msgs.
-func (msgs Messages) UsageColName() string {
-	return Catalog.Format(msgs.locale, "usageColName", nil)
+func (msgs Messages) UsageTableSearch() string {
+	return Catalog.Format(msgs.locale, "usageTableSearch", nil)
+}
+
+// UsageTableNoMatch says "No matching rows."
+// in the language the app shows.
+func UsageTableNoMatch() string {
+	return Catalog.Say("usageTableNoMatch", nil)
+}
+
+// UsageTableNoMatch says "No matching rows."
+// in the language of msgs.
+func (msgs Messages) UsageTableNoMatch() string {
+	return Catalog.Format(msgs.locale, "usageTableNoMatch", nil)
+}
+
+// UsageColModel says "Model"
+// in the language the app shows.
+func UsageColModel() string {
+	return Catalog.Say("usageColModel", nil)
+}
+
+// UsageColModel says "Model"
+// in the language of msgs.
+func (msgs Messages) UsageColModel() string {
+	return Catalog.Format(msgs.locale, "usageColModel", nil)
+}
+
+// UsageColProject says "Project"
+// in the language the app shows.
+func UsageColProject() string {
+	return Catalog.Say("usageColProject", nil)
+}
+
+// UsageColProject says "Project"
+// in the language of msgs.
+func (msgs Messages) UsageColProject() string {
+	return Catalog.Format(msgs.locale, "usageColProject", nil)
+}
+
+// UsageColProvider says "Provider"
+// in the language the app shows.
+func UsageColProvider() string {
+	return Catalog.Say("usageColProvider", nil)
+}
+
+// UsageColProvider says "Provider"
+// in the language of msgs.
+func (msgs Messages) UsageColProvider() string {
+	return Catalog.Format(msgs.locale, "usageColProvider", nil)
+}
+
+// UsageColSession says "Session"
+// in the language the app shows.
+func UsageColSession() string {
+	return Catalog.Say("usageColSession", nil)
+}
+
+// UsageColSession says "Session"
+// in the language of msgs.
+func (msgs Messages) UsageColSession() string {
+	return Catalog.Format(msgs.locale, "usageColSession", nil)
+}
+
+// UsageColCallsHit says "Calls · Cache hit"
+// in the language the app shows.
+func UsageColCallsHit() string {
+	return Catalog.Say("usageColCallsHit", nil)
+}
+
+// UsageColCallsHit says "Calls · Cache hit"
+// in the language of msgs.
+func (msgs Messages) UsageColCallsHit() string {
+	return Catalog.Format(msgs.locale, "usageColCallsHit", nil)
+}
+
+// UsageColSessionsActive says "Sessions · Active"
+// in the language the app shows.
+func UsageColSessionsActive() string {
+	return Catalog.Say("usageColSessionsActive", nil)
+}
+
+// UsageColSessionsActive says "Sessions · Active"
+// in the language of msgs.
+func (msgs Messages) UsageColSessionsActive() string {
+	return Catalog.Format(msgs.locale, "usageColSessionsActive", nil)
+}
+
+// UsageColTurnsCalls says "Turns · Calls"
+// in the language the app shows.
+func UsageColTurnsCalls() string {
+	return Catalog.Say("usageColTurnsCalls", nil)
+}
+
+// UsageColTurnsCalls says "Turns · Calls"
+// in the language of msgs.
+func (msgs Messages) UsageColTurnsCalls() string {
+	return Catalog.Format(msgs.locale, "usageColTurnsCalls", nil)
 }
 
 // UsageColTokens says "Tokens"
@@ -16844,18 +17096,6 @@ func UsageColTokens() string {
 // in the language of msgs.
 func (msgs Messages) UsageColTokens() string {
 	return Catalog.Format(msgs.locale, "usageColTokens", nil)
-}
-
-// UsageColDetail says "Detail"
-// in the language the app shows.
-func UsageColDetail() string {
-	return Catalog.Say("usageColDetail", nil)
-}
-
-// UsageColDetail says "Detail"
-// in the language of msgs.
-func (msgs Messages) UsageColDetail() string {
-	return Catalog.Format(msgs.locale, "usageColDetail", nil)
 }
 
 // UsageColShare says "Share"
