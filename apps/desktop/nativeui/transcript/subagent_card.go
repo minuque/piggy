@@ -10,17 +10,24 @@ import (
 )
 
 func viewOpenSubagent(st *State, key string, subject session.SubagentSubject, attrs ...style.Attr) {
-	if st.FindSubagent == nil || st.OnOpenSubagent == nil {
+	if st.FindSubagent == nil {
 		return
 	}
-	ui.DynamicOn(func() string { return st.FindSubagent(subject) }, func(id string) {
+	viewOpenSession(st, "subagent-open:"+key, locales.SubagentOpen, func() string { return st.FindSubagent(subject) }, attrs...)
+}
+
+func viewOpenSession(st *State, key string, label func() string, find func() string, attrs ...style.Attr) {
+	if st.OnOpenSession == nil {
+		return
+	}
+	ui.DynamicOn(find, func(id string) {
 		if id == "" {
 			return
 		}
 		ui.Row().Style(style.Width(style.Fill)).Style(attrs...).Children(func() {
-			kit.SmallButton(kit.ButtonSecondary, locales.SubagentOpen()).
-				Key("subagent-open:" + key).
-				OnClick(func() { st.OnOpenSubagent(id) })
+			kit.SmallButton(kit.ButtonSecondary, label()).
+				Key(key).
+				OnClick(func() { st.OnOpenSession(id) })
 		})
 	})
 }

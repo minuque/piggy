@@ -5986,6 +5986,222 @@ func (msgs Messages) ToolSubagentListing() string {
 	return Catalog.Format(msgs.locale, "toolSubagentListing", nil)
 }
 
+// ToolPeerListed says "Listed sessions"
+// in the language the app shows.
+func ToolPeerListed() string {
+	return Catalog.Say("toolPeerListed", nil)
+}
+
+// ToolPeerListed says "Listed sessions"
+// in the language of msgs.
+func (msgs Messages) ToolPeerListed() string {
+	return Catalog.Format(msgs.locale, "toolPeerListed", nil)
+}
+
+// ToolPeerListing says "Listing sessions"
+// in the language the app shows.
+func ToolPeerListing() string {
+	return Catalog.Say("toolPeerListing", nil)
+}
+
+// ToolPeerListing says "Listing sessions"
+// in the language of msgs.
+func (msgs Messages) ToolPeerListing() string {
+	return Catalog.Format(msgs.locale, "toolPeerListing", nil)
+}
+
+// ToolPeerMessaged says "Messaged session"
+// in the language the app shows.
+func ToolPeerMessaged() string {
+	return Catalog.Say("toolPeerMessaged", nil)
+}
+
+// ToolPeerMessaged says "Messaged session"
+// in the language of msgs.
+func (msgs Messages) ToolPeerMessaged() string {
+	return Catalog.Format(msgs.locale, "toolPeerMessaged", nil)
+}
+
+// ToolPeerMessaging says "Messaging session"
+// in the language the app shows.
+func ToolPeerMessaging() string {
+	return Catalog.Say("toolPeerMessaging", nil)
+}
+
+// ToolPeerMessaging says "Messaging session"
+// in the language of msgs.
+func (msgs Messages) ToolPeerMessaging() string {
+	return Catalog.Format(msgs.locale, "toolPeerMessaging", nil)
+}
+
+// ToolPeerReplied says "Replied to session"
+// in the language the app shows.
+func ToolPeerReplied() string {
+	return Catalog.Say("toolPeerReplied", nil)
+}
+
+// ToolPeerReplied says "Replied to session"
+// in the language of msgs.
+func (msgs Messages) ToolPeerReplied() string {
+	return Catalog.Format(msgs.locale, "toolPeerReplied", nil)
+}
+
+// ToolPeerAnswerRead says "Read session answers"
+// in the language the app shows.
+func ToolPeerAnswerRead() string {
+	return Catalog.Say("toolPeerAnswerRead", nil)
+}
+
+// ToolPeerAnswerRead says "Read session answers"
+// in the language of msgs.
+func (msgs Messages) ToolPeerAnswerRead() string {
+	return Catalog.Format(msgs.locale, "toolPeerAnswerRead", nil)
+}
+
+// ToolPeerAnswerReading says "Reading session answers"
+// in the language the app shows.
+func ToolPeerAnswerReading() string {
+	return Catalog.Say("toolPeerAnswerReading", nil)
+}
+
+// ToolPeerAnswerReading says "Reading session answers"
+// in the language of msgs.
+func (msgs Messages) ToolPeerAnswerReading() string {
+	return Catalog.Format(msgs.locale, "toolPeerAnswerReading", nil)
+}
+
+// ToolPeerStopped says "Stopped session"
+// in the language the app shows.
+func ToolPeerStopped() string {
+	return Catalog.Say("toolPeerStopped", nil)
+}
+
+// ToolPeerStopped says "Stopped session"
+// in the language of msgs.
+func (msgs Messages) ToolPeerStopped() string {
+	return Catalog.Format(msgs.locale, "toolPeerStopped", nil)
+}
+
+// ToolPeerStopping says "Stopping session"
+// in the language the app shows.
+func ToolPeerStopping() string {
+	return Catalog.Say("toolPeerStopping", nil)
+}
+
+// ToolPeerStopping says "Stopping session"
+// in the language of msgs.
+func (msgs Messages) ToolPeerStopping() string {
+	return Catalog.Format(msgs.locale, "toolPeerStopping", nil)
+}
+
+// ToolPeerInboxChecked says "Checked inbox"
+// in the language the app shows.
+func ToolPeerInboxChecked() string {
+	return Catalog.Say("toolPeerInboxChecked", nil)
+}
+
+// ToolPeerInboxChecked says "Checked inbox"
+// in the language of msgs.
+func (msgs Messages) ToolPeerInboxChecked() string {
+	return Catalog.Format(msgs.locale, "toolPeerInboxChecked", nil)
+}
+
+// ToolPeerInboxChecking says "Checking inbox"
+// in the language the app shows.
+func ToolPeerInboxChecking() string {
+	return Catalog.Say("toolPeerInboxChecking", nil)
+}
+
+// ToolPeerInboxChecking says "Checking inbox"
+// in the language of msgs.
+func (msgs Messages) ToolPeerInboxChecking() string {
+	return Catalog.Format(msgs.locale, "toolPeerInboxChecking", nil)
+}
+
+// PeerOpen says "Open session"
+// in the language the app shows.
+func PeerOpen() string {
+	return Catalog.Say("peerOpen", nil)
+}
+
+// PeerOpen says "Open session"
+// in the language of msgs.
+func (msgs Messages) PeerOpen() string {
+	return Catalog.Format(msgs.locale, "peerOpen", nil)
+}
+
+// PeerUntitled says "Another session"
+// in the language the app shows.
+func PeerUntitled() string {
+	return Catalog.Say("peerUntitled", nil)
+}
+
+// PeerUntitled says "Another session"
+// in the language of msgs.
+func (msgs Messages) PeerUntitled() string {
+	return Catalog.Format(msgs.locale, "peerUntitled", nil)
+}
+
+// PeerInboxOpen says "Open to any session"
+// in the language the app shows.
+func PeerInboxOpen() string {
+	return Catalog.Say("peerInboxOpen", nil)
+}
+
+// PeerInboxOpen says "Open to any session"
+// in the language of msgs.
+func (msgs Messages) PeerInboxOpen() string {
+	return Catalog.Format(msgs.locale, "peerInboxOpen", nil)
+}
+
+// PeerInboxReplies says "Replies only"
+// in the language the app shows.
+func PeerInboxReplies() string {
+	return Catalog.Say("peerInboxReplies", nil)
+}
+
+// PeerInboxReplies says "Replies only"
+// in the language of msgs.
+func (msgs Messages) PeerInboxReplies() string {
+	return Catalog.Format(msgs.locale, "peerInboxReplies", nil)
+}
+
+// PeerCount says "{count, plural, one {# session} other {# sessions}}"
+// in the language the app shows.
+func PeerCount(count int) string {
+	return Catalog.Say("peerCount", map[string]any{"count": count})
+}
+
+// PeerCount says "{count, plural, one {# session} other {# sessions}}"
+// in the language of msgs.
+func (msgs Messages) PeerCount(count int) string {
+	return Catalog.Format(msgs.locale, "peerCount", map[string]any{"count": count})
+}
+
+// PeerMessage says "Message from {name}"
+// in the language the app shows.
+func PeerMessage(name string) string {
+	return Catalog.Say("peerMessage", map[string]any{"name": name})
+}
+
+// PeerMessage says "Message from {name}"
+// in the language of msgs.
+func (msgs Messages) PeerMessage(name string) string {
+	return Catalog.Format(msgs.locale, "peerMessage", map[string]any{"name": name})
+}
+
+// PeerReply says "Reply from {name}"
+// in the language the app shows.
+func PeerReply(name string) string {
+	return Catalog.Say("peerReply", map[string]any{"name": name})
+}
+
+// PeerReply says "Reply from {name}"
+// in the language of msgs.
+func (msgs Messages) PeerReply(name string) string {
+	return Catalog.Format(msgs.locale, "peerReply", map[string]any{"name": name})
+}
+
 // Subagents says "Subagents"
 // in the language the app shows.
 func Subagents() string {

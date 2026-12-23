@@ -253,7 +253,7 @@ func KnownProjects(hub *Hub, workspaces []string) []ProjectItem {
 	}
 	if hub != nil {
 		for _, sess := range hub.AllSessions() {
-			add(sess.Cwd)
+			add(sess.ProjectDir())
 		}
 	}
 	for _, ws := range workspaces {

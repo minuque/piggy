@@ -188,6 +188,8 @@ func viewToolCard(ts *theme.ThemeState, st *State, hub *session.Hub, key string,
 		inputText, command = session.TerminalInputText(entry)
 	} else if _, subagent := session.SubagentOf(entry); subagent {
 		inputText = session.SubagentInputText(entry)
+	} else if _, peer := session.PeerOf(entry); peer {
+		inputText = session.PeerInputText(entry)
 	} else if entry.Variant == "command" {
 		if cmdText := toolCommandText(entry.Input); cmdText != "" {
 			inputText, command = cmdText, true
@@ -223,5 +225,6 @@ func viewToolCard(ts *theme.ThemeState, st *State, hub *session.Hub, key string,
 		}
 		viewOpenTerminal(st, key, entry)
 		viewSubagentFooter(st, key, entry)
+		viewPeerFooter(st, key, entry)
 	})
 }

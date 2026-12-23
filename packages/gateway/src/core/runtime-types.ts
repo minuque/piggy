@@ -14,6 +14,8 @@ import type {
   ProtocolErrorCode,
   RestoredDraft,
   SessionTreeView,
+  WorkspaceAccess,
+  WorkspaceIntent,
 } from "@piggy/protocol"
 
 export class GatewayError extends Error {
@@ -44,6 +46,7 @@ export interface CreateSessionOptions {
   id: string
   cwd?: string
   name?: string
+  workspace?: WorkspaceIntent
   model?: ModelRef
   thinkingLevel?: ThinkingLevel
 }
@@ -110,6 +113,8 @@ export interface SessionService {
     sessionId: string,
     entryId?: string,
   ): Promise<{ sessionId: string; editorText?: string }>
+  setSessionAccess(sessionId: string, access: WorkspaceAccess): Promise<void>
+  occupy(sessionId: string, active: boolean): void
   watchSession(sessionId: string, listener: () => void): SessionWatch
 }
 

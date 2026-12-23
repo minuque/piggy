@@ -310,7 +310,7 @@ func viewFolderSessionRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 		}
 		if showProjectIcon {
 			ui.Box().Style(style.Width(13), style.Align(style.Center), style.Justify(style.Center), style.NoShrink(true)).Children(func() {
-				projectIconView(st, hub, s.Cwd, nil, func() float32 { return 13 })
+				projectIconView(st, hub, s.ProjectDir(), nil, func() float32 { return 13 })
 			})
 		}
 		if item.Indent > 0 {
@@ -414,7 +414,7 @@ func viewInboxSessionCard(ts *theme.ThemeState, st *State, hub *session.Hub, act
 
 	card.Children(func() {
 		ui.Row().Style(style.Width(style.Fill), style.Height(20), style.Gap(theme.Space2), style.Align(style.Center)).Children(func() {
-			projectIconView(st, hub, s.Cwd, nil, func() float32 { return dirFontSize(ts) })
+			projectIconView(st, hub, s.ProjectDir(), nil, func() float32 { return dirFontSize(ts) })
 			if item.Pinned {
 				pinHover := ui.NewSignal(false)
 				pinBtn := ui.ButtonBase().Key("unpin:"+s.ID).Label(locales.SidebarUnpin()).Tooltip(locales.SidebarUnpin()).Style(

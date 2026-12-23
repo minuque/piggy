@@ -155,7 +155,7 @@ func viewWorkingShelfRow(ts *theme.ThemeState, st *State, hub *session.Hub, act 
 
 	card.Children(func() {
 		ui.Row().Style(style.Width(style.Fill), style.Height(20), style.Gap(theme.Space2), style.Align(style.Center)).Children(func() {
-			projectIconView(st, hub, s.Cwd, nil, func() float32 { return dirFontSize(ts) })
+			projectIconView(st, hub, s.ProjectDir(), nil, func() float32 { return dirFontSize(ts) })
 			ui.Text(item.ProjectName).Style(
 				style.FontSize(func() float32 { return dirFontSize(ts) }),
 				style.FontWeight(style.Regular),
@@ -245,7 +245,7 @@ func viewArchivedShelfRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 	})
 
 	row.Children(func() {
-		projectIconView(st, hub, s.Cwd, nil, func() float32 { return dirFontSize(ts) })
+		projectIconView(st, hub, s.ProjectDir(), nil, func() float32 { return dirFontSize(ts) })
 		renameableTitle(ts, st, hub, s.ID, 26, func() {
 			clippedTitle(st, s.ID, title,
 				style.FontSize(func() float32 { return bodyFontSize(ts) }),

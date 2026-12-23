@@ -3,7 +3,6 @@ import { mkdir, rm, writeFile } from "node:fs/promises"
 import { dirname, join } from "node:path"
 import {
   createAgentSession,
-  createEventBus,
   getAgentDir,
   ModelRuntime,
   SessionManager,
@@ -23,8 +22,11 @@ import {
   type SessionCard,
   type SessionMetadata,
   type SubagentSpec,
+  type ManagedWorktree,
   type ThinkingLevel,
   type TranscriptItem,
+  type WorkspaceAccess,
+  type WorktreeSetup,
 } from "@piggy/protocol"
 import {
   GatewayError,
@@ -46,10 +48,12 @@ import {
 } from "../domains/extensions/index.js"
 import { ProviderService } from "../domains/providers/index.js"
 import {
+  ACCESS_ENTRY,
   AttachmentStore,
   exportSessionFile,
   forkPoint,
   PiHostSession,
+  readSessionAccess,
   readSubagentSpec,
   recentSessionCwd,
   serializeEntries,
@@ -71,10 +75,12 @@ import {
   workspaceGitFile,
 } from "../domains/workspace/index.js"
 import { canonicalizePath } from "../infra/directory.js"
+import { createSharedEventBus } from "../infra/event-bus.js"
 import { piggyHomeFile } from "../infra/piggy-file.js"
 import { ExtensionAllowlist, extensionKey } from "../store/extension-allowlist.js"
 import { createDefaultRuntime } from "./service-support.js"
-import { subagentToolOptions } from "./subagent-session.js"
+import { occupancyMode, sessionToolOptions } from "./session-tools.js"
+import { WorkspaceService } from "./workspace-service.js"
 
 export type Runtime = Awaited<ReturnType<typeof ModelRuntime.create>>
 
@@ -92,6 +98,7 @@ export interface PiHostServiceOptions {
   createSession?: SessionFactory
   events?: EventBus
   experimentalExtensions?: boolean
+  worktreeBase?: string
 }
 
 export interface SubagentOptions extends Omit<SubagentSpec, "sessionId" | "parentSessionId"> {
@@ -104,6 +111,7 @@ export class PiHostService implements SessionService {
   readonly attachments: AttachmentStore
   readonly providers: ProviderService
   readonly workspaceGit: WorkspaceGitStore
+  readonly workspace: WorkspaceService
   readonly agentDir: string
   readonly mcpCli: McpCli
   readonly extensionAllowlist: ExtensionAllowlist
@@ -137,10 +145,11 @@ export class PiHostService implements SessionService {
     this.turns = new TurnOwnership(
       piggyHomeFile("open-turns", options.sessionDir, options.piggyHome),
     )
+    this.workspace = new WorkspaceService(options)
     this.workspaceGit = new WorkspaceGitStore(
       workspaceGitFile(options.sessionDir, options.piggyHome),
     )
-    this.events = options.events ?? createEventBus()
+    this.events = options.events ?? createSharedEventBus()
     this.agentDir = options.agentDir ?? getAgentDir()
     this.mcpCli = new McpCli({
       agentDir: this.agentDir,
@@ -187,7 +196,10 @@ export class PiHostService implements SessionService {
   }
 
   async listSessions(): Promise<SessionMetadata[]> {
-    const infos = await this.refreshSessionPaths()
+    const [infos, projectOf] = await Promise.all([
+      this.refreshSessionPaths(),
+      this.workspace.projects(),
+    ])
     const idByPath = new Map(infos.map((info) => [canonicalizePath(info.path), info.id]))
     return infos.map((info) => {
       const sessionName = sessionListName(info)
@@ -199,7 +211,9 @@ export class PiHostService implements SessionService {
         createdAt: info.created.getTime(),
         ...(info.modified ? { updatedAt: info.modified.getTime() } : {}),
         ...(sessionName ? { sessionName } : {}),
-        ...(info.cwd ? { cwd: canonicalizePath(info.cwd) } : {}),
+        ...(info.cwd
+          ? { cwd: canonicalizePath(info.cwd), ...projectOf(canonicalizePath(info.cwd)) }
+          : {}),
         ...(parentId ? { parentSessionId: parentId } : {}),
         ...(info.awaitingAnswer ? { awaitingAnswer: true } : {}),
         ...(info.subagent ? { subagent: true } : {}),
@@ -414,6 +428,24 @@ export class PiHostService implements SessionService {
   }
 
   async createSession(options: CreateSessionOptions): Promise<SessionRuntime> {
+    const { id, cwd, workspace } = options
+
+    if (!workspace) return this.createSessionIn(options)
+    const grant = await this.workspace.require({
+      ...workspace,
+      sessionId: id,
+      ...(cwd ? { cwd } : {}),
+    })
+
+    try {
+      return await this.createSessionIn({ ...options, cwd: grant.cwd })
+    } catch (error) {
+      await this.workspace.abandon(id, grant.worktree)
+      throw error
+    }
+  }
+
+  private async createSessionIn(options: CreateSessionOptions): Promise<SessionRuntime> {
     const runtime = await this.runtime()
     const cwd = canonicalizePath(options.cwd ?? this.options.cwd ?? process.cwd())
     const manager = SessionManager.create(cwd, this.options.sessionDir, {
@@ -421,6 +453,7 @@ export class PiHostService implements SessionService {
     })
 
     if (options.name) manager.appendSessionInfo(options.name)
+    if (options.workspace?.access === "readonly") recordAccess(manager, "readonly")
     const path = manager.getSessionFile()
     const header = manager.getHeader()
 
@@ -469,7 +502,8 @@ export class PiHostService implements SessionService {
     const cwd = canonicalizePath(manager.getCwd())
     const loader = await this.resources.take(cwd)
     const shell = shellToolsOption(cwd, this.options.agentDir)
-    const subagent = readSubagentSpec(manager.getEntries(), manager.getSessionId())
+    const entries = manager.getEntries()
+    const subagent = readSubagentSpec(entries, manager.getSessionId())
     const { session } = await this.sessionFactory()({
       cwd,
       ...(this.options.agentDir ? { agentDir: this.options.agentDir } : {}),
@@ -477,7 +511,7 @@ export class PiHostService implements SessionService {
       sessionManager: manager,
       ...(loader ? { resourceLoader: loader } : {}),
       ...options,
-      ...(subagent ? subagentToolOptions(subagent, shell) : shell),
+      ...sessionToolOptions(readSessionAccess(entries), subagent, shell),
     })
     return this.trackSession(session)
   }
@@ -491,6 +525,7 @@ export class PiHostService implements SessionService {
 
     if (!parentPath) throw new SessionNotFoundError(`Session ${parentSessionId} not found`)
     const { sessionDir } = this.options
+    const { access } = parent
     const leaf = spec.context === "fork" ? forkPoint(parent.branch()) : undefined
     const manager = leaf
       ? SessionManager.open(parentPath, sessionDir, cwd)
@@ -499,6 +534,7 @@ export class PiHostService implements SessionService {
     if (leaf) manager.createBranchedSession(leaf)
     const sessionId = manager.getSessionId()
 
+    recordAccess(manager, access)
     manager.appendCustomEntry(SUBAGENT_ENTRY, {
       ...spec,
       sessionId,
@@ -515,6 +551,47 @@ export class PiHostService implements SessionService {
 
     if (path) await this.rollbackSession(sessionId, path)
     this.turns.record(sessionId, undefined)
+  }
+
+  occupy(sessionId: string, active: boolean): void {
+    const host = this.activeSessions.get(sessionId)
+
+    if (active && host)
+      this.workspace.occupancy.enter(sessionId, host.cwd, occupancyMode(host.access, host.subagent))
+    else this.workspace.occupancy.leave(sessionId)
+  }
+
+  async setSessionAccess(sessionId: string, access: WorkspaceAccess): Promise<void> {
+    if (this.activeSessions.has(sessionId)) throw new SessionBusyError()
+    const path = await this.findSessionPath(sessionId)
+
+    if (!path) throw new SessionNotFoundError(`Session ${sessionId} not found`)
+    recordAccess(SessionManager.open(path, this.options.sessionDir), access)
+    this.sessionsCache = undefined
+  }
+
+  async handoffToWorktree(
+    sessionId: string,
+    options: { branch?: string; setup?: WorktreeSetup } = {},
+  ): Promise<{ sessionId: string; cwd: string; worktree: ManagedWorktree; dirtySource: boolean }> {
+    const cwd = (await this.sessionMetadata()).find((item) => item.id === sessionId)?.cwd
+
+    if (!cwd) throw new SessionNotFoundError(`Session ${sessionId} not found`)
+    const checkout = await this.workspace.handoff({ ...options, sessionId, cwd })
+    const { worktreePath } = checkout.worktree
+
+    try {
+      const fork = await this.forkSession(sessionId, undefined, checkout.cwd)
+      return {
+        sessionId: fork.sessionId,
+        cwd: checkout.cwd,
+        worktree: await this.workspace.worktrees.assign(worktreePath, fork.sessionId),
+        dirtySource: checkout.dirtySource,
+      }
+    } catch (error) {
+      await this.workspace.worktrees.removeWorktree(worktreePath, { force: true })
+      throw error
+    }
   }
 
   async sessionMetadata(): Promise<SessionMetadata[]> {
@@ -616,12 +693,14 @@ export class PiHostService implements SessionService {
   async forkSession(
     sessionId: string,
     entryId?: string,
+    worktreeCwd?: string,
   ): Promise<{ sessionId: string; editorText?: string }> {
     const path = await this.findSessionPath(sessionId)
 
     if (!path) throw new SessionNotFoundError(`Session ${sessionId} not found`)
-    const manager = SessionManager.open(path, this.options.sessionDir)
-    const target = entryId ?? manager.getLeafId()
+    const manager = SessionManager.open(path, this.options.sessionDir, worktreeCwd)
+    const access = worktreeCwd ? "write" : readSessionAccess(manager.getEntries())
+    const target = entryId ?? (worktreeCwd ? forkPoint(manager.getBranch()) : manager.getLeafId())
     const selected = target ? manager.getEntry(target) : undefined
 
     if (!target || !selected) throw new GatewayError("invalid_request", "找不到要分叉的消息")
@@ -640,12 +719,14 @@ export class PiHostService implements SessionService {
     if (userMessage && !selected.parentId) {
       const fresh = SessionManager.create(manager.getCwd(), this.options.sessionDir)
       fresh.newSession({ parentSession: path })
+      recordAccess(fresh, access)
       const forkId = await this.persistFork(fresh)
       return { sessionId: forkId, ...(editorText ? { editorText } : {}) }
     }
 
     const leafId = userMessage ? selected.parentId! : target
     manager.createBranchedSession(leafId)
+    recordAccess(manager, access)
     const forkId = await this.persistFork(manager)
     return { sessionId: forkId, ...(editorText ? { editorText } : {}) }
   }
@@ -745,6 +826,7 @@ export class PiHostService implements SessionService {
       () => {
         if (this.activeSessions.get(session.sessionId) === host) {
           this.activeSessions.delete(session.sessionId)
+          this.workspace.occupancy.leave(session.sessionId)
         }
       },
       this.attachments,
@@ -757,6 +839,7 @@ export class PiHostService implements SessionService {
       (entryId) => this.turns.record(session.sessionId, entryId),
     )
     this.activeSessions.set(session.sessionId, host)
+    this.occupy(session.sessionId, true)
 
     try {
       await host.bindExtensions()
@@ -773,6 +856,11 @@ export class PiHostService implements SessionService {
     this.sessionPaths.delete(sessionId)
     await rm(path, { force: true })
   }
+}
+
+function recordAccess(manager: SessionManager, access: WorkspaceAccess): void {
+  if (readSessionAccess(manager.getEntries()) !== access)
+    manager.appendCustomEntry(ACCESS_ENTRY, { access })
 }
 
 function extractUserText(content: unknown): string | undefined {

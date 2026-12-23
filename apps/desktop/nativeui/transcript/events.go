@@ -463,6 +463,9 @@ func viewExtensionRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 				n.tone = style.Palette.Danger
 			}
 		}
+		if row.Peer != nil {
+			n.icon = "message-square"
+		}
 		if row.EventBody != "" || len(row.Images) > 0 {
 			n.panel = func() {
 				ui.Column().Style(style.Width(style.Fill), style.Gap(theme.Space2)).Children(func() {
@@ -476,6 +479,9 @@ func viewExtensionRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 					}
 					if row.Subagent != nil {
 						viewOpenSubagent(st, row.ID, *row.Subagent)
+					}
+					if row.Peer != nil {
+						viewOpenPeer(st, row.ID, *row.Peer)
 					}
 				})
 			}

@@ -90,3 +90,36 @@ export interface GitFileDiffResponse {
   binary: boolean
   tooLarge: boolean
 }
+
+export type WorkspaceAccess = "readonly" | "write"
+
+export type WorkspaceStrategy =
+  | "scratch"
+  | "shared-readonly"
+  | "shared-rw"
+  | "non-git-serialized"
+  | "git-worktree"
+
+export type WorktreeSetup = "none" | "install"
+
+export interface WorkspaceIntent {
+  access: WorkspaceAccess
+  isolate?: boolean
+  branch?: string
+  setup?: WorktreeSetup
+}
+
+export interface WorkspaceOccupant {
+  sessionId: string
+  mode: WorkspaceAccess
+}
+
+export interface ManagedWorktree {
+  worktreePath: string
+  repoRoot: string
+  baseCommit: string
+  branch?: string
+  sessionId: string
+  createdAt: number
+  ephemeral: true
+}

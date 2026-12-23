@@ -93,7 +93,7 @@ func (h *Hub) HomeTargetCwd() string {
 	var bestCwd string
 	var bestTS int64
 	for _, s := range h.Sessions {
-		if strings.TrimSpace(s.Cwd) == "" || h.Archives[s.ID] > 0 || s.ParentSessionID != "" {
+		if strings.TrimSpace(s.ProjectDir()) == "" || h.Archives[s.ID] > 0 || s.ParentSessionID != "" {
 			continue
 		}
 		ts := s.UpdatedAt
@@ -101,7 +101,7 @@ func (h *Hub) HomeTargetCwd() string {
 			ts = s.CreatedAt
 		}
 		if bestCwd == "" || ts > bestTS {
-			bestCwd = s.Cwd
+			bestCwd = s.ProjectDir()
 			bestTS = ts
 		}
 	}

@@ -234,7 +234,7 @@ func (s *State) SyncHub(hub *session.Hub, workspaces []string, piVersion string)
 	counts := make(map[string]int, len(sessions))
 	latest := make(map[string]gateway.SessionMetadata, len(sessions))
 	for _, sess := range sessions {
-		key := session.CanonicalProjectKey(sess.Cwd)
+		key := session.CanonicalProjectKey(sess.ProjectDir())
 		counts[key]++
 		if prev, ok := latest[key]; !ok || sess.UpdatedAt > prev.UpdatedAt {
 			latest[key] = sess

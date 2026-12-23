@@ -17,6 +17,14 @@ const QUICK_ROUTES = [
     "`packages/protocol/src/subagent.ts` → `packages/extensions/src/subagent/` → `packages/gateway/src/server/subagents.ts`、`app/subagent-session.ts`、`domains/session/subagent-meta.ts` → `apps/desktop/nativeui/session/hub_subagents.go`、`subagent_tool.go`、`board/subagents.go`、`transcript/subagent_card.go`",
   ],
   [
+    "跨会话通信（A2A）",
+    "`packages/protocol/src/a2a.ts` → `packages/extensions/src/agent-to-agent/` → `packages/gateway/src/server/a2a.ts`、`store/session-inbox.ts`、`domains/session/agent-notes.ts` → `apps/desktop/nativeui/session/a2a_tool.go`、`transcript/peer_card.go`",
+  ],
+  [
+    "工作区占用 / 只读会话 / 托管 worktree",
+    "`packages/protocol/src/workspace.ts` → `packages/gateway/src/domains/workspace/`、`app/workspace-service.ts`、`app/session-tools.ts`、`domains/session/session-access.ts`",
+  ],
+  [
     "输入卡 / 附件 / 队列 / 草稿",
     "`apps/desktop/nativeui/composer/`、`session/composer_store*.go`、`session/hub_queue*.go`、`transcript/queued.go` → `packages/gateway/src/domains/session/message-queue.ts`、`attachments.ts`",
   ],
@@ -226,7 +234,10 @@ export const CODEMAP_SECTIONS = [
         dir: "packages/gateway/src/domains/providers",
         role: "提供商/模型元数据、登录鉴权与视图投影",
       },
-      { dir: "packages/gateway/src/domains/workspace", role: "已授权工作区与 Git 状态存储" },
+      {
+        dir: "packages/gateway/src/domains/workspace",
+        role: "已授权工作区、Git 状态、占用与隔离策略、托管 worktree",
+      },
       { dir: "packages/gateway/src/infra", role: "本机目录/Git diff/gitignore、Pi 定位与按需加载" },
       {
         dir: "packages/gateway/src/server",
@@ -250,6 +261,11 @@ export const CODEMAP_SECTIONS = [
       { dir: "packages/environment/test", role: "环境包单测", summaryOnly: true },
       { dir: "packages/extensions", role: "内置扩展包配置与规范说明" },
       { dir: "packages/extensions/src", role: "内置扩展共用的网关契约调用" },
+      {
+        dir: "packages/extensions/src/agent-to-agent",
+        role: "Agent to agent：跨会话发消息、读答复、叫停与收件箱工具扩展",
+        extDir: true,
+      },
       {
         dir: "packages/extensions/src/ask",
         role: "ask_user_question 结构化问答工具扩展",

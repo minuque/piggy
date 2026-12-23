@@ -60,7 +60,7 @@ func (s *State) Sections(hub *session.Hub) (pinned, active, working, settled []g
 	useWorkingShelf := s.workingShelfActive(hub)
 
 	matches := func(sess gateway.SessionMetadata) bool {
-		if !s.MatchesScopeFilter(sess.Cwd) {
+		if !s.MatchesScopeFilter(sess.ProjectDir()) {
 			return false
 		}
 		if q != "" {
@@ -121,7 +121,7 @@ func makeSessionRow(hub *session.Hub, sess gateway.SessionMetadata, isPinned boo
 		Kind:        "session",
 		Session:     sess,
 		Title:       title,
-		ProjectName: session.ProjectName(sess.Cwd),
+		ProjectName: session.ProjectName(sess.ProjectDir()),
 		Pinned:      isPinned,
 		Running:     hub.IsSessionRunning(sess.ID) && !awaiting,
 		Awaiting:    awaiting,
@@ -298,8 +298,8 @@ func (s *State) buildFolderRows(hub *session.Hub, pinned, active []gateway.Sessi
 	}
 
 	for _, sess := range active {
-		name := session.ProjectName(sess.Cwd)
-		addProject(name, sess.Cwd)
+		name := session.ProjectName(sess.ProjectDir())
+		addProject(name, sess.ProjectDir())
 		byProject[name] = append(byProject[name], sess)
 		ts := sess.UpdatedAt
 		if ts == 0 {
@@ -421,7 +421,7 @@ func ProjectFilterOptions(hub *session.Hub, workspaces []string) []string {
 		opts = append(opts, name)
 	}
 	for _, sess := range hub.AllSessions() {
-		add(sess.Cwd)
+		add(sess.ProjectDir())
 	}
 	for _, ws := range workspaces {
 		add(ws)

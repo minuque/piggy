@@ -19,6 +19,7 @@ import type {
   SessionTreeView,
   ShellTranscriptItem,
   SubagentSpec,
+  WorkspaceAccess,
 } from "@piggy/protocol"
 import { ASK_REPLY_CHANNEL, ASK_TOOL, type AskReplyEvent } from "@piggy/protocol"
 import {
@@ -30,11 +31,13 @@ import {
 } from "../../core/runtime-types.js"
 import { attributeStack, ExtensionUiBridge, type ExtensionUiDiagnostic } from "./extension-ui.js"
 import { canonicalizePath } from "../../infra/directory.js"
+import { AgentNotes, type AgentNote } from "./agent-notes.js"
 import { ExternalAppendCheck } from "./external-append.js"
 import { composePrompt, type AttachmentSink, type PromptImage } from "./attachments.js"
 import { MessageQueue } from "./message-queue.js"
 import { estimateContextUsage } from "./context-usage.js"
 import { firstUserMessageText, sessionListName } from "./session-label.js"
+import { readSessionAccess } from "./session-access.js"
 import { activityTime } from "./session-scan.js"
 import { readSubagentSpec } from "./subagent-meta.js"
 import { TranscriptProjection } from "./transcript.js"
@@ -66,12 +69,6 @@ const TASKS_CHANNEL = "piggy:tasks" satisfies keyof TaskChannels
 const TASK_STOP_CHANNEL = "piggy:tasks:stop" satisfies keyof TaskChannels
 const PROGRESS_COALESCE_MS = 16
 let revisionClock = 0
-
-export interface AgentNote {
-  customType: string
-  content: string
-  details: Record<string, unknown>
-}
 
 type StreamingProgress = Extract<TranscriptProgress, { type: "item_updated" | "assistant_delta" }>
 
@@ -131,7 +128,8 @@ export class PiHostSession implements SessionRuntime {
   private readonly appendCheck: ExternalAppendCheck
   private readonly queue: MessageQueue
   private behindFile = false
-  private notes: { note: AgentNote; wake: boolean }[] = []
+  private readonly notes: AgentNotes
+  readonly access: WorkspaceAccess
   readonly subagent: SubagentSpec | undefined
   private shellItem: ShellTranscriptItem | undefined
 
@@ -145,7 +143,9 @@ export class PiHostSession implements SessionRuntime {
     private readonly recordTurn: (entryId: string | undefined) => void = () => {},
   ) {
     this.loadedExtensionsVersion = extensionsVersion()
-    this.subagent = readSubagentSpec(session.sessionManager.getEntries(), session.sessionId)
+    const entries = session.sessionManager.getEntries()
+    this.subagent = readSubagentSpec(entries, session.sessionId)
+    this.access = readSessionAccess(entries)
     this.appendCheck = new ExternalAppendCheck(session.sessionManager)
     this.queue = new MessageQueue(
       session,
@@ -164,6 +164,20 @@ export class PiHostSession implements SessionRuntime {
       },
       attachments,
     )
+    this.notes = new AgentNotes(session, {
+      canFlush: () => !this.busy && !this.disposed,
+      run: (operation) => this.exclusive(operation),
+      recallQueue: () => this.queue.recall(),
+      failed: (error) => {
+        const errorMessage = error instanceof Error ? error.message : String(error)
+
+        this.addNotice({ kind: "extension_notice", level: "error", message: errorMessage })
+        this.emit({ type: "settled", aborted: false, pending: false, error: errorMessage })
+      },
+      changed: () => {
+        if (!this.disposed) this.broadcastSnapshot()
+      },
+    })
     this.unsubscribeSession = session.subscribe((event) => this.handleEvent(event))
     this.unsubscribeTasks = events?.on(TASKS_CHANNEL, (data) => {
       const event = data as TasksEvent
@@ -239,7 +253,7 @@ export class PiHostSession implements SessionRuntime {
   }
 
   hasQueuedMessages(): boolean {
-    return this.queue.hasPending() || this.notes.length > 0
+    return this.queue.hasPending() || this.notes.hasPending()
   }
 
   toolNames(kind: "active" | "all"): string[] {
@@ -248,44 +262,29 @@ export class PiHostSession implements SessionRuntime {
       : this.session.getAllTools().map((tool) => tool.name)
   }
 
-  async deliver(note: AgentNote): Promise<void> {
+  async deliver(note: AgentNote, options: { steer?: boolean } = {}): Promise<void> {
     await this.rejectIfAppended()
-    this.notes.push({ note, wake: true })
-    this.flushNotes()
+    await this.notes.add(note, options.steer === true)
   }
 
-  private flushNotes(): void {
-    if (!this.notes.length || this.busy || this.disposed || !this.session.isIdle) return
-    const batch = this.notes
-    this.notes = []
-    const wake = batch.some((item) => item.wake)
+  withdraw(customType: string): AgentNote[] {
+    return this.notes.withdraw(customType)
+  }
 
-    void this.exclusive(async () => {
-      for (const [index, { note }] of batch.entries())
-        await this.session.sendCustomMessage(
-          { ...note, display: true },
-          { triggerTurn: wake && index === batch.length - 1 },
-        )
-      await this.session.waitForIdle()
-    })
-      .catch((error: unknown) => {
-        const errorMessage = error instanceof Error ? error.message : String(error)
-
-        this.addNotice({ kind: "extension_notice", level: "error", message: errorMessage })
-        this.emit({ type: "settled", aborted: false, pending: false, error: errorMessage })
-      })
-      .finally(() => {
-        if (!this.disposed) this.broadcastSnapshot()
-      })
+  async interrupt(): Promise<void> {
+    this.notes.hush()
+    if (this.session.isBashRunning) this.session.abortBash()
+    await this.session.abort()
   }
 
   private settled(aborted: boolean): void {
+    this.notes.settle(aborted)
     this.emit({
       type: "settled",
       aborted,
-      pending: this.queue.list().length > 0 || this.notes.some((item) => item.wake),
+      pending: this.queue.list().length > 0 || this.notes.willWake(),
     })
-    void this.session.waitForIdle().then(() => this.flushNotes())
+    void this.session.waitForIdle().then(() => this.notes.flush())
   }
 
   contextUsage(preview?: boolean) {
@@ -358,6 +357,7 @@ export class PiHostSession implements SessionRuntime {
       queue: this.queue.list(),
       tasks: this.tasks,
       notices: [...this.notices],
+      ...(this.access === "readonly" ? { readonly: true } : {}),
       ...(this.extensionsOutdated() ? { extensionsOutdated: true } : {}),
       ...this.extensionUiSnapshot(),
     }
@@ -490,7 +490,7 @@ export class PiHostSession implements SessionRuntime {
   }
 
   async abort(attachmentBatch?: string): Promise<RestoredDraft | undefined> {
-    for (const item of this.notes) item.wake = false
+    this.notes.hush()
     const restored = await this.queue.drain(attachmentBatch)
 
     if (this.session.isBashRunning) this.session.abortBash()
@@ -782,7 +782,7 @@ export class PiHostSession implements SessionRuntime {
       this.busy = undefined
       if (!this.disposed) {
         this.queue.poke()
-        this.flushNotes()
+        this.notes.flush()
       }
     }
   }
@@ -828,6 +828,7 @@ export class PiHostSession implements SessionRuntime {
   private handleEvent(event: AgentSessionEvent): void {
     this.trackActivity(event)
     this.trackFirstToken(event)
+    this.notes.observe(event)
     const progress = this.projection.progress(event)
 
     if (event.type === "message_end") {

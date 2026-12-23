@@ -15,6 +15,7 @@ import {
   type SessionRuntimeEvent,
   type SessionService,
 } from "../core/runtime-types.js"
+import { requireAccess } from "../app/workspace-service.js"
 import { RequestLedger } from "./request-ledger.js"
 
 export interface ClientConnection {
@@ -100,6 +101,17 @@ export class LiveSessions {
           this.options.service.createSession({ id, ...rest }),
         )
         return { command: "create_session", session }
+      }
+
+      case "set_session_access": {
+        const live = this.attached(connection, command.sessionId)
+
+        requireAccess(command.access)
+        await this.reopenWith(live, () =>
+          this.options.service.setSessionAccess(command.sessionId, command.access),
+        )
+        const snapshot = await this.broadcastSnapshot(live)
+        return { command: "set_session_access", session: { ...snapshot, attached: true } }
       }
 
       case "fork_session": {
@@ -286,7 +298,7 @@ export class LiveSessions {
   ): Promise<T> {
     const live = await this.acquire(sessionId, open)
 
-    this.parked.delete(sessionId)
+    this.unpark(sessionId)
     live.operationCount += 1
 
     try {
@@ -391,7 +403,7 @@ export class LiveSessions {
       throw new GatewayError("invalid_request", "Connection closed while attaching to a session")
     }
 
-    this.parked.delete(live.id)
+    this.unpark(live.id)
     connection.sessionIds.add(live.id)
     live.connections.add(connection)
     this.sendHistory(connection, live, after)
@@ -534,7 +546,7 @@ export class LiveSessions {
 
     live.unsubscribe = runtime.subscribe((event) => this.handleEvent(live, event))
     this.live.set(id, live)
-    const sync = () => void runtime.sync().catch((error) => this.options.reportError(error))
+    const sync = () => void live.runtime.sync().catch((error) => this.options.reportError(error))
     const watch = this.options.service.watchSession(id, sync)
     live.unwatch = watch.stop
     void watch.ready.then(sync)
@@ -657,9 +669,56 @@ export class LiveSessions {
     await this.park(live)
   }
 
+  private unpark(sessionId: string): void {
+    if (this.parked.delete(sessionId)) this.options.service.occupy(sessionId, true)
+  }
+
+  private async reopenWith(live: LiveSession, change: () => Promise<void>): Promise<void> {
+    if (this.isBusy(live)) throw new SessionBusyError()
+    const reopening = this.replaceRuntime(live, change)
+
+    live.disposing = reopening.catch(() => undefined)
+
+    try {
+      await reopening
+    } catch (error) {
+      this.live.delete(live.id)
+      live.unwatch()
+
+      for (const connection of live.connections) {
+        connection.sessionIds.delete(live.id)
+        connection.send({
+          type: "event",
+          event: { type: "session_released", sessionId: live.id, interrupted: false },
+        })
+      }
+      live.connections.clear()
+      throw error
+    }
+
+    this.scheduleDispose(live)
+  }
+
+  private async replaceRuntime(live: LiveSession, change: () => Promise<void>): Promise<void> {
+    live.unsubscribe()
+    await live.runtime.dispose()
+    await change()
+    const runtime = await this.options.service.openSession(live.id)
+
+    if (this.options.isClosing()) {
+      await runtime.dispose()
+      throw new GatewayError("internal_error", "Gateway closed while reopening a session")
+    }
+
+    live.runtime = runtime
+    live.unsubscribe = runtime.subscribe((event) => this.handleEvent(live, event))
+    delete live.disposing
+  }
+
   private async park(live: LiveSession): Promise<void> {
     if (this.parked.has(live.id)) return
     this.parked.add(live.id)
+    this.options.service.occupy(live.id, false)
     const overflow = [...this.parked].slice(0, Math.max(0, this.parked.size - PARKED_LIMIT))
 
     for (const id of overflow) {

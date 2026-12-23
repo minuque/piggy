@@ -57,6 +57,25 @@ export {
 } from "./gateway.js"
 
 export {
+  A2A_ANSWER_TOOL,
+  A2A_ANSWERS_MAX,
+  A2A_ENTRY,
+  A2A_INBOX_TOOL,
+  A2A_LIST_TOOL,
+  A2A_SEND_TOOL,
+  A2A_STOP_TOOL,
+  A2A_TEXT_MAX,
+  A2A_TOOLS,
+  type A2aAnswer,
+  type A2aCall,
+  type A2aCallResult,
+  type A2aInbox,
+  type A2aPeer,
+  type A2aSendKind,
+  type A2aTarget,
+} from "./a2a.js"
+
+export {
   SUBAGENT_ANSWER_TOOL,
   SUBAGENT_ENTRY,
   SUBAGENT_LIST_TOOL,
@@ -294,6 +313,12 @@ export type {
   GitFileDiffResponse,
   SearchTruncation,
   FileTextResponse,
+  ManagedWorktree,
+  WorkspaceAccess,
+  WorkspaceIntent,
+  WorkspaceOccupant,
+  WorkspaceStrategy,
+  WorktreeSetup,
 } from "./workspace.js"
 
 export { PI_BUILTIN_TOOLS, PI_DEFAULT_TOOLS } from "./pi-settings.js"

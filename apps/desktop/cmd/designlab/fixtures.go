@@ -450,6 +450,12 @@ func subagentHistory() []gateway.TranscriptItem {
 		assistantAt("tk-a2", ts(61), spawnCall, sendCall, stopCall),
 		spawnRes, sendRes, stopRes,
 		report("tk-r1", "searcher", "s-sub-search", "idle", "没有发现硬编码颜色，`theme` 之外也没有字号字面量。"),
+		systemAt("tk-p1", ts(62), gateway.SystemEvent{
+			Kind:       "extension_message",
+			CustomType: "piggy.a2a",
+			Content:    []gateway.ContentPart{text("<sender kind=\"agent\" session=\"s-queue\" name=\"接口联调\">\n字段已改成 `userId`，可以继续了。\n</sender>")},
+			Subject:    json.RawMessage(`{"sessionId":"s-queue","title":"接口联调","kind":"message"}`),
+		}),
 		report("tk-r2", "e2e", "s-sub-e2e", "failed", "429 rate limited: retry after 60s"),
 	}
 }
@@ -612,6 +618,7 @@ func extensionScopeFixture() gateway.ExtensionScopePayload {
 			{Path: "builtin:auto-rename", Name: "auto-rename", DisplayName: "自动命名会话", Description: "首轮回复后按内容为会话命名", Source: "builtin", Origin: "builtin", Enabled: true, Loaded: true, Configurable: true},
 			{Path: "builtin:terminal", Name: "terminal", DisplayName: "终端工具", Description: "让模型在原生终端里运行常驻与交互式程序", Source: "builtin", Origin: "builtin", Enabled: true, Loaded: true, Tools: []string{"terminal_open", "terminal_send", "terminal_read", "terminal_capture", "terminal_list", "terminal_close"}},
 			{Path: "builtin:subagent", Name: "subagent", DisplayName: "子代理", Description: "让模型把工作分给独立会话里的子代理，你可以随时打开并插话", Source: "builtin", Origin: "builtin", Enabled: true, Loaded: true, Tools: []string{"subagent_spawn", "subagent_send", "subagent_answer", "subagent_stop", "subagent_list"}},
+			{Path: "builtin:agent-to-agent", Name: "agent-to-agent", DisplayName: "跨会话协作", Description: "让一个会话的主代理给另一个会话发消息、读答复或叫停，对方也能回信", Source: "builtin", Origin: "builtin", Enabled: true, Loaded: true, Tools: []string{"a2a_list", "a2a_send", "a2a_answer", "a2a_stop", "a2a_inbox"}},
 		},
 		Pi: []gateway.ExtensionItem{
 			{Path: `C:\Users\lab\.pi\agent\extensions\lint.ts`, Name: "lint", Description: "保存后运行 lint 并回报问题", Source: "local", Origin: "pi", PiEnabled: &piOff, Enabled: true, Loaded: true, Tools: []string{"lint_run", "lint_fix"}, Diagnostics: []gateway.ExtensionDiagnostic{{API: "ctx.ui.setFooter", Count: 3, Note: "TUI only"}, {API: "ctx.ui.custom", Count: 1}}},

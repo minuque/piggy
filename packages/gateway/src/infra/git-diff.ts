@@ -17,7 +17,7 @@ const BINARY_PROBE = 8000
 const SAFE_REF = /^[A-Za-z0-9._/@+-]{1,200}$/
 const execFileAsync = promisify(execFile)
 
-export type GitRun = (args: string[], cwd: string) => Promise<string>
+export type GitRun = (args: string[], cwd: string, timeoutMs?: number) => Promise<string>
 
 export interface ReadGitDiffOptions {
   base?: string | undefined
@@ -25,13 +25,13 @@ export interface ReadGitDiffOptions {
   ignoreWhitespace?: boolean | undefined
 }
 
-const runGit: GitRun = async (args, cwd) =>
+export const runGit: GitRun = async (args, cwd, timeoutMs = GIT_TIMEOUT_MS) =>
   (
     await execFileAsync("git", args, {
       cwd,
       encoding: "utf8",
       windowsHide: true,
-      timeout: GIT_TIMEOUT_MS,
+      timeout: timeoutMs,
       maxBuffer: GIT_MAX_BUFFER,
     })
   ).stdout

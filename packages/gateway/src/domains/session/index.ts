@@ -74,7 +74,9 @@ export {
 } from "./session-export.js"
 export { SessionIndex, type SessionIndexOptions } from "./session-index.js"
 export { firstUserMessageText, recentSessionCwd, sessionListName } from "./session-label.js"
-export { PiHostSession, type AgentNote } from "./session-runtime.js"
+export type { AgentNote } from "./agent-notes.js"
+export { ACCESS_ENTRY, readSessionAccess } from "./session-access.js"
+export { PiHostSession } from "./session-runtime.js"
 export {
   activityTime,
   indexSessionStream,
@@ -98,6 +100,7 @@ export {
   type TranscriptCursor,
 } from "./transcript-page.js"
 export {
+  assistantText,
   cutText,
   forkPoint,
   messageOutcome,

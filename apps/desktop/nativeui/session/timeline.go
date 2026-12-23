@@ -86,6 +86,7 @@ type TimelineRow struct {
 	EventBody    string
 	ExtCard      *gateway.PiggyUICard
 	Subagent     *SubagentSubject
+	Peer         *PeerSubject
 	ModelSwitch  *ModelSwitchEvent
 	Queued       *gateway.QueuedMessage
 	QueueIndex   int

@@ -4,30 +4,39 @@ import type { WorkspaceGit } from "@piggy/protocol"
 
 type GitReader = Pick<Environment, "stat" | "readFile">
 
-async function findGitDir(
+async function findDotGit(
   env: GitReader,
   paths: path.PlatformPath,
   root: string,
-): Promise<{ gitDir: string; worktree: boolean } | undefined> {
+): Promise<{ dir: string; kind: "directory" | "file" } | undefined> {
   for (let dir = root; ;) {
-    const dotGit = paths.join(dir, ".git")
-    const stat = await env.stat(dotGit)
+    const kind = (await env.stat(paths.join(dir, ".git")))?.kind
 
-    if (stat?.kind === "directory") return { gitDir: dotGit, worktree: false }
-
-    if (stat?.kind === "file") {
-      const pointer = /^gitdir:\s*(.+)$/m.exec((await env.readFile(dotGit)).toString("utf8"))
-
-      if (!pointer?.[1]) return undefined
-      const gitDir = paths.resolve(dir, pointer[1].trim())
-      return { gitDir, worktree: /[\\/]worktrees[\\/][^\\/]+$/.test(gitDir) }
-    }
+    if (kind === "directory" || kind === "file") return { dir, kind }
 
     const parent = paths.dirname(dir)
 
     if (parent === dir) return undefined
     dir = parent
   }
+}
+
+async function findGitDir(
+  env: GitReader,
+  paths: path.PlatformPath,
+  root: string,
+): Promise<{ gitDir: string; worktree: boolean } | undefined> {
+  const found = await findDotGit(env, paths, root)
+
+  if (!found) return undefined
+  const dotGit = paths.join(found.dir, ".git")
+
+  if (found.kind === "directory") return { gitDir: dotGit, worktree: false }
+  const pointer = /^gitdir:\s*(.+)$/m.exec((await env.readFile(dotGit)).toString("utf8"))
+
+  if (!pointer?.[1]) return undefined
+  const gitDir = paths.resolve(found.dir, pointer[1].trim())
+  return { gitDir, worktree: /[\\/]worktrees[\\/][^\\/]+$/.test(gitDir) }
 }
 
 export interface GitHead {
@@ -64,4 +73,19 @@ export async function readGit(
 
 export async function readWorkspaceGitHead(workspace: string): Promise<GitHead | undefined> {
   return readGitHead(localEnvironment, path, workspace)
+}
+
+export type GitProbe = { state: "none" } | { state: "repo"; root: string } | { state: "error" }
+
+export async function probeWorkspaceGit(workspace: string): Promise<GitProbe> {
+  try {
+    const found = await findDotGit(localEnvironment, path, workspace)
+
+    if (!found) return { state: "none" }
+    return (await readWorkspaceGitHead(workspace))
+      ? { state: "repo", root: found.dir }
+      : { state: "error" }
+  } catch {
+    return { state: "error" }
+  }
 }

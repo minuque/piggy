@@ -40,6 +40,7 @@ function fakeRuntime(phase: SessionSnapshot["phase"], id = "s-1") {
 }
 
 const watchSession = () => ({ stop: () => {}, ready: Promise.resolve() })
+const occupy = () => {}
 
 function snapshot(id: string): SessionSnapshot {
   return {
@@ -68,7 +69,7 @@ describe("LiveSessions.evict", () => {
   it("空闲且未连接的会话可驱逐，运行中或仍连接的会话返回可读错误", async () => {
     const fake = fakeRuntime("retry")
     const live = new LiveSessions({
-      service: { openSession: async () => fake.runtime, watchSession } as never,
+      service: { openSession: async () => fake.runtime, watchSession, occupy } as never,
       broadcastServerSnapshot: vi.fn(),
       broadcastEvent: vi.fn(),
       reportError: vi.fn(),
@@ -97,7 +98,7 @@ describe("LiveSessions 空闲保留", () => {
       return fake.runtime
     })
     const live = new LiveSessions({
-      service: { openSession, watchSession } as never,
+      service: { openSession, watchSession, occupy } as never,
       broadcastServerSnapshot: vi.fn(),
       broadcastEvent: vi.fn(),
       reportError: vi.fn(),
@@ -134,7 +135,7 @@ describe("LiveSessions 外部改动", () => {
     const fake = fakeRuntime("turn")
     const openSession = vi.fn(async () => fake.runtime)
     const live = new LiveSessions({
-      service: { openSession, watchSession } as never,
+      service: { openSession, watchSession, occupy } as never,
       broadcastServerSnapshot: vi.fn(),
       broadcastEvent: vi.fn(),
       reportError: vi.fn(),
@@ -164,7 +165,7 @@ describe("LiveSessions 历史基线", () => {
   function setup() {
     const fake = fakeRuntime("turn")
     const live = new LiveSessions({
-      service: { openSession: async () => fake.runtime, watchSession } as never,
+      service: { openSession: async () => fake.runtime, watchSession, occupy } as never,
       broadcastServerSnapshot: vi.fn(),
       broadcastEvent: vi.fn(),
       reportError: vi.fn(),
@@ -221,7 +222,7 @@ describe("LiveSessions 占用判断", () => {
   it("断开后仍在运行或有排队消息时算占用，都没有才算空闲", async () => {
     const fake = fakeRuntime("turn")
     const live = new LiveSessions({
-      service: { openSession: async () => fake.runtime, watchSession } as never,
+      service: { openSession: async () => fake.runtime, watchSession, occupy } as never,
       broadcastServerSnapshot: vi.fn(),
       broadcastEvent: vi.fn(),
       reportError: vi.fn(),
@@ -243,7 +244,11 @@ describe("LiveSessions 占用判断", () => {
 
   it("只是有人打开着会话不算有任务", async () => {
     const live = new LiveSessions({
-      service: { openSession: async () => fakeRuntime("idle").runtime, watchSession } as never,
+      service: {
+        openSession: async () => fakeRuntime("idle").runtime,
+        watchSession,
+        occupy,
+      } as never,
       broadcastServerSnapshot: vi.fn(),
       broadcastEvent: vi.fn(),
       reportError: vi.fn(),
@@ -264,7 +269,7 @@ describe("LiveSessions 运行状态", () => {
         events.push(event.runningSince === undefined ? "ended" : "started")
     })
     const live = new LiveSessions({
-      service: { openSession: async () => fake.runtime, watchSession } as never,
+      service: { openSession: async () => fake.runtime, watchSession, occupy } as never,
       broadcastServerSnapshot: vi.fn(),
       broadcastEvent,
       reportError: vi.fn(),
@@ -324,7 +329,7 @@ describe("LiveSessions 幂等提交", () => {
     const followUp = vi.fn(async () => {})
     Object.assign(fake.runtime, sends, { followUp })
     const live = new LiveSessions({
-      service: { openSession: async () => fake.runtime, watchSession } as never,
+      service: { openSession: async () => fake.runtime, watchSession, occupy } as never,
       broadcastServerSnapshot: vi.fn(),
       broadcastEvent: vi.fn(),
       reportError: vi.fn(),

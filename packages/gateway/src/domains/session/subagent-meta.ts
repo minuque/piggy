@@ -73,7 +73,7 @@ export function messageOutcome(message: Record<string, unknown>): TurnOutcome | 
   }
 }
 
-function assistantText(content: readonly { type: string; text?: string }[]): string {
+export function assistantText(content: readonly { type: string; text?: string }[]): string {
   return content
     .flatMap((part) => (part.type === "text" && part.text ? [part.text] : []))
     .join("\n")

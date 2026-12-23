@@ -17,6 +17,7 @@ import type {
 } from "./session.js"
 import type { SubagentInfo } from "./subagent.js"
 import type { Task } from "./task.js"
+import type { WorkspaceAccess, WorkspaceIntent } from "./workspace.js"
 import type { SystemTranscriptItem, TranscriptItem, TranscriptProgress } from "./transcript.js"
 
 /** 协议版本；两端写字面量 1，类型保证一致。 */
@@ -47,6 +48,8 @@ export interface SessionMetadata {
   awaitingAnswer?: boolean
   subagent?: boolean
   subagentInfo?: SubagentInfo
+  ephemeral?: boolean
+  projectCwd?: string
 }
 
 export interface QueuedAttachment {
@@ -87,6 +90,7 @@ export interface SessionSnapshot {
   queue: QueuedMessage[]
   tasks: Task[]
   notices: SystemTranscriptItem[]
+  readonly?: boolean
   extensionsOutdated?: boolean
   extensionUi?: ExtensionUiSnapshot
 }
@@ -111,7 +115,9 @@ export type Command =
       name?: string
       model?: ModelRef
       thinkingLevel?: ThinkingLevel
+      workspace?: WorkspaceIntent
     }
+  | { command: "set_session_access"; sessionId: string; access: WorkspaceAccess }
   /** 外部回合没结束时拒绝挂载。 */
   | { command: "attach_session"; sessionId: string; after?: string }
   | { command: "detach_session"; sessionId: string }

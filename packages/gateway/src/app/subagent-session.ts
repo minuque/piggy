@@ -1,5 +1,6 @@
 import type { CreateAgentSessionOptions, ToolDefinition } from "@earendil-works/pi-coding-agent"
 import {
+  A2A_TOOLS,
   ASK_TOOL,
   SUBAGENT_ANSWER_TOOL,
   SUBAGENT_LIST_TOOL,
@@ -10,9 +11,9 @@ import {
   type SubagentSpec,
 } from "@piggy/protocol"
 
-type ToolOptions = Pick<CreateAgentSessionOptions, "tools" | "excludeTools" | "customTools">
+export type ToolOptions = Pick<CreateAgentSessionOptions, "tools" | "excludeTools" | "customTools">
 
-const WITHHELD = [SUBAGENT_SPAWN_TOOL, SUBAGENT_STOP_TOOL, ASK_TOOL]
+const WITHHELD = [SUBAGENT_SPAWN_TOOL, SUBAGENT_STOP_TOOL, ASK_TOOL, ...A2A_TOOLS]
 const ALWAYS = [SUBAGENT_SEND_TOOL, SUBAGENT_ANSWER_TOOL, SUBAGENT_LIST_TOOL]
 const MCP_PREFIX = "mcp__"
 

@@ -182,7 +182,7 @@ func (h *Hub) SearchSessions(query string) []gateway.SessionMetadata {
 	for _, sess := range all {
 		if q != "" {
 			title := strings.ToLower(h.SessionTitle(sess))
-			proj := strings.ToLower(ProjectName(sess.Cwd))
+			proj := strings.ToLower(ProjectName(sess.ProjectDir()))
 			cwd := strings.ToLower(sess.Cwd)
 			if !strings.Contains(title, q) && !strings.Contains(proj, q) && !strings.Contains(cwd, q) {
 				continue

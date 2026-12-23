@@ -193,6 +193,18 @@ export class MessageQueue {
     })
   }
 
+  recall(): void {
+    this.reconcile()
+    this.unsend()
+  }
+
+  private unsend(): void {
+    this.syncing = true
+    this.session.clearQueue()
+    this.syncing = false
+    for (const entry of this.entries) entry.piText = undefined
+  }
+
   private edit(id: string, change: (entry: Entry) => void): Promise<void> {
     return this.run(async () => {
       change(this.take(id))
@@ -325,12 +337,8 @@ export class MessageQueue {
   }
 
   private flushWhenIdle(): void {
-    if (this.session.getSteeringMessages().length || this.session.getFollowUpMessages().length) {
-      this.syncing = true
-      this.session.clearQueue()
-      this.syncing = false
-      for (const entry of this.entries) entry.piText = undefined
-    }
+    if (this.session.getSteeringMessages().length || this.session.getFollowUpMessages().length)
+      this.unsend()
 
     const next = this.ordered()[0]
 

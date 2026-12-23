@@ -102,7 +102,7 @@ func (h *Hub) ProjectSessionCount(cwd string) int {
 	}
 	count := 0
 	for _, s := range h.Sessions {
-		if CanonicalProjectKey(s.Cwd) == key {
+		if CanonicalProjectKey(s.ProjectDir()) == key {
 			count++
 		}
 	}
@@ -130,7 +130,7 @@ func (h *Hub) DeleteProjectSessions(cwd string, onDone func(deletedIDs []string,
 	}
 	skipped := 0
 	for _, s := range h.Sessions {
-		if CanonicalProjectKey(s.Cwd) != key {
+		if CanonicalProjectKey(s.ProjectDir()) != key {
 			continue
 		}
 		if !h.CanDeleteSession(s.ID) {

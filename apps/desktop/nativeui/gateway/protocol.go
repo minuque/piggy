@@ -51,6 +51,16 @@ type SessionMetadata struct {
 	Subagent        bool   `json:"subagent,omitempty"`
 
 	SubagentInfo *SubagentInfo `json:"subagentInfo,omitempty"`
+
+	Ephemeral  bool   `json:"ephemeral,omitempty"`
+	ProjectCwd string `json:"projectCwd,omitempty"`
+}
+
+func (m SessionMetadata) ProjectDir() string {
+	if m.Ephemeral {
+		return m.ProjectCwd
+	}
+	return m.Cwd
 }
 
 type SubagentInfo struct {

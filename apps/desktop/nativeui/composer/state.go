@@ -525,7 +525,7 @@ func sessionMenuItems(hub *session.Hub, query string) []MenuItem {
 		if m.ID == hub.ActiveSessionID || session.IsDraftSessionID(m.ID) || hub.IsSubagent(m.ID) {
 			continue
 		}
-		out = append(out, MenuItem{Key: "session:" + m.ID, Kind: "session", Name: hub.SessionTitle(m), Detail: session.ProjectName(m.Cwd)})
+		out = append(out, MenuItem{Key: "session:" + m.ID, Kind: "session", Name: hub.SessionTitle(m), Detail: session.ProjectName(m.ProjectDir())})
 		if len(out) == mentionSessionLimit {
 			break
 		}

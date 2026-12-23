@@ -5,6 +5,8 @@ import { defaultDirectoryPort, type DirectoryPort } from "../infra/directory.js"
 import { KeybindingsStore, keybindingsFile } from "../store/keybindings.js"
 import { PreferencesStore, preferencesFile } from "../store/preferences.js"
 import { SessionArchivesStore, sessionArchivesFile } from "../store/session-archives.js"
+import { SessionInboxStore, sessionInboxFile } from "../store/session-inbox.js"
+import { A2a } from "./a2a.js"
 import { handleAgentConfigRequest } from "./agent-config.js"
 import { contextCalls } from "./context-calls.js"
 import { GatewayBroker } from "./gateway-broker.js"
@@ -27,6 +29,7 @@ export interface GatewayOptions {
   browserSecretFile?: string
   agentDir?: string
   experimentalExtensions?: boolean
+  worktreeBase?: string
 }
 
 export class Gateway {
@@ -40,6 +43,7 @@ export class Gateway {
   private readonly browser: BrowserSession
   private readonly preferences: PreferencesStore
   private readonly sessionArchives: SessionArchivesStore
+  private readonly a2a: A2a
   private readonly keybindings: KeybindingsStore
 
   constructor(options: GatewayOptions = {}) {
@@ -63,6 +67,7 @@ export class Gateway {
       ...(options.createRuntime ? { createRuntime: options.createRuntime } : {}),
       ...(options.createSession ? { createSession: options.createSession } : {}),
       ...(options.experimentalExtensions ? { experimentalExtensions: true } : {}),
+      ...(options.worktreeBase ? { worktreeBase: options.worktreeBase } : {}),
     })
     this.keybindings = new KeybindingsStore(keybindingsFile(options.sessionDir, options.piggyHome))
     const subagents = new Subagents({
@@ -72,8 +77,21 @@ export class Gateway {
       updated: (session) => this.protocol.broadcastSubagent(session),
       reportError: (error) => console.error("subagent failed:", error),
     })
+    this.a2a = new A2a({
+      service: this.hostService,
+      sessions: () => this.protocol.sessions,
+      archives: this.sessionArchives,
+      inboxes: new SessionInboxStore(sessionInboxFile(options.sessionDir, options.piggyHome)),
+    })
     this.protocol = new ProtocolServer({
-      hooks: subagents,
+      hooks: {
+        settled: (sessionId, event) => subagents.settled(sessionId, event),
+        describe: (session) => subagents.describe(session),
+        userMessage: (sessionId) => {
+          this.a2a.userMessage(sessionId)
+          return subagents.userMessage(sessionId)
+        },
+      },
       server: this.server,
       service: this.hostService,
       workspaceGit: this.hostService.workspaceGit,
@@ -84,6 +102,7 @@ export class Gateway {
     this.broker = new GatewayBroker(this.hostService.eventBus, {
       ...contextCalls((sessionId) => this.hostService.liveSession(sessionId)),
       ...subagents.handlers(),
+      ...this.a2a.handlers(),
     })
     this.hostService.onCatalogChange = () => this.protocol.broadcastServerSnapshot()
   }
@@ -168,6 +187,7 @@ export class Gateway {
         platformPort: this.platformPort,
         preferences: this.preferences,
         sessionArchives: this.sessionArchives,
+        a2a: this.a2a,
         keybindings: this.keybindings,
         sessions: this.protocol,
       })

@@ -100,8 +100,8 @@ func sessionPaletteItems(st *State, hub *session.Hub, query string, detailSize f
 				theme.StaticIcon("message-square", 16, style.Palette.TextMuted)
 			},
 			Detail: func() {
-				projectIconView(st, hub, sess.Cwd, nil, detailSize)
-				kit.CutTip(ui.Text(session.ProjectName(sess.Cwd)).Style(
+				projectIconView(st, hub, sess.ProjectDir(), nil, detailSize)
+				kit.CutTip(ui.Text(session.ProjectName(sess.ProjectDir())).Style(
 					style.FontSize(detailSize),
 					style.TextColor(style.Palette.TextMuted),
 					style.SingleLine(true),
