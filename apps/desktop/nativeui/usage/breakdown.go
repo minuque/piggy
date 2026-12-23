@@ -6,10 +6,11 @@ import (
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
+	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
-func viewBreakdownSection(st *State, data *gateway.UsageSummaryResponse, onSelectSession func(string)) {
+func viewBreakdownSection(st *State, hub *session.Hub, data *gateway.UsageSummaryResponse, onSelectSession func(string)) {
 	ui.Column().Style(
 		s.Width(s.Fill),
 		s.Radius(theme.RadiusLG),
@@ -24,12 +25,12 @@ func viewBreakdownSection(st *State, data *gateway.UsageSummaryResponse, onSelec
 			s.Align(s.Center),
 			s.Gap(theme.Space3),
 		).Children(func() {
-			viewMiniSegmented(st.BreakdownTab, "usage-breakdown-tab", []string{
+			viewSegmented(st.BreakdownTab, "usage-breakdown-tab", []string{
 				locales.UsageTabModels(),
 				locales.UsageTabProjects(),
 				locales.UsageTabProviders(),
 				locales.UsageTabSessions(),
-			})
+			}, theme.ControlLG, theme.TextMD)
 			ui.Spacer()
 		})
 		ui.Divider()
@@ -38,13 +39,13 @@ func viewBreakdownSection(st *State, data *gateway.UsageSummaryResponse, onSelec
 		ui.DynamicOn(st.BreakdownTab.Get, func(tab int) {
 			switch tab {
 			case 1:
-				viewGroupTable(data.ByProject, data.CostMode, data.Totals.TotalTokens)
+				viewGroupTable(hub, "project", data.ByProject, data.CostMode, data.Totals.TotalTokens)
 			case 2:
-				viewGroupTable(data.ByProvider, data.CostMode, data.Totals.TotalTokens)
+				viewGroupTable(hub, "provider", data.ByProvider, data.CostMode, data.Totals.TotalTokens)
 			case 3:
-				viewSessionsTable(st, data.TopSessions, data.CostMode, data.Totals.TotalTokens, onSelectSession)
+				viewSessionsTable(st, hub, data.TopSessions, data.CostMode, data.Totals.TotalTokens, onSelectSession)
 			default:
-				viewGroupTable(data.ByModel, data.CostMode, data.Totals.TotalTokens)
+				viewGroupTable(hub, "model", data.ByModel, data.CostMode, data.Totals.TotalTokens)
 			}
 		})
 	})
@@ -65,7 +66,18 @@ func viewTableHeader() {
 	})
 }
 
-func viewGroupTable(rows []gateway.UsageGroupRow, costMode string, totalTokens int64) {
+func viewGroupRowIcon(hub *session.Hub, kind string, row gateway.UsageGroupRow) {
+	switch kind {
+	case "model":
+		theme.ModelLogo(row.Provider, row.Label, 16)
+	case "project":
+		theme.ProjectIcon(projectIconSpec(hub, row.Key), false, 15)
+	case "provider":
+		theme.VendorLogo(row.Key, 16)
+	}
+}
+
+func viewGroupTable(hub *session.Hub, kind string, rows []gateway.UsageGroupRow, costMode string, totalTokens int64) {
 	if len(rows) == 0 {
 		viewEmptyTable()
 		return
@@ -80,15 +92,22 @@ func viewGroupTable(rows []gateway.UsageGroupRow, costMode string, totalTokens i
 		if row.CacheKnownPromptTokens > 0 {
 			detail += " · " + locales.UsageRowCacheHit(formatCacheHit(row.CacheKnownReadTokens, row.CacheKnownPromptTokens))
 		}
+		title := row.Label
+		if kind == "provider" {
+			if name := theme.VendorDisplayName(row.Key); name != "" {
+				title = name
+			}
+		}
 		ui.Row().Key("usage-grp:"+row.Key).Style(
 			s.Width(s.Fill),
 			s.Padding(theme.Space2, theme.Space4),
 			s.Gap(theme.Space3),
 			s.Align(s.Center),
 		).Children(func() {
+			viewGroupRowIcon(hub, kind, row)
 			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.SpaceHalf)).Children(func() {
 				ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center), s.MinWidth(0)).Children(func() {
-					ui.Text(row.Label).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.MaxLines(1), s.MinWidth(0))
+					ui.Text(title).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.MaxLines(1), s.MinWidth(0))
 					if label, fg, bg, ok := sourceChip(row.CostSource); ok {
 						viewBadge(label, fg, bg)
 					}
@@ -106,7 +125,7 @@ func viewGroupTable(rows []gateway.UsageGroupRow, costMode string, totalTokens i
 	}
 }
 
-func viewSessionsTable(st *State, rows []gateway.UsageSessionRow, costMode string, totalTokens int64, onSelectSession func(string)) {
+func viewSessionsTable(st *State, hub *session.Hub, rows []gateway.UsageSessionRow, costMode string, totalTokens int64, onSelectSession func(string)) {
 	if len(rows) == 0 {
 		viewEmptyTable()
 		return
@@ -146,6 +165,7 @@ func viewSessionsTable(st *State, rows []gateway.UsageSessionRow, costMode strin
 			}
 		})
 		item.Children(func() {
+			theme.ProjectIcon(projectIconSpec(hub, r.ProjectCwd), false, 15)
 			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.SpaceHalf), s.Align(s.Start)).Children(func() {
 				ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center), s.MinWidth(0)).Children(func() {
 					ui.Text(title).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.MaxLines(1), s.MinWidth(0))

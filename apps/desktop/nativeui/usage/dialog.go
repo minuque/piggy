@@ -28,22 +28,24 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, onSelectSession fun
 		if !st.Open.Get() {
 			return ""
 		}
-		return st.Range.Get() + "|" + st.Project.Get() + "|" + st.Provider.Get() + "|" + st.CostMode.Get()
+		return st.Range.Get() + "|" + st.Project.Get() + "|" + st.Provider.Get()
 	}, func(next, prev string) {
 		if next != "" && prev != "" && next != prev && st.Open.Peek() {
 			st.Load(hub)
 		}
 	})
 
-	ui.Dialog(st.Open, func(panel ui.Element) {
+	ui.DialogBase(st.Open, func(backdrop, panel ui.Element) {
+		backdrop.Style(s.Background(theme.Scrim), kit.DialogBackdropMotion())
 		panel.Key("usage-dialog").Style(
-			s.Width(1080),
-			s.Height(760),
+			s.Width(1200),
+			s.Height(800),
 			s.MaxWidth(s.Percent(94)),
 			s.MaxHeight(s.Percent(90)),
 			s.Padding(0),
 			s.Gap(0),
 			theme.DialogSurface(),
+			kit.DialogPanelMotion(),
 			s.Background(theme.SidebarBg),
 		).Label(locales.UsageTitle())
 
@@ -51,12 +53,13 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, onSelectSession fun
 			viewTopBar(ts, st, hub)
 			ui.Divider()
 			ui.DynamicOn(func() bodyViewKey {
-				data := st.Data.Get()
 				loading := st.Loading.Get()
+				if loading {
+					return bodyViewKey{mode: "loading"}
+				}
+				data := st.Data.Get()
 				errMsg := st.Error.Get()
 				switch {
-				case loading && data == nil:
-					return bodyViewKey{mode: "loading"}
 				case errMsg != "" && data == nil:
 					return bodyViewKey{mode: "error", errMsg: errMsg}
 				case data == nil || data.Totals.Requests == 0:
@@ -66,13 +69,13 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, onSelectSession fun
 					}
 					return bodyViewKey{mode: mode}
 				default:
-					return bodyViewKey{mode: "ready", stamp: data.Stamp + "|" + data.Range + "|" + data.CostMode}
+					return bodyViewKey{mode: "ready", stamp: data.Stamp + "|" + data.Range}
 				}
 			}, func(k bodyViewKey) {
 				switch k.mode {
 				case "loading":
 					ui.ScrollView().Style(s.Grow(1), s.Width(s.Fill)).Children(func() {
-						kit.Skeleton(kit.SkeletonSettings)
+						kit.Skeleton(kit.SkeletonUsage)
 					})
 				case "error":
 					kit.EmptyState(kit.EmptyStateSpec{
@@ -109,7 +112,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, onSelectSession fun
 					})
 				default:
 					if data := st.Data.Peek(); data != nil {
-						viewBody(ts, st, data, onSelectSession)
+						viewBody(ts, st, hub, data, onSelectSession)
 					}
 				}
 			})
@@ -126,59 +129,10 @@ func viewTopBar(ts *theme.ThemeState, st *State, hub *session.Hub) {
 		st.Range.Set(rangeKeys[idx])
 	})
 
-	findOptionLabel := func(val, all string, opts []gateway.UsageFilterOption) string {
-		if val == "" {
-			return all
-		}
-		for _, o := range opts {
-			if o.Value == val {
-				return o.Label
-			}
-		}
-		return all
-	}
-	var initProjects, initProviders []gateway.UsageFilterOption
-	if d := st.Data.Peek(); d != nil {
-		initProjects = d.Projects
-		initProviders = d.Providers
-	}
-	projectLabelSig := ui.NewSignal(findOptionLabel(st.Project.Peek(), locales.UsageFilterAllProjects(), initProjects))
-	providerLabelSig := ui.NewSignal(findOptionLabel(st.Provider.Peek(), locales.UsageFilterAllProviders(), initProviders))
-	costLabelSig := ui.NewSignal(costModeLabel(st.CostMode.Peek()))
-
-	optionLabels := func(all string, opts []gateway.UsageFilterOption) []string {
-		out := make([]string, 0, len(opts)+1)
-		out = append(out, all)
-		for _, o := range opts {
-			out = append(out, o.Label)
-		}
-		return out
-	}
-	findOptionValue := func(label string, opts []gateway.UsageFilterOption) string {
-		for _, o := range opts {
-			if o.Label == label {
-				return o.Value
-			}
-		}
-		return ""
-	}
-	projectOpts := func() []string {
-		if d := st.Data.Get(); d != nil {
-			return optionLabels(locales.UsageFilterAllProjects(), d.Projects)
-		}
-		return []string{locales.UsageFilterAllProjects()}
-	}
-	providerOpts := func() []string {
-		if d := st.Data.Get(); d != nil {
-			return optionLabels(locales.UsageFilterAllProviders(), d.Providers)
-		}
-		return []string{locales.UsageFilterAllProviders()}
-	}
-
 	ui.Row().Style(
 		s.Width(s.Fill),
 		s.Padding(theme.Space3, theme.Space4),
-		s.Gap(theme.Space2),
+		s.Gap(theme.Space3),
 		s.Align(s.Center),
 		s.NoShrink(true),
 	).Children(func() {
@@ -186,30 +140,14 @@ func viewTopBar(ts *theme.ThemeState, st *State, hub *session.Hub) {
 			theme.StaticIcon("bar-chart-2", 18, s.Palette.Accent)
 			ui.Text(locales.UsageTitle()).Style(theme.Text(theme.TextXL), s.FontWeight(600), s.NoWrap(true))
 		})
-		ui.Box().Style(s.Width(theme.Space2))
 		rangeLabels := make([]string, len(rangeKeys))
 		for i, k := range rangeKeys {
 			rangeLabels[i] = rangeLabel(k)
 		}
-		viewMiniSegmented(rangeSel, "usage-range", rangeLabels)
+		viewSegmented(rangeSel, "usage-range", rangeLabels, theme.ControlLG, theme.TextMD)
 		ui.Spacer()
-		ui.Select(projectLabelSig, projectOpts).Key("usage-project-filter").Style(s.Width(148)).OnChange(func() {
-			var opts []gateway.UsageFilterOption
-			if d := st.Data.Peek(); d != nil {
-				opts = d.Projects
-			}
-			st.Project.Set(findOptionValue(projectLabelSig.Peek(), opts))
-		})
-		ui.Select(providerLabelSig, providerOpts).Key("usage-provider-filter").Style(s.Width(136)).OnChange(func() {
-			var opts []gateway.UsageFilterOption
-			if d := st.Data.Peek(); d != nil {
-				opts = d.Providers
-			}
-			st.Provider.Set(findOptionValue(providerLabelSig.Peek(), opts))
-		})
-		ui.Select(costLabelSig, costModeOptions()).Key("usage-cost-mode").Style(s.Width(148)).OnChange(func() {
-			st.CostMode.Set(costModeByLabel(costLabelSig.Peek()))
-		})
+		viewProjectFilter(ts, st, hub)
+		viewProviderFilter(ts, st)
 		refreshBtn := theme.IconButton("rotate-cw", locales.CommonRefresh()).Key("usage-refresh").OnClick(func() {
 			st.Load(hub)
 		})
@@ -218,7 +156,7 @@ func viewTopBar(ts *theme.ThemeState, st *State, hub *session.Hub) {
 	})
 }
 
-func viewBody(ts *theme.ThemeState, st *State, data *gateway.UsageSummaryResponse, onSelectSession func(string)) {
+func viewBody(ts *theme.ThemeState, st *State, hub *session.Hub, data *gateway.UsageSummaryResponse, onSelectSession func(string)) {
 	ui.ScrollView().Style(s.Grow(1), s.Width(s.Fill)).Children(func() {
 		ui.Column().Style(
 			s.Width(s.Fill),
@@ -234,7 +172,7 @@ func viewBody(ts *theme.ThemeState, st *State, data *gateway.UsageSummaryRespons
 				})
 			}
 			viewChartsSection(ts, st, data)
-			viewBreakdownSection(st, data, onSelectSession)
+			viewBreakdownSection(st, hub, data, onSelectSession)
 		})
 	})
 }

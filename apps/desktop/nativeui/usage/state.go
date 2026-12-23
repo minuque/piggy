@@ -15,7 +15,7 @@ type State struct {
 	Range          *ui.Signal[string]
 	Project        *ui.Signal[string]
 	Provider       *ui.Signal[string]
-	CostMode       *ui.Signal[string]
+	ChartKind      *ui.Signal[int]
 	ChartMetric    *ui.Signal[int]
 	BreakdownTab   *ui.Signal[int]
 	Loading        *ui.Signal[bool]
@@ -32,7 +32,7 @@ func NewState() *State {
 		Range:          ui.NewSignal("30d"),
 		Project:        ui.NewSignal(""),
 		Provider:       ui.NewSignal(""),
-		CostMode:       ui.NewSignal("dual"),
+		ChartKind:      ui.NewSignal(0),
 		ChartMetric:    ui.NewSignal(0),
 		BreakdownTab:   ui.NewSignal(0),
 		Loading:        ui.NewSignal(false),
@@ -70,9 +70,8 @@ func (st *State) Load(hub *session.Hub) {
 	rangeKey := st.Range.Peek()
 	project := st.Project.Peek()
 	provider := st.Provider.Peek()
-	costMode := st.CostMode.Peek()
 	client := hub.Client
-	path := usageQueryURL(rangeKey, project, provider, costMode)
+	path := usageQueryURL(rangeKey, project, provider, "dual")
 	st.Loading.Set(true)
 	st.Error.Set("")
 	st.SelectedBucket.Set(-1)

@@ -14,8 +14,6 @@ import (
 
 var rangeKeys = []string{"today", "7d", "30d", "90d", "all"}
 
-var costModeKeys = []string{"dual", "actual", "calculate"}
-
 func rangeIndex(key string) int {
 	for i, k := range rangeKeys {
 		if k == key {
@@ -40,34 +38,6 @@ func rangeLabel(key string) string {
 	default:
 		return key
 	}
-}
-
-func costModeLabel(mode string) string {
-	switch mode {
-	case "actual":
-		return locales.UsageCostModeActual()
-	case "calculate":
-		return locales.UsageCostModeCalculate()
-	default:
-		return locales.UsageCostModeDual()
-	}
-}
-
-func costModeOptions() []string {
-	out := make([]string, len(costModeKeys))
-	for i, k := range costModeKeys {
-		out[i] = costModeLabel(k)
-	}
-	return out
-}
-
-func costModeByLabel(label string) string {
-	for _, k := range costModeKeys {
-		if costModeLabel(k) == label {
-			return k
-		}
-	}
-	return "dual"
 }
 
 func usageQueryURL(rangeKey, project, provider, costMode string) string {
@@ -221,9 +191,9 @@ func sourceChip(source string) (label string, fg, bg s.Color, ok bool) {
 	switch strings.ToLower(strings.TrimSpace(source)) {
 	case "actual", "api", "billed":
 		return locales.UsageSourceActual(), s.Palette.Success, theme.SuccessSubtle, true
-	case "equiv", "equivalent", "subscription", "sub":
+	case "subscription_equiv", "equiv", "equivalent", "subscription", "sub":
 		return locales.UsageSourceEquiv(), theme.Cyan, theme.CyanSubtle, true
-	case "free", "local":
+	case "local_free", "free", "local":
 		return locales.UsageSourceFree(), s.Palette.TextMuted, theme.RaisedTrack, true
 	case "unpriced":
 		return locales.UsageSourceUnpriced(), s.Palette.Warning, theme.WarningSubtle, true

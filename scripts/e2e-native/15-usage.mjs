@@ -101,6 +101,18 @@ export async function runUsageScenario(binPath) {
         await app.waitForText("总 Tokens")
         await app.waitForText("faux-1")
         await app.waitForText("6k")
+        await app.waitForNoKey("usage-cost-mode")
+
+        await app.clickText("柱状")
+        await app.clickText("折线")
+
+        await app.pressKey("usage-project-filter")
+        await app.waitForKey("usage-project-search")
+        await app.pressKey(`usage-proj:${projectA}`)
+        await app.waitForText("4.8k")
+        await app.pressKey("usage-project-filter")
+        await app.pressKey("usage-proj:all")
+        await app.waitForText("6k")
 
         await app.clickText("按项目")
         await app.waitForText("alpha-proj")

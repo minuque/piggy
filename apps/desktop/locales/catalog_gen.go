@@ -16366,40 +16366,40 @@ func (msgs Messages) UsageFilterAllProviders() string {
 	return Catalog.Format(msgs.locale, "usageFilterAllProviders", nil)
 }
 
-// UsageCostModeDual says "Actual + equiv"
+// UsageSearchProjects says "Search projects…"
 // in the language the app shows.
-func UsageCostModeDual() string {
-	return Catalog.Say("usageCostModeDual", nil)
+func UsageSearchProjects() string {
+	return Catalog.Say("usageSearchProjects", nil)
 }
 
-// UsageCostModeDual says "Actual + equiv"
+// UsageSearchProjects says "Search projects…"
 // in the language of msgs.
-func (msgs Messages) UsageCostModeDual() string {
-	return Catalog.Format(msgs.locale, "usageCostModeDual", nil)
+func (msgs Messages) UsageSearchProjects() string {
+	return Catalog.Format(msgs.locale, "usageSearchProjects", nil)
 }
 
-// UsageCostModeActual says "Actual only"
+// UsageSearchProviders says "Search providers…"
 // in the language the app shows.
-func UsageCostModeActual() string {
-	return Catalog.Say("usageCostModeActual", nil)
+func UsageSearchProviders() string {
+	return Catalog.Say("usageSearchProviders", nil)
 }
 
-// UsageCostModeActual says "Actual only"
+// UsageSearchProviders says "Search providers…"
 // in the language of msgs.
-func (msgs Messages) UsageCostModeActual() string {
-	return Catalog.Format(msgs.locale, "usageCostModeActual", nil)
+func (msgs Messages) UsageSearchProviders() string {
+	return Catalog.Format(msgs.locale, "usageSearchProviders", nil)
 }
 
-// UsageCostModeCalculate says "All list price"
+// UsageFilterNoMatch says "No match for “{query}”"
 // in the language the app shows.
-func UsageCostModeCalculate() string {
-	return Catalog.Say("usageCostModeCalculate", nil)
+func UsageFilterNoMatch(query string) string {
+	return Catalog.Say("usageFilterNoMatch", map[string]any{"query": query})
 }
 
-// UsageCostModeCalculate says "All list price"
+// UsageFilterNoMatch says "No match for “{query}”"
 // in the language of msgs.
-func (msgs Messages) UsageCostModeCalculate() string {
-	return Catalog.Format(msgs.locale, "usageCostModeCalculate", nil)
+func (msgs Messages) UsageFilterNoMatch(query string) string {
+	return Catalog.Format(msgs.locale, "usageFilterNoMatch", map[string]any{"query": query})
 }
 
 // UsageKpiCost says "Cost"
@@ -16568,6 +16568,42 @@ func UsageTrendTitle() string {
 // in the language of msgs.
 func (msgs Messages) UsageTrendTitle() string {
 	return Catalog.Format(msgs.locale, "usageTrendTitle", nil)
+}
+
+// UsageChartLine says "Line"
+// in the language the app shows.
+func UsageChartLine() string {
+	return Catalog.Say("usageChartLine", nil)
+}
+
+// UsageChartLine says "Line"
+// in the language of msgs.
+func (msgs Messages) UsageChartLine() string {
+	return Catalog.Format(msgs.locale, "usageChartLine", nil)
+}
+
+// UsageChartBar says "Bar"
+// in the language the app shows.
+func UsageChartBar() string {
+	return Catalog.Say("usageChartBar", nil)
+}
+
+// UsageChartBar says "Bar"
+// in the language of msgs.
+func (msgs Messages) UsageChartBar() string {
+	return Catalog.Format(msgs.locale, "usageChartBar", nil)
+}
+
+// UsageTooltipTotal says "Total"
+// in the language the app shows.
+func UsageTooltipTotal() string {
+	return Catalog.Say("usageTooltipTotal", nil)
+}
+
+// UsageTooltipTotal says "Total"
+// in the language of msgs.
+func (msgs Messages) UsageTooltipTotal() string {
+	return Catalog.Format(msgs.locale, "usageTooltipTotal", nil)
 }
 
 // UsageMetricTokens says "Tokens"
@@ -17036,18 +17072,6 @@ func UsageUnpricedNotice(models string) string {
 // in the language of msgs.
 func (msgs Messages) UsageUnpricedNotice(models string) string {
 	return Catalog.Format(msgs.locale, "usageUnpricedNotice", map[string]any{"models": models})
-}
-
-// UsageHoverHint says "Hover a bar for details"
-// in the language the app shows.
-func UsageHoverHint() string {
-	return Catalog.Say("usageHoverHint", nil)
-}
-
-// UsageHoverHint says "Hover a bar for details"
-// in the language of msgs.
-func (msgs Messages) UsageHoverHint() string {
-	return Catalog.Format(msgs.locale, "usageHoverHint", nil)
 }
 
 // UsageBucketDetail says "{label} · {requests} req · {tokens} tokens · {cost}"
