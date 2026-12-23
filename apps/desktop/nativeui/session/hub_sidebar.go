@@ -247,9 +247,13 @@ func (h *Hub) SessionState(id string) string {
 	if h.IsSessionRunning(id) {
 		return "running"
 	}
-	if state := h.Finished[id]; state == "complete" {
+	switch h.Finished[id] {
+	case "complete":
+		if h.dispatchFailed(id) {
+			return "error"
+		}
 		return "unread"
-	} else if state == "error" {
+	case "error":
 		return "error"
 	}
 	if IsDraftSessionID(id) || h.SessionHasDraft(id) {

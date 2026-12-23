@@ -52,6 +52,23 @@ describe("WorkspaceResources.invalidate", () => {
     expect(skillNames(await resources.take(workspace))).toContain("fresh-skill")
   })
 
+  it("用不到 MCP 的会话不加载 MCP 扩展，也不占用预热槽位", async () => {
+    const { agentDir, workspace, resources } = await setup()
+
+    await writeFile(
+      join(agentDir, "mcp.json"),
+      JSON.stringify({ mcpServers: { demo: { command: "node", args: ["-e", ""] } } }),
+    )
+    resources.prepare(workspace)
+    const kept = await resources.peek(workspace)
+    const commands = (loader: Awaited<ReturnType<typeof resources.take>>) =>
+      loader!.getExtensions().extensions.flatMap((item) => [...item.commands.keys()])
+
+    expect(commands(await resources.take(workspace, false))).not.toContain("mcp")
+    expect(await resources.peek(workspace)).toBe(kept)
+    expect(commands(await resources.take(workspace))).toContain("mcp")
+  })
+
   it("只清指定工作区，其他工作区的预热保留", async () => {
     const { workspace, resources } = await setup()
     const other = join(temp!, "other")

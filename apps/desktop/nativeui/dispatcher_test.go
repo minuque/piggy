@@ -135,7 +135,6 @@ func TestDispatcherEntryAndAttentionInbox(t *testing.T) {
 		t.Fatal("work committed since the last look must be confirmed before cleanup")
 	}
 	click(locales.CommonCancel())
-	click(summary)
 	for _, want := range []string{"+18", "-7", locales.DispatchFiles(2), locales.DispatchMerge(), locales.DispatchCleanup(), "升级依赖"} {
 		if !tt.HasText(want) {
 			t.Fatalf("inbox misses %q", want)
@@ -186,5 +185,65 @@ func TestReadonlySessionShowsItsUpgradeEntry(t *testing.T) {
 	show(2, false)
 	if tt.HasText(locales.SessionReadonly()) {
 		t.Fatal("a writable session must drop the mark")
+	}
+}
+
+func TestNarrowHeaderKeepsTheTaskTitleReadable(t *testing.T) {
+	t.Setenv("PIGGY_HOME", t.TempDir())
+	wb := NewWorkbench(WorkbenchOptions{})
+	wb.hub.Connected = true
+	const title = "只读调研登录流程"
+	wb.hub.ApplyServerSnapshot(gateway.ServerSnapshot{
+		Sessions: []gateway.SessionMetadata{
+			{ID: "bot", SessionName: "Dispatcher", Dispatcher: true},
+			{ID: "s", SessionName: title, DispatchedBy: "bot", Cwd: dropCwd},
+		},
+		WorkspaceGit: map[string]gateway.WorkspaceGit{dropCwd: {Branch: "main"}},
+	})
+	wb.hub.SelectSession("s")
+	wb.hub.ApplySessionSnapshot(gateway.SessionSnapshot{ID: "s", Cwd: dropCwd, Phase: "idle", Attached: true, Revision: 1, Readonly: true})
+	wb.workspace.GitRepo.Set(true)
+	added, deleted := 1234, 567
+	wb.workspace.GitDiff.Set(&gateway.GitDiff{Files: []gateway.GitDiffFile{{Added: &added, Deleted: &deleted}}})
+	for _, width := range []float32{800, 1100} {
+		tt := ui.NewTester(wb.View, width, 560)
+		tt.Advance(2 * time.Second)
+		back, ok := tt.AccessNamed(locales.DispatcherBack())
+		if !ok {
+			t.Fatalf("%v: no way back", width)
+		}
+		mark, ok := tt.AccessNamed(locales.SessionReadonly())
+		if !ok {
+			t.Fatalf("%v: no read-only mark", width)
+		}
+		var shown ui.Rect
+		for _, info := range tt.AccessAll() {
+			if info.Name == title && info.Bounds.X >= back.Bounds.X && info.Bounds.Y < 60 {
+				shown = info.Bounds
+			}
+		}
+		t.Logf("%v: back %+v title %+v mark %+v", width, back.Bounds, shown, mark.Bounds)
+		if back.Bounds.X+back.Bounds.W > shown.X || shown.X+shown.W > mark.Bounds.X {
+			t.Fatalf("%v: the header overlaps", width)
+		}
+		if shown.W < 56 {
+			t.Fatalf("%v: the title is only %v wide", width, shown.W)
+		}
+	}
+}
+
+func TestNoticesStayBelowTheInboxBar(t *testing.T) {
+	t.Setenv("PIGGY_HOME", t.TempDir())
+	wb := NewWorkbench(WorkbenchOptions{})
+	wb.hub.Connected = true
+	bot := gateway.SessionMetadata{ID: "bot", SessionName: "Dispatcher", Dispatcher: true}
+	wb.hub.ApplyServerSnapshot(gateway.ServerSnapshot{Sessions: []gateway.SessionMetadata{bot}})
+	before := wb.toastInset()
+	wb.hub.ApplyServerSnapshot(gateway.ServerSnapshot{
+		Sessions:   []gateway.SessionMetadata{bot},
+		Dispatches: []gateway.DispatchRecord{{ID: "t", Title: "登录页", Status: gateway.DispatchFailed}},
+	})
+	if after := wb.toastInset(); before != 0 || after <= 0 {
+		t.Fatalf("inset %v → %v", before, after)
 	}
 }

@@ -206,7 +206,7 @@ func viewToolCard(ts *theme.ThemeState, st *State, hub *session.Hub, key string,
 			inputText = prettyText(string(entry.Input))
 		}
 	}
-	output := hasToolOutput(entry)
+	output := hasToolOutput(entry) && !session.DispatchStarted(entry)
 	if inputText == "" && !output {
 		return
 	}

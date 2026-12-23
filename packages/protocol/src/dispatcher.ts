@@ -30,6 +30,8 @@ export interface DispatchDiffStats {
   deletions: number
   dirty: boolean
   aheadCommits: number
+  /** files 里还没被 Git 跟踪的新文件数。 */
+  untracked?: number
 }
 
 export interface DispatchRecord {
@@ -79,6 +81,7 @@ export type DispatchOutcome =
       strategy: WorkspaceStrategy
       access: WorkspaceAccess
       cwd: string
+      projectCwd?: string
       worktreePath?: string
     }
   | { status: "blocked"; cwd: string; blockedBy: string[] }
@@ -111,8 +114,13 @@ export type DispatcherCallResult =
   | ({ op: "dispatcher.handoff_worktree" } & WorktreeHandoffResult)
   | { op: "dispatcher.cleanup"; record: DispatchRecord }
   | { op: "dispatcher.ack"; records: DispatchRecord[] }
-  /** 非调度器会话只会得到 dispatcher: false。 */
-  | { op: "dispatcher.context"; dispatcher: boolean; records: DispatchRecord[] }
+  /** 非调度器会话只会得到 dispatcher: false；可写的 worktree 任务另带自己的 worktree 路径。 */
+  | {
+      op: "dispatcher.context"
+      dispatcher: boolean
+      records: DispatchRecord[]
+      worktree?: string
+    }
 
 /** 一行任务概况：给模型看的快照与交接摘要共用。 */
 export function describeDispatch(record: DispatchRecord): string {

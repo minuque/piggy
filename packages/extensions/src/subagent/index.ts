@@ -82,6 +82,7 @@ export default function subagent(pi: ExtensionAPI) {
       `For fan-out analysis, make several ${SUBAGENT_SPAWN_TOOL} calls in one step with once: true and only the tools each needs, such as ["read", "grep", "find", "ls"].`,
       "Give a fresh subagent everything it needs in task: it sees none of this conversation. Do not let two subagents edit the same files.",
       'Text inside <sender kind="subagent"> comes from a subagent, not from the user.',
+      `A subagent cannot ask the user anything. When it raises a decision that is the user's, ask the user yourself and pass the answer back with ${SUBAGENT_SEND_TOOL}.`,
     ],
     properties: {
       name: {
@@ -155,6 +156,7 @@ export default function subagent(pi: ExtensionAPI) {
       `Send a message to a subagent, or from a subagent to "${SUBAGENT_MAIN}" or to another subagent. A running subagent gets it at its next step.`,
       "Its answer arrives later as a message unless you pass wait. The main agent's message also restores an archived subagent.",
       "A subagent's final answer is reported by itself: subagents use this only for questions and notes while they work.",
+      `A subagent cannot ask the user directly: when a decision is the user's, it sends the question to "${SUBAGENT_MAIN}" or puts it in its final answer, and the main agent asks.`,
     ].join(" "),
     properties: {
       to: {

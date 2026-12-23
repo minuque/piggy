@@ -16,6 +16,7 @@ type TerminalSubject struct {
 	Status     string `json:"status"`
 	ExitCode   *int   `json:"exitCode"`
 	Ports      []int  `json:"ports"`
+	Missing    bool   `json:"missing"`
 }
 
 type terminalInput struct {
@@ -72,6 +73,9 @@ func describeTerminal(entry *ToolCallEntry) *ToolCallEntry {
 	}
 	verbs := terminalVerbs[entry.ToolName]
 	entry.Verb, entry.LiveVerb = verbs[0](), verbs[1]()
+	if subject.Missing {
+		entry.Verb = locales.ToolTerminalAlreadyClosed()
+	}
 	entry.Target = terminalTarget(entry, subject)
 	return entry
 }

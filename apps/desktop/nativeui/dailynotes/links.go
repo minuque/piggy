@@ -36,6 +36,9 @@ func (s *State) openLink(link string) {
 	id, ok := sessionOf(link)
 	switch {
 	case !ok:
+		if url, ok := webURL(link); ok {
+			link = url
+		}
 		if s.Actions.OpenExternal != nil {
 			s.Actions.OpenExternal(link)
 		}

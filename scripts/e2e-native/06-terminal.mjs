@@ -181,6 +181,11 @@ export async function runTerminalScenario(binPath) {
         await app.pressKey(step.key)
         await app.pressKey((await waitForPrefix(app, "term-open:")).key)
         await app.waitForKey(`term-view:${results[0].id}`, 10_000)
+        await app.focusKey(`term-tab:${results[0].id}`)
+        await app.key("Delete")
+        await app.waitForNoKey(`term-tab:${results[0].id}`)
+        await app.pressKey("view-chat")
+        await app.waitForText("终端已关闭")
       },
     )
     console.log("e2e: 06-terminal passed")

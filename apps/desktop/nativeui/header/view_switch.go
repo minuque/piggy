@@ -12,6 +12,7 @@ type Switch struct {
 	Key     string
 	Binding string
 	Icon    string
+	Static  bool
 	Label   func() string
 	Active  func() bool
 	OnClick func()
@@ -46,12 +47,17 @@ func SwitchButton(ts *theme.ThemeState, hub *session.Hub, sw Switch) {
 	theme.ShortcutTooltip(ts, btn, sw.Label, kit.KeybindingHint(hub.KeyFor, sw.Binding))
 	btn.Children(func() {
 		ui.Box().Style(style.Width(16), style.Height(16), style.NoShrink(true)).Children(func() {
-			theme.GlyphForFunc(btn, func() string { return sw.Icon }, 16, func() style.Color {
+			color := func() style.Color {
 				if sw.Active() {
 					return style.Palette.Accent
 				}
 				return style.Palette.TextMuted
-			})
+			}
+			if sw.Static {
+				theme.StaticIconFunc(sw.Icon, 16, color)
+			} else {
+				theme.GlyphForFunc(btn, func() string { return sw.Icon }, 16, color)
+			}
 			if sw.Badge != nil {
 				sw.Badge()
 			}

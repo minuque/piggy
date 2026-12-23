@@ -441,6 +441,17 @@ describe("合入与清理", { timeout: 20_000 }, () => {
       isolate: true,
     })
 
+    expect(
+      await gw.call<"dispatcher.context">({
+        op: "dispatcher.context",
+        sessionId: record(taskId).childSessionId,
+      }),
+    ).toEqual({
+      op: "dispatcher.context",
+      dispatcher: false,
+      records: [],
+      worktree: worktreePath,
+    })
     await expect(merge(taskId)).rejects.toThrow(/no commits/)
     await commit(worktreePath!, "b.txt", "二\n三\n")
     await writeFile(join(worktreePath!, "草稿.txt"), "x\n")
@@ -451,6 +462,7 @@ describe("合入与清理", { timeout: 20_000 }, () => {
       deletions: 0,
       dirty: true,
       aheadCommits: 1,
+      untracked: 1,
     })
     await expect(merge(taskId)).rejects.toThrow(/commit them before merging/)
     await expect(cleanup(taskId)).rejects.toThrow(/uncommitted/)

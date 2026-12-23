@@ -19,11 +19,10 @@ func TestExtensionDrawerExpandWithAnimation(t *testing.T) {
 		Path:        "demo",
 		Name:        "demo",
 		DisplayName: "Demo 扩展",
-		Description: "Drawer body description",
 		Enabled:     true,
 		Commands:    []string{"demo"},
 	}
-	st.ExtensionsUI.drawers[ext.Path] = &extDrawerState{Detail: &gateway.ExtensionDetailPayload{}}
+	st.ExtensionsUI.drawers[ext.Path] = &extDrawerState{Detail: &gateway.ExtensionDetailPayload{Commands: []gateway.ExtensionCapability{{Name: "demo", Description: "Drawer body description"}}}}
 
 	tt := ui.NewTester(func() {
 		ui.Column().Style(s.Width(640)).Children(func() {

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -29,6 +30,31 @@ func (c *dispatchClient) MergeDispatch(_ context.Context, id string) ([]gateway.
 	c.calls <- "merge:" + id
 	return []gateway.DispatchRecord{{ID: id, Status: gateway.DispatchCompleted, Acknowledged: true}}, c.err
 }
+
+func (c *dispatchClient) AckDispatches(_ context.Context, ids []string) ([]gateway.DispatchRecord, error) {
+	c.calls <- "ack:" + strings.Join(ids, ",")
+	return nil, c.err
+}
+
+func (c *dispatchClient) FollowUp(_ context.Context, id, message, _, _ string) (*gateway.SessionSnapshot, error) {
+	c.calls <- "follow:" + id + ":" + message
+	return nil, c.err
+}
+
+func (c *dispatchClient) RefreshDispatches(context.Context) ([]gateway.DispatchRecord, error) {
+	return nil, nil
+}
+
+func (c *dispatchClient) CleanupDispatch(_ context.Context, id string, _ bool) ([]gateway.DispatchRecord, error) {
+	c.calls <- "cleanup:" + id
+	return nil, c.err
+}
+
+func (c *dispatchClient) TranscriptPage(context.Context, string, string, string) (*gateway.TranscriptPageResponse, error) {
+	return nil, errors.New("stub")
+}
+
+func (c *dispatchClient) DetachSession(context.Context, string) error { return nil }
 
 func dispatchHub(client gateway.GatewayClient, hooks HubHooks) *Hub {
 	h := NewHub(client, "", hooks)
@@ -58,7 +84,7 @@ func TestAttentionRowsOrderAndFilter(t *testing.T) {
 		{TaskID: "ask", SessionID: "ask", Title: "提问", Group: AttentionWaiting, UpdatedAt: 2},
 		{TaskID: "fail", Title: "失败", Group: AttentionFailed, Detail: "429", UpdatedAt: 1},
 		{TaskID: "stopped", Title: "停止", Group: AttentionDone, Stopped: true, UpdatedAt: 30},
-		{TaskID: "wt", Title: "分支", Group: AttentionDone, Worktree: true, Files: 3, Added: 8, Deleted: 2, Unmerged: true, UpdatedAt: 20},
+		{TaskID: "wt", Title: "分支", Group: AttentionDone, Worktree: true, Files: 3, Added: 8, Deleted: 2, Unmerged: true, Mergeable: true, UpdatedAt: 20},
 		{TaskID: "old", Title: "旧完成", Group: AttentionDone, Detail: "好了", UpdatedAt: 10},
 		{TaskID: "run", Title: "运行", Group: AttentionRunning, UpdatedAt: 90},
 	}
@@ -137,6 +163,82 @@ func TestDescribeDispatchTool(t *testing.T) {
 				t.Fatalf("got %q %q %q", got.Verb, got.LiveVerb, got.Target)
 			}
 		})
+	}
+}
+
+func TestDispatchTargetNamesTheWorkspace(t *testing.T) {
+	cases := []struct{ name, input, subject, want string }{
+		{"独立工作树", `{"title":"登录页"}`, `"strategy":"git-worktree","cwd":"g:/.piggy-worktrees/x/y","projectCwd":"g:/work/repo"`, "登录页 · 独立工作树 · repo"},
+		{"目录名沿用派发时的写法", `{"title":"登录页","cwd":"g:/work/Repo"}`, `"strategy":"shared-readonly","cwd":"g:/work/Repo"`, "登录页 · 只读共享 · Repo"},
+		{"临时目录不带路径", `{"title":"登录页"}`, `"strategy":"scratch","cwd":"c:/tmp/abc"`, "登录页 · 临时目录"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			got := describeTool(&ToolCallEntry{ToolName: "dispatch_task", Input: json.RawMessage(c.input), Details: json.RawMessage(`{"subject":{"title":"登录页","status":"dispatched",` + c.subject + `}}`)})
+			if got.Target != c.want || !DispatchStarted(got) {
+				t.Fatalf("got %q", got.Target)
+			}
+		})
+	}
+}
+
+func TestUncommittedWorktreeIsNotMergeable(t *testing.T) {
+	h := dispatchHub(nil, HubHooks{})
+	stats := func(d gateway.DispatchDiffStats) AttentionRow {
+		return h.attentionRow(gateway.DispatchRecord{ID: "t", Status: gateway.DispatchCompleted, Strategy: gateway.StrategyWorktree, ProjectCwd: `c:\WORK`, WorktreePath: "w", DiffStats: &d})
+	}
+	dirty := stats(gateway.DispatchDiffStats{Files: 1, Untracked: 1, Dirty: true, AheadCommits: 1})
+	if dirty.Mergeable || !dirty.Dirty || !dirty.Unmerged || dirty.Untracked != 1 {
+		t.Fatalf("dirty = %+v", dirty)
+	}
+	if clean := stats(gateway.DispatchDiffStats{Files: 1, AheadCommits: 1}); !clean.Mergeable || clean.Dirty {
+		t.Fatalf("clean = %+v", clean)
+	}
+}
+
+func TestFailedDispatchNeverLooksFinished(t *testing.T) {
+	h := dispatchHub(nil, HubHooks{})
+	h.applyDispatches([]gateway.DispatchRecord{{ID: "t", ChildSessionID: "ask", Status: gateway.DispatchRunning}})
+	h.setRunningSince("ask", 100)
+	h.setRunningSince("ask", 0)
+	if got := h.SessionState("ask"); got != "unread" {
+		t.Fatalf("before the ledger arrives: %q", got)
+	}
+	h.applyDispatches([]gateway.DispatchRecord{{ID: "t", ChildSessionID: "ask", Status: gateway.DispatchFailed}})
+	if got := h.SessionState("ask"); got != "error" {
+		t.Fatalf("failed task shows %q", got)
+	}
+	h.setRunningSince("ask", 200)
+	h.setRunningSince("ask", 0)
+	if h.Finished["ask"] != "error" {
+		t.Fatalf("finished = %q", h.Finished["ask"])
+	}
+}
+
+func TestInboxActionsReachTheGateway(t *testing.T) {
+	client := &dispatchClient{calls: make(chan string, 4)}
+	ui := make(chan func(), 8)
+	h := dispatchHub(client, HubHooks{RunUI: func(fn func()) { ui <- fn }, OnNotice: func(string, string) {}})
+	settle := func(want string) {
+		t.Helper()
+		if got := <-client.calls; got != want {
+			t.Fatalf("call = %q, want %q", got, want)
+		}
+		(<-ui)()
+	}
+	h.AckDispatches()
+	h.AckDispatches("fail", "old")
+	h.AckDispatches("old")
+	settle("ack:fail,old")
+	h.CommitDispatch(AttentionRow{TaskID: "wt"})
+	h.CommitDispatch(AttentionRow{TaskID: "wt", SessionID: "ask"})
+	settle("follow:ask:" + locales.DispatchCommitMessage())
+
+	h.ActiveSessionID = "ask"
+	h.CleanupDispatch(AttentionRow{TaskID: "ask", SessionID: "ask"}, false)
+	settle("cleanup:ask")
+	if h.ActiveSessionID != "bot" {
+		t.Fatalf("cleanup left %q open", h.ActiveSessionID)
 	}
 }
 

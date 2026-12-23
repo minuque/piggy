@@ -96,6 +96,9 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 					Label(func() string {
 						row := slot.Row.Get()
 						ariaParts := []string{headerText(row, false)}
+						if row.FailCount > 0 {
+							ariaParts = append(ariaParts, locales.StepsFailed(row.FailCount))
+						}
 						if row.Added > 0 {
 							ariaParts = append(ariaParts, fmt.Sprintf("+%d", row.Added))
 						}
@@ -136,6 +139,16 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 						style.SingleLine(true),
 						style.MinWidth(0),
 					))
+					ui.Show(func() bool { return slot.Row.Get().FailCount > 0 }, func() {
+						theme.StaticIcon("circle-alert", 14, style.Palette.Danger)
+						ui.Text(func() string { return locales.StepsFailed(slot.Row.Get().FailCount) }).Style(
+							style.Font(ts.BodyFont),
+							style.FontSize(ts.CodeSize),
+							style.TextColor(style.Palette.Danger),
+							style.SingleLine(true),
+							style.NoShrink(true),
+						)
+					})
 					ui.Show(func() bool { return slot.Row.Get().Added > 0 }, func() {
 						kit.DiffCount(ts, func() string { return fmt.Sprintf("+%d", slot.Row.Get().Added) }, style.Palette.Success, theme.SuccessSubtle)
 					})

@@ -62,6 +62,23 @@ func viewToolbar(st *State) {
 	})
 }
 
+func viewLoading() {
+	ui.Column().Key("board-loading").Role(ui.RoleStatus).Label(locales.BoardLoading()).Style(
+		s.Position(s.Absolute),
+		s.Left(0),
+		s.Right(0),
+		s.Top(0),
+		s.Bottom(0),
+		s.Align(s.Center),
+		s.Justify(s.Center),
+		s.Background(s.Palette.Background),
+	).Children(func() {
+		kit.ShimmerRow(func() bool { return true }, func() {
+			ui.Text(locales.BoardLoading()).Style(theme.Text(theme.TextMD))
+		}, s.TextColor(s.Palette.TextMuted))
+	})
+}
+
 func viewCanvas(st *State) {
 	ui.Dynamic(func() {
 		if st.Session.Get() == "" {
@@ -89,6 +106,9 @@ func viewCanvas(st *State) {
 		}
 		if p := st.shown.Get(); p != nil && p.native != nil {
 			ui.WebView(p.native).Key("board-webview").Style(s.Width(s.Fill), s.Height(s.Fill))
+		}
+		if st.Phase.Get() == Loading {
+			viewLoading()
 		}
 	})
 }

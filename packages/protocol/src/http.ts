@@ -369,6 +369,11 @@ export interface PlatformHttpRoutes {
     body: DailyCommentPatch
     response: { comment: DailyComment }
   }
+  "PUT /api/v1/platform/daily/comments/:commentId": {
+    params: { commentId: string }
+    body: { date: string; comment: DailyComment }
+    response: { comment: DailyComment }
+  }
   "DELETE /api/v1/platform/daily/comments/:commentId": {
     params: { commentId: string }
     query: { date: string }

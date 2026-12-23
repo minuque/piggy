@@ -7,6 +7,7 @@ import (
 	"github.com/egoist/mygo/ui/richtext"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 )
 
 type excerpt struct {
@@ -98,7 +99,7 @@ func (s *State) dispatch() {
 	s.hub.SendToDispatcher(locales.DailyDispatchMessage(n.date, target.text), func(id string, err error) {
 		s.sending.Set(false)
 		if err != nil {
-			s.hub.Notify("error", locales.ErrDailyDispatch(err.Error()))
+			s.hub.Notify("error", locales.ErrDailyDispatch(session.ErrorText(err.Error())))
 			return
 		}
 		s.whenSettled(n, func() {
@@ -116,7 +117,7 @@ func (s *State) dispatchComment(c gateway.DailyComment) {
 	quote := "> " + strings.ReplaceAll(c.Quote, "\n", "\n> ")
 	s.hub.SendToDispatcher(locales.DailyCommentMessage(c.Date, quote, c.Body, c.ID), func(id string, err error) {
 		if err != nil {
-			s.hub.Notify("error", locales.ErrDailyDispatch(err.Error()))
+			s.hub.Notify("error", locales.ErrDailyDispatch(session.ErrorText(err.Error())))
 			return
 		}
 		if s.hub.Hooks.OnActionNotice != nil {

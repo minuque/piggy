@@ -100,8 +100,8 @@ func (st *State) close(id string) {
 	})
 }
 
-func (st *State) View(ts *theme.ThemeState) {
-	kit.NoticeStack(ts, st.list, st.sessionPos, locales.CommonClose, st.close)
+func (st *State) View(ts *theme.ThemeState, topInset func() float32) {
+	kit.NoticeStack(ts, st.list, st.sessionPos, topInset, locales.CommonClose, st.close)
 }
 
 func Connection(connError *ui.Signal[string], hub *session.Hub) kit.NoticeSource {

@@ -61,7 +61,7 @@ func SubagentInputText(entry *ToolCallEntry) string {
 }
 
 func describeTool(entry *ToolCallEntry) *ToolCallEntry {
-	return describeBoardTool(describeModelTool(describeDailyTool(describeDispatchTool(describePeerTool(describeSubagent(describeTerminal(entry)))))))
+	return describeToolError(describeBoardTool(describeModelTool(describeDailyTool(describeDispatchTool(describePeerTool(describeSubagent(describeTerminal(entry))))))))
 }
 
 func describeSubagent(entry *ToolCallEntry) *ToolCallEntry {
@@ -128,6 +128,6 @@ func describeSubagentMessage(row *TimelineRow, ev *gateway.SystemEvent) {
 	row.Role = "extension"
 	row.EventTitle = title(name)
 	row.EventBody = senderBody(JoinTextParts(ev.Content))
-	row.EventDetail = FirstLine(row.EventBody)
+	row.EventDetail = PlainLine(row.EventBody)
 	row.Subagent = &subject
 }

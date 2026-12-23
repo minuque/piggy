@@ -198,7 +198,23 @@ func viewImageLightbox(ts *theme.ThemeState, st *State) {
 				kit.DialogPanelMotion(),
 			)
 
-		ui.Column().Style(
+		var stage, tools ui.Element
+		var pressedAt ui.Point
+		var pressedOutside bool
+		ui.Column().OnPointer(func(ev ui.PointerEvent) {
+			switch ev.Kind {
+			case ui.PointerPress:
+				pressedAt = ev.Window
+				pressedOutside = ev.Button == 0 && !stage.Bounds().Contains(ev.Window) && !tools.Bounds().Contains(ev.Window)
+			case ui.PointerRelease:
+				if pressedOutside && math.Hypot(float64(ev.Window.X-pressedAt.X), float64(ev.Window.Y-pressedAt.Y)) <= 4 {
+					st.CloseLightbox()
+				}
+				pressedOutside = false
+			case ui.PointerCancel:
+				pressedOutside = false
+			}
+		}).Style(
 			style.Width(style.Fill),
 			style.Height(style.Fill),
 			style.Align(style.Center),
@@ -212,7 +228,7 @@ func viewImageLightbox(ts *theme.ThemeState, st *State) {
 			var startPanX, startPanY float32
 			var frameEl ui.Element
 
-			stage := ui.Box().
+			stage = ui.Box().
 				Key("lightbox-stage").
 				Style(
 					style.Grow(1),
@@ -328,7 +344,8 @@ func viewImageLightbox(ts *theme.ThemeState, st *State) {
 				})
 			})
 
-			ui.Column().Style(style.Align(style.Center), style.Gap(theme.Space2)).Children(func() {
+			tools = ui.Column().Style(style.Align(style.Center), style.Gap(theme.Space2))
+			tools.Children(func() {
 				ui.Show(func() bool { return len(st.LightboxImages.Get()) > 1 }, func() {
 					viewLightboxFilmstrip(st)
 				})

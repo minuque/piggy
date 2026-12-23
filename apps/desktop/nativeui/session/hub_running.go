@@ -92,7 +92,7 @@ func (h *Hub) announceFinishedRun(id string, snap gateway.SessionSnapshot) {
 	if h.runsLost {
 		h.MarkFinished(id, "error")
 		h.emitSessionEvent("error", id, title, locales.NotifyTurnInterruptedBody())
-	} else if snapshotEndedWithError(snap) {
+	} else if snapshotEndedWithError(snap) || h.dispatchFailed(id) {
 		h.MarkFinished(id, "error")
 		h.emitSessionEvent("error", id, title, snapshotErrorBody(snap))
 	} else {

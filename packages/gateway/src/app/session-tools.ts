@@ -14,7 +14,7 @@ import {
   type SubagentSpec,
   type WorkspaceAccess,
 } from "@piggy/protocol"
-import { subagentToolOptions, type ToolOptions } from "./subagent-session.js"
+import { MCP_TOOLS, subagentToolOptions, type ToolOptions } from "./subagent-session.js"
 
 const READONLY_TOOLS = [
   "read",
@@ -58,8 +58,12 @@ export function sessionToolOptions(
   return {
     ...options,
     tools: picked ? allowed.filter((name) => picked.includes(name)) : allowed,
-    excludeTools: [...(options.excludeTools ?? []), "mcp__*"],
+    excludeTools: [...(options.excludeTools ?? []), MCP_TOOLS],
   }
+}
+
+export function reachesMcp({ excludeTools }: ToolOptions): boolean {
+  return !excludeTools?.includes(MCP_TOOLS)
 }
 
 export function occupancyMode(

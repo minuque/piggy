@@ -278,6 +278,34 @@ export class DailyNotesStore {
     })
   }
 
+  restoreComment(date: unknown, id: unknown, value: unknown): Promise<DailyComment> {
+    return this.run(async () => {
+      const day = checkDate(date)
+
+      if (!isComment(value, day) || value.id !== id) throw invalid("comment is not valid")
+      const comments = await this.loadComments(day)
+      const kept = comments.find((item) => item.id === id)
+
+      if (kept) return kept
+      const comment: DailyComment = {
+        id: value.id,
+        date: day,
+        quote: checkText(value.quote, "quote", DAILY_COMMENT_MAX),
+        body: checkText(value.body, "body", DAILY_COMMENT_MAX),
+        ...(value.sessionId === undefined ? {} : { sessionId: value.sessionId }),
+        ...(value.resolved === undefined ? {} : { resolved: value.resolved }),
+        createdAt: value.createdAt,
+        updatedAt: value.updatedAt,
+      }
+
+      await this.storeComments(
+        day,
+        [...comments, comment].sort((a, b) => a.createdAt - b.createdAt),
+      )
+      return comment
+    })
+  }
+
   watch(onEvent: (event: DailyEvent) => void): void {
     this.onEvent = onEvent
     this.openWatcher()

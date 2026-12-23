@@ -86,6 +86,7 @@ type State struct {
 	focus     focusReport
 	history   historyState
 	remark    remarkState
+	link      linkState
 	sending   *ui.Signal[bool]
 }
 
@@ -99,6 +100,7 @@ func NewState(hub *session.Hub, act Actions) *State {
 		notes:        map[string]*note{},
 		history:      newHistoryState(),
 		remark:       newRemarkState(),
+		link:         newLinkState(),
 		sending:      ui.NewSignal(false),
 	}
 }
@@ -162,6 +164,7 @@ func (s *State) Close() {
 
 func (s *State) leave(n *note) {
 	s.settleRemark()
+	s.link.open.Set(false)
 	s.compose(n, false)
 	s.clearFocus()
 	s.applyPending(n)

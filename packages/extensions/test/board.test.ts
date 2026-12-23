@@ -131,7 +131,7 @@ describe("会话画板扩展", () => {
     expect(updated.calls).toEqual([{ op: "board.update", sessionId: "s-1", patches }])
     expect(update.details).toEqual({ subject: { count: 1, total: 3 } })
 
-    const removed = harness({ rev: "r4", elementCount: 2, removed: ["b", "b-label"] })
+    const removed = harness({ rev: "r4", elementCount: 2, removed: ["b"] })
     const remove = await removed.run("board_remove", { ids: ["b"] })
 
     expect(removed.calls).toEqual([{ op: "board.remove", sessionId: "s-1", ids: ["b"] }])

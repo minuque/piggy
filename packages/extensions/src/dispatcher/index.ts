@@ -18,7 +18,7 @@ import {
 
 import { HANDOFF_TOOL } from "../context-references/context-tools.ts"
 import { callGateway } from "../gateway-call.ts"
-import { dispatcherPrompt, staleContext } from "./guide.ts"
+import { dispatcherPrompt, staleContext, worktreePrompt } from "./guide.ts"
 
 interface Call {
   sessionId: string
@@ -116,13 +116,32 @@ function registerTools(pi: ExtensionAPI): void {
           ),
           details: { subject: { title: params.title, status: result.status }, ...result },
         }
-      const { taskId, childSessionId, title, status, strategy, access, cwd } = result
+      const { taskId, childSessionId, title, status, strategy, access, cwd, projectCwd } = result
 
       return {
         content: text(
-          `Task ${taskId} started: ${title}\nsession ${childSessionId} · ${strategy} · ${access} · ${cwd}\nIts result arrives as a message; do not wait or poll for it.`,
+          [
+            `Task ${taskId} started: ${title}`,
+            `session ${childSessionId} · ${strategy} · ${access} · ${cwd}`,
+            ...(strategy === "git-worktree" && access === "write"
+              ? [
+                  "The task is told to commit its changes in the worktree so the user can merge them.",
+                ]
+              : []),
+            "Its result arrives as a message; do not wait or poll for it.",
+          ].join("\n"),
         ),
-        details: { subject: { taskId, sessionId: childSessionId, title, status, strategy } },
+        details: {
+          subject: {
+            taskId,
+            sessionId: childSessionId,
+            title,
+            status,
+            strategy,
+            cwd,
+            ...(projectCwd ? { projectCwd } : {}),
+          },
+        },
       }
     },
   })
@@ -249,7 +268,13 @@ export default function dispatcher(pi: ExtensionAPI) {
   })
 
   pi.on("before_agent_start", async (event, ctx) => {
-    if (!active) return undefined
+    if (!active) {
+      const worktree = (await context(ctx).catch(() => undefined))?.worktree
+
+      return worktree
+        ? { systemPrompt: `${event.systemPrompt}\n\n${worktreePrompt(worktree)}` }
+        : undefined
+    }
     const { records } = await context(ctx)
     const stale = pi.getActiveTools().includes(HANDOFF_TOOL) ? staleContext(ctx) : undefined
 

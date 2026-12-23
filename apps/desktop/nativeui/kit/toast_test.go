@@ -39,7 +39,7 @@ func TestToastViewportTopCenter(t *testing.T) {
 		c := ui.Current()
 		ctx = c
 		ui.Effect(func() { ts.Apply(c) })
-		ToastViewport(ts, nil)
+		ToastViewport(ts, nil, nil)
 		ui.Button("UnderBtn").Style(s.Position(s.Absolute), s.Left(10), s.Top(60), s.Width(120), s.Height(30)).OnClick(func() { under++ })
 	}, 1100, 720)
 
@@ -114,7 +114,7 @@ func TestNoticeStackTopRight(t *testing.T) {
 	tt := ui.NewTester(func() {
 		c := ui.Current()
 		ui.Effect(func() { ts.Apply(c) })
-		NoticeStack(ts, items, nil, func() string { return "Close" }, func(id string) {
+		NoticeStack(ts, items, nil, nil, func() string { return "Close" }, func(id string) {
 			closed = id
 			items.Update(func(list []ui.Toast) []ui.Toast {
 				next := make([]ui.Toast, 0, len(list))
@@ -171,7 +171,7 @@ func TestErrorToastCopy(t *testing.T) {
 		c := ui.Current()
 		ctx = c
 		ui.Effect(func() { ts.Apply(c) })
-		ToastViewport(ts, nil)
+		ToastViewport(ts, nil, nil)
 	}, 1100, 720)
 
 	ctx.AddToast(ui.Toast{ID: "err", Type: "error", Title: "BoomToast", Description: "detail line", Timeout: -1})
@@ -193,7 +193,7 @@ func TestNoticeStackCloseDismisses(t *testing.T) {
 		c := ui.Current()
 		ui.Effect(func() { ts.Apply(c) })
 		ui.ButtonBase().Label("Under").OnClick(func() { closed = "under" }).Style(s.Position(s.Absolute), s.Top(0), s.Left(0), s.Right(0), s.Bottom(0))
-		NoticeStack(ts, items, nil, func() string { return "CloseNotice" }, func(id string) { closed = id })
+		NoticeStack(ts, items, nil, nil, func() string { return "CloseNotice" }, func(id string) { closed = id })
 	}, 1100, 720)
 
 	items.Set([]ui.Toast{{ID: "sess:a:complete", Type: "success", Title: "Done", Timeout: -1}})
@@ -216,7 +216,7 @@ func TestNoticeStackPositions(t *testing.T) {
 	tt := ui.NewTester(func() {
 		c := ui.Current()
 		ui.Effect(func() { ts.Apply(c) })
-		NoticeStack(ts, items, pos, func() string { return "Close" }, nil)
+		NoticeStack(ts, items, pos, nil, func() string { return "Close" }, nil)
 	}, 1100, 720)
 
 	items.Set([]ui.Toast{{ID: "sess:pos", Type: "success", Title: "PosCard", Timeout: -1}})

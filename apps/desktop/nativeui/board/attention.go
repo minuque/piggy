@@ -16,6 +16,7 @@ import (
 const (
 	attentionRowHeight     float32 = 48
 	attentionListMaxHeight float32 = 384
+	AttentionBarHeight     float32 = theme.Space2 + theme.ControlMD + theme.Space2
 )
 
 type AttentionBar struct {
@@ -23,6 +24,7 @@ type AttentionBar struct {
 	Open        *ui.Signal[bool]
 	Cleanup     *ui.Signal[session.AttentionRow]
 	ConfirmOpen *ui.Signal[bool]
+	confirmed   bool
 }
 
 func newAttentionBar() *AttentionBar {
@@ -92,17 +94,50 @@ func attentionStateLabel(row session.AttentionRow) string {
 
 func attentionRowLabel(row session.AttentionRow) string {
 	label := row.Title + " · " + attentionStateLabel(row)
+	if row.Workspace != "" {
+		label += " · " + row.Workspace
+	}
+	if row.Added > 0 || row.Deleted > 0 {
+		label += fmt.Sprintf(" · +%d -%d", row.Added, row.Deleted)
+	}
 	if row.Files > 0 {
-		label += fmt.Sprintf(" · +%d -%d · %s", row.Added, row.Deleted, locales.DispatchFiles(row.Files))
+		label += " · " + attentionFiles(row)
+	}
+	if needsCommit(row) {
+		label += " · " + locales.DispatchUncommitted()
 	}
 	return label
 }
 
+func attentionFiles(row session.AttentionRow) string {
+	if row.Untracked == row.Files {
+		return locales.DispatchNewFiles(row.Files)
+	}
+	return locales.DispatchFiles(row.Files)
+}
+
+func needsCommit(row session.AttentionRow) bool {
+	return row.Dirty && row.Group == session.AttentionDone
+}
+
 func attentionDetail(row session.AttentionRow) string {
-	if row.Group == session.AttentionWaiting || row.Group == session.AttentionRunning || row.Detail == "" {
+	switch {
+	case needsCommit(row):
+		return locales.DispatchUncommitted()
+	case row.Group == session.AttentionWaiting || row.Group == session.AttentionRunning || row.Detail == "":
 		return attentionStateLabel(row)
 	}
 	return row.Detail
+}
+
+func dismissibleTasks(rows []session.AttentionRow) []string {
+	var ids []string
+	for _, row := range rows {
+		if row.Dismissible() && !row.Unmerged && !row.Busy {
+			ids = append(ids, row.TaskID)
+		}
+	}
+	return ids
 }
 
 func attentionIcon(row session.AttentionRow) (string, s.Color) {
@@ -168,8 +203,24 @@ func ViewAttention(ts *theme.ThemeState, bar *AttentionBar, hub *session.Hub, op
 		func() string { return locales.DispatchCleanupTitle(bar.Cleanup.Get().Title) },
 		locales.DispatchCleanupMessage(),
 		locales.CommonCancel(), nil,
-		locales.DispatchCleanup(), func() { hub.CleanupDispatch(bar.Cleanup.Peek(), true) },
+		locales.DispatchCleanup(), func() {
+			bar.confirmed = true
+			hub.CleanupDispatch(bar.Cleanup.Peek(), true)
+		},
 	)
+	c := ui.Current()
+	ui.Watch(bar.ConfirmOpen.Get, func(open, was bool) {
+		if was && !open {
+			c.Post(bar.settleConfirm)
+		}
+	})
+}
+
+func (b *AttentionBar) settleConfirm() {
+	if !b.confirmed && needsAttention(b.Rows.Peek()) {
+		b.Open.Set(true)
+	}
+	b.confirmed = false
 }
 
 func viewAttentionPanel(ts *theme.ThemeState, bar *AttentionBar, hub *session.Hub, anchor ui.Element, open func(string)) {
@@ -182,6 +233,12 @@ func viewAttentionPanel(ts *theme.ThemeState, bar *AttentionBar, hub *session.Hu
 			s.Radius(theme.Radius2XL),
 		)
 		panel.Children(func() {
+			ui.Show(func() bool { return len(dismissibleTasks(bar.Rows.Get())) > 1 }, func() {
+				ui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Padding(0, theme.Space1, theme.Space1, theme.Space1)).Children(func() {
+					kit.SmallGhostButton(locales.DispatchAckAll()).Key("attention-ack-all").
+						OnClick(func() { hub.AckDispatches(dismissibleTasks(bar.Rows.Peek())...) })
+				})
+			})
 			ui.List(bar.Rows, func(row session.AttentionRow) string { return row.TaskID }, func(row session.AttentionRow, _ ui.ListRow) {
 				viewAttentionRow(ts, bar, hub, row, open)
 			}).
@@ -232,10 +289,18 @@ func viewAttentionRow(ts *theme.ThemeState, bar *AttentionBar, hub *session.Hub,
 		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Align(s.Start)).Children(func() {
 			kit.CutTip(ui.Text(row.Title).Style(theme.Text(theme.TextMD), s.SingleLine(true), s.MaxWidth(s.Fill)))
 			tone := s.Palette.TextMuted
-			if row.Group == session.AttentionFailed {
+			switch {
+			case row.Group == session.AttentionFailed:
 				tone = s.Palette.Danger
+			case needsCommit(row):
+				tone = s.Palette.Warning
 			}
-			kit.CutTip(ui.Text(attentionDetail(row)).Style(theme.Text(theme.TextSM), s.TextColor(tone), s.SingleLine(true), s.MaxWidth(s.Fill)))
+			ui.Row().Style(s.Width(s.Fill), s.MinWidth(0), s.Gap(theme.Space1), s.Align(s.Center)).Children(func() {
+				if row.Workspace != "" {
+					kit.CutTip(ui.Text(row.Workspace+" ·").Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.MaxWidth(s.Percent(50)), s.NoShrink(true)))
+				}
+				kit.CutTip(ui.Text(attentionDetail(row)).Style(theme.Text(theme.TextSM), s.TextColor(tone), s.SingleLine(true), s.MinWidth(0)))
+			})
 		})
 		if row.Files > 0 {
 			viewAttentionDiff(ts, row)
@@ -249,9 +314,13 @@ func viewAttentionRow(ts *theme.ThemeState, bar *AttentionBar, hub *session.Hub,
 
 func viewAttentionDiff(ts *theme.ThemeState, row session.AttentionRow) {
 	ui.Row().Style(s.Gap(theme.Space1), s.Align(s.Center), s.NoShrink(true)).Children(func() {
-		kit.DiffChip(ts, fmt.Sprintf("+%d", row.Added), s.Palette.Success, theme.SuccessSubtle)
-		kit.DiffChip(ts, fmt.Sprintf("-%d", row.Deleted), s.Palette.Danger, theme.DangerSubtle)
-		ui.Text(locales.DispatchFiles(row.Files)).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
+		if row.Added > 0 {
+			kit.DiffChip(ts, fmt.Sprintf("+%d", row.Added), s.Palette.Success, theme.SuccessSubtle)
+		}
+		if row.Deleted > 0 {
+			kit.DiffChip(ts, fmt.Sprintf("-%d", row.Deleted), s.Palette.Danger, theme.DangerSubtle)
+		}
+		ui.Text(attentionFiles(row)).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
 	})
 }
 
@@ -269,7 +338,10 @@ func viewAttentionActions(bar *AttentionBar, hub *session.Hub, row session.Atten
 	if row.Group == session.AttentionWaiting {
 		return
 	}
-	if row.Worktree && row.Unmerged && row.Group == session.AttentionDone {
+	if needsCommit(row) && row.SessionID != "" {
+		action("commit", locales.DispatchCommit(), func() { hub.CommitDispatch(row) })
+	}
+	if row.Mergeable && row.Group == session.AttentionDone {
 		action("merge", locales.DispatchMerge(), func() { hub.MergeDispatch(row.TaskID, row.Title) })
 	}
 	if row.Worktree {
@@ -277,11 +349,12 @@ func viewAttentionActions(bar *AttentionBar, hub *session.Hub, row session.Atten
 			hub.PrepareCleanup(row.TaskID, func(row session.AttentionRow) {
 				bar.Cleanup.Set(row)
 				bar.Open.Set(false)
+				bar.confirmed = false
 				bar.ConfirmOpen.Set(true)
 			})
 		})
 	}
-	if !row.Worktree || row.Group == session.AttentionFailed {
-		action("ack", locales.DispatchAck(), func() { hub.AckDispatch(row.TaskID) })
+	if row.Dismissible() {
+		action("ack", locales.DispatchAck(), func() { hub.AckDispatches(row.TaskID) })
 	}
 }

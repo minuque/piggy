@@ -23,7 +23,7 @@ const (
 	panelDaily
 )
 
-var panelCycle = []panelView{panelChat, panelFiles, panelGit, panelTerminal, panelBrowser, panelBoard}
+var panelCycle = []panelView{panelChat, panelFiles, panelGit, panelTerminal, panelBrowser, panelBoard, panelDaily}
 
 func nextPanelView(cur panelView, step int, available func(panelView) bool) (panelView, bool) {
 	n := len(panelCycle)
@@ -64,7 +64,7 @@ func (w *Workbench) currentPanelView() panelView {
 
 func (w *Workbench) panelAvailable(v panelView) bool {
 	switch v {
-	case panelChat, panelBoard:
+	case panelChat, panelBoard, panelDaily:
 		return true
 	case panelTerminal:
 		return w.terminal != nil

@@ -30,7 +30,7 @@ func (st *State) SyncAccess(hub *session.Hub) {
 	})
 }
 
-func viewAccess(hub *session.Hub, access Access) {
+func viewAccess(hub *session.Hub, access Access, folded func() bool) {
 	btn := ui.ButtonBase().Key("header-readonly").Label(locales.SessionReadonly()).Style(
 		style.Height(theme.ControlSM),
 		style.Padding(0, theme.Space2),
@@ -42,9 +42,17 @@ func viewAccess(hub *session.Hub, access Access) {
 		style.TextColor(style.Palette.TextMuted),
 		style.Hover(style.Background(theme.HoverBg), style.TextColor(style.Palette.Text)),
 	)
+	btn.Tooltip(func() string {
+		if folded() {
+			return locales.SessionReadonly()
+		}
+		return ""
+	})
 	btn.Children(func() {
 		theme.StaticIconFor(btn, "eye", 14, style.Palette.TextMuted, style.Palette.Text)
-		ui.Text(locales.SessionReadonly()).Style(theme.Text(theme.TextSM), style.FontWeight(500))
+		ui.Show(func() bool { return !folded() }, func() {
+			ui.Text(locales.SessionReadonly()).Style(theme.Text(theme.TextSM), style.FontWeight(500))
+		})
 		theme.StaticIconFor(btn, "chevron-down", 12, style.Palette.TextMuted, style.Palette.Text)
 	})
 	btn.Menu(func(m *ui.Menu) {

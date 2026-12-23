@@ -15,6 +15,12 @@ const (
 	InterruptedQuestion = "question"
 	InterruptedTurn     = "turn"
 
+	StrategyScratch    = "scratch"
+	StrategyReadonly   = "shared-readonly"
+	StrategyShared     = "shared-rw"
+	StrategySerialized = "non-git-serialized"
+	StrategyWorktree   = "git-worktree"
+
 	AccessReadonly = "readonly"
 	AccessWrite    = "write"
 )
@@ -25,6 +31,7 @@ type DispatchDiffStats struct {
 	Deletions    int  `json:"deletions"`
 	Dirty        bool `json:"dirty"`
 	AheadCommits int  `json:"aheadCommits"`
+	Untracked    int  `json:"untracked,omitempty"`
 }
 
 type DispatchRecord struct {
@@ -32,6 +39,8 @@ type DispatchRecord struct {
 	ChildSessionID string             `json:"childSessionId"`
 	Title          string             `json:"title"`
 	Strategy       string             `json:"strategy"`
+	Cwd            string             `json:"cwd,omitempty"`
+	ProjectCwd     string             `json:"projectCwd,omitempty"`
 	WorktreePath   string             `json:"worktreePath,omitempty"`
 	Status         string             `json:"status"`
 	Summary        string             `json:"summary,omitempty"`

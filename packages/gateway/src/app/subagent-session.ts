@@ -23,6 +23,7 @@ const WITHHELD = [
 ]
 const ALWAYS = [SUBAGENT_SEND_TOOL, SUBAGENT_ANSWER_TOOL, SUBAGENT_LIST_TOOL]
 const MCP_PREFIX = "mcp__"
+export const MCP_TOOLS = `${MCP_PREFIX}*`
 
 function replyTool(schema: Record<string, unknown>): ToolDefinition {
   return {
@@ -55,7 +56,7 @@ export function subagentToolOptions(
   return {
     ...custom,
     tools: [...new Set([...picked, ...ALWAYS, ...(schema ? [SUBAGENT_REPLY_TOOL] : [])])],
-    excludeTools: [...WITHHELD, ...(mcp ? [] : [`${MCP_PREFIX}*`])],
+    excludeTools: [...WITHHELD, ...(mcp ? [] : [MCP_TOOLS])],
   }
 }
 

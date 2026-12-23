@@ -71,6 +71,10 @@ export async function runDailyNotesScenario(binPath) {
         await app.waitForKey("daily-editor")
         await app.waitForText(today)
         assert.equal(await stored(), "", "opening must not create a note")
+        await app.pressKey("view-chat")
+        await app.waitForNoKey("daily-editor")
+        await app.pressKey("view-daily")
+        await app.waitForKey("daily-editor")
 
         await app.focusKey("daily-editor")
         for (const text of ["-", " ", "[", " ", "]", " ", "升级依赖"]) await app.type(text)
@@ -110,6 +114,15 @@ export async function runDailyNotesScenario(binPath) {
           return text.includes("正在写没断") && text.includes("旁边追加的一行")
         }, "the caret survives a live edit")
 
+        await app.key("End")
+        await app.key("Enter")
+        for (const text of ["[文档](https://example.com/a", ")"]) await app.type(text)
+        await waitUntil(
+          async () => (await stored()).includes("[文档](https://example.com/a)"),
+          "a typed link is saved as a link",
+        )
+        await app.waitForNoText("https://example.com/a")
+
         await app.key("Ctrl+Home")
         await app.key("Shift+End")
         await app.pressKey("daily-comment")
@@ -121,7 +134,14 @@ export async function runDailyNotesScenario(binPath) {
         assert.equal((await stored()).includes("只看破坏性变更"), false)
         const [comment] = await gw.gateway.dailyNotes.comments(today)
         assert.equal(comment.body, "只看破坏性变更")
-        await app.waitForText(/每日笔记 · 3 项待办 · 1 条批注|每日笔记 · 2 项待办 · 1 条批注/)
+        await app.waitForText(/每日笔记 · 4 项待办 · 1 条批注/)
+
+        await app.pressKey(`daily-comment-delete:${comment.id}`)
+        await app.waitForNoKey(`daily-comment:${comment.id}`)
+        await app.waitForText("批注已删除")
+        await app.pressText("撤销")
+        await app.waitForKey(`daily-comment:${comment.id}`)
+        assert.deepEqual(await gw.gateway.dailyNotes.comments(today), [comment])
 
         await app.pressKey(`daily-comment-send:${comment.id}`)
         await waitUntil(

@@ -57,6 +57,7 @@ async function harness(
   isDispatcher: boolean,
   respond: (call: GatewayCall) => Record<string, unknown> = () => ({}),
   records: DispatchRecord[] = [],
+  worktree?: string,
 ) {
   const events = createEventBus()
   const tools = new Map<string, ToolDefinition>()
@@ -67,7 +68,15 @@ async function harness(
     const { call, respond: answer } = data as GatewayCallEnvelope
 
     if (call.op === "dispatcher.context") {
-      answer({ ok: true, result: { op: call.op, dispatcher: isDispatcher, records } })
+      answer({
+        ok: true,
+        result: {
+          op: call.op,
+          dispatcher: isDispatcher,
+          records,
+          ...(worktree ? { worktree } : {}),
+        },
+      })
       return
     }
     calls.push(call)
@@ -101,6 +110,17 @@ describe("调度器扩展", () => {
 
     expect([...h.tools.keys()]).toEqual([])
     expect(await h.prompt()).toBeUndefined()
+  })
+
+  it("worktree 任务会话的系统提示要求先提交再汇报", async () => {
+    const h = await harness(false, undefined, [], "g:/.piggy-worktrees/a/b")
+
+    expect([...h.tools.keys()]).toEqual([])
+    const prompt = (await h.prompt())!.systemPrompt
+
+    expect(prompt.startsWith("原提示\n\n# Task worktree")).toBe(true)
+    expect(prompt).toContain("g:/.piggy-worktrees/a/b")
+    expect(prompt).toMatch(/`git commit` here/)
   })
 
   it("调度器会话注册全部工具，必填参数明确", async () => {
@@ -153,6 +173,7 @@ describe("调度器扩展", () => {
       strategy: "git-worktree",
       access: "write",
       cwd: "g:/w",
+      projectCwd: "g:/repo",
     }
     const h = await harness(true, () => started)
     const sent = await h.run("dispatch_task", { title: "修登录", prompt: "修", isolate: true })
@@ -175,8 +196,11 @@ describe("调度器扩展", () => {
         title: "修登录",
         status: "dispatched",
         strategy: "git-worktree",
+        cwd: "g:/w",
+        projectCwd: "g:/repo",
       },
     })
+    expect(sent.content[0]!.text).toMatch(/commit its changes in the worktree/)
 
     const blocked = await harness(true, () => ({
       status: "blocked",

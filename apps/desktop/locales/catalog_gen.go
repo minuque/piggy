@@ -2974,13 +2974,13 @@ func (msgs Messages) TabsScrollForward() string {
 	return Catalog.Format(msgs.locale, "tabsScrollForward", nil)
 }
 
-// TurnAborted says "Abort"
+// TurnAborted says "Stopped"
 // in the language the app shows.
 func TurnAborted() string {
 	return Catalog.Say("turnAborted", nil)
 }
 
-// TurnAborted says "Abort"
+// TurnAborted says "Stopped"
 // in the language of msgs.
 func (msgs Messages) TurnAborted() string {
 	return Catalog.Format(msgs.locale, "turnAborted", nil)
@@ -5866,6 +5866,18 @@ func (msgs Messages) ToolTerminalClosing() string {
 	return Catalog.Format(msgs.locale, "toolTerminalClosing", nil)
 }
 
+// ToolTerminalAlreadyClosed says "Terminal was already closed"
+// in the language the app shows.
+func ToolTerminalAlreadyClosed() string {
+	return Catalog.Say("toolTerminalAlreadyClosed", nil)
+}
+
+// ToolTerminalAlreadyClosed says "Terminal was already closed"
+// in the language of msgs.
+func (msgs Messages) ToolTerminalAlreadyClosed() string {
+	return Catalog.Format(msgs.locale, "toolTerminalAlreadyClosed", nil)
+}
+
 // ToolSubagentStarted says "Started subagent"
 // in the language the app shows.
 func ToolSubagentStarted() string {
@@ -6634,6 +6646,42 @@ func (msgs Messages) DailyDispatch() string {
 	return Catalog.Format(msgs.locale, "dailyDispatch", nil)
 }
 
+// DailyLink says "Link"
+// in the language the app shows.
+func DailyLink() string {
+	return Catalog.Say("dailyLink", nil)
+}
+
+// DailyLink says "Link"
+// in the language of msgs.
+func (msgs Messages) DailyLink() string {
+	return Catalog.Format(msgs.locale, "dailyLink", nil)
+}
+
+// DailyLinkPlaceholder says "Paste or type a URL"
+// in the language the app shows.
+func DailyLinkPlaceholder() string {
+	return Catalog.Say("dailyLinkPlaceholder", nil)
+}
+
+// DailyLinkPlaceholder says "Paste or type a URL"
+// in the language of msgs.
+func (msgs Messages) DailyLinkPlaceholder() string {
+	return Catalog.Format(msgs.locale, "dailyLinkPlaceholder", nil)
+}
+
+// DailyLinkInvalid says "This is not a usable URL"
+// in the language the app shows.
+func DailyLinkInvalid() string {
+	return Catalog.Say("dailyLinkInvalid", nil)
+}
+
+// DailyLinkInvalid says "This is not a usable URL"
+// in the language of msgs.
+func (msgs Messages) DailyLinkInvalid() string {
+	return Catalog.Format(msgs.locale, "dailyLinkInvalid", nil)
+}
+
 // DailyComments says "Comments"
 // in the language the app shows.
 func DailyComments() string {
@@ -6704,6 +6752,18 @@ func DailyCommentResolved() string {
 // in the language of msgs.
 func (msgs Messages) DailyCommentResolved() string {
 	return Catalog.Format(msgs.locale, "dailyCommentResolved", nil)
+}
+
+// DailyCommentRemoved says "Comment deleted"
+// in the language the app shows.
+func DailyCommentRemoved() string {
+	return Catalog.Say("dailyCommentRemoved", nil)
+}
+
+// DailyCommentRemoved says "Comment deleted"
+// in the language of msgs.
+func (msgs Messages) DailyCommentRemoved() string {
+	return Catalog.Format(msgs.locale, "dailyCommentRemoved", nil)
 }
 
 // DailyDispatchMessage says "From my daily note of {date}:\n\n{excerpt}"
@@ -6884,6 +6944,18 @@ func BoardLoadFailed() string {
 // in the language of msgs.
 func (msgs Messages) BoardLoadFailed() string {
 	return Catalog.Format(msgs.locale, "boardLoadFailed", nil)
+}
+
+// BoardLoading says "Opening the board…"
+// in the language the app shows.
+func BoardLoading() string {
+	return Catalog.Say("boardLoading", nil)
+}
+
+// BoardLoading says "Opening the board…"
+// in the language of msgs.
+func (msgs Messages) BoardLoading() string {
+	return Catalog.Format(msgs.locale, "boardLoading", nil)
 }
 
 // BoardEditMermaid says "Edit on board"
@@ -7666,6 +7738,90 @@ func (msgs Messages) DispatchFiles(count int) string {
 	return Catalog.Format(msgs.locale, "dispatchFiles", map[string]any{"count": count})
 }
 
+// DispatchNewFiles says "{count, plural, one {# new file} other {# new files}}"
+// in the language the app shows.
+func DispatchNewFiles(count int) string {
+	return Catalog.Say("dispatchNewFiles", map[string]any{"count": count})
+}
+
+// DispatchNewFiles says "{count, plural, one {# new file} other {# new files}}"
+// in the language of msgs.
+func (msgs Messages) DispatchNewFiles(count int) string {
+	return Catalog.Format(msgs.locale, "dispatchNewFiles", map[string]any{"count": count})
+}
+
+// DispatchUncommitted says "Changes are not committed yet. Commit them to merge."
+// in the language the app shows.
+func DispatchUncommitted() string {
+	return Catalog.Say("dispatchUncommitted", nil)
+}
+
+// DispatchUncommitted says "Changes are not committed yet. Commit them to merge."
+// in the language of msgs.
+func (msgs Messages) DispatchUncommitted() string {
+	return Catalog.Format(msgs.locale, "dispatchUncommitted", nil)
+}
+
+// WorkspaceScratch says "Temporary folder"
+// in the language the app shows.
+func WorkspaceScratch() string {
+	return Catalog.Say("workspaceScratch", nil)
+}
+
+// WorkspaceScratch says "Temporary folder"
+// in the language of msgs.
+func (msgs Messages) WorkspaceScratch() string {
+	return Catalog.Format(msgs.locale, "workspaceScratch", nil)
+}
+
+// WorkspaceReadonly says "Read-only"
+// in the language the app shows.
+func WorkspaceReadonly() string {
+	return Catalog.Say("workspaceReadonly", nil)
+}
+
+// WorkspaceReadonly says "Read-only"
+// in the language of msgs.
+func (msgs Messages) WorkspaceReadonly() string {
+	return Catalog.Format(msgs.locale, "workspaceReadonly", nil)
+}
+
+// WorkspaceShared says "Shared folder"
+// in the language the app shows.
+func WorkspaceShared() string {
+	return Catalog.Say("workspaceShared", nil)
+}
+
+// WorkspaceShared says "Shared folder"
+// in the language of msgs.
+func (msgs Messages) WorkspaceShared() string {
+	return Catalog.Format(msgs.locale, "workspaceShared", nil)
+}
+
+// WorkspaceSerialized says "Exclusive folder"
+// in the language the app shows.
+func WorkspaceSerialized() string {
+	return Catalog.Say("workspaceSerialized", nil)
+}
+
+// WorkspaceSerialized says "Exclusive folder"
+// in the language of msgs.
+func (msgs Messages) WorkspaceSerialized() string {
+	return Catalog.Format(msgs.locale, "workspaceSerialized", nil)
+}
+
+// WorkspaceWorktree says "Worktree"
+// in the language the app shows.
+func WorkspaceWorktree() string {
+	return Catalog.Say("workspaceWorktree", nil)
+}
+
+// WorkspaceWorktree says "Worktree"
+// in the language of msgs.
+func (msgs Messages) WorkspaceWorktree() string {
+	return Catalog.Format(msgs.locale, "workspaceWorktree", nil)
+}
+
 // DispatchAnswer says "Answer"
 // in the language the app shows.
 func DispatchAnswer() string {
@@ -7724,6 +7880,54 @@ func DispatchAck() string {
 // in the language of msgs.
 func (msgs Messages) DispatchAck() string {
 	return Catalog.Format(msgs.locale, "dispatchAck", nil)
+}
+
+// DispatchAckAll says "Dismiss all"
+// in the language the app shows.
+func DispatchAckAll() string {
+	return Catalog.Say("dispatchAckAll", nil)
+}
+
+// DispatchAckAll says "Dismiss all"
+// in the language of msgs.
+func (msgs Messages) DispatchAckAll() string {
+	return Catalog.Format(msgs.locale, "dispatchAckAll", nil)
+}
+
+// DispatchCommit says "Ask to commit"
+// in the language the app shows.
+func DispatchCommit() string {
+	return Catalog.Say("dispatchCommit", nil)
+}
+
+// DispatchCommit says "Ask to commit"
+// in the language of msgs.
+func (msgs Messages) DispatchCommit() string {
+	return Catalog.Format(msgs.locale, "dispatchCommit", nil)
+}
+
+// DispatchCommitMessage says "Review the uncommitted changes in this worktree and commit the ones that belong to the task, with a clear message, so…"
+// in the language the app shows.
+func DispatchCommitMessage() string {
+	return Catalog.Say("dispatchCommitMessage", nil)
+}
+
+// DispatchCommitMessage says "Review the uncommitted changes in this worktree and commit the ones that belong to the task, with a clear message, so…"
+// in the language of msgs.
+func (msgs Messages) DispatchCommitMessage() string {
+	return Catalog.Format(msgs.locale, "dispatchCommitMessage", nil)
+}
+
+// DispatchCommitSent says "Asked “{title}” to commit"
+// in the language the app shows.
+func DispatchCommitSent(title string) string {
+	return Catalog.Say("dispatchCommitSent", map[string]any{"title": title})
+}
+
+// DispatchCommitSent says "Asked “{title}” to commit"
+// in the language of msgs.
+func (msgs Messages) DispatchCommitSent(title string) string {
+	return Catalog.Format(msgs.locale, "dispatchCommitSent", map[string]any{"title": title})
 }
 
 // DispatchMerged says "Merged “{title}”"
@@ -7820,6 +8024,402 @@ func ErrDispatchCleanup(error string) string {
 // in the language of msgs.
 func (msgs Messages) ErrDispatchCleanup(error string) string {
 	return Catalog.Format(msgs.locale, "errDispatchCleanup", map[string]any{"error": error})
+}
+
+// ErrDispatchCommit says "Couldn't ask the task to commit: {error}"
+// in the language the app shows.
+func ErrDispatchCommit(error string) string {
+	return Catalog.Say("errDispatchCommit", map[string]any{"error": error})
+}
+
+// ErrDispatchCommit says "Couldn't ask the task to commit: {error}"
+// in the language of msgs.
+func (msgs Messages) ErrDispatchCommit(error string) string {
+	return Catalog.Format(msgs.locale, "errDispatchCommit", map[string]any{"error": error})
+}
+
+// ReasonMainDirty says "the main workspace has uncommitted changes; commit or clear them first"
+// in the language the app shows.
+func ReasonMainDirty() string {
+	return Catalog.Say("reasonMainDirty", nil)
+}
+
+// ReasonMainDirty says "the main workspace has uncommitted changes; commit or clear them first"
+// in the language of msgs.
+func (msgs Messages) ReasonMainDirty() string {
+	return Catalog.Format(msgs.locale, "reasonMainDirty", nil)
+}
+
+// ReasonWorktreeDirty says "the worktree has uncommitted changes; commit them first"
+// in the language the app shows.
+func ReasonWorktreeDirty() string {
+	return Catalog.Say("reasonWorktreeDirty", nil)
+}
+
+// ReasonWorktreeDirty says "the worktree has uncommitted changes; commit them first"
+// in the language of msgs.
+func (msgs Messages) ReasonWorktreeDirty() string {
+	return Catalog.Format(msgs.locale, "reasonWorktreeDirty", nil)
+}
+
+// ReasonWorktreeUnmerged says "the worktree has commits that are not merged yet"
+// in the language the app shows.
+func ReasonWorktreeUnmerged() string {
+	return Catalog.Say("reasonWorktreeUnmerged", nil)
+}
+
+// ReasonWorktreeUnmerged says "the worktree has commits that are not merged yet"
+// in the language of msgs.
+func (msgs Messages) ReasonWorktreeUnmerged() string {
+	return Catalog.Format(msgs.locale, "reasonWorktreeUnmerged", nil)
+}
+
+// ReasonDetached says "the main workspace is not on a branch; switch to one first"
+// in the language the app shows.
+func ReasonDetached() string {
+	return Catalog.Say("reasonDetached", nil)
+}
+
+// ReasonDetached says "the main workspace is not on a branch; switch to one first"
+// in the language of msgs.
+func (msgs Messages) ReasonDetached() string {
+	return Catalog.Format(msgs.locale, "reasonDetached", nil)
+}
+
+// ReasonMerging says "another merge is under way in the main workspace"
+// in the language the app shows.
+func ReasonMerging() string {
+	return Catalog.Say("reasonMerging", nil)
+}
+
+// ReasonMerging says "another merge is under way in the main workspace"
+// in the language of msgs.
+func (msgs Messages) ReasonMerging() string {
+	return Catalog.Format(msgs.locale, "reasonMerging", nil)
+}
+
+// ReasonNothingToMerge says "there are no commits to merge"
+// in the language the app shows.
+func ReasonNothingToMerge() string {
+	return Catalog.Say("reasonNothingToMerge", nil)
+}
+
+// ReasonNothingToMerge says "there are no commits to merge"
+// in the language of msgs.
+func (msgs Messages) ReasonNothingToMerge() string {
+	return Catalog.Format(msgs.locale, "reasonNothingToMerge", nil)
+}
+
+// ReasonConflicts says "conflicts in {files}; the merge was undone"
+// in the language the app shows.
+func ReasonConflicts(files string) string {
+	return Catalog.Say("reasonConflicts", map[string]any{"files": files})
+}
+
+// ReasonConflicts says "conflicts in {files}; the merge was undone"
+// in the language of msgs.
+func (msgs Messages) ReasonConflicts(files string) string {
+	return Catalog.Format(msgs.locale, "reasonConflicts", map[string]any{"files": files})
+}
+
+// ReasonMergeStuck says "the merge failed and was not undone; check the main workspace"
+// in the language the app shows.
+func ReasonMergeStuck() string {
+	return Catalog.Say("reasonMergeStuck", nil)
+}
+
+// ReasonMergeStuck says "the merge failed and was not undone; check the main workspace"
+// in the language of msgs.
+func (msgs Messages) ReasonMergeStuck() string {
+	return Catalog.Format(msgs.locale, "reasonMergeStuck", nil)
+}
+
+// ReasonMergeFailed says "Git could not merge, and the main workspace is unchanged"
+// in the language the app shows.
+func ReasonMergeFailed() string {
+	return Catalog.Say("reasonMergeFailed", nil)
+}
+
+// ReasonMergeFailed says "Git could not merge, and the main workspace is unchanged"
+// in the language of msgs.
+func (msgs Messages) ReasonMergeFailed() string {
+	return Catalog.Format(msgs.locale, "reasonMergeFailed", nil)
+}
+
+// ReasonWorktreeFailed says "Git could not create the worktree"
+// in the language the app shows.
+func ReasonWorktreeFailed() string {
+	return Catalog.Say("reasonWorktreeFailed", nil)
+}
+
+// ReasonWorktreeFailed says "Git could not create the worktree"
+// in the language of msgs.
+func (msgs Messages) ReasonWorktreeFailed() string {
+	return Catalog.Format(msgs.locale, "reasonWorktreeFailed", nil)
+}
+
+// ReasonStillRunning says "it is still running; wait for it or stop it first"
+// in the language the app shows.
+func ReasonStillRunning() string {
+	return Catalog.Say("reasonStillRunning", nil)
+}
+
+// ReasonStillRunning says "it is still running; wait for it or stop it first"
+// in the language of msgs.
+func (msgs Messages) ReasonStillRunning() string {
+	return Catalog.Format(msgs.locale, "reasonStillRunning", nil)
+}
+
+// ReasonFolderOpen says "a session is still using this folder"
+// in the language the app shows.
+func ReasonFolderOpen() string {
+	return Catalog.Say("reasonFolderOpen", nil)
+}
+
+// ReasonFolderOpen says "a session is still using this folder"
+// in the language of msgs.
+func (msgs Messages) ReasonFolderOpen() string {
+	return Catalog.Format(msgs.locale, "reasonFolderOpen", nil)
+}
+
+// ReasonFolderBusy says "another session is writing in this folder"
+// in the language the app shows.
+func ReasonFolderBusy() string {
+	return Catalog.Say("reasonFolderBusy", nil)
+}
+
+// ReasonFolderBusy says "another session is writing in this folder"
+// in the language of msgs.
+func (msgs Messages) ReasonFolderBusy() string {
+	return Catalog.Format(msgs.locale, "reasonFolderBusy", nil)
+}
+
+// ReasonNotGit says "this folder is not a Git repository"
+// in the language the app shows.
+func ReasonNotGit() string {
+	return Catalog.Say("reasonNotGit", nil)
+}
+
+// ReasonNotGit says "this folder is not a Git repository"
+// in the language of msgs.
+func (msgs Messages) ReasonNotGit() string {
+	return Catalog.Format(msgs.locale, "reasonNotGit", nil)
+}
+
+// ReasonNoCommits says "the repository has no commits yet"
+// in the language the app shows.
+func ReasonNoCommits() string {
+	return Catalog.Say("reasonNoCommits", nil)
+}
+
+// ReasonNoCommits says "the repository has no commits yet"
+// in the language of msgs.
+func (msgs Messages) ReasonNoCommits() string {
+	return Catalog.Format(msgs.locale, "reasonNoCommits", nil)
+}
+
+// ReasonNoFolder says "the folder does not exist"
+// in the language the app shows.
+func ReasonNoFolder() string {
+	return Catalog.Say("reasonNoFolder", nil)
+}
+
+// ReasonNoFolder says "the folder does not exist"
+// in the language of msgs.
+func (msgs Messages) ReasonNoFolder() string {
+	return Catalog.Format(msgs.locale, "reasonNoFolder", nil)
+}
+
+// ReasonTaskGone says "the task no longer exists"
+// in the language the app shows.
+func ReasonTaskGone() string {
+	return Catalog.Say("reasonTaskGone", nil)
+}
+
+// ReasonTaskGone says "the task no longer exists"
+// in the language of msgs.
+func (msgs Messages) ReasonTaskGone() string {
+	return Catalog.Format(msgs.locale, "reasonTaskGone", nil)
+}
+
+// ReasonSessionGone says "the session no longer exists"
+// in the language the app shows.
+func ReasonSessionGone() string {
+	return Catalog.Say("reasonSessionGone", nil)
+}
+
+// ReasonSessionGone says "the session no longer exists"
+// in the language of msgs.
+func (msgs Messages) ReasonSessionGone() string {
+	return Catalog.Format(msgs.locale, "reasonSessionGone", nil)
+}
+
+// ReasonInWorktree says "it already works in a worktree"
+// in the language the app shows.
+func ReasonInWorktree() string {
+	return Catalog.Say("reasonInWorktree", nil)
+}
+
+// ReasonInWorktree says "it already works in a worktree"
+// in the language of msgs.
+func (msgs Messages) ReasonInWorktree() string {
+	return Catalog.Format(msgs.locale, "reasonInWorktree", nil)
+}
+
+// ReasonNoWorktree says "there is nothing to merge or clean up"
+// in the language the app shows.
+func ReasonNoWorktree() string {
+	return Catalog.Say("reasonNoWorktree", nil)
+}
+
+// ReasonNoWorktree says "there is nothing to merge or clean up"
+// in the language of msgs.
+func (msgs Messages) ReasonNoWorktree() string {
+	return Catalog.Format(msgs.locale, "reasonNoWorktree", nil)
+}
+
+// ReasonBoardEmpty says "the board is empty"
+// in the language the app shows.
+func ReasonBoardEmpty() string {
+	return Catalog.Say("reasonBoardEmpty", nil)
+}
+
+// ReasonBoardEmpty says "the board is empty"
+// in the language of msgs.
+func (msgs Messages) ReasonBoardEmpty() string {
+	return Catalog.Format(msgs.locale, "reasonBoardEmpty", nil)
+}
+
+// ReasonBoardNoElement says "that element is not on the board"
+// in the language the app shows.
+func ReasonBoardNoElement() string {
+	return Catalog.Say("reasonBoardNoElement", nil)
+}
+
+// ReasonBoardNoElement says "that element is not on the board"
+// in the language of msgs.
+func (msgs Messages) ReasonBoardNoElement() string {
+	return Catalog.Format(msgs.locale, "reasonBoardNoElement", nil)
+}
+
+// ReasonBoardChanged says "the board has changed since it was read"
+// in the language the app shows.
+func ReasonBoardChanged() string {
+	return Catalog.Say("reasonBoardChanged", nil)
+}
+
+// ReasonBoardChanged says "the board has changed since it was read"
+// in the language of msgs.
+func (msgs Messages) ReasonBoardChanged() string {
+	return Catalog.Format(msgs.locale, "reasonBoardChanged", nil)
+}
+
+// ReasonBoardStart says "the board did not start in time"
+// in the language the app shows.
+func ReasonBoardStart() string {
+	return Catalog.Say("reasonBoardStart", nil)
+}
+
+// ReasonBoardStart says "the board did not start in time"
+// in the language of msgs.
+func (msgs Messages) ReasonBoardStart() string {
+	return Catalog.Format(msgs.locale, "reasonBoardStart", nil)
+}
+
+// ReasonMermaid says "this Mermaid diagram could not be converted"
+// in the language the app shows.
+func ReasonMermaid() string {
+	return Catalog.Say("reasonMermaid", nil)
+}
+
+// ReasonMermaid says "this Mermaid diagram could not be converted"
+// in the language of msgs.
+func (msgs Messages) ReasonMermaid() string {
+	return Catalog.Format(msgs.locale, "reasonMermaid", nil)
+}
+
+// ReasonNoCredentials says "sign in to this provider first"
+// in the language the app shows.
+func ReasonNoCredentials() string {
+	return Catalog.Say("reasonNoCredentials", nil)
+}
+
+// ReasonNoCredentials says "sign in to this provider first"
+// in the language of msgs.
+func (msgs Messages) ReasonNoCredentials() string {
+	return Catalog.Format(msgs.locale, "reasonNoCredentials", nil)
+}
+
+// ReasonNoModel says "this model is not available"
+// in the language the app shows.
+func ReasonNoModel() string {
+	return Catalog.Say("reasonNoModel", nil)
+}
+
+// ReasonNoModel says "this model is not available"
+// in the language of msgs.
+func (msgs Messages) ReasonNoModel() string {
+	return Catalog.Format(msgs.locale, "reasonNoModel", nil)
+}
+
+// ReasonNoReferenceImages says "this model does not accept images"
+// in the language the app shows.
+func ReasonNoReferenceImages() string {
+	return Catalog.Say("reasonNoReferenceImages", nil)
+}
+
+// ReasonNoReferenceImages says "this model does not accept images"
+// in the language of msgs.
+func (msgs Messages) ReasonNoReferenceImages() string {
+	return Catalog.Format(msgs.locale, "reasonNoReferenceImages", nil)
+}
+
+// ReasonImageFile says "the image could not be read"
+// in the language the app shows.
+func ReasonImageFile() string {
+	return Catalog.Say("reasonImageFile", nil)
+}
+
+// ReasonImageFile says "the image could not be read"
+// in the language of msgs.
+func (msgs Messages) ReasonImageFile() string {
+	return Catalog.Format(msgs.locale, "reasonImageFile", nil)
+}
+
+// ReasonOffline says "the gateway is not connected"
+// in the language the app shows.
+func ReasonOffline() string {
+	return Catalog.Say("reasonOffline", nil)
+}
+
+// ReasonOffline says "the gateway is not connected"
+// in the language of msgs.
+func (msgs Messages) ReasonOffline() string {
+	return Catalog.Format(msgs.locale, "reasonOffline", nil)
+}
+
+// ReasonTimeout says "the request timed out"
+// in the language the app shows.
+func ReasonTimeout() string {
+	return Catalog.Say("reasonTimeout", nil)
+}
+
+// ReasonTimeout says "the request timed out"
+// in the language of msgs.
+func (msgs Messages) ReasonTimeout() string {
+	return Catalog.Format(msgs.locale, "reasonTimeout", nil)
+}
+
+// ReasonBadArguments says "invalid arguments"
+// in the language the app shows.
+func ReasonBadArguments() string {
+	return Catalog.Say("reasonBadArguments", nil)
+}
+
+// ReasonBadArguments says "invalid arguments"
+// in the language of msgs.
+func (msgs Messages) ReasonBadArguments() string {
+	return Catalog.Format(msgs.locale, "reasonBadArguments", nil)
 }
 
 // SessionReadonly says "Read-only"
@@ -8252,6 +8852,18 @@ func StepsDone() string {
 // in the language of msgs.
 func (msgs Messages) StepsDone() string {
 	return Catalog.Format(msgs.locale, "stepsDone", nil)
+}
+
+// StepsFailed says "{count} failed"
+// in the language the app shows.
+func StepsFailed(count int) string {
+	return Catalog.Say("stepsFailed", map[string]any{"count": count})
+}
+
+// StepsFailed says "{count} failed"
+// in the language of msgs.
+func (msgs Messages) StepsFailed(count int) string {
+	return Catalog.Format(msgs.locale, "stepsFailed", map[string]any{"count": count})
 }
 
 // ToolsParallel says "{count, plural, one {Running # tool in parallel} other {Running # tools in parallel}}"
@@ -14218,6 +14830,18 @@ func (msgs Messages) TerminalOpenPanel() string {
 	return Catalog.Format(msgs.locale, "terminalOpenPanel", nil)
 }
 
+// TerminalClosed says "Terminal closed"
+// in the language the app shows.
+func TerminalClosed() string {
+	return Catalog.Say("terminalClosed", nil)
+}
+
+// TerminalClosed says "Terminal closed"
+// in the language of msgs.
+func (msgs Messages) TerminalClosed() string {
+	return Catalog.Format(msgs.locale, "terminalClosed", nil)
+}
+
 // TerminalExitCode says "exit {code}"
 // in the language the app shows.
 func TerminalExitCode(code int) string {
@@ -14650,6 +15274,66 @@ func (msgs Messages) ExtGroupPi() string {
 	return Catalog.Format(msgs.locale, "extGroupPi", nil)
 }
 
+// ExtCoreBadge says "Core"
+// in the language the app shows.
+func ExtCoreBadge() string {
+	return Catalog.Say("extCoreBadge", nil)
+}
+
+// ExtCoreBadge says "Core"
+// in the language of msgs.
+func (msgs Messages) ExtCoreBadge() string {
+	return Catalog.Format(msgs.locale, "extCoreBadge", nil)
+}
+
+// ExtCoreHint says "A core extension that piggy needs; it cannot be turned off."
+// in the language the app shows.
+func ExtCoreHint() string {
+	return Catalog.Say("extCoreHint", nil)
+}
+
+// ExtCoreHint says "A core extension that piggy needs; it cannot be turned off."
+// in the language of msgs.
+func (msgs Messages) ExtCoreHint() string {
+	return Catalog.Format(msgs.locale, "extCoreHint", nil)
+}
+
+// ExtSourceBuiltin says "Built in"
+// in the language the app shows.
+func ExtSourceBuiltin() string {
+	return Catalog.Say("extSourceBuiltin", nil)
+}
+
+// ExtSourceBuiltin says "Built in"
+// in the language of msgs.
+func (msgs Messages) ExtSourceBuiltin() string {
+	return Catalog.Format(msgs.locale, "extSourceBuiltin", nil)
+}
+
+// ExtSourcePiggy says "Installed in Piggy"
+// in the language the app shows.
+func ExtSourcePiggy() string {
+	return Catalog.Say("extSourcePiggy", nil)
+}
+
+// ExtSourcePiggy says "Installed in Piggy"
+// in the language of msgs.
+func (msgs Messages) ExtSourcePiggy() string {
+	return Catalog.Format(msgs.locale, "extSourcePiggy", nil)
+}
+
+// ExtSourcePi says "Installed in Pi"
+// in the language the app shows.
+func ExtSourcePi() string {
+	return Catalog.Say("extSourcePi", nil)
+}
+
+// ExtSourcePi says "Installed in Pi"
+// in the language of msgs.
+func (msgs Messages) ExtSourcePi() string {
+	return Catalog.Format(msgs.locale, "extSourcePi", nil)
+}
+
 // ExtEmptyPiggy says "No Piggy extensions"
 // in the language the app shows.
 func ExtEmptyPiggy() string {
@@ -14686,37 +15370,37 @@ func (msgs Messages) ExtTuiDisabled() string {
 	return Catalog.Format(msgs.locale, "extTuiDisabled", nil)
 }
 
-// ExtDiagCount says "{count} diagnostics"
+// ExtDiagCount says "{count, plural, one {# diagnostic} other {# diagnostics}}"
 // in the language the app shows.
 func ExtDiagCount(count int) string {
 	return Catalog.Say("extDiagCount", map[string]any{"count": count})
 }
 
-// ExtDiagCount says "{count} diagnostics"
+// ExtDiagCount says "{count, plural, one {# diagnostic} other {# diagnostics}}"
 // in the language of msgs.
 func (msgs Messages) ExtDiagCount(count int) string {
 	return Catalog.Format(msgs.locale, "extDiagCount", map[string]any{"count": count})
 }
 
-// ExtCmdCount says "{count} commands"
+// ExtCmdCount says "{count, plural, one {# command} other {# commands}}"
 // in the language the app shows.
 func ExtCmdCount(count int) string {
 	return Catalog.Say("extCmdCount", map[string]any{"count": count})
 }
 
-// ExtCmdCount says "{count} commands"
+// ExtCmdCount says "{count, plural, one {# command} other {# commands}}"
 // in the language of msgs.
 func (msgs Messages) ExtCmdCount(count int) string {
 	return Catalog.Format(msgs.locale, "extCmdCount", map[string]any{"count": count})
 }
 
-// ExtToolCount says "{count} tools"
+// ExtToolCount says "{count, plural, one {# tool} other {# tools}}"
 // in the language the app shows.
 func ExtToolCount(count int) string {
 	return Catalog.Say("extToolCount", map[string]any{"count": count})
 }
 
-// ExtToolCount says "{count} tools"
+// ExtToolCount says "{count, plural, one {# tool} other {# tools}}"
 // in the language of msgs.
 func (msgs Messages) ExtToolCount(count int) string {
 	return Catalog.Format(msgs.locale, "extToolCount", map[string]any{"count": count})
@@ -14770,13 +15454,13 @@ func (msgs Messages) ExtBannerClose() string {
 	return Catalog.Format(msgs.locale, "extBannerClose", nil)
 }
 
-// ExtBannerItems says "{count} items"
+// ExtBannerItems says "{count, plural, one {# item} other {# items}}"
 // in the language the app shows.
 func ExtBannerItems(count int) string {
 	return Catalog.Say("extBannerItems", map[string]any{"count": count})
 }
 
-// ExtBannerItems says "{count} items"
+// ExtBannerItems says "{count, plural, one {# item} other {# items}}"
 // in the language of msgs.
 func (msgs Messages) ExtBannerItems(count int) string {
 	return Catalog.Format(msgs.locale, "extBannerItems", map[string]any{"count": count})

@@ -12,6 +12,7 @@ func TestDescribeTerminal(t *testing.T) {
 		{"输入显示按键", "terminal_send", `{"terminalId":"t1","text":"npm test","keys":["Enter"]}`, `{"subject":{"terminalId":"t1","title":"站点"}}`, "已输入终端", "站点 · npm test Enter"},
 		{"输入还没有结果时带终端编号", "terminal_send", `{"terminalId":"t1","data":"y"}`, ``, "已输入终端", "t1 · y"},
 		{"还没有结果时用参数", "terminal_read", `{"terminalId":"t1"}`, ``, "已读取终端", "t1"},
+		{"重复关闭另说", "terminal_close", `{"terminalId":"t1"}`, `{"subject":{"terminalId":"t1","status":"closed","missing":true}}`, "终端早已关闭", "t1"},
 		{"其他工具不变", "web_search", `{}`, ``, "web_search", ""},
 	}
 	for _, c := range cases {

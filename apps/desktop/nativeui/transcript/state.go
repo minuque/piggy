@@ -115,6 +115,7 @@ type State struct {
 	HasSessions      func() bool
 	CanAnnotate      func() bool
 	noteState
+	revealState
 	OnNote func(entryID, quote, comment string, send bool)
 }
 
@@ -215,22 +216,6 @@ func (s *State) HoldPlace() {
 	if s.activePane.listEl != nil {
 		s.activePane.listEl.HoldPlace()
 	}
-}
-
-func (s *State) ScrollToRowID(entryID string) bool {
-	p := s.activePane
-	if p.listEl == nil || entryID == "" {
-		return false
-	}
-	prefix := entryID + ":"
-	for i, sl := range p.slots {
-		if sl.ID == entryID || strings.HasPrefix(sl.ID, prefix) {
-			s.glideTo(i, style.Center)
-			s.flashRow(p, sl.ID)
-			return true
-		}
-	}
-	return false
 }
 
 func (s *State) SyncStatus(hub *session.Hub) {

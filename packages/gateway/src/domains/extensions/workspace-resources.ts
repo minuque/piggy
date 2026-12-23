@@ -39,10 +39,12 @@ export class WorkspaceResources {
     return this.slot(canonicalizePath(workspace)).catch(() => undefined)
   }
 
-  async take(cwd: string): Promise<DefaultResourceLoader | undefined> {
+  async take(cwd: string, mcp = true): Promise<DefaultResourceLoader | undefined> {
     if (this.options.disabled || this.disposed) return undefined
 
     const key = canonicalizePath(cwd)
+
+    if (!mcp) return createResourceLoader(key, { ...this.options, mcp }, this.events)
     const pending = this.slot(key)
     const slot = await pending
 

@@ -180,10 +180,14 @@ export class Dispatcher {
       },
       "dispatcher.context": ({ sessionId }) => {
         const dispatcher = this.isDispatcher(sessionId)
+        const task = this.options.ledger.byChild(sessionId)
+        const worktree = task?.access === "write" && !task.cleaned && task.worktreePath
+
         return {
           op: "dispatcher.context",
           dispatcher,
           records: dispatcher ? this.openRecords() : [],
+          ...(worktree ? { worktree } : {}),
         }
       },
     }
@@ -458,6 +462,7 @@ export class Dispatcher {
       strategy: record.strategy,
       access: record.access,
       cwd: record.cwd,
+      ...(record.projectCwd ? { projectCwd: record.projectCwd } : {}),
       ...(record.worktreePath ? { worktreePath: record.worktreePath } : {}),
     }
   }

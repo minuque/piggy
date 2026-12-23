@@ -83,7 +83,7 @@ import { createSharedEventBus } from "../infra/event-bus.js"
 import { piggyHomeFile } from "../infra/piggy-file.js"
 import { ExtensionAllowlist, extensionKey } from "../store/extension-allowlist.js"
 import { createDefaultRuntime } from "./service-support.js"
-import { occupancyMode, sessionToolOptions } from "./session-tools.js"
+import { occupancyMode, reachesMcp, sessionToolOptions } from "./session-tools.js"
 import { WorkspaceService, type WorkspaceGrant } from "./workspace-service.js"
 
 export type Runtime = Awaited<ReturnType<typeof ModelRuntime.create>>
@@ -528,10 +528,16 @@ export class PiHostService implements SessionService {
     options: Pick<CreateAgentSessionOptions, "model" | "thinkingLevel"> = {},
   ): Promise<PiHostSession> {
     const cwd = canonicalizePath(manager.getCwd())
-    const loader = await this.resources.take(cwd)
     const entries = manager.getEntries()
     const access = readSessionAccess(entries)
     const subagent = readSubagentSpec(entries, manager.getSessionId())
+    const tools = sessionToolOptions(
+      access,
+      subagent,
+      this.launchTools(manager, cwd, access),
+      isDispatcherSession(entries, manager.getSessionId()),
+    )
+    const loader = await this.resources.take(cwd, reachesMcp(tools))
     const { session } = await this.sessionFactory()({
       cwd,
       ...(this.options.agentDir ? { agentDir: this.options.agentDir } : {}),
@@ -539,12 +545,7 @@ export class PiHostService implements SessionService {
       sessionManager: manager,
       ...(loader ? { resourceLoader: loader } : {}),
       ...options,
-      ...sessionToolOptions(
-        access,
-        subagent,
-        this.launchTools(manager, cwd, access),
-        isDispatcherSession(entries, manager.getSessionId()),
-      ),
+      ...tools,
     })
     return this.trackSession(session)
   }

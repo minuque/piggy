@@ -334,6 +334,14 @@ describe("每日笔记接入网关", () => {
     ).toMatchObject({ resolved: false })
     expect((await http("DELETE", `comments/${comment.id}?date=${DAY}`)).status).toBe(200)
     expect((await http("DELETE", `comments/${comment.id}?date=${DAY}`)).status).toBe(404)
+    const restore = (value: unknown) =>
+      http("PUT", `comments/${comment.id}`, { date: DAY, comment: value })
+
+    expect((await restore({ ...comment, body: 1 })).status).toBe(400)
+    expect((await restore({ ...comment, id: "other" })).status).toBe(400)
+    expect((await restore(comment)).body.comment).toEqual(comment)
+    expect((await restore({ ...comment, body: "改过" })).body.comment).toEqual(comment)
+    expect((await http("DELETE", `comments/${comment.id}?date=${DAY}`)).status).toBe(200)
     expect((await http("GET", "note?date=../x")).status).toBe(400)
     expect((await http("GET", "notes?limit=5")).body.summaries).toHaveLength(1)
     expect((await http("GET", `search?q=${encodeURIComponent("汉字")}`)).body.hits).toHaveLength(1)

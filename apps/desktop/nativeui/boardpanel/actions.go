@@ -10,6 +10,7 @@ import (
 
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 )
 
 const (
@@ -19,7 +20,7 @@ const (
 
 func (s *State) report(err error, message func(string) string) {
 	if err != nil && s.Actions.Notify != nil {
-		s.runUI(func() { s.Actions.Notify("error", message(err.Error())) })
+		s.runUI(func() { s.Actions.Notify("error", message(session.ErrorText(err.Error()))) })
 	}
 }
 

@@ -28,13 +28,21 @@ type AttentionRow struct {
 	Group     AttentionGroup
 	Stopped   bool
 	Detail    string
+	Workspace string
 	Worktree  bool
 	Files     int
+	Untracked int
 	Added     int
 	Deleted   int
 	Unmerged  bool
+	Dirty     bool
+	Mergeable bool
 	Busy      bool
 	UpdatedAt int64
+}
+
+func (r AttentionRow) Dismissible() bool {
+	return r.Group != AttentionWaiting && r.Group != AttentionRunning && (!r.Worktree || r.Group == AttentionFailed)
 }
 
 func (h *Hub) IsDispatcher(id string) bool {
@@ -51,7 +59,8 @@ func (h *Hub) attentionRow(r gateway.DispatchRecord) AttentionRow {
 		TaskID:    r.ID,
 		Title:     r.Title,
 		Group:     AttentionDone,
-		Detail:    FirstLine(r.Summary),
+		Detail:    PlainLine(r.Summary),
+		Workspace: WorkspaceLabel(r.Strategy, h.projectPath(cmp.Or(r.ProjectCwd, r.Cwd))),
 		Worktree:  r.WorktreePath != "" && !r.Cleaned,
 		Busy:      h.dispatchBusy[r.ID],
 		UpdatedAt: r.UpdatedAt,
@@ -76,10 +85,28 @@ func (h *Hub) attentionRow(r gateway.DispatchRecord) AttentionRow {
 		}
 	}
 	if d := r.DiffStats; d != nil && row.Worktree {
-		row.Files, row.Added, row.Deleted = d.Files, d.Insertions, d.Deletions
+		row.Files, row.Added, row.Deleted, row.Untracked = d.Files, d.Insertions, d.Deletions, d.Untracked
 		row.Unmerged = d.Dirty || d.AheadCommits > 0
+		row.Dirty = d.Dirty
+		row.Mergeable = !d.Dirty && d.AheadCommits > 0
 	}
 	return row
+}
+
+func (h *Hub) projectPath(cwd string) string {
+	key := CanonicalProjectKey(cwd)
+	for _, s := range h.Sessions {
+		if dir := s.ProjectDir(); key != "" && CanonicalProjectKey(dir) == key && dir != cwd {
+			return dir
+		}
+	}
+	return cwd
+}
+
+func (h *Hub) dispatchFailed(sessionID string) bool {
+	return slices.ContainsFunc(h.Dispatches, func(r gateway.DispatchRecord) bool {
+		return r.ChildSessionID == sessionID && r.Status == gateway.DispatchFailed
+	})
 }
 
 func (h *Hub) AttentionRows() []AttentionRow {
@@ -118,7 +145,7 @@ func (h *Hub) OpenDispatcher() {
 		meta, err := h.Client.OpenDispatcher(ctx)
 		h.RunUI(func() {
 			if err != nil {
-				h.Notify("error", locales.ErrDispatcherOpen(err.Error()))
+				h.Notify("error", locales.ErrDispatcherOpen(ErrorText(err.Error())))
 				return
 			}
 			h.Dispatcher = meta
@@ -131,20 +158,28 @@ func (h *Hub) OpenDispatcher() {
 }
 
 func (h *Hub) runDispatch(taskID string, run func(context.Context) ([]gateway.DispatchRecord, error), done func(error)) {
-	if h.Client == nil || h.dispatchBusy[taskID] {
+	h.runDispatches([]string{taskID}, run, done)
+}
+
+func (h *Hub) runDispatches(taskIDs []string, run func(context.Context) ([]gateway.DispatchRecord, error), done func(error)) {
+	if h.Client == nil || len(taskIDs) == 0 || slices.ContainsFunc(taskIDs, func(id string) bool { return h.dispatchBusy[id] }) {
 		return
 	}
 	if h.dispatchBusy == nil {
 		h.dispatchBusy = make(map[string]bool)
 	}
-	h.dispatchBusy[taskID] = true
+	for _, id := range taskIDs {
+		h.dispatchBusy[id] = true
+	}
 	h.emitSessionsChanged()
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), dispatchTimeout)
 		defer cancel()
 		records, err := run(ctx)
 		h.RunUI(func() {
-			delete(h.dispatchBusy, taskID)
+			for _, id := range taskIDs {
+				delete(h.dispatchBusy, id)
+			}
 			if err == nil {
 				h.Dispatches = records
 			}
@@ -166,7 +201,7 @@ func (h *Hub) RefreshDispatches() {
 		h.RunUI(func() {
 			h.dispatchRefreshing = false
 			if err != nil {
-				h.Notify("error", locales.ErrDispatchRefresh(err.Error()))
+				h.Notify("error", locales.ErrDispatchRefresh(ErrorText(err.Error())))
 				return
 			}
 			h.applyDispatches(records)
@@ -179,7 +214,7 @@ func (h *Hub) PrepareCleanup(taskID string, confirm func(AttentionRow)) {
 		return h.Client.RefreshDispatches(ctx)
 	}, func(err error) {
 		if err != nil {
-			h.Notify("error", locales.ErrDispatchCleanup(err.Error()))
+			h.Notify("error", locales.ErrDispatchCleanup(ErrorText(err.Error())))
 			return
 		}
 		rows := h.AttentionRows()
@@ -194,13 +229,38 @@ func (h *Hub) PrepareCleanup(taskID string, confirm func(AttentionRow)) {
 	})
 }
 
-func (h *Hub) AckDispatch(taskID string) {
-	h.runDispatch(taskID, func(ctx context.Context) ([]gateway.DispatchRecord, error) {
-		return h.Client.AckDispatches(ctx, []string{taskID})
+func (h *Hub) AckDispatches(taskIDs ...string) {
+	h.runDispatches(taskIDs, func(ctx context.Context) ([]gateway.DispatchRecord, error) {
+		return h.Client.AckDispatches(ctx, taskIDs)
 	}, func(err error) {
 		if err != nil {
-			h.Notify("error", locales.ErrDispatchAck(err.Error()))
+			h.Notify("error", locales.ErrDispatchAck(ErrorText(err.Error())))
 		}
+	})
+}
+
+func (h *Hub) CommitDispatch(row AttentionRow) {
+	if row.SessionID == "" {
+		return
+	}
+	requestID := newStoreID("commit")
+	h.runDispatch(row.TaskID, func(ctx context.Context) ([]gateway.DispatchRecord, error) {
+		snap, err := h.runAttachedSessionCommand(ctx, row.SessionID, func() (*gateway.SessionSnapshot, error) {
+			return h.Client.FollowUp(ctx, row.SessionID, locales.DispatchCommitMessage(), "", requestID)
+		})
+		if err != nil {
+			return nil, err
+		}
+		if snap != nil {
+			h.RunUI(func() { h.ApplySessionSnapshot(*snap) })
+		}
+		return h.Client.RefreshDispatches(ctx)
+	}, func(err error) {
+		if err != nil {
+			h.Notify("error", locales.ErrDispatchCommit(ErrorText(err.Error())))
+			return
+		}
+		h.Notify("success", locales.DispatchCommitSent(row.Title))
 	})
 }
 
@@ -209,7 +269,7 @@ func (h *Hub) MergeDispatch(taskID, title string) {
 		return h.Client.MergeDispatch(ctx, taskID)
 	}, func(err error) {
 		if err != nil {
-			h.Notify("error", locales.ErrDispatchMerge(err.Error()))
+			h.Notify("error", locales.ErrDispatchMerge(ErrorText(err.Error())))
 			return
 		}
 		h.Notify("success", locales.DispatchMerged(title))
@@ -235,16 +295,30 @@ func (h *Hub) CleanupDispatch(row AttentionRow, force bool) {
 		return h.Client.CleanupDispatch(ctx, row.TaskID, force)
 	}, func(err error) {
 		if err != nil {
-			h.Notify("error", locales.ErrDispatchCleanup(err.Error()))
+			h.Notify("error", locales.ErrDispatchCleanup(ErrorText(err.Error())))
 			if attached {
 				h.ReattachAfterConnect(id)
 			}
 			return
 		}
-		if id == h.ActiveSessionID {
-			h.SyncWatchedSession()
+		if id != "" && id == h.ActiveSessionID {
+			h.leaveCleanedSession(row.TaskID)
 		}
 	})
+}
+
+func (h *Hub) leaveCleanedSession(taskID string) {
+	if h.Dispatcher != nil {
+		h.SelectSession(h.Dispatcher.ID)
+		return
+	}
+	project := ""
+	for _, r := range h.Dispatches {
+		if r.ID == taskID {
+			project = h.projectPath(r.ProjectCwd)
+		}
+	}
+	h.OpenDraftSession(cmp.Or(project, h.DefaultCwd))
 }
 
 func (h *Hub) ActiveReadonly() bool {
@@ -278,7 +352,7 @@ func (h *Hub) MakeSessionWritable(id string) {
 		})
 		h.RunUI(func() {
 			if err != nil {
-				h.Notify("error", locales.ErrSessionAccess(err.Error()))
+				h.Notify("error", locales.ErrSessionAccess(ErrorText(err.Error())))
 				return
 			}
 			if snap != nil {
@@ -299,7 +373,7 @@ func (h *Hub) MoveSessionToWorktree(id string) {
 		moved, err := h.Client.HandoffWorktree(ctx, id)
 		h.RunUI(func() {
 			if err != nil {
-				h.Notify("error", locales.ErrSessionWorktree(err.Error()))
+				h.Notify("error", locales.ErrSessionWorktree(ErrorText(err.Error())))
 				return
 			}
 			if moved.DirtySource {

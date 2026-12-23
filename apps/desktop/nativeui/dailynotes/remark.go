@@ -11,6 +11,7 @@ import (
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
+	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
@@ -112,7 +113,7 @@ func (s *State) runComment(run func(context.Context, gateway.JSONPort) error, do
 		s.Actions.RunUI(func() {
 			switch {
 			case err != nil:
-				s.hub.Notify("error", locales.ErrDailyComment(err.Error()))
+				s.hub.Notify("error", locales.ErrDailyComment(session.ErrorText(err.Error())))
 				if failed != nil {
 					failed()
 				}
@@ -137,6 +138,17 @@ func (s *State) setResolved(c gateway.DailyComment, resolved bool) {
 func (s *State) removeComment(c gateway.DailyComment) {
 	s.runComment(func(ctx context.Context, client gateway.JSONPort) error {
 		return gateway.DailyRemoveComment(ctx, client, c.Date, c.ID)
+	}, func() {
+		if s.hub.Hooks.OnActionNotice != nil {
+			s.hub.Hooks.OnActionNotice("success", locales.DailyCommentRemoved(), locales.CommonUndo(), func() { s.restoreComment(c) })
+		}
+	}, nil)
+}
+
+func (s *State) restoreComment(c gateway.DailyComment) {
+	s.runComment(func(ctx context.Context, client gateway.JSONPort) error {
+		_, err := gateway.DailyRestoreComment(ctx, client, c)
+		return err
 	}, nil, nil)
 }
 

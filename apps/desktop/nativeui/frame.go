@@ -31,7 +31,7 @@ func (w *Workbench) View() {
 	ui.Effect(func() {
 		w.themeState.Apply(c)
 	})
-	kit.ToastViewport(w.themeState, w.notices.ToastPosition())
+	kit.ToastViewport(w.themeState, w.notices.ToastPosition(), w.toastInset)
 	w.syncInitialUpdateToasts()
 	telemetry.Start(c, w.showMetrics, w.metricsText, w.processUsage)
 
@@ -46,7 +46,7 @@ func (w *Workbench) View() {
 		sessiontree.View(w.themeState, w.sessionTree, w.hub)
 		changelog.View(w.themeState, w.changelog, func() string { return w.updateInfo.Peek().Version }, w.openExternal)
 	})
-	w.notices.View(w.themeState)
+	w.notices.View(w.themeState, w.toastInset)
 
 	splash.View(w.splash, w.hub, *w.window, w.runUI)
 	w.viewGatewayOutdated()

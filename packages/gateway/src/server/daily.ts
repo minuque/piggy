@@ -53,6 +53,13 @@ export const dailyRoutes = {
     }
   },
 
+  "PUT /api/v1/platform/daily/comments/:commentId": async (ctx) => {
+    const { date, comment } = await ctx.json()
+    return {
+      comment: await ctx.deps.dailyNotes.restoreComment(date, ctx.params.commentId, comment),
+    }
+  },
+
   "DELETE /api/v1/platform/daily/comments/:commentId": async ({ url, params, deps }) => {
     await deps.dailyNotes.removeComment(dateOf(url), params.commentId)
     return { ok: true }

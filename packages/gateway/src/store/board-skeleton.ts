@@ -358,11 +358,13 @@ export class BoardScene {
     if (!Array.isArray(ids) || ids.length === 0)
       throw invalidBoard("Pass ids to remove, or clear: true to empty the board")
     const gone = new Set<string>()
+    const removed = new Set<string>()
 
     for (const id of ids) {
       const element = this.need(id, "ids")
       const label = this.label(element)
 
+      removed.add(element.id)
       gone.add(element.id)
       if (label) gone.add(label.id)
     }
@@ -376,7 +378,7 @@ export class BoardScene {
         if (gone.has(bindingOf(item, end) ?? "")) this.set(item, { [end]: null })
       if (gone.has(String(item.frameId ?? ""))) this.set(item, { frameId: null })
     }
-    return [...gone]
+    return [...removed]
   }
 
   apply(value: unknown, replace = false): string[] {

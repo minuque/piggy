@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"time"
 	"unicode"
@@ -91,6 +92,22 @@ func FirstLine(s string) string {
 		return strings.TrimSpace(s[:idx])
 	}
 	return s
+}
+
+var (
+	markdownLead  = regexp.MustCompile(`^(?:#{1,6}\s+|>\s*|(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?)+`)
+	markdownMarks = strings.NewReplacer("**", "", "__", "", "`", "")
+)
+
+func PlainLine(s string) string {
+	for line := range strings.Lines(s) {
+		line = strings.TrimSpace(line)
+		plain := strings.TrimSpace(markdownMarks.Replace(markdownLead.ReplaceAllString(line, "")))
+		if strings.Trim(plain, "#-=*_~ ") != "" && !strings.HasPrefix(line, "```") {
+			return plain
+		}
+	}
+	return FirstLine(s)
 }
 
 func shortBasePath(p string) string {

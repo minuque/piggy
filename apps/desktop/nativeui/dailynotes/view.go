@@ -1,6 +1,8 @@
 package dailynotes
 
 import (
+	"strings"
+
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/richtext"
@@ -151,6 +153,7 @@ func viewTools(ts *theme.ThemeState, s *State, n *note) {
 			Disabled(func() bool { return !hasSelection() }).
 			OnClick(s.startComment)
 		viewRemarkEditor(ts, s, comment)
+		viewLinkEditor(ts, s, theme.SmallIconButton("link", locales.DailyLink()).Key("daily-link").OnClick(s.startLink))
 		toolButton("daily-dispatch", "radio", locales.DailyDispatch()).
 			Disabled(func() bool { return s.sending.Get() || !hasExcerpt() }).
 			OnClick(s.dispatch)
@@ -205,7 +208,13 @@ func viewEditor(ts *theme.ThemeState, s *State, n *note) {
 			}
 			c.Post(func() { s.compose(n, false) })
 		case ui.InputText:
-			c.Post(func() { s.compose(n, false) })
+			closes := strings.HasSuffix(ev.Text, ")")
+			c.Post(func() {
+				s.compose(n, false)
+				if closes {
+					s.linkTyped(n)
+				}
+			})
 		case ui.InputKeyDown, ui.InputPointerDown:
 			s.reportFocus(n)
 		}
@@ -213,13 +222,14 @@ func viewEditor(ts *theme.ThemeState, s *State, n *note) {
 	box.Children(func() {
 		ui.DynamicOn(look, func(look textLook) {
 			richtext.EditorBase(n.doc, richtext.EditorOptions{
-				Label:       locales.DailyTitle(),
-				Placeholder: locales.DailyPlaceholder(),
-				Font:        look.body,
-				FontSize:    look.size,
-				LineHeight:  look.line,
-				OnChange:    func() { s.edited(n) },
-				OnLink:      s.openLink,
+				Label:         locales.DailyTitle(),
+				Placeholder:   locales.DailyPlaceholder(),
+				Font:          look.body,
+				FontSize:      look.size,
+				LineHeight:    look.line,
+				OnChange:      func() { s.edited(n) },
+				OnLink:        s.openLink,
+				OnLinkCommand: s.startLink,
 				Spans: func(p int, _ richtext.ParagraphStyle, spans []ui.Span) []ui.Span {
 					return s.spans(n, p, spans)
 				},

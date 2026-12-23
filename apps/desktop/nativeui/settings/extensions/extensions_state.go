@@ -31,6 +31,7 @@ type ExtensionsUIState struct {
 	Query         *ui.Signal[string]
 	SelectedPath  *ui.Signal[string]
 	listEnter     bool
+	listScroll    *ui.ScrollState
 	ActiveTab     *ui.Signal[int]
 	DetailLoading *ui.Signal[bool]
 	DetailError   *ui.Signal[string]
@@ -54,6 +55,7 @@ func newExtensionsUIState() *ExtensionsUIState {
 	return &ExtensionsUIState{
 		Query:         ui.NewSignal(""),
 		SelectedPath:  ui.NewSignal(""),
+		listScroll:    ui.NewScrollState(),
 		ActiveTab:     ui.NewSignal(0),
 		DetailLoading: ui.NewSignal(false),
 		DetailError:   ui.NewSignal(""),
@@ -158,6 +160,19 @@ func extDisplayTitle(item gateway.ExtensionItem) string {
 		return item.DisplayName
 	}
 	return item.Name
+}
+
+func readmeBody(item gateway.ExtensionItem, readme string) string {
+	first, rest, _ := strings.Cut(strings.TrimLeft(readme, "\ufeff\r\n\t "), "\n")
+	heading, ok := strings.CutPrefix(strings.TrimSpace(first), "# ")
+	if !ok {
+		return readme
+	}
+	heading = strings.TrimSpace(heading)
+	if !strings.EqualFold(heading, extDisplayTitle(item)) && !strings.EqualFold(heading, item.Name) {
+		return readme
+	}
+	return strings.TrimLeft(rest, "\r\n")
 }
 
 func extTuiDisabled(item gateway.ExtensionItem) bool {

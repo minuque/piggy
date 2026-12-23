@@ -17,6 +17,7 @@ export interface ResourceLoaderOptions {
   agentDir?: string
   piggyDir?: string
   allowlist?: ExtensionAllowlist
+  mcp?: boolean
 }
 
 type ReloadOptions = Parameters<DefaultResourceLoader["reload"]>[0]
@@ -59,7 +60,7 @@ export async function createResourceLoader(
       extensionFactories: [
         createCodemodeExtension(),
         createToolSearchExtension(),
-        createMcpExtension(),
+        ...(options.mcp === false ? [] : [createMcpExtension()]),
       ],
     },
   )

@@ -101,5 +101,9 @@ func capOutput(text string) (string, int) {
 		_, size := utf8.DecodeRuneInString(text[cut:])
 		cut += size
 	}
+	if line := strings.IndexByte(text[cut-1:], '\n'); line > 0 && line < (len(text)-cut)/2 {
+		skipped += utf8.RuneCountInString(text[cut : cut+line])
+		cut += line
+	}
 	return text[cut:], skipped
 }

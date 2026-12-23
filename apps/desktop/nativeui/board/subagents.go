@@ -81,12 +81,11 @@ func subagentSummary(rows []session.SubagentRow) string {
 	if n := counts[session.SubagentFailed]; n > 0 {
 		parts = append(parts, locales.SubagentFailedCount(n))
 	}
+	if n := counts[session.SubagentDone]; n > 0 {
+		parts = append(parts, locales.SubagentDoneCount(n))
+	}
 	if len(parts) == 1 {
-		if n := counts[session.SubagentDone]; n > 0 {
-			parts = append(parts, locales.SubagentDoneCount(n))
-		} else {
-			parts = append(parts, locales.SubagentArchivedCount(counts[session.SubagentArchived]))
-		}
+		parts = append(parts, locales.SubagentArchivedCount(counts[session.SubagentArchived]))
 	}
 	return strings.Join(parts, " · ")
 }

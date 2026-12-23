@@ -9,6 +9,8 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
+const noticeTop float32 = 54
+
 func toastIcon(kind string) (string, s.Color) {
 	switch kind {
 	case "success":
@@ -154,14 +156,17 @@ func noticeAlign(p string) s.Alignment {
 	}
 }
 
-func noticeAnchorStyles(pos *ui.Signal[string], fallback string) []s.Attr {
+func noticeAnchorStyles(pos *ui.Signal[string], fallback string, topInset func() float32) []s.Attr {
 	return []s.Attr{
 		s.Position(s.Absolute),
 		s.Top(func() s.Length {
 			if noticeIsBottom(noticePosValue(pos, fallback)) {
 				return s.Auto
 			}
-			return s.Px(54)
+			if topInset != nil {
+				return s.Px(noticeTop + topInset())
+			}
+			return s.Px(noticeTop)
 		}),
 		s.Bottom(func() s.Length {
 			if noticeIsBottom(noticePosValue(pos, fallback)) {
@@ -178,7 +183,7 @@ func noticeAnchorStyles(pos *ui.Signal[string], fallback string) []s.Attr {
 	}
 }
 
-func ToastViewport(ts *theme.ThemeState, pos *ui.Signal[string]) {
+func ToastViewport(ts *theme.ThemeState, pos *ui.Signal[string], topInset func() float32) {
 	roots := map[string]ui.Element{}
 	ui.ToastViewportBase(func(v ui.Element) {
 		v.HitTest(func(x, y float32, _ ui.Rect) bool {
@@ -192,7 +197,7 @@ func ToastViewport(ts *theme.ThemeState, pos *ui.Signal[string]) {
 				}
 			}
 			return false
-		}).Style(noticeAnchorStyles(pos, "top-center")...)
+		}).Style(noticeAnchorStyles(pos, "top-center", topInset)...)
 	}, func(t ui.ToastParts) {
 		roots[t.ID] = t.Root
 		toastCardStyle(t.Root, noticeIsBottom(noticePosPeek(pos, "top-center")))
@@ -210,10 +215,10 @@ func ToastViewport(ts *theme.ThemeState, pos *ui.Signal[string]) {
 	})
 }
 
-func NoticeStack(ts *theme.ThemeState, items *ui.Signal[[]ui.Toast], pos *ui.Signal[string], closeLabel func() string, dismiss func(string)) {
+func NoticeStack(ts *theme.ThemeState, items *ui.Signal[[]ui.Toast], pos *ui.Signal[string], topInset func() float32, closeLabel func() string, dismiss func(string)) {
 	roots := map[string]ui.Element{}
 	ui.Show(func() bool { return len(items.Get()) > 0 }, func() {
-		ui.Column().Key("notice-stack").Style(noticeAnchorStyles(pos, "top-right")...).HitTest(func(x, y float32, _ ui.Rect) bool {
+		ui.Column().Key("notice-stack").Style(noticeAnchorStyles(pos, "top-right", topInset)...).HitTest(func(x, y float32, _ ui.Rect) bool {
 			for id, root := range roots {
 				if !root.Valid() {
 					delete(roots, id)

@@ -112,3 +112,16 @@ func TestDailyToolCardOpensItsDate(t *testing.T) {
 		t.Fatalf("view %v date %q", wb.currentPanelView(), wb.daily.Date())
 	}
 }
+
+func TestTheTopBarSwitchesToTheDailyNote(t *testing.T) {
+	wb, tt := newDropWorkbench(t)
+	wb.hub.Client = &dailyClient{}
+	tt.Advance(time.Second)
+	if err := tt.Click(locales.DailyTitle()); err != nil {
+		t.Fatal(err)
+	}
+	tt.Advance(time.Second)
+	if wb.currentPanelView() != panelDaily {
+		t.Fatalf("view = %v", wb.currentPanelView())
+	}
+}

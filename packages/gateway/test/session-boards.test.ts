@@ -292,7 +292,7 @@ describe("增量修改与删除", () => {
   it("删容器连带绑定文字，连线留下但松开引用", () => {
     const before = draw(PAIR).elements
     const label = labelOf(before, "a").id
-    const after = edit((scene) => expect(scene.remove(["a"])).toEqual(["a", label]), before)
+    const after = edit((scene) => expect(scene.remove(["a"])).toEqual(["a"]), before)
 
     expect(after.map((item) => item.id)).not.toContain(label)
     expect(get(after, "e")).toMatchObject({ startBinding: null, endBinding: { elementId: "b" } })

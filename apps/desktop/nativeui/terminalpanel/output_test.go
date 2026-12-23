@@ -45,6 +45,22 @@ func TestCapOutput(t *testing.T) {
 	}
 }
 
+func TestCapOutputStartsAtALine(t *testing.T) {
+	line := strings.Repeat("字", 99) + "\n"
+	text := strings.Repeat(line, outputMaxChars/100+3)
+	out, skipped := capOutput(text + "尾巴")
+	if !strings.HasPrefix(out, line) || !strings.HasSuffix(out, "尾巴") {
+		t.Fatalf("starts with %q", clipTest(out))
+	}
+	if got := len([]rune(text+"尾巴")) - len([]rune(out)); got != skipped {
+		t.Fatalf("skipped %d, really %d", skipped, got)
+	}
+	whole := strings.Repeat(line, outputMaxChars/100)
+	if out, skipped = capOutput(line + whole); out != whole || skipped != 100 {
+		t.Fatalf("a cut between lines moved: skipped %d", skipped)
+	}
+}
+
 func TestTakeUnreadAdvancesPerPane(t *testing.T) {
 	st := NewState()
 	a, b := &Pane{ID: "a"}, &Pane{ID: "b"}

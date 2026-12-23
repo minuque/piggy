@@ -39,14 +39,16 @@ export async function worktreeStats(
     git(["status", "--porcelain"], worktreePath),
   ])
   const changed = lines(numstat).map((line) => line.split("\t").slice(0, 2).map(Number))
+  const fresh = lines(untracked).length
   const total = (column: number) => changed.reduce((sum, row) => sum + (row[column] || 0), 0)
 
   return {
-    files: changed.length + lines(untracked).length,
+    files: changed.length + fresh,
     insertions: total(0),
     deletions: total(1),
     dirty: status.trim() !== "",
     aheadCommits,
+    ...(fresh ? { untracked: fresh } : {}),
   }
 }
 

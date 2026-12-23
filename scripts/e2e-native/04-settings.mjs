@@ -91,6 +91,8 @@ export async function runSettingsScenario(binPath) {
         await app.waitForText("Piggy 扩展")
         await app.waitForText("Pi 扩展")
         await app.waitForText("自动重命名会话")
+        await app.waitForText("核心")
+        await app.waitForNoText(/^[A-Z]:\\.*index\.[jt]s$/)
         const extNodes = await app.getNodes()
         assert.ok(
           !extNodes.some((n) => n.key === "ext-new-btn"),

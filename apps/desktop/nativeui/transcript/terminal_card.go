@@ -22,5 +22,19 @@ func viewOpenTerminal(st *State, key string, entry *session.ToolCallEntry) {
 				Key("term-open:" + key).
 				OnClick(func() { st.OnOpenTerminal(id) })
 		})
+	}, func() {
+		if entry.Running || entry.IsError || entry.ToolName == "terminal_close" {
+			return
+		}
+		viewAccordionRule()
+		ui.Row().Key("term-closed:"+key).Style(
+			style.Width(style.Fill),
+			style.Padding(theme.Space2, theme.Space3),
+			style.Gap(theme.Space2),
+			style.Align(style.Center),
+		).Children(func() {
+			theme.StaticIcon("square", 12, style.Palette.TextMuted)
+			ui.Text(locales.TerminalClosed()).Style(theme.Text(theme.TextSM), style.TextColor(style.Palette.TextMuted))
+		})
 	})
 }

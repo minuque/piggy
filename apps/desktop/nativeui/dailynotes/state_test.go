@@ -107,6 +107,14 @@ func (g *fakeGateway) DoJSON(_ context.Context, method, path string, body, out a
 		c := gateway.DailyComment{ID: fmt.Sprint("c", len(g.comments)+1), Date: in["date"].(string), Quote: in["quote"].(string), Body: in["body"].(string)}
 		g.comments = append(g.comments, c)
 		res = map[string]any{"comment": c}
+	case strings.HasPrefix(route, "DELETE comments/"):
+		id := strings.TrimPrefix(route, "DELETE comments/")
+		g.comments = slices.DeleteFunc(slices.Clone(g.comments), func(c gateway.DailyComment) bool { return c.ID == id })
+	case strings.HasPrefix(route, "PUT comments/"):
+		var restored struct{ Comment gateway.DailyComment }
+		_ = json.Unmarshal(raw, &restored)
+		g.comments = append(g.comments, restored.Comment)
+		res = map[string]any{"comment": restored.Comment}
 	default:
 		return errors.New("unexpected " + route)
 	}

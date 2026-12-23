@@ -260,7 +260,7 @@ export default function board(pi: ExtensionAPI) {
         ),
         details: {
           subject: {
-            count: cleared ? removed.length : (params.ids?.length ?? 0),
+            count: removed.length,
             total: elementCount,
             ...(cleared ? { clear: true } : {}),
           },

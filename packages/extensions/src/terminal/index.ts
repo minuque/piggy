@@ -313,8 +313,12 @@ export default function terminal(pi: ExtensionAPI) {
       )
       const known = result.terminal ? subjectOf(result.terminal) : { terminalId: id }
       return {
-        content: text(result.closed ? `Closed ${id}.` : `${id} is not open.`),
-        details: { subject: { ...known, status: "closed" } },
+        content: text(
+          result.closed ? `Closed ${id}.` : `${id} is not open; it was already closed.`,
+        ),
+        details: {
+          subject: { ...known, status: "closed", ...(result.closed ? {} : { missing: true }) },
+        },
       }
     },
   })

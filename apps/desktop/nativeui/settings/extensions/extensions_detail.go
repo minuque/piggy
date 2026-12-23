@@ -83,7 +83,7 @@ func viewExtensionDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act 
 				return
 			}
 			if len(detail.Settings) == 0 {
-				viewExtReadmeTab(ts, eui, act, detail)
+				viewExtReadmeTab(ts, eui, act, readmeBody(item, detail.Readme))
 				return
 			}
 			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.NoShrink(true)).Children(func() {
@@ -94,7 +94,7 @@ func viewExtensionDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act 
 					viewExtConfigTab(ts, st, hub, act, item, detail)
 					return
 				}
-				viewExtReadmeTab(ts, eui, act, detail)
+				viewExtReadmeTab(ts, eui, act, readmeBody(item, detail.Readme))
 			})
 		})
 	})
@@ -276,8 +276,8 @@ func viewExtConfigControl(ts *theme.ThemeState, st *State, hub *session.Hub, act
 	}
 }
 
-func viewExtReadmeTab(ts *theme.ThemeState, eui *ExtensionsUIState, act Actions, detail *gateway.ExtensionDetailPayload) {
-	if strings.TrimSpace(detail.Readme) == "" {
+func viewExtReadmeTab(ts *theme.ThemeState, eui *ExtensionsUIState, act Actions, readme string) {
+	if strings.TrimSpace(readme) == "" {
 		kit.EmptyState(kit.EmptyStateSpec{
 			Key:         "ext-no-readme",
 			Size:        kit.EmptyPage,
@@ -291,7 +291,7 @@ func viewExtReadmeTab(ts *theme.ThemeState, eui *ExtensionsUIState, act Actions,
 	opts := eui.readmeOptions(ts, act, ui.Current().Theme())
 	ui.ScrollView().Key("ext-readme-scroll").Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(func() {
 		ui.Column().Style(s.Width(s.Fill), s.Padding(theme.Space2, theme.Space6, theme.Space5, theme.Space1)).Children(func() {
-			markdown.View(detail.Readme, opts)
+			markdown.View(readme, opts)
 		})
 	})
 }

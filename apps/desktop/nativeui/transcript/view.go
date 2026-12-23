@@ -30,6 +30,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, bottomInset func() 
 	if len(openFolder) > 0 {
 		pickFolder = openFolder[0]
 	}
+	st.bottomInset = func() float32 { return ui.Untrack(bottomInset) }
 	c := ui.Current()
 	ui.Effect(func() {
 		syncMarkdownTheme(c, ts, st)

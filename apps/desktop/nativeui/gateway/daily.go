@@ -129,6 +129,10 @@ func DailyPatchComment(ctx context.Context, c JSONPort, date, id string, patch m
 	return dailyComment(ctx, c, http.MethodPatch, "comments/"+url.PathEscape(id), body)
 }
 
+func DailyRestoreComment(ctx context.Context, c JSONPort, comment DailyComment) (DailyComment, error) {
+	return dailyComment(ctx, c, http.MethodPut, "comments/"+url.PathEscape(comment.ID), map[string]any{"date": comment.Date, "comment": comment})
+}
+
 func dailyComment(ctx context.Context, c JSONPort, method, path string, body map[string]any) (DailyComment, error) {
 	var out struct {
 		Comment DailyComment `json:"comment"`

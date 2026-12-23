@@ -88,9 +88,13 @@ export async function runDispatcherScenario(binPath) {
     if (context.messages.at(-1).toolName === "ask_user_question") {
       const { worktreePath } = records()[0]
       await writeFile(join(worktreePath, "login.md"), "点登录\n")
+      return fauxAssistantMessage("登录说明写好了。")
+    }
+    if (input.includes("还没提交的改动")) {
+      const { worktreePath } = records()[0]
       git(worktreePath, "add", ".")
       git(worktreePath, "commit", "-q", "-m", "docs")
-      return fauxAssistantMessage("登录说明写好了。")
+      return fauxAssistantMessage("改动已经提交。")
     }
     return fauxAssistantMessage("任务已经派出。")
   }
@@ -142,7 +146,18 @@ export async function runDispatcherScenario(binPath) {
         await app.waitForText("回执已经看到。")
 
         await app.pressKey("attention-bar")
+        await app.waitForText("1 个新文件")
+        await app.waitForText("改动还没提交，提交后才能合入")
+        await app.waitForNoKey(`attention-merge:${id}`)
+        await app.pressKey(`attention-commit:${id}`)
+        await waitUntil(
+          () => records()[0].status === "completed" && records()[0].diffStats?.aheadCommits === 1,
+          "the child commits its work",
+        )
+        await app.waitForNoKey("attention-panel")
+        await app.pressKey("attention-bar")
         await app.waitForText("1 个文件")
+        await app.waitForKey(`attention-merge:${id}`)
         await app.pressKey(`attention-merge:${id}`)
         await app.waitForText(`已合入「${TITLE}」`)
         assert.equal(await readFile(join(cwd, "login.md"), "utf8"), "点登录\n")

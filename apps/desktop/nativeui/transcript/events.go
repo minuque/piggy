@@ -194,6 +194,7 @@ func viewEventRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSl
 				key := "evt:" + slot.ID
 				open := ui.NewSignal(isExpanded(hub, key))
 				cp := ui.CollapsibleBase(open)
+				clicked := false
 				tr := cp.Trigger.
 					Key(key).
 					Label(strings.TrimSpace(row.EventTitle+" "+row.EventDetail)).
@@ -208,6 +209,7 @@ func viewEventRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSl
 					OnChange(func() {
 						st.HoldPlace()
 						setExpanded(hub, key, open.Peek())
+						clicked = open.Peek()
 					})
 				if !isDanger {
 					tr.Style(style.Hover(style.TextColor(style.Palette.Text)))
@@ -238,6 +240,9 @@ func viewEventRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSl
 					ui.Box().Style(style.Grow(1), style.Height(1), style.Background(theme.BorderSubtle))
 				})
 				cp.Panel(func(panel ui.Element) {
+					if clicked {
+						st.revealPanel(tr, panel)
+					}
 					panel.Style(
 						style.Width(style.Fill),
 						style.Padding(theme.Space2, theme.Space3),
@@ -325,6 +330,7 @@ func viewNotice(ts *theme.ThemeState, st *State, hub *session.Hub, n notice) {
 	}
 	open := ui.NewSignal(isExpanded(hub, n.key))
 	cp := ui.CollapsibleBase(open)
+	clicked := false
 	tr := cp.Trigger.
 		Key(n.key).
 		Label(strings.TrimSpace(n.title+" "+n.detail)).
@@ -333,9 +339,13 @@ func viewNotice(ts *theme.ThemeState, st *State, hub *session.Hub, n notice) {
 		OnChange(func() {
 			st.HoldPlace()
 			setExpanded(hub, n.key, open.Peek())
+			clicked = open.Peek()
 		})
 	tr.Children(func() { content(tr, open) })
 	cp.Panel(func(panel ui.Element) {
+		if clicked {
+			st.revealPanel(tr, panel)
+		}
 		panel.Style(
 			style.Width(style.Fill),
 			style.Padding(theme.Space2, theme.Space3),

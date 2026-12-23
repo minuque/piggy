@@ -103,7 +103,7 @@ func viewExtensionsList(ts *theme.ThemeState, st *State, hub *session.Hub, act A
 			})
 		})
 	}, func() {
-		ui.ScrollView().Key("ext-list-scroll").Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill)).Children(func() {
+		ui.ScrollView().Key("ext-list-scroll").TrackScroll(eui.listScroll).Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill)).Children(func() {
 			ui.Column().Style(style.Width(style.Fill), style.Padding(theme.Space4, theme.Space7, theme.Space7, theme.Space7), style.Gap(theme.Space4)).Children(func() {
 				ui.Dynamic(func() {
 					q := strings.ToLower(strings.TrimSpace(eui.Query.Get()))
@@ -199,7 +199,27 @@ func extIconName(e gateway.ExtensionItem) string {
 	return "code"
 }
 
+func extSourceLabel(e gateway.ExtensionItem) string {
+	switch e.Origin {
+	case "builtin":
+		return locales.ExtSourceBuiltin()
+	case "pi":
+		return locales.ExtSourcePi()
+	}
+	return locales.ExtSourcePiggy()
+}
+
+func extSubtitle(e gateway.ExtensionItem) string {
+	if text := strings.TrimSpace(e.Description); text != "" {
+		return session.FirstLine(text)
+	}
+	return extSourceLabel(e)
+}
+
 func extStateChips(ts *theme.ThemeState, e gateway.ExtensionItem, errMsg string) {
+	if e.Core {
+		shared.Chip(locales.ExtCoreBadge(), style.Palette.TextMuted, style.Palette.SurfaceHover, false, ts).Tooltip(locales.ExtCoreHint())
+	}
 	if e.Experimental {
 		shared.Chip(locales.ExtExperimentalBadge(), style.Palette.TextMuted, style.Palette.SurfaceHover, false, ts)
 	}
@@ -229,7 +249,7 @@ func extCapabilityLabel(e gateway.ExtensionItem) string {
 func viewExtListRow(ts *theme.ThemeState, st *State, hub *session.Hub, e gateway.ExtensionItem) {
 	eui := st.ExtensionsUI
 	expanded := func() bool { return eui.Expanded.Get() == e.Path }
-	subtitle := e.Path
+	subtitle := extSubtitle(e)
 	subErr := false
 	if e.Error != "" {
 		subtitle = session.FirstLine(e.Error)
@@ -264,11 +284,11 @@ func viewExtListRow(ts *theme.ThemeState, st *State, hub *session.Hub, e gateway
 							extCapabilityTrigger(st, hub, e, capLabel, expanded)
 						}
 					})
-					subAttrs := []style.Attr{theme.Text(theme.TextSM), style.MaxLines(1), style.Font(ts.MonoFont), style.TextColor(style.Palette.TextMuted)}
+					subAttrs := []style.Attr{theme.Text(theme.TextSM), style.MaxLines(1), style.TextColor(style.Palette.TextMuted)}
 					if subErr {
 						subAttrs = append(subAttrs, style.TextColor(style.Palette.Danger))
 					}
-					ui.Text(subtitle).Style(subAttrs...)
+					kit.CutTip(ui.Text(subtitle).Style(subAttrs...))
 				})
 			})
 			en := ui.NewSignal(e.Enabled)
@@ -362,7 +382,7 @@ func viewExtDrawer(ts *theme.ThemeState, st *State, hub *session.Hub, e gateway.
 				ui.Text(locales.ExtDiagIgnored(extDiagSummary(diags))).Style(muted...)
 			}
 		}
-		if strings.TrimSpace(e.Description) != "" {
+		if e.Error != "" && strings.TrimSpace(e.Description) != "" {
 			ui.Text(e.Description).Style(append(muted, style.Width(style.Fill), style.MaxLines(2))...)
 		}
 	})

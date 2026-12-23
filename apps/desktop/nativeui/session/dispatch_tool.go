@@ -3,6 +3,7 @@ package session
 import (
 	"cmp"
 	"encoding/json"
+	"path"
 	"strings"
 
 	"github.com/minuque/piggy/apps/desktop/locales"
@@ -16,6 +17,9 @@ type DispatchSubject struct {
 	SessionID string `json:"sessionId"`
 	Title     string `json:"title"`
 	Status    string `json:"status"`
+	Strategy  string `json:"strategy"`
+	Cwd       string `json:"cwd"`
+	Project   string `json:"projectCwd"`
 	Count     *int   `json:"count"`
 }
 
@@ -25,6 +29,7 @@ type dispatchInput struct {
 	Task    string `json:"task"`
 	Session string `json:"session"`
 	Branch  string `json:"branch"`
+	Cwd     string `json:"cwd"`
 }
 
 var dispatchVerbs = map[string][2]func() string{
@@ -56,6 +61,41 @@ func DispatchOf(entry *ToolCallEntry) (DispatchSubject, bool) {
 	return subject, true
 }
 
+func WorkspaceLabel(strategy, project string) string {
+	mode := ""
+	switch strategy {
+	case gateway.StrategyScratch:
+		return locales.WorkspaceScratch()
+	case gateway.StrategyReadonly:
+		mode = locales.WorkspaceReadonly()
+	case gateway.StrategyShared:
+		mode = locales.WorkspaceShared()
+	case gateway.StrategySerialized:
+		mode = locales.WorkspaceSerialized()
+	case gateway.StrategyWorktree:
+		mode = locales.WorkspaceWorktree()
+	default:
+		return ""
+	}
+	if name := path.Base(strings.ReplaceAll(strings.TrimSpace(project), `\`, "/")); name != "." && name != "/" {
+		mode += " · " + name
+	}
+	return mode
+}
+
+func (s DispatchSubject) workspace(in dispatchInput) string {
+	project := cmp.Or(s.Project, s.Cwd)
+	if CanonicalProjectKey(in.Cwd) == CanonicalProjectKey(project) {
+		project = in.Cwd
+	}
+	return WorkspaceLabel(s.Strategy, project)
+}
+
+func DispatchStarted(entry *ToolCallEntry) bool {
+	subject, ok := DispatchOf(entry)
+	return ok && entry.ToolName == "dispatch_task" && subject.Strategy != "" && !entry.IsError
+}
+
 func DispatchInputText(entry *ToolCallEntry) string {
 	return strings.TrimSpace(dispatchInputOf(entry).Prompt)
 }
@@ -76,6 +116,10 @@ func describeDispatchTool(entry *ToolCallEntry) *ToolCallEntry {
 		entry.Target = locales.DispatchCount(*subject.Count)
 	case entry.ToolName == "dispatch_handoff_worktree":
 		entry.Target = dispatchInputOf(entry).Branch
+	default:
+		if label := subject.workspace(dispatchInputOf(entry)); label != "" {
+			entry.Target += " · " + label
+		}
 	}
 	return entry
 }

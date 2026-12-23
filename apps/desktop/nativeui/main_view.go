@@ -57,7 +57,7 @@ func (w *Workbench) viewMainWithWorkspace(slotW func() float32) {
 					w.viewHeader(slotW)
 				})
 			})
-			ui.Show(func() bool { return !w.daily.Open.Get() && w.board.Attention.Shown() }, func() {
+			ui.Show(w.attentionShown, func() {
 				board.ViewAttention(w.themeState, w.board.Attention, w.hub, func(id string) {
 					w.hub.SelectSession(id)
 					w.activatePanelView(panelChat)
@@ -100,6 +100,17 @@ func (w *Workbench) viewMainWithWorkspace(slotW func() float32) {
 			browserpanel.ViewStaged(w.browser)
 		}
 	})
+}
+
+func (w *Workbench) attentionShown() bool {
+	return !w.daily.Open.Get() && w.board.Attention.Shown()
+}
+
+func (w *Workbench) toastInset() float32 {
+	if w.onboarding.Active.Get() || !w.attentionShown() {
+		return 0
+	}
+	return board.AttentionBarHeight
 }
 
 func (w *Workbench) viewHeader(slotW func() float32) {
@@ -152,6 +163,14 @@ func (w *Workbench) viewSwitch() {
 		style.Align(style.Center),
 		style.NoShrink(true),
 	).Children(func() {
+		size := ui.Current().Size()
+		roomy := func() bool {
+			side := float32(0)
+			if w.sidebar.Open.Get() {
+				side = w.sidebar.Width.Get()
+			}
+			return size.Get().Width-side >= header.FoldWidth
+		}
 		browserOpen := func() bool { return w.browser != nil && w.browser.Open.Get() }
 		overlayOpen := func() bool { return w.daily.Open.Get() || w.boardPanel.Open.Get() || browserOpen() || w.terminalOpen() }
 		closeBrowser := func() {
@@ -194,7 +213,7 @@ func (w *Workbench) viewSwitch() {
 							closeBrowser()
 							w.workspace.ShowTab(w.hub, workspace.TabGit)
 						},
-						Extra: w.viewGitTotals,
+						Extra: func() { ui.Show(roomy, w.viewGitTotals) },
 					})
 				})
 			})
@@ -214,6 +233,10 @@ func (w *Workbench) viewSwitch() {
 		w.switchButton(header.Switch{
 			Key: "view-board", Binding: "piggy.board.toggle", Icon: "shapes", Label: locales.BoardTitle,
 			Active: w.boardPanel.Open.Get, OnClick: w.boardPanel.Toggle, Badge: w.viewBoardDot,
+		})
+		w.switchButton(header.Switch{
+			Key: "view-daily", Binding: "piggy.daily.toggle", Icon: "notebook-pen", Static: true, Label: locales.DailyTitle,
+			Active: w.daily.Open.Get, OnClick: w.daily.Toggle,
 		})
 	})
 }

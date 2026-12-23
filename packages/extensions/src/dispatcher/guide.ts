@@ -43,8 +43,18 @@ const GUIDE = [
   `- Follow up with ${A2A_SEND_TOOL}, read more with ${A2A_ANSWER_TOOL}, stop with ${A2A_STOP_TOOL}, using the task's session id.`,
   "- waiting_ask means the task asked the user directly and the user answers there. Do not relay the question or answer it.",
   '- A finished task reports back once as a <sender kind="dispatch"> message. End your turn after dispatching; never sleep or poll.',
-  "- Merging is the user's decision, made with a button in piggy.",
+  "- Merging is the user's decision, made with a button in piggy. Only committed work can be merged: when a finished worktree task still shows uncommitted changes, ask that session to review and commit them.",
 ].join("\n")
+
+export function worktreePrompt(worktree: string): string {
+  return [
+    "# Task worktree",
+    "",
+    `You work in a Git worktree made for this task: ${worktree}`,
+    "The user reviews your work and merges it into the main workspace with a button, which takes committed changes only.",
+    "After you change files and check them, run `git add` on the files you meant to change and `git commit` here with a clear message before you report back. Leave no uncommitted or untracked work behind. Do not merge, push or switch the main workspace yourself.",
+  ].join("\n")
+}
 
 const STALE: Record<StaleReason, string> = {
   usage: "This conversation has used most of its useful context.",

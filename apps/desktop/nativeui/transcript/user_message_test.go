@@ -250,6 +250,25 @@ func TestImageLightboxOpenNavigateAndClose(t *testing.T) {
 	if st.LightboxOpen.Peek() {
 		t.Fatalf("expected lightbox to close")
 	}
+
+	if err := tt.Click("预览图片 1"); err != nil {
+		t.Fatalf("click first image thumbnail again: %v", err)
+	}
+	tt.Advance(time.Second)
+	zoom, ok := tt.AccessNamed("重置缩放")
+	if !ok {
+		t.Fatalf("expected the lightbox toolbar")
+	}
+	tt.ClickAt(ui.Point{X: zoom.Bounds.X - 2, Y: zoom.Bounds.Y + zoom.Bounds.H/2})
+	tt.Frame()
+	if !st.LightboxOpen.Peek() {
+		t.Fatalf("a click on the toolbar must not close the lightbox")
+	}
+	tt.ClickAt(ui.Point{X: 6, Y: 400})
+	tt.Frame()
+	if st.LightboxOpen.Peek() {
+		t.Fatalf("a click on the dark edge must close the lightbox")
+	}
 }
 
 type stubImageClient struct {
