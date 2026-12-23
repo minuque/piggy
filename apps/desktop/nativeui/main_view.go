@@ -160,16 +160,20 @@ func (w *Workbench) viewSwitch() {
 			w.closeBrowserPanel()
 			w.closeTerminalPanel()
 		}
+		w.switchButton(header.Switch{
+			Key: "view-chat", Binding: "piggy.view.chat", Icon: "message-square", Label: locales.WorkspaceChat,
+			Active: func() bool {
+				return !overlayOpen() && (w.workspace == nil || !w.workspace.Open.Get())
+			},
+			OnClick: func() {
+				closeBrowser()
+				if w.workspace != nil {
+					w.workspace.Close()
+				}
+			},
+		})
 		if w.workspace != nil {
 			ui.Show(func() bool { return w.header.CwdPath.Get() != "" }, func() {
-				w.switchButton(header.Switch{
-					Key: "view-chat", Binding: "piggy.view.chat", Icon: "message-square", Label: locales.WorkspaceChat,
-					Active: func() bool { return !overlayOpen() && !w.workspace.Open.Get() },
-					OnClick: func() {
-						closeBrowser()
-						w.workspace.Close()
-					},
-				})
 				w.switchButton(header.Switch{
 					Key: "view-files", Binding: "piggy.view.files", Icon: "folder", Label: locales.WorkspaceFiles,
 					Active: func() bool {

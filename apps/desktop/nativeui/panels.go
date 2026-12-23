@@ -64,12 +64,12 @@ func (w *Workbench) currentPanelView() panelView {
 
 func (w *Workbench) panelAvailable(v panelView) bool {
 	switch v {
+	case panelChat, panelBoard:
+		return true
 	case panelTerminal:
 		return w.terminal != nil
 	case panelBrowser:
 		return w.browser != nil
-	case panelBoard:
-		return true
 	case panelGit:
 		return w.workspace != nil && w.header.CwdPath.Peek() != "" && w.workspace.GitRepo.Peek()
 	default:
