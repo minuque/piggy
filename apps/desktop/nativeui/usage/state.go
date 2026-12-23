@@ -32,6 +32,7 @@ type State struct {
 	Quotas           *ui.Signal[*gateway.UsageQuotasResponse]
 	QuotasLoading    *ui.Signal[bool]
 	QuotaShowLeft    *ui.Signal[bool]
+	QuotaErrExpanded *ui.Signal[bool]
 	PricingBusy      *ui.Signal[bool]
 	PricingError     *ui.Signal[string]
 	SelectedPriceKey *ui.Signal[string]
@@ -66,6 +67,7 @@ func NewState() *State {
 		Quotas:           ui.NewSignal[*gateway.UsageQuotasResponse](nil),
 		QuotasLoading:    ui.NewSignal(false),
 		QuotaShowLeft:    ui.NewSignal(false),
+		QuotaErrExpanded: ui.NewSignal(false),
 		PricingBusy:      ui.NewSignal(false),
 		PricingError:     ui.NewSignal(""),
 		SelectedPriceKey: ui.NewSignal(""),

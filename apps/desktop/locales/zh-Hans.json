@@ -1517,5 +1517,8 @@
   "usageQuotaStatusError": "拉取失败",
   "usageQuotaLowWarning": "{window} 剩余 {pct}",
   "usageQuotaLowWarningReset": "{window} 剩余 {pct} · {time}后重置",
+  "usageQuotaExhausted": "部分耗尽",
+  "usageQuotaNearLimit": "即将耗尽",
+  "usageQuotaUnavailableCount": "{count} 项不可用",
   "usageBalanceLabel": "当前余额"
 }

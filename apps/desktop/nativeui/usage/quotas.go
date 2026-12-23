@@ -13,12 +13,68 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
+type quotaCardItem struct {
+	quota gateway.UsageProviderQuota
+	key   string
+}
+
+func splitQuotaTracks(quotas []gateway.UsageProviderQuota) (subs, balances, unavailable []quotaCardItem) {
+	seen := make(map[string]int, len(quotas))
+	for _, pq := range quotas {
+		n := seen[pq.Provider]
+		seen[pq.Provider] = n + 1
+		key := "usage-quota:" + pq.Provider
+		if n > 0 {
+			key = fmt.Sprintf("usage-quota:%s:%d", pq.Provider, n)
+		}
+		item := quotaCardItem{quota: pq, key: key}
+		switch {
+		case len(pq.Windows) > 0:
+			subs = append(subs, item)
+		case pq.Balance != nil:
+			balances = append(balances, item)
+		case strings.TrimSpace(pq.Error) != "":
+			unavailable = append(unavailable, item)
+		}
+	}
+	return subs, balances, unavailable
+}
+
+func quotaDisplayTitle(pq gateway.UsageProviderQuota) string {
+	if title := strings.TrimSpace(pq.Label); title != "" {
+		return title
+	}
+	if name := theme.VendorDisplayName(pq.Provider); name != "" {
+		return name
+	}
+	return pq.Provider
+}
+
+func quotaPeakUsed(windows []gateway.UsageQuotaWindow) float64 {
+	peak := 0.0
+	for _, w := range windows {
+		if w.UsedPercent == 0 && w.RemainingPercent == 0 && strings.TrimSpace(w.Display) != "" {
+			continue
+		}
+		used, _ := quotaPercents(w)
+		if used > peak {
+			peak = used
+		}
+	}
+	return peak
+}
+
 func viewQuotasSection(st *State, hub *session.Hub) {
 	ui.Dynamic(func() {
 		q := st.Quotas.Get()
 		if q == nil || len(q.Quotas) == 0 {
 			return
 		}
+		subs, balances, unavailable := splitQuotaTracks(q.Quotas)
+		if len(subs) == 0 && len(balances) == 0 && len(unavailable) == 0 {
+			return
+		}
+
 		initMode := 0
 		if st.QuotaShowLeft.Peek() {
 			initMode = 1
@@ -40,14 +96,18 @@ func viewQuotasSection(st *State, hub *session.Hub) {
 			}
 		})
 
+		nowMs := time.Now().UnixMilli()
+
 		ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space2)).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(theme.Space2)).Children(func() {
 				ui.Text(locales.UsageQuotasTitle()).Style(theme.Text(theme.TextLG), s.FontWeight(600), s.NoWrap(true))
 				ui.Spacer()
-				viewSegmented(modeSel, "usage-quota-mode", []string{
-					locales.UsageQuotaUsed(),
-					locales.UsageQuotaLeft(),
-				}, theme.ControlSM, theme.TextXS)
+				if len(subs) > 0 {
+					viewSegmented(modeSel, "usage-quota-mode", []string{
+						locales.UsageQuotaUsed(),
+						locales.UsageQuotaLeft(),
+					}, theme.ControlSM, theme.TextXS)
+				}
 				theme.SmallIconButton("rotate-cw", locales.CommonRefresh()).
 					Key("usage-quota-refresh").
 					Disabled(st.QuotasLoading.Get).
@@ -56,39 +116,33 @@ func viewQuotasSection(st *State, hub *session.Hub) {
 					})
 			})
 
-			ui.Box().Style(
-				s.Width(s.Fill),
-				s.Columns(s.Repeat(3, s.Fr(1))),
-				s.Gap(theme.Space3),
-				s.Align(s.Stretch),
-			).Children(func() {
-				nowMs := time.Now().UnixMilli()
-				seen := make(map[string]int, len(q.Quotas))
-				for _, pq := range q.Quotas {
-					n := seen[pq.Provider]
-					seen[pq.Provider] = n + 1
-					cardKey := "usage-quota:" + pq.Provider
-					if n > 0 {
-						cardKey = fmt.Sprintf("usage-quota:%s:%d", pq.Provider, n)
+			if len(subs) > 0 {
+				cols := min(len(subs), 3)
+				ui.Box().Style(
+					s.Width(s.Fill),
+					s.Columns(s.Repeat(cols, s.Fr(1))),
+					s.Gap(theme.Space3),
+					s.Align(s.Stretch),
+				).Children(func() {
+					for _, item := range subs {
+						viewSubscriptionCard(st, item, nowMs)
 					}
-					viewQuotaCard(st, pq, cardKey, nowMs)
-				}
-			})
+				})
+			}
+
+			if len(balances) > 0 || len(unavailable) > 0 {
+				viewBalanceAndUnavailableStrip(st, balances, unavailable)
+			}
 		})
 	})
 }
 
-func viewQuotaCard(st *State, pq gateway.UsageProviderQuota, cardKey string, nowMs int64) {
-	title := strings.TrimSpace(pq.Label)
-	if title == "" {
-		if name := theme.VendorDisplayName(pq.Provider); name != "" {
-			title = name
-		} else {
-			title = pq.Provider
-		}
-	}
+func viewSubscriptionCard(st *State, item quotaCardItem, nowMs int64) {
+	pq := item.quota
+	title := quotaDisplayTitle(pq)
+	peak := quotaPeakUsed(pq.Windows)
 
-	ui.Column().Key(cardKey).Style(
+	ui.Column().Key(item.key).Style(
 		s.Width(s.Fill),
 		s.MinWidth(0),
 		s.Padding(theme.Space3, theme.Space4),
@@ -101,34 +155,133 @@ func viewQuotaCard(st *State, pq gateway.UsageProviderQuota, cardKey string, now
 		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(theme.Space2)).Children(func() {
 			theme.VendorLogo(pq.Provider, 16)
 			ui.Text(title).Style(theme.Text(theme.TextMD), s.FontWeight(600), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
-			viewQuotaStatusBadge(pq.Status, pq.Error)
+			if !viewQuotaStatusBadge(pq.Status, pq.Error) {
+				switch {
+				case peak >= 100:
+					viewBadge(locales.UsageQuotaExhausted(), s.Palette.Danger, theme.DangerSubtle)
+				case peak >= 85:
+					viewBadge(locales.UsageQuotaNearLimit(), s.Palette.Warning, theme.WarningSubtle)
+				}
+			}
 		})
 
-		if len(pq.Windows) > 0 {
-			for _, w := range pq.Windows {
-				viewQuotaWindowRow(st, w, nowMs)
-			}
+		for _, w := range pq.Windows {
+			viewQuotaWindowRow(st, w, nowMs)
 		}
 
 		if pq.Balance != nil {
 			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(theme.Space2)).Children(func() {
 				ui.Text(locales.UsageBalanceLabel()).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.Grow(1), s.NoWrap(true))
-				ui.Text(formatBalance(pq.Balance)).Style(theme.Text(theme.TextXL), s.FontWeight(600), s.TextColor(s.Palette.Text), s.FontFeatures("tnum"), s.NoWrap(true))
+				ui.Text(formatBalance(pq.Balance)).Style(theme.Text(theme.TextMD), s.FontWeight(600), s.TextColor(s.Palette.Text), s.FontFeatures("tnum"), s.NoWrap(true))
 			})
-		}
-
-		if len(pq.Windows) == 0 && pq.Balance == nil && strings.TrimSpace(pq.Error) != "" {
-			ui.Text(pq.Error).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.Danger), s.MaxLines(2)).Tooltip(pq.Error)
 		}
 	})
 }
 
-func viewQuotaStatusBadge(status, errMsg string) {
+func viewBalanceAndUnavailableStrip(st *State, balances, unavailable []quotaCardItem) {
+	ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space2)).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(theme.Space2), s.Wrap(true)).Children(func() {
+			for _, item := range balances {
+				viewBalanceChip(item)
+			}
+			if len(unavailable) > 0 {
+				if len(balances) > 0 {
+					ui.Spacer()
+				}
+				viewUnavailableToggle(st, len(unavailable))
+			}
+		})
+
+		if len(unavailable) > 0 {
+			ui.Show(st.QuotaErrExpanded.Get, func() {
+				viewUnavailableDrawer(unavailable)
+			})
+		}
+	})
+}
+
+func viewBalanceChip(item quotaCardItem) {
+	pq := item.quota
+	title := quotaDisplayTitle(pq)
+
+	ui.Row().Key(item.key).Style(
+		s.Padding(theme.Space2, theme.Space3),
+		s.Gap(theme.Space2),
+		s.Align(s.Center),
+		s.Radius(theme.RadiusMD),
+		s.Background(theme.SurfaceCard),
+		s.BorderWidth(1),
+		s.BorderColor(theme.BorderSubtle),
+		s.NoShrink(true),
+	).Children(func() {
+		theme.VendorLogo(pq.Provider, 15)
+		ui.Text(title).Style(theme.Text(theme.TextSM), s.FontWeight(500), s.TextColor(s.Palette.Text), s.NoWrap(true))
+		ui.Text(locales.UsageBalanceLabel()).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.NoWrap(true))
+		ui.Text(formatBalance(pq.Balance)).Style(theme.Text(theme.TextMD), s.FontWeight(600), s.TextColor(s.Palette.Text), s.FontFeatures("tnum"), s.NoWrap(true))
+		viewQuotaStatusBadge(pq.Status, pq.Error)
+	})
+}
+
+func viewUnavailableToggle(st *State, count int) {
+	label := locales.UsageQuotaUnavailableCount(formatCount(count))
+	ui.ButtonBase().Key("usage-quota-unavailable-toggle").Label(label).Style(
+		s.Direction(s.Horizontal),
+		s.Padding(theme.Space1, theme.Space3),
+		s.Gap(theme.Space1),
+		s.Align(s.Center),
+		s.Radius(theme.RadiusMD),
+		s.BorderWidth(1),
+		s.BorderColor(theme.BorderSubtle),
+		s.Background(s.Transparent),
+		s.Cursor(s.CursorPointer),
+		s.Hover(s.Background(theme.HoverBg)),
+		s.NoShrink(true),
+	).OnClick(func() {
+		st.QuotaErrExpanded.Set(!st.QuotaErrExpanded.Peek())
+	}).Children(func() {
+		ui.Text(label).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.NoWrap(true))
+		ui.DynamicOn(st.QuotaErrExpanded.Get, func(open bool) {
+			icon := "chevron-right"
+			if open {
+				icon = "chevron-down"
+			}
+			theme.StaticIcon(icon, 13, s.Palette.TextMuted)
+		})
+	})
+}
+
+func viewUnavailableDrawer(items []quotaCardItem) {
+	ui.Column().Key("usage-quota-unavailable-list").Group().Label(locales.UsageQuotaUnavailableCount(formatCount(len(items)))).Style(
+		s.Width(s.Fill),
+		s.Padding(theme.Space3, theme.Space4),
+		s.Gap(theme.Space2),
+		s.Radius(theme.RadiusMD),
+		s.Background(theme.SurfaceCard),
+		s.BorderWidth(1),
+		s.BorderColor(theme.BorderSubtle),
+	).Children(func() {
+		for _, item := range items {
+			pq := item.quota
+			title := quotaDisplayTitle(pq)
+			errMsg := strings.TrimSpace(pq.Error)
+			ui.Row().Key(item.key).Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(theme.Space2)).Children(func() {
+				theme.VendorLogo(pq.Provider, 14)
+				ui.Text(title).Style(theme.Text(theme.TextSM), s.FontWeight(600), s.TextColor(s.Palette.Text), s.NoWrap(true), s.NoShrink(true))
+				viewQuotaStatusBadge(pq.Status, errMsg)
+				ui.Text(errMsg).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.Grow(1), s.MinWidth(0), s.SingleLine(true)).Tooltip(errMsg)
+			})
+		}
+	})
+}
+
+func viewQuotaStatusBadge(status, errMsg string) bool {
 	switch strings.ToLower(strings.TrimSpace(status)) {
 	case "rate_limited", "limited":
 		viewBadge(locales.UsageQuotaStatusLimited(), s.Palette.Warning, theme.WarningSubtle)
+		return true
 	case "stale":
 		viewBadge(locales.UsageQuotaStatusStale(), s.Palette.Warning, theme.WarningSubtle)
+		return true
 	case "error":
 		b := ui.Box().Tooltip(errMsg).Style(
 			s.NoShrink(true),
@@ -139,6 +292,9 @@ func viewQuotaStatusBadge(status, errMsg string) {
 		b.Children(func() {
 			ui.Text(locales.UsageQuotaStatusError()).Style(theme.Text(theme.TextXS), s.FontWeight(500), s.TextColor(s.Palette.Danger), s.NoWrap(true))
 		})
+		return true
+	default:
+		return false
 	}
 }
 

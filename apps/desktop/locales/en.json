@@ -1925,5 +1925,8 @@
   "usageQuotaStatusError": "Error",
   "usageQuotaLowWarning": "{window} {pct} left",
   "usageQuotaLowWarningReset": "{window} {pct} left · resets in {time}",
+  "usageQuotaExhausted": "Exhausted",
+  "usageQuotaNearLimit": "Near limit",
+  "usageQuotaUnavailableCount": "{count} unavailable",
   "usageBalanceLabel": "Balance"
 }

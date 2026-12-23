@@ -17698,6 +17698,42 @@ func (msgs Messages) UsageQuotaLowWarningReset(window string, pct string, time_ 
 	return Catalog.Format(msgs.locale, "usageQuotaLowWarningReset", map[string]any{"window": window, "pct": pct, "time": time_})
 }
 
+// UsageQuotaExhausted says "Exhausted"
+// in the language the app shows.
+func UsageQuotaExhausted() string {
+	return Catalog.Say("usageQuotaExhausted", nil)
+}
+
+// UsageQuotaExhausted says "Exhausted"
+// in the language of msgs.
+func (msgs Messages) UsageQuotaExhausted() string {
+	return Catalog.Format(msgs.locale, "usageQuotaExhausted", nil)
+}
+
+// UsageQuotaNearLimit says "Near limit"
+// in the language the app shows.
+func UsageQuotaNearLimit() string {
+	return Catalog.Say("usageQuotaNearLimit", nil)
+}
+
+// UsageQuotaNearLimit says "Near limit"
+// in the language of msgs.
+func (msgs Messages) UsageQuotaNearLimit() string {
+	return Catalog.Format(msgs.locale, "usageQuotaNearLimit", nil)
+}
+
+// UsageQuotaUnavailableCount says "{count} unavailable"
+// in the language the app shows.
+func UsageQuotaUnavailableCount(count string) string {
+	return Catalog.Say("usageQuotaUnavailableCount", map[string]any{"count": count})
+}
+
+// UsageQuotaUnavailableCount says "{count} unavailable"
+// in the language of msgs.
+func (msgs Messages) UsageQuotaUnavailableCount(count string) string {
+	return Catalog.Format(msgs.locale, "usageQuotaUnavailableCount", map[string]any{"count": count})
+}
+
 // UsageBalanceLabel says "Balance"
 // in the language the app shows.
 func UsageBalanceLabel() string {

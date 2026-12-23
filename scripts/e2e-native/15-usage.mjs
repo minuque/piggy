@@ -54,6 +54,18 @@ export async function runUsageScenario(binPath) {
             },
           },
         },
+        "opencode-zen": {
+          sourceKind: "magpie",
+          quota: {
+            provider: "opencode-zen",
+            label: "OpenCode Zen",
+            kind: "balance",
+            status: "error",
+            updatedAt: now,
+            windows: [],
+            error: "OpenCode tells no API key its balance",
+          },
+        },
       },
     }),
   )
@@ -190,6 +202,13 @@ export async function runUsageScenario(binPath) {
         await app.waitForText("额度与余额")
         await app.waitForText("OpenRouter")
         await app.waitForText("$24.50")
+        await app.waitForKey("usage-quota-unavailable-toggle")
+        await app.waitForNoKey("usage-quota-unavailable-list")
+        await app.pressKey("usage-quota-unavailable-toggle")
+        await app.waitForKey("usage-quota-unavailable-list")
+        await app.waitForText("OpenCode Zen")
+        await app.pressKey("usage-quota-unavailable-toggle")
+        await app.waitForNoKey("usage-quota-unavailable-list")
         await app.clickText("剩余")
         await app.waitForText("剩余 8%")
         await app.clickText("已用")
