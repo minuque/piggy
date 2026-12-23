@@ -6934,6 +6934,150 @@ func (msgs Messages) ToolDailyResolving() string {
 	return Catalog.Format(msgs.locale, "toolDailyResolving", nil)
 }
 
+// ToolModelListed says "Listed models"
+// in the language the app shows.
+func ToolModelListed() string {
+	return Catalog.Say("toolModelListed", nil)
+}
+
+// ToolModelListed says "Listed models"
+// in the language of msgs.
+func (msgs Messages) ToolModelListed() string {
+	return Catalog.Format(msgs.locale, "toolModelListed", nil)
+}
+
+// ToolModelListing says "Listing models"
+// in the language the app shows.
+func ToolModelListing() string {
+	return Catalog.Say("toolModelListing", nil)
+}
+
+// ToolModelListing says "Listing models"
+// in the language of msgs.
+func (msgs Messages) ToolModelListing() string {
+	return Catalog.Format(msgs.locale, "toolModelListing", nil)
+}
+
+// ToolImagesGenerated says "Generated images"
+// in the language the app shows.
+func ToolImagesGenerated() string {
+	return Catalog.Say("toolImagesGenerated", nil)
+}
+
+// ToolImagesGenerated says "Generated images"
+// in the language of msgs.
+func (msgs Messages) ToolImagesGenerated() string {
+	return Catalog.Format(msgs.locale, "toolImagesGenerated", nil)
+}
+
+// ToolImagesGenerating says "Generating images"
+// in the language the app shows.
+func ToolImagesGenerating() string {
+	return Catalog.Say("toolImagesGenerating", nil)
+}
+
+// ToolImagesGenerating says "Generating images"
+// in the language of msgs.
+func (msgs Messages) ToolImagesGenerating() string {
+	return Catalog.Format(msgs.locale, "toolImagesGenerating", nil)
+}
+
+// ToolImagesNotGenerated says "Images not generated"
+// in the language the app shows.
+func ToolImagesNotGenerated() string {
+	return Catalog.Say("toolImagesNotGenerated", nil)
+}
+
+// ToolImagesNotGenerated says "Images not generated"
+// in the language of msgs.
+func (msgs Messages) ToolImagesNotGenerated() string {
+	return Catalog.Format(msgs.locale, "toolImagesNotGenerated", nil)
+}
+
+// ToolClassified says "Classified"
+// in the language the app shows.
+func ToolClassified() string {
+	return Catalog.Say("toolClassified", nil)
+}
+
+// ToolClassified says "Classified"
+// in the language of msgs.
+func (msgs Messages) ToolClassified() string {
+	return Catalog.Format(msgs.locale, "toolClassified", nil)
+}
+
+// ToolClassifying says "Classifying"
+// in the language the app shows.
+func ToolClassifying() string {
+	return Catalog.Say("toolClassifying", nil)
+}
+
+// ToolClassifying says "Classifying"
+// in the language of msgs.
+func (msgs Messages) ToolClassifying() string {
+	return Catalog.Format(msgs.locale, "toolClassifying", nil)
+}
+
+// ToolNotClassified says "Not classified"
+// in the language the app shows.
+func ToolNotClassified() string {
+	return Catalog.Say("toolNotClassified", nil)
+}
+
+// ToolNotClassified says "Not classified"
+// in the language of msgs.
+func (msgs Messages) ToolNotClassified() string {
+	return Catalog.Format(msgs.locale, "toolNotClassified", nil)
+}
+
+// ModelKindImage says "Image models"
+// in the language the app shows.
+func ModelKindImage() string {
+	return Catalog.Say("modelKindImage", nil)
+}
+
+// ModelKindImage says "Image models"
+// in the language of msgs.
+func (msgs Messages) ModelKindImage() string {
+	return Catalog.Format(msgs.locale, "modelKindImage", nil)
+}
+
+// ModelKindClassifier says "Classifier models"
+// in the language the app shows.
+func ModelKindClassifier() string {
+	return Catalog.Say("modelKindClassifier", nil)
+}
+
+// ModelKindClassifier says "Classifier models"
+// in the language of msgs.
+func (msgs Messages) ModelKindClassifier() string {
+	return Catalog.Format(msgs.locale, "modelKindClassifier", nil)
+}
+
+// ModelCount says "{count, plural, one {# model} other {# models}}"
+// in the language the app shows.
+func ModelCount(count int) string {
+	return Catalog.Say("modelCount", map[string]any{"count": count})
+}
+
+// ModelCount says "{count, plural, one {# model} other {# models}}"
+// in the language of msgs.
+func (msgs Messages) ModelCount(count int) string {
+	return Catalog.Format(msgs.locale, "modelCount", map[string]any{"count": count})
+}
+
+// ClassifyQuestionCount says "{count, plural, one {# question} other {# questions}}"
+// in the language the app shows.
+func ClassifyQuestionCount(count int) string {
+	return Catalog.Say("classifyQuestionCount", map[string]any{"count": count})
+}
+
+// ClassifyQuestionCount says "{count, plural, one {# question} other {# questions}}"
+// in the language of msgs.
+func (msgs Messages) ClassifyQuestionCount(count int) string {
+	return Catalog.Format(msgs.locale, "classifyQuestionCount", map[string]any{"count": count})
+}
+
 // DispatcherTitle says "Dispatcher"
 // in the language the app shows.
 func DispatcherTitle() string {

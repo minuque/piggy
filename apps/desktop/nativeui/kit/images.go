@@ -4,13 +4,18 @@ import (
 	"encoding/base64"
 	"net/url"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 
 	"github.com/egoist/mygo/ui"
 )
 
-const imageStoreCap = 64
+const (
+	imageStoreCap     = 64
+	imageFileMaxBytes = 32 << 20
+	imageFileMaxSide  = 4096
+)
 
 type ImageStore struct {
 	Rev     *ui.Signal[uint64]
@@ -72,15 +77,47 @@ func (s *ImageStore) Loading(key string) bool {
 }
 
 func (s *ImageStore) Load(key string, data []byte, mimeType string) ui.ImageSource {
+	if len(data) == 0 {
+		return s.srcs[key]
+	}
+	return s.load(key, func() (ui.ImageSource, error) { return DecodeImage(data, mimeType) })
+}
+
+func (s *ImageStore) LoadFile(path string) ui.ImageSource {
+	return s.load(path, func() (ui.ImageSource, error) { return decodeImageFile(path) })
+}
+
+func decodeImageFile(path string) (ui.ImageSource, error) {
+	if !filepath.IsAbs(path) || len(filepath.VolumeName(path)) > len("C:") {
+		return nil, os.ErrInvalid
+	}
+	info, err := os.Stat(path)
+	if err != nil {
+		return nil, err
+	}
+	if !info.Mode().IsRegular() || info.Size() > imageFileMaxBytes {
+		return nil, os.ErrInvalid
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	if strings.EqualFold(filepath.Ext(path), ".svg") {
+		return ui.ParseSVG(data)
+	}
+	return ui.DecodeBitmapScaled(data, imageFileMaxSide)
+}
+
+func (s *ImageStore) load(key string, decode func() (ui.ImageSource, error)) ui.ImageSource {
 	if src, ok := s.srcs[key]; ok {
 		return src
 	}
-	if s.loading[key] || s.failed[key] || len(data) == 0 {
+	if s.loading[key] || s.failed[key] {
 		return nil
 	}
 	s.loading[key] = true
 	go func() {
-		src, err := DecodeImage(data, mimeType)
+		src, err := decode()
 		s.post(func() {
 			delete(s.loading, key)
 			if err != nil || src == nil {

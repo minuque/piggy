@@ -30,6 +30,7 @@ type ToolCallEntry struct {
 	HasImages  bool
 	ImageCount int
 	Images     []gateway.ContentPart
+	ImageFiles []string
 }
 
 type ToolStep struct {

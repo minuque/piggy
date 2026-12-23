@@ -129,6 +129,15 @@ export async function runSettingsScenario(binPath) {
         await waitForDiagram(app, "终端工具")
         await app.pressKey("ext-back")
         await app.waitForText("Piggy 扩展")
+        const modelToolsHead = extNodes.find(
+          (n) => n.key?.startsWith("ext-head:") && /[\\/]model-tools[\\/]index\./.test(n.key),
+        )
+        assert.ok(modelToolsHead, "model-tools extension row header should exist")
+        await app.pressKey(modelToolsHead.key)
+        await app.waitForText("只用已登录的服务商")
+        await waitForDiagram(app, "模型工具")
+        await app.pressKey("ext-back")
+        await app.waitForText("Piggy 扩展")
 
         await app.pressKey("stab:skills")
         await app.waitForText("启用技能斜杠命令")

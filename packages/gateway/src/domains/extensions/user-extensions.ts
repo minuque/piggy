@@ -34,6 +34,7 @@ export const OPTIONAL_BUILTIN_EXTENSIONS = [
   "agent-to-agent",
   "dispatcher",
   "daily-notes",
+  "model-tools",
 ].map(resolveBuiltinEntry)
 
 export const EXPERIMENTAL_EXTENSIONS: string[] = []

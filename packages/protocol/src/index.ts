@@ -352,6 +352,29 @@ export type {
   DailySummary,
 } from "./daily.js"
 
+export {
+  CLASSIFY_TOOL,
+  GENERATE_IMAGES_TOOL,
+  MODEL_LIST_TOOL,
+  MODEL_READ_TOOLS,
+  MODEL_TOOL_IMAGE_MAX_BYTES,
+  MODEL_TOOL_IMAGES_MAX,
+  MODEL_TOOLS,
+} from "./model-tools.js"
+
+export type {
+  ClassifyAnswer,
+  ClassifyQuestion,
+  GeneratedImage,
+  GeneratedImageResult,
+  ModelToolKind,
+  ModelToolModel,
+  ModelToolProvider,
+  ModelToolsCall,
+  ModelToolsCallResult,
+  ModelToolStopReason,
+} from "./model-tools.js"
+
 export { canonicalizeWorkspacePath } from "./workspace-path.js"
 
 export type {

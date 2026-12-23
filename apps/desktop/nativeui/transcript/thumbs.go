@@ -1,6 +1,7 @@
 package transcript
 
 import (
+	"cmp"
 	"fmt"
 	"strings"
 
@@ -18,38 +19,21 @@ type ToolThumbSpec struct {
 	Data     string
 	MimeType string
 	Title    string
+	File     string
 }
 
 func collectToolGroupThumbs(row session.TimelineRow) []ToolThumbSpec {
 	var out []ToolThumbSpec
 	for idx, step := range row.Steps {
-		if step.Tool == nil || len(step.Tool.Images) == 0 {
-			continue
-		}
 		out = append(out, collectToolStepThumbs(fmt.Sprintf("%s:tl:%d", row.ID, idx), step.Tool)...)
 	}
 	return out
 }
 
-func collectToolStepThumbs(key string, entry *session.ToolCallEntry) []ToolThumbSpec {
-	if entry == nil || len(entry.Images) == 0 {
-		return nil
-	}
-	title := strings.TrimSpace(entry.Target)
-	if title == "" {
-		title = strings.TrimSpace(entry.ToolName)
-	}
-	if title == "" {
-		title = locales.ImageLabel()
-	}
-	out := make([]ToolThumbSpec, 0, len(entry.Images))
-	for imgIdx, img := range entry.Images {
-		out = append(out, ToolThumbSpec{
-			Key:      fmt.Sprintf("%s:toolimg:%d", key, imgIdx),
-			Data:     img.Data,
-			MimeType: img.MimeType,
-			Title:    title,
-		})
+func imageThumbs(keyPrefix, title string, images []gateway.ContentPart) []ToolThumbSpec {
+	out := make([]ToolThumbSpec, len(images))
+	for i, img := range images {
+		out[i] = ToolThumbSpec{Key: fmt.Sprintf("%s:%d", keyPrefix, i), Data: img.Data, MimeType: img.MimeType, Title: title}
 	}
 	return out
 }
@@ -79,16 +63,18 @@ func viewToolMiniThumbs(ts *theme.ThemeState, st *State, keyPrefix string, specs
 		resolved := make([]ui.ImageSource, len(specs))
 		decoded := make([]LightboxImage, 0, len(specs))
 		decodedIdx := make([]int, len(specs))
+		waiting := make([]bool, len(specs))
 		anyVisible := false
 		for i, sp := range specs {
 			decodedIdx[i] = -1
-			src := st.DecodeInlineImage(sp.Key, sp.Data, sp.MimeType)
+			src, loading := st.thumbSource(sp)
+			waiting[i] = loading
 			if src != nil {
 				resolved[i] = src
 				decodedIdx[i] = len(decoded)
 				decoded = append(decoded, LightboxImage{Source: src, Title: sp.Title})
 				anyVisible = true
-			} else if st.IsImageLoading(sp.Key, sp.Data) {
+			} else if loading {
 				anyVisible = true
 			}
 		}
@@ -129,7 +115,7 @@ func viewToolMiniThumbs(ts *theme.ThemeState, st *State, keyPrefix string, specs
 				sp := specs[i]
 				src := resolved[i]
 				if src == nil {
-					if !st.IsImageLoading(sp.Key, sp.Data) {
+					if !waiting[i] {
 						continue
 					}
 					ui.Box().Key(fmt.Sprintf("mini-load:%s:%d", keyPrefix, i)).Style(
@@ -193,29 +179,31 @@ func viewToolMiniThumbs(ts *theme.ThemeState, st *State, keyPrefix string, specs
 }
 
 func viewImageThumbnails(st *State, keyPrefix string, images []gateway.ContentPart, title string, thumbW, thumbH float32, fit ui.Fit, alignEnd bool) {
-	if len(images) == 0 {
+	displayTitle := cmp.Or(strings.TrimSpace(title), locales.ImageLabel())
+	viewThumbnails(st, keyPrefix, imageThumbs(keyPrefix, displayTitle, images), thumbW, thumbH, fit, alignEnd)
+}
+
+func viewThumbnails(st *State, keyPrefix string, specs []ToolThumbSpec, thumbW, thumbH float32, fit ui.Fit, alignEnd bool) {
+	if len(specs) == 0 {
 		return
-	}
-	displayTitle := strings.TrimSpace(title)
-	if displayTitle == "" {
-		displayTitle = locales.ImageLabel()
 	}
 	ui.Dynamic(func() {
 		st.ImageRev.Get()
-		resolved := make([]ui.ImageSource, len(images))
-		decoded := make([]LightboxImage, 0, len(images))
-		decodedIdx := make([]int, len(images))
+		resolved := make([]ui.ImageSource, len(specs))
+		decoded := make([]LightboxImage, 0, len(specs))
+		decodedIdx := make([]int, len(specs))
+		waiting := make([]bool, len(specs))
 		anyVisible := false
-		for idx, img := range images {
+		for idx, sp := range specs {
 			decodedIdx[idx] = -1
-			cacheKey := fmt.Sprintf("%s:%d", keyPrefix, idx)
-			src := st.DecodeInlineImage(cacheKey, img.Data, img.MimeType)
+			src, loading := st.thumbSource(sp)
+			waiting[idx] = loading
 			if src != nil {
 				resolved[idx] = src
 				decodedIdx[idx] = len(decoded)
-				decoded = append(decoded, LightboxImage{Source: src, Title: displayTitle})
+				decoded = append(decoded, LightboxImage{Source: src, Title: sp.Title})
 				anyVisible = true
-			} else if st.IsImageLoading(cacheKey, img.Data) {
+			} else if loading {
 				anyVisible = true
 			}
 		}
@@ -227,11 +215,10 @@ func viewImageThumbnails(st *State, keyPrefix string, images []gateway.ContentPa
 			row.Style(style.Justify(style.End), style.MaxWidth(style.Fill))
 		}
 		row.Children(func() {
-			for idx, img := range images {
+			for idx, sp := range specs {
 				src := resolved[idx]
-				cacheKey := fmt.Sprintf("%s:%d", keyPrefix, idx)
 				if src == nil {
-					if !st.IsImageLoading(cacheKey, img.Data) {
+					if !waiting[idx] {
 						continue
 					}
 					w := thumbW
@@ -260,7 +247,7 @@ func viewImageThumbnails(st *State, keyPrefix string, images []gateway.ContentPa
 				imgSrc := src
 				btn := ui.ButtonBase().
 					Key(fmt.Sprintf("thumb:%s:%d", keyPrefix, idx)).
-					Label(locales.ImagePreviewIndex(displayTitle, idx+1)).
+					Label(locales.ImagePreviewIndex(sp.Title, idx+1)).
 					Tooltip(locales.ImageZoomHint()).
 					Style(
 						style.Radius(theme.RadiusMD),

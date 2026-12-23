@@ -29,6 +29,10 @@ const QUICK_ROUTES = [
     "`packages/protocol/src/daily.ts` → `packages/extensions/src/daily-notes/` → `packages/gateway/src/store/daily-notes.ts`、`store/daily-markdown.ts`、`server/daily.ts` → `apps/desktop/nativeui/gateway/daily.go`、`session/hub_daily.go`、`session/daily_tool.go`、`dailynotes/`、`sidebar/daily.go`、`transcript/daily_card.go`",
   ],
   [
+    "模型工具 / 生图 / 分类",
+    "`packages/protocol/src/model-tools.ts` → `packages/extensions/src/model-tools/` → `packages/gateway/src/server/model-tools.ts`、`app/session-tools.ts` → `apps/desktop/nativeui/session/model_tool.go`、`transcript/model_card.go`、`transcript/thumbs.go`、`kit/images.go`",
+  ],
+  [
     "工作区占用 / 只读会话 / 托管 worktree",
     "`packages/protocol/src/workspace.ts` → `packages/gateway/src/domains/workspace/`、`app/workspace-service.ts`、`app/session-tools.ts`、`domains/session/session-access.ts`",
   ],
@@ -304,6 +308,11 @@ export const CODEMAP_SECTIONS = [
         extDir: true,
       },
       { dir: "packages/extensions/src/file-mentions", role: "@ 文件引用展开扩展", extDir: true },
+      {
+        dir: "packages/extensions/src/model-tools",
+        role: "模型工具：列出模型、生成图片与分类判断的工具扩展",
+        extDir: true,
+      },
       {
         dir: "packages/extensions/src/subagent",
         role: "Subagents：派发、对话、停止与归档子代理的工具扩展",

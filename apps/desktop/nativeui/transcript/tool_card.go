@@ -117,7 +117,7 @@ func hoverCopyButton(key, text string, attrs ...style.Attr) {
 }
 
 func hasToolOutput(entry *session.ToolCallEntry) bool {
-	return entry.Output != "" || len(entry.Images) > 0 || (entry.Truncated && entry.ItemID != "")
+	return entry.Output != "" || entry.ImageTotal() > 0 || (entry.Truncated && entry.ItemID != "")
 }
 
 func viewToolOutputBody(ts *theme.ThemeState, st *State, hub *session.Hub, key string, entry *session.ToolCallEntry) {
@@ -135,17 +135,13 @@ func viewToolOutputBody(ts *theme.ThemeState, st *State, hub *session.Hub, key s
 					})
 				})
 			}
-			if len(entry.Images) > 0 {
-				imgTitle := entry.Target
-				if imgTitle == "" {
-					imgTitle = entry.ToolName
-				}
+			if entry.ImageTotal() > 0 {
 				ui.Box().Style(style.Width(style.Fill), style.Padding(theme.Space2, theme.Space3)).Children(func() {
-					viewImageThumbnails(st, key+":toolimg", entry.Images, imgTitle, 0, 120, ui.Contain, false)
+					viewThumbnails(st, key+":toolimg", collectToolStepThumbs(key, entry), 0, 120, ui.Contain, false)
 				})
 			}
 			if entry.Truncated && entry.ItemID != "" && hub != nil {
-				if entry.Output != "" || len(entry.Images) > 0 {
+				if entry.Output != "" || entry.ImageTotal() > 0 {
 					viewAccordionRule()
 				}
 				ui.Box().Style(style.Width(style.Fill), style.Padding(theme.Space2, theme.Space3)).Children(func() {
@@ -194,6 +190,8 @@ func viewToolCard(ts *theme.ThemeState, st *State, hub *session.Hub, key string,
 		inputText = session.DispatchInputText(entry)
 	} else if _, daily := session.DailyOf(entry); daily {
 		inputText = session.DailyInputText(entry)
+	} else if _, model := session.ModelToolOf(entry); model {
+		inputText = prettyText(session.ModelToolInputText(entry))
 	} else if entry.Variant == "command" {
 		if cmdText := toolCommandText(entry.Input); cmdText != "" {
 			inputText, command = cmdText, true

@@ -2,6 +2,8 @@ package kit
 
 import (
 	"encoding/base64"
+	"os"
+	"path/filepath"
 	"testing"
 )
 
@@ -14,5 +16,21 @@ func TestDecodeDataURLSVG(t *testing.T) {
 	}
 	if src == nil {
 		t.Fatal("DecodeDataURL returned nil image source")
+	}
+}
+
+func TestDecodeImageFileRejectsUnsafeFiles(t *testing.T) {
+	dir := t.TempDir()
+	big := filepath.Join(dir, "big.png")
+	if err := os.WriteFile(big, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Truncate(big, imageFileMaxBytes+1); err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{"", "a.png", dir, big, filepath.Join(dir, "missing.png"), `\\127.0.0.1\share\a.png`} {
+		if _, err := decodeImageFile(path); err == nil {
+			t.Fatalf("%q was accepted", path)
+		}
 	}
 }

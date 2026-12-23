@@ -2,6 +2,7 @@ import type { A2aCall, A2aCallResult } from "./a2a.js"
 import type { DailyCall, DailyCallResult } from "./daily.js"
 import type { DispatcherCall, DispatcherCallResult } from "./dispatcher.js"
 import type { HostErrorCode } from "./host.js"
+import type { ModelToolsCall, ModelToolsCallResult } from "./model-tools.js"
 import type { SubagentCall, SubagentCallResult } from "./subagent.js"
 
 export type GatewayCallErrorCode = Exclude<HostErrorCode, "human_control">
@@ -37,6 +38,7 @@ export type GatewayCall =
   | A2aCall
   | DispatcherCall
   | DailyCall
+  | ModelToolsCall
 
 export type GatewayCallResult =
   | { op: "context.search"; hits: ContextSearchHit[]; more: boolean }
@@ -46,6 +48,7 @@ export type GatewayCallResult =
   | A2aCallResult
   | DispatcherCallResult
   | DailyCallResult
+  | ModelToolsCallResult
 
 export type GatewayCallFor<Op extends GatewayCall["op"]> = Extract<GatewayCall, { op: Op }>
 

@@ -30,6 +30,8 @@ export const REQUIRED_PI_CODING_AGENT_EXPORTS = [
   "createMcpExtension",
   "createToolSearchExtension",
   "createLocalBashOperations",
+  "detectSupportedImageMimeTypeFromFile",
+  "resizeImage",
 ] as const
 
 export const REQUIRED_PI_AI_EXPORTS = ["getSupportedThinkingLevels"] as const

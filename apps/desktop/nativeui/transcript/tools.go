@@ -413,7 +413,7 @@ func viewToolStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hub *
 	isError := item.Select(func(it *stepItem) bool { return it.Step.Tool.IsError })
 	added := item.Select(func(it *stepItem) int { return it.Step.Tool.Added })
 	removed := item.Select(func(it *stepItem) int { return it.Step.Tool.Removed })
-	imageCount := item.Select(func(it *stepItem) int { return len(it.Step.Tool.Images) })
+	imageCount := item.Select(func(it *stepItem) int { return it.Step.Tool.ImageTotal() })
 	stepDur := item.Select(func(it *stepItem) string {
 		e := it.Step.Tool
 		if !e.Running && e.StartedAt > 0 && e.EndedAt > e.StartedAt {

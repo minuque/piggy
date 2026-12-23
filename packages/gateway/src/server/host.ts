@@ -14,6 +14,7 @@ import { contextCalls } from "./context-calls.js"
 import { dailyCalls } from "./daily.js"
 import { Dispatcher } from "./dispatcher.js"
 import { GatewayBroker } from "./gateway-broker.js"
+import { generatedImagesDir, modelToolCalls } from "./model-tools.js"
 import { handlePlatformRequest } from "./platform.js"
 import { installProviderHttp } from "./provider-http.js"
 import { handleProviderRequest } from "./providers.js"
@@ -132,6 +133,11 @@ export class Gateway {
       ...this.a2a.handlers(),
       ...this.dispatcher.handlers(),
       ...dailyCalls(this.dailyNotes),
+      ...modelToolCalls({
+        runtime: () => this.hostService.modelRuntime(),
+        isLive: (sessionId) => this.hostService.liveSession(sessionId) !== undefined,
+        imagesDir: generatedImagesDir(options.sessionDir, options.piggyHome),
+      }),
     })
     this.hostService.onCatalogChange = () => this.protocol.broadcastServerSnapshot()
   }
