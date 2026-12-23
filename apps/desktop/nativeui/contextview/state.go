@@ -15,6 +15,7 @@ type State struct {
 	HasModelPicker *ui.Signal[bool]
 	StreamingSig   *ui.Signal[bool]
 	CompactingSig  *ui.Signal[bool]
+	OnOpenUsage    func()
 }
 
 func NewState() *State {

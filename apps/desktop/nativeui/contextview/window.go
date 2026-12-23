@@ -176,7 +176,7 @@ func viewContextPanel(ts *theme.ThemeState, st *State, hub *session.Hub) {
 		})
 		ui.Show(func() bool { u := usage(); return u.Tokens != nil || u.LastResponse != nil }, func() {
 			ui.Divider()
-			viewContextSession(ts, usage)
+			viewContextSession(ts, st, usage)
 		})
 		ui.Divider()
 		viewContextFooter(ts, st, hub, usage)
@@ -427,7 +427,7 @@ func viewContextStats(ts *theme.ThemeState, usage func() *gateway.ContextUsageEs
 	})
 }
 
-func viewContextSession(ts *theme.ThemeState, usage func() *gateway.ContextUsageEstimate) {
+func viewContextSession(ts *theme.ThemeState, st *State, usage func() *gateway.ContextUsageEstimate) {
 	headSize := func() float32 { return ts.FontPx(theme.TextMD) }
 	size := func() float32 { return ts.FontPx(theme.TextMD) }
 	tokens := func() gateway.ContextUsageTokens {
@@ -465,6 +465,24 @@ func viewContextSession(ts *theme.ThemeState, usage func() *gateway.ContextUsage
 				kit.NumberText(kit.NumberPushed, func() string { return fmt.Sprintf("$%.2f", tokens().Cost) }).
 					Style(s.FontSize(headSize), s.FontWeight(600), s.NoShrink(true))
 			})
+			if st.OnOpenUsage != nil {
+				openBtn := ui.ButtonBase().Key("context-open-usage").Label(locales.UsageOpenGlobal()).Tooltip(locales.UsageOpenGlobal()).Style(
+					s.Width(theme.ControlSM),
+					s.Height(theme.ControlSM),
+					s.Radius(theme.RadiusSM),
+					s.Justify(s.Center),
+					s.Align(s.Center),
+					s.Cursor(s.CursorPointer),
+					s.NoShrink(true),
+					s.Hover(s.Background(theme.HoverBg)),
+				).OnClick(func() {
+					st.Open.Set(false)
+					st.OnOpenUsage()
+				})
+				openBtn.Children(func() {
+					theme.StaticIconFor(openBtn, "bar-chart-2", 14, s.Palette.TextMuted, s.Palette.Text)
+				})
+			}
 		})
 		ui.Show(func() bool { return usage().Tokens != nil }, func() {
 			viewContextPairs([]func(){

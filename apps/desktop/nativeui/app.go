@@ -23,6 +23,7 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/terminalpanel"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 	"github.com/minuque/piggy/apps/desktop/nativeui/transcript"
+	"github.com/minuque/piggy/apps/desktop/nativeui/usage"
 	"github.com/minuque/piggy/apps/desktop/nativeui/workspace"
 )
 
@@ -81,6 +82,7 @@ type Workbench struct {
 	board       *board.State
 	sessionTree *sessiontree.State
 	settings    *settings.State
+	usage       *usage.State
 	onboarding  *onboarding.State
 	splash      *splash.State
 	workspace   *workspace.State
@@ -129,6 +131,7 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 		sidebar:          sidebar.NewState(),
 		composer:         composer.NewState(),
 		contextView:      contextview.NewState(),
+		usage:            usage.NewState(),
 		board:            board.NewState(),
 		sessionTree:      sessiontree.NewState(),
 		onboarding:       onboarding.NewState(),
@@ -181,6 +184,7 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 		},
 	}
 	w.settings = settings.NewState(session.DefaultPreferences())
+	w.contextView.OnOpenUsage = w.usage.OpenDialog
 	w.hub = session.NewHub(opts.Client, opts.DefaultCwd, w.buildHubHooks(opts))
 	w.transcript = transcript.NewState(w.hub, opts.OpenExternal)
 	w.composer.Images = w.transcript.Images

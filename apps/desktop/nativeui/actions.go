@@ -23,6 +23,7 @@ func (w *Workbench) sidebarActions() sidebar.Actions {
 		PickAndCreate:       w.pickAndAddWorkspace,
 		Reconnect:           w.hub.Reconnect,
 		OpenSettings:        func() { w.settings.OpenPage(w.hub) },
+		OpenUsage:           w.usage.OpenDialog,
 		OpenProjectSettings: w.openProjectSettings,
 		TogglePinnedProject: w.togglePinnedProject,
 		SetPinnedProjects:   w.setPinnedProjects,
