@@ -8,7 +8,7 @@
     "dev": "node ../../scripts/dev-desktop.mjs",
     "designlab": "go run ./cmd/designlab",
     "build": "node ../../scripts/build-desktop.mjs",
-    "test": "go test -p 6 ./...",
+    "test": "go test -p 6 -cpu 1,4 ./...",
     "typecheck": "go vet -p 6 ./..."
   }
 }

@@ -105,6 +105,7 @@ func (c *promptCaptureClient) OnDisconnect(_ func(error)) {}
 
 func newDropWorkbench(t *testing.T) (*Workbench, *ui.Tester) {
 	t.Helper()
+	t.Setenv("PIGGY_HOME", t.TempDir())
 	wb := NewWorkbench(WorkbenchOptions{})
 	wb.hub.Connected = true
 	wb.hub.ApplyServerSnapshot(gateway.ServerSnapshot{

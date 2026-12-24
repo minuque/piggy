@@ -169,8 +169,8 @@ func ProjectName(cwd string) string {
 	if strings.TrimSpace(cwd) == "" {
 		return locales.NoFolder()
 	}
-	base := filepath.Base(cwd)
-	if base == "" || base == "." || base == string(filepath.Separator) {
+	base := mentionBaseName(cwd)
+	if strings.HasSuffix(base, ":") {
 		return cwd
 	}
 	return base
