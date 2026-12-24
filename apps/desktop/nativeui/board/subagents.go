@@ -157,164 +157,156 @@ func subagentGroupIcon(group session.SubagentGroup) (string, s.Color) {
 }
 
 func ViewSubagents(ts *theme.ThemeState, bar *SubagentBar, hub *session.Hub) {
-	kit.DockNoticeSlot(ts, func() {
-		ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space2)).Children(func() {
-			ui.Show(func() bool { return len(bar.Waiting.Get()) > 0 }, func() {
-				ui.Dynamic(func() {
-					waiting := bar.Waiting.Get()
-					if len(waiting) == 0 {
-						return
+	ui.Column().Style(s.Width(s.Fill)).Children(func() {
+		ui.Show(func() bool { return len(bar.Waiting.Get()) > 0 }, func() {
+			ui.Dynamic(func() {
+				waiting := bar.Waiting.Get()
+				if len(waiting) == 0 {
+					return
+				}
+				first := waiting[0]
+				ui.Row().Key("work-waiting-bar").Style(
+					s.Width(s.Fill),
+					s.MinHeight(theme.ControlXL),
+					s.Padding(0, theme.Space3, 0, theme.Space4),
+					s.Gap(theme.Space2),
+					s.Align(s.Center),
+				).Children(func() {
+					theme.StaticIcon("message-circle-question", 14, s.Palette.Warning)
+					ui.Text(locales.TaskWaiting()).Style(
+						theme.Text(theme.TextMD),
+						styleStrongWeight(),
+						s.TextColor(theme.TextStrong),
+						s.NoShrink(true),
+					)
+					kit.CutTip(ui.Text(first.Title).Style(
+						theme.Text(theme.TextMD),
+						s.TextColor(s.Palette.TextMuted),
+						s.SingleLine(true),
+						s.Grow(1),
+						s.MinWidth(0),
+					))
+					if first.SessionID != "" {
+						ui.ButtonBase().
+							Key("work-waiting-confirm").
+							Label(locales.TaskGoConfirm()).
+							Style(
+								s.Padding(theme.SpaceHalf, theme.Space2),
+								s.Radius(theme.RadiusSM),
+								s.TextColor(s.Palette.TextMuted),
+								s.Cursor(s.CursorPointer),
+								s.NoShrink(true),
+								s.Hover(s.TextColor(s.Palette.Text)),
+							).
+							OnClick(func() { hub.SelectSession(first.SessionID) }).
+							Children(func() {
+								ui.Text(locales.TaskGoConfirm()).Style(theme.Text(theme.TextSM))
+							})
 					}
-					first := waiting[0]
-					ui.Row().Key("work-waiting-bar").Style(
-						s.Width(s.Fill),
-						s.MinHeight(theme.ControlXL),
-						s.Padding(0, theme.Space3),
-						s.Gap(theme.Space2),
-						s.Align(s.Center),
-						s.Radius(theme.RadiusXL),
-						s.Background(theme.SurfaceCard),
-						s.BorderWidth(1),
-						s.BorderColor(s.Palette.Border),
-					).Children(func() {
-						theme.StaticIcon("message-circle-question", 14, s.Palette.Warning)
-						ui.Text(locales.TaskWaiting()).Style(
-							theme.Text(theme.TextMD),
-							styleStrongWeight(),
-							s.TextColor(theme.TextStrong),
-							s.NoShrink(true),
-						)
-						kit.CutTip(ui.Text(first.Title).Style(
-							theme.Text(theme.TextMD),
-							s.TextColor(s.Palette.TextMuted),
-							s.SingleLine(true),
-							s.Grow(1),
-							s.MinWidth(0),
-						))
-						if first.SessionID != "" {
-							ui.ButtonBase().
-								Key("work-waiting-confirm").
-								Label(locales.TaskGoConfirm()).
-								Style(
-									s.Padding(theme.SpaceHalf, theme.Space2),
-									s.Radius(theme.RadiusSM),
-									s.TextColor(s.Palette.TextMuted),
-									s.Cursor(s.CursorPointer),
-									s.NoShrink(true),
-									s.Hover(s.TextColor(s.Palette.Text)),
-								).
-								OnClick(func() { hub.SelectSession(first.SessionID) }).
-								Children(func() {
-									ui.Text(locales.TaskGoConfirm()).Style(theme.Text(theme.TextSM))
-								})
-						}
-					})
 				})
 			})
+		})
 
-			ui.Show(func() bool { return len(bar.Running.Get()) > 0 || len(bar.Rows.Get()) > 0 }, func() {
-				ui.Column().Key("subagents-card").Style(
+		ui.Show(func() bool { return len(bar.Running.Get()) > 0 || len(bar.Rows.Get()) > 0 }, func() {
+			ui.Column().Key("subagents-card").Style(
+				s.Width(s.Fill),
+			).Children(func() {
+				ui.Show(func() bool { return len(bar.Waiting.Get()) > 0 }, func() {
+					ui.Box().Style(s.Width(s.Fill), s.Height(1), s.Background(theme.BorderSubtle))
+				})
+				ui.Row().Key("subagents-bar").Style(
 					s.Width(s.Fill),
-					s.Radius(theme.RadiusXL),
-					s.Background(theme.SurfaceCard),
-					s.BorderWidth(1),
-					s.BorderColor(s.Palette.Border),
-					s.Overflow(s.Clip),
+					s.MinHeight(theme.ControlXL),
+					s.Padding(0, theme.Space3, 0, theme.Space4),
+					s.Gap(theme.Space2),
+					s.Align(s.Center),
 				).Children(func() {
-					ui.Row().Key("subagents-bar").Style(
-						s.Width(s.Fill),
-						s.MinHeight(theme.ControlXL),
-						s.Padding(0, theme.Space3),
-						s.Gap(theme.Space2),
-						s.Align(s.Center),
-					).Children(func() {
-						ui.Dynamic(func() {
-							running := bar.Running.Get()
-							rows := bar.Rows.Get()
-							if len(running) > 0 {
-								theme.StaticIcon("circle-dashed", 14, theme.Cyan)
-								ui.Text(locales.WorkBarRunning(len(running))).Style(
+					ui.Dynamic(func() {
+						running := bar.Running.Get()
+						rows := bar.Rows.Get()
+						if len(running) > 0 {
+							theme.StaticIcon("circle-dashed", 14, theme.Cyan)
+							ui.Text(locales.WorkBarRunning(len(running))).Style(
+								theme.Text(theme.TextMD),
+								styleStrongWeight(),
+								s.TextColor(theme.TextStrong),
+								s.NoShrink(true),
+							)
+							detail := latestWorkDetail(running)
+							ui.Show(func() bool { return !bar.Open.Get() && detail != "" }, func() {
+								kit.CutTip(ui.Text(detail).Style(
 									theme.Text(theme.TextMD),
-									styleStrongWeight(),
-									s.TextColor(theme.TextStrong),
-									s.NoShrink(true),
-								)
-								detail := latestWorkDetail(running)
-								ui.Show(func() bool { return !bar.Open.Get() && detail != "" }, func() {
-									kit.CutTip(ui.Text(detail).Style(
-										theme.Text(theme.TextMD),
-										s.TextColor(s.Palette.TextMuted),
-										s.SingleLine(true),
-										s.Grow(1),
-										s.MinWidth(0),
-									))
-								}, func() {
-									ui.Spacer()
-								})
-							} else {
-								group := session.SubagentDone
-								if len(rows) > 0 {
-									group = rows[0].Group
-								}
-								icon, color := subagentGroupIcon(group)
-								theme.StaticIcon(icon, 14, color)
-								ui.Text(subagentSummary(rows)).Style(
-									theme.Text(theme.TextMD),
-									styleStrongWeight(),
-									s.TextColor(theme.TextStrong),
+									s.TextColor(s.Palette.TextMuted),
 									s.SingleLine(true),
 									s.Grow(1),
 									s.MinWidth(0),
-								)
+								))
+							}, func() {
+								ui.Spacer()
+							})
+						} else {
+							group := session.SubagentDone
+							if len(rows) > 0 {
+								group = rows[0].Group
 							}
-						})
-						ui.ButtonBase().
-							Key("subagents-details-toggle").
-							Label(func() string {
+							icon, color := subagentGroupIcon(group)
+							theme.StaticIcon(icon, 14, color)
+							ui.Text(subagentSummary(rows)).Style(
+								theme.Text(theme.TextMD),
+								styleStrongWeight(),
+								s.TextColor(theme.TextStrong),
+								s.SingleLine(true),
+								s.Grow(1),
+								s.MinWidth(0),
+							)
+						}
+					})
+					ui.ButtonBase().
+						Key("subagents-details-toggle").
+						Label(func() string {
+							if bar.Open.Get() {
+								return locales.WorkBarCollapse()
+							}
+							return locales.WorkBarDetails()
+						}).
+						Style(
+							s.Padding(theme.SpaceHalf, theme.Space2),
+							s.Radius(theme.RadiusXS),
+							s.TextColor(s.Palette.TextMuted),
+							s.Cursor(s.CursorPointer),
+							s.NoShrink(true),
+							s.Hover(s.TextColor(s.Palette.Text)),
+						).
+						OnClick(func() { bar.Open.Set(!bar.Open.Peek()) }).
+						Children(func() {
+							ui.Text(func() string {
 								if bar.Open.Get() {
 									return locales.WorkBarCollapse()
 								}
 								return locales.WorkBarDetails()
-							}).
+							}).Style(theme.Text(theme.TextSM))
+						})
+					ui.Show(func() bool { return hasStoppableWork(bar.Running.Get()) }, func() {
+						ui.ButtonBase().
+							Key("work-bar-stop").
+							Label(locales.WorkBarStopAll()).
 							Style(
-								s.Padding(theme.SpaceHalf, theme.Space1),
+								s.Padding(theme.SpaceHalf, theme.Space2),
 								s.Radius(theme.RadiusXS),
 								s.TextColor(s.Palette.TextMuted),
 								s.Cursor(s.CursorPointer),
 								s.NoShrink(true),
 								s.Hover(s.TextColor(s.Palette.Text)),
 							).
-							OnClick(func() { bar.Open.Set(!bar.Open.Peek()) }).
+							OnClick(func() { stopAllWork(hub, bar.Running.Peek()) }).
 							Children(func() {
-								ui.Text(func() string {
-									if bar.Open.Get() {
-										return locales.WorkBarCollapse()
-									}
-									return locales.WorkBarDetails()
-								}).Style(theme.Text(theme.TextSM))
+								ui.Text(locales.WorkBarStop()).Style(theme.Text(theme.TextSM))
 							})
-						ui.Show(func() bool { return hasStoppableWork(bar.Running.Get()) }, func() {
-							ui.ButtonBase().
-								Key("work-bar-stop").
-								Label(locales.WorkBarStopAll()).
-								Style(
-									s.Padding(theme.SpaceHalf, theme.Space1),
-									s.Radius(theme.RadiusXS),
-									s.TextColor(s.Palette.TextMuted),
-									s.Cursor(s.CursorPointer),
-									s.NoShrink(true),
-									s.Hover(s.TextColor(s.Palette.Text)),
-								).
-								OnClick(func() { stopAllWork(hub, bar.Running.Peek()) }).
-								Children(func() {
-									ui.Text(locales.WorkBarStop()).Style(theme.Text(theme.TextSM))
-								})
-						})
 					})
+				})
 
-					ui.Show(bar.Open.Get, func() {
-						viewWorkPanelInline(bar, hub)
-					})
+				ui.Show(bar.Open.Get, func() {
+					viewWorkPanelInline(bar, hub)
 				})
 			})
 		})
@@ -342,11 +334,11 @@ func viewWorkPanelInline(bar *SubagentBar, hub *session.Hub) {
 				items := subagentItems(bar.Rows.Get(), bar.ArchivedOpen.Get())
 				for _, it := range items {
 					if it.Header {
-						ui.Row().Style(s.Width(s.Fill), s.MinHeight(theme.ControlMD), s.Padding(0, theme.Space3), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
+						ui.Row().Style(s.Width(s.Fill), s.MinHeight(theme.ControlMD), s.Padding(0, theme.Space3, 0, theme.Space4), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 							viewSubagentGroup(bar, hub, it)
 						})
 					} else {
-						ui.Row().Group().Style(s.Width(s.Fill), s.MinHeight(subagentRowHeight), s.Padding(0, theme.Space3), s.Gap(theme.Space2), s.Align(s.Center), s.Hover(s.Background(theme.HoverBg))).Children(func() {
+						ui.Row().Group().Style(s.Width(s.Fill), s.MinHeight(subagentRowHeight), s.Padding(0, theme.Space3, 0, theme.Space4), s.Gap(theme.Space2), s.Align(s.Center), s.Hover(s.Background(theme.HoverBg))).Children(func() {
 							viewSubagentRow(bar, hub, it.Row)
 						})
 					}

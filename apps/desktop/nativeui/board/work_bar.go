@@ -75,7 +75,7 @@ func viewNonSubagentWorkRow(bar *SubagentBar, hub *session.Hub, it session.WorkI
 	ui.Row().Group().Style(
 		s.Width(s.Fill),
 		s.MinHeight(subagentRowHeight),
-		s.Padding(0, theme.Space3),
+		s.Padding(0, theme.Space3, 0, theme.Space4),
 		s.Gap(theme.Space2),
 		s.Align(s.Center),
 		s.Hover(s.Background(theme.HoverBg)),

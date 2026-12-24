@@ -182,23 +182,6 @@ func (s *State) SnapshotOf(sessionID, termID string) (RetainedOutput, bool) {
 	return rec, true
 }
 
-func (s *State) SnapshotsOf(sessionID string) []RetainedOutput {
-	_ = s.Rev.Get()
-	s.mu.Lock()
-	list := slices.Clone(s.panes[sessionID])
-	out := make([]RetainedOutput, 0, len(list))
-	for _, p := range list {
-		out = append(out, paneMetaLocked(p))
-	}
-	s.mu.Unlock()
-	for i, p := range list {
-		if p.Term != nil {
-			out[i].Output = trimRetainedOutput(p.Term.Text(), retainedMaxLines, min(outputMaxChars, retainedMaxBytes))
-		}
-	}
-	return out
-}
-
 func (s *State) markUserClosedLocked(p *Pane, raw string) {
 	wasExited := p.Status == "exited"
 	p.closed = true
