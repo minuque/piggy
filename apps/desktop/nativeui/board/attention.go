@@ -314,12 +314,7 @@ func viewAttentionRow(ts *theme.ThemeState, bar *AttentionBar, hub *session.Hub,
 
 func viewAttentionDiff(ts *theme.ThemeState, row session.AttentionRow) {
 	ui.Row().Style(s.Gap(theme.Space1), s.Align(s.Center), s.NoShrink(true)).Children(func() {
-		if row.Added > 0 {
-			kit.DiffChip(ts, fmt.Sprintf("+%d", row.Added), s.Palette.Success, theme.SuccessSubtle)
-		}
-		if row.Deleted > 0 {
-			kit.DiffChip(ts, fmt.Sprintf("-%d", row.Deleted), s.Palette.Danger, theme.DangerSubtle)
-		}
+		kit.DiffPair(ts, func() int { return row.Added }, func() int { return row.Deleted })
 		ui.Text(attentionFiles(row)).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
 	})
 }

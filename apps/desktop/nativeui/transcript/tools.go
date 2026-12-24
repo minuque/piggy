@@ -149,12 +149,7 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 							style.NoShrink(true),
 						)
 					})
-					ui.Show(func() bool { return slot.Row.Get().Added > 0 }, func() {
-						kit.DiffCount(ts, func() string { return fmt.Sprintf("+%d", slot.Row.Get().Added) }, style.Palette.Success, theme.SuccessSubtle)
-					})
-					ui.Show(func() bool { return slot.Row.Get().Removed > 0 }, func() {
-						kit.DiffCount(ts, func() string { return fmt.Sprintf("-%d", slot.Row.Get().Removed) }, style.Palette.Danger, theme.DangerSubtle)
-					})
+					kit.DiffPair(ts, func() int { return slot.Row.Get().Added }, func() int { return slot.Row.Get().Removed })
 					ui.Show(hasDuration, func() {
 						ui.Text(durationText).Style(
 							style.Font(ts.BodyFont),
@@ -472,12 +467,7 @@ func viewToolStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hub *
 			ui.Show(func() bool { return summary.Get() != "" }, func() {
 				kit.MiddleTextFuncNoTip(summary.Get, kit.SmartTail, func() style.Attr { return style.Of(style.Font(ts.BodyFont()), style.FontSize(ts.CodeSize.Get())) }).Style(style.Grow(0))
 			})
-			ui.Show(func() bool { return added.Get() > 0 }, func() {
-				kit.DiffCount(ts, func() string { return fmt.Sprintf("+%d", added.Get()) }, style.Palette.Success, theme.SuccessSubtle)
-			})
-			ui.Show(func() bool { return removed.Get() > 0 }, func() {
-				kit.DiffCount(ts, func() string { return fmt.Sprintf("-%d", removed.Get()) }, style.Palette.Danger, theme.DangerSubtle)
-			})
+			kit.DiffPair(ts, func() int { return added.Get() }, func() int { return removed.Get() })
 		}, style.Grow(1), style.MinWidth(0), style.Gap(theme.Space2))
 		ui.DynamicOn(imageCount.Get, func(n int) {
 			if n > 0 {

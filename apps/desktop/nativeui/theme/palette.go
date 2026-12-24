@@ -28,7 +28,9 @@ var (
 	SurfaceHoverHex   = HexPair{"#E3E6EC", "#20222A"}
 	SurfacePressedHex = HexPair{"#DADEE6", "#272A34"}
 	BorderHex         = HexPair{"#D6DAE3", "#2A2D37"}
-	TextHex           = HexPair{"#18181B", "#F3F4F6"}
+	TextHex           = HexPair{"#18181B", "#E2E4E8"}
+	TextStrongHex     = HexPair{"#18181B", "#F3F4F6"}
+	LinkHex           = HexPair{"#0969DA", "#4493F8"}
 	TextMutedHex      = HexPair{"#4B5563", "#9CA3AF"}
 	SurfaceCardHex    = HexPair{"#F7F8FA", "#191A20"}
 	CodeSurfaceHex    = HexPair{"#F6F7F9", "#16171C"}
@@ -44,6 +46,8 @@ var (
 	SelectedBg    = s.LightDark(s.Hex("#EDEFF9"), s.Hex("#1A2143"))
 	HoverBg       = s.LightDark(s.Hex("#F0F2F7"), s.Hex("#1D202B"))
 	InboxCardLine = s.LightDark(s.Palette.Accent, s.Transparent)
+	TextStrong    = TextStrongHex.Color()
+	Link          = LinkHex.Color()
 	Cyan          = CyanHex.Color()
 	CyanSubtle    = subtle(CyanHex)
 	SuccessSubtle = subtle(SuccessHex)
@@ -136,7 +140,7 @@ func NewThemeState() *ThemeState {
 		MarkdownLineHeight: ui.NewSignal(float32(1.5)),
 		CodeFont:           ui.NewSignal(""),
 		CodeSize:           ui.NewSignal(float32(13)),
-		ChatMaxWidth:       ui.NewSignal(float32(832)),
+		ChatMaxWidth:       ui.NewSignal(float32(768)),
 		Glass:              ui.NewSignal(true),
 	}
 }

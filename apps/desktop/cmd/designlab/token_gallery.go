@@ -31,6 +31,8 @@ var colorTokens = []tokenGroup[s.Color]{
 		{"Palette.Border", s.Palette.Border},
 		{"Palette.Text", s.Palette.Text},
 		{"Palette.TextMuted", s.Palette.TextMuted},
+		{"TextStrong", theme.TextStrong},
+		{"Link", theme.Link},
 		{"Palette.Accent", s.Palette.Accent},
 		{"White", theme.White},
 		{"Black", theme.Black},
