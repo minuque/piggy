@@ -89,7 +89,7 @@ func viewStepFileLink(ts *theme.ThemeState, st *State, key string, filePath, sum
 			return style.Palette.TextMuted
 		})
 		kit.MiddleTextFuncNoTip(summary, kit.SmartTail, func() style.Attr {
-			return style.Of(style.Font(ts.BodyFont()), style.FontSize(ts.CodeSize.Get()))
+			return style.Of(style.Font(ts.BodyFont()), style.FontSize(ts.ProcessSize()))
 		}).Style(
 			style.Grow(0),
 			style.When(active, style.Of(style.Underline(true), style.UnderlineOffset(3))),
@@ -100,7 +100,8 @@ func viewStepFileLink(ts *theme.ThemeState, st *State, key string, filePath, sum
 func viewToolStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hub *session.Hub, key string, item *ui.Store[stepItem]) {
 	detailKey := "step:" + key
 	open := ui.NewSignal(isExpanded(hub, detailKey))
-	entry := item.SelectFunc(func(it *stepItem) *session.ToolCallEntry { return it.Step.Tool }, func(a, b *session.ToolCallEntry) bool { return a == b })
+	entry := item.SelectFunc(func(it *stepItem) *session.ToolCallEntry { return it.Step.Tool }, sameToolEntry)
+	card := item.SelectFunc(func(it *stepItem) *session.ToolCallEntry { return it.Step.Tool }, sameToolCard)
 	running := item.Select(func(it *stepItem) bool { return it.Step.Tool.Running })
 	verb := item.Select(func(it *stepItem) string { return toolStepVerb(it.Step.Tool) })
 	summary := item.Select(func(it *stepItem) string { return toolStepSummary(it.Step.Tool) })
@@ -137,7 +138,7 @@ func viewToolStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hub *
 		ui.Show(func() bool { return stepDur.Get() != "" }, func() {
 			ui.Text(stepDur).Style(
 				style.Font(ts.BodyFont),
-				style.FontSize(func() float32 { return max(10, ts.CodeSize.Get()-1) }),
+				style.FontSize(func() float32 { return max(10, ts.ProcessSize()-1) }),
 				style.TextColor(style.Palette.TextMuted),
 				style.NoShrink(true),
 			)
@@ -147,7 +148,7 @@ func viewToolStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hub *
 	renderVerb := func() {
 		kit.RollingText(verb,
 			style.Font(ts.BodyFont),
-			style.FontSize(ts.CodeSize),
+			style.FontSize(ts.ProcessSize),
 			style.FontWeight(500),
 			style.SingleLine(true),
 			style.NoShrink(true),
@@ -162,8 +163,8 @@ func viewToolStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hub *
 	cpPanel := func(cp *ui.CollapsibleParts) {
 		cp.Panel(func(panel ui.Element) {
 			panel.Style(style.Width(style.Fill), style.Padding(0, theme.Space3, theme.Space3, theme.Space3), style.Gap(theme.Space2), collapsePanelMotion())
-			ui.DynamicOn(entry.Get, func(e *session.ToolCallEntry) {
-				viewToolCard(ts, st, hub, key, e)
+			ui.DynamicOn(card.Get, func(e *session.ToolCallEntry) {
+				viewToolCard(ts, st, hub, key, e, entry.Get)
 			})
 		})
 	}
@@ -190,7 +191,7 @@ func viewToolStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hub *
 				kit.ShimmerRow(running, func() {
 					renderVerb()
 					ui.Show(func() bool { return summary.Get() != "" }, func() {
-						kit.MiddleTextFuncNoTip(summary.Get, kit.SmartTail, func() style.Attr { return style.Of(style.Font(ts.BodyFont()), style.FontSize(ts.CodeSize.Get())) }).Style(style.Grow(0))
+						kit.MiddleTextFuncNoTip(summary.Get, kit.SmartTail, func() style.Attr { return style.Of(style.Font(ts.BodyFont()), style.FontSize(ts.ProcessSize())) }).Style(style.Grow(0))
 					})
 					renderDiff()
 				}, style.Grow(1), style.MinWidth(0), style.Gap(theme.Space2))

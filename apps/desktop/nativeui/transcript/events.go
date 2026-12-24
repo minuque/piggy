@@ -262,14 +262,14 @@ func viewEventRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSl
 							}
 						}
 						if row.EventTitle != "" {
-							ui.Text(row.EventTitle).Style(theme.Text(theme.TextSM), style.FontWeight(500), style.NoShrink(true))
+							ui.Text(row.EventTitle).Style(style.FontSize(ts.ProcessSize), style.FontWeight(500), style.NoShrink(true))
 						}
 						if row.EventDetail != "" {
 							detail := row.EventDetail
 							if row.EventTitle != "" {
 								detail = "· " + detail
 							}
-							kit.CutTip(ui.Text(detail).Style(theme.Text(theme.TextSM), style.SingleLine(true), style.MinWidth(0)))
+							kit.CutTip(ui.Text(detail).Style(style.FontSize(ts.ProcessSize), style.SingleLine(true), style.MinWidth(0)))
 						}
 						viewCountBadge(ts, row.Count)
 						viewDisclosureChevron(tr, open, 14)
@@ -337,10 +337,10 @@ func viewNotice(ts *theme.ThemeState, st *State, hub *session.Hub, n notice) {
 	}
 	content := func(tr ui.Element, open *ui.Signal[bool]) {
 		theme.StaticIconFor(tr, n.icon, 14, iconCol, iconHover)
-		ui.Text(n.title).Style(theme.Text(theme.TextMD), style.FontWeight(500), style.NoShrink(true))
+		ui.Text(n.title).Style(style.FontSize(ts.ProcessSize), style.FontWeight(500), style.NoShrink(true))
 		if n.detail != "" {
 			ui.Show(func() bool { return open == nil || !open.Get() }, func() {
-				kit.CutTip(ui.Text("· "+n.detail).Style(theme.Text(theme.TextMD), style.SingleLine(true), style.MinWidth(0)))
+				kit.CutTip(ui.Text("· "+n.detail).Style(style.FontSize(ts.ProcessSize), style.SingleLine(true), style.MinWidth(0)))
 			})
 		}
 		viewCountBadge(ts, n.count)

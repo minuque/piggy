@@ -134,7 +134,7 @@ func TestSpacingBetweenTimelineRolesAndExpandedTools(t *testing.T) {
 	}{
 		{0, 0},
 		{1, theme.Space7},
-		{2, theme.SpaceHalf},
+		{2, theme.Space2},
 		{3, theme.Space3},
 		{4, theme.Space2},
 		{5, theme.Space4},

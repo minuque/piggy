@@ -108,12 +108,16 @@ func piggyCardEqual(a, b *gateway.PiggyUICard) bool {
 }
 
 func shellRowChanged(a, b *gateway.TranscriptItem) bool {
+	return shellShapeChanged(a, b) || a != nil && a.Output != b.Output
+}
+
+func shellShapeChanged(a, b *gateway.TranscriptItem) bool {
 	if a == nil || b == nil {
 		return a != b
 	}
 	return a.ID != b.ID ||
 		a.Command != b.Command ||
-		a.Output != b.Output ||
+		(a.Output == "") != (b.Output == "") ||
 		a.Status != b.Status ||
 		a.Cancelled != b.Cancelled ||
 		a.Truncated != b.Truncated ||

@@ -10,7 +10,7 @@ import (
 
 var (
 	dropVeil    = theme.SurfaceCard.Alpha(0.55)
-	focusBorder = theme.BorderHex.Color().Mix(theme.TextMutedHex.Color(), 0.5)
+	focusBorder = theme.BorderHex.Color().Mix(theme.TextMutedHex.Color(), 0.2)
 )
 
 func dropActive(st *State, act Actions, fileOver *ui.Signal[bool]) func() bool {
@@ -37,7 +37,7 @@ func dropBorder(active func() bool) s.Attr {
 	)
 }
 
-func viewDropVeil(act Actions, active func() bool, radius float32, stacked func() bool) {
+func viewDropVeil(act Actions, active func() bool, radius func() float32, stacked func() bool) {
 	ui.Show(active, func() {
 		ui.DynamicOn(act.sessionDragged, func(session bool) {
 			icon, label := "paperclip", locales.ComposerDropFiles()
@@ -57,7 +57,7 @@ func viewDropVeil(act Actions, active func() bool, radius float32, stacked func(
 				Label:    label,
 				IconSize: 20,
 				FontSize: 13,
-				Radius:   radius,
+				Radius:   radius(),
 				Stacked:  stacked(),
 				Veil:     func() s.Color { return dropVeil },
 				IconCol:  func() s.Color { return s.Palette.Accent },

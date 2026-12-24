@@ -34,7 +34,7 @@ func (ts *ThemeState) MarkdownTheme(t *ui.Theme) *markdown.Theme {
 	mt.BlockSpacing = mdEm(12)
 	mt.ItemSpacing = mdEm(2)
 	mt.ListIndent = mdEm(24)
-	mt.InlineCodeSize = mdEm(12)
+	mt.InlineCodeSize = 1
 	mt.InlineCodePadding = mdEm(4)
 	mt.InlineCodeMargin = mdEm(2)
 	mt.QuoteBarWidth = 2

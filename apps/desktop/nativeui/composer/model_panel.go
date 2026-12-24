@@ -75,7 +75,7 @@ func viewModelPicker(ts *theme.ThemeState, st *State, hub *session.Hub, openProv
 					return s.Transparent
 				}),
 			},
-			TitleSize:   theme.TextSM,
+			TitleSize:   theme.TextMD,
 			TitleWeight: s.Medium,
 		})
 	})

@@ -73,7 +73,7 @@ func TestClosedTerminalSaysSo(t *testing.T) {
 	st.HasTerminal = func(string) bool { return open.Get() }
 	st.OnOpenTerminal = func(string) {}
 	entry := &session.ToolCallEntry{ToolName: "terminal_open", Input: json.RawMessage(`{"command":"npm run dev"}`), Details: json.RawMessage(`{"subject":{"terminalId":"t1","status":"running"}}`)}
-	tt := ui.NewTester(func() { viewToolCard(ts, st, nil, "k", entry) }, 600, 300)
+	tt := ui.NewTester(func() { viewToolCard(ts, st, nil, "k", entry, func() *session.ToolCallEntry { return entry }) }, 600, 300)
 	defer tt.Close()
 	tt.Frame()
 	if !tt.HasText(locales.TerminalOpenPanel()) || tt.HasText(locales.TerminalClosed()) {

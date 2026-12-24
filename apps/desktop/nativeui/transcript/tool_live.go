@@ -1,0 +1,158 @@
+package transcript
+
+import (
+	"bytes"
+	"reflect"
+	"slices"
+	"strings"
+
+	"github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+	"github.com/egoist/mygo/ui/editor"
+	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/session"
+	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
+)
+
+const liveTextProbe = 200
+
+func sameToolEntry(a, b *session.ToolCallEntry) bool {
+	return a == b || a != nil && b != nil && a.Output == b.Output && bytes.Equal(a.Input, b.Input) && sameToolMeta(a, b)
+}
+
+func sameToolCard(a, b *session.ToolCallEntry) bool {
+	if a == b {
+		return true
+	}
+	if a == nil || b == nil || (a.Output == "") != (b.Output == "") || !sameToolMeta(a, b) {
+		return false
+	}
+	if a.Output != b.Output && isEditorTool(a.ToolName) {
+		return false
+	}
+	if bytes.Equal(a.Input, b.Input) {
+		return true
+	}
+	switch {
+	case isWriteTool(a.ToolName):
+		_, okA := writeToolContent(a.Input)
+		_, okB := writeToolContent(b.Input)
+		return okA && okB
+	case isEditTool(a.ToolName) && editToolPatch(a.Details) == "":
+		_, _, okA := editToolFallbackTexts(a.Input)
+		_, _, okB := editToolFallbackTexts(b.Input)
+		return okA && okB
+	default:
+		return false
+	}
+}
+
+func isEditorTool(name string) bool {
+	return isReadTool(name) || isWriteTool(name) || isEditTool(name)
+}
+
+func sameToolMeta(a, b *session.ToolCallEntry) bool {
+	return a.CallID == b.CallID &&
+		a.ToolName == b.ToolName &&
+		a.Variant == b.Variant &&
+		a.Target == b.Target &&
+		a.Path == b.Path &&
+		a.IsError == b.IsError &&
+		a.Running == b.Running &&
+		a.Truncated == b.Truncated &&
+		a.ItemID == b.ItemID &&
+		a.ImageTotal() == b.ImageTotal() &&
+		slices.EqualFunc(a.Images, b.Images, func(x, y gateway.ContentPart) bool { return reflect.DeepEqual(x, y) }) &&
+		slices.Equal(a.ImageFiles, b.ImageFiles) &&
+		bytes.Equal(a.Details, b.Details)
+}
+
+func syncBuffer(buf *editor.Buffer, text string) {
+	text = strings.NewReplacer("\r\n", "\n", "\r", "\n").Replace(text)
+	old := buf.String()
+	if old == text {
+		return
+	}
+	if strings.HasPrefix(text, old) {
+		buf.EditRemote(editor.Edit{Start: len(old), End: len(old), Text: text[len(old):]})
+		return
+	}
+	if len(text) >= liveTextProbe {
+		if cut := strings.Index(old, text[:liveTextProbe]); cut > 0 && strings.HasPrefix(text, old[cut:]) {
+			buf.EditRemote(
+				editor.Edit{Start: 0, End: cut},
+				editor.Edit{Start: len(old), End: len(old), Text: text[len(old)-cut:]},
+			)
+			return
+		}
+	}
+	buf.Reset(text)
+}
+
+func followBuffer(buf *editor.Buffer, text func() string) {
+	ui.Watch(text, func(next, _ string) { syncBuffer(buf, next) })
+}
+
+func (s *State) outputEditor(key string, entry *session.ToolCallEntry, look codeLook) *editor.State {
+	key += ":out"
+	text := toolOutputText(entry)
+	ce, ok := s.codeCache[key]
+	if !ok {
+		if len(s.codeCache) > 64 {
+			clear(s.codeCache)
+		}
+		ce = &codeCacheEntry{state: &editor.State{
+			Buffer:          editor.NewBuffer(""),
+			LineHeight:      toolCodeLineHeight,
+			TabSize:         8,
+			SoftWrap:        true,
+			WrapIndent:      editor.WrapIndentNone,
+			LineNumbers:     editor.LineNumbersOff,
+			GutterPadding:   -1,
+			ReadOnly:        true,
+			NoFolding:       true,
+			NoActiveLine:    true,
+			NoIndentGuides:  true,
+			NoStickyScroll:  true,
+			NoScrollPastEnd: true,
+			NoScrollbars:    true,
+			CursorShape:     editor.CursorNone,
+			FitContent:      true,
+		}}
+		s.codeCache[key] = ce
+	}
+	ce.state.Font, ce.state.Theme = look.font, look.theme
+	path := ""
+	if entry.Variant == "read" {
+		path = entry.Path
+	}
+	if lang := textLanguage(text, path); lang != ce.state.Buffer.Language() {
+		ce.state.Buffer.SetLanguage(lang)
+	}
+	syncBuffer(ce.state.Buffer, text)
+	return ce.state
+}
+
+func toolOutputText(entry *session.ToolCallEntry) string {
+	if entry.Running {
+		return entry.Output
+	}
+	return prettyText(entry.Output)
+}
+
+func viewToolOutputText(ts *theme.ThemeState, st *State, key string, entry *session.ToolCallEntry, live func() *session.ToolCallEntry) {
+	c := ui.Current()
+	scroll := ui.ScrollView().Key("out:"+key).Style(style.Width(style.Fill), style.MaxHeight(320))
+	if entry.Running {
+		scroll.FollowEnd()
+	}
+	scroll.Children(func() {
+		ui.Box().Style(style.Width(style.Fill), style.Padding(theme.Space2, theme.Space9, theme.Space2, theme.Space3)).Children(func() {
+			ui.DynamicOn(st.mdFontRev.Get, func(_ uint64) {
+				ed := st.outputEditor(key, ui.Untrack(live), codeEditorLook(c, ts))
+				editor.View(ed).Style(style.Width(style.Fill))
+				followBuffer(ed.Buffer, func() string { return toolOutputText(live()) })
+			})
+		})
+	})
+}

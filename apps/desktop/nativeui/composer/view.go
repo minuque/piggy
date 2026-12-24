@@ -46,7 +46,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 			st.applyAnswer(ts, hub, next, prev)
 		})
 	}
-	ui.Row().Style(s.Width(s.Fill), s.Justify(s.Center), s.Padding(0, 24-theme.ScrollTrack, theme.Space4, 24-theme.ScrollTrack)).Children(func() {
+	ui.Row().Style(s.Width(s.Fill), s.Justify(s.Center), s.Padding(0, 24-theme.ScrollTrack, theme.Space1, 24-theme.ScrollTrack)).Children(func() {
 		shell := ui.Column().Style(s.MaxWidth(ts.ChatWidthLength), s.Width(s.Fill))
 		shell.Children(func() {
 			anchor := ui.Box().Style(s.Width(s.Fill), ui.Animate(kit.SendFlightTx))
@@ -222,9 +222,6 @@ func composerKey(ts *theme.ThemeState, st *State, hub *session.Hub, key ui.Key, 
 	case key == ui.KeyUp && mods == ui.Alt && empty && st.Trigger.Peek() == nil:
 		return hub.EditLastQueued()
 	case key == ui.KeyUp && mods == 0 && st.Trigger.Peek() == nil && !hub.EditingQueue() && !strings.Contains(plain, "\n"):
-		if empty && len(hub.Pasted) == 0 && len(hub.Attachments) == 0 && !hub.BrowsingPromptHistory() && hub.EditLastQueued() {
-			return true
-		}
 		if next, ok := hub.NavigatePromptHistory(-1); ok {
 			setDraft(ts, st, hub, next)
 			hub.SaveActiveToBucket()
@@ -448,11 +445,9 @@ func viewDraftActions(ts *theme.ThemeState, st *State, hub *session.Hub, hasPayl
 		})
 	}, func() {
 		ui.Show(st.EditingQueueSig.Get, editSave, func() {
-			ui.Show(hasPayload, func() {
-				viewSendButton(ts, "send-btn", "send", locales.ComposerSend, func() bool { return !st.DisabledSig.Get() && !hub.HasFailedAttachments() }, func() {
-					hub.SubmitTextWithMode(st.Draft(), false)
-					st.GuardSend()
-				})
+			viewSendButton(ts, "send-btn", "send", locales.ComposerSend, func() bool { return !st.DisabledSig.Get() && hasPayload() && !hub.HasFailedAttachments() }, func() {
+				hub.SubmitTextWithMode(st.Draft(), false)
+				st.GuardSend()
 			})
 		})
 	})

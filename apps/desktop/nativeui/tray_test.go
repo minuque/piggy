@@ -236,8 +236,14 @@ func TestQueueUpArrowEditWithoutHistoryConflict(t *testing.T) {
 	}
 	tt.Key(0, ui.KeyUp)
 	tt.Frame()
+	if got := wb.composer.Draft(); got != "旧历史消息" || wb.hub.EditingQueue() {
+		t.Fatalf("empty input Up must recall history even with a queue, got %q", got)
+	}
+	tt.Key(0, ui.KeyDown)
+	tt.Key(ui.Alt, ui.KeyUp)
+	tt.Frame()
 	if !wb.hub.EditingQueue() || wb.hub.EditingQueueID() != "q2" {
-		t.Fatalf("empty input Up should retrieve last queued message q2, editing=%q", wb.hub.EditingQueueID())
+		t.Fatalf("Alt+Up should retrieve last queued message q2, editing=%q", wb.hub.EditingQueueID())
 	}
 	if got := wb.composer.Draft(); got != "最后一条排队" {
 		t.Fatalf("retrieved draft = %q, want 最后一条排队", got)

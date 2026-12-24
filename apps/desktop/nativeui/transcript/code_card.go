@@ -130,9 +130,6 @@ func (s *State) cachedEditDiff(key string, entry *session.ToolCallEntry, font ed
 		sigBuf.WriteString(patchStr)
 	} else {
 		sigBuf.WriteString("F:")
-		sigBuf.WriteString(oldText)
-		sigBuf.WriteByte(0)
-		sigBuf.WriteString(newText)
 	}
 	sig := sigBuf.String()
 
@@ -143,6 +140,10 @@ func (s *State) cachedEditDiff(key string, entry *session.ToolCallEntry, font ed
 	if ce, ok := s.diffCache[key]; ok && ce.sig == sig {
 		ce.state.Font = font
 		ce.state.Theme = edTheme
+		if fp == nil {
+			syncBuffer(ce.state.Old, oldText)
+			syncBuffer(ce.state.New, newText)
+		}
 		return ce.state, copyText, true
 	}
 
@@ -181,24 +182,11 @@ func (s *State) cachedEditDiff(key string, entry *session.ToolCallEntry, font ed
 	return d, copyText, true
 }
 
-func (s *State) cachedCodeEditor(key string, entry *session.ToolCallEntry, content string, font editor.Font, edTheme *editor.Theme, dark bool) *editor.State {
-	var sigBuf strings.Builder
-	sigBuf.WriteString(entry.Path)
-	sigBuf.WriteByte(0)
-	sigBuf.WriteString(font.Family)
-	sigBuf.WriteByte(0)
-	if dark {
-		sigBuf.WriteByte('1')
-	} else {
-		sigBuf.WriteByte('0')
-	}
-	sigBuf.WriteByte(0)
-	sigBuf.WriteString(content)
-	sig := sigBuf.String()
-
-	if ce, ok := s.codeCache[key]; ok && ce.sig == sig {
+func (s *State) cachedCodeEditor(key string, entry *session.ToolCallEntry, content string, font editor.Font, edTheme *editor.Theme) *editor.State {
+	if ce, ok := s.codeCache[key]; ok && ce.sig == entry.Path {
 		ce.state.Font = font
 		ce.state.Theme = edTheme
+		syncBuffer(ce.state.Buffer, content)
 		return ce.state
 	}
 	buf := editor.NewBuffer(content)
@@ -223,7 +211,7 @@ func (s *State) cachedCodeEditor(key string, entry *session.ToolCallEntry, conte
 	if len(s.codeCache) > 64 {
 		clear(s.codeCache)
 	}
-	s.codeCache[key] = &codeCacheEntry{sig: sig, state: ed}
+	s.codeCache[key] = &codeCacheEntry{sig: entry.Path, state: ed}
 	return ed
 }
 
@@ -261,7 +249,7 @@ func viewCodeCardError(ts *theme.ThemeState, entry *session.ToolCallEntry) {
 	})
 }
 
-func tryViewCodeOrDiffCard(ts *theme.ThemeState, st *State, hub *session.Hub, key string, entry *session.ToolCallEntry) bool {
+func tryViewCodeOrDiffCard(ts *theme.ThemeState, st *State, hub *session.Hub, key string, entry *session.ToolCallEntry, live func() *session.ToolCallEntry) bool {
 	if tasks := toolTasksFromDetails(entry.Details); len(tasks) > 0 {
 		viewToolTaskCard(ts, hub, key, entry, tasks)
 		return true
@@ -289,16 +277,23 @@ func tryViewCodeOrDiffCard(ts *theme.ThemeState, st *State, hub *session.Hub, ke
 			style.Overflow(style.Clip),
 		).Children(func() {
 			viewCodeCardHeader(ts, key, title, func() {
+				if _, text, ok := editToolFallbackTexts(live().Input); ok && editToolPatch(entry.Details) == "" {
+					copyText = text
+				}
 				mygo.Clipboard.WriteText(copyText)
 			})
 			ui.Box().Style(style.Width(style.Fill), style.Height(1), style.Background(theme.BorderSubtle))
 			ui.ScrollView().Key("diff:"+key).Style(style.Width(style.Fill), style.MaxHeight(360)).Children(func() {
 				ui.DynamicOn(st.mdFontRev.Get, func(_ uint64) {
 					curLook := codeEditorLook(c, ts)
-					if d, _, ok2 := st.cachedEditDiff(key, entry, curLook.font, curLook.theme, curLook.dark); ok2 {
-						editor.DiffView(d).Style(style.Width(style.Fill))
-					} else {
-						editor.DiffView(diffState).Style(style.Width(style.Fill))
+					d, _, ok := st.cachedEditDiff(key, ui.Untrack(live), curLook.font, curLook.theme, curLook.dark)
+					if !ok {
+						d = diffState
+					}
+					editor.DiffView(d).Style(style.Width(style.Fill))
+					if editToolPatch(entry.Details) == "" {
+						followBuffer(d.Old, func() string { text, _, _ := editToolFallbackTexts(live().Input); return text })
+						followBuffer(d.New, func() string { _, text, _ := editToolFallbackTexts(live().Input); return text })
 					}
 				})
 			})
@@ -308,9 +303,12 @@ func tryViewCodeOrDiffCard(ts *theme.ThemeState, st *State, hub *session.Hub, ke
 	}
 
 	if isWriteTool(entry.ToolName) {
-		content, ok := writeToolContent(entry.Input)
-		if !ok {
+		if _, ok := writeToolContent(entry.Input); !ok {
 			return false
+		}
+		current := func() string {
+			content, _ := writeToolContent(live().Input)
+			return content
 		}
 		ui.Column().Style(
 			style.Width(style.Fill),
@@ -320,14 +318,15 @@ func tryViewCodeOrDiffCard(ts *theme.ThemeState, st *State, hub *session.Hub, ke
 			style.Overflow(style.Clip),
 		).Children(func() {
 			viewCodeCardHeader(ts, key, title, func() {
-				mygo.Clipboard.WriteText(content)
+				mygo.Clipboard.WriteText(current())
 			})
 			ui.Box().Style(style.Width(style.Fill), style.Height(1), style.Background(theme.BorderSubtle))
 			ui.ScrollView().Key("write:"+key).Style(style.Width(style.Fill), style.MaxHeight(360)).Children(func() {
 				ui.DynamicOn(st.mdFontRev.Get, func(_ uint64) {
 					look := codeEditorLook(c, ts)
-					ed := st.cachedCodeEditor(key, entry, content, look.font, look.theme, look.dark)
+					ed := st.cachedCodeEditor(key, entry, ui.Untrack(current), look.font, look.theme)
 					editor.View(ed).Style(style.Width(style.Fill))
+					followBuffer(ed.Buffer, current)
 				})
 			})
 			viewCodeCardError(ts, entry)
@@ -351,7 +350,7 @@ func tryViewCodeOrDiffCard(ts *theme.ThemeState, st *State, hub *session.Hub, ke
 			ui.ScrollView().Key("out:"+key).Style(style.Width(style.Fill), style.MaxHeight(360)).Children(func() {
 				ui.DynamicOn(st.mdFontRev.Get, func(_ uint64) {
 					look := codeEditorLook(c, ts)
-					ed := st.cachedCodeEditor(key, entry, content, look.font, look.theme, look.dark)
+					ed := st.cachedCodeEditor(key, entry, content, look.font, look.theme)
 					editor.View(ed).Style(style.Width(style.Fill))
 				})
 			})

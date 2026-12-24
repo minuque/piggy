@@ -38,15 +38,21 @@ func shellToolEntry(it *gateway.TranscriptItem) *session.ToolCallEntry {
 }
 
 func viewShellRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlot) {
-	ui.Dynamic(func() {
-		row := slot.Row.Get()
-		it := row.Item
+	live := ui.NewMemoFunc(func() *session.ToolCallEntry {
+		it := slot.Row.Get().Item
+		if it == nil {
+			return nil
+		}
+		return shellToolEntry(it)
+	}, sameToolEntry)
+	shape := ui.NewMemoFunc(func() *gateway.TranscriptItem { return slot.Row.Get().Item }, func(a, b *gateway.TranscriptItem) bool { return !shellShapeChanged(a, b) })
+	ui.DynamicOn(shape.Get, func(it *gateway.TranscriptItem) {
 		if it == nil {
 			return
 		}
 		running := it.Status == "running"
 		failed := it.Cancelled || (it.ExitCode != nil && *it.ExitCode != 0)
-		key := "shell:" + row.ID
+		key := "shell:" + slot.ID
 		entry := shellToolEntry(it)
 		ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center)).Children(func() {
 			ui.Column().Style(
@@ -100,7 +106,7 @@ func viewShellRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSl
 				})
 				if hasToolOutput(entry) {
 					ui.Box().Style(style.Width(style.Fill), style.Height(1), style.Background(theme.BorderSubtle))
-					viewToolOutputBody(ts, st, hub, key, entry)
+					viewToolOutputBody(ts, st, hub, key, entry, live.Get)
 				}
 			})
 		})

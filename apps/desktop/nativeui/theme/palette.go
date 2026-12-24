@@ -198,6 +198,10 @@ func (ts *ThemeState) MonoFont() string {
 	return "monospace"
 }
 
+func (ts *ThemeState) ProcessSize() float32 {
+	return max(10, ts.MarkdownSize.Get()-1)
+}
+
 func (ts *ThemeState) FontPx(base float32) float32 {
 	return ScalePx(ts.UISize.Get(), base)
 }

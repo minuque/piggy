@@ -11,10 +11,17 @@ import (
 func viewCard(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	dragOver := ui.NewSignal(false)
 	dropping := dropActive(st, act, dragOver)
+	stacked := func() bool { return st.Multiline.Get() || act.HasTray != nil && act.HasTray() }
+	radius := func() float32 {
+		if stacked() {
+			return theme.RadiusComposer
+		}
+		return theme.RadiusCard
+	}
 	card := ui.Column().Key("composer-card").Style(
 		s.MaxWidth(ts.ChatWidthLength),
 		s.Width(s.Fill),
-		s.Radius(theme.RadiusComposer),
+		s.Radius(radius),
 		s.Overflow(s.Clip),
 		s.Background(theme.SurfaceCard),
 		dropBorder(dropping),
@@ -40,9 +47,7 @@ func viewCard(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 				viewSingleLineInput(ts, st, hub, act)
 			})
 		})
-		viewDropVeil(act, dropping, theme.RadiusComposer, func() bool {
-			return st.Multiline.Get() || act.HasTray != nil && act.HasTray()
-		})
+		viewDropVeil(act, dropping, radius, stacked)
 	})
 }
 

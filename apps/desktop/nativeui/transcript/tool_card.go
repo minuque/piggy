@@ -120,20 +120,11 @@ func hasToolOutput(entry *session.ToolCallEntry) bool {
 	return entry.Output != "" || entry.ImageTotal() > 0 || (entry.Truncated && entry.ItemID != "")
 }
 
-func viewToolOutputBody(ts *theme.ThemeState, st *State, hub *session.Hub, key string, entry *session.ToolCallEntry) {
+func viewToolOutputBody(ts *theme.ThemeState, st *State, hub *session.Hub, key string, entry *session.ToolCallEntry, live func() *session.ToolCallEntry) {
 	ui.Box().Group().Style(style.Width(style.Fill)).Children(func() {
 		ui.Column().Style(style.Width(style.Fill)).Children(func() {
 			if entry.Output != "" {
-				ui.ScrollView().Key("out:"+key).Style(style.Width(style.Fill), style.MaxHeight(320)).Children(func() {
-					ui.Box().Style(style.Width(style.Fill), style.Padding(theme.Space2, theme.Space9, theme.Space2, theme.Space3)).Children(func() {
-						path := ""
-						if entry.Variant == "read" {
-							path = entry.Path
-						}
-						text := clip(prettyText(entry.Output), 6000)
-						viewCodeText(ts, highlightSpans(textLanguage(text, path), text, style.Palette.Text))
-					})
-				})
+				viewToolOutputText(ts, st, key, entry, live)
 			}
 			if entry.ImageTotal() > 0 {
 				ui.Box().Style(style.Width(style.Fill), style.Padding(theme.Space2, theme.Space3)).Children(func() {
@@ -175,8 +166,8 @@ func viewToolInput(ts *theme.ThemeState, key string, text string, command bool) 
 	})
 }
 
-func viewToolCard(ts *theme.ThemeState, st *State, hub *session.Hub, key string, entry *session.ToolCallEntry) {
-	if tryViewCodeOrDiffCard(ts, st, hub, key, entry) {
+func viewToolCard(ts *theme.ThemeState, st *State, hub *session.Hub, key string, entry *session.ToolCallEntry, live func() *session.ToolCallEntry) {
+	if tryViewCodeOrDiffCard(ts, st, hub, key, entry, live) {
 		return
 	}
 	withInput := hasInput(entry.Input)
@@ -225,7 +216,7 @@ func viewToolCard(ts *theme.ThemeState, st *State, hub *session.Hub, key string,
 			ui.Box().Style(style.Width(style.Fill), style.Height(1), style.Background(theme.BorderSubtle))
 		}
 		if output {
-			viewToolOutputBody(ts, st, hub, key, entry)
+			viewToolOutputBody(ts, st, hub, key, entry, live)
 		}
 		viewOpenTerminal(st, key, entry)
 		viewSubagentFooter(st, key, entry)

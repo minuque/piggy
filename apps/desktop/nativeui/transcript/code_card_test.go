@@ -55,22 +55,22 @@ func TestEditDiffAndWriteCodeCardsRender(t *testing.T) {
 	tt := ui.NewTester(func() {
 		ui.Column().Style(style.Width(640), style.Gap(8)).Children(func() {
 			box1 = ui.Box().Style(style.Width(style.Fill)).Children(func() {
-				if !tryViewCodeOrDiffCard(ts, st, nil, "k1", editPatchEntry) {
+				if !tryViewCodeOrDiffCard(ts, st, nil, "k1", editPatchEntry, func() *session.ToolCallEntry { return editPatchEntry }) {
 					t.Errorf("expected edit patch card to render")
 				}
 			})
 			box2 = ui.Box().Style(style.Width(style.Fill)).Children(func() {
-				if !tryViewCodeOrDiffCard(ts, st, nil, "k2", editFallbackEntry) {
+				if !tryViewCodeOrDiffCard(ts, st, nil, "k2", editFallbackEntry, func() *session.ToolCallEntry { return editFallbackEntry }) {
 					t.Errorf("expected edit fallback card to render")
 				}
 			})
 			box3 = ui.Box().Style(style.Width(style.Fill)).Children(func() {
-				if !tryViewCodeOrDiffCard(ts, st, nil, "k3", writeEntry) {
+				if !tryViewCodeOrDiffCard(ts, st, nil, "k3", writeEntry, func() *session.ToolCallEntry { return writeEntry }) {
 					t.Errorf("expected write code card to render")
 				}
 			})
 			box4 = ui.Box().Style(style.Width(style.Fill)).Children(func() {
-				if !tryViewCodeOrDiffCard(ts, st, nil, "k4", readEntry) {
+				if !tryViewCodeOrDiffCard(ts, st, nil, "k4", readEntry, func() *session.ToolCallEntry { return readEntry }) {
 					t.Errorf("expected read code card to render")
 				}
 			})
@@ -169,7 +169,7 @@ func TestBatch1EventsTasksAlertsAndActivityFormatting(t *testing.T) {
 	tt := ui.NewTester(func() {
 		ui.Column().Style(style.Width(640), style.Gap(8)).Children(func() {
 			boxes["subtasks"] = ui.Box().Style(style.Width(style.Fill)).Children(func() {
-				if !tryViewCodeOrDiffCard(ts, st, nil, "subk", subtaskEntry) {
+				if !tryViewCodeOrDiffCard(ts, st, nil, "subk", subtaskEntry, func() *session.ToolCallEntry { return subtaskEntry }) {
 					t.Errorf("expected details.tasks card to render")
 				}
 			})
@@ -306,7 +306,7 @@ func TestTranscriptSummaryRowSpacingAndAccordionCard(t *testing.T) {
 		t.Fatalf("expected accordion step expansion to animate")
 	}
 	tt.Advance(250 * time.Millisecond)
-	if _, ok := tt.Find("* main\n---\nmain"); !ok {
+	if _, ok := tt.Find("$ git branch -a && echo \"---\" && git branch --show-current"); !ok || !cachedOutput(st, "* main\n---\nmain") {
 		t.Fatalf("expected command output inside expanded accordion row")
 	}
 }
@@ -469,4 +469,13 @@ func TestTurnEndNoticeShowsAbortAndExpandableError(t *testing.T) {
 	if _, ok := tt.Find("rate limited\nretry after 30s"); !ok {
 		t.Fatalf("expected expanded error notice to show the full message")
 	}
+}
+
+func cachedOutput(st *State, want string) bool {
+	for _, ce := range st.codeCache {
+		if ce.state.Buffer.String() == want {
+			return true
+		}
+	}
+	return false
 }

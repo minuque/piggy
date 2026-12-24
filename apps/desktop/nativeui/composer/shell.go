@@ -166,7 +166,7 @@ func viewShellFooterHints(ts *theme.ThemeState, st *State, hub *session.Hub) {
 					return locales.ComposerShellLocalOnly()
 				}
 				return locales.ComposerShellSendToModel()
-			}).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
+			}).Style(theme.Text(theme.TextMD), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
 			ui.Show(func() bool { return !st.ShellExcluded() }, func() { keyBadge("!") })
 		})
 
@@ -184,7 +184,7 @@ func viewShellFooterHints(ts *theme.ThemeState, st *State, hub *session.Hub) {
 			exitShellMode(ts, st, hub)
 		})
 		exit.Children(func() {
-			ui.Text(locales.ComposerShellExit()).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
+			ui.Text(locales.ComposerShellExit()).Style(theme.Text(theme.TextMD), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
 			keyBadge("Esc")
 		})
 	})

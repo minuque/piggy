@@ -556,9 +556,9 @@ func viewReportPreviewLine(ts *theme.ThemeState, st *State, hub *session.Hub, sl
 			})
 		btn.Children(func() {
 			theme.StaticIconFor(btn, icon, 14, iconCol, iconHover)
-			ui.Text(row.EventTitle).Style(theme.Text(theme.TextMD), style.FontWeight(500), style.NoShrink(true))
+			ui.Text(row.EventTitle).Style(style.FontSize(ts.ProcessSize), style.FontWeight(500), style.NoShrink(true))
 			if row.EventDetail != "" {
-				kit.CutTip(ui.Text("· "+row.EventDetail).Style(theme.Text(theme.TextMD), style.SingleLine(true), style.MinWidth(0)))
+				kit.CutTip(ui.Text("· "+row.EventDetail).Style(style.FontSize(ts.ProcessSize), style.SingleLine(true), style.MinWidth(0)))
 			}
 			viewCountBadge(ts, row.Count)
 		})

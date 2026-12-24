@@ -96,7 +96,7 @@ func viewStashFooterButton(ts *theme.ThemeState, st *State, hub *session.Hub, ca
 			theme.StaticIcon("bookmark", 14, s.Palette.TextMuted)
 			ui.Text(func() string { return strconv.Itoa(len(st.StashEntriesSig.Get())) }).
 				Style(
-					theme.Text(theme.TextSM),
+					theme.Text(theme.TextMD),
 					s.TextColor(s.Palette.TextMuted),
 					s.FontFeatures("tnum"),
 					s.Scale(func() float32 { return pulse.Get() }),

@@ -56,11 +56,6 @@ func (h *Hub) NavigatePromptHistory(dir int) (string, bool) {
 	return b.HistorySavedDraft, true
 }
 
-func (h *Hub) BrowsingPromptHistory() bool {
-	b := h.PeekBucket(h.ActiveSessionID)
-	return b != nil && b.HistoryCursor >= 0
-}
-
 func (h *Hub) ActiveQueue() []gateway.QueuedMessage {
 	if h.Transcript == nil {
 		return nil

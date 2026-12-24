@@ -111,14 +111,8 @@ func rowGapTop(hub *session.Hub, rows []*RowSlot, sl *RowSlot, hint int) float32
 			return theme.Space3
 		}
 	}
-	if isProcessSlot(prev) && isProcessSlot(sl) {
-		return theme.SpaceHalf
-	}
 	if isProcessSlot(prev) && sl.Role == "assistant" {
 		return theme.Space3
-	}
-	if prev.Role == "assistant" && isProcessSlot(sl) {
-		return theme.Space2
 	}
 	return theme.Space2
 }

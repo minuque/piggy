@@ -114,7 +114,7 @@ func viewFooterProject(st *State, act Actions, narrow func() bool) {
 		theme.StaticIconFor(btn, "folder", 14, s.Palette.TextMuted, s.Palette.Text)
 		ui.Show(func() bool { return !narrow() }, func() {
 			ui.Text(projectName).Style(
-				theme.Text(theme.TextSM),
+				theme.Text(theme.TextMD),
 				s.TextColor(s.Palette.TextMuted),
 				s.SingleLine(true),
 				s.MaxWidth(160),
@@ -171,7 +171,7 @@ func viewFooterBranch(ts *theme.ThemeState, st *State, hub *session.Hub, act Act
 	btn.Children(func() {
 		theme.StaticIconFor(btn, "git-branch", 14, s.Palette.TextMuted, s.Palette.Text)
 		ui.Text(func() string { return branchDisplay(st.WorkspaceGitSig.Get()) }).Style(
-			theme.Text(theme.TextSM),
+			theme.Text(theme.TextMD),
 			s.TextColor(s.Palette.TextMuted),
 			s.SingleLine(true),
 			s.MinWidth(0),

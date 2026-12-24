@@ -21,7 +21,9 @@ func generatedImageCard(t *testing.T, paths []string, inline []gateway.ContentPa
 	hub := session.NewHub(nil, "", session.HubHooks{RunUI: func(fn func()) { queue <- fn }})
 	st := NewState(hub, nil)
 	entry := &session.ToolCallEntry{ToolName: "generate_images", Target: "painter", Input: json.RawMessage(`{"prompt":"灯塔"}`), Images: inline, ImageFiles: paths}
-	tt := ui.NewTester(func() { viewToolCard(theme.NewThemeState(), st, hub, "k", entry) }, 800, 400)
+	tt := ui.NewTester(func() {
+		viewToolCard(theme.NewThemeState(), st, hub, "k", entry, func() *session.ToolCallEntry { return entry })
+	}, 800, 400)
 	t.Cleanup(tt.Close)
 	tt.Frame()
 	for range paths {

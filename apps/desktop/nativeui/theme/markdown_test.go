@@ -53,7 +53,7 @@ func TestMarkdownAndUserThemes(t *testing.T) {
 	if mt.BlockSpacing*mt.FontSize != 12 || mt.ItemSpacing*mt.FontSize != 2 || mt.ListIndent*mt.FontSize != 24 {
 		t.Errorf("unexpected block/list metrics: block=%v item=%v indent=%v", mt.BlockSpacing*mt.FontSize, mt.ItemSpacing*mt.FontSize, mt.ListIndent*mt.FontSize)
 	}
-	if mt.InlineCodeSize*mt.FontSize != 12 || mt.InlineCodePadding*mt.FontSize != 4 || mt.InlineCodeMargin*mt.FontSize != 2 {
+	if mt.InlineCodeSize != 1 || mt.InlineCodePadding*mt.FontSize != 4 || mt.InlineCodeMargin*mt.FontSize != 2 {
 		t.Errorf("unexpected inline code metrics: size=%v pad=%v margin=%v", mt.InlineCodeSize*mt.FontSize, mt.InlineCodePadding*mt.FontSize, mt.InlineCodeMargin*mt.FontSize)
 	}
 	if mt.TableCellPadding[0]*mt.FontSize != 12 || mt.TableCellPadding[1]*mt.FontSize != 4 {
