@@ -106,8 +106,8 @@ func viewShellFooterHints(ts *theme.ThemeState, st *State, hub *session.Hub) {
 				s.Cursor(s.CursorPointer),
 				s.Hover(s.Background(theme.HoverBg)),
 			).OnClick(func() {
-				toggleShellExclude(ts, st, hub)
-			})
+			toggleShellExclude(ts, st, hub)
+		})
 		toggle.Children(func() {
 			ui.Text(func() string {
 				if st.ShellExcluded() {
@@ -129,8 +129,8 @@ func viewShellFooterHints(ts *theme.ThemeState, st *State, hub *session.Hub) {
 				s.Cursor(s.CursorPointer),
 				s.Hover(s.Background(theme.HoverBg)),
 			).OnClick(func() {
-				exitShellMode(ts, st, hub)
-			})
+			exitShellMode(ts, st, hub)
+		})
 		exit.Children(func() {
 			ui.Text(locales.ComposerShellExit()).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
 			keyBadge("Esc")

@@ -213,7 +213,7 @@ func (s *State) clearStopping() {
 }
 
 func (s *State) RequestStop(hub *session.Hub) {
-	if hub == nil || s.StoppingSig.Peek() || !s.StreamingSig.Peek() {
+	if hub == nil || s.StoppingSig.Peek() || hub.CurrentPhase() == "idle" {
 		return
 	}
 	s.stopSeq++
@@ -230,7 +230,7 @@ func (s *State) RequestStop(hub *session.Hub) {
 			}
 		})
 	})
-	hub.AbortTurnResult(func(err error) {
+	hub.AbortTurn(func(err error) {
 		if err != nil && s.stopSeq == seq {
 			s.clearStopping()
 		}
@@ -570,7 +570,7 @@ func (st *State) inputFocused() bool {
 }
 
 func (st *State) UpdateMultiline(ts *theme.ThemeState, hub *session.Hub) {
-	if st.Composing {
+	if st.Composing && st.inputFocused() {
 		return
 	}
 	next := shouldUseMultiline(ts, st, hub)

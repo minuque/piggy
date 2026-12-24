@@ -110,7 +110,7 @@ func (w *Workbench) keyActions() map[string]keyAction {
 			if !canAct() || w.hub.CurrentPhase() == "idle" {
 				return false
 			}
-			w.hub.AbortTurn()
+			w.composer.RequestStop(w.hub)
 			return true
 		}},
 		"piggy.model.next":     {run: act(func() { w.hub.StepModel(1) })},

@@ -158,7 +158,7 @@ func highlightedName(prefix, name, query string, baseWeight s.Weight) {
 		}
 		before, match, after, ok := matchTextParts(name, query)
 		if !ok {
-			ui.Text(name).Style(s.TextColor(s.Palette.TextMuted), s.FontWeight(baseWeight))
+			ui.Text(name).Style(s.TextColor(s.Palette.Text), s.FontWeight(baseWeight))
 			return
 		}
 		if before != "" {
@@ -200,12 +200,7 @@ func viewMenuRow(ts *theme.ThemeState, st *State, hub *session.Hub, it MenuItem)
 					return s.Semibold
 				}
 				return s.Regular
-			}), s.TextColor(func() s.Color {
-				if it.Active {
-					return s.Palette.Text
-				}
-				return s.Palette.TextMuted
-			}), s.SingleLine(true), s.MinWidth(0))
+			}), s.TextColor(s.Palette.Text), s.SingleLine(true), s.MinWidth(0))
 			if it.Detail != "" {
 				ui.Text(it.Detail).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.Grow(1), s.MinWidth(0))
 			} else {
@@ -220,12 +215,7 @@ func viewMenuRow(ts *theme.ThemeState, st *State, hub *session.Hub, it MenuItem)
 					return s.Semibold
 				}
 				return s.Regular
-			}), s.TextColor(func() s.Color {
-				if it.Active {
-					return s.Palette.Text
-				}
-				return s.Palette.TextMuted
-			}), s.SingleLine(true), s.NoShrink(true))
+			}), s.TextColor(s.Palette.Text), s.SingleLine(true), s.NoShrink(true))
 			kit.CutTip(ui.Text(it.Detail).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.Grow(1), s.MinWidth(0)))
 			if it.Active {
 				theme.StaticIcon("check", 14, s.Palette.Accent)

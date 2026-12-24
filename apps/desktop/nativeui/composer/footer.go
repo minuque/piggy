@@ -31,11 +31,11 @@ func branchAriaLabel(git gateway.WorkspaceGit) string {
 	name := branchDisplay(git)
 	switch {
 	case git.Worktree:
-		return name + " · " + locales.ComposerBranchWorktree() + "，" + locales.ComposerOpenGit()
+		return name + " · " + locales.ComposerBranchWorktree() + " · " + locales.ComposerOpenGit()
 	case git.Detached:
-		return name + " · " + locales.ComposerBranchDetached() + "，" + locales.ComposerOpenGit()
+		return name + " · " + locales.ComposerBranchDetached() + " · " + locales.ComposerOpenGit()
 	default:
-		return name + "，" + locales.ComposerOpenGit()
+		return name + " · " + locales.ComposerOpenGit()
 	}
 }
 
@@ -94,7 +94,7 @@ func viewFooter(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, 
 func viewFooterProject(st *State, act Actions, narrow func() bool) {
 	projectName := func() string { return session.ProjectName(st.ActiveCwdSig.Get()) }
 	btn := ui.ButtonBase().Key("composer-footer-project").
-		Label(func() string { return projectName() + "，" + locales.ComposerOpenFiles() }).
+		Label(func() string { return projectName() + " · " + locales.ComposerOpenFiles() }).
 		Tooltip(func() string { return st.ActiveCwdSig.Get() }).
 		Style(
 			s.Height(theme.ControlMD),
