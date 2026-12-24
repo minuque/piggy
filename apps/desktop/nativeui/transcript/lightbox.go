@@ -16,7 +16,6 @@ const (
 	lightboxMinZoom        float32 = 0.5
 	lightboxMaxZoom        float32 = 6.0
 	diagramMaxDisplayScale float32 = 2.0
-	diagramMinFitScale     float32 = 0.05
 )
 
 var (
@@ -40,9 +39,6 @@ func computeFittedMediaSize(imgW, imgH, maxW, maxH, maxFit float32) (float32, fl
 	fitScale := min(maxW/imgW, maxH/imgH)
 	if fitScale > maxFit {
 		fitScale = maxFit
-	}
-	if fitScale < diagramMinFitScale {
-		fitScale = diagramMinFitScale
 	}
 	return max(1, imgW*fitScale), max(1, imgH*fitScale), fitScale
 }
