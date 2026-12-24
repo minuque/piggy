@@ -238,6 +238,7 @@
   "composerShellSendToModel": "Send output to model",
   "composerShellLocalOnly": "Local only",
   "composerShellExit": "Exit",
+  "composerPlaceholderShell": "Enter a shell command…",
   "errShell": "Shell command failed: {error}",
   "@errShell": { "placeholders": { "error": { "type": "String" } } },
   "errShellBusy": "Wait for the current turn to finish before running a shell command",
@@ -2211,5 +2212,14 @@
   "workBarDetails": "Details",
   "workBarCollapse": "Collapse",
   "workBarStop": "Stop",
-  "workBarStopAll": "Stop all background tasks"
+  "workBarStopAll": "Stop all",
+  "workBarStopConfirm": "Stop {count} background tasks?",
+  "@workBarStopConfirm": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "workBarStopConfirmHint": "Unfinished work stops where it is. Terminals close."
 }

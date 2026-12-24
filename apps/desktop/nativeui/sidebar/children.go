@@ -128,7 +128,7 @@ func viewChildTrailing(hub *session.Hub, act Actions, item RowItem, hovered *ui.
 				hub.StopTask(item.ParentID, item.TaskID)
 				return
 			}
-			hub.StopSubagent(item.ChildID)
+			hub.StopBackgroundSession(item.ChildID)
 		})
 		return
 	}

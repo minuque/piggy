@@ -36,6 +36,7 @@ type HubHooks struct {
 	ListTerminals       func(sessionID string) []TerminalSnapshot
 	OpenTerminal        func(sessionID, termID string)
 	StopTerminal        func(sessionID, termID string)
+	PreviewWork         func(item WorkItem)
 }
 
 type Hub struct {

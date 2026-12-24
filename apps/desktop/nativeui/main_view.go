@@ -373,7 +373,7 @@ func (w *Workbench) viewMain() {
 			syncHomeMode := func(home bool) {
 				if w.composer.HomeMode.Peek() != home {
 					w.composer.HomeMode.Set(home)
-					if home || w.composer.PlainDraft() == "" {
+					if home || w.composer.Empty() {
 						w.composer.UpdateMultiline(w.themeState, w.hub)
 					}
 				}

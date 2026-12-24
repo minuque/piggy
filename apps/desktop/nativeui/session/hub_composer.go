@@ -1,6 +1,7 @@
 package session
 
 import (
+	"cmp"
 	"context"
 	"net/http"
 	"slices"
@@ -374,6 +375,18 @@ func (h *Hub) ToggleFavoriteModel(provider, id string) {
 		h.Hooks.OnPrefsChange(h.Prefs)
 	}
 	h.PatchPreferences(map[string]any{"favoriteModels": next}, nil)
+}
+
+func (h *Hub) modelName(ref *gateway.ModelRef) string {
+	if ref == nil {
+		return ""
+	}
+	for _, m := range h.Models {
+		if m.Provider == ref.Provider && m.ID == ref.ID {
+			return cmp.Or(strings.TrimSpace(m.Name), ref.ID)
+		}
+	}
+	return cmp.Or(ref.ID, ref.Provider)
 }
 
 func (h *Hub) AvailableModels() []gateway.ModelMetadata {

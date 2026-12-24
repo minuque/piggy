@@ -95,6 +95,10 @@ func (c *promptCaptureClient) DoJSON(_ context.Context, _, _ string, _ any, _ an
 	return errors.New("stub: no JSON endpoints")
 }
 
+func (c *promptCaptureClient) RespondExtensionUI(_ context.Context, _ string, _ gateway.ExtensionUIResponse) error {
+	return nil
+}
+
 func (c *promptCaptureClient) SetHostCapabilities(_ []string) {}
 
 func (c *promptCaptureClient) OnHostRequest(_ func(gateway.HostRequest) gateway.HostResponse) {}

@@ -52,6 +52,8 @@ type DispatchRecord struct {
 	Model          *ModelRef          `json:"model,omitempty"`
 	ThinkingLevel  string             `json:"thinkingLevel,omitempty"`
 	Progress       *RunProgress       `json:"progress,omitempty"`
+	Prompt         string             `json:"prompt,omitempty"`
+	Question       string             `json:"question,omitempty"`
 	UpdatedAt      int64              `json:"updatedAt"`
 }
 

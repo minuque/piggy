@@ -259,6 +259,7 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 	w.composer.OnOpenBoard = w.openBoard
 	w.composer.OnOpenQuote = func(q session.ReplyQuote) { w.transcript.OpenQuote(q.SessionID, q.EntryID, q.Quote) }
 	w.composer.Answers = w.boardAnswers()
+	w.board.KeysLive = func() bool { return w.composer.AnswerSig.Get().Key != "" }
 	w.initHostPanels()
 	w.bindHostRPC(opts.Client)
 	w.bindKeybindings()

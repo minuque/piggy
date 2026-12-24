@@ -37,6 +37,22 @@ func (s *State) openTaskPreview(item session.WorkItem, refresh func() session.Wo
 	s.taskPreview.open.Set(true)
 }
 
+func (s *State) PreviewWork(hub *session.Hub, item session.WorkItem) {
+	refresh := func() session.WorkItem {
+		switch item.Kind {
+		case session.WorkSubagent:
+			return session.SubagentWorkItem(hub, session.SubagentSubject{SessionID: item.SessionID, Name: item.Title}, item.Title, item.Prompt, item.Summary, item.StartedAt)
+		case session.WorkDispatch:
+			return session.DispatchWorkItem(hub, session.DispatchSubject{TaskID: item.TaskID, SessionID: item.SessionID, Title: item.Title}, item.Title, item.Prompt, item.StartedAt)
+		case session.WorkTerminal:
+			return session.TerminalWorkItem(session.TerminalSubject{TerminalID: item.TerminalID, Title: item.Title, Command: item.Command, Status: "running", Ports: item.Ports}, s.readTermSnap, item.StartedAt)
+		default:
+			return item
+		}
+	}
+	s.openTaskPreview(refresh(), refresh, ui.Element{})
+}
+
 func sameWorkItemFull(a, b session.WorkItem) bool {
 	return a.Kind == b.Kind &&
 		a.Key == b.Key &&
@@ -53,6 +69,7 @@ func sameWorkItemFull(a, b session.WorkItem) bool {
 		a.Command == b.Command &&
 		a.Output == b.Output &&
 		a.ThinkingLevel == b.ThinkingLevel &&
+		a.ModelName == b.ModelName &&
 		a.CanStop == b.CanStop &&
 		a.Closed == b.Closed &&
 		a.StartedAt == b.StartedAt &&
@@ -77,9 +94,9 @@ func (s *State) stopWorkItem(hub *session.Hub, item session.WorkItem) {
 		return
 	}
 	switch item.Kind {
-	case session.WorkSubagent:
+	case session.WorkSubagent, session.WorkDispatch:
 		if hub != nil && item.SessionID != "" {
-			hub.StopSubagent(item.SessionID)
+			hub.StopBackgroundSession(item.SessionID)
 		}
 	case session.WorkTerminal:
 		if s.StopTerminal != nil && item.TerminalID != "" {
@@ -173,7 +190,7 @@ func viewPreviewMetaLine(ts *theme.ThemeState, st *State, itemMemo *ui.Memo[sess
 		item := itemMemo.Peek()
 		if item.Model != nil && (item.Model.Provider != "" || item.Model.ID != "") {
 			theme.ModelLogo(item.Model.Provider, item.Model.ID, 14)
-			ui.Text(cmp.Or(item.Model.ID, item.Model.Provider)).Style(
+			ui.Text(item.ModelName).Style(
 				theme.Text(theme.TextSM),
 				style.TextColor(style.Palette.TextMuted),
 				style.NoShrink(true),
@@ -219,7 +236,7 @@ func viewModelMetaLine(ts *theme.ThemeState, item session.WorkItem, nowMs int64)
 	ui.Row().Style(style.Align(style.Center), style.Gap(theme.Space2), style.Wrap(true)).Children(func() {
 		if item.Model != nil && (item.Model.Provider != "" || item.Model.ID != "") {
 			theme.ModelLogo(item.Model.Provider, item.Model.ID, 14)
-			ui.Text(cmp.Or(item.Model.ID, item.Model.Provider)).Style(
+			ui.Text(item.ModelName).Style(
 				theme.Text(theme.TextSM),
 				style.TextColor(style.Palette.TextMuted),
 				style.NoShrink(true),

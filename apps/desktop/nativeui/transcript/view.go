@@ -318,7 +318,6 @@ func viewTurnStatusSlot(ts *theme.ThemeState, st *State, slot *RowSlot) {
 				}
 				return label
 			}, true, theme.Text(theme.TextMD), style.SingleLine(true), style.MinWidth(0))
-			viewRetryDots(st)
 		})
 	})
 	viewImageLightbox(ts, st)
@@ -403,7 +402,6 @@ func viewTimelineSlotWithContext(ts *theme.ThemeState, st *State, hub *session.H
 								}
 								return label
 							}, true, theme.Text(theme.TextSM), style.SingleLine(true), style.MinWidth(0))
-							viewRetryDots(st)
 						})
 					}, func() {
 						ui.Show(func() bool { return slot.Aborted.Get() && !prevIsAbortedTools() }, func() {

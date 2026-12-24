@@ -21,33 +21,96 @@ func latestWorkDetail(running []session.WorkItem) string {
 	return ""
 }
 
-func hasStoppableWork(running []session.WorkItem) bool {
+func stoppableWork(running []session.WorkItem) []session.WorkItem {
+	var out []session.WorkItem
 	for _, it := range running {
 		if it.CanStop {
-			return true
+			out = append(out, it)
 		}
 	}
-	return false
+	return out
 }
 
-func stopAllWork(hub *session.Hub, running []session.WorkItem) {
-	for _, it := range running {
-		if !it.CanStop {
-			continue
+func stopWork(hub *session.Hub, it session.WorkItem) {
+	switch it.Kind {
+	case session.WorkSubagent, session.WorkDispatch:
+		hub.StopBackgroundSession(it.SessionID)
+	case session.WorkTerminal:
+		if hub.Hooks.StopTerminal != nil {
+			hub.Hooks.StopTerminal(hub.ActiveSessionID, it.TerminalID)
 		}
-		switch it.Kind {
-		case session.WorkSubagent:
-			hub.StopSubagent(it.SessionID)
-		case session.WorkTerminal:
-			if hub.Hooks.StopTerminal != nil && it.TerminalID != "" {
-				hub.Hooks.StopTerminal(hub.ActiveSessionID, it.TerminalID)
-			}
-		case session.WorkBashTask:
-			if it.TaskID != "" {
-				hub.StopTask(hub.ActiveSessionID, it.TaskID)
-			}
-		}
+	case session.WorkBashTask:
+		hub.StopTask(hub.ActiveSessionID, it.TaskID)
 	}
+}
+
+func previewWork(hub *session.Hub, it session.WorkItem, trigger ui.Element) {
+	if hub.Hooks.PreviewWork == nil {
+		return
+	}
+	trigger.Focus()
+	hub.Hooks.PreviewWork(it)
+}
+
+func viewWaitingWorkRow(hub *session.Hub, it session.WorkItem) {
+	ui.Row().Key("work-waiting:"+it.Key).Style(
+		s.Width(s.Fill),
+		s.MinHeight(theme.ControlXL),
+		s.Padding(0, theme.Space3, 0, theme.Space4),
+		s.Gap(theme.Space2),
+		s.Align(s.Center),
+	).Children(func() {
+		var open ui.Element
+		open = ui.ButtonBase().Key("work-waiting-open:"+it.Key).Label(locales.TaskWaiting()+" "+it.Title+" "+it.Detail).Style(
+			s.Grow(1),
+			s.MinWidth(0),
+			s.MinHeight(theme.ControlXL),
+			s.Gap(theme.Space2),
+			s.Align(s.Center),
+			s.Justify(s.Start),
+			s.Cursor(s.CursorPointer),
+		).OnClick(func() { previewWork(hub, it, open) })
+		open.Children(func() {
+			theme.StaticIcon("message-circle-question", 14, s.Palette.Warning)
+			ui.Text(locales.TaskWaiting()).Style(
+				theme.Text(theme.TextMD),
+				styleStrongWeight(),
+				s.TextColor(theme.TextStrong),
+				s.NoShrink(true),
+			)
+			kit.CutTip(ui.Text(it.Title).Style(
+				theme.Text(theme.TextMD),
+				s.TextColor(s.Palette.Text),
+				s.SingleLine(true),
+				s.MaxWidth(subagentNameMaxWidth),
+				s.NoShrink(true),
+			))
+			kit.CutTip(ui.Text(session.PlainLine(it.Detail)).Style(
+				theme.Text(theme.TextMD),
+				s.TextColor(s.Palette.TextMuted),
+				s.SingleLine(true),
+				s.Grow(1),
+				s.MinWidth(0),
+			))
+		})
+		if it.SessionID != "" {
+			ui.ButtonBase().
+				Key("work-waiting-confirm:"+it.Key).
+				Label(locales.TaskGoConfirm()+" "+it.Title).
+				Style(
+					s.Padding(theme.SpaceHalf, theme.Space2),
+					s.Radius(theme.RadiusSM),
+					s.TextColor(s.Palette.TextMuted),
+					s.Cursor(s.CursorPointer),
+					s.NoShrink(true),
+					s.Hover(s.TextColor(s.Palette.Text)),
+				).
+				OnClick(func() { hub.SelectSession(it.SessionID) }).
+				Children(func() {
+					ui.Text(locales.TaskGoConfirm()).Style(theme.Text(theme.TextSM))
+				})
+		}
+	})
 }
 
 func workBarIcon(it session.WorkItem) {
@@ -63,15 +126,8 @@ func workBarIcon(it session.WorkItem) {
 	}
 }
 
-func viewNonSubagentWorkRow(bar *SubagentBar, hub *session.Hub, it session.WorkItem) {
+func viewNonSubagentWorkRow(hub *session.Hub, it session.WorkItem) {
 	item := it
-	canOpenTerm := item.Kind == session.WorkTerminal && item.TerminalID != "" && hub.Hooks.OpenTerminal != nil
-	canOpenSes := item.Kind != session.WorkTerminal && item.SessionID != ""
-	canOpen := canOpenTerm || canOpenSes
-	cursor := s.CursorDefault
-	if canOpen {
-		cursor = s.CursorPointer
-	}
 	ui.Row().Group().Style(
 		s.Width(s.Fill),
 		s.MinHeight(subagentRowHeight),
@@ -80,10 +136,10 @@ func viewNonSubagentWorkRow(bar *SubagentBar, hub *session.Hub, it session.WorkI
 		s.Align(s.Center),
 		s.Hover(s.Background(theme.HoverBg)),
 	).Children(func() {
-		btn := ui.ButtonBase().
+		var btn ui.Element
+		btn = ui.ButtonBase().
 			Key("work-row:"+item.Key).
 			Label(item.Title).
-			Disabled(!canOpen).
 			Style(
 				s.Grow(1),
 				s.MinWidth(0),
@@ -91,19 +147,9 @@ func viewNonSubagentWorkRow(bar *SubagentBar, hub *session.Hub, it session.WorkI
 				s.Gap(theme.Space2),
 				s.Align(s.Center),
 				s.Justify(s.Start),
-				s.Cursor(cursor),
+				s.Cursor(s.CursorPointer),
 			).
-			OnClick(func() {
-				if canOpenTerm {
-					bar.Open.Set(false)
-					hub.Hooks.OpenTerminal(hub.ActiveSessionID, item.TerminalID)
-					return
-				}
-				if canOpenSes {
-					bar.Open.Set(false)
-					hub.SelectSession(item.SessionID)
-				}
-			})
+			OnClick(func() { previewWork(hub, item, btn) })
 		btn.Children(func() {
 			workBarIcon(item)
 			ui.Text(item.Title).Style(
@@ -129,12 +175,10 @@ func viewNonSubagentWorkRow(bar *SubagentBar, hub *session.Hub, it session.WorkI
 				))
 			}
 		})
-		if item.CanStop && item.Kind == session.WorkTerminal && hub.Hooks.StopTerminal != nil {
+		if item.CanStop {
 			theme.SmallIconButton("square", locales.ComposerStop()).
 				Key("work-stop:" + item.Key).
-				OnClick(func() {
-					hub.Hooks.StopTerminal(hub.ActiveSessionID, item.TerminalID)
-				})
+				OnClick(func() { stopWork(hub, item) })
 		}
 	})
 }

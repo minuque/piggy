@@ -116,7 +116,7 @@ func (h *Hub) subagentRow(s gateway.SessionMetadata, main gateway.ModelRef) Suba
 		info = &gateway.SubagentInfo{}
 	}
 	if info.Model != nil && main.ID != "" && *info.Model != main {
-		row.Model = info.Model.ID
+		row.Model = h.modelName(info.Model)
 	}
 	if h.IsSessionRunning(s.ID) {
 		row.Group = SubagentRunning
@@ -156,7 +156,7 @@ func (h *Hub) upsertSubagent(s gateway.SessionMetadata) {
 	}
 }
 
-func (h *Hub) StopSubagent(id string) {
+func (h *Hub) StopBackgroundSession(id string) {
 	if h.Client == nil || !h.IsSessionRunning(id) {
 		return
 	}

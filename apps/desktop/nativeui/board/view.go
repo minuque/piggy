@@ -3,6 +3,7 @@ package board
 import (
 	"fmt"
 	"slices"
+	"time"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -13,7 +14,10 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
-const confirmMessageMaxHeight float32 = 160
+const (
+	confirmMessageMaxHeight float32 = 160
+	replyKeyDelay                   = time.Second
+)
 
 func View(ts *theme.ThemeState, st *State, hub *session.Hub) {
 	ui.Dynamic(func() {
@@ -27,7 +31,19 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub) {
 	})
 }
 
-func boardKeyCap(label string, onAccent bool) {
+func replyKeysReady(st *State) func() bool {
+	c := ui.Current()
+	ready := ui.NewSignal(false)
+	ui.Watch(func() bool { return st.KeysLive == nil || st.KeysLive() }, func(live, _ bool) {
+		ready.Set(false)
+		if live {
+			ui.OnCleanup(c.After(replyKeyDelay, func() { ready.Set(true) }))
+		}
+	})
+	return ready.Get
+}
+
+func boardKeyCap(label string, onAccent bool, ready func() bool) {
 	bg := s.Palette.SurfaceHover
 	fg := s.Palette.TextMuted
 	if onAccent {
@@ -39,12 +55,18 @@ func boardKeyCap(label string, onAccent bool) {
 		s.Radius(theme.RadiusXS),
 		s.Background(bg),
 		s.NoShrink(true),
+		s.Opacity(func() float32 {
+			if ready() {
+				return 1
+			}
+			return 0.4
+		}),
 	).Children(func() {
 		ui.Text(label).Style(theme.Text(theme.TextXS), s.TextColor(fg), s.SingleLine(true))
 	})
 }
 
-func viewConfirmRow(q session.BoardQuestion, onDeny, onAllow func()) {
+func viewConfirmRow(q session.BoardQuestion, ready func() bool, onDeny, onAllow func()) {
 	ui.Column().Style(
 		s.Width(s.Fill),
 		s.Padding(theme.Space2, theme.Space3, theme.Space2, theme.Space4),
@@ -77,7 +99,7 @@ func viewConfirmRow(q session.BoardQuestion, onDeny, onAllow func()) {
 				).OnClick(onDeny)
 				deny.Children(func() {
 					ui.Text(locales.BoardDeny()).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
-					boardKeyCap("Esc", false)
+					boardKeyCap("Esc", false, ready)
 				})
 				allow := ui.ButtonBase().Key("board-confirm-allow").Label(locales.BoardAllow()).KeepFocus().Style(
 					s.Height(theme.ControlMD),
@@ -91,7 +113,7 @@ func viewConfirmRow(q session.BoardQuestion, onDeny, onAllow func()) {
 				).OnClick(onAllow)
 				allow.Children(func() {
 					ui.Text(locales.BoardAllow()).Style(theme.Text(theme.TextSM), s.FontWeight(500), s.TextColor(s.Palette.AccentText), s.SingleLine(true))
-					boardKeyCap("Enter", true)
+					boardKeyCap("Enter", true, ready)
 				})
 			}).Label(locales.BoardActions()).Style(s.Padding(0), s.Gap(theme.Space1), s.NoShrink(true))
 		})
@@ -159,20 +181,24 @@ func viewActiveBoard(ts *theme.ThemeState, st *State, hub *session.Hub, b *sessi
 		st.bump()
 	}
 
+	ready := func() bool { return true }
+	if isConfirm || isSelect {
+		ready = replyKeysReady(st)
+	}
 	if isConfirm {
 		ui.Shortcut(0, ui.KeyEnter, func() {
-			if !c.FocusTakesText() {
+			if ready() && !c.FocusTakesText() {
 				pickOption(0, 1)
 			}
 		})
 		ui.Shortcut(0, ui.KeyEscape, func() {
-			if !c.FocusTakesText() {
+			if ready() && !c.FocusTakesText() {
 				cancel()
 			}
 		})
 		ui.Column().Key("board:" + b.ID).Style(s.Width(s.Fill)).Children(func() {
 			if len(b.Questions) > 0 {
-				viewConfirmRow(b.Questions[0], func() { pickOption(0, 0) }, func() { pickOption(0, 1) })
+				viewConfirmRow(b.Questions[0], ready, func() { pickOption(0, 0) }, func() { pickOption(0, 1) })
 			}
 		})
 		return
@@ -199,7 +225,7 @@ func viewActiveBoard(ts *theme.ThemeState, st *State, hub *session.Hub, b *sessi
 		}
 	})
 	ui.Shortcut(0, ui.KeyEnter, func() {
-		if c.FocusTakesText() {
+		if !ready() || c.FocusTakesText() {
 			return
 		}
 		step := st.Step[b.ID]
@@ -224,7 +250,7 @@ func viewActiveBoard(ts *theme.ThemeState, st *State, hub *session.Hub, b *sessi
 		}
 	})
 	ui.Shortcut(0, ui.KeyEscape, func() {
-		if !c.FocusTakesText() {
+		if ready() && !c.FocusTakesText() {
 			cancel()
 		}
 	})

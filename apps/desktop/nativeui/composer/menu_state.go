@@ -229,6 +229,9 @@ func (s *State) ExitMenuSub(hub *session.Hub) bool {
 
 func (s *State) UpdateTrigger(hub *session.Hub, plain string, cursor int) {
 	trig := DetectTrigger(plain, cursor)
+	if trig != nil && trig.Kind == "slash" && s.shellBang != "" {
+		trig = nil
+	}
 	if trig != nil && s.StashOpen.Peek() {
 		s.StashOpen.Set(false)
 	}

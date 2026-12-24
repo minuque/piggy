@@ -80,6 +80,9 @@ func composerPlaceholder(st *State) string {
 	if a := st.AnswerSig.Get(); a.Key != "" {
 		return a.Placeholder
 	}
+	if st.ShellMode() {
+		return locales.ComposerPlaceholderShell()
+	}
 	if st.StreamingSig.Get() {
 		return locales.ComposerPlaceholderRunning()
 	}
@@ -144,6 +147,7 @@ func syncDraft(ts *theme.ThemeState, st *State, hub *session.Hub) {
 		return
 	}
 	st.GuardType(ui.Current().Now())
+	st.absorbShellBang()
 	draft := st.Draft()
 	hub.Draft = draft
 	st.DraftSig.Set(draft)
@@ -154,7 +158,7 @@ func syncDraft(ts *theme.ThemeState, st *State, hub *session.Hub) {
 }
 
 func setDraft(ts *theme.ThemeState, st *State, hub *session.Hub, draft string) {
-	st.Doc.SetText(st.draftText(draft))
+	st.setDoc(draft)
 	hub.Draft = draft
 	st.DraftSig.Set(draft)
 	st.CloseMenu()
@@ -186,8 +190,10 @@ func composerKey(ts *theme.ThemeState, st *State, hub *session.Hub, key ui.Key, 
 		}
 		return mods&^ui.Shift != 0 && st.OnShortcut != nil && st.OnShortcut(key, mods, st.PlainDraft() == "")
 	}
-	plain := st.PlainDraft()
+	plain, empty := st.PlainDraft(), st.Empty()
 	switch {
+	case key == ui.KeyBackspace && mods == 0 && dropShellBang(ts, st, hub):
+		return true
 	case key == ui.KeyEnter && (mods == ui.Ctrl || mods == ui.Super):
 		if st.DisabledSig.Peek() || hub.HasFailedAttachments() {
 			return true
@@ -196,6 +202,9 @@ func composerKey(ts *theme.ThemeState, st *State, hub *session.Hub, key ui.Key, 
 			hub.SubmitTextWithMode(st.Draft(), true)
 			setDraft(ts, st, hub, "")
 			st.GuardSend()
+			return true
+		}
+		if !empty {
 			return true
 		}
 		hub.SteerFirstQueued()
@@ -210,10 +219,10 @@ func composerKey(ts *theme.ThemeState, st *State, hub *session.Hub, key ui.Key, 
 			st.GuardSend()
 		}
 		return true
-	case key == ui.KeyUp && mods == ui.Alt && plain == "" && st.Trigger.Peek() == nil:
+	case key == ui.KeyUp && mods == ui.Alt && empty && st.Trigger.Peek() == nil:
 		return hub.EditLastQueued()
 	case key == ui.KeyUp && mods == 0 && st.Trigger.Peek() == nil && !hub.EditingQueue() && !strings.Contains(plain, "\n"):
-		if plain == "" && len(hub.Pasted) == 0 && len(hub.Attachments) == 0 && !hub.BrowsingPromptHistory() && hub.EditLastQueued() {
+		if empty && len(hub.Pasted) == 0 && len(hub.Attachments) == 0 && !hub.BrowsingPromptHistory() && hub.EditLastQueued() {
 			return true
 		}
 		if next, ok := hub.NavigatePromptHistory(-1); ok {
@@ -242,7 +251,7 @@ func composerKey(ts *theme.ThemeState, st *State, hub *session.Hub, key ui.Key, 
 			return exitShellMode(ts, st, hub)
 		}
 	}
-	return st.OnShortcut != nil && st.OnShortcut(key, mods, plain == "")
+	return st.OnShortcut != nil && st.OnShortcut(key, mods, empty)
 }
 
 func buildComposerInput(ts *theme.ThemeState, st *State, hub *session.Hub, multiline bool) ui.Element {
@@ -379,7 +388,11 @@ func viewAttachButton(ts *theme.ThemeState, st *State, act Actions) {
 
 func viewActionButtons(ts *theme.ThemeState, st *State, hub *session.Hub) {
 	hasPayload := func() bool {
-		return strings.TrimSpace(st.DraftSig.Get()) != "" || len(st.AttachmentsSig.Get()) > 0 || len(st.PastedSig.Get()) > 0
+		text := st.DraftSig.Get()
+		if line, _, ok := session.ParseShellLine(text); ok {
+			text = line
+		}
+		return strings.TrimSpace(text) != "" || len(st.AttachmentsSig.Get()) > 0 || len(st.PastedSig.Get()) > 0
 	}
 
 	ui.Show(func() bool { return st.AnswerSig.Get().Key != "" }, func() {

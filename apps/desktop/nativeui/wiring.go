@@ -126,6 +126,7 @@ func (w *Workbench) buildHubHooks(opts WorkbenchOptions) session.HubHooks {
 				w.terminal.CloseTab(sessionID, termID)
 			}
 		},
+		PreviewWork: func(item session.WorkItem) { w.transcript.PreviewWork(w.hub, item) },
 	}
 }
 

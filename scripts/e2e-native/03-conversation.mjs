@@ -394,6 +394,8 @@ export async function runConversationScenario(binPath) {
         await app.pressKey("subagents-archived")
         const [archived] = await waitForPrefix(app, "subagent-restore:")
         await app.pressKey(archived.key.replace("subagent-restore:", "subagent-row:"))
+        await app.pressKey("task-preview-open-session")
+        await app.waitForNoKey("task-preview-dialog")
         await app.waitForText("登录流程没有问题。")
         await app.focusText("消息输入框")
         await app.type("再确认一次")

@@ -33,6 +33,7 @@ type State struct {
 	hasAttachments *ui.Signal[bool]
 	Subagents      *SubagentBar
 	Attention      *AttentionBar
+	KeysLive       func() bool
 }
 
 func NewState() *State {

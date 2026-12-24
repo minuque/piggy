@@ -130,6 +130,7 @@ type State struct {
 	OnOpenBoard          func()
 	quoteEdit            quoteEdit
 	Queue                queueTray
+	shellBang            string
 }
 
 func NewState() *State {
@@ -183,6 +184,10 @@ func NewState() *State {
 
 func (s *State) PlainDraft() string {
 	return s.Doc.Text().String()
+}
+
+func (s *State) Empty() bool {
+	return s.shellBang == "" && s.PlainDraft() == ""
 }
 
 func (s *State) VisibleAttachments() []session.StagedAttachment {
@@ -315,7 +320,7 @@ func (s *State) Reset(draft string) {
 	if s.Answering() {
 		return
 	}
-	s.Doc.SetText(s.draftText(draft))
+	s.setDoc(draft)
 	s.ComposerKey.Update(func(v int) int { return v + 1 })
 	s.DraftSig.Set(draft)
 	s.CloseMenu()
@@ -437,7 +442,7 @@ func (s *State) SyncHub(ts *theme.ThemeState, hub *session.Hub) {
 	if rich := hub.Prefs.ComposerRichText; rich != s.RichText.Peek() {
 		s.RichText.Set(rich)
 		if !s.Answering() {
-			s.Doc.SetText(s.draftText(hub.Draft))
+			s.setDoc(hub.Draft)
 		}
 	}
 	s.DisabledSig.Set(disabled)
@@ -515,9 +520,10 @@ func (st *State) applyAnswer(ts *theme.ThemeState, hub *session.Hub, next, prev 
 	st.AnswerSig.Set(next)
 	switch {
 	case next.Key == "" && prev.Key != "":
-		st.Doc.SetText(st.draftText(hub.Draft))
+		st.setDoc(hub.Draft)
 		st.DraftSig.Set(hub.Draft)
 	case next.Key != "" && (next.Key != prev.Key || next.Text != st.PlainDraft()):
+		st.shellBang = ""
 		st.Doc.SetText(richtext.NewText(next.Text))
 		st.DraftSig.Set(next.Text)
 	default:

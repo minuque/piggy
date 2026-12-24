@@ -180,6 +180,7 @@
   "composerShellSendToModel": "结果发给模型",
   "composerShellLocalOnly": "只在本地看",
   "composerShellExit": "退出",
+  "composerPlaceholderShell": "输入 Shell 命令…",
   "errShell": "Shell 命令失败：{error}",
   "errShellBusy": "当前回合结束后才能运行 Shell 命令",
   "errShellEmpty": "请输入要运行的 Shell 命令",
@@ -1730,5 +1731,7 @@
   "workBarDetails": "详情",
   "workBarCollapse": "收起",
   "workBarStop": "停止",
-  "workBarStopAll": "停止全部后台工作"
+  "workBarStopAll": "全部停止",
+  "workBarStopConfirm": "停止 {count} 项后台工作？",
+  "workBarStopConfirmHint": "没做完的会停在当前进度，终端会关闭。"
 }

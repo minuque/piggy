@@ -87,17 +87,21 @@ func (st *State) chipAttributes(ref session.DraftChip) richtext.Attributes {
 	}}
 }
 
+func (st *State) plainText() bool {
+	return st.shellBang != "" || !st.RichText.Peek()
+}
+
 func (st *State) Draft() string {
 	text, chips := markChips(st.Doc.Text())
-	if !st.RichText.Peek() {
-		return session.JoinDraftChips(text.String(), chips)
+	if st.plainText() {
+		return session.JoinDraftChips(st.shellBang+text.String(), chips)
 	}
 	return session.JoinDraftChips(text.Markdown(), chips)
 }
 
 func (st *State) draftText(draft string) richtext.Text {
 	body, chips := session.SplitDraftChips(draft)
-	if !st.RichText.Peek() {
+	if st.plainText() {
 		return st.chipText(richtext.NewText(body), chips)
 	}
 	return st.chipText(richtext.ParseMarkdown(body), chips)

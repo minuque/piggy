@@ -5,6 +5,7 @@ import (
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/egoist/mygo/ui/richtext"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
@@ -21,6 +22,58 @@ func (st *State) ShellMode() bool {
 func (st *State) ShellExcluded() bool {
 	_, exclude, _ := session.ParseShellLine(st.DraftSig.Get())
 	return exclude
+}
+
+func (st *State) setDoc(draft string) {
+	st.shellBang = ""
+	if rest, double, ok := stripShellPrefix(draft); ok {
+		st.shellBang, draft = "!", rest
+		if double {
+			st.shellBang = "!!"
+		}
+	}
+	st.Doc.SetText(st.draftText(draft))
+}
+
+func (st *State) absorbShellBang() {
+	if st.shellBang == "!!" {
+		return
+	}
+	before := st.PlainDraft()
+	if _, _, ok := stripShellPrefix(before); !ok {
+		return
+	}
+	_, caret := st.Doc.Selection()
+	text, chips := markChips(st.Doc.Text())
+	st.setDoc(session.JoinDraftChips(st.shellBang+text.String(), chips))
+	caret = max(0, caret-len([]rune(before))+st.Doc.Text().Len())
+	st.Doc.SetSelection(caret, caret)
+}
+
+func leaveShellMode(ts *theme.ThemeState, st *State, hub *session.Hub, body string) {
+	st.shellBang = ""
+	text, chips := session.SplitDraftChips(body)
+	st.Doc.SetText(st.chipText(richtext.NewText(text), chips))
+	hub.Draft = st.Draft()
+	st.DraftSig.Set(hub.Draft)
+	st.CloseMenu()
+	st.UpdateMultiline(ts, hub)
+}
+
+func dropShellBang(ts *theme.ThemeState, st *State, hub *session.Hub) bool {
+	anchor, caret := st.Doc.Selection()
+	if st.shellBang == "" || anchor != 0 || caret != 0 {
+		return false
+	}
+	body := strings.TrimPrefix(st.Draft(), st.shellBang)
+	if st.shellBang == "!!" {
+		setDraft(ts, st, hub, "!"+body)
+	} else {
+		leaveShellMode(ts, st, hub, body)
+	}
+	st.Doc.SetSelection(0, 0)
+	hub.SaveActiveToBucket()
+	return true
 }
 
 func viewShellLead() {
@@ -82,8 +135,7 @@ func exitShellMode(ts *theme.ThemeState, st *State, hub *session.Hub) bool {
 	if !ok {
 		return false
 	}
-	rest = strings.TrimPrefix(rest, " ")
-	setDraft(ts, st, hub, rest)
+	leaveShellMode(ts, st, hub, strings.TrimPrefix(rest, " "))
 	st.FocusEnd()
 	return true
 }
@@ -115,7 +167,7 @@ func viewShellFooterHints(ts *theme.ThemeState, st *State, hub *session.Hub) {
 				}
 				return locales.ComposerShellSendToModel()
 			}).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
-			keyBadge("!")
+			ui.Show(func() bool { return !st.ShellExcluded() }, func() { keyBadge("!") })
 		})
 
 		exit := ui.ButtonBase().Key("shell-exit").

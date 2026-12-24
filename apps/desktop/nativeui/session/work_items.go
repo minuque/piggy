@@ -52,6 +52,7 @@ type WorkItem struct {
 	Title         string
 	Status        WorkItemStatus
 	Model         *gateway.ModelRef
+	ModelName     string
 	ThinkingLevel string
 	Detail        string
 	Error         string
@@ -209,6 +210,7 @@ func SubagentWorkItem(hub *Hub, subject SubagentSubject, fallbackTitle, fallback
 				info := meta.SubagentInfo
 				if info != nil {
 					item.Model = info.Model
+					item.ModelName = hub.modelName(info.Model)
 					item.ThinkingLevel = info.ThinkingLevel
 					item.Steps = ProgressSteps(info.Progress)
 					if info.Error != "" {
@@ -298,6 +300,8 @@ func DispatchWorkItem(hub *Hub, subject DispatchSubject, fallbackTitle, fallback
 		item.SessionID = cmp.Or(rec.ChildSessionID, item.SessionID)
 		item.Title = cmp.Or(rec.Title, item.Title)
 		item.Model = rec.Model
+		item.ModelName = hub.modelName(rec.Model)
+		item.Prompt = cmp.Or(item.Prompt, rec.Prompt)
 		item.ThinkingLevel = rec.ThinkingLevel
 		item.Steps = ProgressSteps(rec.Progress)
 		item.Summary = rec.Summary
@@ -309,7 +313,7 @@ func DispatchWorkItem(hub *Hub, subject DispatchSubject, fallbackTitle, fallback
 			item.Detail = LatestProgressText(rec.Progress)
 		case gateway.DispatchWaiting:
 			item.Status = WorkWaiting
-			item.Detail = cmp.Or(LatestProgressText(rec.Progress), locales.DispatchWaiting())
+			item.Detail = cmp.Or(strings.TrimSpace(rec.Question), locales.DispatchWaiting())
 		case gateway.DispatchFailed:
 			item.Status = WorkFailed
 			item.Detail = FirstLine(cmp.Or(rec.Error, rec.Summary))
@@ -344,7 +348,7 @@ func DispatchWorkItem(hub *Hub, subject DispatchSubject, fallbackTitle, fallback
 			item.Detail = locales.DispatchStopped()
 		}
 	}
-	item.CanStop = false
+	item.CanStop = item.Status == WorkRunning && hub != nil && hub.IsSessionRunning(item.SessionID)
 	item.Key = "disp:" + cmp.Or(item.TaskID, item.SessionID, item.Title)
 	return item
 }

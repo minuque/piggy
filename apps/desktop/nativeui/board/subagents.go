@@ -26,6 +26,7 @@ type SubagentBar struct {
 	Running      *ui.Signal[[]session.WorkItem]
 	Open         *ui.Signal[bool]
 	ArchivedOpen *ui.Signal[bool]
+	StopOpen     *ui.Signal[bool]
 	owner        string
 }
 
@@ -40,7 +41,8 @@ func sameWorkItems(a, b []session.WorkItem) bool {
 	return slices.EqualFunc(a, b, func(x, y session.WorkItem) bool {
 		return x.Key == y.Key && x.Kind == y.Kind && x.Title == y.Title &&
 			x.Status == y.Status && x.Detail == y.Detail && x.CanStop == y.CanStop &&
-			x.SessionID == y.SessionID && x.TerminalID == y.TerminalID
+			x.SessionID == y.SessionID && x.TerminalID == y.TerminalID &&
+			x.ModelName == y.ModelName && x.Command == y.Command
 	})
 }
 
@@ -51,6 +53,7 @@ func newSubagentBar() *SubagentBar {
 		Running:      ui.NewSignalFunc([]session.WorkItem(nil), sameWorkItems),
 		Open:         ui.NewSignal(false),
 		ArchivedOpen: ui.NewSignal(false),
+		StopOpen:     ui.NewSignal(false),
 	}
 }
 
@@ -61,6 +64,10 @@ func (b *SubagentBar) Sync(hub *session.Hub) {
 		b.owner = hub.ActiveSessionID
 		b.Open.Set(false)
 		b.ArchivedOpen.Set(false)
+		b.StopOpen.Set(false)
+	}
+	if len(stoppableWork(running)) == 0 {
+		b.StopOpen.Set(false)
 	}
 	b.Rows.Set(rows)
 	b.Waiting.Set(waiting)
@@ -161,49 +168,12 @@ func ViewSubagents(ts *theme.ThemeState, bar *SubagentBar, hub *session.Hub) {
 		ui.Show(func() bool { return len(bar.Waiting.Get()) > 0 }, func() {
 			ui.Dynamic(func() {
 				waiting := bar.Waiting.Get()
-				if len(waiting) == 0 {
-					return
-				}
-				first := waiting[0]
-				ui.Row().Key("work-waiting-bar").Style(
-					s.Width(s.Fill),
-					s.MinHeight(theme.ControlXL),
-					s.Padding(0, theme.Space3, 0, theme.Space4),
-					s.Gap(theme.Space2),
-					s.Align(s.Center),
-				).Children(func() {
-					theme.StaticIcon("message-circle-question", 14, s.Palette.Warning)
-					ui.Text(locales.TaskWaiting()).Style(
-						theme.Text(theme.TextMD),
-						styleStrongWeight(),
-						s.TextColor(theme.TextStrong),
-						s.NoShrink(true),
-					)
-					kit.CutTip(ui.Text(first.Title).Style(
-						theme.Text(theme.TextMD),
-						s.TextColor(s.Palette.TextMuted),
-						s.SingleLine(true),
-						s.Grow(1),
-						s.MinWidth(0),
-					))
-					if first.SessionID != "" {
-						ui.ButtonBase().
-							Key("work-waiting-confirm").
-							Label(locales.TaskGoConfirm()).
-							Style(
-								s.Padding(theme.SpaceHalf, theme.Space2),
-								s.Radius(theme.RadiusSM),
-								s.TextColor(s.Palette.TextMuted),
-								s.Cursor(s.CursorPointer),
-								s.NoShrink(true),
-								s.Hover(s.TextColor(s.Palette.Text)),
-							).
-							OnClick(func() { hub.SelectSession(first.SessionID) }).
-							Children(func() {
-								ui.Text(locales.TaskGoConfirm()).Style(theme.Text(theme.TextSM))
-							})
+				for i, it := range waiting {
+					if i > 0 {
+						ui.Box().Style(s.Width(s.Fill), s.Height(1), s.Background(theme.BorderSubtle))
 					}
-				})
+					viewWaitingWorkRow(hub, it)
+				}
 			})
 		})
 
@@ -286,10 +256,16 @@ func ViewSubagents(ts *theme.ThemeState, bar *SubagentBar, hub *session.Hub) {
 								return locales.WorkBarDetails()
 							}).Style(theme.Text(theme.TextSM))
 						})
-					ui.Show(func() bool { return hasStoppableWork(bar.Running.Get()) }, func() {
+					stopLabel := func() string {
+						if len(stoppableWork(bar.Running.Get())) > 1 {
+							return locales.WorkBarStopAll()
+						}
+						return locales.WorkBarStop()
+					}
+					ui.Show(func() bool { return len(stoppableWork(bar.Running.Get())) > 0 }, func() {
 						ui.ButtonBase().
 							Key("work-bar-stop").
-							Label(locales.WorkBarStopAll()).
+							Label(stopLabel).
 							Style(
 								s.Padding(theme.SpaceHalf, theme.Space2),
 								s.Radius(theme.RadiusXS),
@@ -298,9 +274,18 @@ func ViewSubagents(ts *theme.ThemeState, bar *SubagentBar, hub *session.Hub) {
 								s.NoShrink(true),
 								s.Hover(s.TextColor(s.Palette.Text)),
 							).
-							OnClick(func() { stopAllWork(hub, bar.Running.Peek()) }).
+							OnClick(func() {
+								items := stoppableWork(bar.Running.Peek())
+								if len(items) > 1 {
+									bar.StopOpen.Set(true)
+									return
+								}
+								for _, it := range items {
+									stopWork(hub, it)
+								}
+							}).
 							Children(func() {
-								ui.Text(locales.WorkBarStop()).Style(theme.Text(theme.TextSM))
+								ui.Text(stopLabel).Style(theme.Text(theme.TextSM))
 							})
 					})
 				})
@@ -310,6 +295,16 @@ func ViewSubagents(ts *theme.ThemeState, bar *SubagentBar, hub *session.Hub) {
 				})
 			})
 		})
+		kit.DangerConfirm(bar.StopOpen,
+			func() string { return locales.WorkBarStopConfirm(len(stoppableWork(bar.Running.Get()))) },
+			locales.WorkBarStopConfirmHint(),
+			locales.CommonCancel(), nil,
+			locales.WorkBarStopAll(), func() {
+				for _, it := range stoppableWork(bar.Running.Peek()) {
+					stopWork(hub, it)
+				}
+			},
+		)
 	})
 }
 
@@ -329,7 +324,7 @@ func viewWorkPanelInline(bar *SubagentBar, hub *session.Hub) {
 					if it.Kind == session.WorkSubagent {
 						continue
 					}
-					viewNonSubagentWorkRow(bar, hub, it)
+					viewNonSubagentWorkRow(hub, it)
 				}
 				items := subagentItems(bar.Rows.Get(), bar.ArchivedOpen.Get())
 				for _, it := range items {
@@ -390,7 +385,8 @@ func viewSubagentGroup(bar *SubagentBar, hub *session.Hub, it subagentItem) {
 }
 
 func viewSubagentRow(bar *SubagentBar, hub *session.Hub, row session.SubagentRow) {
-	open := ui.ButtonBase().Key("subagent-row:"+row.ID).Label(row.Name).Style(
+	var open ui.Element
+	open = ui.ButtonBase().Key("subagent-row:"+row.ID).Label(row.Name).Style(
 		s.Grow(1),
 		s.MinWidth(0),
 		s.Height(theme.ControlMD),
@@ -400,8 +396,7 @@ func viewSubagentRow(bar *SubagentBar, hub *session.Hub, row session.SubagentRow
 		s.Radius(theme.RadiusSM),
 		s.Cursor(s.CursorPointer),
 	).OnClick(func() {
-		bar.Open.Set(false)
-		hub.SelectSession(row.ID)
+		previewWork(hub, session.WorkItem{Kind: session.WorkSubagent, SessionID: row.ID, Title: row.Name, UpdatedAt: row.UpdatedAt}, open)
 	})
 	open.Children(func() {
 		icon, color := subagentGroupIcon(row.Group)
@@ -458,7 +453,7 @@ func viewSubagentRow(bar *SubagentBar, hub *session.Hub, row session.SubagentRow
 	case session.SubagentRunning:
 		theme.SmallIconButton("square", locales.ComposerStop()).
 			Key("subagent-stop:" + row.ID).
-			OnClick(func() { hub.StopSubagent(row.ID) })
+			OnClick(func() { hub.StopBackgroundSession(row.ID) })
 	case session.SubagentArchived:
 		kit.SmallGhostButton(locales.SubagentRestore()).Key("subagent-restore:" + row.ID).
 			OnClick(func() { hub.RestoreSubagents([]string{row.ID}) })

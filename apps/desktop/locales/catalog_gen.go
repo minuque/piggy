@@ -1858,6 +1858,18 @@ func (msgs Messages) ComposerShellExit() string {
 	return Catalog.Format(msgs.locale, "composerShellExit", nil)
 }
 
+// ComposerPlaceholderShell says "Enter a shell command…"
+// in the language the app shows.
+func ComposerPlaceholderShell() string {
+	return Catalog.Say("composerPlaceholderShell", nil)
+}
+
+// ComposerPlaceholderShell says "Enter a shell command…"
+// in the language of msgs.
+func (msgs Messages) ComposerPlaceholderShell() string {
+	return Catalog.Format(msgs.locale, "composerPlaceholderShell", nil)
+}
+
 // ErrShell says "Shell command failed: {error}"
 // in the language the app shows.
 func ErrShell(error string) string {
@@ -20254,14 +20266,38 @@ func (msgs Messages) WorkBarStop() string {
 	return Catalog.Format(msgs.locale, "workBarStop", nil)
 }
 
-// WorkBarStopAll says "Stop all background tasks"
+// WorkBarStopAll says "Stop all"
 // in the language the app shows.
 func WorkBarStopAll() string {
 	return Catalog.Say("workBarStopAll", nil)
 }
 
-// WorkBarStopAll says "Stop all background tasks"
+// WorkBarStopAll says "Stop all"
 // in the language of msgs.
 func (msgs Messages) WorkBarStopAll() string {
 	return Catalog.Format(msgs.locale, "workBarStopAll", nil)
+}
+
+// WorkBarStopConfirm says "Stop {count} background tasks?"
+// in the language the app shows.
+func WorkBarStopConfirm(count int) string {
+	return Catalog.Say("workBarStopConfirm", map[string]any{"count": count})
+}
+
+// WorkBarStopConfirm says "Stop {count} background tasks?"
+// in the language of msgs.
+func (msgs Messages) WorkBarStopConfirm(count int) string {
+	return Catalog.Format(msgs.locale, "workBarStopConfirm", map[string]any{"count": count})
+}
+
+// WorkBarStopConfirmHint says "Unfinished work stops where it is. Terminals close."
+// in the language the app shows.
+func WorkBarStopConfirmHint() string {
+	return Catalog.Say("workBarStopConfirmHint", nil)
+}
+
+// WorkBarStopConfirmHint says "Unfinished work stops where it is. Terminals close."
+// in the language of msgs.
+func (msgs Messages) WorkBarStopConfirmHint() string {
+	return Catalog.Format(msgs.locale, "workBarStopConfirmHint", nil)
 }
