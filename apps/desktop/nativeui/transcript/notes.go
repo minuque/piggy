@@ -71,7 +71,7 @@ func (s *State) selectedReply(parts []ui.SelectedText) (noteSelection, bool) {
 	}
 	for _, slot := range s.activePane.slots {
 		item := slot.Row.Peek().Item
-		if slot.Role != "assistant" || item == nil || !slot.body.Valid() || !slot.Done.Peek() {
+		if slot.Role != "assistant" || item == nil || slot.body == nil || !slot.body.Valid() || !slot.Done.Peek() {
 			continue
 		}
 		body := slot.body.Bounds()
@@ -178,7 +178,7 @@ func (s *State) OpenQuote(sessionID, entryID, quote string) {
 		return
 	}
 	s.uiCtx.After(scrollGlide.Duration+50*time.Millisecond, func() {
-		if s.activePane == p && s.quoteMark.Peek() == mark && slot.body.Valid() && slot.body.Bounds().H > p.listEl.Size().Peek().Height {
+		if s.activePane == p && s.quoteMark.Peek() == mark && slot.body != nil && slot.body.Valid() && slot.body.Bounds().H > p.listEl.Size().Peek().Height {
 			slot.body.ScrollToAnchor(quoteAnchor)
 		}
 	})

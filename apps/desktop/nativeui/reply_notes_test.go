@@ -181,6 +181,31 @@ func TestPastedChipCopiesEditSeparately(t *testing.T) {
 	}
 }
 
+func TestSelectReplyWithUnmountedAssistantSlot(t *testing.T) {
+	wb := chatRedirectWorkbench(t)
+	wb.hub.ApplySessionSnapshot(gateway.SessionSnapshot{
+		ID: "s1", Name: "主会话", Cwd: `G:\AICode\piggy`, Phase: "idle", Attached: true,
+		Model: gateway.ModelRef{Provider: "faux", ID: "faux-1"}, Revision: 2,
+		Transcript: []gateway.TranscriptItem{
+			{ID: "a1", Role: "assistant", Status: "complete", Content: []gateway.ContentPart{{Type: "text", Text: "历史回答"}}},
+			{ID: "a2", Role: "assistant", Status: "aborted"},
+			{ID: "a3", Role: "assistant", Status: "complete", Content: []gateway.ContentPart{{Type: "text", Text: notesReply}}},
+		},
+	})
+	tt := ui.NewTester(wb.View, 1100, 720)
+	settle(tt)
+
+	annotateLine(t, tt, "先写盘")
+	tt.Type("批注")
+	settle(tt)
+	tt.Key(0, ui.KeyEnter)
+	settle(tt)
+	_, quotes := draftQuotes(wb)
+	if len(quotes) != 1 || quotes[0].EntryID != "a3" || quotes[0].Comment != "批注" {
+		t.Fatalf("quotes = %+v", quotes)
+	}
+}
+
 func TestOpenQuoteScrollsInsideLongReply(t *testing.T) {
 	wb, tt := notesWorkbench(t)
 	long := strings.Repeat("这一段只是把回复撑长。\n\n", 80) + "要找的 **这句话** 在这里。\n\n" + strings.Repeat("后面还有很多内容。\n\n", 80)
