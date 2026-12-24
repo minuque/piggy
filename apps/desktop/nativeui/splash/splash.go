@@ -78,8 +78,6 @@ func View(sp *State, hub *session.Hub, win kit.WindowActions, runUI func(func())
 	})
 	enter := ui.Keyframes([]ui.Keyframe{{At: 0, Value: 0}, {At: enterDelay, Value: 1, Ease: ui.EaseOut}})
 	bar := ui.Current().TitleBar()
-	win.AlwaysOnTop = nil
-	win.SetAlwaysOnTop = nil
 
 	ui.Show(func() bool { return !sp.failed.Get() && !(sp.ready.Get() && entered.Get()) }, func() {
 		ui.Overlay(func() {

@@ -73,7 +73,8 @@ export async function runDailyNotesScenario(binPath) {
         assert.equal(await stored(), "", "opening must not create a note")
         await app.pressKey("view-chat")
         await app.waitForNoKey("daily-editor")
-        await app.pressKey("view-daily")
+        await app.waitForNoKey("view-daily")
+        await app.pressKey("daily-entry")
         await app.waitForKey("daily-editor")
 
         await app.focusKey("daily-editor")

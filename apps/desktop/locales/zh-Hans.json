@@ -785,8 +785,6 @@
   "hoursAgo": "{count} 小时前",
   "yesterdayAt": "昨天 {time}",
   "commonCopy": "复制",
-  "windowUnpin": "取消置顶",
-  "windowPin": "窗口置顶",
   "windowMinimize": "最小化",
   "windowMaximize": "最大化",
   "windowClose": "关闭窗口",

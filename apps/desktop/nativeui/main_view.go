@@ -233,12 +233,8 @@ func (w *Workbench) viewSwitch() {
 			})
 		}
 		w.switchButton(header.Switch{
-			Key: "view-board", Binding: "piggy.board.toggle", Icon: "shapes", Label: locales.BoardTitle,
+			Key: "view-board", Binding: "piggy.board.toggle", Icon: "palette", Label: locales.BoardTitle,
 			Active: w.boardPanel.Open.Get, OnClick: w.boardPanel.Toggle, Badge: w.viewBoardDot,
-		})
-		w.switchButton(header.Switch{
-			Key: "view-daily", Binding: "piggy.daily.toggle", Icon: "notebook-pen", Static: true, Label: locales.DailyTitle,
-			Active: w.daily.Open.Get, OnClick: w.daily.Toggle,
 		})
 	})
 }

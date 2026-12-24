@@ -93,61 +93,59 @@ type Workbench struct {
 	boardPanel  *boardpanel.State
 	daily       *dailynotes.State
 
-	connError        *ui.Signal[string]
-	header           *header.State
-	shownPanel       panelView
-	keybindingsSig   *ui.Signal[string]
-	activeSessionID  *ui.Signal[string]
-	phase            *ui.Signal[string]
-	showMetrics      *ui.Signal[bool]
-	metricsText      *ui.Signal[string]
-	alwaysOnTop        *ui.Signal[bool]
+	connError          *ui.Signal[string]
+	header             *header.State
+	shownPanel         panelView
+	keybindingsSig     *ui.Signal[string]
+	activeSessionID    *ui.Signal[string]
+	phase              *ui.Signal[string]
+	showMetrics        *ui.Signal[bool]
+	metricsText        *ui.Signal[string]
 	closeConfirmOpen   *ui.Signal[bool]
 	outdatedOpen       *ui.Signal[bool]
 	homeProjectPopOpen *ui.Signal[bool]
 	homeProjectQuery   *ui.Signal[string]
 	homeGreetingSeed   *ui.Signal[int]
 	gatewayOutdated    bool
-	notices          *notices.State
-	processUsage     ProcessUsageFunc
+	notices            *notices.State
+	processUsage       ProcessUsageFunc
 }
 
 func NewWorkbench(opts WorkbenchOptions) *Workbench {
 	w := &Workbench{
-		pickDirectory:    opts.PickDirectory,
-		pickFiles:        opts.PickFiles,
-		pickImageFile:    opts.PickImageFile,
-		saveFile:         opts.SaveFile,
-		openExternal:     opts.OpenExternal,
-		openPath:         opts.OpenPath,
-		runtimeSetup:     opts.RuntimeSetup,
-		updater:          opts.Updater,
-		updateInfo:       ui.NewSignal(initialUpdateInfo(opts.Updater)),
-		piUpdater:        opts.PiUpdater,
-		processUsage:     opts.ProcessUsage,
-		piUpdateInfo:     ui.NewSignal(initialPiUpdateInfo(opts.PiUpdater)),
-		changelog:        changelog.NewState(),
-		ownControls:      opts.WindowControls,
-		forceClose:       opts.ForceClose,
-		interruptClose:   opts.InterruptClose,
-		stopGateway:      opts.StopGateway,
-		themeState:       theme.NewThemeState(),
-		sidebar:          sidebar.NewState(),
-		composer:         composer.NewState(),
-		contextView:      contextview.NewState(),
-		usage:            usage.NewState(),
-		board:            board.NewState(),
-		sessionTree:      sessiontree.NewState(),
-		onboarding:       onboarding.NewState(),
-		splash:           splash.NewState(opts.Splash),
-		workspace:        workspace.NewState(),
-		connError:        ui.NewSignal(""),
-		header:           header.NewState(),
-		activeSessionID:  ui.NewSignal(""),
-		phase:            ui.NewSignal("idle"),
-		showMetrics:      ui.NewSignal(false),
-		metricsText:      ui.NewSignal(""),
-		alwaysOnTop:        ui.NewSignal(false),
+		pickDirectory:      opts.PickDirectory,
+		pickFiles:          opts.PickFiles,
+		pickImageFile:      opts.PickImageFile,
+		saveFile:           opts.SaveFile,
+		openExternal:       opts.OpenExternal,
+		openPath:           opts.OpenPath,
+		runtimeSetup:       opts.RuntimeSetup,
+		updater:            opts.Updater,
+		updateInfo:         ui.NewSignal(initialUpdateInfo(opts.Updater)),
+		piUpdater:          opts.PiUpdater,
+		processUsage:       opts.ProcessUsage,
+		piUpdateInfo:       ui.NewSignal(initialPiUpdateInfo(opts.PiUpdater)),
+		changelog:          changelog.NewState(),
+		ownControls:        opts.WindowControls,
+		forceClose:         opts.ForceClose,
+		interruptClose:     opts.InterruptClose,
+		stopGateway:        opts.StopGateway,
+		themeState:         theme.NewThemeState(),
+		sidebar:            sidebar.NewState(),
+		composer:           composer.NewState(),
+		contextView:        contextview.NewState(),
+		usage:              usage.NewState(),
+		board:              board.NewState(),
+		sessionTree:        sessiontree.NewState(),
+		onboarding:         onboarding.NewState(),
+		splash:             splash.NewState(opts.Splash),
+		workspace:          workspace.NewState(),
+		connError:          ui.NewSignal(""),
+		header:             header.NewState(),
+		activeSessionID:    ui.NewSignal(""),
+		phase:              ui.NewSignal("idle"),
+		showMetrics:        ui.NewSignal(false),
+		metricsText:        ui.NewSignal(""),
 		closeConfirmOpen:   ui.NewSignal(false),
 		outdatedOpen:       ui.NewSignal(false),
 		homeProjectPopOpen: ui.NewSignal(false),
@@ -162,14 +160,6 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 		Desktop: opts.Notifications,
 	})
 	w.window = &kit.WindowActions{
-		AlwaysOnTop: w.alwaysOnTop,
-		SetAlwaysOnTop: func(v bool) {
-			if w.win == nil {
-				return
-			}
-			w.win.SetAlwaysOnTop(v)
-			w.alwaysOnTop.Set(w.win.IsAlwaysOnTop())
-		},
 		ShowFrameControls: w.ownControls,
 		Minimize: func() {
 			if w.win != nil {
@@ -274,7 +264,6 @@ func (w *Workbench) AttachWindow(win *mygo.Window) {
 		w.browser.SetWindow(win)
 	}
 	w.boardPanel.SetWindow(win)
-	w.alwaysOnTop.Set(win.IsAlwaysOnTop())
 	mygo.App.OnLocaleChanged(func(string) {
 		w.boardPanel.SyncLocale()
 		w.sidebar.Rebuild(w.hub)

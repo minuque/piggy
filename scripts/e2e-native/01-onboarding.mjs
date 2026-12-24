@@ -17,7 +17,6 @@ async function runFreshSetup(binPath) {
       async (app) => {
         await app.waitForText(/先把 Pi 装上|先升级 Pi|Pi 装好了/)
         await app.waitForNoText("已检测到 Pi")
-        await app.waitForNoKey("window-pin")
         await app.waitForNoKey("ob-skip")
         await app.waitForText(/已就绪|未检测到/)
         await app.pressKey("setup-recheck")

@@ -1107,8 +1107,6 @@
   },
   "yesterdayAt": "Yesterday {time}",
   "commonCopy": "Copy",
-  "windowUnpin": "Do not keep on top",
-  "windowPin": "Keep on top",
   "windowMinimize": "Minimize",
   "windowMaximize": "Maximize",
   "windowClose": "Close window",

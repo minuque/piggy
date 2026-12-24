@@ -109,12 +109,8 @@ func TestWorkbenchBusyPhasesShowStopButton(t *testing.T) {
 	}
 }
 
-func TestWindowControlsPin(t *testing.T) {
-	var pinnedCalls []bool
+func TestWindowControlsMatchSidebarButtonSize(t *testing.T) {
 	wb := NewWorkbench(WorkbenchOptions{WindowControls: true})
-	wb.window.SetAlwaysOnTop = func(v bool) {
-		pinnedCalls = append(pinnedCalls, v)
-	}
 
 	tt := ui.NewTester(wb.View, 1100, 720)
 
@@ -122,7 +118,10 @@ func TestWindowControlsPin(t *testing.T) {
 	if !ok {
 		t.Fatalf("expected sidebar button 新会话")
 	}
-	for _, label := range []string{"窗口置顶", "最小化", "最大化", "关闭窗口"} {
+	if _, found := tt.Find("窗口置顶"); found {
+		t.Fatal("window pin button must not be shown")
+	}
+	for _, label := range []string{"最小化", "最大化", "关闭窗口"} {
 		r, found := tt.Find(label)
 		if !found {
 			t.Fatalf("expected window control %q", label)
@@ -131,20 +130,6 @@ func TestWindowControlsPin(t *testing.T) {
 			t.Fatalf("window control %q size (%.1fx%.1f) must match sidebar button (%.1fx%.1f)", label, r.W, r.H, ref.W, ref.H)
 		}
 	}
-
-	if err := tt.Click("窗口置顶"); err != nil {
-		t.Fatalf("click pin button: %v", err)
-	}
-	if !wb.alwaysOnTop.Peek() || len(pinnedCalls) != 1 || !pinnedCalls[0] {
-		t.Fatalf("expected pin on, signal=%v calls=%v", wb.alwaysOnTop.Peek(), pinnedCalls)
-	}
-	if err := tt.Click("取消置顶"); err != nil {
-		t.Fatalf("click unpin button: %v", err)
-	}
-	if wb.alwaysOnTop.Peek() || len(pinnedCalls) != 2 || pinnedCalls[1] {
-		t.Fatalf("expected pin off, signal=%v calls=%v", wb.alwaysOnTop.Peek(), pinnedCalls)
-	}
-
 }
 
 func TestCloseConfirmOffersCancelInterruptAndBackground(t *testing.T) {

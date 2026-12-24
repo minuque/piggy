@@ -41,12 +41,6 @@ var sceneTx = &ui.Transition{Animation: ui.Animation{Duration: theme.MotionSlow,
 
 func View(st *State, act Actions) {
 	win := act.Window
-	if win != nil && win.AlwaysOnTop != nil {
-		cp := *win
-		cp.AlwaysOnTop = nil
-		cp.SetAlwaysOnTop = nil
-		win = &cp
-	}
 	ui.OnCleanup(func() { cancelLogin(st, act) })
 	watchProviders(st, act)
 	watchInstalled(st, act)

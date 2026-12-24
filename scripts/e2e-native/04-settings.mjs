@@ -254,25 +254,7 @@ export async function runSettingsScenario(binPath) {
         await app.pressKey("settings-close")
         await app.waitForKey("new-session")
 
-        const pin = await app.waitForKey("window-pin")
-        assert.ok(
-          pin.bounds && pin.bounds.width > 0 && pin.bounds.height > 0,
-          "window-pin button should render with visible bounds",
-        )
-        await app.pressKey("window-pin")
-        await sleep(100)
-        const pinnedNode = (await app.getNodes()).find((n) => n.key === "window-pin")
-        assert.ok(
-          (pinnedNode?.states ?? []).includes("checked"),
-          "window-pin should become checked after pressing",
-        )
-        await app.pressKey("window-pin")
-        await sleep(100)
-        const unpinnedNode = (await app.getNodes()).find((n) => n.key === "window-pin")
-        assert.ok(
-          !(unpinnedNode?.states ?? []).includes("checked"),
-          "window-pin should uncheck after pressing again",
-        )
+        await app.waitForNoKey("window-pin")
 
         if (process.platform !== "darwin") {
           await app.waitForKey("window-minimize")

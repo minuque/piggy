@@ -8,8 +8,6 @@ import (
 )
 
 type WindowActions struct {
-	AlwaysOnTop       *ui.Signal[bool]
-	SetAlwaysOnTop    func(bool)
 	ShowFrameControls bool
 	Minimize          func()
 	ToggleMaximize    func()
@@ -24,17 +22,14 @@ func WindowControlsWith(w *WindowActions, between func()) {
 	if w == nil {
 		return
 	}
-	if w.AlwaysOnTop == nil && !w.ShowFrameControls && between == nil {
+	if !w.ShowFrameControls && between == nil {
 		return
 	}
 	ui.Toolbar(func() {
-		if w.AlwaysOnTop != nil {
-			windowPinButton(w)
-		}
 		if between != nil {
 			between()
 		}
-		if w.ShowFrameControls && (w.AlwaysOnTop != nil || between != nil) {
+		if w.ShowFrameControls && between != nil {
 			ui.Divider().Style(
 				s.Width(1),
 				s.Height(16),
@@ -46,49 +41,6 @@ func WindowControlsWith(w *WindowActions, between func()) {
 			windowFrameButtons(w)
 		}
 	}).Label(locales.WindowControls()).Style(s.Padding(0), s.NoShrink(true))
-}
-
-func windowPinButton(w *WindowActions) {
-	pinLabel := func() string {
-		if w.AlwaysOnTop.Get() {
-			return locales.WindowUnpin()
-		}
-		return locales.WindowPin()
-	}
-	pinBtn := ui.Toggle(w.AlwaysOnTop, "").
-		Key("window-pin").
-		Label(pinLabel).
-		Tooltip(pinLabel).
-		Style(
-			s.Padding(theme.IconButtonPad),
-			s.Background(s.Transparent),
-			s.BorderWidth(0),
-			s.Checked(s.Background(theme.SelectedBg)),
-		).
-		OnChange(func() {
-			if w.SetAlwaysOnTop != nil {
-				w.SetAlwaysOnTop(w.AlwaysOnTop.Peek())
-			}
-		})
-	pinBtn.Children(func() {
-		theme.GlyphDynamic(
-			func() string { return "pin" },
-			18,
-			func() s.Color {
-				if w.AlwaysOnTop.Get() {
-					return s.Palette.Accent
-				}
-				return s.Palette.TextMuted
-			},
-			func() s.Color {
-				if w.AlwaysOnTop.Get() {
-					return s.Palette.Accent
-				}
-				return s.Palette.Text
-			},
-			&pinBtn,
-		)
-	})
 }
 
 func windowFrameButtons(w *WindowActions) {
