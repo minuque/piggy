@@ -13,8 +13,10 @@ import (
 )
 
 const (
-	lightboxMinZoom float32 = 0.5
-	lightboxMaxZoom float32 = 6.0
+	lightboxMinZoom        float32 = 0.5
+	lightboxMaxZoom        float32 = 6.0
+	diagramMaxDisplayScale float32 = 2.0
+	diagramMinFitScale     float32 = 0.05
 )
 
 var (
@@ -23,6 +25,10 @@ var (
 )
 
 func computeFittedImageSize(imgW, imgH, maxW, maxH float32) (float32, float32, float32) {
+	return computeFittedMediaSize(imgW, imgH, maxW, maxH, 1)
+}
+
+func computeFittedMediaSize(imgW, imgH, maxW, maxH, maxFit float32) (float32, float32, float32) {
 	if imgW <= 0 || imgH <= 0 {
 		w := min(float32(480), max(float32(160), maxW*0.7))
 		h := min(float32(360), max(float32(120), maxH*0.7))
@@ -32,14 +38,33 @@ func computeFittedImageSize(imgW, imgH, maxW, maxH float32) (float32, float32, f
 		return imgW, imgH, 1
 	}
 	fitScale := min(maxW/imgW, maxH/imgH)
-	if fitScale > 1 {
-		fitScale = 1
+	if fitScale > maxFit {
+		fitScale = maxFit
+	}
+	if fitScale < diagramMinFitScale {
+		fitScale = diagramMinFitScale
 	}
 	return max(1, imgW*fitScale), max(1, imgH*fitScale), fitScale
 }
 
+func lightboxMaxFit(diagram bool) float32 {
+	if diagram {
+		return diagramMaxDisplayScale
+	}
+	return 1
+}
+
 func clampLightboxZoom(z float32) float32 {
 	return min(lightboxMaxZoom, max(lightboxMinZoom, z))
+}
+
+func clampDiagramZoom(z, fitScale float32) float32 {
+	if fitScale <= 0 {
+		fitScale = 1
+	}
+	minZ := min(float32(1), lightboxMinZoom/fitScale)
+	maxZ := max(float32(1), diagramMaxDisplayScale/fitScale)
+	return min(maxZ, max(minZ, z))
 }
 
 func clampLightboxPan(panX, panY, dispW, dispH, stageW, stageH float32) (float32, float32) {
@@ -120,6 +145,12 @@ func viewImageLightbox(ts *theme.ThemeState, st *State) {
 			return imgs[idx], true
 		}
 
+		isDiagram := func() bool {
+			imgs := st.LightboxImages.Get()
+			idx := st.LightboxIndex.Get()
+			return idx >= 0 && idx < len(imgs) && imgs[idx].Diagram
+		}
+
 		currentMetrics := func() (float32, float32, float32, float32, float32) {
 			sw, sh := stageWSig.Get(), stageHSig.Get()
 			imgs := st.LightboxImages.Get()
@@ -127,31 +158,47 @@ func viewImageLightbox(ts *theme.ThemeState, st *State) {
 			if idx < 0 || idx >= len(imgs) {
 				return 0, 0, 1, sw, sh
 			}
-			iw, ih := ui.ImageSize(imgs[idx].Source)
-			fw, fh, fitScale := computeFittedImageSize(iw, ih, sw, sh)
+			cur := imgs[idx]
+			iw, ih := ui.ImageSize(cur.Source)
+			fw, fh, fitScale := computeFittedMediaSize(iw, ih, sw, sh, lightboxMaxFit(cur.Diagram))
 			return fw, fh, fitScale, sw, sh
 		}
 
-		setZoom := func(next float32) {
-			clamped := clampLightboxZoom(next)
-			zoomSig.Set(clamped)
-			if clamped <= 1.001 {
-				panXSig.Set(0)
-				panYSig.Set(0)
-				return
-			}
+		setZoomAt := func(next float32, anchorX, anchorY float32, hasAnchor bool) {
 			cur, ok := currentImage()
 			if !ok {
 				return
 			}
+			sw, sh := stageWSig.Peek(), stageHSig.Peek()
 			iw, ih := ui.ImageSize(cur.Source)
-			fw, fh, _ := computeFittedImageSize(iw, ih, stageWSig.Peek(), stageHSig.Peek())
-			px, py := clampLightboxPan(panXSig.Peek(), panYSig.Peek(), fw*clamped, fh*clamped, stageWSig.Peek(), stageHSig.Peek())
+			fw, fh, fitScale := computeFittedMediaSize(iw, ih, sw, sh, lightboxMaxFit(cur.Diagram))
+			oldZoom := zoomSig.Peek()
+			clamped := clampLightboxZoom(next)
+			if cur.Diagram {
+				clamped = clampDiagramZoom(next, fitScale)
+			}
+			zoomSig.Set(clamped)
+			if fw*clamped <= sw && fh*clamped <= sh {
+				panXSig.Set(0)
+				panYSig.Set(0)
+				return
+			}
+			px, py := panXSig.Peek(), panYSig.Peek()
+			if hasAnchor && oldZoom > 0 {
+				ratio := clamped / oldZoom
+				px = anchorX - (anchorX-px)*ratio
+				py = anchorY - (anchorY-py)*ratio
+			}
+			px, py = clampLightboxPan(px, py, fw*clamped, fh*clamped, sw, sh)
 			panXSig.Set(px)
 			panYSig.Set(py)
 		}
 
-		toggleNaturalZoom := func() {
+		setZoom := func(next float32) {
+			setZoomAt(next, 0, 0, false)
+		}
+
+		toggleNaturalZoom := func(anchorX, anchorY float32, hasAnchor bool) {
 			if math.Abs(float64(zoomSig.Peek()-1)) > 0.02 {
 				resetView()
 				return
@@ -161,12 +208,18 @@ func viewImageLightbox(ts *theme.ThemeState, st *State) {
 				return
 			}
 			iw, ih := ui.ImageSize(cur.Source)
-			_, _, fitScale := computeFittedImageSize(iw, ih, stageWSig.Peek(), stageHSig.Peek())
-			if fitScale > 0 && fitScale < 0.96 {
-				setZoom(1 / fitScale)
+			_, _, fitScale := computeFittedMediaSize(iw, ih, stageWSig.Peek(), stageHSig.Peek(), lightboxMaxFit(cur.Diagram))
+			if cur.Diagram {
+				if fitScale > 0 && math.Abs(float64(fitScale-1)) > 0.02 {
+					setZoomAt(1/fitScale, anchorX, anchorY, hasAnchor)
+				}
 				return
 			}
-			setZoom(2)
+			if fitScale > 0 && fitScale < 0.96 {
+				setZoomAt(1/fitScale, anchorX, anchorY, hasAnchor)
+				return
+			}
+			setZoomAt(2, anchorX, anchorY, hasAnchor)
 		}
 
 		topSafe := func() float32 {
@@ -179,16 +232,29 @@ func viewImageLightbox(ts *theme.ThemeState, st *State) {
 			style.Justify(style.Center),
 			kit.DialogBackdropMotion(),
 		)
+		ui.Watch(isDiagram, func(diagram, _ bool) {
+			if diagram {
+				backdrop.Style(style.Background(style.Palette.Background))
+			} else {
+				backdrop.Style(style.Background(theme.MediaScrim))
+			}
+		})
 
 		ui.Shortcut(0, ui.KeyLeft, func() { st.StepLightbox(-1) })
 		ui.Shortcut(0, ui.KeyRight, func() { st.StepLightbox(1) })
 		ui.Shortcut(0, ui.KeyEqual, func() { setZoom(zoomSig.Peek() * 1.25) })
+		ui.Shortcut(ui.Shift, ui.KeyEqual, func() { setZoom(zoomSig.Peek() * 1.25) })
 		ui.Shortcut(0, ui.KeyMinus, func() { setZoom(zoomSig.Peek() / 1.25) })
 		ui.Shortcut(0, ui.Key0, resetView)
 
 		panel.
 			Key("image-lightbox").
-			Label(locales.LightboxLabel()).
+			Label(func() string {
+				if isDiagram() {
+					return locales.DiagramPreviewLabel()
+				}
+				return locales.LightboxLabel()
+			}).
 			Focusable().
 			AutoFocus().
 			Style(
@@ -244,7 +310,10 @@ func viewImageLightbox(ts *theme.ThemeState, st *State) {
 						return false
 					}
 					factor := float32(math.Pow(1.0025, float64(-dy)))
-					setZoom(zoomSig.Peek() * factor)
+					sb := stage.Bounds()
+					anchorX := ev.X - sb.W/2
+					anchorY := ev.Y - sb.H/2
+					setZoomAt(zoomSig.Peek()*factor, anchorX, anchorY, true)
 					return true
 				}).
 				OnPointer(func(ev ui.PointerEvent) {
@@ -266,15 +335,16 @@ func viewImageLightbox(ts *theme.ThemeState, st *State) {
 						if math.Hypot(float64(dx), float64(dy)) > 4 {
 							moved = true
 						}
-						if zoomSig.Peek() > 1.001 {
-							cur, ok := currentImage()
-							if !ok {
-								return
-							}
-							iw, ih := ui.ImageSize(cur.Source)
-							fw, fh, _ := computeFittedImageSize(iw, ih, stageWSig.Peek(), stageHSig.Peek())
-							z := zoomSig.Peek()
-							px, py := clampLightboxPan(startPanX+dx, startPanY+dy, fw*z, fh*z, stageWSig.Peek(), stageHSig.Peek())
+						cur, ok := currentImage()
+						if !ok {
+							return
+						}
+						sw, sh := stageWSig.Peek(), stageHSig.Peek()
+						iw, ih := ui.ImageSize(cur.Source)
+						fw, fh, _ := computeFittedMediaSize(iw, ih, sw, sh, lightboxMaxFit(cur.Diagram))
+						z := zoomSig.Peek()
+						if fw*z > sw || fh*z > sh {
+							px, py := clampLightboxPan(startPanX+dx, startPanY+dy, fw*z, fh*z, sw, sh)
 							panXSig.Set(px)
 							panYSig.Set(py)
 						}
@@ -289,7 +359,8 @@ func viewImageLightbox(ts *theme.ThemeState, st *State) {
 						inFrame := frameEl.Bounds().Contains(ev.Window)
 						if inFrame {
 							if ev.Clicks >= 2 {
-								toggleNaturalZoom()
+								sb := stage.Bounds()
+								toggleNaturalZoom(ev.Window.X-(sb.X+sb.W/2), ev.Window.Y-(sb.Y+sb.H/2), true)
 							}
 							return
 						}
@@ -315,26 +386,33 @@ func viewImageLightbox(ts *theme.ThemeState, st *State) {
 						return
 					}
 					cur := imgs[idx]
-					frameEl = ui.Box().
-						Key("lightbox-frame").
-						Style(
-							style.Width(func() style.Length {
-								fw, _, _, _, _ := currentMetrics()
-								return style.Px(fw * zoomSig.Get())
-							}),
-							style.Height(func() style.Length {
-								_, fh, _, _, _ := currentMetrics()
-								return style.Px(fh * zoomSig.Get())
-							}),
-							style.X(panXSig.Get),
-							style.Y(panYSig.Get),
+					frameAttrs := []style.Attr{
+						style.Width(func() style.Length {
+							fw, _, _, _, _ := currentMetrics()
+							return style.Px(fw * zoomSig.Get())
+						}),
+						style.Height(func() style.Length {
+							_, fh, _, _, _ := currentMetrics()
+							return style.Px(fh * zoomSig.Get())
+						}),
+						style.X(panXSig.Get),
+						style.Y(panYSig.Get),
+					}
+					if cur.Diagram {
+						frameAttrs = append(frameAttrs, style.Cursor(style.CursorGrab))
+					} else {
+						frameAttrs = append(frameAttrs,
 							style.Radius(theme.RadiusMD),
 							style.BorderWidth(1),
 							style.BorderColor(theme.MediaLine),
 							style.Overflow(style.Clip),
 							style.Shadow(theme.ShadowDialog),
-						).
-						Draw(drawCheckerboard)
+						)
+					}
+					frameEl = ui.Box().Key("lightbox-frame").Style(frameAttrs...)
+					if !cur.Diagram {
+						frameEl.Draw(drawCheckerboard)
+					}
 					frameEl.Children(func() {
 						ui.Image(func() ui.ImageSource { return cur.Source }).
 							Fit(ui.Contain).
@@ -356,7 +434,7 @@ func viewImageLightbox(ts *theme.ThemeState, st *State) {
 		ui.Show(func() bool {
 			return len(st.LightboxImages.Get()) > 1 && st.LightboxIndex.Get() > 0
 		}, func() {
-			viewLightboxControl("lightbox-prev", locales.LightboxPrev(), "chevron-left", func() {
+			viewLightboxControl("lightbox-prev", locales.LightboxPrev(), "chevron-left", isDiagram, func() {
 				st.StepLightbox(-1)
 			}).Style(
 				style.Position(style.Absolute),
@@ -370,7 +448,7 @@ func viewImageLightbox(ts *theme.ThemeState, st *State) {
 			imgs := st.LightboxImages.Get()
 			return len(imgs) > 1 && st.LightboxIndex.Get() < len(imgs)-1
 		}, func() {
-			viewLightboxControl("lightbox-next", locales.LightboxNext(), "chevron-right", func() {
+			viewLightboxControl("lightbox-next", locales.LightboxNext(), "chevron-right", isDiagram, func() {
 				st.StepLightbox(1)
 			}).Style(
 				style.Position(style.Absolute),
@@ -380,7 +458,7 @@ func viewImageLightbox(ts *theme.ThemeState, st *State) {
 			)
 		})
 
-		viewLightboxControl("lightbox-close", locales.LightboxClose(), "x", func() {
+		viewLightboxControl("lightbox-close", locales.LightboxClose(), "x", isDiagram, func() {
 			st.CloseLightbox()
 		}).Style(
 			style.Position(style.Absolute),
@@ -451,83 +529,100 @@ func viewLightboxToolbar(
 	setZoom func(float32),
 	resetView func(),
 ) {
-	fg := theme.MediaText
-	muted := theme.MediaTextMuted
-	ui.Row().Style(
-		style.Align(style.Center),
-		style.Justify(style.Center),
-		style.Gap(theme.Space2),
-		style.Padding(theme.Space1, theme.Space2, theme.Space1, theme.Space4),
-		style.Radius(theme.RadiusFull),
-		style.Background(theme.MediaPanel),
-		style.BorderWidth(1),
-		style.BorderColor(theme.MediaLine),
-		style.Shadow(theme.ShadowDialog),
-	).Children(func() {
-		ui.Text(func() string {
-			imgs := st.LightboxImages.Get()
-			idx := st.LightboxIndex.Get()
-			if idx < 0 || idx >= len(imgs) {
-				return ""
-			}
-			cur := imgs[idx]
-			parts := make([]string, 0, 3)
-			if cur.Title != "" {
-				parts = append(parts, cur.Title)
-			}
-			if w, h := ui.ImageSize(cur.Source); w > 0 && h > 0 {
-				parts = append(parts, fmt.Sprintf("%d × %d", int(w), int(h)))
-			}
-			if len(imgs) > 1 {
-				parts = append(parts, fmt.Sprintf("%d / %d", idx+1, len(imgs)))
-			}
-			return strings.Join(parts, " · ")
-		}).Style(
-			theme.Text(theme.TextSM),
-			style.TextColor(fg),
-			style.SingleLine(true),
-			style.MaxWidth(360),
-		)
+	isDiagram := func() bool {
+		imgs := st.LightboxImages.Get()
+		idx := st.LightboxIndex.Get()
+		return idx >= 0 && idx < len(imgs) && imgs[idx].Diagram
+	}
+	ui.DynamicOn(isDiagram, func(diagram bool) {
+		bg := theme.MediaPanel
+		fg := theme.MediaText
+		muted := theme.MediaTextMuted
+		hoverBg := theme.MediaHover
+		lineCol := theme.MediaLine
+		if diagram {
+			bg = style.Palette.Background
+			fg = style.Palette.Text
+			muted = style.Palette.TextMuted
+			hoverBg = theme.HoverBg
+			lineCol = style.Palette.Border
+		}
+		ui.Row().Style(
+			style.Align(style.Center),
+			style.Justify(style.Center),
+			style.Gap(theme.Space2),
+			style.Padding(theme.Space1, theme.Space2, theme.Space1, theme.Space4),
+			style.Radius(theme.RadiusFull),
+			style.Background(bg),
+			style.BorderWidth(1),
+			style.BorderColor(lineCol),
+			style.Shadow(theme.ShadowDialog),
+		).Children(func() {
+			ui.Text(func() string {
+				imgs := st.LightboxImages.Get()
+				idx := st.LightboxIndex.Get()
+				if idx < 0 || idx >= len(imgs) {
+					return ""
+				}
+				cur := imgs[idx]
+				parts := make([]string, 0, 3)
+				if cur.Title != "" {
+					parts = append(parts, cur.Title)
+				}
+				if w, h := ui.ImageSize(cur.Source); w > 0 && h > 0 {
+					parts = append(parts, fmt.Sprintf("%d × %d", int(w), int(h)))
+				}
+				if len(imgs) > 1 {
+					parts = append(parts, fmt.Sprintf("%d / %d", idx+1, len(imgs)))
+				}
+				return strings.Join(parts, " · ")
+			}).Style(
+				theme.Text(theme.TextSM),
+				style.TextColor(fg),
+				style.SingleLine(true),
+				style.MaxWidth(360),
+			)
 
-		ui.Box().Style(style.Width(1), style.Height(14), style.Background(theme.MediaLine))
+			ui.Box().Style(style.Width(1), style.Height(14), style.Background(lineCol))
 
-		ui.Row().Style(style.Align(style.Center), style.Gap(theme.SpaceHalf)).Children(func() {
-			viewLightboxToolIcon("lightbox-zoom-out", locales.ZoomOut(), "minus", muted, fg, func() {
-				setZoom(zoomSig.Peek() / 1.25)
-			})
-			ui.ButtonBase().
-				Key("lightbox-zoom-reset").
-				Label(locales.ZoomReset()).
-				Tooltip(locales.ZoomResetTooltip()).
-				Style(
-					style.Padding(theme.Space1, theme.Space2),
-					style.Radius(theme.RadiusFull),
-					style.Cursor(style.CursorPointer),
-					style.Hover(style.Background(theme.MediaHover)),
-				).
-				OnClick(resetView).
-				Children(func() {
-					ui.Text(func() string {
-						_, _, fitScale, _, _ := currentMetrics()
-						pct := int(math.Round(float64(fitScale * zoomSig.Get() * 100)))
-						if pct < 1 {
-							pct = 1
-						}
-						return fmt.Sprintf("%d%%", pct)
-					}).Style(
-						style.FontFeatures("tnum"),
-						theme.Text(theme.TextSM),
-						style.TextColor(fg),
-					)
+			ui.Row().Style(style.Align(style.Center), style.Gap(theme.SpaceHalf)).Children(func() {
+				viewLightboxToolIcon("lightbox-zoom-out", locales.ZoomOut(), "minus", muted, hoverBg, func() {
+					setZoom(zoomSig.Peek() / 1.25)
 				})
-			viewLightboxToolIcon("lightbox-zoom-in", locales.ZoomIn(), "plus", muted, fg, func() {
-				setZoom(zoomSig.Peek() * 1.25)
+				ui.ButtonBase().
+					Key("lightbox-zoom-reset").
+					Label(locales.ZoomReset()).
+					Tooltip(locales.ZoomResetTooltip()).
+					Style(
+						style.Padding(theme.Space1, theme.Space2),
+						style.Radius(theme.RadiusFull),
+						style.Cursor(style.CursorPointer),
+						style.Hover(style.Background(hoverBg)),
+					).
+					OnClick(resetView).
+					Children(func() {
+						ui.Text(func() string {
+							_, _, fitScale, _, _ := currentMetrics()
+							pct := int(math.Round(float64(fitScale * zoomSig.Get() * 100)))
+							if pct < 1 {
+								pct = 1
+							}
+							return fmt.Sprintf("%d%%", pct)
+						}).Style(
+							style.FontFeatures("tnum"),
+							theme.Text(theme.TextSM),
+							style.TextColor(fg),
+						)
+					})
+				viewLightboxToolIcon("lightbox-zoom-in", locales.ZoomIn(), "plus", muted, hoverBg, func() {
+					setZoom(zoomSig.Peek() * 1.25)
+				})
 			})
 		})
 	})
 }
 
-func viewLightboxToolIcon(key, label, icon string, color, hoverColor style.Color, onClick func()) {
+func viewLightboxToolIcon(key, label, icon string, color, hoverBg style.Color, onClick func()) {
 	b := ui.ButtonBase().
 		Key(key).
 		Label(label).
@@ -539,7 +634,7 @@ func viewLightboxToolIcon(key, label, icon string, color, hoverColor style.Color
 			style.Align(style.Center),
 			style.Justify(style.Center),
 			style.Cursor(style.CursorPointer),
-			style.Hover(style.Background(theme.MediaHover)),
+			style.Hover(style.Background(hoverBg)),
 		).
 		OnClick(onClick)
 	b.Children(func() {
@@ -547,26 +642,41 @@ func viewLightboxToolIcon(key, label, icon string, color, hoverColor style.Color
 	})
 }
 
-func viewLightboxControl(key, label, icon string, onClick func()) ui.Element {
-	fg := theme.MediaText
-	b := ui.ButtonBase().
-		Key(key).
-		Label(label).
-		Tooltip(label).
-		Style(
-			style.Width(theme.ControlXL),
-			style.Height(theme.ControlXL),
-			style.Radius(theme.RadiusFull),
-			style.Align(style.Center),
-			style.Justify(style.Center),
-			style.Background(theme.MediaPanel),
-			style.BorderWidth(1),
-			style.BorderColor(theme.MediaLine),
-			style.Hover(style.Background(theme.MediaPanelHover)),
-			style.Cursor(style.CursorPointer),
-		).
-		OnClick(onClick)
-	return b.Children(func() {
-		theme.GlyphFor(b, icon, 18, fg)
+func viewLightboxControl(key, label, icon string, isDiagram func() bool, onClick func()) ui.Element {
+	wrap := ui.Box()
+	wrap.Children(func() {
+		ui.DynamicOn(isDiagram, func(diagram bool) {
+			bg := theme.MediaPanel
+			hoverBg := theme.MediaPanelHover
+			borderCol := theme.MediaLine
+			fg := theme.MediaText
+			if diagram {
+				bg = style.Palette.Background
+				hoverBg = theme.HoverBg
+				borderCol = style.Palette.Border
+				fg = style.Palette.Text
+			}
+			b := ui.ButtonBase().
+				Key(key).
+				Label(label).
+				Tooltip(label).
+				Style(
+					style.Width(theme.ControlXL),
+					style.Height(theme.ControlXL),
+					style.Radius(theme.RadiusFull),
+					style.Align(style.Center),
+					style.Justify(style.Center),
+					style.Background(bg),
+					style.BorderWidth(1),
+					style.BorderColor(borderCol),
+					style.Hover(style.Background(hoverBg)),
+					style.Cursor(style.CursorPointer),
+				).
+				OnClick(onClick)
+			b.Children(func() {
+				theme.GlyphFor(b, icon, 18, fg)
+			})
+		})
 	})
+	return wrap
 }

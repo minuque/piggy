@@ -327,3 +327,84 @@ func TestTranscriptScrollbarDrag(t *testing.T) {
 		t.Fatalf("expected dragging scrollbar thumb downward after wheel-up to reach end, got visible=[%d,%d)", first, last)
 	}
 }
+
+func TestMermaidFullscreenLightboxInteractions(t *testing.T) {
+	ts := theme.NewThemeState()
+	st := NewState(nil, nil)
+	st.OnEditMermaid = func(string) {}
+	src := "```mermaid\nflowchart LR\n  A[Gateway] --> B[Usage] --> C[API] --> D[Panel] --> E[Store]\n```\n"
+	tt := ui.NewTester(func() {
+		c := ui.Current()
+		ui.Effect(func() {
+			ts.Apply(c)
+		})
+		markdown.View(src, &st.MDOpts)
+		viewImageLightbox(ts, st)
+	}, 900, 600)
+	tt.Frame()
+
+	if err := tt.Click("全屏预览"); err != nil {
+		t.Fatalf("open mermaid fullscreen: %v", err)
+	}
+	tt.Advance(400 * time.Millisecond)
+
+	if !st.LightboxOpen.Peek() {
+		t.Fatalf("expected lightbox to open for mermaid diagram")
+	}
+	imgs := st.LightboxImages.Peek()
+	if len(imgs) != 1 || !imgs[0].Diagram {
+		t.Fatalf("expected diagram lightbox item, got %+v", imgs)
+	}
+
+	iw, ih := ui.ImageSize(imgs[0].Source)
+	_, _, fitScale := computeFittedMediaSize(iw, ih, 900-128, 600-160, lightboxMaxFit(true))
+	if clamped := clampDiagramZoom(99, fitScale); clamped*fitScale > 2.001 {
+		t.Fatalf("diagram zoom exceeded 200%%: fit=%v clamped=%v", fitScale, clamped)
+	}
+
+	for range 10 {
+		tt.KeyPress(ui.Shift, ui.KeyEqual)
+	}
+	tt.Advance(100 * time.Millisecond)
+	joined := strings.Join(tt.Texts(), " ")
+	if !strings.Contains(joined, "200%") {
+		t.Fatalf("expected diagram zoom capped at 200%%, got texts=%v", tt.Texts())
+	}
+
+	tt.KeyPress(0, ui.KeyMinus)
+	tt.Advance(100 * time.Millisecond)
+	if strings.Contains(strings.Join(tt.Texts(), " "), "200%") {
+		t.Fatalf("expected zoom out after pressing -, got texts=%v", tt.Texts())
+	}
+
+	tt.KeyPress(0, ui.Key0)
+	tt.Advance(100 * time.Millisecond)
+	expectedFit := fmt.Sprintf("%d%%", int(fitScale*100+0.5))
+	if !strings.Contains(strings.Join(tt.Texts(), " "), expectedFit) {
+		t.Logf("fit texts=%v (expected around %s)", tt.Texts(), expectedFit)
+	}
+
+	tt.Wheel(ui.Point{X: 300, Y: 260}, 0, 200, false, 0)
+	tt.Advance(100 * time.Millisecond)
+
+	tt.KeyPress(0, ui.KeyEscape)
+	tt.Advance(400 * time.Millisecond)
+	if st.LightboxOpen.Peek() {
+		t.Fatalf("expected Esc to close diagram lightbox")
+	}
+}
+
+func TestAdaptMermaidSVGUsesMermaidPaletteAndRadius4(t *testing.T) {
+	raw := `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80" style="--_bg:var(--pele-bg,#fff);--_a:var(--pele-surface-alt,#e6e6e6)">` +
+		`<rect x="10" y="10" width="40" height="20" style="rx:var(--_r);fill:var(--_bg)"/></svg>`
+	adapted := adaptMermaidSVG(raw)
+	if !strings.Contains(adapted, `rx="4"`) || !strings.Contains(adapted, `--pele-radius:4px;`) {
+		t.Fatalf("expected radius 4 in adapted mermaid svg, got %s", adapted)
+	}
+	if !strings.Contains(adapted, "--pele-bg:"+theme.MermaidLight.Bg) || !strings.Contains(adapted, "--pele-surface:"+theme.MermaidLight.Bg) {
+		t.Fatalf("expected light mermaid bg/surface, got %s", adapted)
+	}
+	if !strings.Contains(adapted, "--pele-bg:"+theme.MermaidDark.Bg) || !strings.Contains(adapted, "--pele-border:"+theme.MermaidDark.Border) {
+		t.Fatalf("expected dark mermaid bg/border, got %s", adapted)
+	}
+}

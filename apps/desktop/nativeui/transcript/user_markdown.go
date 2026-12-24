@@ -191,7 +191,7 @@ func partLinkIcon(dest string, size float32) (markdown.InlineObject, bool) {
 	p, ok := parseUserPartDest(dest)
 	if !ok {
 		if isWebLink(dest) {
-			return linkInlineIcon(theme.GlyphSVG("globe"), style.Palette.Accent, size), true
+			return linkInlineIcon(theme.GlyphSVG("globe"), theme.Link, size), true
 		}
 		return markdown.InlineObject{}, false
 	}

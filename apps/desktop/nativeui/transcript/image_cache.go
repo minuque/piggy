@@ -11,8 +11,9 @@ import (
 )
 
 type LightboxImage struct {
-	Source ui.ImageSource
-	Title  string
+	Source  ui.ImageSource
+	Title   string
+	Diagram bool
 }
 
 func imageCacheKey(key, raw string) string {

@@ -11,19 +11,22 @@ import (
 
 	pele "github.com/Broderick-Westrope/pele-go"
 	_ "github.com/Broderick-Westrope/pele-go/all"
+	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown"
 	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
 const (
 	mermaidRenderTimeout  = 1500 * time.Millisecond
 	mermaidCacheMaxSize   = 64
-	mermaidMaxFitWidth    = 1000
 	mermaidDefaultMaxW    = 740.0
 	mermaidDefaultPadPx   = 12.0
+	mermaidFontSize       = 14.0
+	mermaidRadiusPx       = "4"
 	mermaidColorMixPrefix = "color-mix(in srgb,var(--_a) "
 	mermaidColorMixSuffix = "%,var(--_bg))"
 )
@@ -115,11 +118,11 @@ func (s *State) renderMermaid(lang, code string) (*ui.SVG, error) {
 		return nil, nil
 	}
 	normLang := strings.ToLower(strings.TrimSpace(lang))
-	font := s.mdCodeFont
+	font := s.mdUIFont
 	if font == "" {
-		font = "monospace"
+		font = theme.DefaultUIFont
 	}
-	size := float64(s.mdCodeSize)
+	size := mermaidFontSize
 	key := normLang + "\x00" + trimmed + "\x00" + font + "\x00" + strconv.FormatFloat(size, 'f', -1, 64)
 	if entry, found := s.mermaidCache[key]; found {
 		return entry.svg, entry.err
@@ -190,14 +193,14 @@ func adaptMermaidSVG(raw string) string {
 	var darkMix strings.Builder
 	mixIndex := map[string]int{}
 	s := expandMermaidColorMix(raw, mixIndex, &lightMix, &darkMix)
-	s = strings.ReplaceAll(s, ` style="rx:var(--_r)"`, ` rx="6"`)
-	s = strings.ReplaceAll(s, ` style="rx:var(--_r);`, ` rx="6" style="`)
+	s = strings.ReplaceAll(s, ` style="rx:var(--_r)"`, ` rx="`+mermaidRadiusPx+`"`)
+	s = strings.ReplaceAll(s, ` style="rx:var(--_r);`, ` rx="`+mermaidRadiusPx+`" style="`)
 	openEnd := strings.IndexByte(s, '>')
 	if openEnd < 0 {
 		return s
 	}
-	css := `<style>:root{` + mermaidVarsCSS(theme.DiagramLight) + lightMix.String() + `}` +
-		`@media (prefers-color-scheme:dark){:root{` + mermaidVarsCSS(theme.DiagramDark) + darkMix.String() + `}}</style>`
+	css := `<style>:root{` + mermaidVarsCSS(theme.MermaidLight) + lightMix.String() + `}` +
+		`@media (prefers-color-scheme:dark){:root{` + mermaidVarsCSS(theme.MermaidDark) + darkMix.String() + `}}</style>`
 	return s[:openEnd+1] + css + s[openEnd+1:]
 }
 
@@ -211,7 +214,7 @@ func mermaidVarsCSS(p theme.DiagramPalette) string {
 		"--pele-border:" + p.Border + ";" +
 		"--pele-accent:" + p.Accent + ";" +
 		"--pele-critical:" + p.Critical + ";" +
-		"--pele-radius:6px;"
+		"--pele-radius:" + mermaidRadiusPx + "px;"
 }
 
 func expandMermaidColorMix(s string, seen map[string]int, lightOut, darkOut *strings.Builder) string {
@@ -246,42 +249,14 @@ func expandMermaidColorMix(s string, seen map[string]int, lightOut, darkOut *str
 			idx = len(seen)
 			seen[pctText] = idx
 			ratio := math.Max(0, math.Min(1, pct/100))
-			lightHex := mixHexSRGB(theme.DiagramLight.SurfaceAlt, theme.DiagramLight.Bg, ratio)
-			darkHex := mixHexSRGB(theme.DiagramDark.SurfaceAlt, theme.DiagramDark.Bg, ratio)
+			lightHex := theme.MixHexSRGB(theme.MermaidLight.SurfaceAlt, theme.MermaidLight.Bg, ratio)
+			darkHex := theme.MixHexSRGB(theme.MermaidDark.SurfaceAlt, theme.MermaidDark.Bg, ratio)
 			fmt.Fprintf(lightOut, "--pele-mix-%d:%s;", idx, lightHex)
 			fmt.Fprintf(darkOut, "--pele-mix-%d:%s;", idx, darkHex)
 		}
 		fmt.Fprintf(&out, "var(--pele-mix-%d)", idx)
 		rest = afterPrefix[end+len(mermaidColorMixSuffix):]
 	}
-}
-
-func mixHexSRGB(aHex, bHex string, aWeight float64) string {
-	ar, ag, ab := parseHexRGB(aHex)
-	br, bg, bb := parseHexRGB(bHex)
-	mix := func(a, b uint8) uint8 {
-		v := math.Round(float64(a)*aWeight + float64(b)*(1-aWeight))
-		if v < 0 {
-			return 0
-		}
-		if v > 255 {
-			return 255
-		}
-		return uint8(v)
-	}
-	return fmt.Sprintf("#%02X%02X%02X", mix(ar, br), mix(ag, bg), mix(ab, bb))
-}
-
-func parseHexRGB(hex string) (uint8, uint8, uint8) {
-	h := strings.TrimPrefix(hex, "#")
-	if len(h) != 6 {
-		return 0, 0, 0
-	}
-	v, err := strconv.ParseUint(h, 16, 32)
-	if err != nil {
-		return 0, 0, 0
-	}
-	return uint8(v >> 16), uint8((v >> 8) & 0xff), uint8(v & 0xff)
 }
 
 func (s *State) viewMermaidCodeBlock(b *markdown.CodeBlockView) {
@@ -348,105 +323,123 @@ func viewMermaidErrorBlock(b *markdown.CodeBlockView, err error) {
 	})
 }
 
+func mermaidPillButton(key, icon string, label func() string, onClick func()) ui.Element {
+	b := ui.Button("").
+		Key(key).
+		Label(label).
+		Tooltip(label).
+		Style(
+			style.Padding(theme.Space1),
+			style.Radius(theme.RadiusFull),
+			style.Background(style.Transparent),
+			style.BorderWidth(0),
+			style.Cursor(style.CursorPointer),
+			style.Hover(style.Background(theme.HoverBg)),
+			style.Pressed(style.Background(style.Palette.SurfacePressed)),
+		).
+		OnClick(onClick)
+	return b.Children(func() {
+		theme.StaticIconFor(b, icon, 14, style.Palette.TextMuted, style.Palette.Text)
+	})
+}
+
 func (s *State) viewMermaidCard(b *markdown.CodeBlockView, svgDoc *ui.SVG, showSource *ui.Signal[bool]) {
-	langLabel := b.Language
-	if langLabel == "" {
-		langLabel = "mermaid"
+	openPreview := func() {
+		s.OpenLightbox([]LightboxImage{{
+			Source:  svgDoc,
+			Title:   locales.DiagramPreviewLabel(),
+			Diagram: true,
+		}}, 0)
 	}
-	box := ui.Column().Style(
+	box := ui.Column().Group().Style(
 		style.Width(style.Fill),
-		style.Background(theme.SurfaceCard),
-		style.BorderWidth(1),
-		style.BorderColor(theme.BorderSubtle),
-		style.Radius(theme.RadiusMD),
-		style.Overflow(style.Clip),
+		style.Margin(theme.Space4, 0),
+		style.Padding(theme.Space8, 0, 0, 0),
 	).Role(ui.RoleGroup).Label(locales.MermaidDiagram())
 
 	box.Children(func() {
 		ui.Row().Style(
-			style.Width(style.Fill),
+			style.Position(style.Absolute),
+			style.Top(theme.SpaceHalf),
+			style.Right(theme.Space1),
 			style.Align(style.Center),
-			style.Padding(theme.Space1, theme.Space2, theme.Space1, theme.Space3),
-			style.Gap(theme.Space2),
-			style.BorderWidth(0, 0, 1, 0),
-			style.BorderColor(theme.BorderSubtle),
-			style.Background(theme.CodeSurfaceBg),
+			style.Gap(theme.SpaceHalf),
+			style.Padding(theme.SpaceHalf),
+			style.Radius(theme.RadiusFull),
+			style.Background(style.Palette.Background),
+			style.BorderWidth(1),
+			style.BorderColor(style.Palette.Border),
+			style.Opacity(func() float32 {
+				if showSource.Get() {
+					return 1
+				}
+				return 0
+			}),
+			style.GroupHover(style.Opacity(1)),
+			style.GroupFocusWithin(style.Opacity(1)),
+			style.FocusWithin(style.Opacity(1)),
+			ui.Animate(kit.FadeTx),
 		).Children(func() {
-			ui.Text(langLabel).Style(
-				theme.Text(theme.TextSM),
-				style.TextColor(style.Palette.TextMuted),
-			).Unselectable()
-			ui.Spacer()
-			ui.Row().Style(
-				style.Align(style.Center),
-				style.Padding(theme.Space1, theme.Space2),
-				style.Radius(theme.RadiusXS),
-				style.Cursor(style.CursorPointer),
-				style.TextColor(style.Palette.TextMuted),
-				theme.Text(theme.TextSM),
-				style.Hover(style.Background(theme.HoverBg)),
-			).Role(ui.RoleButton).Label(func() string {
+			mermaidPillButton("mermaid-toggle", "code", func() string {
 				if showSource.Get() {
 					return locales.MermaidShowDiagram()
 				}
 				return locales.MermaidShowSource()
-			}).Focusable().OnClick(func() {
+			}, func() {
 				showSource.Update(func(v bool) bool { return !v })
-			}).Children(func() {
-				ui.Text(func() string {
-					if showSource.Get() {
-						return locales.MermaidDiagramTab()
-					}
-					return locales.MermaidSourceTab()
-				}).Unselectable()
 			})
 			if s.OnEditMermaid != nil {
-				theme.SmallIconButton("shapes", locales.BoardEditMermaid()).Key("mermaid-edit").OnClick(func() {
-					s.OnEditMermaid(normalizeMermaidSource(strings.ToLower(strings.TrimSpace(b.Language)), strings.TrimSpace(b.Code())))
-				})
+				theme.SmallIconButton("shapes", locales.BoardEditMermaid()).
+					Key("mermaid-edit").
+					Style(style.Radius(theme.RadiusFull)).
+					OnClick(func() {
+						s.OnEditMermaid(normalizeMermaidSource(strings.ToLower(strings.TrimSpace(b.Language)), strings.TrimSpace(b.Code())))
+					})
 			}
-			b.CopyButton()
+			theme.SmallCopyIconButton(func() {
+				mygo.Clipboard.WriteText(b.Code())
+			}).Key("mermaid-copy").Style(style.Radius(theme.RadiusFull))
+			mermaidPillButton("mermaid-fullscreen", "maximize-2", locales.MermaidFullscreen, openPreview)
 		})
 
 		ui.Show(showSource, func() {
-			b.Body()
+			ui.Box().Style(
+				style.Width(style.Fill),
+				style.Background(theme.CodeSurfaceBg),
+				style.BorderWidth(1),
+				style.BorderColor(theme.BorderSubtle),
+				style.Radius(theme.RadiusMD),
+				style.Overflow(style.Clip),
+			).Role(ui.RoleGroup).Label(locales.MermaidSource()).Children(func() {
+				b.Body()
+			})
 		}, func() {
-			viewMermaidDiagram(svgDoc)
+			viewMermaidDiagram(svgDoc, openPreview)
 		})
 	})
 }
 
-func viewMermaidDiagram(svgDoc *ui.SVG) {
+func viewMermaidDiagram(svgDoc *ui.SVG, onOpen func()) {
 	w, h := svgDoc.Size()
-	if w > mermaidMaxFitWidth {
-		ui.Box().Style(
-			style.Width(style.Fill),
-			style.Overflow(style.ScrollX),
-			style.Padding(theme.Space3),
-		).Children(func() {
-			ui.Box().Style(
-				style.NoShrink(true),
-				style.Align(style.Start),
-			).Children(func() {
-				ui.Image(svgDoc).Fit(ui.Contain).Style(
-					style.Width(w),
-					style.Height(h),
-				).Label(locales.MermaidDiagram())
-			})
-		})
-		return
-	}
-
 	ui.Row().Style(
 		style.Width(style.Fill),
 		style.Justify(style.Center),
-		style.Padding(theme.Space3),
 	).Children(func() {
-		img := ui.Image(svgDoc).Fit(ui.Contain)
-		is := style.Of(style.MaxWidth(style.Percent(100)))
-		if w > 0 && h > 0 {
-			is = style.Of(is, style.Height(style.Auto), style.AspectRatio(w/h))
-		}
-		img.Style(is).Label(locales.MermaidDiagram())
+		btn := ui.ButtonBase().
+			Label(locales.MermaidFullscreen()).
+			Style(
+				style.MaxWidth(style.Percent(100)),
+				style.Cursor(style.CursorZoomIn),
+				style.Radius(theme.RadiusXS),
+			).
+			OnClick(onOpen)
+		btn.Children(func() {
+			img := ui.Image(svgDoc).Fit(ui.Contain)
+			is := style.Of(style.MaxWidth(style.Percent(100)))
+			if w > 0 && h > 0 {
+				is = style.Of(is, style.Width(w), style.Height(style.Auto), style.AspectRatio(w/h))
+			}
+			img.Style(is).Label(locales.MermaidDiagram())
+		})
 	})
 }

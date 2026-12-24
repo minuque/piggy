@@ -3574,28 +3574,28 @@ func (msgs Messages) MermaidShowSource() string {
 	return Catalog.Format(msgs.locale, "mermaidShowSource", nil)
 }
 
-// MermaidDiagramTab says "Diagram"
+// MermaidFullscreen says "Fullscreen preview"
 // in the language the app shows.
-func MermaidDiagramTab() string {
-	return Catalog.Say("mermaidDiagramTab", nil)
+func MermaidFullscreen() string {
+	return Catalog.Say("mermaidFullscreen", nil)
 }
 
-// MermaidDiagramTab says "Diagram"
+// MermaidFullscreen says "Fullscreen preview"
 // in the language of msgs.
-func (msgs Messages) MermaidDiagramTab() string {
-	return Catalog.Format(msgs.locale, "mermaidDiagramTab", nil)
+func (msgs Messages) MermaidFullscreen() string {
+	return Catalog.Format(msgs.locale, "mermaidFullscreen", nil)
 }
 
-// MermaidSourceTab says "Source"
+// DiagramPreviewLabel says "Diagram preview"
 // in the language the app shows.
-func MermaidSourceTab() string {
-	return Catalog.Say("mermaidSourceTab", nil)
+func DiagramPreviewLabel() string {
+	return Catalog.Say("diagramPreviewLabel", nil)
 }
 
-// MermaidSourceTab says "Source"
+// DiagramPreviewLabel says "Diagram preview"
 // in the language of msgs.
-func (msgs Messages) MermaidSourceTab() string {
-	return Catalog.Format(msgs.locale, "mermaidSourceTab", nil)
+func (msgs Messages) DiagramPreviewLabel() string {
+	return Catalog.Format(msgs.locale, "diagramPreviewLabel", nil)
 }
 
 // SidebarWorking says "Working"
