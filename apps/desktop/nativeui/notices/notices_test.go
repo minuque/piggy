@@ -94,11 +94,11 @@ func TestSessionEventSoundAndPositions(t *testing.T) {
 	if got := sessionEventSound(def, "complete"); got != "zeron-done" {
 		t.Fatalf("complete sound = %q, want zeron-done", got)
 	}
-	if got := sessionEventSound(def, "input"); got != "zeron-request" {
-		t.Fatalf("input sound = %q, want zeron-request", got)
+	if got := sessionEventSound(def, "input"); got != "rise" {
+		t.Fatalf("input sound = %q, want rise", got)
 	}
-	if got := sessionEventSound(def, "error"); got != "zeron-attention" {
-		t.Fatalf("error sound = %q, want zeron-attention", got)
+	if got := sessionEventSound(def, "error"); got != "error-low" {
+		t.Fatalf("error sound = %q, want error-low", got)
 	}
 
 	muted := def
