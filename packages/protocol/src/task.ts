@@ -49,7 +49,6 @@ export interface TaskStopEvent {
   taskId: string
 }
 
-/** 后台任务的事件总线频道名 → 载荷；扩展与宿主的频道常量都要对上这里。 */
 export const RUN_PROGRESS_STEPS_MAX = 5
 export const RUN_PROGRESS_TARGET_MAX = 200
 
@@ -63,6 +62,7 @@ export interface RunProgress {
   steps: RunProgressStep[]
 }
 
+/** 后台任务的事件总线频道名 → 载荷；扩展与宿主的频道常量都要对上这里。 */
 export interface TaskChannels {
   "piggy:tasks": TasksEvent
   "piggy:tasks:stop": TaskStopEvent

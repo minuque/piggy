@@ -304,6 +304,31 @@ describe("派发", { timeout: 20_000 }, () => {
     await gw.request({ command: "abort", sessionId: stopped.childSessionId })
     await reported(stopped.taskId, "stopped")
   })
+
+  it("在任务里中断并发送唯一一条待发，任务继续运行，不算被停", async () => {
+    const [before, after] = [gate(), gate()]
+
+    gw.on("长活", before.reply("不会用到"))
+    const task = await dispatch({ title: "插队", prompt: "长活" })
+    const sessionId = task.childSessionId
+
+    await before.running
+    await gw.request({ command: "attach_session", sessionId })
+    await gw.request({ command: "follow_up", sessionId, message: "先改这个" })
+    const queued = (await gw.service.liveSession(sessionId)!.snapshot()).queue
+
+    gw.on("先改这个", after.reply("改好了"))
+    expect(
+      await gw.request({ command: "interrupt_queued", sessionId, queueId: queued[0]!.id }),
+    ).toMatchObject({ ok: true })
+    await after.running
+    expect(record(task.taskId).status).toBe("running")
+
+    gw.on('name="插队"', "收到")
+    after.open()
+    await reported(task.taskId, "completed")
+    expect(record(task.taskId).summary).toBe("改好了")
+  })
 })
 
 const question = {

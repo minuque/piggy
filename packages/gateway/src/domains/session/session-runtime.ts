@@ -258,7 +258,7 @@ export class PiHostSession implements SessionRuntime {
   }
 
   hasQueuedMessages(): boolean {
-    return this.queue.hasPending() || this.notes.hasPending()
+    return this.busy !== undefined || this.queue.hasPending() || this.notes.hasPending()
   }
 
   toolNames(kind: "active" | "all"): string[] {
@@ -287,7 +287,7 @@ export class PiHostSession implements SessionRuntime {
     this.emit({
       type: "settled",
       aborted,
-      pending: this.queue.list().length > 0 || this.notes.willWake(),
+      pending: this.queue.list().length > 0 || this.queue.isInterrupting() || this.notes.willWake(),
     })
     void this.session.waitForIdle().then(() => this.notes.flush())
   }

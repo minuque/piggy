@@ -57,7 +57,7 @@ export class MessageQueue {
   ) {}
 
   hasPending(): boolean {
-    return this.entries.length > 0
+    return this.entries.length > 0 || this.interrupting
   }
 
   isInterrupting(): boolean {
