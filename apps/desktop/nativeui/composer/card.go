@@ -3,11 +3,12 @@ package composer
 import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
-func viewCard(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, multiline bool) {
+func viewCard(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	dragOver := ui.NewSignal(false)
 	dropping := dropActive(st, act, dragOver)
 	card := ui.Column().Key("composer-card").Style(
@@ -17,52 +18,61 @@ func viewCard(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, mu
 		s.Overflow(s.Clip),
 		s.Background(theme.SurfaceCard),
 		dropBorder(dropping),
-		ui.Animate(composerCardTx),
 	).OnFileDragOver(dragOver.Set).OnFileDrop(func(files []string) {
 		if !st.DisabledSig.Peek() && len(files) > 0 {
 			hub.StageFilePaths(files)
 		}
 	})
-
-	inputH := ui.NewSignal(float32(theme.ControlLG + theme.Space4))
 	card.Children(func() {
+		inputH := ui.NewSignal(float32(theme.ControlLG + theme.Space4))
 		viewTray(act, inputH.Get)
-		if multiline {
-			viewEditingQueuedBanner(st, hub)
-			box := ui.Box().Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0), s.Overflow(s.Clip))
-			boxSize := box.Size()
-			ui.Effect(func() {
-				if h := boxSize.Get().Height; h > 0 {
-					inputH.Set(h + theme.ControlLG + theme.Space3)
-				}
-			})
-			box.Children(func() {
-				ui.Column().Style(s.Width(s.Fill), s.Padding(theme.Space3, theme.Space4, theme.Space1, theme.Space4), s.Gap(theme.Space2)).Children(func() {
-					viewAttachmentStrip(ts, st, hub, act)
-					buildComposerInput(ts, st, hub, true)
-				})
-			})
-			ui.Row().Style(s.Width(s.Fill), s.Padding(theme.Space1, theme.Space2, theme.Space2, theme.Space2), s.Gap(theme.Space1), s.Align(s.Center), s.NoShrink(true)).Children(func() {
-				viewLeadControl(ts, st, act)
-				ui.Spacer()
-				viewActionButtons(ts, st, hub)
-			})
-		} else {
-			ui.Row().Style(s.Width(s.Fill), s.Height(theme.ControlLG+theme.Space4), s.Padding(theme.Space2), s.Gap(theme.Space1), s.Align(s.Center), s.NoShrink(true)).Children(func() {
-				viewLeadControl(ts, st, act)
-				area := buildComposerInput(ts, st, hub, false)
-				areaSize := area.Size()
-				ui.Effect(func() {
-					if w := areaSize.Get().Width; w > 80 {
-						st.SingleLineWidth = w
-					}
-				})
-				viewActionButtons(ts, st, hub)
-			})
-		}
-		viewDropVeil(act, dropping, theme.RadiusComposer, func() bool {
-			return multiline || act.HasTray != nil && act.HasTray()
+		input := ui.Column().Style(s.Width(s.Fill), s.Overflow(s.Clip), s.NoShrink(true), ui.Animate(kit.HeightTx))
+		inputSize := input.Size()
+		ui.Watch(func() float32 { return inputSize.Get().Height }, func(h, _ float32) {
+			if h > 0 {
+				inputH.Set(h)
+			}
 		})
+		input.Children(func() {
+			ui.Show(st.Multiline, func() {
+				viewMultilineInput(ts, st, hub, act)
+			}, func() {
+				viewSingleLineInput(ts, st, hub, act)
+			})
+		})
+		viewDropVeil(act, dropping, theme.RadiusComposer, func() bool {
+			return st.Multiline.Get() || act.HasTray != nil && act.HasTray()
+		})
+	})
+}
+
+func viewMultilineInput(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
+	viewEditingQueuedBanner(st, hub)
+	ui.Box().Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0), s.Overflow(s.Clip)).Children(func() {
+		ui.Column().Style(s.Width(s.Fill), s.Padding(theme.Space3, theme.Space4, theme.Space1, theme.Space4), s.Gap(theme.Space2)).Children(func() {
+			viewAttachmentStrip(ts, st, hub, act)
+			buildComposerInput(ts, st, hub, true)
+		})
+	})
+	ui.Row().Style(s.Width(s.Fill), s.Padding(theme.Space1, theme.Space2, theme.Space2, theme.Space2), s.Gap(theme.Space1), s.Align(s.Center), s.NoShrink(true)).Children(func() {
+		viewLeadControl(ts, st, act)
+		ui.Spacer()
+		viewActionButtons(ts, st, hub)
+	})
+}
+
+func viewSingleLineInput(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
+	ui.Spacer()
+	ui.Row().Style(s.Width(s.Fill), s.Height(theme.ControlLG+theme.Space4), s.Padding(theme.Space2), s.Gap(theme.Space1), s.Align(s.Center), s.NoShrink(true)).Children(func() {
+		viewLeadControl(ts, st, act)
+		area := buildComposerInput(ts, st, hub, false)
+		areaSize := area.Size()
+		ui.Effect(func() {
+			if w := areaSize.Get().Width; w > 80 {
+				st.SingleLineWidth = w
+			}
+		})
+		viewActionButtons(ts, st, hub)
 	})
 }
 

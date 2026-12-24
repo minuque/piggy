@@ -112,7 +112,7 @@ func viewMenuHeader(st *State, hub *session.Hub, it MenuItem) {
 	).Children(func() {
 		ui.Text(it.Name).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
 		ui.Spacer()
-		if st.MenuSub.Get() != "" {
+		if st.MenuSub.Peek() != "" {
 			back := ui.ButtonBase().Key("composer-menu-back").Label(locales.ComposerMenuBack()).Style(
 				s.Gap(theme.Space1),
 				s.Padding(0, theme.Space1),

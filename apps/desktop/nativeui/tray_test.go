@@ -385,3 +385,33 @@ func TestTrayAppearingKeepsComposition(t *testing.T) {
 		t.Fatalf("draft = %q, want the composed text once", got)
 	}
 }
+
+func TestQueueArrivingMidCollapseKeepsInputPinned(t *testing.T) {
+	wb, tt, _ := newTrayTestWorkbench(t, nil, 1100, 720)
+	rest, ok := tt.Find("消息输入框")
+	if !ok {
+		t.Fatal("composer input not found")
+	}
+	wb.composer.Multiline.Set(true)
+	tt.Frame()
+	tt.Advance(time.Second)
+	wb.composer.Multiline.Set(false)
+	tt.Frame()
+	tt.Advance(60 * time.Millisecond)
+	wb.composer.Queue.Items.Set([]gateway.QueuedMessage{{ID: "q1", Kind: "follow_up", Text: "待发一"}})
+	for i := range 6 {
+		tt.Frame()
+		input, ok := tt.Find("消息输入框")
+		if !ok {
+			t.Fatalf("frame %d: input missing", i)
+		}
+		if dy := input.Y - rest.Y; dy > 1 || dy < -1 {
+			t.Fatalf("frame %d: input moved to %v, want %v", i, input.Y, rest.Y)
+		}
+		row, ok := tt.Find("待发一")
+		if !ok || row.Y+row.H > input.Y {
+			t.Fatalf("frame %d: queued row %v overlaps the input at %v", i, row, input.Y)
+		}
+		tt.Advance(50 * time.Millisecond)
+	}
+}

@@ -13,16 +13,6 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
-type composerCardMatch struct{}
-
-var (
-	composerCardTx = &ui.Transition{
-		Animation: ui.Animation{Duration: theme.MotionBase, Ease: kit.ChatEase},
-		Match:     composerCardMatch{},
-		Radius:    true,
-	}
-)
-
 type Actions struct {
 	HasPickFiles      bool
 	PickFiles         func()
@@ -62,11 +52,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 			anchor := ui.Box().Style(s.Width(s.Fill), ui.Animate(kit.SendFlightTx))
 			viewPopup(ts, st, hub, anchor)
 			anchor.Children(func() {
-				ui.Show(st.Multiline, func() {
-					viewCard(ts, st, hub, act, true)
-				}, func() {
-					viewCard(ts, st, hub, act, false)
-				})
+				viewCard(ts, st, hub, act)
 			})
 			viewFooter(ts, st, hub, act, anchor)
 		})
