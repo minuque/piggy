@@ -461,10 +461,6 @@ func viewContextSession(ts *theme.ThemeState, st *State, usage func() *gateway.C
 					Style(s.FontSize(headSize), s.FontWeight(600), s.NoShrink(true), s.MaxLines(1))
 			})
 			ui.Spacer()
-			ui.Show(func() bool { return usage().Tokens != nil }, func() {
-				kit.NumberText(kit.NumberPushed, func() string { return fmt.Sprintf("$%.2f", tokens().Cost) }).
-					Style(s.FontSize(headSize), s.FontWeight(600), s.NoShrink(true))
-			})
 			if st.OnOpenUsage != nil {
 				openBtn := ui.ButtonBase().Key("context-open-usage").Label(locales.UsageOpenGlobal()).Tooltip(locales.UsageOpenGlobal()).Style(
 					s.Width(theme.ControlSM),
@@ -483,6 +479,10 @@ func viewContextSession(ts *theme.ThemeState, st *State, usage func() *gateway.C
 					theme.StaticIconFor(openBtn, "bar-chart-2", 14, s.Palette.TextMuted, s.Palette.Text)
 				})
 			}
+			ui.Show(func() bool { return usage().Tokens != nil }, func() {
+				kit.NumberText(kit.NumberPushed, func() string { return fmt.Sprintf("$%.2f", tokens().Cost) }).
+					Style(s.FontSize(headSize), s.FontWeight(600), s.NoShrink(true))
+			})
 		})
 		ui.Show(func() bool { return usage().Tokens != nil }, func() {
 			viewContextPairs([]func(){
@@ -532,10 +532,10 @@ func viewContextFooter(ts *theme.ThemeState, st *State, hub *session.Hub, usage 
 				text(func() string { u := usage(); return locales.ContextUntilCompact(formatTokens(contextLine(u) - u.Used)) }, s.Palette.TextMuted)
 			}
 			if state == "freed" {
-				kit.SecondaryButton(locales.ContextCompactedDone()).Key("context-compacted").Disabled(true)
+				kit.SmallButton(kit.ButtonSecondary, locales.ContextCompactedDone()).Key("context-compacted").Disabled(true)
 				return
 			}
-			kit.PrimaryButton(locales.ContextCompactNow()).Key("context-compact").
+			kit.SmallButton(kit.ButtonPrimary, locales.ContextCompactNow()).Key("context-compact").
 				Disabled(func() bool { return st.StreamingSig.Get() || st.CompactingSig.Get() || usage().Used == 0 }).
 				OnClick(func() { hub.RunCompact("") })
 		})

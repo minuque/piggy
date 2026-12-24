@@ -98,7 +98,7 @@ func viewFooterProject(st *State, act Actions, narrow func() bool) {
 		Tooltip(func() string { return st.ActiveCwdSig.Get() }).
 		Style(
 			s.Height(theme.ControlMD),
-			s.Padding(0, theme.Space2),
+			s.Padding(0, theme.Space1),
 			s.Gap(theme.Space1),
 			s.Radius(theme.RadiusMD),
 			s.Align(s.Center),
@@ -128,7 +128,7 @@ func viewFooterBranch(ts *theme.ThemeState, st *State, hub *session.Hub, act Act
 		Label(func() string { return branchAriaLabel(st.WorkspaceGitSig.Get()) }).
 		Style(
 			s.Height(theme.ControlMD),
-			s.Padding(0, theme.Space2),
+			s.Padding(0, theme.Space1),
 			s.Gap(theme.Space1),
 			s.Radius(theme.RadiusMD),
 			s.Align(s.Center),
