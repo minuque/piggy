@@ -366,3 +366,22 @@ func TestTrayScrollsWhenTallerThanHalfWindow(t *testing.T) {
 		t.Fatalf("composer input clipped below window: rect=%v", input)
 	}
 }
+
+func TestTrayAppearingKeepsComposition(t *testing.T) {
+	wb, tt, _ := newTrayTestWorkbench(t, nil, 1100, 720)
+	if err := tt.Focus("消息输入框"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Compose("ni", 2)
+	tt.Frame()
+	wb.connError.Set("与本机网关断开连接")
+	tt.Frame()
+	if !tt.Focused("消息输入框") {
+		t.Fatal("a notice appearing took the focus from the input")
+	}
+	tt.Type("你")
+	tt.Frame()
+	if got := wb.composer.Draft(); got != "你" {
+		t.Fatalf("draft = %q, want the composed text once", got)
+	}
+}

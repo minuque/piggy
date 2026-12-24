@@ -166,7 +166,7 @@ func subagentGroupIcon(group session.SubagentGroup) (string, s.Color) {
 }
 
 func ViewSubagents(ts *theme.ThemeState, bar *SubagentBar, hub *session.Hub) {
-	kit.DockNoticeSlot(ts, func() {
+	ui.Column().Style(s.Width(s.Fill), s.Padding(theme.Space1, theme.Space2)).Children(func() {
 		btn := ui.ButtonBase().Key("subagents-bar").
 			Label(func() string { return subagentSummary(bar.Rows.Get()) }).
 			Style(

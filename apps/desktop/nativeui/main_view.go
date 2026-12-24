@@ -51,7 +51,9 @@ func (w *Workbench) viewMainWithWorkspace(slotW func() float32) {
 			ui.Show(w.daily.Open, func() {
 				dailynotes.Header(w.themeState, w.daily, daily)
 			}, func() {
-				ui.Show(func() bool { return !w.boardPanel.Open.Get() && !browserOpen() && !w.terminalOpen() && w.workspace.Open.Get() }, func() {
+				ui.Show(func() bool {
+					return !w.boardPanel.Open.Get() && !browserOpen() && !w.terminalOpen() && w.workspace.Open.Get()
+				}, func() {
 					workspace.Header(w.themeState, w.workspace, w.hub, actions)
 				}, func() {
 					w.viewHeader(slotW)
@@ -549,9 +551,7 @@ func (w *Workbench) viewMain() {
 							traySection(hasSubagents, func() bool {
 								return hasNotices() || hasExtBanner()
 							}, func() {
-								kit.WithTray(func() {
-									board.ViewSubagents(w.themeState, w.board.Subagents, w.hub)
-								})
+								board.ViewSubagents(w.themeState, w.board.Subagents, w.hub)
 							})
 							traySection(hasQueue, func() bool {
 								return hasNotices() || hasExtBanner() || hasSubagents()

@@ -20,7 +20,7 @@ func TestNoticeToneColors(t *testing.T) {
 	}
 }
 
-func TestDockNoticeListRendersSources(t *testing.T) {
+func TestTrayNoticeListRendersSources(t *testing.T) {
 	ts := theme.NewThemeState()
 	shown := ui.NewSignal(false)
 	busy := ui.NewSignal(false)
@@ -29,7 +29,7 @@ func TestDockNoticeListRendersSources(t *testing.T) {
 	tt := ui.NewTester(func() {
 		c := ui.Current()
 		ui.Effect(func() { ts.Apply(c) })
-		DockNoticeList(ts,
+		TrayNoticeList(
 			func() (DockNotice, bool) {
 				if !shown.Get() {
 					return DockNotice{}, false

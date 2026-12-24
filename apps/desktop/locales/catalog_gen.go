@@ -730,18 +730,6 @@ func (msgs Messages) ComposerSteer() string {
 	return Catalog.Format(msgs.locale, "composerSteer", nil)
 }
 
-// QueueSteerLabel says "Steer"
-// in the language the app shows.
-func QueueSteerLabel() string {
-	return Catalog.Say("queueSteerLabel", nil)
-}
-
-// QueueSteerLabel says "Steer"
-// in the language of msgs.
-func (msgs Messages) QueueSteerLabel() string {
-	return Catalog.Format(msgs.locale, "queueSteerLabel", nil)
-}
-
 // QueueSteerWaiting says "After current step"
 // in the language the app shows.
 func QueueSteerWaiting() string {
@@ -1004,18 +992,6 @@ func ComposerDropSession() string {
 // in the language of msgs.
 func (msgs Messages) ComposerDropSession() string {
 	return Catalog.Format(msgs.locale, "composerDropSession", nil)
-}
-
-// ComposerAttachmentActions says "Attachment actions"
-// in the language the app shows.
-func ComposerAttachmentActions() string {
-	return Catalog.Say("composerAttachmentActions", nil)
-}
-
-// ComposerAttachmentActions says "Attachment actions"
-// in the language of msgs.
-func (msgs Messages) ComposerAttachmentActions() string {
-	return Catalog.Format(msgs.locale, "composerAttachmentActions", nil)
 }
 
 // ComposerAttachmentFailedRetry says "Failed, click to retry"

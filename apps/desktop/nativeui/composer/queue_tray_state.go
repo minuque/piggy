@@ -21,7 +21,6 @@ type queueTray struct {
 	Expanded      *ui.Signal[bool]
 	BoardExpanded *ui.Signal[bool]
 	Dragging      *ui.Signal[bool]
-	dragCancelled *ui.Signal[bool]
 	dropID        *ui.Signal[string]
 	dropAfter     *ui.Signal[bool]
 	sessionID     string
@@ -34,7 +33,6 @@ func newQueueTray() queueTray {
 		Expanded:      ui.NewSignal(false),
 		BoardExpanded: ui.NewSignal(false),
 		Dragging:      ui.NewSignal(false),
-		dragCancelled: ui.NewSignal(false),
 		dropID:        ui.NewSignal(""),
 		dropAfter:     ui.NewSignal(false),
 	}

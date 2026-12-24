@@ -1,8 +1,6 @@
 package kit
 
 import (
-	"sync"
-
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
@@ -29,35 +27,6 @@ type DockNotice struct {
 
 type NoticeSource func() (DockNotice, bool)
 
-var (
-	trayMu    sync.Mutex
-	trayDepth = map[*ui.Context]int{}
-)
-
-func WithTray(body func()) {
-	c := ui.Current()
-	trayMu.Lock()
-	trayDepth[c]++
-	trayMu.Unlock()
-	defer func() {
-		trayMu.Lock()
-		trayDepth[c]--
-		if trayDepth[c] <= 0 {
-			delete(trayDepth, c)
-		}
-		trayMu.Unlock()
-	}()
-	body()
-}
-
-func inTray() bool {
-	c := ui.Current()
-	trayMu.Lock()
-	n := trayDepth[c]
-	trayMu.Unlock()
-	return n > 0
-}
-
 func noticeToneColor(tone NoticeTone) s.Color {
 	switch tone {
 	case NoticeWarning:
@@ -70,13 +39,6 @@ func noticeToneColor(tone NoticeTone) s.Color {
 }
 
 func DockNoticeSlot(ts *theme.ThemeState, body func()) {
-	if inTray() {
-		ui.Column().Style(
-			s.Width(s.Fill),
-			s.Padding(theme.Space1, theme.Space2),
-		).Children(body)
-		return
-	}
 	ui.Row().Style(
 		s.Width(s.Fill),
 		s.Justify(s.Center),
@@ -84,23 +46,6 @@ func DockNoticeSlot(ts *theme.ThemeState, body func()) {
 		DockRevealMotion(),
 	).Children(func() {
 		ui.Column().Style(s.MaxWidth(ts.ChatWidthLength), s.Width(s.Fill)).Children(body)
-	})
-}
-
-func dockNoticeRow(n DockNotice) {
-	color := noticeToneColor(n.Tone)
-	ui.Row().Style(
-		s.Width(s.Fill),
-		s.Padding(theme.Space2, theme.Space2, theme.Space2, theme.Space3),
-		s.Gap(theme.Space2),
-		s.Align(s.Center),
-		s.Radius(theme.RadiusMD),
-		s.BorderWidth(1),
-		s.BorderColor(color.Alpha(0.35)),
-	).Children(func() {
-		theme.StaticIcon(n.Icon, 14, color)
-		ui.Text(n.Message).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.Grow(1), s.MinWidth(0))
-		SecondaryButton(n.ActionLabel).Key(n.ActionKey).Disabled(n.ActionBusy).OnClick(n.OnAction)
 	})
 }
 
@@ -189,20 +134,6 @@ func TrayNoticeList(sources ...NoticeSource) {
 					ui.Box().Style(s.Width(s.Fill), s.Height(1), s.Background(theme.BorderSubtle))
 				})
 				TrayNoticeRow(n)
-			})
-		})
-	}
-}
-
-func DockNoticeList(ts *theme.ThemeState, sources ...NoticeSource) {
-	for _, source := range sources {
-		ui.Dynamic(func() {
-			n, ok := source()
-			if !ok {
-				return
-			}
-			DockNoticeSlot(ts, func() {
-				dockNoticeRow(n)
 			})
 		})
 	}

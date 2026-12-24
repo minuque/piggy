@@ -37,7 +37,7 @@ func dropBorder(active func() bool) s.Attr {
 	)
 }
 
-func viewDropVeil(act Actions, active func() bool, radius float32, stacked bool) {
+func viewDropVeil(act Actions, active func() bool, radius float32, stacked func() bool) {
 	ui.Show(active, func() {
 		ui.DynamicOn(act.sessionDragged, func(session bool) {
 			icon, label := "paperclip", locales.ComposerDropFiles()
@@ -58,7 +58,7 @@ func viewDropVeil(act Actions, active func() bool, radius float32, stacked bool)
 				IconSize: 20,
 				FontSize: 13,
 				Radius:   radius,
-				Stacked:  stacked,
+				Stacked:  stacked(),
 				Veil:     func() s.Color { return dropVeil },
 				IconCol:  func() s.Color { return s.Palette.Accent },
 				TextCol:  func() s.Color { return s.Palette.Text },

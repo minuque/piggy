@@ -13,12 +13,6 @@ import (
 )
 
 func ViewQueueTray(ts *theme.ThemeState, st *State, hub *session.Hub, collapsedByBoard func() bool) {
-	ui.Shortcut(0, ui.KeyEscape, func() {
-		if st.Queue.Dragging.Peek() {
-			st.Queue.dragCancelled.Set(true)
-			st.Queue.dropID.Set("")
-		}
-	})
 	ui.Dynamic(func() {
 		queue := st.Queue.Items.Get()
 		if len(queue) == 0 {
@@ -205,22 +199,20 @@ func viewQueuedTrayRow(ts *theme.ThemeState, st *State, hub *session.Hub, e queu
 		theme.DragLift(row, theme.RadiusMD)
 		row.Style(s.Cursor(func() s.CursorShape {
 			if st.Queue.Dragging.Get() {
-				return styleCursorGrabbing()
+				return s.CursorGrabbing
 			}
-			return styleCursorGrab()
+			return s.CursorGrab
 		})).
 			Drag(queueDrag{id: id, index: e.followIdx}).
 			OnDragging(func(on bool) {
 				dragging.Set(on)
 				st.Queue.Dragging.Set(on)
-				if on {
-					st.Queue.dragCancelled.Set(false)
-				} else {
+				if !on {
 					st.Queue.dropID.Set("")
 				}
 			}).
 			OnDragMove(func(d queueDrag, at ui.Point) {
-				if d.id == id || st.Queue.dragCancelled.Peek() {
+				if d.id == id {
 					if st.Queue.dropID.Peek() == id {
 						st.Queue.dropID.Set("")
 					}
@@ -243,10 +235,9 @@ func viewQueuedTrayRow(ts *theme.ThemeState, st *State, hub *session.Hub, e queu
 				}
 			}).
 			OnDrop(func(d queueDrag, _ ui.Point) {
-				cancelled := st.Queue.dragCancelled.Peek()
 				after := st.Queue.dropAfter.Peek()
 				st.Queue.dropID.Set("")
-				if cancelled || d.id == id {
+				if d.id == id {
 					return
 				}
 				if to, ok := queueDropIndex(d.index, e.followIdx, after); ok {
@@ -462,6 +453,3 @@ func queueDropLine(edge s.Attr) {
 		edge,
 	).PassThrough(true)
 }
-
-func styleCursorGrab() s.CursorShape     { return s.CursorGrab }
-func styleCursorGrabbing() s.CursorShape { return s.CursorGrabbing }
