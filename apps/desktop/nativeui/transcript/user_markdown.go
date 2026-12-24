@@ -174,12 +174,19 @@ func isWebLink(dest string) bool {
 	return len(dest) >= 8 && strings.EqualFold(dest[:8], "https://")
 }
 
+const (
+	linkIconEms       = 1.15
+	linkIconGapEms    = 0.25
+	linkIconMiddleEms = 0.36
+)
+
 func linkInlineIcon(svg *ui.SVG, color style.Color, size float32) markdown.InlineObject {
-	icon := size * 0.9
+	icon := size * linkIconEms
+	mid := size * linkIconMiddleEms
 	return markdown.InlineObject{
-		Width:  icon + 3,
-		Height: icon * 0.85,
-		Depth:  icon * 0.15,
+		Width:  icon + size*linkIconGapEms,
+		Height: mid + icon/2,
+		Depth:  icon/2 - mid,
 		Draw: func(pt *ui.Painter, r ui.Rect) {
 			pt.Icon(svg, ui.Rect{X: r.X, Y: r.Y + (r.H-icon)/2, W: icon, H: icon}, color)
 		},
