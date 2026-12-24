@@ -163,10 +163,11 @@ func viewStashPanel(ts *theme.ThemeState, st *State, hub *session.Hub, anchor ui
 					list.Style(
 						s.Width(s.Fill),
 						s.Padding(0),
+						s.Gap(theme.SpaceHalf),
 						s.Background(s.Transparent),
 						s.BorderWidth(0),
 						s.Height(func() float32 {
-							return min(float32(len(entries))*stashRowHeight, stashListMaxHeight)
+							return min(float32(len(entries))*(stashRowHeight+theme.SpaceHalf)-theme.SpaceHalf, stashListMaxHeight)
 						}),
 					)
 				})

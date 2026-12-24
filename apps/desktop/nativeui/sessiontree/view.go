@@ -151,6 +151,7 @@ func viewBody(st *State, hub *session.Hub) {
 				style.Grow(1),
 				style.MinHeight(0),
 				style.Padding(theme.Space2, theme.Space2),
+				style.Gap(theme.SpaceHalf),
 			)
 		})
 

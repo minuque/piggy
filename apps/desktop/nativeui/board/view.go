@@ -376,7 +376,7 @@ func viewActiveBoard(ts *theme.ThemeState, st *State, hub *session.Hub, b *sessi
 				}
 
 				if len(q.Options) > 0 {
-					ui.Column().Style(s.Width(s.Fill), s.Gap(0)).Children(func() {
+					ui.Column().Style(s.Width(s.Fill), s.Gap(theme.SpaceHalf)).Children(func() {
 						for optIdx, opt := range q.Options {
 							idx := optIdx
 							option := opt

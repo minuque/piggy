@@ -41,6 +41,8 @@ const (
 	paletteWidth     = 560
 	paletteRowHeight = 50
 	paletteRows      = 7
+
+	paletteListHeight = paletteRowHeight*paletteRows + theme.SpaceHalf*(paletteRows-1) + theme.Space1*2
 )
 
 func CommandPalette(s *PaletteState, opts PaletteOptions, items func() []PaletteItem, choose func(id string)) {
@@ -155,7 +157,7 @@ func viewPalette(s *PaletteState, opts PaletteOptions, items func() []PaletteIte
 	ui.Show(func() bool { return len(shown.Get()) == 0 }, func() {
 		ui.Box().Style(
 			style.Width(style.Fill),
-			style.Height(paletteRowHeight*paletteRows+8),
+			style.Height(paletteListHeight),
 		).Children(func() {
 			ui.Dynamic(func() {
 				q := s.Query.Get()
@@ -213,9 +215,10 @@ func viewPalette(s *PaletteState, opts PaletteOptions, items func() []PaletteIte
 				style.Hover(style.Background(theme.HoverBg)),
 			))
 		list.Key("command-palette-list").Label(opts.Label).Style(
-			style.Height(paletteRowHeight*paletteRows+8),
+			style.Height(paletteListHeight),
 			style.MinHeight(0),
 			style.Padding(theme.Space1),
+			style.Gap(theme.SpaceHalf),
 		)
 	})
 

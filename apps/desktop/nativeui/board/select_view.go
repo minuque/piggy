@@ -97,7 +97,7 @@ func viewSelect(st *State, b *session.Board, q session.BoardQuestion, submit, ca
 		viewQuestionTitle(q.Question, false)
 		theme.CloseButton(locales.CommonCancel()).Key("board-cancel").OnClick(cancel)
 	})
-	ui.Column().Style(s.Width(s.Fill), s.Gap(0)).Children(func() {
+	ui.Column().Style(s.Width(s.Fill), s.Gap(theme.SpaceHalf)).Children(func() {
 		for idx, opt := range q.Options {
 			picked := func() bool { return st.FocusIdx.Get() == idx }
 			row := ui.Radio(st.FocusIdx, idx, "").Key(fmt.Sprintf("radio:%s:%d", b.ID, idx)).Label(opt.Label).TabStop(false).KeepFocus().Style(optionRowStyle(picked, picked))

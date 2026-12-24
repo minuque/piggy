@@ -10,7 +10,7 @@ import (
 )
 
 func StyleMenu(m *ui.Menu) {
-	m.Style(style.Radius(theme.RadiusMD), style.Background(theme.SurfaceCard), style.MinWidth(180))
+	m.Style(style.Radius(theme.RadiusMD), style.Background(theme.SurfaceCard), style.MinWidth(180), style.Gap(theme.SpaceHalf))
 }
 
 var menuSpacerPNG = []byte{

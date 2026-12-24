@@ -253,7 +253,7 @@ func viewCommitsDrawer(ts *theme.ThemeState, st *State, hub *session.Hub, railH 
 						})
 					},
 				)
-				list.Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0))
+				list.Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0), style.Gap(theme.SpaceHalf))
 			})
 		})
 	})

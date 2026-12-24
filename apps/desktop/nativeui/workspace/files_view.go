@@ -172,7 +172,7 @@ func viewTreeRow(ts *theme.ThemeState, hub *session.Hub, anim *treeAnim, p strin
 		indent, lead := theme.ScalePx(size, treeIndentPx), ts.FontPx(treeGapPx)+theme.ScalePx(size, 6)
 		for i := range r.Depth() {
 			x := rc.X + lead + float32(i)*indent
-			p.Line(x, rc.Y, x, rc.Y+rc.H, 1, theme.TreeGuide)
+			p.Line(x, rc.Y, x, rc.Y+rc.H+theme.SpaceHalf, 1, theme.TreeGuide)
 		}
 	}).OnClick(func() {
 		if isDir && !r.Expanded() {
@@ -201,7 +201,7 @@ func styleTree[T any](tree *ui.TreeElement[T, string], chosen *ui.Signal[string]
 	tree.RowStyle(style.Of(style.Padding(0, theme.Space2, 0, 0), style.Radius(theme.RadiusSM), style.Hover(style.Background(theme.HoverBg))))
 	tree.Select(chosen)
 	tree.SelectionColor(theme.SelectedBg)
-	tree.Style(style.Width(style.Fill), style.Height(style.Fill), style.Padding(theme.Space1), style.Overflow(style.Scroll))
+	tree.Style(style.Width(style.Fill), style.Height(style.Fill), style.Padding(theme.Space1), style.Gap(theme.SpaceHalf), style.Overflow(style.Scroll))
 }
 
 func viewFilteredFileResults(ts *theme.ThemeState, st *State, hub *session.Hub) {
@@ -262,7 +262,7 @@ func viewFilteredFileResults(ts *theme.ThemeState, st *State, hub *session.Hub) 
 			})
 		},
 	)
-	list.Style(style.Width(style.Fill), style.Height(style.Fill), style.Padding(theme.Space1))
+	list.Style(style.Width(style.Fill), style.Height(style.Fill), style.Padding(theme.Space1), style.Gap(theme.SpaceHalf))
 }
 
 func viewContentSearchResults(ts *theme.ThemeState, st *State, hub *session.Hub, term string) {
@@ -339,7 +339,7 @@ func viewContentSearchResults(ts *theme.ThemeState, st *State, hub *session.Hub,
 				})
 			},
 		)
-		list.Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0), style.Padding(theme.Space1))
+		list.Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0), style.Padding(theme.Space1), style.Gap(theme.SpaceHalf))
 	})
 }
 

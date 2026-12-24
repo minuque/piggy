@@ -125,7 +125,7 @@ func viewHistory(ts *theme.ThemeState, s *State, anchor ui.Element) {
 					style.FontSize(ts.UISize),
 				).AutoFocus()
 			ui.ScrollView().Style(style.Width(style.Fill), style.MaxHeight(360)).Children(func() {
-				ui.Column().Style(style.Width(style.Fill), style.Padding(theme.Space1)).Children(func() {
+				ui.Column().Style(style.Width(style.Fill), style.Padding(theme.Space1), style.Gap(theme.SpaceHalf)).Children(func() {
 					ui.Dynamic(func() {
 						rows := h.rows.Get()
 						if len(rows) == 0 {

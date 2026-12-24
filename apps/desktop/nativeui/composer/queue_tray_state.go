@@ -7,12 +7,13 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
+	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
 const (
 	queueVisibleLimit  = 3
 	queueCollapsedHead = 2
-	queueListMaxHeight = float32(176)
+	queueListMaxHeight = theme.ControlLG*5.5 + theme.SpaceHalf*5
 )
 
 type queueTray struct {

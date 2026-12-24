@@ -27,6 +27,7 @@ func menuContentHeight(items []MenuItem) float32 {
 			h += menuRowHeight
 		}
 	}
+	h += float32(max(0, len(items)-1)) * theme.SpaceHalf
 	return min(h, menuMaxHeight)
 }
 
@@ -79,7 +80,7 @@ func viewMenuCard(ts *theme.ThemeState, st *State, hub *session.Hub) {
 				)).
 				Label(locales.ComposerSuggestions())
 			list.KeepFocus().Key("composer-menu")
-			list.Style(s.Width(s.Fill), s.MinHeight(0), s.Padding(0), s.Height(func() float32 {
+			list.Style(s.Width(s.Fill), s.MinHeight(0), s.Padding(0), s.Gap(theme.SpaceHalf), s.Height(func() float32 {
 				return menuContentHeight(st.MenuItems.Get())
 			}))
 			st.MenuList = list

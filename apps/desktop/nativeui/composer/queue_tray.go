@@ -42,6 +42,7 @@ func ViewQueueTray(ts *theme.ThemeState, st *State, hub *session.Hub, collapsedB
 		ui.Column().Key("queue-tray").Style(
 			s.Width(s.Fill),
 			s.Padding(theme.Space1, theme.Space2),
+			s.Gap(theme.SpaceHalf),
 		).OnDragOver(func(_ queueDrag, over bool) {
 			if !over {
 				st.Queue.dropID.Set("")
@@ -59,6 +60,7 @@ func ViewQueueTray(ts *theme.ThemeState, st *State, hub *session.Hub, collapsedB
 				ui.ScrollView().Key("queue-tray-scroll").Style(
 					s.Width(s.Fill),
 					s.MaxHeight(queueListMaxHeight),
+					s.Gap(theme.SpaceHalf),
 				).Children(renderRows)
 			} else {
 				renderRows()
@@ -248,10 +250,10 @@ func viewQueuedTrayRow(ts *theme.ThemeState, st *State, hub *session.Hub, e queu
 
 	row.Children(func() {
 		ui.Show(func() bool { return st.Queue.dropID.Get() == id && !st.Queue.dropAfter.Get() }, func() {
-			queueDropLine(s.Top(-1))
+			queueDropLine(s.Top(-theme.SpaceHalf))
 		})
 		ui.Show(func() bool { return st.Queue.dropID.Get() == id && st.Queue.dropAfter.Get() }, func() {
-			queueDropLine(s.Bottom(-1))
+			queueDropLine(s.Bottom(-theme.SpaceHalf))
 		})
 
 		ui.Box().Style(s.Width(16), s.Height(16), s.NoShrink(true)).Children(func() {
