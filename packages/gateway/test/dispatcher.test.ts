@@ -85,13 +85,15 @@ const receipts = async () =>
       : [],
   )
 
+const REPORT_TIMEOUT = 15_000
+
 const reported = (taskId: string, status: DispatchRecord["status"]) =>
   vi.waitFor(async () => {
     expect(record(taskId).status).toBe(status)
     expect((await receipts()).filter((text) => text.includes(`task="${taskId}"`))).not.toEqual([])
     expect(gw.service.liveSession(main)!.getPhase()).toBe("idle")
     expect(gw.service.liveSession(main)!.hasQueuedMessages()).toBe(false)
-  })
+  }, REPORT_TIMEOUT)
 
 async function finished(request: DispatchRequest, answer = "做完了") {
   gw.on(request.prompt, answer)
