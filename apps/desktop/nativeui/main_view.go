@@ -105,7 +105,7 @@ func (w *Workbench) viewMainWithWorkspace(slotW func() float32) {
 }
 
 func (w *Workbench) attentionShown() bool {
-	return !w.daily.Open.Get() && w.board.Attention.Shown()
+	return !w.daily.Open.Get() && w.hub.IsDispatcher(w.activeSessionID.Get()) && w.board.Attention.Shown()
 }
 
 func (w *Workbench) toastInset() float32 {

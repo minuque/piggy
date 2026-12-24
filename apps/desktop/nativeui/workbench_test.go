@@ -399,3 +399,24 @@ func TestDockNoticeSources(t *testing.T) {
 		}
 	}
 }
+
+func TestAttentionBarOnlyShownInDispatcher(t *testing.T) {
+	wb := NewWorkbench(WorkbenchOptions{})
+	wb.hub.Dispatcher = &gateway.SessionMetadata{ID: "s-disp", Dispatcher: true}
+	wb.board.Attention.Rows.Set([]session.AttentionRow{
+		{SessionID: "t1", Title: "任务一", Group: session.AttentionWaiting},
+	})
+
+	wb.activeSessionID.Set("s-normal")
+	if wb.attentionShown() {
+		t.Fatal("attention bar must stay hidden in normal sessions")
+	}
+	wb.activeSessionID.Set("s-disp")
+	if !wb.attentionShown() {
+		t.Fatal("attention bar must show in the dispatcher session")
+	}
+	wb.daily.Open.Set(true)
+	if wb.attentionShown() {
+		t.Fatal("attention bar must stay hidden while daily notes are open")
+	}
+}

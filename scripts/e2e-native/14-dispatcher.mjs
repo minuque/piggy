@@ -136,12 +136,13 @@ export async function runDispatcherScenario(binPath) {
         await app.pressKey(`attention-open:${id}`)
         await app.waitForText("说明用什么语气？")
         await app.waitForKey("header-parent")
+        await app.waitForNoKey("attention-bar")
         await app.clickText("简短")
         await app.pressKey("submit-answer")
         await app.waitForText("登录说明写好了。")
-        await app.waitForText(`${TITLE} · 已完成`)
 
         await app.pressKey("header-parent")
+        await app.waitForText(`${TITLE} · 已完成`)
         await app.waitForText(`任务完成：${TITLE}`)
         await app.waitForText("回执已经看到。")
 
