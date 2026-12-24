@@ -4,14 +4,9 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
-	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
-
-func dockSlot(ts *theme.ThemeState, body func()) {
-	kit.DockNoticeSlot(ts, body)
-}
 
 func ghostButton(label string) ui.Element {
 	return ui.Button(label).KeepFocus().Style(
@@ -32,28 +27,24 @@ func ViewExtensionStatus(ts *theme.ThemeState, st *State, hub *session.Hub) {
 		if len(bn.Items) == 0 {
 			return
 		}
-		dockSlot(ts, func() {
-			if bn.Dismissed {
-				ui.Row().Style(s.Width(s.Fill), s.Justify(s.End)).Children(func() {
-					ghostButton(locales.ExtBannerShow(len(bn.Items))).Key("ext-banner-show").OnClick(st.RestoreBanner)
-				})
-				return
-			}
-			viewBanner(st, bn)
-		})
+		if bn.Dismissed {
+			ui.Row().Style(
+				s.Width(s.Fill),
+				s.MinHeight(theme.ControlMD),
+				s.Padding(0, theme.Space3, 0, theme.Space4),
+				s.Align(s.Center),
+				s.Justify(s.End),
+			).Children(func() {
+				ghostButton(locales.ExtBannerShow(len(bn.Items))).Key("ext-banner-show").OnClick(st.RestoreBanner)
+			})
+			return
+		}
+		viewBanner(st, bn)
 	})
 }
 
 func viewBanner(st *State, bn Banner) {
-	ui.Column().Key("ext-banner").Style(
-		s.Width(s.Fill),
-		s.Padding(theme.Space2, theme.Space2, theme.Space2, theme.Space3),
-		s.Gap(theme.Space2),
-		s.Radius(theme.RadiusMD),
-		s.BorderWidth(1),
-		s.BorderColor(theme.BorderSubtle),
-		s.Hover(s.BorderColor(s.Palette.Border)),
-	).Children(func() {
+	ui.Column().Key("ext-banner").Style(s.Width(s.Fill)).Children(func() {
 		ui.DynamicOn(st.BannerExpanded.Get, func(expanded bool) {
 			multi := len(bn.Items) > 1
 			expanded = expanded && multi
@@ -69,10 +60,18 @@ func viewBanner(st *State, bn Banner) {
 					ui.Box().Style(s.Width(s.Fill), s.Height(1), s.Background(theme.BorderSubtle))
 				}
 				align := s.Center
+				padV := float32(0)
 				if expanded {
 					align = s.Start
+					padV = theme.Space2
 				}
-				ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(align)).Children(func() {
+				ui.Row().Style(
+					s.Width(s.Fill),
+					s.MinHeight(theme.ControlXL),
+					s.Padding(padV, theme.Space3, padV, theme.Space4),
+					s.Gap(theme.Space2),
+					s.Align(align),
+				).Children(func() {
 					if i == 0 {
 						theme.StaticIcon("activity", 14, theme.Cyan)
 					} else {
@@ -81,7 +80,7 @@ func viewBanner(st *State, bn Banner) {
 					ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.SpaceHalf)).Children(func() {
 						for _, line := range lines {
 							ui.Text(line).Style(
-								theme.Text(theme.TextSM),
+								theme.Text(theme.TextMD),
 								s.TextColor(s.Palette.TextMuted),
 								s.SingleLine(!expanded),
 								s.MinWidth(0),

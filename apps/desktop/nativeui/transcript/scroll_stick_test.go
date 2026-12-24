@@ -127,58 +127,6 @@ func TestLeavingTopCancelsLoadOlder(t *testing.T) {
 	}
 }
 
-func TestQueuedMessageEntrySticksToEnd(t *testing.T) {
-	items := stickTranscriptItems(60)
-	hub, st, tt := testScrolledUpTranscript(t, gateway.SessionSnapshot{
-		ID: "s1", Phase: "turn", Attached: true, Transcript: items,
-	})
-	defer tt.Close()
-	if st.ActivePane().listEl.AtEnd() {
-		t.Fatal("setup: expected scrolled up")
-	}
-
-	hub.ApplySessionSnapshot(gateway.SessionSnapshot{
-		ID: "s1", Phase: "turn", Attached: true, Transcript: items,
-		Queue: []gateway.QueuedMessage{{ID: "q1", Text: "排队消息"}},
-	})
-	st.SyncRows(hub)
-	tt.Frame()
-	tt.Advance(800 * time.Millisecond)
-	tt.Frame()
-	if !st.ActivePane().listEl.AtEnd() {
-		first, last := st.ActivePane().listEl.Visible()
-		t.Fatalf("queued row entry should stick to end, visible=[%d,%d)", first, last)
-	}
-}
-
-func TestQueuedMessageBecomingUserRowSticksToEnd(t *testing.T) {
-	items := stickTranscriptItems(60)
-	queued := gateway.SessionSnapshot{
-		ID: "s1", Phase: "turn", Attached: true, Transcript: items,
-		Queue: []gateway.QueuedMessage{{ID: "q1", Text: "排队消息"}},
-	}
-	hub, st, tt := testScrolledUpTranscript(t, queued)
-	defer tt.Close()
-
-	next := append(items, gateway.TranscriptItem{
-		ID:        "u-queued",
-		Role:      "user",
-		Timestamp: time.Now().UnixMilli(),
-		Content:   []gateway.ContentPart{{Type: "text", Text: "排队消息"}},
-	})
-	hub.ApplySessionSnapshot(gateway.SessionSnapshot{
-		ID: "s1", Phase: "turn", Attached: true, Transcript: next,
-	})
-	st.SyncRows(hub)
-	tt.Frame()
-	tt.Advance(800 * time.Millisecond)
-	tt.Frame()
-	if !st.ActivePane().listEl.AtEnd() {
-		first, last := st.ActivePane().listEl.Visible()
-		t.Fatalf("sent user row should stick to end, visible=[%d,%d)", first, last)
-	}
-}
-
 func TestNewUserRowAtEndStaysPinned(t *testing.T) {
 	hub := session.NewHub(nil, "", session.HubHooks{})
 	hub.ActiveSessionID = "s1"

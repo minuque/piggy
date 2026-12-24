@@ -85,7 +85,6 @@ type State struct {
 	hub              *session.Hub
 	Images           *kit.ImageStore
 	openExternal     func(string)
-	queueDragging    *ui.Signal[bool]
 	ImageCache       map[string]ui.ImageSource
 	imageLoading     map[string]bool
 	imageFailed      map[string]bool
@@ -151,7 +150,6 @@ func NewState(hub *session.Hub, openExternal func(string)) *State {
 		ClockSig:         ui.NewSignal(time.Now().UnixMilli()),
 		LightboxOpen:     ui.NewSignal(false),
 		ForkOpen:         ui.NewSignal(false),
-		queueDragging:    ui.NewSignal(false),
 		LightboxImages:   ui.NewSignalFunc([]LightboxImage(nil), nil),
 		LightboxIndex:    ui.NewSignal(0),
 		ImageRev:         images.Rev,
@@ -266,13 +264,12 @@ func (s *State) SyncRows(hub *session.Hub) {
 	hasActivity := hub.Transcript != nil && hub.Transcript.Snapshot.Activity != nil
 	hasExtWorking := strings.TrimSpace(hub.ExtWorkingMessage) != ""
 	showTurnTail := (phase == "turn" || hasActivity || hasExtWorking) && !lastBusy
-	queued := s.queueRows(p, hub.ActiveQueue(), hub.EditingQueueID())
 	hasOlder = hasOlder && len(rows) > 0
 	lead := 0
 	if hasOlder {
 		lead = 1
 	}
-	total := lead + len(rows) + len(queued)
+	total := lead + len(rows)
 	if showTurnTail {
 		total++
 	}
@@ -302,10 +299,6 @@ func (s *State) SyncRows(hub *session.Hub) {
 			Role:        "turn-tail",
 			TurnStartAt: activeTurnStartAt(rows),
 		}, seen, &listChanged, wasHydrated)
-	}
-
-	for _, r := range queued {
-		next = s.appendSlot(p, next, r, seen, &listChanged, wasHydrated)
 	}
 
 	stickToEnd := wasHydrated && len(prevSlots) > 0 && newUserRowsAtEnd(prevSlots, next)
@@ -339,9 +332,9 @@ func (s *State) SyncRows(hub *session.Hub) {
 			p.listEl.ScrollTo(i, style.Start)
 		}
 	}
-	if !wasHydrated && (len(rows) > 0 || len(queued) > 0 || !hub.LoadingSession) {
+	if !wasHydrated && (len(rows) > 0 || !hub.LoadingSession) {
 		p.hydrated = true
-		if len(rows) > 1 || len(queued) > 1 {
+		if len(rows) > 1 {
 			p.triggerFade(0, paneColdFade)
 		}
 	}

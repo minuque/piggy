@@ -646,16 +646,40 @@ func (msgs Messages) BoardSelected() string {
 	return Catalog.Format(msgs.locale, "boardSelected", nil)
 }
 
-// BoardCustomPlaceholder says "Or type your answer…"
+// BoardCustomPlaceholder says "Other answer, type directly…"
 // in the language the app shows.
 func BoardCustomPlaceholder() string {
 	return Catalog.Say("boardCustomPlaceholder", nil)
 }
 
-// BoardCustomPlaceholder says "Or type your answer…"
+// BoardCustomPlaceholder says "Other answer, type directly…"
 // in the language of msgs.
 func (msgs Messages) BoardCustomPlaceholder() string {
 	return Catalog.Format(msgs.locale, "boardCustomPlaceholder", nil)
+}
+
+// BoardCollapse says "Collapse question"
+// in the language the app shows.
+func BoardCollapse() string {
+	return Catalog.Say("boardCollapse", nil)
+}
+
+// BoardCollapse says "Collapse question"
+// in the language of msgs.
+func (msgs Messages) BoardCollapse() string {
+	return Catalog.Format(msgs.locale, "boardCollapse", nil)
+}
+
+// BoardExpand says "Expand question"
+// in the language the app shows.
+func BoardExpand() string {
+	return Catalog.Say("boardExpand", nil)
+}
+
+// BoardExpand says "Expand question"
+// in the language of msgs.
+func (msgs Messages) BoardExpand() string {
+	return Catalog.Format(msgs.locale, "boardExpand", nil)
 }
 
 // BoardAnswerPlaceholder says "Type your answer…"
@@ -706,18 +730,6 @@ func (msgs Messages) ComposerSteer() string {
 	return Catalog.Format(msgs.locale, "composerSteer", nil)
 }
 
-// QueueFollowUpLabel says "Queued · {index}"
-// in the language the app shows.
-func QueueFollowUpLabel(index int) string {
-	return Catalog.Say("queueFollowUpLabel", map[string]any{"index": index})
-}
-
-// QueueFollowUpLabel says "Queued · {index}"
-// in the language of msgs.
-func (msgs Messages) QueueFollowUpLabel(index int) string {
-	return Catalog.Format(msgs.locale, "queueFollowUpLabel", map[string]any{"index": index})
-}
-
 // QueueSteerLabel says "Steer"
 // in the language the app shows.
 func QueueSteerLabel() string {
@@ -728,6 +740,18 @@ func QueueSteerLabel() string {
 // in the language of msgs.
 func (msgs Messages) QueueSteerLabel() string {
 	return Catalog.Format(msgs.locale, "queueSteerLabel", nil)
+}
+
+// QueueSteerWaiting says "After current step"
+// in the language the app shows.
+func QueueSteerWaiting() string {
+	return Catalog.Say("queueSteerWaiting", nil)
+}
+
+// QueueSteerWaiting says "After current step"
+// in the language of msgs.
+func (msgs Messages) QueueSteerWaiting() string {
+	return Catalog.Format(msgs.locale, "queueSteerWaiting", nil)
 }
 
 // QueueHeldLabel says "Waiting to send"
@@ -766,40 +790,52 @@ func (msgs Messages) QueueMoveDown() string {
 	return Catalog.Format(msgs.locale, "queueMoveDown", nil)
 }
 
-// QueueSendNow says "Send now"
+// QueueInterruptAndSend says "Interrupt & send"
 // in the language the app shows.
-func QueueSendNow() string {
-	return Catalog.Say("queueSendNow", nil)
+func QueueInterruptAndSend() string {
+	return Catalog.Say("queueInterruptAndSend", nil)
 }
 
-// QueueSendNow says "Send now"
+// QueueInterruptAndSend says "Interrupt & send"
 // in the language of msgs.
-func (msgs Messages) QueueSendNow() string {
-	return Catalog.Format(msgs.locale, "queueSendNow", nil)
+func (msgs Messages) QueueInterruptAndSend() string {
+	return Catalog.Format(msgs.locale, "queueInterruptAndSend", nil)
 }
 
-// QueueSendNowTooltip says "Send into the current turn"
+// QueueMoreActions says "More actions"
 // in the language the app shows.
-func QueueSendNowTooltip() string {
-	return Catalog.Say("queueSendNowTooltip", nil)
+func QueueMoreActions() string {
+	return Catalog.Say("queueMoreActions", nil)
 }
 
-// QueueSendNowTooltip says "Send into the current turn"
+// QueueMoreActions says "More actions"
 // in the language of msgs.
-func (msgs Messages) QueueSendNowTooltip() string {
-	return Catalog.Format(msgs.locale, "queueSendNowTooltip", nil)
+func (msgs Messages) QueueMoreActions() string {
+	return Catalog.Format(msgs.locale, "queueMoreActions", nil)
 }
 
-// QueueShowAll says "Show all {count} queued"
+// QueueMoreCount says "{count} more"
 // in the language the app shows.
-func QueueShowAll(count int) string {
-	return Catalog.Say("queueShowAll", map[string]any{"count": count})
+func QueueMoreCount(count int) string {
+	return Catalog.Say("queueMoreCount", map[string]any{"count": count})
 }
 
-// QueueShowAll says "Show all {count} queued"
+// QueueMoreCount says "{count} more"
 // in the language of msgs.
-func (msgs Messages) QueueShowAll(count int) string {
-	return Catalog.Format(msgs.locale, "queueShowAll", map[string]any{"count": count})
+func (msgs Messages) QueueMoreCount(count int) string {
+	return Catalog.Format(msgs.locale, "queueMoreCount", map[string]any{"count": count})
+}
+
+// QueueCollapsedCount says "{count} queued"
+// in the language the app shows.
+func QueueCollapsedCount(count int) string {
+	return Catalog.Say("queueCollapsedCount", map[string]any{"count": count})
+}
+
+// QueueCollapsedCount says "{count} queued"
+// in the language of msgs.
+func (msgs Messages) QueueCollapsedCount(count int) string {
+	return Catalog.Format(msgs.locale, "queueCollapsedCount", map[string]any{"count": count})
 }
 
 // QueueShowLess says "Show fewer"
@@ -826,16 +862,16 @@ func (msgs Messages) QueueEdit() string {
 	return Catalog.Format(msgs.locale, "queueEdit", nil)
 }
 
-// QueueEditing says "Editing in the composer"
+// QueueEditingBadge says "Editing"
 // in the language the app shows.
-func QueueEditing() string {
-	return Catalog.Say("queueEditing", nil)
+func QueueEditingBadge() string {
+	return Catalog.Say("queueEditingBadge", nil)
 }
 
-// QueueEditing says "Editing in the composer"
+// QueueEditingBadge says "Editing"
 // in the language of msgs.
-func (msgs Messages) QueueEditing() string {
-	return Catalog.Format(msgs.locale, "queueEditing", nil)
+func (msgs Messages) QueueEditingBadge() string {
+	return Catalog.Format(msgs.locale, "queueEditingBadge", nil)
 }
 
 // QueueEditSave says "Update queued message"

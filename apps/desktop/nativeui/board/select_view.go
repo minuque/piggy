@@ -15,13 +15,13 @@ import (
 func optionRowStyle(picked, focused func() bool) s.Attr {
 	return s.Of(
 		s.Width(s.Fill),
-		s.Padding(theme.Space2, theme.Space3),
+		s.Padding(theme.Space1+theme.SpaceHalf, theme.Space2),
 		s.Gap(theme.Space2),
-		s.Radius(theme.RadiusLG),
+		s.Radius(theme.RadiusMD),
 		s.Align(s.Center),
-		s.BorderWidth(1),
+		s.BorderWidth(0),
 		s.Cursor(s.CursorPointer),
-		s.Hover(s.Background(theme.HoverBg), s.BorderColor(s.Palette.Border)),
+		s.Hover(s.Background(theme.HoverBg)),
 		s.Background(func() s.Color {
 			if picked() {
 				return theme.SelectedBg
@@ -30,15 +30,6 @@ func optionRowStyle(picked, focused func() bool) s.Attr {
 				return theme.HoverBg
 			}
 			return s.Transparent
-		}),
-		s.BorderColor(func() s.Color {
-			if picked() {
-				return s.Palette.Accent.Alpha(0.55)
-			}
-			if focused() {
-				return s.Palette.Border
-			}
-			return theme.BorderSubtle
 		}),
 	)
 }
@@ -55,6 +46,7 @@ func viewOptionControl(multiple bool, picked func() bool) ui.Element {
 func optionLabelStyle(picked func() bool) s.Attr {
 	return s.Of(
 		theme.Text(theme.TextLG),
+		s.TextColor(s.Palette.Text),
 		s.FontWeight(func() s.Weight {
 			if picked() {
 				return 500
@@ -75,27 +67,16 @@ func viewOptionKey(idx int, picked func() bool) {
 		s.Padding(theme.SpaceHalf, theme.Space1),
 		s.Radius(theme.RadiusXS),
 		s.NoShrink(true),
-		s.BorderWidth(1),
-		s.Background(s.Palette.Text.Alpha(0.03)),
-		s.BorderColor(func() s.Color {
-			if picked() {
-				return s.Palette.Accent.Alpha(0.35)
-			}
-			return theme.BorderSubtle
-		}),
-		s.TextColor(func() s.Color {
-			if picked() {
-				return s.Palette.Accent
-			}
-			return s.Palette.TextMuted
-		}),
+		s.BorderWidth(0),
+		s.Background(s.Palette.SurfaceHover),
+		s.TextColor(s.Palette.TextMuted),
 	)
 }
 
 func viewQuestionTitle(question string, multiple bool) {
-	ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.Space2), s.Align(s.Start), s.Padding(theme.Space1, 0, 0, 0)).Children(func() {
-		theme.StaticIcon("message-circle-question", 16, s.Palette.TextMuted).Style(s.Margin(theme.Space1, 0, 0, 0))
-		ui.Text(question).Style(s.FontWeight(600), theme.Text(theme.TextLG), s.MinWidth(0))
+	ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.Space2), s.Align(s.Start), s.Padding(theme.SpaceHalf, 0, 0, 0)).Children(func() {
+		theme.StaticIcon("message-circle-question", 16, s.Palette.TextMuted).Style(s.Margin(theme.SpaceHalf, 0, 0, 0))
+		ui.Text(question).Style(s.FontWeight(500), theme.Text(theme.TextLG), s.TextColor(s.Palette.Text), s.MinWidth(0))
 		if multiple {
 			ui.Text(locales.BoardMultiple()).Style(
 				theme.Text(theme.TextXS),
@@ -112,11 +93,11 @@ func viewQuestionTitle(question string, multiple bool) {
 }
 
 func viewSelect(st *State, b *session.Board, q session.BoardQuestion, submit, cancel func()) {
-	ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Start)).Children(func() {
+	ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Start), s.Padding(0, 0, 0, theme.Space2)).Children(func() {
 		viewQuestionTitle(q.Question, false)
 		theme.CloseButton(locales.CommonCancel()).Key("board-cancel").OnClick(cancel)
 	})
-	ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space2)).Children(func() {
+	ui.Column().Style(s.Width(s.Fill), s.Gap(0)).Children(func() {
 		for idx, opt := range q.Options {
 			picked := func() bool { return st.FocusIdx.Get() == idx }
 			row := ui.Radio(st.FocusIdx, idx, "").Key(fmt.Sprintf("radio:%s:%d", b.ID, idx)).Label(opt.Label).TabStop(false).KeepFocus().Style(optionRowStyle(picked, picked))
@@ -132,7 +113,7 @@ func viewSelect(st *State, b *session.Board, q session.BoardQuestion, submit, ca
 			})
 		}
 	})
-	ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
+	ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center), s.Padding(theme.Space1, theme.Space2, 0, theme.Space2)).Children(func() {
 		if n := min(len(q.Options), 9); n > 0 {
 			ui.Text(locales.BoardSelectHint(n)).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.Grow(1), s.MinWidth(0))
 		} else {

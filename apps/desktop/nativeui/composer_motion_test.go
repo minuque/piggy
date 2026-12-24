@@ -144,6 +144,7 @@ func TestComposerLineTransitionSmoothAndPinned(t *testing.T) {
 func newQueuedWorkbench(t *testing.T) *ui.Tester {
 	t.Helper()
 	wb, tt, _ := newTypingGuardWorkbench(t)
+	wb.hub.Client = &queueCaptureClient{}
 	wb.hub.ApplySessionSnapshot(gateway.SessionSnapshot{
 		ID:       "s1",
 		Name:     "主会话",
@@ -158,6 +159,7 @@ func newQueuedWorkbench(t *testing.T) *ui.Tester {
 			{ID: "q3", Kind: "follow_up", Text: "第三条排队消息"},
 		},
 	})
+	tt.Advance(400 * time.Millisecond)
 	tt.Frame()
 	return tt
 }

@@ -104,7 +104,7 @@ export async function runTypingGuardScenario(binPath) {
         await app.waitForText("确认继续？", 10_000)
         await app.waitForKey("add-attachment")
         await app.key("Enter")
-        await app.waitForText("待发 · 第 1 条", 10_000)
+        await app.waitForText("1 条待发", 10_000)
         await app.waitForText("确认继续？", 5_000)
         await app.waitForKey("submit-answer", 5_000)
         await sleep(1600)

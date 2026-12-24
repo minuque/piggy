@@ -53,7 +53,7 @@ func newUserRowsAtEnd(prev map[*RowSlot]struct{}, next []*RowSlot) bool {
 		if _, ok := prev[sl]; ok {
 			continue
 		}
-		if (sl.Role == "user" || sl.Role == "queued") && i > lastSurviving {
+		if sl.Role == "user" && i > lastSurviving {
 			return true
 		}
 	}

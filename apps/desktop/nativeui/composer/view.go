@@ -33,6 +33,9 @@ type Actions struct {
 	QuotaWarning      func(provider string) (string, bool)
 	OpenFiles         func()
 	OpenGit           func()
+	HasTray           func() bool
+	Tray              func()
+	TrayMaxHeight     func() float32
 }
 
 func (act Actions) sessionDragged() bool {
@@ -59,84 +62,17 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 			anchor := ui.Box().Style(s.Width(s.Fill), ui.Animate(kit.SendFlightTx))
 			viewPopup(ts, st, hub, anchor)
 			anchor.Children(func() {
-				ui.Show(st.Multiline, func() {
-					viewMultilineCard(ts, st, hub, act)
+				useCard := func() bool {
+					return st.Multiline.Get() || (act.HasTray != nil && act.HasTray())
+				}
+				ui.Show(useCard, func() {
+					viewUnifiedCard(ts, st, hub, act)
 				}, func() {
 					viewSingleLinePill(ts, st, hub, act)
 				})
 			})
 			viewFooter(ts, st, hub, act, anchor)
 		})
-	})
-}
-
-func viewSingleLinePill(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
-	dragOver := ui.NewSignal(false)
-	dropping := dropActive(st, act, dragOver)
-	card := ui.Row().Key("composer-card").Style(
-		s.MaxWidth(ts.ChatWidthLength),
-		s.Width(s.Fill),
-		s.Padding(theme.Space2, theme.Space2, theme.Space2, theme.Space2),
-		s.Radius(theme.RadiusComposer),
-		s.Overflow(s.Clip),
-		s.Background(theme.SurfaceCard),
-		s.Align(s.End),
-		dropBorder(dropping),
-		ui.Animate(composerCardTx),
-	).OnFileDragOver(dragOver.Set).OnFileDrop(func(files []string) {
-		if !st.DisabledSig.Peek() && len(files) > 0 {
-			hub.StageFilePaths(files)
-		}
-	})
-
-	card.Children(func() {
-		ui.Row().Style(s.Width(s.Fill), s.Height(theme.ControlLG), s.Gap(theme.Space1), s.Align(s.Center)).Children(func() {
-			viewLeadControl(ts, st, act)
-			area := buildComposerInput(ts, st, hub, false)
-			areaSize := area.Size()
-			ui.Effect(func() {
-				if w := areaSize.Get().Width; w > 80 {
-					st.SingleLineWidth = w
-				}
-			})
-			viewActionButtons(ts, st, hub)
-		})
-		viewDropVeil(act, dropping, theme.RadiusComposer, false)
-	})
-}
-
-func viewMultilineCard(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
-	dragOver := ui.NewSignal(false)
-	dropping := dropActive(st, act, dragOver)
-	card := ui.Column().Key("composer-card").Style(
-		s.MaxWidth(ts.ChatWidthLength),
-		s.Width(s.Fill),
-		s.Radius(theme.RadiusComposer),
-		s.Overflow(s.Clip),
-		s.Background(theme.SurfaceCard),
-		dropBorder(dropping),
-		ui.Animate(composerCardTx),
-	).OnFileDragOver(dragOver.Set).OnFileDrop(func(files []string) {
-		if !st.DisabledSig.Peek() && len(files) > 0 {
-			hub.StageFilePaths(files)
-		}
-	})
-
-	card.Children(func() {
-		viewEditingQueuedBanner(st, hub)
-		ui.Box().Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0), s.Overflow(s.Clip)).Children(func() {
-			ui.Column().Style(s.Width(s.Fill), s.Padding(theme.Space3, theme.Space4, theme.Space1, theme.Space4), s.Gap(theme.Space2)).Children(func() {
-				viewAttachmentStrip(ts, st, hub, act)
-				buildComposerInput(ts, st, hub, true)
-			})
-		})
-
-		ui.Row().Style(s.Width(s.Fill), s.Padding(theme.Space1, theme.Space2, theme.Space2, theme.Space2), s.Gap(theme.Space1), s.Align(s.Center), s.NoShrink(true)).Children(func() {
-			viewLeadControl(ts, st, act)
-			ui.Spacer()
-			viewActionButtons(ts, st, hub)
-		})
-		viewDropVeil(act, dropping, theme.RadiusComposer, true)
 	})
 }
 
@@ -294,6 +230,9 @@ func composerKey(ts *theme.ThemeState, st *State, hub *session.Hub, key ui.Key, 
 	case key == ui.KeyUp && mods == ui.Alt && plain == "" && st.Trigger.Peek() == nil:
 		return hub.EditLastQueued()
 	case key == ui.KeyUp && mods == 0 && st.Trigger.Peek() == nil && !hub.EditingQueue() && !strings.Contains(plain, "\n"):
+		if plain == "" && len(hub.Pasted) == 0 && len(hub.Attachments) == 0 && !hub.BrowsingPromptHistory() && hub.EditLastQueued() {
+			return true
+		}
 		if next, ok := hub.NavigatePromptHistory(-1); ok {
 			setDraft(ts, st, hub, next)
 			hub.SaveActiveToBucket()

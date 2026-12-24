@@ -67,12 +67,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, bottomInset func() 
 		}
 	})
 
-	root := ui.Box().Style(style.Width(style.Fill), style.Height(style.Fill), style.Cursor(func() style.CursorShape {
-		if st.queueDragging.Get() {
-			return style.CursorGrabbing
-		}
-		return 0
-	})).Selectable()
+	root := ui.Box().Style(style.Width(style.Fill), style.Height(style.Fill)).Selectable()
 	st.watchNoteSelection(root)
 	rootSize := root.Size()
 	root.Children(func() {
@@ -356,12 +351,6 @@ func viewTimelineSlotWithContext(ts *theme.ThemeState, st *State, hub *session.H
 
 	case "user":
 		viewUserRow(ts, st, hub, slot)
-
-	case "queued":
-		viewQueuedRow(ts, st, hub, slot)
-
-	case "queued-toggle":
-		viewQueuedToggle(ts, st, hub, slot)
 
 	case "tools":
 		viewToolGroupSlot(ts, st, hub, slot)

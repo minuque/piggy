@@ -26,6 +26,7 @@ type State struct {
 	Rev            *ui.Signal[uint64]
 	Banner         *ui.Signal[Banner]
 	BannerExpanded *ui.Signal[bool]
+	Collapsed      *ui.Signal[bool]
 	Outdated       *ui.Signal[Outdated]
 	dismissed      map[string]string
 	external       *ui.Signal[bool]
@@ -45,6 +46,7 @@ func NewState() *State {
 		Rev:            ui.NewSignal(uint64(0)),
 		Banner:         ui.NewSignalFunc(Banner{}, sameBanner),
 		BannerExpanded: ui.NewSignal(false),
+		Collapsed:      ui.NewSignal(false),
 		Outdated:       ui.NewSignal(Outdated{}),
 		dismissed:      make(map[string]string),
 		external:       ui.NewSignal(false),
@@ -66,6 +68,7 @@ func (s *State) SyncHub(hub *session.Hub) {
 		(cur.Ext == nil) != (ext == nil)
 	if changed {
 		s.Active.Set(ActiveSnapshot{Board: b, Ext: ext})
+		s.Collapsed.Set(false)
 		if b != nil {
 			step := s.Step[b.ID]
 			if step < 0 || step >= len(b.Questions) {

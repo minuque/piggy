@@ -51,27 +51,30 @@
   "commonConfirm": "Confirm",
   "boardActions": "Question actions",
   "boardSelected": "Selected",
-  "boardCustomPlaceholder": "Or type your answer…",
+  "boardCustomPlaceholder": "Other answer, type directly…",
+  "boardCollapse": "Collapse question",
+  "boardExpand": "Expand question",
   "boardAnswerPlaceholder": "Type your answer…",
   "commonSubmit": "Submit",
   "boardSubmitAnswers": "Submit answers",
   "composerSteer": "Steer",
-  "queueFollowUpLabel": "Queued · {index}",
-  "@queueFollowUpLabel": {
+  "queueSteerLabel": "Steer",
+  "queueSteerWaiting": "After current step",
+  "queueHeldLabel": "Waiting to send",
+  "queueMoveUp": "Move up",
+  "queueMoveDown": "Move down",
+  "queueInterruptAndSend": "Interrupt & send",
+  "queueMoreActions": "More actions",
+  "queueMoreCount": "{count} more",
+  "@queueMoreCount": {
     "placeholders": {
-      "index": {
+      "count": {
         "type": "int"
       }
     }
   },
-  "queueSteerLabel": "Steer",
-  "queueHeldLabel": "Waiting to send",
-  "queueMoveUp": "Move up",
-  "queueMoveDown": "Move down",
-  "queueSendNow": "Send now",
-  "queueSendNowTooltip": "Send into the current turn",
-  "queueShowAll": "Show all {count} queued",
-  "@queueShowAll": {
+  "queueCollapsedCount": "{count} queued",
+  "@queueCollapsedCount": {
     "placeholders": {
       "count": {
         "type": "int"
@@ -80,7 +83,7 @@
   },
   "queueShowLess": "Show fewer",
   "queueEdit": "Edit",
-  "queueEditing": "Editing in the composer",
+  "queueEditingBadge": "Editing",
   "queueEditSave": "Update queued message",
   "queueEditSaving": "Updating queued message",
   "queueEditBlocked": "Answer the question to edit queued messages",

@@ -336,7 +336,12 @@ func (w *Workbench) viewMain() {
 		style.MinHeight(0),
 		w.viewEnter(),
 	).Children(func() {
-		w.chatArea = ui.Box().Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0)).Focusable().TabStop(false).
+		w.chatArea = ui.Box().Style(style.Grow(1), style.Width(style.Fill), style.MinHeight(0), style.Cursor(func() style.CursorShape {
+			if w.composer.Queue.Dragging.Get() {
+				return style.CursorGrabbing
+			}
+			return 0
+		})).Focusable().TabStop(false).
 			OnKey(func(ev ui.KeyEvent) bool { return w.handleChatKey(ev) }).
 			ObserveInput(func(ev ui.InputEvent) { w.handleChatInput(ev) })
 		w.chatArea.Children(func() {
@@ -353,7 +358,7 @@ func (w *Workbench) viewMain() {
 				if p := w.transcript.ActivePaneSig.Get(); p != nil && len(p.RowsSig.Get()) > 0 {
 					return false
 				}
-				if w.board.HasActive() || len(w.board.Banner.Get().Items) > 0 || w.board.Subagents.Shown() {
+				if w.board.HasActive() || len(w.board.Banner.Get().Items) > 0 || w.board.Subagents.Shown() || len(w.composer.Queue.Items.Get()) > 0 {
 					return false
 				}
 				for _, src := range w.dockNoticeSources() {
@@ -491,15 +496,29 @@ func (w *Workbench) viewMain() {
 					transcript.ScrollToEndButton(w.themeState, w.transcript, w.hub)
 				})
 				ui.Column().Style(style.Width(style.Fill), style.Background(style.Palette.Background)).Children(func() {
-					ui.Show(w.board.HasActive, func() {
-						board.View(w.themeState, w.board, w.hub)
-					})
-
-					w.viewDockNotices()
-					board.ViewExtensionStatus(w.themeState, w.board, w.hub)
-					ui.Show(func() bool { return w.board.Subagents.Shown() && !w.board.HasActive() }, func() {
-						board.ViewSubagents(w.themeState, w.board.Subagents, w.hub)
-					})
+					hasNotices := func() bool {
+						for _, src := range w.dockNoticeSources() {
+							if _, ok := src(); ok {
+								return true
+							}
+						}
+						return false
+					}
+					hasExtBanner := func() bool { return len(w.board.Banner.Get().Items) > 0 }
+					hasSubagents := func() bool { return w.board.Subagents.Shown() && !w.board.HasActive() }
+					hasQueue := func() bool { return len(w.composer.Queue.Items.Get()) > 0 }
+					hasBoard := w.board.HasActive
+					hasTray := func() bool {
+						return hasNotices() || hasExtBanner() || hasSubagents() || hasQueue() || hasBoard()
+					}
+					traySection := func(shown, hasPrev func() bool, body func()) {
+						ui.Show(shown, func() {
+							ui.Show(hasPrev, func() {
+								ui.Box().Style(style.Width(style.Fill), style.Height(1), style.Background(theme.BorderSubtle))
+							})
+							body()
+						})
+					}
 					composer.View(w.themeState, w.composer, w.hub, composer.Actions{
 						HasPickFiles:      w.pickFiles != nil,
 						PickFiles:         w.pickAndStageFiles,
@@ -518,6 +537,33 @@ func (w *Workbench) viewMain() {
 								w.workspace.ShowTab(w.hub, workspace.TabGit)
 							}
 						},
+						HasTray: hasTray,
+						TrayMaxHeight: func() float32 {
+							return chatSize.Get().Height * 0.5
+						},
+						Tray: func() {
+							w.viewDockNotices()
+							traySection(hasExtBanner, hasNotices, func() {
+								board.ViewExtensionStatus(w.themeState, w.board, w.hub)
+							})
+							traySection(hasSubagents, func() bool {
+								return hasNotices() || hasExtBanner()
+							}, func() {
+								kit.WithTray(func() {
+									board.ViewSubagents(w.themeState, w.board.Subagents, w.hub)
+								})
+							})
+							traySection(hasQueue, func() bool {
+								return hasNotices() || hasExtBanner() || hasSubagents()
+							}, func() {
+								composer.ViewQueueTray(w.themeState, w.composer, w.hub, hasBoard)
+							})
+							traySection(hasBoard, func() bool {
+								return hasNotices() || hasExtBanner() || hasSubagents() || hasQueue()
+							}, func() {
+								board.View(w.themeState, w.board, w.hub)
+							})
+						},
 					})
 					contextview.PreviewDialog(w.themeState, w.contextView, w.hub)
 				})
@@ -533,7 +579,7 @@ func (w *Workbench) viewMain() {
 }
 
 func (w *Workbench) viewDockNotices() {
-	kit.DockNoticeList(w.themeState, w.dockNoticeSources()...)
+	kit.TrayNoticeList(w.dockNoticeSources()...)
 }
 
 func (w *Workbench) dockNoticeSources() []kit.NoticeSource {

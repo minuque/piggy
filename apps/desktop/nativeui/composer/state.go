@@ -130,6 +130,7 @@ type State struct {
 	OnOpenQuote          func(session.ReplyQuote)
 	OnOpenBoard          func()
 	quoteEdit            quoteEdit
+	Queue                queueTray
 }
 
 func NewState() *State {
@@ -177,6 +178,7 @@ func NewState() *State {
 		GitDiffOpen:          ui.NewSignal(false),
 		gitDiffCache:         make(map[string]gitDiffCacheEntry),
 		quoteEdit:            newQuoteEdit(),
+		Queue:                newQueueTray(),
 	}
 }
 
@@ -456,6 +458,7 @@ func (s *State) SyncHub(ts *theme.ThemeState, hub *session.Hub) {
 		s.EditingQueueIndexSig.Set(0)
 	}
 	s.QueueSavingSig.Set(hub.QueueEditSaving())
+	s.syncQueue(hub)
 
 	cwd := hub.ActiveCwd()
 	if cwd != s.ActiveCwdSig.Peek() {
