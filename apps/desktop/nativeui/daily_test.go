@@ -35,7 +35,7 @@ func TestDailyPanelTakesTheMainAreaAndGivesItBack(t *testing.T) {
 		if err := tt.Click(entry); err != nil {
 			t.Fatal(err)
 		}
-		for deadline := time.Now().Add(5 * time.Second); !tt.HasText(session.Today()); time.Sleep(5 * time.Millisecond) {
+		for deadline := time.Now().Add(5 * time.Second); !tt.HasText(locales.DailyDispatch()); time.Sleep(5 * time.Millisecond) {
 			if time.Now().After(deadline) {
 				t.Fatal("the note did not open")
 			}

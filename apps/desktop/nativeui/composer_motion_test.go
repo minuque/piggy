@@ -224,6 +224,19 @@ func TestComposerFileDragShowsDropVeilAndStillTakesTheDrop(t *testing.T) {
 	}
 }
 
+func findInMainArea(tt *ui.Tester, text string) (ui.Rect, bool) {
+	edge, ok := tt.Find(locales.SidebarResize())
+	if !ok {
+		return ui.Rect{}, false
+	}
+	for _, info := range tt.AccessAll() {
+		if info.Name == text && info.Bounds.X >= edge.X {
+			return info.Bounds, true
+		}
+	}
+	return ui.Rect{}, false
+}
+
 func TestWelcomeHomeSplitAndSettle(t *testing.T) {
 	wb := NewWorkbench(WorkbenchOptions{})
 	wb.hub.Connected = true
@@ -257,14 +270,14 @@ func TestWelcomeHomeSplitAndSettle(t *testing.T) {
 	tt.Type("首页直接开打")
 	tt.Key(0, ui.KeyEnter)
 	tt.Frame()
-	startBubble, ok := tt.Find("首页直接开打")
+	startBubble, ok := findInMainArea(tt, "首页直接开打")
 	if !ok || startBubble.Y < homeInput.Y-24 {
 		t.Fatalf("expected first bubble to launch from centered composer (y≈%v), got ok=%v rect=%v", homeInput.Y, ok, startBubble)
 	}
 	tt.Advance(600 * time.Millisecond)
 	tt.Frame()
 
-	bubble, ok := tt.Find("首页直接开打")
+	bubble, ok := findInMainArea(tt, "首页直接开打")
 	if !ok || bubble.Y > 200 {
 		t.Fatalf("expected first message bubble near top, got ok=%v rect=%v", ok, bubble)
 	}
@@ -287,8 +300,8 @@ func TestWelcomeHomeProjectPopoverSwitch(t *testing.T) {
 		ServerID:        "srv-1",
 		ProtocolVersion: gateway.ProtocolVersion,
 		Sessions: []gateway.SessionMetadata{
-			{ID: "s1", SessionName: "甲", Cwd: `G:\AICode\piggy`, UpdatedAt: 200},
-			{ID: "s2", SessionName: "乙", Cwd: `G:\AICode\other-repo`, UpdatedAt: 100},
+			{ID: "s1", SessionName: "甲", Cwd: "/w/piggy", UpdatedAt: 200},
+			{ID: "s2", SessionName: "乙", Cwd: "/w/other-repo", UpdatedAt: 100},
 		},
 	})
 	tt := ui.NewTester(wb.View, 1100, 720)
