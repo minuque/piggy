@@ -493,37 +493,51 @@ func (s *State) appendSlot(p *SessionPane, next []*RowSlot, r session.TimelineRo
 	return append(next, slot)
 }
 
-func syncMarkdownTheme(c *ui.Context, ts *theme.ThemeState, st *State) {
-	t := c.Theme()
-	bodyFont := ts.BodyFont()
-	bodySize := ts.MarkdownSize.Get()
-	lineHeight := ts.MarkdownLineHeight.Get()
-	codeFont := ts.CodeFont.Get()
-	codeSize := ts.CodeSize.Get()
+type mdThemeKey struct {
+	dark       bool
+	bodyFont   string
+	bodySize   float32
+	lineHeight float32
+	codeFont   string
+	codeSize   float32
+}
+
+func readMarkdownThemeKey(c *ui.Context, ts *theme.ThemeState) mdThemeKey {
+	return mdThemeKey{
+		dark:       c.Theme().Dark,
+		bodyFont:   ts.BodyFont(),
+		bodySize:   ts.MarkdownSize.Get(),
+		lineHeight: ts.MarkdownLineHeight.Get(),
+		codeFont:   ts.CodeFont.Get(),
+		codeSize:   ts.CodeSize.Get(),
+	}
+}
+
+func applyMarkdownTheme(c *ui.Context, ts *theme.ThemeState, st *State, key mdThemeKey) {
 	if st.mdThemeReady &&
-		st.mdDark == t.Dark &&
-		st.mdUIFont == bodyFont &&
-		st.mdUISize == bodySize &&
-		st.mdLineHeight == lineHeight &&
-		st.mdCodeFont == codeFont &&
-		st.mdCodeSize == codeSize {
+		st.mdDark == key.dark &&
+		st.mdUIFont == key.bodyFont &&
+		st.mdUISize == key.bodySize &&
+		st.mdLineHeight == key.lineHeight &&
+		st.mdCodeFont == key.codeFont &&
+		st.mdCodeSize == key.codeSize {
 		return
 	}
-	mt := ts.MarkdownTheme(t)
-	typographyChanged := st.mdThemeReady && (st.mdDark != t.Dark ||
-		st.mdUIFont != bodyFont ||
-		st.mdUISize != bodySize ||
-		st.mdLineHeight != lineHeight ||
-		st.mdCodeFont != codeFont ||
-		st.mdCodeSize != codeSize)
+	mt := ts.MarkdownTheme(c.Theme())
+	typographyChanged := st.mdThemeReady && (st.mdDark != key.dark ||
+		st.mdUIFont != key.bodyFont ||
+		st.mdUISize != key.bodySize ||
+		st.mdLineHeight != key.lineHeight ||
+		st.mdCodeFont != key.codeFont ||
+		st.mdCodeSize != key.codeSize)
 	st.MDOpts.Theme = mt
 	st.UserMDOpts.Theme = mt
-	st.mdDark = t.Dark
-	st.mdUIFont = bodyFont
-	st.mdUISize = bodySize
-	st.mdLineHeight = lineHeight
-	st.mdCodeFont = codeFont
-	st.mdCodeSize = codeSize
+	st.mdDark = key.dark
+	st.mdUIFont = key.bodyFont
+	st.mdUISize = key.bodySize
+	st.mdLineHeight = key.lineHeight
+	st.mdCodeFont = key.codeFont
+	st.mdCodeSize = key.codeSize
 	st.mdThemeReady = true
 	if typographyChanged {
 		st.mdFontRev.Update(func(v uint64) uint64 { return v + 1 })

@@ -32,8 +32,10 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, bottomInset func() 
 	}
 	st.bottomInset = func() float32 { return ui.Untrack(bottomInset) }
 	c := ui.Current()
-	ui.Effect(func() {
-		syncMarkdownTheme(c, ts, st)
+	ui.Watch(func() mdThemeKey {
+		return readMarkdownThemeKey(c, ts)
+	}, func(key, _ mdThemeKey) {
+		applyMarkdownTheme(c, ts, st, key)
 	})
 	var stopTick func()
 	var tick func()

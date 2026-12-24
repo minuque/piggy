@@ -374,7 +374,6 @@ func (w *Workbench) viewMain() {
 					w.homeProjectPopOpen.Set(false)
 				}
 			}
-			syncHomeMode(isHome.Peek())
 			ui.Watch(isHome.Get, func(home, _ bool) {
 				syncHomeMode(home)
 			})
