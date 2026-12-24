@@ -233,6 +233,7 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 					})
 				})
 			})
+			viewToolGroupExtras(ts, st, hub, slot)
 		})
 	})
 }

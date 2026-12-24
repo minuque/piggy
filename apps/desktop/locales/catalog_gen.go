@@ -20193,3 +20193,231 @@ func UsageBalanceLabel() string {
 func (msgs Messages) UsageBalanceLabel() string {
 	return Catalog.Format(msgs.locale, "usageBalanceLabel", nil)
 }
+
+// TaskKindSubagent says "Subagent"
+// in the language the app shows.
+func TaskKindSubagent() string {
+	return Catalog.Say("taskKindSubagent", nil)
+}
+
+// TaskKindSubagent says "Subagent"
+// in the language of msgs.
+func (msgs Messages) TaskKindSubagent() string {
+	return Catalog.Format(msgs.locale, "taskKindSubagent", nil)
+}
+
+// TaskKindDispatch says "Dispatched"
+// in the language the app shows.
+func TaskKindDispatch() string {
+	return Catalog.Say("taskKindDispatch", nil)
+}
+
+// TaskKindDispatch says "Dispatched"
+// in the language of msgs.
+func (msgs Messages) TaskKindDispatch() string {
+	return Catalog.Format(msgs.locale, "taskKindDispatch", nil)
+}
+
+// TaskKindTerminal says "Terminal"
+// in the language the app shows.
+func TaskKindTerminal() string {
+	return Catalog.Say("taskKindTerminal", nil)
+}
+
+// TaskKindTerminal says "Terminal"
+// in the language of msgs.
+func (msgs Messages) TaskKindTerminal() string {
+	return Catalog.Format(msgs.locale, "taskKindTerminal", nil)
+}
+
+// TaskKindBash says "Background command"
+// in the language the app shows.
+func TaskKindBash() string {
+	return Catalog.Say("taskKindBash", nil)
+}
+
+// TaskKindBash says "Background command"
+// in the language of msgs.
+func (msgs Messages) TaskKindBash() string {
+	return Catalog.Format(msgs.locale, "taskKindBash", nil)
+}
+
+// TaskWaiting says "Needs attention"
+// in the language the app shows.
+func TaskWaiting() string {
+	return Catalog.Say("taskWaiting", nil)
+}
+
+// TaskWaiting says "Needs attention"
+// in the language of msgs.
+func (msgs Messages) TaskWaiting() string {
+	return Catalog.Format(msgs.locale, "taskWaiting", nil)
+}
+
+// TaskGoConfirm says "Review"
+// in the language the app shows.
+func TaskGoConfirm() string {
+	return Catalog.Say("taskGoConfirm", nil)
+}
+
+// TaskGoConfirm says "Review"
+// in the language of msgs.
+func (msgs Messages) TaskGoConfirm() string {
+	return Catalog.Format(msgs.locale, "taskGoConfirm", nil)
+}
+
+// TaskOpenSession says "Open session"
+// in the language the app shows.
+func TaskOpenSession() string {
+	return Catalog.Say("taskOpenSession", nil)
+}
+
+// TaskOpenSession says "Open session"
+// in the language of msgs.
+func (msgs Messages) TaskOpenSession() string {
+	return Catalog.Format(msgs.locale, "taskOpenSession", nil)
+}
+
+// TaskSectionResult says "Result"
+// in the language the app shows.
+func TaskSectionResult() string {
+	return Catalog.Say("taskSectionResult", nil)
+}
+
+// TaskSectionResult says "Result"
+// in the language of msgs.
+func (msgs Messages) TaskSectionResult() string {
+	return Catalog.Format(msgs.locale, "taskSectionResult", nil)
+}
+
+// TaskSectionError says "Error"
+// in the language the app shows.
+func TaskSectionError() string {
+	return Catalog.Say("taskSectionError", nil)
+}
+
+// TaskSectionError says "Error"
+// in the language of msgs.
+func (msgs Messages) TaskSectionError() string {
+	return Catalog.Format(msgs.locale, "taskSectionError", nil)
+}
+
+// TaskSectionWaiting says "Waiting for you"
+// in the language the app shows.
+func TaskSectionWaiting() string {
+	return Catalog.Say("taskSectionWaiting", nil)
+}
+
+// TaskSectionWaiting says "Waiting for you"
+// in the language of msgs.
+func (msgs Messages) TaskSectionWaiting() string {
+	return Catalog.Format(msgs.locale, "taskSectionWaiting", nil)
+}
+
+// TaskSectionActivity says "Activity"
+// in the language the app shows.
+func TaskSectionActivity() string {
+	return Catalog.Say("taskSectionActivity", nil)
+}
+
+// TaskSectionActivity says "Activity"
+// in the language of msgs.
+func (msgs Messages) TaskSectionActivity() string {
+	return Catalog.Format(msgs.locale, "taskSectionActivity", nil)
+}
+
+// TaskSectionPrompt says "Task"
+// in the language the app shows.
+func TaskSectionPrompt() string {
+	return Catalog.Say("taskSectionPrompt", nil)
+}
+
+// TaskSectionPrompt says "Task"
+// in the language of msgs.
+func (msgs Messages) TaskSectionPrompt() string {
+	return Catalog.Format(msgs.locale, "taskSectionPrompt", nil)
+}
+
+// TaskGenerating says "Generating"
+// in the language the app shows.
+func TaskGenerating() string {
+	return Catalog.Say("taskGenerating", nil)
+}
+
+// TaskGenerating says "Generating"
+// in the language of msgs.
+func (msgs Messages) TaskGenerating() string {
+	return Catalog.Format(msgs.locale, "taskGenerating", nil)
+}
+
+// TaskRunningVerb says "Running {tool}"
+// in the language the app shows.
+func TaskRunningVerb(tool string) string {
+	return Catalog.Say("taskRunningVerb", map[string]any{"tool": tool})
+}
+
+// TaskRunningVerb says "Running {tool}"
+// in the language of msgs.
+func (msgs Messages) TaskRunningVerb(tool string) string {
+	return Catalog.Format(msgs.locale, "taskRunningVerb", map[string]any{"tool": tool})
+}
+
+// WorkBarRunning says "{count} background tasks running"
+// in the language the app shows.
+func WorkBarRunning(count int) string {
+	return Catalog.Say("workBarRunning", map[string]any{"count": count})
+}
+
+// WorkBarRunning says "{count} background tasks running"
+// in the language of msgs.
+func (msgs Messages) WorkBarRunning(count int) string {
+	return Catalog.Format(msgs.locale, "workBarRunning", map[string]any{"count": count})
+}
+
+// WorkBarDetails says "Details"
+// in the language the app shows.
+func WorkBarDetails() string {
+	return Catalog.Say("workBarDetails", nil)
+}
+
+// WorkBarDetails says "Details"
+// in the language of msgs.
+func (msgs Messages) WorkBarDetails() string {
+	return Catalog.Format(msgs.locale, "workBarDetails", nil)
+}
+
+// WorkBarCollapse says "Collapse"
+// in the language the app shows.
+func WorkBarCollapse() string {
+	return Catalog.Say("workBarCollapse", nil)
+}
+
+// WorkBarCollapse says "Collapse"
+// in the language of msgs.
+func (msgs Messages) WorkBarCollapse() string {
+	return Catalog.Format(msgs.locale, "workBarCollapse", nil)
+}
+
+// WorkBarStop says "Stop"
+// in the language the app shows.
+func WorkBarStop() string {
+	return Catalog.Say("workBarStop", nil)
+}
+
+// WorkBarStop says "Stop"
+// in the language of msgs.
+func (msgs Messages) WorkBarStop() string {
+	return Catalog.Format(msgs.locale, "workBarStop", nil)
+}
+
+// WorkBarStopAll says "Stop all background tasks"
+// in the language the app shows.
+func WorkBarStopAll() string {
+	return Catalog.Say("workBarStopAll", nil)
+}
+
+// WorkBarStopAll says "Stop all background tasks"
+// in the language of msgs.
+func (msgs Messages) WorkBarStopAll() string {
+	return Catalog.Format(msgs.locale, "workBarStopAll", nil)
+}

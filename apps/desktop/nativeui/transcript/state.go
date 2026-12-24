@@ -70,6 +70,7 @@ type State struct {
 	HistoryError     *ui.Signal[string]
 	OlderLoading     *ui.Signal[bool]
 	expandRev        *ui.Signal[uint64]
+	taskRev          *ui.Signal[uint64]
 	Activity         *ui.Signal[*gateway.SessionActivity]
 	ActivityLabel    *ui.Signal[string]
 	ActivityOverride *ui.Signal[string]
@@ -105,6 +106,9 @@ type State struct {
 	OnOpenFile       func(path string, line int)
 	OnOpenTerminal   func(id string)
 	HasTerminal      func(id string) bool
+	ReadTerminal     func(id string) (session.TerminalSnapshot, bool)
+	StopTerminal     func(id string)
+	OpenURL          func(url string)
 	OnOpenSession    func(id string)
 	OnOpenDaily      func(date string)
 	OnOpenBoard      func()
@@ -116,7 +120,8 @@ type State struct {
 	CanAnnotate      func() bool
 	noteState
 	revealState
-	OnNote func(entryID, quote, comment string, send bool)
+	taskPreview taskPreviewState
+	OnNote      func(entryID, quote, comment string, send bool)
 }
 
 func NewState(hub *session.Hub, openExternal func(string)) *State {
@@ -142,6 +147,7 @@ func NewState(hub *session.Hub, openExternal func(string)) *State {
 		HistoryError:     ui.NewSignal(""),
 		OlderLoading:     ui.NewSignal(false),
 		expandRev:        ui.NewSignal(uint64(0)),
+		taskRev:          ui.NewSignal(uint64(0)),
 		Activity:         ui.NewSignalFunc[*gateway.SessionActivity](nil, activityEqual),
 		ActivityLabel:    ui.NewSignal(locales.ActivityWorking()),
 		ActivityOverride: ui.NewSignal(""),
@@ -164,6 +170,7 @@ func NewState(hub *session.Hub, openExternal func(string)) *State {
 		codeCache:        make(map[string]*codeCacheEntry),
 		mdFontRev:        ui.NewSignal(uint64(0)),
 		noteState:        newNoteState(),
+		taskPreview:      newTaskPreviewState(),
 	}
 	st.MDOpts = markdown.Options{
 		ShareSelection: true,
@@ -184,6 +191,10 @@ func NewState(hub *session.Hub, openExternal func(string)) *State {
 	}
 	st.UserMDOpts = st.userMarkdownOptions()
 	return st
+}
+
+func (s *State) BumpTasks() {
+	s.taskRev.Update(func(v uint64) uint64 { return v + 1 })
 }
 
 func (s *State) ResetScroll() {

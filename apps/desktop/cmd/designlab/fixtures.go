@@ -450,10 +450,26 @@ func subagentSessions() []*labSession {
 func subagentHistory() []gateway.TranscriptItem {
 	spawnCall, spawnRes := toolPair("tk-spawn", "subagent_spawn", ts(61), map[string]any{"name": "reviewer", "task": "审查 composer 的输入法处理"}, "Started reviewer on anthropic/claude-opus-5-5.", false)
 	spawnRes.Details = json.RawMessage(`{"subject":{"name":"reviewer","sessionId":"s-child","state":"working"}}`)
+	spawnSendCall, spawnSendRes := toolPair("tk-spawn-send", "subagent_send", ts(61), map[string]any{"to": "reviewer", "message": "顺便看一下中文候选词确认"}, "Sent to reviewer.", false)
+	spawnSendRes.Details = json.RawMessage(`{"subject":{"name":"reviewer","sessionId":"s-child","state":"working"}}`)
+	e2eCall, e2eRes := toolPair("tk-e2e", "subagent_spawn", ts(61), map[string]any{"name": "e2e", "task": "跑完整 e2e 并定位失败"}, "Started e2e on anthropic/claude-opus-5-5.", false)
+	e2eRes.Details = json.RawMessage(`{"subject":{"name":"e2e","sessionId":"s-sub-e2e","state":"failed"}}`)
 	sendCall, sendRes := toolPair("tk-send", "subagent_send", ts(61), map[string]any{"to": "searcher", "message": "再查一遍 theme 目录"}, "Sent to searcher.", false)
 	sendRes.Details = json.RawMessage(`{"subject":{"name":"searcher","sessionId":"s-sub-search","state":"working"}}`)
 	stopCall, stopRes := toolPair("tk-stop", "subagent_stop", ts(61), map[string]any{"name": "docs"}, "docs · stopped", false)
 	stopRes.Details = json.RawMessage(`{"subject":{"name":"docs","sessionId":"s-sub-docs","state":"stopped"}}`)
+	dispAskCall, dispAskRes := toolPair("tk-dp-ask", "dispatch_task", ts(61), map[string]any{"title": "选择缓存方案", "prompt": "比较 Redis 和内存 LRU"}, "Dispatched task t-ask.", false)
+	dispAskRes.Details = json.RawMessage(`{"subject":{"taskId":"t-ask","sessionId":"s-ask","title":"选择缓存方案","status":"waiting_ask","strategy":"shared-readonly"}}`)
+	dispRunCall, dispRunRes := toolPair("tk-dp-run", "dispatch_task", ts(61), map[string]any{"title": "升级依赖", "prompt": "升级小版本并跑检查"}, "Dispatched task t-run.", false)
+	dispRunRes.Details = json.RawMessage(`{"subject":{"taskId":"t-run","sessionId":"s-dp-run","title":"升级依赖","status":"running","strategy":"git-worktree"}}`)
+	termCall, termRes := toolPair("tk-term", "terminal_open", ts(61), map[string]any{"command": "pnpm dev", "title": "官网"}, "listening on :5173", false)
+	termRes.Details = json.RawMessage(`{"subject":{"terminalId":"term-lab-1","title":"官网","command":"pnpm dev","status":"running","ports":[5173]}}`)
+	drawCall, drawRes := toolPair("tk-draw", "generate_images", ts(61), map[string]any{"provider": "openrouter", "model": "google/gemini-3-pro-image", "prompt": "封面备选"}, "Saved images.", false)
+	drawRes.Content = append(drawRes.Content, labCover("#27324f", "#6e79d6"), labCover("#e9d9c8", "#7f9c8b"))
+	drawRes.Details = json.RawMessage(`{"subject":{"provider":"openrouter","model":"google/gemini-3-pro-image","stopReason":"stop","images":[{"path":"cover-1.png","mimeType":"image/png"},{"path":"cover-2.png","mimeType":"image/png"}]}}`)
+	drawFailCall, drawFailRes := toolPair("tk-draw-fail", "generate_images", ts(61), map[string]any{"provider": "openrouter", "model": "google/gemini-3-pro-image", "prompt": "4K 封面"}, "429 rate limited", true)
+	drawFailRes.Details = json.RawMessage(`{"subject":{"provider":"openrouter","model":"google/gemini-3-pro-image","stopReason":"error","errorMessage":"429 rate limited","images":[]}}`)
+	drawRunCall := call("tk-draw-run", "generate_images", map[string]any{"provider": "openrouter", "model": "google/gemini-3-pro-image", "prompt": "深色封面"})
 	report := func(id, name, session, state, body string) gateway.TranscriptItem {
 		return systemAt(id, ts(62), gateway.SystemEvent{
 			Kind:       "extension_message",
@@ -463,8 +479,8 @@ func subagentHistory() []gateway.TranscriptItem {
 		})
 	}
 	return []gateway.TranscriptItem{
-		assistantAt("tk-a2", ts(61), spawnCall, sendCall, stopCall),
-		spawnRes, sendRes, stopRes,
+		assistantAt("tk-a2", ts(61), spawnCall, spawnSendCall, e2eCall, sendCall, stopCall, dispAskCall, dispRunCall, termCall, drawCall, drawFailCall, drawRunCall),
+		spawnRes, spawnSendRes, e2eRes, sendRes, stopRes, dispAskRes, dispRunRes, termRes, drawRes, drawFailRes,
 		report("tk-r1", "searcher", "s-sub-search", "idle", "没有发现硬编码颜色，`theme` 之外也没有字号字面量。"),
 		systemAt("tk-p1", ts(62), gateway.SystemEvent{
 			Kind:       "extension_message",
@@ -473,6 +489,12 @@ func subagentHistory() []gateway.TranscriptItem {
 			Subject:    json.RawMessage(`{"sessionId":"s-queue","title":"接口联调","kind":"message"}`),
 		}),
 		report("tk-r2", "e2e", "s-sub-e2e", "failed", "429 rate limited: retry after 60s"),
+		systemAt("tk-r3", ts(62), gateway.SystemEvent{
+			Kind:       "extension_message",
+			CustomType: "piggy.dispatch",
+			Content:    []gateway.ContentPart{text("<sender kind=\"dispatch\" task=\"t-merge\" session=\"s-dp-merge\" name=\"重写登录页\" state=\"completed\">\n登录页已改成原生表单，校验保持不变。\n</sender>")},
+			Subject:    json.RawMessage(`{"taskId":"t-merge","sessionId":"s-dp-merge","title":"重写登录页","status":"completed"}`),
+		}),
 	}
 }
 

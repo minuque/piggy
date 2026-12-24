@@ -79,6 +79,7 @@ type State struct {
 	mu          sync.Mutex
 	panes       map[string][]*Pane
 	activeBySes map[string]string
+	retained    retainedStore
 	defaultCwd  string
 	runID       string
 	seq         atomic.Int64
@@ -292,8 +293,10 @@ func (s *State) handleLink(pane *Pane, link string) bool {
 
 func (s *State) handlePaneExit(pane *Pane, code int) {
 	tail := ""
+	raw := ""
 	if pane.Term != nil {
-		tail = tailLines(pane.Term.Text(), 40)
+		raw = pane.Term.Text()
+		tail = tailLines(raw, 40)
 	}
 	s.mu.Lock()
 	closed := pane.closed
@@ -301,6 +304,7 @@ func (s *State) handlePaneExit(pane *Pane, code int) {
 	pane.Status = "exited"
 	pane.ExitCode = &c
 	pane.Ports = nil
+	s.saveRetainedLocked(pane, raw, closed)
 	select {
 	case <-pane.stopScan:
 	default:
@@ -415,6 +419,7 @@ func (s *State) CloseTab(sessionID, id string) bool {
 		}
 	}
 	nextActive := s.activeBySes[sessionID]
+	term := target.Term
 	select {
 	case <-target.stopScan:
 	default:
@@ -422,8 +427,12 @@ func (s *State) CloseTab(sessionID, id string) bool {
 	}
 	s.mu.Unlock()
 
-	if target.Term != nil {
-		_ = target.Term.Close()
+	if term != nil {
+		raw := term.Text()
+		s.mu.Lock()
+		s.saveRetainedLocked(target, raw, true)
+		s.mu.Unlock()
+		_ = term.Close()
 	}
 	s.runUI(func() {
 		if s.ActiveSession.Peek() == sessionID {
@@ -456,6 +465,10 @@ func (s *State) CloseAll() {
 			close(p.stopScan)
 		}
 		if p.Term != nil {
+			raw := p.Term.Text()
+			s.mu.Lock()
+			s.saveRetainedLocked(p, raw, true)
+			s.mu.Unlock()
 			_ = p.Term.Close()
 		}
 	}

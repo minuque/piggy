@@ -494,6 +494,10 @@ func viewExtensionRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 			viewPiggyCard(ts, st, hub, slot.ID, row.ExtCard)
 			return
 		}
+		if (row.Subagent != nil && row.Subagent.Kind == "report") || row.Dispatch != nil {
+			viewReportPreviewLine(ts, st, hub, slot.ID, row)
+			return
+		}
 		n := notice{key: "ext:" + slot.ID, icon: "puzzle", title: row.EventTitle, detail: row.EventDetail}
 		if row.Subagent != nil {
 			n.icon = "bot"

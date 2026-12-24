@@ -49,14 +49,7 @@ func TestSubagentConversationFlow(t *testing.T) {
 		Content: []gateway.ContentPart{{Type: "text", Text: "<sender kind=\"subagent\" name=\"reviewer\" state=\"idle\">\n没有问题\n</sender>"}},
 		Subject: json.RawMessage(`{"name":"reviewer","sessionId":"s1","state":"idle","kind":"report"}`),
 	}})
-	var bar ui.AccessInfo
-	for _, info := range tt.AccessAll() {
-		if info.Name == "searcher" && info.Bounds.Y > bar.Bounds.Y {
-			bar = info
-		}
-	}
-	tt.ClickAt(bar.Bounds.Center())
-	tt.Advance(time.Second)
+	click(locales.WorkBarDetails())
 	if !tt.HasText(locales.SubagentGroupRunning()) || !tt.HasText(locales.SubagentGroupArchived()) || tt.HasText(locales.SubagentRestore()) {
 		t.Fatal("panel must show the running group and a folded archive")
 	}
@@ -64,11 +57,10 @@ func TestSubagentConversationFlow(t *testing.T) {
 	if !tt.HasText(locales.SubagentRestore()) {
 		t.Fatal("opened archive must offer restore")
 	}
-	tt.Key(0, ui.KeyEscape)
-	tt.Advance(time.Second)
+	click(locales.WorkBarCollapse())
 
 	click(locales.SubagentReported("reviewer") + " 没有问题")
-	click(locales.SubagentOpen())
+	click(locales.TaskOpenSession())
 	if wb.hub.ActiveSessionID != "s1" {
 		t.Fatalf("report opened %q", wb.hub.ActiveSessionID)
 	}

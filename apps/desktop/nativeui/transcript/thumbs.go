@@ -24,6 +24,9 @@ type ToolThumbSpec struct {
 func collectToolGroupThumbs(row session.TimelineRow) []ToolThumbSpec {
 	var out []ToolThumbSpec
 	for idx, step := range row.Steps {
+		if step.Tool != nil && step.Tool.ToolName == "generate_images" {
+			continue
+		}
 		out = append(out, collectToolStepThumbs(fmt.Sprintf("%s:tl:%d", row.ID, idx), step.Tool)...)
 	}
 	return out

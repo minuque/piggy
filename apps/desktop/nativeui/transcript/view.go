@@ -106,6 +106,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, bottomInset func() 
 		viewNoteLayer(ts, st, root)
 	})
 	viewImageLightbox(ts, st)
+	viewTaskPreviewDialog(ts, st, hub)
 	kit.Confirm(st.ForkOpen, locales.ForkConfirmTitle(), locales.ForkConfirmBody(), locales.CommonCancel(), locales.CommonConfirm(), func() {
 		hub.ForkSession(st.forkEntryID)
 	})
@@ -484,7 +485,7 @@ func viewTimelineSlotWithContext(ts *theme.ThemeState, st *State, hub *session.H
 		viewShellRow(ts, st, hub, slot)
 
 	case "task":
-		viewTaskRow(ts, hub, slot)
+		viewTaskRow(ts, st, hub, slot)
 
 	case "history-older":
 		viewOlderHistoryRow(ts, st, hub)

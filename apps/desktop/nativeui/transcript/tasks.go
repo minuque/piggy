@@ -15,42 +15,6 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
-func taskStatusLabel(task *gateway.TaskInfo) string {
-	isBash := task.Kind == "bash"
-	switch task.Status {
-	case "running":
-		if isBash {
-			return locales.TaskBgRunning()
-		}
-		return locales.TaskAgentRunning()
-	case "queued":
-		if isBash {
-			return locales.TaskBgQueued()
-		}
-		return locales.TaskAgentQueued()
-	case "completed":
-		if isBash {
-			return locales.TaskBgDone()
-		}
-		return locales.TaskAgentDone()
-	case "failed":
-		if isBash {
-			return locales.TaskBgFailed()
-		}
-		return locales.TaskAgentFailed()
-	case "stopped":
-		if isBash {
-			return locales.TaskBgStopped()
-		}
-		return locales.TaskAgentStopped()
-	default:
-		if isBash {
-			return locales.TaskBgStatus(task.Status)
-		}
-		return locales.TaskStatus(task.Status)
-	}
-}
-
 func taskIndicator(status string) {
 	switch status {
 	case "running":
@@ -192,83 +156,31 @@ func viewToolTaskCard(ts *theme.ThemeState, hub *session.Hub, key string, entry 
 	})
 }
 
-func viewTaskRow(ts *theme.ThemeState, hub *session.Hub, slot *RowSlot) {
-	ui.Dynamic(func() {
-		row := slot.Row.Get()
-		if row.Item == nil || row.Item.Task == nil {
-			return
-		}
-		task := row.Item.Task
-		desc := task.Description
-		if desc == "" {
-			desc = task.Command
-		}
-		if desc == "" {
-			desc = task.ID
-		}
-		lbl := taskStatusLabel(task)
-		labelCol := style.Palette.TextMuted
-		if task.Status == "failed" {
-			labelCol = style.Palette.Danger
-		}
-		canOpen := task.Kind == "agent" && task.SessionID != "" && hub != nil
-
-		ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center)).Children(func() {
-			ui.Column().Style(
-				style.MaxWidth(ts.ChatWidthLength),
-				style.Width(style.Fill),
-				style.Gap(theme.Space1),
-			).Children(func() {
-				rowEl := ui.Row().Style(
+func viewTaskRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlot) {
+	ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center)).Children(func() {
+		ui.Column().Style(
+			style.MaxWidth(ts.ChatWidthLength),
+			style.Width(style.Fill),
+		).Children(func() {
+			ui.Show(func() bool {
+				row := slot.Row.Get()
+				return row.Item != nil && row.Item.Task != nil
+			}, func() {
+				ui.Column().Key("taskbox:"+slot.ID).Style(
 					style.Width(style.Fill),
-					style.Padding(theme.Space2, theme.Space3),
 					style.Radius(theme.RadiusMD),
-					style.Background(theme.StatusBarBg),
 					style.BorderWidth(1),
-					style.BorderColor(theme.BorderSubtle),
-					style.Align(style.Center),
-					style.Gap(theme.Space2),
-				)
-				if canOpen {
-					rowEl.Style(style.Cursor(style.CursorPointer), style.Hover(style.Background(theme.HoverBg))).OnClick(func() {
-						hub.SelectSession(task.SessionID)
+					style.BorderColor(style.Palette.Border),
+					style.Overflow(style.Clip),
+				).Children(func() {
+					viewTaskBoxRow(ts, st, hub, "task:"+slot.ID, func() session.WorkItem {
+						row := slot.Row.Get()
+						if row.Item == nil || row.Item.Task == nil {
+							return session.WorkItem{}
+						}
+						return session.BashTaskWorkItem(row.Item.Task)
 					})
-				}
-				rowEl.Children(func() {
-					taskIndicator(task.Status)
-					running := task.Status == "running"
-					kit.RollText(lbl, running, theme.Text(theme.TextSM), style.FontWeight(500), style.When(!running, style.TextColor(labelCol)), style.NoShrink(true)).
-						Style(style.NoShrink(true), kit.WidthTransition(), style.When(running, style.TextColor(style.Palette.TextMuted)))
-					if desc != "" {
-						kit.CutTip(ui.Text("· "+desc).Style(
-							theme.Text(theme.TextSM),
-							style.TextColor(style.Palette.TextMuted),
-							style.SingleLine(true),
-							style.Grow(1),
-							style.MinWidth(0),
-						))
-					} else {
-						ui.Spacer()
-					}
-					if task.StartedAt > 0 && task.CompletedAt > task.StartedAt {
-						ui.Text(session.FormatDurationShort(task.CompletedAt-task.StartedAt)).Style(
-							style.Font(ts.BodyFont),
-							theme.Text(theme.TextSM),
-							style.TextColor(style.Palette.TextMuted),
-							style.NoShrink(true),
-						)
-					}
-					if canOpen {
-						theme.StaticIconFor(rowEl, "chevron-right", 14, style.Palette.TextMuted, style.Palette.Text)
-					}
 				})
-				if task.Status == "failed" && task.Error != "" {
-					ui.Text(session.FirstLine(task.Error)).Selectable().Style(
-						theme.Text(theme.TextSM),
-						style.TextColor(style.Palette.Danger),
-						style.Padding(0, theme.Space3),
-					)
-				}
 			})
 		})
 	})

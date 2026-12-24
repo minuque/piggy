@@ -204,6 +204,27 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 	w.transcript.OnOpenFile = func(p string, line int) { w.workspace.OpenFile(w.hub, p, line) }
 	w.transcript.OnOpenTerminal = func(id string) { w.openSessionChild(w.hub.ActiveSessionID, sidebar.ChildTerminal, id) }
 	w.transcript.HasTerminal = func(id string) bool { return w.terminal.HasPane(w.activeSessionID.Get(), id) }
+	w.transcript.ReadTerminal = func(id string) (session.TerminalSnapshot, bool) {
+		_ = w.terminal.Rev.Get()
+		rec, ok := w.terminal.SnapshotOf(w.activeSessionID.Get(), id)
+		if !ok {
+			return session.TerminalSnapshot{}, false
+		}
+		return session.TerminalSnapshot{
+			ID: rec.ID, SessionID: rec.SessionID, Title: rec.Title, Command: rec.Command,
+			Status: rec.Status, ExitCode: rec.ExitCode, Ports: rec.Ports, Output: rec.Output, Closed: rec.Closed,
+		}, true
+	}
+	w.transcript.StopTerminal = func(id string) { w.terminal.CloseTab(w.activeSessionID.Peek(), id) }
+	w.transcript.OpenURL = func(raw string) {
+		if w.browser != nil {
+			w.browser.OpenURL(w.activeSessionID.Peek(), raw)
+			return
+		}
+		if opts.OpenExternal != nil {
+			opts.OpenExternal(raw)
+		}
+	}
 	w.transcript.OnOpenSession = w.hub.SelectSession
 	w.transcript.OnOpenDaily = w.daily.Show
 	w.transcript.OnOpenBoard = w.openBoard

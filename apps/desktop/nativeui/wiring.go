@@ -103,6 +103,25 @@ func (w *Workbench) buildHubHooks(opts WorkbenchOptions) session.HubHooks {
 		OnDailyComments: func(date string, comments []gateway.DailyComment) {
 			w.daily.OnComments(date, comments)
 		},
+		ListTerminals: func(sessionID string) []session.TerminalSnapshot {
+			if w.terminal == nil {
+				return nil
+			}
+			recs := w.terminal.SnapshotsOf(sessionID)
+			out := make([]session.TerminalSnapshot, len(recs))
+			for i, rec := range recs {
+				out[i] = session.TerminalSnapshot{
+					ID: rec.ID, SessionID: rec.SessionID, Title: rec.Title, Command: rec.Command,
+					Status: rec.Status, ExitCode: rec.ExitCode, Ports: rec.Ports, Output: rec.Output, Closed: rec.Closed,
+				}
+			}
+			return out
+		},
+		StopTerminal: func(sessionID, termID string) {
+			if w.terminal != nil {
+				w.terminal.CloseTab(sessionID, termID)
+			}
+		},
 	}
 }
 
@@ -171,6 +190,9 @@ func (w *Workbench) syncBoardAndComposer() {
 	w.board.SyncHub(w.hub)
 	w.composer.SyncHub(w.themeState, w.hub)
 	w.contextView.Sync(w.hub)
+	if w.transcript != nil {
+		w.transcript.BumpTasks()
+	}
 }
 
 func (w *Workbench) now() time.Time {

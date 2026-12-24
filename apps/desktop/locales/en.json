@@ -2198,5 +2198,31 @@
   "usageQuotaExhausted": "Exhausted",
   "usageQuotaNearLimit": "Near limit",
   "usageQuotaUnavailableCount": "{count} unavailable",
-  "usageBalanceLabel": "Balance"
+  "usageBalanceLabel": "Balance",
+  "taskKindSubagent": "Subagent",
+  "taskKindDispatch": "Dispatched",
+  "taskKindTerminal": "Terminal",
+  "taskKindBash": "Background command",
+  "taskWaiting": "Needs attention",
+  "taskGoConfirm": "Review",
+  "taskOpenSession": "Open session",
+  "taskSectionResult": "Result",
+  "taskSectionError": "Error",
+  "taskSectionWaiting": "Waiting for you",
+  "taskSectionActivity": "Activity",
+  "taskSectionPrompt": "Task",
+  "taskGenerating": "Generating",
+  "taskRunningVerb": "Running {tool}",
+  "workBarRunning": "{count} background tasks running",
+  "@workBarRunning": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "workBarDetails": "Details",
+  "workBarCollapse": "Collapse",
+  "workBarStop": "Stop",
+  "workBarStopAll": "Stop all background tasks"
 }

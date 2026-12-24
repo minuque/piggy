@@ -183,7 +183,7 @@ func TestBatch1EventsTasksAlertsAndActivityFormatting(t *testing.T) {
 				viewExtensionRow(ts, st, nil, extSlot)
 			})
 			boxes["task"] = ui.Box().Style(style.Width(style.Fill)).Children(func() {
-				viewTaskRow(ts, nil, taskSlot)
+				viewTaskRow(ts, st, nil, taskSlot)
 			})
 			boxes["ask"] = ui.Box().Style(style.Width(style.Fill)).Children(func() {
 				viewAskRecordRow(ts, st, nil, askSlot)
@@ -218,8 +218,11 @@ func TestBatch1EventsTasksAlertsAndActivityFormatting(t *testing.T) {
 		},
 	})
 	tt.Frame()
-	if b := boxes["task"].LayoutBounds(); b.H < 40 {
-		t.Errorf("expected failed task row with error line to grow taller, got %+v", b)
+	if !tt.HasText("timeout reached") {
+		t.Errorf("expected failed task row to show error text, got %q", tt.Texts())
+	}
+	if b := boxes["task"].LayoutBounds(); b.H < 36 || b.H > 40 {
+		t.Errorf("expected single-line task box height around 36-40, got %+v", b)
 	}
 }
 
