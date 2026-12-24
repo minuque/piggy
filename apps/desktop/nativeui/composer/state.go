@@ -3,7 +3,6 @@ package composer
 import (
 	"context"
 	"fmt"
-	"path/filepath"
 	"slices"
 	"strings"
 	"time"
@@ -385,13 +384,9 @@ func lookupWorkspaceGit(m map[string]gateway.WorkspaceGit, cwd string) (gateway.
 	if g, ok := m[cwd]; ok {
 		return g, true
 	}
-	clean := filepath.Clean(cwd)
-	if g, ok := m[clean]; ok {
-		return g, true
-	}
-	slash := filepath.ToSlash(clean)
+	key := session.CanonicalProjectKey(cwd)
 	for k, v := range m {
-		if filepath.ToSlash(filepath.Clean(k)) == slash {
+		if session.CanonicalProjectKey(k) == key {
 			return v, true
 		}
 	}

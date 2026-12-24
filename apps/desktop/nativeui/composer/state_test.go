@@ -128,8 +128,8 @@ func TestBranchDisplayAndLookup(t *testing.T) {
 	if got := branchDisplay(gateway.WorkspaceGit{Branch: "main"}); got != "main" {
 		t.Fatalf("branchDisplay = %q, want main", got)
 	}
-	m := map[string]gateway.WorkspaceGit{`G:/AICode/piggy`: {Branch: "feat", Worktree: true}}
-	if g, ok := lookupWorkspaceGit(m, `G:\AICode\piggy`); !ok || g.Branch != "feat" || !g.Worktree {
+	m := map[string]gateway.WorkspaceGit{"/w/piggy/": {Branch: "feat", Worktree: true}}
+	if g, ok := lookupWorkspaceGit(m, "/w/./piggy"); !ok || g.Branch != "feat" || !g.Worktree {
 		t.Fatalf("lookupWorkspaceGit missed normalized path: %+v ok=%v", g, ok)
 	}
 }
