@@ -2698,13 +2698,13 @@ func (msgs Messages) OnboardingPinging() string {
 	return Catalog.Format(msgs.locale, "onboardingPinging", nil)
 }
 
-// OnboardingPingOK says "✓ {ms} ms"
+// OnboardingPingOK says "✓ {ms}ms"
 // in the language the app shows.
 func OnboardingPingOK(ms int) string {
 	return i18n.Say(func(l string) string { return In(l).OnboardingPingOK(ms) })
 }
 
-// OnboardingPingOK says "✓ {ms} ms"
+// OnboardingPingOK says "✓ {ms}ms"
 // in the language of msgs.
 func (msgs Messages) OnboardingPingOK(ms int) string {
 	return Catalog.Format(msgs.locale, "onboardingPingOK", map[string]any{"ms": ms})
@@ -3358,13 +3358,13 @@ func (msgs Messages) ActivityAttempt(attempt int) string {
 	return Catalog.Format(msgs.locale, "activityAttempt", map[string]any{"attempt": attempt})
 }
 
-// ActivityRetryIn says "retry in {seconds} s"
+// ActivityRetryIn says "retry in {seconds}s"
 // in the language the app shows.
 func ActivityRetryIn(seconds int) string {
 	return i18n.Say(func(l string) string { return In(l).ActivityRetryIn(seconds) })
 }
 
-// ActivityRetryIn says "retry in {seconds} s"
+// ActivityRetryIn says "retry in {seconds}s"
 // in the language of msgs.
 func (msgs Messages) ActivityRetryIn(seconds int) string {
 	return Catalog.Format(msgs.locale, "activityRetryIn", map[string]any{"seconds": seconds})
@@ -9658,13 +9658,13 @@ func (msgs Messages) ProviderTestFailed(error string) string {
 	return Catalog.Format(msgs.locale, "providerTestFailed", map[string]any{"error": error})
 }
 
-// ProviderTestOK says "OK ({ms} ms)"
+// ProviderTestOK says "OK ({ms}ms)"
 // in the language the app shows.
 func ProviderTestOK(ms int) string {
 	return i18n.Say(func(l string) string { return In(l).ProviderTestOK(ms) })
 }
 
-// ProviderTestOK says "OK ({ms} ms)"
+// ProviderTestOK says "OK ({ms}ms)"
 // in the language of msgs.
 func (msgs Messages) ProviderTestOK(ms int) string {
 	return Catalog.Format(msgs.locale, "providerTestOK", map[string]any{"ms": ms})
