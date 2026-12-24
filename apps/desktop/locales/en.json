@@ -1080,6 +1080,7 @@
     }
   },
   "listSeparator": ", ",
+  "askPickedSeparator": ", ",
   "stoppedWith": "Stopped · {details}",
   "stopped": "Stopped",
   "interruptedWith": "Interrupted · {details}",

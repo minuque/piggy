@@ -116,3 +116,141 @@ func TestContextHandoffRowExpandsSummary(t *testing.T) {
 		}
 	}
 }
+
+func TestSpacingBetweenTimelineRolesAndExpandedTools(t *testing.T) {
+	hub := session.NewHub(nil, "", session.HubHooks{})
+	u1 := newRowSlot(session.TimelineRow{ID: "u1", Role: "user", Text: "hi"})
+	t1 := newRowSlot(session.TimelineRow{ID: "g1", Role: "tools", SummaryLabel: "读 1 个文件"})
+	t2 := newRowSlot(session.TimelineRow{ID: "g2", Role: "tools", SummaryLabel: "运行 1 条命令"})
+	a1 := newRowSlot(session.TimelineRow{ID: "a1", Role: "assistant", Text: "ok", LastInTurn: true})
+	t3 := newRowSlot(session.TimelineRow{ID: "g3", Role: "tools", SummaryLabel: "检查"})
+	ask := newRowSlot(session.TimelineRow{ID: "q1", Role: "ask"})
+	u2 := newRowSlot(session.TimelineRow{ID: "u2", Role: "user", Text: "next"})
+	rows := []*RowSlot{u1, t1, t2, a1, t3, ask, u2}
+
+	cases := []struct {
+		idx  int
+		want float32
+	}{
+		{0, 0},
+		{1, theme.Space7},
+		{2, theme.SpaceHalf},
+		{3, theme.Space3},
+		{4, theme.Space2},
+		{5, theme.Space4},
+		{6, theme.Space10},
+	}
+	for _, tc := range cases {
+		if got := rowGapTop(hub, nil, rows, rows[tc.idx], tc.idx); got != tc.want {
+			t.Fatalf("row %s top gap = %v, want %v", rows[tc.idx].ID, got, tc.want)
+		}
+	}
+	setExpanded(hub, "g1", true)
+	if got := rowGapTop(hub, nil, rows, t2, 2); got != theme.Space3 {
+		t.Fatalf("after expanded tools gap = %v, want %v", got, theme.Space3)
+	}
+}
+
+func TestAbortedTurnStatusAndNoDuplicateAfterAbortedTools(t *testing.T) {
+	ts := theme.NewThemeState()
+	st := NewState(nil, nil)
+	tsNow := time.Now().UnixMilli()
+	abortedTools := newRowSlot(session.TimelineRow{ID: "g1", Role: "tools", SummaryLabel: "已停止", Aborted: true})
+	emptyAborted := newRowSlot(session.TimelineRow{ID: "a1", Role: "assistant", Text: "", Aborted: true, Timestamp: tsNow})
+	aloneAborted := newRowSlot(session.TimelineRow{ID: "a2", Role: "assistant", Text: "", Aborted: true, Timestamp: tsNow})
+	replyAborted := newRowSlot(session.TimelineRow{ID: "a3", Role: "assistant", Text: "我先看这里。", Aborted: true, Timestamp: tsNow, LastInTurn: true})
+
+	tt := ui.NewTester(func() {
+		ui.Column().Style(style.Width(640)).Children(func() {
+			viewTimelineSlotWithContext(ts, st, nil, emptyAborted, nil, func() *RowSlot { return abortedTools })
+			viewTimelineSlotWithContext(ts, st, nil, aloneAborted, nil, nil)
+			viewTimelineSlotWithContext(ts, st, nil, replyAborted, nil, nil)
+		})
+	}, 700, 400)
+	defer tt.Close()
+	tt.Frame()
+
+	if count := len(tt.Texts()); count == 0 {
+		t.Fatal("expected texts rendered")
+	}
+	var stoppedCount int
+	for _, txt := range tt.Texts() {
+		if txt == "已停止 · 刚刚" {
+			stoppedCount++
+		}
+	}
+	if stoppedCount != 2 {
+		t.Fatalf("expected exactly 2 stopped labels (alone + reply, not duplicate after aborted tools), got %d in %q", stoppedCount, tt.Texts())
+	}
+}
+
+func TestAskRecordJoinsPickedAndCollapsesLongAnswer(t *testing.T) {
+	ts := theme.NewThemeState()
+	st := NewState(nil, nil)
+	longLines := make([]string, 16)
+	for i := range longLines {
+		longLines[i] = "长答案第行内容说明。"
+	}
+	longBody := ""
+	for i, l := range longLines {
+		if i > 0 {
+			longBody += "\n"
+		}
+		longBody += l
+	}
+	slot := newRowSlot(session.TimelineRow{
+		ID:   "ask1",
+		Role: "ask",
+		AskLines: []session.AskRecordLine{
+			{Question: "要覆盖哪些？", Picked: []string{"工作台", "引导页"}},
+			{Question: "还有啥要求？", Custom: longBody},
+			{Question: "要不要导出？"},
+		},
+	})
+	tt := ui.NewTester(func() {
+		ui.Column().Style(style.Width(640)).Children(func() {
+			viewAskRecordRow(ts, st, nil, slot)
+		})
+	}, 700, 600)
+	defer tt.Close()
+	tt.Frame()
+	tt.Frame()
+
+	if !tt.HasText("工作台、引导页") {
+		t.Fatalf("expected joined multi-select with 、, got %q", tt.Texts())
+	}
+	if !tt.HasText("跳过") {
+		t.Fatalf("expected skipped answer, got %q", tt.Texts())
+	}
+	if _, ok := tt.Find("显示全部"); !ok {
+		t.Fatalf("expected expand toggle on 16-line answer, got %q", tt.Texts())
+	}
+}
+
+func TestLoadOlderDisabledWhileLoading(t *testing.T) {
+	ts := theme.NewThemeState()
+	st := NewState(nil, nil)
+	hub := session.NewHub(nil, "", session.HubHooks{})
+	st.OlderLoading.Set(true)
+	tt := ui.NewTester(func() {
+		viewOlderHistoryRow(ts, st, hub)
+	}, 700, 120)
+	defer tt.Close()
+	tt.Frame()
+	if !tt.HasText("正在加载更早的轮次…") {
+		t.Fatalf("expected loading text, got %q", tt.Texts())
+	}
+	node, ok := tt.AccessNamed("正在加载更早的轮次…")
+	if !ok || !node.Disabled {
+		t.Fatalf("expected load-older button disabled while loading, got ok=%v node=%+v", ok, node)
+	}
+}
+
+func TestPartLinkColorsMatchSpec(t *testing.T) {
+	if c, ok := partLinkColor(userPartDest("session", "s1")); !ok || c != theme.Cyan {
+		t.Fatalf("session ref color = (%v, %v), want (%v, true)", c, ok, theme.Cyan)
+	}
+	if c, ok := partLinkColor("https://example.com"); !ok || c != theme.Link {
+		t.Fatalf("web link color = (%v, %v), want (%v, true)", c, ok, theme.Link)
+	}
+}

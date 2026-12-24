@@ -21,11 +21,6 @@ const (
 	userBodyLineHeight = 1.5
 )
 
-var userMetaFlyTx = &ui.Transition{
-	Animation: ui.Animation{Duration: theme.MotionFast, Delay: theme.MotionBase, Ease: ui.EaseOut},
-	Opacity:   true,
-}
-
 func userCollapsedMaxHeight(ts *theme.ThemeState) float32 {
 	return ts.UISize.Get() * userBodyLineHeight * userCollapsedLines
 }
@@ -61,7 +56,7 @@ func viewUserRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlo
 		relTime := session.FormatRelativeTime(row.Timestamp, time.Now())
 
 		ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center)).Children(func() {
-			ui.Column().Style(
+			ui.Column().Group().Style(
 				style.MaxWidth(ts.ChatWidthLength),
 				style.Width(style.Fill),
 				style.Align(style.End),
@@ -185,9 +180,14 @@ func viewUserRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlo
 
 				entryID := forkableEntryID(hub, row)
 				if copyText != "" || relTime != "" || entryID != "" {
-					metaAttrs := []style.Attr{style.Gap(theme.Space2), style.Align(style.Center), style.Padding(0, theme.SpaceHalf)}
-					if fly {
-						metaAttrs = append(metaAttrs, ui.Animate(userMetaFlyTx), style.Enter(style.Opacity(0)))
+					metaAttrs := []style.Attr{
+						style.Gap(theme.Space2),
+						style.Align(style.Center),
+						style.Padding(0, theme.SpaceHalf),
+						style.Opacity(0),
+						style.GroupHover(style.Opacity(1)),
+						style.FocusWithin(style.Opacity(1)),
+						ui.Animate(kit.FadeTx),
 					}
 					ui.Row().Style(metaAttrs...).Children(func() {
 						if copyText != "" {
@@ -237,30 +237,30 @@ func viewUserReplyCard(ts *theme.ThemeState, st *State, key string, part session
 	ui.Column().Style(style.MaxWidth(style.Fill), style.Gap(theme.Space2)).Children(func() {
 		btn := ui.ButtonBase().
 			Key(key).
+			Group().
 			Label(locales.JumpToQuotedReply(part.Label)).
 			Style(
 				style.MaxWidth(style.Fill),
 				style.Align(style.Stretch),
 				style.Gap(theme.Space2),
-				style.Padding(theme.Space1, theme.Space2),
-				style.Radius(theme.RadiusSM),
-				style.Background(style.Palette.Accent.Alpha(0.12)),
+				style.Padding(0, 0, 0, theme.SpaceHalf),
+				style.TextColor(style.Palette.TextMuted),
 				style.Cursor(style.CursorPointer),
-				style.Hover(style.Background(style.Palette.Accent.Alpha(0.2))),
+				style.Hover(style.TextColor(style.Palette.Text)),
 			).
 			OnClick(func() {
 				st.OpenQuote(part.SessionID, part.EntryID, part.Quote)
 			})
 		btn.Children(func() {
 			ui.Box().Style(
-				style.Width(3),
+				style.Width(2),
 				style.Radius(theme.Radius2XS),
-				style.Background(style.Palette.Accent),
+				style.Background(style.Palette.Border),
+				style.GroupHover(style.Background(style.Palette.TextMuted)),
 				style.NoShrink(true),
 			)
 			ui.Text(excerpt).Style(
 				theme.Text(theme.TextMD),
-				style.TextColor(style.Palette.Text),
 				style.MaxLines(2),
 				style.Grow(1),
 				style.MinWidth(0),

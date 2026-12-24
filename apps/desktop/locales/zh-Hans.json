@@ -780,6 +780,7 @@
   "summarySearches": "搜索 {count} 次",
   "summaryTools": "调用 {count} 次工具",
   "listSeparator": "，",
+  "askPickedSeparator": "、",
   "stoppedWith": "已停止 · {details}",
   "stopped": "已停止",
   "interruptedWith": "已中断 · {details}",

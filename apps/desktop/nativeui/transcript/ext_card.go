@@ -29,14 +29,14 @@ func cardToneColors(tone string) (fg, bg, border style.Color) {
 
 func cardNoticeIcon(tone string) string {
 	switch tone {
+	case "success":
+		return "circle-check"
 	case "warning":
 		return "triangle-alert"
 	case "danger":
 		return "circle-alert"
-	case "info":
-		return "info"
 	default:
-		return "puzzle"
+		return "info"
 	}
 }
 
@@ -204,8 +204,6 @@ func viewDiffSummaryCard(ts *theme.ThemeState, st *State, hub *session.Hub, slot
 func viewNoticeCard(ts *theme.ThemeState, st *State, hub *session.Hub, slotID string, card *gateway.PiggyUICard) {
 	tone := style.Color{}
 	switch card.Tone {
-	case "info":
-		tone = theme.Cyan
 	case "success":
 		tone = style.Palette.Success
 	case "warning":

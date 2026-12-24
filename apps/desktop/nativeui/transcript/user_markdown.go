@@ -158,14 +158,13 @@ func (s *State) openPartLink(dest string) bool {
 }
 
 func partLinkColor(dest string) (style.Color, bool) {
-	p, ok := parseUserPartDest(dest)
-	if !ok {
-		return style.Color{}, false
+	if _, ok := parseUserPartDest(dest); ok {
+		return theme.Cyan, true
 	}
-	if p.kind == "session" {
-		return style.Palette.Text, true
+	if isWebLink(dest) {
+		return theme.Link, true
 	}
-	return theme.Cyan, true
+	return style.Color{}, false
 }
 
 func isWebLink(dest string) bool {

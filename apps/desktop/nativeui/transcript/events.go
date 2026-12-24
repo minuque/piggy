@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/egoist/mygo"
@@ -17,6 +18,43 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
+var (
+	expandRevMu  sync.Mutex
+	expandRevMap = map[*session.Hub]*ui.Signal[uint64]{}
+)
+
+func registerExpandRev(hub *session.Hub, rev *ui.Signal[uint64]) {
+	if hub == nil || rev == nil {
+		return
+	}
+	expandRevMu.Lock()
+	expandRevMap[hub] = rev
+	expandRevMu.Unlock()
+}
+
+func unregisterExpandRev(hub *session.Hub, rev *ui.Signal[uint64]) {
+	if hub == nil || rev == nil {
+		return
+	}
+	expandRevMu.Lock()
+	if expandRevMap[hub] == rev {
+		delete(expandRevMap, hub)
+	}
+	expandRevMu.Unlock()
+}
+
+func bumpExpandRev(hub *session.Hub) {
+	if hub == nil {
+		return
+	}
+	expandRevMu.Lock()
+	rev := expandRevMap[hub]
+	expandRevMu.Unlock()
+	if rev != nil {
+		rev.Update(func(v uint64) uint64 { return v + 1 })
+	}
+}
+
 func isExpanded(hub *session.Hub, key string) bool {
 	if hub == nil {
 		return false
@@ -27,6 +65,7 @@ func isExpanded(hub *session.Hub, key string) bool {
 func setExpanded(hub *session.Hub, key string, val bool) {
 	if hub != nil {
 		hub.ExpandedTools[key] = val
+		bumpExpandRev(hub)
 	}
 }
 
@@ -37,15 +76,13 @@ func eventIconName(kind string) string {
 	case "compaction":
 		return "minimize-2"
 	case "context_handoff":
-		return "corner-down-right"
+		return "arrow-left-right"
 	case "branch_summary":
 		return "git-branch"
 	case "compaction_failed", "queued_send_failed":
 		return "circle-alert"
 	case "retry_recovered":
 		return "rotate-ccw"
-	case "command":
-		return "terminal"
 	case "aborted":
 		return "square"
 	default:
@@ -168,10 +205,50 @@ func viewModelSwitchPill(ms *session.ModelSwitchEvent) {
 func viewEventRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlot) {
 	ui.Dynamic(func() {
 		row := slot.Row.Get()
+		if row.EventKind == "command" {
+			ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center)).Children(func() {
+				ui.Column().Style(
+					style.MaxWidth(ts.ChatWidthLength),
+					style.Width(style.Fill),
+					style.Align(style.End),
+				).Children(func() {
+					ui.Box().Key("cmd-bubble:"+slot.ID).Style(
+						style.MaxWidth(style.Percent(85)),
+						style.Padding(theme.Space2, theme.Space4),
+						style.Radius(theme.RadiusXL),
+						style.Background(theme.UserBubbleBg),
+						style.BorderWidth(1),
+						style.BorderColor(theme.BorderSubtle),
+					).Children(func() {
+						ui.Text(row.EventTitle).Selectable().Style(
+							style.FontSize(ts.UISize),
+							style.TextColor(theme.Cyan),
+						)
+					})
+				})
+			})
+			return
+		}
+		if row.EventKind == "compaction_failed" || row.EventKind == "queued_send_failed" {
+			n := notice{
+				key:    "evt:" + slot.ID,
+				icon:   "circle-alert",
+				tone:   style.Palette.Danger,
+				title:  row.EventTitle,
+				detail: row.EventDetail,
+				count:  row.Count,
+			}
+			if row.EventBody != "" {
+				n.panel = func() { viewNoticeText(ts, "copyevt:"+slot.ID, row.EventBody) }
+			}
+			viewNoticeSlot(ts, func() { viewNotice(ts, st, hub, n) })
+			return
+		}
 		isDanger := row.EventLevel == "error"
 		toneCol := style.Palette.TextMuted
+		iconCol := style.Palette.TextMuted
 		if isDanger {
-			toneCol = style.Palette.Danger
+			iconCol = style.Palette.Danger
 		}
 		icon := eventIconName(row.EventKind)
 		ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center)).Children(func() {
@@ -205,21 +282,19 @@ func viewEventRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSl
 						style.Padding(theme.SpaceHalf, 0),
 						style.Cursor(style.CursorPointer),
 						style.TextColor(toneCol),
+						style.Hover(style.TextColor(style.Palette.Text)),
 					).
 					OnChange(func() {
 						st.HoldPlace()
 						setExpanded(hub, key, open.Peek())
 						clicked = open.Peek()
 					})
-				if !isDanger {
-					tr.Style(style.Hover(style.TextColor(style.Palette.Text)))
-				}
 				tr.Children(func() {
 					ui.Box().Style(style.Grow(1), style.Height(1), style.Background(theme.BorderSubtle))
 					ui.Row().Style(style.Align(style.Center), style.Gap(theme.Space2), style.MaxWidth(style.Percent(82)), style.MinWidth(0)).Children(func() {
 						if icon != "" {
 							if isDanger {
-								theme.StaticIconFor(tr, icon, 14, toneCol, style.Color{})
+								theme.StaticIconFor(tr, icon, 14, iconCol, style.Color{})
 							} else {
 								theme.StaticIconFor(tr, icon, 14, style.Palette.TextMuted, style.Palette.Text)
 							}
@@ -247,7 +322,6 @@ func viewEventRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSl
 						style.Width(style.Fill),
 						style.Padding(theme.Space2, theme.Space3),
 						style.Radius(theme.RadiusMD),
-						style.Background(theme.SurfaceCard),
 						style.BorderWidth(1),
 						style.BorderColor(theme.BorderSubtle),
 						collapsePanelMotion(),
@@ -259,13 +333,9 @@ func viewEventRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSl
 						return
 					}
 					ui.Row().Style(style.Width(style.Fill), style.Align(style.Start), style.Gap(theme.Space2)).Children(func() {
-						bodyCol := style.Palette.TextMuted
-						if isDanger {
-							bodyCol = style.Palette.Danger
-						}
 						ui.Text(clip(row.EventBody, 4000)).Selectable().Style(
 							theme.Text(theme.TextMD),
-							style.TextColor(bodyCol),
+							style.TextColor(style.Palette.TextMuted),
 							style.Grow(1),
 							style.MinWidth(0),
 						)
@@ -299,13 +369,13 @@ func viewCountBadge(ts *theme.ThemeState, count int) {
 }
 
 func viewNotice(ts *theme.ThemeState, st *State, hub *session.Hub, n notice) {
-	iconCol, iconHover, titleCol := style.Palette.TextMuted, style.Palette.Text, style.Palette.Text
+	iconCol, iconHover := style.Palette.TextMuted, style.Palette.Text
 	if n.tone.IsSet() {
-		iconCol, iconHover, titleCol = n.tone, style.Color{}, n.tone
+		iconCol, iconHover = n.tone, style.Color{}
 	}
 	content := func(tr ui.Element, open *ui.Signal[bool]) {
 		theme.StaticIconFor(tr, n.icon, 14, iconCol, iconHover)
-		ui.Text(n.title).Style(theme.Text(theme.TextMD), style.FontWeight(500), style.TextColor(titleCol), style.NoShrink(true))
+		ui.Text(n.title).Style(theme.Text(theme.TextMD), style.FontWeight(500), style.NoShrink(true))
 		if n.detail != "" {
 			ui.Show(func() bool { return open == nil || !open.Get() }, func() {
 				kit.CutTip(ui.Text("· "+n.detail).Style(theme.Text(theme.TextMD), style.SingleLine(true), style.MinWidth(0)))
@@ -350,7 +420,6 @@ func viewNotice(ts *theme.ThemeState, st *State, hub *session.Hub, n notice) {
 			style.Width(style.Fill),
 			style.Padding(theme.Space2, theme.Space3),
 			style.Radius(theme.RadiusMD),
-			style.Background(theme.SurfaceCard),
 			style.BorderWidth(1),
 			style.BorderColor(theme.BorderSubtle),
 			collapsePanelMotion(),
@@ -403,10 +472,7 @@ func viewRetrySpinner(st *State) {
 		if act == nil || act.Kind != "retry" {
 			return
 		}
-		spin := ui.Keyframes([]ui.Keyframe{{Value: 0}, {At: 1100 * time.Millisecond, Value: 1}}, ui.KeyframeOptions{Repeat: ui.RepeatForever})
-		theme.StaticIcon("rotate-ccw", 14, theme.Cyan).Style(style.Dynamic(func() style.Attr {
-			return style.Rotate(-spin.Get() * 360)
-		}))
+		theme.StaticIcon("circle-dashed", 14, theme.Cyan)
 	})
 }
 
@@ -470,6 +536,7 @@ func viewExtensionRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 		if row.Subagent != nil {
 			n.icon = "bot"
 			if row.EventLevel == "error" {
+				n.icon = "circle-alert"
 				n.tone = style.Palette.Danger
 			}
 		}
@@ -477,8 +544,9 @@ func viewExtensionRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 			n.icon = "message-square"
 		}
 		if row.Dispatch != nil {
-			n.icon = "radio"
+			n.icon = "clipboard-check"
 			if row.EventLevel == "error" {
+				n.icon = "circle-alert"
 				n.tone = style.Palette.Danger
 			}
 		}
@@ -511,13 +579,7 @@ func viewExtensionRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 
 func viewTurnEndNotice(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlot) {
 	ui.Dynamic(func() {
-		if slot.Aborted.Get() {
-			viewDividerLine(func() {
-				viewDividerLabel("square", locales.TurnAborted(), "", style.Palette.TextMuted)
-			})
-			return
-		}
-		if !slot.IsError.Get() {
+		if slot.Aborted.Get() || !slot.IsError.Get() {
 			return
 		}
 		msg := strings.TrimSpace(slot.ErrorMessage.Get())

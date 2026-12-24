@@ -1259,3 +1259,72 @@ func TestBuildTimelineRowsCommandEvent(t *testing.T) {
 		t.Fatalf("unexpected command row: %+v", rows[0])
 	}
 }
+
+func TestBuildTimelineRowsHidesThinkingOnlySwitch(t *testing.T) {
+	items := []gateway.TranscriptItem{
+		{
+			ID:        "t1",
+			Role:      "system",
+			Timestamp: 1000,
+			Event: &gateway.SystemEvent{
+				Kind:          "thinking_level_change",
+				Model:         &gateway.ModelRef{Provider: "anthropic", ID: "claude-opus-5-5"},
+				ThinkingLevel: "max",
+				Previous:      json.RawMessage(`"high"`),
+			},
+		},
+		{
+			ID:        "m1",
+			Role:      "system",
+			Timestamp: 2000,
+			Event: &gateway.SystemEvent{
+				Kind:     "model_change",
+				Model:    &gateway.ModelRef{Provider: "anthropic", ID: "claude-opus-5-5"},
+				Previous: json.RawMessage(`{"provider":"anthropic","id":"claude-sonnet-5-5"}`),
+			},
+		},
+		{
+			ID:        "t2",
+			Role:      "system",
+			Timestamp: 2050,
+			Event: &gateway.SystemEvent{
+				Kind:          "thinking_level_change",
+				ThinkingLevel: "high",
+				Previous:      json.RawMessage(`"low"`),
+			},
+		},
+		{
+			ID:        "u1",
+			Role:      "user",
+			Timestamp: 2500,
+			Content:   []gateway.ContentPart{{Type: "text", Text: "hello"}},
+		},
+		{
+			ID:        "t3",
+			Role:      "system",
+			Timestamp: 3000,
+			Event: &gateway.SystemEvent{
+				Kind:          "thinking_level_change",
+				ThinkingLevel: "medium",
+				Previous:      json.RawMessage(`"high"`),
+			},
+		},
+	}
+	rows := BuildTimelineRows(items, nil, nil, nil, false, false, false)
+	if len(rows) != 2 {
+		t.Fatalf("expected model+thinking merged row and user row, got %d: %+v", len(rows), rows)
+	}
+	if rows[0].EventKind != "setting_change" || rows[0].ModelSwitch == nil {
+		t.Fatalf("unexpected remaining row: %+v", rows[0])
+	}
+	if rows[0].ModelSwitch.From.Model == nil || rows[0].ModelSwitch.From.Model.ID != "claude-sonnet-5-5" ||
+		rows[0].ModelSwitch.To.Model == nil || rows[0].ModelSwitch.To.Model.ID != "claude-opus-5-5" {
+		t.Fatalf("expected model switch preserved, got %+v", rows[0].ModelSwitch)
+	}
+	if rows[0].ModelSwitch.To.ThinkingLevel != "high" {
+		t.Fatalf("expected merged thinking level high, got %+v", rows[0].ModelSwitch)
+	}
+	if rows[1].Role != "user" {
+		t.Fatalf("expected user row second, got %+v", rows[1])
+	}
+}

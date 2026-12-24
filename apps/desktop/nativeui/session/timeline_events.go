@@ -254,30 +254,45 @@ func isModelSwitchRow(row TimelineRow) bool {
 func appendSystemRow(rows []TimelineRow, next TimelineRow) []TimelineRow {
 	if len(rows) > 0 && isModelSwitchRow(next) && isModelSwitchRow(rows[len(rows)-1]) {
 		last := &rows[len(rows)-1]
+		if last.EventKind == "thinking_level_change" && next.EventKind == "model_change" {
+			*last = next
+			return rows
+		}
 		prev := last.ModelSwitch
 		cur := next.ModelSwitch
 		merged := ModelSwitchEvent{
-			From: cur.From,
+			From: prev.From,
 			To:   prev.To,
 		}
-		if prev.From.Model != nil {
-			merged.From.Model = prev.From.Model
+		if next.EventKind == "model_change" {
+			if prev.From.Model != nil {
+				merged.From.Model = prev.From.Model
+			}
+			if cur.To.Model != nil {
+				merged.To.Model = cur.To.Model
+			}
+		} else {
+			if cur.From.ThinkingLevel != "" && merged.From.ThinkingLevel == "" {
+				merged.From.ThinkingLevel = cur.From.ThinkingLevel
+			}
+			if cur.To.ThinkingLevel != "" {
+				merged.To.ThinkingLevel = cur.To.ThinkingLevel
+			}
 		}
-		if prev.From.ThinkingLevel != "" {
-			merged.From.ThinkingLevel = prev.From.ThinkingLevel
-		}
-		if cur.To.Model != nil {
-			merged.To.Model = cur.To.Model
-		}
-		if cur.To.ThinkingLevel != "" {
-			merged.To.ThinkingLevel = cur.To.ThinkingLevel
+		if last.EventKind == "thinking_level_change" && next.EventKind == "thinking_level_change" {
+			merged.From = prev.From
+			merged.To = cur.To
 		}
 		modelChanged := merged.From.Model != nil && merged.To.Model != nil && !sameModelRef(merged.From.Model, merged.To.Model)
 		thinkingChanged := merged.From.ThinkingLevel != "" && merged.To.ThinkingLevel != "" && merged.From.ThinkingLevel != merged.To.ThinkingLevel
 		if !modelChanged && !thinkingChanged {
 			return rows[:len(rows)-1]
 		}
-		last.EventKind = "setting_change"
+		if last.EventKind == "thinking_level_change" && next.EventKind == "thinking_level_change" {
+			last.EventKind = "thinking_level_change"
+		} else {
+			last.EventKind = "setting_change"
+		}
 		last.ModelSwitch = &merged
 		last.EventDetail = strings.TrimSpace(last.EventTitle+" "+last.EventDetail) + " · " + strings.TrimSpace(next.EventTitle+" "+next.EventDetail)
 		last.EventTitle = ""
@@ -317,4 +332,19 @@ func mergeableNoticeRow(row TimelineRow) bool {
 
 func sameNoticeRow(a, b TimelineRow) bool {
 	return a.Role == b.Role && a.EventKind == b.EventKind && a.EventLevel == b.EventLevel && a.EventTitle == b.EventTitle
+}
+
+func filterThinkingOnlySwitches(rows []TimelineRow) []TimelineRow {
+	out := rows[:0]
+	for _, r := range rows {
+		if r.Role == "event" && r.ModelSwitch != nil {
+			ms := r.ModelSwitch
+			modelChanged := ms.From.Model != nil && ms.To.Model != nil && !sameModelRef(ms.From.Model, ms.To.Model)
+			if r.EventKind == "thinking_level_change" || (r.EventKind == "setting_change" && !modelChanged) {
+				continue
+			}
+		}
+		out = append(out, r)
+	}
+	return out
 }

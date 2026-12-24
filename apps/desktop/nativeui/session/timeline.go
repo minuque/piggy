@@ -565,7 +565,7 @@ func BuildTimelineRows(items []gateway.TranscriptItem, timings []gateway.TurnTim
 			}
 		}
 	}
-	return foldRetryArcs(rows, retrying)
+	return foldRetryArcs(filterThinkingOnlySwitches(rows), retrying)
 }
 
 func hasLaterContentPart(parts []gateway.ContentPart, idx int) bool {

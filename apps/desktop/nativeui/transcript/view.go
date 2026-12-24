@@ -2,6 +2,7 @@ package transcript
 
 import (
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/egoist/mygo"
@@ -119,11 +120,24 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, bottomInset func() 
 func viewSessionPane(ts *theme.ThemeState, st *State, hub *session.Hub, p *SessionPane, rootSize ui.Reader[ui.Size], bottomInset func() float32) {
 	p.flash = ui.NewAnimated(0, ui.Animation{NonMotion: true})
 	p.opacity = ui.NewAnimated(1, ui.Animation{NonMotion: true})
+	expandRev := ui.NewSignal(uint64(0))
+	registerExpandRev(hub, expandRev)
+	lastReplyID := ui.NewMemo(func() string {
+		rows := p.RowsSig.Get()
+		for i := len(rows) - 1; i >= 0; i-- {
+			sl := rows[i]
+			if sl.Role == "assistant" && sl.LastInTurn.Get() && sl.Text.Get() != "" {
+				return sl.ID
+			}
+		}
+		return ""
+	})
 	ui.Watch(p.fadeGen.Get, func(_, _ uint64) {
 		p.opacity.Jump(p.fadeFrom)
 		p.opacity.Animate(1, p.fadeAnim)
 	})
 	ui.OnCleanup(func() {
+		unregisterExpandRev(hub, expandRev)
 		p.stopLoadOlderTimer()
 		p.listEl = nil
 		p.flash = nil
@@ -133,10 +147,16 @@ func viewSessionPane(ts *theme.ThemeState, st *State, hub *session.Hub, p *Sessi
 		Hidden(func() bool { return st.ActivePaneSig.Get() != p }).
 		Style(style.Width(style.Fill), style.Height(style.Fill), ui.LiveOpacity(p.opacity))
 	pane.Children(func() {
-		list := ui.List(p.RowsSig, func(sl *RowSlot) string { return sl.Key }, func(sl *RowSlot, _ ui.ListRow) {
+		list := ui.List(p.RowsSig, func(sl *RowSlot) string { return sl.Key }, func(sl *RowSlot, lr ui.ListRow) {
+			prevSlot := func() *RowSlot {
+				return previousVisibleSlot(p.RowsSig.Get(), sl, lr.Index())
+			}
+			lr.Element().Style(style.Padding(func() style.Edges {
+				return style.Pad(rowGapTop(hub, expandRev, p.RowsSig.Get(), sl, lr.Index()), 0, 0, 0)
+			}))
 			viewRowFlash(ts, p, sl)
 			viewRowEntry(p, sl, rootSize, bottomInset, func() {
-				viewTimelineSlot(ts, st, hub, sl)
+				viewTimelineSlotWithContext(ts, st, hub, sl, lastReplyID, prevSlot)
 			})
 		}).
 			RowStyle(style.Width(style.Fill)).
@@ -149,7 +169,7 @@ func viewSessionPane(ts *theme.ThemeState, st *State, hub *session.Hub, p *Sessi
 				style.Padding(func() style.Edges {
 					return style.Pad(theme.Space4, theme.Space6, theme.Space4+bottomInset(), theme.Space6)
 				}),
-				style.Gap(theme.Space3),
+				style.Gap(0),
 			)
 		list.Key("transcript-list")
 		p.listEl = list
@@ -159,6 +179,125 @@ func viewSessionPane(ts *theme.ThemeState, st *State, hub *session.Hub, p *Sessi
 		ui.AfterFrame(func() { st.afterFrame(p) })
 		viewMinimap(st, p, rootSize, bottomInset, ts.ChatMaxWidth.Get)
 	})
+}
+
+func isAbortedAfterAbortedTools(prev, cur *RowSlot) bool {
+	return cur != nil && cur.Role == "assistant" && cur.Text.Get() == "" && cur.Aborted.Get() &&
+		prev != nil && prev.Role == "tools" && prev.Row.Get().Aborted
+}
+
+func slotIndex(rows []*RowSlot, sl *RowSlot, hint int) int {
+	if hint >= 0 && hint < len(rows) && rows[hint] == sl {
+		return hint
+	}
+	return slices.Index(rows, sl)
+}
+
+func previousVisibleSlot(rows []*RowSlot, sl *RowSlot, hint int) *RowSlot {
+	idx := slotIndex(rows, sl, hint)
+	for i := idx - 1; i >= 0; i-- {
+		cand := rows[i]
+		var before *RowSlot
+		if i > 0 {
+			before = rows[i-1]
+		}
+		if isAbortedAfterAbortedTools(before, cand) {
+			continue
+		}
+		return cand
+	}
+	return nil
+}
+
+func isUserLikeSlot(sl *RowSlot) bool {
+	if sl.Role == "user" {
+		return true
+	}
+	return sl.Role == "event" && sl.Row.Peek().EventKind == "command"
+}
+
+func isCardSlot(sl *RowSlot) bool {
+	switch sl.Role {
+	case "ask", "task", "shell":
+		return true
+	case "extension":
+		card := sl.Row.Peek().ExtCard
+		return card != nil && (card.Kind == "kv_card" || card.Kind == "diff_summary")
+	default:
+		return false
+	}
+}
+
+func isDividerEventSlot(sl *RowSlot) bool {
+	if sl.Role != "event" {
+		return false
+	}
+	switch sl.Row.Peek().EventKind {
+	case "compaction", "context_handoff", "branch_summary", "model_change", "setting_change":
+		return true
+	default:
+		return false
+	}
+}
+
+func isProcessSlot(sl *RowSlot) bool {
+	switch sl.Role {
+	case "tools", "retry", "alert", "turn-tail", "system":
+		return true
+	case "event":
+		return !isUserLikeSlot(sl) && !isDividerEventSlot(sl)
+	case "extension":
+		return !isCardSlot(sl)
+	default:
+		return false
+	}
+}
+
+func rowGapTop(hub *session.Hub, expandRev *ui.Signal[uint64], rows []*RowSlot, sl *RowSlot, hint int) float32 {
+	idx := slotIndex(rows, sl, hint)
+	if idx <= 0 {
+		return 0
+	}
+	if isAbortedAfterAbortedTools(rows[idx-1], sl) {
+		return 0
+	}
+	prev := previousVisibleSlot(rows, sl, idx)
+	if prev == nil {
+		return 0
+	}
+	if prev.Role == "history-older" {
+		return theme.Space4
+	}
+	if isUserLikeSlot(sl) {
+		return theme.Space10
+	}
+	if isUserLikeSlot(prev) {
+		return theme.Space7
+	}
+	if isCardSlot(prev) || isCardSlot(sl) {
+		return theme.Space4
+	}
+	if isDividerEventSlot(prev) || isDividerEventSlot(sl) {
+		return theme.Space4
+	}
+	if prev.Role == "tools" {
+		if expandRev != nil {
+			expandRev.Get()
+		}
+		if isExpanded(hub, prev.ID) {
+			return theme.Space3
+		}
+	}
+	if isProcessSlot(prev) && isProcessSlot(sl) {
+		return theme.SpaceHalf
+	}
+	if isProcessSlot(prev) && sl.Role == "assistant" {
+		return theme.Space3
+	}
+	if prev.Role == "assistant" && isProcessSlot(sl) {
+		return theme.Space2
+	}
+	return theme.Space2
 }
 
 func viewEmptyOverlay(st *State, hub *session.Hub, bottomInset func() float32, pickFolder func()) {
@@ -247,7 +386,7 @@ func ScrollToEndButton(ts *theme.ThemeState, st *State, hub *session.Hub) {
 						return locales.SidebarWorking() + " " + el
 					}
 					return locales.SidebarWorking()
-				}).Style(style.FontSize(func() float32 { return max(11, ts.UISize.Get()-2) }), style.TextColor(theme.Cyan), style.FontWeight(500), style.FontFeatures("tnum"), style.NoWrap(true))
+				}).Style(style.FontSize(func() float32 { return max(11, ts.UISize.Get()-2) }), style.TextColor(style.Palette.TextMuted), style.FontWeight(500), style.FontFeatures("tnum"), style.NoWrap(true))
 			})
 		}, func() {
 			theme.SmallIconButton("arrow-down", locales.ScrollToBottom(), style.Palette.Text).Key("scroll-to-end").
@@ -329,6 +468,10 @@ func forkEntryButton(st *State, hub *session.Hub, slotID, entryID string) {
 }
 
 func viewTimelineSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlot) {
+	viewTimelineSlotWithContext(ts, st, hub, slot, nil, nil)
+}
+
+func viewTimelineSlotWithContext(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlot, lastReplyID ui.Reader[string], prevSlot func() *RowSlot) {
 	switch slot.Role {
 	case "turn-tail":
 		viewTurnStatusSlot(ts, st, slot)
@@ -349,52 +492,101 @@ func viewTimelineSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 		viewAskRecordRow(ts, st, hub, slot)
 
 	case "assistant":
-		ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center)).Children(func() {
-			ui.Column().Style(
-				style.MaxWidth(ts.ChatWidthLength),
-				style.Width(style.Fill),
-				style.Gap(theme.Space2),
-			).Children(func() {
-				ui.Show(func() bool { return slot.Text.Get() != "" }, func() {
-					ui.DynamicOn(st.mdFontRev.Get, func(_ uint64) {
-						src := st.markedSource(slot)
-						if slot.InitStreaming && !slot.Done.Peek() {
-							slot.body = markdown.Stream(src, slot.Done, &st.MDOpts)
-						} else {
-							slot.body = markdown.View(src, &st.MDOpts)
-						}
-						slot.body.Key(slot.ID + ":md")
+		prevIsAbortedTools := func() bool {
+			if prevSlot == nil {
+				return false
+			}
+			prev := prevSlot()
+			return prev != nil && prev.Role == "tools" && prev.Row.Get().Aborted
+		}
+		ui.Show(func() bool {
+			return !(slot.Text.Get() == "" && slot.Aborted.Get() && prevIsAbortedTools())
+		}, func() {
+			ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center)).Children(func() {
+				ui.Column().Group().Style(
+					style.MaxWidth(ts.ChatWidthLength),
+					style.Width(style.Fill),
+					style.Gap(theme.Space2),
+				).Children(func() {
+					ui.Show(func() bool { return slot.Text.Get() != "" }, func() {
+						ui.DynamicOn(st.mdFontRev.Get, func(_ uint64) {
+							src := st.markedSource(slot)
+							if slot.InitStreaming && !slot.Done.Peek() {
+								slot.body = markdown.Stream(src, slot.Done, &st.MDOpts)
+							} else {
+								slot.body = markdown.View(src, &st.MDOpts)
+							}
+							slot.body.Key(slot.ID + ":md")
+						})
 					})
-				})
-				viewTurnEndNotice(ts, st, hub, slot)
-				ui.Show(slot.Streaming, func() {
-					ui.Row().Style(style.Gap(theme.Space2), style.Align(style.Center), style.Padding(theme.SpaceHalf, 0), style.TextColor(style.Palette.TextMuted), kit.CollapseMotion()).Children(func() {
-						viewRetrySpinner(st)
-						kit.LiveNumberText(kit.NumberQuick, func() string {
-							now := st.ClockSig.Get()
-							label := st.FormatActivityLabel(now)
-							if st.IsRetrying() {
+					viewTurnEndNotice(ts, st, hub, slot)
+					ui.Show(slot.Streaming, func() {
+						ui.Row().Style(style.Gap(theme.Space2), style.Align(style.Center), style.Padding(theme.SpaceHalf, 0), style.TextColor(style.Palette.TextMuted), kit.CollapseMotion()).Children(func() {
+							viewRetrySpinner(st)
+							kit.LiveNumberText(kit.NumberQuick, func() string {
+								now := st.ClockSig.Get()
+								label := st.FormatActivityLabel(now)
+								if st.IsRetrying() {
+									return label
+								}
+								if startMs := activityElapsedStart(st, slot.TurnStartAt.Get()); startMs > 0 {
+									elapsed := max(int64(0), now-startMs)
+									return fmt.Sprintf("%s %s", label, formatElapsedSec(elapsed))
+								}
 								return label
+							}, true, theme.Text(theme.TextSM), style.SingleLine(true), style.MinWidth(0))
+							viewRetryDots(st)
+						})
+					}, func() {
+						ui.Show(func() bool { return slot.Aborted.Get() && !prevIsAbortedTools() }, func() {
+							row := slot.Row.Get()
+							ui.Row().Style(style.Gap(theme.Space2), style.Align(style.Center), style.Padding(theme.SpaceHalf, 0)).Children(func() {
+								theme.StaticIcon("square", 12, theme.DangerSolid)
+								lbl := locales.TurnAborted()
+								if rel := session.FormatRelativeTime(row.Timestamp, time.Now()); rel != "" {
+									lbl += " · " + rel
+								}
+								ui.Text(lbl).Style(theme.Text(theme.TextSM), style.TextColor(style.Palette.TextMuted))
+								if slot.Text.Get() != "" {
+									forkEntryButton(st, hub, slot.ID, forkableEntryID(hub, row))
+									theme.SmallCopyIconButton(func() {
+										mygo.Clipboard.WriteText(slot.Text.Peek())
+									}).Key("copy:" + slot.ID)
+								}
+							})
+						})
+						ui.Show(func() bool { return !slot.Aborted.Get() && slot.Text.Get() != "" && slot.LastInTurn.Get() }, func() {
+							alwaysVisible := func() bool {
+								return lastReplyID == nil || lastReplyID.Get() == slot.ID
 							}
-							if startMs := activityElapsedStart(st, slot.TurnStartAt.Get()); startMs > 0 {
-								elapsed := max(int64(0), now-startMs)
-								return fmt.Sprintf("%s %s", label, formatElapsedSec(elapsed))
+							renderMeta := func(pinned bool) {
+								row := slot.Row.Peek()
+								attrs := []style.Attr{
+									style.Gap(theme.Space2),
+									style.Align(style.Center),
+									style.Padding(theme.SpaceHalf, 0),
+									ui.Animate(kit.FadeTx),
+								}
+								if pinned {
+									attrs = append(attrs, style.Enter(style.Opacity(0)))
+								} else {
+									attrs = append(attrs,
+										style.Opacity(0),
+										style.GroupHover(style.Opacity(1)),
+										style.FocusWithin(style.Opacity(1)),
+									)
+								}
+								ui.Row().Style(attrs...).Children(func() {
+									if rel := session.FormatRelativeTime(row.Timestamp, time.Now()); rel != "" {
+										ui.Text(rel).Style(theme.Text(theme.TextSM), style.TextColor(style.Palette.TextMuted))
+									}
+									forkEntryButton(st, hub, slot.ID, forkableEntryID(hub, row))
+									theme.SmallCopyIconButton(func() {
+										mygo.Clipboard.WriteText(slot.Text.Peek())
+									}).Key("copy:" + slot.ID)
+								})
 							}
-							return label
-						}, true, theme.Text(theme.TextSM), style.SingleLine(true), style.MinWidth(0))
-						viewRetryDots(st)
-					})
-				}, func() {
-					ui.Show(func() bool { return slot.Text.Get() != "" && slot.LastInTurn.Get() }, func() {
-						row := slot.Row.Peek()
-						ui.Row().Style(style.Gap(theme.Space2), style.Align(style.Center), style.Padding(theme.SpaceHalf, 0), ui.Animate(kit.FadeTx), style.Enter(style.Opacity(0))).Children(func() {
-							if rel := session.FormatRelativeTime(row.Timestamp, time.Now()); rel != "" {
-								ui.Text(rel).Style(theme.Text(theme.TextSM), style.TextColor(style.Palette.TextMuted))
-							}
-							forkEntryButton(st, hub, slot.ID, forkableEntryID(hub, row))
-							theme.SmallCopyIconButton(func() {
-								mygo.Clipboard.WriteText(slot.Text.Peek())
-							}).Key("copy:" + slot.ID)
+							ui.Show(alwaysVisible, func() { renderMeta(true) }, func() { renderMeta(false) })
 						})
 					})
 				})
@@ -441,16 +633,40 @@ func viewOlderHistoryRow(ts *theme.ThemeState, st *State, hub *session.Hub) {
 			style.Gap(theme.Space3),
 		).Children(func() {
 			ui.Box().Style(style.Grow(1), style.Height(1), style.Background(theme.BorderSubtle))
-			ui.ButtonBase().Key("load-older-history").Label(locales.HistoryLoadEarlier()).
+			ui.ButtonBase().Key("load-older-history").
+				Label(func() string {
+					if st.OlderLoading.Get() {
+						return locales.HistoryLoadingEarlier()
+					}
+					return locales.HistoryLoadEarlier()
+				}).
+				Disabled(st.OlderLoading.Get).
 				Style(
+					style.Align(style.Center),
+					style.Gap(theme.Space2),
 					style.Padding(theme.SpaceHalf, theme.Space1),
 					style.Radius(theme.RadiusXS),
 					style.TextColor(style.Palette.TextMuted),
 					style.Hover(style.TextColor(style.Palette.Text)),
-					style.Cursor(style.CursorPointer),
+					style.Cursor(func() style.CursorShape {
+						if st.OlderLoading.Get() {
+							return style.CursorDefault
+						}
+						return style.CursorPointer
+					}),
 				).
-				OnClick(func() { st.LoadOlder(hub) }).
+				OnClick(func() {
+					if st.OlderLoading.Peek() {
+						return
+					}
+					st.LoadOlder(hub)
+				}).
 				Children(func() {
+					ui.Show(st.OlderLoading.Get, func() {
+						theme.StaticIcon("circle-dashed", 14, theme.Cyan)
+					}, func() {
+						theme.StaticIcon("rotate-cw", 14, style.Palette.TextMuted)
+					})
 					ui.Text(func() string {
 						if st.OlderLoading.Get() {
 							return locales.HistoryLoadingEarlier()

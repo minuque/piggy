@@ -9058,6 +9058,18 @@ func (msgs Messages) ListSeparator() string {
 	return Catalog.Format(msgs.locale, "listSeparator", nil)
 }
 
+// AskPickedSeparator says ", "
+// in the language the app shows.
+func AskPickedSeparator() string {
+	return Catalog.Say("askPickedSeparator", nil)
+}
+
+// AskPickedSeparator says ", "
+// in the language of msgs.
+func (msgs Messages) AskPickedSeparator() string {
+	return Catalog.Format(msgs.locale, "askPickedSeparator", nil)
+}
+
 // StoppedWith says "Stopped · {details}"
 // in the language the app shows.
 func StoppedWith(details string) string {

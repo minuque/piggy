@@ -8,11 +8,19 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown"
 	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
-const askIndexWidth = 14
+const (
+	askAnswerCollapsedLines = 12
+	askAnswerLineHeight     = 1.6
+)
+
+func askCollapsedMaxHeight(ts *theme.ThemeState) float32 {
+	return ts.FontPx(theme.TextMD) * askAnswerLineHeight * askAnswerCollapsedLines
+}
 
 func viewAskRecordRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlot) {
 	ui.Dynamic(func() {
@@ -21,141 +29,196 @@ func viewAskRecordRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 			ui.Column().Style(
 				style.MaxWidth(ts.ChatWidthLength),
 				style.Width(style.Fill),
-				style.Padding(theme.Space3, theme.Space4),
-				style.Gap(theme.Space2),
-				style.Radius(theme.RadiusLG),
-				style.Background(theme.SurfaceCard),
+				style.Radius(theme.RadiusMD),
 				style.BorderWidth(1),
-				style.BorderColor(theme.BorderSubtle),
+				style.BorderColor(style.Palette.Border),
+				style.Overflow(style.Clip),
 			).Children(func() {
-				numbered := len(row.AskLines) > 1
-				ui.Row().Style(style.Width(style.Fill), style.Gap(theme.Space2), style.Align(style.Center)).Children(func() {
-					title, tint := locales.BoardAnswered(), style.Palette.Accent
+				counted := len(row.AskLines) > 1
+				ui.Row().Style(
+					style.Width(style.Fill),
+					style.MinHeight(theme.ControlXL),
+					style.Padding(0, theme.Space3),
+					style.Gap(theme.Space2),
+					style.Align(style.Center),
+				).Children(func() {
+					title := locales.BoardAnswered()
 					if row.AskDeclined {
-						title, tint = locales.BoardDeclined(), style.Palette.TextMuted
+						title = locales.BoardDeclined()
 					}
-					theme.StaticIcon("message-circle-question", 16, tint)
-					ui.Text(title).Style(theme.Text(theme.TextMD), style.FontWeight(600), style.Grow(1))
-					if numbered && !row.AskDeclined {
+					theme.StaticIcon("message-circle-question", 16, style.Palette.TextMuted)
+					ui.Text(title).Style(theme.Text(theme.TextMD), style.FontWeight(500), style.Grow(1))
+					if counted && !row.AskDeclined {
 						answered := 0
 						for _, line := range row.AskLines {
 							if line.Answered() {
 								answered++
 							}
 						}
-						ui.Textf("%d / %d", answered, len(row.AskLines)).Style(theme.Text(theme.TextXS), style.TextColor(style.Palette.TextMuted), style.NoShrink(true))
+						ui.Textf("%d / %d", answered, len(row.AskLines)).Style(theme.Text(theme.TextSM), style.TextColor(style.Palette.TextMuted), style.NoShrink(true))
 					}
 				})
-				ui.Column().Style(style.Width(style.Fill)).Children(func() {
-					for idx, line := range row.AskLines {
-						viewAskRecordLine(st, fmt.Sprintf("ask:%s:%d", slot.ID, idx), idx, numbered, line)
-					}
-				})
-				if len(row.AskFiles) > 0 {
-					viewAttachmentLinks(st, slot.ID+":files", row.AskFiles)
+				for idx, line := range row.AskLines {
+					viewAskRecordLine(ts, st, hub, fmt.Sprintf("ask:%s:%d", slot.ID, idx), line)
 				}
-				if len(row.Images) > 0 {
-					viewImageThumbnails(st, row.ID+":img", row.Images, locales.ImageLabel(), 120, 90, ui.Cover, false)
+				if len(row.AskFiles) > 0 || len(row.Images) > 0 {
+					ui.Column().Style(
+						style.Width(style.Fill),
+						style.Padding(theme.Space2, theme.Space3),
+						style.Gap(theme.Space2),
+						style.BorderWidth(1, 0, 0, 0),
+						style.BorderColor(theme.BorderSubtle),
+					).Children(func() {
+						if len(row.AskFiles) > 0 {
+							viewAttachmentLinks(st, slot.ID+":files", row.AskFiles)
+						}
+						if len(row.Images) > 0 {
+							viewImageThumbnails(st, row.ID+":img", row.Images, locales.ImageLabel(), 120, 90, ui.Cover, false)
+						}
+					})
 				}
 			})
 		})
 	})
 }
 
-func viewAskRecordLine(st *State, key string, idx int, numbered bool, line session.AskRecordLine) {
-	body := func() {
-		ui.Row().Style(style.Grow(1), style.MinWidth(0), style.Gap(theme.Space2), style.Align(style.Start)).Children(func() {
-			if numbered {
-				ui.Textf("%d.", idx+1).Style(
-					style.MinWidth(askIndexWidth),
-					theme.Text(theme.TextSM),
-					style.FontWeight(500),
-					style.TextColor(style.Palette.TextMuted),
-					style.NoShrink(true),
-					style.Margin(theme.SpaceHalf, 0, 0, 0),
-				)
-			}
-			ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(theme.Space2)).Children(func() {
-				ui.Text(line.Question).Style(theme.Text(theme.TextMD), style.TextColor(style.Palette.TextMuted))
-				viewAskRecordAnswer(line)
-				if len(line.Files) > 0 {
-					viewAttachmentLinks(st, key+":files", line.Files)
-				}
-				if len(line.Images) > 0 {
-					viewImageThumbnails(st, key+":img", line.Images, locales.ImageLabel(), 120, 90, ui.Cover, false)
-				}
-			})
-		})
-	}
-	top := float32(8)
-	if idx == 0 {
-		top = 2
-	}
-	rowStyle := style.Of(style.Width(style.Fill), style.Gap(theme.Space2), style.Align(style.Start), style.Padding(top, 0, theme.Space2, 0))
-	if idx > 0 {
-		rowStyle = style.Of(rowStyle, style.BorderWidth(1, 0, 0, 0), style.BorderColor(theme.BorderSubtle))
-	}
-	ui.Row().Style(rowStyle).Children(body)
+func viewAskRecordLine(ts *theme.ThemeState, st *State, hub *session.Hub, key string, line session.AskRecordLine) {
+	ui.Column().Style(
+		style.Width(style.Fill),
+		style.Padding(theme.Space2, theme.Space3),
+		style.Gap(theme.Space1),
+		style.BorderWidth(1, 0, 0, 0),
+		style.BorderColor(theme.BorderSubtle),
+	).Children(func() {
+		ui.Text(line.Question).Style(
+			style.Width(style.Fill),
+			theme.Text(theme.TextMD),
+			style.LineHeight(askAnswerLineHeight),
+			style.TextColor(style.Palette.TextMuted),
+		)
+		viewAskRecordAnswer(ts, st, hub, key, line)
+		if len(line.Files) > 0 {
+			viewAttachmentLinks(st, key+":files", line.Files)
+		}
+		if len(line.Images) > 0 {
+			viewImageThumbnails(st, key+":img", line.Images, locales.ImageLabel(), 120, 90, ui.Cover, false)
+		}
+	})
 }
 
-func viewAskRecordAnswer(line session.AskRecordLine) {
+func viewAskRecordAnswer(ts *theme.ThemeState, st *State, hub *session.Hub, key string, line session.AskRecordLine) {
 	if !line.Answered() {
 		if len(line.Files) > 0 || len(line.Images) > 0 {
 			return
 		}
-		ui.Text(locales.BoardSkip()).Style(theme.Text(theme.TextMD), style.TextColor(style.Palette.TextMuted))
+		ui.Text(locales.BoardSkip()).Style(
+			style.Width(style.Fill),
+			theme.Text(theme.TextMD),
+			style.LineHeight(askAnswerLineHeight),
+			style.FontWeight(400),
+			style.TextColor(style.Palette.TextMuted),
+		)
 		return
 	}
-	ui.Column().Style(style.Width(style.Fill), style.Gap(theme.Space2)).Children(func() {
-		if len(line.Picked) > 0 {
-			ui.Row().Style(style.MaxWidth(style.Fill), style.Gap(theme.Space2), style.Wrap(true)).Children(func() {
-				for _, label := range line.Picked {
-					viewAskPickedChip(label)
+	expandKey := key + ":ans"
+	expanded := ui.NewSignal(isExpanded(hub, expandKey))
+	overflows := ui.NewSignal(false)
+	pickedLine := strings.Join(line.Picked, locales.AskPickedSeparator())
+	ui.Column().Style(style.Width(style.Fill), style.Gap(theme.Space1)).Children(func() {
+		viewport := ui.Box().Style(
+			style.Width(style.Fill),
+			style.MaxHeight(func() style.Length {
+				if expanded.Get() {
+					return style.Auto
+				}
+				return style.Px(askCollapsedMaxHeight(ts))
+			}),
+			style.Overflow(style.Clip),
+			ui.Animate(kit.HeightTx),
+		)
+		viewport.Children(func() {
+			bodyInner := ui.Column().Style(
+				style.Width(style.Fill),
+				style.Gap(theme.Space1),
+				style.NoShrink(true),
+			)
+			bodyInner.Children(func() {
+				if pickedLine != "" {
+					ui.Text(pickedLine).Selectable().Style(
+						style.Width(style.Fill),
+						theme.Text(theme.TextMD),
+						style.LineHeight(askAnswerLineHeight),
+						style.FontWeight(400),
+						style.TextColor(style.Palette.Text),
+					)
+				}
+				if line.Custom != "" {
+					ui.Text(line.Custom).Selectable().Style(
+						style.Width(style.Fill),
+						theme.Text(theme.TextMD),
+						style.LineHeight(askAnswerLineHeight),
+						style.FontWeight(400),
+						style.TextColor(style.Palette.Text),
+					)
 				}
 			})
-		}
-		if line.Custom != "" {
-			ui.Row().Style(
-				style.Width(style.Fill),
-				style.Gap(theme.Space2),
-				style.Align(style.Start),
-				style.Padding(theme.Space2, theme.Space3),
-				style.Radius(theme.RadiusMD),
-				style.Background(theme.SelectedBg),
-				style.BorderWidth(1),
-				style.BorderColor(style.Palette.Accent.Alpha(0.55)),
-			).Children(func() {
-				theme.StaticIcon("corner-down-right", 14, style.Palette.Accent).Style(style.Margin(theme.SpaceHalf, 0, 0, 0))
-				ui.Text(line.Custom).Style(theme.Text(theme.TextMD), style.Grow(1), style.MinWidth(0))
+			innerSize := bodyInner.Size()
+			ui.Watch(func() float32 { return innerSize.Get().Height }, func(h, _ float32) {
+				if h <= 0 {
+					return
+				}
+				overflows.Set(h > askCollapsedMaxHeight(ts)+2)
 			})
-		}
-	})
-}
-
-func viewAskPickedChip(label string) {
-	ui.Row().Style(
-		style.MaxWidth(style.Fill),
-		style.Gap(theme.Space2),
-		style.Align(style.Start),
-		style.Padding(theme.Space1, theme.Space2),
-		style.Radius(theme.RadiusSM),
-		style.Background(theme.SelectedBg),
-		style.BorderWidth(1),
-		style.BorderColor(style.Palette.Accent.Alpha(0.55)),
-	).Children(func() {
-		ui.Row().Style(
-			style.Width(14),
-			style.Height(14),
-			style.Radius(theme.RadiusXS),
-			style.NoShrink(true),
-			style.Margin(theme.SpaceHalf, 0, 0, 0),
-			style.Justify(style.Center),
-			style.Align(style.Center),
-			style.Background(style.Palette.Accent),
-		).Children(func() {
-			theme.StaticIcon("check", 12, style.Palette.AccentText)
+			ui.Show(func() bool { return !expanded.Get() && overflows.Get() }, func() {
+				ui.Box().Style(
+					style.Position(style.Absolute),
+					style.Left(0),
+					style.Right(0),
+					style.Bottom(0),
+					style.Height(36),
+					ui.GradientFill(ui.LinearGradient{
+						Angle: 180,
+						From:  style.Palette.Background.Alpha(0),
+						To:    style.Palette.Background,
+					}),
+					ui.Animate(kit.FadeTx),
+					style.Enter(style.Opacity(0)),
+					style.Exit(style.Opacity(0)),
+				).PassThrough(true)
+			})
 		})
-		ui.Text(label).Style(theme.Text(theme.TextMD), style.FontWeight(500), style.MinWidth(0))
+		ui.Show(func() bool { return overflows.Get() || expanded.Get() }, func() {
+			ui.ButtonBase().
+				Key(expandKey).
+				Label(func() string {
+					if expanded.Get() {
+						return locales.UserMessageShowLess()
+					}
+					return locales.UserMessageShowMore()
+				}).
+				Style(
+					style.AlignSelf(style.Start),
+					style.Padding(theme.SpaceHalf, 0),
+					style.Radius(theme.RadiusXS),
+					style.Cursor(style.CursorPointer),
+					style.TextColor(style.Palette.TextMuted),
+					style.Hover(style.TextColor(style.Palette.Text)),
+				).
+				OnClick(func() {
+					st.HoldPlace()
+					next := !expanded.Peek()
+					expanded.Set(next)
+					setExpanded(hub, expandKey, next)
+				}).
+				Children(func() {
+					ui.Text(func() string {
+						if expanded.Get() {
+							return locales.UserMessageShowLess()
+						}
+						return locales.UserMessageShowMore()
+					}).Style(theme.Text(theme.TextSM), style.FontWeight(500))
+				})
+		})
 	})
 }
 

@@ -73,6 +73,8 @@ func TestTranscriptOverflowSticksAndDetaches(t *testing.T) {
 		tt.Wheel(ui.Point{X: 300, Y: 150}, 0, -400, false, 0)
 		tt.Frame()
 	}
+	tt.Advance(800 * time.Millisecond)
+	tt.Frame()
 	if st.ActivePane().listEl.AtEnd() {
 		t.Fatalf("expected detached after scrolling to top")
 	}
