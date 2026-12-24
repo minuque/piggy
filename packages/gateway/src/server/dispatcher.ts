@@ -18,6 +18,7 @@ import {
   type DispatchStatus,
   type SessionMetadata,
   type ThinkingLevel,
+  type TranscriptProgress,
   type WorktreeHandoffResult,
   type WorktreeSetup,
 } from "@piggy/protocol"
@@ -39,6 +40,7 @@ import type { GatewayHandlers } from "./gateway-broker.js"
 import type { LiveSessions, SettledEvent } from "./live-sessions.js"
 import { RequestLedger } from "./request-ledger.js"
 import { resolveModel } from "./resolve-model.js"
+import { extractToolTarget, RunProgressTracker } from "./run-progress.js"
 
 const PROMPT_EXCERPT = 2_000
 const SESSION_NAME = "Dispatcher"
@@ -66,6 +68,7 @@ export interface DispatcherOptions {
   sessions(): LiveSessions
   ledger: DispatchLedger
   sessionsChanged(): void
+  progressUpdated?(records: DispatchRecord[]): void
   reportError(error: unknown): void
 }
 
@@ -129,6 +132,16 @@ export class Dispatcher {
   })
   private opening: Promise<SessionMetadata> | undefined
   private closed = false
+  private readonly progressTracker = new RunProgressTracker((sessionId) => {
+    const record = this.options.ledger.byChild(sessionId)
+
+    if (this.closed || !record || !isActiveDispatch(record)) {
+      this.progressTracker.clear(sessionId)
+      return
+    }
+
+    this.options.progressUpdated?.(this.records())
+  })
 
   constructor(private readonly options: DispatcherOptions) {}
 
@@ -143,12 +156,33 @@ export class Dispatcher {
 
   async close(): Promise<void> {
     this.closed = true
+    this.progressTracker.clearAll()
     await Promise.all(this.background)
     await this.options.ledger.flush()
   }
 
   records(): DispatchRecord[] {
-    return this.options.ledger.records()
+    return this.options.ledger.records().map((record) => {
+      const progress = isActiveDispatch(record)
+        ? this.progressTracker.get(record.childSessionId)
+        : undefined
+      return progress ? { ...record, progress } : record
+    })
+  }
+
+  progress(sessionId: string, progress: TranscriptProgress): void {
+    if (progress.type !== "item_started" || progress.item.role !== "tool") return
+    if (progress.item.status !== "running") return
+    const record = this.options.ledger.byChild(sessionId)
+
+    if (this.closed || !record || !isActiveDispatch(record)) return
+    const target = extractToolTarget(progress.item.input)
+
+    this.progressTracker.record(sessionId, {
+      tool: progress.item.toolName,
+      ...(target ? { target } : {}),
+      at: progress.item.timestamp,
+    })
   }
 
   isDispatcher(sessionId: string): boolean {
@@ -258,13 +292,20 @@ export class Dispatcher {
 
     if (this.closed || !record || !host || (phase !== "turn" && phase !== "retry")) return
     const status = host.awaitingAnswer() ? "waiting_ask" : "running"
+    const live = host.modelInfo()
+    const modelChanged =
+      live !== undefined &&
+      (record.model?.provider !== live.model.provider ||
+        record.model?.id !== live.model.id ||
+        record.thinkingLevel !== live.thinkingLevel)
 
-    if (record.status === status) return
+    if (record.status === status && !modelChanged) return
     const { acknowledged } = record
 
     this.save(
       this.options.ledger.update(record.id, (item) => ({
         ...withStatus(item, status),
+        ...(live ? { model: live.model, thinkingLevel: live.thinkingLevel } : {}),
         ...(acknowledged && this.reported.has(record.id) ? { acknowledged } : {}),
       })),
     )
@@ -290,6 +331,7 @@ export class Dispatcher {
     const record = ledger.byChild(sessionId)
 
     if (!record) return
+    this.progressTracker.clear(sessionId)
     const folder = record.worktreePath ?? (record.strategy === "scratch" ? record.cwd : undefined)
     const cleaned = folder !== undefined && !existsSync(folder)
 
@@ -432,7 +474,13 @@ export class Dispatcher {
             ...(thinkingLevel ? { thinkingLevel } : {}),
           }),
         async (runtime) => {
-          this.save(ledger.add(record))
+          const snapshot = await runtime.snapshot()
+          const withModel: DispatchRecord = {
+            ...record,
+            model: snapshot.model,
+            thinkingLevel: snapshot.thinkingLevel,
+          }
+          this.save(ledger.add(withModel))
           this.options.sessionsChanged()
           started()
           await runtime.prompt({ text: prompt })
@@ -591,6 +639,9 @@ export class Dispatcher {
 
   private finish(id: string, status: DispatchStatus, text?: string, error?: string): void {
     const repeated = this.reported.get(id) === status
+    const existing = this.options.ledger.get(id)
+
+    if (existing) this.progressTracker.clear(existing.childSessionId)
 
     this.save(
       this.options.ledger.update(id, (item) => ({

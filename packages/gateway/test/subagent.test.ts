@@ -606,4 +606,52 @@ describe("生命周期", () => {
     await prompt
     await reported(main, 1)
   })
+
+  it("子代理运行中经 subagent_updated 广播 thinkingLevel 与 progress，结束后清掉 progress", async () => {
+    const main = await mainSession()
+    const hold = gate()
+
+    on("先读文件再停", () =>
+      fauxAssistantMessage([fauxToolCall("read", { path: "README.md" })], {
+        stopReason: "toolUse",
+      }),
+    )
+    on("README", hold.reply("读完了"))
+    on('name="reader" state="idle"', "收到")
+    events.length = 0
+
+    const spawned = await spawn(main, "reader", "先读文件再停", { tools: ["read"] })
+
+    await hold.running
+    await vi.waitFor(() => {
+      const hit = events.find(
+        (event) =>
+          event.type === "subagent_updated" &&
+          event.session.id === spawned.sessionId &&
+          event.session.subagentInfo?.progress !== undefined,
+      )
+
+      expect(hit?.type === "subagent_updated" && hit.session.subagentInfo).toMatchObject({
+        model: modelRef,
+        thinkingLevel: expect.any(String),
+        progress: {
+          steps: [expect.objectContaining({ tool: "read", target: "README.md" })],
+        },
+      })
+    })
+
+    hold.open()
+    await reported(main, 1)
+    await vi.waitFor(() => {
+      const latest = events
+        .filter(
+          (event): event is Extract<ServerEvent, { type: "subagent_updated" }> =>
+            event.type === "subagent_updated" && event.session.id === spawned.sessionId,
+        )
+        .at(-1)
+
+      expect(latest?.session.subagentInfo?.progress).toBeUndefined()
+      expect(latest?.session.subagentInfo?.thinkingLevel).toEqual(expect.any(String))
+    })
+  })
 })

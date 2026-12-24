@@ -666,6 +666,36 @@ func (c *labClient) SteerQueued(_ context.Context, sessionID, queueID string) (*
 	})
 }
 
+func (c *labClient) InterruptQueued(_ context.Context, sessionID, queueID string) (*gateway.SessionSnapshot, error) {
+	c.mu.Lock()
+	s, err := c.session(sessionID)
+	if err != nil {
+		c.mu.Unlock()
+		return nil, err
+	}
+	i := slices.IndexFunc(s.queue, func(q gateway.QueuedMessage) bool { return q.ID == queueID })
+	if i < 0 {
+		c.mu.Unlock()
+		return nil, fmt.Errorf("queued message %s was already delivered", queueID)
+	}
+	if s.queue[i].Kind == "steer" {
+		c.mu.Unlock()
+		return nil, errors.New("cannot interrupt with a steer message")
+	}
+	target := s.queue[i]
+	s.queue = slices.Delete(s.queue, i, i+1)
+	if s.abort != nil {
+		close(s.abort)
+		s.abort = nil
+	}
+	s.history = append(s.history, s.live...)
+	s.live = nil
+	s.phase = "idle"
+	s.activity = nil
+	c.mu.Unlock()
+	return c.startTurn(sessionID, target.Text, target.Attachments)
+}
+
 func (c *labClient) Abort(_ context.Context, sessionID, _ string) (*gateway.SessionSnapshot, *gateway.RestoredDraft, error) {
 	c.mu.Lock()
 	s, err := c.session(sessionID)

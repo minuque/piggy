@@ -48,6 +48,7 @@ export class MessageQueue {
   private chain: Promise<unknown> = Promise.resolve()
   private syncing = false
   private blocked = false
+  private interrupting = false
 
   constructor(
     private readonly session: QueueSession,
@@ -57,6 +58,10 @@ export class MessageQueue {
 
   hasPending(): boolean {
     return this.entries.length > 0
+  }
+
+  isInterrupting(): boolean {
+    return this.interrupting
   }
 
   list(): QueuedMessage[] {
@@ -176,6 +181,38 @@ export class MessageQueue {
     })
   }
 
+  async interrupt(id: string, stop: () => Promise<void>): Promise<void> {
+    const { target, wasBusy } = await this.run(async () => {
+      const entry = this.take(id)
+
+      if (entry.kind !== "follow_up")
+        throw new GatewayError("invalid_request", "Cannot interrupt with a steer message")
+      const busy = this.session.isStreaming || !this.session.isIdle || !this.host.canFlush()
+
+      this.entries = this.entries.filter((item) => item !== entry)
+      this.unsend()
+      this.interrupting = true
+      this.blocked = false
+      this.host.changed()
+      return { target: entry, wasBusy: busy }
+    })
+
+    try {
+      if (wasBusy) await stop()
+      this.dispatchEntry(target)
+    } catch (error) {
+      await this.run(async () => {
+        this.entries.unshift(target)
+        this.host.changed()
+      })
+      this.interrupting = false
+      this.poke()
+      throw error
+    } finally {
+      this.interrupting = false
+    }
+  }
+
   drain(batch?: string): Promise<RestoredDraft | undefined> {
     return this.run(async () => {
       this.reconcile()
@@ -283,6 +320,7 @@ export class MessageQueue {
   }
 
   private async pump(): Promise<void> {
+    if (this.interrupting) return
     if (!this.session.isStreaming) {
       this.flushWhenIdle()
       return
@@ -349,9 +387,13 @@ export class MessageQueue {
 
     this.entries = this.entries.filter((entry) => entry !== next)
     this.host.changed()
-    this.host.flush(next.outgoing, next.images).catch((error: unknown) =>
+    this.dispatchEntry(next)
+  }
+
+  private dispatchEntry(entry: Entry): void {
+    this.host.flush(entry.outgoing, entry.images).catch((error: unknown) =>
       this.run(async () => {
-        this.entries.unshift(next)
+        this.entries.unshift(entry)
 
         if (!(error instanceof SessionBusyError)) {
           this.blocked = true

@@ -77,4 +77,20 @@ describe("indexSessionText", () => {
         ?.pendingAsk,
     ).toBeUndefined()
   })
+
+  it("子代理索引带出当前分支最新的思考强度", () => {
+    const indexed = index([
+      {
+        type: "custom",
+        id: "c1",
+        parentId: null,
+        customType: "piggy.subagent",
+        data: { sessionId: "s1", parentSessionId: "p1", name: "scout", context: "fresh" },
+      },
+      { type: "thinking_level_change", id: "t1", parentId: "c1", thinkingLevel: "high" },
+      { type: "thinking_level_change", id: "t2", parentId: "t1", thinkingLevel: "low" },
+    ])
+
+    expect(indexed?.subagentInfo).toMatchObject({ name: "scout", thinkingLevel: "low" })
+  })
 })

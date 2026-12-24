@@ -95,9 +95,9 @@
 | `packages/gateway/src/domains/workspace/` | 已授权工作区、Git 状态、占用与隔离策略、托管 worktree 与合入 | `authorized-workspaces.ts`、`index.ts`、`workspace-git-store.ts`、`workspace-git.ts`、`workspace-isolation.ts`、`workspace-occupancy.ts`、`worktree-manager.ts`、`worktree-merge.ts` |
 | `packages/gateway/src/domains/usage/` | 用量统计派生 SQLite 账本、增量 JSONL 扫描、双轨计费与聚合 | `aggregate.ts`、`balance-expr.ts`、`db.ts`、`index.ts`、`models-dev.ts`、`pricing-store.ts`、`pricing.ts`、`quota-adapters.ts`、`quota-parsers.ts`、`quotas.ts`、`scanner.ts`、`service.ts`、`types.ts` |
 | `packages/gateway/src/infra/` | 本机目录/Git diff/gitignore、Pi 定位与按需加载 | `control-channel.ts`、`directory.ts`、`event-bus.ts`、`git-diff.ts`、`git-ignore.ts`、`idle-exit.ts`、`pi-loader.ts`、`pi-locator.ts`、`piggy-file.ts` |
-| `packages/gateway/src/server/` | HTTP 路由、WebSocket 推送、文件/搜索接口与宿主代理 | `a2a.ts`、`agent-config.ts`、`boards.ts`、`content-search.ts`、`context-calls.ts`、`daily.ts`、`dispatcher.ts`、`fs-routes.ts`、`gateway-broker.ts`、`host-broker.ts`、`host.ts`、`live-sessions.ts`、`model-tools.ts`、`platform.ts`、`prompt-routes.ts`、`provider-http.ts`、`providers.ts`、`request-ledger.ts`、`resolve-model.ts`、`router.ts`、`subagents.ts`、`usage.ts`、`websocket.ts` |
+| `packages/gateway/src/server/` | HTTP 路由、WebSocket 推送、文件/搜索接口与宿主代理 | `a2a.ts`、`agent-config.ts`、`boards.ts`、`content-search.ts`、`context-calls.ts`、`daily.ts`、`dispatcher.ts`、`fs-routes.ts`、`gateway-broker.ts`、`host-broker.ts`、`host.ts`、`live-sessions.ts`、`model-tools.ts`、`platform.ts`、`prompt-routes.ts`、`provider-http.ts`、`providers.ts`、`request-ledger.ts`、`resolve-model.ts`、`router.ts`、`run-progress.ts`、`subagents.ts`、`usage.ts`、`websocket.ts` |
 | `packages/gateway/src/store/` | 偏好、快捷键、归档会话、扩展白名单、调度账本与会话画板持久化 | `board-geometry.ts`、`board-skeleton.ts`、`daily-markdown.ts`、`daily-notes.ts`、`dispatch-ledger.ts`、`extension-allowlist.ts`、`keybindings.ts`、`preferences.ts`、`session-archives.ts`、`session-boards.ts`、`session-inbox.ts` |
-| `packages/gateway/test/` | 网关单测与夹具 | 74 个测试文件 |
+| `packages/gateway/test/` | 网关单测与夹具 | 75 个测试文件 |
 
 ## 协议、环境与内置扩展（packages/*）
 

@@ -53,6 +53,7 @@ export class Gateway {
   private readonly preferences: PreferencesStore
   private readonly sessionArchives: SessionArchivesStore
   private readonly a2a: A2a
+  private readonly subagents: Subagents
   private readonly dispatcher: Dispatcher
   private readonly keybindings: KeybindingsStore
   private readonly dailyNotes: DailyNotesStore
@@ -105,6 +106,7 @@ export class Gateway {
       updated: (session) => this.protocol.broadcastSubagent(session),
       reportError: (error) => console.error("subagent failed:", error),
     })
+    this.subagents = subagents
     this.dispatcher = new Dispatcher({
       service: this.hostService,
       sessions: () => this.protocol.sessions,
@@ -112,6 +114,7 @@ export class Gateway {
         this.protocol.broadcastDispatches(this.dispatcher.records()),
       ),
       sessionsChanged: () => this.protocol.broadcastServerSnapshot(),
+      progressUpdated: (records) => this.protocol.broadcastDispatches(records),
       reportError: (error) => console.error("dispatcher failed:", error),
     })
     this.a2a = new A2a({
@@ -130,6 +133,10 @@ export class Gateway {
           this.dispatcher.settled(sessionId, event)
         },
         activity: (sessionId) => this.dispatcher.activity(sessionId),
+        progress: (sessionId, progress) => {
+          subagents.progress(sessionId, progress)
+          this.dispatcher.progress(sessionId, progress)
+        },
         describe: (session) => this.dispatcher.describe(subagents.describe(session)),
         userMessage: (sessionId) => {
           this.a2a.userMessage(sessionId)
@@ -312,6 +319,7 @@ export class Gateway {
     await this.boards.close()
     this.unsubscribeUsageSignal()
     this.usage.close()
+    this.subagents.close()
     await this.dispatcher.close()
     await this.protocol.close()
     this.broker.close()

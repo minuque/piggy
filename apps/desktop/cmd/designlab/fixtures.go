@@ -426,14 +426,24 @@ func subagentSession(id, name, task, answer string, minutesAgo int, model gatewa
 
 func subagentSessions() []*labSession {
 	own := labModels[0].ref()
-	reviewer := subagentSession("s-child", "reviewer", "审查 composer 的输入法处理", "先读 composer/view.go。", 6, own, gateway.SubagentInfo{Outcome: "idle"})
+	now := time.Now().UnixMilli()
+	reviewer := subagentSession("s-child", "reviewer", "审查 composer 的输入法处理", "先读 composer/view.go。", 6, own, gateway.SubagentInfo{
+		Outcome:       "idle",
+		ThinkingLevel: "high",
+		Progress: &gateway.RunProgress{
+			Steps: []gateway.RunProgressStep{
+				{Tool: "read", Target: "apps/desktop/nativeui/composer/view.go", At: now - 12_000},
+				{Tool: "grep", Target: "IME", At: now - 4_000},
+			},
+		},
+	})
 	reviewer.phase = "turn"
 	return []*labSession{
 		reviewer,
-		subagentSession("s-sub-e2e", "e2e", "跑完整 e2e 并定位失败", "启动用例时连接断开。", 7, own, gateway.SubagentInfo{Outcome: "failed", Error: "429 rate limited: retry after 60s"}),
-		subagentSession("s-sub-search", "searcher", "找出所有直接写颜色的地方", "没有发现硬编码颜色。", 9, labModels[2].ref(), gateway.SubagentInfo{Outcome: "idle"}),
-		subagentSession("s-sub-docs", "docs", "整理 docs 目录", "已合并两份重复说明。", 12, own, gateway.SubagentInfo{Outcome: "stopped"}),
-		subagentSession("s-sub-old", "planner", "拆分任务", "拆成四步。", 40, own, gateway.SubagentInfo{Outcome: "idle"}),
+		subagentSession("s-sub-e2e", "e2e", "跑完整 e2e 并定位失败", "启动用例时连接断开。", 7, own, gateway.SubagentInfo{Outcome: "failed", ThinkingLevel: "medium", Error: "429 rate limited: retry after 60s"}),
+		subagentSession("s-sub-search", "searcher", "找出所有直接写颜色的地方", "没有发现硬编码颜色。", 9, labModels[2].ref(), gateway.SubagentInfo{Outcome: "idle", ThinkingLevel: "low"}),
+		subagentSession("s-sub-docs", "docs", "整理 docs 目录", "已合并两份重复说明。", 12, own, gateway.SubagentInfo{Outcome: "stopped", ThinkingLevel: "medium"}),
+		subagentSession("s-sub-old", "planner", "拆分任务", "拆成四步。", 40, own, gateway.SubagentInfo{Outcome: "idle", ThinkingLevel: "high"}),
 	}
 }
 

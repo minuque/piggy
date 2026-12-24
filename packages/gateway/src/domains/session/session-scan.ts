@@ -6,7 +6,9 @@ import {
   SUBAGENT_ENTRY,
   type SessionCard,
   type SubagentInfo,
+  type ThinkingLevel,
 } from "@piggy/protocol"
+import { isThinkingLevel } from "../providers/index.js"
 import { messageOutcome, parseSubagentEntry, type TurnOutcome } from "./subagent-meta.js"
 
 const FIRST_MESSAGE_MAX_CHARS = 256
@@ -21,7 +23,7 @@ export interface IndexedSession {
   created: Date
   modified: Date
   subagent?: true
-  subagentInfo?: Omit<SubagentInfo, "model">
+  subagentInfo?: Omit<SubagentInfo, "model" | "progress">
   version: string
   card?: SessionCard
   pendingAsk?: string
@@ -34,6 +36,12 @@ type BranchNode = { outcome?: TurnOutcome } & (
       kind: "model_change"
       provider: string
       modelId: string
+    }
+  | {
+      id?: string | undefined
+      parentId?: string | null | undefined
+      kind: "thinking_level_change"
+      thinkingLevel: ThinkingLevel
     }
   | { id?: string | undefined; parentId?: string | null | undefined; kind: "user" }
   | {
@@ -165,6 +173,10 @@ function toBranchNode(entry: Record<string, unknown>): BranchNode {
     return { id, parentId, kind: "model_change", provider: entry.provider, modelId: entry.modelId }
   }
 
+  if (entry.type === "thinking_level_change" && isThinkingLevel(entry.thinkingLevel)) {
+    return { id, parentId, kind: "thinking_level_change", thinkingLevel: entry.thinkingLevel }
+  }
+
   if (entry.type === "message") {
     const message = entry.message as Record<string, unknown> | undefined
 
@@ -201,7 +213,12 @@ function pendingAsk(
   for (let index = branch.length - 1; index >= 0; index -= 1) {
     const node = branch[index]!
 
-    if (node.kind === "other" || node.kind === "model_change" || node.kind === "toolResult")
+    if (
+      node.kind === "other" ||
+      node.kind === "model_change" ||
+      node.kind === "thinking_level_change" ||
+      node.kind === "toolResult"
+    )
       continue
 
     if (node.kind === "assistant" && !node.hasText && !node.toolCallIds) continue
@@ -300,6 +317,16 @@ function lastOutcome(branch: readonly BranchNode[]): TurnOutcome {
   return { outcome: "idle" }
 }
 
+function lastThinkingLevel(branch: readonly BranchNode[]): ThinkingLevel | undefined {
+  for (let index = branch.length - 1; index >= 0; index -= 1) {
+    const node = branch[index]!
+
+    if (node.kind === "thinking_level_change") return node.thinkingLevel
+  }
+
+  return undefined
+}
+
 class SessionScanner {
   private header: Record<string, unknown> | undefined
   private rejected = false
@@ -372,6 +399,7 @@ class SessionScanner {
     const fallbackModified = Number.isNaN(created.getTime()) ? mtime : created
     const branch = currentBranch(this.nodes)
     const asking = pendingAsk(branch, this.answeredAsks)
+    const thinkingLevel = lastThinkingLevel(branch)
 
     return {
       path,
@@ -390,6 +418,7 @@ class SessionScanner {
             subagentInfo: {
               name: this.subagentName,
               ...lastOutcome(branch),
+              ...(thinkingLevel ? { thinkingLevel } : {}),
             },
           }
         : {}),

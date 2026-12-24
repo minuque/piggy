@@ -8,6 +8,7 @@ import type {
   ServerMessage,
   SessionMetadata,
   SessionSnapshot,
+  TranscriptProgress,
 } from "@piggy/protocol"
 import {
   GatewayError,
@@ -40,6 +41,7 @@ export type SettledEvent = Omit<Extract<SessionRuntimeEvent, { type: "settled" }
 export interface LiveSessionHooks {
   settled(sessionId: string, event: SettledEvent): void
   activity(sessionId: string): void
+  progress?(sessionId: string, progress: TranscriptProgress): void
   userMessage(sessionId: string): Promise<void>
   describe(session: SessionMetadata): SessionMetadata
 }
@@ -61,6 +63,7 @@ type RunCommand =
   | "edit_queued"
   | "remove_queued"
   | "steer_queued"
+  | "interrupt_queued"
   | "abort"
   | "set_model"
   | "set_thinking_level"
@@ -197,6 +200,8 @@ export class LiveSessions {
         return this.run(connection, command, (runtime) => runtime.removeQueued(command.queueId))
       case "steer_queued":
         return this.run(connection, command, (runtime) => runtime.steerQueued(command.queueId))
+      case "interrupt_queued":
+        return this.run(connection, command, (runtime) => runtime.interruptQueued(command.queueId))
       case "abort":
         return this.run(connection, command, async (runtime) => {
           const restored = await runtime.abort(command.attachmentBatch)
@@ -600,6 +605,7 @@ export class LiveSessions {
       }
 
       for (const connection of live.connections) connection.send(message)
+      this.options.hooks?.progress?.(live.id, event.progress)
     } else {
       this.options.hooks?.activity(live.id)
       void this.broadcastSnapshot(live).catch((error) => this.options.reportError(error))

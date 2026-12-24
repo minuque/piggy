@@ -1,4 +1,5 @@
-import type { ThinkingLevel } from "./model.js"
+import type { ModelRef, ThinkingLevel } from "./model.js"
+import type { RunProgress } from "./task.js"
 import type { WorkspaceAccess, WorkspaceStrategy, WorktreeSetup } from "./workspace.js"
 
 export const DISPATCHER_ENTRY = "piggy.dispatcher"
@@ -55,6 +56,9 @@ export interface DispatchRecord {
   diffStats?: DispatchDiffStats
   acknowledged?: boolean
   cleaned?: boolean
+  model?: ModelRef
+  thinkingLevel?: ThinkingLevel
+  progress?: RunProgress
   createdAt: number
   updatedAt: number
 }

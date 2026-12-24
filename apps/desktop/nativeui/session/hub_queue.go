@@ -110,6 +110,12 @@ func (h *Hub) SteerQueued(queueID string) {
 	})
 }
 
+func (h *Hub) InterruptQueued(queueID string) {
+	h.runQueueCommand(func(ctx context.Context, sessionID string) (*gateway.SessionSnapshot, error) {
+		return h.Client.InterruptQueued(ctx, sessionID, queueID)
+	})
+}
+
 func (h *Hub) FirstSteerableQueued() string {
 	for _, q := range h.ActiveQueue() {
 		if q.Kind != "steer" && q.Text != "" {

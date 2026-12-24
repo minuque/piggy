@@ -49,6 +49,9 @@ type DispatchRecord struct {
 	DiffStats      *DispatchDiffStats `json:"diffStats,omitempty"`
 	Acknowledged   bool               `json:"acknowledged,omitempty"`
 	Cleaned        bool               `json:"cleaned,omitempty"`
+	Model          *ModelRef          `json:"model,omitempty"`
+	ThinkingLevel  string             `json:"thinkingLevel,omitempty"`
+	Progress       *RunProgress       `json:"progress,omitempty"`
 	UpdatedAt      int64              `json:"updatedAt"`
 }
 

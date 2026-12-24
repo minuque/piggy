@@ -161,6 +161,14 @@ func (c *WSGatewayClient) SteerQueued(ctx context.Context, sessionID, queueID st
 	})
 }
 
+func (c *WSGatewayClient) InterruptQueued(ctx context.Context, sessionID, queueID string) (*SessionSnapshot, error) {
+	return c.sessionCommand(ctx, map[string]any{
+		"command":   "interrupt_queued",
+		"sessionId": sessionID,
+		"queueId":   queueID,
+	})
+}
+
 func (c *WSGatewayClient) Abort(ctx context.Context, sessionID, attachmentBatch string) (*SessionSnapshot, *RestoredDraft, error) {
 	return c.restoringCommand(ctx, withBatch(map[string]any{
 		"command":   "abort",

@@ -13,6 +13,7 @@ import {
   type GatewayCall,
   type GatewayCallFor,
   type GatewayCallOutcome,
+  type ServerEvent,
   type ServerMessage,
 } from "@piggy/protocol"
 import { WebSocket } from "ws"
@@ -63,6 +64,7 @@ export async function startFauxGateway(name: string, reopen?: string) {
   const replies: { match: string; reply: Reply }[] = []
   const unexpected: string[] = []
   const pending = new Map<string, (message: Response) => void>()
+  const events: ServerEvent[] = []
   const faux = fauxProvider({ api: "faux", provider: "faux", models: [{ id: "faux-1" }] })
   const runtime = await ModelRuntime.create({ allowModelNetwork: false })
   let seq = 0
@@ -86,6 +88,7 @@ export async function startFauxGateway(name: string, reopen?: string) {
   socket.on("message", (data) => {
     const message = JSON.parse(String(data)) as ServerMessage
     if (message.type === "response") pending.get(message.id)?.(message)
+    else if (message.type === "event") events.push(message.event)
   })
   await new Promise((resolve) => socket.once("open", resolve))
   await new Promise<void>((resolve) => {
@@ -120,6 +123,7 @@ export async function startFauxGateway(name: string, reopen?: string) {
     workspace,
     gateway,
     service,
+    events,
     request,
     on: (match: string, reply: Reply | string) =>
       void replies.push({

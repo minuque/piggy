@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises"
-import type { DispatchRecord, DispatchStatus } from "@piggy/protocol"
+import type { DispatchRecord, DispatchStatus, ThinkingLevel } from "@piggy/protocol"
 import { piggyHomeFile, writeJsonAtomic } from "../infra/piggy-file.js"
 
 const VERSION = 1
@@ -18,6 +18,15 @@ const STRATEGIES = new Set<unknown>([
   "non-git-serialized",
   "git-worktree",
 ] satisfies DispatchRecord["strategy"][])
+const THINKING_LEVELS = new Set<unknown>([
+  "off",
+  "minimal",
+  "low",
+  "medium",
+  "high",
+  "xhigh",
+  "max",
+] satisfies ThinkingLevel[])
 const REQUIRED_TEXT = [
   "id",
   "dispatcherSessionId",
@@ -54,12 +63,20 @@ export const isClosedDispatch = (record: DispatchRecord): boolean =>
 const holdsWorktree = (record: DispatchRecord): boolean =>
   record.worktreePath !== undefined && record.cleaned !== true
 
+function isModelRef(value: unknown): boolean {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false
+  const model = value as Record<string, unknown>
+  return typeof model.provider === "string" && typeof model.id === "string"
+}
+
 function isRecord(value: unknown): value is DispatchRecord {
   if (typeof value !== "object" || value === null) return false
   const item = value as Record<string, unknown>
   return (
     REQUIRED_TEXT.every((key) => typeof item[key] === "string") &&
     OPTIONAL_TEXT.every((key) => item[key] === undefined || typeof item[key] === "string") &&
+    (item.model === undefined || isModelRef(item.model)) &&
+    (item.thinkingLevel === undefined || THINKING_LEVELS.has(item.thinkingLevel)) &&
     STATUSES.has(item.status) &&
     STRATEGIES.has(item.strategy) &&
     (item.access === "readonly" || item.access === "write") &&

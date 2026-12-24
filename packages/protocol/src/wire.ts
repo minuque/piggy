@@ -194,6 +194,7 @@ export type Command =
     }
   | { command: "remove_queued"; sessionId: string; queueId: string }
   | { command: "steer_queued"; sessionId: string; queueId: string }
+  | { command: "interrupt_queued"; sessionId: string; queueId: string }
   | { command: "abort"; sessionId: string; attachmentBatch?: string }
   | { command: "set_model"; sessionId: string; model: ModelRef }
   | { command: "set_thinking_level"; sessionId: string; level: ThinkingLevel }

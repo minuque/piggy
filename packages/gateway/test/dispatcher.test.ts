@@ -784,4 +784,92 @@ describe("账本落盘", () => {
       expect(await readFile(path, "utf8")).toBe(text)
     }
   })
+
+  it("旧账本没有 model 与 thinkingLevel 时照常可读", async () => {
+    const path = join(gw.root, "legacy-ledger.json")
+    const legacy = {
+      version: 1,
+      dispatcherSessionId: main,
+      records: [
+        {
+          id: "old-1",
+          dispatcherSessionId: main,
+          childSessionId: "c-1",
+          title: "老任务",
+          prompt: "做点事",
+          cwd: gw.workspace,
+          strategy: "scratch",
+          access: "write",
+          status: "completed",
+          createdAt: 1,
+          updatedAt: 2,
+        },
+      ],
+    }
+
+    await writeFile(path, JSON.stringify(legacy))
+    const ledger = new DispatchLedger(path)
+
+    await ledger.load()
+    expect(ledger.get("old-1")?.model).toBeUndefined()
+    expect(ledger.get("old-1")?.thinkingLevel).toBeUndefined()
+  })
+
+  it("派发记录保存实际 model 与 thinkingLevel；progress 只走内存广播且不落盘", async () => {
+    const file = join(gw.root, "home", "dispatch-ledger.json")
+    const hold = gate()
+
+    gw.on("读个文件", () =>
+      fauxAssistantMessage([fauxToolCall("read", { path: "notes.md" })], {
+        stopReason: "toolUse",
+      }),
+    )
+    gw.on("hello", hold.reply("读好了"))
+    gw.on('name="进度任务"', "收到")
+    await writeFile(join(gw.workspace, "notes.md"), "hello")
+    gw.events.length = 0
+
+    const task = await dispatch({
+      title: "进度任务",
+      prompt: "读个文件",
+      cwd: gw.workspace,
+      access: "readonly",
+      thinkingLevel: "low",
+    })
+
+    try {
+      await hold.running
+      await vi.waitFor(() => {
+        const hit = gw.events.find(
+          (event) =>
+            event.type === "dispatch_ledger_updated" &&
+            event.records.some((item) => item.id === task.taskId && item.progress?.steps.length),
+        )
+
+        expect(hit?.type === "dispatch_ledger_updated").toBe(true)
+        const current =
+          hit?.type === "dispatch_ledger_updated"
+            ? hit.records.find((item) => item.id === task.taskId)
+            : undefined
+        expect(current?.model).toEqual({ provider: "faux", id: "faux-1" })
+        expect(current?.thinkingLevel).toBe("off")
+        expect(current?.progress?.steps).toEqual([
+          expect.objectContaining({ tool: "read", target: "notes.md" }),
+        ])
+      })
+
+      const savedWhileRunning = JSON.parse(await readFile(file, "utf8")) as {
+        records: DispatchRecord[]
+      }
+      const diskRecord = savedWhileRunning.records.find((item) => item.id === task.taskId)!
+      expect(diskRecord.model).toEqual({ provider: "faux", id: "faux-1" })
+      expect(diskRecord.thinkingLevel).toBe("off")
+      expect(diskRecord.progress).toBeUndefined()
+    } finally {
+      hold.open()
+    }
+
+    await reported(task.taskId, "completed")
+    expect(record(task.taskId).progress).toBeUndefined()
+  })
 })

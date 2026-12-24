@@ -282,4 +282,77 @@ describe("MessageQueue", () => {
     await queue.add("follow_up", "我的")
     expect(session.followUps).toEqual(["来自扩展", "我的"])
   })
+
+  it("中断并发送：停掉当前回合立刻发送目标并保留附件，其余待发按原顺序排队", async () => {
+    const { session, sink, flushed } = setup()
+    const flushedImages: Array<PromptImage[] | undefined> = []
+    let stopped = 0
+    const customQueue: MessageQueue = new MessageQueue(
+      session,
+      {
+        canFlush: () => !customQueue.isInterrupting(),
+        flush: async (text, images) => {
+          flushed.push(text)
+          flushedImages.push(images)
+        },
+        changed: () => {},
+        failed: () => {},
+      },
+      sink,
+    )
+
+    sink.batches.set("img-1", [image("img-1", "shot.png")])
+    await customQueue.add("steer", "先听我说")
+    await customQueue.add("follow_up", "第一条")
+    await customQueue.add("follow_up", "插队条", "img-1")
+    await customQueue.add("follow_up", "第三条")
+    const target = customQueue.list().find((item) => item.text === "插队条")!
+
+    await customQueue.interrupt(target.id, async () => {
+      stopped += 1
+      session.isStreaming = false
+    })
+
+    expect(stopped).toBe(1)
+    expect(flushed).toHaveLength(1)
+    expect(flushed[0]!.startsWith("插队条")).toBe(true)
+    expect(flushedImages[0]).toHaveLength(1)
+    expect(customQueue.list().map((item) => [item.kind, item.text, item.held])).toEqual([
+      ["steer", "先听我说", true],
+      ["follow_up", "第一条", true],
+      ["follow_up", "第三条", true],
+    ])
+    expect(session.steering).toEqual([])
+    expect(session.followUps).toEqual([])
+
+    session.isStreaming = true
+    customQueue.poke()
+    await settle()
+    expect(session.steering).toEqual(["先听我说"])
+    expect(session.followUps).toEqual(["第一条", "第三条"])
+  })
+
+  it("中断并发送：steer 与已送达报错，空闲直接发送，连点两次只发一次", async () => {
+    const { session, queue, flushed } = setup()
+
+    await queue.add("steer", "转向")
+    await queue.add("follow_up", "普通")
+    const [steerItem, followItem] = queue.list()
+    const stop = async () => {
+      throw new Error("should not stop")
+    }
+
+    await expect(queue.interrupt(steerItem!.id, stop)).rejects.toThrow(/steer/i)
+    await expect(queue.interrupt("gone", stop)).rejects.toThrow(/already delivered/)
+
+    session.isStreaming = false
+    const results = await Promise.allSettled([
+      queue.interrupt(followItem!.id, stop),
+      queue.interrupt(followItem!.id, stop),
+    ])
+
+    expect(results.filter((item) => item.status === "fulfilled")).toHaveLength(1)
+    expect(results.filter((item) => item.status === "rejected")).toHaveLength(1)
+    expect(flushed).toEqual(["普通"])
+  })
 })

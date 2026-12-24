@@ -66,11 +66,23 @@ func (m SessionMetadata) ProjectDir() string {
 	return m.Cwd
 }
 
+type RunProgressStep struct {
+	Tool   string `json:"tool"`
+	Target string `json:"target,omitempty"`
+	At     int64  `json:"at"`
+}
+
+type RunProgress struct {
+	Steps []RunProgressStep `json:"steps"`
+}
+
 type SubagentInfo struct {
-	Name    string    `json:"name"`
-	Outcome string    `json:"outcome"`
-	Error   string    `json:"error,omitempty"`
-	Model   *ModelRef `json:"model,omitempty"`
+	Name          string       `json:"name"`
+	Outcome       string       `json:"outcome"`
+	Error         string       `json:"error,omitempty"`
+	Model         *ModelRef    `json:"model,omitempty"`
+	ThinkingLevel string       `json:"thinkingLevel,omitempty"`
+	Progress      *RunProgress `json:"progress,omitempty"`
 }
 
 type SessionCard struct {

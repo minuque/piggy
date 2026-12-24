@@ -150,7 +150,7 @@ export class PiHostSession implements SessionRuntime {
     this.queue = new MessageQueue(
       session,
       {
-        canFlush: () => !this.busy && !this.disposed,
+        canFlush: () => !this.busy && !this.disposed && !this.queue.isInterrupting(),
         flush: (text, images) => this.runPrompt(text, images),
         changed: () => {
           if (!this.disposed) this.broadcastSnapshot()
@@ -165,7 +165,7 @@ export class PiHostSession implements SessionRuntime {
       attachments,
     )
     this.notes = new AgentNotes(session, {
-      canFlush: () => !this.busy && !this.disposed,
+      canFlush: () => !this.busy && !this.disposed && !this.queue.isInterrupting(),
       run: (operation) => this.exclusive(operation),
       recallQueue: () => this.queue.recall(),
       failed: (error) => {
@@ -304,6 +304,15 @@ export class PiHostSession implements SessionRuntime {
 
   branch() {
     return this.session.sessionManager.getBranch()
+  }
+
+  modelInfo(): { model: ModelRef; thinkingLevel: ThinkingLevel } | undefined {
+    const model = this.session.model
+    if (!model) return undefined
+    return {
+      model: { provider: model.provider, id: model.id },
+      thinkingLevel: this.session.thinkingLevel,
+    }
   }
 
   get cwd(): string {
@@ -496,6 +505,14 @@ export class PiHostSession implements SessionRuntime {
 
   steerQueued(queueId: string): Promise<void> {
     return this.queue.toSteer(queueId)
+  }
+
+  interruptQueued(queueId: string): Promise<void> {
+    return this.queue.interrupt(queueId, async () => {
+      if (this.session.isBashRunning) this.session.abortBash()
+      if (!this.session.isIdle) await this.session.abort()
+      while (this.busy) await this.busy
+    })
   }
 
   async abort(attachmentBatch?: string): Promise<RestoredDraft | undefined> {

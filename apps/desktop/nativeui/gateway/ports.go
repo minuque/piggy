@@ -75,6 +75,7 @@ type SessionPort interface {
 	EditQueued(ctx context.Context, sessionID, queueID, message string, keepAttachmentIDs []string, attachmentBatch string) (*SessionSnapshot, error)
 	RemoveQueued(ctx context.Context, sessionID, queueID string) (*SessionSnapshot, error)
 	SteerQueued(ctx context.Context, sessionID, queueID string) (*SessionSnapshot, error)
+	InterruptQueued(ctx context.Context, sessionID, queueID string) (*SessionSnapshot, error)
 	Abort(ctx context.Context, sessionID, attachmentBatch string) (*SessionSnapshot, *RestoredDraft, error)
 	SetModel(ctx context.Context, sessionID string, model ModelRef) (*SessionSnapshot, error)
 	SetThinkingLevel(ctx context.Context, sessionID, level string) (*SessionSnapshot, error)

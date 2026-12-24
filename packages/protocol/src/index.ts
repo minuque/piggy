@@ -462,9 +462,20 @@ export type {
   PiTransport,
 } from "./pi-settings.js"
 
-export type { AgentTask, Task, TaskDetails, TaskStatus } from "./task.js"
+export { RUN_PROGRESS_STEPS_MAX, RUN_PROGRESS_TARGET_MAX } from "./task.js"
 
-export type { BashTask, TaskChannels, TaskStopEvent, TasksEvent } from "./task.js"
+export type {
+  AgentTask,
+  BashTask,
+  RunProgress,
+  RunProgressStep,
+  Task,
+  TaskChannels,
+  TaskDetails,
+  TaskStatus,
+  TaskStopEvent,
+  TasksEvent,
+} from "./task.js"
 
 export {
   USAGE_PROVIDER_SIGNAL_CHANNEL,

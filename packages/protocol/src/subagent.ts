@@ -1,4 +1,5 @@
-import type { ModelRef } from "./model.js"
+import type { ModelRef, ThinkingLevel } from "./model.js"
+import type { RunProgress } from "./task.js"
 
 export const SUBAGENT_ENTRY = "piggy.subagent"
 export const SUBAGENT_MAIN = "main"
@@ -20,6 +21,8 @@ export interface SubagentInfo {
   outcome: SubagentOutcome
   error?: string
   model?: ModelRef
+  thinkingLevel?: ThinkingLevel
+  progress?: RunProgress
 }
 
 export interface SubagentSpec {

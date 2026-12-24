@@ -71,12 +71,14 @@ func dispatchSessions() []*labSession {
 
 func labDispatches() []gateway.DispatchRecord {
 	now := time.Now().UnixMilli()
+	own := labModels[0].ref()
+	alt := labModels[2].ref()
 	return []gateway.DispatchRecord{
-		{ID: "t-ask", ChildSessionID: "s-ask", Title: "选择缓存方案", Strategy: "shared-readonly", Status: gateway.DispatchWaiting, UpdatedAt: now - 60_000},
-		{ID: "t-fail", ChildSessionID: "s-dp-fail", Title: "跑完整 e2e", Strategy: "shared-readonly", Status: gateway.DispatchFailed, Error: "429 rate limited: retry after 60s", UpdatedAt: now - 360_000},
-		{ID: "t-merge", ChildSessionID: "s-dp-merge", Title: "重写登录页", Strategy: "git-worktree", WorktreePath: `C:\.piggy-worktrees\login`, Status: gateway.DispatchCompleted, Summary: "登录页已改成原生表单，校验保持不变。", DiffStats: &gateway.DispatchDiffStats{Files: 6, Insertions: 182, Deletions: 47, AheadCommits: 2}, UpdatedAt: now - 240_000},
-		{ID: "t-review", ChildSessionID: "s-dp-review", Title: "审查网关日志", Strategy: "shared-readonly", Status: gateway.DispatchCompleted, Summary: "日志没有泄露令牌。", UpdatedAt: now - 300_000},
-		{ID: "t-run", ChildSessionID: "s-dp-run", Title: "升级依赖", Strategy: "git-worktree", WorktreePath: `C:\.piggy-worktrees\deps`, Status: gateway.DispatchRunning, UpdatedAt: now - 120_000},
+		{ID: "t-ask", ChildSessionID: "s-ask", Title: "选择缓存方案", Strategy: "shared-readonly", Status: gateway.DispatchWaiting, Model: &own, ThinkingLevel: "medium", UpdatedAt: now - 60_000},
+		{ID: "t-fail", ChildSessionID: "s-dp-fail", Title: "跑完整 e2e", Strategy: "shared-readonly", Status: gateway.DispatchFailed, Error: "429 rate limited: retry after 60s", Model: &own, ThinkingLevel: "high", UpdatedAt: now - 360_000},
+		{ID: "t-merge", ChildSessionID: "s-dp-merge", Title: "重写登录页", Strategy: "git-worktree", WorktreePath: `C:\.piggy-worktrees\login`, Status: gateway.DispatchCompleted, Summary: "登录页已改成原生表单，校验保持不变。", DiffStats: &gateway.DispatchDiffStats{Files: 6, Insertions: 182, Deletions: 47, AheadCommits: 2}, Model: &own, ThinkingLevel: "high", UpdatedAt: now - 240_000},
+		{ID: "t-review", ChildSessionID: "s-dp-review", Title: "审查网关日志", Strategy: "shared-readonly", Status: gateway.DispatchCompleted, Summary: "日志没有泄露令牌。", Model: &alt, ThinkingLevel: "low", UpdatedAt: now - 300_000},
+		{ID: "t-run", ChildSessionID: "s-dp-run", Title: "升级依赖", Strategy: "git-worktree", WorktreePath: `C:\.piggy-worktrees\deps`, Status: gateway.DispatchRunning, Model: &own, ThinkingLevel: "medium", Progress: &gateway.RunProgress{Steps: []gateway.RunProgressStep{{Tool: "read", Target: "package.json", At: now - 15_000}, {Tool: "bash", Target: "pnpm outdated", At: now - 3_000}}}, UpdatedAt: now - 120_000},
 	}
 }
 

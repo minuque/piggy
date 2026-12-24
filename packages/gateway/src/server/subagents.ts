@@ -12,6 +12,7 @@ import {
   type SubagentInfo,
   type SubagentState,
   type SubagentSummary,
+  type TranscriptProgress,
 } from "@piggy/protocol"
 import type { PiHostService } from "../app/service.js"
 import { missingTools } from "../app/subagent-session.js"
@@ -29,6 +30,7 @@ import type { SessionArchivesStore } from "../store/session-archives.js"
 import type { GatewayHandlers } from "./gateway-broker.js"
 import type { LiveSessionHooks, LiveSessions, SettledEvent } from "./live-sessions.js"
 import { resolveModel } from "./resolve-model.js"
+import { extractToolTarget, RunProgressTracker } from "./run-progress.js"
 
 const REPORT_CHARS = 16_000
 const ANSWER_CHARS = 50_000
@@ -126,8 +128,47 @@ export class Subagents implements Omit<LiveSessionHooks, "activity"> {
   private readonly runs = new Map<string, Run>()
   private readonly failures = new Map<string, string>()
   private readonly reserved = new Set<string>()
+  private readonly metaCache = new Map<string, SessionMetadata>()
+  private readonly progressTracker = new RunProgressTracker((sessionId) => {
+    if (!this.isRunning(sessionId)) {
+      this.progressTracker.clear(sessionId)
+      return
+    }
+    const cached = this.metaCache.get(sessionId)
+
+    if (cached) {
+      this.options.updated(this.describe(cached))
+      return
+    }
+
+    void this.announce(sessionId).catch((reason) => this.options.reportError(reason))
+  })
 
   constructor(private readonly options: SubagentsOptions) {}
+
+  close(): void {
+    this.progressTracker.clearAll()
+    this.metaCache.clear()
+  }
+
+  progress(sessionId: string, progress: TranscriptProgress): void {
+    if (progress.type !== "item_started" || progress.item.role !== "tool") return
+    if (progress.item.status !== "running") return
+    const host = this.options.service.liveSession(sessionId)
+
+    if (!host?.subagent || !this.isRunning(sessionId)) return
+    const target = extractToolTarget(progress.item.input)
+
+    this.progressTracker.record(sessionId, {
+      tool: progress.item.toolName,
+      ...(target ? { target } : {}),
+      at: progress.item.timestamp,
+    })
+  }
+
+  private isRunning(sessionId: string): boolean {
+    return this.runs.has(sessionId) || this.options.sessions().isWorking(sessionId)
+  }
 
   handlers(): GatewayHandlers {
     return {
@@ -162,6 +203,8 @@ export class Subagents implements Omit<LiveSessionHooks, "activity"> {
     const turn = host ? readSubagentTurn(host.branch()) : undefined
 
     this.runs.delete(sessionId)
+    this.progressTracker.clear(sessionId)
+    this.metaCache.delete(sessionId)
     const unanswered =
       run && !aborted && host?.subagent?.schema && turn?.outcome === "idle" && !turn.result
     const failure = error ?? (unanswered ? NO_REPLY : undefined)
@@ -610,14 +653,28 @@ export class Subagents implements Omit<LiveSessionHooks, "activity"> {
       (item) => item.id === sessionId,
     )
 
-    if (session) this.options.updated(this.describe(session))
+    if (!session) return
+    if (this.isRunning(sessionId)) this.metaCache.set(sessionId, session)
+    else {
+      this.metaCache.delete(sessionId)
+      this.progressTracker.clear(sessionId)
+    }
+    this.options.updated(this.describe(session))
   }
 
   describe(session: SessionMetadata): SessionMetadata {
+    if (!session.subagentInfo) return session
     const error = this.failures.get(session.id)
-    return error && session.subagentInfo
-      ? { ...session, subagentInfo: { ...session.subagentInfo, outcome: "failed", error } }
-      : session
+    const live = this.options.service.liveSession(session.id)?.modelInfo()
+    const progress = this.isRunning(session.id) ? this.progressTracker.get(session.id) : undefined
+    const { progress: _progress, ...base } = session.subagentInfo
+    const info: SubagentInfo = {
+      ...base,
+      ...(live ? { model: live.model, thinkingLevel: live.thinkingLevel } : {}),
+      ...(error ? { outcome: "failed", error } : {}),
+      ...(progress ? { progress } : {}),
+    }
+    return { ...session, subagentInfo: info }
   }
 
   private async resolveModel(value: unknown, inherited: ModelRef): Promise<ModelRef> {
