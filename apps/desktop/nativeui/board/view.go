@@ -170,7 +170,7 @@ func viewActiveBoard(ts *theme.ThemeState, st *State, hub *session.Hub, b *sessi
 				cancel()
 			}
 		})
-		ui.Column().Key("board:"+b.ID).Style(s.Width(s.Fill)).Children(func() {
+		ui.Column().Key("board:" + b.ID).Style(s.Width(s.Fill)).Children(func() {
 			if len(b.Questions) > 0 {
 				viewConfirmRow(b.Questions[0], func() { pickOption(0, 0) }, func() { pickOption(0, 1) })
 			}

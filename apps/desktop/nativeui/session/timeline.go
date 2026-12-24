@@ -89,7 +89,7 @@ type TimelineRow struct {
 	Subagent     *SubagentSubject
 	Peer         *PeerSubject
 	Dispatch     *DispatchSubject
-	ModelSwitch *ModelSwitchEvent
+	ModelSwitch  *ModelSwitchEvent
 }
 
 func JoinTextParts(parts []gateway.ContentPart) string {

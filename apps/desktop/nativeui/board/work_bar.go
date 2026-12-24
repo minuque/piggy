@@ -131,7 +131,7 @@ func viewNonSubagentWorkRow(bar *SubagentBar, hub *session.Hub, it session.WorkI
 		})
 		if item.CanStop && item.Kind == session.WorkTerminal && hub.Hooks.StopTerminal != nil {
 			theme.SmallIconButton("square", locales.ComposerStop()).
-				Key("work-stop:"+item.Key).
+				Key("work-stop:" + item.Key).
 				OnClick(func() {
 					hub.Hooks.StopTerminal(hub.ActiveSessionID, item.TerminalID)
 				})

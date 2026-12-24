@@ -210,7 +210,7 @@ func viewTaskBoxRowWithDialog(ts *theme.ThemeState, st *State, hub *session.Hub,
 			return it.Status == session.WorkRunning && it.CanStop
 		}, func() {
 			theme.SmallIconButton("square", locales.ComposerStop()).
-				Key("tstop:" + key).
+				Key("tstop:"+key).
 				Style(
 					style.Opacity(0),
 					style.GroupHover(style.Opacity(1)),
