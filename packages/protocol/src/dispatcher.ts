@@ -59,6 +59,8 @@ export interface DispatchRecord {
   model?: ModelRef
   thinkingLevel?: ThinkingLevel
   progress?: RunProgress
+  /** 等人回答时正在问的话；只随广播带出，不落盘。 */
+  question?: string
   createdAt: number
   updatedAt: number
 }

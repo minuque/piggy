@@ -191,6 +191,16 @@ export class ExtensionUiBridge {
     return [...this.pending.values()].map((entry) => entry.request)
   }
 
+  question(): string | undefined {
+    const [dialog] = this.dialogs()
+
+    if (!dialog) return undefined
+    return [dialog.title, dialog.method === "confirm" ? dialog.message : ""]
+      .map((text) => text.trim())
+      .filter(Boolean)
+      .join(" · ")
+  }
+
   snapshot(): ExtensionUiSnapshot | undefined {
     if (
       this.title === undefined &&

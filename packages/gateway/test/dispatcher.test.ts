@@ -355,6 +355,7 @@ describe("零转述的状态追踪", () => {
     const task = await dispatch({ title: "提问", prompt: "先问再做" })
 
     await vi.waitFor(() => expect(record(task.taskId).status).toBe("waiting_ask"))
+    expect(record(task.taskId).question).toBe(question.question)
     expect(await awaiting(task.childSessionId)).toBe(true)
     expect(await gw.service.sessionBranch(main)).toHaveLength(before)
     const { childSessionId } = task
@@ -388,6 +389,7 @@ describe("零转述的状态追踪", () => {
     })
     await work.running
     await vi.waitFor(() => expect(record(task.taskId).status).toBe("running"))
+    expect(record(task.taskId)).not.toHaveProperty("question")
     expect(await awaiting(task.childSessionId)).toBe(false)
     expect(await gw.service.sessionBranch(main)).toHaveLength(before)
     gw.on('name="提问"', "好")

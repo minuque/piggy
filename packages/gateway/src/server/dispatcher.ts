@@ -124,6 +124,7 @@ function withStatus(record: DispatchRecord, status: DispatchStatus): DispatchRec
 
 export class Dispatcher {
   private readonly reported = new Map<string, DispatchStatus>()
+  private readonly asked = new Map<string, string>()
   private readonly background = new Set<Promise<void>>()
   private readonly requests = new RequestLedger<ResultFor<"dispatcher.dispatch">>({
     ttlMs: 60 * 60 * 1_000,
@@ -166,7 +167,13 @@ export class Dispatcher {
       const progress = isActiveDispatch(record)
         ? this.progressTracker.get(record.childSessionId)
         : undefined
-      return progress ? { ...record, progress } : record
+      const question =
+        record.status === "waiting_ask" ? this.asked.get(record.childSessionId) : undefined
+      return {
+        ...record,
+        ...(progress ? { progress } : {}),
+        ...(question ? { question } : {}),
+      }
     })
   }
 
@@ -299,7 +306,17 @@ export class Dispatcher {
         record.model?.id !== live.model.id ||
         record.thinkingLevel !== live.thinkingLevel)
 
-    if (record.status === status && !modelChanged) return
+    const asked = status === "waiting_ask" ? host.pendingQuestion() : undefined
+    const question = asked && brief(asked)
+    const questionChanged = question !== this.asked.get(sessionId)
+
+    if (question) this.asked.set(sessionId, question)
+    else this.asked.delete(sessionId)
+
+    if (record.status === status && !modelChanged) {
+      if (questionChanged) this.options.progressUpdated?.(this.records())
+      return
+    }
     const { acknowledged } = record
 
     this.save(
@@ -332,6 +349,7 @@ export class Dispatcher {
 
     if (!record) return
     this.progressTracker.clear(sessionId)
+    this.asked.delete(sessionId)
     const folder = record.worktreePath ?? (record.strategy === "scratch" ? record.cwd : undefined)
     const cleaned = folder !== undefined && !existsSync(folder)
 
@@ -641,7 +659,10 @@ export class Dispatcher {
     const repeated = this.reported.get(id) === status
     const existing = this.options.ledger.get(id)
 
-    if (existing) this.progressTracker.clear(existing.childSessionId)
+    if (existing) {
+      this.progressTracker.clear(existing.childSessionId)
+      this.asked.delete(existing.childSessionId)
+    }
 
     this.save(
       this.options.ledger.update(id, (item) => ({

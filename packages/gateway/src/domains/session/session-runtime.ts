@@ -43,7 +43,7 @@ import { readSubagentSpec } from "./subagent-meta.js"
 import { TranscriptProjection } from "./transcript.js"
 import { COMMAND_ENTRY, toShellItem } from "./item-convert.js"
 import { lightLiveProgress, transcriptPage } from "./transcript-page.js"
-import { isAsking, unfinishedTurnEntry } from "./turn-state.js"
+import { askedQuestion, isAsking, unfinishedTurnEntry } from "./turn-state.js"
 import { readTurnTimings } from "./turn-timing.js"
 import { sessionTreeView } from "./session-tree.js"
 import { parseAskAnswers } from "./ask-answers.js"
@@ -230,6 +230,10 @@ export class PiHostSession implements SessionRuntime {
   awaitingAnswer(): boolean {
     if (this.ui.dialogs().length > 0) return true
     return !this.session.isIdle && isAsking(this.session.sessionManager.getBranch())
+  }
+
+  pendingQuestion(): string | undefined {
+    return this.ui.question() ?? askedQuestion(this.session.sessionManager.getBranch())
   }
 
   private askPending(toolCallId: string): boolean {
