@@ -64,7 +64,7 @@ func viewModelPicker(ts *theme.ThemeState, st *State, hub *session.Hub, openProv
 			HideEffort:   hideEffort,
 			Placement:    ui.Placement{Side: ui.SideTop, Align: s.End, Offset: 8},
 			Trigger: []s.Attr{
-				s.Height(theme.ControlMD),
+				s.Height(theme.ControlSM),
 				s.Padding(0, theme.Space1),
 				s.Radius(theme.RadiusMD),
 				s.Hover(s.Background(theme.HoverBg)),

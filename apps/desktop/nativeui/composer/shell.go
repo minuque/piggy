@@ -150,7 +150,7 @@ func viewShellFooterHints(ts *theme.ThemeState, st *State, hub *session.Hub) {
 				return locales.ComposerShellSendToModel()
 			}).
 			Style(
-				s.Height(theme.ControlMD),
+				s.Height(theme.ControlSM),
 				s.Padding(0, theme.Space1),
 				s.Gap(theme.Space1),
 				s.Radius(theme.RadiusSM),
@@ -173,7 +173,7 @@ func viewShellFooterHints(ts *theme.ThemeState, st *State, hub *session.Hub) {
 		exit := ui.ButtonBase().Key("shell-exit").
 			Label(locales.ComposerShellExit()).
 			Style(
-				s.Height(theme.ControlMD),
+				s.Height(theme.ControlSM),
 				s.Padding(0, theme.Space1),
 				s.Gap(theme.Space1),
 				s.Radius(theme.RadiusSM),

@@ -64,7 +64,7 @@ func viewFooter(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, 
 	}
 	row.Style(
 		s.Width(s.Fill),
-		s.Height(theme.ControlMD),
+		s.Height(theme.ControlSM),
 		s.MarginTop(theme.Space1),
 		s.Padding(0, theme.Space1),
 		s.Gap(theme.Space1),
@@ -83,7 +83,7 @@ func viewFooter(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, 
 			viewStashFooterButton(ts, st, hub, cardAnchor)
 			viewModelPicker(ts, st, hub, act.OpenProviders, act.QuotaWarning, narrow)
 			if act.RenderContextRing != nil {
-				ui.Box().Style(s.Width(theme.ControlMD), s.Height(theme.ControlMD), s.Justify(s.Center), s.Align(s.Center), s.NoShrink(true)).Children(func() {
+				ui.Box().Style(s.Width(theme.ControlSM), s.Height(theme.ControlSM), s.Justify(s.Center), s.Align(s.Center), s.NoShrink(true)).Children(func() {
 					act.RenderContextRing()
 				})
 			}
@@ -97,7 +97,7 @@ func viewFooterProject(st *State, act Actions, narrow func() bool) {
 		Label(func() string { return projectName() + " · " + locales.ComposerOpenFiles() }).
 		Tooltip(func() string { return st.ActiveCwdSig.Get() }).
 		Style(
-			s.Height(theme.ControlMD),
+			s.Height(theme.ControlSM),
 			s.Padding(0, theme.Space1),
 			s.Gap(theme.Space1),
 			s.Radius(theme.RadiusMD),
@@ -127,7 +127,7 @@ func viewFooterBranch(ts *theme.ThemeState, st *State, hub *session.Hub, act Act
 	btn := ui.ButtonBase().Key("composer-footer-branch").
 		Label(func() string { return branchAriaLabel(st.WorkspaceGitSig.Get()) }).
 		Style(
-			s.Height(theme.ControlMD),
+			s.Height(theme.ControlSM),
 			s.Padding(0, theme.Space1),
 			s.Gap(theme.Space1),
 			s.Radius(theme.RadiusMD),

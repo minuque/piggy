@@ -72,8 +72,8 @@ func viewStashFooterButton(ts *theme.ThemeState, st *State, hub *session.Hub, ca
 		btn := ui.ButtonBase().Key("composer-stash-tab").
 			Label(func() string { return locales.ComposerStashTab(len(st.StashEntriesSig.Get())) }).
 			Style(
-				s.Height(theme.ControlMD),
-				s.Padding(0, theme.Space2),
+				s.Height(theme.ControlSM),
+				s.Padding(0, theme.Space1),
 				s.Radius(theme.RadiusMD),
 				s.Align(s.Center),
 				s.Gap(theme.Space1),
