@@ -82,11 +82,28 @@ func viewStepFileLink(ts *theme.ThemeState, st *State, key string, filePath, sum
 			}
 		})
 	link.Children(func() {
-		theme.StaticIconFunc("file-text", 13, func() style.Color {
-			if active() {
-				return style.Palette.Text
+		iconBox := ui.Box().Style(style.Width(14), style.Height(14), style.NoShrink(true))
+		var iconSVG *ui.SVG
+		var iconCol style.Color
+		ui.Effect(func() {
+			nextSVG := theme.FileIconSVG(parseFilePosition(filePath()).path)
+			if nextSVG == nil {
+				nextSVG = theme.StaticSVG("file-text")
 			}
-			return style.Palette.TextMuted
+			nextCol := style.Palette.TextMuted
+			if active() {
+				nextCol = style.Palette.Text
+			}
+			if nextSVG != iconSVG || nextCol != iconCol {
+				iconSVG = nextSVG
+				iconCol = nextCol
+				iconBox.Repaint()
+			}
+		})
+		iconBox.Draw(func(p *ui.Painter, r ui.Rect) {
+			if iconSVG != nil {
+				p.Icon(iconSVG, r, iconCol)
+			}
 		})
 		kit.MiddleTextFuncNoTip(summary, kit.SmartTail, func() style.Attr {
 			return style.Of(style.Font(ts.BodyFont()), style.FontSize(ts.ProcessSize()))
