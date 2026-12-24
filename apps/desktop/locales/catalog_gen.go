@@ -982,16 +982,292 @@ func (msgs Messages) ComposerAttachmentActions() string {
 	return Catalog.Format(msgs.locale, "composerAttachmentActions", nil)
 }
 
-// ComposerAttachmentFailed says "Upload failed"
+// ComposerAttachmentFailedRetry says "Failed, click to retry"
 // in the language the app shows.
-func ComposerAttachmentFailed() string {
-	return Catalog.Say("composerAttachmentFailed", nil)
+func ComposerAttachmentFailedRetry() string {
+	return Catalog.Say("composerAttachmentFailedRetry", nil)
 }
 
-// ComposerAttachmentFailed says "Upload failed"
+// ComposerAttachmentFailedRetry says "Failed, click to retry"
 // in the language of msgs.
-func (msgs Messages) ComposerAttachmentFailed() string {
-	return Catalog.Format(msgs.locale, "composerAttachmentFailed", nil)
+func (msgs Messages) ComposerAttachmentFailedRetry() string {
+	return Catalog.Format(msgs.locale, "composerAttachmentFailedRetry", nil)
+}
+
+// ComposerAttachmentUploading says "Uploading"
+// in the language the app shows.
+func ComposerAttachmentUploading() string {
+	return Catalog.Say("composerAttachmentUploading", nil)
+}
+
+// ComposerAttachmentUploading says "Uploading"
+// in the language of msgs.
+func (msgs Messages) ComposerAttachmentUploading() string {
+	return Catalog.Format(msgs.locale, "composerAttachmentUploading", nil)
+}
+
+// ComposerPastedShort says "{count, plural, one {# line} other {# lines}}"
+// in the language the app shows.
+func ComposerPastedShort(count int) string {
+	return Catalog.Say("composerPastedShort", map[string]any{"count": count})
+}
+
+// ComposerPastedShort says "{count, plural, one {# line} other {# lines}}"
+// in the language of msgs.
+func (msgs Messages) ComposerPastedShort(count int) string {
+	return Catalog.Format(msgs.locale, "composerPastedShort", map[string]any{"count": count})
+}
+
+// ComposerStopping says "Stopping"
+// in the language the app shows.
+func ComposerStopping() string {
+	return Catalog.Say("composerStopping", nil)
+}
+
+// ComposerStopping says "Stopping"
+// in the language of msgs.
+func (msgs Messages) ComposerStopping() string {
+	return Catalog.Format(msgs.locale, "composerStopping", nil)
+}
+
+// ComposerEditingQueued says "Editing queued · #{index}"
+// in the language the app shows.
+func ComposerEditingQueued(index int) string {
+	return Catalog.Say("composerEditingQueued", map[string]any{"index": index})
+}
+
+// ComposerEditingQueued says "Editing queued · #{index}"
+// in the language of msgs.
+func (msgs Messages) ComposerEditingQueued(index int) string {
+	return Catalog.Format(msgs.locale, "composerEditingQueued", map[string]any{"index": index})
+}
+
+// ComposerOpenFiles says "Open files panel"
+// in the language the app shows.
+func ComposerOpenFiles() string {
+	return Catalog.Say("composerOpenFiles", nil)
+}
+
+// ComposerOpenFiles says "Open files panel"
+// in the language of msgs.
+func (msgs Messages) ComposerOpenFiles() string {
+	return Catalog.Format(msgs.locale, "composerOpenFiles", nil)
+}
+
+// ComposerOpenGit says "Open Git panel"
+// in the language the app shows.
+func ComposerOpenGit() string {
+	return Catalog.Say("composerOpenGit", nil)
+}
+
+// ComposerOpenGit says "Open Git panel"
+// in the language of msgs.
+func (msgs Messages) ComposerOpenGit() string {
+	return Catalog.Format(msgs.locale, "composerOpenGit", nil)
+}
+
+// ComposerBranchWorktree says "Worktree"
+// in the language the app shows.
+func ComposerBranchWorktree() string {
+	return Catalog.Say("composerBranchWorktree", nil)
+}
+
+// ComposerBranchWorktree says "Worktree"
+// in the language of msgs.
+func (msgs Messages) ComposerBranchWorktree() string {
+	return Catalog.Format(msgs.locale, "composerBranchWorktree", nil)
+}
+
+// ComposerBranchDetached says "Detached"
+// in the language the app shows.
+func ComposerBranchDetached() string {
+	return Catalog.Say("composerBranchDetached", nil)
+}
+
+// ComposerBranchDetached says "Detached"
+// in the language of msgs.
+func (msgs Messages) ComposerBranchDetached() string {
+	return Catalog.Format(msgs.locale, "composerBranchDetached", nil)
+}
+
+// ComposerGitDiffFiles says "{count, plural, one {# file} other {# files}}"
+// in the language the app shows.
+func ComposerGitDiffFiles(count int) string {
+	return Catalog.Say("composerGitDiffFiles", map[string]any{"count": count})
+}
+
+// ComposerGitDiffFiles says "{count, plural, one {# file} other {# files}}"
+// in the language of msgs.
+func (msgs Messages) ComposerGitDiffFiles(count int) string {
+	return Catalog.Format(msgs.locale, "composerGitDiffFiles", map[string]any{"count": count})
+}
+
+// ComposerGitNoChanges says "No changes"
+// in the language the app shows.
+func ComposerGitNoChanges() string {
+	return Catalog.Say("composerGitNoChanges", nil)
+}
+
+// ComposerGitNoChanges says "No changes"
+// in the language of msgs.
+func (msgs Messages) ComposerGitNoChanges() string {
+	return Catalog.Format(msgs.locale, "composerGitNoChanges", nil)
+}
+
+// ComposerGitAhead says "Ahead {count} commits"
+// in the language the app shows.
+func ComposerGitAhead(count int) string {
+	return Catalog.Say("composerGitAhead", map[string]any{"count": count})
+}
+
+// ComposerGitAhead says "Ahead {count} commits"
+// in the language of msgs.
+func (msgs Messages) ComposerGitAhead(count int) string {
+	return Catalog.Format(msgs.locale, "composerGitAhead", map[string]any{"count": count})
+}
+
+// ComposerGitBehind says "Behind {count} commits"
+// in the language the app shows.
+func ComposerGitBehind(count int) string {
+	return Catalog.Say("composerGitBehind", map[string]any{"count": count})
+}
+
+// ComposerGitBehind says "Behind {count} commits"
+// in the language of msgs.
+func (msgs Messages) ComposerGitBehind(count int) string {
+	return Catalog.Format(msgs.locale, "composerGitBehind", map[string]any{"count": count})
+}
+
+// ComposerMenuGroupCommands says "Commands"
+// in the language the app shows.
+func ComposerMenuGroupCommands() string {
+	return Catalog.Say("composerMenuGroupCommands", nil)
+}
+
+// ComposerMenuGroupCommands says "Commands"
+// in the language of msgs.
+func (msgs Messages) ComposerMenuGroupCommands() string {
+	return Catalog.Format(msgs.locale, "composerMenuGroupCommands", nil)
+}
+
+// ComposerMenuGroupSettings says "Settings"
+// in the language the app shows.
+func ComposerMenuGroupSettings() string {
+	return Catalog.Say("composerMenuGroupSettings", nil)
+}
+
+// ComposerMenuGroupSettings says "Settings"
+// in the language of msgs.
+func (msgs Messages) ComposerMenuGroupSettings() string {
+	return Catalog.Format(msgs.locale, "composerMenuGroupSettings", nil)
+}
+
+// ComposerMenuGroupSkills says "Skills"
+// in the language the app shows.
+func ComposerMenuGroupSkills() string {
+	return Catalog.Say("composerMenuGroupSkills", nil)
+}
+
+// ComposerMenuGroupSkills says "Skills"
+// in the language of msgs.
+func (msgs Messages) ComposerMenuGroupSkills() string {
+	return Catalog.Format(msgs.locale, "composerMenuGroupSkills", nil)
+}
+
+// ComposerMenuGroupPrompts says "Prompts"
+// in the language the app shows.
+func ComposerMenuGroupPrompts() string {
+	return Catalog.Say("composerMenuGroupPrompts", nil)
+}
+
+// ComposerMenuGroupPrompts says "Prompts"
+// in the language of msgs.
+func (msgs Messages) ComposerMenuGroupPrompts() string {
+	return Catalog.Format(msgs.locale, "composerMenuGroupPrompts", nil)
+}
+
+// ComposerMenuGroupFiles says "Files"
+// in the language the app shows.
+func ComposerMenuGroupFiles() string {
+	return Catalog.Say("composerMenuGroupFiles", nil)
+}
+
+// ComposerMenuGroupFiles says "Files"
+// in the language of msgs.
+func (msgs Messages) ComposerMenuGroupFiles() string {
+	return Catalog.Format(msgs.locale, "composerMenuGroupFiles", nil)
+}
+
+// ComposerMenuGroupSessions says "Sessions"
+// in the language the app shows.
+func ComposerMenuGroupSessions() string {
+	return Catalog.Say("composerMenuGroupSessions", nil)
+}
+
+// ComposerMenuGroupSessions says "Sessions"
+// in the language of msgs.
+func (msgs Messages) ComposerMenuGroupSessions() string {
+	return Catalog.Format(msgs.locale, "composerMenuGroupSessions", nil)
+}
+
+// ComposerMenuNoMatchSlash says "No matching commands"
+// in the language the app shows.
+func ComposerMenuNoMatchSlash() string {
+	return Catalog.Say("composerMenuNoMatchSlash", nil)
+}
+
+// ComposerMenuNoMatchSlash says "No matching commands"
+// in the language of msgs.
+func (msgs Messages) ComposerMenuNoMatchSlash() string {
+	return Catalog.Format(msgs.locale, "composerMenuNoMatchSlash", nil)
+}
+
+// ComposerMenuNoMatchMention says "No matching files or sessions"
+// in the language the app shows.
+func ComposerMenuNoMatchMention() string {
+	return Catalog.Say("composerMenuNoMatchMention", nil)
+}
+
+// ComposerMenuNoMatchMention says "No matching files or sessions"
+// in the language of msgs.
+func (msgs Messages) ComposerMenuNoMatchMention() string {
+	return Catalog.Format(msgs.locale, "composerMenuNoMatchMention", nil)
+}
+
+// ComposerMenuBack says "Back"
+// in the language the app shows.
+func ComposerMenuBack() string {
+	return Catalog.Say("composerMenuBack", nil)
+}
+
+// ComposerMenuBack says "Back"
+// in the language of msgs.
+func (msgs Messages) ComposerMenuBack() string {
+	return Catalog.Format(msgs.locale, "composerMenuBack", nil)
+}
+
+// SlashModel says "Switch model"
+// in the language the app shows.
+func SlashModel() string {
+	return Catalog.Say("slashModel", nil)
+}
+
+// SlashModel says "Switch model"
+// in the language of msgs.
+func (msgs Messages) SlashModel() string {
+	return Catalog.Format(msgs.locale, "slashModel", nil)
+}
+
+// SlashEffort says "Adjust reasoning effort"
+// in the language the app shows.
+func SlashEffort() string {
+	return Catalog.Say("slashEffort", nil)
+}
+
+// SlashEffort says "Adjust reasoning effort"
+// in the language of msgs.
+func (msgs Messages) SlashEffort() string {
+	return Catalog.Format(msgs.locale, "slashEffort", nil)
 }
 
 // ComposerAttachmentFailedDetail says "Upload failed: {error}"
@@ -1534,28 +1810,40 @@ func (msgs Messages) ShellExcluded() string {
 	return Catalog.Format(msgs.locale, "shellExcluded", nil)
 }
 
-// ShellModeContext says "Shell"
+// ComposerShellSendToModel says "Send output to model"
 // in the language the app shows.
-func ShellModeContext() string {
-	return Catalog.Say("shellModeContext", nil)
+func ComposerShellSendToModel() string {
+	return Catalog.Say("composerShellSendToModel", nil)
 }
 
-// ShellModeContext says "Shell"
+// ComposerShellSendToModel says "Send output to model"
 // in the language of msgs.
-func (msgs Messages) ShellModeContext() string {
-	return Catalog.Format(msgs.locale, "shellModeContext", nil)
+func (msgs Messages) ComposerShellSendToModel() string {
+	return Catalog.Format(msgs.locale, "composerShellSendToModel", nil)
 }
 
-// ShellModeExcluded says "Shell · hidden from model"
+// ComposerShellLocalOnly says "Local only"
 // in the language the app shows.
-func ShellModeExcluded() string {
-	return Catalog.Say("shellModeExcluded", nil)
+func ComposerShellLocalOnly() string {
+	return Catalog.Say("composerShellLocalOnly", nil)
 }
 
-// ShellModeExcluded says "Shell · hidden from model"
+// ComposerShellLocalOnly says "Local only"
 // in the language of msgs.
-func (msgs Messages) ShellModeExcluded() string {
-	return Catalog.Format(msgs.locale, "shellModeExcluded", nil)
+func (msgs Messages) ComposerShellLocalOnly() string {
+	return Catalog.Format(msgs.locale, "composerShellLocalOnly", nil)
+}
+
+// ComposerShellExit says "Exit"
+// in the language the app shows.
+func ComposerShellExit() string {
+	return Catalog.Say("composerShellExit", nil)
+}
+
+// ComposerShellExit says "Exit"
+// in the language of msgs.
+func (msgs Messages) ComposerShellExit() string {
+	return Catalog.Format(msgs.locale, "composerShellExit", nil)
 }
 
 // ErrShell says "Shell command failed: {error}"

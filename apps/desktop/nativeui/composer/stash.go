@@ -13,7 +13,6 @@ import (
 )
 
 const (
-	stashTabHeight     float32 = 24
 	stashRowHeight     float32 = 40
 	stashListMaxHeight float32 = 300
 	stashSnippetRunes          = 90
@@ -58,27 +57,7 @@ func joinCollapsed(text string) string {
 	return string(fields)
 }
 
-func viewStashTab(ts *theme.ThemeState, st *State, hub *session.Hub) ui.Element {
-	row := ui.Row().Key("composer-stash-anchor").Style(
-		s.Width(s.Fill),
-		s.Height(func() float32 {
-			if len(st.StashEntriesSig.Get()) > 0 {
-				return stashTabHeight
-			}
-			return 0
-		}),
-		s.Justify(s.End),
-		s.Align(s.End),
-	)
-	row.Children(func() {
-		ui.Show(func() bool { return len(st.StashEntriesSig.Get()) > 0 }, func() {
-			viewStashTabButton(ts, st, hub)
-		})
-	})
-	return row
-}
-
-func viewStashTabButton(ts *theme.ThemeState, st *State, hub *session.Hub) {
+func viewStashFooterButton(ts *theme.ThemeState, st *State, hub *session.Hub, cardAnchor ui.Element) {
 	pulse := ui.Keyframes(stashPulseFrames)
 	if st.StashPulseSig.Peek() > 0 {
 		pulse.Play(stashPulseFrames)
@@ -88,36 +67,43 @@ func viewStashTabButton(ts *theme.ThemeState, st *State, hub *session.Hub) {
 			pulse.Play(stashPulseFrames)
 		}
 	})
-	btn := ui.ButtonBase().Key("composer-stash-tab").
-		Label(func() string { return locales.ComposerStashTab(len(st.StashEntriesSig.Get())) }).
-		Style(
-			s.Padding(theme.SpaceHalf, theme.Space2),
-			s.MarginRight(10),
-			s.Radius(theme.RadiusMD),
-			s.Background(theme.SurfaceCard),
-			s.BorderWidth(1),
-			s.BorderColor(s.Palette.Border),
-			s.Align(s.Center),
-			s.Gap(theme.Space1),
-			s.NoShrink(true),
-			s.Cursor(s.CursorPointer),
-			s.Hover(s.Background(theme.HoverBg)),
-		)
-	theme.ShortcutTooltip(ts, btn, locales.ComposerStashTooltip, kit.KeybindingHint(hub.KeyFor, "piggy.composer.stash"))
-	btn.OnClick(func() {
-		st.CloseMenu()
-		st.StashOpen.Set(!st.StashOpen.Peek())
-	})
-	btn.Children(func() {
-		theme.StaticIcon("bookmark", 13, s.Palette.TextMuted)
-		ui.Text(func() string { return locales.ComposerStashTab(len(st.StashEntriesSig.Get())) }).
+	shown := func() bool { return len(st.StashEntriesSig.Get()) > 0 || st.StashOpen.Get() }
+	ui.Show(shown, func() {
+		btn := ui.ButtonBase().Key("composer-stash-tab").
+			Label(func() string { return locales.ComposerStashTab(len(st.StashEntriesSig.Get())) }).
 			Style(
-				theme.Text(theme.TextSM),
-				s.FontWeight(500),
-				s.TextColor(s.Palette.TextMuted),
-				s.Scale(func() float32 { return pulse.Get() }),
+				s.Height(theme.ControlMD),
+				s.Padding(0, theme.Space2),
+				s.Radius(theme.RadiusMD),
+				s.Align(s.Center),
+				s.Gap(theme.Space1),
+				s.NoShrink(true),
+				s.Cursor(s.CursorPointer),
+				s.Hover(s.Background(theme.HoverBg)),
+				s.Background(func() s.Color {
+					if st.StashOpen.Get() {
+						return theme.HoverBg
+					}
+					return s.Transparent
+				}),
 			)
+		theme.ShortcutTooltip(ts, btn, locales.ComposerStashTooltip, kit.KeybindingHint(hub.KeyFor, "piggy.composer.stash"))
+		btn.OnClick(func() {
+			st.CloseMenu()
+			st.StashOpen.Set(!st.StashOpen.Peek())
+		})
+		btn.Children(func() {
+			theme.StaticIcon("bookmark", 14, s.Palette.TextMuted)
+			ui.Text(func() string { return strconv.Itoa(len(st.StashEntriesSig.Get())) }).
+				Style(
+					theme.Text(theme.TextSM),
+					s.TextColor(s.Palette.TextMuted),
+					s.FontFeatures("tnum"),
+					s.Scale(func() float32 { return pulse.Get() }),
+				)
+		})
 	})
+	viewStashPanel(ts, st, hub, cardAnchor)
 }
 
 func viewStashPanel(ts *theme.ThemeState, st *State, hub *session.Hub, anchor ui.Element) {

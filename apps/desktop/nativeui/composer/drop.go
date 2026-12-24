@@ -8,7 +8,10 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
-var dropVeil = theme.SurfaceCard.Alpha(0.55)
+var (
+	dropVeil    = theme.SurfaceCard.Alpha(0.55)
+	focusBorder = theme.BorderHex.Color().Mix(theme.TextMutedHex.Color(), 0.5)
+)
 
 func dropActive(st *State, act Actions, fileOver *ui.Signal[bool]) func() bool {
 	return func() bool {
@@ -16,7 +19,7 @@ func dropActive(st *State, act Actions, fileOver *ui.Signal[bool]) func() bool {
 	}
 }
 
-func dropBorder(active, shell func() bool) s.Attr {
+func dropBorder(active func() bool) s.Attr {
 	return s.Of(
 		s.BorderWidth(1),
 		s.BorderStyle(func() s.LineStyle {
@@ -25,14 +28,11 @@ func dropBorder(active, shell func() bool) s.Attr {
 			}
 			return s.Solid
 		}),
-		s.BorderColor(func() s.Color {
+		s.Dynamic(func() s.Attr {
 			if active() {
-				return s.Palette.Accent
+				return s.BorderColor(s.Palette.Accent)
 			}
-			if shell() {
-				return theme.Cyan
-			}
-			return s.Palette.Border
+			return s.Of(s.BorderColor(s.Palette.Border), s.FocusWithin(s.BorderColor(focusBorder)))
 		}),
 	)
 }

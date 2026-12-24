@@ -508,6 +508,16 @@ func (w *Workbench) viewMain() {
 						PreviewImages:     w.previewImages,
 						OpenProviders:     func() { w.settings.OpenPage(w.hub) },
 						QuotaWarning:      w.usage.LowQuotaWarning,
+						OpenFiles: func() {
+							if w.workspace != nil {
+								w.workspace.ShowTab(w.hub, workspace.TabFiles)
+							}
+						},
+						OpenGit: func() {
+							if w.workspace != nil {
+								w.workspace.ShowTab(w.hub, workspace.TabGit)
+							}
+						},
 					})
 					contextview.PreviewDialog(w.themeState, w.contextView, w.hub)
 				})

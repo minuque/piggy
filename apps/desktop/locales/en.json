@@ -93,7 +93,65 @@
   "composerDropFiles": "Drop to attach files",
   "composerDropSession": "Drop to reference this session",
   "composerAttachmentActions": "Attachment actions",
-  "composerAttachmentFailed": "Upload failed",
+  "composerAttachmentFailedRetry": "Failed, click to retry",
+  "composerAttachmentUploading": "Uploading",
+  "composerPastedShort": "{count, plural, one {# line} other {# lines}}",
+  "@composerPastedShort": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "composerStopping": "Stopping",
+  "composerEditingQueued": "Editing queued · #{index}",
+  "@composerEditingQueued": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "composerOpenFiles": "Open files panel",
+  "composerOpenGit": "Open Git panel",
+  "composerBranchWorktree": "Worktree",
+  "composerBranchDetached": "Detached",
+  "composerGitDiffFiles": "{count, plural, one {# file} other {# files}}",
+  "@composerGitDiffFiles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "composerGitNoChanges": "No changes",
+  "composerGitAhead": "Ahead {count} commits",
+  "@composerGitAhead": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "composerGitBehind": "Behind {count} commits",
+  "@composerGitBehind": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "composerMenuGroupCommands": "Commands",
+  "composerMenuGroupSettings": "Settings",
+  "composerMenuGroupSkills": "Skills",
+  "composerMenuGroupPrompts": "Prompts",
+  "composerMenuGroupFiles": "Files",
+  "composerMenuGroupSessions": "Sessions",
+  "composerMenuNoMatchSlash": "No matching commands",
+  "composerMenuNoMatchMention": "No matching files or sessions",
+  "composerMenuBack": "Back",
+  "slashModel": "Switch model",
+  "slashEffort": "Adjust reasoning effort",
   "composerAttachmentFailedDetail": "Upload failed: {error}",
   "composerRetryAttachment": "Retry upload for {name}",
   "composerPastedLines": "{count, plural, one {Pasted # line} other {Pasted # lines}}",
@@ -176,8 +234,9 @@
   "shellExitCode": "Exit code {code}",
   "@shellExitCode": { "placeholders": { "code": { "type": "String" } } },
   "shellExcluded": "Not sent to model",
-  "shellModeContext": "Shell",
-  "shellModeExcluded": "Shell · hidden from model",
+  "composerShellSendToModel": "Send output to model",
+  "composerShellLocalOnly": "Local only",
+  "composerShellExit": "Exit",
   "errShell": "Shell command failed: {error}",
   "@errShell": { "placeholders": { "error": { "type": "String" } } },
   "errShellBusy": "Wait for the current turn to finish before running a shell command",

@@ -67,20 +67,22 @@ func (st *State) chipAttributes(ref session.DraftChip) richtext.Attributes {
 	return richtext.Attributes{Link: href, Attachment: &richtext.Attachment{
 		Name:   ref.ChipLabel(),
 		URL:    href,
-		Width:  width,
+		Width:  width + gap,
 		Height: size * quoteAscentEms,
 		Data:   chip,
 		Draw: func(p *ui.Painter, r ui.Rect) {
 			chip.bounds = r
 			baseline := r.Y + r.H
 			top := baseline - size*quoteMiddleEms - icon/2
-			p.Icon(glyph, ui.Rect{X: r.X, Y: top, W: icon, H: icon}, s.Palette.Accent)
-			p.Text(label, r.X+icon+gap, baseline-label.Lines[0].Baseline, s.Palette.Accent)
+			bg := ui.Rect{X: r.X, Y: r.Y - size*0.08, W: r.W, H: r.H + size*0.24}
+			p.Fill(bg, theme.CyanSubtle, theme.RadiusXS)
+			p.Icon(glyph, ui.Rect{X: r.X + gap*0.5, Y: top, W: icon, H: icon}, theme.Cyan)
+			p.Text(label, r.X+gap*0.5+icon+gap, baseline-label.Lines[0].Baseline, theme.Cyan)
 			if !editable {
 				return
 			}
-			chip.pencil = ui.Rect{X: r.X + r.W - icon, Y: top, W: icon, H: icon}
-			p.Icon(theme.GlyphSVG("pencil"), chip.pencil, s.Palette.Accent)
+			chip.pencil = ui.Rect{X: r.X + r.W - gap*0.5 - icon, Y: top, W: icon, H: icon}
+			p.Icon(theme.GlyphSVG("pencil"), chip.pencil, theme.Cyan)
 		},
 	}}
 }

@@ -507,7 +507,14 @@ func (h *Hub) adoptCreatedDraft(draftID string, created *gateway.SessionSnapshot
 }
 
 func (h *Hub) AbortTurn() {
+	h.AbortTurnResult(nil)
+}
+
+func (h *Hub) AbortTurnResult(onDone func(error)) {
 	if h.ActiveSessionID == "" || h.Client == nil {
+		if onDone != nil {
+			onDone(nil)
+		}
 		return
 	}
 	sessionID := h.ActiveSessionID
@@ -522,6 +529,9 @@ func (h *Hub) AbortTurn() {
 			return snap, err
 		})
 		h.RunUI(func() {
+			if onDone != nil {
+				onDone(err)
+			}
 			if err != nil {
 				h.Notify("error", locales.ErrStop(err.Error()))
 				return

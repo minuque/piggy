@@ -1,7 +1,6 @@
 package composer
 
 import (
-	"fmt"
 	"strings"
 	"time"
 
@@ -32,6 +31,8 @@ type Actions struct {
 	PreviewImages     func(srcs []ui.ImageSource, names []string, index int)
 	OpenProviders     func()
 	QuotaWarning      func(provider string) (string, bool)
+	OpenFiles         func()
+	OpenGit           func()
 }
 
 func (act Actions) sessionDragged() bool {
@@ -55,17 +56,16 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	ui.Row().Style(s.Width(s.Fill), s.Justify(s.Center), s.Padding(0, 24-theme.ScrollTrack, theme.Space4, 24-theme.ScrollTrack)).Children(func() {
 		shell := ui.Column().Style(s.MaxWidth(ts.ChatWidthLength), s.Width(s.Fill))
 		shell.Children(func() {
-			ui.Show(func() bool { return len(st.StashEntriesSig.Get()) > 0 || st.StashOpen.Get() }, func() {
-				anchor := viewStashTab(ts, st, hub)
-				viewStashPanel(ts, st, hub, anchor)
-			})
-			ui.Box().Style(s.Width(s.Fill), ui.Animate(kit.SendFlightTx)).Children(func() {
+			anchor := ui.Box().Style(s.Width(s.Fill), ui.Animate(kit.SendFlightTx))
+			viewPopup(ts, st, hub, anchor)
+			anchor.Children(func() {
 				ui.Show(st.Multiline, func() {
 					viewMultilineCard(ts, st, hub, act)
 				}, func() {
 					viewSingleLinePill(ts, st, hub, act)
 				})
 			})
+			viewFooter(ts, st, hub, act, anchor)
 		})
 	})
 }
@@ -77,11 +77,11 @@ func viewSingleLinePill(ts *theme.ThemeState, st *State, hub *session.Hub, act A
 		s.MaxWidth(ts.ChatWidthLength),
 		s.Width(s.Fill),
 		s.Padding(theme.Space2, theme.Space2, theme.Space2, theme.Space2),
-		s.Radius(theme.RadiusCard),
+		s.Radius(theme.RadiusComposer),
 		s.Overflow(s.Clip),
 		s.Background(theme.SurfaceCard),
 		s.Align(s.End),
-		dropBorder(dropping, st.ShellMode),
+		dropBorder(dropping),
 		ui.Animate(composerCardTx),
 	).OnFileDragOver(dragOver.Set).OnFileDrop(func(files []string) {
 		if !st.DisabledSig.Peek() && len(files) > 0 {
@@ -89,11 +89,9 @@ func viewSingleLinePill(ts *theme.ThemeState, st *State, hub *session.Hub, act A
 		}
 	})
 
-	viewPopup(ts, st, hub, card)
 	card.Children(func() {
-		ui.Row().Style(s.Width(s.Fill), s.Height(theme.ControlLG), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-			viewAttachButton(ts, st, act)
-			viewShellChip(st)
+		ui.Row().Style(s.Width(s.Fill), s.Height(theme.ControlLG), s.Gap(theme.Space1), s.Align(s.Center)).Children(func() {
+			viewLeadControl(ts, st, act)
 			area := buildComposerInput(ts, st, hub, false)
 			areaSize := area.Size()
 			ui.Effect(func() {
@@ -101,13 +99,9 @@ func viewSingleLinePill(ts *theme.ThemeState, st *State, hub *session.Hub, act A
 					st.SingleLineWidth = w
 				}
 			})
-			if act.RenderContextRing != nil {
-				act.RenderContextRing()
-			}
-			viewModelPicker(ts, st, hub, act.OpenProviders, act.QuotaWarning)
 			viewActionButtons(ts, st, hub)
 		})
-		viewDropVeil(act, dropping, 24, false)
+		viewDropVeil(act, dropping, theme.RadiusComposer, false)
 	})
 }
 
@@ -117,11 +111,10 @@ func viewMultilineCard(ts *theme.ThemeState, st *State, hub *session.Hub, act Ac
 	card := ui.Column().Key("composer-card").Style(
 		s.MaxWidth(ts.ChatWidthLength),
 		s.Width(s.Fill),
-		s.Padding(theme.Space2, theme.Space2, theme.Space2, theme.Space2),
 		s.Radius(theme.RadiusComposer),
 		s.Overflow(s.Clip),
 		s.Background(theme.SurfaceCard),
-		dropBorder(dropping, st.ShellMode),
+		dropBorder(dropping),
 		ui.Animate(composerCardTx),
 	).OnFileDragOver(dragOver.Set).OnFileDrop(func(files []string) {
 		if !st.DisabledSig.Peek() && len(files) > 0 {
@@ -129,67 +122,27 @@ func viewMultilineCard(ts *theme.ThemeState, st *State, hub *session.Hub, act Ac
 		}
 	})
 
-	viewPopup(ts, st, hub, card)
 	card.Children(func() {
+		viewEditingQueuedBanner(st, hub)
 		ui.Box().Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0), s.Overflow(s.Clip)).Children(func() {
-			ui.Column().Style(s.Width(s.Fill), s.Padding(theme.Space1, theme.Space2, theme.Space2, theme.Space2), s.Gap(theme.Space2)).Children(func() {
-				ui.Show(func() bool {
-					a := st.AnswerSig.Get()
-					return (a.Key == "" || a.AllowAttachments) && (len(st.VisibleAttachments()) > 0 || len(st.PastedSig.Get()) > 0)
-				}, func() {
-					ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center), s.Wrap(true), s.NoShrink(true)).Children(func() {
-						ui.Dynamic(func() {
-							for i, text := range st.PastedSig.Get() {
-								idx := i
-								ui.Row().Key(fmt.Sprintf("pasted:%d", idx)).Tooltip(session.FirstLine(text)).Style(
-									s.Padding(theme.Space1, theme.Space2),
-									s.Gap(theme.Space2),
-									s.Radius(theme.RadiusMD),
-									s.Background(s.Palette.Surface),
-									s.BorderWidth(1),
-									s.BorderColor(theme.BorderSubtle),
-									s.Align(s.Center),
-								).Children(func() {
-									ui.ButtonBase().Key(fmt.Sprintf("pasted-expand:%d", idx)).Label(locales.ComposerExpandPasted()).Style(
-										s.Gap(theme.Space2),
-										s.Padding(0, theme.SpaceHalf),
-										s.Radius(theme.RadiusXS),
-										s.Align(s.Center),
-										s.Cursor(s.CursorPointer),
-										s.Hover(s.Background(theme.HoverBg)),
-									).OnClick(func() {
-										expandPasted(ts, st, hub, idx)
-									}).Children(func() {
-										ui.Text(locales.ComposerPastedLines(pastedLineCount(text))).Style(theme.Text(theme.TextSM), s.MaxLines(1))
-										ui.Text(FormatAttachmentSize(len(text))).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted))
-									})
-									ui.Toolbar(func() {
-										theme.SmallCloseButton(locales.ComposerRemovePasted()).Key(fmt.Sprintf("pasted-rm:%d", idx)).OnClick(func() {
-											hub.RemovePastedAt(idx)
-										})
-									}).Label(locales.ComposerAttachmentActions()).Style(s.Padding(0), s.NoShrink(true))
-								})
-							}
-						})
-						viewStagedAttachments(st, hub, act)
-					})
-				})
-
+			ui.Column().Style(s.Width(s.Fill), s.Padding(theme.Space3, theme.Space4, theme.Space1, theme.Space4), s.Gap(theme.Space2)).Children(func() {
+				viewAttachmentStrip(ts, st, hub, act)
 				buildComposerInput(ts, st, hub, true)
 			})
 		})
 
-		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center), s.NoShrink(true)).Children(func() {
-			viewAttachButton(ts, st, act)
-			viewShellChip(st)
+		ui.Row().Style(s.Width(s.Fill), s.Padding(theme.Space1, theme.Space2, theme.Space2, theme.Space2), s.Gap(theme.Space1), s.Align(s.Center), s.NoShrink(true)).Children(func() {
+			viewLeadControl(ts, st, act)
 			ui.Spacer()
-			if act.RenderContextRing != nil {
-				act.RenderContextRing()
-			}
-			viewModelPicker(ts, st, hub, act.OpenProviders, act.QuotaWarning)
 			viewActionButtons(ts, st, hub)
 		})
-		viewDropVeil(act, dropping, 16, true)
+		viewDropVeil(act, dropping, theme.RadiusComposer, true)
+	})
+}
+
+func viewLeadControl(ts *theme.ThemeState, st *State, act Actions) {
+	ui.Show(st.ShellMode, viewShellLead, func() {
+		viewAttachButton(ts, st, act)
 	})
 }
 
@@ -353,12 +306,18 @@ func composerKey(ts *theme.ThemeState, st *State, hub *session.Hub, key ui.Key, 
 			return true
 		}
 	case key == ui.KeyEscape && mods == 0:
+		if st.ExitMenuSub(hub) {
+			return true
+		}
 		if st.Trigger.Peek() != nil {
 			st.CloseMenu()
 			return true
 		}
 		if hub.CancelQueueEdit() {
 			return true
+		}
+		if st.ShellMode() {
+			return exitShellMode(ts, st, hub)
 		}
 	}
 	return st.OnShortcut != nil && st.OnShortcut(key, mods, plain == "")
@@ -367,6 +326,20 @@ func composerKey(ts *theme.ThemeState, st *State, hub *session.Hub, key ui.Key, 
 func buildComposerInput(ts *theme.ThemeState, st *State, hub *session.Hub, multiline bool) ui.Element {
 	lineH := func() float32 { return ts.UISize.Get() * 1.6 }
 	host := ui.Box()
+	host.ObserveInput(func(ev ui.InputEvent) {
+		switch ev.Kind {
+		case ui.InputCompose:
+			st.Composing = ev.Text != ""
+			if !st.Composing {
+				st.UpdateMultiline(ts, hub)
+			}
+		case ui.InputText:
+			if st.Composing {
+				st.Composing = false
+				st.UpdateMultiline(ts, hub)
+			}
+		}
+	})
 	laidOut := ui.NewSignal(uint64(0))
 	if multiline {
 		host.Style(s.Width(s.Fill), s.Height(func() float32 {
@@ -379,7 +352,7 @@ func buildComposerInput(ts *theme.ThemeState, st *State, hub *session.Hub, multi
 			return min(max(h, lineH()*2), lineH()*8)
 		}), s.NoShrink(true), s.Overflow(s.Clip), ui.Animate(kit.HeightTx))
 	} else {
-		host.Style(s.Grow(1), s.MinWidth(0), s.Height(lineH), s.Padding(0, theme.SpaceHalf))
+		host.Style(s.Grow(1), s.MinWidth(0), s.Height(lineH), s.Padding(0, theme.Space1))
 	}
 	hostSize := host.Size()
 	placeholder := ui.NewMemo(func() string {
@@ -398,12 +371,20 @@ func buildComposerInput(ts *theme.ThemeState, st *State, hub *session.Hub, multi
 	host.Children(func() {
 		viewQuoteEditor(ts, st, hub, host)
 		ui.Dynamic(func() {
+			shell := st.ShellMode()
+			fontFamily := ""
+			fontSize := ts.UISize.Peek()
+			if shell {
+				fontFamily = ts.MonoFont()
+				fontSize = ts.FontPx(theme.TextMD)
+			}
 			ed := richtext.EditorBase(st.Doc, richtext.EditorOptions{
 				Label:       locales.ComposerInputLabel(),
 				Placeholder: placeholder.Get(),
-				FontSize:    ts.UISize.Peek(),
+				Font:        fontFamily,
+				FontSize:    fontSize,
 				LineHeight:  1.6,
-				NoMarkdown:  !st.RichText.Get(),
+				NoMarkdown:  !st.RichText.Get() || shell,
 				NoScrollbar: !multiline,
 				OnChange: func() {
 					st.claimPastedChips()
@@ -505,50 +486,82 @@ func viewQueueEditSave(ts *theme.ThemeState, st *State, hub *session.Hub, hasPay
 func viewDraftActions(ts *theme.ThemeState, st *State, hub *session.Hub, hasPayload func() bool) {
 	editSave := func() { viewQueueEditSave(ts, st, hub, hasPayload) }
 	ui.Show(st.StreamingSig, func() {
-		ui.Show(func() bool { return !st.EditingQueueSig.Get() && hasPayload() }, func() {
-			queue := ui.ButtonBase().Key("send-btn").Label(locales.ComposerQueue()).
-				Style(
-					s.Width(theme.ControlLG),
-					s.Height(theme.ControlLG),
-					s.Radius(theme.RadiusFull),
-					s.Background(s.Palette.Accent),
-					s.Justify(s.Center),
-					s.Align(s.Center),
-					s.NoShrink(true),
-				).Disabled(st.DisabledSig)
-			theme.ShortcutTooltipEntries(ts, queue,
-				theme.ShortcutEntry{Label: locales.ComposerQueue, Keys: kit.FixedKeyHint("enter")},
-				theme.ShortcutEntry{Label: locales.ComposerSteer, Keys: kit.FixedKeyHint("ctrl+enter")},
-			)
-			queue.Children(func() { theme.GlyphFor(queue, "list-plus", 16, s.Palette.AccentText) })
-			queue.OnClick(func() {
-				hub.SubmitTextWithMode(st.Draft(), false)
-				st.GuardSend()
+		ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center), s.NoShrink(true)).Children(func() {
+			ui.Show(func() bool { return !st.EditingQueueSig.Get() && hasPayload() }, func() {
+				queue := ui.ButtonBase().Key("send-btn").Label(locales.ComposerQueue()).
+					Style(
+						s.Width(theme.ControlLG),
+						s.Height(theme.ControlLG),
+						s.Radius(theme.RadiusFull),
+						s.Background(s.Palette.Accent),
+						s.Justify(s.Center),
+						s.Align(s.Center),
+						s.NoShrink(true),
+					).Disabled(st.DisabledSig)
+				theme.ShortcutTooltipEntries(ts, queue,
+					theme.ShortcutEntry{Label: locales.ComposerQueue, Keys: kit.FixedKeyHint("enter")},
+					theme.ShortcutEntry{Label: locales.ComposerSteer, Keys: kit.FixedKeyHint("ctrl+enter")},
+				)
+				queue.Children(func() { theme.GlyphFor(queue, "list-plus", 16, s.Palette.AccentText) })
+				queue.OnClick(func() {
+					hub.SubmitTextWithMode(st.Draft(), false)
+					st.GuardSend()
+				})
 			})
-		})
-		ui.Show(st.EditingQueueSig.Get, editSave)
-		stop := ui.ButtonBase().Key("stop-turn").Label(locales.ComposerStop()).
-			Style(
-				s.Width(theme.ControlLG),
-				s.Height(theme.ControlLG),
-				s.Radius(theme.RadiusFull),
-				s.Background(theme.DangerSolid),
-				s.Justify(s.Center),
-				s.Align(s.Center),
-				s.NoShrink(true),
-			)
-		theme.ShortcutTooltip(ts, stop, locales.ComposerStopGenerating, kit.KeybindingHint(hub.KeyFor, "piggy.interrupt"))
-		stop.Children(func() { theme.StaticIcon("square", 14, s.Palette.AccentText) })
-		stop.OnClick(func() {
-			hub.AbortTurn()
+			ui.Show(st.EditingQueueSig.Get, editSave)
+			viewStopButton(ts, st, hub)
 		})
 	}, func() {
 		ui.Show(st.EditingQueueSig.Get, editSave, func() {
-			viewSendButton(ts, "send-btn", "send", locales.ComposerSend, func() bool { return !st.DisabledSig.Get() && hasPayload() && !hub.HasFailedAttachments() }, func() {
-				hub.SubmitTextWithMode(st.Draft(), false)
-				st.GuardSend()
+			ui.Show(hasPayload, func() {
+				viewSendButton(ts, "send-btn", "send", locales.ComposerSend, func() bool { return !st.DisabledSig.Get() && !hub.HasFailedAttachments() }, func() {
+					hub.SubmitTextWithMode(st.Draft(), false)
+					st.GuardSend()
+				})
 			})
 		})
+	})
+}
+
+func viewStopButton(ts *theme.ThemeState, st *State, hub *session.Hub) {
+	stopping := st.StoppingSig.Get
+	stop := ui.ButtonBase().Key("stop-turn").
+		Label(func() string {
+			if stopping() {
+				return locales.ComposerStopping()
+			}
+			return locales.ComposerStop()
+		}).
+		Disabled(stopping).
+		Style(
+			s.Width(theme.ControlLG),
+			s.Height(theme.ControlLG),
+			s.Radius(theme.RadiusFull),
+			s.Background(func() s.Color {
+				if stopping() {
+					return s.Palette.SurfaceHover
+				}
+				return theme.DangerSolid
+			}),
+			s.Justify(s.Center),
+			s.Align(s.Center),
+			s.NoShrink(true),
+		)
+	theme.ShortcutTooltip(ts, stop, func() string {
+		if stopping() {
+			return locales.ComposerStopping()
+		}
+		return locales.ComposerStopGenerating()
+	}, kit.KeybindingHint(hub.KeyFor, "piggy.interrupt"))
+	stop.Children(func() {
+		ui.Show(stopping, func() {
+			theme.StaticIcon("circle-dashed", 16, s.Palette.TextMuted)
+		}, func() {
+			theme.StaticIcon("square", 14, s.Palette.AccentText)
+		})
+	})
+	stop.OnClick(func() {
+		st.RequestStop(hub)
 	})
 }
 

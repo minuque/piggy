@@ -36,14 +36,15 @@ type ModelPickerSpec struct {
 	OnConfigure  func()
 	IsDefault    func() bool
 	QuotaWarning func(provider string) (string, bool)
+	HideEffort   func() bool
 	Placement    ui.Placement
 	Trigger      []s.Attr
 	TitleSize    float32
 	TitleWeight  s.Weight
 }
 
-func viewModelPicker(ts *theme.ThemeState, st *State, hub *session.Hub, openProviders func(), quotaWarning func(provider string) (string, bool)) {
-	ui.Show(func() bool { return st.HasModelPicker.Get() && !st.ShellMode() }, func() {
+func viewModelPicker(ts *theme.ThemeState, st *State, hub *session.Hub, openProviders func(), quotaWarning func(provider string) (string, bool), hideEffort func() bool) {
+	ui.Show(st.HasModelPicker.Get, func() {
 		ModelPicker(ts, hub, ModelPickerSpec{
 			Current:     st.CurrentModelSig.Get,
 			Thinking:    st.CurrentThinkingSig.Get,
@@ -60,19 +61,21 @@ func viewModelPicker(ts *theme.ThemeState, st *State, hub *session.Hub, openProv
 				return hub.IsDefaultModel(st.CurrentModelSig.Get(), st.CurrentThinkingSig.Get())
 			},
 			QuotaWarning: quotaWarning,
+			HideEffort:   hideEffort,
 			Placement:    ui.Placement{Side: ui.SideTop, Align: s.End, Offset: 8},
 			Trigger: []s.Attr{
-				s.Padding(theme.Space2, theme.Space3),
-				s.Radius(theme.RadiusFull),
+				s.Height(theme.ControlMD),
+				s.Padding(0, theme.Space2),
+				s.Radius(theme.RadiusMD),
 				s.Hover(s.Background(theme.HoverBg)),
 				s.Background(func() s.Color {
 					if st.ModelMenuOpen.Get() {
-						return s.Palette.SurfaceHover
+						return theme.HoverBg
 					}
 					return s.Transparent
 				}),
 			},
-			TitleSize:   theme.TextMD,
+			TitleSize:   theme.TextSM,
 			TitleWeight: s.Medium,
 		})
 	})
@@ -80,7 +83,12 @@ func viewModelPicker(ts *theme.ThemeState, st *State, hub *session.Hub, openProv
 
 func ModelPicker(ts *theme.ThemeState, hub *session.Hub, sp ModelPickerSpec) {
 	k := sp.KeyPrefix
-	hasEffort := func() bool { return len(sp.Levels()) > 0 && sp.Thinking() != "" }
+	hasEffort := func() bool {
+		if sp.HideEffort != nil && sp.HideEffort() {
+			return false
+		}
+		return len(sp.Levels()) > 0 && sp.Thinking() != ""
+	}
 	ariaLabel := func() string {
 		cur := sp.Current()
 		title, matched := modelTriggerTitle(hub, cur)
@@ -97,9 +105,9 @@ func ModelPicker(ts *theme.ThemeState, hub *session.Hub, sp ModelPickerSpec) {
 	btn := ui.ButtonBase().Key(k + "model-picker").Label(ariaLabel).Tooltip(locales.ModelPickerTooltip()).
 		Style(append([]s.Attr{s.NoShrink(true), s.Cursor(s.CursorPointer)}, sp.Trigger...)...)
 	btn.Children(func() {
-		ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
+		ui.Row().Style(s.Gap(theme.Space1), s.Align(s.Center)).Children(func() {
 			ui.DynamicOn(sp.Current, func(cur gateway.ModelRef) {
-				theme.ModelLogo(cur.Provider, cur.ID, 16)
+				theme.ModelLogo(cur.Provider, cur.ID, 14)
 			})
 			kit.CutTip(ui.Text(func() string {
 				sp.Rev()

@@ -91,11 +91,19 @@ func TestWorkbenchBusyPhasesShowStopButton(t *testing.T) {
 				defer stub.mu.Unlock()
 				t.Fatalf("phase %s: expected one abort call, got %d", phase, stub.aborts)
 			}
-			if _, ok := tt.Find("发送"); !ok {
-				t.Fatalf("phase %s: expected send button", phase)
+			if _, ok := tt.Find("发送"); ok {
+				t.Fatalf("phase %s: unexpected send button while empty", phase)
 			}
 			if _, ok := tt.Find("停止"); ok {
 				t.Fatalf("phase %s: unexpected stop button", phase)
+			}
+			if err := tt.Focus("消息输入框"); err != nil {
+				t.Fatalf("phase %s: focus composer: %v", phase, err)
+			}
+			tt.Type("你好")
+			tt.Frame()
+			if _, ok := tt.Find("发送"); !ok {
+				t.Fatalf("phase %s: expected send button once input has text", phase)
 			}
 		})
 	}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"path"
+	"path/filepath"
 	"slices"
 	"strings"
 	"time"
@@ -27,10 +28,16 @@ type MentionTrigger struct {
 }
 
 type MenuItem struct {
-	Key    string
-	Kind   string
-	Name   string
-	Detail string
+	Key     string
+	Kind    string
+	Name    string
+	Detail  string
+	Header  bool
+	Query   string
+	Active  bool
+	Model   gateway.ModelRef
+	Effort  string
+	Chevron bool
 }
 
 type Answer struct {
@@ -55,87 +62,124 @@ type AnswerPort struct {
 	Submit      func()
 }
 
+type gitDiffCacheEntry struct {
+	diff      *gateway.GitDiff
+	fetchedAt time.Time
+}
+
+const (
+	gitDiffCacheTTL = 15 * time.Second
+	stopTimeout     = 10 * time.Second
+)
+
 type State struct {
-	ComposerKey        *ui.Signal[int]
-	Doc                *richtext.Document
-	DraftSig           *ui.Signal[string]
-	Trigger            *ui.Signal[*MentionTrigger]
-	MentionResults     *ui.Signal[[]gateway.FileSearchEntry]
-	MenuItems          *ui.Signal[[]MenuItem]
-	MenuSel            *ui.Signal[string]
-	MenuList           *ui.ListElement[MenuItem, string]
-	LastMentionQuery   string
-	ModelMenuOpen      *ui.Signal[bool]
-	ModelFilter        *ui.Signal[string]
-	HomeMode           *ui.Signal[bool]
-	Multiline          *ui.Signal[bool]
-	RichText           *ui.Signal[bool]
-	StreamingSig       *ui.Signal[bool]
-	DisabledSig        *ui.Signal[bool]
-	SubagentSig        *ui.Signal[Subagent]
-	UnfinishedSig      *ui.Signal[bool]
-	AnswerSig          *ui.Signal[Answer]
-	Answers            AnswerPort
-	GuardRev           *ui.Signal[uint64]
-	guard              TypingGuard
-	OnShortcut         func(key ui.Key, mods ui.Modifiers, empty bool) bool
-	AttachmentsSig     *ui.Signal[[]session.StagedAttachment]
-	PastedSig          *ui.Signal[[]string]
-	StashEntriesSig    *ui.Signal[[]session.StashEntry]
-	StashOpen          *ui.Signal[bool]
-	EditingQueueSig    *ui.Signal[bool]
-	QueueSavingSig     *ui.Signal[bool]
-	StashPulseSig      *ui.Signal[uint64]
-	HasModelPicker     *ui.Signal[bool]
-	CurrentModelSig    *ui.Signal[gateway.ModelRef]
-	CurrentThinkingSig *ui.Signal[string]
-	ThinkingLevelsSig  *ui.Signal[[]string]
-	ModelRev           *ui.Signal[uint64]
-	SingleLineWidth    float32
-	Input              ui.Element
-	RefocusInput       bool
-	refocusing         bool
-	Images             *kit.ImageStore
-	Theme              *theme.ThemeState
-	OnOpenQuote        func(session.ReplyQuote)
-	OnOpenBoard        func()
-	quoteEdit          quoteEdit
+	ComposerKey          *ui.Signal[int]
+	Doc                  *richtext.Document
+	DraftSig             *ui.Signal[string]
+	Trigger              *ui.Signal[*MentionTrigger]
+	MentionResults       *ui.Signal[[]gateway.FileSearchEntry]
+	MentionLoading       *ui.Signal[bool]
+	MenuItems            *ui.Signal[[]MenuItem]
+	MenuSel              *ui.Signal[string]
+	MenuSub              *ui.Signal[string]
+	MenuList             *ui.ListElement[MenuItem, string]
+	LastMentionQuery     string
+	ModelMenuOpen        *ui.Signal[bool]
+	ModelFilter          *ui.Signal[string]
+	HomeMode             *ui.Signal[bool]
+	Multiline            *ui.Signal[bool]
+	RichText             *ui.Signal[bool]
+	StreamingSig         *ui.Signal[bool]
+	StoppingSig          *ui.Signal[bool]
+	DisabledSig          *ui.Signal[bool]
+	ReadonlySig          *ui.Signal[bool]
+	SubagentSig          *ui.Signal[Subagent]
+	UnfinishedSig        *ui.Signal[bool]
+	AnswerSig            *ui.Signal[Answer]
+	Answers              AnswerPort
+	GuardRev             *ui.Signal[uint64]
+	guard                TypingGuard
+	OnShortcut           func(key ui.Key, mods ui.Modifiers, empty bool) bool
+	AttachmentsSig       *ui.Signal[[]session.StagedAttachment]
+	PastedSig            *ui.Signal[[]string]
+	StashEntriesSig      *ui.Signal[[]session.StashEntry]
+	StashOpen            *ui.Signal[bool]
+	EditingQueueSig      *ui.Signal[bool]
+	EditingQueueIndexSig *ui.Signal[int]
+	QueueSavingSig       *ui.Signal[bool]
+	StashPulseSig        *ui.Signal[uint64]
+	HasModelPicker       *ui.Signal[bool]
+	CurrentModelSig      *ui.Signal[gateway.ModelRef]
+	CurrentThinkingSig   *ui.Signal[string]
+	ThinkingLevelsSig    *ui.Signal[[]string]
+	ModelRev             *ui.Signal[uint64]
+	ActiveCwdSig         *ui.Signal[string]
+	HasWorkspaceGitSig   *ui.Signal[bool]
+	WorkspaceGitSig      *ui.Signal[gateway.WorkspaceGit]
+	GitDiffSig           *ui.Signal[*gateway.GitDiff]
+	GitDiffOpen          *ui.Signal[bool]
+	gitDiffCache         map[string]gitDiffCacheEntry
+	gitDiffPending       string
+	SingleLineWidth      float32
+	Input                ui.Element
+	RefocusInput         bool
+	refocusing           bool
+	Composing            bool
+	stopSeq              uint64
+	stopSessionID        string
+	stopTimer            *time.Timer
+	Images               *kit.ImageStore
+	Theme                *theme.ThemeState
+	OnOpenQuote          func(session.ReplyQuote)
+	OnOpenBoard          func()
+	quoteEdit            quoteEdit
 }
 
 func NewState() *State {
 	return &State{
-		ComposerKey:        ui.NewSignal(0),
-		Doc:                richtext.NewDocument(richtext.NewText("")),
-		DraftSig:           ui.NewSignal(""),
-		Trigger:            ui.NewSignalFunc((*MentionTrigger)(nil), nil),
-		MentionResults:     ui.NewSignalFunc([]gateway.FileSearchEntry(nil), nil),
-		MenuItems:          ui.NewSignalFunc([]MenuItem(nil), nil),
-		MenuSel:            ui.NewSignal(""),
-		ModelMenuOpen:      ui.NewSignal(false),
-		ModelFilter:        ui.NewSignal(""),
-		HomeMode:           ui.NewSignal(false),
-		Multiline:          ui.NewSignal(false),
-		RichText:           ui.NewSignal(true),
-		StreamingSig:       ui.NewSignal(false),
-		DisabledSig:        ui.NewSignal(true),
-		SubagentSig:        ui.NewSignal(Subagent{}),
-		UnfinishedSig:      ui.NewSignal(false),
-		AnswerSig:          ui.NewSignal(Answer{}),
-		GuardRev:           ui.NewSignal(uint64(0)),
-		guard:              NewTypingGuard(),
-		AttachmentsSig:     ui.NewSignalFunc([]session.StagedAttachment(nil), nil),
-		PastedSig:          ui.NewSignalFunc([]string(nil), slices.Equal),
-		StashEntriesSig:    ui.NewSignalFunc([]session.StashEntry(nil), slices.Equal),
-		StashOpen:          ui.NewSignal(false),
-		EditingQueueSig:    ui.NewSignal(false),
-		QueueSavingSig:     ui.NewSignal(false),
-		StashPulseSig:      ui.NewSignal(uint64(0)),
-		HasModelPicker:     ui.NewSignal(false),
-		CurrentModelSig:    ui.NewSignal(gateway.ModelRef{}),
-		CurrentThinkingSig: ui.NewSignal(""),
-		ThinkingLevelsSig:  ui.NewSignalFunc([]string(nil), slices.Equal),
-		ModelRev:           ui.NewSignal(uint64(0)),
-		quoteEdit:          newQuoteEdit(),
+		ComposerKey:          ui.NewSignal(0),
+		Doc:                  richtext.NewDocument(richtext.NewText("")),
+		DraftSig:             ui.NewSignal(""),
+		Trigger:              ui.NewSignalFunc((*MentionTrigger)(nil), nil),
+		MentionResults:       ui.NewSignalFunc([]gateway.FileSearchEntry(nil), nil),
+		MentionLoading:       ui.NewSignal(false),
+		MenuItems:            ui.NewSignalFunc([]MenuItem(nil), nil),
+		MenuSel:              ui.NewSignal(""),
+		MenuSub:              ui.NewSignal(""),
+		ModelMenuOpen:        ui.NewSignal(false),
+		ModelFilter:          ui.NewSignal(""),
+		HomeMode:             ui.NewSignal(false),
+		Multiline:            ui.NewSignal(false),
+		RichText:             ui.NewSignal(true),
+		StreamingSig:         ui.NewSignal(false),
+		StoppingSig:          ui.NewSignal(false),
+		DisabledSig:          ui.NewSignal(true),
+		ReadonlySig:          ui.NewSignal(false),
+		SubagentSig:          ui.NewSignal(Subagent{}),
+		UnfinishedSig:        ui.NewSignal(false),
+		AnswerSig:            ui.NewSignal(Answer{}),
+		GuardRev:             ui.NewSignal(uint64(0)),
+		guard:                NewTypingGuard(),
+		AttachmentsSig:       ui.NewSignalFunc([]session.StagedAttachment(nil), nil),
+		PastedSig:            ui.NewSignalFunc([]string(nil), slices.Equal),
+		StashEntriesSig:      ui.NewSignalFunc([]session.StashEntry(nil), slices.Equal),
+		StashOpen:            ui.NewSignal(false),
+		EditingQueueSig:      ui.NewSignal(false),
+		EditingQueueIndexSig: ui.NewSignal(0),
+		QueueSavingSig:       ui.NewSignal(false),
+		StashPulseSig:        ui.NewSignal(uint64(0)),
+		HasModelPicker:       ui.NewSignal(false),
+		CurrentModelSig:      ui.NewSignal(gateway.ModelRef{}),
+		CurrentThinkingSig:   ui.NewSignal(""),
+		ThinkingLevelsSig:    ui.NewSignalFunc([]string(nil), slices.Equal),
+		ModelRev:             ui.NewSignal(uint64(0)),
+		ActiveCwdSig:         ui.NewSignal(""),
+		HasWorkspaceGitSig:   ui.NewSignal(false),
+		WorkspaceGitSig:      ui.NewSignal(gateway.WorkspaceGit{}),
+		GitDiffSig:           ui.NewSignalFunc((*gateway.GitDiff)(nil), nil),
+		GitDiffOpen:          ui.NewSignal(false),
+		gitDiffCache:         make(map[string]gitDiffCacheEntry),
+		quoteEdit:            newQuoteEdit(),
 	}
 }
 
@@ -156,6 +200,72 @@ func (s *State) VisibleAttachments() []session.StagedAttachment {
 
 func (s *State) Answering() bool {
 	return s.AnswerSig.Peek().Key != ""
+}
+
+func (s *State) clearStopping() {
+	s.stopSeq++
+	s.stopSessionID = ""
+	if s.stopTimer != nil {
+		s.stopTimer.Stop()
+		s.stopTimer = nil
+	}
+	s.StoppingSig.Set(false)
+}
+
+func (s *State) RequestStop(hub *session.Hub) {
+	if hub == nil || s.StoppingSig.Peek() || !s.StreamingSig.Peek() {
+		return
+	}
+	s.stopSeq++
+	seq := s.stopSeq
+	s.stopSessionID = hub.ActiveSessionID
+	s.StoppingSig.Set(true)
+	if s.stopTimer != nil {
+		s.stopTimer.Stop()
+	}
+	s.stopTimer = time.AfterFunc(stopTimeout, func() {
+		hub.RunUI(func() {
+			if s.stopSeq == seq {
+				s.clearStopping()
+			}
+		})
+	})
+	hub.AbortTurnResult(func(err error) {
+		if err != nil && s.stopSeq == seq {
+			s.clearStopping()
+		}
+	})
+}
+
+func (s *State) RequestGitDiff(hub *session.Hub, cwd string) {
+	if hub == nil || hub.Client == nil || cwd == "" {
+		return
+	}
+	if entry, ok := s.gitDiffCache[cwd]; ok && time.Since(entry.fetchedAt) < gitDiffCacheTTL {
+		s.GitDiffSig.Set(entry.diff)
+		return
+	}
+	if s.gitDiffPending == cwd {
+		return
+	}
+	s.gitDiffPending = cwd
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+		defer cancel()
+		diff, err := hub.Client.GitDiff(ctx, cwd)
+		hub.RunUI(func() {
+			if s.gitDiffPending == cwd {
+				s.gitDiffPending = ""
+			}
+			if err != nil {
+				return
+			}
+			s.gitDiffCache[cwd] = gitDiffCacheEntry{diff: diff, fetchedAt: time.Now()}
+			if s.ActiveCwdSig.Peek() == cwd {
+				s.GitDiffSig.Set(diff)
+			}
+		})
+	}()
 }
 
 func (s *State) updateGuard(next TypingGuard) {
@@ -272,33 +382,53 @@ func (s *State) AppendBrowserReference(hub *session.Hub, sessionID, tabID, pageU
 func (s *State) CloseMenu() {
 	s.Trigger.Set(nil)
 	s.MentionResults.Set(nil)
+	s.MentionLoading.Set(false)
+	s.MenuSub.Set("")
 	s.MenuItems.Set(nil)
 	s.LastMentionQuery = ""
 }
 
+func (s *State) hasSelectableMenuItem() bool {
+	return slices.ContainsFunc(s.MenuItems.Peek(), func(it MenuItem) bool { return !it.Header })
+}
+
 func (s *State) MenuOpen() bool {
-	return s.Trigger.Peek() != nil && len(s.MenuItems.Peek()) > 0
+	return s.Trigger.Peek() != nil && s.hasSelectableMenuItem()
 }
 
 func (s *State) StepMenu(delta int) {
 	items := s.MenuItems.Peek()
-	if len(items) == 0 {
+	var selectable []int
+	for i, it := range items {
+		if !it.Header {
+			selectable = append(selectable, i)
+		}
+	}
+	if len(selectable) == 0 {
 		return
 	}
-	cur := slices.IndexFunc(items, func(it MenuItem) bool { return it.Key == s.MenuSel.Peek() })
-	next := (cur + delta + len(items)) % len(items)
-	if cur < 0 && delta < 0 {
-		next = len(items) - 1
+	selKey := s.MenuSel.Peek()
+	curPos := slices.IndexFunc(selectable, func(idx int) bool { return items[idx].Key == selKey })
+	var nextPos int
+	if curPos < 0 {
+		if delta < 0 {
+			nextPos = len(selectable) - 1
+		} else {
+			nextPos = 0
+		}
+	} else {
+		nextPos = (curPos + delta + len(selectable)) % len(selectable)
 	}
-	s.MenuSel.Set(items[next].Key)
+	target := selectable[nextPos]
+	s.MenuSel.Set(items[target].Key)
 	if s.MenuList != nil {
-		s.MenuList.ScrollTo(next, 0)
+		s.MenuList.ScrollTo(target, 0)
 	}
 }
 
 func (s *State) ChosenMenuItem() (MenuItem, bool) {
 	items := s.MenuItems.Peek()
-	i := slices.IndexFunc(items, func(it MenuItem) bool { return it.Key == s.MenuSel.Peek() })
+	i := slices.IndexFunc(items, func(it MenuItem) bool { return !it.Header && it.Key == s.MenuSel.Peek() })
 	if i < 0 {
 		return MenuItem{}, false
 	}
@@ -307,25 +437,78 @@ func (s *State) ChosenMenuItem() (MenuItem, bool) {
 
 func (s *State) setMenuItems(items []MenuItem) {
 	s.MenuItems.Set(items)
-	if len(items) == 0 {
+	first := slices.IndexFunc(items, func(it MenuItem) bool { return !it.Header })
+	if first < 0 {
 		s.MenuSel.Set("")
 		return
 	}
-	s.MenuSel.Set(items[0].Key)
+	s.MenuSel.Set(items[first].Key)
 	if s.MenuList != nil {
 		s.MenuList.ScrollTo(0, 0)
 	}
 }
 
+func lookupWorkspaceGit(m map[string]gateway.WorkspaceGit, cwd string) (gateway.WorkspaceGit, bool) {
+	if len(m) == 0 || cwd == "" {
+		return gateway.WorkspaceGit{}, false
+	}
+	if g, ok := m[cwd]; ok {
+		return g, true
+	}
+	clean := filepath.Clean(cwd)
+	if g, ok := m[clean]; ok {
+		return g, true
+	}
+	slash := filepath.ToSlash(clean)
+	for k, v := range m {
+		if filepath.ToSlash(filepath.Clean(k)) == slash {
+			return v, true
+		}
+	}
+	return gateway.WorkspaceGit{}, false
+}
+
+func editingQueueIndex(hub *session.Hub) int {
+	id := hub.EditingQueueID()
+	if id == "" {
+		return 0
+	}
+	followIdx := 0
+	for _, q := range hub.ActiveQueue() {
+		if q.Kind == "follow_up" {
+			followIdx++
+			if q.ID == id {
+				return followIdx
+			}
+		}
+	}
+	if idx := slices.IndexFunc(hub.ActiveQueue(), func(q gateway.QueuedMessage) bool { return q.ID == id }); idx >= 0 {
+		return idx + 1
+	}
+	return 1
+}
+
 func (s *State) SyncHub(ts *theme.ThemeState, hub *session.Hub) {
 	streaming := hub.CurrentPhase() != "idle"
+	if s.StoppingSig.Peek() && (!streaming || (s.stopSessionID != "" && s.stopSessionID != hub.ActiveSessionID)) {
+		s.clearStopping()
+	}
 	unfinished := hub.ActiveExternalTurn()
 	hasTarget := hub.ActiveSessionID != "" || hub.HomeTargetCwd() != ""
 	disabled := !hasTarget || !hub.Connected || unfinished
+	readonly := hub.ActiveReadonly()
+	prevReadonly := s.ReadonlySig.Peek()
 	name, archived, _ := hub.ActiveSubagent()
 	s.SubagentSig.Set(Subagent{Name: name, Archived: archived})
 	s.UnfinishedSig.Set(unfinished)
 	s.StreamingSig.Set(streaming)
+	s.ReadonlySig.Set(readonly)
+	if readonly != prevReadonly {
+		if trig := s.Trigger.Peek(); trig != nil && trig.Kind == "slash" {
+			s.MenuSub.Set("")
+			s.setMenuItems(s.slashMenuItems(hub, s.PlainDraft(), trig))
+		}
+	}
 	if rich := hub.Prefs.ComposerRichText; rich != s.RichText.Peek() {
 		s.RichText.Set(rich)
 		if !s.Answering() {
@@ -337,8 +520,32 @@ func (s *State) SyncHub(ts *theme.ThemeState, hub *session.Hub) {
 	s.PastedSig.Set(slices.Clone(hub.Pasted))
 	s.StashEntriesSig.Set(hub.StashEntries())
 	s.StashPulseSig.Set(hub.StashPulse)
-	s.EditingQueueSig.Set(hub.EditingQueue())
+	editing := hub.EditingQueue()
+	s.EditingQueueSig.Set(editing)
+	if editing {
+		s.EditingQueueIndexSig.Set(editingQueueIndex(hub))
+	} else {
+		s.EditingQueueIndexSig.Set(0)
+	}
 	s.QueueSavingSig.Set(hub.QueueEditSaving())
+
+	cwd := hub.ActiveCwd()
+	if cwd != s.ActiveCwdSig.Peek() {
+		s.ActiveCwdSig.Set(cwd)
+		s.GitDiffOpen.Set(false)
+		if entry, ok := s.gitDiffCache[cwd]; ok && time.Since(entry.fetchedAt) < gitDiffCacheTTL {
+			s.GitDiffSig.Set(entry.diff)
+		} else {
+			s.GitDiffSig.Set(nil)
+		}
+	}
+	if git, ok := lookupWorkspaceGit(hub.WorkspaceGit, cwd); ok {
+		s.HasWorkspaceGitSig.Set(true)
+		s.WorkspaceGitSig.Set(git)
+	} else {
+		s.HasWorkspaceGitSig.Set(false)
+		s.WorkspaceGitSig.Set(gateway.WorkspaceGit{})
+	}
 
 	model, curLevel, hasModel := hub.ActiveModel()
 	s.HasModelPicker.Set(hasTarget)
@@ -363,6 +570,9 @@ func (st *State) inputFocused() bool {
 }
 
 func (st *State) UpdateMultiline(ts *theme.ThemeState, hub *session.Hub) {
+	if st.Composing {
+		return
+	}
 	next := shouldUseMultiline(ts, st, hub)
 	if next != st.Multiline.Peek() {
 		if st.inputFocused() {
@@ -398,6 +608,9 @@ func shouldUseMultiline(ts *theme.ThemeState, st *State, hub *session.Hub) bool 
 	if st.HomeMode != nil && st.HomeMode.Peek() {
 		return true
 	}
+	if st.EditingQueueSig.Peek() {
+		return true
+	}
 	ans := st.AnswerSig.Peek()
 	allowAttach := ans.Key == "" || ans.AllowAttachments
 	if allowAttach && (len(hub.Attachments) > 0 || len(hub.Pasted) > 0) {
@@ -424,7 +637,7 @@ func shouldUseMultiline(ts *theme.ThemeState, st *State, hub *session.Hub) bool 
 	}
 	slotW := st.SingleLineWidth
 	if slotW < 120 {
-		slotW = max(180, maxW-260)
+		slotW = max(180, maxW-140)
 	}
 	textW := ui.ShapeText(draft, s.Of(s.Font(uiFont), s.FontSize(uiSize)), 0).Width + st.chipWidth()
 	if st.Multiline.Peek() {
@@ -468,6 +681,115 @@ func ReplaceRuneRange(text string, start, end int, replacement string) string {
 	return string(runes[:start]) + replacement + string(runes[end:])
 }
 
+func (s *State) canShowSettingsMenu(hub *session.Hub) bool {
+	return s.HasModelPicker.Peek() && !s.ReadonlySig.Peek() && !s.DisabledSig.Peek() && !hub.ActiveReadonly()
+}
+
+func (s *State) slashMenuItems(hub *session.Hub, plain string, trig *MentionTrigger) []MenuItem {
+	alone := strings.TrimSpace(ReplaceRuneRange(plain, trig.StartRune, trig.EndRune, "")) == ""
+	var settings []MenuItem
+	if alone && s.canShowSettingsMenu(hub) {
+		settings = append(settings, MenuItem{
+			Key:     "setting:model",
+			Kind:    "setting",
+			Name:    "model",
+			Detail:  locales.SlashModel(),
+			Chevron: true,
+			Query:   strings.ToLower(strings.TrimSpace(trig.Query)),
+		})
+		if levels := s.ThinkingLevelsSig.Peek(); len(levels) > 0 {
+			settings = append(settings, MenuItem{
+				Key:     "setting:effort",
+				Kind:    "setting",
+				Name:    "effort",
+				Detail:  locales.SlashEffort(),
+				Chevron: true,
+				Query:   strings.ToLower(strings.TrimSpace(trig.Query)),
+			})
+		}
+	}
+	return groupedSlashCandidates(hub, trig.Query, alone, settings)
+}
+
+func (s *State) OpenMenuSub(hub *session.Hub, sub string) {
+	s.MenuSub.Set(sub)
+	var items []MenuItem
+	var activeKey string
+	switch sub {
+	case "model":
+		items = append(items, MenuItem{Key: "hdr:sub-model", Header: true, Name: locales.ComposerMenuGroupSettings() + " · /model"})
+		cur := s.CurrentModelSig.Peek()
+		models := hub.AvailableModels()
+		for _, m := range models {
+			ref := gateway.ModelRef{Provider: m.Provider, ID: m.ID}
+			active := ref == cur
+			key := "model-opt:" + m.Provider + "/" + m.ID
+			if active {
+				activeKey = key
+			}
+			items = append(items, MenuItem{
+				Key:    key,
+				Kind:   "model-opt",
+				Name:   modelDisplayTitle(&m, m.ID),
+				Detail: theme.VendorDisplayName(m.Provider),
+				Active: active,
+				Model:  ref,
+			})
+		}
+	case "effort":
+		items = append(items, MenuItem{Key: "hdr:sub-effort", Header: true, Name: locales.ThinkingLevel()})
+		cur := s.CurrentThinkingSig.Peek()
+		for _, lvl := range s.ThinkingLevelsSig.Peek() {
+			active := strings.EqualFold(lvl, cur)
+			key := "effort-opt:" + lvl
+			if active {
+				activeKey = key
+			}
+			items = append(items, MenuItem{
+				Key:    key,
+				Kind:   "effort-opt",
+				Name:   thinkingShortLabel(lvl),
+				Detail: thinkingDescLabel(lvl),
+				Active: active,
+				Effort: lvl,
+			})
+		}
+	default:
+		s.MenuSub.Set("")
+		return
+	}
+	s.MenuItems.Set(items)
+	if activeKey != "" {
+		s.MenuSel.Set(activeKey)
+		if idx := slices.IndexFunc(items, func(it MenuItem) bool { return it.Key == activeKey }); idx >= 0 && s.MenuList != nil {
+			s.MenuList.ScrollTo(idx, 0)
+		}
+		return
+	}
+	if first := slices.IndexFunc(items, func(it MenuItem) bool { return !it.Header }); first >= 0 {
+		s.MenuSel.Set(items[first].Key)
+		if s.MenuList != nil {
+			s.MenuList.ScrollTo(0, 0)
+		}
+	} else {
+		s.MenuSel.Set("")
+	}
+}
+
+func (s *State) ExitMenuSub(hub *session.Hub) bool {
+	if s.MenuSub.Peek() == "" {
+		return false
+	}
+	s.MenuSub.Set("")
+	trig := s.Trigger.Peek()
+	if trig == nil || trig.Kind != "slash" {
+		s.CloseMenu()
+		return true
+	}
+	s.setMenuItems(s.slashMenuItems(hub, s.PlainDraft(), trig))
+	return true
+}
+
 func (s *State) UpdateTrigger(hub *session.Hub, plain string, cursor int) {
 	trig := DetectTrigger(plain, cursor)
 	if trig != nil && s.StashOpen.Peek() {
@@ -481,12 +803,15 @@ func (s *State) UpdateTrigger(hub *session.Hub, plain string, cursor int) {
 	s.Trigger.Set(trig)
 	if trig.Kind == "slash" {
 		s.MentionResults.Set(nil)
+		s.MentionLoading.Set(false)
 		s.LastMentionQuery = ""
 		if prev == nil || prev.Kind != trig.Kind || prev.Query != trig.Query || prev.StartRune != trig.StartRune {
-			s.setMenuItems(SlashCandidates(hub, trig.Query, strings.TrimSpace(ReplaceRuneRange(plain, trig.StartRune, trig.EndRune, "")) == ""))
+			s.MenuSub.Set("")
+			s.setMenuItems(s.slashMenuItems(hub, plain, trig))
 		}
 		return
 	}
+	s.MenuSub.Set("")
 	cwd := hub.ActiveCwd()
 	key := cwd + "\x00" + trig.Query
 	if key == s.LastMentionQuery {
@@ -495,25 +820,29 @@ func (s *State) UpdateTrigger(hub *session.Hub, plain string, cursor int) {
 	s.LastMentionQuery = key
 	query := trig.Query
 	searchable := cwd != "" && hub.Client != nil
+	sessions := sessionMenuItems(hub, query)
 	if prev == nil || prev.Kind != "file" || !searchable {
-		s.setMenuItems(sessionMenuItems(hub, query))
+		s.setMenuItems(groupedMentionItems(nil, sessions, query))
 	}
 	if !searchable {
+		s.MentionLoading.Set(false)
 		return
 	}
+	s.MentionLoading.Set(true)
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 4*time.Second)
 		defer cancel()
 		entries, err := hub.Client.SearchFiles(ctx, cwd, query)
-		if err != nil {
-			return
-		}
 		hub.RunUI(func() {
 			if s.LastMentionQuery != key {
 				return
 			}
+			s.MentionLoading.Set(false)
+			if err != nil {
+				return
+			}
 			s.MentionResults.Set(entries)
-			s.setMenuItems(append(sessionMenuItems(hub, query), fileMenuItems(entries)...))
+			s.setMenuItems(groupedMentionItems(fileMenuItems(entries), sessionMenuItems(hub, query), query))
 		})
 	}()
 }
@@ -526,7 +855,7 @@ func sessionMenuItems(hub *session.Hub, query string) []MenuItem {
 		if m.ID == hub.ActiveSessionID || session.IsDraftSessionID(m.ID) || hub.IsSubagent(m.ID) {
 			continue
 		}
-		out = append(out, MenuItem{Key: "session:" + m.ID, Kind: "session", Name: hub.SessionTitle(m), Detail: session.ProjectName(m.ProjectDir())})
+		out = append(out, MenuItem{Key: "session:" + m.ID, Kind: "session", Name: hub.SessionTitle(m), Detail: session.ProjectName(m.ProjectDir()), Query: query})
 		if len(out) == mentionSessionLimit {
 			break
 		}
@@ -547,40 +876,102 @@ func fileMenuItems(entries []gateway.FileSearchEntry) []MenuItem {
 	return out
 }
 
+func groupedMentionItems(files, sessions []MenuItem, query string) []MenuItem {
+	var out []MenuItem
+	if len(files) > 0 {
+		out = append(out, MenuItem{Key: "hdr:files", Header: true, Name: locales.ComposerMenuGroupFiles()})
+		for _, f := range files {
+			f.Query = query
+			out = append(out, f)
+		}
+	}
+	if len(sessions) > 0 {
+		out = append(out, MenuItem{Key: "hdr:sessions", Header: true, Name: locales.ComposerMenuGroupSessions()})
+		for _, ss := range sessions {
+			ss.Query = query
+			out = append(out, ss)
+		}
+	}
+	return out
+}
+
 func SlashCandidates(hub *session.Hub, query string, alone bool) []MenuItem {
+	return groupedSlashCandidates(hub, query, alone, nil)
+}
+
+func groupedSlashCandidates(hub *session.Hub, query string, alone bool, settings []MenuItem) []MenuItem {
 	q := strings.ToLower(strings.TrimSpace(query))
-	var all []MenuItem
+	seen := make(map[string]bool)
+	matches := func(name, detail string) bool {
+		if seen[name] {
+			return false
+		}
+		if q == "" || strings.Contains(strings.ToLower(name), q) || strings.Contains(strings.ToLower(detail), q) {
+			seen[name] = true
+			return true
+		}
+		return false
+	}
+
+	var commands []MenuItem
 	if alone {
-		all = append(all,
-			MenuItem{Kind: "builtin", Name: "compact", Detail: locales.SlashCompact()},
-			MenuItem{Kind: "builtin", Name: "reload", Detail: locales.SlashReload()},
-			MenuItem{Kind: "builtin", Name: "new", Detail: locales.SlashNew()},
-			MenuItem{Kind: "builtin", Name: "tree", Detail: locales.SlashTree()},
-			MenuItem{Kind: "builtin", Name: "clone", Detail: locales.SlashClone()},
-			MenuItem{Kind: "builtin", Name: "export", Detail: locales.SlashExport()},
-		)
+		builtins := []MenuItem{
+			{Kind: "builtin", Name: "compact", Detail: locales.SlashCompact()},
+			{Kind: "builtin", Name: "reload", Detail: locales.SlashReload()},
+			{Kind: "builtin", Name: "new", Detail: locales.SlashNew()},
+			{Kind: "builtin", Name: "tree", Detail: locales.SlashTree()},
+			{Kind: "builtin", Name: "clone", Detail: locales.SlashClone()},
+			{Kind: "builtin", Name: "export", Detail: locales.SlashExport()},
+		}
+		for _, it := range builtins {
+			if matches(it.Name, it.Detail) {
+				it.Key = "cmd:" + it.Name
+				it.Query = q
+				commands = append(commands, it)
+			}
+		}
 	}
 	for _, ex := range hub.WorkspaceExtensions {
-		all = append(all, MenuItem{Kind: "extension", Name: ex.Name, Detail: ex.Description})
+		if matches(ex.Name, ex.Description) {
+			commands = append(commands, MenuItem{Key: "cmd:" + ex.Name, Kind: "extension", Name: ex.Name, Detail: ex.Description, Query: q})
+		}
 	}
+
+	var settingRows []MenuItem
+	for _, it := range settings {
+		if matches(it.Name, it.Detail) {
+			it.Query = q
+			settingRows = append(settingRows, it)
+		}
+	}
+
+	var skills []MenuItem
 	for _, sk := range hub.WorkspaceSkills {
-		all = append(all, MenuItem{Kind: "command", Name: "skill:" + sk.Name, Detail: sk.Description})
+		name := "skill:" + sk.Name
+		if matches(name, sk.Description) {
+			skills = append(skills, MenuItem{Key: "cmd:" + name, Kind: "skill", Name: name, Detail: sk.Description, Query: q})
+		}
 	}
+
+	var prompts []MenuItem
 	for _, p := range hub.WorkspacePrompts {
-		all = append(all, MenuItem{Kind: "command", Name: p.Name, Detail: p.Description})
-	}
-	out := make([]MenuItem, 0, len(all))
-	seen := make(map[string]bool, len(all))
-	for _, it := range all {
-		if seen[it.Name] {
-			continue
-		}
-		if q == "" || strings.Contains(strings.ToLower(it.Name), q) || strings.Contains(strings.ToLower(it.Detail), q) {
-			seen[it.Name] = true
-			it.Key = "cmd:" + it.Name
-			out = append(out, it)
+		if matches(p.Name, p.Description) {
+			prompts = append(prompts, MenuItem{Key: "cmd:" + p.Name, Kind: "prompt", Name: p.Name, Detail: p.Description, Query: q})
 		}
 	}
+
+	var out []MenuItem
+	appendGroup := func(hdrKey, title string, items []MenuItem) {
+		if len(items) == 0 {
+			return
+		}
+		out = append(out, MenuItem{Key: hdrKey, Header: true, Name: title})
+		out = append(out, items...)
+	}
+	appendGroup("hdr:commands", locales.ComposerMenuGroupCommands(), commands)
+	appendGroup("hdr:settings", locales.ComposerMenuGroupSettings(), settingRows)
+	appendGroup("hdr:skills", locales.ComposerMenuGroupSkills(), skills)
+	appendGroup("hdr:prompts", locales.ComposerMenuGroupPrompts(), prompts)
 	return out
 }
 
