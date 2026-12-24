@@ -288,7 +288,7 @@ func viewExtReadmeTab(ts *theme.ThemeState, eui *ExtensionsUIState, act Actions,
 		})
 		return
 	}
-	opts := eui.readmeOptions(ts, act, ui.Current().Theme())
+	opts := eui.readmeOptions(ts, ui.Current().Theme())
 	ui.ScrollView().Key("ext-readme-scroll").Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(func() {
 		ui.Column().Style(s.Width(s.Fill), s.Padding(theme.Space2, theme.Space6, theme.Space5, theme.Space1)).Children(func() {
 			markdown.View(readme, opts)

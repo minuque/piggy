@@ -227,11 +227,6 @@ func ViewDocReader(ts *theme.ThemeState, act Actions, cache *DocEditorCache, key
 		if mdPreview && mdSource != nil && !mdSource.Peek() {
 			opts := markdown.Options{
 				CodeBlock: theme.MarkdownCodeBlock,
-				OnLink: func(dest string) {
-					if act.OpenExternal != nil {
-						act.OpenExternal(dest)
-					}
-				},
 			}
 			ui.ScrollView().Key(key+":md-scroll").Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0)).Children(func() {
 				ui.Box().Style(s.Width(s.Fill), s.Padding(theme.Space3, theme.Space4)).Children(func() {

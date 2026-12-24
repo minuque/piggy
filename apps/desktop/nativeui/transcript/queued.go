@@ -122,6 +122,7 @@ func viewQueuedRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowS
 					style.Hover(style.BorderColor(hoverBorder)),
 				)
 				if sortable {
+					theme.DragLift(bubble, theme.RadiusXL)
 					bubble.Style(style.Cursor(func() style.CursorShape {
 						if dragging.Get() {
 							return style.CursorGrabbing

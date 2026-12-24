@@ -75,7 +75,7 @@ func (st *State) InstalledToast(version, updatedFrom string) (ui.Toast, bool) {
 	}, true
 }
 
-func View(ts *theme.ThemeState, st *State, current func() string, openExternal func(string)) {
+func View(ts *theme.ThemeState, st *State, current func() string) {
 	ui.DialogBase(st.Open, func(backdrop, panel ui.Element) {
 		releases := local()
 		if len(releases) > 0 && !hasRelease(releases, st.Version.Peek()) {
@@ -92,11 +92,6 @@ func View(ts *theme.ThemeState, st *State, current func() string, openExternal f
 		}
 		opts := markdown.Options{
 			CodeBlock: theme.MarkdownCodeBlock,
-			OnLink: func(dest string) {
-				if openExternal != nil {
-					openExternal(dest)
-				}
-			},
 		}
 
 		backdrop.Style(s.Background(theme.Scrim), kit.DialogBackdropMotion())

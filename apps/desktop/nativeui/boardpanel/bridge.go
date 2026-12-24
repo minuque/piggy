@@ -10,6 +10,7 @@ import (
 	"sync/atomic"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/protocol"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 )
 
@@ -33,8 +34,8 @@ func serve(s *State) {
 		if err != nil {
 			panic(err)
 		}
-		files := mygo.FileServer(root)
-		if err := mygo.Protocol.HandleFunc(scheme, func(w http.ResponseWriter, r *http.Request) {
+		files := protocol.FileServer(root)
+		if err := protocol.HandleFunc(scheme, func(w http.ResponseWriter, r *http.Request) {
 			route, bridged := strings.CutPrefix(r.URL.Path, "/bridge/")
 			if !bridged {
 				files.ServeHTTP(w, r)

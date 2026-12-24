@@ -1,6 +1,11 @@
 package theme
 
-import s "github.com/egoist/mygo/style"
+import (
+	s "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+)
+
+const dragStartDistance float32 = 6
 
 var (
 	RaisedBg          = Raised(SelectedBg)
@@ -46,4 +51,13 @@ func RaisedHover(active func() bool) s.Attr {
 		}
 		return s.Hover(s.Background(HoverBg))
 	})
+}
+
+func DragLift(el ui.Element, radius float32) ui.Element {
+	return el.DragStartDistance(dragStartDistance).DragLook(
+		s.Opacity(1),
+		s.Background(s.Palette.Surface),
+		s.Radius(radius),
+		s.Shadow(ShadowTooltip),
+	)
 }

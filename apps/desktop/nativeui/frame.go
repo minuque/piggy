@@ -49,7 +49,7 @@ func (w *Workbench) View() {
 			w.activatePanelView(panelChat)
 		})
 		sessiontree.View(w.themeState, w.sessionTree, w.hub)
-		changelog.View(w.themeState, w.changelog, func() string { return w.updateInfo.Peek().Version }, w.openExternal)
+		changelog.View(w.themeState, w.changelog, func() string { return w.updateInfo.Peek().Version })
 	})
 	w.notices.View(w.themeState, w.toastInset)
 

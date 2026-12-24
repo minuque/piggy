@@ -226,10 +226,15 @@ func (s *State) linkMenu(m *ui.Menu, dest string) {
 	}
 }
 
-func (s *State) onLink(dest string) {
-	if !s.openPartLink(dest) && s.openExternal != nil {
-		s.openExternal(dest)
+func (s *State) onLink(dest string) bool {
+	if s.openPartLink(dest) {
+		return true
 	}
+	if strings.HasPrefix(dest, "#") || s.openExternal == nil {
+		return false
+	}
+	s.openExternal(dest)
+	return true
 }
 
 func (s *State) userMarkdownOptions() markdown.Options {

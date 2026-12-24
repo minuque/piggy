@@ -451,11 +451,6 @@ func viewFileReader(ts *theme.ThemeState, st *State, hub *session.Hub, actions A
 			if isMd && !st.FileMdSource.Get() {
 				opts := markdown.Options{
 					CodeBlock: theme.MarkdownCodeBlock,
-					OnLink: func(dest string) {
-						if actions.OpenExternal != nil {
-							actions.OpenExternal(dest)
-						}
-					},
 				}
 				ui.ScrollView().Key("ws-md:"+relPath).Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0)).Children(func() {
 					ui.Box().Style(style.Width(style.Fill), style.Padding(theme.Space4, theme.Space5)).Children(func() {

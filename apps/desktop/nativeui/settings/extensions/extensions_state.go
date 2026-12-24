@@ -87,18 +87,13 @@ func (e *ExtensionsUIState) clearDetail(animateList bool) {
 	e.DetailRev.Update(func(v uint64) uint64 { return v + 1 })
 }
 
-func (e *ExtensionsUIState) readmeOptions(ts *theme.ThemeState, act Actions, t *ui.Theme) *markdown.Options {
+func (e *ExtensionsUIState) readmeOptions(ts *theme.ThemeState, t *ui.Theme) *markdown.Options {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	if e.readmeOpts == nil {
 		e.readmeOpts = &markdown.Options{
 			CodeBlock: theme.MarkdownCodeBlock,
 			LoadImage: kit.DecodeDataURL,
-			OnLink: func(dest string) {
-				if act.OpenExternal != nil {
-					act.OpenExternal(dest)
-				}
-			},
 		}
 	}
 	e.readmeOpts.Theme = ts.MarkdownTheme(t)

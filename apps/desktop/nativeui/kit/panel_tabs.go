@@ -161,6 +161,9 @@ func panelTabList[T any](sp PanelTabsSpec[T], view ui.Element, off, contentW *ui
 					theme.RaisedHover(func() bool { return active }),
 					theme.RaisedLift(func() bool { return active }),
 				)
+				if sp.OnMove != nil {
+					theme.DragLift(tab, theme.RadiusSM)
+				}
 				if active {
 					activeTab = &tab
 				}

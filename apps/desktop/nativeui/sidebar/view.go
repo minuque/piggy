@@ -218,7 +218,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 					ui.Show(st.needsPinSlot, func() { viewPinSlot(st, hub, mode) })
 					list := ui.List(st.RowsSig, func(row RowItem) string { return row.Key() }, func(row RowItem, lr ui.ListRow) {
 						key := row.Key()
-						el := lr.Element()
+						el := theme.DragLift(lr.Element(), theme.RadiusSM)
 						el.OnDragging(func(on bool) {
 							st.noteRowDrag(key, on)
 							if on {
