@@ -7,6 +7,7 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/header"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
+	"github.com/minuque/piggy/apps/desktop/nativeui/sidebar"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
@@ -107,15 +108,18 @@ func (w *Workbench) buildHubHooks(opts WorkbenchOptions) session.HubHooks {
 			if w.terminal == nil {
 				return nil
 			}
-			recs := w.terminal.SnapshotsOf(sessionID)
+			recs := w.terminal.MetasOf(sessionID)
 			out := make([]session.TerminalSnapshot, len(recs))
 			for i, rec := range recs {
 				out[i] = session.TerminalSnapshot{
 					ID: rec.ID, SessionID: rec.SessionID, Title: rec.Title, Command: rec.Command,
-					Status: rec.Status, ExitCode: rec.ExitCode, Ports: rec.Ports, Output: rec.Output, Closed: rec.Closed,
+					Status: rec.Status, ExitCode: rec.ExitCode, Ports: rec.Ports, Closed: rec.Closed,
 				}
 			}
 			return out
+		},
+		OpenTerminal: func(sessionID, termID string) {
+			w.openSessionChild(sessionID, sidebar.ChildTerminal, termID)
 		},
 		StopTerminal: func(sessionID, termID string) {
 			if w.terminal != nil {

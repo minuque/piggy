@@ -1,7 +1,9 @@
 package session
 
 import (
+	"bytes"
 	"cmp"
+	"encoding/json"
 	"slices"
 	"strings"
 
@@ -113,7 +115,79 @@ func LatestProgressText(p *gateway.RunProgress) string {
 	return ""
 }
 
-func SubagentWorkItem(hub *Hub, subject SubagentSubject, fallbackTitle, fallbackPrompt string, fallbackAt int64) WorkItem {
+func SubagentResultFromToolOutput(entry *ToolCallEntry) string {
+	if entry == nil || entry.IsError || entry.Running {
+		return ""
+	}
+	switch entry.ToolName {
+	case "subagent_answer", "subagent_spawn", "subagent_send":
+	default:
+		return ""
+	}
+	if len(entry.Details) > 0 {
+		var details struct {
+			Result json.RawMessage `json:"result"`
+		}
+		if json.Unmarshal(entry.Details, &details) == nil && len(bytes.TrimSpace(details.Result)) > 0 && string(bytes.TrimSpace(details.Result)) != "null" {
+			var buf bytes.Buffer
+			if json.Indent(&buf, bytes.TrimSpace(details.Result), "", "  ") == nil {
+				return buf.String()
+			}
+			return strings.TrimSpace(string(details.Result))
+		}
+	}
+	if entry.ToolName != "subagent_answer" {
+		var in struct {
+			Wait bool `json:"wait"`
+		}
+		if json.Unmarshal(entry.Input, &in) != nil || !in.Wait {
+			return ""
+		}
+	}
+	out := strings.TrimSpace(entry.Output)
+	if out == "" {
+		return ""
+	}
+	if first, rest, ok := strings.Cut(out, "\n"); ok && strings.Contains(first, " · ") {
+		out = strings.TrimSpace(rest)
+	}
+	if strings.HasPrefix(out, "Error: ") {
+		return ""
+	}
+	return out
+}
+
+func SubagentReportBody(items []gateway.TranscriptItem, subject SubagentSubject) string {
+	for i := len(items) - 1; i >= 0; i-- {
+		it := items[i]
+		if it.Role != "system" || it.Event == nil || it.Event.CustomType != SubagentCustomType {
+			continue
+		}
+		var evSub SubagentSubject
+		if json.Unmarshal(it.Event.Subject, &evSub) != nil || evSub.Kind != "report" {
+			continue
+		}
+		match := false
+		switch {
+		case subject.SessionID != "" && evSub.SessionID != "":
+			match = subject.SessionID == evSub.SessionID
+		case subject.Name != "" && evSub.Name != "":
+			match = subject.Name == evSub.Name
+		}
+		if !match {
+			continue
+		}
+		if evSub.State == "failed" || evSub.State == "stopped" {
+			continue
+		}
+		if body := senderBody(JoinTextParts(it.Event.Content)); body != "" {
+			return body
+		}
+	}
+	return ""
+}
+
+func SubagentWorkItem(hub *Hub, subject SubagentSubject, fallbackTitle, fallbackPrompt, fallbackResult string, fallbackAt int64) WorkItem {
 	item := WorkItem{
 		Kind:      WorkSubagent,
 		ID:        subject.SessionID,
@@ -171,6 +245,16 @@ func SubagentWorkItem(hub *Hub, subject SubagentSubject, fallbackTitle, fallback
 		case "running":
 			item.Status = WorkRunning
 			item.CanStop = item.SessionID != ""
+		}
+	}
+	if item.Status == WorkDone {
+		res := strings.TrimSpace(fallbackResult)
+		if res == "" && hub != nil {
+			res = SubagentReportBody(hub.TranscriptItems, SubagentSubject{SessionID: item.SessionID, Name: cmp.Or(subject.Name, item.Title)})
+		}
+		if res != "" {
+			item.Summary = res
+			item.Detail = PlainLine(res)
 		}
 	}
 	item.Key = "sub:" + cmp.Or(item.SessionID, item.Title)
@@ -385,7 +469,7 @@ func (h *Hub) ActiveBackgroundWork() (waiting []WorkItem, running []WorkItem) {
 		if !h.IsSessionRunning(s.ID) {
 			continue
 		}
-		item := SubagentWorkItem(h, SubagentSubject{SessionID: s.ID, Name: h.SubagentName(s)}, "", "", s.CreatedAt)
+		item := SubagentWorkItem(h, SubagentSubject{SessionID: s.ID, Name: h.SubagentName(s)}, "", "", "", s.CreatedAt)
 		running = append(running, item)
 	}
 	isDisp := h.IsDispatcher(h.ActiveSessionID)

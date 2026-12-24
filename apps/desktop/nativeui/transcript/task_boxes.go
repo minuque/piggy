@@ -1,9 +1,7 @@
 package transcript
 
 import (
-	"cmp"
 	"fmt"
-	"slices"
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -12,197 +10,61 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
-type launchedTaskRef struct {
-	kind      session.WorkItemKind
-	dedupKey  string
-	subagent  session.SubagentSubject
-	dispatch  session.DispatchSubject
-	terminal  session.TerminalSubject
-	title     string
-	prompt    string
-	command   string
-	startedAt int64
-}
-
-func sameTaskRefs(a, b []launchedTaskRef) bool {
-	return slices.EqualFunc(a, b, func(x, y launchedTaskRef) bool {
-		return x.kind == y.kind && x.dedupKey == y.dedupKey && x.title == y.title
-	})
+func (s *State) readTermMeta(id string) (session.TerminalSnapshot, bool) {
+	if s.ReadTerminalMeta != nil {
+		return s.ReadTerminalMeta(id)
+	}
+	if s.ReadTerminal != nil {
+		snap, ok := s.ReadTerminal(id)
+		snap.Output = ""
+		return snap, ok
+	}
+	return session.TerminalSnapshot{}, false
 }
 
 func (s *State) readTermSnap(id string) (session.TerminalSnapshot, bool) {
-	if s.ReadTerminal == nil {
-		return session.TerminalSnapshot{}, false
+	if s.ReadTerminal != nil {
+		return s.ReadTerminal(id)
 	}
-	return s.ReadTerminal(id)
-}
-
-func (ref launchedTaskRef) resolve(st *State, hub *session.Hub) session.WorkItem {
-	switch ref.kind {
-	case session.WorkSubagent:
-		return session.SubagentWorkItem(hub, ref.subagent, ref.title, ref.prompt, ref.startedAt)
-	case session.WorkDispatch:
-		return session.DispatchWorkItem(hub, ref.dispatch, ref.title, ref.prompt, ref.startedAt)
-	default:
-		return session.TerminalWorkItem(ref.terminal, st.readTermSnap, ref.startedAt)
-	}
-}
-
-func collectLaunchedTasks(hub *session.Hub, row session.TimelineRow) (subagents, dispatches, terminals []launchedTaskRef) {
-	seenSub := make(map[string]int)
-	seenDisp := make(map[string]int)
-	seenTerm := make(map[string]int)
-
-	for _, step := range row.Steps {
-		entry := step.Tool
-		if entry == nil {
-			continue
-		}
-		if sub, ok := session.SubagentOf(entry); ok {
-			if entry.ToolName == "subagent_list" {
-				continue
-			}
-			key := sub.SessionID
-			if key == "" && hub != nil {
-				key = hub.SubagentFor(hub.ActiveSessionID, sub)
-			}
-			key = cmp.Or(key, sub.Name)
-			if key == "" {
-				continue
-			}
-			prompt := ""
-			if entry.ToolName == "subagent_spawn" {
-				prompt = session.SubagentInputText(entry)
-			}
-			if idx, exists := seenSub[key]; exists {
-				if subagents[idx].prompt == "" && prompt != "" {
-					subagents[idx].prompt = prompt
-				}
-				if subagents[idx].subagent.SessionID == "" && sub.SessionID != "" {
-					subagents[idx].subagent.SessionID = sub.SessionID
-				}
-				continue
-			}
-			seenSub[key] = len(subagents)
-			subagents = append(subagents, launchedTaskRef{
-				kind:      session.WorkSubagent,
-				dedupKey:  key,
-				subagent:  sub,
-				title:     cmp.Or(sub.Name, locales.Subagents()),
-				prompt:    prompt,
-				startedAt: entry.StartedAt,
-			})
-			continue
-		}
-		if disp, ok := session.DispatchOf(entry); ok {
-			if entry.ToolName == "dispatch_list" || disp.Status == "blocked" {
-				continue
-			}
-			key := disp.TaskID
-			if key == "" {
-				key = disp.SessionID
-			}
-			key = cmp.Or(key, disp.Title)
-			if key == "" {
-				continue
-			}
-			prompt := ""
-			if entry.ToolName == "dispatch_task" {
-				prompt = session.DispatchInputText(entry)
-			}
-			if idx, exists := seenDisp[key]; exists {
-				if dispatches[idx].prompt == "" && prompt != "" {
-					dispatches[idx].prompt = prompt
-				}
-				if dispatches[idx].dispatch.TaskID == "" && disp.TaskID != "" {
-					dispatches[idx].dispatch.TaskID = disp.TaskID
-				}
-				if dispatches[idx].dispatch.SessionID == "" && disp.SessionID != "" {
-					dispatches[idx].dispatch.SessionID = disp.SessionID
-				}
-				continue
-			}
-			seenDisp[key] = len(dispatches)
-			dispatches = append(dispatches, launchedTaskRef{
-				kind:      session.WorkDispatch,
-				dedupKey:  key,
-				dispatch:  disp,
-				title:     cmp.Or(disp.Title, locales.TaskKindDispatch()),
-				prompt:    prompt,
-				startedAt: entry.StartedAt,
-			})
-			continue
-		}
-		if term, ok := session.TerminalOf(entry); ok {
-			if entry.ToolName == "terminal_list" {
-				continue
-			}
-			key := cmp.Or(term.TerminalID, term.Title)
-			if key == "" {
-				continue
-			}
-			cmd, isCmd := session.TerminalInputText(entry)
-			if !isCmd {
-				cmd = term.Command
-			}
-			if idx, exists := seenTerm[key]; exists {
-				if terminals[idx].command == "" && cmd != "" {
-					terminals[idx].command = cmd
-					terminals[idx].terminal.Command = cmd
-				}
-				if len(terminals[idx].terminal.Ports) == 0 && len(term.Ports) > 0 {
-					terminals[idx].terminal.Ports = slices.Clone(term.Ports)
-				}
-				if terminals[idx].title == "" && term.Title != "" {
-					terminals[idx].title = term.Title
-					terminals[idx].terminal.Title = term.Title
-				}
-				continue
-			}
-			if term.Command == "" {
-				term.Command = cmd
-			}
-			seenTerm[key] = len(terminals)
-			terminals = append(terminals, launchedTaskRef{
-				kind:      session.WorkTerminal,
-				dedupKey:  key,
-				terminal:  term,
-				title:     cmp.Or(term.Title, term.TerminalID, locales.TaskKindTerminal()),
-				command:   cmd,
-				startedAt: entry.StartedAt,
-			})
-		}
-	}
-	return subagents, dispatches, terminals
+	return session.TerminalSnapshot{}, false
 }
 
 func viewToolGroupExtras(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlot) {
-	subMemo := ui.NewMemoFunc(func() []launchedTaskRef {
-		subs, _, _ := collectLaunchedTasks(hub, slot.Row.Get())
-		return subs
-	}, sameTaskRefs)
-	dispMemo := ui.NewMemoFunc(func() []launchedTaskRef {
-		_, disps, _ := collectLaunchedTasks(hub, slot.Row.Get())
-		return disps
-	}, sameTaskRefs)
-	termMemo := ui.NewMemoFunc(func() []launchedTaskRef {
-		_, _, terms := collectLaunchedTasks(hub, slot.Row.Get())
-		return terms
-	}, sameTaskRefs)
+	var kt *taskKeyTable
+	tasksMemo := ui.NewMemoFunc(func() launchedTasks {
+		row := slot.Row.Get()
+		if !hasAnyTaskTool(row) {
+			return launchedTasks{}
+		}
+		if kt == nil {
+			kt = newTaskKeyTable()
+		}
+		return collectLaunchedBundle(hub, row, kt)
+	}, sameLaunchedTasks)
 
-	ui.Show(func() bool { return len(subMemo.Get()) > 0 }, func() {
-		viewTaskRefBox(ts, st, hub, "subs:"+slot.ID, subMemo)
-	})
-	ui.Show(func() bool { return len(dispMemo.Get()) > 0 }, func() {
-		viewTaskRefBox(ts, st, hub, "disps:"+slot.ID, dispMemo)
-	})
-	ui.Show(func() bool { return len(termMemo.Get()) > 0 }, func() {
-		viewTaskRefBox(ts, st, hub, "terms:"+slot.ID, termMemo)
+	hasAny := func() bool {
+		t := tasksMemo.Get()
+		return len(t.subagents) > 0 || len(t.dispatches) > 0 || len(t.terminals) > 0
+	}
+	ui.Show(hasAny, func() {
+		subs := ui.NewMemoFunc(func() []launchedTaskRef { return tasksMemo.Get().subagents }, sameTaskRefs)
+		disps := ui.NewMemoFunc(func() []launchedTaskRef { return tasksMemo.Get().dispatches }, sameTaskRefs)
+		terms := ui.NewMemoFunc(func() []launchedTaskRef { return tasksMemo.Get().terminals }, sameTaskRefs)
+
+		ui.Show(func() bool { return len(subs.Get()) > 0 }, func() {
+			viewTaskRefBox(ts, st, hub, slot, kt, "subs:"+slot.ID, subs)
+		})
+		ui.Show(func() bool { return len(disps.Get()) > 0 }, func() {
+			viewTaskRefBox(ts, st, hub, slot, kt, "disps:"+slot.ID, disps)
+		})
+		ui.Show(func() bool { return len(terms.Get()) > 0 }, func() {
+			viewTaskRefBox(ts, st, hub, slot, kt, "terms:"+slot.ID, terms)
+		})
 	})
 	viewGeneratedImagesBox(ts, st, slot)
 }
 
-func viewTaskRefBox(ts *theme.ThemeState, st *State, hub *session.Hub, boxKey string, refs *ui.Memo[[]launchedTaskRef]) {
+func viewTaskRefBox(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlot, kt *taskKeyTable, boxKey string, refs *ui.Memo[[]launchedTaskRef]) {
 	ui.Column().Key(boxKey).Style(
 		style.Width(style.Fill),
 		style.Radius(theme.RadiusMD),
@@ -210,43 +72,37 @@ func viewTaskRefBox(ts *theme.ThemeState, st *State, hub *session.Hub, boxKey st
 		style.BorderColor(style.Palette.Border),
 		style.Overflow(style.Clip),
 	).Children(func() {
-		ui.For(refs, func(r launchedTaskRef) string { return boxKey + ":" + r.dedupKey }, func(ref launchedTaskRef) {
-			cur := ref
+		ui.ForStore(refs.Get, func(r launchedTaskRef) string { return boxKey + ":" + r.dedupKey }, func(item *ui.Store[launchedTaskRef]) {
+			initial := item.Peek()
+			kind, dedupKey := initial.kind, initial.dedupKey
 			first := func() bool {
 				list := refs.Get()
-				return len(list) > 0 && list[0].dedupKey == cur.dedupKey
+				return len(list) > 0 && list[0].dedupKey == dedupKey
 			}
 			ui.Show(func() bool { return !first() }, viewAccordionRule)
-			resolve := func() session.WorkItem {
-				return cur.resolve(st, hub)
+			resolveMeta := func() session.WorkItem {
+				return item.Get().resolveWith(hub, st.readTermMeta)
 			}
-			viewTaskBoxRow(ts, st, hub, boxKey+":"+cur.dedupKey, resolve)
+			resolveDialog := func() session.WorkItem {
+				if r, ok := findTaskRef(hub, slot.Row.Get(), kt, kind, dedupKey); ok {
+					return r.resolveWith(hub, st.readTermSnap)
+				}
+				return initial.resolveWith(hub, st.readTermSnap)
+			}
+			viewTaskBoxRowWithDialog(ts, st, hub, boxKey+":"+dedupKey, resolveMeta, resolveDialog)
 		})
 	})
 }
 
 func viewTaskBoxRow(ts *theme.ThemeState, st *State, hub *session.Hub, key string, resolve func() session.WorkItem) {
+	viewTaskBoxRowWithDialog(ts, st, hub, key, resolve, resolve)
+}
+
+func viewTaskBoxRowWithDialog(ts *theme.ThemeState, st *State, hub *session.Hub, key string, resolveMeta, resolveDialog func() session.WorkItem) {
 	itemMemo := ui.NewMemoFunc(func() session.WorkItem {
 		st.taskRev.Get()
-		return resolve()
-	}, func(a, b session.WorkItem) bool {
-		return a.Kind == b.Kind &&
-			a.Key == b.Key &&
-			a.Title == b.Title &&
-			a.Status == b.Status &&
-			a.Detail == b.Detail &&
-			a.Error == b.Error &&
-			a.Summary == b.Summary &&
-			a.ThinkingLevel == b.ThinkingLevel &&
-			a.CanStop == b.CanStop &&
-			a.Closed == b.Closed &&
-			a.StartedAt == b.StartedAt &&
-			a.EndedAt == b.EndedAt &&
-			a.UpdatedAt == b.UpdatedAt &&
-			modelRefEqual(a.Model, b.Model) &&
-			slices.Equal(a.Ports, b.Ports) &&
-			len(a.Steps) == len(b.Steps)
-	})
+		return resolveMeta()
+	}, sameWorkItemFull)
 
 	row := ui.Row().Group().Key("trow:"+key).Style(
 		style.Width(style.Fill),
@@ -280,8 +136,7 @@ func viewTaskBoxRow(ts *theme.ThemeState, st *State, hub *session.Hub, key strin
 				style.TextColor(style.Palette.TextMuted),
 			).
 			OnClick(func() {
-				it := resolve()
-				st.openTaskPreview(it, resolve, mainBtn)
+				st.openTaskPreview(resolveDialog(), resolveDialog, mainBtn)
 			})
 		mainBtn.Children(func() {
 			ui.DynamicOn(func() struct {
@@ -362,7 +217,7 @@ func viewTaskBoxRow(ts *theme.ThemeState, st *State, hub *session.Hub, key strin
 					style.FocusWithin(style.Opacity(1)),
 				).
 				OnClick(func() {
-					st.stopWorkItem(hub, resolve())
+					st.stopWorkItem(hub, resolveMeta())
 				})
 		})
 
@@ -421,7 +276,7 @@ func viewTaskBoxRow(ts *theme.ThemeState, st *State, hub *session.Hub, key strin
 					style.Hover(style.Background(theme.HoverBg), style.TextColor(style.Palette.Text)),
 				).
 				OnClick(func() {
-					if id := resolve().SessionID; id != "" {
+					if id := resolveMeta().SessionID; id != "" {
 						st.OnOpenSession(id)
 					}
 				}).

@@ -34,6 +34,7 @@ type HubHooks struct {
 	OnDailyNote         func(gateway.DailyNote)
 	OnDailyComments     func(date string, comments []gateway.DailyComment)
 	ListTerminals       func(sessionID string) []TerminalSnapshot
+	OpenTerminal        func(sessionID, termID string)
 	StopTerminal        func(sessionID, termID string)
 }
 

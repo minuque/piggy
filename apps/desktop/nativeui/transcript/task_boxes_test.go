@@ -68,7 +68,7 @@ func TestCollectLaunchedTasksDeduplicatesRepeatedCalls(t *testing.T) {
 	}
 
 	subs, disps, terms := collectLaunchedTasks(hub, row)
-	if len(subs) != 1 || subs[0].dedupKey != "sub-1" || subs[0].prompt != "check IME" {
+	if len(subs) != 1 || subs[0].subagent.SessionID != "sub-1" || subs[0].prompt != "check IME" {
 		t.Fatalf("expected 1 deduped subagent keeping spawn prompt, got %+v", subs)
 	}
 	if len(disps) != 1 || disps[0].dedupKey != "dp-1" {
@@ -253,5 +253,250 @@ func TestSubagentAndDispatchReportOpenPreviewDialog(t *testing.T) {
 	}
 	if !tt.HasText("检查了 40 个文件。") {
 		t.Fatalf("expected report body inside preview dialog, got %q", tt.Texts())
+	}
+}
+
+func TestTaskPreviewDialogDoesNotRebuildOnClockTickOrUnchangedBump(t *testing.T) {
+	ts := theme.NewThemeState()
+	now := time.Now().UnixMilli()
+	hub := session.NewHub(nil, "", session.HubHooks{})
+	hub.ActiveSessionID = "s-parent"
+	st := NewState(hub, nil)
+	st.ClockSig.Set(now)
+	st.OnOpenSession = func(string) {}
+	item := session.WorkItem{
+		Kind:      session.WorkSubagent,
+		Key:       "sub:s1",
+		ID:        "s1",
+		SessionID: "s1",
+		Title:     "reviewer",
+		Status:    session.WorkRunning,
+		Prompt:    "检查输入法",
+		Steps:     []string{"正在读 view.go"},
+		StartedAt: now - 10_000,
+		CanStop:   true,
+	}
+
+	tt := ui.NewTester(func() {
+		ui.Box().Style(style.Width(style.Fill), style.Height(style.Fill))
+		viewTaskPreviewDialog(ts, st, hub)
+	}, 800, 600)
+	defer tt.Close()
+
+	st.openTaskPreview(item, func() session.WorkItem { return item }, ui.Element{})
+	tt.Frame()
+	if !tt.Focused(locales.CommonClose()) {
+		t.Fatal("expected initial AutoFocus on close button")
+	}
+
+	tt.Key(0, ui.KeyTab)
+	tt.Frame()
+	if !tt.Focused(locales.ComposerStop()) {
+		t.Fatalf("expected focus moved to stop button")
+	}
+
+	st.ClockSig.Set(now + 3000)
+	st.BumpTasks()
+	tt.Frame()
+	if !tt.Focused(locales.ComposerStop()) {
+		t.Fatal("expected focus to stay on stop button after ClockSig tick and BumpTasks")
+	}
+	if !tt.HasText("13s") {
+		t.Fatalf("expected live duration updated to 13s, got %q", tt.Texts())
+	}
+}
+
+func TestTaskRefsMergeUpdatesAndPreserveIdentityAcrossNameAndID(t *testing.T) {
+	ts := theme.NewThemeState()
+	hub := session.NewHub(nil, "", session.HubHooks{})
+	hub.ActiveSessionID = "s-parent"
+	st := NewState(hub, nil)
+
+	slot := newRowSlot(session.TimelineRow{
+		ID:           "g-merge",
+		Role:         "tools",
+		SummaryLabel: "正在启动子代理",
+		Steps: []session.ToolStep{
+			{Kind: "tool", Tool: &session.ToolCallEntry{
+				CallID:   "c1",
+				ToolName: "subagent_spawn",
+				Input:    json.RawMessage(`{"name":"reviewer","task":"半截"}`),
+				Details:  json.RawMessage(`{"subject":{"name":"reviewer","state":"running"}}`),
+			}},
+		},
+	})
+	tt := ui.NewTester(func() {
+		ui.Column().Style(style.Width(640)).Children(func() {
+			viewToolGroupSlot(ts, st, hub, slot)
+		})
+		viewTaskPreviewDialog(ts, st, hub)
+	}, 800, 600)
+	defer tt.Close()
+	tt.Frame()
+
+	rowBtn, ok := tt.AccessNamed("reviewer")
+	if !ok {
+		t.Fatalf("expected row button named reviewer, got %q", tt.Texts())
+	}
+	tt.ClickAt(rowBtn.Bounds.Center())
+	tt.Frame()
+	tt.Key(0, ui.KeyEscape)
+	tt.Frame()
+	if !tt.Focused("reviewer") {
+		t.Fatal("expected focus on reviewer row")
+	}
+
+	slot.Row.Set(session.TimelineRow{
+		ID:           "g-merge",
+		Role:         "tools",
+		SummaryLabel: "已启动子代理",
+		Steps: []session.ToolStep{
+			{Kind: "tool", Tool: &session.ToolCallEntry{
+				CallID:   "c1",
+				ToolName: "subagent_spawn",
+				Input:    json.RawMessage(`{"name":"reviewer","task":"完整任务说明"}`),
+				Details:  json.RawMessage(`{"subject":{"name":"reviewer","sessionId":"sub-1","state":"running"}}`),
+			}},
+			{Kind: "tool", Tool: &session.ToolCallEntry{
+				CallID:   "c2",
+				ToolName: "subagent_send",
+				Input:    json.RawMessage(`{"to":"reviewer","message":"补充要求"}`),
+				Details:  json.RawMessage(`{"subject":{"name":"reviewer","sessionId":"sub-1","state":"failed"}}`),
+			}},
+		},
+	})
+	tt.Frame()
+
+	subs, _, _ := collectLaunchedTasks(hub, slot.Row.Peek())
+	if len(subs) != 1 || subs[0].prompt != "完整任务说明" || subs[0].subagent.State != "failed" || subs[0].subagent.SessionID != "sub-1" {
+		t.Fatalf("expected single merged subagent ref with latest prompt/state/sessionId, got %+v", subs)
+	}
+	if !tt.Focused("reviewer") {
+		t.Fatal("expected focus preserved on reviewer row after sessionId arrived")
+	}
+	tt.Key(0, ui.KeyEnter)
+	tt.Frame()
+	if !tt.HasText("完整任务说明") {
+		t.Fatalf("expected updated prompt in preview dialog, got %q", tt.Texts())
+	}
+}
+
+func TestTerminalMergeUpdatesStatusExitCodeAndPorts(t *testing.T) {
+	exit2 := 2
+	rawExit2, _ := json.Marshal(exit2)
+	row := session.TimelineRow{
+		ID:   "g-term",
+		Role: "tools",
+		Steps: []session.ToolStep{
+			{Kind: "tool", Tool: &session.ToolCallEntry{
+				CallID:   "t1",
+				ToolName: "terminal_open",
+				Input:    json.RawMessage(`{"title":"web","command":"pnpm dev"}`),
+				Details:  json.RawMessage(`{"subject":{"terminalId":"term-1","title":"web","command":"pnpm dev","status":"running"}}`),
+			}},
+			{Kind: "tool", Tool: &session.ToolCallEntry{
+				CallID:   "t2",
+				ToolName: "terminal_read",
+				Details:  json.RawMessage(`{"subject":{"terminalId":"term-1","status":"exited","exitCode":` + string(rawExit2) + `,"ports":[5173]}}`),
+			}},
+		},
+	}
+	_, _, terms := collectLaunchedTasks(nil, row)
+	if len(terms) != 1 {
+		t.Fatalf("expected 1 terminal, got %+v", terms)
+	}
+	got := terms[0].terminal
+	if got.Status != "exited" || got.ExitCode == nil || *got.ExitCode != 2 || len(got.Ports) != 1 || got.Ports[0] != 5173 {
+		t.Fatalf("expected merged status/exitCode/ports, got %+v", got)
+	}
+}
+
+func TestCompletedSubagentShowsResultFromReportAndToolOutput(t *testing.T) {
+	hub := session.NewHub(nil, "", session.HubHooks{})
+	hub.ActiveSessionID = "s-parent"
+	hub.Subagents = []gateway.SessionMetadata{
+		{ID: "sub-1", ParentSessionID: "s-parent", Subagent: true, SubagentInfo: &gateway.SubagentInfo{Name: "searcher", Outcome: "idle"}},
+	}
+	hub.TranscriptItems = []gateway.TranscriptItem{
+		{
+			ID:   "ev-1",
+			Role: "system",
+			Event: &gateway.SystemEvent{
+				Kind:       "extension_message",
+				CustomType: session.SubagentCustomType,
+				Subject:    json.RawMessage(`{"name":"searcher","sessionId":"sub-1","state":"idle","kind":"report"}`),
+				Content:    []gateway.ContentPart{{Type: "text", Text: "<sender kind=\"subagent\" name=\"searcher\" state=\"idle\">\n找到 3 处硬编码。\n</sender>"}},
+			},
+		},
+	}
+	it := session.SubagentWorkItem(hub, session.SubagentSubject{Name: "searcher", SessionID: "sub-1"}, "", "", "", 0)
+	if it.Status != session.WorkDone || it.Summary != "找到 3 处硬编码。" || it.Detail != "找到 3 处硬编码。" {
+		t.Fatalf("expected result from report event, got %+v", it)
+	}
+
+	ans := session.SubagentResultFromToolOutput(&session.ToolCallEntry{
+		ToolName: "subagent_answer",
+		Output:   "searcher · idle\n已整理完毕。",
+	})
+	if ans != "已整理完毕。" {
+		t.Fatalf("expected stripped subagent_answer body, got %q", ans)
+	}
+	waitSpawn := session.SubagentResultFromToolOutput(&session.ToolCallEntry{
+		ToolName: "subagent_spawn",
+		Input:    json.RawMessage(`{"name":"s","task":"t","wait":true}`),
+		Output:   "s · idle\n同步完成。",
+	})
+	if waitSpawn != "同步完成。" {
+		t.Fatalf("expected wait spawn body, got %q", waitSpawn)
+	}
+	asyncSpawn := session.SubagentResultFromToolOutput(&session.ToolCallEntry{
+		ToolName: "subagent_spawn",
+		Input:    json.RawMessage(`{"name":"s","task":"t"}`),
+		Output:   "Started s on model. Its report will arrive as a message.",
+	})
+	if asyncSpawn != "" {
+		t.Fatalf("expected empty result for non-waiting spawn, got %q", asyncSpawn)
+	}
+}
+
+func TestTerminalRowUsesMetaAndDialogReadsFullOutput(t *testing.T) {
+	ts := theme.NewThemeState()
+	hub := session.NewHub(nil, "", session.HubHooks{})
+	st := NewState(hub, nil)
+	metaCalls, fullCalls := 0, 0
+	st.ReadTerminalMeta = func(id string) (session.TerminalSnapshot, bool) {
+		metaCalls++
+		return session.TerminalSnapshot{ID: id, Title: "官网", Command: "pnpm dev", Status: "running", Ports: []int{5173}}, true
+	}
+	st.ReadTerminal = func(id string) (session.TerminalSnapshot, bool) {
+		fullCalls++
+		return session.TerminalSnapshot{ID: id, Title: "官网", Command: "pnpm dev", Status: "running", Ports: []int{5173}, Output: "ready on :5173"}, true
+	}
+	slot := newRowSlot(session.TimelineRow{
+		ID:   "g-t",
+		Role: "tools",
+		Steps: []session.ToolStep{{Kind: "tool", Tool: &session.ToolCallEntry{
+			CallID:   "c1",
+			ToolName: "terminal_open",
+			Details:  json.RawMessage(`{"subject":{"terminalId":"term-1","title":"官网","command":"pnpm dev","status":"running","ports":[5173]}}`),
+		}}},
+	})
+	tt := ui.NewTester(func() {
+		ui.Column().Style(style.Width(640)).Children(func() {
+			viewToolGroupSlot(ts, st, hub, slot)
+		})
+		viewTaskPreviewDialog(ts, st, hub)
+	}, 800, 600)
+	defer tt.Close()
+	tt.Frame()
+	if metaCalls == 0 || fullCalls != 0 {
+		t.Fatalf("expected row to read meta only, got meta=%d full=%d", metaCalls, fullCalls)
+	}
+	if err := tt.Click("官网 pnpm dev"); err != nil {
+		t.Fatalf("click terminal row: %v", err)
+	}
+	tt.Frame()
+	if fullCalls == 0 || !tt.HasText("ready on :5173") {
+		t.Fatalf("expected dialog to read full output, got full=%d texts=%q", fullCalls, tt.Texts())
 	}
 }

@@ -204,6 +204,17 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 	w.transcript.OnOpenFile = func(p string, line int) { w.workspace.OpenFile(w.hub, p, line) }
 	w.transcript.OnOpenTerminal = func(id string) { w.openSessionChild(w.hub.ActiveSessionID, sidebar.ChildTerminal, id) }
 	w.transcript.HasTerminal = func(id string) bool { return w.terminal.HasPane(w.activeSessionID.Get(), id) }
+	w.transcript.ReadTerminalMeta = func(id string) (session.TerminalSnapshot, bool) {
+		_ = w.terminal.Rev.Get()
+		rec, ok := w.terminal.MetaOf(w.activeSessionID.Get(), id)
+		if !ok {
+			return session.TerminalSnapshot{}, false
+		}
+		return session.TerminalSnapshot{
+			ID: rec.ID, SessionID: rec.SessionID, Title: rec.Title, Command: rec.Command,
+			Status: rec.Status, ExitCode: rec.ExitCode, Ports: rec.Ports, Closed: rec.Closed,
+		}, true
+	}
 	w.transcript.ReadTerminal = func(id string) (session.TerminalSnapshot, bool) {
 		_ = w.terminal.Rev.Get()
 		rec, ok := w.terminal.SnapshotOf(w.activeSessionID.Get(), id)

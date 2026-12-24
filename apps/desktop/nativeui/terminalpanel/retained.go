@@ -84,6 +84,11 @@ func (r *retainedStore) get(sessionID, termID string) (RetainedOutput, bool) {
 }
 
 func (s *State) saveRetainedLocked(pane *Pane, raw string, closed bool) {
+	if pane.Status == "stopped" && pane.closed {
+		if prev, ok := s.retained.get(pane.SessionID, pane.ID); ok && prev.Status == "stopped" && prev.Output != "" && raw == "" {
+			return
+		}
+	}
 	var code *int
 	if pane.ExitCode != nil {
 		v := *pane.ExitCode
@@ -103,42 +108,73 @@ func (s *State) saveRetainedLocked(pane *Pane, raw string, closed bool) {
 	})
 }
 
-func (s *State) SnapshotOf(sessionID, termID string) (RetainedOutput, bool) {
-	s.mu.Lock()
-	var live *Pane
+func (s *State) findLivePaneLocked(sessionID, termID string) *Pane {
 	for sid, list := range s.panes {
 		if sessionID != "" && sid != sessionID {
 			continue
 		}
 		for _, p := range list {
 			if p.ID == termID {
-				live = p
-				break
+				return p
 			}
 		}
-		if live != nil {
-			break
-		}
 	}
+	return nil
+}
+
+func paneMetaLocked(p *Pane) RetainedOutput {
+	rec := RetainedOutput{
+		ID:        p.ID,
+		SessionID: p.SessionID,
+		Title:     p.Title,
+		Command:   p.Command,
+		Status:    p.Status,
+		Ports:     slices.Clone(p.Ports),
+		Closed:    p.closed,
+	}
+	if p.ExitCode != nil {
+		v := *p.ExitCode
+		rec.ExitCode = &v
+	}
+	return rec
+}
+
+func (s *State) MetaOf(sessionID, termID string) (RetainedOutput, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if live := s.findLivePaneLocked(sessionID, termID); live != nil {
+		return paneMetaLocked(live), true
+	}
+	rec, ok := s.retained.get(sessionID, termID)
+	if !ok {
+		return RetainedOutput{}, false
+	}
+	rec.Output = ""
+	return rec, true
+}
+
+func (s *State) MetasOf(sessionID string) []RetainedOutput {
+	_ = s.Rev.Get()
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	list := s.panes[sessionID]
+	out := make([]RetainedOutput, 0, len(list))
+	for _, p := range list {
+		out = append(out, paneMetaLocked(p))
+	}
+	return out
+}
+
+func (s *State) SnapshotOf(sessionID, termID string) (RetainedOutput, bool) {
+	s.mu.Lock()
+	live := s.findLivePaneLocked(sessionID, termID)
 	if live == nil {
 		rec, ok := s.retained.get(sessionID, termID)
 		s.mu.Unlock()
 		return rec, ok
 	}
 	term := live.Term
-	rec := RetainedOutput{
-		ID:        live.ID,
-		SessionID: live.SessionID,
-		Title:     live.Title,
-		Command:   live.Command,
-		Status:    live.Status,
-		Ports:     slices.Clone(live.Ports),
-		Closed:    live.closed,
-	}
-	if live.ExitCode != nil {
-		v := *live.ExitCode
-		rec.ExitCode = &v
-	}
+	rec := paneMetaLocked(live)
 	s.mu.Unlock()
 	if term != nil {
 		rec.Output = trimRetainedOutput(term.Text(), retainedMaxLines, min(outputMaxChars, retainedMaxBytes))
@@ -152,21 +188,7 @@ func (s *State) SnapshotsOf(sessionID string) []RetainedOutput {
 	list := slices.Clone(s.panes[sessionID])
 	out := make([]RetainedOutput, 0, len(list))
 	for _, p := range list {
-		var code *int
-		if p.ExitCode != nil {
-			v := *p.ExitCode
-			code = &v
-		}
-		out = append(out, RetainedOutput{
-			ID:        p.ID,
-			SessionID: p.SessionID,
-			Title:     p.Title,
-			Command:   p.Command,
-			Status:    p.Status,
-			ExitCode:  code,
-			Ports:     slices.Clone(p.Ports),
-			Closed:    p.closed,
-		})
+		out = append(out, paneMetaLocked(p))
 	}
 	s.mu.Unlock()
 	for i, p := range list {
@@ -175,4 +197,61 @@ func (s *State) SnapshotsOf(sessionID string) []RetainedOutput {
 		}
 	}
 	return out
+}
+
+func (s *State) markUserClosedLocked(p *Pane, raw string) {
+	wasExited := p.Status == "exited"
+	p.closed = true
+	if wasExited {
+		if prev, ok := s.retained.get(p.SessionID, p.ID); ok && prev.Status == "exited" {
+			if raw == "" {
+				raw = prev.Output
+			}
+			prev.Output = raw
+			prev.Closed = true
+			s.retained.save(prev)
+			return
+		}
+		s.saveRetainedLocked(p, raw, true)
+		return
+	}
+	p.Status = "stopped"
+	p.ExitCode = nil
+	p.Ports = nil
+	s.saveRetainedLocked(p, raw, true)
+}
+
+func beginPaneCloseLocked(p *Pane) {
+	p.closed = true
+	if p.Status != "exited" {
+		p.Status = "stopped"
+		p.ExitCode = nil
+		p.Ports = nil
+	}
+	select {
+	case <-p.stopScan:
+	default:
+		close(p.stopScan)
+	}
+}
+
+func (s *State) retainAndClosePane(p *Pane) {
+	raw := ""
+	if p.Term != nil {
+		raw = p.Term.Text()
+	}
+	s.mu.Lock()
+	s.markUserClosedLocked(p, raw)
+	s.mu.Unlock()
+	if p.Term != nil {
+		_ = p.Term.Close()
+	}
+}
+
+func (s *State) closeScanLocked(p *Pane) {
+	select {
+	case <-p.stopScan:
+	default:
+		close(p.stopScan)
+	}
 }

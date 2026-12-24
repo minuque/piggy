@@ -343,18 +343,6 @@
   "thinkingDone": "Thought",
   "thinkingInProgress": "Thinking…",
   "outputTruncated": "…(truncated)",
-  "taskBgRunning": "Background command running",
-  "taskAgentRunning": "Subagent running",
-  "taskBgQueued": "Background command queued",
-  "taskAgentQueued": "Subagent queued",
-  "taskBgDone": "Background command finished",
-  "taskAgentDone": "Subagent finished",
-  "taskBgFailed": "Background command failed",
-  "taskAgentFailed": "Subagent failed",
-  "taskBgStopped": "Background command stopped",
-  "taskAgentStopped": "Subagent stopped",
-  "taskBgStatus": "Background command {status}",
-  "taskStatus": "Task {status}",
   "taskSubtasks": "Subtasks ({count})",
   "@taskSubtasks": {
     "placeholders": {
@@ -2212,7 +2200,6 @@
   "taskSectionActivity": "Activity",
   "taskSectionPrompt": "Task",
   "taskGenerating": "Generating",
-  "taskRunningVerb": "Running {tool}",
   "workBarRunning": "{count} background tasks running",
   "@workBarRunning": {
     "placeholders": {

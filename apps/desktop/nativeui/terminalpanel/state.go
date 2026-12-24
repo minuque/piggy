@@ -294,22 +294,31 @@ func (s *State) handleLink(pane *Pane, link string) bool {
 func (s *State) handlePaneExit(pane *Pane, code int) {
 	tail := ""
 	raw := ""
-	if pane.Term != nil {
-		raw = pane.Term.Text()
+	s.mu.Lock()
+	if pane.closed && pane.Status == "stopped" {
+		s.closeScanLocked(pane)
+		s.mu.Unlock()
+		return
+	}
+	term := pane.Term
+	s.mu.Unlock()
+	if term != nil {
+		raw = term.Text()
 		tail = tailLines(raw, 40)
 	}
 	s.mu.Lock()
+	if pane.closed && pane.Status == "stopped" {
+		s.closeScanLocked(pane)
+		s.mu.Unlock()
+		return
+	}
 	closed := pane.closed
 	c := code
 	pane.Status = "exited"
 	pane.ExitCode = &c
 	pane.Ports = nil
 	s.saveRetainedLocked(pane, raw, closed)
-	select {
-	case <-pane.stopScan:
-	default:
-		close(pane.stopScan)
-	}
+	s.closeScanLocked(pane)
 	ev := gateway.HostEvent{
 		Type:       "terminal_exited",
 		SessionID:  pane.SessionID,
@@ -406,7 +415,7 @@ func (s *State) CloseTab(sessionID, id string) bool {
 		return false
 	}
 	target := list[idx]
-	target.closed = true
+	beginPaneCloseLocked(target)
 	next := slices.Delete(list, idx, idx+1)
 	if len(next) == 0 {
 		delete(s.panes, sessionID)
@@ -419,21 +428,9 @@ func (s *State) CloseTab(sessionID, id string) bool {
 		}
 	}
 	nextActive := s.activeBySes[sessionID]
-	term := target.Term
-	select {
-	case <-target.stopScan:
-	default:
-		close(target.stopScan)
-	}
 	s.mu.Unlock()
 
-	if term != nil {
-		raw := term.Text()
-		s.mu.Lock()
-		s.saveRetainedLocked(target, raw, true)
-		s.mu.Unlock()
-		_ = term.Close()
-	}
+	s.retainAndClosePane(target)
 	s.runUI(func() {
 		if s.ActiveSession.Peek() == sessionID {
 			s.ActivePaneID.Set(nextActive)
@@ -451,7 +448,7 @@ func (s *State) CloseAll() {
 	var all []*Pane
 	for sid, list := range s.panes {
 		for _, p := range list {
-			p.closed = true
+			beginPaneCloseLocked(p)
 		}
 		all = append(all, list...)
 		delete(s.panes, sid)
@@ -459,18 +456,7 @@ func (s *State) CloseAll() {
 	clear(s.activeBySes)
 	s.mu.Unlock()
 	for _, p := range all {
-		select {
-		case <-p.stopScan:
-		default:
-			close(p.stopScan)
-		}
-		if p.Term != nil {
-			raw := p.Term.Text()
-			s.mu.Lock()
-			s.saveRetainedLocked(p, raw, true)
-			s.mu.Unlock()
-			_ = p.Term.Close()
-		}
+		s.retainAndClosePane(p)
 	}
 }
 

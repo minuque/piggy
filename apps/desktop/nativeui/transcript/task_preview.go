@@ -3,6 +3,7 @@ package transcript
 import (
 	"cmp"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/egoist/mygo/style"
@@ -34,6 +35,32 @@ func (s *State) openTaskPreview(item session.WorkItem, refresh func() session.Wo
 	s.taskPreview.refresh = refresh
 	s.taskPreview.item.Set(item)
 	s.taskPreview.open.Set(true)
+}
+
+func sameWorkItemFull(a, b session.WorkItem) bool {
+	return a.Kind == b.Kind &&
+		a.Key == b.Key &&
+		a.ID == b.ID &&
+		a.SessionID == b.SessionID &&
+		a.TerminalID == b.TerminalID &&
+		a.TaskID == b.TaskID &&
+		a.Title == b.Title &&
+		a.Status == b.Status &&
+		a.Detail == b.Detail &&
+		a.Error == b.Error &&
+		a.Summary == b.Summary &&
+		a.Prompt == b.Prompt &&
+		a.Command == b.Command &&
+		a.Output == b.Output &&
+		a.ThinkingLevel == b.ThinkingLevel &&
+		a.CanStop == b.CanStop &&
+		a.Closed == b.Closed &&
+		a.StartedAt == b.StartedAt &&
+		a.UpdatedAt == b.UpdatedAt &&
+		a.EndedAt == b.EndedAt &&
+		modelRefEqual(a.Model, b.Model) &&
+		slices.Equal(a.Ports, b.Ports) &&
+		slices.Equal(a.Steps, b.Steps)
 }
 
 func (s *State) currentPreviewItem() session.WorkItem {
@@ -139,6 +166,53 @@ func workDurationText(item session.WorkItem, nowMs int64) string {
 		return session.FormatDurationShort(item.UpdatedAt - item.StartedAt)
 	}
 	return ""
+}
+
+func viewPreviewMetaLine(ts *theme.ThemeState, st *State, itemMemo *ui.Memo[session.WorkItem]) {
+	ui.Row().Style(style.Align(style.Center), style.Gap(theme.Space2), style.Wrap(true)).Children(func() {
+		item := itemMemo.Peek()
+		if item.Model != nil && (item.Model.Provider != "" || item.Model.ID != "") {
+			theme.ModelLogo(item.Model.Provider, item.Model.ID, 14)
+			ui.Text(cmp.Or(item.Model.ID, item.Model.Provider)).Style(
+				theme.Text(theme.TextSM),
+				style.TextColor(style.Palette.TextMuted),
+				style.NoShrink(true),
+			)
+			if eff := formatThinkingEffort(item.ThinkingLevel); eff != "" {
+				ui.Text(eff).Style(
+					theme.Text(theme.TextSM),
+					style.TextColor(style.Palette.TextMuted),
+					style.NoShrink(true),
+				)
+			}
+			ui.Text("·").Style(theme.Text(theme.TextSM), style.TextColor(style.Palette.TextMuted))
+		}
+		stCol := style.Palette.TextMuted
+		if item.Status == session.WorkFailed {
+			stCol = style.Palette.Danger
+		} else if item.Status == session.WorkWaiting {
+			stCol = style.Palette.Warning
+		}
+		ui.Text(workStatusLabel(item.Status)).Style(theme.Text(theme.TextSM), style.TextColor(stCol), style.NoShrink(true))
+		dur := func() string {
+			it := itemMemo.Get()
+			var nowMs int64
+			if it.Status == session.WorkRunning || it.Status == session.WorkWaiting {
+				nowMs = st.ClockSig.Get()
+			}
+			return workDurationText(it, nowMs)
+		}
+		ui.Show(func() bool { return dur() != "" }, func() {
+			ui.Text("·").Style(theme.Text(theme.TextSM), style.TextColor(style.Palette.TextMuted))
+			ui.Text(dur).Style(
+				style.Font(ts.BodyFont),
+				theme.Text(theme.TextSM),
+				style.TextColor(style.Palette.TextMuted),
+				style.FontFeatures("tnum"),
+				style.NoShrink(true),
+			)
+		})
+	})
 }
 
 func viewModelMetaLine(ts *theme.ThemeState, item session.WorkItem, nowMs int64) {
@@ -321,9 +395,9 @@ func viewTaskPreviewDialog(ts *theme.ThemeState, st *State, hub *session.Hub) {
 				}),
 			)
 		panel.Children(func() {
+			itemMemo := ui.NewMemoFunc(st.currentPreviewItem, sameWorkItemFull)
 			ui.Dynamic(func() {
-				item := st.currentPreviewItem()
-				nowMs := st.ClockSig.Get()
+				item := itemMemo.Get()
 				icon, iconCol := workStatusIcon(item.Status)
 				ui.Column().Style(
 					style.Width(style.Fill),
@@ -353,7 +427,7 @@ func viewTaskPreviewDialog(ts *theme.ThemeState, st *State, hub *session.Hub) {
 							OnClick(func() { st.taskPreview.open.Set(false) })
 					})
 					ui.Box().Style(style.Padding(0, 0, 0, theme.Space5+theme.SpaceHalf)).Children(func() {
-						viewModelMetaLine(ts, item, nowMs)
+						viewPreviewMetaLine(ts, st, itemMemo)
 					})
 				})
 
@@ -429,7 +503,7 @@ func viewReportPreviewLine(ts *theme.ThemeState, st *State, hub *session.Hub, sl
 	resolve := func() session.WorkItem {
 		var it session.WorkItem
 		if row.Subagent != nil {
-			it = session.SubagentWorkItem(hub, *row.Subagent, row.EventTitle, "", row.Timestamp)
+			it = session.SubagentWorkItem(hub, *row.Subagent, row.EventTitle, "", row.EventBody, row.Timestamp)
 		} else if row.Dispatch != nil {
 			it = session.DispatchWorkItem(hub, *row.Dispatch, row.EventTitle, "", row.Timestamp)
 		}

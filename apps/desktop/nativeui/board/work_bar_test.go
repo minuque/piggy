@@ -73,3 +73,53 @@ func TestWorkBarCountsAllTypesAndShowsWaitingRowAbove(t *testing.T) {
 		t.Fatalf("expected terminal and dispatch rows in expanded list, got %q", tt.Texts())
 	}
 }
+
+func TestWorkBarTerminalClickOpensPanelAndRunningSubagentShowsProgress(t *testing.T) {
+	ts := theme.NewThemeState()
+	var openedSes, openedTerm string
+	hub := session.NewHub(nil, "", session.HubHooks{
+		ListTerminals: func(sessionID string) []session.TerminalSnapshot {
+			return []session.TerminalSnapshot{
+				{ID: "term-1", SessionID: sessionID, Title: "官网", Command: "pnpm dev", Status: "running", Ports: []int{5173}},
+			}
+		},
+		OpenTerminal: func(sessionID, termID string) {
+			openedSes, openedTerm = sessionID, termID
+		},
+	})
+	hub.ActiveSessionID = "s-main"
+	hub.Subagents = []gateway.SessionMetadata{
+		{ID: "sub-run", ParentSessionID: "s-main", Subagent: true, SubagentInfo: &gateway.SubagentInfo{
+			Name: "reviewer",
+			Progress: &gateway.RunProgress{
+				Steps: []gateway.RunProgressStep{{Tool: "read", Target: "docs/CODEMAP.md"}},
+			},
+		}},
+	}
+	hub.HandleServerEvent(gateway.ServerEvent{Type: "session_running_changed", SessionID: "sub-run", RunningSince: 1})
+
+	bar := newSubagentBar()
+	bar.Sync(hub)
+	tt := ui.NewTester(func() {
+		ui.Column().Style(style.Width(760)).Children(func() {
+			ViewSubagents(ts, bar, hub)
+		})
+	}, 800, 500)
+	defer tt.Close()
+	tt.Frame()
+
+	if err := tt.Click("详情"); err != nil {
+		t.Fatalf("click details: %v", err)
+	}
+	tt.Frame()
+	if !tt.HasText("正在读 docs/CODEMAP.md") {
+		t.Fatalf("expected running subagent progress in expanded list, got %q", tt.Texts())
+	}
+	if err := tt.Click("官网"); err != nil {
+		t.Fatalf("click terminal row: %v", err)
+	}
+	tt.Frame()
+	if openedSes != "s-main" || openedTerm != "term-1" {
+		t.Fatalf("expected OpenTerminal(s-main, term-1), got (%q, %q)", openedSes, openedTerm)
+	}
+}
