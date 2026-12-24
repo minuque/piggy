@@ -141,12 +141,12 @@ func TestSpacingBetweenTimelineRolesAndExpandedTools(t *testing.T) {
 		{6, theme.Space10},
 	}
 	for _, tc := range cases {
-		if got := rowGapTop(hub, nil, rows, rows[tc.idx], tc.idx); got != tc.want {
+		if got := rowGapTop(hub, rows, rows[tc.idx], tc.idx); got != tc.want {
 			t.Fatalf("row %s top gap = %v, want %v", rows[tc.idx].ID, got, tc.want)
 		}
 	}
-	setExpanded(hub, "g1", true)
-	if got := rowGapTop(hub, nil, rows, t2, 2); got != theme.Space3 {
+	hub.ExpandedTools["g1"] = true
+	if got := rowGapTop(hub, rows, t2, 2); got != theme.Space3 {
 		t.Fatalf("after expanded tools gap = %v, want %v", got, theme.Space3)
 	}
 }

@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"slices"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/egoist/mygo"
@@ -18,43 +17,6 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
-var (
-	expandRevMu  sync.Mutex
-	expandRevMap = map[*session.Hub]*ui.Signal[uint64]{}
-)
-
-func registerExpandRev(hub *session.Hub, rev *ui.Signal[uint64]) {
-	if hub == nil || rev == nil {
-		return
-	}
-	expandRevMu.Lock()
-	expandRevMap[hub] = rev
-	expandRevMu.Unlock()
-}
-
-func unregisterExpandRev(hub *session.Hub, rev *ui.Signal[uint64]) {
-	if hub == nil || rev == nil {
-		return
-	}
-	expandRevMu.Lock()
-	if expandRevMap[hub] == rev {
-		delete(expandRevMap, hub)
-	}
-	expandRevMu.Unlock()
-}
-
-func bumpExpandRev(hub *session.Hub) {
-	if hub == nil {
-		return
-	}
-	expandRevMu.Lock()
-	rev := expandRevMap[hub]
-	expandRevMu.Unlock()
-	if rev != nil {
-		rev.Update(func(v uint64) uint64 { return v + 1 })
-	}
-}
-
 func isExpanded(hub *session.Hub, key string) bool {
 	if hub == nil {
 		return false
@@ -62,10 +24,10 @@ func isExpanded(hub *session.Hub, key string) bool {
 	return hub.ExpandedTools[key]
 }
 
-func setExpanded(hub *session.Hub, key string, val bool) {
+func (s *State) setExpanded(hub *session.Hub, key string, val bool) {
 	if hub != nil {
 		hub.ExpandedTools[key] = val
-		bumpExpandRev(hub)
+		s.expandRev.Update(func(v uint64) uint64 { return v + 1 })
 	}
 }
 
@@ -286,7 +248,7 @@ func viewEventRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSl
 					).
 					OnChange(func() {
 						st.HoldPlace()
-						setExpanded(hub, key, open.Peek())
+						st.setExpanded(hub, key, open.Peek())
 						clicked = open.Peek()
 					})
 				tr.Children(func() {
@@ -408,7 +370,7 @@ func viewNotice(ts *theme.ThemeState, st *State, hub *session.Hub, n notice) {
 		Style(style.Cursor(style.CursorPointer), style.Hover(style.TextColor(style.Palette.Text))).
 		OnChange(func() {
 			st.HoldPlace()
-			setExpanded(hub, n.key, open.Peek())
+			st.setExpanded(hub, n.key, open.Peek())
 			clicked = open.Peek()
 		})
 	tr.Children(func() { content(tr, open) })

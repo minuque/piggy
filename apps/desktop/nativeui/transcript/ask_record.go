@@ -208,7 +208,7 @@ func viewAskRecordAnswer(ts *theme.ThemeState, st *State, hub *session.Hub, key 
 					st.HoldPlace()
 					next := !expanded.Peek()
 					expanded.Set(next)
-					setExpanded(hub, expandKey, next)
+					st.setExpanded(hub, expandKey, next)
 				}).
 				Children(func() {
 					ui.Text(func() string {

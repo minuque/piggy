@@ -120,8 +120,6 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, bottomInset func() 
 func viewSessionPane(ts *theme.ThemeState, st *State, hub *session.Hub, p *SessionPane, rootSize ui.Reader[ui.Size], bottomInset func() float32) {
 	p.flash = ui.NewAnimated(0, ui.Animation{NonMotion: true})
 	p.opacity = ui.NewAnimated(1, ui.Animation{NonMotion: true})
-	expandRev := ui.NewSignal(uint64(0))
-	registerExpandRev(hub, expandRev)
 	lastReplyID := ui.NewMemo(func() string {
 		rows := p.RowsSig.Get()
 		for i := len(rows) - 1; i >= 0; i-- {
@@ -137,7 +135,6 @@ func viewSessionPane(ts *theme.ThemeState, st *State, hub *session.Hub, p *Sessi
 		p.opacity.Animate(1, p.fadeAnim)
 	})
 	ui.OnCleanup(func() {
-		unregisterExpandRev(hub, expandRev)
 		p.stopLoadOlderTimer()
 		p.listEl = nil
 		p.flash = nil
@@ -152,7 +149,8 @@ func viewSessionPane(ts *theme.ThemeState, st *State, hub *session.Hub, p *Sessi
 				return previousVisibleSlot(p.RowsSig.Get(), sl, lr.Index())
 			}
 			lr.Element().Style(style.Padding(func() style.Edges {
-				return style.Pad(rowGapTop(hub, expandRev, p.RowsSig.Get(), sl, lr.Index()), 0, 0, 0)
+				st.expandRev.Get()
+				return style.Pad(rowGapTop(hub, p.RowsSig.Get(), sl, lr.Index()), 0, 0, 0)
 			}))
 			viewRowFlash(ts, p, sl)
 			viewRowEntry(p, sl, rootSize, bottomInset, func() {
@@ -253,7 +251,7 @@ func isProcessSlot(sl *RowSlot) bool {
 	}
 }
 
-func rowGapTop(hub *session.Hub, expandRev *ui.Signal[uint64], rows []*RowSlot, sl *RowSlot, hint int) float32 {
+func rowGapTop(hub *session.Hub, rows []*RowSlot, sl *RowSlot, hint int) float32 {
 	idx := slotIndex(rows, sl, hint)
 	if idx <= 0 {
 		return 0
@@ -281,9 +279,6 @@ func rowGapTop(hub *session.Hub, expandRev *ui.Signal[uint64], rows []*RowSlot, 
 		return theme.Space4
 	}
 	if prev.Role == "tools" {
-		if expandRev != nil {
-			expandRev.Get()
-		}
 		if isExpanded(hub, prev.ID) {
 			return theme.Space3
 		}

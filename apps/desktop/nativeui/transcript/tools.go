@@ -128,7 +128,7 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 					).
 					OnChange(func() {
 						st.HoldPlace()
-						setExpanded(hub, slot.ID, open.Peek())
+						st.setExpanded(hub, slot.ID, open.Peek())
 					})
 				tr.Children(func() {
 					kit.CutTip(kit.LiveNumberText(kit.NumberQuick, func() string {
@@ -452,7 +452,7 @@ func viewToolStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hub *
 		).
 		OnChange(func() {
 			st.HoldPlace()
-			setExpanded(hub, detailKey, open.Peek())
+			st.setExpanded(hub, detailKey, open.Peek())
 		})
 	tr.Children(func() {
 		kit.ShimmerRow(running, func() {

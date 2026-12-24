@@ -69,6 +69,7 @@ type State struct {
 	HistoryFailed    *ui.Signal[bool]
 	HistoryError     *ui.Signal[string]
 	OlderLoading     *ui.Signal[bool]
+	expandRev        *ui.Signal[uint64]
 	Activity         *ui.Signal[*gateway.SessionActivity]
 	ActivityLabel    *ui.Signal[string]
 	ActivityOverride *ui.Signal[string]
@@ -141,6 +142,7 @@ func NewState(hub *session.Hub, openExternal func(string)) *State {
 		HistoryFailed:    ui.NewSignal(false),
 		HistoryError:     ui.NewSignal(""),
 		OlderLoading:     ui.NewSignal(false),
+		expandRev:        ui.NewSignal(uint64(0)),
 		Activity:         ui.NewSignalFunc[*gateway.SessionActivity](nil, activityEqual),
 		ActivityLabel:    ui.NewSignal(locales.ActivityWorking()),
 		ActivityOverride: ui.NewSignal(""),

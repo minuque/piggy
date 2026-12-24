@@ -86,7 +86,7 @@ func viewCardDetail(ts *theme.ThemeState, st *State, hub *session.Hub, key, deta
 		).
 		OnChange(func() {
 			st.HoldPlace()
-			setExpanded(hub, key, open.Peek())
+			st.setExpanded(hub, key, open.Peek())
 		})
 	tr.Children(func() {
 		ui.Text(func() string {

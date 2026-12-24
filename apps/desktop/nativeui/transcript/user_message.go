@@ -18,7 +18,7 @@ import (
 
 const (
 	userCollapsedLines = 12
-	userBodyLineHeight = 1.5
+	userBodyLineHeight = theme.UserMarkdownLineHeight
 )
 
 func userCollapsedMaxHeight(ts *theme.ThemeState) float32 {
@@ -156,7 +156,7 @@ func viewUserRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlo
 										st.HoldPlace()
 										next := !expanded.Peek()
 										expanded.Set(next)
-										setExpanded(hub, expandKey, next)
+										st.setExpanded(hub, expandKey, next)
 									}).
 									Children(func() {
 										ui.Text(func() string {
