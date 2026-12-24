@@ -8,7 +8,6 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
-	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
@@ -47,31 +46,62 @@ func viewShellRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSl
 		}
 		running := it.Status == "running"
 		failed := it.Cancelled || (it.ExitCode != nil && *it.ExitCode != 0)
+		key := "shell:" + row.ID
+		entry := shellToolEntry(it)
 		ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center)).Children(func() {
 			ui.Column().Style(
 				style.MaxWidth(ts.ChatWidthLength),
 				style.Width(style.Fill),
-				style.Gap(theme.Space2),
+				style.Radius(theme.RadiusSM),
+				style.BorderWidth(1),
+				style.BorderColor(theme.BorderSubtle),
+				style.Overflow(style.Clip),
 			).Children(func() {
-				ui.Row().Style(style.Gap(theme.Space2), style.Align(style.Center), style.Padding(0, theme.SpaceHalf)).Children(func() {
-					switch {
-					case running:
-						taskIndicator("running")
-					case failed:
-						taskIndicator("failed")
-					default:
-						taskIndicator("completed")
-					}
-					kit.RollText(shellStatusLabel(it), running, theme.Text(theme.TextSM), style.FontWeight(500), style.NoShrink(true)).
-						Style(style.NoShrink(true), style.When(failed, style.TextColor(style.Palette.Danger)), style.When(!failed, style.TextColor(style.Palette.TextMuted)))
-					if it.ExcludeFromContext {
-						ui.Row().Style(style.Gap(theme.Space1), style.Align(style.Center), style.Padding(theme.SpaceHalf, theme.Space2), style.Radius(theme.RadiusXS), style.Background(theme.HoverBg)).Children(func() {
-							theme.StaticIcon("eye-off", 12, style.Palette.TextMuted)
-							ui.Text(locales.ShellExcluded()).Style(theme.Text(theme.TextXS), style.TextColor(style.Palette.TextMuted), style.SingleLine(true))
-						})
-					}
+				ui.Row().Style(
+					style.Width(style.Fill),
+					style.Padding(theme.Space2, theme.Space3),
+					style.Gap(theme.Space2),
+					style.Align(style.Start),
+					style.Background(theme.CodeSurfaceBg),
+				).Children(func() {
+					ui.Box().Group().Style(style.Grow(1), style.MinWidth(0)).Children(func() {
+						viewCodeText(ts, shellCommandSpans(clip(it.Command, 4000)))
+						if it.Command != "" {
+							hoverCopyButton("copyin:"+key, it.Command, style.Position(style.Absolute), style.Top(0), style.Right(0))
+						}
+					})
+					ui.Row().Style(
+						style.Height(func() float32 { return ts.CodeSize.Get() * toolCodeLineHeight }),
+						style.Align(style.Center),
+						style.Gap(theme.Space1),
+						style.NoShrink(true),
+					).Children(func() {
+						if running {
+							theme.StaticIcon("circle-dashed", 14, theme.Cyan)
+						}
+						if it.ExcludeFromContext {
+							ui.Text(locales.ShellExcluded()+" · ").Style(
+								style.Font(ts.BodyFont),
+								theme.Text(theme.TextSM),
+								style.TextColor(style.Palette.TextMuted),
+								style.SingleLine(true),
+								style.NoShrink(true),
+							)
+						}
+						ui.Text(shellStatusLabel(it)).Style(
+							style.Font(ts.BodyFont),
+							theme.Text(theme.TextSM),
+							style.SingleLine(true),
+							style.NoShrink(true),
+							style.When(failed, style.TextColor(style.Palette.Danger)),
+							style.When(!failed, style.TextColor(style.Palette.TextMuted)),
+						)
+					})
 				})
-				viewToolCard(ts, st, hub, "shell:"+row.ID, shellToolEntry(it))
+				if hasToolOutput(entry) {
+					ui.Box().Style(style.Width(style.Fill), style.Height(1), style.Background(theme.BorderSubtle))
+					viewToolOutputBody(ts, st, hub, key, entry)
+				}
 			})
 		})
 	})

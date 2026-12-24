@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/egoist/mygo/plugins/loading"
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
@@ -239,7 +238,7 @@ func viewThumbnails(st *State, keyPrefix string, specs []ToolThumbSpec, thumbW, 
 						style.Align(style.Center),
 						style.Justify(style.Center),
 					).Children(func() {
-						loading.Ring(loading.Options{Size: 14, Color: style.Palette.TextMuted})
+						theme.StaticIcon("circle-dashed", 14, theme.Cyan)
 					})
 					continue
 				}

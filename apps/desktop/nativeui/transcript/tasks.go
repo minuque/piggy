@@ -54,7 +54,7 @@ func taskStatusLabel(task *gateway.TaskInfo) string {
 func taskIndicator(status string) {
 	switch status {
 	case "running":
-		ui.Box().Style(style.Width(6), style.Height(6), style.Radius(theme.RadiusFull), style.Background(theme.Cyan), style.NoShrink(true))
+		theme.StaticIcon("circle-dashed", 14, theme.Cyan)
 	case "completed":
 		theme.StaticIcon("check", 14, style.Palette.Success)
 	case "failed":
@@ -104,7 +104,6 @@ func viewToolTaskCard(ts *theme.ThemeState, hub *session.Hub, key string, entry 
 	ui.Column().Style(
 		style.Width(style.Fill),
 		style.Radius(theme.RadiusSM),
-		style.Background(theme.CodeSurfaceBg),
 		style.BorderWidth(1),
 		style.BorderColor(theme.BorderSubtle),
 		style.Overflow(style.Clip),

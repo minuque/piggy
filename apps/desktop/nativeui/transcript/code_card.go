@@ -151,7 +151,7 @@ func (s *State) cachedEditDiff(key string, entry *session.ToolCallEntry, font ed
 		Indicators: editor.DiffClassic,
 		FitContent: true,
 		Font:       font,
-		LineHeight: theme.CodeLineHeight,
+		LineHeight: toolCodeLineHeight,
 		TabSize:    2,
 		Theme:      edTheme,
 	}
@@ -208,7 +208,7 @@ func (s *State) cachedCodeEditor(key string, entry *session.ToolCallEntry, conte
 	ed := &editor.State{
 		Buffer:          buf,
 		Font:            font,
-		LineHeight:      theme.CodeLineHeight,
+		LineHeight:      toolCodeLineHeight,
 		TabSize:         2,
 		LineNumbers:     editor.LineNumbersOn,
 		GutterDigits:    2,
@@ -276,16 +276,14 @@ func tryViewCodeOrDiffCard(ts *theme.ThemeState, st *State, hub *session.Hub, ke
 	}
 
 	if isEditTool(entry.ToolName) {
-		font := editor.Font{Family: ts.MonoFont(), Size: ts.CodeSize.Get()}
-		edTheme := theme.CodeEditorTheme(c.Theme())
-		diffState, copyText, ok := st.cachedEditDiff(key, entry, font, edTheme, c.Theme().Dark)
+		look := codeEditorLook(c, ts)
+		diffState, copyText, ok := st.cachedEditDiff(key, entry, look.font, look.theme, look.dark)
 		if !ok {
 			return false
 		}
 		ui.Column().Style(
 			style.Width(style.Fill),
 			style.Radius(theme.RadiusSM),
-			style.Background(theme.CodeSurfaceBg),
 			style.BorderWidth(1),
 			style.BorderColor(theme.BorderSubtle),
 			style.Overflow(style.Clip),
@@ -296,8 +294,8 @@ func tryViewCodeOrDiffCard(ts *theme.ThemeState, st *State, hub *session.Hub, ke
 			ui.Box().Style(style.Width(style.Fill), style.Height(1), style.Background(theme.BorderSubtle))
 			ui.ScrollView().Key("diff:"+key).Style(style.Width(style.Fill), style.MaxHeight(360)).Children(func() {
 				ui.DynamicOn(st.mdFontRev.Get, func(_ uint64) {
-					look := codeEditorLook(c, ts)
-					if d, _, ok2 := st.cachedEditDiff(key, entry, look.font, look.theme, look.dark); ok2 {
+					curLook := codeEditorLook(c, ts)
+					if d, _, ok2 := st.cachedEditDiff(key, entry, curLook.font, curLook.theme, curLook.dark); ok2 {
 						editor.DiffView(d).Style(style.Width(style.Fill))
 					} else {
 						editor.DiffView(diffState).Style(style.Width(style.Fill))
@@ -317,7 +315,6 @@ func tryViewCodeOrDiffCard(ts *theme.ThemeState, st *State, hub *session.Hub, ke
 		ui.Column().Style(
 			style.Width(style.Fill),
 			style.Radius(theme.RadiusSM),
-			style.Background(theme.CodeSurfaceBg),
 			style.BorderWidth(1),
 			style.BorderColor(theme.BorderSubtle),
 			style.Overflow(style.Clip),
@@ -343,7 +340,6 @@ func tryViewCodeOrDiffCard(ts *theme.ThemeState, st *State, hub *session.Hub, ke
 		ui.Column().Style(
 			style.Width(style.Fill),
 			style.Radius(theme.RadiusSM),
-			style.Background(theme.CodeSurfaceBg),
 			style.BorderWidth(1),
 			style.BorderColor(theme.BorderSubtle),
 			style.Overflow(style.Clip),
@@ -383,9 +379,11 @@ type codeLook struct {
 func codeEditorLook(c *ui.Context, ts *theme.ThemeState) codeLook {
 	return ui.Untrack(func() codeLook {
 		t := c.Theme()
+		et := theme.CodeEditorTheme(t)
+		et.Background = t.Background
 		return codeLook{
 			font:  editor.Font{Family: ts.MonoFont(), Size: ts.CodeSize.Get()},
-			theme: theme.CodeEditorTheme(t),
+			theme: et,
 			dark:  t.Dark,
 		}
 	})

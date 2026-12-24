@@ -99,7 +99,7 @@ func viewCodeText(ts *theme.ThemeState, spans []ui.Span) {
 	}).Selectable().Style(
 		style.Font(ts.MonoFont),
 		style.FontSize(ts.CodeSize),
-		style.LineHeight(theme.CodeLineHeight),
+		style.LineHeight(toolCodeLineHeight),
 		style.Grow(1),
 		style.MinWidth(0),
 	)
@@ -163,6 +163,7 @@ func viewToolInput(ts *theme.ThemeState, key string, text string, command bool) 
 		style.Padding(theme.Space2, theme.Space2, theme.Space2, theme.Space3),
 		style.Gap(theme.Space2),
 		style.Align(style.Start),
+		style.Background(theme.CodeSurfaceBg),
 	).Children(func() {
 		shown := clip(text, 4000)
 		if command {
@@ -213,7 +214,6 @@ func viewToolCard(ts *theme.ThemeState, st *State, hub *session.Hub, key string,
 	ui.Column().Style(
 		style.Width(style.Fill),
 		style.Radius(theme.RadiusSM),
-		style.Background(theme.CodeSurfaceBg),
 		style.BorderWidth(1),
 		style.BorderColor(theme.BorderSubtle),
 		style.Overflow(style.Clip),
