@@ -367,39 +367,25 @@ func FormatElapsedShort(startedAt, nowMs int64) string {
 	if startedAt <= 0 {
 		return ""
 	}
-	sec := max(int64(0), (nowMs-startedAt)/1000)
-	if sec < 60 {
-		return fmt.Sprintf("%ds", sec)
-	}
-	m := sec / 60
-	rem := sec % 60
-	if m < 60 {
-		return fmt.Sprintf("%dm %02ds", m, rem)
-	}
-	h := m / 60
-	return fmt.Sprintf("%dh %02dm", h, m%60)
+	return formatSeconds(max(int64(0), (nowMs-startedAt)/1000))
 }
 
 func FormatDurationShort(ms int64) string {
 	if ms < 1000 {
 		return "<1s"
 	}
-	sec := ms / 1000
-	if sec < 60 {
-		return fmt.Sprintf("%ds", sec)
-	}
-	h, m, s := sec/3600, sec/60%60, sec%60
+	return formatSeconds(ms / 1000)
+}
+
+func formatSeconds(sec int64) string {
 	switch {
-	case h == 0 && s == 0:
-		return fmt.Sprintf("%dm", m)
-	case h == 0:
-		return fmt.Sprintf("%dm%ds", m, s)
-	case m == 0 && s == 0:
-		return fmt.Sprintf("%dh", h)
-	case s == 0:
-		return fmt.Sprintf("%dh%dm", h, m)
+	case sec < 60:
+		return fmt.Sprintf("%ds", sec)
+	case sec < 3600:
+		return fmt.Sprintf("%dm %02ds", sec/60, sec%60)
+	default:
+		return fmt.Sprintf("%dh %02dm", sec/3600, sec/60%60)
 	}
-	return fmt.Sprintf("%dh%dm%ds", h, m, s)
 }
 
 func upperFirst(s string) string {

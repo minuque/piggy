@@ -242,7 +242,7 @@ func formatDuration(seconds int) string {
 	if rem == 0 {
 		return fmt.Sprintf("%dh", hrs)
 	}
-	return fmt.Sprintf("%dh %dm", hrs, rem)
+	return fmt.Sprintf("%dh %02dm", hrs, rem)
 }
 
 func formatResetCountdown(resetsAt *int64, nowMs int64) (string, bool) {
@@ -266,14 +266,14 @@ func formatResetCountdown(resetsAt *int64, nowMs int64) (string, bool) {
 		if remMins == 0 {
 			return fmt.Sprintf("%dh", hrs), false
 		}
-		return fmt.Sprintf("%dh %dm", hrs, remMins), false
+		return fmt.Sprintf("%dh %02dm", hrs, remMins), false
 	}
 	days := hrs / 24
 	remHrs := hrs % 24
 	if remHrs == 0 {
 		return fmt.Sprintf("%dd", days), false
 	}
-	return fmt.Sprintf("%dd %dh", days, remHrs), false
+	return fmt.Sprintf("%dd %02dh", days, remHrs), false
 }
 
 func formatResetLabel(resetsAt *int64, nowMs int64) string {

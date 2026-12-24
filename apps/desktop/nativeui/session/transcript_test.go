@@ -247,11 +247,11 @@ func TestBuildTimelineRowsKeepsLiveTurnUnmarked(t *testing.T) {
 func TestFormatDurationShortHours(t *testing.T) {
 	cases := map[int64]string{
 		59_000:                        "59s",
-		60_000:                        "1m",
-		(19*60 + 59) * 1000:           "19m59s",
-		3_600_000:                     "1h",
-		(3600 + 60) * 1000:            "1h1m",
-		(19*3600 + 59*60 + 59) * 1000: "19h59m59s",
+		60_000:                        "1m 00s",
+		(19*60 + 59) * 1000:           "19m 59s",
+		3_600_000:                     "1h 00m",
+		(3600 + 60) * 1000:            "1h 01m",
+		(19*3600 + 59*60 + 59) * 1000: "19h 59m",
 	}
 	for ms, want := range cases {
 		if got := FormatDurationShort(ms); got != want {

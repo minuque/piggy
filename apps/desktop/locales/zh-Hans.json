@@ -1102,7 +1102,7 @@
   "providerRefreshModels": "刷新模型",
   "providerSearchModels": "搜索模型…",
   "providerTestModel": "测试模型",
-  "providerTestModelOk": "{model} 可用，耗时 {ms} ms",
+  "providerTestModelOk": "{model} 可用，耗时 {ms}ms",
   "providerModelEnabled": "启用或停用 {name}",
   "providerExpandModel": "展开模型参数",
   "providerReasoningUnsupported": "这个模型不支持推理",

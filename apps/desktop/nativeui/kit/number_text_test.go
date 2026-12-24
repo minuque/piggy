@@ -22,11 +22,11 @@ func TestNumberRollsOnlyWhenDirectionIsTrue(t *testing.T) {
 		{"42.1k / 200k", "43.2k / 200k", true},
 		{"42k / 200k", "42.1k / 200k", false},
 		{"999", "1k", false},
-		{"59s", "1m", false},
+		{"59s", "1m 00s", false},
 		{"正在工作 11s", "正在工作 12s", true},
 		{"正在工作 9s", "正在工作 10s", false},
 		{"3 轮 9 步", "4 轮 13 步", false},
-		{"1m59s", "2m", false},
+		{"1m 59s", "2m 00s", true},
 		{"读取 a.go", "运行 3 条命令", false},
 	}
 	for _, c := range cases {

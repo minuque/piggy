@@ -173,7 +173,7 @@ func TestFormatResetCountdown(t *testing.T) {
 		{2 * 3600, "2h"},
 		{80 * 60, "1h 20m"},
 		{2 * 86400, "2d"},
-		{2*86400 + 5*3600, "2d 5h"},
+		{2*86400 + 5*3600, "2d 05h"},
 	}
 	for _, tc := range cases {
 		dur, soon := formatResetCountdown(mk(tc.sec), now)

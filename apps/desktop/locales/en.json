@@ -320,7 +320,7 @@
   "onboardingToggleKey": "Show or hide the key",
   "onboardingPing": "Test speed",
   "onboardingPinging": "Testing…",
-  "onboardingPingOK": "✓ {ms} ms",
+  "onboardingPingOK": "✓ {ms}ms",
   "@onboardingPingOK": { "placeholders": { "ms": { "type": "int" } } },
   "onboardingPingFailed": "The test failed",
   "onboardingKeyRequired": "Enter an API key first",
@@ -412,7 +412,7 @@
       }
     }
   },
-  "activityRetryIn": "retry in {seconds} s",
+  "activityRetryIn": "retry in {seconds}s",
   "@activityRetryIn": {
     "placeholders": {
       "seconds": {
@@ -1162,7 +1162,7 @@
   "providerNoModels": "No models available",
   "providerTesting": "Testing…",
   "providerTestFailed": "Failed: {error}",
-  "providerTestOK": "OK ({ms} ms)",
+  "providerTestOK": "OK ({ms}ms)",
   "@providerTestOK": {
     "placeholders": {
       "ms": {
