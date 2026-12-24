@@ -370,7 +370,7 @@ func viewPreviewDetail(ts *theme.ThemeState, u *gateway.ContextUsageEstimate, it
 					case m == detailModeSource:
 						ui.Text(it.Content).Selectable().Style(s.Width(s.Fill), s.Font(ts.MonoFont), s.FontSize(func() float32 { return ts.CodeSize.Get() }), s.LineHeight(theme.CodeLineHeight))
 					default:
-						markdown.View(previewMarkdown(it), &markdown.Options{WrapCode: true, CodeBlock: theme.MarkdownCodeBlock, Theme: ts.MarkdownTheme(ui.Current().Theme())}).Style(s.Width(s.Fill))
+						markdown.View(previewMarkdown(it), &markdown.Options{WrapCode: true, CodeBlock: ts.MarkdownCodeBlock, Theme: ts.MarkdownTheme(ui.Current().Theme())}).Style(s.Width(s.Fill))
 					}
 				})
 				if it.Omitted > 0 {

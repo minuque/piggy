@@ -92,10 +92,11 @@ func (e *ExtensionsUIState) readmeOptions(ts *theme.ThemeState, t *ui.Theme) *ma
 	defer e.mu.Unlock()
 	if e.readmeOpts == nil {
 		e.readmeOpts = &markdown.Options{
-			CodeBlock: theme.MarkdownCodeBlock,
+			CodeBlock: ts.MarkdownCodeBlock,
 			LoadImage: kit.DecodeDataURL,
 		}
 	}
+	e.readmeOpts.CodeBlock = ts.MarkdownCodeBlock
 	e.readmeOpts.Theme = ts.MarkdownTheme(t)
 	return e.readmeOpts
 }

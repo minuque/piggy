@@ -4,6 +4,8 @@ import (
 	"testing"
 
 	"github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+	"github.com/egoist/mygo/ui/markdown"
 )
 
 func TestMarkdownAndUserThemes(t *testing.T) {
@@ -53,6 +55,9 @@ func TestMarkdownAndUserThemes(t *testing.T) {
 	if mt.BlockSpacing*mt.FontSize != 12 || mt.ItemSpacing*mt.FontSize != 2 || mt.ListIndent*mt.FontSize != 24 {
 		t.Errorf("unexpected block/list metrics: block=%v item=%v indent=%v", mt.BlockSpacing*mt.FontSize, mt.ItemSpacing*mt.FontSize, mt.ListIndent*mt.FontSize)
 	}
+	if mt.CodeFont != mt.Font {
+		t.Fatalf("inline code font = %q, want markdown font %q", mt.CodeFont, mt.Font)
+	}
 	if mt.InlineCodeSize != 1 || mt.InlineCodePadding*mt.FontSize != 4 || mt.InlineCodeMargin*mt.FontSize != 2 {
 		t.Errorf("unexpected inline code metrics: size=%v pad=%v margin=%v", mt.InlineCodeSize*mt.FontSize, mt.InlineCodePadding*mt.FontSize, mt.InlineCodeMargin*mt.FontSize)
 	}
@@ -82,5 +87,46 @@ func TestMermaidPaletteSeparatedFromBoardDiagram(t *testing.T) {
 	}
 	if DiagramDark.Bg == MermaidDark.Bg {
 		t.Fatalf("expected board DiagramDark.Bg and MermaidDark.Bg to remain distinct")
+	}
+}
+
+func TestInlineCodeFollowsMarkdownFontAndBlockUsesCodeFont(t *testing.T) {
+	ts := NewThemeState()
+	ts.UIFont.Set(DefaultUIFont)
+	ts.MarkdownFont.Set(DefaultUIFont)
+	ts.CodeFont.Set(DefaultCodeFont)
+	ts.MarkdownSize.Set(14)
+	ts.CodeSize.Set(14)
+
+	const sample = "iiiiiiii"
+	src := "```\n" + sample + "\n```\n"
+	var mt *markdown.Theme
+	tt := ui.NewTester(func() {
+		mt = ts.MarkdownTheme(ui.Current().Theme())
+		opts := markdown.Options{
+			CodeBlock: ts.MarkdownCodeBlock,
+			Theme:     mt,
+		}
+		markdown.View(src, &opts)
+	}, 400, 200)
+	tt.Frame()
+
+	inlineW := ui.ShapeText(sample, style.Of(style.Font(mt.CodeFont), style.FontSize(14)), 0).Width
+	monoW := ui.ShapeText(sample, style.Of(style.Font(ts.MonoFont()), style.FontSize(14)), 0).Width
+	var blockW float32
+	for _, n := range tt.AccessAll() {
+		if n.Name == sample {
+			blockW = n.Bounds.W
+			break
+		}
+	}
+	if blockW == 0 {
+		t.Fatalf("expected code block text %q in access tree", sample)
+	}
+	if mt.CodeFont != DefaultUIFont {
+		t.Fatalf("inline code font = %q, want %q", mt.CodeFont, DefaultUIFont)
+	}
+	if blockW <= inlineW*1.3 || blockW < monoW-1 || blockW > monoW+1 {
+		t.Fatalf("code block font did not stay monospace: inlineW=%v monoW=%v blockW=%v", inlineW, monoW, blockW)
 	}
 }

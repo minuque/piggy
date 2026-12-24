@@ -21,13 +21,45 @@ func MarkdownCodeBlock(b *markdown.CodeBlockView) {
 	markdown.DefaultCodeBlock(b)
 }
 
+func RenderMarkdownCodeBlock(b *markdown.CodeBlockView, codeFont func() string, fontSize float32) {
+	b.TabSize = 2
+	if fontSize <= 0 {
+		fontSize = markdownBaseFontSize
+	}
+	label := "Code"
+	if b.Language != "" {
+		label = "Code, " + b.Language
+	}
+	ui.Column().Style(
+		style.Background(style.Palette.Text.Alpha(0.04)),
+		style.BorderWidth(1),
+		style.BorderColor(BorderSubtle),
+		style.Radius(RadiusMD),
+		style.Overflow(style.Clip),
+	).Role(ui.RoleGroup).Label(label).Children(func() {
+		ui.Row().Style(style.Align(style.Center), style.Padding(fontSize*0.35, fontSize*0.4, 0, fontSize*0.85)).Children(func() {
+			ui.Text(b.Language).Style(style.FontSize(fontSize*0.8), style.TextColor(style.Palette.TextMuted)).Unselectable()
+			ui.Spacer()
+			b.CopyButton()
+		})
+		body := b.Body()
+		if codeFont != nil {
+			body.Style(style.Font(codeFont))
+		}
+	})
+}
+
+func (ts *ThemeState) MarkdownCodeBlock(b *markdown.CodeBlockView) {
+	RenderMarkdownCodeBlock(b, ts.MonoFont, ts.MarkdownSize.Get())
+}
+
 func (ts *ThemeState) MarkdownTheme(t *ui.Theme) *markdown.Theme {
 	mt := markdown.DefaultTheme(t)
 	mt.Font = ts.BodyFont()
 	mt.FontSize = ts.MarkdownSize.Get()
 	mt.LineHeight = ts.MarkdownLineHeight.Get()
 	mt.CodeLineHeight = CodeLineHeight
-	mt.CodeFont = ts.MonoFont()
+	mt.CodeFont = ts.BodyFont()
 	mt.Link = Link
 	mt.LinkUnderline = false
 	mt.Strong = TextStrong

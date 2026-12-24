@@ -18,7 +18,7 @@ func DefaultPreferences() gateway.UserPreferences {
 		CodeTheme:           "github",
 		UIFont:              theme.DefaultUIFont,
 		UISize:              14,
-		MarkdownFont:        theme.DefaultCodeFont,
+		MarkdownFont:        theme.DefaultUIFont,
 		MarkdownSize:        14,
 		MarkdownLineHeight:  1.7,
 		CodeFont:            theme.DefaultCodeFont,

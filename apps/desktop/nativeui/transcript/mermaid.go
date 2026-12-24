@@ -103,13 +103,20 @@ type mermaidEntry struct {
 	err error
 }
 
+func (s *State) codeFont() string {
+	if s.mdCodeFont != "" {
+		return s.mdCodeFont
+	}
+	return theme.DefaultCodeFont
+}
+
 func (s *State) viewCodeBlock(b *markdown.CodeBlockView) {
 	b.TabSize = 2
 	if isMermaidLanguage(b.Language) {
 		s.viewMermaidCodeBlock(b)
 		return
 	}
-	markdown.DefaultCodeBlock(b)
+	theme.RenderMarkdownCodeBlock(b, s.codeFont, s.mdUISize)
 }
 
 func (s *State) renderMermaid(lang, code string) (*ui.SVG, error) {
@@ -263,7 +270,7 @@ func (s *State) viewMermaidCodeBlock(b *markdown.CodeBlockView) {
 	showSource := ui.NewSignal(false)
 	ui.Dynamic(func() {
 		if b.Open() {
-			markdown.DefaultCodeBlock(b)
+			theme.RenderMarkdownCodeBlock(b, s.codeFont, s.mdUISize)
 			return
 		}
 		_ = s.mdFontRev.Get()
@@ -273,7 +280,7 @@ func (s *State) viewMermaidCodeBlock(b *markdown.CodeBlockView) {
 				viewMermaidErrorBlock(b, err)
 				return
 			}
-			markdown.DefaultCodeBlock(b)
+			theme.RenderMarkdownCodeBlock(b, s.codeFont, s.mdUISize)
 			return
 		}
 		s.viewMermaidCard(b, svgDoc, showSource)

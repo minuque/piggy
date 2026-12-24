@@ -25,7 +25,7 @@ const DEFAULT_BODY = {
   codeTheme: "github",
   uiFont: "Geist",
   uiSize: 14,
-  markdownFont: "Geist Mono",
+  markdownFont: "Geist",
   markdownSize: 14,
   markdownLineHeight: 1.7,
   codeFont: "Geist Mono",
