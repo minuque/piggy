@@ -163,13 +163,13 @@ func (c *WSGatewayClient) Connect(ctx context.Context) (*ServerSnapshot, error) 
 func (c *WSGatewayClient) readLoop(conn *websocket.Conn) {
 	var readErr error
 	for {
-		var raw string
+		var raw []byte
 		if err := websocket.Message.Receive(conn, &raw); err != nil {
 			readErr = err
 			break
 		}
 		var msg ServerMessage
-		if err := json.Unmarshal([]byte(raw), &msg); err != nil {
+		if err := json.Unmarshal(raw, &msg); err != nil {
 			continue
 		}
 		switch msg.Type {
