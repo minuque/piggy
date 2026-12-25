@@ -23,15 +23,18 @@ func TestWorkbenchStartLeavesNoSessionSelected(t *testing.T) {
 		},
 	}}
 	wb := NewWorkbench(WorkbenchOptions{Client: stub})
+	tt := ui.NewTester(wb.View, 1100, 720)
 	wb.Start()
 	deadline := time.Now().Add(2 * time.Second)
 	for time.Now().Before(deadline) {
+		tt.Frame()
 		if wb.hub.Connected && len(wb.hub.Sessions) == 2 {
 			break
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
 	time.Sleep(50 * time.Millisecond)
+	tt.Frame()
 	if !wb.hub.Connected || len(wb.hub.Sessions) != 2 {
 		t.Fatalf("expected connected workbench with 2 sessions, connected=%v sessions=%d", wb.hub.Connected, len(wb.hub.Sessions))
 	}

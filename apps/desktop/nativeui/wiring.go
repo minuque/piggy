@@ -226,15 +226,7 @@ func (w *Workbench) syncHubState() {
 }
 
 func (w *Workbench) runUI(fn func()) {
-	if w.win != nil {
-		w.win.Update(fn)
-		return
-	}
-	if w.uiCtx != nil {
-		w.uiCtx.Post(fn)
-		return
-	}
-	fn()
+	w.uiTasks.run(fn)
 }
 
 func (w *Workbench) syncWorkspaceState(cwd, prevPhase, nextPhase string) {

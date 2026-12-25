@@ -29,6 +29,9 @@ const (
 func (w *Workbench) View() {
 	c := ui.Current()
 	w.uiCtx = c
+	if w.win == nil {
+		w.uiTasks.attach(c.Post)
+	}
 	ui.Effect(func() {
 		w.themeState.Apply(c)
 	})

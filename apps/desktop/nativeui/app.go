@@ -56,6 +56,7 @@ type WorkbenchOptions struct {
 type Workbench struct {
 	win               *mygo.Window
 	uiCtx             *ui.Context
+	uiTasks           uiQueue
 	ownControls       bool
 	window            *kit.WindowActions
 	forceClose        func()
@@ -263,6 +264,7 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 
 func (w *Workbench) AttachWindow(win *mygo.Window) {
 	w.win = win
+	w.uiTasks.attach(win.Update)
 	if w.browser != nil {
 		w.browser.SetWindow(win)
 	}
