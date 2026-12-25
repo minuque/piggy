@@ -1,4 +1,3 @@
-import { execSync, spawnSync } from "node:child_process"
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { homedir } from "node:os"
 import { basename, dirname, join, resolve } from "node:path"
@@ -33,19 +32,23 @@ import type {
   McpToolView,
 } from "@piggy/protocol"
 
+import {
+  createShellRunner,
+  resolveConfigRecord,
+  resolveConfigValueSync,
+  type ShellRunner,
+} from "./mcp-config-value.js"
 import { mcpConfigFile, readMcpScope } from "./mcp-config.js"
 
 const DEFAULT_TIMEOUT_SECONDS = 60
 const STDERR_TAIL_CHARS = 2_000
 const RETRY_DELAYS_MS = [250, 1_000]
-const ENV_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/
-const ENV_PREFIX = /^[A-Za-z_][A-Za-z0-9_]*/
 
 export type McpTransportFactory = (
   server: McpServerView,
   cwd: string,
   authProvider?: AuthProvider,
-) => McpTransport
+) => McpTransport | Promise<McpTransport>
 
 export interface ProbeMcpOptions {
   agentDir: string
@@ -65,137 +68,6 @@ function expandHome(value: string): string {
   }
 
   return value
-}
-
-function runShell(command: string): string | undefined {
-  if (process.platform === "win32") {
-    try {
-      const { shell, args, commandTransport } = piCodingAgent.getShellConfig()
-      const stdinMode = commandTransport === "stdin"
-      const envMode = commandTransport === "env"
-      const result = spawnSync(shell, stdinMode || envMode ? args : [...args, command], {
-        encoding: "utf-8",
-        input: stdinMode ? command : undefined,
-        ...(envMode
-          ? { env: { ...process.env, [piCodingAgent.SHELL_COMMAND_ENV_VAR]: command } }
-          : {}),
-        timeout: 10_000,
-        stdio: [stdinMode ? "pipe" : "ignore", "pipe", "ignore"],
-        shell: false,
-        windowsHide: true,
-      })
-
-      if (!result.error) return result.status === 0 ? result.stdout.trim() || undefined : undefined
-    } catch {
-      return undefined
-    }
-  }
-
-  try {
-    return (
-      execSync(command, {
-        encoding: "utf-8",
-        timeout: 10_000,
-        stdio: ["ignore", "pipe", "ignore"],
-        windowsHide: true,
-      }).trim() || undefined
-    )
-  } catch {
-    return undefined
-  }
-}
-
-function resolveTemplate(template: string, description: string): string {
-  let out = ""
-  const missing: string[] = []
-  let i = 0
-
-  while (i < template.length) {
-    const dollar = template.indexOf("$", i)
-
-    if (dollar < 0) {
-      out += template.slice(i)
-      break
-    }
-
-    out += template.slice(i, dollar)
-    const next = template[dollar + 1]
-
-    if (next === "$" || next === "!") {
-      out += next
-      i = dollar + 2
-      continue
-    }
-
-    if (next === "{") {
-      const end = template.indexOf("}", dollar + 2)
-
-      if (end < 0) {
-        out += "$"
-        i = dollar + 1
-        continue
-      }
-
-      const name = template.slice(dollar + 2, end)
-
-      if (ENV_NAME.test(name)) {
-        const value = process.env[name]
-
-        if (value === undefined || value === "") missing.push(name)
-        else out += value
-      } else {
-        out += template.slice(dollar, end + 1)
-      }
-
-      i = end + 1
-      continue
-    }
-
-    const match = ENV_PREFIX.exec(template.slice(dollar + 1))
-
-    if (match) {
-      const name = match[0]
-      const value = process.env[name]
-
-      if (value === undefined || value === "") missing.push(name)
-      else out += value
-      i = dollar + 1 + name.length
-      continue
-    }
-
-    out += "$"
-    i = dollar + 1
-  }
-
-  if (missing.length > 0) {
-    throw new Error(
-      `Failed to resolve ${description} from environment variable: ${missing.join(", ")}`,
-    )
-  }
-
-  return out
-}
-
-function resolveConfigValue(value: string, description: string): string {
-  if (value.startsWith("!")) {
-    const resolved = runShell(value.slice(1))
-
-    if (resolved !== undefined) return resolved
-    throw new Error(`Failed to resolve ${description} from shell command: ${value.slice(1)}`)
-  }
-
-  return resolveTemplate(value, description)
-}
-
-function resolveRecord(input: unknown, description: string): Record<string, string> | undefined {
-  if (typeof input !== "object" || input === null || Array.isArray(input)) return undefined
-  const out: Record<string, string> = {}
-
-  for (const [key, value] of Object.entries(input)) {
-    if (typeof value === "string") out[key] = resolveConfigValue(value, `${description} "${key}"`)
-  }
-
-  return Object.keys(out).length > 0 ? out : undefined
 }
 
 function readAuthStates(path: string): Record<string, McpOAuthState> {
@@ -286,7 +158,7 @@ function oauthSettingsOf(server: McpServerView): McpOAuthSettings {
     ...(typeof oauth.clientId === "string" ? { clientId: oauth.clientId } : {}),
     ...(typeof oauth.clientSecret === "string"
       ? {
-          clientSecret: resolveConfigValue(
+          clientSecret: resolveConfigValueSync(
             oauth.clientSecret,
             `MCP server "${server.name}" oauth.clientSecret`,
           ),
@@ -335,15 +207,16 @@ function authOf(
   })
 }
 
-function defaultTransport(
+async function defaultTransport(
+  run: ShellRunner,
   server: McpServerView,
   cwd: string,
   authProvider?: AuthProvider,
-): McpTransport {
+): Promise<McpTransport> {
   const { config, name } = server
 
   if (server.transport === "http" && typeof config.url === "string") {
-    const headers = resolveRecord(config.headers, `MCP server "${name}" header`)
+    const headers = await resolveConfigRecord(config.headers, `MCP server "${name}" header`, run)
     return new StreamableHttpTransport({
       url: config.url,
       ...(headers ? { headers } : {}),
@@ -354,7 +227,7 @@ function defaultTransport(
   const args = Array.isArray(config.args)
     ? config.args.map((arg) => expandHome(String(arg)))
     : undefined
-  const env = resolveRecord(config.env, `MCP server "${name}" env`)
+  const env = await resolveConfigRecord(config.env, `MCP server "${name}" env`, run)
   return new StdioTransport({
     command: expandHome(String(config.command)),
     ...(args && args.length > 0 ? { args } : {}),
@@ -389,6 +262,7 @@ async function probeServer(
   server: McpServerView,
   cwd: string,
   storeFor: ReturnType<typeof createOAuthStore>,
+  transportFactory: McpTransportFactory,
   options: ProbeMcpOptions,
   signal?: AbortSignal,
 ): Promise<McpProbe> {
@@ -397,7 +271,6 @@ async function probeServer(
   const timeout =
     typeof server.config.timeout === "number" ? server.config.timeout : DEFAULT_TIMEOUT_SECONDS
   const retries = server.transport === "http" ? RETRY_DELAYS_MS : []
-  const transportFactory = options.createTransport ?? defaultTransport
 
   for (let attempt = 0; ; attempt++) {
     const client = new McpClient({
@@ -413,7 +286,8 @@ async function probeServer(
 
     try {
       if (signal?.aborted) throw new Error("Probe aborted")
-      transport = transportFactory(server, cwd, authProvider)
+      transport = await transportFactory(server, cwd, authProvider)
+      if (signal?.aborted) throw new Error("Probe aborted")
       await client.connect(transport)
       const listOptions = signal ? { signal } : undefined
       const tools = client.serverCapabilities?.tools ? await client.listTools(listOptions) : []
@@ -472,10 +346,15 @@ export async function probeMcpScope(
   const view = readMcpScope(options.agentDir, trusted ? scope : "global")
   const servers = [...view.servers, ...view.inherited]
   const storeFor = createOAuthStore(options.agentDir)
+  const transportFactory =
+    options.createTransport ?? defaultTransport.bind(undefined, createShellRunner())
   const entries = await Promise.all(
     servers.map(
       async (server) =>
-        [server.name, await probeServer(server, cwd, storeFor, options, signal)] as const,
+        [
+          server.name,
+          await probeServer(server, cwd, storeFor, transportFactory, options, signal),
+        ] as const,
     ),
   )
   const probes = Object.fromEntries(entries)

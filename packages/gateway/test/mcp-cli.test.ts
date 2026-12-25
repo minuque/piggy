@@ -1,5 +1,7 @@
 import { spawn } from "node:child_process"
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
+import { createServer } from "node:http"
+import type { AddressInfo } from "node:net"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { ProjectTrustStore } from "@earendil-works/pi-coding-agent"
@@ -235,6 +237,56 @@ describe("真实 stdio 探活", () => {
         },
       ],
     })
+  }, 20_000)
+})
+
+describe("用 !命令 取的配置值", () => {
+  it("不卡事件循环，同一条命令只跑一次，失败只影响自己", async () => {
+    const agentDir = join(temp, "agent")
+    const log = join(temp, "runs.log")
+    const script = join(temp, "secret.mjs")
+    const portable = (path: string) => path.replaceAll("\\", "/")
+    const command = `!"${portable(process.execPath)}" "${portable(script)}"`
+    const headers: string[] = []
+    const server = createServer((req, res) => {
+      headers.push(req.headers["x-token"] as string)
+      res.writeHead(404).end()
+    })
+
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve))
+    const { port } = server.address() as AddressInfo
+    const url = `http://127.0.0.1:${port}/mcp`
+
+    await mkdir(agentDir, { recursive: true })
+    await writeFile(
+      script,
+      `import { appendFileSync } from "node:fs"
+if (process.argv[2] === "fail") process.exit(1)
+appendFileSync(${JSON.stringify(log)}, "x")
+setTimeout(() => console.log("s3cret"), 200)`,
+    )
+    await writeFile(
+      join(agentDir, "mcp.json"),
+      JSON.stringify({
+        mcpServers: {
+          a: { url, headers: { "x-token": command, authorization: "a" } },
+          b: { url, headers: { "x-token": command, authorization: "b" } },
+          c: { url, headers: { "x-token": `${command} fail`, authorization: "c" } },
+        },
+      }),
+    )
+
+    let turns = 0
+    const ticking = setInterval(() => (turns += 1), 5)
+    const { probes } = await probeMcpScope("global", { agentDir })
+    clearInterval(ticking)
+    await new Promise((resolve) => server.close(resolve))
+
+    expect(turns).toBeGreaterThan(10)
+    expect(await readFile(log, "utf8")).toBe("x")
+    expect(new Set(headers)).toEqual(new Set(["s3cret"]))
+    expect(probes.c?.error).toContain("Failed to resolve")
+    expect(probes.a?.error).not.toContain("Failed to resolve")
   }, 20_000)
 })
 
