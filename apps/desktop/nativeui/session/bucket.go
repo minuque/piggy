@@ -135,6 +135,31 @@ func (b *Bucket) dropEchoByID(id string) {
 	}
 }
 
+func (b *Bucket) echoPending(id string) bool {
+	return slices.ContainsFunc(b.PendingEchoes, func(e pendingEcho) bool { return e.item.ID == id })
+}
+
+func (b *Bucket) withoutEchoes(items []gateway.TranscriptItem) []gateway.TranscriptItem {
+	return slices.DeleteFunc(slices.Clone(items), func(it gateway.TranscriptItem) bool { return b.echoPending(it.ID) })
+}
+
+func (b *Bucket) settleEcho(id string, sent []gateway.TranscriptItem) {
+	if !b.echoPending(id) {
+		return
+	}
+	b.dropEchoByID(id)
+	known := b.Items()
+	for i := len(sent) - 1; i >= 0; i-- {
+		if sent[i].Role != "user" {
+			continue
+		}
+		if !slices.ContainsFunc(known, func(it gateway.TranscriptItem) bool { return it.ID == sent[i].ID }) {
+			b.noteEchoReplaced(sent[i].ID, id)
+		}
+		return
+	}
+}
+
 func (b *Bucket) dropEchoesInQueue(queue []gateway.QueuedMessage, keyOf func(id string) string) {
 	if len(b.PendingEchoes) == 0 || len(queue) == 0 {
 		return

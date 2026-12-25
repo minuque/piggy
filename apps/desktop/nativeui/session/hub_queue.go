@@ -412,7 +412,7 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 			if snap != nil {
 				h.RunUI(func() {
 					if b := h.PeekBucket(realID); b != nil {
-						b.dropEchoByID(echoID)
+						b.settleEcho(echoID, snap.Transcript)
 					}
 					h.releaseStagedBytes(stagedKeys(echoAttachments)...)
 					h.ApplySessionSnapshot(*snap)
@@ -472,7 +472,7 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 		if snap != nil {
 			h.RunUI(func() {
 				if b := h.PeekBucket(sessionID); b != nil {
-					b.dropEchoByID(echoID)
+					b.settleEcho(echoID, snap.Transcript)
 				}
 				h.releaseStagedBytes(stagedKeys(echoAttachments)...)
 				h.ApplySessionSnapshot(*snap)

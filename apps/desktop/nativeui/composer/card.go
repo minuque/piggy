@@ -8,7 +8,7 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
-func viewCard(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
+func viewCard(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, anchor ui.Element) {
 	dragOver := ui.NewSignal(false)
 	dropping := dropActive(st, act, dragOver)
 	stacked := func() bool { return st.Multiline.Get() || act.HasTray != nil && act.HasTray() }
@@ -42,7 +42,7 @@ func viewCard(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 		})
 		input.Children(func() {
 			ui.Show(st.Multiline, func() {
-				viewMultilineInput(ts, st, hub, act)
+				viewMultilineInput(ts, st, hub, act, anchor)
 			}, func() {
 				viewSingleLineInput(ts, st, hub, act)
 			})
@@ -51,7 +51,7 @@ func viewCard(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	})
 }
 
-func viewMultilineInput(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
+func viewMultilineInput(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, anchor ui.Element) {
 	viewEditingQueuedBanner(st, hub)
 	ui.Box().Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0), s.Overflow(s.Clip)).Children(func() {
 		ui.Column().Style(s.Width(s.Fill), s.Padding(theme.Space3, theme.Space4, theme.Space1, theme.Space4), s.Gap(theme.Space2)).Children(func() {
@@ -59,9 +59,17 @@ func viewMultilineInput(ts *theme.ThemeState, st *State, hub *session.Hub, act A
 			buildComposerInput(ts, st, hub, true)
 		})
 	})
-	ui.Row().Style(s.Width(s.Fill), s.Padding(theme.Space1, theme.Space2, theme.Space2, theme.Space2), s.Gap(theme.Space1), s.Align(s.Center), s.NoShrink(true)).Children(func() {
+	bar := ui.Row().Style(s.Width(s.Fill), s.Padding(theme.Space1, theme.Space2, theme.Space2, theme.Space2), s.Gap(theme.Space2), s.Align(s.Center), s.NoShrink(true))
+	narrow := foldsLabels(bar)
+	bar.Children(func() {
 		viewLeadControl(ts, st, act)
 		ui.Spacer()
+		ui.Show(func() bool { return st.HomeMode.Get() && !st.ShellMode() }, func() {
+			ui.Row().Style(s.Gap(theme.Space1), s.Align(s.Center), s.NoShrink(true)).Children(func() {
+				viewStashFooterButton(ts, st, hub, anchor)
+				viewModelPicker(ts, st, hub, act.OpenProviders, act.QuotaWarning, narrow)
+			})
+		})
 		viewActionButtons(ts, st, hub)
 	})
 }

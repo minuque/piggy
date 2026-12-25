@@ -430,7 +430,10 @@ func (w *Workbench) viewMain() {
 					}
 					return
 				}
-				if cur.home != prevHome {
+				if cur.home == prevHome && target == homeOffsetAnim.Target() {
+					return
+				}
+				if cur.home != prevHome || !homeOffsetAnim.Settled() {
 					prevHome = cur.home
 					homeOffsetAnim.Animate(target, homeMotion)
 					return

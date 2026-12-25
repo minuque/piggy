@@ -39,13 +39,18 @@ func branchAriaLabel(git gateway.WorkspaceGit) string {
 	}
 }
 
-func viewFooter(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, cardAnchor ui.Element) {
-	row := ui.Row().Key("composer-footer")
-	rowSize := row.Size()
-	narrow := func() bool {
-		w := rowSize.Get().Width
+func foldsLabels(row ui.Element) func() bool {
+	size := row.Size()
+	return func() bool {
+		w := size.Get().Width
 		return w > 0 && w < footerFoldLabelsWidth
 	}
+}
+
+func viewFooter(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, cardAnchor ui.Element) {
+	row := ui.Row().Key("composer-footer")
+	narrow := foldsLabels(row)
+	inSession := func() bool { return !st.HomeMode.Get() }
 	row.Style(
 		s.Width(s.Fill),
 		s.Height(theme.ControlSM),
@@ -54,16 +59,17 @@ func viewFooter(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, 
 		s.Gap(theme.Space1),
 		s.Align(s.Center),
 	).Children(func() {
-		ui.Show(func() bool { return st.ActiveCwdSig.Get() != "" }, func() {
+		ui.Show(func() bool { return inSession() && st.ActiveCwdSig.Get() != "" }, func() {
 			viewFooterProject(st, act, narrow)
 		})
-		ui.Show(func() bool { return st.ActiveCwdSig.Get() != "" && st.HasWorkspaceGitSig.Get() }, func() {
+		ui.Show(func() bool { return inSession() && st.ActiveCwdSig.Get() != "" && st.HasWorkspaceGitSig.Get() }, func() {
 			viewFooterBranch(ts, st, hub, act, narrow)
 		})
 		ui.Spacer()
 		ui.Show(st.ShellMode, func() {
 			viewShellFooterHints(ts, st, hub)
-		}, func() {
+		})
+		ui.Show(func() bool { return inSession() && !st.ShellMode() }, func() {
 			viewStashFooterButton(ts, st, hub, cardAnchor)
 			viewModelPicker(ts, st, hub, act.OpenProviders, act.QuotaWarning, narrow)
 			if act.RenderContextRing != nil {

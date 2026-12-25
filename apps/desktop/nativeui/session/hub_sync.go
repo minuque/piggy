@@ -209,7 +209,7 @@ func (h *Hub) ApplySessionSnapshot(snap gateway.SessionSnapshot) {
 		if len(b.History) > 0 {
 			b.Transcript.SetHistory(b.History)
 		} else if !reconnected && snap.ID == h.ActiveSessionID && len(h.TranscriptItems) > 0 {
-			b.Transcript.SetHistory(h.TranscriptItems)
+			b.Transcript.SetHistory(b.withoutEchoes(h.TranscriptItems))
 		}
 	} else {
 		b.Transcript.ApplySnapshot(snap)

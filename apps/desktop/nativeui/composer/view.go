@@ -52,7 +52,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 			anchor := ui.Box().Style(s.Width(s.Fill), ui.Animate(kit.SendFlightTx))
 			viewPopup(ts, st, hub, anchor)
 			anchor.Children(func() {
-				viewCard(ts, st, hub, act)
+				viewCard(ts, st, hub, act, anchor)
 			})
 			viewFooter(ts, st, hub, act, anchor)
 		})

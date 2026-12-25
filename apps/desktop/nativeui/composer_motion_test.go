@@ -1,8 +1,10 @@
 package nativeui
 
 import (
+	"context"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
@@ -10,6 +12,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/transcript"
 )
 
 func TestSentMessageFliesFromComposer(t *testing.T) {
@@ -141,6 +144,80 @@ func TestComposerLineTransitionSmoothAndPinned(t *testing.T) {
 	}
 }
 
+type promptEchoClient struct{ promptCaptureClient }
+
+func (c *promptEchoClient) Prompt(ctx context.Context, id, message, batch, requestID string) (*gateway.SessionSnapshot, error) {
+	snap, err := c.CreateSession(ctx, `G:\AICode\piggy`)
+	snap.ID, snap.Phase, snap.Revision = id, "turn", 2
+	snap.Transcript = []gateway.TranscriptItem{{
+		ID: "u1", Role: "user", Timestamp: time.Now().UnixMilli(),
+		Content: []gateway.ContentPart{{Type: "text", Text: message}},
+	}}
+	return snap, err
+}
+
+func TestSentMessageKeepsOneBubbleWhenTheReplyCarriesIt(t *testing.T) {
+	wb := NewWorkbench(WorkbenchOptions{})
+	wb.hub.Connected = true
+	wb.hub.ApplyServerSnapshot(gateway.ServerSnapshot{
+		ServerID:        "srv-1",
+		ProtocolVersion: gateway.ProtocolVersion,
+		Sessions:        []gateway.SessionMetadata{{ID: "s1", SessionName: "旧会话", Cwd: `G:\AICode\piggy`, UpdatedAt: 200}},
+	})
+	wb.hub.Client = &promptEchoClient{}
+	tt := ui.NewTester(wb.View, 1100, 720)
+	defer tt.Close()
+	tt.Advance(500 * time.Millisecond)
+	if err := tt.Focus("消息输入框"); err != nil {
+		t.Fatalf("focus composer: %v", err)
+	}
+	tt.Type("只能有一个气泡")
+	tt.Key(0, ui.KeyEnter)
+	tt.Frame()
+	replaced := func() bool {
+		return slices.ContainsFunc(wb.transcript.ActivePane().RowsSig.Peek(), func(slot *transcript.RowSlot) bool { return slot.ID == "u1" })
+	}
+	for deadline := time.Now().Add(2 * time.Second); !replaced(); time.Sleep(time.Millisecond) {
+		if time.Now().After(deadline) {
+			t.Fatal("the reply never arrived")
+		}
+		tt.Frame()
+	}
+	users := 0
+	for _, slot := range wb.transcript.ActivePane().RowsSig.Peek() {
+		if slot.Role == "user" {
+			users++
+		}
+	}
+	if users != 1 {
+		t.Fatalf("the sent message is in the transcript %d times, want once", users)
+	}
+	bubbles := func() []ui.Rect {
+		var found []ui.Rect
+		for _, info := range tt.AccessAll() {
+			if info.Name == "只能有一个气泡" && info.Bounds.X > 300 {
+				found = append(found, info.Bounds)
+			}
+		}
+		return found
+	}
+	moving := 0
+	for last := float32(0); moving < 60; moving++ {
+		at := bubbles()
+		if len(at) != 1 {
+			t.Fatalf("want one bubble while it flies, got %v", at)
+		}
+		if moving > 0 && at[0].Y > last-0.5 {
+			break
+		}
+		last = at[0].Y
+		tt.Advance(16 * time.Millisecond)
+	}
+	if moving < 4 {
+		t.Fatalf("the bubble must keep flying after the reply carries it, moved in %d frames", moving)
+	}
+}
+
 func newQueuedWorkbench(t *testing.T) *ui.Tester {
 	t.Helper()
 	wb, tt, _ := newTypingGuardWorkbench(t)
@@ -266,6 +343,10 @@ func TestWelcomeHomeSplitAndSettle(t *testing.T) {
 		t.Fatal("expected inline project switcher in welcome home greeting")
 	}
 
+	filesLabel := "piggy · " + locales.ComposerOpenFiles()
+	if _, ok := tt.AccessNamed(filesLabel); ok {
+		t.Fatal("welcome home must not repeat the project under the composer")
+	}
 	if err := tt.Focus("消息输入框"); err != nil {
 		t.Fatalf("focus welcome home composer: %v", err)
 	}
@@ -276,12 +357,31 @@ func TestWelcomeHomeSplitAndSettle(t *testing.T) {
 	if !ok || startBubble.Y < homeInput.Y-24 {
 		t.Fatalf("expected first bubble to launch from centered composer (y≈%v), got ok=%v rect=%v", homeInput.Y, ok, startBubble)
 	}
-	tt.Advance(600 * time.Millisecond)
-	tt.Frame()
+	last, moving := homeInput.Y, 0
+	for range 40 {
+		tt.Advance(16 * time.Millisecond)
+		attach, ok := tt.Find(locales.ComposerAddAttachment())
+		if !ok {
+			t.Fatal("composer attach button lost while settling")
+		}
+		if attach.Y < last-1 {
+			t.Fatalf("composer bounced back up while settling: %v after %v", attach.Y, last)
+		}
+		if attach.Y > last+1 {
+			moving++
+		}
+		last = attach.Y
+	}
+	if moving < 5 {
+		t.Fatalf("composer jumped to the bottom instead of sliding: moved in %d frames", moving)
+	}
 
 	bubble, ok := findInMainArea(tt, "首页直接开打")
 	if !ok || bubble.Y > 200 {
 		t.Fatalf("expected first message bubble near top, got ok=%v rect=%v", ok, bubble)
+	}
+	if _, ok := tt.AccessNamed(filesLabel); !ok {
+		t.Fatal("the project must show under the composer once the session starts")
 	}
 	settledInput, ok := tt.Find("消息输入框")
 	if !ok {

@@ -58,6 +58,10 @@ func (c *promptCaptureClient) GitDiffWithOptions(_ context.Context, _, _, _ stri
 	return &gateway.GitDiff{}, nil
 }
 
+func (c *promptCaptureClient) ContextUsage(context.Context, string) (*gateway.ContextUsageEstimate, error) {
+	return nil, nil
+}
+
 func (c *promptCaptureClient) Abort(_ context.Context, _, _ string) (*gateway.SessionSnapshot, *gateway.RestoredDraft, error) {
 	c.mu.Lock()
 	c.aborts++
