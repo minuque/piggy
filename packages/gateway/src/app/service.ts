@@ -62,7 +62,6 @@ import {
   readSubagentSpec,
   recentSessionCwd,
   serializeEntries,
-  sessionListName,
   SessionFileWatcher,
   SessionIndex,
   TranscriptReader,
@@ -82,7 +81,7 @@ import { canonicalizePath, isPathWithin } from "../infra/directory.js"
 import { createSharedEventBus } from "../infra/event-bus.js"
 import { piggyHomeFile } from "../infra/piggy-file.js"
 import { ExtensionAllowlist, extensionKey } from "../store/extension-allowlist.js"
-import { createDefaultRuntime } from "./service-support.js"
+import { createDefaultRuntime, listSession, type ListedSession } from "./service-support.js"
 import { occupancyMode, reachesMcp, sessionToolOptions } from "./session-tools.js"
 import { WorkspaceService, type WorkspaceGrant } from "./workspace-service.js"
 
@@ -129,6 +128,7 @@ export class PiHostService implements SessionService {
   private readonly events: EventBus
   onCatalogChange: (() => void) | undefined
   private authorizedLoad: Promise<Set<string>> | undefined
+  private readonly listed = new WeakMap<IndexedSession, ListedSession>()
   private readonly knownWorkspaces = new Set<string>()
   private runtimePromise?: Promise<Runtime>
   private sessionsCache: { expiresAt: number; infos: IndexedSession[] } | undefined
@@ -205,33 +205,34 @@ export class PiHostService implements SessionService {
       this.refreshSessionPaths(),
       this.workspace.projects(),
     ])
-    const idByPath = new Map(infos.map((info) => [canonicalizePath(info.path), info.id]))
-    return infos.map((info) => {
-      const sessionName = sessionListName(info)
-      const parentId = info.parentSessionPath
-        ? idByPath.get(canonicalizePath(info.parentSessionPath))
-        : undefined
+    const listed = infos.map((info) => this.listedSession(info))
+    const idByPath = new Map(listed.map((item) => [item.path, item.base.id]))
+    const projects = new Map<string, ReturnType<typeof projectOf>>()
+
+    return listed.map(({ info, base, parentPath, subagent }) => {
+      const { cwd } = base
+      const parentId = parentPath ? idByPath.get(parentPath) : undefined
+
+      if (cwd && !projects.has(cwd)) projects.set(cwd, projectOf(cwd))
       return {
-        id: info.id,
-        createdAt: info.created.getTime(),
-        ...(info.modified ? { updatedAt: info.modified.getTime() } : {}),
-        ...(sessionName ? { sessionName } : {}),
-        ...(info.cwd
-          ? { cwd: canonicalizePath(info.cwd), ...projectOf(canonicalizePath(info.cwd)) }
-          : {}),
+        ...base,
+        ...(cwd ? projects.get(cwd) : {}),
         ...(parentId ? { parentSessionId: parentId } : {}),
         ...(this.awaitsAnswer(info) ? { awaitingAnswer: true } : {}),
-        ...(info.subagent ? { subagent: true } : {}),
-        ...(info.subagentInfo
-          ? {
-              subagentInfo: {
-                ...info.subagentInfo,
-                ...(info.card?.model ? { model: info.card.model } : {}),
-              },
-            }
-          : {}),
+        ...subagent,
       }
     })
+  }
+
+  private listedSession(info: IndexedSession): ListedSession {
+    let listed = this.listed.get(info)
+
+    if (!listed) {
+      listed = listSession(info)
+      this.listed.set(info, listed)
+    }
+
+    return listed
   }
 
   private awaitsAnswer({ id, pendingAsk }: IndexedSession): boolean {
@@ -284,12 +285,16 @@ export class PiHostService implements SessionService {
     this.resources.prepare(cwd)
   }
 
-  async authorizeWorkspace(cwd: string): Promise<void> {
-    const key = canonicalizePath(cwd)
-    const authorized = await (this.authorizedLoad ??= loadAuthorizedWorkspaces(
+  private authorizedWorkspaces(): Promise<Set<string>> {
+    return (this.authorizedLoad ??= loadAuthorizedWorkspaces(
       this.options.sessionDir,
       this.options.piggyHome,
     ).then((paths) => new Set(paths)))
+  }
+
+  async authorizeWorkspace(cwd: string): Promise<void> {
+    const key = canonicalizePath(cwd)
+    const authorized = await this.authorizedWorkspaces()
 
     if (authorized.has(key)) return
     authorized.add(key)
@@ -307,25 +312,10 @@ export class PiHostService implements SessionService {
 
     if (this.knownWorkspaces.has(key)) return true
 
-    const authorized = await (this.authorizedLoad ??= loadAuthorizedWorkspaces(
-      this.options.sessionDir,
-      this.options.piggyHome,
-    ).then((paths) => new Set(paths)))
-
-    if (authorized.has(key)) {
-      this.knownWorkspaces.add(key)
-      return true
-    }
-
-    for (const session of this.activeSessions.values()) {
-      if (session.cwd === key) {
-        this.knownWorkspaces.add(key)
-        return true
-      }
-    }
-
-    const sessions = await this.refreshSessionPaths()
-    const hit = sessions.some((info) => info.cwd && canonicalizePath(info.cwd) === key)
+    const hit =
+      (await this.authorizedWorkspaces()).has(key) ||
+      [...this.activeSessions.values()].some((session) => session.cwd === key) ||
+      (await this.refreshSessionPaths()).some((info) => this.listedSession(info).base.cwd === key)
 
     if (hit) this.knownWorkspaces.add(key)
     return hit
@@ -860,7 +850,7 @@ export class PiHostService implements SessionService {
     for (const info of infos) this.sessionPaths.set(info.id, info.path)
     this.sessionsCache = { expiresAt: now + 2_000, infos }
     void this.workspaceGit.track([
-      ...new Set(infos.flatMap((info) => (info.cwd ? [canonicalizePath(info.cwd)] : []))),
+      ...new Set(infos.flatMap((info) => this.listedSession(info).base.cwd ?? [])),
     ])
     return infos
   }

@@ -1,4 +1,5 @@
 import { mkdir, mkdtemp, rm } from "node:fs/promises"
+import { createServer } from "node:http"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { createEventBus, SessionManager } from "@earendil-works/pi-coding-agent"
@@ -8,6 +9,7 @@ import { WebSocket } from "ws"
 
 import Gateway from "../src/index.js"
 import { PiHostService } from "../src/app/service.js"
+import { ProtocolServer } from "../src/server/websocket.js"
 
 const provider = { id: "acme", name: "Acme", auth: {}, getModels: () => [] }
 let available: unknown[] = []
@@ -158,4 +160,37 @@ describe("HTTP 写操作广播服务快照", () => {
 
     socket.close()
   }, 15_000)
+})
+
+describe("服务快照广播合并", () => {
+  it("排队期间的多次请求合成一次，进行中再来的请求仍补发一次", async () => {
+    const listSessions = vi.fn(async () => [])
+    const server = new ProtocolServer({
+      server: createServer(),
+      service: {
+        listSessions,
+        listModels: async () => ({ models: [], defaultModel: null, scopedModels: false }),
+      } as never,
+      workspaceGit: { snapshot: () => ({}) },
+      allow: () => undefined,
+      onError: (error) => {
+        throw error
+      },
+    })
+    const send = vi.fn()
+    const { connections } = server as unknown as { connections: Set<unknown> }
+
+    connections.add({ ready: true, closed: false, sessionIds: new Set(), send })
+    listSessions.mockImplementationOnce(async () => {
+      server.broadcastServerSnapshot()
+      server.broadcastServerSnapshot()
+      return []
+    })
+    for (let count = 0; count < 20; count += 1) server.broadcastServerSnapshot()
+    await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(2))
+    await new Promise((resolve) => setImmediate(resolve))
+
+    expect(send).toHaveBeenCalledTimes(2)
+    await server.close()
+  })
 })
