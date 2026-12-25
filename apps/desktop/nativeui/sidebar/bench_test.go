@@ -84,11 +84,23 @@ func BenchmarkSearchKeystroke(b *testing.B) {
 		st, hub := benchHub(b, n)
 		size := func() float32 { return 12 }
 		queries := []string{"s", "sy", "syn", "sync"}
+		entries := sessionEntries(st, hub, size)
 		i := 0
 		b.ReportAllocs()
 		for b.Loop() {
-			sessionPaletteItems(st, hub, queries[i%len(queries)], size)
+			matchSessions(entries, queries[i%len(queries)])
 			i++
+		}
+	})
+}
+
+func BenchmarkSearchOpen(b *testing.B) {
+	benchSizes(b, func(b *testing.B, n int) {
+		st, hub := benchHub(b, n)
+		size := func() float32 { return 12 }
+		b.ReportAllocs()
+		for b.Loop() {
+			sessionEntries(st, hub, size)
 		}
 	})
 }

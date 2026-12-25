@@ -2,6 +2,7 @@ package sidebar
 
 import (
 	"fmt"
+	"slices"
 	"testing"
 
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
@@ -61,6 +62,29 @@ func TestDispatcherEntryAgreesWithAttentionRows(t *testing.T) {
 		}
 		if got := dispatcherEntry(hub); got != want {
 			t.Errorf("%+v: got %+v, want %+v", records, got, want)
+		}
+	}
+}
+
+func TestSessionSearchAgreesWithTheHub(t *testing.T) {
+	t.Setenv("PIGGY_HOME", t.TempDir())
+	hub := session.NewHub(nil, "", session.HubHooks{})
+	hub.ApplyServerSnapshot(gateway.ServerSnapshot{Sessions: []gateway.SessionMetadata{
+		{ID: "s1", SessionName: "Fix Login", Cwd: "/repo/Piggy", UpdatedAt: 3},
+		{ID: "s2", SessionName: "修复登录", Cwd: "/repo/other", UpdatedAt: 2},
+		{ID: "s3", Ephemeral: true, ProjectCwd: "/repo/piggy", Cwd: "/tmp/tree", UpdatedAt: 1},
+	}})
+	entries := sessionEntries(NewState(), hub, nil)
+	for _, q := range []string{"", " fix ", "PIGGY", "登录", "tree", "repo", "none"} {
+		var got, want []string
+		for _, it := range matchSessions(entries, q) {
+			got = append(got, it.ID)
+		}
+		for _, sess := range hub.SearchSessions(q) {
+			want = append(want, sess.ID)
+		}
+		if !slices.Equal(got, want) {
+			t.Errorf("%q: got %v, want %v", q, got, want)
 		}
 	}
 }
