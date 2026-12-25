@@ -35,6 +35,9 @@ func NewTypingGuard() TypingGuard {
 func UpdateTypingGuard(state TypingGuard, event TypingGuardEvent) TypingGuard {
 	switch event.Kind {
 	case TypingGuardRequests:
+		if state.settled(event.RequestIDs) {
+			return state
+		}
 		seen := make(map[string]struct{}, len(state.seen)+len(event.RequestIDs))
 		for id := range state.seen {
 			seen[id] = struct{}{}
@@ -69,6 +72,19 @@ func UpdateTypingGuard(state TypingGuard, event TypingGuardEvent) TypingGuard {
 		}
 	}
 	return state
+}
+
+func (g TypingGuard) settled(requestIDs []string) bool {
+	held := 0
+	for _, id := range requestIDs {
+		if _, ok := g.seen[id]; !ok {
+			return false
+		}
+		if g.IsHeld(id) {
+			held++
+		}
+	}
+	return held == len(g.held)
 }
 
 func (g TypingGuard) IsHeld(id string) bool {

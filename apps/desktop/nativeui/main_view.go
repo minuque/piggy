@@ -13,6 +13,7 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/composer"
 	"github.com/minuque/piggy/apps/desktop/nativeui/contextview"
 	"github.com/minuque/piggy/apps/desktop/nativeui/dailynotes"
+	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/header"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/notices"
@@ -243,29 +244,9 @@ func (w *Workbench) switchButton(sw header.Switch) {
 	header.SwitchButton(w.themeState, w.hub, sw)
 }
 
-type gitTotals struct {
-	files, added, deleted int
-}
-
 func (w *Workbench) viewGitTotals() {
-	totals := ui.NewMemo(func() gitTotals {
-		var t gitTotals
-		diff := w.workspace.GitDiff.Get()
-		if diff == nil {
-			return t
-		}
-		t.files = len(diff.Files)
-		for _, f := range diff.Files {
-			if f.Added != nil {
-				t.added += *f.Added
-			}
-			if f.Deleted != nil {
-				t.deleted += *f.Deleted
-			}
-		}
-		return t
-	})
-	count := func(sign string, value func(gitTotals) int, col style.Color) {
+	totals := ui.NewMemo(func() gateway.GitDiffTotals { return w.workspace.GitDiff.Get().Totals() })
+	count := func(sign string, value func(gateway.GitDiffTotals) int, col style.Color) {
 		ui.Show(func() bool { return value(totals.Get()) > 0 }, func() {
 			kit.NumberText(kit.NumberPushed, func() string { return sign + strconv.Itoa(value(totals.Get())) },
 				style.Font(w.themeState.MonoFont),
@@ -275,14 +256,14 @@ func (w *Workbench) viewGitTotals() {
 			)
 		})
 	}
-	count("", func(t gitTotals) int {
-		if t.added > 0 || t.deleted > 0 {
+	count("", func(t gateway.GitDiffTotals) int {
+		if t.Added > 0 || t.Deleted > 0 {
 			return 0
 		}
-		return t.files
+		return t.Files
 	}, style.Palette.TextMuted)
-	count("+", func(t gitTotals) int { return t.added }, style.Palette.Success)
-	count("-", func(t gitTotals) int { return t.deleted }, style.Palette.Danger)
+	count("+", func(t gateway.GitDiffTotals) int { return t.Added }, style.Palette.Success)
+	count("-", func(t gateway.GitDiffTotals) int { return t.Deleted }, style.Palette.Danger)
 }
 
 func (w *Workbench) viewTerminalDot() {

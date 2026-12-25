@@ -207,6 +207,7 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 	}
 	w.transcript.ReadTerminal = func(id string) (session.TerminalSnapshot, bool) {
 		_ = w.terminal.Rev.Get()
+		_ = w.terminal.Synced.Get()
 		rec, ok := w.terminal.SnapshotOf(w.activeSessionID.Get(), id)
 		if !ok {
 			return session.TerminalSnapshot{}, false

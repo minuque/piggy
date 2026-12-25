@@ -9,6 +9,7 @@ import (
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
+	"github.com/minuque/piggy/apps/desktop/nativeui/sidebar"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
@@ -74,23 +75,6 @@ func homeGreetingLine(now time.Time, seed int, hasProject bool) string {
 			return locales.HomeGreetNightEmpty1()
 		}
 		return locales.HomeGreetNightEmpty2()
-	}
-}
-
-func homeProjectIconSpec(hub *session.Hub, cwd string) theme.ProjectIconSpec {
-	if hub == nil {
-		return theme.ProjectIconSpec{}
-	}
-	ic, ok := session.ProjectIconFor(hub.Prefs, cwd)
-	if !ok {
-		return theme.ProjectIconSpec{}
-	}
-	return theme.ProjectIconSpec{
-		Kind:    ic.Kind,
-		Glyph:   ic.Glyph,
-		Color:   ic.Color,
-		Emoji:   ic.Emoji,
-		DataURL: ic.DataURL,
 	}
 }
 
@@ -275,7 +259,7 @@ func (w *Workbench) viewHomeProjectTrigger(name, activeCwd string) {
 								w.switchHomeProject(proj.Cwd)
 							})
 							row.Children(func() {
-								theme.ProjectIcon(homeProjectIconSpec(w.hub, proj.Cwd), false, 15)
+								theme.ProjectIcon(sidebar.ProjectIconSpec(w.hub, proj.Cwd), false, 15)
 								kit.CutTip(ui.Text(proj.Name).Style(
 									theme.Text(theme.TextMD),
 									style.TextColor(style.Palette.Text),

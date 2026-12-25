@@ -543,20 +543,27 @@ func viewModelRow(ts *theme.ThemeState, hub *session.Hub, sp ModelPickerSpec, r 
 }
 
 func modelTriggerTitle(hub *session.Hub, cur gateway.ModelRef) (string, bool) {
-	meta := findModelMeta(hub.AvailableModels(), cur.Provider, cur.ID)
+	meta := findModelMeta(hub.Models, cur)
 	if meta == nil {
 		return locales.ModelSelectPlaceholder(), false
 	}
 	return modelDisplayTitle(meta, cur.ID), true
 }
 
-func findModelMeta(models []gateway.ModelMetadata, provider, id string) *gateway.ModelMetadata {
+func findModelMeta(models []gateway.ModelMetadata, ref gateway.ModelRef) *gateway.ModelMetadata {
+	var found *gateway.ModelMetadata
+	authenticated := false
 	for i := range models {
-		if models[i].Provider == provider && models[i].ID == id {
-			return &models[i]
+		m := &models[i]
+		if m.Provider == ref.Provider && m.ID == ref.ID && (found == nil || m.Authenticated && !found.Authenticated) {
+			found = m
 		}
+		authenticated = authenticated || m.Authenticated
 	}
-	return nil
+	if found != nil && authenticated && !found.Authenticated {
+		return nil
+	}
+	return found
 }
 
 func matchesModelQuery(m gateway.ModelMetadata, q string) bool {

@@ -30,6 +30,13 @@ func ViewCommandPalette(ts *theme.ThemeState, st *State, hub *session.Hub, act A
 	textSize := func() float32 { return bodyFontSize(ts) }
 	detailSize := func() float32 { return max(11.5, bodyFontSize(ts)-2) }
 	picking := st.PalettePicking.Get
+	sessions := ui.NewMemoFunc(func() []sessionEntry {
+		if !st.Palette.Open.Get() || picking() {
+			return nil
+		}
+		st.SessionsRev.Get()
+		return sessionEntries(st, hub, detailSize)
+	}, nil)
 
 	kit.CommandPalette(st.Palette, kit.PaletteOptions{
 		Label: func() string {
@@ -70,13 +77,13 @@ func ViewCommandPalette(ts *theme.ThemeState, st *State, hub *session.Hub, act A
 			}
 		},
 	}, func() []kit.PaletteItem {
-		st.SessionsRev.Get()
 		st.IconsRev.Get()
 		q := st.Palette.Query.Get()
 		if picking() {
+			st.SessionsRev.Get()
 			return projectPaletteItems(st, hub, act, q, detailSize)
 		}
-		return sessionPaletteItems(st, hub, q, detailSize)
+		return matchSessions(sessions.Get(), q)
 	}, func(id string) {
 		if cwd, ok := strings.CutPrefix(id, projectItemPrefix); ok {
 			hub.OpenDraftSession(cwd)
@@ -86,13 +93,28 @@ func ViewCommandPalette(ts *theme.ThemeState, st *State, hub *session.Hub, act A
 	})
 }
 
-func sessionPaletteItems(st *State, hub *session.Hub, query string, detailSize func() float32) []kit.PaletteItem {
-	sessions := hub.SearchSessions(query)
-	now := time.Now()
-	out := make([]kit.PaletteItem, 0, len(sessions))
+type sessionEntry struct {
+	item kit.PaletteItem
+	text string
+}
+
+func matchSessions(entries []sessionEntry, query string) []kit.PaletteItem {
+	q := strings.ToLower(strings.TrimSpace(query))
+	out := make([]kit.PaletteItem, 0, len(entries))
+	for i := range entries {
+		if strings.Contains(entries[i].text, q) {
+			out = append(out, entries[i].item)
+		}
+	}
+	return out
+}
+
+func sessionEntries(st *State, hub *session.Hub, detailSize func() float32) []sessionEntry {
+	sessions := hub.AllSessions()
+	out := make([]sessionEntry, 0, len(sessions))
 	for _, sess := range sessions {
-		sess := sess
 		_, archived := hub.Archives[sess.ID]
+		project := session.ProjectName(sess.ProjectDir())
 		item := kit.PaletteItem{
 			ID:    sess.ID,
 			Title: hub.SessionTitle(sess),
@@ -101,7 +123,7 @@ func sessionPaletteItems(st *State, hub *session.Hub, query string, detailSize f
 			},
 			Detail: func() {
 				projectIconView(st, hub, sess.ProjectDir(), nil, detailSize)
-				kit.CutTip(ui.Text(session.ProjectName(sess.ProjectDir())).Style(
+				kit.CutTip(ui.Text(project).Style(
 					style.FontSize(detailSize),
 					style.TextColor(style.Palette.TextMuted),
 					style.SingleLine(true),
@@ -123,7 +145,7 @@ func sessionPaletteItems(st *State, hub *session.Hub, query string, detailSize f
 						theme.StaticIcon(ic, 14, col)
 					}
 				}
-				ui.Text(shortAge(max(sess.UpdatedAt, sess.CreatedAt), now)).Style(
+				ui.Text(shortAge(max(sess.UpdatedAt, sess.CreatedAt), time.Now())).Style(
 					style.FontSize(detailSize),
 					style.TextColor(style.Palette.TextMuted),
 					style.MinWidth(28),
@@ -134,7 +156,7 @@ func sessionPaletteItems(st *State, hub *session.Hub, query string, detailSize f
 		if sess.ParentSessionID != "" {
 			item.Mark = func() { theme.Glyph("split", 12, style.Palette.TextMuted) }
 		}
-		out = append(out, item)
+		out = append(out, sessionEntry{item: item, text: strings.ToLower(item.Title + "\x00" + project + "\x00" + sess.Cwd)})
 	}
 	return out
 }

@@ -43,7 +43,7 @@ func (s *State) revealGitFile(relPath string) {
 	if s.gitFeedEl == nil || diff == nil {
 		return
 	}
-	files := filterGitFiles(diff.Files, s.GitSearchQuery.Peek())
+	files := s.gitIndexOf(diff).files(s.GitSearchQuery.Peek())
 	if i := slices.IndexFunc(files, func(f gateway.GitDiffFile) bool { return f.Path == relPath }); i >= 0 {
 		s.gitFeedEl.ScrollTo(i, style.Start, ui.Smooth)
 	}

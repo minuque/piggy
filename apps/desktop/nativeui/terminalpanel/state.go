@@ -73,6 +73,7 @@ type State struct {
 	ActiveSession *ui.Signal[string]
 	ActivePaneID  *ui.Signal[string]
 	Rev           *ui.Signal[uint64]
+	Synced        *ui.Signal[uint64]
 	Actions       Actions
 
 	openMu      sync.Mutex
@@ -92,6 +93,7 @@ func NewState() *State {
 		ActiveSession: ui.NewSignal(""),
 		ActivePaneID:  ui.NewSignal(""),
 		Rev:           ui.NewSignal(uint64(0)),
+		Synced:        ui.NewSignal(uint64(0)),
 		panes:         make(map[string][]*Pane),
 		activeBySes:   make(map[string]string),
 		runID:         strconv.FormatInt(time.Now().Unix(), 36),
@@ -124,7 +126,7 @@ func (s *State) SyncSession(sessionID, cwd string) {
 	s.mu.Unlock()
 	s.ActiveSession.Set(sessionID)
 	s.ActivePaneID.Set(active)
-	s.Rev.Update(func(v uint64) uint64 { return v + 1 })
+	s.Synced.Update(func(v uint64) uint64 { return v + 1 })
 }
 
 func (s *State) Toggle(sessionID, cwd string) {
@@ -346,13 +348,13 @@ func (s *State) watchPorts(pane *Pane) {
 			if pane.Term == nil {
 				return
 			}
-			s.refreshPorts(pane, pane.Term.Text())
+			s.refreshPorts(pane, extractCandidatePorts(pane.Term.Text()))
 		}
 	}
 }
 
-func (s *State) refreshPorts(pane *Pane, text string) {
-	live := probeListeningPorts(extractCandidatePorts(text))
+func (s *State) refreshPorts(pane *Pane, candidates []int) {
+	live := probeListeningPorts(candidates)
 	s.mu.Lock()
 	if pane.Status != "running" || slices.Equal(pane.Ports, live) {
 		s.mu.Unlock()

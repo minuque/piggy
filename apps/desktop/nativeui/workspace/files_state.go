@@ -32,7 +32,7 @@ func (s *State) loadDir(hub *session.Hub, dirPath string, force bool) {
 		dirPath = "."
 	}
 	s.mu.Lock()
-	if _, ok := s.dirCache[dirPath]; ok && !force || s.dirLoading[dirPath] {
+	if _, ok := s.dirNodes[dirPath]; ok && !force || s.dirLoading[dirPath] {
 		s.mu.Unlock()
 		return
 	}
@@ -51,7 +51,7 @@ func (s *State) loadDir(hub *session.Hub, dirPath string, force bool) {
 			}
 			delete(s.dirLoading, dirPath)
 			if err == nil {
-				s.dirCache[dirPath] = entries
+				s.setDir(dirPath, entries)
 			}
 			s.mu.Unlock()
 			s.FileTreeRev.Set(s.FileTreeRev.Peek() + 1)

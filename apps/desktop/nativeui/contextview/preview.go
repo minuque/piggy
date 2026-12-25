@@ -35,11 +35,12 @@ func PreviewDialog(ts *theme.ThemeState, st *State, hub *session.Hub) {
 		listOpen := ui.NewSignal(true)
 		detailMode := ui.NewSignal(detailModePreview)
 
-		rows := func() []previewRow {
-			return previewRows(preview.Get(), activeTab.Get(), order.Get(), filter.Get())
-		}
+		index := ui.NewMemo(func() *previewIndex { return newPreviewIndex(preview.Get()) })
+		rows := ui.NewMemoFunc(func() []previewRow {
+			return previewRows(index.Get(), activeTab.Get(), order.Get(), filter.Get())
+		}, nil).Get
 		hasChanges := func() bool {
-			return previewTabHasChanges(preview.Get(), activeTab.Get())
+			return index.Get().stats[activeTab.Get()].changed
 		}
 		current := func() (gateway.ContextPreviewItem, bool) {
 			return previewItem(preview.Get(), chosen.Get())
@@ -97,7 +98,7 @@ func PreviewDialog(ts *theme.ThemeState, st *State, hub *session.Hub) {
 		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 			viewPreviewTopBar(ts, st, filter, order, func() { load(true) })
 			ui.Divider()
-			viewPreviewNavBar(ts, st, preview, activeTab, listOpen, order, hasChanges)
+			viewPreviewNavBar(ts, st, preview, index.Get, activeTab, listOpen, order, hasChanges)
 			ui.Divider()
 			viewPreviewSplit(st, listOpen, func() {
 				ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
@@ -236,7 +237,7 @@ func viewPreviewTopBar(ts *theme.ThemeState, st *State, filter *ui.Signal[string
 	})
 }
 
-func viewPreviewNavBar(ts *theme.ThemeState, st *State, preview *ui.Signal[*gateway.ContextUsagePreview], activeTab *ui.Signal[string], listOpen *ui.Signal[bool], order *ui.Signal[int], hasChanges func() bool) {
+func viewPreviewNavBar(ts *theme.ThemeState, st *State, preview *ui.Signal[*gateway.ContextUsagePreview], index func() *previewIndex, activeTab *ui.Signal[string], listOpen *ui.Signal[bool], order *ui.Signal[int], hasChanges func() bool) {
 	groups := contextGroups(nil)
 	ids := make([]string, 0, len(groups)+1)
 	ids = append(ids, previewTabAll)
@@ -295,8 +296,8 @@ func viewPreviewNavBar(ts *theme.ThemeState, st *State, preview *ui.Signal[*gate
 					}
 					active := func() bool { return sel.Get() == idx }
 					tokText := func() string {
-						if p := preview.Get(); p != nil {
-							return formatTokens(previewTabTokens(p, tabID))
+						if preview.Get() != nil {
+							return formatTokens(index().stats[tabID].tokens)
 						}
 						if u := st.UsageSig.Get(); u != nil {
 							if tabID == previewTabAll {
@@ -353,7 +354,7 @@ func viewPreviewNavBar(ts *theme.ThemeState, st *State, preview *ui.Signal[*gate
 							s.MaxLines(1),
 						)
 						ui.Text(tokText).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.MaxLines(1))
-						ui.Show(func() bool { return tabID != previewTabAll && previewTabHasChanges(preview.Get(), tabID) }, func() {
+						ui.Show(func() bool { return tabID != previewTabAll && index().stats[tabID].changed }, func() {
 							ui.Box().Style(s.Width(5), s.Height(5), s.Radius(theme.RadiusFull), s.NoShrink(true), s.Background(s.Palette.Warning))
 						})
 					})

@@ -16,16 +16,16 @@ import (
 )
 
 func viewGitPane(ts *theme.ThemeState, st *State, hub *session.Hub, actions Actions) {
-	viewPaneSplit(st, func() { viewGitLeftRail(ts, st, hub) }, func() { viewGitRightFeed(ts, st, hub, actions) })
+	index := func() *gitIndex { return st.gitIndexOf(st.GitDiff.Get()) }
+	viewPaneSplit(st, func() { viewGitLeftRail(ts, st, hub, index) }, func() { viewGitRightFeed(ts, st, hub, actions, index) })
 }
 
-func viewGitLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
-	roots := func() []*GitTreeNode {
-		diff := st.GitDiff.Get()
-		if diff == nil {
-			return nil
-		}
-		return buildGitTree(diff.Files, st.GitSearchQuery.Get())
+func viewGitLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub, index func() *gitIndex) {
+	roots := ui.NewMemoFunc(func() []*GitTreeNode { return index().roots(st.GitSearchQuery.Get()) }, nil)
+	type shownTree struct {
+		query    string
+		empty    bool
+		expanded *ui.Set[string]
 	}
 
 	rail := ui.Column().Style(
@@ -48,13 +48,14 @@ func viewGitLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
 				)
 		})
 		ui.Box().Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0)).Children(func() {
-			ui.Dynamic(func() {
-				q := strings.TrimSpace(st.GitSearchQuery.Get())
-				if len(roots()) == 0 && q != "" {
+			ui.DynamicOn(func() shownTree {
+				return shownTree{strings.TrimSpace(st.GitSearchQuery.Get()), len(roots.Get()) == 0, st.GitTreeExpanded.Get()}
+			}, func(shown shownTree) {
+				if shown.empty && shown.query != "" {
 					kit.EmptyState(kit.EmptyStateSpec{
 						Size:  kit.EmptyMenu,
 						Kind:  kit.EmptyNoResults,
-						Title: locales.EmptyFileFilterNoMatch(q),
+						Title: locales.EmptyFileFilterNoMatch(shown.query),
 					})
 					return
 				}
@@ -83,7 +84,7 @@ func viewGitLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
 						})
 					},
 				)
-				tree.Expanded(st.GitTreeExpanded.Peek())
+				tree.Expanded(shown.expanded)
 				styleTree(tree, st.GitTreeChosen)
 				tree.OnActivate(func(n *GitTreeNode) {
 					if !n.IsDir {
@@ -331,7 +332,7 @@ func viewCommitsResizeHandle(st *State, railH func() float32) {
 	})
 }
 
-func viewGitRightFeed(ts *theme.ThemeState, st *State, hub *session.Hub, actions Actions) {
+func viewGitRightFeed(ts *theme.ThemeState, st *State, hub *session.Hub, actions Actions, index func() *gitIndex) {
 	ui.Column().Style(
 		style.Width(style.Fill),
 		style.Height(style.Fill),
@@ -351,19 +352,13 @@ func viewGitRightFeed(ts *theme.ThemeState, st *State, hub *session.Hub, actions
 				viewGitActions(st, hub)
 			}).Label(locales.WorkspaceGit()).Style(style.Gap(theme.SpaceHalf), style.Padding(0), style.NoShrink(true))
 		})
-		viewGitFeed(ts, st, hub, actions)
+		viewGitFeed(ts, st, hub, actions, index)
 	})
 }
 
-func viewGitFeed(ts *theme.ThemeState, st *State, hub *session.Hub, actions Actions) {
+func viewGitFeed(ts *theme.ThemeState, st *State, hub *session.Hub, actions Actions, index func() *gitIndex) {
 	c := ui.Current()
-	files := func() []gateway.GitDiffFile {
-		diff := st.GitDiff.Get()
-		if diff == nil {
-			return nil
-		}
-		return filterGitFiles(diff.Files, st.GitSearchQuery.Get())
-	}
+	files := ui.NewMemoFunc(func() []gateway.GitDiffFile { return index().files(st.GitSearchQuery.Get()) }, nil).Get
 	diffState := func(entry *gitFileEntry, path string) *editor.DiffState {
 		font := editor.Font{Family: ts.MonoFont(), Size: ts.CodeSize.Get()}
 		return st.diffStateFor(entry, path, st.GitDiffSplit.Get(), st.GitDiffIgnoreWS.Get(), font, theme.CodeEditorTheme(c.Theme()), c.Theme().Dark)

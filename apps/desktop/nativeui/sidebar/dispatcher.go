@@ -5,6 +5,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
@@ -23,22 +24,26 @@ func dispatcherEntry(hub *session.Hub) DispatcherEntry {
 		e.ID = hub.Dispatcher.ID
 		e.State = hub.SessionState(e.ID)
 	}
-	for i, row := range hub.AttentionRows() {
-		if row.Group == session.AttentionRunning {
-			e.Running++
+	best := 0
+	for i := range hub.Dispatches {
+		r := &hub.Dispatches[i]
+		if r.Closed() {
 			continue
 		}
-		if i == 0 {
-			switch row.Group {
-			case session.AttentionWaiting:
-				e.State = "waiting"
-			case session.AttentionFailed:
-				e.State = "error"
-			default:
-				e.State = "unread"
-			}
+		state := "unread"
+		switch r.Status {
+		case gateway.DispatchRunning:
+			e.Running++
+			continue
+		case gateway.DispatchWaiting:
+			state = "waiting"
+		case gateway.DispatchFailed:
+			state = "error"
 		}
 		e.Attention++
+		if rank := session.StatePriority(state); rank > best {
+			best, e.State = rank, state
+		}
 	}
 	return e
 }

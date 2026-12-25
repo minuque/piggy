@@ -225,15 +225,6 @@ func projectIconSpec(hub *session.Hub, cwd string) theme.ProjectIconSpec {
 	if hub == nil {
 		return theme.ProjectIconSpec{}
 	}
-	ic, ok := session.ProjectIconFor(hub.Prefs, cwd)
-	if !ok {
-		return theme.ProjectIconSpec{}
-	}
-	return theme.ProjectIconSpec{
-		Kind:    ic.Kind,
-		Glyph:   ic.Glyph,
-		Color:   ic.Color,
-		Emoji:   ic.Emoji,
-		DataURL: ic.DataURL,
-	}
+	ic, _ := session.ProjectIconFor(hub.Prefs, cwd)
+	return theme.ProjectIconSpec(ic)
 }

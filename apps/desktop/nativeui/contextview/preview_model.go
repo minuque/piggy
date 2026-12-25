@@ -209,90 +209,105 @@ func previewTokens(it gateway.ContextPreviewItem) string {
 	return "≈" + formatTokens(it.Tokens)
 }
 
-func previewMatchesTab(it gateway.ContextPreviewItem, tab string) bool {
-	if tab == previewTabAll || tab == "" {
-		return true
-	}
-	g, ok := contextGroupByKey(nil, tab)
-	if !ok {
-		return true
-	}
-	return slices.ContainsFunc(g.parts, func(part contextPart) bool { return part.key == it.Bucket })
+type previewEntry struct {
+	item  gateway.ContextPreviewItem
+	group string
+	head  string
+	body  string
 }
 
-func previewMatchesQuery(it gateway.ContextPreviewItem, q string) bool {
-	if q == "" {
-		return true
-	}
-	for _, field := range []string{it.Label, it.Subtitle, it.SourceDetail, previewTitle(it), previewKindLabel(it.Kind), it.Content} {
-		if strings.Contains(strings.ToLower(field), q) {
-			return true
-		}
-	}
-	if chip, ok := previewSourceChip(it); ok && strings.Contains(strings.ToLower(chip.text), q) {
-		return true
-	}
-	return false
+func (e *previewEntry) matches(q string) bool {
+	return q == "" || strings.Contains(e.head, q) || strings.Contains(e.body, q)
 }
 
-func previewTabTokens(p *gateway.ContextUsagePreview, tab string) int {
+type previewStat struct {
+	tokens  int
+	changed bool
+}
+
+type previewIndex struct {
+	items    []previewEntry
+	removed  []previewEntry
+	stats    map[string]previewStat
+	readable bool
+}
+
+func newPreviewIndex(p *gateway.ContextUsagePreview) *previewIndex {
+	x := &previewIndex{stats: map[string]previewStat{}}
 	if p == nil {
-		return 0
+		return x
 	}
-	total := 0
-	for _, it := range p.Items {
-		if previewMatchesTab(it, tab) {
-			total += it.Tokens
+	groupOf := map[string]string{}
+	for _, g := range contextGroups(nil) {
+		for _, part := range g.parts {
+			groupOf[part.key] = g.key
 		}
 	}
-	return total
+	index := func(items []gateway.ContextPreviewItem, removed bool) []previewEntry {
+		out := make([]previewEntry, len(items))
+		for i, it := range items {
+			group := groupOf[it.Bucket]
+			out[i] = previewEntry{item: it, group: group}
+			for _, tab := range []string{previewTabAll, group} {
+				stat := x.stats[tab]
+				if !removed {
+					stat.tokens += it.Tokens
+				}
+				stat.changed = stat.changed || removed || it.Change == "added" || it.Change == "changed"
+				x.stats[tab] = stat
+			}
+		}
+		return out
+	}
+	x.items, x.removed = index(p.Items, false), index(p.Removed, true)
+	return x
 }
 
-func previewTabHasChanges(p *gateway.ContextUsagePreview, tab string) bool {
-	if p == nil {
-		return false
+func (x *previewIndex) readText() {
+	if x.readable {
+		return
 	}
-	for _, it := range p.Removed {
-		if previewMatchesTab(it, tab) {
-			return true
+	x.readable = true
+	for _, list := range [][]previewEntry{x.items, x.removed} {
+		for i := range list {
+			e := &list[i]
+			head := []string{e.item.Label, e.item.Subtitle, e.item.SourceDetail, previewTitle(e.item), previewKindLabel(e.item.Kind)}
+			if chip, ok := previewSourceChip(e.item); ok {
+				head = append(head, chip.text)
+			}
+			e.head = strings.ToLower(strings.Join(head, "\x00"))
+			e.body = strings.ToLower(e.item.Content)
 		}
 	}
-	for _, it := range p.Items {
-		if previewMatchesTab(it, tab) && (it.Change == "added" || it.Change == "changed") {
-			return true
-		}
-	}
-	return false
 }
 
-func previewRows(p *gateway.ContextUsagePreview, tab string, order int, query string) []previewRow {
-	if p == nil {
-		return nil
-	}
+func previewRows(x *previewIndex, tab string, order int, query string) []previewRow {
 	q := strings.ToLower(strings.TrimSpace(query))
+	if q != "" {
+		x.readText()
+	}
+	shows := func(e *previewEntry) bool { return (tab == previewTabAll || e.group == tab) && e.matches(q) }
 	var rows []previewRow
 	if order == previewChanges {
-		for i, it := range p.Removed {
-			if previewMatchesTab(it, tab) && previewMatchesQuery(it, q) {
-				rows = append(rows, previewRow{key: -i - 1, item: it, mark: "−", showDot: tab == previewTabAll})
+		for i := range x.removed {
+			if e := &x.removed[i]; shows(e) {
+				rows = append(rows, previewRow{key: -i - 1, item: e.item, mark: "−", showDot: tab == previewTabAll})
 			}
 		}
 	}
-	for i, it := range p.Items {
-		if !previewMatchesTab(it, tab) || !previewMatchesQuery(it, q) {
-			continue
-		}
+	for i := range x.items {
+		e := &x.items[i]
 		mark := ""
-		switch it.Change {
+		switch e.item.Change {
 		case "added":
 			mark = "+"
 		case "changed":
 			mark = "~"
 		}
-		if order == previewChanges && mark == "" {
+		if order == previewChanges && mark == "" || !shows(e) {
 			continue
 		}
-		rows = append(rows, previewRow{key: i, item: it, mark: mark, showDot: tab == previewTabAll})
+		rows = append(rows, previewRow{key: i, item: e.item, mark: mark, showDot: tab == previewTabAll})
 	}
 	var kinds []string
 	totals := map[string]int{}

@@ -23,14 +23,15 @@ type Child struct {
 	Label string
 }
 
-func (s *State) childRows(hub *session.Hub, parentID string) []RowItem {
+func (s *State) childRows(b folderBuilder, parentID string) []RowItem {
+	hub := b.hub
 	var out []RowItem
 	if s.ChildrenOf != nil {
 		for _, c := range s.ChildrenOf(parentID) {
 			out = append(out, RowItem{Kind: "child", ChildKind: c.Kind, ChildID: c.ID, ParentID: parentID, Title: c.Label, Indent: 1})
 		}
 	}
-	for _, sub := range hub.SubagentsOf(parentID) {
+	for _, sub := range b.subagents[parentID] {
 		if _, archived := hub.Archives[sub.ID]; archived && sub.ID != hub.ActiveSessionID {
 			continue
 		}

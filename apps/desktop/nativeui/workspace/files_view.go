@@ -34,7 +34,12 @@ func viewFilesPane(ts *theme.ThemeState, st *State, hub *session.Hub, actions Ac
 func viewFilesLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
 	roots := func() []*FileTreeNode {
 		st.FileTreeRev.Get()
-		return st.buildFileTreeRoots()
+		return st.nodesIn(".")
+	}
+	type shownFiles struct {
+		query    string
+		empty    bool
+		expanded *ui.Set[string]
 	}
 
 	ui.Column().Style(
@@ -55,15 +60,22 @@ func viewFilesLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
 		})
 
 		ui.Box().Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0)).Children(func() {
-			ui.Dynamic(func() {
-				q := strings.TrimSpace(st.FileFilter.Get())
+			ui.DynamicOn(func() shownFiles {
+				if q := strings.TrimSpace(st.FileFilter.Get()); q != "" {
+					return shownFiles{query: q}
+				}
+				return shownFiles{empty: len(roots()) == 0, expanded: st.FileTreeExpanded.Get()}
+			}, func(shown shownFiles) {
+				q := shown.query
 				switch {
 				case strings.HasPrefix(q, "?"):
-					viewContentSearchResults(ts, st, hub, strings.TrimSpace(strings.TrimPrefix(q, "?")))
+					ui.Dynamic(func() {
+						viewContentSearchResults(ts, st, hub, strings.TrimSpace(strings.TrimPrefix(q, "?")))
+					})
 				case q != "":
-					viewFilteredFileResults(ts, st, hub)
+					ui.Dynamic(func() { viewFilteredFileResults(ts, st, hub) })
 				default:
-					if len(roots()) == 0 {
+					if shown.empty {
 						kit.EmptyState(kit.EmptyStateSpec{
 							Size:  kit.EmptyRow,
 							Kind:  kit.EmptyFirstUse,
@@ -78,7 +90,7 @@ func viewFilesLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
 							if !n.IsDir {
 								return nil
 							}
-							return n.Children
+							return st.nodesIn(n.Path)
 						},
 						func(n *FileTreeNode, r ui.TreeRow) {
 							node := n
@@ -95,7 +107,7 @@ func viewFilesLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
 							})
 						},
 					)
-					tree.Expanded(st.FileTreeExpanded.Peek())
+					tree.Expanded(shown.expanded)
 					styleTree(tree, st.FileTreeChosen)
 					tree.OnActivate(func(n *FileTreeNode) {
 						if !n.IsDir {

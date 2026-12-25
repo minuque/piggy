@@ -335,10 +335,6 @@ func groupedMentionItems(files, sessions []MenuItem, query string) []MenuItem {
 	return out
 }
 
-func SlashCandidates(hub *session.Hub, query string, alone bool) []MenuItem {
-	return groupedSlashCandidates(hub, query, alone, nil)
-}
-
 func groupedSlashCandidates(hub *session.Hub, query string, alone bool, settings []MenuItem) []MenuItem {
 	q := strings.ToLower(strings.TrimSpace(query))
 	seen := make(map[string]bool)

@@ -35,8 +35,9 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub) {
 }
 
 func viewBody(st *State, hub *session.Hub) {
+	index := ui.NewMemo(func() *treeIndex { return newTreeIndex(st.Tree.Get()) })
 	rows := ui.NewMemoFunc(func() []Row {
-		return Rows(st.Tree.Get(), Filter(st.Filter.Get()), st.Query.Get())
+		return index.Get().rows(Filter(st.Filter.Get()), st.Query.Get())
 	}, nil)
 	var list *ui.ListElement[Row, string]
 

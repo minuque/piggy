@@ -249,13 +249,20 @@ func (w *Workbench) sessionChildrenKey() string {
 	if w.browser != nil {
 		w.browser.Rev.Get()
 	}
-	var b strings.Builder
-	for _, s := range w.hub.AllSessions() {
-		for _, c := range w.sessionChildren(s.ID) {
-			b.WriteString(s.ID + "\x00" + c.Kind + "\x00" + c.ID + "\x00" + c.Label + "\n")
+	var lines []string
+	collect := func(id string) {
+		for _, c := range w.sessionChildren(id) {
+			lines = append(lines, id+"\x00"+c.Kind+"\x00"+c.ID+"\x00"+c.Label)
 		}
 	}
-	return b.String()
+	for i := range w.hub.Sessions {
+		collect(w.hub.Sessions[i].ID)
+	}
+	for id := range w.hub.Drafts {
+		collect(id)
+	}
+	slices.Sort(lines)
+	return strings.Join(lines, "\n")
 }
 
 func (w *Workbench) currentSessionChild() string {

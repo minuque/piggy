@@ -131,6 +131,7 @@ type State struct {
 	quoteEdit            quoteEdit
 	Queue                queueTray
 	shellBang            string
+	modelSource          modelSource
 }
 
 func NewState() *State {
@@ -158,7 +159,7 @@ func NewState() *State {
 		AnswerSig:            ui.NewSignal(Answer{}),
 		GuardRev:             ui.NewSignal(uint64(0)),
 		guard:                NewTypingGuard(),
-		AttachmentsSig:       ui.NewSignalFunc([]session.StagedAttachment(nil), nil),
+		AttachmentsSig:       ui.NewSignalFunc([]session.StagedAttachment(nil), func(a, b []session.StagedAttachment) bool { return len(a)+len(b) == 0 }),
 		PastedSig:            ui.NewSignalFunc([]string(nil), slices.Equal),
 		StashEntriesSig:      ui.NewSignalFunc([]session.StashEntry(nil), slices.Equal),
 		StashOpen:            ui.NewSignal(false),
@@ -481,7 +482,7 @@ func (s *State) SyncHub(ts *theme.ThemeState, hub *session.Hub) {
 	model, curLevel, hasModel := hub.ActiveModel()
 	s.HasModelPicker.Set(hasTarget)
 	s.CurrentModelSig.Set(model)
-	if hasModel && findModelMeta(hub.AvailableModels(), model.Provider, model.ID) != nil {
+	if hasModel && findModelMeta(hub.Models, model) != nil {
 		levels := hub.ThinkingOptionsForActive()
 		s.ThinkingLevelsSig.Set(levels)
 		if len(levels) > 0 && curLevel == "" && hub.Transcript != nil {
@@ -492,7 +493,7 @@ func (s *State) SyncHub(ts *theme.ThemeState, hub *session.Hub) {
 		s.ThinkingLevelsSig.Set(nil)
 		s.CurrentThinkingSig.Set("")
 	}
-	s.ModelRev.Update(func(v uint64) uint64 { return v + 1 })
+	s.syncModelSource(hub)
 	s.UpdateMultiline(ts, hub)
 }
 
