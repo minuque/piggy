@@ -24,6 +24,7 @@ import {
   contentText,
   distributeBucketTokens,
   estimateContent,
+  estimateField,
   estimateText,
   firstLineSummary,
   lastCompactionOf,
@@ -119,6 +120,7 @@ function textItem(
   label: string | undefined,
   text: string,
   meta?: ItemMeta,
+  owner?: object,
 ): Item {
   return {
     bucket,
@@ -127,7 +129,7 @@ function textItem(
     ...(meta?.subtitle ? { subtitle: meta.subtitle } : {}),
     ...(meta?.source ? { source: meta.source } : {}),
     ...(meta?.sourceDetail ? { sourceDetail: meta.sourceDetail } : {}),
-    weight: estimateText(text),
+    weight: owner ? estimateField(owner, text) : estimateText(text),
     content: () => text,
   }
 }
@@ -380,18 +382,20 @@ function messageItems(messages: unknown[], model: ModelRef | undefined): Item[][
                 kind: "toolCall",
                 label: String(block.name),
                 ...(subtitle ? { subtitle } : {}),
-                weight: estimateText(block.name) + estimateText(block.arguments),
+                weight: estimateText(block.name) + estimateField(block, block.arguments),
                 content: () => json(block.arguments),
               },
             ]
           }
 
           if (block.type === "text" && block.text) {
-            return [textItem("conversation", "assistant", undefined, block.text)]
+            return [textItem("conversation", "assistant", undefined, block.text, undefined, block)]
           }
 
           if (block.type === "thinking" && block.thinking && keepsThinking) {
-            return [textItem("conversation", "thinking", undefined, block.thinking)]
+            return [
+              textItem("conversation", "thinking", undefined, block.thinking, undefined, block),
+            ]
           }
 
           return []
