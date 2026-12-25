@@ -1,90 +1,12 @@
-import { SessionManager, type SessionEntry } from "@earendil-works/pi-coding-agent"
-import type { SessionCard, TranscriptItem } from "@piggy/protocol"
-import type { IndexedSession } from "./session-index.js"
-import { TranscriptProjection } from "./transcript.js"
+import type { SessionEntry } from "@earendil-works/pi-coding-agent"
+import type { ModelRef } from "@piggy/protocol"
 
-function transcriptText(item: TranscriptItem): string {
-  if (item.role === "task" || item.role === "system" || item.role === "shell") return ""
-  return item.content
-    .filter((block): block is { type: "text"; text: string } => block.type === "text")
-    .map((block) => block.text)
-    .join("")
-}
+export function modelFromBranch(entries: readonly SessionEntry[]): ModelRef | undefined {
+  for (let index = entries.length - 1; index >= 0; index -= 1) {
+    const entry = entries[index]!
 
-function isRetryErrorItem(item: TranscriptItem): boolean {
-  if (item.role !== "assistant") return false
-
-  if (item.status !== "error" && item.status !== "aborted") return false
-  return transcriptText(item).length === 0
-}
-
-function conversationItemCount(items: readonly TranscriptItem[]): number {
-  let count = 0
-
-  for (const item of items) {
-    if (item.role !== "user" && item.role !== "assistant" && item.role !== "tool") continue
-
-    if (isRetryErrorItem(item)) continue
-    count += 1
+    if (entry.type === "model_change") return { provider: entry.provider, id: entry.modelId }
   }
 
-  return count
-}
-
-export function conversationMessageCount(entries: readonly SessionEntry[]): number {
-  return conversationItemCount(new TranscriptProjection().transcript(entries))
-}
-
-export function modelFromBranch(
-  entries: readonly SessionEntry[],
-): { provider: string; id: string } | undefined {
-  let model: { provider: string; id: string } | undefined
-
-  for (const entry of entries) {
-    if (entry.type !== "model_change") continue
-    model = { provider: entry.provider, id: entry.modelId }
-  }
-
-  return model
-}
-
-function cardOf(info: IndexedSession): SessionCard {
-  const card = branchCardOf(info)
-  return info.firstMessage && !card.firstMessage
-    ? { ...card, firstMessage: info.firstMessage }
-    : card
-}
-
-function branchCardOf(info: IndexedSession): SessionCard {
-  if (info.card) return info.card
-
-  try {
-    const branch = SessionManager.open(info.path).getBranch()
-    const model = modelFromBranch(branch)
-    return {
-      id: info.id,
-      messageCount: conversationMessageCount(branch),
-      ...(model ? { model } : {}),
-    }
-  } catch {
-    return { id: info.id, messageCount: 0 }
-  }
-}
-
-export class SessionCardCache {
-  private readonly cache = new Map<string, { version: string; card: SessionCard }>()
-
-  list(infos: readonly IndexedSession[]): SessionCard[] {
-    const live = new Set(infos.map((info) => info.path))
-
-    for (const path of this.cache.keys()) if (!live.has(path)) this.cache.delete(path)
-    return infos.map((info) => {
-      const cached = this.cache.get(info.path)
-
-      if (cached?.version === info.version) return cached.card
-      const card = cardOf(info)
-      this.cache.set(info.path, { version: info.version, card })
-      return card
-    })
-  }
+  return undefined
 }

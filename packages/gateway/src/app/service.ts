@@ -62,7 +62,6 @@ import {
   recentSessionCwd,
   serializeEntries,
   sessionListName,
-  SessionCardCache,
   SessionFileWatcher,
   SessionIndex,
   TranscriptReader,
@@ -133,7 +132,6 @@ export class PiHostService implements SessionService {
   private runtimePromise?: Promise<Runtime>
   private sessionsCache: { expiresAt: number; infos: IndexedSession[] } | undefined
   private readonly sessionIndex: SessionIndex
-  private readonly cards = new SessionCardCache()
   private readonly transcripts = new TranscriptReader({
     live: (id) => this.activeSessions.get(id),
     findPath: (id) => this.findSessionPath(id),
@@ -244,8 +242,7 @@ export class PiHostService implements SessionService {
 
   async listSessionCards(): Promise<SessionCard[]> {
     this.sessionsCache = undefined
-    const infos = await this.refreshSessionPaths()
-    return this.cards.list(infos)
+    return (await this.refreshSessionPaths()).map((info) => info.card)
   }
 
   listModels(): Promise<{

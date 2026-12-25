@@ -66,7 +66,7 @@ export {
 } from "./item-convert.js"
 export { MessageQueue, type QueueHost } from "./message-queue.js"
 export { parsePiggyUiCard } from "./piggy-ui-card.js"
-export { conversationMessageCount, modelFromBranch, SessionCardCache } from "./session-card.js"
+export { modelFromBranch } from "./session-card.js"
 export {
   exportSessionFile,
   serializeEntries,
@@ -78,12 +78,7 @@ export { firstUserMessageText, recentSessionCwd, sessionListName } from "./sessi
 export type { AgentNote } from "./agent-notes.js"
 export { ACCESS_ENTRY, readRecordedLoadout, readSessionAccess } from "./session-access.js"
 export { PiHostSession } from "./session-runtime.js"
-export {
-  activityTime,
-  indexSessionStream,
-  indexSessionText,
-  type IndexedSession,
-} from "./session-scan.js"
+export { activityTime, indexSessionText, type IndexedSession } from "./session-scan.js"
 export { SessionFileWatcher, type SessionFileWatcherOptions } from "./session-watcher.js"
 export {
   collectDescribedToolCalls,
