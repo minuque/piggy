@@ -26,7 +26,6 @@ func viewLightboxFilmstrip(st *State) {
 			curIdx := st.LightboxIndex.Get()
 			for i, item := range imgs {
 				idx := i
-				src := item.Source
 				active := idx == curIdx
 				borderCol := theme.MediaLine
 				opacity := float32(0.58)
@@ -57,7 +56,11 @@ func viewLightboxFilmstrip(st *State) {
 						st.LightboxIndex.Set(idx)
 					})
 				btn.Children(func() {
-					ui.Image(func() ui.ImageSource { return src }).Fit(ui.Cover).Style(style.Width(style.Fill), style.Height(style.Fill))
+					src := func() ui.ImageSource { return item.Source }
+					if item.Source == nil {
+						src = st.Images.Thumb(item.Ref)
+					}
+					ui.Image(src).Fit(ui.Cover).Style(style.Width(style.Fill), style.Height(style.Fill))
 				})
 			}
 		})
@@ -67,6 +70,7 @@ func viewLightboxFilmstrip(st *State) {
 func viewLightboxToolbar(
 	ts *theme.ThemeState,
 	st *State,
+	source func() lightboxSource,
 	currentMetrics func() (float32, float32, float32, float32, float32),
 	zoomSig *ui.Signal[float32],
 	setZoom func(float32),
@@ -112,7 +116,7 @@ func viewLightboxToolbar(
 				if cur.Title != "" {
 					parts = append(parts, cur.Title)
 				}
-				if w, h := ui.ImageSize(cur.Source); w > 0 && h > 0 {
+				if w, h := ui.ImageSize(source().src); w > 0 && h > 0 {
 					parts = append(parts, fmt.Sprintf("%d × %d", int(w), int(h)))
 				}
 				if len(imgs) > 1 {

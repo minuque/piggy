@@ -1,10 +1,20 @@
 package kit
 
 import (
+	"bytes"
+	"context"
 	"encoding/base64"
+	"image"
+	"image/png"
 	"os"
 	"path/filepath"
+	"runtime"
+	"strconv"
+	"sync/atomic"
 	"testing"
+	"time"
+
+	"github.com/egoist/mygo/ui"
 )
 
 func TestDecodeDataURLSVG(t *testing.T) {
@@ -29,8 +39,71 @@ func TestDecodeImageFileRejectsUnsafeFiles(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, path := range []string{"", "a.png", dir, big, filepath.Join(dir, "missing.png"), `\\127.0.0.1\share\a.png`} {
-		if _, err := decodeImageFile(path); err == nil {
+		if _, err := ReadImageFile(path); err == nil {
 			t.Fatalf("%q was accepted", path)
 		}
+	}
+}
+
+func TestThumbsLoadOnceAndGoWithTheirViews(t *testing.T) {
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, image.NewRGBA(image.Rect(0, 0, 1024, 64))); err != nil {
+		t.Fatal(err)
+	}
+	const images = 200
+	var fetches atomic.Int32
+	store := NewImageStore()
+	open := ui.NewSignal(true)
+	var srcs []func() ui.ImageSource
+	tt := ui.NewTester(func() {
+		ui.Show(open, func() {
+			for i := range 2 * images {
+				srcs = append(srcs, store.Thumb(ImageRef{Key: strconv.Itoa(i % images), Fetch: func(context.Context) (EncodedImage, error) {
+					fetches.Add(1)
+					return EncodedImage{Data: buf.Bytes(), MimeType: "image/png"}, nil
+				}}))
+				ui.Image(srcs[i])
+			}
+		})
+	}, 400, 400)
+	defer tt.Close()
+	ready := func() bool {
+		tt.Frame()
+		for _, src := range srcs {
+			if ui.Untrack(src) == nil {
+				return false
+			}
+		}
+		return true
+	}
+	for deadline := time.Now().Add(10 * time.Second); !ready(); time.Sleep(time.Millisecond) {
+		if time.Now().After(deadline) {
+			t.Fatal("the thumbnails did not load")
+		}
+	}
+	for range 20 {
+		tt.Frame()
+	}
+	if n := fetches.Load(); n != images {
+		t.Fatalf("fetched %d times for %d images", n, images)
+	}
+	if ui.Untrack(srcs[0]) != ui.Untrack(srcs[images]) {
+		t.Fatal("views of one image do not share it")
+	}
+	if w, _ := ui.ImageSize(ui.Untrack(srcs[0])); w != thumbMaxSide {
+		t.Fatalf("thumbnail width = %v", w)
+	}
+	open.Set(false)
+	srcs = nil
+	left := images
+	for deadline := time.Now().Add(10 * time.Second); left > 0 && time.Now().Before(deadline); time.Sleep(time.Millisecond) {
+		tt.Frame()
+		runtime.GC()
+		store.mu.Lock()
+		left = len(store.thumbs)
+		store.mu.Unlock()
+	}
+	if left > 0 {
+		t.Fatalf("%d thumbnails outlive their views", left)
 	}
 }

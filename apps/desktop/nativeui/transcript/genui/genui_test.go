@@ -11,7 +11,6 @@ import (
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
-	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
@@ -85,7 +84,7 @@ func TestLocalsKeepRecentCards(t *testing.T) {
 }
 
 func testHost() *Host {
-	host := NewHost(theme.NewThemeState(), kit.NewImageStore(func(fn func()) { fn() }))
+	host := NewHost(theme.NewThemeState())
 	host.Markdown = func(_, text string) { ui.Text(text) }
 	host.HoldPlace = func() {}
 	return host

@@ -3,7 +3,6 @@ package transcript
 import (
 	"cmp"
 	"fmt"
-	"slices"
 	"strings"
 
 	"github.com/egoist/mygo/style"
@@ -52,19 +51,11 @@ func fitPreviewSize(w, h, maxW, maxH float32) (float32, float32) {
 	return max(48, w*scale), max(36, h*scale)
 }
 
-func (s *State) resolveThumbs(specs []ToolThumbSpec) (sources []ui.ImageSource, decoded []LightboxImage, decodedIdx []int, waiting []bool) {
-	sources = make([]ui.ImageSource, len(specs))
-	decodedIdx = make([]int, len(specs))
-	waiting = make([]bool, len(specs))
-	for i, spec := range specs {
-		decodedIdx[i] = -1
-		sources[i], waiting[i] = s.thumbSource(spec)
-		if sources[i] != nil {
-			decodedIdx[i] = len(decoded)
-			decoded = append(decoded, LightboxImage{Source: sources[i], Title: spec.Title})
-		}
-	}
-	return sources, decoded, decodedIdx, waiting
+func viewThumb(st *State, spec ToolThumbSpec, waiting func(), content func(src func() ui.ImageSource)) {
+	src := st.Images.Thumb(st.imageRef(spec))
+	ui.Loading(waiting, func() {
+		ui.Show(func() bool { return src() != nil }, func() { content(src) })
+	})
 }
 
 func viewToolMiniThumbs(ts *theme.ThemeState, st *State, keyPrefix string, specs []ToolThumbSpec, interactive bool) {
@@ -76,106 +67,76 @@ func viewToolMiniThumbs(ts *theme.ThemeState, st *State, keyPrefix string, specs
 	if !interactive {
 		thumbW, thumbH = 24, 18
 	}
-	ui.Dynamic(func() {
-		st.ImageRev.Get()
-		resolved, decoded, decodedIdx, waiting := st.resolveThumbs(specs)
-		if len(decoded) == 0 && !slices.Contains(waiting, true) {
-			return
-		}
-		shown := min(len(specs), maxShown)
-		rest := len(specs) - shown
-		ui.Row().Style(style.Align(style.Center), style.Gap(theme.Space1), style.NoShrink(true)).Children(func() {
-			if rest > 0 {
-				moreText := fmt.Sprintf("+%d", rest)
-				if interactive && len(decoded) > 0 {
-					targetIdx := decodedIdx[shown]
-					if targetIdx < 0 {
-						targetIdx = len(decoded) - 1
-					}
-					ui.ButtonBase().
-						Key("thumb-more:"+keyPrefix).
-						Label(locales.ImagePreviewMore()).
-						Style(
-							style.Padding(theme.SpaceHalf, theme.Space1),
-							style.Radius(theme.RadiusXS),
-							style.Cursor(style.CursorPointer),
-							style.TextColor(style.Palette.TextMuted),
-							style.Hover(style.TextColor(style.Palette.Text)),
-						).
-						OnClick(func() {
-							st.OpenLightbox(decoded, targetIdx)
-						}).
-						Children(func() {
-							ui.Text(moreText).Style(style.Font(ts.BodyFont), theme.Text(theme.TextSM))
-						})
-				} else {
-					ui.Text(moreText).Style(style.Font(ts.BodyFont), theme.Text(theme.TextSM), style.TextColor(style.Palette.TextMuted))
-				}
-			}
-			for i := 0; i < shown; i++ {
-				sp := specs[i]
-				src := resolved[i]
-				if src == nil {
-					if !waiting[i] {
-						continue
-					}
-					ui.Box().Key(fmt.Sprintf("mini-load:%s:%d", keyPrefix, i)).Style(
-						style.Width(thumbW),
-						style.Height(thumbH),
+	shown := min(len(specs), maxShown)
+	rest := len(specs) - shown
+	frame := style.Of(
+		style.Width(thumbW),
+		style.Height(thumbH),
+		style.Radius(theme.RadiusXS),
+		style.Background(theme.SurfaceCard),
+		style.BorderWidth(1),
+		style.BorderColor(theme.BorderSubtle),
+	)
+	ui.Row().Style(style.Align(style.Center), style.Gap(theme.Space1), style.NoShrink(true)).Children(func() {
+		if rest > 0 {
+			moreText := fmt.Sprintf("+%d", rest)
+			if interactive {
+				ui.ButtonBase().
+					Key("thumb-more:"+keyPrefix).
+					Label(locales.ImagePreviewMore()).
+					Style(
+						style.Padding(theme.SpaceHalf, theme.Space1),
 						style.Radius(theme.RadiusXS),
-						style.Background(theme.SurfaceCard),
-						style.BorderWidth(1),
-						style.BorderColor(theme.BorderSubtle),
-					)
-					continue
-				}
-				imgSrc := src
-				if !interactive {
-					ui.Box().Key(fmt.Sprintf("mini:%s:%d", keyPrefix, i)).Style(
-						style.Width(thumbW),
-						style.Height(thumbH),
-						style.Radius(theme.RadiusXS),
-						style.Background(theme.SurfaceCard),
-						style.BorderWidth(1),
-						style.BorderColor(theme.BorderSubtle),
-						style.Overflow(style.Clip),
-					).Children(func() {
-						ui.Image(func() ui.ImageSource { return imgSrc }).Fit(ui.Cover).Style(style.Width(thumbW), style.Height(thumbH))
+						style.Cursor(style.CursorPointer),
+						style.TextColor(style.Palette.TextMuted),
+						style.Hover(style.TextColor(style.Palette.Text)),
+					).
+					OnClick(func() {
+						st.OpenLightbox(st.lightboxImages(specs), shown)
+					}).
+					Children(func() {
+						ui.Text(moreText).Style(style.Font(ts.BodyFont), theme.Text(theme.TextSM))
 					})
-					continue
+			} else {
+				ui.Text(moreText).Style(style.Font(ts.BodyFont), theme.Text(theme.TextSM), style.TextColor(style.Palette.TextMuted))
+			}
+		}
+		for i, sp := range specs[:shown] {
+			viewThumb(st, sp, func() {
+				ui.Box().Key(fmt.Sprintf("mini-load:%s:%d", keyPrefix, i)).Style(frame)
+			}, func(src func() ui.ImageSource) {
+				if !interactive {
+					ui.Box().Key(fmt.Sprintf("mini:%s:%d", keyPrefix, i)).Style(frame, style.Overflow(style.Clip)).Children(func() {
+						ui.Image(src).Fit(ui.Cover).Style(style.Width(thumbW), style.Height(thumbH))
+					})
+					return
 				}
-				lbIdx := decodedIdx[i]
 				btn := ui.ButtonBase().
 					Key(fmt.Sprintf("mini:%s:%d", keyPrefix, i)).
 					Label(locales.ImagePreviewTitle(sp.Title)).
 					Style(
-						style.Width(thumbW),
-						style.Height(thumbH),
-						style.Radius(theme.RadiusXS),
-						style.Background(theme.SurfaceCard),
-						style.BorderWidth(1),
-						style.BorderColor(theme.BorderSubtle),
+						frame,
 						style.Overflow(style.Clip),
 						style.Cursor(style.CursorPointer),
 						style.Hover(style.BorderColor(style.Palette.Accent)),
 					).
 					OnClick(func() {
-						st.OpenLightbox(decoded, lbIdx)
+						st.OpenLightbox(st.lightboxImages(specs), i)
 					})
 				btn.Children(func() {
-					ui.Image(func() ui.ImageSource { return imgSrc }).Fit(ui.Cover).Style(style.Width(thumbW), style.Height(thumbH))
+					ui.Image(src).Fit(ui.Cover).Style(style.Width(thumbW), style.Height(thumbH))
 				})
 				ui.TooltipBase(btn, sp.Title, func(tip ui.Element) {
-					nw, nh := ui.ImageSize(imgSrc)
+					nw, nh := ui.ImageSize(ui.Untrack(src))
 					pw, ph := fitPreviewSize(nw, nh, 260, 200)
 					tip.Style(
 						style.Padding(theme.Space1),
 						theme.TooltipSurface(),
 					)
-					ui.Image(func() ui.ImageSource { return imgSrc }).Fit(ui.Contain).Style(style.Width(pw), style.Height(ph), style.Radius(theme.RadiusXS))
+					ui.Image(src).Fit(ui.Contain).Style(style.Width(pw), style.Height(ph), style.Radius(theme.RadiusXS))
 				})
-			}
-		})
+			})
+		}
 	})
 }
 
@@ -188,48 +149,31 @@ func viewThumbnails(st *State, keyPrefix string, specs []ToolThumbSpec, thumbW, 
 	if len(specs) == 0 {
 		return
 	}
-	ui.Dynamic(func() {
-		st.ImageRev.Get()
-		resolved, decoded, decodedIdx, waiting := st.resolveThumbs(specs)
-		if len(decoded) == 0 && !slices.Contains(waiting, true) {
-			return
-		}
-		row := ui.Row().Style(style.Gap(theme.Space2), style.Wrap(true))
-		if alignEnd {
-			row.Style(style.Justify(style.End), style.MaxWidth(style.Fill))
-		}
-		row.Children(func() {
-			for idx, sp := range specs {
-				src := resolved[idx]
-				if src == nil {
-					if !waiting[idx] {
-						continue
-					}
-					w := thumbW
-					h := thumbH
-					if w <= 0 {
-						w = max(float32(96), h)
-					}
-					if h <= 0 {
-						h = 90
-					}
-					ui.Box().Key(fmt.Sprintf("thumb-loading:%s:%d", keyPrefix, idx)).Style(
-						style.Width(w),
-						style.Height(h),
-						style.Radius(theme.RadiusMD),
-						style.Background(theme.SurfaceCard),
-						style.BorderWidth(1),
-						style.BorderColor(theme.BorderSubtle),
-						style.Align(style.Center),
-						style.Justify(style.Center),
-					).Children(func() {
-						theme.StaticIcon("circle-dashed", theme.IconMD, theme.Cyan)
-					})
-					continue
+	row := ui.Row().Style(style.Gap(theme.Space2), style.Wrap(true))
+	if alignEnd {
+		row.Style(style.Justify(style.End), style.MaxWidth(style.Fill))
+	}
+	row.Children(func() {
+		for idx, sp := range specs {
+			viewThumb(st, sp, func() {
+				w := thumbW
+				if w <= 0 {
+					w = max(float32(96), thumbH)
 				}
-				lbIndex := decodedIdx[idx]
-				imgSrc := src
-				btn := ui.ButtonBase().
+				ui.Box().Key(fmt.Sprintf("thumb-loading:%s:%d", keyPrefix, idx)).Style(
+					style.Width(w),
+					style.Height(thumbH),
+					style.Radius(theme.RadiusMD),
+					style.Background(theme.SurfaceCard),
+					style.BorderWidth(1),
+					style.BorderColor(theme.BorderSubtle),
+					style.Align(style.Center),
+					style.Justify(style.Center),
+				).Children(func() {
+					theme.StaticIcon("circle-dashed", theme.IconMD, theme.Cyan)
+				})
+			}, func(src func() ui.ImageSource) {
+				ui.ButtonBase().
 					Key(fmt.Sprintf("thumb:%s:%d", keyPrefix, idx)).
 					Label(locales.ImagePreviewIndex(sp.Title, idx+1)).
 					Tooltip(locales.ImageZoomHint()).
@@ -243,23 +187,22 @@ func viewThumbnails(st *State, keyPrefix string, specs []ToolThumbSpec, thumbW, 
 						style.Hover(style.BorderColor(style.Palette.Accent)),
 					).
 					OnClick(func() {
-						st.OpenLightbox(decoded, lbIndex)
-					})
-				btn.Children(func() {
-					imgEl := ui.Image(func() ui.ImageSource { return imgSrc }).Fit(fit)
-					if thumbW > 0 && thumbH > 0 {
-						imgEl.Style(style.Width(thumbW), style.Height(thumbH))
-					} else if thumbH > 0 {
-						w, h := ui.ImageSize(imgSrc)
-						if w > 0 && h > 0 {
-							scaledW := min(float32(240), max(float32(56), thumbH*(w/h)))
-							imgEl.Style(style.Width(scaledW), style.Height(thumbH))
-						} else {
-							imgEl.Style(style.Height(thumbH))
+						st.OpenLightbox(st.lightboxImages(specs), idx)
+					}).
+					Children(func() {
+						img := ui.Image(src).Fit(fit)
+						w := thumbW
+						if w <= 0 {
+							if iw, ih := ui.ImageSize(ui.Untrack(src)); iw > 0 && ih > 0 {
+								w = min(float32(240), max(float32(56), thumbH*(iw/ih)))
+							}
 						}
-					}
-				})
-			}
-		})
+						if w > 0 {
+							img.Style(style.Width(w))
+						}
+						img.Style(style.Height(thumbH))
+					})
+			})
+		}
 	})
 }

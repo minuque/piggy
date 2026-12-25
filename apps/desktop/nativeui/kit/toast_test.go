@@ -3,6 +3,7 @@ package kit
 import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 	"math"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -250,5 +251,74 @@ func TestNoticeStackPositions(t *testing.T) {
 	}
 	if r.X > 360 || r.Y < 54 || r.Y > 200 {
 		t.Fatalf("top-left rect = %v, want left-top area", r)
+	}
+}
+
+func TestNoticeStackCollapsesAndExpandsOnHover(t *testing.T) {
+	for _, corner := range []string{"top-right", "bottom-right"} {
+		t.Run(corner, func(t *testing.T) {
+			ts := theme.NewThemeState()
+			items := ui.NewSignalFunc[[]ui.Toast](nil, nil)
+			pos := ui.NewSignal(corner)
+			tt := ui.NewTester(func() {
+				c := ui.Current()
+				ui.Effect(func() { ts.Apply(c) })
+				NoticeStack(ts, items, pos, nil, func() string { return "Close" }, func(id string) {
+					items.Update(func(list []ui.Toast) []ui.Toast {
+						return slices.DeleteFunc(slices.Clone(list), func(it ui.Toast) bool { return it.ID == id })
+					})
+				})
+			}, 1100, 720)
+			defer tt.Close()
+
+			var list []ui.Toast
+			for _, id := range []string{"A", "B", "C", "D"} {
+				list = append(list, ui.Toast{ID: id, Title: "Notice" + id, Description: "body", Timeout: -1, Action: "Open" + id})
+				items.Set(list)
+				tt.Frame()
+				tt.Advance(600 * time.Millisecond)
+			}
+			rect := func(label string) ui.Rect {
+				t.Helper()
+				r, ok := tt.Find(label)
+				if !ok {
+					t.Fatalf("%s not found", label)
+				}
+				return r
+			}
+			spread := func(a, b string) float64 {
+				return math.Abs(float64(rect(a).Y - rect(b).Y))
+			}
+			if got := spread("OpenD", "OpenC"); got > 16 {
+				t.Fatalf("collapsed offset = %v, want a small peek", got)
+			}
+			front := rect("OpenD")
+			tt.MoveTo(ui.Point{X: front.X - 40, Y: front.Y + front.H/2})
+			tt.Advance(600 * time.Millisecond)
+			if got := spread("OpenD", "OpenC"); got < 40 {
+				t.Fatalf("expanded offset = %v, want separate cards", got)
+			}
+			if moved := math.Abs(float64(rect("OpenD").Y - front.Y)); moved > 1 {
+				t.Fatalf("newest card moved %v on expand", moved)
+			}
+			c, d := rect("OpenC"), rect("OpenD")
+			tt.MoveTo(ui.Point{X: d.X - 40, Y: (c.Y + c.H/2 + d.Y + d.H/2) / 2})
+			tt.Advance(600 * time.Millisecond)
+			if got := spread("OpenD", "OpenC"); got < 40 {
+				t.Fatalf("stack collapsed with the pointer between cards")
+			}
+			if err := tt.Click("OpenB"); err != nil {
+				t.Fatal(err)
+			}
+			tt.Advance(600 * time.Millisecond)
+			if tt.HasText("NoticeB") || !tt.HasText("NoticeA") {
+				t.Fatalf("action must dismiss only its own card: %q", tt.Texts())
+			}
+			tt.MoveTo(ui.Point{X: 20, Y: 360})
+			tt.Advance(600 * time.Millisecond)
+			if got := spread("OpenD", "OpenC"); got > 16 {
+				t.Fatalf("stack stays open after leaving: %v", got)
+			}
+		})
 	}
 }

@@ -2,6 +2,7 @@ package kit
 
 import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
+	"maps"
 	"time"
 	"unicode/utf8"
 
@@ -202,49 +203,192 @@ func ToastViewport(ts *theme.ThemeState, pos *ui.Signal[string], topInset func()
 	})
 }
 
+const (
+	noticeWidth     float32 = 344
+	noticePeek      float32 = theme.Space2
+	noticeScaleStep float32 = 0.05
+	noticeShown             = 3
+)
+
+var noticeTx = &ui.Transition{
+	Animation: ui.Animation{
+		Duration: theme.MotionSlow,
+		Ease:     ui.CubicBezier(0.25, 0.1, 0.25, 1),
+	},
+	Opacity:      true,
+	Pose:         true,
+	ExitDuration: theme.MotionBase,
+	ExitEase:     ui.EaseIn,
+}
+
+type noticePlace struct {
+	depth  int
+	y      float32
+	height float32
+}
+
+func placeNotices(items []ui.Toast, heights map[string]float32, expanded bool) (map[string]noticePlace, float32) {
+	places := make(map[string]noticePlace, len(items))
+	if len(items) == 0 {
+		return places, 0
+	}
+	front := heights[items[len(items)-1].ID]
+	if !expanded {
+		for i, t := range items {
+			depth := len(items) - 1 - i
+			places[t.ID] = noticePlace{depth: depth, y: noticePeek * float32(min(depth, noticeShown-1)), height: front}
+		}
+		return places, front + noticePeek*float32(min(len(items), noticeShown)-1)
+	}
+	var y float32
+	for i := len(items) - 1; i >= 0; i-- {
+		h := heights[items[i].ID]
+		places[items[i].ID] = noticePlace{depth: len(items) - 1 - i, y: y, height: h}
+		y += h + theme.Space2
+	}
+	return places, y - theme.Space2
+}
+
 func NoticeStack(ts *theme.ThemeState, items *ui.Signal[[]ui.Toast], pos *ui.Signal[string], topInset func() float32, closeLabel func() string, dismiss func(string)) {
 	ui.Show(func() bool { return len(items.Get()) > 0 }, func() {
 		ui.Column().Key("notice-stack").Style(noticeAnchorStyles(pos, "top-right", topInset)...).PassThrough(true).Children(func() {
-			ui.For(items, func(t ui.Toast) string { return t.ID }, func(t ui.Toast) {
-				id := t.ID
-				root := ui.Column().Key("notice:" + id).Role(ui.RoleStatus).Label(t.Title)
-				toastCardStyle(root, noticeIsBottom(noticePosPeek(pos, "top-right")))
-				root.Style(s.Width(344))
-				root.OnKey(func(k ui.KeyEvent) bool {
-					if k.Key == ui.KeyEscape && k.Mods == 0 && dismiss != nil {
-						dismiss(id)
-						return true
-					}
-					return false
-				})
-				root.Children(func() {
-					var actionButton func() ui.Element
-					if t.Action != "" {
-						actionButton = func() ui.Element {
-							return ui.ButtonBase().Key("notice-action:" + id).Label(t.Action).OnClick(func() {
-								if dismiss != nil {
-									dismiss(id)
-								}
-								if t.OnAction != nil {
-									t.OnAction()
-								}
-							})
-						}
-					}
-					closeButton := func() ui.Element {
-						lbl := ""
-						if closeLabel != nil {
-							lbl = closeLabel()
-						}
-						return theme.AsCloseButton(ui.ButtonBase().Key("notice-close:"+id).Label(lbl).OnClick(func() {
-							if dismiss != nil {
-								dismiss(id)
-							}
-						}), 10)
-					}
-					toastCardBody(ts, t.ID, t.Type, t.Title, t.Description, t.Action, actionButton, closeButton)
+			hovered := ui.NewSignal(false)
+			heights := ui.NewSignalFunc[map[string]float32](nil, nil)
+			stack := ui.Box().OnHover(hovered.Set)
+			expanded := func() bool { return hovered.Get() || stack.FocusWithin() }
+			fromBottom := func() bool { return noticeIsBottom(noticePosValue(pos, "top-right")) }
+			stack.Style(
+				s.Width(noticeWidth),
+				s.MaxWidth(s.Fill),
+				s.Height(func() float32 {
+					_, total := placeNotices(items.Get(), heights.Get(), expanded())
+					return total
+				}),
+			)
+			stack.Children(func() {
+				ui.For(items, func(t ui.Toast) string { return t.ID }, func(t ui.Toast) {
+					viewStackedNotice(ts, t, items, heights, expanded, fromBottom, closeLabel, dismiss)
 				})
 			})
+		})
+	})
+}
+
+func viewStackedNotice(ts *theme.ThemeState, t ui.Toast, items *ui.Signal[[]ui.Toast], heights *ui.Signal[map[string]float32], expanded, fromBottom func() bool, closeLabel func() string, dismiss func(string)) {
+	id := t.ID
+	var last noticePlace
+	place := func() noticePlace {
+		places, _ := placeNotices(items.Get(), heights.Get(), expanded())
+		if p, ok := places[id]; ok {
+			last = p
+		}
+		return last
+	}
+	covered := func() bool { return place().depth > 0 && !expanded() }
+	edge := func(active func() bool) func() s.Length {
+		return func() s.Length {
+			if active() {
+				return s.Px(0)
+			}
+			return s.Auto
+		}
+	}
+	root := ui.Column().Key("notice:" + id).Role(ui.RoleStatus).Label(t.Title)
+	root.Style(
+		theme.PopoverSurface(),
+		s.Position(s.Absolute),
+		s.Left(0),
+		s.Right(0),
+		s.Top(edge(func() bool { return !fromBottom() })),
+		s.Bottom(edge(fromBottom)),
+		s.Height(func() s.Length {
+			if p := place(); covered() && p.height > 0 {
+				return s.Px(p.height)
+			}
+			return s.Auto
+		}),
+		s.Dynamic(func() s.Attr {
+			p := place()
+			y, originY := p.y, float32(1)
+			if fromBottom() {
+				y, originY = -y, 0
+			}
+			scale, opacity := float32(1), float32(1)
+			if covered() {
+				scale -= noticeScaleStep * float32(min(p.depth, noticeShown-1))
+				if p.depth >= noticeShown {
+					opacity = 0
+				}
+			}
+			return s.Of(s.Origin(0.5, originY), s.Y(y), s.Scale(scale), s.Opacity(opacity))
+		}),
+		ui.Animate(noticeTx),
+		s.Enter(s.Opacity(0), s.Scale(0.96)),
+		s.Exit(s.Opacity(0), s.Scale(0.96)),
+	)
+	root.OnKey(func(k ui.KeyEvent) bool {
+		if k.Key == ui.KeyEscape && k.Mods == 0 && dismiss != nil {
+			dismiss(id)
+			return true
+		}
+		return false
+	})
+	root.Children(func() {
+		var actionButton func() ui.Element
+		if t.Action != "" {
+			actionButton = func() ui.Element {
+				return ui.ButtonBase().Key("notice-action:" + id).Label(t.Action).OnClick(func() {
+					if dismiss != nil {
+						dismiss(id)
+					}
+					if t.OnAction != nil {
+						t.OnAction()
+					}
+				})
+			}
+		}
+		closeButton := func() ui.Element {
+			lbl := ""
+			if closeLabel != nil {
+				lbl = closeLabel()
+			}
+			return theme.AsCloseButton(ui.ButtonBase().Key("notice-close:"+id).Label(lbl).OnClick(func() {
+				if dismiss != nil {
+					dismiss(id)
+				}
+			}), 10)
+		}
+		content := ui.Column().Style(
+			s.Width(s.Fill),
+			s.NoShrink(true),
+			s.Padding(theme.Space2, theme.Space3),
+			s.Opacity(func() float32 {
+				if covered() {
+					return 0
+				}
+				return 1
+			}),
+			ui.Animate(noticeTx),
+		)
+		content.Children(func() {
+			toastCardBody(ts, t.ID, t.Type, t.Title, t.Description, t.Action, actionButton, closeButton)
+		})
+		size := content.Size()
+		ui.Effect(func() {
+			h := size.Get().Height
+			if h <= 0 {
+				return
+			}
+			h += 2
+			if heights.Peek()[id] == h {
+				return
+			}
+			next := maps.Clone(heights.Peek())
+			if next == nil {
+				next = map[string]float32{}
+			}
+			next[id] = h
+			heights.Set(next)
 		})
 	})
 }

@@ -1,14 +1,20 @@
 package genui
 
 import (
+	"context"
+
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
-const imageMaxHeight float32 = 360
+const (
+	imageMaxHeight float32 = 360
+	imageMaxSide           = 1600
+)
 
 type imageProps struct {
 	Source gateway.GenuiMediaSource `json:"source"`
@@ -25,6 +31,16 @@ func fitImage(src ui.ImageSource) imageBox {
 	return imageBox{width: w * min(1, imageMaxHeight/h), ratio: w / h}
 }
 
+func imageFile(path string, maxSide int) kit.ImageRef {
+	return kit.ImageRef{Key: path, Fetch: func(context.Context) (kit.EncodedImage, error) {
+		enc, err := kit.ReadImageFile(path)
+		if maxSide > 0 {
+			enc.MaxSide = maxSide
+		}
+		return enc, err
+	}}
+}
+
 func viewImage(c Context, p imageProps) {
 	box := Local(c, "box", func() *imageBox { return &imageBox{width: imageMaxHeight * 16 / 9, ratio: 16.0 / 9} })
 	path, ok := c.MediaPath(p.Source)
@@ -32,34 +48,40 @@ func viewImage(c Context, p imageProps) {
 		viewNotice("image", locales.GenuiMediaMissing(), p.Alt)
 		return
 	}
-	ui.Dynamic(func() {
-		c.Images.Rev.Get()
-		src := c.Images.LoadFile(path)
-		if src == nil && !c.Images.Loading(path) {
-			viewNotice("image", locales.GenuiMediaMissing(), p.Alt)
-			return
-		}
-		if src != nil {
-			*box = fitImage(src)
-		}
-		frame := style.Of(
+	frame := func() style.Attr {
+		return style.Of(
 			style.Width(box.width),
 			style.MaxWidth(style.Fill),
 			style.AspectRatio(box.ratio),
 			style.Radius(theme.RadiusSM),
 			style.Overflow(style.Clip),
 		)
-		if src == nil {
-			ui.Box().Role(ui.RoleImage).Label(p.Alt).Style(frame, style.Background(theme.SurfaceCard), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
-				theme.StaticIcon("circle-dashed", theme.IconMD, theme.Cyan)
-			})
-			return
+	}
+	loaded := ui.NewAsync(nil, func(ctx context.Context, _ struct{}) (ui.ImageSource, error) {
+		src, err := imageFile(path, imageMaxSide).LoadFull(ctx)
+		if err != nil {
+			return nil, nil
 		}
-		ui.ButtonBase().Key(c.Key("open")).Label(locales.ImagePreviewTitle(p.Alt)).Tooltip(p.Alt).
-			Style(frame, style.Cursor(style.CursorPointer)).
-			OnClick(func() { c.OpenImage(src, p.Alt) }).
-			Children(func() {
-				ui.Image(func() ui.ImageSource { return src }).Fit(ui.Contain).Style(style.Width(style.Fill), style.Height(style.Fill))
-			})
+		return src, nil
+	})
+	ui.Loading(func() {
+		ui.Box().Role(ui.RoleImage).Label(p.Alt).Style(frame(), style.Background(theme.SurfaceCard), style.Align(style.Center), style.Justify(style.Center)).Children(func() {
+			theme.StaticIcon("circle-dashed", theme.IconMD, theme.Cyan)
+		})
+	}, func() {
+		ui.Dynamic(func() {
+			src := loaded.Get()
+			if src == nil {
+				viewNotice("image", locales.GenuiMediaMissing(), p.Alt)
+				return
+			}
+			*box = fitImage(src)
+			ui.ButtonBase().Key(c.Key("open")).Label(locales.ImagePreviewTitle(p.Alt)).Tooltip(p.Alt).
+				Style(frame(), style.Cursor(style.CursorPointer)).
+				OnClick(func() { c.OpenImage(imageFile(path, 0), p.Alt) }).
+				Children(func() {
+					ui.Image(func() ui.ImageSource { return src }).Fit(ui.Contain).Style(style.Width(style.Fill), style.Height(style.Fill))
+				})
+		})
 	})
 }

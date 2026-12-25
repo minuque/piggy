@@ -5,6 +5,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown"
 	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 	"github.com/minuque/piggy/apps/desktop/nativeui/transcript/genui"
@@ -12,10 +13,10 @@ import (
 
 func (s *State) genuiHost(ts *theme.ThemeState, hub *session.Hub) *genui.Host {
 	if s.genui == nil {
-		s.genui = genui.NewHost(ts, s.Images)
+		s.genui = genui.NewHost(ts)
 		s.genui.HoldPlace = s.HoldPlace
-		s.genui.OpenImage = func(src ui.ImageSource, title string) {
-			s.OpenLightbox([]LightboxImage{{Source: src, Title: title}}, 0)
+		s.genui.OpenImage = func(image kit.ImageRef, title string) {
+			s.OpenLightbox([]LightboxImage{{Ref: image, Title: title}}, 0)
 		}
 		s.genui.Answering = s.genuiAnswering
 		s.genui.Respond = hub.RespondGenui

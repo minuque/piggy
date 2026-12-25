@@ -1,6 +1,7 @@
 package composer
 
 import (
+	"context"
 	"fmt"
 	"strings"
 
@@ -21,28 +22,19 @@ const (
 )
 
 type stagedPreview struct {
-	srcs  []ui.ImageSource
+	refs  []kit.ImageRef
 	names []string
 	index map[string]int
 }
 
-func (st *State) stagedImage(hub *session.Hub, a session.StagedAttachment) ui.ImageSource {
+func (st *State) stagedImage(hub *session.Hub, a session.StagedAttachment) (kit.ImageRef, bool) {
 	if st.Images == nil || !session.IsImageMime(a.MimeType) {
-		return nil
+		return kit.ImageRef{}, false
 	}
 	key, data, mimeType, ok := hub.LocalImage(a.Key)
-	if src := st.Images.Get(key); src != nil || !ok {
-		return src
-	}
-	return st.Images.Load(key, data, mimeType)
-}
-
-func (st *State) stagedImageLoading(hub *session.Hub, a session.StagedAttachment) bool {
-	if st.Images == nil || !session.IsImageMime(a.MimeType) {
-		return false
-	}
-	key, _, _, ok := hub.LocalImage(a.Key)
-	return ok && st.Images.Loading(key)
+	return kit.ImageRef{Key: key, Fetch: func(context.Context) (kit.EncodedImage, error) {
+		return kit.EncodedImage{Data: data, MimeType: mimeType}, nil
+	}}, ok
 }
 
 func viewAttachmentStrip(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
@@ -117,24 +109,30 @@ func viewPastedCard(ts *theme.ThemeState, st *State, hub *session.Hub, idx int, 
 func viewStagedAttachments(st *State, hub *session.Hub, act Actions) {
 	ui.Dynamic(func() {
 		atts := st.VisibleAttachments()
-		if st.Images != nil {
-			st.Images.Rev.Get()
-		}
 		pv := stagedPreview{index: make(map[string]int)}
-		srcs := make([]ui.ImageSource, len(atts))
-		for i, a := range atts {
-			if srcs[i] = st.stagedImage(hub, a); srcs[i] != nil {
-				pv.index[a.Key] = len(pv.srcs)
-				pv.srcs = append(pv.srcs, srcs[i])
+		for _, a := range atts {
+			if ref, ok := st.stagedImage(hub, a); ok {
+				pv.index[a.Key] = len(pv.refs)
+				pv.refs = append(pv.refs, ref)
 				pv.names = append(pv.names, a.Name)
 			}
 		}
-		for i, a := range atts {
-			if srcs[i] != nil || st.stagedImageLoading(hub, a) {
-				viewImageAttachment(st, hub, act, a, srcs[i], pv)
-			} else {
+		for _, a := range atts {
+			i, ok := pv.index[a.Key]
+			if !ok {
 				viewFileAttachment(st, hub, a)
+				continue
 			}
+			src := st.Images.Thumb(pv.refs[i])
+			ui.Loading(func() {
+				viewImageAttachment(st, hub, act, a, nil, pv)
+			}, func() {
+				ui.Show(func() bool { return src() != nil }, func() {
+					viewImageAttachment(st, hub, act, a, src, pv)
+				}, func() {
+					viewFileAttachment(st, hub, a)
+				})
+			})
 		}
 		if len(atts) > 1 {
 			kit.SecondaryButton(locales.CommonClear()).Key("clear-attachments").Style(s.Padding(theme.SpaceHalf, theme.Space2), theme.Text(theme.TextSM)).OnClick(func() {
@@ -142,19 +140,10 @@ func viewStagedAttachments(st *State, hub *session.Hub, act Actions) {
 				for i, a := range atts {
 					keys[i] = a.Key
 				}
-				removeStaged(st, hub, keys...)
+				hub.RemoveAttachments(keys...)
 			})
 		}
 	})
-}
-
-func removeStaged(st *State, hub *session.Hub, keys ...string) {
-	for _, key := range keys {
-		if st.Images != nil {
-			st.Images.Forget(key)
-		}
-	}
-	hub.RemoveAttachments(keys...)
 }
 
 func attachmentFailed(a session.StagedAttachment) bool {
@@ -267,12 +256,12 @@ func viewFileAttachment(st *State, hub *session.Hub, a session.StagedAttachment)
 			).Children(renderContent)
 		}
 		attachmentRemoveButton("att-rm:"+a.Key, locales.ComposerRemoveAttachment(), func() {
-			removeStaged(st, hub, a.Key)
+			hub.RemoveAttachments(a.Key)
 		})
 	})
 }
 
-func viewImageAttachment(st *State, hub *session.Hub, act Actions, a session.StagedAttachment, src ui.ImageSource, pv stagedPreview) {
+func viewImageAttachment(st *State, hub *session.Hub, act Actions, a session.StagedAttachment, src func() ui.ImageSource, pv stagedPreview) {
 	failed := attachmentFailed(a)
 	uploading := attachmentUploading(a)
 	tip := a.Name
@@ -312,12 +301,12 @@ func viewImageAttachment(st *State, hub *session.Hub, act Actions, a session.Sta
 				return
 			}
 			if i, ok := pv.index[a.Key]; ok && act.PreviewImages != nil {
-				act.PreviewImages(pv.srcs, pv.names, i)
+				act.PreviewImages(pv.refs, pv.names, i)
 			}
 		})
 		btn.Children(func() {
 			if src != nil {
-				ui.Image(func() ui.ImageSource { return src }).Fit(ui.Cover).Style(s.Width(attachmentThumb), s.Height(attachmentThumb))
+				ui.Image(src).Fit(ui.Cover).Style(s.Width(attachmentThumb), s.Height(attachmentThumb))
 			}
 			switch {
 			case uploading || (src == nil && !failed):
@@ -349,7 +338,7 @@ func viewImageAttachment(st *State, hub *session.Hub, act Actions, a session.Sta
 			}
 		})
 		attachmentRemoveButton("att-rm:"+a.Key, locales.ComposerRemoveAttachment(), func() {
-			removeStaged(st, hub, a.Key)
+			hub.RemoveAttachments(a.Key)
 		})
 	})
 }

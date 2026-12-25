@@ -15,17 +15,16 @@ type Host struct {
 	Theme     *theme.ThemeState
 	Renderers map[string]Renderer
 	Locals    *Store
-	Images    *kit.ImageStore
 	Markdown  func(key, text string)
-	OpenImage func(src ui.ImageSource, title string)
+	OpenImage func(image kit.ImageRef, title string)
 	HoldPlace func()
 	Answering *ui.Signal[string]
 	Respond   func(callID string, outcome gateway.GenuiOutcome)
 	Reply     func(key string, card *session.GenuiCard)
 }
 
-func NewHost(ts *theme.ThemeState, images *kit.ImageStore) *Host {
-	return &Host{Theme: ts, Renderers: Builtins(), Locals: NewStore(storeLimit), Images: images, Answering: ui.NewSignal("")}
+func NewHost(ts *theme.ThemeState) *Host {
+	return &Host{Theme: ts, Renderers: Builtins(), Locals: NewStore(storeLimit), Answering: ui.NewSignal("")}
 }
 
 type Context struct {
