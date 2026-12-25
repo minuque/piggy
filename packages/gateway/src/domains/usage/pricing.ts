@@ -1,9 +1,8 @@
 import { readFileSync, statSync } from "node:fs"
 import { join } from "node:path"
-import type { UsageCostSource } from "@piggy/protocol"
 import { BUILTIN_FALLBACK_PRICES, loadModelsDevCache, modelsDevFileStamp } from "./models-dev.js"
 import { DEFAULT_CNY_RATE, DEFAULT_USAGE_CURRENCY, type PricingStore } from "./pricing-store.js"
-import type { AuthKind, ModelPrice, PricingCatalog } from "./types.js"
+import type { AuthKind, ComputedCost, ModelPrice, ModelRate, PricingCatalog } from "./types.js"
 
 const LOCAL_PROVIDERS = new Set(["ollama", "lmstudio", "local", "llama.cpp"])
 const PRICING_LOGIC_VERSION = "v2"
@@ -178,7 +177,7 @@ export function buildPriceCandidates(provider: string, model: string): string[] 
   return out
 }
 
-export function loadAuthKinds(agentDir: string): Map<string, AuthKind> {
+function loadAuthKinds(agentDir: string): Map<string, AuthKind> {
   const result = new Map<string, AuthKind>()
   const raw = readJsonObject(join(agentDir, "auth.json"))
 
@@ -314,13 +313,6 @@ export function loadPricingCatalog(
     })
   }
 
-  const prices = new Map<string, ModelPrice>([
-    ...builtins,
-    ...modelsDevPrices,
-    ...modelsJsonPrices,
-    ...overridePrices,
-  ])
-
   const catalog: PricingCatalog = {
     stamp,
     currency: settings?.currency ?? DEFAULT_USAGE_CURRENCY,
@@ -332,7 +324,6 @@ export function loadPricingCatalog(
     modelsJsonPrices,
     modelsDevPrices,
     builtinPrices: builtins,
-    prices,
   }
   cachedCatalogKey = cacheKey
   cachedCatalogValue = catalog
@@ -348,12 +339,6 @@ export interface CostInput {
   cacheWrite: number
   cacheWrite1h: number
   rawCostUsd: number | null
-}
-
-export interface ComputedCost {
-  costSource: UsageCostSource
-  billedMicroUsd: number | null
-  equivMicroUsd: number | null
 }
 
 function findInMap(
@@ -434,58 +419,54 @@ function classifyPricedCost(
   return { costSource: "actual", billedMicroUsd: 0, equivMicroUsd: 0 }
 }
 
-export function resolveModelPrice(
-  provider: string,
-  model: string,
-  catalog: PricingCatalog,
-):
-  | { source: "override" | "models_json" | "models_dev" | "builtin"; price: ModelPrice }
-  | undefined {
-  const candidates = buildPriceCandidates(provider, model)
-  const override = findInMap(catalog.overridePrices, candidates)
-  if (override) return { source: "override", price: override }
+const rates = new WeakMap<PricingCatalog, Map<string, ModelRate>>()
 
-  const modelsJson = findInMap(catalog.modelsJsonPrices, candidates)
-  if (modelsJson) return { source: "models_json", price: modelsJson }
+export function modelRate(provider: string, model: string, catalog: PricingCatalog): ModelRate {
+  let known = rates.get(catalog)
 
-  const modelsDev = findInMap(catalog.modelsDevPrices, candidates)
-  if (modelsDev) return { source: "models_dev", price: modelsDev }
+  if (!known) {
+    known = new Map()
+    rates.set(catalog, known)
+  }
 
-  const builtin = findInMap(catalog.builtinPrices, candidates)
-  if (builtin) return { source: "builtin", price: builtin }
+  const key = `${provider}\0${model}`
+  let rate = known.get(key)
 
-  return undefined
+  if (!rate) {
+    rate = resolveRate(provider, model, catalog)
+    known.set(key, rate)
+  }
+
+  return rate
 }
 
-export function computeEventCost(input: CostInput, catalog: PricingCatalog): ComputedCost {
-  const providerKey = input.provider.trim().toLowerCase()
-  const totalTokens = input.inputTokens + input.outputTokens + input.cacheRead + input.cacheWrite
+function resolveRate(provider: string, model: string, catalog: PricingCatalog): ModelRate {
+  const providerKey = provider.trim().toLowerCase()
   const authKind = catalog.authKinds.get(providerKey) ?? "api_key"
-  const candidates = buildPriceCandidates(input.provider, input.model)
+  const candidates = buildPriceCandidates(provider, model)
   const override = findInMap(catalog.overridePrices, candidates)
 
-  if (override) {
-    if (override.free === true) {
-      return { costSource: "local_free", billedMicroUsd: 0, equivMicroUsd: 0 }
-    }
-    const usd = calculatePriceUsd(input, override)
-    const microUsd = usd > 0 ? Math.round(usd * 1_000_000) : 0
-    return classifyPricedCost(microUsd, totalTokens, authKind)
-  }
-
-  if (LOCAL_PROVIDERS.has(providerKey) || isFreeModelName(input.model)) {
-    return { costSource: "local_free", billedMicroUsd: 0, equivMicroUsd: 0 }
-  }
-
-  if (input.rawCostUsd !== null && Number.isFinite(input.rawCostUsd) && input.rawCostUsd > 0) {
-    return classifyPricedCost(Math.round(input.rawCostUsd * 1_000_000), totalTokens, authKind)
-  }
-
+  if (override) return { authKind, free: override.free === true, fixed: true, price: override }
   const price =
     findInMap(catalog.modelsJsonPrices, candidates) ??
     findInMap(catalog.modelsDevPrices, candidates) ??
     findInMap(catalog.builtinPrices, candidates)
-  const usd = price ? calculatePriceUsd(input, price) : 0
+  return {
+    authKind,
+    free: LOCAL_PROVIDERS.has(providerKey) || isFreeModelName(model),
+    fixed: false,
+    ...(price ? { price } : {}),
+  }
+}
+
+export function computeEventCost(input: CostInput, catalog: PricingCatalog): ComputedCost {
+  const { authKind, free, fixed, price } = modelRate(input.provider, input.model, catalog)
+  if (free) return { costSource: "local_free", billedMicroUsd: 0, equivMicroUsd: 0 }
+
+  const { rawCostUsd } = input
+  const reported = !fixed && rawCostUsd !== null && Number.isFinite(rawCostUsd) && rawCostUsd > 0
+  const usd = reported ? rawCostUsd : price ? calculatePriceUsd(input, price) : 0
   const microUsd = usd > 0 ? Math.round(usd * 1_000_000) : 0
+  const totalTokens = input.inputTokens + input.outputTokens + input.cacheRead + input.cacheWrite
   return classifyPricedCost(microUsd, totalTokens, authKind)
 }

@@ -107,13 +107,13 @@ describe("UsageService", () => {
     appendFileSync(file, partial.slice(0, split))
 
     const svc = createService(sessionDir, agentDir)
-    const first = svc.query({ range: "7d" })
+    const first = await svc.query({ range: "7d" })
     expect(first.totals.requests).toBe(1)
     expect(first.totals.inputTokens).toBe(100)
     expect(first.totals.billedMicroUsd).toBe(10_000)
 
     appendFileSync(file, `${partial.slice(split)}\n`)
-    const second = svc.query({ range: "7d" })
+    const second = await svc.query({ range: "7d" })
     expect(second.totals.requests).toBe(2)
     expect(second.totals.inputTokens).toBe(300)
     expect(second.totals.outputTokens).toBe(150)
@@ -162,10 +162,10 @@ describe("UsageService", () => {
     )
 
     const svc = createService(sessionDir, agentDir)
-    expect(svc.query({ range: "7d" }).totals.requests).toBe(2)
+    expect((await svc.query({ range: "7d" })).totals.requests).toBe(2)
 
     rmSync(fileA)
-    const afterDelete = svc.query({ range: "7d" })
+    const afterDelete = await svc.query({ range: "7d" })
     expect(afterDelete.totals.requests).toBe(1)
     expect(afterDelete.totals.inputTokens).toBe(300)
 
@@ -186,7 +186,7 @@ describe("UsageService", () => {
         },
       ]),
     )
-    const afterRewrite = svc.query({ range: "7d" })
+    const afterRewrite = await svc.query({ range: "7d" })
     expect(afterRewrite.totals.requests).toBe(1)
     expect(afterRewrite.totals.inputTokens).toBe(50)
   })
@@ -289,7 +289,7 @@ describe("UsageService", () => {
     )
 
     const svc = createService(sessionDir, agentDir)
-    const summary = svc.query({ range: "7d" })
+    const summary = await svc.query({ range: "7d" })
     expect(summary.totals.requests).toBe(3)
     expect(summary.totals.inputTokens).toBe(350)
     expect(summary.totals.outputTokens).toBe(70)
@@ -378,7 +378,7 @@ describe("UsageService", () => {
     )
 
     const svc = createService(sessionDir, agentDir)
-    const summary = svc.query({ range: "7d" })
+    const summary = await svc.query({ range: "7d" })
     expect(summary.totals.sessions).toBe(1)
     expect(summary.totals.requests).toBe(3)
     expect(summary.totals.activeSeconds).toBe(60)
@@ -431,7 +431,7 @@ describe("UsageService", () => {
     )
 
     const svc = createService(sessionDir, agentDir)
-    const summary = svc.query({ range: "7d" })
+    const summary = await svc.query({ range: "7d" })
     expect(summary.totals.requests).toBe(4)
     expect(summary.totals.inputTokens).toBe(940)
     expect(summary.totals.outputTokens).toBe(180)
@@ -536,7 +536,7 @@ describe("UsageService", () => {
     )
 
     const svc = createService(sessionDir, agentDir)
-    const summary = svc.query({ range: "7d" })
+    const summary = await svc.query({ range: "7d" })
     expect(summary.totals.equivMicroUsd).toBe(4_040_000)
     expect(summary.totals.billedMicroUsd).toBe(8_000_000)
     expect(summary.totals.unpricedRequests).toBe(1)
@@ -555,7 +555,7 @@ describe("UsageService", () => {
     )
     const future = new Date(Date.now() + 2000)
     utimesSync(join(agentDir, "auth.json"), future, future)
-    const repriced = svc.query({ range: "7d" })
+    const repriced = await svc.query({ range: "7d" })
     expect(repriced.totals.equivMicroUsd).toBe(0)
     expect(repriced.totals.billedMicroUsd).toBe(12_040_000)
   })
@@ -612,9 +612,9 @@ describe("UsageService", () => {
     utimesSync(file, now, now)
 
     const svc = createService(sessionDir, agentDir)
-    expect(svc.query({ range: "today" }).totals.requests).toBe(0)
+    expect((await svc.query({ range: "today" })).totals.requests).toBe(0)
 
-    const week = svc.query({ range: "7d" })
+    const week = await svc.query({ range: "7d" })
     expect(week.totals.requests).toBe(3)
     expect(week.totals.answered).toBe(1)
     expect(week.totals.failed).toBe(1)
@@ -715,7 +715,7 @@ describe("UsageService", () => {
     )
 
     const svc = createService(sessionDir, agentDir)
-    expect(svc.query({ range: "7d" }).totals.medianTps).toBe(100)
+    expect((await svc.query({ range: "7d" })).totals.medianTps).toBe(100)
   })
 
   it("rebuilds corrupted or outdated sqlite ledgers automatically", async () => {
@@ -743,7 +743,7 @@ describe("UsageService", () => {
     )
 
     const svc1 = createService(sessionDir, agentDir)
-    expect(svc1.query({ range: "7d" }).totals.requests).toBe(1)
+    expect((await svc1.query({ range: "7d" })).totals.requests).toBe(1)
     svc1.close()
 
     const bump = new DatabaseSync(dbPath)
@@ -751,7 +751,7 @@ describe("UsageService", () => {
     bump.close()
 
     const svc2 = createService(sessionDir, agentDir)
-    expect(svc2.query({ range: "7d" }).totals.requests).toBe(1)
+    expect((await svc2.query({ range: "7d" })).totals.requests).toBe(1)
   })
 
   it("builds today hourly buckets, all weekly buckets, 84-day heatmap and streakDays", async () => {
@@ -801,14 +801,14 @@ describe("UsageService", () => {
     )
 
     const svc = createService(sessionDir, agentDir)
-    const todayRes = svc.query({ range: "today" })
+    const todayRes = await svc.query({ range: "today" })
     expect(todayRes.bucketUnit).toBe("hour")
     expect(todayRes.series).toHaveLength(24)
     expect(todayRes.series[9]?.requests).toBe(1)
     expect(todayRes.heatmap).toHaveLength(84)
     expect(todayRes.totals.streakDays).toBe(2)
 
-    const allRes = svc.query({ range: "all" })
+    const allRes = await svc.query({ range: "all" })
     expect(allRes.bucketUnit).toBe("week")
     expect(allRes.totals.requests).toBe(3)
     expect(allRes.heatmap).toHaveLength(84)
@@ -936,14 +936,14 @@ describe("GET /api/v1/platform/usage", () => {
 
     const svc = createService(sessionDir, agentDir)
 
-    const all = svc.query({ range: "7d" })
+    const all = await svc.query({ range: "7d" })
     expect(all.projects).toHaveLength(1)
     expect(all.projects[0]?.label).toBe("piggy")
     expect(all.byProject).toHaveLength(1)
     expect(all.byProject[0]?.totalTokens).toBe(450)
     expect(all.byProject[0]?.billedMicroUsd).toBe(30_000)
 
-    const filtered = svc.query({ range: "7d", project: "g:\\aicode\\piggy" })
+    const filtered = await svc.query({ range: "7d", project: "g:\\aicode\\piggy" })
     expect(filtered.totals.requests).toBe(2)
     expect(filtered.totals.totalTokens).toBe(450)
   })
@@ -986,7 +986,7 @@ describe("GET /api/v1/platform/usage", () => {
     )
 
     const svc = createService(sessionDir, agentDir)
-    const summary = svc.query({ range: "7d" })
+    const summary = await svc.query({ range: "7d" })
     expect(summary.totals.requests).toBe(1)
     expect(summary.totals.totalTokens).toBe(400)
     expect(summary.totals.activeSeconds).toBe(60)

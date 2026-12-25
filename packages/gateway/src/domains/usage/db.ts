@@ -1,8 +1,15 @@
 import { existsSync, mkdirSync, rmSync, statSync } from "node:fs"
 import { dirname } from "node:path"
-import { DatabaseSync } from "node:sqlite"
+import { DatabaseSync, type SQLInputValue, type StatementSync } from "node:sqlite"
 import { piggyHomeFile } from "../../infra/piggy-file.js"
-import type { ScannedFileRow, SessionActivityRow, UsageEventRow } from "./types.js"
+import type {
+  ComputedCost,
+  FileRoot,
+  ScannedFileRow,
+  SessionActivityRow,
+  UsageEventRow,
+} from "./types.js"
+import type { IndexedActivity, IndexedEvent } from "./usage-index.js"
 
 const SCHEMA_VERSION = 1
 
@@ -68,13 +75,13 @@ CREATE TABLE IF NOT EXISTS session_activity (
 );
 
 CREATE INDEX IF NOT EXISTS idx_usage_events_file ON usage_events(file_path);
-CREATE INDEX IF NOT EXISTS idx_usage_events_date ON usage_events(date_local);
-CREATE INDEX IF NOT EXISTS idx_usage_events_date_ts ON usage_events(date_local, ts_ms);
-CREATE INDEX IF NOT EXISTS idx_usage_events_root ON usage_events(root_session_id);
 CREATE INDEX IF NOT EXISTS idx_session_activity_file ON session_activity(file_path);
-CREATE INDEX IF NOT EXISTS idx_session_activity_date ON session_activity(date_local);
-CREATE INDEX IF NOT EXISTS idx_session_activity_root ON session_activity(root_session_id);
-CREATE INDEX IF NOT EXISTS idx_session_activity_root_ts ON session_activity(root_session_id, ts_ms);
+DROP INDEX IF EXISTS idx_usage_events_date;
+DROP INDEX IF EXISTS idx_usage_events_date_ts;
+DROP INDEX IF EXISTS idx_usage_events_root;
+DROP INDEX IF EXISTS idx_session_activity_date;
+DROP INDEX IF EXISTS idx_session_activity_root;
+DROP INDEX IF EXISTS idx_session_activity_root_ts;
 `
 
 export function usageDbFile(sessionDir?: string, piggyHome?: string): string {
@@ -89,54 +96,125 @@ function removeDbFiles(path: string): void {
   }
 }
 
+function connect(path: string): DatabaseSync {
+  const db = new DatabaseSync(path)
+
+  try {
+    db.exec(
+      "PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 5000; PRAGMA wal_autocheckpoint = 4000;",
+    )
+    return db
+  } catch (error) {
+    db.close()
+    throw error
+  }
+}
+
+function schemaVersion(db: DatabaseSync): number {
+  return Number(db.prepare("PRAGMA user_version").get()?.user_version ?? 0)
+}
+
+function initialize(db: DatabaseSync): DatabaseSync {
+  db.exec(SCHEMA_SQL)
+  db.exec(`PRAGMA user_version = ${SCHEMA_VERSION};`)
+  for (const table of ["scanned_files", "usage_events", "session_activity"])
+    db.prepare(`SELECT 1 FROM ${table} LIMIT 1`).get()
+  return db
+}
+
 function openInitializedDb(path: string): DatabaseSync {
   mkdirSync(dirname(path), { recursive: true })
   const existed = existsSync(path) && statSync(path).size > 0
   let db: DatabaseSync | undefined
 
   try {
-    db = new DatabaseSync(path)
-    db.exec("PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 5000;")
-    const versionRow = db.prepare("PRAGMA user_version").get() as
-      | { user_version?: number }
-      | undefined
-    const version = versionRow?.user_version ?? 0
+    db = connect(path)
+    if (!existed || schemaVersion(db) === SCHEMA_VERSION) return initialize(db)
+  } catch {}
 
-    if (existed && version !== SCHEMA_VERSION) {
-      db.close()
-      db = undefined
-      removeDbFiles(path)
-      db = new DatabaseSync(path)
-      db.exec("PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 5000;")
-    }
+  db?.close()
+  removeDbFiles(path)
+  return initialize(connect(path))
+}
 
-    db.exec(SCHEMA_SQL)
-    db.exec(`PRAGMA user_version = ${SCHEMA_VERSION};`)
-    db.prepare("SELECT 1 FROM scanned_files LIMIT 1").get()
-    db.prepare("SELECT 1 FROM usage_events LIMIT 1").get()
-    db.prepare("SELECT 1 FROM session_activity LIMIT 1").get()
-    return db
-  } catch {
-    if (db) {
-      try {
-        db.close()
-      } catch {}
-    }
+const EVENT_COLUMNS = [
+  "dedup_key",
+  "file_path",
+  "session_id",
+  "root_session_id",
+  "is_subagent",
+  "entry_kind",
+  "ts_ms",
+  "date_local",
+  "project_cwd",
+  "provider",
+  "model",
+  "outcome",
+  "input_tokens",
+  "output_tokens",
+  "cache_read",
+  "cache_write",
+  "cache_write_1h",
+  "reasoning_tokens",
+  "cache_known",
+  "duration_ms",
+  "ttft_ms",
+  "raw_cost_usd",
+  "billed_micro_usd",
+  "equiv_micro_usd",
+  "cost_source",
+].join(", ")
+const ACTIVITY_COLUMNS =
+  "dedup_key, file_path, session_id, root_session_id, is_subagent, date_local, ts_ms, kind"
+const STORED_EVENT_COLUMNS = `rowid, file_path, ts_ms, date_local, project_cwd, provider, model, outcome,
+  input_tokens, output_tokens, cache_read, cache_write, cache_write_1h, reasoning_tokens,
+  cache_known, duration_ms, ttft_ms, raw_cost_usd, billed_micro_usd, equiv_micro_usd, cost_source`
 
-    removeDbFiles(path)
-    const fresh = new DatabaseSync(path)
-    fresh.exec(
-      "PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 5000;",
-    )
-    fresh.exec(SCHEMA_SQL)
-    fresh.exec(`PRAGMA user_version = ${SCHEMA_VERSION};`)
-    return fresh
+const insertInto = (table: string, columns: string) => {
+  const target = `INTO ${table} (${columns}) VALUES (${columns.replace(/[^,]+/g, "?")})`
+  return {
+    insert: `INSERT ${target} ON CONFLICT(dedup_key) DO NOTHING`,
+    replace: `INSERT OR REPLACE ${target}`,
+    owner: `SELECT file_path FROM ${table} WHERE dedup_key = ?`,
   }
 }
+const PUT_EVENT = insertInto("usage_events", EVENT_COLUMNS)
+const PUT_ACTIVITY = insertInto("session_activity", ACTIVITY_COLUMNS)
+
+export interface StoredEvent extends IndexedEvent {
+  rowid: number
+  rawCostUsd: number | null
+}
+
+type Nullable = number | null
+
+type StoredEventTuple = [
+  rowid: number,
+  filePath: string,
+  tsMs: number,
+  dateLocal: string,
+  projectCwd: string,
+  provider: string,
+  model: string,
+  outcome: UsageEventRow["outcome"],
+  input: number,
+  output: number,
+  cacheRead: number,
+  cacheWrite: number,
+  cacheWrite1h: number,
+  reasoning: number,
+  cacheKnown: number,
+  durationMs: Nullable,
+  ttftMs: Nullable,
+  rawCostUsd: Nullable,
+  billed: Nullable,
+  equiv: Nullable,
+  costSource: UsageEventRow["costSource"],
+]
 
 export class UsageDb {
   private readonly db: DatabaseSync
-  private inTransaction = false
+  private readonly statements = new Map<string, StatementSync>()
   private closed = false
 
   constructor(readonly path: string) {
@@ -146,432 +224,212 @@ export class UsageDb {
   close(): void {
     if (this.closed) return
     this.closed = true
-    try {
-      this.db.close()
-    } catch {}
+    this.statements.clear()
+    this.db.close()
   }
 
-  runInTransaction<T>(fn: () => T): T {
-    if (this.inTransaction) return fn()
-    this.inTransaction = true
+  transaction<T>(run: () => T): T {
     this.db.exec("BEGIN")
+
     try {
-      const result = fn()
+      const result = run()
       this.db.exec("COMMIT")
       return result
     } catch (error) {
-      try {
-        this.db.exec("ROLLBACK")
-      } catch {}
+      if (this.db.isTransaction) this.db.exec("ROLLBACK")
       throw error
-    } finally {
-      this.inTransaction = false
     }
   }
 
   getMeta(key: string): string | undefined {
-    const row = this.db.prepare("SELECT value FROM usage_meta WHERE key = ?").get(key) as
-      | { value: string }
-      | undefined
-    return row?.value
+    const row = this.statement("SELECT value FROM usage_meta WHERE key = ?").get(key)
+    return row?.value as string | undefined
   }
 
   setMeta(key: string, value: string): void {
-    this.db.prepare("INSERT OR REPLACE INTO usage_meta (key, value) VALUES (?, ?)").run(key, value)
+    this.statement("INSERT OR REPLACE INTO usage_meta (key, value) VALUES (?, ?)").run(key, value)
   }
 
   listScannedFiles(): ScannedFileRow[] {
-    const rows = this.db.prepare("SELECT * FROM scanned_files").all() as Array<{
-      path: string
-      inode: string
-      size: number
-      mtime_ms: number
-      parsed_offset: number
-      session_id: string
-      parent_session_path: string | null
-      project_cwd: string
-      session_name: string | null
-      first_message: string | null
-      is_subagent: number
-      last_provider: string | null
-      last_model: string | null
-    }>
-    return rows.map((row) => ({
-      path: row.path,
-      inode: row.inode,
-      size: row.size,
-      mtimeMs: row.mtime_ms,
-      parsedOffset: row.parsed_offset,
-      sessionId: row.session_id,
-      parentSessionPath: row.parent_session_path,
-      projectCwd: row.project_cwd,
-      sessionName: row.session_name,
-      firstMessage: row.first_message,
-      isSubagent: row.is_subagent === 1,
-      lastProvider: row.last_provider,
-      lastModel: row.last_model,
-    }))
+    return this.statement("SELECT * FROM scanned_files")
+      .all()
+      .map((row) => ({
+        path: row.path as string,
+        inode: row.inode as string,
+        size: row.size as number,
+        mtimeMs: row.mtime_ms as number,
+        parsedOffset: row.parsed_offset as number,
+        sessionId: row.session_id as string,
+        parentSessionPath: row.parent_session_path as string | null,
+        projectCwd: row.project_cwd as string,
+        sessionName: row.session_name as string | null,
+        firstMessage: row.first_message as string | null,
+        isSubagent: row.is_subagent === 1,
+        lastProvider: row.last_provider as string | null,
+        lastModel: row.last_model as string | null,
+      }))
   }
 
   upsertScannedFile(file: ScannedFileRow): void {
-    this.db
-      .prepare(
-        `INSERT OR REPLACE INTO scanned_files (
-          path, inode, size, mtime_ms, parsed_offset, session_id,
-          parent_session_path, project_cwd, session_name, first_message,
-          is_subagent, last_provider, last_model
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      )
-      .run(
-        file.path,
-        file.inode,
-        file.size,
-        file.mtimeMs,
-        file.parsedOffset,
-        file.sessionId,
-        file.parentSessionPath,
-        file.projectCwd,
-        file.sessionName,
-        file.firstMessage,
-        file.isSubagent ? 1 : 0,
-        file.lastProvider,
-        file.lastModel,
-      )
+    this.statement(
+      `INSERT OR REPLACE INTO scanned_files (
+        path, inode, size, mtime_ms, parsed_offset, session_id,
+        parent_session_path, project_cwd, session_name, first_message,
+        is_subagent, last_provider, last_model
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).run(
+      file.path,
+      file.inode,
+      file.size,
+      file.mtimeMs,
+      file.parsedOffset,
+      file.sessionId,
+      file.parentSessionPath,
+      file.projectCwd,
+      file.sessionName,
+      file.firstMessage,
+      file.isSubagent ? 1 : 0,
+      file.lastProvider,
+      file.lastModel,
+    )
   }
 
   deleteFileData(filePath: string): void {
-    this.db.prepare("DELETE FROM usage_events WHERE file_path = ?").run(filePath)
-    this.db.prepare("DELETE FROM session_activity WHERE file_path = ?").run(filePath)
+    this.statement("DELETE FROM usage_events WHERE file_path = ?").run(filePath)
+    this.statement("DELETE FROM session_activity WHERE file_path = ?").run(filePath)
   }
 
   deleteScannedFile(filePath: string): void {
     this.deleteFileData(filePath)
-    this.db.prepare("DELETE FROM scanned_files WHERE path = ?").run(filePath)
+    this.statement("DELETE FROM scanned_files WHERE path = ?").run(filePath)
   }
 
-  upsertEvents(events: readonly UsageEventRow[]): void {
-    if (events.length === 0) return
-    const stmt = this.db.prepare(
-      `INSERT OR REPLACE INTO usage_events (
-        dedup_key, file_path, session_id, root_session_id, is_subagent,
-        entry_kind, ts_ms, date_local, project_cwd, provider, model, outcome,
-        input_tokens, output_tokens, cache_read, cache_write, cache_write_1h,
-        reasoning_tokens, cache_known, duration_ms, ttft_ms, raw_cost_usd,
-        billed_micro_usd, equiv_micro_usd, cost_source
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  putEvent(event: UsageEventRow, root: FileRoot): string | undefined {
+    return this.put(PUT_EVENT, [
+      event.dedupKey,
+      event.filePath,
+      event.sessionId,
+      root.rootSessionId,
+      root.isSubagent ? 1 : 0,
+      event.entryKind,
+      event.tsMs,
+      event.dateLocal,
+      event.projectCwd,
+      event.provider,
+      event.model,
+      event.outcome,
+      event.inputTokens,
+      event.outputTokens,
+      event.cacheRead,
+      event.cacheWrite,
+      event.cacheWrite1h,
+      event.reasoningTokens,
+      event.cacheKnown ? 1 : 0,
+      event.durationMs,
+      event.ttftMs,
+      event.rawCostUsd,
+      event.billedMicroUsd,
+      event.equivMicroUsd,
+      event.costSource,
+    ])
+  }
+
+  putActivity(activity: SessionActivityRow, root: FileRoot): string | undefined {
+    return this.put(PUT_ACTIVITY, [
+      activity.dedupKey,
+      activity.filePath,
+      activity.sessionId,
+      root.rootSessionId,
+      root.isSubagent ? 1 : 0,
+      activity.dateLocal,
+      activity.tsMs,
+      activity.kind,
+    ])
+  }
+
+  updateFileRoot(filePath: string, { rootSessionId, isSubagent }: FileRoot): void {
+    for (const table of ["usage_events", "session_activity"])
+      this.statement(
+        `UPDATE ${table} SET root_session_id = ?, is_subagent = ? WHERE file_path = ?`,
+      ).run(rootSessionId, isSubagent ? 1 : 0, filePath)
+  }
+
+  fileEvents(filePath: string): StoredEvent[] {
+    return this.readEvents("WHERE file_path = ? ORDER BY rowid", [filePath])
+  }
+
+  modelEvents(models: readonly string[], after: number, limit: number): StoredEvent[] {
+    return this.readEvents(
+      `WHERE rowid > ? AND provider || char(10) || model IN (SELECT value FROM json_each(?))
+        ORDER BY rowid LIMIT ?`,
+      [after, JSON.stringify(models), limit],
     )
-    for (const event of events) {
-      stmt.run(
-        event.dedupKey,
-        event.filePath,
-        event.sessionId,
-        event.rootSessionId,
-        event.isSubagent ? 1 : 0,
-        event.entryKind,
-        event.tsMs,
-        event.dateLocal,
-        event.projectCwd,
-        event.provider,
-        event.model,
-        event.outcome,
-        event.inputTokens,
-        event.outputTokens,
-        event.cacheRead,
-        event.cacheWrite,
-        event.cacheWrite1h,
-        event.reasoningTokens,
-        event.cacheKnown ? 1 : 0,
-        event.durationMs,
-        event.ttftMs,
-        event.rawCostUsd,
-        event.billedMicroUsd,
-        event.equivMicroUsd,
-        event.costSource,
-      )
-    }
   }
 
-  upsertActivities(activities: readonly SessionActivityRow[]): void {
-    if (activities.length === 0) return
-    const stmt = this.db.prepare(
-      `INSERT OR REPLACE INTO session_activity (
-        dedup_key, file_path, session_id, root_session_id, is_subagent,
-        date_local, ts_ms, kind
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-    )
-    for (const activity of activities) {
-      stmt.run(
-        activity.dedupKey,
-        activity.filePath,
-        activity.sessionId,
-        activity.rootSessionId,
-        activity.isSubagent ? 1 : 0,
-        activity.dateLocal,
-        activity.tsMs,
-        activity.kind,
-      )
-    }
+  fileActivities(filePath: string): IndexedActivity[] {
+    return this.tuples<[tsMs: number, dateLocal: string, kind: string]>(
+      "SELECT ts_ms, date_local, kind FROM session_activity WHERE file_path = ?",
+      [filePath],
+    ).map(([tsMs, dateLocal, kind]) => ({ filePath, tsMs, dateLocal, kind }))
   }
 
-  updateFileRoot(filePath: string, rootSessionId: string, isSubagent: boolean): void {
-    const flag = isSubagent ? 1 : 0
-    this.db
-      .prepare(
-        "UPDATE usage_events SET root_session_id = ?, is_subagent = ? WHERE file_path = ? AND (root_session_id != ? OR is_subagent != ?)",
-      )
-      .run(rootSessionId, flag, filePath, rootSessionId, flag)
-    this.db
-      .prepare(
-        "UPDATE session_activity SET root_session_id = ?, is_subagent = ? WHERE file_path = ? AND (root_session_id != ? OR is_subagent != ?)",
-      )
-      .run(rootSessionId, flag, filePath, rootSessionId, flag)
+  updateEventCost(rowid: number, cost: ComputedCost): void {
+    this.statement(
+      "UPDATE usage_events SET billed_micro_usd = ?, equiv_micro_usd = ?, cost_source = ? WHERE rowid = ?",
+    ).run(cost.billedMicroUsd, cost.equivMicroUsd, cost.costSource, rowid)
   }
 
-  listEvents(): UsageEventRow[] {
-    return [...this.iterateEvents()]
+  private put(sql: ReturnType<typeof insertInto>, values: SQLInputValue[]): string | undefined {
+    if (this.statement(sql.insert).run(...values).changes) return undefined
+    const previous = this.statement(sql.owner).get(values[0]!)
+
+    this.statement(sql.replace).run(...values)
+    return previous?.file_path as string
   }
 
-  listDistinctProjectsAndProviders(): { projects: string[]; providers: string[] } {
-    const projectRows = this.db
-      .prepare("SELECT DISTINCT project_cwd FROM usage_events WHERE project_cwd != ''")
-      .all() as Array<{ project_cwd: string }>
-    const providerRows = this.db
-      .prepare("SELECT DISTINCT provider FROM usage_events WHERE provider != ''")
-      .all() as Array<{ provider: string }>
-    return {
-      projects: projectRows.map((row) => row.project_cwd),
-      providers: providerRows.map((row) => row.provider),
-    }
-  }
-
-  listHeatmapAggregates(
-    startDate: string,
-    endDate: string,
-    filter: { provider?: string | undefined; projectCwds?: readonly string[] | undefined } = {},
-  ): Array<{ dateLocal: string; tokens: number; requests: number; billed: number; equiv: number }> {
-    const { where, params } = buildEventWhere({
-      startDate,
-      endDate,
-      provider: filter.provider,
-      projectCwds: filter.projectCwds,
-    })
-    const rows = this.db
-      .prepare(
-        `SELECT date_local,
-          SUM(input_tokens + output_tokens + cache_read + cache_write) AS tokens,
-          COUNT(*) AS requests,
-          SUM(CASE WHEN cost_source = 'actual' THEN COALESCE(billed_micro_usd, 0) ELSE 0 END) AS billed,
-          SUM(CASE WHEN cost_source = 'subscription_equiv' THEN COALESCE(equiv_micro_usd, 0) ELSE 0 END) AS equiv
-        FROM usage_events ${where} GROUP BY date_local`,
-      )
-      .all(...params) as Array<{
-      date_local: string
-      tokens: number
-      requests: number
-      billed: number
-      equiv: number
-    }>
-    return rows.map((row) => ({
-      dateLocal: row.date_local,
-      tokens: row.tokens ?? 0,
-      requests: row.requests ?? 0,
-      billed: row.billed ?? 0,
-      equiv: row.equiv ?? 0,
+  private readEvents(where: string, params: SQLInputValue[]): StoredEvent[] {
+    return this.tuples<StoredEventTuple>(
+      `SELECT ${STORED_EVENT_COLUMNS} FROM usage_events ${where}`,
+      params,
+    ).map((row) => ({
+      rowid: row[0],
+      filePath: row[1],
+      tsMs: row[2],
+      dateLocal: row[3],
+      projectCwd: row[4],
+      provider: row[5],
+      model: row[6],
+      outcome: row[7],
+      inputTokens: row[8],
+      outputTokens: row[9],
+      cacheRead: row[10],
+      cacheWrite: row[11],
+      cacheWrite1h: row[12],
+      reasoningTokens: row[13],
+      cacheKnown: row[14] === 1,
+      durationMs: row[15],
+      ttftMs: row[16],
+      rawCostUsd: row[17],
+      billedMicroUsd: row[18],
+      equivMicroUsd: row[19],
+      costSource: row[20],
     }))
   }
 
-  listDistinctEventDates(
-    filter: { provider?: string | undefined; projectCwds?: readonly string[] | undefined } = {},
-  ): string[] {
-    const { where, params } = buildEventWhere({
-      provider: filter.provider,
-      projectCwds: filter.projectCwds,
-    })
-    const rows = this.db
-      .prepare(`SELECT DISTINCT date_local FROM usage_events ${where}`)
-      .all(...params) as Array<{ date_local: string }>
-    return rows.map((row) => row.date_local)
+  private tuples<T>(sql: string, params: SQLInputValue[]): T[] {
+    const statement = this.statement(sql)
+    statement.setReturnArrays(true)
+    return statement.all(...params) as unknown[] as T[]
   }
 
-  *iterateEvents(
-    filter: {
-      startDate?: string | undefined
-      endDate?: string | undefined
-      provider?: string | undefined
-      projectCwds?: readonly string[] | undefined
-    } = {},
-  ): IterableIterator<UsageEventRow> {
-    const { where, params } = buildEventWhere(filter)
-    const stmt = this.db.prepare(`SELECT * FROM usage_events ${where} ORDER BY ts_ms ASC`)
-    for (const raw of stmt.iterate(...params)) {
-      const row = raw as {
-        dedup_key: string
-        file_path: string
-        session_id: string
-        root_session_id: string
-        is_subagent: number
-        entry_kind: string
-        ts_ms: number
-        date_local: string
-        project_cwd: string
-        provider: string
-        model: string
-        outcome: UsageEventRow["outcome"]
-        input_tokens: number
-        output_tokens: number
-        cache_read: number
-        cache_write: number
-        cache_write_1h: number
-        reasoning_tokens: number
-        cache_known: number
-        duration_ms: number | null
-        ttft_ms: number | null
-        raw_cost_usd: number | null
-        billed_micro_usd: number | null
-        equiv_micro_usd: number | null
-        cost_source: UsageEventRow["costSource"]
-      }
-      yield {
-        dedupKey: row.dedup_key,
-        filePath: row.file_path,
-        sessionId: row.session_id,
-        rootSessionId: row.root_session_id,
-        isSubagent: row.is_subagent === 1,
-        entryKind: row.entry_kind,
-        tsMs: row.ts_ms,
-        dateLocal: row.date_local,
-        projectCwd: row.project_cwd,
-        provider: row.provider,
-        model: row.model,
-        outcome: row.outcome,
-        inputTokens: row.input_tokens,
-        outputTokens: row.output_tokens,
-        cacheRead: row.cache_read,
-        cacheWrite: row.cache_write,
-        cacheWrite1h: row.cache_write_1h,
-        reasoningTokens: row.reasoning_tokens,
-        cacheKnown: row.cache_known === 1,
-        durationMs: row.duration_ms,
-        ttftMs: row.ttft_ms,
-        rawCostUsd: row.raw_cost_usd,
-        billedMicroUsd: row.billed_micro_usd,
-        equivMicroUsd: row.equiv_micro_usd,
-        costSource: row.cost_source,
-      }
-    }
-  }
+  private statement(sql: string): StatementSync {
+    let statement = this.statements.get(sql)
 
-  *iterateActivityStats(
-    startDate?: string,
-    endDate?: string,
-  ): IterableIterator<{
-    filePath: string
-    rootSessionId: string
-    isSubagent: boolean
-    tsMs: number
-    kind: string
-  }> {
-    const clauses: string[] = []
-    const params: string[] = []
-    if (startDate) {
-      clauses.push("date_local >= ?")
-      params.push(startDate)
+    if (!statement) {
+      statement = this.db.prepare(sql)
+      this.statements.set(sql, statement)
     }
-    if (endDate) {
-      clauses.push("date_local <= ?")
-      params.push(endDate)
-    }
-    const where = clauses.length > 0 ? `WHERE ${clauses.join(" AND ")}` : ""
-    const stmt = this.db.prepare(
-      `SELECT file_path, root_session_id, is_subagent, ts_ms, kind FROM session_activity ${where} ORDER BY root_session_id ASC, ts_ms ASC`,
-    )
-    for (const raw of stmt.iterate(...params)) {
-      const row = raw as {
-        file_path: string
-        root_session_id: string
-        is_subagent: number
-        ts_ms: number
-        kind: string
-      }
-      yield {
-        filePath: row.file_path,
-        rootSessionId: row.root_session_id,
-        isSubagent: row.is_subagent === 1,
-        tsMs: row.ts_ms,
-        kind: row.kind,
-      }
-    }
-  }
 
-  listActivities(): SessionActivityRow[] {
-    const rows = this.db
-      .prepare("SELECT * FROM session_activity ORDER BY ts_ms ASC")
-      .all() as Array<{
-      dedup_key: string
-      file_path: string
-      session_id: string
-      root_session_id: string
-      is_subagent: number
-      date_local: string
-      ts_ms: number
-      kind: string
-    }>
-    return rows.map((row) => ({
-      dedupKey: row.dedup_key,
-      filePath: row.file_path,
-      sessionId: row.session_id,
-      rootSessionId: row.root_session_id,
-      isSubagent: row.is_subagent === 1,
-      dateLocal: row.date_local,
-      tsMs: row.ts_ms,
-      kind: row.kind,
-    }))
-  }
-
-  updateEventCosts(
-    updates: ReadonlyArray<{
-      dedupKey: string
-      billedMicroUsd: number | null
-      equivMicroUsd: number | null
-      costSource: UsageEventRow["costSource"]
-    }>,
-  ): void {
-    if (updates.length === 0) return
-    const stmt = this.db.prepare(
-      "UPDATE usage_events SET billed_micro_usd = ?, equiv_micro_usd = ?, cost_source = ? WHERE dedup_key = ?",
-    )
-    for (const item of updates) {
-      stmt.run(item.billedMicroUsd, item.equivMicroUsd, item.costSource, item.dedupKey)
-    }
-  }
-}
-
-function buildEventWhere(filter: {
-  startDate?: string | undefined
-  endDate?: string | undefined
-  provider?: string | undefined
-  projectCwds?: readonly string[] | undefined
-}): { where: string; params: string[] } {
-  const clauses: string[] = []
-  const params: string[] = []
-  if (filter.startDate) {
-    clauses.push("date_local >= ?")
-    params.push(filter.startDate)
-  }
-  if (filter.endDate) {
-    clauses.push("date_local <= ?")
-    params.push(filter.endDate)
-  }
-  if (filter.provider) {
-    clauses.push("provider = ?")
-    params.push(filter.provider)
-  }
-  if (filter.projectCwds && filter.projectCwds.length > 0) {
-    clauses.push(`project_cwd IN (${filter.projectCwds.map(() => "?").join(", ")})`)
-    params.push(...filter.projectCwds)
-  }
-  return {
-    where: clauses.length > 0 ? `WHERE ${clauses.join(" AND ")}` : "",
-    params,
+    return statement
   }
 }

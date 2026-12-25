@@ -60,6 +60,17 @@ export interface SessionActivityRow {
   kind: string
 }
 
+export interface FileRoot {
+  rootSessionId: string
+  isSubagent: boolean
+}
+
+export interface ComputedCost {
+  costSource: UsageCostSource
+  billedMicroUsd: number | null
+  equivMicroUsd: number | null
+}
+
 export interface PriceTier {
   inputTokensAbove: number
   input: number
@@ -79,6 +90,13 @@ export interface ModelPrice {
 
 export type AuthKind = "oauth" | "api_key" | "local"
 
+export interface ModelRate {
+  authKind: AuthKind
+  free: boolean
+  fixed: boolean
+  price?: ModelPrice
+}
+
 export interface PricingCatalog {
   stamp: string
   currency: UsageCurrency
@@ -90,7 +108,6 @@ export interface PricingCatalog {
   modelsJsonPrices: Map<string, ModelPrice>
   modelsDevPrices: Map<string, ModelPrice>
   builtinPrices: Map<string, ModelPrice>
-  prices: Map<string, ModelPrice>
 }
 
 export interface UsageQueryOptions {

@@ -1,19 +1,11 @@
 export { UsageService, type UsageServiceOptions } from "./service.js"
-export { usageDbFile, UsageDb } from "./db.js"
-export {
-  computeActiveSeconds,
-  computeMedianTps,
-  parseUsageCostMode,
-  parseUsageRange,
-} from "./aggregate.js"
+export { usageDbFile } from "./db.js"
 export {
   buildPriceCandidates,
   computeEventCost,
   inferModelVendor,
   isFreeModelName,
-  loadAuthKinds,
   loadPricingCatalog,
-  resolveModelPrice,
   stripSafeModelSuffixes,
 } from "./pricing.js"
 export {
@@ -25,9 +17,7 @@ export {
 } from "./pricing-store.js"
 export {
   BUILTIN_FALLBACK_PRICES,
-  isModelsDevCacheFresh,
   loadModelsDevCache,
-  MODELS_DEV_TTL_MS,
   MODELS_DEV_URL,
   modelsDevCacheFile,
   parseModelsDevPayload,
@@ -48,5 +38,5 @@ export {
   parseMagpieQuotas,
   parseRetryAfterMs,
 } from "./quota-parsers.js"
-export { localDateKey, resolveRootSessionMap } from "./scanner.js"
+export { localDateKey } from "./date-keys.js"
 export type { ModelPrice, PriceTier, PricingCatalog, UsageQueryOptions } from "./types.js"
