@@ -126,8 +126,6 @@ type turnCarry struct {
 	lastUser  int
 	groupSeq  int
 	turnStart int64
-	aborted   bool
-	failed    bool
 }
 
 type rowBuilder struct {
@@ -146,6 +144,8 @@ type rowBuilder struct {
 	steps       []ToolStep
 	start       int64
 	end         int64
+	aborted     bool
+	failed      bool
 	interrupted bool
 	liveTurn    bool
 }
@@ -205,6 +205,7 @@ func (b *rowBuilder) addStep(step ToolStep) {
 }
 
 func (b *rowBuilder) flushTools(live bool) {
+	defer b.resetGroup()
 	if len(b.steps) == 0 {
 		return
 	}
@@ -250,6 +251,9 @@ func (b *rowBuilder) flushTools(live bool) {
 		Timestamp:    b.start,
 		TurnStartAt:  b.turnStart,
 	})
+}
+
+func (b *rowBuilder) resetGroup() {
 	b.steps = nil
 	b.start, b.end = 0, 0
 	b.aborted, b.interrupted, b.liveTurn, b.failed = false, false, false, false
