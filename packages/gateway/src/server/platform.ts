@@ -27,6 +27,7 @@ import type { A2a } from "./a2a.js"
 import { boardError, boardRoutes } from "./boards.js"
 import type { Dispatcher } from "./dispatcher.js"
 import { dailyError, dailyRoutes } from "./daily.js"
+import { FileListings } from "./file-listings.js"
 import { fsRoutes } from "./fs-routes.js"
 import { usageRoutes, type UsageRequestDeps } from "./usage.js"
 import {
@@ -55,6 +56,8 @@ export type PlatformRequestDeps = UsageRequestDeps & {
 function attachmentStatus(code: AttachmentErrorCode): number {
   return code === "PAYLOAD_TOO_LARGE" ? 413 : 400
 }
+
+const fileListings = new FileListings(localEnvironment)
 
 const platformRoutes = {
   "POST /api/v1/platform/authorize-workspace": async (ctx) => {
@@ -191,20 +194,13 @@ const platformRoutes = {
     return { ok: true }
   },
 
-  "GET /api/v1/platform/files": async ({ req, url, deps }) => {
+  "GET /api/v1/platform/files": async ({ url, deps }) => {
     const cwd = url.searchParams.get("cwd")?.trim() ?? ""
 
     if (!cwd || !(await deps.hostService.isKnownWorkspace(cwd)))
       throw new HttpError(403, "FORBIDDEN")
 
-    const controller = new AbortController()
-
-    req.once("close", () => controller.abort())
-
-    const entries = await localEnvironment.search(cwd, url.searchParams.get("q") ?? "", {
-      signal: controller.signal,
-    })
-    return { entries }
+    return { entries: await fileListings.search(cwd, url.searchParams.get("q") ?? "") }
   },
 
   "GET /api/v1/platform/skills": async ({ url, deps }) => {
