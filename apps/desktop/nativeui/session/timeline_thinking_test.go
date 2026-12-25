@@ -23,3 +23,39 @@ func TestAbortedReplyDoesNotMarkTheNextTurnStopped(t *testing.T) {
 		}
 	}
 }
+
+func TestHideThinkingDropsThinkingFromTheTimeline(t *testing.T) {
+	h := NewHub(nil, "", HubHooks{})
+	h.ActiveSessionID = "s"
+	think := gateway.ContentPart{Type: "thinking", Thinking: "想"}
+	h.TranscriptItems = []gateway.TranscriptItem{
+		{ID: "u1", Role: "user", Timestamp: 1000, Content: []gateway.ContentPart{{Type: "text", Text: "问"}}},
+		{ID: "a1", Role: "assistant", Status: "complete", Timestamp: 2000, Content: []gateway.ContentPart{think, {Type: "toolCall", ToolCallID: "c1", ToolName: "bash"}}},
+		{ID: "t1", Role: "tool", Status: "complete", ToolCallID: "c1", ToolName: "bash", Timestamp: 3000},
+		{ID: "a2", Role: "assistant", Status: "complete", Timestamp: 4000, Content: []gateway.ContentPart{{Type: "text", Text: "一"}, think, {Type: "text", Text: "二"}}},
+	}
+	var tl Timeline
+	shape := func() (steps, texts int) {
+		rows, _ := tl.Sync(h, "zh")
+		for _, r := range rows {
+			for _, st := range r.Steps {
+				if st.Kind == "thinking" {
+					steps++
+				}
+			}
+			if r.Role == "assistant" {
+				texts++
+			}
+		}
+		return steps, texts
+	}
+	for _, want := range []struct {
+		hide  bool
+		steps int
+	}{{false, 2}, {true, 0}, {false, 2}} {
+		h.SetHideThinkingBlock(want.hide)
+		if steps, texts := shape(); steps != want.steps || texts != 2 {
+			t.Fatalf("hide=%v: %d thinking steps, %d replies", want.hide, steps, texts)
+		}
+	}
+}

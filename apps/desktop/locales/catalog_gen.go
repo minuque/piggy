@@ -9382,13 +9382,13 @@ func (msgs Messages) PiHideThinking() string {
 	return Catalog.Format(msgs.locale, "piHideThinking", nil)
 }
 
-// PiHideThinkingDesc says "Do not expand model thinking in sessions by default"
+// PiHideThinkingDesc says "Leave the model's thinking out of sessions"
 // in the language the app shows.
 func PiHideThinkingDesc() string {
 	return i18n.Say(func(l string) string { return In(l).PiHideThinkingDesc() })
 }
 
-// PiHideThinkingDesc says "Do not expand model thinking in sessions by default"
+// PiHideThinkingDesc says "Leave the model's thinking out of sessions"
 // in the language of msgs.
 func (msgs Messages) PiHideThinkingDesc() string {
 	return Catalog.Format(msgs.locale, "piHideThinkingDesc", nil)

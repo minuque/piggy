@@ -367,6 +367,9 @@ func (b *rowBuilder) addAssistant(i int, it *gateway.TranscriptItem) {
 				continue
 			}
 			flushText(false)
+			if b.in.hideThinking {
+				continue
+			}
 			streaming := it.Status == "streaming" && i == len(b.in.items)-1 && !hasLaterContentPart(it.Content, k)
 			var ended int64
 			if !streaming && completedAt > 0 && completedAt >= it.Timestamp {

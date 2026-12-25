@@ -160,6 +160,7 @@ type timelineInput struct {
 	livePhase     bool
 	externalTurn  bool
 	retrying      bool
+	hideThinking  bool
 }
 
 type timelineKey struct {
@@ -169,6 +170,7 @@ type timelineKey struct {
 	livePhase    bool
 	externalTurn bool
 	retrying     bool
+	hideThinking bool
 }
 
 type Timeline struct {
@@ -189,7 +191,7 @@ type Timeline struct {
 }
 
 func (t *Timeline) Sync(h *Hub, locale string) (rows []TimelineRow, kept int) {
-	in := timelineInput{locale: locale, items: h.TranscriptItems, livePhase: h.CurrentPhase() == "turn", externalTurn: h.ActiveExternalTurn()}
+	in := timelineInput{locale: locale, items: h.TranscriptItems, livePhase: h.CurrentPhase() == "turn", externalTurn: h.ActiveExternalTurn(), hideThinking: h.HideThinkingBlock}
 	in.retrying = h.CurrentPhase() == "retry"
 	if h.Transcript != nil && h.Transcript.Snapshot.Activity != nil && h.Transcript.Snapshot.Activity.Kind == "retry" {
 		in.retrying = true
@@ -225,6 +227,7 @@ func (t *Timeline) build(in timelineInput, unchanged int) int {
 		livePhase:    in.livePhase,
 		externalTurn: in.externalTurn,
 		retrying:     in.retrying,
+		hideThinking: in.hideThinking,
 	}
 	sameTimings := sameSlice(in.timings, t.timings)
 	if unchanged == len(in.items) && len(in.items) == len(t.items) && sameTimings && key == t.key && t.items != nil {
@@ -232,7 +235,7 @@ func (t *Timeline) build(in timelineInput, unchanged int) int {
 		return len(t.rows)
 	}
 	reuse := t.cut > 0 && unchanged > t.cut && sameTimings &&
-		key.locale == t.key.locale && key.outputsRev == t.key.outputsRev && t.standsAlone(in, t.cut) &&
+		key.locale == t.key.locale && key.outputsRev == t.key.outputsRev && key.hideThinking == t.key.hideThinking && t.standsAlone(in, t.cut) &&
 		(!t.midTurn || key.livePhase == t.key.livePhase && key.externalTurn == t.key.externalTurn && !hasUser(in.items[t.cut:]))
 	if !reuse {
 		t.cut, t.midTurn, t.settled, t.carry = 0, false, 0, turnCarry{lastUser: -1}

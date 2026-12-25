@@ -1139,7 +1139,7 @@
   "piFollowUpMode": "Follow-up mode",
   "piFollowUpModeDesc": "How queued messages are delivered when a reply finishes",
   "piHideThinking": "Hide thinking blocks",
-  "piHideThinkingDesc": "Do not expand model thinking in sessions by default",
+  "piHideThinkingDesc": "Leave the model's thinking out of sessions",
   "piProxy": "HTTP proxy",
   "piProxyDesc": "Proxy address for model requests. Leave empty to use none",
   "generalNotify": "Completion notifications",

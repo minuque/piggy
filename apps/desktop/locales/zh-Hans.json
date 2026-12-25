@@ -807,7 +807,7 @@
   "piFollowUpMode": "待发模式",
   "piFollowUpModeDesc": "回复结束后待发消息的投递方式",
   "piHideThinking": "隐藏思考块",
-  "piHideThinkingDesc": "默认不在会话里展开模型思考内容",
+  "piHideThinkingDesc": "会话里不显示模型的思考过程",
   "piProxy": "HTTP 代理",
   "piProxyDesc": "模型请求经过的代理地址，留空不使用",
   "generalNotify": "完成通知",
