@@ -100,7 +100,7 @@ export async function runSettingsScenario(binPath) {
             n.key.includes("auto-rename"),
         )
         assert.ok(autoRenameHead, "auto-rename extension row header should exist")
-        const autoRenameCap = autoRenameHead.key.replace("ext-head:", "ext-cap:")
+        const autoRenameCap = autoRenameHead.key.replace("ext-head:", "ext-cap-cmd:")
         assert.ok(
           extNodes.some((n) => n.key === autoRenameCap),
           "auto-rename capability trigger should exist",
@@ -150,6 +150,13 @@ export async function runSettingsScenario(binPath) {
           (n) => n.key?.startsWith("ext-head:") && /[\\/]model-tools[\\/]index\./.test(n.key),
         )
         assert.ok(modelToolsHead, "model-tools extension row header should exist")
+        const modelToolsToolCap = modelToolsHead.key.replace("ext-head:", "ext-cap-tool:")
+        assert.ok(
+          extNodes.some((n) => n.key === modelToolsToolCap),
+          "model-tools tool capability trigger should exist",
+        )
+        await app.pressKey(modelToolsToolCap)
+        await app.waitForText("model_list")
         const modelToolsPath = modelToolsHead.key.slice("ext-head:".length)
         await app.pressKey(modelToolsHead.key)
         await app.waitForText("先看能用哪些模型")

@@ -4,7 +4,6 @@ import (
 	"path"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -94,7 +93,7 @@ func viewFilesLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
 						},
 						func(n *FileTreeNode, r ui.TreeRow) {
 							node := n
-							viewTreeRow(ts, hub, &st.fileTreeAnim, node.Path, node.IsDir, node.Ignored, r, func() {
+							viewTreeRow(ts, node.Path, node.IsDir, node.Ignored, r, func() {
 								if node.IsDir {
 									st.FileTreeChosen.Set(node.Path)
 									st.EnsureDirLoaded(hub, node.Path)
@@ -135,32 +134,33 @@ func viewRailHead(field func()) {
 	})
 }
 
-type treeAnim struct {
-	dir string
-	at  time.Time
-}
-
-func (a *treeAnim) mark(dir string) {
-	a.dir, a.at = dir, time.Now()
-}
-
-func (a *treeAnim) revealed(p string) bool {
-	return a.dir != "" && path.Dir(p) == a.dir && time.Since(a.at) < 400*time.Millisecond
-}
-
-var treeRowTx = &ui.Transition{Animation: ui.Animation{Duration: theme.MotionBase, Ease: kit.ChatEase}}
-
-func viewTreeRow(ts *theme.ThemeState, hub *session.Hub, anim *treeAnim, p string, isDir, dim bool, r ui.TreeRow, onClick func(), content func()) {
-	inner := func(attrs ...style.Attr) {
-		if dim {
-			attrs = append(attrs, style.Opacity(0.5))
+func viewTreeRow(ts *theme.ThemeState, p string, isDir, dim bool, r ui.TreeRow, onClick func(), content func()) {
+	rowAttrs := []style.Attr{
+		style.Width(style.Fill),
+		style.Height(func() style.Length { return style.Px(ts.FontPx(theme.ControlMD)) }),
+		style.Cursor(style.CursorPointer),
+		style.Overflow(style.Clip),
+		ui.Animate(kit.RowFadeTx),
+		style.Enter(style.Opacity(0)),
+	}
+	innerAttrs := []style.Attr{
+		style.Width(style.Fill),
+		style.Height(style.Fill),
+		style.Gap(func() float32 { return ts.FontPx(treeGapPx) }),
+		style.Align(style.Center),
+	}
+	if dim {
+		innerAttrs = append(innerAttrs, style.Opacity(0.5))
+	}
+	ui.Row().Style(rowAttrs...).Draw(func(p *ui.Painter, rc ui.Rect) {
+		size := ts.UISize.Peek()
+		indent, lead := theme.ScalePx(size, treeIndentPx), ts.FontPx(treeGapPx)+theme.InlineIconSize(theme.ScalePx(size, theme.TextMD))/2
+		for i := range r.Depth() {
+			x := rc.X + lead + float32(i)*indent
+			p.Line(x, rc.Y, x, rc.Y+rc.H+theme.SpaceHalf, 1, theme.TreeGuide)
 		}
-		ui.Row().Style(append([]style.Attr{
-			style.Width(style.Fill),
-			style.Height(style.Fill),
-			style.Gap(func() float32 { return ts.FontPx(treeGapPx) }),
-			style.Align(style.Center),
-		}, attrs...)...).Children(func() {
+	}).OnClick(onClick).Children(func() {
+		ui.Row().Style(innerAttrs...).Children(func() {
 			ui.DynamicOn(ts.UISize.Get, func(size float32) {
 				icon := theme.InlineIconSize(theme.ScalePx(size, theme.TextMD))
 				ui.Box().Style(style.Width(float32(r.Depth())*theme.ScalePx(size, treeIndentPx)), style.NoShrink(true))
@@ -173,33 +173,6 @@ func viewTreeRow(ts *theme.ThemeState, hub *session.Hub, anim *treeAnim, p strin
 				theme.FileIcon(p, false, icon)
 			})
 			content()
-		})
-	}
-	ui.Row().Style(
-		style.Width(style.Fill),
-		style.Height(func() style.Length { return style.Px(ts.FontPx(theme.ControlMD)) }),
-		style.Cursor(style.CursorPointer),
-	).Draw(func(p *ui.Painter, rc ui.Rect) {
-		size := ts.UISize.Peek()
-		indent, lead := theme.ScalePx(size, treeIndentPx), ts.FontPx(treeGapPx)+theme.InlineIconSize(theme.ScalePx(size, theme.TextMD))/2
-		for i := range r.Depth() {
-			x := rc.X + lead + float32(i)*indent
-			p.Line(x, rc.Y, x, rc.Y+rc.H+theme.SpaceHalf, 1, theme.TreeGuide)
-		}
-	}).OnClick(func() {
-		if isDir && !r.Expanded() {
-			anim.mark(p)
-		}
-		onClick()
-	}).Children(func() {
-		if !anim.revealed(p) || hub == nil {
-			inner()
-			return
-		}
-		shown := ui.NewSignal(false)
-		hub.RunUI(func() { shown.Set(true) })
-		ui.Show(shown, func() {
-			inner(ui.Animate(treeRowTx), style.Enter(style.Opacity(0), style.Y(-6)))
 		})
 	})
 }

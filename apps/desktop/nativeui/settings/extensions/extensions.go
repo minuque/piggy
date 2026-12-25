@@ -221,28 +221,17 @@ func extStateChips(ts *theme.ThemeState, e gateway.ExtensionItem, errMsg string)
 	}
 }
 
-func extCapabilityLabel(e gateway.ExtensionItem) string {
-	switch {
-	case len(e.Commands) > 0:
-		return locales.ExtCmdCount(len(e.Commands))
-	case len(e.Tools) > 0:
-		return locales.ExtToolCount(len(e.Tools))
-	case e.Configurable:
-		return locales.ExtTabConfig()
-	}
-	return ""
-}
-
 func viewExtListRow(ts *theme.ThemeState, st *State, hub *session.Hub, e gateway.ExtensionItem) {
 	eui := st.ExtensionsUI
 	expanded := func() bool { return eui.Expanded.Get() == e.Path }
+	cmdExpanded := func() bool { return eui.Expanded.Get() == e.Path && eui.ExpandedKind.Get() == "cmd" }
+	toolExpanded := func() bool { return eui.Expanded.Get() == e.Path && eui.ExpandedKind.Get() == "tool" }
 	subtitle := extSubtitle(e)
 	subErr := false
 	if e.Error != "" {
 		subtitle = session.FirstLine(e.Error)
 		subErr = true
 	}
-	capLabel := extCapabilityLabel(e)
 
 	ui.Column().Key("ext:" + e.Path).Style(style.Width(style.Fill)).Children(func() {
 		ui.Row().Style(
@@ -267,8 +256,14 @@ func viewExtListRow(ts *theme.ThemeState, st *State, hub *session.Hub, e gateway
 					ui.Row().Style(style.Gap(theme.Space2), style.Align(style.Center), style.Wrap(true)).Children(func() {
 						kit.CutTip(ui.Text(extDisplayTitle(e)).Style(theme.Text(theme.TextLG), style.FontWeight(theme.WeightMedium), style.MaxLines(1)))
 						extStateChips(ts, e, e.Error)
-						if capLabel != "" {
-							extCapabilityTrigger(st, hub, e, capLabel, expanded)
+						if len(e.Commands) > 0 {
+							extCapabilityTrigger(st, hub, e, "cmd", locales.ExtCmdCount(len(e.Commands)), cmdExpanded)
+						}
+						if len(e.Tools) > 0 {
+							extCapabilityTrigger(st, hub, e, "tool", locales.ExtToolCount(len(e.Tools)), toolExpanded)
+						}
+						if len(e.Commands) == 0 && len(e.Tools) == 0 && e.Configurable {
+							kit.Tag(locales.ExtTabConfig(), style.Palette.TextMuted, style.Palette.SurfaceHover)
 						}
 					})
 					subAttrs := []style.Attr{theme.Text(theme.TextSM), style.MaxLines(1), style.TextColor(style.Palette.TextMuted)}
@@ -288,20 +283,32 @@ func viewExtListRow(ts *theme.ThemeState, st *State, hub *session.Hub, e gateway
 				})
 		})
 		ui.Show(expanded, func() {
-			ui.Dynamic(func() {
-				eui.DrawerRev.Get()
-				viewExtDrawer(ts, st, hub, e, eui.drawers[e.Path])
+			ui.Column().Key("ext-drawer:"+e.Path).Style(
+				style.Margin(0, theme.Space4, theme.Space3, theme.Space10+theme.Space4),
+				style.Padding(theme.Space2, theme.Space3),
+				style.Gap(theme.Space2),
+				style.Radius(theme.RadiusMD),
+				style.Background(style.Palette.Background),
+				style.BorderWidth(1),
+				style.BorderColor(theme.BorderSubtle),
+				shared.ExpandPanelMotion(),
+			).Children(func() {
+				ui.Dynamic(func() {
+					eui.DrawerRev.Get()
+					kind := eui.ExpandedKind.Get()
+					viewExtDrawerBody(ts, st, hub, e, eui.drawers[e.Path], kind)
+				})
 			})
 		})
 	})
 }
 
-func extCapabilityTrigger(st *State, hub *session.Hub, e gateway.ExtensionItem, label string, expanded func() bool) {
+func extCapabilityTrigger(st *State, hub *session.Hub, e gateway.ExtensionItem, kind, label string, expanded func() bool) {
 	dot := style.Palette.TextMuted.Alpha(0.6)
 	if e.Enabled {
 		dot = style.Palette.Success
 	}
-	btn := ui.ButtonBase().Key("ext-cap:"+e.Path).Label(label).Style(
+	btn := ui.ButtonBase().Key("ext-cap-"+kind+":"+e.Path).Label(label).Style(
 		style.Padding(theme.SpaceHalf, theme.Space2),
 		style.Radius(theme.RadiusSM),
 		style.Background(style.Transparent),
@@ -309,8 +316,9 @@ func extCapabilityTrigger(st *State, hub *session.Hub, e gateway.ExtensionItem, 
 		style.Pressed(style.Background(theme.SelectedBg)),
 		style.NoShrink(true),
 		style.Cursor(style.CursorPointer),
+		ui.Animate(kit.FadeTx),
 	).OnClick(func() {
-		toggleExtensionDrawer(st, hub, e.Path)
+		toggleExtensionDrawer(st, hub, e.Path, kind)
 	})
 	btn.Children(func() {
 		ui.Row().Style(style.Gap(theme.Space1), style.Align(style.Center)).Children(func() {
@@ -321,58 +329,65 @@ func extCapabilityTrigger(st *State, hub *session.Hub, e gateway.ExtensionItem, 
 	})
 }
 
-func viewExtDrawer(ts *theme.ThemeState, st *State, hub *session.Hub, e gateway.ExtensionItem, d *extDrawerState) {
-	ui.Column().Key("ext-drawer:"+e.Path).Style(
-		style.Margin(0, theme.Space4, theme.Space3, theme.Space10+theme.Space4),
-		style.Padding(theme.Space2, theme.Space3),
-		style.Gap(theme.Space2),
-		style.Radius(theme.RadiusMD),
-		style.Background(style.Palette.Background),
-		style.BorderWidth(1),
-		style.BorderColor(theme.BorderSubtle),
-		shared.ExpandPanelMotion(),
-	).Children(func() {
-		muted := []style.Attr{theme.Text(theme.TextSM), style.TextColor(style.Palette.TextMuted)}
-		switch {
-		case d == nil || d.Loading:
+func extStubCapabilities(names []string) []gateway.ExtensionCapability {
+	out := make([]gateway.ExtensionCapability, len(names))
+	for i, name := range names {
+		out[i] = gateway.ExtensionCapability{Name: name}
+	}
+	return out
+}
+
+func viewExtDrawerBody(ts *theme.ThemeState, st *State, hub *session.Hub, e gateway.ExtensionItem, d *extDrawerState, kind string) {
+	muted := []style.Attr{theme.Text(theme.TextSM), style.TextColor(style.Palette.TextMuted)}
+	switch {
+	case d == nil || d.Loading:
+		showCmds := (kind == "" || kind == "cmd") && len(e.Commands) > 0
+		showTools := (kind == "" || kind == "tool") && len(e.Tools) > 0
+		if showCmds {
+			extCapabilityList(ts, e.Path, "cmd", locales.ExtCmdCount(len(e.Commands)), showTools, "/", extStubCapabilities(e.Commands))
+		}
+		if showTools {
+			extCapabilityList(ts, e.Path, "tool", locales.ExtToolCount(len(e.Tools)), showCmds, "", extStubCapabilities(e.Tools))
+		}
+		if !showCmds && !showTools {
 			kit.Skeleton(kit.SkeletonCompactCard)
-		case d.Err != "":
-			kit.EmptyState(kit.EmptyStateSpec{
-				Size:  kit.EmptyRow,
-				Kind:  kit.EmptyFailed,
-				Title: locales.EmptyDrawerFailedTitle(),
-				Primary: &kit.EmptyAction{
-					Label: locales.CommonRetry(),
-					Retry: true,
-					OnClick: func() {
-						delete(st.ExtensionsUI.drawers, e.Path)
-						toggleExtensionDrawer(st, hub, e.Path)
-						toggleExtensionDrawer(st, hub, e.Path)
-					},
+		}
+	case d.Err != "":
+		kit.EmptyState(kit.EmptyStateSpec{
+			Size:  kit.EmptyRow,
+			Kind:  kit.EmptyFailed,
+			Title: locales.EmptyDrawerFailedTitle(),
+			Primary: &kit.EmptyAction{
+				Label: locales.CommonRetry(),
+				Retry: true,
+				OnClick: func() {
+					delete(st.ExtensionsUI.drawers, e.Path)
+					loadExtensionDrawer(st, hub, e.Path)
 				},
-			})
-		default:
-			detail := d.Detail
-			hasCmds, hasTools := len(detail.Commands) > 0, len(detail.Tools) > 0
-			if hasCmds {
-				extCapabilityList(ts, e.Path, "cmd", locales.ExtCmdCount(len(detail.Commands)), hasTools, "/", detail.Commands)
-			}
-			if hasTools {
-				extCapabilityList(ts, e.Path, "tool", locales.ExtToolCount(len(detail.Tools)), hasCmds, "", detail.Tools)
-			}
-			diags := detail.Diagnostics
-			if len(diags) == 0 {
-				diags = e.Diagnostics
-			}
-			if len(diags) > 0 {
-				ui.Divider()
-				ui.Text(locales.ExtDiagIgnored(extDiagSummary(diags))).Style(muted...)
-			}
+			},
+		})
+	default:
+		detail := d.Detail
+		showCmds := (kind == "" || kind == "cmd") && len(detail.Commands) > 0
+		showTools := (kind == "" || kind == "tool") && len(detail.Tools) > 0
+		if showCmds {
+			extCapabilityList(ts, e.Path, "cmd", locales.ExtCmdCount(len(detail.Commands)), showTools, "/", detail.Commands)
 		}
-		if e.Error != "" && strings.TrimSpace(e.Description) != "" {
-			ui.Text(e.Description).Style(append(muted, style.Width(style.Fill), style.MaxLines(2))...)
+		if showTools {
+			extCapabilityList(ts, e.Path, "tool", locales.ExtToolCount(len(detail.Tools)), showCmds, "", detail.Tools)
 		}
-	})
+		diags := detail.Diagnostics
+		if len(diags) == 0 {
+			diags = e.Diagnostics
+		}
+		if len(diags) > 0 {
+			ui.Divider()
+			ui.Text(locales.ExtDiagIgnored(extDiagSummary(diags))).Style(muted...)
+		}
+	}
+	if e.Error != "" && strings.TrimSpace(e.Description) != "" {
+		ui.Text(e.Description).Style(append(muted, style.Width(style.Fill), style.MaxLines(2))...)
+	}
 }
 
 func extCapabilityList(ts *theme.ThemeState, extPath, kind, heading string, showHeading bool, prefix string, list []gateway.ExtensionCapability) {

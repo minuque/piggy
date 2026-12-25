@@ -76,6 +76,10 @@ func TestFileRailFollowsItsSignals(t *testing.T) {
 	show("expanded before loading", "main.go", false)
 	st.setDir("src", []gateway.DirectoryEntry{{Name: "main.go", Kind: "file"}})
 	bump()
+	tt.Frame()
+	if !strings.Contains(strings.Join(tt.Texts(), "\n"), "main.go") {
+		t.Fatal("first async expand should render child row on the first frame without waiting")
+	}
 	show("directory loaded", "main.go", true)
 	st.FileTreeExpanded.Set(ui.NewSet[string]())
 	show("expansion replaced", "main.go", false)

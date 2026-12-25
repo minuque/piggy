@@ -124,8 +124,6 @@ type State struct {
 	searchSeq        uint64
 	searchTimer      *time.Timer
 	saveTimer        *time.Timer
-	fileTreeAnim     treeAnim
-	gitTreeAnim      treeAnim
 	largeDiffToasted string
 	gitFeedEl        *ui.ListElement[gateway.GitDiffFile, string]
 	treeResizeRaw    float32

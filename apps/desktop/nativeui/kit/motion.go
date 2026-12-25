@@ -25,6 +25,7 @@ var (
 
 	CollapseTx = &ui.Transition{
 		Animation: ui.Animation{Duration: theme.MotionBase, Ease: ChatEase},
+		Opacity:   true,
 	}
 	HeightTx = &ui.Transition{
 		Animation: ui.Animation{Duration: theme.MotionBase, Ease: ChatEase},
@@ -88,6 +89,7 @@ func reduceMotion() bool {
 
 func CollapseMotion() style.Attr {
 	return style.Of(
+		style.Overflow(style.Clip),
 		ui.Animate(CollapseTx),
 		style.Enter(style.Collapse(true), style.Opacity(0)),
 		style.Exit(style.Collapse(true), style.Opacity(0)),

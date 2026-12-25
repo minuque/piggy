@@ -94,7 +94,14 @@ export async function readExtensionSummary(
       for (const rawLine of text.split(/\r?\n/)) {
         const line = rawLine.trim()
 
-        if (!line || line.startsWith("![") || line.startsWith("- ") || line.startsWith("* "))
+        if (
+          !line ||
+          line.startsWith("![") ||
+          line.startsWith("[![") ||
+          line.startsWith("<") ||
+          line.startsWith("- ") ||
+          line.startsWith("* ")
+        )
           continue
 
         if (line.startsWith("#")) {

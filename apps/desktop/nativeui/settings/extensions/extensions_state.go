@@ -42,9 +42,10 @@ type ExtensionsUIState struct {
 	ModelMenuOpen map[string]*ui.Signal[bool]
 	ModelFilter   map[string]*ui.Signal[string]
 
-	Expanded  *ui.Signal[string]
-	DrawerRev *ui.Signal[uint64]
-	drawers   map[string]*extDrawerState
+	Expanded     *ui.Signal[string]
+	ExpandedKind *ui.Signal[string]
+	DrawerRev    *ui.Signal[uint64]
+	drawers      map[string]*extDrawerState
 
 	OverviewUI *extOverviewState
 
@@ -66,6 +67,7 @@ func newExtensionsUIState() *ExtensionsUIState {
 		ModelMenuOpen: make(map[string]*ui.Signal[bool]),
 		ModelFilter:   make(map[string]*ui.Signal[string]),
 		Expanded:      ui.NewSignal(""),
+		ExpandedKind:  ui.NewSignal(""),
 		DrawerRev:     ui.NewSignal(uint64(0)),
 		drawers:       make(map[string]*extDrawerState),
 		OverviewUI:    newExtOverviewState(),
@@ -202,15 +204,17 @@ func extDetailQuery(st *State, hub *session.Hub, extPath string) url.Values {
 	return q
 }
 
-func toggleExtensionDrawer(st *State, hub *session.Hub, extPath string) {
+func toggleExtensionDrawer(st *State, hub *session.Hub, extPath, kind string) {
 	eui := st.ExtensionsUI
 	if eui == nil {
 		return
 	}
-	if eui.Expanded.Peek() == extPath {
+	if eui.Expanded.Peek() == extPath && eui.ExpandedKind.Peek() == kind {
 		eui.Expanded.Set("")
+		eui.ExpandedKind.Set("")
 		return
 	}
+	eui.ExpandedKind.Set(kind)
 	eui.Expanded.Set(extPath)
 	if _, ok := eui.drawers[extPath]; !ok {
 		loadExtensionDrawer(st, hub, extPath)
@@ -230,6 +234,7 @@ func refreshExtensionDrawers(st *State, hub *session.Hub) {
 	}
 	if _, ok := findExtensionItem(st.Extensions, open); !ok {
 		eui.Expanded.Set("")
+		eui.ExpandedKind.Set("")
 		return
 	}
 	loadExtensionDrawer(st, hub, open)

@@ -285,4 +285,19 @@ else console.log(${JSON.stringify(join(root, "npm-global"))})
     expect(zh.readme).toContain("data:image/svg+xml;base64,")
     expect((await readExtensionDetail(demo, "en", undefined)).readme).toBe("English\n")
   })
+
+  it("列表摘要跳过 README 开头的 HTML 标签与徽章行", async () => {
+    const dir = join(agentDir, "extensions", "html-readme")
+    await mkdir(dir, { recursive: true })
+    await writeFile(join(dir, "index.ts"), "export default function () {}\n")
+    await writeFile(
+      join(dir, "README.md"),
+      '# HTML Demo\n\n<p>\n  <img src="banner.png" />\n</p>\n\n[![ci](https://example.com/ci.svg)](https://example.com)\n\n真实的一句话介绍。\n',
+    )
+    const allowlist = new ExtensionAllowlist(join(root, "extensions.json"))
+    const listed = await listExtensions({ agentDir, piggyDir }, allowlist.read())
+    const item = listed.pi.find((entry) => entry.name === "html-readme")
+
+    expect(item?.description).toBe("真实的一句话介绍。")
+  })
 })

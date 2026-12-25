@@ -70,7 +70,7 @@ func viewGitLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub, index fu
 					},
 					func(n *GitTreeNode, r ui.TreeRow) {
 						node := n
-						viewTreeRow(ts, hub, &st.gitTreeAnim, node.Path, node.IsDir, false, r, func() {
+						viewTreeRow(ts, node.Path, node.IsDir, false, r, func() {
 							if node.IsDir {
 								r.Toggle()
 								return
