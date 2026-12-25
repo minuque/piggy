@@ -138,7 +138,7 @@ func TestSpacingBetweenTimelineRolesAndExpandedTools(t *testing.T) {
 		{2, theme.Space2},
 		{3, theme.Space3},
 		{4, theme.Space2},
-		{5, theme.Space4},
+		{5, theme.Space3},
 		{6, theme.Space10},
 	}
 	for _, tc := range cases {

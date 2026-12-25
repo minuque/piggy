@@ -176,9 +176,11 @@ func viewNonSubagentWorkRow(hub *session.Hub, it session.WorkItem) {
 			}
 		})
 		if item.CanStop {
-			theme.SmallIconButton("square", locales.ComposerStop()).
+			kit.StatusAction("circle-dashed", theme.Cyan, "square", locales.ComposerStop(), s.Palette.Danger).
 				Key("work-stop:" + item.Key).
 				OnClick(func() { stopWork(hub, item) })
+		} else {
+			theme.StaticIcon("circle-dashed", theme.IconMD, theme.Cyan).Style(theme.TextIcon(theme.TextMD))
 		}
 	})
 }

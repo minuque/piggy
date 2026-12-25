@@ -399,8 +399,7 @@ func viewSubagentRow(bar *SubagentBar, hub *session.Hub, row session.SubagentRow
 		previewWork(hub, session.WorkItem{Kind: session.WorkSubagent, SessionID: row.ID, Title: row.Name, UpdatedAt: row.UpdatedAt}, open)
 	})
 	open.Children(func() {
-		icon, color := subagentGroupIcon(row.Group)
-		theme.StaticIcon(icon, theme.IconMD, color).Style(theme.TextIcon(theme.TextMD))
+		theme.StaticIcon("bot", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
 		kit.CutTip(ui.Text(row.Name).Style(
 			theme.Text(theme.TextMD),
 			s.FontWeight(theme.WeightMedium),
@@ -449,16 +448,17 @@ func viewSubagentRow(bar *SubagentBar, hub *session.Hub, row session.SubagentRow
 			)
 		}
 	})
+	icon, color := subagentGroupIcon(row.Group)
 	switch row.Group {
 	case session.SubagentRunning:
-		theme.SmallIconButton("square", locales.ComposerStop()).
+		kit.StatusAction(icon, color, "square", locales.ComposerStop(), s.Palette.Danger).
 			Key("subagent-stop:" + row.ID).
 			OnClick(func() { hub.StopBackgroundSession(row.ID) })
 	case session.SubagentArchived:
 		kit.SmallGhostButton(locales.SubagentRestore()).Key("subagent-restore:" + row.ID).
 			OnClick(func() { hub.RestoreSubagents([]string{row.ID}) })
 	default:
-		theme.SmallIconButton("archive", locales.SubagentArchive()).Key("subagent-archive:" + row.ID).
+		kit.StatusAction(icon, color, "archive", locales.SubagentArchive(), s.Palette.Text).Key("subagent-archive:" + row.ID).
 			OnClick(func() { hub.ArchiveSubagents([]string{row.ID}) })
 	}
 }

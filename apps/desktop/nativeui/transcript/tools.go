@@ -56,7 +56,7 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 		ui.Column().Style(
 			style.MaxWidth(ts.ChatWidthLength),
 			style.Width(style.Fill),
-			style.Gap(theme.Space2),
+			style.Gap(theme.Space3),
 		).Children(func() {
 			headerText := func(row session.TimelineRow, withClock bool) string {
 				if row.Live {

@@ -6,6 +6,7 @@ import (
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
@@ -207,22 +208,6 @@ func viewTaskBoxRowWithDialog(ts *theme.ThemeState, st *State, hub *session.Hub,
 
 		ui.Show(func() bool {
 			it := itemMemo.Get()
-			return it.Status == session.WorkRunning && it.CanStop
-		}, func() {
-			theme.SmallIconButton("square", locales.ComposerStop()).
-				Key("tstop:"+key).
-				Style(
-					style.Opacity(0),
-					style.GroupHover(style.Opacity(1)),
-					style.FocusWithin(style.Opacity(1)),
-				).
-				OnClick(func() {
-					st.stopWorkItem(hub, resolveMeta())
-				})
-		})
-
-		ui.Show(func() bool {
-			it := itemMemo.Get()
 			return it.Kind == session.WorkTerminal && len(it.Ports) > 0
 		}, func() {
 			ui.DynamicOn(func() int {
@@ -303,9 +288,22 @@ func viewTaskBoxRowWithDialog(ts *theme.ThemeState, st *State, hub *session.Hub,
 			)
 		})
 
-		ui.DynamicOn(func() session.WorkItemStatus { return itemMemo.Get().Status }, func(status session.WorkItemStatus) {
-			icon, col := workStatusIcon(status)
-			theme.StaticIcon(icon, theme.IconMD, col).Style(theme.TextIcon(theme.TextSM))
+		type trailing struct {
+			status  session.WorkItemStatus
+			canStop bool
+		}
+		ui.DynamicOn(func() trailing {
+			it := itemMemo.Get()
+			return trailing{it.Status, it.Status == session.WorkRunning && it.CanStop}
+		}, func(t trailing) {
+			icon, col := workStatusIcon(t.status)
+			if !t.canStop {
+				theme.StaticIcon(icon, theme.IconMD, col).Style(theme.TextIcon(theme.TextMD))
+				return
+			}
+			kit.StatusAction(icon, col, "square", locales.ComposerStop(), style.Palette.Danger).
+				Key("tstop:" + key).
+				OnClick(func() { st.stopWorkItem(hub, resolveMeta()) })
 		})
 	})
 }

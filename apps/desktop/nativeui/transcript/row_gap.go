@@ -92,7 +92,7 @@ func rowGapTop(hub *session.Hub, rows []*RowSlot, sl *RowSlot, hint int) float32
 		return 0
 	}
 	if prev.Role == "history-older" {
-		return theme.Space4
+		return theme.Space3
 	}
 	if isUserLikeSlot(sl) {
 		return theme.Space10
@@ -101,13 +101,13 @@ func rowGapTop(hub *session.Hub, rows []*RowSlot, sl *RowSlot, hint int) float32
 		return theme.Space7
 	}
 	if isCardSlot(prev) || isCardSlot(sl) {
-		return theme.Space4
+		return theme.Space3
 	}
 	if isDividerEventSlot(prev) || isDividerEventSlot(sl) {
-		return theme.Space4
+		return theme.Space3
 	}
 	if prev.Role == "tools" {
-		if isExpanded(hub, prev.ID) {
+		if isExpanded(hub, prev.ID) || hasAnyTaskTool(prev.Row.Get()) {
 			return theme.Space3
 		}
 	}
