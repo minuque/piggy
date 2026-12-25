@@ -36,7 +36,6 @@ type PiUpdater struct {
 	info           nativeui.PiUpdateInfo
 	watchers       []piWatcher
 	nextWatcherID  int
-	paths          RuntimePaths
 	anyRunning     func() bool
 	restartGateway func() (GatewayInfo, error)
 	onInstalled    func(version string)
@@ -53,9 +52,8 @@ type PiUpdaterOptions struct {
 	OnInstalled    func(version string)
 }
 
-func NewPiUpdater(paths RuntimePaths, opts PiUpdaterOptions) *PiUpdater {
+func NewPiUpdater(paths func() RuntimePaths, opts PiUpdaterOptions) *PiUpdater {
 	u := &PiUpdater{
-		paths:          paths,
 		anyRunning:     opts.AnyRunning,
 		restartGateway: opts.RestartGateway,
 		onInstalled:    opts.OnInstalled,
@@ -64,7 +62,7 @@ func NewPiUpdater(paths RuntimePaths, opts PiUpdaterOptions) *PiUpdater {
 		envGated:       piVersionCheckGated,
 	}
 	u.preflight = func() (string, PreflightReport) {
-		return RunPreflight(u.paths)
+		return RunPreflight(paths())
 	}
 	return u
 }

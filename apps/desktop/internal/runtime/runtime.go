@@ -194,6 +194,20 @@ func sameFile(a, b string) bool {
 	return err == nil && os.SameFile(left, right)
 }
 
+func (p RuntimePaths) Staged() RuntimePaths {
+	if !p.Packaged {
+		return p
+	}
+	staged, err := stageRuntime(filepath.Dir(filepath.Dir(filepath.Dir(p.GatewayEntry))))
+	if err != nil {
+		log.Printf("staging runtime failed, running from install dir: %v", err)
+		return p
+	}
+	p.GatewayEntry = filepath.Join(staged, gatewayEntryPath)
+	p.StagedDir = staged
+	return p
+}
+
 func ResolveRuntimePaths() (RuntimePaths, error) {
 	if envEntry := strings.TrimSpace(os.Getenv("PIGGY_GATEWAY_ENTRY")); envEntry != "" {
 		return RuntimePaths{GatewayEntry: envEntry, Packaged: false}, nil
@@ -201,18 +215,11 @@ func ResolveRuntimePaths() (RuntimePaths, error) {
 	exePath, err := os.Executable()
 	if err == nil {
 		exeDir := filepath.Dir(exePath)
-		packagedRuntime := filepath.Join(exeDir, "runtime")
-		if _, statErr := os.Stat(filepath.Join(packagedRuntime, gatewayEntryPath)); statErr == nil {
-			staged, stageErr := stageRuntime(packagedRuntime)
-			if stageErr == nil {
-				packagedRuntime = staged
-			} else {
-				log.Printf("staging runtime failed, running from install dir: %v", stageErr)
-			}
+		packagedEntry := filepath.Join(exeDir, "runtime", gatewayEntryPath)
+		if _, statErr := os.Stat(packagedEntry); statErr == nil {
 			return RuntimePaths{
-				GatewayEntry: filepath.Join(packagedRuntime, gatewayEntryPath),
+				GatewayEntry: packagedEntry,
 				Packaged:     true,
-				StagedDir:    staged,
 			}, nil
 		}
 	}

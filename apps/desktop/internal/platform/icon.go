@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"image"
 	"image/color"
+	"image/draw"
 	"image/png"
 
 	"github.com/egoist/mygo"
@@ -17,7 +18,12 @@ func ScaleIconPNG(src []byte, size int) []byte {
 	if err != nil {
 		return src
 	}
-	b := img.Bounds()
+	pixels, ok := img.(*image.NRGBA)
+	if !ok {
+		pixels = image.NewNRGBA(img.Bounds())
+		draw.Draw(pixels, pixels.Rect, img, pixels.Rect.Min, draw.Src)
+	}
+	b := pixels.Rect
 	w, h := b.Dx(), b.Dy()
 	if w <= 0 || h <= 0 || (w == size && h == size) {
 		return src
@@ -33,7 +39,7 @@ func ScaleIconPNG(src []byte, size int) []byte {
 			var sr, sg, sb, sa, n float64
 			for y := y0; y < y1 && y < h; y++ {
 				for x := x0; x < x1 && x < w; x++ {
-					c := color.NRGBAModel.Convert(img.At(b.Min.X+x, b.Min.Y+y)).(color.NRGBA)
+					c := pixels.NRGBAAt(b.Min.X+x, b.Min.Y+y)
 					a := float64(c.A)
 					sr += float64(c.R) * a
 					sg += float64(c.G) * a

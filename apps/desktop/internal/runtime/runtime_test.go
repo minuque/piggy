@@ -83,7 +83,8 @@ func TestOutdatedPiRoutesToUpgrade(t *testing.T) {
 	if got := normalizeInstallTargets(nil, report); len(got) != 1 || got[0] != "pi" {
 		t.Fatalf("expected pi target, got %v", got)
 	}
-	installer := &RuntimeInstaller{report: report}
+	installer := NewRuntimeInstaller(nil)
+	installer.report = report
 	if cmd := installer.Snapshot().Commands["pi-version"]; cmd != "pi update self" {
 		t.Fatalf("expected managed update command, got %q", cmd)
 	}
@@ -97,18 +98,18 @@ func TestOutdatedPiRoutesToUpgrade(t *testing.T) {
 }
 
 func TestInstallCommandsFor(t *testing.T) {
-	cmds := installCommandsFor("windows", "cn")
+	cmds := installCommandsFor("windows", "cn", "amd64", true)
 	if cmds["node"] == "" || cmds["shell"] != "" {
 		t.Fatalf("expected windows node command and no shell command: %+v", cmds)
 	}
 	if !strings.Contains(cmds["pi"], piInstallScriptWindows) || !strings.Contains(cmds["pi"], "npm_config_registry") {
 		t.Fatalf("unexpected cn pi command: %q", cmds["pi"])
 	}
-	if unix := installCommandsFor("linux", "official")["pi"]; unix != "curl -fsSL "+piInstallScriptUnix+" | sh" {
+	if unix := installCommandsFor("linux", "official", "amd64", true)["pi"]; unix != "curl -fsSL "+piInstallScriptUnix+" | sh" {
 		t.Fatalf("unexpected linux pi command: %q", unix)
 	}
 
-	noWinget := installCommandsForEnv("windows", "cn", "amd64", false)
+	noWinget := installCommandsFor("windows", "cn", "amd64", false)
 	if strings.Contains(noWinget["node"], "winget") {
 		t.Fatalf("expected winget-free fallback commands, got %+v", noWinget)
 	}

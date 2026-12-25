@@ -15,7 +15,6 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/egoist/mygo"
 	"github.com/minuque/piggy/apps/desktop/internal/platform"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui"
@@ -31,32 +30,27 @@ const (
 )
 
 type RuntimeLogLine struct {
-	Level  string `json:"level"`
-	Text   string `json:"text"`
-	Target string `json:"target,omitempty"`
+	Level  string
+	Text   string
+	Target string
 }
 
 type RuntimeStateSnapshot struct {
-	Report        PreflightReport   `json:"report"`
-	Installing    bool              `json:"installing"`
-	ActiveTarget  string            `json:"activeTarget,omitempty"`
-	Progress      int               `json:"progress"`
-	Mirror        string            `json:"mirror"`
-	Error         string            `json:"error,omitempty"`
-	JustInstalled bool              `json:"justInstalled"`
-	Commands      map[string]string `json:"commands"`
-	Logs          []RuntimeLogLine  `json:"logs"`
+	Report        PreflightReport
+	Installing    bool
+	ActiveTarget  string
+	Progress      int
+	Mirror        string
+	Error         string
+	JustInstalled bool
+	Commands      map[string]string
+	Logs          []RuntimeLogLine
 }
-
-var (
-	eventRuntimeState = mygo.NewEvent[RuntimeStateSnapshot]("piggy:runtime:state")
-	eventRuntimeLog   = mygo.NewEvent[RuntimeLogLine]("piggy:runtime:log")
-)
 
 type RuntimeInstaller struct {
 	mu            sync.Mutex
-	paths         RuntimePaths
-	win           func() *mygo.Window
+	paths         func() RuntimePaths
+	hasWinget     func() bool
 	report        PreflightReport
 	installing    bool
 	activeTarget  string
@@ -76,11 +70,11 @@ func (r *RuntimeInstaller) SetOnChange(fn func(RuntimeStateSnapshot)) {
 	r.mu.Unlock()
 }
 
-func NewRuntimeInstaller(paths RuntimePaths, win func() *mygo.Window) *RuntimeInstaller {
+func NewRuntimeInstaller(paths func() RuntimePaths) *RuntimeInstaller {
 	return &RuntimeInstaller{
-		paths:  paths,
-		win:    win,
-		mirror: "official",
+		paths:     paths,
+		hasWinget: sync.OnceValue(hasWingetOnWindows),
+		mirror:    "official",
 	}
 }
 
@@ -125,11 +119,7 @@ func hasWingetOnWindows() bool {
 	return err == nil
 }
 
-func installCommandsFor(goos string, mirror string) map[string]string {
-	return installCommandsForEnv(goos, mirror, runtime.GOARCH, true)
-}
-
-func installCommandsForEnv(goos string, mirror string, goarch string, hasWinget bool) map[string]string {
+func installCommandsFor(goos string, mirror string, goarch string, hasWinget bool) map[string]string {
 	piCmd := piInstallCommand(goos, mirror)
 	switch goos {
 	case "windows":
@@ -180,7 +170,7 @@ func (r *RuntimeInstaller) Snapshot() RuntimeStateSnapshot {
 func (r *RuntimeInstaller) snapshotLocked() RuntimeStateSnapshot {
 	logsCopy := make([]RuntimeLogLine, len(r.logs))
 	copy(logsCopy, r.logs)
-	commands := installCommandsForEnv(runtime.GOOS, r.mirror, runtime.GOARCH, hasWingetOnWindows())
+	commands := installCommandsFor(runtime.GOOS, r.mirror, runtime.GOARCH, r.hasWinget())
 	if pi := r.report.OutdatedPi(); pi != nil {
 		commands["pi-version"] = settings.PiManualCommandFor(pi.Source)
 	}
@@ -204,9 +194,6 @@ func (r *RuntimeInstaller) emitState(snap RuntimeStateSnapshot) {
 	if cb != nil {
 		cb(snap)
 	}
-	if w := r.win(); w != nil && !w.IsDestroyed() {
-		_ = eventRuntimeState.Emit(w, snap)
-	}
 }
 
 func (r *RuntimeInstaller) appendLog(level, text, target string) {
@@ -226,16 +213,14 @@ func (r *RuntimeInstaller) appendLog(level, text, target string) {
 	if cb != nil {
 		cb(snap)
 	}
-	if w := r.win(); w != nil && !w.IsDestroyed() {
-		_ = eventRuntimeLog.Emit(w, line)
-	}
 }
 
 func (r *RuntimeInstaller) Check() RuntimeStateSnapshot {
 	platform.RefreshSystemPath()
-	_, report := RunPreflight(r.paths)
+	_, report := RunPreflight(r.paths())
 	r.mu.Lock()
 	r.report = report
+	r.hasWinget = sync.OnceValue(hasWingetOnWindows)
 	if report.OK {
 		r.lastError = ""
 	}

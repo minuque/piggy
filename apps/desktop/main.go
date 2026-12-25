@@ -21,8 +21,6 @@ import (
 
 const appName = "piggy"
 
-var appIconPNG = resources.AppIconPNG()
-
 func validateExternalURL(raw string) bool {
 	parsed, err := url.Parse(strings.TrimSpace(raw))
 	if err != nil {
@@ -38,7 +36,7 @@ type AppController struct {
 	gatewayLink  sync.Mutex
 	recoveries   int
 	connectedAt  time.Time
-	runtimePaths appruntime.RuntimePaths
+	runtimePaths func() appruntime.RuntimePaths
 	updater      *appruntime.UpdateTracker
 	updateOff    func()
 	piUpdater    *appruntime.PiUpdater
@@ -177,6 +175,16 @@ func (a *AppController) saveFile(defaultName, filterName, ext string, data []byt
 		return errors.New("cancelled")
 	}
 	return os.WriteFile(target, data, 0o644)
+}
+
+func (a *AppController) addTray(iconPNG []byte, toolTip string) {
+	icon := platform.ScaleIconPNG(iconPNG, 32)
+	mygo.RunOnMain(func() {
+		if tray, err := mygo.NewTray(mygo.TrayOptions{Icon: icon, ToolTip: toolTip}); err == nil {
+			tray.OnClick(func() { a.showWindow() })
+			a.tray = tray
+		}
+	})
 }
 
 func gatewayWorking() bool {
@@ -332,8 +340,8 @@ func (a *AppController) createNativeWindow(origin, token string) *nativeui.Workb
 		Hidden:               platform.StartHidden,
 		Content:              ui.View(wb.View),
 	})
-	if !mygo.App.IsPackaged() && len(appIconPNG) > 0 {
-		_ = platform.ApplyWindowIcon(win, appIconPNG)
+	if !mygo.App.IsPackaged() {
+		_ = platform.ApplyWindowIcon(win, resources.AppIconPNG())
 	}
 
 	win.OnClose(func(e *mygo.CloseEvent) {
@@ -385,11 +393,13 @@ func main() {
 	}
 
 	paths, pathErr := appruntime.ResolveRuntimePaths()
+	stagedPaths := sync.OnceValue(paths.Staged)
+	appIconPNG := resources.AppIconPNG()
 	controller := &AppController{
-		runtimePaths: paths,
+		runtimePaths: stagedPaths,
 		sampler:      platform.NewProcessSampler(),
 	}
-	controller.piUpdater = appruntime.NewPiUpdater(paths, appruntime.PiUpdaterOptions{
+	controller.piUpdater = appruntime.NewPiUpdater(stagedPaths, appruntime.PiUpdaterOptions{
 		AnyRunning:     gatewayWorking,
 		RestartGateway: controller.restartGatewayForPiUpdate,
 		OnInstalled: func(version string) {
@@ -403,7 +413,7 @@ func main() {
 	})
 	mygo.Use(appruntime.UpdaterPlugin(appIconPNG))
 	controller.updater = appruntime.NewUpdateTracker(mygo.App.Version())
-	controller.installer = appruntime.NewRuntimeInstaller(paths, controller.window)
+	controller.installer = appruntime.NewRuntimeInstaller(stagedPaths)
 
 	mygo.App.OnSecondInstance(func(_ []string, _ string) {
 		controller.showWindow()
@@ -420,13 +430,7 @@ func main() {
 
 	mygo.App.WhenReady(func() {
 		if runtime.GOOS == "windows" && len(appIconPNG) > 0 {
-			if tray, err := mygo.NewTray(mygo.TrayOptions{
-				Icon:    platform.ScaleIconPNG(appIconPNG, 32),
-				ToolTip: name,
-			}); err == nil {
-				tray.OnClick(func() { controller.showWindow() })
-				controller.tray = tray
-			}
+			go controller.addTray(appIconPNG, name)
 		}
 		if !mygo.App.IsPackaged() && len(appIconPNG) > 0 {
 			_ = mygo.App.Dock.SetIcon(appIconPNG)
