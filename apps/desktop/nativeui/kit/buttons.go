@@ -106,16 +106,19 @@ func PrimaryButton(label string) ui.Element   { return Button(ButtonPrimary, lab
 func SecondaryButton(label string) ui.Element { return Button(ButtonSecondary, label) }
 func DangerButton(label string) ui.Element    { return Button(ButtonDanger, label) }
 
-func GhostButton(label string) ui.Element {
-	c := ui.Current()
+func ghostMaterial(c *ui.Context, size ButtonSize) []s.Attr {
 	w := theme.ScalePx(c.Theme().FontSize, 1)
-	m := ButtonMedium.metrics()
-	return ui.Button(label).Style(
-		s.Height(m.height*w),
-		s.Padding(0, theme.Space3*w),
-		s.Radius(m.radius*w),
-		s.Gap(theme.Space2*w),
-		s.FontSize(m.font*w),
+	m := size.metrics()
+	padX := float32(theme.Space3)
+	if size == ButtonSmall {
+		padX = theme.Space2
+	}
+	return []s.Attr{
+		s.Height(m.height * w),
+		s.Padding(0, padX*w),
+		s.Radius(m.radius * w),
+		s.Gap(m.gap * w),
+		s.FontSize(m.font * w),
 		s.FontWeight(500),
 		s.Cursor(s.CursorPointer),
 		s.Background(s.Transparent),
@@ -125,29 +128,15 @@ func GhostButton(label string) ui.Element {
 		s.Hover(s.Background(theme.HoverBg), s.TextColor(s.Palette.Text)),
 		s.Pressed(s.Background(s.Palette.SurfacePressed), s.TextColor(s.Palette.Text)),
 		ui.Animate(buttonTransition),
-	)
+	}
+}
+
+func GhostButton(label string) ui.Element {
+	return ui.Button(label).Style(ghostMaterial(ui.Current(), ButtonMedium)...)
 }
 
 func SmallGhostButton(label string) ui.Element {
-	c := ui.Current()
-	w := theme.ScalePx(c.Theme().FontSize, 1)
-	m := ButtonSmall.metrics()
-	return ui.Button(label).Style(
-		s.Height(m.height*w),
-		s.Padding(0, theme.Space2*w),
-		s.Radius(m.radius*w),
-		s.Gap(theme.Space1*w),
-		s.FontSize(m.font*w),
-		s.FontWeight(500),
-		s.Cursor(s.CursorPointer),
-		s.Background(s.Transparent),
-		s.BorderWidth(0),
-		s.TextColor(s.Palette.TextMuted),
-		s.NoShrink(true),
-		s.Hover(s.Background(theme.HoverBg), s.TextColor(s.Palette.Text)),
-		s.Pressed(s.Background(s.Palette.SurfacePressed), s.TextColor(s.Palette.Text)),
-		ui.Animate(buttonTransition),
-	)
+	return ui.Button(label).Style(ghostMaterial(ui.Current(), ButtonSmall)...)
 }
 
 func spinningReloadGlyph(size float32, col s.Color, busy func() bool) ui.Element {
@@ -185,28 +174,11 @@ func RetryButton(label string, busy func() bool, onClick func()) ui.Element {
 }
 
 func GhostRetryButton(label string, busy func() bool, onClick func()) ui.Element {
-	c := ui.Current()
-	w := theme.ScalePx(c.Theme().FontSize, 1)
-	m := ButtonSmall.metrics()
 	btn := ui.ButtonBase().Label(label).Disabled(func() bool {
 		return busy != nil && busy()
-	}).Style(
-		s.Height(m.height*w),
-		s.Padding(0, theme.Space2*w),
-		s.Radius(m.radius*w),
-		s.Gap(theme.Space1*w),
-		s.Align(s.Center),
-		s.Cursor(s.CursorPointer),
-		s.Background(s.Transparent),
-		s.BorderWidth(0),
-		s.TextColor(s.Palette.TextMuted),
-		s.NoShrink(true),
-		s.Hover(s.Background(theme.HoverBg), s.TextColor(s.Palette.Text)),
-		s.Pressed(s.Background(s.Palette.SurfacePressed), s.TextColor(s.Palette.Text)),
-		ui.Animate(buttonTransition),
-	).OnClick(onClick)
+	}).Style(append(ghostMaterial(ui.Current(), ButtonSmall), s.Align(s.Center))...).OnClick(onClick)
 	return btn.Children(func() {
 		spinningReloadGlyph(12, s.Palette.TextMuted, busy)
-		ui.Text(label).Style(s.FontSize(m.font*w), s.FontWeight(500))
+		ui.Text(label)
 	})
 }
