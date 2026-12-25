@@ -1,6 +1,7 @@
 # AGENTS.md
 
-- 定位目录与文件先查 [`docs/CODEMAP.md`](docs/CODEMAP.md)（增删目录或文件后跑 `pnpm codemap`）；改 UI 前读 [`docs/DESIGN.md`](docs/DESIGN.md)；架构取舍与测试准入见 [`docs/CODEBASE.md`](docs/CODEBASE.md)。
+- 不知道代码在哪先查 [`docs/CODEMAP.md`](docs/CODEMAP.md)（增删目录后跑 `pnpm codemap`）；改 UI 前读 [`docs/DESIGN.md`](docs/DESIGN.md)；加功能或做取舍前读 [`docs/PRODUCT.md`](docs/PRODUCT.md)；改网关、会话、扩展或测试前读 [`docs/CODEBASE.md`](docs/CODEBASE.md) 对应小节。
+- 往文档里加内容先过 `docs/CODEBASE.md` 开头的收录标准，能改旧条目就不新增。
 
 ## 工作方式
 
@@ -15,4 +16,4 @@
 ## 约束
 
 - 已有依赖能表达就复用，不自写组件和行为，不引入功能重复的依赖；依赖缺陷不打本地补丁。
-- 界面统一用 `github.com/egoist/mygo/ui` 原生控件与渲染原语（内置浏览器与 Excalidraw 会话画板为仅有的专用 WebView 内容面板例外，详见 `docs/CODEBASE.md`）。
+- 界面统一用 `github.com/egoist/mygo/ui` 原生控件与渲染原语，只有内置浏览器与会话画板用 WebView。
