@@ -62,7 +62,7 @@ func TrayNoticeRow(n DockNotice) {
 		if n.Title != "" {
 			ui.Text(n.Title).Style(
 				theme.Text(theme.TextMD),
-				s.FontWeight(500),
+				s.FontWeight(theme.WeightMedium),
 				s.TextColor(s.Palette.Text),
 				s.SingleLine(true),
 				s.NoShrink(true),
@@ -77,7 +77,7 @@ func TrayNoticeRow(n DockNotice) {
 		} else {
 			ui.Text(n.Message).Style(
 				theme.Text(theme.TextMD),
-				s.FontWeight(500),
+				s.FontWeight(theme.WeightMedium),
 				s.TextColor(s.Palette.Text),
 				s.SingleLine(true),
 				s.Grow(1),

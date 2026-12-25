@@ -154,7 +154,7 @@ func viewNonSubagentWorkRow(hub *session.Hub, it session.WorkItem) {
 			workBarIcon(item)
 			ui.Text(item.Title).Style(
 				theme.Text(theme.TextMD),
-				s.FontWeight(500),
+				s.FontWeight(theme.WeightMedium),
 				s.TextColor(s.Palette.Text),
 				s.SingleLine(true),
 				s.NoShrink(true),

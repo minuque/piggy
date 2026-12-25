@@ -32,7 +32,7 @@ func openEmptyStatesGallery() {
 
 func galleryFrame(title string, h float32, body func()) {
 	ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space2)).Children(func() {
-		ui.Text(title).Style(theme.Text(theme.TextMD), s.FontWeight(600), s.TextColor(s.Palette.TextMuted))
+		ui.Text(title).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightSemibold), s.TextColor(s.Palette.TextMuted))
 		attrs := []s.Attr{
 			s.Width(s.Fill),
 			s.Radius(theme.RadiusXL),

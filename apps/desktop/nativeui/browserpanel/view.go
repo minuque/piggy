@@ -101,7 +101,7 @@ func viewTabBar(ts *theme.ThemeState, st *State, sessionID func() string) {
 					st.TakeControl(tab.SessionID, tab.ID)
 				}
 			}).Children(func() {
-				ui.Text(label).Style(theme.Text(theme.TextSM), s.FontWeight(500), s.TextColor(fg))
+				ui.Text(label).Style(theme.Text(theme.TextSM), s.FontWeight(theme.WeightMedium), s.TextColor(fg))
 			})
 		})
 
@@ -140,7 +140,7 @@ func viewTabContent(ts *theme.ThemeState, tab *Tab, active bool) {
 		ui.Text(strconv.Itoa(tab.ErrorCount)).Style(
 			s.Font(ts.MonoFont),
 			theme.Text(theme.TextXS),
-			s.FontWeight(600),
+			s.FontWeight(theme.WeightSemibold),
 			s.TextColor(s.Palette.Danger),
 		)
 	}

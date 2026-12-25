@@ -160,7 +160,7 @@ func viewHistoryRow(ts *theme.ThemeState, s *State, row historyRow) {
 	}).Children(func() {
 		ui.Column().Style(style.Width(style.Fill), style.Gap(theme.SpaceHalf), style.MinWidth(0)).Children(func() {
 			ui.Row().Style(style.Width(style.Fill), style.Gap(theme.Space2), style.Align(style.Center)).Children(func() {
-				ui.Text(row.Date).Style(style.FontSize(ts.UISize), style.FontWeight(500), style.FontFeatures("tnum"), style.Grow(1))
+				ui.Text(row.Date).Style(style.FontSize(ts.UISize), style.FontWeight(theme.WeightMedium), style.FontFeatures("tnum"), style.Grow(1))
 				viewCount("list-todo", row.Todos)
 				viewCount("message-square", row.Comments)
 			})

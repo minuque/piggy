@@ -329,7 +329,7 @@ func viewContentSearchResults(ts *theme.ThemeState, st *State, hub *session.Hub,
 						kit.CutTip(ui.Text(base).Style(
 							style.Font(ts.MonoFont),
 							theme.Text(theme.TextSM),
-							style.FontWeight(style.Medium),
+							style.FontWeight(theme.WeightMedium),
 							style.TextColor(style.Palette.Text),
 							style.MaxLines(1),
 							style.Grow(1),

@@ -56,7 +56,7 @@ func viewProviderHeader(ts *theme.ThemeState, st *State, prov gateway.ProviderIt
 		})
 		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.Space1)).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-				kit.CutTip(ui.Text(prov.Name).Style(theme.Text(theme.TextXL), s.FontWeight(600), s.SingleLine(true), s.MinWidth(0)))
+				kit.CutTip(ui.Text(prov.Name).Style(theme.Text(theme.TextXL), s.FontWeight(theme.WeightSemibold), s.SingleLine(true), s.MinWidth(0)))
 				ui.Dynamic(func() {
 					pui.LoginRev.Get()
 					authorizing := pui.Login.Phase == "running" && pui.Login.ProviderID == prov.ID
@@ -74,7 +74,7 @@ func viewProviderHeader(ts *theme.ThemeState, st *State, prov gateway.ProviderIt
 					}
 					ui.Row().Style(s.Gap(theme.Space1), s.Align(s.Center), s.Padding(theme.SpaceHalf, theme.Space2), s.Radius(theme.RadiusFull), s.Background(badgeBg), s.NoShrink(true)).Children(func() {
 						ui.Box().Style(s.Width(6), s.Height(6), s.Radius(theme.RadiusFull), s.Background(dot))
-						ui.Text(badgeText).Style(theme.Text(theme.TextSM), s.FontWeight(500), s.TextColor(badgeFg))
+						ui.Text(badgeText).Style(theme.Text(theme.TextSM), s.FontWeight(theme.WeightMedium), s.TextColor(badgeFg))
 					})
 				})
 				if prov.Kind == "custom" {
@@ -115,7 +115,7 @@ func viewProviderActions(st *State, hub *session.Hub, prov gateway.ProviderItem)
 					col = theme.Cyan
 				}
 				theme.GlyphFor(testBtn, "link", theme.IconMD, col).Style(theme.TextIcon(theme.TextSM))
-				ui.Text(testLabel).Style(theme.Text(theme.TextSM), s.FontWeight(500))
+				ui.Text(testLabel).Style(theme.Text(theme.TextSM), s.FontWeight(theme.WeightMedium))
 			})
 		}
 		canLogout := canLogoutProvider(prov)
@@ -148,7 +148,7 @@ func viewProviderActions(st *State, hub *session.Hub, prov gateway.ProviderItem)
 func viewProviderConnection(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, prov gateway.ProviderItem) {
 	pui := st.UI
 	ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.NoShrink(true)).Children(func() {
-		ui.Text(locales.ProviderConnection()).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.TextColor(s.Palette.TextMuted))
+		ui.Text(locales.ProviderConnection()).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightMedium), s.TextColor(s.Palette.TextMuted))
 		ui.Dynamic(func() {
 			pui.LoginRev.Get()
 			editing := pui.EditingKey.Get()
@@ -338,7 +338,7 @@ func viewProviderLoginPanel(ts *theme.ThemeState, st *State, hub *session.Hub, a
 	).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 			theme.StaticIcon(statusIcon, theme.IconMD, statusCol).Style(theme.TextIcon(theme.TextMD))
-			ui.Text(statusText).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.TextColor(statusCol), s.Grow(1))
+			ui.Text(statusText).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightMedium), s.TextColor(statusCol), s.Grow(1))
 		})
 		if login.Instruction != "" {
 			ui.Text(login.Instruction).Style(theme.Text(theme.TextMD), s.TextColor(s.Palette.TextMuted))
@@ -361,14 +361,14 @@ func viewProviderLoginPanel(ts *theme.ThemeState, st *State, hub *session.Hub, a
 				}
 			})
 			btn.Children(func() {
-				ui.Text(locales.ProviderOpenAuthPage()).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.TextColor(theme.Cyan))
+				ui.Text(locales.ProviderOpenAuthPage()).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightMedium), s.TextColor(theme.Cyan))
 				theme.StaticIcon("external-link", theme.IconMD, theme.Cyan).Style(theme.TextIcon(theme.TextMD))
 			})
 		}
 		for i, code := range login.DeviceCodes {
 			dc := code
 			ui.Row().Key(fmt.Sprintf("plogin-dc:%d", i)).Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center), s.Padding(theme.Space2, theme.Space3), s.Radius(theme.RadiusMD), s.Background(s.Palette.Background), s.BorderWidth(1), s.BorderColor(theme.BorderSubtle)).Children(func() {
-				ui.Text(dc.UserCode).Style(s.Font(ts.MonoFont), theme.Text(theme.TextLG), s.FontWeight(600), s.NoShrink(true))
+				ui.Text(dc.UserCode).Style(s.Font(ts.MonoFont), theme.Text(theme.TextLG), s.FontWeight(theme.WeightSemibold), s.NoShrink(true))
 				if act.CopyText != nil {
 					theme.SmallCopyIconButton(func() {
 						act.CopyText(dc.UserCode)
@@ -389,7 +389,7 @@ func viewProviderLoginPanel(ts *theme.ThemeState, st *State, hub *session.Hub, a
 		if login.Prompt != nil {
 			pr := login.Prompt
 			ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space2)).Children(func() {
-				ui.Text(pr.Message).Style(theme.Text(theme.TextMD), s.FontWeight(500))
+				ui.Text(pr.Message).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightMedium))
 				if pr.Type == "select" && len(pr.Options) > 0 {
 					opts := make([]string, 0, len(pr.Options))
 					labelToID := make(map[string]string, len(pr.Options))

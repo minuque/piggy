@@ -131,7 +131,7 @@ func viewEmptyPage(c *ui.Context, spec EmptyStateSpec) {
 			if strings.TrimSpace(spec.Title) != "" {
 				titleEl := ui.Text(spec.Title).Style(
 					theme.Text(theme.TextXL),
-					s.FontWeight(600),
+					s.FontWeight(theme.WeightSemibold),
 					s.TextColor(s.Palette.Text),
 					s.TextAlign(s.Center),
 				)
@@ -269,7 +269,7 @@ func viewEmptyCard(c *ui.Context, spec EmptyStateSpec) {
 		}
 		titleEl := ui.Text(spec.Title).Style(
 			theme.Text(theme.TextMD),
-			s.FontWeight(500),
+			s.FontWeight(theme.WeightMedium),
 			s.TextColor(s.Palette.Text),
 			s.Grow(1),
 			s.MinWidth(0),

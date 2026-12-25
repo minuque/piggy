@@ -38,7 +38,7 @@ func galleryView(title string, tabs []string, view func(tab int)) func() {
 				s.BorderWidth(0, 0, 1, 0),
 				s.BorderColor(s.Palette.Border),
 			).Children(func() {
-				ui.Text(title).Style(theme.Text(theme.TextXL), s.FontWeight(600))
+				ui.Text(title).Style(theme.Text(theme.TextXL), s.FontWeight(theme.WeightSemibold))
 				ui.Spacer()
 				ui.Segmented(tab, tabs...).Key("gallery-tab")
 				ui.Segmented(mode, "跟随系统", "浅色", "深色").Key("gallery-theme")

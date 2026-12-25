@@ -189,7 +189,7 @@ func ViewAttention(ts *theme.ThemeState, bar *AttentionBar, hub *session.Hub, op
 				})
 				ui.Text(func() string { return attentionSummary(bar.Rows.Get()) }).Style(
 					theme.Text(theme.TextSM),
-					s.FontWeight(500),
+					s.FontWeight(theme.WeightMedium),
 					s.SingleLine(true),
 					s.Grow(1),
 					s.MinWidth(0),

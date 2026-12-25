@@ -87,7 +87,7 @@ func viewDividerLabel(icon, title, detail string, col style.Color) {
 			theme.StaticIcon(icon, theme.IconMD, col).Style(theme.TextIcon(theme.TextSM))
 		}
 		if title != "" {
-			ui.Text(title).Style(theme.Text(theme.TextSM), style.FontWeight(500), style.TextColor(col))
+			ui.Text(title).Style(theme.Text(theme.TextSM), style.FontWeight(theme.WeightMedium), style.TextColor(col))
 		}
 		if detail != "" {
 			if title != "" {
@@ -105,7 +105,7 @@ func viewModelSide(m *gateway.ModelRef, effort string) {
 				theme.ModelLogo(m.Provider, m.ID, theme.IconMD).Style(theme.TextIcon(theme.TextSM))
 			}
 			if lbl := session.ModelRefLabel(m); lbl != "" {
-				ui.Text(lbl).Style(theme.Text(theme.TextSM), style.FontWeight(500), style.TextColor(style.Palette.Text))
+				ui.Text(lbl).Style(theme.Text(theme.TextSM), style.FontWeight(theme.WeightMedium), style.TextColor(style.Palette.Text))
 			}
 		}
 		if effort != "" {
@@ -252,7 +252,7 @@ func viewEventRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSl
 							}
 						}
 						if row.EventTitle != "" {
-							ui.Text(row.EventTitle).Style(style.FontSize(ts.ProcessSize), style.FontWeight(500), style.NoShrink(true))
+							ui.Text(row.EventTitle).Style(style.FontSize(ts.ProcessSize), style.FontWeight(theme.WeightMedium), style.NoShrink(true))
 						}
 						if row.EventDetail != "" {
 							detail := row.EventDetail
@@ -327,7 +327,7 @@ func viewNotice(ts *theme.ThemeState, st *State, hub *session.Hub, n notice) {
 	}
 	content := func(tr ui.Element, open *ui.Signal[bool]) {
 		theme.StaticIconFor(tr, n.icon, theme.IconMD, iconCol, iconHover).Style(theme.InlineIcon(ts.ProcessSize))
-		ui.Text(n.title).Style(style.FontSize(ts.ProcessSize), style.FontWeight(500), style.NoShrink(true))
+		ui.Text(n.title).Style(style.FontSize(ts.ProcessSize), style.FontWeight(theme.WeightMedium), style.NoShrink(true))
 		if n.detail != "" {
 			ui.Show(func() bool { return open == nil || !open.Get() }, func() {
 				kit.CutTip(ui.Text("· "+n.detail).Style(style.FontSize(ts.ProcessSize), style.SingleLine(true), style.MinWidth(0)))

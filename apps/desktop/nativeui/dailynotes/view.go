@@ -51,7 +51,7 @@ func Header(ts *theme.ThemeState, s *State, frame Frame) {
 		day.Children(func() {
 			ui.Text(s.Date).Style(
 				style.FontSize(ts.UISize),
-				style.FontWeight(600),
+				style.FontWeight(theme.WeightSemibold),
 				style.FontFeatures("tnum"),
 				style.SingleLine(true),
 			)

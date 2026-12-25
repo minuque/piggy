@@ -112,9 +112,9 @@ func viewNav(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, mod
 							}),
 							s.FontWeight(func() s.Weight {
 								if isActive() {
-									return s.Semibold
+									return theme.WeightSemibold
 								}
-								return s.Regular
+								return theme.WeightRegular
 							}),
 						)
 						if mod.NavBadge != nil {
@@ -250,7 +250,7 @@ func viewPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, mo
 						return
 					}
 					ui.Row().Style(s.Gap(theme.Space1), s.Align(s.Center), s.MinWidth(0)).Children(func() {
-						ui.Text(mod.Label()).Style(theme.Text(theme.TextXL), s.FontWeight(600), s.NoShrink(true))
+						ui.Text(mod.Label()).Style(theme.Text(theme.TextXL), s.FontWeight(theme.WeightSemibold), s.NoShrink(true))
 						if mod.HeaderSuffix != nil {
 							mod.HeaderSuffix(ts, hub, act)
 						}

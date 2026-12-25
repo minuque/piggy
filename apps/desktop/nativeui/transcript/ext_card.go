@@ -110,7 +110,7 @@ func viewCardDetail(ts *theme.ThemeState, st *State, hub *session.Hub, key, deta
 func viewKvCard(ts *theme.ThemeState, st *State, hub *session.Hub, slotID string, card *gateway.PiggyUICard) {
 	viewCardShell(ts, theme.SurfaceCard, theme.BorderSubtle, func() {
 		ui.Row().Style(style.Width(style.Fill), style.Gap(theme.Space2), style.Align(style.Center)).Children(func() {
-			ui.Text(card.Title).Style(theme.Text(theme.TextLG), style.FontWeight(600), style.Grow(1), style.MinWidth(0))
+			ui.Text(card.Title).Style(theme.Text(theme.TextLG), style.FontWeight(theme.WeightSemibold), style.Grow(1), style.MinWidth(0))
 			if card.Badge != "" {
 				fg, bg, _ := cardToneColors(card.Tone)
 				if card.Tone == "" || card.Tone == "default" {
@@ -119,7 +119,7 @@ func viewKvCard(ts *theme.ThemeState, st *State, hub *session.Hub, slotID string
 				}
 				ui.Text(card.Badge).Style(
 					theme.Text(theme.TextSM),
-					style.FontWeight(500),
+					style.FontWeight(theme.WeightMedium),
 					style.TextColor(fg),
 					style.Background(bg),
 					style.Padding(theme.SpaceHalf, theme.Space2),
@@ -142,7 +142,7 @@ func viewKvCard(ts *theme.ThemeState, st *State, hub *session.Hub, slotID string
 					style.BorderColor(theme.BorderSubtle),
 				).Children(func() {
 					kit.CutTip(ui.Text(it.Label).Style(theme.Text(theme.TextSM), style.TextColor(style.Palette.TextMuted), style.MaxLines(1)))
-					kit.CutTip(ui.Text(it.Value).Style(theme.Text(theme.TextLG), style.FontWeight(600), style.TextColor(fg), style.MaxLines(1)))
+					kit.CutTip(ui.Text(it.Value).Style(theme.Text(theme.TextLG), style.FontWeight(theme.WeightSemibold), style.TextColor(fg), style.MaxLines(1)))
 				})
 			}
 		})
@@ -154,7 +154,7 @@ func viewDiffSummaryCard(ts *theme.ThemeState, st *State, hub *session.Hub, slot
 	viewCardShell(ts, theme.SurfaceCard, theme.BorderSubtle, func() {
 		ui.Row().Style(style.Width(style.Fill), style.Gap(theme.Space2), style.Align(style.Center)).Children(func() {
 			theme.StaticIcon("git-compare", theme.IconMD, style.Palette.TextMuted).Style(theme.TextIcon(theme.TextLG))
-			ui.Text(card.Title).Style(theme.Text(theme.TextLG), style.FontWeight(600), style.Grow(1), style.MinWidth(0))
+			ui.Text(card.Title).Style(theme.Text(theme.TextLG), style.FontWeight(theme.WeightSemibold), style.Grow(1), style.MinWidth(0))
 		})
 		ui.Column().Style(
 			style.Width(style.Fill),
@@ -184,13 +184,13 @@ func viewDiffSummaryCard(ts *theme.ThemeState, st *State, hub *session.Hub, slot
 						ui.Text(fmt.Sprintf("+%d", f.Add)).Style(
 							style.Font(ts.BodyFont),
 							theme.Text(theme.TextXS),
-							style.FontWeight(500),
+							style.FontWeight(theme.WeightMedium),
 							style.TextColor(style.Palette.Success),
 						)
 						ui.Text(fmt.Sprintf("-%d", f.Del)).Style(
 							style.Font(ts.BodyFont),
 							theme.Text(theme.TextXS),
-							style.FontWeight(500),
+							style.FontWeight(theme.WeightMedium),
 							style.TextColor(style.Palette.Danger),
 						)
 					})

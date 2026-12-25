@@ -47,7 +47,7 @@ func viewAskRecordRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 						title = locales.BoardDeclined()
 					}
 					theme.StaticIcon("message-circle-question", theme.IconMD, style.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
-					ui.Text(title).Style(theme.Text(theme.TextMD), style.FontWeight(500), style.Grow(1))
+					ui.Text(title).Style(theme.Text(theme.TextMD), style.FontWeight(theme.WeightMedium), style.Grow(1))
 					if counted && !row.AskDeclined {
 						answered := 0
 						for _, line := range row.AskLines {
@@ -115,7 +115,7 @@ func viewAskRecordAnswer(ts *theme.ThemeState, st *State, hub *session.Hub, key 
 			style.Width(style.Fill),
 			theme.Text(theme.TextMD),
 			style.LineHeight(askAnswerLineHeight),
-			style.FontWeight(400),
+			style.FontWeight(theme.WeightRegular),
 			style.TextColor(style.Palette.TextMuted),
 		)
 		return
@@ -148,7 +148,7 @@ func viewAskRecordAnswer(ts *theme.ThemeState, st *State, hub *session.Hub, key 
 						style.Width(style.Fill),
 						theme.Text(theme.TextMD),
 						style.LineHeight(askAnswerLineHeight),
-						style.FontWeight(400),
+						style.FontWeight(theme.WeightRegular),
 						style.TextColor(style.Palette.Text),
 					)
 				}
@@ -157,7 +157,7 @@ func viewAskRecordAnswer(ts *theme.ThemeState, st *State, hub *session.Hub, key 
 						style.Width(style.Fill),
 						theme.Text(theme.TextMD),
 						style.LineHeight(askAnswerLineHeight),
-						style.FontWeight(400),
+						style.FontWeight(theme.WeightRegular),
 						style.TextColor(style.Palette.Text),
 					)
 				}
@@ -216,7 +216,7 @@ func viewAskRecordAnswer(ts *theme.ThemeState, st *State, hub *session.Hub, key 
 							return locales.UserMessageShowLess()
 						}
 						return locales.UserMessageShowMore()
-					}).Style(theme.Text(theme.TextSM), style.FontWeight(500))
+					}).Style(theme.Text(theme.TextSM), style.FontWeight(theme.WeightMedium))
 				})
 		})
 	})

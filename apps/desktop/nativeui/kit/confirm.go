@@ -49,7 +49,7 @@ func confirmDialog[T ui.StringValue](open *ui.Signal[bool], icon string, iconCol
 		}))
 		ui.Row().Style(style.Gap(theme.Space2), style.Align(style.Center)).Children(func() {
 			theme.StaticIcon(icon, theme.IconMD, iconColor).Style(theme.TextIcon(theme.TextXL))
-			ui.Text(title).Style(style.FontWeight(style.Bold), theme.Text(theme.TextXL))
+			ui.Text(title).Style(style.FontWeight(theme.WeightSemibold), theme.Text(theme.TextXL))
 		})
 		body()
 		ui.Row().Style(style.Gap(theme.Space2), style.Wrap(true), style.Justify(style.End), style.Padding(theme.Space2, 0, 0, 0)).Children(func() {

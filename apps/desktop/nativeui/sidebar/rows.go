@@ -106,7 +106,7 @@ func borderlessButton(ts *theme.ThemeState, icon, label, key string, showLabel b
 			theme.StaticIconFor(btn, icon, statusIconSize(ts), style.Palette.TextMuted, style.Palette.Text)
 		})
 		if showLabel {
-			ui.Text(label).Style(style.FontSize(func() float32 { return statusFontSize(ts) }), style.FontWeight(500), style.NoShrink(true))
+			ui.Text(label).Style(style.FontSize(func() float32 { return statusFontSize(ts) }), style.FontWeight(theme.WeightMedium), style.NoShrink(true))
 		}
 	})
 }
@@ -164,7 +164,7 @@ func viewGroupHeader(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 				theme.StaticIcon("pin", theme.IconMD, style.Palette.TextMuted).Style(theme.TextIcon(theme.TextSM))
 				ui.Text(fmt.Sprintf("%s (%d)", locales.SidebarPinned(), row.Count)).Style(
 					theme.Text(theme.TextSM),
-					style.FontWeight(500),
+					style.FontWeight(theme.WeightMedium),
 					style.TextColor(style.Palette.TextMuted),
 					style.MaxLines(1),
 					style.Grow(1),
@@ -179,7 +179,7 @@ func viewGroupHeader(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 			ui.Row().Style(style.Grow(1), style.MinWidth(0), style.Align(style.Center), style.Gap(theme.Space1)).Children(func() {
 				ui.Text(row.Label).Style(
 					style.FontSize(func() float32 { return dirFontSize(ts) }),
-					style.FontWeight(style.Regular),
+					style.FontWeight(theme.WeightRegular),
 					style.TextColor(func() style.Color {
 						if !isCollapsed() || hovered.Get() {
 							return style.Palette.Text
@@ -326,7 +326,7 @@ func viewFolderSessionRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 		renameableTitle(ts, st, hub, s.ID, 26, func() {
 			clippedTitle(st, s.ID, item.Title,
 				style.FontSize(func() float32 { return bodyFontSize(ts) }),
-				style.FontWeight(style.Regular),
+				style.FontWeight(theme.WeightRegular),
 				style.TextColor(func() style.Color {
 					if isActive() || hovered.Get() {
 						return style.Palette.Text
@@ -353,7 +353,7 @@ func viewFolderSessionTrailing(ts *theme.ThemeState, st *State, hub *session.Hub
 		}, func() {
 			ui.Row().Style(style.Gap(theme.Space1), style.Align(style.Center), style.NoShrink(true)).Children(func() {
 				statusIconView(ts, "pen", style.Palette.Warning)
-				ui.Text(locales.SidebarStateDraft()).Style(style.FontSize(func() float32 { return statusFontSize(ts) }), style.TextColor(style.Palette.Warning), style.FontWeight(500))
+				ui.Text(locales.SidebarStateDraft()).Style(style.FontSize(func() float32 { return statusFontSize(ts) }), style.TextColor(style.Palette.Warning), style.FontWeight(theme.WeightMedium))
 			})
 		})
 		return
@@ -366,7 +366,7 @@ func viewFolderSessionTrailing(ts *theme.ThemeState, st *State, hub *session.Hub
 					return el
 				}
 				return locales.SidebarWorking()
-			}).Style(style.FontSize(func() float32 { return statusFontSize(ts) }), style.TextColor(theme.Cyan), style.FontWeight(500), style.FontFeatures("tnum"), style.NoWrap(true), kit.WidthTransition())
+			}).Style(style.FontSize(func() float32 { return statusFontSize(ts) }), style.TextColor(theme.Cyan), style.FontWeight(theme.WeightMedium), style.FontFeatures("tnum"), style.NoWrap(true), kit.WidthTransition())
 		})
 		return
 	}
@@ -438,7 +438,7 @@ func viewInboxSessionCard(ts *theme.ThemeState, st *State, hub *session.Hub, act
 			}
 			clippedText(item.ProjectName,
 				style.FontSize(func() float32 { return dirFontSize(ts) }),
-				style.FontWeight(style.Regular),
+				style.FontWeight(theme.WeightRegular),
 				style.TextColor(func() style.Color {
 					if isActive() || hovered.Get() {
 						return style.Palette.Text
@@ -455,7 +455,7 @@ func viewInboxSessionCard(ts *theme.ThemeState, st *State, hub *session.Hub, act
 			renameableTitle(ts, st, hub, s.ID, 22, func() {
 				clippedTitle(st, s.ID, item.Title,
 					style.FontSize(func() float32 { return bodyFontSize(ts) }),
-					style.FontWeight(style.Regular),
+					style.FontWeight(theme.WeightRegular),
 					style.TextColor(func() style.Color {
 						if isActive() || hovered.Get() {
 							return style.Palette.Text
@@ -499,7 +499,7 @@ func viewInboxStateSlot(ts *theme.ThemeState, st *State, hub *session.Hub, item 
 		}, func() {
 			ui.Row().Style(style.Gap(theme.Space1), style.Align(style.Center), style.NoShrink(true)).Children(func() {
 				statusIconView(ts, "pen", style.Palette.Warning)
-				ui.Text(locales.SidebarStateDraft()).Style(style.FontSize(func() float32 { return statusFontSize(ts) }), style.TextColor(style.Palette.Warning), style.FontWeight(500))
+				ui.Text(locales.SidebarStateDraft()).Style(style.FontSize(func() float32 { return statusFontSize(ts) }), style.TextColor(style.Palette.Warning), style.FontWeight(theme.WeightMedium))
 			})
 		})
 		return
@@ -512,7 +512,7 @@ func viewInboxStateSlot(ts *theme.ThemeState, st *State, hub *session.Hub, item 
 					return locales.SidebarWorking() + " " + el
 				}
 				return locales.SidebarWorking()
-			}).Style(style.FontSize(func() float32 { return statusFontSize(ts) }), style.TextColor(theme.Cyan), style.FontWeight(500), style.FontFeatures("tnum"), style.NoWrap(true), kit.WidthTransition())
+			}).Style(style.FontSize(func() float32 { return statusFontSize(ts) }), style.TextColor(theme.Cyan), style.FontWeight(theme.WeightMedium), style.FontFeatures("tnum"), style.NoWrap(true), kit.WidthTransition())
 		})
 		return
 	}
@@ -524,7 +524,7 @@ func viewInboxStateSlot(ts *theme.ThemeState, st *State, hub *session.Hub, item 
 			ui.Row().Style(style.Gap(theme.Space1), style.Align(style.Center), style.NoShrink(true)).Children(func() {
 				statusIconView(ts, ic, col)
 				if lbl := stateLabel(item.State); lbl != "" {
-					ui.Text(lbl).Style(style.FontSize(func() float32 { return statusFontSize(ts) }), style.TextColor(col), style.FontWeight(500))
+					ui.Text(lbl).Style(style.FontSize(func() float32 { return statusFontSize(ts) }), style.TextColor(col), style.FontWeight(theme.WeightMedium))
 				}
 			})
 			return

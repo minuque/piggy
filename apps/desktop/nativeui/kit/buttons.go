@@ -71,7 +71,7 @@ func buttonMaterial(c *ui.Context, variant ButtonVariant, size ButtonSize) []s.A
 		s.Radius(m.radius * w),
 		s.Gap(m.gap * w),
 		s.FontSize(m.font * w),
-		s.FontWeight(500),
+		s.FontWeight(theme.WeightMedium),
 		s.Cursor(s.CursorPointer),
 		s.Background(rest),
 		s.TextColor(label),
@@ -119,7 +119,7 @@ func ghostMaterial(c *ui.Context, size ButtonSize) []s.Attr {
 		s.Radius(m.radius * w),
 		s.Gap(m.gap * w),
 		s.FontSize(m.font * w),
-		s.FontWeight(500),
+		s.FontWeight(theme.WeightMedium),
 		s.Cursor(s.CursorPointer),
 		s.Background(s.Transparent),
 		s.BorderWidth(0),
@@ -169,7 +169,7 @@ func RetryButton(label string, busy func() bool, onClick func()) ui.Element {
 	}).Style(append(buttonMaterial(c, ButtonSecondary, ButtonMedium), s.Align(s.Center))...).OnClick(onClick)
 	return btn.Children(func() {
 		spinningReloadGlyph(theme.IconMD, s.Palette.Text, busy).Style(theme.TextIcon(theme.TextMD))
-		ui.Text(label).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.TextColor(s.Palette.Text))
+		ui.Text(label).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightMedium), s.TextColor(s.Palette.Text))
 	})
 }
 

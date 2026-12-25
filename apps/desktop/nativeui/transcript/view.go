@@ -259,7 +259,7 @@ func ScrollToEndButton(ts *theme.ThemeState, st *State, hub *session.Hub) {
 						return locales.SidebarWorking() + " " + el
 					}
 					return locales.SidebarWorking()
-				}).Style(style.FontSize(func() float32 { return max(11, ts.UISize.Get()-2) }), style.TextColor(style.Palette.TextMuted), style.FontWeight(500), style.FontFeatures("tnum"), style.NoWrap(true))
+				}).Style(style.FontSize(func() float32 { return max(11, ts.UISize.Get()-2) }), style.TextColor(style.Palette.TextMuted), style.FontWeight(theme.WeightMedium), style.FontFeatures("tnum"), style.NoWrap(true))
 			})
 		}, func() {
 			theme.SmallIconButton("arrow-down", locales.ScrollToBottom(), style.Palette.Text).Key("scroll-to-end").

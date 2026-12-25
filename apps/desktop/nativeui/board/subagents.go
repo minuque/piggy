@@ -309,7 +309,7 @@ func ViewSubagents(ts *theme.ThemeState, bar *SubagentBar, hub *session.Hub) {
 }
 
 func styleStrongWeight() s.Attr {
-	return s.FontWeight(500)
+	return s.FontWeight(theme.WeightMedium)
 }
 
 func viewWorkPanelInline(bar *SubagentBar, hub *session.Hub) {
@@ -346,7 +346,7 @@ func viewWorkPanelInline(bar *SubagentBar, hub *session.Hub) {
 func subagentGroupText(it subagentItem) {
 	ui.Text(subagentGroupLabel(it.Group)).Style(
 		theme.Text(theme.TextSM),
-		s.FontWeight(600),
+		s.FontWeight(theme.WeightSemibold),
 		s.TextColor(s.Palette.TextMuted),
 	)
 	ui.Text(strconv.Itoa(len(it.IDs))).Style(
@@ -403,7 +403,7 @@ func viewSubagentRow(bar *SubagentBar, hub *session.Hub, row session.SubagentRow
 		theme.StaticIcon(icon, theme.IconMD, color).Style(theme.TextIcon(theme.TextMD))
 		kit.CutTip(ui.Text(row.Name).Style(
 			theme.Text(theme.TextMD),
-			s.FontWeight(500),
+			s.FontWeight(theme.WeightMedium),
 			s.TextColor(s.Palette.Text),
 			s.SingleLine(true),
 			s.MaxWidth(subagentNameMaxWidth),

@@ -331,6 +331,6 @@ func VendorLogo(provider string, size float32) ui.Element {
 		SurfaceHover), s.Justify(s.Center), s.Align(s.Center))
 	side := shownSide(box, size)
 	return box.Children(func() {
-		ui.Text(initial).Style(s.FontSize(func() float32 { return max(9, side()*0.58) }), s.FontWeight(600), s.TextColor(s.Palette.TextMuted))
+		ui.Text(initial).Style(s.FontSize(func() float32 { return max(9, side()*0.58) }), s.FontWeight(WeightSemibold), s.TextColor(s.Palette.TextMuted))
 	})
 }

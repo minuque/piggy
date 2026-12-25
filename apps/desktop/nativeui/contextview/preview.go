@@ -332,9 +332,9 @@ func viewPreviewNavBar(ts *theme.ThemeState, st *State, preview *ui.Signal[*gate
 							s.FontSize(size),
 							s.FontWeight(func() s.Weight {
 								if active() {
-									return s.Weight(600)
+									return theme.WeightSemibold
 								}
-								return s.Weight(400)
+								return theme.WeightRegular
 							}),
 							s.TextColor(func() s.Color {
 								if active() {
@@ -392,9 +392,9 @@ func viewPreviewOrderSegmented(ts *theme.ThemeState, order *ui.Signal[int], hasC
 						theme.Text(theme.TextSM),
 						s.FontWeight(func() s.Weight {
 							if active() {
-								return s.Weight(600)
+								return theme.WeightSemibold
 							}
-							return s.Weight(400)
+							return theme.WeightRegular
 						}),
 						s.TextColor(func() s.Color {
 							if active() {
@@ -447,7 +447,7 @@ func viewPreviewList(ts *theme.ThemeState, st *State, rows func() []previewRow, 
 		if r.header {
 			lr.Element().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Background(theme.SidebarBg), s.Hover(s.Background(theme.SidebarBg)))
 			ui.Text(previewKindLabel(r.item.Kind)+" · "+fmt.Sprint(r.count)).
-				Style(s.FontSize(size(theme.TextSM)), s.FontWeight(500), s.TextColor(s.Palette.TextMuted), s.Grow(1), s.SingleLine(true))
+				Style(s.FontSize(size(theme.TextSM)), s.FontWeight(theme.WeightMedium), s.TextColor(s.Palette.TextMuted), s.Grow(1), s.SingleLine(true))
 			ui.Text(formatTokens(r.total)).Style(s.FontSize(size(theme.TextSM)), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.NoShrink(true), s.SingleLine(true))
 			return
 		}
@@ -480,7 +480,7 @@ func viewPreviewList(ts *theme.ThemeState, st *State, rows func() []previewRow, 
 				case "~":
 					kit.DiffChip(ts, r.mark, s.Palette.Warning, theme.WarningSubtle)
 				}
-				ui.Text(previewTitle(r.item)).Style(s.FontSize(size(theme.TextMD)), s.FontWeight(500), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
+				ui.Text(previewTitle(r.item)).Style(s.FontSize(size(theme.TextMD)), s.FontWeight(theme.WeightMedium), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
 				ui.Text(previewTokens(r.item)).Style(s.FontSize(size(theme.TextSM)), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.NoShrink(true), s.SingleLine(true))
 			})
 			if hasChip || sub != "" || rightMeta != "" {

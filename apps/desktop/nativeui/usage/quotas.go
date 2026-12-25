@@ -121,7 +121,7 @@ func viewQuotasSection(st *State, hub *session.Hub) {
 
 		ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space2)).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(theme.Space2)).Children(func() {
-				ui.Text(locales.UsageQuotasTitle()).Style(theme.Text(theme.TextLG), s.FontWeight(600), s.NoWrap(true))
+				ui.Text(locales.UsageQuotasTitle()).Style(theme.Text(theme.TextLG), s.FontWeight(theme.WeightSemibold), s.NoWrap(true))
 				ui.Spacer()
 				if len(subs) > 0 {
 					viewSegmented(modeSel, "usage-quota-mode", []string{
@@ -175,7 +175,7 @@ func viewSubscriptionCard(st *State, item quotaCardItem, tickNow *ui.Signal[int6
 	).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(theme.Space2)).Children(func() {
 			theme.VendorLogo(pq.Provider, theme.IconMD).Style(theme.TextIcon(theme.TextMD))
-			ui.Text(title).Style(theme.Text(theme.TextMD), s.FontWeight(600), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
+			ui.Text(title).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightSemibold), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
 			if !viewQuotaStatusBadge(pq.Status, pq.Error) {
 				switch {
 				case peak >= 100:
@@ -193,7 +193,7 @@ func viewSubscriptionCard(st *State, item quotaCardItem, tickNow *ui.Signal[int6
 		if pq.Balance != nil {
 			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(theme.Space2)).Children(func() {
 				ui.Text(locales.UsageBalanceLabel()).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.Grow(1), s.NoWrap(true))
-				ui.Text(formatBalance(pq.Balance)).Style(theme.Text(theme.TextMD), s.FontWeight(600), s.TextColor(s.Palette.Text), s.FontFeatures("tnum"), s.NoWrap(true))
+				ui.Text(formatBalance(pq.Balance)).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightSemibold), s.TextColor(s.Palette.Text), s.FontFeatures("tnum"), s.NoWrap(true))
 			})
 		}
 	})
@@ -236,9 +236,9 @@ func viewBalanceChip(item quotaCardItem) {
 		s.NoShrink(true),
 	).Children(func() {
 		theme.VendorLogo(pq.Provider, theme.IconMD).Style(theme.TextIcon(theme.TextSM))
-		ui.Text(title).Style(theme.Text(theme.TextSM), s.FontWeight(500), s.TextColor(s.Palette.Text), s.NoWrap(true))
+		ui.Text(title).Style(theme.Text(theme.TextSM), s.FontWeight(theme.WeightMedium), s.TextColor(s.Palette.Text), s.NoWrap(true))
 		ui.Text(locales.UsageBalanceLabel()).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.NoWrap(true))
-		ui.Text(formatBalance(pq.Balance)).Style(theme.Text(theme.TextMD), s.FontWeight(600), s.TextColor(s.Palette.Text), s.FontFeatures("tnum"), s.NoWrap(true))
+		ui.Text(formatBalance(pq.Balance)).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightSemibold), s.TextColor(s.Palette.Text), s.FontFeatures("tnum"), s.NoWrap(true))
 		viewQuotaStatusBadge(pq.Status, pq.Error)
 	})
 }
@@ -287,7 +287,7 @@ func viewUnavailableDrawer(items []quotaCardItem) {
 			errMsg := strings.TrimSpace(pq.Error)
 			ui.Row().Key(item.key).Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(theme.Space2)).Children(func() {
 				theme.VendorLogo(pq.Provider, theme.IconMD).Style(theme.TextIcon(theme.TextSM))
-				ui.Text(title).Style(theme.Text(theme.TextSM), s.FontWeight(600), s.TextColor(s.Palette.Text), s.NoWrap(true), s.NoShrink(true))
+				ui.Text(title).Style(theme.Text(theme.TextSM), s.FontWeight(theme.WeightSemibold), s.TextColor(s.Palette.Text), s.NoWrap(true), s.NoShrink(true))
 				viewQuotaStatusBadge(pq.Status, errMsg)
 				ui.Text(errMsg).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.Grow(1), s.MinWidth(0), s.SingleLine(true)).Tooltip(errMsg)
 			})
@@ -330,7 +330,7 @@ func viewQuotaWindowRow(st *State, w gateway.UsageQuotaWindow, tickNow *ui.Signa
 
 	ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space1)).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(theme.Space2)).Children(func() {
-			ui.Text(label).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.Text), s.FontWeight(500), s.NoWrap(true))
+			ui.Text(label).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.Text), s.FontWeight(theme.WeightMedium), s.NoWrap(true))
 			if !displayOnly && display != "" {
 				ui.Text(display).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.SingleLine(true), s.MinWidth(0))
 			}
@@ -339,7 +339,7 @@ func viewQuotaWindowRow(st *State, w gateway.UsageQuotaWindow, tickNow *ui.Signa
 			}
 			ui.Spacer()
 			if displayOnly {
-				ui.Text(display).Style(theme.Text(theme.TextXS), s.FontWeight(500), s.TextColor(s.Palette.Text), s.FontFeatures("tnum"), s.NoWrap(true))
+				ui.Text(display).Style(theme.Text(theme.TextXS), s.FontWeight(theme.WeightMedium), s.TextColor(s.Palette.Text), s.FontFeatures("tnum"), s.NoWrap(true))
 				return
 			}
 			ui.Text(func() string {
@@ -347,7 +347,7 @@ func viewQuotaWindowRow(st *State, w gateway.UsageQuotaWindow, tickNow *ui.Signa
 					return locales.UsageQuotaLeftPct(fmt.Sprintf("%.0f%%", rem))
 				}
 				return locales.UsageQuotaUsedPct(fmt.Sprintf("%.0f%%", used))
-			}).Style(theme.Text(theme.TextXS), s.FontWeight(500), s.TextColor(barCol), s.FontFeatures("tnum"), s.NoWrap(true))
+			}).Style(theme.Text(theme.TextXS), s.FontWeight(theme.WeightMedium), s.TextColor(barCol), s.FontFeatures("tnum"), s.NoWrap(true))
 		})
 
 		if displayOnly {

@@ -208,7 +208,7 @@ func viewGroupTable(hub *session.Hub, kind string, rows []gateway.UsageGroupRow,
 		).Children(func() {
 			viewGroupRowIcon(hub, kind, row)
 			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.SpaceHalf)).Children(func() {
-				ui.Text(title).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.SingleLine(true), s.MinWidth(0))
+				ui.Text(title).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightMedium), s.SingleLine(true), s.MinWidth(0))
 				chipLabel, chipFg, chipBg, hasChip := sourceChip(row.CostSource)
 				if sub != "" || hasChip {
 					ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center), s.MinWidth(0)).Children(func() {
@@ -223,7 +223,7 @@ func viewGroupTable(hub *session.Hub, kind string, rows []gateway.UsageGroupRow,
 			})
 			ui.Text(detail).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.Width(colDetailW), s.TextAlign(s.End), s.NoShrink(true), s.MaxLines(1))
 			kit.NumberText(kit.NumberPushed, func() string { return formatTokens(row.TotalTokens) }).
-				Style(theme.Text(theme.TextSM), s.FontWeight(500), s.Width(colTokensW), s.TextAlign(s.End), s.NoShrink(true))
+				Style(theme.Text(theme.TextSM), s.FontWeight(theme.WeightMedium), s.Width(colTokensW), s.TextAlign(s.End), s.NoShrink(true))
 			viewShareCell(pctShare, barFill)
 			viewCostCell(costMode, row.BilledMicroUsd, row.EquivMicroUsd, currency, cnyRate)
 		})
@@ -274,7 +274,7 @@ func viewSessionsTable(st *State, hub *session.Hub, rows []gateway.UsageSessionR
 		item.Children(func() {
 			theme.ProjectIcon(projectIconSpec(hub, r.ProjectCwd), false, theme.IconMD).Style(theme.TextIcon(theme.TextMD))
 			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.SpaceHalf), s.Align(s.Start)).Children(func() {
-				ui.Text(title).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.SingleLine(true), s.Width(s.Fill), s.MinWidth(0))
+				ui.Text(title).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightMedium), s.SingleLine(true), s.Width(s.Fill), s.MinWidth(0))
 				chipLabel, chipFg, chipBg, hasChip := sourceChip(r.CostSource)
 				if sub != "" || hasChip || r.SubagentRequests > 0 {
 					ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center), s.MinWidth(0)).Children(func() {
@@ -292,7 +292,7 @@ func viewSessionsTable(st *State, hub *session.Hub, rows []gateway.UsageSessionR
 			})
 			ui.Text(detail).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.Width(colDetailW), s.TextAlign(s.End), s.NoShrink(true), s.MaxLines(1))
 			kit.NumberText(kit.NumberPushed, func() string { return formatTokens(r.TotalTokens) }).
-				Style(theme.Text(theme.TextSM), s.FontWeight(500), s.Width(colTokensW), s.TextAlign(s.End), s.NoShrink(true))
+				Style(theme.Text(theme.TextSM), s.FontWeight(theme.WeightMedium), s.Width(colTokensW), s.TextAlign(s.End), s.NoShrink(true))
 			viewShareCell(pctShare, barFill)
 			viewCostCell(costMode, r.BilledMicroUsd, r.EquivMicroUsd, currency, cnyRate)
 		})
@@ -341,7 +341,7 @@ func viewCostCell(costMode string, billed, equiv int64, currency string, cnyRate
 	primary, secondary := displayCost(costMode, billed, equiv)
 	ui.Column().Style(s.Width(colCostW), s.Align(s.End), s.Gap(theme.SpaceHalf), s.NoShrink(true)).Children(func() {
 		kit.NumberText(kit.NumberPushed, func() string { return formatMoney(primary, currency, cnyRate) }).
-			Style(theme.Text(theme.TextSM), s.FontWeight(600), s.MaxLines(1))
+			Style(theme.Text(theme.TextSM), s.FontWeight(theme.WeightSemibold), s.MaxLines(1))
 		if secondary > 0 {
 			ui.Text(locales.UsageKpiCostEquiv(formatMoney(secondary, currency, cnyRate))).
 				Style(theme.Text(theme.TextXS), s.TextColor(theme.Cyan), s.FontFeatures("tnum"), s.MaxLines(1))

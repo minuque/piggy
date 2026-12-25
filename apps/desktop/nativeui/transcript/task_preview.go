@@ -236,7 +236,7 @@ func viewPreviewSection(title string, body func()) {
 	ui.Column().Style(style.Width(style.Fill), style.Gap(theme.Space1)).Children(func() {
 		ui.Text(title).Style(
 			theme.Text(theme.TextSM),
-			style.FontWeight(500),
+			style.FontWeight(theme.WeightMedium),
 			style.TextColor(style.Palette.TextMuted),
 		)
 		body()
@@ -389,7 +389,7 @@ func viewTaskPreviewDialog(ts *theme.ThemeState, st *State, hub *session.Hub) {
 						theme.StaticIcon(icon, theme.IconMD, iconCol).Style(theme.TextIcon(theme.TextLG))
 						ui.Text(item.Title).Style(
 							theme.Text(theme.TextLG),
-							style.FontWeight(500),
+							style.FontWeight(theme.WeightMedium),
 							style.TextColor(theme.TextStrong),
 							style.SingleLine(true),
 							style.MinWidth(0),
@@ -518,7 +518,7 @@ func viewReportPreviewLine(ts *theme.ThemeState, st *State, hub *session.Hub, sl
 			})
 		btn.Children(func() {
 			theme.StaticIconFor(btn, icon, theme.IconMD, iconCol, iconHover).Style(theme.InlineIcon(ts.ProcessSize))
-			ui.Text(row.EventTitle).Style(style.FontSize(ts.ProcessSize), style.FontWeight(500), style.NoShrink(true))
+			ui.Text(row.EventTitle).Style(style.FontSize(ts.ProcessSize), style.FontWeight(theme.WeightMedium), style.NoShrink(true))
 			if row.EventDetail != "" {
 				kit.CutTip(ui.Text("· "+row.EventDetail).Style(style.FontSize(ts.ProcessSize), style.SingleLine(true), style.MinWidth(0)))
 			}

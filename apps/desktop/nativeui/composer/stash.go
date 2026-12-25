@@ -135,7 +135,7 @@ func viewStashPanel(ts *theme.ThemeState, st *State, hub *session.Hub, anchor ui
 						ui.Text(locales.ComposerStash()).
 							Style(
 								theme.Text(theme.TextSM),
-								s.FontWeight(600),
+								s.FontWeight(theme.WeightSemibold),
 								s.TextColor(s.Palette.TextMuted),
 							)
 						ui.Spacer()

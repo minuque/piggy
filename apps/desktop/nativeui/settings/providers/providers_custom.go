@@ -54,7 +54,7 @@ func viewCustomProviderForm(st *State, hub *session.Hub) {
 						return id
 					}
 					return locales.ProviderNew()
-				}).Style(theme.Text(theme.TextXL), s.FontWeight(600), s.MaxLines(1)))
+				}).Style(theme.Text(theme.TextXL), s.FontWeight(theme.WeightSemibold), s.MaxLines(1)))
 				ui.Text(locales.ProviderGroupCustom()).Style(
 					theme.Text(theme.TextSM),
 					s.TextColor(s.Palette.TextMuted),
@@ -66,7 +66,7 @@ func viewCustomProviderForm(st *State, hub *session.Hub) {
 		})
 
 		ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space2)).Children(func() {
-			ui.Text(locales.ProviderBasicInfo()).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.TextColor(s.Palette.TextMuted))
+			ui.Text(locales.ProviderBasicInfo()).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightMedium), s.TextColor(s.Palette.TextMuted))
 			ui.Column().Style(
 				s.Width(s.Fill),
 				s.Padding(theme.Space3, theme.Space4),
@@ -95,7 +95,7 @@ func viewCustomProviderForm(st *State, hub *session.Hub) {
 
 		ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space2)).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-				ui.Text(locales.ProviderModelList()).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.TextColor(s.Palette.TextMuted))
+				ui.Text(locales.ProviderModelList()).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightMedium), s.TextColor(s.Palette.TextMuted))
 				ui.Dynamic(func() {
 					pui.CustomRev.Get()
 					ui.Text(locales.ProviderModelCount(len(d.Models))).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))
@@ -157,7 +157,7 @@ func viewCustomProviderAdvanced(st *State, d *CustomProviderDraft) {
 	cp.Trigger.Key("cp-adv-toggle").Label(locales.ProviderAdvanced()).Style(
 		s.Gap(theme.Space2), s.Align(s.Center), s.Padding(theme.SpaceHalf, 0), s.Cursor(s.CursorPointer),
 	).Children(func() {
-		ui.Text(locales.ProviderAdvanced()).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.TextColor(s.Palette.TextMuted))
+		ui.Text(locales.ProviderAdvanced()).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightMedium), s.TextColor(s.Palette.TextMuted))
 		shared.ExpandChevron(cp.Trigger, d.AdvancedOpen.Get, theme.IconMD).Style(theme.TextIcon(theme.TextMD))
 	})
 	cp.Panel(func(panel ui.Element) {
@@ -246,7 +246,7 @@ func viewCustomModelCard(st *State, d *CustomProviderDraft, idx int) {
 						return id
 					}
 					return locales.ProviderNewModel()
-				}).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.Grow(1), s.SingleLine(true)))
+				}).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightMedium), s.Grow(1), s.SingleLine(true)))
 				ui.Text(func() string {
 					if cw := strings.TrimSpace(m.ContextWindow.Get()); cw != "" {
 						return cw

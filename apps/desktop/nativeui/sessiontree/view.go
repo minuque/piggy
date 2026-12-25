@@ -174,7 +174,7 @@ func viewBody(st *State, hub *session.Hub) {
 			btn.Children(func() {
 				ui.Row().Style(style.Gap(theme.Space2), style.Align(style.Center)).Children(func() {
 					theme.GlyphFor(btn, "split", theme.IconMD, style.Palette.AccentText).Style(theme.TextIcon(theme.TextMD))
-					ui.Text(label).Style(theme.Text(theme.TextMD), style.FontWeight(500), style.TextColor(style.Palette.AccentText))
+					ui.Text(label).Style(theme.Text(theme.TextMD), style.FontWeight(theme.WeightMedium), style.TextColor(style.Palette.AccentText))
 				})
 			})
 		})
@@ -210,7 +210,7 @@ func viewRow(r Row) {
 		style.Align(style.Center),
 		style.Background(bg),
 	).Children(func() {
-		ui.Text(KindLabel(r.Node.Kind)).Style(theme.Text(theme.TextXS), style.FontWeight(500), style.TextColor(fg), style.SingleLine(true))
+		ui.Text(KindLabel(r.Node.Kind)).Style(theme.Text(theme.TextXS), style.FontWeight(theme.WeightMedium), style.TextColor(fg), style.SingleLine(true))
 	})
 	text := ui.Text(r.Node.Text).Style(style.Grow(1), style.MinWidth(0), theme.Text(theme.TextMD), style.SingleLine(true))
 	if r.Node.Kind != "user" {

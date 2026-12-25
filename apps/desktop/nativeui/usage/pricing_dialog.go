@@ -165,7 +165,7 @@ func viewPricingDialog(ts *theme.ThemeState, st *State, hub *session.Hub) {
 				s.NoShrink(true),
 			).Children(func() {
 				theme.StaticIcon("scale", theme.IconMD, s.Palette.Accent).Style(theme.TextIcon(theme.TextXL))
-				ui.Text(locales.UsagePricingTitle()).Style(theme.Text(theme.TextXL), s.FontWeight(600), s.NoWrap(true))
+				ui.Text(locales.UsagePricingTitle()).Style(theme.Text(theme.TextXL), s.FontWeight(theme.WeightSemibold), s.NoWrap(true))
 				ui.Dynamic(func() {
 					d := st.Data.Get()
 					if d == nil {
@@ -238,7 +238,7 @@ func viewPricingDialog(ts *theme.ThemeState, st *State, hub *session.Hub) {
 								row.Children(func() {
 									theme.ModelLogo(prov, mod, theme.IconMD).Style(theme.TextIcon(theme.TextSM))
 									ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.SpaceHalf), s.Align(s.Start)).Children(func() {
-										ui.Text(mod).Style(theme.Text(theme.TextSM), s.FontWeight(500), s.TextColor(s.Palette.Text), s.SingleLine(true), s.Width(s.Fill))
+										ui.Text(mod).Style(theme.Text(theme.TextSM), s.FontWeight(theme.WeightMedium), s.TextColor(s.Palette.Text), s.SingleLine(true), s.Width(s.Fill))
 										if prov != "" {
 											ui.Text(prov).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.Width(s.Fill))
 										}
@@ -290,7 +290,7 @@ func viewPricingForm(
 		prov, mod := splitModelKey(cur.key)
 		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 			theme.ModelLogo(prov, mod, theme.IconMD).Style(theme.TextIcon(theme.TextLG))
-			ui.Text(cur.key).Style(theme.Text(theme.TextLG), s.FontWeight(600), s.SingleLine(true), s.MinWidth(0), s.Grow(1))
+			ui.Text(cur.key).Style(theme.Text(theme.TextLG), s.FontWeight(theme.WeightSemibold), s.SingleLine(true), s.MinWidth(0), s.Grow(1))
 		})
 
 		ui.Show(func() bool { return st.PricingError.Get() != "" }, func() {
@@ -362,7 +362,7 @@ func viewPricingForm(
 
 func viewPriceField(ts *theme.ThemeState, label, key string, sig *ui.Signal[string], disabled func() bool) {
 	ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space1)).Children(func() {
-		ui.Text(label).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontWeight(500))
+		ui.Text(label).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontWeight(theme.WeightMedium))
 		ui.TextInput(sig).
 			Key(key).
 			Label(label).

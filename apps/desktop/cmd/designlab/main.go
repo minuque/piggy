@@ -243,10 +243,10 @@ func main() {
 func launcherView() {
 	ui.ScrollView().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 		ui.Column().Style(s.Padding(theme.Space6), s.Gap(theme.Space5), s.Width(s.Fill)).Children(func() {
-			ui.Text("Piggy Design Lab").Style(theme.Text(theme.TextDisplay), s.FontWeight(600))
+			ui.Text("Piggy Design Lab").Style(theme.Text(theme.TextDisplay), s.FontWeight(theme.WeightSemibold))
 			for i, sc := range scenarios {
 				if i == 0 || scenarios[i-1].group != sc.group {
-					ui.Text(sc.group).Key("group-"+sc.group).Style(s.Opacity(0.5), theme.Text(theme.TextSM), s.FontWeight(600))
+					ui.Text(sc.group).Key("group-"+sc.group).Style(s.Opacity(0.5), theme.Text(theme.TextSM), s.FontWeight(theme.WeightSemibold))
 				}
 				ui.Column().Key(sc.key).Style(s.Gap(theme.Space2), s.Width(s.Fill)).Children(func() {
 					ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {

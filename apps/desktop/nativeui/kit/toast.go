@@ -71,7 +71,7 @@ func toastCardBody(ts *theme.ThemeState, id, kind, title, desc, action string, a
 		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.SpaceHalf)).Children(func() {
 			CutTip(ui.Text(title).Style(
 				theme.Text(theme.TextMD),
-				s.FontWeight(500),
+				s.FontWeight(theme.WeightMedium),
 				s.TextColor(s.Palette.Text),
 				s.MaxLines(2),
 			))

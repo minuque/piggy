@@ -291,7 +291,7 @@ func viewPreviewDetail(ts *theme.ThemeState, u *gateway.ContextUsageEstimate, it
 				if chip, ok := previewSourceChip(it); ok {
 					kit.Tag(chip.text, chip.fg, chip.bg)
 				}
-				ui.Text(previewTitle(it)).Style(s.Grow(1), s.MinWidth(0), s.FontSize(size(theme.TextLG)), s.FontWeight(600), s.SingleLine(true))
+				ui.Text(previewTitle(it)).Style(s.Grow(1), s.MinWidth(0), s.FontSize(size(theme.TextLG)), s.FontWeight(theme.WeightSemibold), s.SingleLine(true))
 				if isChanged {
 					viewSmallToggleIconButton(
 						"context-preview-diff",

@@ -134,7 +134,7 @@ func viewDefaultModelPicker(st *State, hub *session.Hub, act Actions) {
 			}),
 		},
 		TitleSize:   theme.TextXL,
-		TitleWeight: s.Semibold,
+		TitleWeight: theme.WeightSemibold,
 	})
 }
 
@@ -168,7 +168,7 @@ func viewProviderRail(st *State, hub *session.Hub) {
 							}
 							ui.Text(g.Title).Style(
 								theme.Text(theme.TextSM),
-								s.FontWeight(600),
+								s.FontWeight(theme.WeightSemibold),
 								s.TextColor(s.Palette.TextMuted),
 								s.Padding(topPad, theme.Space2, theme.Space1, theme.Space2),
 							)
@@ -207,7 +207,7 @@ func viewProviderRail(st *State, hub *session.Hub) {
 			})
 			addBtn.Children(func() {
 				theme.StaticIcon("plus", theme.IconMD, s.Palette.Accent).Style(theme.TextIcon(theme.TextMD))
-				ui.Text(locales.ProviderAdd()).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.TextColor(s.Palette.Text))
+				ui.Text(locales.ProviderAdd()).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightMedium), s.TextColor(s.Palette.Text))
 			})
 		})
 	})
@@ -254,9 +254,9 @@ func viewProviderRailRow(st *State, hub *session.Hub, prov gateway.ProviderItem)
 				s.SingleLine(true),
 				s.FontWeight(func() s.Weight {
 					if isActive() {
-						return s.Medium
+						return theme.WeightMedium
 					}
-					return s.Regular
+					return theme.WeightRegular
 				}),
 				s.TextColor(func() s.Color {
 					if isActive() {

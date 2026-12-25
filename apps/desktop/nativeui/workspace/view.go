@@ -178,7 +178,7 @@ func viewHeader(ts *theme.ThemeState, st *State, hub *session.Hub, actions Actio
 		}, func() {
 			ui.Text(locales.WorkspaceFiles()).Style(
 				style.FontSize(ts.UISize),
-				style.FontWeight(style.Semibold),
+				style.FontWeight(theme.WeightSemibold),
 				style.TextColor(style.Palette.Text),
 				style.NoShrink(true),
 			)
@@ -275,7 +275,7 @@ func viewScopePopover(ts *theme.ThemeState, st *State, hub *session.Hub) {
 		ui.Box().Style(style.Width(style.Fill), style.Height(1), style.Background(theme.BorderSubtle), style.Margin(theme.Space1, theme.Space2))
 		ui.Text(locales.WorkspaceCompareAgainst()).Style(
 			theme.Text(theme.TextSM),
-			style.FontWeight(style.Semibold),
+			style.FontWeight(theme.WeightSemibold),
 			style.TextColor(style.Palette.TextMuted),
 			style.Padding(theme.Space1, theme.Space2, theme.SpaceHalf, theme.Space2),
 		)

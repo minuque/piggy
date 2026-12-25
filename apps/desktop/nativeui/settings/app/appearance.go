@@ -466,7 +466,7 @@ func filterFonts(list []string, query string, filtering bool) []string {
 func viewAppearancePreview(ts *theme.ThemeState, st *State) {
 	ui.Column().Key("appearance-preview-section").Style(style.Width(style.Fill), style.Gap(theme.Space2)).Children(func() {
 		ui.Row().Style(style.Width(style.Fill), style.MinHeight(theme.ControlMD), style.Gap(theme.Space2), style.Align(style.Center)).Children(func() {
-			ui.Text(locales.AppearancePreview()).Style(theme.Text(theme.TextMD), style.FontWeight(500), style.TextColor(style.Palette.TextMuted))
+			ui.Text(locales.AppearancePreview()).Style(theme.Text(theme.TextMD), style.FontWeight(theme.WeightMedium), style.TextColor(style.Palette.TextMuted))
 		})
 		ui.Column().Key("appearance-preview-card").Style(
 			style.Width(style.Fill),
@@ -480,7 +480,7 @@ func viewAppearancePreview(ts *theme.ThemeState, st *State) {
 			ui.Text(locales.AppearancePreviewHeading()).Style(
 				style.Font(ts.UIFont),
 				style.FontSize(func() float32 { return ts.UISize.Get() + 1.5 }),
-				style.FontWeight(600),
+				style.FontWeight(theme.WeightSemibold),
 			)
 			ui.Text(locales.AppearancePreviewBody()).
 				Style(style.Font(ts.BodyFont), style.FontSize(ts.MarkdownSize), style.LineHeight(ts.MarkdownLineHeight), style.TextColor(style.Palette.Text))

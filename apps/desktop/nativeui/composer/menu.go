@@ -152,7 +152,7 @@ func matchTextParts(text, query string) (before, match, after string, ok bool) {
 func highlightedName(prefix, name, query string, baseWeight s.Weight) {
 	ui.RichText(func() {
 		if prefix != "" {
-			ui.Text(prefix).Style(s.TextColor(s.Palette.TextMuted), s.FontWeight(s.Regular))
+			ui.Text(prefix).Style(s.TextColor(s.Palette.TextMuted), s.FontWeight(theme.WeightRegular))
 		}
 		before, match, after, ok := matchTextParts(name, query)
 		if !ok {
@@ -160,11 +160,11 @@ func highlightedName(prefix, name, query string, baseWeight s.Weight) {
 			return
 		}
 		if before != "" {
-			ui.Text(before).Style(s.TextColor(s.Palette.TextMuted), s.FontWeight(s.Regular))
+			ui.Text(before).Style(s.TextColor(s.Palette.TextMuted), s.FontWeight(theme.WeightRegular))
 		}
-		ui.Text(match).Style(s.TextColor(s.Palette.Text), s.FontWeight(s.Semibold))
+		ui.Text(match).Style(s.TextColor(s.Palette.Text), s.FontWeight(theme.WeightSemibold))
 		if after != "" {
-			ui.Text(after).Style(s.TextColor(s.Palette.TextMuted), s.FontWeight(s.Regular))
+			ui.Text(after).Style(s.TextColor(s.Palette.TextMuted), s.FontWeight(theme.WeightRegular))
 		}
 	}).Style(theme.Text(theme.TextMD), s.SingleLine(true), s.NoShrink(true))
 }
@@ -185,19 +185,19 @@ func viewMenuRow(ts *theme.ThemeState, st *State, hub *session.Hub, it MenuItem)
 		switch it.Kind {
 		case "file", "directory":
 			theme.FileIcon(it.Name, it.Kind == "directory", theme.IconMD).Style(theme.TextIcon(theme.TextMD))
-			highlightedName("", it.Name, it.Query, s.Medium)
+			highlightedName("", it.Name, it.Query, theme.WeightMedium)
 			kit.MiddleText(it.Detail, kit.PathTail(it.Detail), func() s.Attr { return s.FontSize(ts.FontPx(theme.TextMD)) }, s.TextColor(s.Palette.TextMuted))
 		case "session":
 			theme.StaticIcon("message-square", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
-			highlightedName("", it.Name, it.Query, s.Medium)
+			highlightedName("", it.Name, it.Query, theme.WeightMedium)
 			kit.CutTip(ui.Text(it.Detail).Style(theme.Text(theme.TextMD), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.Grow(1), s.MinWidth(0)))
 		case "model-opt":
 			theme.ModelLogo(it.Model.Provider, it.Model.ID, theme.IconMD).Style(theme.TextIcon(theme.TextMD))
 			ui.Text(it.Name).Style(theme.Text(theme.TextMD), s.FontWeight(func() s.Weight {
 				if it.Active {
-					return s.Semibold
+					return theme.WeightSemibold
 				}
-				return s.Regular
+				return theme.WeightRegular
 			}), s.TextColor(s.Palette.Text), s.SingleLine(true), s.MinWidth(0))
 			if it.Detail != "" {
 				ui.Text(it.Detail).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.Grow(1), s.MinWidth(0))
@@ -210,21 +210,21 @@ func viewMenuRow(ts *theme.ThemeState, st *State, hub *session.Hub, it MenuItem)
 		case "effort-opt":
 			ui.Text(it.Name).Style(theme.Text(theme.TextMD), s.FontWeight(func() s.Weight {
 				if it.Active {
-					return s.Semibold
+					return theme.WeightSemibold
 				}
-				return s.Regular
+				return theme.WeightRegular
 			}), s.TextColor(s.Palette.Text), s.SingleLine(true), s.NoShrink(true))
 			kit.CutTip(ui.Text(it.Detail).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.Grow(1), s.MinWidth(0)))
 			if it.Active {
 				theme.StaticIcon("check", theme.IconMD, s.Palette.Accent).Style(theme.TextIcon(theme.TextMD))
 			}
 		case "setting":
-			highlightedName("/", it.Name, it.Query, s.Medium)
+			highlightedName("/", it.Name, it.Query, theme.WeightMedium)
 			kit.CutTip(ui.Text(it.Detail).Style(theme.Text(theme.TextMD), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.Grow(1), s.MinWidth(0)))
 			ui.Text(func() string { return settingCurrentValue(st, hub, it.Name) }).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.NoShrink(true))
 			theme.StaticIcon("chevron-right", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
 		default:
-			highlightedName("/", it.Name, it.Query, s.Medium)
+			highlightedName("/", it.Name, it.Query, theme.WeightMedium)
 			kit.CutTip(ui.Text(it.Detail).Style(theme.Text(theme.TextMD), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.Grow(1), s.MinWidth(0)))
 			if it.Kind == "extension" {
 				ui.Text(locales.ComposerExtCommand()).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.NoShrink(true))

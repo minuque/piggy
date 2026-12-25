@@ -134,7 +134,7 @@ func viewProjectDirectoryList(st *State, hub *session.Hub, act Actions, items []
 				pick.Children(func() {
 					theme.ProjectIcon(shared.ProjectIconSpec(st.Host, p.Cwd), false, theme.IconMD).Style(theme.TextIcon(theme.TextLG))
 					ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.SpaceHalf)).Children(func() {
-						kit.CutTip(ui.Text(p.Name).Style(theme.Text(theme.TextLG), s.FontWeight(500), s.MaxLines(1)))
+						kit.CutTip(ui.Text(p.Name).Style(theme.Text(theme.TextLG), s.FontWeight(theme.WeightMedium), s.MaxLines(1)))
 						kit.MiddleText(p.Cwd, kit.PathTail(p.Cwd), func() s.Attr { return theme.TextNow(theme.TextSM) }, s.TextColor(s.Palette.TextMuted))
 					})
 				})
@@ -436,14 +436,14 @@ func viewProjectInstructions(st *State, hub *session.Hub, cwd string) {
 		rows = append(rows, func() {
 			ui.Column().Style(s.Width(s.Fill), s.Padding(theme.Space3, theme.Space4), s.Gap(theme.Space2)).Children(func() {
 				ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-					ui.Text(f.Name).Style(theme.Text(theme.TextLG), s.FontWeight(500))
+					ui.Text(f.Name).Style(theme.Text(theme.TextLG), s.FontWeight(theme.WeightMedium))
 					badge := locales.ProjectFileMissing()
 					badgeCol := s.Palette.TextMuted
 					if f.Exists {
 						badge = locales.ProjectFileActive()
 						badgeCol = s.Palette.Success
 					}
-					ui.Text(badge).Style(theme.Text(theme.TextSM), s.TextColor(badgeCol), s.FontWeight(500))
+					ui.Text(badge).Style(theme.Text(theme.TextSM), s.TextColor(badgeCol), s.FontWeight(theme.WeightMedium))
 					ui.Spacer()
 					kit.SecondaryButton(locales.CommonSave()).Key("proj-instr-save:" + f.ID).OnClick(func() {
 						st.SaveProjectInstruction(hub, cwd, f.ID, sig.Peek())

@@ -101,7 +101,7 @@ func viewAppVersionRow(ts *theme.ThemeState, act Actions) {
 			theme.AppLogo(32)
 			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.Space1)).Children(func() {
 				ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-					kit.CutTip(ui.Text("Piggy").Style(theme.Text(theme.TextLG), s.FontWeight(600), s.MaxLines(1), s.NoShrink(true)))
+					kit.CutTip(ui.Text("Piggy").Style(theme.Text(theme.TextLG), s.FontWeight(theme.WeightSemibold), s.MaxLines(1), s.NoShrink(true)))
 					aboutVersionBadge(ts, displayBadge, badge, badgeFg, badgeBg, act)
 					kit.Tag(platformLabel(), s.Palette.TextMuted, s.Palette.SurfaceHover, s.Font(ts.MonoFont))
 				})
@@ -158,7 +158,7 @@ func viewAboutUpdateButton(act Actions, up AppUpdateInfo) {
 	btn.Children(func() {
 		ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 			theme.GlyphFor(btn, icon, theme.IconMD, fg).Style(theme.TextIcon(theme.TextMD))
-			ui.Text(label).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.TextColor(fg))
+			ui.Text(label).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightMedium), s.TextColor(fg))
 		})
 	})
 }
@@ -209,7 +209,7 @@ func aboutLinkRow(ts *theme.ThemeState, key, title, desc, trailing string, trail
 	btn.Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space3), s.Align(s.Center)).Children(func() {
 			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.Space1)).Children(func() {
-				kit.CutTip(ui.Text(title).Style(theme.Text(theme.TextLG), s.FontWeight(500), s.MaxLines(1)))
+				kit.CutTip(ui.Text(title).Style(theme.Text(theme.TextLG), s.FontWeight(theme.WeightMedium), s.MaxLines(1)))
 				if desc != "" {
 					ui.Text(desc).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.MaxLines(2))
 				}

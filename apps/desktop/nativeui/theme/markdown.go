@@ -76,12 +76,12 @@ func (ts *ThemeState) MarkdownTheme(t *ui.Theme) *markdown.Theme {
 	mt.CodeBlockRadius = RadiusMD
 	mt.Mark = GlassSelectedBg
 	mt.Headings = [6]markdown.HeadingStyle{
-		{Size: mdEm(18), Weight: style.Semibold, Color: TextStrong, Top: mdEm(24), Bottom: mdEm(8)},
-		{Size: mdEm(16), Weight: style.Semibold, Color: TextStrong, Top: mdEm(20), Bottom: mdEm(8)},
-		{Size: mdEm(14), Weight: style.Semibold, Color: TextStrong, Top: mdEm(16), Bottom: mdEm(8)},
-		{Size: mdEm(14), Weight: style.Semibold, Color: TextStrong, Top: mdEm(16), Bottom: mdEm(8)},
-		{Size: mdEm(13), Weight: style.Semibold, Color: TextStrong, Top: mdEm(12), Bottom: mdEm(4)},
-		{Size: mdEm(12), Weight: style.Semibold, Color: TextStrong, Top: mdEm(12), Bottom: mdEm(4)},
+		{Size: mdEm(18), Weight: WeightSemibold, Color: TextStrong, Top: mdEm(24), Bottom: mdEm(8)},
+		{Size: mdEm(16), Weight: WeightSemibold, Color: TextStrong, Top: mdEm(20), Bottom: mdEm(8)},
+		{Size: mdEm(14), Weight: WeightSemibold, Color: TextStrong, Top: mdEm(16), Bottom: mdEm(8)},
+		{Size: mdEm(14), Weight: WeightSemibold, Color: TextStrong, Top: mdEm(16), Bottom: mdEm(8)},
+		{Size: mdEm(13), Weight: WeightSemibold, Color: TextStrong, Top: mdEm(12), Bottom: mdEm(4)},
+		{Size: mdEm(12), Weight: WeightSemibold, Color: TextStrong, Top: mdEm(12), Bottom: mdEm(4)},
 	}
 	if mt.FontSize > 0 {
 		mt.CodeSize = ts.CodeSize.Get() / mt.FontSize

@@ -18,6 +18,12 @@ const (
 )
 
 const (
+	WeightRegular  s.Weight = 400
+	WeightMedium   s.Weight = 500
+	WeightSemibold s.Weight = 600
+)
+
+const (
 	SpaceHalf = 2
 	Space1    = 4
 	Space2    = 8

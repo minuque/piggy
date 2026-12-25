@@ -140,7 +140,7 @@ func viewMcpRail(st *State, hub *session.Hub, act Actions) {
 		ui.Row().Style(s.Width(s.Fill), s.Padding(theme.Space1, 0, 0, theme.Space2), s.Gap(theme.Space1), s.Align(s.Center)).Children(func() {
 			ui.Dynamic(func() {
 				st.DataRev.Get()
-				ui.Text(locales.McpGroupOwn()).Style(theme.Text(theme.TextSM), s.FontWeight(600), s.TextColor(s.Palette.TextMuted))
+				ui.Text(locales.McpGroupOwn()).Style(theme.Text(theme.TextSM), s.FontWeight(theme.WeightSemibold), s.TextColor(s.Palette.TextMuted))
 				ui.Text(fmt.Sprintf("%d", len(st.Scope.Servers))).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted.Alpha(0.7)))
 			})
 			ui.Spacer()
@@ -247,7 +247,7 @@ func viewMcpRail(st *State, hub *session.Hub, act Actions) {
 			})
 			addBtn.Children(func() {
 				theme.StaticIcon("plus", theme.IconMD, s.Palette.Accent).Style(theme.TextIcon(theme.TextMD))
-				ui.Text(locales.McpAdd()).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.TextColor(s.Palette.Text))
+				ui.Text(locales.McpAdd()).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightMedium), s.TextColor(s.Palette.Text))
 			})
 		})
 	})
@@ -266,7 +266,7 @@ func mcpNeedsProbe(st *State) bool {
 
 func mcpRailHeader(title string, count int) {
 	ui.Row().Style(s.Width(s.Fill), s.Padding(theme.Space2, theme.Space2, theme.Space1, theme.Space2), s.Gap(theme.Space1), s.Align(s.Center)).Children(func() {
-		ui.Text(title).Style(theme.Text(theme.TextSM), s.FontWeight(600), s.TextColor(s.Palette.TextMuted))
+		ui.Text(title).Style(theme.Text(theme.TextSM), s.FontWeight(theme.WeightSemibold), s.TextColor(s.Palette.TextMuted))
 		ui.Text(fmt.Sprintf("%d", count)).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted.Alpha(0.7)))
 	})
 }
@@ -333,9 +333,9 @@ func viewMcpRailRow(st *State, hub *session.Hub, srv gateway.McpServerItem, kind
 				s.SingleLine(true),
 				s.FontWeight(func() s.Weight {
 					if isActive() {
-						return s.Medium
+						return theme.WeightMedium
 					}
-					return s.Regular
+					return theme.WeightRegular
 				}),
 				s.TextColor(func() s.Color {
 					if isActive() {

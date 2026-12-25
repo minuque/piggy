@@ -81,7 +81,7 @@ func viewConfirmRow(q session.BoardQuestion, ready func() bool, onDeny, onAllow 
 			theme.StaticIcon("message-circle-question", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextLG))
 			ui.Text(q.Question).Style(
 				theme.Text(theme.TextLG),
-				s.FontWeight(500),
+				s.FontWeight(theme.WeightMedium),
 				s.TextColor(s.Palette.Text),
 				s.SingleLine(q.Message == ""),
 				s.Grow(1),
@@ -112,7 +112,7 @@ func viewConfirmRow(q session.BoardQuestion, ready func() bool, onDeny, onAllow 
 					s.Hover(s.Background(s.Palette.AccentHover)),
 				).OnClick(onAllow)
 				allow.Children(func() {
-					ui.Text(locales.BoardAllow()).Style(theme.Text(theme.TextSM), s.FontWeight(500), s.TextColor(s.Palette.AccentText), s.SingleLine(true))
+					ui.Text(locales.BoardAllow()).Style(theme.Text(theme.TextSM), s.FontWeight(theme.WeightMedium), s.TextColor(s.Palette.AccentText), s.SingleLine(true))
 					boardKeyCap("Enter", true, ready)
 				})
 			}).Label(locales.BoardActions()).Style(s.Padding(0), s.Gap(theme.Space1), s.NoShrink(true))

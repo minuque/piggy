@@ -46,7 +46,7 @@ func NoResults(spec NoResultsSpec) {
 		noResultsTileView()
 		ui.Text(spec.Title).Role(ui.RoleStatus).Style(
 			theme.Text(theme.TextXL),
-			s.FontWeight(600),
+			s.FontWeight(theme.WeightSemibold),
 			s.TextColor(s.Palette.Text),
 			s.TextAlign(s.Center),
 			s.MaxWidth(360),

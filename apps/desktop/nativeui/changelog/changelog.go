@@ -109,7 +109,7 @@ func View(ts *theme.ThemeState, st *State, current func() string) {
 			ui.Row().Style(s.Width(s.Fill), s.Padding(theme.Space3, theme.Space4, theme.Space2, theme.Space6), s.Align(s.Center)).Children(func() {
 				ui.Text(func() string { return locales.AboutChangelogTitle(st.Version.Get()) }).Style(
 					theme.Text(theme.TextXL),
-					s.FontWeight(600),
+					s.FontWeight(theme.WeightSemibold),
 				)
 				ui.Spacer()
 				theme.CloseButton(locales.CommonClose()).Key("changelog-close").OnClick(func() {
@@ -148,9 +148,9 @@ func View(ts *theme.ThemeState, st *State, current func() string) {
 										}),
 										s.FontWeight(func() s.Weight {
 											if active() {
-												return s.Semibold
+												return theme.WeightSemibold
 											}
-											return s.Regular
+											return theme.WeightRegular
 										}),
 									)
 									if version == current() {

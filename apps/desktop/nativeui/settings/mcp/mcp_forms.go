@@ -72,7 +72,7 @@ func viewMcpConfigTab(ts *theme.ThemeState, st *State, hub *session.Hub, srv gat
 		).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Padding(theme.Space3, theme.Space4, theme.Space1, theme.Space4), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 				theme.StaticIcon("triangle-alert", theme.IconMD, s.Palette.Danger).Style(theme.TextIcon(theme.TextMD))
-				ui.Text(locales.McpDangerTitle()).Style(theme.Text(theme.TextMD), s.FontWeight(500))
+				ui.Text(locales.McpDangerTitle()).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightMedium))
 			})
 			if srv.Transport == "http" && status.Kind == "connected" {
 				shared.Row("mcp-logout-row:"+srv.Name, locales.McpLogout(), locales.McpLogoutDesc(), func() {
@@ -100,7 +100,7 @@ func viewMcpCreate(ts *theme.ThemeState, st *State, hub *session.Hub) {
 	}
 	ui.Column().Key("mcp-create-view").Style(s.Width(s.Fill), s.Gap(theme.Space3)).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-			ui.Text(locales.McpAddTitle()).Style(theme.Text(theme.TextXL), s.FontWeight(600), s.Grow(1))
+			ui.Text(locales.McpAddTitle()).Style(theme.Text(theme.TextXL), s.FontWeight(theme.WeightSemibold), s.Grow(1))
 			ui.Segmented(mui.CreateMode, locales.McpModeJson(), locales.McpModeForm()).Key("mcp-create-mode")
 		})
 		ui.DynamicOn(mui.CreateMode.Get, func(mode int) {
@@ -200,13 +200,13 @@ func viewMcpInherited(st *State, hub *session.Hub, srv gateway.McpServerItem) {
 				theme.StaticIcon("plug", theme.IconXL, s.Palette.TextMuted)
 			})
 			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.Space1)).Children(func() {
-				kit.CutTip(ui.Text(srv.Name).Style(theme.Text(theme.TextXL), s.FontWeight(600), s.MaxLines(1)))
+				kit.CutTip(ui.Text(srv.Name).Style(theme.Text(theme.TextXL), s.FontWeight(theme.WeightSemibold), s.MaxLines(1)))
 				ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 					ui.Text(locales.McpGroupInherited()).Style(
 						theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.Background(s.Palette.SurfaceHover), s.Padding(theme.SpaceHalf, theme.Space2), s.Radius(theme.RadiusFull),
 					)
 					ui.Text(status.Label).Style(
-						theme.Text(theme.TextSM), s.FontWeight(500), s.TextColor(status.BadgeFg), s.Background(status.BadgeBg), s.Padding(theme.SpaceHalf, theme.Space2), s.Radius(theme.RadiusFull),
+						theme.Text(theme.TextSM), s.FontWeight(theme.WeightMedium), s.TextColor(status.BadgeFg), s.Background(status.BadgeBg), s.Padding(theme.SpaceHalf, theme.Space2), s.Radius(theme.RadiusFull),
 					)
 				})
 			})
@@ -243,9 +243,9 @@ func viewMcpInherited(st *State, hub *session.Hub, srv gateway.McpServerItem) {
 func viewMcpInvalid(ts *theme.ThemeState, st *State, act Actions, inv gateway.McpInvalidEntry) {
 	ui.Column().Key("mcp-invalid:"+inv.Name).Style(s.Width(s.Fill), s.Gap(theme.Space3)).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-			ui.Text(inv.Name).Style(theme.Text(theme.TextXL), s.FontWeight(600))
+			ui.Text(inv.Name).Style(theme.Text(theme.TextXL), s.FontWeight(theme.WeightSemibold))
 			ui.Text(locales.McpInvalidBadge()).Style(
-				theme.Text(theme.TextSM), s.FontWeight(500), s.TextColor(s.Palette.Danger), s.Background(theme.DangerSubtle), s.Padding(theme.SpaceHalf, theme.Space2), s.Radius(theme.RadiusFull),
+				theme.Text(theme.TextSM), s.FontWeight(theme.WeightMedium), s.TextColor(s.Palette.Danger), s.Background(theme.DangerSubtle), s.Padding(theme.SpaceHalf, theme.Space2), s.Radius(theme.RadiusFull),
 			)
 		})
 		ui.Column().Style(

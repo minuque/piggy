@@ -76,7 +76,7 @@ func viewModelPicker(ts *theme.ThemeState, st *State, hub *session.Hub, openProv
 				}),
 			},
 			TitleSize:   theme.TextMD,
-			TitleWeight: s.Medium,
+			TitleWeight: theme.WeightMedium,
 		})
 	})
 }
@@ -419,7 +419,7 @@ func viewModelGroupHeader(sp ModelPickerSpec, provider string) {
 			theme.VendorLogo(provider, theme.IconMD).Style(theme.TextIcon(theme.TextSM))
 			label = theme.VendorDisplayName(provider)
 		}
-		ui.Text(label).Style(theme.Text(theme.TextSM), s.FontWeight(600), s.TextColor(s.Palette.TextMuted))
+		ui.Text(label).Style(theme.Text(theme.TextSM), s.FontWeight(theme.WeightSemibold), s.TextColor(s.Palette.TextMuted))
 	})
 }
 
@@ -499,9 +499,9 @@ func viewModelRow(ts *theme.ThemeState, hub *session.Hub, sp ModelPickerSpec, r 
 	row := ui.Row().Key(rowKey).Style(attrs...)
 	row.Children(func() {
 		pick := ui.Row().Key("pick:"+rowKey).Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.Space2), s.Align(s.Center), s.Cursor(s.CursorPointer)).Label(m.Provider + "/" + m.ID)
-		weight := s.Regular
+		weight := theme.WeightRegular
 		if active {
-			weight = s.Medium
+			weight = theme.WeightMedium
 		}
 		pick.Children(func() {
 			theme.ModelLogo(m.Provider, m.ID, theme.IconMD).Style(theme.TextIcon(theme.TextMD))

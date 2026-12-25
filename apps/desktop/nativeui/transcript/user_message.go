@@ -166,7 +166,7 @@ func viewUserRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlo
 											return locales.UserMessageShowMore()
 										}).Style(
 											theme.Text(theme.TextSM),
-											style.FontWeight(500),
+											style.FontWeight(theme.WeightMedium),
 										)
 									})
 							})

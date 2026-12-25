@@ -34,7 +34,7 @@ func viewMcpDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 		})
 		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.Space1)).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-				kit.CutTip(ui.Text(srv.Name).Style(theme.Text(theme.TextXL), s.FontWeight(600), s.SingleLine(true), s.MinWidth(0)))
+				kit.CutTip(ui.Text(srv.Name).Style(theme.Text(theme.TextXL), s.FontWeight(theme.WeightSemibold), s.SingleLine(true), s.MinWidth(0)))
 				if srv.Transport != "" {
 					kit.Tag(srv.Transport, s.Palette.TextMuted, s.Palette.SurfaceHover)
 				}
@@ -48,7 +48,7 @@ func viewMcpDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 					}
 					ui.Row().Style(s.Gap(theme.Space1), s.Align(s.Center), s.Padding(theme.SpaceHalf, theme.Space2), s.Radius(theme.RadiusFull), s.Background(bg), s.NoShrink(true)).Children(func() {
 						ui.Box().Style(s.Width(6), s.Height(6), s.Radius(theme.RadiusFull), s.Background(dot))
-						ui.Text(label).Style(theme.Text(theme.TextSM), s.FontWeight(500), s.TextColor(fg))
+						ui.Text(label).Style(theme.Text(theme.TextSM), s.FontWeight(theme.WeightMedium), s.TextColor(fg))
 					})
 				})
 				reprobe := kit.SquareButton(locales.McpReprobe(), theme.ControlSM).Key("mcp-reprobe:" + srv.Name).Disabled(mui.Probing.Get).OnClick(func() {
@@ -111,7 +111,7 @@ func viewMcpLoginPanel(ts *theme.ThemeState, st *State, hub *session.Hub, act Ac
 	).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 			theme.StaticIcon(statusIcon, theme.IconMD, statusCol).Style(theme.TextIcon(theme.TextMD))
-			ui.Text(statusText).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.TextColor(statusCol), s.Grow(1))
+			ui.Text(statusText).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightMedium), s.TextColor(statusCol), s.Grow(1))
 			kit.SecondaryButton(locales.CommonCancel()).Key("mcp-login-cancel").OnClick(func() {
 				resetMcpLogin(st, hub)
 			})
@@ -132,7 +132,7 @@ func viewMcpLoginPanel(ts *theme.ThemeState, st *State, hub *session.Hub, act Ac
 				act.OpenExternal(u)
 			})
 			btn.Children(func() {
-				ui.Text(locales.ProviderOpenAuthPage()).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.TextColor(theme.Cyan))
+				ui.Text(locales.ProviderOpenAuthPage()).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightMedium), s.TextColor(theme.Cyan))
 				theme.StaticIcon("external-link", theme.IconMD, theme.Cyan).Style(theme.TextIcon(theme.TextMD))
 			})
 		}
@@ -140,7 +140,7 @@ func viewMcpLoginPanel(ts *theme.ThemeState, st *State, hub *session.Hub, act Ac
 			code := login.DeviceCode
 			verifyURI := login.VerificationURI
 			ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center), s.Padding(theme.Space2, theme.Space3), s.Radius(theme.RadiusMD), s.Background(s.Palette.Background), s.BorderWidth(1), s.BorderColor(theme.BorderSubtle)).Children(func() {
-				ui.Text(code).Style(s.Font(ts.MonoFont), theme.Text(theme.TextLG), s.FontWeight(600), s.NoShrink(true))
+				ui.Text(code).Style(s.Font(ts.MonoFont), theme.Text(theme.TextLG), s.FontWeight(theme.WeightSemibold), s.NoShrink(true))
 				if act.CopyText != nil {
 					theme.SmallCopyIconButton(func() {
 						act.CopyText(code)
@@ -178,7 +178,7 @@ func viewMcpToolsTab(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 	}
 
 	ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space2)).Children(func() {
-		ui.Text(locales.McpExposureTitle()).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.TextColor(s.Palette.TextMuted))
+		ui.Text(locales.McpExposureTitle()).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightMedium), s.TextColor(s.Palette.TextMuted))
 		exposure := ui.NewSignal(srv.Exposure)
 		ui.RadioGroup(func() {
 			for _, o := range opts {
@@ -208,7 +208,7 @@ func viewMcpToolsTab(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 								}
 								return s.Palette.TextMuted
 							}()).Style(theme.TextIcon(theme.TextMD))
-							kit.CutTip(ui.Text(o.Title).Style(s.Grow(1), s.MinWidth(0), theme.Text(theme.TextMD), s.FontWeight(500), s.SingleLine(true), s.TextColor(func() s.Color {
+							kit.CutTip(ui.Text(o.Title).Style(s.Grow(1), s.MinWidth(0), theme.Text(theme.TextMD), s.FontWeight(theme.WeightMedium), s.SingleLine(true), s.TextColor(func() s.Color {
 								if on() {
 									return s.Palette.Text
 								}
@@ -234,7 +234,7 @@ func viewMcpToolsTab(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 
 	ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space2)).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-			ui.Text(locales.McpToolsTitle()).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.TextColor(s.Palette.TextMuted))
+			ui.Text(locales.McpToolsTitle()).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightMedium), s.TextColor(s.Palette.TextMuted))
 			if len(probe.Tools) > 0 {
 				kit.Tag(fmt.Sprintf("%d", len(probe.Tools)), s.Palette.TextMuted, s.Palette.SurfaceHover)
 				ui.Segmented(mui.ToolFilter, locales.McpToolsFilterAll(), locales.McpToolsFilterOverridden(fmt.Sprint(overridden))).
@@ -411,9 +411,9 @@ func viewMcpToolsTab(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 								ui.Row().Style(s.MinWidth(0)).Children(func() {
 									if prefix, action, ok := strings.Cut(t.Name, "__"); ok {
 										kit.CutTip(ui.Text(prefix+"__").Style(s.Font(ts.MonoFont), theme.Text(theme.TextMD), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.NoShrink(true)))
-										kit.CutTip(ui.Text(action).Style(s.Font(ts.MonoFont), theme.Text(theme.TextMD), s.FontWeight(500), s.SingleLine(true), s.MinWidth(0)))
+										kit.CutTip(ui.Text(action).Style(s.Font(ts.MonoFont), theme.Text(theme.TextMD), s.FontWeight(theme.WeightMedium), s.SingleLine(true), s.MinWidth(0)))
 									} else {
-										kit.CutTip(ui.Text(t.Name).Style(s.Font(ts.MonoFont), theme.Text(theme.TextMD), s.FontWeight(500), s.SingleLine(true), s.MinWidth(0)))
+										kit.CutTip(ui.Text(t.Name).Style(s.Font(ts.MonoFont), theme.Text(theme.TextMD), s.FontWeight(theme.WeightMedium), s.SingleLine(true), s.MinWidth(0)))
 									}
 								})
 								if t.Annotations != nil && t.Annotations.ReadOnlyHint != nil && *t.Annotations.ReadOnlyHint {

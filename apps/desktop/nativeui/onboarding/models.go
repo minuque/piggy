@@ -68,7 +68,7 @@ func providerGrid(st *State, act Actions, pills []gateway.ProviderItem, activeID
 			})
 			tile.Children(func() {
 				providerIcon(item, theme.TextMD)
-				ui.Text(item.Name).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
+				ui.Text(item.Name).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightMedium), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
 				if item.Status.Configured {
 					theme.StaticIcon("check", theme.IconMD, s.Palette.Success).Style(theme.TextIcon(theme.TextMD))
 				}
@@ -83,7 +83,7 @@ func providerGrid(st *State, act Actions, pills []gateway.ProviderItem, activeID
 	others = append(others, func() {
 		gridTile("ob-providers-more", locales.OnboardingMoreProviders(), false, func() { st.providerPalette.Open.Set(true) }).Children(func() {
 			theme.StaticIcon("ellipsis", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
-			ui.Text(locales.OnboardingMoreProviders()).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
+			ui.Text(locales.OnboardingMoreProviders()).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightMedium), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
 		})
 	})
 	ui.Column().Key("ob-providers").Style(s.Width(s.Fill), s.Gap(theme.Space4)).Children(func() {
@@ -132,7 +132,7 @@ func gridTile(key, label string, active bool, onClick func()) ui.Element {
 func chosenModelRow(p gateway.ProviderItem, m gateway.ProviderModelItem) {
 	ui.Row().Key("ob-chosen-model").Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 		theme.ModelLogo(p.ID, m.ID, theme.IconMD).Style(theme.TextIcon(theme.TextLG))
-		ui.Text(modelTitle(m)).Style(theme.Text(theme.TextLG), s.FontWeight(500), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
+		ui.Text(modelTitle(m)).Style(theme.Text(theme.TextLG), s.FontWeight(theme.WeightMedium), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
 	})
 }
 
@@ -269,7 +269,7 @@ func loginProgress(st *State, act Actions, login loginState) {
 			for i, code := range login.deviceCodes {
 				text := code
 				ui.Row().Key(fmt.Sprintf("ob-oauth-code:%d", i)).Style(s.Padding(theme.Space1, theme.Space2), s.Gap(theme.Space2), s.Radius(theme.RadiusSM), s.Background(theme.CodeSurfaceBg), s.Align(s.Center), s.NoShrink(true)).Children(func() {
-					ui.Text(text).Style(s.Font(monoFont(act)), theme.Text(theme.TextSM), s.FontWeight(600), s.TextColor(theme.Cyan))
+					ui.Text(text).Style(s.Font(monoFont(act)), theme.Text(theme.TextSM), s.FontWeight(theme.WeightSemibold), s.TextColor(theme.Cyan))
 					theme.SmallCopyIconButton(func() {
 						if act.CopyText != nil {
 							act.CopyText(text)
@@ -283,7 +283,7 @@ func loginProgress(st *State, act Actions, login loginState) {
 		ui.Text(login.instruction).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))
 	}
 	if pr := login.prompt; pr != nil {
-		ui.Text(pr.Message).Style(theme.Text(theme.TextMD), s.FontWeight(500))
+		ui.Text(pr.Message).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightMedium))
 		if pr.Type == "select" && len(pr.Options) > 0 {
 			promptSelect(st, pr)
 		} else {
@@ -341,7 +341,7 @@ func promptSelect(st *State, pr *gateway.LoginPrompt) {
 }
 
 func fieldLabel(text string) {
-	ui.Text(text).Style(theme.Text(theme.TextMD), s.FontWeight(600))
+	ui.Text(text).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightSemibold))
 }
 
 func monoInput(act Actions, sig *ui.Signal[string], placeholder, key, label string) {
@@ -463,6 +463,6 @@ func pingButton(st *State, act Actions, p gateway.ProviderItem) {
 		} else {
 			theme.StaticIcon("zap", theme.IconMD, iconCol).Style(theme.TextIcon(theme.TextMD))
 		}
-		ui.Text(label).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.TextColor(textCol))
+		ui.Text(label).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightMedium), s.TextColor(textCol))
 	})
 }

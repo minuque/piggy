@@ -186,7 +186,7 @@ func viewPalette(s *PaletteState, opts PaletteOptions, items func() []PaletteIte
 			}
 			ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(theme.SpaceHalf), style.Justify(style.Center)).Children(func() {
 				ui.Row().Style(style.Gap(theme.Space1), style.Align(style.Center), style.MinWidth(0)).Children(func() {
-					CutTip(ui.Text(it.Title).Style(style.FontSize(opts.TextSize), style.FontWeight(500), style.SingleLine(true), style.MinWidth(0)))
+					CutTip(ui.Text(it.Title).Style(style.FontSize(opts.TextSize), style.FontWeight(theme.WeightMedium), style.SingleLine(true), style.MinWidth(0)))
 					if it.Mark != nil {
 						it.Mark()
 					}
@@ -249,7 +249,7 @@ func paletteHint(label string, keys ...string) {
 				style.Justify(style.Center),
 				style.Background(style.Palette.Border),
 			).Children(func() {
-				ui.Text(k).Style(theme.Text(theme.TextSM), style.FontWeight(500))
+				ui.Text(k).Style(theme.Text(theme.TextSM), style.FontWeight(theme.WeightMedium))
 			})
 		}
 		ui.Text(label).Style(theme.Text(theme.TextSM), style.TextColor(style.Palette.TextMuted))

@@ -105,7 +105,7 @@ func viewChildRow(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions
 		}).Style(theme.InlineIcon(func() float32 { return bodyFontSize(ts) }))
 		clippedText(item.Title,
 			style.FontSize(func() float32 { return bodyFontSize(ts) }),
-			style.FontWeight(style.Regular),
+			style.FontWeight(theme.WeightRegular),
 			style.TextColor(func() style.Color {
 				if isActive() || hovered.Get() {
 					return style.Palette.Text

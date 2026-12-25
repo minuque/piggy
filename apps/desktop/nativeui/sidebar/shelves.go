@@ -113,7 +113,7 @@ func shelfSummaryTrigger(tr ui.Element, key, label string, countFn func() int, e
 				return label
 			}
 			return fmt.Sprintf("%s (%d)", label, countFn())
-		}).Style(theme.Text(theme.TextSM), style.FontWeight(500), style.NoShrink(true))
+		}).Style(theme.Text(theme.TextSM), style.FontWeight(theme.WeightMedium), style.NoShrink(true))
 		ui.Spacer()
 		theme.StaticIconFor(tr, "chevron-right", theme.IconMD, style.Palette.TextMuted, style.Palette.Text).Style(
 			theme.TextIcon(theme.TextSM),
@@ -159,7 +159,7 @@ func viewWorkingShelfRow(ts *theme.ThemeState, st *State, hub *session.Hub, act 
 			projectIconView(st, hub, s.ProjectDir(), nil, func() float32 { return dirFontSize(ts) })
 			ui.Text(item.ProjectName).Style(
 				style.FontSize(func() float32 { return dirFontSize(ts) }),
-				style.FontWeight(style.Regular),
+				style.FontWeight(theme.WeightRegular),
 				style.TextColor(func() style.Color {
 					if isActive() || hovered.Get() {
 						return style.Palette.Text
@@ -176,14 +176,14 @@ func viewWorkingShelfRow(ts *theme.ThemeState, st *State, hub *session.Hub, act 
 						return locales.SidebarWorking() + " " + el
 					}
 					return locales.SidebarWorking()
-				}).Style(style.FontSize(func() float32 { return statusFontSize(ts) }), style.TextColor(theme.Cyan), style.FontWeight(500), style.FontFeatures("tnum"))
+				}).Style(style.FontSize(func() float32 { return statusFontSize(ts) }), style.TextColor(theme.Cyan), style.FontWeight(theme.WeightMedium), style.FontFeatures("tnum"))
 			})
 		})
 		ui.Row().Style(style.Width(style.Fill), style.Height(22), style.Align(style.Center)).Children(func() {
 			renameableTitle(ts, st, hub, s.ID, 22, func() {
 				clippedTitle(st, s.ID, item.Title,
 					style.FontSize(func() float32 { return bodyFontSize(ts) }),
-					style.FontWeight(style.Regular),
+					style.FontWeight(theme.WeightRegular),
 					style.TextColor(func() style.Color {
 						if isActive() || hovered.Get() {
 							return style.Palette.Text
@@ -250,7 +250,7 @@ func viewArchivedShelfRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 		renameableTitle(ts, st, hub, s.ID, 26, func() {
 			clippedTitle(st, s.ID, title,
 				style.FontSize(func() float32 { return bodyFontSize(ts) }),
-				style.FontWeight(style.Regular),
+				style.FontWeight(theme.WeightRegular),
 				style.TextColor(func() style.Color {
 					if isActive() || hovered.Get() {
 						return style.Palette.Text
@@ -334,7 +334,7 @@ func viewUpdateButton(act Actions) {
 	).OnClick(act.ApplyUpdate).Children(func() {
 		ui.Text(func() string { return locales.SidebarUpdateTo(act.Update().Latest) }).Style(
 			theme.Text(theme.TextSM),
-			style.FontWeight(500),
+			style.FontWeight(theme.WeightMedium),
 			style.TextColor(style.Palette.Accent),
 			style.SingleLine(true),
 		)

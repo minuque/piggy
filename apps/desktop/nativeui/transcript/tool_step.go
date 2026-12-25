@@ -166,7 +166,7 @@ func viewToolStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hub *
 		kit.RollingText(verb,
 			style.Font(ts.BodyFont),
 			style.FontSize(ts.ProcessSize),
-			style.FontWeight(500),
+			style.FontWeight(theme.WeightMedium),
 			style.SingleLine(true),
 			style.NoShrink(true),
 			style.When(isError, style.TextColor(style.Palette.Danger)),

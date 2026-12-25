@@ -73,7 +73,7 @@ func viewTrendCard(ts *theme.ThemeState, st *State, data *gateway.UsageSummaryRe
 		s.BorderColor(theme.BorderSubtle),
 	).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(theme.Space2)).Children(func() {
-			ui.Text(locales.UsageTrendTitle()).Style(theme.Text(theme.TextLG), s.FontWeight(600))
+			ui.Text(locales.UsageTrendTitle()).Style(theme.Text(theme.TextLG), s.FontWeight(theme.WeightSemibold))
 			ui.Spacer()
 			ui.DynamicOn(st.ChartMetric.Get, func(metric int) {
 				series, _ := buildTrendSeries(data.Series, metric, st.Currency.Peek(), st.CnyRate.Peek())
@@ -294,7 +294,7 @@ func viewTrendTooltip(b gateway.UsageBucket, series []trendSeries, idx int, xFra
 			theme.TooltipSurface(),
 		).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(theme.Space3)).Children(func() {
-				ui.Text(b.Label).Style(theme.Text(theme.TextSM), s.FontWeight(600), s.TextColor(s.Palette.Text), s.NoWrap(true))
+				ui.Text(b.Label).Style(theme.Text(theme.TextSM), s.FontWeight(theme.WeightSemibold), s.TextColor(s.Palette.Text), s.NoWrap(true))
 				ui.Spacer()
 				ui.Text(locales.UsageRowRequests(formatCount(b.Requests))).
 					Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.NoWrap(true))
@@ -308,14 +308,14 @@ func viewTrendTooltip(b gateway.UsageBucket, series []trendSeries, idx int, xFra
 					ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(theme.Space2)).Children(func() {
 						ui.Box().Style(s.Width(7), s.Height(7), s.Radius(theme.RadiusFull), s.Background(item.color), s.NoShrink(true))
 						ui.Text(item.label).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.Grow(1), s.NoWrap(true))
-						ui.Text(valText).Style(theme.Text(theme.TextXS), s.FontWeight(500), s.TextColor(s.Palette.Text), s.FontFeatures("tnum"), s.NoWrap(true))
+						ui.Text(valText).Style(theme.Text(theme.TextXS), s.FontWeight(theme.WeightMedium), s.TextColor(s.Palette.Text), s.FontFeatures("tnum"), s.NoWrap(true))
 					})
 				}
 			})
 			ui.Divider()
 			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(theme.Space2)).Children(func() {
 				ui.Text(locales.UsageTooltipTotal()).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.Grow(1), s.NoWrap(true))
-				ui.Text(totalVal).Style(theme.Text(theme.TextSM), s.FontWeight(600), s.TextColor(s.Palette.Text), s.FontFeatures("tnum"), s.NoWrap(true))
+				ui.Text(totalVal).Style(theme.Text(theme.TextSM), s.FontWeight(theme.WeightSemibold), s.TextColor(s.Palette.Text), s.FontFeatures("tnum"), s.NoWrap(true))
 			})
 		})
 	}).PassThrough(true)
@@ -405,9 +405,9 @@ func viewOptions(selected *ui.Signal[int], key string, opts []segOption, height,
 					theme.Text(textSize),
 					s.FontWeight(func() s.Weight {
 						if active() {
-							return s.Weight(600)
+							return theme.WeightSemibold
 						}
-						return s.Weight(400)
+						return theme.WeightRegular
 					}),
 					s.TextColor(func() s.Color {
 						if active() {

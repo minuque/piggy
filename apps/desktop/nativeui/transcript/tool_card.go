@@ -66,7 +66,7 @@ func highlightSpans(lang *syntax.Language, text string, plain style.Color) []ui.
 				}
 				sp := ui.Span{Text: line[start:end], Style: style.TextColor(col)}
 				if st := shellColors.Tokens[tok.Kind]; st.Bold {
-					sp.Style = style.Of(sp.Style, style.FontWeight(style.Semibold))
+					sp.Style = style.Of(sp.Style, style.FontWeight(theme.WeightSemibold))
 				} else if st.Italic {
 					sp.Style = style.Of(sp.Style, style.Italic(true))
 				}

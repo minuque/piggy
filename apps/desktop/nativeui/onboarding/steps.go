@@ -139,8 +139,8 @@ func runtimeCheckRow(act Actions, rt RuntimeStatus, item RuntimeCheck) {
 		})
 		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.SpaceHalf)).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-				ui.Text(item.Summary).Style(theme.Text(theme.TextLG), s.FontWeight(500), s.Grow(1), s.MinWidth(0))
-				ui.Text(badge).Style(theme.Text(theme.TextSM), s.TextColor(col), s.FontWeight(500), s.NoShrink(true))
+				ui.Text(item.Summary).Style(theme.Text(theme.TextLG), s.FontWeight(theme.WeightMedium), s.Grow(1), s.MinWidth(0))
+				ui.Text(badge).Style(theme.Text(theme.TextSM), s.TextColor(col), s.FontWeight(theme.WeightMedium), s.NoShrink(true))
 			})
 			if detail != "" {
 				text := ui.Text(detail).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))
@@ -403,7 +403,7 @@ func projectRowButton(st *State, act Actions, row projectRow, active bool) {
 	).OnClick(func() { st.selectedProject.Set(row.cwd) }).Children(func() {
 		theme.StaticIcon("folder", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
 		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.SpaceHalf)).Children(func() {
-			ui.Text(row.name).Style(theme.Text(theme.TextMD), s.FontWeight(600), s.SingleLine(true))
+			ui.Text(row.name).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightSemibold), s.SingleLine(true))
 			ui.Text(row.cwd).Style(s.Font(monoFont(act)), theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
 		})
 		if row.sessions > 0 {

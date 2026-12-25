@@ -193,9 +193,9 @@ func panelTabList[T any](sp PanelTabsSpec[T], view ui.Element, off, contentW *ui
 }
 
 func panelTabTitleAttrs(active bool) []s.Attr {
-	weight, col := s.Regular, s.Palette.TextMuted
+	weight, col := theme.WeightRegular, s.Palette.TextMuted
 	if active {
-		weight, col = s.Medium, s.Palette.Text
+		weight, col = theme.WeightMedium, s.Palette.Text
 	}
 	return []s.Attr{theme.Text(theme.TextSM), s.FontWeight(weight), s.TextColor(col)}
 }
@@ -205,9 +205,9 @@ func PanelTabTitle(title string, active bool, maxWidth float32, attrs ...s.Attr)
 }
 
 func PanelTabFileTitle(name string, active bool, maxWidth float32, font func() s.Attr) {
-	weight, col := s.Regular, s.Palette.TextMuted
+	weight, col := theme.WeightRegular, s.Palette.TextMuted
 	if active {
-		weight, col = s.Medium, s.Palette.Text
+		weight, col = theme.WeightMedium, s.Palette.Text
 	}
 	MiddleText(name, FileTail(name), func() s.Attr { return s.Of(theme.TextNow(theme.TextSM), s.FontWeight(weight), font()) }, s.TextColor(col)).Style(s.Grow(0), s.MaxWidth(maxWidth))
 }

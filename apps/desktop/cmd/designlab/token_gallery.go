@@ -120,6 +120,12 @@ var textTokens = []themeToken[float32]{
 	{"TextHero", theme.TextHero},
 }
 
+var weightTokens = []themeToken[s.Weight]{
+	{"WeightRegular", theme.WeightRegular},
+	{"WeightMedium", theme.WeightMedium},
+	{"WeightSemibold", theme.WeightSemibold},
+}
+
 var radiusTokens = []themeToken[float32]{
 	{"Radius2XS", theme.Radius2XS},
 	{"RadiusXS", theme.RadiusXS},
@@ -208,7 +214,7 @@ func viewTokens(tab int) {
 func px(v float32) string { return strconv.FormatFloat(float64(v), 'f', -1, 32) + "px" }
 
 func tokenName(name string) ui.Element {
-	return ui.Text(name).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.SingleLine(true))
+	return ui.Text(name).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightMedium), s.SingleLine(true))
 }
 
 func tokenValue(value string) ui.Element {
@@ -217,7 +223,7 @@ func tokenValue(value string) ui.Element {
 
 func tokenSection(title string, body func()) {
 	ui.Column().Key("tokens:"+title).Style(s.Width(s.Fill), s.Gap(theme.Space3)).Children(func() {
-		ui.Text(title).Style(theme.Text(theme.TextLG), s.FontWeight(600))
+		ui.Text(title).Style(theme.Text(theme.TextLG), s.FontWeight(theme.WeightSemibold))
 		body()
 	})
 }
@@ -290,6 +296,13 @@ func viewTextTokens() {
 		for _, tk := range textTokens {
 			tokenRow(tk.name, px(tk.value), func() {
 				ui.Text("侧栏与对话 Session 0123").Style(theme.Text(tk.value))
+			})
+		}
+	})
+	tokenSection("字重", func() {
+		for _, tk := range weightTokens {
+			tokenRow(tk.name, strconv.Itoa(int(tk.value)), func() {
+				ui.Text("侧栏与对话 Session 0123").Style(theme.Text(theme.TextXL), s.FontWeight(tk.value))
 			})
 		}
 	})

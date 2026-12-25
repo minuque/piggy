@@ -141,7 +141,7 @@ func viewTopBar(ts *theme.ThemeState, st *State, hub *session.Hub) {
 	).Children(func() {
 		ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center), s.NoShrink(true)).Children(func() {
 			theme.StaticIcon("bar-chart-2", theme.IconMD, s.Palette.Accent).Style(theme.TextIcon(theme.TextXL))
-			ui.Text(locales.UsageTitle()).Style(theme.Text(theme.TextXL), s.FontWeight(600), s.NoWrap(true))
+			ui.Text(locales.UsageTitle()).Style(theme.Text(theme.TextXL), s.FontWeight(theme.WeightSemibold), s.NoWrap(true))
 		})
 		rangeLabels := make([]string, len(rangeKeys))
 		for i, k := range rangeKeys {
@@ -306,7 +306,7 @@ func viewKpiCardReactive(label string, value func() string, sub func()) {
 	).Children(func() {
 		ui.Text(label).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
 		kit.NumberText(kit.NumberPushed, value).
-			Style(theme.Text(theme.TextDisplay), s.FontWeight(600), s.MaxLines(1))
+			Style(theme.Text(theme.TextDisplay), s.FontWeight(theme.WeightSemibold), s.MaxLines(1))
 		ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center), s.Wrap(true)).Children(sub)
 	})
 }

@@ -78,7 +78,7 @@ func viewPinSlot(st *State, hub *session.Hub, mode string) {
 				theme.StaticIconFunc("pin", theme.IconMD, tint).Style(theme.TextIcon(theme.TextSM))
 				ui.Text(locales.SidebarPinned()).Style(
 					theme.Text(theme.TextSM),
-					style.FontWeight(500),
+					style.FontWeight(theme.WeightMedium),
 					style.TextColor(tint),
 					style.MaxLines(1),
 				)

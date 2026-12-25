@@ -117,7 +117,7 @@ func stage(st *State, act Actions, step string) {
 				return locales.OnboardingModelsTitle()
 			}
 			return projectTitle(st)
-		}).Style(theme.Text(theme.TextHero), s.FontWeight(600), s.TextColor(theme.White))
+		}).Style(theme.Text(theme.TextHero), s.FontWeight(theme.WeightSemibold), s.TextColor(theme.White))
 		ui.Column().Key("ob-sheet").Style(
 			s.Width(s.Fill),
 			s.Padding(theme.Space4),
@@ -215,7 +215,7 @@ func navButton(key, icon, label string, onClick func()) {
 		if icon != "" {
 			theme.StaticIcon(icon, theme.IconMD, theme.White).Style(theme.TextIcon(theme.TextLG))
 		}
-		ui.Text(label).Style(theme.Text(theme.TextLG), s.FontWeight(500), s.TextColor(theme.White))
+		ui.Text(label).Style(theme.Text(theme.TextLG), s.FontWeight(theme.WeightMedium), s.TextColor(theme.White))
 	})
 }
 

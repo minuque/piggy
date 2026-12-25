@@ -82,7 +82,7 @@ func viewTabBar(ts *theme.ThemeState, st *State, sessionID, cwd func() string) {
 					ui.Text(label).Style(
 						s.Font(ts.MonoFont),
 						theme.Text(theme.TextSM),
-						s.FontWeight(500),
+						s.FontWeight(theme.WeightMedium),
 						s.TextColor(theme.Cyan),
 					)
 				})
@@ -103,7 +103,7 @@ func viewTabBar(ts *theme.ThemeState, st *State, sessionID, cwd func() string) {
 			theme.StaticIcon("message-square", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextSM))
 			ui.Text(locales.TerminalCite).Style(
 				theme.Text(theme.TextSM),
-				s.FontWeight(500),
+				s.FontWeight(theme.WeightMedium),
 				s.TextColor(s.Palette.TextMuted),
 			)
 		})

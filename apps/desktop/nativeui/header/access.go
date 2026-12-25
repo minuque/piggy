@@ -51,7 +51,7 @@ func viewAccess(hub *session.Hub, access Access, folded func() bool) {
 	btn.Children(func() {
 		theme.StaticIconFor(btn, "eye", theme.IconMD, style.Palette.TextMuted, style.Palette.Text).Style(theme.TextIcon(theme.TextSM))
 		ui.Show(func() bool { return !folded() }, func() {
-			ui.Text(locales.SessionReadonly()).Style(theme.Text(theme.TextSM), style.FontWeight(500))
+			ui.Text(locales.SessionReadonly()).Style(theme.Text(theme.TextSM), style.FontWeight(theme.WeightMedium))
 		})
 		theme.StaticIconFor(btn, "chevron-down", theme.IconMD, style.Palette.TextMuted, style.Palette.Text).Style(theme.TextIcon(theme.TextSM))
 	})

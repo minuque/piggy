@@ -276,7 +276,7 @@ func viewExtListRow(ts *theme.ThemeState, st *State, hub *session.Hub, e gateway
 				shared.IconBox(extIconName(e))
 				ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(theme.Space1)).Children(func() {
 					ui.Row().Style(style.Gap(theme.Space2), style.Align(style.Center), style.Wrap(true)).Children(func() {
-						kit.CutTip(ui.Text(extDisplayTitle(e)).Style(theme.Text(theme.TextLG), style.FontWeight(500), style.MaxLines(1)))
+						kit.CutTip(ui.Text(extDisplayTitle(e)).Style(theme.Text(theme.TextLG), style.FontWeight(theme.WeightMedium), style.MaxLines(1)))
 						extStateChips(ts, e, e.Error)
 						if capLabel != "" {
 							extCapabilityTrigger(st, hub, e, capLabel, expanded)
@@ -389,7 +389,7 @@ func viewExtDrawer(ts *theme.ThemeState, st *State, hub *session.Hub, e gateway.
 func extCapabilityList(ts *theme.ThemeState, extPath, kind, heading string, showHeading bool, prefix string, list []gateway.ExtensionCapability) {
 	ui.Column().Style(style.Width(style.Fill), style.Gap(theme.Space2)).Children(func() {
 		if showHeading {
-			ui.Text(heading).Style(theme.Text(theme.TextSM), style.FontWeight(500), style.TextColor(style.Palette.TextMuted))
+			ui.Text(heading).Style(theme.Text(theme.TextSM), style.FontWeight(theme.WeightMedium), style.TextColor(style.Palette.TextMuted))
 		}
 		for _, c := range list {
 			ui.Row().Key("ext-"+kind+":"+extPath+":"+c.Name).Style(style.Width(style.Fill), style.Gap(theme.Space2), style.Align(style.Center)).Children(func() {
@@ -420,7 +420,7 @@ func viewDiagnosticsGroup(list []gateway.DiagnosticItem) {
 				if item.Kind == "collision" {
 					col = style.Palette.Warning
 				}
-				ui.Text(item.Kind).Style(theme.Text(theme.TextSM), style.TextColor(col), style.FontWeight(500))
+				ui.Text(item.Kind).Style(theme.Text(theme.TextSM), style.TextColor(col), style.FontWeight(theme.WeightMedium))
 			})
 		})
 	}

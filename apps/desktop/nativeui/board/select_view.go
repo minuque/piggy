@@ -76,11 +76,11 @@ func viewOptionKey(idx int, picked func() bool) {
 func viewQuestionTitle(question string, multiple bool) {
 	ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.Space2), s.Align(s.Start), s.Padding(theme.SpaceHalf, 0, 0, 0)).Children(func() {
 		theme.StaticIcon("message-circle-question", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextLG), s.Margin(theme.SpaceHalf, 0, 0, 0))
-		ui.Text(question).Style(s.FontWeight(500), theme.Text(theme.TextLG), s.TextColor(s.Palette.Text), s.MinWidth(0))
+		ui.Text(question).Style(s.FontWeight(theme.WeightMedium), theme.Text(theme.TextLG), s.TextColor(s.Palette.Text), s.MinWidth(0))
 		if multiple {
 			ui.Text(locales.BoardMultiple()).Style(
 				theme.Text(theme.TextXS),
-				s.FontWeight(500),
+				s.FontWeight(theme.WeightMedium),
 				s.Padding(theme.SpaceHalf, theme.Space2),
 				s.Margin(theme.SpaceHalf, 0, 0, 0),
 				s.Radius(theme.RadiusMD),

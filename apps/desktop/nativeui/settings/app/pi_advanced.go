@@ -338,7 +338,7 @@ func viewProjectToolsRow(st *State, hub *session.Hub) {
 	ui.Column().Style(s.Width(s.Fill), s.Padding(theme.Space3, theme.Space4), s.Gap(theme.Space2)).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 			ui.Column().Style(s.Grow(1), s.Gap(theme.SpaceHalf)).Children(func() {
-				ui.Text(locales.ProjectToolsOverride()).Style(theme.Text(theme.TextLG), s.FontWeight(500))
+				ui.Text(locales.ProjectToolsOverride()).Style(theme.Text(theme.TextLG), s.FontWeight(theme.WeightMedium))
 				ui.Text(locales.ProjectToolsOverrideDesc()).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))
 			})
 			if len(st.Pi.ProjectTools) > 0 {
@@ -383,7 +383,7 @@ func viewProjectToolsRow(st *State, hub *session.Hub) {
 					st.PatchPiSettings(hub, map[string]any{"defaultTools": next})
 				})
 				btn.Children(func() {
-					ui.Text(label).Style(theme.Text(theme.TextSM), s.TextColor(fg), s.FontWeight(500))
+					ui.Text(label).Style(theme.Text(theme.TextSM), s.TextColor(fg), s.FontWeight(theme.WeightMedium))
 				})
 			}
 		})

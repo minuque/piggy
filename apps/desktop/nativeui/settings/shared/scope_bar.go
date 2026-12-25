@@ -105,7 +105,7 @@ func ViewScopePicker(ts *theme.ThemeState, host *Host, hub *session.Hub, act Act
 				theme.ProjectIcon(ProjectIconSpec(host, cwd), false, theme.IconMD).Style(theme.TextIcon(theme.TextXL))
 				label = session.ProjectName(cwd)
 			}
-			ui.Text(label).Style(theme.Text(theme.TextXL), s.FontWeight(600))
+			ui.Text(label).Style(theme.Text(theme.TextXL), s.FontWeight(theme.WeightSemibold))
 			theme.StaticIcon("chevron-down", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextXL))
 		})
 	})
@@ -140,7 +140,7 @@ func ViewScopePicker(ts *theme.ThemeState, host *Host, hub *session.Hub, act Act
 						host.SelectScope(hub, "")
 					})
 					allOpt.Children(func() {
-						ui.Text(allLabel).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.Grow(1))
+						ui.Text(allLabel).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightMedium), s.Grow(1))
 						if cur == "" {
 							theme.StaticIcon("check", theme.IconMD, s.Palette.Accent).Style(theme.TextIcon(theme.TextMD))
 						}
@@ -181,7 +181,7 @@ func ViewScopePicker(ts *theme.ThemeState, host *Host, hub *session.Hub, act Act
 						pick.Children(func() {
 							theme.ProjectIcon(ProjectIconSpec(host, p.Cwd), false, theme.IconMD).Style(theme.TextIcon(theme.TextMD))
 							ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.SpaceHalf)).Children(func() {
-								kit.CutTip(ui.Text(p.Name).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.MaxLines(1)))
+								kit.CutTip(ui.Text(p.Name).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightMedium), s.MaxLines(1)))
 								kit.CutTip(ui.Text(p.Cwd).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.MaxLines(1)))
 							})
 						})

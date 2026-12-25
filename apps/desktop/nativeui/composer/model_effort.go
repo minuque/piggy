@@ -32,7 +32,7 @@ func viewEffortSection(ts *theme.ThemeState, sp ModelPickerSpec) {
 
 		ui.Column().Key(k+"model-effort-section").Style(s.Width(s.Fill), s.Padding(theme.Space3), s.Gap(theme.Space2)).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
-				ui.Text(locales.ThinkingLevel()).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.TextColor(s.Palette.Text))
+				ui.Text(locales.ThinkingLevel()).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightMedium), s.TextColor(s.Palette.Text))
 				ui.Spacer()
 				ui.Text(func() string {
 					idx := min(max(selIdx.Get(), 0), len(levels)-1)
@@ -94,9 +94,9 @@ func viewEffortSection(ts *theme.ThemeState, sp ModelPickerSpec) {
 							theme.Text(theme.TextSM),
 							s.FontWeight(func() s.Weight {
 								if isActive() {
-									return s.Semibold
+									return theme.WeightSemibold
 								}
-								return s.Regular
+								return theme.WeightRegular
 							}),
 							s.TextColor(func() s.Color {
 								if isActive() {

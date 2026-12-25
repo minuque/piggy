@@ -119,7 +119,7 @@ func viewToolTaskCard(ts *theme.ThemeState, hub *session.Hub, key string, entry 
 					running := t.Status == "running"
 					kit.RollText(name, running,
 						theme.Text(theme.TextMD),
-						style.FontWeight(500),
+						style.FontWeight(theme.WeightMedium),
 						style.When(!running, style.TextColor(style.Palette.Text)),
 						style.NoShrink(true),
 					).Style(style.NoShrink(true), kit.WidthTransition(), style.When(running, style.TextColor(style.Palette.TextMuted)))

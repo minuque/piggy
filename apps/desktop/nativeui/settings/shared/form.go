@@ -21,7 +21,7 @@ func Group(title string, trailing func(), rows []func(), empty string) {
 func GroupWithEmpty(title string, trailing func(), rows []func(), emptyFn func()) {
 	ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space2)).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.MinHeight(theme.ControlMD), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-			ui.Text(title).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.TextColor(s.Palette.TextMuted))
+			ui.Text(title).Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightMedium), s.TextColor(s.Palette.TextMuted))
 			ui.Spacer()
 			if trailing != nil {
 				trailing()
@@ -59,7 +59,7 @@ func RowWithReset(key, title, desc string, showReset func() bool, onReset func()
 	ui.Row().Key(key).Style(s.Width(s.Fill), s.Padding(theme.Space3, theme.Space4), s.Gap(theme.Space4), s.Align(s.Center)).Children(func() {
 		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.Space1)).Children(func() {
 			ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-				kit.CutTip(ui.Text(title).Style(theme.Text(theme.TextLG), s.FontWeight(500), s.MaxLines(1)))
+				kit.CutTip(ui.Text(title).Style(theme.Text(theme.TextLG), s.FontWeight(theme.WeightMedium), s.MaxLines(1)))
 				if showReset != nil && onReset != nil {
 					ui.Show(showReset, func() {
 						reset := kit.SquareButton(locales.CommonResetDefault(), theme.ControlSM).Key(key + "-reset")

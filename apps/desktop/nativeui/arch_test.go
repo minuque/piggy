@@ -122,13 +122,14 @@ func TestNativeUILayerBoundaries(t *testing.T) {
 }
 
 var rawTokenPatterns = map[string]*regexp.Regexp{
-	"font size": regexp.MustCompile(`\b(?:s|style)\.FontSize\(\d`),
-	"radius":    regexp.MustCompile(`\b(?:s|style)\.Radius\([1-9]`),
-	"gap":       regexp.MustCompile(`\b(?:s|style)\.Gap\([1-9]`),
-	"spacing":   regexp.MustCompile(`\b(?:s|style)\.(?:Padding|Margin|Pad)\((?:[^()]*,\s*)?-?[1-9]\d*\s*[,)]`),
-	"color":     regexp.MustCompile(`\b(?:s|style)\.(?:Hex\("|RGBA?\()`),
-	"icon size": regexp.MustCompile(`\b(?:(?:Static|Still|Muted|Danger)?(?:Icon|Glyph)(?:For|Func|ForFunc)?|GlyphDynamic|ProjectIcon|ProjectGlyph|VendorLogo|ModelLogo|FileIcon|FolderIcon|DisclosureChevron|ExpandChevron)\((?:[^()]|\([^()]*\))*,\s*\d+(?:\.\d+)?\s*[,)]`),
-	"shadow":    regexp.MustCompile(`\bBoxShadow\{`),
+	"font size":   regexp.MustCompile(`\b(?:s|style)\.FontSize\(\d`),
+	"font weight": regexp.MustCompile(`\b(?:s|style)\.(?:(?:FontWeight|Weight)\(\d|(?:Thin|Light|Regular|Medium|Semibold|Bold|Black)\b)`),
+	"radius":      regexp.MustCompile(`\b(?:s|style)\.Radius\([1-9]`),
+	"gap":         regexp.MustCompile(`\b(?:s|style)\.Gap\([1-9]`),
+	"spacing":     regexp.MustCompile(`\b(?:s|style)\.(?:Padding|Margin|Pad)\((?:[^()]*,\s*)?-?[1-9]\d*\s*[,)]`),
+	"color":       regexp.MustCompile(`\b(?:s|style)\.(?:Hex\("|RGBA?\()`),
+	"icon size":   regexp.MustCompile(`\b(?:(?:Static|Still|Muted|Danger)?(?:Icon|Glyph)(?:For|Func|ForFunc)?|GlyphDynamic|ProjectIcon|ProjectGlyph|VendorLogo|ModelLogo|FileIcon|FolderIcon|DisclosureChevron|ExpandChevron)\((?:[^()]|\([^()]*\))*,\s*\d+(?:\.\d+)?\s*[,)]`),
+	"shadow":      regexp.MustCompile(`\bBoxShadow\{`),
 }
 
 func TestDesignTokensComeFromTheme(t *testing.T) {

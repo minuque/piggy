@@ -105,7 +105,7 @@ func viewExtDetailHeader(ts *theme.ThemeState, item gateway.ExtensionItem, loade
 		shared.HeroIconBox(extIconName(item))
 		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.Space1)).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center), s.Wrap(true)).Children(func() {
-				kit.CutTip(ui.Text(extDisplayTitle(item)).Style(theme.Text(theme.TextXL), s.FontWeight(600), s.SingleLine(true)))
+				kit.CutTip(ui.Text(extDisplayTitle(item)).Style(theme.Text(theme.TextXL), s.FontWeight(theme.WeightSemibold), s.SingleLine(true)))
 				extStateChips(ts, item, errMsg)
 				if errMsg == "" {
 					statusLabel, statusFg, statusBg := extStatusStyle(item.Enabled, loaded)
@@ -247,7 +247,7 @@ func viewExtConfigControl(ts *theme.ThemeState, st *State, hub *session.Hub, act
 					s.Hover(s.Background(theme.HoverBg)),
 				},
 				TitleSize:   theme.TextMD,
-				TitleWeight: s.Regular,
+				TitleWeight: theme.WeightRegular,
 			})
 			return
 		}

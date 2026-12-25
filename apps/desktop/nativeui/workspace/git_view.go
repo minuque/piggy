@@ -125,7 +125,7 @@ func viewCommitsDrawer(ts *theme.ThemeState, st *State, hub *session.Hub, railH 
 			kit.DisclosureChevron(header, st.CommitsOpen.Get, theme.IconMD).Style(theme.TextIcon(theme.TextMD))
 			ui.Text(locales.WorkspaceCommits()).Style(
 				theme.Text(theme.TextMD),
-				style.FontWeight(style.Medium),
+				style.FontWeight(theme.WeightMedium),
 				style.TextColor(style.Palette.TextMuted),
 				style.Grow(1),
 			)
@@ -168,7 +168,7 @@ func viewCommitsDrawer(ts *theme.ThemeState, st *State, hub *session.Hub, railH 
 				}).Children(func() {
 					ui.Text(locales.WorkspaceAllChanges()).Style(
 						theme.Text(theme.TextMD),
-						style.FontWeight(style.Medium),
+						style.FontWeight(theme.WeightMedium),
 						style.TextColor(style.Palette.Text),
 					)
 				})
@@ -269,7 +269,7 @@ func viewCommitTip(ts *theme.ThemeState, commit gateway.GitCommit, tip ui.Elemen
 	)
 	ui.Text(commit.Subject).Style(
 		theme.Text(theme.TextMD),
-		style.FontWeight(style.Semibold),
+		style.FontWeight(theme.WeightSemibold),
 		style.TextColor(style.Palette.Text),
 	)
 	if commit.Body != "" {
@@ -441,7 +441,7 @@ func viewGitDiffCard(ts *theme.ThemeState, st *State, hub *session.Hub, actions 
 			ui.Text(base).Style(
 				style.Font(ts.MonoFont),
 				theme.Text(theme.TextMD),
-				style.FontWeight(style.Semibold),
+				style.FontWeight(theme.WeightSemibold),
 				style.TextColor(style.Palette.Text),
 				style.NoShrink(true),
 			)
@@ -502,7 +502,7 @@ func viewDiffCounts(ts *theme.ThemeState, f gateway.GitDiffFile) {
 		ui.Text("U").Style(
 			style.Font(ts.MonoFont),
 			theme.Text(theme.TextXS),
-			style.FontWeight(style.Semibold),
+			style.FontWeight(theme.WeightSemibold),
 			style.TextColor(style.Palette.Success),
 			style.NoShrink(true),
 		)

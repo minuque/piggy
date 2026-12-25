@@ -48,7 +48,7 @@ func viewNavEntry(ts *theme.ThemeState, st *State, entry navEntry) ui.Element {
 		theme.StaticIconFunc(entry.icon, theme.IconMD, textColor).Style(theme.InlineIcon(func() float32 { return bodyFontSize(ts) }))
 		ui.Text(entry.title).Style(
 			style.FontSize(func() float32 { return bodyFontSize(ts) }),
-			style.FontWeight(500),
+			style.FontWeight(theme.WeightMedium),
 			style.TextColor(textColor),
 			style.SingleLine(true),
 			style.Grow(1),
@@ -63,7 +63,7 @@ func viewNavCount(ts *theme.ThemeState, icon string, color style.Color, count in
 		if count > 0 {
 			ui.Text(strconv.Itoa(count)).Style(
 				style.FontSize(func() float32 { return statusFontSize(ts) }),
-				style.FontWeight(500),
+				style.FontWeight(theme.WeightMedium),
 				style.FontFeatures("tnum"),
 				style.TextColor(color),
 			)

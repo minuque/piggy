@@ -120,7 +120,7 @@ func (w *Workbench) viewHomeGreeting(bottom func() float32) {
 			if !hasProject {
 				ui.Text(line).Style(
 					theme.Text(theme.TextDisplay),
-					style.FontWeight(style.Medium),
+					style.FontWeight(theme.WeightMedium),
 					style.TextColor(style.Palette.Text),
 					style.TextAlign(style.Center),
 				)
@@ -149,7 +149,7 @@ func (w *Workbench) viewHomeGreeting(bottom func() float32) {
 				if ok && prefix != "" {
 					ui.Text(prefix).Style(
 						theme.Text(theme.TextDisplay),
-						style.FontWeight(style.Medium),
+						style.FontWeight(theme.WeightMedium),
 						style.TextColor(style.Palette.Text),
 					)
 				}
@@ -157,7 +157,7 @@ func (w *Workbench) viewHomeGreeting(bottom func() float32) {
 				if ok && suffix != "" {
 					ui.Text(suffix).Style(
 						theme.Text(theme.TextDisplay),
-						style.FontWeight(style.Medium),
+						style.FontWeight(theme.WeightMedium),
 						style.TextColor(style.Palette.Text),
 					)
 				}
@@ -193,7 +193,7 @@ func (w *Workbench) viewHomeProjectTrigger(name, activeCwd string) {
 		).Children(func() {
 			ui.Text(name).Style(
 				theme.Text(theme.TextDisplay),
-				style.FontWeight(style.Medium),
+				style.FontWeight(theme.WeightMedium),
 				style.TextColor(style.Palette.Text),
 			)
 		})

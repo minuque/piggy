@@ -191,7 +191,7 @@ func viewHeatmapCard(st *State, data *gateway.UsageSummaryResponse) {
 		s.BorderColor(theme.BorderSubtle),
 	).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(theme.Space2)).Children(func() {
-			ui.Text(locales.UsageHeatmapTitle()).Style(theme.Text(theme.TextLG), s.FontWeight(600), s.Grow(1), s.MinWidth(0), s.MaxLines(1))
+			ui.Text(locales.UsageHeatmapTitle()).Style(theme.Text(theme.TextLG), s.FontWeight(theme.WeightSemibold), s.Grow(1), s.MinWidth(0), s.MaxLines(1))
 			viewSegmented(st.HeatmapMode, "usage-heatmap-mode", []string{
 				locales.UsageHeatmapWeek(),
 				locales.UsageHeatmapMonth(),
@@ -266,7 +266,7 @@ func viewMonthStepper(st *State, data *gateway.UsageSummaryResponse) {
 		prevBtn.Children(func() {
 			theme.MutedGlyphFor(prevBtn, "chevron-left", theme.IconMD)
 		})
-		ui.Text(label).Style(theme.Text(theme.TextXS), s.FontWeight(500), s.TextColor(s.Palette.Text), s.FontFeatures("tnum"), s.NoWrap(true))
+		ui.Text(label).Style(theme.Text(theme.TextXS), s.FontWeight(theme.WeightMedium), s.TextColor(s.Palette.Text), s.FontFeatures("tnum"), s.NoWrap(true))
 		nextBtn := ui.ButtonBase().Key("usage-month-next").Label(locales.UsageMonthNext()).Disabled(!canNext).Style(
 			s.Width(20),
 			s.Height(20),

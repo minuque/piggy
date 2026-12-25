@@ -144,7 +144,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 					ui.Show(func() bool { return !cwdFolded() }, func() {
 						kit.CutTip(ui.Text(st.Cwd).Style(
 							style.FontSize(ts.UISize),
-							style.FontWeight(500),
+							style.FontWeight(theme.WeightMedium),
 							style.TextColor(style.Palette.TextMuted),
 							style.GroupHover(style.TextColor(style.Palette.Text)),
 							style.MaxLines(1),
@@ -163,7 +163,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 			kit.CutTip(ui.Box().Style(style.Grow(1), style.MinWidth(0), style.Overflow(style.ClipX))).Children(func() {
 				kit.RollText(st.Title, st.Flash,
 					style.FontSize(ts.UISize),
-					style.FontWeight(600),
+					style.FontWeight(theme.WeightSemibold),
 					style.SingleLine(true),
 					style.MinWidth(0),
 				)
@@ -211,7 +211,7 @@ func viewParent(ts *theme.ThemeState, hub *session.Hub, parent Parent, folded fu
 		ui.Show(func() bool { return !folded() }, func() {
 			ui.Text(parent.Title).Style(
 				style.FontSize(ts.UISize),
-				style.FontWeight(500),
+				style.FontWeight(theme.WeightMedium),
 				style.MaxWidth(180),
 				style.SingleLine(true),
 			)
