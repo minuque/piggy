@@ -12,7 +12,7 @@ type RetryAttempt struct {
 	ErrorMessage string
 }
 
-func foldRetryArcs(rows []TimelineRow, retrying bool) []TimelineRow {
+func foldRetryArcs(rows []TimelineRow, retrying, answered bool) []TimelineRow {
 	out := rows[:0]
 	for i := 0; i < len(rows); {
 		r := rows[i]
@@ -31,7 +31,7 @@ func foldRetryArcs(rows []TimelineRow, retrying bool) []TimelineRow {
 		for segEnd < len(rows) && rows[segEnd].Role != "user" {
 			segEnd++
 		}
-		recovered := false
+		recovered := answered && segEnd == len(rows)
 		for k := j; k < segEnd; k++ {
 			if rows[k].Role == "tools" || (rows[k].Role == "assistant" && !rows[k].IsError && !rows[k].Aborted) {
 				recovered = true

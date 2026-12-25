@@ -321,3 +321,33 @@ func BenchmarkWorkbenchSwitchSession(b *testing.B) {
 		})
 	}
 }
+
+func BenchmarkWorkbenchLongTurnToolOutput(b *testing.B) {
+	for _, calls := range []int{20, 400} {
+		b.Run(fmt.Sprintf("calls=%d", calls), func(b *testing.B) {
+			wb, tt := longSessionWorkbench(b, 1)
+			items := longSessionItems(calls / 2)
+			for i := range items {
+				if items[i].Role != "user" {
+					wb.hub.ApplySessionProgress("s1", gateway.TranscriptProgress{Type: "item_finished", Item: &items[i]})
+				}
+			}
+			input := json.RawMessage(`{"command":"go test ./..."}`)
+			wb.hub.ApplySessionProgress("s1", gateway.TranscriptProgress{Type: "item_finished", Item: &gateway.TranscriptItem{
+				ID: "live", Role: "assistant", Status: "complete", Content: []gateway.ContentPart{{Type: "toolCall", ToolCallID: "c-live", ToolName: "bash", Input: input}},
+			}})
+			tt.Advance(time.Second)
+			b.ReportAllocs()
+			b.ResetTimer()
+			i := 0
+			for b.Loop() {
+				wb.hub.ApplySessionProgress("s1", gateway.TranscriptProgress{Type: "item_updated", Item: &gateway.TranscriptItem{
+					ID: "t-live", Role: "tool", Status: "running", ToolCallID: "c-live", ToolName: "bash", Input: input,
+					Content: []gateway.ContentPart{{Type: "text", Text: fmt.Sprintf("ok %d", i)}},
+				}})
+				tt.Frame()
+				i++
+			}
+		})
+	}
+}

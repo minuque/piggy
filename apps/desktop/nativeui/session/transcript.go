@@ -65,6 +65,16 @@ func (s *TranscriptState) forgetMerged() {
 	s.merged, s.indexOf = nil, nil
 }
 
+func (s *TranscriptState) renameMerged(old, next string) {
+	index, known := s.indexOf[old]
+	if _, taken := s.indexOf[next]; taken || s.ReplacedFrom(old) != "" {
+		s.forgetMerged()
+	} else if known {
+		delete(s.indexOf, old)
+		s.indexOf[next] = index
+	}
+}
+
 func (s *TranscriptState) patchMerged(item gateway.TranscriptItem) {
 	if s.merged == nil {
 		return
@@ -155,8 +165,7 @@ func (s *TranscriptState) setProgressItem(item gateway.TranscriptItem, replaces 
 	}
 	s.progressItems[item.ID] = item
 	if replaces != "" && replaces != item.ID {
-		s.forgetMerged()
-		return
+		s.renameMerged(replaces, item.ID)
 	}
 	s.patchMerged(item)
 }

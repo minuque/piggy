@@ -11,6 +11,7 @@ import (
 )
 
 func TestTimelineSyncMatchesFullRebuild(t *testing.T) {
+	midTurn := 0
 	for seed := range uint64(30) {
 		rng := rand.New(rand.NewPCG(seed, 7))
 		h := NewHub(nil, "", HubHooks{})
@@ -31,6 +32,9 @@ func TestTimelineSyncMatchesFullRebuild(t *testing.T) {
 			case 4, 5:
 				return gateway.TranscriptItem{ID: id("t"), Role: "tool", ToolCallID: fmt.Sprintf("c%d", rng.IntN(seq+3)), ToolName: "bash", Status: []string{"running", "complete", "error"}[rng.IntN(3)], Timestamp: clock, Input: json.RawMessage(`{"command":"ls"}`), Content: text("out")}
 			case 6:
+				if rng.IntN(2) == 0 {
+					return gateway.TranscriptItem{ID: id("a"), Role: "assistant", Status: "complete", Timestamp: clock, Content: text("先说一句")}
+				}
 				return gateway.TranscriptItem{ID: id("e"), Role: "assistant", Status: "error", ErrorMessage: "429", Timestamp: clock}
 			case 7:
 				return gateway.TranscriptItem{ID: id("s"), Role: "system", Timestamp: clock, Event: &gateway.SystemEvent{Kind: "compaction_failed", ErrorMessage: "x"}}
@@ -83,8 +87,14 @@ func TestTimelineSyncMatchesFullRebuild(t *testing.T) {
 				it := newItem()
 				h.ApplySessionProgress("s", gateway.TranscriptProgress{Type: "item_started", Item: &it})
 			}
-			got, kept := tl.Sync(h, "zh-Hans")
 			b := h.ActiveBucket()
+			if rng.IntN(15) == 0 {
+				b.ExternalTurn = !b.ExternalTurn
+			}
+			if rng.IntN(4) == 0 {
+				continue
+			}
+			got, kept := tl.Sync(h, "zh-Hans")
 			fresh := *b.Transcript
 			fresh.edits = nil
 			fresh.forgetMerged()
@@ -92,7 +102,7 @@ func TestTimelineSyncMatchesFullRebuild(t *testing.T) {
 				t.Fatalf("seed %d step %d: patched items differ from a full merge", seed, step)
 			}
 			phase := h.CurrentPhase()
-			want := BuildTimelineRows(h.TranscriptItems, b.Timings, b.ToolStartedAt, b.FullToolOutputs, phase == "turn", false, phase == "retry")
+			want := BuildTimelineRows(h.TranscriptItems, b.Timings, b.ToolStartedAt, b.FullToolOutputs, phase == "turn", b.ExternalTurn, phase == "retry")
 			if len(got) != len(want) {
 				t.Fatalf("seed %d step %d: %d rows, want %d", seed, step, len(got), len(want))
 			}
@@ -104,12 +114,20 @@ func TestTimelineSyncMatchesFullRebuild(t *testing.T) {
 					t.Fatalf("seed %d step %d: row %d reported kept but changed", seed, step, i)
 				}
 			}
-			reused = reused || kept > 0 && kept < len(got)
+			if kept > 0 && kept < len(got) {
+				reused = true
+				if tl.midTurn {
+					midTurn++
+				}
+			}
 			previous = append(previous[:0:0], got...)
 		}
 		if !reused {
 			t.Fatalf("seed %d never reused settled rows", seed)
 		}
+	}
+	if midTurn == 0 {
+		t.Fatal("no rows were reused within a turn")
 	}
 }
 

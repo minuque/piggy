@@ -3,6 +3,7 @@ package session
 import (
 	"encoding/json"
 	"slices"
+	"strings"
 
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 )
@@ -182,6 +183,7 @@ type Timeline struct {
 	rows    []TimelineRow
 	settled int
 	cut     int
+	midTurn bool
 	calls   map[string]bool
 	carry   turnCarry
 }
@@ -230,9 +232,10 @@ func (t *Timeline) build(in timelineInput, unchanged int) int {
 		return len(t.rows)
 	}
 	reuse := t.cut > 0 && unchanged > t.cut && sameTimings &&
-		key.locale == t.key.locale && key.outputsRev == t.key.outputsRev && t.standsAlone(in, t.cut)
+		key.locale == t.key.locale && key.outputsRev == t.key.outputsRev && t.standsAlone(in, t.cut) &&
+		(!t.midTurn || key.livePhase == t.key.livePhase && key.externalTurn == t.key.externalTurn && !hasUser(in.items[t.cut:]))
 	if !reuse {
-		t.cut, t.settled, t.carry = 0, 0, turnCarry{}
+		t.cut, t.midTurn, t.settled, t.carry = 0, false, 0, turnCarry{lastUser: -1}
 		t.calls = make(map[string]bool)
 	}
 	if !sameTimings || t.turns == nil {
@@ -256,14 +259,15 @@ func (t *Timeline) build(in timelineInput, unchanged int) int {
 	for i := t.cut; i < len(in.items); i++ {
 		if i == cut && cut > t.cut {
 			b.flushTools(false)
-			rows = append(rows, finishRows(b.rows, false)...)
-			t.cut, t.settled, t.carry = cut, len(rows), b.turnCarry
+			t.cut, t.midTurn = cut, in.items[cut].Role == "assistant"
+			rows = append(rows, finishRows(b.rows, false, t.midTurn)...)
+			t.settled, t.carry = len(rows), b.turnCarry
 			b.rows = nil
 		}
 		b.add(i)
 	}
 	b.flushTools(in.livePhase)
-	rows = append(rows, finishRows(b.rows, in.retrying)...)
+	rows = append(rows, finishRows(b.rows, in.retrying, false)...)
 	if len(rows) < len(t.rows) {
 		clear(t.rows[len(rows):])
 	}
@@ -308,6 +312,28 @@ func (t *Timeline) noteCalls(items []gateway.TranscriptItem) {
 	}
 }
 
+func hasUser(items []gateway.TranscriptItem) bool {
+	return slices.ContainsFunc(items, func(it gateway.TranscriptItem) bool { return it.Role == "user" })
+}
+
+func opensWithText(it *gateway.TranscriptItem) bool {
+	for i := range it.Content {
+		switch part := &it.Content[i]; part.Type {
+		case "text":
+			if part.Text != "" {
+				return true
+			}
+		case "toolCall":
+			return false
+		case "thinking":
+			if part.Redacted || strings.TrimSpace(part.Thinking) != "" {
+				return false
+			}
+		}
+	}
+	return false
+}
+
 func (b *rowBuilder) nextCut(from int) int {
 	answered := !b.in.livePhase
 	for i := len(b.in.items) - 1; i > from; i-- {
@@ -315,6 +341,9 @@ func (b *rowBuilder) nextCut(from int) int {
 		switch it.Role {
 		case "assistant":
 			answered = true
+			if i > b.lastUser && it.Status == "complete" && opensWithText(it) {
+				return i
+			}
 		case "user":
 			if answered && !b.foldedUsers[it.ID] {
 				return i

@@ -123,6 +123,7 @@ func BuildTimelineRows(items []gateway.TranscriptItem, timings []gateway.TurnTim
 }
 
 type turnCarry struct {
+	lastUser  int
 	groupSeq  int
 	turnStart int64
 	aborted   bool
@@ -140,7 +141,6 @@ type rowBuilder struct {
 	describedCall map[string]bool
 	renderedCalls map[string]bool
 	lastAssistant int
-	lastUser      int
 
 	rows        []TimelineRow
 	steps       []ToolStep
@@ -156,7 +156,7 @@ func (b *rowBuilder) scan(from int) {
 	b.toolResults = make(map[string]*gateway.TranscriptItem)
 	b.describedCall = make(map[string]bool)
 	b.renderedCalls = make(map[string]bool)
-	b.lastAssistant, b.lastUser = -1, -1
+	b.lastAssistant = -1
 	for i := from; i < len(items); i++ {
 		it := &items[i]
 		switch it.Role {
@@ -461,8 +461,8 @@ func (b *rowBuilder) addEntry(entry *ToolCallEntry, at int64) {
 	}
 }
 
-func finishRows(rows []TimelineRow, retrying bool) []TimelineRow {
-	seenAssistant := false
+func finishRows(rows []TimelineRow, retrying, answered bool) []TimelineRow {
+	seenAssistant := answered
 	for i := len(rows) - 1; i >= 0; i-- {
 		switch rows[i].Role {
 		case "user":
@@ -474,7 +474,7 @@ func finishRows(rows []TimelineRow, retrying bool) []TimelineRow {
 			}
 		}
 	}
-	return foldRetryArcs(filterThinkingOnlySwitches(rows), retrying)
+	return foldRetryArcs(filterThinkingOnlySwitches(rows), retrying, answered)
 }
 
 func hasLaterContentPart(parts []gateway.ContentPart, idx int) bool {
