@@ -24,6 +24,7 @@ const [
   { runDailyNotesScenario },
   { runBoardScenario },
   { runUsageScenario },
+  { runSuggestionScenario },
   { runGenuiScenario },
   { ensureArtifacts },
   { runLiveApiSmokeScenario },
@@ -45,7 +46,8 @@ const [
   import("./e2e-native/15-daily-notes.mjs"),
   import("./e2e-native/16-board.mjs"),
   import("./e2e-native/17-usage.mjs"),
-  import("./e2e-native/18-genui.mjs"),
+  import("./e2e-native/18-suggestion.mjs"),
+  import("./e2e-native/19-genui.mjs"),
   import("./e2e-native/harness.mjs"),
   import("./e2e-native/smoke-live-api.mjs"),
 ])
@@ -71,7 +73,8 @@ const scenarios = [
   ["15-daily-notes", runDailyNotesScenario],
   ["16-board", runBoardScenario],
   ["17-usage", runUsageScenario],
-  ["18-genui", runGenuiScenario],
+  ["18-suggestion", runSuggestionScenario],
+  ["19-genui", runGenuiScenario],
   ["smoke-live-api", runLiveApiSmokeScenario],
 ]
 

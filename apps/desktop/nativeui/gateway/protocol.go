@@ -216,6 +216,11 @@ type RestoredDraft struct {
 	Attachments     []QueuedAttachment `json:"attachments"`
 }
 
+type PromptSuggestion struct {
+	ID   string `json:"id"`
+	Text string `json:"text"`
+}
+
 type SessionSnapshot struct {
 	ID                 string               `json:"id"`
 	Name               string               `json:"name,omitempty"`
@@ -236,6 +241,7 @@ type SessionSnapshot struct {
 	Readonly           bool                 `json:"readonly,omitempty"`
 	ExtensionsOutdated bool                 `json:"extensionsOutdated,omitempty"`
 	ExtensionUI        *ExtensionUISnapshot `json:"extensionUi,omitempty"`
+	PromptSuggestion   *PromptSuggestion    `json:"promptSuggestion,omitempty"`
 }
 
 type ServerSnapshot struct {
@@ -378,19 +384,19 @@ type ProjectIcon struct {
 }
 
 type UserPreferences struct {
-	Theme                string                 `json:"theme"`
-	Palette              string                 `json:"palette,omitempty"`
-	CodeTheme            string                 `json:"codeTheme,omitempty"`
-	UIFont               string                 `json:"uiFont,omitempty"`
-	UISize               int                    `json:"uiSize,omitempty"`
-	MarkdownFont         string                 `json:"markdownFont,omitempty"`
-	MarkdownSize         int                    `json:"markdownSize,omitempty"`
-	MarkdownLineHeight   float64                `json:"markdownLineHeight,omitempty"`
-	CodeFont             string                 `json:"codeFont,omitempty"`
-	CodeSize             int                    `json:"codeSize,omitempty"`
-	Contrast             int                    `json:"contrast,omitempty"`
-	Locale               string                 `json:"locale,omitempty"`
-	ChatMaxWidth         int                    `json:"chatMaxWidth"`
+	Theme                 string                 `json:"theme"`
+	Palette               string                 `json:"palette,omitempty"`
+	CodeTheme             string                 `json:"codeTheme,omitempty"`
+	UIFont                string                 `json:"uiFont,omitempty"`
+	UISize                int                    `json:"uiSize,omitempty"`
+	MarkdownFont          string                 `json:"markdownFont,omitempty"`
+	MarkdownSize          int                    `json:"markdownSize,omitempty"`
+	MarkdownLineHeight    float64                `json:"markdownLineHeight,omitempty"`
+	CodeFont              string                 `json:"codeFont,omitempty"`
+	CodeSize              int                    `json:"codeSize,omitempty"`
+	Contrast              int                    `json:"contrast,omitempty"`
+	Locale                string                 `json:"locale,omitempty"`
+	ChatMaxWidth          int                    `json:"chatMaxWidth"`
 	Notify                bool                   `json:"notify"`
 	NotifyComplete        bool                   `json:"notifyComplete"`
 	NotifyInput           bool                   `json:"notifyInput"`
@@ -402,20 +408,20 @@ type UserPreferences struct {
 	NotifyErrorSound      string                 `json:"notifyErrorSound,omitempty"`
 	NotifySessionPosition string                 `json:"notifySessionPosition,omitempty"`
 	NotifyToastPosition   string                 `json:"notifyToastPosition,omitempty"`
-	ComposerRichText     bool                   `json:"composerRichText"`
-	Glass                bool                   `json:"glass"`
-	UserName             string                 `json:"userName,omitempty"`
-	UserAvatar           string                 `json:"userAvatar,omitempty"`
-	Onboarded            bool                   `json:"onboarded,omitempty"`
-	ClickSound           bool                   `json:"clickSound,omitempty"`
-	FavoriteModels       []string               `json:"favoriteModels,omitempty"`
-	RailLayout           UserRailLayout         `json:"railLayout,omitempty"`
-	SidebarMode          string                 `json:"sidebarMode,omitempty"`
-	SidebarWorkingShelf  bool                   `json:"sidebarWorkingShelf"`
-	ShowMetrics          bool                   `json:"showMetrics"`
-	ProjectIcons         map[string]ProjectIcon `json:"projectIcons,omitempty"`
-	PinnedProjects       []string               `json:"pinnedProjects,omitempty"`
-	SidebarProjectFilter []string               `json:"sidebarProjectFilter,omitempty"`
+	ComposerRichText      bool                   `json:"composerRichText"`
+	Glass                 bool                   `json:"glass"`
+	UserName              string                 `json:"userName,omitempty"`
+	UserAvatar            string                 `json:"userAvatar,omitempty"`
+	Onboarded             bool                   `json:"onboarded,omitempty"`
+	ClickSound            bool                   `json:"clickSound,omitempty"`
+	FavoriteModels        []string               `json:"favoriteModels,omitempty"`
+	RailLayout            UserRailLayout         `json:"railLayout,omitempty"`
+	SidebarMode           string                 `json:"sidebarMode,omitempty"`
+	SidebarWorkingShelf   bool                   `json:"sidebarWorkingShelf"`
+	ShowMetrics           bool                   `json:"showMetrics"`
+	ProjectIcons          map[string]ProjectIcon `json:"projectIcons,omitempty"`
+	PinnedProjects        []string               `json:"pinnedProjects,omitempty"`
+	SidebarProjectFilter  []string               `json:"sidebarProjectFilter,omitempty"`
 }
 
 type PreferencesResponse struct {

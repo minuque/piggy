@@ -98,6 +98,16 @@ var scenarios = []scenario{
 				start: startWorkbench,
 			},
 			{
+				key:   "suggestion",
+				label: "下一句建议",
+				desc:  "空输入框显示建议：Tab 或点键帽填入，Esc 关掉，清空后恢复；发一条消息，回复结束约 1 秒后出下一条。含短句、超长、无建议三个会话。",
+				setup: withClient(suggestionWorld),
+				start: func(wb *nativeui.Workbench) {
+					wb.Start()
+					wb.SelectSession("s-suggest-short")
+				},
+			},
+			{
 				key:   "empty",
 				label: "全空",
 				desc:  "没有会话、供应商、MCP、扩展、技能与提示词；目录为空且不是 Git 仓库。",

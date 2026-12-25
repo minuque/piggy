@@ -317,7 +317,7 @@ export async function runGenuiScenario(binPath) {
       await app.waitForNoKey(submit)
       await app.waitForNoKey("genui-hint")
     })
-    console.log("e2e: 18-genui passed")
+    console.log("e2e: 19-genui passed")
   } finally {
     await gw.stop()
     await sandbox.cleanup()

@@ -5,33 +5,12 @@ import {
   type ExtensionContext,
 } from "@earendil-works/pi-coding-agent"
 
-import {
-  loadAutoRenameConfig,
-  parseModelSpec,
-  type AutoRenameConfig,
-  type AutoRenameLanguage,
-} from "./config.ts"
+import { loadAutoRenameConfig, type AutoRenameConfig, type AutoRenameLanguage } from "./config.ts"
+import { configuredModel, extractMessageText, usableModel } from "../model-call.ts"
 
 const MAX_SNIPPET_CHARS = 1200
 const MAX_TITLE_CHARS = 48
 const TITLE_MAX_TOKENS = 64
-
-type ContentBlock = { type?: unknown; text?: unknown }
-
-function extractMessageText(content: unknown): string {
-  if (typeof content === "string") return content.replace(/\s+/g, " ").trim()
-
-  if (!Array.isArray(content)) return ""
-  const parts: string[] = []
-
-  for (const block of content as ContentBlock[]) {
-    if (block && block.type === "text" && typeof block.text === "string") {
-      parts.push(block.text)
-    }
-  }
-
-  return parts.join(" ").replace(/\s+/g, " ").trim()
-}
 
 function truncate(text: string, limit: number): string {
   return text.length > limit ? `${text.slice(0, limit)}…` : text
@@ -125,12 +104,6 @@ export function cleanTitle(raw: string): string | undefined {
   return stripped.length > MAX_TITLE_CHARS ? stripped.slice(0, MAX_TITLE_CHARS).trim() : stripped
 }
 
-function usableModel(ctx: ExtensionContext, provider: string | undefined, id: string | undefined) {
-  if (!provider || !id) return undefined
-  const found = ctx.modelRegistry.find(provider, id)
-  return found && ctx.modelRegistry.hasConfiguredAuth(found) ? found : undefined
-}
-
 function defaultModel(ctx: ExtensionContext) {
   try {
     const settings = SettingsManager.create(ctx.cwd, getAgentDir())
@@ -141,8 +114,7 @@ function defaultModel(ctx: ExtensionContext) {
 }
 
 function resolveNamingModel(ctx: ExtensionContext, spec: string) {
-  const parsed = parseModelSpec(spec)
-  return usableModel(ctx, parsed?.provider, parsed?.id) ?? defaultModel(ctx) ?? ctx.model
+  return configuredModel(ctx, spec) ?? defaultModel(ctx) ?? ctx.model
 }
 
 async function generateTitle(

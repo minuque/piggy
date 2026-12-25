@@ -1,0 +1,306 @@
+{
+  "summary": {
+    "zh": "回复结束后，在空输入框里用灰字写好你最可能发的下一句，按 Tab 填入，改完再发。",
+    "en": "After each reply, drafts the message you are most likely to send next. Press Tab to fill it in, edit, then send."
+  },
+  "interactive": {
+    "kind": "walkthrough",
+    "steps": [
+      {
+        "id": "suggest",
+        "label": {
+          "zh": "1. 回复结束出建议",
+          "en": "1. Reply ends"
+        },
+        "title": {
+          "zh": "空输入框里出现下一句",
+          "en": "The next message appears in the empty composer"
+        },
+        "description": {
+          "zh": "只在你发起的回合正常结束后生成。生成期间和失败时都照常显示原来的占位文字。",
+          "en": "Runs only after a turn you started ends normally. The usual placeholder stays while it generates or if it fails."
+        },
+        "preview": {
+          "kind": "chat",
+          "header": {
+            "zh": "输入框",
+            "en": "Composer"
+          },
+          "badge": {
+            "zh": "默认关闭",
+            "en": "OFF BY DEFAULT"
+          },
+          "badgeTone": "neutral",
+          "lines": [
+            {
+              "text": {
+                "zh": "改好了，单测已通过，e2e 还没跑。",
+                "en": "Done. Unit tests pass, e2e has not run yet."
+              },
+              "meta": {
+                "zh": "回复",
+                "en": "reply"
+              },
+              "tone": "neutral"
+            },
+            {
+              "text": {
+                "zh": "跑一遍 e2e，过了就提交",
+                "en": "Run e2e and commit if it passes"
+              },
+              "meta": "Tab",
+              "tone": "accent",
+              "selected": true
+            }
+          ],
+          "actionHint": {
+            "zh": "没有明显的下一步时不出建议",
+            "en": "No suggestion when there is no obvious next step"
+          }
+        }
+      },
+      {
+        "id": "accept",
+        "label": {
+          "zh": "2. Tab 填入",
+          "en": "2. Tab to fill"
+        },
+        "title": {
+          "zh": "只填不发，可以接着改",
+          "en": "Fills the draft without sending"
+        },
+        "description": {
+          "zh": "按 Tab 或点键帽填入，按 Enter 才发送。直接打字建议就消失，清空后恢复；按 Esc 关掉这一条。",
+          "en": "Press Tab or click the key to fill it in; Enter sends. Typing hides it, clearing the draft brings it back, Esc dismisses it."
+        },
+        "preview": {
+          "kind": "chat",
+          "header": {
+            "zh": "按键",
+            "en": "Keys"
+          },
+          "badge": "Tab",
+          "badgeTone": "accent",
+          "lines": [
+            {
+              "text": {
+                "zh": "填入建议，光标停在末尾",
+                "en": "Fill in, cursor at the end"
+              },
+              "meta": "Tab",
+              "tone": "accent",
+              "selected": true
+            },
+            {
+              "text": {
+                "zh": "关掉这一条",
+                "en": "Dismiss this one"
+              },
+              "meta": "Esc",
+              "tone": "neutral"
+            },
+            {
+              "text": {
+                "zh": "发送",
+                "en": "Send"
+              },
+              "meta": "Enter",
+              "tone": "success"
+            }
+          ],
+          "actionHint": {
+            "zh": "补全菜单打开时，Tab 仍用来选菜单项",
+            "en": "Tab still picks menu items while a completion menu is open"
+          }
+        }
+      },
+      {
+        "id": "model",
+        "label": {
+          "zh": "3. 选模型",
+          "en": "3. Pick a model"
+        },
+        "title": {
+          "zh": "更准，或者更省",
+          "en": "More accurate or cheaper"
+        },
+        "description": {
+          "zh": "留空用会话模型，上一轮命中缓存时带完整上下文；指定别的模型时只带最近一轮。",
+          "en": "Empty uses the session model with full context when the last turn hit the cache. Any other model only sees the latest turn."
+        },
+        "preview": {
+          "kind": "doc",
+          "header": {
+            "zh": "带多少上下文",
+            "en": "Context sent"
+          },
+          "badge": {
+            "zh": "设置",
+            "en": "SETTING"
+          },
+          "badgeTone": "cyan",
+          "lines": [
+            {
+              "text": {
+                "zh": "完整上下文，走缓存价",
+                "en": "Full context at cache price"
+              },
+              "meta": {
+                "zh": "留空",
+                "en": "empty"
+              },
+              "tone": "accent",
+              "selected": true
+            },
+            {
+              "text": {
+                "zh": "最近一轮，加前 3 条提问",
+                "en": "Latest turn plus 3 earlier requests"
+              },
+              "meta": {
+                "zh": "指定模型",
+                "en": "custom"
+              },
+              "tone": "cyan"
+            }
+          ],
+          "actionHint": {
+            "zh": "重发后没命中缓存，本会话自动改为只带最近一轮",
+            "en": "Falls back to the latest turn if the cache is missed once"
+          }
+        }
+      }
+    ],
+    "sandbox": {
+      "kind": "actions",
+      "header": {
+        "zh": "什么时候会出建议",
+        "en": "When it suggests"
+      },
+      "prompt": {
+        "zh": "点一种情况看结果：",
+        "en": "Pick a case:"
+      },
+      "options": [
+        {
+          "id": "done",
+          "label": {
+            "zh": "正常结束",
+            "en": "Turn completed"
+          },
+          "description": {
+            "zh": "你发起的回合",
+            "en": "A turn you started"
+          },
+          "resultTitle": {
+            "zh": "生成一条建议",
+            "en": "One suggestion"
+          },
+          "resultText": {
+            "zh": "多调用一次模型，结果留在这个会话里，切走再回来还在。",
+            "en": "Makes one extra model call. The result stays with the session when you switch away and back."
+          },
+          "resultTone": "success"
+        },
+        {
+          "id": "stopped",
+          "label": {
+            "zh": "停止或出错",
+            "en": "Stopped or failed"
+          },
+          "description": {
+            "zh": "回合没有正常结束",
+            "en": "The turn did not finish"
+          },
+          "resultTitle": {
+            "zh": "不生成",
+            "en": "No suggestion"
+          },
+          "resultText": {
+            "zh": "不调用模型，输入框保持原样。",
+            "en": "No model call. The composer stays as is."
+          },
+          "resultTone": "neutral"
+        },
+        {
+          "id": "agent",
+          "label": {
+            "zh": "代理唤起",
+            "en": "Started by an agent"
+          },
+          "description": {
+            "zh": "子代理、调度任务、其他会话",
+            "en": "Subagents, dispatched tasks, other sessions"
+          },
+          "resultTitle": {
+            "zh": "不生成",
+            "en": "No suggestion"
+          },
+          "resultText": {
+            "zh": "没人在等着打字，不花这次调用。",
+            "en": "Nobody is waiting to type, so no call is made."
+          },
+          "resultTone": "neutral"
+        }
+      ]
+    }
+  },
+  "architecture": {
+    "title": {
+      "zh": "生成与过期",
+      "en": "Generation and expiry"
+    },
+    "caption": {
+      "zh": "网关决定何时生成，扩展负责生成；会话一有新动作，旧建议就作废。",
+      "en": "The gateway decides when, the extension generates. Any new activity discards the old suggestion."
+    },
+    "mermaid": {
+      "zh": "flowchart LR\n  A[\"回合正常结束\"] --> B{\"用户发起且无排队?\"}\n  B -->|\"否\"| X[\"不调用模型\"]\n  B -->|\"是\"| C[\"扩展调用模型\"]\n  C --> D{\"最后一条回复没变?\"}\n  D -->|\"否\"| Y[\"丢弃\"]\n  D -->|\"是\"| E[\"输入框显示建议\"]",
+      "en": "flowchart LR\n  A[\"Turn completes\"] --> B{\"User turn, empty queue?\"}\n  B -->|\"No\"| X[\"No model call\"]\n  B -->|\"Yes\"| C[\"Extension calls model\"]\n  C --> D{\"Last reply unchanged?\"}\n  D -->|\"No\"| Y[\"Discard\"]\n  D -->|\"Yes\"| E[\"Show in composer\"]"
+    }
+  },
+  "highlights": [
+    {
+      "kicker": {
+        "zh": "不抢手",
+        "en": "In control"
+      },
+      "title": {
+        "zh": "只填不发",
+        "en": "Never sends for you"
+      },
+      "description": {
+        "zh": "Tab 只把文字放进输入框，发不发、怎么改都由你决定。",
+        "en": "Tab only fills the draft. You decide what to change and when to send."
+      }
+    },
+    {
+      "kicker": {
+        "zh": "不留痕",
+        "en": "Clean context"
+      },
+      "title": {
+        "zh": "建议不进会话记录",
+        "en": "Kept out of the transcript"
+      },
+      "description": {
+        "zh": "建议文字只在内存里，会话文件只多一条用量记录，不影响后续上下文。",
+        "en": "The text stays in memory. The session file only gains a usage record, which never enters the context."
+      }
+    },
+    {
+      "kicker": {
+        "zh": "费用透明",
+        "en": "Visible cost"
+      },
+      "title": {
+        "zh": "用量计入会话",
+        "en": "Counted in session usage"
+      },
+      "description": {
+        "zh": "每轮多一次模型调用，费用能在用量统计里看到；关掉扩展就不再调用。",
+        "en": "One extra model call per turn, shown in usage stats. Turn the extension off and the calls stop."
+      }
+    }
+  ]
+}

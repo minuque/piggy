@@ -7,7 +7,6 @@ import (
 	"strings"
 	"time"
 
-	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/richtext"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
@@ -93,6 +92,9 @@ type State struct {
 	SubagentSig          *ui.Signal[Subagent]
 	UnfinishedSig        *ui.Signal[bool]
 	AnswerSig            *ui.Signal[Answer]
+	SuggestionSig        *ui.Signal[gateway.PromptSuggestion]
+	ComposingSig         *ui.Signal[bool]
+	dismissedSuggestions map[string]bool
 	Answers              AnswerPort
 	GuardRev             *ui.Signal[uint64]
 	guard                TypingGuard
@@ -159,6 +161,9 @@ func NewState() *State {
 		SubagentSig:          ui.NewSignal(Subagent{}),
 		UnfinishedSig:        ui.NewSignal(false),
 		AnswerSig:            ui.NewSignal(Answer{}),
+		SuggestionSig:        ui.NewSignal(gateway.PromptSuggestion{}),
+		ComposingSig:         ui.NewSignal(false),
+		dismissedSuggestions: make(map[string]bool),
 		GuardRev:             ui.NewSignal(uint64(0)),
 		guard:                NewTypingGuard(),
 		AttachmentsSig:       ui.NewSignalFunc([]session.StagedAttachment(nil), func(a, b []session.StagedAttachment) bool { return len(a)+len(b) == 0 }),
@@ -463,6 +468,7 @@ func (s *State) SyncHub(ts *theme.ThemeState, hub *session.Hub) {
 	}
 	s.QueueSavingSig.Set(hub.QueueEditSaving())
 	s.syncQueue(hub)
+	s.syncSuggestion(hub)
 
 	cwd := hub.ActiveCwd()
 	if cwd != s.ActiveCwdSig.Peek() {
@@ -504,19 +510,6 @@ func (st *State) inputFocused() bool {
 	return st.Input.Valid() && st.Input.Focused()
 }
 
-func (st *State) UpdateMultiline(ts *theme.ThemeState, hub *session.Hub) {
-	if st.Composing && st.inputFocused() {
-		return
-	}
-	next := shouldUseMultiline(ts, st, hub)
-	if next != st.Multiline.Peek() {
-		if st.inputFocused() {
-			st.RefocusInput = true
-		}
-		st.Multiline.Set(next)
-	}
-}
-
 func (st *State) applyAnswer(ts *theme.ThemeState, hub *session.Hub, next, prev Answer) {
 	if next.Key != "" && st.StashOpen.Peek() {
 		st.StashOpen.Set(false)
@@ -538,48 +531,6 @@ func (st *State) applyAnswer(ts *theme.ThemeState, hub *session.Hub, next, prev 
 	}
 	st.CloseMenu()
 	st.UpdateMultiline(ts, hub)
-}
-
-func shouldUseMultiline(ts *theme.ThemeState, st *State, hub *session.Hub) bool {
-	if st.HomeMode != nil && st.HomeMode.Peek() {
-		return true
-	}
-	if st.EditingQueueSig.Peek() {
-		return true
-	}
-	ans := st.AnswerSig.Peek()
-	allowAttach := ans.Key == "" || ans.AllowAttachments
-	if allowAttach && (len(hub.Attachments) > 0 || len(hub.Pasted) > 0) {
-		return true
-	}
-	draft := st.PlainDraft()
-	if draft == "" {
-		return false
-	}
-	if strings.Contains(draft, "\n") {
-		return true
-	}
-	maxW := float32(720)
-	uiFont := ""
-	uiSize := float32(14)
-	if ts != nil {
-		if w := ts.ChatMaxWidth.Peek(); w > 0 {
-			maxW = w
-		} else {
-			maxW = 1200
-		}
-		uiFont = ts.UIFont.Peek()
-		uiSize = ts.UISize.Peek()
-	}
-	slotW := st.SingleLineWidth
-	if slotW < 120 {
-		slotW = max(180, maxW-140)
-	}
-	textW := ui.ShapeText(draft, s.Of(s.Font(uiFont), s.FontSize(uiSize)), 0).Width + st.chipWidth()
-	if st.Multiline.Peek() {
-		return textW > slotW-40
-	}
-	return textW > slotW-12
 }
 
 func FormatAttachmentSize(n int) string {

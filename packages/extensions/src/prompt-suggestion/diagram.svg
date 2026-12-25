@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 320" width="760" height="320" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif">
+  <style>
+    :root {
+      --bg: #FFFFFF;
+      --card: #F7F8FA;
+      --border: #D6DAE3;
+      --text: #18181B;
+      --muted: #5F6472;
+      --accent: #5E6AD2;
+      --accent-soft: #EEF0FC;
+      --cyan: #0E7490;
+      --cyan-soft: #ECFEFF;
+      --green: #007A55;
+      --green-soft: #ECFDF5;
+      --amber: #BB4D00;
+      --amber-soft: #FFFBEB;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #121216;
+        --card: #191A20;
+        --border: #2A2D37;
+        --text: #E2E4E8;
+        --muted: #8B90A0;
+        --accent: #7D88EA;
+        --accent-soft: #21243B;
+        --cyan: #22D3EE;
+        --cyan-soft: #142B33;
+        --green: #00D492;
+        --green-soft: #122B24;
+        --amber: #FFB900;
+        --amber-soft: #2E2411;
+      }
+    }
+    .canvas { fill: var(--bg); }
+    .card { fill: var(--card); stroke: var(--border); stroke-width: 1.5; }
+    .card-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.5; }
+    .card-cyan { fill: var(--cyan-soft); stroke: var(--cyan); stroke-width: 1.5; }
+    .card-green { fill: var(--green-soft); stroke: var(--green); stroke-width: 1.5; }
+    .card-amber { fill: var(--amber-soft); stroke: var(--amber); stroke-width: 1.5; }
+    .title { fill: var(--text); font-size: 14px; font-weight: 600; }
+    .label { fill: var(--text); font-size: 12px; font-weight: 600; }
+    .sub { fill: var(--muted); font-size: 11px; }
+    .mono { font-family: var(--mono); font-size: 11px; }
+    .accent { fill: var(--accent); }
+    .cyan { fill: var(--cyan); }
+    .green { fill: var(--green); }
+    .amber { fill: var(--amber); }
+    .pill { fill: var(--bg); stroke: var(--border); stroke-width: 1; }
+    .line-accent { stroke: var(--accent); stroke-width: 1.6; fill: none; }
+    .line-cyan { stroke: var(--cyan); stroke-width: 1.6; fill: none; stroke-dasharray: 5 4; }
+    .line-green { stroke: var(--green); stroke-width: 1.6; fill: none; }
+  </style>
+
+  <defs>
+    <marker id="arr-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M0 1L10 5L0 9z" fill="var(--accent)"/>
+    </marker>
+    <marker id="arr-cyan" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M0 1L10 5L0 9z" fill="var(--cyan)"/>
+    </marker>
+    <marker id="arr-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M0 1L10 5L0 9z" fill="var(--green)"/>
+    </marker>
+  </defs>
+
+  <rect class="canvas" width="760" height="320" rx="14"/>
+
+  <text x="32" y="34" class="title">Next Message Suggestions · Press Tab, Edit, Send</text>
+  <text x="32" y="53" class="sub">Off by default · One extra model call per turn · Never sends for you</text>
+
+  <rect x="32" y="129" width="194" height="74" rx="12" class="card-accent"/>
+  <text x="129" y="156" text-anchor="middle" class="label accent">Turn completes</text>
+  <text x="129" y="174" text-anchor="middle" class="sub">started by you, empty queue</text>
+  <text x="129" y="191" text-anchor="middle" class="mono sub">stop reason: stop</text>
+  <rect x="296" y="84" width="168" height="74" rx="12" class="card-cyan"/>
+  <text x="380" y="111" text-anchor="middle" class="label cyan">Session model</text>
+  <text x="380" y="129" text-anchor="middle" class="sub">full context, cached</text>
+  <text x="380" y="146" text-anchor="middle" class="mono sub">model: empty</text>
+  <rect x="296" y="174" width="168" height="74" rx="12" class="card"/>
+  <text x="380" y="201" text-anchor="middle" class="label ">Custom model</text>
+  <text x="380" y="219" text-anchor="middle" class="sub">latest turn only</text>
+  <text x="380" y="236" text-anchor="middle" class="mono sub">provider/modelId</text>
+  <rect x="534" y="129" width="194" height="74" rx="12" class="card-green"/>
+  <text x="631" y="156" text-anchor="middle" class="label green">Composer</text>
+  <text x="631" y="174" text-anchor="middle" class="sub">Run e2e, then commit</text>
+  <text x="631" y="191" text-anchor="middle" class="mono sub">Tab fills · Esc hides</text>
+
+  <line x1="228" y1="156" x2="292" y2="126" class="line-accent" marker-end="url(#arr-accent)"/>
+  <line x1="228" y1="176" x2="292" y2="206" class="line-accent" marker-end="url(#arr-accent)"/>
+  <line x1="466" y1="126" x2="530" y2="156" class="line-green" marker-end="url(#arr-green)"/>
+  <line x1="466" y1="206" x2="530" y2="176" class="line-green" marker-end="url(#arr-green)"/>
+
+  <rect x="32" y="268" width="696" height="32" rx="8" class="card"/>
+  <text x="380" y="288" text-anchor="middle" class="sub">New turn, stop, compaction or branch switch discards it · Text never enters the transcript · Usage is recorded</text>
+</svg>

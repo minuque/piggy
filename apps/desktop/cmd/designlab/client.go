@@ -36,6 +36,8 @@ type labSession struct {
 	readonly           bool
 	externalTurn       bool
 	extensionsOutdated bool
+	suggestion         *gateway.PromptSuggestion
+	nextSuggestions    []string
 }
 
 type labWorld struct {
@@ -128,6 +130,7 @@ func (c *labClient) snapshotLocked(s *labSession) gateway.SessionSnapshot {
 		ExtensionUI:        s.extUI,
 		Readonly:           s.readonly,
 		ExtensionsOutdated: s.extensionsOutdated,
+		PromptSuggestion:   s.suggestion,
 	}
 }
 

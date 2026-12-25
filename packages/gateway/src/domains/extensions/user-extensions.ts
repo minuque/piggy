@@ -31,6 +31,8 @@ export const OPTIONAL_BUILTIN_EXTENSIONS = ["auto-rename", "model-tools", "board
   resolveBuiltinEntry,
 )
 
+export const OPT_IN_EXTENSIONS = ["prompt-suggestion"].map(resolveBuiltinEntry)
+
 export const EXPERIMENTAL_EXTENSIONS = [
   "terminal",
   "subagent",
@@ -39,17 +41,20 @@ export const EXPERIMENTAL_EXTENSIONS = [
   "daily-notes",
 ].map(resolveBuiltinEntry)
 
+const optInKeys = new Set(OPT_IN_EXTENSIONS.map(extensionKey))
 const experimentalKeys = new Set(EXPERIMENTAL_EXTENSIONS.map(extensionKey))
 
+function startsOn(key: string, toggles: ExtensionToggles): boolean {
+  return !optInKeys.has(key) && (!experimentalKeys.has(key) || toggles.experimental)
+}
+
 export function onByDefault(view: ExtensionView, toggles: ExtensionToggles): boolean {
-  if (view.origin === "pi") return false
-  return !experimentalKeys.has(extensionKey(view.path)) || toggles.experimental
+  return view.origin !== "pi" && startsOn(extensionKey(view.path), toggles)
 }
 
 function toggledOn(path: string, toggles: ExtensionToggles): boolean {
   const key = extensionKey(path)
-  if (experimentalKeys.has(key) && !toggles.experimental) return toggles.enabled.has(key)
-  return !toggles.disabled.has(key)
+  return startsOn(key, toggles) ? !toggles.disabled.has(key) : toggles.enabled.has(key)
 }
 
 function piExtensionsDir(agentDir: string): string {
@@ -190,8 +195,8 @@ export async function extensionSources(
 ): Promise<ExtensionSource[]> {
   const piggy = [
     ...CORE_EXTENSIONS.map(coreSource),
-    ...[...OPTIONAL_BUILTIN_EXTENSIONS, ...EXPERIMENTAL_EXTENSIONS].map((path) =>
-      piggySource(path, "builtin", toggles),
+    ...[...OPTIONAL_BUILTIN_EXTENSIONS, ...OPT_IN_EXTENSIONS, ...EXPERIMENTAL_EXTENSIONS].map(
+      (path) => piggySource(path, "builtin", toggles),
     ),
     ...discoverPiggyExtensions(dirs.piggyDir).map((path) => piggySource(path, "piggy", toggles)),
   ]
@@ -250,6 +255,7 @@ export async function enabledExtensionPaths(
   const allowed = state.enabled
   const optional = [
     ...OPTIONAL_BUILTIN_EXTENSIONS,
+    ...OPT_IN_EXTENSIONS,
     ...EXPERIMENTAL_EXTENSIONS,
     ...(dirs.piggyDir ? discoverPiggyExtensions(dirs.piggyDir) : []),
   ].filter((path) => toggledOn(path, state))

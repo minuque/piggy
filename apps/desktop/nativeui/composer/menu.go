@@ -123,7 +123,7 @@ func viewMenuHeader(st *State, hub *session.Hub, it MenuItem) {
 			})
 			back.Children(func() {
 				ui.Text(locales.ComposerMenuBack()).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted))
-				keyBadge("Esc")
+				kit.KeyCap("Esc")
 			})
 		}
 	})

@@ -1,0 +1,25 @@
+{
+  "displayName": {
+    "zh": "下一句建议",
+    "en": "Next Message Suggestions"
+  },
+  "description": {
+    "zh": "回复结束后在空输入框给出下一句建议，按 Tab 填入；每轮会多调用一次模型",
+    "en": "Suggests your next message in the empty composer after each reply. Press Tab to use it. Makes one extra model call per turn."
+  },
+  "settings": [
+    {
+      "key": "model",
+      "type": "model",
+      "title": {
+        "zh": "建议模型",
+        "en": "Suggestion model"
+      },
+      "description": {
+        "zh": "留空沿用会话模型，尽量复用上下文缓存；指定便宜的小模型更省钱，但只参考最近一轮",
+        "en": "Leave empty to use the session model and reuse its context cache when possible. A cheaper model costs less but only sees the latest turn."
+      },
+      "default": ""
+    }
+  ]
+}

@@ -14,7 +14,9 @@ var (
 	GlassSelectedBg = s.Palette.Accent.Alpha(0.18)
 	GlassHoverBg    = s.LightDark(White.Alpha(0.55), White.Alpha(0.07))
 	glassPaneEdge   = []s.BoxShadow{
-		{Spread: 1, Color: s.LightDark(Black.Alpha(0.12), Black.Alpha(0.4))},
+		{Spread: 1, Color: s.LightDark(s.Transparent, Black.Alpha(0.4))},
+		{Spread: 0.5, Color: s.LightDark(Black.Alpha(0.05), s.Transparent)},
+		{Y: 1, Blur: 2, Color: raisedShadowColor},
 		{Spread: 1, Color: s.LightDark(s.Transparent, White.Alpha(0.04)), Inset: true},
 		{Y: 1, Color: s.LightDark(White.Alpha(0.45), White.Alpha(0.1)), Inset: true},
 		{Y: -1, Color: s.LightDark(White.Alpha(0.45), White.Alpha(0.14)), Inset: true},

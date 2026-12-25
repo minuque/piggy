@@ -29,9 +29,10 @@
 
 ## 文档
 
-- [`docs/CODEMAP.md`](docs/CODEMAP.md) — 全仓目录与文件轻索引
+- [`docs/PRODUCT.md`](docs/PRODUCT.md) — 产品定位与取舍原则
+- [`docs/CODEMAP.md`](docs/CODEMAP.md) — 场景与目录索引
 - [`docs/DESIGN.md`](docs/DESIGN.md) — 原生界面设计偏好与约束
-- [`docs/CODEBASE.md`](docs/CODEBASE.md) — 架构取舍与测试准入
+- [`docs/CODEBASE.md`](docs/CODEBASE.md) — 架构约束与测试准入
 - [`AGENTS.md`](AGENTS.md) — 提交与协作规则
 
 ## 许可证

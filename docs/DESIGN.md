@@ -5,7 +5,7 @@
 - **字号** 用 `theme.Text`，自动跟随「界面字号」；测量文字宽度时用 `theme.TextNow`。
 - **状态色** 文字、图标、圆点与边框用 `Palette.Success`、`Palette.Warning`、`Palette.Danger` 与 `theme.Cyan`；浅底用同色相派生的 `*Subtle`；`DangerSolid` 只做白字白图标的实心底。悬停与按下态从底色 `Mix` 派生，不单设 token。
 - **间距** 以 4px 为基础单位，2px 半档只给紧凑的列表与徽标。
-- **图标尺寸** 默认小图标用 `theme.IconSM`（10px），默认图标用 `theme.IconMD`（14px），更大用 `IconLG`、`IconXL`、`Icon2XL`，写死的尺寸会被测试拦下。与文字同行的图标跟随文字：`theme.TextIcon` 配 `theme.Text`，自定字号用 `theme.InlineIcon`，尺寸由 `theme.InlineIconSize` 落到 12/14/16/18/24；纯图标按钮与固定框内的图标保持固定。
+- **图标尺寸** 默认小图标用 `theme.IconSM`（10px），默认图标用 `theme.IconMD`（14px），更大用 `IconLG`、`IconXL`、`Icon2XL`。与文字同行的图标跟随文字：`theme.TextIcon` 配 `theme.Text`，自定字号用 `theme.InlineIcon`，尺寸由 `theme.InlineIconSize` 落到 12/14/16/18/24；纯图标按钮与固定框内的图标保持固定。
 - **弹层** 用 `PopoverSurface`、`DialogSurface`、`TooltipSurface`，不另写阴影与边框。
 - **列表弹层** 用 `kit.PopoverSearch`、`kit.PopoverList`、`kit.PopoverRow` 组合，行圆角由弹层圆角减 `theme.PopoverInset` 得出；其他嵌套容器也按「内圆角 = 外圆角 − 内边距」取值。
 - **小组件** 徽标一律用小号的 `kit.Tag`，定宽图标按钮用 `kit.SquareButton`；设置页边距用 `shared.PanePadding`、`shared.ScrollPane`，上下等距。
@@ -14,13 +14,11 @@
 
 ## 偏好
 
-克制、安静。唯一强调色只出现在主操作、焦点与选中态；进行中走青色；危险操作走实心红；静态容器不铺强调色。
-
-优先级：解决问题 > 易于使用 > 简洁美观。界面不抢注意力，靠布局和原生控件本身说话，不靠说明文案和装饰。
+克制、安静，不抢注意力，靠布局和原生控件本身说话。进行中走青色，危险操作走实心红。取舍顺序见 [`PRODUCT.md`](PRODUCT.md)。
 
 ## 原则
 
-1. **一页一个强调色。** 强调色只给主操作、焦点与选中态；数据可视化按分类着色时只用于数据，不用于控件。
+1. **一页一个强调色。** 强调色只给主操作、焦点与选中态，静态容器不铺；数据可视化按分类着色时只用于数据，不用于控件。
 2. **容器扁平。** 用细边框与轻微底色差分层，不堆阴影或装饰光晕。
 3. **凸起只给凹槽上的选中项与主区卡片。** light 主题用窗口底白加 1px 下投影（`theme.RaisedBg`、`RaisedLift`、`RaisedTrack`），与原生 `ui.Segmented` 选中段一致；dark 主题不加投影，保留原选中色与边框。弹层、菜单这类白底上的列表不用。
 4. **不卡片套卡片。** 分组用标题和细分隔线；长列表一律虚拟化。

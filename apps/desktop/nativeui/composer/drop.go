@@ -10,7 +10,7 @@ import (
 
 var (
 	dropVeil    = theme.SurfaceCard.Alpha(0.55)
-	focusBorder = theme.BorderHex.Color().Mix(theme.TextMutedHex.Color(), 0.2)
+	focusBorder = theme.BorderHex.Color().Mix(theme.TextMutedHex.Color(), 0.1)
 )
 
 func dropActive(st *State, act Actions, fileOver *ui.Signal[bool]) func() bool {

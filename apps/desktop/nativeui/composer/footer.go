@@ -268,7 +268,7 @@ func viewEditingQueuedBanner(st *State, hub *session.Hub) {
 			})
 			cancel.Children(func() {
 				ui.Text(locales.CommonCancel()).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
-				keyBadge("Esc")
+				kit.KeyCap("Esc")
 			})
 		})
 	})

@@ -40,7 +40,7 @@ export class SessionNotFoundError extends GatewayError {
   }
 }
 
-export type PromptInput = { text: string; attachmentBatch?: string }
+export type PromptInput = { text: string; attachmentBatch?: string; automated?: boolean }
 
 export interface CreateSessionOptions {
   id: string
