@@ -89,7 +89,8 @@ func describeToolError(entry *ToolCallEntry) *ToolCallEntry {
 	_, dispatch := dispatchVerbs[entry.ToolName]
 	_, board := boardVerbs[entry.ToolName]
 	_, model := modelToolVerbs[entry.ToolName]
-	if !dispatch && !board && !model {
+	_, genui := genuiVerbs[entry.ToolName]
+	if !dispatch && !board && !model && !genui {
 		return entry
 	}
 	reason := ErrorText(entry.Output)

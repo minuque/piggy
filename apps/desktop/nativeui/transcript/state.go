@@ -17,6 +17,7 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
+	"github.com/minuque/piggy/apps/desktop/nativeui/transcript/genui"
 )
 
 type RowSlot struct {
@@ -123,6 +124,7 @@ type State struct {
 	noteState
 	revealState
 	taskPreview taskPreviewState
+	genui       *genui.Host
 	OnNote      func(entryID, quote, comment string, send bool)
 }
 
@@ -255,6 +257,9 @@ func (s *State) SyncRows(hub *session.Hub) {
 	rows, kept := p.timeline.Sync(hub, i18n.Locale())
 
 	lastBusy := len(rows) > 0 && (rows[len(rows)-1].Streaming || (rows[len(rows)-1].Role == "tools" && rows[len(rows)-1].Live))
+	if n := len(rows); n > 0 && rows[n-1].Genui != nil && rows[n-1].Genui.State == session.GenuiWaiting {
+		lastBusy = true
+	}
 	hasActivity := hub.Transcript != nil && hub.Transcript.Snapshot.Activity != nil
 	hasExtWorking := strings.TrimSpace(hub.ExtWorkingMessage) != ""
 	showTurnTail := (hub.CurrentPhase() == "turn" || hasActivity || hasExtWorking) && !lastBusy

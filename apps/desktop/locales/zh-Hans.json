@@ -1742,5 +1742,19 @@
   "workBarStop": "停止",
   "workBarStopAll": "全部停止",
   "workBarStopConfirm": "停止 {count} 项后台工作？",
-  "workBarStopConfirmHint": "没做完的会停在当前进度，终端会关闭。"
+  "workBarStopConfirmHint": "没做完的会停在当前进度，终端会关闭。",
+  "genuiToolShown": "已展示界面",
+  "genuiToolShowing": "正在展示界面",
+  "genuiToolAsked": "已用界面提问",
+  "genuiToolAsking": "正在用界面提问",
+  "genuiWaiting": "等你回答",
+  "genuiReplied": "已在对话中回复",
+  "genuiInterrupted": "已中断",
+  "genuiNotAnswered": "未填写",
+  "genuiReply": "你的回复",
+  "genuiUnsupported": "无法显示「{type}」",
+  "genuiMediaMissing": "文件不存在或无法读取",
+  "genuiShowAllRows": "显示全部 {count} 行",
+  "genuiTable": "表格",
+  "genuiChart": "图表"
 }

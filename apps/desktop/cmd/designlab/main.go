@@ -56,9 +56,14 @@ var updateStates = []updateState{
 
 var updateIdx = ui.NewSignal(0)
 
+var (
+	labTheme     = "auto"
+	startSession = "s-rich"
+)
+
 func startFull(wb *nativeui.Workbench) {
 	wb.Start()
-	wb.SelectSession("s-rich")
+	wb.SelectSession(startSession)
 }
 
 func startWorkbench(wb *nativeui.Workbench) { wb.Start() }
@@ -81,7 +86,7 @@ var scenarios = []scenario{
 			{
 				key:   "full",
 				label: "完整数据",
-				desc:  "覆盖消息/回复引用/Shell/工具/流式/队列/提问/重试/压缩/上下文/外部跟随/扩展待重载/后台任务/子代理/Piggy 调度/每日笔记/会话画板/用量统计/模型工具/出错；设置页含 Pi Core 更新。",
+				desc:  "覆盖消息/回复引用/Shell/工具/流式/队列/提问/生成式界面/重试/压缩/上下文/外部跟随/扩展待重载/后台任务/子代理/Piggy 调度/每日笔记/会话画板/用量统计/模型工具/出错；设置页含 Pi Core 更新。",
 				setup: setupFullWorld,
 				start: startFull,
 			},
@@ -242,6 +247,8 @@ func withRuntime(base nativeui.RuntimeStatus) func(*nativeui.WorkbenchOptions) {
 func main() {
 	only := flag.String("scenario", "", "直接打开的场景")
 	update := flag.String("update", "none", "完整工作台的更新状态：none、available、installed")
+	flag.StringVar(&labTheme, "theme", labTheme, "界面主题：auto、light、dark")
+	flag.StringVar(&startSession, "session", startSession, "完整工作台打开的会话 id")
 	flag.Parse()
 	if i := slices.IndexFunc(updateStates, func(u updateState) bool { return u.key == *update }); i >= 0 {
 		updateIdx.Set(i)

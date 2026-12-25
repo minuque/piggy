@@ -13,8 +13,8 @@ const QUICK_ROUTES = [
     "`packages/protocol/src/extension-ui.ts` → `packages/extensions/src/ask/` → `packages/gateway/src/domains/session/ask-answers.ts` → `apps/desktop/nativeui/session/ask_record.go`、`board/`、`transcript/ask_record.go`",
   ],
   [
-    "对话流界面 / `render_ui`、`ask_with_ui`",
-    "`packages/protocol/src/genui.ts` → `packages/extensions/src/genui/`（组件注册表 `registry.ts`、`components/`）→ `packages/gateway/src/domains/session/genui-reply.ts`、`session-runtime.ts`、`turn-state.ts`、`disk-transcripts.ts`",
+    "对话流界面（GenUI）/ `render_ui`、`ask_with_ui`",
+    "`packages/protocol/src/genui.ts` → `packages/extensions/src/genui/`（组件注册表 `registry.ts`、`components/`）→ `packages/gateway/src/domains/session/genui-reply.ts`、`session-runtime.ts`、`turn-state.ts`、`disk-transcripts.ts` → `apps/desktop/nativeui/gateway/genui.go`、`session/genui.go`、`transcript/genui_card.go`、`transcript/genui/`、`cmd/designlab/genui.go`",
   ],
   [
     "子代理",
@@ -169,6 +169,11 @@ export const CODEMAP_SECTIONS = [
         dir: "apps/desktop/nativeui/transcript",
         layer: "L3",
         role: "主对话流：消息卡片、工具调用、问答、队列行、代码块与灯箱",
+      },
+      {
+        dir: "apps/desktop/nativeui/transcript/genui",
+        layer: "L3",
+        role: "生成式界面卡片：组件渲染注册表、卡片外本地状态与图表、表格、媒体、布局渲染器",
       },
       {
         dir: "apps/desktop/nativeui/composer",
