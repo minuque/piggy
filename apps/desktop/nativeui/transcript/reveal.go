@@ -42,7 +42,15 @@ func (s *State) keepRevealed(p *SessionPane) {
 	}
 }
 
+func (s *State) RevealGenui(callID string) bool {
+	return s.revealRow("genui:"+callID, style.Start)
+}
+
 func (s *State) ScrollToRowID(entryID string) bool {
+	return s.revealRow(entryID, style.Center)
+}
+
+func (s *State) revealRow(entryID string, align style.Alignment) bool {
 	p := s.activePane
 	if p.listEl == nil || entryID == "" {
 		return false
@@ -50,7 +58,7 @@ func (s *State) ScrollToRowID(entryID string) bool {
 	prefix := entryID + ":"
 	for i, sl := range p.slots {
 		if sl.ID == entryID || strings.HasPrefix(sl.ID, prefix) {
-			s.glideTo(i, style.Center)
+			s.glideTo(i, align)
 			s.flashRow(p, sl.ID)
 			return true
 		}

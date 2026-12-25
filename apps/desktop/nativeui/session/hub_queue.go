@@ -270,6 +270,10 @@ func (h *Hub) SubmitTextWithMode(raw string, forceSteer bool) {
 		h.saveQueueEdit(raw)
 		return
 	}
+	if waiting := h.WaitingGenui(); waiting.CallID != "" {
+		h.replyGenui(waiting.CallID, msg)
+		return
+	}
 	sessionID := h.ActiveSessionID
 	if len(h.Pasted) > 0 {
 		msg = strings.TrimSpace(strings.Join(append([]string{msg}, h.Pasted...), "\n\n"))

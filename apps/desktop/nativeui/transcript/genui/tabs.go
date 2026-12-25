@@ -2,6 +2,7 @@ package genui
 
 import (
 	"errors"
+	"slices"
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -32,9 +33,19 @@ func (p tabsProps) check() error {
 	return nil
 }
 
+func (p tabsProps) reveal(c Context, childID string) {
+	if i := slices.IndexFunc(p.Tabs, func(t tabProps) bool { return slices.Contains(t.ChildIDs, childID) }); i >= 0 {
+		selectedTab(c).Set(i)
+	}
+}
+
+func selectedTab(c Context) *ui.Signal[int] {
+	return Local(c, "tab", func() *ui.Signal[int] { return ui.NewSignal(0) })
+}
+
 func viewTabs(c Context, p tabsProps) {
-	selected := Local(c, "tab", func() *ui.Signal[int] { return ui.NewSignal(0) })
-	ui.Watch(selected.Get, func(_, _ int) { c.HoldPlace() })
+	selected := selectedTab(c)
+	holdOnChange(c, selected.Get)
 	labels := make([]string, len(p.Tabs))
 	panels := make([]func(), len(p.Tabs))
 	for i, tab := range p.Tabs {

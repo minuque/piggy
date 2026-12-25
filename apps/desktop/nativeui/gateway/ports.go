@@ -83,6 +83,7 @@ type SessionPort interface {
 	Reload(ctx context.Context, sessionID string) (*SessionSnapshot, error)
 	RecordAskAnswers(ctx context.Context, sessionID, toolCallID string, answers []AskAnswer, text, attachmentBatch string) (*SessionSnapshot, error)
 	DeclineAsk(ctx context.Context, sessionID, toolCallID string) (*SessionSnapshot, error)
+	RespondGenui(ctx context.Context, sessionID, toolCallID string, outcome GenuiOutcome, attachmentBatch string) (*SessionSnapshot, error)
 	RespondExtensionUI(ctx context.Context, sessionID string, resp ExtensionUIResponse) error
 	StopTask(ctx context.Context, sessionID, taskID string) (*SessionSnapshot, error)
 }

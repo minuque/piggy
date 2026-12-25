@@ -123,9 +123,10 @@ type State struct {
 	CanAnnotate      func() bool
 	noteState
 	revealState
-	taskPreview taskPreviewState
-	genui       *genui.Host
-	OnNote      func(entryID, quote, comment string, send bool)
+	taskPreview    taskPreviewState
+	genui          *genui.Host
+	genuiAnswering *ui.Signal[string]
+	OnNote         func(entryID, quote, comment string, send bool)
 }
 
 func NewState(hub *session.Hub, openExternal func(string)) *State {
@@ -173,6 +174,7 @@ func NewState(hub *session.Hub, openExternal func(string)) *State {
 		codeCache:        make(map[string]*codeCacheEntry),
 		mdFontRev:        ui.NewSignal(uint64(0)),
 		noteState:        newNoteState(),
+		genuiAnswering:   ui.NewSignal(""),
 		taskPreview:      newTaskPreviewState(),
 	}
 	st.MDOpts = markdown.Options{

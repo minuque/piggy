@@ -12,6 +12,7 @@ import (
 func (s *State) SyncStatus(hub *session.Hub) {
 	s.LoadingSig.Set(hub.LoadingSession)
 	s.ActiveID.Set(hub.ActiveSessionID)
+	s.genuiAnswering.Set(hub.AnsweringGenui())
 	failed := false
 	errMsg := ""
 	b := hub.PeekBucket(hub.ActiveSessionID)

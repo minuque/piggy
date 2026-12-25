@@ -3238,13 +3238,13 @@ func (msgs Messages) BoardAnswered() string {
 	return Catalog.Format(msgs.locale, "boardAnswered", nil)
 }
 
-// BoardDeclined says "Declined"
+// BoardDeclined says "Skipped"
 // in the language the app shows.
 func BoardDeclined() string {
 	return Catalog.Say("boardDeclined", nil)
 }
 
-// BoardDeclined says "Declined"
+// BoardDeclined says "Skipped"
 // in the language of msgs.
 func (msgs Messages) BoardDeclined() string {
 	return Catalog.Format(msgs.locale, "boardDeclined", nil)
@@ -20576,4 +20576,88 @@ func GenuiChart() string {
 // in the language of msgs.
 func (msgs Messages) GenuiChart() string {
 	return Catalog.Format(msgs.locale, "genuiChart", nil)
+}
+
+// GenuiMissing says "{count, plural, one {# required field left} other {# required fields left}}"
+// in the language the app shows.
+func GenuiMissing(count int) string {
+	return Catalog.Say("genuiMissing", map[string]any{"count": count})
+}
+
+// GenuiMissing says "{count, plural, one {# required field left} other {# required fields left}}"
+// in the language of msgs.
+func (msgs Messages) GenuiMissing(count int) string {
+	return Catalog.Format(msgs.locale, "genuiMissing", map[string]any{"count": count})
+}
+
+// GenuiGoFill says "Fill in {label}"
+// in the language the app shows.
+func GenuiGoFill(label string) string {
+	return Catalog.Say("genuiGoFill", map[string]any{"label": label})
+}
+
+// GenuiGoFill says "Fill in {label}"
+// in the language of msgs.
+func (msgs Messages) GenuiGoFill(label string) string {
+	return Catalog.Format(msgs.locale, "genuiGoFill", map[string]any{"label": label})
+}
+
+// GenuiOptional says "Optional"
+// in the language the app shows.
+func GenuiOptional() string {
+	return Catalog.Say("genuiOptional", nil)
+}
+
+// GenuiOptional says "Optional"
+// in the language of msgs.
+func (msgs Messages) GenuiOptional() string {
+	return Catalog.Format(msgs.locale, "genuiOptional", nil)
+}
+
+// GenuiClearChoice says "Clear choice"
+// in the language the app shows.
+func GenuiClearChoice() string {
+	return Catalog.Say("genuiClearChoice", nil)
+}
+
+// GenuiClearChoice says "Clear choice"
+// in the language of msgs.
+func (msgs Messages) GenuiClearChoice() string {
+	return Catalog.Format(msgs.locale, "genuiClearChoice", nil)
+}
+
+// GenuiJump says "Go to the question"
+// in the language the app shows.
+func GenuiJump() string {
+	return Catalog.Say("genuiJump", nil)
+}
+
+// GenuiJump says "Go to the question"
+// in the language of msgs.
+func (msgs Messages) GenuiJump() string {
+	return Catalog.Format(msgs.locale, "genuiJump", nil)
+}
+
+// ComposerPlaceholderReply says "Or just reply here, Enter to send"
+// in the language the app shows.
+func ComposerPlaceholderReply() string {
+	return Catalog.Say("composerPlaceholderReply", nil)
+}
+
+// ComposerPlaceholderReply says "Or just reply here, Enter to send"
+// in the language of msgs.
+func (msgs Messages) ComposerPlaceholderReply() string {
+	return Catalog.Format(msgs.locale, "composerPlaceholderReply", nil)
+}
+
+// ComposerReply says "Reply"
+// in the language the app shows.
+func ComposerReply() string {
+	return Catalog.Say("composerReply", nil)
+}
+
+// ComposerReply says "Reply"
+// in the language of msgs.
+func (msgs Messages) ComposerReply() string {
+	return Catalog.Format(msgs.locale, "composerReply", nil)
 }

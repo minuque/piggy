@@ -125,8 +125,8 @@ func viewTable(c Context, p tableProps) {
 		return ui.NewSignalFunc(ui.TableLayout{}, ui.TableLayout.Equal)
 	})
 	expanded := Local(c, "expanded", func() *ui.Signal[bool] { return ui.NewSignal(false) })
-	ui.Watch(order.Get, func(_, _ ui.SortOrder) { c.HoldPlace() })
-	ui.Watch(expanded.Get, func(_, _ bool) { c.HoldPlace() })
+	holdOnChange(c, order.Get)
+	holdOnChange(c, expanded.Get)
 
 	rows := ui.NewMemoFunc(func() []int {
 		all := p.sorted(order.Get())

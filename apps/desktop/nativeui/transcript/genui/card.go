@@ -14,6 +14,7 @@ func View(host *Host, card func() *session.GenuiCard) {
 	surface := ui.NewMemoFunc(func() *gateway.GenuiSurface { return card().Surface }, session.SameGenuiSurface)
 	ui.DynamicOn(surface.Get, func(s *gateway.GenuiSurface) {
 		c := Context{Host: host, CallID: ui.Untrack(card).CallID, card: card, plan: newPlan(s.Elements, host.Renderers)}
+		ui.Watch(c.Waiting, func(waiting, _ bool) { host.Locals.Hold(c.CallID, waiting) })
 		heading := s.Question
 		if heading == "" {
 			heading = s.Title
@@ -39,6 +40,7 @@ func View(host *Host, card func() *session.GenuiCard) {
 				}
 			})
 			viewReply(c)
+			viewActions(c, s.SubmitLabel)
 		})
 	})
 }
@@ -79,25 +81,25 @@ func viewStateTag(state session.GenuiState) {
 }
 
 func viewReply(c Context) {
-	reply := ui.NewMemo(func() string {
-		if card := c.card(); card.State == session.GenuiReplied && card.Outcome != nil {
-			return card.Outcome.Text
+	reply := ui.NewMemoFunc(func() *session.GenuiCard {
+		if card := c.card(); card.Reply != nil {
+			return card
 		}
-		return ""
-	})
-	ui.DynamicOn(reply.Get, func(text string) {
-		if text == "" {
+		return nil
+	}, session.SameGenuiCard)
+	ui.DynamicOn(reply.Get, func(card *session.GenuiCard) {
+		if card == nil {
 			return
 		}
 		ui.Column().Style(
 			style.Width(style.Fill),
 			style.Padding(theme.Space3, 0, 0, 0),
-			style.Gap(theme.Space1),
+			style.Gap(theme.Space2),
 			style.BorderWidth(1, 0, 0, 0),
 			style.BorderColor(theme.BorderSubtle),
 		).Children(func() {
 			ui.Text(locales.GenuiReply()).Style(theme.Text(theme.TextSM), style.TextColor(style.Palette.TextMuted))
-			ui.Text(text).Selectable().Style(style.Width(style.Fill), theme.Text(theme.TextMD))
+			c.Reply(c.Key("reply"), card)
 		})
 	})
 }

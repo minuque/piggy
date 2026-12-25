@@ -16,8 +16,10 @@ type Renderer struct {
 }
 
 type parsed struct {
-	refs []string
-	draw func(Context)
+	refs   []string
+	field  *Field
+	reveal func(c Context, childID string)
+	draw   func(Context)
 }
 
 type container interface{ refs() []string }
@@ -40,6 +42,13 @@ func Define[P any](minWidth float32, draw func(Context, P)) Renderer {
 		out := parsed{draw: func(c Context) { draw(c, props) }}
 		if c, ok := any(props).(container); ok {
 			out.refs = c.refs()
+		}
+		if in, ok := any(props).(input); ok {
+			field := in.field()
+			out.field = &field
+		}
+		if r, ok := any(props).(revealer); ok {
+			out.reveal = r.reveal
 		}
 		return out, nil
 	}}

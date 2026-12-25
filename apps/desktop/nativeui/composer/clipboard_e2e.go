@@ -26,5 +26,6 @@ func currentClipboard() Clipboard {
 }
 
 func readClipboardImage() []byte {
-	return nil
+	png, _ := os.ReadFile(os.Getenv("PIGGY_E2E_CLIPBOARD_IMAGE"))
+	return png
 }

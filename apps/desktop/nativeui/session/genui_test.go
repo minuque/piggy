@@ -117,3 +117,31 @@ func TestGenuiRowStaysWhileTurnStreams(t *testing.T) {
 		}
 	}
 }
+
+func TestGenuiReplyShowsAttachmentsWithoutEnvelope(t *testing.T) {
+	text := `看这份\n\n<attached_files>\n- a.png — image/png — 8\n- b.md — text/markdown — 9 — C:\\tmp\\b.md\n</attached_files>`
+	items := genuiItems(gateway.AskWithUIToolName, genuiAskInput, `{"genui":`+genuiSurfaceJSON+`,"outcome":{"status":"replied","text":"`+text+`"}}`, "complete")
+	items[2].Content = []gateway.ContentPart{{Type: "text", Text: "model text"}, {Type: "image", Data: "aGk=", MimeType: "image/png"}}
+	rows := BuildTimelineRows(items, nil, nil, false, false, false)
+	card := genuiRow(rows)
+	if card == nil || card.Reply == nil {
+		t.Fatalf("card = %+v", card)
+	}
+	if card.Reply.CopyText != "看这份" || len(card.Images) != 1 || len(card.Reply.ExtraFiles) != 1 || card.Reply.ExtraFiles[0].Path != `C:\tmp\b.md` {
+		t.Fatalf("reply = %+v images = %d", card.Reply, len(card.Images))
+	}
+	if len(rows[1].Steps[0].Tool.Images) != 0 {
+		t.Fatal("the image of the reply also shows on the tool step")
+	}
+}
+
+func TestGenuiAnswerKeepsEmptyFields(t *testing.T) {
+	for want, outcome := range map[string]gateway.GenuiOutcome{
+		`{"status":"submitted","values":{},"text":""}`: {Status: gateway.GenuiSubmitted, Values: map[string]gateway.GenuiValue{}},
+		`{"status":"replied","text":""}`:               {Status: gateway.GenuiReplied},
+	} {
+		if got, err := json.Marshal(outcome); err != nil || string(got) != want {
+			t.Fatalf("got %s, want %s", got, want)
+		}
+	}
+}

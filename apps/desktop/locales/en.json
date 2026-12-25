@@ -385,7 +385,7 @@
   },
   "imageZoomHint": "Click to enlarge",
   "boardAnswered": "Answered",
-  "boardDeclined": "Declined",
+  "boardDeclined": "Skipped",
   "boardMultiple": "Multiple",
   "activityWorking": "Working",
   "linkCopy": "Copy link",
@@ -2245,5 +2245,13 @@
   "genuiShowAllRows": "Show all {count} rows",
   "@genuiShowAllRows": { "placeholders": { "count": { "type": "int" } } },
   "genuiTable": "Table",
-  "genuiChart": "Chart"
+  "genuiChart": "Chart",
+  "genuiMissing": "{count, plural, one {# required field left} other {# required fields left}}",
+  "@genuiMissing": { "placeholders": { "count": { "type": "int" } } },
+  "genuiGoFill": "Fill in {label}",
+  "genuiOptional": "Optional",
+  "genuiClearChoice": "Clear choice",
+  "genuiJump": "Go to the question",
+  "composerPlaceholderReply": "Or just reply here, Enter to send",
+  "composerReply": "Reply"
 }

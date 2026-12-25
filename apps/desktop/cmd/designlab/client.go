@@ -834,6 +834,40 @@ func (c *labClient) DeclineAsk(_ context.Context, sessionID, toolCallID string) 
 	return &snap, nil
 }
 
+func (c *labClient) RespondGenui(_ context.Context, sessionID, toolCallID string, outcome gateway.GenuiOutcome, batch string) (*gateway.SessionSnapshot, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	s, err := c.session(sessionID)
+	if err != nil {
+		return nil, err
+	}
+	i := slices.IndexFunc(s.history, func(it gateway.TranscriptItem) bool {
+		return it.Role == "tool" && it.ToolCallID == toolCallID && it.Status == "running"
+	})
+	if i < 0 {
+		return nil, fmt.Errorf("%s is not waiting for an answer", toolCallID)
+	}
+	var details gateway.GenuiDetails
+	if err := json.Unmarshal(s.history[i].Details, &details); err != nil {
+		return nil, err
+	}
+	item := s.history[i]
+	if outcome.Status == gateway.GenuiReplied {
+		reply := labUserItem(sessionID, item.ID, outcome.Text, c.takeStagedLocked(batch))
+		outcome.Text, item.Content = reply.Content[0].Text, reply.Content
+	}
+	details.Outcome = &outcome
+	item.Details, _ = json.Marshal(details)
+	item.Status = "complete"
+	s.live = append(s.live, item)
+	s.history = slices.Clone(s.history)
+	s.history[i] = item
+	s.phase = "idle"
+	s.meta.AwaitingAnswer = false
+	snap := c.snapshotLocked(s)
+	return &snap, nil
+}
+
 func (c *labClient) RespondExtensionUI(_ context.Context, sessionID string, resp gateway.ExtensionUIResponse) error {
 	c.mu.Lock()
 	s, err := c.session(sessionID)

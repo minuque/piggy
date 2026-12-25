@@ -72,8 +72,8 @@ type GenuiValue struct {
 
 type GenuiOutcome struct {
 	Status string                `json:"status"`
-	Values map[string]GenuiValue `json:"values,omitempty"`
-	Text   string                `json:"text,omitempty"`
+	Values map[string]GenuiValue `json:"values,omitzero"`
+	Text   string                `json:"text"`
 }
 
 type GenuiDetails struct {

@@ -25,6 +25,7 @@ import {
   ASK_REPLY_CHANNEL,
   ASK_TOOL,
   GENUI_REPLY_CHANNEL,
+  projectContextForAgent,
   type AskReplyEvent,
   type GenuiReplyEvent,
 } from "@piggy/protocol"
@@ -244,7 +245,7 @@ export class PiHostSession implements SessionRuntime {
 
     this.replyTool(GENUI_REPLY_CHANNEL, {
       toolCallId,
-      outcome: { status: "replied", text },
+      outcome: { status: "replied", text: projectContextForAgent(text) },
       images,
     } satisfies GenuiReplyEvent)
   }

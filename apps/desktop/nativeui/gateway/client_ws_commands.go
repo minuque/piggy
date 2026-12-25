@@ -306,6 +306,23 @@ func (c *WSGatewayClient) DeclineAsk(ctx context.Context, sessionID, toolCallID 
 	return res.Session, nil
 }
 
+func (c *WSGatewayClient) RespondGenui(ctx context.Context, sessionID, toolCallID string, outcome GenuiOutcome, attachmentBatch string) (*SessionSnapshot, error) {
+	cmd := map[string]any{
+		"command":    "respond_genui",
+		"sessionId":  sessionID,
+		"toolCallId": toolCallID,
+		"outcome":    outcome,
+	}
+	if attachmentBatch != "" {
+		cmd["attachmentBatch"] = attachmentBatch
+	}
+	res, err := c.request(ctx, cmd)
+	if err != nil || res == nil {
+		return nil, err
+	}
+	return res.Session, nil
+}
+
 func (c *WSGatewayClient) RespondExtensionUI(ctx context.Context, sessionID string, resp ExtensionUIResponse) error {
 	_, err := c.request(ctx, map[string]any{
 		"command":   "extension_ui_response",

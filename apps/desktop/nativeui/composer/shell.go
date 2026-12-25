@@ -12,7 +12,7 @@ import (
 )
 
 func (st *State) ShellMode() bool {
-	if st.AnswerSig.Get().Key != "" {
+	if st.AnswerSig.Get().Key != "" || st.ReplyingSig.Get() {
 		return false
 	}
 	_, _, ok := session.ParseShellLine(st.DraftSig.Get())
@@ -26,7 +26,7 @@ func (st *State) ShellExcluded() bool {
 
 func (st *State) setDoc(draft string) {
 	st.shellBang = ""
-	if rest, double, ok := stripShellPrefix(draft); ok {
+	if rest, double, ok := stripShellPrefix(draft); ok && !st.ReplyingSig.Peek() {
 		st.shellBang, draft = "!", rest
 		if double {
 			st.shellBang = "!!"
@@ -36,7 +36,7 @@ func (st *State) setDoc(draft string) {
 }
 
 func (st *State) absorbShellBang() {
-	if st.shellBang == "!!" {
+	if st.shellBang == "!!" || st.ReplyingSig.Peek() {
 		return
 	}
 	before := st.PlainDraft()

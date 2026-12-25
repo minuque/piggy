@@ -49,6 +49,9 @@
 - 等用户回应的工具列在协议的 `WAITING_TOOLS`，会话列表、调度器与运行时都认这一组。`turnMark` 不认：它把提问结果当回合终点是为了兼容旧会话，`ask_with_ui` 的结果之后模型还要接着说。
 - 超过 4 KB 的工具结果默认按需从磁盘读回，读回前没有 `details`。桌面靠 `details` 画卡片的工具列进 `disk-transcripts.ts` 的 `EAGER_TOOLS`，任何时候读到的条目都完整。
 - 加 GenUI 组件只写一份定义并放进 `extensions/src/genui/registry.ts` 的 `COMPONENTS`，在协议的 `GenuiElement` 里补类型，桌面注册同名渲染器；工具 schema、说明、校验、摘要都由注册表生成，主流程不按 `type` 分支。媒体类的文件校验共用 `media.ts`，组件只给文件头识别规则和大小上限。
+- 桌面的 GenUI 输入组件实现 `field()`，草稿统一是协议的 `GenuiValue`，用 `Context` 的 `Value`、`SetValue` 读写；必填检查、定位缺项和提交只认这一层，新增输入组件不改提交流程。草稿放在按会话保存的 `Store` 里，卡片滚出视口不丢；等待中的卡片由 `Hold` 标记，不参与 128 张的淘汰。
+- 等待 `ask_with_ui` 时输入框沿用普通草稿，不进 ask 的答题模式：发送走 `respond_genui` 的 `replied`，附件与粘贴内容一起带上，`/` 和 `!` 当普通文字，失败时放回原会话的草稿。回复作为工具结果返回，不经过 Pi 的 `input` 事件，所以引用在网关的 `respondGenui` 里展开。
+- 工具进度事件不触发会话状态刷新，等待中的提问由 `Hub.noteWaiting` 在快照和进度两条路径上统一识别，通知、提示条和输入框都以它为准。
 - GenUI 的结构校验放在 `prepareArguments`，抢在 Pi 按 schema 做类型转换之前：Pi 会把可选字段里的 `null` 转成字符串，错误信息也不带元素 id。
 - 模型工具只走 Pi `ModelRuntime` 里已登录的服务商，不收自定义密钥和地址。服务商报错不算工具抛错，`stopReason` 和 `errorMessage` 原样交给模型，已经生成的图照样落盘。
 - 生成的图存在数据目录的 `generated-images/<会话 id>/`，用新文件名写入、不覆盖。回给模型的图先用 Pi 的 `resizeImage` 缩到上限内，`details` 只记路径和类型。桌面优先读原图，文件没了就退回会话里那份缩小的图；删除会话不删图，分叉出去的会话和用户可能还在用。

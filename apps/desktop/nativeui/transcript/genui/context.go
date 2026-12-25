@@ -19,10 +19,13 @@ type Host struct {
 	Markdown  func(key, text string)
 	OpenImage func(src ui.ImageSource, title string)
 	HoldPlace func()
+	Answering *ui.Signal[string]
+	Respond   func(callID string, outcome gateway.GenuiOutcome)
+	Reply     func(key string, card *session.GenuiCard)
 }
 
 func NewHost(ts *theme.ThemeState, images *kit.ImageStore) *Host {
-	return &Host{Theme: ts, Renderers: Builtins(), Locals: NewStore(storeLimit), Images: images}
+	return &Host{Theme: ts, Renderers: Builtins(), Locals: NewStore(storeLimit), Images: images, Answering: ui.NewSignal("")}
 }
 
 type Context struct {
@@ -39,15 +42,6 @@ func (c Context) Key(name string) string {
 
 func (c Context) State() session.GenuiState {
 	return c.card().State
-}
-
-func (c Context) Value() (gateway.GenuiValue, bool) {
-	card := c.card()
-	if card.State != session.GenuiSubmitted || card.Outcome == nil {
-		return gateway.GenuiValue{}, false
-	}
-	v, ok := card.Outcome.Values[c.Element.ID]
-	return v, ok
 }
 
 func (c Context) MediaPath(source gateway.GenuiMediaSource) (string, bool) {
@@ -75,11 +69,22 @@ func (c Context) childMinWidth(ids []string) float32 {
 func (c Context) child(id string) {
 	n := c.plan.nodes[id]
 	c.Element = n.element
-	ui.Box().Key(c.Key("el")).Style(style.Width(style.Fill), style.MinWidth(0), style.NoShrink(true)).Children(func() {
+	n.box = ui.Box().Key(c.Key("el")).Style(style.Width(style.Fill), style.MinWidth(0), style.NoShrink(true))
+	n.box.Children(func() {
 		if n.err != nil {
 			viewPlaceholder(c)
 			return
 		}
 		n.parsed.draw(c)
+	})
+}
+
+func holdOnChange[T comparable](c Context, get func() T) {
+	mounted := false
+	ui.Watch(get, func(_, _ T) {
+		if mounted {
+			c.HoldPlace()
+		}
+		mounted = true
 	})
 }

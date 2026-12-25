@@ -295,7 +295,7 @@
   "imagePreviewIndex": "预览{title} {index}",
   "imageZoomHint": "点击放大预览",
   "boardAnswered": "已回答",
-  "boardDeclined": "已拒绝回答",
+  "boardDeclined": "已跳过",
   "boardMultiple": "多选",
   "activityWorking": "正在工作",
   "linkCopy": "复制链接",
@@ -1756,5 +1756,12 @@
   "genuiMediaMissing": "文件不存在或无法读取",
   "genuiShowAllRows": "显示全部 {count} 行",
   "genuiTable": "表格",
-  "genuiChart": "图表"
+  "genuiChart": "图表",
+  "genuiMissing": "还差 {count} 项必填",
+  "genuiGoFill": "去填写「{label}」",
+  "genuiOptional": "选填",
+  "genuiClearChoice": "清除选择",
+  "genuiJump": "跳到问题",
+  "composerPlaceholderReply": "也可以直接在这里回复，Enter 发送",
+  "composerReply": "回复"
 }

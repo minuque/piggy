@@ -34,6 +34,7 @@ type State struct {
 	Subagents      *SubagentBar
 	Attention      *AttentionBar
 	KeysLive       func() bool
+	Genui          *ui.Signal[session.WaitingQuestion]
 }
 
 func NewState() *State {
@@ -54,6 +55,7 @@ func NewState() *State {
 		hasAttachments: ui.NewSignal(false),
 		Subagents:      newSubagentBar(),
 		Attention:      newAttentionBar(),
+		Genui:          ui.NewSignal(session.WaitingQuestion{}),
 	}
 }
 
@@ -79,6 +81,7 @@ func (s *State) SyncHub(hub *session.Hub) {
 			s.SyncStepInput(b, step)
 		}
 	}
+	s.Genui.Set(hub.WaitingGenui())
 	s.external.Set(hub.ActiveExternalTurn())
 	s.Subagents.Sync(hub)
 	s.Attention.Sync(hub)

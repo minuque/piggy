@@ -218,16 +218,6 @@ func (h *Hub) ApplySessionSnapshot(snap gateway.SessionSnapshot) {
 	b.dropEchoesInQueue(snap.Queue, h.AttachmentKey)
 	h.settleQueueEdit(b, snap.Queue)
 	h.claimSentImages(b, snap.Transcript)
-	waitingAsk := ""
-	if h.IsSessionRunning(snap.ID) {
-		if ask := AskBoard(b.Items()); ask != nil {
-			waitingAsk = ask.ID
-			if ask.ID != b.waitingAsk {
-				h.emitSessionEvent("input", snap.ID, h.sessionNotificationTitle(snap.ID), ask.Questions[0].Question)
-			}
-		}
-	}
-	b.waitingAsk = waitingAsk
 	if snap.Attached {
 		b.Attached = true
 	}
@@ -256,6 +246,7 @@ func (h *Hub) ApplySessionSnapshot(snap gateway.SessionSnapshot) {
 		h.emitTimelineChanged()
 		h.emitStateChanged()
 	}
+	h.noteWaiting(b)
 	if nameChanged {
 		h.emitSessionsChanged()
 	}
@@ -295,6 +286,9 @@ func (h *Hub) ApplySessionProgress(sessionID string, progress gateway.Transcript
 		h.Transcript = b.Transcript
 		h.TranscriptItems = b.Items()
 		h.emitStreamDelta()
+	}
+	if progress.Item != nil && progress.Item.Role == "tool" {
+		h.noteWaiting(b)
 	}
 }
 

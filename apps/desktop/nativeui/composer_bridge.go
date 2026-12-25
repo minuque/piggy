@@ -135,6 +135,10 @@ func (w *Workbench) addNote(entryID, quote, comment string, send bool) {
 	}
 }
 
+func (w *Workbench) focusTakesSpace() bool {
+	return !w.chatArea.Focused() && !w.transcript.ListFocused() && !ui.Current().FocusSelectsText()
+}
+
 func (w *Workbench) handleChatKey(ev ui.KeyEvent) bool {
 	if ev.Key == ui.KeyV && ev.Mods == ui.Cmd {
 		if !w.redirectToComposerAllowed() || w.shortcutClaimed(ev) {
@@ -143,7 +147,7 @@ func (w *Workbench) handleChatKey(ev ui.KeyEvent) bool {
 		composer.PasteAtEnd(w.themeState, w.composer, w.hub)
 		return true
 	}
-	if !printableKey(ev) {
+	if !printableKey(ev) || ev.Key == ui.KeySpace && w.focusTakesSpace() {
 		return false
 	}
 	if !w.redirectToComposerAllowed() || w.printableKeyClaimed(ev) {

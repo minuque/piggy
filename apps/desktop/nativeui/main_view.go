@@ -490,8 +490,9 @@ func (w *Workbench) viewMain() {
 					hasSubagents := func() bool { return w.board.Subagents.Shown() && !w.board.HasActive() }
 					hasQueue := func() bool { return len(w.composer.Queue.Items.Get()) > 0 }
 					hasBoard := w.board.HasActive
+					hasGenui := w.board.GenuiHintShown
 					hasTray := func() bool {
-						return hasNotices() || hasExtBanner() || hasSubagents() || hasQueue() || hasBoard()
+						return hasNotices() || hasExtBanner() || hasSubagents() || hasQueue() || hasGenui() || hasBoard()
 					}
 					traySection := func(shown, hasPrev func() bool, body func()) {
 						ui.Show(shown, func() {
@@ -537,6 +538,11 @@ func (w *Workbench) viewMain() {
 								return hasNotices() || hasExtBanner() || hasSubagents()
 							}, func() {
 								composer.ViewQueueTray(w.themeState, w.composer, w.hub, hasBoard)
+							})
+							traySection(hasGenui, func() bool {
+								return hasNotices() || hasExtBanner() || hasSubagents() || hasQueue()
+							}, func() {
+								board.ViewGenuiHint(w.board, func(callID string) { w.transcript.RevealGenui(callID) })
 							})
 							traySection(hasBoard, func() bool {
 								return hasNotices() || hasExtBanner() || hasSubagents() || hasQueue()

@@ -30,6 +30,10 @@ func (s *State) ScrollToEnd() {
 	s.startGlide(s.activePane, pendingGlide{end: true, align: style.End})
 }
 
+func (s *State) ListFocused() bool {
+	return s.activePane.listEl != nil && s.activePane.listEl.Focused()
+}
+
 func (s *State) stickToEnd() {
 	p := s.activePane
 	if p.listEl == nil || p.listEl.AtEnd() {

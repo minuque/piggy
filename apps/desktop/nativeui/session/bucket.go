@@ -72,6 +72,7 @@ type Bucket struct {
 	restoredRefs    map[string]savedAttachment
 	lastViewed      int64
 	waitingAsk      string
+	answeringGenui  string
 }
 
 func NewBucket(id string) *Bucket {

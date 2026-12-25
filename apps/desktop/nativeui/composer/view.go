@@ -83,6 +83,9 @@ func composerPlaceholder(st *State) string {
 	if st.ShellMode() {
 		return locales.ComposerPlaceholderShell()
 	}
+	if st.replies() {
+		return locales.ComposerPlaceholderReply()
+	}
 	if st.StreamingSig.Get() {
 		return locales.ComposerPlaceholderRunning()
 	}
@@ -395,7 +398,11 @@ func viewActionButtons(ts *theme.ThemeState, st *State, hub *session.Hub) {
 	ui.Show(func() bool { return st.AnswerSig.Get().Key != "" }, func() {
 		viewSendButton(ts, "submit-answer", "send", st.Answers.SubmitLabel, st.Answers.CanSubmit, st.Answers.Submit)
 	}, func() {
-		viewDraftActions(ts, st, hub, hasPayload)
+		ui.Show(st.replies, func() {
+			viewReplyActions(ts, st, hub, hasPayload)
+		}, func() {
+			viewDraftActions(ts, st, hub, hasPayload)
+		})
 	})
 }
 

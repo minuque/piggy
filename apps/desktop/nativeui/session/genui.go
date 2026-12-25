@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
-	"maps"
+	"reflect"
 	"slices"
 
 	"github.com/minuque/piggy/apps/desktop/locales"
@@ -27,6 +27,8 @@ type GenuiCard struct {
 	Surface *gateway.GenuiSurface
 	Outcome *gateway.GenuiOutcome
 	State   GenuiState
+	Reply   *ParsedUserMessage
+	Images  []gateway.ContentPart
 }
 
 var genuiVerbs = map[string][2]func() string{
@@ -42,6 +44,9 @@ func describeGenuiTool(entry *ToolCallEntry) *ToolCallEntry {
 	entry.Verb, entry.LiveVerb = verbs[0](), verbs[1]()
 	entry.Genui = genuiCardOf(entry)
 	if entry.Genui != nil {
+		if entry.Genui.Reply != nil {
+			entry.Images = nil
+		}
 		entry.Target = genuiTarget(entry.Genui.Surface)
 		return entry
 	}
@@ -72,6 +77,10 @@ func genuiCardOf(entry *ToolCallEntry) *GenuiCard {
 		if asks {
 			card.Outcome = details.Outcome
 			card.State = genuiAskState(details.Outcome, entry.Running)
+			if card.State == GenuiReplied {
+				reply := ParseUserMessage(details.Outcome.Text, len(entry.Images))
+				card.Reply, card.Images = &reply, entry.Images
+			}
 		}
 		return card
 	}
@@ -142,15 +151,5 @@ func SameGenuiCard(a, b *GenuiCard) bool {
 		return true
 	}
 	return a != nil && b != nil && a.CallID == b.CallID && a.State == b.State &&
-		sameGenuiOutcome(a.Outcome, b.Outcome) && SameGenuiSurface(a.Surface, b.Surface)
-}
-
-func sameGenuiOutcome(a, b *gateway.GenuiOutcome) bool {
-	if a == nil || b == nil {
-		return a == b
-	}
-	return a.Status == b.Status && a.Text == b.Text &&
-		maps.EqualFunc(a.Values, b.Values, func(x, y gateway.GenuiValue) bool {
-			return x.Kind == y.Kind && x.Text == y.Text && slices.Equal(x.Selected, y.Selected)
-		})
+		reflect.DeepEqual(a.Outcome, b.Outcome) && reflect.DeepEqual(a.Images, b.Images) && SameGenuiSurface(a.Surface, b.Surface)
 }

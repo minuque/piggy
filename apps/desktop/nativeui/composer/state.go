@@ -86,6 +86,7 @@ type State struct {
 	Multiline            *ui.Signal[bool]
 	RichText             *ui.Signal[bool]
 	StreamingSig         *ui.Signal[bool]
+	ReplyingSig          *ui.Signal[bool]
 	StoppingSig          *ui.Signal[bool]
 	DisabledSig          *ui.Signal[bool]
 	ReadonlySig          *ui.Signal[bool]
@@ -151,6 +152,7 @@ func NewState() *State {
 		Multiline:            ui.NewSignal(false),
 		RichText:             ui.NewSignal(true),
 		StreamingSig:         ui.NewSignal(false),
+		ReplyingSig:          ui.NewSignal(false),
 		StoppingSig:          ui.NewSignal(false),
 		DisabledSig:          ui.NewSignal(true),
 		ReadonlySig:          ui.NewSignal(false),
@@ -433,6 +435,7 @@ func (s *State) SyncHub(ts *theme.ThemeState, hub *session.Hub) {
 	s.SubagentSig.Set(Subagent{Name: name, Archived: archived})
 	s.UnfinishedSig.Set(unfinished)
 	s.StreamingSig.Set(streaming)
+	s.syncReplying(hub)
 	s.ReadonlySig.Set(readonly)
 	if readonly != prevReadonly {
 		if trig := s.Trigger.Peek(); trig != nil && trig.Kind == "slash" {
