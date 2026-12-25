@@ -49,6 +49,38 @@ func checkAgentWrite(tab *Tab, id string) *gateway.HostResponse {
 	return nil
 }
 
+func (s *State) readyTab(req gateway.HostRequest) (*Tab, *gateway.HostResponse) {
+	tab := s.findTab(req.Call.SessionID, req.Call.TabID)
+	if tab == nil {
+		r := gateway.HostResultErr(req.ID, "not_found", "Browser tab not found: "+req.Call.TabID)
+		return nil, &r
+	}
+	if err := s.resume(tab, defaultBrowseTimeout); err != nil {
+		r := gateway.HostResultErr(req.ID, "unavailable", err.Error())
+		return nil, &r
+	}
+	return tab, nil
+}
+
+func (s *State) writableTab(req gateway.HostRequest) (*Tab, *gateway.HostResponse) {
+	if tab := s.findTab(req.Call.SessionID, req.Call.TabID); tab != nil {
+		if denied := checkAgentWrite(tab, req.ID); denied != nil {
+			return nil, denied
+		}
+	}
+	return s.readyTab(req)
+}
+
+func (s *State) summarize(tab *Tab, update func()) *gateway.BrowserTabSummary {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if update != nil {
+		update()
+	}
+	sum := tab.summaryLocked()
+	return &sum
+}
+
 func (s *State) HandleHostRequest(req gateway.HostRequest) gateway.HostResponse {
 	call := req.Call
 	switch call.Op {
@@ -151,26 +183,18 @@ func (s *State) handleOpen(req gateway.HostRequest) gateway.HostResponse {
 	if tab.View != nil && loadCh != nil {
 		_ = settleLoad(tab.View.Page(), loadCh, defaultBrowseTimeout)
 	}
-	s.mu.Lock()
-	sum := tab.summaryLocked()
-	s.mu.Unlock()
+	sum := s.summarize(tab, nil)
 	return gateway.HostResultOK(req.ID, gateway.HostCallResult{
 		Op:  call.Op,
-		Tab: &sum,
+		Tab: sum,
 	})
 }
 
 func (s *State) handleNavigate(req gateway.HostRequest) gateway.HostResponse {
 	call := req.Call
-	tab := s.findTab(call.SessionID, call.TabID)
-	if tab == nil {
-		return gateway.HostResultErr(req.ID, "not_found", "Browser tab not found: "+call.TabID)
-	}
-	if denied := checkAgentWrite(tab, req.ID); denied != nil {
-		return *denied
-	}
-	if err := s.resume(tab, defaultBrowseTimeout); err != nil {
-		return gateway.HostResultErr(req.ID, "unavailable", err.Error())
+	tab, refused := s.writableTab(req)
+	if refused != nil {
+		return *refused
 	}
 	page := tab.View.Page()
 	var loadCh <-chan error
@@ -209,40 +233,28 @@ func (s *State) handleNavigate(req gateway.HostRequest) gateway.HostResponse {
 	if err := settleLoad(page, loadCh, defaultBrowseTimeout); err != nil {
 		return gateway.HostResultErr(req.ID, "internal_error", err.Error())
 	}
-	s.mu.Lock()
-	sum := tab.summaryLocked()
-	s.mu.Unlock()
-	return gateway.HostResultOK(req.ID, gateway.HostCallResult{Op: call.Op, Tab: &sum})
+	sum := s.summarize(tab, nil)
+	return gateway.HostResultOK(req.ID, gateway.HostCallResult{Op: call.Op, Tab: sum})
 }
 
 func (s *State) handleSnapshot(req gateway.HostRequest) gateway.HostResponse {
 	call := req.Call
-	tab := s.findTab(call.SessionID, call.TabID)
-	if tab == nil {
-		return gateway.HostResultErr(req.ID, "not_found", "Browser tab not found: "+call.TabID)
-	}
-	if err := s.resume(tab, defaultBrowseTimeout); err != nil {
-		return gateway.HostResultErr(req.ID, "unavailable", err.Error())
-	}
-	val, err := evalPage(tab.View.Page(), buildActionScript(pageActionParams{
-		Op:       "snapshot",
-		Selector: call.Selector,
-		Timeout:  8000,
-	}), defaultBrowseTimeout)
-	if err != nil {
-		return gateway.HostResultErr(req.ID, "internal_error", err.Error())
+	tab, refused := s.readyTab(req)
+	if refused != nil {
+		return *refused
 	}
 	var parsed struct {
 		Snapshot string                        `json:"snapshot"`
 		Errors   []gateway.BrowserConsoleEntry `json:"errors"`
 	}
-	if raw, mErr := json.Marshal(val); mErr == nil {
-		_ = json.Unmarshal(raw, &parsed)
+	if err := runAction(tab, pageActionParams{
+		Op:       "snapshot",
+		Selector: call.Selector,
+		Timeout:  8000,
+	}, defaultBrowseTimeout, &parsed); err != nil {
+		return gateway.HostResultErr(req.ID, "internal_error", err.Error())
 	}
-	s.mu.Lock()
-	tab.ErrorCount = len(parsed.Errors)
-	sum := tab.summaryLocked()
-	s.mu.Unlock()
+	sum := s.summarize(tab, func() { tab.ErrorCount = len(parsed.Errors) })
 	s.bump()
 
 	var shot string
@@ -253,7 +265,7 @@ func (s *State) handleSnapshot(req gateway.HostRequest) gateway.HostResponse {
 	}
 	return gateway.HostResultOK(req.ID, gateway.HostCallResult{
 		Op:               call.Op,
-		Tab:              &sum,
+		Tab:              sum,
 		Snapshot:         parsed.Snapshot,
 		Errors:           parsed.Errors,
 		ScreenshotBase64: shot,
@@ -262,21 +274,18 @@ func (s *State) handleSnapshot(req gateway.HostRequest) gateway.HostResponse {
 
 func (s *State) handleAct(req gateway.HostRequest) gateway.HostResponse {
 	call := req.Call
-	tab := s.findTab(call.SessionID, call.TabID)
-	if tab == nil {
-		return gateway.HostResultErr(req.ID, "not_found", "Browser tab not found: "+call.TabID)
-	}
-	if denied := checkAgentWrite(tab, req.ID); denied != nil {
-		return *denied
-	}
-	if err := s.resume(tab, defaultBrowseTimeout); err != nil {
-		return gateway.HostResultErr(req.ID, "unavailable", err.Error())
+	tab, refused := s.writableTab(req)
+	if refused != nil {
+		return *refused
 	}
 	timeout := time.Duration(call.TimeoutMs) * time.Millisecond
 	if timeout <= 0 {
 		timeout = 10 * time.Second
 	}
-	val, err := evalPage(tab.View.Page(), buildActionScript(pageActionParams{
+	var parsed struct {
+		Output string `json:"output"`
+	}
+	if err := runAction(tab, pageActionParams{
 		Op:       "act",
 		Action:   call.Action,
 		Ref:      call.Ref,
@@ -286,34 +295,22 @@ func (s *State) handleAct(req gateway.HostRequest) gateway.HostResponse {
 		Enter:    call.Enter,
 		DeltaY:   call.DeltaY,
 		Timeout:  int(timeout.Milliseconds()),
-	}), timeout)
-	if err != nil {
+	}, timeout, &parsed); err != nil {
 		return gateway.HostResultErr(req.ID, "internal_error", err.Error())
 	}
-	var parsed struct {
-		Output string `json:"output"`
-	}
-	if raw, mErr := json.Marshal(val); mErr == nil {
-		_ = json.Unmarshal(raw, &parsed)
-	}
-	s.mu.Lock()
-	sum := tab.summaryLocked()
-	s.mu.Unlock()
+	sum := s.summarize(tab, nil)
 	return gateway.HostResultOK(req.ID, gateway.HostCallResult{
 		Op:     call.Op,
-		Tab:    &sum,
+		Tab:    sum,
 		Output: new(parsed.Output),
 	})
 }
 
 func (s *State) handleWait(req gateway.HostRequest) gateway.HostResponse {
 	call := req.Call
-	tab := s.findTab(call.SessionID, call.TabID)
-	if tab == nil {
-		return gateway.HostResultErr(req.ID, "not_found", "Browser tab not found: "+call.TabID)
-	}
-	if err := s.resume(tab, defaultBrowseTimeout); err != nil {
-		return gateway.HostResultErr(req.ID, "unavailable", err.Error())
+	tab, refused := s.readyTab(req)
+	if refused != nil {
+		return *refused
 	}
 	timeout := time.Duration(call.TimeoutMs) * time.Millisecond
 	if timeout <= 0 {
@@ -321,90 +318,68 @@ func (s *State) handleWait(req gateway.HostRequest) gateway.HostResponse {
 	}
 	if call.Text == "" && call.Selector == "" && call.Ref == "" {
 		err := settleLoad(tab.View.Page(), nil, timeout)
-		s.mu.Lock()
-		sum := tab.summaryLocked()
-		s.mu.Unlock()
+		sum := s.summarize(tab, nil)
 		return gateway.HostResultOK(req.ID, gateway.HostCallResult{
 			Op:      call.Op,
-			Tab:     &sum,
+			Tab:     sum,
 			Matched: err == nil,
 		})
 	}
-	val, err := evalPage(tab.View.Page(), buildActionScript(pageActionParams{
+	var parsed struct {
+		Matched bool `json:"matched"`
+	}
+	if err := runAction(tab, pageActionParams{
 		Op:       "wait",
 		Text:     call.Text,
 		Selector: call.Selector,
 		Ref:      call.Ref,
 		Timeout:  int(timeout.Milliseconds()),
-	}), timeout)
-	if err != nil {
+	}, timeout, &parsed); err != nil {
 		return gateway.HostResultErr(req.ID, "internal_error", err.Error())
 	}
-	var parsed struct {
-		Matched bool `json:"matched"`
-	}
-	if raw, mErr := json.Marshal(val); mErr == nil {
-		_ = json.Unmarshal(raw, &parsed)
-	}
-	s.mu.Lock()
-	sum := tab.summaryLocked()
-	s.mu.Unlock()
+	sum := s.summarize(tab, nil)
 	return gateway.HostResultOK(req.ID, gateway.HostCallResult{
 		Op:      call.Op,
-		Tab:     &sum,
+		Tab:     sum,
 		Matched: parsed.Matched,
 	})
 }
 
 func (s *State) handleConsole(req gateway.HostRequest) gateway.HostResponse {
 	call := req.Call
-	tab := s.findTab(call.SessionID, call.TabID)
-	if tab == nil {
-		return gateway.HostResultErr(req.ID, "not_found", "Browser tab not found: "+call.TabID)
-	}
-	if err := s.resume(tab, defaultBrowseTimeout); err != nil {
-		return gateway.HostResultErr(req.ID, "unavailable", err.Error())
-	}
-	val, err := evalPage(tab.View.Page(), buildActionScript(pageActionParams{
-		Op:    "console",
-		Clear: call.Clear,
-	}), defaultBrowseTimeout)
-	if err != nil {
-		return gateway.HostResultErr(req.ID, "internal_error", err.Error())
+	tab, refused := s.readyTab(req)
+	if refused != nil {
+		return *refused
 	}
 	var parsed struct {
 		Entries []gateway.BrowserConsoleEntry `json:"entries"`
 	}
-	if raw, mErr := json.Marshal(val); mErr == nil {
-		_ = json.Unmarshal(raw, &parsed)
+	if err := runAction(tab, pageActionParams{
+		Op:    "console",
+		Clear: call.Clear,
+	}, defaultBrowseTimeout, &parsed); err != nil {
+		return gateway.HostResultErr(req.ID, "internal_error", err.Error())
 	}
-	s.mu.Lock()
-	if call.Clear {
-		tab.ErrorCount = 0
-	} else {
-		tab.ErrorCount = len(parsed.Entries)
-	}
-	sum := tab.summaryLocked()
-	s.mu.Unlock()
+	sum := s.summarize(tab, func() {
+		if call.Clear {
+			tab.ErrorCount = 0
+		} else {
+			tab.ErrorCount = len(parsed.Entries)
+		}
+	})
 	s.bump()
 	return gateway.HostResultOK(req.ID, gateway.HostCallResult{
 		Op:      call.Op,
-		Tab:     &sum,
+		Tab:     sum,
 		Entries: parsed.Entries,
 	})
 }
 
 func (s *State) handleEval(req gateway.HostRequest) gateway.HostResponse {
 	call := req.Call
-	tab := s.findTab(call.SessionID, call.TabID)
-	if tab == nil {
-		return gateway.HostResultErr(req.ID, "not_found", "Browser tab not found: "+call.TabID)
-	}
-	if denied := checkAgentWrite(tab, req.ID); denied != nil {
-		return *denied
-	}
-	if err := s.resume(tab, defaultBrowseTimeout); err != nil {
-		return gateway.HostResultErr(req.ID, "unavailable", err.Error())
+	tab, refused := s.writableTab(req)
+	if refused != nil {
+		return *refused
 	}
 	if strings.TrimSpace(call.Expression) == "" {
 		return gateway.HostResultErr(req.ID, "invalid_request", "Empty expression")
@@ -418,12 +393,10 @@ func (s *State) handleEval(req gateway.HostRequest) gateway.HostResponse {
 		return gateway.HostResultErr(req.ID, "internal_error", err.Error())
 	}
 	text := formatEvalValue(val)
-	s.mu.Lock()
-	sum := tab.summaryLocked()
-	s.mu.Unlock()
+	sum := s.summarize(tab, nil)
 	return gateway.HostResultOK(req.ID, gateway.HostCallResult{
 		Op:    call.Op,
-		Tab:   &sum,
+		Tab:   sum,
 		Value: text,
 	})
 }
@@ -458,6 +431,17 @@ func evalPage(page *mygo.Page, script string, timeout time.Duration) (any, error
 		return nil, err
 	}
 	return v, nil
+}
+
+func runAction(tab *Tab, params pageActionParams, timeout time.Duration, out any) error {
+	val, err := evalPage(tab.View.Page(), buildActionScript(params), timeout)
+	if err != nil {
+		return err
+	}
+	if raw, err := json.Marshal(val); err == nil {
+		_ = json.Unmarshal(raw, out)
+	}
+	return nil
 }
 
 func (s *State) capturePNG(tab *Tab) ([]byte, error) {
