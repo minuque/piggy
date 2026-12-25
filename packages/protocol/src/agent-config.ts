@@ -132,6 +132,99 @@ export interface ExtensionCapability {
   description: string
 }
 
+export type ExtensionOverviewTone = "neutral" | "accent" | "cyan" | "success" | "warning" | "danger"
+
+export interface ExtensionOverviewHighlight {
+  kicker: string
+  title: string
+  description: string
+}
+
+export interface ExtensionOverviewNode {
+  id: string
+  col: number
+  row: number
+  title: string
+  subtitle?: string
+  badge?: string
+  tone?: ExtensionOverviewTone
+  detail: string
+}
+
+export interface ExtensionOverviewEdge {
+  from: string
+  to: string
+  label?: string
+  tone?: ExtensionOverviewTone
+  dashed?: boolean
+}
+
+export interface ExtensionOverviewPreviewLine {
+  text: string
+  meta?: string
+  tone?: ExtensionOverviewTone
+  selected?: boolean
+}
+
+export interface ExtensionOverviewPreview {
+  kind: "chat" | "board" | "doc" | "terminal"
+  header: string
+  badge?: string
+  badgeTone?: ExtensionOverviewTone
+  lines: ExtensionOverviewPreviewLine[]
+  actionHint?: string
+}
+
+export interface ExtensionOverviewStep {
+  id: string
+  label: string
+  title: string
+  description: string
+  activeNodes?: string[]
+  activeEdges?: number[]
+  preview?: ExtensionOverviewPreview
+}
+
+export interface ExtensionOverviewSandboxOption {
+  id: string
+  label: string
+  description?: string
+  resultTitle: string
+  resultText: string
+  resultTone?: ExtensionOverviewTone
+  previewLines?: ExtensionOverviewPreviewLine[]
+}
+
+export interface ExtensionOverviewSandbox {
+  kind: "choice" | "actions"
+  prompt: string
+  header?: string
+  options: ExtensionOverviewSandboxOption[]
+  allowCustom?: boolean
+  customPlaceholder?: string
+}
+
+export interface ExtensionOverviewInteractive {
+  kind: "flow" | "walkthrough"
+  nodes?: ExtensionOverviewNode[]
+  edges?: ExtensionOverviewEdge[]
+  steps: ExtensionOverviewStep[]
+  sandbox?: ExtensionOverviewSandbox
+}
+
+export interface ExtensionOverviewArchitecture {
+  title?: string
+  caption?: string
+  mermaid: string
+}
+
+export interface ExtensionOverview {
+  summary?: string
+  interactive?: ExtensionOverviewInteractive
+  architecture?: ExtensionOverviewArchitecture
+  highlights?: ExtensionOverviewHighlight[]
+}
+
 export interface ExtensionDetailView {
   readme: string
   loaded: boolean
@@ -139,6 +232,7 @@ export interface ExtensionDetailView {
   commands: ExtensionCapability[]
   error?: string
   diagnostics?: ExtensionDiagnostic[]
+  overview?: ExtensionOverview
   settings?: ExtensionSettingField[]
   config?: Record<string, unknown>
   inheritedConfig?: Record<string, unknown>

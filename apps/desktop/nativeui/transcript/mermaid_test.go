@@ -9,6 +9,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
@@ -109,7 +110,7 @@ func TestRenderMermaidCommonDiagramsAndTheme(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			doc, err := renderMermaidSVG(tc.src, "monospace", 13)
+			doc, err := kit.RenderMermaidSourceSVG(tc.src, "monospace", 13)
 			if err != nil {
 				t.Fatalf("render %s failed: %v", tc.name, err)
 			}
@@ -142,7 +143,7 @@ func TestAdaptMermaidSVGExpandsColorMixAndRadius(t *testing.T) {
 	raw := `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80" style="--_bg:var(--pele-bg,#fff);--_a:var(--pele-surface-alt,#e6e6e6)">` +
 		`<rect x="0" y="0" width="120" height="80" fill="color-mix(in srgb,var(--_a) 50%,var(--_bg))" style="rx:var(--_r)"/>` +
 		`<rect x="10" y="10" width="40" height="20" style="rx:var(--_r);fill:var(--_bg)"/></svg>`
-	adapted := adaptMermaidSVG(raw)
+	adapted := kit.AdaptMermaidSVG(raw)
 	if strings.Contains(adapted, "color-mix(") {
 		t.Fatalf("expected color-mix to be expanded, got: %s", adapted)
 	}
@@ -181,16 +182,16 @@ func TestMarkdownMermaidStreamingToggleAndFallback(t *testing.T) {
 	}, 800, 600)
 
 	tt.Advance(500 * time.Millisecond)
-	if len(st.mermaidCache) != 0 {
-		t.Fatalf("open streaming fence should not invoke pele render yet, cache=%d", len(st.mermaidCache))
+	if st.mermaidCache.Len() != 0 {
+		t.Fatalf("open streaming fence should not invoke pele render yet, cache=%d", st.mermaidCache.Len())
 	}
 
 	text.Set("```mermaid\nflowchart LR\n  A[开始] --> B[结束]\n```\n")
 	done.Set(true)
 	tt.Advance(time.Second)
 
-	if len(st.mermaidCache) != 1 {
-		t.Fatalf("closed mermaid fence should render and cache once, cache=%d", len(st.mermaidCache))
+	if st.mermaidCache.Len() != 1 {
+		t.Fatalf("closed mermaid fence should render and cache once, cache=%d", st.mermaidCache.Len())
 	}
 	if err := tt.Click("查看源码"); err != nil {
 		t.Fatalf("toggle to source view: %v", err)
@@ -252,14 +253,14 @@ func TestMarkdownMermaidDialectFences(t *testing.T) {
 	}, 900, 900)
 	tt.Frame()
 
-	if len(st.mermaidCache) != 3 {
-		t.Fatalf("expected all 3 dialect mermaid fences to render and cache, got %d", len(st.mermaidCache))
+	if st.mermaidCache.Len() != 3 {
+		t.Fatalf("expected all 3 dialect mermaid fences to render and cache, got %d", st.mermaidCache.Len())
 	}
-	for k, entry := range st.mermaidCache {
-		if entry.err != nil || entry.svg == nil {
-			t.Fatalf("dialect fence failed to render: key=%q err=%v", k, entry.err)
+	for k, entry := range st.mermaidCache.Entries() {
+		if entry.Err != nil || entry.SVG == nil {
+			t.Fatalf("dialect fence failed to render: key=%q err=%v", k, entry.Err)
 		}
-		if unsup := entry.svg.Unsupported(); len(unsup) > 0 {
+		if unsup := entry.SVG.Unsupported(); len(unsup) > 0 {
 			t.Fatalf("dialect fence produced unsupported SVG features %v", unsup)
 		}
 	}
@@ -397,7 +398,7 @@ func TestMermaidFullscreenLightboxInteractions(t *testing.T) {
 func TestAdaptMermaidSVGUsesMermaidPaletteAndRadius4(t *testing.T) {
 	raw := `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80" style="--_bg:var(--pele-bg,#fff);--_a:var(--pele-surface-alt,#e6e6e6)">` +
 		`<rect x="10" y="10" width="40" height="20" style="rx:var(--_r);fill:var(--_bg)"/></svg>`
-	adapted := adaptMermaidSVG(raw)
+	adapted := kit.AdaptMermaidSVG(raw)
 	if !strings.Contains(adapted, `rx="4"`) || !strings.Contains(adapted, `--pele-radius:4px;`) {
 		t.Fatalf("expected radius 4 in adapted mermaid svg, got %s", adapted)
 	}

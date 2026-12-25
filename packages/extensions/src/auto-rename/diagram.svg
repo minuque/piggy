@@ -1,12 +1,110 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 180" width="560" height="180" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13">
-<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8b90a0"/></marker></defs>
-<rect x="18" y="65" width="114" height="50" rx="10" fill="rgba(139,144,160,0.10)" stroke="#8b90a0" stroke-width="1.5"/>
-<text x="75" y="95" text-anchor="middle" fill="#8b90a0">first turn</text>
-<line x1="136" y1="90" x2="174" y2="90" stroke="#8b90a0" stroke-width="1.5" marker-end="url(#a)"/>
-<rect x="178" y="65" width="154" height="50" rx="10" fill="rgba(110,121,214,0.12)" stroke="#6e79d6" stroke-width="1.5"/>
-<text x="255" y="95" text-anchor="middle" fill="#6e79d6">title model</text>
-<line x1="336" y1="90" x2="374" y2="90" stroke="#8b90a0" stroke-width="1.5" marker-end="url(#a)"/>
-<rect x="378" y="65" width="164" height="50" rx="10" fill="rgba(110,121,214,0.12)" stroke="#6e79d6" stroke-width="1.5"/>
-<text x="460" y="95" text-anchor="middle" fill="#6e79d6">setSessionName</text>
-<text x="280" y="142" text-anchor="middle" fill="#8b90a0" font-size="11">after_first_turn · on_first_message · /auto-rename</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 320" width="760" height="320" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif">
+  <style>
+    :root {
+      --bg: #FFFFFF;
+      --card: #F7F8FA;
+      --border: #D6DAE3;
+      --text: #18181B;
+      --muted: #5F6472;
+      --accent: #5E6AD2;
+      --accent-soft: #EEF0FC;
+      --cyan: #0E7490;
+      --cyan-soft: #ECFEFF;
+      --green: #007A55;
+      --green-soft: #ECFDF5;
+      --amber: #BB4D00;
+      --amber-soft: #FFFBEB;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #121216;
+        --card: #191A20;
+        --border: #2A2D37;
+        --text: #E2E4E8;
+        --muted: #8B90A0;
+        --accent: #7D88EA;
+        --accent-soft: #21243B;
+        --cyan: #22D3EE;
+        --cyan-soft: #142B33;
+        --green: #00D492;
+        --green-soft: #122B24;
+        --amber: #FFB900;
+        --amber-soft: #2E2411;
+      }
+    }
+    .canvas { fill: var(--bg); }
+    .card { fill: var(--card); stroke: var(--border); stroke-width: 1.5; }
+    .card-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.5; }
+    .card-cyan { fill: var(--cyan-soft); stroke: var(--cyan); stroke-width: 1.5; }
+    .card-green { fill: var(--green-soft); stroke: var(--green); stroke-width: 1.5; }
+    .card-amber { fill: var(--amber-soft); stroke: var(--amber); stroke-width: 1.5; }
+    .title { fill: var(--text); font-size: 14px; font-weight: 600; }
+    .label { fill: var(--text); font-size: 12px; font-weight: 600; }
+    .sub { fill: var(--muted); font-size: 11px; }
+    .mono { font-family: var(--mono); font-size: 11px; }
+    .accent { fill: var(--accent); }
+    .cyan { fill: var(--cyan); }
+    .green { fill: var(--green); }
+    .amber { fill: var(--amber); }
+    .pill { fill: var(--bg); stroke: var(--border); stroke-width: 1; }
+    .line-accent { stroke: var(--accent); stroke-width: 1.6; fill: none; }
+    .line-cyan { stroke: var(--cyan); stroke-width: 1.6; fill: none; stroke-dasharray: 5 4; }
+    .line-green { stroke: var(--green); stroke-width: 1.6; fill: none; }
+  </style>
+
+  <defs>
+    <marker id="arr-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M0 1L10 5L0 9z" fill="var(--accent)"/>
+    </marker>
+    <marker id="arr-cyan" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M0 1L10 5L0 9z" fill="var(--cyan)"/>
+    </marker>
+    <marker id="arr-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M0 1L10 5L0 9z" fill="var(--green)"/>
+    </marker>
+  </defs>
+
+  <rect class="canvas" width="760" height="320" rx="14"/>
+
+  <text x="32" y="34" class="title">Auto-rename Sessions · Clear Titles on Turn One</text>
+  <text x="32" y="53" class="sub">Runs quietly in the background · Never overwrites manual names · /auto-rename anytime</text>
+
+  <rect x="32" y="84" width="194" height="74" rx="12" class="card-accent"/>
+  <text x="129" y="111" text-anchor="middle" class="label accent">after_first_turn</text>
+  <text x="129" y="129" text-anchor="middle" class="sub">default · Q + A snippet</text>
+  <text x="129" y="146" text-anchor="middle" class="mono sub">1,200 + 600 chars</text>
+
+  <rect x="32" y="174" width="194" height="74" rx="12" class="card-cyan"/>
+  <text x="129" y="201" text-anchor="middle" class="label cyan">on_first_message</text>
+  <text x="129" y="219" text-anchor="middle" class="sub">async · Q only on send</text>
+  <text x="129" y="236" text-anchor="middle" class="mono sub">optional fast mode</text>
+
+  <rect x="296" y="84" width="168" height="164" rx="12" class="card"/>
+  <text x="380" y="114" text-anchor="middle" class="label">Name Generator</text>
+  <text x="380" y="132" text-anchor="middle" class="sub">fast model + guard</text>
+  <rect x="314" y="148" width="132" height="24" rx="6" class="pill"/>
+  <text x="380" y="164" text-anchor="middle" class="mono sub">thinking: low</text>
+  <rect x="314" y="178" width="132" height="24" rx="6" class="pill"/>
+  <text x="380" y="194" text-anchor="middle" class="mono sub">lang: auto/zh/en</text>
+  <rect x="314" y="208" width="132" height="24" rx="6" class="pill"/>
+  <text x="380" y="224" text-anchor="middle" class="mono amber">keep manual name</text>
+
+  <rect x="534" y="84" width="194" height="74" rx="12" class="card-green"/>
+  <text x="631" y="111" text-anchor="middle" class="label green">Session Title</text>
+  <text x="631" y="129" text-anchor="middle" class="mono green">Login API Debug</text>
+  <text x="631" y="146" text-anchor="middle" class="sub">cleaned · max 48 chars</text>
+
+  <rect x="534" y="174" width="194" height="74" rx="12" class="card-amber"/>
+  <text x="631" y="201" text-anchor="middle" class="label amber">/auto-rename</text>
+  <text x="631" y="219" text-anchor="middle" class="sub">regenerate or set name</text>
+  <text x="631" y="236" text-anchor="middle" class="mono amber">manual override</text>
+
+  <line x1="228" y1="121" x2="292" y2="146" class="line-accent" marker-end="url(#arr-accent)"/>
+  <line x1="228" y1="211" x2="292" y2="186" class="line-cyan" marker-end="url(#arr-cyan)"/>
+  <line x1="466" y1="121" x2="530" y2="121" class="line-green" marker-end="url(#arr-green)"/>
+  <line x1="530" y1="211" x2="466" y2="211" class="line-accent" marker-end="url(#arr-accent)"/>
+
+  <rect x="32" y="268" width="696" height="32" rx="8" class="card"/>
+  <text x="380" y="288" text-anchor="middle" class="sub">Default model fallback or custom provider/model · maxTokens 64 when thinking is off · Existing titles stay if disabled</text>
 </svg>

@@ -1,12 +1,116 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 180" width="560" height="180" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13">
-<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8b90a0"/></marker></defs>
-<rect x="20" y="65" width="110" height="50" rx="10" fill="rgba(110,121,214,0.12)" stroke="#6e79d6" stroke-width="1.5"/>
-<text x="75.0" y="95.0" text-anchor="middle" fill="#6e79d6">agent</text>
-<line x1="135" y1="90" x2="185" y2="90" stroke="#8b90a0" stroke-width="1.5" marker-end="url(#a)"/>
-<rect x="190" y="25" width="200" height="130" rx="10" fill="rgba(139,144,160,0.10)" stroke="#8b90a0" stroke-width="1.5"/>
-<text x="206" y="50" fill="#8b90a0">Which DB?</text>
-<circle cx="214" cy="78" r="6" fill="#6e79d6" stroke="#6e79d6" stroke-width="1.5"/><text x="228" y="82" fill="#6e79d6">Postgres</text><circle cx="214" cy="103" r="6" fill="none" stroke="#8b90a0" stroke-width="1.5"/><text x="228" y="107" fill="#8b90a0">SQLite</text><circle cx="214" cy="128" r="6" fill="none" stroke="#8b90a0" stroke-width="1.5"/><text x="228" y="132" fill="#8b90a0">Other…</text>
-<line x1="395" y1="90" x2="435" y2="90" stroke="#8b90a0" stroke-width="1.5" marker-end="url(#a)"/>
-<rect x="440" y="65" width="100" height="50" rx="10" fill="rgba(110,121,214,0.12)" stroke="#6e79d6" stroke-width="1.5"/>
-<text x="490.0" y="95.0" text-anchor="middle" fill="#6e79d6">tool result</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 320" width="760" height="320">
+  <style>
+    :root {
+      --bg: #FFFFFF;
+      --card: #F7F8FA;
+      --card-elev: #FFFFFF;
+      --border: #D6DAE3;
+      --text: #18181B;
+      --muted: #646975;
+      --accent: #5E6AD2;
+      --accent-soft: #EEF0FC;
+      --cyan: #0E7490;
+      --cyan-soft: #ECFEFF;
+      --green: #007A55;
+      --green-soft: #ECFDF5;
+      --amber: #BB4D00;
+      --amber-soft: #FFF7ED;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #121216;
+        --card: #191A20;
+        --card-elev: #1F2129;
+        --border: #2A2D37;
+        --text: #E2E4E8;
+        --muted: #9398A5;
+        --accent: #7D88EA;
+        --accent-soft: #1E2138;
+        --cyan: #22D3EE;
+        --cyan-soft: #132A30;
+        --green: #00D492;
+        --green-soft: #102B22;
+        --amber: #FFB900;
+        --amber-soft: #2B2210;
+      }
+    }
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; fill: var(--text); }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .bg { fill: var(--bg); }
+    .card { fill: var(--card); stroke: var(--border); stroke-width: 1.5; }
+    .card-elev { fill: var(--card-elev); stroke: var(--border); stroke-width: 1.2; }
+    .accent-box { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.5; }
+    .green-box { fill: var(--green-soft); stroke: var(--green); stroke-width: 1.5; }
+    .amber-pill { fill: var(--amber-soft); stroke: var(--amber); stroke-width: 1; }
+    .title { font-size: 16px; font-weight: 600; fill: var(--text); }
+    .subtitle { font-size: 12px; fill: var(--muted); }
+    .label { font-size: 13px; font-weight: 600; fill: var(--text); }
+    .small { font-size: 11px; fill: var(--muted); }
+    .accent-text { fill: var(--accent); }
+    .green-text { fill: var(--green); }
+    .amber-text { fill: var(--amber); }
+    .line { fill: none; stroke: var(--muted); stroke-width: 1.6; }
+    .line-accent { fill: none; stroke: var(--accent); stroke-width: 1.8; }
+    .line-green { fill: none; stroke: var(--green); stroke-width: 1.8; }
+    .dash { stroke-dasharray: 5 4; }
+  </style>
+  <defs>
+    <marker id="arr-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M1 1L9 5L1 9z" fill="#646975"/>
+    </marker>
+    <marker id="arr-accent" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M1 1L9 5L1 9z" fill="#5E6AD2"/>
+    </marker>
+    <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M1 1L9 5L1 9z" fill="#007A55"/>
+    </marker>
+  </defs>
+
+  <rect width="760" height="320" rx="16" class="bg"/>
+  <text x="32" y="38" class="title">Ask — Pause and Confirm Before Guessing</text>
+  <text x="32" y="58" class="subtitle">Up to 4 crisp questions above the composer · answers return directly to the AI turn</text>
+
+  <!-- Step 1: AI pauses -->
+  <rect x="32" y="108" width="152" height="106" rx="12" class="accent-box"/>
+  <text x="108" y="140" text-anchor="middle" class="label accent-text">AI Agent</text>
+  <text x="108" y="160" text-anchor="middle" class="small">Hits an unclear choice</text>
+  <rect x="52" y="174" width="112" height="24" rx="12" class="amber-pill"/>
+  <text x="108" y="190" text-anchor="middle" class="small amber-text">Turn paused</text>
+
+  <!-- Arrow 1 -> 2 -->
+  <line x1="184" y1="161" x2="230" y2="161" class="line-accent" marker-end="url(#arr-accent)"/>
+  <text x="207" y="150" text-anchor="middle" class="small mono accent-text">1-4 Qs</text>
+
+  <!-- Step 2: Question Card -->
+  <rect x="234" y="84" width="290" height="162" rx="14" class="card"/>
+  <rect x="252" y="100" width="76" height="20" rx="10" class="accent-box"/>
+  <text x="290" y="114" text-anchor="middle" class="small accent-text">Cache</text>
+  <text x="340" y="114" class="small">Card above composer</text>
+  <text x="252" y="138" class="label">Which caching strategy?</text>
+
+  <rect x="252" y="150" width="254" height="26" rx="7" class="accent-box"/>
+  <circle cx="268" cy="163" r="5" fill="#5E6AD2"/>
+  <text x="282" y="167" class="small">In-memory LRU (Recommended)</text>
+
+  <rect x="252" y="182" width="254" height="26" rx="7" class="card-elev"/>
+  <circle cx="268" cy="195" r="5" fill="none" stroke="#646975" stroke-width="1.4"/>
+  <text x="282" y="199" class="small">Redis cluster (shared across nodes)</text>
+
+  <rect x="252" y="214" width="254" height="22" rx="6" class="card-elev"/>
+  <text x="264" y="229" class="small">Or write your own answer...</text>
+
+  <!-- Arrow 2 -> 3 -->
+  <line x1="524" y1="161" x2="570" y2="161" class="line-green" marker-end="url(#arr-green)"/>
+  <text x="547" y="150" text-anchor="middle" class="small mono green-text">reply</text>
+
+  <!-- Step 3: Tool Result -->
+  <rect x="574" y="108" width="154" height="106" rx="12" class="green-box"/>
+  <text x="651" y="140" text-anchor="middle" class="label green-text">AI Resumes</text>
+  <text x="651" y="160" text-anchor="middle" class="small">Uses your real decision</text>
+  <text x="651" y="182" text-anchor="middle" class="small mono">details.answers</text>
+
+  <!-- Cancel path footer -->
+  <path d="M379 246 V276 H108 V220" class="line dash" marker-end="url(#arr-muted)"/>
+  <rect x="200" y="264" width="212" height="24" rx="12" class="card-elev"/>
+  <text x="306" y="280" text-anchor="middle" class="small">Close card = declined, never guessed</text>
 </svg>

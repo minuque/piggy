@@ -216,8 +216,100 @@ type ExtensionCapability struct {
 	Description string `json:"description"`
 }
 
+type ExtensionOverviewHighlight struct {
+	Kicker      string `json:"kicker,omitempty"`
+	Title       string `json:"title"`
+	Description string `json:"description"`
+}
+
+type ExtensionOverviewNode struct {
+	ID       string `json:"id"`
+	Col      int    `json:"col"`
+	Row      int    `json:"row"`
+	Title    string `json:"title"`
+	Subtitle string `json:"subtitle,omitempty"`
+	Badge    string `json:"badge,omitempty"`
+	Tone     string `json:"tone,omitempty"`
+	Detail   string `json:"detail,omitempty"`
+}
+
+type ExtensionOverviewEdge struct {
+	From   string `json:"from"`
+	To     string `json:"to"`
+	Label  string `json:"label,omitempty"`
+	Tone   string `json:"tone,omitempty"`
+	Dashed bool   `json:"dashed,omitempty"`
+}
+
+type ExtensionOverviewPreviewLine struct {
+	Text     string `json:"text"`
+	Meta     string `json:"meta,omitempty"`
+	Tone     string `json:"tone,omitempty"`
+	Selected bool   `json:"selected,omitempty"`
+}
+
+type ExtensionOverviewPreview struct {
+	Kind       string                         `json:"kind,omitempty"`
+	Header     string                         `json:"header,omitempty"`
+	Badge      string                         `json:"badge,omitempty"`
+	BadgeTone  string                         `json:"badgeTone,omitempty"`
+	Lines      []ExtensionOverviewPreviewLine `json:"lines,omitempty"`
+	ActionHint string                         `json:"actionHint,omitempty"`
+}
+
+type ExtensionOverviewStep struct {
+	ID          string                    `json:"id"`
+	Label       string                    `json:"label"`
+	Title       string                    `json:"title"`
+	Description string                    `json:"description"`
+	ActiveNodes []string                  `json:"activeNodes,omitempty"`
+	ActiveEdges []int                     `json:"activeEdges,omitempty"`
+	Preview     *ExtensionOverviewPreview `json:"preview,omitempty"`
+}
+
+type ExtensionOverviewSandboxOption struct {
+	ID           string                         `json:"id"`
+	Label        string                         `json:"label"`
+	Description  string                         `json:"description,omitempty"`
+	ResultTitle  string                         `json:"resultTitle,omitempty"`
+	ResultText   string                         `json:"resultText,omitempty"`
+	ResultTone   string                         `json:"resultTone,omitempty"`
+	PreviewLines []ExtensionOverviewPreviewLine `json:"previewLines,omitempty"`
+}
+
+type ExtensionOverviewSandbox struct {
+	Kind              string                           `json:"kind"`
+	Prompt            string                           `json:"prompt,omitempty"`
+	Header            string                           `json:"header,omitempty"`
+	Options           []ExtensionOverviewSandboxOption `json:"options,omitempty"`
+	AllowCustom       bool                             `json:"allowCustom,omitempty"`
+	CustomPlaceholder string                           `json:"customPlaceholder,omitempty"`
+}
+
+type ExtensionOverviewInteractive struct {
+	Kind    string                    `json:"kind"`
+	Nodes   []ExtensionOverviewNode   `json:"nodes,omitempty"`
+	Edges   []ExtensionOverviewEdge   `json:"edges,omitempty"`
+	Steps   []ExtensionOverviewStep   `json:"steps,omitempty"`
+	Sandbox *ExtensionOverviewSandbox `json:"sandbox,omitempty"`
+}
+
+type ExtensionOverviewArchitecture struct {
+	Title   string `json:"title,omitempty"`
+	Caption string `json:"caption,omitempty"`
+	Mermaid string `json:"mermaid"`
+}
+
+type ExtensionOverview struct {
+	Summary      string                         `json:"summary,omitempty"`
+	Interactive  *ExtensionOverviewInteractive  `json:"interactive,omitempty"`
+	Architecture *ExtensionOverviewArchitecture `json:"architecture,omitempty"`
+	Highlights   []ExtensionOverviewHighlight   `json:"highlights,omitempty"`
+}
+
 type ExtensionDetailPayload struct {
 	Readme          string                  `json:"readme"`
+	Overview        *ExtensionOverview      `json:"overview,omitempty"`
 	Loaded          bool                    `json:"loaded"`
 	Tools           []ExtensionCapability   `json:"tools"`
 	Commands        []ExtensionCapability   `json:"commands"`

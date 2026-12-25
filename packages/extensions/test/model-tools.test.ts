@@ -185,7 +185,7 @@ describe("模型工具扩展", () => {
       expect(await read(name)).toMatch(/^# .+\n\n.+\n\n!\[[^\]]+\]\(\.\/diagram\.svg\)/)
     const svg = await read("diagram.svg")
 
-    expect(svg).toContain('viewBox="0 0 560 180"')
-    expect(svg).not.toMatch(/<script|<style|https?:\/\/(?!www\.w3\.org)/)
+    expect(svg).toMatch(/viewBox="0 0 \d+ \d+"/)
+    expect(svg).not.toMatch(/<script|https?:\/\/(?!www\.w3\.org)/)
   })
 })

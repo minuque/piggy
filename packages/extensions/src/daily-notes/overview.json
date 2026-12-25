@@ -1,0 +1,265 @@
+{
+  "summary": {
+    "zh": "和你共用一本按天整理的普通 Markdown 笔记本：不抢光标、不盖新字，批注单独存放。",
+    "en": "Shares one plain Markdown note per day with the AI—cursor-safe, version-checked, with sidecar comments."
+  },
+  "interactive": {
+    "kind": "walkthrough",
+    "steps": [
+      {
+        "id": "dn-cursor",
+        "label": { "zh": "1. 光标保护", "en": "1. Cursor lock" },
+        "title": {
+          "zh": "你正在打字的段落，AI 绝对改不了",
+          "en": "The paragraph under your cursor is off-limits"
+        },
+        "description": {
+          "zh": "当 AI 试图替换你光标停留的段落时，网关直接返回 human_editing_paragraph 冲突并保留原文。",
+          "en": "If the AI tries to edit the paragraph you are typing in, it is blocked with human_editing_paragraph."
+        },
+        "preview": {
+          "kind": "doc",
+          "header": {
+            "zh": "daily/2026-12-25.md · 光标保护",
+            "en": "daily/2026-12-25.md · Cursor lock"
+          },
+          "badge": { "zh": "已拦截", "en": "BLOCKED" },
+          "badgeTone": "warning",
+          "lines": [
+            {
+              "text": {
+                "zh": "- [ ] 整理发版说明 |（光标在此）",
+                "en": "- [ ] Draft release notes | (cursor here)"
+              },
+              "meta": "locked",
+              "tone": "warning",
+              "selected": true
+            },
+            {
+              "text": {
+                "zh": "冲突码：human_editing_paragraph — 原文未动",
+                "en": "Conflict: human_editing_paragraph — untouched"
+              },
+              "tone": "neutral"
+            }
+          ],
+          "actionHint": {
+            "zh": "正文是纯 Markdown 文件，任何编辑器都能直接打开",
+            "en": "Plain Markdown files openable in any editor"
+          }
+        }
+      },
+      {
+        "id": "dn-append",
+        "label": { "zh": "2. 默认追加", "en": "2. Safe append" },
+        "title": {
+          "zh": "daily_edit 默认往文末补一笔，不碰上方内容",
+          "en": "daily_edit prefers appending cleanly at the bottom"
+        },
+        "description": {
+          "zh": "如果当天笔记还不存在，append 模式会自动创建 daily/YYYY-MM-DD.md，安全又省心。",
+          "en": "Append adds Markdown at the end and creates today's daily/YYYY-MM-DD.md if it doesn't exist yet."
+        },
+        "preview": {
+          "kind": "doc",
+          "header": {
+            "zh": "daily/2026-12-25.md · 追加模式",
+            "en": "daily/2026-12-25.md · Append"
+          },
+          "badge": { "zh": "已保存", "en": "SAVED" },
+          "badgeTone": "accent",
+          "lines": [
+            { "text": { "zh": "## 讨论结论", "en": "## Decisions" }, "tone": "neutral" },
+            {
+              "text": { "zh": "+ 登录超时改为 30 分钟", "en": "+ Extend login timeout to 30 min" },
+              "meta": "append",
+              "tone": "accent",
+              "selected": true
+            }
+          ],
+          "actionHint": {
+            "zh": "单篇笔记上限 400,000 字符，支持按多词全文搜索",
+            "en": "400,000 char limit per note; multi-word search via daily_list"
+          }
+        }
+      },
+      {
+        "id": "dn-rev-comment",
+        "label": { "zh": "3. 校验与批注", "en": "3. Rev & comments" },
+        "title": {
+          "zh": "改字勾待办先验 rev，批注单独存在旁路文件",
+          "en": "Rev-checked todo ticks and clean sidecar comments"
+        },
+        "description": {
+          "zh": "replace 和 toggle_todo 必须带上 expectedRev；批注放在 .meta/*.comments.json 里，绝不弄脏正文。",
+          "en": "replace and toggle_todo require expectedRev; comments stay inside .meta/*.comments.json, never inside your Markdown."
+        },
+        "preview": {
+          "kind": "doc",
+          "header": {
+            "zh": "旁路批注 · .meta/2026-12-25.comments.json",
+            "en": "Sidecar · .meta/2026-12-25.comments.json"
+          },
+          "badge": { "zh": "已解决", "en": "RESOLVED" },
+          "badgeTone": "success",
+          "lines": [
+            {
+              "text": { "zh": "- [x] 核对接口文档", "en": "- [x] Verify API docs" },
+              "meta": "rev ok",
+              "tone": "success",
+              "selected": true
+            },
+            {
+              "text": {
+                "zh": "批注 c-1 已通过 daily_comment_resolve 标记解决",
+                "en": "Comment c-1 marked resolved via daily_comment_resolve"
+              },
+              "tone": "cyan"
+            }
+          ],
+          "actionHint": {
+            "zh": "只读会话仅开放 daily_read 与 daily_list，禁止修改",
+            "en": "Read-only sessions get daily_read and daily_list only"
+          }
+        }
+      }
+    ],
+    "sandbox": {
+      "kind": "actions",
+      "header": { "zh": "模拟安全协作", "en": "Simulate note actions" },
+      "prompt": {
+        "zh": "点一个按钮，看看三种场景下每日笔记怎么保护你的文字：",
+        "en": "Click an action to see how your note stays protected:"
+      },
+      "options": [
+        {
+          "id": "cursor-lock",
+          "label": { "zh": "① 尝试改你正在编辑的段落", "en": "1. Edit your active paragraph" },
+          "description": {
+            "zh": "AI 试图替换光标正停留的那一行",
+            "en": "AI tries to replace the line you are typing in"
+          },
+          "resultTitle": { "zh": "被光标锁定安全拦截", "en": "Blocked by cursor lock" },
+          "resultText": {
+            "zh": "返回冲突码 human_editing_paragraph 与最新 rev。你正在写的那句话一字未动，AI 不会打断你的思路。",
+            "en": "Returns human_editing_paragraph with the current rev. Your line stays untouched while you type."
+          },
+          "resultTone": "warning",
+          "previewLines": [
+            {
+              "text": {
+                "zh": "Not edited (human_editing_paragraph)",
+                "en": "Not edited (human_editing_paragraph)"
+              },
+              "meta": "blocked",
+              "tone": "warning",
+              "selected": true
+            },
+            {
+              "text": {
+                "zh": "- [ ] 整理发版说明（原句完好保留）",
+                "en": "- [ ] Draft release notes (kept intact)"
+              },
+              "tone": "neutral"
+            }
+          ]
+        },
+        {
+          "id": "safe-append",
+          "label": { "zh": "② 默认安全追加到文末", "en": "2. Append safely to the end" },
+          "description": {
+            "zh": "append 模式 · 自动建文件",
+            "en": "append mode · auto-creates file"
+          },
+          "resultTitle": { "zh": "已安全追加到文末", "en": "Safely appended to the end" },
+          "resultText": {
+            "zh": "写入成功并返回新 rev；若当天笔记不存在会自动创建 daily/YYYY-MM-DD.md，不影响上面任何段落。",
+            "en": "Saved with a fresh rev; creates daily/YYYY-MM-DD.md automatically without touching lines above."
+          },
+          "resultTone": "accent",
+          "previewLines": [
+            { "text": { "zh": "## 讨论结论", "en": "## Decisions" }, "tone": "neutral" },
+            {
+              "text": { "zh": "+ 登录超时改为 30 分钟", "en": "+ Extend login timeout to 30 min" },
+              "meta": "saved",
+              "tone": "accent",
+              "selected": true
+            }
+          ]
+        },
+        {
+          "id": "rev-todo-resolve",
+          "label": { "zh": "③ 校验 rev 勾待办并关批注", "en": "3. Tick todo & resolve comment" },
+          "description": {
+            "zh": "expectedRev + Sidecar 批注",
+            "en": "expectedRev + sidecar comment"
+          },
+          "resultTitle": {
+            "zh": "版本一致，待办与批注已同步完成",
+            "en": "Rev verified — todo and comment updated"
+          },
+          "resultText": {
+            "zh": "expectedRev 与文件 sha256 前 16 位匹配，待办已勾选，批注在 .meta/*.comments.json 中标记为已解决。",
+            "en": "expectedRev matched the 16-char SHA-256 prefix; todo is ticked and comment is resolved in .meta/*.comments.json."
+          },
+          "resultTone": "success",
+          "previewLines": [
+            {
+              "text": { "zh": "- [x] 核对接口文档", "en": "- [x] Verify API docs" },
+              "meta": "rev ok",
+              "tone": "success",
+              "selected": true
+            },
+            {
+              "text": {
+                "zh": "旁路批注 c-1 · resolved: true",
+                "en": "Sidecar comment c-1 · resolved: true"
+              },
+              "tone": "cyan"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "architecture": {
+    "title": {
+      "zh": "防冲突读写与旁路批注",
+      "en": "Conflict-safe editing & sidecar comments"
+    },
+    "caption": {
+      "zh": "正文永远是纯 Markdown；编辑前校验 rev 与光标位置，只读会话仅能查阅和搜索。",
+      "en": "Notes stay plain Markdown; edits verify rev and cursor focus, and read-only sessions can only view or search."
+    },
+    "mermaid": {
+      "zh": "flowchart LR\n  U[\"你正在打字\"] --> N[\"daily/YYYY-MM-DD.md\"]\n  C[\"批注记录\"] -.-> M[\"daily/.meta/*.comments.json\"]\n  A[\"AI 代理\"] -->|\"1. daily_read\"| N\n  A -->|\"2. daily_edit\"| G{\"光标与 rev 校验\"}\n  G -->|\"冲突\"| X[\"拒绝覆盖并返回新 rev\"]\n  G -->|\"通过\"| N\n  A -->|\"3. daily_comment_resolve\"| M",
+      "en": "flowchart LR\n  U[\"You typing\"] --> N[\"daily/YYYY-MM-DD.md\"]\n  C[\"Comments\"] -.-> M[\"daily/.meta/*.comments.json\"]\n  A[\"AI Agent\"] -->|\"1. daily_read\"| N\n  A -->|\"2. daily_edit\"| G{\"Cursor & rev check\"}\n  G -->|\"Conflict\"| X[\"Refuse & return current rev\"]\n  G -->|\"Pass\"| N\n  A -->|\"3. daily_comment_resolve\"| M"
+    }
+  },
+  "highlights": [
+    {
+      "kicker": { "zh": "纯文本", "en": "Plain Files" },
+      "title": { "zh": "随时用别的编辑器打开", "en": "Open Anywhere" },
+      "description": {
+        "zh": "每天一个 daily/YYYY-MM-DD.md，批注单独存进 .meta 旁路文件，绝不污染正文。",
+        "en": "One daily/YYYY-MM-DD.md per day. Comments sit in a .meta sidecar file, never inside your Markdown."
+      }
+    },
+    {
+      "kicker": { "zh": "不抢写", "en": "Cursor Safe" },
+      "title": { "zh": "光标保护 + 版本号校验", "en": "Cursor Lock & Rev Check" },
+      "description": {
+        "zh": "默认往末尾追加；正在编辑的段落被锁住，替换和勾待办必须带上最新 rev。",
+        "en": "Appends by default. Active paragraphs are locked, and replacements or todo ticks require the latest rev."
+      }
+    },
+    {
+      "kicker": { "zh": "分权限", "en": "Scoped Access" },
+      "title": { "zh": "只读会话只能看不能改", "en": "Read-only Means Look Only" },
+      "description": {
+        "zh": "只读会话仅开放 daily_read 和 daily_list；可写会话和 Piggy 才能编辑与关闭批注。",
+        "en": "Read-only sessions get only daily_read and daily_list; writable sessions and Piggy can edit and resolve."
+      }
+    }
+  ]
+}

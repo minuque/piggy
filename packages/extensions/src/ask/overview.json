@@ -1,0 +1,305 @@
+{
+  "summary": {
+    "zh": "遇到拿不准的决定时，AI 会先弹一张简洁选择卡等你拍板，绝不擅自替你猜。",
+    "en": "When a choice is unclear, the AI pauses with a clean choice card so you decide first instead of guessing."
+  },
+  "interactive": {
+    "kind": "walkthrough",
+    "steps": [
+      {
+        "id": "ask-pause",
+        "label": { "zh": "1. 暂停提问", "en": "1. Pause & ask" },
+        "title": {
+          "zh": "一次最多 4 道题，原地等你拍板",
+          "en": "Up to 4 crisp questions, paused until you answer"
+        },
+        "description": {
+          "zh": "需求有歧义时，AI 单独调用 ask_user_question 并暂停当前轮次，问题卡直接出现在输入框上方。",
+          "en": "When requirements are ambiguous, the AI calls ask_user_question alone and pauses the turn with a card above the composer."
+        },
+        "preview": {
+          "kind": "chat",
+          "header": { "zh": "输入框上方 · 提问卡", "en": "Above composer · Choice card" },
+          "badge": { "zh": "等待回答", "en": "WAITING" },
+          "badgeTone": "warning",
+          "lines": [
+            {
+              "text": {
+                "zh": "标签：缓存方案（header ≤16 字）",
+                "en": "Tag: Cache setup (header <=16 chars)"
+              },
+              "meta": "chip",
+              "tone": "accent"
+            },
+            {
+              "text": {
+                "zh": "● 进程内内存缓存 (LRU) — 零依赖，单机即用",
+                "en": "● In-memory LRU — zero external services"
+              },
+              "tone": "accent",
+              "selected": true
+            },
+            {
+              "text": {
+                "zh": "○ Redis 共享缓存 — 多节点共享，需连接配置",
+                "en": "○ Shared Redis — multi-node, needs config"
+              },
+              "tone": "neutral"
+            },
+            {
+              "text": {
+                "zh": "✎ 或者直接用自己的话回答（默认开启）",
+                "en": "✎ Or write your own answer (enabled by default)"
+              },
+              "tone": "cyan"
+            }
+          ],
+          "actionHint": {
+            "zh": "每题 2–4 个选项，label ≤60 字，支持单选或多选",
+            "en": "2–4 options per question, label <=60 chars, single or multi-select"
+          }
+        }
+      },
+      {
+        "id": "ask-reply",
+        "label": { "zh": "2. 原话回传", "en": "2. Return answer" },
+        "title": {
+          "zh": "你选完或自填后，结果直接回到 AI 手里",
+          "en": "Your choice or custom text goes straight back to the AI"
+        },
+        "description": {
+          "zh": "点击提交后，通过内部事件通道把结构化答案（支持文字和图片）交回本工具，AI 按你的真实决定继续。",
+          "en": "Submitting sends your structured answers (text and optional images) back as the tool result so the AI continues accurately."
+        },
+        "preview": {
+          "kind": "chat",
+          "header": {
+            "zh": "工具返回结果 · ask_user_question",
+            "en": "Tool result · ask_user_question"
+          },
+          "badge": { "zh": "已收到", "en": "ANSWERED" },
+          "badgeTone": "success",
+          "lines": [
+            {
+              "text": {
+                "zh": "缓存方案：进程内内存缓存 (LRU)",
+                "en": "Cache setup: In-memory LRU"
+              },
+              "meta": "option",
+              "tone": "success",
+              "selected": true
+            },
+            {
+              "text": {
+                "zh": "AI：收到！这就帮你写零依赖 LRU 缓存并补上测试。",
+                "en": "AI: Got it! Writing a zero-dependency LRU cache with tests."
+              },
+              "tone": "accent"
+            }
+          ],
+          "actionHint": {
+            "zh": "回答同时按 piggy.ask-answers 记录在会话历史中",
+            "en": "Answers are recorded in session history under piggy.ask-answers"
+          }
+        }
+      },
+      {
+        "id": "ask-decline",
+        "label": { "zh": "3. 关闭不瞎猜", "en": "3. Close safely" },
+        "title": {
+          "zh": "关掉卡片等于「先别假设」，AI 绝不硬猜",
+          "en": "Closing the card tells the AI never to guess"
+        },
+        "description": {
+          "zh": "如果暂时不想回答，直接关掉提问卡；工具会返回明确拒答提示，要求模型不要替你做决定。",
+          "en": "If you dismiss the card without answering, the tool returns an explicit decline notice forbidding the model from assuming."
+        },
+        "preview": {
+          "kind": "chat",
+          "header": { "zh": "安全护栏 · 已取消", "en": "Safety guardrail · Cancelled" },
+          "badge": { "zh": "未作答", "en": "DECLINED" },
+          "badgeTone": "neutral",
+          "lines": [
+            {
+              "text": {
+                "zh": "用户关闭了问题卡片，未提供答案。",
+                "en": "The user closed these questions without answering."
+              },
+              "meta": "cancelled",
+              "tone": "warning",
+              "selected": true
+            },
+            {
+              "text": {
+                "zh": "约束：Do not assume an answer.",
+                "en": "Guardrail: Do not assume an answer."
+              },
+              "tone": "neutral"
+            }
+          ],
+          "actionHint": {
+            "zh": "子代理不能直接弹窗问你，需交由主代理统一提问",
+            "en": "Subagents cannot pop cards directly — they route questions through main"
+          }
+        }
+      }
+    ],
+    "sandbox": {
+      "kind": "choice",
+      "header": { "zh": "试一试 · 模拟选择卡", "en": "Try it · Mock choice card" },
+      "prompt": {
+        "zh": "AI 准备给接口加缓存，不确定你想怎么部署，你选哪种方案？",
+        "en": "The AI is adding API caching and asks which setup you prefer:"
+      },
+      "allowCustom": true,
+      "customPlaceholder": {
+        "zh": "例如：先不加缓存，帮我查清楚慢查询原因",
+        "en": "e.g. Skip caching for now and inspect the slow queries first"
+      },
+      "options": [
+        {
+          "id": "lru",
+          "label": { "zh": "进程内内存缓存 (LRU)", "en": "In-memory cache (LRU)" },
+          "description": {
+            "zh": "零外部依赖，适合单机小服务，改完立刻能跑。",
+            "en": "Zero extra services needed; ideal for a single server and quick to ship."
+          },
+          "resultTitle": {
+            "zh": "已按「内存缓存」继续执行",
+            "en": "Continuing with in-memory LRU"
+          },
+          "resultText": {
+            "zh": "AI 收到你的选择，立即开始编写零依赖 LRU 缓存模块并补齐单元测试，不再追问同类问题。",
+            "en": "The AI receives your choice and immediately builds a zero-dependency LRU cache module with unit tests."
+          },
+          "resultTone": "success",
+          "previewLines": [
+            {
+              "text": {
+                "zh": "已选：进程内内存缓存 (LRU)",
+                "en": "Selected: In-memory cache (LRU)"
+              },
+              "meta": "option",
+              "tone": "success",
+              "selected": true
+            },
+            {
+              "text": {
+                "zh": "下一步：新建 cache.ts 并补充失效策略测试",
+                "en": "Next: create cache.ts and add eviction tests"
+              },
+              "tone": "accent"
+            }
+          ]
+        },
+        {
+          "id": "redis",
+          "label": { "zh": "Redis 共享缓存", "en": "Shared Redis cache" },
+          "description": {
+            "zh": "适合多实例部署，所有节点看到同一份缓存，需连接配置。",
+            "en": "Keeps cache consistent across multiple instances; requires connection config."
+          },
+          "resultTitle": {
+            "zh": "已按「Redis 方案」继续执行",
+            "en": "Continuing with Redis cache"
+          },
+          "resultText": {
+            "zh": "AI 收到你的决定，开始接入 Redis 客户端、补环境变量模板和连接失败降级逻辑。",
+            "en": "The AI receives your choice and wires up the Redis client, env template, and fallback handling."
+          },
+          "resultTone": "cyan",
+          "previewLines": [
+            {
+              "text": { "zh": "已选：Redis 共享缓存", "en": "Selected: Shared Redis cache" },
+              "meta": "option",
+              "tone": "cyan",
+              "selected": true
+            },
+            {
+              "text": {
+                "zh": "下一步：添加 REDIS_URL 配置与重连降级",
+                "en": "Next: add REDIS_URL config and retry fallback"
+              },
+              "tone": "accent"
+            }
+          ]
+        },
+        {
+          "id": "http",
+          "label": { "zh": "先只加 HTTP 缓存头", "en": "HTTP cache headers only" },
+          "description": {
+            "zh": "改动最小，交给浏览器和 CDN 缓存，服务端零状态。",
+            "en": "Smallest change—lets browsers and CDNs cache responses while keeping the server stateless."
+          },
+          "resultTitle": {
+            "zh": "已按「HTTP 缓存头」继续执行",
+            "en": "Continuing with HTTP headers"
+          },
+          "resultText": {
+            "zh": "AI 收到选择，只调整响应头与 ETag 逻辑，完全不碰现有业务存储层。",
+            "en": "The AI updates response headers and ETag logic only, leaving the storage layer untouched."
+          },
+          "resultTone": "accent",
+          "previewLines": [
+            {
+              "text": {
+                "zh": "已选：先只加 HTTP 缓存头",
+                "en": "Selected: HTTP cache headers only"
+              },
+              "meta": "option",
+              "tone": "accent",
+              "selected": true
+            },
+            {
+              "text": {
+                "zh": "下一步：设置 Cache-Control 与 ETag 协商缓存",
+                "en": "Next: configure Cache-Control and ETag headers"
+              },
+              "tone": "success"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "architecture": {
+    "title": {
+      "zh": "一问一答的暂停机制",
+      "en": "Pause-and-resume flow"
+    },
+    "caption": {
+      "zh": "提问期间当前轮次原地暂停；关闭卡片会明确告知模型「用户未作答」，避免瞎猜。",
+      "en": "The turn pauses in place until you reply; closing the card explicitly tells the model not to assume an answer."
+    },
+    "mermaid": {
+      "zh": "sequenceDiagram\n  participant U as 用户\n  participant UI as 提问卡片\n  participant A as AI 代理\n  A->>UI: ask_user_question (1-4 题)\n  UI->>U: 展示选项与自由输入\n  U->>UI: 点选或自填 (也可关闭)\n  UI-->>A: 回传真实决定或拒答提示\n  A->>U: 按结果继续执行",
+      "en": "sequenceDiagram\n  participant U as User\n  participant UI as Choice card\n  participant A as AI Agent\n  A->>UI: ask_user_question (1-4 items)\n  UI->>U: Display choices and custom input\n  U->>UI: Pick, write, or close card\n  UI-->>A: Return answer or declined notice\n  A->>U: Continue from your decision"
+    }
+  },
+  "highlights": [
+    {
+      "kicker": { "zh": "零瞎猜", "en": "No Guessing" },
+      "title": { "zh": "关键决定先问你", "en": "Asks Before Acting" },
+      "description": {
+        "zh": "一次最多 4 道选择题出现在输入框上方，关掉卡片也会明确告诉 AI 不要自己假设。",
+        "en": "Up to 4 structured questions appear above the composer. Closing the card tells the AI never to invent an answer."
+      }
+    },
+    {
+      "kicker": { "zh": "自由回答", "en": "Flexible Input" },
+      "title": { "zh": "能单选、多选，也能自填", "en": "Pick, Multi-select, or Write" },
+      "description": {
+        "zh": "选项不合适时不用纠结，默认随时可以用自己的大白话补充想法。",
+        "en": "Options never trap you—you can always type your own answer in plain words unless disabled."
+      }
+    },
+    {
+      "kicker": { "zh": "安全边界", "en": "Safe Boundary" },
+      "title": { "zh": "只读会话也能安心用", "en": "Works in Read-only Mode" },
+      "description": {
+        "zh": "提问本身不改任何文件；子代理不会弹窗打扰你，会先交给主代理统一来问。",
+        "en": "Asking changes no files. Subagents cannot pop cards directly—they route questions through the main agent."
+      }
+    }
+  ]
+}

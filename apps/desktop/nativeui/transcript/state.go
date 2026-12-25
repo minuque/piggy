@@ -90,7 +90,7 @@ type State struct {
 	openExternal     func(string)
 	imageLoading     map[string]bool
 	imageFailed      map[string]bool
-	mermaidCache     map[string]mermaidEntry
+	mermaidCache     *kit.MermaidCache
 	diffCache        map[string]*diffCacheEntry
 	codeCache        map[string]*codeCacheEntry
 	mdFontRev        *ui.Signal[uint64]
@@ -166,7 +166,7 @@ func NewState(hub *session.Hub, openExternal func(string)) *State {
 		openExternal:     openExternal,
 		imageLoading:     make(map[string]bool),
 		imageFailed:      make(map[string]bool),
-		mermaidCache:     make(map[string]mermaidEntry),
+		mermaidCache:     kit.NewMermaidCache(kit.DefaultMermaidCacheCap),
 		diffCache:        make(map[string]*diffCacheEntry),
 		codeCache:        make(map[string]*codeCacheEntry),
 		mdFontRev:        ui.NewSignal(uint64(0)),

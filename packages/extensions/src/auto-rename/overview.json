@@ -1,0 +1,282 @@
+{
+  "summary": {
+    "zh": "首轮对话自动给无标题会话起个简洁好懂的名字，绝不覆盖你手动起好的标题。",
+    "en": "Automatically gives untitled sessions a concise title on the first turn without overwriting manual names."
+  },
+  "interactive": {
+    "kind": "walkthrough",
+    "steps": [
+      {
+        "id": "after-first-turn",
+        "label": { "zh": "1. 结束后起名（默认）", "en": "1. After first turn" },
+        "title": {
+          "zh": "首轮回复结束，结合问答更准确",
+          "en": "Names after the first reply for better accuracy"
+        },
+        "description": {
+          "zh": "默认等待首轮回复完成（agent_settled），截取首条提问（≤1,200 字）和首条答复（≤600 字）一起起名。",
+          "en": "Waits for agent_settled by default, combining the first question (<=1,200 chars) and reply (<=600 chars)."
+        },
+        "preview": {
+          "kind": "chat",
+          "header": { "zh": "侧边栏标题变化", "en": "Sidebar title update" },
+          "badge": { "zh": "默认时机", "en": "DEFAULT" },
+          "badgeTone": "accent",
+          "lines": [
+            {
+              "text": { "zh": "原标题：无标题会话", "en": "Before: Untitled session" },
+              "meta": { "zh": "旧", "en": "old" },
+              "tone": "neutral"
+            },
+            {
+              "text": {
+                "zh": "新标题：排查登录接口 401 报错",
+                "en": "After: Debug Login 401 Error"
+              },
+              "meta": { "zh": "新", "en": "new" },
+              "tone": "success",
+              "selected": true
+            },
+            {
+              "text": {
+                "zh": "清理引号、编号与句号，最多 48 字符",
+                "en": "Strips quotes, # prefixes, and punctuation (<=48 chars)"
+              },
+              "tone": "cyan"
+            }
+          ],
+          "actionHint": {
+            "zh": "可单独指定轻量命名模型，默认思考强度为 low",
+            "en": "Pick a fast naming model; default thinking level is low"
+          }
+        }
+      },
+      {
+        "id": "on-first-message",
+        "label": { "zh": "2. 发出即异步起名", "en": "2. On first message" },
+        "title": {
+          "zh": "刚点发送就并行起名，不用等回复",
+          "en": "Names asynchronously the moment you send"
+        },
+        "description": {
+          "zh": "在扩展设置把 timing 改成 on_first_message 后，首条消息发出去就异步起名，不拖慢主对话回复。",
+          "en": "Set timing to on_first_message so titles generate in parallel as soon as you hit send."
+        },
+        "preview": {
+          "kind": "chat",
+          "header": { "zh": "并发异步命名", "en": "Parallel async naming" },
+          "badge": { "zh": "更快", "en": "FAST" },
+          "badgeTone": "cyan",
+          "lines": [
+            {
+              "text": {
+                "zh": "只参考首条用户提问（不等待助手回复）",
+                "en": "Uses only the first user message"
+              },
+              "meta": { "zh": "触发", "en": "trigger" },
+              "tone": "cyan",
+              "selected": true
+            },
+            {
+              "text": {
+                "zh": "主对话正常流式输出，标题悄悄刷新",
+                "en": "Main answer streams normally while title appears"
+              },
+              "tone": "success"
+            }
+          ],
+          "actionHint": {
+            "zh": "可强制中文（6–18 字）、英文（3–7 词）或跟随对话",
+            "en": "Supports auto, always Chinese, or always English"
+          }
+        }
+      },
+      {
+        "id": "manual-command",
+        "label": { "zh": "3. /auto-rename 手动", "en": "3. /auto-rename" },
+        "title": {
+          "zh": "手动重生成或直接命名，不乱改你的标题",
+          "en": "Regenerate or set directly — manual names stay safe"
+        },
+        "description": {
+          "zh": "自动流程在调用前和写入前都会检查是否已有标题；只有你主动输入 /auto-rename 才会覆盖当前标题。",
+          "en": "Auto naming checks twice and skips named chats; only running /auto-rename overwrites an existing title."
+        },
+        "preview": {
+          "kind": "chat",
+          "header": { "zh": "斜杠命令操作", "en": "Slash command" },
+          "badge": { "zh": "手动优先", "en": "MANUAL" },
+          "badgeTone": "warning",
+          "lines": [
+            {
+              "text": "/auto-rename",
+              "meta": { "zh": "重生成", "en": "regen" },
+              "tone": "accent",
+              "selected": true
+            },
+            {
+              "text": { "zh": "/auto-rename 新标题", "en": "/auto-rename New Title" },
+              "meta": { "zh": "直改", "en": "set" },
+              "tone": "success"
+            },
+            {
+              "text": {
+                "zh": "已手动命名的会话，自动起名一律跳过",
+                "en": "Auto-naming always skips manually named sessions"
+              },
+              "tone": "warning"
+            }
+          ],
+          "actionHint": {
+            "zh": "项目级 .pi/extension-settings.json 可覆盖全局配置",
+            "en": "Project .pi/extension-settings.json overrides global config"
+          }
+        }
+      }
+    ],
+    "sandbox": {
+      "kind": "actions",
+      "header": { "zh": "模拟起名时机", "en": "Try naming modes" },
+      "prompt": {
+        "zh": "点一下不同模式，看侧边栏标题什么时候变、会不会覆盖：",
+        "en": "Click a mode to see when the title updates and whether it overwrites:"
+      },
+      "options": [
+        {
+          "id": "sim-after",
+          "label": { "zh": "首轮回复结束后起名", "en": "After first turn" },
+          "description": { "zh": "默认 · 结合问答最贴切", "en": "Default · uses Q + A" },
+          "resultTitle": {
+            "zh": "结合首轮问答生成简洁标题",
+            "en": "Named from both question & reply"
+          },
+          "resultText": {
+            "zh": "等首轮正常结束后（未中止且仍无标题），读取首条提问与答复摘要并写入清理后的短标题。",
+            "en": "After the first turn settles cleanly on an untitled chat, summarizes Q + A into a clean title under 48 chars."
+          },
+          "resultTone": "accent",
+          "previewLines": [
+            {
+              "text": {
+                "zh": "问答摘要：1,200 字提问 + 600 字回复",
+                "en": "Snippet: 1,200-char Q + 600-char A"
+              },
+              "meta": { "zh": "输入", "en": "input" },
+              "tone": "cyan"
+            },
+            {
+              "text": {
+                "zh": "侧边栏更新：排查登录接口 401 报错",
+                "en": "Title saved: Debug Login 401 Error"
+              },
+              "meta": { "zh": "完成", "en": "saved" },
+              "tone": "success",
+              "selected": true
+            }
+          ]
+        },
+        {
+          "id": "sim-instant",
+          "label": { "zh": "首轮发出后立即异步", "en": "On first message" },
+          "description": { "zh": "边回复边起名 · 不等待", "en": "Async right on send" },
+          "resultTitle": {
+            "zh": "发送瞬间并行发起起名请求",
+            "en": "Title request runs in parallel"
+          },
+          "resultText": {
+            "zh": "刚发出第一条消息就用提问文本异步起名，不影响主回答速度；如果中途你手动改了名，写入前会自动放弃。",
+            "en": "Starts naming immediately from your prompt without blocking the main reply; aborts if you rename manually first."
+          },
+          "resultTone": "cyan",
+          "previewLines": [
+            {
+              "text": {
+                "zh": "message_end -> 异步调用轻量模型",
+                "en": "message_end -> async fast model"
+              },
+              "meta": { "zh": "并行", "en": "async" },
+              "tone": "cyan",
+              "selected": true
+            },
+            {
+              "text": {
+                "zh": "写入前复查 pi.getSessionName() 为空才更新",
+                "en": "Re-checks pi.getSessionName() is empty before writing"
+              },
+              "tone": "success"
+            }
+          ]
+        },
+        {
+          "id": "sim-manual",
+          "label": { "zh": "/auto-rename 手动操作", "en": "/auto-rename manual" },
+          "description": { "zh": "重生成或直改 · 尊重手动名", "en": "Regenerate or direct set" },
+          "resultTitle": {
+            "zh": "手动命令立刻生效并弹出提示",
+            "en": "Manual command applied immediately"
+          },
+          "resultText": {
+            "zh": "不带参数会重新按首轮问答生成并覆盖旧标题；带参数则清理后直接设为标题（≤48 字符）。自动起名永不覆盖手动标题。",
+            "en": "No args regenerates and overwrites; with text it cleans and sets directly (<=48 chars). Auto runs never overwrite."
+          },
+          "resultTone": "warning",
+          "previewLines": [
+            {
+              "text": {
+                "zh": "/auto-rename 支付回调重放排查",
+                "en": "/auto-rename Payment Webhook Replay"
+              },
+              "meta": { "zh": "覆盖", "en": "set" },
+              "tone": "warning",
+              "selected": true
+            },
+            {
+              "text": {
+                "zh": "已标记 attempted，自动流程不再改动",
+                "en": "Marked attempted — auto-naming backs off"
+              },
+              "tone": "success"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "architecture": {
+    "title": { "zh": "起名触发与防覆盖保护", "en": "Trigger & overwrite guard flow" },
+    "caption": {
+      "zh": "自动路径在发起与落盘两处检查现有标题；手动命令 /auto-rename 才允许覆盖。",
+      "en": "Auto paths guard against existing names both before and after calling the model; only /auto-rename overwrites."
+    },
+    "mermaid": {
+      "zh": "flowchart LR\n  E[\"首轮事件或 /auto-rename\"] --> C{\"允许覆盖或无标题?\"}\n  C -->|\"否\"| S[\"保留原有标题\"]\n  C -->|\"是\"| M[\"调用命名模型 (thinking/64 tok)\"]\n  M --> L[\"清理并截断 ≤48 字符\"]\n  L --> W[\"二次检查并写入标题\"]",
+      "en": "flowchart LR\n  E[\"First Turn or /auto-rename\"] --> C{\"Untitled or manual?\"}\n  C -->|\"No\"| S[\"Keep existing title\"]\n  C -->|\"Yes\"| M[\"Call naming model (thinking/64 tok)\"]\n  M --> L[\"Clean & trim ≤48 chars\"]\n  L --> W[\"Re-check & save title\"]"
+    }
+  },
+  "highlights": [
+    {
+      "kicker": { "zh": "不乱改", "en": "Respectful" },
+      "title": { "zh": "绝不覆盖手动标题", "en": "Manual names stay put" },
+      "description": {
+        "zh": "自动起名在请求前后两次检查已有标题，一旦你改过名字就立即让位。",
+        "en": "Auto-naming checks for an existing title twice and backs off if you named the chat."
+      }
+    },
+    {
+      "kicker": { "zh": "省成本", "en": "Lightweight" },
+      "title": { "zh": "可指定快速小模型", "en": "Custom fast model" },
+      "description": {
+        "zh": "留空用默认模型，也可以单独指定便宜小模型与低思考强度，控制额外开销。",
+        "en": "Uses the default model or any configured fast model with low thinking effort."
+      }
+    },
+    {
+      "kicker": { "zh": "可覆盖", "en": "Flexible" },
+      "title": { "zh": "支持全局与项目级配置", "en": "Global & project config" },
+      "description": {
+        "zh": "触发时机、模型、思考强度与语言都能按项目定制，关掉扩展旧标题依然保留。",
+        "en": "Customize timing, model, thinking, and language per project; disabling keeps existing titles."
+      }
+    }
+  ]
+}

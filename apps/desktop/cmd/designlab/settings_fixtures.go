@@ -249,7 +249,91 @@ func extensionDetailFixtures() map[string]gateway.ExtensionDetailPayload {
 			},
 		},
 		"builtin:ask": {
-			Readme: "# 提问板\n\n在需要用户决策时弹出结构化单选、多选或自由输入卡片。",
+			Readme: "# 提问板\n\n在需要用户决策时弹出结构化单选、多选或自由输入卡片。\n\n![提问板流程](./diagram.svg)\n\n## 何时会用到\n\n当任务存在多个合理分支且无法从代码推断时，模型会调用 `ask_user_question` 贴在输入卡上方收集你的确认。\n\n<details>\n<summary>工具参数与返回结构</summary>\n\n- `questions`: 1-4 个问题，每个包含 `question`、`options`、`is_multi_select`\n- 用户提交后，结果以结构化 JSON 返回给模型继续执行\n\n</details>\n",
+			Overview: &gateway.ExtensionOverview{
+				Summary: "把模糊的确认问题收拢成结构化提问板，点选即可继续，避免反复来回文字拉扯。",
+				Interactive: &gateway.ExtensionOverviewInteractive{
+					Kind: "walkthrough",
+					Steps: []gateway.ExtensionOverviewStep{
+						{
+							ID:          "ask-single",
+							Label:       "单选确认",
+							Title:       "模型先整理选项，再贴输入卡上方提问",
+							Description: "推荐项排在第一位，你可以直接点选，也可以输入自己的想法。",
+							Preview: &gateway.ExtensionOverviewPreview{
+								Header:    "请选择登录方案",
+								Badge:     "单选",
+								BadgeTone: "accent",
+								Lines: []gateway.ExtensionOverviewPreviewLine{
+									{Text: "OAuth 2.0 + PKCE（推荐）", Meta: "安全且免维护密钥", Selected: true},
+									{Text: "本地 Session Cookie", Meta: "适合单机桌面"},
+									{Text: "静态 API Token", Meta: "适合脚本调用"},
+								},
+								ActionHint: "选择后立即回传给当前会话",
+							},
+						},
+						{
+							ID:          "ask-multi",
+							Label:       "多选与自由输入",
+							Title:       "支持多选组合与补充说明",
+							Description: "不想局限于预设选项时，直接填写自定义答案。",
+							Preview: &gateway.ExtensionOverviewPreview{
+								Header:    "需要同步启用哪些检查？",
+								Badge:     "多选",
+								BadgeTone: "cyan",
+								Lines: []gateway.ExtensionOverviewPreviewLine{
+									{Text: "类型检查", Meta: "go test", Selected: true},
+									{Text: "架构边界检查", Meta: "arch_test", Selected: true},
+									{Text: "端到端冒烟", Meta: "test:e2e"},
+								},
+							},
+						},
+					},
+					Sandbox: &gateway.ExtensionOverviewSandbox{
+						Kind:              "choice",
+						Header:            "提问板实时预览",
+						Prompt:            "选一个测试策略，体验提交后的反馈：",
+						AllowCustom:       true,
+						CustomPlaceholder: "或者直接输入你的方案…",
+						Options: []gateway.ExtensionOverviewSandboxOption{
+							{
+								ID:          "fast",
+								Label:       "仅跑受影响单测（推荐）",
+								Description: "耗时最短，适合日常迭代",
+								ResultTitle: "已选择：仅跑受影响单测",
+								ResultText:  "模型将执行 go test ./nativeui/settings/extensions/... 并汇总结果。",
+								ResultTone:  "success",
+								PreviewLines: []gateway.ExtensionOverviewPreviewLine{
+									{Text: "状态：已提交选择", Meta: "fast", Tone: "success", Selected: true},
+									{Text: "预计耗时：约 3 秒", Meta: "本地执行"},
+								},
+							},
+							{
+								ID:          "full",
+								Label:       "全量测试 + E2E",
+								Description: "发版或大改动前使用",
+								ResultTitle: "已选择：全量测试 + E2E",
+								ResultText:  "模型将依次运行 check:touched 与 pnpm test:e2e，耗时较长。",
+								ResultTone:  "warning",
+								PreviewLines: []gateway.ExtensionOverviewPreviewLine{
+									{Text: "状态：已提交选择", Meta: "full", Tone: "warning", Selected: true},
+									{Text: "预计耗时：约 90 秒", Meta: "隔离实例"},
+								},
+							},
+						},
+					},
+				},
+				Architecture: &gateway.ExtensionOverviewArchitecture{
+					Title:   "提问板交互链路",
+					Caption: "模型发起 tool_call 后，桌面端原生提问板接管输入焦点并回传结构化结果。",
+					Mermaid: "sequenceDiagram\n  participant M as 模型\n  participant G as Gateway\n  participant U as 原生提问板\n  M->>G: ask_user_question\n  G->>U: 推送结构化问题\n  U-->>G: 用户提交选项/输入\n  G-->>M: 返回 JSON 答案",
+				},
+				Highlights: []gateway.ExtensionOverviewHighlight{
+					{Kicker: "原生贴合", Title: "紧贴输入卡上方", Description: "不遮挡历史对话，提交即刻收起。"},
+					{Kicker: "结构清晰", Title: "1-4 题分步作答", Description: "支持单选、多选与自由输入补全。"},
+					{Kicker: "键盘友好", Title: "数字键与方向键", Description: "高频确认无需离开键盘即可完成。"},
+				},
+			},
 			Loaded: true,
 			Tools: []gateway.ExtensionCapability{
 				{Name: "ask_user_question", Description: "向用户发起 1-4 个结构化问题"},
@@ -295,7 +379,71 @@ func extensionDetailFixtures() map[string]gateway.ExtensionDetailPayload {
 			},
 		},
 		"builtin:dispatcher": {
-			Readme: "# Piggy\n\n从主控会话把任务派发给独立工作会话，持续跟踪状态、合入结果并清理工作树。",
+			Readme: "# Piggy\n\n从主控会话把任务派发给独立工作会话，持续跟踪状态、合入结果并清理工作树。\n\n![调度流程图](./diagram.svg)\n\n## 工作树生命周期\n\n每个派发任务都在独立的 git worktree 中执行，主会话只负责拆解、验收和最终合入。\n\n<details>\n<summary>工具清单与清理策略</summary>\n\n- `dispatch_task`: 创建隔离工作会话并启动任务\n- `dispatch_list`: 查询所有运行中与待验收的任务\n- `dispatch_handoff_worktree`: 把改动安全交接回主工作区\n- `dispatch_cleanup`: 确认无未提交内容后移除临时 worktree\n\n</details>\n",
+			Overview: &gateway.ExtensionOverview{
+				Summary: "主控会话专注规划与验收，把可并行的开发任务派发到隔离会话中执行。",
+				Interactive: &gateway.ExtensionOverviewInteractive{
+					Kind: "flow",
+					Nodes: []gateway.ExtensionOverviewNode{
+						{ID: "coord", Col: 0, Row: 0, Title: "主控会话", Subtitle: "拆解任务", Badge: "统筹", Tone: "accent", Detail: "把大需求拆成互不冲突的小任务，为每个任务写清边界与验收标准。"},
+						{ID: "dispatch", Col: 1, Row: 0, Title: "派发器", Subtitle: "dispatch_task", Badge: "隔离", Tone: "cyan", Detail: "为每个任务创建独立 worktree 和子会话，避免工作区文件互相覆盖。"},
+						{ID: "worker", Col: 2, Row: 0, Title: "工作会话", Subtitle: "编码与单测", Badge: "并行", Tone: "success", Detail: "在独立目录中完成实现、自测并汇报改动文件列表。"},
+						{ID: "review", Col: 2, Row: 1, Title: "交接验收", Subtitle: "handoff", Badge: "检查", Tone: "warning", Detail: "将已验证改动交接回主工作区，跑最终测试检查。"},
+						{ID: "cleanup", Col: 1, Row: 1, Title: "清理收尾", Subtitle: "cleanup", Badge: "回收", Tone: "muted", Detail: "验收通过后安全删除临时工作树与无用上下文。"},
+					},
+					Edges: []gateway.ExtensionOverviewEdge{
+						{From: "coord", To: "dispatch", Label: "下发"},
+						{From: "dispatch", To: "worker", Label: "隔离启动", Tone: "cyan"},
+						{From: "worker", To: "review", Label: "汇报", Tone: "success"},
+						{From: "review", To: "cleanup", Label: "已合入", Dashed: true},
+						{From: "cleanup", To: "coord", Label: "确认归档", Dashed: true},
+					},
+					Steps: []gateway.ExtensionOverviewStep{
+						{
+							ID:          "s1",
+							Label:       "1. 派发任务",
+							Title:       "拆解边界并创建隔离会话",
+							Description: "主控调用 dispatch_task，为子任务分配独立的会话与 worktree。",
+							ActiveNodes: []string{"coord", "dispatch"},
+							ActiveEdges: []int{0},
+						},
+						{
+							ID:          "s2",
+							Label:       "2. 并行执行",
+							Title:       "多个工作会话互不干扰",
+							Description: "每个子会话只关注自己的模块，在隔离目录运行单测。",
+							ActiveNodes: []string{"dispatch", "worker"},
+							ActiveEdges: []int{1},
+						},
+						{
+							ID:          "s3",
+							Label:       "3. 交接验收",
+							Title:       "回到主工作区合入检查",
+							Description: "任务完成后触发 handoff，由主控统一验收改动与测试结果。",
+							ActiveNodes: []string{"worker", "review"},
+							ActiveEdges: []int{2},
+						},
+						{
+							ID:          "s4",
+							Label:       "4. 清理归档",
+							Title:       "安全回收临时工作树",
+							Description: "确认改动已安全合入后清理工作树，保持仓库整洁。",
+							ActiveNodes: []string{"review", "cleanup", "coord"},
+							ActiveEdges: []int{3, 4},
+						},
+					},
+				},
+				Architecture: &gateway.ExtensionOverviewArchitecture{
+					Title:   "Piggy 多会话调度架构",
+					Caption: "通过独立 worktree 保证并行写代码不发生文件冲突。",
+					Mermaid: "flowchart LR\n  A[主控会话] -->|dispatch_task| B[Worktree 隔离]\n  B --> C[子会话 A]\n  B --> D[子会话 B]\n  C --> E[Handoff 验收]\n  D --> E\n  E -->|cleanup| F[主分支提交]",
+				},
+				Highlights: []gateway.ExtensionOverviewHighlight{
+					{Kicker: "隔离安全", Title: "独立 Git Worktree", Description: "多个任务并行改代码也不互相踩脚。"},
+					{Kicker: "可观测", Title: "状态实时回流", Description: "随时通过 dispatch_list 查看进度与阻塞。"},
+					{Kicker: "闭环清理", Title: "验收后自动收尾", Description: "避免残留无用分支和临时目录。"},
+				},
+			},
 			Loaded: true,
 			Tools: []gateway.ExtensionCapability{
 				{Name: "dispatch_task", Description: "派发任务到独立会话"},
@@ -306,7 +454,85 @@ func extensionDetailFixtures() map[string]gateway.ExtensionDetailPayload {
 			},
 		},
 		"builtin:daily-notes": {
-			Readme: "# 每日笔记\n\n读写用户的每日笔记 Markdown 文档，同步待办状态并处理批注。",
+			Readme: "# 每日笔记\n\n读写用户的每日笔记 Markdown 文档，同步待办状态并处理批注。\n\n## 安全边界\n\n每日笔记工具默认先读后改，且只在笔记目录内操作，不会改动仓库源码。\n\n<details>\n<summary>批注与待办同步规则</summary>\n\n- 待办项使用标准 `- [ ]` / `- [x]` 语法\n- 处理完批注后调用 `daily_comment_resolve` 标记解决，保留讨论历史\n\n</details>\n",
+			Overview: &gateway.ExtensionOverview{
+				Summary: "让助手直接读写你的每日笔记、勾选待办并逐条处理文档批注。",
+				Interactive: &gateway.ExtensionOverviewInteractive{
+					Kind: "walkthrough",
+					Steps: []gateway.ExtensionOverviewStep{
+						{
+							ID:          "dn-initial",
+							Label:       "今日笔记",
+							Title:       "带待办与批注的每日 Markdown 文档",
+							Description: "点击右侧动作，体验每日笔记的护栏与即时状态变化。",
+							Preview: &gateway.ExtensionOverviewPreview{
+								Header:    "2026-12-25.md",
+								Badge:     "已同步",
+								BadgeTone: "success",
+								Lines: []gateway.ExtensionOverviewPreviewLine{
+									{Text: "- [ ] 完成 Overview 双模式渲染器", Meta: "待办"},
+									{Text: "- [x] 抽离 kit/mermaid.go", Meta: "已完成", Tone: "success"},
+									{Text: "批注：请补充 designlab 夹具", Meta: "未解决", Tone: "warning"},
+								},
+							},
+						},
+					},
+					Sandbox: &gateway.ExtensionOverviewSandbox{
+						Kind:   "actions",
+						Header: "2026-12-25.md",
+						Prompt: "点一下操作，查看护栏反馈与文档更新：",
+						Options: []gateway.ExtensionOverviewSandboxOption{
+							{
+								ID:          "append",
+								Label:       "追加今日进展",
+								Description: "使用 daily_edit 在文末追加记录",
+								ResultTitle: "已安全追加",
+								ResultText:  "保留原有标题与历史待办，仅在「今日进展」段末追加一行。",
+								ResultTone:  "success",
+								PreviewLines: []gateway.ExtensionOverviewPreviewLine{
+									{Text: "- [x] 完成 Overview 双模式渲染器", Meta: "刚刚更新", Tone: "success", Selected: true},
+									{Text: "- [x] 抽离 kit/mermaid.go", Meta: "已完成"},
+									{Text: "批注：请补充 designlab 夹具", Meta: "未解决", Tone: "warning"},
+								},
+							},
+							{
+								ID:          "resolve",
+								Label:       "处理并标记批注",
+								Description: "调用 daily_comment_resolve 收起批注",
+								ResultTitle: "批注已标记为已解决",
+								ResultText:  "回复已写入批注线程并标记 resolve，原文内容不会被删掉。",
+								ResultTone:  "cyan",
+								PreviewLines: []gateway.ExtensionOverviewPreviewLine{
+									{Text: "- [ ] 完成 Overview 双模式渲染器", Meta: "待办"},
+									{Text: "- [x] 抽离 kit/mermaid.go", Meta: "已完成"},
+									{Text: "批注：已补充 3 个内置夹具", Meta: "已解决", Tone: "cyan", Selected: true},
+								},
+							},
+							{
+								ID:          "overwrite",
+								Label:       "尝试整篇覆盖",
+								Description: "演示破坏性写入时的护栏提示",
+								ResultTitle: "护栏拦截：请确认覆盖范围",
+								ResultText:  "检测到将替换大段未读内容，工具要求先调用 daily_read 确认版本。",
+								ResultTone:  "danger",
+								PreviewLines: []gateway.ExtensionOverviewPreviewLine{
+									{Text: "已阻止整篇覆盖，文档保持原样", Meta: "保护生效", Tone: "danger", Selected: true},
+								},
+							},
+						},
+					},
+				},
+				Architecture: &gateway.ExtensionOverviewArchitecture{
+					Title:   "每日笔记读写护栏",
+					Caption: "所有写入前先校验目录边界与版本，批注线程保留完整上下文。",
+					Mermaid: "flowchart TD\n  A[用户指令] --> B[daily_read 读取全文]\n  B --> C{操作类型}\n  C -->|追加/勾选| D[daily_edit 增量修改]\n  C -->|批注答复| E[daily_comment_resolve]\n  D --> F[更新本地 Markdown]\n  E --> F",
+				},
+				Highlights: []gateway.ExtensionOverviewHighlight{
+					{Kicker: "先读后改", Title: "增量编辑不丢历史", Description: "优先追加与勾选，避免误覆盖全文。"},
+					{Kicker: "批注闭环", Title: "保留讨论上下文", Description: "标记解决而不是直接删除批注。"},
+					{Kicker: "目录隔离", Title: "只在笔记库内生效", Description: "不会误触当前项目代码文件。"},
+				},
+			},
 			Loaded: true,
 			Tools: []gateway.ExtensionCapability{
 				{Name: "daily_read", Description: "读取指定日期的每日笔记与批注"},

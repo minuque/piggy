@@ -1,0 +1,225 @@
+{
+  "summary": {
+    "zh": "让 AI 在桌面原生终端里跑开发服务、REPL 和交互命令，默认后台运行，你随时能看、能接手。",
+    "en": "Run dev servers, REPLs, and interactive programs in native desktop terminal tabs — background by default and always yours to take over."
+  },
+  "interactive": {
+    "kind": "walkthrough",
+    "steps": [
+      {
+        "id": "open-match",
+        "label": { "zh": "1. 后台等就绪", "en": "1. Wait for ready" },
+        "title": {
+          "zh": "后台打开 dev server，等正则命中就返回",
+          "en": "Start a dev server silently and wait for ready"
+        },
+        "description": {
+          "zh": "terminal_open 默认 reveal 为 false，不切走你的当前界面；配合 match 正则最长等 120 秒，无需反复轮询。",
+          "en": "terminal_open defaults to reveal: false so your view stays put, and waits up to 120s for a regex match without polling."
+        },
+        "preview": {
+          "kind": "terminal",
+          "header": { "zh": "dev server · 后台标签页", "en": "dev server · background tab" },
+          "badge": { "zh": "已就绪 :5173", "en": "READY :5173" },
+          "badgeTone": "success",
+          "lines": [
+            { "text": "$ pnpm dev", "meta": { "zh": "open", "en": "open" }, "tone": "accent" },
+            { "text": "VITE v6 ready in 412 ms", "tone": "success", "selected": true },
+            {
+              "text": "Local: http://localhost:5173",
+              "meta": { "zh": "端口", "en": "port" },
+              "tone": "cyan"
+            }
+          ],
+          "actionHint": {
+            "zh": "单会话最多同时运行 8 个由模型打开的终端",
+            "en": "Up to 8 running agent-opened terminals per session"
+          }
+        }
+      },
+      {
+        "id": "send-keys",
+        "label": { "zh": "2. 发按键交互", "en": "2. Send keys" },
+        "title": {
+          "zh": "像人手一样发送文字或 C-c 快捷键",
+          "en": "Type text or press named keys like C-c"
+        },
+        "description": {
+          "zh": "terminal_send 可输入命令并回车，也能按顺序发 Enter、Up、C-c、C-d 等白名单按键；不认识的键名直接报错不会乱打字。",
+          "en": "terminal_send types text and presses allowlisted keys like Enter, Up, C-c, or C-d. Unknown key names error instead of typing."
+        },
+        "preview": {
+          "kind": "terminal",
+          "header": { "zh": "terminal_send · 交互控制", "en": "terminal_send · interactive" },
+          "badge": { "zh": "按键已发", "en": "KEYS SENT" },
+          "badgeTone": "cyan",
+          "lines": [
+            {
+              "text": { "zh": "keys: [\"C-c\"]", "en": "keys: [\"C-c\"]" },
+              "meta": { "zh": "按键", "en": "keys" },
+              "tone": "warning",
+              "selected": true
+            },
+            { "text": "^C  Process interrupted", "tone": "neutral" },
+            {
+              "text": "$ pnpm test",
+              "meta": { "zh": "enter: true", "en": "enter: true" },
+              "tone": "accent"
+            }
+          ],
+          "actionHint": {
+            "zh": "read 只读新输出（≤16,000 字），capture 看整屏不挪游标",
+            "en": "read returns deltas (<=16k chars); capture keeps the cursor"
+          }
+        }
+      },
+      {
+        "id": "exit-wake",
+        "label": { "zh": "3. 崩溃自动叫醒", "en": "3. Crash auto-wake" },
+        "title": {
+          "zh": "非零退出时自动把报错尾巴送回 AI",
+          "en": "Non-zero exits automatically wake the AI"
+        },
+        "description": {
+          "zh": "模型打开的终端一旦异常退出（exitCode 非 0），网关会发一条 piggy.terminal 消息把末尾日志交回会话继续修。",
+          "en": "When an agent-opened terminal exits non-zero, a piggy.terminal follow-up wakes the session with the output tail."
+        },
+        "preview": {
+          "kind": "terminal",
+          "header": { "zh": "exit-wake · 自动通知", "en": "exit-wake · auto alert" },
+          "badge": { "zh": "退出码 1", "en": "EXIT 1" },
+          "badgeTone": "danger",
+          "lines": [
+            { "text": "Error: EADDRINUSE :::5173", "tone": "danger", "selected": true },
+            {
+              "text": {
+                "zh": "已触发 piggy.terminal，自动唤醒 AI 排查冲突端口",
+                "en": "Triggered piggy.terminal to wake the AI for port conflict"
+              },
+              "meta": { "zh": "自动唤醒", "en": "auto-wake" },
+              "tone": "warning"
+            }
+          ],
+          "actionHint": {
+            "zh": "若刚刚的工具调用已看到该退出，不会重复提醒",
+            "en": "Deduplicates if the active tool call already saw the exit"
+          }
+        }
+      }
+    ],
+    "sandbox": {
+      "kind": "actions",
+      "header": { "zh": "模拟终端操作", "en": "Try terminal actions" },
+      "prompt": {
+        "zh": "点一个按钮，看看桌面终端与 AI 会各自收到什么：",
+        "en": "Click an action to see what happens in the tab and chat:"
+      },
+      "options": [
+        {
+          "id": "sim-open",
+          "label": { "zh": "后台启动 dev server", "en": "Open dev server" },
+          "description": { "zh": "match: ready · 不切走视图", "en": "match: ready · stay in chat" },
+          "resultTitle": { "zh": "匹配成功，直接返回监听端口", "en": "Matched and returned port" },
+          "resultText": {
+            "zh": "终端在后台静默启动，检测到 ready 后立即把 :5173 与首批日志交回 AI，超时上限 120 秒且超时不算报错。",
+            "en": "Started in a background tab, matched 'ready', and returned port :5173 with initial output. Max wait is 120s without error."
+          },
+          "resultTone": "success",
+          "previewLines": [
+            {
+              "text": "term-1 \"dev server\" · running · listening on :5173",
+              "meta": { "zh": "状态", "en": "status" },
+              "tone": "success",
+              "selected": true
+            },
+            { "text": "> ready in 412 ms  (waited: match)", "tone": "cyan" }
+          ]
+        },
+        {
+          "id": "sim-keys",
+          "label": { "zh": "发送 C-c 与新命令", "en": "Send C-c & command" },
+          "description": { "zh": "白名单命名按键 · 安全可控", "en": "Allowlisted named keys" },
+          "resultTitle": {
+            "zh": "已中断旧进程并提交新命令",
+            "en": "Interrupted process & ran command"
+          },
+          "resultText": {
+            "zh": "先发送控制键 C-c 停掉当前任务，再输入命令并按下 Enter；返回此次动作之后的增量输出。",
+            "en": "Sent C-c to stop the running task, typed the next command with Enter, and returned only the new delta output."
+          },
+          "resultTone": "cyan",
+          "previewLines": [
+            { "text": "^C", "meta": { "zh": "keys", "en": "keys" }, "tone": "warning" },
+            {
+              "text": "$ pnpm test --run",
+              "meta": { "zh": "text+enter", "en": "text+enter" },
+              "tone": "accent",
+              "selected": true
+            },
+            { "text": "PASS  all 12 tests passed", "tone": "success" }
+          ]
+        },
+        {
+          "id": "sim-crash",
+          "label": { "zh": "模拟非零退出", "en": "Simulate crash exit" },
+          "description": { "zh": "exitCode: 1 · 自动唤醒排查", "en": "exitCode: 1 · auto-wake" },
+          "resultTitle": {
+            "zh": "AI 已被自动叫醒接手排查",
+            "en": "AI woken to inspect the failure"
+          },
+          "resultText": {
+            "zh": "因该终端由模型打开且退出码非 0，插件把最后输出打包成 piggy.terminal 跟进消息；你手动开的终端不会触发。",
+            "en": "Because this agent-opened terminal exited non-zero, the tail is posted as piggy.terminal. User-opened tabs never trigger this."
+          },
+          "resultTone": "danger",
+          "previewLines": [
+            {
+              "text": "Terminal term-1 \"dev server\" exited with code 1.",
+              "meta": { "zh": "唤醒", "en": "wake" },
+              "tone": "danger",
+              "selected": true
+            },
+            { "text": "Last output: Error: EADDRINUSE :::5173", "tone": "warning" }
+          ]
+        }
+      ]
+    }
+  },
+  "architecture": {
+    "title": { "zh": "增量读取与异常唤醒链路", "en": "Delta reads & exit-wake path" },
+    "caption": {
+      "zh": "工具通过桌面宿主通道驱动原生终端标签页，并用退出事件监听在崩溃时唤醒会话。",
+      "en": "Tools talk to native desktop terminal tabs over the host channel and listen for exit events to wake on crashes."
+    },
+    "mermaid": {
+      "zh": "flowchart LR\n  A[\"AI 工具调用\"] --> H[\"桌面宿主通道\"]\n  H --> T[\"原生终端标签页\"]\n  T -->|\"增量输出或整屏\"| R[\"返回 ≤16,000 字符\"]\n  T -->|\"非零退出事件\"| E[\"exit-wake 过滤器\"]\n  E -->|\"仅模型打开且未报告\"| A",
+      "en": "flowchart LR\n  A[\"AI Tool Call\"] --> H[\"Desktop Host Channel\"]\n  H --> T[\"Native Terminal Tab\"]\n  T -->|\"Delta or Screen\"| R[\"Return ≤16k chars\"]\n  T -->|\"Non-zero Exit\"| E[\"exit-wake Filter\"]\n  E -->|\"Agent tab & unseen\"| A"
+    }
+  },
+  "highlights": [
+    {
+      "kicker": { "zh": "不打扰", "en": "Quiet" },
+      "title": { "zh": "默认后台打开标签页", "en": "Background tabs by default" },
+      "description": {
+        "zh": "模型开终端不会强行抢走你的视线，你可以随时切过去看实时日志或直接接手输入。",
+        "en": "Agent terminals keep reveal off so you stay focused, while letting you peek or take over anytime."
+      }
+    },
+    {
+      "kicker": { "zh": "省轮询", "en": "Smart wait" },
+      "title": { "zh": "正则等结果，最多 120 秒", "en": "Wait on output, up to 120s" },
+      "description": {
+        "zh": "支持 quiet、exit、none 和 RE2 正则 match，等超时也不是错误，照样带回已有日志。",
+        "en": "Supports quiet, exit, none, and RE2 regex match — timing out simply returns the output so far."
+      }
+    },
+    {
+      "kicker": { "zh": "稳妥", "en": "Safe" },
+      "title": { "zh": "8 个上限与只读隔离", "en": "8-tab cap & read-only guard" },
+      "description": {
+        "zh": "每个会话最多 8 个模型终端，只读会话禁止使用；关掉扩展后你的终端面板依然正常。",
+        "en": "Caps agent tabs at 8 per session and blocks read-only sessions; disabling never breaks the terminal panel."
+      }
+    }
+  ]
+}

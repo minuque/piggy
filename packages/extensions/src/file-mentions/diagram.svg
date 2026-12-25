@@ -1,13 +1,113 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 180" width="560" height="180" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13">
-<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8b90a0"/></marker></defs>
-<rect x="20" y="60" width="150" height="60" rx="10" fill="rgba(139,144,160,0.10)" stroke="#8b90a0" stroke-width="1.5"/>
-<text x="95.0" y="86.0" text-anchor="middle" fill="#8b90a0">@src/app.ts</text>
-<text x="95.0" y="104.0" text-anchor="middle" fill="#8b90a0" font-size="11">you type</text>
-<line x1="175" y1="90" x2="215" y2="90" stroke="#8b90a0" stroke-width="1.5" marker-end="url(#a)"/>
-<path d="M225 55h60l20 20v70h-80z" fill="rgba(139,144,160,0.10)" stroke="#8b90a0" stroke-width="1.5"/><path d="M285 55v20h20" fill="none" stroke="#8b90a0" stroke-width="1.5"/>
-<line x1="237" y1="92" x2="292" y2="92" stroke="#8b90a0" stroke-width="1.5"/><line x1="237" y1="104" x2="292" y2="104" stroke="#8b90a0" stroke-width="1.5"/><line x1="237" y1="116" x2="292" y2="116" stroke="#8b90a0" stroke-width="1.5"/><line x1="237" y1="128" x2="292" y2="128" stroke="#8b90a0" stroke-width="1.5"/>
-<line x1="315" y1="90" x2="355" y2="90" stroke="#8b90a0" stroke-width="1.5" marker-end="url(#a)"/>
-<rect x="360" y="50" width="180" height="80" rx="10" fill="rgba(110,121,214,0.12)" stroke="#6e79d6" stroke-width="1.5"/>
-<text x="450.0" y="86.0" text-anchor="middle" fill="#6e79d6">&lt;file name=</text>
-<text x="450.0" y="104.0" text-anchor="middle" fill="#8b90a0" font-size="11">src/app.ts …&gt;</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 320" width="760" height="320" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif">
+  <style>
+    :root {
+      --bg: #FFFFFF;
+      --card: #F7F8FA;
+      --border: #D6DAE3;
+      --text: #18181B;
+      --muted: #5F6472;
+      --accent: #5E6AD2;
+      --accent-soft: #EEF0FC;
+      --cyan: #0E7490;
+      --cyan-soft: #ECFEFF;
+      --green: #007A55;
+      --green-soft: #ECFDF5;
+      --amber: #BB4D00;
+      --amber-soft: #FFFBEB;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #121216;
+        --card: #191A20;
+        --border: #2A2D37;
+        --text: #E2E4E8;
+        --muted: #8B90A0;
+        --accent: #7D88EA;
+        --accent-soft: #21243B;
+        --cyan: #22D3EE;
+        --cyan-soft: #142B33;
+        --green: #00D492;
+        --green-soft: #122B24;
+        --amber: #FFB900;
+        --amber-soft: #2E2411;
+      }
+    }
+    .canvas { fill: var(--bg); }
+    .card { fill: var(--card); stroke: var(--border); stroke-width: 1.5; }
+    .card-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.5; }
+    .card-green { fill: var(--green-soft); stroke: var(--green); stroke-width: 1.5; }
+    .card-amber { fill: var(--amber-soft); stroke: var(--amber); stroke-width: 1.5; }
+    .title { fill: var(--text); font-size: 14px; font-weight: 600; }
+    .label { fill: var(--text); font-size: 12px; font-weight: 600; }
+    .sub { fill: var(--muted); font-size: 11px; }
+    .mono { font-family: var(--mono); font-size: 11px; }
+    .accent { fill: var(--accent); }
+    .cyan { fill: var(--cyan); }
+    .green { fill: var(--green); }
+    .amber { fill: var(--amber); }
+    .pill { fill: var(--bg); stroke: var(--border); stroke-width: 1; }
+    .line-accent { stroke: var(--accent); stroke-width: 1.6; fill: none; }
+    .line-green { stroke: var(--green); stroke-width: 1.6; fill: none; }
+    .line-amber { stroke: var(--amber); stroke-width: 1.6; fill: none; stroke-dasharray: 5 4; }
+  </style>
+
+  <defs>
+    <marker id="arr-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M0 1L10 5L0 9z" fill="var(--accent)"/>
+    </marker>
+    <marker id="arr-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M0 1L10 5L0 9z" fill="var(--green)"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M0 1L10 5L0 9z" fill="var(--amber)"/>
+    </marker>
+  </defs>
+
+  <rect class="canvas" width="760" height="320" rx="14"/>
+
+  <text x="32" y="34" class="title">File Mentions · Auto-Attach Files with @path</text>
+  <text x="32" y="53" class="sub">Zero extra tools · Relative workspace paths only · Guards against huge, binary &amp; escaped files</text>
+
+  <rect x="32" y="84" width="194" height="164" rx="12" class="card-accent"/>
+  <text x="129" y="114" text-anchor="middle" class="label accent">Your Message</text>
+  <text x="129" y="132" text-anchor="middle" class="sub">input hook on send</text>
+  <rect x="48" y="148" width="162" height="26" rx="6" class="pill"/>
+  <text x="129" y="165" text-anchor="middle" class="mono accent">@src/app.ts</text>
+  <rect x="48" y="182" width="162" height="26" rx="6" class="pill"/>
+  <text x="129" y="199" text-anchor="middle" class="mono cyan">@"my doc.md"</text>
+  <rect x="48" y="216" width="162" height="22" rx="6" class="pill"/>
+  <text x="129" y="231" text-anchor="middle" class="mono amber">@../secret.env</text>
+
+  <rect x="292" y="84" width="176" height="164" rx="12" class="card"/>
+  <text x="380" y="114" text-anchor="middle" class="label">Safety Checks</text>
+  <text x="380" y="132" text-anchor="middle" class="sub">expandFileMentions()</text>
+  <rect x="308" y="148" width="144" height="24" rx="6" class="pill"/>
+  <text x="380" y="164" text-anchor="middle" class="mono sub">realpath in root</text>
+  <rect x="308" y="178" width="144" height="24" rx="6" class="pill"/>
+  <text x="380" y="194" text-anchor="middle" class="mono sub">&lt;=512KB / 2MB cap</text>
+  <rect x="308" y="208" width="144" height="24" rx="6" class="pill"/>
+  <text x="380" y="224" text-anchor="middle" class="mono sub">text-only &amp; escape</text>
+
+  <rect x="534" y="84" width="194" height="74" rx="12" class="card-green"/>
+  <text x="631" y="111" text-anchor="middle" class="label green">Inlined for AI</text>
+  <text x="631" y="129" text-anchor="middle" class="mono green">&lt;file name="..."&gt;</text>
+  <text x="631" y="146" text-anchor="middle" class="sub">deduped &amp; tag-escaped</text>
+
+  <rect x="534" y="174" width="194" height="74" rx="12" class="card-amber"/>
+  <text x="631" y="201" text-anchor="middle" class="label amber">Safely Blocked</text>
+  <text x="631" y="219" text-anchor="middle" class="sub">notice tag or skipped</text>
+  <text x="631" y="236" text-anchor="middle" class="sub">never crashes send</text>
+
+  <line x1="228" y1="166" x2="288" y2="166" class="line-accent" marker-end="url(#arr-accent)"/>
+  <text x="258" y="158" text-anchor="middle" class="mono accent">parse</text>
+
+  <line x1="470" y1="121" x2="530" y2="121" class="line-green" marker-end="url(#arr-green)"/>
+  <text x="500" y="113" text-anchor="middle" class="mono green">pass</text>
+
+  <line x1="470" y1="211" x2="530" y2="211" class="line-amber" marker-end="url(#arr-amber)"/>
+  <text x="500" y="203" text-anchor="middle" class="mono amber">skip</text>
+
+  <rect x="32" y="268" width="696" height="32" rx="8" class="card"/>
+  <text x="380" y="288" text-anchor="middle" class="sub">Max 16 files per message · 512 KB per file · 2 MB total inline quota · Ignores absolute paths &amp; email addresses</text>
 </svg>

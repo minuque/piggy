@@ -1,0 +1,264 @@
+{
+  "summary": {
+    "zh": "把大任务拆给多个子代理并行跑，每个子代理都是你能随时点开、插话或叫停的独立对话。",
+    "en": "Spawns parallel subagents—each a separate chat you can inspect, guide, or stop—with reports returning automatically."
+  },
+  "interactive": {
+    "kind": "flow",
+    "nodes": [
+      {
+        "id": "main",
+        "col": 0,
+        "row": 1,
+        "title": { "zh": "主会话 (main)", "en": "Main Session" },
+        "subtitle": { "zh": "subagent_spawn", "en": "subagent_spawn" },
+        "badge": { "zh": "总控", "en": "MAIN" },
+        "tone": "accent",
+        "detail": {
+          "zh": "负责拆解任务、接收自动回报；只有主会话能启停子代理，也只有主会话能直接弹窗问你。",
+          "en": "Splits tasks and receives auto reports. Only main can spawn/stop subagents or ask you questions directly."
+        }
+      },
+      {
+        "id": "reviewer",
+        "col": 1,
+        "row": 0,
+        "title": { "zh": "reviewer", "en": "reviewer" },
+        "subtitle": { "zh": "fresh · 只读工具", "en": "fresh · read-only" },
+        "tone": "cyan",
+        "detail": {
+          "zh": "从零开始只看任务说明，配合 tools 白名单只给读/搜权限，适合并行审查代码。",
+          "en": "Starts fresh with only the task prompt and a minimal read-only tool allowlist—ideal for parallel reviews."
+        }
+      },
+      {
+        "id": "tests",
+        "col": 1,
+        "row": 1,
+        "title": { "zh": "tests", "en": "tests" },
+        "subtitle": { "zh": "fork · 继承对话", "en": "fork · shared history" },
+        "tone": "success",
+        "detail": {
+          "zh": "复制主会话当前上下文继续干活，完成后自动发报告唤醒主会话。",
+          "en": "Copies the current conversation context and wakes main automatically once done."
+        }
+      },
+      {
+        "id": "scout",
+        "col": 1,
+        "row": 2,
+        "title": { "zh": "scan-src", "en": "scan-src" },
+        "subtitle": { "zh": "once + schema", "en": "once + schema" },
+        "badge": { "zh": "自动归档", "en": "AUTO ARCHIVE" },
+        "tone": "warning",
+        "detail": {
+          "zh": "等待并返回符合 JSON Schema 的结构化结果，成功后自动归档，不留杂乱会话。",
+          "en": "Waits for a JSON Schema-matched result and auto-archives on success."
+        }
+      },
+      {
+        "id": "bar",
+        "col": 2,
+        "row": 1,
+        "title": { "zh": "子代理条（你）", "en": "Subagents Bar (You)" },
+        "subtitle": { "zh": "旁观 / 插话 / 叫停", "en": "Open / guide / stop" },
+        "badge": { "zh": "可接管", "en": "YOU" },
+        "tone": "success",
+        "detail": {
+          "zh": "位于输入框上方：点开任意子代理即可接管或补充要求；停止主会话不影响运行中的子代理。",
+          "en": "Sits above the composer: open any helper to chime in, or stop/archive it independently from main."
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "main",
+        "to": "reviewer",
+        "label": { "zh": "fresh", "en": "fresh" },
+        "tone": "cyan"
+      },
+      { "from": "main", "to": "tests", "label": { "zh": "fork", "en": "fork" }, "tone": "success" },
+      { "from": "main", "to": "scout", "label": { "zh": "once", "en": "once" }, "tone": "warning" },
+      {
+        "from": "tests",
+        "to": "main",
+        "label": { "zh": "自动回报", "en": "report" },
+        "dashed": true,
+        "tone": "accent"
+      },
+      { "from": "bar", "to": "reviewer", "tone": "neutral", "dashed": true },
+      { "from": "bar", "to": "tests", "tone": "neutral", "dashed": true }
+    ],
+    "steps": [
+      {
+        "id": "parallel-spawn",
+        "label": { "zh": "1. 并行派发", "en": "1. Parallel spawn" },
+        "title": {
+          "zh": "场景 1：派完就走，完工自动唤醒主会话",
+          "en": "Case 1: Spawn and move on — reports wake main"
+        },
+        "description": {
+          "zh": "主会话同时启动 reviewer 与 tests，不阻塞也不轮询；子代理完成、失败或被停后，报告自动送回。",
+          "en": "Main spawns reviewer and tests without polling; reports wake main automatically on completion, failure, or stop."
+        },
+        "activeNodes": ["main", "reviewer", "tests"],
+        "activeEdges": [0, 1, 3],
+        "preview": {
+          "kind": "chat",
+          "header": {
+            "zh": "自动回报 · <sender kind=\"subagent\">",
+            "en": "Auto report · <sender kind=\"subagent\">"
+          },
+          "badge": { "zh": "零轮询", "en": "NO POLLING" },
+          "badgeTone": "accent",
+          "lines": [
+            {
+              "text": {
+                "zh": "reviewer · working · tools: [read, grep, find, ls]",
+                "en": "reviewer · working · tools: [read, grep, find, ls]"
+              },
+              "meta": "fresh",
+              "tone": "cyan"
+            },
+            {
+              "text": {
+                "zh": "tests · idle · 已自动把 3 条失败原因送回主会话",
+                "en": "tests · idle · sent 3 failure details back to main"
+              },
+              "tone": "success",
+              "selected": true
+            }
+          ],
+          "actionHint": {
+            "zh": "默认沿用主会话模型；指定模型不可用直接报错不偷换",
+            "en": "Inherits parent model; unavailable models error instead of swapping"
+          }
+        }
+      },
+      {
+        "id": "once-schema",
+        "label": { "zh": "2. 阅后即归档", "en": "2. One-shot fan-out" },
+        "title": {
+          "zh": "场景 2：once + schema 拿回结构化结果并自动归档",
+          "en": "Case 2: One-shot structured result with auto-archive"
+        },
+        "description": {
+          "zh": "传入 once 与 schema，主会话等待严格匹配 JSON Schema 的结果返回，成功后自动归档子代理。",
+          "en": "Use once with schema to collect strictly structured output and automatically archive the helper on success."
+        },
+        "activeNodes": ["main", "scout"],
+        "activeEdges": [2],
+        "preview": {
+          "kind": "chat",
+          "header": { "zh": "scan-src · 结构化返回值", "en": "scan-src · Structured result" },
+          "badge": { "zh": "已归档", "en": "ARCHIVED" },
+          "badgeTone": "warning",
+          "lines": [
+            {
+              "text": {
+                "zh": "result: { \"issues\": [\"unused export\", \"dead branch\"] }",
+                "en": "result: { \"issues\": [\"unused export\", \"dead branch\"] }"
+              },
+              "meta": "schema",
+              "tone": "warning",
+              "selected": true
+            },
+            {
+              "text": {
+                "zh": "主会话发 subagent_send 可随时恢复已归档子代理",
+                "en": "Main can restore an archived helper with subagent_send"
+              },
+              "tone": "neutral"
+            }
+          ],
+          "actionHint": {
+            "zh": "子代理不能调用 subagent_spawn / subagent_stop，严防套娃",
+            "en": "Subagents cannot spawn or stop nested helpers"
+          }
+        }
+      },
+      {
+        "id": "human-control",
+        "label": { "zh": "3. 旁观与叫停", "en": "3. Open or stop" },
+        "title": {
+          "zh": "场景 3：你随时点开插话或单独叫停，各停各的",
+          "en": "Case 3: Open, chime in, or stop independently"
+        },
+        "description": {
+          "zh": "在输入框上方的子代理条点开任意子对话，或单独停止归档；停止主会话不影响运行中的子代理。",
+          "en": "Open any helper from the bar above the composer or stop it independently; stopping main leaves helpers alone."
+        },
+        "activeNodes": ["bar", "reviewer", "tests"],
+        "activeEdges": [4, 5],
+        "preview": {
+          "kind": "chat",
+          "header": { "zh": "子代理条 · 输入框上方", "en": "Subagents bar · Above composer" },
+          "badge": { "zh": "各停各的", "en": "INDEPENDENT" },
+          "badgeTone": "success",
+          "lines": [
+            {
+              "text": {
+                "zh": "reviewer · working   [打开对话] [停止]",
+                "en": "reviewer · working   [Open] [Stop]"
+              },
+              "meta": "live",
+              "tone": "cyan",
+              "selected": true
+            },
+            {
+              "text": {
+                "zh": "tests · stopped · archived: true",
+                "en": "tests · stopped · archived: true"
+              },
+              "tone": "neutral"
+            }
+          ],
+          "actionHint": {
+            "zh": "只读会话仅保留 subagent_answer 与 subagent_list",
+            "en": "Read-only sessions keep subagent_answer and subagent_list only"
+          }
+        }
+      }
+    ]
+  },
+  "architecture": {
+    "title": {
+      "zh": "子代理并行协作与护栏",
+      "en": "Parallel collaboration & guardrails"
+    },
+    "caption": {
+      "zh": "子代理不能再启停子代理，也不能直接弹窗问用户；指定模型不可用时会直接报错而不会偷换。",
+      "en": "Subagents cannot spawn/stop nested helpers or ask you directly; unavailable models error instead of silently swapping."
+    },
+    "mermaid": {
+      "zh": "flowchart LR\n  U[\"用户\"] --> B[\"子代理条\"]\n  M[\"主会话 main\"] -->|\"fresh / fork\"| R[\"reviewer 只读\"]\n  M -->|\"once + schema\"| S[\"scan-src 自动归档\"]\n  M -->|\"subagent_spawn\"| T[\"tests\"]\n  R -.->|\"自动回报\"| M\n  S -.->|\"结构化结果\"| M\n  T -.->|\"唤醒主会话\"| M\n  B --- R\n  B --- T",
+      "en": "flowchart LR\n  U[\"User\"] --> B[\"Subagents bar\"]\n  M[\"Main session\"] -->|\"fresh / fork\"| R[\"reviewer read-only\"]\n  M -->|\"once + schema\"| S[\"scan-src auto-archive\"]\n  M -->|\"subagent_spawn\"| T[\"tests\"]\n  R -.->|\"Auto report\"| M\n  S -.->|\"Structured result\"| M\n  T -.->|\"Wakes main\"| M\n  B --- R\n  B --- T"
+    }
+  },
+  "highlights": [
+    {
+      "kicker": { "zh": "并行跑", "en": "Parallel" },
+      "title": { "zh": "派完就走，完工自动唤醒", "en": "No Polling Required" },
+      "description": {
+        "zh": "默认立即返回，无需轮询进度；子代理完成、失败或被停后主动发回报告。",
+        "en": "Returns immediately with zero polling—reports wake the main session on finish, error, or stop."
+      }
+    },
+    {
+      "kicker": { "zh": "最小权限", "en": "Least Privilege" },
+      "title": { "zh": "工具可裁剪，模型不偷换", "en": "Scoped Tools & Honest Models" },
+      "description": {
+        "zh": "可只给只读工具做并行分析；模型默认跟主会话走，指定模型不可用就直接报错。",
+        "en": "Pass a minimal tool allowlist for safe fan-out. Unavailable models error clearly instead of silently swapping."
+      }
+    },
+    {
+      "kicker": { "zh": "强隔离", "en": "Clear Limits" },
+      "title": { "zh": "禁止套娃，各停各的", "en": "No Nesting, Independent Stops" },
+      "description": {
+        "zh": "子代理不能再开或停子代理，也不能直接打扰你弹窗提问；停止主会话不影响子代理。",
+        "en": "Subagents cannot spawn/stop nested helpers or prompt you directly. Stopping main leaves helpers running."
+      }
+    }
+  ]
+}

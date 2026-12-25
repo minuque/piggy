@@ -1,0 +1,278 @@
+{
+  "summary": {
+    "zh": "常驻顶层会话，把大活派给各自独立的任务会话并行跑，只在完工或需要你拍板时回来汇报。",
+    "en": "A standing front-desk session that delegates work to isolated task sessions and reports back only when done or blocked."
+  },
+  "interactive": {
+    "kind": "flow",
+    "nodes": [
+      {
+        "id": "piggy",
+        "col": 0,
+        "row": 0,
+        "title": { "zh": "Piggy 入口", "en": "Piggy Desk" },
+        "subtitle": { "zh": "dispatch_task", "en": "dispatch_task" },
+        "badge": { "zh": "顶层", "en": "TOP" },
+        "tone": "accent",
+        "detail": {
+          "zh": "只负责理解需求、拆任务和收精简回执，不堆砌过程日志，保持对话清爽。",
+          "en": "Understands requests, dispatches tasks, and receives brief receipts so your main chat stays clean."
+        }
+      },
+      {
+        "id": "inbox",
+        "col": 0,
+        "row": 2,
+        "title": { "zh": "待处理栏（你）", "en": "Inbox (You)" },
+        "subtitle": { "zh": "作答与合入", "en": "Reply & Merge" },
+        "badge": { "zh": "你拍板", "en": "YOU" },
+        "tone": "success",
+        "detail": {
+          "zh": "任务要你选方案或合入代码时直接出现在这里，由你亲自点按钮决定，不经 Piggy 转述。",
+          "en": "Questions and finished diffs land straight here. You answer in place and click to merge."
+        }
+      },
+      {
+        "id": "task",
+        "col": 1,
+        "row": 1,
+        "title": { "zh": "独立任务会话", "en": "Task Session" },
+        "subtitle": { "zh": "并行执行", "en": "Runs in parallel" },
+        "tone": "accent",
+        "detail": {
+          "zh": "每个任务有独立的对话与上下文，结束后只回一条简短结果，支持随时追问或停止。",
+          "en": "Each task gets its own conversation and context, returning one short receipt when finished."
+        }
+      },
+      {
+        "id": "scratch",
+        "col": 2,
+        "row": 0,
+        "title": { "zh": "临时草稿目录", "en": "Scratch Folder" },
+        "subtitle": { "zh": "未指定项目", "en": "No cwd set" },
+        "tone": "cyan",
+        "detail": {
+          "zh": "不涉及具体项目时自动分配临时目录，用完可安全清理。",
+          "en": "Used automatically when no project path is given; safely removable afterward."
+        }
+      },
+      {
+        "id": "shared",
+        "col": 2,
+        "row": 1,
+        "title": { "zh": "共享原目录", "en": "Shared Folder" },
+        "subtitle": { "zh": "只读或空闲", "en": "Read-only / idle" },
+        "tone": "cyan",
+        "detail": {
+          "zh": "只读调研或目录空闲时直接共用；若是非 Git 目录且有人在写，会直接提示被谁占用。",
+          "en": "Shared directly for read-only work or idle repos. Busy non-Git folders report who holds the lock."
+        }
+      },
+      {
+        "id": "worktree",
+        "col": 2,
+        "row": 2,
+        "title": { "zh": "隔离工作区", "en": "Git Worktree" },
+        "subtitle": { "zh": "防冲突可审查", "en": "Safe & reviewable" },
+        "badge": { "zh": "隔离", "en": "ISOLATED" },
+        "tone": "warning",
+        "detail": {
+          "zh": "Git 目录正忙或指定隔离时自动新建 worktree，子任务只提交不合入，等你亲自点合入。",
+          "en": "Created automatically for busy repos or isolate: true. Tasks commit here and wait for your merge click."
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "piggy",
+        "to": "task",
+        "label": { "zh": "派发", "en": "dispatch" },
+        "tone": "accent"
+      },
+      {
+        "from": "task",
+        "to": "piggy",
+        "label": { "zh": "精简回执", "en": "receipt" },
+        "tone": "neutral",
+        "dashed": true
+      },
+      {
+        "from": "task",
+        "to": "inbox",
+        "label": { "zh": "提问 / 改动", "en": "ask / diff" },
+        "tone": "success"
+      },
+      { "from": "task", "to": "scratch", "tone": "cyan" },
+      { "from": "task", "to": "shared", "tone": "cyan" },
+      { "from": "task", "to": "worktree", "tone": "warning" }
+    ],
+    "steps": [
+      {
+        "id": "readonly-research",
+        "label": { "zh": "1. 只读查代码", "en": "1. Read-only scan" },
+        "title": {
+          "zh": "场景 1：只读调研共享原目录，完工只回一条摘要",
+          "en": "Case 1: Read-only research returns one crisp summary"
+        },
+        "description": {
+          "zh": "你让 Piggy 排查 Bug，它派一个只读任务共享原目录查看文件，结束后回你一条精简回执，不刷屏。",
+          "en": "Ask Piggy to investigate a bug. A read-only task inspects the shared folder and sends back one brief receipt."
+        },
+        "activeNodes": ["piggy", "task", "shared"],
+        "activeEdges": [0, 1, 4],
+        "preview": {
+          "kind": "chat",
+          "header": { "zh": "Piggy · 单条回执", "en": "Piggy · One receipt" },
+          "badge": { "zh": "已完成", "en": "DONE" },
+          "badgeTone": "success",
+          "lines": [
+            {
+              "text": {
+                "zh": "dispatch_task · access: readonly · shared folder",
+                "en": "dispatch_task · access: readonly · shared folder"
+              },
+              "meta": "start",
+              "tone": "cyan"
+            },
+            {
+              "text": {
+                "zh": "回执：导出卡死因未限制并发读取，见 export.ts:84。",
+                "en": "Receipt: export freeze caused by unbounded reads at export.ts:84."
+              },
+              "tone": "success",
+              "selected": true
+            }
+          ],
+          "actionHint": {
+            "zh": "需要改成修复任务时，可用 dispatch_handoff_worktree 无缝转入 worktree",
+            "en": "Use dispatch_handoff_worktree to turn research into isolated edits"
+          }
+        }
+      },
+      {
+        "id": "isolated-edit",
+        "label": { "zh": "2. 隔离改代码", "en": "2. Isolated edit" },
+        "title": {
+          "zh": "场景 2：自动进 Git worktree 提交，等你点按钮合入",
+          "en": "Case 2: Isolated in a Git worktree until you click Merge"
+        },
+        "description": {
+          "zh": "目录正忙或指定隔离时，任务自动进 Git worktree 提交改动，待处理栏显示改动统计等你亲自合入。",
+          "en": "Busy repos or isolate: true launch a Git worktree; the task commits changes and waits in your inbox."
+        },
+        "activeNodes": ["piggy", "task", "worktree", "inbox"],
+        "activeEdges": [0, 2, 5],
+        "preview": {
+          "kind": "chat",
+          "header": { "zh": "待处理栏 · 待合入改动", "en": "Inbox · Ready to merge" },
+          "badge": { "zh": "git-worktree", "en": "git-worktree" },
+          "badgeTone": "warning",
+          "lines": [
+            {
+              "text": {
+                "zh": "修表格分页闪烁 · +18 -6 · 2 files · 1 commit",
+                "en": "Fix pagination flicker · +18 -6 · 2 files · 1 commit"
+              },
+              "meta": "diff",
+              "tone": "warning",
+              "selected": true
+            },
+            {
+              "text": {
+                "zh": "只有已提交的改动才会合入；cleanup 默认保护未保存工作。",
+                "en": "Only committed changes merge; cleanup protects unsaved work by default."
+              },
+              "tone": "neutral"
+            }
+          ],
+          "actionHint": {
+            "zh": "非 Git 目录正被其他会话写入时，直接返回 blocked 并告知占用者",
+            "en": "Busy non-Git folders return status: blocked with the locking session"
+          }
+        }
+      },
+      {
+        "id": "direct-ask",
+        "label": { "zh": "3. 直接找你拍板", "en": "3. Direct ask" },
+        "title": {
+          "zh": "场景 3：任务卡在关键决策，直接进待处理栏问你",
+          "en": "Case 3: Task asks you directly in the inbox"
+        },
+        "description": {
+          "zh": "任务进入 waiting_ask 状态后，问题直达待处理栏，你点开原地作答，不经 Piggy 转述。",
+          "en": "A blocked task enters waiting_ask and asks you directly in the inbox—no middleman relaying your reply."
+        },
+        "activeNodes": ["task", "inbox"],
+        "activeEdges": [2],
+        "preview": {
+          "kind": "chat",
+          "header": { "zh": "待处理栏 · waiting_ask", "en": "Inbox · waiting_ask" },
+          "badge": { "zh": "等你回答", "en": "NEEDS YOU" },
+          "badgeTone": "accent",
+          "lines": [
+            {
+              "text": {
+                "zh": "任务：重构登录流 — 是否保留旧版 Token 兼容？",
+                "en": "Task: Auth refactor — keep legacy token fallback?"
+              },
+              "meta": "ask",
+              "tone": "accent",
+              "selected": true
+            },
+            {
+              "text": {
+                "zh": "点开原地选择后，任务会话立刻继续，Piggy 不代答。",
+                "en": "Answer in place and the task resumes without Piggy relaying."
+              },
+              "tone": "success"
+            }
+          ],
+          "actionHint": {
+            "zh": "派完就走，绝不轮询；5 个调度工具仅存在于 Piggy 会话中",
+            "en": "Zero polling; all 5 dispatch tools exist only in the Piggy session"
+          }
+        }
+      }
+    ]
+  },
+  "architecture": {
+    "title": {
+      "zh": "任务派发与隔离流向",
+      "en": "Dispatch & isolation flow"
+    },
+    "caption": {
+      "zh": "这 5 个调度工具只在 Piggy 顶层会话可用；非 Git 目录冲突时直接阻断启动。",
+      "en": "All 5 dispatch tools live exclusively in the Piggy session; busy non-Git folders block cleanly."
+    },
+    "mermaid": {
+      "zh": "flowchart LR\n  U[\"用户\"] --> P[\"Piggy 会话\"]\n  P -->|\"dispatch_task\"| T[\"独立任务会话\"]\n  T --> S[\"临时草稿目录\"]\n  T --> F[\"共享原目录\"]\n  T --> W[\"Git worktree\"]\n  T -.->|\"单条回执\"| P\n  T -->|\"提问与合入\"| U",
+      "en": "flowchart LR\n  U[\"User\"] --> P[\"Piggy Session\"]\n  P -->|\"dispatch_task\"| T[\"Task Session\"]\n  T --> S[\"Scratch Folder\"]\n  T --> F[\"Shared Folder\"]\n  T --> W[\"Git Worktree\"]\n  T -.->|\"One receipt\"| P\n  T -->|\"Ask & Merge\"| U"
+    }
+  },
+  "highlights": [
+    {
+      "kicker": { "zh": "不刷屏", "en": "Stay Focused" },
+      "title": { "zh": "派完就走，只收结果", "en": "Send and Move On" },
+      "description": {
+        "zh": "任务立刻在后台启动，无需轮询等待，完工后只把一条精简回执送回 Piggy。",
+        "en": "Tasks start immediately with zero polling and send back one compact receipt when complete."
+      }
+    },
+    {
+      "kicker": { "zh": "不撞车", "en": "No Collisions" },
+      "title": { "zh": "工作区自动挑选隔离", "en": "Smart Workspace Isolation" },
+      "description": {
+        "zh": "繁忙 Git 项目自动进独立 worktree；非 Git 目录有人在写时直接提示被谁占着。",
+        "en": "Busy Git repos get their own worktree automatically; busy non-Git folders report the locking session."
+      }
+    },
+    {
+      "kicker": { "zh": "你拍板", "en": "You Control" },
+      "title": { "zh": "合入与清理默认防误删", "en": "Safe Merge & Cleanup" },
+      "description": {
+        "zh": "只有你点按钮才会合入已提交改动，清理工具默认拒绝删除未保存的工作。",
+        "en": "Only your click merges committed changes, and cleanup refuses to delete unsaved work unless forced."
+      }
+    }
+  ]
+}

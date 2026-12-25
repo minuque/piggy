@@ -1,0 +1,262 @@
+{
+  "summary": {
+    "zh": "在消息里写 @路径，发送时自动把文件内容夹带给 AI；自动拦截二进制、超大或工作区外路径。",
+    "en": "Write @path in a message to attach file contents automatically on send — safely blocking binary, huge, or external files."
+  },
+  "interactive": {
+    "kind": "walkthrough",
+    "steps": [
+      {
+        "id": "inline-source",
+        "label": { "zh": "1. @源码自动附带", "en": "1. Attach @source" },
+        "title": { "zh": "省去让 AI 先读一遍文件", "en": "Save a round trip of reading the file" },
+        "description": {
+          "zh": "输入 @src/app.ts 并发送后，扩展会在发送前自动把文件正文包裹进 <file> 块追加给 AI，不额外占用工具列表。",
+          "en": "Typing @src/app.ts attaches its contents inside a <file> block right before sending, with zero extra tools."
+        },
+        "preview": {
+          "kind": "chat",
+          "header": { "zh": "消息发送前自动展开", "en": "Expanded right before send" },
+          "badge": { "zh": "已内联", "en": "INLINED" },
+          "badgeTone": "success",
+          "lines": [
+            {
+              "text": {
+                "zh": "帮我看看 @src/app.ts 有没有漏掉异常处理",
+                "en": "Check @src/app.ts for missing error handling"
+              },
+              "meta": { "zh": "原文", "en": "input" },
+              "tone": "accent"
+            },
+            {
+              "text": "<file name=\".../src/app.ts\">",
+              "meta": { "zh": "追加", "en": "block" },
+              "tone": "success",
+              "selected": true
+            },
+            { "text": "export function startApp() { ... }", "tone": "neutral" }
+          ],
+          "actionHint": {
+            "zh": "邮箱地址如 a@b.com 前后无空白，不会被误认",
+            "en": "Email addresses like a@b.com are never mistaken for mentions"
+          }
+        }
+      },
+      {
+        "id": "quoted-spaces",
+        "label": { "zh": "2. 带空格加引号", "en": "2. Quote spaces" },
+        "title": {
+          "zh": "文件名有空格？包上双引号就行",
+          "en": "Wrap paths containing spaces in quotes"
+        },
+        "description": {
+          "zh": "写成 @\"my doc.md\" 就能正确匹配；引号内支持 \\\" 与 \\\\ 转义，遇到 Markdown 转义路径也会自动兜底解析。",
+          "en": "Use @\"my doc.md\" for spaces. Supports \\\" and \\\\ unescaping and retries unescaped Markdown characters."
+        },
+        "preview": {
+          "kind": "chat",
+          "header": { "zh": "带空格文件名引用", "en": "Quoted filename mention" },
+          "badge": { "zh": "解析成功", "en": "MATCHED" },
+          "badgeTone": "cyan",
+          "lines": [
+            {
+              "text": {
+                "zh": "对照 @\"my doc.md\" 检查配置项",
+                "en": "Check settings against @\"my doc.md\""
+              },
+              "meta": { "zh": "语法", "en": "syntax" },
+              "tone": "cyan",
+              "selected": true
+            },
+            {
+              "text": "<file name=\".../my doc.md\">",
+              "meta": { "zh": "已展开", "en": "block" },
+              "tone": "success"
+            },
+            {
+              "text": {
+                "zh": "同一真实路径自动去重，不重复占用上下文",
+                "en": "Deduplicated by realpath so it attaches only once"
+              },
+              "tone": "neutral"
+            }
+          ],
+          "actionHint": {
+            "zh": "单条消息最多 16 个文件，单个 ≤512 KB，总计 ≤2 MB",
+            "en": "Max 16 files, 512 KB each, 2 MB total per message"
+          }
+        }
+      },
+      {
+        "id": "safety-guard",
+        "label": { "zh": "3. 安全拦截不硬塞", "en": "3. Safe guardrails" },
+        "title": {
+          "zh": "二进制、超大或越界路径直接拦住",
+          "en": "Blocks binary, oversized, and outside paths"
+        },
+        "description": {
+          "zh": "绝对路径和指向工作区外的软链接直接跳过；超配额或二进制文件只附提示标签，不会撑爆上下文或报错中断。",
+          "en": "Absolute paths and escaping symlinks are skipped; oversized or binary files emit a notice tag instead of flooding chat."
+        },
+        "preview": {
+          "kind": "chat",
+          "header": { "zh": "安全拦截结果", "en": "Guardrail result" },
+          "badge": { "zh": "已拦截", "en": "GUARDED" },
+          "badgeTone": "warning",
+          "lines": [
+            {
+              "text": "@assets/logo.png -> 二进制文件，未内联。",
+              "meta": { "zh": "二进制", "en": "binary" },
+              "tone": "warning",
+              "selected": true
+            },
+            {
+              "text": "@data/dump.json -> 超出内联配额，未内联；请用 read 工具查看。",
+              "meta": { "zh": "超配额", "en": "quota" },
+              "tone": "warning"
+            },
+            {
+              "text": {
+                "zh": "@../secret.env -> 工作区外路径，直接忽略",
+                "en": "@../secret.env -> Outside workspace, skipped"
+              },
+              "meta": { "zh": "越界", "en": "outside" },
+              "tone": "danger"
+            }
+          ],
+          "actionHint": {
+            "zh": "正文里的 </file 会自动转义为 <\\/file 防标签逃逸",
+            "en": "Embedded </file is escaped to <\\/file against tag injection"
+          }
+        }
+      }
+    ],
+    "sandbox": {
+      "kind": "actions",
+      "header": { "zh": "模拟 @ 引用展开", "en": "Try @ mention expansion" },
+      "prompt": {
+        "zh": "点一下不同的引用写法，看实际会发给 AI 什么：",
+        "en": "Click an example to preview what gets sent to the AI:"
+      },
+      "options": [
+        {
+          "id": "sim-code",
+          "label": { "zh": "@src/app.ts", "en": "@src/app.ts" },
+          "description": { "zh": "普通相对路径 · 自动内联", "en": "Relative path · auto-inline" },
+          "resultTitle": {
+            "zh": "已把源码附带在消息末尾",
+            "en": "Source file attached at the end"
+          },
+          "resultText": {
+            "zh": "路径在工作区内、文本格式且小于 512 KB，扩展把内容包进 <file> 块直接随消息发送，AI 不用再调工具读一遍。",
+            "en": "Inside workspace, plain text, under 512 KB — wrapped in <file> so the AI reads it immediately."
+          },
+          "resultTone": "success",
+          "previewLines": [
+            {
+              "text": "<file name=\"/repo/src/app.ts\">",
+              "meta": { "zh": "已内联", "en": "inlined" },
+              "tone": "success",
+              "selected": true
+            },
+            { "text": "export const ready = true;", "tone": "neutral" },
+            { "text": "</file>", "tone": "success" }
+          ]
+        },
+        {
+          "id": "sim-space",
+          "label": { "zh": "@\"my doc.md\"", "en": "@\"my doc.md\"" },
+          "description": { "zh": "带空格文件名 · 引号解析", "en": "Spaced name · quoted syntax" },
+          "resultTitle": {
+            "zh": "成功识别带空格文件名并去重",
+            "en": "Parsed spaced filename & deduped"
+          },
+          "resultText": {
+            "zh": "双引号把含空格路径当成整体解析，再按 realpath 校验是否在工作区内并去掉重复引用。",
+            "en": "Double quotes capture the spaced path as one token, then realpath validates workspace bounds and deduplicates."
+          },
+          "resultTone": "cyan",
+          "previewLines": [
+            {
+              "text": "<file name=\"/repo/my doc.md\">",
+              "meta": { "zh": "带空格", "en": "quoted" },
+              "tone": "cyan",
+              "selected": true
+            },
+            { "text": "# Release Notes", "tone": "neutral" },
+            { "text": "</file>", "tone": "cyan" }
+          ]
+        },
+        {
+          "id": "sim-blocked",
+          "label": { "zh": "拦截二进制/超大/越界", "en": "Block binary/huge/outside" },
+          "description": { "zh": "不硬塞 · 不中断发送", "en": "Safe skip · keeps sending" },
+          "resultTitle": {
+            "zh": "已拦截风险与超额文件",
+            "en": "Risky and oversized files blocked"
+          },
+          "resultText": {
+            "zh": "二进制文件与超配额（>512 KB 或总计 >2 MB）只写简短提示标签；工作区外路径、绝对路径和软链接越界直接跳过。",
+            "en": "Binary and over-quota (>512 KB or >2 MB total) files emit short notice tags; external paths and symlinks are skipped."
+          },
+          "resultTone": "warning",
+          "previewLines": [
+            {
+              "text": "logo.png -> 二进制文件，未内联。",
+              "meta": { "zh": "提示", "en": "notice" },
+              "tone": "warning",
+              "selected": true
+            },
+            {
+              "text": "dump.json -> 超出内联配额，未内联；请用 read 工具查看。",
+              "meta": { "zh": "配额", "en": "quota" },
+              "tone": "warning"
+            },
+            {
+              "text": "../secret.env -> 已静默跳过",
+              "meta": { "zh": "拦截", "en": "blocked" },
+              "tone": "danger"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "architecture": {
+    "title": { "zh": "发送前静态校验与内联管道", "en": "Pre-send validation & inline pipeline" },
+    "caption": {
+      "zh": "全程在消息发送前通过 input 钩子完成，不注册多余模型工具，失败也静默降级。",
+      "en": "Runs entirely inside the input hook before sending — zero extra model tools, graceful skip on errors."
+    },
+    "mermaid": {
+      "zh": "flowchart LR\n  M[\"输入文本含 @\"] --> T[\"正则提取令牌 (≤16)\"]\n  T --> R{\"realpath 在工作区内?\"}\n  R -->|\"否\"| X[\"跳过不读\"]\n  R -->|\"是\"| B{\"≤512KB/2MB 且非二进制?\"}\n  B -->|\"是\"| F[\"转义并追加 file 块\"]\n  B -->|\"否\"| N[\"追加简短提示标签\"]",
+      "en": "flowchart LR\n  M[\"Input with @\"] --> T[\"Extract tokens (≤16)\"]\n  T --> R{\"realpath inside root?\"}\n  R -->|\"No\"| X[\"Skip safely\"]\n  R -->|\"Yes\"| B{\"≤512KB/2MB & text?\"}\n  B -->|\"Yes\"| F[\"Escape & append file block\"]\n  B -->|\"No\"| N[\"Append short notice tag\"]"
+    }
+  },
+  "highlights": [
+    {
+      "kicker": { "zh": "零负担", "en": "Clean" },
+      "title": { "zh": "不增加任何模型工具", "en": "Zero extra tools" },
+      "description": {
+        "zh": "完全靠发送前的 input 钩子静默展开，模型无需多花一轮去调读文件工具。",
+        "en": "Runs transparently in the input hook so the model skips an extra read-file turn."
+      }
+    },
+    {
+      "kicker": { "zh": "有配额", "en": "Bounded" },
+      "title": { "zh": "16 文件 / 512 KB / 2 MB", "en": "16 files / 512 KB / 2 MB" },
+      "description": {
+        "zh": "三重上限外加 realpath 去重，防止误引用大文件或重复文件瞬间塞满上下文。",
+        "en": "Triple quota plus realpath deduplication keeps huge or duplicate files from blowing up context."
+      }
+    },
+    {
+      "kicker": { "zh": "锁边界", "en": "Safe" },
+      "title": { "zh": "软链接越界也拦得住", "en": "Blocks escaping symlinks" },
+      "description": {
+        "zh": "只认相对工作区的路径并校验 realpath，同时转义 </file 标签避免内容逃逸。",
+        "en": "Accepts only relative paths inside the resolved workspace root and escapes embedded </file tags."
+      }
+    }
+  ]
+}

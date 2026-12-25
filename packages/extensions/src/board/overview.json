@@ -1,0 +1,289 @@
+{
+  "summary": {
+    "zh": "每个会话一块可共同编辑的 Excalidraw 白板：AI 画的是真图形，还能看带坐标网格的截图自查排版。",
+    "en": "Gives every session a shared Excalidraw whiteboard with real editable shapes and grid-annotated vision snapshots."
+  },
+  "interactive": {
+    "kind": "walkthrough",
+    "steps": [
+      {
+        "id": "bd-add",
+        "label": { "zh": "1. 直接画图元", "en": "1. Add shapes" },
+        "title": {
+          "zh": "AI 用 board_add 画的框和箭头都能直接拖改",
+          "en": "Every box and arrow from board_add is real and editable"
+        },
+        "description": {
+          "zh": "支持 rectangle、ellipse、diamond、text、arrow、line、frame 七种图元，单次最多批量 500 个。",
+          "en": "Supports 7 shapes (rectangle, ellipse, diamond, text, arrow, line, frame), up to 500 per batch."
+        },
+        "preview": {
+          "kind": "board",
+          "header": {
+            "zh": "boards/<sessionId>.excalidraw",
+            "en": "boards/<sessionId>.excalidraw"
+          },
+          "badge": { "zh": "实时可改", "en": "LIVE CANVAS" },
+          "badgeTone": "accent",
+          "lines": [
+            {
+              "text": {
+                "zh": "[客户端] ──▶ [网关] ──▶ [存储]",
+                "en": "[Client] ──▶ [Gateway] ──▶ [Store]"
+              },
+              "meta": "bound",
+              "tone": "accent",
+              "selected": true
+            },
+            {
+              "text": {
+                "zh": "拖动任意方框时，标签与相连箭头自动跟随",
+                "en": "Drag any shape and its label & arrows follow"
+              },
+              "tone": "neutral"
+            }
+          ],
+          "actionHint": {
+            "zh": "画板上限 5,000 个元素；删会话时同步删除对应 .excalidraw 文件",
+            "en": "Max 5,000 elements; deleted automatically with the session"
+          }
+        }
+      },
+      {
+        "id": "bd-mermaid",
+        "label": { "zh": "2. Mermaid 铺图", "en": "2. Mermaid import" },
+        "title": {
+          "zh": "board_mermaid 把流程图变成可拖拽的图形",
+          "en": "board_mermaid turns diagrams into draggable shapes"
+        },
+        "description": {
+          "zh": "流程图、时序图、类图、ER 图、状态图可转为真图元，默认摆在已有内容旁边不覆盖。",
+          "en": "Flowcharts, sequence, class, ER, and state diagrams become editable shapes beside existing content."
+        },
+        "preview": {
+          "kind": "board",
+          "header": { "zh": "board_mermaid · 非破坏追加", "en": "board_mermaid · non-destructive" },
+          "badge": { "zh": "已转换", "en": "IMPORTED" },
+          "badgeTone": "cyan",
+          "lines": [
+            {
+              "text": {
+                "zh": "已有草图  |  新铺开的 Mermaid 节点与连线",
+                "en": "Existing sketch  |  Generated Mermaid shapes"
+              },
+              "meta": "replace: false",
+              "tone": "cyan",
+              "selected": true
+            },
+            {
+              "text": {
+                "zh": "单次 Mermaid 代码上限 50,000 字符",
+                "en": "Up to 50,000 chars of Mermaid code"
+              },
+              "tone": "neutral"
+            }
+          ],
+          "actionHint": {
+            "zh": "转换需要桌面窗口保持连接；之后可用 board_read 读真实 id",
+            "en": "Needs desktop window connected; call board_read for generated IDs"
+          }
+        }
+      },
+      {
+        "id": "bd-view",
+        "label": { "zh": "3. 看网格自查", "en": "3. Grid vision" },
+        "title": {
+          "zh": "board_view 给 AI 一张带坐标刻度的截图",
+          "en": "board_view shares a grid-labeled layout snapshot"
+        },
+        "description": {
+          "zh": "默认每 100 像素画一条坐标网格，刻度与 board_add / board_update 的 x、y 完全对齐，方便微调排版。",
+          "en": "Default 100 px grid matches exact x/y coordinates so the AI spots overlaps and polishes spacing."
+        },
+        "preview": {
+          "kind": "board",
+          "header": { "zh": "board_view · 坐标网格 PNG", "en": "board_view · grid snapshot" },
+          "badge": { "zh": "grid 100px", "en": "GRID 100PX" },
+          "badgeTone": "success",
+          "lines": [
+            {
+              "text": {
+                "zh": "0,0  ·  100  ·  200  ·  300  ·  400",
+                "en": "0,0  ·  100  ·  200  ·  300  ·  400"
+              },
+              "meta": "gridStep",
+              "tone": "success",
+              "selected": true
+            },
+            {
+              "text": {
+                "zh": "同时配合 board_read 获知你正选中哪几个元素",
+                "en": "Paired with board_read to see what you selected"
+              },
+              "tone": "accent"
+            }
+          ],
+          "actionHint": {
+            "zh": "只读会话仅开放 board_read 与 board_view",
+            "en": "Read-only sessions get board_read and board_view only"
+          }
+        }
+      }
+    ],
+    "sandbox": {
+      "kind": "actions",
+      "header": { "zh": "模拟共画操作", "en": "Try board actions" },
+      "prompt": {
+        "zh": "点一个按钮，体验 AI 在画板上的三种常用操作：",
+        "en": "Click an action to preview what happens on the whiteboard:"
+      },
+      "options": [
+        {
+          "id": "board-add",
+          "label": { "zh": "① AI 用 board_add 画框和连线", "en": "1. Draw with board_add" },
+          "description": {
+            "zh": "批量放图形与绑定箭头",
+            "en": "Batch shapes & bound arrows"
+          },
+          "resultTitle": {
+            "zh": "真实 Excalidraw 图元已落盘",
+            "en": "Real Excalidraw shapes placed"
+          },
+          "resultText": {
+            "zh": "画板立刻显示「客户端 → 网关 → 存储」三个可编辑框与连线；你拖动任意框，箭头和文字自动跟随。",
+            "en": "Client → Gateway → Store appear live on the canvas. Drag any box and connected arrows follow automatically."
+          },
+          "resultTone": "accent",
+          "previewLines": [
+            {
+              "text": {
+                "zh": "Added 5: client, gateway, store, arrow-1, arrow-2",
+                "en": "Added 5: client, gateway, store, arrow-1, arrow-2"
+              },
+              "meta": "board_add",
+              "tone": "accent",
+              "selected": true
+            },
+            {
+              "text": {
+                "zh": "可直接拖动、改字、换色 · id 冲突时自动重命名并回报 idMap",
+                "en": "Drag, reword, recolor · duplicate IDs auto-renamed via idMap"
+              },
+              "tone": "neutral"
+            }
+          ]
+        },
+        {
+          "id": "board-mermaid",
+          "label": { "zh": "② AI 用 board_mermaid 一键铺图", "en": "2. Import with board_mermaid" },
+          "description": {
+            "zh": "流程图转可编辑图元 · 不覆盖旧图",
+            "en": "Mermaid to shapes · non-destructive"
+          },
+          "resultTitle": {
+            "zh": "Mermaid 已转换为可编辑图形",
+            "en": "Mermaid laid out as editable shapes"
+          },
+          "resultText": {
+            "zh": "默认放在已有内容旁边（replace: false），不覆盖你的草图；AI 可接着用 board_read 查看生成的 id。",
+            "en": "Placed beside existing drawings (replace: false) so nothing is overwritten. Call board_read for generated IDs."
+          },
+          "resultTone": "cyan",
+          "previewLines": [
+            {
+              "text": {
+                "zh": "Placed 12 elements beside existing sketch",
+                "en": "Placed 12 elements beside existing sketch"
+              },
+              "meta": "mermaid",
+              "tone": "cyan",
+              "selected": true
+            },
+            {
+              "text": {
+                "zh": "支持 flowchart / sequence / class / er / state",
+                "en": "Supports flowchart / sequence / class / er / state"
+              },
+              "tone": "neutral"
+            }
+          ]
+        },
+        {
+          "id": "board-view",
+          "label": { "zh": "③ AI 用 board_view 看坐标网格图", "en": "3. Inspect with board_view" },
+          "description": {
+            "zh": "gridStep: 100 · 对齐 x / y",
+            "en": "gridStep: 100 · matches x / y"
+          },
+          "resultTitle": {
+            "zh": "AI 已看懂画板排版",
+            "en": "AI inspected the grid-annotated board"
+          },
+          "resultText": {
+            "zh": "桌面窗口渲染出带坐标网格的 PNG（刻度 20–1000 px 可调），AI 发现挤压后可直接调 board_update 拉开间距。",
+            "en": "The desktop window returns a PNG with a 20–1000 px grid so the AI can nudge overlapping shapes via board_update."
+          },
+          "resultTone": "success",
+          "previewLines": [
+            {
+              "text": {
+                "zh": "Board 0,0 to 560,260 · grid every 100 px",
+                "en": "Board 0,0 to 560,260 · grid every 100 px"
+              },
+              "meta": "PNG",
+              "tone": "success",
+              "selected": true
+            },
+            {
+              "text": {
+                "zh": "已发现 2 个框间距过近，准备微调 x += 60",
+                "en": "Spotted tight spacing; nudging x += 60"
+              },
+              "tone": "accent"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "architecture": {
+    "title": {
+      "zh": "画板共画与自查闭环",
+      "en": "Co-drawing & inspection loop"
+    },
+    "caption": {
+      "zh": "看图和转 Mermaid 需要桌面窗口开着；只读会话仅开放 board_read 与 board_view。",
+      "en": "Viewing and Mermaid conversion need the desktop window open; read-only sessions get board_read and board_view."
+    },
+    "mermaid": {
+      "zh": "flowchart LR\n  U[\"用户\"] -->|\"拖拽与选中\"| B[\"boards/会话.excalidraw\"]\n  A[\"AI 代理\"] -->|\"board_add / board_mermaid\"| B\n  B -->|\"board_read\"| A\n  B -->|\"board_view 网格截图\"| A\n  A -->|\"board_update 精调\"| B",
+      "en": "flowchart LR\n  U[\"User\"] -->|\"Drag & select\"| B[\"boards/session.excalidraw\"]\n  A[\"AI Agent\"] -->|\"board_add / board_mermaid\"| B\n  B -->|\"board_read\"| A\n  B -->|\"board_view grid PNG\"| A\n  A -->|\"board_update polish\"| B"
+    }
+  },
+  "highlights": [
+    {
+      "kicker": { "zh": "真图元", "en": "Real Shapes" },
+      "title": { "zh": "AI 画完你也能随手改", "en": "Both You and AI Can Edit" },
+      "description": {
+        "zh": "不是死板图片，每个框、文字和箭头都能直接拖动改字，连线自动跟随。",
+        "en": "No static PNGs—every box, label, and arrow is editable Excalidraw geometry with bound connectors."
+      }
+    },
+    {
+      "kicker": { "zh": "看得见", "en": "Visual Check" },
+      "title": { "zh": "带坐标网格自查排版", "en": "Grid-Aware Layout Vision" },
+      "description": {
+        "zh": "board_view 返回带坐标刻度的截图，board_read 告诉 AI 你正选中哪几个元素。",
+        "en": "board_view shares a grid-labeled screenshot while board_read reports what you currently selected."
+      }
+    },
+    {
+      "kicker": { "zh": "好管理", "en": "Clean Lifecycle" },
+      "title": { "zh": "一会话一文件，按需创建", "en": "One File per Session" },
+      "description": {
+        "zh": "第一次落笔才生成 .excalidraw 文件，删除会话时同步清理，支持 rev 防覆盖。",
+        "en": "Created on the first stroke, removed with the session, and guarded by expectedRev against stale writes."
+      }
+    }
+  ]
+}

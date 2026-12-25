@@ -46,6 +46,8 @@ type ExtensionsUIState struct {
 	DrawerRev *ui.Signal[uint64]
 	drawers   map[string]*extDrawerState
 
+	OverviewUI *extOverviewState
+
 	mu         sync.Mutex
 	detailSeq  int
 	readmeOpts *markdown.Options
@@ -66,6 +68,7 @@ func newExtensionsUIState() *ExtensionsUIState {
 		Expanded:      ui.NewSignal(""),
 		DrawerRev:     ui.NewSignal(uint64(0)),
 		drawers:       make(map[string]*extDrawerState),
+		OverviewUI:    newExtOverviewState(),
 	}
 }
 
@@ -80,6 +83,9 @@ func (e *ExtensionsUIState) clearDetail(animateList bool) {
 	e.DetailLoading.Set(false)
 	e.DetailError.Set("")
 	e.Detail = nil
+	if e.OverviewUI != nil {
+		e.OverviewUI.reset()
+	}
 	e.mu.Lock()
 	e.detailSeq++
 	e.readmeOpts = nil
@@ -90,13 +96,14 @@ func (e *ExtensionsUIState) clearDetail(animateList bool) {
 func (e *ExtensionsUIState) readmeOptions(ts *theme.ThemeState, t *ui.Theme) *markdown.Options {
 	e.mu.Lock()
 	defer e.mu.Unlock()
+	codeBlock := extMarkdownCodeBlock(e, ts)
 	if e.readmeOpts == nil {
 		e.readmeOpts = &markdown.Options{
-			CodeBlock: ts.MarkdownCodeBlock,
+			CodeBlock: codeBlock,
 			LoadImage: kit.DecodeDataURL,
 		}
 	}
-	e.readmeOpts.CodeBlock = ts.MarkdownCodeBlock
+	e.readmeOpts.CodeBlock = codeBlock
 	e.readmeOpts.Theme = ts.MarkdownTheme(t)
 	return e.readmeOpts
 }
@@ -264,6 +271,9 @@ func openExtensionDetail(st *State, hub *session.Hub, item gateway.ExtensionItem
 	}
 	eui.SelectedPath.Set(item.Path)
 	eui.Detail = nil
+	if eui.OverviewUI != nil {
+		eui.OverviewUI.reset()
+	}
 	eui.DetailError.Set("")
 	eui.DetailLoading.Set(true)
 	eui.mu.Lock()

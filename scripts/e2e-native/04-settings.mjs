@@ -4,13 +4,8 @@ import { join } from "node:path"
 
 import { createSandbox, launchNativeWindow, sleep, startFauxGateway } from "./harness.mjs"
 
-async function waitForDiagram(app, label) {
-  for (let i = 0; i < 40; i++) {
-    const nodes = await app.getNodes()
-    if (nodes.some((n) => n.role === "image" && n.label === label)) return
-    await sleep(100)
-  }
-  throw new Error(`extension overview should render the diagram svg of ${label}`)
+async function waitForArchDiagram(app, extPath) {
+  await app.waitForKey(`ext-arch-zoom:${extPath}`)
 }
 
 export async function runSettingsScenario(binPath) {
@@ -117,36 +112,49 @@ export async function runSettingsScenario(binPath) {
         await app.waitForText("extension-settings.json")
         await app.waitForKey("ext-back")
         await app.waitForNoText("源码")
+        const autoRenamePath = autoRenameHead.key.slice("ext-head:".length)
         await app.clickText("说明")
+        await app.waitForText("交互演示")
+        await app.waitForText("架构图解")
         await app.waitForText("首轮对话")
-        await waitForDiagram(app, "自动重命名会话")
+        await app.clickText("架构图解")
+        await waitForArchDiagram(app, autoRenamePath)
+        await app.pressKey(`ext-arch-toggle:${autoRenamePath}`)
+        await app.waitForText("flowchart")
+        await app.pressKey(`ext-arch-toggle:${autoRenamePath}`)
         await app.pressKey("ext-back")
         await app.waitForText("Piggy 扩展")
         const terminalHead = extNodes.find(
           (n) => n.key?.startsWith("ext-head:") && /[\\/]terminal[\\/]index\./.test(n.key),
         )
         assert.ok(terminalHead, "terminal extension row header should exist")
+        const terminalPath = terminalHead.key.slice("ext-head:".length)
         await app.pressKey(terminalHead.key)
-        await app.waitForText("只读新内容")
-        await waitForDiagram(app, "终端工具")
+        await app.waitForText("起服务不抢窗口")
+        await app.clickText("架构图解")
+        await waitForArchDiagram(app, terminalPath)
         await app.pressKey("ext-back")
         await app.waitForText("Piggy 扩展")
         const boardHead = extNodes.find(
           (n) => n.key?.startsWith("ext-head:") && /[\\/]board[\\/]index\./.test(n.key),
         )
         assert.ok(boardHead, "board extension row header should exist")
+        const boardPath = boardHead.key.slice("ext-head:".length)
         await app.pressKey(boardHead.key)
-        await app.waitForText("一个会话一个文件")
-        await waitForDiagram(app, "会话画板")
+        await app.waitForText("每个会话拥有独立画板")
+        await app.clickText("架构图解")
+        await waitForArchDiagram(app, boardPath)
         await app.pressKey("ext-back")
         await app.waitForText("Piggy 扩展")
         const modelToolsHead = extNodes.find(
           (n) => n.key?.startsWith("ext-head:") && /[\\/]model-tools[\\/]index\./.test(n.key),
         )
         assert.ok(modelToolsHead, "model-tools extension row header should exist")
+        const modelToolsPath = modelToolsHead.key.slice("ext-head:".length)
         await app.pressKey(modelToolsHead.key)
-        await app.waitForText("只用已登录的服务商")
-        await waitForDiagram(app, "模型工具")
+        await app.waitForText("先看能用哪些模型")
+        await app.pressKey(`${modelToolsPath}:details:0`)
+        await app.waitForText("generate_images")
         await app.pressKey("ext-back")
         await app.waitForText("Piggy 扩展")
 

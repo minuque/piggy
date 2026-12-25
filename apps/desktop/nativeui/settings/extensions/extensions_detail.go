@@ -6,7 +6,6 @@ import (
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-	"github.com/egoist/mygo/ui/markdown"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
@@ -83,7 +82,7 @@ func viewExtensionDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act 
 				return
 			}
 			if len(detail.Settings) == 0 {
-				viewExtReadmeTab(ts, eui, act, readmeBody(item, detail.Readme))
+				viewExtOverview(ts, eui, item, detail)
 				return
 			}
 			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.NoShrink(true)).Children(func() {
@@ -94,7 +93,7 @@ func viewExtensionDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act 
 					viewExtConfigTab(ts, st, hub, act, item, detail)
 					return
 				}
-				viewExtReadmeTab(ts, eui, act, readmeBody(item, detail.Readme))
+				viewExtOverview(ts, eui, item, detail)
 			})
 		})
 	})
@@ -277,21 +276,5 @@ func viewExtConfigControl(ts *theme.ThemeState, st *State, hub *session.Hub, act
 }
 
 func viewExtReadmeTab(ts *theme.ThemeState, eui *ExtensionsUIState, act Actions, readme string) {
-	if strings.TrimSpace(readme) == "" {
-		kit.EmptyState(kit.EmptyStateSpec{
-			Key:         "ext-no-readme",
-			Size:        kit.EmptyPage,
-			Kind:        kit.EmptyFirstUse,
-			Icon:        "file-text",
-			Title:       locales.ExtNoReadme(),
-			Description: locales.EmptyExtReadmeDesc(),
-		})
-		return
-	}
-	opts := eui.readmeOptions(ts, ui.Current().Theme())
-	ui.ScrollView().Key("ext-readme-scroll").Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(func() {
-		ui.Column().Style(s.Width(s.Fill), s.Padding(0, theme.Space7, 0, 0)).Children(func() {
-			markdown.View(readme, opts)
-		})
-	})
+	viewExtOverview(ts, eui, gateway.ExtensionItem{}, &gateway.ExtensionDetailPayload{Readme: readme})
 }

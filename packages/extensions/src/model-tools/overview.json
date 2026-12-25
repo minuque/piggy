@@ -1,0 +1,258 @@
+{
+  "summary": {
+    "zh": "直接调用你已登录服务商的生图和分类模型：画图存本机新文件不覆盖，分类附带概率和把握度。",
+    "en": "Call image and classifier models from providers you are signed in to — new local files never overwrite, and answers include confidence."
+  },
+  "interactive": {
+    "kind": "walkthrough",
+    "steps": [
+      {
+        "id": "list-models",
+        "label": { "zh": "1. 查已登录模型", "en": "1. List models" },
+        "title": {
+          "zh": "model_list 只列出你已登录的可用模型",
+          "en": "model_list shows only signed-in providers"
+        },
+        "description": {
+          "zh": "按 image 或 classifier 筛选，按服务商分组返回可用模型与输入/输出模态；工具不接受另填的密钥或地址。",
+          "en": "Filters by image or classifier and groups available models by provider. No custom keys or endpoint URLs accepted."
+        },
+        "preview": {
+          "kind": "chat",
+          "header": { "zh": "model_list 返回示例", "en": "model_list output" },
+          "badge": { "zh": "已登录", "en": "SIGNED IN" },
+          "badgeTone": "accent",
+          "lines": [
+            {
+              "text": "image · openai / gpt-image-1  (input: text, image -> output: image)",
+              "meta": { "zh": "生图", "en": "image" },
+              "tone": "success",
+              "selected": true
+            },
+            {
+              "text": "classifier · provider / judge-v1  (input: text, image)",
+              "meta": { "zh": "分类", "en": "clf" },
+              "tone": "cyan"
+            }
+          ],
+          "actionHint": {
+            "zh": "只读会话也可正常调用 model_list 和 classify",
+            "en": "Read-only sessions keep both model_list and classify"
+          }
+        }
+      },
+      {
+        "id": "generate-images",
+        "label": { "zh": "2. 生图存本机", "en": "2. Generate images" },
+        "title": {
+          "zh": "每张图都存成本机新文件，绝不覆盖旧图",
+          "en": "Saves every image as a brand-new local file"
+        },
+        "description": {
+          "zh": "generate_images 支持文生图和最多 8 张参考图改图，使用独占创建标志（wx）存到 generated-images/，并返回缩放预览。",
+          "en": "Supports text-to-image and up to 8 reference images, saving exclusively (wx) under generated-images/ with a preview."
+        },
+        "preview": {
+          "kind": "chat",
+          "header": { "zh": "generate_images 结果", "en": "generate_images result" },
+          "badge": { "zh": "不覆盖", "en": "NEW FILE" },
+          "badgeTone": "success",
+          "lines": [
+            {
+              "text": "stopReason: stop",
+              "meta": { "zh": "状态", "en": "status" },
+              "tone": "success"
+            },
+            {
+              "text": "generated-images/banner-a3f9c210.png · 1024x1024",
+              "meta": { "zh": "本地", "en": "local" },
+              "tone": "accent",
+              "selected": true
+            },
+            {
+              "text": {
+                "zh": "对话里点缩略图可放大，AI 也直接看得到无需重读",
+                "en": "Click thumbnail to enlarge; model sees it immediately"
+              },
+              "tone": "cyan"
+            }
+          ],
+          "actionHint": {
+            "zh": "参考图须为绝对路径 PNG/JPEG/GIF/WebP（≤20 MB/张，超时 10 分钟）",
+            "en": "Ref images: absolute PNG/JPEG/GIF/WebP (<=20 MB each, 10m timeout)"
+          }
+        }
+      },
+      {
+        "id": "classify-content",
+        "label": { "zh": "3. 分类带置信度", "en": "3. Classify" },
+        "title": {
+          "zh": "选项、打分、是非题，附带概率与把握度",
+          "en": "Choice, score, and bool with probabilities"
+        },
+        "description": {
+          "zh": "classify 接收 JSON 对象和可选图片（≤8 张），一次回答多道题并给出分布概率或置信度，超时 2 分钟。",
+          "en": "Evaluates a JSON state and optional images (<=8) across multiple questions, returning probabilities and confidence."
+        },
+        "preview": {
+          "kind": "chat",
+          "header": { "zh": "classify 结构化输出", "en": "classify structured result" },
+          "badge": { "zh": "含置信度", "en": "CONFIDENCE" },
+          "badgeTone": "cyan",
+          "lines": [
+            {
+              "text": "kind (choice): \"bug\" · confidence: 0.94",
+              "meta": { "zh": "选项", "en": "choice" },
+              "tone": "cyan",
+              "selected": true
+            },
+            {
+              "text": "severity (score): 2.6 · confidence: 0.88",
+              "meta": { "zh": "打分", "en": "score" },
+              "tone": "accent"
+            },
+            {
+              "text": "needsFollowUp (bool): probability 0.91",
+              "meta": { "zh": "是非", "en": "bool" },
+              "tone": "success"
+            }
+          ],
+          "actionHint": {
+            "zh": "生图和分类均按你已登录服务商的价格计费",
+            "en": "Both tools are billed at your signed-in provider's prices"
+          }
+        }
+      }
+    ],
+    "sandbox": {
+      "kind": "actions",
+      "header": { "zh": "模拟模型工具调用", "en": "Try model tools" },
+      "prompt": {
+        "zh": "点一个工具按钮，看看它会查什么、存哪儿、返回什么：",
+        "en": "Click a tool to preview what it checks, saves, and returns:"
+      },
+      "options": [
+        {
+          "id": "sim-list",
+          "label": { "zh": "model_list 查可用模型", "en": "model_list" },
+          "description": { "zh": "只查已登录 · 不填密钥", "en": "Signed-in only" },
+          "resultTitle": {
+            "zh": "已按服务商分组返回可用模型",
+            "en": "Returned signed-in models by provider"
+          },
+          "resultText": {
+            "zh": "只读取你已在 Piggy 登录的服务商凭证，按 image 或 classifier 过滤并列出输入输出能力；无需也不接受额外 API Key。",
+            "en": "Reads only providers you signed in to inside Piggy, listing modalities with no extra API key or URL."
+          },
+          "resultTone": "accent",
+          "previewLines": [
+            {
+              "text": "type: \"image\" -> 2 providers ready",
+              "meta": { "zh": "查询", "en": "list" },
+              "tone": "accent",
+              "selected": true
+            },
+            {
+              "text": "type: \"classifier\" -> 1 provider ready",
+              "meta": { "zh": "查询", "en": "list" },
+              "tone": "cyan"
+            }
+          ]
+        },
+        {
+          "id": "sim-gen",
+          "label": { "zh": "generate_images 生图/改图", "en": "generate_images" },
+          "description": { "zh": "存本机新文件 · 不覆盖旧图", "en": "New local file (wx)" },
+          "resultTitle": {
+            "zh": "新图已保存至本机并附带预览",
+            "en": "Saved new file with inline preview"
+          },
+          "resultText": {
+            "zh": "文件名自动附加 8 位随机 ID 并用独占模式 wx 创建，绝不覆盖旧文件；只读会话无法调用此工具。",
+            "en": "Appends an 8-char random ID and writes exclusively (wx) so existing files are safe; blocked in read-only mode."
+          },
+          "resultTone": "success",
+          "previewLines": [
+            {
+              "text": "generated-images/hero-9f2a1c4b.png · image/png · 1024x1024",
+              "meta": { "zh": "已保存", "en": "saved" },
+              "tone": "success",
+              "selected": true
+            },
+            {
+              "text": {
+                "zh": "按服务商价格计费 · 最长等待 10 分钟",
+                "en": "Billed by provider · 10 min timeout"
+              },
+              "tone": "warning"
+            }
+          ]
+        },
+        {
+          "id": "sim-clf",
+          "label": { "zh": "classify 分类判断", "en": "classify" },
+          "description": { "zh": "选项 / 打分 / 是非 + 置信度", "en": "Choice / score / bool" },
+          "resultTitle": {
+            "zh": "已返回结构化结论与把握程度",
+            "en": "Returned answers & confidence"
+          },
+          "resultText": {
+            "zh": "一次性对 JSON 对象（和可选图片，≤8 张/≤20 MB）做选项、打分或是非题判断，每题都给出概率或置信度。",
+            "en": "Judges a JSON state (plus up to 8 images <=20 MB each) with choice, score, or bool criteria and confidence."
+          },
+          "resultTone": "cyan",
+          "previewLines": [
+            {
+              "text": "{ kind: \"bug\", confidence: 0.94 }",
+              "meta": { "zh": "choice", "en": "choice" },
+              "tone": "cyan",
+              "selected": true
+            },
+            {
+              "text": "{ urgent: true, probability: 0.91 }",
+              "meta": { "zh": "bool", "en": "bool" },
+              "tone": "success"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "architecture": {
+    "title": { "zh": "凭证复用与本地落盘流程", "en": "Auth reuse & local save flow" },
+    "caption": {
+      "zh": "三个工具统一经网关调用已登录服务商；生图文件独占写入本机目录并缩放回传预览。",
+      "en": "All 3 tools route through the gateway using signed-in credentials; generated images write exclusively to disk with a preview."
+    },
+    "mermaid": {
+      "zh": "flowchart LR\n  A[\"AI 工具调用\"] --> G[\"网关 model_tools\"]\n  G --> L[\"model_list 查凭证\"]\n  G --> I[\"generate_images (≤10m)\"]\n  G --> C[\"classify (≤2m)\"]\n  I --> D[\"独占写入 generated-images/\"]\n  D --> P[\"回传路径与缩放预览\"]\n  C --> J[\"返回概率与置信度\"]",
+      "en": "flowchart LR\n  A[\"AI Tool Call\"] --> G[\"Gateway model_tools\"]\n  G --> L[\"model_list (signed-in)\"]\n  G --> I[\"generate_images (≤10m)\"]\n  G --> C[\"classify (≤2m)\"]\n  I --> D[\"Write new file (wx)\"]\n  D --> P[\"Return path + preview\"]\n  C --> J[\"Return probs & confidence\"]"
+    }
+  },
+  "highlights": [
+    {
+      "kicker": { "zh": "免配密钥", "en": "Zero setup" },
+      "title": { "zh": "只用你已登录的服务商", "en": "Signed-in providers only" },
+      "description": {
+        "zh": "不接受外部 API Key 或自定义地址，直接复用 Piggy 里的登录态，干净安全。",
+        "en": "Reuses your existing Piggy sign-ins with no extra API keys or custom endpoints."
+      }
+    },
+    {
+      "kicker": { "zh": "不覆盖", "en": "Safe files" },
+      "title": { "zh": "生图永远存成新文件", "en": "Never overwrites images" },
+      "description": {
+        "zh": "每张图带随机后缀独占写入本机 generated-images/，关掉扩展旧图照样都在。",
+        "en": "Saves every image exclusively with a random suffix; disabling keeps all saved files."
+      }
+    },
+    {
+      "kicker": { "zh": "有边界", "en": "Scoped" },
+      "title": { "zh": "只读会话禁用生图", "en": "Read-only skips generation" },
+      "description": {
+        "zh": "只读会话仍可用 model_list 和 classify，但不会暴露 generate_images。",
+        "en": "Read-only sessions keep model_list and classify while hiding generate_images."
+      }
+    }
+  ]
+}

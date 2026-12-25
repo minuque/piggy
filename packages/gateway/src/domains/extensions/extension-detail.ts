@@ -3,6 +3,7 @@ import { extname, isAbsolute, join, relative, resolve } from "node:path"
 import type { AgentConfigScope, ExtensionDetailView } from "@piggy/protocol"
 import { extensionKey } from "../../store/extension-allowlist.js"
 import { readExtensionConfig, readExtensionManifest } from "./extension-config.js"
+import { readExtensionOverview } from "./extension-overview.js"
 import type { ExtensionSource, LoadedCapabilities } from "./extension-types.js"
 
 export type { ExtensionSource, LoadedCapabilities } from "./extension-types.js"
@@ -124,9 +125,13 @@ export async function readExtensionDetail(
   loaded: LoadedCapabilities | undefined,
   options?: { agentDir: string; scope: AgentConfigScope },
 ): Promise<ExtensionDetailView> {
-  const manifest = source.single
-    ? { settings: [] }
-    : await readExtensionManifest(source.root, locale)
+  const [manifest, overview, readmeText] = source.single
+    ? [{ settings: [] }, undefined, ""]
+    : await Promise.all([
+        readExtensionManifest(source.root, locale),
+        readExtensionOverview(source.root, locale),
+        readme(source, locale),
+      ])
   const settings = manifest.settings
   const configSnapshot =
     options && settings.length > 0
@@ -134,12 +139,13 @@ export async function readExtensionDetail(
       : undefined
 
   return {
-    readme: await readme(source, locale),
+    readme: readmeText,
     loaded: Boolean(loaded?.loaded),
     tools: loaded?.tools ?? [],
     commands: loaded?.commands ?? [],
     ...(loaded?.error ? { error: loaded.error } : {}),
     ...(loaded?.diagnostics?.length ? { diagnostics: loaded.diagnostics } : {}),
+    ...(overview ? { overview } : {}),
     ...(settings.length > 0 ? { settings } : {}),
     ...(configSnapshot
       ? {

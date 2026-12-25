@@ -1,0 +1,304 @@
+{
+  "summary": {
+    "zh": "让两个主对话窗口像同事发消息一样互相协作、回信或叫停，一次问只给一次回，不怕刷屏。",
+    "en": "Let two main chat sessions message each other like teammates — one ask grants one reply, with no runaway loops."
+  },
+  "interactive": {
+    "kind": "flow",
+    "nodes": [
+      {
+        "id": "session-a",
+        "col": 0,
+        "row": 0,
+        "title": { "zh": "会话 A（发起方）", "en": "Session A (Sender)" },
+        "subtitle": { "zh": "主代理 · 可主动发消息", "en": "Main agent · Initiates" },
+        "badge": { "zh": "起点", "en": "Start" },
+        "tone": "accent",
+        "detail": {
+          "zh": "通过 a2a_list 找到目标会话，再用 a2a_send 发出完整说明；对方看不到这边之前的聊天。",
+          "en": "Finds peers with a2a_list and sends self-contained context via a2a_send — the peer cannot see this chat."
+        }
+      },
+      {
+        "id": "gateway-mail",
+        "col": 1,
+        "row": 0,
+        "title": { "zh": "网关信箱与配额", "en": "Gateway Mailroom" },
+        "subtitle": { "zh": "鉴权 · 一问一答账本", "en": "Auth · Reply quota" },
+        "badge": { "zh": "护栏", "en": "Guard" },
+        "tone": "cyan",
+        "detail": {
+          "zh": "只放行未归档的主会话；每条主动消息只授予对方 1 次回复额度，并给消息打上来源标签。",
+          "en": "Allows only unarchived main sessions, grants exactly one reply per initiated message, and tags the sender."
+        }
+      },
+      {
+        "id": "session-b",
+        "col": 2,
+        "row": 0,
+        "title": { "zh": "会话 B（open）", "en": "Session B (open)" },
+        "subtitle": { "zh": "收件箱敞开 · 可接单", "en": "Open inbox · Ready" },
+        "badge": { "zh": "接收方", "en": "Target" },
+        "tone": "success",
+        "detail": {
+          "zh": "空闲时会被直接唤醒开工；正忙时默认等本轮结束再看，开启 steer 则在下一步插话。",
+          "en": "Wakes immediately when idle; queues after the run when busy, or enters the next step with steer."
+        }
+      },
+      {
+        "id": "sender-card",
+        "col": 0,
+        "row": 1,
+        "title": { "zh": "回信送回 A", "en": "Reply lands in A" },
+        "subtitle": { "zh": "带来源卡片 · 一键跳转", "en": "Sender card · One click" },
+        "tone": "success",
+        "detail": {
+          "zh": "对方的唯一回信会自动唤醒 A，气泡上显示来源会话，点一下即可切过去核对。",
+          "en": "The single reply wakes Session A with a clickable card pointing straight back to the sender."
+        }
+      },
+      {
+        "id": "quota-lock",
+        "col": 1,
+        "row": 1,
+        "title": { "zh": "额度用尽自动锁", "en": "Quota exhausted" },
+        "subtitle": { "zh": "防两个 AI 无限聊天", "en": "Stops infinite loops" },
+        "tone": "warning",
+        "detail": {
+          "zh": "回信发出后额度清零；B 不能再主动刷屏，除非 A 发起下一条消息。",
+          "en": "Once the reply is spent, Session B must wait for another message from A before replying again."
+        }
+      },
+      {
+        "id": "session-c",
+        "col": 2,
+        "row": 1,
+        "title": { "zh": "会话 C（replies）", "en": "Session C (replies)" },
+        "subtitle": { "zh": "仅收回信 · 免打扰", "en": "Replies only · Quiet" },
+        "badge": { "zh": "已收紧", "en": "Locked" },
+        "tone": "danger",
+        "detail": {
+          "zh": "收紧后拒绝一切陌生来信，也禁止其他会话读取它的答复或叫停它的任务。",
+          "en": "Rejects unsolicited messages and blocks other sessions from reading its answers or stopping it."
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "session-a",
+        "to": "gateway-mail",
+        "label": { "zh": "a2a_send", "en": "a2a_send" },
+        "tone": "accent"
+      },
+      {
+        "from": "gateway-mail",
+        "to": "session-b",
+        "label": { "zh": "唤醒 / steer", "en": "wake / steer" },
+        "tone": "success"
+      },
+      {
+        "from": "session-b",
+        "to": "quota-lock",
+        "label": { "zh": "消耗唯一回信", "en": "spend 1 reply" },
+        "tone": "warning",
+        "dashed": true
+      },
+      {
+        "from": "quota-lock",
+        "to": "sender-card",
+        "label": { "zh": "回信送达", "en": "reply delivered" },
+        "tone": "success"
+      },
+      {
+        "from": "gateway-mail",
+        "to": "session-c",
+        "label": { "zh": "已拦截", "en": "blocked" },
+        "tone": "danger",
+        "dashed": true
+      }
+    ],
+    "steps": [
+      {
+        "id": "wake-steer",
+        "label": { "zh": "发消息唤醒", "en": "Wake or steer" },
+        "title": {
+          "zh": "发完就走，对方空闲立刻开工",
+          "en": "Send and move on — idle peers wake right up"
+        },
+        "description": {
+          "zh": "会话 A 把任务完整发给会话 B。B 空闲时直接启动；正在忙就排到本轮结束，或用 steer 插进当前回合。",
+          "en": "Session A sends self-contained instructions to B. Idle sessions start immediately; busy ones queue it or steer mid-run."
+        },
+        "activeNodes": ["session-a", "gateway-mail", "session-b"],
+        "activeEdges": [0, 1],
+        "preview": {
+          "kind": "chat",
+          "header": { "zh": "会话 B 收到的消息", "en": "Incoming message in Session B" },
+          "badge": { "zh": "自动唤醒", "en": "WOKEN" },
+          "badgeTone": "success",
+          "lines": [
+            {
+              "text": {
+                "zh": "来自「后端接口联调」· 点击可跳回原会话",
+                "en": "From 'API Integration' · Click to open"
+              },
+              "meta": { "zh": "agent", "en": "agent" },
+              "tone": "accent",
+              "selected": true
+            },
+            {
+              "text": {
+                "zh": "请确认 /v2/login 的错误码是否已更新，只回关键结论。",
+                "en": "Check if /v2/login error codes are updated and send back the summary."
+              },
+              "tone": "neutral"
+            },
+            {
+              "text": {
+                "zh": "steer: true 会进入正在跑的下一步，否则等本轮结束。",
+                "en": "steer: true joins the active run; otherwise it waits for turn end."
+              },
+              "meta": { "zh": "提示", "en": "Tip" },
+              "tone": "cyan"
+            }
+          ],
+          "actionHint": {
+            "zh": "不用 sleep 轮询，回复到了会自己叫醒 A",
+            "en": "No polling needed — replies wake A automatically"
+          }
+        }
+      },
+      {
+        "id": "reply-quota",
+        "label": { "zh": "一问一答配额", "en": "One reply quota" },
+        "title": {
+          "zh": "一次发问只给一次回信，绝不刷屏",
+          "en": "One initiated ask grants exactly one reply"
+        },
+        "description": {
+          "zh": "网关给 B 记下 1 张一次性回信券。B 把完整结果一次回给 A 后，额度立刻归零，两个 AI 不会无限互道谢谢。",
+          "en": "The gateway issues one reply token to B. Once B sends its full answer back to A, the quota hits zero — no thank-you loops."
+        },
+        "activeNodes": ["session-b", "quota-lock", "sender-card"],
+        "activeEdges": [2, 3],
+        "preview": {
+          "kind": "chat",
+          "header": { "zh": "配额账本状态", "en": "Reply quota ledger" },
+          "badge": { "zh": "剩余 0 次", "en": "0 LEFT" },
+          "badgeTone": "warning",
+          "lines": [
+            {
+              "text": {
+                "zh": "B 已使用回信额度：返回 3 个改动文件与错误码清单",
+                "en": "B spent its reply: returned 3 changed files and error codes"
+              },
+              "meta": { "zh": "已送达", "en": "Delivered" },
+              "tone": "success",
+              "selected": true
+            },
+            {
+              "text": {
+                "zh": "若 B 再试图回复：网关提示额度已用尽，等待 A 再次发问",
+                "en": "If B tries again: gateway rejects until A sends a new message"
+              },
+              "meta": { "zh": "已保护", "en": "Protected" },
+              "tone": "warning"
+            }
+          ],
+          "actionHint": {
+            "zh": "发送失败或被 a2a_stop 撤回时，额度会自动回滚",
+            "en": "Failed sends or withdrawn messages roll back the quota"
+          }
+        }
+      },
+      {
+        "id": "inbox-replies",
+        "label": { "zh": "收件箱收紧", "en": "Replies-only inbox" },
+        "title": {
+          "zh": "切到 replies，不被其他会话打断",
+          "en": "Switch to replies to stop unsolicited pings"
+        },
+        "description": {
+          "zh": "把当前会话收件箱设为 replies 后，别的会话不能主动发消息，也不能读取你的回复或叫停你的任务，只有你发出消息的回信能进来。",
+          "en": "With inbox set to replies, peers can neither start new threads, read your answers, nor stop your run — only replies to your asks get in."
+        },
+        "activeNodes": ["gateway-mail", "session-c"],
+        "activeEdges": [4],
+        "preview": {
+          "kind": "chat",
+          "header": { "zh": "会话 C 收件箱策略", "en": "Session C inbox policy" },
+          "badge": { "zh": "replies", "en": "replies" },
+          "badgeTone": "danger",
+          "lines": [
+            {
+              "text": {
+                "zh": "a2a_send（主动发来）→ 已拒绝",
+                "en": "a2a_send (unsolicited) -> Blocked"
+              },
+              "meta": { "zh": "拦截", "en": "Denied" },
+              "tone": "danger"
+            },
+            {
+              "text": {
+                "zh": "a2a_answer / a2a_stop → 已拒绝",
+                "en": "a2a_answer / a2a_stop -> Blocked"
+              },
+              "meta": { "zh": "拦截", "en": "Denied" },
+              "tone": "danger"
+            },
+            {
+              "text": {
+                "zh": "对你主动发出消息的回信 → 正常放行",
+                "en": "Reply to a message C started -> Allowed"
+              },
+              "meta": { "zh": "放行", "en": "Allowed" },
+              "tone": "success",
+              "selected": true
+            }
+          ],
+          "actionHint": {
+            "zh": "模型只在你明确要求时才会改收件箱策略",
+            "en": "The model only changes inbox policy when you ask"
+          }
+        }
+      }
+    ]
+  },
+  "architecture": {
+    "title": { "zh": "网关代传与隔离机制", "en": "Gateway routing & isolation" },
+    "caption": {
+      "zh": "所有跨会话请求都先过网关校验主会话身份、归档状态、收件箱和回信额度，再投递到目标会话。",
+      "en": "Every cross-session call passes gateway checks for main-session status, archive state, inbox policy, and reply quota."
+    },
+    "mermaid": {
+      "zh": "flowchart LR\n  A[\"会话 A 主代理\"] --> G[\"网关 a2a 路由\"]\n  G --> Q{\"校验身份与配额\"}\n  Q -->|\"open 或持有回信\"| B[\"会话 B 主代理\"]\n  Q -->|\"replies 且无回信\"| X[\"拒绝投递\"]\n  B -->|\"消耗唯一回信\"| G",
+      "en": "flowchart LR\n  A[\"Session A Main\"] --> G[\"Gateway a2a Router\"]\n  G --> Q{\"Check Role & Quota\"}\n  Q -->|\"open or reply grant\"| B[\"Session B Main\"]\n  Q -->|\"replies, no grant\"| X[\"Blocked\"]\n  B -->|\"Spend 1 reply\"| G"
+    }
+  },
+  "highlights": [
+    {
+      "kicker": { "zh": "不打架", "en": "No loops" },
+      "title": { "zh": "一问一答防刷屏", "en": "One ask, one reply" },
+      "description": {
+        "zh": "每条主动消息只发 1 张回信券，彻底杜绝两个会话来回客套、烧光额度。",
+        "en": "Each initiated message grants a single reply token so two agents can never ping-pong forever."
+      }
+    },
+    {
+      "kicker": { "zh": "可掌控", "en": "In control" },
+      "title": { "zh": "叫停不影响你的排队", "en": "Stops keep your queue" },
+      "description": {
+        "zh": "a2a_stop 只撤回别的 AI 排队的代理消息，你手动排队的问题原封不动保留。",
+        "en": "a2a_stop withdraws queued agent messages while leaving messages you queued untouched."
+      }
+    },
+    {
+      "kicker": { "zh": "有边界", "en": "Scoped" },
+      "title": { "zh": "只限未归档主会话", "en": "Main sessions only" },
+      "description": {
+        "zh": "子代理拿不到这组工具也联系不上，已归档会话同样隔离在外，但只读主会话可正常协作。",
+        "en": "Subagents and archived sessions stay isolated, while read-only main sessions keep full A2A access."
+      }
+    }
+  ]
+}

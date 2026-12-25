@@ -1,0 +1,291 @@
+{
+  "summary": {
+    "zh": "只读引用其他会话、在压缩后搜回早期原话，还能带着摘要轻装切换干净上下文，历史一条不删。",
+    "en": "Quote other sessions read-only, recover exact words after compaction, and hand off to a clean context without deleting history."
+  },
+  "interactive": {
+    "kind": "flow",
+    "nodes": [
+      {
+        "id": "other-session",
+        "col": 0,
+        "row": 0,
+        "title": { "zh": "其他本机会话", "en": "Other Local Session" },
+        "subtitle": { "zh": "引用卡片 · read_session", "en": "Quote card · read_session" },
+        "badge": { "zh": "只读", "en": "Read-only" },
+        "tone": "cyan",
+        "detail": {
+          "zh": "按页读取本机 .jsonl 会话记录（默认 20 条/上限 50 条），也可按 entryId 读单条全文（≤100,000 字），绝不修改对方。",
+          "en": "Pages through local .jsonl transcripts (20 default / 50 max) or reads one full entry (<=100k chars) without changing it."
+        }
+      },
+      {
+        "id": "history-store",
+        "col": 0,
+        "row": 1,
+        "title": { "zh": "本会话历史库", "en": "Session History" },
+        "subtitle": { "zh": "context_search / read", "en": "context_search / read" },
+        "badge": { "zh": "原文留存", "en": "Preserved" },
+        "tone": "accent",
+        "detail": {
+          "zh": "仅检索用户与助手正文，支持短语与前缀匹配；找到 entryId 后按条目、区间或末尾读回，单次最多 50,000 字符。",
+          "en": "Searches user and assistant text with phrases and prefixes, then reads back by items, range, or tail up to 50,000 chars."
+        }
+      },
+      {
+        "id": "current-chat",
+        "col": 1,
+        "row": 0,
+        "title": { "zh": "当前工作上下文", "en": "Active Context" },
+        "subtitle": { "zh": "引用资料与指令隔离", "en": "Data isolated from prompts" },
+        "badge": { "zh": "安全边界", "en": "Fenced" },
+        "tone": "neutral",
+        "detail": {
+          "zh": "所有读回的历史都被包进 <history> 并转义内部标签，模型只把它当参考资料看，不误当成新指令。",
+          "en": "All recovered history is wrapped in <history> with escaped tags so the model treats it as reference data, not commands."
+        }
+      },
+      {
+        "id": "handoff-summary",
+        "col": 2,
+        "row": 0,
+        "title": { "zh": "上下文交接摘要", "en": "Handoff Summary" },
+        "subtitle": { "zh": "context_handoff", "en": "context_handoff" },
+        "badge": { "zh": "轻装上阵", "en": "Fresh start" },
+        "tone": "success",
+        "detail": {
+          "zh": "仅在你要求交接时触发；回合结束写入 Markdown 摘要与 compaction 记录，下一轮从干净上下文出发。",
+          "en": "Triggered only when you ask; writes a Markdown summary and compaction record on turn end to start fresh."
+        }
+      },
+      {
+        "id": "timeline-safe",
+        "col": 2,
+        "row": 1,
+        "title": { "zh": "时间线完好无损", "en": "Timeline Unchanged" },
+        "subtitle": { "zh": "零删除 · 随时再查", "en": "0 deleted · Searchable" },
+        "tone": "warning",
+        "detail": {
+          "zh": "交接不会删掉任何消息，时间线与磁盘文件全部保留，后续照样能用 context_search 搜回来。",
+          "en": "Handoff never deletes messages — both the timeline and transcript file stay intact and searchable."
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "other-session",
+        "to": "current-chat",
+        "label": { "zh": "只读分页", "en": "read-only" },
+        "tone": "cyan"
+      },
+      {
+        "from": "history-store",
+        "to": "current-chat",
+        "label": { "zh": "搜回 ≤50k 字", "en": "up to 50k chars" },
+        "tone": "accent"
+      },
+      {
+        "from": "current-chat",
+        "to": "handoff-summary",
+        "label": { "zh": "写交接摘要", "en": "write summary" },
+        "tone": "success"
+      },
+      {
+        "from": "handoff-summary",
+        "to": "timeline-safe",
+        "label": { "zh": "不删旧消息", "en": "keep transcript" },
+        "tone": "warning",
+        "dashed": true
+      },
+      {
+        "from": "timeline-safe",
+        "to": "history-store",
+        "label": { "zh": "仍可检索", "en": "still searchable" },
+        "tone": "accent",
+        "dashed": true
+      }
+    ],
+    "steps": [
+      {
+        "id": "quote-session",
+        "label": { "zh": "引用其他会话", "en": "Quote a session" },
+        "title": {
+          "zh": "把别的会话当参考书，只看不改",
+          "en": "Read another session like a reference book"
+        },
+        "description": {
+          "zh": "在消息里贴入会话引用卡片后，发送时自动展开给模型，模型再用 read_session 分页查看细节或读某条全文。",
+          "en": "Quote cards expand automatically on send, letting the model page through read_session without touching the source chat."
+        },
+        "activeNodes": ["other-session", "current-chat"],
+        "activeEdges": [0],
+        "preview": {
+          "kind": "doc",
+          "header": { "zh": "read_session · 只读翻页", "en": "read_session · read-only page" },
+          "badge": { "zh": "第 1–20 条", "en": "ENTRIES 1-20" },
+          "badgeTone": "cyan",
+          "lines": [
+            {
+              "text": "Session: Auth Refactor (s-42)",
+              "meta": { "zh": "只读", "en": "ro" },
+              "tone": "cyan",
+              "selected": true
+            },
+            { "text": "--- [e-07] assistant: accessToken 15m, refreshToken 7d", "tone": "neutral" },
+            {
+              "text": {
+                "zh": "超过 1,500 字自动截断，可传 entryId 读完整内容",
+                "en": "Entries clip at 1,500 chars; pass entryId for full text"
+              },
+              "meta": { "zh": "分页", "en": "page" },
+              "tone": "accent"
+            }
+          ],
+          "actionHint": {
+            "zh": "仅读取本机会话库，不会改动来源会话",
+            "en": "Reads local session files only, never edits them"
+          }
+        }
+      },
+      {
+        "id": "recover-history",
+        "label": { "zh": "压缩后找回原话", "en": "Recover wording" },
+        "title": {
+          "zh": "忘了早先细节？直接搜回原文不靠猜",
+          "en": "Search exact earlier wording instead of guessing"
+        },
+        "description": {
+          "zh": "context_search 默认搜上次压缩/交接之前的用户与助手正文，再用 context_read 最多读回 50,000 字符。",
+          "en": "context_search checks pre-compaction user/assistant messages, and context_read pulls back up to 50,000 characters."
+        },
+        "activeNodes": ["history-store", "current-chat"],
+        "activeEdges": [1],
+        "preview": {
+          "kind": "doc",
+          "header": {
+            "zh": "context_search -> context_read",
+            "en": "context_search -> context_read"
+          },
+          "badge": { "zh": "<history>", "en": "<history>" },
+          "badgeTone": "accent",
+          "lines": [
+            {
+              "text": {
+                "zh": "命中 entryId: \"m-19\"（匹配关键词 \"回滚步骤\"）",
+                "en": "Hit entryId: \"m-19\" (matched \"rollback steps\")"
+              },
+              "meta": { "zh": "search", "en": "search" },
+              "tone": "accent",
+              "selected": true
+            },
+            {
+              "text": {
+                "zh": "mode: \"items\", around: 1 · 带工具名不含大段日志",
+                "en": "mode: \"items\", around: 1 · tool names only"
+              },
+              "meta": { "zh": "read", "en": "read" },
+              "tone": "cyan"
+            },
+            {
+              "text": {
+                "zh": "包裹于 <history> 内，明确标注不是新指令",
+                "en": "Wrapped in <history> as reference data, not instructions"
+              },
+              "tone": "success"
+            }
+          ],
+          "actionHint": {
+            "zh": "支持引号短语与 word* 前缀匹配，单次最多 50k 字符",
+            "en": "Supports quoted phrases and word* prefixes, up to 50k chars"
+          }
+        }
+      },
+      {
+        "id": "context-handoff",
+        "label": { "zh": "一键上下文交接", "en": "Context handoff" },
+        "title": {
+          "zh": "换个干净桌面继续干，旧资料全还在",
+          "en": "Restart clean from a summary — nothing is lost"
+        },
+        "description": {
+          "zh": "你要求交接时，context_handoff 把目标、结论、待办和关键文件写成摘要；回合结束后从摘要重新出发，不删历史。",
+          "en": "When asked, context_handoff saves goals, state, decisions, and files into a summary and starts fresh without deleting messages."
+        },
+        "activeNodes": ["current-chat", "handoff-summary", "timeline-safe", "history-store"],
+        "activeEdges": [2, 3, 4],
+        "preview": {
+          "kind": "doc",
+          "header": { "zh": "context_handoff · 交接记录", "en": "context_handoff · summary" },
+          "badge": { "zh": "零删除", "en": "KEPT ALL" },
+          "badgeTone": "success",
+          "lines": [
+            {
+              "text": {
+                "zh": "写入 piggy.context-handoff + compaction 摘要条",
+                "en": "Writes piggy.context-handoff + compaction entry"
+              },
+              "meta": { "zh": "turn_end", "en": "turn_end" },
+              "tone": "success",
+              "selected": true
+            },
+            {
+              "text": {
+                "zh": "下一轮只带摘要轻装请求，省上下文又提速",
+                "en": "Next turn sends only the summary for a lean context"
+              },
+              "tone": "cyan"
+            },
+            {
+              "text": {
+                "zh": "旧消息仍在时间线和 .jsonl 里，随时可搜回",
+                "en": "Earlier messages stay in timeline & .jsonl, searchable"
+              },
+              "tone": "warning"
+            }
+          ],
+          "actionHint": {
+            "zh": "该工具仅对模型暴露，且只在你明确要求时触发",
+            "en": "Model-only tool; invoked strictly when you request a handoff"
+          }
+        }
+      }
+    ]
+  },
+  "architecture": {
+    "title": { "zh": "引用、检索与交接数据流", "en": "Quote, search & handoff data flow" },
+    "caption": {
+      "zh": "引用其他会话直读本地文件；检索与读取本会话走网关；交接摘要在 turn_end 安全落盘。",
+      "en": "Cross-session reads hit local transcripts directly; in-session search/read go via gateway; handoff commits cleanly at turn_end."
+    },
+    "mermaid": {
+      "zh": "flowchart LR\n  Q[\"引用卡片\"] --> E[\"展开为引用块\"]\n  E --> R[\"read_session 本机只读\"]\n  G[\"网关历史索引\"] --> S[\"context_search / read\"]\n  S --> A[\"当前会话上下文\"]\n  R --> A\n  A --> H[\"context_handoff 写摘要\"]\n  H -.->|\"保留全部原文\"| G",
+      "en": "flowchart LR\n  Q[\"Quote Card\"] --> E[\"Expand Reference\"]\n  E --> R[\"read_session (local)\"]\n  G[\"Gateway History Index\"] --> S[\"context_search / read\"]\n  S --> A[\"Active Context\"]\n  R --> A\n  A --> H[\"context_handoff Summary\"]\n  H -.->|\"Keeps all messages\"| G"
+    }
+  },
+  "highlights": [
+    {
+      "kicker": { "zh": "不丢失", "en": "Safe" },
+      "title": { "zh": "交接不删一条历史", "en": "Handoff deletes nothing" },
+      "description": {
+        "zh": "重开干净上下文只是把前面收进档案柜，时间线和文件都在，随时能搜回原话。",
+        "en": "Handing off only resets what goes in the next prompt — your full transcript stays searchable."
+      }
+    },
+    {
+      "kicker": { "zh": "省空间", "en": "Lean" },
+      "title": { "zh": "读回 ≤50k 字且去噪", "en": "Noise-free up to 50k chars" },
+      "description": {
+        "zh": "context_read 只带正文和工具名，跳过冗长参数与返回值，不让旧日志再次占满窗口。",
+        "en": "context_read returns message text plus tool names without bulky arguments or outputs."
+      }
+    },
+    {
+      "kicker": { "zh": "防误读", "en": "Fenced" },
+      "title": { "zh": "历史与指令严格隔离", "en": "Reference, not commands" },
+      "description": {
+        "zh": "所有旧记录统一套上 <history> 并转义标签，只读会话也能安心使用全部 4 个工具。",
+        "en": "Recovered text is fenced in <history> with escaped tags, and all 4 tools work in read-only mode."
+      }
+    }
+  ]
+}

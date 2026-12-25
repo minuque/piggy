@@ -1,23 +1,117 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 180" width="560" height="180" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13">
-<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#6e79d6"/></marker></defs>
-<rect x="20" y="65" width="90" height="50" rx="10" fill="rgba(110,121,214,0.12)" stroke="#6e79d6" stroke-width="1.5"/>
-<text x="65" y="95" text-anchor="middle" fill="#6e79d6">agent</text>
-<line x1="116" y1="80" x2="184" y2="50" stroke="#6e79d6" stroke-width="1.5" marker-end="url(#a)"/>
-<line x1="116" y1="100" x2="184" y2="130" stroke="#6e79d6" stroke-width="1.5" marker-end="url(#a)"/>
-<rect x="190" y="25" width="150" height="50" rx="10" fill="rgba(139,144,160,0.08)" stroke="#8b90a0" stroke-width="1.5"/>
-<text x="265" y="55" text-anchor="middle" fill="#8b90a0">image model</text>
-<rect x="190" y="105" width="150" height="50" rx="10" fill="rgba(139,144,160,0.08)" stroke="#8b90a0" stroke-width="1.5"/>
-<text x="265" y="135" text-anchor="middle" fill="#8b90a0">classifier</text>
-<line x1="346" y1="50" x2="404" y2="50" stroke="#6e79d6" stroke-width="1.5" marker-end="url(#a)"/>
-<line x1="346" y1="130" x2="404" y2="130" stroke="#6e79d6" stroke-width="1.5" marker-end="url(#a)"/>
-<rect x="410" y="22" width="62" height="56" rx="6" fill="rgba(110,121,214,0.12)" stroke="#6e79d6" stroke-width="1.5"/>
-<circle cx="426" cy="38" r="5" fill="#6e79d6"/>
-<path d="M414 72L434 52L446 62L456 50L468 72z" fill="#6e79d6" opacity="0.6"/>
-<text x="482" y="55" fill="#8b90a0" font-size="11">saved</text>
-<text x="410" y="118" fill="#8b90a0" font-size="11">bug</text>
-<rect x="450" y="109" width="80" height="10" rx="5" fill="#6e79d6"/>
-<text x="410" y="136" fill="#8b90a0" font-size="11">idea</text>
-<rect x="450" y="127" width="22" height="10" rx="5" fill="rgba(139,144,160,0.4)"/>
-<text x="410" y="154" fill="#8b90a0" font-size="11">other</text>
-<rect x="450" y="145" width="10" height="10" rx="5" fill="rgba(139,144,160,0.4)"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 320" width="760" height="320" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif">
+  <style>
+    :root {
+      --bg: #FFFFFF;
+      --card: #F7F8FA;
+      --border: #D6DAE3;
+      --text: #18181B;
+      --muted: #5F6472;
+      --accent: #5E6AD2;
+      --accent-soft: #EEF0FC;
+      --cyan: #0E7490;
+      --cyan-soft: #ECFEFF;
+      --green: #007A55;
+      --green-soft: #ECFDF5;
+      --amber: #BB4D00;
+      --amber-soft: #FFFBEB;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #121216;
+        --card: #191A20;
+        --border: #2A2D37;
+        --text: #E2E4E8;
+        --muted: #8B90A0;
+        --accent: #7D88EA;
+        --accent-soft: #21243B;
+        --cyan: #22D3EE;
+        --cyan-soft: #142B33;
+        --green: #00D492;
+        --green-soft: #122B24;
+        --amber: #FFB900;
+        --amber-soft: #2E2411;
+      }
+    }
+    .canvas { fill: var(--bg); }
+    .card { fill: var(--card); stroke: var(--border); stroke-width: 1.5; }
+    .card-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.5; }
+    .card-cyan { fill: var(--cyan-soft); stroke: var(--cyan); stroke-width: 1.5; }
+    .card-green { fill: var(--green-soft); stroke: var(--green); stroke-width: 1.5; }
+    .card-amber { fill: var(--amber-soft); stroke: var(--amber); stroke-width: 1.5; }
+    .title { fill: var(--text); font-size: 14px; font-weight: 600; }
+    .label { fill: var(--text); font-size: 12px; font-weight: 600; }
+    .sub { fill: var(--muted); font-size: 11px; }
+    .mono { font-family: var(--mono); font-size: 11px; }
+    .accent { fill: var(--accent); }
+    .cyan { fill: var(--cyan); }
+    .green { fill: var(--green); }
+    .amber { fill: var(--amber); }
+    .pill { fill: var(--bg); stroke: var(--border); stroke-width: 1; }
+    .line-accent { stroke: var(--accent); stroke-width: 1.6; fill: none; }
+    .line-cyan { stroke: var(--cyan); stroke-width: 1.6; fill: none; }
+    .line-green { stroke: var(--green); stroke-width: 1.6; fill: none; }
+  </style>
+
+  <defs>
+    <marker id="arr-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M0 1L10 5L0 9z" fill="var(--accent)"/>
+    </marker>
+    <marker id="arr-cyan" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M0 1L10 5L0 9z" fill="var(--cyan)"/>
+    </marker>
+    <marker id="arr-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M0 1L10 5L0 9z" fill="var(--green)"/>
+    </marker>
+  </defs>
+
+  <rect class="canvas" width="760" height="320" rx="14"/>
+
+  <text x="32" y="34" class="title">Model Tools · Signed-in Image &amp; Classifier Models</text>
+  <text x="32" y="53" class="sub">No extra keys or URLs · Images saved locally without overwriting · Read-only skips image generation</text>
+
+  <rect x="32" y="84" width="168" height="164" rx="12" class="card-accent"/>
+  <text x="116" y="114" text-anchor="middle" class="label accent">AI Session</text>
+  <text x="116" y="132" text-anchor="middle" class="sub">Signed-in auth only</text>
+  <rect x="48" y="148" width="136" height="24" rx="6" class="pill"/>
+  <text x="116" y="164" text-anchor="middle" class="mono accent">model_list</text>
+  <rect x="48" y="178" width="136" height="24" rx="6" class="pill"/>
+  <text x="116" y="194" text-anchor="middle" class="mono green">generate_images</text>
+  <rect x="48" y="208" width="136" height="24" rx="6" class="pill"/>
+  <text x="116" y="224" text-anchor="middle" class="mono cyan">classify</text>
+
+  <rect x="276" y="84" width="212" height="48" rx="10" class="card"/>
+  <text x="382" y="106" text-anchor="middle" class="label">model_list</text>
+  <text x="382" y="122" text-anchor="middle" class="sub">image &amp; classifier · by provider</text>
+
+  <rect x="276" y="142" width="212" height="48" rx="10" class="card-green"/>
+  <text x="382" y="164" text-anchor="middle" class="label green">generate_images</text>
+  <text x="382" y="180" text-anchor="middle" class="sub">10m timeout · write sessions only</text>
+
+  <rect x="276" y="200" width="212" height="48" rx="10" class="card-cyan"/>
+  <text x="382" y="222" text-anchor="middle" class="label cyan">classify</text>
+  <text x="382" y="238" text-anchor="middle" class="sub">2m timeout · choice / score / bool</text>
+
+  <rect x="554" y="84" width="174" height="48" rx="10" class="card"/>
+  <text x="641" y="106" text-anchor="middle" class="mono sub">provider / model</text>
+  <text x="641" y="122" text-anchor="middle" class="sub">no custom API keys</text>
+
+  <rect x="554" y="142" width="174" height="48" rx="10" class="card-green"/>
+  <text x="641" y="164" text-anchor="middle" class="mono green">generated-images/</text>
+  <text x="641" y="180" text-anchor="middle" class="sub">new file (wx) + preview</text>
+
+  <rect x="554" y="200" width="174" height="48" rx="10" class="card-amber"/>
+  <text x="641" y="222" text-anchor="middle" class="mono amber">probs &amp; confidence</text>
+  <text x="641" y="238" text-anchor="middle" class="sub">structured JSON answer</text>
+
+  <line x1="202" y1="108" x2="272" y2="108" class="line-accent" marker-end="url(#arr-accent)"/>
+  <line x1="202" y1="166" x2="272" y2="166" class="line-green" marker-end="url(#arr-green)"/>
+  <line x1="202" y1="224" x2="272" y2="224" class="line-cyan" marker-end="url(#arr-cyan)"/>
+
+  <line x1="490" y1="108" x2="550" y2="108" class="line-accent" marker-end="url(#arr-accent)"/>
+  <line x1="490" y1="166" x2="550" y2="166" class="line-green" marker-end="url(#arr-green)"/>
+  <line x1="490" y1="224" x2="550" y2="224" class="line-cyan" marker-end="url(#arr-cyan)"/>
+
+  <rect x="32" y="268" width="696" height="32" rx="8" class="card"/>
+  <text x="380" y="288" text-anchor="middle" class="sub">Max 8 input images · 20 MB each (PNG/JPEG/GIF/WebP absolute paths) · Billed at provider prices</text>
 </svg>

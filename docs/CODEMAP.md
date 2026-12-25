@@ -45,7 +45,7 @@
 | `apps/desktop/nativeui/theme/icons/` `L1` | 内置 UI SVG 图标资产 | 72 个资产文件 |
 | `apps/desktop/nativeui/theme/fileicons/` `L1` | 文件类型 SVG 图标资产 | 55 个资产文件 |
 | `apps/desktop/nativeui/theme/vendors/` `L1` | 模型厂商 SVG 图标资产 | 35 个资产文件 |
-| `apps/desktop/nativeui/kit/` `L2` | 零网络零业务通用控件（按钮、弹框、通知栈、命令面板、图片） | `badge.go`、`buttons.go`、`command_palette.go`、`confirm.go`、`diff_chip.go`、`drop.go`、`empty_state.go`、`errors.go`、`images.go`、`keys.go`、`menu.go`、`middle_text.go`、`motion.go`、`no_results.go`、`note_editor.go`、`notice_banner.go`、`number_text.go`、`panel_tabs.go`、`popover_list.go`、`roll_text.go`、`skeleton.go`、`square_button.go`、`state_icon.go`、`toast.go`、`window.go`（+8 测试） |
+| `apps/desktop/nativeui/kit/` `L2` | 零网络零业务通用控件（按钮、弹框、通知栈、命令面板、图片） | `badge.go`、`buttons.go`、`command_palette.go`、`confirm.go`、`diff_chip.go`、`drop.go`、`empty_state.go`、`errors.go`、`images.go`、`keys.go`、`menu.go`、`mermaid.go`、`middle_text.go`、`motion.go`、`no_results.go`、`note_editor.go`、`notice_banner.go`、`number_text.go`、`panel_tabs.go`、`popover_list.go`、`roll_text.go`、`skeleton.go`、`square_button.go`、`state_icon.go`、`toast.go`、`window.go`（+9 测试） |
 | `apps/desktop/nativeui/session/` `L2` | 会话中枢 Hub、时间线与流式归并、待发队列、草稿与偏好状态 | `a2a_tool.go`、`ask_record.go`、`board.go`、`board_tool.go`、`bucket.go`、`bucket_lru.go`、`composer_store.go`、`composer_store_state.go`、`context_link.go`、`daily_tool.go`、`dispatch_tool.go`、`draft_chip.go`、`error_text.go`、`extension_ui.go`、`hub.go`、`hub_actions.go`、`hub_ask.go`、`hub_attachments.go`、`hub_buckets.go`、`hub_composer.go`、`hub_daily.go`、`hub_delete.go`、`hub_dispatcher.go`、`hub_external.go`、`hub_queries.go`、`hub_queue.go`、`hub_queue_edit.go`、`hub_reattach.go`、`hub_running.go`、`hub_shell.go`、`hub_sidebar.go`、`hub_state.go`、`hub_subagents.go`、`hub_sync.go`、`hub_tree.go`、`keybindings.go`、`model_tool.go`、`preferences.go`、`reply_quote.go`、`retry.go`、`send_request.go`、`subagent_tool.go`、`terminal_tool.go`、`timeline.go`、`timeline_cache.go`、`timeline_events.go`、`timeline_helpers.go`、`transcript.go`、`user_context.go`、`user_message.go`、`work_items.go`（+31 测试） |
 | `apps/desktop/nativeui/sessiontree/` `L3` | 会话树面板：按类型筛选、搜索与切换分支 | `model.go`、`state.go`、`view.go`（+2 测试） |
 | `apps/desktop/nativeui/sidebar/` `L3` | 侧边栏：项目分组、会话列表、排序、菜单、标题闪烁与搜索面板 | `children.go`、`clip.go`、`daily.go`、`dispatcher.go`、`drop.go`、`menus.go`、`nav_entry.go`、`palette.go`、`reorder.go`、`rows.go`、`sections.go`、`shelves.go`、`state.go`、`title_flash.go`、`view.go`（+4 测试） |
@@ -71,7 +71,7 @@
 | `apps/desktop/nativeui/settings/app/` `L3` | 常规、外观、通知、快捷键、项目、Pi 高级与重置默认页 | `about.go`、`aliases.go`、`appearance.go`、`general.go`、`keybindings.go`、`module.go`、`notifications.go`、`pi_advanced.go`、`pi_update_view.go`、`projects.go`、`reset.go`、`state.go`（+3 测试） |
 | `apps/desktop/nativeui/settings/providers/` `L3` | 模型提供商列表、自定义配置、模型与参数设置 | `module.go`、`providers.go`、`providers_actions.go`、`providers_custom.go`、`providers_detail.go`、`providers_models.go`、`providers_params.go`、`providers_state.go`（+2 测试） |
 | `apps/desktop/nativeui/settings/mcp/` `L3` | MCP 服务配置与表单操作 | `mcp.go`、`mcp_actions.go`、`mcp_detail.go`、`mcp_forms.go`、`mcp_state.go`、`module.go` |
-| `apps/desktop/nativeui/settings/extensions/` `L3` | 扩展、技能（skills）与提示词（prompts）设置 | `extensions.go`、`extensions_detail.go`、`extensions_state.go`、`module.go`、`prompts.go`、`prompts_state.go`、`skills.go`、`skills_state.go`、`state.go`（+4 测试） |
+| `apps/desktop/nativeui/settings/extensions/` `L3` | 扩展、技能（skills）与提示词（prompts）设置 | `extensions.go`、`extensions_detail.go`、`extensions_state.go`、`module.go`、`overview.go`、`overview_arch.go`、`overview_flow.go`、`overview_md.go`、`overview_walkthrough.go`、`prompts.go`、`prompts_state.go`、`skills.go`、`skills_state.go`、`state.go`（+6 测试） |
 
 ## 画板前端（apps/board-ui）
 
@@ -90,14 +90,14 @@
 | `packages/gateway/src/auth/` | 浏览器会话 HMAC Cookie 鉴权 | `browser-session.ts` |
 | `packages/gateway/src/core/` | 网关统一错误类与运行时类型 | `runtime-types.ts` |
 | `packages/gateway/src/domains/session/` | 会话运行时、队列、问答、附件、磁盘扫描、分页与监视 | `agent-notes.ts`、`ask-answers.ts`、`attachments.ts`、`branch-view.ts`、`context-history.ts`、`context-meta.ts`、`context-usage.ts`、`disk-transcripts.ts`、`dispatcher-meta.ts`、`entry-line.ts`、`extension-ui.ts`、`external-append.ts`、`index.ts`、`item-convert.ts`、`message-queue.ts`、`piggy-ui-card.ts`、`progress-queue.ts`、`session-access.ts`、`session-card.ts`、`session-export.ts`、`session-index.ts`、`session-label.ts`、`session-runtime.ts`、`session-scan.ts`、`session-tree.ts`、`session-watcher.ts`、`subagent-meta.ts`、`transcript-builder.ts`、`transcript-page.ts`、`transcript-reader.ts`、`transcript.ts`、`turn-ownership.ts`、`turn-state.ts` |
-| `packages/gateway/src/domains/extensions/` | 扩展/技能/提示词/MCP 配置加载、探测与命令注入 | `composer-commands.ts`、`extension-config.ts`、`extension-detail.ts`、`extension-types.ts`、`index.ts`、`mcp-cli.ts`、`mcp-config-value.ts`、`mcp-config-write.ts`、`mcp-config.ts`、`mcp-probe.ts`、`pi-settings-patch.ts`、`pi-settings.ts`、`project-instructions.ts`、`prompts-config.ts`、`resource-loader.ts`、`resource-settings.ts`、`settings-file.ts`、`shell-tools.ts`、`skills-config.ts`、`user-extensions.ts`、`workspace-resources.ts` |
+| `packages/gateway/src/domains/extensions/` | 扩展/技能/提示词/MCP 配置加载、探测与命令注入 | `composer-commands.ts`、`extension-config.ts`、`extension-detail.ts`、`extension-overview.ts`、`extension-types.ts`、`index.ts`、`mcp-cli.ts`、`mcp-config-value.ts`、`mcp-config-write.ts`、`mcp-config.ts`、`mcp-probe.ts`、`pi-settings-patch.ts`、`pi-settings.ts`、`project-instructions.ts`、`prompts-config.ts`、`resource-loader.ts`、`resource-settings.ts`、`settings-file.ts`、`shell-tools.ts`、`skills-config.ts`、`user-extensions.ts`、`workspace-resources.ts` |
 | `packages/gateway/src/domains/providers/` | 提供商/模型元数据、登录鉴权与视图投影 | `index.ts`、`model-metadata.ts`、`models-config.ts`、`provider-config.ts`、`provider-error.ts`、`provider-login.ts`、`provider-service.ts`、`provider-view.ts` |
 | `packages/gateway/src/domains/workspace/` | 已授权工作区、Git 状态、占用与隔离策略、托管 worktree 与合入 | `authorized-workspaces.ts`、`index.ts`、`workspace-git-store.ts`、`workspace-git.ts`、`workspace-isolation.ts`、`workspace-occupancy.ts`、`worktree-manager.ts`、`worktree-merge.ts` |
 | `packages/gateway/src/domains/usage/` | 用量统计派生 SQLite 账本、增量 JSONL 扫描、双轨计费与聚合 | `aggregate.ts`、`balance-expr.ts`、`column-table.ts`、`date-keys.ts`、`db.ts`、`file-memo.ts`、`index.ts`、`jsonl-reader.ts`、`ledger.ts`、`models-dev.ts`、`pricing-store.ts`、`pricing.ts`、`quota-adapters.ts`、`quota-parsers.ts`、`quotas.ts`、`scanner.ts`、`service.ts`、`session-entries.ts`、`types.ts`、`usage-index.ts`、`usage-tally.ts` |
 | `packages/gateway/src/infra/` | 本机目录/Git diff/gitignore、Pi 定位与按需加载 | `control-channel.ts`、`directory.ts`、`event-bus.ts`、`git-diff.ts`、`git-ignore.ts`、`idle-exit.ts`、`jsonl-file.ts`、`pi-loader.ts`、`pi-locator.ts`、`piggy-file.ts` |
 | `packages/gateway/src/server/` | HTTP 路由、WebSocket 推送、文件/搜索接口与宿主代理 | `a2a.ts`、`agent-config.ts`、`boards.ts`、`content-search.ts`、`context-calls.ts`、`daily.ts`、`dispatcher.ts`、`file-listings.ts`、`fs-routes.ts`、`gateway-broker.ts`、`host-broker.ts`、`host.ts`、`live-sessions.ts`、`model-tools.ts`、`platform.ts`、`prompt-routes.ts`、`provider-http.ts`、`providers.ts`、`request-ledger.ts`、`resolve-model.ts`、`router.ts`、`run-progress.ts`、`subagents.ts`、`usage.ts`、`websocket.ts` |
 | `packages/gateway/src/store/` | 偏好、快捷键、归档会话、扩展白名单、调度账本与会话画板持久化 | `board-geometry.ts`、`board-skeleton.ts`、`daily-markdown.ts`、`daily-notes.ts`、`dispatch-ledger.ts`、`extension-allowlist.ts`、`file-watcher.ts`、`keybindings.ts`、`preferences.ts`、`session-archives.ts`、`session-boards.ts`、`session-inbox.ts` |
-| `packages/gateway/test/` | 网关单测与夹具 | 80 个测试文件 |
+| `packages/gateway/test/` | 网关单测与夹具 | 81 个测试文件 |
 
 ## 协议、环境与内置扩展（packages/*）
 
@@ -111,18 +111,18 @@
 | `packages/environment/test/` | 环境包单测 | 1 个测试文件 |
 | `packages/extensions/` | 内置扩展包配置与规范说明 | `README.md`、`package.json`、`tsconfig.build.json`、`tsconfig.json`、`vitest.config.ts` |
 | `packages/extensions/src/` | 内置扩展共用的网关与宿主契约调用 | `gateway-call.ts`、`host-call.ts` |
-| `packages/extensions/src/agent-to-agent/` | Agent to agent：跨会话发消息、读答复、叫停与收件箱工具扩展 | `index.ts`（含文档/图示） |
-| `packages/extensions/src/ask/` | ask_user_question 结构化问答工具扩展 | `index.ts`（含文档/图示） |
-| `packages/extensions/src/auto-rename/` | 会话自动命名扩展 | `config.ts`、`index.ts`、`piggy.extension.json`（含文档/图示） |
-| `packages/extensions/src/context-references/` | Context Tools：会话引用、本会话历史检索与上下文交接扩展 | `context-tools.ts`、`index.ts`、`read-session.ts`（含文档/图示） |
-| `packages/extensions/src/daily-notes/` | 每日笔记：读取、列出、搜索、修改笔记与解决批注的工具扩展 | `index.ts`（含文档/图示） |
-| `packages/extensions/src/dispatcher/` | Dispatcher：派发、跟踪、迁出与清理独立任务会话的工具扩展 | `guide.ts`、`index.ts`（含文档/图示） |
-| `packages/extensions/src/board/` | 会话画板：读、画、改、删、Mermaid 导入与截图的工具扩展 | `index.ts`（含文档/图示） |
-| `packages/extensions/src/file-mentions/` | @ 文件引用展开扩展 | `expand.ts`、`index.ts`（含文档/图示） |
-| `packages/extensions/src/model-tools/` | 模型工具：列出模型、生成图片与分类判断的工具扩展 | `index.ts`（含文档/图示） |
-| `packages/extensions/src/subagent/` | Subagents：派发、对话、停止与归档子代理的工具扩展 | `index.ts`（含文档/图示） |
-| `packages/extensions/src/terminal/` | Terminal Tools：常驻与交互式终端工具扩展 | `exit-wake.ts`、`host-call.ts`、`index.ts`（含文档/图示） |
-| `packages/extensions/test/` | 内置扩展单测 | 11 个测试文件 |
+| `packages/extensions/src/agent-to-agent/` | Agent to agent：跨会话发消息、读答复、叫停与收件箱工具扩展 | `index.ts`、`overview.json`（含文档/图示） |
+| `packages/extensions/src/ask/` | ask_user_question 结构化问答工具扩展 | `index.ts`、`overview.json`（含文档/图示） |
+| `packages/extensions/src/auto-rename/` | 会话自动命名扩展 | `config.ts`、`index.ts`、`overview.json`、`piggy.extension.json`（含文档/图示） |
+| `packages/extensions/src/context-references/` | Context Tools：会话引用、本会话历史检索与上下文交接扩展 | `context-tools.ts`、`index.ts`、`overview.json`、`read-session.ts`（含文档/图示） |
+| `packages/extensions/src/daily-notes/` | 每日笔记：读取、列出、搜索、修改笔记与解决批注的工具扩展 | `index.ts`、`overview.json`（含文档/图示） |
+| `packages/extensions/src/dispatcher/` | Dispatcher：派发、跟踪、迁出与清理独立任务会话的工具扩展 | `guide.ts`、`index.ts`、`overview.json`（含文档/图示） |
+| `packages/extensions/src/board/` | 会话画板：读、画、改、删、Mermaid 导入与截图的工具扩展 | `index.ts`、`overview.json`（含文档/图示） |
+| `packages/extensions/src/file-mentions/` | @ 文件引用展开扩展 | `expand.ts`、`index.ts`、`overview.json`（含文档/图示） |
+| `packages/extensions/src/model-tools/` | 模型工具：列出模型、生成图片与分类判断的工具扩展 | `index.ts`、`overview.json`（含文档/图示） |
+| `packages/extensions/src/subagent/` | Subagents：派发、对话、停止与归档子代理的工具扩展 | `index.ts`、`overview.json`（含文档/图示） |
+| `packages/extensions/src/terminal/` | Terminal Tools：常驻与交互式终端工具扩展 | `exit-wake.ts`、`host-call.ts`、`index.ts`、`overview.json`（含文档/图示） |
+| `packages/extensions/test/` | 内置扩展单测 | 12 个测试文件 |
 
 ## 官网与下载代理（apps/web、infra）
 
