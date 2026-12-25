@@ -52,7 +52,7 @@ func equal[T comparable](a, b []T) bool {
 }
 
 func TestRowsPutCurrentBranchFirstAndIndentOnlyAtForks(t *testing.T) {
-	rows := Rows(treeFixture(), FilterDefault, "")
+	rows := newTreeIndex(treeFixture()).rows(FilterDefault, "")
 	if got, want := ids(rows), []string{"u1", "a1", "u3", "t3", "a3", "u2", "t2"}; !equal(got, want) {
 		t.Fatalf("ids = %v, want %v", got, want)
 	}
@@ -78,8 +78,27 @@ func TestRowsFilters(t *testing.T) {
 		{FilterDefault, "plan", []string{"u2"}},
 	}
 	for _, c := range cases {
-		if got := ids(Rows(treeFixture(), c.filter, c.query)); !equal(got, c.want) {
+		if got := ids(newTreeIndex(treeFixture()).rows(c.filter, c.query)); !equal(got, c.want) {
 			t.Errorf("filter %d query %q = %v, want %v", c.filter, c.query, got, c.want)
 		}
+	}
+}
+
+func TestRowsWhenHiddenNodesFork(t *testing.T) {
+	view := gateway.SessionTreeView{LeafID: "b2", Nodes: []gateway.SessionTreeNode{
+		{ID: "m", Kind: "model"},
+		{ID: "a", ParentID: "m", Kind: "user", Text: "a"},
+		{ID: "b", ParentID: "m", Kind: "tool", Text: "b"},
+		{ID: "b1", ParentID: "b", Kind: "user", Text: "b1"},
+		{ID: "b2", ParentID: "b", Kind: "user", Text: "b2"},
+		{ID: "a1", ParentID: "a", Kind: "assistant", Text: "a1"},
+		{ID: "lost", ParentID: "gone", Kind: "user", Text: "lost"},
+	}}
+	rows := newTreeIndex(view).rows(FilterNoTools, "")
+	if got, want := ids(rows), []string{"b2", "b1", "a", "a1"}; !equal(got, want) {
+		t.Fatalf("ids = %v, want %v", got, want)
+	}
+	if got, want := depths(rows), []int{1, 1, 1, 1}; !equal(got, want) {
+		t.Fatalf("depths = %v, want %v", got, want)
 	}
 }

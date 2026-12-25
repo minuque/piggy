@@ -34,7 +34,7 @@ func bookkeeping(kind string) bool {
 	return false
 }
 
-func passes(n gateway.SessionTreeNode, filter Filter, leafID string) bool {
+func passes(n *gateway.SessionTreeNode, filter Filter, leafID string) bool {
 	if n.Kind == "other" {
 		return false
 	}
@@ -54,79 +54,112 @@ func passes(n gateway.SessionTreeNode, filter Filter, leafID string) bool {
 	return !bookkeeping(n.Kind)
 }
 
-func matches(n gateway.SessionTreeNode, tokens []string) bool {
-	if len(tokens) == 0 {
-		return true
-	}
-	text := strings.ToLower(strings.Join([]string{n.Label, n.Kind, KindLabel(n.Kind), n.Text}, " "))
-	for _, t := range tokens {
-		if !strings.Contains(text, t) {
-			return false
-		}
-	}
-	return true
+type indexedNode struct {
+	node   gateway.SessionTreeNode
+	parent int
+	text   string
 }
 
-func Rows(view gateway.SessionTreeView, filter Filter, query string) []Row {
-	tokens := strings.Fields(strings.ToLower(query))
-	byID := make(map[string]gateway.SessionTreeNode, len(view.Nodes))
-	children := make(map[string][]string, len(view.Nodes))
-	for _, n := range view.Nodes {
-		byID[n.ID] = n
-		children[n.ParentID] = append(children[n.ParentID], n.ID)
-	}
+type treeIndex struct {
+	leafID   string
+	nodes    []indexedNode
+	readable bool
+}
 
-	holdsLeaf := make(map[string]bool, len(view.Nodes))
-	for id := view.LeafID; id != ""; id = byID[id].ParentID {
-		if _, ok := byID[id]; !ok || holdsLeaf[id] {
+func newTreeIndex(view gateway.SessionTreeView) *treeIndex {
+	byID := make(map[string]int, len(view.Nodes))
+	children := make(map[string][]int, len(view.Nodes))
+	for i := range view.Nodes {
+		byID[view.Nodes[i].ID] = i
+		children[view.Nodes[i].ParentID] = append(children[view.Nodes[i].ParentID], i)
+	}
+	holdsLeaf := make([]bool, len(view.Nodes))
+	for id := view.LeafID; id != ""; {
+		i, ok := byID[id]
+		if !ok || holdsLeaf[i] {
 			break
 		}
-		holdsLeaf[id] = true
+		holdsLeaf[i] = true
+		id = view.Nodes[i].ParentID
 	}
 
-	visible := make(map[string]bool, len(view.Nodes))
-	for _, n := range view.Nodes {
-		visible[n.ID] = passes(n, filter, view.LeafID) && matches(n, tokens)
-	}
-
-	visChildren := make(map[string][]string)
-	var collect func(parent, visParent string)
-	collect = func(parent, visParent string) {
-		ids := slices.Clone(children[parent])
-		slices.SortStableFunc(ids, func(a, b string) int {
-			switch {
-			case holdsLeaf[a] && !holdsLeaf[b]:
-				return -1
-			case holdsLeaf[b] && !holdsLeaf[a]:
-				return 1
+	type pending struct{ node, parent int }
+	x := &treeIndex{leafID: view.LeafID, nodes: make([]indexedNode, 0, len(view.Nodes))}
+	var stack []pending
+	push := func(id string, parent int) {
+		kids := children[id]
+		leaf := slices.IndexFunc(kids, func(i int) bool { return holdsLeaf[i] })
+		for k, i := range slices.Backward(kids) {
+			if k != leaf {
+				stack = append(stack, pending{i, parent})
 			}
-			return 0
-		})
-		for _, id := range ids {
-			next := visParent
-			if visible[id] {
-				visChildren[visParent] = append(visChildren[visParent], id)
-				next = id
-			}
-			collect(id, next)
+		}
+		if leaf >= 0 {
+			stack = append(stack, pending{kids[leaf], parent})
 		}
 	}
-	collect("", "")
+	push("", -1)
+	for len(stack) > 0 {
+		next := stack[len(stack)-1]
+		stack = stack[:len(stack)-1]
+		x.nodes = append(x.nodes, indexedNode{node: view.Nodes[next.node], parent: next.parent})
+		push(view.Nodes[next.node].ID, len(x.nodes)-1)
+	}
+	return x
+}
 
-	rows := make([]Row, 0, len(visible))
-	var walk func(parent string, depth int)
-	walk = func(parent string, depth int) {
-		kids := visChildren[parent]
-		childDepth := depth
-		if len(kids) > 1 {
-			childDepth = depth + 1
+func (x *treeIndex) readText() {
+	if x.readable {
+		return
+	}
+	x.readable = true
+	for i := range x.nodes {
+		n := &x.nodes[i].node
+		x.nodes[i].text = strings.ToLower(strings.Join([]string{n.Label, n.Kind, KindLabel(n.Kind), n.Text}, " "))
+	}
+}
+
+func (x *treeIndex) rows(filter Filter, query string) []Row {
+	tokens := strings.Fields(strings.ToLower(query))
+	if len(tokens) > 0 {
+		x.readText()
+	}
+	type place struct {
+		parent, kids, depth int
+		visible             bool
+	}
+	places := make([]place, len(x.nodes)+1)
+	root := len(x.nodes)
+	shown := 0
+	for i := range x.nodes {
+		n := &x.nodes[i]
+		p := &places[i]
+		switch {
+		case n.parent < 0:
+			p.parent = root
+		case places[n.parent].visible:
+			p.parent = n.parent
+		default:
+			p.parent = places[n.parent].parent
 		}
-		for _, id := range kids {
-			rows = append(rows, Row{Node: byID[id], Depth: childDepth, Current: id == view.LeafID})
-			walk(id, childDepth)
+		p.visible = passes(&n.node, filter, x.leafID) && !slices.ContainsFunc(tokens, func(t string) bool { return !strings.Contains(n.text, t) })
+		if p.visible {
+			places[p.parent].kids++
+			shown++
 		}
 	}
-	walk("", 0)
+	rows := make([]Row, 0, shown)
+	for i := range x.nodes {
+		p := &places[i]
+		if !p.visible {
+			continue
+		}
+		p.depth = places[p.parent].depth
+		if places[p.parent].kids > 1 {
+			p.depth++
+		}
+		rows = append(rows, Row{Node: x.nodes[i].node, Depth: p.depth, Current: x.nodes[i].node.ID == x.leafID})
+	}
 	return rows
 }
 

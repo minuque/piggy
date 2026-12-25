@@ -27,14 +27,22 @@ func benchTree(n int) gateway.SessionTreeView {
 func BenchmarkRowsKeystroke(b *testing.B) {
 	for _, n := range []int{1000, 10000} {
 		b.Run(fmt.Sprint(n), func(b *testing.B) {
-			view := benchTree(n)
+			index := newTreeIndex(benchTree(n))
 			queries := []string{"w", "wa", "watch", "99"}
 			i := 0
 			b.ReportAllocs()
 			for b.Loop() {
-				Rows(view, FilterDefault, queries[i%len(queries)])
+				index.rows(FilterDefault, queries[i%len(queries)])
 				i++
 			}
 		})
+	}
+}
+
+func BenchmarkTreeLoaded(b *testing.B) {
+	view := benchTree(10000)
+	b.ReportAllocs()
+	for b.Loop() {
+		newTreeIndex(view).rows(FilterDefault, "")
 	}
 }
