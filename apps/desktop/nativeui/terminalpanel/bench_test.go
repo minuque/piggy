@@ -46,7 +46,7 @@ func BenchmarkPortScanIdle(b *testing.B) {
 	st, pane := benchPane(b, 50000)
 	b.ReportAllocs()
 	for b.Loop() {
-		st.refreshPorts(pane, pane.Term.Text())
+		st.refreshPorts(pane, extractCandidatePorts(pane.Term.Text()))
 	}
 }
 
@@ -56,8 +56,16 @@ func BenchmarkPortScanBusy(b *testing.B) {
 	b.ReportAllocs()
 	for b.Loop() {
 		pane.Term.Feed(fmt.Appendf(nil, "tick %d\r\n", i))
-		st.refreshPorts(pane, pane.Term.Text())
+		st.refreshPorts(pane, extractCandidatePorts(pane.Term.Text()))
 		i++
+	}
+}
+
+func BenchmarkTerminalText(b *testing.B) {
+	_, pane := benchPane(b, 50000)
+	b.ReportAllocs()
+	for b.Loop() {
+		pane.Term.Text()
 	}
 }
 

@@ -3,35 +3,61 @@ package terminalpanel
 import (
 	"fmt"
 	"net"
-	"regexp"
 	"slices"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 )
 
-var reLocalHostPort = regexp.MustCompile(`(?i)(?:https?://)?(?:localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\]):(\d{2,5})\b`)
+const (
+	portDigitsMin = 2
+	portDigitsMax = 5
+)
+
+var localHosts = []string{"localhost", "127.0.0.1", "0.0.0.0", "[::1]"}
+
+func isWordByte(c byte) bool {
+	return c == '_' || '0' <= c && c <= '9' || 'a' <= c && c <= 'z' || 'A' <= c && c <= 'Z'
+}
+
+func endsWithLocalHost(text string) bool {
+	return slices.ContainsFunc(localHosts, func(host string) bool {
+		return len(text) >= len(host) && strings.EqualFold(text[len(text)-len(host):], host)
+	})
+}
+
+func portDigits(text string) int {
+	n := 0
+	for n < len(text) && '0' <= text[n] && text[n] <= '9' {
+		n++
+	}
+	if n < portDigitsMin || n > portDigitsMax || n < len(text) && isWordByte(text[n]) {
+		return 0
+	}
+	return n
+}
 
 func extractCandidatePorts(text string) []int {
-	if text == "" {
-		return nil
-	}
-	matches := reLocalHostPort.FindAllStringSubmatch(text, -1)
-	if len(matches) == 0 {
-		return nil
-	}
-	seen := make(map[int]struct{}, len(matches))
-	out := make([]int, 0, len(matches))
-	for _, m := range matches {
-		port, err := strconv.Atoi(m[1])
-		if err != nil || port < 80 || port > 65535 {
+	var out []int
+	matched := 0
+	for at := 0; ; {
+		i := strings.IndexByte(text[at:], ':')
+		if i < 0 {
+			break
+		}
+		colon := at + i
+		at = colon + 1
+		n := portDigits(text[at:])
+		if n == 0 || !endsWithLocalHost(text[matched:colon]) {
 			continue
 		}
-		if _, ok := seen[port]; ok {
-			continue
+		port, _ := strconv.Atoi(text[at : at+n])
+		at += n
+		matched = at
+		if port >= 80 && port <= 65535 && !slices.Contains(out, port) {
+			out = append(out, port)
 		}
-		seen[port] = struct{}{}
-		out = append(out, port)
 	}
 	slices.Sort(out)
 	return out

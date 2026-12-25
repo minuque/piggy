@@ -188,7 +188,7 @@ func (s *State) respond(req gateway.HostRequest, pane *Pane, spec waitSpec, base
 		return gateway.HostResultErr(req.ID, "not_found", "Terminal was closed: "+pane.ID)
 	}
 	if !seen.exited {
-		s.refreshPorts(pane, seen.text)
+		s.refreshPorts(pane, extractCandidatePorts(seen.text))
 	}
 	output, skipped := capOutput(s.takeUnread(pane, seen))
 	return gateway.HostResultOK(req.ID, gateway.HostCallResult{
