@@ -36,7 +36,7 @@
 | `apps/desktop/internal/runtime/` | 本机 Node/Pi 预检、网关子进程启停与自动更新器 | `gateway.go`、`gateway_control.go`、`installer.go`、`pi_updater.go`、`runtime.go`、`updater.go`（+3 测试） |
 | `apps/desktop/locales/` | mygo 中英文案源目录与生成的 catalog_gen.go | `catalog_gen.go`、`en.json`、`zh-Hans.json` |
 | `apps/desktop/resources/` | 内嵌应用图标与中英发布日志（CHANGELOG） | `CHANGELOG.en.md`、`CHANGELOG.md`、`changelog.go`、`icon.go`、`icon.png`、`icon.svg` |
-| `apps/desktop/cmd/designlab/` | 独立 UI 场景调试器（pnpm designlab，内存假网关） | `attachments.go`、`automation_e2e.go`、`board.go`、`client.go`、`daily.go`、`dispatch.go`、`empty_gallery.go`、`fixtures.go`、`gallery.go`、`main.go`、`model_tools.go`、`onboarding.go`、`stream.go`、`token_gallery.go`、`tree.go`、`usage.go`（+1 测试） |
+| `apps/desktop/cmd/designlab/` | 独立 UI 场景调试器（pnpm designlab，内存假网关） | `attachments.go`、`automation_e2e.go`、`board.go`、`client.go`、`component_gallery.go`、`context_fixtures.go`、`daily.go`、`dispatch.go`、`empty_gallery.go`、`fixtures.go`、`gallery.go`、`main.go`、`model_tools.go`、`onboarding.go`、`settings_fixtures.go`、`settings_routes.go`、`stream.go`、`token_gallery.go`、`tree.go`、`usage.go`（+1 测试） |
 | `apps/desktop/cmd/genappicon/` | 应用图标生成工具 | `main.go` |
 | `apps/desktop/nativeui/` `L4` | 顶层编排壳：窗口框架、主区与面板切换、快捷键、更新与模块接线 | `actions.go`、`aliases.go`、`app.go`、`board_panel.go`、`composer_bridge.go`、`frame.go`、`home_view.go`、`keymap.go`、`main_view.go`、`panels.go`、`startup.go`、`ui_queue.go`、`updates.go`、`wiring.go`（+18 测试） |
 | `apps/desktop/nativeui/gateway/` `L1` | 网关 HTTP/WS 客户端、协议 DTO 与宿主 RPC 端口 | `board.go`、`client.go`、`client_http.go`、`client_ws_commands.go`、`context_usage.go`、`daily.go`、`dispatch.go`、`git_totals.go`、`host_rpc.go`、`ports.go`、`protocol.go`、`server_event.go`、`settings_dto.go`、`usage.go`（+1 测试） |

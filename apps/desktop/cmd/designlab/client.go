@@ -5,9 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net/http"
-	"net/url"
 	"maps"
+	"net/http"
 	"slices"
 	"strconv"
 	"strings"
@@ -18,23 +17,25 @@ import (
 )
 
 type labSession struct {
-	meta       gateway.SessionMetadata
-	startedAt  int64
-	history    []gateway.TranscriptItem
-	live       []gateway.TranscriptItem
-	phase      string
-	activity   *gateway.SessionActivity
-	tasks      []gateway.TaskInfo
-	model      gateway.ModelRef
-	thinking   string
-	historyErr string
-	onAttach   func(c *labClient, id string)
-	revision   int
-	abort      chan struct{}
-	queue      []gateway.QueuedMessage
-	usage      *gateway.ContextUsageEstimate
-	extUI      *gateway.ExtensionUISnapshot
-	readonly   bool
+	meta               gateway.SessionMetadata
+	startedAt          int64
+	history            []gateway.TranscriptItem
+	live               []gateway.TranscriptItem
+	phase              string
+	activity           *gateway.SessionActivity
+	tasks              []gateway.TaskInfo
+	model              gateway.ModelRef
+	thinking           string
+	historyErr         string
+	onAttach           func(c *labClient, id string)
+	revision           int
+	abort              chan struct{}
+	queue              []gateway.QueuedMessage
+	usage              *gateway.ContextUsageEstimate
+	extUI              *gateway.ExtensionUISnapshot
+	readonly           bool
+	externalTurn       bool
+	extensionsOutdated bool
 }
 
 type labWorld struct {
@@ -65,8 +66,9 @@ type labClient struct {
 	seq      int
 	staged   map[string][]gateway.QueuedAttachment
 
-	loginProvider string
-	loginKind     string
+	loginProvider  string
+	loginKind      string
+	mcpLoginServer string
 
 	usageSettings *gateway.UsageSettingsView
 	usageQuotas   *gateway.UsageQuotasResponse
@@ -109,22 +111,23 @@ func (c *labClient) emit(ev gateway.ServerEvent) {
 func (c *labClient) snapshotLocked(s *labSession) gateway.SessionSnapshot {
 	s.revision++
 	return gateway.SessionSnapshot{
-		ID:            s.meta.ID,
-		Name:          s.meta.SessionName,
-		Cwd:           s.meta.Cwd,
-		CreatedAt:     s.meta.CreatedAt,
-		UpdatedAt:     s.meta.UpdatedAt,
-		Phase:         s.phase,
-		Activity:      s.activity,
-		Model:         s.model,
-		ThinkingLevel: s.thinking,
-		Attached:      true,
-		Revision:      s.revision,
-		Transcript:    slices.Clone(s.live),
-		Queue:         slices.Clone(s.queue),
-		Tasks:         slices.Clone(s.tasks),
-		ExtensionUI:   s.extUI,
-		Readonly:      s.readonly,
+		ID:                 s.meta.ID,
+		Name:               s.meta.SessionName,
+		Cwd:                s.meta.Cwd,
+		CreatedAt:          s.meta.CreatedAt,
+		UpdatedAt:          s.meta.UpdatedAt,
+		Phase:              s.phase,
+		Activity:           s.activity,
+		Model:              s.model,
+		ThinkingLevel:      s.thinking,
+		Attached:           true,
+		Revision:           s.revision,
+		Transcript:         slices.Clone(s.live),
+		Queue:              slices.Clone(s.queue),
+		Tasks:              slices.Clone(s.tasks),
+		ExtensionUI:        s.extUI,
+		Readonly:           s.readonly,
+		ExtensionsOutdated: s.extensionsOutdated,
 	}
 }
 
@@ -289,10 +292,11 @@ func (c *labClient) TranscriptPage(_ context.Context, sessionID, _, _ string) (*
 func historyPage(s *labSession) *gateway.TranscriptPageResponse {
 	start := turnWindowStart(s.history, len(s.history), 10)
 	return &gateway.TranscriptPageResponse{
-		Items:   slices.Clone(s.history[start:]),
-		Start:   start,
-		HasMore: start > 0,
-		Version: fmt.Sprintf("v%d", len(s.history)),
+		Items:        slices.Clone(s.history[start:]),
+		Start:        start,
+		HasMore:      start > 0,
+		Version:      fmt.Sprintf("v%d", len(s.history)),
+		ExternalTurn: s.externalTurn,
 	}
 }
 
@@ -367,9 +371,11 @@ func (c *labClient) Preferences(context.Context) (*gateway.UserPreferences, bool
 func (c *labClient) PatchPreferences(_ context.Context, patch map[string]any) (*gateway.UserPreferences, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if err := mergeJSON(&c.world.prefs, patch); err != nil {
+	var next gateway.UserPreferences
+	if err := mergeJSONInto(c.world.prefs, patch, &next); err != nil {
 		return nil, err
 	}
+	c.world.prefs = next
 	p := c.world.prefs
 	return &p, nil
 }
@@ -758,7 +764,7 @@ func (c *labClient) Compact(_ context.Context, sessionID, _ string) (*gateway.Se
 		c.mu.Unlock()
 		return nil, err
 	}
-	s.phase = "compacting"
+	s.phase = "compaction"
 	s.activity = &gateway.SessionActivity{Kind: "compaction", Reason: "手动压缩"}
 	snap := c.snapshotLocked(s)
 	c.mu.Unlock()
@@ -781,6 +787,7 @@ func (c *labClient) Reload(_ context.Context, sessionID string) (*gateway.Sessio
 	if err != nil {
 		return nil, err
 	}
+	s.extensionsOutdated = false
 	snap := c.snapshotLocked(s)
 	return &snap, nil
 }
@@ -827,7 +834,20 @@ func (c *labClient) DeclineAsk(_ context.Context, sessionID, toolCallID string) 
 	return &snap, nil
 }
 
-func (c *labClient) RespondExtensionUI(context.Context, string, gateway.ExtensionUIResponse) error {
+func (c *labClient) RespondExtensionUI(_ context.Context, sessionID string, resp gateway.ExtensionUIResponse) error {
+	c.mu.Lock()
+	s, err := c.session(sessionID)
+	if err != nil {
+		c.mu.Unlock()
+		return err
+	}
+	if s.extUI != nil {
+		s.extUI.Dialogs = slices.DeleteFunc(slices.Clone(s.extUI.Dialogs), func(d gateway.ExtensionUIRequest) bool {
+			return d.ID == resp.ID
+		})
+	}
+	c.mu.Unlock()
+	c.emitSnapshot(sessionID)
 	return nil
 }
 
@@ -864,44 +884,10 @@ func (c *labClient) DoJSON(_ context.Context, method, path string, body any, out
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if route == "/api/v1/platform/preferences" {
-		if method == http.MethodPatch {
-			if patch, ok := body.(map[string]any); ok {
-				if err := mergeJSON(&c.world.prefs, patch); err != nil {
-					return err
-				}
-			}
-		}
-		return roundTrip(gateway.PreferencesResponse{Preferences: c.world.prefs, Exists: true}, out)
+	if handled, err := c.settingsRoute(method, route, path, body, out); handled {
+		return err
 	}
-	if route == "/api/v1/platform/keybindings" && method == http.MethodPatch {
-		view, _ := c.world.settings[route].(gateway.KeybindingsView)
-		patch, _ := body.(map[string]any)
-		key, _ := patch["key"].(string)
-		bindings := slices.Clone(view.Bindings)
-		for i, b := range bindings {
-			if b.ID == patch["id"] {
-				bindings[i].Key = b.Default
-				if _, ok := patch["key"].(string); ok {
-					bindings[i].Key = key
-				}
-			}
-		}
-		view.Bindings = bindings
-		c.world.settings[route] = view
-		return roundTrip(view, out)
-	}
-	if route == "/api/v1/platform/keybindings" && method == http.MethodDelete {
-		view, _ := c.world.settings[route].(gateway.KeybindingsView)
-		bindings := slices.Clone(view.Bindings)
-		for i := range bindings {
-			bindings[i].Key = bindings[i].Default
-		}
-		view.Bindings = bindings
-		c.world.settings[route] = view
-		return roundTrip(view, out)
-	}
-	if handled, err := c.providerRoute(method, route, body, out); handled && method != http.MethodGet {
+	if handled, err := c.providerRoute(method, route, body, out); handled {
 		return err
 	}
 	if handled, err := c.usageRoute(method, route, path, body, out); handled {
@@ -913,33 +899,7 @@ func (c *labClient) DoJSON(_ context.Context, method, path string, body any, out
 	if c.world.failReads {
 		return errLabSettings
 	}
-	u, parseErr := url.Parse(path)
-	switch data := c.world.settings[route].(type) {
-	case map[string]gateway.ExtensionDetailPayload:
-		if parseErr != nil {
-			return parseErr
-		}
-		return roundTrip(data[u.Query().Get("path")], out)
-	case map[string]gateway.SkillFilePayload:
-		if parseErr != nil {
-			return parseErr
-		}
-		return roundTrip(data[u.Query().Get("path")], out)
-	case map[string]gateway.PromptFilePayload:
-		if parseErr != nil {
-			return parseErr
-		}
-		return roundTrip(data[u.Query().Get("path")], out)
-	case map[string]gateway.FileTextResponse:
-		if parseErr != nil {
-			return parseErr
-		}
-		return roundTrip(data[u.Query().Get("path")+"|"+u.Query().Get("file")], out)
-	}
-	if v, ok := c.world.settings[route]; ok {
-		return roundTrip(v, out)
-	}
-	return nil
+	return c.settingsGetFallbackLocked(route, path, out)
 }
 
 func (c *labClient) OnEvent(fn func(gateway.ServerEvent)) {
@@ -961,26 +921,14 @@ func (c *labClient) OnHostRequest(func(gateway.HostRequest) gateway.HostResponse
 func (c *labClient) SendHostEvent(gateway.HostEvent) error { return nil }
 
 func roundTrip(v any, out any) error {
+	if out == nil {
+		return nil
+	}
 	raw, err := json.Marshal(v)
 	if err != nil {
 		return err
 	}
 	return json.Unmarshal(raw, out)
-}
-
-func mergeJSON(dst any, patch map[string]any) error {
-	raw, err := json.Marshal(dst)
-	if err != nil {
-		return err
-	}
-	var m map[string]any
-	if err := json.Unmarshal(raw, &m); err != nil {
-		return err
-	}
-	for k, v := range patch {
-		m[k] = v
-	}
-	return roundTrip(m, dst)
 }
 
 var _ gateway.GatewayClient = (*labClient)(nil)

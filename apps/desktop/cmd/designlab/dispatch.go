@@ -26,7 +26,7 @@ func dispatcherSession() *labSession {
 	heldCall, heldRes := toolPair("dp-daily-held", "daily_edit", ts(73), map[string]any{"mode": "replace", "oldText": "结论", "newText": "决定"}, "Not edited (human_editing_paragraph)", false)
 	heldRes.Details = json.RawMessage(`{"subject":{"date":"` + labDayAgo(0) + `","mode":"replace","status":"human_editing_paragraph"}}`)
 	s := &labSession{
-		meta: meta(labDispatcherID, "Dispatcher", "", 3),
+		meta: meta(labDispatcherID, "Piggy", "", 3),
 		history: []gateway.TranscriptItem{
 			userAt("dp-u1", ts(70), "登录页重写一下，顺便清理临时目录"),
 			assistantAt("dp-a1", ts(70), taskCall, busyCall, listCall, readCall, editCall, heldCall),
@@ -87,7 +87,7 @@ func (c *labClient) OpenDispatcher(context.Context) (*gateway.SessionMetadata, e
 	defer c.mu.Unlock()
 	s, ok := c.byID[labDispatcherID]
 	if !ok {
-		s = &labSession{meta: meta(labDispatcherID, "Dispatcher", "", 0), phase: "idle", model: labModels[0].ref(), thinking: "medium"}
+		s = &labSession{meta: meta(labDispatcherID, "Piggy", "", 0), phase: "idle", model: labModels[0].ref(), thinking: "medium"}
 		s.meta.Dispatcher = true
 		c.byID[labDispatcherID] = s
 		c.world.sessions = append(c.world.sessions, s)

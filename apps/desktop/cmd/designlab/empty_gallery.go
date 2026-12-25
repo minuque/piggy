@@ -14,7 +14,7 @@ func openEmptyStatesGallery() {
 	retrying := ui.NewSignal(false)
 	showSkeleton := ui.NewSignal(false)
 	authSent := ui.NewSignal(false)
-	openGallery("empty-states", "空状态", []string{"首次使用", "无结果", "全部完成", "失败与离线", "无权限 / 待授权"}, func(tab int) {
+	openGallery("empty-states", "空状态", []string{"首次使用", "无结果", "全部完成", "失败与离线", "无权限 / 待授权", "骨架屏"}, func(tab int) {
 		switch tab {
 		case 0:
 			viewGalleryFirstUse()
@@ -24,8 +24,10 @@ func openEmptyStatesGallery() {
 			viewGalleryAllDone()
 		case 3:
 			viewGalleryFailed(retrying, showSkeleton)
-		default:
+		case 4:
 			viewGalleryNoAccess(authSent)
+		default:
+			viewGallerySkeletons()
 		}
 	})
 }
@@ -52,6 +54,8 @@ func galleryFrame(title string, h float32, body func()) {
 
 func viewGalleryFirstUse() {
 	wfChat := theme.WireframeChat
+	wfFiles := theme.WireframeFiles
+	wfBrowser := theme.WireframeBrowser
 
 	ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space4)).Children(func() {
 		ui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
@@ -76,6 +80,33 @@ func viewGalleryFirstUse() {
 					Title:       locales.TerminalEmpty(),
 					Description: locales.EmptyTerminalDesc(),
 					Primary:     &kit.EmptyAction{Label: locales.TerminalNew(), OnClick: func() {}},
+				})
+			})
+		})
+	})
+
+	ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space4)).Children(func() {
+		ui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
+			galleryFrame("Page · 线框 · 空目录 / 工作区", 320, func() {
+				kit.EmptyState(kit.EmptyStateSpec{
+					Size:        kit.EmptyPage,
+					Kind:        kit.EmptyFirstUse,
+					Wireframe:   &wfFiles,
+					Title:       locales.WorkspaceFilesEmptyTitle(),
+					Description: locales.WorkspaceFilesEmptyDesc(),
+					Primary:     &kit.EmptyAction{Label: locales.EmptyOpenFolder(), OnClick: func() {}},
+				})
+			})
+		})
+		ui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
+			galleryFrame("Page · 线框 · 内置浏览器空页", 320, func() {
+				kit.EmptyState(kit.EmptyStateSpec{
+					Size:        kit.EmptyPage,
+					Kind:        kit.EmptyFirstUse,
+					Wireframe:   &wfBrowser,
+					Title:       locales.BrowserEmpty(),
+					Description: locales.EmptyBrowserDesc(),
+					Primary:     &kit.EmptyAction{Label: locales.BrowserNew(), OnClick: func() {}},
 				})
 			})
 		})
@@ -269,5 +300,44 @@ func viewGalleryNoAccess(authSent *ui.Signal[bool]) {
 				})
 			})
 		})
+	})
+}
+
+func viewGallerySkeletons() {
+	ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space4)).Children(func() {
+		ui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
+			galleryFrame("SkeletonList · 列表骨架", 340, func() {
+				kit.Skeleton(kit.SkeletonList)
+			})
+		})
+		ui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
+			galleryFrame("SkeletonDiffCards · Diff 卡片骨架", 340, func() {
+				kit.Skeleton(kit.SkeletonDiffCards)
+			})
+		})
+	})
+	galleryFrame("SkeletonChat · 对话骨架", 340, func() {
+		kit.Skeleton(kit.SkeletonChat)
+	})
+	galleryFrame("SkeletonCode · 代码骨架", 260, func() {
+		kit.Skeleton(kit.SkeletonCode)
+	})
+	galleryFrame("SkeletonSettings · 设置页骨架", 390, func() {
+		kit.Skeleton(kit.SkeletonSettings)
+	})
+	ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space4)).Children(func() {
+		ui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
+			galleryFrame("SkeletonPills · 标签胶囊骨架", 0, func() {
+				kit.Skeleton(kit.SkeletonPills)
+			})
+		})
+		ui.Box().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
+			galleryFrame("SkeletonCompactCard · 紧凑卡片骨架", 0, func() {
+				kit.Skeleton(kit.SkeletonCompactCard)
+			})
+		})
+	})
+	galleryFrame("SkeletonUsage · 用量看板骨架", 660, func() {
+		kit.Skeleton(kit.SkeletonUsage)
 	})
 }

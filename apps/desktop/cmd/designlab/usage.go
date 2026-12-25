@@ -15,9 +15,12 @@ func (c *labClient) ensureUsageSettingsLocked() *gateway.UsageSettingsView {
 	if c.usageSettings == nil {
 		updated := time.Now().Add(-3 * time.Hour).UnixMilli()
 		c.usageSettings = &gateway.UsageSettingsView{
-			Currency:           "USD",
-			CnyRate:            7.25,
-			Models:             map[string]gateway.UsageModelPriceOverride{},
+			Currency: "USD",
+			CnyRate:  7.25,
+			Models: map[string]gateway.UsageModelPriceOverride{
+				"openai/gpt-5.2":     {Input: 3.5, Output: 14, CacheRead: 0.35},
+				"local/ollama-embed": {Free: true},
+			},
 			BalanceConfigs:     map[string]gateway.UsageBalanceConfig{},
 			ModelsDevUpdatedAt: &updated,
 		}
@@ -98,6 +101,14 @@ func (c *labClient) ensureUsageQuotasLocked(refresh bool) gateway.UsageQuotasRes
 						Display:   "¥48.60",
 						UpdatedAt: nowMs,
 					},
+				},
+				{
+					Provider:  "google",
+					Label:     "Google",
+					Kind:      "subscription",
+					Status:    "error",
+					UpdatedAt: nowMs,
+					Error:     "未检测到可用配额凭据",
 				},
 			},
 		}
@@ -204,7 +215,7 @@ func (c *labClient) usageSummary(rawPath string) gateway.UsageSummaryResponse {
 		PriceOverrides:     overrides,
 		ModelsDevUpdatedAt: settings.ModelsDevUpdatedAt,
 		Projects: []gateway.UsageFilterOption{
-			{Value: labCwdMain, Label: "pig"},
+			{Value: labCwdMain, Label: "piggy"},
 			{Value: labCwdOther, Label: "piggy-mygo"},
 		},
 		Providers: []gateway.UsageFilterOption{
@@ -382,7 +393,7 @@ func (c *labClient) usageSummary(rawPath string) gateway.UsageSummaryResponse {
 
 	if project == "" || project == labCwdMain {
 		resp.ByProject = append(resp.ByProject, gateway.UsageGroupRow{
-			Key: labCwdMain, Label: "pig", Sublabel: labCwdMain, CostSource: "mixed",
+			Key: labCwdMain, Label: "piggy", Sublabel: labCwdMain, CostSource: "mixed",
 			Requests: scaledInt(260), Sessions: scaledInt(32), ActiveSeconds: scaledInt(12400),
 			InputTokens: scaledI64(780_000), OutputTokens: scaledI64(320_000),
 			CacheReadTokens: scaledI64(3_580_000), CacheWriteTokens: scaledI64(320_000),
@@ -456,7 +467,7 @@ func (c *labClient) usageSummary(rawPath string) gateway.UsageSummaryResponse {
 
 	resp.TopSessions = []gateway.UsageSessionRow{
 		{
-			SessionID: "s-rich", Title: "Markdown 与工具调用全集", ProjectCwd: labCwdMain, ProjectName: "pig",
+			SessionID: "s-rich", Title: "Markdown 与工具调用全集", ProjectCwd: labCwdMain, ProjectName: "piggy",
 			PrimaryModel: "claude-opus-5-5", PrimaryProvider: "anthropic", CostSource: "actual",
 			Turns: 18, Requests: 54, SubagentRequests: 6,
 			InputTokens: 162_000, OutputTokens: 72_000, CacheReadTokens: 1_120_000, CacheWriteTokens: 120_000,
@@ -470,7 +481,7 @@ func (c *labClient) usageSummary(rawPath string) gateway.UsageSummaryResponse {
 			TotalTokens: 1_338_000, EquivMicroUsd: 6_210_000, LastActivityAt: now.Add(-2 * time.Hour).UnixMilli(),
 		},
 		{
-			SessionID: "s-ask", Title: "提问：已回答记录与等待回答浮板", ProjectCwd: labCwdMain, ProjectName: "pig",
+			SessionID: "s-ask", Title: "提问：已回答记录与等待回答浮板", ProjectCwd: labCwdMain, ProjectName: "piggy",
 			PrimaryModel: "claude-sonnet-5-5", PrimaryProvider: "anthropic", CostSource: "actual",
 			Turns: 9, Requests: 26,
 			InputTokens: 78_000, OutputTokens: 29_000, CacheReadTokens: 320_000, CacheWriteTokens: 28_000,

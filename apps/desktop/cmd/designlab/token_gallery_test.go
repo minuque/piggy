@@ -42,6 +42,40 @@ func TestTokenGalleryListsEveryThemeToken(t *testing.T) {
 	}
 }
 
+func TestTokenGalleryHasNoDuplicateTokens(t *testing.T) {
+	seen := map[string]string{}
+	check := func(group, name string) {
+		if prev, dup := seen[name]; dup {
+			t.Errorf("duplicate token %q in %s (already registered in %s)", name, group, prev)
+			return
+		}
+		seen[name] = group
+	}
+	for _, group := range colorTokens {
+		for _, tk := range group.tokens {
+			check("colorTokens/"+group.title, tk.name)
+		}
+	}
+	lists := []struct {
+		group string
+		items []string
+	}{
+		{"textTokens", names(textTokens)},
+		{"weightTokens", names(weightTokens)},
+		{"radiusTokens", names(radiusTokens)},
+		{"shadowTokens", names(shadowTokens)},
+		{"spaceTokens", names(spaceTokens)},
+		{"controlTokens", names(controlTokens)},
+		{"iconTokens", names(iconTokens)},
+		{"motionTokens", names(motionTokens)},
+	}
+	for _, list := range lists {
+		for _, name := range list.items {
+			check(list.group, name)
+		}
+	}
+}
+
 func names[T any](tokens []themeToken[T]) []string {
 	out := make([]string, len(tokens))
 	for i, tk := range tokens {

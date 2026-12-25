@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"net/url"
 	"strings"
 	"time"
 
@@ -11,7 +12,7 @@ import (
 )
 
 const (
-	labCwdMain  = `G:\AICode\pig`
+	labCwdMain  = `G:\AICode\piggy`
 	labCwdOther = `G:\AICode\piggy-mygo`
 )
 
@@ -105,6 +106,19 @@ func systemAt(id string, at int64, ev gateway.SystemEvent) gateway.TranscriptIte
 	return it
 }
 
+func shellAt(id string, at int64, command, output string, exitCode int, exclude bool) gateway.TranscriptItem {
+	return gateway.TranscriptItem{
+		ID:                 id,
+		Role:               "shell",
+		Command:            command,
+		Output:             output,
+		Status:             "complete",
+		ExitCode:           &exitCode,
+		ExcludeFromContext: exclude,
+		Timestamp:          at,
+	}
+}
+
 func meta(id, name, cwd string, minutesAgo int) gateway.SessionMetadata {
 	at := time.Now().Add(-time.Duration(minutesAgo) * time.Minute).UnixMilli()
 	return gateway.SessionMetadata{ID: id, SessionName: name, Cwd: cwd, CreatedAt: at - 3_600_000, UpdatedAt: at}
@@ -118,10 +132,36 @@ const richMarkdown = "## 结论\n\n侧栏和对话区的状态都由 `session.Hu
 	"```mermaid\nflowchart LR\n  Lab[design-lab] --> WB[Workbench]\n  WB --> Hub[session.Hub]\n  Hub --> Fake[labClient]\n```\n\n" +
 	"- [x] 假客户端\n- [x] 场景数据\n- [ ] 截图回归\n\n行内元素：`code`、*斜体*、~~删除线~~、[链接](https://example.com)。"
 
+const longUserMessage = "请按以下清单逐项核对原生工作台的状态覆盖：\n" +
+	"1. 侧栏项目分组与置顶排序\n" +
+	"2. 会话标题长文本截断与悬停提示\n" +
+	"3. 回复流式输出时的自动吸底与手动滚动解绑\n" +
+	"4. 用户气泡超过 12 行时的渐隐折叠与展开切换\n" +
+	"5. 回复批注引用芯片与文件提及芯片\n" +
+	"6. 斜杠命令与技能触发芯片\n" +
+	"7. Shell 命令正常退出、排除上下文与非零退出态\n" +
+	"8. 模型切换与思考强度变更分割线\n" +
+	"9. 自动压缩、上下文交接与分支摘要折叠条\n" +
+	"10. 队列消息发送失败与扩展异常提示\n" +
+	"11. 外部进程只读跟随提示条与分叉按钮\n" +
+	"12. 扩展更新待重载警告条与立即重载按钮\n" +
+	"13. 扩展交互对话框 select / confirm / input 三类形态\n" +
+	"14. 设置页项目指令与模型参数覆盖表单\n" +
+	"15. 用量页配额不可用分组与定价弹窗三态\n" +
+	"16. 完成后汇总仍然缺失的界面状态。"
+
+func replyRefLink(sessionID, entryID, label, quote, comment string) string {
+	params := url.Values{"text": {quote}}
+	if comment != "" {
+		params.Set("comment", comment)
+	}
+	return "[" + label + "](piggy-context://v1/reply/" + sessionID + "/" + entryID + "?" + params.Encode() + ")"
+}
+
 func richSession() *labSession {
 	readCall, readRes := toolPair("c-read", "read", ts(2), map[string]any{"path": `apps\desktop\nativeui\app.go`, "offset": 60, "limit": 40}, "func NewWorkbench(opts WorkbenchOptions) *Workbench {\n\tw := &Workbench{\n\t\tpickDirectory: opts.PickDirectory,\n\t...", false)
 	grepCall, grepRes := toolPair("c-grep", "grep", ts(2), map[string]any{"pattern": "GatewayClient", "path": "apps/desktop/nativeui"}, "nativeui/aliases.go:9\nnativeui/app.go:23\nnativeui/session/hub.go:30", false)
-	editCall, editRes := toolPair("c-edit", "edit", ts(3), map[string]any{"path": `docs\DESIGN.md`, "oldText": "取值以 design-lab 为准\n旧的浏览器演示页", "newText": "取值以 design-lab 为准\n原生 design-lab：go run ./cmd/designlab\n每个场景一个窗口"}, "Successfully replaced text in docs/DESIGN.md", false)
+	editCall, editRes := toolPair("c-edit", "edit", ts(3), map[string]any{"path": `docs\DESIGN.md`, "oldText": "取值以 design-lab 为准\n旧的调试入口", "newText": "取值以 design-lab 为准\n原生 design-lab：go run ./cmd/designlab\n每个场景一个窗口"}, "Successfully replaced text in docs/DESIGN.md", false)
 	writeCall, writeRes := toolPair("c-write", "write", ts(3), map[string]any{"path": `apps\desktop\cmd\designlab\main.go`, "content": "package main\n\nfunc main() {\n\trun()\n}\n"}, "Wrote 5 lines", false)
 	bashCall, bashRes := toolPair("c-bash", "bash", ts(4), map[string]any{"command": "go vet ./cmd/designlab"}, "", false)
 	failCall, failRes := toolPair("c-fail", "bash", ts(4), map[string]any{"command": "go test ./nativeui/... -run TestMissing"}, "--- FAIL: TestMissing (0.00s)\n    app_test.go:12: expected 3 rows, got 2\nFAIL\nexit status 1", true)
@@ -130,6 +170,9 @@ func richSession() *labSession {
 	termRes.Details = json.RawMessage(`{"subject":{"terminalId":"term-lab-1","title":"官网","command":"pnpm dev","status":"running","ports":[5173],"waited":"match"}}`)
 	modelCalls, modelResults := labModelTools(ts(6))
 	boardCalls, boardResults := labBoardTools(ts(6))
+	replyUser := "/skill:show-me 参考 " +
+		replyRefLink("s-rich", "r-a4", "状态由 session.Hub 驱动", "侧栏和对话区的状态都由 session.Hub 驱动，不需要改动 nativeui 就能接入假数据。", "把待发队列的状态来源也画进去") +
+		" 再检查一下 @apps/desktop/nativeui/app.go 的初始化顺序。"
 	return &labSession{
 		meta: meta("s-rich", "Markdown 与工具调用全集", labCwdMain, 3),
 		history: []gateway.TranscriptItem{
@@ -142,7 +185,12 @@ func richSession() *labSession {
 			editRes, writeRes,
 			assistantAt("r-a3", ts(4), text("跑一下检查。"), bashCall, failCall, webCall, termCall),
 			bashRes, failRes, webRes, termRes,
+			shellAt("r-sh1", ts(4)+20_000, "git status -s", "M apps/desktop/cmd/designlab/fixtures.go\n", 0, false),
+			shellAt("r-sh2", ts(4)+30_000, "echo local-only", "local-only\n", 0, true),
+			shellAt("r-sh3", ts(4)+40_000, "go test ./cmd/designlab -run TestNone", "testing: warning: no tests to run\nexit status 1\n", 1, false),
+			systemAt("r-cmd1", ts(5)-10_000, gateway.SystemEvent{Kind: "command", Command: "/compact"}),
 			systemAt("r-e3", ts(5), gateway.SystemEvent{Kind: "compaction", TokensBefore: 152300, Summary: "保留了需求、已读文件与失败测试。"}),
+			systemAt("r-br1", ts(5)+10_000, gateway.SystemEvent{Kind: "branch_summary", Summary: "### 分支结论\n\n对比了直接改业务代码与注入 `labClient` 两种方案，决定保留接口替换并补充独立设计实验室入口。"}),
 			systemAt("r-e6", ts(5), gateway.SystemEvent{Kind: "context_handoff", TokensBefore: 86200, Summary: "### 目标\n\n让 nativeui 能接假数据，并把 design-lab 的思路写进文档。\n\n### 当前状态\n\n- `docs/DESIGN.md` 已更新\n- 入口文件已建好，`TestMissing` 仍失败\n\n### 待办\n\n- 修复失败测试后重跑检查"}),
 			systemAt("r-e4", ts(5), gateway.SystemEvent{Kind: "extension_notice", Level: "warning", Message: "lint 扩展：发现 2 个未使用的导入\napps/desktop/cmd/designlab/main.go:5"}),
 			systemAt("r-e5", ts(5), gateway.SystemEvent{Kind: "extension_message", CustomType: "部署预览", Content: []gateway.ContentPart{text("预览已生成：design-lab #42")}}),
@@ -152,6 +200,10 @@ func richSession() *labSession {
 			boardResults[0], boardResults[1],
 			userAt("r-u2", ts(6), "总结一下"),
 			assistantAt("r-a4", ts(7), thinking("用户要总结。列出结论、表格、代码和流程图，覆盖所有 Markdown 元素。"), text(richMarkdown)),
+			userAt("r-u3", ts(8), replyUser),
+			assistantAt("r-a7", ts(9), text("`NewWorkbench` 会先创建 `session.Hub`，再绑定待发队列监听器。")),
+			userAt("r-u4", ts(10), longUserMessage),
+			assistantAt("r-a8", ts(11), text("已收到完整核对清单，正在逐项补齐缺失状态。")),
 		},
 	}
 }
@@ -301,7 +353,7 @@ func extensionSession() *labSession {
 					Kind:    "diff_summary",
 					Title:   "变更影响审计",
 					Files: []gateway.PiggyUIDiffFile{
-						{Path: "packages/gateway/src/pi/resource-loader.ts", Add: 28, Del: 6},
+						{Path: "packages/gateway/src/domains/extensions/resource-loader.ts", Add: 28, Del: 6},
 						{Path: "apps/desktop/nativeui/transcript/ext_card.go", Add: 175, Del: 0},
 					},
 				},
@@ -327,7 +379,30 @@ func extensionSession() *labSession {
 			Dialogs: []gateway.ExtensionUIRequest{
 				{ID: "ext-select-target", Method: "select", Title: "部署到哪个环境？", Options: []string{"staging", "preview", "production"}},
 				{ID: "ext-confirm-staging", Method: "confirm", Title: "部署到 staging？", Message: "将覆盖当前 staging 上的 v0.2.1。"},
+				{ID: "ext-input-tag", Method: "input", Title: "输入发布标签", Placeholder: "例如 v0.2.2-rc.1", Prefill: "v0.2.2"},
 			},
+		},
+	}
+}
+
+func externalSession() *labSession {
+	return &labSession{
+		meta:         meta("s-external", "外部进程运行中", labCwdMain, 2),
+		externalTurn: true,
+		history: []gateway.TranscriptItem{
+			userAt("ex-u1", ts(32), "在终端里跑一遍全量构建"),
+			assistantAt("ex-a1", ts(33), text("正在由外部 CLI 进程继续执行，当前窗口保持只读跟随。")),
+		},
+	}
+}
+
+func outdatedExtSession() *labSession {
+	return &labSession{
+		meta:               meta("s-ext-outdated", "扩展已更新待重载", labCwdOther, 3),
+		extensionsOutdated: true,
+		history: []gateway.TranscriptItem{
+			userAt("eo-u1", ts(34), "把新扩展启用起来"),
+			assistantAt("eo-a1", ts(35), text("扩展配置已更新，重载当前会话后生效。")),
 		},
 	}
 }
@@ -376,6 +451,7 @@ func errorSession() *labSession {
 			userAt("er-u2", ts(53), "再试一次，写长一点"),
 			{ID: "er-a2", Role: "assistant", Status: "aborted", Model: &m, StopReason: "aborted", Timestamp: ts(54), Content: []gateway.ContentPart{text("## v0.2.2\n\n- 侧栏新增更新按钮\n- 关于页")}},
 			systemAt("er-e2", ts(55), gateway.SystemEvent{Kind: "extension_notice", Level: "error", Message: "release-notes 扩展崩溃：TypeError: cannot read properties of undefined"}),
+			systemAt("er-e3", ts(56), gateway.SystemEvent{Kind: "queued_send_failed", ErrorMessage: "排队消息发送失败：上游连接已断开"}),
 		},
 	}
 }
@@ -534,194 +610,6 @@ func labPrefs() gateway.UserPreferences {
 	return p
 }
 
-func labSettings() map[string]any {
-	envSrc := "environment"
-	storedSrc := "stored"
-	openaiHint := "8f2a"
-	openrouterModels := []gateway.ProviderModelItem{
-		{ID: "anthropic/claude-opus-5-5", Name: "Claude Opus 5.5", Reasoning: true, ContextWindow: 200000, MaxTokens: 64000, Cost: &gateway.ModelCostView{Input: 15, Output: 75}, Enabled: true},
-		{ID: "openai/gpt-5.2", Name: "GPT-5.2", Reasoning: true, ContextWindow: 400000, MaxTokens: 32000, Cost: &gateway.ModelCostView{Input: 5, Output: 15}, Enabled: true},
-		{ID: "google/gemini-2.5-pro", Name: "Gemini 2.5 Pro", Reasoning: true, ContextWindow: 1000000, MaxTokens: 65536, Enabled: true},
-		{ID: "deepseek/deepseek-v4-pro", Name: "DeepSeek V4 Pro", Reasoning: true, ContextWindow: 128000, MaxTokens: 16384, Enabled: true},
-		{ID: "alibaba/qwen-3-32b", Name: "Qwen 3 32B", Reasoning: true, ContextWindow: 128000, Enabled: true},
-		{ID: "z-ai/glm-5.2", Name: "GLM 5.2", Reasoning: true, ContextWindow: 128000, Enabled: true},
-		{ID: "moonshotai/kimi-k2.7-code", Name: "Kimi K2.7 Code", Reasoning: true, ContextWindow: 256000, Enabled: true},
-		{ID: "minimaxai/minimax-m3", Name: "MiniMax M3", Reasoning: false, ContextWindow: 128000, Enabled: true},
-		{ID: "x-ai/grok-4.6", Name: "Grok 4.6", Reasoning: true, ContextWindow: 256000, Enabled: true},
-		{ID: "meta-llama/muse-spark-1.2", Name: "Muse Spark 1.2", Reasoning: false, ContextWindow: 128000, Enabled: false},
-	}
-	anthropic := providerItem("anthropic", "Anthropic", true, &envSrc, nil, true, true, labModels[0], labModels[1])
-	openai := providerItem("openai", "OpenAI", true, &storedSrc, &openaiHint, true, true, labModels[2])
-	openrouter := gateway.ProviderItem{
-		ID:           "openrouter",
-		Name:         "OpenRouter",
-		Kind:         "builtin",
-		Capabilities: gateway.ProviderCapabilitiesView{APIKey: true, OAuth: true},
-		Models:       openrouterModels,
-	}
-	openrouter.Status.Configured = true
-	openrouter.Status.Source = &storedSrc
-	google := providerItem("google", "Google", false, nil, nil, true, false, labModels[3])
-	deepseek := providerItem("deepseek", "DeepSeek", false, nil, nil, true, false, labModel{gateway.ModelMetadata{ID: "deepseek-v4-pro", Name: "DeepSeek V4 Pro", Reasoning: true, ContextWindow: 128000}})
-	kimi := providerItem("kimi-coding", "Kimi For Coding", false, nil, nil, true, true, labModel{gateway.ModelMetadata{ID: "kimi-k2.7-code", Name: "Kimi K2.7 Code", Reasoning: true, ContextWindow: 256000}})
-	minimax := providerItem("minimax-cn", "MiniMax CN", false, nil, nil, true, false, labModel{gateway.ModelMetadata{ID: "minimax-m3", Name: "MiniMax M3", Reasoning: true, ContextWindow: 200000}})
-	groq := providerItem("groq", "Groq", false, nil, nil, true, false, labModel{gateway.ModelMetadata{ID: "qwen-3-32b", Name: "Qwen 3 32B", Reasoning: true, ContextWindow: 128000}})
-	mistral := providerItem("mistral", "Mistral", false, nil, nil, true, false, labModel{gateway.ModelMetadata{ID: "devstral-medium", Name: "Devstral Medium", ContextWindow: 128000}})
-	customProv := gateway.ProviderItem{
-		ID:      "local-proxy",
-		Name:    "Local Proxy",
-		Kind:    "custom",
-		BaseURL: "http://127.0.0.1:8080/v1",
-		API:     "openai-completions",
-		Models: []gateway.ProviderModelItem{
-			{ID: "claude-sonnet-4", Name: "Claude Sonnet 4", Reasoning: true, ContextWindow: 200000, MaxTokens: 16384, Enabled: true},
-		},
-	}
-	customProv.Status.Configured = true
-	customProv.Status.Source = &storedSrc
-	return map[string]any{
-		"/api/v1/platform/providers": gateway.ProviderListPayload{
-			Providers:          []gateway.ProviderItem{anthropic, openai, openrouter, google, deepseek, kimi, minimax, groq, mistral, customProv},
-			DefaultModel:       &gateway.DefaultModelView{Provider: "anthropic", ID: "claude-opus-5-5", ThinkingLevel: "medium"},
-			CompactionDefaults: &gateway.CompactionDefaultsView{ReserveTokens: 16384, KeepRecentTokens: 20000},
-		},
-		"/api/v1/platform/preferences": gateway.PreferencesResponse{Exists: true, File: `C:\Users\lab\.piggy\preferences.json`},
-		"/api/v1/platform/keybindings": labKeybindings(),
-		"/api/v1/platform/pi-settings": gateway.PiSettingsPayload{File: `C:\Users\lab\.pi\settings.json`, SteeringMode: "one-at-a-time", FollowUpMode: "one-at-a-time", Transport: "sse"},
-		"/api/v1/platform/mcp": gateway.McpScopePayload{
-			File: `C:\Users\lab\.pi\mcp.json`,
-			Servers: []gateway.McpServerItem{
-				{Name: "github", Transport: "stdio", Enabled: true, Exposure: "codemode", Config: map[string]any{
-					"command":      "npx",
-					"args":         []any{"-y", "@modelcontextprotocol/server-github"},
-					"toolExposure": map[string]any{"github__search_code": "deferred"},
-				}},
-				{Name: "linear", Transport: "http", Enabled: false, Exposure: "deferred", Config: map[string]any{"url": "https://mcp.linear.app/mcp"}},
-			},
-			Inherited: []gateway.McpServerItem{{Name: "filesystem", Transport: "stdio", Enabled: true, Exposure: "direct"}},
-		},
-		"/api/v1/platform/mcp/probes": map[string]any{"probes": map[string]any{
-			"github": map[string]any{"status": "ok", "tools": []map[string]string{
-				{"name": "github__list_issues", "description": "List issues in a repository with optional state and label filters."},
-				{"name": "github__create_pull_request", "description": "Create a new pull request in a GitHub repository."},
-				{"name": "github__get_file_contents", "description": "Get the contents of a file or directory from a GitHub repository."},
-				{"name": "github__search_code", "description": "Search for code across GitHub repositories."},
-			}},
-			"linear":     map[string]any{"status": "disabled"},
-			"filesystem": map[string]any{"status": "error", "error": "spawn npx ENOENT"},
-		}},
-		"/api/v1/platform/extensions":        extensionScopeFixture(),
-		"/api/v1/platform/extensions/detail": extensionDetailFixtures(),
-		"/api/v1/platform/skill-settings": gateway.SkillScopePayload{
-			Skills: []gateway.SkillItem{
-				{Name: "show-me", Description: "用图解释当前话题", FilePath: `C:\Users\lab\.pi\skills\show-me\SKILL.md`, Enabled: true},
-				{Name: "grill-me", Description: "追问计划", FilePath: `C:\Users\lab\.pi\skills\grill-me\SKILL.md`, Enabled: false, DisableModelInvocation: true},
-			},
-			EnableSkillCommands: true,
-		},
-		"/api/v1/platform/skill-settings/file": map[string]gateway.SkillFilePayload{
-			`C:\Users\lab\.pi\skills\show-me\SKILL.md`: {
-				Raw:   "---\nname: show-me\ndescription: 用图解释当前话题\n---\n\n# show-me\n\n把当前话题画成结构图、流程图或对比表。\n",
-				Files: []string{"scripts/render.sh"},
-			},
-			`C:\Users\lab\.pi\skills\grill-me\SKILL.md`: {
-				Raw: "---\nname: grill-me\ndescription: 追问计划\ndisable-model-invocation: true\n---\n\n# grill-me\n\n逐轮追问，直到方案的关键假设都被确认。\n",
-			},
-		},
-		"/api/v1/platform/skill-settings/asset": map[string]gateway.FileTextResponse{
-			`C:\Users\lab\.pi\skills\show-me\SKILL.md|scripts/render.sh`: {
-				Content: "#!/bin/sh\necho render\n",
-				Size:    int64(len("#!/bin/sh\necho render\n")),
-			},
-		},
-		"/api/v1/platform/prompt-settings": gateway.PromptScopePayload{
-			Prompts: []gateway.PromptTemplateItem{{Name: "review", Description: "审查当前改动", ArgumentHint: "<file>", FilePath: `C:\Users\lab\.pi\prompts\review.md`, Enabled: true}},
-		},
-		"/api/v1/platform/prompt-settings/file": map[string]gateway.PromptFilePayload{
-			`C:\Users\lab\.pi\prompts\review.md`: {
-				Raw: "---\ndescription: 审查当前改动\nargument-hint: \"<file>\"\n---\n\n请审查 $ARGUMENTS 的改动，先列风险再给建议。\n",
-			},
-		},
-	}
-}
-
-func extensionScopeFixture() gateway.ExtensionScopePayload {
-	piOff := false
-	return gateway.ExtensionScopePayload{
-		PiggyDir: `C:\Users\lab\.piggy\extensions`,
-		PiDir:    `C:\Users\lab\.pi\agent\extensions`,
-		Piggy: []gateway.ExtensionItem{
-			{Path: `C:\Users\lab\.piggy\extensions\deploy\index.ts`, Name: "deploy", DisplayName: "Deploy", Description: "一键部署到预发与生产环境", Source: "local", Origin: "piggy", Enabled: true, Loaded: true, Configurable: true, Commands: []string{"deploy", "rollback"}, Tools: []string{"deploy_status"}},
-			{Path: `C:\Users\lab\.piggy\extensions\release-notes.ts`, Name: "release-notes", Description: "根据提交生成发布说明", Source: "local", Origin: "piggy", Enabled: true, Error: "TypeError: cannot read properties of undefined (reading 'tag')\n    at release-notes.ts:42:17"},
-			{Path: "builtin:auto-rename", Name: "auto-rename", DisplayName: "自动命名会话", Description: "首轮回复后按内容为会话命名", Source: "builtin", Origin: "builtin", Enabled: true, Loaded: true, Configurable: true},
-			{Path: "builtin:terminal", Name: "terminal", DisplayName: "终端工具", Description: "让模型在原生终端里运行常驻与交互式程序", Source: "builtin", Origin: "builtin", Experimental: true, Enabled: true, Loaded: true, Tools: []string{"terminal_open", "terminal_send", "terminal_read", "terminal_capture", "terminal_list", "terminal_close"}},
-			{Path: "builtin:subagent", Name: "subagent", DisplayName: "子代理", Description: "让模型把工作分给独立会话里的子代理，你可以随时打开并插话", Source: "builtin", Origin: "builtin", Experimental: true, Enabled: true, Loaded: true, Tools: []string{"subagent_spawn", "subagent_send", "subagent_answer", "subagent_stop", "subagent_list"}},
-			{Path: "builtin:agent-to-agent", Name: "agent-to-agent", DisplayName: "跨会话协作", Description: "让一个会话的主代理给另一个会话发消息、读答复或叫停，对方也能回信", Source: "builtin", Origin: "builtin", Experimental: true, Enabled: true, Loaded: true, Tools: []string{"a2a_list", "a2a_send", "a2a_answer", "a2a_stop", "a2a_inbox"}},
-			{Path: "builtin:dispatcher", Name: "dispatcher", DisplayName: "Piggy", Description: "让 Piggy 会话把任务派给独立会话，并跟踪、合入与清理", Source: "builtin", Origin: "builtin", Experimental: true, Enabled: true, Loaded: true, Tools: []string{"dispatch_task", "dispatch_list", "dispatch_handoff_worktree", "dispatch_cleanup", "dispatch_ack"}},
-			{Path: "builtin:daily-notes", Name: "daily-notes", DisplayName: "每日笔记", Description: "让模型读写你的每日笔记，处理里面的待办和批注", Source: "builtin", Origin: "builtin", Experimental: true, Enabled: true, Loaded: true, Tools: []string{"daily_read", "daily_list", "daily_edit", "daily_comment_resolve"}},
-			{Path: "builtin:model-tools", Name: "model-tools", DisplayName: "模型工具", Description: "让模型调用你已登录的生图模型和分类模型：画图、改图，或给一段内容做判断", Source: "builtin", Origin: "builtin", Enabled: true, Loaded: true, Tools: []string{"model_list", "generate_images", "classify"}},
-			{Path: "builtin:board", Name: "board", DisplayName: "会话画板", Description: "给每个会话一块 Excalidraw 画板，你和模型一起画", Source: "builtin", Origin: "builtin", Enabled: true, Loaded: true, Tools: []string{"board_read", "board_add", "board_update", "board_remove", "board_mermaid", "board_view"}},
-		},
-		Pi: []gateway.ExtensionItem{
-			{Path: `C:\Users\lab\.pi\agent\extensions\lint.ts`, Name: "lint", Description: "保存后运行 lint 并回报问题", Source: "local", Origin: "pi", PiEnabled: &piOff, Enabled: true, Loaded: true, Tools: []string{"lint_run", "lint_fix"}, Diagnostics: []gateway.ExtensionDiagnostic{{API: "ctx.ui.setFooter", Count: 3, Note: "TUI only"}, {API: "ctx.ui.custom", Count: 1}}},
-			{Path: `C:\Users\lab\.pi\agent\extensions\todo.ts`, Name: "todo", Description: "在会话里维护待办清单", Source: "local", Origin: "pi", Enabled: false, Commands: []string{"todo"}},
-		},
-	}
-}
-
-func extensionDetailFixtures() map[string]gateway.ExtensionDetailPayload {
-	return map[string]gateway.ExtensionDetailPayload{
-		`C:\Users\lab\.piggy\extensions\deploy\index.ts`: {
-			Readme: "# Deploy\n\n一键部署到预发与生产环境。",
-			Loaded: true,
-			Commands: []gateway.ExtensionCapability{
-				{Name: "deploy", Description: "构建并部署到指定环境"},
-				{Name: "rollback", Description: "回滚到上一个版本"},
-			},
-			Tools: []gateway.ExtensionCapability{{Name: "deploy_status", Description: "查询当前部署进度"}},
-			Settings: []gateway.ExtensionSettingField{
-				{Key: "target", Type: "select", Title: "默认环境", Default: "staging", Options: []gateway.ExtensionSettingOption{{Value: "staging", Label: "staging"}, {Value: "production", Label: "production"}}},
-				{Key: "confirm", Type: "boolean", Title: "部署前确认", Default: true},
-			},
-			Config: map[string]any{"target": "staging", "confirm": true},
-		},
-		`C:\Users\lab\.piggy\extensions\release-notes.ts`: {
-			Error: "TypeError: cannot read properties of undefined (reading 'tag')",
-		},
-		"builtin:auto-rename": {
-			Loaded:   true,
-			Settings: []gateway.ExtensionSettingField{{Key: "model", Type: "model", Title: "命名模型"}},
-		},
-		`C:\Users\lab\.pi\agent\extensions\lint.ts`: {
-			Loaded: true,
-			Tools: []gateway.ExtensionCapability{
-				{Name: "lint_run", Description: "对改动文件运行 lint"},
-				{Name: "lint_fix", Description: "自动修复可修复的问题"},
-			},
-			Diagnostics: []gateway.ExtensionDiagnostic{{API: "ctx.ui.setFooter", Count: 3, Note: "TUI only"}, {API: "ctx.ui.custom", Count: 1}},
-		},
-		`C:\Users\lab\.pi\agent\extensions\todo.ts`: {
-			Commands: []gateway.ExtensionCapability{{Name: "todo", Description: "查看或编辑待办"}},
-		},
-	}
-}
-
-func providerItem(id, name string, configured bool, source, hint *string, apiKey, oauth bool, models ...labModel) gateway.ProviderItem {
-	p := gateway.ProviderItem{
-		ID:           id,
-		Name:         name,
-		Kind:         "builtin",
-		Capabilities: gateway.ProviderCapabilitiesView{APIKey: apiKey, OAuth: oauth},
-	}
-	p.Status.Configured = configured
-	p.Status.Source = source
-	p.Status.Hint = hint
-	for _, m := range models {
-		p.Models = append(p.Models, gateway.ProviderModelItem{ID: m.ID, Name: m.Name, Reasoning: m.Reasoning, ContextWindow: m.ContextWindow, MaxTokens: m.MaxTokens, Enabled: true})
-	}
-	return p
-}
-
 func fullWorld() labWorld {
 	return labWorld{
 		prefs:    labPrefs(),
@@ -732,6 +620,8 @@ func fullWorld() labWorld {
 			streamingSession(),
 			queueSession(),
 			askSession(),
+			externalSession(),
+			outdatedExtSession(),
 			retrySession(),
 			compactingSession(),
 			contextNearSession(),
@@ -775,134 +665,4 @@ func emptyWorld() labWorld {
 
 func failedWorld() labWorld {
 	return labWorld{prefs: labPrefs(), connectErr: "dial tcp 127.0.0.1:47821: connectex: No connection could be made because the target machine actively refused it."}
-}
-func labKeybindings() gateway.KeybindingsView {
-	defaults := []gateway.Keybinding{
-		{ID: "piggy.search", Default: "ctrl+k"},
-		{ID: "piggy.session.new", Default: "ctrl+n"},
-		{ID: "piggy.sidebar.toggle", Default: "ctrl+b"},
-		{ID: "piggy.settings.toggle", Default: "ctrl+,"},
-		{ID: "piggy.view.chat", Default: "ctrl+1"},
-		{ID: "piggy.view.files", Default: "ctrl+2"},
-		{ID: "piggy.view.git", Default: "ctrl+3"},
-		{ID: "piggy.board.toggle", Default: "ctrl+4"},
-		{ID: "piggy.daily.toggle", Default: "ctrl+shift+d"},
-		{ID: "piggy.view.previous", Default: "ctrl+left"},
-		{ID: "piggy.view.next", Default: "ctrl+right"},
-		{ID: "piggy.session.previousActive", Default: "ctrl+up"},
-		{ID: "piggy.session.nextActive", Default: "ctrl+down"},
-		{ID: "piggy.interrupt", Default: "escape"},
-		{ID: "piggy.model.next", Default: "ctrl+p"},
-		{ID: "piggy.model.previous", Default: "alt+p"},
-		{ID: "piggy.thinking.cycle", Default: "shift+tab"},
-		{ID: "piggy.composer.stash", Default: "ctrl+s"},
-	}
-	for i := range defaults {
-		defaults[i].Key = defaults[i].Default
-	}
-	return gateway.KeybindingsView{File: `C:\Users\lab\.piggy\keybindings.json`, Bindings: defaults}
-}
-
-func labUsage(used, window, reserve int, auto bool, last *gateway.ContextCompaction, seg gateway.ContextUsageSegments) *gateway.ContextUsageEstimate {
-	seg.Idle = max(0, window-used)
-	duration, ttft, tps := 9800, 1240, 86
-	totalTokens := used/3 + used/20 + used*2 + used/8
-	return &gateway.ContextUsageEstimate{
-		Used: used, Window: window, ReserveTokens: reserve, AutoCompact: auto, LastCompaction: last,
-		McpToolCount: 14,
-		Counts: &gateway.ContextUsageCounts{
-			SystemPrompt: 2, Memory: 2, Skills: 2, Tools: 6, McpActive: 2, McpOnDemand: 12, Messages: 8,
-		},
-		SessionStats: &gateway.ContextSessionStats{
-			Turns: 3, Steps: 44, Tps: &tps,
-		},
-		LastResponse: &gateway.ContextResponse{
-			Input: used / 80, Output: 724, CacheRead: used * 95 / 100, CacheWrite: used / 40,
-			DurationMs: &duration, TtftMs: &ttft,
-		},
-		Tokens:   &gateway.ContextUsageTokens{Input: used / 3, Output: used / 20, CacheRead: used * 2, CacheWrite: used / 8, Total: totalTokens, Cost: float64(used) / 1e6 * 3},
-		Segments: &seg,
-	}
-}
-
-func contextNearSession() *labSession {
-	return &labSession{
-		meta: meta("s-ctx-near", "上下文接近压缩线", labCwdMain, 7),
-		history: []gateway.TranscriptItem{
-			userAt("cn-u1", ts(50), "把 gateway 的估算改成按上报值校准"),
-			assistantAt("cn-a1", ts(51), text("已改为等比校准，分类之和与上报值一致。")),
-		},
-		usage: labUsage(165000, 200000, 16384, true, nil, gateway.ContextUsageSegments{
-			SystemPrompt: 4100, Memory: 7100, Skills: 3000, Tools: 10600, McpTools: 16500,
-			ToolResults: 73200, Conversation: 50500,
-		}),
-	}
-}
-
-func contextOverSession() *labSession {
-	return &labSession{
-		meta: meta("s-ctx-over", "超过自动压缩线", labCwdMain, 8),
-		history: []gateway.TranscriptItem{
-			userAt("co-u1", ts(52), "继续排查 MCP 工具加载"),
-			systemAt("co-e1", ts(53), gateway.SystemEvent{Kind: "compaction", TokensBefore: 198000}),
-			assistantAt("co-a1", ts(54), text("MCP 工具定义本身就占了一半窗口。")),
-		},
-		usage: labUsage(186900, 200000, 16384, true, nil,
-			gateway.ContextUsageSegments{
-				SystemPrompt: 3400, Memory: 40000, Skills: 2500, Tools: 9000, McpTools: 100000,
-				ToolResults: 9000, Summary: 12000, Conversation: 11000,
-			}),
-	}
-}
-
-func contextAutoOffSession() *labSession {
-	sess := &labSession{
-		meta: meta("s-ctx-off", "自动压缩已关闭", labCwdMain, 9),
-		history: []gateway.TranscriptItem{
-			userAt("cf-u1", ts(55), "整理一下发布清单"),
-			assistantAt("cf-a1", ts(56), text("发布清单已整理。")),
-		},
-		usage: labUsage(120000, 200000, 16384, false, nil,
-			gateway.ContextUsageSegments{
-				SystemPrompt: 3900, Memory: 6900, Skills: 2900, Tools: 10300, McpTools: 16000,
-				ToolResults: 41000, Summary: 9000, Conversation: 30000,
-			}),
-	}
-	sess.usage.LastResponse.TtftMs = nil
-	return sess
-}
-
-func contextFreedSession() *labSession {
-	return &labSession{
-		meta: meta("s-ctx-freed", "刚压缩完上下文", labCwdMain, 10),
-		history: []gateway.TranscriptItem{
-			userAt("cd-u1", ts(57), "先压缩一下再继续"),
-			systemAt("cd-e1", ts(58), gateway.SystemEvent{Kind: "compaction", TokensBefore: 604100}),
-		},
-		usage: labUsage(76700, 1000000, 33000, true, &gateway.ContextCompaction{TokensBefore: 604100},
-			gateway.ContextUsageSegments{
-				SystemPrompt: 12300, Tools: 16000, Memory: 4600, McpTools: 21300, Skills: 8300,
-				Summary: 9200, Conversation: 5000,
-			}),
-	}
-}
-
-func labContextPreview() *gateway.ContextUsagePreview {
-	return &gateway.ContextUsagePreview{
-		Requests: []gateway.ContextPreviewRequest{{Tokens: 31000, Measured: true}, {Tokens: 4200, Measured: true}, {Tokens: 900, Measured: false}},
-		Items: []gateway.ContextPreviewItem{
-			{Bucket: "systemPrompt", Kind: "section", Label: "preamble", Source: "builtin", Tokens: 6200, Content: "You are a coding assistant running inside pi."},
-			{Bucket: "memory", Kind: "file", Label: "G:/AICode/piggy/AGENTS.md", Subtitle: "AGENTS.md", Source: "project", SourceDetail: "G:/AICode/piggy/AGENTS.md", Tokens: 1800, Change: "changed", Before: "<project_instructions path=\"G:/AICode/piggy/AGENTS.md\">\n# AGENTS.md\n\n- 旧规则。\n</project_instructions>", Content: "<project_instructions path=\"G:/AICode/piggy/AGENTS.md\">\n# AGENTS.md\n\n- 改 UI 前读 `docs/DESIGN.md`。\n- 复用 `mygo/ui` 原生原语。\n</project_instructions>"},
-			{Bucket: "skills", Kind: "skill", Label: "grill-me", Subtitle: "追问计划直到消除歧义", Source: "user", SourceDetail: "~/.agents/skills/grill-me/SKILL.md", Tokens: 2400, Content: "<skill>\n  <name>grill-me</name>\n  <description>追问计划直到消除歧义</description>\n  <location>~/.agents/skills/grill-me/SKILL.md</location>\n</skill>"},
-			{Bucket: "tools", Kind: "tool", Label: "read", Subtitle: "Read a file from disk", Source: "builtin", SourceDetail: "builtin:read", Tokens: 9100, Content: "{\n  \"name\": \"read\",\n  \"description\": \"Read a file from disk\",\n  \"parameters\": {\"type\": \"object\", \"properties\": {\"path\": {\"type\": \"string\", \"description\": \"File path\"}}, \"required\": [\"path\"]}\n}"},
-			{Bucket: "tools", Kind: "tool", Label: "ask_user", Subtitle: "向用户弹出问答板", Source: "piggy", SourceDetail: "@piggy/extensions/ask", Tokens: 1400, Content: "{\n  \"name\": \"ask_user\",\n  \"description\": \"向用户弹出问答板\"\n}"},
-			{Bucket: "mcpTools", Kind: "tool", Label: "mcp__docs__search", Subtitle: "Search docs", SourceDetail: "MCP: mcp__docs", Tokens: 1200, Content: "{\n  \"name\": \"mcp__docs__search\",\n  \"description\": \"Search docs\"\n}"},
-			{Bucket: "mcpTools", Kind: "onDemand", Label: "mcp__docs", SourceDetail: "MCP: mcp__docs", Content: "- mcp__docs__fetch\n- mcp__docs__list"},
-			{Bucket: "conversation", Kind: "user", Tokens: 3200, Request: 1, Content: "修复上下文预览"},
-			{Bucket: "conversation", Kind: "thinking", Tokens: 800, Request: 1, Content: "先看预览接口。"},
-			{Bucket: "conversation", Kind: "toolCall", Label: "read", Subtitle: "packages/gateway/src/pi/context-usage.ts", Tokens: 120, Request: 1, Content: "{\n  \"path\": \"packages/gateway/src/pi/context-usage.ts\"\n}"},
-			{Bucket: "toolResults", Kind: "toolResult", Label: "read", Subtitle: "packages/gateway/src/pi/context-usage.ts", Tokens: 3280, Request: 1, Content: strings.Repeat("const x = 1\n", 200), Omitted: 1200},
-			{Bucket: "summary", Kind: "summary", Label: "compaction", Tokens: 900, Request: 2, Content: "### Goal\n\n- 让上下文用量各分类之和与模型上报的 used 一致。"},
-		},
-	}
 }

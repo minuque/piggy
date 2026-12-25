@@ -4,8 +4,6 @@ import (
 	"errors"
 	"flag"
 	"fmt"
-	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
-	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 	"log"
 	"os"
 	"runtime"
@@ -16,7 +14,10 @@ import (
 	"github.com/egoist/mygo"
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+
 	"github.com/minuque/piggy/apps/desktop/nativeui"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
+	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
 type variant struct {
@@ -49,8 +50,8 @@ type updateState struct {
 
 var updateStates = []updateState{
 	{key: "none", label: "无更新"},
-	{key: "available", label: "有新版本", info: &nativeui.AppUpdateInfo{Supported: true, Auto: true, Checked: true, Version: "0.2.2", Latest: "0.3.0"}},
-	{key: "installed", label: "更新后首启", info: &nativeui.AppUpdateInfo{Supported: true, Auto: true, Checked: true, Version: "0.2.7", UpdatedFrom: "0.2.6"}},
+	{key: "available", label: "有新版本", info: &nativeui.AppUpdateInfo{Supported: true, Auto: true, Checked: true, Version: "0.6.0", Latest: "0.7.0"}},
+	{key: "installed", label: "更新后首启", info: &nativeui.AppUpdateInfo{Supported: true, Auto: true, Checked: true, Version: "0.6.0", UpdatedFrom: "0.5.0"}},
 }
 
 var updateIdx = ui.NewSignal(0)
@@ -62,6 +63,14 @@ func startFull(wb *nativeui.Workbench) {
 
 func startWorkbench(wb *nativeui.Workbench) { wb.Start() }
 
+func setupFullWorld(opts *nativeui.WorkbenchOptions) {
+	opts.Client = newLabClient(fullWorld())
+	opts.PiUpdater = newLabPiUpdater()
+	if info := updateStates[updateIdx.Peek()].info; info != nil {
+		opts.Updater = &labUpdater{info: *info}
+	}
+}
+
 var scenarios = []scenario{
 	{
 		key:   "workbench",
@@ -72,15 +81,16 @@ var scenarios = []scenario{
 			{
 				key:   "full",
 				label: "完整数据",
-				desc:  "18 个会话覆盖消息、工具、流式、队列、提问、重试、压缩、上下文、后台任务、子代理、扩展与出错；设置页含 Pi Core 更新。",
-				setup: func(opts *nativeui.WorkbenchOptions) {
-					opts.Client = newLabClient(fullWorld())
-					opts.PiUpdater = newLabPiUpdater()
-					if info := updateStates[updateIdx.Peek()].info; info != nil {
-						opts.Updater = &labUpdater{info: *info}
-					}
-				},
+				desc:  "覆盖消息/回复引用/Shell/工具/流式/队列/提问/重试/压缩/上下文/外部跟随/扩展待重载/后台任务/子代理/Piggy 调度/每日笔记/会话画板/用量统计/模型工具/出错；设置页含 Pi Core 更新。",
+				setup: setupFullWorld,
 				start: startFull,
+			},
+			{
+				key:   "home",
+				label: "新会话首页",
+				desc:  "完整项目与供应商数据，打开空白新会话欢迎页，可切换项目与选模型。",
+				setup: setupFullWorld,
+				start: startWorkbench,
 			},
 			{
 				key:   "empty",
@@ -127,19 +137,36 @@ var scenarios = []scenario{
 			{
 				key:   "onboarding-fresh",
 				label: "全新环境",
-				desc:  "5 步，含模拟安装 Pi；装完连上内存网关。",
+				desc:  "3 步：运行环境（含模拟安装 Pi）→ 模型配置 → 选项目。",
 				setup: withRuntime(nativeui.RuntimeStatus{}),
 				start: func(wb *nativeui.Workbench) {},
 			},
 			{
 				key:   "onboarding-existing",
 				label: "已有 Pi",
-				desc:  "跳过运行环境，4 步接管已有供应商、会话与项目。",
+				desc:  "已有 Pi 且已配模型，1 步直接接管已有项目与会话。",
 				setup: func(opts *nativeui.WorkbenchOptions) {
 					opts.Client = newLabClient(firstRunWorld())
 					opts.PiUpdater = newLabPiUpdater()
 				},
 				start: startWorkbench,
+			},
+			{
+				key:   "onboarding-models",
+				label: "已有 Pi 未配模型",
+				desc:  "跳过运行环境，2 步完成模型配置与项目选择。",
+				setup: func(opts *nativeui.WorkbenchOptions) {
+					opts.Client = newLabClient(unconfiguredWorld())
+					opts.PiUpdater = newLabPiUpdater()
+				},
+				start: startWorkbench,
+			},
+			{
+				key:   "onboarding-outdated",
+				label: "Pi 过旧待升级",
+				desc:  "已有旧版 Pi，进入升级运行环境流程。",
+				setup: withRuntime(nativeui.RuntimeStatus{PiOutdated: true}),
+				start: func(wb *nativeui.Workbench) {},
 			},
 			{
 				key:   "onboarding-installing",
@@ -167,6 +194,13 @@ var scenarios = []scenario{
 		title: "空状态",
 		desc:  "首次使用、无结果、全部完成、失败与离线、无权限五类。",
 		open:  openEmptyStatesGallery,
+	},
+	{
+		key:   "components",
+		group: "设计规范",
+		title: "基础组件",
+		desc:  "按钮、徽标、状态图标、数字滚动、浮板通知、列表弹层与确认弹框。",
+		open:  openComponentsGallery,
 	},
 }
 
@@ -503,14 +537,19 @@ type labRuntime struct {
 }
 
 func newLabRuntime(base nativeui.RuntimeStatus) *labRuntime {
-	base.NodeVersion = "v22.12.0"
+	base.NodeVersion = "v24.22.1"
 	base.Mirror = "official"
-	base.Checks = []nativeui.RuntimeCheck{
-		{ID: "node", OK: true, Summary: "Node v22.12.0", Detail: `C:\Program Files\nodejs\node.exe`},
-		{ID: "pi", OK: false, Summary: "未安装 Pi", Detail: "npm 全局目录中没有 @earendil-works/pi-coding-agent"},
-	}
+	piCheck := nativeui.RuntimeCheck{ID: "pi", OK: false, Summary: "未安装 Pi", Detail: "npm 全局目录中没有 @earendil-works/pi-coding-agent"}
 	base.Commands = map[string]string{
 		"pi": `powershell -c "irm https://pi.dev/install.ps1 | iex"`,
+	}
+	if base.PiOutdated {
+		piCheck = nativeui.RuntimeCheck{ID: "pi-version", OK: false, Summary: "Pi 版本过旧（1.4.0）", Detail: "需要升级到 1.7.0 以上"}
+		base.Commands["pi-version"] = base.Commands["pi"]
+	}
+	base.Checks = []nativeui.RuntimeCheck{
+		{ID: "node", OK: true, Summary: "Node v24.22.1", Detail: `C:\Program Files\nodejs\node.exe`},
+		piCheck,
 	}
 	return &labRuntime{status: base, world: freshWorld}
 }
