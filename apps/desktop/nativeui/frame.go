@@ -22,7 +22,6 @@ const WindowVibrancy = mygo.VibrancyGlass
 const (
 	dockFade    = 40
 	framePad    = theme.Space2
-	panelBorder = 1
 	toggleInset = theme.Space1
 )
 
@@ -214,7 +213,7 @@ func (w *Workbench) viewFrame() {
 			style.Padding(0),
 			style.Position(style.Absolute),
 			style.Left(func() style.Length { return style.Px(w.toggleLeft(bar.Get())) }),
-			style.Top(framePad+panelBorder),
+			style.Top(framePad+theme.PaneBorder),
 			style.Height(func() style.Length { return style.Px(max(bar.Get().Height, float32(42))) }),
 			style.ZIndex(30),
 		)
@@ -226,7 +225,7 @@ func (w *Workbench) viewFrame() {
 }
 
 func (w *Workbench) toggleLeft(bar ui.TitleBar) float32 {
-	return framePad + panelBorder + bar.Left + toggleInset
+	return framePad + theme.PaneBorder + bar.Left + toggleInset
 }
 
 func (w *Workbench) viewCloseConfirm() {

@@ -46,7 +46,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 			st.applyAnswer(ts, hub, next, prev)
 		})
 	}
-	ui.Row().Style(s.Width(s.Fill), s.Justify(s.Center), s.Padding(0, 24-theme.ScrollTrack, theme.Space2, 24-theme.ScrollTrack)).Children(func() {
+	ui.Row().Style(s.Width(s.Fill), s.Justify(s.Center), s.Padding(0, 24-theme.ScrollTrack, theme.Space2-theme.PaneBorder, 24-theme.ScrollTrack)).Children(func() {
 		shell := ui.Column().Style(s.MaxWidth(ts.ChatWidthLength), s.Width(s.Fill))
 		shell.Children(func() {
 			anchor := ui.Box().Style(s.Width(s.Fill), ui.Animate(kit.SendFlightTx))

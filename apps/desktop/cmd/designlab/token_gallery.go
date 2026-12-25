@@ -160,6 +160,7 @@ var spaceTokens = []themeToken[float32]{
 	{"Space9", theme.Space9},
 	{"Space10", theme.Space10},
 	{"PopoverInset", theme.PopoverInset},
+	{"PaneBorder", theme.PaneBorder},
 }
 
 var controlTokens = []themeToken[float32]{

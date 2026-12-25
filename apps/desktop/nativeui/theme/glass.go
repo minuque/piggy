@@ -52,9 +52,11 @@ func GroundColor(showing func() bool) func() s.Color {
 	}
 }
 
+const PaneBorder = 1
+
 func GlassPane(material func() bool) s.Attr {
 	return s.Of(
-		s.BorderWidth(1),
+		s.BorderWidth(PaneBorder),
 		s.BorderColor(func() s.Color {
 			if material() {
 				return s.Transparent
