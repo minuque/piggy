@@ -1,5 +1,48 @@
 # Changelog
 
+## 0.6.0
+
+### Added
+
+- Redesigned welcome home and first-run onboarding: a three-step pig peek flow, model picker over the full provider list, Kimi and MiniMax CN entries, with custom and more grouped apart
+- Reworked composer: the model picker moves into the input card, new status bar, completion menu and attachment cards, and notifications, queued messages, questions and confirmations merge above the input card
+- Redesigned transcript: new Markdown typography, Mermaid diagrams and full-screen preview, unified thinking, tool card, file link and shell row styles
+- Excalidraw session board with Skeleton DSL, coordinate-grid screenshots and upgraded Mermaid
+- Select transcript text to annotate in place; annotations enter the composer as editable quote chips that jump back to the source
+- New usage stats: usage ledger, pricing with multi-currency, quotas and balances, monthly heatmap, filterable breakdowns and charts, plus direct provider quota adapters
+- New model tools extension: model_list, generate_images and classify with image generation cards
+- New daily notes: light rich text and sidecar comments, integrated with the scheduler
+- New local scheduler: persistent ledger, Attention Inbox and worktree merge/cleanup loop, renamed to Piggy in the UI
+- Cross-session collaboration with five workspace isolation levels, managed worktrees and A2A messaging
+- Rebuilt subagent pipeline with a Subagents Bar above the composer
+- Rebuilt terminal: Go-native PTY cursor, wait and control keys, and quote-to-chat from the context menu
+- New context tools: GatewayBroker, requestId idempotency and full context reads
+- New background work bar with preview and stop that shows what is being asked, plus subagent/dispatch/terminal/image grouping cards and preview dialogs
+- The gateway manages its own lifecycle with a local control channel; tasks keep running in the background after closing the window and resume on reopen
+- External sessions are follow-only and never written to; self-interrupted turns work after restart
+- Notifications support sound chimes, volume and mutually exclusive positions, with click-through overlay
+- Maximize button supports the Windows 11 snap layout menu
+- Terminal, subagents, cross-session collaboration, scheduler, daily notes and model tools ship as Beta and off by default
+- New design token window, Designlab entries merged into three groups, font sizes, icon sizes and weights moved into tokens
+- Markdown defaults to Geist with inline code following the body font
+- Numbers roll on change and units cross-fade
+
+### Improved
+
+- Faster transcript and long history: incremental per-turn timeline updates, tool arguments parsed once, only the open tail of long replies rewritten
+- Incremental disk session projection in the gateway, session index scans only new entries and bulk tool output reads on demand
+- Service snapshot broadcasts coalesce queued requests and running sessions stop recomputing full snapshots and progress
+- Workspace file tree, session search, context preview and terminal port scan drop repeated full recomputation
+- Sidebar rebuilds, status sync, chime synthesis, tray icon and runtime extraction move off the UI and startup main thread
+- Theme tokens consolidated: font sizes, spacing, radii, shadows, state colors and motion primitives unified, list row spacing and sidebar outer margins aligned
+- Quote cards use raised surfaces with a double-quote icon; external session copy trimmed and the continue-from-here action removed
+- Tool cards and inline images no longer leak across sessions, and interleaved tool arguments and text no longer drop text
+- The hide-thinking toggle applies to the session timeline; after an aborted or failed turn the next tool group is no longer marked stopped
+- Tool step file icons match file links by suffix, and inline file and web link icons scale with font size
+- Switching between single and multi-line composer no longer spawns queued messages or notices, and changes above the composer no longer rebuild it
+- Fixed annotation crashes on empty aborted replies and oversized screenshots now fit the lightbox
+- A batch of UX fixes for scheduler submission, daily note undo, board quote chips, terminal interrupts and read-only upgrade tools
+
 ## 0.5.4
 
 ### Added
