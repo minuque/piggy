@@ -49,7 +49,7 @@ export {
 export { estimateContextUsage, resolveUsedTokens } from "./context-usage.js"
 export { isDispatcherSession } from "./dispatcher-meta.js"
 export { attributeStack, ExtensionUiBridge, type ExtensionUiDiagnostic } from "./extension-ui.js"
-export { ExternalAppendCheck } from "./external-append.js"
+export { completeLength, ExternalAppendCheck } from "./external-append.js"
 export {
   COMMAND_ENTRY,
   isHandoffEntry,

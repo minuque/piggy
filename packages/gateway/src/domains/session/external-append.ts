@@ -3,12 +3,27 @@ import type { SessionManager } from "@earendil-works/pi-coding-agent"
 
 const NEWLINE = 0x0a
 
+export function completeLength(path: string): number {
+  if (!existsSync(path)) return 0
+  const file = openSync(path, "r")
+
+  try {
+    const { size } = fstatSync(file)
+    const last = Buffer.alloc(1)
+
+    return size > 0 && readSync(file, last, 0, 1, size - 1) === 1 && last[0] === NEWLINE ? size : 0
+  } finally {
+    closeSync(file)
+  }
+}
+
 export type ForeignAppend = "none" | "metadata" | "message"
 
 export class ExternalAppendCheck {
-  private offset = 0
-
-  constructor(private readonly manager: SessionManager) {}
+  constructor(
+    private readonly manager: SessionManager,
+    private offset = 0,
+  ) {}
 
   take(): ForeignAppend {
     let found: ForeignAppend = "none"

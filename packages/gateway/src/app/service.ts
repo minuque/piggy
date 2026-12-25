@@ -52,6 +52,7 @@ import { ProviderService } from "../domains/providers/index.js"
 import {
   ACCESS_ENTRY,
   AttachmentStore,
+  completeLength,
   exportSessionFile,
   forkPoint,
   isDispatcherSession,
@@ -523,6 +524,7 @@ export class PiHostService implements SessionService {
   private async launch(
     manager: SessionManager,
     options: Pick<CreateAgentSessionOptions, "model" | "thinkingLevel"> = {},
+    loadedBytes = 0,
   ): Promise<PiHostSession> {
     const cwd = canonicalizePath(manager.getCwd())
     const entries = manager.getEntries()
@@ -544,7 +546,7 @@ export class PiHostService implements SessionService {
       ...options,
       ...tools,
     })
-    return this.trackSession(session)
+    return this.trackSession(session, loadedBytes)
   }
 
   private launchTools(
@@ -731,6 +733,7 @@ export class PiHostService implements SessionService {
 
     if (!path) throw new SessionNotFoundError(`Session ${sessionId} not found`)
 
+    const loadedBytes = completeLength(path)
     const manager = SessionManager.open(path, this.options.sessionDir)
     const unfinished = unfinishedTurnEntry(manager.getBranch())
 
@@ -749,6 +752,7 @@ export class PiHostService implements SessionService {
     return this.launch(
       manager,
       model ? { model, thinkingLevel: saved.thinkingLevel as ThinkingLevel } : {},
+      loadedBytes,
     )
   }
 
@@ -881,6 +885,7 @@ export class PiHostService implements SessionService {
 
   private async trackSession(
     session: Awaited<ReturnType<SessionFactory>>["session"],
+    loadedBytes: number,
   ): Promise<PiHostSession> {
     let host!: PiHostSession
     host = new PiHostSession(
@@ -899,6 +904,7 @@ export class PiHostService implements SessionService {
       },
       () => this.extensionsConfigVersion,
       (entryId) => this.turns.record(session.sessionId, entryId),
+      loadedBytes,
     )
     this.activeSessions.set(session.sessionId, host)
     this.occupy(session.sessionId, true)

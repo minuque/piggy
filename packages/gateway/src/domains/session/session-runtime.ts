@@ -32,7 +32,9 @@ import {
 import { attributeStack, ExtensionUiBridge, type ExtensionUiDiagnostic } from "./extension-ui.js"
 import { canonicalizePath } from "../../infra/directory.js"
 import { AgentNotes, type AgentNote } from "./agent-notes.js"
+import { BranchView } from "./branch-view.js"
 import { ExternalAppendCheck } from "./external-append.js"
+import { ProgressQueue } from "./progress-queue.js"
 import { composePrompt, type AttachmentSink, type PromptImage } from "./attachments.js"
 import { MessageQueue } from "./message-queue.js"
 import { estimateContextUsage } from "./context-usage.js"
@@ -40,7 +42,7 @@ import { firstUserMessageText, sessionListName } from "./session-label.js"
 import { readRecordedLoadout, readSessionAccess } from "./session-access.js"
 import { activityTime } from "./session-scan.js"
 import { readSubagentSpec } from "./subagent-meta.js"
-import { TranscriptProjection } from "./transcript.js"
+import { TranscriptProjection, type MessageUpdate } from "./transcript.js"
 import { COMMAND_ENTRY, toShellItem } from "./item-convert.js"
 import { lightLiveProgress, transcriptPage } from "./transcript-page.js"
 import { askedQuestion, isAsking, unfinishedTurnEntry } from "./turn-state.js"
@@ -51,7 +53,6 @@ import { parseAskAnswers } from "./ask-answers.js"
 const SHELL_LIVE_OUTPUT = 64 * 1024
 const SNAPSHOT_SKIP_EVENTS = new Set([
   "message_start",
-  "message_update",
   "tool_execution_start",
   "tool_execution_end",
   "tool_execution_update",
@@ -67,16 +68,7 @@ const QUEUE_EVENTS = new Set([
 ])
 const TASKS_CHANNEL = "piggy:tasks" satisfies keyof TaskChannels
 const TASK_STOP_CHANNEL = "piggy:tasks:stop" satisfies keyof TaskChannels
-const PROGRESS_COALESCE_MS = 16
 let revisionClock = 0
-
-type StreamingProgress = Extract<TranscriptProgress, { type: "item_updated" | "assistant_delta" }>
-
-function sameStream(a: StreamingProgress, b: StreamingProgress): boolean {
-  if (a.type === "assistant_delta" && b.type === "assistant_delta")
-    return a.messageId === b.messageId && a.contentIndex === b.contentIndex && a.kind === b.kind
-  return a.type === "item_updated" && b.type === "item_updated" && a.item.id === b.item.id
-}
 
 function changedElsewhere(sessionId: string): GatewayError {
   return new GatewayError(
@@ -120,8 +112,11 @@ export class PiHostSession implements SessionRuntime {
   private loadedExtensionsVersion: number
   private activity: SessionActivity | undefined
   private readonly notices: SystemTranscriptItem[] = []
-  private pendingProgress: StreamingProgress[] = []
-  private pendingUpdateTimer: ReturnType<typeof setTimeout> | undefined
+  private readonly stream = new ProgressQueue(this.projection, (progress) => {
+    this.revision = ++revisionClock
+    this.emit({ type: "progress", progress: lightLiveProgress(progress, this.session.sessionId) })
+  })
+  private readonly branchView: BranchView
   private tasks: Task[] = []
   private firstTokens = new Map<number, number>()
   private readonly unsubscribeTasks: (() => void) | undefined
@@ -141,12 +136,14 @@ export class PiHostSession implements SessionRuntime {
     private readonly onSessionInfoChanged?: () => void,
     private readonly extensionsVersion: () => number = () => 0,
     private readonly recordTurn: (entryId: string | undefined) => void = () => {},
+    loadedBytes = 0,
   ) {
     this.loadedExtensionsVersion = extensionsVersion()
     const entries = session.sessionManager.getEntries()
     this.subagent = readSubagentSpec(entries, session.sessionId)
     this.access = readSessionAccess(entries)
-    this.appendCheck = new ExternalAppendCheck(session.sessionManager)
+    this.appendCheck = new ExternalAppendCheck(session.sessionManager, loadedBytes)
+    this.branchView = new BranchView(session.sessionManager)
     this.queue = new MessageQueue(
       session,
       {
@@ -229,18 +226,18 @@ export class PiHostSession implements SessionRuntime {
 
   awaitingAnswer(): boolean {
     if (this.ui.dialogs().length > 0) return true
-    return !this.session.isIdle && isAsking(this.session.sessionManager.getBranch())
+    return !this.session.isIdle && isAsking(this.branchView.read())
   }
 
   pendingQuestion(): string | undefined {
-    return this.ui.question() ?? askedQuestion(this.session.sessionManager.getBranch())
+    return this.ui.question() ?? askedQuestion(this.branchView.read())
   }
 
   private askPending(toolCallId: string): boolean {
     if (this.session.isIdle) return false
     let called = false
 
-    for (const entry of this.session.sessionManager.getBranch()) {
+    for (const entry of this.branchView.read()) {
       if (entry.type !== "message") continue
       const message = entry.message
 
@@ -307,7 +304,7 @@ export class PiHostSession implements SessionRuntime {
   }
 
   branch() {
-    return this.session.sessionManager.getBranch()
+    return [...this.branchView.read()]
   }
 
   modelInfo(): { model: ModelRef; thinkingLevel: ThinkingLevel } | undefined {
@@ -328,7 +325,7 @@ export class PiHostSession implements SessionRuntime {
   }
 
   historyTranscript() {
-    const entries = this.session.sessionManager.getBranch()
+    const entries = this.branchView.read()
     return {
       items: this.projection.transcript(entries, { trailing: this.getPhase() === "idle" }),
       timings: readTurnTimings(entries),
@@ -350,9 +347,9 @@ export class PiHostSession implements SessionRuntime {
     if (!model) throw new Error("Session has no active model")
 
     const manager = session.sessionManager
-    this.emitPendingUpdate()
+    this.stream.flush()
     const inFlight = this.projection.inFlight(session.state.streamingMessage)
-    const entries = manager.getBranch()
+    const entries = this.branchView.read()
     const createdAt = this.sessionCreatedAt()
     const listName = sessionListName({
       name: session.sessionName,
@@ -549,7 +546,7 @@ export class PiHostSession implements SessionRuntime {
         timestamp: Date.now(),
       }
       this.shellItem = started
-      this.forwardProgress({ type: "item_started", item: started })
+      this.stream.forward({ type: "item_started", item: started })
       this.broadcastSnapshot()
 
       try {
@@ -572,9 +569,9 @@ export class PiHostSession implements SessionRuntime {
           leaf?.type === "message" && leaf.message.role === "bashExecution"
             ? toShellItem(leaf.message, leaf.id)
             : { ...this.shellItem, status: "complete" as const }
-        this.forwardProgress({ type: "item_finished", item: finished, replaces: started.id })
+        this.stream.forward({ type: "item_finished", item: finished, replaces: started.id })
       } catch (error) {
-        this.forwardProgress({
+        this.stream.forward({
           type: "item_finished",
           item: {
             ...this.shellItem,
@@ -596,7 +593,7 @@ export class PiHostSession implements SessionRuntime {
     if (!this.shellItem) return
     const output = (this.shellItem.output + chunk).slice(-SHELL_LIVE_OUTPUT)
     this.shellItem = { ...this.shellItem, output }
-    this.forwardProgress({ type: "item_updated", item: this.shellItem })
+    this.stream.forward({ type: "item_updated", item: this.shellItem })
   }
 
   tree(): SessionTreeView {
@@ -768,13 +765,13 @@ export class PiHostSession implements SessionRuntime {
       : undefined
 
     this.unsubscribeTasks?.()
-    this.clearPendingUpdate()
+    this.stream.clear()
     this.onDispose?.()
     return restored
   }
 
   private trackTurn(): void {
-    this.recordTurn(unfinishedTurnEntry(this.session.sessionManager.getBranch())?.id)
+    this.recordTurn(unfinishedTurnEntry(this.branchView.read())?.id)
   }
 
   async dispose(): Promise<void> {
@@ -798,7 +795,7 @@ export class PiHostSession implements SessionRuntime {
         .catch((error: unknown) => console.error("session_shutdown failed:", error))
     this.unsubscribeSession()
     this.unsubscribeTasks?.()
-    this.clearPendingUpdate()
+    this.stream.clear()
     this.session.dispose()
     this.listeners.clear()
     this.onDispose?.()
@@ -863,8 +860,14 @@ export class PiHostSession implements SessionRuntime {
   }
 
   private handleEvent(event: AgentSessionEvent): void {
+    if (event.type === "message_update") {
+      this.trackFirstToken(event)
+      this.stream.update(event)
+      return
+    }
+
+    this.stream.settle()
     this.trackActivity(event)
-    this.trackFirstToken(event)
     this.notes.observe(event)
     const progress = this.projection.progress(event)
 
@@ -873,7 +876,7 @@ export class PiHostSession implements SessionRuntime {
         if (this.disposed) return
         this.trackTurn()
 
-        if (progress) this.forwardProgress(this.withEntryId(progress, event.message))
+        if (progress) this.stream.forward(this.withEntryId(progress, event.message))
         this.broadcastSnapshot()
       })
       return
@@ -883,7 +886,7 @@ export class PiHostSession implements SessionRuntime {
       this.onSessionInfoChanged?.()
     }
 
-    if (progress) this.forwardProgress(progress)
+    if (progress) this.stream.forward(progress)
 
     if (QUEUE_EVENTS.has(event.type)) this.queue.poke()
 
@@ -892,8 +895,8 @@ export class PiHostSession implements SessionRuntime {
     if (event.type === "agent_settled") this.settled(event.aborted)
   }
 
-  private trackFirstToken(event: AgentSessionEvent): void {
-    if (event.type !== "message_update" || event.message.role !== "assistant") return
+  private trackFirstToken(event: MessageUpdate): void {
+    if (event.message.role !== "assistant") return
     const { timestamp } = event.message
 
     if (!event.assistantMessageEvent.type.endsWith("_delta") || this.firstTokens.has(timestamp))
@@ -916,52 +919,6 @@ export class PiHostSession implements SessionRuntime {
     if (leaf?.type !== "message" || leaf.message !== message || leaf.id === progress.item.id)
       return progress
     return { ...progress, item: { ...progress.item, id: leaf.id }, replaces: progress.item.id }
-  }
-
-  private forwardProgress(progress: TranscriptProgress): void {
-    const next = lightLiveProgress(progress, this.session.sessionId)
-
-    if (next.type === "item_updated" || next.type === "assistant_delta") {
-      const last = this.pendingProgress.at(-1)
-
-      if (last && sameStream(last, next)) {
-        this.pendingProgress[this.pendingProgress.length - 1] =
-          last.type === "assistant_delta" && next.type === "assistant_delta"
-            ? { ...last, delta: last.delta + next.delta }
-            : next
-      } else this.pendingProgress.push(next)
-
-      this.pendingUpdateTimer ??= setTimeout(() => {
-        this.pendingUpdateTimer = undefined
-        this.emitPendingUpdate()
-      }, PROGRESS_COALESCE_MS)
-      return
-    }
-
-    this.emitPendingUpdate()
-    this.revision = ++revisionClock
-    this.emit({ type: "progress", progress: next })
-  }
-
-  private emitPendingUpdate(): void {
-    if (this.pendingUpdateTimer) {
-      clearTimeout(this.pendingUpdateTimer)
-      this.pendingUpdateTimer = undefined
-    }
-
-    const pending = this.pendingProgress
-    this.pendingProgress = []
-
-    for (const progress of pending) {
-      this.revision = ++revisionClock
-      this.emit({ type: "progress", progress })
-    }
-  }
-
-  private clearPendingUpdate(): void {
-    if (this.pendingUpdateTimer) clearTimeout(this.pendingUpdateTimer)
-    this.pendingUpdateTimer = undefined
-    this.pendingProgress = []
   }
 
   private broadcastSnapshot(): void {
