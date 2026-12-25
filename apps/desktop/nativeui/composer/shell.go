@@ -151,7 +151,7 @@ func viewShellFooterHints(ts *theme.ThemeState, st *State, hub *session.Hub) {
 			}).
 			Style(
 				s.Height(theme.ControlSM),
-				s.Padding(0, theme.Space1),
+				s.Padding(0, theme.Space2),
 				s.Gap(theme.Space1),
 				s.Radius(theme.RadiusSM),
 				s.Align(s.Center),
@@ -174,7 +174,7 @@ func viewShellFooterHints(ts *theme.ThemeState, st *State, hub *session.Hub) {
 			Label(locales.ComposerShellExit()).
 			Style(
 				s.Height(theme.ControlSM),
-				s.Padding(0, theme.Space1),
+				s.Padding(0, theme.Space2),
 				s.Gap(theme.Space1),
 				s.Radius(theme.RadiusSM),
 				s.Align(s.Center),
