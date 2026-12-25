@@ -152,9 +152,9 @@ func SmallCopyIconButton(onCopy func()) ui.Element {
 	return CopyIconButtonSized(IconMD, smallIconButtonPad, onCopy)
 }
 
-var iconTiers = [...]float32{IconMD, IconLG, IconXL, Icon2XL}
+var iconTiers = [...]float32{12, 14, 16, 18, 24}
 
-func iconTier(px float32) float32 {
+func IconTier(px float32) float32 {
 	best := iconTiers[0]
 	for _, t := range iconTiers[1:] {
 		if abs32(px-t) < abs32(px-best) {
@@ -165,7 +165,7 @@ func iconTier(px float32) float32 {
 }
 
 func InlineIconSize(text float32) float32 {
-	return iconTier(text/2 + 8)
+	return IconTier(text + 2)
 }
 
 func InlineIcon(text func() float32) s.Attr {
