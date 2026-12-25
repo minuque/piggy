@@ -1,5 +1,5 @@
 import { realpath, stat } from "node:fs/promises"
-import { dirname, isAbsolute, relative, resolve } from "node:path"
+import { dirname, resolve } from "node:path"
 import {
   SUBAGENT_ENTRY,
   SUBAGENT_MAIN,
@@ -25,12 +25,12 @@ import {
   type PiHostSession,
   type SubagentTurn,
 } from "../domains/session/index.js"
-import { canonicalizePath } from "../infra/directory.js"
+import { canonicalizePath, isPathWithin } from "../infra/directory.js"
 import type { SessionArchivesStore } from "../store/session-archives.js"
 import type { GatewayHandlers } from "./gateway-broker.js"
 import type { LiveSessionHooks, LiveSessions, SettledEvent } from "./live-sessions.js"
 import { resolveModel } from "./resolve-model.js"
-import { extractToolTarget, RunProgressTracker } from "./run-progress.js"
+import { RunProgressTracker, startedStep } from "./run-progress.js"
 
 const REPORT_CHARS = 16_000
 const ANSWER_CHARS = 50_000
@@ -119,11 +119,6 @@ const cut = (text: string, limit: number, more: string) => {
   return part.omitted ? `${part.text}\n\n[${part.omitted} more characters${more}]` : part.text
 }
 
-const within = (root: string, path: string) => {
-  const rest = relative(root, path)
-  return rest === "" || (!rest.startsWith("..") && !isAbsolute(rest))
-}
-
 export class Subagents implements Omit<LiveSessionHooks, "activity"> {
   private readonly runs = new Map<string, Run>()
   private readonly failures = new Map<string, string>()
@@ -152,18 +147,10 @@ export class Subagents implements Omit<LiveSessionHooks, "activity"> {
   }
 
   progress(sessionId: string, progress: TranscriptProgress): void {
-    if (progress.type !== "item_started" || progress.item.role !== "tool") return
-    if (progress.item.status !== "running") return
-    const host = this.options.service.liveSession(sessionId)
+    const step = startedStep(progress)
 
-    if (!host?.subagent || !this.isRunning(sessionId)) return
-    const target = extractToolTarget(progress.item.input)
-
-    this.progressTracker.record(sessionId, {
-      tool: progress.item.toolName,
-      ...(target ? { target } : {}),
-      at: progress.item.timestamp,
-    })
+    if (!step || !this.options.service.liveSession(sessionId)?.subagent) return
+    if (this.isRunning(sessionId)) this.progressTracker.record(sessionId, step)
   }
 
   private isRunning(sessionId: string): boolean {
@@ -692,7 +679,7 @@ export class Subagents implements Omit<LiveSessionHooks, "activity"> {
     const cwd = canonicalizePath(real)
     const root = canonicalizePath(await realpath(parentCwd).catch(() => parentCwd))
 
-    if (within(root, cwd)) return cwd
+    if (isPathWithin(root, cwd)) return cwd
 
     for (let path = cwd; ; path = dirname(path)) {
       if (await this.options.service.isKnownWorkspace(path)) return cwd

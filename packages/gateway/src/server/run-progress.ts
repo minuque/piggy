@@ -3,6 +3,7 @@ import {
   RUN_PROGRESS_TARGET_MAX,
   type RunProgress,
   type RunProgressStep,
+  type TranscriptProgress,
 } from "@piggy/protocol"
 
 const TARGET_KEYS = [
@@ -64,6 +65,15 @@ export function extractToolTarget(
   }
 
   return undefined
+}
+
+export function startedStep(progress: TranscriptProgress): RunProgressStep | undefined {
+  if (progress.type !== "item_started" || progress.item.role !== "tool") return undefined
+  const { status, input, toolName, timestamp } = progress.item
+
+  if (status !== "running") return undefined
+  const target = extractToolTarget(input)
+  return { tool: toolName, ...(target ? { target } : {}), at: timestamp }
 }
 
 function signature(steps: readonly RunProgressStep[]): string {

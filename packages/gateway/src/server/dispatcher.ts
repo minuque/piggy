@@ -24,6 +24,7 @@ import {
 } from "@piggy/protocol"
 import type { PiHostService, ReadyGrant } from "../app/service.js"
 import { GatewayError, SessionBusyError } from "../core/runtime-types.js"
+import { isThinkingLevel } from "../domains/providers/index.js"
 import {
   INTERRUPTED,
   isAsking,
@@ -40,7 +41,7 @@ import type { GatewayHandlers } from "./gateway-broker.js"
 import type { LiveSessions, SettledEvent } from "./live-sessions.js"
 import { RequestLedger } from "./request-ledger.js"
 import { resolveModel } from "./resolve-model.js"
-import { extractToolTarget, RunProgressTracker } from "./run-progress.js"
+import { RunProgressTracker, startedStep } from "./run-progress.js"
 
 const PROMPT_EXCERPT = 2_000
 const SESSION_NAME = "Dispatcher"
@@ -49,15 +50,6 @@ const INTERRUPTION = {
     "The gateway restarted while the task waited for an answer. The question can no longer be answered; send the task a message to continue.",
   turn: "The gateway restarted before the task finished; send the task a message to continue.",
 } satisfies Record<DispatchInterruption, string>
-const THINKING_LEVELS = new Set<unknown>([
-  "off",
-  "minimal",
-  "low",
-  "medium",
-  "high",
-  "xhigh",
-  "max",
-] satisfies ThinkingLevel[])
 
 type CallFor<Op extends DispatcherCall["op"]> = Extract<DispatcherCall, { op: Op }>
 type ResultFor<Op extends DispatcherCall["op"]> = Extract<DispatcherCallResult, { op: Op }>
@@ -107,8 +99,8 @@ async function parseCwd(value: unknown): Promise<string | undefined> {
 
 function parseThinking(value: unknown): ThinkingLevel | undefined {
   if (value === undefined) return undefined
-  if (!THINKING_LEVELS.has(value)) throw invalid(`Unknown thinkingLevel: ${String(value)}`)
-  return value as ThinkingLevel
+  if (!isThinkingLevel(value)) throw invalid(`Unknown thinkingLevel: ${String(value)}`)
+  return value
 }
 
 function withStatus(record: DispatchRecord, status: DispatchStatus): DispatchRecord {
@@ -178,18 +170,11 @@ export class Dispatcher {
   }
 
   progress(sessionId: string, progress: TranscriptProgress): void {
-    if (progress.type !== "item_started" || progress.item.role !== "tool") return
-    if (progress.item.status !== "running") return
-    const record = this.options.ledger.byChild(sessionId)
+    const step = startedStep(progress)
+    const record = step && this.options.ledger.byChild(sessionId)
 
     if (this.closed || !record || !isActiveDispatch(record)) return
-    const target = extractToolTarget(progress.item.input)
-
-    this.progressTracker.record(sessionId, {
-      tool: progress.item.toolName,
-      ...(target ? { target } : {}),
-      at: progress.item.timestamp,
-    })
+    this.progressTracker.record(sessionId, step)
   }
 
   isDispatcher(sessionId: string): boolean {

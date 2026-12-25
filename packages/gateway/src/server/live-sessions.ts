@@ -337,15 +337,7 @@ export class LiveSessions {
 
     if (this.inUse(live)) throw new SessionBusyError("会话正在使用中，请先停止运行或关闭会话")
 
-    this.parked.delete(sessionId)
-    live.unsubscribe()
-    live.unwatch()
-    live.disposing = live.runtime.dispose().finally(() => {
-      if (this.live.get(sessionId) === live) this.live.delete(sessionId)
-    })
-    await live.disposing
-
-    if (!this.options.isClosing()) this.options.broadcastServerSnapshot()
+    await this.release(live)
   }
 
   async close() {
