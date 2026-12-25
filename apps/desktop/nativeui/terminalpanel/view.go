@@ -78,7 +78,7 @@ func viewTabBar(ts *theme.ThemeState, st *State, sessionID, cwd func() string) {
 						st.Actions.OnOpenURL(fmt.Sprintf("http://localhost:%d", p))
 					}
 				}).Children(func() {
-					theme.StaticIcon("external-link", 12, theme.Cyan)
+					theme.StaticIcon("external-link", theme.IconMD, theme.Cyan).Style(theme.TextIcon(theme.TextSM))
 					ui.Text(label).Style(
 						s.Font(ts.MonoFont),
 						theme.Text(theme.TextSM),
@@ -100,7 +100,7 @@ func viewTabBar(ts *theme.ThemeState, st *State, sessionID, cwd func() string) {
 		).OnClick(func() {
 			st.CiteActive()
 		}).Children(func() {
-			theme.StaticIcon("message-square", 12, s.Palette.TextMuted)
+			theme.StaticIcon("message-square", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextSM))
 			ui.Text(locales.TerminalCite).Style(
 				theme.Text(theme.TextSM),
 				s.FontWeight(500),
@@ -141,7 +141,7 @@ func viewTabContent(ts *theme.ThemeState, pane *Pane, active bool) {
 	}
 	ui.Box().Style(s.Width(6), s.Height(6), s.Radius(theme.RadiusFull), s.Background(dotCol), s.NoShrink(true))
 	if pane.ByAgent {
-		theme.StaticIcon("sparkles", 12, s.Palette.Accent)
+		theme.StaticIcon("sparkles", theme.IconMD, s.Palette.Accent).Style(theme.TextIcon(theme.TextSM))
 	}
 	kit.PanelTabTitle(pane.Title, active, 150, s.Font(ts.MonoFont))
 }

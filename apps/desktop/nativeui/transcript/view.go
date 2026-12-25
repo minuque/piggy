@@ -253,7 +253,7 @@ func ScrollToEndButton(ts *theme.ThemeState, st *State, hub *session.Hub) {
 				)...).
 				OnClick(st.ScrollToEnd)
 			btn.Children(func() {
-				theme.StaticIcon("circle-dashed", 14, theme.Cyan)
+				theme.StaticIcon("circle-dashed", theme.IconMD, theme.Cyan).Style(theme.TextIcon(theme.TextSM))
 				ui.Text(func() string {
 					if el := session.FormatElapsedShort(hub.RunningSince(hub.ActiveSessionID), st.ClockSig.Get()); el != "" {
 						return locales.SidebarWorking() + " " + el
@@ -395,7 +395,7 @@ func viewTimelineSlotWithContext(ts *theme.ThemeState, st *State, hub *session.H
 						ui.Show(func() bool { return slot.Aborted.Get() && !prevIsAbortedTools() }, func() {
 							row := slot.Row.Get()
 							ui.Row().Style(style.Gap(theme.Space2), style.Align(style.Center), style.Padding(theme.SpaceHalf, 0)).Children(func() {
-								theme.StaticIcon("square", 12, theme.DangerSolid)
+								theme.StaticIcon("square", theme.IconMD, theme.DangerSolid).Style(theme.TextIcon(theme.TextSM))
 								lbl := locales.TurnAborted()
 								if clock := session.FormatClock(row.EndedAt(), time.Now()); clock != "" {
 									lbl += " · " + clock
@@ -517,9 +517,9 @@ func viewOlderHistoryRow(ts *theme.ThemeState, st *State, hub *session.Hub) {
 				}).
 				Children(func() {
 					ui.Show(st.OlderLoading.Get, func() {
-						theme.StaticIcon("circle-dashed", 14, theme.Cyan)
+						theme.StaticIcon("circle-dashed", theme.IconMD, theme.Cyan).Style(theme.TextIcon(theme.TextMD))
 					}, func() {
-						theme.StaticIcon("rotate-cw", 14, style.Palette.TextMuted)
+						theme.StaticIcon("rotate-cw", theme.IconMD, style.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
 					})
 					ui.Text(func() string {
 						if st.OlderLoading.Get() {

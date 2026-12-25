@@ -82,7 +82,7 @@ func viewTreeToggle(st *State) {
 		st.TreeOpen.Set(!st.TreeOpen.Peek())
 	})
 	btn.Children(func() {
-		theme.MutedGlyphFor(btn, "sidebar", 18)
+		theme.MutedGlyphFor(btn, "sidebar", theme.IconXL)
 	})
 }
 
@@ -256,7 +256,7 @@ func viewScopeButton(ts *theme.ThemeState, st *State, hub *session.Hub) {
 			style.MaxLines(1),
 			style.MinWidth(0),
 		))
-		theme.StaticIcon("chevron-down", 12, style.Palette.TextMuted)
+		theme.StaticIcon("chevron-down", theme.IconMD, style.Palette.TextMuted).Style(theme.TextIcon(theme.TextSM))
 	})
 	ui.Popover(btn, st.ScopeMenuOpen, func(panel ui.Element) {
 		panel.Style(style.Radius(theme.RadiusXL), style.Padding(theme.Space1))
@@ -361,7 +361,7 @@ func viewPopoverRow(key, label string, detailFn func() string, checkedFn func() 
 		style.Hover(style.Background(theme.HoverBg)),
 	).OnClick(onClick).Children(func() {
 		ui.Show(checkedFn, func() {
-			theme.StaticIcon("check", 12, style.Palette.Accent)
+			theme.StaticIcon("check", theme.IconMD, style.Palette.Accent).Style(theme.TextIcon(theme.TextMD))
 		})
 		kit.CutTip(ui.Text(label).Style(
 			theme.Text(theme.TextMD),

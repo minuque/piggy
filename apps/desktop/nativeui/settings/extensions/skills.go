@@ -163,7 +163,7 @@ func viewSkillRow(ts *theme.ThemeState, st *State, hub *session.Hub, item gatewa
 			openSkillDetail(st, hub, item)
 		})
 		head.Children(func() {
-			shared.IconBox("zap", 30, 16, 8)
+			shared.IconBox("zap")
 			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.Space1)).Children(func() {
 				ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center), s.Wrap(true)).Children(func() {
 					kit.CutTip(ui.Text(item.Name).Style(theme.Text(theme.TextLG), s.FontWeight(500), s.MaxLines(1)))
@@ -298,7 +298,7 @@ func skillFileChip(ts *theme.ThemeState, st *State, hub *session.Hub, item gatew
 	})
 	btn.Children(func() {
 		ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-			theme.FileIcon(label, false, ts.FontPx(13))
+			theme.FileIcon(label, false, theme.IconMD).Style(theme.TextIcon(theme.TextSM))
 			ui.Text(label).Style(s.Font(ts.MonoFont), theme.Text(theme.TextSM), s.TextColor(s.Palette.Text))
 		})
 	})

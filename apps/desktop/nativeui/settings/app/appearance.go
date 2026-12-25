@@ -405,7 +405,7 @@ func viewFontCombobox(
 							def.Children(func() {
 								ui.Text(defaultLabel).Style(theme.Text(theme.TextMD), style.TextColor(style.Palette.TextMuted), style.Grow(1))
 								if cur == "" {
-									theme.Glyph("check", 14, style.Palette.Accent)
+									theme.Glyph("check", theme.IconMD, style.Palette.Accent).Style(theme.TextIcon(theme.TextMD))
 								}
 							})
 						}
@@ -424,7 +424,7 @@ func viewFontCombobox(
 							item.Children(func() {
 								kit.CutTip(ui.Text(n).Style(style.Font(n), theme.Text(theme.TextMD), style.MaxLines(1), style.Grow(1)))
 								if n == cur {
-									theme.Glyph("check", 14, style.Palette.Accent)
+									theme.Glyph("check", theme.IconMD, style.Palette.Accent).Style(theme.TextIcon(theme.TextMD))
 								}
 							})
 						}

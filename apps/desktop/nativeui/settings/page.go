@@ -96,12 +96,12 @@ func viewNav(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, mod
 				)
 				btn.Children(func() {
 					ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-						theme.GlyphForFunc(btn, func() string { return mod.Icon }, 18, func() s.Color {
+						theme.GlyphForFunc(btn, func() string { return mod.Icon }, theme.IconMD, func() s.Color {
 							if isActive() {
 								return s.Palette.Text
 							}
 							return s.Palette.TextMuted
-						})
+						}).Style(theme.TextIcon(theme.TextLG))
 						ui.Text(lblText).Style(
 							theme.Text(theme.TextLG),
 							s.TextColor(func() s.Color {
@@ -169,7 +169,7 @@ func viewNav(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, mod
 			).OnClick(func() { openPreferencesFile(hub, act.OpenPath) })
 			openBtn.Children(func() {
 				ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-					theme.GlyphFor(openBtn, "code", 16, s.Palette.TextMuted)
+					theme.GlyphFor(openBtn, "code", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
 					ui.Text(label).Style(theme.Text(theme.TextMD), s.TextColor(s.Palette.TextMuted))
 				})
 			})

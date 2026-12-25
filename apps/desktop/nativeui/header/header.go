@@ -139,8 +139,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 					ui.Dynamic(func() {
 						act.IconsRev()
 						cwd := st.CwdPath.Get()
-						sz := max(13, ts.UISize.Get()+1)
-						theme.ProjectIcon(projectIconSpec(hub, cwd), false, sz)
+						theme.ProjectIcon(projectIconSpec(hub, cwd), false, theme.InlineIconSize(ts.UISize.Get()))
 					})
 					ui.Show(func() bool { return !cwdFolded() }, func() {
 						kit.CutTip(ui.Text(st.Cwd).Style(
@@ -208,7 +207,7 @@ func viewParent(ts *theme.ThemeState, hub *session.Hub, parent Parent, folded fu
 		).
 		OnClick(func() { hub.SelectSession(parent.ID) })
 	btn.Children(func() {
-		theme.StaticIconFor(btn, "arrow-left", 14, style.Palette.TextMuted, style.Palette.Text)
+		theme.StaticIconFor(btn, "arrow-left", theme.IconMD, style.Palette.TextMuted, style.Palette.Text).Style(theme.InlineIcon(ts.UISize.Get))
 		ui.Show(func() bool { return !folded() }, func() {
 			ui.Text(parent.Title).Style(
 				style.FontSize(ts.UISize),

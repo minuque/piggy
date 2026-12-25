@@ -86,7 +86,7 @@ func viewCount(icon string, count int) {
 		return
 	}
 	ui.Row().Style(style.Gap(theme.Space1), style.Align(style.Center), style.NoShrink(true)).Children(func() {
-		theme.StaticIcon(icon, 12, style.Palette.TextMuted)
+		theme.StaticIcon(icon, theme.IconMD, style.Palette.TextMuted).Style(theme.TextIcon(theme.TextXS))
 		ui.Text(strconv.Itoa(count)).Style(
 			theme.Text(theme.TextXS),
 			style.FontFeatures("tnum"),

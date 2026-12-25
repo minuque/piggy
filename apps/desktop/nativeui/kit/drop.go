@@ -12,8 +12,7 @@ var DropBlur = glass.Blur{Radius: 6}
 type DropHintSpec struct {
 	Icon     string
 	Label    string
-	IconSize float32
-	FontSize float32
+	TextSize float32
 	Radius   float32
 	Stacked  bool
 	Veil     func() s.Color
@@ -37,8 +36,8 @@ func DropHint(el ui.Element, spec DropHintSpec) ui.Element {
 			s.Justify(s.Center),
 			s.Align(s.Center),
 		).Children(func() {
-			theme.StaticIconFunc(spec.Icon, spec.IconSize, spec.IconCol)
-			ui.Text(spec.Label).Style(s.FontSize(spec.FontSize), s.TextColor(spec.TextCol), s.MaxLines(1))
+			theme.StaticIconFunc(spec.Icon, theme.IconMD, spec.IconCol).Style(theme.TextIcon(spec.TextSize))
+			ui.Text(spec.Label).Style(theme.Text(spec.TextSize), s.TextColor(spec.TextCol), s.MaxLines(1))
 		})
 	})
 }

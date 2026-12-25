@@ -414,7 +414,7 @@ func viewContextStats(ts *theme.ThemeState, usage func() *gateway.ContextUsageEs
 	}
 	ui.Column().Style(s.Width(s.Fill), s.Padding(theme.Space2, theme.Space4), s.Gap(theme.Space2)).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-			theme.StaticIcon("gauge", 14, s.Palette.TextMuted)
+			theme.StaticIcon("gauge", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
 			ui.Text(locales.ContextStatsTitle()).Style(s.FontSize(headSize), s.FontWeight(600), s.MaxLines(1))
 			ui.Spacer()
 			kit.NumberText(kit.NumberPushed, func() string { return contextTurnsSteps(usage()) }).
@@ -455,7 +455,7 @@ func viewContextSession(ts *theme.ThemeState, st *State, usage func() *gateway.C
 	}
 	ui.Column().Style(s.Width(s.Fill), s.Padding(theme.Space2, theme.Space4), s.Gap(theme.Space2)).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-			theme.StaticIcon("database", 14, s.Palette.TextMuted)
+			theme.StaticIcon("database", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
 			ui.Show(func() bool { return usage().Tokens != nil }, func() {
 				kit.NumberText(kit.NumberPushed, func() string { return locales.ContextTotalTokens(formatTokens(contextSessionTotalTokens(tokens()))) }).Tooltip(tokensTip(func() int { return contextSessionTotalTokens(tokens()) })).
 					Style(s.FontSize(headSize), s.FontWeight(600), s.NoShrink(true), s.MaxLines(1))
@@ -476,7 +476,7 @@ func viewContextSession(ts *theme.ThemeState, st *State, usage func() *gateway.C
 					st.OnOpenUsage()
 				})
 				openBtn.Children(func() {
-					theme.StaticIconFor(openBtn, "bar-chart-2", 14, s.Palette.TextMuted, s.Palette.Text)
+					theme.StaticIconFor(openBtn, "bar-chart-2", theme.IconMD, s.Palette.TextMuted, s.Palette.Text)
 				})
 			}
 			ui.Show(func() bool { return usage().Tokens != nil }, func() {
@@ -521,12 +521,12 @@ func viewContextFooter(ts *theme.ThemeState, st *State, hub *session.Hub, usage 
 				loading.Ring(loading.Options{Size: 14, Color: theme.Cyan})
 				text(func() string { return locales.ContextCompacting() }, theme.Cyan)
 			case "freed":
-				theme.StaticIcon("check", 14, s.Palette.Success)
+				theme.StaticIcon("check", theme.IconMD, s.Palette.Success).Style(theme.TextIcon(theme.TextMD))
 				text(func() string { return locales.ContextFreed(formatTokens(contextFreed(usage()))) }, s.Palette.Text)
 			case "off":
 				text(func() string { return locales.ContextAutoCompactOff() }, s.Palette.TextMuted)
 			case "over":
-				theme.StaticIcon("triangle-alert", 14, s.Palette.Warning)
+				theme.StaticIcon("triangle-alert", theme.IconMD, s.Palette.Warning).Style(theme.TextIcon(theme.TextMD))
 				text(func() string { u := usage(); return locales.ContextOverLine(formatTokens(u.Used - contextLine(u))) }, s.Palette.Warning)
 			default:
 				text(func() string { u := usage(); return locales.ContextUntilCompact(formatTokens(contextLine(u) - u.Used)) }, s.Palette.TextMuted)

@@ -410,7 +410,7 @@ func viewOptions(selected *ui.Signal[int], key string, opts []segOption, height,
 			}
 			item.Children(func() {
 				if o.icon != "" {
-					theme.StaticIconFor(item, o.icon, 13, s.Palette.TextMuted, s.Palette.Text)
+					theme.StaticIconFor(item, o.icon, theme.IconMD, s.Palette.TextMuted, s.Palette.Text).Style(theme.TextIcon(textSize))
 				}
 				ui.Text(o.label).Style(
 					theme.Text(textSize),

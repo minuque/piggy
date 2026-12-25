@@ -173,7 +173,7 @@ func viewSubscriptionCard(st *State, item quotaCardItem, tickNow *ui.Signal[int6
 		s.BorderColor(theme.BorderSubtle),
 	).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(theme.Space2)).Children(func() {
-			theme.VendorLogo(pq.Provider, 16)
+			theme.VendorLogo(pq.Provider, theme.IconMD).Style(theme.TextIcon(theme.TextMD))
 			ui.Text(title).Style(theme.Text(theme.TextMD), s.FontWeight(600), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
 			if !viewQuotaStatusBadge(pq.Status, pq.Error) {
 				switch {
@@ -234,7 +234,7 @@ func viewBalanceChip(item quotaCardItem) {
 		s.BorderColor(theme.BorderSubtle),
 		s.NoShrink(true),
 	).Children(func() {
-		theme.VendorLogo(pq.Provider, 15)
+		theme.VendorLogo(pq.Provider, theme.IconMD).Style(theme.TextIcon(theme.TextSM))
 		ui.Text(title).Style(theme.Text(theme.TextSM), s.FontWeight(500), s.TextColor(s.Palette.Text), s.NoWrap(true))
 		ui.Text(locales.UsageBalanceLabel()).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.NoWrap(true))
 		ui.Text(formatBalance(pq.Balance)).Style(theme.Text(theme.TextMD), s.FontWeight(600), s.TextColor(s.Palette.Text), s.FontFeatures("tnum"), s.NoWrap(true))
@@ -265,7 +265,7 @@ func viewUnavailableToggle(st *State, count int) {
 			if open {
 				icon = "chevron-down"
 			}
-			theme.StaticIcon(icon, 13, s.Palette.TextMuted)
+			theme.StaticIcon(icon, theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextXS))
 		})
 	})
 }
@@ -285,7 +285,7 @@ func viewUnavailableDrawer(items []quotaCardItem) {
 			title := quotaDisplayTitle(pq)
 			errMsg := strings.TrimSpace(pq.Error)
 			ui.Row().Key(item.key).Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(theme.Space2)).Children(func() {
-				theme.VendorLogo(pq.Provider, 14)
+				theme.VendorLogo(pq.Provider, theme.IconMD).Style(theme.TextIcon(theme.TextSM))
 				ui.Text(title).Style(theme.Text(theme.TextSM), s.FontWeight(600), s.TextColor(s.Palette.Text), s.NoWrap(true), s.NoShrink(true))
 				viewQuotaStatusBadge(pq.Status, errMsg)
 				ui.Text(errMsg).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.Grow(1), s.MinWidth(0), s.SingleLine(true)).Tooltip(errMsg)

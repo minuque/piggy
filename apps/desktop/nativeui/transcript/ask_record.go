@@ -46,7 +46,7 @@ func viewAskRecordRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 					if row.AskDeclined {
 						title = locales.BoardDeclined()
 					}
-					theme.StaticIcon("message-circle-question", 16, style.Palette.TextMuted)
+					theme.StaticIcon("message-circle-question", theme.IconMD, style.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
 					ui.Text(title).Style(theme.Text(theme.TextMD), style.FontWeight(500), style.Grow(1))
 					if counted && !row.AskDeclined {
 						answered := 0

@@ -67,7 +67,7 @@ func toastCardStyle(root ui.Element, fromBottom bool) {
 func toastCardBody(ts *theme.ThemeState, id, kind, title, desc, action string, actionButton func() ui.Element, closeButton func() ui.Element) {
 	iconName, iconColor := toastIcon(kind)
 	ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-		theme.StaticIcon(iconName, 16, iconColor)
+		theme.StaticIcon(iconName, theme.IconMD, iconColor).Style(theme.TextIcon(theme.TextMD))
 		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.SpaceHalf)).Children(func() {
 			CutTip(ui.Text(title).Style(
 				theme.Text(theme.TextMD),
@@ -94,7 +94,7 @@ func toastCardBody(ts *theme.ThemeState, id, kind, title, desc, action string, a
 				copyText += "\n" + desc
 			}
 			clip := ui.Current().Clipboard()
-			theme.CopyIconButtonSized(12, 0, func() { clip.SetText(copyText) }).Key("toast-copy:"+id).Style(
+			theme.CopyIconButtonSized(theme.IconMD, 0, func() { clip.SetText(copyText) }).Key("toast-copy:"+id).Style(
 				s.Width(theme.ControlSM),
 				s.Height(theme.ControlSM),
 				s.Radius(theme.RadiusMD),

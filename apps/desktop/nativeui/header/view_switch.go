@@ -54,9 +54,9 @@ func SwitchButton(ts *theme.ThemeState, hub *session.Hub, sw Switch) {
 				return style.Palette.TextMuted
 			}
 			if sw.Static {
-				theme.StaticIconFunc(sw.Icon, 16, color)
+				theme.StaticIconFunc(sw.Icon, theme.IconLG, color)
 			} else {
-				theme.GlyphForFunc(btn, func() string { return sw.Icon }, 16, color)
+				theme.GlyphForFunc(btn, func() string { return sw.Icon }, theme.IconLG, color)
 			}
 			if sw.Badge != nil {
 				sw.Badge()

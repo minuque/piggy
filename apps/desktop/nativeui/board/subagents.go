@@ -195,7 +195,7 @@ func ViewSubagents(ts *theme.ThemeState, bar *SubagentBar, hub *session.Hub) {
 						running := bar.Running.Get()
 						rows := bar.Rows.Get()
 						if len(running) > 0 {
-							theme.StaticIcon("circle-dashed", 14, theme.Cyan)
+							theme.StaticIcon("circle-dashed", theme.IconMD, theme.Cyan).Style(theme.TextIcon(theme.TextMD))
 							ui.Text(locales.WorkBarRunning(len(running))).Style(
 								theme.Text(theme.TextMD),
 								styleStrongWeight(),
@@ -220,7 +220,7 @@ func ViewSubagents(ts *theme.ThemeState, bar *SubagentBar, hub *session.Hub) {
 								group = rows[0].Group
 							}
 							icon, color := subagentGroupIcon(group)
-							theme.StaticIcon(icon, 14, color)
+							theme.StaticIcon(icon, theme.IconMD, color).Style(theme.TextIcon(theme.TextMD))
 							ui.Text(subagentSummary(rows)).Style(
 								theme.Text(theme.TextMD),
 								styleStrongWeight(),
@@ -371,7 +371,7 @@ func viewSubagentGroup(bar *SubagentBar, hub *session.Hub, it subagentItem) {
 		).OnClick(func() { bar.ArchivedOpen.Set(!bar.ArchivedOpen.Peek()) })
 		tr.Children(func() {
 			subagentGroupText(it)
-			kit.DisclosureChevron(tr, bar.ArchivedOpen.Get, 14)
+			kit.DisclosureChevron(tr, bar.ArchivedOpen.Get, theme.IconMD).Style(theme.TextIcon(theme.TextSM))
 		})
 		return
 	}
@@ -400,7 +400,7 @@ func viewSubagentRow(bar *SubagentBar, hub *session.Hub, row session.SubagentRow
 	})
 	open.Children(func() {
 		icon, color := subagentGroupIcon(row.Group)
-		theme.StaticIcon(icon, 14, color)
+		theme.StaticIcon(icon, theme.IconMD, color).Style(theme.TextIcon(theme.TextMD))
 		kit.CutTip(ui.Text(row.Name).Style(
 			theme.Text(theme.TextMD),
 			s.FontWeight(500),

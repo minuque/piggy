@@ -73,7 +73,7 @@ func RowWithReset(key, title, desc string, showReset func() bool, onReset func()
 								s.Hover(s.Background(theme.HoverBg)),
 							)
 						reset.Children(func() {
-							theme.MutedGlyphFor(reset, "undo-2", 14)
+							theme.MutedGlyphFor(reset, "undo-2", theme.IconMD)
 						})
 						reset.OnClick(onReset)
 					})
@@ -138,7 +138,7 @@ func MoreMenuButton(key string, build func(m *ui.Menu)) {
 		s.Hover(s.Background(theme.HoverBg)),
 	)
 	btn.Children(func() {
-		theme.StaticIconFor(btn, "ellipsis", 16, s.Palette.TextMuted, s.Palette.Text)
+		theme.StaticIconFor(btn, "ellipsis", theme.IconLG, s.Palette.TextMuted, s.Palette.Text)
 	})
 	btn.Menu(func(m *ui.Menu) {
 		kit.StyleMenu(m)

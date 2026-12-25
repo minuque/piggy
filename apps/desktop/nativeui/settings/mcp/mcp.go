@@ -157,7 +157,7 @@ func viewMcpRail(st *State, hub *session.Hub, act Actions) {
 				probeMcpScope(st, hub, true)
 			})
 			probeBtn.Children(func() {
-				theme.StaticIconFor(probeBtn, "rotate-cw", 12, s.Palette.TextMuted, s.Palette.Text)
+				theme.StaticIconFor(probeBtn, "rotate-cw", theme.IconMD, s.Palette.TextMuted, s.Palette.Text).Style(theme.TextIcon(theme.TextSM))
 				ui.Text(func() string {
 					if mui.Probing.Get() {
 						return locales.McpProbing()
@@ -184,7 +184,7 @@ func viewMcpRail(st *State, hub *session.Hub, act Actions) {
 					act.OpenPath(filePath)
 				})
 				openBtn.Children(func() {
-					theme.StaticIconFor(openBtn, "file-code", 14, s.Palette.TextMuted, s.Palette.Text)
+					theme.StaticIconFor(openBtn, "file-code", theme.IconMD, s.Palette.TextMuted, s.Palette.Text)
 				})
 			})
 		})
@@ -255,7 +255,7 @@ func viewMcpRail(st *State, hub *session.Hub, act Actions) {
 				mui.Creating.Set(true)
 			})
 			addBtn.Children(func() {
-				theme.StaticIcon("plus", 14, s.Palette.Accent)
+				theme.StaticIcon("plus", theme.IconMD, s.Palette.Accent).Style(theme.TextIcon(theme.TextMD))
 				ui.Text(locales.McpAdd()).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.TextColor(s.Palette.Text))
 			})
 		})
@@ -404,7 +404,7 @@ func viewMcpInvalidRailRow(st *State, hub *session.Hub, inv gateway.McpInvalidEn
 	})
 	btn.Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-			theme.StaticIcon("triangle-alert", 12, s.Palette.Danger)
+			theme.StaticIcon("triangle-alert", theme.IconMD, s.Palette.Danger).Style(theme.TextIcon(theme.TextMD))
 			kit.CutTip(ui.Text(inv.Name).Style(
 				s.Grow(1),
 				s.MinWidth(0),

@@ -39,9 +39,8 @@ func viewDropTarget(key, icon, label string, h float32, over *ui.Signal[bool]) u
 	return kit.DropHint(box, kit.DropHintSpec{
 		Icon:     icon,
 		Label:    label,
-		IconSize: 14,
-		FontSize: 12,
-		Radius:   8,
+		TextSize: theme.TextSM,
+		Radius:   theme.RadiusMD,
 		Veil:     pick(dropSlotOverBg, style.Transparent),
 		IconCol:  pick(style.Palette.Accent, style.Palette.TextMuted),
 		TextCol:  pick(style.Palette.Text, style.Palette.TextMuted),
@@ -76,7 +75,7 @@ func viewPinSlot(st *State, hub *session.Hub, mode string) {
 				style.Gap(theme.Space2),
 				style.Align(style.Center),
 			).Children(func() {
-				theme.StaticIconFunc("pin", 14, tint)
+				theme.StaticIconFunc("pin", theme.IconMD, tint).Style(theme.TextIcon(theme.TextSM))
 				ui.Text(locales.SidebarPinned()).Style(
 					theme.Text(theme.TextSM),
 					style.FontWeight(500),

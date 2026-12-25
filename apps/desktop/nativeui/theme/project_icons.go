@@ -123,14 +123,16 @@ func ProjectIcon(spec ProjectIconSpec, expanded bool, size float32) ui.Element {
 		}
 	case "emoji":
 		if em := strings.TrimSpace(spec.Emoji); em != "" {
-			return ui.Row().Style(
+			box := ui.Row().Style(
 				style.Width(size),
 				style.Height(size),
 				style.Justify(style.Center),
 				style.Align(style.Center),
 				style.NoShrink(true),
-			).Children(func() {
-				ui.Text(em).Style(style.FontSize(max(11, size-1)))
+			)
+			side := shownSide(box, size)
+			return box.Children(func() {
+				ui.Text(em).Style(style.FontSize(func() float32 { return max(11, side()-1) }))
 			})
 		}
 	case "image":
@@ -142,7 +144,7 @@ func ProjectIcon(spec ProjectIconSpec, expanded bool, size float32) ui.Element {
 				style.Overflow(style.Clip),
 				style.NoShrink(true),
 			).Children(func() {
-				ui.Image(func() ui.ImageSource { return src }).Fit(ui.Cover).Style(style.Width(size), style.Height(size))
+				ui.Image(func() ui.ImageSource { return src }).Fit(ui.Cover).Style(style.Width(style.Fill), style.Height(style.Fill))
 			})
 		}
 	}

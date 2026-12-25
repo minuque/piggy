@@ -189,7 +189,7 @@ func viewPreviewMetaLine(ts *theme.ThemeState, st *State, itemMemo *ui.Memo[sess
 	ui.Row().Style(style.Align(style.Center), style.Gap(theme.Space2), style.Wrap(true)).Children(func() {
 		item := itemMemo.Peek()
 		if item.Model != nil && (item.Model.Provider != "" || item.Model.ID != "") {
-			theme.ModelLogo(item.Model.Provider, item.Model.ID, 14)
+			theme.ModelLogo(item.Model.Provider, item.Model.ID, theme.IconMD).Style(theme.TextIcon(theme.TextSM))
 			ui.Text(item.ModelName).Style(
 				theme.Text(theme.TextSM),
 				style.TextColor(style.Palette.TextMuted),
@@ -386,7 +386,7 @@ func viewTaskPreviewDialog(ts *theme.ThemeState, st *State, hub *session.Hub) {
 					style.BorderColor(theme.BorderSubtle),
 				).Children(func() {
 					ui.Row().Style(style.Width(style.Fill), style.Align(style.Center), style.Gap(theme.Space2)).Children(func() {
-						theme.StaticIcon(icon, 14, iconCol)
+						theme.StaticIcon(icon, theme.IconMD, iconCol).Style(theme.TextIcon(theme.TextLG))
 						ui.Text(item.Title).Style(
 							theme.Text(theme.TextLG),
 							style.FontWeight(500),
@@ -517,7 +517,7 @@ func viewReportPreviewLine(ts *theme.ThemeState, st *State, hub *session.Hub, sl
 				st.openTaskPreview(resolve(), resolve, btn)
 			})
 		btn.Children(func() {
-			theme.StaticIconFor(btn, icon, 14, iconCol, iconHover)
+			theme.StaticIconFor(btn, icon, theme.IconMD, iconCol, iconHover).Style(theme.InlineIcon(ts.ProcessSize))
 			ui.Text(row.EventTitle).Style(style.FontSize(ts.ProcessSize), style.FontWeight(500), style.NoShrink(true))
 			if row.EventDetail != "" {
 				kit.CutTip(ui.Text("· "+row.EventDetail).Style(style.FontSize(ts.ProcessSize), style.SingleLine(true), style.MinWidth(0)))

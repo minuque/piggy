@@ -281,7 +281,7 @@ func viewSmallToggleIconButton(key string, iconFn, labelFn func() string, active
 			if activeFn != nil && activeFn() {
 				fg = s.Palette.Accent
 			}
-			theme.StillGlyphFor(btn, iconFn(), 14, fg, s.Palette.Text)
+			theme.StillGlyphFor(btn, iconFn(), theme.IconMD, fg, s.Palette.Text)
 		})
 	})
 }

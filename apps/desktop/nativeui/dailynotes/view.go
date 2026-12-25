@@ -55,7 +55,7 @@ func Header(ts *theme.ThemeState, s *State, frame Frame) {
 				style.FontFeatures("tnum"),
 				style.SingleLine(true),
 			)
-			kit.DisclosureChevron(day, s.history.open.Get, 12)
+			kit.DisclosureChevron(day, s.history.open.Get, theme.IconMD).Style(theme.InlineIcon(ts.UISize.Get))
 		})
 		viewHistory(ts, s, day)
 		ui.DynamicOn(s.current.Get, func(n *note) {
@@ -178,7 +178,7 @@ func viewTools(ts *theme.ThemeState, s *State, n *note) {
 func toolButton(key, icon, label string) ui.Element {
 	btn := kit.SmallGhostButton("").Key(key).Label(label)
 	return btn.Children(func() {
-		theme.StaticIconFor(btn, icon, 14, style.Palette.TextMuted, style.Palette.Text)
+		theme.StaticIconFor(btn, icon, theme.IconMD, style.Palette.TextMuted, style.Palette.Text).Style(theme.TextIcon(theme.TextSM))
 		ui.Text(label)
 	})
 }

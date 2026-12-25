@@ -49,11 +49,11 @@ func viewAccess(hub *session.Hub, access Access, folded func() bool) {
 		return ""
 	})
 	btn.Children(func() {
-		theme.StaticIconFor(btn, "eye", 14, style.Palette.TextMuted, style.Palette.Text)
+		theme.StaticIconFor(btn, "eye", theme.IconMD, style.Palette.TextMuted, style.Palette.Text).Style(theme.TextIcon(theme.TextSM))
 		ui.Show(func() bool { return !folded() }, func() {
 			ui.Text(locales.SessionReadonly()).Style(theme.Text(theme.TextSM), style.FontWeight(500))
 		})
-		theme.StaticIconFor(btn, "chevron-down", 12, style.Palette.TextMuted, style.Palette.Text)
+		theme.StaticIconFor(btn, "chevron-down", theme.IconMD, style.Palette.TextMuted, style.Palette.Text).Style(theme.TextIcon(theme.TextSM))
 	})
 	btn.Menu(func(m *ui.Menu) {
 		kit.StyleMenu(m)

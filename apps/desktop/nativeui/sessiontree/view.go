@@ -173,7 +173,7 @@ func viewBody(st *State, hub *session.Hub) {
 				OnClick(st.AskNavigate)
 			btn.Children(func() {
 				ui.Row().Style(style.Gap(theme.Space2), style.Align(style.Center)).Children(func() {
-					theme.GlyphFor(btn, "split", 15, style.Palette.AccentText)
+					theme.GlyphFor(btn, "split", theme.IconMD, style.Palette.AccentText).Style(theme.TextIcon(theme.TextMD))
 					ui.Text(label).Style(theme.Text(theme.TextMD), style.FontWeight(500), style.TextColor(style.Palette.AccentText))
 				})
 			})

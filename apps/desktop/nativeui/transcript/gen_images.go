@@ -129,7 +129,7 @@ func viewGeneratedImagesBox(ts *theme.ThemeState, st *State, slot *RowSlot) {
 								style.Gap(theme.Space2),
 								style.NoShrink(true),
 							).Children(func() {
-								theme.StaticIcon("circle-dashed", 14, theme.Cyan)
+								theme.StaticIcon("circle-dashed", theme.IconMD, theme.Cyan).Style(theme.TextIcon(theme.TextSM))
 								ui.Text(func() string {
 									if startedAt > 0 {
 										return formatElapsedSec(max(int64(0), st.ClockSig.Get()-startedAt))
@@ -155,7 +155,7 @@ func viewGeneratedImagesBox(ts *theme.ThemeState, st *State, slot *RowSlot) {
 								style.Gap(theme.Space1),
 								style.NoShrink(true),
 							).Children(func() {
-								theme.StaticIcon("circle-alert", 14, style.Palette.Danger)
+								theme.StaticIcon("circle-alert", theme.IconMD, style.Palette.Danger).Style(theme.TextIcon(theme.TextXS))
 								ui.Text(cmp.Or(it.errText, locales.ToolImagesNotGenerated())).Style(
 									theme.Text(theme.TextXS),
 									style.TextColor(style.Palette.Danger),
@@ -180,7 +180,7 @@ func viewGeneratedImagesBox(ts *theme.ThemeState, st *State, slot *RowSlot) {
 									style.Justify(style.Center),
 									style.NoShrink(true),
 								).Children(func() {
-									theme.StaticIcon("circle-dashed", 14, theme.Cyan)
+									theme.StaticIcon("circle-dashed", theme.IconMD, theme.Cyan)
 								})
 								continue
 							}

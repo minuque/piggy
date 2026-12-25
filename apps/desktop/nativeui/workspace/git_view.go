@@ -122,7 +122,7 @@ func viewCommitsDrawer(ts *theme.ThemeState, st *State, hub *session.Hub, railH 
 			st.CommitsOpen.Set(!st.CommitsOpen.Peek())
 		})
 		header.Children(func() {
-			kit.DisclosureChevron(header, st.CommitsOpen.Get, 12)
+			kit.DisclosureChevron(header, st.CommitsOpen.Get, theme.IconMD).Style(theme.TextIcon(theme.TextMD))
 			ui.Text(locales.WorkspaceCommits()).Style(
 				theme.Text(theme.TextMD),
 				style.FontWeight(style.Medium),
@@ -436,8 +436,8 @@ func viewGitDiffCard(ts *theme.ThemeState, st *State, hub *session.Hub, actions 
 			st.ToggleGitFile(hub, f.Path)
 		})
 		head.Children(func() {
-			kit.DisclosureChevron(head, isOpen, 12)
-			theme.FileIcon(f.Path, false, 14)
+			kit.DisclosureChevron(head, isOpen, theme.IconMD).Style(theme.TextIcon(theme.TextMD))
+			theme.FileIcon(f.Path, false, theme.IconMD).Style(theme.TextIcon(theme.TextMD))
 			ui.Text(base).Style(
 				style.Font(ts.MonoFont),
 				theme.Text(theme.TextMD),

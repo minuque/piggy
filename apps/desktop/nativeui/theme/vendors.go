@@ -327,8 +327,10 @@ func VendorLogo(provider string, size float32) ui.Element {
 		initial = string(unicode.ToUpper(r))
 		break
 	}
-	return ui.Box().Style(s.Width(size), s.Height(size), s.Radius(size/2), s.NoShrink(true), s.Background(s.Palette.
-		SurfaceHover), s.Justify(s.Center), s.Align(s.Center)).Children(func() {
-		ui.Text(initial).Style(s.FontSize(max(9, size*0.58)), s.FontWeight(600), s.TextColor(s.Palette.TextMuted))
+	box := ui.Box().Style(s.Width(size), s.Height(size), s.Radius(RadiusFull), s.NoShrink(true), s.Background(s.Palette.
+		SurfaceHover), s.Justify(s.Center), s.Align(s.Center))
+	side := shownSide(box, size)
+	return box.Children(func() {
+		ui.Text(initial).Style(s.FontSize(func() float32 { return max(9, side()*0.58) }), s.FontWeight(600), s.TextColor(s.Palette.TextMuted))
 	})
 }

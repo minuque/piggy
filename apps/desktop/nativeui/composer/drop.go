@@ -55,8 +55,7 @@ func viewDropVeil(act Actions, active func() bool, radius func() float32, stacke
 			kit.DropHint(veil, kit.DropHintSpec{
 				Icon:     icon,
 				Label:    label,
-				IconSize: 20,
-				FontSize: 13,
+				TextSize: theme.TextMD,
 				Radius:   radius(),
 				Stacked:  stacked(),
 				Veil:     func() s.Color { return dropVeil },

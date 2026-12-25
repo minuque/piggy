@@ -82,7 +82,7 @@ func viewStepFileLink(ts *theme.ThemeState, st *State, key string, filePath, sum
 			}
 		})
 	link.Children(func() {
-		iconBox := ui.Box().Style(style.Width(14), style.Height(14), style.NoShrink(true))
+		iconBox := ui.Box().Style(theme.InlineIcon(ts.ProcessSize), style.NoShrink(true))
 		var iconSVG *ui.SVG
 		var iconCol style.Color
 		ui.Effect(func() {
@@ -160,7 +160,7 @@ func viewToolStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hub *
 				style.NoShrink(true),
 			)
 		})
-		viewDisclosureChevron(hoverTarget, open, 14)
+		viewDisclosureChevron(hoverTarget, open, theme.IconMD).Style(theme.InlineIcon(ts.ProcessSize))
 	}
 	renderVerb := func() {
 		kit.RollingText(verb,

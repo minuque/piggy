@@ -153,11 +153,11 @@ func filterSessionRows(rows []gateway.UsageSessionRow, q string) []gateway.Usage
 func viewGroupRowIcon(hub *session.Hub, kind string, row gateway.UsageGroupRow) {
 	switch kind {
 	case "model":
-		theme.ModelLogo(row.Provider, row.Label, 16)
+		theme.ModelLogo(row.Provider, row.Label, theme.IconMD).Style(theme.TextIcon(theme.TextMD))
 	case "project":
-		theme.ProjectIcon(projectIconSpec(hub, row.Key), false, 15)
+		theme.ProjectIcon(projectIconSpec(hub, row.Key), false, theme.IconMD).Style(theme.TextIcon(theme.TextMD))
 	case "provider":
-		theme.VendorLogo(row.Key, 16)
+		theme.VendorLogo(row.Key, theme.IconMD).Style(theme.TextIcon(theme.TextMD))
 	}
 }
 
@@ -272,7 +272,7 @@ func viewSessionsTable(st *State, hub *session.Hub, rows []gateway.UsageSessionR
 			}
 		})
 		item.Children(func() {
-			theme.ProjectIcon(projectIconSpec(hub, r.ProjectCwd), false, 15)
+			theme.ProjectIcon(projectIconSpec(hub, r.ProjectCwd), false, theme.IconMD).Style(theme.TextIcon(theme.TextMD))
 			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.SpaceHalf), s.Align(s.Start)).Children(func() {
 				ui.Text(title).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.SingleLine(true), s.Width(s.Fill), s.MinWidth(0))
 				chipLabel, chipFg, chipBg, hasChip := sourceChip(r.CostSource)

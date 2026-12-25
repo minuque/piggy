@@ -52,7 +52,7 @@ func viewProviderHeader(ts *theme.ThemeState, st *State, prov gateway.ProviderIt
 			s.Align(s.Center),
 			s.NoShrink(true),
 		).Children(func() {
-			theme.VendorLogo(prov.ID, 20)
+			theme.VendorLogo(prov.ID, theme.IconXL)
 		})
 		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.Space1)).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
@@ -114,7 +114,7 @@ func viewProviderActions(st *State, hub *session.Hub, prov gateway.ProviderItem)
 				if testing {
 					col = theme.Cyan
 				}
-				theme.GlyphFor(testBtn, "link", 16, col)
+				theme.GlyphFor(testBtn, "link", theme.IconMD, col).Style(theme.TextIcon(theme.TextSM))
 				ui.Text(testLabel).Style(theme.Text(theme.TextSM), s.FontWeight(500))
 			})
 		}
@@ -189,7 +189,7 @@ func viewProviderConnection(ts *theme.ThemeState, st *State, hub *session.Hub, a
 					st.BumpData()
 				})
 				btn.Children(func() {
-					theme.StaticIcon(iconName, 14, s.Palette.TextMuted)
+					theme.StaticIcon(iconName, theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextSM))
 					ui.Text(lbl).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))
 				})
 			}
@@ -221,14 +221,14 @@ func viewProviderConnection(ts *theme.ThemeState, st *State, hub *session.Hub, a
 							pui.APIKeyDraft.Set("")
 							pui.EditingKey.Set(true)
 						})
-						editBtn.Children(func() { theme.StaticIcon("pen", 14, s.Palette.TextMuted) })
+						editBtn.Children(func() { theme.StaticIcon("pen", theme.IconMD, s.Palette.TextMuted) })
 						if act.CopyText != nil {
 							copyBtn := ui.ButtonBase().Key("pcopykey:"+prov.ID).Label(locales.ProviderCopyKey()).Tooltip(locales.ProviderCopyKey()).Style(
 								s.Width(theme.ControlMD), s.Height(theme.ControlMD), s.Radius(theme.RadiusSM), s.Justify(s.Center), s.Align(s.Center), s.Cursor(s.CursorPointer), s.Hover(s.Background(theme.HoverBg)),
 							).OnClick(func() {
 								copyProviderKey(st, hub, act, prov.ID)
 							})
-							copyBtn.Children(func() { theme.StaticIcon("copy", 14, s.Palette.TextMuted) })
+							copyBtn.Children(func() { theme.StaticIcon("copy", theme.IconMD, s.Palette.TextMuted) })
 						}
 						ui.Spacer()
 						switchBtn()
@@ -341,7 +341,7 @@ func viewProviderLoginPanel(ts *theme.ThemeState, st *State, hub *session.Hub, a
 		s.NoShrink(true),
 	).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-			theme.StaticIcon(statusIcon, 16, statusCol)
+			theme.StaticIcon(statusIcon, theme.IconMD, statusCol).Style(theme.TextIcon(theme.TextMD))
 			ui.Text(statusText).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.TextColor(statusCol), s.Grow(1))
 		})
 		if login.Instruction != "" {
@@ -366,7 +366,7 @@ func viewProviderLoginPanel(ts *theme.ThemeState, st *State, hub *session.Hub, a
 			})
 			btn.Children(func() {
 				ui.Text(locales.ProviderOpenAuthPage()).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.TextColor(theme.Cyan))
-				theme.StaticIcon("external-link", 14, theme.Cyan)
+				theme.StaticIcon("external-link", theme.IconMD, theme.Cyan).Style(theme.TextIcon(theme.TextMD))
 			})
 		}
 		for i, code := range login.DeviceCodes {

@@ -198,7 +198,7 @@ func viewNoteLayer(ts *theme.ThemeState, st *State, root ui.Element) {
 		panel.Children(func() {
 			btn := kit.SmallGhostButton("").Key("note-add").Label(locales.NoteAdd())
 			btn.Children(func() {
-				theme.StaticIconFor(btn, "quote", 14, style.Palette.TextMuted, style.Palette.Text)
+				theme.StaticIconFor(btn, "quote", theme.IconMD, style.Palette.TextMuted, style.Palette.Text).Style(theme.TextIcon(theme.TextSM))
 				ui.Text(locales.NoteAdd())
 			})
 			btn.OnClick(func() {

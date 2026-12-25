@@ -233,7 +233,7 @@ func keybindingRow(spec keybindingSpec, b gateway.Keybinding, all []gateway.Keyb
 				if custom {
 					reset := ui.ButtonBase().Key("kb-reset:"+b.ID).Label(locales.CommonResetDefault()).Tooltip(locales.CommonResetDefault()).
 						Style(s.Width(theme.ControlSM), s.Height(theme.ControlSM), s.Radius(theme.RadiusSM), s.Justify(s.Center), s.Align(s.Center), s.NoShrink(true), s.Hover(s.Background(theme.HoverBg)))
-					reset.Children(func() { theme.MutedGlyphFor(reset, "undo-2", 14) })
+					reset.Children(func() { theme.MutedGlyphFor(reset, "undo-2", theme.IconMD) })
 					reset.OnClick(func() { resetKey(b.ID) })
 				}
 			})

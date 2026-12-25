@@ -95,7 +95,7 @@ func viewFooterProject(st *State, act Actions, narrow func() bool) {
 		}
 	})
 	btn.Children(func() {
-		theme.StaticIconFor(btn, "folder", 14, s.Palette.TextMuted, s.Palette.Text)
+		theme.StaticIconFor(btn, "folder", theme.IconMD, s.Palette.TextMuted, s.Palette.Text).Style(theme.TextIcon(theme.TextMD))
 		ui.Show(func() bool { return !narrow() }, func() {
 			ui.Text(projectName).Style(
 				theme.Text(theme.TextMD),
@@ -153,7 +153,7 @@ func viewFooterBranch(ts *theme.ThemeState, st *State, hub *session.Hub, act Act
 			}
 		})
 	btn.Children(func() {
-		theme.StaticIconFor(btn, "git-branch", 14, s.Palette.TextMuted, s.Palette.Text)
+		theme.StaticIconFor(btn, "git-branch", theme.IconMD, s.Palette.TextMuted, s.Palette.Text).Style(theme.TextIcon(theme.TextMD))
 		ui.Text(func() string { return branchDisplay(st.WorkspaceGitSig.Get()) }).Style(
 			theme.Text(theme.TextMD),
 			s.TextColor(s.Palette.TextMuted),
@@ -240,7 +240,7 @@ func viewEditingQueuedBanner(st *State, hub *session.Hub) {
 			s.BorderColor(theme.BorderSubtle),
 			s.NoShrink(true),
 		).Children(func() {
-			theme.StaticIcon("square-pen", 14, s.Palette.TextMuted)
+			theme.StaticIcon("square-pen", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextSM))
 			ui.Text(func() string {
 				idx := st.EditingQueueIndexSig.Get()
 				if idx <= 0 {

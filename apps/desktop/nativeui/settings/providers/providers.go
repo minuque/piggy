@@ -206,7 +206,7 @@ func viewProviderRail(st *State, hub *session.Hub) {
 				pui.Creating.Set(true)
 			})
 			addBtn.Children(func() {
-				theme.StaticIcon("plus", 14, s.Palette.Accent)
+				theme.StaticIcon("plus", theme.IconMD, s.Palette.Accent).Style(theme.TextIcon(theme.TextMD))
 				ui.Text(locales.ProviderAdd()).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.TextColor(s.Palette.Text))
 			})
 		})
@@ -246,7 +246,7 @@ func viewProviderRailRow(st *State, hub *session.Hub, prov gateway.ProviderItem)
 	})
 	btn.Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-			theme.VendorLogo(prov.ID, 16)
+			theme.VendorLogo(prov.ID, theme.IconMD).Style(theme.TextIcon(theme.TextMD))
 			kit.CutTip(ui.Text(prov.Name).Style(
 				s.Grow(1),
 				s.MinWidth(0),

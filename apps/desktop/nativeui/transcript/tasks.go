@@ -18,11 +18,11 @@ import (
 func taskIndicator(status string) {
 	switch status {
 	case "running":
-		theme.StaticIcon("circle-dashed", 14, theme.Cyan)
+		theme.StaticIcon("circle-dashed", theme.IconMD, theme.Cyan).Style(theme.TextIcon(theme.TextMD))
 	case "completed":
-		theme.StaticIcon("check", 14, style.Palette.Success)
+		theme.StaticIcon("check", theme.IconMD, style.Palette.Success).Style(theme.TextIcon(theme.TextMD))
 	case "failed":
-		theme.StaticIcon("x", 14, style.Palette.Danger)
+		theme.StaticIcon("x", theme.IconMD, style.Palette.Danger).Style(theme.TextIcon(theme.TextMD))
 	default:
 		ui.Box().Style(style.Width(6), style.Height(6), style.Radius(theme.RadiusFull), style.Background(style.Palette.TextMuted), style.NoShrink(true))
 	}
@@ -148,7 +148,7 @@ func viewToolTaskCard(ts *theme.ThemeState, hub *session.Hub, key string, entry 
 						)
 					}
 					if canOpen {
-						theme.StaticIconFor(rowEl, "chevron-right", 14, style.Palette.TextMuted, style.Palette.Text)
+						theme.StaticIconFor(rowEl, "chevron-right", theme.IconMD, style.Palette.TextMuted, style.Palette.Text).Style(theme.TextIcon(theme.TextMD))
 					}
 				})
 			}

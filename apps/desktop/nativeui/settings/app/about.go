@@ -157,7 +157,7 @@ func viewAboutUpdateButton(act Actions, up AppUpdateInfo) {
 	btn := kit.PrimaryButton("").Key("update-check").Label(label).OnClick(act.Updater.Check)
 	btn.Children(func() {
 		ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-			theme.GlyphFor(btn, icon, 15, fg)
+			theme.GlyphFor(btn, icon, theme.IconMD, fg).Style(theme.TextIcon(theme.TextMD))
 			ui.Text(label).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.TextColor(fg))
 		})
 	})
@@ -239,7 +239,7 @@ func aboutLinkRow(ts *theme.ThemeState, key, title, desc, trailing string, trail
 				ui.Text(trailing).Style(attrs...)
 			}
 			if trailingIcon != "" {
-				theme.StaticIconFor(btn, trailingIcon, 14, s.Palette.TextMuted, s.Palette.Text)
+				theme.StaticIconFor(btn, trailingIcon, theme.IconMD, s.Palette.TextMuted, s.Palette.Text).Style(theme.TextIcon(theme.TextSM))
 			}
 		})
 	})

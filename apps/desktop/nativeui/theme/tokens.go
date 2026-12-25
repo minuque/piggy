@@ -52,6 +52,14 @@ const (
 )
 
 const (
+	IconSM  = 10
+	IconMD  = 14
+	IconLG  = 16
+	IconXL  = 18
+	Icon2XL = 24
+)
+
+const (
 	MotionFast = 120 * time.Millisecond
 	MotionBase = 200 * time.Millisecond
 	MotionSlow = 300 * time.Millisecond

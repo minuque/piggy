@@ -72,7 +72,7 @@ func viewShelves(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions)
 							more := ui.ButtonBase().Key("archived-load-more").Label(locales.SidebarShowMore(rem)).Style(
 								style.Width(style.Fill),
 								style.Height(theme.ControlMD),
-								style.Padding(0, theme.Space2, 0, theme.Space7),
+								style.Padding(func() style.Edges { return style.Pad(0, theme.Space2, 0, titleIndent(ts)) }),
 								style.Justify(style.Start),
 								style.Align(style.Center),
 								style.Cursor(style.CursorPointer),
@@ -115,7 +115,8 @@ func shelfSummaryTrigger(tr ui.Element, key, label string, countFn func() int, e
 			return fmt.Sprintf("%s (%d)", label, countFn())
 		}).Style(theme.Text(theme.TextSM), style.FontWeight(500), style.NoShrink(true))
 		ui.Spacer()
-		theme.StaticIconFor(tr, "chevron-right", 14, style.Palette.TextMuted, style.Palette.Text).Style(
+		theme.StaticIconFor(tr, "chevron-right", theme.IconMD, style.Palette.TextMuted, style.Palette.Text).Style(
+			theme.TextIcon(theme.TextSM),
 			ui.Animate(shelfChevronTx),
 			style.Dynamic(func() style.Attr {
 				if expanded.Get() {
@@ -303,7 +304,7 @@ func viewFooter(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) 
 				}
 			})
 			usageBtn.Children(func() {
-				theme.StaticIconFor(usageBtn, "bar-chart-2", 18, style.Palette.TextMuted, style.Palette.Text)
+				theme.StaticIconFor(usageBtn, "bar-chart-2", theme.IconXL, style.Palette.TextMuted, style.Palette.Text)
 			})
 			theme.ShortcutTooltip(ts, usageBtn, locales.UsageTitle, kit.KeybindingHint(hub.KeyFor, "piggy.usage.toggle"))
 			if act.HasPickDirectory && act.PickAndCreate != nil {

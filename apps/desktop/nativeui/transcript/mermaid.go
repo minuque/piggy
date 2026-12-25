@@ -346,7 +346,7 @@ func mermaidPillButton(key, icon string, label func() string, onClick func()) ui
 		).
 		OnClick(onClick)
 	return b.Children(func() {
-		theme.StaticIconFor(b, icon, 14, style.Palette.TextMuted, style.Palette.Text)
+		theme.StaticIconFor(b, icon, theme.IconMD, style.Palette.TextMuted, style.Palette.Text)
 	})
 }
 

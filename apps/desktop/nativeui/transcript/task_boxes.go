@@ -158,13 +158,13 @@ func viewTaskBoxRowWithDialog(ts *theme.ThemeState, st *State, hub *session.Hub,
 			}) {
 				switch {
 				case lead.kind == session.WorkTerminal || lead.kind == session.WorkBashTask:
-					theme.StaticIcon("square-terminal", 14, style.Palette.TextMuted)
+					theme.StaticIcon("square-terminal", theme.IconMD, style.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
 				case lead.provider != "" || lead.modelID != "":
-					theme.ModelLogo(lead.provider, lead.modelID, 14)
+					theme.ModelLogo(lead.provider, lead.modelID, theme.IconMD).Style(theme.TextIcon(theme.TextMD))
 				case lead.kind == session.WorkDispatch:
-					theme.StaticIcon("clipboard-check", 14, style.Palette.TextMuted)
+					theme.StaticIcon("clipboard-check", theme.IconMD, style.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
 				default:
-					theme.StaticIcon("bot", 14, style.Palette.TextMuted)
+					theme.StaticIcon("bot", theme.IconMD, style.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
 				}
 			})
 			ui.Text(func() string { return itemMemo.Get().Title }).Style(
@@ -305,7 +305,7 @@ func viewTaskBoxRowWithDialog(ts *theme.ThemeState, st *State, hub *session.Hub,
 
 		ui.DynamicOn(func() session.WorkItemStatus { return itemMemo.Get().Status }, func(status session.WorkItemStatus) {
 			icon, col := workStatusIcon(status)
-			theme.StaticIcon(icon, 14, col)
+			theme.StaticIcon(icon, theme.IconMD, col).Style(theme.TextIcon(theme.TextSM))
 		})
 	})
 }

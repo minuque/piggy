@@ -213,7 +213,7 @@ func navButton(key, icon, label string, onClick func()) {
 		s.Hover(s.Background(theme.MediaHover)),
 	).OnClick(onClick).Children(func() {
 		if icon != "" {
-			theme.StaticIcon(icon, 16, theme.White)
+			theme.StaticIcon(icon, theme.IconMD, theme.White).Style(theme.TextIcon(theme.TextLG))
 		}
 		ui.Text(label).Style(theme.Text(theme.TextLG), s.FontWeight(500), s.TextColor(theme.White))
 	})

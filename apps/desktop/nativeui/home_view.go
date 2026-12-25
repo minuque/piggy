@@ -259,7 +259,7 @@ func (w *Workbench) viewHomeProjectTrigger(name, activeCwd string) {
 								w.switchHomeProject(proj.Cwd)
 							})
 							row.Children(func() {
-								theme.ProjectIcon(sidebar.ProjectIconSpec(w.hub, proj.Cwd), false, 15)
+								theme.ProjectIcon(sidebar.ProjectIconSpec(w.hub, proj.Cwd), false, theme.IconMD).Style(theme.TextIcon(theme.TextMD))
 								kit.CutTip(ui.Text(proj.Name).Style(
 									theme.Text(theme.TextMD),
 									style.TextColor(style.Palette.Text),
@@ -268,7 +268,7 @@ func (w *Workbench) viewHomeProjectTrigger(name, activeCwd string) {
 									style.MinWidth(0),
 								))
 								if selected {
-									theme.StaticIcon("check", 14, style.Palette.Accent)
+									theme.StaticIcon("check", theme.IconMD, style.Palette.Accent).Style(theme.TextIcon(theme.TextMD))
 								}
 							})
 						}
@@ -301,7 +301,7 @@ func (w *Workbench) viewHomeProjectTrigger(name, activeCwd string) {
 						w.pickAndAddWorkspace()
 					})
 					add.Children(func() {
-						theme.StaticIcon("folder-plus", 14, style.Palette.TextMuted)
+						theme.StaticIcon("folder-plus", theme.IconMD, style.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
 						ui.Text(locales.HomePickProject()).Style(theme.Text(theme.TextMD))
 					})
 				})

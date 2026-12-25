@@ -71,7 +71,7 @@ func viewMcpConfigTab(ts *theme.ThemeState, st *State, hub *session.Hub, srv gat
 			s.Overflow(s.Clip),
 		).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Padding(theme.Space3, theme.Space4, theme.Space1, theme.Space4), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-				theme.StaticIcon("triangle-alert", 14, s.Palette.Danger)
+				theme.StaticIcon("triangle-alert", theme.IconMD, s.Palette.Danger).Style(theme.TextIcon(theme.TextMD))
 				ui.Text(locales.McpDangerTitle()).Style(theme.Text(theme.TextMD), s.FontWeight(500))
 			})
 			if srv.Transport == "http" && status.Kind == "connected" {
@@ -197,7 +197,7 @@ func viewMcpInherited(st *State, hub *session.Hub, srv gateway.McpServerItem) {
 				s.Width(theme.ControlXL), s.Height(theme.ControlXL), s.Radius(theme.RadiusMD), s.Background(theme.SurfaceCard),
 				s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Justify(s.Center), s.Align(s.Center), s.NoShrink(true),
 			).Children(func() {
-				theme.StaticIcon("plug", 18, s.Palette.TextMuted)
+				theme.StaticIcon("plug", theme.IconXL, s.Palette.TextMuted)
 			})
 			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.Space1)).Children(func() {
 				kit.CutTip(ui.Text(srv.Name).Style(theme.Text(theme.TextXL), s.FontWeight(600), s.MaxLines(1)))
@@ -216,7 +216,7 @@ func viewMcpInherited(st *State, hub *session.Hub, srv gateway.McpServerItem) {
 			s.Background(theme.SurfaceCard), s.BorderWidth(1), s.BorderColor(s.Palette.Border),
 		).Children(func() {
 			ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-				theme.StaticIcon("info", 16, s.Palette.TextMuted)
+				theme.StaticIcon("info", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
 				ui.Text(locales.McpInheritedInfo()).Style(theme.Text(theme.TextMD), s.TextColor(s.Palette.Text), s.Grow(1))
 			})
 			ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Justify(s.End)).Children(func() {

@@ -83,7 +83,7 @@ func viewShellRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSl
 						style.NoShrink(true),
 					).Children(func() {
 						if running {
-							theme.StaticIcon("circle-dashed", 14, theme.Cyan)
+							theme.StaticIcon("circle-dashed", theme.IconMD, theme.Cyan).Style(theme.TextIcon(theme.TextSM))
 						}
 						if it.ExcludeFromContext {
 							ui.Text(locales.ShellExcluded()+" · ").Style(

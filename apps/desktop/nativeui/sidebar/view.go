@@ -40,14 +40,14 @@ func ProjectIconSpec(hub *session.Hub, cwd string) theme.ProjectIconSpec {
 	return theme.ProjectIconSpec(ic)
 }
 
-func projectIconView(st *State, hub *session.Hub, cwd string, expanded func() bool, size func() float32) {
+func projectIconView(st *State, hub *session.Hub, cwd string, expanded func() bool, textSize func() float32) {
 	ui.Dynamic(func() {
 		st.IconsRev.Get()
 		isExp := false
 		if expanded != nil {
 			isExp = expanded()
 		}
-		theme.ProjectIcon(ProjectIconSpec(hub, cwd), isExp, size())
+		theme.ProjectIcon(ProjectIconSpec(hub, cwd), isExp, theme.InlineIconSize(textSize()))
 	})
 }
 
@@ -66,12 +66,20 @@ func dirFontSize(ts *theme.ThemeState) float32 {
 	return max(11, bodyFontSize(ts)-1)
 }
 
+func leadIconSize(ts *theme.ThemeState) float32 {
+	return theme.InlineIconSize(dirFontSize(ts))
+}
+
+func titleIndent(ts *theme.ThemeState) float32 {
+	return theme.Space2 + leadIconSize(ts) + theme.Space2
+}
+
 func statusFontSize(ts *theme.ThemeState) float32 {
 	return max(11, dirFontSize(ts)-1)
 }
 
 func statusIconSize(ts *theme.ThemeState) float32 {
-	return theme.IconTier(statusFontSize(ts) + 2)
+	return theme.InlineIconSize(statusFontSize(ts))
 }
 
 func statusIconView(ts *theme.ThemeState, name string, col style.Color) {
@@ -231,7 +239,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 						case "header":
 							viewGroupHeader(ts, st, hub, act, row)
 						case "more":
-							viewMoreRow(st, hub, row)
+							viewMoreRow(ts, st, hub, row)
 						case "child":
 							viewChildRow(ts, st, hub, act, row)
 						default:
@@ -349,10 +357,10 @@ func viewScopeMenu(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 							st.ClearScope(hub)
 						})
 						allRow.Children(func() {
-							theme.StaticIcon("folder", theme.IconTier(dirSz), style.Palette.TextMuted)
+							theme.StaticIcon("folder", theme.InlineIconSize(dirSz), style.Palette.TextMuted)
 							ui.Text(locales.SidebarAllProjects()).Style(style.FontSize(dirSz), style.MaxLines(1), style.Grow(1))
 							ui.Show(allActive, func() {
-								theme.StaticIcon("check", 14, style.Palette.Accent)
+								theme.StaticIcon("check", theme.InlineIconSize(dirSz), style.Palette.Accent)
 							})
 						})
 					}
@@ -398,11 +406,11 @@ func viewScopeMenu(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 								st.ToggleScope(p.Cwd, hub)
 							})
 							pick.Children(func() {
-								theme.ProjectIcon(ProjectIconSpec(hub, p.Cwd), false, dirSz)
+								theme.ProjectIcon(ProjectIconSpec(hub, p.Cwd), false, theme.InlineIconSize(dirSz))
 								ui.Text(p.Name).Style(style.FontSize(dirSz), style.MaxLines(1), style.Grow(1), style.MinWidth(0))
 							})
 							ui.Show(isChecked, func() {
-								theme.StaticIcon("check", 14, style.Palette.Accent)
+								theme.StaticIcon("check", theme.InlineIconSize(dirSz), style.Palette.Accent)
 							})
 							if act.OpenProjectSettings != nil {
 								ui.Show(func() bool { return hovered.Get() || isChecked() }, func() {
@@ -421,7 +429,7 @@ func viewScopeMenu(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 										act.OpenProjectSettings(p.Cwd)
 									})
 									gear.Children(func() {
-										theme.StaticIconFor(gear, "settings", 14, style.Palette.TextMuted, style.Palette.Text)
+										theme.StaticIconFor(gear, "settings", theme.IconMD, style.Palette.TextMuted, style.Palette.Text)
 									})
 								})
 							}
@@ -449,9 +457,9 @@ func viewScopeMenu(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 									})
 									pinBtn.Children(func() {
 										ui.Show(func() bool { return isPinned && pinHovered.Get() }, func() {
-											theme.StaticIcon("pin-off", 14, style.Palette.Text)
+											theme.StaticIcon("pin-off", theme.IconMD, style.Palette.Text)
 										}, func() {
-											theme.StaticIconFor(pinBtn, pinIcon, 14, pinCol, style.Palette.Text)
+											theme.StaticIconFor(pinBtn, pinIcon, theme.IconMD, pinCol, style.Palette.Text)
 										})
 									})
 								})

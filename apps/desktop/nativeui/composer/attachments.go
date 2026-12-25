@@ -218,11 +218,11 @@ func viewFileAttachment(st *State, hub *session.Hub, a session.StagedAttachment)
 			).Children(func() {
 				switch {
 				case uploading:
-					theme.StaticIcon("circle-dashed", 16, theme.Cyan)
+					theme.StaticIcon("circle-dashed", theme.IconLG, theme.Cyan)
 				case failed:
-					theme.StaticIcon("circle-alert", 16, s.Palette.Danger)
+					theme.StaticIcon("circle-alert", theme.IconLG, s.Palette.Danger)
 				default:
-					theme.FileIcon(a.Name, false, 16)
+					theme.FileIcon(a.Name, false, theme.IconLG)
 				}
 			})
 			ui.Column().Style(s.MinWidth(0), s.Shrink(1)).Children(func() {
@@ -331,7 +331,7 @@ func viewImageAttachment(st *State, hub *session.Hub, act Actions, a session.Sta
 					s.Align(s.Center),
 					s.Background(theme.SurfaceCard.Alpha(0.55)),
 				).PassThrough(true).Children(func() {
-					theme.StaticIcon("circle-dashed", 16, theme.Cyan)
+					theme.StaticIcon("circle-dashed", theme.IconLG, theme.Cyan)
 				})
 			case failed:
 				ui.Box().Style(
@@ -344,7 +344,7 @@ func viewImageAttachment(st *State, hub *session.Hub, act Actions, a session.Sta
 					s.Align(s.Center),
 					s.Background(theme.SurfaceCard.Alpha(0.65)),
 				).PassThrough(true).Children(func() {
-					theme.StaticIcon("circle-alert", 16, s.Palette.Danger)
+					theme.StaticIcon("circle-alert", theme.IconLG, s.Palette.Danger)
 				})
 			}
 		})

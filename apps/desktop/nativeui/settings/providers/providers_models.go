@@ -170,7 +170,7 @@ func viewProviderModelsPreview(ts *theme.ThemeState, prov gateway.ProviderItem) 
 							title = m.ID
 						}
 						ui.Row().Style(s.Width(s.Fill), s.Padding(theme.Space2, theme.Space4), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-							theme.ModelLogo(prov.ID, m.ID, 15)
+							theme.ModelLogo(prov.ID, m.ID, theme.IconMD).Style(theme.TextIcon(theme.TextMD))
 							ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.SpaceHalf)).Children(func() {
 								kit.CutTip(ui.Text(title).Style(theme.Text(theme.TextMD), s.TextColor(s.Palette.TextMuted), s.SingleLine(true)))
 								viewModelMetaChips(ts, m, title)
@@ -197,7 +197,7 @@ func viewModelMetaChips(ts *theme.ThemeState, model gateway.ProviderModelItem, t
 			ui.Box().Label(label).Tooltip(label).Style(
 				s.Width(20), s.Height(18), s.Radius(theme.RadiusXS), s.Justify(s.Center), s.Align(s.Center), s.NoShrink(true), s.Background(s.Palette.SurfaceHover),
 			).Children(func() {
-				theme.StaticIcon(icon, 12, s.Palette.TextMuted)
+				theme.StaticIcon(icon, theme.IconMD, s.Palette.TextMuted)
 			})
 		}
 		if model.Reasoning {
@@ -248,7 +248,7 @@ func viewProviderModelRow(ts *theme.ThemeState, st *State, hub *session.Hub, pro
 		ui.Row().Style(s.Width(s.Fill), s.MinHeight(func() float32 { return ts.FontPx(modelRowHeight) }), s.Padding(theme.Space2, theme.Space3, theme.Space2, theme.Space4), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 			toggle := ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.Space2), s.Align(s.Center), s.Cursor(s.CursorPointer)).OnClick(toggleExpand)
 			toggle.Children(func() {
-				theme.ModelLogo(prov.ID, model.ID, 16)
+				theme.ModelLogo(prov.ID, model.ID, theme.IconMD).Style(theme.TextIcon(theme.TextMD))
 				ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.SpaceHalf)).Children(func() {
 					ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 						kit.CutTip(ui.Text(title).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.TextColor(titleCol), s.SingleLine(true)))
@@ -293,7 +293,7 @@ func viewProviderModelRow(ts *theme.ThemeState, st *State, hub *session.Hub, pro
 				hub.ToggleFavoriteModel(prov.ID, model.ID)
 			})
 			favBtn.Children(func() {
-				theme.GlyphFor(favBtn, "star", 14, favCol)
+				theme.GlyphFor(favBtn, "star", theme.IconMD, favCol)
 			})
 			testBtn := ui.ButtonBase().Key("ptestm:"+prov.ID+":"+model.ID).Label(locales.ProviderTestModel()).Tooltip(locales.ProviderTestModel()).Disabled(!model.Enabled || testing).Style(
 				s.Width(theme.ControlMD), s.Height(theme.ControlMD), s.Radius(theme.RadiusSM), s.Justify(s.Center), s.Align(s.Center), s.Cursor(s.CursorPointer), s.NoShrink(true), s.Hover(s.Background(theme.HoverBg)),
@@ -305,7 +305,7 @@ func viewProviderModelRow(ts *theme.ThemeState, st *State, hub *session.Hub, pro
 				if testing {
 					col = theme.Cyan
 				}
-				theme.GlyphFor(testBtn, "link", 16, col)
+				theme.GlyphFor(testBtn, "link", theme.IconLG, col)
 			})
 			en := ui.NewSignal(model.Enabled)
 			ui.Switch(en, "").Key("men:" + prov.ID + ":" + model.ID).Label(locales.ProviderModelEnabled(title)).OnChange(func() {
@@ -315,7 +315,7 @@ func viewProviderModelRow(ts *theme.ThemeState, st *State, hub *session.Hub, pro
 				s.Width(theme.ControlSM), s.Height(theme.ControlSM), s.Radius(theme.RadiusSM), s.Justify(s.Center), s.Align(s.Center), s.Cursor(s.CursorPointer), s.NoShrink(true), s.Hover(s.Background(theme.HoverBg)),
 			).OnClick(toggleExpand)
 			chevBtn.Children(func() {
-				shared.ExpandChevron(chevBtn, func() bool { return pui.ExpandedModelID.Get() == modelKey }, 13.5)
+				shared.ExpandChevron(chevBtn, func() bool { return pui.ExpandedModelID.Get() == modelKey }, theme.IconMD)
 			})
 		})
 		ui.Show(func() bool { return pui.ExpandedModelID.Get() == modelKey }, func() {
@@ -416,7 +416,7 @@ func viewModelParamsForm(ts *theme.ThemeState, st *State, hub *session.Hub, prov
 			s.Gap(theme.Space2), s.Align(s.Center), s.Padding(theme.SpaceHalf, 0), s.Cursor(s.CursorPointer),
 		).Children(func() {
 			ui.Text(locales.ProviderAdvancedParams()).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.TextColor(s.Palette.TextMuted))
-			shared.ExpandChevron(cp.Trigger, d.AdvancedOpen.Get, 13)
+			shared.ExpandChevron(cp.Trigger, d.AdvancedOpen.Get, theme.IconMD).Style(theme.TextIcon(theme.TextMD))
 			ui.Dynamic(func() {
 				pui.ParamsRev.Get()
 				n := len(d.Sampling)
@@ -459,7 +459,7 @@ func viewModelParamsForm(ts *theme.ThemeState, st *State, hub *session.Hub, prov
 						pui.bumpParams()
 					})
 					addBtn.Children(func() {
-						theme.StaticIcon("plus", 12, s.Palette.Accent)
+						theme.StaticIcon("plus", theme.IconMD, s.Palette.Accent).Style(theme.TextIcon(theme.TextSM))
 						ui.Text(locales.ProviderAddParam()).Style(theme.Text(theme.TextSM))
 					})
 				})
@@ -492,7 +492,7 @@ func viewModelParamsForm(ts *theme.ThemeState, st *State, hub *session.Hub, prov
 								d.Sampling = slices.Delete(d.Sampling, idx, idx+1)
 								pui.bumpParams()
 							})
-							rm.Children(func() { theme.DangerGlyphFor(rm, "trash", 14) })
+							rm.Children(func() { theme.DangerGlyphFor(rm, "trash", theme.IconMD) })
 						})
 					}
 				})

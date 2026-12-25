@@ -161,6 +161,14 @@ var controlTokens = []themeToken[float32]{
 	{"ControlXL", theme.ControlXL},
 }
 
+var iconTokens = []themeToken[float32]{
+	{"IconSM", theme.IconSM},
+	{"IconMD", theme.IconMD},
+	{"IconLG", theme.IconLG},
+	{"IconXL", theme.IconXL},
+	{"Icon2XL", theme.Icon2XL},
+}
+
 var motionTokens = []themeToken[time.Duration]{
 	{"MotionFast", theme.MotionFast},
 	{"MotionBase", theme.MotionBase},
@@ -345,6 +353,13 @@ func viewSizeTokens() {
 		for _, tk := range controlTokens {
 			tokenRow(tk.name, px(tk.value), func() {
 				ui.Box().Style(s.Width(tokenNameWidth), s.Height(tk.value), s.Radius(theme.RadiusSM), s.Background(s.Palette.SurfaceHover))
+			})
+		}
+	})
+	tokenSection("图标尺寸", func() {
+		for _, tk := range iconTokens {
+			tokenRow(tk.name, px(tk.value), func() {
+				theme.StaticIcon("check", tk.value, s.Palette.Text)
 			})
 		}
 	})

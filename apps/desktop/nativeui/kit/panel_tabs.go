@@ -114,7 +114,7 @@ func tabsArrow(show func() bool, icon, label string, atEnd func() bool, onClick 
 		btn := ui.ButtonBase().Label(label).Disabled(atEnd).
 			Style(s.Width(20), s.Height(theme.ControlSM), s.Padding(0), s.NoShrink(true), s.Justify(s.Center), s.Align(s.Center), s.Cursor(s.CursorPointer)).
 			OnClick(onClick)
-		btn.Children(func() { theme.MutedGlyphFor(btn, icon, 14) })
+		btn.Children(func() { theme.MutedGlyphFor(btn, icon, theme.IconMD) })
 	})
 }
 
@@ -170,7 +170,7 @@ func panelTabList[T any](sp PanelTabsSpec[T], view ui.Element, off, contentW *ui
 				tab.ContextMenu(func(m *ui.Menu) { panelTabMenu(sp, item, m) })
 				tab.Children(func() {
 					sp.Content(item, active)
-					theme.AsCloseButton(tabs.CloseButton().Key(sp.Key+"-close:"+id).Style(s.Width(16), s.Height(16), s.Radius(theme.RadiusXS)), 12)
+					theme.AsCloseButton(tabs.CloseButton().Key(sp.Key+"-close:"+id).Style(s.Width(16), s.Height(16), s.Radius(theme.RadiusXS)), theme.IconMD)
 				})
 			}
 		})

@@ -67,9 +67,9 @@ func ProjectPinButton(key, name string, pinned bool, onClick func()) {
 	).OnHover(hovered.Set).OnClick(onClick)
 	btn.Children(func() {
 		ui.Show(func() bool { return pinned && hovered.Get() }, func() {
-			theme.StaticIcon("pin-off", 14, s.Palette.Text)
+			theme.StaticIcon("pin-off", theme.IconMD, s.Palette.Text)
 		}, func() {
-			theme.StaticIconFor(btn, "pin", 14, col, s.Palette.Text)
+			theme.StaticIconFor(btn, "pin", theme.IconMD, col, s.Palette.Text)
 		})
 	})
 }
@@ -111,11 +111,11 @@ func ViewScopePicker(ts *theme.ThemeState, host *Host, hub *session.Hub, act Act
 			host.PrefsRev.Get()
 			label := allLabel
 			if cwd != "" {
-				theme.ProjectIcon(ProjectIconSpec(host, cwd), false, 15)
+				theme.ProjectIcon(ProjectIconSpec(host, cwd), false, theme.IconMD).Style(theme.TextIcon(theme.TextXL))
 				label = session.ProjectName(cwd)
 			}
 			ui.Text(label).Style(theme.Text(theme.TextXL), s.FontWeight(600))
-			theme.StaticIcon("chevron-down", 14, s.Palette.TextMuted)
+			theme.StaticIcon("chevron-down", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextXL))
 		})
 	})
 
@@ -171,7 +171,7 @@ func ViewScopePicker(ts *theme.ThemeState, host *Host, hub *session.Hub, act Act
 							allOpt.Children(func() {
 								ui.Text(allLabel).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.Grow(1))
 								if cur == "" {
-									theme.StaticIcon("check", 14, s.Palette.Accent)
+									theme.StaticIcon("check", theme.IconMD, s.Palette.Accent).Style(theme.TextIcon(theme.TextMD))
 								}
 							})
 						}
@@ -211,14 +211,14 @@ func ViewScopePicker(ts *theme.ThemeState, host *Host, hub *session.Hub, act Act
 									host.SelectScope(hub, p.Cwd)
 								})
 								pick.Children(func() {
-									theme.ProjectIcon(ProjectIconSpec(host, p.Cwd), false, 14)
+									theme.ProjectIcon(ProjectIconSpec(host, p.Cwd), false, theme.IconMD).Style(theme.TextIcon(theme.TextMD))
 									ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.SpaceHalf)).Children(func() {
 										kit.CutTip(ui.Text(p.Name).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.MaxLines(1)))
 										kit.CutTip(ui.Text(p.Cwd).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.MaxLines(1)))
 									})
 								})
 								if selected {
-									theme.StaticIcon("check", 14, s.Palette.Accent)
+									theme.StaticIcon("check", theme.IconMD, s.Palette.Accent).Style(theme.TextIcon(theme.TextMD))
 								}
 								ui.Show(func() bool { return isPinned || hovered.Get() }, func() {
 									ProjectPinButton("scope-pin:"+p.Cwd, p.Name, isPinned, func() {

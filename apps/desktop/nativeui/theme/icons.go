@@ -35,17 +35,17 @@ func iconButton(icon, label string, size, pad float32, tint ...s.Color) ui.Eleme
 func IconButtonLabel(icon string, label func() string, tint ...s.Color) ui.Element {
 	b := ui.Button("").Label(label).Tooltip(label).Style(ghostIconStyle(IconButtonPad))
 	if len(tint) > 0 {
-		return b.Children(func() { GlyphFor(b, icon, 18, tint[0]) })
+		return b.Children(func() { GlyphFor(b, icon, IconXL, tint[0]) })
 	}
-	return b.Children(func() { MutedGlyphFor(b, icon, 18) })
+	return b.Children(func() { MutedGlyphFor(b, icon, IconXL) })
 }
 
 func IconButton(icon, label string, tint ...s.Color) ui.Element {
-	return iconButton(icon, label, 18, IconButtonPad, tint...)
+	return iconButton(icon, label, IconXL, IconButtonPad, tint...)
 }
 
 func SmallIconButton(icon, label string, tint ...s.Color) ui.Element {
-	return iconButton(icon, label, 14, smallIconButtonPad, tint...)
+	return iconButton(icon, label, IconMD, smallIconButtonPad, tint...)
 }
 
 func AsCloseButton(b ui.Element, glyph float32) ui.Element {
@@ -60,11 +60,11 @@ func AsCloseButton(b ui.Element, glyph float32) ui.Element {
 }
 
 func CloseButton(label string) ui.Element {
-	return AsCloseButton(ui.Button("").Label(label).Tooltip(label).Style(s.Padding(IconButtonPad)), 18)
+	return AsCloseButton(ui.Button("").Label(label).Tooltip(label).Style(s.Padding(IconButtonPad)), IconXL)
 }
 
 func SmallCloseButton(label string) ui.Element {
-	return AsCloseButton(ui.Button("").Label(label).Tooltip(label).Style(s.Padding(smallIconButtonPad)), 14)
+	return AsCloseButton(ui.Button("").Label(label).Tooltip(label).Style(s.Padding(smallIconButtonPad)), IconMD)
 }
 
 func IconButtonFunc(iconFn, labelFn func() string, accentFn func() bool) ui.Element {
@@ -73,7 +73,7 @@ func IconButtonFunc(iconFn, labelFn func() string, accentFn func() bool) ui.Elem
 	}
 	b := ui.Button("").Label(labelFn).Tooltip(labelFn).Style(ghostIconStyle(IconButtonPad))
 	return b.Children(func() {
-		GlyphDynamic(iconFn, 18, func() s.Color {
+		GlyphDynamic(iconFn, IconXL, func() s.Color {
 			if accentFn() {
 				return s.Palette.Accent
 			}
@@ -145,11 +145,11 @@ func CopyIconButtonSized(size, pad float32, onCopy func()) ui.Element {
 }
 
 func CopyIconButton(onCopy func()) ui.Element {
-	return CopyIconButtonSized(18, IconButtonPad, onCopy)
+	return CopyIconButtonSized(IconXL, IconButtonPad, onCopy)
 }
 
 func SmallCopyIconButton(onCopy func()) ui.Element {
-	return CopyIconButtonSized(14, smallIconButtonPad, onCopy)
+	return CopyIconButtonSized(IconMD, smallIconButtonPad, onCopy)
 }
 
 var iconTiers = [...]float32{12, 14, 16, 18, 24}
@@ -162,6 +162,30 @@ func IconTier(px float32) float32 {
 		}
 	}
 	return best
+}
+
+func InlineIconSize(text float32) float32 {
+	return IconTier(text + 2)
+}
+
+func InlineIcon(text func() float32) s.Attr {
+	size := func() float32 { return InlineIconSize(text()) }
+	return s.Of(s.Width(size), s.Height(size))
+}
+
+func shownSide(box ui.Element, initial float32) func() float32 {
+	shown := box.Size()
+	return func() float32 {
+		if w := shown.Get().Width; w > 0 {
+			return w
+		}
+		return initial
+	}
+}
+
+func TextIcon(size float32) s.Attr {
+	c := ui.Current()
+	return InlineIcon(func() float32 { return ScalePx(c.Theme().FontSize, size) })
 }
 
 func abs32(v float32) float32 {

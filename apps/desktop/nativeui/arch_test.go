@@ -127,6 +127,7 @@ var rawTokenPatterns = map[string]*regexp.Regexp{
 	"gap":       regexp.MustCompile(`\b(?:s|style)\.Gap\([1-9]`),
 	"spacing":   regexp.MustCompile(`\b(?:s|style)\.(?:Padding|Margin|Pad)\((?:[^()]*,\s*)?-?[1-9]\d*\s*[,)]`),
 	"color":     regexp.MustCompile(`\b(?:s|style)\.(?:Hex\("|RGBA?\()`),
+	"icon size": regexp.MustCompile(`\b(?:(?:Static|Still|Muted|Danger)?(?:Icon|Glyph)(?:For|Func|ForFunc)?|GlyphDynamic|ProjectIcon|ProjectGlyph|VendorLogo|ModelLogo|FileIcon|FolderIcon|DisclosureChevron|ExpandChevron)\((?:[^()]|\([^()]*\))*,\s*\d+(?:\.\d+)?\s*[,)]`),
 	"shadow":    regexp.MustCompile(`\bBoxShadow\{`),
 }
 

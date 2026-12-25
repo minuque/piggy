@@ -62,7 +62,7 @@ func rowAction(icon, label string) ui.Element {
 		style.Justify(style.Center),
 		style.Align(style.Center),
 	)
-	return b.Children(func() { theme.MutedGlyphFor(b, icon, 14) })
+	return b.Children(func() { theme.MutedGlyphFor(b, icon, theme.IconMD) })
 }
 
 func stopRowAction(label string) ui.Element {
@@ -78,7 +78,7 @@ func stopRowAction(label string) ui.Element {
 		style.Pressed(style.Background(style.Transparent)),
 	)
 	return b.Children(func() {
-		theme.StaticIconFor(b, "square", 16, style.Palette.TextMuted, style.Palette.Danger).Style(style.MarginRight(-3.3))
+		theme.StaticIconFor(b, "square", theme.IconLG, style.Palette.TextMuted, style.Palette.Danger).Style(style.MarginRight(-3.3))
 	})
 }
 
@@ -161,7 +161,7 @@ func viewGroupHeader(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 		}
 		hdr.Children(func() {
 			if !row.Project {
-				theme.StaticIcon("pin", 14, style.Palette.TextMuted)
+				theme.StaticIcon("pin", theme.IconMD, style.Palette.TextMuted).Style(theme.TextIcon(theme.TextSM))
 				ui.Text(fmt.Sprintf("%s (%d)", locales.SidebarPinned(), row.Count)).Style(
 					theme.Text(theme.TextSM),
 					style.FontWeight(500),
@@ -197,11 +197,11 @@ func viewGroupHeader(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 				})
 			})
 			if row.Pinned {
-				theme.StaticIcon("pin", 12, style.Palette.TextMuted)
+				theme.StaticIcon("pin", theme.IconMD, style.Palette.TextMuted).Style(theme.InlineIcon(func() float32 { return dirFontSize(ts) }))
 			}
 			ui.Show(func() bool { return isCollapsed() && row.HiddenState != "" }, func() {
 				if ic, col := kit.StateIcon(row.HiddenState); ic != "" {
-					theme.StaticIcon(ic, 14, col)
+					theme.StaticIcon(ic, theme.IconMD, col).Style(theme.InlineIcon(func() float32 { return dirFontSize(ts) }))
 				}
 			})
 			if row.Cwd != "" {
@@ -213,7 +213,8 @@ func viewGroupHeader(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 					}).Label(locales.SidebarProjectActions()).Style(style.Padding(0), style.NoShrink(true))
 				})
 			}
-			theme.StaticIcon("chevron-right", 14, style.Palette.TextMuted).Style(
+			theme.StaticIcon("chevron-right", theme.IconMD, style.Palette.TextMuted).Style(
+				theme.InlineIcon(func() float32 { return dirFontSize(ts) }),
 				ui.Animate(shelfChevronTx),
 				style.Dynamic(func() style.Attr {
 					if !isCollapsed() {
@@ -226,11 +227,11 @@ func viewGroupHeader(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 	})
 }
 
-func viewMoreRow(st *State, hub *session.Hub, row RowItem) {
+func viewMoreRow(ts *theme.ThemeState, st *State, hub *session.Hub, row RowItem) {
 	btn := ui.ButtonBase().Key("more:"+row.Label).Label(locales.SidebarShowMore(row.Count)).Style(
 		style.Width(style.Fill),
 		style.Height(theme.ControlMD),
-		style.Padding(0, theme.Space2, 0, theme.Space7),
+		style.Padding(func() style.Edges { return style.Pad(0, theme.Space2, 0, titleIndent(ts)) }),
 		style.Justify(style.Start),
 		style.Align(style.Center),
 		style.Radius(theme.RadiusSM),
@@ -249,16 +250,18 @@ func viewFolderSessionRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 	s := item.Session
 	hovered := ui.NewSignal(false)
 	isActive := func() bool { return st.SelectedSel.Is(s.ID) }
-	leftPad := float32(28)
 	showProjectIcon := item.Pinned && !item.HasChildren
-	if item.HasChildren || showProjectIcon {
-		leftPad = 8
+	leftPad := func() float32 {
+		if item.HasChildren || showProjectIcon {
+			return theme.Space2
+		}
+		return titleIndent(ts)
 	}
 
 	attrs := []style.Attr{
 		style.Width(style.Fill),
 		style.Height(rowHeight),
-		style.Padding(0, theme.Space2, 0, leftPad),
+		style.Padding(func() style.Edges { return style.Pad(0, theme.Space2, 0, leftPad()) }),
 		style.Gap(theme.Space2),
 		style.Radius(theme.RadiusMD),
 		style.Align(style.Center),
@@ -272,7 +275,7 @@ func viewFolderSessionRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 				p.StrokeDashed(r, style.Palette.Warning.Alpha(0.42), 8, 1)
 			}
 			if item.Indent > 0 {
-				drawTreeBranch(p, r, item.HasNextSibling)
+				drawTreeBranch(p, r, leadIconSize(ts), item.HasNextSibling)
 			}
 		})
 	}
@@ -286,7 +289,7 @@ func viewFolderSessionRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 				}
 				return locales.CommonCollapse()
 			}).Style(
-				style.Width(14),
+				style.Width(func() float32 { return leadIconSize(ts) }),
 				style.Height(rowHeight),
 				style.Padding(0),
 				style.Justify(style.Center),
@@ -297,7 +300,8 @@ func viewFolderSessionRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 				st.ToggleFolded(s.ID, hub)
 			})
 			fold.Children(func() {
-				theme.StaticIconFor(fold, "chevron-right", 14, style.Palette.TextMuted, style.Palette.Text).Style(
+				theme.StaticIconFor(fold, "chevron-right", theme.IconMD, style.Palette.TextMuted, style.Palette.Text).Style(
+					theme.InlineIcon(func() float32 { return dirFontSize(ts) }),
 					ui.Animate(shelfChevronTx),
 					style.Dynamic(func() style.Attr {
 						if st.IsFolded(s.ID, hub) {
@@ -309,17 +313,15 @@ func viewFolderSessionRow(ts *theme.ThemeState, st *State, hub *session.Hub, act
 			})
 		}
 		if showProjectIcon {
-			ui.Box().Style(style.Width(13), style.Align(style.Center), style.Justify(style.Center), style.NoShrink(true)).Children(func() {
-				projectIconView(st, hub, s.ProjectDir(), nil, func() float32 { return 13 })
-			})
+			projectIconView(st, hub, s.ProjectDir(), nil, func() float32 { return dirFontSize(ts) })
 		}
 		if item.Indent > 0 {
-			theme.GlyphFunc(func() string { return "split" }, 14, func() style.Color {
+			theme.GlyphFunc(func() string { return "split" }, theme.IconMD, func() style.Color {
 				if isActive() || hovered.Get() {
 					return style.Palette.Text
 				}
 				return style.Palette.TextMuted
-			})
+			}).Style(theme.InlineIcon(func() float32 { return bodyFontSize(ts) }))
 		}
 		renameableTitle(ts, st, hub, s.ID, 26, func() {
 			clippedTitle(st, s.ID, item.Title,
@@ -376,7 +378,7 @@ func viewFolderSessionTrailing(ts *theme.ThemeState, st *State, hub *session.Hub
 			if ic, col := kit.StateIcon(item.State); ic != "" {
 				statusIconView(ts, ic, col)
 			} else if item.IsFork && item.Indent == 0 {
-				theme.Glyph("split", 12, style.Palette.TextMuted)
+				theme.Glyph("split", theme.IconMD, style.Palette.TextMuted).Style(theme.InlineIcon(func() float32 { return statusFontSize(ts) }))
 			}
 			updatedAt := s.UpdatedAt
 			if updatedAt == 0 {
@@ -428,9 +430,9 @@ func viewInboxSessionCard(ts *theme.ThemeState, st *State, hub *session.Hub, act
 				})
 				pinBtn.Children(func() {
 					ui.Show(pinHover.Get, func() {
-						theme.StaticIcon("pin-off", 12, style.Palette.Text)
+						theme.StaticIcon("pin-off", theme.IconMD, style.Palette.Text).Style(theme.InlineIcon(func() float32 { return dirFontSize(ts) }))
 					}, func() {
-						theme.StaticIcon("pin", 12, style.Palette.TextMuted)
+						theme.StaticIcon("pin", theme.IconMD, style.Palette.TextMuted).Style(theme.InlineIcon(func() float32 { return dirFontSize(ts) }))
 					})
 				})
 			}

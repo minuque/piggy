@@ -93,7 +93,7 @@ func viewStashFooterButton(ts *theme.ThemeState, st *State, hub *session.Hub, ca
 			st.StashOpen.Set(!st.StashOpen.Peek())
 		})
 		btn.Children(func() {
-			theme.StaticIcon("bookmark", 14, s.Palette.TextMuted)
+			theme.StaticIcon("bookmark", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
 			ui.Text(func() string { return strconv.Itoa(len(st.StashEntriesSig.Get())) }).
 				Style(
 					theme.Text(theme.TextMD),
@@ -132,7 +132,7 @@ func viewStashPanel(ts *theme.ThemeState, st *State, hub *session.Hub, anchor ui
 				}
 				ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space1)).Children(func() {
 					ui.Row().Style(s.Width(s.Fill), s.Padding(theme.Space1, theme.Space2), s.Align(s.Center), s.Gap(theme.Space2)).Children(func() {
-						theme.StaticIcon("bookmark", 13, s.Palette.TextMuted)
+						theme.StaticIcon("bookmark", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextSM))
 						ui.Text(locales.ComposerStash()).
 							Style(
 								theme.Text(theme.TextSM),
@@ -196,7 +196,7 @@ func viewStashRow(ts *theme.ThemeState, st *State, hub *session.Hub, entry sessi
 		}
 	})
 	restore.Children(func() {
-		theme.Glyph("file-text", 14, s.Palette.TextMuted)
+		theme.Glyph("file-text", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
 		ui.Text(stashSnippet(entry)).
 			Style(
 				theme.Text(theme.TextMD),
@@ -207,7 +207,7 @@ func viewStashRow(ts *theme.ThemeState, st *State, hub *session.Hub, entry sessi
 			)
 		if entry.AttachmentCount > 0 {
 			ui.Row().Style(s.Gap(theme.Space1), s.Align(s.Center), s.NoShrink(true)).Children(func() {
-				theme.StaticIcon("paperclip", 12, s.Palette.TextMuted)
+				theme.StaticIcon("paperclip", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextSM))
 				ui.Text(locales.ComposerStashAttachments(entry.AttachmentCount)).
 					Style(
 						theme.Text(theme.TextSM),
@@ -242,6 +242,6 @@ func viewStashRow(ts *theme.ThemeState, st *State, hub *session.Hub, entry sessi
 		}
 	})
 	del.Children(func() {
-		theme.StaticIconFor(del, "trash-2", 14, s.Palette.TextMuted, s.Palette.Danger)
+		theme.StaticIconFor(del, "trash-2", theme.IconMD, s.Palette.TextMuted, s.Palette.Danger)
 	})
 }

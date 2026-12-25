@@ -176,7 +176,7 @@ func viewPiCoreGroup(ts *theme.ThemeState, st *State, act Actions) {
 
 func viewPiCoreRow(ts *theme.ThemeState, st *State, act Actions) {
 	ui.Row().Key("row-pi-core").Style(s.Width(s.Fill), s.Padding(theme.Space3, theme.Space4), s.Gap(theme.Space3), s.Align(s.Center)).Children(func() {
-		theme.VendorLogo("pi", 36).Tooltip(func() string {
+		theme.VendorLogo("pi", theme.ControlXL).Tooltip(func() string {
 			root := act.PiUpdateState().Root
 			if root == "" {
 				return "—"
@@ -221,10 +221,10 @@ func viewPiCoreTrigger(ts *theme.ThemeState, st *State, act Actions) {
 					s.Width(theme.ControlSM), s.Height(theme.ControlSM), s.Radius(theme.RadiusSM), s.NoShrink(true),
 					s.Background(bg), s.Justify(s.Center), s.Align(s.Center),
 				).Children(func() {
-					theme.StaticIcon(icon, 14, fg)
+					theme.StaticIcon(icon, theme.IconMD, fg)
 				})
 			}
-			theme.StaticIcon("chevron-down", 12, s.Palette.TextMuted)
+			theme.StaticIcon("chevron-down", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextSM))
 		})
 	})
 	ui.PopoverBase(trigger, st.PiPopOpen, func(panel ui.Element) {
@@ -330,7 +330,7 @@ func viewPiUpdateCTA(act Actions, info PiUpdateInfo) {
 		)
 		btn.Children(func() {
 			ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-				theme.StaticIcon("rotate-cw", 14, theme.Cyan)
+				theme.StaticIcon("rotate-cw", theme.IconMD, theme.Cyan).Style(theme.TextIcon(theme.TextLG))
 				ui.Text(locales.PiUpdating()).Style(theme.Text(theme.TextLG), s.TextColor(s.Palette.TextMuted))
 			})
 		})
@@ -343,7 +343,7 @@ func viewPiUpdateCTA(act Actions, info PiUpdateInfo) {
 		)
 		btn.Children(func() {
 			ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-				theme.StaticIcon("lock", 14, s.Palette.TextMuted)
+				theme.StaticIcon("lock", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
 				ui.Text(locales.PiCustomManaged()).Style(theme.Text(theme.TextMD), s.TextColor(s.Palette.TextMuted))
 			})
 		})

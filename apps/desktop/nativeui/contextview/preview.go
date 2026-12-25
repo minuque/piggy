@@ -202,7 +202,7 @@ func viewPreviewTopBar(ts *theme.ThemeState, st *State, filter *ui.Signal[string
 			s.BorderColor(s.Palette.Border),
 			s.Align(s.Center),
 		).Children(func() {
-			theme.Glyph("search", 14, s.Palette.TextMuted)
+			theme.Glyph("search", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
 			ui.TextInput(filter).
 				Placeholder(locales.ContextPreviewSearchPlaceholder()).
 				Key("context-preview-search").
@@ -219,7 +219,7 @@ func viewPreviewTopBar(ts *theme.ThemeState, st *State, filter *ui.Signal[string
 			ui.Show(func() bool { return strings.TrimSpace(filter.Get()) != "" }, func() {
 				clearBtn := ui.ButtonBase().Key("context-preview-search-clear").Label(locales.CommonClearSearch()).
 					Style(s.Width(20), s.Height(20), s.Radius(theme.RadiusLG), s.Justify(s.Center), s.Align(s.Center), s.Hover(s.Background(theme.HoverBg)))
-				clearBtn.Children(func() { theme.MutedGlyphFor(clearBtn, "x", 12) })
+				clearBtn.Children(func() { theme.MutedGlyphFor(clearBtn, "x", theme.IconMD) })
 				clearBtn.OnClick(func() { filter.Set("") })
 			})
 		})
@@ -271,7 +271,7 @@ func viewPreviewNavBar(ts *theme.ThemeState, st *State, preview *ui.Signal[*gate
 			listOpen.Set(!listOpen.Peek())
 		})
 		toggleBtn.Children(func() {
-			theme.MutedGlyphFor(toggleBtn, "sidebar", 16)
+			theme.MutedGlyphFor(toggleBtn, "sidebar", theme.IconLG)
 		})
 		ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Overflow(s.ScrollX), s.Align(s.Center)).Children(func() {
 			tabs := ui.TabsBase(sel)

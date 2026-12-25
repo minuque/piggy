@@ -168,7 +168,7 @@ func RetryButton(label string, busy func() bool, onClick func()) ui.Element {
 		return busy != nil && busy()
 	}).Style(append(buttonMaterial(c, ButtonSecondary, ButtonMedium), s.Align(s.Center))...).OnClick(onClick)
 	return btn.Children(func() {
-		spinningReloadGlyph(14, s.Palette.Text, busy)
+		spinningReloadGlyph(theme.IconMD, s.Palette.Text, busy).Style(theme.TextIcon(theme.TextMD))
 		ui.Text(label).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.TextColor(s.Palette.Text))
 	})
 }
@@ -178,7 +178,7 @@ func GhostRetryButton(label string, busy func() bool, onClick func()) ui.Element
 		return busy != nil && busy()
 	}).Style(append(ghostMaterial(ui.Current(), ButtonSmall), s.Align(s.Center))...).OnClick(onClick)
 	return btn.Children(func() {
-		spinningReloadGlyph(12, s.Palette.TextMuted, busy)
+		spinningReloadGlyph(theme.IconMD, s.Palette.TextMuted, busy).Style(theme.TextIcon(theme.TextSM))
 		ui.Text(label)
 	})
 }

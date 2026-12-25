@@ -140,7 +140,7 @@ func viewTopBar(ts *theme.ThemeState, st *State, hub *session.Hub) {
 		s.NoShrink(true),
 	).Children(func() {
 		ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center), s.NoShrink(true)).Children(func() {
-			theme.StaticIcon("bar-chart-2", 18, s.Palette.Accent)
+			theme.StaticIcon("bar-chart-2", theme.IconMD, s.Palette.Accent).Style(theme.TextIcon(theme.TextXL))
 			ui.Text(locales.UsageTitle()).Style(theme.Text(theme.TextXL), s.FontWeight(600), s.NoWrap(true))
 		})
 		rangeLabels := make([]string, len(rangeKeys))
@@ -190,7 +190,7 @@ func viewTopBar(ts *theme.ThemeState, st *State, hub *session.Hub) {
 			st.OpenPricingDialog("")
 		})
 		pricingBtn.Children(func() {
-			theme.StaticIconFor(pricingBtn, "scale", 18, s.Palette.TextMuted, s.Palette.Text)
+			theme.StaticIconFor(pricingBtn, "scale", theme.IconXL, s.Palette.TextMuted, s.Palette.Text)
 		})
 		theme.ShortcutTooltip(ts, pricingBtn, locales.UsagePricingTitle, nil)
 		refreshBtn := theme.IconButton("rotate-cw", locales.CommonRefresh()).Key("usage-refresh").OnClick(func() {
@@ -219,7 +219,7 @@ func viewBody(ts *theme.ThemeState, st *State, hub *session.Hub, data *gateway.U
 				if len(data.UnpricedModels) > 0 {
 					firstUnpriced := data.UnpricedModels[0]
 					ui.Row().Style(s.ColumnSpan(-1), s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-						theme.StaticIcon("circle-alert", 14, s.Palette.Warning)
+						theme.StaticIcon("circle-alert", theme.IconMD, s.Palette.Warning).Style(theme.TextIcon(theme.TextXS))
 						ui.Text(locales.UsageUnpricedNotice(strings.Join(data.UnpricedModels, ", "))).
 							Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.Warning), s.MaxLines(1), s.Grow(1), s.MinWidth(0))
 						kit.SmallButton(kit.ButtonSecondary, locales.UsageOpenPricing()).

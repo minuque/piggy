@@ -84,7 +84,7 @@ func viewShellLead() {
 		s.Align(s.Center),
 		s.NoShrink(true),
 	).Children(func() {
-		theme.StaticIcon("terminal", 16, theme.Cyan)
+		theme.StaticIcon("terminal", theme.IconLG, theme.Cyan)
 	})
 }
 

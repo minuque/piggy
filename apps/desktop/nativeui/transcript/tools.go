@@ -188,7 +188,7 @@ func viewToolGroupSlot(ts *theme.ThemeState, st *State, hub *session.Hub, slot *
 							style.FontFeatures("tnum"),
 						)
 					})
-					viewDisclosureChevron(tr, open, 14)
+					viewDisclosureChevron(tr, open, theme.IconMD).Style(theme.InlineIcon(ts.ProcessSize))
 				})
 				ui.Spacer()
 				ui.Dynamic(func() {
@@ -377,7 +377,7 @@ func viewThoughtStep(acc *ui.AccordionParts, ts *theme.ThemeState, st *State, hu
 				)
 			})
 			durText()
-			viewDisclosureChevron(tr, open, 14)
+			viewDisclosureChevron(tr, open, theme.IconMD).Style(theme.InlineIcon(ts.ProcessSize))
 		})
 		cp.Panel(func(panel ui.Element) {
 			panel.Style(style.Width(style.Fill), style.Padding(0, theme.Space3, theme.Space2, theme.Space3), collapsePanelMotion())

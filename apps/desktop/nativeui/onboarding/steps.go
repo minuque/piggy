@@ -130,11 +130,11 @@ func runtimeCheckRow(act Actions, rt RuntimeStatus, item RuntimeCheck) {
 		ui.Box().Style(s.Margin(theme.SpaceHalf, 0, 0, 0), s.NoShrink(true)).Children(func() {
 			switch {
 			case active:
-				ringSpinner(16, theme.Cyan)
+				ringSpinner(theme.IconLG, theme.Cyan).Style(theme.TextIcon(theme.TextLG))
 			case item.OK:
-				theme.StaticIcon("check", 16, s.Palette.Success)
+				theme.StaticIcon("check", theme.IconMD, s.Palette.Success).Style(theme.TextIcon(theme.TextLG))
 			default:
-				theme.StaticIcon("download", 16, s.Palette.TextMuted)
+				theme.StaticIcon("download", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextLG))
 			}
 		})
 		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.SpaceHalf)).Children(func() {
@@ -320,7 +320,7 @@ func projectStep(st *State, act Actions) {
 			text = locales.OnboardingScanWithVersion(scan.piVersion, scan.providers, scan.sessions)
 		}
 		ui.Row().Key("ob-scan").Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-			theme.StaticIcon("check", 16, s.Palette.Success)
+			theme.StaticIcon("check", theme.IconMD, s.Palette.Success).Style(theme.TextIcon(theme.TextMD))
 			ui.Text(text).Style(theme.Text(theme.TextMD), s.TextColor(s.Palette.TextMuted), s.MinWidth(0))
 		})
 	}
@@ -381,7 +381,7 @@ func folderDropZone(st *State, act Actions) {
 		p.StrokeDashed(r, col, theme.RadiusXL, 1.5)
 	})
 	zone.OnClick(func() { pickFolder(st, act) }).Children(func() {
-		theme.StaticIcon("folder-open", 24, s.Palette.TextMuted)
+		theme.StaticIcon("folder-open", theme.Icon2XL, s.Palette.TextMuted)
 		ui.Text(locales.OnboardingDropFolder()).Style(theme.Text(theme.TextLG), s.TextColor(s.Palette.TextMuted))
 	})
 }
@@ -401,7 +401,7 @@ func projectRowButton(st *State, act Actions, row projectRow, active bool) {
 		s.Background(bg),
 		s.Hover(s.Background(theme.HoverBg)),
 	).OnClick(func() { st.selectedProject.Set(row.cwd) }).Children(func() {
-		theme.StaticIcon("folder", 16, s.Palette.TextMuted)
+		theme.StaticIcon("folder", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
 		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.SpaceHalf)).Children(func() {
 			ui.Text(row.name).Style(theme.Text(theme.TextMD), s.FontWeight(600), s.SingleLine(true))
 			ui.Text(row.cwd).Style(s.Font(monoFont(act)), theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))

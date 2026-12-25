@@ -223,7 +223,7 @@ func viewThumbnails(st *State, keyPrefix string, specs []ToolThumbSpec, thumbW, 
 						style.Align(style.Center),
 						style.Justify(style.Center),
 					).Children(func() {
-						theme.StaticIcon("circle-dashed", 14, theme.Cyan)
+						theme.StaticIcon("circle-dashed", theme.IconMD, theme.Cyan)
 					})
 					continue
 				}

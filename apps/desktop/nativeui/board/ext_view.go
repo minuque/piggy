@@ -73,9 +73,9 @@ func viewBanner(st *State, bn Banner) {
 					s.Align(align),
 				).Children(func() {
 					if i == 0 {
-						theme.StaticIcon("activity", 14, theme.Cyan)
+						theme.StaticIcon("activity", theme.IconMD, theme.Cyan).Style(theme.TextIcon(theme.TextMD))
 					} else {
-						ui.Box().Style(s.Width(14), s.NoShrink(true))
+						ui.Box().Style(theme.TextIcon(theme.TextMD), s.NoShrink(true))
 					}
 					ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.SpaceHalf)).Children(func() {
 						for _, line := range lines {

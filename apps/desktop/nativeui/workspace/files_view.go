@@ -162,15 +162,15 @@ func viewTreeRow(ts *theme.ThemeState, hub *session.Hub, anim *treeAnim, p strin
 			style.Align(style.Center),
 		}, attrs...)...).Children(func() {
 			ui.DynamicOn(ts.UISize.Get, func(size float32) {
-				arrow := theme.IconTier(theme.ScalePx(size, 12))
+				icon := theme.InlineIconSize(theme.ScalePx(size, theme.TextMD))
 				ui.Box().Style(style.Width(float32(r.Depth())*theme.ScalePx(size, treeIndentPx)), style.NoShrink(true))
 				if isDir {
-					kit.DisclosureChevron(ui.Element{}, r.Expanded, arrow)
-					theme.FolderIcon(r.Expanded, theme.ScalePx(size, 16))
+					kit.DisclosureChevron(ui.Element{}, r.Expanded, icon)
+					theme.FolderIcon(r.Expanded, icon)
 					return
 				}
-				ui.Box().Style(style.Width(arrow), style.NoShrink(true))
-				theme.FileIcon(p, false, theme.ScalePx(size, 16))
+				ui.Box().Style(style.Width(icon), style.NoShrink(true))
+				theme.FileIcon(p, false, icon)
 			})
 			content()
 		})
@@ -181,7 +181,7 @@ func viewTreeRow(ts *theme.ThemeState, hub *session.Hub, anim *treeAnim, p strin
 		style.Cursor(style.CursorPointer),
 	).Draw(func(p *ui.Painter, rc ui.Rect) {
 		size := ts.UISize.Peek()
-		indent, lead := theme.ScalePx(size, treeIndentPx), ts.FontPx(treeGapPx)+theme.ScalePx(size, 6)
+		indent, lead := theme.ScalePx(size, treeIndentPx), ts.FontPx(treeGapPx)+theme.InlineIconSize(theme.ScalePx(size, theme.TextMD))/2
 		for i := range r.Depth() {
 			x := rc.X + lead + float32(i)*indent
 			p.Line(x, rc.Y, x, rc.Y+rc.H+theme.SpaceHalf, 1, theme.TreeGuide)
@@ -259,7 +259,7 @@ func viewFilteredFileResults(ts *theme.ThemeState, st *State, hub *session.Hub) 
 				}
 				st.OpenFile(hub, entry.Path, 0)
 			}).Children(func() {
-				theme.FileIcon(entry.Path, isDir, 13.5)
+				theme.FileIcon(entry.Path, isDir, theme.IconMD).Style(theme.TextIcon(theme.TextSM))
 				ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(theme.SpaceHalf)).Children(func() {
 					kit.CutTip(ui.Text(base).Style(
 						style.Font(ts.MonoFont),
@@ -325,7 +325,7 @@ func viewContentSearchResults(ts *theme.ThemeState, st *State, hub *session.Hub,
 					st.OpenFile(hub, match.Path, match.Line)
 				}).Children(func() {
 					ui.Row().Style(style.Width(style.Fill), style.Gap(theme.Space1), style.Align(style.Center)).Children(func() {
-						theme.FileIcon(match.Path, false, 12.5)
+						theme.FileIcon(match.Path, false, theme.IconMD).Style(theme.TextIcon(theme.TextSM))
 						kit.CutTip(ui.Text(base).Style(
 							style.Font(ts.MonoFont),
 							theme.Text(theme.TextSM),
@@ -386,7 +386,7 @@ func viewFileReaderHead(ts *theme.ThemeState, st *State, hub *session.Hub, actio
 					}
 				},
 				Content: func(p string, active bool) {
-					theme.FileIcon(p, false, ts.FontPx(13))
+					theme.FileIcon(p, false, theme.IconMD).Style(theme.TextIcon(theme.TextSM))
 					kit.PanelTabFileTitle(fileTabTitle(p, st.OpenFiles.Peek()), active, 160, func() style.Attr { return style.Font(ts.MonoFont()) })
 				},
 			})

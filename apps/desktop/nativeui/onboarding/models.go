@@ -67,10 +67,10 @@ func providerGrid(st *State, act Actions, pills []gateway.ProviderItem, activeID
 				selectProvider(st, act, item.ID)
 			})
 			tile.Children(func() {
-				providerIcon(item, 16)
+				providerIcon(item, theme.TextMD)
 				ui.Text(item.Name).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
 				if item.Status.Configured {
-					theme.StaticIcon("check", 14, s.Palette.Success)
+					theme.StaticIcon("check", theme.IconMD, s.Palette.Success).Style(theme.TextIcon(theme.TextMD))
 				}
 			})
 		}
@@ -82,7 +82,7 @@ func providerGrid(st *State, act Actions, pills []gateway.ProviderItem, activeID
 	}
 	others = append(others, func() {
 		gridTile("ob-providers-more", locales.OnboardingMoreProviders(), false, func() { st.providerPalette.Open.Set(true) }).Children(func() {
-			theme.StaticIcon("ellipsis", 16, s.Palette.TextMuted)
+			theme.StaticIcon("ellipsis", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
 			ui.Text(locales.OnboardingMoreProviders()).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
 		})
 	})
@@ -131,7 +131,7 @@ func gridTile(key, label string, active bool, onClick func()) ui.Element {
 
 func chosenModelRow(p gateway.ProviderItem, m gateway.ProviderModelItem) {
 	ui.Row().Key("ob-chosen-model").Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-		theme.ModelLogo(p.ID, m.ID, 16)
+		theme.ModelLogo(p.ID, m.ID, theme.IconMD).Style(theme.TextIcon(theme.TextLG))
 		ui.Text(modelTitle(m)).Style(theme.Text(theme.TextLG), s.FontWeight(500), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
 	})
 }
@@ -154,7 +154,7 @@ func providerPalette(st *State, act Actions) {
 			item := kit.PaletteItem{
 				ID:    p.ID,
 				Title: p.Name,
-				Icon:  func() { providerIcon(p, 18) },
+				Icon:  func() { providerIcon(p, theme.TextLG) },
 			}
 			if methods := authMethods(p); methods != "" {
 				item.Detail = func() {
@@ -197,12 +197,12 @@ func authMethods(p gateway.ProviderItem) string {
 	return strings.Join(methods, " · ")
 }
 
-func providerIcon(p gateway.ProviderItem, size float32) {
+func providerIcon(p gateway.ProviderItem, textSize float32) {
 	if p.Kind == kindNewCustom || (p.Kind == "custom" && theme.VendorFamily(p.ID) != "ollama") {
-		theme.StaticIcon("plug", size, s.Palette.TextMuted)
+		theme.StaticIcon("plug", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(textSize))
 		return
 	}
-	theme.VendorLogo(p.ID, size)
+	theme.VendorLogo(p.ID, theme.IconMD).Style(theme.TextIcon(textSize))
 }
 
 func rankedProviders(list []gateway.ProviderItem) []gateway.ProviderItem {
@@ -228,7 +228,7 @@ func providerAuth(st *State, act Actions, p gateway.ProviderItem) {
 	if p.Status.Configured {
 		if src := sourceLabel(p.Status.Source); src != "" {
 			ui.Row().Key("ob-detected").Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-				theme.StaticIcon("check", 16, s.Palette.Success)
+				theme.StaticIcon("check", theme.IconMD, s.Palette.Success).Style(theme.TextIcon(theme.TextMD))
 				ui.Text(locales.OnboardingDetected(src)).Style(theme.Text(theme.TextMD), s.TextColor(s.Palette.TextMuted), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
 			})
 		}
@@ -261,7 +261,7 @@ func loginProgress(st *State, act Actions, login loginState) {
 	if status != "" {
 		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 			if login.phase == "running" {
-				ringSpinner(13, theme.Cyan)
+				ringSpinner(theme.IconMD, theme.Cyan).Style(theme.TextIcon(theme.TextMD))
 			} else {
 				ui.Box().Style(s.Width(7), s.Height(7), s.Radius(theme.RadiusXS), s.Background(col))
 			}
@@ -459,9 +459,9 @@ func pingButton(st *State, act Actions, p gateway.ProviderItem) {
 		s.NoShrink(true),
 	).OnClick(func() { connectProvider(st, act, p) }).Children(func() {
 		if ping.phase == "running" {
-			ringSpinner(13, theme.Cyan)
+			ringSpinner(theme.IconMD, theme.Cyan).Style(theme.TextIcon(theme.TextMD))
 		} else {
-			theme.StaticIcon("zap", 14, iconCol)
+			theme.StaticIcon("zap", theme.IconMD, iconCol).Style(theme.TextIcon(theme.TextMD))
 		}
 		ui.Text(label).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.TextColor(textCol))
 	})

@@ -372,7 +372,7 @@ func viewAttachButton(ts *theme.ThemeState, st *State, act Actions) {
 			s.Hover(s.Background(theme.HoverBg)),
 		)
 	btn.Children(func() {
-		theme.MutedGlyphFor(btn, "plus", 18)
+		theme.MutedGlyphFor(btn, "plus", theme.IconXL)
 	})
 	theme.ShortcutTooltip(ts, btn, locales.ComposerAddAttachment, func() string { return "" })
 	btn.OnClick(func() {
@@ -434,7 +434,7 @@ func viewDraftActions(ts *theme.ThemeState, st *State, hub *session.Hub, hasPayl
 					theme.ShortcutEntry{Label: locales.ComposerQueue, Keys: kit.FixedKeyHint("enter")},
 					theme.ShortcutEntry{Label: locales.ComposerSteer, Keys: kit.FixedKeyHint("ctrl+enter")},
 				)
-				queue.Children(func() { theme.GlyphFor(queue, "list-plus", 16, s.Palette.AccentText) })
+				queue.Children(func() { theme.GlyphFor(queue, "list-plus", theme.IconLG, s.Palette.AccentText) })
 				queue.OnClick(func() {
 					hub.SubmitTextWithMode(st.Draft(), false)
 					st.GuardSend()
@@ -485,9 +485,9 @@ func viewStopButton(ts *theme.ThemeState, st *State, hub *session.Hub) {
 	}, kit.KeybindingHint(hub.KeyFor, "piggy.interrupt"))
 	stop.Children(func() {
 		ui.Show(stopping, func() {
-			theme.StaticIcon("circle-dashed", 16, s.Palette.TextMuted)
+			theme.StaticIcon("circle-dashed", theme.IconLG, s.Palette.TextMuted)
 		}, func() {
-			theme.StaticIcon("square", 14, s.Palette.AccentText)
+			theme.StaticIcon("square", theme.IconMD, s.Palette.AccentText)
 		})
 	})
 	stop.OnClick(func() {
@@ -512,7 +512,7 @@ func viewSendButton(ts *theme.ThemeState, key, icon string, label func() string,
 			}),
 		).Disabled(func() bool { return !canSend() })
 	send.Children(func() {
-		theme.GlyphForFunc(send, func() string { return icon }, 18, func() s.Color {
+		theme.GlyphForFunc(send, func() string { return icon }, theme.IconXL, func() s.Color {
 			if canSend() {
 				return s.Palette.AccentText
 			}

@@ -33,7 +33,7 @@ func viewOpenTerminal(st *State, key string, entry *session.ToolCallEntry) {
 			style.Gap(theme.Space2),
 			style.Align(style.Center),
 		).Children(func() {
-			theme.StaticIcon("square", 12, style.Palette.TextMuted)
+			theme.StaticIcon("square", theme.IconMD, style.Palette.TextMuted).Style(theme.TextIcon(theme.TextSM))
 			ui.Text(locales.TerminalClosed()).Style(theme.Text(theme.TextSM), style.TextColor(style.Palette.TextMuted))
 		})
 	})

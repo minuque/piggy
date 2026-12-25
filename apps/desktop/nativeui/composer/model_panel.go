@@ -107,7 +107,7 @@ func ModelPicker(ts *theme.ThemeState, hub *session.Hub, sp ModelPickerSpec) {
 	btn.Children(func() {
 		ui.Row().Style(s.Gap(theme.Space1), s.Align(s.Center)).Children(func() {
 			ui.DynamicOn(sp.Current, func(cur gateway.ModelRef) {
-				theme.ModelLogo(cur.Provider, cur.ID, 14)
+				theme.ModelLogo(cur.Provider, cur.ID, theme.IconMD).Style(theme.TextIcon(sp.TitleSize))
 			})
 			kit.CutTip(ui.Text(func() string {
 				sp.Rev()
@@ -160,7 +160,7 @@ func ModelPicker(ts *theme.ThemeState, hub *session.Hub, sp ModelPickerSpec) {
 			).OnClick(func() {
 				sp.Open.Set(!sp.Open.Peek())
 			}).Children(func() {
-				theme.StaticIcon("triangle-alert", 14, s.Palette.Warning)
+				theme.StaticIcon("triangle-alert", theme.IconMD, s.Palette.Warning)
 			})
 		})
 	}
@@ -281,11 +281,11 @@ func viewModelScopeBar(hub *session.Hub, sp ModelPickerSpec, scope *ui.Signal[st
 									if on {
 										col = s.Palette.Warning
 									}
-									theme.Glyph("star", 16, col)
+									theme.Glyph("star", theme.IconLG, col)
 								})
 								return
 							}
-							theme.VendorLogo(id, 16)
+							theme.VendorLogo(id, theme.IconLG)
 						})
 					}
 				})
@@ -303,7 +303,7 @@ func viewModelScopeBar(hub *session.Hub, sp ModelPickerSpec, scope *ui.Signal[st
 func viewModelSearchSlot(ts *theme.ThemeState, sp ModelPickerSpec) {
 	k := sp.KeyPrefix
 	ui.Row().Style(s.Width(s.Fill), s.Height(theme.ControlXL), s.Padding(0, theme.Space3), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-		theme.Glyph("search", 16, s.Palette.TextMuted)
+		theme.Glyph("search", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
 		ui.TextInput(sp.Filter).
 			Placeholder(locales.ModelSearchPlaceholder()).
 			Key(k+"model-filter").
@@ -328,7 +328,7 @@ func viewModelSearchSlot(ts *theme.ThemeState, sp ModelPickerSpec) {
 					s.Hover(s.Background(theme.HoverBg)),
 				)
 			clearBtn.Children(func() {
-				theme.MutedGlyphFor(clearBtn, "x", 14)
+				theme.MutedGlyphFor(clearBtn, "x", theme.IconMD)
 			})
 			clearBtn.OnClick(func() {
 				sp.Filter.Set("")
@@ -414,9 +414,9 @@ func viewModelGroupHeader(sp ModelPickerSpec, provider string) {
 	ui.Row().Key(sp.KeyPrefix+"pgrp:"+provider).Style(s.Width(s.Fill), s.Padding(theme.Space2, theme.Space3, theme.Space1, theme.Space3), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 		label := locales.ModelFavorites()
 		if provider == favoritesScope {
-			theme.Glyph("star", 12, s.Palette.Warning)
+			theme.Glyph("star", theme.IconMD, s.Palette.Warning).Style(theme.TextIcon(theme.TextSM))
 		} else {
-			theme.VendorLogo(provider, 13)
+			theme.VendorLogo(provider, theme.IconMD).Style(theme.TextIcon(theme.TextSM))
 			label = theme.VendorDisplayName(provider)
 		}
 		ui.Text(label).Style(theme.Text(theme.TextSM), s.FontWeight(600), s.TextColor(s.Palette.TextMuted))
@@ -504,7 +504,7 @@ func viewModelRow(ts *theme.ThemeState, hub *session.Hub, sp ModelPickerSpec, r 
 			weight = s.Medium
 		}
 		pick.Children(func() {
-			theme.ModelLogo(m.Provider, m.ID, 16)
+			theme.ModelLogo(m.Provider, m.ID, theme.IconMD).Style(theme.TextIcon(theme.TextMD))
 			title := modelDisplayTitle(&m, m.ID)
 			kit.MiddleText(title, kit.IDTail(title, 12), func() s.Attr { return s.Of(s.FontSize(ts.FontPx(theme.TextMD)), s.FontWeight(weight)) }, s.TextColor(s.Palette.Text))
 		})
@@ -514,7 +514,7 @@ func viewModelRow(ts *theme.ThemeState, hub *session.Hub, sp ModelPickerSpec, r 
 		})
 
 		if active {
-			theme.Glyph("check", 16, s.Palette.Text)
+			theme.Glyph("check", theme.IconMD, s.Palette.Text).Style(theme.TextIcon(theme.TextMD))
 		}
 
 		favCol := s.Palette.TextMuted.Alpha(0.55)
@@ -534,7 +534,7 @@ func viewModelRow(ts *theme.ThemeState, hub *session.Hub, sp ModelPickerSpec, r 
 				s.Hover(s.Background(theme.HoverBg)),
 			)
 		favBtn.Children(func() {
-			theme.GlyphFor(favBtn, "star", 14, favCol)
+			theme.GlyphFor(favBtn, "star", theme.IconMD, favCol)
 		})
 		favBtn.OnClick(func() {
 			hub.ToggleFavoriteModel(m.Provider, m.ID)

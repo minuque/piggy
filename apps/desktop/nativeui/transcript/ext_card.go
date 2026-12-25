@@ -95,7 +95,7 @@ func viewCardDetail(ts *theme.ThemeState, st *State, hub *session.Hub, key, deta
 			}
 			return locales.CommonExpand()
 		}).Style(theme.Text(theme.TextSM), style.TextColor(style.Palette.TextMuted))
-		viewDisclosureChevron(tr, open, 13)
+		viewDisclosureChevron(tr, open, theme.IconMD).Style(theme.TextIcon(theme.TextSM))
 	})
 	cp.Panel(func(panel ui.Element) {
 		panel.Style(style.Width(style.Fill), style.Padding(theme.Space1, 0, 0, 0), collapsePanelMotion())
@@ -153,7 +153,7 @@ func viewKvCard(ts *theme.ThemeState, st *State, hub *session.Hub, slotID string
 func viewDiffSummaryCard(ts *theme.ThemeState, st *State, hub *session.Hub, slotID string, card *gateway.PiggyUICard) {
 	viewCardShell(ts, theme.SurfaceCard, theme.BorderSubtle, func() {
 		ui.Row().Style(style.Width(style.Fill), style.Gap(theme.Space2), style.Align(style.Center)).Children(func() {
-			theme.StaticIcon("git-compare", 14, style.Palette.TextMuted)
+			theme.StaticIcon("git-compare", theme.IconMD, style.Palette.TextMuted).Style(theme.TextIcon(theme.TextLG))
 			ui.Text(card.Title).Style(theme.Text(theme.TextLG), style.FontWeight(600), style.Grow(1), style.MinWidth(0))
 		})
 		ui.Column().Style(

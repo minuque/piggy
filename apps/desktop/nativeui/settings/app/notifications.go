@@ -136,10 +136,10 @@ func viewPositionPicker(
 							})
 						spot.Children(func() {
 							ui.Show(selected, func() {
-								theme.StaticIcon("check", 9, s.Palette.AccentText)
+								theme.StaticIcon("check", theme.IconSM, s.Palette.AccentText)
 							})
 							ui.Show(occupied, func() {
-								theme.StaticIcon("x", 8, s.Palette.TextMuted)
+								theme.StaticIcon("x", theme.IconSM, s.Palette.TextMuted)
 							})
 						})
 					}
@@ -206,7 +206,7 @@ func viewSoundPicker(
 				}
 			})
 		btn.Children(func() {
-			theme.StaticIconFor(btn, "play", 13, s.Palette.TextMuted, s.Palette.Text)
+			theme.StaticIconFor(btn, "play", theme.IconMD, s.Palette.TextMuted, s.Palette.Text)
 		})
 	})
 }
@@ -361,9 +361,9 @@ func viewNotifications(st *State, hub *session.Hub, act Actions) {
 				func() {
 					ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 						ui.Show(func() bool { return currentVolume() == 0 }, func() {
-							theme.StaticIcon("volume-x", 15, s.Palette.TextMuted)
+							theme.StaticIcon("volume-x", theme.IconMD, s.Palette.TextMuted)
 						}, func() {
-							theme.StaticIcon("volume-2", 15, s.Palette.TextMuted)
+							theme.StaticIcon("volume-2", theme.IconMD, s.Palette.TextMuted)
 						})
 						ui.StepSlider(
 							notifyVolume,

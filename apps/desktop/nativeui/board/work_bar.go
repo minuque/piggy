@@ -71,7 +71,7 @@ func viewWaitingWorkRow(hub *session.Hub, it session.WorkItem) {
 			s.Cursor(s.CursorPointer),
 		).OnClick(func() { previewWork(hub, it, open) })
 		open.Children(func() {
-			theme.StaticIcon("message-circle-question", 14, s.Palette.Warning)
+			theme.StaticIcon("message-circle-question", theme.IconMD, s.Palette.Warning).Style(theme.TextIcon(theme.TextMD))
 			ui.Text(locales.TaskWaiting()).Style(
 				theme.Text(theme.TextMD),
 				styleStrongWeight(),
@@ -116,13 +116,13 @@ func viewWaitingWorkRow(hub *session.Hub, it session.WorkItem) {
 func workBarIcon(it session.WorkItem) {
 	switch {
 	case it.Kind == session.WorkTerminal || it.Kind == session.WorkBashTask:
-		theme.StaticIcon("square-terminal", 14, s.Palette.TextMuted)
+		theme.StaticIcon("square-terminal", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
 	case it.Model != nil && (it.Model.Provider != "" || it.Model.ID != ""):
-		theme.ModelLogo(it.Model.Provider, it.Model.ID, 14)
+		theme.ModelLogo(it.Model.Provider, it.Model.ID, theme.IconMD).Style(theme.TextIcon(theme.TextMD))
 	case it.Kind == session.WorkDispatch:
-		theme.StaticIcon("clipboard-check", 14, s.Palette.TextMuted)
+		theme.StaticIcon("clipboard-check", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
 	default:
-		theme.StaticIcon("bot", 14, s.Palette.TextMuted)
+		theme.StaticIcon("bot", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
 	}
 }
 

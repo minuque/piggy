@@ -78,7 +78,7 @@ func viewConfirmRow(q session.BoardQuestion, ready func() bool, onDeny, onAllow 
 			s.Gap(theme.Space2),
 			s.Align(s.Center),
 		).Children(func() {
-			theme.StaticIcon("message-circle-question", 16, s.Palette.TextMuted)
+			theme.StaticIcon("message-circle-question", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextLG))
 			ui.Text(q.Question).Style(
 				theme.Text(theme.TextLG),
 				s.FontWeight(500),
@@ -348,9 +348,9 @@ func viewActiveBoard(ts *theme.ThemeState, st *State, hub *session.Hub, b *sessi
 					})
 					btn.Children(func() {
 						ui.Show(st.Collapsed.Get, func() {
-							theme.StaticIconFor(btn, "chevrons-up-down", 14, s.Palette.TextMuted, s.Palette.Text)
+							theme.StaticIconFor(btn, "chevrons-up-down", theme.IconMD, s.Palette.TextMuted, s.Palette.Text)
 						}, func() {
-							theme.StaticIconFor(btn, "chevrons-down-up", 14, s.Palette.TextMuted, s.Palette.Text)
+							theme.StaticIconFor(btn, "chevrons-down-up", theme.IconMD, s.Palette.TextMuted, s.Palette.Text)
 						})
 					})
 				})

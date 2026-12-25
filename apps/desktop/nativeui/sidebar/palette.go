@@ -81,7 +81,7 @@ func ViewCommandPalette(ts *theme.ThemeState, st *State, hub *session.Hub, act A
 		q := st.Palette.Query.Get()
 		if picking() {
 			st.SessionsRev.Get()
-			return projectPaletteItems(st, hub, act, q, detailSize)
+			return projectPaletteItems(st, hub, act, q, textSize, detailSize)
 		}
 		return matchSessions(sessions.Get(), q)
 	}, func(id string) {
@@ -119,7 +119,7 @@ func sessionEntries(st *State, hub *session.Hub, detailSize func() float32) []se
 			ID:    sess.ID,
 			Title: hub.SessionTitle(sess),
 			Icon: func() {
-				theme.StaticIcon("message-square", 16, style.Palette.TextMuted)
+				theme.StaticIcon("message-square", theme.IconMD, style.Palette.TextMuted).Style(theme.TextIcon(theme.TextLG))
 			},
 			Detail: func() {
 				projectIconView(st, hub, sess.ProjectDir(), nil, detailSize)
@@ -142,7 +142,7 @@ func sessionEntries(st *State, hub *session.Hub, detailSize func() float32) []se
 			Trailing: func(ui.ListRow) {
 				if !archived {
 					if ic, col := kit.StateIcon(hub.SessionState(sess.ID)); ic != "" {
-						theme.StaticIcon(ic, 14, col)
+						theme.StaticIcon(ic, theme.IconMD, col).Style(theme.InlineIcon(detailSize))
 					}
 				}
 				ui.Text(shortAge(max(sess.UpdatedAt, sess.CreatedAt), time.Now())).Style(
@@ -154,14 +154,14 @@ func sessionEntries(st *State, hub *session.Hub, detailSize func() float32) []se
 			},
 		}
 		if sess.ParentSessionID != "" {
-			item.Mark = func() { theme.Glyph("split", 12, style.Palette.TextMuted) }
+			item.Mark = func() { theme.Glyph("split", theme.IconMD, style.Palette.TextMuted).Style(theme.TextIcon(theme.TextLG)) }
 		}
 		out = append(out, sessionEntry{item: item, text: strings.ToLower(item.Title + "\x00" + project + "\x00" + sess.Cwd)})
 	}
 	return out
 }
 
-func projectPaletteItems(st *State, hub *session.Hub, act Actions, query string, detailSize func() float32) []kit.PaletteItem {
+func projectPaletteItems(st *State, hub *session.Hub, act Actions, query string, textSize, detailSize func() float32) []kit.PaletteItem {
 	q := strings.ToLower(strings.TrimSpace(query))
 	projects := session.KnownProjects(hub, st.Workspaces)
 	out := make([]kit.PaletteItem, 0, len(projects))
@@ -175,7 +175,7 @@ func projectPaletteItems(st *State, hub *session.Hub, act Actions, query string,
 			ID:    projectItemPrefix + p.Cwd,
 			Title: p.Name,
 			Icon: func() {
-				projectIconView(st, hub, p.Cwd, nil, func() float32 { return detailSize() + 3 })
+				projectIconView(st, hub, p.Cwd, nil, textSize)
 			},
 			Detail: func() {
 				kit.MiddleText(p.Cwd, kit.PathTail(p.Cwd), func() style.Attr { return style.FontSize(detailSize()) }, style.TextColor(style.Palette.TextMuted))
@@ -205,7 +205,7 @@ func projectPaletteItems(st *State, hub *session.Hub, act Actions, query string,
 						act.TogglePinnedProject(p.Cwd)
 					})
 					btn.Children(func() {
-						theme.StaticIconFor(btn, "pin", 14, col, style.Palette.Text)
+						theme.StaticIconFor(btn, "pin", theme.IconMD, col, style.Palette.Text)
 					})
 				})
 			}

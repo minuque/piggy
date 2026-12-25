@@ -181,7 +181,7 @@ func viewLightboxToolIcon(key, label, icon string, color, hoverBg style.Color, o
 		).
 		OnClick(onClick)
 	b.Children(func() {
-		theme.GlyphFor(b, icon, 14, color)
+		theme.GlyphFor(b, icon, theme.IconMD, color)
 	})
 }
 
@@ -217,7 +217,7 @@ func viewLightboxControl(key, label, icon string, isDiagram func() bool, onClick
 				).
 				OnClick(onClick)
 			b.Children(func() {
-				theme.GlyphFor(b, icon, 18, fg)
+				theme.GlyphFor(b, icon, theme.IconXL, fg)
 			})
 		})
 	})

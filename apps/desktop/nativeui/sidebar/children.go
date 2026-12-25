@@ -40,9 +40,9 @@ func (s *State) childRows(b folderBuilder, parentID string) []RowItem {
 	return out
 }
 
-func drawTreeBranch(p *ui.Painter, r ui.Rect, hasNext bool) {
+func drawTreeBranch(p *ui.Painter, r ui.Rect, leadSize float32, hasNext bool) {
 	col := style.Palette.TextMuted.Alpha(0.4)
-	x := r.X + 14.5
+	x := r.X + theme.Space2 + leadSize/2 - 0.5
 	top := r.Y - listRowGap
 	midY := r.Y + r.H/2
 	end := x + 8.5
@@ -86,7 +86,7 @@ func viewChildRow(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions
 	row := ui.Row().Style(
 		style.Width(style.Fill),
 		style.Height(rowHeight),
-		style.Padding(0, theme.Space2, 0, theme.Space7),
+		style.Padding(func() style.Edges { return style.Pad(0, theme.Space2, 0, titleIndent(ts)) }),
 		style.Gap(theme.Space2),
 		style.Radius(theme.RadiusMD),
 		style.Align(style.Center),
@@ -94,15 +94,15 @@ func viewChildRow(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions
 		theme.RaisedLift(isActive),
 	).OnHover(hovered.Set)
 	row.Draw(func(p *ui.Painter, r ui.Rect) {
-		drawTreeBranch(p, r, item.HasNextSibling)
+		drawTreeBranch(p, r, leadIconSize(ts), item.HasNextSibling)
 	})
 	row.Children(func() {
-		theme.StaticIconFunc(childIcon(item.ChildKind), 14, func() style.Color {
+		theme.StaticIconFunc(childIcon(item.ChildKind), theme.IconMD, func() style.Color {
 			if isActive() || hovered.Get() {
 				return style.Palette.Text
 			}
 			return style.Palette.TextMuted
-		})
+		}).Style(theme.InlineIcon(func() float32 { return bodyFontSize(ts) }))
 		clippedText(item.Title,
 			style.FontSize(func() float32 { return bodyFontSize(ts) }),
 			style.FontWeight(style.Regular),
@@ -220,7 +220,7 @@ func viewInboxBadge(g badgeGroup, id string) {
 		style.Hover(style.Background(style.Palette.Text.Alpha(0.08))),
 	)
 	btn.Children(func() {
-		theme.MutedGlyphFor(btn, g.icon, 14)
+		theme.MutedGlyphFor(btn, g.icon, theme.IconMD)
 		if n > 1 {
 			ui.Text(fmt.Sprint(n)).Style(
 				theme.Text(theme.TextXS),

@@ -58,7 +58,7 @@ func TrayNoticeRow(n DockNotice) {
 		s.Gap(theme.Space2),
 		s.Align(s.Center),
 	).Children(func() {
-		theme.StaticIcon(n.Icon, 14, color)
+		theme.StaticIcon(n.Icon, theme.IconMD, color).Style(theme.TextIcon(theme.TextMD))
 		if n.Title != "" {
 			ui.Text(n.Title).Style(
 				theme.Text(theme.TextMD),

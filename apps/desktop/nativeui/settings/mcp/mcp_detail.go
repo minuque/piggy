@@ -30,7 +30,7 @@ func viewMcpDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 			s.Align(s.Center),
 			s.NoShrink(true),
 		).Children(func() {
-			theme.StaticIcon("plug", 18, s.Palette.Text)
+			theme.StaticIcon("plug", theme.IconXL, s.Palette.Text)
 		})
 		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.Space1)).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
@@ -64,7 +64,7 @@ func viewMcpDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 					probeMcpScope(st, hub, true)
 				})
 				reprobe.Children(func() {
-					theme.StaticIconFor(reprobe, "rotate-cw", 12, s.Palette.TextMuted, s.Palette.Text)
+					theme.StaticIconFor(reprobe, "rotate-cw", theme.IconMD, s.Palette.TextMuted, s.Palette.Text)
 				})
 			})
 			if ep := mcpEndpointOf(srv); ep != "" {
@@ -119,7 +119,7 @@ func viewMcpLoginPanel(ts *theme.ThemeState, st *State, hub *session.Hub, act Ac
 		s.BorderColor(s.Palette.Border),
 	).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-			theme.StaticIcon(statusIcon, 16, statusCol)
+			theme.StaticIcon(statusIcon, theme.IconMD, statusCol).Style(theme.TextIcon(theme.TextMD))
 			ui.Text(statusText).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.TextColor(statusCol), s.Grow(1))
 			kit.SecondaryButton(locales.CommonCancel()).Key("mcp-login-cancel").OnClick(func() {
 				resetMcpLogin(st, hub)
@@ -142,7 +142,7 @@ func viewMcpLoginPanel(ts *theme.ThemeState, st *State, hub *session.Hub, act Ac
 			})
 			btn.Children(func() {
 				ui.Text(locales.ProviderOpenAuthPage()).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.TextColor(theme.Cyan))
-				theme.StaticIcon("external-link", 14, theme.Cyan)
+				theme.StaticIcon("external-link", theme.IconMD, theme.Cyan).Style(theme.TextIcon(theme.TextMD))
 			})
 		}
 		if login.DeviceCode != "" {
@@ -211,12 +211,12 @@ func viewMcpToolsTab(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 				card.Children(func() {
 					ui.Column().Style(s.Width(s.Fill), s.MinWidth(0), s.Gap(theme.Space1)).Children(func() {
 						ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-							theme.StaticIcon(o.Icon, 14, func() s.Color {
+							theme.StaticIcon(o.Icon, theme.IconMD, func() s.Color {
 								if on() {
 									return s.Palette.Accent
 								}
 								return s.Palette.TextMuted
-							}())
+							}()).Style(theme.TextIcon(theme.TextMD))
 							kit.CutTip(ui.Text(o.Title).Style(s.Grow(1), s.MinWidth(0), theme.Text(theme.TextMD), s.FontWeight(500), s.SingleLine(true), s.TextColor(func() s.Color {
 								if on() {
 									return s.Palette.Text
@@ -224,7 +224,7 @@ func viewMcpToolsTab(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 								return s.Palette.TextMuted
 							})))
 							ui.Show(on, func() {
-								theme.StaticIcon("circle-check", 14, s.Palette.Accent)
+								theme.StaticIcon("circle-check", theme.IconMD, s.Palette.Accent).Style(theme.TextIcon(theme.TextMD))
 							})
 						})
 						ui.Text(o.Desc).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.MaxLines(2))

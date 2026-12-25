@@ -88,7 +88,7 @@ func viewQueueCollapsedRow(st *State, count int) {
 		st.Queue.BoardExpanded.Update(func(v bool) bool { return !v })
 	})
 	btn.Children(func() {
-		theme.StaticIcon("corner-down-right", 14, s.Palette.TextMuted)
+		theme.StaticIcon("corner-down-right", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
 		ui.Text(label).Style(
 			theme.Text(theme.TextMD),
 			s.TextColor(s.Palette.TextMuted),
@@ -96,7 +96,7 @@ func viewQueueCollapsedRow(st *State, count int) {
 			s.Grow(1),
 			s.MinWidth(0),
 		)
-		kit.DisclosureChevron(btn, st.Queue.BoardExpanded.Get, 14)
+		kit.DisclosureChevron(btn, st.Queue.BoardExpanded.Get, theme.IconMD).Style(theme.TextIcon(theme.TextMD))
 	})
 }
 
@@ -122,7 +122,7 @@ func viewQueueMoreToggle(st *State, expanded bool, hidden int) {
 		st.Queue.Expanded.Update(func(v bool) bool { return !v })
 	})
 	btn.Children(func() {
-		theme.StaticIcon("chevron-down", 14, s.Palette.TextMuted).Style(s.Rotate(angle))
+		theme.StaticIcon("chevron-down", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextSM), s.Rotate(angle))
 		ui.Text(label).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
 	})
 }
@@ -256,7 +256,7 @@ func viewQueuedTrayRow(ts *theme.ThemeState, st *State, hub *session.Hub, e queu
 			queueDropLine(s.Bottom(-theme.SpaceHalf))
 		})
 
-		ui.Box().Style(s.Width(16), s.Height(16), s.NoShrink(true)).Children(func() {
+		ui.Box().Style(theme.TextIcon(theme.TextMD), s.NoShrink(true)).Children(func() {
 			if e.sortable {
 				ui.Box().Style(
 					s.Position(s.Absolute),
@@ -270,7 +270,7 @@ func viewQueuedTrayRow(ts *theme.ThemeState, st *State, hub *session.Hub, e queu
 					}),
 					s.GroupHover(s.Opacity(0)),
 				).Children(func() {
-					theme.StaticIcon("corner-down-right", 14, leadColor)
+					theme.StaticIcon("corner-down-right", theme.IconMD, leadColor).Style(theme.TextIcon(theme.TextMD))
 				})
 				ui.Box().Style(
 					s.Position(s.Absolute),
@@ -284,10 +284,10 @@ func viewQueuedTrayRow(ts *theme.ThemeState, st *State, hub *session.Hub, e queu
 					}),
 					s.GroupHover(s.Opacity(1)),
 				).Children(func() {
-					theme.StaticIcon("grip-vertical", 14, s.Palette.TextMuted)
+					theme.StaticIcon("grip-vertical", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
 				})
 			} else {
-				theme.StaticIcon("corner-down-right", 14, leadColor)
+				theme.StaticIcon("corner-down-right", theme.IconMD, leadColor).Style(theme.TextIcon(theme.TextMD))
 			}
 		})
 
@@ -308,13 +308,13 @@ func viewQueuedTrayRow(ts *theme.ThemeState, st *State, hub *session.Hub, e queu
 			).Children(func() {
 				if imgs > 0 {
 					ui.Row().Style(s.Gap(theme.SpaceHalf), s.Align(s.Center)).Children(func() {
-						theme.StaticIcon("image", 14, s.Palette.TextMuted)
+						theme.StaticIcon("image", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextSM))
 						ui.Text(strconv.Itoa(imgs)).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"))
 					})
 				}
 				if files > 0 {
 					ui.Row().Style(s.Gap(theme.SpaceHalf), s.Align(s.Center)).Children(func() {
-						theme.StaticIcon("file-text", 14, s.Palette.TextMuted)
+						theme.StaticIcon("file-text", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextSM))
 						ui.Text(strconv.Itoa(files)).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"))
 					})
 				}
@@ -377,7 +377,7 @@ func viewQueuedTrayRow(ts *theme.ThemeState, st *State, hub *session.Hub, e queu
 						s.Hover(s.Background(theme.HoverBg)),
 					)
 				more.Children(func() {
-					theme.StaticIconFor(more, "ellipsis", 14, s.Palette.TextMuted, s.Palette.Text)
+					theme.StaticIconFor(more, "ellipsis", theme.IconMD, s.Palette.TextMuted, s.Palette.Text)
 				})
 				more.Menu(func(m *ui.Menu) {
 					fillQueuedMenu(m, st, hub, e, autoExpandDown)

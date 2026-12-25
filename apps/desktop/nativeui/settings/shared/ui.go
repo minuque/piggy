@@ -25,11 +25,19 @@ func Chip(text string, fg, bg s.Color, mono bool, ts *theme.ThemeState) ui.Eleme
 	})
 }
 
-func IconBox(icon string, size, iconSize, radius float32) {
+func IconBox(icon string) {
+	iconBox(icon, theme.ControlLG, theme.IconLG)
+}
+
+func HeroIconBox(icon string) {
+	iconBox(icon, theme.ControlXL, theme.IconXL)
+}
+
+func iconBox(icon string, size, iconSize float32) {
 	ui.Box().Style(
 		s.Width(size),
 		s.Height(size),
-		s.Radius(radius),
+		s.Radius(theme.RadiusMD),
 		s.Background(s.Palette.Background),
 		s.BorderWidth(1),
 		s.BorderColor(theme.BorderSubtle),

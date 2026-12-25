@@ -42,7 +42,7 @@ func viewCustomProviderForm(st *State, hub *session.Hub) {
 				s.NoShrink(true),
 			).Children(func() {
 				ui.DynamicOn(d.ID.Get, func(id string) {
-					theme.VendorLogo(id, 22)
+					theme.VendorLogo(id, theme.IconXL)
 				})
 			})
 			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.Space1)).Children(func() {
@@ -158,7 +158,7 @@ func viewCustomProviderAdvanced(st *State, d *CustomProviderDraft) {
 		s.Gap(theme.Space2), s.Align(s.Center), s.Padding(theme.SpaceHalf, 0), s.Cursor(s.CursorPointer),
 	).Children(func() {
 		ui.Text(locales.ProviderAdvanced()).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.TextColor(s.Palette.TextMuted))
-		shared.ExpandChevron(cp.Trigger, d.AdvancedOpen.Get, 13.5)
+		shared.ExpandChevron(cp.Trigger, d.AdvancedOpen.Get, theme.IconMD).Style(theme.TextIcon(theme.TextMD))
 	})
 	cp.Panel(func(panel ui.Element) {
 		panel.Style(
@@ -217,7 +217,7 @@ func viewCustomProviderAdvanced(st *State, d *CustomProviderDraft) {
 						d.Headers = slices.Delete(d.Headers, idx, idx+1)
 						pui.bumpCustom()
 					})
-					rm.Children(func() { theme.DangerGlyphFor(rm, "trash", 14) })
+					rm.Children(func() { theme.DangerGlyphFor(rm, "trash", theme.IconMD) })
 				})
 			}
 		})
@@ -241,7 +241,7 @@ func viewCustomModelCard(st *State, d *CustomProviderDraft, idx int) {
 			})
 			toggle.Children(func() {
 				ui.Dynamic(func() {
-					theme.ModelLogo(d.ID.Get(), m.ID.Get(), 16)
+					theme.ModelLogo(d.ID.Get(), m.ID.Get(), theme.IconMD).Style(theme.TextIcon(theme.TextMD))
 				})
 				kit.CutTip(ui.Text(func() string {
 					if id := strings.TrimSpace(m.ID.Get()); id != "" {
@@ -262,14 +262,14 @@ func viewCustomModelCard(st *State, d *CustomProviderDraft, idx int) {
 				d.Models = slices.Delete(d.Models, idx, idx+1)
 				pui.bumpCustom()
 			})
-			rm.Children(func() { theme.DangerGlyphFor(rm, "trash", 14) })
+			rm.Children(func() { theme.DangerGlyphFor(rm, "trash", theme.IconMD) })
 			chev := ui.ButtonBase().Label(locales.ProviderExpandModel()).Style(
 				s.Width(theme.ControlSM), s.Height(theme.ControlSM), s.Radius(theme.RadiusSM), s.Justify(s.Center), s.Align(s.Center), s.Cursor(s.CursorPointer), s.Hover(s.Background(theme.HoverBg)),
 			).OnClick(func() {
 				m.Open.Set(!m.Open.Peek())
 			})
 			chev.Children(func() {
-				shared.ExpandChevron(chev, m.Open.Get, 13.5)
+				shared.ExpandChevron(chev, m.Open.Get, theme.IconMD)
 			})
 		})
 		ui.Show(m.Open.Get, func() {

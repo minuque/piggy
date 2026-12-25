@@ -132,7 +132,7 @@ func viewProjectDirectoryList(st *State, hub *session.Hub, act Actions, items []
 					st.SelectScope(hub, p.Cwd)
 				})
 				pick.Children(func() {
-					theme.ProjectIcon(shared.ProjectIconSpec(st.Host, p.Cwd), false, 18)
+					theme.ProjectIcon(shared.ProjectIconSpec(st.Host, p.Cwd), false, theme.IconMD).Style(theme.TextIcon(theme.TextLG))
 					ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.SpaceHalf)).Children(func() {
 						kit.CutTip(ui.Text(p.Name).Style(theme.Text(theme.TextLG), s.FontWeight(500), s.MaxLines(1)))
 						kit.MiddleText(p.Cwd, kit.PathTail(p.Cwd), func() s.Attr { return theme.TextNow(theme.TextSM) }, s.TextColor(s.Palette.TextMuted))
@@ -159,11 +159,11 @@ func viewProjectDirectoryList(st *State, hub *session.Hub, act Actions, items []
 							st.RequestDeleteProject(p.Cwd)
 						})
 						delBtn.Children(func() {
-							theme.DangerGlyphFor(delBtn, "trash", 14)
+							theme.DangerGlyphFor(delBtn, "trash", theme.IconMD)
 						})
 					})
 				}
-				theme.StaticIcon("chevron-right", 14, s.Palette.TextMuted)
+				theme.StaticIcon("chevron-right", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextSM))
 			})
 		})
 	}
@@ -193,7 +193,7 @@ func viewProjectDetail(st *State, hub *session.Hub, act Actions, cwd string) {
 						s.Justify(s.Center),
 						s.Align(s.Center),
 					).Children(func() {
-						theme.ProjectIcon(shared.ProjectIconSpec(st.Host, cwd), false, 16)
+						theme.ProjectIcon(shared.ProjectIconSpec(st.Host, cwd), false, theme.IconLG)
 					})
 					chooseBtn = kit.SecondaryButton(locales.ProjectIconChoose()).Key("proj-icon-choose").OnClick(func() {
 						if curIcon.Kind == "emoji" {
@@ -387,7 +387,7 @@ func viewIconPickerPopover(st *State, hub *session.Hub, act Actions, cwd string)
 							})
 						})
 						cell.Children(func() {
-							theme.ProjectGlyph(gName, 16, s.Hex(activeColor))
+							theme.ProjectGlyph(gName, theme.IconLG, s.Hex(activeColor))
 						})
 					}
 				})

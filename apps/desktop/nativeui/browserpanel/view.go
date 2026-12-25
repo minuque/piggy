@@ -133,7 +133,7 @@ func viewTabContent(ts *theme.ThemeState, tab *Tab, active bool) {
 		if tab.HumanControl {
 			col = s.Palette.Warning
 		}
-		theme.StaticIcon("sparkles", 12, col)
+		theme.StaticIcon("sparkles", theme.IconMD, col).Style(theme.TextIcon(theme.TextSM))
 	}
 	kit.PanelTabTitle(tab.Title, active, 130)
 	if tab.ErrorCount > 0 {
@@ -219,7 +219,7 @@ func viewNavBar(ts *theme.ThemeState, st *State) {
 				if st.Picking.Get() {
 					col = s.Palette.Accent
 				}
-				theme.StaticIcon("crosshair", 14, col)
+				theme.StaticIcon("crosshair", theme.IconMD, col)
 			})
 		})
 
@@ -243,7 +243,7 @@ func viewNavBar(ts *theme.ThemeState, st *State) {
 			}
 		})
 		extBtn.Children(func() {
-			theme.StaticIcon("external-link", 14, s.Palette.TextMuted)
+			theme.StaticIcon("external-link", theme.IconMD, s.Palette.TextMuted)
 		})
 	})
 }

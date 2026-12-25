@@ -89,7 +89,7 @@ func ViewDetailTitle(ts *theme.ThemeState, backLabel, backKey, title string, onB
 		).OnClick(onBack)
 		back.Children(func() {
 			ui.Row().Style(s.Gap(theme.Space1), s.Align(s.Center)).Children(func() {
-				theme.StaticIconFor(back, "arrow-left", 14, s.Palette.TextMuted, s.Palette.Text)
+				theme.StaticIconFor(back, "arrow-left", theme.IconMD, s.Palette.TextMuted, s.Palette.Text).Style(theme.TextIcon(theme.TextLG))
 				ui.Text(backLabel).Style(theme.Text(theme.TextLG), s.FontWeight(500), s.TextColor(s.Palette.TextMuted))
 			})
 		})
@@ -112,7 +112,7 @@ func DocInheritedChip(ts *theme.ThemeState) {
 
 func ViewDocHeader(ts *theme.ThemeState, icon, title, description, path string, chips func()) {
 	ui.Row().Style(s.Width(s.Fill), s.Padding(0, theme.Space6, 0, 0), s.Gap(theme.Space3), s.Align(s.Center), s.NoShrink(true)).Children(func() {
-		IconBox(icon, 38, 18, 9)
+		HeroIconBox(icon)
 		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.Space1)).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center), s.Wrap(true)).Children(func() {
 				kit.CutTip(ui.Text(title).Style(theme.Text(theme.TextXL), s.FontWeight(600), s.SingleLine(true)))
@@ -152,7 +152,7 @@ func ViewDocReader(ts *theme.ThemeState, act Actions, cache *DocEditorCache, key
 			s.BorderColor(theme.BorderSubtle),
 			s.NoShrink(true),
 		).Children(func() {
-			theme.FileIcon(fileLabel, false, ts.FontPx(14))
+			theme.FileIcon(fileLabel, false, theme.IconMD).Style(theme.TextIcon(theme.TextSM))
 			kit.CutTip(ui.Text(fileLabel).Style(
 				s.Font(ts.MonoFont),
 				theme.Text(theme.TextSM),

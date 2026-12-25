@@ -16,7 +16,7 @@ func TestTokenGalleryListsEveryThemeToken(t *testing.T) {
 			listed[tk.name] = true
 		}
 	}
-	for _, list := range [][]string{names(textTokens), names(radiusTokens), names(shadowTokens), names(spaceTokens), names(controlTokens), names(motionTokens)} {
+	for _, list := range [][]string{names(textTokens), names(radiusTokens), names(shadowTokens), names(spaceTokens), names(controlTokens), names(iconTokens), names(motionTokens)} {
 		for _, name := range list {
 			listed[name] = true
 		}

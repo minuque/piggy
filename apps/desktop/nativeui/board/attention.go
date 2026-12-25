@@ -185,7 +185,7 @@ func ViewAttention(ts *theme.ThemeState, bar *AttentionBar, hub *session.Hub, op
 					return session.AttentionRow{}
 				}, func(row session.AttentionRow) {
 					icon, color := attentionIcon(row)
-					theme.StaticIcon(icon, 14, color)
+					theme.StaticIcon(icon, theme.IconMD, color).Style(theme.TextIcon(theme.TextSM))
 				})
 				ui.Text(func() string { return attentionSummary(bar.Rows.Get()) }).Style(
 					theme.Text(theme.TextSM),
@@ -194,7 +194,7 @@ func ViewAttention(ts *theme.ThemeState, bar *AttentionBar, hub *session.Hub, op
 					s.Grow(1),
 					s.MinWidth(0),
 				)
-				kit.DisclosureChevron(btn, bar.Open.Get, 14)
+				kit.DisclosureChevron(btn, bar.Open.Get, theme.IconMD).Style(theme.TextIcon(theme.TextSM))
 			})
 			viewAttentionPanel(ts, bar, hub, btn, open)
 		})
@@ -285,7 +285,7 @@ func viewAttentionRow(ts *theme.ThemeState, bar *AttentionBar, hub *session.Hub,
 	).OnClick(show)
 	body.Children(func() {
 		icon, color := attentionIcon(row)
-		theme.StaticIcon(icon, 14, color)
+		theme.StaticIcon(icon, theme.IconMD, color).Style(theme.TextIcon(theme.TextMD))
 		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Align(s.Start)).Children(func() {
 			kit.CutTip(ui.Text(row.Title).Style(theme.Text(theme.TextMD), s.SingleLine(true), s.MaxWidth(s.Fill)))
 			tone := s.Palette.TextMuted

@@ -84,7 +84,7 @@ func viewDividerLine(label func()) {
 func viewDividerLabel(icon, title, detail string, col style.Color) {
 	ui.Row().Style(style.Align(style.Center), style.Gap(theme.Space2), style.NoShrink(true)).Children(func() {
 		if icon != "" {
-			theme.StaticIcon(icon, 14, col)
+			theme.StaticIcon(icon, theme.IconMD, col).Style(theme.TextIcon(theme.TextSM))
 		}
 		if title != "" {
 			ui.Text(title).Style(theme.Text(theme.TextSM), style.FontWeight(500), style.TextColor(col))
@@ -102,7 +102,7 @@ func viewModelSide(m *gateway.ModelRef, effort string) {
 	ui.Row().Style(style.Align(style.Center), style.Gap(theme.Space1), style.NoShrink(true)).Children(func() {
 		if m != nil {
 			if m.Provider != "" || m.ID != "" {
-				theme.ModelLogo(m.Provider, m.ID, 14)
+				theme.ModelLogo(m.Provider, m.ID, theme.IconMD).Style(theme.TextIcon(theme.TextSM))
 			}
 			if lbl := session.ModelRefLabel(m); lbl != "" {
 				ui.Text(lbl).Style(theme.Text(theme.TextSM), style.FontWeight(500), style.TextColor(style.Palette.Text))
@@ -141,7 +141,7 @@ func viewModelSwitchPill(ms *session.ModelSwitchEvent) {
 			leftEffort = ms.From.ThinkingLevel
 		}
 		viewModelSide(leftModel, leftEffort)
-		theme.StaticIcon("arrow-right", 14, style.Palette.TextMuted)
+		theme.StaticIcon("arrow-right", theme.IconMD, style.Palette.TextMuted).Style(theme.TextIcon(theme.TextSM))
 		var rightModel *gateway.ModelRef
 		var rightEffort string
 		if modelChanged && ms.To.Model != nil {
@@ -246,9 +246,9 @@ func viewEventRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSl
 					ui.Row().Style(style.Align(style.Center), style.Gap(theme.Space2), style.MaxWidth(style.Percent(82)), style.MinWidth(0)).Children(func() {
 						if icon != "" {
 							if isDanger {
-								theme.StaticIconFor(tr, icon, 14, iconCol, style.Color{})
+								theme.StaticIconFor(tr, icon, theme.IconMD, iconCol, style.Color{}).Style(theme.InlineIcon(ts.ProcessSize))
 							} else {
-								theme.StaticIconFor(tr, icon, 14, style.Palette.TextMuted, style.Palette.Text)
+								theme.StaticIconFor(tr, icon, theme.IconMD, style.Palette.TextMuted, style.Palette.Text).Style(theme.InlineIcon(ts.ProcessSize))
 							}
 						}
 						if row.EventTitle != "" {
@@ -262,7 +262,7 @@ func viewEventRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSl
 							kit.CutTip(ui.Text(detail).Style(style.FontSize(ts.ProcessSize), style.SingleLine(true), style.MinWidth(0)))
 						}
 						viewCountBadge(ts, row.Count)
-						viewDisclosureChevron(tr, open, 14)
+						viewDisclosureChevron(tr, open, theme.IconMD).Style(theme.InlineIcon(ts.ProcessSize))
 					})
 					ui.Box().Style(style.Grow(1), style.Height(1), style.Background(theme.BorderSubtle))
 				})
@@ -326,7 +326,7 @@ func viewNotice(ts *theme.ThemeState, st *State, hub *session.Hub, n notice) {
 		iconCol, iconHover = n.tone, style.Color{}
 	}
 	content := func(tr ui.Element, open *ui.Signal[bool]) {
-		theme.StaticIconFor(tr, n.icon, 14, iconCol, iconHover)
+		theme.StaticIconFor(tr, n.icon, theme.IconMD, iconCol, iconHover).Style(theme.InlineIcon(ts.ProcessSize))
 		ui.Text(n.title).Style(style.FontSize(ts.ProcessSize), style.FontWeight(500), style.NoShrink(true))
 		if n.detail != "" {
 			ui.Show(func() bool { return open == nil || !open.Get() }, func() {
@@ -335,7 +335,7 @@ func viewNotice(ts *theme.ThemeState, st *State, hub *session.Hub, n notice) {
 		}
 		viewCountBadge(ts, n.count)
 		if open != nil {
-			viewDisclosureChevron(tr, open, 14)
+			viewDisclosureChevron(tr, open, theme.IconMD).Style(theme.InlineIcon(ts.ProcessSize))
 		}
 	}
 	lineStyle := []style.Attr{
@@ -424,7 +424,7 @@ func viewRetrySpinner(st *State) {
 		if act == nil || act.Kind != "retry" {
 			return
 		}
-		theme.StaticIcon("circle-dashed", 14, theme.Cyan)
+		theme.StaticIcon("circle-dashed", theme.IconMD, theme.Cyan)
 	})
 }
 

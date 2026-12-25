@@ -275,7 +275,7 @@ func viewExtListRow(ts *theme.ThemeState, st *State, hub *session.Hub, e gateway
 				openExtensionDetail(st, hub, e)
 			})
 			head.Children(func() {
-				shared.IconBox(extIconName(e), 30, 16, 8)
+				shared.IconBox(extIconName(e))
 				ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(theme.Space1)).Children(func() {
 					ui.Row().Style(style.Gap(theme.Space2), style.Align(style.Center), style.Wrap(true)).Children(func() {
 						kit.CutTip(ui.Text(extDisplayTitle(e)).Style(theme.Text(theme.TextLG), style.FontWeight(500), style.MaxLines(1)))
@@ -329,7 +329,7 @@ func extCapabilityTrigger(st *State, hub *session.Hub, e gateway.ExtensionItem, 
 		ui.Row().Style(style.Gap(theme.Space1), style.Align(style.Center)).Children(func() {
 			ui.Box().Style(style.Width(6), style.Height(6), style.Radius(theme.RadiusFull), style.Background(dot), style.NoShrink(true))
 			ui.Text(label).Style(theme.Text(theme.TextSM), style.TextColor(style.Palette.TextMuted))
-			shared.ExpandChevron(btn, expanded, 12)
+			shared.ExpandChevron(btn, expanded, theme.IconMD).Style(theme.TextIcon(theme.TextSM))
 		})
 	})
 }
