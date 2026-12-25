@@ -142,19 +142,72 @@ func fileLinkLabel(raw string) string {
 	return label
 }
 
-func fileLinkedSource(raw func() string) func() string {
-	doc := parser.New(parser.Default)
-	return func() string {
-		doc.Set(raw())
-		return linkFileCodeSpans(doc)
-	}
+type fileLinker struct {
+	doc   *parser.Document
+	src   string
+	out   *strings.Builder
+	head  int
+	block int
+	start int
 }
 
-func linkFileCodeSpans(d *parser.Document) string {
+func fileLinkedSource(raw func() string) func() string {
+	l := fileLinker{doc: parser.New(parser.Default), out: new(strings.Builder), block: 1}
+	return func() string { return l.link(raw()) }
+}
+
+func (l *fileLinker) link(src string) string {
+	if src == l.src {
+		return l.out.String()
+	}
+	streaming := l.src != ""
+	grown := strings.HasPrefix(src, l.src)
+	l.doc.Set(src)
+	l.src = src
+	if !grown || l.block > 1 && !l.settled() || strings.Contains(src[l.start:], "]:") {
+		l.head, l.block, l.start = 0, 1, 0
+	}
+	last := l.block
+	for last < l.doc.Len() && l.doc.Block(last).Next < l.doc.Len() {
+		last = l.doc.Block(last).Next
+	}
+	var fresh strings.Builder
+	settled := 0
+	if last > l.block {
+		end := l.doc.Block(last).Start
+		linkFileCodeSpans(l.doc, &fresh, l.block, last, l.start, end)
+		l.block, l.start, settled = last, end, fresh.Len()
+	}
+	linkFileCodeSpans(l.doc, &fresh, l.block, l.doc.Len(), l.start, len(src))
+	if more, ok := strings.CutPrefix(fresh.String(), l.out.String()[l.head:]); ok {
+		l.out.WriteString(more)
+	} else {
+		head := l.out.String()[:l.head]
+		l.out = new(strings.Builder)
+		size := len(head) + fresh.Len()
+		if streaming && grown {
+			size *= 2
+		}
+		l.out.Grow(size)
+		l.out.WriteString(head)
+		l.out.WriteString(fresh.String())
+	}
+	l.head += settled
+	return l.out.String()
+}
+
+func (l *fileLinker) settled() bool {
+	if l.block >= l.doc.Len() {
+		return false
+	}
+	b := l.doc.Block(l.block)
+	return b.Parent == 0 && b.Start == l.start
+}
+
+func linkFileCodeSpans(d *parser.Document, b *strings.Builder, from, to, start, end int) {
 	src := d.Source()
-	var b strings.Builder
-	last := 0
-	for i := 0; i < d.Len(); i++ {
+	last := start
+	for i := from; i < to; i++ {
 		switch d.Block(i).Kind {
 		case parser.Paragraph, parser.Heading, parser.TableCell:
 		default:
@@ -177,9 +230,5 @@ func linkFileCodeSpans(d *parser.Document) string {
 			}
 		}
 	}
-	if last == 0 {
-		return src
-	}
-	b.WriteString(src[last:])
-	return b.String()
+	b.WriteString(src[last:end])
 }
