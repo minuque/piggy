@@ -35,6 +35,8 @@ jobs:
 
       - run: pnpm install --frozen-lockfile --ignore-scripts
 
+      - run: pnpm --filter @piggy/extensions... build
+
       - name: warm go build cache
         if: matrix.os == 'ubuntu-latest'
         run: pnpm --filter @piggy/desktop typecheck

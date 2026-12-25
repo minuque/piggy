@@ -44,6 +44,7 @@ function checkIsolated(commit) {
     run("pnpm", ["install", "--frozen-lockfile", "--ignore-scripts", "--prefer-offline"], {
       cwd: tree,
     })
+    run("pnpm", ["--filter", "@piggy/extensions...", "build"], { cwd: tree })
     check(tree, { ...process.env, GOFLAGS: `${process.env.GOFLAGS ?? ""} -trimpath`.trim() })
   } finally {
     rmSync(parent, { recursive: true, force: true, maxRetries: 5 })
