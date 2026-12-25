@@ -2,7 +2,7 @@ package workspace
 
 import (
 	"path"
-	"sort"
+	"slices"
 	"strings"
 
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
@@ -15,133 +15,158 @@ type GitTreeNode struct {
 	IsDir    bool
 	File     *gateway.GitDiffFile
 	Children []*GitTreeNode
+	search   string
 }
 
 type FileTreeNode struct {
-	Path     string
-	Name     string
-	IsDir    bool
-	Ignored  bool
-	Children []*FileTreeNode
+	Path    string
+	Name    string
+	IsDir   bool
+	Ignored bool
 }
 
-func filterGitFiles(files []gateway.GitDiffFile, query string) []gateway.GitDiffFile {
-	q := strings.ToLower(strings.TrimSpace(query))
-	if q == "" {
-		return files
+type gitIndex struct {
+	diff *gateway.GitDiff
+	text []string
+	tree *GitTreeNode
+}
+
+func (s *State) gitIndexOf(diff *gateway.GitDiff) *gitIndex {
+	if s.gitIndex == nil || s.gitIndex.diff != diff {
+		s.gitIndex = newGitIndex(diff)
 	}
-	out := make([]gateway.GitDiffFile, 0, len(files))
-	for _, f := range files {
-		if strings.Contains(strings.ToLower(f.Path), q) {
-			out = append(out, f)
+	return s.gitIndex
+}
+
+func newGitIndex(diff *gateway.GitDiff) *gitIndex {
+	x := &gitIndex{diff: diff, tree: &GitTreeNode{IsDir: true}}
+	if diff == nil {
+		return x
+	}
+	x.text = make([]string, len(diff.Files))
+	dirs := map[string]*GitTreeNode{"": x.tree}
+	var dirOf func(dirPath string) *GitTreeNode
+	dirOf = func(dirPath string) *GitTreeNode {
+		if node, ok := dirs[dirPath]; ok {
+			return node
+		}
+		cut := strings.LastIndexByte(dirPath, '/')
+		node := &GitTreeNode{Key: "d:" + dirPath, Name: dirPath[cut+1:], Path: dirPath, IsDir: true}
+		dirs[dirPath] = node
+		parent := dirOf(dirPath[:max(cut, 0)])
+		parent.Children = append(parent.Children, node)
+		return node
+	}
+	for i := range diff.Files {
+		f := &diff.Files[i]
+		x.text[i] = strings.ToLower(f.Path)
+		clean := strings.TrimPrefix(strings.ReplaceAll(f.Path, "\\", "/"), "./")
+		cut := strings.LastIndexByte(clean, '/')
+		parent := dirOf(clean[:max(cut, 0)])
+		parent.Children = append(parent.Children, &GitTreeNode{
+			Key:    "f:" + f.Path,
+			Name:   clean[cut+1:],
+			Path:   f.Path,
+			File:   f,
+			search: x.text[i],
+		})
+	}
+	sortGitTree(x.tree)
+	return x
+}
+
+func sortGitTree(node *GitTreeNode) {
+	type named struct {
+		node *GitTreeNode
+		name string
+	}
+	order := make([]named, len(node.Children))
+	for i, child := range node.Children {
+		order[i] = named{child, strings.ToLower(child.Name)}
+		sortGitTree(child)
+	}
+	slices.SortStableFunc(order, func(a, b named) int {
+		if a.node.IsDir != b.node.IsDir {
+			if a.node.IsDir {
+				return -1
+			}
+			return 1
+		}
+		return strings.Compare(a.name, b.name)
+	})
+	for i := range order {
+		node.Children[i] = order[i].node
+	}
+}
+
+func searchText(query string) string {
+	return strings.ToLower(strings.TrimSpace(query))
+}
+
+func (x *gitIndex) files(query string) []gateway.GitDiffFile {
+	if x.diff == nil {
+		return nil
+	}
+	q := searchText(query)
+	if q == "" {
+		return x.diff.Files
+	}
+	var out []gateway.GitDiffFile
+	for i, text := range x.text {
+		if strings.Contains(text, q) {
+			out = append(out, x.diff.Files[i])
 		}
 	}
 	return out
 }
 
-func buildGitTree(files []gateway.GitDiffFile, query string) []*GitTreeNode {
-	filtered := filterGitFiles(files, query)
-	root := &GitTreeNode{IsDir: true}
-	dirs := map[string]*GitTreeNode{"": root}
+func (x *gitIndex) roots(query string) []*GitTreeNode {
+	return x.tree.visible(searchText(query))
+}
 
-	for i := range filtered {
-		f := filtered[i]
-		clean := strings.TrimPrefix(strings.ReplaceAll(f.Path, "\\", "/"), "./")
-		parts := strings.Split(clean, "/")
-		parentPath := ""
-		for j := 0; j < len(parts)-1; j++ {
-			seg := parts[j]
-			dirPath := seg
-			if parentPath != "" {
-				dirPath = parentPath + "/" + seg
+func (n *GitTreeNode) visible(q string) []*GitTreeNode {
+	out := make([]*GitTreeNode, 0, len(n.Children))
+	for _, child := range n.Children {
+		if !child.IsDir {
+			if q == "" || strings.Contains(child.search, q) {
+				out = append(out, child)
 			}
-			node, ok := dirs[dirPath]
-			if !ok {
-				node = &GitTreeNode{
-					Key:   "d:" + dirPath,
-					Name:  seg,
-					Path:  dirPath,
-					IsDir: true,
-				}
-				dirs[dirPath] = node
-				dirs[parentPath].Children = append(dirs[parentPath].Children, node)
-			}
-			parentPath = dirPath
+			continue
 		}
-		fileCopy := f
-		leaf := &GitTreeNode{
-			Key:   "f:" + f.Path,
-			Name:  parts[len(parts)-1],
-			Path:  f.Path,
-			IsDir: false,
-			File:  &fileCopy,
+		kids := child.visible(q)
+		if len(kids) == 0 {
+			continue
 		}
-		dirs[parentPath].Children = append(dirs[parentPath].Children, leaf)
+		dir := *child
+		dir.Children = kids
+		if len(kids) == 1 && kids[0].IsDir {
+			dir = *kids[0]
+			dir.Name = child.Name + "/" + dir.Name
+		}
+		out = append(out, &dir)
 	}
-
-	sortAndCompactGitTree(root)
-	return root.Children
+	return out
 }
 
-func sortAndCompactGitTree(node *GitTreeNode) {
-	for _, child := range node.Children {
-		if child.IsDir {
-			sortAndCompactGitTree(child)
-		}
-	}
-	sort.Slice(node.Children, func(i, j int) bool {
-		a, b := node.Children[i], node.Children[j]
-		if a.IsDir != b.IsDir {
-			return a.IsDir
-		}
-		return strings.ToLower(a.Name) < strings.ToLower(b.Name)
-	})
-	for i, child := range node.Children {
-		for child.IsDir && len(child.Children) == 1 && child.Children[0].IsDir {
-			next := child.Children[0]
-			child.Name = child.Name + "/" + next.Name
-			child.Path = next.Path
-			child.Key = next.Key
-			child.Children = next.Children
-		}
-		node.Children[i] = child
-	}
-}
-
-func (s *State) buildFileTreeRoots() []*FileTreeNode {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return s.buildFileTreeLevel(".")
-}
-
-func (s *State) buildFileTreeLevel(dirPath string) []*FileTreeNode {
-	entries, ok := s.dirCache[dirPath]
-	if !ok {
-		return nil
-	}
+func (s *State) setDir(dirPath string, entries []gateway.DirectoryEntry) {
 	nodes := make([]*FileTreeNode, 0, len(entries))
 	for _, e := range entries {
 		childPath := e.Name
-		if dirPath != "" && dirPath != "." {
+		if dirPath != "." {
 			childPath = dirPath + "/" + e.Name
 		}
-		isDir := e.Kind == "directory"
-		n := &FileTreeNode{
-			Path:    childPath,
-			Name:    e.Name,
-			IsDir:   isDir,
-			Ignored: e.Ignored,
-		}
-		if isDir {
-			if sub := s.buildFileTreeLevel(childPath); sub != nil {
-				n.Children = sub
-			} else {
-				n.Children = []*FileTreeNode{}
-			}
-		}
-		nodes = append(nodes, n)
+		nodes = append(nodes, &FileTreeNode{Path: childPath, Name: e.Name, IsDir: e.Kind == "directory", Ignored: e.Ignored})
 	}
-	return nodes
+	s.dirNodes[dirPath] = nodes
+}
+
+func (s *State) nodesIn(dirPath string) []*FileTreeNode {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if nodes := s.dirNodes[dirPath]; nodes != nil {
+		return nodes
+	}
+	return []*FileTreeNode{}
 }
 
 func splitDirBase(p string) (string, string) {

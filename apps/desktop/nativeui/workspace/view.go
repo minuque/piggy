@@ -339,7 +339,7 @@ func viewGitActions(st *State, hub *session.Hub) {
 func viewFilesRefresh(st *State, hub *session.Hub) {
 	theme.IconButton("rotate-cw", locales.CommonRefresh()).Key("ws-refresh-files").OnClick(func() {
 		st.mu.Lock()
-		clear(st.dirCache)
+		clear(st.dirNodes)
 		clear(st.dirLoading)
 		st.mu.Unlock()
 		st.FileTreeRev.Set(st.FileTreeRev.Peek() + 1)

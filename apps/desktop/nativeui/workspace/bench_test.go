@@ -36,7 +36,7 @@ func benchDiff(files int) *gateway.GitDiff {
 func BenchmarkGitSearchKeystroke(b *testing.B) {
 	st, _, tt := benchWorkspace(b, TabGit)
 	diff := benchDiff(3000)
-	st.seedGitTreeExpansion(diff.Files)
+	st.seedGitTreeExpansion(diff)
 	st.GitDiff.Set(diff)
 	tt.Advance(time.Second)
 	queries := []string{"f", "fi", "file-00", "file-1"}
@@ -54,8 +54,9 @@ func BenchmarkGitDiffArrives(b *testing.B) {
 	diff := benchDiff(3000)
 	b.ReportAllocs()
 	for b.Loop() {
-		st.seedGitTreeExpansion(diff.Files)
-		st.GitDiff.Set(diff)
+		fresh := *diff
+		st.seedGitTreeExpansion(&fresh)
+		st.GitDiff.Set(&fresh)
 		tt.Frame()
 	}
 }
@@ -63,7 +64,7 @@ func BenchmarkGitDiffArrives(b *testing.B) {
 func BenchmarkGitIdleFrame(b *testing.B) {
 	st, _, tt := benchWorkspace(b, TabGit)
 	diff := benchDiff(3000)
-	st.seedGitTreeExpansion(diff.Files)
+	st.seedGitTreeExpansion(diff)
 	st.GitDiff.Set(diff)
 	tt.Advance(time.Second)
 	b.ReportAllocs()
@@ -81,9 +82,9 @@ func benchDirs(st *State, dirs, files int) {
 		for f := range files {
 			entries = append(entries, gateway.DirectoryEntry{Name: fmt.Sprintf("file-%03d.go", f), Kind: "file"})
 		}
-		st.dirCache[name] = entries
+		st.setDir(name, entries)
 	}
-	st.dirCache["."] = root
+	st.setDir(".", root)
 }
 
 func BenchmarkFileTreeDirLoaded(b *testing.B) {

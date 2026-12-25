@@ -113,7 +113,8 @@ type State struct {
 
 	mu               sync.Mutex
 	gitFiles         map[string]*gitFileEntry
-	dirCache         map[string][]gateway.DirectoryEntry
+	dirNodes         map[string][]*FileTreeNode
+	gitIndex         *gitIndex
 	dirLoading       map[string]bool
 	fileEd           *editor.State
 	fileEdSig        string
@@ -245,7 +246,7 @@ func NewState() *State {
 		SearchTruncated:   ui.NewSignal(false),
 		SearchLoading:     ui.NewSignal(false),
 		gitFiles:          make(map[string]*gitFileEntry),
-		dirCache:          make(map[string][]gateway.DirectoryEntry),
+		dirNodes:          make(map[string][]*FileTreeNode),
 		dirLoading:        make(map[string]bool),
 	}
 	st.LoadPersisted()
@@ -280,7 +281,7 @@ func (s *State) SyncWorkspace(hub *session.Hub, cwd string) {
 	s.FileTreeExpanded.Set(ui.NewSet[string]())
 	s.mu.Lock()
 	clear(s.gitFiles)
-	clear(s.dirCache)
+	clear(s.dirNodes)
 	clear(s.dirLoading)
 	s.fileEd = nil
 	s.fileEdSig = ""
@@ -387,7 +388,7 @@ func (s *State) RefreshGitSummary(hub *session.Hub) {
 			if diff == nil {
 				return
 			}
-			s.seedGitTreeExpansion(diff.Files)
+			s.seedGitTreeExpansion(diff)
 			exp := s.GitExpanded.Peek()
 			for _, f := range diff.Files {
 				if exp.PeekHas(f.Path) {
@@ -409,8 +410,7 @@ func (s *State) syncGitRepo(hub *session.Hub, repo bool) {
 	}
 }
 
-func (s *State) seedGitTreeExpansion(files []gateway.GitDiffFile) {
-	roots := buildGitTree(files, "")
+func (s *State) seedGitTreeExpansion(diff *gateway.GitDiff) {
 	set := s.GitTreeExpanded.Peek()
 	var walk func([]*GitTreeNode)
 	walk = func(nodes []*GitTreeNode) {
@@ -421,7 +421,7 @@ func (s *State) seedGitTreeExpansion(files []gateway.GitDiffFile) {
 			}
 		}
 	}
-	walk(roots)
+	walk(s.gitIndexOf(diff).roots(""))
 }
 
 func (s *State) LoadGitCommits(hub *session.Hub) {
