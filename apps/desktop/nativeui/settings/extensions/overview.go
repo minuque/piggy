@@ -129,9 +129,13 @@ func viewExtOverview(ts *theme.ThemeState, eui *ExtensionsUIState, item gateway.
 						ui.Spacer()
 					}
 					if hasInteractive && hasArch {
-						ui.Segmented(ov.Mode, locales.ExtOverviewInteractive(), locales.ExtOverviewArchitecture()).
-							Key("ext-overview-mode:" + item.Path).
-							Label(locales.ExtTabReadme())
+						seg := ui.Segmented(ov.Mode, locales.ExtOverviewInteractive(), locales.ExtOverviewArchitecture())
+						seg.Key("ext-overview-mode:" + item.Path).
+							Label(locales.ExtTabReadme()).
+							Style(s.Height(theme.ControlSM), s.Padding(theme.SpaceHalf), s.Radius(theme.RadiusSM), theme.Text(theme.TextSM))
+						for i := range 2 {
+							seg.Choice(i).Style(s.Padding(0, theme.Space2), s.Radius(theme.RadiusXS))
+						}
 					}
 				})
 			}
