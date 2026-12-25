@@ -121,8 +121,7 @@ func TestExpandedToolsStaySeparateAcrossSessions(t *testing.T) {
 	if !shown["输出sA"] || !shown["输出sB"] {
 		t.Errorf("sessions share one output editor: %v", shown)
 	}
-	srcA := st.DecodeInlineImage(images["sA"], "image/png")
-	if srcB := st.DecodeInlineImage(images["sB"], "image/png"); srcA == nil || srcB == nil || srcA == srcB {
-		t.Errorf("different images share one source: %v %v", srcA, srcB)
+	if a, b := st.transcriptImage(images["sA"], "image/png"), st.transcriptImage(images["sB"], "image/png"); a.Key == b.Key {
+		t.Errorf("different images share one source: %q", a.Key)
 	}
 }

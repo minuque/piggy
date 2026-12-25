@@ -84,12 +84,9 @@ type State struct {
 	forkEntryID      string
 	LightboxImages   *ui.Signal[[]LightboxImage]
 	LightboxIndex    *ui.Signal[int]
-	ImageRev         *ui.Signal[uint64]
 	hub              *session.Hub
 	Images           *kit.ImageStore
 	openExternal     func(string)
-	imageLoading     map[string]bool
-	imageFailed      map[string]bool
 	mermaidCache     *kit.MermaidCache
 	diffCache        map[string]*diffCacheEntry
 	codeCache        map[string]*codeCacheEntry
@@ -127,13 +124,6 @@ type State struct {
 }
 
 func NewState(hub *session.Hub, openExternal func(string)) *State {
-	images := kit.NewImageStore(func(fn func()) {
-		if hub == nil {
-			fn()
-			return
-		}
-		hub.RunUI(fn)
-	})
 	initialPane := newSessionPane(1, "")
 	st := &State{
 		paneSeq:          1,
@@ -160,12 +150,9 @@ func NewState(hub *session.Hub, openExternal func(string)) *State {
 		ForkOpen:         ui.NewSignal(false),
 		LightboxImages:   ui.NewSignalFunc([]LightboxImage(nil), nil),
 		LightboxIndex:    ui.NewSignal(0),
-		ImageRev:         images.Rev,
 		hub:              hub,
-		Images:           images,
+		Images:           kit.NewImageStore(),
 		openExternal:     openExternal,
-		imageLoading:     make(map[string]bool),
-		imageFailed:      make(map[string]bool),
 		mermaidCache:     kit.NewMermaidCache(kit.DefaultMermaidCacheCap),
 		diffCache:        make(map[string]*diffCacheEntry),
 		codeCache:        make(map[string]*codeCacheEntry),
@@ -201,7 +188,6 @@ func (s *State) BumpTasks() {
 func (s *State) ResetScroll() {
 	clear(s.diffCache)
 	clear(s.codeCache)
-	clear(s.imageFailed)
 	s.CloseLightbox()
 	old := s.activePane
 	id := ""
@@ -436,7 +422,7 @@ func loadMarkdownImage(hub *session.Hub, rawURL string) (ui.ImageSource, error) 
 		return ui.DecodeBitmap(data)
 	}
 	if strings.HasPrefix(rawURL, "data:") {
-		return decodeImageText(rawURL, "")
+		return kit.DecodeDataURL(rawURL)
 	}
 	if strings.Contains(rawURL, "://") {
 		return nil, os.ErrNotExist

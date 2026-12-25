@@ -126,31 +126,28 @@ func viewImageLightbox(ts *theme.ThemeState, st *State) {
 			resetView()
 		})
 
+		source := st.loadLightboxSource()
 		currentImage := func() (LightboxImage, bool) {
-			imgs := st.LightboxImages.Peek()
-			idx := st.LightboxIndex.Peek()
-			if idx < 0 || idx >= len(imgs) {
+			cur := ui.Untrack(source)
+			if cur.src == nil {
 				return LightboxImage{}, false
 			}
-			return imgs[idx], true
+			return LightboxImage{Source: cur.src, Diagram: cur.of.Diagram}, true
 		}
 
 		isDiagram := func() bool {
-			imgs := st.LightboxImages.Get()
-			idx := st.LightboxIndex.Get()
-			return idx >= 0 && idx < len(imgs) && imgs[idx].Diagram
+			cur := st.currentLightboxImage()
+			return cur != nil && cur.Diagram
 		}
 
 		currentMetrics := func() (float32, float32, float32, float32, float32) {
 			sw, sh := stageWSig.Get(), stageHSig.Get()
-			imgs := st.LightboxImages.Get()
-			idx := st.LightboxIndex.Get()
-			if idx < 0 || idx >= len(imgs) {
+			cur := source()
+			if cur.src == nil {
 				return 0, 0, 1, sw, sh
 			}
-			cur := imgs[idx]
-			iw, ih := ui.ImageSize(cur.Source)
-			fw, fh, fitScale := computeFittedMediaSize(iw, ih, sw, sh, lightboxMaxFit(cur.Diagram))
+			iw, ih := ui.ImageSize(cur.src)
+			fw, fh, fitScale := computeFittedMediaSize(iw, ih, sw, sh, lightboxMaxFit(cur.of.Diagram))
 			return fw, fh, fitScale, sw, sh
 		}
 
@@ -370,12 +367,22 @@ func viewImageLightbox(ts *theme.ThemeState, st *State) {
 
 			stage.Children(func() {
 				ui.Dynamic(func() {
-					imgs := st.LightboxImages.Get()
-					idx := st.LightboxIndex.Get()
-					if idx < 0 || idx >= len(imgs) {
+					shown := source()
+					if shown.of == nil {
 						return
 					}
-					cur := imgs[idx]
+					if shown.src == nil {
+						frameEl = ui.Box().Key("lightbox-frame")
+						frameEl.Children(func() {
+							if shown.failed {
+								theme.StaticIcon("circle-alert", theme.IconXL, style.Palette.Danger)
+							} else {
+								theme.StaticIcon("circle-dashed", theme.IconXL, theme.Cyan)
+							}
+						})
+						return
+					}
+					cur := shown.of
 					frameAttrs := []style.Attr{
 						style.Width(func() style.Length {
 							fw, _, _, _, _ := currentMetrics()
@@ -404,7 +411,7 @@ func viewImageLightbox(ts *theme.ThemeState, st *State) {
 						frameEl.Draw(drawCheckerboard)
 					}
 					frameEl.Children(func() {
-						ui.Image(func() ui.ImageSource { return cur.Source }).
+						ui.Image(func() ui.ImageSource { return shown.src }).
 							Fit(ui.Contain).
 							Key("lightbox-image").
 							Style(style.Width(style.Fill), style.Height(style.Fill))
@@ -417,7 +424,7 @@ func viewImageLightbox(ts *theme.ThemeState, st *State) {
 				ui.Show(func() bool { return len(st.LightboxImages.Get()) > 1 }, func() {
 					viewLightboxFilmstrip(st)
 				})
-				viewLightboxToolbar(ts, st, currentMetrics, zoomSig, setZoom, resetView)
+				viewLightboxToolbar(ts, st, source, currentMetrics, zoomSig, setZoom, resetView)
 			})
 		})
 

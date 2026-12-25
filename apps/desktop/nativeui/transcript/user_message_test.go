@@ -172,17 +172,13 @@ func TestImageLightboxOpenNavigateAndClose(t *testing.T) {
 	}, 1000, 800)
 	tt.Frame()
 
-	if err := tt.Click("预览图片 1"); err != nil {
-		t.Fatalf("click first image thumbnail: %v", err)
-	}
+	clickWhenShown(t, tt, "预览图片 1")
 	tt.Frame()
 
 	if !st.LightboxOpen.Peek() || st.LightboxIndex.Peek() != 0 {
 		t.Fatalf("expected lightbox open at index 0, got open=%v idx=%d", st.LightboxOpen.Peek(), st.LightboxIndex.Peek())
 	}
-	if _, ok := tt.Find("图片 · 16 × 12 · 1 / 2"); !ok {
-		t.Fatalf("expected lightbox caption with natural dimensions and 1 / 2 counter")
-	}
+	expectText(t, tt, "图片 · 16 × 12 · 1 / 2")
 	if closeRect, ok := tt.Find("关闭预览"); !ok || closeRect.Y < 48 {
 		t.Fatalf("expected close button safely below title bar (>=48px), got ok=%v rect=%+v", ok, closeRect)
 	}
@@ -211,9 +207,7 @@ func TestImageLightboxOpenNavigateAndClose(t *testing.T) {
 	if st.LightboxIndex.Peek() != 1 {
 		t.Fatalf("expected lightbox index 1 after filmstrip click, got %d", st.LightboxIndex.Peek())
 	}
-	if _, ok := tt.Find("图片 · 24 × 18 · 2 / 2"); !ok {
-		t.Fatalf("expected updated lightbox caption for image 2")
-	}
+	expectText(t, tt, "图片 · 24 × 18 · 2 / 2")
 
 	tt.Key(0, ui.KeyLeft)
 	tt.Frame()
@@ -235,9 +229,7 @@ func TestImageLightboxOpenNavigateAndClose(t *testing.T) {
 		t.Fatalf("expected KeyEscape to close lightbox")
 	}
 
-	if err := tt.Click("预览图片 2"); err != nil {
-		t.Fatalf("click second image thumbnail: %v", err)
-	}
+	clickWhenShown(t, tt, "预览图片 2")
 	tt.Frame()
 	if !st.LightboxOpen.Peek() || st.LightboxIndex.Peek() != 1 {
 		t.Fatalf("expected lightbox to open at index 1, got open=%v idx=%d", st.LightboxOpen.Peek(), st.LightboxIndex.Peek())
@@ -251,9 +243,7 @@ func TestImageLightboxOpenNavigateAndClose(t *testing.T) {
 		t.Fatalf("expected lightbox to close")
 	}
 
-	if err := tt.Click("预览图片 1"); err != nil {
-		t.Fatalf("click first image thumbnail again: %v", err)
-	}
+	clickWhenShown(t, tt, "预览图片 1")
 	tt.Advance(time.Second)
 	zoom, ok := tt.AccessNamed("重置缩放")
 	if !ok {
@@ -294,11 +284,8 @@ func TestTranscriptURLImagesFetchRenderThumbnailAndOpenLightbox(t *testing.T) {
 	}
 	imgURL := "/api/v1/platform/transcript/image?sessionId=s1&itemId=t1&index=1"
 
-	uiQueue := make(chan func(), 8)
 	client := &stubImageClient{files: map[string][]byte{imgURL: pngBytes}}
-	hub := session.NewHub(client, "", session.HubHooks{
-		RunUI: func(fn func()) { uiQueue <- fn },
-	})
+	hub := session.NewHub(client, "", session.HubHooks{})
 	hub.ActiveSessionID = "s1"
 	ts := theme.NewThemeState()
 	st := NewState(hub, nil)
@@ -333,35 +320,12 @@ func TestTranscriptURLImagesFetchRenderThumbnailAndOpenLightbox(t *testing.T) {
 	tt := ui.NewTester(func() {
 		View(ts, st, hub, func() float32 { return 0 })
 	}, 1000, 800)
-	tt.Frame()
-
-	select {
-	case fn := <-uiQueue:
-		fn()
-	case <-time.After(2 * time.Second):
-		t.Fatalf("timed out waiting for async /api/v1/platform/transcript/image fetch")
-	}
-	for drained := false; !drained; {
-		select {
-		case fn := <-uiQueue:
-			fn()
-		default:
-			drained = true
-		}
-	}
-	tt.Frame()
-	tt.Frame()
-
-	if err := tt.Click("预览 issue101.png"); err != nil {
-		t.Fatalf("expected collapsed tool group right-side mini thumb to open lightbox directly: %v", err)
-	}
+	clickWhenShown(t, tt, "预览 issue101.png")
 	tt.Frame()
 	if !st.LightboxOpen.Peek() {
 		t.Fatalf("expected lightbox to open from collapsed group mini thumb")
 	}
-	if _, ok := tt.Find("issue101.png · 20 × 14"); !ok {
-		t.Fatalf("expected lightbox caption with natural size 20 × 14")
-	}
+	expectText(t, tt, "issue101.png · 20 × 14")
 	tt.Key(0, ui.KeyEscape)
 	tt.Frame()
 
@@ -374,9 +338,7 @@ func TestTranscriptURLImagesFetchRenderThumbnailAndOpenLightbox(t *testing.T) {
 	}
 	tt.Advance(800 * time.Millisecond)
 
-	if err := tt.Click("预览issue101.png 1"); err != nil {
-		t.Fatalf("expected fetched image thumbnail inside card to render and be clickable: %v", err)
-	}
+	clickWhenShown(t, tt, "预览issue101.png 1")
 	tt.Frame()
 	if !st.LightboxOpen.Peek() {
 		t.Fatalf("expected lightbox to open from fetched tool image thumbnail")

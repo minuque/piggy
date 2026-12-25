@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 )
@@ -28,19 +27,4 @@ func collectToolStepThumbs(key string, entry *session.ToolCallEntry) []ToolThumb
 		out[i].File = file
 	}
 	return out
-}
-
-func (s *State) thumbSource(spec ToolThumbSpec) (src ui.ImageSource, loading bool) {
-	if spec.File != "" {
-		if src := s.Images.LoadFile(spec.File); src != nil {
-			return src, false
-		}
-		if s.Images.Loading(spec.File) {
-			return nil, true
-		}
-	}
-	if src := s.DecodeInlineImage(spec.Data, spec.MimeType); src != nil {
-		return src, false
-	}
-	return nil, s.IsImageLoading(spec.Data)
 }

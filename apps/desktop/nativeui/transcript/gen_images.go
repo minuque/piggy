@@ -3,6 +3,7 @@ package transcript
 import (
 	"cmp"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/egoist/mygo/style"
@@ -94,22 +95,10 @@ func viewGeneratedImagesBox(ts *theme.ThemeState, st *State, slot *RowSlot) {
 		).Children(func() {
 			ui.Dynamic(func() {
 				items := itemsMemo.Get()
-				st.ImageRev.Get()
-				decoded := make([]LightboxImage, 0, len(items))
-				decodedIdx := make([]int, len(items))
-				resolved := make([]ui.ImageSource, len(items))
-				waiting := make([]bool, len(items))
-				for i, it := range items {
-					decodedIdx[i] = -1
-					if it.kind != genImageReady {
-						continue
-					}
-					src, loading := st.thumbSource(it.spec)
-					waiting[i] = loading
-					if src != nil {
-						resolved[i] = src
-						decodedIdx[i] = len(decoded)
-						decoded = append(decoded, LightboxImage{Source: src, Title: it.spec.Title})
+				var ready []ToolThumbSpec
+				for _, it := range items {
+					if it.kind == genImageReady {
+						ready = append(ready, it.spec)
 					}
 				}
 				ui.Row().Style(style.Width(style.Fill), style.Gap(theme.Space2), style.Wrap(true), style.Align(style.Center)).Children(func() {
@@ -164,11 +153,7 @@ func viewGeneratedImagesBox(ts *theme.ThemeState, st *State, slot *RowSlot) {
 								)
 							})
 						default:
-							src := resolved[i]
-							if src == nil {
-								if !waiting[i] {
-									continue
-								}
+							viewThumb(st, it.spec, func() {
 								ui.Box().Key(it.key+":wait").Style(
 									style.Width(genImageTileW),
 									style.Height(genImageTileH),
@@ -182,32 +167,30 @@ func viewGeneratedImagesBox(ts *theme.ThemeState, st *State, slot *RowSlot) {
 								).Children(func() {
 									theme.StaticIcon("circle-dashed", theme.IconMD, theme.Cyan)
 								})
-								continue
-							}
-							lbIdx := decodedIdx[i]
-							imgSrc := src
-							ui.ButtonBase().
-								Key(it.key).
-								Label(locales.ImagePreviewIndex(it.spec.Title, i+1)).
-								Tooltip(locales.ImageZoomHint()).
-								Style(
-									style.Width(genImageTileW),
-									style.Height(genImageTileH),
-									style.Radius(theme.RadiusSM),
-									style.Background(theme.SurfaceCard),
-									style.BorderWidth(1),
-									style.BorderColor(theme.BorderSubtle),
-									style.Overflow(style.Clip),
-									style.Cursor(style.CursorPointer),
-									style.NoShrink(true),
-									style.Hover(style.BorderColor(style.Palette.Accent)),
-								).
-								OnClick(func() {
-									st.OpenLightbox(decoded, lbIdx)
-								}).
-								Children(func() {
-									ui.Image(func() ui.ImageSource { return imgSrc }).Fit(ui.Cover).Style(style.Width(genImageTileW), style.Height(genImageTileH))
-								})
+							}, func(src func() ui.ImageSource) {
+								ui.ButtonBase().
+									Key(it.key).
+									Label(locales.ImagePreviewIndex(it.spec.Title, i+1)).
+									Tooltip(locales.ImageZoomHint()).
+									Style(
+										style.Width(genImageTileW),
+										style.Height(genImageTileH),
+										style.Radius(theme.RadiusSM),
+										style.Background(theme.SurfaceCard),
+										style.BorderWidth(1),
+										style.BorderColor(theme.BorderSubtle),
+										style.Overflow(style.Clip),
+										style.Cursor(style.CursorPointer),
+										style.NoShrink(true),
+										style.Hover(style.BorderColor(style.Palette.Accent)),
+									).
+									OnClick(func() {
+										st.OpenLightbox(st.lightboxImages(ready), slices.IndexFunc(ready, func(sp ToolThumbSpec) bool { return sp.Key == it.spec.Key }))
+									}).
+									Children(func() {
+										ui.Image(src).Fit(ui.Cover).Style(style.Width(genImageTileW), style.Height(genImageTileH))
+									})
+							})
 						}
 					}
 				})

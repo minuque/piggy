@@ -17,26 +17,42 @@ import (
 
 func generatedImageCard(t *testing.T, paths []string, inline []gateway.ContentPart) (*State, *ui.Tester) {
 	t.Helper()
-	queue := make(chan func(), 16)
-	hub := session.NewHub(nil, "", session.HubHooks{RunUI: func(fn func()) { queue <- fn }})
+	hub := session.NewHub(nil, "", session.HubHooks{})
 	st := NewState(hub, nil)
 	entry := &session.ToolCallEntry{ToolName: "generate_images", Target: "painter", Input: json.RawMessage(`{"prompt":"灯塔"}`), Images: inline, ImageFiles: paths}
 	tt := ui.NewTester(func() {
-		viewToolCard(theme.NewThemeState(), st, hub, "k", entry, func() *session.ToolCallEntry { return entry })
+		ts := theme.NewThemeState()
+		viewToolCard(ts, st, hub, "k", entry, func() *session.ToolCallEntry { return entry })
+		viewImageLightbox(ts, st)
 	}, 800, 400)
 	t.Cleanup(tt.Close)
-	tt.Frame()
-	for range paths {
-		select {
-		case fn := <-queue:
-			fn()
-		case <-time.After(5 * time.Second):
-			t.Fatal("the image file was not loaded")
+	return st, tt
+}
+
+func eventually(t *testing.T, tt *ui.Tester, what string, ok func() bool) {
+	t.Helper()
+	for deadline := time.Now().Add(5 * time.Second); ; time.Sleep(time.Millisecond) {
+		tt.Frame()
+		if ok() {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("%s; texts=%v", what, tt.Texts())
 		}
 	}
-	tt.Frame()
-	tt.Frame()
-	return st, tt
+}
+
+func clickWhenShown(t *testing.T, tt *ui.Tester, label string) {
+	t.Helper()
+	eventually(t, tt, "no "+label, func() bool { return tt.Click(label) == nil })
+}
+
+func expectText(t *testing.T, tt *ui.Tester, text string) {
+	t.Helper()
+	eventually(t, tt, "no "+text, func() bool {
+		_, ok := tt.Find(text)
+		return ok
+	})
 }
 
 func TestGeneratedImagesOpenTheSavedFileInLightbox(t *testing.T) {
@@ -54,29 +70,25 @@ func TestGeneratedImagesOpenTheSavedFileInLightbox(t *testing.T) {
 	if _, ok := tt.Find("灯塔"); !ok {
 		t.Fatal("the prompt is missing")
 	}
-	if err := tt.Click("预览painter 2"); err != nil {
-		t.Fatal(err)
-	}
+	clickWhenShown(t, tt, "预览painter 2")
 	tt.Frame()
 	if !st.LightboxOpen.Peek() || st.LightboxIndex.Peek() != 1 || len(st.LightboxImages.Peek()) != 2 {
 		t.Fatalf("lightbox open=%v index=%d", st.LightboxOpen.Peek(), st.LightboxIndex.Peek())
 	}
-	if w, h := ui.ImageSize(st.LightboxImages.Peek()[1].Source); w != 41 || h != 20 {
-		t.Fatalf("size = %v x %v", w, h)
-	}
+	expectText(t, tt, "painter · 41 × 20 · 2 / 2")
 }
 
 func TestGeneratedImagesFallBackToTheTranscriptCopy(t *testing.T) {
 	missing := filepath.Join(t.TempDir(), "gone.png")
 	inline := []gateway.ContentPart{{Type: "image", MimeType: "image/png", Data: makeTestPNGBase64(t, 12, 8, color.RGBA{B: 200, A: 255})}}
-	st, tt := generatedImageCard(t, []string{missing}, inline)
-	if err := tt.Click("预览painter 1"); err != nil {
-		t.Fatal(err)
-	}
-	if w, _ := ui.ImageSize(st.LightboxImages.Peek()[0].Source); w != 12 {
-		t.Fatalf("width = %v", w)
-	}
+	_, tt := generatedImageCard(t, []string{missing}, inline)
+	clickWhenShown(t, tt, "预览painter 1")
+	expectText(t, tt, "painter · 12 × 8")
 	_, bare := generatedImageCard(t, []string{missing}, nil)
+	for range 50 {
+		bare.Frame()
+		time.Sleep(time.Millisecond)
+	}
 	if err := bare.Click("预览painter 1"); err == nil {
 		t.Fatal("a missing image must not leave a thumbnail")
 	}

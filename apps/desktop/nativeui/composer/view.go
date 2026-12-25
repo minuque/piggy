@@ -18,7 +18,7 @@ type Actions struct {
 	PickFiles         func()
 	SessionDragged    func() bool
 	RenderContextRing func()
-	PreviewImages     func(srcs []ui.ImageSource, names []string, index int)
+	PreviewImages     func(refs []kit.ImageRef, names []string, index int)
 	OpenProviders     func()
 	QuotaWarning      func(provider string) (string, bool)
 	OpenFiles         func()

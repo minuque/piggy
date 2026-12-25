@@ -9,91 +9,73 @@ import (
 
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
+	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
 type LightboxImage struct {
 	Source  ui.ImageSource
+	Ref     kit.ImageRef
 	Title   string
 	Diagram bool
 }
 
-func (s *State) IsImageLoading(raw string) bool {
-	key := strings.TrimSpace(raw)
-	if s.hub != nil {
-		if local, _, _, ok := s.hub.LocalImage(key); ok && s.Images.Loading(local) {
-			return true
-		}
+func (s *State) imageRef(spec ToolThumbSpec) kit.ImageRef {
+	ref := s.transcriptImage(spec.Data, spec.MimeType)
+	if spec.File == "" {
+		return ref
 	}
-	return s.imageLoading[key]
-}
-
-func (s *State) DecodeInlineImage(raw, mimeType string) ui.ImageSource {
-	key := strings.TrimSpace(raw)
-	if key == "" {
-		return nil
-	}
-	if s.hub != nil {
-		local, data, mt, ok := s.hub.LocalImage(key)
-		if src := s.Images.Get(local); src != nil {
-			return src
-		}
-		if ok {
-			return s.Images.Load(local, data, mt)
-		}
-	}
-	if src := s.Images.Get(key); src != nil {
-		return src
-	}
-	if strings.HasPrefix(key, "/api/v1/") {
-		s.fetchImage(key, mimeType)
-		return nil
-	}
-	src, err := decodeImageText(key, mimeType)
-	if err != nil || src == nil {
-		return nil
-	}
-	s.Images.Put(key, src)
-	return src
-}
-
-func (s *State) fetchImage(path, mimeType string) {
-	if s.hub == nil || s.hub.Client == nil || s.imageLoading[path] || s.imageFailed[path] {
-		return
-	}
-	s.imageLoading[path] = true
-	client := s.hub.Client
-	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-		defer cancel()
-		data, contentType, err := client.FetchBytes(ctx, path)
-		var src ui.ImageSource
-		if err == nil && len(data) > 0 {
-			src, err = kit.DecodeImage(data, cmp.Or(contentType, mimeType))
-		}
-		s.hub.RunUI(func() {
-			delete(s.imageLoading, path)
-			if err != nil || src == nil {
-				s.imageFailed[path] = true
-			} else {
-				s.Images.Put(path, src)
+	inline := ref.Fetch
+	return kit.ImageRef{
+		Key: spec.File + "\x00" + ref.Key,
+		Fetch: func(ctx context.Context) (kit.EncodedImage, error) {
+			if enc, err := kit.ReadImageFile(spec.File); err == nil {
+				return enc, nil
 			}
-			s.ImageRev.Update(func(v uint64) uint64 { return v + 1 })
-		})
-	}()
+			return inline(ctx)
+		},
+	}
 }
 
-func decodeImageText(text, mimeType string) (ui.ImageSource, error) {
+func (s *State) transcriptImage(raw, mimeType string) kit.ImageRef {
+	key := strings.TrimSpace(raw)
+	if s.hub != nil {
+		if local, data, mt, ok := s.hub.LocalImage(key); ok {
+			return kit.ImageRef{Key: local, Fetch: func(context.Context) (kit.EncodedImage, error) {
+				return kit.EncodedImage{Data: data, MimeType: mt}, nil
+			}}
+		}
+		if client := s.hub.Client; client != nil && strings.HasPrefix(key, "/api/v1/") {
+			return kit.ImageRef{Key: key, Fetch: func(ctx context.Context) (kit.EncodedImage, error) {
+				ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+				defer cancel()
+				data, contentType, err := client.FetchBytes(ctx, key)
+				return kit.EncodedImage{Data: data, MimeType: cmp.Or(contentType, mimeType)}, err
+			}}
+		}
+	}
+	return kit.ImageRef{Key: key, Fetch: func(context.Context) (kit.EncodedImage, error) {
+		return parseImageText(key, mimeType)
+	}}
+}
+
+func parseImageText(text, mimeType string) (kit.EncodedImage, error) {
 	if strings.HasPrefix(text, "data:") {
-		return kit.DecodeDataURL(text)
+		mt, data, err := theme.ParseDataURL(text)
+		return kit.EncodedImage{Data: data, MimeType: mt}, err
 	}
 	data, err := base64.StdEncoding.DecodeString(text)
 	if err != nil {
 		data, err = base64.RawStdEncoding.DecodeString(text)
 	}
-	if err != nil {
-		return nil, err
+	return kit.EncodedImage{Data: data, MimeType: mimeType}, err
+}
+
+func (s *State) lightboxImages(specs []ToolThumbSpec) []LightboxImage {
+	out := make([]LightboxImage, len(specs))
+	for i, spec := range specs {
+		out[i] = LightboxImage{Ref: s.imageRef(spec), Title: spec.Title}
 	}
-	return kit.DecodeImage(data, mimeType)
+	return out
 }
 
 func (s *State) OpenLightbox(images []LightboxImage, index int) {
@@ -127,4 +109,47 @@ func (s *State) StepLightbox(delta int) {
 		return
 	}
 	s.LightboxIndex.Set(next)
+}
+
+type lightboxSource struct {
+	of     *LightboxImage
+	src    ui.ImageSource
+	failed bool
+}
+
+func (s *State) currentLightboxImage() *LightboxImage {
+	imgs := s.LightboxImages.Get()
+	idx := s.LightboxIndex.Get()
+	if idx < 0 || idx >= len(imgs) {
+		return nil
+	}
+	return &imgs[idx]
+}
+
+func (s *State) loadLightboxSource() func() lightboxSource {
+	shown := ui.NewSignal(lightboxSource{})
+	full := ui.NewAsync(s.currentLightboxImage, func(ctx context.Context, img *LightboxImage) (lightboxSource, error) {
+		if img == nil || img.Ref.Fetch == nil {
+			return lightboxSource{of: img}, nil
+		}
+		src, err := img.Ref.LoadFull(ctx)
+		if err != nil {
+			return lightboxSource{of: img, failed: true}, nil
+		}
+		return lightboxSource{of: img, src: src}, nil
+	})
+	ui.Watch(full.Get, func(v, _ lightboxSource) { shown.Set(v) })
+	return func() lightboxSource {
+		img := s.currentLightboxImage()
+		if img == nil {
+			return lightboxSource{}
+		}
+		if img.Source != nil {
+			return lightboxSource{of: img, src: img.Source}
+		}
+		if v := shown.Get(); v.of == img {
+			return v
+		}
+		return lightboxSource{of: img}
+	}
 }
