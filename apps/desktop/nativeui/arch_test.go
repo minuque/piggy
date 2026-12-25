@@ -20,6 +20,7 @@ var nativeUILayers = map[string]int{
 	"sessiontree":         3,
 	"sidebar":             3,
 	"transcript":          3,
+	"transcript/genui":    3,
 	"composer":            3,
 	"contextview":         3,
 	"board":               3,
@@ -53,6 +54,10 @@ func settingsPeerAllowed(dir, rel string) bool {
 		return rel == "settings/shared"
 	}
 	return false
+}
+
+func transcriptPeerAllowed(dir, rel string) bool {
+	return dir == "transcript" && rel == "transcript/genui"
 }
 
 func nativeUILayer(dir string) (int, bool) {
@@ -109,7 +114,7 @@ func TestNativeUILayerBoundaries(t *testing.T) {
 			if dstLayer > srcLayer {
 				t.Errorf("%s (layer %d) cannot import upper layer %q (layer %d)", path, srcLayer, rel, dstLayer)
 			}
-			allowedEdge := settingsPeerAllowed(dir, rel)
+			allowedEdge := settingsPeerAllowed(dir, rel) || transcriptPeerAllowed(dir, rel)
 			if dstLayer == srcLayer && rel != dir && !allowedEdge {
 				t.Errorf("%s (layer %d, %q) cannot import peer package %q", path, srcLayer, dir, rel)
 			}

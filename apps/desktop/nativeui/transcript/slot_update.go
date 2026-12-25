@@ -51,6 +51,10 @@ func (sl *RowSlot) update(r session.TimelineRow) {
 		if taskRowChanged(cur.Item, r.Item) {
 			sl.Row.Set(r)
 		}
+	case "genui":
+		if !session.SameGenuiCard(sl.Row.Peek().Genui, r.Genui) {
+			sl.Row.Set(r)
+		}
 	case "ask":
 		cur := sl.Row.Peek()
 		if askRowChanged(cur.AskLines, r.AskLines) || cur.AskDeclined != r.AskDeclined || !slices.Equal(cur.AskFiles, r.AskFiles) || len(cur.Images) != len(r.Images) {

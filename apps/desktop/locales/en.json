@@ -2230,5 +2230,20 @@
       }
     }
   },
-  "workBarStopConfirmHint": "Unfinished work stops where it is. Terminals close."
+  "workBarStopConfirmHint": "Unfinished work stops where it is. Terminals close.",
+  "genuiToolShown": "Showed UI",
+  "genuiToolShowing": "Showing UI",
+  "genuiToolAsked": "Asked with UI",
+  "genuiToolAsking": "Asking with UI",
+  "genuiWaiting": "Waiting for your answer",
+  "genuiReplied": "Replied in chat",
+  "genuiInterrupted": "Interrupted",
+  "genuiNotAnswered": "Not answered",
+  "genuiReply": "Your reply",
+  "genuiUnsupported": "Can’t show “{type}”",
+  "genuiMediaMissing": "File not found or unreadable",
+  "genuiShowAllRows": "Show all {count} rows",
+  "@genuiShowAllRows": { "placeholders": { "count": { "type": "int" } } },
+  "genuiTable": "Table",
+  "genuiChart": "Chart"
 }

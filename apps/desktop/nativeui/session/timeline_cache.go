@@ -17,6 +17,7 @@ type toolCall struct {
 	itemID    string
 	isError   bool
 	running   bool
+	cutShort  bool
 	truncated bool
 	started   int64
 	ended     int64
@@ -40,7 +41,7 @@ func (c *toolCall) sameArgs(o *toolCall) bool {
 
 func (c *toolCall) same(o *toolCall) bool {
 	return c.sameArgs(o) && c.id == o.id && sameSlice(c.details, o.details) && sameSlice(c.content, o.content) &&
-		c.itemID == o.itemID && c.isError == o.isError && c.running == o.running && c.truncated == o.truncated &&
+		c.itemID == o.itemID && c.isError == o.isError && c.running == o.running && c.cutShort == o.cutShort && c.truncated == o.truncated &&
 		c.started == o.started && c.ended == o.ended
 }
 
@@ -135,6 +136,7 @@ func (m *timelineMemo) tool(call toolCall) *ToolCallEntry {
 		StartedAt: call.started,
 		EndedAt:   call.ended,
 		Images:    images,
+		cutShort:  call.cutShort,
 	})
 	if call.running {
 		memo.entry.args = args

@@ -20409,3 +20409,171 @@ func WorkBarStopConfirmHint() string {
 func (msgs Messages) WorkBarStopConfirmHint() string {
 	return Catalog.Format(msgs.locale, "workBarStopConfirmHint", nil)
 }
+
+// GenuiToolShown says "Showed UI"
+// in the language the app shows.
+func GenuiToolShown() string {
+	return Catalog.Say("genuiToolShown", nil)
+}
+
+// GenuiToolShown says "Showed UI"
+// in the language of msgs.
+func (msgs Messages) GenuiToolShown() string {
+	return Catalog.Format(msgs.locale, "genuiToolShown", nil)
+}
+
+// GenuiToolShowing says "Showing UI"
+// in the language the app shows.
+func GenuiToolShowing() string {
+	return Catalog.Say("genuiToolShowing", nil)
+}
+
+// GenuiToolShowing says "Showing UI"
+// in the language of msgs.
+func (msgs Messages) GenuiToolShowing() string {
+	return Catalog.Format(msgs.locale, "genuiToolShowing", nil)
+}
+
+// GenuiToolAsked says "Asked with UI"
+// in the language the app shows.
+func GenuiToolAsked() string {
+	return Catalog.Say("genuiToolAsked", nil)
+}
+
+// GenuiToolAsked says "Asked with UI"
+// in the language of msgs.
+func (msgs Messages) GenuiToolAsked() string {
+	return Catalog.Format(msgs.locale, "genuiToolAsked", nil)
+}
+
+// GenuiToolAsking says "Asking with UI"
+// in the language the app shows.
+func GenuiToolAsking() string {
+	return Catalog.Say("genuiToolAsking", nil)
+}
+
+// GenuiToolAsking says "Asking with UI"
+// in the language of msgs.
+func (msgs Messages) GenuiToolAsking() string {
+	return Catalog.Format(msgs.locale, "genuiToolAsking", nil)
+}
+
+// GenuiWaiting says "Waiting for your answer"
+// in the language the app shows.
+func GenuiWaiting() string {
+	return Catalog.Say("genuiWaiting", nil)
+}
+
+// GenuiWaiting says "Waiting for your answer"
+// in the language of msgs.
+func (msgs Messages) GenuiWaiting() string {
+	return Catalog.Format(msgs.locale, "genuiWaiting", nil)
+}
+
+// GenuiReplied says "Replied in chat"
+// in the language the app shows.
+func GenuiReplied() string {
+	return Catalog.Say("genuiReplied", nil)
+}
+
+// GenuiReplied says "Replied in chat"
+// in the language of msgs.
+func (msgs Messages) GenuiReplied() string {
+	return Catalog.Format(msgs.locale, "genuiReplied", nil)
+}
+
+// GenuiInterrupted says "Interrupted"
+// in the language the app shows.
+func GenuiInterrupted() string {
+	return Catalog.Say("genuiInterrupted", nil)
+}
+
+// GenuiInterrupted says "Interrupted"
+// in the language of msgs.
+func (msgs Messages) GenuiInterrupted() string {
+	return Catalog.Format(msgs.locale, "genuiInterrupted", nil)
+}
+
+// GenuiNotAnswered says "Not answered"
+// in the language the app shows.
+func GenuiNotAnswered() string {
+	return Catalog.Say("genuiNotAnswered", nil)
+}
+
+// GenuiNotAnswered says "Not answered"
+// in the language of msgs.
+func (msgs Messages) GenuiNotAnswered() string {
+	return Catalog.Format(msgs.locale, "genuiNotAnswered", nil)
+}
+
+// GenuiReply says "Your reply"
+// in the language the app shows.
+func GenuiReply() string {
+	return Catalog.Say("genuiReply", nil)
+}
+
+// GenuiReply says "Your reply"
+// in the language of msgs.
+func (msgs Messages) GenuiReply() string {
+	return Catalog.Format(msgs.locale, "genuiReply", nil)
+}
+
+// GenuiUnsupported says "Can’t show “{type}”"
+// in the language the app shows.
+func GenuiUnsupported(type_ string) string {
+	return Catalog.Say("genuiUnsupported", map[string]any{"type": type_})
+}
+
+// GenuiUnsupported says "Can’t show “{type}”"
+// in the language of msgs.
+func (msgs Messages) GenuiUnsupported(type_ string) string {
+	return Catalog.Format(msgs.locale, "genuiUnsupported", map[string]any{"type": type_})
+}
+
+// GenuiMediaMissing says "File not found or unreadable"
+// in the language the app shows.
+func GenuiMediaMissing() string {
+	return Catalog.Say("genuiMediaMissing", nil)
+}
+
+// GenuiMediaMissing says "File not found or unreadable"
+// in the language of msgs.
+func (msgs Messages) GenuiMediaMissing() string {
+	return Catalog.Format(msgs.locale, "genuiMediaMissing", nil)
+}
+
+// GenuiShowAllRows says "Show all {count} rows"
+// in the language the app shows.
+func GenuiShowAllRows(count int) string {
+	return Catalog.Say("genuiShowAllRows", map[string]any{"count": count})
+}
+
+// GenuiShowAllRows says "Show all {count} rows"
+// in the language of msgs.
+func (msgs Messages) GenuiShowAllRows(count int) string {
+	return Catalog.Format(msgs.locale, "genuiShowAllRows", map[string]any{"count": count})
+}
+
+// GenuiTable says "Table"
+// in the language the app shows.
+func GenuiTable() string {
+	return Catalog.Say("genuiTable", nil)
+}
+
+// GenuiTable says "Table"
+// in the language of msgs.
+func (msgs Messages) GenuiTable() string {
+	return Catalog.Format(msgs.locale, "genuiTable", nil)
+}
+
+// GenuiChart says "Chart"
+// in the language the app shows.
+func GenuiChart() string {
+	return Catalog.Say("genuiChart", nil)
+}
+
+// GenuiChart says "Chart"
+// in the language of msgs.
+func (msgs Messages) GenuiChart() string {
+	return Catalog.Format(msgs.locale, "genuiChart", nil)
+}

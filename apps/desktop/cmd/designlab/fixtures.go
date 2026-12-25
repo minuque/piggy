@@ -605,6 +605,7 @@ func emptySession() *labSession {
 func labPrefs() gateway.UserPreferences {
 	p := session.DefaultPreferences()
 	p.UserName = "Lab"
+	p.Theme = labTheme
 	p.Onboarded = true
 	p.FavoriteModels = []string{"anthropic/claude-opus-5-5"}
 	return p
@@ -620,6 +621,8 @@ func fullWorld() labWorld {
 			streamingSession(),
 			queueSession(),
 			askSession(),
+			genuiSession(),
+			genuiAskSession(),
 			externalSession(),
 			outdatedExtSession(),
 			retrySession(),

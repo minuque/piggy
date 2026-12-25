@@ -44,7 +44,7 @@ func isUserLikeSlot(sl *RowSlot) bool {
 
 func isCardSlot(sl *RowSlot) bool {
 	switch sl.Role {
-	case "ask", "task", "shell":
+	case "ask", "task", "shell", "genui":
 		return true
 	case "extension":
 		card := sl.Row.Peek().ExtCard

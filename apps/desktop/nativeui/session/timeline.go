@@ -29,6 +29,8 @@ type ToolCallEntry struct {
 	EndedAt    int64
 	Images     []gateway.ContentPart
 	ImageFiles []string
+	Genui      *GenuiCard
+	cutShort   bool
 	args       map[string]any
 }
 
@@ -89,6 +91,7 @@ type TimelineRow struct {
 	Peer         *PeerSubject
 	Dispatch     *DispatchSubject
 	ModelSwitch  *ModelSwitchEvent
+	Genui        *GenuiCard
 }
 
 func JoinTextParts(parts []gateway.ContentPart) string {
@@ -405,8 +408,10 @@ func (b *rowBuilder) addAssistant(i int, it *gateway.TranscriptItem) {
 func (b *rowBuilder) addCall(i int, it *gateway.TranscriptItem, part *gateway.ContentPart, completedAt int64) {
 	call := toolCall{id: part.ToolCallID, name: part.ToolName, input: part.Input}
 	res := b.toolResults[part.ToolCallID]
-	unresolved := (res == nil || res.Status == "running") && it.Status != "aborted" && it.Status != "error"
+	pending := res == nil || res.Status == "running"
+	unresolved := pending && it.Status != "aborted" && it.Status != "error"
 	call.running = unresolved && b.canRun(i)
+	call.cutShort = pending && (!unresolved || b.orphaned(i))
 	if b.inLiveTurn(i) {
 		b.liveTurn = true
 	}
@@ -444,6 +449,7 @@ func (b *rowBuilder) addTool(i int, it *gateway.TranscriptItem) {
 	call := toolCall{id: res.ToolCallID, name: res.ToolName, input: res.Input, started: res.Timestamp, ended: res.Timestamp}
 	call.setResult(res)
 	call.running = res.Status == "running" && b.canRun(i)
+	call.cutShort = res.Status == "running" && b.orphaned(i)
 	if ts := b.in.toolStartedAt[res.ToolCallID]; ts > 0 {
 		call.started = ts
 	}
@@ -461,6 +467,10 @@ func (b *rowBuilder) addEntry(entry *ToolCallEntry, at int64) {
 	if rec, ok := b.askRecs[entry.CallID]; ok {
 		b.flushTools(false)
 		b.rows = append(b.rows, rec.row(entry.CallID, at))
+	}
+	if entry.Genui != nil {
+		b.flushTools(false)
+		b.rows = append(b.rows, entry.Genui.row(at))
 	}
 }
 

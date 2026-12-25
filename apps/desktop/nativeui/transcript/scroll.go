@@ -181,7 +181,7 @@ func rowEnterAttr(p *SessionPane, sl *RowSlot, rootSize ui.Reader[ui.Size], bott
 	switch sl.Role {
 	case "event", "system", "history-older":
 		return fade
-	case "task", "shell", "extension", "ask":
+	case "task", "shell", "extension", "ask", "genui":
 		return style.Of(ui.Animate(kit.RowEnterTx), style.Enter(style.Opacity(0), style.Y(8), style.Scale(0.99)))
 	default:
 		return style.Of(ui.Animate(kit.RowEnterTx), style.Enter(style.Opacity(0), style.Y(6)))

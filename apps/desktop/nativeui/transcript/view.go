@@ -357,6 +357,9 @@ func viewTimelineSlotWithContext(ts *theme.ThemeState, st *State, hub *session.H
 	case "ask":
 		viewAskRecordRow(ts, st, hub, slot)
 
+	case "genui":
+		viewGenuiRow(ts, st, slot)
+
 	case "assistant":
 		prevIsAbortedTools := func() bool {
 			if prevSlot == nil {

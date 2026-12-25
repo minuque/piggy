@@ -13,6 +13,10 @@ const QUICK_ROUTES = [
     "`packages/protocol/src/extension-ui.ts` → `packages/extensions/src/ask/` → `packages/gateway/src/domains/session/ask-answers.ts` → `apps/desktop/nativeui/session/ask_record.go`、`board/`、`transcript/ask_record.go`",
   ],
   [
+    "生成式界面（GenUI）",
+    "`packages/protocol/src/genui.ts` → `packages/extensions/src/genui/` → `apps/desktop/nativeui/gateway/genui.go`、`session/genui.go`、`transcript/genui_card.go`、`transcript/genui/`、`cmd/designlab/genui.go`",
+  ],
+  [
     "子代理",
     "`packages/protocol/src/subagent.ts` → `packages/extensions/src/subagent/` → `packages/gateway/src/server/subagents.ts`、`app/subagent-session.ts`、`domains/session/subagent-meta.ts` → `apps/desktop/nativeui/session/hub_subagents.go`、`subagent_tool.go`、`board/subagents.go`、`transcript/subagent_card.go`",
   ],
@@ -165,6 +169,11 @@ export const CODEMAP_SECTIONS = [
         dir: "apps/desktop/nativeui/transcript",
         layer: "L3",
         role: "主对话流：消息卡片、工具调用、问答、队列行、代码块与灯箱",
+      },
+      {
+        dir: "apps/desktop/nativeui/transcript/genui",
+        layer: "L3",
+        role: "生成式界面卡片：组件渲染注册表、卡片外本地状态与图表、表格、媒体、布局渲染器",
       },
       {
         dir: "apps/desktop/nativeui/composer",
