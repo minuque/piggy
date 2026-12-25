@@ -39,15 +39,8 @@ func isEditTool(toolName string) bool {
 	return name == "edit" || name == "edit_file"
 }
 
-func writeToolContent(raw json.RawMessage) (string, bool) {
-	if len(raw) == 0 {
-		return "", false
-	}
-	var m map[string]any
-	if json.Unmarshal(raw, &m) != nil {
-		return "", false
-	}
-	content, ok := m["content"].(string)
+func writeToolContent(entry *session.ToolCallEntry) (string, bool) {
+	content, ok := entry.Args()["content"].(string)
 	return content, ok
 }
 
@@ -64,14 +57,8 @@ func editToolPatch(raw json.RawMessage) string {
 	return strings.Trim(payload.Patch, "\r\n")
 }
 
-func editToolFallbackTexts(raw json.RawMessage) (string, string, bool) {
-	if len(raw) == 0 {
-		return "", "", false
-	}
-	var m map[string]any
-	if json.Unmarshal(raw, &m) != nil {
-		return "", "", false
-	}
+func editToolFallbackTexts(entry *session.ToolCallEntry) (string, string, bool) {
+	m := entry.Args()
 	var olds, news []string
 	if oldStr, ok := m["oldText"].(string); ok {
 		if newStr, ok2 := m["newText"].(string); ok2 {
@@ -109,7 +96,7 @@ func (s *State) cachedEditDiff(key string, entry *session.ToolCallEntry, font ed
 	}
 	oldText, newText, hasFallback := "", "", false
 	if fp == nil {
-		oldText, newText, hasFallback = editToolFallbackTexts(entry.Input)
+		oldText, newText, hasFallback = editToolFallbackTexts(entry)
 		if !hasFallback {
 			return nil, "", false
 		}
@@ -277,7 +264,7 @@ func tryViewCodeOrDiffCard(ts *theme.ThemeState, st *State, hub *session.Hub, ke
 			style.Overflow(style.Clip),
 		).Children(func() {
 			viewCodeCardHeader(ts, key, title, func() {
-				if _, text, ok := editToolFallbackTexts(live().Input); ok && editToolPatch(entry.Details) == "" {
+				if _, text, ok := editToolFallbackTexts(live()); ok && editToolPatch(entry.Details) == "" {
 					copyText = text
 				}
 				mygo.Clipboard.WriteText(copyText)
@@ -292,8 +279,8 @@ func tryViewCodeOrDiffCard(ts *theme.ThemeState, st *State, hub *session.Hub, ke
 					}
 					editor.DiffView(d).Style(style.Width(style.Fill))
 					if editToolPatch(entry.Details) == "" {
-						followBuffer(d.Old, func() string { text, _, _ := editToolFallbackTexts(live().Input); return text })
-						followBuffer(d.New, func() string { _, text, _ := editToolFallbackTexts(live().Input); return text })
+						followBuffer(d.Old, func() string { text, _, _ := editToolFallbackTexts(live()); return text })
+						followBuffer(d.New, func() string { _, text, _ := editToolFallbackTexts(live()); return text })
 					}
 				})
 			})
@@ -303,11 +290,11 @@ func tryViewCodeOrDiffCard(ts *theme.ThemeState, st *State, hub *session.Hub, ke
 	}
 
 	if isWriteTool(entry.ToolName) {
-		if _, ok := writeToolContent(entry.Input); !ok {
+		if _, ok := writeToolContent(entry); !ok {
 			return false
 		}
 		current := func() string {
-			content, _ := writeToolContent(live().Input)
+			content, _ := writeToolContent(live())
 			return content
 		}
 		ui.Column().Style(

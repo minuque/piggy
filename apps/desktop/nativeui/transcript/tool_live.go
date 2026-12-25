@@ -35,12 +35,12 @@ func sameToolCard(a, b *session.ToolCallEntry) bool {
 	}
 	switch {
 	case isWriteTool(a.ToolName):
-		_, okA := writeToolContent(a.Input)
-		_, okB := writeToolContent(b.Input)
+		_, okA := writeToolContent(a)
+		_, okB := writeToolContent(b)
 		return okA && okB
 	case isEditTool(a.ToolName) && editToolPatch(a.Details) == "":
-		_, _, okA := editToolFallbackTexts(a.Input)
-		_, _, okB := editToolFallbackTexts(b.Input)
+		_, _, okA := editToolFallbackTexts(a)
+		_, _, okB := editToolFallbackTexts(b)
 		return okA && okB
 	default:
 		return false
@@ -68,8 +68,17 @@ func sameToolMeta(a, b *session.ToolCallEntry) bool {
 }
 
 func syncBuffer(buf *editor.Buffer, text string) {
-	text = strings.NewReplacer("\r\n", "\n", "\r", "\n").Replace(text)
-	old := buf.String()
+	replaceBuffer(buf, buf.String(), unixLines(text))
+}
+
+func unixLines(text string) string {
+	if !strings.Contains(text, "\r") {
+		return text
+	}
+	return strings.ReplaceAll(strings.ReplaceAll(text, "\r\n", "\n"), "\r", "\n")
+}
+
+func replaceBuffer(buf *editor.Buffer, old, text string) {
 	if old == text {
 		return
 	}
@@ -90,7 +99,15 @@ func syncBuffer(buf *editor.Buffer, text string) {
 }
 
 func followBuffer(buf *editor.Buffer, text func() string) {
-	ui.Watch(text, func(next, _ string) { syncBuffer(buf, next) })
+	shown, version := "", uint64(0)
+	ui.Watch(text, func(next, _ string) {
+		if shown == "" || version != buf.Version() {
+			shown = buf.String()
+		}
+		next = unixLines(next)
+		replaceBuffer(buf, shown, next)
+		shown, version = next, buf.Version()
+	})
 }
 
 func (s *State) outputEditor(key string, entry *session.ToolCallEntry, look codeLook) *editor.State {
