@@ -32,8 +32,8 @@ import { ProviderServiceError } from "./provider-error.js"
 import { LoginSessions, type LoginEventView } from "./provider-login.js"
 import {
   compactionContextOf,
-  isModelEnabled,
   isThinkingLevel,
+  modelFilter,
   projectProvider,
   toggleEnabledModel,
   type ModelRuntimeLike,
@@ -70,12 +70,8 @@ export class ProviderService {
     const runtime = await this.runtime()
     const settings = await this.settings()
     const thinkingLevels = settings.getAllModelThinkingLevels()
-    const enabledModels = settings.getEnabledModels()
-    const customIds = await this.customProviderIds()
-    const credentials = await this.credentials()
-    const providersConfig = objectOf(
-      (await this.customStore.read().catch(() => ({}))) as Record<string, unknown>,
-    ).providers
+    const isEnabled = modelFilter(settings.getEnabledModels())
+    const [stored, credentials] = await Promise.all([this.storedProviders(), this.credentials()])
     const { overrides: compactionOverrides, defaults: compactionDefaults } = compactionContextOf(
       settings,
       PI_SETTINGS_DEFAULTS.compaction,
@@ -89,10 +85,10 @@ export class ProviderService {
           runtime.getProviderAuthStatus(provider.id),
           provider.getModels(),
           thinkingLevels,
-          customIds.has(provider.id) ? "custom" : "builtin",
+          isCustomConfig(objectOf(stored[provider.id])) ? "custom" : "builtin",
           keyHint(credentials[provider.id]),
-          enabledModels,
-          objectOf(objectOf(providersConfig)[provider.id]),
+          isEnabled,
+          objectOf(stored[provider.id]),
           compactionOverrides,
         ),
       )
@@ -116,9 +112,10 @@ export class ProviderService {
     const runtime = await this.runtime()
     const settings = await this.settings()
     const enabledModels = settings.getEnabledModels()
+    const isEnabled = modelFilter(enabledModels)
     const models = await runtime.getAvailable()
     const visible = models
-      .filter((model) => isModelEnabled(enabledModels, model.provider, model.id))
+      .filter((model) => isEnabled(model.provider, model.id))
       .map((model) => toModelMetadata(model, runtime.hasConfiguredAuth(model.provider)))
     const configured = defaultModelOf(settings)
     return {
@@ -413,23 +410,13 @@ export class ProviderService {
     ))
   }
 
-  private async customProviderIds(): Promise<Set<string>> {
-    try {
-      const config = await this.customStore.read()
-      const providers = objectOf(config.providers)
-      return new Set(Object.keys(providers).filter((id) => isCustomConfig(objectOf(providers[id]))))
-    } catch {
-      return new Set()
-    }
+  private async storedProviders(): Promise<Record<string, unknown>> {
+    const config = await this.customStore.read().catch(() => ({}) as Record<string, unknown>)
+    return objectOf(config.providers)
   }
 
   private async isCustomProvider(providerId: string): Promise<boolean> {
-    try {
-      const config = await this.customStore.read()
-      return isCustomConfig(objectOf(objectOf(config.providers)[providerId]))
-    } catch {
-      return false
-    }
+    return isCustomConfig(objectOf((await this.storedProviders())[providerId]))
   }
 
   private async mutateCustom<T>(

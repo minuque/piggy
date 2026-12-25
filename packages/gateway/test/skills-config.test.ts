@@ -6,8 +6,10 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest"
 import {
   isKnownSkillPath,
   listSkills,
+  patchPiSettings,
   readSkillAsset,
   readSkillFile,
+  setPromptEnabled,
   setSkillEnabled,
   updateSkillSettings,
 } from "../src/domains/extensions/index.js"
@@ -135,6 +137,25 @@ describe("setSkillEnabled", () => {
 })
 
 describe("updateSkillSettings", () => {
+  it("与提示词、Pi 设置同时改同一份 settings.json 时互不覆盖", async () => {
+    const file = await skill(agentDir, "alpha")
+    const prompt = join(agentDir, "prompts", "review.md")
+
+    await Promise.all([
+      setSkillEnabled(agentDir, "global", file, false),
+      setPromptEnabled(agentDir, "global", prompt, false),
+      updateSkillSettings(agentDir, "global", { enableSkillCommands: false }),
+      patchPiSettings(agentDir, { steeringMode: "all" }),
+    ])
+
+    expect(JSON.parse(await readFile(join(agentDir, "settings.json"), "utf8"))).toEqual({
+      skills: [`-${file}`],
+      prompts: [`-${prompt}`],
+      enableSkillCommands: false,
+      steeringMode: "all",
+    })
+  })
+
   it("改技能命令开关与自定义目录，保留停用条目与其余设置，新目录里的 Skill 被加载", async () => {
     const shared = join(temp, "shared")
     const file = join(agentDir, "settings.json")
@@ -177,6 +198,23 @@ describe("Skill 文件", () => {
     expect(
       await isKnownSkillPath(agentDir, "global", join(dirname(file), "..", "..", "auth.json")),
     ).toBe(false)
+  })
+
+  it("列过的路径不用重扫；配置改了或文件没了就重新判断", async () => {
+    const shared = join(temp, "shared")
+    const extra = await skill(shared, "extra")
+    const own = await skill(agentDir, "alpha")
+
+    await updateSkillSettings(agentDir, "global", { customDirs: [join(shared, "skills")] })
+    await listSkills(agentDir, "global")
+    expect(await isKnownSkillPath(agentDir, "global", extra)).toBe(true)
+
+    await writeFile(join(agentDir, "settings.json"), "{}")
+    expect(await isKnownSkillPath(agentDir, "global", extra)).toBe(false)
+    expect(await isKnownSkillPath(agentDir, "global", own)).toBe(true)
+
+    await rm(own)
+    expect(await isKnownSkillPath(agentDir, "global", own)).toBe(false)
   })
 
   it("读取正文并列出附属文件的相对路径", async () => {

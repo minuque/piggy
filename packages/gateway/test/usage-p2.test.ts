@@ -307,14 +307,14 @@ describe("Usage P2-1 pricing intelligence", () => {
     const svc = new UsageService({ sessionDir, agentDir, fetchImpl: mockFetch, now: () => ts })
     services.push(svc)
 
-    const initial = svc.query({ range: "7d" })
+    const initial = await svc.query({ range: "7d" })
     expect(initial.totals.unpricedRequests).toBe(1)
     expect(initial.currency).toBe("USD")
     expect(initial.cnyRate).toBe(7.25)
 
     const refreshed = await svc.refreshPricing()
     expect(refreshed).toEqual({ ok: true, updatedAt: ts, modelCount: 1 })
-    const afterModelsDev = svc.query({ range: "7d" })
+    const afterModelsDev = await svc.query({ range: "7d" })
     expect(afterModelsDev.totals.unpricedRequests).toBe(0)
     expect(afterModelsDev.totals.billedMicroUsd).toBe(5_000_000)
     expect(afterModelsDev.modelsDevUpdatedAt).toBe(ts)
@@ -326,22 +326,22 @@ describe("Usage P2-1 pricing intelligence", () => {
     expect(loadModelsDevCache(svc.modelsDevCachePath)?.updatedAt).toBe(ts)
 
     await svc.setModelPrice("magpie/custom/mystery-model", { input: 10, output: 20 })
-    const afterOverride = svc.query({ range: "7d" })
+    const afterOverride = await svc.query({ range: "7d" })
     expect(afterOverride.totals.billedMicroUsd).toBe(30_000_000)
 
     await svc.setModelPrice("magpie/custom/mystery-model", { input: 0, output: 0, free: true })
-    const afterFree = svc.query({ range: "7d" })
+    const afterFree = await svc.query({ range: "7d" })
     expect(afterFree.totals.billedMicroUsd).toBe(0)
     expect(afterFree.byModel[0]?.costSource).toBe("local_free")
 
     await svc.setModelPrice("magpie/custom/mystery-model", null)
-    const afterDelete = svc.query({ range: "7d" })
+    const afterDelete = await svc.query({ range: "7d" })
     expect(afterDelete.totals.billedMicroUsd).toBe(5_000_000)
 
     const patched = await svc.patchSettings({ currency: "CNY", cnyRate: 7.1 })
     expect(patched.currency).toBe("CNY")
     expect(patched.cnyRate).toBe(7.1)
-    const withCurrency = svc.query({ range: "7d" })
+    const withCurrency = await svc.query({ range: "7d" })
     expect(withCurrency.currency).toBe("CNY")
     expect(withCurrency.cnyRate).toBe(7.1)
 

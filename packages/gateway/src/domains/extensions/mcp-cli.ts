@@ -10,6 +10,7 @@ import { probeMcpScope } from "./mcp-probe.js"
 
 const PROBE_TIMEOUT_MS = 60_000
 const LOGIN_TIMEOUT_S = 300
+const FINISHED_LOGIN_TTL_MS = 10 * 60 * 1000
 const URL_LINE = /^https?:\/\/\S+$/
 
 export interface PiRunOptions {
@@ -79,9 +80,7 @@ export function piRunner(agentDir: string): PiRunner {
       else signal?.addEventListener("abort", stop, { once: true })
       let stdout = ""
       let pending = ""
-      const feed = (chunk: Buffer) => {
-        const text = chunk.toString("utf8")
-
+      const feed = (text: string) => {
         stdout += text
         pending += text
         const lines = pending.split(/\r?\n/)
@@ -91,8 +90,8 @@ export function piRunner(agentDir: string): PiRunner {
         for (const line of lines) onLine?.(line)
       }
 
-      child.stdout.on("data", feed)
-      child.stderr.on("data", feed)
+      child.stdout.setEncoding("utf8").on("data", feed)
+      child.stderr.setEncoding("utf8").on("data", feed)
       child.once("error", reject)
       child.once("close", (code) => {
         signal?.removeEventListener("abort", stop)
@@ -189,6 +188,7 @@ export class McpCli {
       .finally(() => {
         this.running.delete(session.controller)
         session.finished = true
+        setTimeout(() => this.logins.delete(id), FINISHED_LOGIN_TTL_MS).unref()
 
         for (const wake of session.waiters.splice(0)) wake()
       })
@@ -210,8 +210,13 @@ export class McpCli {
 
       if (session.finished) return
       await new Promise<void>((resolve) => {
-        session.waiters.push(resolve)
-        signal.addEventListener("abort", () => resolve(), { once: true })
+        const wake = () => {
+          signal.removeEventListener("abort", wake)
+          resolve()
+        }
+
+        session.waiters.push(wake)
+        signal.addEventListener("abort", wake, { once: true })
       })
     }
   }

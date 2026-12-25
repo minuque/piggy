@@ -1,10 +1,9 @@
-import { existsSync } from "node:fs"
-import { mkdir, readdir, readFile, realpath, stat, writeFile } from "node:fs/promises"
+import { readdir, readFile, realpath, stat } from "node:fs/promises"
 import { homedir } from "node:os"
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path"
 import {
   DefaultPackageManager,
-  DefaultResourceLoader,
+  loadSkills,
   parseFrontmatter,
   type ResolvedResource,
   type Skill,
@@ -12,30 +11,27 @@ import {
 import type {
   AgentConfigScope,
   FileTextResponse,
-  SkillDiagnosticView,
   SkillFileView,
   SkillScopeView,
   SkillView,
 } from "@piggy/protocol"
 
 import { settingsWithoutPackages } from "./resource-loader.js"
+import {
+  describeScope,
+  isOverrideEntry,
+  KnownPaths,
+  readCustomDirs,
+  resourceKey,
+  setResourceEnabled,
+} from "./resource-settings.js"
+import { piSettingsFile, updateSettingsFile } from "./settings-file.js"
 
 const MAX_FILES = 200
 const TEXT_LIMIT = 1024 * 1024
 const BINARY_PROBE = 8000
 
-function key(path: string): string {
-  const full = resolve(path)
-  return process.platform === "win32" ? full.toLowerCase() : full
-}
-
-function settingsFile(agentDir: string, scope: AgentConfigScope): string {
-  return scope === "global" ? join(agentDir, "settings.json") : join(scope, ".pi", "settings.json")
-}
-
-function settingsBase(agentDir: string, scope: AgentConfigScope): string {
-  return scope === "global" ? agentDir : join(scope, ".pi")
-}
+const knownPaths = new KnownPaths()
 
 async function frontmatter(path: string): Promise<Record<string, unknown>> {
   try {
@@ -66,20 +62,34 @@ async function viewOf(resource: ResolvedResource, loaded: Skill | undefined): Pr
   }
 }
 
-async function scan(agentDir: string, scope: AgentConfigScope) {
+async function scan(agentDir: string, scope: AgentConfigScope): Promise<SkillScopeView> {
   const cwd = scope === "global" ? agentDir : scope
   const settingsManager = settingsWithoutPackages(cwd, agentDir)
-  const resolved = (await new DefaultPackageManager({ cwd, agentDir, settingsManager }).resolve())
-    .skills
-  const loader = new DefaultResourceLoader({ cwd, agentDir, settingsManager, noExtensions: true })
+  const { skills: resources } = await new DefaultPackageManager({
+    cwd,
+    agentDir,
+    settingsManager,
+  }).resolve()
+  const { skills, diagnostics } = loadSkills({
+    cwd,
+    agentDir,
+    skillPaths: resources.filter(({ enabled }) => enabled).map(({ path }) => path),
+    includeDefaults: false,
+  })
+  const { own, inherited, issues } = await describeScope(
+    scope,
+    resources,
+    { items: skills, diagnostics },
+    viewOf,
+  )
 
-  await loader.reload()
-  const result = loader.getSkills()
   return {
-    resolved,
-    skills: result.skills,
-    diagnostics: result.diagnostics,
+    roots: skillRoots(agentDir, scope),
+    skills: own,
+    inherited,
+    diagnostics: issues,
     enableSkillCommands: settingsManager.getEnableSkillCommands(),
+    customDirs: await readCustomDirs(agentDir, scope, "skills"),
   }
 }
 
@@ -87,86 +97,15 @@ export async function listSkills(
   agentDir: string,
   scope: AgentConfigScope,
 ): Promise<SkillScopeView> {
-  const { resolved, skills, diagnostics, enableSkillCommands } = await scan(agentDir, scope)
-  const loaded = new Map(skills.map((skill) => [key(skill.filePath), skill]))
-  const own: SkillView[] = []
-  const inherited: SkillView[] = []
-  const issues: SkillDiagnosticView[] = []
-  const ownPaths = new Set<string>()
-
-  for (const resource of resolved) {
-    const isOwn = scope === "global" || resource.metadata.scope === "project"
-
-    if (scope === "global" && resource.metadata.scope !== "user") continue
-    const skill = loaded.get(key(resource.path))
-    const view = await viewOf(resource, skill)
-
-    if (isOwn) ownPaths.add(key(resource.path))
-
-    if (resource.enabled && !skill) {
-      if (!isOwn) continue
-
-      const messages = diagnostics
-        .filter((d) => d.type !== "collision" && d.path && key(d.path) === key(resource.path))
-        .map((d) => d.message)
-
-      issues.push({
-        kind: "broken",
-        path: resource.path,
-        name: view.name,
-        message: messages.join("; "),
-      })
-      continue
-    }
-
-    ;(isOwn ? own : inherited).push(view)
-  }
-
-  for (const d of diagnostics) {
-    const loser = d.collision?.loserPath
-
-    if (d.type === "collision" && loser && ownPaths.has(key(loser)))
-      issues.push({
-        kind: "collision",
-        path: loser,
-        name: d.collision?.name ?? "",
-        message: d.message,
-      })
-  }
-
-  const { parsed } = await readSettings(agentDir, scope)
-  return {
-    roots: skillRoots(agentDir, scope),
-    skills: own,
-    inherited,
-    diagnostics: issues,
-    enableSkillCommands,
-    customDirs: skillEntries(parsed).filter((item) => !isOverrideEntry(item)),
-  }
-}
-
-function isOverrideEntry(entry: string): boolean {
-  return entry.startsWith("-") || entry.startsWith("+") || entry.startsWith("!")
-}
-
-function skillEntries(parsed: Record<string, unknown>): string[] {
-  return Array.isArray(parsed.skills)
-    ? parsed.skills.filter((item): item is string => typeof item === "string")
-    : []
-}
-
-async function readSettings(agentDir: string, scope: AgentConfigScope) {
-  const file = settingsFile(agentDir, scope)
-  const text = existsSync(file) ? await readFile(file, "utf8") : undefined
-  const clean = text?.charCodeAt(0) === 0xfeff ? text.slice(1) : text
-  const parsed = (clean ? JSON.parse(clean) : {}) as Record<string, unknown>
-  const indent = (clean && /^([ \t]+)\S/m.exec(clean)?.[1]) || "  "
-  return { file, parsed, indent }
-}
-
-async function writeSettings(file: string, parsed: Record<string, unknown>, indent: string) {
-  await mkdir(dirname(file), { recursive: true })
-  await writeFile(file, `${JSON.stringify(parsed, null, indent)}\n`)
+  return knownPaths.remember(
+    agentDir,
+    scope,
+    () => scan(agentDir, scope),
+    ({ skills, inherited, diagnostics }) => [
+      ...[...skills, ...inherited].map(({ filePath }) => filePath),
+      ...diagnostics.map(({ path }) => path),
+    ],
+  )
 }
 
 export async function updateSkillSettings(
@@ -174,28 +113,24 @@ export async function updateSkillSettings(
   scope: AgentConfigScope,
   patch: { enableSkillCommands?: boolean; customDirs?: string[] },
 ): Promise<void> {
-  const { file, parsed, indent } = await readSettings(agentDir, scope)
+  const dirs = patch.customDirs?.map((item) => item.trim())
 
-  if (typeof patch.enableSkillCommands === "boolean") {
-    parsed.enableSkillCommands = patch.enableSkillCommands
-  }
+  if (dirs?.some((item) => !item || isOverrideEntry(item)))
+    throw new Error("invalid skill directory")
 
-  if (Array.isArray(patch.customDirs)) {
-    const dirs = patch.customDirs.map((item) => item.trim())
+  await updateSettingsFile(piSettingsFile(agentDir, scope), (settings) => {
+    const next = { ...settings }
 
-    if (dirs.some((item) => !item || isOverrideEntry(item))) {
-      throw new Error("invalid skill directory")
-    }
-
-    const current = Array.isArray(parsed.skills) ? (parsed.skills as unknown[]) : []
+    if (patch.enableSkillCommands !== undefined)
+      next.enableSkillCommands = patch.enableSkillCommands
+    if (!dirs) return next
+    const current: unknown[] = Array.isArray(settings.skills) ? settings.skills : []
     const overrides = current.filter((item) => typeof item !== "string" || isOverrideEntry(item))
-    const next = [...new Set(dirs), ...overrides]
 
-    if (next.length > 0) parsed.skills = next
-    else delete parsed.skills
-  }
-
-  await writeSettings(file, parsed, indent)
+    next.skills = [...new Set(dirs), ...overrides]
+    if (dirs.length + overrides.length === 0) delete next.skills
+    return next
+  })
 }
 
 function skillRoots(agentDir: string, scope: AgentConfigScope): string[] {
@@ -204,48 +139,22 @@ function skillRoots(agentDir: string, scope: AgentConfigScope): string[] {
     : [join(scope, ".pi", "skills"), join(scope, ".agents", "skills")]
 }
 
-function excludeEntry(agentDir: string, scope: AgentConfigScope, filePath: string): string {
-  const root = skillRoots(agentDir, scope).find((dir) => key(filePath).startsWith(key(dir) + sep))
-
-  if (scope === "global" || !root) return filePath
-  return relative(dirname(root), filePath).split(sep).join("/")
-}
-
-export async function isKnownSkillPath(
+export function isKnownSkillPath(
   agentDir: string,
   scope: AgentConfigScope,
   path: string,
 ): Promise<boolean> {
-  const view = await listSkills(agentDir, scope)
-  const known = [...view.skills, ...view.inherited]
-    .map((skill) => skill.filePath)
-    .concat(view.diagnostics.map((d) => d.path))
-  return known.some((item) => key(item) === key(path))
+  return knownPaths.includes(agentDir, scope, path, () => listSkills(agentDir, scope))
 }
 
-function expandHome(path: string): string {
-  return path === "~" || path.startsWith("~/") ? join(homedir(), path.slice(1)) : path
-}
-
-export async function setSkillEnabled(
+export function setSkillEnabled(
   agentDir: string,
   scope: AgentConfigScope,
   filePath: string,
   enabled: boolean,
 ): Promise<void> {
-  const base = settingsBase(agentDir, scope)
-  const { file, parsed, indent } = await readSettings(agentDir, scope)
-  const current = Array.isArray(parsed.skills) ? (parsed.skills as unknown[]) : []
-  const entry = excludeEntry(agentDir, scope, filePath)
-  const excludes = (item: unknown) =>
-    typeof item === "string" &&
-    (item === `-${entry}` ||
-      (item.startsWith("-") && key(resolve(base, expandHome(item.slice(1)))) === key(filePath)))
-  const next = current.filter((item) => !excludes(item))
-
-  if (!enabled) next.push(`-${entry}`)
-  parsed.skills = next
-  await writeSettings(file, parsed, indent)
+  const roots = skillRoots(agentDir, scope)
+  return setResourceEnabled({ agentDir, scope, kind: "skills", roots, filePath, enabled })
 }
 
 async function listFiles(root: string, dir = root, out: string[] = []): Promise<string[]> {
@@ -265,7 +174,7 @@ function isSkillDir(path: string): boolean {
 }
 
 function inside(root: string, target: string): boolean {
-  const rel = relative(key(root), key(target))
+  const rel = relative(resourceKey(root), resourceKey(target))
   return rel !== "" && !rel.startsWith("..") && !isAbsolute(rel)
 }
 

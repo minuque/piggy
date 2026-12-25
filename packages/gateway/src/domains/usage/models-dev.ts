@@ -1,10 +1,8 @@
-import { createHash } from "node:crypto"
-import { readFileSync } from "node:fs"
 import { piggyHomeFile, writeJsonAtomic } from "../../infra/piggy-file.js"
+import { FileMemo } from "./file-memo.js"
 import type { ModelPrice, PriceTier } from "./types.js"
 
 export const MODELS_DEV_URL = "https://models.dev/api.json"
-export const MODELS_DEV_TTL_MS = 24 * 60 * 60 * 1000
 export const MODELS_DEV_TIMEOUT_MS = 10_000
 
 export interface ModelsDevCache {
@@ -185,30 +183,22 @@ function parseCacheFile(raw: unknown): ModelsDevCache | undefined {
   return { updatedAt, models }
 }
 
-export function loadModelsDevCache(cachePath: string): ModelsDevCache | undefined {
+const cacheFile = new FileMemo((text): ModelsDevCache | undefined => {
+  if (text === undefined) return undefined
+
   try {
-    const text = readFileSync(cachePath, "utf-8").replace(/^\uFEFF/, "")
     return parseCacheFile(JSON.parse(text))
   } catch {
     return undefined
   }
+})
+
+export function loadModelsDevCache(cachePath: string): ModelsDevCache | undefined {
+  return cacheFile.read(cachePath).value
 }
 
 export function modelsDevFileStamp(cachePath: string): string {
-  try {
-    const content = readFileSync(cachePath)
-    return createHash("sha1").update(content).digest("hex").slice(0, 16)
-  } catch {
-    return "missing"
-  }
-}
-
-export function isModelsDevCacheFresh(
-  cache: ModelsDevCache | undefined,
-  now = Date.now(),
-): boolean {
-  if (!cache) return false
-  return now - cache.updatedAt >= 0 && now - cache.updatedAt < MODELS_DEV_TTL_MS
+  return cacheFile.read(cachePath).stamp
 }
 
 export async function refreshModelsDevCatalog(

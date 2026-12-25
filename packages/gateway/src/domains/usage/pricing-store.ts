@@ -1,7 +1,6 @@
-import { createHash } from "node:crypto"
-import { readFileSync } from "node:fs"
 import type { UsageBalanceConfig, UsageCurrency, UsageModelPriceOverride } from "@piggy/protocol"
 import { piggyHomeFile, writeJsonAtomic } from "../../infra/piggy-file.js"
+import { FileMemo } from "./file-memo.js"
 
 export const DEFAULT_USAGE_CURRENCY: UsageCurrency = "USD"
 export const DEFAULT_CNY_RATE = 7.25
@@ -180,25 +179,27 @@ function parsePersistedData(raw: unknown): UsagePricingData {
   return { currency, cnyRate, models, balanceConfigs }
 }
 
+function parsePricingFile(text: string | undefined): UsagePricingData {
+  if (text === undefined) return emptyPricingData()
+
+  try {
+    return parsePersistedData(JSON.parse(text))
+  } catch {
+    return emptyPricingData()
+  }
+}
+
 export class PricingStore {
+  private readonly file = new FileMemo(parsePricingFile)
+
   constructor(readonly path: string) {}
 
   read(): UsagePricingData {
-    try {
-      const content = readFileSync(this.path, "utf-8").replace(/^\uFEFF/, "")
-      return parsePersistedData(JSON.parse(content))
-    } catch {
-      return emptyPricingData()
-    }
+    return this.file.read(this.path).value
   }
 
   fileStamp(): string {
-    try {
-      const content = readFileSync(this.path)
-      return createHash("sha1").update(content).digest("hex").slice(0, 16)
-    } catch {
-      return "missing"
-    }
+    return this.file.read(this.path).stamp
   }
 
   async setModelPrice(modelKey: string, price: unknown): Promise<UsagePricingData> {
