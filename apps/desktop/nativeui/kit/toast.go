@@ -184,22 +184,9 @@ func noticeAnchorStyles(pos *ui.Signal[string], fallback string, topInset func()
 }
 
 func ToastViewport(ts *theme.ThemeState, pos *ui.Signal[string], topInset func() float32) {
-	roots := map[string]ui.Element{}
 	ui.ToastViewportBase(func(v ui.Element) {
-		v.HitTest(func(x, y float32, _ ui.Rect) bool {
-			for id, root := range roots {
-				if !root.Valid() {
-					delete(roots, id)
-					continue
-				}
-				if root.Bounds().Contains(ui.Point{X: x, Y: y}) {
-					return true
-				}
-			}
-			return false
-		}).Style(noticeAnchorStyles(pos, "top-center", topInset)...)
+		v.PassThrough(true).Style(noticeAnchorStyles(pos, "top-center", topInset)...)
 	}, func(t ui.ToastParts) {
-		roots[t.ID] = t.Root
 		toastCardStyle(t.Root, noticeIsBottom(noticePosPeek(pos, "top-center")))
 
 		root := t.Root
@@ -216,24 +203,11 @@ func ToastViewport(ts *theme.ThemeState, pos *ui.Signal[string], topInset func()
 }
 
 func NoticeStack(ts *theme.ThemeState, items *ui.Signal[[]ui.Toast], pos *ui.Signal[string], topInset func() float32, closeLabel func() string, dismiss func(string)) {
-	roots := map[string]ui.Element{}
 	ui.Show(func() bool { return len(items.Get()) > 0 }, func() {
-		ui.Column().Key("notice-stack").Style(noticeAnchorStyles(pos, "top-right", topInset)...).HitTest(func(x, y float32, _ ui.Rect) bool {
-			for id, root := range roots {
-				if !root.Valid() {
-					delete(roots, id)
-					continue
-				}
-				if root.Bounds().Contains(ui.Point{X: x, Y: y}) {
-					return true
-				}
-			}
-			return false
-		}).Children(func() {
+		ui.Column().Key("notice-stack").Style(noticeAnchorStyles(pos, "top-right", topInset)...).PassThrough(true).Children(func() {
 			ui.For(items, func(t ui.Toast) string { return t.ID }, func(t ui.Toast) {
 				id := t.ID
 				root := ui.Column().Key("notice:" + id).Role(ui.RoleStatus).Label(t.Title)
-				roots[id] = root
 				toastCardStyle(root, noticeIsBottom(noticePosPeek(pos, "top-right")))
 				root.Style(s.Width(344))
 				root.OnKey(func(k ui.KeyEvent) bool {
