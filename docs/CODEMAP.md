@@ -9,6 +9,7 @@
 | 功能 | 搜索词 | 搜不到的 |
 | --- | --- | --- |
 | 提问板 | `/ask`、`hub_ask`、`extension-ui`、`extension_ui` | `apps/desktop/nativeui/board/` |
+| 界面卡片与表单（GenUI） | `genui` | |
 | 子代理 | `subagent` | |
 | 跨会话通信（A2A） | `a2a`、`agent-to-agent`、`inbox`、`agent-notes`、`peer_card` | |
 | 调度器（界面叫 Piggy） | `dispatch` | `packages/gateway/src/domains/workspace/worktree-merge.ts`、`apps/desktop/nativeui/board/attention.go`、`apps/desktop/nativeui/header/access.go` |

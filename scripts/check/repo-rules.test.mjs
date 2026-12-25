@@ -85,4 +85,23 @@ describe("repo-rules", () => {
     ])
     assert.match(codemap("")[0], /没有读到/)
   })
+
+  it("最低 Pi 版本在代码、package.json 与两份 README 里一致", () => {
+    const files = {
+      "packages/gateway/src/infra/pi-locator.ts":
+        "export const MIN_PI_VERSION = [1, 7, 0] as const",
+      "package.json": JSON.stringify({
+        devDependencies: { "pi-coding-agent-min": "npm:@earendil-works/pi-coding-agent@1.7.0" },
+      }),
+      "README.md": "Pi `^1.7.0`",
+      "README.en.md": "Pi `^1.7.0`",
+    }
+
+    assert.deepEqual(audit(files), [])
+    const problems = audit({ ...files, "README.md": "Pi `^1.6.0`", "README.en.md": "" })
+
+    assert.equal(problems.length, 2)
+    assert.match(problems[0], /^README\.md: 最低 Pi 版本是 1\.6\.0/)
+    assert.match(problems[1], /^README\.en\.md: 最低 Pi 版本是 空/)
+  })
 })

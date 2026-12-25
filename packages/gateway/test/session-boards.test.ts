@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs"
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
+import { dirname, join } from "node:path"
 import {
   BOARD_READ_TOOLS,
   BOARD_TOOLS,
@@ -473,7 +473,7 @@ describe("画板接入网关", () => {
     expect(names(readonly.id)).toEqual([...BOARD_READ_TOOLS].sort())
   })
 
-  it("扩展与 HTTP 看到同一块画板；大场景能存；删会话后文件消失", async () => {
+  it("扩展与 HTTP 看到同一块画板；大场景能存；删会话后画板消失，生成的图留给分叉会话", async () => {
     const { id } = await gw.session({ name: "画图" })
     const added = await gw.call<"board.add">({ op: "board.add", sessionId: id, elements: PAIR })
 
@@ -507,6 +507,10 @@ describe("画板接入网关", () => {
 
     const path = join(gw.root, "home", "boards", `${id}.excalidraw`)
 
+    const image = join(gw.root, "home", "generated-images", id, "a.png")
+
+    await mkdir(dirname(image), { recursive: true })
+    await writeFile(image, "x")
     expect(existsSync(path)).toBe(true)
     gw.on("留个底", "好")
     await gw.request({ command: "prompt", sessionId: id, message: "留个底" })
@@ -515,5 +519,6 @@ describe("画板接入网关", () => {
       .poll(async () => (await http("POST", "delete-session", { id })).status, { timeout: 10_000 })
       .toBe(200)
     expect(existsSync(path)).toBe(false)
+    expect(existsSync(image)).toBe(true)
   })
 })

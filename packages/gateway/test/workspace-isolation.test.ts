@@ -276,7 +276,7 @@ describe("会话接入", () => {
   const writable = ["write", "edit", shell]
   const writers = ["write", "edit", "bash", "powershell", "terminal_open", "subagent_spawn"]
 
-  it("只读会话没有任何写工具，强行调用也被拒；重开与分叉仍是只读，切回后恢复", async () => {
+  it("只读会话没有任何写工具，强行调用也被拒，用户自己敲的命令不受限；重开与分叉仍是只读，切回后恢复", async () => {
     const session = await gw.session({ workspace: { access: "readonly" } })
     const { id } = session
 
@@ -300,6 +300,9 @@ describe("会话接入", () => {
       entry.type === "message" && entry.message.role === "toolResult" ? [entry.message] : [],
     )
     expect(results.map((item) => item.isError)).toEqual([true, true, true])
+    const own = await gw.request({ command: "shell", sessionId: id, line: "echo 用户 > own.txt" })
+    expect(own.ok).toBe(true)
+    expect(existsSync(join(gw.workspace, "own.txt"))).toBe(true)
     expect(gw.service.workspace.occupancy.readerCount(gw.workspace)).toBe(1)
 
     const fork = await gw.request({ command: "fork_session", sessionId: id })

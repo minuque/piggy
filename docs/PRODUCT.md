@@ -2,7 +2,7 @@
 
 piggy 是一个本地优先的 agent desktop：以 Pi 为最小、稳定的 agent runtime 核心，额外能力优先通过 Extension API 以插件扩展；体验上高性能、低占用、流畅，界面简洁美观，让人有探索的欲望。
 
-本文写做什么、不做什么。功能取舍有争议时以本文为准；工程约束见 [`CODEBASE.md`](CODEBASE.md)，视觉规范见 [`DESIGN.md`](DESIGN.md)。
+本文写做什么、不做什么。功能取舍有争议时以本文为准；视觉规范见 [`DESIGN.md`](DESIGN.md)。
 
 ## 四条原则
 

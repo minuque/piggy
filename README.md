@@ -32,7 +32,6 @@
 - [`docs/PRODUCT.md`](docs/PRODUCT.md) — 产品定位与取舍原则
 - [`docs/CODEMAP.md`](docs/CODEMAP.md) — 按功能找文件的搜索词
 - [`docs/DESIGN.md`](docs/DESIGN.md) — 原生界面设计偏好与约束
-- [`docs/CODEBASE.md`](docs/CODEBASE.md) — 架构约束与测试准入
 - [`AGENTS.md`](AGENTS.md) — 提交与协作规则
 
 ## 许可证

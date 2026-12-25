@@ -16,8 +16,35 @@ const DOC_MAX_KB = {
   "AGENTS.md": 3,
   "docs/PRODUCT.md": 4,
   "docs/DESIGN.md": 6,
-  "docs/CODEBASE.md": 10,
   [CODEMAP]: 4,
+}
+
+const PI_LOCATOR = "packages/gateway/src/infra/pi-locator.ts"
+const PI_VERSION_MIRRORS = [
+  ["package.json", /"pi-coding-agent-min":\s*"npm:@earendil-works\/pi-coding-agent@([\d.]+)"/],
+  ["README.md", /Pi `\^([\d.]+)`/],
+  ["README.en.md", /Pi `\^([\d.]+)`/],
+]
+
+function auditMinPiVersion(fileSet, read) {
+  if (!fileSet.has(PI_LOCATOR)) return []
+  const declared = read(PI_LOCATOR).match(/MIN_PI_VERSION = \[([^\]]+)\]/)
+
+  if (!declared) return [`${PI_LOCATOR}: 没有读到 MIN_PI_VERSION`]
+  const version = declared[1]
+    .split(",")
+    .map((part) => part.trim())
+    .join(".")
+
+  return PI_VERSION_MIRRORS.flatMap(([file, pattern]) => {
+    const found = fileSet.has(file) ? read(file).match(pattern)?.[1] : undefined
+
+    return found === version
+      ? []
+      : [
+          `${file}: 最低 Pi 版本是 ${found ?? "空"}，与 ${PI_LOCATOR} 的 MIN_PI_VERSION ${version} 不一致；一起改后跑 pnpm test:pi-compat`,
+        ]
+  })
 }
 
 function codeTokens(text) {
@@ -148,6 +175,7 @@ export function auditRepo({ files, read }) {
     }
   }
 
+  problems.push(...auditMinPiVersion(fileSet, read))
   problems.push(...auditDocs(fileSet, files, read))
 
   return problems

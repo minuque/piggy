@@ -32,7 +32,6 @@
 - [`docs/PRODUCT.md`](docs/PRODUCT.md) — product positioning and principles
 - [`docs/CODEMAP.md`](docs/CODEMAP.md) — search terms for finding files by feature
 - [`docs/DESIGN.md`](docs/DESIGN.md) — native UI design preferences and constraints
-- [`docs/CODEBASE.md`](docs/CODEBASE.md) — architecture constraints and testing conventions
 - [`AGENTS.md`](AGENTS.md) — commit and collaboration rules
 
 ## License

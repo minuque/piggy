@@ -2,7 +2,9 @@ import { readdir } from "node:fs/promises"
 import { join } from "node:path"
 import { fauxAssistantMessage, fauxToolCall } from "@earendil-works/pi-ai/providers/faux"
 import {
+  formatContextReference,
   GENUI_TOOLS,
+  sessionReference,
   type GenuiDetails,
   type GenuiReply,
   type SessionSnapshot,
@@ -122,7 +124,7 @@ describe("ask_with_ui 经真实 Pi 运行时", () => {
     expect((await respond({ status: "declined" })).ok).toBe(false)
   })
 
-  it("打字回复连附件一起作为工具结果，不进排队消息；批次过期时报错且仍可再答", async () => {
+  it("打字回复连附件一起作为工具结果，引用照样展开，不进排队消息；批次过期时报错且仍可再答", async () => {
     const { id, done, respond } = await waiting("先问附件")
     const stage = (name: string, mimeType: string) =>
       gw.service.attachments.stage({
@@ -143,7 +145,8 @@ describe("ask_with_ui 经真实 Pi 运行时", () => {
       seen = context.messages.at(-1)
       return fauxAssistantMessage("看了")
     })
-    expect((await respond({ status: "replied", text: "看图" }, "b1")).ok).toBe(true)
+    const cited = `看图 ${formatContextReference(sessionReference("0199-a", "旧会话"))}`
+    expect((await respond({ status: "replied", text: cited }, "b1")).ok).toBe(true)
     await done
     expect(seen).toMatchObject({
       role: "toolResult",
@@ -152,7 +155,10 @@ describe("ask_with_ui 经真实 Pi 运行时", () => {
     expect((await snapshot(id)).queue).toEqual([])
     expect(
       detailsOf(genuiItem(gw.service.liveSession(id)!.historyTranscript().items))?.outcome,
-    ).toMatchObject({ status: "replied", text: expect.stringMatching(/^看图\n\n<attached_files>/) })
+    ).toMatchObject({
+      status: "replied",
+      text: expect.stringMatching(/^看图 \[.*旧会话; ref=ctx-1\][^]*<attached_files>/),
+    })
   })
 
   it("用户停止后结果记为 interrupted，磁盘上保留界面，会话不再算等回答", async () => {
