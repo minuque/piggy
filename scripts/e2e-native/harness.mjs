@@ -220,12 +220,13 @@ export function createDriver(call, windowId) {
       }
       await sleep(80)
     }
-    throw lastError ?? new Error("timeout waiting for element to stay present")
+    throw lastError ?? new Error("timeout waiting for element to be present and enabled")
   }
 
   const pressKey = async (key) =>
     actWithRetry(async () => {
-      await waitForKey(key)
+      const node = await waitForKey(key)
+      if ((node.states ?? []).includes("disabled")) return false
       await call("act", { window: windowId, key, action: "press" })
       return true
     })
