@@ -119,6 +119,8 @@ func TestDispatcherEntryAndAttentionInbox(t *testing.T) {
 	tt.Advance(time.Second)
 
 	summary := "1 等待回答 · 1 待收尾 · 1 运行中"
+	wb.hub.SelectSession("bot")
+	tt.Advance(time.Second)
 	client := &dispatchClient{records: stale}
 	wb.hub.Client = client
 	click(summary)
@@ -238,6 +240,7 @@ func TestNoticesStayBelowTheInboxBar(t *testing.T) {
 	wb.hub.Connected = true
 	bot := gateway.SessionMetadata{ID: "bot", SessionName: "Dispatcher", Dispatcher: true}
 	wb.hub.ApplyServerSnapshot(gateway.ServerSnapshot{Sessions: []gateway.SessionMetadata{bot}})
+	wb.hub.SelectSession(bot.ID)
 	before := wb.toastInset()
 	wb.hub.ApplyServerSnapshot(gateway.ServerSnapshot{
 		Sessions:   []gateway.SessionMetadata{bot},
