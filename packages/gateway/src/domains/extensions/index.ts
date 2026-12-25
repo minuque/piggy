@@ -74,6 +74,7 @@ export {
   extensionSources,
   listExtensions,
   onByDefault,
+  OPT_IN_EXTENSIONS,
   OPTIONAL_BUILTIN_EXTENSIONS,
 } from "./user-extensions.js"
 export {

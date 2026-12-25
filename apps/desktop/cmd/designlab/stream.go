@@ -41,6 +41,7 @@ func (c *labClient) startScriptedTurn(sessionID, message string, script replyScr
 	s.abort = abort
 	s.live = append(s.live, labUserItem(sessionID, c.nextID("u"), message, atts))
 	s.phase = "turn"
+	s.suggestion = nil
 	s.activity = nil
 	s.meta.UpdatedAt = time.Now().UnixMilli()
 	snap := c.snapshotLocked(s)
@@ -91,6 +92,9 @@ func (c *labClient) runReply(sessionID string, abort chan struct{}, script reply
 		return
 	}
 	c.emitSnapshot(sessionID)
+	if ok {
+		c.suggestNext(sessionID)
+	}
 }
 
 func (c *labClient) streamAssistant(sessionID string, abort chan struct{}, script replyScript, thinking, text string, tool *toolStep) (gateway.TranscriptItem, bool) {

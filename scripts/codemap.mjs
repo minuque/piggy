@@ -29,6 +29,10 @@ const QUICK_ROUTES = [
     "`packages/protocol/src/daily.ts` → `packages/extensions/src/daily-notes/` → `packages/gateway/src/store/daily-notes.ts`、`store/daily-markdown.ts`、`server/daily.ts` → `apps/desktop/nativeui/gateway/daily.go`、`session/hub_daily.go`、`session/daily_tool.go`、`dailynotes/`、`sidebar/daily.go`、`transcript/daily_card.go`",
   ],
   [
+    "下一句建议",
+    "`packages/protocol/src/suggestion.ts` → `packages/extensions/src/prompt-suggestion/` → `packages/gateway/src/domains/session/prompt-suggestion.ts` → `apps/desktop/nativeui/composer/suggestion.go`",
+  ],
+  [
     "会话画板",
     "`apps/board-ui/src/`（改完跑 `pnpm --filter @piggy/board-ui build`）→ `packages/protocol/src/board.ts` → `packages/extensions/src/board/` → `packages/gateway/src/store/session-boards.ts`、`store/board-skeleton.ts`、`store/board-geometry.ts`、`server/boards.ts` → `apps/desktop/nativeui/gateway/board.go`、`boardpanel/`、`board_panel.go`、`session/board_tool.go`、`transcript/board_card.go`、`transcript/mermaid.go`",
   ],
@@ -319,7 +323,10 @@ export const CODEMAP_SECTIONS = [
       { dir: "packages/environment/src", role: "本地文件系统、工作区搜索排序与默认数据目录" },
       { dir: "packages/environment/test", role: "环境包单测", summaryOnly: true },
       { dir: "packages/extensions", role: "内置扩展包配置与规范说明" },
-      { dir: "packages/extensions/src", role: "内置扩展共用的网关与宿主契约调用" },
+      {
+        dir: "packages/extensions/src",
+        role: "内置扩展共用的网关与宿主契约调用、扩展设置与模型选择",
+      },
       {
         dir: "packages/extensions/src/agent-to-agent",
         role: "Agent to agent：跨会话发消息、读答复、叫停与收件箱工具扩展",
@@ -355,6 +362,11 @@ export const CODEMAP_SECTIONS = [
       {
         dir: "packages/extensions/src/model-tools",
         role: "模型工具：列出模型、生成图片与分类判断的工具扩展",
+        extDir: true,
+      },
+      {
+        dir: "packages/extensions/src/prompt-suggestion",
+        role: "下一句建议：回复结束后预测用户下一条消息的扩展",
         extDir: true,
       },
       {

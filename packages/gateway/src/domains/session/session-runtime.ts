@@ -35,6 +35,7 @@ import { AgentNotes, type AgentNote } from "./agent-notes.js"
 import { BranchView } from "./branch-view.js"
 import { ExternalAppendCheck } from "./external-append.js"
 import { ProgressQueue } from "./progress-queue.js"
+import { PromptSuggestions } from "./prompt-suggestion.js"
 import { composePrompt, type AttachmentSink, type PromptImage } from "./attachments.js"
 import { MessageQueue } from "./message-queue.js"
 import { estimateContextUsage } from "./context-usage.js"
@@ -123,6 +124,8 @@ export class PiHostSession implements SessionRuntime {
   private readonly queue: MessageQueue
   private behindFile = false
   private readonly notes: AgentNotes
+  private readonly suggestions: PromptSuggestions
+  private userTurn = false
   readonly access: WorkspaceAccess
   readonly subagent: SubagentSpec | undefined
   private shellItem: ShellTranscriptItem | undefined
@@ -174,6 +177,16 @@ export class PiHostSession implements SessionRuntime {
         if (!this.disposed) this.broadcastSnapshot()
       },
     })
+    this.suggestions = new PromptSuggestions(
+      session.sessionId,
+      {
+        branch: () => this.branchView.read(),
+        changed: () => {
+          if (!this.disposed) this.broadcastSnapshot()
+        },
+      },
+      events,
+    )
     this.unsubscribeSession = session.subscribe((event) => this.handleEvent(event))
     this.unsubscribeTasks = events?.on(TASKS_CHANNEL, (data) => {
       const event = data as TasksEvent
@@ -284,11 +297,13 @@ export class PiHostSession implements SessionRuntime {
 
   private settled(aborted: boolean): void {
     this.notes.settle(aborted)
-    this.emit({
-      type: "settled",
-      aborted,
-      pending: this.queue.list().length > 0 || this.queue.isInterrupting() || this.notes.willWake(),
-    })
+    const pending =
+      this.queue.list().length > 0 || this.queue.isInterrupting() || this.notes.willWake()
+    const suggest = this.userTurn && !aborted && !pending && !this.subagent
+
+    this.userTurn = false
+    this.emit({ type: "settled", aborted, pending })
+    if (suggest) this.suggestions.request()
     void this.session.waitForIdle().then(() => this.notes.flush())
   }
 
@@ -348,6 +363,7 @@ export class PiHostSession implements SessionRuntime {
     const inFlight = this.projection.inFlight(session.state.streamingMessage)
     const entries = this.branchView.read()
     const createdAt = this.sessionCreatedAt()
+    const promptSuggestion = this.suggestions.current()
     const listName = sessionListName({
       name: session.sessionName,
       firstMessage: firstUserMessageText(entries),
@@ -376,6 +392,7 @@ export class PiHostSession implements SessionRuntime {
       ...(this.access === "readonly" ? { readonly: true } : {}),
       ...(this.extensionsOutdated() ? { extensionsOutdated: true } : {}),
       ...this.extensionUiSnapshot(),
+      ...(promptSuggestion ? { promptSuggestion } : {}),
     }
   }
 
@@ -418,6 +435,7 @@ export class PiHostSession implements SessionRuntime {
         const composed = composePrompt(input.text, staged)
 
         if (this.extensionCommand(composed.text)) this.recordCommand(input.text)
+        this.userTurn = !input.automated
         await this.session.prompt(
           composed.text,
           composed.images.length ? { images: composed.images } : undefined,
@@ -439,6 +457,7 @@ export class PiHostSession implements SessionRuntime {
 
       try {
         if (this.extensionCommand(text)) this.recordCommand(text)
+        this.userTurn = true
         await this.session.prompt(text, images.length ? { images } : undefined)
         await this.session.waitForIdle()
       } finally {
@@ -475,6 +494,7 @@ export class PiHostSession implements SessionRuntime {
   async steer(input: PromptInput): Promise<void> {
     if (await this.runExtensionCommand(input, "steer")) return
     await this.rejectIfAppended()
+    this.userTurn = true
     await this.queue.add("steer", input.text, input.attachmentBatch)
   }
 
@@ -515,6 +535,7 @@ export class PiHostSession implements SessionRuntime {
 
   async abort(attachmentBatch?: string): Promise<RestoredDraft | undefined> {
     this.notes.hush()
+    this.suggestions.clear()
     const restored = await this.queue.drain(attachmentBatch)
 
     if (this.session.isBashRunning) this.session.abortBash()
@@ -741,6 +762,7 @@ export class PiHostSession implements SessionRuntime {
 
   private async yieldSession(): Promise<RestoredDraft | undefined> {
     this.disposed = true
+    this.suggestions.clear()
     this.ui.cancelAll()
     const { sessionManager: manager, extensionRunner: runner } = this.session
     const path = manager.getSessionFile()
@@ -774,6 +796,7 @@ export class PiHostSession implements SessionRuntime {
   async dispose(): Promise<void> {
     if (this.disposed) return
     this.disposed = true
+    this.suggestions.clear()
     this.ui.cancelAll()
     if (this.session.isBashRunning) {
       this.session.abortBash()
@@ -801,6 +824,8 @@ export class PiHostSession implements SessionRuntime {
   private async exclusive<T>(operation: () => Promise<T>): Promise<T> {
     if (this.busy) throw new SessionBusyError("Session is busy")
 
+    this.suggestions.clear()
+    this.userTurn = false
     const run = operation()
     this.busy = run.then(
       () => undefined,
@@ -864,6 +889,7 @@ export class PiHostSession implements SessionRuntime {
     }
 
     this.stream.settle()
+    if (event.type === "agent_start") this.suggestions.clear()
     this.trackActivity(event)
     this.notes.observe(event)
     const progress = this.projection.progress(event)

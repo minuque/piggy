@@ -19,6 +19,7 @@ import type {
   WorkspaceGit,
 } from "./session.js"
 import type { SubagentInfo } from "./subagent.js"
+import type { PromptSuggestion } from "./suggestion.js"
 import type { Task } from "./task.js"
 import type { WorkspaceAccess, WorkspaceIntent, WorktreeSetup } from "./workspace.js"
 import type { SystemTranscriptItem, TranscriptItem, TranscriptProgress } from "./transcript.js"
@@ -100,6 +101,7 @@ export interface SessionSnapshot {
   readonly?: boolean
   extensionsOutdated?: boolean
   extensionUi?: ExtensionUiSnapshot
+  promptSuggestion?: PromptSuggestion
 }
 
 export interface ServerSnapshot {

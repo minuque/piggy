@@ -194,6 +194,8 @@ func composerKey(ts *theme.ThemeState, st *State, hub *session.Hub, key ui.Key, 
 	switch {
 	case key == ui.KeyBackspace && mods == 0 && dropShellBang(ts, st, hub):
 		return true
+	case key == ui.KeyTab && mods == 0 && st.acceptSuggestion(ts, hub):
+		return true
 	case key == ui.KeyEnter && (mods == ui.Ctrl || mods == ui.Super):
 		if st.DisabledSig.Peek() || hub.HasFailedAttachments() {
 			return true
@@ -247,6 +249,9 @@ func composerKey(ts *theme.ThemeState, st *State, hub *session.Hub, key ui.Key, 
 		if st.ShellMode() {
 			return exitShellMode(ts, st, hub)
 		}
+		if st.dismissSuggestion(ts, hub) {
+			return true
+		}
 	}
 	return st.OnShortcut != nil && st.OnShortcut(key, mods, empty)
 }
@@ -258,21 +263,47 @@ func buildComposerInput(ts *theme.ThemeState, st *State, hub *session.Hub, multi
 		switch ev.Kind {
 		case ui.InputCompose:
 			st.Composing = ev.Text != ""
+			st.ComposingSig.Set(st.Composing)
 			if !st.Composing {
+				st.syncSuggestion(hub)
 				st.UpdateMultiline(ts, hub)
 			}
 		case ui.InputText:
 			if st.Composing {
 				st.Composing = false
+				st.ComposingSig.Set(false)
+				st.syncSuggestion(hub)
 				st.UpdateMultiline(ts, hub)
 			}
 		}
 	})
+	hostSize := host.Size()
+	placeholderFont := func() s.Attr {
+		return s.Of(s.Font(ts.UIFont.Get()), s.FontSize(ts.UISize.Get()))
+	}
+	suggestion := ui.NewMemo(func() suggestionLayout {
+		text := st.offeredSuggestion()
+		if text == "" {
+			return suggestionLayout{}
+		}
+		maxLines := 1
+		if multiline {
+			maxLines = suggestionMaxLines
+		}
+		return layoutSuggestion(text, placeholderFont(), hostSize.Get().Width-12-suggestionKeyWidth(ts), maxLines)
+	})
 	laidOut := ui.NewSignal(uint64(0))
+	inset := float32(theme.Space1)
+	if multiline {
+		inset = 0
+	}
 	if multiline {
 		host.Style(s.Width(s.Fill), s.Height(func() float32 {
 			st.Doc.Version()
 			laidOut.Get()
+			if st.DraftSig.Get() == "" && st.offeredSuggestion() != "" {
+				return lineH() * float32(max(suggestion.Get().Lines, 2))
+			}
 			h, ok := st.Doc.ContentHeight()
 			if !ok {
 				h = lineH() * 2
@@ -282,13 +313,15 @@ func buildComposerInput(ts *theme.ThemeState, st *State, hub *session.Hub, multi
 	} else {
 		host.Style(s.Grow(1), s.MinWidth(0), s.Height(lineH), s.Padding(0, theme.Space1))
 	}
-	hostSize := host.Size()
 	placeholder := ui.NewMemo(func() string {
+		if next := suggestion.Get(); next.Text != "" {
+			return next.Text
+		}
 		text := composerPlaceholder(st)
 		if multiline || st.DraftSig.Peek() != "" {
 			return text
 		}
-		return fitOneLine(text, s.Of(s.Font(ts.UIFont.Get()), s.FontSize(ts.UISize.Get()), s.SingleLine(true)), hostSize.Get().Width-12)
+		return fitOneLine(text, s.Of(placeholderFont(), s.SingleLine(true)), hostSize.Get().Width-12)
 	})
 	ui.Watch(placeholder.Get, func(_, _ string) {
 		if st.inputFocused() {
@@ -339,7 +372,8 @@ func buildComposerInput(ts *theme.ThemeState, st *State, hub *session.Hub, multi
 			ed.Key("composer-input").Disabled(func() bool {
 				a := st.AnswerSig.Get()
 				return st.DisabledSig.Get() || (a.Key != "" && !a.Editable)
-			}).Style(s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0), s.TextColor(s.Palette.Text))
+			}).Description(func() string { return suggestionDescription(st) }).
+				Style(s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0), s.TextColor(s.Palette.Text))
 			st.Input = ed
 			edSize := ed.Size()
 			ui.Watch(edSize.Get, func(_, _ ui.Size) {
@@ -352,6 +386,7 @@ func buildComposerInput(ts *theme.ThemeState, st *State, hub *session.Hub, multi
 				ed.Focus()
 			}
 		})
+		viewSuggestionKey(ts, st, hub, suggestion.Get, lineH, inset)
 	})
 	return host
 }

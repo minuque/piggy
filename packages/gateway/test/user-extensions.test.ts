@@ -165,6 +165,7 @@ else console.log(${JSON.stringify(join(root, "npm-global"))})
         ["auto-rename", "builtin", true, false],
         ["model-tools", "builtin", true, false],
         ["board", "builtin", true, false],
+        ["prompt-suggestion", "builtin", false, false],
         ["terminal", "builtin", false, false],
         ["subagent", "builtin", false, false],
         ["agent-to-agent", "builtin", false, false],
@@ -219,6 +220,33 @@ else console.log(${JSON.stringify(join(root, "npm-global"))})
     expect(await on(dev)).toEqual(all)
     await dev.set(terminal.path, false, onByDefault(terminal, dev.read()))
     expect(await on(dev)).toEqual(all.slice(1))
+  })
+
+  it("下一句建议默认关闭，开发模式也不例外，打开后才加载", async () => {
+    for (const experimental of [false, true]) {
+      const allowlist = new ExtensionAllowlist(
+        join(root, `opt-in-${experimental}.json`),
+        experimental,
+      )
+      const find = async () =>
+        (await listExtensions({ agentDir, piggyDir }, allowlist.read())).piggy.find(
+          (item) => item.name === "prompt-suggestion",
+        )!
+      const view = await find()
+
+      expect(view.enabled).toBe(false)
+      expect(view.experimental).toBeUndefined()
+      expect(
+        loadedPaths(await createResourceLoader(cwd, { agentDir, piggyDir, allowlist })),
+      ).not.toContain(view.path)
+      await allowlist.set(view.path, true, onByDefault(view, allowlist.read()))
+      expect((await find()).enabled).toBe(true)
+      expect(
+        loadedPaths(await createResourceLoader(cwd, { agentDir, piggyDir, allowlist })),
+      ).toContain(view.path)
+      await allowlist.set(view.path, false, onByDefault(view, allowlist.read()))
+      expect((await find()).enabled).toBe(false)
+    }
   })
 
   it("Pi TUI 里停用的扩展，在 piggy 打开后照样加载；项目级扩展不进列表也不加载", async () => {
@@ -280,7 +308,7 @@ else console.log(${JSON.stringify(join(root, "npm-global"))})
     )
     const demo = sources.find((item) => item.view.name === "demo")!
 
-    expect(sources.filter((item) => item.view.origin === "builtin")).toHaveLength(11)
+    expect(sources.filter((item) => item.view.origin === "builtin")).toHaveLength(12)
     const zh = await readExtensionDetail(demo, "zh-CN", undefined)
     expect(zh.readme).toContain("data:image/svg+xml;base64,")
     expect((await readExtensionDetail(demo, "en", undefined)).readme).toBe("English\n")

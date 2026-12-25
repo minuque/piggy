@@ -486,7 +486,7 @@ export class Dispatcher {
           this.save(ledger.add(withModel))
           this.options.sessionsChanged()
           started()
-          await runtime.prompt({ text: prompt })
+          await runtime.prompt({ text: prompt, automated: true })
           const latest = ledger.get(record.id)
 
           if (

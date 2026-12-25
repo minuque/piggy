@@ -181,6 +181,8 @@
   "@composerPlaceholderSubagent": { "placeholders": { "name": { "type": "String" } } },
   "composerPlaceholderSubagent": "Message {name}",
   "composerPlaceholder": "Type a message. / for commands, @ to mention files, ! to run shell…",
+  "composerSuggestionHint": "Suggested message: {text}. Press Tab to use it",
+  "composerSuggestionAccept": "Use suggested message",
   "composerInputLabel": "Message input",
   "composerAddAttachment": "Add attachment",
   "composerQueue": "Add to queue",

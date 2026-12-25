@@ -489,6 +489,14 @@ export type {
 } from "./task.js"
 
 export {
+  SUGGESTION_CHANNEL,
+  SUGGESTION_TEXT_MAX,
+  type PromptSuggestion,
+  type SuggestionChannels,
+  type SuggestionRequest,
+} from "./suggestion.js"
+
+export {
   USAGE_PROVIDER_SIGNAL_CHANNEL,
   type UsageBalanceConfig,
   type UsageBalanceView,

@@ -1522,6 +1522,30 @@ func (msgs Messages) ComposerPlaceholder() string {
 	return Catalog.Format(msgs.locale, "composerPlaceholder", nil)
 }
 
+// ComposerSuggestionHint says "Suggested message: {text}. Press Tab to use it"
+// in the language the app shows.
+func ComposerSuggestionHint(text string) string {
+	return Catalog.Say("composerSuggestionHint", map[string]any{"text": text})
+}
+
+// ComposerSuggestionHint says "Suggested message: {text}. Press Tab to use it"
+// in the language of msgs.
+func (msgs Messages) ComposerSuggestionHint(text string) string {
+	return Catalog.Format(msgs.locale, "composerSuggestionHint", map[string]any{"text": text})
+}
+
+// ComposerSuggestionAccept says "Use suggested message"
+// in the language the app shows.
+func ComposerSuggestionAccept() string {
+	return Catalog.Say("composerSuggestionAccept", nil)
+}
+
+// ComposerSuggestionAccept says "Use suggested message"
+// in the language of msgs.
+func (msgs Messages) ComposerSuggestionAccept() string {
+	return Catalog.Format(msgs.locale, "composerSuggestionAccept", nil)
+}
+
 // ComposerInputLabel says "Message input"
 // in the language the app shows.
 func ComposerInputLabel() string {
