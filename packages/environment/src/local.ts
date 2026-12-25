@@ -8,6 +8,8 @@ import { createLocalBashOperations } from "@earendil-works/pi-coding-agent"
 import { MAX_DEPTH, MAX_VISITED, SKIP_DIRS, rankEntries, skipAtRoot } from "./search.js"
 import type { DirEntry, Environment, ExecOptions, FileStat, SearchEntry } from "./types.js"
 
+const READ_AHEAD = 8
+
 const missing = (error: unknown) => (error as NodeJS.ErrnoException).code === "ENOENT"
 
 export class LocalEnvironment implements Environment {
@@ -63,7 +65,7 @@ export class LocalEnvironment implements Environment {
     options: { limit?: number; signal?: AbortSignal | undefined } = {},
   ) {
     const entries: SearchEntry[] = []
-    await walk(root, "", 0, entries, options.signal)
+    await walk(root, listDir(root), "", 0, entries, options.signal)
     return rankEntries(entries, query, options.limit)
   }
 
@@ -76,27 +78,37 @@ export class LocalEnvironment implements Environment {
 
 export const localEnvironment = new LocalEnvironment()
 
+const listDir = (dir: string) => readdir(dir, { withFileTypes: true }).catch(() => [])
+
 async function walk(
   dir: string,
+  listing: ReturnType<typeof listDir>,
   prefix: string,
   depth: number,
   out: SearchEntry[],
   signal: AbortSignal | undefined,
 ) {
-  if (depth > MAX_DEPTH || out.length >= MAX_VISITED || signal?.aborted) return
-  const entries = await readdir(dir, { withFileTypes: true }).catch(() => [])
+  const entries = (await listing).filter(
+    (entry) => !(depth === 0 && skipAtRoot(entry.name)) && (entry.isDirectory() || entry.isFile()),
+  )
+  const nested =
+    depth < MAX_DEPTH
+      ? entries.filter((entry) => entry.isDirectory() && !SKIP_DIRS.has(entry.name))
+      : []
+  const ahead: Array<ReturnType<typeof listDir>> = []
+  let next = 0
 
   for (const entry of entries) {
     if (out.length >= MAX_VISITED || signal?.aborted) return
-
-    if (depth === 0 && skipAtRoot(entry.name)) continue
-    const isDirectory = entry.isDirectory()
-
-    if (!isDirectory && !entry.isFile()) continue
     const rel = prefix + entry.name
-    out.push(isDirectory ? { path: `${rel}/`, kind: "directory" } : { path: rel, kind: "file" })
+    out.push(
+      entry.isDirectory() ? { path: `${rel}/`, kind: "directory" } : { path: rel, kind: "file" },
+    )
 
-    if (isDirectory && !SKIP_DIRS.has(entry.name))
-      await walk(join(dir, entry.name), `${rel}/`, depth + 1, out, signal)
+    if (entry !== nested[next]) continue
+    while (ahead.length < Math.min(nested.length, next + READ_AHEAD))
+      ahead.push(listDir(join(dir, nested[ahead.length]!.name)))
+    await walk(join(dir, entry.name), ahead[next]!, `${rel}/`, depth + 1, out, signal)
+    next += 1
   }
 }

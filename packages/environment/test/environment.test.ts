@@ -52,3 +52,20 @@ test("搜索：跳过 node_modules、.git 这类目录，.pi 保留，按匹配�
   ])
   expect((await local.search(root, "main"))[0]?.path).toBe("src/deep/main.ts")
 })
+
+test("搜索：目录多于预读数量时，每个目录的内容仍紧跟在目录后面", async () => {
+  const names = Array.from({ length: 30 }, (_, index) => `dir-${index}`)
+  await Promise.all(
+    names.map(async (name) => {
+      await mkdir(join(root, name, "inner"), { recursive: true })
+      await writeFile(join(root, name, "inner", "leaf.ts"), "")
+    }),
+  )
+
+  const paths = (await local.search(root, "", { limit: 1000 })).map((entry) => entry.path)
+  expect(paths).toHaveLength(90)
+  for (const name of names) {
+    const at = paths.indexOf(`${name}/`)
+    expect(paths.slice(at, at + 3)).toEqual([`${name}/`, `${name}/inner/`, `${name}/inner/leaf.ts`])
+  }
+})
