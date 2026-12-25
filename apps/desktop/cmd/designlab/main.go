@@ -325,6 +325,7 @@ func openScenario(sc scenario) {
 		},
 	}
 	opts.Splash = sc.splash
+	opts.BetaEntries = true
 	var rt *labRuntime
 	if sc.setup != nil {
 		sc.setup(&opts)

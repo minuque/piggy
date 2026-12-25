@@ -1189,7 +1189,7 @@
   "settingsResetPageTitle": "Reset {page} to defaults?",
   "settingsResetPageBody": "Every setting on this page goes back to its default value. You cannot undo this.",
   "commonResetDefault": "Reset to default",
-  "extExperimentalBadge": "Experimental",
+  "extExperimentalBadge": "Beta",
   "extBuiltin": "Built-in extensions",
   "extLocal": "Local and workspace extensions",
   "extInherited": "Inherited extensions",

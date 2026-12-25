@@ -850,7 +850,7 @@
   "settingsResetPageTitle": "将「{page}」恢复为默认设置？",
   "settingsResetPageBody": "本页的所有设置都会改回默认值，改后不能撤销。",
   "commonResetDefault": "恢复默认",
-  "extExperimentalBadge": "实验性",
+  "extExperimentalBadge": "Beta",
   "extBuiltin": "内置扩展",
   "extLocal": "本机与工作区扩展",
   "extInherited": "继承的扩展",

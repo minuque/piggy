@@ -27,18 +27,17 @@ export const CORE_EXTENSIONS = ["turn-timing", "file-mentions", "context-referen
   resolveBuiltinEntry,
 )
 
-export const OPTIONAL_BUILTIN_EXTENSIONS = [
-  "auto-rename",
+export const OPTIONAL_BUILTIN_EXTENSIONS = ["auto-rename", "model-tools", "board"].map(
+  resolveBuiltinEntry,
+)
+
+export const EXPERIMENTAL_EXTENSIONS = [
   "terminal",
   "subagent",
   "agent-to-agent",
   "dispatcher",
   "daily-notes",
-  "model-tools",
-  "board",
 ].map(resolveBuiltinEntry)
-
-export const EXPERIMENTAL_EXTENSIONS: string[] = []
 
 const experimentalKeys = new Set(EXPERIMENTAL_EXTENSIONS.map(extensionKey))
 

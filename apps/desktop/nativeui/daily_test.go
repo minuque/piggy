@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
@@ -123,5 +124,19 @@ func TestTheTopBarSwitchesToTheDailyNote(t *testing.T) {
 	tt.Advance(time.Second)
 	if wb.currentPanelView() != panelDaily {
 		t.Fatalf("view = %v", wb.currentPanelView())
+	}
+}
+
+func TestBetaEntriesStayOutOfTheReleaseSidebar(t *testing.T) {
+	for _, beta := range []bool{false, true} {
+		t.Setenv("PIGGY_HOME", t.TempDir())
+		wb := NewWorkbench(WorkbenchOptions{BetaEntries: beta})
+		wb.hub.Connected = true
+		tt := ui.NewTester(wb.View, 1100, 720)
+		for _, title := range []string{locales.DispatcherTitle(), locales.DailyTitle()} {
+			if _, shown := tt.Find(title); shown != beta {
+				t.Fatalf("beta=%v: entry %q shown=%v", beta, title, shown)
+			}
+		}
 	}
 }

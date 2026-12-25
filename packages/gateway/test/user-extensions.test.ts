@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest"
 
 import { createResourceLoader } from "../src/domains/extensions/index.js"
 import { readExtensionDetail } from "../src/domains/extensions/index.js"
-import { extensionSources, listExtensions } from "../src/domains/extensions/index.js"
+import { extensionSources, listExtensions, onByDefault } from "../src/domains/extensions/index.js"
 import { ExtensionAllowlist } from "../src/store/extension-allowlist.js"
 
 let root: string
@@ -164,13 +164,13 @@ else console.log(${JSON.stringify(join(root, "npm-global"))})
         ["context-references", "builtin", true, true],
         ["ask", "builtin", true, true],
         ["auto-rename", "builtin", true, false],
-        ["terminal", "builtin", true, false],
-        ["subagent", "builtin", true, false],
-        ["agent-to-agent", "builtin", true, false],
-        ["dispatcher", "builtin", true, false],
-        ["daily-notes", "builtin", true, false],
         ["model-tools", "builtin", true, false],
         ["board", "builtin", true, false],
+        ["terminal", "builtin", false, false],
+        ["subagent", "builtin", false, false],
+        ["agent-to-agent", "builtin", false, false],
+        ["dispatcher", "builtin", false, false],
+        ["daily-notes", "builtin", false, false],
         ["folder-ext", "piggy", true, false],
         ["single", "piggy", true, false],
       ],
@@ -181,7 +181,6 @@ else console.log(${JSON.stringify(join(root, "npm-global"))})
 
     await allowlist.set(join(piggyDir, "single.ts"), false, true)
     await allowlist.set(listed.piggy.find((item) => item.name === "auto-rename")!.path, false, true)
-    await allowlist.set(listed.piggy.find((item) => item.name === "terminal")!.path, false, true)
     const loader = await createResourceLoader(cwd, { agentDir, piggyDir, allowlist })
 
     expect(loader.getExtensions().extensions.flatMap((e) => [...e.tools.keys()])).not.toContain(
@@ -193,6 +192,34 @@ else console.log(${JSON.stringify(join(root, "npm-global"))})
     expect(loader.getExtensions().extensions.flatMap((e) => [...e.tools.keys()])).toEqual(
       expect.arrayContaining(["ask_user_question", "read_session"]),
     )
+  })
+
+  it("Beta 扩展默认关闭，手动打开后加载；开发模式默认打开，也能单独关掉", async () => {
+    const file = join(root, "extensions.json")
+    const release = new ExtensionAllowlist(file)
+    const betas = async (allowlist: ExtensionAllowlist) =>
+      (await extensionSources({ agentDir, piggyDir }, allowlist.read())).filter(
+        ({ view }) => view.experimental,
+      )
+    const on = async (allowlist: ExtensionAllowlist) =>
+      (await betas(allowlist)).filter(({ view }) => view.enabled).map(({ view }) => view.name)
+    const all = ["terminal", "subagent", "agent-to-agent", "dispatcher", "daily-notes"]
+
+    expect((await betas(release)).map(({ view }) => view.name)).toEqual(all)
+    expect(await on(release)).toEqual([])
+
+    const terminal = (await betas(release))[0]!.view
+    await release.set(terminal.path, true, onByDefault(terminal, release.read()))
+    expect(await on(release)).toEqual(["terminal"])
+    const loader = await createResourceLoader(cwd, { agentDir, piggyDir, allowlist: release })
+    const tools = loader.getExtensions().extensions.flatMap((e) => [...e.tools.keys()])
+    expect(tools).toContain("terminal_open")
+    expect(tools).not.toContain("subagent_spawn")
+
+    const dev = new ExtensionAllowlist(join(root, "dev.json"), true)
+    expect(await on(dev)).toEqual(all)
+    await dev.set(terminal.path, false, onByDefault(terminal, dev.read()))
+    expect(await on(dev)).toEqual(all.slice(1))
   })
 
   it("Pi TUI 里停用的扩展，在 piggy 打开后照样加载；项目级扩展不进列表也不加载", async () => {

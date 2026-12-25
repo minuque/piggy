@@ -49,6 +49,7 @@ type WorkbenchOptions struct {
 	PiUpdater      PiUpdaterPort
 	Notifications  bool
 	Splash         bool
+	BetaEntries    bool
 	ProcessUsage   ProcessUsageFunc
 }
 
@@ -189,6 +190,7 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 		OpenExternal: opts.OpenExternal,
 	})
 	w.sidebar.DailyOpen = w.daily.Open.Get
+	w.sidebar.BetaEntries = opts.BetaEntries
 	w.transcript = transcript.NewState(w.hub, opts.OpenExternal)
 	w.composer.Images = w.transcript.Images
 	w.transcript.OnOpenFile = func(p string, line int) { w.workspace.OpenFile(w.hub, p, line) }

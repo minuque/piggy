@@ -106,6 +106,7 @@ beforeAll(async () => {
 
   runtime.registerNativeProvider(faux.provider)
   gateway = new Gateway({
+    experimentalExtensions: true,
     sessionDir: join(root, "sessions"),
     piggyHome: join(root, "home"),
     cwd: workspace,

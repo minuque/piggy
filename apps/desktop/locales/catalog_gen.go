@@ -9898,13 +9898,13 @@ func (msgs Messages) CommonResetDefault() string {
 	return Catalog.Format(msgs.locale, "commonResetDefault", nil)
 }
 
-// ExtExperimentalBadge says "Experimental"
+// ExtExperimentalBadge says "Beta"
 // in the language the app shows.
 func ExtExperimentalBadge() string {
 	return i18n.Say(func(l string) string { return In(l).ExtExperimentalBadge() })
 }
 
-// ExtExperimentalBadge says "Experimental"
+// ExtExperimentalBadge says "Beta"
 // in the language of msgs.
 func (msgs Messages) ExtExperimentalBadge() string {
 	return Catalog.Format(msgs.locale, "extExperimentalBadge", nil)

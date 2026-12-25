@@ -72,6 +72,7 @@ export async function startFauxGateway(name: string, reopen?: string) {
   await mkdir(workspace, { recursive: true })
   runtime.registerNativeProvider(faux.provider)
   const gateway = new Gateway({
+    experimentalExtensions: true,
     sessionDir: join(root, "sessions"),
     piggyHome: join(root, "home"),
     worktreeBase: root,

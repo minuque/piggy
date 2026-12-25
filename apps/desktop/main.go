@@ -313,6 +313,7 @@ func (a *AppController) createNativeWindow(origin, token string) *nativeui.Workb
 		ForceClose:     a.forceClose,
 		InterruptClose: a.interruptAndClose,
 		StopGateway:    a.stopGateway,
+		BetaEntries:    !mygo.App.IsPackaged(),
 		Reconnect:      reconnect,
 		WindowControls: runtime.GOOS != "darwin",
 		Splash:         true,

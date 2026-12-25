@@ -57,7 +57,7 @@ func (c *dispatchClient) CleanupDispatch(_ context.Context, id string, force boo
 
 func TestDispatcherEntryAndAttentionInbox(t *testing.T) {
 	t.Setenv("PIGGY_HOME", t.TempDir())
-	wb := NewWorkbench(WorkbenchOptions{})
+	wb := NewWorkbench(WorkbenchOptions{BetaEntries: true})
 	wb.hub.Connected = true
 	stale := []gateway.DispatchRecord{
 		{ID: "t-run", Title: "升级依赖", Status: gateway.DispatchRunning},
@@ -168,7 +168,7 @@ func TestDispatcherEntryAndAttentionInbox(t *testing.T) {
 
 func TestReadonlySessionShowsItsUpgradeEntry(t *testing.T) {
 	t.Setenv("PIGGY_HOME", t.TempDir())
-	wb := NewWorkbench(WorkbenchOptions{})
+	wb := NewWorkbench(WorkbenchOptions{BetaEntries: true})
 	wb.hub.Connected = true
 	wb.hub.ApplyServerSnapshot(gateway.ServerSnapshot{
 		Sessions:     []gateway.SessionMetadata{{ID: "s", SessionName: "会话甲", Cwd: dropCwd}},
@@ -192,7 +192,7 @@ func TestReadonlySessionShowsItsUpgradeEntry(t *testing.T) {
 
 func TestNarrowHeaderKeepsTheTaskTitleReadable(t *testing.T) {
 	t.Setenv("PIGGY_HOME", t.TempDir())
-	wb := NewWorkbench(WorkbenchOptions{})
+	wb := NewWorkbench(WorkbenchOptions{BetaEntries: true})
 	wb.hub.Connected = true
 	const title = "只读调研登录流程"
 	wb.hub.ApplyServerSnapshot(gateway.ServerSnapshot{
@@ -236,7 +236,7 @@ func TestNarrowHeaderKeepsTheTaskTitleReadable(t *testing.T) {
 
 func TestNoticesStayBelowTheInboxBar(t *testing.T) {
 	t.Setenv("PIGGY_HOME", t.TempDir())
-	wb := NewWorkbench(WorkbenchOptions{})
+	wb := NewWorkbench(WorkbenchOptions{BetaEntries: true})
 	wb.hub.Connected = true
 	bot := gateway.SessionMetadata{ID: "bot", SessionName: "Dispatcher", Dispatcher: true}
 	wb.hub.ApplyServerSnapshot(gateway.ServerSnapshot{Sessions: []gateway.SessionMetadata{bot}})

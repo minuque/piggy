@@ -51,6 +51,7 @@ type State struct {
 	ChildrenOf        func(sessionID string) []Child
 	CurrentChild      func() string
 	DailyOpen         func() bool
+	BetaEntries       bool
 	Workspaces        []string
 	ExpandedFolders   map[string]bool
 	ScopeFilter       map[string]bool

@@ -221,7 +221,7 @@ func extStateChips(ts *theme.ThemeState, e gateway.ExtensionItem, errMsg string)
 		shared.Chip(locales.ExtCoreBadge(), style.Palette.TextMuted, style.Palette.SurfaceHover, false, ts).Tooltip(locales.ExtCoreHint())
 	}
 	if e.Experimental {
-		shared.Chip(locales.ExtExperimentalBadge(), style.Palette.TextMuted, style.Palette.SurfaceHover, false, ts)
+		shared.Chip(locales.ExtExperimentalBadge(), style.Palette.Warning, theme.WarningSubtle, false, ts)
 	}
 	if extTuiDisabled(e) {
 		shared.Chip(locales.ExtTuiDisabled(), style.Palette.TextMuted, style.Palette.SurfaceHover, false, ts).Tooltip(locales.ExtPiDisabledHint())
