@@ -23,7 +23,6 @@
     "test:e2e": "node scripts/e2e-native.mjs",
     "test:pi-compat": "node scripts/pi-compat.mjs",
     "fix": "oxfmt . && oxlint --fix .",
-    "codemap": "node scripts/codemap.mjs",
     "check": "node scripts/check/check.mjs",
     "check:touched": "node scripts/check/check.mjs --touched",
     "setup:worktree": "node scripts/setup-worktree.mjs",

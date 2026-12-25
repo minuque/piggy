@@ -62,4 +62,27 @@ describe("repo-rules", () => {
       "packages/extensions/src/bad: 内置扩展必须提供 README.en.md",
     ])
   })
+
+  it("拦截超过体积上限的文档，换行符不计入", () => {
+    assert.deepEqual(audit({ "docs/PRODUCT.md": `${"x".repeat(4095)}\r\n` }), [])
+
+    const problems = audit({ "docs/PRODUCT.md": "x".repeat(4097) })
+
+    assert.equal(problems.length, 1)
+    assert.match(problems[0], /^docs\/PRODUCT\.md: .*上限 4KB/)
+  })
+
+  it("CODEMAP 的搜索词要能命中文件，写出的路径要存在", () => {
+    const table = "| 功能 | 搜索词 | 搜不到的 |\n| --- | --- | --- |\n"
+    const files = { "src/store/Daily-notes.ts": "", "src/header/access.go": "" }
+    const codemap = (rows) => audit({ ...files, "docs/CODEMAP.md": table + rows })
+
+    assert.deepEqual(codemap("| 笔记 | `daily`、`/access` | `src/header/access.go` |\n"), [])
+    assert.deepEqual(codemap("| 笔记 | `daily`、`gone` | `src/old/` |\n\n`src/header/old.go`\n"), [
+      "docs/CODEMAP.md: 「笔记」的搜索词 gone 搜不到任何文件",
+      "docs/CODEMAP.md: 路径 src/old/ 不存在",
+      "docs/CODEMAP.md: 路径 src/header/old.go 不存在",
+    ])
+    assert.match(codemap("")[0], /没有读到/)
+  })
 })
