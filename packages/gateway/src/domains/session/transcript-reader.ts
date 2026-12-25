@@ -27,7 +27,6 @@ export class TranscriptReader {
     if (live && (await live.sync())) {
       const full = live.historyTranscript()
       return transcriptPage(full.items, cursor, sessionId, {
-        timings: full.timings,
         externalTurn: false,
       })
     }
@@ -36,7 +35,7 @@ export class TranscriptReader {
     const read = await this.disk.read(path, cursor.known)
 
     if ("unchanged" in read) return read
-    const { items, timings, version, unfinishedEntry } = read
+    const { items, version, unfinishedEntry } = read
     const range = pageRange(items, cursor)
     const externalTurn =
       unfinishedEntry !== undefined && !this.source.ownsTurn(sessionId, unfinishedEntry)
@@ -44,7 +43,7 @@ export class TranscriptReader {
       items,
       range,
       sessionId,
-      { timings, version, externalTurn },
+      { version, externalTurn },
       await this.disk.load(path, read, range.from, range.to),
     )
   }

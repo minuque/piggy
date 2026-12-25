@@ -23,7 +23,7 @@ describe("历史接口：after 对得上只回尾巴", () => {
   const items = [user("u1", "一"), user("u2", "二"), user("u3", "三")]
   const reader = new TranscriptReader({
     live: () => ({
-      historyTranscript: () => ({ items, timings: [] }),
+      historyTranscript: () => ({ items }),
       sync: async () => true,
     }),
     findPath: async () => undefined,
@@ -166,7 +166,7 @@ describe("历史接口：按轮分页", () => {
   const turns = Array.from({ length: 25 }, (_, i) => user(`u${i}`, `第 ${i} 轮`))
   const reader = new TranscriptReader({
     live: () => ({
-      historyTranscript: () => ({ items: turns, timings: [] }),
+      historyTranscript: () => ({ items: turns }),
       sync: async () => true,
     }),
     findPath: async () => undefined,
@@ -208,7 +208,7 @@ describe("历史接口：按轮分页", () => {
     const items = [user("a", "前一轮"), user("b", "上一轮"), ...replies, user("c", "最新一轮")]
     const big = new TranscriptReader({
       live: () => ({
-        historyTranscript: () => ({ items, timings: [] }),
+        historyTranscript: () => ({ items }),
         sync: async () => true,
       }),
       findPath: async () => undefined,

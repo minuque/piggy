@@ -14,13 +14,7 @@ export interface WorkspaceGit {
   worktree: boolean
 }
 
-export type TurnTiming = { userId: string; startedAt: number } & (
-  | { outcome: "running"; endedAt?: never }
-  | { outcome: "complete" | "error" | "aborted"; endedAt: number }
-)
-
 type TranscriptPageMeta = {
-  timings: TurnTiming[]
   hasMore: boolean
   start?: number
   /** 磁盘会话的文件版本；活会话不带。 */

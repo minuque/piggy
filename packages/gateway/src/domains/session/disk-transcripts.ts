@@ -5,12 +5,7 @@ import {
   SessionManager,
   type SessionEntry,
 } from "@earendil-works/pi-coding-agent"
-import {
-  ASK_TOOL,
-  type ToolTranscriptItem,
-  type TranscriptItem,
-  type TurnTiming,
-} from "@piggy/protocol"
+import { ASK_TOOL, type ToolTranscriptItem, type TranscriptItem } from "@piggy/protocol"
 import { readRange, scanJsonl, type JsonlMark } from "../../infra/jsonl-file.js"
 import {
   largeToolResultHead,
@@ -20,7 +15,6 @@ import {
 } from "./entry-line.js"
 import { toolCallArguments, toToolItem } from "./item-convert.js"
 import { TranscriptBuilder } from "./transcript-builder.js"
-import { TurnTimings } from "./turn-timing.js"
 import { turnMark } from "./turn-state.js"
 
 const MAX_CACHED = 6
@@ -36,7 +30,6 @@ type Line = { id: string; parentId: string | null } & (
 export interface FullRead {
   version: string
   items: readonly TranscriptItem[]
-  timings: TurnTiming[]
   unfinishedEntry: string | undefined
   stored: ReadonlyMap<TranscriptItem, Stored>
 }
@@ -79,7 +72,6 @@ function currentBranch(lines: readonly Line[]): Line[] {
 
 class DiskTranscript {
   private readonly builder = new TranscriptBuilder()
-  private readonly timings = new TurnTimings()
   private readonly stored = new Map<TranscriptItem, Stored>()
   private leaf: string | null = null
   private unfinished: string | undefined
@@ -106,7 +98,6 @@ class DiskTranscript {
         const mark = turnMark(entry)
 
         this.builder.add(entry)
-        this.timings.add(entry)
         if (mark) this.unfinished = mark.open ? line.id : undefined
       } else this.appendStored(line)
       this.leaf = line.id
@@ -121,7 +112,6 @@ class DiskTranscript {
     this.view = {
       version,
       items,
-      timings: this.timings.list(),
       unfinishedEntry: this.unfinished,
       stored: this.stored,
     }

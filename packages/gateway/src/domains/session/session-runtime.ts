@@ -46,7 +46,6 @@ import { TranscriptProjection, type MessageUpdate } from "./transcript.js"
 import { COMMAND_ENTRY, toShellItem } from "./item-convert.js"
 import { lightLiveProgress, transcriptPage } from "./transcript-page.js"
 import { askedQuestion, isAsking, unfinishedTurnEntry } from "./turn-state.js"
-import { readTurnTimings } from "./turn-timing.js"
 import { sessionTreeView } from "./session-tree.js"
 import { parseAskAnswers } from "./ask-answers.js"
 
@@ -328,14 +327,12 @@ export class PiHostSession implements SessionRuntime {
     const entries = this.branchView.read()
     return {
       items: this.projection.transcript(entries, { trailing: this.getPhase() === "idle" }),
-      timings: readTurnTimings(entries),
     }
   }
 
   history(after?: string): SessionTranscriptPage {
     const full = this.historyTranscript()
     return transcriptPage(full.items, { after }, this.session.sessionId, {
-      timings: full.timings,
       externalTurn: false,
     })
   }

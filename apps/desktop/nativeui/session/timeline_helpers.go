@@ -370,6 +370,35 @@ func FormatRelativeTime(tsMs int64, now time.Time) string {
 	}
 }
 
+func FormatClock(tsMs int64, now time.Time) string {
+	if tsMs <= 0 {
+		return ""
+	}
+	t := time.UnixMilli(tsMs)
+	clock := t.Format("15:04")
+	switch t.Format(time.DateOnly) {
+	case now.Format(time.DateOnly):
+		return clock
+	case now.AddDate(0, 0, -1).Format(time.DateOnly):
+		return locales.YesterdayAt(clock)
+	}
+	return t.Format("01-02 15:04")
+}
+
+func FormatFullTime(tsMs int64) string {
+	if tsMs <= 0 {
+		return ""
+	}
+	return time.UnixMilli(tsMs).Format(time.DateTime)
+}
+
+func (r *TimelineRow) EndedAt() int64 {
+	if r.Item != nil && r.Item.CompletedAt > 0 {
+		return r.Item.CompletedAt
+	}
+	return r.Timestamp
+}
+
 func FormatElapsedShort(startedAt, nowMs int64) string {
 	if startedAt <= 0 {
 		return ""

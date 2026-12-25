@@ -44,7 +44,6 @@ type Bucket struct {
 	Transcript      *TranscriptState
 	History         []gateway.TranscriptItem
 	DiskItems       []gateway.TranscriptItem
-	Timings         []gateway.TurnTiming
 	FileVersion     string
 	HasMore         bool
 	HistoryStart    int
@@ -208,9 +207,6 @@ func (b *Bucket) prependHistory(page gateway.TranscriptPageResponse) {
 	b.History = append(slices.Clone(page.Prepend), b.History...)
 	b.HistoryStart = page.Start
 	b.HasMore = page.HasMore
-	if len(page.Timings) > 0 {
-		b.Timings = slices.Clone(page.Timings)
-	}
 	if b.Transcript != nil {
 		b.Transcript.PrependHistory(page.Prepend)
 	}

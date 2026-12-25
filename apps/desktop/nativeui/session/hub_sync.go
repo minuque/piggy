@@ -485,7 +485,6 @@ func (h *Hub) applyHistoryPage(cur *Bucket, sessionID string, page gateway.Trans
 			}
 		}
 		cur.dropEchoesThrough(newestUser)
-		cur.Timings = slices.Clone(page.Timings)
 		if page.Version != "" {
 			cur.FileVersion = page.Version
 		}

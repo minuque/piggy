@@ -16,7 +16,6 @@ func (b *Bucket) releaseHistory() {
 	b.Transcript = nil
 	b.History = nil
 	b.DiskItems = nil
-	b.Timings = nil
 	b.FileVersion = ""
 	b.HasMore = false
 	b.HistoryStart = 0

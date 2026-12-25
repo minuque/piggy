@@ -1,6 +1,7 @@
 package transcript
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -175,7 +176,7 @@ func TestAbortedTurnStatusAndNoDuplicateAfterAbortedTools(t *testing.T) {
 	}
 	var stoppedCount int
 	for _, txt := range tt.Texts() {
-		if txt == "已停止 · 刚刚" {
+		if strings.HasPrefix(txt, "已停止 · ") {
 			stoppedCount++
 		}
 	}

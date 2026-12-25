@@ -364,13 +364,6 @@ func HasCode(err error, code string) bool {
 	return errors.As(err, &protocolErr) && protocolErr.Code == code
 }
 
-type TurnTiming struct {
-	UserID    string `json:"userId"`
-	StartedAt int64  `json:"startedAt"`
-	Outcome   string `json:"outcome"`
-	EndedAt   int64  `json:"endedAt,omitempty"`
-}
-
 type UserRailLayout struct {
 	Closed []string `json:"closed"`
 	Hidden []string `json:"hidden"`
@@ -479,7 +472,6 @@ type TranscriptPageResponse struct {
 	Append       []TranscriptItem `json:"append,omitempty"`
 	Prepend      []TranscriptItem `json:"prepend,omitempty"`
 	Start        int              `json:"start,omitempty"`
-	Timings      []TurnTiming     `json:"timings,omitempty"`
 	HasMore      bool             `json:"hasMore,omitempty"`
 	Version      string           `json:"version,omitempty"`
 	ExternalTurn bool             `json:"externalTurn,omitempty"`

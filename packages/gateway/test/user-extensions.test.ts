@@ -159,7 +159,6 @@ else console.log(${JSON.stringify(join(root, "npm-global"))})
     expect(listed.piDir).toBe(join(agentDir, "extensions"))
     expect(listed.piggy.map((item) => [item.name, item.origin, item.enabled, !!item.core])).toEqual(
       [
-        ["turn-timing", "builtin", true, true],
         ["file-mentions", "builtin", true, true],
         ["context-references", "builtin", true, true],
         ["ask", "builtin", true, true],
@@ -281,7 +280,7 @@ else console.log(${JSON.stringify(join(root, "npm-global"))})
     )
     const demo = sources.find((item) => item.view.name === "demo")!
 
-    expect(sources.filter((item) => item.view.origin === "builtin")).toHaveLength(12)
+    expect(sources.filter((item) => item.view.origin === "builtin")).toHaveLength(11)
     const zh = await readExtensionDetail(demo, "zh-CN", undefined)
     expect(zh.readme).toContain("data:image/svg+xml;base64,")
     expect((await readExtensionDetail(demo, "en", undefined)).readme).toBe("English\n")

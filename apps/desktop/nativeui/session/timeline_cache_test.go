@@ -61,9 +61,6 @@ func TestTimelineSyncMatchesFullRebuild(t *testing.T) {
 			switch op := rng.IntN(20); {
 			case op == 0:
 				h.ApplySessionSnapshot(snapshot())
-			case op == 1 && len(items) > 0:
-				b := h.ActiveBucket()
-				b.Timings = []gateway.TurnTiming{{UserID: items[rng.IntN(len(items))].ID, StartedAt: clock}}
 			case op < 9 && len(items) > 0:
 				at := len(items) - 1
 				if rng.IntN(5) == 0 {
@@ -102,7 +99,7 @@ func TestTimelineSyncMatchesFullRebuild(t *testing.T) {
 				t.Fatalf("seed %d step %d: patched items differ from a full merge", seed, step)
 			}
 			phase := h.CurrentPhase()
-			want := BuildTimelineRows(h.TranscriptItems, b.Timings, b.ToolStartedAt, b.FullToolOutputs, phase == "turn", b.ExternalTurn, phase == "retry")
+			want := BuildTimelineRows(h.TranscriptItems, b.ToolStartedAt, b.FullToolOutputs, phase == "turn", b.ExternalTurn, phase == "retry")
 			if len(got) != len(want) {
 				t.Fatalf("seed %d step %d: %d rows, want %d", seed, step, len(got), len(want))
 			}

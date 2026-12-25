@@ -15,7 +15,6 @@ function fakeRuntime(phase: SessionSnapshot["phase"], id = "s-1") {
       snapshot: () => ({ ...snapshot(id), phase: current }),
       history: vi.fn((_after?: string) => ({
         items: [],
-        timings: [],
         hasMore: false,
         externalTurn: false,
       })),

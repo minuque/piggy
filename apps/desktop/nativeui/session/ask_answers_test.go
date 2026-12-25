@@ -52,7 +52,7 @@ func TestAskReplyFilesFollowTheirQuestion(t *testing.T) {
 		{ID: "t1", Role: "tool", ToolCallID: "tc", ToolName: gateway.AskToolName, Status: "complete"},
 		{ID: "u1", Role: "user", Content: []gateway.ContentPart{{Type: "text", Text: reply}, {Type: "image", Data: "aW1n", MimeType: "image/png"}}},
 	}
-	rows := askRowAfterToolRow(t, BuildTimelineRows(items, nil, nil, nil, false, false, false))
+	rows := askRowAfterToolRow(t, BuildTimelineRows(items, nil, nil, false, false, false))
 	if len(rows[0].AskLines) != 2 {
 		t.Fatalf("expected one folded ask row, got %+v", rows)
 	}
@@ -90,7 +90,7 @@ func TestPendingAskShowsAsRunningToolRow(t *testing.T) {
 		{ID: "a1", Role: "assistant", Timestamp: 2000, Content: []gateway.ContentPart{{Type: "toolCall", ToolCallID: "tc", ToolName: gateway.AskToolName, Input: input}}},
 		{ID: "t1", Role: "tool", ToolCallID: "tc", ToolName: gateway.AskToolName, Status: "running", Timestamp: 2100},
 	}
-	rows := BuildTimelineRows(items, nil, nil, nil, true, false, false)
+	rows := BuildTimelineRows(items, nil, nil, true, false, false)
 	last := rows[len(rows)-1]
 	if last.Role != "tools" || len(last.Steps) != 1 || last.Steps[0].Tool == nil {
 		t.Fatalf("pending ask should show as a tool row, got %+v", rows)
@@ -119,7 +119,7 @@ func TestAskRecordReadsAnswersFromToolResult(t *testing.T) {
 			Content: []gateway.ContentPart{{Type: "text", Text: reply}, {Type: "image", Data: "aW1n", MimeType: "image/png"}}},
 		{ID: "a2", Role: "assistant", Content: []gateway.ContentPart{{Type: "text", Text: "好，用 cmd"}}},
 	}
-	rows := BuildTimelineRows(items, nil, nil, nil, false, false, false)
+	rows := BuildTimelineRows(items, nil, nil, false, false, false)
 	var ask *TimelineRow
 	for i := range rows {
 		if rows[i].Role == "ask" {
@@ -143,7 +143,7 @@ func TestInterruptedAskShowsStoppedToolRow(t *testing.T) {
 		{ID: "u0", Role: "user", Timestamp: 1000, Content: []gateway.ContentPart{{Type: "text", Text: "开始"}}},
 		{ID: "a1", Role: "assistant", Status: "aborted", Timestamp: 2000, Content: []gateway.ContentPart{{Type: "toolCall", ToolCallID: "tc", ToolName: gateway.AskToolName, Input: input}}},
 	}
-	rows := BuildTimelineRows(items, nil, nil, nil, false, false, false)
+	rows := BuildTimelineRows(items, nil, nil, false, false, false)
 	var tools *TimelineRow
 	for i := range rows {
 		if rows[i].Role == "tools" {

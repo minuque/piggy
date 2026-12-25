@@ -397,10 +397,10 @@ func viewTimelineSlotWithContext(ts *theme.ThemeState, st *State, hub *session.H
 							ui.Row().Style(style.Gap(theme.Space2), style.Align(style.Center), style.Padding(theme.SpaceHalf, 0)).Children(func() {
 								theme.StaticIcon("square", 12, theme.DangerSolid)
 								lbl := locales.TurnAborted()
-								if rel := session.FormatRelativeTime(row.Timestamp, time.Now()); rel != "" {
-									lbl += " · " + rel
+								if clock := session.FormatClock(row.EndedAt(), time.Now()); clock != "" {
+									lbl += " · " + clock
 								}
-								ui.Text(lbl).Style(theme.Text(theme.TextSM), style.TextColor(style.Palette.TextMuted))
+								ui.Text(lbl).Tooltip(session.FormatFullTime(row.EndedAt())).Style(theme.Text(theme.TextSM), style.TextColor(style.Palette.TextMuted))
 								if slot.Text.Get() != "" {
 									forkEntryButton(st, hub, slot.ID, forkableEntryID(hub, row))
 									theme.SmallCopyIconButton(func() {
@@ -431,8 +431,8 @@ func viewTimelineSlotWithContext(ts *theme.ThemeState, st *State, hub *session.H
 									)
 								}
 								ui.Row().Style(attrs...).Children(func() {
-									if rel := session.FormatRelativeTime(row.Timestamp, time.Now()); rel != "" {
-										ui.Text(rel).Style(theme.Text(theme.TextSM), style.TextColor(style.Palette.TextMuted))
+									if clock := session.FormatClock(row.EndedAt(), time.Now()); clock != "" {
+										ui.Text(clock).Tooltip(session.FormatFullTime(row.EndedAt())).Style(theme.Text(theme.TextSM), style.TextColor(style.Palette.TextMuted))
 									}
 									forkEntryButton(st, hub, slot.ID, forkableEntryID(hub, row))
 									theme.SmallCopyIconButton(func() {

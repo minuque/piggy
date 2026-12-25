@@ -82,7 +82,7 @@ func TestContextHandoffRow(t *testing.T) {
 		ID:    "h1",
 		Role:  "system",
 		Event: &gateway.SystemEvent{Kind: "context_handoff", TokensBefore: 86200, Summary: "接着写"},
-	}}, nil, nil, nil, false, false, false)
+	}}, nil, nil, false, false, false)
 	if len(rows) != 1 || rows[0].Role != "event" || rows[0].EventTitle != "上下文交接" ||
 		rows[0].EventDetail != "86.2k tokens" || rows[0].EventBody != "接着写" {
 		t.Fatalf("handoff row = %+v", rows)

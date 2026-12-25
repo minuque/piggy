@@ -108,11 +108,10 @@ func JoinTextParts(parts []gateway.ContentPart) string {
 	return first + "\n" + strings.Join(more, "\n")
 }
 
-func BuildTimelineRows(items []gateway.TranscriptItem, timings []gateway.TurnTiming, toolStartedAt map[string]int64, fullOutputs map[string]gateway.TranscriptItem, livePhase, externalTurn, retrying bool) []TimelineRow {
+func BuildTimelineRows(items []gateway.TranscriptItem, toolStartedAt map[string]int64, fullOutputs map[string]gateway.TranscriptItem, livePhase, externalTurn, retrying bool) []TimelineRow {
 	var t Timeline
 	t.build(timelineInput{
 		items:         items,
-		timings:       timings,
 		toolStartedAt: toolStartedAt,
 		fullOutputs:   fullOutputs,
 		livePhase:     livePhase,
@@ -132,7 +131,6 @@ type rowBuilder struct {
 	turnCarry
 	in            *timelineInput
 	memo          *timelineMemo
-	timings       map[string]gateway.TurnTiming
 	askRecs       map[string]AskRecord
 	foldedUsers   map[string]bool
 	toolResults   map[string]*gateway.TranscriptItem
@@ -302,9 +300,7 @@ func (b *rowBuilder) addUser(it *gateway.TranscriptItem) {
 	if b.foldedUsers[it.ID] {
 		return
 	}
-	if tm, ok := b.timings[it.ID]; ok && tm.StartedAt > 0 {
-		b.turnStart = tm.StartedAt
-	} else if it.Timestamp > 0 {
+	if it.Timestamp > 0 {
 		b.turnStart = it.Timestamp
 	}
 	images := collectImages(it.Content)

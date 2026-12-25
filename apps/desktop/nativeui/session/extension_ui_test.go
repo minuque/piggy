@@ -108,7 +108,7 @@ func TestExtensionMessageCarriesPiggyUiCardInTimeline(t *testing.T) {
 	if err := json.Unmarshal([]byte(raw), &item); err != nil {
 		t.Fatalf("unmarshal card item: %v", err)
 	}
-	rows := BuildTimelineRows([]gateway.TranscriptItem{item}, nil, nil, nil, false, false, false)
+	rows := BuildTimelineRows([]gateway.TranscriptItem{item}, nil, nil, false, false, false)
 	if len(rows) != 1 || rows[0].Role != "extension" || rows[0].ExtCard == nil {
 		t.Fatalf("expected extension card row, got: %+v", rows)
 	}

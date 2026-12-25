@@ -272,7 +272,6 @@ export type {
   SessionCard,
   WorkspaceGit,
   SessionTranscriptPage,
-  TurnTiming,
   SessionArchives,
   SessionTreeKind,
   SessionTreeNode,

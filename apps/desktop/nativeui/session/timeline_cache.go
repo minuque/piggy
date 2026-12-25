@@ -153,7 +153,6 @@ func (e *ToolCallEntry) Args() map[string]any {
 type timelineInput struct {
 	locale        string
 	items         []gateway.TranscriptItem
-	timings       []gateway.TurnTiming
 	toolStartedAt map[string]int64
 	fullOutputs   map[string]gateway.TranscriptItem
 	outputsRev    uint64
@@ -177,9 +176,7 @@ type Timeline struct {
 	state   *TranscriptState
 	rev     uint64
 	items   []gateway.TranscriptItem
-	timings []gateway.TurnTiming
 	key     timelineKey
-	turns   map[string]gateway.TurnTiming
 	memo    timelineMemo
 
 	rows    []TimelineRow
@@ -197,7 +194,7 @@ func (t *Timeline) Sync(h *Hub, locale string) (rows []TimelineRow, kept int) {
 		in.retrying = true
 	}
 	if b := h.PeekBucket(h.ActiveSessionID); b != nil {
-		in.toolStartedAt, in.fullOutputs, in.outputsRev, in.timings = b.ToolStartedAt, b.FullToolOutputs, b.outputsRev, b.Timings
+		in.toolStartedAt, in.fullOutputs, in.outputsRev = b.ToolStartedAt, b.FullToolOutputs, b.outputsRev
 	}
 	var state *TranscriptState
 	if h.Transcript.owns(in.items) {
@@ -229,29 +226,22 @@ func (t *Timeline) build(in timelineInput, unchanged int) int {
 		retrying:     in.retrying,
 		hideThinking: in.hideThinking,
 	}
-	sameTimings := sameSlice(in.timings, t.timings)
-	if unchanged == len(in.items) && len(in.items) == len(t.items) && sameTimings && key == t.key && t.items != nil {
+	if unchanged == len(in.items) && len(in.items) == len(t.items) && key == t.key && t.items != nil {
 		t.items = in.items
 		return len(t.rows)
 	}
-	reuse := t.cut > 0 && unchanged > t.cut && sameTimings &&
+	reuse := t.cut > 0 && unchanged > t.cut &&
 		key.locale == t.key.locale && key.outputsRev == t.key.outputsRev && key.hideThinking == t.key.hideThinking && t.standsAlone(in, t.cut) &&
 		(!t.midTurn || key.livePhase == t.key.livePhase && key.externalTurn == t.key.externalTurn && !hasUser(in.items[t.cut:]))
 	if !reuse {
 		t.cut, t.midTurn, t.settled, t.carry = 0, false, 0, turnCarry{lastUser: -1}
 		t.calls = make(map[string]bool)
 	}
-	if !sameTimings || t.turns == nil {
-		t.turns = make(map[string]gateway.TurnTiming, len(in.timings))
-		for _, tm := range in.timings {
-			t.turns[tm.UserID] = tm
-		}
-	}
-	t.items, t.timings, t.key = in.items, in.timings, key
+	t.items, t.key = in.items, key
 
 	kept := t.settled
 	t.memo.begin(key.locale, !reuse)
-	b := rowBuilder{in: &in, memo: &t.memo, timings: t.turns, turnCarry: t.carry}
+	b := rowBuilder{in: &in, memo: &t.memo, turnCarry: t.carry}
 	b.scan(t.cut)
 	cut := b.nextCut(t.cut)
 	t.noteCalls(in.items[t.cut:cut])
