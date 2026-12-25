@@ -344,17 +344,6 @@ func viewLegendDot(col s.Color, label string) {
 	})
 }
 
-func viewBadge(text string, fg, bg s.Color) {
-	ui.Box().Style(
-		s.NoShrink(true),
-		s.Padding(theme.SpaceHalf, theme.Space2),
-		s.Radius(theme.RadiusXS),
-		s.Background(bg),
-	).Children(func() {
-		ui.Text(text).Style(theme.Text(theme.TextXS), s.FontWeight(500), s.TextColor(fg), s.FontFeatures("tnum"), s.NoWrap(true))
-	})
-}
-
 type segOption struct {
 	icon  string
 	label string

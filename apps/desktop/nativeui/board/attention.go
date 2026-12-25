@@ -227,10 +227,9 @@ func viewAttentionPanel(ts *theme.ThemeState, bar *AttentionBar, hub *session.Hu
 	ui.PopoverBase(anchor, bar.Open, func(panel ui.Element) {
 		panel.Key("attention-panel").Label(locales.DispatchInbox()).Style(
 			s.Width(s.Fill),
-			s.Padding(theme.Space2),
+			s.Padding(theme.PopoverInset),
 			theme.PopoverSurface(),
 			kit.PopoverMotion(ui.SideBottom),
-			s.Radius(theme.Radius2XL),
 		)
 		panel.Children(func() {
 			ui.Show(func() bool { return len(dismissibleTasks(bar.Rows.Get())) > 1 }, func() {
@@ -245,11 +244,10 @@ func viewAttentionPanel(ts *theme.ThemeState, bar *AttentionBar, hub *session.Hu
 				RowHeight(attentionRowHeight).
 				RowLabel(attentionRowLabel).
 				RowStyle(s.Of(
+					kit.PopoverRow(),
 					s.Direction(s.Horizontal),
-					s.Align(s.Center),
 					s.Gap(theme.Space1),
 					s.Padding(0, theme.Space1),
-					s.Radius(theme.RadiusMD),
 				)).
 				Style(
 					s.Width(s.Fill),

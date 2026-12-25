@@ -84,64 +84,62 @@ func viewSkillsTopActions(ts *theme.ThemeState, st *State, hub *session.Hub, act
 }
 
 func viewSkillsList(ts *theme.ThemeState, st *State, hub *session.Hub) {
-	ui.ScrollView().Key("skills-list-scroll").Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(func() {
-		ui.Column().Style(s.Width(s.Fill), s.Padding(theme.Space4, theme.Space7, theme.Space7, theme.Space7), s.Gap(theme.Space4)).Children(func() {
-			scope := st.Scope(hub)
-			shared.Group(locales.SkillCommands(), nil, []func(){
-				func() {
-					shared.Row("row-skill-cmds", locales.SkillSlashCommands(), locales.SkillSlashCommandsDesc(), func() {
-						en := ui.NewSignal(st.Skills.EnableSkillCommands)
-						ui.Switch(en, "").Key("skill-cmds").Label(locales.SkillSlashCommands()).OnChange(func() {
-							patchScoped(st, hub, "/api/v1/platform/skill-settings/config", map[string]any{
-								"scope":               scope,
-								"enableSkillCommands": en.Peek(),
-							})
+	shared.ScrollPane("skills-list-scroll", func() {
+		scope := st.Scope(hub)
+		shared.Group(locales.SkillCommands(), nil, []func(){
+			func() {
+				shared.Row("row-skill-cmds", locales.SkillSlashCommands(), locales.SkillSlashCommandsDesc(), func() {
+					en := ui.NewSignal(st.Skills.EnableSkillCommands)
+					ui.Switch(en, "").Key("skill-cmds").Label(locales.SkillSlashCommands()).OnChange(func() {
+						patchScoped(st, hub, "/api/v1/platform/skill-settings/config", map[string]any{
+							"scope":               scope,
+							"enableSkillCommands": en.Peek(),
 						})
 					})
-				},
-			}, "")
-
-			viewDiagnosticsGroup(st.Skills.Diagnostics)
-
-			skills := make([]func(), 0, len(st.Skills.Skills))
-			for _, skill := range st.Skills.Skills {
-				item := skill
-				skills = append(skills, func() {
-					viewSkillRow(ts, st, hub, item, true)
 				})
-			}
-			shared.GroupWithEmpty(locales.SkillsCount(len(st.Skills.Skills)), nil, skills, func() {
-				var act *kit.EmptyAction
-				if len(st.Skills.Inherited) > 0 {
-					act = &kit.EmptyAction{
-						Label:   locales.ExtManageGlobal(),
-						Key:     "sk-empty-global",
-						OnClick: func() { st.SelectScope(hub, "") },
-					}
-				}
-				kit.EmptyState(kit.EmptyStateSpec{
-					Size:    kit.EmptyRow,
-					Kind:    kit.EmptyFirstUse,
-					Title:   locales.SkillsEmpty(),
-					Primary: act,
-				})
+			},
+		}, "")
+
+		viewDiagnosticsGroup(st.Skills.Diagnostics)
+
+		skills := make([]func(), 0, len(st.Skills.Skills))
+		for _, skill := range st.Skills.Skills {
+			item := skill
+			skills = append(skills, func() {
+				viewSkillRow(ts, st, hub, item, true)
 			})
-
+		}
+		shared.GroupWithEmpty(locales.SkillsCount(len(st.Skills.Skills)), nil, skills, func() {
+			var act *kit.EmptyAction
 			if len(st.Skills.Inherited) > 0 {
-				inh := make([]func(), 0, len(st.Skills.Inherited))
-				for _, skill := range st.Skills.Inherited {
-					item := skill
-					inh = append(inh, func() {
-						viewSkillRow(ts, st, hub, item, false)
-					})
+				act = &kit.EmptyAction{
+					Label:   locales.ExtManageGlobal(),
+					Key:     "sk-empty-global",
+					OnClick: func() { st.SelectScope(hub, "") },
 				}
-				shared.Group(locales.SkillsInheritedCount(len(st.Skills.Inherited)), func() {
-					kit.SecondaryButton(locales.ExtManageGlobal()).Key("sk-go-global").OnClick(func() {
-						st.SelectScope(hub, "")
-					})
-				}, inh, "")
 			}
+			kit.EmptyState(kit.EmptyStateSpec{
+				Size:    kit.EmptyRow,
+				Kind:    kit.EmptyFirstUse,
+				Title:   locales.SkillsEmpty(),
+				Primary: act,
+			})
 		})
+
+		if len(st.Skills.Inherited) > 0 {
+			inh := make([]func(), 0, len(st.Skills.Inherited))
+			for _, skill := range st.Skills.Inherited {
+				item := skill
+				inh = append(inh, func() {
+					viewSkillRow(ts, st, hub, item, false)
+				})
+			}
+			shared.Group(locales.SkillsInheritedCount(len(st.Skills.Inherited)), func() {
+				kit.SecondaryButton(locales.ExtManageGlobal()).Key("sk-go-global").OnClick(func() {
+					st.SelectScope(hub, "")
+				})
+			}, inh, "")
+		}
 	})
 }
 
@@ -168,7 +166,7 @@ func viewSkillRow(ts *theme.ThemeState, st *State, hub *session.Hub, item gatewa
 				ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center), s.Wrap(true)).Children(func() {
 					kit.CutTip(ui.Text(item.Name).Style(theme.Text(theme.TextLG), s.FontWeight(500), s.MaxLines(1)))
 					if item.DisableModelInvocation {
-						shared.Chip(locales.SkillManualOnly(), s.Palette.TextMuted, s.Palette.SurfaceHover, false, ts)
+						kit.Chip(locales.SkillManualOnly(), s.Palette.TextMuted, s.Palette.SurfaceHover)
 					}
 				})
 				if strings.TrimSpace(item.Description) != "" {
@@ -205,19 +203,19 @@ func viewSkillDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 		s.Width(s.Fill),
 		s.Grow(1),
 		s.MinHeight(0),
-		s.Padding(theme.Space4, theme.Space6, theme.Space5, theme.Space6),
+		shared.PanePadding(),
 		s.Gap(theme.Space3),
 	).Children(func() {
 		ui.Dynamic(func() {
 			sui.DetailRev.Get()
 			shared.ViewDocHeader(ts, "zap", item.Name, item.Description, item.FilePath, func() {
 				if !own {
-					shared.DocInheritedChip(ts)
+					shared.DocInheritedChip()
 				}
 				if item.DisableModelInvocation {
-					shared.Chip(locales.SkillManualOnly(), s.Palette.TextMuted, s.Palette.SurfaceHover, false, ts)
+					kit.Chip(locales.SkillManualOnly(), s.Palette.TextMuted, s.Palette.SurfaceHover)
 				}
-				shared.DocStateChip(ts, item.Enabled)
+				shared.DocStateChip(item.Enabled)
 			})
 		})
 		ui.Dynamic(func() {
@@ -251,7 +249,7 @@ func viewSkillDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 			selected := sui.SelectedFile.Get()
 			sui.MdSource.Get()
 			if len(detail.Files) > 0 {
-				ui.Row().Style(s.Width(s.Fill), s.Margin(0, theme.Space6, 0, 0), s.Gap(theme.Space2), s.Align(s.Center), s.Wrap(true)).Children(func() {
+				ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center), s.Wrap(true)).Children(func() {
 					skillFileChip(ts, st, hub, item, skillMainFileLabel(item), "", selected == "")
 					for _, raw := range detail.Files {
 						file := raw

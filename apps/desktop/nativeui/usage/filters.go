@@ -72,7 +72,7 @@ func viewProjectFilter(ts *theme.ThemeState, st *State, hub *session.Hub) {
 			kit.PopoverMotion(ui.SideBottom),
 			s.Overflow(s.Clip),
 		)
-		viewSearchableFilterMenu(ts, query, locales.UsageSearchProjects(), "usage-project-search", func(q string) {
+		viewSearchableFilterMenu(query, locales.UsageSearchProjects(), "usage-project-search", func(q string) {
 			allSelected := func() bool { return st.Project.Get() == "" }
 			if q == "" {
 				viewFilterMenuRow("usage-proj:all", locales.UsageFilterAllProjects(), "", allSelected, func() {
@@ -164,7 +164,7 @@ func viewProviderFilter(ts *theme.ThemeState, st *State) {
 			kit.PopoverMotion(ui.SideBottom),
 			s.Overflow(s.Clip),
 		)
-		viewSearchableFilterMenu(ts, query, locales.UsageSearchProviders(), "usage-provider-search", func(q string) {
+		viewSearchableFilterMenu(query, locales.UsageSearchProviders(), "usage-provider-search", func(q string) {
 			allSelected := func() bool { return st.Provider.Get() == "" }
 			if q == "" {
 				viewFilterMenuRow("usage-prov:all", locales.UsageFilterAllProviders(), "", allSelected, func() {
@@ -234,43 +234,21 @@ func viewFilterTrigger(key string, label func() string, onClick func(), icon fun
 	return btn
 }
 
-func viewSearchableFilterMenu(ts *theme.ThemeState, query *ui.Signal[string], placeholder, searchKey string, renderItems func(q string)) {
+func viewSearchableFilterMenu(query *ui.Signal[string], placeholder, searchKey string, renderItems func(q string)) {
 	ui.Column().Style(s.Width(s.Fill)).Children(func() {
-		ui.SearchField(query).
-			Placeholder(placeholder).
-			Label(placeholder).
-			Key(searchKey).
-			Style(
-				s.Width(s.Fill),
-				s.MinHeight(theme.ControlXL),
-				s.Padding(theme.Space2, theme.Space7, theme.Space2, theme.Space8),
-				s.Radius(0),
-				s.Background(s.Transparent),
-				s.BorderWidth(0, 0, 1, 0),
-				s.BorderColor(s.Palette.Border),
-				s.Hover(s.BorderColor(s.Palette.Border)),
-				s.Focused(s.BorderColor(s.Palette.Border)),
-				s.FontSize(func() float32 { return ts.FontPx(theme.TextMD) }),
-			).AutoFocus()
-		ui.ScrollView().Style(s.MaxHeight(300), s.Width(s.Fill)).Children(func() {
-			ui.Column().Style(s.Width(s.Fill), s.Padding(theme.Space1), s.Gap(theme.SpaceHalf)).Children(func() {
-				ui.Dynamic(func() {
-					renderItems(strings.ToLower(strings.TrimSpace(query.Get())))
-				})
-			})
+		kit.PopoverSearch(query, placeholder, placeholder, searchKey)
+		kit.PopoverList(300, func() {
+			renderItems(strings.ToLower(strings.TrimSpace(query.Get())))
 		})
 	})
 }
 
 func viewFilterMenuRow(key, label, tip string, selected func() bool, icon func(), onClick func()) {
 	row := ui.ButtonBase().Key(key).Label(label).Tooltip(tip).Style(
-		s.Width(s.Fill),
+		kit.PopoverRow(),
 		s.Height(theme.ControlLG),
 		s.Direction(s.Horizontal),
 		s.Padding(0, theme.Space2),
-		s.Radius(theme.RadiusMD),
-		s.Gap(theme.Space2),
-		s.Align(s.Center),
 		s.Cursor(s.CursorPointer),
 		s.Hover(s.Background(theme.HoverBg)),
 		s.Background(func() s.Color {

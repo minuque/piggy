@@ -126,7 +126,7 @@ func View(ts *theme.ThemeState, st *State, current func() string) {
 							ui.ButtonBase().Key("cl:"+version).Label("v"+version).Style(
 								s.Width(s.Fill),
 								s.Padding(theme.Space2, theme.Space3),
-								s.Radius(theme.RadiusMD),
+								s.Radius(theme.RadiusSM),
 								s.Hover(s.Background(theme.HoverBg)),
 								s.Background(func() s.Color {
 									if active() {

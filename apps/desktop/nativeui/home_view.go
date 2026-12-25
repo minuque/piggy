@@ -208,91 +208,66 @@ func (w *Workbench) viewHomeProjectTrigger(name, activeCwd string) {
 			style.Overflow(style.Clip),
 		)
 		ui.Column().Style(style.Width(style.Fill)).Children(func() {
-			ui.SearchField(w.homeProjectQuery).
-				Placeholder(locales.SidebarSearchProjects()).
-				Label(locales.HomeSwitchProject()).
-				Key("home-project-search").
-				Style(
-					style.Width(style.Fill),
-					style.MinHeight(theme.ControlXL),
-					style.Padding(theme.Space2, theme.Space7, theme.Space2, theme.Space8),
-					style.Radius(0),
-					style.Background(style.Transparent),
-					style.BorderWidth(0, 0, 1, 0),
-					style.BorderColor(style.Palette.Border),
-					style.Hover(style.BorderColor(style.Palette.Border)),
-					style.Focused(style.BorderColor(style.Palette.Border)),
-					theme.Text(theme.TextMD),
-				).AutoFocus()
+			kit.PopoverSearch(w.homeProjectQuery, locales.SidebarSearchProjects(), locales.HomeSwitchProject(), "home-project-search")
 
-			ui.ScrollView().Style(style.Width(style.Fill), style.MaxHeight(240)).Children(func() {
-				ui.Column().Style(style.Width(style.Fill), style.Padding(theme.Space1), style.Gap(theme.SpaceHalf)).Children(func() {
-					ui.Dynamic(func() {
-						w.sidebar.IconsRev.Get()
-						query := strings.ToLower(strings.TrimSpace(w.homeProjectQuery.Get()))
-						projects := session.KnownProjects(w.hub, w.sidebar.Workspaces)
-						activeKey := session.CanonicalProjectKey(activeCwd)
-						shown := 0
-						for _, p := range projects {
-							if query != "" && !strings.Contains(strings.ToLower(p.Name), query) && !strings.Contains(strings.ToLower(p.Cwd), query) {
-								continue
+			kit.PopoverList(240, func() {
+				w.sidebar.IconsRev.Get()
+				query := strings.ToLower(strings.TrimSpace(w.homeProjectQuery.Get()))
+				projects := session.KnownProjects(w.hub, w.sidebar.Workspaces)
+				activeKey := session.CanonicalProjectKey(activeCwd)
+				shown := 0
+				for _, p := range projects {
+					if query != "" && !strings.Contains(strings.ToLower(p.Name), query) && !strings.Contains(strings.ToLower(p.Cwd), query) {
+						continue
+					}
+					shown++
+					proj := p
+					selected := session.CanonicalProjectKey(proj.Cwd) == activeKey
+					row := ui.ButtonBase().Key("home-proj:"+proj.Cwd).Label(proj.Name).Style(
+						kit.PopoverRow(),
+						style.Height(theme.ControlLG),
+						style.Padding(0, theme.Space2),
+						style.Cursor(style.CursorPointer),
+						style.Hover(style.Background(theme.HoverBg)),
+						style.Dynamic(func() style.Attr {
+							if selected {
+								return style.Background(theme.SelectedBg)
 							}
-							shown++
-							proj := p
-							selected := session.CanonicalProjectKey(proj.Cwd) == activeKey
-							row := ui.ButtonBase().Key("home-proj:" + proj.Cwd).Label(proj.Name).Style(
-								style.Width(style.Fill),
-								style.Height(theme.ControlLG),
-								style.Padding(0, theme.Space2),
-								style.Radius(theme.RadiusSM),
-								style.Gap(theme.Space2),
-								style.Align(style.Center),
-								style.Cursor(style.CursorPointer),
-								style.Hover(style.Background(theme.HoverBg)),
-								style.Dynamic(func() style.Attr {
-									if selected {
-										return style.Background(theme.SelectedBg)
-									}
-									return style.Background(style.Transparent)
-								}),
-							).OnClick(func() {
-								w.switchHomeProject(proj.Cwd)
-							})
-							row.Children(func() {
-								theme.ProjectIcon(sidebar.ProjectIconSpec(w.hub, proj.Cwd), false, theme.IconMD).Style(theme.TextIcon(theme.TextMD))
-								kit.CutTip(ui.Text(proj.Name).Style(
-									theme.Text(theme.TextMD),
-									style.TextColor(style.Palette.Text),
-									style.SingleLine(true),
-									style.Grow(1),
-									style.MinWidth(0),
-								))
-								if selected {
-									theme.StaticIcon("check", theme.IconMD, style.Palette.Accent).Style(theme.TextIcon(theme.TextMD))
-								}
-							})
-						}
-						if shown == 0 {
-							kit.EmptyState(kit.EmptyStateSpec{
-								Size:  kit.EmptyMenu,
-								Kind:  kit.EmptyNoResults,
-								Title: locales.EmptyProjectNoMatchQuery(strings.TrimSpace(w.homeProjectQuery.Get())),
-							})
+							return style.Background(style.Transparent)
+						}),
+					).OnClick(func() {
+						w.switchHomeProject(proj.Cwd)
+					})
+					row.Children(func() {
+						theme.ProjectIcon(sidebar.ProjectIconSpec(w.hub, proj.Cwd), false, theme.IconMD).Style(theme.TextIcon(theme.TextMD))
+						kit.CutTip(ui.Text(proj.Name).Style(
+							theme.Text(theme.TextMD),
+							style.TextColor(style.Palette.Text),
+							style.SingleLine(true),
+							style.Grow(1),
+							style.MinWidth(0),
+						))
+						if selected {
+							theme.StaticIcon("check", theme.IconMD, style.Palette.Accent).Style(theme.TextIcon(theme.TextMD))
 						}
 					})
-				})
+				}
+				if shown == 0 {
+					kit.EmptyState(kit.EmptyStateSpec{
+						Size:  kit.EmptyMenu,
+						Kind:  kit.EmptyNoResults,
+						Title: locales.EmptyProjectNoMatchQuery(strings.TrimSpace(w.homeProjectQuery.Get())),
+					})
+				}
 			})
 
 			if w.pickDirectory != nil {
 				ui.Divider()
-				ui.Box().Style(style.Width(style.Fill), style.Padding(theme.Space1)).Children(func() {
+				kit.PopoverSection(func() {
 					add := ui.ButtonBase().Key("home-proj-add").Label(locales.HomePickProject()).Style(
-						style.Width(style.Fill),
+						kit.PopoverRow(),
 						style.Height(theme.ControlLG),
 						style.Padding(0, theme.Space2),
-						style.Radius(theme.RadiusSM),
-						style.Gap(theme.Space2),
-						style.Align(style.Center),
 						style.Cursor(style.CursorPointer),
 						style.TextColor(style.Palette.TextMuted),
 						style.Hover(style.Background(theme.HoverBg), style.TextColor(style.Palette.Text)),

@@ -211,9 +211,7 @@ func viewCustomProviderAdvanced(st *State, d *CustomProviderDraft) {
 				ui.Row().Key(fmt.Sprintf("cp-hdr:%d", idx)).Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 					ui.TextInput(rowHdr.Key).Placeholder(locales.ProviderHeaderKey()).Style(s.Grow(1), s.MinWidth(0))
 					ui.TextInput(rowHdr.Value).Placeholder(locales.ProviderHeaderValue()).Style(s.Grow(1), s.MinWidth(0))
-					rm := ui.ButtonBase().Label(locales.ProviderRemoveParam()).Style(
-						s.Width(theme.ControlMD), s.Height(theme.ControlMD), s.Radius(theme.RadiusSM), s.Justify(s.Center), s.Align(s.Center), s.Cursor(s.CursorPointer), s.Hover(s.Background(theme.DangerSolid)),
-					).OnClick(func() {
+					rm := kit.SquareButton(locales.ProviderRemoveParam(), theme.ControlMD).Style(s.Hover(s.Background(theme.DangerSolid))).OnClick(func() {
 						d.Headers = slices.Delete(d.Headers, idx, idx+1)
 						pui.bumpCustom()
 					})
@@ -256,16 +254,12 @@ func viewCustomModelCard(st *State, d *CustomProviderDraft, idx int) {
 					return "—"
 				}).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
 			})
-			rm := ui.ButtonBase().Key(fmt.Sprintf("cp-rm-model:%d", idx)).Label(locales.ProviderRemoveModel()).Tooltip(locales.ProviderRemoveModel()).Style(
-				s.Width(theme.ControlMD), s.Height(theme.ControlMD), s.Radius(theme.RadiusSM), s.Justify(s.Center), s.Align(s.Center), s.Cursor(s.CursorPointer), s.Hover(s.Background(theme.DangerSolid)),
-			).OnClick(func() {
+			rm := kit.SquareButton(locales.ProviderRemoveModel(), theme.ControlMD).Key(fmt.Sprintf("cp-rm-model:%d", idx)).Style(s.Hover(s.Background(theme.DangerSolid))).OnClick(func() {
 				d.Models = slices.Delete(d.Models, idx, idx+1)
 				pui.bumpCustom()
 			})
 			rm.Children(func() { theme.DangerGlyphFor(rm, "trash", theme.IconMD) })
-			chev := ui.ButtonBase().Label(locales.ProviderExpandModel()).Style(
-				s.Width(theme.ControlSM), s.Height(theme.ControlSM), s.Radius(theme.RadiusSM), s.Justify(s.Center), s.Align(s.Center), s.Cursor(s.CursorPointer), s.Hover(s.Background(theme.HoverBg)),
-			).OnClick(func() {
+			chev := kit.SquareButton(locales.ProviderExpandModel(), theme.ControlSM).OnClick(func() {
 				m.Open.Set(!m.Open.Peek())
 			})
 			chev.Children(func() {

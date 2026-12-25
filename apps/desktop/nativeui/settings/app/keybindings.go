@@ -148,7 +148,7 @@ func viewKeybindings(st *State, hub *session.Hub, act Actions) {
 			hub.PatchKeybinding(p.id, &key)
 		}},
 	)
-	ui.Box().Style(s.Width(s.Fill), s.Padding(theme.Space5, theme.Space7, 0, theme.Space7), s.NoShrink(true)).Children(func() {
+	shared.PaneSearch(func() {
 		ui.SearchField(query).
 			Placeholder(locales.KeybindingSearchPlaceholder()).
 			Key("keybinding-search").
@@ -231,8 +231,7 @@ func keybindingRow(spec keybindingSpec, b gateway.Keybinding, all []gateway.Keyb
 			ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 				kit.CutTip(ui.Text(spec.label()).Style(theme.Text(theme.TextLG), s.FontWeight(500), s.MaxLines(1)))
 				if custom {
-					reset := ui.ButtonBase().Key("kb-reset:"+b.ID).Label(locales.CommonResetDefault()).Tooltip(locales.CommonResetDefault()).
-						Style(s.Width(theme.ControlSM), s.Height(theme.ControlSM), s.Radius(theme.RadiusSM), s.Justify(s.Center), s.Align(s.Center), s.NoShrink(true), s.Hover(s.Background(theme.HoverBg)))
+					reset := kit.SquareButton(locales.CommonResetDefault(), theme.ControlSM).Key("kb-reset:" + b.ID)
 					reset.Children(func() { theme.MutedGlyphFor(reset, "undo-2", theme.IconMD) })
 					reset.OnClick(func() { resetKey(b.ID) })
 				}

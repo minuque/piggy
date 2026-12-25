@@ -55,16 +55,7 @@ func ProjectPinButton(key, name string, pinned bool, onClick func()) {
 		col = s.Palette.Accent
 	}
 	hovered := ui.NewSignal(false)
-	btn := ui.ButtonBase().Key(key).Label(lbl).Tooltip(lbl).Style(
-		s.Width(theme.ControlMD),
-		s.Height(theme.ControlMD),
-		s.Radius(theme.RadiusSM),
-		s.Justify(s.Center),
-		s.Align(s.Center),
-		s.Cursor(s.CursorPointer),
-		s.NoShrink(true),
-		s.Hover(s.Background(s.Palette.Border)),
-	).OnHover(hovered.Set).OnClick(onClick)
+	btn := kit.SquareButton(lbl, theme.ControlMD).Key(key).Style(s.Hover(s.Background(s.Palette.Border))).OnHover(hovered.Set).OnClick(onClick)
 	btn.Children(func() {
 		ui.Show(func() bool { return pinned && hovered.Get() }, func() {
 			theme.StaticIcon("pin-off", theme.IconMD, s.Palette.Text)
@@ -128,114 +119,89 @@ func ViewScopePicker(ts *theme.ThemeState, host *Host, hub *session.Hub, act Act
 			s.Overflow(s.Clip),
 		)
 		ui.Column().Style(s.Width(s.Fill)).Children(func() {
-			ui.SearchField(host.ScopeSearch).
-				Placeholder(locales.SidebarSearchProjects()).
-				Label(locales.SettingsScopeAppliesTo()).
-				Key("settings-scope-search").
-				Style(
-					s.Width(s.Fill),
-					s.MinHeight(theme.ControlXL),
-					s.Padding(theme.Space2, theme.Space7, theme.Space2, theme.Space8),
-					s.Radius(0),
-					s.Background(s.Transparent),
-					s.BorderWidth(0, 0, 1, 0),
-					s.BorderColor(s.Palette.Border),
-					s.Hover(s.BorderColor(s.Palette.Border)),
-					s.Focused(s.BorderColor(s.Palette.Border)),
-					theme.Text(theme.TextMD),
-				).AutoFocus()
-			ui.ScrollView().Style(s.MaxHeight(320), s.Width(s.Fill)).Children(func() {
-				ui.Column().Style(s.Width(s.Fill), s.Padding(theme.Space1), s.Gap(theme.SpaceHalf)).Children(func() {
-					ui.Dynamic(func() {
-						host.PrefsRev.Get()
-						cur := host.ScopeCwd.Get()
-						q := strings.ToLower(strings.TrimSpace(host.ScopeSearch.Get()))
-						if q == "" {
-							allOpt := ui.Row().Key("scope-opt:global").Style(
-								s.Width(s.Fill),
-								s.Padding(theme.Space2, theme.Space2),
-								s.Radius(theme.RadiusMD),
-								s.Gap(theme.Space2),
-								s.Align(s.Center),
-								s.Cursor(s.CursorPointer),
-								s.Hover(s.Background(theme.HoverBg)),
-								s.Background(func() s.Color {
-									if cur == "" {
-										return theme.SelectedBg
-									}
-									return s.Transparent
-								}),
-							).OnClick(func() {
-								host.SelectScope(hub, "")
-							})
-							allOpt.Children(func() {
-								ui.Text(allLabel).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.Grow(1))
-								if cur == "" {
-									theme.StaticIcon("check", theme.IconMD, s.Palette.Accent).Style(theme.TextIcon(theme.TextMD))
-								}
-							})
-						}
-						matched := 0
-						for _, proj := range ProjectsList(hub, act) {
-							p := proj
-							if q != "" && !strings.Contains(strings.ToLower(p.Name), q) && !strings.Contains(strings.ToLower(p.Cwd), q) {
-								continue
+			kit.PopoverSearch(host.ScopeSearch, locales.SidebarSearchProjects(), locales.SettingsScopeAppliesTo(), "settings-scope-search")
+			kit.PopoverList(320, func() {
+				host.PrefsRev.Get()
+				cur := host.ScopeCwd.Get()
+				q := strings.ToLower(strings.TrimSpace(host.ScopeSearch.Get()))
+				if q == "" {
+					allOpt := ui.Row().Key("scope-opt:global").Style(
+						kit.PopoverRow(),
+						s.Padding(theme.Space2, theme.Space2),
+						s.Cursor(s.CursorPointer),
+						s.Hover(s.Background(theme.HoverBg)),
+						s.Background(func() s.Color {
+							if cur == "" {
+								return theme.SelectedBg
 							}
-							matched++
-							selected := session.CanonicalProjectKey(cur) == session.CanonicalProjectKey(p.Cwd)
-							isPinned := session.IsPinnedProject(host.PrefsSig.Peek(), p.Cwd)
-							hovered := ui.NewSignal(false)
-							opt := ui.Row().Key("scope-opt:"+p.Cwd).Style(
-								s.Width(s.Fill),
-								s.Padding(theme.Space1, theme.Space1, theme.Space1, theme.Space2),
-								s.Radius(theme.RadiusMD),
-								s.Gap(theme.Space2),
-								s.Align(s.Center),
-								s.Hover(s.Background(theme.HoverBg)),
-								s.Background(func() s.Color {
-									if selected {
-										return theme.SelectedBg
-									}
-									return s.Transparent
-								}),
-							).OnHover(hovered.Set)
-							opt.Children(func() {
-								pick := ui.Row().Style(
-									s.Grow(1),
-									s.MinWidth(0),
-									s.Padding(theme.SpaceHalf, 0),
-									s.Gap(theme.Space2),
-									s.Align(s.Center),
-									s.Cursor(s.CursorPointer),
-								).OnClick(func() {
-									host.SelectScope(hub, p.Cwd)
-								})
-								pick.Children(func() {
-									theme.ProjectIcon(ProjectIconSpec(host, p.Cwd), false, theme.IconMD).Style(theme.TextIcon(theme.TextMD))
-									ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.SpaceHalf)).Children(func() {
-										kit.CutTip(ui.Text(p.Name).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.MaxLines(1)))
-										kit.CutTip(ui.Text(p.Cwd).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.MaxLines(1)))
-									})
-								})
-								if selected {
-									theme.StaticIcon("check", theme.IconMD, s.Palette.Accent).Style(theme.TextIcon(theme.TextMD))
-								}
-								ui.Show(func() bool { return isPinned || hovered.Get() }, func() {
-									ProjectPinButton("scope-pin:"+p.Cwd, p.Name, isPinned, func() {
-										TogglePinnedProject(host, hub, act, p.Cwd)
-									})
-								})
-							})
-						}
-						if q != "" && matched == 0 {
-							kit.EmptyState(kit.EmptyStateSpec{
-								Size:  kit.EmptyMenu,
-								Kind:  kit.EmptyNoResults,
-								Title: locales.EmptyProjectNoMatchQuery(strings.TrimSpace(host.ScopeSearch.Get())),
-							})
+							return s.Transparent
+						}),
+					).OnClick(func() {
+						host.SelectScope(hub, "")
+					})
+					allOpt.Children(func() {
+						ui.Text(allLabel).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.Grow(1))
+						if cur == "" {
+							theme.StaticIcon("check", theme.IconMD, s.Palette.Accent).Style(theme.TextIcon(theme.TextMD))
 						}
 					})
-				})
+				}
+				matched := 0
+				for _, proj := range ProjectsList(hub, act) {
+					p := proj
+					if q != "" && !strings.Contains(strings.ToLower(p.Name), q) && !strings.Contains(strings.ToLower(p.Cwd), q) {
+						continue
+					}
+					matched++
+					selected := session.CanonicalProjectKey(cur) == session.CanonicalProjectKey(p.Cwd)
+					isPinned := session.IsPinnedProject(host.PrefsSig.Peek(), p.Cwd)
+					hovered := ui.NewSignal(false)
+					opt := ui.Row().Key("scope-opt:"+p.Cwd).Style(
+						kit.PopoverRow(),
+						s.Padding(theme.Space1, theme.Space1, theme.Space1, theme.Space2),
+						s.Hover(s.Background(theme.HoverBg)),
+						s.Background(func() s.Color {
+							if selected {
+								return theme.SelectedBg
+							}
+							return s.Transparent
+						}),
+					).OnHover(hovered.Set)
+					opt.Children(func() {
+						pick := ui.Row().Style(
+							s.Grow(1),
+							s.MinWidth(0),
+							s.Padding(theme.SpaceHalf, 0),
+							s.Gap(theme.Space2),
+							s.Align(s.Center),
+							s.Cursor(s.CursorPointer),
+						).OnClick(func() {
+							host.SelectScope(hub, p.Cwd)
+						})
+						pick.Children(func() {
+							theme.ProjectIcon(ProjectIconSpec(host, p.Cwd), false, theme.IconMD).Style(theme.TextIcon(theme.TextMD))
+							ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.SpaceHalf)).Children(func() {
+								kit.CutTip(ui.Text(p.Name).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.MaxLines(1)))
+								kit.CutTip(ui.Text(p.Cwd).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.MaxLines(1)))
+							})
+						})
+						if selected {
+							theme.StaticIcon("check", theme.IconMD, s.Palette.Accent).Style(theme.TextIcon(theme.TextMD))
+						}
+						ui.Show(func() bool { return isPinned || hovered.Get() }, func() {
+							ProjectPinButton("scope-pin:"+p.Cwd, p.Name, isPinned, func() {
+								TogglePinnedProject(host, hub, act, p.Cwd)
+							})
+						})
+					})
+				}
+				if q != "" && matched == 0 {
+					kit.EmptyState(kit.EmptyStateSpec{
+						Size:  kit.EmptyMenu,
+						Kind:  kit.EmptyNoResults,
+						Title: locales.EmptyProjectNoMatchQuery(strings.TrimSpace(host.ScopeSearch.Get())),
+					})
+				}
 			})
 		})
 	}, ui.Placement{Side: ui.SideBottom, Align: s.Start, Offset: 6})

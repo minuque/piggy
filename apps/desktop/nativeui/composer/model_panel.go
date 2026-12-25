@@ -523,16 +523,7 @@ func viewModelRow(ts *theme.ThemeState, hub *session.Hub, sp ModelPickerSpec, r 
 			favCol = s.Palette.Warning
 			favLabel = locales.ModelUnfavorite()
 		}
-		favBtn := ui.ButtonBase().Key("fav:"+rowKey).Label(favLabel).Tooltip(favLabel).
-			Style(
-				s.Width(theme.ControlSM),
-				s.Height(theme.ControlSM),
-				s.Radius(theme.RadiusSM),
-				s.Justify(s.Center),
-				s.Align(s.Center),
-				s.NoShrink(true),
-				s.Hover(s.Background(theme.HoverBg)),
-			)
+		favBtn := kit.SquareButton(favLabel, theme.ControlSM).Key("fav:" + rowKey)
 		favBtn.Children(func() {
 			theme.GlyphFor(favBtn, "star", theme.IconMD, favCol)
 		})

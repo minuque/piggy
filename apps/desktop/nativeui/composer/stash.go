@@ -112,10 +112,9 @@ func viewStashPanel(ts *theme.ThemeState, st *State, hub *session.Hub, anchor ui
 			Label(locales.ComposerStash()).
 			Style(
 				s.Width(s.Fill),
-				s.Padding(theme.Space2),
+				s.Padding(theme.PopoverInset),
 				theme.PopoverSurface(),
 				kit.PopoverMotion(ui.SideTop),
-				s.Radius(theme.Radius2XL),
 			)
 		panel.Children(func() {
 			ui.Dynamic(func() {
@@ -153,11 +152,9 @@ func viewStashPanel(ts *theme.ThemeState, st *State, hub *session.Hub, anchor ui
 						RowHeight(stashRowHeight).
 						RowLabel(func(entry session.StashEntry) string { return stashSnippet(entry) }).
 						RowStyle(s.Of(
+							kit.PopoverRow(),
 							s.Direction(s.Horizontal),
-							s.Align(s.Center),
-							s.Gap(theme.Space2),
 							s.Padding(0, theme.Space2),
-							s.Radius(theme.RadiusMD),
 							s.Hover(s.Background(theme.HoverBg)),
 						))
 					list.Style(
@@ -223,18 +220,7 @@ func viewStashRow(ts *theme.ThemeState, st *State, hub *session.Hub, entry sessi
 				s.NoShrink(true),
 			)
 	})
-	del := ui.ButtonBase().Key("stash-delete:"+entry.ID).
-		Label(locales.ComposerStashDelete()).
-		Style(
-			s.Width(theme.ControlMD),
-			s.Height(theme.ControlMD),
-			s.Radius(theme.RadiusSM),
-			s.Justify(s.Center),
-			s.Align(s.Center),
-			s.NoShrink(true),
-			s.Cursor(s.CursorPointer),
-			s.Hover(s.Background(theme.DangerSubtle)),
-		)
+	del := kit.SquareButton(locales.ComposerStashDelete(), theme.ControlMD).Key("stash-delete:" + entry.ID).Style(s.Hover(s.Background(theme.DangerSubtle)))
 	del.OnClick(func() {
 		hub.DeleteStashEntry(entry.ID)
 		if len(hub.StashEntries()) == 0 {

@@ -131,6 +131,8 @@ var radiusTokens = []themeToken[float32]{
 	{"RadiusComposer", theme.RadiusComposer},
 	{"RadiusCard", theme.RadiusCard},
 	{"RadiusFull", theme.RadiusFull},
+	{"RadiusPopover", theme.RadiusPopover},
+	{"RadiusPopoverRow", theme.RadiusPopoverRow},
 }
 
 var shadowTokens = []themeToken[[]s.BoxShadow]{
@@ -151,6 +153,7 @@ var spaceTokens = []themeToken[float32]{
 	{"Space8", theme.Space8},
 	{"Space9", theme.Space9},
 	{"Space10", theme.Space10},
+	{"PopoverInset", theme.PopoverInset},
 }
 
 var controlTokens = []themeToken[float32]{

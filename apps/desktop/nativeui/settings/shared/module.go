@@ -37,8 +37,25 @@ type TabModule struct {
 	Render        func(ts *theme.ThemeState, hub *session.Hub, act Actions)
 }
 
-func ScrollPane(key string, content func()) {
-	ui.ScrollView().Key(key).Style(s.Grow(1), s.Width(s.Fill)).Children(func() {
-		ui.Column().Style(s.Width(s.Fill), s.Padding(theme.Space5, theme.Space7, theme.Space8, theme.Space7), s.Gap(theme.Space5)).Children(content)
+const (
+	paneInsetY = theme.Space5
+	paneInsetX = theme.Space7
+)
+
+func PanePadding() s.Attr {
+	return s.Padding(paneInsetY, paneInsetX)
+}
+
+func SplitPanePadding() s.Attr {
+	return s.Padding(paneInsetY, paneInsetX, paneInsetY, theme.SpaceHalf)
+}
+
+func PaneSearch(content func()) {
+	ui.Box().Style(s.Width(s.Fill), s.Padding(paneInsetY, paneInsetX, 0, paneInsetX), s.NoShrink(true)).Children(content)
+}
+
+func ScrollPane(key string, content func()) ui.Element {
+	return ui.ScrollView().Key(key).Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(func() {
+		ui.Column().Style(s.Width(s.Fill), PanePadding(), s.Gap(theme.Space5)).Children(content)
 	})
 }

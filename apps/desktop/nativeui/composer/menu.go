@@ -52,9 +52,8 @@ func viewPopup(ts *theme.ThemeState, st *State, hub *session.Hub, anchor ui.Elem
 func viewMenuCard(ts *theme.ThemeState, st *State, hub *session.Hub) {
 	card := ui.Column().Style(
 		s.Width(s.Fill),
-		s.Padding(theme.Space2),
+		s.Padding(theme.PopoverInset),
 		theme.PopoverSurface(),
-		s.Radius(theme.RadiusXL),
 	)
 	card.Children(func() {
 		ui.Show(func() bool { return len(st.MenuItems.Get()) > 0 }, func() {
@@ -72,11 +71,9 @@ func viewMenuCard(ts *theme.ThemeState, st *State, hub *session.Hub) {
 				SelectionColor(theme.SelectedBg).
 				SelectionTextColor(s.Palette.Text).
 				RowStyle(s.Of(
+					kit.PopoverRow(),
 					s.Direction(s.Horizontal),
-					s.Align(s.Center),
-					s.Gap(theme.Space2),
 					s.Padding(0, theme.Space3),
-					s.Radius(theme.RadiusMD),
 				)).
 				Label(locales.ComposerSuggestions())
 			list.KeepFocus().Key("composer-menu")

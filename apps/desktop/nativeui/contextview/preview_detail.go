@@ -15,6 +15,7 @@ import (
 	"github.com/egoist/mygo/ui/markdown"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
@@ -259,22 +260,12 @@ func detailMetaLine(u *gateway.ContextUsageEstimate, it gateway.ContextPreviewIt
 }
 
 func viewSmallToggleIconButton(key string, iconFn, labelFn func() string, activeFn func() bool, onClick func()) {
-	btn := ui.ButtonBase().Key(key).Label(labelFn).Tooltip(labelFn).Style(
-		s.Width(theme.ControlMD),
-		s.Height(theme.ControlMD),
-		s.Radius(theme.RadiusSM),
-		s.Justify(s.Center),
-		s.Align(s.Center),
-		s.Cursor(s.CursorPointer),
-		s.NoShrink(true),
-		s.Hover(s.Background(theme.HoverBg)),
-		s.Background(func() s.Color {
-			if activeFn != nil && activeFn() {
-				return theme.SelectedBg
-			}
-			return s.Transparent
-		}),
-	).OnClick(onClick)
+	btn := kit.SquareButton(labelFn, theme.ControlMD).Key(key).Style(s.Background(func() s.Color {
+		if activeFn != nil && activeFn() {
+			return theme.SelectedBg
+		}
+		return s.Transparent
+	})).OnClick(onClick)
 	btn.Children(func() {
 		ui.Dynamic(func() {
 			fg := s.Palette.TextMuted
@@ -298,7 +289,7 @@ func viewPreviewDetail(ts *theme.ThemeState, u *gateway.ContextUsageEstimate, it
 		ui.Column().Style(s.Width(s.Fill), s.Padding(theme.Space2, theme.Space4), s.Gap(theme.Space1), s.Background(theme.SurfaceCard)).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 				if chip, ok := previewSourceChip(it); ok {
-					viewPreviewChip(ts, chip)
+					kit.Tag(chip.text, chip.fg, chip.bg)
 				}
 				ui.Text(previewTitle(it)).Style(s.Grow(1), s.MinWidth(0), s.FontSize(size(theme.TextLG)), s.FontWeight(600), s.SingleLine(true))
 				if isChanged {

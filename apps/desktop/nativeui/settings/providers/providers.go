@@ -71,7 +71,7 @@ func viewProviders(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 
 func viewProviderScroll(children func()) {
 	ui.ScrollView().Key("provider-inspector-scroll").Style(s.Grow(1), s.MinWidth(0), s.Height(s.Fill)).Children(func() {
-		ui.Column().Style(s.Width(s.Fill), s.Padding(theme.Space4, theme.Space6, theme.Space10, theme.SpaceHalf), s.Gap(theme.Space4)).Children(children)
+		ui.Column().Style(s.Width(s.Fill), shared.SplitPanePadding(), s.Gap(theme.Space4)).Children(children)
 	})
 }
 

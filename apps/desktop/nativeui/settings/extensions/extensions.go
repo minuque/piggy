@@ -85,7 +85,7 @@ func viewExtensionsTopActions(st *State, hub *session.Hub, act Actions) {
 
 func viewExtensionsList(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	eui := st.ExtensionsUI
-	ui.Box().Style(style.Width(style.Fill), style.Padding(theme.Space4, theme.Space7, 0, theme.Space7), style.NoShrink(true)).Children(func() {
+	shared.PaneSearch(func() {
 		shared.RailSearchField(eui.Query, locales.ExtSearch(), "ext-search")
 	})
 	noMatch := func() bool {
@@ -103,21 +103,19 @@ func viewExtensionsList(ts *theme.ThemeState, st *State, hub *session.Hub, act A
 			})
 		})
 	}, func() {
-		ui.ScrollView().Key("ext-list-scroll").TrackScroll(eui.listScroll).Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill)).Children(func() {
-			ui.Column().Style(style.Width(style.Fill), style.Padding(theme.Space4, theme.Space7, theme.Space7, theme.Space7), style.Gap(theme.Space4)).Children(func() {
-				ui.Dynamic(func() {
-					q := strings.ToLower(strings.TrimSpace(eui.Query.Get()))
-					piggy := filterExtensions(st.Extensions.Piggy, q)
-					pi := filterExtensions(st.Extensions.Pi, q)
-					if q == "" || len(piggy) > 0 {
-						extListGroup(ts, st, hub, act, locales.ExtGroupPiggy(), st.Extensions.PiggyDir, piggy, locales.ExtEmptyPiggy())
-					}
-					if q == "" || len(pi) > 0 {
-						extListGroup(ts, st, hub, act, locales.ExtGroupPi(), st.Extensions.PiDir, pi, locales.ExtEmptyPi())
-					}
-				})
+		shared.ScrollPane("ext-list-scroll", func() {
+			ui.Dynamic(func() {
+				q := strings.ToLower(strings.TrimSpace(eui.Query.Get()))
+				piggy := filterExtensions(st.Extensions.Piggy, q)
+				pi := filterExtensions(st.Extensions.Pi, q)
+				if q == "" || len(piggy) > 0 {
+					extListGroup(ts, st, hub, act, locales.ExtGroupPiggy(), st.Extensions.PiggyDir, piggy, locales.ExtEmptyPiggy())
+				}
+				if q == "" || len(pi) > 0 {
+					extListGroup(ts, st, hub, act, locales.ExtGroupPi(), st.Extensions.PiDir, pi, locales.ExtEmptyPi())
+				}
 			})
-		})
+		}).TrackScroll(eui.listScroll)
 	})
 }
 
@@ -218,19 +216,19 @@ func extSubtitle(e gateway.ExtensionItem) string {
 
 func extStateChips(ts *theme.ThemeState, e gateway.ExtensionItem, errMsg string) {
 	if e.Core {
-		shared.Chip(locales.ExtCoreBadge(), style.Palette.TextMuted, style.Palette.SurfaceHover, false, ts).Tooltip(locales.ExtCoreHint())
+		kit.Chip(locales.ExtCoreBadge(), style.Palette.TextMuted, style.Palette.SurfaceHover).Tooltip(locales.ExtCoreHint())
 	}
 	if e.Experimental {
-		shared.Chip(locales.ExtExperimentalBadge(), style.Palette.Warning, theme.WarningSubtle, false, ts)
+		kit.Chip(locales.ExtExperimentalBadge(), style.Palette.Warning, theme.WarningSubtle)
 	}
 	if extTuiDisabled(e) {
-		shared.Chip(locales.ExtTuiDisabled(), style.Palette.TextMuted, style.Palette.SurfaceHover, false, ts).Tooltip(locales.ExtPiDisabledHint())
+		kit.Chip(locales.ExtTuiDisabled(), style.Palette.TextMuted, style.Palette.SurfaceHover).Tooltip(locales.ExtPiDisabledHint())
 	}
 	if len(e.Diagnostics) > 0 {
-		shared.Chip(locales.ExtDiagCount(len(e.Diagnostics)), style.Palette.Warning, theme.WarningSubtle, false, ts).Tooltip(locales.ExtDiagIgnored(extDiagSummary(e.Diagnostics)))
+		kit.Chip(locales.ExtDiagCount(len(e.Diagnostics)), style.Palette.Warning, theme.WarningSubtle).Tooltip(locales.ExtDiagIgnored(extDiagSummary(e.Diagnostics)))
 	}
 	if errMsg != "" {
-		shared.Chip(locales.ExtStatusError(), style.Palette.Danger, theme.DangerSubtle, false, ts)
+		kit.Chip(locales.ExtStatusError(), style.Palette.Danger, theme.DangerSubtle)
 	}
 }
 

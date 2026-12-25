@@ -194,7 +194,6 @@ func viewFooterBranch(ts *theme.ThemeState, st *State, hub *session.Hub, act Act
 				s.Direction(s.Horizontal),
 				s.Height(theme.ControlLG),
 				s.Padding(0, theme.Space3),
-				s.Radius(theme.RadiusMD),
 				theme.PopoverSurface(),
 				s.Align(s.Center),
 				s.Gap(theme.Space2),

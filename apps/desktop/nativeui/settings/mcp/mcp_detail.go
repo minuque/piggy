@@ -36,10 +36,10 @@ func viewMcpDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 			ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 				kit.CutTip(ui.Text(srv.Name).Style(theme.Text(theme.TextXL), s.FontWeight(600), s.SingleLine(true), s.MinWidth(0)))
 				if srv.Transport != "" {
-					mcpTag(srv.Transport, s.Palette.TextMuted, s.Palette.SurfaceHover)
+					kit.Tag(srv.Transport, s.Palette.TextMuted, s.Palette.SurfaceHover)
 				}
 				if srv.Override {
-					mcpTag(locales.McpOverrideBadge(), s.Palette.Accent, s.Palette.Accent.Alpha(0.12))
+					kit.Tag(locales.McpOverrideBadge(), s.Palette.Accent, s.Palette.Accent.Alpha(0.12))
 				}
 				ui.Dynamic(func() {
 					label, fg, bg, dot := status.Label, status.BadgeFg, status.BadgeBg, status.DotCol
@@ -51,16 +51,7 @@ func viewMcpDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 						ui.Text(label).Style(theme.Text(theme.TextSM), s.FontWeight(500), s.TextColor(fg))
 					})
 				})
-				reprobe := ui.ButtonBase().Key("mcp-reprobe:"+srv.Name).Label(locales.McpReprobe()).Tooltip(locales.McpReprobe()).Disabled(mui.Probing.Get).Style(
-					s.Width(theme.ControlSM),
-					s.Height(theme.ControlSM),
-					s.Radius(theme.RadiusSM),
-					s.Justify(s.Center),
-					s.Align(s.Center),
-					s.Cursor(s.CursorPointer),
-					s.NoShrink(true),
-					s.Hover(s.Background(theme.HoverBg)),
-				).OnClick(func() {
+				reprobe := kit.SquareButton(locales.McpReprobe(), theme.ControlSM).Key("mcp-reprobe:" + srv.Name).Disabled(mui.Probing.Get).OnClick(func() {
 					probeMcpScope(st, hub, true)
 				})
 				reprobe.Children(func() {
@@ -245,7 +236,7 @@ func viewMcpToolsTab(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 			ui.Text(locales.McpToolsTitle()).Style(theme.Text(theme.TextMD), s.FontWeight(500), s.TextColor(s.Palette.TextMuted))
 			if len(probe.Tools) > 0 {
-				mcpTag(fmt.Sprintf("%d", len(probe.Tools)), s.Palette.TextMuted, s.Palette.SurfaceHover)
+				kit.Tag(fmt.Sprintf("%d", len(probe.Tools)), s.Palette.TextMuted, s.Palette.SurfaceHover)
 				ui.Segmented(mui.ToolFilter, locales.McpToolsFilterAll(), locales.McpToolsFilterOverridden(fmt.Sprint(overridden))).
 					Key("mcp-tools-filter:" + srv.Name).
 					Label(locales.McpToolsTitle()).
@@ -426,10 +417,10 @@ func viewMcpToolsTab(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 									}
 								})
 								if t.Annotations != nil && t.Annotations.ReadOnlyHint != nil && *t.Annotations.ReadOnlyHint {
-									mcpTag(locales.McpToolReadOnly(), theme.Cyan, theme.CyanSubtle)
+									kit.Tag(locales.McpToolReadOnly(), theme.Cyan, theme.CyanSubtle)
 								}
 								if t.Annotations != nil && t.Annotations.DestructiveHint != nil && *t.Annotations.DestructiveHint {
-									mcpTag(locales.McpToolDestructive(), s.Palette.Danger, theme.DangerSubtle)
+									kit.Tag(locales.McpToolDestructive(), s.Palette.Danger, theme.DangerSubtle)
 								}
 							})
 							if t.Description != "" {

@@ -462,16 +462,7 @@ func viewContextSession(ts *theme.ThemeState, st *State, usage func() *gateway.C
 			})
 			ui.Spacer()
 			if st.OnOpenUsage != nil {
-				openBtn := ui.ButtonBase().Key("context-open-usage").Label(locales.UsageOpenGlobal()).Tooltip(locales.UsageOpenGlobal()).Style(
-					s.Width(theme.ControlSM),
-					s.Height(theme.ControlSM),
-					s.Radius(theme.RadiusSM),
-					s.Justify(s.Center),
-					s.Align(s.Center),
-					s.Cursor(s.CursorPointer),
-					s.NoShrink(true),
-					s.Hover(s.Background(theme.HoverBg)),
-				).OnClick(func() {
+				openBtn := kit.SquareButton(locales.UsageOpenGlobal(), theme.ControlSM).Key("context-open-usage").OnClick(func() {
 					st.Open.Set(false)
 					st.OnOpenUsage()
 				})

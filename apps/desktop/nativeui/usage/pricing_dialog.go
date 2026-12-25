@@ -15,11 +15,11 @@ import (
 )
 
 type pricingListItem struct {
-	key        string
-	unpriced   bool
-	hasCustom  bool
-	isFree     bool
-	override   gateway.UsageModelPriceOverride
+	key       string
+	unpriced  bool
+	hasCustom bool
+	isFree    bool
+	override  gateway.UsageModelPriceOverride
 }
 
 func buildPricingItems(data *gateway.UsageSummaryResponse) []pricingListItem {
@@ -245,11 +245,11 @@ func viewPricingDialog(ts *theme.ThemeState, st *State, hub *session.Hub) {
 									})
 									switch {
 									case item.isFree:
-										viewBadge(locales.UsagePricingTagFree(), s.Palette.TextMuted, theme.RaisedTrack)
+										kit.Tag(locales.UsagePricingTagFree(), s.Palette.TextMuted, theme.RaisedTrack)
 									case item.hasCustom:
-										viewBadge(locales.UsagePricingTagCustom(), s.Palette.Accent, s.Palette.Accent.Alpha(0.12))
+										kit.Tag(locales.UsagePricingTagCustom(), s.Palette.Accent, s.Palette.Accent.Alpha(0.12))
 									case item.unpriced:
-										viewBadge(locales.UsagePricingTagUnpriced(), s.Palette.Warning, theme.WarningSubtle)
+										kit.Tag(locales.UsagePricingTagUnpriced(), s.Palette.Warning, theme.WarningSubtle)
 									}
 								})
 							}

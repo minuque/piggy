@@ -146,16 +146,7 @@ func viewProjectDirectoryList(st *State, hub *session.Hub, act Actions, items []
 				if act.DeleteProject != nil {
 					ui.Show(hovered.Get, func() {
 						delLbl := locales.ProjectDeleteFor(p.Name)
-						delBtn := ui.ButtonBase().Key("proj-list-delete:"+p.Cwd).Label(delLbl).Tooltip(delLbl).Style(
-							s.Width(theme.ControlMD),
-							s.Height(theme.ControlMD),
-							s.Radius(theme.RadiusSM),
-							s.Justify(s.Center),
-							s.Align(s.Center),
-							s.Cursor(s.CursorPointer),
-							s.NoShrink(true),
-							s.Hover(s.Background(theme.DangerSolid)),
-						).OnClick(func() {
+						delBtn := kit.SquareButton(delLbl, theme.ControlMD).Key("proj-list-delete:" + p.Cwd).Style(s.Hover(s.Background(theme.DangerSolid))).OnClick(func() {
 							st.RequestDeleteProject(p.Cwd)
 						})
 						delBtn.Children(func() {

@@ -45,6 +45,12 @@ const (
 )
 
 const (
+	PopoverInset     = Space1
+	RadiusPopover    = RadiusXL
+	RadiusPopoverRow = RadiusPopover - PopoverInset
+)
+
+const (
 	ControlSM = 24
 	ControlMD = 28
 	ControlLG = 32
@@ -94,7 +100,7 @@ func TooltipSurface() s.Attr {
 
 func PopoverSurface() s.Attr {
 	return s.Of(
-		s.Radius(RadiusXL),
+		s.Radius(RadiusPopover),
 		s.Background(SurfaceCard),
 		s.BorderWidth(1),
 		s.BorderColor(s.Palette.Border),

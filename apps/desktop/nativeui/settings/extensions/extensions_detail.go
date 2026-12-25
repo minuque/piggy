@@ -21,7 +21,7 @@ func viewExtensionDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act 
 		s.Width(s.Fill),
 		s.Grow(1),
 		s.MinHeight(0),
-		s.Padding(theme.Space4, 0, theme.Space5, theme.Space6),
+		s.Padding(theme.Space5, 0, theme.Space5, theme.Space7),
 		s.Gap(theme.Space3),
 	).Children(func() {
 		ui.Dynamic(func() {
@@ -48,7 +48,7 @@ func viewExtensionDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act 
 				viewExtBanner("circle-alert", errMsg, s.Palette.Danger, theme.DangerSubtle, s.Palette.Danger.Alpha(0.35), true, ts)
 			}
 			if len(diags) > 0 {
-				ui.Text(locales.ExtDiagIgnored(extDiagSummary(diags))).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.Padding(0, theme.Space6, 0, 0))
+				ui.Text(locales.ExtDiagIgnored(extDiagSummary(diags))).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.Padding(0, theme.Space7, 0, 0))
 			}
 		})
 
@@ -109,7 +109,7 @@ func viewExtDetailHeader(ts *theme.ThemeState, item gateway.ExtensionItem, loade
 				extStateChips(ts, item, errMsg)
 				if errMsg == "" {
 					statusLabel, statusFg, statusBg := extStatusStyle(item.Enabled, loaded)
-					shared.Chip(statusLabel, statusFg, statusBg, false, ts)
+					kit.Chip(statusLabel, statusFg, statusBg)
 				}
 			})
 			kit.CutTip(ui.Text(subtitle).Style(s.Font(ts.MonoFont), theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.SingleLine(true)))
@@ -134,7 +134,7 @@ func viewExtBanner(icon, text string, fg, bg, border s.Color, mono bool, ts *the
 	}
 	ui.Row().Style(
 		s.Width(s.Fill),
-		s.Margin(0, theme.Space6, 0, 0),
+		s.Margin(0, theme.Space7, 0, 0),
 		s.Padding(theme.Space2, theme.Space3),
 		s.Gap(theme.Space2),
 		s.Align(s.Center),
@@ -152,7 +152,7 @@ func viewExtBanner(icon, text string, fg, bg, border s.Color, mono bool, ts *the
 func viewExtConfigTab(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, item gateway.ExtensionItem, detail *gateway.ExtensionDetailPayload) {
 	eui := st.ExtensionsUI
 	ui.ScrollView().Key("ext-cfg-scroll:"+item.Path).Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(func() {
-		ui.Column().Style(s.Width(s.Fill), s.Padding(theme.Space1, theme.Space6, theme.Space4, theme.SpaceHalf), s.Gap(theme.Space3)).Children(func() {
+		ui.Column().Style(s.Width(s.Fill), s.Padding(0, theme.Space7, 0, 0), s.Gap(theme.Space3)).Children(func() {
 			rows := make([]func(), 0, len(detail.Settings))
 			for _, field := range detail.Settings {
 				f := field
@@ -290,7 +290,7 @@ func viewExtReadmeTab(ts *theme.ThemeState, eui *ExtensionsUIState, act Actions,
 	}
 	opts := eui.readmeOptions(ts, ui.Current().Theme())
 	ui.ScrollView().Key("ext-readme-scroll").Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(func() {
-		ui.Column().Style(s.Width(s.Fill), s.Padding(theme.Space2, theme.Space6, theme.Space5, theme.Space1)).Children(func() {
+		ui.Column().Style(s.Width(s.Fill), s.Padding(0, theme.Space7, 0, 0)).Children(func() {
 			markdown.View(readme, opts)
 		})
 	})

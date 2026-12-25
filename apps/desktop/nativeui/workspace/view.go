@@ -69,16 +69,7 @@ func viewTreeToggle(st *State) {
 		}
 		return locales.SidebarExpand()
 	}
-	btn := ui.ButtonBase().Key("ws-tree-toggle").Label(label).Tooltip(label).Style(
-		style.Width(theme.ControlMD),
-		style.Height(theme.ControlMD),
-		style.Radius(theme.RadiusSM),
-		style.Justify(style.Center),
-		style.Align(style.Center),
-		style.Cursor(style.CursorPointer),
-		style.NoShrink(true),
-		style.Hover(style.Background(theme.HoverBg)),
-	).OnClick(func() {
+	btn := kit.SquareButton(label, theme.ControlMD).Key("ws-tree-toggle").OnClick(func() {
 		st.TreeOpen.Set(!st.TreeOpen.Peek())
 	})
 	btn.Children(func() {

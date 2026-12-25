@@ -377,7 +377,7 @@ func viewFontCombobox(
 		cb.Popup(func(panel ui.Element) {
 			panel.Style(
 				style.Width(240),
-				style.Padding(theme.Space1),
+				style.Padding(theme.PopoverInset),
 				theme.PopoverSurface(),
 				style.Overflow(style.Clip),
 			)
@@ -393,10 +393,8 @@ func viewFontCombobox(
 
 						if !filtering {
 							def := cb.Item(defaultLabel).Style(
-								style.Width(style.Fill),
+								kit.PopoverRow(),
 								style.Padding(theme.Space2, theme.Space3),
-								style.Radius(theme.RadiusSM),
-								style.Align(style.Center),
 								style.Checked(style.Background(theme.SelectedBg)),
 								style.Hover(style.Background(theme.HoverBg)),
 							).OnClick(func() {
@@ -412,10 +410,8 @@ func viewFontCombobox(
 						for _, name := range matches {
 							n := name
 							item := cb.Item(n).Style(
-								style.Width(style.Fill),
+								kit.PopoverRow(),
 								style.Padding(theme.Space2, theme.Space3),
-								style.Radius(theme.RadiusSM),
-								style.Align(style.Center),
 								style.Checked(style.Background(theme.SelectedBg)),
 								style.Hover(style.Background(theme.HoverBg)),
 							).OnClick(func() {

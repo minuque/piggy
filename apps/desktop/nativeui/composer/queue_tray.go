@@ -365,17 +365,7 @@ func viewQueuedTrayRow(ts *theme.ThemeState, st *State, hub *session.Hub, e queu
 				theme.SmallIconButton("minus", locales.CommonRemove()).Key("qdel:" + id).KeepFocus().OnClick(func() {
 					hub.RemoveQueued(id)
 				})
-				more := ui.ButtonBase().Key("qmore:"+id).Label(locales.QueueMoreActions()).Tooltip(locales.QueueMoreActions()).KeepFocus().
-					Style(
-						s.Width(theme.ControlSM),
-						s.Height(theme.ControlSM),
-						s.Radius(theme.RadiusSM),
-						s.Justify(s.Center),
-						s.Align(s.Center),
-						s.NoShrink(true),
-						s.Cursor(s.CursorPointer),
-						s.Hover(s.Background(theme.HoverBg)),
-					)
+				more := kit.SquareButton(locales.QueueMoreActions(), theme.ControlSM).Key("qmore:" + id).KeepFocus()
 				more.Children(func() {
 					theme.StaticIconFor(more, "ellipsis", theme.IconMD, s.Palette.TextMuted, s.Palette.Text)
 				})

@@ -82,7 +82,7 @@ func viewMcp(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 			})
 		}, func() {
 			ui.ScrollView().Key("mcp-inspector-scroll").Style(s.Grow(1), s.MinWidth(0), s.Height(s.Fill)).Children(func() {
-				ui.Column().Style(s.Width(s.Fill), s.Padding(theme.Space4, theme.Space6, theme.Space10, theme.SpaceHalf), s.Gap(theme.Space4)).Children(func() {
+				ui.Column().Style(s.Width(s.Fill), shared.SplitPanePadding(), s.Gap(theme.Space4)).Children(func() {
 					ui.Dynamic(func() {
 						st.DataRev.Get()
 						if mui.Creating.Get() {
@@ -171,16 +171,7 @@ func viewMcpRail(st *State, hub *session.Hub, act Actions) {
 					return
 				}
 				filePath := st.Scope.File
-				openBtn := ui.ButtonBase().Key("mcp-open-file").Label(locales.CommonOpenFile()).Tooltip(filePath).Style(
-					s.Width(theme.ControlSM),
-					s.Height(theme.ControlSM),
-					s.Radius(theme.RadiusSM),
-					s.Justify(s.Center),
-					s.Align(s.Center),
-					s.Cursor(s.CursorPointer),
-					s.NoShrink(true),
-					s.Hover(s.Background(theme.HoverBg)),
-				).OnClick(func() {
+				openBtn := kit.SquareButton(locales.CommonOpenFile(), theme.ControlSM).Key("mcp-open-file").Tooltip(filePath).OnClick(func() {
 					act.OpenPath(filePath)
 				})
 				openBtn.Children(func() {
@@ -354,9 +345,9 @@ func viewMcpRailRow(st *State, hub *session.Hub, srv gateway.McpServerItem, kind
 				}),
 			))
 			if srv.Override {
-				mcpTag(locales.McpOverrideBadge(), s.Palette.Accent, s.Palette.Accent.Alpha(0.12))
+				kit.Tag(locales.McpOverrideBadge(), s.Palette.Accent, s.Palette.Accent.Alpha(0.12))
 			} else if srv.Transport != "" {
-				mcpTag(srv.Transport, s.Palette.TextMuted, s.Palette.SurfaceHover)
+				kit.Tag(srv.Transport, s.Palette.TextMuted, s.Palette.SurfaceHover)
 			}
 		})
 		if kind == "own" {
@@ -366,17 +357,6 @@ func viewMcpRailRow(st *State, hub *session.Hub, srv gateway.McpServerItem, kind
 			})
 		}
 	})
-}
-
-func mcpTag(text string, fg, bg s.Color) {
-	ui.Text(text).Style(
-		theme.Text(theme.TextXS),
-		s.TextColor(fg),
-		s.Background(bg),
-		s.Padding(theme.SpaceHalf, theme.Space1),
-		s.Radius(theme.RadiusXS),
-		s.NoShrink(true),
-	)
 }
 
 func viewMcpInvalidRailRow(st *State, hub *session.Hub, inv gateway.McpInvalidEntry) {

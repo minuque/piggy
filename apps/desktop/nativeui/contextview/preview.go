@@ -258,16 +258,7 @@ func viewPreviewNavBar(ts *theme.ThemeState, st *State, preview *ui.Signal[*gate
 			}
 			return locales.SidebarExpand()
 		}
-		toggleBtn := ui.ButtonBase().Key("context-preview-list-toggle").Label(toggleLabel).Tooltip(toggleLabel).Style(
-			s.Width(theme.ControlMD),
-			s.Height(theme.ControlMD),
-			s.Radius(theme.RadiusSM),
-			s.Justify(s.Center),
-			s.Align(s.Center),
-			s.Cursor(s.CursorPointer),
-			s.NoShrink(true),
-			s.Hover(s.Background(theme.HoverBg)),
-		).OnClick(func() {
+		toggleBtn := kit.SquareButton(toggleLabel, theme.ControlMD).Key("context-preview-list-toggle").OnClick(func() {
 			listOpen.Set(!listOpen.Peek())
 		})
 		toggleBtn.Children(func() {
@@ -495,7 +486,7 @@ func viewPreviewList(ts *theme.ThemeState, st *State, rows func() []previewRow, 
 			if hasChip || sub != "" || rightMeta != "" {
 				ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(theme.Space2)).Children(func() {
 					if hasChip {
-						viewPreviewChip(ts, chip)
+						kit.Tag(chip.text, chip.fg, chip.bg)
 					}
 					ui.Text(sub).Style(s.FontSize(size(theme.TextSM)), s.TextColor(s.Palette.TextMuted), s.Grow(1), s.MinWidth(0), s.SingleLine(true))
 					if rightMeta != "" {
@@ -530,19 +521,4 @@ func viewPreviewList(ts *theme.ThemeState, st *State, rows func() []previewRow, 
 		)).
 		Key("context-preview-list").
 		Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0), s.Padding(theme.ScrollTrack), s.Gap(ctxPreviewRowGap))
-}
-
-func viewPreviewChip(ts *theme.ThemeState, chip previewChip) {
-	ui.Box().Style(
-		s.NoShrink(true),
-		s.Padding(theme.SpaceHalf, theme.Space1),
-		s.Radius(theme.RadiusXS),
-		s.Background(chip.bg),
-	).Children(func() {
-		ui.Text(chip.text).Style(
-			theme.Text(theme.TextXS),
-			s.TextColor(chip.fg),
-			s.MaxLines(1),
-		)
-	})
 }

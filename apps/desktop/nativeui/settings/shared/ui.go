@@ -6,25 +6,6 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
-func Chip(text string, fg, bg s.Color, mono bool, ts *theme.ThemeState) ui.Element {
-	attrs := []s.Attr{
-		theme.Text(theme.TextSM),
-		s.FontWeight(500),
-		s.TextColor(fg),
-	}
-	if mono && ts != nil {
-		attrs = append(attrs, s.Font(ts.MonoFont))
-	}
-	return ui.Box().Style(
-		s.Padding(theme.SpaceHalf, theme.Space2),
-		s.Radius(theme.RadiusSM),
-		s.Background(bg),
-		s.NoShrink(true),
-	).Children(func() {
-		ui.Text(text).Style(attrs...)
-	})
-}
-
 func IconBox(icon string) {
 	iconBox(icon, theme.ControlLG, theme.IconLG)
 }
@@ -47,17 +28,6 @@ func iconBox(icon string, size, iconSize float32) {
 	).Children(func() {
 		theme.StaticIcon(icon, iconSize, s.Palette.TextMuted)
 	})
-}
-
-func Tag(text string, fg, bg s.Color) {
-	ui.Text(text).Style(
-		theme.Text(theme.TextXS),
-		s.TextColor(fg),
-		s.Background(bg),
-		s.Padding(theme.SpaceHalf, theme.Space1),
-		s.Radius(theme.RadiusXS),
-		s.NoShrink(true),
-	)
 }
 
 func LabeledInput(label string, sig *ui.Signal[string], placeholder, key string, password, disabled bool) {

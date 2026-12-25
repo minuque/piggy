@@ -9,6 +9,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
@@ -178,9 +179,9 @@ func viewSubscriptionCard(st *State, item quotaCardItem, tickNow *ui.Signal[int6
 			if !viewQuotaStatusBadge(pq.Status, pq.Error) {
 				switch {
 				case peak >= 100:
-					viewBadge(locales.UsageQuotaExhausted(), s.Palette.Danger, theme.DangerSubtle)
+					kit.Tag(locales.UsageQuotaExhausted(), s.Palette.Danger, theme.DangerSubtle)
 				case peak >= 85:
-					viewBadge(locales.UsageQuotaNearLimit(), s.Palette.Warning, theme.WarningSubtle)
+					kit.Tag(locales.UsageQuotaNearLimit(), s.Palette.Warning, theme.WarningSubtle)
 				}
 			}
 		})
@@ -297,21 +298,13 @@ func viewUnavailableDrawer(items []quotaCardItem) {
 func viewQuotaStatusBadge(status, errMsg string) bool {
 	switch strings.ToLower(strings.TrimSpace(status)) {
 	case "rate_limited", "limited":
-		viewBadge(locales.UsageQuotaStatusLimited(), s.Palette.Warning, theme.WarningSubtle)
+		kit.Tag(locales.UsageQuotaStatusLimited(), s.Palette.Warning, theme.WarningSubtle)
 		return true
 	case "stale":
-		viewBadge(locales.UsageQuotaStatusStale(), s.Palette.Warning, theme.WarningSubtle)
+		kit.Tag(locales.UsageQuotaStatusStale(), s.Palette.Warning, theme.WarningSubtle)
 		return true
 	case "error":
-		b := ui.Box().Tooltip(errMsg).Style(
-			s.NoShrink(true),
-			s.Padding(theme.SpaceHalf, theme.Space2),
-			s.Radius(theme.RadiusXS),
-			s.Background(theme.DangerSubtle),
-		)
-		b.Children(func() {
-			ui.Text(locales.UsageQuotaStatusError()).Style(theme.Text(theme.TextXS), s.FontWeight(500), s.TextColor(s.Palette.Danger), s.NoWrap(true))
-		})
+		kit.Tag(locales.UsageQuotaStatusError(), s.Palette.Danger, theme.DangerSubtle).Tooltip(errMsg)
 		return true
 	default:
 		return false

@@ -229,15 +229,7 @@ func viewNavBar(ts *theme.ThemeState, st *State) {
 			}
 		})
 
-		extBtn := ui.ButtonBase().Key("browser-external").Label(locales.BrowserOpenExternal()).Tooltip(locales.BrowserOpenExternal()).Style(
-			s.Width(theme.ControlSM),
-			s.Height(theme.ControlSM),
-			s.Radius(theme.RadiusSM),
-			s.Align(s.Center),
-			s.Justify(s.Center),
-			s.Cursor(s.CursorPointer),
-			s.Hover(s.Background(theme.HoverBg)),
-		).OnClick(func() {
+		extBtn := kit.SquareButton(locales.BrowserOpenExternal(), theme.ControlSM).Key("browser-external").OnClick(func() {
 			if tab := st.ActiveTab(); tab != nil && tab.URL != "" && tab.URL != BlankURL && st.Actions.OnOpenExternal != nil {
 				st.Actions.OnOpenExternal(tab.URL)
 			}

@@ -200,7 +200,7 @@ func viewHeatmapCard(st *State, data *gateway.UsageSummaryResponse) {
 
 		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(theme.Space2)).Children(func() {
 			if data.Totals.StreakDays > 0 {
-				viewBadge(locales.UsageHeatmapStreak(formatCount(data.Totals.StreakDays)), s.Palette.Accent, s.Palette.Accent.Alpha(0.12))
+				kit.Tag(locales.UsageHeatmapStreak(formatCount(data.Totals.StreakDays)), s.Palette.Accent, s.Palette.Accent.Alpha(0.12))
 			}
 			ui.Spacer()
 			ui.Dynamic(func() {
@@ -444,7 +444,7 @@ func viewHeatmapMonthly(st *State, data *gateway.UsageSummaryResponse, currency 
 				ui.Text(locales.UsageHeatmapActiveDays(formatCount(sum.activeDays))).
 					Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.NoWrap(true))
 				ui.Spacer()
-				ui.Text(formatTokens(sum.tokens) + " · " + costStr).
+				ui.Text(formatTokens(sum.tokens)+" · "+costStr).
 					Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"), s.NoWrap(true))
 			})
 		})

@@ -62,16 +62,7 @@ func RowWithReset(key, title, desc string, showReset func() bool, onReset func()
 				kit.CutTip(ui.Text(title).Style(theme.Text(theme.TextLG), s.FontWeight(500), s.MaxLines(1)))
 				if showReset != nil && onReset != nil {
 					ui.Show(showReset, func() {
-						reset := ui.ButtonBase().Key(key+"-reset").Label(locales.CommonResetDefault()).Tooltip(locales.CommonResetDefault()).
-							Style(
-								s.Width(theme.ControlSM),
-								s.Height(theme.ControlSM),
-								s.Radius(theme.RadiusSM),
-								s.Justify(s.Center),
-								s.Align(s.Center),
-								s.NoShrink(true),
-								s.Hover(s.Background(theme.HoverBg)),
-							)
+						reset := kit.SquareButton(locales.CommonResetDefault(), theme.ControlSM).Key(key + "-reset")
 						reset.Children(func() {
 							theme.MutedGlyphFor(reset, "undo-2", theme.IconMD)
 						})
@@ -93,7 +84,7 @@ func RailColumn(key, label string) ui.Element {
 	return ui.Column().Key(key).Label(label).Style(
 		s.Width(220),
 		s.Height(s.Fill),
-		s.Padding(theme.Space4, theme.Space3, theme.Space4, 0),
+		s.Padding(paneInsetY, theme.Space3, paneInsetY, 0),
 		s.Gap(theme.Space2),
 		s.BorderWidth(0, 1, 0, 0),
 		s.BorderColor(theme.BorderSubtle),
@@ -127,16 +118,7 @@ func RailFooter(children func()) {
 }
 
 func MoreMenuButton(key string, build func(m *ui.Menu)) {
-	btn := ui.ButtonBase().Key(key).Label(locales.WorkspaceMore()).Tooltip(locales.WorkspaceMore()).Style(
-		s.Width(theme.ControlMD),
-		s.Height(theme.ControlMD),
-		s.Radius(theme.RadiusSM),
-		s.Justify(s.Center),
-		s.Align(s.Center),
-		s.Cursor(s.CursorPointer),
-		s.NoShrink(true),
-		s.Hover(s.Background(theme.HoverBg)),
-	)
+	btn := kit.SquareButton(locales.WorkspaceMore(), theme.ControlMD).Key(key)
 	btn.Children(func() {
 		theme.StaticIconFor(btn, "ellipsis", theme.IconLG, s.Palette.TextMuted, s.Palette.Text)
 	})

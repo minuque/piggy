@@ -19,7 +19,7 @@ func viewProviderDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act A
 	ui.Column().Key("provider-detail:"+prov.ID).Style(
 		s.Width(s.Fill),
 		s.Height(s.Fill),
-		s.Padding(theme.Space4, theme.Space6, 0, theme.SpaceHalf),
+		shared.SplitPanePadding(),
 		s.Gap(theme.Space3),
 	).Children(func() {
 		viewProviderHeader(ts, st, prov)
@@ -78,7 +78,7 @@ func viewProviderHeader(ts *theme.ThemeState, st *State, prov gateway.ProviderIt
 					})
 				})
 				if prov.Kind == "custom" {
-					shared.Tag(locales.ProviderGroupCustom(), s.Palette.TextMuted, s.Palette.SurfaceHover)
+					kit.Tag(locales.ProviderGroupCustom(), s.Palette.TextMuted, s.Palette.SurfaceHover)
 				}
 			})
 			if prov.BaseURL != "" {
@@ -215,17 +215,13 @@ func viewProviderConnection(ts *theme.ThemeState, st *State, hub *session.Hub, a
 					case showStoredKey:
 						ui.Text(locales.ProviderApiKey()).Style(theme.Text(theme.TextMD), s.TextColor(s.Palette.TextMuted), s.MinWidth(76), s.NoShrink(true))
 						kit.CutTip(ui.Text("••••••••••••"+*prov.Status.Hint).Style(s.Font(ts.MonoFont), theme.Text(theme.TextMD), s.TextColor(s.Palette.Text), s.MinWidth(0), s.SingleLine(true)))
-						editBtn := ui.ButtonBase().Key("peditkey:"+prov.ID).Label(locales.ProviderEditKey()).Tooltip(locales.ProviderEditKey()).Style(
-							s.Width(theme.ControlMD), s.Height(theme.ControlMD), s.Radius(theme.RadiusSM), s.Justify(s.Center), s.Align(s.Center), s.Cursor(s.CursorPointer), s.Hover(s.Background(theme.HoverBg)),
-						).OnClick(func() {
+						editBtn := kit.SquareButton(locales.ProviderEditKey(), theme.ControlMD).Key("peditkey:" + prov.ID).OnClick(func() {
 							pui.APIKeyDraft.Set("")
 							pui.EditingKey.Set(true)
 						})
 						editBtn.Children(func() { theme.StaticIcon("pen", theme.IconMD, s.Palette.TextMuted) })
 						if act.CopyText != nil {
-							copyBtn := ui.ButtonBase().Key("pcopykey:"+prov.ID).Label(locales.ProviderCopyKey()).Tooltip(locales.ProviderCopyKey()).Style(
-								s.Width(theme.ControlMD), s.Height(theme.ControlMD), s.Radius(theme.RadiusSM), s.Justify(s.Center), s.Align(s.Center), s.Cursor(s.CursorPointer), s.Hover(s.Background(theme.HoverBg)),
-							).OnClick(func() {
+							copyBtn := kit.SquareButton(locales.ProviderCopyKey(), theme.ControlMD).Key("pcopykey:" + prov.ID).OnClick(func() {
 								copyProviderKey(st, hub, act, prov.ID)
 							})
 							copyBtn.Children(func() { theme.StaticIcon("copy", theme.IconMD, s.Palette.TextMuted) })

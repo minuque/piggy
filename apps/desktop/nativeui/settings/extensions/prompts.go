@@ -84,49 +84,47 @@ func viewPromptsTopActions(ts *theme.ThemeState, st *State, hub *session.Hub, ac
 }
 
 func viewPromptsList(ts *theme.ThemeState, st *State, hub *session.Hub) {
-	ui.ScrollView().Key("prompts-list-scroll").Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(func() {
-		ui.Column().Style(s.Width(s.Fill), s.Padding(theme.Space4, theme.Space7, theme.Space7, theme.Space7), s.Gap(theme.Space4)).Children(func() {
-			viewDiagnosticsGroup(st.Prompts.Diagnostics)
+	shared.ScrollPane("prompts-list-scroll", func() {
+		viewDiagnosticsGroup(st.Prompts.Diagnostics)
 
-			prompts := make([]func(), 0, len(st.Prompts.Prompts))
-			for _, prompt := range st.Prompts.Prompts {
-				item := prompt
-				prompts = append(prompts, func() {
-					viewPromptRow(ts, st, hub, item, true)
-				})
-			}
-			shared.GroupWithEmpty(locales.PromptsCount(len(st.Prompts.Prompts)), nil, prompts, func() {
-				var act *kit.EmptyAction
-				if len(st.Prompts.Inherited) > 0 {
-					act = &kit.EmptyAction{
-						Label:   locales.ExtManageGlobal(),
-						Key:     "pr-empty-global",
-						OnClick: func() { st.SelectScope(hub, "") },
-					}
-				}
-				kit.EmptyState(kit.EmptyStateSpec{
-					Size:    kit.EmptyRow,
-					Kind:    kit.EmptyFirstUse,
-					Title:   locales.PromptsEmpty(),
-					Primary: act,
-				})
+		prompts := make([]func(), 0, len(st.Prompts.Prompts))
+		for _, prompt := range st.Prompts.Prompts {
+			item := prompt
+			prompts = append(prompts, func() {
+				viewPromptRow(ts, st, hub, item, true)
 			})
-
+		}
+		shared.GroupWithEmpty(locales.PromptsCount(len(st.Prompts.Prompts)), nil, prompts, func() {
+			var act *kit.EmptyAction
 			if len(st.Prompts.Inherited) > 0 {
-				inh := make([]func(), 0, len(st.Prompts.Inherited))
-				for _, prompt := range st.Prompts.Inherited {
-					item := prompt
-					inh = append(inh, func() {
-						viewPromptRow(ts, st, hub, item, false)
-					})
+				act = &kit.EmptyAction{
+					Label:   locales.ExtManageGlobal(),
+					Key:     "pr-empty-global",
+					OnClick: func() { st.SelectScope(hub, "") },
 				}
-				shared.Group(locales.PromptsInheritedCount(len(st.Prompts.Inherited)), func() {
-					kit.SecondaryButton(locales.ExtManageGlobal()).Key("pr-go-global").OnClick(func() {
-						st.SelectScope(hub, "")
-					})
-				}, inh, "")
 			}
+			kit.EmptyState(kit.EmptyStateSpec{
+				Size:    kit.EmptyRow,
+				Kind:    kit.EmptyFirstUse,
+				Title:   locales.PromptsEmpty(),
+				Primary: act,
+			})
 		})
+
+		if len(st.Prompts.Inherited) > 0 {
+			inh := make([]func(), 0, len(st.Prompts.Inherited))
+			for _, prompt := range st.Prompts.Inherited {
+				item := prompt
+				inh = append(inh, func() {
+					viewPromptRow(ts, st, hub, item, false)
+				})
+			}
+			shared.Group(locales.PromptsInheritedCount(len(st.Prompts.Inherited)), func() {
+				kit.SecondaryButton(locales.ExtManageGlobal()).Key("pr-go-global").OnClick(func() {
+					st.SelectScope(hub, "")
+				})
+			}, inh, "")
+		}
 	})
 }
 
@@ -153,7 +151,7 @@ func viewPromptRow(ts *theme.ThemeState, st *State, hub *session.Hub, item gatew
 				ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center), s.Wrap(true)).Children(func() {
 					kit.CutTip(ui.Text("/"+item.Name).Style(theme.Text(theme.TextLG), s.FontWeight(500), s.MaxLines(1)))
 					if strings.TrimSpace(item.ArgumentHint) != "" {
-						shared.Chip(item.ArgumentHint, s.Palette.TextMuted, s.Palette.SurfaceHover, true, ts)
+						kit.Chip(item.ArgumentHint, s.Palette.TextMuted, s.Palette.SurfaceHover, s.Font(ts.MonoFont))
 					}
 				})
 				if strings.TrimSpace(item.Description) != "" {
@@ -190,19 +188,19 @@ func viewPromptDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act Act
 		s.Width(s.Fill),
 		s.Grow(1),
 		s.MinHeight(0),
-		s.Padding(theme.Space4, theme.Space6, theme.Space5, theme.Space6),
+		shared.PanePadding(),
 		s.Gap(theme.Space3),
 	).Children(func() {
 		ui.Dynamic(func() {
 			pui.DetailRev.Get()
 			shared.ViewDocHeader(ts, "file-code", "/"+item.Name, item.Description, item.FilePath, func() {
 				if !own {
-					shared.DocInheritedChip(ts)
+					shared.DocInheritedChip()
 				}
 				if strings.TrimSpace(item.ArgumentHint) != "" {
-					shared.Chip(item.ArgumentHint, s.Palette.TextMuted, s.Palette.SurfaceHover, true, ts)
+					kit.Chip(item.ArgumentHint, s.Palette.TextMuted, s.Palette.SurfaceHover, s.Font(ts.MonoFont))
 				}
-				shared.DocStateChip(ts, item.Enabled)
+				shared.DocStateChip(item.Enabled)
 			})
 		})
 		ui.Dynamic(func() {

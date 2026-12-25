@@ -154,7 +154,9 @@ func sessionEntries(st *State, hub *session.Hub, detailSize func() float32) []se
 			},
 		}
 		if sess.ParentSessionID != "" {
-			item.Mark = func() { theme.Glyph("split", theme.IconMD, style.Palette.TextMuted).Style(theme.TextIcon(theme.TextLG)) }
+			item.Mark = func() {
+				theme.Glyph("split", theme.IconMD, style.Palette.TextMuted).Style(theme.TextIcon(theme.TextLG))
+			}
 		}
 		out = append(out, sessionEntry{item: item, text: strings.ToLower(item.Title + "\x00" + project + "\x00" + sess.Cwd)})
 	}
@@ -192,16 +194,7 @@ func projectPaletteItems(st *State, hub *session.Hub, act Actions, query string,
 						label = locales.SidebarUnpinProject(p.Name)
 						col = style.Palette.Accent
 					}
-					btn := ui.ButtonBase().Key("palette-pin:"+p.Cwd).Label(label).Tooltip(label).Style(
-						style.Width(theme.ControlMD),
-						style.Height(theme.ControlMD),
-						style.Radius(theme.RadiusSM),
-						style.Justify(style.Center),
-						style.Align(style.Center),
-						style.Cursor(style.CursorPointer),
-						style.NoShrink(true),
-						style.Hover(style.Background(style.Palette.Border)),
-					).OnClick(func() {
+					btn := kit.SquareButton(label, theme.ControlMD).Key("palette-pin:" + p.Cwd).Style(style.Hover(style.Background(style.Palette.Border))).OnClick(func() {
 						act.TogglePinnedProject(p.Cwd)
 					})
 					btn.Children(func() {

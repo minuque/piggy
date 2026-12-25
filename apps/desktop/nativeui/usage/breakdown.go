@@ -216,7 +216,7 @@ func viewGroupTable(hub *session.Hub, kind string, rows []gateway.UsageGroupRow,
 							ui.Text(sub).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.MinWidth(0))
 						}
 						if hasChip {
-							viewBadge(chipLabel, chipFg, chipBg)
+							kit.Tag(chipLabel, chipFg, chipBg)
 						}
 					})
 				}
@@ -282,10 +282,10 @@ func viewSessionsTable(st *State, hub *session.Hub, rows []gateway.UsageSessionR
 							ui.Text(sub).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.MinWidth(0))
 						}
 						if hasChip {
-							viewBadge(chipLabel, chipFg, chipBg)
+							kit.Tag(chipLabel, chipFg, chipBg)
 						}
 						if r.SubagentRequests > 0 {
-							viewBadge(locales.UsageSubagentCount(formatCount(r.SubagentRequests)), s.Palette.TextMuted, theme.RaisedTrack)
+							kit.Tag(locales.UsageSubagentCount(formatCount(r.SubagentRequests)), s.Palette.TextMuted, theme.RaisedTrack)
 						}
 					})
 				}

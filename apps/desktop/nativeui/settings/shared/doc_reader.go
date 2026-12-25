@@ -98,20 +98,20 @@ func ViewDetailTitle(ts *theme.ThemeState, backLabel, backKey, title string, onB
 	})
 }
 
-func DocStateChip(ts *theme.ThemeState, enabled bool) {
+func DocStateChip(enabled bool) {
 	label, fg, bg := locales.CommonDisabled(), s.Palette.TextMuted, s.Palette.SurfaceHover
 	if enabled {
 		label, fg, bg = locales.CommonEnabled(), s.Palette.Success, theme.SuccessSubtle
 	}
-	Chip(label, fg, bg, false, ts)
+	kit.Chip(label, fg, bg)
 }
 
-func DocInheritedChip(ts *theme.ThemeState) {
-	Chip(locales.ExtInheritedBadge(), s.Palette.TextMuted, s.Palette.SurfaceHover, false, ts)
+func DocInheritedChip() {
+	kit.Chip(locales.ExtInheritedBadge(), s.Palette.TextMuted, s.Palette.SurfaceHover)
 }
 
 func ViewDocHeader(ts *theme.ThemeState, icon, title, description, path string, chips func()) {
-	ui.Row().Style(s.Width(s.Fill), s.Padding(0, theme.Space6, 0, 0), s.Gap(theme.Space3), s.Align(s.Center), s.NoShrink(true)).Children(func() {
+	ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space3), s.Align(s.Center), s.NoShrink(true)).Children(func() {
 		HeroIconBox(icon)
 		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.Space1)).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center), s.Wrap(true)).Children(func() {
@@ -135,7 +135,6 @@ func ViewDocReader(ts *theme.ThemeState, act Actions, cache *DocEditorCache, key
 		s.Width(s.Fill),
 		s.Grow(1),
 		s.MinHeight(0),
-		s.Margin(0, theme.Space6, 0, 0),
 		s.Radius(theme.RadiusLG),
 		s.BorderWidth(1),
 		s.BorderColor(s.Palette.Border),

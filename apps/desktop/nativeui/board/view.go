@@ -333,17 +333,7 @@ func viewActiveBoard(ts *theme.ThemeState, st *State, hub *session.Hub, b *sessi
 						}
 						return locales.BoardCollapse()
 					}
-					btn := ui.ButtonBase().Key("board-collapse").Label(collapseLabel).Tooltip(collapseLabel).KeepFocus().
-						Style(
-							s.Width(theme.ControlSM),
-							s.Height(theme.ControlSM),
-							s.Radius(theme.RadiusSM),
-							s.Justify(s.Center),
-							s.Align(s.Center),
-							s.NoShrink(true),
-							s.Cursor(s.CursorPointer),
-							s.Hover(s.Background(theme.HoverBg)),
-						).OnClick(func() {
+					btn := kit.SquareButton(collapseLabel, theme.ControlSM).Key("board-collapse").KeepFocus().OnClick(func() {
 						st.Collapsed.Update(func(v bool) bool { return !v })
 					})
 					btn.Children(func() {

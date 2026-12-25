@@ -205,7 +205,7 @@ func viewBody(ts *theme.ThemeState, st *State, hub *session.Hub, data *gateway.U
 	ui.ScrollView().Style(s.Grow(1), s.Width(s.Fill)).Children(func() {
 		ui.Column().Style(
 			s.Width(s.Fill),
-			s.Padding(theme.Space4, theme.Space5, theme.Space6, theme.Space5),
+			s.Padding(theme.Space5),
 			s.Gap(theme.Space4),
 		).Children(func() {
 			viewQuotasSection(st, hub)
@@ -246,11 +246,11 @@ func viewKpiCards(st *State, data *gateway.UsageSummaryResponse) {
 	}, func() {
 		if secondary > 0 {
 			ui.Dynamic(func() {
-				viewBadge(locales.UsageKpiCostEquiv(formatMoney(secondary, st.Currency.Get(), st.CnyRate.Get())), theme.Cyan, theme.CyanSubtle)
+				kit.Tag(locales.UsageKpiCostEquiv(formatMoney(secondary, st.Currency.Get(), st.CnyRate.Get())), theme.Cyan, theme.CyanSubtle)
 			})
 		}
 		if t.UnpricedRequests > 0 {
-			viewBadge(locales.UsageKpiUnpriced(formatCount(t.UnpricedRequests)), s.Palette.Warning, theme.WarningSubtle)
+			kit.Tag(locales.UsageKpiUnpriced(formatCount(t.UnpricedRequests)), s.Palette.Warning, theme.WarningSubtle)
 		}
 	})
 

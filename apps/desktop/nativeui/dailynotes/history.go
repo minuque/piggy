@@ -108,35 +108,16 @@ func viewHistory(ts *theme.ThemeState, s *State, anchor ui.Element) {
 			kit.PopoverMotion(place.Side),
 		)
 		panel.Children(func() {
-			ui.SearchField(h.query).
-				Placeholder(locales.DailySearch()).
-				Label(locales.DailySearch()).
-				Key("daily-search").
-				Style(
-					style.Width(style.Fill),
-					style.MinHeight(theme.ControlXL),
-					style.Padding(theme.Space2, theme.Space7, theme.Space2, theme.Space8),
-					style.Radius(0),
-					style.Background(style.Transparent),
-					style.BorderWidth(0, 0, 1, 0),
-					style.BorderColor(style.Palette.Border),
-					style.Hover(style.BorderColor(style.Palette.Border)),
-					style.Focused(style.BorderColor(style.Palette.Border)),
-					style.FontSize(ts.UISize),
-				).AutoFocus()
-			ui.ScrollView().Style(style.Width(style.Fill), style.MaxHeight(360)).Children(func() {
-				ui.Column().Style(style.Width(style.Fill), style.Padding(theme.Space1), style.Gap(theme.SpaceHalf)).Children(func() {
-					ui.Dynamic(func() {
-						rows := h.rows.Get()
-						if len(rows) == 0 {
-							ui.Show(h.ready.Get, func() { viewNoHistory(h.query.Peek() != "") })
-							return
-						}
-						for _, row := range rows {
-							viewHistoryRow(ts, s, row)
-						}
-					})
-				})
+			kit.PopoverSearch(h.query, locales.DailySearch(), locales.DailySearch(), "daily-search")
+			kit.PopoverList(360, func() {
+				rows := h.rows.Get()
+				if len(rows) == 0 {
+					ui.Show(h.ready.Get, func() { viewNoHistory(h.query.Peek() != "") })
+					return
+				}
+				for _, row := range rows {
+					viewHistoryRow(ts, s, row)
+				}
 			})
 		})
 	}, place)
@@ -163,9 +144,8 @@ func viewHistoryRow(ts *theme.ThemeState, s *State, row historyRow) {
 		label += " · " + locales.DailyCommentOpen(row.Comments)
 	}
 	ui.ButtonBase().Key("daily-day:"+row.Date).Label(label).Style(
-		style.Width(style.Fill),
+		kit.PopoverRow(),
 		style.Padding(theme.Space2),
-		style.Radius(theme.RadiusMD),
 		style.Cursor(style.CursorPointer),
 		style.Background(func() style.Color {
 			if current() {

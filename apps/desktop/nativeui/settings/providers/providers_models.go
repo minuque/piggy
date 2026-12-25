@@ -287,17 +287,13 @@ func viewProviderModelRow(ts *theme.ThemeState, st *State, hub *session.Hub, pro
 				favCol = s.Palette.Warning
 				favLabel = locales.ModelUnfavorite()
 			}
-			favBtn := ui.ButtonBase().Key("pfav:"+prov.ID+":"+model.ID).Label(favLabel).Tooltip(favLabel).Style(
-				s.Width(theme.ControlMD), s.Height(theme.ControlMD), s.Radius(theme.RadiusSM), s.Justify(s.Center), s.Align(s.Center), s.Cursor(s.CursorPointer), s.NoShrink(true), s.Hover(s.Background(theme.HoverBg)),
-			).OnClick(func() {
+			favBtn := kit.SquareButton(favLabel, theme.ControlMD).Key("pfav:" + prov.ID + ":" + model.ID).OnClick(func() {
 				hub.ToggleFavoriteModel(prov.ID, model.ID)
 			})
 			favBtn.Children(func() {
 				theme.GlyphFor(favBtn, "star", theme.IconMD, favCol)
 			})
-			testBtn := ui.ButtonBase().Key("ptestm:"+prov.ID+":"+model.ID).Label(locales.ProviderTestModel()).Tooltip(locales.ProviderTestModel()).Disabled(!model.Enabled || testing).Style(
-				s.Width(theme.ControlMD), s.Height(theme.ControlMD), s.Radius(theme.RadiusSM), s.Justify(s.Center), s.Align(s.Center), s.Cursor(s.CursorPointer), s.NoShrink(true), s.Hover(s.Background(theme.HoverBg)),
-			).OnClick(func() {
+			testBtn := kit.SquareButton(locales.ProviderTestModel(), theme.ControlMD).Key("ptestm:" + prov.ID + ":" + model.ID).Disabled(!model.Enabled || testing).OnClick(func() {
 				testProviderConnection(st, hub, prov.ID, model.ID, title)
 			})
 			testBtn.Children(func() {
@@ -311,9 +307,7 @@ func viewProviderModelRow(ts *theme.ThemeState, st *State, hub *session.Hub, pro
 			ui.Switch(en, "").Key("men:" + prov.ID + ":" + model.ID).Label(locales.ProviderModelEnabled(title)).OnChange(func() {
 				setModelEnabled(st, hub, prov.ID, model.ID, en.Peek())
 			})
-			chevBtn := ui.ButtonBase().Key("pexp:"+prov.ID+":"+model.ID).Label(locales.ProviderExpandModel()).Tooltip(locales.ProviderExpandModel()).Style(
-				s.Width(theme.ControlSM), s.Height(theme.ControlSM), s.Radius(theme.RadiusSM), s.Justify(s.Center), s.Align(s.Center), s.Cursor(s.CursorPointer), s.NoShrink(true), s.Hover(s.Background(theme.HoverBg)),
-			).OnClick(toggleExpand)
+			chevBtn := kit.SquareButton(locales.ProviderExpandModel(), theme.ControlSM).Key("pexp:" + prov.ID + ":" + model.ID).OnClick(toggleExpand)
 			chevBtn.Children(func() {
 				shared.ExpandChevron(chevBtn, func() bool { return pui.ExpandedModelID.Get() == modelKey }, theme.IconMD)
 			})
@@ -486,9 +480,7 @@ func viewModelParamsForm(ts *theme.ThemeState, st *State, hub *session.Hub, prov
 						ui.Row().Key(fmt.Sprintf("mp-kv:%s:%d", model.ID, idx)).Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 							ui.TextInput(rowKV.Key).Placeholder(locales.ProviderParamKey()).Style(s.Grow(1), s.MinWidth(0), s.Font(ts.MonoFont), theme.Text(theme.TextMD))
 							ui.TextInput(rowKV.Value).Placeholder(locales.ProviderParamValue()).Style(s.Width(140), s.Font(ts.MonoFont), theme.Text(theme.TextMD))
-							rm := ui.ButtonBase().Label(locales.ProviderRemoveParam()).Tooltip(locales.ProviderRemoveParam()).Style(
-								s.Width(theme.ControlMD), s.Height(theme.ControlMD), s.Radius(theme.RadiusSM), s.Justify(s.Center), s.Align(s.Center), s.Cursor(s.CursorPointer), s.Hover(s.Background(theme.DangerSolid)),
-							).OnClick(func() {
+							rm := kit.SquareButton(locales.ProviderRemoveParam(), theme.ControlMD).Style(s.Hover(s.Background(theme.DangerSolid))).OnClick(func() {
 								d.Sampling = slices.Delete(d.Sampling, idx, idx+1)
 								pui.bumpParams()
 							})
