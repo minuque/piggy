@@ -109,7 +109,7 @@ func viewExtDetailHeader(ts *theme.ThemeState, item gateway.ExtensionItem, loade
 				extStateChips(ts, item, errMsg)
 				if errMsg == "" {
 					statusLabel, statusFg, statusBg := extStatusStyle(item.Enabled, loaded)
-					kit.Chip(statusLabel, statusFg, statusBg)
+					kit.Tag(statusLabel, statusFg, statusBg)
 				}
 			})
 			kit.CutTip(ui.Text(subtitle).Style(s.Font(ts.MonoFont), theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.SingleLine(true)))

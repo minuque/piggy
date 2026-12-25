@@ -103,11 +103,11 @@ func DocStateChip(enabled bool) {
 	if enabled {
 		label, fg, bg = locales.CommonEnabled(), s.Palette.Success, theme.SuccessSubtle
 	}
-	kit.Chip(label, fg, bg)
+	kit.Tag(label, fg, bg)
 }
 
 func DocInheritedChip() {
-	kit.Chip(locales.ExtInheritedBadge(), s.Palette.TextMuted, s.Palette.SurfaceHover)
+	kit.Tag(locales.ExtInheritedBadge(), s.Palette.TextMuted, s.Palette.SurfaceHover)
 }
 
 func ViewDocHeader(ts *theme.ThemeState, icon, title, description, path string, chips func()) {

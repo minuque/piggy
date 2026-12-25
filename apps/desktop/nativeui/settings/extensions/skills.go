@@ -166,7 +166,7 @@ func viewSkillRow(ts *theme.ThemeState, st *State, hub *session.Hub, item gatewa
 				ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center), s.Wrap(true)).Children(func() {
 					kit.CutTip(ui.Text(item.Name).Style(theme.Text(theme.TextLG), s.FontWeight(500), s.MaxLines(1)))
 					if item.DisableModelInvocation {
-						kit.Chip(locales.SkillManualOnly(), s.Palette.TextMuted, s.Palette.SurfaceHover)
+						kit.Tag(locales.SkillManualOnly(), s.Palette.TextMuted, s.Palette.SurfaceHover)
 					}
 				})
 				if strings.TrimSpace(item.Description) != "" {
@@ -213,7 +213,7 @@ func viewSkillDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 					shared.DocInheritedChip()
 				}
 				if item.DisableModelInvocation {
-					kit.Chip(locales.SkillManualOnly(), s.Palette.TextMuted, s.Palette.SurfaceHover)
+					kit.Tag(locales.SkillManualOnly(), s.Palette.TextMuted, s.Palette.SurfaceHover)
 				}
 				shared.DocStateChip(item.Enabled)
 			})

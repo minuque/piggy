@@ -151,7 +151,7 @@ func viewPromptRow(ts *theme.ThemeState, st *State, hub *session.Hub, item gatew
 				ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center), s.Wrap(true)).Children(func() {
 					kit.CutTip(ui.Text("/"+item.Name).Style(theme.Text(theme.TextLG), s.FontWeight(500), s.MaxLines(1)))
 					if strings.TrimSpace(item.ArgumentHint) != "" {
-						kit.Chip(item.ArgumentHint, s.Palette.TextMuted, s.Palette.SurfaceHover, s.Font(ts.MonoFont))
+						kit.Tag(item.ArgumentHint, s.Palette.TextMuted, s.Palette.SurfaceHover, s.Font(ts.MonoFont))
 					}
 				})
 				if strings.TrimSpace(item.Description) != "" {
@@ -198,7 +198,7 @@ func viewPromptDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act Act
 					shared.DocInheritedChip()
 				}
 				if strings.TrimSpace(item.ArgumentHint) != "" {
-					kit.Chip(item.ArgumentHint, s.Palette.TextMuted, s.Palette.SurfaceHover, s.Font(ts.MonoFont))
+					kit.Tag(item.ArgumentHint, s.Palette.TextMuted, s.Palette.SurfaceHover, s.Font(ts.MonoFont))
 				}
 				shared.DocStateChip(item.Enabled)
 			})

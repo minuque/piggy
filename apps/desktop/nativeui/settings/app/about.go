@@ -103,7 +103,7 @@ func viewAppVersionRow(ts *theme.ThemeState, act Actions) {
 				ui.Row().Style(s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 					kit.CutTip(ui.Text("Piggy").Style(theme.Text(theme.TextLG), s.FontWeight(600), s.MaxLines(1), s.NoShrink(true)))
 					aboutVersionBadge(ts, displayBadge, badge, badgeFg, badgeBg, act)
-					kit.Chip(platformLabel(), s.Palette.TextMuted, s.Palette.SurfaceHover, s.Font(ts.MonoFont))
+					kit.Tag(platformLabel(), s.Palette.TextMuted, s.Palette.SurfaceHover, s.Font(ts.MonoFont))
 				})
 				if statusText != "" {
 					kit.CutTip(ui.Text(statusText).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.MaxLines(1)))
@@ -118,12 +118,12 @@ func viewAppVersionRow(ts *theme.ThemeState, act Actions) {
 
 func aboutVersionBadge(ts *theme.ThemeState, displayText, copyValue string, fg, bg s.Color, act Actions) {
 	if act.CopyText == nil {
-		kit.Chip(displayText, fg, bg, s.Font(ts.MonoFont))
+		kit.Tag(displayText, fg, bg, s.Font(ts.MonoFont))
 		return
 	}
 	btn := ui.ButtonBase().Key("about-version-copy").Label(locales.AboutCopyVersion()).Tooltip(locales.AboutCopyVersion()).Style(
-		s.Padding(theme.SpaceHalf, theme.Space2),
-		s.Radius(theme.RadiusSM),
+		s.Padding(theme.SpaceHalf, theme.Space1),
+		s.Radius(theme.RadiusXS),
 		s.Background(bg),
 		s.Cursor(s.CursorPointer),
 		s.Hover(s.Background(theme.HoverBg)),
@@ -137,9 +137,9 @@ func aboutVersionBadge(ts *theme.ThemeState, displayText, copyValue string, fg, 
 	btn.Children(func() {
 		kit.CutTip(ui.Text(displayText).Style(
 			s.Font(ts.MonoFont()),
-			theme.Text(theme.TextSM),
-			s.FontWeight(500),
+			theme.Text(theme.TextXS),
 			s.TextColor(fg),
+			s.FontFeatures("tnum"),
 			s.MaxLines(1),
 		))
 	})

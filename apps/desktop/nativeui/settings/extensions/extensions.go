@@ -216,19 +216,19 @@ func extSubtitle(e gateway.ExtensionItem) string {
 
 func extStateChips(ts *theme.ThemeState, e gateway.ExtensionItem, errMsg string) {
 	if e.Core {
-		kit.Chip(locales.ExtCoreBadge(), style.Palette.TextMuted, style.Palette.SurfaceHover).Tooltip(locales.ExtCoreHint())
+		kit.Tag(locales.ExtCoreBadge(), style.Palette.TextMuted, style.Palette.SurfaceHover).Tooltip(locales.ExtCoreHint())
 	}
 	if e.Experimental {
-		kit.Chip(locales.ExtExperimentalBadge(), style.Palette.Warning, theme.WarningSubtle)
+		kit.Tag(locales.ExtExperimentalBadge(), style.Palette.Warning, theme.WarningSubtle)
 	}
 	if extTuiDisabled(e) {
-		kit.Chip(locales.ExtTuiDisabled(), style.Palette.TextMuted, style.Palette.SurfaceHover).Tooltip(locales.ExtPiDisabledHint())
+		kit.Tag(locales.ExtTuiDisabled(), style.Palette.TextMuted, style.Palette.SurfaceHover).Tooltip(locales.ExtPiDisabledHint())
 	}
 	if len(e.Diagnostics) > 0 {
-		kit.Chip(locales.ExtDiagCount(len(e.Diagnostics)), style.Palette.Warning, theme.WarningSubtle).Tooltip(locales.ExtDiagIgnored(extDiagSummary(e.Diagnostics)))
+		kit.Tag(locales.ExtDiagCount(len(e.Diagnostics)), style.Palette.Warning, theme.WarningSubtle).Tooltip(locales.ExtDiagIgnored(extDiagSummary(e.Diagnostics)))
 	}
 	if errMsg != "" {
-		kit.Chip(locales.ExtStatusError(), style.Palette.Danger, theme.DangerSubtle)
+		kit.Tag(locales.ExtStatusError(), style.Palette.Danger, theme.DangerSubtle)
 	}
 }
 
