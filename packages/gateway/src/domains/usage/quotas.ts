@@ -318,6 +318,7 @@ export class QuotaService {
   private cacheLoaded = false
   private activeRefresh: Promise<void> | undefined
   private writeQueue: Promise<void> = Promise.resolve()
+  private persistQueued = false
   private closed = false
 
   constructor(options: QuotaServiceOptions) {
@@ -459,24 +460,23 @@ export class QuotaService {
   }
 
   private schedulePersist(): void {
-    if (this.closed) return
-    const persistedEntries: Record<string, Omit<CachedQuotaEntry, "fingerprint">> = {}
-    for (const [key, entry] of this.entries) {
-      persistedEntries[key] = {
-        quota: entry.quota,
-        sourceKind: entry.sourceKind,
-        ...(entry.origin !== undefined ? { origin: entry.origin } : {}),
-        ...(entry.backoffUntil !== undefined ? { backoffUntil: entry.backoffUntil } : {}),
-      }
-    }
-    const payload: QuotaCacheFile = {
+    if (this.closed || this.persistQueued) return
+    this.persistQueued = true
+    this.writeQueue = this.writeQueue
+      .then(() => {
+        this.persistQueued = false
+        return writeJsonAtomic(this.cachePath, this.cacheContent())
+      })
+      .catch(() => {})
+  }
+
+  private cacheContent(): QuotaCacheFile {
+    const entries = [...this.entries].map(([key, { fingerprint: _, ...entry }]) => [key, entry])
+    return {
       version: QUOTA_CACHE_VERSION,
       updatedAt: this.updatedAt,
-      entries: persistedEntries,
+      entries: Object.fromEntries(entries),
     }
-    this.writeQueue = this.writeQueue
-      .then(() => writeJsonAtomic(this.cachePath, payload))
-      .catch(() => {})
   }
 
   private isInBackoff(key: string, now: number): boolean {
