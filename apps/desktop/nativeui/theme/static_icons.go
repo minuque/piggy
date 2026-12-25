@@ -2,7 +2,6 @@ package theme
 
 import (
 	"strconv"
-	"sync"
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -102,31 +101,16 @@ var staticIconBodies = map[string]string{
 	"chevrons-down-up":        `<path d="m7 20 5-5 5 5"/><path d="m7 4 5 5 5-5"/>`,
 }
 
-var (
-	staticIconMu    sync.Mutex
-	staticIconCache map[string]*ui.SVG
-)
+var staticIcons iconCache[*ui.SVG]
 
 func lookupStaticIcon(name string) *ui.SVG {
-	staticIconMu.Lock()
-	defer staticIconMu.Unlock()
-	if staticIconCache == nil {
-		staticIconCache = make(map[string]*ui.SVG, len(staticIconBodies))
-	}
-	if svg, ok := staticIconCache[name]; ok {
-		return svg
-	}
-	body, ok := staticIconBodies[name]
-	if !ok {
-		panic("static icon not defined: " + name)
-	}
-	raw := lineSVG(body)
-	svg, err := ui.ParseSVG([]byte(raw))
-	if err != nil {
-		panic(err)
-	}
-	staticIconCache[name] = svg
-	return svg
+	return staticIcons.get(name, func() *ui.SVG {
+		body, ok := staticIconBodies[name]
+		if !ok {
+			panic("static icon not defined: " + name)
+		}
+		return ui.MustParseSVG([]byte(lineSVG(body)))
+	})
 }
 
 func StaticSVG(name string) *ui.SVG {
@@ -134,10 +118,7 @@ func StaticSVG(name string) *ui.SVG {
 }
 
 func StaticIcon(name string, size float32, col style.Color) ui.Element {
-	svg := lookupStaticIcon(name)
-	return ui.Box().Style(style.Width(size), style.Height(size), style.NoShrink(true)).Draw(func(p *ui.Painter, r ui.Rect) {
-		p.Icon(svg, r, col)
-	})
+	return svgIcon(lookupStaticIcon(name), size, col)
 }
 
 func StaticIconFunc(name string, size float32, col func() style.Color) ui.Element {
@@ -153,21 +134,28 @@ func StaticIconFunc(name string, size float32, col func() style.Color) ui.Elemen
 }
 
 func StaticIconFor(trigger ui.Element, name string, size float32, col, hover style.Color) ui.Element {
-	svg := lookupStaticIcon(name)
+	return hoverIcon(trigger, lookupStaticIcon(name), size, col, hover)
+}
+
+func hoverIcon(trigger ui.Element, svg *ui.SVG, size float32, col, hover style.Color) ui.Element {
+	shown := col
 	box := ui.Box().Style(style.Width(size), style.Height(size), style.NoShrink(true))
-	var hovered bool
 	trigger.OnHover(func(in bool) {
-		if in != hovered && hover.IsSet() {
+		next := col
+		if in && hover.IsSet() {
+			next = hover
+		}
+		if next != shown {
+			shown = next
 			box.Repaint()
 		}
-		hovered = in
 	})
-	return box.Draw(func(p *ui.Painter, r ui.Rect) {
-		c := col
-		if hovered && hover.IsSet() {
-			c = hover
-		}
-		p.Icon(svg, r, c)
+	return box.Draw(func(p *ui.Painter, r ui.Rect) { p.Icon(svg, r, shown) })
+}
+
+func svgIcon(svg *ui.SVG, size float32, col style.Color) ui.Element {
+	return ui.Box().Style(style.Width(size), style.Height(size), style.NoShrink(true)).Draw(func(p *ui.Painter, r ui.Rect) {
+		p.Icon(svg, r, col)
 	})
 }
 

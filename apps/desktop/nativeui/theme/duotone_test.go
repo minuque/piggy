@@ -3,9 +3,8 @@ package theme
 import "testing"
 
 func TestDuotoneIconsParse(t *testing.T) {
-	loadDuotoneIcons()
-	if len(duotoneIcons) == 0 {
-		t.Fatal("expected vendored duotone icons")
+	for name := range duotoneSources() {
+		lookupDuotone(name)
 	}
 	required := []string{
 		"message-square", "folder-open", "folders", "terminal",

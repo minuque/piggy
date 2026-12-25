@@ -16,34 +16,65 @@ func paragraphs(t richtext.Text) []richtext.Paragraph {
 	return out
 }
 
-func paragraphKey(p richtext.Paragraph) string {
-	st := p.Style
-	st.ID, st.Align = "", 0
+type runMark struct {
+	bold, italic, underline, strikethrough, code, attached bool
+	link, url, name                                        string
+}
+
+func markOf(a richtext.Attributes) runMark {
+	m := runMark{
+		bold:          a.Bold(),
+		italic:        a.Italic,
+		underline:     a.Underline,
+		strikethrough: a.Strikethrough,
+		code:          a.Code,
+		link:          a.Link,
+	}
+	if a.Attachment != nil {
+		m.attached, m.url, m.name = true, a.Attachment.URL, a.Attachment.Name
+	}
+	return m
+}
+
+type paragraphKey struct {
+	style   richtext.ParagraphStyle
+	content string
+}
+
+func keyOf(p richtext.Paragraph) paragraphKey {
+	key := paragraphKey{style: p.Style}
+	key.style.ID, key.style.Align = "", 0
+	if len(p.Runs) == 1 && markOf(p.Runs[0].Attributes) == (runMark{}) {
+		key.content = trimTrailing(p.Runs[0].Text)
+		return key
+	}
 	var b strings.Builder
-	fmt.Fprintf(&b, "%v\n", st)
-	last := ""
+	var last runMark
 	for _, r := range p.Runs {
 		if r.Text == "" {
 			continue
 		}
-		a := r.Attributes
-		mark := fmt.Sprint(a.Bold(), a.Italic, a.Underline, a.Strikethrough, a.Code, a.Link)
-		if a.Attachment != nil {
-			mark += "\x00" + a.Attachment.URL + "\x00" + a.Attachment.Name
-		}
-		if mark != last {
-			b.WriteString("\x01" + mark + "\x01")
-			last = mark
+		if m := markOf(r.Attributes); m != last {
+			fmt.Fprintf(&b, "\x01%v\x01", m)
+			last = m
 		}
 		b.WriteString(r.Text)
 	}
-	return strings.TrimRight(b.String(), " ")
+	key.content = trimTrailing(b.String())
+	return key
 }
 
-func keysOf(list []richtext.Paragraph) []string {
-	out := make([]string, len(list))
+func trimTrailing(content string) string {
+	if kept := strings.TrimRight(content, " "); kept != "" || content == "" {
+		return kept
+	}
+	return " "
+}
+
+func keysOf(list []richtext.Paragraph) []paragraphKey {
+	out := make([]paragraphKey, len(list))
 	for i, p := range list {
-		out[i] = paragraphKey(p)
+		out[i] = keyOf(p)
 	}
 	return out
 }
@@ -62,7 +93,8 @@ type span [2]int
 type revision struct {
 	text   richtext.Text
 	list   []richtext.Paragraph
-	keys   []string
+	lay    layout
+	keys   []paragraphKey
 	arrive span
 	depart span
 	now    span
@@ -70,14 +102,14 @@ type revision struct {
 
 func newRevision(t richtext.Text) revision {
 	list := paragraphs(t)
-	return revision{text: t, list: list, keys: keysOf(list)}
+	return revision{text: t, list: list, lay: layoutOf(list), keys: keysOf(list)}
 }
 
 func (r revision) next(t richtext.Text) revision {
 	list := paragraphs(t)
 	head, tail := commonEnds(r.list, list)
 	keys := slices.Concat(r.keys[:head], keysOf(list[head:len(list)-tail]), r.keys[len(r.keys)-tail:])
-	return revision{text: t, list: list, keys: keys}
+	return revision{text: t, list: list, lay: layoutOf(list), keys: keys}
 }
 
 func sameParagraph(a, b richtext.Paragraph) bool {
@@ -125,18 +157,18 @@ func editHistory(doc *richtext.Document) (history []revision, current int) {
 
 func replayHistory(doc *richtext.Document, history []revision, current int) {
 	doc.SetText(history[0].text)
-	list, ahead := paragraphs(doc.Text()), 0
+	from, ahead := history[0], 0
 	for i, r := range history[1:] {
 		doc.SetSelection(history[i].depart[0], history[i].depart[1])
 		before := doc.Version()
 		doc.Edit(func(e *richtext.Edit) {
-			advance(e, list, r.list)
+			advance(e, from, r)
 			e.Select(r.arrive[0], r.arrive[1])
 		})
 		if doc.Version() != before && i >= current {
 			ahead++
 		}
-		list = paragraphs(doc.Text())
+		from = r
 	}
 	for range ahead {
 		doc.Undo()
@@ -150,7 +182,7 @@ type patch struct {
 	with    []richtext.Paragraph
 }
 
-func keepBoth(base []string, ours, theirs revision) (patches []patch, conflict bool) {
+func keepBoth(base []paragraphKey, ours, theirs revision) (patches []patch, conflict bool) {
 	for _, c := range rebase(base, ours.keys, theirs.keys) {
 		p := patch{at: c.at, end: c.end}
 		for i := c.from; i < c.to; i++ {
@@ -168,7 +200,7 @@ func keepBoth(base []string, ours, theirs revision) (patches []patch, conflict b
 	return patches, conflict
 }
 
-func theirsFirst(base []string, ours, theirs revision) []patch {
+func theirsFirst(base []paragraphKey, ours, theirs revision) []patch {
 	list, keys := slices.Clone(theirs.list), slices.Clone(theirs.keys)
 	for _, c := range slices.Backward(rebase(base, theirs.keys, ours.keys)) {
 		if c.conflict {
@@ -190,54 +222,50 @@ func (r revision) patched(patches []patch) revision {
 	}
 	doc := richtext.NewDocument(r.text)
 	places := []*int{&r.arrive[0], &r.arrive[1], &r.depart[0], &r.depart[1], &r.now[0], &r.now[1]}
+	list, lay := r.list, r.lay
+	moved := make([]place, len(places))
+	for i, at := range places {
+		moved[i] = lay.placeOf(*at)
+	}
 	doc.Edit(func(e *richtext.Edit) {
-		moved := make([]place, len(places))
-		for i, at := range places {
-			moved[i] = placeOf(e.Text(), *at)
-		}
 		for _, p := range slices.Backward(patches) {
-			before := paragraphs(e.Text().Slice(rangeOf(e.Text(), p.at, p.end)))
-			replaceParagraphs(e, p.at, p.end, p.with)
 			for i := range moved {
-				moved[i] = moved[i].moved(p.at, p.end, before, p.with)
+				moved[i] = moved[i].moved(p.at, p.end, list[p.at:p.end], p.with)
 			}
-		}
-		for i, at := range places {
-			*at = moved[i].offset(e.Text())
+			list, lay = replaceParagraphs(e, list, lay, p.at, p.end, p.with)
 		}
 	})
-	r.text = doc.Text()
-	r.list, r.keys = paragraphs(r.text), nil
+	for i, at := range places {
+		*at = lay.offsetOf(moved[i])
+	}
+	r.text, r.list, r.lay, r.keys = doc.Text(), list, lay, nil
 	return r
 }
 
-func advance(e *richtext.Edit, from, to []richtext.Paragraph) {
-	head, tail := commonEnds(from, to)
-	if at, end := head, len(from)-tail; at < end || head < len(to)-tail {
-		replaceParagraphs(e, at, end, to[head:len(to)-tail])
-	}
+func advance(e *richtext.Edit, from, to revision) {
+	head, tail := commonEnds(from.list, to.list)
+	replaceParagraphs(e, from.list, from.lay, head, len(from.list)-tail, to.list[head:len(to.list)-tail])
 }
 
-func mergeInto(doc *richtext.Document, base, theirs richtext.Text) (conflict bool) {
-	baseKeys, incoming := keysOf(paragraphs(base)), newRevision(theirs)
-	if patches, _ := keepBoth(baseKeys, newRevision(doc.Text()), incoming); len(patches) == 0 {
+func mergeInto(doc *richtext.Document, base, theirs revision) (conflict bool) {
+	if patches, _ := keepBoth(base.keys, base.next(doc.Text()), theirs); len(patches) == 0 {
 		return false
 	}
 	typing := doc.TypingAttributes()
 	history, current := editHistory(doc)
 	saved := current
 	for i := current; i >= 0; i-- {
-		if slices.Equal(history[i].keys, baseKeys) {
+		if slices.Equal(history[i].keys, base.keys) {
 			saved = i
 			break
 		}
 	}
 	for i, r := range history {
 		if i < saved {
-			history[i] = r.patched(theirsFirst(baseKeys, r, incoming))
+			history[i] = r.patched(theirsFirst(base.keys, r, theirs))
 			continue
 		}
-		patches, clash := keepBoth(baseKeys, r, incoming)
+		patches, clash := keepBoth(base.keys, r, theirs)
 		conflict = conflict || clash && i == current
 		history[i] = r.patched(patches)
 	}
@@ -252,14 +280,14 @@ type place struct {
 	paragraph, rune int
 }
 
-func placeOf(t richtext.Text, at int) place {
-	i := paragraphAt(t, at)
-	start, _ := bounds(t, i)
+func (l layout) placeOf(at int) place {
+	i := l.paragraphAt(at)
+	start, _ := l.bounds(i)
 	return place{i, at - start}
 }
 
-func (p place) offset(t richtext.Text) int {
-	start, end := bounds(t, min(p.paragraph, t.ParagraphCount()-1))
+func (l layout) offsetOf(p place) int {
+	start, end := l.bounds(min(p.paragraph, len(l)-2))
 	return min(start+p.rune, end)
 }
 
@@ -296,82 +324,55 @@ func textOf(p richtext.Paragraph) string {
 	return b.String()
 }
 
-func runeLen(p richtext.Paragraph) int {
-	return len([]rune(textOf(p)))
-}
-
-func paragraphAt(t richtext.Text, at int) int {
-	index := -1
-	for start := range t.Paragraphs() {
-		if start > at {
-			break
+func replaceParagraphs(e *richtext.Edit, list []richtext.Paragraph, lay layout, at, end int, with []richtext.Paragraph) ([]richtext.Paragraph, layout) {
+	t, count := e.Text(), len(list)
+	if at == end && len(with) == 0 {
+		return list, lay
+	}
+	kept := with
+	if at == 0 && end == count && len(with) == 0 {
+		kept = []richtext.Paragraph{{}}
+	}
+	list = slices.Concat(list[:at], kept, list[end:])
+	next := lay.spliced(at, end, kept)
+	restyle := func(index int, want richtext.ParagraphStyle) {
+		start, end := next.bounds(index)
+		have := e.Text().ParagraphStyleAt(start)
+		want.ID = have.ID
+		if have != want {
+			e.FormatParagraphs(start, end, func(p *richtext.ParagraphStyle) { *p = want })
 		}
-		index++
 	}
-	return max(index, 0)
-}
-
-func bounds(t richtext.Text, index int) (start, end int) {
-	i := 0
-	for at := range t.Paragraphs() {
-		if i == index {
-			return t.ParagraphRange(at)
-		}
-		i++
-	}
-	return t.Len(), t.Len()
-}
-
-func rangeOf(t richtext.Text, at, end int) (int, int) {
-	if at >= end {
-		return 0, 0
-	}
-	start, _ := bounds(t, at)
-	_, stop := bounds(t, end-1)
-	return start, stop
-}
-
-func replaceParagraphs(e *richtext.Edit, at, end int, with []richtext.Paragraph) {
-	t := e.Text()
-	count := t.ParagraphCount()
 	switch {
 	case at < end && len(with) > 0:
-		start, stop := rangeOf(t, at, end)
+		start, stop := lay.rangeOf(at, end)
 		e.Replace(start, stop, richtext.TextOf(with...))
 	case at < end && end < count:
-		start, _ := bounds(t, at)
-		stop, _ := bounds(t, end)
+		start, _ := lay.bounds(at)
+		stop, _ := lay.bounds(end)
 		style := t.ParagraphStyleAt(stop)
 		e.Replace(start, stop, richtext.Text{})
-		setStyle(e, at, style)
+		restyle(at, style)
 	case at < end && at > 0:
-		_, start := bounds(t, at-1)
+		_, start := lay.bounds(at - 1)
+		style := t.ParagraphStyleAt(start)
 		e.Replace(start, t.Len(), richtext.Text{})
+		restyle(at-1, style)
 	case at < end:
 		e.Replace(0, t.Len(), richtext.Text{})
-		setStyle(e, 0, richtext.ParagraphStyle{})
-	case len(with) == 0:
-		return
+		restyle(0, richtext.ParagraphStyle{})
 	case at > 0:
-		_, stop := bounds(t, at-1)
+		_, stop := lay.bounds(at - 1)
 		style := t.ParagraphStyleAt(stop)
 		e.Replace(stop, stop, richtext.TextOf(append([]richtext.Paragraph{{Style: style}}, with...)...))
-		setStyle(e, at-1, style)
+		restyle(at-1, style)
 	default:
 		style := t.ParagraphStyleAt(0)
 		e.Replace(0, 0, richtext.TextOf(append(slices.Clone(with), richtext.Paragraph{Style: style})...))
-		setStyle(e, len(with), style)
+		restyle(len(with), style)
 	}
 	for i, p := range with {
-		setStyle(e, at+i, p.Style)
+		restyle(at+i, p.Style)
 	}
-}
-
-func setStyle(e *richtext.Edit, index int, want richtext.ParagraphStyle) {
-	start, end := bounds(e.Text(), index)
-	have := e.Text().ParagraphStyleAt(start)
-	want.ID = have.ID
-	if have != want {
-		e.FormatParagraphs(start, end, func(p *richtext.ParagraphStyle) { *p = want })
-	}
+	return list, next
 }

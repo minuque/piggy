@@ -44,7 +44,7 @@ type Actions struct {
 type note struct {
 	date      string
 	doc       *richtext.Document
-	base      richtext.Text
+	base      revision
 	source    string
 	rev       string
 	updatedAt int64
@@ -59,6 +59,7 @@ type note struct {
 	composing bool
 	settled   []func()
 	lookKey   string
+	scan      *scan
 	quoted    []textRange
 	quotedAt  uint64
 	pending   *gateway.DailyNote
@@ -71,6 +72,7 @@ type outcome struct {
 	version uint64
 	noop    bool
 	res     gateway.DailySaveResult
+	saved   revision
 	err     error
 }
 
@@ -212,6 +214,7 @@ func (s *State) fetch(n *note) {
 		ctx, cancel := context.WithTimeout(context.Background(), requestLimit)
 		defer cancel()
 		got, comments, err := gateway.DailyRead(ctx, client, n.date)
+		saved := newRevision(parse(got.Content))
 		s.Actions.RunUI(func() {
 			if err != nil {
 				if n.load.Peek() != Ready {
@@ -227,16 +230,16 @@ func (s *State) fetch(n *note) {
 				}
 				return
 			}
-			n.adopt(got)
-			n.doc.SetText(n.base)
+			n.adopt(got, saved)
+			n.doc.SetText(n.base.text)
 			n.load.Set(Ready)
 		})
 	}()
 }
 
-func (n *note) adopt(got gateway.DailyNote) {
+func (n *note) adopt(got gateway.DailyNote, saved revision) {
 	n.source, n.rev, n.updatedAt = got.Content, got.Rev, got.UpdatedAt
-	n.base = parse(got.Content)
+	n.base = saved
 }
 
 func (s *State) OnNote(got gateway.DailyNote) {
@@ -266,8 +269,9 @@ func (s *State) receive(n *note, got gateway.DailyNote) {
 	if got.Rev == n.rev || n.mine[got.Rev] && got.UpdatedAt <= n.updatedAt {
 		return
 	}
-	conflict := mergeInto(n.doc, n.base, parse(got.Content))
-	n.adopt(got)
+	theirs := newRevision(parse(got.Content))
+	conflict := mergeInto(n.doc, n.base, theirs)
+	n.adopt(got, theirs)
 	if conflict {
 		n.phase.Set(Conflicted)
 	}
@@ -364,6 +368,9 @@ func write(ctx context.Context, client gateway.JSONPort, date, source, rev strin
 		return out
 	}
 	out.res, out.err = gateway.DailySave(ctx, client, date, out.content, rev)
+	if out.err == nil {
+		out.saved = newRevision(parse(out.res.Note.Content))
+	}
 	return out
 }
 
@@ -395,7 +402,7 @@ func (s *State) finish(n *note, out outcome) {
 		s.save(n)
 		return
 	case !out.noop:
-		n.adopt(out.res.Note)
+		n.adopt(out.res.Note, out.saved)
 		n.mine[n.rev] = true
 	}
 	if n.phase.Peek() != Conflicted {
@@ -441,11 +448,11 @@ func (s *State) settleFlush(n *note, out outcome) {
 	switch {
 	case out.err != nil:
 	case !out.noop && out.res.Conflict():
-		mergeInto(n.doc, n.base, parse(out.res.Note.Content))
-		n.adopt(out.res.Note)
+		mergeInto(n.doc, n.base, out.saved)
+		n.adopt(out.res.Note, out.saved)
 	default:
 		if !out.noop {
-			n.adopt(out.res.Note)
+			n.adopt(out.res.Note, out.saved)
 			n.mine[n.rev] = true
 		}
 		n.dirty = n.doc.Version() != out.version

@@ -83,10 +83,10 @@ func viewTrendCard(ts *theme.ThemeState, st *State, data *gateway.UsageSummaryRe
 					}
 				})
 			})
-			viewIconSegmented(st.ChartKind, "usage-chart-kind", []segOption{
+			viewOptions(st.ChartKind, "usage-chart-kind", []segOption{
 				{icon: "trending-up", label: locales.UsageChartLine()},
 				{icon: "bar-chart-2", label: locales.UsageChartBar()},
-			})
+			}, theme.ControlMD, theme.TextSM)
 			viewSegmented(st.ChartMetric, "usage-chart-metric", []string{
 				locales.UsageMetricTokens(),
 				locales.UsageMetricCost(),
@@ -360,11 +360,19 @@ type segOption struct {
 	label string
 }
 
-func viewIconSegmented(selected *ui.Signal[int], key string, opts []segOption) {
+func viewSegmented(selected *ui.Signal[int], key string, labels []string, height, textSize float32) {
+	opts := make([]segOption, len(labels))
+	for i, label := range labels {
+		opts[i].label = label
+	}
+	viewOptions(selected, key, opts, height, textSize)
+}
+
+func viewOptions(selected *ui.Signal[int], key string, opts []segOption, height, textSize float32) {
 	seg := ui.SegmentedBase(selected)
 	seg.Group.Key(key).Style(
 		s.NoShrink(true),
-		s.Height(theme.ControlMD),
+		s.Height(height),
 		s.Padding(theme.SpaceHalf),
 		s.Gap(theme.SpaceHalf),
 		s.Radius(theme.RadiusMD),
@@ -374,12 +382,15 @@ func viewIconSegmented(selected *ui.Signal[int], key string, opts []segOption) {
 		s.Align(s.Center),
 	)
 	seg.Group.Children(func() {
-		for i, opt := range opts {
-			idx, o := i, opt
-			active := func() bool { return selected.Get() == idx }
-			item := seg.Segment().Label(o.label).Tooltip(o.label).Style(
+		for i, o := range opts {
+			active := func() bool { return selected.Get() == i }
+			padX := float32(theme.Space3)
+			if o.icon != "" {
+				padX = theme.Space2
+			}
+			item := seg.Segment().Label(o.label).Style(
 				s.Height(s.Fill),
-				s.Padding(0, theme.Space2),
+				s.Padding(0, padX),
 				s.Gap(theme.Space1),
 				s.Radius(theme.RadiusSM),
 				s.Justify(s.Center),
@@ -394,64 +405,14 @@ func viewIconSegmented(selected *ui.Signal[int], key string, opts []segOption) {
 					return s.Transparent
 				}),
 			)
+			if o.icon != "" {
+				item.Tooltip(o.label)
+			}
 			item.Children(func() {
-				theme.StaticIconFor(item, o.icon, 13, s.Palette.TextMuted, s.Palette.Text)
+				if o.icon != "" {
+					theme.StaticIconFor(item, o.icon, 13, s.Palette.TextMuted, s.Palette.Text)
+				}
 				ui.Text(o.label).Style(
-					theme.Text(theme.TextSM),
-					s.FontWeight(func() s.Weight {
-						if active() {
-							return s.Weight(600)
-						}
-						return s.Weight(400)
-					}),
-					s.TextColor(func() s.Color {
-						if active() {
-							return s.Palette.Text
-						}
-						return s.Palette.TextMuted
-					}),
-					s.NoWrap(true),
-				)
-			})
-		}
-	})
-}
-
-func viewSegmented(selected *ui.Signal[int], key string, labels []string, height, textSize float32) {
-	seg := ui.SegmentedBase(selected)
-	seg.Group.Key(key).Style(
-		s.NoShrink(true),
-		s.Height(height),
-		s.Padding(theme.SpaceHalf),
-		s.Gap(theme.SpaceHalf),
-		s.Radius(theme.RadiusMD),
-		s.Background(s.Palette.Surface),
-		s.BorderWidth(1),
-		s.BorderColor(theme.BorderSubtle),
-		s.Align(s.Center),
-	)
-	seg.Group.Children(func() {
-		for i, label := range labels {
-			idx, text := i, label
-			active := func() bool { return selected.Get() == idx }
-			item := seg.Segment().Label(text).Style(
-				s.Height(s.Fill),
-				s.Padding(0, theme.Space3),
-				s.Radius(theme.RadiusSM),
-				s.Justify(s.Center),
-				s.Align(s.Center),
-				s.Cursor(s.CursorPointer),
-				theme.RaisedHover(active),
-				theme.RaisedLift(active),
-				s.Background(func() s.Color {
-					if active() {
-						return theme.SidebarBg
-					}
-					return s.Transparent
-				}),
-			)
-			item.Children(func() {
-				ui.Text(text).Style(
 					theme.Text(textSize),
 					s.FontWeight(func() s.Weight {
 						if active() {

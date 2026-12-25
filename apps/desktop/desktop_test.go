@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"image/png"
 	"testing"
+
+	"github.com/minuque/piggy/apps/desktop/resources"
 )
 
 func TestValidationHelpers(t *testing.T) {
@@ -13,6 +15,7 @@ func TestValidationHelpers(t *testing.T) {
 }
 
 func TestDerivedAppIconPNG(t *testing.T) {
+	appIconPNG := resources.AppIconPNG()
 	pngSig := []byte{0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n'}
 	if !bytes.HasPrefix(appIconPNG, pngSig) {
 		t.Fatalf("expected derived appIconPNG to be a valid PNG (%d bytes)", len(appIconPNG))

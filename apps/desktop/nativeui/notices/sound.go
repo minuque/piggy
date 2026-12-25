@@ -286,11 +286,9 @@ func PlaySound(id string, volume int) {
 	if gain <= 0 {
 		return
 	}
-	snd := getSound(id)
-	if snd == nil {
-		return
-	}
-	p := snd.NewPlayer()
-	p.SetVolume(gain)
-	p.Play()
+	go func() {
+		if snd := getSound(id); snd != nil {
+			snd.NewPlayer().SetVolume(gain).Play()
+		}
+	}()
 }

@@ -13,7 +13,7 @@ import (
 func merged(t *testing.T, base, ours, theirs string) (*richtext.Document, bool) {
 	t.Helper()
 	doc := richtext.NewDocument(parse(ours))
-	return doc, mergeInto(doc, parse(base), parse(theirs))
+	return doc, mergeInto(doc, newRevision(parse(base)), newRevision(parse(theirs)))
 }
 
 func TestMergeKeepsBothSides(t *testing.T) {
@@ -56,7 +56,7 @@ func TestMergeKeepsCaretAndUndo(t *testing.T) {
 		start, _ := doc.Text().ParagraphRange(at)
 		return doc.Text().Slice(start, at).PlainText()
 	}
-	mergeInto(doc, parse(base), parse("# 今天\n\n远端加的\n\n第一段改了\n\n正在写\n\n- [ ] 末尾"))
+	mergeInto(doc, newRevision(parse(base)), newRevision(parse("# 今天\n\n远端加的\n\n第一段改了\n\n正在写\n\n- [ ] 末尾")))
 	if got := caret(); got != "正在写的这句" {
 		t.Fatalf("caret moved: %q", got)
 	}
@@ -92,7 +92,7 @@ func TestUndoNeverTakesBackTheirWriting(t *testing.T) {
 	doc.BreakUndoCoalescing()
 	doc.InsertText("三")
 	doc.Undo()
-	if conflict := mergeInto(doc, saved, parse("甲改\n\n乙一\n\n代理")); conflict {
+	if conflict := mergeInto(doc, newRevision(saved), newRevision(parse("甲改\n\n乙一\n\n代理"))); conflict {
 		t.Fatal("different paragraphs do not conflict")
 	}
 	at := func(step, want string) {
@@ -124,7 +124,7 @@ func TestUndoAfterAConflictKeepsTheirParagraph(t *testing.T) {
 	doc.BreakUndoCoalescing()
 	saved := doc.Text()
 	doc.InsertText("我的")
-	if !mergeInto(doc, saved, parse("甲一它的")) || markdownOf(doc) != "甲一我的\n\n甲一它的" {
+	if !mergeInto(doc, newRevision(saved), newRevision(parse("甲一它的"))) || markdownOf(doc) != "甲一我的\n\n甲一它的" {
 		t.Fatalf("got %q", markdownOf(doc))
 	}
 	for doc.CanUndo() {
@@ -199,7 +199,7 @@ func TestReplayedHistoryIsExact(t *testing.T) {
 		walk(doc.Redo, doc.CanRedo)
 
 		theirs := saved.Replace(saved.Len(), saved.Len(), richtext.NewText("\n代理写的"))
-		mergeInto(doc, saved, theirs)
+		mergeInto(doc, newRevision(saved), newRevision(theirs))
 		walk(doc.Undo, doc.CanUndo)
 		if !strings.Contains(doc.Text().PlainText(), "代理写的") {
 			t.Fatalf("round %d: undo took their paragraph: %q", round, doc.Text().Markdown())
@@ -215,7 +215,7 @@ func TestMergeMovesCaretInsideAChangedParagraph(t *testing.T) {
 	base := "甲乙丙\n\n尾"
 	doc := richtext.NewDocument(parse(base))
 	doc.SetSelection(2, 2)
-	mergeInto(doc, parse(base), parse("前缀甲乙丙\n\n尾"))
+	mergeInto(doc, newRevision(parse(base)), newRevision(parse("前缀甲乙丙\n\n尾")))
 	if at, _ := doc.Selection(); at != 4 {
 		t.Fatalf("caret at %d", at)
 	}

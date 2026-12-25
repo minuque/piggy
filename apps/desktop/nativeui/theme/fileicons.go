@@ -26,26 +26,24 @@ type fileIcon struct {
 }
 
 var (
-	fileIconOnce  sync.Once
-	fileIconIdx   fileIconIndex
-	fileIconMu    sync.Mutex
-	fileIconCache = map[string]fileIcon{}
+	fileIconIdx = sync.OnceValue(func() (idx fileIconIndex) {
+		if data, err := fileIconFS.ReadFile("fileicons/index.json"); err == nil {
+			_ = json.Unmarshal(data, &idx)
+		}
+		return idx
+	})
+	fileIcons iconCache[fileIcon]
 )
 
 func fileIconToken(name string) string {
-	fileIconOnce.Do(func() {
-		data, err := fileIconFS.ReadFile("fileicons/index.json")
-		if err == nil {
-			_ = json.Unmarshal(data, &fileIconIdx)
-		}
-	})
+	idx := fileIconIdx()
 	lower := strings.ToLower(name)
-	if tok, ok := fileIconIdx.Names[lower]; ok {
+	if tok, ok := idx.Names[lower]; ok {
 		return tok
 	}
 	parts := strings.Split(lower, ".")
 	for i := 1; i < len(parts); i++ {
-		if tok, ok := fileIconIdx.Extensions[strings.Join(parts[i:], ".")]; ok {
+		if tok, ok := idx.Extensions[strings.Join(parts[i:], ".")]; ok {
 			return tok
 		}
 	}
@@ -54,21 +52,21 @@ func fileIconToken(name string) string {
 
 func lookupFileIcon(name string) (fileIcon, bool) {
 	tok := fileIconToken(name)
-	fileIconMu.Lock()
-	defer fileIconMu.Unlock()
-	if icon, ok := fileIconCache[tok]; ok {
-		return icon, icon.svg != nil
-	}
-	icon := fileIcon{color: s.Palette.TextMuted}
-	if data, err := fileIconFS.ReadFile("fileicons/" + tok + ".svg"); err == nil {
-		icon.svg, _ = ui.ParseSVG(data)
-	}
-	if c, ok := fileIconIdx.Colors[tok]; ok {
-		icon.color = s.LightDark(s.Hex(c[0]), s.Hex(c[1]))
-	} else if c, ok := fileIconIdx.Colors["default"]; ok {
-		icon.color = s.LightDark(s.Hex(c[0]), s.Hex(c[1]))
-	}
-	fileIconCache[tok] = icon
+	icon := fileIcons.get(tok, func() fileIcon {
+		icon := fileIcon{color: s.Palette.TextMuted}
+		if data, err := fileIconFS.ReadFile("fileicons/" + tok + ".svg"); err == nil {
+			icon.svg, _ = ui.ParseSVG(data)
+		}
+		colors := fileIconIdx().Colors
+		c, ok := colors[tok]
+		if !ok {
+			c, ok = colors["default"]
+		}
+		if ok {
+			icon.color = s.LightDark(s.Hex(c[0]), s.Hex(c[1]))
+		}
+		return icon
+	})
 	return icon, icon.svg != nil
 }
 
@@ -85,9 +83,7 @@ func FileIcon(filePath string, dir bool, size float32) ui.Element {
 	if !ok {
 		return Glyph("file-code", size, s.Palette.TextMuted)
 	}
-	return ui.Box().Style(s.Width(size), s.Height(size), s.NoShrink(true)).Draw(func(p *ui.Painter, r ui.Rect) {
-		p.Icon(icon.svg, r, icon.color)
-	})
+	return svgIcon(icon.svg, size, icon.color)
 }
 
 func FolderIcon(open func() bool, size float32) ui.Element {

@@ -262,20 +262,6 @@ func groupProviders(providers []gateway.ProviderItem, query string) []providerGr
 	return groups
 }
 
-func filterProviderModels(models []gateway.ProviderModelItem, query string) []gateway.ProviderModelItem {
-	q := strings.ToLower(strings.TrimSpace(query))
-	if q == "" {
-		return models
-	}
-	out := make([]gateway.ProviderModelItem, 0, len(models))
-	for _, m := range models {
-		if strings.Contains(strings.ToLower(m.Name), q) || strings.Contains(strings.ToLower(m.ID), q) {
-			out = append(out, m)
-		}
-	}
-	return out
-}
-
 func countEnabledModels(models []gateway.ProviderModelItem) int {
 	n := 0
 	for _, m := range models {

@@ -267,34 +267,35 @@ func (st *State) sendDesktop(sessionID, title, body string) {
 	if !st.host.Desktop || !st.host.Hub().Prefs.Notify {
 		return
 	}
-	opts := mygo.NotificationOptions{
-		Title: title,
-		Body:  body,
-		Image: resources.AppIconPNG(),
-	}
+	id := ""
 	if sessionID != "" {
-		opts.ID = "sess:" + sessionID
+		id = "sess:" + sessionID
 	}
-	n := mygo.NewNotification(opts)
-	sid := sessionID
-	n.OnClick(func() {
-		st.host.RunUI(func() {
-			win := st.host.Window()
-			if win != nil && !win.IsDestroyed() {
-				if win.IsMinimized() {
-					win.Restore()
-				}
-				win.Show()
-				win.Focus()
-			}
-			if sid != "" {
-				st.host.Hub().SelectSession(sid)
-			}
-		})
-	})
 	go func() {
+		n := mygo.NewNotification(mygo.NotificationOptions{
+			ID:    id,
+			Title: title,
+			Body:  body,
+			Image: resources.AppIconPNG(),
+		})
+		n.OnClick(func() {
+			st.host.RunUI(func() { st.openFromDesktop(sessionID) })
+		})
 		_ = n.Show()
 	}()
+}
+
+func (st *State) openFromDesktop(sessionID string) {
+	if win := st.host.Window(); win != nil && !win.IsDestroyed() {
+		if win.IsMinimized() {
+			win.Restore()
+		}
+		win.Show()
+		win.Focus()
+	}
+	if sessionID != "" {
+		st.host.Hub().SelectSession(sessionID)
+	}
 }
 
 func (st *State) SendTest() {

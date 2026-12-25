@@ -159,7 +159,7 @@ func (s *State) revealQuote(n *note, quote string) {
 		return
 	}
 	n.doc.SetSelection(at.start, at.end)
-	n.doc.ScrollToParagraph(paragraphAt(n.doc.Text(), at.start), style.Center)
+	n.doc.ScrollToParagraph(n.scanned().lay.paragraphAt(at.start), style.Center)
 }
 
 func viewRemarkEditor(ts *theme.ThemeState, s *State, anchor ui.Element) {

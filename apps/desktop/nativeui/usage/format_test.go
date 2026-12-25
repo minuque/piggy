@@ -6,7 +6,7 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 )
 
-func TestFormatMicroUSD(t *testing.T) {
+func TestFormatMoneyUSD(t *testing.T) {
 	cases := []struct {
 		in   int64
 		want string
@@ -21,8 +21,8 @@ func TestFormatMicroUSD(t *testing.T) {
 		{-2_500_000, "-$2.50"},
 	}
 	for _, tc := range cases {
-		if got := formatMicroUSD(tc.in); got != tc.want {
-			t.Errorf("formatMicroUSD(%d) = %q, want %q", tc.in, got, tc.want)
+		if got := formatMoney(tc.in, "USD", 1); got != tc.want {
+			t.Errorf("formatMoney(%d) = %q, want %q", tc.in, got, tc.want)
 		}
 	}
 }
@@ -74,20 +74,6 @@ func TestDisplayCost(t *testing.T) {
 	}
 	if p, s := displayCost("calculate", 100, 200); p != 300 || s != 0 {
 		t.Fatalf("calculate got (%d, %d)", p, s)
-	}
-}
-
-func TestPadHeatmap(t *testing.T) {
-	days := []gateway.UsageHeatDay{{Date: "2026-12-22", Level: 2}, {Date: "2026-12-23", Level: 4}}
-	padded := padHeatmap(days, 12)
-	if len(padded) != 84 {
-		t.Fatalf("len = %d, want 84", len(padded))
-	}
-	if padded[82].Date != "2026-12-22" || padded[83].Date != "2026-12-23" {
-		t.Fatalf("unexpected tail: %+v", padded[82:])
-	}
-	if padded[0].Date != "" {
-		t.Fatalf("expected empty head, got %+v", padded[0])
 	}
 }
 

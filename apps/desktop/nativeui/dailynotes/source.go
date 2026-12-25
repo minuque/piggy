@@ -15,7 +15,7 @@ func splitLines(s string) []string {
 	return strings.Split(strings.TrimRight(s, "\n"), "\n")
 }
 
-func writtenKeys(t richtext.Text) []string {
+func writtenKeys(t richtext.Text) []paragraphKey {
 	list := slices.DeleteFunc(paragraphs(t), isBlank)
 	return keysOf(list)
 }

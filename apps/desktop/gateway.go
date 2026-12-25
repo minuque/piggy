@@ -24,7 +24,7 @@ func (a *AppController) connectGateway() (appruntime.GatewayInfo, error) {
 	if err != nil {
 		return info, err
 	}
-	a.runtimePaths.RemoveUnused(info.Entry)
+	a.runtimePaths().RemoveUnused(info.Entry)
 	a.piUpdater.SyncReady(info)
 
 	a.mu.Lock()
@@ -44,17 +44,17 @@ func (a *AppController) ensureGateway() (appruntime.GatewayInfo, appruntime.Pref
 	a.mu.Unlock()
 
 	if nodePath, err := appruntime.ResolveNodeExecutable(); err == nil {
-		info, err := appruntime.EnsureGateway(nodePath, a.runtimePaths, onOutdated)
+		info, err := appruntime.EnsureGateway(nodePath, a.runtimePaths(), onOutdated)
 		if err == nil {
 			return info, readyReport(info), nil
 		}
 		log.Printf("gateway start failed, running preflight: %v", err)
 	}
-	nodePath, report := appruntime.RunPreflight(a.runtimePaths)
+	nodePath, report := appruntime.RunPreflight(a.runtimePaths())
 	if !report.OK {
 		return appruntime.GatewayInfo{}, report, errors.New(locales.RuntimeNotReady())
 	}
-	info, err := appruntime.EnsureGateway(nodePath, a.runtimePaths, onOutdated)
+	info, err := appruntime.EnsureGateway(nodePath, a.runtimePaths(), onOutdated)
 	if err != nil {
 		report.OK = false
 		report.Checks = append(report.Checks, appruntime.RuntimeCheckItem{

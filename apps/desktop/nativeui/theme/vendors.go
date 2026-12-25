@@ -124,32 +124,19 @@ var vendorSpecs = map[string]vendorSpec{
 	"pi":          {file: "pi-color.svg", tinted: false},
 }
 
-type parsedVendor struct {
-	svg    *ui.SVG
-	tinted bool
-}
-
 var (
-	vendorCacheMu sync.Mutex
-	vendorCache   map[string]parsedVendor
-	appLogoOnce   sync.Once
-	appLogoSrc    *ui.SVG
+	vendorIcons iconCache[*ui.SVG]
+	appLogo     = sync.OnceValue(func() *ui.SVG {
+		svg, err := ui.ParseSVG(resources.IconSVG)
+		if err != nil {
+			return nil
+		}
+		return svg
+	})
 )
 
-func lookupAppLogo() *ui.SVG {
-	appLogoOnce.Do(func() {
-		if len(resources.IconSVG) == 0 {
-			return
-		}
-		if src, err := ui.ParseSVG(resources.IconSVG); err == nil {
-			appLogoSrc = src
-		}
-	})
-	return appLogoSrc
-}
-
 func AppLogo(size float32) ui.Element {
-	src := lookupAppLogo()
+	src := appLogo()
 	if src == nil {
 		return ui.Box().Style(s.Width(size), s.Height(size), s.NoShrink(true))
 	}
@@ -311,44 +298,28 @@ func VendorDisplayName(id string) string {
 	return trimmed
 }
 
-func lookupVendorSVG(id string) (parsedVendor, bool) {
+func lookupVendorSVG(id string) (svg *ui.SVG, tinted bool) {
 	fam := VendorFamily(id)
 	spec, ok := vendorSpecs[fam]
 	if !ok {
-		return parsedVendor{}, false
+		return nil, false
 	}
-	vendorCacheMu.Lock()
-	defer vendorCacheMu.Unlock()
-	if vendorCache == nil {
-		vendorCache = make(map[string]parsedVendor, len(vendorSpecs))
-	}
-	if cached, found := vendorCache[fam]; found {
-		return cached, cached.svg != nil
-	}
-	data, err := vendorFS.ReadFile("vendors/" + spec.file)
-	if err != nil {
-		vendorCache[fam] = parsedVendor{}
-		return parsedVendor{}, false
-	}
-	parsed, err := ui.ParseSVG(data)
-	if err != nil {
-		vendorCache[fam] = parsedVendor{}
-		return parsedVendor{}, false
-	}
-	entry := parsedVendor{svg: parsed, tinted: spec.tinted}
-	vendorCache[fam] = entry
-	return entry, true
+	return vendorIcons.get(fam, func() *ui.SVG {
+		data, err := vendorFS.ReadFile("vendors/" + spec.file)
+		if err != nil {
+			return nil
+		}
+		svg, _ := ui.ParseSVG(data)
+		return svg
+	}), spec.tinted
 }
 
 func VendorLogo(provider string, size float32) ui.Element {
-	if entry, ok := lookupVendorSVG(provider); ok {
-		if entry.tinted {
-			col := s.Palette.Text
-			return ui.Box().Style(s.Width(size), s.Height(size), s.NoShrink(true)).Draw(func(p *ui.Painter, r ui.Rect) {
-				p.Icon(entry.svg, r, col)
-			})
+	if svg, tinted := lookupVendorSVG(provider); svg != nil {
+		if tinted {
+			return svgIcon(svg, size, s.Palette.Text)
 		}
-		return ui.Image(entry.svg).Style(s.Width(size), s.Height(size), s.NoShrink(true))
+		return ui.Image(svg).Style(s.Width(size), s.Height(size), s.NoShrink(true))
 	}
 	label := VendorDisplayName(provider)
 	initial := "?"

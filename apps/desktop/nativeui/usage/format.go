@@ -90,10 +90,6 @@ func currencySymbol(cur string) string {
 	}
 }
 
-func formatMicroUSD(micro int64) string {
-	return formatMoney(micro, "USD", 1)
-}
-
 func formatMoney(micro int64, currency string, cnyRate float64) string {
 	cur := normalizeCurrency(currency)
 	sym := currencySymbol(cur)
@@ -379,10 +375,6 @@ func bucketTotalTokens(b gateway.UsageBucket) int64 {
 	return b.InputTokens + b.OutputTokens + b.CacheReadTokens + b.CacheWriteTokens
 }
 
-func bucketCostLabel(costMode string, billed, equiv int64) string {
-	return bucketCostLabelIn(costMode, billed, equiv, "USD", 1)
-}
-
 func bucketCostLabelIn(costMode string, billed, equiv int64, currency string, cnyRate float64) string {
 	primary, secondary := displayCost(costMode, billed, equiv)
 	if secondary > 0 {
@@ -409,21 +401,6 @@ func sourceChip(source string) (label string, fg, bg s.Color, ok bool) {
 	default:
 		return "", s.Transparent, s.Transparent, false
 	}
-}
-
-func padHeatmap(days []gateway.UsageHeatDay, weeks int) []gateway.UsageHeatDay {
-	total := weeks * 7
-	if total <= 0 {
-		return nil
-	}
-	out := make([]gateway.UsageHeatDay, total)
-	if len(days) >= total {
-		copy(out, days[len(days)-total:])
-		return out
-	}
-	offset := total - len(days)
-	copy(out[offset:], days)
-	return out
 }
 
 func heatLevelColor(level int) s.Color {

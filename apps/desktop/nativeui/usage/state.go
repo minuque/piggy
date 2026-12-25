@@ -156,10 +156,6 @@ func (st *State) Load(hub *session.Hub) {
 	}()
 }
 
-func (st *State) PreloadQuotas(hub *session.Hub) {
-	st.LoadQuotas(hub, false)
-}
-
 func (st *State) SchedulePreloadQuotas(hub *session.Hub, delay time.Duration) {
 	if hub == nil || hub.Client == nil || st.quotasInFlight || st.preloadTimer != nil {
 		return
