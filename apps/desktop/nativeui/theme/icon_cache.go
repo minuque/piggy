@@ -5,6 +5,7 @@ import "sync"
 type iconCache[T any] struct {
 	mu    sync.Mutex
 	icons map[string]T
+	limit int
 }
 
 func (c *iconCache[T]) get(name string, load func() T) T {
@@ -14,7 +15,7 @@ func (c *iconCache[T]) get(name string, load func() T) T {
 		return icon
 	}
 	icon := load()
-	if c.icons == nil {
+	if c.icons == nil || c.limit > 0 && len(c.icons) >= c.limit {
 		c.icons = map[string]T{}
 	}
 	c.icons[name] = icon

@@ -1,9 +1,7 @@
 package theme
 
 import (
-	"encoding/base64"
 	"strings"
-	"sync"
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -71,10 +69,11 @@ var projectGlyphBodies = map[string]string{
 	"flask":     `<path d="M10 2v7.527a2 2 0 0 1-.211.896L4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45l-5.069-10.127A2 2 0 0 1 14 9.527V2"/><path d="M8.5 2h7"/>`,
 }
 
+const projectImageMaxSide = 256
+
 var (
-	projectGlyphs   iconCache[*ui.SVG]
-	projectImgMu    sync.Mutex
-	projectImgCache map[string]ui.ImageSource
+	projectGlyphs iconCache[*ui.SVG]
+	projectImages = iconCache[ui.ImageSource]{limit: 64}
 )
 
 func lookupProjectGlyph(name string) *ui.SVG {
@@ -86,45 +85,22 @@ func lookupProjectGlyph(name string) *ui.SVG {
 }
 
 func lookupProjectImage(dataURL string) ui.ImageSource {
-	trimmed := strings.TrimSpace(dataURL)
-	if trimmed == "" {
+	return projectImages.get(dataURL, func() ui.ImageSource {
+		mimeType, data, err := ParseDataURL(dataURL)
+		if err != nil {
+			return nil
+		}
+		if strings.Contains(mimeType, "svg") {
+			if svg, err := ui.ParseSVG(data); err == nil {
+				return svg
+			}
+			return nil
+		}
+		if bitmap, err := ui.DecodeBitmapScaled(data, projectImageMaxSide); err == nil {
+			return bitmap
+		}
 		return nil
-	}
-	projectImgMu.Lock()
-	defer projectImgMu.Unlock()
-	if projectImgCache == nil {
-		projectImgCache = make(map[string]ui.ImageSource)
-	}
-	if src, ok := projectImgCache[trimmed]; ok {
-		return src
-	}
-	comma := strings.IndexByte(trimmed, ',')
-	if comma <= 0 {
-		return nil
-	}
-	header := strings.ToLower(trimmed[:comma])
-	payload := trimmed[comma+1:]
-	raw, err := base64.StdEncoding.DecodeString(payload)
-	if err != nil {
-		raw, err = base64.RawStdEncoding.DecodeString(payload)
-	}
-	if err != nil || len(raw) == 0 {
-		return nil
-	}
-	var src ui.ImageSource
-	if strings.Contains(header, "svg") {
-		src, err = ui.ParseSVG(raw)
-	} else {
-		src, err = ui.DecodeBitmap(raw)
-	}
-	if err != nil || src == nil {
-		return nil
-	}
-	if len(projectImgCache) > 64 {
-		clear(projectImgCache)
-	}
-	projectImgCache[trimmed] = src
-	return src
+	})
 }
 
 func ProjectGlyph(name string, size float32, col style.Color) ui.Element {
