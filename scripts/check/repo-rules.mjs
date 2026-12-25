@@ -11,6 +11,67 @@ const EXACT_VERSION =
   /^(?:(?:npm:(?:@[\w.-]+\/)?[\w.-]+@)?\d+\.\d+\.\d+(?:-[\w.]+)?|workspace:.+|catalog:.*)$/
 const EXTENSION_DIR_PREFIX = "packages/extensions/src/"
 const EXTENSION_DIAGRAM_REF = /!\[[^\]]*\]\(\.\/diagram\.svg\)/
+const CODEMAP = "docs/CODEMAP.md"
+const DOC_MAX_KB = {
+  "AGENTS.md": 3,
+  "docs/PRODUCT.md": 4,
+  "docs/DESIGN.md": 6,
+  "docs/CODEBASE.md": 10,
+  [CODEMAP]: 4,
+}
+
+function codeTokens(text) {
+  return [...text.matchAll(/`([^`\n]+)`/g)].map((match) => match[1])
+}
+
+function auditCodemap(text, files) {
+  const problems = []
+  const paths = files
+    .filter((file) => !file.startsWith("docs/"))
+    .map((file) => `/${file.toLowerCase()}`)
+  const rows = text
+    .split(/\r?\n/)
+    .map((line) => line.split("|").map((cell) => cell.trim()))
+    .filter((cells) => cells.length === 5 && codeTokens(cells[2]).length > 0)
+
+  if (rows.length === 0) problems.push(`${CODEMAP}: 没有读到「功能 | 搜索词 | 搜不到的」表格`)
+
+  for (const [, feature, words] of rows) {
+    for (const word of codeTokens(words)) {
+      if (!paths.some((path) => path.includes(word.toLowerCase())))
+        problems.push(`${CODEMAP}: 「${feature}」的搜索词 ${word} 搜不到任何文件`)
+    }
+  }
+
+  const searchWords = new Set(rows.flatMap((cells) => codeTokens(cells[2])))
+
+  for (const token of new Set(codeTokens(text))) {
+    if (searchWords.has(token) || token.includes(" ") || !token.includes("/")) continue
+    const exists = token.endsWith("/")
+      ? files.some((file) => file.startsWith(token))
+      : files.includes(token)
+    if (!exists) problems.push(`${CODEMAP}: 路径 ${token} 不存在`)
+  }
+
+  return problems
+}
+
+function auditDocs(fileSet, files, read) {
+  const problems = []
+
+  for (const [doc, maxKb] of Object.entries(DOC_MAX_KB)) {
+    if (!fileSet.has(doc)) continue
+    const bytes = Buffer.byteLength(read(doc).replaceAll("\r\n", "\n"))
+    if (bytes > maxKb * 1024)
+      problems.push(
+        `${doc}: ${(bytes / 1024).toFixed(1)}KB，上限 ${maxKb}KB；先删掉或合并旧条目，调高上限要用户同意`,
+      )
+  }
+
+  if (fileSet.has(CODEMAP)) problems.push(...auditCodemap(read(CODEMAP), files))
+
+  return problems
+}
 
 /**
  * @param {{ files: string[], read: (file: string) => string, isDir: (dir: string) => boolean }} repo
@@ -86,6 +147,8 @@ export function auditRepo({ files, read }) {
       }
     }
   }
+
+  problems.push(...auditDocs(fileSet, files, read))
 
   return problems
 }

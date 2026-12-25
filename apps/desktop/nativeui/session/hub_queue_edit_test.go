@@ -62,6 +62,16 @@ func editHub(t *testing.T, client gateway.GatewayClient) (*Hub, *Bucket) {
 	return hub, b
 }
 
+func queueUI(hub *Hub) func() {
+	ui := make(chan func(), 8)
+	hub.Hooks.RunUI = func(fn func()) { ui <- fn }
+	return func() {
+		for hub.EditingQueue() {
+			(<-ui)()
+		}
+	}
+}
+
 func TestQueueEditParksDraftAndCancelRestoresIt(t *testing.T) {
 	hub, _ := editHub(t, &stubEditClient{})
 
@@ -91,11 +101,12 @@ func TestQueueEditParksDraftAndCancelRestoresIt(t *testing.T) {
 func TestQueueEditSaveReplacesInPlace(t *testing.T) {
 	client := &stubEditClient{}
 	hub, _ := editHub(t, client)
+	settle := queueUI(hub)
 
 	hub.BeginQueueEdit("q1")
 	hub.RemoveAttachments(hub.Attachments[0].Key)
 	hub.SubmitTextWithMode("first, revised", false)
-	waitFor(t, func() bool { return !hub.EditingQueue() })
+	settle()
 
 	calls := client.Calls()
 	if len(calls) != 1 || calls[0].queueID != "q1" || calls[0].message != "first, revised" || len(calls[0].keep) != 0 || calls[0].batch != "" {
@@ -109,10 +120,11 @@ func TestQueueEditSaveReplacesInPlace(t *testing.T) {
 func TestQueueEditKeepsAttachmentsOnSave(t *testing.T) {
 	client := &stubEditClient{}
 	hub, _ := editHub(t, client)
+	settle := queueUI(hub)
 
 	hub.BeginQueueEdit("q1")
 	hub.SubmitTextWithMode("first", false)
-	waitFor(t, func() bool { return !hub.EditingQueue() })
+	settle()
 	if calls := client.Calls(); len(calls) != 1 || !slices.Equal(calls[0].keep, []string{"img-1"}) {
 		t.Fatalf("unremoved attachments should be kept, got %+v", calls)
 	}

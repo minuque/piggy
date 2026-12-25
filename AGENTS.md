@@ -1,7 +1,7 @@
 # AGENTS.md
 
-- 不知道代码在哪先查 [`docs/CODEMAP.md`](docs/CODEMAP.md)（增删目录后跑 `pnpm codemap`）；改 UI 前读 [`docs/DESIGN.md`](docs/DESIGN.md)；加功能或做取舍前读 [`docs/PRODUCT.md`](docs/PRODUCT.md)；改网关、会话、扩展或测试前读 [`docs/CODEBASE.md`](docs/CODEBASE.md) 对应小节。
-- 往文档里加内容先过 `docs/CODEBASE.md` 开头的收录标准，能改旧条目就不新增。
+- 不知道代码在哪先查 [`docs/CODEMAP.md`](docs/CODEMAP.md)里的搜索词；新增功能沿用统一命名，名字看不出关系的文件才登记；改 UI 前读 [`docs/DESIGN.md`](docs/DESIGN.md)；加功能或做取舍前读 [`docs/PRODUCT.md`](docs/PRODUCT.md)；改网关、会话、扩展或测试前读 [`docs/CODEBASE.md`](docs/CODEBASE.md) 对应小节。
+- 文档只写搜不到、也测不了的内容，能改旧条目就不新增；超过体积上限先删旧的，调高上限或改 `docs/PRODUCT.md` 要用户同意。
 
 ## 工作方式
 
