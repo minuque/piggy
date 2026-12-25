@@ -22,7 +22,6 @@ export {
   patchModelCompactionOverride,
   patchPiSettings,
   patchScopedPiSettings,
-  piSettingsFile,
   PI_SETTINGS_DEFAULTS,
   readPiSettings,
   readScopedPiSettings,
@@ -57,6 +56,7 @@ export {
   settingsWithoutPackages,
   type ResourceLoaderOptions,
 } from "./resource-loader.js"
+export { piSettingsFile } from "./settings-file.js"
 export { defaultToolNames, shellToolsOption } from "./shell-tools.js"
 export {
   isKnownSkillPath,

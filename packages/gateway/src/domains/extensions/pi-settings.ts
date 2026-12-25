@@ -1,24 +1,18 @@
-import { existsSync } from "node:fs"
-import { readFile } from "node:fs/promises"
-import { join } from "node:path"
 import { getShellConfig } from "@earendil-works/pi-coding-agent"
 import type { AgentConfigScope, PiSettingsView, PiTimeoutSetting } from "@piggy/protocol"
 
-import { writeTextAtomic } from "../../infra/piggy-file.js"
 import {
   applyModelCompactionOverride,
   applyPiSettingsPatch,
   CACHE_WARMING_MODES,
   CODEMODE_MODES,
   isRecord,
-  PiSettingsError,
   STEERING_MODES,
   THINKING_LEVELS,
   TRANSPORTS,
   validatePiSettingsPatch,
 } from "./pi-settings-patch.js"
-
-export { PiSettingsError }
+import { piSettingsFile, readSettingsFile, updateSettingsFile } from "./settings-file.js"
 
 export const PI_SETTINGS_DEFAULTS: Omit<PiSettingsView, "file" | "defaultShellPath"> = {
   defaultProvider: "",
@@ -80,8 +74,6 @@ export function resolveDefaultShellPath(): string | null {
 
   return cachedDefaultShellPath
 }
-
-const writeQueues = new Map<string, Promise<unknown>>()
 
 function enumOf<T extends string>(value: unknown, allowed: ReadonlySet<T>, fallback: T): T {
   return typeof value === "string" && allowed.has(value as T) ? (value as T) : fallback
@@ -196,44 +188,6 @@ function projectPiSettings(file: string, raw: Record<string, unknown>): PiSettin
   }
 }
 
-async function readRawSettings(
-  file: string,
-): Promise<{ parsed: Record<string, unknown>; indent: string }> {
-  if (!existsSync(file)) return { parsed: {}, indent: "  " }
-  const text = await readFile(file, "utf8")
-  const clean = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text
-  const indent = (clean && /^([ \t]+)\S/m.exec(clean)?.[1]) || "  "
-  let parsed: unknown
-
-  try {
-    parsed = JSON.parse(clean)
-  } catch {
-    throw new PiSettingsError(409, "INVALID_SETTINGS_JSON")
-  }
-
-  if (!isRecord(parsed)) throw new PiSettingsError(409, "INVALID_SETTINGS_JSON")
-  return { parsed, indent }
-}
-
-function enqueueWrite<T>(file: string, fn: () => Promise<T>): Promise<T> {
-  const prev = writeQueues.get(file) ?? Promise.resolve()
-  const next = prev.catch(() => undefined).then(fn)
-  const settled = next.then(
-    () => undefined,
-    () => undefined,
-  )
-
-  writeQueues.set(file, settled)
-  void settled.finally(() => {
-    if (writeQueues.get(file) === settled) writeQueues.delete(file)
-  })
-  return next
-}
-
-export function piSettingsFile(agentDir: string, scope: AgentConfigScope = "global"): string {
-  return scope === "global" ? join(agentDir, "settings.json") : join(scope, ".pi", "settings.json")
-}
-
 function mergeSettingsRaw(
   globalRaw: Record<string, unknown>,
   projectRaw: Record<string, unknown>,
@@ -285,18 +239,21 @@ export async function readScopedPiSettings(
   agentDir: string,
   scope: AgentConfigScope,
 ): Promise<PiSettingsView> {
-  const globalFile = piSettingsFile(agentDir, "global")
-  const { parsed: globalRaw } = await readRawSettings(globalFile)
+  return scopedView(agentDir, scope, await readSettingsFile(piSettingsFile(agentDir, scope)))
+}
 
-  if (scope === "global") return projectPiSettings(globalFile, globalRaw)
-
-  const projectFile = piSettingsFile(agentDir, scope)
-  const { parsed: projectRaw } = await readRawSettings(projectFile)
-  const view = projectPiSettings(projectFile, mergeSettingsRaw(globalRaw, projectRaw))
+async function scopedView(
+  agentDir: string,
+  scope: AgentConfigScope,
+  raw: Record<string, unknown>,
+): Promise<PiSettingsView> {
+  const file = piSettingsFile(agentDir, scope)
+  if (scope === "global") return projectPiSettings(file, raw)
+  const globalRaw = await readSettingsFile(piSettingsFile(agentDir))
   return {
-    ...view,
-    overridden: collectOverriddenKeys(projectRaw),
-    projectTools: toolsOf(projectRaw.defaultTools),
+    ...projectPiSettings(file, mergeSettingsRaw(globalRaw, raw)),
+    overridden: collectOverriddenKeys(raw),
+    projectTools: toolsOf(raw.defaultTools),
   }
 }
 
@@ -312,25 +269,11 @@ export async function patchScopedPiSettings(
   scope: AgentConfigScope,
   rawPatch: unknown,
 ): Promise<PiSettingsView> {
-  const isProject = scope !== "global"
-  const patch = validatePiSettingsPatch(rawPatch, { projectScope: isProject })
-  const file = piSettingsFile(agentDir, scope)
-
-  return enqueueWrite(file, async () => {
-    const { parsed, indent } = await readRawSettings(file)
-    const next = applyPiSettingsPatch(parsed, patch)
-
-    await writeTextAtomic(file, `${JSON.stringify(next, null, indent)}\n`)
-
-    if (!isProject) return projectPiSettings(file, next)
-    const { parsed: globalRaw } = await readRawSettings(piSettingsFile(agentDir, "global"))
-    const view = projectPiSettings(file, mergeSettingsRaw(globalRaw, next))
-    return {
-      ...view,
-      overridden: collectOverriddenKeys(next),
-      projectTools: toolsOf(next.defaultTools),
-    }
-  })
+  const patch = validatePiSettingsPatch(rawPatch, { projectScope: scope !== "global" })
+  const next = await updateSettingsFile(piSettingsFile(agentDir, scope), (settings) =>
+    applyPiSettingsPatch(settings, patch),
+  )
+  return scopedView(agentDir, scope, next)
 }
 
 export async function patchModelCompactionOverride(
@@ -338,13 +281,7 @@ export async function patchModelCompactionOverride(
   modelKey: string,
   patch: { reserveTokens?: number | null; keepRecentTokens?: number | null },
 ): Promise<void> {
-  const file = piSettingsFile(agentDir)
-
-  await enqueueWrite(file, async () => {
-    const { parsed, indent } = await readRawSettings(file)
-    const next = applyModelCompactionOverride(parsed, modelKey, patch)
-
-    if (!existsSync(file) && Object.keys(next).length === 0) return
-    await writeTextAtomic(file, `${JSON.stringify(next, null, indent)}\n`)
-  })
+  await updateSettingsFile(piSettingsFile(agentDir), (settings) =>
+    applyModelCompactionOverride(settings, modelKey, patch),
+  )
 }
