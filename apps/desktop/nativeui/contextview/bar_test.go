@@ -76,11 +76,11 @@ func TestPreviewRowsAllTabAndSearch(t *testing.T) {
 			{Bucket: "mcpTools", Kind: "onDemand", Label: "mcp__docs", Tokens: 0, Content: "- mcp__docs__a\n- mcp__docs__b"},
 		},
 	}
-	all := previewRows(p, previewTabAll, previewBySize, "")
+	all := previewRows(newPreviewIndex(p), previewTabAll, previewBySize, "")
 	if len(all) != 3 || all[0].item.Label != "ask_user" || !all[0].showDot {
 		t.Fatalf("all by size = %+v", all)
 	}
-	filtered := previewRows(p, previewTabAll, previewInOrder, "piggy")
+	filtered := previewRows(newPreviewIndex(p), previewTabAll, previewInOrder, "piggy")
 	if len(filtered) != 1 || filtered[0].item.Label != "ask_user" {
 		t.Fatalf("filtered by source = %+v", filtered)
 	}
@@ -124,7 +124,7 @@ func TestPreviewMarkdownFormatsSectionsAndToolCalls(t *testing.T) {
 			{Bucket: "skills", Kind: "skill", Label: "show-me", Tokens: 50, Content: "<skill><name>show-me</name></skill>"},
 		},
 	}
-	ordered := previewRows(p, "skills", previewInOrder, "")
+	ordered := previewRows(newPreviewIndex(p), "skills", previewInOrder, "")
 	if len(ordered) != 2 || ordered[0].item.Kind != "skill" || ordered[1].item.Kind != "section" {
 		t.Fatalf("skills order should put actual skills before preamble: %+v", ordered)
 	}

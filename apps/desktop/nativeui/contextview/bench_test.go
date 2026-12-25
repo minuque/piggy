@@ -26,14 +26,12 @@ func benchPreview(items int) *gateway.ContextUsagePreview {
 
 func BenchmarkPreviewKeystroke(b *testing.B) {
 	p := benchPreview(1000)
+	x := newPreviewIndex(p)
 	queries := []string{"z", "zq", "zqx", "item 99"}
 	i := 0
 	b.ReportAllocs()
 	for b.Loop() {
-		q := queries[i%len(queries)]
-		for range 3 {
-			previewRows(p, previewTabAll, previewInOrder, q)
-		}
+		previewRows(x, previewTabAll, previewInOrder, queries[i%len(queries)])
 		i++
 	}
 }
@@ -42,9 +40,6 @@ func BenchmarkPreviewTabBar(b *testing.B) {
 	p := benchPreview(1000)
 	b.ReportAllocs()
 	for b.Loop() {
-		for _, g := range contextGroups(nil) {
-			previewTabTokens(p, g.key)
-			previewTabHasChanges(p, g.key)
-		}
+		newPreviewIndex(p)
 	}
 }
