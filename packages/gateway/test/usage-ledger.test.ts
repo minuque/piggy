@@ -1,10 +1,11 @@
-import { appendFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { appendFileSync, mkdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs"
 import { mkdtemp } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { DatabaseSync } from "node:sqlite"
 import { afterEach, expect, it } from "vitest"
 import { ColumnTable } from "../src/domains/usage/column-table.js"
+import { FileMemo } from "../src/domains/usage/file-memo.js"
 import { UsageService } from "../src/domains/usage/index.js"
 
 const dirs: string[] = []
@@ -178,8 +179,27 @@ it("remembers a rewritten price file even when its size is unchanged", async () 
   await service.setModelPrice("openai/gpt-5", { input: 1, output: 1 })
   const path = join(root, "home", "usage-pricing.json")
   expect(service.getSettings().models["openai/gpt-5"]?.input).toBe(1)
-  writeFileSync(path, readFileSync(path, "utf8").replace('"input": 1', '"input": 7'))
-  expect(service.getSettings().models["openai/gpt-5"]?.input).toBe(7)
+
+  for (const next of [2, 3, 4, 5, 6, 7, 8, 9]) {
+    const raw = readFileSync(path, "utf8").replace(/"input": \d/, `"input": ${next}`)
+    writeFileSync(path, raw)
+    expect(service.getSettings().models["openai/gpt-5"]?.input).toBe(next)
+  }
+
+  let parses = 0
+  const memo = new FileMemo((text) => {
+    parses += 1
+    return text ?? ""
+  })
+  const aged = new Date(Date.now() - 10_000)
+  utimesSync(path, aged, aged)
+  const first = memo.read(path)
+  const second = memo.read(path)
+  expect(second).toBe(first)
+  expect(parses).toBe(1)
+  writeFileSync(path, readFileSync(path, "utf8").replace(/"input": \d/, '"input": 1'))
+  expect(memo.read(path).value).toContain('"input": 1')
+  expect(parses).toBe(2)
 })
 
 it("orders late rows by time and keeps ties in arrival order", () => {

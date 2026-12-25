@@ -1,5 +1,5 @@
-import { readFileSync, statSync } from "node:fs"
 import { join } from "node:path"
+import { FileMemo } from "./file-memo.js"
 import { BUILTIN_FALLBACK_PRICES, loadModelsDevCache, modelsDevFileStamp } from "./models-dev.js"
 import { DEFAULT_CNY_RATE, DEFAULT_USAGE_CURRENCY, type PricingStore } from "./pricing-store.js"
 import type { AuthKind, ComputedCost, ModelPrice, ModelRate, PricingCatalog } from "./types.js"
@@ -69,18 +69,11 @@ function builtinPrices(): Map<string, ModelPrice> {
   return cachedBuiltinPrices ?? fallbackPrices()
 }
 
-function fileStamp(path: string): string {
-  try {
-    const info = statSync(path)
-    return `${info.mtimeMs}:${info.size}`
-  } catch {
-    return "missing"
-  }
-}
+function parseJsonObject(text: string | undefined): Record<string, unknown> | undefined {
+  if (text === undefined) return undefined
 
-function readJsonObject(path: string): Record<string, unknown> | undefined {
   try {
-    const parsed: unknown = JSON.parse(readFileSync(path, "utf-8").replace(/^\uFEFF/, ""))
+    const parsed: unknown = JSON.parse(text)
     return parsed && typeof parsed === "object" && !Array.isArray(parsed)
       ? (parsed as Record<string, unknown>)
       : undefined
@@ -88,6 +81,9 @@ function readJsonObject(path: string): Record<string, unknown> | undefined {
     return undefined
   }
 }
+
+const authFile = new FileMemo(parseJsonObject)
+const modelsFile = new FileMemo(parseJsonObject)
 
 export function stripSafeModelSuffixes(modelId: string): string {
   let current = modelId.trim().toLowerCase()
@@ -177,9 +173,8 @@ export function buildPriceCandidates(provider: string, model: string): string[] 
   return out
 }
 
-function loadAuthKinds(agentDir: string): Map<string, AuthKind> {
+function loadAuthKinds(raw: Record<string, unknown> | undefined): Map<string, AuthKind> {
   const result = new Map<string, AuthKind>()
-  const raw = readJsonObject(join(agentDir, "auth.json"))
 
   if (!raw) return result
 
@@ -207,11 +202,10 @@ function loadAuthKinds(agentDir: string): Map<string, AuthKind> {
 }
 
 function loadModelsJsonPrices(
-  agentDir: string,
+  raw: Record<string, unknown> | undefined,
   baseLookup: Map<string, ModelPrice>,
 ): Map<string, ModelPrice> {
   const prices = new Map<string, ModelPrice>()
-  const raw = readJsonObject(join(agentDir, "models.json"))
   const providers = raw?.providers
 
   if (!providers || typeof providers !== "object" || Array.isArray(providers)) return prices
@@ -269,8 +263,8 @@ export function loadPricingCatalog(
   agentDir: string,
   options: LoadPricingCatalogOptions = {},
 ): PricingCatalog {
-  const authPath = join(agentDir, "auth.json")
-  const modelsPath = join(agentDir, "models.json")
+  const authEntry = authFile.read(join(agentDir, "auth.json"))
+  const modelsEntry = modelsFile.read(join(agentDir, "models.json"))
   const pricingStamp = options.pricingStore ? options.pricingStore.fileStamp() : "missing"
   const modelsDevStamp = options.modelsDevCachePath
     ? modelsDevFileStamp(options.modelsDevCachePath)
@@ -278,8 +272,8 @@ export function loadPricingCatalog(
   const stamp = [
     PRICING_LOGIC_VERSION,
     cachedBuiltinPrices ? "full" : "fallback",
-    fileStamp(authPath),
-    fileStamp(modelsPath),
+    authEntry.stamp,
+    modelsEntry.stamp,
     pricingStamp,
     modelsDevStamp,
   ].join("|")
@@ -289,7 +283,7 @@ export function loadPricingCatalog(
     return cachedCatalogValue
   }
 
-  const authKinds = loadAuthKinds(agentDir)
+  const authKinds = loadAuthKinds(authEntry.value)
   const builtins = builtinPrices()
   const modelsDevCache = options.modelsDevCachePath
     ? loadModelsDevCache(options.modelsDevCachePath)
@@ -298,7 +292,7 @@ export function loadPricingCatalog(
     modelsDevCache ? Object.entries(modelsDevCache.models) : [],
   )
   const baseLookup = new Map<string, ModelPrice>([...builtins, ...modelsDevPrices])
-  const modelsJsonPrices = loadModelsJsonPrices(agentDir, baseLookup)
+  const modelsJsonPrices = loadModelsJsonPrices(modelsEntry.value, baseLookup)
   const settings = options.pricingStore?.read()
   const overrides = settings?.models ?? {}
   const overridePrices = new Map<string, ModelPrice>()
