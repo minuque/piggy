@@ -200,9 +200,9 @@ func viewTaskBoxRowWithDialog(ts *theme.ThemeState, st *State, hub *session.Hub,
 			})
 		})
 		ui.TooltipBase(mainBtn, func() string { return itemMemo.Get().Title }, func(tip ui.Element) {
-			it := itemMemo.Get()
 			tip.Style(style.Padding(theme.Space2, theme.Space3), theme.TooltipSurface())
-			viewModelMetaLine(ts, it, st.ClockSig.Get())
+			itemMemo.Get()
+			viewPreviewMetaLine(ts, st, itemMemo)
 		})
 
 		ui.Show(func() bool {

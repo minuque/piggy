@@ -27,8 +27,6 @@ type ToolCallEntry struct {
 	Removed    int
 	StartedAt  int64
 	EndedAt    int64
-	HasImages  bool
-	ImageCount int
 	Images     []gateway.ContentPart
 	ImageFiles []string
 	args       map[string]any
@@ -108,20 +106,6 @@ func JoinTextParts(parts []gateway.ContentPart) string {
 		return first
 	}
 	return first + "\n" + strings.Join(more, "\n")
-}
-
-func FormatSystemEvent(ev *gateway.SystemEvent) string {
-	row, ok := buildSystemTimelineRow(gateway.TranscriptItem{Event: ev})
-	if !ok {
-		return ""
-	}
-	if row.EventTitle != "" && row.EventDetail != "" {
-		return row.EventTitle + "：" + row.EventDetail
-	}
-	if row.EventTitle != "" {
-		return row.EventTitle
-	}
-	return row.EventDetail
 }
 
 func BuildTimelineRows(items []gateway.TranscriptItem, timings []gateway.TurnTiming, toolStartedAt map[string]int64, fullOutputs map[string]gateway.TranscriptItem, livePhase, externalTurn, retrying bool) []TimelineRow {

@@ -1,7 +1,6 @@
 package transcript
 
 import (
-	"fmt"
 	"time"
 
 	"github.com/egoist/mygo"
@@ -296,6 +295,18 @@ func activityElapsedStart(st *State, turnStart int64) int64 {
 	return turnStart
 }
 
+func turnClockText(st *State, slot *RowSlot) string {
+	now := st.ClockSig.Get()
+	label := st.FormatActivityLabel(now)
+	if st.IsRetrying() {
+		return label
+	}
+	if start := activityElapsedStart(st, slot.TurnStartAt.Get()); start > 0 {
+		return label + " " + formatElapsedSec(max(int64(0), now-start))
+	}
+	return label
+}
+
 func viewTurnStatusSlot(ts *theme.ThemeState, st *State, slot *RowSlot) {
 	ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center)).Children(func() {
 		ui.Row().Style(
@@ -306,21 +317,9 @@ func viewTurnStatusSlot(ts *theme.ThemeState, st *State, slot *RowSlot) {
 			style.TextColor(style.Palette.TextMuted),
 		).Children(func() {
 			viewRetrySpinner(st)
-			kit.LiveNumberText(kit.NumberQuick, func() string {
-				now := st.ClockSig.Get()
-				label := st.FormatActivityLabel(now)
-				if st.IsRetrying() {
-					return label
-				}
-				if startMs := activityElapsedStart(st, slot.TurnStartAt.Get()); startMs > 0 {
-					elapsed := max(int64(0), now-startMs)
-					return fmt.Sprintf("%s %s", label, formatElapsedSec(elapsed))
-				}
-				return label
-			}, true, theme.Text(theme.TextMD), style.SingleLine(true), style.MinWidth(0))
+			kit.LiveNumberText(kit.NumberQuick, func() string { return turnClockText(st, slot) }, true, theme.Text(theme.TextMD), style.SingleLine(true), style.MinWidth(0))
 		})
 	})
-	viewImageLightbox(ts, st)
 }
 
 func forkableEntryID(hub *session.Hub, row session.TimelineRow) string {
@@ -390,18 +389,7 @@ func viewTimelineSlotWithContext(ts *theme.ThemeState, st *State, hub *session.H
 					ui.Show(slot.Streaming, func() {
 						ui.Row().Style(style.Gap(theme.Space2), style.Align(style.Center), style.Padding(theme.SpaceHalf, 0), style.TextColor(style.Palette.TextMuted), kit.CollapseMotion()).Children(func() {
 							viewRetrySpinner(st)
-							kit.LiveNumberText(kit.NumberQuick, func() string {
-								now := st.ClockSig.Get()
-								label := st.FormatActivityLabel(now)
-								if st.IsRetrying() {
-									return label
-								}
-								if startMs := activityElapsedStart(st, slot.TurnStartAt.Get()); startMs > 0 {
-									elapsed := max(int64(0), now-startMs)
-									return fmt.Sprintf("%s %s", label, formatElapsedSec(elapsed))
-								}
-								return label
-							}, true, theme.Text(theme.TextSM), style.SingleLine(true), style.MinWidth(0))
+							kit.LiveNumberText(kit.NumberQuick, func() string { return turnClockText(st, slot) }, true, theme.Text(theme.TextSM), style.SingleLine(true), style.MinWidth(0))
 						})
 					}, func() {
 						ui.Show(func() bool { return slot.Aborted.Get() && !prevIsAbortedTools() }, func() {

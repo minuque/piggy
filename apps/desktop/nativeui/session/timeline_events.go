@@ -30,14 +30,14 @@ func cloneModelRef(m *gateway.ModelRef) *gateway.ModelRef {
 	return &cp
 }
 
-func sameModelRef(a, b *gateway.ModelRef) bool {
+func SameModelRef(a, b *gateway.ModelRef) bool {
 	if a == nil || b == nil {
 		return a == b
 	}
 	return a.Provider == b.Provider && a.ID == b.ID
 }
 
-func formatModelLabel(m *gateway.ModelRef) string {
+func ModelRefLabel(m *gateway.ModelRef) string {
 	if m == nil {
 		return ""
 	}
@@ -93,12 +93,12 @@ func buildSystemTimelineRow(it gateway.TranscriptItem) (TimelineRow, bool) {
 	}
 	switch ev.Kind {
 	case "model_change":
-		cur := formatModelLabel(ev.Model)
+		cur := ModelRefLabel(ev.Model)
 		if cur == "" {
 			return TimelineRow{}, false
 		}
 		prevRef := parsePreviousModel(ev.Previous)
-		prev := formatModelLabel(prevRef)
+		prev := ModelRefLabel(prevRef)
 		row.Role = "event"
 		row.EventTitle = locales.EventModelChange()
 		if prev != "" && prev != cur {
@@ -283,7 +283,7 @@ func appendSystemRow(rows []TimelineRow, next TimelineRow) []TimelineRow {
 			merged.From = prev.From
 			merged.To = cur.To
 		}
-		modelChanged := merged.From.Model != nil && merged.To.Model != nil && !sameModelRef(merged.From.Model, merged.To.Model)
+		modelChanged := merged.From.Model != nil && merged.To.Model != nil && !SameModelRef(merged.From.Model, merged.To.Model)
 		thinkingChanged := merged.From.ThinkingLevel != "" && merged.To.ThinkingLevel != "" && merged.From.ThinkingLevel != merged.To.ThinkingLevel
 		if !modelChanged && !thinkingChanged {
 			return rows[:len(rows)-1]
@@ -339,7 +339,7 @@ func filterThinkingOnlySwitches(rows []TimelineRow) []TimelineRow {
 	for _, r := range rows {
 		if r.Role == "event" && r.ModelSwitch != nil {
 			ms := r.ModelSwitch
-			modelChanged := ms.From.Model != nil && ms.To.Model != nil && !sameModelRef(ms.From.Model, ms.To.Model)
+			modelChanged := ms.From.Model != nil && ms.To.Model != nil && !SameModelRef(ms.From.Model, ms.To.Model)
 			if r.EventKind == "thinking_level_change" || (r.EventKind == "setting_change" && !modelChanged) {
 				continue
 			}

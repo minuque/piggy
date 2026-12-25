@@ -21,10 +21,6 @@ var (
 	lightboxCheckerB = theme.MediaCheckerB
 )
 
-func computeFittedImageSize(imgW, imgH, maxW, maxH float32) (float32, float32, float32) {
-	return computeFittedMediaSize(imgW, imgH, maxW, maxH, 1)
-}
-
 func computeFittedMediaSize(imgW, imgH, maxW, maxH, maxFit float32) (float32, float32, float32) {
 	if imgW <= 0 || imgH <= 0 {
 		w := min(float32(480), max(float32(160), maxW*0.7))

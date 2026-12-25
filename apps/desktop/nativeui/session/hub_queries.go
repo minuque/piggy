@@ -50,14 +50,6 @@ func (h *Hub) SyncCloseGuard() {
 	}
 }
 
-func (h *Hub) ActiveTimings() []gateway.TurnTiming {
-	b := h.PeekBucket(h.ActiveSessionID)
-	if b == nil {
-		return nil
-	}
-	return b.Timings
-}
-
 func (h *Hub) ActiveExternalTurn() bool {
 	b := h.PeekBucket(h.ActiveSessionID)
 	if b == nil {
@@ -174,14 +166,4 @@ func ProjectName(cwd string) string {
 		return cwd
 	}
 	return base
-}
-
-func (h *Hub) ChildSessionsOf(parentID string) []gateway.SessionMetadata {
-	var out []gateway.SessionMetadata
-	for _, s := range h.Sessions {
-		if s.ParentSessionID == parentID {
-			out = append(out, s)
-		}
-	}
-	return out
 }

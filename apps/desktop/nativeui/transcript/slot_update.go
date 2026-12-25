@@ -74,19 +74,12 @@ func sameToolsRow(a, b session.TimelineRow) bool {
 		slices.Equal(a.Steps, b.Steps)
 }
 
-func modelRefEqual(a, b *gateway.ModelRef) bool {
-	if a == nil || b == nil {
-		return a == b
-	}
-	return a.Provider == b.Provider && a.ID == b.ID
-}
-
 func modelSwitchEqual(a, b *session.ModelSwitchEvent) bool {
 	if a == nil || b == nil {
 		return a == b
 	}
-	return modelRefEqual(a.From.Model, b.From.Model) &&
-		modelRefEqual(a.To.Model, b.To.Model) &&
+	return session.SameModelRef(a.From.Model, b.From.Model) &&
+		session.SameModelRef(a.To.Model, b.To.Model) &&
 		a.From.ThinkingLevel == b.From.ThinkingLevel &&
 		a.To.ThinkingLevel == b.To.ThinkingLevel
 }

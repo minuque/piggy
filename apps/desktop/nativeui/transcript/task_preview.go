@@ -75,7 +75,7 @@ func sameWorkItemFull(a, b session.WorkItem) bool {
 		a.StartedAt == b.StartedAt &&
 		a.UpdatedAt == b.UpdatedAt &&
 		a.EndedAt == b.EndedAt &&
-		modelRefEqual(a.Model, b.Model) &&
+		session.SameModelRef(a.Model, b.Model) &&
 		slices.Equal(a.Ports, b.Ports) &&
 		slices.Equal(a.Steps, b.Steps)
 }
@@ -229,44 +229,6 @@ func viewPreviewMetaLine(ts *theme.ThemeState, st *State, itemMemo *ui.Memo[sess
 				style.NoShrink(true),
 			)
 		})
-	})
-}
-
-func viewModelMetaLine(ts *theme.ThemeState, item session.WorkItem, nowMs int64) {
-	ui.Row().Style(style.Align(style.Center), style.Gap(theme.Space2), style.Wrap(true)).Children(func() {
-		if item.Model != nil && (item.Model.Provider != "" || item.Model.ID != "") {
-			theme.ModelLogo(item.Model.Provider, item.Model.ID, 14)
-			ui.Text(item.ModelName).Style(
-				theme.Text(theme.TextSM),
-				style.TextColor(style.Palette.TextMuted),
-				style.NoShrink(true),
-			)
-			if eff := formatThinkingEffort(item.ThinkingLevel); eff != "" {
-				ui.Text(eff).Style(
-					theme.Text(theme.TextSM),
-					style.TextColor(style.Palette.TextMuted),
-					style.NoShrink(true),
-				)
-			}
-			ui.Text("·").Style(theme.Text(theme.TextSM), style.TextColor(style.Palette.TextMuted))
-		}
-		stCol := style.Palette.TextMuted
-		if item.Status == session.WorkFailed {
-			stCol = style.Palette.Danger
-		} else if item.Status == session.WorkWaiting {
-			stCol = style.Palette.Warning
-		}
-		ui.Text(workStatusLabel(item.Status)).Style(theme.Text(theme.TextSM), style.TextColor(stCol), style.NoShrink(true))
-		if dur := workDurationText(item, nowMs); dur != "" {
-			ui.Text("·").Style(theme.Text(theme.TextSM), style.TextColor(style.Palette.TextMuted))
-			ui.Text(dur).Style(
-				style.Font(ts.BodyFont),
-				theme.Text(theme.TextSM),
-				style.TextColor(style.Palette.TextMuted),
-				style.FontFeatures("tnum"),
-				style.NoShrink(true),
-			)
-		}
 	})
 }
 
