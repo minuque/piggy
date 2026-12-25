@@ -13,7 +13,7 @@ type RetryAttempt struct {
 }
 
 func foldRetryArcs(rows []TimelineRow, retrying bool) []TimelineRow {
-	out := make([]TimelineRow, 0, len(rows))
+	out := rows[:0]
 	for i := 0; i < len(rows); {
 		r := rows[i]
 		if r.Role != "assistant" || !r.IsError {

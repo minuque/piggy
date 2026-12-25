@@ -98,6 +98,7 @@ func (h *Hub) LoadFullToolOutput(itemID string) {
 		h.RunUI(func() {
 			if b := h.PeekBucket(sessionID); b != nil {
 				b.FullToolOutputs[itemID] = *full
+				b.outputsRev++
 				if h.ActiveSessionID == sessionID {
 					h.emitTimelineChanged()
 				}

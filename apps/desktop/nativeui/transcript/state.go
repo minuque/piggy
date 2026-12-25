@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/egoist/mygo/i18n"
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown"
@@ -34,6 +35,7 @@ type RowSlot struct {
 	Aborted       *ui.Signal[bool]
 	ErrorMessage  *ui.Signal[string]
 	body          *markdown.ViewElement
+	live          bool
 	flying        bool
 	animateEnter  bool
 }
@@ -44,6 +46,7 @@ func newRowSlot(r session.TimelineRow) *RowSlot {
 		ID:            r.ID,
 		Role:          r.Role,
 		InitStreaming: r.Streaming,
+		live:          r.Live || r.Streaming,
 		Row:           ui.NewSignalFunc(r, nil),
 		Text:          ui.NewSignal(r.Text),
 		Done:          ui.NewSignal(!r.Streaming),
@@ -234,7 +237,7 @@ func (s *State) SyncStream(hub *session.Hub) {
 	p := s.activePane
 	n := len(hub.TranscriptItems)
 	if n > 0 && n == p.lastSrcLen && p.lastSlot != nil && p.lastSlot.Role == "assistant" {
-		last := hub.TranscriptItems[n-1]
+		last := &hub.TranscriptItems[n-1]
 		if last.ID == p.lastItemID &&
 			last.Role == "assistant" &&
 			last.Status == "streaming" &&
@@ -252,84 +255,73 @@ func (s *State) SyncStream(hub *session.Hub) {
 
 func (s *State) SyncRows(hub *session.Hub) {
 	p := s.activePane
-	var toolStarts map[string]int64
-	var fullOutputs map[string]gateway.TranscriptItem
-	var timings []gateway.TurnTiming
-	hasOlder := false
-	if b := hub.PeekBucket(hub.ActiveSessionID); b != nil {
-		toolStarts = b.ToolStartedAt
-		fullOutputs = b.FullToolOutputs
-		timings = b.Timings
-		hasOlder = b.HasMore
-	}
-	phase := hub.CurrentPhase()
-	retrying := phase == "retry"
-	if hub.Transcript != nil && hub.Transcript.Snapshot.Activity != nil && hub.Transcript.Snapshot.Activity.Kind == "retry" {
-		retrying = true
-	}
-	rows := session.BuildTimelineRows(hub.TranscriptItems, timings, toolStarts, fullOutputs, phase == "turn", hub.ActiveExternalTurn(), retrying)
-	if hub.HideThinkingBlock {
-		rows = session.FilterHiddenThinking(rows)
-	}
+	rows, kept := p.timeline.Sync(hub, i18n.Locale())
 
 	lastBusy := len(rows) > 0 && (rows[len(rows)-1].Streaming || (rows[len(rows)-1].Role == "tools" && rows[len(rows)-1].Live))
 	hasActivity := hub.Transcript != nil && hub.Transcript.Snapshot.Activity != nil
 	hasExtWorking := strings.TrimSpace(hub.ExtWorkingMessage) != ""
-	showTurnTail := (phase == "turn" || hasActivity || hasExtWorking) && !lastBusy
-	hasOlder = hasOlder && len(rows) > 0
+	showTurnTail := (hub.CurrentPhase() == "turn" || hasActivity || hasExtWorking) && !lastBusy
+	bucket := hub.PeekBucket(hub.ActiveSessionID)
 	lead := 0
-	if hasOlder {
+	if bucket != nil && bucket.HasMore && len(rows) > 0 {
 		lead = 1
-	}
-	total := lead + len(rows)
-	if showTurnTail {
-		total++
 	}
 
 	wasHydrated := p.hydrated
-	prevSlots := make(map[*RowSlot]struct{}, len(p.slots))
-	for _, sl := range p.slots {
-		prevSlots[sl] = struct{}{}
+	if lead != p.lead || lead+kept > len(p.slots) {
+		kept = 0
 	}
-
-	next := make([]*RowSlot, 0, total)
-	seen := make(map[string]struct{}, total)
-	listChanged := len(p.slots) != total
-
-	if hasOlder {
-		next = s.appendSlot(p, next, session.TimelineRow{ID: "history-older", Role: "history-older"}, seen, &listChanged, false)
+	same := 0
+	if kept > 0 {
+		same = lead + kept
 	}
-
-	for _, r := range rows {
-		s.adoptReplacedSlot(p, hub, r)
-		next = s.appendSlot(p, next, r, seen, &listChanged, wasHydrated)
+	p.lead = lead
+	old := p.slots[same:]
+	tail := make([]*RowSlot, 0, lead+len(rows)-same+1)
+	if lead > 0 && same == 0 {
+		tail = append(tail, s.slotFor(p, session.TimelineRow{ID: "history-older", Role: "history-older"}, false))
 	}
-
+	for i := kept; i < len(rows); i++ {
+		s.adoptReplacedSlot(p, hub, &rows[i])
+		tail = append(tail, s.slotFor(p, rows[i], wasHydrated))
+	}
+	p.lastSlot = nil
+	if n := len(tail); len(rows) > 0 && n > 0 {
+		p.lastSlot = tail[n-1]
+	} else if len(rows) > 0 {
+		p.lastSlot = p.slots[same-1]
+	}
 	if showTurnTail {
-		next = s.appendSlot(p, next, session.TimelineRow{
+		tail = append(tail, s.slotFor(p, session.TimelineRow{
 			ID:          "turn-status-tail",
 			Role:        "turn-tail",
 			TurnStartAt: activeTurnStartAt(rows),
-		}, seen, &listChanged, wasHydrated)
+		}, wasHydrated))
 	}
 
-	stickToEnd := wasHydrated && len(prevSlots) > 0 && newUserRowsAtEnd(prevSlots, next)
-
-	for id := range p.slotsByID {
-		if _, ok := seen[id]; !ok {
-			delete(p.slotsByID, id)
+	stickToEnd := false
+	if !slices.Equal(old, tail) {
+		stickToEnd = wasHydrated && len(p.slots) > 0 && newUserRowsAtEnd(old, tail)
+		shown := make(map[*RowSlot]struct{}, len(tail))
+		for _, sl := range tail {
+			shown[sl] = struct{}{}
 		}
-	}
-
-	p.slots = next
-	if len(rows) > 0 {
-		p.lastSlot = next[lead+len(rows)-1]
-	} else {
-		p.lastSlot = nil
+		for _, sl := range old {
+			if _, ok := shown[sl]; !ok && p.slotsByID[sl.ID] == sl {
+				delete(p.slotsByID, sl.ID)
+			}
+		}
+		next := slices.Concat(p.slots[:same], tail)
+		p.slots = next
+		p.RowsSig.Set(next)
+		if i := slices.IndexFunc(next, func(sl *RowSlot) bool { return sl.ID == p.keepRowID }); p.keepRowID != "" && i > 1 && p.listEl != nil {
+			p.keepRowID = ""
+			p.listEl.ScrollTo(i, style.Start)
+		}
 	}
 	p.lastSrcLen = len(hub.TranscriptItems)
 	if p.lastSrcLen > 0 {
-		last := hub.TranscriptItems[p.lastSrcLen-1]
+		last := &hub.TranscriptItems[p.lastSrcLen-1]
 		p.lastItemID = last.ID
 		p.lastItemParts = len(last.Content)
 	} else {
@@ -337,13 +329,6 @@ func (s *State) SyncRows(hub *session.Hub) {
 		p.lastItemParts = 0
 	}
 
-	if listChanged {
-		p.RowsSig.Set(next)
-		if i := slices.IndexFunc(next, func(sl *RowSlot) bool { return sl.ID == p.keepRowID }); p.keepRowID != "" && i > 1 && p.listEl != nil {
-			p.keepRowID = ""
-			p.listEl.ScrollTo(i, style.Start)
-		}
-	}
 	if !wasHydrated && (len(rows) > 0 || !hub.LoadingSession) {
 		p.hydrated = true
 		if len(rows) > 1 {
@@ -356,7 +341,7 @@ func (s *State) SyncRows(hub *session.Hub) {
 	}
 }
 
-func (s *State) adoptReplacedSlot(p *SessionPane, hub *session.Hub, r session.TimelineRow) {
+func (s *State) adoptReplacedSlot(p *SessionPane, hub *session.Hub, r *session.TimelineRow) {
 	if p.slotsByID[r.ID] != nil {
 		return
 	}
@@ -377,24 +362,16 @@ func (s *State) adoptReplacedSlot(p *SessionPane, hub *session.Hub, r session.Ti
 	p.slotsByID[r.ID] = slot
 }
 
-func (s *State) appendSlot(p *SessionPane, next []*RowSlot, r session.TimelineRow, seen map[string]struct{}, changed *bool, animate bool) []*RowSlot {
-	seen[r.ID] = struct{}{}
-	slot, ok := p.slotsByID[r.ID]
-	if !ok || slot.Role != r.Role {
-		slot = newRowSlot(r)
-		slot.animateEnter = animate
-		p.slotsByID[r.ID] = slot
-		*changed = true
-		if animate && r.Role == "user" && strings.HasPrefix(r.ID, "echo-") && time.Since(time.UnixMilli(r.Timestamp)) < time.Second {
-			slot.flying = true
-		}
-	} else {
+func (s *State) slotFor(p *SessionPane, r session.TimelineRow, animate bool) *RowSlot {
+	if slot, ok := p.slotsByID[r.ID]; ok && slot.Role == r.Role {
 		slot.update(r)
+		return slot
 	}
-	if !*changed && (len(next) >= len(p.slots) || p.slots[len(next)] != slot) {
-		*changed = true
-	}
-	return append(next, slot)
+	slot := newRowSlot(r)
+	slot.animateEnter = animate
+	slot.flying = animate && r.Role == "user" && strings.HasPrefix(r.ID, "echo-") && time.Since(time.UnixMilli(r.Timestamp)) < time.Second
+	p.slotsByID[r.ID] = slot
+	return slot
 }
 
 type mdThemeKey struct {

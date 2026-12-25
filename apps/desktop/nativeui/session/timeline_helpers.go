@@ -1,6 +1,7 @@
 package session
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"path/filepath"
@@ -65,7 +66,7 @@ func toolVerb(variant, toolName string, live bool) string {
 }
 
 func parseJSONObject(raw json.RawMessage) map[string]any {
-	if len(raw) == 0 {
+	if trimmed := bytes.TrimLeft(raw, " \t\r\n"); len(trimmed) == 0 || trimmed[0] != '{' {
 		return nil
 	}
 	var m map[string]any
@@ -150,15 +151,22 @@ func diffLineCount(oldText, newText string) (int, int) {
 	return len(newLines) - start - end, len(oldLines) - start - end
 }
 
-func toolLineChange(toolName string, input json.RawMessage) (int, int) {
-	m := parseJSONObject(input)
+func countLines(text string) int {
+	n := strings.Count(text, "\n")
+	if text != "" && !strings.HasSuffix(text, "\n") {
+		n++
+	}
+	return n
+}
+
+func toolLineChange(toolName string, m map[string]any) (int, int) {
 	if m == nil {
 		return 0, 0
 	}
 	name := strings.ToLower(strings.TrimSpace(toolName))
 	if name == "write" || name == "write_file" {
 		if content, ok := m["content"].(string); ok {
-			return len(splitNonEmptyLines(content)), 0
+			return countLines(content), 0
 		}
 		return 0, 0
 	}
@@ -228,8 +236,7 @@ func readRangeSuffix(m map[string]any) string {
 	return ""
 }
 
-func toolTarget(variant string, input json.RawMessage) (string, string) {
-	m := parseJSONObject(input)
+func toolTarget(variant string, m map[string]any) (string, string) {
 	if m == nil {
 		return "", ""
 	}
@@ -391,27 +398,4 @@ func formatSeconds(sec int64) string {
 func upperFirst(s string) string {
 	r, n := utf8.DecodeRuneInString(s)
 	return string(unicode.ToUpper(r)) + s[n:]
-}
-
-func FilterHiddenThinking(rows []TimelineRow) []TimelineRow {
-	out := make([]TimelineRow, 0, len(rows))
-	for _, r := range rows {
-		if r.Role != "tools" {
-			out = append(out, r)
-			continue
-		}
-		kept := make([]ToolStep, 0, len(r.Steps))
-		for _, step := range r.Steps {
-			if step.Kind == "thought" {
-				continue
-			}
-			kept = append(kept, step)
-		}
-		if len(kept) == 0 {
-			continue
-		}
-		r.Steps = kept
-		out = append(out, r)
-	}
-	return out
 }

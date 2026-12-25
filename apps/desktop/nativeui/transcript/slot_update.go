@@ -8,6 +8,7 @@ import (
 )
 
 func (sl *RowSlot) update(r session.TimelineRow) {
+	sl.live = r.Live || r.Streaming
 	sl.Text.Set(r.Text)
 	sl.Done.Set(!r.Streaming)
 	sl.Streaming.Set(r.Streaming)
@@ -17,8 +18,10 @@ func (sl *RowSlot) update(r session.TimelineRow) {
 	sl.Aborted.Set(r.Aborted)
 	sl.ErrorMessage.Set(r.ErrorMessage)
 	switch r.Role {
-	case "tools", "turn-tail":
-		sl.Row.Set(r)
+	case "tools":
+		if !sameToolsRow(sl.Row.Peek(), r) {
+			sl.Row.Set(r)
+		}
 	case "user":
 		cur := sl.Row.Peek()
 		if cur.Text != r.Text || len(cur.Images) != len(r.Images) || cur.Timestamp != r.Timestamp {
@@ -32,7 +35,7 @@ func (sl *RowSlot) update(r session.TimelineRow) {
 			cur.EventDetail != r.EventDetail ||
 			cur.EventBody != r.EventBody ||
 			cur.Count != r.Count ||
-			!retryAttemptsEqual(cur.Attempts, r.Attempts) ||
+			!slices.Equal(cur.Attempts, r.Attempts) ||
 			len(cur.Images) != len(r.Images) ||
 			!modelSwitchEqual(cur.ModelSwitch, r.ModelSwitch) ||
 			!piggyCardEqual(cur.ExtCard, r.ExtCard) {
@@ -56,16 +59,19 @@ func (sl *RowSlot) update(r session.TimelineRow) {
 	}
 }
 
-func retryAttemptsEqual(a, b []session.RetryAttempt) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	for i := range a {
-		if a[i] != b[i] {
-			return false
-		}
-	}
-	return true
+func sameToolsRow(a, b session.TimelineRow) bool {
+	return a.SummaryLabel == b.SummaryLabel &&
+		a.RunningLabel == b.RunningLabel &&
+		a.ElapsedMs == b.ElapsedMs &&
+		a.Added == b.Added &&
+		a.Removed == b.Removed &&
+		a.FailCount == b.FailCount &&
+		a.Aborted == b.Aborted &&
+		a.IsError == b.IsError &&
+		a.Live == b.Live &&
+		a.Timestamp == b.Timestamp &&
+		a.TurnStartAt == b.TurnStartAt &&
+		slices.Equal(a.Steps, b.Steps)
 }
 
 func modelRefEqual(a, b *gateway.ModelRef) bool {
@@ -90,21 +96,10 @@ func piggyCardEqual(a, b *gateway.PiggyUICard) bool {
 		return a == b
 	}
 	if a.Version != b.Version || a.Kind != b.Kind || a.Title != b.Title ||
-		a.Badge != b.Badge || a.Tone != b.Tone || a.Body != b.Body || a.Detail != b.Detail ||
-		len(a.Items) != len(b.Items) || len(a.Files) != len(b.Files) {
+		a.Badge != b.Badge || a.Tone != b.Tone || a.Body != b.Body || a.Detail != b.Detail {
 		return false
 	}
-	for i := range a.Items {
-		if a.Items[i] != b.Items[i] {
-			return false
-		}
-	}
-	for i := range a.Files {
-		if a.Files[i] != b.Files[i] {
-			return false
-		}
-	}
-	return true
+	return slices.Equal(a.Items, b.Items) && slices.Equal(a.Files, b.Files)
 }
 
 func shellRowChanged(a, b *gateway.TranscriptItem) bool {
