@@ -1,12 +1,19 @@
 package transcript
 
 import (
+	"bytes"
+	"encoding/base64"
 	"encoding/json"
+	"image"
+	"image/color"
+	"image/png"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
+	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
@@ -36,15 +43,15 @@ func TestLiveToolKeepsItsCard(t *testing.T) {
 	}{
 		{"bash", "bash", func(text string) *session.ToolCallEntry {
 			return &session.ToolCallEntry{CallID: "c", ToolName: "bash", Variant: "command", Input: json.RawMessage(`{"command":"x"}`), Output: text, Running: true}
-		}, func() string { return st.codeCache["bash:out"].state.Buffer.String() }},
+		}, func() string { return st.codeCache["c:bash:out"].state.Buffer.String() }},
 		{"write", "write", func(text string) *session.ToolCallEntry {
 			in, _ := json.Marshal(map[string]string{"path": "a.go", "content": text})
 			return &session.ToolCallEntry{CallID: "c", ToolName: "write", Path: "a.go", Input: in, Running: true}
-		}, func() string { return st.codeCache["write"].state.Buffer.String() }},
+		}, func() string { return st.codeCache["c:write"].state.Buffer.String() }},
 		{"edit", "edit", func(text string) *session.ToolCallEntry {
 			in, _ := json.Marshal(map[string]string{"path": "a.go", "oldText": "a", "newText": text})
 			return &session.ToolCallEntry{CallID: "c", ToolName: "edit", Path: "a.go", Input: in, Running: true}
-		}, func() string { return st.diffCache["edit"].state.New.String() }},
+		}, func() string { return st.diffCache["c:edit"].state.New.String() }},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -71,5 +78,51 @@ func TestLiveToolKeepsItsCard(t *testing.T) {
 				t.Fatalf("streaming rebuilt the card %d times", builds)
 			}
 		})
+	}
+}
+
+func TestExpandedToolsStaySeparateAcrossSessions(t *testing.T) {
+	hub := session.NewHub(nil, "", session.HubHooks{})
+	pixel := func(c color.RGBA) string {
+		img := image.NewRGBA(image.Rect(0, 0, 1, 1))
+		img.Set(0, 0, c)
+		var buf bytes.Buffer
+		if err := png.Encode(&buf, img); err != nil {
+			t.Fatal(err)
+		}
+		return base64.StdEncoding.EncodeToString(buf.Bytes())
+	}
+	images := map[string]string{"sA": pixel(color.RGBA{R: 255, A: 255}), "sB": pixel(color.RGBA{B: 255, A: 255})}
+	for id, data := range images {
+		input := json.RawMessage(`{"command":"x"}`)
+		hub.ApplySessionSnapshot(gateway.SessionSnapshot{ID: id, Phase: "idle", Revision: 1, Transcript: []gateway.TranscriptItem{
+			{ID: "u-" + id, Role: "user", Content: []gateway.ContentPart{{Type: "text", Text: "跑"}}},
+			{ID: "a-" + id, Role: "assistant", Status: "complete", Content: []gateway.ContentPart{{Type: "toolCall", ToolCallID: "c-" + id, ToolName: "bash", Input: input}}},
+			{ID: "t-" + id, Role: "tool", ToolCallID: "c-" + id, ToolName: "bash", Status: "complete", Content: []gateway.ContentPart{{Type: "text", Text: "输出" + id}, {Type: "image", Data: data, MimeType: "image/png"}}},
+		}})
+		b := hub.Bucket(id)
+		b.ExpandedTools["tools:1"], b.ExpandedTools["step:tools:1:tl:0"] = true, true
+	}
+	st := NewState(hub, nil)
+	ts := theme.NewThemeState()
+	tt := ui.NewTester(func() { View(ts, st, hub, func() float32 { return 100 }) }, 900, 600)
+	defer tt.Close()
+	for _, id := range []string{"sA", "sB", "sA"} {
+		hub.ActiveSessionID = id
+		st.ActivateSession(hub, id)
+		hub.SyncActiveFromBucket()
+		st.SyncRows(hub)
+		tt.Advance(time.Second)
+	}
+	shown := make(map[string]bool)
+	for _, ce := range st.codeCache {
+		shown[ce.state.Buffer.String()] = true
+	}
+	if !shown["输出sA"] || !shown["输出sB"] {
+		t.Errorf("sessions share one output editor: %v", shown)
+	}
+	srcA := st.DecodeInlineImage(images["sA"], "image/png")
+	if srcB := st.DecodeInlineImage(images["sB"], "image/png"); srcA == nil || srcB == nil || srcA == srcB {
+		t.Errorf("different images share one source: %v %v", srcA, srcB)
 	}
 }

@@ -110,8 +110,12 @@ func followBuffer(buf *editor.Buffer, text func() string) {
 	})
 }
 
+func editorKey(key string, entry *session.ToolCallEntry) string {
+	return entry.CallID + ":" + key
+}
+
 func (s *State) outputEditor(key string, entry *session.ToolCallEntry, look codeLook) *editor.State {
-	key += ":out"
+	key = editorKey(key, entry) + ":out"
 	text := toolOutputText(entry)
 	ce, ok := s.codeCache[key]
 	if !ok {

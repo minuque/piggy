@@ -87,6 +87,7 @@ func editToolFallbackTexts(entry *session.ToolCallEntry) (string, string, bool) 
 }
 
 func (s *State) cachedEditDiff(key string, entry *session.ToolCallEntry, font editor.Font, edTheme *editor.Theme, dark bool) (*editor.DiffState, string, bool) {
+	key = editorKey(key, entry)
 	patchStr := editToolPatch(entry.Details)
 	var fp *editor.FilePatch
 	if patchStr != "" {
@@ -170,6 +171,7 @@ func (s *State) cachedEditDiff(key string, entry *session.ToolCallEntry, font ed
 }
 
 func (s *State) cachedCodeEditor(key string, entry *session.ToolCallEntry, content string, font editor.Font, edTheme *editor.Theme) *editor.State {
+	key = editorKey(key, entry)
 	if ce, ok := s.codeCache[key]; ok && ce.sig == entry.Path {
 		ce.state.Font = font
 		ce.state.Theme = edTheme

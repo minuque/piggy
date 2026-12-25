@@ -2,7 +2,6 @@ package transcript
 
 import (
 	"context"
-	"encoding/base64"
 	"os"
 	"path/filepath"
 	"slices"
@@ -89,7 +88,6 @@ type State struct {
 	hub              *session.Hub
 	Images           *kit.ImageStore
 	openExternal     func(string)
-	ImageCache       map[string]ui.ImageSource
 	imageLoading     map[string]bool
 	imageFailed      map[string]bool
 	mermaidCache     map[string]mermaidEntry
@@ -166,7 +164,6 @@ func NewState(hub *session.Hub, openExternal func(string)) *State {
 		hub:              hub,
 		Images:           images,
 		openExternal:     openExternal,
-		ImageCache:       make(map[string]ui.ImageSource),
 		imageLoading:     make(map[string]bool),
 		imageFailed:      make(map[string]bool),
 		mermaidCache:     make(map[string]mermaidEntry),
@@ -439,25 +436,7 @@ func loadMarkdownImage(hub *session.Hub, rawURL string) (ui.ImageSource, error) 
 		return ui.DecodeBitmap(data)
 	}
 	if strings.HasPrefix(rawURL, "data:") {
-		comma := strings.IndexByte(rawURL, ',')
-		if comma > 0 {
-			header := rawURL[:comma]
-			payload := rawURL[comma+1:]
-			var data []byte
-			var err error
-			if strings.Contains(header, ";base64") {
-				data, err = base64.StdEncoding.DecodeString(payload)
-			} else {
-				data = []byte(payload)
-			}
-			if err != nil {
-				return nil, err
-			}
-			if strings.Contains(header, "svg") {
-				return ui.ParseSVG(data)
-			}
-			return ui.DecodeBitmap(data)
-		}
+		return decodeImageText(rawURL, "")
 	}
 	if strings.Contains(rawURL, "://") {
 		return nil, os.ErrNotExist

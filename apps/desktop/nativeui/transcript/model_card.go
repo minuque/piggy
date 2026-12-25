@@ -39,8 +39,8 @@ func (s *State) thumbSource(spec ToolThumbSpec) (src ui.ImageSource, loading boo
 			return nil, true
 		}
 	}
-	if src := s.DecodeInlineImage(spec.Key, spec.Data, spec.MimeType); src != nil {
+	if src := s.DecodeInlineImage(spec.Data, spec.MimeType); src != nil {
 		return src, false
 	}
-	return nil, s.IsImageLoading(spec.Key, spec.Data)
+	return nil, s.IsImageLoading(spec.Data)
 }
