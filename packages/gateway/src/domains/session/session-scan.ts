@@ -1,14 +1,16 @@
-import { createReadStream } from "node:fs"
-import { createInterface } from "node:readline"
+import type { Stats } from "node:fs"
 import {
   ASK_ANSWERS_ENTRY,
   ASK_TOOL,
   SUBAGENT_ENTRY,
+  SUBAGENT_REPLY_TOOL,
   type SessionCard,
   type SubagentInfo,
   type ThinkingLevel,
 } from "@piggy/protocol"
+import { scanJsonl, type JsonlMark } from "../../infra/jsonl-file.js"
 import { isThinkingLevel } from "../providers/index.js"
+import { largeToolResultHead, parseEntryLine, type ToolResultHead } from "./entry-line.js"
 import { messageOutcome, parseSubagentEntry, type TurnOutcome } from "./subagent-meta.js"
 
 const FIRST_MESSAGE_MAX_CHARS = 256
@@ -25,7 +27,7 @@ export interface IndexedSession {
   subagent?: true
   subagentInfo?: Omit<SubagentInfo, "model" | "progress">
   version: string
-  card?: SessionCard
+  card: SessionCard
   pendingAsk?: string
 }
 
@@ -62,17 +64,6 @@ type BranchNode = { outcome?: TurnOutcome } & (
   | { id?: string | undefined; parentId?: string | null | undefined; kind: "note" }
   | { id?: string | undefined; parentId?: string | null | undefined; kind: "other" }
 )
-
-const parse = (line: string): Record<string, unknown> | undefined => {
-  if (!line.trim()) return undefined
-
-  try {
-    const value: unknown = JSON.parse(line)
-    return value && typeof value === "object" ? (value as Record<string, unknown>) : undefined
-  } catch {
-    return undefined
-  }
-}
 
 function messageText(message: Record<string, unknown>): string {
   const content = message.content
@@ -231,79 +222,63 @@ function pendingAsk(
 }
 
 function currentBranch(nodes: readonly BranchNode[]): BranchNode[] {
-  let branch: BranchNode[]
   const last = nodes.at(-1)
 
-  if (last?.id) {
-    const byId = new Map<string, BranchNode>()
+  if (!last?.id) return [...nodes]
+  const byId = new Map<string, BranchNode>()
 
-    for (const node of nodes) {
-      if (node.id) byId.set(node.id, node)
-    }
+  for (const node of nodes) if (node.id) byId.set(node.id, node)
+  const branch: BranchNode[] = []
+  const visited = new Set<BranchNode>()
 
-    const walked: BranchNode[] = []
-    const visited = new Set<string>()
-    let current: BranchNode | undefined = last
-
-    while (current) {
-      if (current.id) {
-        if (visited.has(current.id)) break
-        visited.add(current.id)
-      }
-
-      walked.push(current)
-      current = current.parentId ? byId.get(current.parentId) : undefined
-    }
-
-    walked.reverse()
-    branch = walked
-  } else {
-    branch = nodes as BranchNode[]
+  for (
+    let current: BranchNode | undefined = last;
+    current && !visited.has(current);
+    current = current.parentId ? byId.get(current.parentId) : undefined
+  ) {
+    visited.add(current)
+    branch.push(current)
   }
 
-  return branch
+  return branch.reverse()
 }
 
-function computeBranchCard(
-  sessionId: string,
-  branch: readonly BranchNode[],
-  firstMessage?: string,
-): SessionCard {
-  let model: { provider: string; id: string } | undefined
-  let messageCount = 0
-  const seenToolCalls = new Set<string>()
+class BranchTally {
+  private readonly toolCalls = new Set<string>()
+  private model: { provider: string; id: string } | undefined
+  private messageCount = 0
+  thinkingLevel: ThinkingLevel | undefined
 
-  for (const node of branch) {
-    if (node.kind === "model_change") {
-      model = { provider: node.provider, id: node.modelId }
-      continue
+  add(node: BranchNode): void {
+    switch (node.kind) {
+      case "model_change":
+        this.model = { provider: node.provider, id: node.modelId }
+        return
+      case "thinking_level_change":
+        this.thinkingLevel = node.thinkingLevel
+        return
+      case "user":
+        this.messageCount += 1
+        return
+      case "assistant":
+        for (const callId of node.toolCallIds ?? []) this.toolCalls.add(callId)
+        if (node.hasText || (node.stopReason !== "error" && node.stopReason !== "aborted"))
+          this.messageCount += 1
+        return
+      case "toolResult":
+        if (this.toolCalls.has(node.toolCallId)) this.messageCount += 1
+        return
+      default:
     }
-
-    if (node.kind === "user") {
-      messageCount += 1
-      continue
-    }
-
-    if (node.kind === "assistant") {
-      if (node.toolCallIds) {
-        for (const callId of node.toolCallIds) seenToolCalls.add(callId)
-      }
-
-      const skipped =
-        (node.stopReason === "error" || node.stopReason === "aborted") && !node.hasText
-
-      if (!skipped) messageCount += 1
-      continue
-    }
-
-    if (node.kind === "toolResult" && seenToolCalls.has(node.toolCallId)) messageCount += 1
   }
 
-  return {
-    id: sessionId,
-    messageCount,
-    ...(model ? { model } : {}),
-    ...(firstMessage ? { firstMessage } : {}),
+  card(id: string, firstMessage: string | undefined): SessionCard {
+    return {
+      id,
+      messageCount: this.messageCount,
+      ...(this.model ? { model: this.model } : {}),
+      ...(firstMessage ? { firstMessage } : {}),
+    }
   }
 }
 
@@ -317,16 +292,6 @@ function lastOutcome(branch: readonly BranchNode[]): TurnOutcome {
   return { outcome: "idle" }
 }
 
-function lastThinkingLevel(branch: readonly BranchNode[]): ThinkingLevel | undefined {
-  for (let index = branch.length - 1; index >= 0; index -= 1) {
-    const node = branch[index]!
-
-    if (node.kind === "thinking_level_change") return node.thinkingLevel
-  }
-
-  return undefined
-}
-
 class SessionScanner {
   private header: Record<string, unknown> | undefined
   private rejected = false
@@ -336,13 +301,16 @@ class SessionScanner {
   private subagent = false
   private subagentName: string | undefined
   private readonly nodes: BranchNode[] = []
+  private branch: BranchNode[] = []
+  private tally = new BranchTally()
+  private branchKnown = true
   private readonly answeredAsks = new Set<string>()
 
   feed(line: string): boolean {
     if (this.rejected) return false
 
     if (!this.header) {
-      const entry = parse(line)
+      const entry = parseEntryLine(line)
 
       if (!entry) return true
 
@@ -355,7 +323,7 @@ class SessionScanner {
       return true
     }
 
-    const entry = parse(line)
+    const entry = parseEntryLine(line)
 
     if (!entry) return true
 
@@ -387,8 +355,42 @@ class SessionScanner {
         ? messageOutcome(entry.message as Record<string, unknown>)
         : undefined
 
-    this.nodes.push(outcome ? { ...node, outcome } : node)
+    this.append(outcome ? { ...node, outcome } : node)
     return true
+  }
+
+  feedBytes(line: Buffer): boolean {
+    const head = this.header ? largeToolResultHead(line) : undefined
+
+    if (!head || head.toolName === SUBAGENT_REPLY_TOOL) return this.feed(line.toString("utf8"))
+    this.feedToolResult(head)
+    return true
+  }
+
+  private feedToolResult({ id, parentId, toolCallId, toolName }: ToolResultHead): void {
+    const outcome = this.subagent ? messageOutcome({ role: "toolResult", toolName }) : undefined
+
+    this.answeredAsks.add(toolCallId)
+    this.append({ id, parentId, kind: "toolResult", toolCallId, ...(outcome ? { outcome } : {}) })
+  }
+
+  private append(node: BranchNode): void {
+    this.nodes.push(node)
+    const last = this.branch.at(-1)
+    const follows = last ? last.id !== undefined && node.parentId === last.id : !node.parentId
+
+    this.branchKnown &&= follows && node.id !== undefined
+    if (!this.branchKnown) return
+    this.branch.push(node)
+    this.tally.add(node)
+  }
+
+  private resolveBranch(): void {
+    if (this.branchKnown) return
+    this.branch = currentBranch(this.nodes)
+    this.tally = new BranchTally()
+    for (const node of this.branch) this.tally.add(node)
+    this.branchKnown = this.nodes.at(-1)?.id !== undefined
   }
 
   finish(path: string, mtime: Date, version: string): IndexedSession | undefined {
@@ -397,9 +399,10 @@ class SessionScanner {
     if (this.rejected || !header || typeof header.id !== "string") return undefined
     const created = new Date(String(header.timestamp))
     const fallbackModified = Number.isNaN(created.getTime()) ? mtime : created
-    const branch = currentBranch(this.nodes)
+    this.resolveBranch()
+    const { branch, tally } = this
     const asking = pendingAsk(branch, this.answeredAsks)
-    const thinkingLevel = lastThinkingLevel(branch)
+    const { thinkingLevel } = tally
 
     return {
       path,
@@ -423,7 +426,7 @@ class SessionScanner {
           }
         : {}),
       modified: new Date(this.modified ?? fallbackModified.getTime()),
-      card: computeBranchCard(header.id, branch, this.firstMessage),
+      card: tally.card(header.id, this.firstMessage),
       ...(asking ? { pendingAsk: asking } : {}),
     }
   }
@@ -444,23 +447,23 @@ export function indexSessionText(
   return scanner.finish(path, mtime, version)
 }
 
-export async function indexSessionStream(
+export interface ResumableScan {
+  scanner: SessionScanner
+  mark: JsonlMark
+}
+
+export async function scanSessionFile(
   path: string,
-  mtime: Date,
-  version: string,
-): Promise<IndexedSession | undefined> {
-  const scanner = new SessionScanner()
-  const stream = createReadStream(path, { encoding: "utf8" })
-  const rl = createInterface({ input: stream, crlfDelay: Infinity })
+  info: Stats,
+  resume?: ResumableScan,
+): Promise<{ session: IndexedSession | undefined; resumable?: ResumableScan }> {
+  const scanner = resume?.scanner ?? new SessionScanner()
+  const scan = await scanJsonl(path, info, (line) => scanner.feedBytes(line), resume?.mark)
 
-  try {
-    for await (const line of rl) {
-      if (!scanner.feed(line)) return undefined
-    }
-  } finally {
-    rl.close()
-    stream.destroy()
-  }
+  if (!scan) return resume ? scanSessionFile(path, info) : { session: undefined }
+  const unterminated = scan.rest.length > 0
 
-  return scanner.finish(path, mtime, version)
+  if (unterminated) scanner.feedBytes(scan.rest)
+  const session = scanner.finish(path, info.mtime, `${info.mtimeMs}:${info.size}`)
+  return unterminated ? { session } : { session, resumable: { scanner, mark: scan.mark } }
 }

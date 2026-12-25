@@ -2,8 +2,9 @@ import type { SessionTranscriptPage, TranscriptItem } from "@piggy/protocol"
 import { SessionNotFoundError } from "../../core/runtime-types.js"
 import { DiskTranscripts } from "./disk-transcripts.js"
 import {
-  lightTranscript,
   lightTranscriptImages,
+  pageRange,
+  rangePage,
   transcriptPage,
   type TranscriptCursor,
 } from "./transcript-page.js"
@@ -15,11 +16,8 @@ interface TranscriptSource {
   ownsTurn(sessionId: string, entryId: string): boolean
 }
 
-const MAX_LIGHT_CACHE = 6
-
 export class TranscriptReader {
   private readonly disk = new DiskTranscripts()
-  private readonly lightCache = new Map<string, { version: string; items: TranscriptItem[] }>()
 
   constructor(private readonly source: TranscriptSource) {}
 
@@ -34,42 +32,21 @@ export class TranscriptReader {
       })
     }
 
-    const read = await this.disk.read(await this.path(sessionId), cursor.known)
+    const path = await this.path(sessionId)
+    const read = await this.disk.read(path, cursor.known)
 
     if ("unchanged" in read) return read
+    const { items, timings, version, unfinishedEntry } = read
+    const range = pageRange(items, cursor)
     const externalTurn =
-      read.unfinishedEntry !== undefined && !this.source.ownsTurn(sessionId, read.unfinishedEntry)
-    return transcriptPage(
-      this.lightItems(sessionId, read.version, read.items),
-      cursor,
+      unfinishedEntry !== undefined && !this.source.ownsTurn(sessionId, unfinishedEntry)
+    return rangePage(
+      items,
+      range,
       sessionId,
-      { timings: read.timings, version: read.version, externalTurn },
-      true,
+      { timings, version, externalTurn },
+      await this.disk.load(path, read, range.from, range.to),
     )
-  }
-
-  private lightItems(
-    sessionId: string,
-    version: string,
-    items: readonly TranscriptItem[],
-  ): TranscriptItem[] {
-    const cached = this.lightCache.get(sessionId)
-    const entry =
-      cached?.version === version
-        ? cached
-        : { version, items: lightTranscript(items, { sessionId }) }
-
-    this.lightCache.delete(sessionId)
-    this.lightCache.set(sessionId, entry)
-
-    while (this.lightCache.size > MAX_LIGHT_CACHE) {
-      const oldest = this.lightCache.keys().next().value
-
-      if (oldest === undefined) break
-      this.lightCache.delete(oldest)
-    }
-
-    return entry.items
   }
 
   async item(sessionId: string, itemId: string): Promise<TranscriptItem | undefined> {
@@ -104,8 +81,13 @@ export class TranscriptReader {
 
   private async rawItem(sessionId: string, itemId: string): Promise<TranscriptItem | undefined> {
     const live = this.source.live(sessionId)
-    const full = live ? live.historyTranscript() : await this.disk.read(await this.path(sessionId))
-    return full.items.find((item) => item.id === itemId)
+
+    if (live) return live.historyTranscript().items.find((item) => item.id === itemId)
+    const path = await this.path(sessionId)
+    const read = await this.disk.read(path)
+    const index = read.items.findIndex((item) => item.id === itemId)
+
+    return index < 0 ? undefined : (await this.disk.load(path, read, index, index + 1))[0]
   }
 
   private async path(sessionId: string): Promise<string> {

@@ -90,10 +90,7 @@ export function lightTranscriptImages(item: TranscriptItem, sessionId: string): 
   return item
 }
 
-function lightAssistantItem(
-  item: AssistantTranscriptItem,
-  truncatedToolCalls: Set<string>,
-): AssistantTranscriptItem {
+function lightAssistantItem(item: AssistantTranscriptItem): AssistantTranscriptItem {
   let changed = false
   const content = item.content.map((part) => {
     if (part.type !== "toolCall") return part
@@ -101,7 +98,6 @@ function lightAssistantItem(
 
     if (!trimmed.truncated) return part
     changed = true
-    truncatedToolCalls.add(part.toolCallId)
     return { ...part, input: trimmed.value }
   })
   return changed ? { ...item, content } : item
@@ -156,18 +152,20 @@ function lightToolItem(
 
 export function lightTranscript(
   items: readonly TranscriptItem[],
-  options: { sessionId?: string | undefined; describedToolCalls?: ReadonlySet<string> } = {},
+  options: {
+    sessionId?: string | undefined
+    describedToolCalls?: ReadonlyMap<string, boolean>
+  } = {},
 ): TranscriptItem[] {
-  const described = options.describedToolCalls ?? collectDescribedToolCalls(items)
-  const truncatedCalls = new Set<string>()
+  const described = options.describedToolCalls ?? describedToolCalls(items)
   return items.map((item) => {
-    if (item.role === "assistant") return lightAssistantItem(item, truncatedCalls)
+    if (item.role === "assistant") return lightAssistantItem(item)
 
     if (item.role === "tool") {
       return lightToolItem(item, {
         sessionId: options.sessionId,
         dropInput: described.has(item.toolCallId),
-        forceTruncated: truncatedCalls.has(item.toolCallId),
+        forceTruncated: described.get(item.toolCallId) === true,
       })
     }
 
@@ -175,14 +173,29 @@ export function lightTranscript(
   })
 }
 
-export function collectDescribedToolCalls(items: readonly TranscriptItem[]): Set<string> {
-  const calls = new Set<string>()
+export function describedToolCalls(
+  items: readonly TranscriptItem[],
+  from = 0,
+  to = items.length,
+): Map<string, boolean> {
+  const calls = new Map<string, boolean>()
+  const missing = new Set<string>()
 
-  for (const item of items) {
+  for (let index = to - 1; index >= 0 && (index >= from || missing.size > 0); index -= 1) {
+    const item = items[index]!
+
+    if (item.role === "tool" && index >= from && !calls.has(item.toolCallId))
+      missing.add(item.toolCallId)
     if (item.role !== "assistant") continue
 
     for (const part of item.content) {
-      if (part.type === "toolCall") calls.add(part.toolCallId)
+      if (part.type !== "toolCall") continue
+      missing.delete(part.toolCallId)
+      calls.set(
+        part.toolCallId,
+        calls.get(part.toolCallId) === true ||
+          truncateToolInput(part.toolName, part.input).truncated,
+      )
     }
   }
 
@@ -230,33 +243,50 @@ export type TranscriptCursor = {
 export const OPENING_WINDOW = { turns: 10, items: 200 }
 export const OLDER_WINDOW = { turns: 20, items: 400 }
 
+export interface PageRange {
+  part: "items" | "append" | "prepend"
+  from: number
+  to: number
+}
+
+export function pageRange(items: readonly TranscriptItem[], cursor: TranscriptCursor): PageRange {
+  const before = cursor.before ? anchorIndex(items, cursor.before, 0) : undefined
+
+  if (before !== undefined)
+    return { part: "prepend", from: windowStart(items, before, OLDER_WINDOW), to: before }
+  const after = cursor.after ? anchorIndex(items, cursor.after, 1) : undefined
+  const to = items.length
+
+  if (after !== undefined) return { part: "append", from: after, to }
+  return { part: "items", from: windowStart(items, to, OPENING_WINDOW), to }
+}
+
+export function rangePage(
+  items: readonly TranscriptItem[],
+  { part, from, to }: PageRange,
+  sessionId: string,
+  meta: TranscriptPageMeta,
+  loaded: readonly TranscriptItem[] = items.slice(from, to),
+): SessionTranscriptPage {
+  const light = lightTranscript(loaded, {
+    sessionId,
+    describedToolCalls: describedToolCalls(items, from, to),
+  })
+
+  if (part === "append") return { append: light, hasMore: false, ...meta }
+  const start = { start: from, hasMore: from > 0 }
+  return part === "prepend"
+    ? { prepend: light, ...start, ...meta }
+    : { items: light, ...start, ...meta }
+}
+
 export function transcriptPage(
   items: readonly TranscriptItem[],
   cursor: TranscriptCursor,
   sessionId: string,
   meta: TranscriptPageMeta,
-  lightened = false,
 ): SessionTranscriptPage {
-  let described: ReadonlySet<string> | undefined
-  const light = (from: number, to = items.length) => {
-    const slice = items.slice(from, to)
-
-    if (lightened) return slice
-    described ??= collectDescribedToolCalls(items)
-    return lightTranscript(slice, { sessionId, describedToolCalls: described })
-  }
-  const before = cursor.before ? anchorIndex(items, cursor.before, 0) : undefined
-
-  if (before !== undefined) {
-    const start = windowStart(items, before, OLDER_WINDOW)
-    return { prepend: light(start, before), start, hasMore: start > 0, ...meta }
-  }
-
-  const after = cursor.after ? anchorIndex(items, cursor.after, 1) : undefined
-
-  if (after !== undefined) return { append: light(after), hasMore: false, ...meta }
-  const start = windowStart(items, items.length, OPENING_WINDOW)
-  return { items: light(start), start, hasMore: start > 0, ...meta }
+  return rangePage(items, pageRange(items, cursor), sessionId, meta)
 }
 
 function windowStart(

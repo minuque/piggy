@@ -19,11 +19,11 @@ type AgentMessage = Extract<SessionEntry, { type: "message" }>["message"]
 
 type UserMessage = Extract<AgentMessage, { role: "user" }>
 
-type AssistantMessage = Extract<AgentMessage, { role: "assistant" }>
+export type AssistantMessage = Extract<AgentMessage, { role: "assistant" }>
 
 type BashMessage = Extract<AgentMessage, { role: "bashExecution" }>
 
-type ToolResultMessage = Extract<AgentMessage, { role: "toolResult" }>
+export type ToolResultMessage = Extract<AgentMessage, { role: "toolResult" }>
 
 type ToolCall = Extract<AssistantMessage["content"][number], { type: "toolCall" }>
 
@@ -223,6 +223,24 @@ export function toToolItem(
   return message.isError
     ? { ...common, status: "error", isError: true }
     : { ...common, status: "complete", isError: false }
+}
+
+export function toolCallArguments(value: JsonValue): { [key: string]: JsonValue } {
+  if (typeof value === "object" && value !== null && !Array.isArray(value)) return value
+  return {}
+}
+
+export function indexToolCalls(
+  content: AssistantMessage["content"],
+  index: Map<string, JsonValue>,
+): void {
+  for (const part of content) {
+    if (part.type !== "toolCall") continue
+
+    try {
+      index.set(part.id, toJsonValue(part.arguments))
+    } catch {}
+  }
 }
 
 const TASK_STATUSES = new Set(["queued", "running", "completed", "failed", "stopped"])

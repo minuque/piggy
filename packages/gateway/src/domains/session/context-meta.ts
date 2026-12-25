@@ -203,11 +203,26 @@ const IMAGE_PLACEHOLDER = "(image omitted: model does not support images)"
 
 type Block = { type?: string; text?: string; mimeType?: string }
 
-export function estimateText(value: unknown): number {
-  if (!value) return 0
-  const text = typeof value === "string" ? value : JSON.stringify(value)
+const textWeights = new WeakMap<object, { source: unknown; weight: number }>()
+
+function weigh(text: string): number {
   const wide = text.match(WIDE_CHARS)?.length ?? 0
   return Math.ceil((text.length - wide) / 4 + wide * WIDE_CHAR_TOKENS)
+}
+
+export function estimateText(value: unknown): number {
+  if (!value) return 0
+  return weigh(typeof value === "string" ? value : JSON.stringify(value))
+}
+
+export function estimateField(owner: object, source: unknown): number {
+  const known = textWeights.get(owner)
+
+  if (known && known.source === source) return known.weight
+  const weight = estimateText(source)
+
+  textWeights.set(owner, { source, weight })
+  return weight
 }
 
 function contentBlocks(content: unknown): Block[] {
@@ -219,7 +234,7 @@ export function estimateContent(content: unknown, images: boolean): number {
   let tokens = 0
 
   for (const block of contentBlocks(content)) {
-    if (block.type !== "image") tokens += estimateText(block.text)
+    if (block.type !== "image") tokens += estimateField(block, block.text)
     else tokens += images ? IMAGE_TOKENS : estimateText(IMAGE_PLACEHOLDER)
   }
 

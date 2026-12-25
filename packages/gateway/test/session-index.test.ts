@@ -3,11 +3,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { SessionManager } from "@earendil-works/pi-coding-agent"
 import { afterEach, describe, expect, it } from "vitest"
-import {
-  conversationMessageCount,
-  modelFromBranch,
-  SessionCardCache,
-} from "../src/domains/session/index.js"
+import { modelFromBranch, TranscriptProjection } from "../src/domains/session/index.js"
 import { SessionIndex } from "../src/domains/session/index.js"
 
 let root: string | undefined
@@ -165,12 +161,15 @@ describe("会话索引：侧栏元数据与 pi 自己的列表一致", () => {
 
     const path = manager.getSessionFile() as string
     const branch = SessionManager.open(path).getBranch()
-    const [card] = new SessionCardCache().list(infos)
+    const card = infos[0]?.card
+    const shown = new TranscriptProjection().transcript(branch)
 
     expect(card).toEqual({
       id: "branched",
       model: modelFromBranch(branch),
-      messageCount: conversationMessageCount(branch),
+      messageCount: shown.filter(
+        (item) => item.role !== "system" && !("status" in item && item.status === "error"),
+      ).length,
       firstMessage: "第一问",
     })
 

@@ -117,6 +117,7 @@ export class ProtocolServer {
   private revision = 0
   private closing = false
   private broadcastQueue = Promise.resolve()
+  private broadcastWaiting = false
   private readonly onUpgrade = (req: IncomingMessage, socket: Duplex, head: Buffer) =>
     this.upgrade(req, socket, head)
 
@@ -195,7 +196,10 @@ export class ProtocolServer {
   }
 
   broadcastServerSnapshot() {
+    if (this.broadcastWaiting) return
+    this.broadcastWaiting = true
     const run = this.broadcastQueue.then(async () => {
+      this.broadcastWaiting = false
       const hasReady = [...this.connections].some((connection) => connection.ready)
 
       if (!hasReady || this.closing) return
