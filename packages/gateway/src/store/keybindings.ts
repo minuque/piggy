@@ -1,6 +1,4 @@
-import { watch, type FSWatcher } from "node:fs"
-import { mkdir, readFile } from "node:fs/promises"
-import { basename, dirname } from "node:path"
+import { readFile } from "node:fs/promises"
 import {
   KEYBINDING_IDS,
   type KeybindingId,
@@ -8,8 +6,8 @@ import {
   type KeybindingsView,
 } from "@piggy/protocol"
 import { piggyHomeFile, writeJsonAtomic } from "../infra/piggy-file.js"
+import { FileWatcher } from "./file-watcher.js"
 
-const DEBOUNCE_MS = 80
 const KEY_PATTERN =
   /^(?!.*(?:ctrl\+.*ctrl\+|shift\+.*shift\+|alt\+.*alt\+|super\+.*super\+))(?:(?:ctrl|shift|alt|super)\+){0,4}(?:[a-z0-9]|escape|esc|enter|return|tab|space|backspace|delete|insert|clear|home|end|pageUp|pageDown|up|down|left|right|f[1-9]|f1[0-2]|`|-|=|\[|\]|\\|;|'|,|\.|\/|!|@|#|\$|%|\^|&|\*|\(|\)|_|\+|\||~|\{|\}|:|<|>|\?)$/
 
@@ -109,12 +107,17 @@ export function keybindingsFile(sessionDir?: string, piggyHome?: string): string
 export class KeybindingsStore {
   private queue: Promise<unknown> = Promise.resolve()
   private snapshot: string | undefined
-  private watcher: FSWatcher | undefined
-  private timer: NodeJS.Timeout | undefined
   private onChange: ((view: KeybindingsView) => void) | undefined
-  private closed = true
+  private readonly watcher: FileWatcher
 
-  constructor(readonly path: string) {}
+  constructor(readonly path: string) {
+    this.watcher = new FileWatcher(path, {
+      prime: async () => {
+        this.snapshot ??= JSON.stringify(await this.read().catch(() => undefined))
+      },
+      changed: () => void this.flush(),
+    })
+  }
 
   async read(): Promise<KeybindingsView> {
     const loaded = await this.load()
@@ -161,18 +164,12 @@ export class KeybindingsStore {
 
   watch(onChange: (view: KeybindingsView) => void): void {
     this.onChange = onChange
-    this.closed = false
-    void this.openWatcher()
+    this.watcher.start()
   }
 
   close(): void {
-    this.closed = true
-
-    if (this.timer) clearTimeout(this.timer)
-    this.timer = undefined
     this.onChange = undefined
-    this.watcher?.close()
-    this.watcher = undefined
+    this.watcher.close()
   }
 
   private async load(): Promise<Loaded> {
@@ -211,48 +208,16 @@ export class KeybindingsStore {
     return view
   }
 
-  private async openWatcher(): Promise<void> {
-    const dir = dirname(this.path)
+  private flush(): Promise<void> {
+    const run = this.queue.then(async () => {
+      if (this.watcher.closed) return
+      const loaded = await this.load().catch(() => undefined)
 
-    await mkdir(dir, { recursive: true }).catch(() => undefined)
+      if (loaded?.state === "corrupt") return
+      this.commit(projectKeybindings(this.path, loaded?.state === "ok" ? loaded.raw : {}))
+    })
 
-    if (this.watcher || this.closed) return
-    this.snapshot ??= JSON.stringify(await this.read().catch(() => undefined))
-
-    const name = basename(this.path).toLowerCase()
-
-    try {
-      const watcher = watch(dir, (_event, filename) => {
-        if (filename && filename.toString().toLowerCase() !== name) return
-        this.schedule()
-      })
-
-      watcher.on("error", () => {
-        watcher.close()
-
-        if (this.watcher === watcher) this.watcher = undefined
-      })
-      watcher.unref()
-      this.watcher = watcher
-    } catch {
-      this.watcher = undefined
-    }
-  }
-
-  private schedule(): void {
-    if (this.timer || this.closed) return
-    this.timer = setTimeout(() => {
-      this.timer = undefined
-      const run = this.queue.then(async () => {
-        if (this.closed) return
-        const loaded = await this.load().catch(() => undefined)
-
-        if (loaded?.state === "corrupt") return
-        this.commit(projectKeybindings(this.path, loaded?.state === "ok" ? loaded.raw : {}))
-      })
-
-      this.queue = run.catch(() => undefined)
-    }, DEBOUNCE_MS)
-    this.timer.unref()
+    this.queue = run.catch(() => undefined)
+    return run
   }
 }

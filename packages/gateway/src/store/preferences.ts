@@ -1,6 +1,4 @@
-import { watch, type FSWatcher } from "node:fs"
-import { mkdir, readFile } from "node:fs/promises"
-import { basename, dirname } from "node:path"
+import { readFile } from "node:fs/promises"
 import type {
   ProjectIcon,
   UserPreferences,
@@ -10,8 +8,8 @@ import type {
 } from "@piggy/protocol"
 import { canonicalizePath } from "../infra/directory.js"
 import { piggyHomeFile, writeJsonAtomic } from "../infra/piggy-file.js"
+import { FileWatcher } from "./file-watcher.js"
 
-const DEBOUNCE_MS = 80
 const THEME_MODES = ["auto", "light", "dark"] as const
 const PALETTES = [
   "piggy",
@@ -586,13 +584,20 @@ export function preferencesFile(sessionDir?: string, piggyHome?: string): string
 export class PreferencesStore {
   private queue: Promise<unknown> = Promise.resolve()
   private snapshot: string | undefined
-  private watcher: FSWatcher | undefined
-  private timer: NodeJS.Timeout | undefined
   private onChange: ((preferences: UserPreferences) => void) | undefined
-  private attaching: Promise<void> | undefined
-  private closed = true
+  private readonly watcher: FileWatcher
 
-  constructor(readonly path: string) {}
+  constructor(readonly path: string) {
+    this.watcher = new FileWatcher(path, {
+      prime: async () => {
+        const loaded = await this.load().catch(() => undefined)
+
+        if (loaded?.state === "ok")
+          this.snapshot ??= JSON.stringify(normalizePreferences(loaded.raw))
+      },
+      changed: () => void this.flush(),
+    })
+  }
 
   async read(): Promise<{ preferences: UserPreferences; exists: boolean }> {
     const loaded = await this.load().catch((error): Loaded => {
@@ -641,19 +646,12 @@ export class PreferencesStore {
 
   watch(onChange: (preferences: UserPreferences) => void): void {
     this.onChange = onChange
-    this.closed = false
-    void this.attach()
+    this.watcher.start()
   }
 
   close(): void {
-    this.closed = true
-
-    if (this.timer) clearTimeout(this.timer)
-    this.timer = undefined
     this.onChange = undefined
-
-    if (this.watcher) this.watcher.close()
-    this.watcher = undefined
+    this.watcher.close()
   }
 
   private async load(): Promise<Loaded> {
@@ -679,7 +677,7 @@ export class PreferencesStore {
 
   private async write(config: Record<string, unknown>): Promise<void> {
     await writeJsonAtomic(this.path, config)
-    await this.attach()
+    await this.watcher.attach()
   }
 
   private commit(preferences: UserPreferences): UserPreferences {
@@ -699,55 +697,9 @@ export class PreferencesStore {
     }
   }
 
-  private attach(): Promise<void> {
-    if (this.watcher || this.closed) return Promise.resolve()
-    this.attaching ??= this.openWatcher().finally(() => {
-      this.attaching = undefined
-    })
-    return this.attaching
-  }
-
-  private async openWatcher(): Promise<void> {
-    await mkdir(dirname(this.path), { recursive: true }).catch(() => undefined)
-
-    if (this.watcher || this.closed) return
-
-    const name = basename(this.path).toLowerCase()
-    const loaded = await this.load().catch(() => undefined)
-
-    if (loaded?.state === "ok" && this.snapshot === undefined)
-      this.snapshot = JSON.stringify(normalizePreferences(loaded.raw))
-
-    try {
-      const watcher = watch(dirname(this.path), (_event, filename) => {
-        if (filename && filename.toString().toLowerCase() !== name) return
-        this.schedule()
-      })
-
-      watcher.on("error", () => {
-        watcher.close()
-
-        if (this.watcher === watcher) this.watcher = undefined
-      })
-      watcher.unref()
-      this.watcher = watcher
-    } catch {
-      this.watcher = undefined
-    }
-  }
-
-  private schedule(): void {
-    if (this.timer || this.closed) return
-    this.timer = setTimeout(() => {
-      this.timer = undefined
-      void this.flush()
-    }, DEBOUNCE_MS)
-    this.timer.unref()
-  }
-
   private flush(): Promise<void> {
     const run = this.queue.then(async () => {
-      if (this.closed) return
+      if (this.watcher.closed) return
       const loaded = await this.load().catch(() => undefined)
 
       if (loaded?.state !== "ok") return

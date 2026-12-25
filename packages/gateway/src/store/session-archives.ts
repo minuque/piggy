@@ -1,10 +1,7 @@
-import { watch, type FSWatcher } from "node:fs"
-import { mkdir, readFile } from "node:fs/promises"
-import { basename, dirname } from "node:path"
+import { readFile } from "node:fs/promises"
 import type { SessionArchives } from "@piggy/protocol"
 import { piggyHomeFile, writeJsonAtomic } from "../infra/piggy-file.js"
-
-const DEBOUNCE_MS = 80
+import { FileWatcher } from "./file-watcher.js"
 
 export class SessionArchivesError extends Error {}
 
@@ -82,13 +79,19 @@ type Loaded = { state: "missing" } | { state: "ok"; archives: SessionArchives }
 export class SessionArchivesStore {
   private queue: Promise<unknown> = Promise.resolve()
   private snapshot: string | undefined
-  private watcher: FSWatcher | undefined
-  private timer: NodeJS.Timeout | undefined
   private onChange: ((archives: SessionArchives) => void) | undefined
-  private attaching: Promise<void> | undefined
-  private closed = true
+  private readonly watcher: FileWatcher
 
-  constructor(readonly path: string) {}
+  constructor(readonly path: string) {
+    this.watcher = new FileWatcher(path, {
+      prime: async () => {
+        const loaded = await this.load().catch(() => undefined)
+
+        if (loaded) this.snapshot ??= JSON.stringify(loaded.state === "ok" ? loaded.archives : {})
+      },
+      changed: () => void this.flush(),
+    })
+  }
 
   read(): Promise<{ archives: SessionArchives; exists: boolean }> {
     return this.enqueue(async () => {
@@ -126,7 +129,7 @@ export class SessionArchivesStore {
       await writeJsonAtomic(this.path, { version: 1, archives: sorted })
       const committed = this.commit(sorted)
 
-      await this.attach()
+      await this.watcher.attach()
       return committed
     })
   }
@@ -150,27 +153,18 @@ export class SessionArchivesStore {
 
       await writeJsonAtomic(this.path, { version: 1, archives: sorted })
       this.commit(sorted)
-      await this.attach()
+      await this.watcher.attach()
     })
   }
 
   watch(onChange: (archives: SessionArchives) => void): void {
     this.onChange = onChange
-    this.closed = false
-    void this.attach()
+    this.watcher.start()
   }
 
   close(): void {
-    this.closed = true
-
-    if (this.timer) {
-      clearTimeout(this.timer)
-      this.timer = undefined
-    }
-
     this.onChange = undefined
-    this.watcher?.close()
-    this.watcher = undefined
+    this.watcher.close()
   }
 
   private enqueue<T>(task: () => Promise<T>): Promise<T> {
@@ -220,57 +214,9 @@ export class SessionArchivesStore {
     }
   }
 
-  private attach(): Promise<void> {
-    if (this.watcher || this.closed) return Promise.resolve()
-    this.attaching ??= this.openWatcher().finally(() => {
-      this.attaching = undefined
-    })
-    return this.attaching
-  }
-
-  private async openWatcher(): Promise<void> {
-    await mkdir(dirname(this.path), { recursive: true }).catch(() => undefined)
-
-    if (this.watcher || this.closed) return
-
-    const name = basename(this.path).toLowerCase()
-    const loaded = await this.load().catch(() => undefined)
-
-    if (loaded?.state === "ok" && this.snapshot === undefined)
-      this.snapshot = JSON.stringify(loaded.archives)
-    else if (loaded?.state === "missing" && this.snapshot === undefined) this.snapshot = "{}"
-
-    try {
-      const watcher = watch(dirname(this.path), (_event, filename) => {
-        if (filename && filename.toString().toLowerCase() !== name) return
-        this.schedule()
-      })
-
-      watcher.on("error", () => {
-        watcher.close()
-
-        if (this.watcher === watcher) this.watcher = undefined
-      })
-
-      watcher.unref()
-      this.watcher = watcher
-    } catch {
-      this.watcher = undefined
-    }
-  }
-
-  private schedule(): void {
-    if (this.timer || this.closed) return
-    this.timer = setTimeout(() => {
-      this.timer = undefined
-      void this.flush()
-    }, DEBOUNCE_MS)
-    this.timer.unref()
-  }
-
   private flush(): Promise<void> {
     return this.enqueue(async () => {
-      if (this.closed) return
+      if (this.watcher.closed) return
       let loaded: Loaded
 
       try {
