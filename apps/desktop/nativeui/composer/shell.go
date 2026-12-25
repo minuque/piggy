@@ -7,6 +7,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/richtext"
 	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
@@ -88,19 +89,6 @@ func viewShellLead() {
 	})
 }
 
-func keyBadge(label string) {
-	ui.Box().Style(
-		s.Padding(0, theme.Space1),
-		s.Radius(theme.RadiusXS),
-		s.BorderWidth(1),
-		s.BorderColor(s.Palette.Border),
-		s.Background(s.Palette.Background),
-		s.NoShrink(true),
-	).Children(func() {
-		ui.Text(label).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
-	})
-}
-
 func stripShellPrefix(draft string) (rest string, double bool, ok bool) {
 	trimmed := strings.TrimLeft(draft, " \t")
 	lead := draft[:len(draft)-len(trimmed)]
@@ -167,7 +155,7 @@ func viewShellFooterHints(ts *theme.ThemeState, st *State, hub *session.Hub) {
 				}
 				return locales.ComposerShellSendToModel()
 			}).Style(theme.Text(theme.TextMD), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
-			ui.Show(func() bool { return !st.ShellExcluded() }, func() { keyBadge("!") })
+			ui.Show(func() bool { return !st.ShellExcluded() }, func() { kit.KeyCap("!") })
 		})
 
 		exit := ui.ButtonBase().Key("shell-exit").
@@ -185,7 +173,7 @@ func viewShellFooterHints(ts *theme.ThemeState, st *State, hub *session.Hub) {
 		})
 		exit.Children(func() {
 			ui.Text(locales.ComposerShellExit()).Style(theme.Text(theme.TextMD), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
-			keyBadge("Esc")
+			kit.KeyCap("Esc")
 		})
 	})
 }

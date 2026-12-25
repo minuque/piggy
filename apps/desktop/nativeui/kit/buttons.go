@@ -75,21 +75,37 @@ func buttonMaterial(c *ui.Context, variant ButtonVariant, size ButtonSize) []s.A
 		s.Cursor(s.CursorPointer),
 		s.Background(rest),
 		s.TextColor(label),
-		s.Shadow(theme.ButtonShadow(w, dark)),
+		raisedEdge(w, dark),
 		s.Hover(s.Background(hover)),
 		s.Pressed(s.Background(pressed)),
 		ui.Animate(buttonTransition),
 	}
-	if dark {
-		attrs = append(attrs,
-			s.BorderWidth(1*w),
-			s.BorderColor(s.Palette.Text.Alpha(0.12)),
-			ui.BorderGradient(litEdgeGradient),
-		)
-	} else {
-		attrs = append(attrs, s.BorderWidth(0))
-	}
 	return attrs
+}
+
+func raisedEdge(w float32, dark bool) s.Attr {
+	if !dark {
+		return s.Of(s.BorderWidth(0), s.Shadow(theme.ButtonShadow(w, dark)))
+	}
+	return s.Of(
+		s.BorderWidth(1*w),
+		s.BorderColor(s.Palette.Text.Alpha(0.12)),
+		ui.BorderGradient(litEdgeGradient),
+		s.Shadow(theme.ButtonShadow(w, dark)),
+	)
+}
+
+func KeyCap(label string) {
+	th := ui.Current().Theme()
+	ui.Box().Style(
+		s.Padding(0, theme.Space1),
+		s.Radius(theme.RadiusXS),
+		s.Background(theme.BtnControl),
+		raisedEdge(theme.ScalePx(th.FontSize, 1), th.Dark),
+		s.NoShrink(true),
+	).Children(func() {
+		ui.Text(label).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
+	})
 }
 
 func Button(variant ButtonVariant, label string) ui.Element {
