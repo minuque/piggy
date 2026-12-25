@@ -66,6 +66,7 @@ type Bucket struct {
 	ExpandedThink   map[string]bool
 	ToolStartedAt   map[string]int64
 	FullToolOutputs map[string]gateway.TranscriptItem
+	outputsRev      uint64
 	PendingEchoes   []pendingEcho
 	sentImages      []sentImages
 	echoReplaced    map[string]string

@@ -73,16 +73,6 @@ func formatThinkingEffort(level string) string {
 	}
 }
 
-func modelIDLabel(m *gateway.ModelRef) string {
-	if m == nil {
-		return ""
-	}
-	if m.ID != "" {
-		return m.ID
-	}
-	return m.Provider
-}
-
 func viewDividerLine(label func()) {
 	ui.Row().Style(style.Width(style.Fill), style.Align(style.Center), style.Gap(theme.Space2), style.Padding(theme.SpaceHalf, 0)).Children(func() {
 		ui.Box().Style(style.Grow(1), style.Height(1), style.Background(theme.BorderSubtle))
@@ -114,7 +104,7 @@ func viewModelSide(m *gateway.ModelRef, effort string) {
 			if m.Provider != "" || m.ID != "" {
 				theme.ModelLogo(m.Provider, m.ID, 14)
 			}
-			if lbl := modelIDLabel(m); lbl != "" {
+			if lbl := session.ModelRefLabel(m); lbl != "" {
 				ui.Text(lbl).Style(theme.Text(theme.TextSM), style.FontWeight(500), style.TextColor(style.Palette.Text))
 			}
 		}
@@ -125,7 +115,7 @@ func viewModelSide(m *gateway.ModelRef, effort string) {
 }
 
 func viewModelSwitchPill(ms *session.ModelSwitchEvent) {
-	modelChanged := ms.From.Model != nil && ms.To.Model != nil && !modelRefEqual(ms.From.Model, ms.To.Model)
+	modelChanged := ms.From.Model != nil && ms.To.Model != nil && !session.SameModelRef(ms.From.Model, ms.To.Model)
 	thinkingChanged := ms.From.ThinkingLevel != "" && ms.To.ThinkingLevel != "" && ms.From.ThinkingLevel != ms.To.ThinkingLevel
 	current := ms.To.Model
 	if current == nil {

@@ -3,6 +3,7 @@ package transcript
 import (
 	"cmp"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/egoist/mygo/style"
@@ -24,7 +25,7 @@ type ToolThumbSpec struct {
 func collectToolGroupThumbs(row session.TimelineRow) []ToolThumbSpec {
 	var out []ToolThumbSpec
 	for idx, step := range row.Steps {
-		if step.Tool != nil && step.Tool.ToolName == "generate_images" {
+		if step.Tool == nil || step.Tool.ImageTotal() == 0 || step.Tool.ToolName == "generate_images" {
 			continue
 		}
 		out = append(out, collectToolStepThumbs(fmt.Sprintf("%s:tl:%d", row.ID, idx), step.Tool)...)
@@ -51,6 +52,21 @@ func fitPreviewSize(w, h, maxW, maxH float32) (float32, float32) {
 	return max(48, w*scale), max(36, h*scale)
 }
 
+func (s *State) resolveThumbs(specs []ToolThumbSpec) (sources []ui.ImageSource, decoded []LightboxImage, decodedIdx []int, waiting []bool) {
+	sources = make([]ui.ImageSource, len(specs))
+	decodedIdx = make([]int, len(specs))
+	waiting = make([]bool, len(specs))
+	for i, spec := range specs {
+		decodedIdx[i] = -1
+		sources[i], waiting[i] = s.thumbSource(spec)
+		if sources[i] != nil {
+			decodedIdx[i] = len(decoded)
+			decoded = append(decoded, LightboxImage{Source: sources[i], Title: spec.Title})
+		}
+	}
+	return sources, decoded, decodedIdx, waiting
+}
+
 func viewToolMiniThumbs(ts *theme.ThemeState, st *State, keyPrefix string, specs []ToolThumbSpec, interactive bool) {
 	if len(specs) == 0 {
 		return
@@ -62,25 +78,8 @@ func viewToolMiniThumbs(ts *theme.ThemeState, st *State, keyPrefix string, specs
 	}
 	ui.Dynamic(func() {
 		st.ImageRev.Get()
-		resolved := make([]ui.ImageSource, len(specs))
-		decoded := make([]LightboxImage, 0, len(specs))
-		decodedIdx := make([]int, len(specs))
-		waiting := make([]bool, len(specs))
-		anyVisible := false
-		for i, sp := range specs {
-			decodedIdx[i] = -1
-			src, loading := st.thumbSource(sp)
-			waiting[i] = loading
-			if src != nil {
-				resolved[i] = src
-				decodedIdx[i] = len(decoded)
-				decoded = append(decoded, LightboxImage{Source: src, Title: sp.Title})
-				anyVisible = true
-			} else if loading {
-				anyVisible = true
-			}
-		}
-		if !anyVisible {
+		resolved, decoded, decodedIdx, waiting := st.resolveThumbs(specs)
+		if len(decoded) == 0 && !slices.Contains(waiting, true) {
 			return
 		}
 		shown := min(len(specs), maxShown)
@@ -191,25 +190,8 @@ func viewThumbnails(st *State, keyPrefix string, specs []ToolThumbSpec, thumbW, 
 	}
 	ui.Dynamic(func() {
 		st.ImageRev.Get()
-		resolved := make([]ui.ImageSource, len(specs))
-		decoded := make([]LightboxImage, 0, len(specs))
-		decodedIdx := make([]int, len(specs))
-		waiting := make([]bool, len(specs))
-		anyVisible := false
-		for idx, sp := range specs {
-			decodedIdx[idx] = -1
-			src, loading := st.thumbSource(sp)
-			waiting[idx] = loading
-			if src != nil {
-				resolved[idx] = src
-				decodedIdx[idx] = len(decoded)
-				decoded = append(decoded, LightboxImage{Source: src, Title: sp.Title})
-				anyVisible = true
-			} else if loading {
-				anyVisible = true
-			}
-		}
-		if !anyVisible {
+		resolved, decoded, decodedIdx, waiting := st.resolveThumbs(specs)
+		if len(decoded) == 0 && !slices.Contains(waiting, true) {
 			return
 		}
 		row := ui.Row().Style(style.Gap(theme.Space2), style.Wrap(true))

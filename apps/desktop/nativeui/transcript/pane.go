@@ -37,6 +37,8 @@ type SessionPane struct {
 	fadeAnim       ui.Animation
 	slotsByID      map[string]*RowSlot
 	slots          []*RowSlot
+	lead           int
+	timeline       session.Timeline
 	lastSlot       *RowSlot
 	lastSrcLen     int
 	lastItemID     string

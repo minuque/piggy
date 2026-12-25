@@ -1,8 +1,10 @@
 package transcript
 
 import (
+	"cmp"
 	"context"
 	"encoding/base64"
+	"os"
 	"strings"
 	"time"
 
@@ -16,30 +18,23 @@ type LightboxImage struct {
 	Diagram bool
 }
 
-func imageCacheKey(key, raw string) string {
-	trimmed := strings.TrimSpace(raw)
-	if strings.HasPrefix(trimmed, "/api/v1/") {
-		return trimmed
-	}
-	return key
-}
-
-func (s *State) IsImageLoading(key, raw string) bool {
+func (s *State) IsImageLoading(raw string) bool {
+	key := strings.TrimSpace(raw)
 	if s.hub != nil {
-		if local, _, _, ok := s.hub.LocalImage(strings.TrimSpace(raw)); ok && s.Images.Loading(local) {
+		if local, _, _, ok := s.hub.LocalImage(key); ok && s.Images.Loading(local) {
 			return true
 		}
 	}
-	return s.imageLoading[imageCacheKey(key, raw)]
+	return s.imageLoading[key]
 }
 
-func (s *State) DecodeInlineImage(key, raw, mimeType string) ui.ImageSource {
-	trimmed := strings.TrimSpace(raw)
-	if trimmed == "" {
+func (s *State) DecodeInlineImage(raw, mimeType string) ui.ImageSource {
+	key := strings.TrimSpace(raw)
+	if key == "" {
 		return nil
 	}
 	if s.hub != nil {
-		local, data, mt, ok := s.hub.LocalImage(trimmed)
+		local, data, mt, ok := s.hub.LocalImage(key)
 		if src := s.Images.Get(local); src != nil {
 			return src
 		}
@@ -47,84 +42,69 @@ func (s *State) DecodeInlineImage(key, raw, mimeType string) ui.ImageSource {
 			return s.Images.Load(local, data, mt)
 		}
 	}
-	cacheKey := imageCacheKey(key, trimmed)
-	if src, ok := s.ImageCache[cacheKey]; ok {
+	if src := s.Images.Get(key); src != nil {
 		return src
 	}
-	if strings.HasPrefix(trimmed, "/api/v1/") {
-		if s.hub == nil || s.hub.Client == nil || s.imageLoading[cacheKey] || s.imageFailed[cacheKey] {
-			return nil
-		}
-		s.imageLoading[cacheKey] = true
-		reqPath := trimmed
-		mt := mimeType
-		go func() {
-			ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-			defer cancel()
-			data, contentType, err := s.hub.Client.FetchBytes(ctx, reqPath)
-			var src ui.ImageSource
-			if err == nil && len(data) > 0 {
-				if contentType != "" {
-					mt = contentType
-				}
-				src, err = kit.DecodeImage(data, mt)
-			}
-			s.hub.RunUI(func() {
-				delete(s.imageLoading, cacheKey)
-				if err != nil || src == nil {
-					s.imageFailed[cacheKey] = true
-				} else {
-					if len(s.ImageCache) > 64 {
-						clear(s.ImageCache)
-					}
-					s.ImageCache[cacheKey] = src
-				}
-				s.ImageRev.Update(func(v uint64) uint64 { return v + 1 })
-			})
-		}()
+	if strings.HasPrefix(key, "/api/v1/") {
+		s.fetchImage(key, mimeType)
 		return nil
 	}
-	var (
-		data []byte
-		err  error
-		mt   = mimeType
-	)
-	if strings.HasPrefix(trimmed, "data:") {
-		comma := strings.IndexByte(trimmed, ',')
-		if comma <= 0 {
-			return nil
-		}
-		header := trimmed[:comma]
-		payload := trimmed[comma+1:]
-		if strings.Contains(header, ";base64") {
-			data, err = base64.StdEncoding.DecodeString(payload)
-			if err != nil {
-				data, err = base64.RawStdEncoding.DecodeString(payload)
-			}
-		} else {
-			data = []byte(payload)
-		}
-		if strings.Contains(strings.ToLower(header), "svg") {
-			mt = "image/svg+xml"
-		}
-	} else {
-		data, err = base64.StdEncoding.DecodeString(trimmed)
-		if err != nil {
-			data, err = base64.RawStdEncoding.DecodeString(trimmed)
-		}
-	}
-	if err != nil || len(data) == 0 {
-		return nil
-	}
-	src, err := kit.DecodeImage(data, mt)
+	src, err := decodeImageText(key, mimeType)
 	if err != nil || src == nil {
 		return nil
 	}
-	if len(s.ImageCache) > 64 {
-		clear(s.ImageCache)
-	}
-	s.ImageCache[cacheKey] = src
+	s.Images.Put(key, src)
 	return src
+}
+
+func (s *State) fetchImage(path, mimeType string) {
+	if s.hub == nil || s.hub.Client == nil || s.imageLoading[path] || s.imageFailed[path] {
+		return
+	}
+	s.imageLoading[path] = true
+	client := s.hub.Client
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		defer cancel()
+		data, contentType, err := client.FetchBytes(ctx, path)
+		var src ui.ImageSource
+		if err == nil && len(data) > 0 {
+			src, err = kit.DecodeImage(data, cmp.Or(contentType, mimeType))
+		}
+		s.hub.RunUI(func() {
+			delete(s.imageLoading, path)
+			if err != nil || src == nil {
+				s.imageFailed[path] = true
+			} else {
+				s.Images.Put(path, src)
+			}
+			s.ImageRev.Update(func(v uint64) uint64 { return v + 1 })
+		})
+	}()
+}
+
+func decodeImageText(text, mimeType string) (ui.ImageSource, error) {
+	if rest, ok := strings.CutPrefix(text, "data:"); ok {
+		header, payload, found := strings.Cut(rest, ",")
+		if !found {
+			return nil, os.ErrInvalid
+		}
+		if strings.Contains(strings.ToLower(header), "svg") {
+			mimeType = "image/svg+xml"
+		}
+		if !strings.Contains(header, ";base64") {
+			return kit.DecodeImage([]byte(payload), mimeType)
+		}
+		text = payload
+	}
+	data, err := base64.StdEncoding.DecodeString(text)
+	if err != nil {
+		data, err = base64.RawStdEncoding.DecodeString(text)
+	}
+	if err != nil {
+		return nil, err
+	}
+	return kit.DecodeImage(data, mimeType)
 }
 
 func (s *State) OpenLightbox(images []LightboxImage, index int) {

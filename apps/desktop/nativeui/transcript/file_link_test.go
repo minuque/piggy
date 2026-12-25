@@ -1,6 +1,7 @@
 package transcript
 
 import (
+	"math/rand/v2"
 	"strings"
 	"testing"
 
@@ -69,8 +70,8 @@ func TestLinkFileCodeSpans(t *testing.T) {
 		"[`src/b.go`](https://x.dev) 不动\n\n" +
 		"```go\n`src/c.go`\n```\n\n" +
 		"| a |\n|---|\n| " + partLink("e.ts", "file", "d/e.ts", "d/e.ts") + " |\n"
-	if got := linkFileCodeSpans(parser.Parse(src)); got != want {
-		t.Errorf("linkFileCodeSpans:\n got %q\nwant %q", got, want)
+	if got := fileLinkedSource(func() string { return src })(); got != want {
+		t.Errorf("fileLinkedSource:\n got %q\nwant %q", got, want)
 	}
 
 	text := "see `src/a"
@@ -81,6 +82,25 @@ func TestLinkFileCodeSpans(t *testing.T) {
 	text += ".go` now"
 	if got, want := read(), "see "+partLink("a.go", "file", "src/a.go", "src/a.go")+" now"; got != want {
 		t.Errorf("streamed: got %q want %q", got, want)
+	}
+}
+
+func TestStreamedFileLinksMatchWholeText(t *testing.T) {
+	pieces := []string{
+		"改了 `src/app.go:12`。", "\n", "\n\n", "- 列表 `pkg/a.go`\n", "  - `pkg/b.go`\n", "| a | b |\n|---|---|\n", "| `d/e.ts` | x |\n",
+		"```go\n", "`src/c.go`\n```\n", "[`src/d.go`][ref] ", "[ref]: https://x.dev\n", "> 引用 `src/f.go`\n", "---\n", "# 标题 `src/g.go`\n", "`", "src/h", ".go", "<div>\n", "[^1]: 注 `src/i.go`\n", "文[^1]",
+	}
+	for seed := range uint64(300) {
+		rng := rand.New(rand.NewPCG(seed, 3))
+		text := ""
+		streamed := fileLinkedSource(func() string { return text })
+		for range 40 {
+			text += pieces[rng.IntN(len(pieces))]
+			got := streamed()
+			if want := fileLinkedSource(func() string { return text })(); got != want {
+				t.Fatalf("seed %d after %q:\n got %q\nwant %q", seed, text, got, want)
+			}
+		}
 	}
 }
 

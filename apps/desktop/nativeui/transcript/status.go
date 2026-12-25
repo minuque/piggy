@@ -1,6 +1,7 @@
 package transcript
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/minuque/piggy/apps/desktop/locales"
@@ -46,12 +47,7 @@ func (s *State) SyncStatus(hub *session.Hub) {
 }
 
 func (s *State) liveElapsed() bool {
-	for _, slot := range s.activePane.slots {
-		if slot.Streaming.Peek() || slot.Row.Peek().Live {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(s.activePane.slots, func(sl *RowSlot) bool { return sl.live })
 }
 
 func activityEqual(a, b *gateway.SessionActivity) bool {

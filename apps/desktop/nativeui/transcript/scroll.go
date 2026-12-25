@@ -39,21 +39,20 @@ func (s *State) stickToEnd() {
 	p.listEl.ScrollToEnd()
 }
 
-func newUserRowsAtEnd(prev map[*RowSlot]struct{}, next []*RowSlot) bool {
-	lastSurviving := -1
-	for i, sl := range next {
+func newUserRowsAtEnd(prev, next []*RowSlot) bool {
+	known := make(map[*RowSlot]struct{}, len(prev))
+	for _, sl := range prev {
+		known[sl] = struct{}{}
+	}
+	for i := len(next) - 1; i >= 0; i-- {
+		sl := next[i]
 		if sl.Role == "turn-tail" || sl.Role == "history-older" {
 			continue
 		}
-		if _, ok := prev[sl]; ok {
-			lastSurviving = i
+		if _, ok := known[sl]; ok {
+			return false
 		}
-	}
-	for i, sl := range next {
-		if _, ok := prev[sl]; ok {
-			continue
-		}
-		if sl.Role == "user" && i > lastSurviving {
+		if sl.Role == "user" {
 			return true
 		}
 	}

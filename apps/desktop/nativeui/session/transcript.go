@@ -1,8 +1,10 @@
 package session
 
 import (
+	"cmp"
 	"encoding/json"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
@@ -14,8 +16,20 @@ type TranscriptState struct {
 	progressItems   map[string]gateway.TranscriptItem
 	progressOrder   []string
 	toolCallBuffers map[string]string
+	deltaKey        string
+	delta           strings.Builder
 	replacedIDs     map[string]string
 	disconnected    bool
+
+	merged  []gateway.TranscriptItem
+	indexOf map[string]int
+	rev     uint64
+	edits   []itemEdit
+}
+
+type itemEdit struct {
+	rev   uint64
+	index int
 }
 
 func NewTranscriptState(snapshot gateway.SessionSnapshot) *TranscriptState {
@@ -27,8 +41,65 @@ func NewTranscriptState(snapshot gateway.SessionSnapshot) *TranscriptState {
 	}
 }
 
+func (s *TranscriptState) edited(index int) {
+	s.rev++
+	for len(s.edits) > 0 && s.edits[len(s.edits)-1].index >= index {
+		s.edits = s.edits[:len(s.edits)-1]
+	}
+	s.edits = append(s.edits, itemEdit{rev: s.rev, index: index})
+}
+
+func (s *TranscriptState) unchangedSince(rev uint64) int {
+	at, _ := slices.BinarySearchFunc(s.edits, rev+1, func(e itemEdit, rev uint64) int { return cmp.Compare(e.rev, rev) })
+	if at < len(s.edits) {
+		return s.edits[at].index
+	}
+	return len(s.merged)
+}
+
+func (s *TranscriptState) owns(items []gateway.TranscriptItem) bool {
+	return s != nil && len(items) > 0 && sameSlice(s.merged, items)
+}
+
+func (s *TranscriptState) forgetMerged() {
+	s.merged, s.indexOf = nil, nil
+}
+
+func (s *TranscriptState) renameMerged(old, next string) {
+	index, known := s.indexOf[old]
+	if _, taken := s.indexOf[next]; taken || s.ReplacedFrom(old) != "" {
+		s.forgetMerged()
+	} else if known {
+		delete(s.indexOf, old)
+		s.indexOf[next] = index
+	}
+}
+
+func (s *TranscriptState) patchMerged(item gateway.TranscriptItem) {
+	if s.merged == nil {
+		return
+	}
+	index, known := s.indexOf[item.ID]
+	_, replaced := s.replacedIDs[item.ID]
+	moved := !known || s.merged[index].Timestamp != item.Timestamp ||
+		slices.ContainsFunc(s.Snapshot.Notices, func(n gateway.TranscriptItem) bool { return n.ID == item.ID })
+	if replaced || moved && len(s.Snapshot.Notices) > 0 {
+		s.forgetMerged()
+		return
+	}
+	if !known {
+		index = len(s.merged)
+		s.indexOf[item.ID] = index
+		s.merged = append(s.merged, item)
+	} else {
+		s.merged[index] = item
+	}
+	s.edited(index)
+}
+
 func (s *TranscriptState) SetHistory(items []gateway.TranscriptItem) {
-	s.history = append([]gateway.TranscriptItem(nil), items...)
+	s.history = slices.Clone(items)
+	s.forgetMerged()
 }
 
 func (s *TranscriptState) Stale(snapshot gateway.SessionSnapshot) bool {
@@ -42,6 +113,7 @@ func (s *TranscriptState) Disconnect() {
 
 func (s *TranscriptState) PrependHistory(items []gateway.TranscriptItem) {
 	s.history = append(slices.Clone(items), s.history...)
+	s.forgetMerged()
 }
 
 func (s *TranscriptState) ApplySnapshot(snapshot gateway.SessionSnapshot) {
@@ -59,6 +131,7 @@ func (s *TranscriptState) ApplySnapshot(snapshot gateway.SessionSnapshot) {
 	s.progressItems = make(map[string]gateway.TranscriptItem)
 	s.progressOrder = nil
 	s.toolCallBuffers = make(map[string]string)
+	s.forgetMerged()
 }
 
 func (s *TranscriptState) setProgressItem(item gateway.TranscriptItem, replaces string) {
@@ -91,6 +164,21 @@ func (s *TranscriptState) setProgressItem(item gateway.TranscriptItem, replaces 
 		s.progressOrder = append(s.progressOrder, item.ID)
 	}
 	s.progressItems[item.ID] = item
+	if replaces != "" && replaces != item.ID {
+		s.renameMerged(replaces, item.ID)
+	}
+	s.patchMerged(item)
+}
+
+func (s *TranscriptState) appendDelta(messageID string, index int, text, delta string) string {
+	key := messageID + ":" + strconv.Itoa(index)
+	if s.deltaKey != key || s.delta.String() != text {
+		s.deltaKey = key
+		s.delta.Reset()
+		s.delta.WriteString(text)
+	}
+	s.delta.WriteString(delta)
+	return s.delta.String()
 }
 
 func parsePartialJSON(raw string) json.RawMessage {
@@ -132,12 +220,8 @@ func (s *TranscriptState) ApplyProgress(progress gateway.TranscriptProgress) {
 	case "assistant_delta":
 		item, ok := s.progressItems[progress.MessageID]
 		if !ok {
-			for _, existing := range s.Snapshot.Transcript {
-				if existing.ID == progress.MessageID {
-					item = existing
-					ok = true
-					break
-				}
+			if i := slices.IndexFunc(s.Snapshot.Transcript, func(it gateway.TranscriptItem) bool { return it.ID == progress.MessageID }); i >= 0 {
+				item, ok = s.Snapshot.Transcript[i], true
 			}
 		}
 		if !ok || item.Role != "assistant" {
@@ -151,11 +235,11 @@ func (s *TranscriptState) ApplyProgress(progress gateway.TranscriptProgress) {
 		part := parts[progress.ContentIndex]
 		switch {
 		case progress.Kind == "text" && part.Type == "text":
-			part.Text += progress.Delta
+			part.Text = s.appendDelta(progress.MessageID, progress.ContentIndex, part.Text, progress.Delta)
 		case progress.Kind == "thinking" && part.Type == "thinking":
-			part.Thinking += progress.Delta
+			part.Thinking = s.appendDelta(progress.MessageID, progress.ContentIndex, part.Thinking, progress.Delta)
 		case progress.Kind == "toolCall" && part.Type == "toolCall":
-			key := progress.MessageID + ":" + itoa(progress.ContentIndex)
+			key := progress.MessageID + ":" + strconv.Itoa(progress.ContentIndex)
 			existing, found := s.toolCallBuffers[key]
 			if !found && len(part.Input) > 0 {
 				var str string
@@ -190,7 +274,7 @@ func (s *TranscriptState) persistedItems() []gateway.TranscriptItem {
 }
 
 func (s *TranscriptState) mergeItems(extra int) ([]gateway.TranscriptItem, map[string]int) {
-	total := len(s.history) + len(s.Snapshot.Transcript) + len(s.progressOrder) + extra
+	total := max(len(s.history), len(s.Snapshot.Transcript)) + len(s.progressOrder) + extra
 	result := make([]gateway.TranscriptItem, 0, total)
 	indexByID := make(map[string]int, total)
 	upsert := func(item gateway.TranscriptItem) {
@@ -223,6 +307,9 @@ func (s *TranscriptState) mergeItems(extra int) ([]gateway.TranscriptItem, map[s
 }
 
 func (s *TranscriptState) Items() []gateway.TranscriptItem {
+	if s.merged != nil {
+		return s.merged
+	}
 	result, indexByID := s.mergeItems(len(s.Snapshot.Notices))
 	for _, notice := range s.Snapshot.Notices {
 		if _, exists := indexByID[notice.ID]; exists {
@@ -242,27 +329,12 @@ func (s *TranscriptState) Items() []gateway.TranscriptItem {
 		result[insertAt] = notice
 		indexByID[notice.ID] = insertAt
 	}
+	if len(s.Snapshot.Notices) > 0 {
+		for i := range result {
+			indexByID[result[i].ID] = i
+		}
+	}
+	s.merged, s.indexOf = result, indexByID
+	s.edited(0)
 	return result
-}
-
-func itoa(n int) string {
-	if n == 0 {
-		return "0"
-	}
-	var buf [20]byte
-	i := len(buf)
-	neg := n < 0
-	if neg {
-		n = -n
-	}
-	for n > 0 {
-		i--
-		buf[i] = byte('0' + n%10)
-		n /= 10
-	}
-	if neg {
-		i--
-		buf[i] = '-'
-	}
-	return string(buf[i:])
 }

@@ -43,7 +43,8 @@ func extractAskRecords(items []gateway.TranscriptItem) (map[string]AskRecord, ma
 	records := make(map[string]AskRecord)
 	foldedUsers := make(map[string]bool)
 	callInputs := make(map[string]json.RawMessage)
-	for _, item := range items {
+	for i := range items {
+		item := &items[i]
 		if item.Role != "assistant" {
 			continue
 		}
@@ -53,7 +54,8 @@ func extractAskRecords(items []gateway.TranscriptItem) (map[string]AskRecord, ma
 			}
 		}
 	}
-	for i, item := range items {
+	for i := range items {
+		item := &items[i]
 		if item.Role != "tool" || item.ToolName != gateway.AskToolName || item.Status == "running" {
 			continue
 		}

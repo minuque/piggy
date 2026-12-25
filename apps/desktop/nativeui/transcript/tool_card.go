@@ -22,16 +22,9 @@ var (
 	shellColors = markdown.DefaultCodeColors()
 )
 
-func toolCommandText(raw json.RawMessage) string {
-	if len(raw) == 0 {
-		return ""
-	}
-	var m map[string]any
-	if json.Unmarshal(raw, &m) != nil {
-		return ""
-	}
+func toolCommandText(entry *session.ToolCallEntry) string {
 	for _, k := range []string{"command", "cmd", "script"} {
-		if s, ok := m[k].(string); ok && strings.TrimSpace(s) != "" {
+		if s, ok := entry.Args()[k].(string); ok && strings.TrimSpace(s) != "" {
 			return strings.TrimSpace(s)
 		}
 	}
@@ -187,7 +180,7 @@ func viewToolCard(ts *theme.ThemeState, st *State, hub *session.Hub, key string,
 	} else if _, model := session.ModelToolOf(entry); model {
 		inputText = prettyText(session.ModelToolInputText(entry))
 	} else if entry.Variant == "command" {
-		if cmdText := toolCommandText(entry.Input); cmdText != "" {
+		if cmdText := toolCommandText(entry); cmdText != "" {
 			inputText, command = cmdText, true
 		} else if withInput {
 			inputText = prettyText(string(entry.Input))
