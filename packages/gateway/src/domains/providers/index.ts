@@ -24,11 +24,12 @@ export { ProviderService, type ProviderServiceOptions } from "./provider-service
 export {
   compactionContextOf,
   extractCompactionOverrides,
-  isModelEnabled,
   isThinkingLevel,
+  modelFilter,
   projectProvider,
   THINKING_LEVELS,
   toggleEnabledModel,
+  type ModelFilter,
   type ModelRuntimeLike,
   type ProviderAuthStatus,
   type RuntimeModel,

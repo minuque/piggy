@@ -32,7 +32,7 @@ export function projectProvider(
   thinkingLevels: Readonly<Record<string, string>>,
   kind: ProviderView["kind"],
   hint: string | null = null,
-  enabledModels?: readonly string[],
+  isEnabled: ModelFilter = () => true,
   storedConfig: Record<string, unknown> = {},
   compactionOverrides: Readonly<Record<string, ModelCompactionOverride>> = {},
 ): ProviderView {
@@ -43,7 +43,12 @@ export function projectProvider(
   const authHeader = booleanOf(recordOf(provider).authHeader) ?? booleanOf(storedConfig.authHeader)
   const thinkingFormat =
     thinkingFormatOf(recordOf(models[0]).compat) ?? thinkingFormatOf(storedConfig.compat)
-  const storedModels = Array.isArray(storedConfig.models) ? storedConfig.models.map(recordOf) : []
+  const storedCosts = new Map(
+    (Array.isArray(storedConfig.models) ? storedConfig.models : [])
+      .map(recordOf)
+      .reverse()
+      .map((item) => [item.id, item.cost]),
+  )
   return {
     id: provider.id,
     name: provider.name,
@@ -67,8 +72,7 @@ export function projectProvider(
       const modelKey = `${provider.id}/${model.id}`
       const level = thinkingLevels[modelKey]
       const compactionOverride = compactionOverrides[modelKey]
-      const cost =
-        costOf(model.cost) ?? costOf(storedModels.find((item) => item.id === model.id)?.cost)
+      const cost = costOf(model.cost) ?? costOf(storedCosts.get(model.id))
       return {
         id: model.id,
         name: model.name,
@@ -80,7 +84,7 @@ export function projectProvider(
         ...(isThinkingLevel(level) ? { thinkingLevel: level } : {}),
         ...(compactionOverride ? { compactionOverride } : {}),
         ...(cost ? { cost } : {}),
-        enabled: isModelEnabled(enabledModels, provider.id, model.id),
+        enabled: isEnabled(provider.id, model.id),
       }
     }),
   }
@@ -178,51 +182,50 @@ function costOf(value: unknown): ModelCostView | undefined {
   }
 }
 
-function matchesModelRef(pattern: string, providerId: string, modelId: string) {
+export type ModelFilter = (providerId: string, modelId: string) => boolean
+
+function splitThinkingSuffix(pattern: string): { ref: string; suffix: string } {
   const ref = pattern.toLowerCase()
   const colon = ref.lastIndexOf(":")
-  const bareRef = colon > 0 && isThinkingLevel(ref.slice(colon + 1)) ? ref.slice(0, colon) : ref
-  return (
-    bareRef === `${providerId}/${modelId}`.toLowerCase() ||
-    (bareRef === modelId.toLowerCase() && !bareRef.includes("/"))
-  )
+  return colon > 0 && isThinkingLevel(ref.slice(colon + 1))
+    ? { ref: ref.slice(0, colon), suffix: ref.slice(colon) }
+    : { ref, suffix: "" }
 }
 
-function expandSharedRefForTarget(
+export function modelFilter(patterns: readonly string[] | undefined): ModelFilter {
+  if (patterns === undefined) return () => true
+  const refs = new Set(patterns.map((pattern) => splitThinkingSuffix(pattern).ref))
+  return (providerId, modelId) => {
+    const id = modelId.toLowerCase()
+    return refs.has(`${providerId.toLowerCase()}/${id}`) || (!id.includes("/") && refs.has(id))
+  }
+}
+
+function expandSharedRefs(
   patterns: readonly string[],
   allModels: readonly { provider: string; id: string }[],
   providerId: string,
   modelId: string,
 ): string[] {
-  const next: string[] = []
-  const push = (pattern: string) => {
-    if (!next.includes(pattern)) next.push(pattern)
-  }
+  const next = new Set<string>()
+
   for (const pattern of patterns) {
-    if (!matchesModelRef(pattern, providerId, modelId)) {
-      push(pattern)
+    const matches = modelFilter([pattern])
+
+    if (!matches(providerId, modelId)) {
+      next.add(pattern)
       continue
     }
-    const ref = pattern.toLowerCase()
-    const colon = ref.lastIndexOf(":")
-    const suffix = colon > 0 && isThinkingLevel(ref.slice(colon + 1)) ? ref.slice(colon) : ""
+
+    const { suffix } = splitThinkingSuffix(pattern)
+
     for (const model of allModels) {
       if (model.provider === providerId && model.id === modelId) continue
-      if (matchesModelRef(pattern, model.provider, model.id)) {
-        push(`${model.provider}/${model.id}${suffix}`)
-      }
+      if (matches(model.provider, model.id)) next.add(`${model.provider}/${model.id}${suffix}`)
     }
   }
-  return next
-}
 
-export function isModelEnabled(
-  enabledModels: readonly string[] | undefined,
-  providerId: string,
-  modelId: string,
-): boolean {
-  if (enabledModels === undefined) return true
-  return enabledModels.some((pattern) => matchesModelRef(pattern, providerId, modelId))
+  return [...next]
 }
 
 export function toggleEnabledModel(
@@ -235,17 +238,12 @@ export function toggleEnabledModel(
   const current =
     enabledModels === undefined
       ? allModels.map((model) => `${model.provider}/${model.id}`)
-      : expandSharedRefForTarget(enabledModels, allModels, providerId, modelId)
-  const next = enabled
-    ? [
-        ...current.filter((pattern) => !matchesModelRef(pattern, providerId, modelId)),
-        `${providerId}/${modelId}`,
-      ]
-    : current.filter((pattern) => !matchesModelRef(pattern, providerId, modelId))
-  const coversAll = allModels.every((model) =>
-    next.some((pattern) => matchesModelRef(pattern, model.provider, model.id)),
-  )
-  return coversAll ? undefined : next
+      : expandSharedRefs(enabledModels, allModels, providerId, modelId)
+  const next = current.filter((pattern) => !modelFilter([pattern])(providerId, modelId))
+
+  if (enabled) next.push(`${providerId}/${modelId}`)
+  const isEnabled = modelFilter(next)
+  return allModels.every((model) => isEnabled(model.provider, model.id)) ? undefined : next
 }
 
 export function isThinkingLevel(value: unknown): value is ThinkingLevel {

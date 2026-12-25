@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import {
-  projectProvider,
-  isModelEnabled,
-  toggleEnabledModel,
-} from "../src/domains/providers/index.js"
+import { projectProvider, modelFilter, toggleEnabledModel } from "../src/domains/providers/index.js"
 
 type Auth = Record<string, unknown>
 
@@ -150,7 +146,7 @@ describe("projectProvider", () => {
       {},
       "builtin",
       null,
-      ["anthropic/claude-opus"],
+      modelFilter(["anthropic/claude-opus"]),
     )
 
     expect(view.models.map((item) => item.enabled)).toEqual([true, false])
@@ -195,11 +191,11 @@ describe("enabledModels", () => {
   ]
 
   it("支持 provider/model、裸 id 与 thinking 后缀", () => {
-    expect(isModelEnabled(undefined, "anthropic", "opus")).toBe(true)
-    expect(isModelEnabled(["anthropic/opus"], "anthropic", "opus")).toBe(true)
-    expect(isModelEnabled(["opus"], "anthropic", "opus")).toBe(true)
-    expect(isModelEnabled(["anthropic/opus:high"], "anthropic", "opus")).toBe(true)
-    expect(isModelEnabled(["anthropic/sonnet"], "anthropic", "opus")).toBe(false)
+    expect(modelFilter(undefined)("anthropic", "opus")).toBe(true)
+    expect(modelFilter(["anthropic/opus"])("anthropic", "opus")).toBe(true)
+    expect(modelFilter(["opus"])("anthropic", "opus")).toBe(true)
+    expect(modelFilter(["anthropic/opus:high"])("anthropic", "opus")).toBe(true)
+    expect(modelFilter(["anthropic/sonnet"])("anthropic", "opus")).toBe(false)
   })
 
   it("关闭一个模型写入其余模型，重新打开全部后清空", () => {
@@ -214,14 +210,14 @@ describe("enabledModels", () => {
 
   it("含 / 的引用按供应商解析，不把其他供应商的引用当裸 id", () => {
     const enabled = ["deepseek/deepseek-flash", "openrouter/meta/muse-ember-1.1:free"]
-    expect(isModelEnabled(enabled, "deepseek", "deepseek-flash")).toBe(true)
-    expect(isModelEnabled(enabled, "magpie", "deepseek/deepseek-flash")).toBe(false)
-    expect(isModelEnabled(enabled, "openrouter", "meta/muse-ember-1.1:free")).toBe(true)
-    expect(isModelEnabled(enabled, "magpie", "openrouter/meta/muse-ember-1.1:free")).toBe(false)
+    expect(modelFilter(enabled)("deepseek", "deepseek-flash")).toBe(true)
+    expect(modelFilter(enabled)("magpie", "deepseek/deepseek-flash")).toBe(false)
+    expect(modelFilter(enabled)("openrouter", "meta/muse-ember-1.1:free")).toBe(true)
+    expect(modelFilter(enabled)("magpie", "openrouter/meta/muse-ember-1.1:free")).toBe(false)
     expect(
-      isModelEnabled(["magpie/deepseek/deepseek-flash"], "magpie", "deepseek/deepseek-flash"),
+      modelFilter(["magpie/deepseek/deepseek-flash"])("magpie", "deepseek/deepseek-flash"),
     ).toBe(true)
-    expect(isModelEnabled(["magpie/deepseek/deepseek-flash"], "deepseek", "deepseek-flash")).toBe(
+    expect(modelFilter(["magpie/deepseek/deepseek-flash"])("deepseek", "deepseek-flash")).toBe(
       false,
     )
   })
@@ -234,7 +230,7 @@ describe("enabledModels", () => {
       {},
       "custom",
       null,
-      ["deepseek/deepseek-flash"],
+      modelFilter(["deepseek/deepseek-flash"]),
     )
     expect(view.models.map((item) => item.enabled)).toEqual([false])
   })
@@ -297,7 +293,7 @@ describe("enabledModels", () => {
   })
 
   it("空列表表示全部关闭，未配置才表示全部开放", () => {
-    expect(isModelEnabled([], "anthropic", "opus")).toBe(false)
+    expect(modelFilter([])("anthropic", "opus")).toBe(false)
   })
 
   it("关闭最后一个模型得到空列表，再从空列表只打开一个", () => {
