@@ -3,6 +3,7 @@ import type { AgentSession } from "@earendil-works/pi-coding-agent"
 import type { QueuedAttachment, QueuedMessage, RestoredDraft } from "@piggy/protocol"
 import {
   composePrompt,
+  takeStaged,
   type AttachmentSink,
   type PromptImage,
   type StagedAttachment,
@@ -84,13 +85,7 @@ export class MessageQueue {
 
   add(kind: Kind, text: string, batch?: string): Promise<void> {
     return this.run(async () => {
-      const staged = (batch ? this.attachments?.take(batch) : []) ?? []
-
-      if (batch && !staged.length)
-        throw new GatewayError(
-          "invalid_request",
-          `Attachment batch ${batch} is not staged or has expired`,
-        )
+      const staged = takeStaged(this.attachments, batch)
       const composed = composePrompt(text, staged)
       const entry: Entry = {
         id: randomUUID(),
@@ -131,13 +126,7 @@ export class MessageQueue {
   replace(id: string, text: string, keep: readonly string[], batch?: string): Promise<void> {
     return this.run(async () => {
       const entry = this.take(id)
-      const added = (batch ? this.attachments?.take(batch) : []) ?? []
-
-      if (batch && !added.length)
-        throw new GatewayError(
-          "invalid_request",
-          `Attachment batch ${batch} is not staged or has expired`,
-        )
+      const added = takeStaged(this.attachments, batch)
       const staged = [...entry.staged.filter((item) => keep.includes(item.id)), ...added]
 
       if (!text.trim() && !staged.length) {

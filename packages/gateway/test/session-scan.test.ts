@@ -8,7 +8,7 @@ const user = (id: string, parentId: string | null) => ({
   parentId,
   message: { role: "user", content: "hi" },
 })
-const ask = (id: string, parentId: string) => ({
+const ask = (id: string, parentId: string, name = "ask_user_question") => ({
   type: "message",
   id,
   parentId,
@@ -16,7 +16,7 @@ const ask = (id: string, parentId: string) => ({
     role: "assistant",
     content: [
       { type: "text", text: "先确认一下" },
-      { type: "toolCall", id: "call-1", name: "ask_user_question", arguments: {} },
+      { type: "toolCall", id: "call-1", name, arguments: {} },
     ],
     stopReason: "toolUse",
   },
@@ -34,8 +34,12 @@ function index(entries: object[]) {
 }
 
 describe("indexSessionText", () => {
-  it("最后停在没有结果的提问上时记下是哪条消息在问", () => {
-    expect(index([user("u1", null), ask("a1", "u1")])?.pendingAsk).toBe("a1")
+  it.each([
+    ["ask_user_question", "a1"],
+    ["ask_with_ui", "a1"],
+    ["render_ui", undefined],
+  ])("最后停在没有结果的 %s 上时，待回答的消息是 %s", (name, expected) => {
+    expect(index([user("u1", null), ask("a1", "u1", name)])?.pendingAsk).toBe(expected)
   })
 
   it("提问被停止或随网关退出而中断后，不算待回答", () => {

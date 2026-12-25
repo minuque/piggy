@@ -1,0 +1,224 @@
+{
+  "summary": {
+    "zh": "数字、对比和图片直接画在对话里；问题光靠文字说不清时，把图和选项放在一起问你。",
+    "en": "Charts, tables, and images appear right in the conversation, next to the choices when a question needs more than words."
+  },
+  "interactive": {
+    "kind": "walkthrough",
+    "steps": [
+      {
+        "id": "genui-show",
+        "label": {
+          "zh": "1. 画出来",
+          "en": "1. Show"
+        },
+        "title": {
+          "zh": "数据直接变成图表",
+          "en": "Data becomes a chart"
+        },
+        "description": {
+          "zh": "AI 调用 render_ui，在对话流里展示图表、表格、关键数字或图片，展示完继续往下说。",
+          "en": "The AI calls render_ui to show charts, tables, key numbers, or images, then carries on."
+        },
+        "preview": {
+          "kind": "chat",
+          "header": {
+            "zh": "对话流 · 界面",
+            "en": "Conversation · Interface"
+          },
+          "badge": {
+            "zh": "已展示",
+            "en": "SHOWN"
+          },
+          "badgeTone": "accent",
+          "lines": [
+            {
+              "text": {
+                "zh": "柱状图：三个接口的 P99 延迟",
+                "en": "Bar chart: P99 latency of three endpoints"
+              },
+              "tone": "accent",
+              "meta": "chart",
+              "selected": true
+            },
+            {
+              "text": {
+                "zh": "关键数字：最慢 128 ms，比上周 -12%",
+                "en": "Key number: slowest 128 ms, -12% week over week"
+              },
+              "tone": "success",
+              "meta": "stat"
+            }
+          ],
+          "actionHint": {
+            "zh": "一次最多 40 个元素，可以并排、分组、分标签页",
+            "en": "Up to 40 elements, side by side, grouped, or in tabs"
+          }
+        }
+      },
+      {
+        "id": "genui-ask",
+        "label": {
+          "zh": "2. 看着图选",
+          "en": "2. Ask"
+        },
+        "title": {
+          "zh": "图和选项放在同一张卡片里",
+          "en": "The chart and the choices share one card"
+        },
+        "description": {
+          "zh": "AI 调用 ask_with_ui 并暂停当前轮次，等你选完或填完再继续。",
+          "en": "The AI calls ask_with_ui and pauses the turn until you choose or fill in the form."
+        },
+        "preview": {
+          "kind": "chat",
+          "header": {
+            "zh": "对话流 · 提问",
+            "en": "Conversation · Question"
+          },
+          "badge": {
+            "zh": "等待回答",
+            "en": "WAITING"
+          },
+          "badgeTone": "warning",
+          "lines": [
+            {
+              "text": {
+                "zh": "用哪个方案？",
+                "en": "Which option should we ship?"
+              },
+              "tone": "neutral"
+            },
+            {
+              "text": {
+                "zh": "● 方案乙：耗时最短",
+                "en": "● Option B: fastest"
+              },
+              "tone": "accent",
+              "selected": true
+            },
+            {
+              "text": {
+                "zh": "○ 方案甲：成本最低",
+                "en": "○ Option A: cheapest"
+              },
+              "tone": "neutral"
+            }
+          ],
+          "actionHint": {
+            "zh": "可以提交、跳过，也可以直接在输入框打字回复",
+            "en": "Submit, skip, or type a reply in the composer"
+          }
+        }
+      },
+      {
+        "id": "genui-resume",
+        "label": {
+          "zh": "3. 接着干",
+          "en": "3. Resume"
+        },
+        "title": {
+          "zh": "提交后卡片变成记录",
+          "en": "The card becomes a record"
+        },
+        "description": {
+          "zh": "图表和你的选择都留在历史里，AI 按你的决定继续；跳过或停止不会被当成同意。",
+          "en": "The chart and your choice stay in the history. Skipping or stopping is never treated as approval."
+        },
+        "preview": {
+          "kind": "chat",
+          "header": {
+            "zh": "工具返回结果 · ask_with_ui",
+            "en": "Tool result · ask_with_ui"
+          },
+          "badge": {
+            "zh": "已提交",
+            "en": "SUBMITTED"
+          },
+          "badgeTone": "success",
+          "lines": [
+            {
+              "text": {
+                "zh": "方案：乙",
+                "en": "Plan: B"
+              },
+              "tone": "success",
+              "meta": "choice",
+              "selected": true
+            },
+            {
+              "text": {
+                "zh": "备注：没有填写",
+                "en": "Note: not answered"
+              },
+              "tone": "neutral",
+              "meta": "input"
+            }
+          ],
+          "actionHint": {
+            "zh": "没填的字段会明确告诉 AI",
+            "en": "The AI is told which fields were left empty"
+          }
+        }
+      }
+    ]
+  },
+  "architecture": {
+    "title": {
+      "zh": "从数据到原生界面",
+      "en": "From data to native interface"
+    },
+    "caption": {
+      "zh": "模型只给数据，经过组件注册表校验后由桌面端原生控件绘制。",
+      "en": "The model supplies data only. The component registry checks it and the desktop app draws it with native controls."
+    },
+    "mermaid": {
+      "zh": "flowchart LR\n  A[AI 代理] -->|元素列表| R[组件注册表校验]\n  R -->|报错写明元素与字段| A\n  R --> D[桌面端原生渲染]\n  D --> U[用户]\n  U -->|提交 / 跳过 / 打字回复| A",
+      "en": "flowchart LR\n  A[AI Agent] -->|element list| R[Component registry checks]\n  R -->|error names element and field| A\n  R --> D[Native desktop rendering]\n  D --> U[User]\n  U -->|submit / skip / typed reply| A"
+    }
+  },
+  "highlights": [
+    {
+      "kicker": {
+        "zh": "一眼看懂",
+        "en": "At a Glance"
+      },
+      "title": {
+        "zh": "图表、表格、图片",
+        "en": "Charts, Tables, Images"
+      },
+      "description": {
+        "zh": "数据直接画在对话里，AI 不再重复念一遍。",
+        "en": "Data is drawn in the conversation, and the AI does not repeat it in text."
+      }
+    },
+    {
+      "kicker": {
+        "zh": "问得清楚",
+        "en": "Clear Questions"
+      },
+      "title": {
+        "zh": "看着图做决定",
+        "en": "Decide with the Picture"
+      },
+      "description": {
+        "zh": "图和选项放在一起，不想填表就直接打字回复。",
+        "en": "The picture sits next to the choices, and you can always type a reply instead."
+      }
+    },
+    {
+      "kicker": {
+        "zh": "安全边界",
+        "en": "Safe Boundary"
+      },
+      "title": {
+        "zh": "只收数据，不跑脚本",
+        "en": "Data Only, No Scripts"
+      },
+      "description": {
+        "zh": "界面由原生控件绘制；图片按文件头核对类型，不合规直接报错。",
+        "en": "Native controls draw everything. Images are checked by file header, and invalid input fails with a clear error."
+      }
+    }
+  ]
+}

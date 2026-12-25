@@ -7,6 +7,7 @@ import type {
   ExtensionUiResponse,
   ExtensionUiSnapshot,
 } from "./extension-ui.js"
+import type { GenuiReply } from "./genui.js"
 import type { HostCall, HostCallResult, HostCapability, HostError, HostEvent } from "./host.js"
 import type { KeybindingsView } from "./keybindings.js"
 import type { ModelMetadata, ModelRef, ThinkingLevel } from "./model.js"
@@ -217,6 +218,14 @@ export type Command =
       attachmentBatch?: string
     }
   | { command: "decline_ask"; sessionId: string; toolCallId: string }
+  /** 回应 ask_with_ui；attachmentBatch 只随 replied 生效。 */
+  | {
+      command: "respond_genui"
+      sessionId: string
+      toolCallId: string
+      outcome: GenuiReply
+      attachmentBatch?: string
+    }
   /** 按需盯住一个会话文件：外部进程（如 Pi TUI）往里追加时推 session_file_changed。 */
   | { command: "watch_session"; sessionId: string }
   | { command: "unwatch_session"; sessionId: string }

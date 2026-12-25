@@ -9,6 +9,7 @@
 | 场景 | 关键路径 |
 | --- | --- |
 | 提问板 / `ask_user_question` | `packages/protocol/src/extension-ui.ts` → `packages/extensions/src/ask/` → `packages/gateway/src/domains/session/ask-answers.ts` → `apps/desktop/nativeui/session/ask_record.go`、`board/`、`transcript/ask_record.go` |
+| 对话流界面 / `render_ui`、`ask_with_ui` | `packages/protocol/src/genui.ts` → `packages/extensions/src/genui/`（组件注册表 `registry.ts`、`components/`）→ `packages/gateway/src/domains/session/genui-reply.ts`、`session-runtime.ts`、`turn-state.ts`、`disk-transcripts.ts` |
 | 子代理 | `packages/protocol/src/subagent.ts` → `packages/extensions/src/subagent/` → `packages/gateway/src/server/subagents.ts`、`app/subagent-session.ts`、`domains/session/subagent-meta.ts` → `apps/desktop/nativeui/session/hub_subagents.go`、`subagent_tool.go`、`board/subagents.go`、`transcript/subagent_card.go` |
 | 跨会话通信（A2A） | `packages/protocol/src/a2a.ts` → `packages/extensions/src/agent-to-agent/` → `packages/gateway/src/server/a2a.ts`、`store/session-inbox.ts`、`domains/session/agent-notes.ts` → `apps/desktop/nativeui/session/a2a_tool.go`、`transcript/peer_card.go` |
 | 调度器 / 任务账本 / 待处理条 | `packages/protocol/src/dispatcher.ts` → `packages/extensions/src/dispatcher/` → `packages/gateway/src/server/dispatcher.ts`、`store/dispatch-ledger.ts`、`domains/session/dispatcher-meta.ts`、`domains/workspace/worktree-merge.ts` → `apps/desktop/nativeui/gateway/dispatch.go`、`session/hub_dispatcher.go`、`session/dispatch_tool.go`、`board/attention.go`、`sidebar/dispatcher.go`、`header/access.go`、`transcript/dispatch_card.go` |
@@ -89,7 +90,7 @@
 | `packages/gateway/src/app/` | 应用层服务编排 | `service-support.ts`、`service.ts`、`session-tools.ts`、`subagent-session.ts`、`workspace-service.ts` |
 | `packages/gateway/src/auth/` | 浏览器会话 HMAC Cookie 鉴权 | `browser-session.ts` |
 | `packages/gateway/src/core/` | 网关统一错误类与运行时类型 | `runtime-types.ts` |
-| `packages/gateway/src/domains/session/` | 会话运行时、队列、问答、附件、磁盘扫描、分页与监视 | `agent-notes.ts`、`ask-answers.ts`、`attachments.ts`、`branch-view.ts`、`context-history.ts`、`context-meta.ts`、`context-usage.ts`、`disk-transcripts.ts`、`dispatcher-meta.ts`、`entry-line.ts`、`extension-ui.ts`、`external-append.ts`、`index.ts`、`item-convert.ts`、`message-queue.ts`、`piggy-ui-card.ts`、`progress-queue.ts`、`session-access.ts`、`session-card.ts`、`session-export.ts`、`session-index.ts`、`session-label.ts`、`session-runtime.ts`、`session-scan.ts`、`session-tree.ts`、`session-watcher.ts`、`subagent-meta.ts`、`transcript-builder.ts`、`transcript-page.ts`、`transcript-reader.ts`、`transcript.ts`、`turn-ownership.ts`、`turn-state.ts` |
+| `packages/gateway/src/domains/session/` | 会话运行时、队列、问答、附件、磁盘扫描、分页与监视 | `agent-notes.ts`、`ask-answers.ts`、`attachments.ts`、`branch-view.ts`、`context-history.ts`、`context-meta.ts`、`context-usage.ts`、`disk-transcripts.ts`、`dispatcher-meta.ts`、`entry-line.ts`、`extension-ui.ts`、`external-append.ts`、`genui-reply.ts`、`index.ts`、`item-convert.ts`、`message-queue.ts`、`piggy-ui-card.ts`、`progress-queue.ts`、`session-access.ts`、`session-card.ts`、`session-export.ts`、`session-index.ts`、`session-label.ts`、`session-runtime.ts`、`session-scan.ts`、`session-tree.ts`、`session-watcher.ts`、`subagent-meta.ts`、`transcript-builder.ts`、`transcript-page.ts`、`transcript-reader.ts`、`transcript.ts`、`turn-ownership.ts`、`turn-state.ts` |
 | `packages/gateway/src/domains/extensions/` | 扩展/技能/提示词/MCP 配置加载、探测与命令注入 | `composer-commands.ts`、`extension-config.ts`、`extension-detail.ts`、`extension-overview.ts`、`extension-types.ts`、`index.ts`、`mcp-cli.ts`、`mcp-config-value.ts`、`mcp-config-write.ts`、`mcp-config.ts`、`mcp-probe.ts`、`pi-settings-patch.ts`、`pi-settings.ts`、`project-instructions.ts`、`prompts-config.ts`、`resource-loader.ts`、`resource-settings.ts`、`settings-file.ts`、`shell-tools.ts`、`skills-config.ts`、`user-extensions.ts`、`workspace-resources.ts` |
 | `packages/gateway/src/domains/providers/` | 提供商/模型元数据、登录鉴权与视图投影 | `index.ts`、`model-metadata.ts`、`models-config.ts`、`provider-config.ts`、`provider-error.ts`、`provider-login.ts`、`provider-service.ts`、`provider-view.ts` |
 | `packages/gateway/src/domains/workspace/` | 已授权工作区、Git 状态、占用与隔离策略、托管 worktree 与合入 | `authorized-workspaces.ts`、`index.ts`、`workspace-git-store.ts`、`workspace-git.ts`、`workspace-isolation.ts`、`workspace-occupancy.ts`、`worktree-manager.ts`、`worktree-merge.ts` |
@@ -97,14 +98,14 @@
 | `packages/gateway/src/infra/` | 本机目录/Git diff/gitignore、Pi 定位与按需加载 | `control-channel.ts`、`directory.ts`、`event-bus.ts`、`git-diff.ts`、`git-ignore.ts`、`idle-exit.ts`、`jsonl-file.ts`、`pi-loader.ts`、`pi-locator.ts`、`piggy-file.ts` |
 | `packages/gateway/src/server/` | HTTP 路由、WebSocket 推送、文件/搜索接口与宿主代理 | `a2a.ts`、`agent-config.ts`、`boards.ts`、`content-search.ts`、`context-calls.ts`、`daily.ts`、`dispatcher.ts`、`file-listings.ts`、`fs-routes.ts`、`gateway-broker.ts`、`host-broker.ts`、`host.ts`、`live-sessions.ts`、`model-tools.ts`、`platform.ts`、`prompt-routes.ts`、`provider-http.ts`、`providers.ts`、`request-ledger.ts`、`resolve-model.ts`、`router.ts`、`run-progress.ts`、`subagents.ts`、`usage.ts`、`websocket.ts` |
 | `packages/gateway/src/store/` | 偏好、快捷键、归档会话、扩展白名单、调度账本与会话画板持久化 | `board-geometry.ts`、`board-skeleton.ts`、`daily-markdown.ts`、`daily-notes.ts`、`dispatch-ledger.ts`、`extension-allowlist.ts`、`file-watcher.ts`、`keybindings.ts`、`preferences.ts`、`session-archives.ts`、`session-boards.ts`、`session-inbox.ts` |
-| `packages/gateway/test/` | 网关单测与夹具 | 81 个测试文件 |
+| `packages/gateway/test/` | 网关单测与夹具 | 82 个测试文件 |
 
 ## 协议、环境与内置扩展（packages/*）
 
 | 目录 | 职责 | 文件 |
 | --- | --- | --- |
 | `packages/protocol/` | 协议包配置 | `package.json`、`tsconfig.build.json`、`tsconfig.json`、`vitest.config.ts` |
-| `packages/protocol/src/` | 前后端共享 HTTP/WS 协议与会话/模型/附件/扩展契约类型 | `a2a.ts`、`agent-config.ts`、`attachments.ts`、`board.ts`、`context-reference.ts`、`daily.ts`、`dispatcher.ts`、`extension-ui.ts`、`gateway.ts`、`host.ts`、`http.ts`、`index.ts`、`keybindings.ts`、`model-tools.ts`、`model.ts`、`pi-settings.ts`、`preferences.ts`、`provider.ts`、`session.ts`、`subagent.ts`、`task.ts`、`transcript.ts`、`usage.ts`、`wire.ts`、`workspace-path.ts`、`workspace.ts` |
+| `packages/protocol/src/` | 前后端共享 HTTP/WS 协议与会话/模型/附件/扩展契约类型 | `a2a.ts`、`agent-config.ts`、`attachments.ts`、`board.ts`、`context-reference.ts`、`daily.ts`、`dispatcher.ts`、`extension-ui.ts`、`gateway.ts`、`genui.ts`、`host.ts`、`http.ts`、`index.ts`、`keybindings.ts`、`model-tools.ts`、`model.ts`、`pi-settings.ts`、`preferences.ts`、`provider.ts`、`session.ts`、`subagent.ts`、`task.ts`、`transcript.ts`、`usage.ts`、`wire.ts`、`workspace-path.ts`、`workspace.ts` |
 | `packages/protocol/test/` | 协议单测 | 2 个测试文件 |
 | `packages/environment/` | 本地环境包配置 | `package.json`、`tsconfig.build.json`、`tsconfig.json`、`vitest.config.ts` |
 | `packages/environment/src/` | 本地文件系统、工作区搜索排序与默认数据目录 | `index.ts`、`local.ts`、`search.ts`、`types.ts`、`workspace.ts` |
@@ -119,10 +120,12 @@
 | `packages/extensions/src/dispatcher/` | Dispatcher：派发、跟踪、迁出与清理独立任务会话的工具扩展 | `guide.ts`、`index.ts`、`overview.json`（含文档/图示） |
 | `packages/extensions/src/board/` | 会话画板：读、画、改、删、Mermaid 导入与截图的工具扩展 | `index.ts`、`overview.json`（含文档/图示） |
 | `packages/extensions/src/file-mentions/` | @ 文件引用展开扩展 | `expand.ts`、`index.ts`、`overview.json`（含文档/图示） |
+| `packages/extensions/src/genui/` | GenUI：在对话流里展示界面与带界面提问的工具扩展 | `component.ts`、`index.ts`、`media.ts`、`outcome.ts`、`overview.json`、`registry.ts`、`surface.ts`（含文档/图示） |
+| `packages/extensions/src/genui/components/` | GenUI 组件定义，每个组件一份 schema、归一化与摘要 | `chart.ts`、`choice.ts`、`image.ts`、`input.ts`、`layout.ts`、`stat.ts`、`table.ts`、`text.ts` |
 | `packages/extensions/src/model-tools/` | 模型工具：列出模型、生成图片与分类判断的工具扩展 | `index.ts`、`overview.json`（含文档/图示） |
 | `packages/extensions/src/subagent/` | Subagents：派发、对话、停止与归档子代理的工具扩展 | `index.ts`、`overview.json`（含文档/图示） |
 | `packages/extensions/src/terminal/` | Terminal Tools：常驻与交互式终端工具扩展 | `exit-wake.ts`、`host-call.ts`、`index.ts`、`overview.json`（含文档/图示） |
-| `packages/extensions/test/` | 内置扩展单测 | 12 个测试文件 |
+| `packages/extensions/test/` | 内置扩展单测 | 13 个测试文件 |
 
 ## 官网与下载代理（apps/web、infra）
 

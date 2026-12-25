@@ -13,6 +13,10 @@ const QUICK_ROUTES = [
     "`packages/protocol/src/extension-ui.ts` → `packages/extensions/src/ask/` → `packages/gateway/src/domains/session/ask-answers.ts` → `apps/desktop/nativeui/session/ask_record.go`、`board/`、`transcript/ask_record.go`",
   ],
   [
+    "对话流界面 / `render_ui`、`ask_with_ui`",
+    "`packages/protocol/src/genui.ts` → `packages/extensions/src/genui/`（组件注册表 `registry.ts`、`components/`）→ `packages/gateway/src/domains/session/genui-reply.ts`、`session-runtime.ts`、`turn-state.ts`、`disk-transcripts.ts`",
+  ],
+  [
     "子代理",
     "`packages/protocol/src/subagent.ts` → `packages/extensions/src/subagent/` → `packages/gateway/src/server/subagents.ts`、`app/subagent-session.ts`、`domains/session/subagent-meta.ts` → `apps/desktop/nativeui/session/hub_subagents.go`、`subagent_tool.go`、`board/subagents.go`、`transcript/subagent_card.go`",
   ],
@@ -352,6 +356,15 @@ export const CODEMAP_SECTIONS = [
         extDir: true,
       },
       { dir: "packages/extensions/src/file-mentions", role: "@ 文件引用展开扩展", extDir: true },
+      {
+        dir: "packages/extensions/src/genui",
+        role: "GenUI：在对话流里展示界面与带界面提问的工具扩展",
+        extDir: true,
+      },
+      {
+        dir: "packages/extensions/src/genui/components",
+        role: "GenUI 组件定义，每个组件一份 schema、归一化与摘要",
+      },
       {
         dir: "packages/extensions/src/model-tools",
         role: "模型工具：列出模型、生成图片与分类判断的工具扩展",

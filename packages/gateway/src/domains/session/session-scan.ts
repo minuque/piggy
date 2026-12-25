@@ -1,9 +1,9 @@
 import type { Stats } from "node:fs"
 import {
   ASK_ANSWERS_ENTRY,
-  ASK_TOOL,
   SUBAGENT_ENTRY,
   SUBAGENT_REPLY_TOOL,
+  WAITING_TOOLS,
   type SessionCard,
   type SubagentInfo,
   type ThinkingLevel,
@@ -133,7 +133,10 @@ function askCallIds(message: Record<string, unknown>): string[] | undefined {
   if (!Array.isArray(content)) return undefined
   const ids = content.flatMap((block) => {
     const call = block as { type?: unknown; name?: unknown; id?: unknown } | null
-    return call?.type === "toolCall" && call.name === ASK_TOOL && typeof call.id === "string"
+    return call?.type === "toolCall" &&
+      typeof call.name === "string" &&
+      WAITING_TOOLS.includes(call.name) &&
+      typeof call.id === "string"
       ? [call.id]
       : []
   })

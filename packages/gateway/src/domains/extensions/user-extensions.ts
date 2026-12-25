@@ -27,7 +27,7 @@ export const CORE_EXTENSIONS = ["file-mentions", "context-references", "ask"].ma
   resolveBuiltinEntry,
 )
 
-export const OPTIONAL_BUILTIN_EXTENSIONS = ["auto-rename", "model-tools", "board"].map(
+export const OPTIONAL_BUILTIN_EXTENSIONS = ["auto-rename", "model-tools", "board", "genui"].map(
   resolveBuiltinEntry,
 )
 

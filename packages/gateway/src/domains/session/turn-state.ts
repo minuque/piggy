@@ -1,6 +1,6 @@
 import type { ToolCall } from "@earendil-works/pi-ai"
 import type { SessionEntry } from "@earendil-works/pi-coding-agent"
-import { ASK_TOOL } from "@piggy/protocol"
+import { ASK_TOOL, ASK_WITH_UI_TOOL, WAITING_TOOLS } from "@piggy/protocol"
 
 type TurnMark = { open: boolean } | undefined
 
@@ -43,7 +43,7 @@ export function pendingAsk(branch: readonly SessionEntry[]): ToolCall | undefine
     else if (message.role === "assistant")
       return message.content.find(
         (part): part is ToolCall =>
-          part.type === "toolCall" && part.name === ASK_TOOL && !answered.has(part.id),
+          part.type === "toolCall" && WAITING_TOOLS.includes(part.name) && !answered.has(part.id),
       )
     else return undefined
   }
@@ -55,10 +55,18 @@ export function isAsking(branch: readonly SessionEntry[]): boolean {
   return pendingAsk(branch) !== undefined
 }
 
-export function askedQuestion(branch: readonly SessionEntry[]): string | undefined {
-  const questions: unknown = pendingAsk(branch)?.arguments?.questions
+function firstQuestion(
+  args: ToolCall["arguments"] | undefined,
+): { question?: unknown } | undefined {
+  const questions: unknown = args?.questions
+  return Array.isArray(questions) ? questions[0] : undefined
+}
 
-  if (!Array.isArray(questions)) return undefined
-  const first: unknown = (questions[0] as { question?: unknown } | undefined)?.question
-  return typeof first === "string" && first.trim() ? first.trim() : undefined
+export function askedQuestion(branch: readonly SessionEntry[]): string | undefined {
+  const call = pendingAsk(branch)
+
+  if (!call) return undefined
+  const asked = call.name === ASK_WITH_UI_TOOL ? call.arguments : firstQuestion(call.arguments)
+  const question: unknown = asked?.question
+  return typeof question === "string" && question.trim() ? question.trim() : undefined
 }

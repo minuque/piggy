@@ -12,6 +12,7 @@ import {
   MAX_FILE_BYTES,
   MAX_IMAGE_BYTES,
 } from "@piggy/protocol"
+import { GatewayError } from "../../core/runtime-types.js"
 
 export { MAX_BATCH_ITEMS, MAX_FILE_BYTES, MAX_IMAGE_BYTES }
 
@@ -211,6 +212,21 @@ export class AttachmentStore implements AttachmentSink {
     await rm(path, { force: true })
     await rmdir(dirname(path)).catch(() => undefined)
   }
+}
+
+export function takeStaged(
+  sink: AttachmentSink | undefined,
+  batch: string | undefined,
+): StagedAttachment[] {
+  if (!batch) return []
+  const staged = sink?.take(batch) ?? []
+
+  if (!staged.length)
+    throw new GatewayError(
+      "invalid_request",
+      `Attachment batch ${batch} is not staged or has expired`,
+    )
+  return staged
 }
 
 export function composePrompt(

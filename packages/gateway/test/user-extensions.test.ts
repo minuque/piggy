@@ -165,6 +165,7 @@ else console.log(${JSON.stringify(join(root, "npm-global"))})
         ["auto-rename", "builtin", true, false],
         ["model-tools", "builtin", true, false],
         ["board", "builtin", true, false],
+        ["genui", "builtin", true, false],
         ["terminal", "builtin", false, false],
         ["subagent", "builtin", false, false],
         ["agent-to-agent", "builtin", false, false],
@@ -280,7 +281,7 @@ else console.log(${JSON.stringify(join(root, "npm-global"))})
     )
     const demo = sources.find((item) => item.view.name === "demo")!
 
-    expect(sources.filter((item) => item.view.origin === "builtin")).toHaveLength(11)
+    expect(sources.filter((item) => item.view.origin === "builtin")).toHaveLength(12)
     const zh = await readExtensionDetail(demo, "zh-CN", undefined)
     expect(zh.readme).toContain("data:image/svg+xml;base64,")
     expect((await readExtensionDetail(demo, "en", undefined)).readme).toBe("English\n")

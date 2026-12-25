@@ -17,6 +17,11 @@ describe("外部回合是否没结束：看分支里最后一条用户/助手/�
       [message({ role: "toolResult", toolName: "ask_user_question" })],
       false,
     ],
+    [
+      "ask_with_ui 的结果之后本轮还要继续",
+      [message({ role: "toolResult", toolName: "ask_with_ui" })],
+      true,
+    ],
     ["assistant toolUse", [assistant("toolUse")], true],
     ["assistant stop", [assistant("stop")], false],
     ["assistant length", [assistant("length")], false],

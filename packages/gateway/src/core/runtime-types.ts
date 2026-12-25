@@ -96,6 +96,7 @@ export interface SessionRuntime {
     attachmentBatch?: string,
   ): Promise<void>
   declineAsk(toolCallId: string): Promise<void>
+  respondGenui(toolCallId: string, outcome: unknown, attachmentBatch?: string): Promise<void>
   hasRunningTasks(): boolean
   hasQueuedMessages(): boolean
   dispose(): Promise<void>

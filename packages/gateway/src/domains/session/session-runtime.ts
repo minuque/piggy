@@ -21,7 +21,13 @@ import type {
   SubagentSpec,
   WorkspaceAccess,
 } from "@piggy/protocol"
-import { ASK_REPLY_CHANNEL, ASK_TOOL, type AskReplyEvent } from "@piggy/protocol"
+import {
+  ASK_REPLY_CHANNEL,
+  ASK_TOOL,
+  GENUI_REPLY_CHANNEL,
+  type AskReplyEvent,
+  type GenuiReplyEvent,
+} from "@piggy/protocol"
 import {
   GatewayError,
   SessionBusyError,
@@ -35,7 +41,7 @@ import { AgentNotes, type AgentNote } from "./agent-notes.js"
 import { BranchView } from "./branch-view.js"
 import { ExternalAppendCheck } from "./external-append.js"
 import { ProgressQueue } from "./progress-queue.js"
-import { composePrompt, type AttachmentSink, type PromptImage } from "./attachments.js"
+import { composePrompt, takeStaged, type AttachmentSink, type PromptImage } from "./attachments.js"
 import { MessageQueue } from "./message-queue.js"
 import { estimateContextUsage } from "./context-usage.js"
 import { firstUserMessageText, sessionListName } from "./session-label.js"
@@ -48,6 +54,7 @@ import { lightLiveProgress, transcriptPage } from "./transcript-page.js"
 import { askedQuestion, isAsking, unfinishedTurnEntry } from "./turn-state.js"
 import { sessionTreeView } from "./session-tree.js"
 import { parseAskAnswers } from "./ask-answers.js"
+import { isGenuiWaiting, parseGenuiReply } from "./genui-reply.js"
 
 const SHELL_LIVE_OUTPUT = 64 * 1024
 const SNAPSHOT_SKIP_EVENTS = new Set([
@@ -199,28 +206,53 @@ export class PiHostSession implements SessionRuntime {
 
     if (!parsed || typeof text !== "string" || !this.askPending(toolCallId))
       throw new GatewayError("invalid_request", "ask answers do not match a waiting ask tool call")
-    const staged = (attachmentBatch ? this.attachments?.take(attachmentBatch) : []) ?? []
+    const composed = composePrompt(text, takeStaged(this.attachments, attachmentBatch))
 
-    if (attachmentBatch && !staged.length)
-      throw new GatewayError(
-        "invalid_request",
-        `Attachment batch ${attachmentBatch} is not staged or has expired`,
-      )
-    const composed = composePrompt(text, staged)
-
-    this.replyAsk({ toolCallId, text: composed.text, images: composed.images, answers: parsed })
+    this.replyTool(ASK_REPLY_CHANNEL, {
+      toolCallId,
+      text: composed.text,
+      images: composed.images,
+      answers: parsed,
+    })
   }
 
   async declineAsk(toolCallId: string): Promise<void> {
     if (!this.askPending(toolCallId))
       throw new GatewayError("invalid_request", "no waiting ask tool call to decline")
-    this.replyAsk({ toolCallId, cancelled: true })
+    this.replyTool(ASK_REPLY_CHANNEL, { toolCallId, cancelled: true })
   }
 
-  private replyAsk(reply: AskReplyEvent): void {
+  async respondGenui(
+    toolCallId: string,
+    outcome: unknown,
+    attachmentBatch?: string,
+  ): Promise<void> {
+    const reply = parseGenuiReply(outcome)
+
+    if (!reply || !isGenuiWaiting(this.projection.executing(), toolCallId))
+      throw new GatewayError("invalid_request", "outcome does not match a waiting genui tool call")
+    if (reply.status !== "replied") {
+      this.replyTool(GENUI_REPLY_CHANNEL, { toolCallId, outcome: reply } satisfies GenuiReplyEvent)
+      return
+    }
+    if (!reply.text.trim() && !attachmentBatch)
+      throw new GatewayError("invalid_request", "a genui reply needs text or attachments")
+    const { text, images } = composePrompt(
+      reply.text,
+      takeStaged(this.attachments, attachmentBatch),
+    )
+
+    this.replyTool(GENUI_REPLY_CHANNEL, {
+      toolCallId,
+      outcome: { status: "replied", text },
+      images,
+    } satisfies GenuiReplyEvent)
+  }
+
+  private replyTool(channel: string, reply: AskReplyEvent | GenuiReplyEvent): void {
     if (!this.events)
-      throw new GatewayError("invalid_request", "ask replies need the extension event bus")
-    this.events.emit(ASK_REPLY_CHANNEL, reply)
+      throw new GatewayError("invalid_request", "tool replies need the extension event bus")
+    this.events.emit(channel, reply)
   }
 
   awaitingAnswer(): boolean {
@@ -406,13 +438,7 @@ export class PiHostSession implements SessionRuntime {
       if (!this.session.isIdle) throw new SessionBusyError("A prompt is already running")
       await this.rejectIfAppended()
       const batch = input.attachmentBatch
-      const staged = (batch ? this.attachments?.take(batch) : []) ?? []
-
-      if (batch && !staged.length)
-        throw new GatewayError(
-          "invalid_request",
-          `Attachment batch ${batch} is not staged or has expired`,
-        )
+      const staged = takeStaged(this.attachments, batch)
 
       try {
         const composed = composePrompt(input.text, staged)

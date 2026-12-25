@@ -5,7 +5,12 @@ import {
   SessionManager,
   type SessionEntry,
 } from "@earendil-works/pi-coding-agent"
-import { ASK_TOOL, type ToolTranscriptItem, type TranscriptItem } from "@piggy/protocol"
+import {
+  ASK_TOOL,
+  GENUI_TOOLS,
+  type ToolTranscriptItem,
+  type TranscriptItem,
+} from "@piggy/protocol"
 import { readRange, scanJsonl, type JsonlMark } from "../../infra/jsonl-file.js"
 import {
   largeToolResultHead,
@@ -17,6 +22,7 @@ import { toolCallArguments, toToolItem } from "./item-convert.js"
 import { TranscriptBuilder } from "./transcript-builder.js"
 import { turnMark } from "./turn-state.js"
 
+const EAGER_TOOLS: ReadonlySet<string> = new Set([ASK_TOOL, ...GENUI_TOOLS])
 const MAX_CACHED = 6
 const MAX_CACHED_BYTES = 24 * 1024 * 1024
 
@@ -51,6 +57,9 @@ function estimateItemBytes(item: TranscriptItem): number {
     else if (part.type === "toolCall" && typeof part.input === "string") chars += part.input.length
     else if (part.type === "toolCall") chars += 256
   }
+
+  if (item.role === "tool" && item.details !== undefined)
+    chars += JSON.stringify(item.details).length
 
   return chars * 2
 }
@@ -133,7 +142,7 @@ class UnsupportedSessionFile extends Error {}
 function parseLine(bytes: Buffer, offset: number): Line | undefined {
   const head = largeToolResultHead(bytes)
 
-  if (head && head.toolName !== ASK_TOOL) {
+  if (head && !EAGER_TOOLS.has(head.toolName)) {
     const { id, parentId } = head
     return { id, parentId, head, stored: { entryId: id, offset, length: bytes.length } }
   }
