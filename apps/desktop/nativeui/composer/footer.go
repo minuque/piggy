@@ -49,8 +49,8 @@ func viewFooter(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, 
 	row.Style(
 		s.Width(s.Fill),
 		s.Height(theme.ControlSM),
-		s.MarginTop(theme.Space1),
-		s.Padding(0, theme.Space1),
+		s.MarginTop(theme.Space2),
+		s.Padding(0, theme.Space3),
 		s.Gap(theme.Space1),
 		s.Align(s.Center),
 	).Children(func() {
