@@ -53,7 +53,7 @@ func windowFrameButtons(w *WindowActions) {
 		if w.ToggleMaximize != nil {
 			w.ToggleMaximize()
 		}
-	})
+	}).MaximizeButton()
 	theme.CloseButton(locales.WindowClose()).Key("window-close").OnClick(func() {
 		if w.RequestClose != nil {
 			w.RequestClose()

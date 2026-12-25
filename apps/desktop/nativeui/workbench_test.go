@@ -121,6 +121,9 @@ func TestWindowControlsMatchSidebarButtonSize(t *testing.T) {
 	if _, found := tt.Find("窗口置顶"); found {
 		t.Fatal("window pin button must not be shown")
 	}
+	if r, _ := tt.Find("最大化"); tt.MaximizeButton() != r {
+		t.Fatalf("maximize button region = %+v, want %+v", tt.MaximizeButton(), r)
+	}
 	for _, label := range []string{"最小化", "最大化", "关闭窗口"} {
 		r, found := tt.Find(label)
 		if !found {
