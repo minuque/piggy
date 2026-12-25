@@ -39,22 +39,6 @@ func branchAriaLabel(git gateway.WorkspaceGit) string {
 	}
 }
 
-func diffTotals(diff *gateway.GitDiff) (files, added, deleted int) {
-	if diff == nil {
-		return 0, 0, 0
-	}
-	files = len(diff.Files)
-	for _, f := range diff.Files {
-		if f.Added != nil {
-			added += *f.Added
-		}
-		if f.Deleted != nil {
-			deleted += *f.Deleted
-		}
-	}
-	return files, added, deleted
-}
-
 func viewFooter(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, cardAnchor ui.Element) {
 	row := ui.Row().Key("composer-footer")
 	rowSize := row.Size()
@@ -220,13 +204,13 @@ func viewFooterBranch(ts *theme.ThemeState, st *State, hub *session.Hub, act Act
 					if diff == nil {
 						return
 					}
-					files, added, deleted := diffTotals(diff)
-					if files == 0 {
+					totals := diff.Totals()
+					if totals.Files == 0 {
 						ui.Text(locales.ComposerGitNoChanges()).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.NoShrink(true))
 					} else {
-						ui.Text(locales.ComposerGitDiffFiles(files)).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.Text), s.SingleLine(true), s.NoShrink(true))
-						if added > 0 || deleted > 0 {
-							kit.DiffPair(ts, func() int { return added }, func() int { return deleted })
+						ui.Text(locales.ComposerGitDiffFiles(totals.Files)).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.Text), s.SingleLine(true), s.NoShrink(true))
+						if totals.Added > 0 || totals.Deleted > 0 {
+							kit.DiffPair(ts, func() int { return totals.Added }, func() int { return totals.Deleted })
 						}
 					}
 					if diff.Ahead > 0 {

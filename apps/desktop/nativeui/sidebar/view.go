@@ -32,21 +32,12 @@ type Actions struct {
 	DropSession         func(meta gateway.SessionMetadata, at ui.Point)
 }
 
-func projectIconSpec(hub *session.Hub, cwd string) theme.ProjectIconSpec {
+func ProjectIconSpec(hub *session.Hub, cwd string) theme.ProjectIconSpec {
 	if hub == nil {
 		return theme.ProjectIconSpec{}
 	}
-	ic, ok := session.ProjectIconFor(hub.Prefs, cwd)
-	if !ok {
-		return theme.ProjectIconSpec{}
-	}
-	return theme.ProjectIconSpec{
-		Kind:    ic.Kind,
-		Glyph:   ic.Glyph,
-		Color:   ic.Color,
-		Emoji:   ic.Emoji,
-		DataURL: ic.DataURL,
-	}
+	ic, _ := session.ProjectIconFor(hub.Prefs, cwd)
+	return theme.ProjectIconSpec(ic)
 }
 
 func projectIconView(st *State, hub *session.Hub, cwd string, expanded func() bool, size func() float32) {
@@ -56,7 +47,7 @@ func projectIconView(st *State, hub *session.Hub, cwd string, expanded func() bo
 		if expanded != nil {
 			isExp = expanded()
 		}
-		theme.ProjectIcon(projectIconSpec(hub, cwd), isExp, size())
+		theme.ProjectIcon(ProjectIconSpec(hub, cwd), isExp, size())
 	})
 }
 
@@ -405,7 +396,7 @@ func viewScopeMenu(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 								st.ToggleScope(p.Cwd, hub)
 							})
 							pick.Children(func() {
-								theme.ProjectIcon(projectIconSpec(hub, p.Cwd), false, dirSz)
+								theme.ProjectIcon(ProjectIconSpec(hub, p.Cwd), false, dirSz)
 								ui.Text(p.Name).Style(style.FontSize(dirSz), style.MaxLines(1), style.Grow(1), style.MinWidth(0))
 							})
 							ui.Show(isChecked, func() {
