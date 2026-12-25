@@ -1,49 +1,13 @@
-import { existsSync } from "node:fs"
 import { spawnSync } from "node:child_process"
 import { resolve } from "node:path"
 
-import { TEST_COVERS_TYPECHECK, classifyTouched } from "./scope.mjs"
-import { runPnpm } from "../run.mjs"
 import { reportResults, splitCommandArgs } from "./runner.mjs"
+import { runPool, snapshotWorkingTree, verify } from "./verify.mjs"
 
 const root = resolve(import.meta.dirname, "../..")
-const touched = process.argv.includes("--touched")
-const sinceIndex = process.argv.indexOf("--since")
-const since = sinceIndex >= 0 ? (process.argv[sinceIndex + 1] ?? "") : undefined
-
-if (since === "") {
-  console.error("check.mjs: --since 需要一个 ref，如 --since origin/main")
-  process.exit(1)
-}
-
-const CHECK_CONCURRENCY = 4
 const MAX_ARG_CHARS = process.platform === "win32" ? 6000 : 100_000
-
-function fileSteps(name, prefix, files) {
-  return splitCommandArgs(prefix, files, MAX_ARG_CHARS).map((args) => ({ name, args }))
-}
-
-async function runPool(steps, limit = CHECK_CONCURRENCY) {
-  const results = new Array(steps.length)
-  let cursor = 0
-
-  async function worker() {
-    for (;;) {
-      const index = cursor
-
-      cursor += 1
-
-      if (index >= steps.length) return
-      const step = steps[index]
-      const ran = await runPnpm(step.args, root)
-
-      results[index] = { name: step.name, ...ran }
-    }
-  }
-
-  await Promise.all(Array.from({ length: Math.min(limit, steps.length) }, worker))
-  return results
-}
+const LINTABLE = /\.(?:[cm]?[jt]sx?)$/
+const FORMATTABLE = /\.(?:[cm]?[jt]sx?|jsonc?|css|html|md|ya?ml)$/
 
 const CHECK_STEPS = [
   { name: "test", args: ["test"] },
@@ -51,143 +15,49 @@ const CHECK_STEPS = [
     name: "typecheck:packages",
     args: ["-r", "--workspace-concurrency=3", "--if-present", "typecheck"],
   },
-  {
-    name: "format",
-    args: ["exec", "oxfmt", "--check", "."],
-  },
+  { name: "format", args: ["exec", "oxfmt", "--check", "."] },
   { name: "oxlint", args: ["exec", "oxlint", "."] },
   { name: "no-comments", args: ["exec", "node", "scripts/check/no-comments.mjs"] },
   { name: "repo-rules", args: ["exec", "node", "scripts/check/repo-rules.mjs"] },
   { name: "arch-ts", args: ["exec", "node", "scripts/check/arch-ts.mjs"] },
 ]
 
-function gitNames(args) {
-  const ran = spawnSync("git", args, { cwd: root, encoding: "utf8", windowsHide: true })
+function changedFiles() {
+  const list = (args) => {
+    const ran = spawnSync("git", args, { cwd: root, encoding: "utf8", windowsHide: true })
 
-  return ran.status === 0 ? ran.stdout.split(/\r?\n/) : undefined
-}
-
-function touchedFiles() {
-  const names = since
-    ? gitNames(["diff", "--name-only", `${since}..HEAD`])
-    : [
-        ...(gitNames(["diff", "--name-only"]) ?? []),
-        ...(gitNames(["diff", "--name-only", "--cached"]) ?? []),
-        ...(gitNames(["ls-files", "--others", "--exclude-standard"]) ?? []),
-      ]
-
-  return names && [...new Set(names.map((line) => line.trim()).filter(Boolean))]
-}
-
-function existingTouched(files) {
-  const scope = classifyTouched(files)
-  const keep = (list) => list.filter((file) => existsSync(resolve(root, file)))
-
-  scope.formatFiles = keep(scope.formatFiles)
-  scope.lintFiles = keep(scope.lintFiles)
-  scope.commentFiles = keep(scope.commentFiles)
-  return { files, scope }
-}
-
-async function runAll() {
-  const results = await runPool(CHECK_STEPS)
-
-  reportResults("check", results)
-}
-
-async function fixTouched(scope) {
-  /** @type {{ name: string, args: string[] }[]} */
-  const steps = []
-
-  steps.push(
-    ...fileSteps("format", ["exec", "oxfmt", "--no-error-on-unmatched-pattern"], scope.formatFiles),
-  )
-  steps.push(...fileSteps("oxlint", ["exec", "oxlint", "--fix"], scope.lintFiles))
-
-  if (steps.length === 0) {
-    console.log("check:touched: 无文件需要修复")
-    return
+    if (ran.status !== 0) throw new Error(ran.stderr)
+    return ran.stdout.split("\0").filter(Boolean)
   }
 
-  console.log(`check:touched 修复: ${steps.map((step) => step.name).join(", ")}`)
-  const results = []
-
-  for (const step of steps) {
-    const ran = await runPnpm(step.args, root)
-    results.push({ name: step.name, ...ran })
-
-    if (ran.code !== 0) {
-      reportResults("check:touched 修复", results)
-      return
-    }
-  }
-
-  reportResults("check:touched 修复", results)
-}
-
-async function checkTouched(scope, files, label = "check:touched") {
-  if (scope.escalate) {
-    console.log(`${label}: 根配置有改动，升级为全量 pnpm check`)
-    const ran = await runPnpm(["check"], root)
-    process.stdout.write(ran.out)
-    process.exitCode = ran.code
-    return
-  }
-
-  const steps = [
-    { name: "repo-rules", args: ["exec", "node", "scripts/check/repo-rules.mjs"] },
-    { name: "arch-ts", args: ["exec", "node", "scripts/check/arch-ts.mjs"] },
+  return [
+    ...new Set([
+      ...list(["diff", "-z", "--name-only", "--diff-filter=d", "HEAD"]),
+      ...list(["ls-files", "-z", "--others", "--exclude-standard"]),
+    ]),
   ]
-
-  steps.push(
-    ...fileSteps(
-      "format",
-      ["exec", "oxfmt", "--check", "--no-error-on-unmatched-pattern"],
-      scope.formatFiles,
-    ),
-  )
-  steps.push(...fileSteps("oxlint", ["exec", "oxlint"], scope.lintFiles))
-  steps.push(
-    ...fileSteps(
-      "no-comments",
-      ["exec", "node", "scripts/check/no-comments.mjs"],
-      scope.commentFiles,
-    ),
-  )
-
-  if (scope.scripts) {
-    steps.push({ name: "test:scripts", args: ["exec", "node", "--test", "scripts/**/*.test.mjs"] })
-  }
-
-  for (const id of scope.packages) {
-    if (!TEST_COVERS_TYPECHECK.has(id))
-      steps.push({ name: `typecheck:${id}`, args: ["--filter", id, "typecheck"] })
-    steps.push({ name: `test:${id}`, args: ["--filter", id, "test"] })
-  }
-
-  console.log(`${label}: ${files.length} files → ${steps.map((step) => step.name).join(", ")}`)
-
-  const results = await runPool(steps)
-
-  reportResults(label, results)
 }
 
-const files = touched || since ? touchedFiles() : undefined
+async function fixTouched() {
+  const files = changedFiles()
+  const fileSteps = (name, prefix, pattern) =>
+    splitCommandArgs(
+      prefix,
+      files.filter((file) => pattern.test(file)),
+      MAX_ARG_CHARS,
+    ).map((args) => ({ name, args }))
+  const steps = [
+    ...fileSteps("format", ["exec", "oxfmt", "--no-error-on-unmatched-pattern"], FORMATTABLE),
+    ...fileSteps("oxlint", ["exec", "oxlint", "--fix"], LINTABLE),
+  ]
+  const results = await runPool(steps, root, { limit: 1 })
 
-if (files === undefined && since) {
-  console.warn(`check: --since ${since} 取不到提交范围，改跑全量检查`)
-  await runAll()
-} else if (files) {
-  const { scope } = existingTouched(files)
-  const label = since ? `check:since ${since}` : "check:touched"
+  if (results.some((result) => result.code !== 0)) reportResults("check:touched 修复", results)
+}
 
-  if (files.length === 0) {
-    console.log(`${label}: 无改动，跳过`)
-  } else {
-    if (touched) await fixTouched(scope)
-
-    if (!process.exitCode) await checkTouched(scope, files, label)
-  }
+if (process.argv.includes("--touched")) {
+  await fixTouched()
+  if (!process.exitCode) await verify(snapshotWorkingTree(), "check:touched")
 } else {
-  await runAll()
+  reportResults("check", await runPool(CHECK_STEPS, root))
 }

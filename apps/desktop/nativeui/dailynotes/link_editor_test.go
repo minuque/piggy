@@ -2,6 +2,7 @@ package dailynotes
 
 import (
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/egoist/mygo/ui"
@@ -51,69 +52,75 @@ func TestTypedMarkdownLinkBecomesALink(t *testing.T) {
 }
 
 func TestTypingALinkInTheEditorSavesItAndUndoes(t *testing.T) {
-	b := open(t, "开头\n")
-	b.n.doc.SetSelection(2, 2)
-	b.tt.Type("[文档](https://example.com)")
-	b.tt.Advance(100 * time.Millisecond)
-	b.tt.Type("后文")
-	b.until("the link", func() bool { return b.stored() == "开头[文档](https://example.com)后文" })
-	if n := b.n; n.doc.Text().AttributesAt(3).Link != "https://example.com" || n.doc.Text().AttributesAt(5).Link != "" {
-		t.Fatalf("text = %q", b.text())
-	}
-	b.tt.Key(ui.Cmd, ui.KeyZ)
-	b.tt.Key(ui.Cmd, ui.KeyZ)
-	b.tt.Advance(50 * time.Millisecond)
-	if got := b.n.doc.Text().PlainText(); got != "开头[文档](https://example.com)" {
-		t.Fatalf("undo gives back %q", got)
-	}
+	synctest.Test(t, func(t *testing.T) {
+		b := open(t, "开头\n")
+		b.n.doc.SetSelection(2, 2)
+		b.tt.Type("[文档](https://example.com)")
+		b.tt.Advance(100 * time.Millisecond)
+		b.tt.Type("后文")
+		b.until("the link", func() bool { return b.stored() == "开头[文档](https://example.com)后文" })
+		if n := b.n; n.doc.Text().AttributesAt(3).Link != "https://example.com" || n.doc.Text().AttributesAt(5).Link != "" {
+			t.Fatalf("text = %q", b.text())
+		}
+		b.tt.Key(ui.Cmd, ui.KeyZ)
+		b.tt.Key(ui.Cmd, ui.KeyZ)
+		b.tt.Advance(50 * time.Millisecond)
+		if got := b.n.doc.Text().PlainText(); got != "开头[文档](https://example.com)" {
+			t.Fatalf("undo gives back %q", got)
+		}
+	})
 }
 
 func TestLinkEditorLinksTheSelection(t *testing.T) {
-	b := open(t, "这里有文档\n")
-	b.n.doc.SetSelection(3, 5)
-	b.tt.Key(ui.Cmd, ui.KeyK)
-	b.tt.Advance(300 * time.Millisecond)
-	if !b.s.link.open.Peek() {
-		t.Fatal("the shortcut must ask for the URL")
-	}
-	b.tt.Type("not a url")
-	b.tt.Advance(50 * time.Millisecond)
-	if !b.tt.HasText(locales.DailyLinkInvalid()) {
-		t.Fatal("an unusable URL must be explained")
-	}
-	b.s.link.text.Set("example.com/x")
-	b.tt.Advance(50 * time.Millisecond)
-	b.s.saveLink()
-	b.until("the link", func() bool { return b.stored() == "这里有[文档](https://example.com/x)" })
-	b.s.startLink()
-	if got := b.s.link.text.Peek(); got != "https://example.com/x" {
-		t.Fatalf("editing starts from %q", got)
-	}
-	b.s.link.text.Set("")
-	b.s.saveLink()
-	b.until("the link to go", func() bool { return b.stored() == "这里有文档" })
+	synctest.Test(t, func(t *testing.T) {
+		b := open(t, "这里有文档\n")
+		b.n.doc.SetSelection(3, 5)
+		b.tt.Key(ui.Cmd, ui.KeyK)
+		b.tt.Advance(300 * time.Millisecond)
+		if !b.s.link.open.Peek() {
+			t.Fatal("the shortcut must ask for the URL")
+		}
+		b.tt.Type("not a url")
+		b.tt.Advance(50 * time.Millisecond)
+		if !b.tt.HasText(locales.DailyLinkInvalid()) {
+			t.Fatal("an unusable URL must be explained")
+		}
+		b.s.link.text.Set("example.com/x")
+		b.tt.Advance(50 * time.Millisecond)
+		b.s.saveLink()
+		b.until("the link", func() bool { return b.stored() == "这里有[文档](https://example.com/x)" })
+		b.s.startLink()
+		if got := b.s.link.text.Peek(); got != "https://example.com/x" {
+			t.Fatalf("editing starts from %q", got)
+		}
+		b.s.link.text.Set("")
+		b.s.saveLink()
+		b.until("the link to go", func() bool { return b.stored() == "这里有文档" })
+	})
 }
 
 func TestDeletedCommentCanComeBack(t *testing.T) {
-	b := open(t, "这句要改\n")
-	var undo func()
-	b.s.hub.Hooks.OnActionNotice = func(_, text, _ string, action func()) {
-		if text == locales.DailyCommentRemoved() {
-			undo = action
+	synctest.Test(t, func(t *testing.T) {
+		b := open(t, "这句要改\n")
+		var undo func()
+		b.s.hub.Hooks.OnActionNotice = func(_, text, _ string, action func()) {
+			if text == locales.DailyCommentRemoved() {
+				undo = action
+			}
 		}
-	}
-	b.remark("口语一点")
-	b.tt.Key(0, ui.KeyEnter)
-	b.until("the comment", func() bool { return b.commented() == 1 && len(b.n.comments.Peek()) == 1 })
-	kept := b.n.comments.Peek()[0]
-	b.s.removeComment(kept)
-	b.until("the undo offer", func() bool { return undo != nil })
-	if b.commented() != 0 {
-		t.Fatal("the comment must be gone")
-	}
-	undo()
-	b.until("the comment to return", func() bool { return b.commented() == 1 })
-	if b.g.comments[0] != kept {
-		t.Fatalf("restored %+v", b.g.comments[0])
-	}
+		b.remark("口语一点")
+		b.tt.Key(0, ui.KeyEnter)
+		b.until("the comment", func() bool { return b.commented() == 1 && len(b.n.comments.Peek()) == 1 })
+		kept := b.n.comments.Peek()[0]
+		b.s.removeComment(kept)
+		b.until("the undo offer", func() bool { return undo != nil })
+		if b.commented() != 0 {
+			t.Fatal("the comment must be gone")
+		}
+		undo()
+		b.until("the comment to return", func() bool { return b.commented() == 1 })
+		if b.g.comments[0] != kept {
+			t.Fatalf("restored %+v", b.g.comments[0])
+		}
+	})
 }

@@ -8,7 +8,7 @@
 
 - 直接在 main 开发、提交、push，不开分支或 PR，用户点名时除外。
 - main 最近一次 CI 失败时 pre-push 会拦截推送：先修复；推送的正是修复时用 `PIGGY_CI_RED_OK=1 git push` 放行，不推无关提交。
-- pre-push 检查的是待推送的提交本身：工作区有未提交改动时会在临时 worktree 里跑，漏提交的文件会在这里暴露。
+- `pnpm check:touched` 与 pre-push 都把代码快照放到 `~/.cache/piggy-verify` 里验证，不碰本目录的构建产物；依赖内容没变且通过过的步骤直接跳过。pre-push 验的是待推送的提交本身，漏提交的文件会在这里暴露。
 - 一个逻辑任务通过检查后做一次原子 commit；工作区可能有别的会话在改，只 add 本会话路径，只修本次引入的失败。
 - 代码改动跑 `pnpm check:touched`；桌面窗口、渲染或协议链路改动加跑 `pnpm test:e2e`（不进 CI，只能本机跑），流式与长列表改动加跑 `go test ./nativeui -bench BenchmarkWorkbench -benchmem`（在 `apps/desktop` 下）。
 - 要真实网关或 Pi 参与的桌面链路用 e2e 测，其余写单测。

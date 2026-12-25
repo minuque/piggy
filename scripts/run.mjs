@@ -83,15 +83,16 @@ export function run(command, args, { cwd, capture = false, env } = {}) {
 /**
  * @param {string[]} args
  * @param {string} cwd
+ * @param {NodeJS.ProcessEnv} [env]
  * @returns {Promise<{ code: number, out: string, ms: number }>}
  */
-export function runPnpm(args, cwd) {
+export function runPnpm(args, cwd, env) {
   return new Promise((resolveRun) => {
     const started = Date.now()
     const plan = pnpmCommand(args)
     const child = spawn(plan.command, plan.args, {
       ...spawnOptions(plan, cwd),
-      env: { ...process.env, FORCE_COLOR: "0" },
+      env: { ...process.env, FORCE_COLOR: "0", ...env },
     })
     let out = ""
 

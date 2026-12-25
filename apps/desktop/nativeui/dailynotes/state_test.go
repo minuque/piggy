@@ -11,6 +11,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/egoist/mygo/i18n"
@@ -191,219 +192,243 @@ func (b *bench) agent(content string) {
 }
 
 func TestRemoteEditWaitsForTheInputMethod(t *testing.T) {
-	b := open(t, "第一段\n\n正在写\n")
-	b.tt.Compose("pin yin", 7)
-	b.tt.Advance(20 * time.Millisecond)
-	if !b.n.composing {
-		t.Fatal("the composition was not noticed")
-	}
-	b.agent("第一段改了\n\n正在写\n\n- [ ] 代办\n")
-	b.tt.Advance(20 * time.Millisecond)
-	if b.n.pending == nil || strings.Contains(b.n.doc.Text().PlainText(), "改了") {
-		t.Fatalf("a remote edit must wait: %q", b.n.doc.Text().PlainText())
-	}
-	b.tt.Type("拼音")
-	want := "第一段改了\n\n正在写拼音\n\n- [ ] 代办"
-	b.until("the merge", func() bool { return b.text() == want })
-	b.tt.Type("继续")
-	b.until("the save", func() bool { return b.stored() == "第一段改了\n\n正在写拼音继续\n\n- [ ] 代办" })
+	synctest.Test(t, func(t *testing.T) {
+		b := open(t, "第一段\n\n正在写\n")
+		b.tt.Compose("pin yin", 7)
+		b.tt.Advance(20 * time.Millisecond)
+		if !b.n.composing {
+			t.Fatal("the composition was not noticed")
+		}
+		b.agent("第一段改了\n\n正在写\n\n- [ ] 代办\n")
+		b.tt.Advance(20 * time.Millisecond)
+		if b.n.pending == nil || strings.Contains(b.n.doc.Text().PlainText(), "改了") {
+			t.Fatalf("a remote edit must wait: %q", b.n.doc.Text().PlainText())
+		}
+		b.tt.Type("拼音")
+		want := "第一段改了\n\n正在写拼音\n\n- [ ] 代办"
+		b.until("the merge", func() bool { return b.text() == want })
+		b.tt.Type("继续")
+		b.until("the save", func() bool { return b.stored() == "第一段改了\n\n正在写拼音继续\n\n- [ ] 代办" })
+	})
 }
 
 func TestSaveConflictMergesAndSavesAgain(t *testing.T) {
-	b := open(t, "甲\n\n乙\n")
-	b.g.mu.Lock()
-	b.g.put(day, "甲\n\n乙\n\n别处加的\n")
-	b.g.mu.Unlock()
-	b.tt.Type("续")
-	b.until("the retried save", func() bool { return b.stored() == "甲\n\n乙续\n\n别处加的" })
-	b.until("quiet", func() bool { return !b.n.dirty && b.n.phase.Peek() == Quiet })
-	if b.text() != b.stored() {
-		t.Fatalf("shows %q", b.text())
-	}
-}
-
-func TestSameParagraphConflictKeepsBoth(t *testing.T) {
-	b := open(t, "甲\n")
-	b.tt.Type("我的")
-	b.agent("甲它的\n")
-	if b.text() != "甲我的\n\n甲它的" || b.n.phase.Peek() != Conflicted {
-		t.Fatalf("got %q phase %v", b.text(), b.n.phase.Peek())
-	}
-}
-
-func TestUndoAfterAnAgentWritesKeepsTheAgentsText(t *testing.T) {
-	b := open(t, "甲\n\n乙\n")
-	b.tt.Type("一")
-	b.until("the save", func() bool { return b.stored() == "甲\n\n乙一" })
-	b.tt.Type("二")
-	b.agent("甲改\n\n乙一\n\n- [ ] 代理加的\n")
-	b.until("both", func() bool { return b.stored() == "甲改\n\n乙一二\n\n- [ ] 代理加的" })
-	b.tt.Type("三")
-	b.until("typing on", func() bool { return b.text() == "甲改\n\n乙一二三\n\n- [ ] 代理加的" })
-	for _, want := range []string{"乙一二", "乙一", "乙", "乙"} {
-		b.tt.Key(ui.Cmd, ui.KeyZ)
-		b.until("undo to "+want, func() bool { return b.stored() == "甲改\n\n"+want+"\n\n- [ ] 代理加的" })
+	synctest.Test(t, func(t *testing.T) {
+		b := open(t, "甲\n\n乙\n")
+		b.g.mu.Lock()
+		b.g.put(day, "甲\n\n乙\n\n别处加的\n")
+		b.g.mu.Unlock()
+		b.tt.Type("续")
+		b.until("the retried save", func() bool { return b.stored() == "甲\n\n乙续\n\n别处加的" })
+		b.until("quiet", func() bool { return !b.n.dirty && b.n.phase.Peek() == Quiet })
 		if b.text() != b.stored() {
 			t.Fatalf("shows %q", b.text())
 		}
-	}
-	b.tt.Key(ui.Cmd|ui.Shift, ui.KeyZ)
-	b.until("redo", func() bool { return b.stored() == "甲改\n\n乙一\n\n- [ ] 代理加的" })
+	})
+}
+
+func TestSameParagraphConflictKeepsBoth(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		b := open(t, "甲\n")
+		b.tt.Type("我的")
+		b.agent("甲它的\n")
+		if b.text() != "甲我的\n\n甲它的" || b.n.phase.Peek() != Conflicted {
+			t.Fatalf("got %q phase %v", b.text(), b.n.phase.Peek())
+		}
+	})
+}
+
+func TestUndoAfterAnAgentWritesKeepsTheAgentsText(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		b := open(t, "甲\n\n乙\n")
+		b.tt.Type("一")
+		b.until("the save", func() bool { return b.stored() == "甲\n\n乙一" })
+		b.tt.Type("二")
+		b.agent("甲改\n\n乙一\n\n- [ ] 代理加的\n")
+		b.until("both", func() bool { return b.stored() == "甲改\n\n乙一二\n\n- [ ] 代理加的" })
+		b.tt.Type("三")
+		b.until("typing on", func() bool { return b.text() == "甲改\n\n乙一二三\n\n- [ ] 代理加的" })
+		for _, want := range []string{"乙一二", "乙一", "乙", "乙"} {
+			b.tt.Key(ui.Cmd, ui.KeyZ)
+			b.until("undo to "+want, func() bool { return b.stored() == "甲改\n\n"+want+"\n\n- [ ] 代理加的" })
+			if b.text() != b.stored() {
+				t.Fatalf("shows %q", b.text())
+			}
+		}
+		b.tt.Key(ui.Cmd|ui.Shift, ui.KeyZ)
+		b.until("redo", func() bool { return b.stored() == "甲改\n\n乙一\n\n- [ ] 代理加的" })
+	})
 }
 
 func TestMergeHoldsTheCaretLineWhereItIs(t *testing.T) {
-	var lines []string
-	for i := range 80 {
-		lines = append(lines, fmt.Sprint("第", i, "段"))
-	}
-	body := strings.Join(lines, "\n\n")
-	b := open(t, body+"\n")
-	for _, s := range []string{"新", "\n", "写", "\n", "着"} {
-		b.tt.Type(s)
-		b.tt.Advance(50 * time.Millisecond)
-	}
-	before, ok := b.n.doc.CaretRect()
-	if !ok {
-		t.Fatal("the caret is out of view")
-	}
-	text := b.text()
-	b.agent(strings.Replace(body, "第3段", "第3段\n\n代理插的一段", 1) + "\n")
-	b.tt.Advance(200 * time.Millisecond)
-	after, ok := b.n.doc.CaretRect()
-	if !ok || after.Y != before.Y || after.X != before.X {
-		t.Fatalf("the caret went from %+v to %+v %v", before, after, ok)
-	}
-	if want := strings.Replace(text, "第3段", "第3段\n\n代理插的一段", 1); b.text() != want {
-		t.Fatalf("got %q", b.text())
-	}
-	b.tt.Type("！")
-	if !strings.HasSuffix(b.text(), "着！") {
-		t.Fatalf("typing went elsewhere: %q", b.text())
-	}
+	synctest.Test(t, func(t *testing.T) {
+		var lines []string
+		for i := range 80 {
+			lines = append(lines, fmt.Sprint("第", i, "段"))
+		}
+		body := strings.Join(lines, "\n\n")
+		b := open(t, body+"\n")
+		for _, s := range []string{"新", "\n", "写", "\n", "着"} {
+			b.tt.Type(s)
+			b.tt.Advance(50 * time.Millisecond)
+		}
+		before, ok := b.n.doc.CaretRect()
+		if !ok {
+			t.Fatal("the caret is out of view")
+		}
+		text := b.text()
+		b.agent(strings.Replace(body, "第3段", "第3段\n\n代理插的一段", 1) + "\n")
+		b.tt.Advance(200 * time.Millisecond)
+		after, ok := b.n.doc.CaretRect()
+		if !ok || after.Y != before.Y || after.X != before.X {
+			t.Fatalf("the caret went from %+v to %+v %v", before, after, ok)
+		}
+		if want := strings.Replace(text, "第3段", "第3段\n\n代理插的一段", 1); b.text() != want {
+			t.Fatalf("got %q", b.text())
+		}
+		b.tt.Type("！")
+		if !strings.HasSuffix(b.text(), "着！") {
+			t.Fatalf("typing went elsewhere: %q", b.text())
+		}
+	})
 }
 
 func TestOpeningNeverWrites(t *testing.T) {
-	b := open(t, "* 星号\n\n---\n")
-	b.s.Step(1)
-	b.tt.Advance(100 * time.Millisecond)
-	b.s.Close()
-	time.Sleep(50 * time.Millisecond)
-	b.s.FlushSync()
-	if b.g.saves != 0 {
-		t.Fatalf("saved %d times", b.g.saves)
-	}
+	synctest.Test(t, func(t *testing.T) {
+		b := open(t, "* 星号\n\n---\n")
+		b.s.Step(1)
+		b.tt.Advance(100 * time.Millisecond)
+		b.s.Close()
+		time.Sleep(50 * time.Millisecond)
+		b.s.FlushSync()
+		if b.g.saves != 0 {
+			t.Fatalf("saved %d times", b.g.saves)
+		}
+	})
 }
 
 func TestLeavingAndClosingFlushAtOnce(t *testing.T) {
-	b := open(t, "甲\n")
-	b.tt.Type("一")
-	b.s.Step(-1)
-	b.until("the save on leaving", func() bool { return b.stored() == "甲一" })
-	b.s.Show(day)
-	b.until("the note", func() bool { return b.s.current.Peek() == b.n && !b.n.dirty })
-	b.n.doc.InsertText("二")
-	b.s.edited(b.n)
-	b.s.FlushSync()
-	if b.stored() != "甲一二" {
-		t.Fatalf("stored %q", b.stored())
-	}
+	synctest.Test(t, func(t *testing.T) {
+		b := open(t, "甲\n")
+		b.tt.Type("一")
+		b.s.Step(-1)
+		b.until("the save on leaving", func() bool { return b.stored() == "甲一" })
+		b.s.Show(day)
+		b.until("the note", func() bool { return b.s.current.Peek() == b.n && !b.n.dirty })
+		b.n.doc.InsertText("二")
+		b.s.edited(b.n)
+		b.s.FlushSync()
+		if b.stored() != "甲一二" {
+			t.Fatalf("stored %q", b.stored())
+		}
+	})
 }
 
 func TestFlushWaitsForTheSaveInFlight(t *testing.T) {
-	b := open(t, "甲\n")
-	b.g.hold = make(chan struct{})
-	b.tt.Type("一")
-	b.s.save(b.n)
-	b.n.doc.InsertText("二")
-	b.s.edited(b.n)
-	time.AfterFunc(30*time.Millisecond, func() { close(b.g.hold) })
-	b.s.FlushSync()
-	if b.stored() != "甲一二" || b.n.dirty {
-		t.Fatalf("stored %q dirty %v", b.stored(), b.n.dirty)
-	}
+	synctest.Test(t, func(t *testing.T) {
+		b := open(t, "甲\n")
+		b.g.hold = make(chan struct{})
+		b.tt.Type("一")
+		b.s.save(b.n)
+		b.n.doc.InsertText("二")
+		b.s.edited(b.n)
+		time.AfterFunc(30*time.Millisecond, func() { close(b.g.hold) })
+		b.s.FlushSync()
+		if b.stored() != "甲一二" || b.n.dirty {
+			t.Fatalf("stored %q dirty %v", b.stored(), b.n.dirty)
+		}
+	})
 }
 
 func TestFailedSaveKeepsTheTextAndRetries(t *testing.T) {
-	b := open(t, "甲\n")
-	b.g.mu.Lock()
-	b.g.fail = true
-	b.g.mu.Unlock()
-	b.tt.Type("一")
-	b.until("the failure", func() bool { return b.n.phase.Peek() == SaveFailed })
-	b.g.mu.Lock()
-	b.g.fail = false
-	b.g.mu.Unlock()
-	b.tt.Advance(50 * time.Millisecond)
-	if err := b.tt.Click(locales.CommonRetry()); err != nil {
-		t.Fatal(err)
-	}
-	b.until("the retry", func() bool { return b.stored() == "甲一" && b.n.phase.Peek() == Quiet })
+	synctest.Test(t, func(t *testing.T) {
+		b := open(t, "甲\n")
+		b.g.mu.Lock()
+		b.g.fail = true
+		b.g.mu.Unlock()
+		b.tt.Type("一")
+		b.until("the failure", func() bool { return b.n.phase.Peek() == SaveFailed })
+		b.g.mu.Lock()
+		b.g.fail = false
+		b.g.mu.Unlock()
+		b.tt.Advance(50 * time.Millisecond)
+		if err := b.tt.Click(locales.CommonRetry()); err != nil {
+			t.Fatal(err)
+		}
+		b.until("the retry", func() bool { return b.stored() == "甲一" && b.n.phase.Peek() == Quiet })
+	})
 }
 
 func TestFocusReportsTheParagraphAndClears(t *testing.T) {
-	b := open(t, "第一段\n\n第二段\n")
-	last := func() []string {
-		b.g.mu.Lock()
-		defer b.g.mu.Unlock()
-		if len(b.g.focus) == 0 {
-			return nil
+	synctest.Test(t, func(t *testing.T) {
+		b := open(t, "第一段\n\n第二段\n")
+		last := func() []string {
+			b.g.mu.Lock()
+			defer b.g.mu.Unlock()
+			if len(b.g.focus) == 0 {
+				return nil
+			}
+			return b.g.focus[len(b.g.focus)-1]
 		}
-		return b.g.focus[len(b.g.focus)-1]
-	}
-	b.tt.Type("改")
-	b.until("the report", func() bool {
-		return slices.ContainsFunc(last(), func(p string) bool { return strings.TrimSpace(p) == "第二段改" })
+		b.tt.Type("改")
+		b.until("the report", func() bool {
+			return slices.ContainsFunc(last(), func(p string) bool { return strings.TrimSpace(p) == "第二段改" })
+		})
+		if slices.ContainsFunc(last(), func(p string) bool { return strings.Contains(p, "第一段") }) {
+			t.Fatalf("reported %q", last())
+		}
+		b.s.Close()
+		b.until("the clearing", func() bool { return len(last()) == 0 })
 	})
-	if slices.ContainsFunc(last(), func(p string) bool { return strings.Contains(p, "第一段") }) {
-		t.Fatalf("reported %q", last())
-	}
-	b.s.Close()
-	b.until("the clearing", func() bool { return len(last()) == 0 })
 }
 
 func TestDispatchSendsTheParagraphAndLinksBack(t *testing.T) {
-	b := open(t, "# 今天\n\n- [ ] 升级依赖\n")
-	if err := b.tt.Click(locales.DailyDispatch()); err != nil {
-		t.Fatal(err)
-	}
-	b.until("the link", func() bool {
-		return b.stored() == "# 今天\n\n- [ ] 升级依赖 [→ Piggy](piggy://session/bot)"
+	synctest.Test(t, func(t *testing.T) {
+		b := open(t, "# 今天\n\n- [ ] 升级依赖\n")
+		if err := b.tt.Click(locales.DailyDispatch()); err != nil {
+			t.Fatal(err)
+		}
+		b.until("the link", func() bool {
+			return b.stored() == "# 今天\n\n- [ ] 升级依赖 [→ Piggy](piggy://session/bot)"
+		})
+		b.until("the dispatcher to open", func() bool { return slices.Equal(b.opened, []string{"bot"}) })
+		if want := locales.DailyDispatchMessage(day, "- [ ] 升级依赖"); !slices.Equal(b.g.sent, []string{want}) {
+			t.Fatalf("sent %q", b.g.sent)
+		}
+		insertSessionLink(b.n.doc, excerptOf(b.n.doc), "bot")
+		if strings.Count(b.text(), "piggy://") != 1 {
+			t.Fatalf("linked twice: %q", b.text())
+		}
 	})
-	b.until("the dispatcher to open", func() bool { return slices.Equal(b.opened, []string{"bot"}) })
-	if want := locales.DailyDispatchMessage(day, "- [ ] 升级依赖"); !slices.Equal(b.g.sent, []string{want}) {
-		t.Fatalf("sent %q", b.g.sent)
-	}
-	insertSessionLink(b.n.doc, excerptOf(b.n.doc), "bot")
-	if strings.Count(b.text(), "piggy://") != 1 {
-		t.Fatalf("linked twice: %q", b.text())
-	}
 }
 
 func TestCommentStaysOutOfTheNote(t *testing.T) {
-	b := open(t, "这句要改\n\n别的\n")
-	b.n.doc.SetSelection(0, 4)
-	b.tt.Advance(50 * time.Millisecond)
-	if err := b.tt.Click(locales.NoteAdd()); err != nil {
-		t.Fatal(err)
-	}
-	b.tt.Advance(300 * time.Millisecond)
-	b.tt.Type("口语一点")
-	b.tt.Key(0, ui.KeyEnter)
-	b.until("the comment", func() bool { return len(b.n.comments.Peek()) == 1 })
-	b.tt.Advance(100 * time.Millisecond)
-	if !b.tt.HasText("口语一点") || !b.tt.HasText("这句要改") {
-		t.Fatal("the comment list must show the quote and the body")
-	}
-	if b.stored() != "这句要改\n\n别的" || b.g.saves != 0 {
-		t.Fatalf("the note was touched: %q", b.stored())
-	}
-	b.s.dispatchComment(b.n.comments.Peek()[0])
-	b.until("the message", func() bool { b.g.mu.Lock(); defer b.g.mu.Unlock(); return len(b.g.sent) == 1 })
-	for _, want := range []string{day, "> 这句要改", "口语一点", "c1"} {
-		if !strings.Contains(b.g.sent[0], want) {
-			t.Fatalf("%q misses %q", b.g.sent[0], want)
+	synctest.Test(t, func(t *testing.T) {
+		b := open(t, "这句要改\n\n别的\n")
+		b.n.doc.SetSelection(0, 4)
+		b.tt.Advance(50 * time.Millisecond)
+		if err := b.tt.Click(locales.NoteAdd()); err != nil {
+			t.Fatal(err)
 		}
-	}
+		b.tt.Advance(300 * time.Millisecond)
+		b.tt.Type("口语一点")
+		b.tt.Key(0, ui.KeyEnter)
+		b.until("the comment", func() bool { return len(b.n.comments.Peek()) == 1 })
+		b.tt.Advance(100 * time.Millisecond)
+		if !b.tt.HasText("口语一点") || !b.tt.HasText("这句要改") {
+			t.Fatal("the comment list must show the quote and the body")
+		}
+		if b.stored() != "这句要改\n\n别的" || b.g.saves != 0 {
+			t.Fatalf("the note was touched: %q", b.stored())
+		}
+		b.s.dispatchComment(b.n.comments.Peek()[0])
+		b.until("the message", func() bool { b.g.mu.Lock(); defer b.g.mu.Unlock(); return len(b.g.sent) == 1 })
+		for _, want := range []string{day, "> 这句要改", "口语一点", "c1"} {
+			if !strings.Contains(b.g.sent[0], want) {
+				t.Fatalf("%q misses %q", b.g.sent[0], want)
+			}
+		}
+	})
 }
 
 func (b *bench) commented() int {
@@ -424,78 +449,84 @@ func (b *bench) remark(body string) {
 }
 
 func TestReturningNeverRepeatsAComment(t *testing.T) {
-	b := open(t, "这句要改\n\n别的\n")
-	b.remark("口语一点")
-	b.tt.Key(0, ui.KeyEnter)
-	b.until("the comment", func() bool { return len(b.n.comments.Peek()) == 1 })
-	b.remark("写了又取消")
-	b.tt.Key(0, ui.KeyEscape)
-	for range 3 {
+	synctest.Test(t, func(t *testing.T) {
+		b := open(t, "这句要改\n\n别的\n")
+		b.remark("口语一点")
+		b.tt.Key(0, ui.KeyEnter)
+		b.until("the comment", func() bool { return len(b.n.comments.Peek()) == 1 })
+		b.remark("写了又取消")
+		b.tt.Key(0, ui.KeyEscape)
+		for range 3 {
+			b.s.Step(1)
+			b.tt.Advance(300 * time.Millisecond)
+			b.s.Close()
+			b.tt.Advance(300 * time.Millisecond)
+			b.s.Show(day)
+			b.tt.Advance(300 * time.Millisecond)
+		}
+		time.Sleep(50 * time.Millisecond)
+		b.tt.Advance(100 * time.Millisecond)
+		if n := b.commented(); n != 1 {
+			t.Fatalf("%d comments were written", n)
+		}
+		b.remark("没提交就走")
 		b.s.Step(1)
-		b.tt.Advance(300 * time.Millisecond)
-		b.s.Close()
-		b.tt.Advance(300 * time.Millisecond)
+		b.until("the open comment", func() bool { return b.commented() == 2 })
 		b.s.Show(day)
 		b.tt.Advance(300 * time.Millisecond)
-	}
-	time.Sleep(50 * time.Millisecond)
-	b.tt.Advance(100 * time.Millisecond)
-	if n := b.commented(); n != 1 {
-		t.Fatalf("%d comments were written", n)
-	}
-	b.remark("没提交就走")
-	b.s.Step(1)
-	b.until("the open comment", func() bool { return b.commented() == 2 })
-	b.s.Show(day)
-	b.tt.Advance(300 * time.Millisecond)
-	time.Sleep(50 * time.Millisecond)
-	b.tt.Advance(100 * time.Millisecond)
-	if n := b.commented(); n != 2 {
-		t.Fatalf("%d comments were written", n)
-	}
+		time.Sleep(50 * time.Millisecond)
+		b.tt.Advance(100 * time.Millisecond)
+		if n := b.commented(); n != 2 {
+			t.Fatalf("%d comments were written", n)
+		}
+	})
 }
 
 func TestFailedCommentKeepsItsText(t *testing.T) {
-	b := open(t, "这句要改\n\n别的\n")
-	b.remark("口语一点")
-	b.g.mu.Lock()
-	b.g.fail = true
-	b.g.mu.Unlock()
-	b.tt.Key(0, ui.KeyEnter)
-	b.until("the text to come back", func() bool { return b.s.remark.open.Peek() && b.s.remark.text.Peek() == "口语一点" })
-	b.g.mu.Lock()
-	b.g.fail = false
-	b.g.mu.Unlock()
-	b.tt.Advance(300 * time.Millisecond)
-	b.tt.Key(0, ui.KeyEnter)
-	b.until("the retry", func() bool { return b.commented() == 1 })
+	synctest.Test(t, func(t *testing.T) {
+		b := open(t, "这句要改\n\n别的\n")
+		b.remark("口语一点")
+		b.g.mu.Lock()
+		b.g.fail = true
+		b.g.mu.Unlock()
+		b.tt.Key(0, ui.KeyEnter)
+		b.until("the text to come back", func() bool { return b.s.remark.open.Peek() && b.s.remark.text.Peek() == "口语一点" })
+		b.g.mu.Lock()
+		b.g.fail = false
+		b.g.mu.Unlock()
+		b.tt.Advance(300 * time.Millisecond)
+		b.tt.Key(0, ui.KeyEnter)
+		b.until("the retry", func() bool { return b.commented() == 1 })
+	})
 }
 
 func TestSessionLinks(t *testing.T) {
-	for link, want := range map[string]string{
-		"piggy://session/abc-1":     "abc-1",
-		"piggy://session/abc/":      "abc",
-		"piggy://session/a%20b":     "a b",
-		"piggy://session/abc?x=1#y": "abc",
-		"piggy://session/":          "",
-		"piggy://session/a/b":       "",
-		"piggy://session/..%2Fx":    "",
-		"piggy://other/abc":         "",
-		"https://example.com/abc":   "",
-	} {
-		if got, ok := sessionOf(link); got != want || ok != (want != "") {
-			t.Errorf("%q → %q %v, want %q", link, got, ok, want)
+	synctest.Test(t, func(t *testing.T) {
+		for link, want := range map[string]string{
+			"piggy://session/abc-1":     "abc-1",
+			"piggy://session/abc/":      "abc",
+			"piggy://session/a%20b":     "a b",
+			"piggy://session/abc?x=1#y": "abc",
+			"piggy://session/":          "",
+			"piggy://session/a/b":       "",
+			"piggy://session/..%2Fx":    "",
+			"piggy://other/abc":         "",
+			"https://example.com/abc":   "",
+		} {
+			if got, ok := sessionOf(link); got != want || ok != (want != "") {
+				t.Errorf("%q → %q %v, want %q", link, got, ok, want)
+			}
 		}
-	}
-	if id, _ := sessionOf(sessionURL("a b")); id != "a b" {
-		t.Fatalf("round trip gave %q", id)
-	}
-	b := open(t, "看 [会话](piggy://session/s1) 和 [没了](piggy://session/gone)\n")
-	b.s.openLink("piggy://session/gone")
-	b.s.openLink("piggy://session/s1")
-	if !slices.Equal(b.opened, []string{"s1"}) {
-		t.Fatalf("opened %q", b.opened)
-	}
+		if id, _ := sessionOf(sessionURL("a b")); id != "a b" {
+			t.Fatalf("round trip gave %q", id)
+		}
+		b := open(t, "看 [会话](piggy://session/s1) 和 [没了](piggy://session/gone)\n")
+		b.s.openLink("piggy://session/gone")
+		b.s.openLink("piggy://session/s1")
+		if !slices.Equal(b.opened, []string{"s1"}) {
+			t.Fatalf("opened %q", b.opened)
+		}
+	})
 }
 
 func TestPaintSplitsWithoutChangingText(t *testing.T) {
