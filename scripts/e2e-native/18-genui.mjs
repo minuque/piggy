@@ -208,7 +208,7 @@ export async function runGenuiScenario(binPath) {
       await app.waitForText("延迟对比", 15_000)
       await app.waitForText("服务编号-3")
       await app.waitForKey("genui-hint", 15_000)
-      await app.waitForText("按压测结果选哪种方案？")
+      await app.waitForText("等你回答 按压测结果选哪种方案？")
       await app.waitForText(/还差 1 项必填/)
       assert.ok((await stateOf(submit)).includes("disabled"))
 
@@ -254,7 +254,7 @@ export async function runGenuiScenario(binPath) {
       assert.equal((await node(key("ui-form", "note", "field"))).value, "过期时间十分钟")
       await app.pressKey(submit)
 
-      await app.waitForText("预热策略怎么定？", 15_000)
+      await app.waitForText("等你回答 预热策略怎么定？", 15_000)
       await app.waitForNoKey(submit)
       assert.equal(
         seen[1].text,
@@ -266,7 +266,7 @@ export async function runGenuiScenario(binPath) {
       await app.waitForText(/clipboard-\d+\.png/)
       await app.type("!先别预热，看图")
       await app.key("Enter")
-      await app.waitForText("要不要先灰度？", 15_000)
+      await app.waitForText("等你回答 要不要先灰度？", 15_000)
       assert.match(
         seen[2].text,
         /replied with this message instead:\n\n!先别预热，看图\n\n<attached_files>/,
