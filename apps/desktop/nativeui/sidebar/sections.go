@@ -52,111 +52,113 @@ func (r RowItem) Key() string {
 	}
 }
 
-func (s *State) Sections(hub *session.Hub) (pinned, active, working, settled []gateway.SessionMetadata) {
-	all := hub.AllSessions()
-	byID := make(map[string]gateway.SessionMetadata, len(all))
-	pinnedSet := make(map[string]bool, len(s.PinnedIDs))
-	q := strings.ToLower(strings.TrimSpace(s.SearchQuery))
-	useWorkingShelf := s.workingShelfActive(hub)
-
-	matches := func(sess gateway.SessionMetadata) bool {
-		if !s.MatchesScopeFilter(sess.ProjectDir()) {
-			return false
-		}
-		if q != "" {
-			title := strings.ToLower(hub.SessionTitle(sess))
-			cwd := strings.ToLower(sess.Cwd)
-			if !strings.Contains(title, q) && !strings.Contains(cwd, q) {
-				return false
-			}
-		}
-		return true
-	}
-
-	for _, sess := range all {
-		if !matches(sess) {
-			continue
-		}
-		byID[sess.ID] = sess
-	}
-
+func (s *State) sections(hub *session.Hub) (pinned, active, working, settled []gateway.SessionMetadata) {
+	pins := make(map[string]gateway.SessionMetadata, len(s.PinnedIDs))
 	for _, id := range s.PinnedIDs {
-		sess, ok := byID[id]
-		if !ok || session.IsDraftSessionID(id) {
-			continue
+		if !session.IsDraftSessionID(id) {
+			pins[id] = gateway.SessionMetadata{}
 		}
-		if _, isArchived := hub.Archives[id]; isArchived {
-			continue
-		}
-		pinned = append(pinned, sess)
-		pinnedSet[id] = true
 	}
-
-	for _, sess := range all {
-		if !matches(sess) || pinnedSet[sess.ID] {
+	useWorkingShelf := s.workingShelfActive(hub)
+	for _, sess := range hub.AllSessions() {
+		if !s.MatchesScopeFilter(sess.ProjectDir()) {
 			continue
 		}
 		if _, isArchived := hub.Archives[sess.ID]; isArchived {
 			settled = append(settled, sess)
 			continue
 		}
-		if useWorkingShelf && hub.IsSessionRunning(sess.ID) && !hub.IsSessionAwaitingAnswer(sess.ID) {
+		if _, isPinned := pins[sess.ID]; isPinned {
+			pins[sess.ID] = sess
+			continue
+		}
+		if useWorkingShelf && hub.IsSessionRunning(sess.ID) && !awaitingAnswer(hub, sess) {
 			working = append(working, sess)
 			continue
 		}
 		active = append(active, sess)
 	}
+	for _, id := range s.PinnedIDs {
+		if sess := pins[id]; sess.ID != "" {
+			pinned = append(pinned, sess)
+		}
+	}
 	return pinned, active, working, settled
 }
 
-func makeSessionRow(hub *session.Hub, sess gateway.SessionMetadata, isPinned bool) RowItem {
-	st := hub.SessionState(sess.ID)
-	title := hub.SessionTitle(sess)
-	if !session.IsDraftSessionID(sess.ID) {
-		title = ""
-		sess.SessionName = ""
+func awaitingAnswer(hub *session.Hub, sess gateway.SessionMetadata) bool {
+	if sess.AwaitingAnswer {
+		return true
 	}
-	awaiting := hub.IsSessionAwaitingAnswer(sess.ID)
-	return RowItem{
+	untracked := hub.PeekBucket(sess.ID) == nil && len(hub.ExtDialogs) == 0 && !hub.IsDispatcher(sess.ID)
+	return !untracked && hub.IsSessionAwaitingAnswer(sess.ID)
+}
+
+func makeSessionRow(hub *session.Hub, sess gateway.SessionMetadata, isPinned bool) RowItem {
+	awaiting := awaitingAnswer(hub, sess)
+	r := RowItem{
 		Kind:        "session",
-		Session:     sess,
-		Title:       title,
 		ProjectName: session.ProjectName(sess.ProjectDir()),
 		Pinned:      isPinned,
 		Running:     hub.IsSessionRunning(sess.ID) && !awaiting,
 		Awaiting:    awaiting,
-		State:       st,
 		Draft:       session.IsDraftSessionID(sess.ID),
 		UnsentDraft: hub.SessionHasDraft(sess.ID),
 		IsFork:      sess.ParentSessionID != "",
 		StartedAt:   hub.RunningSince(sess.ID),
 	}
+	switch {
+	case awaiting:
+		r.State = "waiting"
+	case r.Running:
+		r.State = "running"
+	case r.Draft || r.UnsentDraft || hub.Finished[sess.ID] != "":
+		r.State = hub.SessionState(sess.ID)
+	}
+	if r.Draft {
+		r.Title = hub.SessionTitle(sess)
+	} else {
+		sess.SessionName = ""
+	}
+	r.Session = sess
+	return r
 }
 
-func (s *State) orderFolderWithForks(hub *session.Hub, group []gateway.SessionMetadata) []RowItem {
-	inFolder := make(map[string]gateway.SessionMetadata, len(group))
-	for _, sess := range group {
-		inFolder[sess.ID] = sess
+type folderBuilder struct {
+	hub        *session.Hub
+	subagents  map[string][]gateway.SessionMetadata
+	activePath []string
+}
+
+func newFolderBuilder(hub *session.Hub) folderBuilder {
+	b := folderBuilder{hub: hub, activePath: activePath(hub), subagents: make(map[string][]gateway.SessionMetadata)}
+	for _, sub := range hub.Subagents {
+		b.subagents[sub.ParentSessionID] = append(b.subagents[sub.ParentSessionID], sub)
 	}
-	topAncestor := func(sess gateway.SessionMetadata) string {
-		cur := sess.ID
-		seen := map[string]bool{cur: true}
-		for {
-			node, ok := inFolder[cur]
-			if !ok || node.ParentSessionID == "" || seen[node.ParentSessionID] {
-				return cur
-			}
-			if _, parentInFolder := inFolder[node.ParentSessionID]; !parentInFolder {
-				return cur
-			}
-			cur = node.ParentSessionID
-			seen[cur] = true
+	return b
+}
+
+func topAncestor(parents map[string]string, id string) string {
+	seen := []string{id}
+	for {
+		parent := parents[id]
+		if _, inFolder := parents[parent]; !inFolder || slices.Contains(seen, parent) {
+			return id
 		}
+		id = parent
+		seen = append(seen, id)
+	}
+}
+
+func (s *State) orderFolderWithForks(b folderBuilder, group []gateway.SessionMetadata) []RowItem {
+	parents := make(map[string]string, len(group))
+	for _, sess := range group {
+		parents[sess.ID] = sess.ParentSessionID
 	}
 	var roots []gateway.SessionMetadata
 	childrenByRoot := make(map[string][]gateway.SessionMetadata)
 	for _, sess := range group {
-		top := topAncestor(sess)
+		top := topAncestor(parents, sess.ID)
 		if top == sess.ID {
 			roots = append(roots, sess)
 		} else {
@@ -166,11 +168,11 @@ func (s *State) orderFolderWithForks(hub *session.Hub, group []gateway.SessionMe
 	out := make([]RowItem, 0, len(group))
 	for _, root := range roots {
 		kids := childrenByRoot[root.ID]
-		extra := s.childRows(hub, root.ID)
-		r := makeSessionRow(hub, root, false)
+		extra := s.childRows(b, root.ID)
+		r := makeSessionRow(b.hub, root, false)
 		r.HasChildren = len(kids)+len(extra) > 0
 		out = append(out, r)
-		if !r.HasChildren || s.folded(root.ID, hub) {
+		if !r.HasChildren || s.foldedOutside(b.activePath, root.ID) {
 			continue
 		}
 		last := len(extra) + len(kids) - 1
@@ -179,7 +181,7 @@ func (s *State) orderFolderWithForks(hub *session.Hub, group []gateway.SessionMe
 			out = append(out, c)
 		}
 		for i, ch := range kids {
-			r := makeSessionRow(hub, ch, false)
+			r := makeSessionRow(b.hub, ch, false)
 			r.Indent = 1
 			r.IsFork = true
 			r.HasNextSibling = len(extra)+i < last
@@ -192,10 +194,10 @@ func (s *State) orderFolderWithForks(hub *session.Hub, group []gateway.SessionMe
 func highestState(rows []RowItem) string {
 	best := ""
 	bestRank := 0
-	for _, r := range rows {
-		if rank := session.StatePriority(r.State); rank > bestRank {
+	for i := range rows {
+		if rank := session.StatePriority(rows[i].State); rank > bestRank {
 			bestRank = rank
-			best = r.State
+			best = rows[i].State
 		}
 	}
 	return best
@@ -205,34 +207,16 @@ func (s *State) Rebuild(hub *session.Hub) {
 	s.syncTitleFlash(hub)
 	s.ModeSig.Set(hub.Prefs.SidebarMode)
 	s.WorkingEnabledSig.Set(hub.Prefs.SidebarWorkingShelf)
-	pinned, active, working, settled := s.Sections(hub)
-	s.WorkingSessions = working
-	s.SettledSessions = settled
-	s.RootSessionCount = len(hub.Sessions)
-
-	s.Filtered = s.Filtered[:0]
-	s.Filtered = append(s.Filtered, pinned...)
-	s.Filtered = append(s.Filtered, active...)
-	s.Filtered = append(s.Filtered, working...)
-
-	anyRunning := len(working) > 0
-	if !anyRunning {
-		for _, sess := range active {
-			if hub.IsSessionRunning(sess.ID) {
-				anyRunning = true
-				break
-			}
+	pinned, active, working, settled := s.sections(hub)
+	s.FirstID = ""
+	for _, list := range [][]gateway.SessionMetadata{pinned, active, working} {
+		if len(list) > 0 {
+			s.FirstID = list[0].ID
+			break
 		}
 	}
-	if !anyRunning {
-		for _, sess := range pinned {
-			if hub.IsSessionRunning(sess.ID) {
-				anyRunning = true
-				break
-			}
-		}
-	}
-	s.syncClock(hub, anyRunning)
+	running := func(sess gateway.SessionMetadata) bool { return hub.IsSessionRunning(sess.ID) }
+	s.syncClock(hub, len(working) > 0 || slices.ContainsFunc(active, running) || slices.ContainsFunc(pinned, running))
 
 	workingRows := make([]RowItem, 0, len(working))
 	for _, sess := range working {
@@ -270,7 +254,7 @@ func (s *State) Rebuild(hub *session.Hub) {
 	s.SettledSig.Set(settled)
 	s.DispatcherSig.Set(dispatcherEntry(hub))
 	s.DailySig.Set(hub.Daily)
-	s.RootCountSig.Set(s.RootSessionCount)
+	s.RootCountSig.Set(len(hub.Sessions))
 	s.ActiveID.Set(hub.ActiveSessionID)
 	s.SyncSelection(hub)
 	s.SessionsRev.Update(func(v uint64) uint64 { return v + 1 })
@@ -340,8 +324,9 @@ func (s *State) buildFolderRows(hub *session.Hub, pinned, active []gateway.Sessi
 		return strings.Compare(a, b)
 	})
 
+	builder := newFolderBuilder(hub)
 	for _, name := range projects {
-		ordered := s.orderFolderWithForks(hub, byProject[name])
+		ordered := s.orderFolderWithForks(builder, byProject[name])
 		collapsed := s.IsCollapsed(name)
 		cwd := projectCwd[name]
 		nextRows = append(nextRows, RowItem{
@@ -396,8 +381,8 @@ func (s *State) buildFolderRows(hub *session.Hub, pinned, active []gateway.Sessi
 
 func previewCut(rows []RowItem) int {
 	n := 0
-	for i, r := range rows {
-		if r.Kind == "child" {
+	for i := range rows {
+		if rows[i].Kind == "child" {
 			continue
 		}
 		if n == folderPreviewLimit {
@@ -406,29 +391,6 @@ func previewCut(rows []RowItem) int {
 		n++
 	}
 	return len(rows)
-}
-
-func ProjectFilterOptions(hub *session.Hub, workspaces []string) []string {
-	seen := make(map[string]struct{})
-	var opts []string
-	add := func(cwd string) {
-		if strings.TrimSpace(cwd) == "" {
-			return
-		}
-		name := session.ProjectName(cwd)
-		if _, ok := seen[name]; ok {
-			return
-		}
-		seen[name] = struct{}{}
-		opts = append(opts, name)
-	}
-	for _, sess := range hub.AllSessions() {
-		add(sess.ProjectDir())
-	}
-	for _, ws := range workspaces {
-		add(ws)
-	}
-	return opts
 }
 
 func (s *State) OpenFromSearch(id string, hub *session.Hub) {

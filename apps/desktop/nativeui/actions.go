@@ -194,8 +194,8 @@ func (w *Workbench) deleteProject(cwd string) {
 		}
 		w.sidebar.BumpIcons()
 		w.sidebar.Rebuild(w.hub)
-		if w.hub.ActiveSessionID == "" && len(w.sidebar.Filtered) > 0 {
-			w.hub.SelectSession(w.sidebar.Filtered[0].ID)
+		if w.hub.ActiveSessionID == "" && w.sidebar.FirstID != "" {
+			w.hub.SelectSession(w.sidebar.FirstID)
 		}
 		w.settings.NotifyProjectChanged(locales.ProjectDeleted(name), false)
 	})
@@ -205,8 +205,8 @@ func (w *Workbench) deleteSession(id string) {
 	w.hub.DeleteSession(id, func(deletedID string) {
 		w.sidebar.RemovePinned(deletedID)
 		w.sidebar.Rebuild(w.hub)
-		if w.hub.ActiveSessionID == "" && len(w.sidebar.Filtered) > 0 {
-			w.hub.SelectSession(w.sidebar.Filtered[0].ID)
+		if w.hub.ActiveSessionID == "" && w.sidebar.FirstID != "" {
+			w.hub.SelectSession(w.sidebar.FirstID)
 		}
 	})
 }

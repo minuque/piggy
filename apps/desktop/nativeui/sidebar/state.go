@@ -44,8 +44,6 @@ type State struct {
 	ToggleWidth       *ui.Signal[float32]
 	ResizingSig       *ui.Signal[bool]
 	resizeRaw         float32
-	SearchQuery       string
-	ProjectFilter     string
 	PinnedIDs         []string
 	Collapsed         []string
 	Folded            []string
@@ -93,10 +91,7 @@ type State struct {
 	DispatcherSig     *ui.Signal[DispatcherEntry]
 	DailySig          *ui.Signal[session.DailyBadge]
 	Rows              []RowItem
-	Filtered          []gateway.SessionMetadata
-	WorkingSessions   []gateway.SessionMetadata
-	SettledSessions   []gateway.SessionMetadata
-	RootSessionCount  int
+	FirstID           string
 
 	titleRev      *ui.Signal[uint64]
 	titleFlashRev *ui.Signal[uint64]
@@ -332,27 +327,27 @@ func (s *State) IsFolded(id string, hub *session.Hub) bool {
 }
 
 func (s *State) folded(id string, hub *session.Hub) bool {
+	return s.foldedOutside(activePath(hub), id)
+}
+
+func (s *State) foldedOutside(activePath []string, id string) bool {
 	if slices.Contains(s.Folded, id) {
 		return true
 	}
-	if slices.Contains(s.Unfolded, id) {
-		return false
-	}
-	cur := hub.ActiveSessionID
-	for range 16 {
-		if cur == "" {
-			return true
-		}
-		if cur == id {
-			return false
-		}
+	return !slices.Contains(s.Unfolded, id) && !slices.Contains(activePath, id)
+}
+
+func activePath(hub *session.Hub) []string {
+	var path []string
+	for cur := hub.ActiveSessionID; cur != "" && len(path) < 16; {
+		path = append(path, cur)
 		sess, ok := hub.SessionByID(cur)
 		if !ok {
-			return true
+			break
 		}
 		cur = sess.ParentSessionID
 	}
-	return true
+	return path
 }
 
 func (s *State) ExpandFolder(project string, hub *session.Hub) {
@@ -470,13 +465,7 @@ func (s *State) ClearScope(hub *session.Hub) {
 }
 
 func (s *State) MatchesScopeFilter(cwd string) bool {
-	if len(s.ScopeFilter) == 0 {
-		if s.ProjectFilter == "" {
-			return true
-		}
-		return session.ProjectName(cwd) == s.ProjectFilter
-	}
-	return s.IsScoped(cwd)
+	return len(s.ScopeFilter) == 0 || s.IsScoped(cwd)
 }
 
 func (s *State) IsInboxMode(hub *session.Hub) bool {
@@ -527,10 +516,8 @@ func (s *State) selectionKey(hub *session.Hub) string {
 	}
 	if s.CurrentChild != nil {
 		if k := s.CurrentChild(); k != "" {
-			for _, r := range s.Rows {
-				if r.Kind == "child" && r.Key() == k {
-					return k
-				}
+			if slices.ContainsFunc(s.Rows, func(r RowItem) bool { return r.Kind == "child" && r.Key() == k }) {
+				return k
 			}
 		}
 	}
