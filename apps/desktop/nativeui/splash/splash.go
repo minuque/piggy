@@ -69,15 +69,12 @@ func View(sp *State, hub *session.Hub, win kit.WindowActions, runUI func(func())
 	if sp.done {
 		return
 	}
+	c := ui.Current()
 	entered := ui.NewSignal(false)
-	shown := time.AfterFunc(enterDelay, func() { runUI(func() { entered.Set(true) }) })
-	limit := time.AfterFunc(showLimit, func() { runUI(func() { sp.Finish(false) }) })
-	ui.OnCleanup(func() {
-		shown.Stop()
-		limit.Stop()
-	})
+	ui.OnCleanup(c.After(enterDelay, func() { entered.Set(true) }))
+	ui.OnCleanup(c.After(showLimit, func() { sp.Finish(false) }))
 	enter := ui.Keyframes([]ui.Keyframe{{At: 0, Value: 0}, {At: enterDelay, Value: 1, Ease: ui.EaseOut}})
-	bar := ui.Current().TitleBar()
+	bar := c.TitleBar()
 
 	ui.Show(func() bool { return !sp.failed.Get() && !(sp.ready.Get() && entered.Get()) }, func() {
 		ui.Overlay(func() {

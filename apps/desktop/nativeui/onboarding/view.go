@@ -1,8 +1,6 @@
 package onboarding
 
 import (
-	"time"
-
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
@@ -145,6 +143,7 @@ func stage(st *State, act Actions, step string) {
 }
 
 func watchInstalled(st *State, act Actions) {
+	c := ui.Current()
 	ui.Watch(func() bool {
 		rt := st.Status.Get()
 		return rt.OK && !rt.Installing
@@ -152,12 +151,10 @@ func watchInstalled(st *State, act Actions) {
 		if !ready || !st.Status.Peek().JustInstalled || st.currentStepID() != stepRuntime {
 			return
 		}
-		time.AfterFunc(advanceDelay, func() {
-			act.runUI(func() {
-				if st.Active.Peek() && st.currentStepID() == stepRuntime {
-					continueFromRuntime(st, act)
-				}
-			})
+		c.After(advanceDelay, func() {
+			if st.Active.Peek() && st.currentStepID() == stepRuntime {
+				continueFromRuntime(st, act)
+			}
 		})
 	})
 }
