@@ -87,11 +87,6 @@ func IconButtonFunc(iconFn, labelFn func() string, accentFn func() bool) ui.Elem
 	})
 }
 
-func PrimaryIconButton(icon, label string) ui.Element {
-	b := ui.PrimaryButton("").Label(label).Tooltip(label)
-	return b.Children(func() { GlyphFor(b, icon, 18, s.Palette.AccentText) })
-}
-
 func CopyIconButtonSized(size, pad float32, onCopy func()) ui.Element {
 	c := ui.Current()
 	copied := ui.NewSignal(false)

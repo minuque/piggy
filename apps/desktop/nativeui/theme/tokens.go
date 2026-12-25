@@ -32,16 +32,16 @@ const (
 )
 
 const (
-	Radius2XS  = 2
-	RadiusXS   = 4
-	RadiusSM   = 6
-	RadiusMD   = 8
-	RadiusLG   = 10
-	RadiusXL   = 12
+	Radius2XS      = 2
+	RadiusXS       = 4
+	RadiusSM       = 6
+	RadiusMD       = 8
+	RadiusLG       = 10
+	RadiusXL       = 12
 	Radius2XL      = 14
 	RadiusComposer = 18
 	RadiusCard     = 24
-	RadiusFull = 999
+	RadiusFull     = 999
 )
 
 const (

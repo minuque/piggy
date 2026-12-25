@@ -27,45 +27,32 @@ type duotoneLayer struct {
 }
 
 var (
-	duotoneOnce  sync.Once
-	duotoneIcons map[string][]duotoneLayer
-)
-
-func loadDuotoneIcons() {
-	duotoneOnce.Do(func() {
-		rawBytes, err := duotoneFS.ReadFile("icons/duotone.json")
+	duotoneSources = sync.OnceValue(func() map[string]duotoneIconDef {
+		data, err := duotoneFS.ReadFile("icons/duotone.json")
 		if err != nil {
 			panic(err)
 		}
 		var raw map[string]duotoneIconDef
-		if err := json.Unmarshal(rawBytes, &raw); err != nil {
+		if err := json.Unmarshal(data, &raw); err != nil {
 			panic(err)
 		}
-		duotoneIcons = make(map[string][]duotoneLayer, len(raw))
-		for name, def := range raw {
-			layers := make([]duotoneLayer, 0, len(def.Layers))
-			for _, l := range def.Layers {
-				parsed, parseErr := ui.ParseSVG([]byte(l.SVG))
-				if parseErr != nil {
-					panic("duotone svg " + name + ": " + parseErr.Error())
-				}
-				layers = append(layers, duotoneLayer{
-					body: l.Role == "body",
-					svg:  parsed,
-				})
-			}
-			duotoneIcons[name] = layers
-		}
+		return raw
 	})
-}
+	duotoneIcons iconCache[[]duotoneLayer]
+)
 
 func lookupDuotone(name string) []duotoneLayer {
-	loadDuotoneIcons()
-	layers, ok := duotoneIcons[name]
-	if !ok {
-		panic("duotone icon not vendored: " + name)
-	}
-	return layers
+	return duotoneIcons.get(name, func() []duotoneLayer {
+		def, ok := duotoneSources()[name]
+		if !ok {
+			panic("duotone icon not vendored: " + name)
+		}
+		layers := make([]duotoneLayer, len(def.Layers))
+		for i, l := range def.Layers {
+			layers[i] = duotoneLayer{body: l.Role == "body", svg: ui.MustParseSVG([]byte(l.SVG))}
+		}
+		return layers
+	})
 }
 
 func DuotoneIcon(name string, size float32, mark style.Color) ui.Element {

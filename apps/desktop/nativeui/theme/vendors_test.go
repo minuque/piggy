@@ -4,12 +4,12 @@ import "testing"
 
 func TestVendorSVGsParse(t *testing.T) {
 	for id := range vendorSpecs {
-		entry, ok := lookupVendorSVG(id)
-		if !ok || entry.svg == nil {
+		svg, _ := lookupVendorSVG(id)
+		if svg == nil {
 			t.Fatalf("vendor %q svg failed to parse", id)
 		}
 	}
-	if lookupAppLogo() == nil {
+	if appLogo() == nil {
 		t.Fatal("app logo svg failed to parse")
 	}
 }

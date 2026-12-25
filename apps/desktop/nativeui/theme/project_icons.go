@@ -72,32 +72,17 @@ var projectGlyphBodies = map[string]string{
 }
 
 var (
-	projectGlyphMu    sync.Mutex
-	projectGlyphCache map[string]*ui.SVG
-	projectImgMu      sync.Mutex
-	projectImgCache   map[string]ui.ImageSource
+	projectGlyphs   iconCache[*ui.SVG]
+	projectImgMu    sync.Mutex
+	projectImgCache map[string]ui.ImageSource
 )
 
 func lookupProjectGlyph(name string) *ui.SVG {
-	projectGlyphMu.Lock()
-	defer projectGlyphMu.Unlock()
-	if projectGlyphCache == nil {
-		projectGlyphCache = make(map[string]*ui.SVG, len(projectGlyphBodies))
-	}
-	if svg, ok := projectGlyphCache[name]; ok {
-		return svg
-	}
 	body, ok := projectGlyphBodies[name]
 	if !ok {
 		return nil
 	}
-	raw := lineSVG(body)
-	svg, err := ui.ParseSVG([]byte(raw))
-	if err != nil {
-		return nil
-	}
-	projectGlyphCache[name] = svg
-	return svg
+	return projectGlyphs.get(name, func() *ui.SVG { return ui.MustParseSVG([]byte(lineSVG(body))) })
 }
 
 func lookupProjectImage(dataURL string) ui.ImageSource {
@@ -147,9 +132,7 @@ func ProjectGlyph(name string, size float32, col style.Color) ui.Element {
 	if svg == nil {
 		return StaticIcon("folder", size, col)
 	}
-	return ui.Box().Style(style.Width(size), style.Height(size), style.NoShrink(true)).Draw(func(p *ui.Painter, r ui.Rect) {
-		p.Icon(svg, r, col)
-	})
+	return svgIcon(svg, size, col)
 }
 
 func ProjectIcon(spec ProjectIconSpec, expanded bool, size float32) ui.Element {
@@ -160,9 +143,7 @@ func ProjectIcon(spec ProjectIconSpec, expanded bool, size float32) ui.Element {
 			if len(spec.Color) == 7 && spec.Color[0] == '#' {
 				col = style.Hex(spec.Color)
 			}
-			return ui.Box().Style(style.Width(size), style.Height(size), style.NoShrink(true)).Draw(func(p *ui.Painter, r ui.Rect) {
-				p.Icon(svg, r, col)
-			})
+			return svgIcon(svg, size, col)
 		}
 	case "emoji":
 		if em := strings.TrimSpace(spec.Emoji); em != "" {
