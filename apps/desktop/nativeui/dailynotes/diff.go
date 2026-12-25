@@ -9,7 +9,7 @@ type hunk struct {
 	b0, b1 int
 }
 
-func diff(a, b []string) []hunk {
+func diff[K comparable](a, b []K) []hunk {
 	head := 0
 	for head < len(a) && head < len(b) && a[head] == b[head] {
 		head++
@@ -44,7 +44,7 @@ func splitEven(hunks []hunk) []hunk {
 	return out
 }
 
-func matchGaps(a, b []string) []hunk {
+func matchGaps[K comparable](a, b []K) []hunk {
 	n, m := len(a), len(b)
 	whole := []hunk{{0, n, 0, m}}
 	if n == 0 || m == 0 {
@@ -114,7 +114,7 @@ type change struct {
 	conflict bool
 }
 
-func rebase(base, ours, theirs []string) []change {
+func rebase[K comparable](base, ours, theirs []K) []change {
 	mine, other := diff(base, ours), diff(base, theirs)
 	var out []change
 	for _, t := range other {

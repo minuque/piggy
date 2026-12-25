@@ -2,7 +2,9 @@ package dailynotes
 
 import (
 	"net/url"
+	"sort"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -82,23 +84,15 @@ type mark struct {
 
 func (s *State) spans(n *note, p int, spans []ui.Span) []ui.Span {
 	return ui.Untrack(func() []ui.Span {
-		text := n.doc.Text()
-		start, end := bounds(text, p)
+		start, end := n.scanned().lay.bounds(p)
 		var marks []mark
 		for _, q := range n.quotes() {
 			if q.start < end && q.end > start {
 				marks = append(marks, mark{max(q.start, start) - start, min(q.end, end) - start, style.Background(theme.WarningSubtle)})
 			}
 		}
-		at := 0
-		for _, para := range text.Slice(start, end).Paragraphs() {
-			for _, r := range para.Runs {
-				size := len([]rune(r.Text))
-				if id, ok := sessionOf(r.Attributes.Link); ok {
-					marks = append(marks, mark{at, at + size, s.capsule(id)})
-				}
-				at += size
-			}
+		for _, link := range n.scanned().linksIn(p) {
+			marks = append(marks, mark{link.start, link.end, s.capsule(link.id)})
 		}
 		return paint(spans, marks)
 	})
@@ -140,18 +134,54 @@ func (s *State) syncLooks(n *note) {
 	}
 }
 
-func (s *State) looks(n *note) string {
-	var b strings.Builder
-	for _, p := range n.doc.Text().Paragraphs() {
-		for _, r := range p.Runs {
-			if id, ok := sessionOf(r.Attributes.Link); ok {
-				b.WriteString(id + "=" + s.hub.SessionState(id))
-				if s.known(id) {
-					b.WriteByte('+')
+type sessionLink struct {
+	paragraph  int
+	start, end int
+	id         string
+}
+
+type scan struct {
+	version uint64
+	lay     layout
+	links   []sessionLink
+}
+
+func (n *note) scanned() *scan {
+	version := n.doc.Version()
+	if n.scan == nil || n.scan.version != version {
+		list := paragraphs(n.doc.Text())
+		n.scan = &scan{version: version, lay: layoutOf(list)}
+		for i, p := range list {
+			at := 0
+			for _, r := range p.Runs {
+				size := utf8.RuneCountInString(r.Text)
+				if id, ok := sessionOf(r.Attributes.Link); ok {
+					n.scan.links = append(n.scan.links, sessionLink{i, at, at + size, id})
 				}
-				b.WriteByte(';')
+				at += size
 			}
 		}
+	}
+	return n.scan
+}
+
+func (sc *scan) linksIn(paragraph int) []sessionLink {
+	from := sort.Search(len(sc.links), func(i int) bool { return sc.links[i].paragraph >= paragraph })
+	to := from
+	for to < len(sc.links) && sc.links[to].paragraph == paragraph {
+		to++
+	}
+	return sc.links[from:to]
+}
+
+func (s *State) looks(n *note) string {
+	var b strings.Builder
+	for _, link := range n.scanned().links {
+		b.WriteString(link.id + "=" + s.hub.SessionState(link.id))
+		if s.known(link.id) {
+			b.WriteByte('+')
+		}
+		b.WriteByte(';')
 	}
 	return b.String()
 }
@@ -193,6 +223,6 @@ func locate(flat, quote string) (textRange, bool) {
 	if at < 0 || quote == "" {
 		return textRange{}, false
 	}
-	start := len([]rune(flat[:at]))
-	return textRange{start, start + len([]rune(quote))}, true
+	start := utf8.RuneCountInString(flat[:at])
+	return textRange{start, start + utf8.RuneCountInString(quote)}, true
 }

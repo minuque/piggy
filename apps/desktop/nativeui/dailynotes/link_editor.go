@@ -107,9 +107,8 @@ func convertTypedLink(doc *richtext.Document) bool {
 		return false
 	}
 	text := doc.Text()
-	p := paragraphAt(text, caret)
-	start, _ := bounds(text, p)
-	if text.ParagraphStyleAt(p).CodeBlock {
+	start, _ := text.ParagraphRange(caret)
+	if text.ParagraphStyleAt(caret).CodeBlock {
 		return false
 	}
 	before := flatten(text.Slice(start, caret))

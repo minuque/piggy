@@ -13,21 +13,22 @@ import (
 type excerpt struct {
 	text string
 	last int
-	key  string
+	key  paragraphKey
 }
 
 func excerptOf(doc *richtext.Document) excerpt {
 	anchor, caret := doc.Selection()
 	text := doc.Text()
 	list := paragraphs(text)
+	lay := layoutOf(list)
 	from, to := min(anchor, caret), max(anchor, caret)
-	first, last := paragraphAt(text, from), paragraphAt(text, to)
+	first, last := lay.paragraphAt(from), lay.paragraphAt(to)
 	part := text.Slice(from, to)
 	if from == to {
 		first, last = blockAround(list, first)
 		part = richtext.TextOf(list[first : last+1]...)
 	}
-	return excerpt{strings.TrimSpace(part.Markdown()), last, paragraphKey(list[last])}
+	return excerpt{strings.TrimSpace(part.Markdown()), last, keyOf(list[last])}
 }
 
 func blockAround(list []richtext.Paragraph, at int) (first, last int) {
@@ -69,9 +70,9 @@ func insertSessionLink(doc *richtext.Document, target excerpt, id string) {
 		anchor, caret := e.Selection()
 		if st := list[at].Style; st.CodeBlock || st.Row != richtext.NoRow {
 			_, last := blockAround(list, at)
-			replaceParagraphs(e, last+1, last+1, []richtext.Paragraph{{Runs: []richtext.Run{run}}})
+			replaceParagraphs(e, list, layoutOf(list), last+1, last+1, []richtext.Paragraph{{Runs: []richtext.Run{run}}})
 		} else {
-			_, end := bounds(e.Text(), at)
+			_, end := layoutOf(list).bounds(at)
 			e.ReplaceString(end, end, " ", richtext.Attributes{})
 			e.ReplaceString(end+1, end+1, run.Text, run.Attributes)
 		}

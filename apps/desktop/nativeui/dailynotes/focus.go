@@ -99,12 +99,12 @@ func (s *State) sendFocus(call focusCall) {
 	}()
 }
 
-func editing(base richtext.Text, doc *richtext.Document) []string {
+func editing(base revision, doc *richtext.Document) []string {
 	anchor, caret := doc.Selection()
-	text := doc.Text()
-	first, last := paragraphAt(text, min(anchor, caret)), paragraphAt(text, max(anchor, caret))
+	now := base.next(doc.Text())
+	ours, saved := now.list, base.list
+	first, last := now.lay.paragraphAt(min(anchor, caret)), now.lay.paragraphAt(max(anchor, caret))
 	last = min(last, first+focusSpan)
-	ours, saved := paragraphs(text), paragraphs(base)
 	var out []string
 	add := func(p richtext.Paragraph) {
 		if md := richtext.TextOf(p).Markdown(); !isBlank(p) && !slices.Contains(out, md) {
@@ -114,7 +114,7 @@ func editing(base richtext.Text, doc *richtext.Document) []string {
 	for _, p := range ours[first : last+1] {
 		add(p)
 	}
-	for _, h := range diff(keysOf(saved), keysOf(ours)) {
+	for _, h := range diff(base.keys, now.keys) {
 		if h.b0 <= last && h.b1 > first {
 			for _, p := range saved[h.a0:min(h.a1, h.a0+focusSpan)] {
 				add(p)
