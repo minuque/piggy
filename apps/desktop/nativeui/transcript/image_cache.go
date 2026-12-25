@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"context"
 	"encoding/base64"
-	"os"
 	"strings"
 	"time"
 
@@ -84,18 +83,8 @@ func (s *State) fetchImage(path, mimeType string) {
 }
 
 func decodeImageText(text, mimeType string) (ui.ImageSource, error) {
-	if rest, ok := strings.CutPrefix(text, "data:"); ok {
-		header, payload, found := strings.Cut(rest, ",")
-		if !found {
-			return nil, os.ErrInvalid
-		}
-		if strings.Contains(strings.ToLower(header), "svg") {
-			mimeType = "image/svg+xml"
-		}
-		if !strings.Contains(header, ";base64") {
-			return kit.DecodeImage([]byte(payload), mimeType)
-		}
-		text = payload
+	if strings.HasPrefix(text, "data:") {
+		return kit.DecodeDataURL(text)
 	}
 	data, err := base64.StdEncoding.DecodeString(text)
 	if err != nil {

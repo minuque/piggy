@@ -149,8 +149,7 @@ export async function runTerminalScenario(binPath) {
         await app.key("Delete")
         await waitForTabOrder(app, before)
 
-        await app.pressKey("term-cite")
-        await app.waitForNoKey("terminal-panel")
+        await citeOnceTerminalHasOutput(app)
 
         await app.pressKey("view-terminal")
         await app.waitForKey("terminal-panel", 10_000)
@@ -193,6 +192,16 @@ export async function runTerminalScenario(binPath) {
     await gw.stop()
     await sandbox.cleanup()
   }
+}
+
+async function citeOnceTerminalHasOutput(app) {
+  const deadline = performance.now() + 10_000
+  while (performance.now() < deadline) {
+    if (!(await app.getNodes()).some((n) => n.key === "terminal-panel")) return
+    await app.pressKey("term-cite")
+    await sleep(500)
+  }
+  await app.waitForNoKey("terminal-panel", 1_000)
 }
 
 async function waitForTabs(app, count) {
