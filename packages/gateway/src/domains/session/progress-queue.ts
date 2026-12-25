@@ -26,7 +26,7 @@ export class ProgressQueue {
   private timer: ReturnType<typeof setTimeout> | undefined
 
   constructor(
-    private readonly projection: Pick<TranscriptProjection, "progress" | "textDelta">,
+    private readonly projection: Pick<TranscriptProjection, "updated" | "textDelta">,
     private readonly emit: (progress: TranscriptProgress) => void,
   ) {}
 
@@ -48,7 +48,7 @@ export class ProgressQueue {
     if (!this.pending.some((item) => "update" in item)) return
     this.pending = this.pending.flatMap((item): Pending[] => {
       if (!("update" in item)) return [item]
-      const progress = this.projection.progress(item.update)
+      const progress = this.projection.updated(item.update)
       return progress?.type === "item_updated" || progress?.type === "assistant_delta"
         ? [{ progress }]
         : []

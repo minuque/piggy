@@ -62,7 +62,7 @@ export class TranscriptProjection {
       case "message_start":
         return this.messageProgress(event.message, "started")
       case "message_update":
-        return this.textDelta(event) ?? this.messageProgress(event.message, "updated")
+        return this.textDelta(event) ?? this.updated(event)
       case "message_end":
         return this.messageProgress(event.message, "finished")
       case "tool_execution_start": {
@@ -173,6 +173,10 @@ export class TranscriptProjection {
       kind,
       delta: update.delta,
     }
+  }
+
+  updated({ message }: MessageUpdate): TranscriptProgress | undefined {
+    return this.messageProgress(message, "updated")
   }
 
   private messageProgress(

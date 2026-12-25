@@ -9,7 +9,7 @@ type Part = { type: "text"; text: string } | Record<string, unknown>
 
 function stream() {
   const projection = new TranscriptProjection()
-  const progress = vi.spyOn(projection, "progress")
+  const updated = vi.spyOn(projection, "updated")
   const sent: TranscriptProgress[] = []
   const queue = new ProgressQueue(projection, (item) => sent.push(item))
   const content: Part[] = []
@@ -30,8 +30,7 @@ function stream() {
     )
 
   projection.progress(event("message_start"))
-  progress.mockClear()
-  return { projection, progress, queue, sent, content, update }
+  return { updated, queue, sent, content, update }
 }
 
 const textOf = (items: TranscriptProgress[]) => {
@@ -50,7 +49,7 @@ afterEach(() => vi.useRealTimers())
 
 describe("流式进度合并", () => {
   it("工具参数一帧内来多少次增量都只投影一次，发出的是最新内容", () => {
-    const { progress, sent, content, update } = stream()
+    const { updated, sent, content, update } = stream()
     const call = { type: "toolCall", id: "c", name: "write", arguments: { content: "" } }
 
     content.push(call)
@@ -60,7 +59,7 @@ describe("流式进度合并", () => {
     }
     vi.advanceTimersByTime(16)
 
-    expect(progress).toHaveBeenCalledTimes(1)
+    expect(updated).toHaveBeenCalledTimes(1)
     expect(sent).toHaveLength(1)
     expect(sent[0]).toMatchObject({
       type: "item_updated",
@@ -84,6 +83,30 @@ describe("流式进度合并", () => {
 
     expect(textOf(sent)).toBe("你好世界")
     expect(sent.map((item) => item.type)).toEqual(["item_updated", "assistant_delta"])
+  })
+
+  it("工具参数和文字在一帧内交错，两边都不丢", () => {
+    const { sent, content, update } = stream()
+    const part = { type: "text" as const, text: "" }
+    const call = { type: "toolCall", id: "c", name: "write", arguments: {} }
+
+    content.push(part)
+    update("text_start", 0)
+    vi.advanceTimersByTime(16)
+    content.push(call)
+    update("toolcall_start", 1)
+
+    for (const delta of ["你", "好"]) {
+      part.text += delta
+      update("text_delta", 0, delta)
+    }
+    vi.advanceTimersByTime(16)
+
+    expect(textOf(sent)).toBe("你好")
+    expect(sent.at(-1)).toMatchObject({
+      type: "item_updated",
+      item: { content: [{ type: "text" }, { type: "toolCall", toolCallId: "c" }] },
+    })
   })
 
   it("其他条目插进来时，还没发的更新先按原顺序发出", () => {
