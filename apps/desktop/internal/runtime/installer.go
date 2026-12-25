@@ -23,7 +23,6 @@ import (
 
 const (
 	portableNodeVersion    = "24.22.1"
-	officialNpmRegistry    = "https://registry.npmjs.org"
 	cnNpmRegistry          = "https://registry.npmmirror.com"
 	piInstallScriptUnix    = "https://pi.dev/install.sh"
 	piInstallScriptWindows = "https://pi.dev/install.ps1"
