@@ -15,14 +15,36 @@ import {
 } from "./pi-locator.js"
 
 const PI_SCOPE_PREFIX = "@earendil-works/"
+const GATEWAY_ROOT = `${pathToFileURL(join(import.meta.dirname, "..")).href}/`
+const RELATIVE_MODULE = /^\.\.?\/[^?#]*\.m?js$/
 
 let activeLocation: Pick<PiLocation, "packageDir" | "nodeModulesDir"> | undefined
+let installedRoots: string[] = []
 let hooksRegistered = false
+
+export function installRoot(packageDir: string): string {
+  const url = `${pathToFileURL(packageDir).href}/`
+  const nested = /\/(?:node_modules|\.pnpm)\//.exec(url)
+  return nested ? url.slice(0, nested.index + nested[0].length) : url
+}
+
+export function siblingModuleUrl(
+  specifier: string,
+  { parentURL, conditions }: { parentURL?: string; conditions: string[] },
+  roots: readonly string[],
+): string | undefined {
+  if (!parentURL || !conditions.includes("import") || !RELATIVE_MODULE.test(specifier))
+    return undefined
+  return roots.some((root) => parentURL.startsWith(root))
+    ? new URL(specifier, parentURL).href
+    : undefined
+}
 
 export function registerPiModuleLoader(
   location: Pick<PiLocation, "packageDir" | "nodeModulesDir">,
 ): void {
   activeLocation = location
+  installedRoots = [GATEWAY_ROOT, installRoot(location.packageDir)]
 
   if (hooksRegistered) return
   const registerHooks = (
@@ -56,6 +78,10 @@ export function registerPiModuleLoader(
 
   registerHooks({
     resolve(specifier, context, nextResolve) {
+      const url = siblingModuleUrl(specifier, context, installedRoots)
+
+      if (url) return { url, shortCircuit: true }
+
       if (activeLocation && specifier.startsWith(PI_SCOPE_PREFIX)) {
         const packageAnchor = pathToFileURL(
           join(activeLocation.packageDir, "_piggy_pi_anchor_.mjs"),

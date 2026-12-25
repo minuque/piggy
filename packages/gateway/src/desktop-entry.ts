@@ -3,7 +3,6 @@ import { readFile } from "node:fs/promises"
 import { dirname, join, resolve } from "node:path"
 import { parseArgs } from "node:util"
 
-import { browserSecretFile, loadBrowserSecret } from "./auth/browser-session.js"
 import { ControlChannel, controlAddress } from "./infra/control-channel.js"
 import { watchIdle } from "./infra/idle-exit.js"
 import { locateLocalPi, type PiLocation } from "./infra/pi-locator.js"
@@ -93,7 +92,10 @@ try {
   }
 
   registerPiModuleLoader(location)
-  const gatewayMod = await import("./index.js")
+  const [{ default: Gateway }, { browserSecretFile, loadBrowserSecret }] = await Promise.all([
+    import("./index.js"),
+    import("./auth/browser-session.js"),
+  ])
 
   process.once("SIGINT", () => void stop())
   process.once("SIGTERM", () => void stop())
@@ -114,7 +116,7 @@ try {
   )
   if (!control) throw new Error("这个数据目录已有另一个 piggy 网关在运行。")
 
-  const instance = new gatewayMod.default({
+  const instance = new Gateway({
     port: listenPort,
     fallbackPort: listenPort > 0,
     ...(sessionDir ? { sessionDir } : {}),
