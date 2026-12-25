@@ -188,4 +188,18 @@ func TestViewExtOverviewRenderAndSwitchMode(t *testing.T) {
 	ttFlow.Frame()
 	euiFlow.OverviewUI.SelectedNode.Set("a")
 	ttFlow.Frame()
+
+	var opened string
+	ttHeader := ui.NewTester(func() {
+		ui.Column().Style().Children(func() {
+			viewExtDetailHeader(ts, item, true, "", `G:\AICode\piggy\packages\extensions\dist\model-tools\index.js`, func(p string) {
+				opened = p
+			})
+		})
+	}, 800, 120)
+	ttHeader.Frame()
+	ttHeader.Click(`G:\AICode\piggy\packages\extensions\dist\model-tools\index.js`)
+	if opened == "" {
+		t.Fatalf("expected clicking path ghost link to call openPath")
+	}
 }

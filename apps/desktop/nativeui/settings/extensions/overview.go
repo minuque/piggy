@@ -139,11 +139,13 @@ func viewExtOverview(ts *theme.ThemeState, eui *ExtensionsUIState, item gateway.
 			switch {
 			case hasInteractive && hasArch:
 				ui.DynamicOn(ov.Mode.Get, func(mode int) {
-					if mode == 1 {
-						viewExtOverviewArch(ts, ov, item.Path, spec.Architecture)
-						return
-					}
-					viewExtOverviewInteractive(ov, item.Path, spec.Interactive)
+					ui.Box().Key("ext-ov-mode:"+item.Path+":"+strconv.Itoa(mode)).Style(s.Width(s.Fill), kit.ViewSwitchMotion()).Children(func() {
+						if mode == 1 {
+							viewExtOverviewArch(ts, ov, item.Path, spec.Architecture)
+							return
+						}
+						viewExtOverviewInteractive(ov, item.Path, spec.Interactive)
+					})
 				})
 			case hasInteractive:
 				viewExtOverviewInteractive(ov, item.Path, spec.Interactive)
@@ -236,7 +238,9 @@ func viewOverviewStepPills(ov *extOverviewState, extPath string, steps []gateway
 					return s.Palette.Border
 				}),
 				s.Hover(s.Background(theme.HoverBg)),
+				s.Pressed(s.Background(s.Palette.SurfacePressed)),
 				s.Cursor(s.CursorPointer),
+				ui.Animate(kit.FadeTx),
 			).OnClick(func() {
 				ov.ActiveStep.Set(idx)
 				if onSelect != nil {

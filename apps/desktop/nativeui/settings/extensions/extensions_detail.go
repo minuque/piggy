@@ -1,6 +1,7 @@
 package extensions
 
 import (
+	"path/filepath"
 	"strconv"
 	"strings"
 
@@ -42,7 +43,7 @@ func viewExtensionDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act 
 			if detail != nil && detail.ConfigFile != "" {
 				subtitle = detail.ConfigFile
 			}
-			viewExtDetailHeader(ts, item, loaded, errMsg, subtitle)
+			viewExtDetailHeader(ts, item, loaded, errMsg, subtitle, act.OpenPath)
 			if errMsg != "" {
 				viewExtBanner("circle-alert", errMsg, s.Palette.Danger, theme.DangerSubtle, s.Palette.Danger.Alpha(0.35), true, ts)
 			}
@@ -99,7 +100,7 @@ func viewExtensionDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act 
 	})
 }
 
-func viewExtDetailHeader(ts *theme.ThemeState, item gateway.ExtensionItem, loaded bool, errMsg string, subtitle string) {
+func viewExtDetailHeader(ts *theme.ThemeState, item gateway.ExtensionItem, loaded bool, errMsg string, subtitle string, openPath func(string)) {
 	ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space3), s.Align(s.Center), s.NoShrink(true)).Children(func() {
 		shared.HeroIconBox(extIconName(item))
 		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.Space1)).Children(func() {
@@ -111,7 +112,49 @@ func viewExtDetailHeader(ts *theme.ThemeState, item gateway.ExtensionItem, loade
 					kit.Tag(statusLabel, statusFg, statusBg)
 				}
 			})
-			kit.CutTip(ui.Text(subtitle).Style(s.Font(ts.MonoFont), theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.SingleLine(true)))
+			viewExtPathLink(ts, item.Path, subtitle, openPath)
+		})
+	})
+}
+
+func viewExtPathLink(ts *theme.ThemeState, extPath, subtitle string, openPath func(string)) {
+	if openPath == nil || strings.TrimSpace(subtitle) == "" {
+		kit.CutTip(ui.Text(subtitle).Style(s.Font(ts.MonoFont), theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted), s.SingleLine(true)))
+		return
+	}
+	target := filepath.Dir(subtitle)
+	btn := ui.ButtonBase().
+		Group().
+		Key("ext-open-loc:" + extPath).
+		Label(subtitle).
+		Tooltip(locales.ExtOpenLocation()).
+		Style(
+			s.AlignSelf(s.Start),
+			s.MaxWidth(s.Percent(100)),
+			s.Margin(0, 0, 0, -theme.Space2),
+			s.Padding(theme.SpaceHalf, theme.Space2),
+			s.Radius(theme.RadiusSM),
+			s.Background(s.Transparent),
+			s.Cursor(s.CursorPointer),
+			s.Hover(s.Background(theme.HoverBg)),
+			s.Pressed(s.Background(s.Palette.SurfacePressed)),
+			ui.Animate(kit.FadeTx),
+		).
+		OnClick(func() {
+			openPath(target)
+		})
+	btn.Children(func() {
+		ui.Row().Style(s.Gap(theme.Space1), s.Align(s.Center), s.MinWidth(0)).Children(func() {
+			kit.CutTip(ui.Text(subtitle).Style(
+				s.Font(ts.MonoFont),
+				theme.Text(theme.TextSM),
+				s.TextColor(s.Palette.TextMuted),
+				s.GroupHover(s.TextColor(s.Palette.Text)),
+				s.SingleLine(true),
+				s.MinWidth(0),
+			))
+			theme.StaticIconFor(btn, "folder-open", theme.IconSM, s.Palette.TextMuted.Alpha(0.65), s.Palette.Text).
+				Style(theme.TextIcon(theme.TextSM), s.NoShrink(true))
 		})
 	})
 }

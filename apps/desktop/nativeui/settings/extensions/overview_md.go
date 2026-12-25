@@ -283,6 +283,7 @@ func viewExtMarkdownWithDetails(extPath, md string, eui *ExtensionsUIState, opts
 					panel.Style(
 						s.Width(s.Fill),
 						s.Padding(theme.Space2, 0, theme.Space1, 0),
+						shared.ExpandPanelMotion(),
 					).Children(func() {
 						markdown.View(body, opts)
 					})

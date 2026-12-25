@@ -25,6 +25,7 @@ func extZoomIconButton(key, label string, onClick func()) ui.Element {
 			s.Cursor(s.CursorPointer),
 			s.Hover(s.Background(theme.HoverBg)),
 			s.Pressed(s.Background(s.Palette.SurfacePressed)),
+			ui.Animate(kit.FadeTx),
 		).
 		OnClick(onClick)
 	return b.Children(func() {
@@ -78,21 +79,25 @@ func viewExtOverviewArch(ts *theme.ThemeState, ov *extOverviewState, extPath str
 		})
 
 		ui.Show(ov.ArchShowSource, func() {
-			viewMermaidSourceBox(ts, arch.Mermaid, "")
+			ui.Box().Key("ext-arch-src:"+extPath).Style(s.Width(s.Fill), kit.ViewSwitchMotion()).Children(func() {
+				viewMermaidSourceBox(ts, arch.Mermaid, "")
+			})
 		}, func() {
-			if err != nil || svgDoc == nil {
-				badge := locales.MermaidRenderFailed()
-				detail := ""
-				if err != nil {
-					badge, detail = kit.FormatMermaidError(err)
+			ui.Box().Key("ext-arch-svg:"+extPath).Style(s.Width(s.Fill), kit.ViewSwitchMotion()).Children(func() {
+				if err != nil || svgDoc == nil {
+					badge := locales.MermaidRenderFailed()
+					detail := ""
+					if err != nil {
+						badge, detail = kit.FormatMermaidError(err)
+					}
+					viewMermaidSourceBox(ts, arch.Mermaid, badge)
+					if detail != "" {
+						ui.Text(detail).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.Danger))
+					}
+					return
 				}
-				viewMermaidSourceBox(ts, arch.Mermaid, badge)
-				if detail != "" {
-					ui.Text(detail).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.Danger))
-				}
-				return
-			}
-			viewExtMermaidSurface(svgDoc, func() { ov.ArchZoomOpen.Set(true) })
+				viewExtMermaidSurface(svgDoc, func() { ov.ArchZoomOpen.Set(true) })
+			})
 		})
 	})
 
@@ -162,16 +167,18 @@ func viewExtMermaidSurface(svgDoc *ui.SVG, onZoom func()) {
 
 func viewExtMermaidZoomDialog(open *ui.Signal[bool], svgDoc *ui.SVG, title string) {
 	w, h := svgDoc.Size()
-	ui.Dialog(open, func(panel ui.Element) {
+	ui.DialogBase(open, func(backdrop, panel ui.Element) {
+		backdrop.Style(s.Background(theme.Scrim), kit.DialogBackdropMotion())
 		panel.Style(
 			theme.DialogSurface(),
+			kit.DialogPanelMotion(),
 			s.Background(s.Palette.Background),
 			s.Width(s.Percent(88)),
 			s.MaxWidth(1120),
 			s.MaxHeight(s.Percent(86)),
 			s.Padding(theme.Space4),
 			s.Gap(theme.Space3),
-		).Children(func() {
+		).Label(title).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(theme.Space2)).Children(func() {
 				ui.Text(title).Style(
 					theme.Text(theme.TextLG),
@@ -180,7 +187,7 @@ func viewExtMermaidZoomDialog(open *ui.Signal[bool], svgDoc *ui.SVG, title strin
 					s.Grow(1),
 					s.MinWidth(0),
 				)
-				theme.SmallIconButton("x", locales.CommonClose()).OnClick(func() {
+				theme.SmallCloseButton(locales.CommonClose()).OnClick(func() {
 					open.Set(false)
 				})
 			})

@@ -4,7 +4,6 @@ import (
 	"context"
 	"github.com/minuque/piggy/apps/desktop/nativeui/settings/shared"
 	"net/http"
-	"path/filepath"
 	"strings"
 	"time"
 
@@ -57,17 +56,7 @@ func viewExtensionsTopActions(st *State, hub *session.Hub, act Actions) {
 		selPath := eui.SelectedPath.Get()
 		if selPath != "" {
 			if item, ok := findExtensionItem(st.Extensions, selPath); ok {
-				eui.DetailRev.Get()
-				target := filepath.Dir(item.Path)
-				if eui.Detail != nil && eui.Detail.ConfigFile != "" {
-					target = filepath.Dir(eui.Detail.ConfigFile)
-				}
 				ui.Row().Style(style.Gap(theme.Space2), style.Align(style.Center), style.NoShrink(true)).Children(func() {
-					if act.OpenPath != nil {
-						kit.SecondaryButton(locales.ExtOpenLocation()).Key("ext-open-loc:" + item.Path).OnClick(func() {
-							act.OpenPath(target)
-						})
-					}
 					en := ui.NewSignal(item.Enabled)
 					ui.Switch(en, "").
 						Key("ext-detail-en:" + item.Path).

@@ -173,8 +173,10 @@ func viewSandboxChoices(ov *extOverviewState, extPath string, sb *gateway.Extens
 					return s.Palette.Border
 				}),
 				s.Hover(s.Background(theme.HoverBg)),
+				s.Pressed(s.Background(s.Palette.SurfacePressed)),
 				s.Cursor(s.CursorPointer),
 				s.Justify(s.Start),
+				ui.Animate(kit.FadeTx),
 			).OnClick(func() {
 				ov.SandboxSelected.Set(o.ID)
 				ov.SandboxCustom.Set("")
@@ -198,6 +200,7 @@ func viewSandboxChoices(ov *extOverviewState, extPath string, sb *gateway.Extens
 							return s.Palette.Border
 						}),
 						s.NoShrink(true),
+						ui.Animate(kit.FadeTx),
 					)
 					ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.SpaceHalf)).Children(func() {
 						ui.Text(o.Label).Style(theme.Text(theme.TextSM), s.FontWeight(theme.WeightMedium), s.TextColor(theme.TextStrong))
@@ -274,8 +277,10 @@ func viewSandboxActions(ov *extOverviewState, extPath string, sb *gateway.Extens
 					return s.Palette.Border
 				}),
 				s.Hover(s.Background(theme.HoverBg)),
+				s.Pressed(s.Background(s.Palette.SurfacePressed)),
 				s.Cursor(s.CursorPointer),
 				s.Justify(s.Start),
+				ui.Animate(kit.FadeTx),
 			).OnClick(func() {
 				ov.SandboxActionID.Set(o.ID)
 			}).Children(func() {
@@ -311,7 +316,7 @@ func viewOverviewStepPreview(step *gateway.ExtensionOverviewStep) {
 	if step == nil {
 		return
 	}
-	ui.Column().Style(
+	ui.Column().Key("step-preview:"+step.ID).Style(
 		s.Width(s.Fill),
 		s.Padding(theme.Space4),
 		s.Gap(theme.Space3),
@@ -319,6 +324,7 @@ func viewOverviewStepPreview(step *gateway.ExtensionOverviewStep) {
 		s.Background(theme.SurfaceCard),
 		s.BorderWidth(1),
 		s.BorderColor(theme.BorderSubtle),
+		kit.ViewSwitchMotion(),
 	).Children(func() {
 		if step.Preview != nil {
 			pr := step.Preview
@@ -391,6 +397,7 @@ func viewPreviewLines(lines []gateway.ExtensionOverviewPreviewLine) {
 						theme.Text(theme.TextXS),
 						s.TextColor(s.Palette.TextMuted),
 						s.NoShrink(true),
+						ui.Animate(kit.FadeTx),
 					)
 				}
 			})
@@ -403,7 +410,7 @@ func viewSandboxFeedback(title, text, tone string) {
 		return
 	}
 	fg, bg, border := overviewToneColors(tone)
-	ui.Column().Style(
+	ui.Column().Key("sb-fb:"+title+":"+text).Style(
 		s.Width(s.Fill),
 		s.Padding(theme.Space2, theme.Space3),
 		s.Gap(theme.SpaceHalf),
@@ -411,6 +418,7 @@ func viewSandboxFeedback(title, text, tone string) {
 		s.Background(bg),
 		s.BorderWidth(1),
 		s.BorderColor(border),
+		kit.DockRevealMotion(),
 	).Children(func() {
 		if strings.TrimSpace(title) != "" {
 			ui.Text(title).Style(

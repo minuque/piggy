@@ -189,9 +189,11 @@ func viewFlowNode(ov *extOverviewState, extPath string, n gateway.ExtensionOverv
 		s.BorderColor(borderCol),
 		s.Opacity(opacity),
 		s.Hover(s.Background(theme.HoverBg)),
+		s.Pressed(s.Background(s.Palette.SurfacePressed)),
 		s.Cursor(s.CursorPointer),
 		s.Justify(s.Center),
 		s.Align(s.Center),
+		ui.Animate(kit.FadeTx),
 	).OnClick(func() {
 		if ov.SelectedNode.Peek() == n.ID {
 			ov.SelectedNode.Set("")
@@ -370,7 +372,11 @@ func viewFlowDetailCard(ov *extOverviewState, nodes []gateway.ExtensionOverviewN
 		return
 	}
 	fg, bg, _ := overviewToneColors(tone)
-	ui.Column().Style(
+	detailKey := "step:" + title
+	if isNode {
+		detailKey = "node:" + selID
+	}
+	ui.Column().Key(detailKey).Style(
 		s.Width(s.Fill),
 		s.Padding(theme.Space3, theme.Space4),
 		s.Gap(theme.Space1),
@@ -378,6 +384,7 @@ func viewFlowDetailCard(ov *extOverviewState, nodes []gateway.ExtensionOverviewN
 		s.Background(s.Palette.Background),
 		s.BorderWidth(1),
 		s.BorderColor(theme.BorderSubtle),
+		kit.ViewSwitchMotion(),
 	).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
 			if strings.TrimSpace(badge) != "" {
