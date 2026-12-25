@@ -2,32 +2,28 @@ import type { AgentSessionEvent, SessionEntry } from "@earendil-works/pi-coding-
 import type {
   AssistantTranscriptItem,
   JsonValue,
-  ModelRef,
-  ThinkingLevel,
   TranscriptItem,
   TranscriptProgress,
   ToolTranscriptItem,
 } from "@piggy/protocol"
 import {
+  indexToolCalls,
   isHandoffEntry,
   sanitizeDetails,
   toAssistantItem,
   toExtensionMessage,
   toJsonValue,
+  toolCallArguments,
   toSystemItem,
   toTaskItem,
   toToolItem,
-  toShellItem,
   toUserItem,
 } from "./item-convert.js"
-import { isThinkingLevel } from "../providers/index.js"
-import { withAskAnswers } from "./ask-answers.js"
+import { TranscriptBuilder } from "./transcript-builder.js"
 
 type AgentMessage = Extract<SessionEntry, { type: "message" }>["message"]
 
-type AssistantMessage = Extract<AgentMessage, { role: "assistant" }>
-
-type ToolResultMessage = Extract<AgentMessage, { role: "toolResult" }>
+export type MessageUpdate = Extract<AgentSessionEvent, { type: "message_update" }>
 
 type SessionMessage = Extract<
   AgentSessionEvent,
@@ -41,15 +37,18 @@ export class TranscriptProjection {
   private userMessageId: string | undefined
   private streamingParts: string[] = []
   private nextMessageId = 0
-  private cachedEntries: readonly SessionEntry[] = []
-  private cachedTranscript: TranscriptItem[] = []
-  private cachedTrailing = true
+  private builder = new TranscriptBuilder()
+  private builtCount = 0
+  private builtLast: string | undefined
+  private listed: { trailing: boolean; items: TranscriptItem[] } | undefined
 
   progress(event: AgentSessionEvent): TranscriptProgress | undefined {
     const progress = this.project(event)
 
-    if (event.type === "agent_end") this.runningTools.clear()
-    else if (progress && "item" in progress && progress.item.role === "tool") {
+    if (event.type === "agent_end") {
+      this.runningTools.clear()
+      this.toolCalls.clear()
+    } else if (progress && "item" in progress && progress.item.role === "tool") {
       const { item } = progress
 
       if (item.status === "running") this.runningTools.set(item.id, item)
@@ -130,192 +129,21 @@ export class TranscriptProjection {
     options: { trailing?: boolean } = {},
   ): TranscriptItem[] {
     const trailing = options.trailing !== false
-    if (
-      trailing === this.cachedTrailing &&
-      entries.length === this.cachedEntries.length &&
-      entries.every((entry, index) => entry.id === this.cachedEntries[index]?.id)
-    )
-      return this.cachedTranscript
 
-    const toolCalls = new Map<string, JsonValue>()
-    const items: TranscriptItem[] = []
-    let selectedThinking: ThinkingLevel | undefined
-    let current: { model: ModelRef; thinking: ThinkingLevel | undefined } | undefined
-    let pendingModel: { model: ModelRef; entryId: string; timestamp: number } | undefined
-    let pendingThinking: { level: ThinkingLevel; entryId: string; timestamp: number } | undefined
-
-    const sameModel = (a: ModelRef, b: ModelRef) => a.provider === b.provider && a.id === b.id
-    const entryTime = (entry: SessionEntry) => {
-      const time = Date.parse(entry.timestamp)
-      return Number.isFinite(time) ? time : 0
+    if (this.builtCount > 0 && entries[this.builtCount - 1]?.id !== this.builtLast) {
+      this.builder = new TranscriptBuilder()
+      this.builtCount = 0
+      this.listed = undefined
     }
 
-    const announcePending = () => {
-      if (!current || (!pendingModel && !pendingThinking)) return
-      const model = pendingModel?.model ?? current.model
-      const thinking = pendingThinking?.level ?? current.thinking
-      if (pendingModel && !sameModel(model, current.model))
-        items.push({
-          id: `${pendingModel.entryId}:model`,
-          role: "system",
-          event: { kind: "model_change", model, previous: current.model },
-          timestamp: pendingModel.timestamp,
-        })
-      if (pendingThinking && current.thinking && pendingThinking.level !== current.thinking)
-        items.push({
-          id: `${pendingThinking.entryId}:thinking`,
-          role: "system",
-          event: {
-            kind: "thinking_level_change",
-            thinkingLevel: pendingThinking.level,
-            previous: current.thinking,
-            model,
-          },
-          timestamp: pendingThinking.timestamp,
-        })
-      current = { model, thinking }
-      pendingModel = undefined
-      pendingThinking = undefined
-    }
+    if (this.listed?.trailing === trailing && entries.length === this.builtCount)
+      return this.listed.items
 
-    const announceActual = (
-      entryId: string,
-      timestamp: number,
-      model: ModelRef,
-      thinking: ThinkingLevel | undefined,
-    ) => {
-      if (!current) return
-      if (!sameModel(model, current.model))
-        items.push({
-          id: `${entryId}:model`,
-          role: "system",
-          event: { kind: "model_change", model, previous: current.model },
-          timestamp,
-        })
-      if (current.thinking && thinking && thinking !== current.thinking)
-        items.push({
-          id: `${entryId}:thinking`,
-          role: "system",
-          event: {
-            kind: "thinking_level_change",
-            thinkingLevel: thinking,
-            previous: current.thinking,
-            model,
-          },
-          timestamp,
-        })
-    }
-
-    for (const entry of entries) {
-      if (entry.type === "custom_message") {
-        const item =
-          toTaskItem(entry.details, entry.id, Date.parse(entry.timestamp)) ?? toSystemItem(entry)
-
-        if (item) {
-          announcePending()
-          items.push(item)
-        }
-        continue
-      }
-
-      if (entry.type === "model_change") {
-        pendingModel = {
-          model: { provider: entry.provider, id: entry.modelId },
-          entryId: entry.id,
-          timestamp: entryTime(entry),
-        }
-        continue
-      }
-
-      if (entry.type === "thinking_level_change") {
-        if (isThinkingLevel(entry.thinkingLevel)) {
-          selectedThinking = entry.thinkingLevel
-          pendingThinking = {
-            level: entry.thinkingLevel,
-            entryId: entry.id,
-            timestamp: entryTime(entry),
-          }
-        }
-        continue
-      }
-
-      if (entry.type !== "message") {
-        const item = toSystemItem(entry)
-
-        if (item) {
-          announcePending()
-          items.push(item)
-        }
-        continue
-      }
-
-      const message = entry.message
-
-      if (message.role === "user") {
-        announcePending()
-        items.push(toUserItem(message, entry.id))
-      } else if (message.role === "bashExecution") {
-        items.push(toShellItem(message, entry.id))
-      } else if (message.role === "assistant") {
-        const model = { provider: message.provider, id: message.model }
-        const thinking = isThinkingLevel(message.thinkingLevel)
-          ? message.thinkingLevel
-          : selectedThinking
-
-        const effective = { model, thinking }
-        if (!current) {
-          current = effective
-          pendingModel = undefined
-          pendingThinking = undefined
-        } else if (pendingModel || pendingThinking) {
-          const targetModel = pendingModel?.model ?? current.model
-          const targetThinking = pendingThinking?.level ?? current.thinking
-          const carryOver =
-            (sameModel(model, current.model) && !sameModel(model, targetModel)) ||
-            (sameModel(model, targetModel) &&
-              pendingThinking !== undefined &&
-              thinking !== undefined &&
-              thinking === current.thinking &&
-              targetThinking !== current.thinking)
-          if (!carryOver) {
-            if (sameModel(model, targetModel)) {
-              announcePending()
-              if (current && thinking && current.thinking && thinking !== current.thinking)
-                announceActual(entry.id, message.timestamp, model, thinking)
-            } else {
-              announceActual(entry.id, message.timestamp, model, thinking)
-              pendingModel = undefined
-              pendingThinking = undefined
-            }
-            current = effective
-          }
-        } else {
-          announceActual(entry.id, message.timestamp, model, thinking)
-          current = effective
-        }
-        this.indexToolCalls(message.content, toolCalls)
-        const completedAt = Date.parse(entry.timestamp)
-        items.push(
-          toAssistantItem(
-            message,
-            entry.id,
-            Number.isFinite(completedAt) ? completedAt : undefined,
-          ),
-        )
-      } else if (message.role === "toolResult") {
-        const args = toolCalls.get(message.toolCallId)
-
-        if (args === undefined) continue
-        items.push(this.toolItem(message, args))
-      }
-    }
-
-    if (trailing) announcePending()
-
-    this.cachedEntries = entries
-    this.cachedTrailing = trailing
-    this.cachedTranscript = withAskAnswers(items, entries)
-    return this.cachedTranscript
+    for (; this.builtCount < entries.length; this.builtCount += 1)
+      this.builder.add(entries[this.builtCount]!)
+    this.builtLast = entries.at(-1)?.id
+    this.listed = { trailing, items: this.builder.list(trailing) }
+    return this.listed.items
   }
 
   executing(): TranscriptItem[] {
@@ -328,9 +156,9 @@ export class TranscriptProjection {
     return id && current?.role === "assistant" ? toAssistantItem(current, id) : undefined
   }
 
-  private textDelta(
-    event: Extract<AgentSessionEvent, { type: "message_update" }>,
-  ): TranscriptProgress | undefined {
+  textDelta(
+    event: MessageUpdate,
+  ): Extract<TranscriptProgress, { type: "assistant_delta" }> | undefined {
     const update = event.assistantMessageEvent
     const id = this.streamingMessageId
 
@@ -364,7 +192,7 @@ export class TranscriptProjection {
         return { type: "item_finished", item: toUserItem(message, id) }
       }
       case "assistant": {
-        this.indexToolCalls(message.content, this.toolCalls)
+        if (stage === "finished") indexToolCalls(message.content, this.toolCalls)
 
         const id =
           stage === "started"
@@ -393,7 +221,8 @@ export class TranscriptProjection {
 
         if (args === undefined) return undefined
         this.toolCalls.delete(message.toolCallId)
-        const item = this.toolItem(message, args)
+        const { toolCallId: id, toolName: name } = message
+        const item = toToolItem(message, { id, name, arguments: toolCallArguments(args) }, id)
         return {
           type: "item_finished",
           item: item as Extract<ToolTranscriptItem, { status: "complete" | "error" }>,
@@ -421,36 +250,10 @@ export class TranscriptProjection {
     }
   }
 
-  private toolItem(message: ToolResultMessage, args: JsonValue): ToolTranscriptItem {
-    return toToolItem(
-      message,
-      { id: message.toolCallId, name: message.toolName, arguments: toolCallArguments(args) },
-      message.toolCallId,
-    )
-  }
-
-  private indexToolCalls(
-    content: AssistantMessage["content"],
-    index: Map<string, JsonValue>,
-  ): void {
-    for (const part of content) {
-      if (part.type !== "toolCall") continue
-
-      try {
-        index.set(part.id, toJsonValue(part.arguments))
-      } catch {}
-    }
-  }
-
   private allocateId(): string {
     this.nextMessageId += 1
     return `m${this.nextMessageId}`
   }
-}
-
-function toolCallArguments(value: JsonValue): { [key: string]: JsonValue } {
-  if (typeof value === "object" && value !== null && !Array.isArray(value)) return value
-  return {}
 }
 
 const toDetails = (value: unknown) => (value === undefined ? undefined : sanitizeDetails(value))

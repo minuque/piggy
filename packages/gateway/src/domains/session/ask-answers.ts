@@ -1,11 +1,5 @@
 import type { SessionEntry } from "@earendil-works/pi-coding-agent"
-import {
-  ASK_ANSWERS_ENTRY,
-  ASK_TOOL,
-  type AskAnswer,
-  type JsonValue,
-  type TranscriptItem,
-} from "@piggy/protocol"
+import { ASK_ANSWERS_ENTRY, type AskAnswer } from "@piggy/protocol"
 
 const KINDS = new Set<AskAnswer["kind"]>(["option", "custom", "multi"])
 
@@ -40,42 +34,20 @@ export function parseAskAnswers(value: unknown): AskAnswer[] | undefined {
   return answers.length === value.length ? answers : undefined
 }
 
-type AskOutcome = { answers: AskAnswer[]; cancelled: boolean }
+export type AskOutcome = { answers: AskAnswer[]; cancelled: boolean }
 
-function readAskAnswers(entries: readonly SessionEntry[]): Map<string, AskOutcome> {
-  const found = new Map<string, AskOutcome>()
+export function readAskOutcome(
+  entry: SessionEntry,
+): { toolCallId: string; outcome: AskOutcome } | undefined {
+  if (entry.type !== "custom" || entry.customType !== ASK_ANSWERS_ENTRY) return undefined
+  const data = entry.data as
+    | { toolCallId?: unknown; answers?: unknown; cancelled?: unknown }
+    | undefined
 
-  for (const entry of entries) {
-    if (entry.type !== "custom" || entry.customType !== ASK_ANSWERS_ENTRY) continue
-    const data = entry.data as
-      | { toolCallId?: unknown; answers?: unknown; cancelled?: unknown }
-      | undefined
+  if (typeof data?.toolCallId !== "string") return undefined
+  const { toolCallId } = data
 
-    if (typeof data?.toolCallId !== "string") continue
-    if (data.cancelled === true) {
-      found.set(data.toolCallId, { answers: [], cancelled: true })
-      continue
-    }
-    const answers = parseAskAnswers(data.answers)
-
-    if (answers) found.set(data.toolCallId, { answers, cancelled: false })
-  }
-
-  return found
-}
-
-export function withAskAnswers(
-  items: TranscriptItem[],
-  entries: readonly SessionEntry[],
-): TranscriptItem[] {
-  const recorded = readAskAnswers(entries)
-
-  if (recorded.size === 0) return items
-  return items.map((item) => {
-    if (item.role !== "tool" || item.toolName !== ASK_TOOL) return item
-    const outcome = recorded.get(item.toolCallId)
-
-    if (!outcome || item.details !== undefined) return item
-    return { ...item, details: outcome as unknown as JsonValue }
-  })
+  if (data.cancelled === true) return { toolCallId, outcome: { answers: [], cancelled: true } }
+  const answers = parseAskAnswers(data.answers)
+  return answers && { toolCallId, outcome: { answers, cancelled: false } }
 }

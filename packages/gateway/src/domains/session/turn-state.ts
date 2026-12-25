@@ -1,21 +1,30 @@
 import type { ToolCall } from "@earendil-works/pi-ai"
-import type { SessionEntry, SessionMessageEntry } from "@earendil-works/pi-coding-agent"
+import type { SessionEntry } from "@earendil-works/pi-coding-agent"
 import { ASK_TOOL } from "@piggy/protocol"
 
-export function unfinishedTurnEntry(
-  branch: readonly SessionEntry[],
-): SessionMessageEntry | undefined {
+type TurnMark = { open: boolean } | undefined
+
+export function turnMark(entry: SessionEntry): TurnMark {
+  if (entry.type !== "message") return undefined
+  const { message } = entry
+
+  switch (message.role) {
+    case "user":
+      return { open: true }
+    case "toolResult":
+      return { open: message.toolName !== ASK_TOOL }
+    case "assistant":
+      return { open: message.stopReason === "toolUse" }
+    default:
+      return undefined
+  }
+}
+
+export function unfinishedTurnEntry(branch: readonly SessionEntry[]): SessionEntry | undefined {
   for (let index = branch.length - 1; index >= 0; index -= 1) {
-    const entry = branch[index]
+    const mark = turnMark(branch[index]!)
 
-    if (entry?.type !== "message") continue
-    const message = entry.message
-
-    if (message.role === "toolResult") return message.toolName === ASK_TOOL ? undefined : entry
-
-    if (message.role === "user") return entry
-
-    if (message.role === "assistant") return message.stopReason === "toolUse" ? entry : undefined
+    if (mark) return mark.open ? branch[index] : undefined
   }
 
   return undefined

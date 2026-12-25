@@ -32,20 +32,26 @@ function parseTiming(data: unknown): TurnTiming | undefined {
   return undefined
 }
 
-export function readTurnTimings(entries: readonly SessionEntry[]): TurnTiming[] {
-  const users = new Set(
-    entries
-      .filter((entry) => entry.type === "message" && entry.message.role === "user")
-      .map((entry) => entry.id),
-  )
-  const timings = new Map<string, TurnTiming>()
+export class TurnTimings {
+  private readonly users = new Set<string>()
+  private readonly timings = new Map<string, TurnTiming>()
 
-  for (const entry of entries) {
-    if (entry.type !== "custom" || entry.customType !== CUSTOM_TYPE) continue
+  add(entry: SessionEntry): void {
+    if (entry.type === "message" && entry.message.role === "user") this.users.add(entry.id)
+    if (entry.type !== "custom" || entry.customType !== CUSTOM_TYPE) return
     const timing = parseTiming(entry.data)
 
-    if (timing && users.has(timing.userId)) timings.set(timing.userId, timing)
+    if (timing) this.timings.set(timing.userId, timing)
   }
 
-  return [...timings.values()]
+  list(): TurnTiming[] {
+    return [...this.timings.values()].filter((timing) => this.users.has(timing.userId))
+  }
+}
+
+export function readTurnTimings(entries: readonly SessionEntry[]): TurnTiming[] {
+  const timings = new TurnTimings()
+
+  for (const entry of entries) timings.add(entry)
+  return timings.list()
 }

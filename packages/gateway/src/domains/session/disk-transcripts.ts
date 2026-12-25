@@ -1,16 +1,45 @@
-import { stat } from "node:fs/promises"
-import { SessionManager } from "@earendil-works/pi-coding-agent"
-import type { TranscriptItem, TurnTiming } from "@piggy/protocol"
-import { TranscriptProjection } from "./transcript.js"
-import { readTurnTimings } from "./turn-timing.js"
-import { unfinishedTurnEntry } from "./turn-state.js"
+import type { Stats } from "node:fs"
+import { open, stat } from "node:fs/promises"
+import {
+  CURRENT_SESSION_VERSION,
+  SessionManager,
+  type SessionEntry,
+} from "@earendil-works/pi-coding-agent"
+import {
+  ASK_TOOL,
+  type ToolTranscriptItem,
+  type TranscriptItem,
+  type TurnTiming,
+} from "@piggy/protocol"
+import { readRange, scanJsonl, type JsonlMark } from "../../infra/jsonl-file.js"
+import {
+  largeToolResultHead,
+  parseEntryLine,
+  type RawEntry,
+  type ToolResultHead,
+} from "./entry-line.js"
+import { toolCallArguments, toToolItem } from "./item-convert.js"
+import { TranscriptBuilder } from "./transcript-builder.js"
+import { TurnTimings } from "./turn-timing.js"
+import { turnMark } from "./turn-state.js"
 
 const MAX_CACHED = 6
 const MAX_CACHED_BYTES = 24 * 1024 * 1024
 
-type Projected = { items: TranscriptItem[]; timings: TurnTiming[] }
+type Stored = { entryId: string; offset: number; length: number }
 
-type FullRead = { version: string; unfinishedEntry: string | undefined } & Projected
+type Line = { id: string; parentId: string | null } & (
+  | { entry: SessionEntry }
+  | { head: ToolResultHead; stored: Stored }
+)
+
+export interface FullRead {
+  version: string
+  items: readonly TranscriptItem[]
+  timings: TurnTiming[]
+  unfinishedEntry: string | undefined
+  stored: ReadonlyMap<TranscriptItem, Stored>
+}
 
 export type DiskRead = { unchanged: true } | FullRead
 
@@ -33,75 +62,261 @@ function estimateItemBytes(item: TranscriptItem): number {
   return chars * 2
 }
 
-function estimateProjectedBytes(value: Projected): number {
-  let bytes = 256
+const versionOf = ({ mtimeMs, size }: Stats) => `${mtimeMs}:${size}`
 
-  for (const item of value.items) bytes += estimateItemBytes(item)
-  return bytes
+function currentBranch(lines: readonly Line[]): Line[] {
+  const byId = new Map(lines.map((line) => [line.id, line]))
+  const branch = new Set<Line>()
+
+  for (
+    let line = lines.at(-1);
+    line && !branch.has(line);
+    line = line.parentId ? byId.get(line.parentId) : undefined
+  )
+    branch.add(line)
+  return [...branch].reverse()
 }
 
-async function fileVersion(path: string): Promise<string> {
-  const { mtimeMs, size } = await stat(path)
-  return `${mtimeMs}:${size}`
+class DiskTranscript {
+  private readonly builder = new TranscriptBuilder()
+  private readonly timings = new TurnTimings()
+  private readonly stored = new Map<TranscriptItem, Stored>()
+  private leaf: string | null = null
+  private unfinished: string | undefined
+  private measured = 0
+  bytes = 256
+  mark: JsonlMark | undefined
+  view: FullRead | undefined
+
+  follows(lines: readonly Line[]): boolean {
+    let leaf = this.leaf
+
+    return lines.every(({ id, parentId }) => {
+      const next = parentId === leaf
+
+      leaf = id
+      return next
+    })
+  }
+
+  append(lines: readonly Line[]): void {
+    for (const line of lines) {
+      if ("entry" in line) {
+        const { entry } = line
+        const mark = turnMark(entry)
+
+        this.builder.add(entry)
+        this.timings.add(entry)
+        if (mark) this.unfinished = mark.open ? line.id : undefined
+      } else this.appendStored(line)
+      this.leaf = line.id
+    }
+  }
+
+  publish(version: string): FullRead {
+    const items = this.builder.list(true)
+
+    for (; this.measured < items.length; this.measured += 1)
+      this.bytes += estimateItemBytes(items[this.measured]!)
+    this.view = {
+      version,
+      items,
+      timings: this.timings.list(),
+      unfinishedEntry: this.unfinished,
+      stored: this.stored,
+    }
+    return this.view
+  }
+
+  private appendStored({ head, stored }: Extract<Line, { stored: Stored }>): void {
+    const { toolCallId, toolName } = head
+    const time = Date.parse(head.timestamp)
+    const item = this.builder.addStoredTool(toolCallId, toolName, time)
+
+    if (item) this.stored.set(item, stored)
+    this.unfinished = head.id
+  }
+}
+
+class UnsupportedSessionFile extends Error {}
+
+function parseLine(bytes: Buffer, offset: number): Line | undefined {
+  const head = largeToolResultHead(bytes)
+
+  if (head && head.toolName !== ASK_TOOL) {
+    const { id, parentId } = head
+    return { id, parentId, head, stored: { entryId: id, offset, length: bytes.length } }
+  }
+  const entry = parseEntryLine(bytes.toString("utf8"))
+
+  if (!entry || entry.type === "session") return undefined
+  return toLine(entry)
+}
+
+function toLine(entry: RawEntry): Line {
+  const { id, parentId } = entry
+
+  if (typeof id !== "string") throw new UnsupportedSessionFile()
+  return {
+    id,
+    parentId: typeof parentId === "string" ? parentId : null,
+    entry: entry as unknown as SessionEntry,
+  }
+}
+
+function checkHeader(bytes: Buffer): boolean {
+  const header = parseEntryLine(bytes.toString("utf8"))
+
+  if (!header) return false
+  if (
+    header.type !== "session" ||
+    typeof header.id !== "string" ||
+    typeof header.version !== "number" ||
+    header.version < CURRENT_SESSION_VERSION
+  )
+    throw new UnsupportedSessionFile()
+  return true
+}
+
+async function readLines(
+  path: string,
+  info: Stats,
+  from?: JsonlMark,
+): Promise<{ lines: Line[]; mark: JsonlMark | undefined } | undefined> {
+  const lines: Line[] = []
+  let started = from !== undefined
+  const visit = (bytes: Buffer, offset: number) => {
+    if (!started) started = checkHeader(bytes)
+    else {
+      const line = parseLine(bytes, offset)
+
+      if (line) lines.push(line)
+    }
+
+    return true
+  }
+  const scan = await scanJsonl(path, info, visit, from)
+
+  if (!scan) return undefined
+  const { mark, rest } = scan
+  const last = started && rest.length ? parseLine(rest, mark.offset) : undefined
+
+  if (!started) throw new UnsupportedSessionFile()
+  if (last) lines.push(last)
+  return { lines, mark: last ? undefined : mark }
+}
+
+async function readWhole(path: string, info: Stats): Promise<DiskTranscript> {
+  const transcript = new DiskTranscript()
+
+  try {
+    const read = await readLines(path, info)
+
+    transcript.append(currentBranch(read?.lines ?? []))
+    transcript.mark = read?.mark
+    return transcript
+  } catch (error) {
+    if (!(error instanceof UnsupportedSessionFile)) throw error
+  }
+  const migrated = new DiskTranscript()
+  const branch = SessionManager.open(path).getBranch()
+
+  migrated.append(branch.map((entry) => ({ id: entry.id, parentId: entry.parentId, entry })))
+  return migrated
+}
+
+async function readFollowing(
+  path: string,
+  info: Stats,
+  transcript: DiskTranscript,
+): Promise<DiskTranscript | undefined> {
+  if (!transcript.mark) return undefined
+  const read = await readLines(path, info, transcript.mark).catch((error: unknown) => {
+    if (error instanceof UnsupportedSessionFile) return undefined
+    throw error
+  })
+
+  if (!read || !transcript.follows(read.lines)) return undefined
+  transcript.append(read.lines)
+  transcript.mark = read.mark
+  return transcript
 }
 
 export class DiskTranscripts {
-  private readonly cache = new Map<
-    string,
-    { version: string; value: Projected; unfinishedEntry: string | undefined; bytes: number }
-  >()
-  private totalBytes = 0
+  private readonly cache = new Map<string, DiskTranscript>()
 
   async read(path: string): Promise<FullRead>
   async read(path: string, known: string | undefined): Promise<DiskRead>
   async read(path: string, known?: string): Promise<DiskRead> {
-    const version = await fileVersion(path)
+    const info = await stat(path)
+    const version = versionOf(info)
+
+    if (known === version) return { unchanged: true }
     const cached = this.cache.get(path)
 
-    if (cached) {
-      this.totalBytes -= cached.bytes
-      this.cache.delete(path)
-    }
-
-    if (known === version) {
-      if (cached?.version === version) {
-        this.cache.set(path, cached)
-        this.totalBytes += cached.bytes
-      }
-
-      return { unchanged: true }
-    }
-
-    if (cached?.version === version) {
+    this.cache.delete(path)
+    if (cached?.view?.version === version) {
       this.cache.set(path, cached)
-      this.totalBytes += cached.bytes
-      return { version, unfinishedEntry: cached.unfinishedEntry, ...cached.value }
+      return cached.view
     }
+    const transcript =
+      (cached && (await readFollowing(path, info, cached))) ?? (await readWhole(path, info))
+    const view = transcript.publish(version)
 
-    const entries = SessionManager.open(path).getBranch()
-    const value = {
-      items: new TranscriptProjection().transcript(entries),
-      timings: readTurnTimings(entries),
-    }
-    const unfinishedEntry = unfinishedTurnEntry(entries)?.id
-    const bytes = estimateProjectedBytes(value)
-
-    this.cache.set(path, { version, value, unfinishedEntry, bytes })
-    this.totalBytes += bytes
-
-    while (
-      this.cache.size > 1 &&
-      (this.cache.size > MAX_CACHED || this.totalBytes > MAX_CACHED_BYTES)
-    ) {
-      const oldestKey = this.cache.keys().next().value
-
-      if (oldestKey === undefined) break
-      const oldest = this.cache.get(oldestKey)
-
-      if (oldest) this.totalBytes -= oldest.bytes
-      this.cache.delete(oldestKey)
-    }
-
-    return { version, unfinishedEntry, ...value }
+    this.cache.set(path, transcript)
+    this.trim()
+    return view
   }
+
+  async load(
+    path: string,
+    { items, stored }: FullRead,
+    from: number,
+    to: number,
+  ): Promise<TranscriptItem[]> {
+    const slice = items.slice(from, to)
+
+    if (!slice.some((item) => stored.has(item))) return slice
+    const file = await open(path, "r")
+
+    try {
+      return await Promise.all(
+        slice.map(async (item) => {
+          const at = stored.get(item)
+
+          if (!at) return item
+          const bytes = await readRange(file, at.offset, at.length)
+          return restoreTool(item as ToolTranscriptItem, at, bytes)
+        }),
+      )
+    } finally {
+      await file.close()
+    }
+  }
+
+  private trim(): void {
+    let total = 0
+
+    for (const { bytes } of this.cache.values()) total += bytes
+
+    for (const [path, { bytes }] of this.cache) {
+      if (this.cache.size <= 1 || (this.cache.size <= MAX_CACHED && total <= MAX_CACHED_BYTES))
+        return
+      this.cache.delete(path)
+      total -= bytes
+    }
+  }
+}
+
+function restoreTool(item: ToolTranscriptItem, stored: Stored, bytes: Buffer): ToolTranscriptItem {
+  const entry = parseEntryLine(bytes.toString("utf8")) as SessionEntry | undefined
+
+  if (
+    entry?.type !== "message" ||
+    entry.id !== stored.entryId ||
+    entry.message.role !== "toolResult"
+  )
+    return { ...item, truncated: true }
+  const { toolCallId: id, toolName: name } = entry.message
+  return toToolItem(entry.message, { id, name, arguments: toolCallArguments(item.input) }, id)
 }

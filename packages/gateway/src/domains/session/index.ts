@@ -1,4 +1,4 @@
-export { parseAskAnswers, withAskAnswers } from "./ask-answers.js"
+export { parseAskAnswers } from "./ask-answers.js"
 export {
   ATTACHMENT_TTL_MS,
   AttachmentError,
@@ -48,7 +48,6 @@ export {
 } from "./context-meta.js"
 export { estimateContextUsage, resolveUsedTokens } from "./context-usage.js"
 export { isDispatcherSession } from "./dispatcher-meta.js"
-export { DiskTranscripts, type DiskRead } from "./disk-transcripts.js"
 export { attributeStack, ExtensionUiBridge, type ExtensionUiDiagnostic } from "./extension-ui.js"
 export { ExternalAppendCheck } from "./external-append.js"
 export {
@@ -81,7 +80,7 @@ export { PiHostSession } from "./session-runtime.js"
 export { activityTime, indexSessionText, type IndexedSession } from "./session-scan.js"
 export { SessionFileWatcher, type SessionFileWatcherOptions } from "./session-watcher.js"
 export {
-  collectDescribedToolCalls,
+  describedToolCalls,
   LIGHT_IMAGE_INLINE_MAX,
   LIGHT_TOOL_INPUT_TEXT,
   LIGHT_TOOL_TEXT,
