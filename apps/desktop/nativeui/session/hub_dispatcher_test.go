@@ -105,7 +105,7 @@ func TestDispatcherStaysOutOfSessionLists(t *testing.T) {
 	if len(h.Sessions) != 2 || len(h.SearchSessions("Dispatcher")) != 0 {
 		t.Fatalf("sessions = %+v", h.Sessions)
 	}
-	if s, ok := h.SessionByID("bot"); !ok || h.SessionTitle(s) != "调度器" {
+	if s, ok := h.SessionByID("bot"); !ok || h.SessionTitle(s) != "Piggy" {
 		t.Fatalf("dispatcher = %+v %v", s, ok)
 	}
 	if h.ActiveCwd() != "" || h.HomeTargetCwd() != `C:\work` || h.ActiveReadonly() {

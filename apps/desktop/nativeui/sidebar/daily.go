@@ -30,7 +30,7 @@ func viewDailyEntry(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 	label := func() string { return dailyLabel(st.DailySig.Get()) }
 	row := viewNavEntry(ts, st, navEntry{
 		key:    "daily-entry",
-		icon:   "notebook-pen",
+		icon:   "notepad",
 		title:  locales.DailyTitle(),
 		label:  label,
 		active: st.dailyOpen,

@@ -367,7 +367,7 @@ func TestDispatchSendsTheParagraphAndLinksBack(t *testing.T) {
 		t.Fatal(err)
 	}
 	b.until("the link", func() bool {
-		return b.stored() == "# 今天\n\n- [ ] 升级依赖 [→ 调度器](piggy://session/bot)"
+		return b.stored() == "# 今天\n\n- [ ] 升级依赖 [→ Piggy](piggy://session/bot)"
 	})
 	b.until("the dispatcher to open", func() bool { return slices.Equal(b.opened, []string{"bot"}) })
 	if want := locales.DailyDispatchMessage(day, "- [ ] 升级依赖"); !slices.Equal(b.g.sent, []string{want}) {

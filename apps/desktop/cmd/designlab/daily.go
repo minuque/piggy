@@ -29,8 +29,8 @@ func labDailyNotes() *labDaily {
 	d := &labDaily{notes: map[string]gateway.DailyNote{}, comments: map[string][]gateway.DailyComment{}}
 	today := labDayAgo(0)
 	d.save(today, "# 今天\n\n- [x] 登录页改成原生表单 [重写登录页](piggy://session/s-dp-merge)\n- [ ] 升级依赖，先看 changelog [升级依赖](piggy://session/s-dp-run)\n- [ ] 选缓存方案 [→ 调度器](piggy://session/s-ask)\n\n下午和设计对一遍 `ParagraphSpacing`，**结论写回这里**。\n\n> 滚动条不要抢戏。\n\n```go\nfunc main() {\n\tprintln(\"piggy\")\n}\n```\n\n| 模块 | 状态 |\n| --- | --- |\n| 编辑器 | 完成 |\n| 批注 | 进行中 |\n")
-	d.save(labDayAgo(1), "- [x] 调度器合入\n- [ ] 补 e2e\n")
-	d.save(labDayAgo(3), "想法：把每日笔记和调度器连起来。\n")
+	d.save(labDayAgo(1), "- [x] Piggy 合入\n- [ ] 补 e2e\n")
+	d.save(labDayAgo(3), "想法：把每日笔记和 Piggy 连起来。\n")
 	now := time.Now().UnixMilli()
 	d.comments[today] = []gateway.DailyComment{
 		{ID: "dc-1", Date: today, Quote: "先看 changelog", Body: "只看破坏性变更，列成清单", CreatedAt: now, UpdatedAt: now},

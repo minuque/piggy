@@ -84,7 +84,7 @@ export async function runDailyNotesScenario(binPath) {
 
         await app.pressKey("daily-dispatch")
         await waitUntil(
-          async () => /升级依赖 \[→ 调度器\]\(piggy:\/\/session\/[^)]+\)/.test(await stored()),
+          async () => /升级依赖 \[→ Piggy\]\(piggy:\/\/session\/[^)]+\)/.test(await stored()),
           "the note links the dispatcher",
         )
         await app.waitForText("笔记已处理。")

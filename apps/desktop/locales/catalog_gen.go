@@ -6802,13 +6802,13 @@ func (msgs Messages) DailyLoadFailed() string {
 	return Catalog.Format(msgs.locale, "dailyLoadFailed", nil)
 }
 
-// DailyDispatch says "Send to dispatcher"
+// DailyDispatch says "Send to Piggy"
 // in the language the app shows.
 func DailyDispatch() string {
 	return i18n.Say(func(l string) string { return In(l).DailyDispatch() })
 }
 
-// DailyDispatch says "Send to dispatcher"
+// DailyDispatch says "Send to Piggy"
 // in the language of msgs.
 func (msgs Messages) DailyDispatch() string {
 	return Catalog.Format(msgs.locale, "dailyDispatch", nil)
@@ -6874,25 +6874,25 @@ func (msgs Messages) DailyCommentsEmpty() string {
 	return Catalog.Format(msgs.locale, "dailyCommentsEmpty", nil)
 }
 
-// DailyCommentDispatch says "Have the dispatcher handle it"
+// DailyCommentDispatch says "Have Piggy handle it"
 // in the language the app shows.
 func DailyCommentDispatch() string {
 	return i18n.Say(func(l string) string { return In(l).DailyCommentDispatch() })
 }
 
-// DailyCommentDispatch says "Have the dispatcher handle it"
+// DailyCommentDispatch says "Have Piggy handle it"
 // in the language of msgs.
 func (msgs Messages) DailyCommentDispatch() string {
 	return Catalog.Format(msgs.locale, "dailyCommentDispatch", nil)
 }
 
-// DailyCommentSent says "Sent to dispatcher"
+// DailyCommentSent says "Sent to Piggy"
 // in the language the app shows.
 func DailyCommentSent() string {
 	return i18n.Say(func(l string) string { return In(l).DailyCommentSent() })
 }
 
-// DailyCommentSent says "Sent to dispatcher"
+// DailyCommentSent says "Sent to Piggy"
 // in the language of msgs.
 func (msgs Messages) DailyCommentSent() string {
 	return Catalog.Format(msgs.locale, "dailyCommentSent", nil)
@@ -7426,13 +7426,13 @@ func (msgs Messages) ErrDailyComment(error string) string {
 	return Catalog.Format(msgs.locale, "errDailyComment", map[string]any{"error": error})
 }
 
-// ErrDailyDispatch says "Couldn't send to the dispatcher: {error}"
+// ErrDailyDispatch says "Couldn't send to Piggy: {error}"
 // in the language the app shows.
 func ErrDailyDispatch(error string) string {
 	return i18n.Say(func(l string) string { return In(l).ErrDailyDispatch(error) })
 }
 
-// ErrDailyDispatch says "Couldn't send to the dispatcher: {error}"
+// ErrDailyDispatch says "Couldn't send to Piggy: {error}"
 // in the language of msgs.
 func (msgs Messages) ErrDailyDispatch(error string) string {
 	return Catalog.Format(msgs.locale, "errDailyDispatch", map[string]any{"error": error})
@@ -7714,25 +7714,25 @@ func (msgs Messages) ClassifyQuestionCount(count int) string {
 	return Catalog.Format(msgs.locale, "classifyQuestionCount", map[string]any{"count": count})
 }
 
-// DispatcherTitle says "Dispatcher"
+// DispatcherTitle says "Piggy"
 // in the language the app shows.
 func DispatcherTitle() string {
 	return i18n.Say(func(l string) string { return In(l).DispatcherTitle() })
 }
 
-// DispatcherTitle says "Dispatcher"
+// DispatcherTitle says "Piggy"
 // in the language of msgs.
 func (msgs Messages) DispatcherTitle() string {
 	return Catalog.Format(msgs.locale, "dispatcherTitle", nil)
 }
 
-// DispatcherBack says "Back to dispatcher"
+// DispatcherBack says "Back to Piggy"
 // in the language the app shows.
 func DispatcherBack() string {
 	return i18n.Say(func(l string) string { return In(l).DispatcherBack() })
 }
 
-// DispatcherBack says "Back to dispatcher"
+// DispatcherBack says "Back to Piggy"
 // in the language of msgs.
 func (msgs Messages) DispatcherBack() string {
 	return Catalog.Format(msgs.locale, "dispatcherBack", nil)
@@ -8134,13 +8134,13 @@ func (msgs Messages) DispatchCleanupMessage() string {
 	return Catalog.Format(msgs.locale, "dispatchCleanupMessage", nil)
 }
 
-// ErrDispatcherOpen says "Couldn't open the dispatcher: {error}"
+// ErrDispatcherOpen says "Couldn't open Piggy: {error}"
 // in the language the app shows.
 func ErrDispatcherOpen(error string) string {
 	return i18n.Say(func(l string) string { return In(l).ErrDispatcherOpen(error) })
 }
 
-// ErrDispatcherOpen says "Couldn't open the dispatcher: {error}"
+// ErrDispatcherOpen says "Couldn't open Piggy: {error}"
 // in the language of msgs.
 func (msgs Messages) ErrDispatcherOpen(error string) string {
 	return Catalog.Format(msgs.locale, "errDispatcherOpen", map[string]any{"error": error})

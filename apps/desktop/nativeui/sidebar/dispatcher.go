@@ -62,7 +62,7 @@ func (e DispatcherEntry) label() string {
 func viewDispatcherEntry(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	viewNavEntry(ts, st, navEntry{
 		key:   "dispatcher-entry",
-		icon:  "radio",
+		icon:  "bot",
 		title: locales.DispatcherTitle(),
 		label: func() string { return st.DispatcherSig.Get().label() },
 		active: func() bool {

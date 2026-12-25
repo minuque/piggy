@@ -154,7 +154,7 @@ func viewTools(ts *theme.ThemeState, s *State, n *note) {
 			OnClick(s.startComment)
 		viewRemarkEditor(ts, s, comment)
 		viewLinkEditor(ts, s, theme.SmallIconButton("link", locales.DailyLink()).Key("daily-link").OnClick(s.startLink))
-		toolButton("daily-dispatch", "radio", locales.DailyDispatch()).
+		toolButton("daily-dispatch", "bot", locales.DailyDispatch()).
 			Disabled(func() bool { return s.sending.Get() || !hasExcerpt() }).
 			OnClick(s.dispatch)
 		theme.IconButtonFunc(
