@@ -213,7 +213,7 @@ func viewSandboxChoices(ov *extOverviewState, extPath string, sb *gateway.Extens
 		}
 		if sb.AllowCustom {
 			placeholder := sb.CustomPlaceholder
-			ui.TextInput(ov.SandboxCustom).
+			kit.TextInput(ov.SandboxCustom).
 				Placeholder(placeholder).
 				OnChange(func() {
 					if strings.TrimSpace(ov.SandboxCustom.Peek()) != "" {

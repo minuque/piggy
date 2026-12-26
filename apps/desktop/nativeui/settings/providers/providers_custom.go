@@ -84,7 +84,7 @@ func viewCustomProviderForm(st *State, hub *session.Hub) {
 					shared.LabeledInput(locales.ProviderBaseUrl()+" *", d.BaseURL, "https://api.example.com/v1", "cp-baseurl", false, false)
 					ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.Space1)).Children(func() {
 						ui.Text(locales.ProviderApiType()+" *").Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))
-						ui.Select(d.API, knownModelAPIs).Key("cp-api").Label(locales.ProviderApiType()).Style(s.Width(s.Fill))
+						kit.Select(d.API, knownModelAPIs).Key("cp-api").Label(locales.ProviderApiType()).Style(s.Width(s.Fill))
 					})
 				})
 				shared.LabeledInput(locales.ProviderApiKey(), d.APIKey, keyPlaceholder, "cp-apikey", true, false)
@@ -174,7 +174,7 @@ func viewCustomProviderAdvanced(st *State, d *CustomProviderDraft) {
 		ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space3), s.Align(s.Center)).Children(func() {
 			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.Space1)).Children(func() {
 				ui.Text(locales.ProviderThinkingFormat()).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))
-				ui.Select(d.ThinkingFormat, thinkingFormats).Key("cp-tf").Label(locales.ProviderThinkingFormat()).Style(s.Width(s.Fill))
+				kit.Select(d.ThinkingFormat, thinkingFormats).Key("cp-tf").Label(locales.ProviderThinkingFormat()).Style(s.Width(s.Fill))
 			})
 			ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Align(s.Center), s.Padding(theme.Space4, 0, 0, 0)).Children(func() {
 				ui.Text(locales.ProviderAuthHeader()).Style(theme.Text(theme.TextMD), s.TextColor(s.Palette.Text), s.Grow(1))
@@ -209,8 +209,8 @@ func viewCustomProviderAdvanced(st *State, d *CustomProviderDraft) {
 			for i, h := range d.Headers {
 				idx, rowHdr := i, h
 				ui.Row().Key(fmt.Sprintf("cp-hdr:%d", idx)).Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-					ui.TextInput(rowHdr.Key).Placeholder(locales.ProviderHeaderKey()).Style(s.Grow(1), s.MinWidth(0))
-					ui.TextInput(rowHdr.Value).Placeholder(locales.ProviderHeaderValue()).Style(s.Grow(1), s.MinWidth(0))
+					kit.TextInput(rowHdr.Key).Placeholder(locales.ProviderHeaderKey()).Style(s.Grow(1), s.MinWidth(0))
+					kit.TextInput(rowHdr.Value).Placeholder(locales.ProviderHeaderValue()).Style(s.Grow(1), s.MinWidth(0))
 					rm := kit.SquareButton(locales.ProviderRemoveParam(), theme.ControlMD).Style(s.Hover(s.Background(theme.DangerSolid))).OnClick(func() {
 						d.Headers = slices.Delete(d.Headers, idx, idx+1)
 						pui.bumpCustom()

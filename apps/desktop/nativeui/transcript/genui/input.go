@@ -8,6 +8,7 @@ import (
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
@@ -58,9 +59,9 @@ func viewTextField(c Context, p inputProps) {
 	})
 	var el ui.Element
 	if p.Multiline {
-		el = ui.TextArea(text).Lines(inputMinLines, inputMaxLines).Placeholder(p.Placeholder).Element
+		el = kit.TextArea(text).Lines(inputMinLines, inputMaxLines).Placeholder(p.Placeholder).Element
 	} else {
-		el = ui.TextInput(text).Placeholder(p.Placeholder).Element
+		el = kit.TextInput(text).Placeholder(p.Placeholder).Element
 	}
 	el.Key(c.Key("field")).Label(p.Label).
 		Disabled(func() bool { return !c.Editable() }).

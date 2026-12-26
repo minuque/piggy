@@ -233,7 +233,12 @@ func isDangerRed(img *image.RGBA, x, y float32) bool {
 	return c.R > 180 && c.G < 100 && c.B < 100
 }
 
-func TestDangerMenuItemHighlightRed(t *testing.T) {
+func isDangerTint(img *image.RGBA, x, y float32) bool {
+	c := img.RGBAAt(int(x), int(y))
+	return int(c.R)-int(c.G) > 15 && int(c.R)-int(c.B) > 15
+}
+
+func TestDangerMenuItemHighlightTinted(t *testing.T) {
 	wb := NewWorkbench(WorkbenchOptions{})
 	wb.hub.Connected = true
 	wb.hub.ApplyServerSnapshot(gateway.ServerSnapshot{
@@ -252,8 +257,8 @@ func TestDangerMenuItemHighlightRed(t *testing.T) {
 		t.Fatalf("delete session menu item not found")
 	}
 	midY := r.Y + r.H/2
-	if isDangerRed(tt.Image(), r.X+2, midY) {
-		t.Fatalf("delete item must not be filled before highlight")
+	if isDangerTint(tt.Image(), r.X+2, midY) {
+		t.Fatalf("delete item must not be tinted before highlight")
 	}
 	if err := tt.Hover("删除会话"); err != nil {
 		t.Fatalf("hover delete session: %v", err)
@@ -261,11 +266,11 @@ func TestDangerMenuItemHighlightRed(t *testing.T) {
 	tt.Frame()
 	tt.Frame()
 	img := tt.Image()
-	if !isDangerRed(img, r.X+2, midY) {
-		t.Fatalf("delete item left edge must be danger-filled on highlight")
+	if !isDangerTint(img, r.X+2, midY) {
+		t.Fatalf("delete item left edge must be danger-tinted on highlight")
 	}
-	if !isDangerRed(img, r.X+r.W-3, midY) {
-		t.Fatalf("delete item right edge must be danger-filled on highlight")
+	if !isDangerTint(img, r.X+r.W-3, midY) {
+		t.Fatalf("delete item right edge must be danger-tinted on highlight")
 	}
 }
 

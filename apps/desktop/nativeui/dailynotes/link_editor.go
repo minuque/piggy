@@ -149,7 +149,7 @@ func viewLinkEditor(ts *theme.ThemeState, s *State, anchor ui.Element) {
 		)
 		panel.Children(func() {
 			ui.Row().Style(style.Width(style.Fill), style.Gap(theme.Space2), style.Align(style.Center)).Children(func() {
-				ui.TextInput(s.link.text).
+				kit.TextInput(s.link.text).
 					OnSubmit(s.saveLink).
 					Placeholder(locales.DailyLinkPlaceholder()).
 					Label(locales.DailyLinkPlaceholder()).

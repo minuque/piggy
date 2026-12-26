@@ -10,7 +10,7 @@ import (
 )
 
 func StyleMenu(m *ui.Menu) {
-	m.Style(style.Radius(theme.RadiusMD), style.Background(theme.SurfaceCard), style.MinWidth(180), style.Gap(theme.SpaceHalf))
+	m.Style(style.Radius(theme.RadiusLG), style.Background(theme.SurfaceCard), style.BorderColor(style.Palette.Border), style.Shadow(theme.ShadowPopover), style.MinWidth(180), style.Gap(theme.SpaceHalf)).ItemStyle(style.Radius(theme.RadiusMD))
 }
 
 var menuSpacerPNG = []byte{
@@ -51,10 +51,10 @@ func menuItem(m *ui.Menu, label, icon string, danger bool, onClick func()) *ui.M
 			switch {
 			case x.Disabled:
 				return style.Palette.TextMuted
-			case x.Highlighted.Get():
-				return style.Palette.AccentText
 			case danger:
 				return style.Palette.Danger
+			case x.Highlighted.Get():
+				return style.Palette.Text
 			default:
 				return style.Palette.TextMuted
 			}
@@ -63,8 +63,6 @@ func menuItem(m *ui.Menu, label, icon string, danger bool, onClick func()) *ui.M
 			switch {
 			case x.Disabled:
 				return style.Palette.TextMuted
-			case x.Highlighted.Get():
-				return style.Palette.AccentText
 			case danger:
 				return style.Palette.Danger
 			default:
@@ -73,12 +71,15 @@ func menuItem(m *ui.Menu, label, icon string, danger bool, onClick func()) *ui.M
 		}
 		row := ui.Row().Style(style.Dynamic(func() style.Attr {
 			bg := style.Transparent
-			if danger && x.Highlighted.Get() && !x.Disabled {
-				bg = theme.DangerSolid
+			if x.Highlighted.Get() && !x.Disabled {
+				bg = theme.SelectedBg
+				if danger {
+					bg = theme.SurfaceCard.Mix(theme.DangerSolid, 0.14)
+				}
 			}
 			return style.Of(
 				style.Background(bg),
-				style.Radius(theme.RadiusXS),
+				style.Radius(theme.RadiusSM),
 				style.Margin(-theme.Space1, -theme.Space2, -theme.Space1, -theme.Space8),
 				style.Padding(theme.Space1, theme.Space2),
 				style.Gap(theme.Space2),

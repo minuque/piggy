@@ -363,7 +363,7 @@ func viewPricingForm(
 func viewPriceField(ts *theme.ThemeState, label, key string, sig *ui.Signal[string], disabled func() bool) {
 	ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space1)).Children(func() {
 		ui.Text(label).Style(theme.Text(theme.TextXS), s.TextColor(s.Palette.TextMuted), s.FontWeight(theme.WeightMedium))
-		ui.TextInput(sig).
+		kit.TextInput(sig).
 			Key(key).
 			Label(label).
 			Placeholder("0").

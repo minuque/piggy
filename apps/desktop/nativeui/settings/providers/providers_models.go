@@ -467,8 +467,8 @@ func viewModelParamsForm(ts *theme.ThemeState, st *State, hub *session.Hub, prov
 					for i, kv := range d.Sampling {
 						idx, rowKV := i, kv
 						ui.Row().Key(fmt.Sprintf("mp-kv:%s:%d", model.ID, idx)).Style(s.Width(s.Fill), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-							ui.TextInput(rowKV.Key).Placeholder(locales.ProviderParamKey()).Style(s.Grow(1), s.MinWidth(0), s.Font(ts.MonoFont), theme.Text(theme.TextMD))
-							ui.TextInput(rowKV.Value).Placeholder(locales.ProviderParamValue()).Style(s.Width(140), s.Font(ts.MonoFont), theme.Text(theme.TextMD))
+							kit.TextInput(rowKV.Key).Placeholder(locales.ProviderParamKey()).Style(s.Grow(1), s.MinWidth(0), s.Font(ts.MonoFont), theme.Text(theme.TextMD))
+							kit.TextInput(rowKV.Value).Placeholder(locales.ProviderParamValue()).Style(s.Width(140), s.Font(ts.MonoFont), theme.Text(theme.TextMD))
 							rm := kit.SquareButton(locales.ProviderRemoveParam(), theme.ControlMD).Style(s.Hover(s.Background(theme.DangerSolid))).OnClick(func() {
 								d.Sampling = slices.Delete(d.Sampling, idx, idx+1)
 								pui.bumpParams()

@@ -449,7 +449,7 @@ func viewProjectInstructions(st *State, hub *session.Hub, cwd string) {
 						st.SaveProjectInstruction(hub, cwd, f.ID, sig.Peek())
 					})
 				})
-				ui.TextArea(sig).
+				kit.TextArea(sig).
 					Placeholder(locales.ProjectInstructionsPlaceholder()).
 					Key("proj-instr:"+f.ID).
 					Style(s.Width(s.Fill), s.MinHeight(86))

@@ -72,9 +72,10 @@ var colorTokens = []tokenGroup[s.Color]{
 		{"DangerSubtle", theme.DangerSubtle},
 		{"DangerSolid", theme.DangerSolid},
 	}},
-	{"按钮", []themeToken[s.Color]{
-		{"BtnControl", theme.BtnControl},
-		{"SearchBg", theme.SearchBg},
+	{"输入框与次要按钮", []themeToken[s.Color]{
+		{"FieldBg", theme.FieldBg},
+		{"FieldBorder", theme.FieldBorder},
+		{"FieldHover", theme.FieldHover},
 	}},
 	{"上下文占用", []themeToken[s.Color]{
 		{"ContextPrompt", theme.ContextPrompt},
@@ -337,7 +338,7 @@ func shapeParts() []labPart {
 			})
 		}},
 		{"凸起与凹槽（Raised）", viewRaisedTokens},
-		{"按钮阴影与主区玻璃边缘", viewMaterialEdgeTokens},
+		{"主区玻璃边缘", viewMaterialEdgeTokens},
 	}
 }
 
@@ -413,44 +414,7 @@ func viewRaisedTokens() {
 }
 
 func viewMaterialEdgeTokens() {
-	light, dark := theme.BuildTheme(false), theme.BuildTheme(true)
 	ui.Row().Style(s.Width(s.Fill), s.Gap(theme.Space6), s.Wrap(true), s.Align(s.Start)).Children(func() {
-		for _, side := range []struct {
-			name  string
-			value string
-			t     *ui.Theme
-			night bool
-		}{
-			{"ButtonShadow（浅色）", "Y 0.5 / 1.5", light, false},
-			{"ButtonShadow（深色）", "3 层阴影", dark, true},
-		} {
-			ui.Column().Key(side.name).Style(s.Gap(theme.Space2), s.Width(tokenNameWidth)).Children(func() {
-				ui.Themed(side.t).Style(
-					s.Width(s.Fill),
-					s.Height(96),
-					s.Radius(theme.RadiusLG),
-					s.Background(s.Palette.Background),
-					s.BorderWidth(1),
-					s.BorderColor(s.Palette.Border),
-					s.Align(s.Center),
-					s.Justify(s.Center),
-				).Children(func() {
-					ui.Box().Style(
-						s.Width(108),
-						s.Height(theme.ControlLG),
-						s.Radius(theme.RadiusMD),
-						s.Background(theme.BtnControl),
-						s.Shadow(theme.ButtonShadow(1, side.night)),
-						s.Align(s.Center),
-						s.Justify(s.Center),
-					).Children(func() {
-						ui.Text("按钮").Style(theme.Text(theme.TextMD), s.FontWeight(theme.WeightMedium), s.TextColor(s.Palette.Text))
-					})
-				})
-				tokenName(side.name)
-				tokenValue(side.value)
-			})
-		}
 		for _, pane := range []struct {
 			name     string
 			value    string

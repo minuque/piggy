@@ -74,7 +74,7 @@ func (ts *ThemeState) MarkdownTheme(t *ui.Theme) *markdown.Theme {
 	mt.TableCellPadding = [2]float32{mdEm(12), mdEm(4)}
 	mt.CodeBlockBorder = BorderSubtle
 	mt.CodeBlockRadius = RadiusMD
-	mt.Mark = GlassSelectedBg
+	mt.Mark = style.Palette.Accent.Alpha(0.18)
 	mt.Headings = [6]markdown.HeadingStyle{
 		{Size: mdEm(18), Weight: WeightSemibold, Color: TextStrong, Top: mdEm(24), Bottom: mdEm(8)},
 		{Size: mdEm(16), Weight: WeightSemibold, Color: TextStrong, Top: mdEm(20), Bottom: mdEm(8)},

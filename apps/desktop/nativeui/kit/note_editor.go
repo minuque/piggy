@@ -53,7 +53,7 @@ func NoteEditor(ts *theme.ThemeState, anchor ui.Element, spec NoteEditorSpec) {
 			PopoverMotion(spec.Place.Side),
 		)
 		panel.Children(func() {
-			area := ui.TextArea(spec.Text).Lines(2, 8).Placeholder(locales.NotePlaceholder())
+			area := TextArea(spec.Text).Lines(2, 8).Placeholder(locales.NotePlaceholder())
 			area.OnTextKey(func(k ui.TextKey) bool {
 				if area.Composing() {
 					return false

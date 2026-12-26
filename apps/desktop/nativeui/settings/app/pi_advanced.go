@@ -83,7 +83,7 @@ func viewPi(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 						initTr = "auto"
 					}
 					tr := ui.NewSignal(initTr)
-					ui.Select(tr, []string{"auto", "sse", "websocket", "websocket-cached"}).
+					kit.Select(tr, []string{"auto", "sse", "websocket", "websocket-cached"}).
 						Key("pi-transport").Style(s.Width(180)).OnChange(func() {
 						v := tr.Peek()
 						st.Pi.Transport = v
@@ -98,7 +98,7 @@ func viewPi(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 						initSm = "one-at-a-time"
 					}
 					sm := ui.NewSignal(initSm)
-					ui.Select(sm, []string{"one-at-a-time", "all"}).
+					kit.Select(sm, []string{"one-at-a-time", "all"}).
 						Key("pi-steer").Style(s.Width(180)).OnChange(func() {
 						v := sm.Peek()
 						st.Pi.SteeringMode = v
@@ -113,7 +113,7 @@ func viewPi(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 						initFm = "one-at-a-time"
 					}
 					fm := ui.NewSignal(initFm)
-					ui.Select(fm, []string{"one-at-a-time", "all"}).
+					kit.Select(fm, []string{"one-at-a-time", "all"}).
 						Key("pi-follow-up").Style(s.Width(180)).OnChange(func() {
 						v := fm.Peek()
 						st.Pi.FollowUpMode = v
@@ -134,7 +134,7 @@ func viewPi(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 			},
 			func() {
 				shared.Row("row-pi-proxy", locales.PiProxy(), locales.PiProxyDesc(), func() {
-					ui.TextInput(st.PiProxySig).
+					kit.TextInput(st.PiProxySig).
 						Placeholder("http://127.0.0.1:7890").
 						Key("pi-proxy").
 						Style(s.Width(200))
@@ -142,12 +142,12 @@ func viewPi(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 			},
 			func() {
 				shared.Row("row-pi-shell", locales.PiShellPath(), locales.PiShellPathDesc(), func() {
-					ui.TextInput(st.PiShellPathSig).Placeholder(locales.FontSystemDefault()).Key("pi-shell-path").Style(s.Width(200))
+					kit.TextInput(st.PiShellPathSig).Placeholder(locales.FontSystemDefault()).Key("pi-shell-path").Style(s.Width(200))
 				})
 			},
 			func() {
 				shared.Row("row-pi-shell-prefix", locales.PiShellPrefix(), locales.PiShellPrefixDesc(), func() {
-					ui.TextInput(st.PiShellPrefixSig).Placeholder("").Key("pi-shell-prefix").Style(s.Width(200))
+					kit.TextInput(st.PiShellPrefixSig).Placeholder("").Key("pi-shell-prefix").Style(s.Width(200))
 				})
 			}}, "")
 	})
@@ -215,7 +215,7 @@ func viewProjectPiOverrides(st *State, hub *session.Hub, act Actions, includeShe
 				},
 				func() {
 					sel := ui.NewSignal(curModel)
-					ui.Select(sel, modelOpts).Key("proj-model").Style(s.Width(240)).OnChange(func() {
+					kit.Select(sel, modelOpts).Key("proj-model").Style(s.Width(240)).OnChange(func() {
 						v := sel.Peek()
 						if v == followLabel {
 							st.PatchPiSettings(hub, map[string]any{"defaultProvider": nil, "defaultModel": nil})
@@ -236,7 +236,7 @@ func viewProjectPiOverrides(st *State, hub *session.Hub, act Actions, includeShe
 				},
 				func() {
 					sel := ui.NewSignal(curThinking)
-					ui.Select(sel, thinkingOpts).Key("proj-thinking").Style(s.Width(180)).OnChange(func() {
+					kit.Select(sel, thinkingOpts).Key("proj-thinking").Style(s.Width(180)).OnChange(func() {
 						v := sel.Peek()
 						if v == followLabel {
 							st.PatchPiSettings(hub, map[string]any{"defaultThinkingLevel": nil})
@@ -255,7 +255,7 @@ func viewProjectPiOverrides(st *State, hub *session.Hub, act Actions, includeShe
 				},
 				func() {
 					sel := ui.NewSignal(curCompact)
-					ui.Select(sel, compactOpts).Key("proj-compact").Style(s.Width(180)).OnChange(func() {
+					kit.Select(sel, compactOpts).Key("proj-compact").Style(s.Width(180)).OnChange(func() {
 						v := sel.Peek()
 						switch v {
 						case locales.CommonEnabled():
@@ -283,7 +283,7 @@ func viewProjectPiOverrides(st *State, hub *session.Hub, act Actions, includeShe
 						st.PatchPiSettings(hub, map[string]any{"shellPath": nil})
 					},
 					func() {
-						ui.TextInput(st.PiShellPathSig).Placeholder(followLabel).Key("proj-shell-path").Style(s.Width(200))
+						kit.TextInput(st.PiShellPathSig).Placeholder(followLabel).Key("proj-shell-path").Style(s.Width(200))
 					},
 				)
 			},
@@ -294,7 +294,7 @@ func viewProjectPiOverrides(st *State, hub *session.Hub, act Actions, includeShe
 						st.PatchPiSettings(hub, map[string]any{"shellCommandPrefix": nil})
 					},
 					func() {
-						ui.TextInput(st.PiShellPrefixSig).Placeholder(followLabel).Key("proj-shell-prefix").Style(s.Width(200))
+						kit.TextInput(st.PiShellPrefixSig).Placeholder(followLabel).Key("proj-shell-prefix").Style(s.Width(200))
 					},
 				)
 			},

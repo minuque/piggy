@@ -214,7 +214,7 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 				func() bool { return normalizeSize(st.PrefsSig.Get().UISize, 12, 16, def.UISize) != def.UISize },
 				func() { commitUISize(def.UISize) },
 				func() {
-					ui.Select(uiSizeSel, uiSizeOptions).Key("pref-ui-size").Style(style.Width(220)).OnChange(func() {
+					kit.Select(uiSizeSel, uiSizeOptions).Key("pref-ui-size").Style(style.Width(220)).OnChange(func() {
 						commitUISize(parsePx(uiSizeSel.Peek(), def.UISize))
 					})
 				},
@@ -260,7 +260,7 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 				},
 				func() { commitMarkdownSize(def.MarkdownSize) },
 				func() {
-					ui.Select(mdSizeSel, markdownSizeOptions).Key("pref-md-size").Style(style.Width(220)).OnChange(func() {
+					kit.Select(mdSizeSel, markdownSizeOptions).Key("pref-md-size").Style(style.Width(220)).OnChange(func() {
 						commitMarkdownSize(parsePx(mdSizeSel.Peek(), def.MarkdownSize))
 					})
 				},
@@ -286,7 +286,7 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 				},
 				func() { commitMarkdownLH(def.MarkdownLineHeight) },
 				func() {
-					ui.Select(mdLHSel, markdownLHOptions).Key("pref-md-line-height").Style(style.Width(220)).OnChange(func() {
+					kit.Select(mdLHSel, markdownLHOptions).Key("pref-md-line-height").Style(style.Width(220)).OnChange(func() {
 						commitMarkdownLH(parseFloat(mdLHSel.Peek(), def.MarkdownLineHeight))
 					})
 				},
@@ -330,7 +330,7 @@ func viewAppearance(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 				func() bool { return normalizeSize(st.PrefsSig.Get().CodeSize, 10, 16, def.CodeSize) != def.CodeSize },
 				func() { commitCodeSize(def.CodeSize) },
 				func() {
-					ui.Select(codeSizeSel, codeSizeOptions).Key("pref-code-size").Style(style.Width(220)).OnChange(func() {
+					kit.Select(codeSizeSel, codeSizeOptions).Key("pref-code-size").Style(style.Width(220)).OnChange(func() {
 						commitCodeSize(parsePx(codeSizeSel.Peek(), def.CodeSize))
 					})
 				},
@@ -368,9 +368,8 @@ func viewFontCombobox(
 				style.Width(220),
 				style.Padding(theme.Space2, theme.Space3),
 				style.Radius(func() float32 { return c.Theme().Radius }),
-				style.Background(style.Palette.Surface),
 				style.BorderWidth(1),
-				style.BorderColor(style.Palette.Border),
+				theme.Field(),
 				style.Font(currentFn),
 			)
 

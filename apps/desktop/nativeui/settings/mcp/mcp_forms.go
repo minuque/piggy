@@ -30,7 +30,7 @@ func viewMcpConfigTab(ts *theme.ThemeState, st *State, hub *session.Hub, srv gat
 					s.BorderWidth(1),
 					s.BorderColor(s.Palette.Border),
 				).Children(func() {
-					ui.TextArea(mui.DraftJSON).Key("mcp-cfg-json:"+srv.Name).Style(s.Width(s.Fill), s.MinHeight(180), s.Font(ts.MonoFont), theme.Text(theme.TextMD))
+					kit.TextArea(mui.DraftJSON).Key("mcp-cfg-json:"+srv.Name).Style(s.Width(s.Fill), s.MinHeight(180), s.Font(ts.MonoFont), theme.Text(theme.TextMD))
 					ui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(theme.Space2)).Children(func() {
 						kit.PrimaryButton(locales.CommonSave()).Key("mcp-cfg-json-save:" + srv.Name).Disabled(mui.Saving.Get).OnClick(func() {
 							entries, err := parseMcpJsonEntries(mui.DraftJSON.Peek(), srv.Name)
@@ -126,7 +126,7 @@ func viewMcpCreate(ts *theme.ThemeState, st *State, hub *session.Hub) {
 				s.BorderColor(s.Palette.Border),
 			).Children(func() {
 				ui.Text(locales.McpJsonHint()).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))
-				ui.TextArea(mui.CreateJSON).Key("mcp-create-json").Style(s.Width(s.Fill), s.MinHeight(190), s.Font(ts.MonoFont), theme.Text(theme.TextMD))
+				kit.TextArea(mui.CreateJSON).Key("mcp-create-json").Style(s.Width(s.Fill), s.MinHeight(190), s.Font(ts.MonoFont), theme.Text(theme.TextMD))
 				ui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(theme.Space2)).Children(func() {
 					kit.SecondaryButton(locales.CommonCancel()).Key("mcp-create-cancel").OnClick(cancelFn)
 					kit.PrimaryButton(locales.CommonSave()).Key("mcp-create-save").Disabled(mui.Saving.Get).OnClick(func() {
@@ -157,7 +157,7 @@ func viewMcpFormCard(ts *theme.ThemeState, mui *UIState, keyPrefix string, onSav
 			shared.LabeledInput(locales.McpServerName(), mui.DraftName, "linear", keyPrefix+":name", false, false)
 			ui.Column().Style(s.Width(140), s.Gap(theme.Space1), s.NoShrink(true)).Children(func() {
 				ui.Text(locales.McpTransport()).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))
-				ui.Select(mui.DraftTransport, []string{"http", "stdio"}).Key(keyPrefix + ":transport").Label(locales.McpTransport()).Style(s.Width(s.Fill))
+				kit.Select(mui.DraftTransport, []string{"http", "stdio"}).Key(keyPrefix + ":transport").Label(locales.McpTransport()).Style(s.Width(s.Fill))
 			})
 		})
 		ui.DynamicOn(mui.DraftTransport.Get, func(tr string) {
@@ -165,18 +165,18 @@ func viewMcpFormCard(ts *theme.ThemeState, mui *UIState, keyPrefix string, onSav
 				shared.LabeledInput(locales.McpCommand(), mui.DraftCommand, "npx", keyPrefix+":cmd", false, false)
 				ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space1)).Children(func() {
 					ui.Text(locales.McpArgs()).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))
-					ui.TextArea(mui.DraftArgs).Placeholder("-y\n@modelcontextprotocol/server-github").Key(keyPrefix+":args").Style(s.Width(s.Fill), s.MinHeight(64), s.Font(ts.MonoFont), theme.Text(theme.TextSM))
+					kit.TextArea(mui.DraftArgs).Placeholder("-y\n@modelcontextprotocol/server-github").Key(keyPrefix+":args").Style(s.Width(s.Fill), s.MinHeight(64), s.Font(ts.MonoFont), theme.Text(theme.TextSM))
 				})
 				ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space1)).Children(func() {
 					ui.Text(locales.McpEnv()).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))
-					ui.TextArea(mui.DraftEnv).Placeholder("API_TOKEN=xxx").Key(keyPrefix+":env").Style(s.Width(s.Fill), s.MinHeight(64), s.Font(ts.MonoFont), theme.Text(theme.TextSM))
+					kit.TextArea(mui.DraftEnv).Placeholder("API_TOKEN=xxx").Key(keyPrefix+":env").Style(s.Width(s.Fill), s.MinHeight(64), s.Font(ts.MonoFont), theme.Text(theme.TextSM))
 				})
 				return
 			}
 			shared.LabeledInput(locales.McpUrl(), mui.DraftURL, "https://mcp.example.com/mcp", keyPrefix+":url", false, false)
 			ui.Column().Style(s.Width(s.Fill), s.Gap(theme.Space1)).Children(func() {
 				ui.Text(locales.McpHeaders()).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))
-				ui.TextArea(mui.DraftHeaders).Placeholder("Authorization: Bearer xxx").Key(keyPrefix+":headers").Style(s.Width(s.Fill), s.MinHeight(64), s.Font(ts.MonoFont), theme.Text(theme.TextSM))
+				kit.TextArea(mui.DraftHeaders).Placeholder("Authorization: Bearer xxx").Key(keyPrefix+":headers").Style(s.Width(s.Fill), s.MinHeight(64), s.Font(ts.MonoFont), theme.Text(theme.TextSM))
 			})
 		})
 		ui.Row().Style(s.Width(s.Fill), s.Justify(s.End), s.Gap(theme.Space2)).Children(func() {

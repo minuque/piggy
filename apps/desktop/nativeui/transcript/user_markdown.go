@@ -11,6 +11,7 @@ import (
 	"github.com/egoist/mygo/ui/markdown"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
@@ -226,9 +227,9 @@ func (s *State) linkMenu(m *ui.Menu, dest string) {
 	if _, ok := parseUserPartDest(dest); ok {
 		return
 	}
-	m.Item(locales.LinkCopy()).OnClick(func() { mygo.Clipboard.WriteText(dest) })
+	kit.MenuItem(m, locales.LinkCopy(), "", func() { mygo.Clipboard.WriteText(dest) })
 	if s.openExternal != nil {
-		m.Item(locales.LinkOpen()).OnClick(func() { s.openExternal(dest) })
+		kit.MenuItem(m, locales.LinkOpen(), "", func() { s.openExternal(dest) })
 	}
 }
 

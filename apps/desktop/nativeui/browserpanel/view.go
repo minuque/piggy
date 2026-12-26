@@ -174,7 +174,7 @@ func viewNavBar(ts *theme.ThemeState, st *State) {
 			}
 		})
 
-		ui.TextInput(st.AddressDraft).
+		kit.TextInput(st.AddressDraft).
 			Placeholder(locales.BrowserAddressPlaceholder()).
 			OnSubmit(func() {
 				if tab := st.ActiveTab(); tab != nil {

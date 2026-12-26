@@ -10,14 +10,14 @@ func buildThemes() (light, dark *terminal.Theme) {
 	l := terminal.LightTheme()
 	l.Background = s.Hex(theme.CodeSurfaceHex.Light)
 	l.Foreground = s.Hex(theme.TextHex.Light)
-	l.Cursor = s.Hex(theme.AccentHex)
-	l.Selection = s.Hex(theme.AccentHex).Alpha(0.22)
+	l.Cursor = s.Hex(theme.AccentHex.Light)
+	l.Selection = s.Hex(theme.AccentHex.Light).Alpha(0.22)
 
 	d := terminal.DarkTheme()
 	d.Background = s.Hex(theme.CodeSurfaceHex.Dark)
 	d.Foreground = s.Hex(theme.TextHex.Dark)
-	d.Cursor = s.Hex(theme.AccentHex)
-	d.Selection = s.Hex(theme.AccentHex).Alpha(0.30)
+	d.Cursor = s.Hex(theme.AccentHex.Dark)
+	d.Selection = s.Hex(theme.AccentHex.Dark).Alpha(0.30)
 
 	return l, d
 }

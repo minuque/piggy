@@ -11,7 +11,7 @@ var (
 	White = s.Hex("#FFFFFF")
 	Black = s.Hex("#000000")
 
-	GlassSelectedBg = s.Palette.Accent.Alpha(0.18)
+	GlassSelectedBg = s.LightDark(Black.Alpha(0.07), White.Alpha(0.12))
 	GlassHoverBg    = s.LightDark(White.Alpha(0.55), White.Alpha(0.07))
 	glassPaneEdge   = []s.BoxShadow{
 		{Spread: 1, Color: s.LightDark(s.Transparent, Black.Alpha(0.4))},

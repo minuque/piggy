@@ -16,6 +16,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 )
 
 const (
@@ -236,7 +237,7 @@ func (s *State) OpenTab(sessionID, cwd, title, command string, byAgent, reveal b
 				return
 			}
 			m.Separator()
-			m.Item(locales.TerminalCite()).OnClick(func() { s.citePane(pane) })
+			kit.MenuItem(m, locales.TerminalCite(), "", func() { s.citePane(pane) })
 		},
 		OnExit: func(code int) {
 			s.handlePaneExit(pane, code)

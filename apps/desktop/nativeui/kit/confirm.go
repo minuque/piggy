@@ -45,14 +45,16 @@ func confirmDialog[T ui.StringValue](open *ui.Signal[bool], icon string, iconCol
 	ui.Dialog(open, func(panel ui.Element) {
 		panel.Role(ui.RoleAlertDialog).Label(title).Style(style.Dynamic(func() style.Attr {
 			room := max(size.Get().Width-48, 0)
-			return style.Of(style.MinWidth(min(280, room)), style.MaxWidth(min(420, room)))
+			return style.Of(style.MinWidth(min(320, room)), style.MaxWidth(min(420, room)), style.Padding(0), style.Gap(0), theme.DialogSurface())
 		}))
-		ui.Row().Style(style.Gap(theme.Space2), style.Align(style.Center)).Children(func() {
-			theme.StaticIcon(icon, theme.IconMD, iconColor).Style(theme.TextIcon(theme.TextXL))
-			ui.Text(title).Style(style.FontWeight(theme.WeightSemibold), theme.Text(theme.TextXL))
+		ui.Column().Style(style.Width(style.Fill), style.Padding(theme.Space4), style.Gap(theme.Space2)).Children(func() {
+			ui.Row().Style(style.Gap(theme.Space2), style.Align(style.Center)).Children(func() {
+				theme.StaticIcon(icon, theme.IconMD, iconColor).Style(theme.TextIcon(theme.TextXL))
+				ui.Text(title).Style(style.FontWeight(theme.WeightSemibold), theme.Text(theme.TextXL))
+			})
+			body()
 		})
-		body()
-		ui.Row().Style(style.Gap(theme.Space2), style.Wrap(true), style.Justify(style.End), style.Padding(theme.Space2, 0, 0, 0)).Children(func() {
+		ui.Row().Style(style.Gap(theme.Space2), style.Wrap(true), style.Justify(style.End), style.Width(style.Fill), style.Padding(theme.Space3, theme.Space4), style.Background(theme.StatusBarBg), style.BorderWidth(1, 0, 0, 0), style.BorderColor(style.Palette.Border)).Children(func() {
 			Button(ButtonSecondary, cancelLabel).AutoFocus().Style(style.MaxWidth(style.Fill)).OnClick(func() {
 				open.Set(false)
 				if onCancel != nil {

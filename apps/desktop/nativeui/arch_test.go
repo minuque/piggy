@@ -8,6 +8,8 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+
+	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
 const nativeUIPkgPrefix = "github.com/minuque/piggy/apps/desktop/nativeui"
@@ -169,8 +171,8 @@ func TestDesignTokensComeFromTheme(t *testing.T) {
 	}
 }
 
-func TestSearchFieldsComeFromKit(t *testing.T) {
-	raw := regexp.MustCompile(`\bui\.SearchField\(`)
+func TestFieldsComeFromKit(t *testing.T) {
+	raw := regexp.MustCompile(`\bui\.(SearchField|TextInput|TextArea|Select)\(`)
 	err := filepath.WalkDir(".", func(path string, d os.DirEntry, walkErr error) error {
 		if walkErr != nil {
 			return walkErr
@@ -189,7 +191,34 @@ func TestSearchFieldsComeFromKit(t *testing.T) {
 			return err
 		}
 		if raw.Match(src) {
-			t.Errorf("%s: 搜索框外观只在 kit 维护，改用 kit.SearchField、kit.SmallSearchField 或 kit.PopoverSearch", path)
+			t.Errorf("%s: 输入控件外观只在 kit 维护，改用 kit.TextInput、kit.TextArea、kit.Select，搜索框用 kit.SearchField、kit.SmallSearchField 或 kit.PopoverSearch", path)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("walk nativeui: %v", err)
+	}
+}
+
+func TestMenuItemIconsAreVendored(t *testing.T) {
+	item := regexp.MustCompile(`\bkit\.(?:MenuItem|DangerItem)\(.*?, "([^"]+)", `)
+	err := filepath.WalkDir(".", func(path string, d os.DirEntry, walkErr error) error {
+		if walkErr != nil || d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+			return walkErr
+		}
+		src, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		for _, m := range item.FindAllStringSubmatch(string(src), -1) {
+			func() {
+				defer func() {
+					if recover() != nil {
+						t.Errorf("%s: 菜单图标 %q 不在 kubai 图标集里，打开菜单时应用会崩溃", path, m[1])
+					}
+				}()
+				theme.GlyphSVG(m[1])
+			}()
 		}
 		return nil
 	})

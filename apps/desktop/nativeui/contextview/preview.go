@@ -203,7 +203,7 @@ func viewPreviewTopBar(ts *theme.ThemeState, st *State, filter *ui.Signal[string
 			s.Align(s.Center),
 		).Children(func() {
 			theme.Glyph("search", theme.IconMD, s.Palette.TextMuted).Style(theme.TextIcon(theme.TextMD))
-			ui.TextInput(filter).
+			kit.TextInput(filter).
 				Placeholder(locales.ContextPreviewSearchPlaceholder()).
 				Key("context-preview-search").
 				Label(locales.ContextPreviewSearchLabel()).

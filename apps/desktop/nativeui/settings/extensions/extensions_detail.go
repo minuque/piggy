@@ -240,7 +240,7 @@ func viewExtConfigControl(ts *theme.ThemeState, st *State, hub *session.Hub, act
 			curLabel = labels[0]
 		}
 		sel := ui.NewSignal(curLabel)
-		ui.Select(sel, labels).Key("ext-sel:" + f.Key).Style(s.Width(extControlWidth)).OnChange(func() {
+		kit.Select(sel, labels).Key("ext-sel:" + f.Key).Style(s.Width(extControlWidth)).OnChange(func() {
 			chosen := sel.Peek()
 			for _, opt := range f.Options {
 				if opt.Label == chosen {
@@ -297,7 +297,7 @@ func viewExtConfigControl(ts *theme.ThemeState, st *State, hub *session.Hub, act
 	case "number":
 		sig := eui.draftFor(f.Key, extConfigString(detail.Config, f.Key, f.Default))
 		ui.Row().Style(s.Width(extControlWidth), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-			ui.TextInput(sig).Placeholder(f.Placeholder).Key("ext-num:"+f.Key).Style(s.Grow(1), s.MinWidth(0), s.Font(ts.MonoFont), theme.Text(theme.TextMD))
+			kit.TextInput(sig).Placeholder(f.Placeholder).Key("ext-num:"+f.Key).Style(s.Grow(1), s.MinWidth(0), s.Font(ts.MonoFont), theme.Text(theme.TextMD))
 			kit.SecondaryButton(locales.CommonSave()).Key("ext-num-save:" + f.Key).OnClick(func() {
 				v, err := strconv.ParseFloat(strings.TrimSpace(sig.Peek()), 64)
 				if err != nil {
@@ -310,7 +310,7 @@ func viewExtConfigControl(ts *theme.ThemeState, st *State, hub *session.Hub, act
 	default:
 		sig := eui.draftFor(f.Key, extConfigString(detail.Config, f.Key, f.Default))
 		ui.Row().Style(s.Width(extControlWidth), s.Gap(theme.Space2), s.Align(s.Center)).Children(func() {
-			ui.TextInput(sig).Placeholder(f.Placeholder).Key("ext-str:"+f.Key).Style(s.Grow(1), s.MinWidth(0), theme.Text(theme.TextMD))
+			kit.TextInput(sig).Placeholder(f.Placeholder).Key("ext-str:"+f.Key).Style(s.Grow(1), s.MinWidth(0), theme.Text(theme.TextMD))
 			kit.SecondaryButton(locales.CommonSave()).Key("ext-str-save:" + f.Key).OnClick(func() {
 				patchExtensionConfigValues(st, hub, item.Path, map[string]any{f.Key: sig.Peek()})
 			})

@@ -30,13 +30,13 @@ func TestApplySetsThemeMatchingTooltipStyle(t *testing.T) {
 			name:       "light",
 			override:   1,
 			wantBg:     color.RGBA{R: 0xFF, G: 0xFF, B: 0xFF, A: 0xFF},
-			wantBorder: color.RGBA{R: 0xE2, G: 0xE4, B: 0xEB, A: 0xFF},
+			wantBorder: color.RGBA{R: 0xE5, G: 0xE5, B: 0xE5, A: 0xFF},
 		},
 		{
 			name:       "dark",
 			override:   2,
-			wantBg:     color.RGBA{R: 0x1B, G: 0x1C, B: 0x22, A: 0xFF},
-			wantBorder: color.RGBA{R: 0x2F, G: 0x32, B: 0x3E, A: 0xFF},
+			wantBg:     color.RGBA{R: 0x1C, G: 0x1C, B: 0x1C, A: 0xFF},
+			wantBorder: color.RGBA{R: 0x30, G: 0x30, B: 0x30, A: 0xFF},
 		},
 	}
 

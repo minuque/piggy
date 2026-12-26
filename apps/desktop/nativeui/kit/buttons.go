@@ -29,40 +29,31 @@ type buttonMetrics struct {
 
 func (size ButtonSize) metrics() buttonMetrics {
 	if size == ButtonSmall {
-		return buttonMetrics{height: theme.ControlSM, padX: theme.Space3, radius: theme.RadiusSM, gap: theme.Space1, font: theme.TextSM}
+		return buttonMetrics{height: theme.ControlSM, padX: theme.Space2, radius: theme.RadiusMD, gap: theme.Space1, font: theme.TextSM}
 	}
-	return buttonMetrics{height: theme.ControlLG, padX: theme.Space4, radius: theme.RadiusMD, gap: theme.Space2, font: theme.TextMD}
+	return buttonMetrics{height: theme.ControlLG, padX: theme.Space3, radius: theme.RadiusLG, gap: theme.Space2, font: theme.TextMD}
 }
-
-var controlHover = theme.BtnControl.Mix(s.LightDark(theme.Black, theme.White), 0.04)
 
 var buttonTransition = &ui.Transition{
 	Animation: ui.Animation{Duration: theme.MotionFast, Ease: ui.EaseOut},
 	Colors:    true,
 }
 
-var litEdgeGradient = ui.LinearGradient{
-	Angle: 180,
-	From:  s.Palette.Text.Alpha(0.18),
-	To:    s.Palette.Text.Alpha(0.06),
-}
-
 func buttonMaterial(c *ui.Context, variant ButtonVariant, size ButtonSize) []s.Attr {
 	th := c.Theme()
 	w := theme.ScalePx(th.FontSize, 1)
-	dark := th.Dark
 	m := size.metrics()
 
-	rest, label := theme.BtnControl, s.Palette.Text
+	rest, label, edge := theme.FieldBg, s.Palette.Text, theme.FieldBorder
 	switch variant {
 	case ButtonDanger:
-		rest, label = theme.DangerSolid, theme.White
+		rest, label, edge = theme.DangerSolid, theme.White, s.Transparent
 	case ButtonPrimary:
-		rest, label = th.Resolve(s.Palette.Accent), s.Palette.AccentText
+		rest, label, edge = th.Resolve(s.Palette.Accent), s.Palette.AccentText, s.Transparent
 	}
-	hover, pressed := rest.Mix(theme.White, 0.08), rest.Mix(theme.Black, 0.08)
+	hover, pressed := rest.Mix(theme.Black, 0.10), rest.Mix(theme.Black, 0.16)
 	if variant == ButtonSecondary {
-		hover = controlHover
+		hover, pressed = s.Palette.Surface, s.Palette.SurfaceHover
 	}
 
 	attrs := []s.Attr{
@@ -75,7 +66,8 @@ func buttonMaterial(c *ui.Context, variant ButtonVariant, size ButtonSize) []s.A
 		s.Cursor(s.CursorPointer),
 		s.Background(rest),
 		s.TextColor(label),
-		raisedEdge(w, dark),
+		s.BorderWidth(1 * w),
+		s.BorderColor(edge),
 		s.Hover(s.Background(hover)),
 		s.Pressed(s.Background(pressed)),
 		ui.Animate(buttonTransition),
@@ -83,22 +75,10 @@ func buttonMaterial(c *ui.Context, variant ButtonVariant, size ButtonSize) []s.A
 	return attrs
 }
 
-func raisedEdge(w float32, dark bool) s.Attr {
-	if !dark {
-		return s.Of(s.BorderWidth(0), s.Shadow(theme.ButtonShadow(w, dark)))
-	}
-	return s.Of(
-		s.BorderWidth(1*w),
-		s.BorderColor(s.Palette.Text.Alpha(0.12)),
-		ui.BorderGradient(litEdgeGradient),
-		s.Shadow(theme.ButtonShadow(w, dark)),
-	)
-}
-
 var keyIcons = map[string]string{"Enter": "corner-down-left", "↑↓": "arrow-up-down"}
 
 func KeyCap(label string) ui.Element {
-	return keyCap(label, s.Palette.TextMuted).Style(s.Background(theme.SearchBg), s.BorderColor(s.Palette.Border))
+	return keyCap(label, s.Palette.TextMuted).Style(s.Background(s.Palette.SurfaceHover), s.BorderColor(s.Transparent))
 }
 
 func AccentKeyCap(label string) ui.Element {
@@ -110,7 +90,7 @@ func keyCap(label string, color s.Color) ui.Element {
 		s.MinWidth(theme.Space5),
 		s.MinHeight(theme.Space5),
 		s.Padding(0, theme.Space1),
-		s.Radius(theme.RadiusXS),
+		s.Radius(theme.RadiusSM),
 		s.BorderWidth(1),
 		s.Align(s.Center),
 		s.Justify(s.Center),

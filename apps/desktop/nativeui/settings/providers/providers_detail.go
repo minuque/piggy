@@ -230,7 +230,7 @@ func viewProviderConnection(ts *theme.ThemeState, st *State, hub *session.Hub, a
 						switchBtn()
 					case showKeyInput:
 						ui.Text(locales.ProviderApiKey()).Style(theme.Text(theme.TextMD), s.TextColor(s.Palette.TextMuted), s.MinWidth(76), s.NoShrink(true))
-						ui.TextInput(pui.APIKeyDraft).
+						kit.TextInput(pui.APIKeyDraft).
 							Password(true).
 							Placeholder("sk-…").
 							OnSubmit(func() {
@@ -402,13 +402,13 @@ func viewProviderLoginPanel(ts *theme.ThemeState, st *State, hub *session.Hub, a
 						}
 					}
 					selSig := ui.NewSignal(curLabel)
-					ui.Select(selSig, opts).Key("plogin-select:" + pr.ID).Label(pr.Message).Style(s.Width(s.Fill)).OnChange(func() {
+					kit.Select(selSig, opts).Key("plogin-select:" + pr.ID).Label(pr.Message).Style(s.Width(s.Fill)).OnChange(func() {
 						if id, ok := labelToID[selSig.Peek()]; ok {
 							login.PromptInput.Set(id)
 						}
 					})
 				} else {
-					inp := ui.TextInput(login.PromptInput).
+					inp := kit.TextInput(login.PromptInput).
 						Placeholder(pr.Placeholder).
 						OnSubmit(func() {
 							if v := strings.TrimSpace(login.PromptInput.Peek()); v != "" {

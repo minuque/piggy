@@ -35,7 +35,7 @@ func renameableTitle(ts *theme.ThemeState, st *State, hub *session.Hub, id strin
 				st.RenamingSessionID.Set("")
 			}
 		}
-		inp := ui.TextInput(st.RenameDraft).
+		inp := kit.TextInput(st.RenameDraft).
 			Placeholder(locales.RenamePlaceholder()).
 			OnSubmit(commit).
 			OnTextKey(func(k ui.TextKey) bool {

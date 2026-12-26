@@ -287,7 +287,7 @@ func loginProgress(st *State, act Actions, login loginState) {
 		if pr.Type == "select" && len(pr.Options) > 0 {
 			promptSelect(st, pr)
 		} else {
-			inp := ui.TextInput(st.promptInput).Placeholder(pr.Placeholder).OnSubmit(func() {
+			inp := kit.TextInput(st.promptInput).Placeholder(pr.Placeholder).OnSubmit(func() {
 				if v := strings.TrimSpace(st.promptInput.Peek()); v != "" {
 					respondLogin(st, act, v)
 				}
@@ -333,7 +333,7 @@ func promptSelect(st *State, pr *gateway.LoginPrompt) {
 		}
 	}
 	selected := ui.NewSignal(current)
-	ui.Select(selected, labels).Key("ob-login-select:" + pr.ID).Label(pr.Message).Style(s.Width(s.Fill)).OnChange(func() {
+	kit.Select(selected, labels).Key("ob-login-select:" + pr.ID).Label(pr.Message).Style(s.Width(s.Fill)).OnChange(func() {
 		if i := slices.Index(labels, selected.Peek()); i >= 0 {
 			st.promptInput.Set(pr.Options[i].ID)
 		}
@@ -345,7 +345,7 @@ func fieldLabel(text string) {
 }
 
 func monoInput(act Actions, sig *ui.Signal[string], placeholder, key, label string) {
-	ui.TextInput(sig).Placeholder(placeholder).Key(key).Label(label).Style(
+	kit.TextInput(sig).Placeholder(placeholder).Key(key).Label(label).Style(
 		s.Width(s.Fill),
 		s.Height(theme.ControlLG),
 		s.Radius(theme.RadiusMD),
@@ -413,7 +413,7 @@ func keyInput(st *State, act Actions, p gateway.ProviderItem) {
 		s.BorderColor(s.Palette.Border),
 		s.Align(s.Center),
 	).Children(func() {
-		ui.TextInput(st.keyDraft).
+		kit.TextInput(st.keyDraft).
 			Password(!visible).
 			Placeholder(placeholder).
 			OnSubmit(func() { connectProvider(st, act, p) }).

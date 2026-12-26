@@ -168,9 +168,9 @@ func inputParts() []labPart {
 		{"多行输入（ui.TextArea）", func() {
 			row(func() {
 				field("空值", func() {
-					ui.TextArea(area).Lines(2, 4).Placeholder("写点什么").Label("多行空值").Style(s.Width(s.Fill))
+					kit.TextArea(area).Lines(2, 4).Placeholder("写点什么").Label("多行空值").Style(s.Width(s.Fill))
 				})
-				field("超过最大行数", func() { ui.TextArea(areaLong).Lines(2, 4).Label("多行超长").Style(s.Width(s.Fill)) })
+				field("超过最大行数", func() { kit.TextArea(areaLong).Lines(2, 4).Label("多行超长").Style(s.Width(s.Fill)) })
 			})
 		}},
 	}
@@ -184,13 +184,13 @@ func choiceParts() []labPart {
 		{"下拉选择（ui.Select）", func() {
 			row(func() {
 				field("常规", func() {
-					ui.Select(model, []string{"claude-opus", "gpt", "gemini"}).Label("常规下拉").Style(s.Width(s.Fill))
+					kit.Select(model, []string{"claude-opus", "gpt", "gemini"}).Label("常规下拉").Style(s.Width(s.Fill))
 				})
 				field("选项过长", func() {
-					ui.Select(long, []string{long.Peek(), "短选项"}).Label("过长下拉").Style(s.Width(labNarrowWidth))
+					kit.Select(long, []string{long.Peek(), "短选项"}).Label("过长下拉").Style(s.Width(labNarrowWidth))
 				})
 				field("禁用", func() {
-					ui.Select(model, []string{"claude-opus"}).Label("禁用下拉").Disabled(true).Style(s.Width(s.Fill))
+					kit.Select(model, []string{"claude-opus"}).Label("禁用下拉").Disabled(true).Style(s.Width(s.Fill))
 				})
 			})
 		}},
@@ -230,7 +230,7 @@ func settingParts() []labPart {
 				},
 				func() {
 					shared.RowWithReset("lab-row-reset", "默认分支", "改过后标题旁出现恢复按钮。", changed.Get, func() { changed.Set(false); name.Set("main") }, func() {
-						ui.TextInput(name).Label("默认分支").Style(s.Width(labNarrowWidth)).OnChange(func() { changed.Set(true) })
+						kit.TextInput(name).Label("默认分支").Style(s.Width(labNarrowWidth)).OnChange(func() { changed.Set(true) })
 					})
 				},
 				func() {
@@ -353,7 +353,7 @@ func dialogParts() []labPart {
 			kit.ConfirmAction{Variant: kit.ButtonDanger, Label: "中断并退出", Run: done("中断并退出")},
 			kit.ConfirmAction{Variant: kit.ButtonPrimary, Label: "后台运行", Run: done("后台运行")})
 		kit.ConfirmWith(custom, "重命名会话", func() {
-			ui.TextInput(name).Placeholder("会话名称").Label("会话名称").Style(s.Width(s.Fill))
+			kit.TextInput(name).Placeholder("会话名称").Label("会话名称").Style(s.Width(s.Fill))
 		}, "取消", "保存", done("已保存"))
 		kit.Confirm(long, "这个标题特别长，用来检查窄弹框里标题换行以后图标和按钮的位置是否还正常", strings.Repeat("说明文字会自动换行。", 20), "取消", "确认并继续执行后面的全部步骤", done("已确认"))
 	}}}

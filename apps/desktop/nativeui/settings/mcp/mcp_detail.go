@@ -433,7 +433,7 @@ func viewMcpToolsTab(ts *theme.ThemeState, st *State, hub *session.Hub, act Acti
 						if curExp != "" {
 							selStyle = append(selStyle, s.TextColor(s.Palette.Accent))
 						}
-						ui.Select(sel, selectLabels).Key("mcp-tool-exp:" + srv.Name + ":" + t.Name).Label(t.Name).Style(selStyle...).OnChange(func() {
+						kit.Select(sel, selectLabels).Key("mcp-tool-exp:" + srv.Name + ":" + t.Name).Label(t.Name).Style(selStyle...).OnChange(func() {
 							patchMcp(st, hub, scope, map[string]any{
 								"name":         srv.Name,
 								"toolExposure": map[string]any{t.Name: labelToVal[sel.Peek()]},

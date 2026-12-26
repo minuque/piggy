@@ -56,7 +56,7 @@ var (
 		Surface:    CodeSurfaceHex.Light,
 		SurfaceAlt: SurfaceHex.Light,
 		Border:     BorderHex.Light,
-		Accent:     AccentHex,
+		Accent:     AccentHex.Light,
 		Critical:   DangerHex.Light,
 	}
 	DiagramDark = DiagramPalette{
@@ -67,7 +67,7 @@ var (
 		Surface:    SurfaceHoverHex.Dark,
 		SurfaceAlt: SurfacePressedHex.Dark,
 		Border:     "#373B49",
-		Accent:     AccentHex,
+		Accent:     AccentHex.Dark,
 		Critical:   DangerHex.Dark,
 	}
 	MermaidLight = DiagramPalette{

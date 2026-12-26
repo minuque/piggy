@@ -81,8 +81,8 @@ var (
 	Scrim = Black.Alpha(0.5)
 
 	ShadowTooltip = []s.BoxShadow{{Y: 4, Blur: 12, Color: s.LightDark(Black.Alpha(0.08), Black.Alpha(0.30))}}
-	ShadowPopover = []s.BoxShadow{{Y: 10, Blur: 28, Color: s.LightDark(Black.Alpha(0.12), Black.Alpha(0.32))}}
-	ShadowDialog  = []s.BoxShadow{{Y: 20, Blur: 48, Color: s.LightDark(Black.Alpha(0.18), Black.Alpha(0.40))}}
+	ShadowPopover = []s.BoxShadow{{Y: 4, Blur: 6, Spread: -1, Color: s.LightDark(Black.Alpha(0.10), Black.Alpha(0.40))}, {Y: 2, Blur: 4, Spread: -2, Color: Black.Alpha(0.10)}}
+	ShadowDialog  = []s.BoxShadow{{Y: 10, Blur: 15, Spread: -3, Color: s.LightDark(Black.Alpha(0.10), Black.Alpha(0.40))}, {Y: 4, Blur: 6, Spread: -4, Color: Black.Alpha(0.10)}}
 )
 
 func Text(size float32) s.Attr {
@@ -117,23 +117,10 @@ func PopoverSurface() s.Attr {
 func DialogSurface() s.Attr {
 	return s.Of(
 		s.Radius(Radius2XL),
+		s.Background(SurfaceCard),
 		s.BorderWidth(1),
 		s.BorderColor(s.Palette.Border),
 		s.Shadow(ShadowDialog),
 		s.Overflow(s.Clip),
 	)
-}
-
-func ButtonShadow(w float32, dark bool) []s.BoxShadow {
-	if dark {
-		return []s.BoxShadow{
-			{Y: 1 * w, Blur: 1 * w, Color: Black.Alpha(0.20)},
-			{Y: 2 * w, Blur: 2 * w, Spread: -1 * w, Color: Black.Alpha(0.20)},
-			{Y: 4 * w, Blur: 6 * w, Spread: -3 * w, Color: Black.Alpha(0.24)},
-		}
-	}
-	return []s.BoxShadow{
-		{Y: 0.5 * w, Blur: 1.5 * w, Color: Black.Alpha(0.13)},
-		{Spread: 0.5 * w, Color: Black.Alpha(0.05)},
-	}
 }

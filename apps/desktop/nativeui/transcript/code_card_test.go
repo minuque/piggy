@@ -424,12 +424,12 @@ func TestEventCompactionMarkdownAndIcons(t *testing.T) {
 
 func TestCodeEditorThemeResolvesConcreteBackground(t *testing.T) {
 	light := theme.CodeEditorTheme(theme.BuildTheme(false))
-	if light.Background != style.Hex("#F6F7F9") {
-		t.Fatalf("expected resolved light code background #F6F7F9, got %+v", light.Background)
+	if light.Background != style.Hex("#FAFAFA") {
+		t.Fatalf("expected resolved light code background #FAFAFA, got %+v", light.Background)
 	}
 	dark := theme.CodeEditorTheme(theme.BuildTheme(true))
-	if dark.Background != style.Hex("#16171C") {
-		t.Fatalf("expected resolved dark code background #16171C, got %+v", dark.Background)
+	if dark.Background != style.Hex("#161616") {
+		t.Fatalf("expected resolved dark code background #161616, got %+v", dark.Background)
 	}
 	for _, night := range []bool{false, true} {
 		built := theme.BuildTheme(night)

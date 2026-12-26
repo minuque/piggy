@@ -57,8 +57,9 @@ func CommandPalette(s *PaletteState, opts PaletteOptions, items func() []Palette
 			style.MaxWidth(style.Percent(100)),
 			style.Padding(0),
 			style.Gap(0),
-			style.Radius(theme.RadiusXL),
-			style.Background(theme.FrameBg),
+			style.Radius(theme.Radius2XL),
+			style.Shadow(theme.ShadowDialog),
+			style.Background(theme.StatusBarBg),
 			style.BorderWidth(1),
 			style.BorderColor(style.Palette.Border),
 			style.Overflow(style.Clip),
@@ -112,7 +113,7 @@ func viewPalette(s *PaletteState, opts PaletteOptions, items func() []PaletteIte
 
 	ui.Column().Style(
 		style.Width(style.Fill),
-		style.Radius(0, 0, theme.RadiusXL, theme.RadiusXL),
+		style.Radius(0),
 		style.Background(theme.SurfaceCard),
 		style.BorderWidth(0, 0, 1, 0),
 		style.BorderColor(style.Palette.Border),

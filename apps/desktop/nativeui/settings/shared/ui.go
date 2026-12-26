@@ -3,6 +3,7 @@ package shared
 import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"github.com/minuque/piggy/apps/desktop/nativeui/kit"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
@@ -33,7 +34,7 @@ func iconBox(icon string, size, iconSize float32) {
 func LabeledInput(label string, sig *ui.Signal[string], placeholder, key string, password, disabled bool) {
 	ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(theme.Space1)).Children(func() {
 		ui.Text(label).Style(theme.Text(theme.TextSM), s.TextColor(s.Palette.TextMuted))
-		inp := ui.TextInput(sig).Placeholder(placeholder)
+		inp := kit.TextInput(sig).Placeholder(placeholder)
 		if password {
 			inp.Password(true)
 		}
