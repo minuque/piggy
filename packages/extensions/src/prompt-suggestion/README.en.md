@@ -1,6 +1,6 @@
 # Next Message Suggestions
 
-After each reply, the empty composer shows the message you are most likely to send next. **Press Tab to fill it in, edit it, then send.** Off by default; when on, it makes one extra model call per turn.
+After each reply, the empty composer shows the message you are most likely to send next. **Press Tab to fill it in, edit it, then send.** On by default; it makes one extra model call per turn and can be turned off in the extension settings.
 
 ![Next Message Suggestions](./diagram.svg)
 

@@ -166,7 +166,7 @@ else console.log(${JSON.stringify(join(root, "npm-global"))})
         ["model-tools", "builtin", true, false],
         ["board", "builtin", true, false],
         ["genui", "builtin", true, false],
-        ["prompt-suggestion", "builtin", false, false],
+        ["prompt-suggestion", "builtin", true, false],
         ["terminal", "builtin", false, false],
         ["subagent", "builtin", false, false],
         ["agent-to-agent", "builtin", false, false],
@@ -223,10 +223,10 @@ else console.log(${JSON.stringify(join(root, "npm-global"))})
     expect(await on(dev)).toEqual(all.slice(1))
   })
 
-  it("下一句建议默认关闭，开发模式也不例外，打开后才加载", async () => {
+  it("下一句建议默认开启，可以单独关掉，重新打开后恢复加载", async () => {
     for (const experimental of [false, true]) {
       const allowlist = new ExtensionAllowlist(
-        join(root, `opt-in-${experimental}.json`),
+        join(root, `suggestion-${experimental}.json`),
         experimental,
       )
       const find = async () =>
@@ -235,18 +235,18 @@ else console.log(${JSON.stringify(join(root, "npm-global"))})
         )!
       const view = await find()
 
-      expect(view.enabled).toBe(false)
+      expect(view.enabled).toBe(true)
       expect(view.experimental).toBeUndefined()
-      expect(
-        loadedPaths(await createResourceLoader(cwd, { agentDir, piggyDir, allowlist })),
-      ).not.toContain(view.path)
-      await allowlist.set(view.path, true, onByDefault(view, allowlist.read()))
-      expect((await find()).enabled).toBe(true)
       expect(
         loadedPaths(await createResourceLoader(cwd, { agentDir, piggyDir, allowlist })),
       ).toContain(view.path)
       await allowlist.set(view.path, false, onByDefault(view, allowlist.read()))
       expect((await find()).enabled).toBe(false)
+      expect(
+        loadedPaths(await createResourceLoader(cwd, { agentDir, piggyDir, allowlist })),
+      ).not.toContain(view.path)
+      await allowlist.set(view.path, true, onByDefault(view, allowlist.read()))
+      expect((await find()).enabled).toBe(true)
     }
   })
 

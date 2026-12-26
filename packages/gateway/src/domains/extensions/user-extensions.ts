@@ -27,11 +27,13 @@ export const CORE_EXTENSIONS = ["file-mentions", "context-references", "ask"].ma
   resolveBuiltinEntry,
 )
 
-export const OPTIONAL_BUILTIN_EXTENSIONS = ["auto-rename", "model-tools", "board", "genui"].map(
-  resolveBuiltinEntry,
-)
-
-export const OPT_IN_EXTENSIONS = ["prompt-suggestion"].map(resolveBuiltinEntry)
+export const OPTIONAL_BUILTIN_EXTENSIONS = [
+  "auto-rename",
+  "model-tools",
+  "board",
+  "genui",
+  "prompt-suggestion",
+].map(resolveBuiltinEntry)
 
 export const EXPERIMENTAL_EXTENSIONS = [
   "terminal",
@@ -41,11 +43,10 @@ export const EXPERIMENTAL_EXTENSIONS = [
   "daily-notes",
 ].map(resolveBuiltinEntry)
 
-const optInKeys = new Set(OPT_IN_EXTENSIONS.map(extensionKey))
 const experimentalKeys = new Set(EXPERIMENTAL_EXTENSIONS.map(extensionKey))
 
 function startsOn(key: string, toggles: ExtensionToggles): boolean {
-  return !optInKeys.has(key) && (!experimentalKeys.has(key) || toggles.experimental)
+  return !experimentalKeys.has(key) || toggles.experimental
 }
 
 export function onByDefault(view: ExtensionView, toggles: ExtensionToggles): boolean {
@@ -195,8 +196,8 @@ export async function extensionSources(
 ): Promise<ExtensionSource[]> {
   const piggy = [
     ...CORE_EXTENSIONS.map(coreSource),
-    ...[...OPTIONAL_BUILTIN_EXTENSIONS, ...OPT_IN_EXTENSIONS, ...EXPERIMENTAL_EXTENSIONS].map(
-      (path) => piggySource(path, "builtin", toggles),
+    ...[...OPTIONAL_BUILTIN_EXTENSIONS, ...EXPERIMENTAL_EXTENSIONS].map((path) =>
+      piggySource(path, "builtin", toggles),
     ),
     ...discoverPiggyExtensions(dirs.piggyDir).map((path) => piggySource(path, "piggy", toggles)),
   ]
@@ -255,7 +256,6 @@ export async function enabledExtensionPaths(
   const allowed = state.enabled
   const optional = [
     ...OPTIONAL_BUILTIN_EXTENSIONS,
-    ...OPT_IN_EXTENSIONS,
     ...EXPERIMENTAL_EXTENSIONS,
     ...(dirs.piggyDir ? discoverPiggyExtensions(dirs.piggyDir) : []),
   ].filter((path) => toggledOn(path, state))

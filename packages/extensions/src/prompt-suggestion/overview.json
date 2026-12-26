@@ -27,8 +27,8 @@
             "en": "Composer"
           },
           "badge": {
-            "zh": "默认关闭",
-            "en": "OFF BY DEFAULT"
+            "zh": "默认开启",
+            "en": "ON BY DEFAULT"
           },
           "badgeTone": "neutral",
           "lines": [

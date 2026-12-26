@@ -68,7 +68,7 @@
   <rect class="canvas" width="760" height="320" rx="14"/>
 
   <text x="32" y="34" class="title">Next Message Suggestions · Press Tab, Edit, Send</text>
-  <text x="32" y="53" class="sub">Off by default · One extra model call per turn · Never sends for you</text>
+  <text x="32" y="53" class="sub">On by default · One extra model call per turn · Never sends for you</text>
 
   <rect x="32" y="129" width="194" height="74" rx="12" class="card-accent"/>
   <text x="129" y="156" text-anchor="middle" class="label accent">Turn completes</text>
