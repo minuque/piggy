@@ -114,6 +114,12 @@ func viewFooterProject(st *State, act Actions, narrow func() bool) {
 }
 
 func viewFooterBranch(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, narrow func() bool) {
+	showDiff := func(on bool) {
+		st.GitDiffOpen.Set(on)
+		if on {
+			st.RequestGitDiff(hub, st.ActiveCwdSig.Peek())
+		}
+	}
 	btn := ui.ButtonBase().Key("composer-footer-branch").
 		Label(func() string { return branchAriaLabel(st.WorkspaceGitSig.Get()) }).
 		Style(
@@ -133,31 +139,14 @@ func viewFooterBranch(ts *theme.ThemeState, st *State, hub *session.Hub, act Act
 				return s.Transparent
 			}),
 		).
-		OnHover(func(in bool) {
-			if in {
-				st.GitDiffOpen.Set(true)
-				st.RequestGitDiff(hub, st.ActiveCwdSig.Peek())
-				return
-			}
-			if !st.GitDiffOpen.Peek() {
-				return
-			}
-			st.GitDiffOpen.Set(false)
-		}).
-		OnFocus(func(focused bool) {
-			if focused {
-				st.GitDiffOpen.Set(true)
-				st.RequestGitDiff(hub, st.ActiveCwdSig.Peek())
-				return
-			}
-			st.GitDiffOpen.Set(false)
-		}).
+		OnFocus(showDiff).
 		OnClick(func() {
 			st.GitDiffOpen.Set(false)
 			if act.OpenGit != nil {
 				act.OpenGit()
 			}
 		})
+	theme.OnHover(btn, showDiff)
 	btn.Children(func() {
 		theme.StaticIconFor(btn, "git-branch", theme.IconMD, s.Palette.TextMuted, s.Palette.Text).Style(theme.TextIcon(theme.TextMD))
 		ui.Text(func() string { return branchDisplay(st.WorkspaceGitSig.Get()) }).Style(

@@ -43,7 +43,8 @@ func viewNavEntry(ts *theme.ThemeState, st *State, entry navEntry) ui.Element {
 			return style.Transparent
 		}),
 		theme.RaisedLift(entry.active),
-	).OnHover(hovered.Set).OnClick(entry.onClick)
+	).OnClick(entry.onClick)
+	theme.OnHover(row, hovered.Set)
 	icon := func() string { return entry.icon }
 	return row.Children(func() {
 		theme.GlyphForFunc(row, icon, theme.IconMD, textColor).Style(theme.InlineIcon(func() float32 { return bodyFontSize(ts) }))

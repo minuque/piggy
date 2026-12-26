@@ -140,7 +140,7 @@ func StaticIconFor(trigger ui.Element, name string, size float32, col, hover sty
 func hoverIcon(trigger ui.Element, svg *ui.SVG, size float32, col, hover style.Color) ui.Element {
 	shown := col
 	box := ui.Box().Style(style.Width(size), style.Height(size), style.NoShrink(true))
-	trigger.OnHover(func(in bool) {
+	OnHover(trigger, func(in bool) {
 		next := col
 		if in && hover.IsSet() {
 			next = hover
