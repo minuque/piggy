@@ -38,7 +38,6 @@ type persistedState struct {
 
 type State struct {
 	glass             func() bool
-	showing           func() bool
 	Open              *ui.Signal[bool]
 	Width             *ui.Signal[float32]
 	ToggleWidth       *ui.Signal[float32]
@@ -112,7 +111,6 @@ func NewState() *State {
 	selectedKey := ui.NewSignal("")
 	st := &State{
 		glass:             func() bool { return false },
-		showing:           func() bool { return false },
 		Open:              ui.NewSignal(true),
 		Width:             ui.NewSignal(DefaultWidth),
 		ToggleWidth:       ui.NewSignal(float32(0)),

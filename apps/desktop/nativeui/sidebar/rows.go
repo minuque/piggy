@@ -116,7 +116,7 @@ func borderlessButton(ts *theme.ThemeState, icon, label, key string, showLabel b
 
 func viewGroupHeader(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, row RowItem) {
 	hovered := ui.NewSignal(false)
-	ui.Box().Style(style.Width(style.Fill), style.Background(func() style.Color { return st.headerBg(row.Key()) })).Children(func() {
+	ui.Box().Style(style.Width(style.Fill)).Children(func() {
 		attrs := []style.Attr{
 			style.Width(style.Fill),
 			style.Height(rowHeight),

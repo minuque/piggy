@@ -97,7 +97,6 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	c := ui.Current()
 	bar := c.TitleBar()
 	st.glass = theme.GlassMaterial(ts)
-	st.showing = theme.GlassShowing(ts)
 
 	ui.Column().Style(
 		style.Width(style.Fill),
@@ -217,91 +216,94 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 				mode := look.mode
 				ui.Column().Style(style.Grow(1), style.MinHeight(0), style.Width(style.Fill)).Children(func() {
 					ui.Show(st.needsPinSlot, func() { viewPinSlot(st, hub, mode) })
-					list := ui.List(st.RowsSig, func(row RowItem) string { return row.Key() }, func(row RowItem, lr ui.ListRow) {
-						key := row.Key()
-						el := theme.DragLift(lr.Element(), theme.RadiusSM)
-						el.OnDragging(func(on bool) {
-							st.noteRowDrag(key, on)
-							if on {
-								if isDraggableSession(row) {
-									st.deferSwitchForDrag(row.Session.ID)
-								} else {
-									st.dragSwitch = rowSwitch{}
-								}
-							}
-						}).
-							OnDragMissed(func(at ui.Point) {
-								if isDraggableSession(row) && act.DropSession != nil {
-									act.DropSession(row.Session, at)
-								}
-							})
-						switch row.Kind {
-						case "header":
-							viewGroupHeader(ts, st, hub, act, row)
-						case "more":
-							viewMoreRow(ts, st, hub, row)
-						case "child":
-							viewChildRow(ts, st, hub, act, row)
-						default:
-							if mode == "inbox" {
-								viewInboxSessionCard(ts, st, hub, act, row)
-							} else {
-								viewFolderSessionRow(ts, st, hub, act, row)
-							}
-						}
-					}).
-						Header(func(row RowItem) bool { return row.Kind == "header" }).
-						RowLabel(func(row RowItem) string {
-							switch row.Kind {
-							case "header":
-								return headerLabel(row)
-							case "more":
-								return locales.SidebarShowMore(row.Count)
-							case "session":
-								return st.TitleText(row.Session.ID, row.Title)
-							default:
-								return row.Title
-							}
-						}).
-						Select(st.SelectedKey).
-						SelectionColor(theme.SidebarRaisedBg(look.glass)).
-						SelectionTextColor(style.Palette.Text).
-						Style(style.Grow(1), style.Padding(0, scrollGutter, theme.Space1, 0), style.Margin(0, -scrollGutter, 0, 0), style.Gap(listRowGap))
-					if mode == "inbox" {
-						list.RowHeight(54)
-					}
-					list.Reorder(func(rows []int, to int) { st.dropRows(hub, act, rows, to) }).
-						MoveAnimation(shelfPanelTx.Animation).
-						RowStyle(style.Of(ui.Animate(shelfPanelTx), style.Enter(style.Opacity(0)))).
-						Key("session-list").
-						OnChange(func() {
-							id := st.SelectedKey.Peek()
-							if kind, childID, ok := strings.Cut(id, ":"); ok && (kind == ChildTerminal || kind == ChildBrowser) {
-								for _, r := range st.Rows {
-									if r.Kind == "child" && r.ChildKind == kind && r.ChildID == childID {
-										if act.OpenChild != nil {
-											act.OpenChild(r.ParentID, kind, childID)
-										}
-										break
+					ui.Box().Style(style.Grow(1), style.MinHeight(0), style.Margin(0, -scrollGutter, 0, 0)).Children(func() {
+						list := ui.List(st.RowsSig, func(row RowItem) string { return row.Key() }, func(row RowItem, lr ui.ListRow) {
+							key := row.Key()
+							el := theme.DragLift(lr.Element(), theme.RadiusSM)
+							el.OnDragging(func(on bool) {
+								st.noteRowDrag(key, on)
+								if on {
+									if isDraggableSession(row) {
+										st.deferSwitchForDrag(row.Session.ID)
+									} else {
+										st.dragSwitch = rowSwitch{}
 									}
 								}
-								return
-							}
-							if id != "" && !strings.HasPrefix(id, "hdr:") && !strings.HasPrefix(id, "more:") {
-								st.noteSwitch(id, hub.ActiveSessionID)
-								hub.SelectSession(id)
-								if act.ShowChat != nil {
-									act.ShowChat()
+							}).
+								OnDragMissed(func(at ui.Point) {
+									if isDraggableSession(row) && act.DropSession != nil {
+										act.DropSession(row.Session, at)
+									}
+								})
+							switch row.Kind {
+							case "header":
+								viewGroupHeader(ts, st, hub, act, row)
+							case "more":
+								viewMoreRow(ts, st, hub, row)
+							case "child":
+								viewChildRow(ts, st, hub, act, row)
+							default:
+								if mode == "inbox" {
+									viewInboxSessionCard(ts, st, hub, act, row)
+								} else {
+									viewFolderSessionRow(ts, st, hub, act, row)
 								}
 							}
-						})
-					list.TrackScroll(st.listScroll)
-					syncStuck := func() {
-						first, _ := list.Visible()
-						st.syncStuckHeader(first)
-					}
-					ui.AfterFrame(syncStuck)
-					ui.Watch(func() bool { return st.listScroll.Y() > 0 }, func(_, _ bool) { syncStuck() })
+						}).
+							Header(func(row RowItem) bool { return row.Kind == "header" }).
+							RowLabel(func(row RowItem) string {
+								switch row.Kind {
+								case "header":
+									return headerLabel(row)
+								case "more":
+									return locales.SidebarShowMore(row.Count)
+								case "session":
+									return st.TitleText(row.Session.ID, row.Title)
+								default:
+									return row.Title
+								}
+							}).
+							Select(st.SelectedKey).
+							SelectionColor(theme.SidebarRaisedBg(look.glass)).
+							SelectionTextColor(style.Palette.Text).
+							Style(style.Width(style.Fill), style.Height(style.Fill), style.Padding(0, scrollGutter, theme.Space1, 0), style.Gap(listRowGap), style.ClipInset(st.listClip))
+						if mode == "inbox" {
+							list.RowHeight(54)
+						}
+						list.Reorder(func(rows []int, to int) { st.dropRows(hub, act, rows, to) }).
+							MoveAnimation(shelfPanelTx.Animation).
+							RowStyle(style.Of(ui.Animate(shelfPanelTx), style.Enter(style.Opacity(0)))).
+							Key("session-list").
+							OnChange(func() {
+								id := st.SelectedKey.Peek()
+								if kind, childID, ok := strings.Cut(id, ":"); ok && (kind == ChildTerminal || kind == ChildBrowser) {
+									for _, r := range st.Rows {
+										if r.Kind == "child" && r.ChildKind == kind && r.ChildID == childID {
+											if act.OpenChild != nil {
+												act.OpenChild(r.ParentID, kind, childID)
+											}
+											break
+										}
+									}
+									return
+								}
+								if id != "" && !strings.HasPrefix(id, "hdr:") && !strings.HasPrefix(id, "more:") {
+									st.noteSwitch(id, hub.ActiveSessionID)
+									hub.SelectSession(id)
+									if act.ShowChat != nil {
+										act.ShowChat()
+									}
+								}
+							})
+						list.TrackScroll(st.listScroll).ScrollbarInsets(style.Pad(rowHeight, 0, 0, 0))
+						syncStuck := func() {
+							first, _ := list.Visible()
+							st.syncStuckHeader(first)
+						}
+						ui.AfterFrame(syncStuck)
+						ui.Watch(func() bool { return st.listScroll.Y() > 0 }, func(_, _ bool) { syncStuck() })
+						viewStuckHeader(ts, st, hub, act, list.ScrollBy)
+					})
 				})
 			})
 		})

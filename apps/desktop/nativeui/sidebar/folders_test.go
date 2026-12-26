@@ -2,6 +2,7 @@ package sidebar
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -38,27 +39,60 @@ func newFoldersView(t *testing.T) (*State, *ui.Tester) {
 	return st, tt
 }
 
-func TestStuckHeaderHidesTheRowsUnderItOnGlass(t *testing.T) {
+func TestSessionsAreCutOffUnderTheStuckHeader(t *testing.T) {
 	st, tt := newFoldersView(t)
-	st.showing = func() bool { return true }
-	top, second := st.Rows[0].Key(), st.Rows[21].Key()
-	if st.headerBg(top) != style.Transparent {
-		t.Fatal("a header with nothing under it must let the glass through")
+	top := func() float32 {
+		row, _ := tt.Find("project-0")
+		return row.Y
+	}()
+	if st.listClip().IsSet() {
+		t.Fatal("the list must show whole before it scrolls")
 	}
+	for _, step := range []struct {
+		y      float32
+		header string
+	}{{60, "project-0"}, {800, "project-1"}} {
+		st.listScroll.ScrollTo(0, step.y)
+		tt.Advance(time.Second)
+		tt.Frame()
+		found := 0
+		for _, info := range tt.AccessAll() {
+			if info.Bounds.Y >= top+rowHeight-0.5 || info.Bounds.Y+info.Bounds.H <= top+0.5 {
+				continue
+			}
+			if strings.HasPrefix(info.Name, "会话 ") && info.Bounds.Y < top+rowHeight-0.5 {
+				t.Fatalf("scrolled to %v, %q shows through the stuck header at %v", step.y, info.Name, info.Bounds)
+			}
+			if info.Name == step.header {
+				found++
+			}
+		}
+		if found == 0 {
+			t.Fatalf("scrolled to %v, the header %q must stay at the top", step.y, step.header)
+		}
+	}
+}
+
+func TestStuckHeaderScrollsAndCollapsesItsFolder(t *testing.T) {
+	st, tt := newFoldersView(t)
 	st.listScroll.ScrollTo(0, 60)
 	tt.Advance(time.Second)
 	tt.Frame()
-	if st.headerBg(top) != theme.FrameBg {
-		t.Fatal("the header stuck at the top must be opaque, or the sessions scrolling under it show through")
+	header, ok := tt.Find("project-0")
+	if !ok {
+		t.Fatal("stuck header not found")
 	}
-	if st.headerBg(second) != style.Transparent {
-		t.Fatal("only the stuck header may cover the glass")
-	}
-	st.listScroll.ScrollTo(0, 800)
+	tt.Wheel(header.Center(), 0, 100, false, 0)
 	tt.Advance(time.Second)
 	tt.Frame()
-	if st.headerBg(top) != style.Transparent || st.headerBg(second) != theme.FrameBg {
-		t.Fatal("the opaque background must move on to the header now stuck")
+	if y := ui.Untrack(st.listScroll.Y); y <= 60 {
+		t.Fatalf("the wheel over the stuck header must scroll the list, still at %v", y)
+	}
+	tt.ClickAt(header.Center())
+	tt.Advance(time.Second)
+	tt.Frame()
+	if !st.IsCollapsed("project-0") {
+		t.Fatal("clicking the stuck header must collapse its folder")
 	}
 }
 
