@@ -22,8 +22,6 @@ type queueTray struct {
 	Expanded      *ui.Signal[bool]
 	BoardExpanded *ui.Signal[bool]
 	Dragging      *ui.Signal[bool]
-	dropID        *ui.Signal[string]
-	dropAfter     *ui.Signal[bool]
 	sessionID     string
 }
 
@@ -34,8 +32,6 @@ func newQueueTray() queueTray {
 		Expanded:      ui.NewSignal(false),
 		BoardExpanded: ui.NewSignal(false),
 		Dragging:      ui.NewSignal(false),
-		dropID:        ui.NewSignal(""),
-		dropAfter:     ui.NewSignal(false),
 	}
 }
 
@@ -74,11 +70,6 @@ func (st *State) syncQueue(hub *session.Hub) {
 	}
 }
 
-type queueDrag struct {
-	id    string
-	index int
-}
-
 type queuedEntry struct {
 	msg        gateway.QueuedMessage
 	followIdx  int
@@ -87,17 +78,6 @@ type queuedEntry struct {
 	editing    bool
 	sortable   bool
 	firstSteer bool
-}
-
-func queueDropIndex(from, target int, after bool) (int, bool) {
-	pos := target - 1
-	if after {
-		pos = target
-	}
-	if pos > from-1 {
-		pos--
-	}
-	return pos, pos != from-1
 }
 
 func buildQueuedEntries(queue []gateway.QueuedMessage, editingID string) ([]queuedEntry, int) {
@@ -133,7 +113,7 @@ func buildQueuedEntries(queue []gateway.QueuedMessage, editingID string) ([]queu
 			followIdx:  i + 1,
 			followCnt:  followCnt,
 			editing:    editing,
-			sortable:   !editing && followCnt > 1,
+			sortable:   editingID == "" && followCnt > 1,
 			firstSteer: q.ID == firstSteerID,
 		})
 	}

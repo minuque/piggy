@@ -1,6 +1,7 @@
 package composer
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 
@@ -43,33 +44,73 @@ func ViewQueueTray(ts *theme.ThemeState, st *State, hub *session.Hub, collapsedB
 			s.Width(s.Fill),
 			s.Padding(theme.Space1, theme.Space2),
 			s.Gap(theme.SpaceHalf),
-		).OnDragOver(func(_ queueDrag, over bool) {
-			if !over {
-				st.Queue.dropID.Set("")
-			}
-		}).Children(func() {
+		).Children(func() {
 			if byBoard {
 				viewQueueCollapsedRow(st, len(queue))
 			}
-			renderRows := func() {
-				for _, e := range visible {
-					viewQueuedTrayRow(ts, st, hub, e, canCollapse && !expanded)
-				}
+			follows := slices.IndexFunc(visible, func(e queuedEntry) bool { return !e.steer })
+			if follows < 0 {
+				follows = len(visible)
 			}
-			if canCollapse && expanded {
-				ui.ScrollView().Key("queue-tray-scroll").Style(
-					s.Width(s.Fill),
-					s.MaxHeight(queueListMaxHeight),
-					s.Gap(theme.SpaceHalf),
-				).Children(renderRows)
-			} else {
-				renderRows()
+			for _, e := range visible[:follows] {
+				viewQueuedTrayRow(ts, st, hub, e, nil)
+			}
+			if follows < len(visible) {
+				viewQueuedFollows(ts, st, hub, visible[follows:])
 			}
 			if canCollapse {
 				viewQueueMoreToggle(st, expanded, hidden)
 			}
 		})
 	})
+}
+
+func viewQueuedFollows(ts *theme.ThemeState, st *State, hub *session.Hub, follows []queuedEntry) {
+	list := ui.List(follows, func(e queuedEntry) string { return e.msg.ID }, func(e queuedEntry, lr ui.ListRow) {
+		dragging := ui.NewSignal(false)
+		if e.sortable {
+			theme.DragLift(lr.Element(), theme.RadiusMD).
+				OnDragging(func(on bool) {
+					dragging.Set(on)
+					st.Queue.Dragging.Set(on)
+				}).
+				Style(
+					s.Cursor(func() s.CursorShape {
+						if st.Queue.Dragging.Get() {
+							return s.CursorGrabbing
+						}
+						return s.CursorGrab
+					}),
+					s.Opacity(func() float32 {
+						if dragging.Get() {
+							return 0.4
+						}
+						return 1
+					}),
+				)
+		}
+		viewQueuedTrayRow(ts, st, hub, e, dragging.Get)
+	}).
+		RowHeight(theme.ControlLG).
+		RowStyle(s.Width(s.Fill)).
+		KeepFocus().
+		Style(
+			s.Width(s.Fill),
+			s.MaxHeight(queueListMaxHeight+2*theme.Space1),
+			s.Padding(theme.Space1, 0),
+			s.Margin(-theme.Space1, 0),
+			s.Gap(theme.SpaceHalf),
+		)
+	list.Key("queue-follows")
+	if follows[0].sortable {
+		list.Reorder(func(rows []int, to int) {
+			from := rows[0]
+			if to > from {
+				to--
+			}
+			hub.MoveQueued(follows[from].msg.ID, to)
+		})
+	}
 }
 
 func viewQueueCollapsedRow(st *State, count int) {
@@ -127,11 +168,11 @@ func viewQueueMoreToggle(st *State, expanded bool, hidden int) {
 	})
 }
 
-func fillQueuedMenu(m *ui.Menu, st *State, hub *session.Hub, e queuedEntry, autoExpandDown bool) {
+func fillQueuedMenu(m *ui.Menu, st *State, hub *session.Hub, e queuedEntry) {
 	kit.StyleMenu(m)
 	id := e.msg.ID
 	if e.steer {
-		kit.DangerItem(m, locales.CommonRemove(), "x", func() {
+		kit.DangerItem(m, locales.CommonRemove(), "trash", func() {
 			hub.RemoveQueued(id)
 		})
 		return
@@ -139,20 +180,10 @@ func fillQueuedMenu(m *ui.Menu, st *State, hub *session.Hub, e queuedEntry, auto
 	kit.MenuItem(m, locales.QueueInterruptAndSend(), "zap", func() {
 		hub.InterruptQueued(id)
 	}).Disabled(strings.TrimSpace(e.msg.Text) == "")
-	kit.MenuItem(m, locales.QueueMoveUp(), "arrow-up", func() {
-		hub.MoveQueued(id, e.followIdx-2)
-	}).Disabled(!e.sortable || e.followIdx <= 1)
-	kit.MenuItem(m, locales.QueueMoveDown(), "arrow-down", func() {
-		if autoExpandDown && e.followIdx == queueCollapsedHead {
-			st.Queue.Expanded.Set(true)
-		}
-		hub.MoveQueued(id, e.followIdx)
-	}).Disabled(!e.sortable || e.followIdx >= e.followCnt)
 }
 
-func viewQueuedTrayRow(ts *theme.ThemeState, st *State, hub *session.Hub, e queuedEntry, autoExpandDown bool) {
+func viewQueuedTrayRow(ts *theme.ThemeState, st *State, hub *session.Hub, e queuedEntry, dragging func() bool) {
 	id := e.msg.ID
-	dragging := ui.NewSignal(false)
 	leadColor := s.Palette.TextMuted
 	if e.steer {
 		leadColor = theme.Cyan
@@ -183,79 +214,15 @@ func viewQueuedTrayRow(ts *theme.ThemeState, st *State, hub *session.Hub, e queu
 			}
 			return s.Hover(s.Background(theme.HoverBg))
 		}),
-		s.Opacity(func() float32 {
-			if dragging.Get() {
-				return 0.4
-			}
-			return 1
-		}),
 	)
 
 	if !e.editing {
 		row.ContextMenu(func(m *ui.Menu) {
-			fillQueuedMenu(m, st, hub, e, autoExpandDown)
+			fillQueuedMenu(m, st, hub, e)
 		})
-	}
-
-	if e.sortable {
-		theme.DragLift(row, theme.RadiusMD)
-		row.Style(s.Cursor(func() s.CursorShape {
-			if st.Queue.Dragging.Get() {
-				return s.CursorGrabbing
-			}
-			return s.CursorGrab
-		})).
-			Drag(queueDrag{id: id, index: e.followIdx}).
-			OnDragging(func(on bool) {
-				dragging.Set(on)
-				st.Queue.Dragging.Set(on)
-				if !on {
-					st.Queue.dropID.Set("")
-				}
-			}).
-			OnDragMove(func(d queueDrag, at ui.Point) {
-				if d.id == id {
-					if st.Queue.dropID.Peek() == id {
-						st.Queue.dropID.Set("")
-					}
-					return
-				}
-				r := row.Bounds()
-				after := at.Y > r.Y+r.H/2
-				if _, ok := queueDropIndex(d.index, e.followIdx, after); !ok {
-					if st.Queue.dropID.Peek() == id {
-						st.Queue.dropID.Set("")
-					}
-					return
-				}
-				st.Queue.dropID.Set(id)
-				st.Queue.dropAfter.Set(after)
-			}).
-			OnDragOver(func(_ queueDrag, over bool) {
-				if !over && st.Queue.dropID.Peek() == id {
-					st.Queue.dropID.Set("")
-				}
-			}).
-			OnDrop(func(d queueDrag, _ ui.Point) {
-				after := st.Queue.dropAfter.Peek()
-				st.Queue.dropID.Set("")
-				if d.id == id {
-					return
-				}
-				if to, ok := queueDropIndex(d.index, e.followIdx, after); ok {
-					hub.MoveQueued(d.id, to)
-				}
-			})
 	}
 
 	row.Children(func() {
-		ui.Show(func() bool { return st.Queue.dropID.Get() == id && !st.Queue.dropAfter.Get() }, func() {
-			queueDropLine(s.Top(-theme.SpaceHalf))
-		})
-		ui.Show(func() bool { return st.Queue.dropID.Get() == id && st.Queue.dropAfter.Get() }, func() {
-			queueDropLine(s.Bottom(-theme.SpaceHalf))
-		})
-
 		ui.Box().Style(theme.TextIcon(theme.TextMD), s.NoShrink(true)).Children(func() {
 			if e.sortable {
 				ui.Box().Style(
@@ -263,7 +230,7 @@ func viewQueuedTrayRow(ts *theme.ThemeState, st *State, hub *session.Hub, e queu
 					s.Left(0),
 					s.Top(0),
 					s.Opacity(func() float32 {
-						if dragging.Get() {
+						if dragging() {
 							return 0
 						}
 						return 1
@@ -277,7 +244,7 @@ func viewQueuedTrayRow(ts *theme.ThemeState, st *State, hub *session.Hub, e queu
 					s.Left(0),
 					s.Top(0),
 					s.Opacity(func() float32 {
-						if dragging.Get() {
+						if dragging() {
 							return 1
 						}
 						return 0
@@ -339,7 +306,7 @@ func viewQueuedTrayRow(ts *theme.ThemeState, st *State, hub *session.Hub, e queu
 				s.NoShrink(true),
 			)
 			viewQueuedActionSlot(st, false, func() {
-				theme.SmallIconButton("x", locales.CommonRemove()).Key("qdel:" + id).KeepFocus().OnClick(func() {
+				theme.SmallIconButton("trash", locales.CommonRemove()).Key("qdel:" + id).KeepFocus().OnClick(func() {
 					hub.RemoveQueued(id)
 				})
 			})
@@ -362,7 +329,7 @@ func viewQueuedTrayRow(ts *theme.ThemeState, st *State, hub *session.Hub, e queu
 				theme.SmallIconButton("pencil", locales.QueueEdit()).Key("qedit:" + id).KeepFocus().OnClick(func() {
 					hub.BeginQueueEdit(id)
 				})
-				theme.SmallIconButton("minus", locales.CommonRemove()).Key("qdel:" + id).KeepFocus().OnClick(func() {
+				theme.SmallIconButton("trash", locales.CommonRemove()).Key("qdel:" + id).KeepFocus().OnClick(func() {
 					hub.RemoveQueued(id)
 				})
 				more := kit.SquareButton(locales.QueueMoreActions(), theme.ControlSM).Key("qmore:" + id).KeepFocus()
@@ -370,7 +337,7 @@ func viewQueuedTrayRow(ts *theme.ThemeState, st *State, hub *session.Hub, e queu
 					theme.StaticIconFor(more, "ellipsis", theme.IconMD, s.Palette.TextMuted, s.Palette.Text)
 				})
 				more.Menu(func(m *ui.Menu) {
-					fillQueuedMenu(m, st, hub, e, autoExpandDown)
+					fillQueuedMenu(m, st, hub, e)
 				})
 			})
 			if strings.TrimSpace(e.msg.Text) != "" {
@@ -432,16 +399,4 @@ func viewQueuedActionSlot(st *State, pinned bool, content func()) {
 		)
 	}
 	ui.Row().Style(attrs...).Children(content)
-}
-
-func queueDropLine(edge s.Attr) {
-	ui.Box().Style(
-		s.Position(s.Absolute),
-		s.Left(0),
-		s.Right(0),
-		s.Height(2),
-		s.Radius(theme.Radius2XS),
-		s.Background(s.Palette.Accent),
-		edge,
-	).PassThrough(true)
 }

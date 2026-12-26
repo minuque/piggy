@@ -754,30 +754,6 @@ func (msgs Messages) QueueHeldLabel() string {
 	return Catalog.Format(msgs.locale, "queueHeldLabel", nil)
 }
 
-// QueueMoveUp says "Move up"
-// in the language the app shows.
-func QueueMoveUp() string {
-	return Catalog.Say("queueMoveUp", nil)
-}
-
-// QueueMoveUp says "Move up"
-// in the language of msgs.
-func (msgs Messages) QueueMoveUp() string {
-	return Catalog.Format(msgs.locale, "queueMoveUp", nil)
-}
-
-// QueueMoveDown says "Move down"
-// in the language the app shows.
-func QueueMoveDown() string {
-	return Catalog.Say("queueMoveDown", nil)
-}
-
-// QueueMoveDown says "Move down"
-// in the language of msgs.
-func (msgs Messages) QueueMoveDown() string {
-	return Catalog.Format(msgs.locale, "queueMoveDown", nil)
-}
-
 // QueueInterruptAndSend says "Interrupt & send"
 // in the language the app shows.
 func QueueInterruptAndSend() string {

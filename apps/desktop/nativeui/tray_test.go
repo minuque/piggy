@@ -121,7 +121,7 @@ func TestQueueDragReorderAndCancel(t *testing.T) {
 	client.mu.Unlock()
 
 	tt.PressButton(from, 0, 1)
-	out := ui.Point{X: r1.X + r1.W/2, Y: 80}
+	out := ui.Point{X: 40, Y: r1.Y + 2}
 	tt.MoveTo(out)
 	tt.ReleaseButton(out, 0)
 	tt.Frame()
@@ -129,14 +129,15 @@ func TestQueueDragReorderAndCancel(t *testing.T) {
 	client.mu.Lock()
 	if len(client.moves) != 0 {
 		client.mu.Unlock()
-		t.Fatalf("dragging outside list should cancel drag, got moves=%v", client.moves)
+		t.Fatalf("letting go beside the list should cancel the drag, got moves=%v", client.moves)
 	}
 	client.mu.Unlock()
 
+	above := ui.Point{X: to.X, Y: 80}
 	tt.PressButton(from, 0, 1)
-	tt.MoveTo(to)
+	tt.MoveTo(above)
 	tt.Frame()
-	tt.ReleaseButton(to, 0)
+	tt.ReleaseButton(above, 0)
 	tt.Frame()
 	deadline := time.Now().Add(time.Second)
 	for time.Now().Before(deadline) {
@@ -420,4 +421,37 @@ func TestQueueArrivingMidCollapseKeepsInputPinned(t *testing.T) {
 		}
 		tt.Advance(50 * time.Millisecond)
 	}
+}
+
+func TestQueueDragDownLandsBeforeTheRowBelowTheLine(t *testing.T) {
+	queue := []gateway.QueuedMessage{
+		{ID: "st", Kind: "steer", Text: "引导一条"},
+		{ID: "q1", Kind: "follow_up", Text: "第一条待发"},
+		{ID: "q2", Kind: "follow_up", Text: "第二条待发"},
+		{ID: "q3", Kind: "follow_up", Text: "第三条待发"},
+	}
+	_, tt, client := newTrayTestWorkbench(t, queue, 1100, 720)
+	first, _ := tt.Find("第一条待发")
+	third, ok := tt.Find("第三条待发")
+	if !ok {
+		t.Fatal("third queued row not found")
+	}
+	from, to := rectCenter(first), ui.Point{X: first.X + 40, Y: third.Y - 4}
+	tt.PressButton(from, 0, 1)
+	tt.MoveTo(to)
+	tt.Frame()
+	tt.ReleaseButton(to, 0)
+	tt.Frame()
+	for deadline := time.Now().Add(time.Second); time.Now().Before(deadline); time.Sleep(10 * time.Millisecond) {
+		client.mu.Lock()
+		got := append([]string(nil), client.moves...)
+		client.mu.Unlock()
+		if len(got) > 0 {
+			if got[0] != "q1:1" {
+				t.Fatalf("dragging the first message between the second and third must give q1:1, got %v", got)
+			}
+			return
+		}
+	}
+	t.Fatal("dragging down did not reorder")
 }

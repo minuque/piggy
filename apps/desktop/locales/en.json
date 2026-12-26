@@ -60,8 +60,6 @@
   "composerSteer": "Steer",
   "queueSteerWaiting": "After current step",
   "queueHeldLabel": "Waiting to send",
-  "queueMoveUp": "Move up",
-  "queueMoveDown": "Move down",
   "queueInterruptAndSend": "Interrupt & send",
   "queueMoreActions": "More actions",
   "queueMoreCount": "{count} more",
