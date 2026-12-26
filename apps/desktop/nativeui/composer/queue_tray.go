@@ -306,7 +306,7 @@ func viewQueuedTrayRow(ts *theme.ThemeState, st *State, hub *session.Hub, e queu
 		}
 
 		ui.Toolbar(func() {
-			theme.SmallIconButton("pencil", locales.QueueEdit()).Key("qedit:" + id).KeepFocus().OnClick(func() {
+			theme.SmallToneButton("pencil", locales.QueueEdit(), theme.Cyan, theme.CyanSubtle).Key("qedit:" + id).KeepFocus().OnClick(func() {
 				hub.BeginQueueEdit(id)
 			})
 			theme.SmallToneButton("trash", locales.CommonRemove(), s.Palette.Danger, theme.DangerSubtle).Key("qdel:" + id).KeepFocus().OnClick(func() {
