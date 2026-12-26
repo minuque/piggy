@@ -17,8 +17,6 @@ func schemeName(id string) string {
 		return locales.ThemeSchemeSky()
 	case "paper":
 		return locales.ThemeSchemePaper()
-	case "vermilion":
-		return locales.ThemeSchemeVermilion()
 	case "mist":
 		return locales.ThemeSchemeMist()
 	case "veil-snow":
@@ -31,8 +29,6 @@ func schemeName(id string) string {
 		return locales.ThemeSchemeWincSlate()
 	case "ink":
 		return locales.ThemeSchemeInk()
-	case "ember":
-		return locales.ThemeSchemeEmber()
 	case "midnight":
 		return locales.ThemeSchemeMidnight()
 	case "dusk":

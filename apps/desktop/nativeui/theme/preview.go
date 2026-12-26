@@ -7,7 +7,7 @@ const (
 	PreviewRadius       = RadiusMD
 	PreviewOutline      = 2
 	PreviewOutlineGap   = 1
-	PreviewMinCellWidth = 144
+	PreviewMinCellWidth = 176
 )
 
 func DrawSchemePreview(p *ui.Painter, r ui.Rect, sc Scheme) {

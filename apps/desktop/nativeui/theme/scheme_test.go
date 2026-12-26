@@ -20,12 +20,12 @@ func TestSchemesAreListedByAppearanceAndFallBackToPiggy(t *testing.T) {
 		}
 		return out
 	}
-	light := []string{"piggy-light", "winc-day", "winc-paper", "sky", "paper", "vermilion", "mist", "veil-snow", "veil-linen"}
-	dark := []string{"piggy-dark", "winc-night", "winc-slate", "ink", "ember", "midnight", "dusk", "veil-night", "veil-umber"}
+	light := []string{"piggy-light", "winc-day", "winc-paper", "sky", "paper", "mist", "veil-snow", "veil-linen"}
+	dark := []string{"piggy-dark", "winc-night", "winc-slate", "ink", "midnight", "dusk", "veil-night", "veil-umber"}
 	if !slices.Equal(ids(false), light) || !slices.Equal(ids(true), dark) {
 		t.Fatalf("settings grids show schemes in this order: %v / %v", ids(false), ids(true))
 	}
-	if got := SchemeFor(false, "ember").ID; got != DefaultLightScheme {
+	if got := SchemeFor(false, "ink").ID; got != DefaultLightScheme {
 		t.Fatalf("a dark id must not be used as the light scheme, got %s", got)
 	}
 	if got := SchemeFor(true, "removed").ID; got != DefaultDarkScheme {
@@ -34,10 +34,8 @@ func TestSchemesAreListedByAppearanceAndFallBackToPiggy(t *testing.T) {
 }
 
 var upstreamLowContrast = map[string]float64{
-	"ember: TextMuted on Background":  4.2,
-	"ember: TextMuted on SurfaceCard": 3.1,
-	"dusk: TextMuted on Background":   3.7,
-	"dusk: TextMuted on SurfaceCard":  3.3,
+	"dusk: TextMuted on Background":  3.7,
+	"dusk: TextMuted on SurfaceCard": 3.3,
 }
 
 func TestEverySchemeStaysReadable(t *testing.T) {
@@ -147,7 +145,7 @@ func TestSwitchingSchemeRefreshesColorsButNotCode(t *testing.T) {
 	}
 	expect(DefaultDarkScheme)
 	wantCode, wantText := code, keyword
-	expect("ember")
+	expect("midnight")
 	expect("veil-umber")
 	if code != wantCode || keyword != wantText {
 		t.Fatalf("code colors must stay GitHub's in every scheme: %v %v, want %v %v", code, keyword, wantCode, wantText)
@@ -165,9 +163,9 @@ func TestOverrideCacheWithoutSchemesStillReads(t *testing.T) {
 	if got := fmt.Sprint(ts.RestoreOverride(), ts.SchemeIDs()); got != "2 {piggy-light piggy-dark}" {
 		t.Fatalf("cache written before schemes existed restored as %s", got)
 	}
-	ts.SetSchemes(SchemeIDs{Light: "winc-paper", Dark: "ember"})
+	ts.SetSchemes(SchemeIDs{Light: "winc-paper", Dark: "ink"})
 	next := NewThemeState()
-	if got := fmt.Sprint(next.RestoreOverride(), next.SchemeIDs()); got != "2 {winc-paper ember}" {
+	if got := fmt.Sprint(next.RestoreOverride(), next.SchemeIDs()); got != "2 {winc-paper ink}" {
 		t.Fatalf("schemes must be cached so the first frame does not flash the default, got %s", got)
 	}
 }

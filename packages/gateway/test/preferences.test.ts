@@ -267,8 +267,7 @@ describe("preferences 接口", () => {
       (await request(base, "/api/v1/platform/preferences", "PATCH", { theme: "blue" })).status,
     ).toBe(400)
     expect(
-      (await request(base, "/api/v1/platform/preferences", "PATCH", { lightTheme: "ember" }))
-        .status,
+      (await request(base, "/api/v1/platform/preferences", "PATCH", { lightTheme: "ink" })).status,
     ).toBe(400)
     expect(
       (await request(base, "/api/v1/platform/preferences", "PATCH", { darkTheme: "sky" })).status,

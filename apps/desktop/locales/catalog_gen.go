@@ -10126,25 +10126,25 @@ func (msgs Messages) ThemeSchemePiggy() string {
 	return Catalog.Format(msgs.locale, "themeSchemePiggy", nil)
 }
 
-// ThemeSchemeWincDay says "Winc Daylight"
+// ThemeSchemeWincDay says "Daylight"
 // in the language the app shows.
 func ThemeSchemeWincDay() string {
 	return Catalog.Say("themeSchemeWincDay", nil)
 }
 
-// ThemeSchemeWincDay says "Winc Daylight"
+// ThemeSchemeWincDay says "Daylight"
 // in the language of msgs.
 func (msgs Messages) ThemeSchemeWincDay() string {
 	return Catalog.Format(msgs.locale, "themeSchemeWincDay", nil)
 }
 
-// ThemeSchemeWincPaper says "Winc Rice Paper"
+// ThemeSchemeWincPaper says "Rice Paper"
 // in the language the app shows.
 func ThemeSchemeWincPaper() string {
 	return Catalog.Say("themeSchemeWincPaper", nil)
 }
 
-// ThemeSchemeWincPaper says "Winc Rice Paper"
+// ThemeSchemeWincPaper says "Rice Paper"
 // in the language of msgs.
 func (msgs Messages) ThemeSchemeWincPaper() string {
 	return Catalog.Format(msgs.locale, "themeSchemeWincPaper", nil)
@@ -10172,18 +10172,6 @@ func ThemeSchemePaper() string {
 // in the language of msgs.
 func (msgs Messages) ThemeSchemePaper() string {
 	return Catalog.Format(msgs.locale, "themeSchemePaper", nil)
-}
-
-// ThemeSchemeVermilion says "Vermilion"
-// in the language the app shows.
-func ThemeSchemeVermilion() string {
-	return Catalog.Say("themeSchemeVermilion", nil)
-}
-
-// ThemeSchemeVermilion says "Vermilion"
-// in the language of msgs.
-func (msgs Messages) ThemeSchemeVermilion() string {
-	return Catalog.Format(msgs.locale, "themeSchemeVermilion", nil)
 }
 
 // ThemeSchemeMist says "Morning Mist"
@@ -10222,25 +10210,25 @@ func (msgs Messages) ThemeSchemeVeilLinen() string {
 	return Catalog.Format(msgs.locale, "themeSchemeVeilLinen", nil)
 }
 
-// ThemeSchemeWincNight says "Winc Night Flight"
+// ThemeSchemeWincNight says "Night Flight"
 // in the language the app shows.
 func ThemeSchemeWincNight() string {
 	return Catalog.Say("themeSchemeWincNight", nil)
 }
 
-// ThemeSchemeWincNight says "Winc Night Flight"
+// ThemeSchemeWincNight says "Night Flight"
 // in the language of msgs.
 func (msgs Messages) ThemeSchemeWincNight() string {
 	return Catalog.Format(msgs.locale, "themeSchemeWincNight", nil)
 }
 
-// ThemeSchemeWincSlate says "Winc Distant Hills"
+// ThemeSchemeWincSlate says "Distant Hills"
 // in the language the app shows.
 func ThemeSchemeWincSlate() string {
 	return Catalog.Say("themeSchemeWincSlate", nil)
 }
 
-// ThemeSchemeWincSlate says "Winc Distant Hills"
+// ThemeSchemeWincSlate says "Distant Hills"
 // in the language of msgs.
 func (msgs Messages) ThemeSchemeWincSlate() string {
 	return Catalog.Format(msgs.locale, "themeSchemeWincSlate", nil)
@@ -10256,18 +10244,6 @@ func ThemeSchemeInk() string {
 // in the language of msgs.
 func (msgs Messages) ThemeSchemeInk() string {
 	return Catalog.Format(msgs.locale, "themeSchemeInk", nil)
-}
-
-// ThemeSchemeEmber says "Ember"
-// in the language the app shows.
-func ThemeSchemeEmber() string {
-	return Catalog.Say("themeSchemeEmber", nil)
-}
-
-// ThemeSchemeEmber says "Ember"
-// in the language of msgs.
-func (msgs Messages) ThemeSchemeEmber() string {
-	return Catalog.Format(msgs.locale, "themeSchemeEmber", nil)
 }
 
 // ThemeSchemeMidnight says "Midnight"
