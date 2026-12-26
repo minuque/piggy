@@ -52,12 +52,10 @@ var labCommands = gateway.WorkspaceCommandsResponse{
 	},
 }
 
-var labT0 = time.Now().Add(-2 * time.Hour).UnixMilli()
-
 func ts(minutes int) int64 { return labT0 + int64(minutes)*60_000 }
 
 func userItem(id, text string) gateway.TranscriptItem {
-	return gateway.TranscriptItem{ID: id, Role: "user", Content: []gateway.ContentPart{{Type: "text", Text: text}}, Timestamp: time.Now().UnixMilli()}
+	return gateway.TranscriptItem{ID: id, Role: "user", Content: []gateway.ContentPart{{Type: "text", Text: text}}, Timestamp: labNow().UnixMilli()}
 }
 
 func userAt(id string, at int64, text string) gateway.TranscriptItem {
@@ -97,7 +95,7 @@ func toolPair(id, name string, at int64, input any, output string, isErr bool) (
 }
 
 func systemItem(id string, ev gateway.SystemEvent) gateway.TranscriptItem {
-	return gateway.TranscriptItem{ID: id, Role: "system", Event: &ev, Timestamp: time.Now().UnixMilli()}
+	return gateway.TranscriptItem{ID: id, Role: "system", Event: &ev, Timestamp: labNow().UnixMilli()}
 }
 
 func systemAt(id string, at int64, ev gateway.SystemEvent) gateway.TranscriptItem {
@@ -120,7 +118,7 @@ func shellAt(id string, at int64, command, output string, exitCode int, exclude 
 }
 
 func meta(id, name, cwd string, minutesAgo int) gateway.SessionMetadata {
-	at := time.Now().Add(-time.Duration(minutesAgo) * time.Minute).UnixMilli()
+	at := labNow().Add(-time.Duration(minutesAgo) * time.Minute).UnixMilli()
 	return gateway.SessionMetadata{ID: id, SessionName: name, Cwd: cwd, CreatedAt: at - 3_600_000, UpdatedAt: at}
 }
 
@@ -607,6 +605,10 @@ func labPrefs() gateway.UserPreferences {
 	p.UserName = "Lab"
 	p.Theme = labTheme
 	p.Onboarded = true
+	if !labFrozenAt.IsZero() {
+		p.Notify = false
+		p.NotifySound = false
+	}
 	p.FavoriteModels = []string{"anthropic/claude-opus-5-5"}
 	return p
 }
@@ -615,7 +617,7 @@ func fullWorld() labWorld {
 	return labWorld{
 		prefs:    labPrefs(),
 		settings: labSettings(),
-		archives: map[string]int64{"s-sub-old": time.Now().Add(-30 * time.Minute).UnixMilli()},
+		archives: map[string]int64{"s-sub-old": labNow().Add(-30 * time.Minute).UnixMilli()},
 		sessions: append([]*labSession{
 			richSession(),
 			streamingSession(),

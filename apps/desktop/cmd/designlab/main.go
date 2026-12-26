@@ -259,7 +259,22 @@ func main() {
 	update := flag.String("update", "none", "完整工作台的更新状态：none、available、installed")
 	flag.StringVar(&labTheme, "theme", labTheme, "界面主题：auto、light、dark")
 	flag.StringVar(&startSession, "session", startSession, "完整工作台打开的会话 id")
+	flag.IntVar(&labWidth, "width", 0, "窗口宽度，0 用场景默认值")
+	flag.IntVar(&labHeight, "height", 0, "窗口高度，0 用场景默认值")
+	flag.BoolVar(&labHeadless, "headless", false, "离屏渲染，不创建系统窗口；需要 -tags e2e")
+	flag.BoolVar(&labHidden, "hidden", false, "创建窗口但不显示")
+	flag.BoolVar(&labNoState, "no-state", false, "不读写窗口位置与尺寸记录")
+	freeze := flag.Bool("freeze-time", false, "假数据时间固定在 2026-06-15 14:30")
 	flag.Parse()
+	if labHeadless {
+		if err := installHeadless(); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+	}
+	if *freeze {
+		freezeLabClock()
+	}
 	if i := slices.IndexFunc(updateStates, func(u updateState) bool { return u.key == *update }); i >= 0 {
 		updateIdx.Set(i)
 	}
@@ -277,13 +292,10 @@ func main() {
 			openScenario(sc)
 			return
 		}
-		mygo.NewWindow(mygo.WindowOptions{
-			Title:    "Piggy Design Lab",
-			Width:    560,
-			Height:   720,
-			StateKey: "designlab-launcher",
-			Content:  ui.View(launcherView),
-		})
+		opts := labWindow("launcher", 560, 720, 0, 0)
+		opts.Title = "Piggy Design Lab"
+		opts.Content = ui.View(launcherView)
+		mygo.NewWindow(opts)
 	})
 	if err := mygo.App.Run(); err != nil {
 		fmt.Fprintln(os.Stderr, err)
@@ -390,19 +402,14 @@ func openScenario(sc scenario) {
 		titleBarStyle = mygo.TitleBarHiddenInset
 		trafficLight = &mygo.Point{X: 14, Y: 14}
 	}
-	win := mygo.NewWindow(mygo.WindowOptions{
-		Title:                "Design Lab · " + sc.title,
-		Width:                1200,
-		Height:               800,
-		MinWidth:             800,
-		MinHeight:            560,
-		StateKey:             "designlab-" + sc.key,
-		TitleBarStyle:        titleBarStyle,
-		Vibrancy:             nativeui.WindowVibrancy,
-		HideWindowButtons:    runtime.GOOS != "darwin",
-		TrafficLightPosition: trafficLight,
-		Content:              ui.View(wb.View),
-	})
+	winOpts := labWindow(sc.key, 1200, 800, 800, 560)
+	winOpts.Title = "Design Lab · " + sc.title
+	winOpts.TitleBarStyle = titleBarStyle
+	winOpts.Vibrancy = nativeui.WindowVibrancy
+	winOpts.HideWindowButtons = runtime.GOOS != "darwin"
+	winOpts.TrafficLightPosition = trafficLight
+	winOpts.Content = ui.View(wb.View)
+	win := mygo.NewWindow(winOpts)
 	wb.AttachWindow(win)
 	if fu, ok := opts.PiUpdater.(*labPiUpdater); ok {
 		fu.bind(wb)

@@ -43,7 +43,7 @@ func (c *labClient) startScriptedTurn(sessionID, message string, script replyScr
 	s.phase = "turn"
 	s.suggestion = nil
 	s.activity = nil
-	s.meta.UpdatedAt = time.Now().UnixMilli()
+	s.meta.UpdatedAt = labNow().UnixMilli()
 	snap := c.snapshotLocked(s)
 	c.mu.Unlock()
 	go c.runReply(sessionID, abort, script)
@@ -101,7 +101,7 @@ func (c *labClient) streamAssistant(sessionID string, abort chan struct{}, scrip
 	c.mu.Lock()
 	id := c.nextID("a")
 	c.mu.Unlock()
-	now := time.Now().UnixMilli()
+	now := labNow().UnixMilli()
 	model := labModels[0].ref()
 	item := gateway.TranscriptItem{ID: id, Role: "assistant", Status: "streaming", Model: &model, Timestamp: now}
 	thinkIdx, textIdx := -1, -1
@@ -143,7 +143,7 @@ func (c *labClient) streamAssistant(sessionID string, abort chan struct{}, scrip
 		item.StopReason = "toolUse"
 	}
 	item.Status = "complete"
-	item.CompletedAt = time.Now().UnixMilli()
+	item.CompletedAt = labNow().UnixMilli()
 	item.Usage = &gateway.Usage{Input: 3200, Output: 860, CacheRead: 12000, TotalTokens: 16060, Cost: gateway.UsageCost{Total: 0.031}}
 	if !ok {
 		item.Status = "aborted"
@@ -162,7 +162,7 @@ func (c *labClient) runTool(sessionID string, abort chan struct{}, call gateway.
 		ToolName:   step.name,
 		Input:      json.RawMessage(step.input),
 		Status:     "running",
-		Timestamp:  time.Now().UnixMilli(),
+		Timestamp:  labNow().UnixMilli(),
 	}
 	running := res
 	c.emitProgress(sessionID, gateway.TranscriptProgress{Type: "item_started", Item: &running})
@@ -178,7 +178,7 @@ func (c *labClient) runTool(sessionID string, abort chan struct{}, call gateway.
 	if !ok {
 		res.Content = []gateway.ContentPart{{Type: "text", Text: "已中止"}}
 	}
-	res.Timestamp = time.Now().UnixMilli()
+	res.Timestamp = labNow().UnixMilli()
 	done := res
 	c.emitProgress(sessionID, gateway.TranscriptProgress{Type: "item_finished", Item: &done})
 	return res, ok

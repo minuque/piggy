@@ -11,6 +11,7 @@
 - `pnpm check:touched` 与 pre-push 都把代码快照放到 `~/.cache/piggy-verify` 里验证，不碰本目录的构建产物；依赖内容没变且通过过的步骤直接跳过。pre-push 验的是待推送的提交本身，漏提交的文件会在这里暴露。
 - 一个逻辑任务通过检查后做一次原子 commit；工作区可能有别的会话在改，只 add 本会话路径，只修本次引入的失败。
 - 代码改动跑 `pnpm check:touched`；桌面窗口、渲染或协议链路改动加跑 `pnpm test:e2e`（不进 CI，只能本机跑），流式与长列表改动加跑 `go test ./nativeui -bench BenchmarkWorkbench -benchmem`（在 `apps/desktop` 下）。
+- 改 `apps/desktop/nativeui` 界面后跑 `pnpm verify:ui`（`--diff` 出改前改后对比），看深浅两张图自查；复杂交互先 `--keep-open`，再用 `pnpm mygo:automation` 操作。
 - 要真实网关或 Pi 参与的桌面链路用 e2e 测，其余写单测。
 - 改 `apps/desktop/locales/*.json` 后在 `apps/desktop` 跑 `go run github.com/egoist/mygo/cmd/mygo@<go.mod 中的版本> generate`，一起提交 `catalog_gen.go`。
 - 新建 worktree 后在源仓库跑 `pnpm setup:worktree <路径>`。

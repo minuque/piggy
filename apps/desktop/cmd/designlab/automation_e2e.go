@@ -2,4 +2,12 @@
 
 package main
 
-import _ "github.com/egoist/mygo/plugins/automation"
+import (
+	"github.com/egoist/mygo/apptest"
+	_ "github.com/egoist/mygo/plugins/automation"
+)
+
+func installHeadless() error {
+	apptest.Install()
+	return nil
+}

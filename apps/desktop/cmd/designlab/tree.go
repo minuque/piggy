@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"slices"
 	"strings"
-	"time"
 
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 )
@@ -29,7 +28,7 @@ func (c *labClient) ForkSession(_ context.Context, sessionID, entryID string) (*
 			}
 		}
 	}
-	now := time.Now().UnixMilli()
+	now := labNow().UnixMilli()
 	s := &labSession{
 		meta: gateway.SessionMetadata{
 			ID:              c.nextID("fork"),
@@ -186,7 +185,7 @@ func (c *labClient) Shell(_ context.Context, sessionID, line string, excludeFrom
 		Status:             "complete",
 		ExitCode:           &exitCode,
 		ExcludeFromContext: excludeFromContext,
-		Timestamp:          time.Now().UnixMilli(),
+		Timestamp:          labNow().UnixMilli(),
 	}
 	s.history = append(s.history, item)
 	snap := c.snapshotLocked(s)

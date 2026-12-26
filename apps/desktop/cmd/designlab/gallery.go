@@ -8,21 +8,16 @@ import (
 )
 
 func openGallery(key, title string, tabs []string, view func(tab int)) {
-	mygo.NewWindow(mygo.WindowOptions{
-		Title:     "Design Lab · " + title,
-		Width:     1160,
-		Height:    780,
-		MinWidth:  820,
-		MinHeight: 560,
-		StateKey:  "designlab-" + key,
-		Content:   ui.View(galleryView(title, tabs, view)),
-	})
+	opts := labWindow(key, 1160, 780, 820, 560)
+	opts.Title = "Design Lab · " + title
+	opts.Content = ui.View(galleryView(title, tabs, view))
+	mygo.NewWindow(opts)
 }
 
 func galleryView(title string, tabs []string, view func(tab int)) func() {
 	ts := theme.NewThemeState()
 	tab := ui.NewSignal(0)
-	mode := ui.NewSignal(0)
+	mode := ui.NewSignal(labThemeMode())
 	return func() {
 		c := ui.Current()
 		ui.Effect(func() {

@@ -22,6 +22,8 @@
     "bench": "node scripts/bench-native.mjs",
     "test:e2e": "node scripts/e2e-native.mjs",
     "test:pi-compat": "node scripts/pi-compat.mjs",
+    "verify:ui": "node scripts/verify-ui.mjs",
+    "mygo:automation": "node scripts/mygo-automation.mjs",
     "fix": "oxfmt . && oxlint --fix .",
     "check": "node scripts/check/check.mjs",
     "check:touched": "node scripts/check/check.mjs --touched",

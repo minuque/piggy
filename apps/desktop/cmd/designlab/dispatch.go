@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
-	"time"
 
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 )
@@ -70,7 +69,7 @@ func dispatchSessions() []*labSession {
 }
 
 func labDispatches() []gateway.DispatchRecord {
-	now := time.Now().UnixMilli()
+	now := labNow().UnixMilli()
 	own := labModels[0].ref()
 	alt := labModels[2].ref()
 	return []gateway.DispatchRecord{

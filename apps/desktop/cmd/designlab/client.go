@@ -98,7 +98,7 @@ func newLabClient(w labWorld) *labClient {
 
 func (c *labClient) nextID(prefix string) string {
 	c.seq++
-	return fmt.Sprintf("%s-%d-%d", prefix, time.Now().UnixMilli(), c.seq)
+	return fmt.Sprintf("%s-%d-%d", prefix, labNow().UnixMilli(), c.seq)
 }
 
 func (c *labClient) emit(ev gateway.ServerEvent) {
@@ -251,7 +251,7 @@ func (c *labClient) PatchSessionArchives(_ context.Context, archive, unarchive [
 	next := map[string]int64{}
 	maps.Copy(next, c.world.archives)
 	for _, id := range archive {
-		next[id] = time.Now().UnixMilli()
+		next[id] = labNow().UnixMilli()
 	}
 	for _, id := range unarchive {
 		delete(next, id)
@@ -462,7 +462,7 @@ func (c *labClient) GitCommits(context.Context, string, int) (*gateway.GitCommit
 	if c.world.blank || c.world.failReads {
 		return &gateway.GitCommitsResponse{}, nil
 	}
-	now := time.Now().UnixMilli()
+	now := labNow().UnixMilli()
 	return &gateway.GitCommitsResponse{
 		Total: 2,
 		Refs:  []string{"origin/main", "HEAD", "main"},
@@ -525,7 +525,7 @@ func (c *labClient) CreateSession(_ context.Context, cwd string) (*gateway.Sessi
 	if cwd == "" {
 		cwd = labCwdMain
 	}
-	now := time.Now().UnixMilli()
+	now := labNow().UnixMilli()
 	s := &labSession{
 		meta:     gateway.SessionMetadata{ID: c.nextID("new"), CreatedAt: now, UpdatedAt: now, Cwd: cwd},
 		phase:    "idle",
@@ -546,7 +546,19 @@ func (c *labClient) CreateSession(_ context.Context, cwd string) (*gateway.Sessi
 	return &snap, nil
 }
 
+func (c *labClient) attachDelay(sessionID string) time.Duration {
+	if labFrozenAt.IsZero() || sessionID == startSession {
+		return 0
+	}
+	index := slices.IndexFunc(c.world.sessions, func(s *labSession) bool { return s.meta.ID == sessionID })
+	return time.Duration(index+1) * 15 * time.Millisecond
+}
+
 func (c *labClient) AttachSession(_ context.Context, sessionID, _ string) (*gateway.SessionSnapshot, error) {
+	c.mu.Lock()
+	delay := c.attachDelay(sessionID)
+	c.mu.Unlock()
+	time.Sleep(delay)
 	c.mu.Lock()
 	s, err := c.session(sessionID)
 	if err == nil && s.historyErr != "" {
@@ -901,7 +913,7 @@ func (c *labClient) StopTask(_ context.Context, sessionID, taskID string) (*gate
 	for i := range s.tasks {
 		if s.tasks[i].ID == taskID {
 			s.tasks[i].Status = "stopped"
-			s.tasks[i].CompletedAt = time.Now().UnixMilli()
+			s.tasks[i].CompletedAt = labNow().UnixMilli()
 		}
 	}
 	snap := c.snapshotLocked(s)
