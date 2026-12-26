@@ -68,10 +68,19 @@ function connectTCP(port) {
   })
 }
 
+const connectionLost = () => new Error("automation connection closed: the app exited mid-scenario")
+
 function createRPC(socket) {
   let nextId = 1
   let buffer = ""
   const pending = new Map()
+  let closed = false
+
+  socket.on("close", () => {
+    closed = true
+    for (const { reject } of pending.values()) reject(connectionLost())
+    pending.clear()
+  })
 
   socket.on("data", (chunk) => {
     buffer += chunk.toString("utf8")
@@ -96,6 +105,7 @@ function createRPC(socket) {
 
   return (method, params = {}) =>
     new Promise((resolveCall, rejectCall) => {
+      if (closed) return rejectCall(connectionLost())
       const id = nextId++
       pending.set(id, { resolve: resolveCall, reject: rejectCall })
       socket.write(`${JSON.stringify({ id, method, params })}\n`)
@@ -424,7 +434,10 @@ export async function createSandbox(prefix, { onboarded = true } = {}) {
     piggyHome,
     agentDir,
     cwd,
-    cleanup: () => rm(dir, { recursive: true, force: true, maxRetries: 5 }),
+    cleanup: () =>
+      rm(dir, { recursive: true, force: true, maxRetries: 5 }).catch((error) =>
+        console.warn(`e2e: sandbox not removed: ${error.message}`),
+      ),
   }
 }
 
