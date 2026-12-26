@@ -86,7 +86,7 @@ func viewCanvas(st *State) {
 				Key:         "board-empty",
 				Size:        kit.EmptyPage,
 				Kind:        kit.EmptyFirstUse,
-				Icon:        "shapes",
+				Glyph:       "palette",
 				Title:       locales.BoardNoSession(),
 				Description: locales.BoardNoSessionDesc(),
 			})

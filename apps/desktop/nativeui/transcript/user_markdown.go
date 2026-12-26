@@ -202,7 +202,7 @@ func partLinkIcon(dest string, size float32) (markdown.InlineObject, bool) {
 		}
 		return markdown.InlineObject{}, false
 	}
-	name := map[string]string{"file": "file-code", "dir": "folder", "attachment": "paperclip", "session": "message-square", "terminal": "code", "browser": "eye", "board": "shapes"}[p.kind]
+	name := map[string]string{"file": "file-code", "dir": "folder", "attachment": "paperclip", "session": "message-square", "terminal": "code", "browser": "eye", "board": "palette"}[p.kind]
 	if name == "" {
 		return markdown.InlineObject{}, false
 	}

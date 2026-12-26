@@ -57,7 +57,7 @@ func (st *State) chipAttributes(ref session.DraftChip) richtext.Attributes {
 	face := s.Of(s.Font(family), s.FontSize(size), s.SingleLine(true))
 	label := ui.ShapeText(fitOneLine(ref.ChipLabel(), face, size*quoteLabelEms), face, 0)
 	gap, icon := size*quoteGapEms, size*0.95
-	glyph, width := theme.GlyphSVG("shapes"), icon+gap+label.Width+gap
+	glyph, width := theme.GlyphSVG("palette"), icon+gap+label.Width+gap
 	_, editable := ref.(session.ReplyQuote)
 	if editable {
 		glyph, width = theme.StaticSVG("quote"), width+gap*0.5+icon

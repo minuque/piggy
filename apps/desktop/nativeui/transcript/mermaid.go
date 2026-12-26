@@ -154,7 +154,7 @@ func (s *State) viewMermaidCard(b *markdown.CodeBlockView, svgDoc *ui.SVG, showS
 				showSource.Update(func(v bool) bool { return !v })
 			})
 			if s.OnEditMermaid != nil {
-				theme.SmallIconButton("shapes", locales.BoardEditMermaid()).
+				theme.SmallIconButton("palette", locales.BoardEditMermaid()).
 					Key("mermaid-edit").
 					Style(style.Radius(theme.RadiusFull)).
 					OnClick(func() {

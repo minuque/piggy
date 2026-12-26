@@ -41,6 +41,7 @@ type EmptyStateSpec struct {
 	Size         EmptySize
 	Kind         EmptyKind
 	Icon         string
+	Glyph        string
 	Wireframe    *theme.WireframeKind
 	Title        string
 	Description  string
@@ -120,6 +121,8 @@ func viewEmptyPage(c *ui.Context, spec EmptyStateSpec) {
 		).Children(func() {
 			if spec.Wireframe != nil {
 				theme.EmptyWireframe(*spec.Wireframe)
+			} else if spec.Glyph != "" {
+				theme.Glyph(spec.Glyph, 48, emptyToneColor(spec.Kind))
 			} else if spec.Icon != "" {
 				theme.DuotoneIcon(spec.Icon, 48, emptyToneColor(spec.Kind))
 			}
